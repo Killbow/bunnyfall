@@ -5,7 +5,7 @@ import { activeMouseOverLargeHUD } from '../../ui/hudLarge.js';
 import { afloatMessageStep, CANNOT_FLOAT_HUD_SECONDS, MAX_FRAME_DT } from '../../player/motor.js';
 import { applyFallLanding, applyMotorEffectFlags } from '../shared.js';
 import { audio } from '../../audio/audio.js';
-import { autorunCancel } from '../../player/autorunCancel.js';
+import { stepWalkAxes } from '../../player/autorunCancel.js';
 import { axesToward, keysHeading } from '../../player/travelCamera.js';
 import { betterAmbience, classicFootstepAllowed } from '../../audio/betterAmbience.js';
 import { breathStep } from '../../underwater/breath.js';
@@ -279,8 +279,7 @@ export function createMotorFrame(shared) {
         // (PlayerSpeedChanger's half), so this reads last step's value -
         // DFU's own script-order indeterminacy between InputManager.Update
         // and PlayerMotor.Update.
-        if (!_overlayHeld) autorunCancel(mv, player);   // BUNNYFALL: a fresh W press drops the autorun latch
-        const axes = _overlayHeld ? { forward: moveAxes.vertical, strafe: moveAxes.horizontal } : moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });
+        const axes = stepWalkAxes(moveAxes, player, mv, dt, _overlayHeld);
         // TO1: THE AUTOPILOT DRIVES. Its Update answers two numbers -
         // the yaw the body should face and the forward force - and the
         // mod applies them straight to the player controller

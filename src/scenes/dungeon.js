@@ -93,7 +93,7 @@ import { installConsoleProbe } from '../ui/consoleCommands.js';   // E3: the con
 import { createSwimMovement } from '../underwater/deepWatersSwimMove.js';   // DW-D: Iliac Puddle No More's swim movement - the dungeon's water too (IsAnySwimming)
 import { deepWatersOn, deepWatersSwimSettings } from '../underwater/deepWatersHost.js';
 import { loadGraceActive as dwLoadGraceActive } from '../world/deepWaterRuntime.js';
-import { autorunCancel } from '../player/autorunCancel.js';
+import { stepWalkAxes } from '../player/autorunCancel.js';
 import { registerPlace } from '../weather/placeClimate.js';
 
 // Water surface: the classic water tile (R11), drawn by the context's
@@ -935,8 +935,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
       // (PlayerSpeedChanger's half), so this reads last step's value -
       // DFU's own script-order indeterminacy between InputManager.Update
       // and PlayerMotor.Update.
-      autorunCancel(mv, player);   // BUNNYFALL: a fresh W press drops the autorun latch
-      const axes = moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });   // AUDIT 28 W8: one Update of the axes per frame the motor runs
+      const axes = stepWalkAxes(moveAxes, player, mv, dt);
       // Audit F3: the crouch toggle stays LIVE while paralyzed - DFU
       // gates movement/jump only (DecideHeightAction has no check).
       // AUDIT 39r: and so does the SPEED-ADJUSTMENT capture. DFU zeroes the

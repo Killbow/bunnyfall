@@ -429,7 +429,7 @@ import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, STORES_AC
 import { FORGE_FEE, WORKBENCH_FEE, LOOM_FEE, MASON_FEE, COOK_FIRE, JEWEL_FEE, ALCHEMY_FEE, ENCHANT_FEE } from '../net/professionLaw.js';   // PROF2: a smith's forge's use fee; PROF4: a furnisher's workbench's; PROF7: a tailor's loom's; PROF11: a General Store's mason's bench's; PROF10: a Pawn Shop's or a Gem Store's jeweller's bench's
 /** HOME-STATIONS: a station pressed whose maker's art has not landed yet. */
 const DECOR_STATION_NOT_READY = 'The station is not ready yet. Try again in a moment.';
-import { autorunCancel } from '../player/autorunCancel.js';
+import { stepWalkAxes } from '../player/autorunCancel.js';
 /** AUDIT HOME-STATIONS S7: a maker's refusal whose TEXT.RSC record did not answer. */
 const DECOR_STATION_REFUSED = 'You cannot use the station right now.';
 import { createDecorRoom, decorIdOfKey, askDecorList, offerDecorFigures, primeDecorList, primedDecorList, decorListKey } from '../homes/decorRoom.js';   // MWNPC18: a placed figure in its body; the door's list starts when the player goes in
@@ -10799,8 +10799,7 @@ export function createWorldModes(host) {
     // (PlayerSpeedChanger's half), so this reads last step's value -
     // DFU's own script-order indeterminacy between InputManager.Update
     // and PlayerMotor.Update.
-    if (!overlayHeld) autorunCancel(mv, player);   // BUNNYFALL: a fresh W press drops the autorun latch
-    const axes = overlayHeld ? { forward: moveAxes.vertical, strafe: moveAxes.horizontal } : moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });
+    const axes = stepWalkAxes(moveAxes, player, mv, dt, overlayHeld);
     // SD7b (Super-Dungeons.md section 9): THE UNMOORED STEPS ride before the motor too - each step stood where the realm's
     // clock has it and a body on one carried with it (under a window as well: the realm's clock runs on), and while the
     // motor runs the breath's push and the void's cast-back
