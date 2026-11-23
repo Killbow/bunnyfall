@@ -179,7 +179,7 @@ import { preloadPaperDollForEntity } from '../ui/paperDoll.js';   // U26: the do
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';   // U8e, mounted here at U26; G5: the pile's DaggerfallLoot identity
 import { createPlayerMagic, CAST_PRESS, flightStop } from '../magic/hostMagic.js';   // M3: the ONE cast engine; AUDIT GROUND-BOLT C6: and its one flight law
 import { tallySkill, skillValue, SKILLS } from '../characters/skills.js';
-import { FALL_DAMAGE_THRESHOLD, FALL_HP_PER_METRE, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
+import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
@@ -371,6 +371,7 @@ import { createRoomLoot } from '../items/roomLootHost.js';   // HOST-SPLIT
 import { createSearchRoom } from '../items/searchRoom.js';   // GRAVE-PARTY: whose a searched object's word is - the searcher's party's, never a stranger's
 import { monsterVolume } from '../audio/monsterVolume.js';   // MONSTER-VOL: a monster's pain cry rides the Audio tab's Monster Volume
 import { prefetchDungeonAssets } from './dungeonPrefetch.js';
+import { applyFoeFallDamage, foeFrameSpeedDivisor } from '../characters/foeFall.js';
 
 
 
@@ -7889,16 +7890,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // (GameObjectHelper.cs:360 confirms: height * 0.52f). That is
       // `centreOffset`, which _centre() answers. The FallDamage
       // clip keeps the FEET: :1409 rings it at FindGroundPosition().
-      if (f.ai.landedFall > 0 && !f.dead) {
-        const dmg = Math.trunc(FALL_HP_PER_METRE * (f.ai.landedFall - FALL_DAMAGE_THRESHOLD));
-        f.ai.landedFall = 0;
-        if (dmg > 0) {
-          audio.play3d(SOUND.FallDamage, [f.ai.feet[0], f.ai.feet[1], f.ai.feet[2]], 1, { maxDistance: 16 });
-          // AUDIT 62 F20: the TRANSFORM (feet + centreOffset), per the note above.
-          hitEffects?.showBloodSplash(0, f.ai._centre(), null, { ...bloodHit(dmg, f.entity), markIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0 });   // BLOOD1b: a fall bleeds by what it cost, like any other blow   // BLOOD1 AUDIT 3: the SPLASH is record 0 for everyone (EnemyMotor.cs:1403-1407's own literal), the MARK is the foe's own - a skeleton's fall stains nothing
-          damageFoe(f, dmg, null, null, { fromPlayer: false });   // F041: a fall is nobody's attack
-        }
-      }
+      applyFoeFallDamage(f, { audio, hitEffects, damage: damageFoe, mark: true, strictAudio: true });
       // E-slice: EnemySenses:533-535 - a foe with the player IN SIGHT
       // raises the enemy alert every update (the dungeon rest roll
       // reads it; an 8-hour decay lowers it).
@@ -7960,7 +7952,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       tickEnemySound(f.sounds, f.ai.feet, playerFeet || eye, dt, { audio, collider, hearing: acuteHearingMultiplier(playerEntity), companion: f.companion != null });
       // AUDIT 23 (characters-11) - EnemyAttack.cs:70-77: the divisor
       // mints every update from PermanentSpeed / max(8, LiveSpeed).
-      f.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((f.entity.stats?.speed ?? 50) / Math.max(8, liveStat(f.entity, 'speed'))));
+      f.mobile.frameSpeedDivisor = foeFrameSpeedDivisor(f.entity);
       // E2b: verbatim attack decision on the shared machine. S19:
       // paralysis returns early, and that is DFU's own gate
       // (EnemyAttack.cs:55-56 `DisableAI || IsParalyzed`).
