@@ -29,7 +29,7 @@ import { labelOf, helpOf, INSTEAD, TIER_TEXT } from './settingsCopy.js';
 import {
   effectiveSettings, setValue, saveSettings, resetToDefaults, tierOf, DEFAULTS, defaultOf,
 } from '../platform/settings.js';
-import { mostRecentRestorable, restorableSaves, firstRestorable, deleteSave, QUICK_SAVE_NAME, loadSlot, saveSlot } from '../saves/saveSlots.js';
+import { mostRecentRestorable, restorableCards, firstRestorable, deleteSave, QUICK_SAVE_NAME, loadSlot, saveSlot } from '../saves/saveSlots.js';
 import { offlineCopyOf, onlineCopyOf } from '../saves/offlineCopy.js';
 import { sharedClassicMinutes } from '../net/wire.js';
 import { SKY_SEGMENTS, skyClassicMinutes, wallMsForSkyMinutes } from '../net/skyLaw.js';
@@ -40,6 +40,7 @@ import {
 import { applyCustoms, customsLines, crossLeveling, LEVELING_CROSS_LINE } from '../saves/realmCustoms.js';
 import { REALM_COPY_SAVE_NAME, realmCopyIds } from '../saves/realmCopyMark.js';
 import { bringOnlineButton } from './bringOnlineButton.js';
+import { summaryOf, cardFieldsOf } from '../saves/saveSummary.js';
 import { createRealmLine } from '../systems/legacy/realmLine.js';
 import { loadFamily } from '../systems/legacy/store.js';
 import { waitingHouses, takeUpLine, houseWaitsTitle, houseWaitsLine, heirButtonLabel, newbornButtonLabel } from '../systems/legacy/waitingHouses.js';
@@ -327,34 +328,33 @@ let realmLinesAsked = false;
 export function takePickedSaveName() { const n = _pickedSaveName; _pickedSaveName = null; return n; }
 
 function saveOf(entry) {
-  const snap = entry.snap;
-  const date = Number.isFinite(snap.classicMinutes) ? dateFromClassicMinutes(snap.classicMinutes) : null;
+  const f = cardFieldsOf(entry.summary ?? summaryOf(entry.snap));
+  const date = Number.isFinite(f.classicMinutes) ? dateFromClassicMinutes(f.classicMinutes) : null;
   return {
     key: entry.key,
     saveName: entry.info?.saveName ?? QUICK_SAVE_NAME,
-    characterName: entry.info?.characterName ?? snap.name ?? '',
+    characterName: entry.info?.characterName ?? f.name ?? '',
     characterId: entry.info?.characterId ?? null,
     dateAndTime: entry.info?.dateAndTime ?? null,
-    name: snap.name || t('menu.save.unnamed', 'Unnamed'),
-    race: typeof snap.race === 'string' ? snap.race : null,
-    gender: snap.gender === 'female' ? 'female' : 'male',
-    faceIndex: Number.isInteger(snap.faceIndex) ? snap.faceIndex : 0,
-    career: snap.career?.name ?? null,
-    level: snap.level ?? null,
-    health: snap.health, maxHealth: snap.maxHealth,
-    // Gold is the goldPieces counter, not an item row, and stays null for a save that predates it.
-    gold: snap.goldPieces ?? null,
+    name: f.name || t('menu.save.unnamed', 'Unnamed'),
+    race: f.race,
+    gender: f.gender,
+    faceIndex: f.faceIndex,
+    career: f.career,
+    level: f.level,
+    health: f.health, maxHealth: f.maxHealth,
+    gold: f.gold,
     when: date ? dateString(date) : null,
     hour: date ? `${String(date.hour).padStart(2, '0')}:${String(date.minute).padStart(2, '0')}` : null,
-    chargenDone: snap.chargenDone !== false,
-    testRoom: snap.testRoom === true,
-    realmCopy: snap.realmCopy === true,
+    chargenDone: f.chargenDone,
+    testRoom: f.testRoom,
+    realmCopy: f.realmCopy,
   };
 }
 
 function savedGames() {
   rescanSaves();
-  try { return restorableSaves().map(saveOf); } catch { return []; }
+  try { return restorableCards().map(saveOf); } catch { return []; }
 }
 
 export function newestPortraitSave(storage) {
@@ -487,9 +487,18 @@ function tileOf(save, { actions, current = false, restore = false }) {
   return saveTile(document, save, {
     actions,
     cloud: cloudFor(save, { restore }),
-    face: loadFace(save, { scale: 2, copy: true }),
+    face: faceOf(save),
     current,
   });
+}
+
+/** Faces drawn this visit, by who they show: a repaint hands the same canvas back to the new tile. */
+const faceKeep = new Map();
+function faceOf(save) {
+  const id = `${save.key}|${save.race}|${save.gender}|${save.faceIndex}`;
+  const kept = faceKeep.get(id);
+  if (kept && !kept.isConnected) return Promise.resolve(kept);
+  return loadFace(save, { scale: 2, copy: true }).then((canvas) => { if (canvas) faceKeep.set(id, canvas); return canvas; });
 }
 
 function tileGrid(saves, forSave) {
@@ -914,17 +923,17 @@ function realmAct(run, words) {
 }
 function bringOnline(save) {
   const snap = realmIoNow() ? loadSlot(save.key) : null;
-  if (!snap || typeof snap.characterId !== 'string' || !snap.characterId || snap.testRoom === true) return customsNow(save);
+  if (!snap || typeof snap.characterId !== 'string' || !snap.characterId || snap.testRoom === true) return customsNow(save, snap);
   const trial = JSON.parse(JSON.stringify(snap));
   const leveling = crossLeveling(trial);
   const preview = [...(leveling ? [LEVELING_CROSS_LINE.before] : []), ...customsLines(applyCustoms(trial), { before: true })];
-  return ask(t('menu.online.bringAsk', 'Bring {name} online?', { name: save.name }), preview.join(' '), t('menu.online.bring', 'Bring online'), () => { customsNow(save); });
+  return ask(t('menu.online.bringAsk', 'Bring {name} online?', { name: save.name }), preview.join(' '), t('menu.online.bring', 'Bring online'), () => { customsNow(save, snap); });
 }
-function customsNow(save) {
+function customsNow(save, read = null) {
   return realmAct(async () => {
     const io = realmIoNow();
     if (!io) return { ok: false, error: 'signed-out' };
-    const snap = loadSlot(save.key);
+    const snap = read ?? loadSlot(save.key);
     if (!snap) return { ok: false, error: 'no-data' };
     if (typeof snap.characterId !== 'string' || !snap.characterId) return { ok: false, error: 'customs-load-once' };
     if (snap.testRoom === true) return { ok: false, error: 'test-room' };
@@ -4794,6 +4803,7 @@ export function mountEnhancedMenu(host, {
     countMorrowindArchives().then(() => { if (app === host && host.isConnected) render(); }).catch(() => {});
   }
   cloudAsked = false;
+  faceKeep.clear();
   cloudArm = null;
   cloudWhy = null;
   realmAsked = false; realmRows = null; realmBusy = false; realmLinesAsked = false; realmLineIds = null;

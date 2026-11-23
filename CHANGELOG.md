@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-10
 
+- Changed: The start menu shows sooner, and the Load and Online lists open quickly even with many saves.
 - Changed: The Honor Shop is now in the Decorate window in a house you bought and on your ship too. The Wayfarer Lantern marks the travel map only from your online home or guild hall.
 - Fixed: The Legend of the Bay's guides (Hollis Grane at the Fighters Guild, Wren Ashby at the tavern, Maudry Fenn at the Mages Guild) now stand where the chapter sends you. Clicking a quest character who stands in a building now opens their conversation, as it does for the building's own people. A chapter that was already running when this update arrives starts again from its beginning.
 - New: The Legend of the Bay's boss fights open like the climax they are: the screen closes in, the chapter's title card names the boss, and each fight has its own music that changes as it goes. A boss bar shows how far along you are and what to do right now, and beating the boss ends on a victory card and fanfare.
