@@ -15,6 +15,7 @@ files:
   - "vendor/beautiful-cities/README.md"
   - "tools/worldDataPackBuild.mjs"
   - "src/formats/worldDataPack.js"
+  - "src/mods/packPrefetch.js"
 routes: []
 tables: []
 replacesBible:
