@@ -1,4 +1,4 @@
-import { mountEnhancedMenu } from '../ui/enhancedMenu.js';
+import { mountEnhancedMenu, ensurePauseTabs } from '../ui/enhancedMenu.js';
 import { playerEntity } from '../characters/playerEntity.js';
 import { SKILLS } from '../characters/skills.js';
 import { setFirmamentBook } from '../net/firmament/firmamentBook.js';
@@ -61,5 +61,6 @@ if (q.get('nocaptain') !== '1') {
 
 globalThis.growthFace = stageFace;
 globalThis.growthStarIds = CAPTAIN_STARS.map((s) => s.id);
+await ensurePauseTabs();
 const host = document.getElementById('lab');
 globalThis.growthLab = mountEnhancedMenu(host, { mode: 'pause', hooks: { ascendScreen: () => levelUpScreenFor(playerEntity) }, onAction: (a) => console.log('[growth lab]', a), at: q.get('at') ?? 'growth' });

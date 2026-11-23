@@ -83,6 +83,8 @@ files:
   - "server-account/src/profCraft.js"
   - "src/net/bagLaw.js"
   - "server-account/src/alchemy.js"
+  - "src/ui/enhancedPauseTabs.js"
+  - "src/ui/pauseFlowState.js"
 routes: []
 tables: []
 replacesBible: []
