@@ -28,6 +28,7 @@ invariants:
 traps:
   - "This arc refines the Enhanced Plus UI only; the classic HUD and DFU-style windows are untouched."
   - "Many arc notes cite `ui/enhanced/*` and `ui/hud/*` paths; the real files are flat under `src/ui/`."
+  - "`stowChunk` resets a loss piece's class when its fall ends and when the HUD hides, because a `forwards` animation replays when the element returns from `display: none`."
 dfu: []
 tags:
   - ui

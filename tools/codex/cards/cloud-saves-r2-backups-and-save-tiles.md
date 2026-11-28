@@ -28,6 +28,7 @@ invariants:
   - "`saves` rows key on (`player_id`, `character_id`, `save_name`); blobs live in R2 at `saveKey` with `data` and `shot` parts."
   - "Bounds: `SAVE_MAX_BYTES` 4 MiB, `SHOT_MAX_BYTES` 256 KiB, `SAVES_MAX` 60, `SAVE_NAME_MAX` 64 (`server-account/src/service.js`)."
   - "Restore goes through `importSlots` and never overwrites another slot; `pullSlot` with `replaces` deletes the old local copy only after a successful import."
+  - "A cloud slot is keyed by `slotKeyOf`, which joins `characterId` and `saveName`. The local slot number is never part of the key, because it is meaningful only inside one device store."
 traps:
   - "Save names are player-typed; every R2 key and URL segment must use `encodeURIComponent` or names like `danger#1` truncate."
   - "`newerBackup` in `src/ui/saveTile.js` must flag a newer cloud copy so an older local slot does not show 'Backed up'; restore or replace takes a two-press confirm."

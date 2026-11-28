@@ -1,7 +1,4 @@
 // @ts-check
-// The owner's Decorators window (who may decorate a home or caravan, and the templates sent) and the
-// bar shown while a template is previewed. The surfaces decide nothing; the host's controller acts on each press
-// (systems/decor/decoratorHome.js).
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { t } from './textManager.js';
@@ -69,11 +66,7 @@ export const DECORATORS_TEXT = Object.freeze({
   get no() { return t('decor.decorators.no', 'No'); },
 });
 
-/**
- * THE WINDOW. `open(model)` shows it and answers the object the host's overlay slot holds; `update(model)` redraws.
- * A model: `{ caravan, rows: [{ name, line }], templates: [{ name, line, preview }], inside, note, busy }`.
- * @param {{ doc?: any, onAdd: (name: string) => void, onRemove: (name: string) => void, onPreview: (name: string) => void, onClose?: () => void }} opts
- */
+/** @param {{ doc?: any, onAdd: (name: string) => void, onRemove: (name: string) => void, onPreview: (name: string) => void, onClose?: () => void }} opts */
 export function createDecoratorsPanel({ doc = document, onAdd, onRemove, onPreview, onClose = () => {} }) {
   injectStyle(doc);
   const el = maker(doc);
@@ -179,10 +172,7 @@ export const TEMPLATE_TEXT = Object.freeze({
   title: (name) => t('decor.template.of', 'Template from {name}', { name }),
 });
 
-/**
- * The preview bar: whose template it is, Accept for its price, Decline, and Close preview.
- * @param {{ doc?: any, onAccept: () => void, onDecline: () => void, onClose: () => void }} opts
- */
+/** @param {{ doc?: any, onAccept: () => void, onDecline: () => void, onClose: () => void }} opts */
 export function createTemplateBar({ doc = document, onAccept, onDecline, onClose }) {
   injectStyle(doc);
   const el = maker(doc);

@@ -36,6 +36,8 @@ invariants:
 traps:
   - "Slash, Minus and Equal are DECOR_FREE_KEYS (decorator grid); never ship a world default there."
   - "Helm and saddle panels are HUD pieces '.helmpanel .helmpanel-bar' and '.saddlepanel .saddlepanel-bar' (buildHelmPreview, buildSaddlePreview); they move only in the Enhanced Plus HUD editor (Alt+U)."
+  - "Tap buttons call `preventDefault` on `mousedown` so they never take keyboard focus; a focused button is clicked again by the next Space or Enter, such as the keyup that leaves the helm."
+  - "Saddle panel buttons cancel `mousedown` so they never keep keyboard focus; a focused button is clicked again by the next Space or Enter that look keys send through."
 dfu: []
 tags:
   - "helm"

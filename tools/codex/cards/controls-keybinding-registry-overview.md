@@ -33,9 +33,15 @@ invariants:
   - "actionLive is the single gate: a game action always answers; a mod action answers only while modLatchedOn(vendor) ?? modSetting(vendor, 'Enabled') is true, and its key stays bound."
   - "Window keys (Escape, Enter, map arrows and +/-, message-box Y/N, DaggerfallShortcut letters via src/ui/dialogShortcuts.js) answer only while their window is top and are not in ACTION_GROUPS."
   - "HIDDEN_ACTIONS = ['ToggleConsole', 'Slide']: kept in ACTIONS for positional saves, shipped unbound, not drawn."
+  - "Stored mouse codes stay Unity's `Mouse0` left, `Mouse1` right, and `Mouse2` middle in the store, saves, and swing routing; only the `MOUSE_NAMES` labels read L, R, and M."
+  - "`normalizeCode` maps a native window's raw `e.code` and the dungeon overlay's `char:<k>` and named codes (`confirm`, `back`, `up`, `down`) to one browser code, so every shortcut lookup goes through it."
+  - "The shortcut dictionary is rebuilt whenever the current language's `DialogShortcuts` database changes. A translation pack's file replaces the table whole, so a button it lacks has no hotkey instead of falling back to the English letter."
 traps:
   - "Never test a literal e.code in a host for a world action; bind an action so the Controls pane can move it."
   - "Mods latched at mount (Come Sail Away, Travel Options) keep their keys until next load even when switched off mid-game."
+  - "`splitCamel` and `formatButtonText` split camel case with a captured lower-upper pair, never a regex lookbehind, because Safari before 16.4 fails to parse lookbehind and this module sits in the chunk the menu and world both import."
+  - "The menu's Escape handler is a capture listener that runs before the pane's document listener, so it must return while `captureArmed()` is true, or Escape is eaten instead of being bound."
+  - "`keyboardModifiers` counts a held left or right side from the held-keys set only while the event's matching `ctrlKey`, `shiftKey`, or `altKey` is down. A keyup lost to a focus change leaves a stale side, which would read Shift-F11 as F11."
 dfu:
   - "Assets/Scripts/Game/PlayerMouseLook.cs"
   - "Assets/Scripts/Game/InputManager.cs"

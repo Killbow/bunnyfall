@@ -1,19 +1,9 @@
 // @ts-check
-// DECK-PROPS (2026-10-17, the owner: "Allowing prop placement on the ship itself"; bible/03-World/Naval-Refit.md
-// DECK-PROPS) - THE PLAN OF HER DECK: her open deck from above (systems/naval/navalDeck.js - her walkable cells, her
-// bow up), her fittings on it (systems/naval/deckFittings.js), and the fittings to set there. Opened from the Fleet
-// page's Deck (scenes/deckPlanDoor.js, through the sea's window door), over the world.
-//
-// WHAT A CAPTAIN DOES HERE: chooses a fitting from the list and clicks her deck to set it there (a place that is no deck
-// of hers, or too near another, refused with why); clicks a fitting to take it up, drags it to move it, turns it a
-// sixteenth of a turn at a time (Q and E, or the buttons), takes it away (Delete); and Fits her out - the ledger keeps
-// them (scenes/fleetHost.js `deck`), and every player who sights her sees them, stood in her own tree. Close leaves her
-// as she was.
 import { t } from './textManager.js';
-import { boxesMeet } from '../systems/naval/shipLife.js';   // AUDIT 2: two turned boxes' overlap - the berths' own law (QUAY-CROSSING)
+import { boxesMeet } from '../systems/naval/shipLife.js';
 import { DECK_FITTINGS, DECK_FITTINGS_MAX, FITTING_GAP, YAW_STEPS, fittingsOf, fittingKind } from '../systems/naval/deckFittings.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { capturePointer } from './pointerCapture.js';   // RPT1026-CLIENT: a pad's synthetic pointer is refused a capture, never thrown
+import { capturePointer } from './pointerCapture.js';
 
 export const DECK_PLAN_STYLE_ID = 'deck-plan-style';
 export const DECK_PLAN_CSS = `
@@ -39,27 +29,22 @@ const el = (doc, tag, cls = null, text = null) => {
   if (text != null) e.textContent = text;
   return e;
 };
-/** A fitting's name: its kind's word - the game's, as the decorator names the same piece - and its number among its kind
- *  (in id order, as the decorator numbers them). */
 export function fittingName(m) {
   const kind = fittingKind(m);
   const n = DECK_FITTINGS.filter(([, k]) => k === kind).findIndex(([id]) => id === m) + 1;
   return kind === 'chest' ? t('naval.deck.chest', 'Chest {n}', { n }) : t('naval.deck.crate', 'Crate {n}', { n });
 }
-/** AUDIT 2: a fitting's box on her deck - centred on (x, z), `fp` [width, depth], turned `yaw` steps (a step turns its
- *  front, +z, toward her starboard, +x) - its four corners in her frame, drawn in by FIT_INSET. Pure. */
 export function fittingCorners(x, z, yaw, fp) {
   const a = ((Number(yaw) || 0) / YAW_STEPS) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
   const hw = Math.max(0, fp[0] / 2 - FIT_INSET), hd = Math.max(0, fp[1] / 2 - FIT_INSET);
   return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
 }
-/** AUDIT 2: how far a box's corners are drawn in before they are read (m) - a crate flush with her rail stands. */
 export const FIT_INSET = 0.05;
-/** Why `at` (her frame's x, z) cannot take a fitting - null where it can: her deck there, room from every other
- *  (`others`, the fitting being moved left out by the caller). AUDIT 2: with `me` (`{ m, yaw }` and `footprint(m)`, a
- *  model's box), its whole box - every corner on her deck (a crate hung over her rail stood there) and clear of every
- *  other's (two set into each other did); the centres FITTING_GAP apart still, for a model whose box is not in. Pure.
- * @param {any} deck @param {number[]} at @param {any[]} others @param {{ m: number, yaw: number } | null} [me]
+/**
+ * @param {any} deck
+ * @param {number[]} at
+ * @param {any[]} others
+ * @param {{ m: number, yaw: number } | null} [me]
  * @param {(m: number) => number[] | null} [footprint]
  */
 export function placeRefusal(deck, at, others, me = null, footprint = () => null) {
@@ -75,9 +60,7 @@ export function placeRefusal(deck, at, others, me = null, footprint = () => null
 
 /**
  * @param {HTMLElement} host
- * @param {{ name: string, deck: any, fittings: any[], footprint?: (m: number) => number[] | null, save: (list: any[]) => { ok: boolean, text: string },
- *   onExit?: (reason?: string) => void, doc?: Document }} deps - `footprint(m)` a model's box `[width, depth]` (metres), null
- *   while it loads
+ * @param {{ name: string, deck: any, fittings: any[], footprint?: (m: number) => number[] | null, save: (list: any[]) => { ok: boolean, text: string }, onExit?: (reason?: string) => void, doc?: Document }} deps
  */
 export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = () => null, save, onExit = () => {}, doc = document }) {
   injectEnhancedStyle(doc);
@@ -89,8 +72,8 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
     doc.head?.appendChild(st);
   }
   let list = fittingsOf(fittings).map((f) => ({ ...f }));
-  let chosen = DECK_FITTINGS[0][0];   // the fitting a click on her deck sets
-  let picked = -1;   // the fitting taken up (its index), -1 none
+  let chosen = DECK_FITTINGS[0][0];
+  let picked = -1;
   let dragging = false;
   let dead = false;
 
@@ -134,9 +117,6 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
     listBox.replaceChildren(...items);
   }
 
-  // ── the plan's frame: her deck's cells to the canvas, seen from above (her frame's x to starboard, z to her bow - the
-  // world's east and north at her heading 0) - her bow up, or laid bow to the right where that draws her larger (a long
-  // hull in a wide plan) ──
   const view = { s: 20, ox: 0, oy: 0, laid: false };
   function layout() {
     const W = Math.max(220, Math.round(canvas.clientWidth || 420)), H = Math.max(220, Math.round(canvas.clientHeight || 460));
@@ -145,10 +125,10 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
     const up = Math.min((W - 20) / wM, (H - 28) / hM), laid = Math.min((W - 28) / hM, (H - 20) / wM);
     view.laid = laid > up * 1.1;
     view.s = view.laid ? laid : up;
-    if (view.laid) {   // bow (+z) to the right, starboard (+x) down: the plan bow-up turned a quarter clockwise
+    if (view.laid) {
       view.ox = (W - hM * view.s) / 2 - deck.minZ * view.s;
       view.oy = (H - wM * view.s) / 2 - deck.minX * view.s;
-    } else {   // bow (+z) up, starboard (+x) right: the screen's y falls as z rises
+    } else {
       view.ox = (W - wM * view.s) / 2 - deck.minX * view.s;
       view.oy = (H + hM * view.s) / 2 + deck.minZ * view.s;
     }
@@ -161,7 +141,6 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
     count.textContent = t('naval.deck.count', '{n} of {max} fittings', { n: list.length, max: DECK_FITTINGS_MAX });
     ctx.fillStyle = '#0b1622';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // her deck: each cell by its height, lighter the higher
     let lo = Infinity, hi = -Infinity;
     for (const y of deck.y) if (!Number.isNaN(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
     for (let k = 0; k < deck.nz; k++) for (let i = 0; i < deck.nx; i++) {
@@ -169,36 +148,31 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
       if (Number.isNaN(y)) continue;
       const u = hi > lo ? (y - lo) / (hi - lo) : 0.5;
       ctx.fillStyle = `rgb(${Math.round(96 + 60 * u)}, ${Math.round(70 + 44 * u)}, ${Math.round(44 + 26 * u)})`;
-      const [sx, sy] = toScreen(deck.minX + i * deck.cell, deck.minZ + (view.laid ? k : k + 1) * deck.cell);   // the cell's corner nearest the canvas's own
+      const [sx, sy] = toScreen(deck.minX + i * deck.cell, deck.minZ + (view.laid ? k : k + 1) * deck.cell);
       ctx.fillRect(sx, sy, Math.ceil(deck.cell * view.s), Math.ceil(deck.cell * view.s));
     }
-    // her bow's mark, at her bow's end
     ctx.fillStyle = '#c9b078';
     ctx.font = '12px sans-serif';
     ctx.textAlign = view.laid ? 'right' : 'center';
     if (view.laid) ctx.fillText(t('naval.deck.bow', 'bow'), canvas.width - 4, canvas.height / 2 + 4);
     else ctx.fillText(t('naval.deck.bow', 'bow'), canvas.width / 2, 14);
-    // her fittings: each its box turned, the one taken up ringed
     list.forEach((f, i) => {
       const fp = footprint(f.m) ?? [0.8, 0.8];
       const [sx, sy] = toScreen(f.x, f.z);
       ctx.save();
       ctx.translate(sx, sy);
-      // its turn as it will stand: a step turns its front from her bow toward starboard (world/quat.js quatAngleAxis about
-      // up - +z to +x), clockwise from above; the laid plan turned a quarter more
       ctx.rotate((f.yaw / YAW_STEPS) * Math.PI * 2 + (view.laid ? Math.PI / 2 : 0));
       ctx.fillStyle = fittingKind(f.m) === 'chest' ? '#7a4a2a' : '#a07a46';
       ctx.strokeStyle = i === picked ? '#f3cf86' : '#2a1a10';
       ctx.lineWidth = i === picked ? 3 : 1.5;
       ctx.fillRect(-fp[0] / 2 * view.s, -fp[1] / 2 * view.s, fp[0] * view.s, fp[1] * view.s);
       ctx.strokeRect(-fp[0] / 2 * view.s, -fp[1] / 2 * view.s, fp[0] * view.s, fp[1] * view.s);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -fp[1] / 2 * view.s); ctx.stroke();   // its front
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -fp[1] / 2 * view.s); ctx.stroke();
       ctx.restore();
     });
     turnL.disabled = turnR.disabled = remove.disabled = picked < 0;
   }
 
-  /** The fitting under a screen point, or -1. */
   function under(sx, sy) {
     const [x, z] = toDeck(sx, sy);
     let best = -1, bestD = Infinity;
@@ -210,13 +184,12 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
   }
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const snap = (v) => Math.round(v * 10) / 10;
-  /** A press on the plan at a screen point: a fitting there taken up, else the chosen one set there. */
   function press(sx, sy, pointerId = null) {
     const i = under(sx, sy);
     if (i >= 0) { picked = i; dragging = true; if (pointerId != null) capturePointer(canvas, pointerId); tell(t('naval.deck.taken', '{what} selected. Drag to move, Q/E to turn, Del to remove.', { what: fittingName(list[i].m) })); return; }
     const [x, z] = toDeck(sx, sy).map(snap);
     if (list.length >= DECK_FITTINGS_MAX) { tell(t('naval.deck.full', 'A deck holds at most {max} fittings.', { max: DECK_FITTINGS_MAX }), true); return; }
-    const why = placeRefusal(deck, [x, z], list, { m: Number(chosen), yaw: 0 }, footprint);   // AUDIT 2: its whole box
+    const why = placeRefusal(deck, [x, z], list, { m: Number(chosen), yaw: 0 }, footprint);
     if (why) { tell(why, true); return; }
     list.push({ m: chosen, x, z, yaw: 0 });
     picked = list.length - 1;
@@ -235,7 +208,6 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
   function turn(d) {
     if (picked < 0) return;
     const f = list[picked], yaw = (f.yaw + d + YAW_STEPS) % YAW_STEPS;
-    // AUDIT 2: turned as it is set - never round into another, nor over her rail
     const why = placeRefusal(deck, [f.x, f.z], list.filter((_, i) => i !== picked), { m: f.m, yaw }, footprint);
     if (why) { tell(why, true); return; }
     list[picked] = { ...f, yaw };
@@ -259,7 +231,6 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
   globalThis.addEventListener?.('keydown', onKey, true);
   const onResize = () => { layout(); draw(); };
   globalThis.addEventListener?.('resize', onResize);
-  // a model's box comes in after the window opens: drawn again as each does, a few times a second, while it is up
   const tick = globalThis.setInterval?.(() => draw(), 400);
 
   layout();
@@ -275,10 +246,9 @@ export function mountDeckPlanWindow(host, { name, deck, fittings, footprint = ()
     root.remove();
     return true;
   }
-  function close() { if (teardown()) try { onExit('close'); } catch { /* the host's */ } }
+  function close() { if (teardown()) try { onExit('close'); } catch { } }
   return {
     unmount: teardown, destroy: close, repaint: () => draw(),
-    /** Test seams: the fittings as they stand here, a click on her deck at a point of her frame, a key. */
     model: () => ({ list: list.map((f) => ({ ...f })), picked, chosen, laid: view.laid }),
     choose: (m) => { chosen = m; drawList(); },
     clickAt: (x, z) => { const [sx, sy] = toScreen(x, z); press(sx, sy); dragging = false; },

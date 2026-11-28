@@ -11,6 +11,7 @@ files:
   - "src/ui/notify.js"
   - "src/ui/input.js"
   - "src/main.js"
+  - src/ui/controlsWindow.js
 routes: []
 tables: []
 replacesBible:
@@ -23,9 +24,14 @@ invariants:
   - "migrateKeyBinds order is law: 1) LET_GO frees E/AbortSpell, Backquote/ToggleConsole, ControlLeft/Slide (below v2) and AltLeft/Sneak (below v3), and strips any key from HIDDEN_ACTIONS; 2) resetDefaults(store, true) autofills free codes; 3) v1-only mod legacy keys land only on codes still free."
   - "migrateKeyBinds returns { moved, kept, lost }; main.js routes keybindCarryNotes(report) lines to notify.hudTextWhenShown for 12 s."
   - "One owner per key by default; shareBinding adds a player-chosen second action ('Use for both', SHARE_KEY_LABEL); the replace prompt reads '<key> is used by <who>. Give it to <action> instead?'."
+  - "`getDuplicates` records every combo's modifier before the plain pass and sorts combos first, as Daggerfall Unity's order-by selector does, so a later bare bind of that modifier reads as a duplicate. Unbound (`null`) is skipped."
 traps:
   - "Carrying mod legacy keys before the autofill let saved values steal E/G from the new defaults (AUDIT KB1 F1-F3)."
   - "The Enhanced Controls page stages edits; nothing saves until Confirm, and leaving discards. Rows show UNSAVED_ROW 'Not saved yet. Press Confirm.' with an unsavedEdits count."
+  - "`applyUnsavedKeybinds` compares each staged code with the store as it stood before the apply began, so a moved key still marks its old holder removed and autofill does not restore the default."
+  - "The clear-binding handler calls `preventDefault` before its armed-capture guard, so a refused right-click does not open the browser context menu over an armed pane."
+  - "`checkDuplicates` with `{ yield }` stages a yielded action's key to `null` in both dicts when it clashes with a different key held by an action the window can draw. Both classic controls windows pass `PORT_ACTIONS`, because the classic art has no free rect for the port's `SocialInteract` row, so only the enhanced pane can rebind it."
+  - "A mouse press while the classic capture is armed binds that button. The DOM orders buttons left, middle, right while Unity orders left, right, middle, so `mouseCode` reads the one `MOUSE_CODES` table in `src/ui/input.js`. The classic grid cannot enter a modifier plus button combo because it receives no modifier flags."
 dfu:
   - "Assets/Scripts/Game/LevitateMotor.cs"
 tags:

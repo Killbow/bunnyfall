@@ -1,7 +1,6 @@
 // @ts-check
 import { workshopAssets } from './workshopAssets.js';
 
-/** Compose the game's own textured furnishings; keep timing feedback independent of asset loading. */
 export function createWorkshopScene(host, station, name, available) {
   const doc=host.ownerDocument, box=doc.createElement('div'), canvas=doc.createElement('canvas');
   box.className='wk-scene';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`${name} — crafting work surface`);
@@ -20,7 +19,6 @@ export function createWorkshopScene(host, station, name, available) {
     const bounds=box.getBoundingClientRect(),ratio=Math.min(globalThis.devicePixelRatio||1,2);
     const w=Math.max(1,Math.round(bounds.width*ratio)),h=Math.max(1,Math.round(bounds.height*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;drawn='';}
     const working=!!host.querySelector('.cw-act,.pv-sim'),image=host.querySelector('.cw-ws-pic img'),pic=image?.complete&&image.naturalWidth?image:null;
-    // An idle scene (no glow pulse, no sparks) is drawn again only when its inputs change.
     const still=!(working&&!reduced&&assets.forge)&&!(flash>.05&&!reduced),key=`${heat},${working},${pic?.currentSrc??''}`;
     if(paint.assets!==assets){paint={assets};drawn='';}
     if(still&&drawn===key){if(last)flash=Math.max(0,flash-(time-last)/500);last=time;raf=requestAnimationFrame(draw);return;}

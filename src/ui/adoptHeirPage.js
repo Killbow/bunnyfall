@@ -1,14 +1,10 @@
 // @ts-check
-// BUNNYFALL (2026-11-05, Phase 5): THE HOUSE PAGE'S ADOPTION - a selection of ready-made heirs (a different race, class and sex
-// each) and a custom one the player makes (a name, a sex, a race, a class, a face). Drawn into the House page
-// (ui/familyPages.js drawHousePage); it asks the provider (`adoptionOffers`, `adoptionRefusal`, `adopt`) and touches no runtime.
 import { CLASS_CAREERS } from '../characters/chargen.js';
 import { FACES_PER_RACE } from '../characters/races.js';
 import { RACE_KEYS } from '../systems/legacy/adoption.js';
 
 let _offers = null, _custom = false, _armed = null, _said = null;
 let _form = { given: '', gender: 'female', race: RACE_KEYS[0], careerIndex: 0, face: 0 };
-/** Forget what the page held (the pause window closed). */
 export function resetAdoptPage() { _offers = null; _custom = false; _armed = null; _said = null; }
 
 /**
@@ -48,7 +44,6 @@ export function drawAdoptSection(detail, rerender, { el, prov, raceWord }) {
   mine.onclick = () => { _custom = !_custom; _armed = null; _said = null; rerender(); };
   detail.append(more, mine);
   if (!_custom) return;
-  // the custom heir: a name, a sex, a race, a class and a face
   const form = el('div', 'fam-grid');
   const field = (label, node) => form.append(el('span', 'k', label), node);
   const name = /** @type {HTMLInputElement} */ (el('input')); name.type = 'text'; name.maxLength = 20; name.value = _form.given; name.placeholder = 'Given name';

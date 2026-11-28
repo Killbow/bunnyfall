@@ -27,7 +27,6 @@ export function resetCraftTab(at = null) {
 const h = (tag, cls, text = null) => { const e = globalThis.document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (word, run, on = false) => { const b = h('button', `act${on ? ' on' : ''}`, word); b.type = 'button'; b.setAttribute('aria-pressed',String(on)); b.onclick = run; b.disabled = craftWorkshopBusy(); return b; };
 
-/** Same pause-tab entry, one workspace; no extra modal or second pause window. */
 export function drawCraftTab(body, kit) {
   ensureGrowthStyle(); ensureWorkshopStyle();
   scene?.stop(); itemWindow?.unmount(); itemWindow = null;

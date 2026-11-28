@@ -28,9 +28,12 @@ invariants:
   - "Grid rows run against +Z; sheetY = (fieldH - 1) - anchorY puts plan, nameplates, quest rings and caret in one space (EM-BUG3)."
   - "Plates the collision solver drops letter as STAR_PLATE = '*' with the full name kept for hover (src/ui/nameplateLayout.js)."
   - "FIND_ME_BLOCKS = 2: Find me zooms to street level on the caret."
+  - "`_drawMap` paints the marker circle, then the stamp, then the layout, then the arrow; the circle and stamp show through the transparent street pixels of the layout, so the order must not change."
 traps:
   - "Apply the zoom clamp first (NAME_SIZE_MIN 9 .. NAME_SIZE_MAX 20 around NAME_SIZE 13), then the landmark/shop weight, or the hierarchy flattens at the cap."
   - "Notice Board marks are model 41739 boards that are not bounty boards, shown only while the board is open online."
+  - "`hover` ignores negative coordinates because the town talk seam sends (-1,-1) for a pointer outside the 320x200 rect, which would produce a large fake drag delta and teleport the map."
+  - "`onReturn` calls `chrome.releaseAll()` because the plate rename box takes the mouse release, which would leave the left panel drag latched and pan the map when it closes."
 dfu:
   - "ExteriorAutomap.cs"
 tags:

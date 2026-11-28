@@ -1,5 +1,4 @@
 // @ts-check
-// Every existing crafting operation has a route in the unified menu.
 export const WORKSHOP_CRAFTS = Object.freeze([
   { id: 'smithing', name: 'Smithing', track: 'smithing', stations: ['anvil', 'jeweller'] },
   { id: 'building', name: 'Building', track: 'building', stations: ['workbench', 'mason'] },

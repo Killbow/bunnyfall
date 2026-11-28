@@ -1,71 +1,25 @@
-// THE ENHANCED SKIN'S STYLE, in one place and injected once.
-//
-// It lived in menu.html's <style> while the menu was only a prototype
-// page. It cannot stay there now that the game mounts the same screen:
-// two copies of a design language is how the front door and the rooms
-// behind it drift apart, and this project has caught that shape often
-// enough to have a rule about it (ONE DFU MEMBER, ONE EXPORT - the
-// same argument applies to something that is ours).
-//
-// A STRING RATHER THAN A .css FILE, deliberately: index.html carries
-// no stylesheet link and the game is a canvas, so the enhanced screens
-// pay for their CSS only when one of them is actually mounted. A
-// player who chose classic never loads a byte of this.
-//
-// The tokens are the ones enhanced.html established. Brass and
-// verdigris are Daggerfall's own - its chrome is carved stone with
-// brass fittings, and verdigris is what brass becomes - and the ground
-// is a blue-black rather than a true black, because Skyrim's void is
-// right for a cold empty north and wrong for the Iliac Bay, which is a
-// place with weather in it.
+import { DFICON_CSS } from './menuGlyphs.js';
+import { PIXELIFY_FIVE_FACE, PIXEL_STACK, PIXEL_FONT_CSS } from './pixelifyFive.js';
+import { badgeCss } from './playerBadge.js';
+import { STONE_WORD, PLUS_CSS, PLUS_STYLE_ID, applyPlusTheme } from './enhancedPlusStyle.js';
+import { installPlusCursor } from './plusCursor.js';
+import { injectUiCalmStyle } from './uiCalmStyle.js';
+import { installWindowMotion } from './windowMotion.js';
+import { isEnhancedPlus } from './uiSkin.js';
+import { pageHas } from '../platform/pageQuery.js';
+import { paceControlsCss } from './travelPaceControls.js';
+import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
+import { SD_RING_MAP_CSS } from './sdMapMark.js';
+import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { EG_ARCH_RING_CSS } from './eliteGates/egArchMapMark.js';
+import { heraldCss } from '../net/herald/heraldCard.js';
+import { TIER_MARKS, tierMarkCss } from './lootTierMarks.js';
+import { argentUrl } from '../trade/currencyUrls.js';
+import { SUPPORT_MARKS_CSS } from './supportAsks.js';
 
-/* ── TOKENS ────────────────────────────────────────────────
-   Identical to enhanced.html on purpose. The menu and the in-game
-   screens are ONE interface seen at two moments, and the moment a
-   front door owns its own palette it stops being the same
-   product as the rooms behind it.
-
-   EXPORTED ON THEIR OWN (U60) because the site's landing page - the
-   door in front of this door - is a static index.html that cannot
-   mount this module, and a second copy of eight hex values is the
-   drift this file exists to prevent. scripts/landingHtml.mjs injects
-   this block into that page at build; the rest of the skin stays a
-   string the game pays for only when a screen is mounted. */
-import { DFICON_CSS } from './menuGlyphs.js';   // MENU-ORDER (AUDIT U8): the menus' pictures, laid with this sheet
-import { PIXELIFY_FIVE_FACE, PIXEL_STACK, PIXEL_FONT_CSS } from './pixelifyFive.js';   // FIX-D: Silkscreen's five ahead of Pixelify Sans
-import { badgeCss } from './playerBadge.js';   // ACC3c: one rule per title and per glyph, walked out of the vocabulary - the card writes a class and the skin carries the colour
-import { STONE_WORD, PLUS_CSS, PLUS_STYLE_ID, applyPlusTheme } from './enhancedPlusStyle.js';   // PLUS1: the Enhanced Plus sheet, laid over this one
-import { installPlusCursor } from './plusCursor.js';   // PLUS7: the gauntlet cursor
-import { injectUiCalmStyle } from './uiCalmStyle.js';   // UI-CALM: the quiet pass, laid after the Plus sheet
-import { installWindowMotion } from './windowMotion.js';   // PLUS1/WM1: windows unfold and fold - Enhanced Plus only
-import { isEnhancedPlus } from './uiSkin.js';   // PLUS1: the Plus sheet is laid only under Plus
-import { pageHas } from '../platform/pageQuery.js';   // PERF-URL: the page's query, parsed once a search
-import { paceControlsCss } from './travelPaceControls.js';   // PACE-DIALS: the Overworld block's speed dials
-import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';   // SERPENT-TIMERS: the sea serpent's row marked in its waters' own colour
-import { SD_RING_MAP_CSS } from './sdMapMark.js';   // SD2c: the Super dungeon's row in its omen's brass
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';   // STAR6: a fallen star's row in its violet
-import { EG_ARCH_RING_CSS } from './eliteGates/egArchMapMark.js';   // TIMERS2: an Elite Breach's row in its arch's gold
-import { heraldCss } from '../net/herald/heraldCard.js';   // TIMERS2 / HERALD-CARDS: the gate's red, the one its Discord card wears
-import { TIER_MARKS, tierMarkCss } from './lootTierMarks.js';   // LOOT-MARKS: the quick loot's tier gem and wash
-import { argentUrl } from '../trade/currencyUrls.js';   // BUNNYFALL: the Imperial Argent's coin
-import { SUPPORT_MARKS_CSS } from './supportAsks.js';   // SUPPORT1: the asks' marks - the door's icons and the website's corner, one drawing
-
-/**
- * QUICK-LOOT-STATS: THE PLAQUE'S LAYOUT NUMBERS LIVE WITH THE DRESS.
- *
- * `ui/worldPlaque.js statsSide` decides which side the stat panel
- * stands on, and that decision is arithmetic over these widths - so
- * they cannot be a literal in the sheet AND a literal in the module, or
- * the day one is tuned the panel is laid out against the other and runs
- * off the screen edge. They live here because the sheet is the thing
- * that DRAWS them; the plaque imports the sheet already (for
- * `injectEnhancedStyle`), so this adds no edge and the reverse - the
- * sheet importing the plaque - would be a cycle.
- */
 export const PLAQUE_MAX_W = 300;
 export const STATS_W = 190;
 export const STATS_GAP = 8;
-/** The clearance kept between the stat panel and the window's edge. */
 export const STATS_MARGIN = 12;
 export const ENHANCED_TOKENS = `:root {
   --ink: #0e1013;
@@ -88,46 +42,15 @@ export const ENHANCED_TOKENS = `:root {
   --gap: 1px;
 }`;
 
-/* ── THE FACES ──────────────────────────────────────────────
-   Three families, each one string, each a Google Fonts css2 `family=`
-   argument, so a URL is composed and never typed. The skin loads
-   DISPLAY + DATA. The site's landing page (U60b, Mac's call: a
-   Daggerfall-esque face) loads BRAND + DATA - Grenze Gotisch, a
-   gothic-roman hybrid chosen off a rendered sheet of a dozen free
-   faces for being the one that reads as the classic title without
-   turning a headline into a fraktur puzzle. --brand is declared in
-   the tokens above so the menu can take the same wordmark in one
-   line if that is ever wanted; nothing in-game uses it today, and
-   nothing in-game loads it. */
 export const FONT_DISPLAY = 'Cormorant:wght@300;400;600';
 export const FONT_DATA = 'Barlow+Semi+Condensed:wght@400;500;600';
 export const FONT_BRAND = 'Grenze+Gotisch:wght@300;400;500';
-/* THE PIXEL FACES (PX1, Mac 2026-08-27): the menu's home screen is
-   pixel art now - Jacquard 12 is a 12px-grid pixel BLACKLETTER (the
-   wordmark; the same family Grenze Gotisch was chosen to evoke, on an
-   actual pixel grid), Pixelify Sans the list face beside it. Chosen in
-   menu-pixel.html, the prototype of record. */
 export const FONT_PIXEL_BRAND = 'Jacquard+12';
 export const FONT_PIXEL_DATA = 'Pixelify+Sans:wght@400;500';
 export const fontsUrl = (families) =>
   `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join('&')}&display=swap`;
 
-/** The one Google Fonts request the enhanced skin makes (Port-Ledger:
- *  the port's only third-party request, non-blocking, `?nofonts` skips
- *  it). A named export rather than a literal so nothing else can hold
- *  a second copy of it. PX1 folded the two pixel faces into the SAME
- *  request rather than making a second one - one request is the row's
- *  own claim. */
 export const ENHANCED_FONTS_URL = fontsUrl([FONT_DISPLAY, FONT_DATA, FONT_PIXEL_BRAND, FONT_PIXEL_DATA]);
-
-/* ENH-NOTICE3 (2026-09-21): the popup column's numbers - HUD_TEXT_TOP_PX
-   (96, under the compass block), HUD_TEXT_ROW_PX (20, the slide's row),
-   HUD_TEXT_TOP_NARROW_PX (AUDIT FONT F9) and the two chat-peek offsets
-   (AUDIT FONT F7, computed off the chat sheet's own line box) - left
-   with the column. PopupText's rows are toasts in the notice stack now
-   (ui/enhanced/enhancedNotice.js, `.notice.notice-toast` below), at the right
-   edge, where the compass, the chat's peek and the mid-screen label
-   are not. Ledger A row "THE HUD LINE AS A TOAST". */
 
 export const ENHANCED_CSS = `
 /* ── FIX-D: the digit five is Silkscreen's - see ui/pixelifyFive.js */
@@ -7063,56 +6986,26 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 export const ENHANCED_STYLE_ID = 'dagger-enhanced-style';
 const STYLE_ID = ENHANCED_STYLE_ID;
 
-/** Put the stylesheet in the document, once. Safe to call from every
- *  mount site; the second call is a no-op. */
 export function injectEnhancedStyle(doc = document) {
   if (doc.getElementById(STYLE_ID)) return;
   const el = doc.createElement('style');
   el.id = STYLE_ID;
   el.textContent = ENHANCED_CSS;
   doc.head.append(el);
-  // PLUS1: ENHANCED PLUS is this sheet with the refresh laid over it - a second sheet, after this one, so its rules
-  // win by order - and the window motion with it. PLUS-ONLY (2026-09-26): plain Enhanced is retired, so every enhanced
-  // page lays it (isEnhancedPlus answers what isEnhanced does); the guard keeps a classic page's import sheet-free.
   if (isEnhancedPlus() && !doc.getElementById(PLUS_STYLE_ID)) {
     const plus = doc.createElement('style');
     plus.id = PLUS_STYLE_ID;
     plus.textContent = PLUS_CSS;
     doc.head.append(plus);
-    installWindowMotion(doc);  installPlusCursor(doc);   // PLUS7: the gauntlet presses while a button is held
-    applyPlusTheme(doc);   // PLUS2: the stored colour
-    injectUiCalmStyle(doc);   // UI-CALM: the quiet pass - its type, its space - laid after Plus's, so it wins by order
+    installWindowMotion(doc);  installPlusCursor(doc);
+    applyPlusTheme(doc);
+    injectUiCalmStyle(doc);
   }
-  // SND1: every enhanced surface is styled through here once, so the UI's
-  // click sound is installed with it. Loaded late, so this sheet (which
-  // node tests import for its CSS alone) never pulls the audio engine in.
   import('./uiClickSound.js').then((m) => m.installUiClickSound(doc)).catch(() => {});
 }
 
-/** The web fonts.
- *
- *  A RECORDED DEPARTURE (AUDIT 2026-08-25 F6, Port-Ledger A). This is
- *  the ONLY third-party request the game makes, and it is made by the
- *  DEFAULT skin, on a build whose whole doctrine is that it ships
- *  self-contained and reads its game data off the player's own disk.
- *  Nobody had written that down, which is the part that made it a
- *  finding rather than a choice.
- *
- *  It is separate from the stylesheet because a font is a NETWORK
- *  request and the sheet is not: blocked, offline or opted out, the
- *  screens still lay out in the stack's fallback (monospace - since
- *  FONT3 the whole skin is the pixel stack, whose last word it is),
- *  which is the same never-traps law the title screen follows when
- *  its art is missing.
- *
- *  And it is SKIPPABLE. `?nofonts` is the escape hatch for anyone who
- *  does not want the request at all - a probe, an offline build, or a
- *  player who would rather not tell Google their browser exists.
- *  Self-hosting the two families is the real answer and is its own
- *  slice: it costs bytes in the repo and that is Mac's call, not
- *  mine. */
 export function injectEnhancedFonts(doc = document, search = globalThis.location?.search ?? '') {
-  if (pageHas('nofonts', search)) return;   // PERF-URL
+  if (pageHas('nofonts', search)) return;
   if (doc.getElementById('dagger-enhanced-fonts')) return;
   const link = doc.createElement('link');
   link.id = 'dagger-enhanced-fonts';

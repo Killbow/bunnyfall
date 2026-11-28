@@ -1,8 +1,3 @@
-// A repaint in place: a screen built again from its state is laid over the live one, unit by unit (the children of
-// `lists`). A unit built from the same inputs (UNIT_INPUTS) that comes out the same is kept; any other is swapped.
-// Outside the units the two trees must match, or nothing is touched and the caller paints in full. Live-only attributes
-// (`skip`) are not compared; classes a full repaint loses (`drop`) are compared without and taken off.
-
 export const UNIT_INPUTS = Symbol('unitInputs');
 
 const HANDLERS = ['onclick', 'oninput', 'onchange', 'onkeydown', 'onkeyup', 'onpointerdown', 'onwheel', 'onscroll', 'onfocus', 'onblur'];
@@ -48,7 +43,6 @@ const keeps = (a, b, cx) => (a.nodeType === 1 ? a[UNIT_INPUTS] !== undefined && 
 function shell(a, b, cx) {
   const ea = /** @type {any} */ (a), eb = /** @type {any} */ (b);
   if (a.tagName !== b.tagName || HANDLERS.some((h) => ea[h] || eb[h])) return false;
-  // A custom property an observer wrote on the live element stays.
   if (styleOf(a.getAttribute('style'), false) !== styleOf(b.getAttribute('style'), false)) return false;
   for (const { name, value } of [...b.attributes]) if (name !== 'style' && !cx.skip(name) && attrOf(a, name, cx) !== value) cx.ops.push(() => a.setAttribute(name, value));
   for (const { name } of [...a.attributes]) if (name !== 'style' && !cx.skip(name) && !b.hasAttribute(name)) cx.ops.push(() => a.removeAttribute(name));
@@ -75,7 +69,6 @@ function plan(a, b, cx) {
 }
 
 /**
- * Lay `fresh` (built off the page) over `live`; returns true when it did. The units it swaps in move out of `fresh`.
  * @param {Element} live
  * @param {Element} fresh
  * @param {string} lists

@@ -1,9 +1,5 @@
-// DLG1: the decision box's own layout (ui/enhanced/enhancedDialog.js). A leaf
-// module: ui/enhanced/enhancedStyle.js appends it to the sheet.
 import { PIXEL_STACK } from './pixelifyFive.js';
 
-/** The dialog's own layout; its frame, buttons and bands are the kit's
- *  (ui/enhanced/enhancedFrame.js lists .dlg-win, .dlg-btn and .dlg-acts). */
 export const DIALOG_CSS = `
 /* ── DLG1: THE DECISION BOX (ui/enhanced/enhancedDialog.js) ───────────────── */
 .dlg-shell { position: fixed; inset: 0; z-index: 38; display: flex; align-items: center; justify-content: center;

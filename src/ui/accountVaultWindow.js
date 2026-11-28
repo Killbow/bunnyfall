@@ -1,7 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-05, Phase 5): THE ACCOUNT VAULT'S WINDOW - opened from the bank (scenes/worldModes.js openBank), in the
-// Sigil Broker's own dress (ui/brokerWindow.js's sheet) like Nyx's: the vault's purse and shelf on top, the pack's pieces
-// under them, each row with its Put in or Take out. Everything it shows and does is handed in (`deps`).
 import { registerOverlay, closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
@@ -88,7 +85,6 @@ export function createAccountVaultOverlay(deps) {
     if (!note) noteLine.setAttribute('hidden', ''); else noteLine.removeAttribute('hidden');
     for (const c of [...body.children]) c.remove();
     if (!v) { body.append(el('p', 'broker-sub', deps.book.error ? vaultWords(deps.book.error) : t('avault.reading', 'Loading vault...'))); return; }
-    // the purse
     body.append(el('div', 'av-head', t('avault.goldHead', 'Gold')));
     const g = el('div', 'av-gold');
     const input = /** @type {HTMLInputElement} */ (el('input')); input.type = 'number'; input.min = '1'; input.placeholder = t('avault.amount', 'Amount'); input.value = amount;
@@ -97,7 +93,6 @@ export function createAccountVaultOverlay(deps) {
     const n = () => Math.trunc(Number(amount));
     g.append(input, button(t('avault.deposit', 'Put in'), () => run(deps.book.deposit(n())), busy), button(t('avault.withdraw', 'Take out'), () => run(deps.book.withdraw(n())), busy));
     body.append(g);
-    // the shelf
     body.append(el('div', 'av-head', t('avault.shelfHead', 'In the vault ({n} of {max})', { n: v.items.length, max: v.max })));
     const shelf = el('ul', 'broker-offers');
     if (!v.items.length) shelf.append(el('li', 'broker-sub', t('avault.empty', 'Nothing here yet.')));
@@ -108,7 +103,6 @@ export function createAccountVaultOverlay(deps) {
       shelf.append(rowOf(it.count > 1 ? `${label} x${it.count}` : label, t('avault.by', 'Deposited by {name}', { name: it.by }), btns));
     }
     body.append(shelf);
-    // the pack
     body.append(el('div', 'av-head', t('avault.packHead', 'In your pack')));
     const pack = el('ul', 'broker-offers');
     const full = v.items.length >= v.max;
@@ -142,19 +136,18 @@ export function createAccountVaultOverlay(deps) {
   globalThis.addEventListener('keydown', onKey, { capture: true });
   const offOutside = closeOnOutsideTap(shell, '.broker-win', close);
   const unregister = registerOverlay(close);
-  // the pack and the shelf change under it: repainted a second, but never while a number is being typed
   const tick = setInterval(() => { if (document.activeElement?.tagName !== 'INPUT' || !body.contains(document.activeElement)) render(); }, 1000);
   render();
   deps.book.read().catch(() => null).then(() => render());
   return {
     isChoiceWindow: true,
     get done() { return fired; },
-    input() { /* the window's own capture keydown owns the keyboard */ },
-    click() { /* a fixed div over the canvas */ },
-    wheel() { /* its list scrolls itself */ },
-    hover() { /* its own :hover */ },
-    tick() { /* its own clock repaints it */ },
-    draw() { /* DOM, not canvas */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
     repaint() { render(); },
   };

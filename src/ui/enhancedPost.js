@@ -1,42 +1,22 @@
 // @ts-check
-// SERVER-POST (2026-10-08, Mac: "Let's develop an ingame server mailbox that goes next to the hourglass in the pause
-// menu. It should show notifications whenever players have a message. First use is to utilize it for players being
-// granted items.").
-//
-// THE MAILBOX. An envelope beside the hourglass over the paused game (ui/enhanced/enhancedTimers.js's mark, measured as it is)
-// wears a count while anything waits - a message unread, or an item not yet claimed - and opens a window in the pause
-// window's own frame: the developers' messages, newest first; one opened, its words, and the item it holds with a Claim
-// that lands it in the pack of the online character being played (net/serverPost.js PostBox.claim). The box is the
-// host's (scenes/world.js), looked at on the letterbox's clock; both the count and the window follow its `version` on a
-// tick of their own, since the pause face draws itself only when it is opened, closed or Escaped.
-// PRIVATE-REPORT (2026-10-17): and the door to a private report - every player's, under the post - and, for a reader of
-// the reports, their inbox (ui/enhanced/enhancedReport.js), in this same window.
 import { REFUSALS } from '../net/accountClient.js';
 import { placeBeside } from './enhancedTimers.js';
-import { reportPane, reportPaneKey } from './enhancedReport.js';   // PRIVATE-REPORT
+import { reportPane, reportPaneKey } from './enhancedReport.js';
 import { t } from './textManager.js';
 
-/** How often the mark's count and the open window look at the box's version, ms. */
 export const POST_TICK_MS = 500;
 
-/** The window's own words for what is not the service's (a box with no session, a claim already under way). */
 const POST_WORDS = Object.freeze({
   'signed-out': 'Sign in to an account to receive post.',
   busy: 'A claim is already under way.',
 });
-/** The words a refusal shows in the window - its own, else the account's own sentences (net/accountClient.js REFUSALS). */
 export const postRefusalText = (/** @type {string|undefined} */ w) => (w && (POST_WORDS[w] ?? REFUSALS[w])) || 'The mailbox could not do that right now. Try again in a moment.';
 
-/** A piece's date, in the player's own clock: "8 Oct". */
 export const postDayText = (/** @type {number} */ sentAtS) => new Date(sentAtS * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
-/** An item's rarity as its name wears it (`data-rarity`, LR1's attribute - the sheet colours each rung, enhancedStyle.js),
- *  or null: a rung's word alone, never anything the sheet could read as more. */
 export const postRarity = (/** @type {string|null} */ r) => (typeof r === 'string' && /^[a-z]{1,16}$/.test(r) ? r : null);
 
 /**
- * The envelope, the button beside the hourglass, and the count it wears while anything waits (empty - and hidden by
- * the sheet - at none). `count` the box's `waiting`.
  * @param {Document} doc
  * @param {{ onOpen: () => void, open?: boolean, count?: number }} o
  */
@@ -59,7 +39,6 @@ export function postMark(doc, { onOpen, open = false, count = 0 }) {
   return b;
 }
 
-/** The mark's count, written: its badge and its label. */
 export function setPostCount(/** @type {any} */ mark, /** @type {number} */ count) {
   const n = Number.isSafeInteger(count) && count > 0 ? count : 0;
   const badge = mark?.querySelector?.('.px-postbadge');
@@ -70,9 +49,8 @@ export function setPostCount(/** @type {any} */ mark, /** @type {number} */ coun
 }
 
 /**
- * THE MARK KEPT LIVE: its count follows the box (`box()` the host's PostBox, or null) every POST_TICK_MS, and the tick
- * stops itself once the mark is out of the page. Answers the stop.
- * @param {any} mark @param {() => any} box
+ * @param {any} mark
+ * @param {() => any} box
  */
 export function watchPostMark(mark, box, every = POST_TICK_MS) {
   let seen = -1;
@@ -89,11 +67,12 @@ export function watchPostMark(mark, box, every = POST_TICK_MS) {
   return () => { if (tick) clearInterval(tick); tick = null; };
 }
 
-/** THE ENVELOPE STANDS LEFT OF THE HOURGLASS (or of the profile mark, where there is no hourglass) - and the hourglass is
- *  itself placed off the profile's measured box (enhancedTimers.js anchorBeside), so each placing places the hourglass
- *  first and the envelope off it: a caption that changes width moves both. Placed again whenever the profile, the
- *  hourglass or the face changes size; answers the disconnect, for the caller's teardown.
- *  @param {any} mark @param {any} glass the hourglass, or null @param {any} profile @param {any} host */
+/**
+ * @param {any} mark
+ * @param {any} glass
+ * @param {any} profile
+ * @param {any} host
+ */
 export function anchorPost(mark, glass, profile, host, gap = 10) {
   const place = () => { if (glass) placeBeside(glass, profile, host, gap); placeBeside(mark, glass ?? profile, host, gap); };
   globalThis.requestAnimationFrame?.(place);
@@ -106,12 +85,6 @@ export function anchorPost(mark, glass, profile, host, gap = 10) {
 }
 
 /**
- * THE WINDOW. `box()` the host's PostBox (net/serverPost.js), or null when there is none. `keep` is the caller's record of
- * what the window was showing (the piece open, the line said) - AUDIT SERVER-POST: the pause face is rebuilt by anything
- * that renders it (a quest's clock lapsing, the cloud's answer), and the window rebuilt with it reopens where it stood.
- * Answers { root, stop, draw }: the caller stops the tick when the window goes (a render, an unmount). PRIVATE-REPORT:
- * `keep.view` 'report', 'inbox' or 'reading' shows a report pane in place of the post (`keep.which` the inbox's list,
- * `keep.reportId` the report open) - the pause face opened at 'report' (`/bug`) lands on the form.
  * @param {Document} doc
  * @param {{ box: () => any, onClose: () => void, every?: number, keep?: { openId?: string|null, said?: string, ok?: boolean, view?: string|null, which?: string, reportId?: string } }} o
  */
@@ -145,44 +118,33 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   body.append(head, say, view);
   win.append(body);
 
-  /** @type {string|null} the piece open, or null for the list */
+  /** @type {string|null} */
   let openId = typeof keep.openId === 'string' ? keep.openId : null;
-  /** @type {any} the open piece's whole, or `{ error }` where it would not open */
+  /** @type {any} */
   let opened = null;
-  /** @type {string|null} the box's and its desk's versions last drawn */
+  /** @type {string|null} */
   let seen = null;
-  /** PRIVATE-REPORT: the report pane standing in the view, kept across draws - a draw that keeps its key asks it to
-   *  update, never rebuilds it (the form is never rebuilt under the hands typing in it). */
   /** @type {any} */ let pane = null;
-  /** AUDIT SERVER-POST: WHERE THE FOCUS GOES after the next draw - a draw empties the view, and a focus left on a button it
-   *  took away fell to the page's body, where a Tab reached nothing. A key: 'back', 'claim', 'throw', 'retry', a row's id. */
   /** @type {string|null} */ let focusTo = null;
   const tell = (/** @type {string} */ text, ok = false) => { keep.said = text; keep.ok = ok; say.textContent = text; say.classList?.toggle?.('ok', ok); };
   if (keep.said) tell(keep.said, !!keep.ok);
   const setOpen = (/** @type {string|null} */ id) => { openId = id; keep.openId = id; };
 
-  /** The key the element holding the focus answers to, if it is in the view. */
   const focusKeyOf = () => {
     const a = /** @type {any} */ (doc).activeElement;
     return a && view.contains?.(a) ? (a.getAttribute?.('data-key') ?? null) : null;
   };
-  // PRIVATE-REPORT (AUDIT PRIVATE-REPORT UI-1): and `data-focus`, the key the pause face's repaint finds a control by
-  // (ui/domRepaint.js focusOf) - a face rebuilt gives the focus and the caret back to the same field
   const keyed = (/** @type {any} */ n, /** @type {string} */ key) => { n.setAttribute('data-key', key); n.setAttribute('data-focus', `pm-${key}`); return n; };
   const focusKey = (/** @type {string|null} */ key) => {
     if (!key) return;
     const n = /** @type {HTMLElement|null} */ (view.querySelector?.(`[data-key="${key}"]`));
     if (n) { n.focus?.({ preventScroll: true }); return; }
-    // AUDIT PRIVATE-REPORT UI-6: in a report pane, a control gone (a closed report's row, a state's button) gives the focus
-    // to the pane's first control - the window's Close was where a reflexive Enter shut the whole window
     const first = keep.view ? /** @type {HTMLElement|null} */ (view.querySelector?.('[data-key]:not([disabled])')) : null;
     (first ?? close).focus?.();
   };
 
   const empty = (/** @type {string} */ text) => view.append(el('p', 'pm-empty', text));
 
-  /** PRIVATE-REPORT: TO ANOTHER PANE - 'report', 'inbox', 'reading' - or back to the post (`null`). `extra.focus` the key the
-   *  focus lands on after the draw. */
   const go = (/** @type {string|null} */ to, /** @type {any} */ extra = {}) => {
     const { focus = null, ...rest } = extra;
     keep.view = to;
@@ -192,20 +154,15 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     focusTo = focus;
     draw(true);
   };
-  /** PRIVATE-REPORT: THE DOORS UNDER THE POST - the report form, every player's; the inbox, a reader's (the box carries
-   *  their count, and nobody else's box carries one). */
   const reportDoors = (/** @type {any} */ b) => {
     if (!b?.desk || b.state === 'unknown' || b.state === 'signed-out') return;
     const doors = el('div', 'pm-foot pm-doors');
     doors.append(keyed(button('pm-report', t('report.door', 'Report a bug or exploit'), () => go('report', { focus: 'kind-exploit' })), 'report'));
-    if (b.reports) doors.append(keyed(button('pm-inbox', b.reports.unread ? t('report.inboxDoorNew', 'Private reports ({n} new)', { n: b.reports.unread }) : t('report.inboxDoor', 'Private reports'), () => go('inbox', { which: 'open', focus: 'tab-open' })), 'inbox'));   // AUDIT PRIVATE-REPORT UI-6: into the pane, never to Close
+    if (b.reports) doors.append(keyed(button('pm-inbox', b.reports.unread ? t('report.inboxDoorNew', 'Private reports ({n} new)', { n: b.reports.unread }) : t('report.inboxDoor', 'Private reports'), () => go('inbox', { which: 'open', focus: 'tab-open' })), 'inbox'));
     view.append(doors);
   };
-  /** The window's kit, for a report pane (ui/enhanced/enhancedReport.js reportPane). */
   const kit = (/** @type {any} */ b) => ({
     keep, box: b, el, button, keyed, tell, go, day: postDayText,
-    // AUDIT PRIVATE-REPORT CLI-7: a report's own sentence for no session - the post's ("...to receive post") was the wrong
-    // one, and untranslated
     refusal: (/** @type {string|undefined} */ w) => (w === 'signed-out' ? t('report.signIn', 'Sign in to an account to send a private report.') : postRefusalText(w)),
     held: focusKeyOf, focus: (/** @type {string|null} */ key) => { if (key) focusKey(key); },
   });
@@ -220,7 +177,6 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       return;
     }
     if (!b.post.length) { empty('Your mailbox is empty.'); return; }
-    // LOST-SPOILS: a boss's floor's leftovers come a piece an item - claimed together (net/serverPost.js PostBox.claimAll)
     const waiting = b.post.filter((/** @type {any} */ p) => p.item && !p.claimed).length;
     if (waiting >= 2) {
       const row = el('div', 'pm-foot pm-claimrow');
@@ -236,7 +192,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       const text = el('span', 'pm-text');
       text.append(el('span', 'pm-subject', p.subject), el('span', 'pm-from', `${p.from} - ${postDayText(p.sentAt)}`));
       row.append(el('span', 'pm-dot'), text);
-      if (!p.read) row.append(el('span', 'pm-sr', ' - unread'));   // said, as the dot is seen
+      if (!p.read) row.append(el('span', 'pm-sr', ' - unread'));
       if (p.item) {
         const chip = el('span', 'pm-chip');
         const name = el('span', null, p.item.name);
@@ -252,7 +208,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   };
 
   const drawOne = (/** @type {any} */ b) => {
-    const head = b?.post?.find((/** @type {any} */ p) => p.id === openId) ?? null;   // the piece open, as the box lists it
+    const head = b?.post?.find((/** @type {any} */ p) => p.id === openId) ?? null;
     if (!head) { setOpen(null); opened = null; drawList(b); return; }
     const back = keyed(button('pm-back', 'Back', () => { const was = openId; setOpen(null); opened = null; tell(''); focusTo = was; draw(true); }), 'back');
     const piece = el('article', 'pm-piece');
@@ -267,11 +223,11 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       const rar = postRarity(head.item.rarity);
       if (rar) name.setAttribute('data-rarity', rar);
       card.append(name);
-      if (head.claimed) card.append(el('span', 'pm-state', 'Claimed.'));   // into whichever of the account's characters took it
+      if (head.claimed) card.append(el('span', 'pm-state', 'Claimed.'));
       else {
         const claim = keyed(button('pm-claim', b.busy ? 'Claiming...' : 'Claim', () => claimOne(head.id)), 'claim');
         claim.setAttribute('aria-label', `Claim ${head.item.name}`);
-        if (b.busy || b.claimingAll) claim.disabled = true;   // LOST-SPOILS: nor while a Claim all runs
+        if (b.busy || b.claimingAll) claim.disabled = true;
         card.append(claim);
       }
       piece.append(card);
@@ -288,7 +244,6 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     const v = b ? `${b.version}.${b.desk?.version ?? 0}` : '-';
     if (!force && v === seen) return;
     seen = v;
-    // PRIVATE-REPORT: a report pane - updated where it stands, rebuilt only when its key moves
     const paned = !!(keep.view && b?.desk);
     title.textContent = !paned ? 'Mailbox' : keep.view === 'report' ? t('report.title', 'Report privately') : t('report.inboxDoor', 'Private reports');
     if (paned && pane && pane.key === reportPaneKey(keep, b)) {
@@ -310,7 +265,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
 
   const openOne = async (/** @type {string} */ id, again = false) => {
     setOpen(id); opened = null;
-    if (!again) tell('');   // reopened by a rebuild, the line it said stays said
+    if (!again) tell('');
     focusTo = 'back';
     draw(true);
     const b = box();
@@ -322,17 +277,16 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   };
   const claimOne = async (/** @type {string} */ id) => {
     const b = box();
-    if (!b || b.busy) return;   // AUDIT SERVER-POST: a second press while the first is out is no second claim, and no busy sentence
+    if (!b || b.busy) return;
     tell('');
     const going = b.claim(id);
     focusTo = 'claim';
-    draw(true);   // the button down at once (the box is busy the moment the claim sets out)
+    draw(true);
     const r = await going;
     if (r.ok) { tell(`${r.item?.name ?? 'The item'} is in your pack.`, true); focusTo = 'back'; }
     else tell(postRefusalText(r.error));
     draw(true);
   };
-  /** LOST-SPOILS: every item waiting, claimed one after another - what landed said, and where it stopped. */
   const claimAllNow = async () => {
     const b = box();
     if (!b || b.busy || b.claimingAll) return;
@@ -356,16 +310,12 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   };
 
   const b0 = box();
-  if (b0 && (b0.state === 'unknown' || b0.state === 'error')) b0.refresh?.()?.catch?.(() => {});   // a first look, or another after a failed one
+  if (b0 && (b0.state === 'unknown' || b0.state === 'error')) b0.refresh?.()?.catch?.(() => {});
   draw(true);
-  if (openId) openOne(openId, true);   // reopened where it stood: its words read again (the box keeps them - no second call)
+  if (openId) openOne(openId, true);
   let tick = null;
   const step = () => { if (win.isConnected === false && tick) { clearInterval(tick); tick = null; return; } draw(); };
   tick = setInterval(step, every);
-  // PRIVATE-REPORT: opened on the form (`/bug`), the focus on its choice - the draft's kind, else the first (AUDIT
-  // PRIVATE-REPORT UI-14). AUDIT PRIVATE-REPORT UI-1: A FOCUS ALREADY IN THE WINDOW STAYS - a face rebuilt mid-typing (the
-  // cloud's answer, a quest's clock) gives the focus and the caret back (domRepaint.js), and this frame's landing had then
-  // taken them to the first choice, where the next Space changed the report's kind
   if (!openId) {
     globalThis.requestAnimationFrame?.(() => {
       const a = /** @type {any} */ (doc).activeElement;

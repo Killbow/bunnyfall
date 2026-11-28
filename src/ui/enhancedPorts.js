@@ -1,18 +1,5 @@
-// PORT4: THE PORTED WINDOWS - what each classic service window shows
-// and does, in the enhanced skin (the mechanism is ui/enhanced/enhancedPort.js).
-//
-// Each spec is `view(win) -> view model`, read off the LIVE classic
-// window every frame. A button's act is, wherever the window has one,
-// its own click(vx, vy) at the classic button's centre - the window's
-// sound, guard and ordering all run - and otherwise the very method the
-// classic hit-test calls (an item slot, a list row). Nothing here
-// decides anything the classic window would not.
-//
-// ONLY WHAT HAS NO ENHANCED FACE. The windows the settings let a player
-// choose classic for (the travel map and its popups) are not here.
-
-import { isEnhancedPlus } from './uiSkin.js';   // PLUS1: the ported windows are Enhanced Plus's
-import { isOnlinePage } from '../platform/onlineLane.js';   // EMPIRE-BANK
+import { isEnhancedPlus } from './uiSkin.js';
+import { isOnlinePage } from '../platform/onlineLane.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { dialFileUrl, grimoireDeskUrl } from './grimoireArt.js';
 import { illustratedUiOn, paintBankArt } from './expanderArt.js';
@@ -24,9 +11,9 @@ import { serviceLabel } from '../guilds/guildServiceFlow.js';
 import { GUILD_RECTS, PANEL_X as GUILD_X, PANEL_Y as GUILD_Y, REFORGE_ROW, LIFT_ROW, HEAL_CURSE_ROW, LEAVE_ROW } from './guildServiceWindow.js';
 import { COVEN_RECTS, COVEN_PANEL_X, COVEN_PANEL_Y } from './covenWindow.js';
 import { BANK_RECTS, BANK_PANEL_X, BANK_PANEL_Y, MARKS_ENTRY } from './bankWindow.js';
-import { MARKS_BANK, marksText } from '../net/marksLaw.js';   // MARKS1: the Bank's Marks, online; SILVER-WAYS: the day's combat cap; SILVER-FINDS: the finds' days
-import { TRANSACTION_TYPE, goldRegion, EMPIRE_ACCOUNT_REGION } from '../trade/banking.js';   // EMPIRE-ACCOUNT: online, the one account
-import { REGION_NAMES } from '../formats/mapsFile.js';   // BANK-REGION: the account's region, by the index its row reads
+import { MARKS_BANK, marksText } from '../net/marksLaw.js';
+import { TRANSACTION_TYPE, goldRegion, EMPIRE_ACCOUNT_REGION } from '../trade/banking.js';
+import { REGION_NAMES } from '../formats/mapsFile.js';
 import { PURCHASE_RECTS, PURCHASE_PANEL_X, PURCHASE_PANEL_Y } from './bankPurchaseWindow.js';
 import { TRANSPORT_MODES } from '../travel/transport.js';
 import { POTION_RECTS } from './potionMakerWindow.js';
@@ -36,47 +23,42 @@ import {
   SPELL_MAKER_RECTS, SPELL_MAKER_TIPS, EFFECT_NAME_PANELS, TARGET_BUTTONS, ELEMENT_BUTTONS,
   EDITOR_RECTS, SPINNER_UP, SPINNER_DOWN, spinnerPart,
 } from './spellMakerWindow.js';
-import { flagOfIndex, spinnerRange } from '../magic/spellMaker.js';   // HOLD-STEP: a typed value's range, said on its field
-import { SPELLBOOK_RECTS, spellPointCost, spellEffects } from './spellbookWindow.js';   // SHOP-PLUS: the spell shop is the book in buy mode
-import { effectWords, spellFrame } from './enhancedSpellbook.js';        // ...and says a spell in the enhanced book's own words
+import { flagOfIndex, spinnerRange } from '../magic/spellMaker.js';
+import { SPELLBOOK_RECTS, spellPointCost, spellEffects } from './spellbookWindow.js';
+import { effectWords, spellFrame } from './enhancedSpellbook.js';
 import { totalGoldAmount } from '../justice/court.js';
 import { SPELL_ICON_TOTAL } from './spellIcons.js';
 
-/** Press the classic window at a rect's centre (panel-relative rects take their panel's origin). */
 const at = (win, rect, ox = 0, oy = 0) => () => { const [x, y] = centreOf(rect, ox, oy); win.click(x, y); };
 const serviceArtEnabled = () => !isOnlinePage() && pageHas('bankart');
 const servicePicture = (src, cls) => ({ type: 'picture', src, cls, alt: '' });
 
-// ── GUILD ──────────────────────────────────────────────────────────
 const guild = {
   kind: 'guild',
   view(w) {
     const member = !!w.hooks.member?.();
     const press = (r) => at(w, r, GUILD_X, GUILD_Y);
-    // PROMO-NOW: what the next rank asks, online; WAY-BACK (FIELD BUGS 2026-10-16d): a stranger below the join, the way in
     const needs = member ? (w.hooks.rankNeeds?.() ?? null) : (w.hooks.wayBack?.() ?? null);
     const title = w.hooks.title?.() ?? 'Guild Hall';
     const clerk = illustratedUiOn() && Object.keys(GUILD_CLERK_ART)
       .find(key => title.toLowerCase().includes(key));
     return {
       title, sub: member ? 'Member' : 'Not a member', size: 'narrow',
-      // AUDIT GUILD-WORDS II F-1: the line in its own scrolling well, the actions always in view under it
       blocks: [clerk ? servicePicture(dialFileUrl(GUILD_CLERK_ART[clerk].url.slice('./art/'.length)), 'port-clerk-portrait') : null,
         ...(needs ? [{ type: 'text', rows: needs, scroll: true }] : []), { type: 'actions', layout: 'column', items: [
         ...(member ? [] : [{ label: 'Join guild', act: press(GUILD_RECTS.join), primary: true }]),
         { label: 'Talk', act: press(GUILD_RECTS.talk) },
         { label: serviceLabel(w.hooks.service?.()) || 'Service', act: press(GUILD_RECTS.service), primary: member },
-        ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),   // HEAL-CURSE: the temple's, right under its Cure Disease
-        ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),   // LOOT9: the Mages Guild's Reforge, beside its Identify
-        ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),   // LOOT16: the temple's lifting, beside its Cure Disease
-        ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),   // BUNNYFALL GUILD-LEAVE: a member's way out
+        ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),
+        ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
+        ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
+        ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),
       ] }],
       foot: [{ label: 'Exit', act: press(GUILD_RECTS.exit) }],
     };
   },
 };
 
-// ── COVEN ──────────────────────────────────────────────────────────
 const coven = {
   kind: 'coven',
   view(w) {
@@ -93,14 +75,13 @@ const coven = {
   },
 };
 
-// ── BANK ───────────────────────────────────────────────────────────
 const BANK_FIELD_LABEL = Object.freeze({
   [TRANSACTION_TYPE.Depositing_gold]: 'Amount to deposit',
   [TRANSACTION_TYPE.Withdrawing_gold]: 'Amount to withdraw',
   [TRANSACTION_TYPE.Withdrawing_Letter]: 'Letter of credit for',
   [TRANSACTION_TYPE.Repaying_loan]: 'Amount to repay',
   [TRANSACTION_TYPE.Borrowing_loan]: 'Amount to borrow',
-  [MARKS_ENTRY]: 'Argents to sell',   // MARKS1
+  [MARKS_ENTRY]: 'Argents to sell',
 });
 const bank = {
   kind: 'bank',
@@ -110,16 +91,8 @@ const bank = {
     const busy = w.transactionType !== TRANSACTION_TYPE.None;
     const btn = (name, label, extra = {}) => ({ label, act: press(name), disabled: busy || (w.enabled ? w.enabled(name) === false : false), ...extra });
     const city = w.hooks.cityName?.();
-    // EMPIRE-BANK: online, every bank is the Empire's - the branch's town beneath it
     const empire = isOnlinePage();
     const illustrated = illustratedUiOn();
-    // BANK-REGION (FIELD BUGS 2026-09-30b, Guppy in #support: "is it normal when u become a werewolf you loose the gold
-    // in your bank"): the Empire is one name and one lender, but a deposit stays in its region's account (systems/
-    // banking.js, THE STORE IS PER REGION), and nothing online said so - the teller in another region read "Account
-    // balance 0" under "Bank of the Empire". The row names the region whose account it is, and each other region that
-    // holds gold stands beneath it (CreateBankingStatusBox's list, which only the classic sheet's gold button opens).
-    // EMPIRE-ACCOUNT (2026-10-01): online every branch keeps ONE account, the Empire's - the row is that account, and
-    // beneath it only a branch a character has not yet folded into it (banking.js foldEmpireAccounts, at its next boot)
     const here = REGION_NAMES[w.region];
     const gold = goldRegion(w.accounts ?? [], w.region), one = empire && gold === EMPIRE_ACCOUNT_REGION;
     const elsewhere = (w.accounts ?? []).flatMap((a, i) => (i !== gold && a?.accountGold > 0 ? [[`Banked in ${REGION_NAMES[i] ?? 'another region'}`, String(a.accountGold)]] : []));
@@ -140,11 +113,9 @@ const bank = {
         ] } : null,
         { type: 'stats', items: [
           ...(illustrated ? [] : [[one ? 'Empire account' : here ? `Account in ${here}` : 'Account balance', L.account], ...elsewhere, ['Gold carried', L.inventory]]),
-          ['Loan owed', L.loanDue, Number(L.loanDue) > 0 ? 'warn' : ''], [empire ? 'Loan due' : 'Loan due by', L.loanByFull ?? L.loanBy],   // AUDIT LIVED1b U4 (O1): AUDIT LIVED1 S's "Loan due" is the online row's (a time left, not a date) - offline the row reads a date, as it always did
+          ['Loan owed', L.loanDue, Number(L.loanDue) > 0 ? 'warn' : ''], [empire ? 'Loan due' : 'Loan due by', L.loanByFull ?? L.loanBy],
         ] },
-        // BANK-FIT: an amount being typed sits right under the figures, so it and the buttons below never scroll away
-        busy ? { type: 'field', label: BANK_FIELD_LABEL[w.transactionType] ?? 'Amount', value: w.value, active: true, numeric: true } : null,   // RPT1026-MISC TOUCH-FIELD: an amount, the number pad o
-        // BANK-FIT: three short columns instead of two long ones - the ten buttons take four rows, not six
+        busy ? { type: 'field', label: BANK_FIELD_LABEL[w.transactionType] ?? 'Amount', value: w.value, active: true, numeric: true } : null,
         { type: 'cols', cls: illustrated ? 'port-bank-services' : '', cols: [
           ...(!illustrated ? [[{ type: 'group', title: 'Gold', blocks: [{ type: 'actions', layout: 'column', items: [
             btn('depositGold', 'Deposit gold'), btn('withdrawGold', 'Withdraw gold'),
@@ -158,9 +129,6 @@ const bank = {
             btn('buyShip', 'Buy ship'), btn('sellShip', 'Sell ship'),
           ] }] }],
         ] },
-        // MARKS1 (PROF0 10.5): online, the Bank of the Empire buys Marks - 8 gold each, 300 a day, paid into this account
-        // BANK-FIT: the silver's figures are one short line under its two key rows, not six rows of their own
-        // BUNNYFALL (Phase 5): the account vault - items and gold shared by every character of the account
         w.hooks.accountVault?.() ? { type: 'group', title: 'Account vault', blocks: [{ type: 'actions', layout: 'column', items: [
           { label: 'Open the vault', act: () => w.hooks.openAccountVault?.(), disabled: !!w.box },
         ] }] } : null,
@@ -177,13 +145,12 @@ const bank = {
       ],
       foot: busy
         ? [{ label: 'Confirm', key: 'Enter', primary: true, act: () => w.input('Enter') },
-          { label: 'Cancel', act: () => { w.transactionType = TRANSACTION_TYPE.None; w.value = ''; } }]   // DROPS-AUDIT F8: no 'Esc' chip - Escape closes the bank, it does not cancel the entry
+          { label: 'Cancel', act: () => { w.transactionType = TRANSACTION_TYPE.None; w.value = ''; } }]
         : [{ label: 'Exit', act: press('exit') }],
     };
   },
 };
 
-// ── HOUSES AND SHIPS FOR SALE ──────────────────────────────────────
 const bankPurchase = {
   kind: 'bankpurchase',
   view(w) {
@@ -202,7 +169,6 @@ const bankPurchase = {
   },
 };
 
-// ── TRANSPORT ──────────────────────────────────────────────────────
 const transport = {
   kind: 'transport',
   view(w) {
@@ -220,7 +186,6 @@ const transport = {
   },
 };
 
-// ── THE SUMMONED DAEDRA ────────────────────────────────────────────
 const daedra = {
   kind: 'daedra',
   view(w) {
@@ -239,7 +204,6 @@ const daedra = {
   },
 };
 
-// ── THE POTION MAKER ───────────────────────────────────────────────
 const tile = (item, act, extra = {}) => ({
   label: itemName(item), icon: itemIconUrl(item), badge: (item?.stackCount ?? 1) > 1 ? item.stackCount : '', act, ...extra,
 });
@@ -267,12 +231,11 @@ const potionMaker = {
   },
 };
 
-// ── THE ITEM ENCHANTER ─────────────────────────────────────────────
 const TAB_WORDS = Object.freeze({ WeaponsAndArmor: 'Weapons & armor', MagicItems: 'Magic items', ClothingAndMisc: 'Clothing & misc', Ingredients: 'Ingredients' });
 const enchantRows = (w, list) => list.map((e) => {
   const secondary = enchantmentParams(e.type).length > 0 && e.param !== PARAM_NONE ? enchantmentParamName(e.type, e.param) : '';
   const forced = (e.parentEnchantment ?? 0) !== 0;
-  const kept = e.kept === true;   // AUDIT PROF-541 J3: a crafted piece's own row (itemMakerWindow.js _lists) - shown, costed, never removed
+  const kept = e.kept === true;
   return { label: enchantmentName(e.type), sub: secondary, muted: forced || kept, hint: kept ? 'The piece\'s own' : forced ? 'Added with its power' : 'Remove',
     act: forced || kept ? null : () => w._removeRow(e) };
 });
@@ -281,7 +244,7 @@ const itemMaker = {
   view(w) {
     const L = w.labels();
     const sel = w.selected;
-    const shown = w._lists();   // AUDIT PROF-541 J3: the lists as the classic window draws them - a crafted piece's kept rows at their head
+    const shown = w._lists();
     return {
       title: 'Item Enchanter', sub: sel ? `Enchanting ${w.itemName || itemName(sel)}` : 'Choose an item to enchant', size: 'wide',
       blocks: [
@@ -312,7 +275,6 @@ const itemMaker = {
   },
 };
 
-// ── THE SPELL MAKER ────────────────────────────────────────────────
 const EDITOR_ROWS = Object.freeze([
   ['Duration', [['durationBase', 'Base'], ['durationMod', 'Plus'], ['durationPerLevel', 'Per level']]],
   ['Chance', [['chanceBase', 'Base'], ['chanceMod', 'Plus'], ['chancePerLevel', 'Per level']]],
@@ -322,13 +284,10 @@ const EDITOR_ROWS = Object.freeze([
 function spellEditorView(w) {
   const ed = w.editor;
   const slot = ed.deps.slot;
-  // AUDIT 27h H1: an act of an editor since shut does nothing - its +/- click the classic window at fixed points, and
-  // with the editor gone those points are the main window's (Buy spell, Add effect, a slot)
   const live = (fn) => (...a) => (w.editor === ed ? fn(...a) : undefined);
   const spin = (field, label) => ({ type: 'spinner', label, value: slot?.settings?.[field] ?? 0, disabled: !ed.enabled(field),
     down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
-    // HOLD-STEP (Tabitha on Discord: "add a field to type in the value"): the value typed, by the step's own law
-    set: live((v) => ed.setValue(field, v)), min: spinnerRange(field, slot?.key)?.[0], max: spinnerRange(field, slot?.key)?.[1] });   // ABSORB-NERF: the effect's own range
+    set: live((v) => ed.setValue(field, v)), min: spinnerRange(field, slot?.key)?.[0], max: spinnerRange(field, slot?.key)?.[1] });
   return {
     title: ed.deps.effect?.name ?? 'Effect', sub: 'Effect settings', size: 'medium',
     blocks: [
@@ -393,16 +352,7 @@ const spellMaker = {
   },
 };
 
-// ── THE SPELL SHOP ─────────────────────────────────────────────────
-// SHOP-PLUS (Mac: "the buy spells vendors UI in guild halls is still in classic this must be reworked to enhanced
-// plus"). The guilds' and temples' Buy Spells is DFU's spellbook in BUY MODE (worldModes guildServiceSpellbook) -
-// ported, not rewritten: every price is the window's own tradePrice (the building's quality against the player's
-// Mercantile and Personality, the Witches Festival half), the buy is its own buyButton (the spellbook check, the
-// gold check, the haggle line and the Yes/No, which take their enhanced faces), and an effect's full description is
-// its own effect panel's click. The offer is the shelf on the left with each spell's price; the right is the chosen
-// spell: its icon, what it costs to cast, its target and element, and every effect with its numbers.
 const SB_X = (320 - SPELLBOOK_RECTS.main[2]) / 2, SB_Y = (200 - SPELLBOOK_RECTS.main[3]) / 2;
-/** The price of offer row i, as the window prices its selection (it reads the selection, so it is asked with it). */
 function priceOfRow(w, i) {
   const was = w.selectedIndex;
   w.selectedIndex = i;
@@ -448,10 +398,7 @@ const spellShop = {
     };
   },
 };
-/** The chosen spell's effects as rows: the effect's name, and its numbers under it; a press opens the effect's own
- *  description, the classic panel's click. */
 function effectRowsOf(w, sp) {
-  // the book's own list of the effects (empty slots dropped) - the same indexing its three panels click by
   return spellEffects(sp).slice(0, 3).map((e, k) => {
     const wd = effectWords(e);
     const name = wd ? [wd.group, wd.subgroup].filter(Boolean).join(' ') : 'Effect';
@@ -462,11 +409,6 @@ function effectRowsOf(w, sp) {
 
 export const PORT_SPECS = Object.freeze({ guild, coven, bank, bankPurchase, transport, daedra, potionMaker, itemMaker, spellMaker, spellShop });
 
-/**
- * The one call a host makes: under the enhanced skin (and a document to
- * draw in) the window is ported; otherwise it is handed back untouched,
- * so the classic skin is the classic window, byte for byte.
- */
 export function enhancedWindow(win, kind) {
   const spec = PORT_SPECS[kind];
   if (!spec || !win || typeof document === 'undefined' || !isEnhancedPlus()) return win;

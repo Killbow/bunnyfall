@@ -1,7 +1,4 @@
 // @ts-check
-// BUNNYFALL TOUCH: THE EMOTE WHEEL - eight gestures in a ring over a player, opened from the F-card's Emotes row. A click
-// (or a number key 1-8, Escape to leave) picks one; the host says it on Local. Dressed like the Discipline wheel: stone and
-// brass under the Enhanced skin, dark wood and gold under Classic.
 import { WHEEL_VERBS, TOUCH_FX } from '../net/touchLaw.js';
 import { isEnhanced } from './uiSkin.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
@@ -80,7 +77,6 @@ export function createEmoteWheel({ onPick, canOpen = () => true, onOpen, onClose
     if (n) { e.preventDefault(); e.stopImmediatePropagation(); const id = peer, verb = WHEEL_VERBS[Number(n[1]) - 1]; hide(); if (id) onPick(verb, id); }
   };
   win.addEventListener('keydown', onKey, true);
-  // a click outside the ring is the world's, but this wheel owns the pointer while it is up: it closes
   root.addEventListener('pointerdown', (e) => { if (e.target === root) hide(); });
 
   return {

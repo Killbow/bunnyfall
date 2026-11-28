@@ -29,6 +29,8 @@ invariants:
 traps:
   - "Never key the frame cache on the model wrapper; it changes every frame."
   - "Do not let ramp triangles vote: every dungeon has ramps and stairs, and they would mint false storeys."
+  - "While a portal jump or note box locks out input, a pointer release must still reach the chrome to clear its hold flags, or the drag that started the jump stays held and the map spins."
+  - "`_updateHoverConnection` creates the hover connection only when none exists, so moving from one portal straight onto another keeps the first connection, as Daggerfall Unity does; do not recompute it per frame."
 dfu: []
 tags:
   - automap

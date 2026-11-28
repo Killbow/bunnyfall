@@ -11,6 +11,7 @@ files:
   - src/ui/levelUpView.js
   - src/characters/advancement.js
   - src/ui/charsheet.js
+  - src/ui/chargen.js
 routes: []
 tables: []
 replacesBible:
@@ -23,10 +24,18 @@ invariants:
   - "`bonusPoolFor` (`src/characters/advancement.js`) rolls once per pending level and persists the integer on `entity.pendingBonusPool` across saves until `pendingLevel` clears via `applyLevelUp`, the Oghma Infinium flow, or the level cap."
   - "In online realm play, `bonusPoolFor` returns the fixed `ONLINE_BONUS_POOL` mean without rolling random dice."
   - "When a level is owed, the Level page mounts `hooks.ascendScreen` (`levelUpScreenFor` in `src/ui/charSheetDoor.js`); otherwise it mounts `viewOnlyScreen` (`src/ui/levelUpView.js`) with an empty bonus pool and a hidden OK button."
+  - "`allStatsMax` is the exit for a level-up sheet with an unspent pool: at 100 in every attribute `statUp` refuses each press, so the pool never reaches zero. Both level-up screens read it through `allMax()` (`src/ui/charsheet.js`, `src/ui/levelUpView.js`)."
+  - "`_mountStatsRollout` rolls the bonus pool once and passes that same value to `applyLevelUp`, so a second draw never replaces the number the screen shows. The rollout commits the level and health at mount, not at close."
+  - "The local `meterRow` in `src/ui/enhancedLevelUp.js` duplicates the markup of `meterRow` in `src/ui/enhancedMenu.js` on purpose, to avoid loading the pause chunk, so a change to one must be mirrored in the other."
 traps:
   - "`LEVEL_PANE_MIN_H` is `1000`: when `window.innerHeight < 1000` or the Grimoire dress is active, the Level page renders a summary card with an Open button that launches full-screen Ascension rather than embedding the rollout in the pane."
   - "The classic character sheet blocks opening the Growth guide while its own attribute rollout is active (`_growth` in `src/ui/charsheet.js`)."
   - "Closing the Level page mid-allocation preserves the owed level and `entity.pendingBonusPool`, but per-attribute point allocations in progress are not persisted."
+  - "The level-up window repaints in place and never rebuilds per keypress, because a rebuild restarts the sky interval and a rebuilt star loses the focus the next key press needs."
+  - "A refused confirm keeps the level-up window up, because a level-up has no other way out."
+  - "The level-up screen accepts `char:-` as well as `minus` because `overlayAction` returns the hyphen as a typed character. Without it, a keyboard player can spend a point but cannot take it back."
+  - "`levelProgressPercent` rounds the quotient with `Math.fround` before taking its fraction, because DFU holds the level in a single-precision float. In a double, some levels read 39% or 60% where DFU reads 40% or 59%."
+  - "Doors reach `viewOnlyScreen` through the re-export in `src/ui/enhancedLevelUp.js`, a lazy chunk. Importing `src/ui/levelUpView.js` directly from a door pulls the whole view into the boot bundle."
 dfu:
   - FormulaHelper.cs
   - StatsRollout.cs

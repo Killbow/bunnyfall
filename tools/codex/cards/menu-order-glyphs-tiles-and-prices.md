@@ -27,9 +27,11 @@ related:
 invariants:
   - "Glyphs are applied with data-dficon. DFICON_CSS paints them as a CSS mask over currentColor, so they follow every theme's text color."
   - "rowPrice(item, from) in enhancedTrade.js must agree with the strip's quotePriceFor quote."
+  - "Moving items between lists goes through `addItem`, not `push`, so a returned lot or book rejoins its own stack instead of showing as a second row; quest items go to the front."
 traps:
   - "DECOR_ACT_GROUPS, TRADE_COST_WORD and TRADE_TITLE.SellMagic are t() getters (decor.panel.*, trade.counter.*). Read them live; do not snapshot them at import time."
   - "On phones the decor rooms scroll sideways and the filters fold behind one Filters button. decorFiltersText reports how many chosen filters are hidden."
+  - "Row double-click is tracked by item and the click event `timeStamp`, because `render()` rebuilds every row so native `dblclick` never fires, and `Date.now()` after a slow rebuild would miss real double clicks."
 dfu: []
 tags:
   - menu-order
