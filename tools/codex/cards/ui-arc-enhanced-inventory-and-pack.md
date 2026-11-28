@@ -43,6 +43,7 @@ invariants:
   - "The native pack closes itself before it calls the host's placeCamp or openPortal hook, so the host's map or message takes the one overlay slot. A host without the hook keeps the window open and shows a notice."
   - "A click on a remote row calls sendQuestItemClick before the action-mode branch, so Info and Use clicks on a quest item count as well as taking it. The local list pick sends no quest click."
   - "createInventoryWindow calls deps.loot.opened() once after building the window on either skin, except for fate windows. A refused window (racial suppression) is never built and opened() is not called."
+  - "`pageOf` tests Magic first, so an enchanted weapon lands on Magic, and tests Valuables before Ingredients, so a gem lands on Valuables. Keep both orders in cleanups."
 traps:
   - "Lists past VIRTUAL_MIN = 120 rows virtualize; measure spacers before restoring scroll or Chrome clamps it."
   - "Fitted icon cache is bounded by FIT_CACHE_MAX = 2000 and FIT_CACHE_BYTES = 12 MB (src/ui/textureCanvas.js)."

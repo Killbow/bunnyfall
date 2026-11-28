@@ -1,6 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-07): the main menu's PAPERDOLL button - a small mark under the owner's corner that opens the picker for
-// the custom paperdoll worn online (ui/skinsPanel.js), with a link to the skins page (skins.html) to upload one.
 import { storedSession, serviceBase } from '../net/accountClient.js';
 import { mountSkinsPanel } from './skinsPanel.js';
 import { selfSiteUrl } from '../net/selfHost.js';

@@ -20,6 +20,7 @@ files:
   - src/ui/enhancedStyle.js
   - src/travel/immersiveTravel.js
   - src/scenes/world.js
+  - src/ui/enhancedScope.js
 routes: []
 tables: []
 replacesBible:
@@ -39,12 +40,16 @@ invariants:
   - "The teleport fee prompt shows on the card after a pick, and the gold is paid when the player presses Pay, not when the map opens. A short purse shows a refusal and Close ends the visit without a teleport."
   - "_rememberPanel calls setTravelMapPopUpState only when the panel is not a driver's popup (st.it) and the window is not a zone map."
   - "On Begin, heldMap passes opts.playerControlled, and for a walked trip walkedMinutes as computed.minutes. The onTravel handler in world.js gates beginAcceleratedTravel on playerControlled and passes computed.minutes as its ETA estimate."
+  - "TravelMapWindow.draw runs inside classicScope from src/ui/enhancedScope.js, so the enhanced decision box and list stand down and the classic map keeps its own prompts and lists."
+  - "With the ports restriction on, a wheel notch over the foot, horse, or ship button while foot is selected shows the ship refusal instead of switching to ship when the trip cannot sail."
+  - "With the ports restriction on, a wheel notch over camp out in the standard popup always clears the ship toggle. A click clears it only when the trip cannot sail, and inns never clear it."
 traps:
   - "Every pointer capture and release goes through capturePointer/releasePointer. A gamepad's synthetic pointerId 1 throws NotFoundError in Firefox (RPT1026)."
   - "A coordinates (bare pixel) click refuses a teleport visit. Saying No to the teleport fee closes the map."
   - "The `travellers`, waypoint, and danger key rows put their label in .hmkeywho, not .hmkeyname, because the phone stylesheet hides .hmkeyname."
   - "Key filter buttons cancel pointerdown and use tabIndex -1 so pressing them never moves focus."
   - "The carriage popup refuses Reckless in _toggleOpt because itTogglePress does not override the speed pair. The sleep pair's Camp-out refusal comes back through _itPress."
+  - "The popup handles the I key itself through its displayLocationInfo dep, because travelMapWindow sends keys to the open popup and never reaches its own I handler."
 dfu: []
 tags:
   - held-map

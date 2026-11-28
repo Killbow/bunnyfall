@@ -1,29 +1,8 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// POI-5 (2026-10-14) - THE UV EDITOR'S PANEL: ONE MATERIAL'S UVS OVER ITS PICTURE.
-//
-// Mac: "Full UV editor" (bible/06-Systems/POI-Editor-Arc.md POI-5). A dialog over the POI editor, drawn on a canvas -
-// the material's picture as it is (u right, v down from its top: poi/uv/uvMesh.js's order), the square's grid, every face
-// of the material, the seams red, the selection lit - over the UV editor's hands (poi/uv/uvEdit.js):
-//
-//   - THE POINTER: a click takes the vertex, edge, face or island under it (1 2 3 4 the modes), Shift adds and takes
-//     away; a drag from empty space a box; a drag from the selection the tool's - move, turn or size about the
-//     selection's centre (M T S), one step however long; the wheel zooms at the pointer, the middle button (or Alt) pans.
-//   - THE TOOLS: a quarter turn either way, flip, fit to the square; mark and clear seams; unwrap; project (planar along
-//     X, Y or Z, box, cylindrical, spherical); pack (its margin, turned or not); the texel density read against the
-//     picture and set; undo and redo (Ctrl+Z, Ctrl+Y) of its own.
-//   - APPLY: the part's mesh made again from the UVs (`onApply` - the editor uploads it by its new name, and the part
-//     wears it as one step of the POI's undo); CANCEL lets it all go.
-//
-// Every word through the text core (L10N4); the canvas a surface of its own, the presses on it its own.
-//
-// Not a DFU member. Ledger A (POI).
-// ═══════════════════════════════════════════════════════════════════
-
-import { t } from '../textManager.js';   // L10N4: the words through the text core
+import { t } from '../textManager.js';
 import { createUvEdit } from '../../poi/uv/uvEdit.js';
-import { isTextEntryTarget } from '../input.js';   // AUDIT POI U6: a key typed into the dialog's own fields is the field's
-import { capturePointer } from '../pointerCapture.js';   // RPT1026-CLIENT: a pad's synthetic pointer is refused a capture, never thrown
+import { isTextEntryTarget } from '../input.js';
+import { capturePointer } from '../pointerCapture.js';
 
 export const POI_UV_STYLE_ID = 'dfpoi-uv-style';
 export const POI_UV_CSS = `
@@ -39,7 +18,6 @@ export function injectPoiUvStyle(doc = document) {
   (doc.head ?? doc.body).append(el);
 }
 
-/** The view: UV (0 - 1) to canvas pixels and back, zoomed about a point and panned. */
 export function uvView(w, h) {
   const v = { zoom: 0.8, cu: 0.5, cv: 0.5, w, h };
   const k = () => Math.min(v.w, v.h) * v.zoom;
@@ -48,25 +26,17 @@ export function uvView(w, h) {
     resize(nw, nh) { v.w = nw; v.h = nh; },
     toPx: (u, vv) => [v.w / 2 + (u - v.cu) * k(), v.h / 2 + (vv - v.cv) * k()],
     toUv: (x, y) => [v.cu + (x - v.w / 2) / k(), v.cv + (y - v.h / 2) / k()],
-    /** Zoom by `f` keeping the UV point under (x, y) where it is. */
     zoomAt(x, y, f) {
       const before = [v.cu + (x - v.w / 2) / k(), v.cv + (y - v.h / 2) / k()];
       v.zoom = Math.min(64, Math.max(0.05, v.zoom * f));
       v.cu = before[0] - (x - v.w / 2) / k(); v.cv = before[1] - (y - v.h / 2) / k();
     },
     panPx(dx, dy) { v.cu -= dx / k(); v.cv -= dy / k(); },
-    /** A length of `px` canvas pixels in UV. */
     uvOfPx: (px) => px / k(),
   };
 }
 
-/**
- * @param {{
- *   doc?: Document, mesh: any, sub?: number, materials: number, title: string,
- *   picture?: Promise<{ width: number, height: number, data: Uint8Array | Uint8ClampedArray } | null>,
- *   onApply: (mesh: any) => (Promise<boolean> | boolean), onClose: () => void,
- * }} deps `materials` how many the part has (the selector's choices); `picture` the material's, decoded
- */
+/** @param {{ doc?: Document, mesh: any, sub?: number, materials: number, title: string, picture?: Promise<{ width: number, height: number, data: Uint8Array | Uint8ClampedArray } | null>, onApply: (mesh: any) => (Promise<boolean> | boolean), onClose: () => void, }} deps */
 export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, title, picture = Promise.resolve(null), onApply, onClose }) {
   injectPoiUvStyle(doc);
   const ed = createUvEdit(mesh, { sub });
@@ -85,7 +55,6 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
   const status = el('div', '');
   const say = (text) => { status.textContent = text; };
 
-  // ── THE BARS ─────────────────────────────────────────────────────
   const modeBtns = {};
   const modes = el('div', 'dfpoi-uv-row');
   for (const [m, key, text] of [['vertex', '1', t('poi.uv.vertex', 'Vertex')], ['edge', '2', t('poi.uv.edge', 'Edge')], ['face', '3', t('poi.uv.face', 'Face')], ['island', '4', t('poi.uv.island', 'Island')]]) {
@@ -113,13 +82,12 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
     btn(t('poi.uv.fit', 'Fit to UV square'), () => ed.fit()),
     btn(t('poi.uv.markSeam', 'Mark seam'), () => { if (!ed.seams(true)) say(t('poi.uv.seamHint', 'Select edges first (2).')); }),
     btn(t('poi.uv.clearSeam', 'Clear seam'), () => { if (!ed.seams(false)) say(t('poi.uv.seamHint', 'Select edges first (2).')); }),
-    // AUDIT POI M13 (the lead's wiring): the unwrap off the page's thread (poi/uv/uvEdit.js unwrapOffThread) - the dialog
-    // paints and pans while it works; its answer lands as one step, and is let go if the dialog closed meanwhile
     btn(t('poi.uv.unwrap', 'Unwrap'), () => {
       if (ed.busy()) return;
       say(t('poi.uv.unwrapping', 'Unwrapping...'));
       draw();
       ed.unwrapOffThread().then((n) => {
+        // An unwrap that lands after the dialog closed is let go.
         if (closed) return;
         say(t('poi.uv.unwrapped', 'Unwrapped {n, plural, one {# island} other {# islands}}.', { n }));
         draw();
@@ -137,14 +105,14 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
   const rot = el('input'); rot.type = 'checkbox'; rot.checked = rotate; rot.addEventListener('change', () => { rotate = !!rot.checked; });
   const densityOut = el('span', '');
   const densityIn = el('input'); densityIn.type = 'number'; densityIn.step = '1'; densityIn.min = '1'; densityIn.value = '256';
-  // AUDIT POI M9: a pack that cannot fit moves nothing and is no step (poi/uv/uvMesh.js packIslands) - and says so
   pack.append(btn(t('poi.uv.pack', 'Pack'), () => { if (!ed.pack({ margin, rotate })) say(t('poi.uv.packNoRoom', 'The UV islands do not fit with that margin, so nothing was moved. Try a smaller margin.')); }), marginIn, el('label', '', t('poi.uv.packTurn', 'turn islands')), rot,
     el('span', 'dfpoi-sep'), densityOut, densityIn,
     btn(t('poi.uv.setDensity', 'Set density'), () => { if (picW) ed.setDensity(Number(densityIn.value) || 256, picW, picH); else say(t('poi.uv.noPicture', 'This material has no texture, so pixel density cannot be set.')); }));
   const acts = el('div', 'dfpoi-uv-row');
   let applying = false;
   const apply = btn(t('poi.uv.apply', 'Apply to part'), async () => {
-    if (applying || ed.busy()) return;   // AUDIT POI M13: never the UVs from before an unwrap still out
+    // Apply is refused while an unwrap is out, so the UVs from before it never reach the part.
+    if (applying || ed.busy()) return;
     applying = true; draw();
     const ok = await onApply(ed.result());
     applying = false;
@@ -153,7 +121,6 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
   acts.append(apply, btn(t('poi.editor.cancel', 'Cancel'), () => close()), status);
   root.append(el('div', 'dfpoi-h', title), modes, tools, proj, pack, canvas, acts);
 
-  // ── THE DRAWING ──────────────────────────────────────────────────
   const ctx = canvas.getContext('2d');
   function draw() {
     for (const [m, b] of Object.entries(modeBtns)) b.setAttribute('aria-pressed', String(ed.mode() === m));
@@ -187,7 +154,6 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
         ctx.beginPath(); ctx.moveTo(p[i][0], p[i][1]); ctx.lineTo(p[(i + 1) % 3][0], p[(i + 1) % 3][1]); ctx.stroke();
       }
     }
-    // the selected vertices lit - none when none is selected (selectedCorners() is the whole material then, for the tools)
     if (mode === 'vertex' && ed.selection().size) {
       ctx.fillStyle = '#ffb43c';
       for (const c of ed.selectedCorners()) { const [u, v] = [ed.session.cornerUv[c * 2], ed.session.cornerUv[c * 2 + 1]]; const [x, y] = view.toPx(u, v); ctx.fillRect(x - 2.5, y - 2.5, 5, 5); }
@@ -211,7 +177,6 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
     draw();
   }, () => {});
 
-  // ── THE POINTER ──────────────────────────────────────────────────
   let boxDrag = null, pan = null, toolDrag = null;
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -224,7 +189,6 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
     if (e.button === 1 || e.altKey) { pan = { x, y }; return; }
     if (e.button !== 0) return;
     const [u, v] = view.toUv(x, y);
-    // a press on the selection: the tool's drag; elsewhere, a click or a box
     const before = ed.selection();
     const hit = before.size ? hitsSelection(u, v) : false;
     if (hit) { ed.begin(); toolDrag = { x, y, pivot: view.toPx(...ed.pivot()) }; return; }
@@ -261,15 +225,13 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
   });
   canvas.addEventListener('wheel', (e) => { const [x, y] = at(e); view.zoomAt(x, y, e.deltaY < 0 ? 1.15 : 1 / 1.15); e.preventDefault?.(); draw(); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault?.());
-  /** Is the UV point on the selection (a selected face under it, or near a selected vertex or edge)? */
   function hitsSelection(u, v) {
     const s = ed.selection(), m = ed.mode(), r = reach();
     if (m === 'face' || m === 'island') return [...s].some((f) => { const [a, b, c] = ed.faceUvs(f); return inTriangle([u, v], a, b, c); });
     return ed.selectedCorners().some((c) => Math.hypot(ed.session.cornerUv[c * 2] - u, ed.session.cornerUv[c * 2 + 1] - v) <= r * 2);
   }
   root.addEventListener('keydown', (e) => {
-    // AUDIT POI U6: the margin's and the density's fields keep what is typed into them - "256" was "56" (the 2 the edge
-    // mode), Ctrl+A every UV and not the field's text, Ctrl+Z the UVs' undo
+    // A key typed into the dialog's own fields belongs to the field, not the UV editor.
     if (isTextEntryTarget(e.target)) return;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.code === 'KeyZ') { if (e.shiftKey) ed.redo(); else ed.undo(); }
@@ -288,10 +250,9 @@ export function createPoiUvPanel({ doc = document, mesh, sub = 0, materials, tit
     draw();
   });
 
-  // AUDIT POI U7: closed once - Cancel, then the Apply that answers after it, close one dialog and tell the editor once (a
-  // second word let go of its handle to a UV editor opened since, and dialogs stacked); `closed` says so to the Apply out
   let closed = false;
-  function close() { if (closed) return; closed = true; ed.dispose(); root.remove?.(); onClose(); }   // the unwrap's worker let go (M13)
+  // Close runs once, so Cancel then a late Apply never closes or tells the editor twice.
+  function close() { if (closed) return; closed = true; ed.dispose(); root.remove?.(); onClose(); }
   draw();
   return { root, edit: ed, view, draw, close, closed: () => closed, setTool: (m) => { tool = m; draw(); } };
 }

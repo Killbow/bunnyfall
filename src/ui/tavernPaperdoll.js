@@ -1,9 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-27): THE TAVERN DOOR'S PAPERDOLL SECTION. The custom paperdoll worn online, on the front door's left: the
-// worn one drawn large (its front, as ui/skinsPanel.js previews it), arrows through the account's approved skins and "the usual
-// paperdoll", Wear this, and a link to the skins page (skins.html) to upload or manage. It asks the same account door the old
-// Paperdoll button's panel asks (net/accountClient.js skinsMine, skinsGet, skinsWear) - no new route. Nobody signed in: no section
-// (hostSection returns null), and the hall shows more of itself.
 import { storedSession, serviceBase, skinsMine, skinsGet, skinsWear, accountRefusalText } from '../net/accountClient.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { t } from './textManager.js';
@@ -39,7 +34,7 @@ const CSS = `
 
 /**
  * @param {{ storage: any, doc?: Document, fetch?: typeof globalThis.fetch }} deps
- * @returns {HTMLElement | null} the section, or null when nobody is signed in
+ * @returns {HTMLElement | null}
  */
 export function tavernPaperdoll({ storage, doc = globalThis.document, fetch = (...a) => globalThis.fetch(.../** @type {[any, any]} */ (a)) }) {
   const session = storedSession(storage);
@@ -65,11 +60,12 @@ export function tavernPaperdoll({ storage, doc = globalThis.document, fetch = (.
   msg.setAttribute('role', 'status');
   const wear = /** @type {HTMLButtonElement} */ (el('button', 'td-parch gold', t('menu.tavern.dollWear', 'Wear this'))); wear.type = 'button';
   const manage = /** @type {HTMLAnchorElement} */ (el('a', 'td-parch', t('menu.tavern.dollManage', 'Upload or manage')));
-  manage.href = selfSiteUrl('skins.html');   // the site's page: from the desktop app a relative link asks dagger://game, which has none manage.target = '_blank'; manage.rel = 'noopener';
+  // The site's own address: from the desktop app a relative link asks dagger://game, which has none.
+  manage.href = selfSiteUrl('skins.html');
   const acts = el('div', 'td-doll-acts'); acts.append(wear, manage);
   root.append(seal, head, stage, nameBox, msg, acts);
 
-  /** The usual paperdoll (null) first, then the account's approved skins. @type {Array<any>} */
+  /** @type {Array<any>} */
   let list = [null];
   let wornId = /** @type {string | null} */ (null);
   let at = 0;
@@ -98,7 +94,8 @@ export function tavernPaperdoll({ storage, doc = globalThis.document, fetch = (.
     wear.disabled = (s?.id ?? null) === wornId;
     if (!s) { well.append(el('div', 'td-usual', t('menu.tavern.dollUsualNote', 'Your character as the game draws it'))); return; }
     const src = await preview(s);
-    if (shown !== at) return;   // the player moved on while the picture came
+    // The player moved on while the picture loaded.
+    if (shown !== at) return;
     if (!src) { well.append(el('div', 'td-usual', accountRefusalText('server'))); return; }
     const img = /** @type {HTMLImageElement} */ (el('img')); img.src = src; img.alt = s.name;
     well.append(img);

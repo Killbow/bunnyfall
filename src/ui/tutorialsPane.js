@@ -1,19 +1,3 @@
-// TUT1 (2026-10-11, Mac: "We also need a menu section where tutorials can be revisited. This needs to be
-// comprehensive"): THE TUTORIALS PANE - every page of systems/tutorialCatalogue.js, to read again whenever the player
-// likes.
-//
-// ONE PANE, EVERY DOOR: the pause window's Tutorials tab and the front door's Tutorials section draw this same
-// function (the Screenshots pane's law - ui/shotsPane.js), so the book a player opens before the game is the one they
-// open mid-game.
-//
-// The journal's bones (PX4): the pages on a left rail under their groups, the chosen page on the right - its title
-// inside wing rules, when it pops on its own, its paragraphs, its points as diamond-marked entries. Above the page,
-// the popups' switch, Show all again (every page pops once more) and Mark all read. A search over the titles and the
-// words narrows the rail. A page never read wears a gem on the rail.
-//
-// IT DRAWS ITSELF. The pane repaints its own root, never the menu (a click here must not rebuild the window under
-// the search box the player is typing in); the menu's repaint builds a new pane, and the old root is let go.
-
 import {
   TUTORIALS, TUTORIAL_GROUPS, tutorialById, tutorialText, seenTutorials, markTutorialsSeen, forgetTutorialsSeen,
   tutorialPopupsOn, setTutorialPopups,
@@ -27,9 +11,6 @@ const el = (t, cls, txt) => {
   return n;
 };
 
-// THE PANE'S OWN DRESS: the journal's classes are the window's, but the book is long - seventy pages - so the rail and
-// the page each scroll inside a pane of fixed height (the window's whole body at pause, the screen less the shell's
-// heading at the front door), and the page never scrolls away under the rail.
 export const TUTORIALS_STYLE_ID = 'dfo-tutorials-pane-style';
 const TUTORIALS_CSS = `
 .tut-pane { height: min(calc(100dvh - 200px), 780px); min-height: 320px; }
@@ -55,13 +36,11 @@ function ensureStyle() {
   (document.head ?? document.body).append(st);
 }
 
-// The pane's own state: survives the menu's repaints within a visit (released with the menu).
 let selId = TUTORIALS[0].id;
 let query = '';
 let armedReset = false;
-let railScroll = 0;   // the rail keeps its place across a repaint - a click far down the book is not a jump to its top
+let railScroll = 0;
 
-/** The menu's unmount: the next visit opens on the first page with no search. */
 export function releaseTutorialsPane() {
   selId = TUTORIALS[0].id;
   query = '';
@@ -69,7 +48,6 @@ export function releaseTutorialsPane() {
   railScroll = 0;
 }
 
-/** The pages a search keeps: every word of the query in the title or the words (keys left as written). */
 export function tutorialsMatching(q) {
   const words = String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...TUTORIALS];
@@ -79,10 +57,9 @@ export function tutorialsMatching(q) {
   });
 }
 
-/** Draw the pane into `body`. */
 export function drawTutorialsPane(body) {
   ensureStyle();
-  if (body.classList?.contains('body')) body.classList.add('wide');   // the front door's reading column is too narrow for a rail and a page
+  if (body.classList?.contains('body')) body.classList.add('wide');
   const root = el('div', 'tut-pane');
   body.append(root);
   paint(root);
@@ -91,11 +68,11 @@ export function drawTutorialsPane(body) {
 function paint(root) {
   const was = root.querySelector?.('.tut-list');
   if (was) railScroll = was.scrollTop;
+  // Repaints its own root, never the menu, so a click here does not rebuild the window under the search box.
   root.innerHTML = '';
   const seen = seenTutorials();
   const wrap = el('div', 'px-journal tut-journal');
 
-  // ── THE RAIL ──
   const rail = el('div', 'px-qrail tut-rail');
   const search = el('input', 'tut-search');
   search.type = 'search';
@@ -109,7 +86,6 @@ function paint(root) {
   wrap.append(rail);
   list.scrollTop = railScroll;
 
-  // ── THE PAGE ──
   const detail = el('div', 'px-qdetail px-sys tut-detail');
   detail.append(controls(root, seen));
   const t = tutorialById(selId) ?? TUTORIALS[0];
@@ -132,7 +108,6 @@ function paint(root) {
       detail.append(row);
     }
   }
-  // the neighbours, so the book reads front to back
   const order = TUTORIALS.map((x) => x.id);
   const at = order.indexOf(t.id);
   const nav = el('div', 'acts tut-nav');
@@ -146,10 +121,10 @@ function paint(root) {
   detail.append(nav);
   wrap.append(detail);
   root.append(wrap);
-  list.scrollTop = railScroll;   // again, now that it is laid out
+  // Set again now that the list is attached and laid out; the first set has no height to scroll.
+  list.scrollTop = railScroll;
 }
 
-/** Reading a page in the book is reading it: it will not pop in the game afterwards. */
 function select(root, id) {
   selId = id;
   markTutorialsSeen([id]);

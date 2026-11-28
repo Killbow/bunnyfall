@@ -18,6 +18,7 @@ files:
   - "src/ui/localizedBook.js"
   - "src/ui/textDatabases.js"
   - "src/characters/nameHelper.js"
+  - src/scenes/dataSource.js
 routes: []
 tables: []
 replacesBible:
@@ -35,6 +36,7 @@ traps:
   - "Quest `-LOC.txt` files populate `Internal_Quests` only where no row already exists; unparseable files log a warning and leave English quest text intact."
   - "`getNameBank` maps Argonian to the Imperial name bank, and any unknown race to Breton. The Argonian mapping looks like a bug but matches the original game."
   - "`initLocale` reads the installed packs before `switchLocale` registers locales, because `hasLocaleText` checks the installed packs and a pack language is offered only if known at registration."
+  - "Installed packs use their own IndexedDB database, daggerfall-translations, not project-dagger in src/scenes/dataSource.js, so adding stores never forces a version bump on the game-data database, which blocks while another tab holds it open."
 dfu:
   - "Assets/Scripts/Game/LocalizedBook.cs"
 tags:

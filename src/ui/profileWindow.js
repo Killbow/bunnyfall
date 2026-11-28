@@ -1,45 +1,20 @@
-// INSPECT1 (2026-09-23, the community arc - kurkku: "a profile page that you can bring up when you're near them"; Mac:
-// "For the profile suggestion. I think we develop a new enhanced UI element for the player inspect interaction.
-// Showing their glyph, name, title, stats and worn gear"): THE PROFILE - a card in the middle of the screen for the
-// player the F key found, opened from the F-menu's Inspect row.
-//
-// WHAT IT SAYS, AND WHOSE WORD EACH PART IS:
-//   - the TITLE above the name and the GLYPHS after it, the name layer's own order - the RELAY's word, off the signed
-//     identity token (net/wire.js badged), drawn through the one badge law (ui/playerBadge.js);
-//   - the NAME the room knows them by;
-//   - their level, race and class, the eight attributes and the three vitals' maxima - THEIR word, the card their own
-//     game hands over when asked (net/profileCard.js composeCard: what their character sheet shows);
-//   - what they WEAR, slot by slot, named as the pack names an item (systems/item/itemInfo.js itemLongName) - off the card's
-//     look when it came, and off the room's copy of their look until it does (or if it never does).
-// So the card is useful the moment it opens: the gear and the badges are the room's already, and the sheet arrives a
-// frame later. A peer whose game cannot answer (the relay is older, or they did not) keeps the room's half, and a line
-// says so rather than leaving a blank that reads as a bug.
-//
-// IT IS A POINTER SURFACE, like the F-menu it opens from (ui/socialMenu.js): the host frees the pointer on the open and
-// takes it back on the close, inside those gestures; one capture listener takes one key - Escape closes - unless a
-// surface stands over this one; a press inside the card is the card's, never a swing.
-//
-// Not a DFU member: Daggerfall Unity has no other players. Ledger A (ONLINE).
 import { isTextEntryTarget } from './input.js';
 import { titleBadge, glyphBadges, glyphSvgNode, paintTitle } from './playerBadge.js';
-import { profileIconNode } from './profileIcons.js';   // WITCH1: the profile icon a player wears
-import { readIcon } from '../net/wire.js';   // WITCH1: read by the wire's own law - a word the vocabulary holds, or none
+import { profileIconNode } from './profileIcons.js';
+import { readIcon } from '../net/wire.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { EQUIP_SLOTS } from '../characters/paperdoll.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { raceDisplayName } from '../talk/talkSession.js';
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
-import { duelRecordText } from '../net/duelRecord.js';   // DUEL1: the duelling record's words, the account card's own
-import { renownText } from '../net/renown.js';   // RENOWN1: Renown, left of the name
-import { guildTagText } from '../net/guildLaw.js';   // GUILD1c: the guild's tag, right of the name
-import { localizedStrings, t } from './textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; STAR7: the stars' line through the core
-import { houseLine } from '../net/houseLaw.js';   // LEGACY7: the house, under the name
+import { duelRecordText } from '../net/duelRecord.js';
+import { renownText } from '../net/renown.js';
+import { guildTagText } from '../net/guildLaw.js';
+import { localizedStrings, t } from './textManager.js';
+import { houseLine } from '../net/houseLaw.js';
 
 export const PROFILE_STYLE_ID = 'dagger-profile-style';
 
-/** The attributes as the classic sheet labels them, in STAT_KEYS_ORDER - the card's own order (net/wire.js CARD_ATTRS). */
-/** L10N3d: TextProvider.GetAbbreviatedStatName / GetStatName (:537-576) and the vitals' rows, read in the player's
- *  language when the card reads them - each element a getter by DFU's key. */
 const CARD_WORDS = localizedStrings({
   STR: 'STR', INT: 'INT', WIL: 'WIL', AGI: 'AGI', END: 'END', PER: 'PER', SPD: 'SPD', LUC: 'LUC',
   strength: 'Strength', intelligence: 'Intelligence', willpower: 'Willpower', agility: 'Agility', endurance: 'Endurance',
@@ -48,12 +23,8 @@ const CARD_WORDS = localizedStrings({
 const cardWords = (keys) => Object.freeze(keys.reduce((a, k, i) => Object.defineProperty(a, i, { enumerable: true, get: () => CARD_WORDS[k] }), []));
 export const ATTR_SHORT = cardWords(['STR', 'INT', 'WIL', 'AGI', 'END', 'PER', 'SPD', 'LUC']);
 export const ATTR_LABELS = cardWords(['strength', 'intelligence', 'willpower', 'agility', 'endurance', 'personality', 'speed', 'luck']);
-/** The card's three vitals, in its order. */
 export const VITAL_LABELS = cardWords(['health', 'fatigue', 'magicka']);
 
-/** WHAT THEY WEAR, in the order a reader looks a figure over - head to foot, then the hands, then the trinkets - each
- *  slot the look can carry (net/wire.js LOOK_GROUPS: clothing, armour, weapons, jewellery) under the word a player
- *  would use for it. The paired slots read as one word twice: two rings are two rings. */
 export const GEAR_ROWS = Object.freeze([
   [EQUIP_SLOTS.Head, 'Head'],
   [EQUIP_SLOTS.Cloak1, 'Cloak'], [EQUIP_SLOTS.Cloak2, 'Cloak'],
@@ -71,18 +42,11 @@ export const GEAR_ROWS = Object.freeze([
   [EQUIP_SLOTS.Crystal0, 'Crystal'], [EQUIP_SLOTS.Crystal1, 'Crystal'],
 ]);
 
-/** PROFILE-UI (2026-10-07, Mac: "Lets only organize and polish the player profile. Its a mess"): WHAT THEY WEAR IN ITS
- *  PARTS, in the order a reader looks for them - what is in their hands (a shield with the sword), their armour, their
- *  clothes, their jewellery - each piece by its own group (net/wire.js LOOK_GROUPS: every piece the look carries names
- *  one), a hand's piece in hand whatever it is. */
 export const GEAR_PARTS = Object.freeze([['hand', 'In hand'], ['armour', 'Armor'], ['clothing', 'Clothing'], ['jewellery', 'Jewelry']]);
 const HAND_SLOTS = new Set([EQUIP_SLOTS.RightHand, EQUIP_SLOTS.LeftHand]);
-/** The part a worn piece stands in. */
 export const gearPartOf = (slot, it) => (HAND_SLOTS.has(slot) || it?.group === 'Weapons' ? 'hand'
   : it?.group === 'Armor' ? 'armour' : it?.group === 'Jewellery' ? 'jewellery' : 'clothing');
 
-/** A look's worn items as rows, slot by slot in GEAR_ROWS' order - the first item a slot names (a look projected by
- *  validLook carries no two, but a slot is one place, so the first stands) - each with its part (PROFILE-UI). */
 export function gearRows(look) {
   const bySlot = new Map();
   for (const it of Array.isArray(look?.items) ? look.items : []) {
@@ -96,9 +60,6 @@ export function gearRows(look) {
   return rows;
 }
 
-/** PROFILE-UI: the rows in their parts (GEAR_PARTS' order, a part with nothing in it left out), each part's rows in
- *  GEAR_ROWS' order - and a pair worn in two slots of one name, two rings, ONE row under the plural with both names: the
- *  card said "Ring" twice down the column, ten such pairs to a full look. */
 export function gearGroups(rows) {
   const parts = new Map(GEAR_PARTS.map(([key, head]) => [key, { head, rows: [] }]));
   for (const r of Array.isArray(rows) ? rows : []) {
@@ -110,10 +71,7 @@ export function gearGroups(rows) {
   return [...parts.values()].filter((p) => p.rows.length).map((p) => ({ head: p.head, rows: p.rows.map(({ slot, names }) => ({ slot, names })) }));
 }
 
-/** The states a profile can stand in: waiting on their card, drawn from it, or drawn without one - because they did not
- *  answer, or because the relay cannot carry a card (net/wire.js relaySupportsCard). */
 export const PROFILE_STATES = Object.freeze(['asking', 'answered', 'silent', 'unsupported']);
-/** The line under the card for each state - the one place its words live. */
 export function profileNote(state, who = 'They') {
   if (state === 'asking') return `Asking ${who} for their card...`;
   if (state === 'silent') return `${who} did not answer. This is what they are wearing.`;
@@ -121,59 +79,37 @@ export function profileNote(state, who = 'They') {
   return null;
 }
 
-/**
- * THE VIEW, pure: `peer` is the room's record of them (net/online.js peers - the name, and the badge the relay read off
- * their token), `look` the room's copy of their look, `card` their answer or null, `state` one of PROFILE_STATES.
- * The card's look wins over the room's: it is the one they wear now.
- */
-/** DUEL1: the record line's words while the account service is being asked, and when it could not say. */
 export const DUEL_RECORD_ASKING = 'Duels: asking...';
 export function profileDuelLine(record) {
   if (record === 'asking') return DUEL_RECORD_ASKING;
   const t = duelRecordText(record);
   return t ? `Duels: ${t}` : null;
 }
-/** WB5b: their gates closed, off the same record - said only once there is one to say (a stranger's none is not news). */
 export function profileGateLine(record) {
   const n = record && typeof record === 'object' ? record.gates?.closed : null;
-  return Number.isSafeInteger(n) && n > 0 ? `Breaches closed: ${n}` : null;   // WB12a
+  return Number.isSafeInteger(n) && n > 0 ? `Breaches closed: ${n}` : null;
 }
-/** RAID4: the towns they defended, off the same record - said only once there is one to say. */
 export function profileRaidLine(record) {
   const n = record && typeof record === 'object' ? record.raids?.defended : null;
   return Number.isSafeInteger(n) && n > 0 ? `Towns defended: ${n}` : null;
 }
-/** AUDIT SERPENT D4 (SERPENT1): the sea serpents they helped slay, off the same record - said only once there is one. */
 export function profileSerpentLine(record) {
   const n = record && typeof record === 'object' ? record.serpents?.slain : null;
   return Number.isSafeInteger(n) && n > 0 ? `Serpents slain: ${n}` : null;
 }
-/** SD9b: the Hours they broke - each a Brass Remnant's fall the relay signed and the service counted once - off the same
- *  record, said only once there is one. */
 export function profileSdLine(record) {
   const n = record && typeof record === 'object' ? record.sds?.broken : null;
   return Number.isSafeInteger(n) && n > 0 ? `Hours broken: ${n}` : null;
 }
-/** STAR7: the fallen stars they held - each a master's fall the relay signed and the service counted once - off the same
- *  record, said only once there is one. */
 export function profileStarLine(record) {
   const n = record && typeof record === 'object' ? record.stars?.held : null;
   return Number.isSafeInteger(n) && n > 0 ? t('starfall.card.profile', 'Stars held: {n}', { n }) : null;
 }
-/** KETCH (bible/11-Multiplayer/Sky-Ketch.md section 9): the voyages they sailed to the Tonal Warden's fall - each a receipt the
- *  relay signed and the service counted once a voyage (server-account/src/ketch.js ketchRecordOf) - off the same record,
- *  said only once there is one. */
 export function profileKetchLine(record) {
   const n = record && typeof record === 'object' ? record.ketch?.sailed : null;
   return Number.isSafeInteger(n) && n > 0 ? t('ketch.card.profile', 'Voyages sailed: {n}', { n }) : null;
 }
-/** KETCH: the account service's record as the Inspect card's lines - the gates closed, the towns defended, the serpents
- *  slain, the Hours broken, the stars held, the voyages sailed - one door, so the world host lays them all (it laid the
- *  stars none before it). */
 export const profileRecordLines = (record) => ({ gates: profileGateLine(record), raids: profileRaidLine(record), serpents: profileSerpentLine(record), hours: profileSdLine(record), stars: profileStarLine(record), voyages: profileKetchLine(record) });
-/** AUDIT RENOWN1 UI-3: a view with the peer's Renown as the session knows it NOW - the level rises on a renown frame
- *  while the card stands open, and the card showed the level it was opened with. A level the session does not know
- *  leaves the view's own. */
 export function profileRenown(v, lv) {
   const text = renownText(lv);
   if (!v || !text || v.level === text) return v;
@@ -184,17 +120,15 @@ export function profileView({ name = null, peer = null, look = null, card = null
   const worn = card?.look ?? look ?? null;
   const race = typeof worn?.race === 'string' ? raceDisplayName(worn.race) : null;
   const klass = typeof worn?.class === 'string' ? worn.class : null;
-  // RENOWN1 (Mac: "having their level appear on the left side of character name and ... ingame profile"): the level the
-  // relay stamped off their signed token - never the card's own word (the card's "Level" is their Daggerfall level)
   const lv = Number.isSafeInteger(peer?.lv) ? peer.lv : null;
   return {
     name: who,
     level: renownText(lv),
     levelTitle: renownText(lv) ? `Renown ${lv}` : null,
-    guild: guildTagText(peer?.gt),   // GUILD1c: the tag the relay stamped off their signed token - "<HND>", or null
-    house: houseLine(peer?.house),   // LEGACY7: the house the relay stamped - "☠ Ysolde II of House Hlaalu", or null
+    guild: guildTagText(peer?.gt),
+    house: houseLine(peer?.house),
     title: titleBadge(peer),
-    icon: readIcon(peer),   // WITCH1: the profile icon the relay stamped off their signed token - null for their face
+    icon: readIcon(peer),
     glyphs: glyphBadges(peer),
     line: [card ? `Level ${card.level}` : null, race, klass].filter(Boolean).join(' '),
     attrs: card ? STAT_KEYS_ORDER.map((key, i) => ({ key, short: ATTR_SHORT[i], label: ATTR_LABELS[i], value: card.attrs[i] })) : [],
@@ -202,26 +136,18 @@ export function profileView({ name = null, peer = null, look = null, card = null
     gear: gearRows(worn),
     note: profileNote(PROFILE_STATES.includes(state) ? state : 'silent', who),
     state,
-    // DUEL1 (Mac: "When inspecting a player, they should be able to send an invite to duel"; "Add a dueling K/D to the
-    // ... player inspect profile"): the Challenge button's state as the host's duel law says it ({ label, enabled, why }
-    // - null: no button, offline or on a relay that cannot carry a duel), and their record's line - the account
-    // service's count, read by the account the relay stamped on their card (net/duel/duelRecord.js), never the card's word
     duel: duel && typeof duel.label === 'string' ? { label: duel.label, enabled: !!duel.enabled, why: duel.enabled ? null : (duel.why ?? null) } : null,
-    // LEGACY7 part three: the Propose button's state as the house's law says it - the duel's shape (null: no button)
     wed: wed && typeof wed.label === 'string' ? { label: wed.label, enabled: !!wed.enabled, why: wed.enabled ? null : (wed.why ?? null) } : null,
     duels: profileDuelLine(record),
     gates: profileGateLine(record),
-    raids: profileRaidLine(record),   // RAID4
-    serpents: profileSerpentLine(record),   // AUDIT SERPENT D4
-    hours: profileSdLine(record),   // SD9b
-    stars: profileStarLine(record),   // STAR7
-    voyages: profileKetchLine(record),   // KETCH
+    raids: profileRaidLine(record),
+    serpents: profileSerpentLine(record),
+    hours: profileSdLine(record),
+    stars: profileStarLine(record),
+    voyages: profileKetchLine(record),
   };
 }
 
-/** The card's sheet - the F-menu's pairing: the enhanced tokens where the skin's sheet is loaded, a fallback where it is
- *  not; the skin's own pixel face (FONT1). Its prefix is `dfprofile`, a surface of its own (AUDIT SOC C1's lesson: two
- *  surfaces that share a class name fight over it). */
 export const PROFILE_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfprofile { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; display: none;
@@ -296,10 +222,6 @@ export function injectProfileStyle(doc = document) {
   (doc.head ?? doc.body)?.append(s);
 }
 
-/**
- * The card over the document. `canOpen()` is the host's word on whether a surface may stand (the F-menu's gate),
- * `onOpen`/`onClose` its pointer door, `above()` whether a surface stands over this one (then Escape is not ours).
- */
 export function createProfileWindow({ canOpen = () => true, onOpen = null, onClose = null, above = () => false, onDuel = null, onWed = null, doc = document, win = globalThis } = {}) {
   injectProfileStyle(doc);
   const el = (tag, cls, text) => { const n = doc.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -319,34 +241,29 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
   const paint = (v) => {
     card.replaceChildren();
     const head = el('div', 'dfprofile-head');
-    const icon = v.icon ? profileIconNode(doc, v.icon, 'dfprofile-icon', 56) : null;   // WITCH1: the icon they wear, over the name
+    const icon = v.icon ? profileIconNode(doc, v.icon, 'dfprofile-icon', 56) : null;
     if (icon) head.append(icon);
-    if (v.title) head.append(paintTitle(el('div', 'dfprofile-title', v.title.text), v.title));   // SHADOW-FANG: its colour, or its gradient
+    if (v.title) head.append(paintTitle(el('div', 'dfprofile-title', v.title.text), v.title));
     const nm = el('div', 'dfprofile-name');
     nm.id = 'dfprofile-name-node';
-    if (v.level) { const lv = el('span', 'dfprofile-renown', v.level); if (v.levelTitle) lv.title = v.levelTitle; nm.append(lv); }   // RENOWN1: left of the name
+    if (v.level) { const lv = el('span', 'dfprofile-renown', v.level); if (v.levelTitle) lv.title = v.levelTitle; nm.append(lv); }
     nm.append(el('span', 'dfprofile-nametext', v.name));
-    if (v.guild) nm.append(el('span', 'dfprofile-guild', v.guild));   // GUILD1c: right of the name
+    if (v.guild) nm.append(el('span', 'dfprofile-guild', v.guild));
     head.append(nm);
-    // PROFILE-UI (Mac: "Its a mess"): the glyphs on a row of their own under the name, wrapping - beside it, a player's
-    // eighteen squeezed the name to a letter a line
     if (v.glyphs.length) {
       const glyphs = el('div', 'dfprofile-glyphs');
       for (const g of v.glyphs) { const svg = glyphSvgNode(doc, g, 'dfprofile-glyph'); if (!svg) break; glyphs.append(svg); }
       head.append(glyphs);
     }
-    if (v.house) head.append(el('div', 'dfprofile-house', v.house));   // LEGACY7: under the name, as over the head
+    if (v.house) head.append(el('div', 'dfprofile-house', v.house));
     if (v.line) head.append(el('div', 'dfprofile-line', v.line));
-    // PROFILE-UI: their record - the duels (DUEL1), the gates closed (WB5b), the towns defended (RAID4), the serpents slain
-    // (AUDIT SERPENT D4) - a row of plaques, each its own words, where four dim lines stood one under another
-    const facts = [['dfprofile-duels', v.duels], ['dfprofile-gates', v.gates], ['dfprofile-raids', v.raids], ['dfprofile-serpents', v.serpents], ['dfprofile-hours', v.hours], ['dfprofile-stars', v.stars], ['dfprofile-voyages', v.voyages]].filter(([, t]) => t);   // STAR7: and the fallen stars held; KETCH: and the voyages sailed
+    const facts = [['dfprofile-duels', v.duels], ['dfprofile-gates', v.gates], ['dfprofile-raids', v.raids], ['dfprofile-serpents', v.serpents], ['dfprofile-hours', v.hours], ['dfprofile-stars', v.stars], ['dfprofile-voyages', v.voyages]].filter(([, t]) => t);
     if (facts.length) {
       const record = el('div', 'dfprofile-facts');
       for (const [cls, t] of facts) record.append(el('div', `dfprofile-fact ${cls}`, t));
       head.append(record);
     }
     card.append(head);
-    // PROFILE-UI: the waiting or the silence said under the head, before the gap it explains - not under the gear
     if (v.note) card.append(el('div', 'dfprofile-note', v.note));
     const body = el('div', 'dfprofile-body');
     const sheet = el('div', 'dfprofile-sheet');
@@ -366,7 +283,6 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     } else sheet.append(el('div', 'dfprofile-none', v.state === 'asking' ? '...' : 'Not shown.'));
     const gear = el('div', 'dfprofile-gear');
     gear.append(el('div', 'dfprofile-h', 'Worn'));
-    // PROFILE-UI: in its parts (gearGroups), a pair one row under the plural - its names one under the other
     if (v.gear.length) {
       for (const part of gearGroups(v.gear)) {
         gear.append(el('div', 'dfprofile-sub', part.head));
@@ -384,9 +300,6 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     const close = el('button', 'dfprofile-close', 'Close');
     close.type = 'button';
     close.addEventListener('click', () => { hide(); });
-    // DUEL1: the challenge beside Close - the host's word on whether one can go now (v.duel), its reason under a
-    // disabled one; the press is the host's (`onDuel`), which re-asks the duel law before anything is sent.
-    // LEGACY7 part three: and the proposal beside it, the same shape (v.wed, `onWed`)
     const duelOn = !!(v.duel && onDuel), wedOn = !!(v.wed && onWed);
     if (duelOn || wedOn) {
       const actions = el('div', 'dfprofile-actions');
@@ -416,11 +329,11 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     open = false;
     shownPeer = null;
     root.dataset.state = 'closed';
-    onClose?.();   // the host takes the pointer back - inside the gesture that closed
+    // The host takes the pointer back here, inside the gesture that closed the card.
+    onClose?.();
     return true;
   };
 
-  /** Stand the card for one peer. False when the host will not have a surface now, or there is no peer. */
   const show = (peerId, view) => {
     if (!alive || !peerId || !view || !canOpen()) return false;
     paint(view);
@@ -429,12 +342,11 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     open = true;
     root.dataset.state = 'open';
     card.focus?.();
-    if (!was) onOpen?.();   // the pointer freed on the OPEN alone - a second peer's card over the first asks for nothing twice
+    // The pointer is freed on the first open only, so a second peer's card asks for nothing twice.
+    if (!was) onOpen?.();
     return true;
   };
 
-  /** Redraw the card standing for `peerId` - their answer landed, or their wait ran out. A card for anyone else is not
-   *  this one's: an answer that arrives after the player moved on to another peer draws nothing. */
   const update = (peerId, view) => {
     if (!alive || !open || !peerId || peerId !== shownPeer || !view) return false;
     paint(view);
@@ -445,13 +357,14 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     if (!open) return;
     if (isTextEntryTarget(e.target)) return;
     if (e.code !== 'Escape') return;
-    if (above()) return;   // a surface over this one owns the key - untouched, unstopped
+    // A surface over the card owns Escape, so the key is neither prevented nor stopped.
+    if (above()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     hide();
   };
   win.addEventListener('keydown', onKey, true);
-  // a PRESS inside the card is the card's - never a swing or a look; a RELEASE is never stopped (AUDIT CHAT C5)
+  // Presses stop at the card so they never swing or look; releases are not in the list and are never stopped.
   const swallow = (e) => e.stopPropagation();
   for (const t of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel', 'contextmenu']) card.addEventListener(t, swallow);
 
@@ -459,9 +372,7 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     root,
     show, update, hide,
     isOpen: () => open,
-    /** Which peer the card stands for. */
     peerId: () => shownPeer,
-    /** THE HOST'S FRAME: a window over the HUD or a pause takes the card away with it, as it takes the F-menu. */
     render({ covered = false } = {}) {
       if (!alive) return;
       if (covered && open) hide();

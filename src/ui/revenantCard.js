@@ -1,52 +1,20 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// REVENANT-CARD (2026-10-02, Mac: "For taunting enemies. I was hoping it would have a portrait popup and enemy dialog
-// (kind of like our notification system)" - and "Any new UI elements need to be enhanced UI plus").
-//
-// WHAT IT IS. A card for each thing a revenant says or does (systems/revenant/revenant.js builds the events; systems/revenant/revenantVoice.js
-// hands them here): the foe's PORTRAIT - its own sprite, front-facing, in a sunk well with its rank on a chip - a
-// KICKER that says what this is ("Revenant", "Fleeing", "Escaped", "Revenant slain", "A revenant rises"), its NAME over
-// what it is (its kind, its trait, elite), and its WORDS typed out in its own voice, with what happens in the
-// narrator's under them. A taunt and a rise wear a blood edge; a flight and an escape amber; a fall brass, the portrait
-// gone grey and struck through.
-//
-// LIKE THE NOTICES. The stack stands at the LEFT edge where the notice stack stands at the right (ui/enhanced/enhancedNotice.js)
-// - the same slide in and out, the same pixel face - a card at a time over the last one, two at most, a new word from
-// the same revenant in place of its old one. It is drawn on drawHud's one call (ui/hud/hud.js, beside the herald) and
-// takes the HUD's hide gate: under a window or with the HUD off it stands hidden and its clock stops, and a host that
-// stops drawing (DISC29-D's watchdog) hides it rather than losing what was said. The HUD-MOVE layer moves it like any
-// HUD piece (ui/hud/hudLayout.js 'revenant').
-//
-// ENHANCED PLUS. The stone-and-brass kit dresses it by ROLE (ui/enhanced/enhancedFrame.js FRAME_ROLES: the card a panel with an
-// accent edge, the portrait a well, the rank a chip, the name a header rule) - so every Plus theme restyles it; this
-// sheet writes geometry, border widths and the words' colours alone. The classic skin draws no card: the presenter
-// declines and the host says the line, as it always did.
-//
-// THE WORDS ARE READ ONCE. The typed text is the eye's; a screen reader is handed the whole line at once (a hidden
-// span), so it is not read a letter at a time. Reduced motion: no slide, no typing.
-// ═══════════════════════════════════════════════════════════════════
-
 import { isEnhanced } from './uiSkin.js';
 import { setRevenantPresenter } from '../revenants/revenantVoice.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
 import { requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
-import { sweepHudLayout } from './hudLayout.js';   // HUD-MOVE: a new stack stands where the player put the last
-import { noteFirstUse } from './tutorials.js';   // TUT1: the first touch of a system pops its tutorial page
+import { sweepHudLayout } from './hudLayout.js';
+import { noteFirstUse } from './tutorials.js';
 
 export const REVENANT_CARD_STYLE_ID = 'revenant-card-css';
 export const REVENANT_STACK_ID = 'revenant-cards';
-/** Two cards at most; a third takes the oldest's place. */
 export const REVENANT_CARDS_MAX = 2;
-/** Letters a second the words are typed at. */
 export const REVENANT_TYPE_CPS = 42;
-/** How long a card stands once its words are all out: a beat, and a little more for a longer line. */
 export const revenantHoldMs = (text) => Math.max(3500, Math.min(7500, 2600 + 38 * String(text ?? '').length));
-/** The slide (the notices' own), and the watchdog's grace. */
 export const REVENANT_SLIDE_MS = 260;
 const WATCHDOG_MS = 400;
-/** The portrait's box (the well's inside, CSS pixels). */
 export const REVENANT_FACE_BOX = 68;
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -188,10 +156,8 @@ let _seq = 0;
 let _stack = null;
 let _watchdog = null;
 let _faultSaid = false;
-/** The portrait's source (a test hands its own): `(portrait, onReady) => fitted picture | null`. */
 let _icon = (p, onReady) => requestFittedIcon(p.archive, p.record, { box: REVENANT_FACE_BOX, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady });
 let _wd = {};
-/** Tests: the portrait source and the watchdog's timers. */
 export function _setRevenantCardForTests({ icon, schedule, cancel } = /** @type {any} */ ({})) {
   if (icon !== undefined) _icon = icon ?? ((p, onReady) => requestFittedIcon(p.archive, p.record, { box: REVENANT_FACE_BOX, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady }));
   if (schedule !== undefined || cancel !== undefined) _wd = { ...(schedule ? { schedule } : {}), ...(cancel ? { cancel } : {}) };
@@ -207,8 +173,6 @@ function ensureStyle(d) {
     (d.head ?? d.body).append(st);
   }
 }
-/** The stack, made when a card first needs it and taken down with the last (the notice stack's way - and HUD-MOVE's
- *  preview stands only while no real one does); placed where the player moved it at once, not at the next sweep. */
 function ensure(d) {
   if (_stack && _stack.isConnected !== false) return _stack;
   ensureStyle(d);
@@ -220,17 +184,16 @@ function ensure(d) {
     _stack.setAttribute('aria-live', 'polite');
     _stack.setAttribute('role', 'log');
     d.body.append(_stack);
-    try { sweepHudLayout(d); } catch { /* the sheet's own place */ }
+    try { sweepHudLayout(d); } catch { }
   }
   return _stack;
 }
 function takeDown() {
   disarmDraw(_watchdog); _watchdog = null;
-  if (_stack) { try { _stack.remove(); } catch { /* gone */ } }
+  if (_stack) { try { _stack.remove(); } catch { } }
   _stack = null;
 }
 
-/** The words a card types: its own voice in quotes. */
 const quoted = (s) => (s ? `“${s}”` : '');
 
 function build(d, ev) {
@@ -250,7 +213,7 @@ function build(d, ev) {
   const kicker = d.createElement('div'); kicker.className = 'rvncard-kicker'; kicker.textContent = ev.kicker; kicker.setAttribute('aria-hidden', 'true');
   const name = d.createElement('div'); name.className = 'rvncard-name'; name.textContent = ev.name; name.setAttribute('aria-hidden', 'true');
   const sub = d.createElement('div'); sub.className = 'rvncard-sub'; sub.textContent = [ev.rank > 0 ? `Rank ${numeral(ev.rank)}` : null, ev.sub || null].filter(Boolean).join(' · '); sub.setAttribute('aria-hidden', 'true');
-  if (ev.mood) { const mood = d.createElement('span'); mood.className = 'rvncard-mood'; mood.textContent = ev.mood; sub.insertBefore(mood, sub.firstChild); }   // REVENANT-VOICE
+  if (ev.mood) { const mood = d.createElement('span'); mood.className = 'rvncard-mood'; mood.textContent = ev.mood; sub.insertBefore(mood, sub.firstChild); }
   const say = d.createElement('div'); say.className = 'rvncard-say'; say.setAttribute('aria-hidden', 'true');
   const body = d.createElement('div'); body.className = 'rvncard-body'; body.textContent = ev.body ?? ''; body.setAttribute('aria-hidden', 'true');
   const sr = d.createElement('span'); sr.className = 'rvncard-sr';
@@ -261,8 +224,6 @@ function build(d, ev) {
   return { el, say };
 }
 
-/** The portrait: the sprite's fitted picture now, or once it lands (a card gone by then takes nothing); a kind with
- *  no sprite stands on a glyph. */
 function setPortrait(face, ev) {
   const p = ev.portrait;
   const put = (pic) => {
@@ -276,7 +237,7 @@ function setPortrait(face, ev) {
   const ask = (onReady) => _icon(p, onReady);
   let shown = false;
   if (p && Number.isInteger(p.archive)) {
-    try { shown = put(ask(() => { if (face.isConnected !== false) { try { put(ask(null)); } catch { /* the glyph stands */ } } })); } catch { shown = false; }
+    try { shown = put(ask(() => { if (face.isConnected !== false) { try { put(ask(null)); } catch { } } })); } catch { shown = false; }
   }
   if (!shown) {
     const g = face.ownerDocument?.createElement?.('span') ?? document.createElement('span');
@@ -286,16 +247,13 @@ function setPortrait(face, ev) {
   }
 }
 
-/** THE PRESENTER (systems/revenant/revenantVoice.js): draw an event - the enhanced skin's card - or decline (the classic skin, no
- *  document), and the host says the line. */
 export function showRevenantCard(ev) {
   try {
     if (!ev || !isEnhanced()) return false;
-    noteFirstUse('revenants');   // TUT1
+    noteFirstUse('revenants');
     const d = docOf();
     if (!d?.body || !d.createElement) return false;
     const stack = ensure(d);
-    // a new word from the same revenant takes its old card's place
     if (ev.id) for (const c of _cards) if (c.ev.id === ev.id && c.outMs == null) c.outMs = REVENANT_SLIDE_MS;
     const { el, say } = build(d, ev);
     const caret = d.createElement('span');
@@ -304,14 +262,14 @@ export function showRevenantCard(ev) {
     const full = quoted(ev.speech);
     const still = reducedMotion();
     /** @type {Card} */
-    const card = { seq: ++_seq, ev, el, sayEl: say, caret, typed: still ? full.length : 0, full, holdMs: revenantHoldMs(`${full} ${ev.body ?? ''}`), leftMs: 0, outMs: null, settled: false };   // outMs: null standing, else the slide's ms left
+    const card = { seq: ++_seq, ev, el, sayEl: say, caret, typed: still ? full.length : 0, full, holdMs: revenantHoldMs(`${full} ${ev.body ?? ''}`), leftMs: 0, outMs: null, settled: false };
     card.leftMs = card.holdMs;
     paintWords(card);
     stack.insertBefore(el, stack.firstChild ?? null);
-    void el.offsetWidth;   // the slide starts from off the edge
+    // Reading offsetWidth forces layout, so the slide starts from off the edge.
+    void el.offsetWidth;
     el.classList.add('rvncard-in');
     _cards.unshift(card);
-    // past the cap, the oldest goes
     for (const c of _cards.slice(REVENANT_CARDS_MAX)) if (c.outMs == null) c.outMs = REVENANT_SLIDE_MS;
     return true;
   } catch (e) {
@@ -329,10 +287,6 @@ function paintWords(card) {
   else card.settled = true;
 }
 
-/**
- * ONE FRAME (ui/hud/hud.js drawHud, every host): type, hold, slide out; `hidden` - the HUD's hide gate - stands the stack
- * hidden and its clock still. Answers the cards standing.
- */
 export function drawRevenantCards({ hidden = false, dt = 0, doc = docOf() } = {}) {
   if (!_cards.length) { if (_stack) takeDown(); return 0; }
   if (!doc?.body) return _cards.length;
@@ -353,23 +307,20 @@ export function drawRevenantCards({ hidden = false, dt = 0, doc = docOf() } = {}
     if (c.leftMs <= 0) c.outMs = REVENANT_SLIDE_MS;
   }
   const gone = _cards.filter((c) => c.outMs != null && c.outMs <= 0);
-  for (const c of gone) { try { c.el.remove(); } catch { /* already gone */ } }
+  for (const c of gone) { try { c.el.remove(); } catch { } }
   _cards = _cards.filter((c) => !gone.includes(c));
   if (!_cards.length) takeDown();
   return _cards.length;
 }
 
-/** Every card down at once (a load, a sweep, tests). */
 export function clearRevenantCards() {
-  for (const c of _cards) { try { c.el.remove(); } catch { /* gone */ } }
+  for (const c of _cards) { try { c.el.remove(); } catch { } }
   _cards = [];
   takeDown();
 }
-/** Tests: the cards standing, as the law reads them. */
 export const _revenantCards = () => _cards.map((c) => ({ kind: c.ev.kind, name: c.ev.name, typed: Math.floor(c.typed), full: c.full, out: c.outMs != null, leftMs: c.leftMs }));
 export function _resetRevenantCardsForTests() { clearRevenantCards(); _seq = 0; _faultSaid = false; }
 
-/** HUD-MOVE's preview (ui/hud/hudLayout.js): a card standing where the real ones will, while the UI is unlocked. */
 export function buildRevenantPreview(doc) {
   ensureStyle(doc);
   const stack = doc.createElement('div');

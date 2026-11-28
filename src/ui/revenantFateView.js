@@ -1,18 +1,6 @@
 // @ts-check
-// REVENANT-FATE (2026-10-02, Mac: "the choice popup should reuse the loot menu") - THE CHOICE, IN THE LOOT WINDOW. A
-// beaten revenant opens the window a body opens (ui/enhanced/enhancedInventory.js mountEnhancedInventory, its `fate` remote
-// side): the same frame (`.loot-win`), the same head (`.remotehead` - the revenant's name over what it is), the same
-// rows (`.itemrow` - KILL a row of the very weapon it will drop, its tile and its rarity's colour; SPARE a row of its
-// portrait and where it would stand), the same buttons (`.act`), the same window motion, and the Plus kit's dress for
-// every one of them by the roles the loot window already plays (ui/enhanced/enhancedFrame.js FRAME_ROLES) - this file adds only
-// what a body has no need of: its plea, its portrait's well, the confirmation, the keys.
-//
-// A row is picked first and confirmed second (the reward tray's two steps: a one-way choice is never one stray click);
-// K and S pick, a second press or Enter confirms, Back steps back out of a pick and then closes - the foe kneels on.
-
 export const FATE_STYLE_ID = 'revenant-fate-style';
 export const FATE_FACE_BOX = 40;
-/** The fate side's own geometry and words' colours - the kit paints the frame, the rows, the wells and the buttons. */
 export const FATE_CSS = `
 .pack-shell .loot-win.fate { width: 380px; max-height: min(700px, 92dvh); overflow-y: auto; }   /* AUDIT (2026-10-02): the loot window's phone cap (40dvh) squeezed the rows to nothing under the confirm */
 .pack-shell .fatecol .fatelist { flex: 0 0 auto; min-height: auto; }
@@ -49,7 +37,6 @@ export const FATE_CSS = `
 :root[data-plus-theme="stone"] .pack-shell .fatecol .remotewho .meta, :root[data-plus-theme="stone"] .pack-shell .fate-keys, :root[data-plus-theme="stone"] .pack-shell .fate-opt .fate-key { color: #d9d0bd; }   /* AUDIT (2026-10-02): legible on the light stone */
 @media (max-width: 520px) { .pack-shell .loot-win.fate { width: auto; } }
 `;
-/** The fate side's styles, once per document. */
 export function ensureFateStyle(doc = typeof document === 'undefined' ? null : document) {
   if (!doc || doc.getElementById?.(FATE_STYLE_ID)) return;
   const st = doc.createElement('style');
@@ -58,12 +45,6 @@ export function ensureFateStyle(doc = typeof document === 'undefined' ? null : d
   (doc.head ?? doc.body)?.appendChild(st);
 }
 
-/**
- * THE FATE COLUMN: `fate` the model (systems/revenant/revenantFate.js fateModel), `picked` the row picked ('kill'|'spare'|null).
- * `kit`: `el(tag, cls, text)` (the window's own maker), `trophyTile(row, item)` (the window's item tile - the trophy
- * drawn exactly as a looted weapon is), `portrait(face, p)` (the revenant's picture into its well), `onPick(id)`,
- * `onChoose(id)`.
- */
 export function fateColumn(fate, picked, { el, trophyTile = null, portrait = null, onPick, onChoose }) {
   const col = el('section', 'packcol packremote fatecol');
   const head = el('div', 'remotehead');
@@ -94,7 +75,6 @@ export function fateColumn(fate, picked, { el, trophyTile = null, portrait = nul
     mid.append(el('span', null, o.title));
     mid.append(el('small', 'fate-verb', o.label));
     if (o.id === 'kill' && fate.trophy?.name && o.detail.includes(fate.trophy.name)) {
-      // the weapon's name in its rarity's colour, inside the sentence that says what the kill gives
       const at = o.detail.indexOf(fate.trophy.name);
       const line = el('small', null, o.detail.slice(0, at));
       line.append(el('span', 'fate-trophy', fate.trophy.name));
@@ -103,7 +83,7 @@ export function fateColumn(fate, picked, { el, trophyTile = null, portrait = nul
     } else mid.append(el('small', null, o.detail));
     row.append(mid);
     row.append(el('span', 'fate-key', o.key));
-    if (!(o.id === 'kill' && fate.trophy && trophyTile)) row.title = o.detail;   // the trophy's row has its item card on the hover
+    if (!(o.id === 'kill' && fate.trophy && trophyTile)) row.title = o.detail;
     row.onclick = () => { if (o.disabled) return; if (picked === o.id) onChoose(o.id); else onPick(o.id); };
     list.append(row);
   }
@@ -121,19 +101,14 @@ export function fateColumn(fate, picked, { el, trophyTile = null, portrait = nul
     box.append(acts);
     col.append(box);
   }
-  col.append(el('p', 'fate-keys', fate.options.filter((o) => !o.disabled).map((o) => `${o.key} ${o.label.toLowerCase()}`).concat('Esc leave it kneeling').join(' · ')));   // a key it cannot take is not offered
+  col.append(el('p', 'fate-keys', fate.options.filter((o) => !o.disabled).map((o) => `${o.key} ${o.label.toLowerCase()}`).concat('Esc leave it kneeling').join(' · ')));
   return col;
 }
 
-/**
- * THE KEYS: K and S pick (a second press confirms), Enter confirms the pick, Back steps out of a pick - and, with
- * none, is not this side's (the window closes as ever). Answers whether the key was taken.
- */
 export function fateKey(e, fate, picked, { onPick, onChoose }) {
   const k = String(e?.key ?? '').toLowerCase();
   const byKey = fate.options.find((o) => o.key.toLowerCase() === k && !o.disabled);
   if (byKey) { if (picked === byKey.id) onChoose(byKey.id); else onPick(byKey.id); return true; }
-  // AUDIT (2026-10-02): Enter on a focused button is that button's (Back, the other row) - never the pick's confirmation
   if (k === 'enter' && picked && !e?.target?.closest?.('button')) { onChoose(picked); return true; }
   if (k === 'escape' && picked) { onPick(null); return true; }
   return false;

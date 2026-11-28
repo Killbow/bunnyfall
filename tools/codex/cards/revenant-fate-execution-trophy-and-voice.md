@@ -31,6 +31,7 @@ invariants:
 traps:
   - "`MUTE_KINDS` (beasts, mindless undead, and atronachs) never speak; `revenantSpeaks` returns false for them, and `beastBody` emits third-person narrator lines instead of dialogue."
   - "Unknown personality IDs fall back to `'brutal'` lines in `voiceLines`."
+  - "In `src/ui/revenantFateView.js`, `fateKey` ignores Enter when a pick exists and the event target is inside a button, so Enter on Back or a row button activates that button and does not confirm the pick."
 dfu: []
 tags:
   - revenants

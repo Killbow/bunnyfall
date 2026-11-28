@@ -18,6 +18,7 @@ files:
   - src/ui/inkMap.js
   - src/ui/automapSheet.js
   - src/ui/grimoireDress.js
+  - src/scenes/exterior.js
 routes: []
 tables: []
 replacesBible:
@@ -47,6 +48,7 @@ traps:
   - "On a solid sheet, the gamepad right stick holds the orbit pivot with orbitHold(true) while it is thrown and releases it once when it returns to center. Mouse turns hold and release the pivot on their own."
   - "Middle-button autoscroll is a mouse default that a canceled pointerdown does not stop, so the stage cancels mousedown and auxclick for button 1."
   - "The stage cancels touchmove with a non-passive listener, because iOS Safari page-pinches under touch-action none unless touchmove is canceled."
+  - "townMapDoor.js imports its windows statically: callers drop the returned window into an overlay slot in the same call (src/scenes/exterior.js, src/maps/exteriorAutomapToggle.js), and a dynamic import would leave the slot empty for a moment."
 dfu:
   - "DaggerfallExteriorAutomapWindow.cs"
   - "ExteriorAutomap.cs"

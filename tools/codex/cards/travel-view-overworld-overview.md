@@ -12,6 +12,7 @@ files:
   - src/ui/travelViewHud.js
   - src/travel/travelHorizon.js
   - src/render/farRing.js
+  - src/ui/enhancedStyle.js
 replacesBible:
   - "06-Systems/Travel-View.md"
 related:
@@ -29,10 +30,12 @@ invariants:
   - "`travelViewAllowed` requires Enhanced mode, walk mode, a spawned living player, exterior mode, unsubmerged state, and Farming Mode off."
   - "A `TV_HEARTBEAT_MS` (`600` ms) watchdog re-arms every rendered frame; the first missed period grants one grace window, and the second lowers the camera."
   - "Linear haze ends at `TV_HAZE_END = RING_RIM_END` (`(48 - 12) * 819.2 * 0.95 = 28016.64` m)."
+  - "The .tview-canvas rule in src/ui/enhancedStyle.js sets pointer-events none, so a click on a plate is found by position through travelViewHudPickAt instead of a DOM target."
 traps:
   - "Always read the haze boundary from `RING_RIM_END` (`src/render/farRing.js`) rather than hardcoding the distance."
   - "Classic mode refuses Overworld activation with `TRAVEL_VIEW_TEXT.enhancedOnly`."
   - "The far ring (`src/render/farRing.js`) computes its own haze instead of drawing through the world fog, because the linear world fog saturates before the ring begins; it follows the ramp of the world fog, holds at `RING_HAZE_HOLD` (`0.85`), and closes at `RING_RIM_END`, the nearest rim that the square mesh can present, not at the far plane."
+  - "When w and h are finite, routePath clips each segment to the screen grown by ROUTE_CLIP_PX and starts a new move where the line re-enters."
 tags:
   - travel-view
   - overworld

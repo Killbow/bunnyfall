@@ -10,6 +10,8 @@ files:
   - src/ui/travelJunctionMap.js
   - src/ui/travelPathsOverlay.js
   - src/scenes/world.js
+  - src/ui/travelMapWindow.js
+  - src/ui/enhancedTravelControl.js
 routes: []
 tables: []
 replacesBible:
@@ -24,10 +26,14 @@ invariants:
   - "Compass bits share one 8-direction encoding across the Hazelnut and generated networks, pinned by `sameCompass()` in `src/travel/travelPaths.js`."
   - "`circumnavigateLocation` walks the border ring corner by corner (`circumnavigateTarget` over `locBorderCornerRects`). It sets `st.walk = 'ring'` and `st.route = null`, and its rate is capped at `MAX_CIRCUMNAVIGATION_ACCEL = 15`."
   - "The location pause modes are `LOC_PAUSE_OFF` (`0`), `LOC_PAUSE_NEAR` (`1`), and `LOC_PAUSE_ENTER` (`2`). After `interruptTravel` under `ENTER`, `st.enterRectDetached` stays set, which keeps the mod one-shot unsubscribe."
+  - "drawMapSection draws the track, then the road, then the location dot into each cell, so a later draw overwrites an earlier pixel where they overlap."
 traps:
   - "`ROAD-CRASH`: a ring walk whose `locationRect` or `locationBorderRect` is gone closes the window or interrupts instead of dereferencing `null`. Otherwise the frame loop dies."
   - "Departure 17: `nextPathDirection` raw leftover can name the current pixel. Treating it as a leg loops on arrival forever, so a pick that is not one bit is a junction."
   - "`SPAWN-TRAVEL`: the near-pause discovers places by `mapId` (`discoverLocation(loc.mapId, ...)`) so cloned or spawned dungeons resolve."
+  - "drawPath writes fixed texel offsets per direction bit into a buffer whose rows run bottom-up, so bit 8 paints toward row 0 and bit 128 toward row 4. Do not mirror the offsets."
+  - "drawLocation draws the highlight ring as a square outline at offsets -2 and 6 around the 5-texel dot cell, two texels outside it, and skips any write outside the buffer."
+  - "isLocationLarge returns true for TownCity, TownHamlet, or when onlyLargeDots is set. The map callers pass the negation of variableSizeDots, so with the setting on, other types draw small."
 dfu: []
 tags:
   - travel-options

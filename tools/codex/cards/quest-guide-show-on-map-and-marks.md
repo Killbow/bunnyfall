@@ -15,6 +15,8 @@ files:
   - src/ui/travelMapWindow.js
   - src/travel/travelMapWorld.js
   - src/scenes/world.js
+  - src/ui/questJournal.js
+  - src/ui/messageBox.js
 routes: []
 tables: []
 replacesBible:
@@ -28,10 +30,12 @@ invariants:
   - "A quest mark is drawn only for a target with a valid `find`: onMap === true and not underfoot. A mark never uses quest-debugger knowledge on the journal tier."
   - "toggleTravelMap returns true only when the map actually opened and false on every refusal. Indoors (when mode is not 'exterior') it says cannotTravelIndoors and refuses."
   - "The compass quest mark is outdoor street-mode only (scenes/world.js)."
+  - "gotoPlace belongs to the host because only a host with a travel map can send the player to a place. A window built without it never offers the find dialog."
 traps:
   - "Show on map must close the journal before calling the host door gotoPlace / toggleTravelMap({ siteDetails: find }), matching DFU's FindPlace_OnButtonClick."
   - "Hit-test a held-map quest diamond at its lifted position (QUEST_MARK_LIFT / QUEST_RAID_LIFT), or a click travels to the bare pixel beneath it."
   - "Memoize quest map pixels with placePixelMemo (src/ui/travelMapDoor.js) instead of re-parsing MapsFile every tick."
+  - "answerFindPlace sets done directly instead of calling close(), because close() plays the button click and messageBoxHit already played it for the box click. Daggerfall Unity's CloseWindow here is silent too; a cleanup must not call close()."
 dfu: []
 tags:
   - quests

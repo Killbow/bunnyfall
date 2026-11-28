@@ -1,29 +1,11 @@
 // @ts-check
-// TUT1 (2026-10-11): THE TUTORIALS' WORDS - every page DFO's tutorial can show, grouped as the menu's Tutorials tab
-// lists them. The law that reads them is systems/tutorials.js; the box is ui/tutorialPopup.js; the menu's pane is
-// ui/tutorialsPane.js.
-//
-// THE RULES A PAGE KEEPS (test/ui/tut1_tutorials.test.js holds every page to them):
-// - The game is DFO. A page never names the old game it grew from - not the game, not its capital.
-// - A key is written `{Action}` (an action of systems/inputActions.js) and filled with the key the player has bound
-//   now, never a key's name: a rebound key would make the page lie.
-// - A page is short and plain (TUT1 audit, Mac: "Ensure explanations dont sound AI and arent overloaded"): what the
-//   player needs to start, in the words a player uses - one or two short paragraphs, at most three points, no
-//   asides and no flourish. The detail lives in the game; the page gets the player to it.
-// - `trigger` says, in words, when the page pops on its own (the menu shows it under the title); a page with no seam
-//   says it is read here. `TUTORIAL_TOUR` pops together as the welcome tour when a new character first stands in the
-//   world.
-// - Every claim was checked against the system's own bible page and code when the page was written (TUT1). A slice
-//   that changes how a system plays changes its page.
-
-import { t } from './textManager.js';   // KG3: a page's words read through the text core when shown
-import { isEnhanced } from './uiSkin.js';   // AUDIT SUGGESTIONS-1019 L6-4: a line only the enhanced skin's Stats page bears out
-import { ROLL_GAIN_DAY_MAX, ROLL_BOOK_RANK_MAX, SEAT_RANK } from '../net/npcChapterLaw.js';   // SEAT-WORDS: the Chapters page's numbers, the law's own
-import { ETHER_WORD } from '../world/ethericSea.js';   // FOE-KEEPS: the open zone's page names the sea by its one home (ELTHERIC)
+import { t } from './textManager.js';
+import { isEnhanced } from './uiSkin.js';
+import { ROLL_GAIN_DAY_MAX, ROLL_BOOK_RANK_MAX, SEAT_RANK } from '../net/npcChapterLaw.js';
+import { ETHER_WORD } from '../world/ethericSea.js';
 
 /** @typedef {{ id: string, group: string, title: string, trigger: string, body: ReadonlyArray<string>, points?: ReadonlyArray<string> }} Tutorial */
 
-/** The menu's sections, in order. */
 export const TUTORIAL_GROUPS = Object.freeze([
   Object.freeze({ id: 'basics', title: 'Getting Started' }),
   Object.freeze({ id: 'combat', title: 'Combat & Magic' }),
@@ -41,13 +23,11 @@ export const TUTORIAL_GROUPS = Object.freeze([
   Object.freeze({ id: 'online', title: 'Playing Online' }),
 ]);
 
-/** Said for a page no seam pops: it is read in the menu. */
 export const MENU_ONLY = 'Menu only.';
 const TOUR = 'Part of the welcome tour.';
 
-/** A page, frozen. KG3 (AUDIT KG D21): a page's words may be getters, read through the text core when the page is shown
- *  (`t`, never at this module's load) - so a word stays a getter here, where a spread would read it now, in English;
- *  its body and points are frozen lists either way. @param {Tutorial} p */
+// A page's words may be getters read through the text core when shown, so descriptors are copied, never spread.
+/** @param {Tutorial} p */
 const page = (p) => {
   /** @type {any} */ const d = Object.getOwnPropertyDescriptors(p);
   const list = (/** @type {'body'|'points'} */ k) => (d[k]?.get
@@ -58,7 +38,6 @@ const page = (p) => {
 
 /** @type {ReadonlyArray<Readonly<Tutorial>>} */
 export const TUTORIALS = Object.freeze([
-  // ── GETTING STARTED ──────────────────────────────────────────
   page({
     id: 'welcome', group: 'basics', title: 'Welcome to Bunnyfall', trigger: TOUR,
     body: [
@@ -106,7 +85,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── COMBAT & MAGIC ───────────────────────────────────────────
   page({
     id: 'combat', group: 'combat', title: 'Fighting', trigger: 'When you first draw a weapon.',
     body: [
@@ -161,7 +139,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── YOUR CHARACTER ───────────────────────────────────────────
   page({
     id: 'inventory', group: 'character', title: 'Inventory', trigger: 'When you first open your inventory.',
     body: [
@@ -180,8 +157,6 @@ export const TUTORIALS = Object.freeze([
     get body() {
       return [
         'Here are your attributes, your skills and your standing with each faction. Skills improve with use, and when your class skills have risen far enough you gain a level.',
-        // SKILL-TICK (systems/advancement.js skillAdvanceProgress): when a used skill goes up, and where to see how close -
-        // AUDIT SUGGESTIONS-1019 L6-4: the Stats page's line is the enhanced skin's alone, so the classic skin is not sent to it
         isEnhanced()
           ? t('tutorials.characterSheet.skillRaiseStats', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours. Your Stats page shows how close each one is.')
           : t('tutorials.characterSheet.skillRaise', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours.'),
@@ -216,7 +191,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── EXPLORING ────────────────────────────────────────────────
   page({
     id: 'automap', group: 'world', title: 'The Map', trigger: 'When you first open the map.',
     body: [
@@ -251,7 +225,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── TRAVEL & MOUNTS ──────────────────────────────────────────
   page({
     id: 'travel-map', group: 'travel', title: 'The Travel Map', trigger: 'When you first open the travel map.',
     body: [
@@ -294,7 +267,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── TOWNS, TRADE & GUILDS ────────────────────────────────────
   page({
     id: 'talk', group: 'towns', title: 'Talking', trigger: 'When you first talk to someone.',
     body: [
@@ -317,7 +289,6 @@ export const TUTORIALS = Object.freeze([
   }),
   page({
     id: 'guilds', group: 'towns',
-    // AUDIT GUILD-WORDS II F-7: the whole page in the player's language, as its online point is - not English around it
     get title() { return t('tutorials.guilds.title', 'Guilds'); },
     get trigger() { return t('tutorials.guilds.trigger', 'When you first visit a guild.'); },
     get body() {
@@ -326,8 +297,6 @@ export const TUTORIALS = Object.freeze([
         t('tutorials.guilds.body2', 'You can join one temple, one knightly order, and as many guilds as will take you.'),
       ];
     },
-    // SEAT-WORDS (Field-Bugs-2026-10-15g): online a review stops at 7 - the page said "to rank up, keep working for it";
-    // AUDIT GUILD-WORDS II C-2: ranks 8 and 9 are chairs - a seat is a town's (GUILD3, ONE WORD ONE THING)
     get points() { return [t('tutorials.guilds.online', 'Online, reviews only promote you up to rank {cap}. Ranks {officer} and {master} are chapter chairs (see Guild Chapters).', { cap: ROLL_BOOK_RANK_MAX, officer: SEAT_RANK.officer, master: SEAT_RANK.master })]; },
   }),
   page({
@@ -343,9 +312,6 @@ export const TUTORIALS = Object.freeze([
       'Cards you collect go into your Card Binder, kept under Menu > Holdings > Collections.',
     ],
   }),
-  // KG3 (bible/11-Multiplayer/Kings-Gambit.md section 14.5): the third game at the card table - its words through the
-  // text core, read when the page is shown; no number (the panel's guide carries them) and no crown (a page names no
-  // old game, and the game's own crown is its capital's)
   page({
     id: 'kings-gambit', group: 'towns',
     get title() { return t('tutorials.kingsGambit.title', 'The King\'s Gambit'); },
@@ -371,7 +337,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── QUESTS & BOUNTIES ────────────────────────────────────────
   page({
     id: 'quests', group: 'quests', title: 'Quests', trigger: 'When you first get quest news or open your log.',
     body: [
@@ -379,7 +344,6 @@ export const TUTORIALS = Object.freeze([
       'Many quests have a time limit. Turning down work costs you nothing, except in the main story.',
     ],
   }),
-  // QL2 (bible/06-Systems/Questlines-Arc.md section 6): what the questlines changed, the first time a quest carries them
   page({
     id: 'questlines', group: 'quests',
     get title() { return t('tutorials.questlines.title', 'Questlines'); },
@@ -387,10 +351,6 @@ export const TUTORIALS = Object.freeze([
     get body() {
       return [
         t('tutorials.questlines.body1', 'The Quests tab lists what each quest wants and ticks off each step. Some quests make you choose, and each choice ends differently.'),
-        // AUDIT QUESTLINES UI-4 (REWARD-6): not every quest pays gear - 24 sheets' outcomes pay none - so the page promises it
-        // only where the quest's own page does (ui/questlines/qlJournal.js qlObjectivesBlock, its row's `gear`). AUDIT
-        // QUESTLINES VOICE-QL: "longer stories, quest after quest, listed in the same tab" said plainly (Voice.md rule 4),
-        // in the questline page's own words (qlJournal.js ql.journal.lineWhat)
         t('tutorials.questlines.gearBody', 'Some quests let you pick a piece of gear when you finish them. The quest’s page says so. Questlines are longer stories told over several quests, and the same tab lists them.'),
       ];
     },
@@ -414,7 +374,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── LOOT & GEAR ──────────────────────────────────────────────
   page({
     id: 'loot', group: 'loot', title: 'Loot', trigger: 'When you first loot something.',
     body: [
@@ -449,7 +408,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── PROFESSIONS & SURVIVAL ───────────────────────────────────
   page({
     id: 'foraging', group: 'livelihood', title: 'Gathering', trigger: 'When you first gather something.',
     body: [
@@ -457,23 +415,12 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
   page({
-    // FB1018D CRAFT-HOWTO: the key opens the Professions page alone - the Stores page is the Holdings tab's since HOLDINGS
-    // (input.js's Professions lands `at: 'professions'`; AUDIT HOLDINGS C7 said so for the first harvest's line, not here).
-    // AUDIT FB1018D L1-6: and the Stores are reached from the window the key opens - "Menu > Holdings" is the Enhanced
-    // menu's alone: Escape on the Classic skin is DFU's pause, which has no tabs (ui/pauseDoor.js CLASSIC-PAGES)
     id: 'professions', group: 'livelihood', title: 'Professions', trigger: 'When you first gather something.',
     body: [
       'Online, gathering, crafting and selling improve your professions. {Professions} opens them, and your stored goods are under Holdings > Stores in the same window.',
     ],
   }),
   page({
-    // FB1018D CRAFT-HOWTO (FIELD BUGS 2026-10-18d, MoonGeneral: "Write a bit more detailed piece about crafting in the
-    // tutorial (doesn't have to be step for step, but something that helps new players know where to look)"): where the
-    // stations stand - the shops the interior host's station questions answer (scenes/worldModes.js forgeHere ..
-    // enchantHere), a joinery's bench (scenes/world.js workbenchHere), any fire (net/professionLaw.js COOK_FIRE) - and
-    // that a station is worked on the Crafting page, the Professions key's landing at a station (CRAFT-HALL; the Stores
-    // page, its second press, until then - AUDIT FB1018D L1-6's one door on either skin). Each crafting profession's own page says the rest
-    // (ui/professions/profPages.js CRAFT_HOW). Pops with the first gather, after the two pages it follows.
     id: 'crafting', group: 'livelihood',
     get title() { return t('tutorials.crafting.title', 'Crafting'); },
     get trigger() { return t('tutorials.crafting.trigger', 'When you first gather something.'); },
@@ -487,8 +434,6 @@ export const TUTORIALS = Object.freeze([
     },
   }),
   page({
-    // AUDIT C&C S13: the words true - the page opens on the first need's tile of any kind (enhancedHud.js: the wet, the
-    // warm, the drink and the stiff morning too), and the tiles stand at the screen's left edge, not beside the bars
     id: 'survival', group: 'livelihood', title: 'Hunger and Cold', trigger: 'When a need first shows on your screen.',
     body: [
       'You need food, water, warmth and sleep. Signs at the left edge of the screen show what you lack, and on Boons what you have earned.',
@@ -496,7 +441,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── SHIPS & THE SEA ──────────────────────────────────────────
   page({
     id: 'ships', group: 'sea', title: 'Sailing', trigger: 'When you first board a boat.',
     body: [
@@ -526,7 +470,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── CHALLENGES ───────────────────────────────────────────────
   page({
     id: 'arena', group: 'challenges', title: 'The Arena', trigger: 'When you first visit the arena.',
     body: [
@@ -550,7 +493,6 @@ export const TUTORIALS = Object.freeze([
   }),
   page({
     id: 'sky-ketch', group: 'challenges',
-    // KETCH: the whole page in the player's language (L10N4), as the guilds' is
     get title() { return t('tutorials.skyKetch.title', 'The Sky-Ketch'); },
     get trigger() { return t('tutorials.skyKetch.trigger', 'When you first ride the anchor-lift up to the Sky-Ketch.'); },
     get body() {
@@ -567,7 +509,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── FAMILY & LEGACY ──────────────────────────────────────────
   page({
     id: 'legacy', group: 'legacy', title: 'Family', trigger: 'When your heir first takes over.',
     body: [
@@ -589,7 +530,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── VAMPIRISM ────────────────────────────────────────────────
   page({
     id: 'vampire-bitten', group: 'vampire', title: 'Bitten: Choosing a Bloodline', trigger: 'When the fever first calls you to a bloodline, or when you first wake as a vampire.',
     body: [
@@ -653,7 +593,6 @@ export const TUTORIALS = Object.freeze([
     ],
   }),
 
-  // ── PLAYING ONLINE ───────────────────────────────────────────
   page({
     id: 'online', group: 'online', title: 'Playing Online', trigger: 'When you first play online.',
     body: [
@@ -686,9 +625,6 @@ export const TUTORIALS = Object.freeze([
   }),
   page({
     id: 'wild-zone', group: 'online', title: 'The Open Zone', trigger: 'When you first enter the open zone.',
-    // FOE-KEEPS; AUDIT FOE-KEEPS O4: the page pops in either zone, the sea's too, and said the bag and cart lost whole at
-    // a kill - the cart only goes while it is with them (CART-AWAY), a tenth of the gold with them, and any other death
-    // there costs the usual tenth; through the text core (L10N4), read when shown
     get body() {
       return [
         t('tutorials.wildZone.body1', 'Players can fight in the Wrothgarian Mountains and on the open {word} Ocean, where monsters are tougher and the loot is better.', { word: ETHER_WORD }),
@@ -696,17 +632,12 @@ export const TUTORIALS = Object.freeze([
       ];
     },
   }),
-  // SEAT-WORDS / STANDING-WORDS (Field-Bugs-2026-10-15g): the guilds online - the Roll's pace and the seats - popped at
-  // the first word for a member and at the book's hold (scenes/rollNoticeHost.js)
   page({
     id: 'chapters', group: 'online',
     get title() { return t('tutorials.chapters.title', 'Guild Chapters'); },
     get trigger() { return t('tutorials.chapters.trigger', 'When you first come online as a member of a guild, temple or order.'); },
     get body() {
       return [
-        // AUDIT GUILD-WORDS L3-2, L3-4: the pace a quest's reward keeps (writs and receipts add beyond it - the guide says
-        // so), the real day it counts by - II C-8: a UTC day, said; II C-3: no quest is free of its own guild's losses
-        // (REPUTE-GATE gates the two that cost the most instead), so the page no longer says one is; II C-2: chairs
         t('tutorials.chapters.body1', 'Online, standing with a guild grows more slowly than offline: each rank takes 75% more work.'),
         t('tutorials.chapters.body2', 'Reviews promote you up to rank {cap}. Ranks {officer} and {master} are chapter chairs, won by Merit at each Sunday’s Turning. Any notice board explains chapters.', { cap: ROLL_BOOK_RANK_MAX, officer: SEAT_RANK.officer, master: SEAT_RANK.master }),
       ];
@@ -726,5 +657,4 @@ export const TUTORIALS = Object.freeze([
   }),
 ]);
 
-/** The welcome tour: the pages a new character reads first, in order, in one box. */
 export const TUTORIAL_TOUR = Object.freeze(['welcome', 'movement', 'interacting', 'hud', 'menu']);

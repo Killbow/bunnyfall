@@ -12,6 +12,8 @@ files:
   - src/formats/mapsFile.js
   - src/ui/tamrielInk.js
   - src/ui/enhancedStyle.js
+  - src/worldEvents/gateSite.js
+  - src/render/farRing.js
 routes: []
 tables: []
 replacesBible:
@@ -38,6 +40,8 @@ invariants:
   - "`linkSegments` starts chains at junctions and open ends before walking leftover loops, so every arm begins at its junction and an open chain comes back whole."
   - "placeNames adds a box for every shown, on-sheet mark (sized by markReach, which includes the hub circle) and every carriage wheel to the collision list before it places any name, so the first name is bound by them as much as the last."
   - "marksLayerHolds tests the rounded device-pixel rectangle that blitMarksLayer draws, and syncMarksLayer rounds the bitmap size up, so a layer a device pixel short fails the hold and is baked again."
+  - "Static ink (paintInkStatic) is a kept layer redrawn only on view, band, discovery or filter change. Pulses and rings go on paintInkOverlay."
+  - "isWaterPixel tests water as climate Ocean or a height byte of 3 or less. src/worldEvents/gateSite.js gateSeaPixel repeats the test and must match; src/ui/inkMap.js and src/render/farRing.js call isWaterPixel."
 traps:
   - "Plain Chaikin cuts long straight border runs into diagonals. roundCorners(line, maxCut = 1.5) bounds each cut."
   - "Every halo must go down before every glyph. A per-mark halo then ink order lets a neighbor's halo cover finished ink."
@@ -48,6 +52,7 @@ traps:
   - "paintInkMarks paints hub circles first, then seat rings, then every glyph halo, then the glyph ink, so each town reads on its circle and a ring never covers a glyph."
   - "syncMarksLayer assigns canvas width and height only when they differ, because assigning either resets the bitmap even to the same value."
   - "anchorPath starts the flukes with moveTo before the arc, or the canvas joins the crossbar end to the arc start with a stray diagonal line."
+  - "simplifyChain walks an explicit stack, not recursion, so a long chain such as a 20,000-point zigzag cannot overflow the call stack. roadPoints, src/ui/inkMap.js, and src/ui/tamrielInk.js call it."
 dfu: []
 tags:
   - held-map

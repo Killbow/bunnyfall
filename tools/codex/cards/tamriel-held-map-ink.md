@@ -11,6 +11,7 @@ files:
   - src/ui/mapSkin.js
   - src/ui/introTamriel.js
   - src/world/tamrielGeography.js
+  - src/ui/tamrielTrace.js
 routes: []
 tables: []
 replacesBible:
@@ -27,6 +28,7 @@ invariants:
 traps:
   - "A traced coast that runs along the Bay frame is the frame, not a shore. dropEdgeRuns removes it."
   - "Authored cities snap up to CITY_SNAP_PX = 10 onto the traced land of their province, or are left off the sheet."
+  - "contourSegments pairs the corners of a saddle cell so two diagonal land pixels stay separate pieces, matching the 4-connected land that src/ui/tamrielTrace.js builds."
 dfu: []
 tags:
   - tamriel

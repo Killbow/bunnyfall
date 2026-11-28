@@ -1,9 +1,4 @@
 // @ts-check
-// BUNNYFALL PROVISIONING (docs/PROVISIONING.md): THE PAGE - its own line on the Crafting rail. The book on the left, the
-// pot or cauldron on parchment, the ingredients beside it, what it will make below. Away from a fire or an alchemy table
-// the book and the plan are read; the make is the station's. Every number is the shared law's (provisionLaw.js), the
-// service's own; the make is the service's (provisioning.js).
-
 import {
   provPlan, traitsOf, traitName, traitKnown, slotsAt, BASES, POT_KEYS, CAULDRON_KEYS, FOOD_TRAITS, ALCHEMY_TRAITS, PREPARES, provXp, GROCER_STOCK,
 } from '../../net/provision/provisionLaw.js';
@@ -15,7 +10,6 @@ import { firmamentStats } from '../../characters/firmamentLive.js';
 import { getPref } from '../uiPrefs.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 
-/** What a refused answer says: its own words, else the service's word for its error. */
 const refusal = (/** @type {any} */ r, /** @type {string} */ fallback) => r?.text ?? (r?.error ? `${accountRefusalText(r.error)} Nothing was spent.` : fallback);
 
 const _pv = { kind: /** @type {'pot'|'cauldron'} */ ('pot'), keys: /** @type {string[]} */ ([]), base: /** @type {string|null} */ (null), q: '', qFocus: false, word: '', busy: false, act: /** @type {any} */ (null), asked: false, available: true, followed: /** @type {string|null} */ (null) };
@@ -85,13 +79,8 @@ function ensureStyle() {
   doc().head.append(st);
 }
 
-/** Where the player stands: a fire, an alchemy table, or neither. */
 const where = (/** @type {string|null} */ here) => (here === 'fire' ? 'pot' : here === 'alchemy' ? 'cauldron' : null);
 
-/**
- * Draws the page into `detail`. `p` the professions' provider (profPages): `book` the professions book, `name(key)`,
- * `provision(body)` the make. `here` the station the player stands at (profPages stationHere). `kit.go` opens another page.
- */
 export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   ensureStyle();
   const book = p?.book;
@@ -110,7 +99,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   const name = (/** @type {string} */ k) => (typeof p.name === 'function' ? p.name(k) : k);
   const root = h('div', 'pv');
 
-  // the head: the rank, where, the pot or the cauldron
   const head = h('div', 'pv-head');
   const left = h('div');
   left.append(h('b', null, 'Provisioning'), doc().createTextNode(` · rank ${rank} · ${at === 'pot' ? 'at a fire' : at === 'cauldron' ? 'at an alchemy table' : 'away from a station: plan here, make at a fire or an alchemy table'}`));
@@ -121,7 +109,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   if (_pv.word) root.append(h('div', 'pv-word', _pv.word));
 
   const body = h('div', 'pv-body');
-  // ── THE BOOK: found makes first, then the classics (made the classic way, at the station page)
   const bk = h('div', 'pv-book');
   bk.append(h('div', 'pv-title', 'Recipe book'));
   const found = (state?.book ?? []).filter((/** @type {any} */ b) => b.kind === kind);
@@ -143,7 +130,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   }
   body.append(bk);
 
-  // ── THE VESSEL, on parchment
   const mid = h('div', 'pv-mid');
   const parch = h('div', 'pv-parch');
   const slots = slotsAt(rank);
@@ -185,7 +171,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
       }, held(inp.key) < inp.n));
     }
     mid.append(prep);
-    // the Grocers' pantry, delivered to the Stores for silver (professionLaw GROCER_STOCK)
     if (typeof p.stock === 'function' && p.marksOpen?.() !== false) {
       const shop = h('div', 'pv-chips');
       for (const g of GROCER_STOCK) {
@@ -201,7 +186,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   }
   body.append(mid);
 
-  // ── THE INGREDIENTS
   const ings = h('div', 'pv-ings');
   ings.append(h('div', 'pv-title', kind === 'pot' ? 'Food, herbs and spices' : 'Plants, parts and metals'));
   const search = h('input', 'pv-chip');
@@ -236,7 +220,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   body.append(ings);
   root.append(body);
 
-  // ── WHAT IT WILL MAKE
   const plan = /** @type {any} */ (provPlan({ kind, keys: _pv.keys, base: _pv.base }, rank, 0, false));
   const sum = h('div', 'pv-sum');
   if (!plan.ok) {
@@ -283,7 +266,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
       if (gentle) { make(0); return; }
       _pv.act = mountSimmer(rank, (rep) => { _pv.act = null; if (rep && !rep.cancelled) make(rep.simmer); else { _pv.word = 'You took it off the heat. Nothing was spent.'; rerender(); } }, rerender);
       rerender();
-      // the Simmer sits above the button, in the vessel: bring it into view (a scaled pause book, a long page)
       const sim = _pv.act.el;
       globalThis.requestAnimationFrame?.(() => sim?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
     }, !ready));
@@ -294,7 +276,6 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   detail.append(root);
 }
 
-/** THE SIMMER, mounted: the gauge, the band, the needle, the meter; held by a press or the space bar. */
 function mountSimmer(rank, done, rerender) {
   const act = createSimmer({ rank });
   const el = h('div', 'pv-sim');
@@ -347,14 +328,12 @@ function mountSimmer(rank, done, rerender) {
   return { el, cancel: () => act.cancel() };
 }
 
-/** Cancels a running Simmer without spending anything. Returns false when none is running. */
 export function setDownProv() {
   if (!_pv.act) return false;
   _pv.act.cancel();
   return true;
 }
 
-/** A trait's words, for the tooltips and the help. */
 export const traitWords = (/** @type {string} */ t) => /** @type {any} */ (FOOD_TRAITS)[t]?.does ?? /** @type {any} */ (ALCHEMY_TRAITS)[t]?.name ?? t;
 
 export const provisioningBusy = () => !!(_pv.act || _pv.busy);

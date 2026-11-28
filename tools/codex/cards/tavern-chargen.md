@@ -38,6 +38,7 @@ traps:
   - "The wizard's phone-sheet state class is `wizsheet`, not `sheet`, because the enhanced stylesheet already uses `.sheet` for the character sheet's three-column layout."
   - "`mountEnhancedChargen` runs `muteConstellation` on the flow because this view never ticks the flow. A real constellation animation would hold its input lock until the wall-clock watchdog released it, and the press that landed then would answer the next question."
   - "`classWayOf` is given `flow.careers[i].name`, the career's own name, not the displayed row name, because a translated name matches no way. A way head is drawn where the way changes, so the careers must stay grouped by way."
+  - "Face canvases are cached per race and sex but copied with copyCanvas on each use, because appending one canvas to a second place moves it out of the first."
 dfu: []
 tags:
   - chargen

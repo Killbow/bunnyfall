@@ -30,6 +30,9 @@ invariants:
   - "FIND_ME_BLOCKS = 2: Find me zooms to street level on the caret."
   - "`_drawMap` paints the marker circle, then the stamp, then the layout, then the arrow; the circle and stamp show through the transparent street pixels of the layout, so the order must not change."
   - "paintTownStatic strokes the wall once, from the plan's wall chains, over all four quarter washes, because two quarters that share a wall would draw it twice and make it look heavier than a wall against the street."
+  - "townHomeRows marks the bank-bought house only when the saved slot's mapId equals the town's mapId, since building keys are numbered per location and the region slot alone would match other towns. An online home wins over it."
+  - "Town plan building names: a discovered non-residence or override-named building shows its name, a discovered residence shows only its quest name, and an undiscovered building shows its name only when revealAll is on. Landmark names always show."
+  - "staticKey includes the footprint size, the plan's chain count, and each quarter's chain count, so the cached static layer is rebuilt when the quarters change under an unchanged outline."
 traps:
   - "Apply the zoom clamp first (NAME_SIZE_MIN 9 .. NAME_SIZE_MAX 20 around NAME_SIZE 13), then the landmark/shop weight, or the hierarchy flattens at the cap."
   - "Notice Board marks are model 41739 boards that are not bounty boards, shown only while the board is open online."

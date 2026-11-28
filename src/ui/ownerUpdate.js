@@ -1,6 +1,3 @@
-// BUNNYFALL: the owner's secret button on the main menu, top-left. It asks the server to pull the latest version from
-// GitHub and rebuild (selfhost/updater.mjs leaves the request, the host's cron runs selfhost/update.sh). Only the
-// account on OWNER_HANDLES ever sees it: the server says who is owner, the client only hides or shows.
 import { storedSession } from '../net/accountClient.js';
 import { selfUpdaterUrl } from '../net/selfHost.js';
 
@@ -27,10 +24,7 @@ function ensureStyle(doc) {
   doc.head.append(s);
 }
 
-/**
- * The button, hidden until the server says this account is the owner.
- * @param {{ storage: any, fetch?: typeof fetch, doc?: Document }} deps
- */
+/** @param {{ storage: any, fetch?: typeof fetch, doc?: Document }} deps */
 export function ownerUpdateMark({ storage, fetch = (...a) => globalThis.fetch(...a), doc = globalThis.document }) {
   ensureStyle(doc);
   const box = doc.createElement('div');

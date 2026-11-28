@@ -22,6 +22,8 @@ files:
   - tools/mailProbe.mjs
   - tools/journalProbe.mjs
   - tools/profileProbe.mjs
+  - src/ui/worldKeys.js
+  - src/net/onlineWorld.js
 routes: []
 tables:
   - letters
@@ -41,9 +43,12 @@ invariants:
   - "Profile cards: CARD_HZ_MAX = 4, CARD_WAIT_MS = 3000. createCardAnswerGate allows one answer per asker per CARD_ANSWER_MS = 2000, tracking up to CARD_ANSWER_ASKERS_MAX = 64 askers."
   - "Card bounds: attributes up to MAX_STAT_VALUE = 100, CARD_LEVEL_MAX = 999, CARD_VITAL_MAX = 99999, fatigue in the sheet's /64 figure."
   - "wrapLinesIntoNote breaks at the last space at index 70 or earlier, throws a RangeError when none exists, and gives every emitted line, including the final one, a leading space, matching Daggerfall Unity."
+  - "show calls onOpen only when the card was closed, so showing another page while it is open repaints without freeing the pointer a second time."
+  - "The card stops propagation of pointerdown, mousedown, click, touchstart, wheel, and contextmenu, so those presses inside it do not reach listeners above the card. It adds no handler for release events."
 traps:
   - "breakableNote (src/ui/notebook.js) breaks overlong runs at grapheme clusters (MAX_LINE_LENGTH = 70) so DFU-style WrapLinesIntoNote never sees an unbreakable word."
   - "letters is distinct from letters of credit (see peer-word-letters-and-worn-offers-overview)."
+  - "hide calls onClose synchronously inside the close click or Escape key handler. onClose calls surfaceClose from src/ui/worldKeys.js (wired in src/net/onlineWorld.js), which requests pointer lock inside the gesture when no other surface is open."
 dfu:
   - Assets/Scripts/Game/Player/PlayerNotebook.cs
 tags:

@@ -1,19 +1,3 @@
-// LOAD1 (2026-10-05, Mac: "...and a way to access them in the menu"): THE SCREENSHOTS PANE.
-//
-// The gallery (systems/shotGallery.js) on the menu: every screenshot the PrintScreen key kept, newest first, each with
-// where and when it was taken. A tile's picture opens it large; its switch takes it out of (or back into) the loading
-// screens' turn (ui/loadingScreen.js); Save writes it to the player's files; Delete asks once and deletes. Above them,
-// a door for pictures from the player's own files, and the key's own switch - whether a shot is also saved as a PNG.
-//
-// ONE PANE, BOTH DOORS: the front door's shell and the pause window's System page draw this same function (the
-// menu's own law - ui/enhanced/enhancedMenu.js SYSTEM_PANES), so the gallery a player opens at boot is the one they open mid-game.
-//
-// IT DRAWS AT ONCE AND FILLS WHEN THE GALLERY ANSWERS. The menu repaints synchronously; IndexedDB answers later. The
-// pane stands with a line saying it is reading, and fills its own nodes in place - a repaint of the menu builds a new
-// pane and the old one's answer, finding its root gone, draws nothing.
-//
-// EVERY ALLOCATION HAS AN OWNER: each picture is an object URL, let go when the pane fills again and when the menu
-// unmounts (releaseShotsPane, ui/enhanced/enhancedMenu.js unmount); the gallery's change listener goes with them.
 import { listShots, deleteShot, setShotLoading, keepShot, onGalleryChange, shotCaption, GALLERY_MAX } from './shotGallery.js';
 import { getPref, setPref } from './uiPrefs.js';
 import { SHOT_DOWNLOAD_PREF, REVOKE_AFTER_MS } from './screenshot.js';
@@ -22,7 +6,7 @@ import { isEnhanced } from './uiSkin.js';
 import { bindings } from './input.js';
 import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
-import { optionPath } from './settingsMap.js';   // ORG2
+import { optionPath } from './settingsMap.js';
 
 const el = (t, cls, txt) => {
   const n = document.createElement(t);
@@ -31,15 +15,13 @@ const el = (t, cls, txt) => {
   return n;
 };
 
-// AUDIT LOAD1 G3: THE PICTURES ARE KEPT ACROSS FILLS, by shot - a label changed is not 120 thumbnails reloaded - and let
-// go when their shot is gone, and when the menu unmounts.
-const thumbUrls = new Map();   // shot id -> object URL of its thumbnail
-let fullUrl = null;            // { id, url } - the picture opened large
-let unlisten = null;    // the gallery's change listener, while a pane stands
-let viewing = null;     // the id opened large, or null for the grid
-let armed = null;       // the id whose Delete was pressed once
-let fillSeq = 0;        // a fill's answer stands only if no later fill began
-let focusNext = null;   // the data-focus key the next fill puts the keyboard on, when the pressed button is gone
+const thumbUrls = new Map();
+let fullUrl = null;
+let unlisten = null;
+let viewing = null;
+let armed = null;
+let fillSeq = 0;
+let focusNext = null;
 
 const letGo = () => {
   for (const u of thumbUrls.values()) URL.revokeObjectURL(u);
@@ -58,21 +40,18 @@ const fullUrlOf = (s) => {
   }
   return fullUrl.url;
 };
-/** Every picture whose shot is no longer listed, let go; the open view's too once it is closed. */
 function letGoGone(shots) {
   const live = new Set(shots.map((x) => x.id));
   for (const [id, u] of thumbUrls) if (!live.has(id)) { URL.revokeObjectURL(u); thumbUrls.delete(id); }
   if (fullUrl && (fullUrl.id !== viewing || !live.has(fullUrl.id))) { URL.revokeObjectURL(fullUrl.url); fullUrl = null; }
 }
 
-/** The menu's unmount: the pictures and the listener go with the menu. */
 export function releaseShotsPane() {
   letGo();
   unlisten?.(); unlisten = null;
   viewing = null; armed = null; focusNext = null;
 }
 
-/** The PrintScreen key as the Controls page names it, or null when it is bound to nothing a keyboard has. */
 export function shotKeyName(store = bindings()) {
   const code = codeForAction(store, 'PrintScreen');
   return code && !/^Joystick/.test(code) ? buttonText(code, true) : null;
@@ -80,15 +59,12 @@ export function shotKeyName(store = bindings()) {
 
 export const LOADING_WORDS = Object.freeze({
   shots: 'Loading screens show the screenshots marked for them below.',
-  art: `Loading screens show the night sky. Choose Your screenshots under Loading screens (${optionPath('feat:loading-screen')}) to show these.`,   // ORG2
+  art: `Loading screens show the night sky. Choose Your screenshots under Loading screens (${optionPath('feat:loading-screen')}) to show these.`,
   off: `Loading screens are off. Turn them on in ${optionPath('feat:loading-screen')}.`,
   classic: 'Loading screens only appear with the enhanced UI. The classic UI keeps the original loading screens.',
 });
-/** Which of the words above stands: the skin first (the classic UI draws no loading screen), then the row. */
 export const loadingWordsKey = () => (isEnhanced() ? loadingMode() : 'classic');
 
-/** The pane, into `body`. AUDIT LOAD1 G2: a new pane is a new visit - an armed Delete and the open view are the
- *  last visit's, and go (the menu's own law, 0927b B5: an armed press never outlives its pane). */
 export function drawShotsPane(body) {
   injectShotsStyle();
   viewing = null; armed = null; focusNext = null;
@@ -106,14 +82,12 @@ async function fill(root) {
   const seq = ++fillSeq;
   if (!root.firstChild) root.append(el('p', 'shots-wait', 'Reading the gallery\u2026'));
   const shots = await listShots();
-  if (seq !== fillSeq || !root.isConnected) return;   // a later fill, or the pane is gone
-  // AUDIT LOAD1 G3: THE KEYBOARD STAYS WHERE IT WAS (AUDIT 32 P3's law, ui/domRepaint.js) - the pressed button's key,
-  // or the one its press named for after (a deleted tile hands the focus to its neighbour)
+  if (seq !== fillSeq || !root.isConnected) return;
   const active = globalThis.document?.activeElement;
   const want = focusNext ?? (active && root.contains?.(active) ? keyOf(active) : null);
   focusNext = null;
   const open = viewing != null ? shots.find((s) => s.id === viewing) : null;
-  if (viewing != null && !open) viewing = null;   // deleted from under the view
+  if (viewing != null && !open) viewing = null;
   letGoGone(shots);
   root.replaceChildren(topCard(root, shots.length));
   if (open) root.append(viewCard(root, shots, open));
@@ -123,7 +97,7 @@ async function fill(root) {
 }
 
 function topCard(root, count) {
-  const c = el('div', 'card shots-top');   // no title of its own: the pane's head says Screenshots
+  const c = el('div', 'card shots-top');
   const key = shotKeyName();
   c.append(el('p', 'meta', `${count} of ${GALLERY_MAX} saved in this browser, never uploaded. `
     + (key ? `Press ${key} in the world to take one.` : 'The Screenshot action has no key. Bind one under Settings, Controls.')));
@@ -148,8 +122,6 @@ function topCard(root, count) {
   return c;
 }
 
-/** AUDIT LOAD1 G5: pictures from the player's files - each dated by the file's own day, and every one that could not
- *  be kept SAID (a file no decoder reads, a picture past the browser's size): NEVER SILENT, the gallery's law. */
 export async function addPictures(root, files) {
   let kept = 0, unread = 0, full = false;
   for (const f of files) {
@@ -245,7 +217,6 @@ function viewCard(root, shots, s) {
   return c;
 }
 
-/** The kept JPEG, to the player's files - the PrintScreen download's own shape (ui/screenshot.js). */
 function saveFile(s) {
   const url = URL.createObjectURL(s.blob);
   const a = el('a');

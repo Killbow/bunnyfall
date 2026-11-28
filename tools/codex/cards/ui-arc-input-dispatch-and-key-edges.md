@@ -25,6 +25,7 @@ files:
   - src/ui/statusReadout.js
   - src/ui/actionText.js
   - src/talk/townTalk.js
+  - src/ui/touch.js
 routes: []
 tables: []
 replacesBible:
@@ -51,6 +52,7 @@ invariants:
   - "routeAction keeps the ReadyWeapon, QuickUse1, QuickUse2, and QuickSpell arms although routeKey declines them through POLLED_ACTIONS, because a click in the large HUD in src/ui/hudLarge.js calls routeAction directly."
   - "routeAction first calls statusReadoutTakesAction, which closes a live status readout when the action is one of the window actions in STATUS_YIELD_ACTIONS so the key window can take the slot. Only Escape is spent by that close."
   - "The routeAction arms for optional doors, such as Rest, QuickSave, and Status, return false when the host ctx lacks the door, so the host does not treat the key as spent and swallow it."
+  - "Stick axes and held buttons release through liveNeeds, so a key code shared by two of them, such as ShiftLeft in a combo binding, stays down until the last holder lets go. Each control clears its own entry first."
 traps:
   - "Deriving edges from held state loses sub-frame taps at low FPS; use keyEdges/noteKeyDown/noteKeyUp/pressed/released."
   - "Multi-binding dispatch must stop iterating shared-key actions once a window opens, or one keypress stacks windows."
@@ -70,6 +72,7 @@ traps:
   - "src/ui/statusReadout.js stays a leaf that imports no message box, because src/ui/input.js sits in the import ring of src/ui/actionText.js and reaching the box from there put its class body in a temporal dead zone."
   - "watchModifierKeys clears a held modifier when a trusted keydown, keyup, mousedown, or mouseup event shows its flag released, because a modifier key-up can be lost while the page has focus. Untrusted events never clear one."
   - "isDomControlTarget is true for a button, select, summary, or link with an href. Enter and Space on one are the browser's press, so src/talk/townTalk.js does not prevent them."
+  - "`attachTouch` hooks: `stickRuns()` returning false turns off the stick's run past `RUN_THROW`, and `aimHold()` returning true makes a swipe look instead of swinging."
 dfu:
   - Assets/Scripts/Game/InputManager.cs
 tags:

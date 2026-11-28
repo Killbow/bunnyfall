@@ -1,10 +1,5 @@
 // @ts-check
 /* global btoa */
-// BUNNYFALL (2026-11-07): CUSTOM PAPERDOLLS, THE PLAYER'S SCREENS (net/skinLaw.js is the law; systems/online/customSkins.js
-// is what the game reads). One panel, two shapes:
-//   `mountSkinsPanel(box, { io, manage: false })`  the main menu's picker: the account's approved skins and "none", press one to wear it online.
-//   `mountSkinsPanel(box, { io, manage: true })`   the skins page (skins.html): the same list with every status and a Delete, and the upload form.
-// `io` is the account door `{ fetch, base, secret }` (net/accountClient.js `call`); the panel asks, shows the service's word.
 import { skinsMine, skinsUpload, skinsDelete, skinsWear, skinsGet, accountRefusalText } from '../net/accountClient.js';
 import {
   SKIN_HEIGHT_MIN, SKIN_HEIGHT_MAX, SKIN_HEIGHT_STEP, SKIN_NAME_MAX, SKIN_MAX_PER_ACCOUNT, SKIN_PNG_MAX_BYTES, skinHeight, skinName, skinPngSize,

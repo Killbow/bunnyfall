@@ -1,7 +1,3 @@
-// BUNNYFALL CRAFTING REWORK, PHASE 1: THE PACK'S SALVAGE, INTO MATERIALS.
-// Online, any found piece of gear breaks into its recipe's materials (net/salvageLaw.js), sent to the account service
-// and banked in the Stores. A Magic-or-better piece still gives its Welkynd Shards too (systems/reforge.js). Offline,
-// or for a piece no recipe makes, the old shard-only salvage stands.
 import { salvageRecipeOf, salvageDescriptor, previewSalvage, SALVAGE_BATCH_MAX } from '../net/salvageLaw.js';
 import { salvageShards, salvageRefusal, salvagePiece } from '../items/reforge.js';
 import { profBookNow } from './profPages.js';
@@ -13,15 +9,13 @@ import { socketGems } from '../items/lootRarity.js';
 import { welkyndShards } from '../worldEvents/gateSpoils.js';
 import { addItem } from '../items/inventory.js';
 
-/** BUNNYFALL AUDIT BF-02: a realm character's act on its record (world.js sets it: `(o) => realmGoldAct({ ...o, session, checkpoint })`), or null. */
 let realmAct = null;
 export const setSalvageRealmAct = (/** @type {((o: any) => Promise<any>) | null} */ fn) => { realmAct = fn; };
 
-/** Why a piece will not break into materials, or null. */
 export function materialRefusal(item) {
   if (!item) return 'not';
   if (!profBookNow()) return 'offline';
-  if (typeof item.provenance === 'string') return 'not';   // a made piece: the Enchanting Station's disenchant
+  if (typeof item.provenance === 'string') return 'not';
   if (!salvageRecipeOf(item)) return 'not';
   if (item.questItem) return 'quest';
   if (item.artifact || item.rarity === 'artifact') return 'artifact';
@@ -33,12 +27,8 @@ export function materialRefusal(item) {
   if (isLocked(item)) return 'locked';
   return null;
 }
-/** Whether the piece breaks into materials now. */
 export const salvagesToMaterials = (item) => materialRefusal(item) == null;
 
-/** Why a piece will not salvage at all (materials or shards), or null. Materials first, then the old shard law. `selfName`
- *  the character salvaging - so a made piece they did not make breaks here (for its tier's shards), but one they made is
- *  refused ('self'). */
 export function anySalvageRefusal(item, selfName = null) {
   const m = materialRefusal(item);
   if (m == null) return null;
@@ -46,13 +36,11 @@ export function anySalvageRefusal(item, selfName = null) {
   return s == null ? null : (m === 'not' || m === 'offline' ? s : m);
 }
 
-/** "about 1.2 Dwarven Ingot, 0.4 Copper" - what the pieces should give, on average. */
 export function materialsText(items) {
   const list = previewSalvage(items.filter(salvagesToMaterials));
   if (!list.length) return '';
   return `about ${list.map((y) => `${y.n} ${materialLabel(y.key)}`).join(', ')}`;
 }
-/** What the service answered, in words: "2 Dwarven Ingot, 1 Copper, and 15 Smithing experience". */
 export function yieldsText(data) {
   const parts = (data?.yields ?? []).map((y) => `${y.n} ${materialLabel(y.key)}`);
   const xp = Object.entries(data?.xp ?? {}).map(([t, n]) => `${n} ${t[0].toUpperCase()}${t.slice(1)} experience`);
@@ -61,10 +49,8 @@ export function yieldsText(data) {
 }
 
 /**
- * SALVAGE, MADE: the pieces that break into materials are sent first; on the answer they leave the pack (each Magic or
- * better one through the shard salvage, so its shards still land). Pieces that only give shards break as before.
- * Answers `{ ok, count, shards, data?, error? }`.
- * @param {any[]} pieces @param {{ items: any[] }} pack
+ * @param {any[]} pieces
+ * @param {{ items: any[] }} pack
  */
 export async function salvageForMaterials(pieces, { items }, selfName = null) {
   const chosen = [...new Set(pieces)].filter((it) => items.includes(it));
@@ -76,12 +62,11 @@ export async function salvageForMaterials(pieces, { items }, selfName = null) {
     if (!book) return { ok: false, error: 'offline', count: 0, shards: 0 };
     const descriptors = toMaterials.map(salvageDescriptor);
     let r;
-    // BF-02: the realm record's own pieces - where each stands in the checkpointed save, asked once the save is checkpointed,
-    // and the pieces out of the pack inside the hold (back on a refusal), as a disenchant's piece is
     const gone = [];
     if (realmAct) {
       let asked = false;
       r = await realmAct({
+        // The pieces leave the pack inside call, and the function reserve returns puts them back in place.
         reserve: () => () => { for (const g of gone.sort((x, y) => x.at - y.at)) items.splice(Math.min(g.at, items.length), 0, g.it); gone.length = 0; },
         call: (at) => {
           let picks;
@@ -100,7 +85,6 @@ export async function salvageForMaterials(pieces, { items }, selfName = null) {
     }
     if (!r?.ok) return { ok: false, error: r?.error ?? 'offline', count: 0, shards: 0 };
     data = r.data ?? null;
-    // the pieces the record gave up are out of the pack already; the Magic-or-better ones still give their shards
     if (realmAct) {
       for (const g of gone) {
         const sh = salvageShards(g.it, selfName);

@@ -1,37 +1,10 @@
-// WM1: WINDOWS UNFOLD AND FOLD - the enhanced skin's open and close.
-//
-// A window APPEARS by unfolding from a seam across its middle, in whole
-// pixel steps, with its frame lit bright for the first frames and the
-// scrim behind it fading in. It VANISHES the same way in reverse.
-//
-// WHY AN OBSERVER AND NOT FORTY DOORS. Every enhanced door mounts its
-// host as a child of <body> and closes it with a plain `host.remove()`
-// (pauseDoor, inventoryDoor, tradeDoor, tavernDoor, talkDoor, ...), and
-// the close paths around those calls are synchronous on purpose - the
-// pointer relock needs the close inside the click (MAC1 J), and a
-// window that reopens in the same tick must find the slot empty. So no
-// close is delayed here. The real host goes when the door says; what
-// folds away is an AFTERIMAGE: a clone of the host, inert and
-// pointer-transparent, painted over the game for MOTION_OUT_MS and then
-// dropped. Canvases are copied into the clone and scroll positions are
-// restored, so the afterimage is the window as the player last saw it.
-//
-// WHAT IT LEAVES ALONE. A host whose window is swapped for one of the
-// same kind in the same tick (a re-render) plays nothing. The notice
-// stack keeps its own slide. Under an automated browser (the probes)
-// motion is OFF, so every geometry and "the window is gone" probe
-// measures the same page it always did; `?motion` turns it back on for
-// a screenshot. Reduced motion keeps only a short fade.
-import { pageHas } from '../platform/pageQuery.js';   // PERF-URL: the page's query, parsed once a search
+import { pageHas } from '../platform/pageQuery.js';
 
-/** The window roles that open and close with motion. */
-export const MOTION_WINDOWS = ['.px-win', '.pack-win', '.loot-win', '.px-about', '.px-profile', '.px-support', '.hmbox', '.inputbox', '.dlg-win'];   // SUPPORT1: the door's asks unfold with its other two corner marks
+export const MOTION_WINDOWS = ['.px-win', '.pack-win', '.loot-win', '.px-about', '.px-profile', '.px-support', '.hmbox', '.inputbox', '.dlg-win'];
 export const MOTION_IN_MS = 240;
 export const MOTION_OUT_MS = 180;
 const SEL = MOTION_WINDOWS.join(', ');
 
-/** The frame reaches outside its box (border-image-outset and shadow),
- *  so the clip opens past the box by this much. */
 const REACH = 24;
 
 export const MOTION_CSS = `
@@ -60,36 +33,26 @@ export const MOTION_CSS = `
 }
 `;
 
-/** Is motion on for this page? Off under automation unless asked for. */
 export function motionEnabled(win = globalThis) {
-  const search = win.location?.search ?? '';   // PERF-URL: the page query's one parse, keyed on this window's search
+  const search = win.location?.search ?? '';
   if (pageHas('nomotion', search)) return false;
   if (pageHas('motion', search)) return true;
   return !win.navigator?.webdriver;
 }
 
-/** A host "is a window" when it is one, or holds one. */
 const windowsIn = (node) => {
   if (node?.nodeType !== 1) return [];
   const out = node.matches?.(SEL) ? [node] : [];
   return out.concat([...(node.querySelectorAll?.(SEL) ?? [])]);
 };
-/** Two hosts are the same kind of window when their first windows share a class list. */
 const kindOf = (node) => windowsIn(node)[0]?.className ?? '';
 
-// Scroll positions, remembered as they happen: a node that has left the
-// document has no layout, so its scrollTop reads 0 by the time the
-// observer sees it.
 const scrolls = new WeakMap();
 let installed = null;
-let ghostSerial = 0;   // AUDIT A2: each afterimage's own suffix for the ids it carries
-/** The attributes that reference an element by `url(#id)` (an svg's paint servers, clips, masks, filters, markers). */
+let ghostSerial = 0;
 const URL_ATTRS = ['fill', 'stroke', 'clip-path', 'mask', 'filter', 'marker-start', 'marker-mid', 'marker-end', 'style'];
 
-/** SHADOW-FANG (AUDIT A2): A GHOST'S IDS ARE RENAMED, NOT DROPPED. An svg inside a window paints through one - a
- *  gradient glyph's `fill: url(#dfglyph-grad-N)` - and with the id stripped the ghost's wolf folded away hollow. Each
- *  id takes `tag`, and every `url(#id)` and `href="#id"` inside the same ghost moves with it; the real window keeps
- *  its own names. @returns {Map<string, string>} old id -> the ghost's */
+/** @returns {Map<string, string>} */
 export function renameGhostIds(els, tag) {
   const renamed = new Map();
   for (const el of els) if (el.id) { renamed.set(el.id, el.id + tag); el.id += tag; }
@@ -108,25 +71,25 @@ export function renameGhostIds(els, tag) {
 
 function afterimage(host, doc) {
   const clone = host.cloneNode(true);
-  // one tree walked in step with the other: canvases and scroll offsets
   const a = [host, ...host.querySelectorAll('*')];
   const b = [clone, ...clone.querySelectorAll('*')];
   const restore = [];
   for (let i = 0; i < a.length && i < b.length; i++) {
     if (a[i].tagName === 'CANVAS' && a[i].width && a[i].height) {
-      try { b[i].getContext('2d')?.drawImage(a[i], 0, 0); } catch { /* a webgl or tainted canvas stays blank */ }
+      try { b[i].getContext('2d')?.drawImage(a[i], 0, 0); } catch { }
     }
     const s = scrolls.get(a[i]);
     if (s) restore.push([b[i], s]);
   }
-  renameGhostIds(b, `-wm-ghost${++ghostSerial}`);   // the real window may reopen at once, under its own
+  // The window may reopen at once, so the afterimage's svg ids are renamed to avoid a clash.
+  renameGhostIds(b, `-wm-ghost${++ghostSerial}`);
   clone.classList.add('wm-ghost', 'wm-host-out');
   clone.setAttribute('aria-hidden', 'true');
   clone.inert = true;
   for (const w of windowsIn(clone)) w.classList.add('wm-out');
   doc.body.append(clone);
   for (const [el, s] of restore) { el.scrollTop = s.top; el.scrollLeft = s.left; }
-  const drop = () => { try { clone.remove(); } catch { /* gone */ } };
+  const drop = () => { try { clone.remove(); } catch { } };
   setTimeout(drop, MOTION_OUT_MS + 60);
 }
 
@@ -140,24 +103,24 @@ function unfold(host) {
   }, MOTION_IN_MS + 60);
 }
 
-/** Start watching <body>. Safe to call from every mount site. */
 export function installWindowMotion(doc = globalThis.document) {
   const Observer = (doc?.defaultView ?? globalThis).MutationObserver;
   if (!doc?.body || installed || typeof Observer !== 'function') return;
   if (!motionEnabled(doc.defaultView ?? globalThis)) return;
+  // Scroll offsets are noted as they happen, since a removed node has no layout and reads scrollTop 0.
   doc.addEventListener('scroll', (e) => {
     const t = e.target;
     if (t?.nodeType === 1) scrolls.set(t, { top: t.scrollTop, left: t.scrollLeft });
   }, { capture: true, passive: true });
   installed = new Observer((records) => {
     const added = [], removed = [];
-    // afterimages are not windows: this one's own, and the Grimoire dress's scroll roll-up (data-grim-ghost)
+    // Afterimages and the Grimoire dress's roll-up ghosts are not windows.
     const copy = (n) => n.classList?.contains('wm-ghost') || n.dataset?.grimGhost != null;
     for (const r of records) {
       for (const n of r.addedNodes) if (windowsIn(n).length && !copy(n)) added.push(n);
       for (const n of r.removedNodes) if (windowsIn(n).length && !copy(n)) removed.push(n);
     }
-    // a swap of like for like in one tick is a re-render, not an open and a close
+    // A swap of like for like in one tick is a re-render, so it plays neither fold nor unfold.
     const addedKinds = new Set(added.map(kindOf));
     const removedKinds = new Set(removed.map(kindOf));
     for (const n of removed) if (!addedKinds.has(kindOf(n)) && !n.isConnected) afterimage(n, doc);

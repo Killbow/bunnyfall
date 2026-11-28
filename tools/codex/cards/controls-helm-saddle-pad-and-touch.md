@@ -24,6 +24,8 @@ files:
   - src/ui/enhancedNotice.js
   - src/ui/input.js
   - src/travel/travelMapWorld.js
+  - src/ui/gamepad.js
+  - src/ui/enhancedHotbar.js
 routes: []
 tables: []
 replacesBible:
@@ -45,6 +47,10 @@ invariants:
   - "While the spyglass is up, a fresh press of GLASS_PAD_ZOOM (JoystickButton9, the right stick click) calls hooks.glass.zoom, and the button is not sent as a synthetic key press until it is released."
   - "ensureGhostDeps loads the boss bar, party, revenant, loot, saddle, helm, and event board modules with dynamic import so src/ui/hudLayout.js adds no static edge into them; their editor previews appear after the load finishes."
   - "By default KeyK is shared by Spyglass and FollowPaths: travelFollowPressed in src/travel/travelMapWorld.js reads FollowPaths only when the player is not aboard, so ashore K follows the road and aboard it works the spyglass."
+  - "Bump PLUS_PAD_LAYOUT_VERSION whenever PLUS_PAD_LAYOUT or PLUS_PAD_RETIRED changes, so ensurePlusPadLayout runs again once for stores still on the old default."
+  - "The first four CROSSBAR_POS entries follow DPAD_CODES order (up, down, left, right), so with a bumper held the d-pad presses slots 1 to 4 of that bumper's set. A bare d-pad press never reaches a slot."
+  - "src/ui/enhancedHotbar.js registers with registerCrossbar in src/ui/plusPad.js, and src/ui/gamepadInput.js reads crossbarApi from there. Neither imports the other, which avoids an import cycle."
+  - "TAB_GROUPS order sets priority: activeTabStrip returns the first visible strip with more than one enabled visible tab, trying .packtabs, .px-tabs, [role=\"tablist\"], then nav.rail."
 traps:
   - "Slash, Minus and Equal are DECOR_FREE_KEYS (decorator grid); never ship a world default there."
   - "Helm and saddle panels are HUD pieces '.helmpanel .helmpanel-bar' and '.saddlepanel .saddlepanel-bar' (buildHelmPreview, buildSaddlePreview); they move only in the Enhanced Plus HUD editor (Alt+U)."
@@ -60,6 +66,13 @@ traps:
   - "The bare d-pad tap-or-hold timers reset when the crossbar is out of force, such as a window being up, and when the pad drops, so a press begun earlier never fires its tap after the window closes or the pad returns."
   - "In pointer mode the UI click codes are removed from the pressed set, so a raw pad code or its mouse alias cannot advance a dialog before the pointer event lands."
   - "Outside Plus, the swing button's press and release edges run before the look is read, so on the frame the button lifts the stick turns the camera again instead of dragging."
+  - "PLUS_PAD_UI parks MiddleClick on JoystickButton19, a button a standard pad never reports, because a joystick-UI action left empty is autofilled back to its default (JoystickButton2, now Ready Weapon) on the next load."
+  - "applyPlusPadLayout drops SwingWeapon from JoystickAxis10Button0 and, when SwingWeapon has no other binding, marks it removed, because RT attacks through the joystick-UI RightClick and the default secondary must not be autofilled back."
+  - "src/ui/gamepadInput.js fires the tap of a bare d-pad direction that has a hold on release, unless the hold already fired. A direction with no hold fires its tap on press."
+  - "TravelView has no default key binding, so its d-pad press goes through the hooks.padAction callback that fireDpad in src/ui/gamepadInput.js calls, not a synthetic key press."
+  - "visible skips nodes inside an [inert] subtree, so activeTabStrip never offers tabs under an inert subtree to the bumpers."
+  - "domHoverChange dispatches the leave and enter events itself, because a synthetic move never raises mouseenter or mouseleave and DOM hover listeners depend on them."
+  - "markHover adds the plus-pad-hover ring class, because a synthetic pointer never lights the :hover state."
 dfu: []
 tags:
   - "helm"
