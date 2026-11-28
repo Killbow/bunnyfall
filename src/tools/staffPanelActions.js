@@ -1,16 +1,7 @@
 // @ts-check
-// BUNNYFALL (2026-11-12): THE STAFF PANEL'S ACTION FORMS - every staff door of the account service (server-account/src
-// staff*.js), as a row of fields and a button, grouped into the panel's tabs. A form only asks and shows: the service
-// checks who may open each door (a Moderator is told `staff-admin` for an Admin's), writes the audit row and bounds every
-// field. Field kinds:
-//   ['who']               the picked player: sent as `target`, their account id (looked up from the name when typed)
-//   ['char', 'id']        the picked character's id, under the key given (`id`: required; `char`: optional)
-//   [key, 't', hint]      text     [key, 'n', hint] number     [key, 'b', label] checkbox (true when ticked)
-//   [key, 's', 'a|b|c']   one of   [key, 'j', hint] JSON (an object or a list)
-//   [key, 'x']            textarea (long text)
-// `fixed` is sent as it is; `click` adds a one-time press id (Mute and Ban); `danger` asks before it sends.
-
 /* global crypto, confirm */
+// Fields: ['who'] is the picked player and ['char', key] the picked character. Otherwise [key, kind, hint] with
+// kind t text, n number, b checkbox, s select (a|b|c), j JSON, x textarea.
 /** @typedef {[string, string?, string?]} Field */
 /** @typedef {{ t: string, p: string, f?: Field[], fixed?: object, click?: boolean, danger?: string, note?: string, give?: boolean }} Act */
 
@@ -135,7 +126,6 @@ export const STAFF_TABS = {
   ],
 };
 
-// ── showing an answer ──
 const TIME_KEY = /(At|at|until|Until|since|time)$/;
 const cellText = (/** @type {string} */ k, /** @type {any} */ v) => {
   if (v == null) return '';
@@ -145,8 +135,8 @@ const cellText = (/** @type {string} */ k, /** @type {any} */ v) => {
 const el = (/** @type {string} */ tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 
 /**
- * Draw a service answer: lists of rows as tables, the rest as key and value. A players list's row and a characters
- * list's row get a Pick button. @param {HTMLElement} into @param {any} j
+ * @param {HTMLElement} into
+ * @param {any} j
  * @param {{ pickPlayer: (id: string, name: string) => void, pickChar: (id: string, name: string) => void }} picks
  */
 export function showAnswer(into, j, picks) {
@@ -194,9 +184,9 @@ function table(/** @type {string} */ key, /** @type {any[]} */ rows, /** @type {
 }
 
 /**
- * Build a tab's forms. @param {HTMLElement} into @param {{ h: string, acts: Act[] }[]} groups
- * @param {{ send: (act: Act, body: any, out: HTMLElement) => Promise<any>, who: () => Promise<string|null>, char: () => string,
- *   extra?: (act: Act, row: HTMLElement, read: () => any, fields: Map<string, HTMLElement>) => void }} ctx
+ * @param {HTMLElement} into
+ * @param {{ h: string, acts: Act[] }[]} groups
+ * @param {{ send: (act: Act, body: any, out: HTMLElement) => Promise<any>, who: () => Promise<string|null>, char: () => string, extra?: (act: Act, row: HTMLElement, read: () => any, fields: Map<string, HTMLElement>) => void }} ctx
  */
 export function buildActs(into, groups, ctx) {
   for (const g of groups) {

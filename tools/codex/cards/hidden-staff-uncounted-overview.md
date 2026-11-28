@@ -14,6 +14,9 @@ files:
   - src/net/roster.js
   - src/net/onlineWorld.js
   - src/ui/chatPanel.js
+  - "src/tools/staffCommandsHost.js"
+  - "src/tools/staffFollowHost.js"
+  - "src/net/identityToken.js"
 routes: []
 tables: []
 replacesBible:
@@ -30,10 +33,12 @@ invariants:
   - "`_seatN` is 0 while hidden and 1 otherwise. A hub `{t:'n'}` count is accepted only when `m.n >= _seatN`."
   - "`hidden` is a getter over the `_helloTok` entry on the current socket, decoded once per token, so a halo promoted at a crossing gets the right answer."
   - "The `hidden-token` audit row is written before the token is minted, and the staff session and Hide me switch are read on the primary, so every hidden token is in the audit log and none is minted from a stale replica read."
+  - "`/vanish` (`src/tools/staffCommandsHost.js`) reopens every room on a fresh token carrying the signed `vn` claim, validated in `src/net/identityToken.js`. The relay passes `vn` on the join, other games leave the player undrawn, and this game treats the player as unseen to its own monsters (`unseen` in `src/tools/staffFollowHost.js`)."
 traps:
   - "Do not count a hidden seat as +1 anywhere except in the channel welcome `others.length + 1`."
   - "`staffMap` and `staffHook` must never read counts."
   - "The hub count arrives every `HUB_COUNT_MS` (1000) and the who-list every `HUB_WHO_MS` (15000). Row lists and counts can briefly disagree."
+  - "`relinkGame` (`src/tools/staffFollowHost.js`) leaves every room before rejoining, because the relay refuses a hidden hello with `id taken` while a shown socket holds the id (`server/src/staffHidden.js`)."
 dfu: []
 tags:
   - staff

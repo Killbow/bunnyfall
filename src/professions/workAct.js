@@ -1,26 +1,19 @@
 // @ts-check
-// BUNNYFALL CRAFTING REWORK: THE WORK - the Bench's minigame. A piece is put together part by part, as its form says
-// (net/craft/forms.js): each part is a turn of the dial, a needle sweeping round and a marked arc to strike in. Two good
-// strikes finish a part and the next one turns faster. A strike near the arc's middle is a true one. A material well
-// suited to the piece gives a wider arc, so the choice at the bench is felt at the work too.
-//
-// The engine is pure (no DOM, no clock): `tick(dt)` moves it, `strike()` acts, `report()` says how it went. The window
-// draws it (ui/professions/craftActs.js). The service only reads `clean` - one step of quality, as every act before.
+// The Bench's minigame: `tick(dt)` moves it, `strike()` acts, and `report()` says how it went.
+// The service reads only `clean`.
 
-/** The work's numbers. Widths in degrees, speed in degrees a second. */
 export const WORK_ACT = Object.freeze({
-  hitsPer: 2,          // good strikes a part takes
-  speed: 150,          // the first part's sweep
-  accel: 1.18,         // each part after turns this much faster
+  hitsPer: 2,
+  speed: 150,
+  accel: 1.18,
   widthMin: 16, widthMax: 46,
-  trueShare: 1 / 3,    // the middle of the arc that counts as a true strike
-  missesMax: 3,        // the work is spoiled past this many
-  missesClean: 1,      // a clean work allows this many
-  lapsMax: 2,          // the needle may pass an arc this many times round before it counts as a miss
-  gapS: 0.12,          // a strike within this long of the last is ignored (a held key)
+  trueShare: 1 / 3,
+  missesMax: 3,
+  missesClean: 1,
+  lapsMax: 2,
+  gapS: 0.12,
 });
 
-/** An arc's width for a part: the rank over the recipe (`margin`), the attributes' band, and how well the material suits. */
 export function workWidth(margin, band = 1, suit = 0.6) {
   const base = 18 + Math.max(0, Math.min(40, margin)) * 0.45;
   const w = base * (Number.isFinite(band) ? band : 1) * (0.75 + 0.5 * Math.max(0, Math.min(1, suit)));
@@ -38,7 +31,7 @@ export function createWorkAct({ parts, rand = Math.random }) {
   const state = {
     parts: list, part: 0, hits: 0, misses: 0, angle: 0, speed: WORK_ACT.speed, target: 0, swept: 0, since: 1,
     /** @type {('true'|'hit'|'miss')[]} */ results: [], done: false, spoiled: false, cancelled: false,
-    /** the last strike, for the drawing: its kind and when (a counter the window watches) */ last: /** @type {null|{ kind: string, n: number }} */ (null),
+    last: /** @type {null|{ kind: string, n: number }} */ (null),
     need: list.length * WORK_ACT.hitsPer,
   };
   let n = 0;

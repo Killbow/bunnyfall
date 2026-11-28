@@ -1,26 +1,5 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// STANDING-WORDS and SEAT-WORDS (2026-10-16, bible/01-Overview/bugs/Field-Bugs-2026-10-15g.md; Mac, asked what the guild
-// system still left unsaid: "Seat-locked services", "Standing changes shown", "Tutorial + guide words") - WHAT THE
-// ROLL'S TRACKER SAYS, as the streaming host wires it (scenes/world.js; the shape is fishHost.js's: the host hands its
-// doors in and spreads what comes back into createRollTracker).
-//
-//   THE HOLD. The book held at 7 was one chat line once a hold, and an Archmage who missed it found a Wizard (Discord:
-//   "why did my rank on mages guild fall if i got max reputation"). The line stands, and the Chapters tutorial page
-//   pops with it - a box, read once on this device and always again from the menu.
-//   A member of any guild on the Roll who comes online sees the same page the first time.
-//   THE STANDING. Nothing said a guild's standing moved: a quest's +5, a crime's loss through the faction tree, a hall
-//   writ's +2, the owed paid on a later day. Every adoption now says what the Roll's word moved since its last, one line
-//   - "Standing: Mages Guild +25 (now 40, 10 more to come)" - its names the port's own, in the player's language (AUDIT
-//   GUILD-WORDS II B-7), its list the language's own (B-6), its numbers the Roll's own, what was paid the service's word
-//   (B-4). THE PACE. A gain the day's room cut is owed - said with what is owed; one the most a standing holds turned
-//   away is said lost (B-3, C-4).
-//
-// THE FOUR HOSTS: the Roll's tracker is world.js's alone (built only online, for a realm character) - WIRED here;
-// worldModes.js and dungeonContext.js are entered from it and read the same tracker through the host's doors;
-// exterior.js, the offline fixed city, keeps no Roll (offline the standing is DFU's, unsaid as DFU's - nothing to wire).
-// ═══════════════════════════════════════════════════════════════════
-import { bunnyLawOf } from '../net/bunnyGuildLaw.js';   // BUNNYFALL: a Bunnyfall guild's faction is named too, not its number
+import { bunnyLawOf } from '../net/bunnyGuildLaw.js';
 import { bookCappedLine, ROLL_FACTIONS, rollFactionOfGuild } from '../net/npcChapterLaw.js';
 import { t, intlLocale } from '../ui/textManager.js';
 import { noteFirstUse } from '../ui/tutorials.js';
@@ -29,8 +8,6 @@ import { bunnyRollMembers } from './bunnyMembership.js';
 import { GUILD_FACTION_IDS as G, DIVINES as D, ORDERS as O, MAX_REPUTATION } from './guildFactions.js';
 import { standingOwedOf } from '../justice/standingOwed.js';
 
-/** AUDIT GUILD-WORDS II B-7: THE TWENTY-TWO BY THE PORT'S OWN NAMES (npcChapterLaw.js hallPosterName's - a temple its
- *  divine's whole name, never FACTION.TXT's "Zen"; no locale ships FACTION.TXT's names), in the player's language. */
 const ROLL_NAMES = Object.freeze({
   [G.FightersGuild]: () => t('chapters.guild.fighters', 'Fighters Guild'),
   [G.MagesGuild]: () => t('chapters.guild.mages', 'Mages Guild'),
@@ -56,26 +33,23 @@ const ROLL_NAMES = Object.freeze({
   [O.Scarab]: () => t('chapters.guild.scarab', 'Order of the Scarab'),
 });
 
-/** A guild faction's name as the player reads it: the port's own, in the player's language (ROLL_NAMES) - the Roll
- *  moves only the twenty-two, so any other faction is its number. */
 export function standingName(/** @type {number} */ f) {
   const own = /** @type {Record<number, () => string>} */ (ROLL_NAMES)[f];
-  return own ? own() : bunnyLawOf(f)?.name ?? String(f);   // BUNNYFALL: 2002 is the Bards' College
+  return own ? own() : bunnyLawOf(f)?.name ?? String(f);
 }
 
-/** AUDIT GUILD-WORDS II B-6: a list the player's language's way (Intl.ListFormat's conjunction - ui/credits.js's way). */
 const listOf = (/** @type {string[]} */ items) => {
   try { return new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(items); } catch { return items.join(', '); }
 };
 
-// Daggerfall guilds come from the active book, so a vampire's mortal guilds do not count; Bunnyfall guilds always do.
+// Daggerfall guilds come from the active book, so a vampire's mortal guilds do not count; Bunnyfall guilds always
+// do.
 export const rollMembershipsOf = (/** @type {any} */ entity) => new Set([...Object.values(activeMemberships(entity) ?? {})
   .map((m) => rollFactionOfGuild(m?.guild)).filter((f) => /** @type {readonly unknown[]} */ (ROLL_FACTIONS).includes(f)),
   ...bunnyRollMembers().map((m) => m.f)]);
 
 export const holdsRollMembership = (/** @type {any} */ entity) => rollMembershipsOf(entity).size > 0;
 
-/** One move, said (npcChapterLaw.js rollMovesOf's `{ f, delta?, paid?, now, owed }` - both where both moved, II B-4). */
 function standingItem(/** @type {any} */ entity, /** @type {{ f: number, delta?: number, paid?: number, now: number, owed: number }} */ c) {
   const args = { name: standingName(c.f), now: c.now, owed: c.owed, paid: c.paid ?? 0,
     delta: Number(c.delta) > 0 ? `+${c.delta}` : String(c.delta ?? 0) };
@@ -99,14 +73,9 @@ export function standingLine(/** @type {any} */ entity, /** @type {{ f: number, 
   return t('chapters.standing.line', 'Standing: {list}', { list: listOf(ordered.map((c) => standingItem(entity, c))) });
 }
 
-/**
- * The tracker's doors the host spreads in: `entityOf()` the playing character, `say(text)` the host's chat notice (a
- * lazy door - world.js declares its chat below the tracker).
- * @param {{ entityOf: () => any, say: (text: string) => void }} o
- */
+/** @param {{ entityOf: () => any, say: (text: string) => void }} o */
 export function rollNoticeDoors({ entityOf, say }) {
   return {
-    // CHAP4b: the book held at 7, said once a hold - and SEAT-WORDS: the Chapters page with it
     onCapped: (/** @type {number[]} */ factions) => {
       const line = bookCappedLine(factions);
       if (line) say(line);
@@ -117,9 +86,6 @@ export function rollNoticeDoors({ entityOf, say }) {
       const line = standingLine(entityOf(), changes);
       if (line) say(line);
     },
-    // AUDIT CHAP D2's pace, said with what is owed - AUDIT GUILD-WORDS II B-3, C-4: only where the owed grew by the cut;
-    // and a gain the most a standing holds turned away, said lost (the tracker's onFull). The name leads, as a label - the
-    // port's names carry no article to bend in a sentence
     onCeiling: (/** @type {number[]} */ factions) => {
       for (const f of factions) {
         say(t('chapters.standing.ceiling', '{name}: quests cannot raise your standing any further today. {owed} more is owed and arrives over the coming days.',

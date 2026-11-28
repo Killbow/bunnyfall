@@ -1,39 +1,15 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// GUILD1d (2026-09-30, Mac: "Lets do this") — A GUILD'S BANNERS AT ITS
-// HALL'S DOOR (bible/11-Multiplayer/Seats-Arc.md 3.4: "two flanking the
-// palace's door (the building record's position and facing)" - a
-// seat's anchor, and the hall's first: SEAT1a's town anchors take the
-// same measure).
-//
-// A hall whose guild has chosen its heraldry hangs two banners, one each
-// side of its door: the door is the building's first door record (the
-// model's own, measured where the pixel is built - scenes/world.js
-// `homeFrames` - as two opposite corners in the pixel's frame), its span
-// the wall's direction and its face the side away from the building's
-// middle. The cloth hangs BANNER_OUT_M off the wall, its top
-// BANNER_TOP_M over the door's foot, BANNER_SIDE_GAP_M beyond each jamb.
-// A hall with no heraldry, or a building whose door the build did not
-// measure, hangs none.
-//
-// Online alone (the town's homes are the account service's). Four
-// hosts: world.js WIRED (the streets); worldModes.js and dungeonContext.js
-// stand no street; exterior.js (the bench) not wired - it draws no online homes.
-// ═══════════════════════════════════════════════════════════════════
-import { heraldryKey } from '../net/heraldryLaw.js';   // GUILD2c: a banner's whole arms as its key
+// Hangs two banners, one each side of a hall's door, when the guild has chosen heraldry and the door was measured.
+import { heraldryKey } from '../net/heraldryLaw.js';
 import { BANNER_W_M, BANNER_H_M, BANNERS_MAX } from '../render/bannerPass.js';
 import { doorFaceSign } from '../worldEvents/siegeField.js';
-import { rayTriangle } from '../maps/automapPick.js';   // AUDIT RPT1026 J2: a cloth's wall asked of the building's own faces
+import { rayTriangle } from '../maps/automapPick.js';
 
-/** The cloth's top over the door's foot, its gap beyond each jamb, and how far it hangs off the wall - metres. */
 export const BANNER_TOP_M = 3.5;
 export const BANNER_SIDE_GAP_M = 0.35;
 export const BANNER_OUT_M = 0.15;
-/** How often the town's halls are read again for their banners (the registry's version moving reads them at once). */
 export const BANNER_REFRESH_MS = 1000;
 
-/** A door record's two opposite corners (`vert0`, `vert2`, the model's own space) through a column-major `matrix`: the
- *  pixel-local points, or null. Pure. */
 export function doorCornersOf(door, matrix) {
   const v0 = door?.vert0, v2 = door?.vert2;
   if (!v0 || !v2 || !matrix) return null;
@@ -43,9 +19,6 @@ export function doorCornersOf(door, matrix) {
   return [...a, ...b].every(Number.isFinite) ? { a, b } : null;
 }
 
-/** CASTLE-GATE (AUDIT G1): a door record's outward normal (`normal`, the model's own space - world/meshReader.js, the one
- *  DFU's exit landing steps out along: player/enterExit.js doorWorldNormal) through a column-major `matrix`'s rotation
- *  alone (no translation), unit length, pixel-local - or null. Pure. */
 export function doorNormalOf(door, matrix) {
   const n = door?.normal;
   if (!n || !matrix) return null;
@@ -55,24 +28,16 @@ export function doorNormalOf(door, matrix) {
   return l > 1e-9 ? v.map((c) => c / l) : null;
 }
 
-/** RPT1026-WORLD BANNER-WALL: how far past its building's box a cloth's end may reach along the wall and still hang on
- *  it (m) - the box's floats' slack, no more. */
 export const BANNER_WALL_PAD_M = 0.05;
 
-/** AUDIT RPT1026 J2: how far behind its door's plane a cloth's wall may stand and the cloth still hang on it (m) - a
- *  door's frame standing proud of its wall, no more - and where the ray that asks starts, before that plane. */
 export const BANNER_WALL_BEHIND_M = 1.2;
 const WALL_RAY_FRONT_M = 0.3;
-/** AUDIT RPT1026 J2: a frame's walls asked once, the frame's own (its build never changes under a session). */
 const WALLED = new WeakMap();
 
 /**
- * AUDIT RPT1026 J2: WHETHER A FACE OF THE BUILDING STANDS BEHIND THE POINT (x, y, z) on its door's plane - a ray from
- * WALL_RAY_FRONT_M before it, back along the face (`out`, [x, z]), met within BANNER_WALL_BEHIND_M behind the plane by a
- * triangle of one of `parts` (`[model, matrix]`: each of the building's models as the pixel build stood it, its
- * positions and indices through its column-major matrix, pixel-local - scenes/pixelBuild.js homeFrames' `parts`), both
- * faces. Pure.
- * @param {any[]} parts @param {number[]} p @param {number[]} out
+ * @param {any[]} parts
+ * @param {number[]} p
+ * @param {number[]} out
  */
 export function wallBehind(parts, p, out) {
   const o = [p[0] + out[0] * WALL_RAY_FRONT_M, p[1], p[2] + out[1] * WALL_RAY_FRONT_M], d = [-out[0], 0, -out[1]];
@@ -92,25 +57,8 @@ export function wallBehind(parts, p, out) {
   return false;
 }
 
-/**
- * THE TWO ANCHORS beside a hall's door - `frame` its `{ box, door: { a, b } }` in the pixel's frame (a castle's entrance's
- * also its `normal`, CASTLE-GATE). Each is the cloth's top edge's middle (`top`), the wall's direction (`right`) and the
- * face it hangs out along (`out`), pixel-local. Null for a door narrower than a man or none. Pure.
- * RPT1026-WORLD BANNER-WALL (a private report, 2026-10-25: a small Wildertown guild hall, one of its door cloths
- * hanging in mid-air): A CLOTH HANGS ON ITS WALL OR NOT AT ALL. Each cloth stood its jamb's gap beyond
- * the door whatever the wall did there, so a door near its wall's end hung the far cloth past the building's corner, in
- * the air - ARCH3D 118's door is the last 1.25 m of its west wall, and its second cloth hung wholly past the house (105 of
- * Wildertown's 364 doors hung a cloth past their building's box, under the town packs). A cloth whose either end, at the wall, falls
- * past the building's box (BANNER_WALL_PAD_M) is not hung - so this answers one anchor, or none, where its door leaves
- * room for one, or none. The box is the frame's model's own: a turned building's box only grows, and drops no cloth on
- * a wall.
- * AUDIT RPT1026 J2: AND A WALL STANDS BEHIND IT. The box alone hung a cloth before no wall where a door stands on a porch
- * or a vestibule, its facade stepped back beside it (ARCH3D 326's door on a vestibule, 339's in a porch: the cloth's
- * half 3.6 to 10 m before the nearest face - 19 of Wildertown's doors, 29 of Daggerfall's, under the town packs). Where
- * the frame carries its building's models (`parts`, the pixel build's), a cloth hangs only where a face of them stands
- * behind both its ends, at its lower edge and its middle, within BANNER_WALL_BEHIND_M of the door's plane (wallBehind);
- * a frame with none (a castle's gate, a test's) asks the box alone, as before.
- */
+// A cloth hangs on its wall or not at all: one whose end falls past the building's box, or with no building face
+// behind both ends, is not hung.
 export function hallBannerAnchors(frame) {
   const d = frame?.door;
   const box = frame?.box;
@@ -121,15 +69,12 @@ export function hallBannerAnchors(frame) {
   rx /= w; rz /= w;
   const cx = (d.a[0] + d.b[0]) / 2, cz = (d.a[2] + d.b[2]) / 2;
   const foot = Math.min(d.a[1], d.b[1]);
-  // the face: square to the door's span, away from the building's middle - CASTLE-GATE (AUDIT G1): along the door's own
-  // outward normal where the frame carries it (a castle's entrance)
   const [ox, oz] = doorFaceSign(-rz, rx, cx, cz, box, frame.normal);
-  // AUDIT GUILD1d R4: the cloth's width runs from its face, never from the door record's own vertex order - under the
-  // port's mirrored projection one of the two orders drew the device mirror-imaged
-  rx = 0 - oz; rz = ox + 0;   // (+0: never a signed zero)
+  // The cloth width runs from its face, never from the order of the door record vertices: under the mirrored
+  // projection one order drew the device mirror-imaged.
+  rx = 0 - oz; rz = ox + 0;
   const side = w / 2 + BANNER_SIDE_GAP_M + BANNER_W_M / 2;
   const onWall = (x, z) => x >= box[0] - BANNER_WALL_PAD_M && x <= box[3] + BANNER_WALL_PAD_M && z >= box[2] - BANNER_WALL_PAD_M && z <= box[5] + BANNER_WALL_PAD_M;
-  // AUDIT RPT1026 J2: a face behind each end, at the cloth's lower edge and its middle - asked once a frame
   const parts = Array.isArray(frame.parts) && frame.parts.length ? frame.parts : null;
   const walled = (s) => {
     if (!parts) return true;
@@ -148,25 +93,17 @@ export function hallBannerAnchors(frame) {
   }));
 }
 
-/** A heraldry's texture key. */
-// GUILD2c: a divided or recoloured banner keys by its whole arms (heraldryLaw.js heraldryKey) - two banners sharing a field,
-// a border and a device but parted differently are two textures; a plain banner (and a seat's device-less cloth) keeps
-// GUILD1d's key, so every texture already cached keeps its name
+// A divided or recolored banner keys by its whole arms; a plain banner keeps the old key, so cached textures keep
+// their names.
 export const bannerKeyOf = (h) => (h?.division || h?.charge ? heraldryKey(h) : `${h.field}|${h.border}|${h.device}`);
 
-/**
- * THE STREETS' BANNERS. `deps`: `built()` the world's built pixels (each `{ px, py, homeTown, homeFrames }`), `homes` the
- * online homes' registry (systems/online/onlineHomes.js: homeAt, version), `translation(px, py)` a pixel's place in the scene
- * now, `eye()` where the view stands (the nearest first when there are more than a frame draws), `now()` ms.
- * `list()` answers this frame's banners for render/bannerPass.js.
- */
 export function createHallBanners({ built, homes, translation, eye = () => null, now = () => Date.now() }) {
   /** @type {{px: number, py: number, a: any, key: string, heraldry: any, phase: number}[]} */
   let held = [];
   let at = -Infinity;
   let seen = -1;
-  // AUDIT SEATS-3 C4: THE LIST HANDED OUT IS KEPT, as the seats' (seatBanners.js, AUDIT-SEATS C12) - one banner object
-  // each, made at a read and its top refilled in place each frame; the nearest BANNERS_MAX chosen into one kept array
+  // The returned list and its banner objects are reused across frames and refilled in place; callers must not keep
+  // them.
   /** @type {any[]} */
   let outs = [];
   /** @type {any[]} */
@@ -192,7 +129,7 @@ export function createHallBanners({ built, homes, translation, eye = () => null,
     list() {
       const v = homes?.version?.() ?? 0;
       if (v !== seen || now() - at >= BANNER_REFRESH_MS) { read(); seen = v; at = now(); }
-      if (!held.length) return outs;   // (empty)
+      if (!held.length) return outs;
       for (let i = 0; i < held.length; i++) {
         const b = held[i], t = translation(b.px, b.py), top = outs[i].top;
         top[0] = t[0] + b.a.top[0]; top[1] = t[1] + b.a.top[1]; top[2] = t[2] + b.a.top[2];

@@ -1,15 +1,14 @@
 // @ts-check
-// Caches each guild hall plan in the building frame, keyed by building, its place, guild, and room layout, so a hall
-// entered again is furnished without walking the room again. The key holds the room's whole matrix. In a symmetric
-// room the plan breaks ties by float noise, so the same house elsewhere could come out mirrored; it is planned anew.
+// Caches each guild hall plan in the building frame, keyed by building, its place, guild, and room layout, so a
+// hall entered again is furnished without walking the room again. The key holds the room's whole matrix. In a
+// symmetric room the plan breaks ties by float noise, so the same house elsewhere could come out mirrored; it is
+// planned anew.
 import { multiply, transformPoint } from '../world/mat4.js';
 
 const PLAN_CACHE_MAX = 16;
 /** @type {Map<string, any>} */
 const plans = new Map();
 
-/** The room's matrix and its inverse when it is a turn and a shift (a building's door); null when it is not, and
- *  `{ o: null, inv: null }` with no matrix. */
 export function hallFrame(o) {
   if (!o) return { o: null, inv: null };
   const col = (i) => [o[i], o[i + 1], o[i + 2]];
@@ -26,14 +25,12 @@ export function hallFrame(o) {
 const at = (m, p) => (m ? transformPoint(m, p[0], p[1], p[2]) : [p[0], p[1], p[2]]);
 const mm = (v) => Math.round(v * 1000);
 
-/** What the plan reads: the room's matrix, and in its frame the placed models, the clerk, the doors, and the way in. */
 export function hallLayoutOf(frame, { stood = '', clerk = null, avoid = [], way = [] }) {
   const p = (q) => at(frame.inv, q).map(mm).join(':');
   const place = frame.o ? Array.from(frame.o, (v) => Math.round(v * 1e6)).join(':') : '-';
   return [place, stood, clerk ? p([clerk.x, clerk.y, clerk.z]) : '-', avoid.map((a) => `${p(a)}:${mm(a[3])}`).join(','), way.map(p).join(',')].join('|');
 }
 
-/** The plan in the building's frame. `trs` builds a piece's matrix as the room does. */
 export function hallPlanToLocal(plan, frame, trs) {
   const pt = (f) => { const [x, y, z] = at(frame.inv, [f.x, f.y, f.z]); return { ...f, x, y, z }; };
   return {
@@ -45,7 +42,6 @@ export function hallPlanToLocal(plan, frame, trs) {
   };
 }
 
-/** A cached plan placed in the room's frame; each piece carries its matrix. */
 export function hallPlanFromLocal(local, frame) {
   const pt = (f) => { const [x, y, z] = at(frame.o, [f.x, f.y, f.z]); return { ...f, x, y, z }; };
   return {

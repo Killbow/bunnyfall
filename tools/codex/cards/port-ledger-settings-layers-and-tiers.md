@@ -24,6 +24,9 @@ invariants:
   - "On online pages `onlineForcedSetting` is checked first. `ONLINE_FORCED_SETTINGS` currently forces Controls.AllowMagicRepairs = 'True'."
   - "Typed getters preserve upstream failure modes: unparseable booleans return `False`, and unparseable integers or floats return `MIN` rather than the default."
   - "Each key has a tier (live, stored, unavailable, or restart), and the launcher reads it. A toggle that changes nothing is never shown as live."
+  - "Online, a mod key listed in `ONLINE_ROOM_MOD_KEYS` reads the room's value, and every key of a mod in `ONLINE_WHOLE_MODS` reads its shipped default unless listed. Inside `asTheRoom`, every mod key reads its shipped default unless the room forces a value, so all clients roll the same shared loot base."
+  - "Daggerfall Unity ranges: `ShopQualityPresentation` 0, 1, or 2, `WeaponSwingMode` 0, 1, or 2, `Handedness` 0 to 3 where only 1 flips the weapon, `MouseLookSmoothingFactor` 0 to 0.9, and `CameraRecoilStrength` 0 to 4."
+  - "With `EnemyInfighting` off, `getTargets` (`src/characters/enemyTargets.js`) takes its else-arm."
 traps:
   - "Local `False` for `Controls.AllowMagicRepairs` applies offline only; online pages force `True` via `ONLINE_FORCED_SETTINGS`."
   - "Importing the bake parser must not trigger a bake (AUDIT 68 S01). Run `node scripts/bakeSettings.mjs` explicitly."

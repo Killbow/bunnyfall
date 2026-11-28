@@ -1,26 +1,14 @@
-// CACHE-COPY (2026-10-07, Mac: "Ive noticed certain nivida cards have the issue. Like rapid flickering, epileptic
-// inducing"): THE SHADOW CACHE'S COPY, CHECKED ON THIS MACHINE'S GPU - with no flickering frame on screen.
-//
-// SC1's static cache reached the live shadow layers by a depth BLIT out of a layer of one DEPTH_COMPONENT24 array into a
-// layer of another. On Direct3D 11 (ANGLE - every browser on Windows) that blit reads the layer through a view its
-// shader does not declare, and what comes back is the driver's (bible/07-Rendering/Enhanced-Lighting-Arc.md CACHE-COPY).
-// This fills a cache-shaped array with a known depth in every texel of every layer, copies it into a live-shaped one
-// both ways - the old blit, and CACHE-COPY's draw with shadowPass.js's own DEPTH_COPY_VS / DEPTH_COPY_FS - and reads
-// every texel back. Round after round, a new pattern each time: a read that is merely wrong and one that changes from
-// frame to frame (the strobe) are both caught. And a CONTROL every round - the draw copy aimed one layer off on purpose -
-// which the check must find wrong in every texel, as another layer's value: a check that cannot see a wrong copy proves
-// nothing by finding none. tools/fixtures/depth-copy-check.html shows the answer; tools/depthCopyProbe.mjs runs it headless.
 import { DEPTH_COPY_VS, DEPTH_COPY_FS } from '../render/shadowPass.js';
 
-/** The known depth: a value per texel, layer and round, every one a whole step of 1/4096 (24-bit depth holds it to
- *  a 4096th of a step) - two layers' values differ by thousands of 24-bit units, so a texel copied from another layer
- *  is told from a wrong one. */
 export const PATTERN_GLSL = `int patternOf(ivec2 p, int layer, int round) { return (p.x * 7 + p.y * 13 + layer * 31 + round * 101) % 4093; }`;
-/** @param {number} x @param {number} y @param {number} layer @param {number} round */
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} layer
+ * @param {number} round
+ */
 export const patternOf = (x, y, layer, round) => (x * 7 + y * 13 + layer * 31 + round * 101) % 4093;
-/** The 24-bit depth a pattern value is stored as. */
 export const unitsOf = (v) => Math.round(((v + 1) / 4096) * 16777215);
-/** The 24-bit depth a clear to 1 leaves - a layer the copy never wrote. */
 export const CLEARED = 16777215;
 
 const FILL_FS = `#version 300 es
@@ -32,7 +20,6 @@ ${PATTERN_GLSL}
 void main() {
   gl_FragDepth = float(patternOf(ivec2(gl_FragCoord.xy), uLayer, uRound) + 1) / 4096.0;
 }`;
-/** Reads layer uLayer of a depth array back as its 24 bits, one byte a channel. */
 const READ_FS = `#version 300 es
 precision highp float;
 precision highp int;
@@ -46,7 +33,11 @@ void main() {
   outColor = vec4(float((u >> 16) & 255u), float((u >> 8) & 255u), float(u & 255u), 255.0) / 255.0;
 }`;
 
-/** @param {WebGL2RenderingContext} gl @param {string} vs @param {string} fs */
+/**
+ * @param {WebGL2RenderingContext} gl
+ * @param {string} vs
+ * @param {string} fs
+ */
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -63,9 +54,12 @@ function program(gl, vs, fs) {
   return p;
 }
 
-/** A DEPTH_COMPONENT24 array, as shadowPass.js makes them - the cache's NEAREST, the live layers' LINEAR and compared -
- *  and a depth-only framebuffer a layer.
- *  @param {WebGL2RenderingContext} gl @param {number} size @param {number} layers @param {boolean} live */
+/**
+ * @param {WebGL2RenderingContext} gl
+ * @param {number} size
+ * @param {number} layers
+ * @param {boolean} live
+ */
 function depthArray(gl, size, layers, live) {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
@@ -91,10 +85,8 @@ function depthArray(gl, size, layers, live) {
 }
 
 /**
- * Copy a known depth both ways and read every texel back.
  * @param {WebGL2RenderingContext} gl
- * @param {{ size?: number, layers?: number, rounds?: number }} [opts] the cache's shape: shadowPass.js's is 512 square
- *   and 72 layers (twelve lamps of six faces); a smaller square reads back faster and the view is no different
+ * @param {{ size?: number, layers?: number, rounds?: number }} [opts]
  */
 export function runDepthCopyCheck(gl, { size = 128, layers = 72, rounds = 4 } = {}) {
   const fill = program(gl, DEPTH_COPY_VS, FILL_FS);
@@ -130,18 +122,16 @@ export function runDepthCopyCheck(gl, { size = 128, layers = 72, rounds = 4 } = 
       gl.blitFramebuffer(0, 0, size, size, 0, 0, size, size, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     }
   };
-  const byDraw = (shift = 0) => {   // render/shadowPass.js _blitSlot, face by face; `shift` the control's wrong layer
+  const byDraw = (shift = 0) => {
     gl.useProgram(copy); gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, src.tex);
     gl.uniform1i(loc(copy, 'uCache'), 0);
     for (let l = 0; l < layers; l++) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbos[l]); gl.viewport(0, 0, size, size); gl.uniform1i(loc(copy, 'uLayer'), (l + shift) % layers); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
   };
-  /** Every texel of every layer of the live array against the round's pattern: wrong ones counted, and told apart -
-   *  another layer's value, the clear's (never written), or neither. */
   const check = (round) => {
-    // a shadow sampler reads a comparison, not a depth: the live array is read raw, NEAREST (a depth texture is no
-    // linear-filterable format without its compare), then put back as shadowPass.js keeps it
+    // The live array is read raw (compare mode off, NEAREST) because a shadow sampler returns a comparison, not a
+    // depth.
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, dst.tex);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_COMPARE_MODE, gl.NONE);
@@ -150,8 +140,8 @@ export function runDepthCopyCheck(gl, { size = 128, layers = 72, rounds = 4 } = 
     gl.useProgram(read); gl.colorMask(true, true, true, true); gl.disable(gl.DEPTH_TEST);
     gl.uniform1i(loc(read, 'uTex'), 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, readFbo); gl.viewport(0, 0, size, size);
-    const r = { wrong: 0, otherLayer: 0, cleared: 0, other: 0, firstWrong: null };   // firstWrong: { layer, x, y, got, want } of the first wrong texel
-    const near = (a, b) => Math.abs(a - b) <= 2;   // a unorm through a float and back, rounded either way
+    const r = { wrong: 0, otherLayer: 0, cleared: 0, other: 0, firstWrong: null };
+    const near = (a, b) => Math.abs(a - b) <= 2;
     for (let l = 0; l < layers; l++) {
       gl.uniform1i(loc(read, 'uLayer'), l);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -198,8 +188,7 @@ export function runDepthCopyCheck(gl, { size = 128, layers = 72, rounds = 4 } = 
   };
 }
 
-/** The verdict a result reads as, in a sentence - a blind check first, then a wrong DRAW copy, whatever else is wrong.
- *  @param {{ error: number, texels: number, blit: { wrong: number, byRound: number[] }, draw: { wrong: number }, control: { wrong: number, otherLayer: number } }} r */
+/** @param {{ error: number, texels: number, blit: { wrong: number, byRound: number[] }, draw: { wrong: number }, control: { wrong: number, otherLayer: number } }} r */
 export function verdictOf(r) {
   if (r.error) return `GL error ${r.error}: the check did not run cleanly - report this page's text.`;
   if (r.control.wrong !== r.texels || r.control.otherLayer !== r.texels) return `THE CHECK COULD NOT SEE A WRONG COPY here (its control: ${r.control.wrong} of ${r.texels} found wrong) - its other numbers mean nothing; report this page's text.`;

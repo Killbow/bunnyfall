@@ -1,66 +1,33 @@
 // @ts-check
-// BOUNTY1 (2026-09-28, Mac: "Cities in this game have always 2 Bulletin Boards can we make it so that one of the two
-// when opened gives a quest screen in Enhanced Plus UI look"): THE TOWN'S BOUNTY BOARD - the law, pure.
-//
-// Not a DFU member and not a mod's port: the port's own. Half of a town's bulletin boards (every other one by
-// position, every client picks the same ones - see `questBoardIndices`) post the town's FOUR hunts a day - the same
-// four on each of them. Each names a map pixel four to ten pixels from the town (Chebyshev) and a pack of four to
-// eight beasts sized to the reader's level - or a dungeon in that ring and two to four of them in it. The pack stands
-// when the hunter walks onto that pixel; killing the last of it pays at once - a notice that holds the game until it
-// is read, gold, and one plain (white) or, from level 4, sometimes magic (blue) piece of kit.
-//
-// EVERY CLIENT READS THE SAME BOARD. A posting is a pure function of (the day, the town's pixel, the slot): where it
-// is, which of its tier's beasts it names, how many and which story it tells. The one thing the READER brings is the
-// tier - a level 2 hunter reads "Rats" where a level 12 reads "Giants" on the same slot, at the same spot. A bounty
-// taken carries the taker's level in its id (`bountyId`), so a party mate it is shared with hunts the same pack for
-// the same purse (scenes/bountyHost.js).
-//
-// This file owns the numbers, the words and the ledger's rules. The world (spawning, the map, the purse, the pose)
-// is scenes/bountyHost.js; the window is ui/bounty/bountyWindow.js.
-
 import { MINUTES_PER_DAY } from '../world/gameDate.js';
 import { BOUNTY_POSE_MAX } from '../net/wire.js';
 export { MINUTES_PER_DAY, BOUNTY_POSE_MAX };
 
-/** The per-mod save slot's vendor name (systems/modSaveData.js). */
 export const BOUNTY_VENDOR = 'bountyBoard';
-/** Postings on one board, each game day. */
 export const BOUNTIES_PER_DAY = 4;
-/** The most bounties one hunter holds at once. */
 export const BOUNTY_ACTIVE_MAX = 4;
-/** How far from its town a bounty's pixel lies, map pixels (Chebyshev) - Mac, 2026-09-28: "make it 4-10 pixel
- *  around the city" (it was 1-4). The dungeons a board may name are sought in the same ring. */
 export const BOUNTY_MIN_PX = 4;
 export const BOUNTY_MAX_PX = 10;
-/** A pack's size, inclusive. */
 export const BOUNTY_PACK_MIN = 4;
 export const BOUNTY_PACK_MAX = 8;
-/** A dungeon's pack is smaller - its halls are close (Mac, 2026-09-28: "the pack must be smaller in dungeons 2-4"). */
 export const BOUNTY_DUNGEON_PACK_MIN = 2;
 export const BOUNTY_DUNGEON_PACK_MAX = 4;
-/** How long a taken bounty stands before it lapses (a game day - gameDate's own MINUTES_PER_DAY, one home). */
 export const BOUNTY_LIFETIME_MINUTES = MINUTES_PER_DAY;
-/** The level an id may carry. */
 export const BOUNTY_LEVEL_MAX = 99;
 
-/** The ladder: which beasts a level hunts. Ids are ENEMY_BASICS rows; each list runs weakest to strongest (the
- *  15+ purse reads the rank). The werebeasts are left off - a bounty is not a way to catch a curse. (Beasts that
- *  want a silver-or-better blade stay on: the server runs without that rule - Mac, 2026-09-28.) */
 export const BOUNTY_TIERS = Object.freeze([
-  Object.freeze({ min: 1, max: 3, foes: Object.freeze([0, 3, 6]) }),            // Rat, Giant Bat, Spider
-  Object.freeze({ min: 4, max: 5, foes: Object.freeze([4, 5, 7]) }),            // Grizzly Bear, Sabretooth Tiger, Orc
-  Object.freeze({ min: 6, max: 10, foes: Object.freeze([8, 12, 13, 15, 17]) }),   // Centaur, Orc Sergeant, Harpy, Skeletal Warrior, Zombie
-  Object.freeze({ min: 11, max: 14, foes: Object.freeze([16, 19, 20, 21]) }),   // Giant, Mummy, Giant Scorpion, Orc Shaman
-  Object.freeze({ min: 15, max: Infinity, foes: Object.freeze([22, 23, 24, 27]) }),   // Gargoyle, Wraith, Orc Warlord, Daedroth
+  Object.freeze({ min: 1, max: 3, foes: Object.freeze([0, 3, 6]) }),
+  Object.freeze({ min: 4, max: 5, foes: Object.freeze([4, 5, 7]) }),
+  Object.freeze({ min: 6, max: 10, foes: Object.freeze([8, 12, 13, 15, 17]) }),
+  Object.freeze({ min: 11, max: 14, foes: Object.freeze([16, 19, 20, 21]) }),
+  Object.freeze({ min: 15, max: Infinity, foes: Object.freeze([22, 23, 24, 27]) }),
 ]);
 
-/** A board's words for a pack of each beast. */
 export const BOUNTY_PLURALS = Object.freeze({
   0: 'Rats', 3: 'Giant Bats', 6: 'Spiders', 4: 'Grizzly Bears', 5: 'Sabretooth Tigers', 7: 'Orcs',
   8: 'Centaurs', 12: 'Orc Sergeants', 13: 'Harpies', 19: 'Mummies', 15: 'Skeletal Warriors', 17: 'Zombies', 16: 'Giants', 20: 'Giant Scorpions',
   21: 'Orc Shamans', 22: 'Gargoyles', 23: 'Wraiths', 24: 'Orc Warlords', 27: 'Daedroths',
 });
-/** The kind of trouble each beast is - which of the stories below it is told in. */
 const KIND_OF = Object.freeze({
   0: 'vermin', 3: 'vermin', 6: 'vermin', 4: 'beast', 5: 'beast', 7: 'orc', 8: 'beast', 12: 'orc', 13: 'beast', 19: 'undead', 15: 'undead',
   17: 'undead', 16: 'giant', 20: 'vermin', 21: 'orc', 22: 'dread', 23: 'undead', 24: 'orc', 27: 'dread',
@@ -68,29 +35,19 @@ const KIND_OF = Object.freeze({
 
 const clampLevel = (level) => Math.max(1, Math.min(BOUNTY_LEVEL_MAX, Math.trunc(Number(level) || 1)));
 
-/** The tier a level hunts in. */
 export function bountyTierFor(level) {
   const l = clampLevel(level);
   return BOUNTY_TIERS.find((t) => l >= t.min && l <= t.max) ?? BOUNTY_TIERS[BOUNTY_TIERS.length - 1];
 }
 
-/** BOUNTY-PURSE (Mac, 2026-09-28: "when the needed kills are only 4 it should give less money"): what a FULL open-ground
- *  pack of eight pays in each monster tier - Mac's own numbers (50, 75, 90, 100). Each beast short of eight takes a
- *  tenth of it off, so four pay six tenths. The 15+ tier runs 150..200 on its own law below. */
 export const BOUNTY_FULL_PURSE = Object.freeze([50, 75, 90, 100]);
-/** The share of the full purse a pack of `n` pays: 4 -> 0.6, 5 -> 0.7 ... 8 -> 1. */
 export const purseShare = (n) => 0.6 + 0.1 * (Math.max(BOUNTY_PACK_MIN, Math.min(BOUNTY_PACK_MAX, n | 0)) - BOUNTY_PACK_MIN);
 
 /**
- * The purse, by the MONSTER TIER the bounty's level hunts in (bountyTierFor) and the size of its pack.
- *   tiers 1-4 (levels 1-14): the tier's full purse x purseShare(pack) - e.g. tier 1 pays 30 35 40 45 50 for 4..8;
- *   tier 5 (15+): 150 + 10 a beast past four (150..190) + up to 10 for the beast's rank in its tier's list (..200).
- * A dungeon's pack (2-4) is small because its halls are close, not because it is less work: 2 pays as 4 would,
- * 3 as 6, 4 as 8.
- * @param {number} level the bounty's level (the taker's, when it was taken)
- * @param {number} count the pack's size
- * @param {number} mobileType the beast
- * @param {boolean} [underground] a dungeon's pack
+ * @param {number} level
+ * @param {number} count
+ * @param {number} mobileType
+ * @param {boolean} [underground]
  */
 export function bountyGold(level, count, mobileType, underground = false) {
   const l = clampLevel(level);
@@ -106,23 +63,16 @@ export function bountyGold(level, count, mobileType, underground = false) {
 }
 
 /**
- * The piece of kit (Mac: "an random item in white for players with medium durabilty lvl 1-3, 4-5 white better
- * durabily and 6-10 full durability then with 11-14 it should start given randomly white and blue items. Not more.
- * And thats it till max level."). `condition` is the share of the piece's maxCondition it arrives with; `magicChance`
- * the chance it is minted Magic (blue) - never more than Magic, at any level.
  * @param {number} level
  * @returns {{ condition: number, magicChance: number }}
  */
 export function bountyItemRule(level) {
   const l = clampLevel(level);
   if (l <= 3) return { condition: 0.5, magicChance: 0 };
-  // BOUNTY-BLUE (Mac, 2026-09-28: "let start the blue items 50/50 chance at lvl 4"): the coin for Magic from level 4
   if (l <= 5) return { condition: 0.75, magicChance: 0.5 };
   return { condition: 1, magicChance: 0.5 };
 }
 
-// ── the hash every client agrees on ───────────────────────────────────
-/** A 32-bit mix of small integers (FNV-1a over their bytes, then a murmur finaliser). Pure; the same everywhere. */
 export function bountyHash(...parts) {
   let h = 0x811c9dc5;
   for (const p of parts) {
@@ -134,39 +84,26 @@ export function bountyHash(...parts) {
   h ^= h >>> 16;
   return h >>> 0;
 }
-/** Salts, so the four questions a slot asks are four independent rolls. */
 const SALT = Object.freeze({ site: 0x51, beast: 0xbe, count: 0xc0, story: 0x57, poster: 0x9a });
 
-/** The day a classic-minutes clock reads. */
 export const bountyDay = (classicMinutes) => Math.floor(Math.max(0, Number(classicMinutes) || 0) / MINUTES_PER_DAY);
 
-// ── ids ───────────────────────────────────────────────────────────────
-/** A slot of a town's board on a day - what "the same posting" means whoever reads it. */
 export const bountySlotKey = (day, px, py, slot) => `${day}.${px}.${py}.${slot}`;
-/** A bounty as TAKEN: its slot and the level it was taken at. The wire's shape (net/wire.js validPartyPose `bq`). */
 export const bountyId = (day, px, py, slot, level) => `${bountySlotKey(day, px, py, slot)}.${clampLevel(level)}`;
 export const BOUNTY_ID_RE = /^(\d{1,7})\.(\d{1,3})\.(\d{1,3})\.([0-3])\.(\d{1,2})$/;
-/** BOUNTY-TIER (Mac, 2026-09-28: "Higher level players cant share their quest with lower level players ONLY when in
- *  the same tier. They should be still able to help"): the monster tier a level hunts in, as its index (0..4). */
 export const bountyTierIndex = (level) => BOUNTY_TIERS.indexOf(bountyTierFor(level));
-/** THE HUNT a bounty is: its slot AND its tier. Two holders of one notice in one tier hunt one pack and are paid
- *  together (whatever their levels inside it); in two tiers they are two hunts - different beasts, different purses. */
 export function bountyHuntKey(id) {
   const b = parseBountyId(id);
   return b ? `${b.slotKey}.t${bountyTierIndex(b.level)}` : null;
 }
-/** May a hunter of `level` hold this bounty (taken, shared, joined)? Only in its own tier. */
 export const bountyTierFits = (id, level) => { const b = parseBountyId(id); return !!b && bountyTierIndex(b.level) === bountyTierIndex(level); };
 
-/** BOUNTY-TIERLABEL (Mac, 2026-09-28: "can the quests also show which tier they are and what levels are put in the
- *  tier"): "Tier 2 (levels 4-5)", "Tier 5 (levels 15+)" - numbered from 1, as a player counts. */
 export function bountyTierLabel(level) {
   const t = bountyTierFor(level);
   const n = BOUNTY_TIERS.indexOf(t) + 1;
   return `Tier ${n} (levels ${Number.isFinite(t.max) ? `${t.min}\u2013${t.max}` : `${t.min}+`})`;
 }
 
-/** An id read back, or null. */
 export function parseBountyId(id) {
   const m = BOUNTY_ID_RE.exec(String(id ?? ''));
   if (!m) return null;
@@ -175,11 +112,9 @@ export function parseBountyId(id) {
   return { day, px, py, slot, level, slotKey: bountySlotKey(day, px, py, slot) };
 }
 
-// ── where ─────────────────────────────────────────────────────────────
 /**
- * The ground a town's board may send a hunter to: every pixel four to ten pixels out (Chebyshev) that `siteOk`
- * passes, in row-major order (so the pick below is the data's, not the caller's).
- * @param {number} px @param {number} py the town's pixel
+ * @param {number} px
+ * @param {number} py
  * @param {(x:number, y:number) => boolean} siteOk
  */
 export function bountySites(px, py, siteOk) {
@@ -198,16 +133,12 @@ export function bountySites(px, py, siteOk) {
   return out;
 }
 
-/** The most of a day's four postings that send the hunter into a dungeon (Mac, 2026-09-28: "Dungeon bounties
- *  (notices name a nearby dungeon)"). Slot 3 goes underground when one dungeon lies in reach, slot 2 as well when two
- *  do; slots 0 and 1 always hunt the open ground. */
 export const BOUNTY_DUNGEON_SLOTS_MAX = 2;
 /**
- * The dungeons a town's board may send a hunter into: every one 4 to 10 pixels out (Chebyshev), row-major, from
- * `dungeonAt(x, y)` - the dungeon's name on that pixel, or null. The host answers it from the game's OWN locations
- * alone (no spawned dungeon, no mod's addition), so every client lists the same ones.
- * @param {number} px @param {number} py @param {(x:number, y:number) => (string|null)} dungeonAt
- * @param {(x:number, y:number) => unknown} [graveyardAt] - GRAVEYARD: whether the pixel's dungeon is a graveyard (truthy)
+ * @param {number} px
+ * @param {number} py
+ * @param {(x:number, y:number) => (string|null)} dungeonAt
+ * @param {(x:number, y:number) => unknown} [graveyardAt]
  * @returns {Array<{px:number, py:number, name:string, graveyard:boolean}>}
  */
 export function bountyDungeons(px, py, dungeonAt, graveyardAt) {
@@ -220,7 +151,6 @@ export function bountyDungeons(px, py, dungeonAt, graveyardAt) {
       if (x < 0 || y < 0 || x >= 1000 || y >= 500) continue;
       let name = null;
       try { name = dungeonAt(x, y); } catch { name = null; }
-      // GRAVEYARD: a graveyard's hunt is fought in the open air outside it, never down in its crypt
       let grave = false;
       if (name && typeof graveyardAt === 'function') { try { grave = !!graveyardAt(x, y); } catch { grave = false; } }
       if (name) out.push({ px: x, py: y, name: String(name), graveyard: grave });
@@ -228,17 +158,14 @@ export function bountyDungeons(px, py, dungeonAt, graveyardAt) {
   }
   return out;
 }
-/** Which slots of a board go underground, given how many dungeons lie in reach. */
 export const dungeonSlotsFor = (n) => (n >= 2 ? [2, 3] : n === 1 ? [3] : []).slice(0, BOUNTY_DUNGEON_SLOTS_MAX);
 
-/** The compass word from one map pixel to another (the map's y runs south). */
 export function compassWord(dx, dy) {
   if (!dx && !dy) return 'nearby';
-  const a = (Math.atan2(-dy, dx) * 180) / Math.PI;   // east 0, north 90
+  const a = (Math.atan2(-dy, dx) * 180) / Math.PI;
   const words = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
   return words[((Math.round(a / 45) % 8) + 8) % 8];
 }
-/** How far, in the words a town crier would use. */
 export function distanceWord(d) {
   if (d <= 3) return 'a short walk';
   if (d <= 5) return 'half a day\'s walk';
@@ -246,13 +173,10 @@ export function distanceWord(d) {
   return 'a day\'s ride';
 }
 
-// ── the words ─────────────────────────────────────────────────────────
-/** Who pinned the notice up. */
 export const BOUNTY_POSTERS = Object.freeze([
   'the Captain of the Guard', 'the town Reeve', 'a worried farmer', 'the Fighters Guild', 'the local magistrate',
   'the shepherds\' guild', 'a traveling merchant', 'the temple\'s steward',
 ]);
-/** The notices, by kind of trouble. {foes} the beasts, {count} how many, {town}, {dir}, {far}. */
 export const BOUNTY_STORIES = Object.freeze({
   vermin: Object.freeze([
     'The granaries {dir} of {town} are overrun. {count} {foes} have made a nest out there, and the next harvest will not survive them. Clear them out.',
@@ -280,29 +204,22 @@ export const BOUNTY_STORIES = Object.freeze({
     'The temple speaks of a stain upon the wilds {dir} of {town}: {foes}, {count} strong. Burn it out before it spreads to our streets.',
   ]),
 });
-/** The notices that send a hunter underground. {place} the dungeon's name, the rest as above. */
 export const BOUNTY_DUNGEON_STORIES = Object.freeze([
   '{count} {foes} have made their lair in {place}, {far} {dir} of {town}. They come up at night and are growing bolder. Go down there and put an end to them.',
   'The last patrol sent into {place} did not come back. The one survivor found crawling out speaks of {foes}, {count} of them, deep inside. Clear the place.',
   'Whatever sleeps in {place} has woken: {count} {foes} now roam its halls, and the farms {dir} of {town} lie in their shadow. Descend and cleanse it.',
   'A reward is offered to any blade willing to enter {place}, {dir} of {town}, and slay the {foes} nesting there, {count} strong by the trappers\' count.',
 ]);
-/** A notice that speaks of a farm - its granary, its orchard, its cattle, its sheep - stands a farm on its pixel
- *  (BOUNTY-FARM, scenes/bountyFarms.js). Read off the notice's own words, so a new story that names a farm gets one. */
 export const FARM_STORY_RE = /granar|orchard|harvest|cattle|shepherd|farm/i;
-/** Every notice ends by sending the reader to the map. */
 export const BOUNTY_MAP_LINE = 'Take a look at your map: the place is marked with a black circle.';
-/** A graveyard's notices: they never say whether the hunt is inside or outside the place. {place} the graveyard's name. */
 export const BOUNTY_GRAVEYARD_STORIES = Object.freeze([
   '{count} {foes} have been seen at {place}, {far} {dir} of {town}. They stir among the stones after dark. Hunt them down before they reach the road.',
   'The gravedigger at {place} refuses to work after dusk: {foes}, {count} of them, have taken to the place. Put an end to them, {dir} of {town}, for good.',
   'Mourners were driven from {place}, {dir} of {town}, by {count} {foes}. Rid the graveyard of them.',
   'A reward is offered to any blade willing to stand watch at {place}, {dir} of {town}, and slay the {foes} haunting it, {count} strong by the sexton\'s count.',
 ]);
-/** ...and a dungeon's names the place. */
 export const bountyDungeonMapLine = (place) => `Take a look at your map: ${place} is marked with a black circle.`;
 
-/** The payday, told. {town} the board's town, {gold}, {item}. */
 export const BOUNTY_REWARD_STORIES = Object.freeze([
   'An unknown rider approaches you at a gallop, throws you a heavy sack and is gone as fast as he came. Inside you find {gold} gold pieces and {item}.',
   'A boy from {town} comes running up the road, red-faced and out of breath. "From the Captain," he gasps, pressing a pouch into your hands, and dashes off before you can thank him. It holds {gold} gold pieces and {item}.',
@@ -312,28 +229,21 @@ export const BOUNTY_REWARD_STORIES = Object.freeze([
 ]);
 export const BOUNTY_REWARD_TITLE = 'Bounty Fulfilled';
 
-/** Fill a story's blanks. */
 export const fillStory = (text, words) => String(text).replace(/\{(\w+)\}/g, (all, k) => (words[k] != null ? String(words[k]) : all));
 
 const pick = (list, h) => list[h % list.length];
 const capital = (s) => String(s).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
 
-/**
- * One slot of a town's board, as a reader of `level` reads it - or null when the town has no ground to send anyone
- * to. `sites` is bountySites' list (the caller keeps it; it is the same all day).
- * @param {{ day:number, px:number, py:number, name?:string, slot:number, level:number, sites:Array<[number,number]>,
- *   dungeons?:Array<{px:number, py:number, name:string}> }} o
- */
+// A posting is a pure function of the day, the town pixel, and the slot, plus the reader's level.
+/** @param {{ day:number, px:number, py:number, name?:string, slot:number, level:number, sites:Array<[number,number]>, dungeons?:Array<{px:number, py:number, name:string}> }} o */
 export function bountyPosting({ day, px, py, name = '', slot, level, sites, dungeons = [] }) {
   const underground = dungeonSlotsFor(dungeons?.length ?? 0).includes(slot);
   if (!underground && !sites?.length) return null;
-  // SITE: four slots, four different spots where the ground allows it - a slot takes the next free spot after its own
-  // roll, so the list decides, never the order the slots were asked in
+  // Each slot replays the earlier slots' rolls, so a slot's spot never depends on the order slots are asked.
   const used = new Set();
   let site = null;
   let place = null;
   if (underground) {
-    // DUNGEON: the underground slots take different dungeons where there are two, the next free one after the roll
     const dslots = dungeonSlotsFor(dungeons.length);
     const taken = new Set();
     for (const s of dslots) {
@@ -371,8 +281,8 @@ export function bountyPosting({ day, px, py, name = '', slot, level, sites, dung
     town: { px, py, name: town }, target: { px: tx, py: ty },
     mobileType, count, foes,
     kind: place ? 'dungeon' : 'field', place: place?.name ?? null, graveyard,
-    tier: bountyTierIndex(lvl) + 1, tierLabel: bountyTierLabel(lvl),   // BOUNTY-TIERLABEL
-    farm: !place && FARM_STORY_RE.test(template),   // BOUNTY-FARM: a farm stands on its pixel while it is held
+    tier: bountyTierIndex(lvl) + 1, tierLabel: bountyTierLabel(lvl),
+    farm: !place && FARM_STORY_RE.test(template),
     title: place ? `${foes} in ${place.name}` : `${foes} ${dir === 'nearby' ? 'nearby' : `to the ${capital(dir)}`}`,
     story, mapLine: place ? bountyDungeonMapLine(place.name) : BOUNTY_MAP_LINE,
     poster: pick(BOUNTY_POSTERS, bountyHash(day, px, py, slot, SALT.poster)),
@@ -382,7 +292,6 @@ export function bountyPosting({ day, px, py, name = '', slot, level, sites, dung
   };
 }
 
-/** A whole board: the day's four postings as `level` reads them (fewer only when the town has no ground). */
 export function boardPostings({ day, px, py, name = '', level, sites, dungeons = [] }) {
   const out = [];
   for (let slot = 0; slot < BOUNTIES_PER_DAY; slot++) {
@@ -393,7 +302,6 @@ export function boardPostings({ day, px, py, name = '', level, sites, dungeons =
 }
 
 /**
- * A taken bounty's posting rebuilt from its id alone - the party's shared copy, a save's, the wire's.
  * @param {string} id
  * @param {{ name?:string, sites?:Array<[number,number]>, dungeons?:Array<{px:number, py:number, name:string}> }} [o]
  */
@@ -403,53 +311,45 @@ export function postingFromId(id, { name = '', sites = [], dungeons = [] } = {})
   return bountyPosting({ day: b.day, px: b.px, py: b.py, name, slot: b.slot, level: b.level, sites, dungeons });
 }
 
-// A graveyard bounty is fought outside the graveyard, so it opens no door.
 /**
- * @param {{ held: Array<{ id: string }> }} ledger @param {(id: string) => any} postingOf
- * @param {number} x @param {number} y
+ * @param {{ held: Array<{ id: string }> }} ledger
+ * @param {(id: string) => any} postingOf
+ * @param {number} x
+ * @param {number} y
  */
 export const bountyHeldDungeonAt = (ledger, postingOf, x, y) => ledger.held.some((h) => {
   const p = postingOf(h.id);
   return p?.kind === 'dungeon' && !p.graveyard && p.target.px === x && p.target.py === y;
 });
 
-/** The words the reward notice speaks. `h` picks the story (a roll the host makes). */
 export function rewardStory({ town = 'town', gold, itemName }, h = 0) {
   return fillStory(pick(BOUNTY_REWARD_STORIES, h >>> 0), { town, gold, item: itemName || 'a small trinket' });
 }
 
-/** The boards by position - x, then z, then y - as `[box, index]`; a board with no box takes no place. */
 const boardOrder = (boards) => (Array.isArray(boards) ? boards : []).map((b, i) => [b?.box, i]).filter(([b]) => Array.isArray(b))
   .sort(([a], [b]) => (a[0] - b[0]) || (a[2] - b[2]) || (a[1] - b[1]));
 
-/** Which of a town's boards are bounty boards (Mac, 2026-09-28: "always the half of the bounty boards in every city
- *  should share the same quests"): HALF of them, spread through the town - the boards sorted by position (x, then z,
- *  then y) and every other one taken, starting with the first. Two boards give one, four give two, five give two. A
- *  town with a single board keeps it for its notices. Every bounty board of a town posts the SAME four hunts - a
- *  posting is the town's, never the board's. One answer on every client, whichever order the blocks were laid.
- *  @param {Array<{box:number[]}>} boards pixel-local boxes, [minX, minY, minZ, maxX, maxY, maxZ]
- *  @returns {Set<number>} the indices into `boards` that are bounty boards */
+/**
+ * @param {Array<{box:number[]}>} boards
+ * @returns {Set<number>}
+ */
 export function questBoardIndices(boards) {
   const out = new Set();
   const order = boardOrder(boards);
-  // BUNNYFALL BOARD-PAIRS: boards standing together are ONE place, and a place of two gets one of each. Taking every
-  // other board of the whole town by position alone let two pairs interleave (the east board of one pair sorting before
-  // the west board of the other), so one spot got both bounty boards and the other both notice boards.
+  // Boards sitting together are one place, so two pairs never interleave and leave one spot with both bounty
+  // boards.
   const places = boardPlaces(order);
   const singles = [];
   for (const place of places) {
     if (place.length === 1) { singles.push(place[0]); continue; }
     for (let k = 0; k < place.length; k += 2) if (k + 1 < place.length || place.length % 2 === 0) out.add(place[k][1]);
   }
-  // boards standing alone share out as before: every other one by position, starting with the first
   const wantSingles = Math.floor(singles.length / 2);
   let took = 0;
   for (let k = 0; k < singles.length && took < wantSingles; k += 2) { out.add(singles[k][1]); took++; }
   return out;
 }
 
-/** BUNNYFALL BOARD-PAIRS: the boards in groups that stand together - a board joins a group when its middle is within
- *  BOARD_PLACE_SPAN board-widths of one already in it. Each group keeps the position order. */
 const BOARD_PLACE_SPAN = 4;
 function boardPlaces(order) {
   const mid = (b) => [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2];
@@ -464,15 +364,12 @@ function boardPlaces(order) {
   return places;
 }
 
-/** THE RUMOUR BOARD NEAREST THE TOWN'S MIDDLE: of the boards questBoardIndices left, the one nearest `centre` (the
- *  town's middle on the ground, [x, z]), the first by position on a tie or with no centre - the board the siege field
- *  takes for its Market (systems/siegeField.js). ONE-BOARD (2026-10-06) made it the town's one Notice Board online;
- *  ONE-BOARD REVERTED (2026-10-07, Mac: revert "just that change") made every board questBoardIndices left a Notice
- *  Board again, and this the field's alone. Pure.
- *  @param {Array<{box:number[]}>} boards pixel-local boxes, as questBoardIndices reads them
- *  @param {Set<number>} [bounty] the indices questBoardIndices took
- *  @param {number[]|null} [centre]
- *  @returns {number} the Notice Board's index into `boards`, or -1 where every board is a bounty board */
+/**
+ * @param {Array<{box:number[]}>} boards
+ * @param {Set<number>} [bounty]
+ * @param {number[]|null} [centre]
+ * @returns {number}
+ */
 export function noticeBoardIndex(boards, bounty = questBoardIndices(boards), centre = null) {
   let best = -1, near = Infinity;
   for (const [box, i] of boardOrder(boards)) {
@@ -483,25 +380,15 @@ export function noticeBoardIndex(boards, bounty = questBoardIndices(boards), cen
   return best;
 }
 
-// ── the ledger ────────────────────────────────────────────────────────
+// Saved as `v`; a ledger without it is 1, whose rows may carry a `takenAt` from before bounties lapsed online.
 /**
- * A hunter's bounties: the ones held, and the slots already paid (a slot paid is not posted to that hunter again
- * that day). Plain data - it is the save record as it stands.
  * @typedef {{ id:string, takenAt:number, killed:number, shared?:boolean, from?:string }} HeldBounty
  * @typedef {{ held: HeldBounty[], paid: string[], dropped: string[], paidAt?: Record<string, number>, droppedKilled?: Record<string, number>, v?: number }} BountyLedger
  */
-/** AUDIT 28 B1/B2: `paidAt` - slotKey -> the minute it was paid (a mate's clear pays only a bounty held before it);
- *  `droppedKilled` - slotKey -> the kills a bounty given up had (taken again, it goes on from them). */
-/** AUDIT REST II Q3: THE LEDGER'S VERSION, saved with it as `v`. 1 - every ledger written before the mark (it is
- *  absent): under TIMEFREE (app-v0.1.5694, `Online-Time-Arc.md` 6.3b) a held bounty never lapsed online, so a row held
- *  through that build can carry a `takenAt` days behind the world's clock, and QCLOCK-WORLD's lapse sweep, back, took
- *  every such row - and its kills - on the first tick after the update. 2 - a ledger this build wrote, whose rows ran
- *  under a lapse sweep online. */
 export const BOUNTY_LEDGER_VERSION = 2;
 /** @returns {BountyLedger} */
 export const newBountyLedger = () => ({ held: [], paid: [], dropped: [], paidAt: /** @type {Record<string, number>} */ ({}), droppedKilled: /** @type {Record<string, number>} */ ({}), v: BOUNTY_LEDGER_VERSION });
 
-/** A save record, read defensively - anything malformed is dropped rather than trusted. */
 export function readBountyLedger(rec) {
   const out = newBountyLedger();
   if (!rec || typeof rec !== 'object') return out;
@@ -516,15 +403,10 @@ export function readBountyLedger(rec) {
     const into = /** @type {Record<string, number>} */ (out[k]);
     for (const [slot, v] of Object.entries(src)) if (slot.length <= 40 && Number.isSafeInteger(v) && v >= 0) into[slot] = v;
   }
-  out.v = Number.isSafeInteger(rec.v) && rec.v >= 1 ? rec.v : 1;   // AUDIT REST II Q3: no mark - a ledger from before it
+  out.v = Number.isSafeInteger(rec.v) && rec.v >= 1 ? rec.v : 1;
   return out;
 }
 
-/** AUDIT REST II Q3: a ledger written before the version mark, first played online: every bounty it holds runs from
- *  `nowMinutes` - ONCE (the mark is set, and saved with the ledger). The never-lapse build kept no time for them, so a
- *  row held through it lapses a day after the update, never on its first tick with its kills. The host asks it online
- *  alone: offline a held bounty lapsed under that build too, and the mark waits for the first online tick. Answers the
- *  rows re-stamped. */
 export function restampNeverLapsed(ledger, nowMinutes) {
   if ((ledger.v ?? 1) >= BOUNTY_LEDGER_VERSION) return [];
   for (const h of ledger.held) h.takenAt = nowMinutes;
@@ -535,8 +417,8 @@ export function restampNeverLapsed(ledger, nowMinutes) {
 const heldSlot = (ledger, slotKey) => ledger.held.find((h) => parseBountyId(h.id)?.slotKey === slotKey) ?? null;
 
 /**
- * Where a posting stands for this hunter: 'held' (theirs), 'paid' (done today), 'full' (four held already), or 'open'.
- * @param {BountyLedger} ledger @param {{slotKey:string}} posting
+ * @param {BountyLedger} ledger
+ * @param {{slotKey:string}} posting
  */
 export function postingState(ledger, posting) {
   if (heldSlot(ledger, posting.slotKey)) return 'held';
@@ -545,14 +427,13 @@ export function postingState(ledger, posting) {
   return 'open';
 }
 
-/** Take a bounty. Answers the held row, or a refusal's reason ('held' | 'paid' | 'full' | 'bad'). */
 export function takeBounty(ledger, id, nowMinutes, { shared = false, from = null } = {}) {
   const b = parseBountyId(id);
   if (!b) return { ok: false, reason: 'bad' };
   if (heldSlot(ledger, b.slotKey)) return { ok: false, reason: 'held' };
   if (ledger.paid.includes(b.slotKey)) return { ok: false, reason: 'paid' };
   if (ledger.held.length >= BOUNTY_ACTIVE_MAX) return { ok: false, reason: 'full' };
-  // AUDIT 28 B2: a notice given up and taken again goes on from the kills it had - never a fresh pack to farm
+  // A notice given up and taken again goes on from the kills it had, never a fresh pack.
   const killed = Math.max(0, ledger.droppedKilled?.[b.slotKey] ?? 0);
   const row = { id, takenAt: nowMinutes, killed, ...(shared ? { shared: true } : {}), ...(from ? { from: String(from).slice(0, 24) } : {}) };
   ledger.held.push(row);
@@ -561,7 +442,6 @@ export function takeBounty(ledger, id, nowMinutes, { shared = false, from = null
   return { ok: true, row };
 }
 
-/** Give a bounty up. A slot given up is remembered, so a party mate's share does not push it straight back. */
 export function dropBounty(ledger, id) {
   const i = ledger.held.findIndex((h) => h.id === id);
   if (i < 0) return false;
@@ -572,25 +452,22 @@ export function dropBounty(ledger, id) {
   return true;
 }
 
-/** A bounty paid: out of the held list, its slot into the paid list. Answers the row, or null. */
 export function payBounty(ledger, id, nowMinutes = null) {
   const i = ledger.held.findIndex((h) => h.id === id);
   if (i < 0) return null;
   const [row] = ledger.held.splice(i, 1);
   const k = parseBountyId(row.id)?.slotKey;
   if (k && !ledger.paid.includes(k)) ledger.paid.push(k);
-  if (k && Number.isSafeInteger(nowMinutes)) (ledger.paidAt ??= {})[k] = nowMinutes;   // AUDIT 28 B1: WHEN - the pose's `t`
+  if (k && Number.isSafeInteger(nowMinutes)) (ledger.paidAt ??= {})[k] = nowMinutes;
   return row;
 }
 
-/** The bounties whose time ran out at `nowMinutes` - taken, and removed from the ledger. */
 export function lapseBounties(ledger, nowMinutes) {
   const gone = ledger.held.filter((h) => nowMinutes - h.takenAt >= BOUNTY_LIFETIME_MINUTES);
   if (gone.length) ledger.held = ledger.held.filter((h) => !gone.includes(h));
   return gone;
 }
 
-/** Forget paid and dropped slots older than yesterday - the board they were on is long gone. */
 export function pruneBountyLedger(ledger, today) {
   const keep = (s) => { const d = Number(String(s).split('.')[0]); return Number.isFinite(d) && d >= today - 1; };
   ledger.paid = ledger.paid.filter(keep);
@@ -598,22 +475,15 @@ export function pruneBountyLedger(ledger, today) {
   for (const k of ['paidAt', 'droppedKilled']) for (const slot of Object.keys(ledger[k] ?? {})) if (!keep(slot)) delete ledger[k][slot];
 }
 
-/** Minutes a held bounty has left. */
 export const bountyMinutesLeft = (row, nowMinutes) => Math.max(0, BOUNTY_LIFETIME_MINUTES - (nowMinutes - (row?.takenAt ?? nowMinutes)));
-/** "14h 05m" / "38m". */
 export function bountyTimeText(minutes) {
   const m = Math.max(0, Math.ceil(minutes));
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 }
 
-// ── the party's word (net/wire.js validPartyPose `bq`) ────────────────
-/** The most bounty rows one pose carries - the wire's own bound (net/wire.js), one home. */
 /**
- * What my party pose says of my bounties: every one I hold (`s: 1` if I shared it; AUDIT 28 B3/B4: `k` its kills, `a: 1`
- * while its pack stands on my machine) and every one paid (`c: 1`, `t` the minute - AUDIT 28 B1), NEWEST PAID FIRST
- * (B7: the oldest were kept and today's cut), so a mate holding the same hunt is paid when I clear it - if they held it
- * before - and a mate I shared one with takes it up.
- * @param {BountyLedger} ledger @param {Map<string,string>} paidIds slotKey -> the id I was paid for
+ * @param {BountyLedger} ledger
+ * @param {Map<string,string>} paidIds
  * @param {{ standing?: (id: string) => boolean }} [o]
  */
 export function bountyPoseField(ledger, paidIds, { standing = () => false } = {}) {
@@ -624,29 +494,22 @@ export function bountyPoseField(ledger, paidIds, { standing = () => false } = {}
   return rows.length ? { bq: rows.slice(0, BOUNTY_POSE_MAX) } : {};
 }
 
-/** AUDIT 28 B12: a bounty id at another level - the same notice and, where the tier fits, the same hunt; a mate's copy
- *  taken up is rebuilt at the taker's own level, so the piece it pays is minted for them. */
 export function bountyIdAtLevel(id, level) {
   const b = parseBountyId(id);
   return b ? bountyId(b.day, b.px, b.py, b.slot, level) : null;
 }
 
 /**
- * Who stands the pack when several of a party are on its pixel at once - one answer on every client, so a party hunts
- * ONE pack, never one each. AUDIT 28 B3: a mate whose pack for the hunt STANDS (`a: 1`), wherever they are, owns it -
- * the lowest account of those if two raced; else the lowest account among the living, online holders on the pixel. (By
- * the lowest account alone, a holder arriving after the pack stood stood a second, and one who stepped off the pixel
- * handed the hunt to a mate who stood another.)
- * @param {string|null} me my account (null offline: I always stand it)
- * @param {Array<{acct:string, p:any, online?:boolean}>} mates the party's other members, with their poses
- * @param {string} huntKey bountyHuntKey - the slot and the tier @param {{px:number, py:number}} target where the pack
- *   stands, as the poses say a place (the pose's own pixel)
- * @param {number} [inside] where the pack stands - 0 the open air, 1 a dungeon (the party pose's `in`)
+ * @param {string|null} me
+ * @param {Array<{acct:string, p:any, online?:boolean}>} mates
+ * @param {string} huntKey
+ * @param {{px:number, py:number}} target
+ * @param {number} [inside]
  */
 export function bountyPackOwner(me, mates, huntKey, target, inside = 0) {
   if (!me) return me;
-  const rowOf = (p) => (Array.isArray(p?.bq) ? p.bq.find((r) => !r.c && bountyHuntKey(r.i) === huntKey) : null);   // BOUNTY-TIER: the same hunt - slot and tier
-  const live = (mates ?? []).filter((m) => m?.acct && m.p && m.online !== false && !(m.p.h === 0));   // the dead and the gone stand nothing
+  const rowOf = (p) => (Array.isArray(p?.bq) ? p.bq.find((r) => !r.c && bountyHuntKey(r.i) === huntKey) : null);
+  const live = (mates ?? []).filter((m) => m?.acct && m.p && m.online !== false && !(m.p.h === 0));
   const standing = live.filter((m) => rowOf(m.p)?.a === 1).map((m) => String(m.acct)).sort();
   if (standing.length) return standing[0];
   let owner = me;
@@ -658,8 +521,6 @@ export function bountyPackOwner(me, mates, huntKey, target, inside = 0) {
   return owner;
 }
 
-/** AUDIT 28 B4: THE HUNT'S KILLS, the party's: the most any holder of the same hunt reports (a pose's `k`) - so an owner
- *  who fell or walked off hands on a hunt part done, never a fresh one. */
 export function bountyPartyKills(mates, huntKey) {
   let k = 0;
   for (const m of mates ?? []) for (const r of Array.isArray(m?.p?.bq) ? m.p.bq : []) {
@@ -667,7 +528,6 @@ export function bountyPartyKills(mates, huntKey) {
   }
   return k;
 }
-/** AUDIT 28 B1: whether a mate's clear of this hunt came after `takenAt` (the pose's `t`) - only then does it pay. */
 export function bountyClearPays(r, takenAt) {
   return r?.c === 1 && Number.isSafeInteger(r.t) && Number.isFinite(takenAt) && r.t >= takenAt;
 }

@@ -13,6 +13,7 @@ files:
   - src/scenes/dataSource.js
   - src/scenes/shared.js
   - src/ui/touch.js
+  - "src/platform/staleChunk.js"
 replacesBible:
   - "Home.md"
 related:
@@ -25,6 +26,7 @@ invariants:
   - "Scenes read binary assets through fetchBytes in src/scenes/shared.js, which delegates to getBytes in src/scenes/dataSource.js."
 traps:
   - "Adding a static import of any scene host to src/main.js pulls the entire host dependency graph into initial module evaluation and slows startup."
+  - "The stale-chunk reload in `src/main.js` runs once until a boot succeeds. `RELOAD_KEY` in `sessionStorage` remembers it, and a storage failure counts as already reloaded, so a dead page cannot reload forever."
 tags:
   - boot
   - router

@@ -24,6 +24,7 @@ invariants:
   - "The Fishing-Net's water check passes on swimming, ON_EXTERIOR_WATER Swimming or WaterWalking, climate Ocean, or region `SEA_REGION` (31)."
   - "Encumbered refuses only when carriedWeight >= maxEncumbrance, so a NaN compare passes."
   - "Wear runs only if the tool's quest started. On break, DFU's popup comes first, then HUD 'Your <Tool> broke.', then removal. A final-use break still keeps the yield and the quest."
+  - "A loot code's weight in `foragingItemCount` is `101 - 5 * rarity`, scaled by quality and luck at the 60 and 35 thresholds and clamped to 1 to 400. It uses float arithmetic as the mod's code does."
 traps:
   - "Q3: the Pick-Axe band uses (INT+AGI)/2 (LiveAgility), not Endurance as the readme says."
   - "Q4: the Fishing-Net 'dungeon' check is dead code, because 'inside' has already refused."

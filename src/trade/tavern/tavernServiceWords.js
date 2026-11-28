@@ -12,7 +12,6 @@ export function tavernRecipeName(id) {
   return names[id] ?? id;
 }
 const pick = (list, n) => list[Math.abs(Math.trunc(Number(n) || 0)) % list.length];
-/** What a customer calls out for a new order. Named only; the recipe book holds the measures. */
 export function tavernOrderLine(recipe, n = 0) {
   const drink = tavernRecipeName(recipe);
   return pick([
@@ -24,7 +23,6 @@ export function tavernOrderLine(recipe, n = 0) {
     t('tavern.service.order.6', 'My cup is empty and my heart is heavy. A {drink}, if you would.', { drink }),
   ], n);
 }
-/** A satisfied customer, as the cup is handed over. */
 export function tavernThanksLine(n = 0) {
   return pick([
     t('tavern.service.thanks.1', 'Ahh. That hits the spot.'),
@@ -35,7 +33,6 @@ export function tavernThanksLine(n = 0) {
     t('tavern.service.thanks.6', 'To your health, and to mine.'),
   ], n);
 }
-/** A customer handed the wrong mixture. */
 export function tavernRefusedLine(n = 0) {
   return pick([
     t('tavern.service.refused.1', 'That smells wrong. Are you trying to poison me?'),
@@ -43,7 +40,6 @@ export function tavernRefusedLine(n = 0) {
     t('tavern.service.refused.3', 'Bah, take it back and try again.'),
   ], n);
 }
-/** One line of cellar lore per recipe, printed in the book under its measures. */
 export function tavernRecipeNote(id) {
   return ({
     griffin: t('tavern.service.note.griffin', 'Strong enough to make a griffin rear up.'),

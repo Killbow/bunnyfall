@@ -1,19 +1,21 @@
 // @ts-check
 import { decodePng } from '../render/textureReplacement.js';
-import { APP_ROOT } from '../platform/appRoot.js';   // the page is /play/: a bare ./art/ path asks the wrong folder (appRoot.js)
+// The page is /play/, so a bare ./art/ path asks the wrong folder; see appRoot.js.
+import { APP_ROOT } from '../platform/appRoot.js';
 import { toColor32 } from '../formats/color32Order.js';
 import { isChildNPCTexture } from '../characters/staticNpc.js';
 
-// User-supplied artwork, in the requested guild order. Dedicated texture keys never replace an ARENA2 record.
+// Dedicated texture keys never replace an ARENA2 record.
 export const GUILD_CLERK_ART = Object.freeze({ ...Object.fromEntries([
   'fighters','mages','adventurers','bards','cartographers','merchants','hunters','apothecaries','artisans',
 ].map((key,index)=>[key,Object.freeze({key,url:`./art/guild-clerks/${key}.png`,archive:38320+index})])),
-  // MAGICAL TAVERNS: Nyx, keeping the shared hall's bar (scenes/magicTavernRoom.js); a head over the townsfolk, as at her camp
   nyx: Object.freeze({ key: 'nyx', url: './art/bunnyfall-npcs/nyx.png', archive: 38329, h: 2.15 }),
 });
 
-/** Guild service clerks use their guild art; other residents retain their own appearance.
- * @param {any[]} people @param {(pn:any)=>string|null} [nativeKey] */
+/**
+ * @param {any[]} people
+ * @param {(pn:any)=>string|null} [nativeKey]
+ */
 export function markGuildClerkArt(people, nativeKey = () => null) {
   for(const pn of people){
     const key=pn.bunnyClerk ?? nativeKey(pn);
@@ -22,7 +24,6 @@ export function markGuildClerkArt(people, nativeKey = () => null) {
   }
 }
 
-/** Ignore only transparent canvas padding, keeping every painted pixel and the original PNG unchanged. */
 export function clerkRaster(image) {
   const {width,height,data}=image;let left=width,top=height,right=-1,bottom=-1;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
@@ -40,7 +41,6 @@ export function loadGuildClerkArt(key) {
   return pictures.get(key);
 }
 
-/** Stand through the normal billboard renderer, with the same late-load/hide protection as other interior people. */
 export async function standGuildClerkArt(pn, renderer, batches, canStand) {
   const art=GUILD_CLERK_ART[pn.guildClerkArt];if(!art)return false;
   const picture=await loadGuildClerkArt(art.key);

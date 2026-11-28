@@ -1,6 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-07): skins.html - a player's custom paperdolls: upload, status, wear, delete. The session is the one the
-// game keeps in this browser (net/accountClient.js storedSession); with none, the page says to sign in to the game first.
 import { storedSession, serviceBase } from '../net/accountClient.js';
 import { mountSkinsPanel } from '../ui/skinsPanel.js';
 

@@ -39,6 +39,7 @@ invariants:
 traps:
   - "Always read `ACCOUNT_VERSION` (`server-account/src/service.js`) and `RELAY_VERSION` (`src/net/wire.js`) live rather than hardcoding historical version tags."
   - "Absent boss-fight contributors retire after `ABSENT_RETIRE_MS = 30` s (`src/net/gateBrain.js`) and restore at current boss HP share upon landing a fresh blow."
+  - "Unlike Daggerfall Unity, the frame cap holds under VSync (`frameCapFps` in `src/platform/frameCap.js`). Off holds at `LIFTED_OFF_FPS` only where the desktop shell lifted the wait at launch (`installFramePacer`)."
 dfu: []
 tags:
   - "ledger-law"

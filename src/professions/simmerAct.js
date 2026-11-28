@@ -1,15 +1,12 @@
 // @ts-check
-// BUNNYFALL PROVISIONING: THE SIMMER - the pot's and the cauldron's minigame (docs/PROVISIONING.md). The heat drifts on its
-// own and falls when let alone; holding raises it. A band marks the right heat and wanders slowly. Every moment in the
-// band fills the meter; boiling over or going cold drains it. About twenty seconds; the meter at the end is the make's
-// `simmer` (0..1). Pure: `tick(dt, holding)` moves it, `report()` says how it went. The page draws it.
+// The simmer minigame: tick(dt, holding) moves it, and the meter at the end is the make's `simmer` (0..1).
 
 export const SIMMER = Object.freeze({
   seconds: 20,
-  rise: 0.55, fall: 0.32,        // heat a second, held and let go (0..1 the gauge)
-  drift: 0.18,                   // the pot's own wander, a second
-  band: 0.2, bandMin: 0.12,      // the band's width, narrower as the rank's pot runs hotter
-  fill: 0.03, drain: 0.05,       // the meter a second in the band (full in about 14 s of 20), and off it at the edges
+  rise: 0.55, fall: 0.32,
+  drift: 0.18,
+  band: 0.2, bandMin: 0.12,
+  fill: 0.03, drain: 0.05,
 });
 
 /** @param {{ rank?: number, rand?: () => number }} [o] */
