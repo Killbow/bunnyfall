@@ -6,7 +6,8 @@ import { PREVIEW_THRUST } from './milestones.js';
 import { overreachOpen, windupHolds } from '../../ai/tactics.js';
 import { healthShare } from '../healthShare.js';
 import { clampFatigue, FATIGUE_MULTIPLIER } from '../../characters/statMods.js';
-import { WEAPONS } from '../../characters/weapons.js';
+import { SKILLS } from '../../characters/skills.js';
+import { weaponSkillUsed } from '../../characters/weapons.js';
 
 const edgeRituals = new WeakMap();
 const openings = new WeakMap();
@@ -77,7 +78,7 @@ export function stepEdgeRitual(entity, dt) {
 }
 
 export function applyEdgeRitual(entity, weapon, foe, damage) {
-  if (!(damage > 0) || weapon?.templateIndex !== WEAPONS.Tanto) return damage;
+  if (!(damage > 0) || weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return damage;
   const ritual = edgeRituals.get(entity);
   if (!ritual || !localAbilityActor(entity, ritual.load) || !abilityMayStrike(foe)) return damage;
   if (--ritual.strikes === 0) clearEdgeRitual(entity);

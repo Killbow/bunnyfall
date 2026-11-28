@@ -85,6 +85,7 @@ function startMelee(chain, { rig, tc, entity }) {
     const lock = (struck && flatTo(feet, struck) - 0.5 <= stage.rangeM + AUTOAIM.meleeSlackM ? struck : null)
       ?? autoaimFoe(cam, tc.collider, stage.rangeM + AUTOAIM.meleeSlackM);
     if (lock) {
+      if (chain.target) chain.target = lock.entity;
       yaw = yawToward(feet, lock);
       tc.door?.face?.(lock.ai.feet, feet);
       reach = lockedReach(cam, lock, stage.rangeM);
@@ -276,7 +277,8 @@ function release(cast, ctx) {
         magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1,
       }),
     }));
-    door.castOnPlayer({ name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
+    const icon = effects.some(effect => effect.type === 35) ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
+    door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
       { placement, companionRange: effects[0].companionRange });
   };
   if (delivery.kind === 'self') {

@@ -424,7 +424,7 @@ test('all 30 combinations unlock and release on every eligible weapon, including
   }
 });
 
-test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging Tanto strikes', (t) => {
+test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging short-blade strikes', (t) => {
   offline(t);
   for (const crouching of [false, true]) {
     const { entity, pw, frame, tc } = fighter(114, SKILLS.ShortBlade, 50);
@@ -435,8 +435,8 @@ test('Tanto picks its Edge Ritual rider on release and applies each rider only t
     for (let i = 0; i < 10; i++) frame();
     const fatigue = entity.fatigue;
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 0), 0);
-    assert.equal(applyEdgeRitual(entity, { templateIndex: 113 }, foe, 40), 40);
-    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), crouching ? 40 : 50);
+    assert.equal(applyEdgeRitual(entity, { templateIndex: 120 }, foe, 40), 40);
+    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, i === 1 ? { templateIndex: 113 } : pw.weapon, foe, 40), crouching ? 40 : 50);
     assert.equal(entity.fatigue - fatigue, crouching ? 384 : 0);
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), 40);
   }
