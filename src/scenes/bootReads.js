@@ -1,7 +1,3 @@
-// Boot steps that world.js calls. Before the realm join, they start compiling the world programs and reading the game
-// data that does not need the join. They also queue the menu code fetch for after the first frame and end the boot
-// plate on the first drawn frame. A read that fails rejects only where the boot awaits it. Each startBootReads call
-// replaces the previous boot's reads.
 import { fetchBytes } from './shared.js';
 import { loadQuestPack } from '../systems/quest/questData.js';
 import { loadModRoads } from '../world/roadsProducer.js';

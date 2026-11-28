@@ -1,6 +1,5 @@
 // @ts-check
-// The interior and dungeon frame's per-draw loops (scenes/worldModes.js frame). Their variables live here so the
-// frame stays within the size and register ceilings in tools/worldBudget.json.
+// The interior and dungeon frame loops live here to keep the frame within the ceilings in tools/worldBudget.json.
 import { shardMatrix } from '../world/deadlandsLand.js';
 import { slabMatrix } from '../world/gateArena.js';
 import { NO_XA } from '../worldEvents/gateStand.js';
@@ -28,7 +27,6 @@ export function turnInteriorRotors(renderer, ctx, held, dt) {
   for (const r of ctx.rotors) {
     if (!held) advanceMachinery(r.state, dt, r.child);
     renderer.drawMesh(r.gpu, mountMachineryChild(r.parent, r.child, r.state.angle), ctx.texRemap);
-    // Only the gear hums (the roller's script adds no sound source). Retried until the audio context is up.
     if (r.child.loopsSound && !r.hum) r.hum = audio.loop3d(MILL_SOUND.clip, machineryChildPos(r.parent, r.child), MILL_SOUND.volume, MILL_SOUND);
   }
 }

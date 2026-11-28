@@ -1,8 +1,4 @@
 // @ts-check
-// BARDS' GUILD SERVICES, paid in Favor Tokens (law: net/bardServiceLaw.js; service: server-account/src/bardServices.js).
-// The Guild's second counter beside the Favor shop (tavernFavorShop.js): rename a piece of the pack, write a cosmetic
-// flourish on one, rename a home you own. The window picks and words the request; the service charges the Favor and
-// writes the result in one batch, so a refusal costs nothing.
 import {
   BARD_SERVICE_PRICES, BARD_ITEM_NAME_MAX, BARD_BUFF_NAME_MAX, BARD_BUFF_TEXT_MAX, BARD_HOME_NAME_MAX, BARD_BUFF_COSMETIC_TEXT,
   bardItemNameOf, bardHomeNameOf, bardBuffOf, bardWritable,
@@ -19,13 +15,13 @@ import { t } from '../ui/textManager.js';
  */
 export function createBardServices(deps) {
   let busy = false;
-  /** A request asked again after a lost answer keeps its receipt, so the service answers it once. @type {Map<string, string>} */
+  // A repeated request after a lost answer reuses its receipt, so the service charges once.
+  /** @type {Map<string, string>} */
   const receipts = new Map();
   const price = (op) => BARD_SERVICE_PRICES[op];
   const favorNow = () => tavernProgress().favor;
   const shortNote = (op) => t('bard.svc.short', 'That costs {n} Favor Tokens. You have {have}.', { n: price(op), have: favorNow() });
 
-  /** Run one paid request; `local(r)` writes what the answer changes in the pack. Re-opens the counter with the outcome. */
   async function run(op, body, local) {
     if (busy) return;
     if (!deps.act) { menu(t('bard.svc.realm', 'Load an online realm character to use the Guild’s services.')); return; }
@@ -47,12 +43,10 @@ export function createBardServices(deps) {
     }
   }
 
-  /** The pack's pieces the Guild will write on, each with how the picker names it. */
   function writableItems() {
     const items = (deps.entity()?.items ?? []).filter((it) => bardWritable(it));
     return items.map((item) => ({ item, label: `${itemLongName(item)}${(item.stackCount ?? 1) > 1 ? ` × ${item.stackCount}` : ''}${item.bardBuff ? ' ✦' : ''}` }));
   }
-  /** One item's wire record and where it stands in the save: what the service matches against the realm's record. */
   function itemRequest(item) {
     const pack = createTradePack(deps.entity());
     const entries = [{ item, count: Math.max(1, item.stackCount ?? 1) }];

@@ -1,5 +1,4 @@
-// Reads the live site's game page for the in-game update check. The app plays its own copy from dagger://game.
-// The site sends no CORS header to that origin, so the shell reads the page and passes its text to the game.
+// The site sends no CORS header to the game's origin, so the shell fetches the page and passes its text on.
 
 'use strict';
 

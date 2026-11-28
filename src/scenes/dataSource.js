@@ -1,150 +1,40 @@
-// ARENA2 data source (production data integration). Port-Doctrine:
-// the game data is freeware but NOT redistributable - it never enters
-// the repo or the build. Readers load user-supplied data at runtime.
-// This module is that runtime path:
-//
-//   getBytes(name): memory cache -> IndexedDB -> network ./arena2/*
-//   ensureArena2(): boot gate - if no source can serve, a DOM overlay
-//     asks for the local ARENA2 folder (directory input or drag-drop)
-//     and persists it into IndexedDB, so the pick happens ONCE.
-//
-// The network fallback keeps the dev middleware path (vite serves
-// /arena2/* from ARENA2_PATH) working unchanged; on the deployed site
-// it 404s and the picker is the source. Names are normalized to
-// UPPERCASE basenames - real ARENA2 ships uppercase, user folders vary.
-
-import { isTouchDevice } from '../ui/touchDevice.js';   // TI3
-import { isEnhanced } from '../ui/uiSkin.js';   // FONT3: the asset picker's face follows the skin
-import { PIXEL_FONT_CSS } from '../ui/pixelifyFive.js';   // FONT3
-import { optionPath } from '../ui/settingsMap.js';   // ORG2
+import { isTouchDevice } from '../ui/touchDevice.js';
+import { isEnhanced } from '../ui/uiSkin.js';
+import { PIXEL_FONT_CSS } from '../ui/pixelifyFive.js';
+import { optionPath } from '../ui/settingsMap.js';
 
 const DB_NAME = 'project-dagger';
-/** The lowest version this build opens the database at (R6's derived store); a newer one is used as it stands. */
 const DB_VERSION_MIN = 5;
 const STORE = 'arena2';
-/** M-EXT: user-supplied music lives in its OWN store, and that is not
- *  tidiness. The ARENA2 store is filtered by KEEP - the download diet -
- *  which rejects every audio extension by design and is guarded by a
- *  pin that fails if the filter moves without a MANIFEST_V bump. Music
- *  replacements are not game data, have their own lifecycle (re-pick
- *  the pack without re-picking the game), and must not be swept by
- *  clearStoredData's recovery wipe. */
+// The music store is separate: the KEEP diet rejects audio, and the recovery wipe must not sweep music packs.
 const MUSIC_STORE = 'music';
-/** M-TEX: the same reasoning as the music store, one domain over. */
 const TEXTURE_STORE = 'textures';
-/** MW-IMPORT: user-supplied Morrowind data (Morrowind.bsa, expansions,
- *  Morrowind.esm) for the opt-in 3D asset layer. Same doctrine as
- *  ARENA2 - actively-sold game data, never in the repo or build, lives
- *  only in the player's browser. Its lifecycle is its own: attaching
- *  or clearing it never touches the ARENA2 set. */
 const MW_STORE = 'morrowind';
-/** DERIVED artifacts - bytes the game GENERATED from the player's own
- *  data, rather than bytes the player supplied. It is a store of its
- *  own for the reason the others are, plus one more: a derived artifact
- *  is only valid FOR the data it came from, so it must die with an
- *  ARENA2 re-pick, and clearStoredData sweeps it - the only injected
- *  store that recovery touches, deliberately, because handing new data
- *  an artifact derived from the old folder is worse than rebuilding.
- *
- *  ITS ONE CONSUMER IS MW-LOAD's arm record sets (loadMorrowindArmRecords,
- *  below). The road network was the first consumer and, for a while,
- *  the only one: its travel and render halves were removed on
- *  2026-08-29 (Mac's call). ROADS 22-25 brought roads BACK on
- *  2026-09-02 - Port-Ledger section A, the ROADS 22-25 row - and they
- *  did NOT come back through this door: the rebuilt network bakes into
- *  its own IndexedDB database (`src/world/roadsCache.js`, DB
- *  'daggerfall-roads', with its own GENERATOR_VERSION). The store sat
- *  without a caller until 2026-09-08, when the Morrowind masters'
- *  record sets (extracted once, refused by their own envelope when
- *  stale) became exactly the derived artifact this contract was kept
- *  for. Said out loud here so nobody reads the roads as living here. */
+// Derived artifacts are valid only for the data they came from, so a re-pick of the ARENA2 files sweeps this store.
 const DERIVED_STORE = 'derived';
-/** Every injected-asset store, so the upgrade and the helpers below
- *  cannot drift from each other - adding a domain is one entry. */
 const ASSET_STORES = [MUSIC_STORE, TEXTURE_STORE, MW_STORE, DERIVED_STORE];
-const mem = new Map(); // NAME -> Uint8Array
-/** AUDIT MEM-AUDIT M1: the names whose bytes came from IndexedDB or the network, so can be read again (forgetBytes) - a
- *  memory-only session's picked set (the ingest's no-IDB arm, a quota's refusal too) is its only copy, and forgetting it
- *  turned the classic sky to the gradient at its next ask. */
+const mem = new Map();
 const readAgain = new Set();
 
-// Ingest DIET (2026-08-14, the mobile storage fix): ARENA2 is 517MB
-// but the engine reads ~155MB - TEXTURE archives, the BSAs, palettes,
-// PAKs, CFGs, fonts, WOODS.WLD, MAGIC.DEF, SPELLS.STD, IMG/CIF art,
-// RSC text, RCI, SND, the .TXT set (BIOG*.TXT biographies + FACTION.TXT)
-// and CLASSES.DAT. The other 362MB (VIDs 83, SKY/PACKED DATs 247,
-// FLCs, quest QBN/QRC) is unread by the port - ingesting it tripled
-// storage + memory pressure and quota-killed phones. When a future
-// slice needs a dropped kind: bump MANIFEST_V - stale stored sets
-// auto-wipe to the picker.
-//
-// AUDIT 18 F2: the diet outlived three slices that shipped readers for
-// kinds it drops, and each degraded SILENTLY through a warn-and-skip.
-// CLASSES.DAT (the U18 class-questions results walk, chargenSession.js),
-// FACTION.TXT (the T3a reaction layer, townTalk.js) and every BIOG*.TXT
-// (the S3e biography, biogFile.js) are fetched by LIVE code and were all
-// filtered out - so on the deployed and phone paths the whole biography
-// stage, the class-questions screen and every faction datum were simply
-// absent. Dev hid it: the vite ARENA2_PATH middleware serves the network
-// fallback, which production 404s.
-// The whole .TXT set is 19 files / 148KB, so it rides WHOLESALE rather
-// than by name - a future .TXT reader is then covered without anyone
-// remembering. CLASSES.DAT is named EXACTLY, because a bare \.DAT$ would
-// drag in the 247MB SKY/PACKED sets the diet exists to refuse.
-//
-// AUDIT 19 F8: .GFX joined the wholesale list. There are exactly TWO
-// (SCRL00I0/SCRL01I0, the U18 class-questions parchment scroll) and they
-// were STARVED - fetched in a `for (const name of [...])` loop, which the
-// F2 pin's single-literal regex could not see, so the deployed and phone
-// paths fell back to the text panel and the pin passed. The pin now scans
-// every ARENA2 filename the source NAMES, not just the ones it fetches in
-// a shape the regex recognises.
-//
-// U22: the VIDs are the same trap and CANNOT ride wholesale - the set is
-// 86MB and \.VID$ would undo the diet's single biggest saving. So they
-// are named one at a time, and ONLY when something actually plays them:
-// ANIM0001 is the splash (1.4MB) and is wired in main.js; ANIM0012 is
-// the death video (DaggerfallUI.cs:50), wired by D1 and ingested below.
-// V1 wired the two dream videos, so the rule fed them: ANIM0002 (the
-// lycanthropy dream, 1.3MB) and ANIM0004 (the vampire dream, 1.3MB)
-// now play from scenes/shared.js's wireInfectionVideos, and the fake
-// death reuses ANIM0012, already here for D1. DFU names three more -
-// ANIM0000/ANIM0011/DAG2, the new-game cinematics
-// (DaggerfallStartNewGameWizard.cs:33-35, 26.6MB between them) - and
-// none of THOSE is wired here yet, so none is ingested. (The merge audit found
-// this comment and the Ledger row it mirrors both still saying the
-// diet held ANIM0001 alone, fourteen lines above the KEEP that names
-// ANIM0012 - the exact drift the rule below exists to prevent.) Adding a file nobody plays costs every user the bytes for
-// nothing; forgetting one that IS played is the F2 silent degradation.
-// Which is why the rule is ENFORCED, not remembered - and the enforcement
-// was already here: AUDIT 18 F2's pin re-derives the fetch list from the
-// source on every run, so main.js's getBytes('ANIM0001.VID') put the
-// splash under the rule the moment it was written. Proven by mutation -
-// drop the name below and F2 fails with "desktop diet drops
-// ANIM0001.VID". Wire a video, and the pin makes you feed it.
-// AUDIT DA: the desktop shell is NEVER lean, whatever it sniffs - a
-// touch-screen Windows laptop is not a phone, and a player there who
-// fell back to the in-page picker used to ingest the sky-less lean
-// set with no way out of it from the app. The shell's presence
-// (daggerShell, the preload bridge) outranks the touch sniff.
-// TI3: ...and the touch sniff is ui/touch/touchDevice.js's law - a finger as
-// the PRIMARY pointer - so a touchscreen laptop in a browser is not lean
-// either.
+// KEEP is the ingest diet: add a kind only when code reads it.
+// The desktop shell is never lean, whatever the touch sniff says.
 const LEAN = typeof window !== 'undefined' && !window.daggerShell && isTouchDevice();
 export const KEEP = (name, lean = LEAN) => /^TEXTURE\.\d+$/.test(name) ||
-  /\.(BSA|COL|PAL|PAK|CFG|FNT|WLD|DEF|STD|IMG|CIF|RSC|RCI|SND|TXT|GFX|BSS|CFA)$/.test(name) ||   // U45 added BSS: the three compass needles, 116KB for all three; HC1 added CFA: TR2's riding sprites (MRED00I0/MRED01I0), which the deployed site had NEVER held - the horse and cart drew nothing there
+  /\.(BSA|COL|PAL|PAK|CFG|FNT|WLD|DEF|STD|IMG|CIF|RSC|RCI|SND|TXT|GFX|BSS|CFA)$/.test(name) ||
+  // CLASSES.DAT is named exactly: a bare .DAT pattern would also take the SKY sets the lean diet refuses.
   name === 'CLASSES.DAT' ||
-  name === 'PAINT.DAT' ||                   // AUDIT 39 F156: the painting descriptions (40-byte records, 24KB)
-  name === 'ANIM0001.VID' ||                // the U22 splash - see the VID note above
-  name === 'ANIM0012.VID' ||                // D1 the death video (DaggerfallUI.cs:50), reused as V1's fake death
-  name === 'ANIM0002.VID' ||                // V1 the lycanthropy dream (LycanthropyInfection.cs:95)
-  name === 'ANIM0004.VID' ||                // V1 the vampire dream (VampirismInfection.cs:109)
-  name === 'ROGUE.CEL' || name === 'MAGE.CEL' || name === 'WARRIOR.CEL' ||   // F2 the chargen constellations
-  (!lean && /^SKY\d+\.DAT$/.test(name));   // skies: 247MB - full sets on desktop, gradient fallback on the lean diet
+  name === 'PAINT.DAT' ||
+  // Videos are named one at a time, since a .VID pattern would take every video.
+  name === 'ANIM0001.VID' ||
+  name === 'ANIM0012.VID' ||
+  name === 'ANIM0002.VID' ||
+  name === 'ANIM0004.VID' ||
+  name === 'ROGUE.CEL' || name === 'MAGE.CEL' || name === 'WARRIOR.CEL' ||
+  (!lean && /^SKY\d+\.DAT$/.test(name));
 const MANIFEST_KEY = '__MANIFEST__';
-const MANIFEST_V = 10;   // v10 = the sets missing the .CFA riding sprites (HC1, 2026-09-14: the mount never drew on the deployed site); v1 = the broken-era sets (pre-diet), v2 = the sets missing BIOG*/FACTION/CLASSES, v3 = the sets missing the U22 splash VID, v4 = the sets missing the .GFX scroll (AUDIT 19 F8), v5 = the sets missing the D1 death video + the F2 constellation CELs, v6 = the sets missing V1's two dream VIDs, v7 = the sets missing U45's .BSS compass needles, v8 = the sets missing PAINT.DAT (AUDIT 39 F156) - all auto-wiped
+// Bump MANIFEST_V when KEEP gains a kind, so older stored sets wipe to the picker.
+const MANIFEST_V = 10;
 
-/** Uppercase basename: the canonical ARENA2 key. Exported for tests. */
 export function normalizeName(name) {
   const s = String(name);
   const base = s.slice(Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\')) + 1);
@@ -153,23 +43,13 @@ export function normalizeName(name) {
 
 function openDb() {
   return new Promise((res, rej) => {
-    // M-EXT bumped this to 2 for the music store. The handler creates
-    // whatever is MISSING rather than assuming a fresh database: an
-    // existing player arrives here at version 1 holding a full ARENA2
-    // ingest, and re-creating `arena2` would throw and take their data
-    // with it.
-    // 5 (R6): the derived store. The upgrade is ADDITIVE and every arm
-    // below is guarded by `contains`, so a player arriving at any older
-    // version gains the new store and keeps every byte of the old ones.
-    // BUNNYFALL: never ask for a version below the one the database has - a copy that ran a newer build (upstream's
-    // DFO Online on the same app data) holds it at 6, and an open at 5 is refused (VersionError: nothing stored, no mod
-    // added). Asked first without a version; that answer is kept when it already holds every store, and an additive
-    // upgrade to one past it otherwise.
+    // The upgrade only creates missing stores, so an older install keeps every stored byte.
+    // The open never asks for a version below the database's own, which a newer build may have raised.
     const want = DB_VERSION_MIN;
     const probe = indexedDB.open(DB_NAME);
     probe.onerror = () => rej(probe.error);
     probe.onblocked = () => { console.warn('[dataSource] database upgrade blocked - close other tabs running this game'); };
-    probe.onupgradeneeded = () => {   // a database that did not exist: made here, at version 1, then upgraded below
+    probe.onupgradeneeded = () => {
       const d = probe.result;
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
       for (const name of ASSET_STORES) if (!d.objectStoreNames.contains(name)) d.createObjectStore(name);
@@ -193,16 +73,10 @@ function openDb() {
     };
     req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
-    // RA1: a version-bump open WAITS FOREVER while any other tab still
-    // holds the database at an older version - onblocked, not onerror -
-    // and every boot await upstream of getDb() hangs with it, wearing
-    // whatever status line was set last ("baking roads", famously).
-    // The wait itself is correct (the open proceeds the moment the old
-    // tab closes); waiting SILENTLY is the bug. Say so, in the console
-    // and on the title bar the status convention already uses.
+    // A version-bump open waits while another tab holds the database; onblocked says so rather than hang silently.
     req.onblocked = () => {
       console.warn('[dataSource] database upgrade blocked - close other tabs running this game');
-      try { document.title = 'Bunnyfall: close other game tabs to continue'; } catch { /* no-DOM host */ }
+      try { document.title = 'Bunnyfall: close other game tabs to continue'; } catch { }
     };
     };
   });
@@ -216,8 +90,6 @@ function idbGet(db, key) {
   });
 }
 
-/** Is `key` stored? A count over the one key, so asking about a 10MB
- *  BSA never reads the 10MB. */
 function idbHas(db, key) {
   return new Promise((res, rej) => {
     const req = db.transaction(STORE).objectStore(STORE).count(key);
@@ -244,17 +116,13 @@ function idbPutBatch(db, batch) {
   });
 }
 
-/** Store in BATCHES (mobile-safe, 2026-08-14): one transaction over
- *  the whole ~250MB set held every buffer live at once - on phones
- *  that peak (zip + inflated entries + IDB copies) got the tab's
- *  WebGL context killed and the game went black after ingest. Small
- *  batches let stored buffers release as we go. */
+// Small batches let buffers release as storing goes; one transaction over the whole set killed phone tabs.
 async function idbPutAll(db, entries, onProgress) {
   const BATCH = 24;
   for (let i = 0; i < entries.length; i += BATCH) {
     const batch = entries.slice(i, i + BATCH);
     await idbPutBatch(db, batch);
-    for (let j = i; j < Math.min(i + BATCH, entries.length); j++) entries[j] = null;   // release
+    for (let j = i; j < Math.min(i + BATCH, entries.length); j++) entries[j] = null;
     if (onProgress) onProgress(Math.min(i + BATCH, entries.length), entries.length);
   }
 }
@@ -263,19 +131,13 @@ let db = null;
 async function getDb() {
   if (!db) {
     const d = await openDb();
-    // BUILD-RETRY (bible/06-Systems/Travel-View.md LOAD-OWED): A CONNECTION THE BROWSER CLOSES IS NEVER ASKED AGAIN. It
-    // was kept for the page, and once the browser closed it under the game (its `close`: the storage failing, or the
-    // site's data cleared) every read threw on it and fell through to the server - which on the deployed site holds no
-    // game data - so every file not read yet failed for the rest of the session, a pixel build with it. The next read
-    // opens another (getBytes, idbRead)
+    // A connection the browser closed is dropped, so the next read opens a new one rather than failing all session.
     d.onclose = () => { if (db === d) db = null; };
     db = d;
   }
   return db;
 }
 
-/** BUILD-RETRY: one stored file's bytes - asked again once on a fresh connection when the one in hand is closing (an
- *  InvalidStateError, raised before its `close` is heard). */
 async function idbRead(key) {
   try { return await idbGet(await getDb(), key); } catch (e) {
     if (e?.name !== 'InvalidStateError') throw e;
@@ -300,15 +162,8 @@ async function idbGetManifest(db) {
   } catch { return null; }
 }
 
-/** Finish an ingest: batched store, MANIFEST LAST (its presence IS
- *  the completeness proof - a mid-ingest death leaves no manifest and
- *  the next visit auto-wipes to the picker instead of bricking).
- *  Returns null on success, else a user-facing failure message
- *  (quota/full device is the mobile reality) - the partial store is
- *  wiped before returning so no poison remains. */
+// The manifest is written last: its presence proves the ingest finished, so a mid-ingest death wipes to the picker.
 async function finishIngest(entries, msg) {
-  // A2-WHOLE: an incomplete set is REFUSED here, before a byte is
-  // stored - see REQUIRED_ARENA2.
   const missing = missingArena2(entries.map((e) => e[0]));
   if (missing.length) return incompleteArena2Text(missing);
   try {
@@ -317,9 +172,8 @@ async function finishIngest(entries, msg) {
     await idbPut(d, MANIFEST_KEY, new TextEncoder().encode(JSON.stringify({ v: MANIFEST_V, diet: LEAN ? 'lean' : 'full', count: entries.length })));
     return null;
   } catch (err) {
-    try { await clearStoredData(); } catch { /* wipe best-effort */ }
-    // no-IDB (private mode): a memory-only session still works if the
-    // buffers survived (nothing was nulled when the FIRST write threw)
+    try { await clearStoredData(); } catch { }
+    // Without IndexedDB (private mode), a memory-only session still works if the buffers survived.
     let kept = 0;
     for (const e of entries) if (e) { keepOnlyInMemory(e[0], new Uint8Array(e[1])); kept++; }
     if (kept === entries.length) return null;
@@ -328,18 +182,10 @@ async function finishIngest(entries, msg) {
   }
 }
 
-/** Recovery: wipe the stored set (a mid-ingest tab death leaves a
- *  PARTIAL store - idbCount > 0 skips the picker, then boot dies on
- *  the first missing file with no way back). */
 export async function clearStoredData() {
   mem.clear(); readAgain.clear();
   const d = await getDb();
-  // The ARENA2 set AND every artifact DERIVED from it. The injected
-  // stores (music, textures, Morrowind) are the player's own packs and
-  // survive - re-picking the game files is not asking to lose them -
-  // but a road network baked from the folder being replaced is not a
-  // pack, it is an ANSWER ABOUT that folder, and keeping it would hand
-  // the new data the old map. Sweeping it costs one rebake.
+  // The re-pick wipe also sweeps derived artifacts; the music, texture, and Morrowind packs survive it.
   await new Promise((res, rej) => {
     const tx = d.transaction([STORE, DERIVED_STORE], 'readwrite');
     tx.objectStore(STORE).clear();
@@ -349,41 +195,15 @@ export async function clearStoredData() {
   });
 }
 
-// ---- M-EXT: the user's own music folder -----------------------------
-//
-// DFU keeps replacement songs as loose files in StreamingAssets/Sound
-// and asks for one by name before playing a built-in song. There is no
-// such folder in a browser, so the "folder" is a pick, stored the way
-// ARENA2 is, and the lookup runs over the stored names.
-//
-// NOTHING SHIPS WITH THE GAME. This reads a directory the player
-// chooses and stores it in their own browser; the repo carries no
-// audio and the deploy serves none.
-
-// ONE implementation, two domains. The music and texture ingests are
-// the same four operations over different stores and different
-// accept-filters, and writing them twice is how the second one drifts.
-
-/** Put the accepted files from a pick into `store`. `accept(name)`
- *  answers whether a file belongs to this domain, so a pack folder
- *  with its readme and cover art in it just works. Returns the count. */
 async function storeAssets(store, files, accept, keyOf = null) {
   const d = await getDb();
   let kept = 0;
   for (const f of files) {
     const base = f.name.slice(f.name.lastIndexOf('/') + 1);
     if (!accept(base)) continue;
-    // MW-D40: a store may key by more than the basename - loose
-    // Morrowind files are only addressable by their RELATIVE path
-    // (meshes/maxhorse/xhorse1.nif), which the directory picker
-    // carries on webkitRelativePath. Default stays the basename law.
     const key = keyOf ? keyOf(f, base) : base;
-    // MW-LOAD: a Morrowind file is stored as the BLOB it arrived as, not
-    // its bytes - IndexedDB keeps a Blob on disk and hands back a handle,
-    // so an archive is opened by RANGE at boot (mwBsaFile.js) instead of
-    // being cloned whole. The other stores keep their bytes: a music or
-    // texture file is read whole the one time it plays or paints.
-    const val = (store === MW_STORE || /\.dfmod$/i.test(key)) ? blobOf(f) : await f.arrayBuffer();   // DFMOD1: a bundle is hundreds of MB - kept as the Blob it arrived as
+    // A Morrowind file is stored as the Blob it arrived as so archives open by range; the other stores keep bytes.
+    const val = (store === MW_STORE || /\.dfmod$/i.test(key)) ? blobOf(f) : await f.arrayBuffer();
     await new Promise((res, rej) => {
       const tx = d.transaction(store, 'readwrite');
       tx.objectStore(store).put(val, key);
@@ -395,8 +215,6 @@ async function storeAssets(store, files, accept, keyOf = null) {
   return kept;
 }
 
-/** Every stored filename in `store`. Empty when there is no IndexedDB
- *  (private mode), which reads as "no pack" and plays the classics. */
 async function assetNames(store) {
   try {
     const d = await getDb();
@@ -411,8 +229,6 @@ async function assetNames(store) {
   }
 }
 
-/** The stored value for one asset - an ArrayBuffer or, for a Morrowind
- *  file since MW-LOAD, a Blob - or null. */
 async function assetValue(store, fileName) {
   const d = await getDb();
   return new Promise((res, rej) => {
@@ -423,20 +239,15 @@ async function assetValue(store, fileName) {
   });
 }
 const isBlob = (v) => typeof Blob !== 'undefined' && v instanceof Blob;
-/** A File from a picker is a Blob already; anything else is wrapped. */
 const blobOf = (f) => (isBlob(f) ? f : new Blob([f]));
 
-/** Bytes for one stored asset, or null - a Blob read whole. */
 async function assetBytes(store, fileName) {
   const stored = await assetValue(store, fileName);
   if (!stored) return null;
   return new Uint8Array(isBlob(stored) ? await stored.arrayBuffer() : stored);
 }
 
-/** MW-LOAD: one stored asset as a Blob, or null. A value stored as bytes
- *  by an attach from before MW-LOAD is wrapped - materialised whole this
- *  once - and REWRITTEN as a Blob behind the read, so the next boot
- *  opens it by range like a fresh attach. */
+// A value stored as bytes by an older attach is rewritten as a Blob, so the next boot opens it by range.
 async function assetBlob(store, fileName) {
   const stored = await assetValue(store, fileName);
   if (!stored) return null;
@@ -456,9 +267,6 @@ async function assetBlob(store, fileName) {
   return blob;
 }
 
-/** Drop a whole domain. Deliberately NOT part of clearStoredData: that
- *  is ARENA2 recovery, and re-picking the game files is not asking to
- *  lose the packs. */
 async function clearAssets(store) {
   const d = await getDb();
   await new Promise((res, rej) => {
@@ -469,7 +277,6 @@ async function clearAssets(store) {
   });
 }
 
-/** DFMOD1: drop some keys of a store (a pack that shares its store with another). */
 async function deleteAssets(store, names) {
   if (!names.length) return 0;
   const d = await getDb();
@@ -489,16 +296,11 @@ export async function storeMusicFiles(files) {
 export const storedMusicNames = () => assetNames(MUSIC_STORE);
 export const loadMusicFile = (fileName) => assetBytes(MUSIC_STORE, fileName);
 
-/** SNDREP1: a SOUND pack (DFU's StreamingAssets/Sound WAVs) rides the MUSIC store - it is audio the player supplied,
- *  with the music pack's own lifecycle, and a store of its own would be a database version bump for two files. The
- *  two packs cannot collide: each registration reads only the names it knows (song_*.ogg / AmbientCrickets.wav). */
+// The sound pack rides the music store to avoid a version bump; each registration reads only its own names.
 export async function storeSoundFiles(files) {
   const { soundEntry } = await import('../audio/soundReplacer.js');
   return storeAssets(MUSIC_STORE, files, (n) => !!soundEntry(n));
 }
-/** SNDREP1: REMOVE THE SOUND PACK - its WAVs leave the music store and the music pack beside them stays, which is
- *  why this deletes by name rather than clearing the store. The registry is emptied with it, so the next night's
- *  crickets are Daggerfall's own again. Answers how many files went. */
 export async function clearStoredSounds() {
   const { soundEntry, setSoundReplacements } = await import('../audio/soundReplacer.js');
   const names = (await storedMusicNames()).filter((n) => soundEntry(n));
@@ -515,8 +317,6 @@ export async function clearStoredSounds() {
   return names.length;
 }
 
-/** DFMOD1: REMOVE THE MUSIC PACK - the song files leave the music store; a sound pack stored beside them stays
- *  (clearStoredSounds' mirror). The registry is emptied, so the next song is Daggerfall's own. */
 export async function clearStoredMusic() {
   const { replacementEntry, setMusicReplacements } = await import('../audio/musicReplacement.js');
   const n = await deleteAssets(MUSIC_STORE, (await storedMusicNames()).filter((k) => replacementEntry(k)));
@@ -524,17 +324,7 @@ export async function clearStoredMusic() {
   return n;
 }
 
-/** One derived artifact, by key. Bytes in, bytes out - this door knows
- *  nothing about what it holds, and the artifact's OWN envelope (magic,
- *  version, checksum, whatever its writer chose) is what decides whether
- *  what comes back is usable. That is why there is no version here: a
- *  stale or torn record is refused by its reader and rebuilt, which is
- *  strictly better than a store-level stamp that can only answer
- *  "different", never "damaged".
- *
- *  Callers: MW-LOAD's loadMorrowindArmRecords (this file). The removed
- *  road bake was the first; the re-integrated roads cache into their
- *  own DB - see DERIVED_STORE. */
+// There is no version here: the artifact's own envelope decides whether a stale or torn record is usable.
 export async function storeDerived(key, bytes) {
   const d = await getDb();
   await new Promise((res, rej) => {
@@ -547,11 +337,7 @@ export async function storeDerived(key, bytes) {
 }
 export const loadDerived = (key) => assetBytes(DERIVED_STORE, key);
 
-/** MW-LOAD: a derived artifact that is plain data. The envelope is the
- *  key itself: what comes back is the value only when it was written
- *  under this exact key, so a reader that changes its key (a version
- *  in it) can never read an older writer's answer. Unreadable or
- *  absent answers null - the caller rebuilds. */
+// The value returns only when written under this exact key, so a reader that changes its key never reads old data.
 export async function storeDerivedJson(key, value) {
   return storeDerived(key, new TextEncoder().encode(JSON.stringify({ key, value })));
 }
@@ -567,13 +353,7 @@ export async function loadDerivedJson(key) {
   }
 }
 
-/** MW-D40: the canonical relative path of a LOOSE Morrowind file. The
- *  directory picker hands paths like "Pegas Horse Ranch/morrowind/Data
- *  Files/Meshes/maxhorse/Xhorse1.nif"; every engine lookup asks in the
- *  data-files frame ("meshes/maxhorse/xhorse1.nif"), so the key slices
- *  from the FIRST known asset root, lowercased, slashes normalized. A
- *  path with no known root keys by its basename (a file picked alone). */
-const MW_LOOSE_ROOTS = ['meshes/', 'textures/', 'sound/', 'icons/', 'bookart/', 'music/', 'splash/', 'video/', 'fonts/', 'animations/'];   // WS1: the bone addons' folder
+const MW_LOOSE_ROOTS = ['meshes/', 'textures/', 'sound/', 'icons/', 'bookart/', 'music/', 'splash/', 'video/', 'fonts/', 'animations/'];
 export function mwLoosePath(name) {
   const p = String(name).replace(/\\/g, '/').toLowerCase();
   for (const root of MW_LOOSE_ROOTS) {
@@ -584,9 +364,6 @@ export function mwLoosePath(name) {
 }
 const MW_LOOSE_EXT = /\.(nif|kf|dds|tga|wav)$/i;
 
-/** MW-D40: the {has, get} duck the whole MW stack already speaks
- *  (fpArm resolves everything via `archives.find((a) => a.has(path))`),
- *  over a Map of canonical loose paths. Pure and node-testable. */
 export function makeLooseArchive(files) {
   const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
   return {
@@ -594,43 +371,24 @@ export function makeLooseArchive(files) {
     names: [...files.keys()],
     has: (p) => files.has(norm(p)),
     get: (p) => files.get(norm(p)) ?? null,
-    // MW-LOAD: the lazy archive's doors, answered from the resident map
-    // - a loose file is small and already in hand
     loaded: (p) => files.has(norm(p)),
     load: async (p) => files.get(norm(p)) ?? null,
   };
 }
 
 export async function storeMorrowindFiles(files) {
-  // .bsa archives + .esm/.esp records; MwBsaFile magic-checks at read,
-  // so a wrong archive fails loudly there, not silently here.
-  // MW-D40: LOOSE files join - a mod like Pegas Horse Ranch ships
-  // meshes/textures/sounds outside any .bsa, and the engine's own law
-  // is that loose data files override archived ones. Archives and
-  // plugins keep their basename keys (stable for existing attaches);
-  // loose files key by canonical relative path.
+  // Archives and plugins keep basename keys; loose files key by canonical relative path.
   return storeAssets(MW_STORE, files,
     (n) => /\.(bsa|esm|esp)$/i.test(n) || MW_LOOSE_EXT.test(n),
     (f, base) => (MW_LOOSE_EXT.test(base) ? mwLoosePath(f.webkitRelativePath || f.name) : base));
 }
 export const storedMorrowindNames = () => assetNames(MW_STORE);
-// IG2: THE SWAP-SPEED CACHES (Mac: "load times when swapping weapons,
-// clothing, armor is really slow"). The body follows the equip table,
-// so every equip change rebuilds the arms - and every rebuild used to
-// re-read EVERY .bsa blob out of IndexedDB and re-index its directory,
-// plus every .esm, seconds per swap on retail data. The stored set
-// only changes on an ATTACH, and the attach generation below already
-// says so - so the mapped archives and the raw file bytes cache
-// against it. The cost is stated, not hidden: the archives stay
-// resident (about the size of the player's data set), which is exactly
-// what makes a swap near-instant; a new attach drops the old set.
-let _mwArchiveCache = null;   // { gen, archives }
-let _mwFileCache = null;      // { gen, files: Map<name, bytes> }
+// The mapped archives and file bytes stay resident and cache against the attach generation; an attach drops them.
+let _mwArchiveCache = null;
+let _mwFileCache = null;
 export const loadMorrowindFile = async (fileName) => {
   if (!_mwFileCache || _mwFileCache.gen !== _mwGeneration) _mwFileCache = { gen: _mwGeneration, files: new Map() };
-  // AUDIT 68 S18-mw-cache-stale-generation: the read lands in the cache it STARTED under. An attach (or a clear)
-  // mid-read replaced the module's cache, and the old bytes were written into the NEW generation's - or threw on
-  // the null a clear left.
+  // The read lands in the cache it started under, so an attach or clear mid-read cannot write into the new one.
   const cache = _mwFileCache;
   if (cache.files.has(fileName)) return cache.files.get(fileName);
   const bytes = await assetBytes(MW_STORE, fileName);
@@ -639,36 +397,16 @@ export const loadMorrowindFile = async (fileName) => {
 };
 export const clearStoredMorrowind = async () => {
   _mwArchiveCache = null; _mwFileCache = null; _mwRecordsCache = null;
-  // AUDIT MW-TORCH F8 (MWA2's Remove data): the COUNT is the answer every
-  // consumer reads (the card's rows, autoBuildArms's data gate, the peer
-  // bodies' enabled), and it only ever moved in the two counting doors -
-  // so a cleared store still said "N archives attached" until the next
-  // boot. The clear is a count of zero, an unmeasured set, and a new
-  // generation (every cache keyed on the old one stands down).
+  // Clearing sets the count to zero, marks the set unmeasured, and starts a new generation so caches reset.
   _mwCount = 0; _mwCountedNames = null; _mwFingerprint = null; _mwGeneration += 1;
-  await clearDerivedPrefix(ARM_RECORDS_PREFIX);   // MW-LOAD: the record sets are ANSWERS ABOUT the files
+  await clearDerivedPrefix(ARM_RECORDS_PREFIX);
   return clearAssets(MW_STORE);
 };
 
-// MW-LOAD: THE ARM RECORDS, EXTRACTED ONCE AND KEPT.
-//
-// buildFpArm read every stored .esm whole (80 MB for Morrowind.esm, a
-// second or more out of the store) and walked it six ways for its
-// records, on every page load - the walk memo was per-session. The
-// records are a function of the bytes, so they are derived once by
-// mwFirstPerson's extractArmRecords and written to DERIVED_STORE under
-// a key that names the file, its size and a stamp over its head and
-// tail (a mod's re-export of the same size still moves the stamp; a
-// full hash would read the whole file and be the cost this removes).
-// A hit is one small get and a JSON parse, and the .esm bytes are never
-// read at all; a miss extracts, stores, and logs the cost once. The
-// answer is refused - and re-extracted - when its envelope does not
-// carry this key or the reader's own shape, so a stale set from an
-// older build can never be read as current.
+// Arm records are keyed by file name, size, and a head and tail stamp; a bad envelope is re-extracted.
 const ARM_RECORDS_PREFIX = 'mw-arm-records';
-let _mwRecordsCache = null;   // { gen, files: Map<name, records> }
+let _mwRecordsCache = null;
 
-/** FNV-1a over the first and last 64 KB of a Blob - two range reads. */
 async function sampleStamp(blob) {
   const span = 64 * 1024;
   const parts = blob.size <= 2 * span
@@ -682,7 +420,6 @@ async function sampleStamp(blob) {
   return h.toString(16).padStart(8, '0');
 }
 
-/** Drop every derived key under a prefix (a getAllKeys sweep). */
 async function clearDerivedPrefix(prefix) {
   try {
     const d = await getDb();
@@ -702,16 +439,12 @@ async function clearDerivedPrefix(prefix) {
 }
 
 /**
- * The arm-build record set of one stored .esm/.esp, by name: the
- * derived set if the store has one for these bytes, else extracted from
- * the file and stored. Null when the file is not stored. Memoised per
- * attach generation, so a rebuild within a session is a Map get.
  * @param {string} fileName
- * @returns {Promise<object|null>} extractArmRecords' shape
+ * @returns {Promise<object|null>}
  */
 export const loadMorrowindArmRecords = async (fileName) => {
   if (!_mwRecordsCache || _mwRecordsCache.gen !== _mwGeneration) _mwRecordsCache = { gen: _mwGeneration, files: new Map() };
-  const cache = _mwRecordsCache;   // AUDIT 68 S18-mw-cache-stale-generation: loadMorrowindFile's law
+  const cache = _mwRecordsCache;
   if (cache.files.has(fileName)) return cache.files.get(fileName);
   const blob = await assetBlob(MW_STORE, fileName);
   if (!blob) return null;
@@ -739,9 +472,7 @@ export const loadMorrowindArmRecords = async (fileName) => {
 export const hasStoredMorrowind = async () =>
   (await storedMorrowindNames()).some((n) => /\.bsa$/i.test(n));
 
-/** Every stored .bsa opened, in override order: expansions and mods
- *  answer BEFORE Morrowind.bsa, the way the engine's load order does. */
-let _mwArchivesInflight = null;   // MWBODY1 (AUDIT MWBODY B10): two builds at once - a peer's beside the player's - open every archive once, not twice
+let _mwArchivesInflight = null;
 export async function loadMorrowindArchives() {
   if (_mwArchiveCache && _mwArchiveCache.gen === _mwGeneration) return _mwArchiveCache.archives;
   if (_mwArchivesInflight && _mwArchivesInflight.gen === _mwGeneration) return _mwArchivesInflight.promise;
@@ -759,17 +490,11 @@ async function _openMorrowindArchives(gen) {
     if (l.includes('morrowind')) return 3;
     if (l.includes('tribunal')) return 2;
     if (l.includes('bloodmoon')) return 1;
-    return 0; // unknown packs override everything
+    return 0;
   };
   names.sort((a, b) => rank(a) - rank(b));
   const archives = [];
-  // MW-D40: LOOSE FILES FIRST - the engine's own data-files-over-BSA
-  // law. Every stored non-archive asset joins one {has, get} duck
-  // ranked ahead of every .bsa, so a mod's meshes/textures/sounds
-  // (Pegas Horse Ranch's whole maxhorse tree) resolve through the
-  // exact seam fpArm already speaks, and can also OVERRIDE an
-  // archived file of the same path. Resident like the archives are -
-  // the IG2 cost statement above covers both.
+  // Loose files rank ahead of every .bsa, as the engine's data-files-over-archive rule requires.
   const looseNames = (await storedMorrowindNames()).filter((n) => MW_LOOSE_EXT.test(n));
   if (looseNames.length) {
     const loose = new Map();
@@ -779,16 +504,12 @@ async function _openMorrowindArchives(gen) {
     }
     archives.push(makeLooseArchive(loose));
   }
-  // WS1: Weapon Sheathing's vendored scabbards and bone addons, after
-  // the player's own loose files (a replacer wins) and before every
-  // .bsa (retail carries none of these names).
   try {
     const ws = await import('../combat/weaponSheathingAssets.js');
     archives.push(ws.weaponSheathingArchive());
   } catch (err) {
     console.warn(`weapon sheathing assets: ${err.message}`);
   }
-  // The port's shipped Morrowind art has the same precedence as the scabbards above.
   try {
     const own = await import('../formats/ownMwAssets.js');
     archives.push(own.ownMwArchive());
@@ -797,9 +518,6 @@ async function _openMorrowindArchives(gen) {
   }
   for (const n of names) {
     try {
-      // MW-LOAD: opened by range off the stored Blob - the directory
-      // now, an entry's bytes when a reader loads it. Nothing of the
-      // archive's data buffer is read here.
       const blob = await assetBlob(MW_STORE, n);
       if (!blob) continue;
       archives.push(await MwBsaFile.open(blob));
@@ -807,77 +525,20 @@ async function _openMorrowindArchives(gen) {
       console.warn(`morrowind archive ${n}: ${err.message}`);
     }
   }
-  // AUDIT 68 S18-mw-cache-stale-generation: stamped with the generation the open began under, and kept only while
-  // that is still the live one - the live counter here made a set opened before an attach read as current.
   if (gen === _mwGeneration) _mwArchiveCache = { gen, archives };
   return archives;
 }
 
-/** Sync-readable state for the settings row; -1 until registered. */
 let _mwCount = -1;
 export const morrowindDataCount = () => Math.max(_mwCount, 0);
-/** AUDIT 65 XL-6: HAS THE STORE BEEN COUNTED THIS PAGE LOAD? The boot
- *  door's gate used to be `morrowindDataFingerprint() == null`, which
- *  was the same question only because the one counter also fingerprinted.
- *  countMorrowindArchives deliberately leaves the fingerprint null, so
- *  the gate asks the count's own sentinel instead - -1 is "not counted
- *  yet", and it stays distinguishable from an empty store's 0. */
 export const morrowindDataCounted = () => _mwCount >= 0;
-/**
- * MWFIX: the ATTACH GENERATION. The 3D first-person view is built once,
- * at weapon-rig construction, off a `hasStoredMorrowind()` read - so
- * attaching data to a running game changed nothing until a reload, and
- * the bug report's "after uploading does not work at all" is that, not
- * a bad archive. A monotonic counter is the cheapest honest signal a
- * live consumer can poll: it moves only when the stored set is
- * re-counted with a DIFFERENT answer, so a rig comparing integers
- * rebuilds exactly when there is something new to build from.
- */
 let _mwGeneration = 0;
 export const morrowindDataGeneration = () => _mwGeneration;
-/** MW-LOAD: the stored set's fingerprint (sorted names and sizes), for
- *  a derived key that must name the SET rather than one file - the
- *  face match's verdict is measured over every archive. Null until
- *  registerMorrowindData has counted. */
 export const morrowindDataFingerprint = () => _mwFingerprint;
-/**
- * MW-D40: the generation answers for the WHOLE STORED SET, never the
- * archive count. A loose mod folder (.nif/.dds, no .bsa) or a .esm
- * attached beside an archive that is already there leaves the archive
- * count untouched - and this line is the only writer of the generation
- * and the only place `_mwArchiveCache`/`_mwFileCache` are
- * dropped, so counting archives alone left the loose override and the
- * ESM door dead until the page was reloaded. The sorted names also
- * move when a re-attach swaps one file for another of the same count,
- * which a length never does.
- *
- * MW-LOAD: AND THE SIZES. A re-attach that swaps a file for another of
- * the SAME NAME - a newer Morrowind.esm, a modded one, a repacked
- * archive - moved no name, so the generation stood and every swap
- * cache (the mapped archives, the file bytes, and now the record sets
- * kept in the derived store) kept answering for the file that was
- * gone. A stored Morrowind file is a Blob handle since MW-LOAD, so its
- * size is free to ask (AUDIT 65 XL-6: a record from an attach BEFORE
- * MW-LOAD is an ArrayBuffer and costs one materialising read until
- * something opens it - which is why only the host bootstrap asks for
- * sizes, and the boot menu counts names); a file of the same name and
- * size is taken to be the same file (a same-size edit is the one case
- * this leaves to the derived set's own sample stamp).
- */
-let _mwFingerprint = null;   // null = THE SET HAS NOT BEEN MEASURED (since AUDIT 65 XL-6 a names-only count can have landed with this still null - `_mwCount`'s -1 is a different question)
+// The generation tracks the whole stored set (names and sizes), not the archive count.
+let _mwFingerprint = null;
 const mwFingerprint = (names, sizes = []) => [...names].sort().map((n, i) => `${n}\t${sizes[i] ?? ''}`).join('\n');
-/** The stored sizes, in the SORTED order mwFingerprint walks.
- *
- *  AUDIT 65 XL-6: A PLAIN GET, NEVER assetBlob. Measuring a set is not
- *  using it, and assetBlob MIGRATES what it reads - it structured-clones
- *  a pre-MW-LOAD ArrayBuffer record whole and PUTS the Blob back
- *  (:375-381). Routed through it, a fingerprint over N legacy files was
- *  N value reads AND N readwrite puts (every attached archive out of
- *  the store and back) - and MAC1's boot door moved that onto the
- *  title screen. Both shapes answer the size for free: a Blob has `.size`, an
- *  ArrayBuffer `.byteLength`. The legacy-to-Blob migration stays where
- *  the file is USED (assetBlob's callers - loadMorrowindArchives and the
- *  record door), which is where MW-LOAD's range reads need it. */
+// A plain get, never assetBlob: assetBlob migrates what it reads, so measuring would rewrite every legacy file.
 async function storedMorrowindSizes(names) {
   const out = [];
   for (const n of [...names].sort()) {
@@ -887,25 +548,10 @@ async function storedMorrowindSizes(names) {
   return out;
 }
 
-/** The settings row's count is ARCHIVES ("Morrowind archives attached:
- *  N"), which a loose .dds or a .esm must not inflate - one home, so the
- *  cheap door below and the full pass cannot drift apart. */
 const archiveCount = (names) => names.filter((n) => /\.bsa$/i.test(n)).length;
 
-/**
- * AUDIT 65 XL-6: THE BOOT DOOR'S HALF - the archive count off the stored
- * NAMES alone. One getAllKeys, no value read, no write: a surface that
- * only needs to know whether anything is attached must not pay the
- * fingerprint's per-file walk (MAC1 put that walk on the title screen).
- *
- * IT MUST NOT WRITE `_mwFingerprint`. A names-only print stored here
- * would read as a CHANGED SET against the host bootstrap's names+sizes
- * print and bump `_mwGeneration` - which is exactly the fpArm.unload()
- * regression the MW-D9g comment below records, arriving by a new road.
- * Counting is not fingerprinting; the fingerprint stays null until the
- * full pass has actually measured the set.
- */
-let _mwCountedNames = null;   // the names the cheap door counted, sorted - so a later attach still reads as a CHANGE while the print is null
+// This must not write _mwFingerprint: a names-only print would read as a changed set and bump _mwGeneration.
+let _mwCountedNames = null;
 export async function countMorrowindArchives() {
   const names = await storedMorrowindNames();
   _mwCountedNames = [...names].sort().join('\n');
@@ -913,38 +559,17 @@ export async function countMorrowindArchives() {
   return _mwCount;
 }
 
-/** Bootstrap arm (scenes/shared.js): count the stored archives once so
- *  the settings dialog can report attachment without an async hop. */
 export async function registerMorrowindData() {
   const names = await storedMorrowindNames();
   const next = archiveCount(names);
   const sizes = await storedMorrowindSizes(names);
   const print = mwFingerprint(names, sizes);
-  // MW-D9g: `_mwFingerprint` STARTS AT null, MEANING "NOT COUNTED YET",
-  // AND LEARNING A SET IS NOT A CHANGE.
-  //
-  // Without the first term this bumped on every host's first boot, for
-  // every player, even with an empty store: -1 !== 0. And the bump is
-  // load-bearing - weaponRig latches the generation SYNCHRONOUSLY at
-  // construction while shared.js's bootstrap runs this asynchronously
-  // and does not wait, so the rig's latch is always taken BEFORE the
-  // count lands. Its first frame then saw a "change" that was really
-  // just the count arriving and called fpArm.unload(), throwing away an
-  // arm the player had already built. Measured in a browser through the
-  // real rig (tools/mwRigProbe.mjs): built, drawing, then reason
-  // "unloaded" on the first frame after boot.
-  //
-  // The generation means THE STORED SET CHANGED. It cannot mean that
-  // until there is a previous set to compare against - and since AUDIT
-  // 65 XL-6 the boot door's names-only count IS a previous set: a print
-  // still null after a count means the set was counted, not measured,
-  // so an attach that lands between the count and this pass compares
-  // against the counted NAMES (or the fpArm swap caches would keep
-  // answering for the set the count saw - MWFIX's bug by a new road).
+  // _mwFingerprint starts null for not counted yet, and learning a set is not a change.
+  // weaponRig latches the generation before the count lands, so a first count must not bump it.
   const changed = _mwFingerprint !== null
     ? print !== _mwFingerprint
     : (_mwCountedNames !== null && [...names].sort().join('\n') !== _mwCountedNames);
-  if (changed) { _mwGeneration++; _mwArchiveCache = null; _mwFileCache = null; _mwRecordsCache = null; }   // IG2: a new attach drops the swap caches; MW-LOAD: and the record memo
+  if (changed) { _mwGeneration++; _mwArchiveCache = null; _mwFileCache = null; _mwRecordsCache = null; }
   _mwFingerprint = print;
   _mwCount = next;
   return _mwCount;
@@ -966,24 +591,15 @@ export async function pickMorrowindFiles() {
   });
 }
 
-/**
- * SIB1: THE ONE DECISION for a file the texture pick sees - the stored
- * key it takes, or null. A DFU-named PNG (`003_5-0.png`) keys by its
- * basename, as it always has; Seasons of the Iliac Bay's own files -
- * its `.dfmod`, or a PNG under one of its eleven `Textures/` folders -
- * key by the RELATIVE PATH that says what they are (the picker's
- * webkitRelativePath; a browser File's `name` is the bare basename, so
- * a folder decision made on the name alone answers null for every mod
- * PNG). Exported so the pin can drive it with File-like objects.
- */
+// Seasons' files key by relative path, since a browser File's name is only the bare basename.
 export function textureStoreKey(file, { textureEntry, seasonsAssetKey }) {
   const base = String(file?.name ?? '');
   if (textureEntry(base)) return base;
-  if (/\.dfmod$/i.test(base)) return DFMOD_KEY_OF(base);   // DFMOD1: ANY mod bundle, not only Seasons' - the generic door reads the rest
+  if (/\.dfmod$/i.test(base)) return DFMOD_KEY_OF(base);
   return seasonsAssetKey(file?.webkitRelativePath || base);
 }
 
-const DFMOD_KEY_OF = (base) => `dfmod/${String(base).split('/').pop().toLowerCase()}`;   // dfmodTextures.dfmodStoreKey's spelling, kept import-free for the pin
+const DFMOD_KEY_OF = (base) => `dfmod/${String(base).split('/').pop().toLowerCase()}`;
 
 export async function storeTextureFiles(files) {
   const { textureEntry } = await import('../render/textureReplacement.js');
@@ -991,57 +607,15 @@ export async function storeTextureFiles(files) {
   const deps = { textureEntry, seasonsAssetKey };
   const keyed = [...files].map((f) => [f, textureStoreKey(f, deps)]).filter(([, k]) => k);
   const keyOf = new Map(keyed);
-  // The list is already decided above; storeAssets' own accept sees the
-  // basename only and must not re-decide.
   return storeAssets(TEXTURE_STORE, keyed.map(([f]) => f), () => true, (f) => keyOf.get(f));
 }
 export const storedTextureNames = () => assetNames(TEXTURE_STORE);
 export const loadTextureFile = (fileName) => assetBytes(TEXTURE_STORE, fileName);
-/** DFMOD2: a stored asset as its Blob - a .dfmod is opened by range from it, never read whole. */
 export const loadTextureBlob = (fileName) => assetBlob(TEXTURE_STORE, fileName);
 
-/**
- * The asset-pack pick, in the shape of the ARENA2 one. ONE overlay,
- * parameterised - the music and texture picks differ only in their
- * words and their store.
- *
- * DFU's equivalent is "put files in StreamingAssets/<domain>"; a
- * browser has no such folder, so the player points at one and it is
- * stored here. Resolves to the number of assets the pick can replace.
- *
- * CANCELLING IS NOT AN ERROR. The overlay has its own way out and
- * resolves 0 - a player who opens this to see what it is and closes it
- * has not broken anything, and the classic assets were already there.
- */
-/**
- * MWFIX: THE PICKER OUTRANKS WHATEVER OPENED IT.
- *
- * This overlay stood at z-index 11 while the enhanced shell that opens
- * it stands at 12 - so pressing "Attach data" built the picker BEHIND
- * an opaque full-screen pane. Nothing appeared to happen; the file
- * input was there, unreachable, with `document.elementFromPoint` at
- * its own centre answering a shell element. And because the only exit
- * was a Close button under that same pane, the overlay was never
- * removed and its promise never resolved: it lingered in the DOM and
- * surfaced later - a flash when the shell came down at New Game, then
- * again once chargen (14) finished - which is exactly what the bug
- * report described.
- *
- * The landscape it has to clear: 12 the enhanced shell, 13 the pause /
- * inventory / character doors, 14 chargen, 20 the top overlays. This
- * modal is opened FROM those, so it must sit above all of them. The
- * number is not eyeballed - test/datasourcepicker.test.js reads every
- * z-index literal in src/ and fails if any reaches this one.
- */
+// ASSET_PICKER_Z must stay above the enhanced shell, the pause and inventory doors, and chargen.
 export const ASSET_PICKER_Z = 40;
 
-/** MWFIX: is the asset picker on screen? A modal opened FROM another
- *  overlay has to be able to say so, because the opener may own the
- *  keyboard - the enhanced shell takes Escape on `globalThis` in
- *  CAPTURE and stops it (ui/enhanced/enhancedMenu.js:"globalThis.addEventListener('keydown', keyHandler, { capture: true })"), which is right for a
- *  screen with nothing above it and wrong the moment something is.
- *  Its own stated law is that a modal overlay owns its input; this is
- *  how the one above it says "that's me". */
 let _pickerOpen = false;
 export const assetPickerOpen = () => _pickerOpen;
 
@@ -1049,8 +623,6 @@ async function pickAssetFolder({ title, blurb, store, register, zip = null, dire
   return new Promise((resolve) => {
     const ui = document.createElement('div');
     _pickerOpen = true;
-    // FONT3: under the enhanced skin the picker a Features tile opens (music, sounds, lighting, Morrowind) speaks the
-    // skin's face; the classic skin and the first-run picker below keep the plain monospace they always had.
     const face = isEnhanced() ? `${PIXEL_FONT_CSS}font-size:14px;` : 'font:14px monospace;-webkit-font-smoothing:antialiased;letter-spacing:normal;';
     ui.style.cssText = `position:fixed;inset:0;background:#111;color:#ddd;${face}display:flex;align-items:center;justify-content:center;z-index:${ASSET_PICKER_Z}`;
     ui.innerHTML = `
@@ -1068,18 +640,15 @@ async function pickAssetFolder({ title, blurb, store, register, zip = null, dire
     const take = async (files) => {
       msg.textContent = `reading ${files.length} files...`;
       try {
-        await store(files, (t) => { msg.textContent = t; });   // DFMOD1: a store may report as it goes
+        await store(files, (t) => { msg.textContent = t; });
         msg.textContent = 'registering...';
         count = await register();
-        msg.textContent = doneText ?? (count ? `${count} files will be used` : 'nothing usable in that folder');   // IIL3: a picker that is not counting files says its own
+        msg.textContent = doneText ?? (count ? `${count} files will be used` : 'nothing usable in that folder');
       } catch (err) {
-        // NEVER TRAPS: a storage failure costs the pack, not the game.
         msg.textContent = `could not store that: ${err?.message ?? err}`;
       }
     };
     ui.querySelector('#pickassets').addEventListener('change', (e) => take([...e.target.files]));
-    // L10N3b: a pack as it was downloaded - its zip, read here with only the entries `zip` picks inflated, each handed
-    // on shaped as a picked folder's file is (its path, its bytes)
     ui.querySelector('#pickzip')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1088,11 +657,7 @@ async function pickAssetFolder({ title, blurb, store, register, zip = null, dire
         await take(entries.map((z) => ({ name: z.name.split('/').pop(), webkitRelativePath: z.name, arrayBuffer: async () => z.data })));
       } catch (err) { msg.textContent = `could not read that zip: ${err?.message ?? err}`; }
     });
-    // THREE WAYS OUT, because a modal that can be covered must never be
-    // a trap - the function's own contract above says cancelling is not
-    // an error, and until MWFIX that was only true of the one button.
-    // Escape and a backdrop click join it; `close` is idempotent, so
-    // whichever fires first wins and the rest are no-ops.
+    // Escape and a backdrop click close the picker like the button does, and close is idempotent.
     let closed = false;
     const close = () => {
       if (closed) return;
@@ -1104,15 +669,11 @@ async function pickAssetFolder({ title, blurb, store, register, zip = null, dire
     };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     globalThis.addEventListener('keydown', onKey, true);
-    ui.addEventListener('click', (e) => { if (e.target === ui) close(); });   // the backdrop, never the card
+    ui.addEventListener('click', (e) => { if (e.target === ui) close(); });
     ui.querySelector('#adone').addEventListener('click', close);
   });
 }
 
-/** L10N3b: INSTALL A TRANSLATION PACK for `code` - a Daggerfall Unity translation (its folder, or its .zip), kept in
- *  this browser and never uploaded (scenes/translationStore.js). Its string tables, quests, books, name banks and fonts
- *  are read from the folders DFU reads them from (systems/translationPacks.js); anything else in it is left. Answers
- *  how many of its files the game will use. */
 export async function pickTranslationPack(code, languageName = code) {
   const [{ installTranslationPack }, { packEntriesFromFiles }, { classifyPackFile }] = await Promise.all([
     import('../ui/localeData.js'), import('../ui/translationStore.js'), import('../ui/translationPacks.js'),
@@ -1162,20 +723,14 @@ export async function pickSoundFolder() {
     store: storeSoundFiles,
     register: async () => {
       const n = setSoundReplacements(await storedMusicNames(), loadMusicFile);
-      if (n) (await import('../audio/audio.js')).audio.preloadReplacements?.();   // the next night's crickets are the pack's
+      if (n) (await import('../audio/audio.js')).audio.preloadReplacements?.();
       return n;
     },
   });
 }
 
-/** DFMOD1: EVERY REGISTRY THE TEXTURE STORE FEEDS, in one place - a pick, a removal and the boot all re-register
- *  the same way. Resolves to how many replacements the store now carries.
- *  AUDIT VE R2: THE ONE REGISTRATION. The boot seam kept its own copy of this (scenes/shared.js ensureAudio), with its own
- *  `?nomods` rule, and nothing else registered the store - so the enhanced main menu, which runs before any host boots,
- *  read a texture-mod door holding the shipped mods alone: an attached DREAM read as "Classic, in use", and "Use Classic"
- *  switched off only the shipped mods. The seam calls this now; the page's latest is kept, and the menus ask for it
- *  (textureStoreRegistered) before they read the door. `warm` opens the attached bundles after (a host's boot). */
-let _textureStore = null;   // the page's latest registration of the store
+// One registration serves picks, removals, and the boot; menus ask textureStoreRegistered before reading the door.
+let _textureStore = null;
 let _textureStoreSettled = false;
 export function registerTextureStore({ warm = true } = {}) {
   const p = registerTextureStoreNow({ warm });
@@ -1185,13 +740,9 @@ export function registerTextureStore({ warm = true } = {}) {
   p.then(land, land);
   return p;
 }
-/** AUDIT VE R2: the menus' door - the page's registration of the texture store, begun here (unwarmed) if no host's boot
- *  or pick has begun one. */
 export const textureStoreRegistered = () => _textureStore ?? registerTextureStore({ warm: false });
-/** AUDIT VE R2: the page's latest registration of the store has landed - a card that reads the registered mods waits. */
 export const textureStoreSettled = () => _textureStoreSettled;
 async function registerTextureStoreNow({ warm }) {
-  // Asked together: on a cold load each module is a download, and nothing registers before the last one lands.
   const [
     { setTextureReplacements },
     { setSeasonsSources },
@@ -1209,20 +760,19 @@ async function registerTextureStoreNow({ warm }) {
     import('../mods/dfmodTextures.js'),
     import('../mods/vanillaEnhancedPack.js'),
     import('../ui/uiPrefs.js'),
-    import('../systems/modPacks/modPacks.js'),   // MODPACK1
+    import('../systems/modPacks/modPacks.js'),
   ]);
-  setDfmodDetailSource(() => getPref('dfmodTextureDetail'));   // DFMOD2: the packs card's detail choice
-  installVanillaEnhancedPack();   // VE4: the shipped mods, in one load order with the attached
+  setDfmodDetailSource(() => getPref('dfmodTextureDetail'));
+  installVanillaEnhancedPack();
   const names = await storedTextureNames();
   const n = setTextureReplacements(names, loadTextureFile);
-  setWeaponWidgetSources(names, loadTextureFile);   // WW1: Weapon Widget's bundle, its double-scale textures
-  setDiverseWeaponsSources(names, loadTextureFile);   // DW1: Diverse Weapons' bundle, a sprite set per weapon
-  const seasons = setSeasonsSources(names, loadTextureFile);   // SIB1: the mod's own files (its bundle counts one)
-  const mods = await setDfmodSources(names, loadTextureFile, { saveIndex: saveTextureJson, loadBlob: loadTextureBlob, warm });   // DFMOD1: every other bundle; DFMOD2: by range, warmed at a host's boot
-  await registerModPacks(names, loadTextureFile).catch((e) => console.warn('[modpacks] registration failed:', e?.message ?? e));   // MODPACK1: what each pack brought; Weeberfall's Flat Replacer files
+  setWeaponWidgetSources(names, loadTextureFile);
+  setDiverseWeaponsSources(names, loadTextureFile);
+  const seasons = setSeasonsSources(names, loadTextureFile);
+  const mods = await setDfmodSources(names, loadTextureFile, { saveIndex: saveTextureJson, loadBlob: loadTextureBlob, warm });
+  await registerModPacks(names, loadTextureFile).catch((e) => console.warn('[modpacks] registration failed:', e?.message ?? e));
   return n + seasons + mods;
 }
-/** DFMOD1: a small JSON beside the bundles (a bundle's name index), as a Blob in the texture store. */
 export async function saveTextureJson(key, json) {
   const d = await getDb();
   await new Promise((res, rej) => {
@@ -1233,8 +783,6 @@ export async function saveTextureJson(key, json) {
   });
 }
 
-/** DFMOD1: store picked `.dfmod` bundles and index each once (opened in a worker, names written beside it), so a
- *  boot registers from the index and opens a bundle only when one of its pictures is drawn. */
 export async function storeDfmodFiles(files, progress = null) {
   const { dfmodStoreKey, dfmodIndexKey, indexDfmodBytes, hasOwnDoor, forgetDfmodOff, noteDfmodAttached } = await import('../mods/dfmodTextures.js');
   const picked = [...files].filter((f) => dfmodStoreKey(f.name));
@@ -1243,15 +791,15 @@ export async function storeDfmodFiles(files, progress = null) {
     const key = dfmodStoreKey(f.name);
     progress?.(`storing ${f.name} (${(f.size / 1e6).toFixed(0)} MB)...`);
     await storeAssets(TEXTURE_STORE, [f], () => true, () => key);
-    forgetDfmodOff(key);   // VE3: a mod attached is on, whatever an earlier copy of it was
+    forgetDfmodOff(key);
     if (!hasOwnDoor(key)) {
       progress?.(`reading ${f.name}...`);
       try {
-        const index = await indexDfmodBytes(f);   // DFMOD2: the File is a Blob - read by range in the worker, never whole
+        const index = await indexDfmodBytes(f);
         await saveTextureJson(dfmodIndexKey(key), JSON.stringify(index));
-        noteDfmodAttached(key, index);   // AUDIT VE R3: on - and over a shipped mod (its name or its Title), that mod's switch with it
+        noteDfmodAttached(key, index);
       } catch (e) {
-        await deleteAssets(TEXTURE_STORE, [key]);   // a bundle this reader cannot open is not kept
+        await deleteAssets(TEXTURE_STORE, [key]);
         throw new Error(`${f.name}: ${e?.message ?? e}`);
       }
     }
@@ -1260,8 +808,6 @@ export async function storeDfmodFiles(files, progress = null) {
   return kept;
 }
 
-/** IIL3: the packs card's "Attach lighting mod" - the same store as the texture mods, one file, and it must BE the
- *  lighting mod: anything else is taken back out, with a word, so the button never quietly attaches a texture pack. */
 export async function pickLightingModFiles() {
   const { dfmodStoreKey, dfmodIndexKey } = await import('../mods/dfmodTextures.js');
   const { isIilMod } = await import('../render/improvedInteriorLighting.js');
@@ -1272,14 +818,14 @@ export async function pickLightingModFiles() {
       ShortBeard, or the fixed version by BlazeBlue32). Nothing is uploaded.
       It is stored in this browser.</p>
       <p style="color:#999">Then choose how it lights in ${optionPath('feat:modded-lighting').replaceAll(' \u203a ', ' &rarr; ')}
-      &rarr; Modded lighting: On, or With shadows.</p>`,   // ORG2: where the map puts it
+      &rarr; Modded lighting: On, or With shadows.</p>`,
     store: async (files, progress) => {
       const picked = [...files].filter((f) => dfmodStoreKey(f.name)).slice(0, 1);
       if (!picked.length) throw new Error('that is not a .dfmod file');
       await storeDfmodFiles(picked, progress);
       const key = dfmodStoreKey(picked[0].name);
       let manifest = null;
-      try { manifest = JSON.parse(new TextDecoder().decode(await loadTextureFile(dfmodIndexKey(key)))); } catch { /* read below */ }
+      try { manifest = JSON.parse(new TextDecoder().decode(await loadTextureFile(dfmodIndexKey(key)))); } catch { }
       if (!isIilMod({ guid: manifest?.guid, title: manifest?.title })) {
         await deleteAssets(TEXTURE_STORE, [key, dfmodIndexKey(key)]);
         throw new Error(`${picked[0].name} is not Improved Interior Lighting${manifest?.title ? ` (it is ${manifest.title})` : ''} - texture mods go under Add texture mods`);
@@ -1288,7 +834,7 @@ export async function pickLightingModFiles() {
     register: registerTextureStore,
     directory: false,
     accept: '.dfmod',
-    doneText: `Improved Interior Lighting attached. Choose On or With shadows under Modded lighting (${optionPath('feat:modded-lighting')}).`,   // ORG2
+    doneText: `Improved Interior Lighting attached. Choose On or With shadows under Modded lighting (${optionPath('feat:modded-lighting')}).`,
   });
 }
 
@@ -1310,15 +856,11 @@ export async function pickDfmodFiles() {
   });
 }
 
-// ---- MODPACK1: PAPERDOLL ENHANCED AND WEEBERFALL, EACH FROM ITS DOWNLOAD (systems/modPacks/modPacks.js) ----------------
-
 const baseName = (path) => String(path).split('/').pop();
 async function loadTextureJson(key) {
   try { const b = await loadTextureFile(key); return b ? JSON.parse(new TextDecoder().decode(b)) : null; } catch { return null; }
 }
 
-/** Store what a pack's downloads carry (`files`: .zip, .7z or .dfmod files) and write it into the pack's manifest.
- *  Answers what was added; throws with a sentence a player can read when nothing in them is the pack's. */
 export async function storeModPackFiles(id, files, progress = null) {
   const packs = await import('../systems/modPacks/modPacks.js');
   const { readArchive } = await import('../systems/modPacks/archiveReader.js');
@@ -1334,7 +876,7 @@ export async function storeModPackFiles(id, files, progress = null) {
       entries = await readArchive(f, { onProgress: (n, total) => progress?.(`unpacking ${f.name}: ${total ? Math.floor((100 * n) / total) : 0}%`) });
     }
     const c = packs.classifyModPackEntries(entries);
-    for (const e of [...c.dfmods, ...c.flat, ...c.addon, ...c.loose]) e.want?.();   // a 7z decodes each solid block once
+    for (const e of [...c.dfmods, ...c.flat, ...c.addon, ...c.loose]) e.want?.();
     for (const e of c.dfmods) {
       const key = packs.modPackDfmodKey(id, e.name);
       progress?.(`unpacking ${baseName(e.name)}...`);
@@ -1365,7 +907,6 @@ export async function storeModPackFiles(id, files, progress = null) {
   return add;
 }
 
-/** MODPACK1: the pack section's Attach - its downloads, as they came. */
 export async function pickModPack(id) {
   const { MOD_PACKS } = await import('../systems/modPacks/modPacks.js');
   const pack = MOD_PACKS[id];
@@ -1390,7 +931,6 @@ export async function pickModPack(id) {
   });
 }
 
-/** MODPACK1: take a pack out - everything its manifest names, and (Paperdoll Enhanced) its .dfmod however attached. */
 export async function removeModPack(id) {
   const packs = await import('../systems/modPacks/modPacks.js');
   const { dfmodIndexKey, forgetDfmodOff, attachedDfmods } = await import('../mods/dfmodTextures.js');
@@ -1404,25 +944,21 @@ export async function removeModPack(id) {
   return registerTextureStore();
 }
 
-/** DFMOD1: remove one attached bundle (and its index). */
 export async function removeStoredDfmod(key) {
   const { dfmodIndexKey, forgetDfmodOff } = await import('../mods/dfmodTextures.js');
   await deleteAssets(TEXTURE_STORE, [key, dfmodIndexKey(key)]);
-  forgetDfmodOff(key);   // VE3: a removed mod is not remembered switched off
+  forgetDfmodOff(key);
   return registerTextureStore();
 }
-/** DFMOD1: remove every attached bundle, the loose texture pack beside them stays. */
 export async function clearStoredDfmods() {
   const names = (await storedTextureNames()).filter((n) => n.startsWith('dfmod/') || n.startsWith('dfmod-index/'));
   await deleteAssets(TEXTURE_STORE, names);
-  (await import('../mods/dfmodTextures.js')).forgetDfmodOff(names);   // VE3
+  (await import('../mods/dfmodTextures.js')).forgetDfmodOff(names);
   await registerTextureStore();
   return names.length;
 }
-/** DFMOD1: REMOVE THE TEXTURE PACK - the loose files a folder pick stored (DFU-named PNGs, a mod's Textures
- *  folders); the attached .dfmod bundles stay (they have their own removal). */
 export async function clearStoredTexturePack() {
-  const owned = (await import('../systems/modPacks/modPacks.js')).modPackOwnedKeys();   // MODPACK1: a pack's loose files are its section's to remove
+  const owned = (await import('../systems/modPacks/modPacks.js')).modPackOwnedKeys();
   const names = (await storedTextureNames()).filter((n) => !n.startsWith('dfmod/') && !n.startsWith('dfmod-index/') && !n.startsWith('modpack/') && !owned.has(n));
   await deleteAssets(TEXTURE_STORE, names);
   await registerTextureStore();
@@ -1448,24 +984,15 @@ export async function pickTextureFolder() {
       A folder with a newer version's <b>.dfmod</b> uses that version's
       art instead.</p>`,
     store: storeTextureFiles,
-    register: registerTextureStore,   // DFMOD1: one seam for every registry the store feeds
+    register: registerTextureStore,
   });
 }
 
-/** MW-D35: the same seam under the name the Morrowind lane's deps
- *  object carries - buildFpArm reads the classic portrait archive
- *  through `deps.fetchArena2Bytes`, and a test hands it a fixture. */
 export const fetchArena2Bytes = (name) => getBytes(name);
 
-/** MEM-AUDIT (2026-10-23): a file's bytes let go from the memory cache - its next read comes from IndexedDB (or the
- *  network) again, the same bytes. For a file a reader keeps only while it uses it: a classic sky's SKY??.DAT, 7.8 MB
- *  each and 32 of them, held for the session as a journey crossed climates, weathers and seasons. */
-/** AUDIT MEM-AUDIT M1: bytes this session holds and nowhere else - the ingest's no-IDB arm (private mode, a quota's
- *  refusal): never forgotten, for nothing could read them again. */
 export function keepOnlyInMemory(name, u8) { mem.set(name, u8); readAgain.delete(name); }
 export function forgetBytes(name) { const key = normalizeName(name); if (readAgain.delete(key)) mem.delete(key); }
 
-/** The single data seam every reader goes through (via fetchBytes). */
 export async function getBytes(name) {
   const key = normalizeName(name);
   const hit = mem.get(key);
@@ -1473,7 +1000,7 @@ export async function getBytes(name) {
   try {
     const stored = await idbRead(key);
     if (stored) { const u8 = new Uint8Array(stored); mem.set(key, u8); readAgain.add(key); return u8; }
-  } catch { /* no IDB (private mode etc.) - fall through to network */ }
+  } catch { }
   const res = await fetch(`./arena2/${name}`);
   if (!res.ok) throw new Error(`${name}: ${res.status} - not in the stored ARENA2 selection and no server copy; re-pick a complete ARENA2 folder`);
   const u8 = new Uint8Array(await res.arrayBuffer());
@@ -1482,11 +1009,6 @@ export async function getBytes(name) {
   return u8;
 }
 
-/** Read a picked FileList into (NAME, ArrayBuffer) entries: uppercase
- *  basenames, flat-name filter (the dev middleware's own rule).
- *  DG-LNX: `progress(done, n)` every few files - a folder pick reads a
- *  few hundred megabytes before a byte is stored, and a screen that
- *  says "reading 3035 files..." for a minute reads as "doesn't work". */
 async function readPicked(files, progress = null) {
   const entries = [];
   let done = 0;
@@ -1494,90 +1016,35 @@ async function readPicked(files, progress = null) {
     done++;
     const key = normalizeName(f.name);
     if (!/^[A-Za-z0-9._-]+$/.test(key)) continue;
-    if (!KEEP(key)) continue;   // the engine's diet only
+    if (!KEEP(key)) continue;
     entries.push([key, await f.arrayBuffer()]);
     if (progress && (done % 25 === 0 || done === files.length)) progress(done, files.length);
   }
   return entries;
 }
 
-/** DG-LNX (2026-09-16, Ember on the Discord, Linux: "Picking the arena2
- *  folder doesn't work. Picking a zip with the game files does though."):
- *  THE FOLDER ARM SAID NOTHING WHEN IT FAILED. The zip arm has always
- *  been wrapped and reports `zip failed: ...`; the folder arm's ingest
- *  was an unguarded async listener, so a read that threw (a sandboxed
- *  browser - Snap or Flatpak Firefox and Chromium hand a folder pick
- *  through the desktop portal, which grants FILES cleanly and a whole
- *  DIRECTORY often not at all, or not readably) became an unhandled
- *  rejection: the screen stayed on "reading N files..." for ever and the
- *  boot was dead. And an EMPTY pick - the portal's other answer - said
- *  "no usable files" with no way forward. Both now say what happened
- *  and name the route that works on that setup: the zip, or the folder
- *  dropped onto the screen. */
 export const FOLDER_PICK_HINT = 'Some Linux browsers (Snap or Flatpak builds) cannot hand over a whole folder. '
   + 'Pick a .zip of the ARENA2 folder below instead, or drag the folder onto this screen.';
 
-const PROBE = 'ART_PAL.COL'; // small, universally present, first thing most scenes touch
+const PROBE = 'ART_PAL.COL';
 
-/** A2-WHOLE (Discord, 2026-09-22 - The Craziest Angel: "boot failed:
- *  ARCH3D.BSA: 404 - not in the stored ARENA2 selection ... keep getting
- *  this error even after uninstalling the daggerfall from steam and
- *  reinstalling"): THE PICKER TOOK ANY FOLDER THAT HELD ONE DAGGERFALL
- *  FILE AND STORED IT AS COMPLETE. The manifest is written last and its
- *  presence is the completeness proof - but nothing ever asked whether
- *  the set was complete, only whether the WRITE finished. So a folder
- *  with the palettes and none of the BSAs (a DOS install's small ARENA2,
- *  the CD's, a parent folder's stray files) was kept as a whole game,
- *  the boot died on the first model it read, and the picker NEVER CAME
- *  BACK, because the stored manifest said the set was done. Reinstalling
- *  the game could not help: the bad copy lived in the browser.
- *
- *  These are the files every boot reads before a player sees a frame -
- *  the models, the blocks, the map, the monsters, the terrain, the text
- *  and the palette. A set without all of them is not stored, and the
- *  picker says which are missing. */
+// A set missing the files every boot reads is not stored, and the picker names the missing ones.
 export const REQUIRED_ARENA2 = Object.freeze([
   'ARCH3D.BSA', 'BLOCKS.BSA', 'MAPS.BSA', 'MONSTER.BSA', 'WOODS.WLD', 'TEXT.RSC', 'ART_PAL.COL',
 ]);
-/** The required files a set of (normalized) names does not have. */
 export const missingArena2 = (names) => {
   const have = new Set(names);
   return REQUIRED_ARENA2.filter((n) => !have.has(n));
 };
-/** What the picker says about an incomplete folder - which files, and
- *  the two ways to a whole one. */
 export const incompleteArena2Text = (missing) =>
   `That is not a complete ARENA2 folder. It is missing ${missing.join(', ')}. `
   + 'Pick the ARENA2 folder inside your Daggerfall install (on Steam it is under DF/DAGGER/ARENA2; on GOG it is in the game\'s own folder), '
   + 'or use DaggerfallGameFiles.zip below.';
 
-// ---- ZIP ingest (mobile path, 2026-08-13) ----
-// iOS Safari has no directory picker, so phones supply the data as a
-// ZIP (the official DaggerfallGameFiles.zip or a self-zipped arena2).
-// Minimal reader, no dependency: EOCD scan -> central directory ->
-// per-entry local header -> DecompressionStream('deflate-raw') for
-// method 8, passthrough for method 0. No zip64 (the game files are
-// well under the 4GB shapes). If the archive carries an arena2/
-// folder, only those entries ingest (the full gamefiles zip ships
-// siblings we must not swallow).
-/** OT1: the central-directory walk with the entry NAMES KEPT - the
- *  saves picker needs the `SAVE#/` segment the ARENA2 diet flattens
- *  away. `pick` sees every file name in the archive and answers the
- *  ones to inflate, so a caller's filter runs BEFORE any bytes are
- *  decompressed, the skip-before-inflate readZip has always done.
- *  Answers `[{ name, data }]` in archive order, `data` an ArrayBuffer;
- *  directory entries and methods other than 0/8 are skipped.
- *  AUDIT POI P5: `limit(name, size)`, when a caller gives one, bounds
- *  what each picked entry may become - asked of every one, with the
- *  size the directory declares, BEFORE any is inflated (a declared size
- *  past its bound refuses the archive), and held while each inflates (an
- *  entry that inflates past what it declared is stopped there). A
- *  refusal throws an Error whose `code` is 'zip-too-large'. Without one,
- *  nothing below changes. */
+// pick runs before any entry inflates, and limit refuses the archive with code 'zip-too-large' past its bound.
 export async function readZipEntries(file, { pick = (names) => names, onProgress, limit = null } = {}) {
   const buf = new Uint8Array(await file.arrayBuffer());
   const dv = new DataView(buf.buffer);
-  // EOCD: scan the tail for PK\x05\x06 (comment can pad up to 64KB)
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) {
     if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -1601,13 +1068,11 @@ export async function readZipEntries(file, { pick = (names) => names, onProgress
   }
   const wanted = new Set(pick(dirs.map((d) => d.name)));
   const picked = dirs.filter((d) => wanted.has(d.name));
-  // AUDIT POI P5: every bound asked before a byte is inflated (a stored entry is its own size: one longer lies)
   if (limit) for (const d of picked) if (!(d.size <= limit(d.name, d.size)) || (d.method === 0 && d.compSize > d.size)) throw zipTooLarge(d.name);
   const entries = [];
   let seen = 0;
   for (const d of picked) {
     if (onProgress && ++seen % 50 === 0) onProgress(seen, picked.length);
-    // Local header: its own name/extra lengths position the data
     const lnl = dv.getUint16(d.localOff + 26, true);
     const lel = dv.getUint16(d.localOff + 28, true);
     const data = buf.subarray(d.localOff + 30 + lnl + lel, d.localOff + 30 + lnl + lel + d.compSize);
@@ -1619,12 +1084,10 @@ export async function readZipEntries(file, { pick = (names) => names, onProgress
         : await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
       entries.push({ name: d.name, data: out });
     }
-    // other methods: skip (classic zips are 0/8 only)
   }
   return entries;
 }
 const zipTooLarge = (name) => Object.assign(new Error(`zip entry past its bound: ${name}`), { code: 'zip-too-large' });
-/** AUDIT POI P5: an inflating entry read to its end - and stopped, refused, the moment it passes `max` bytes. */
 async function inflatedTo(stream, max, name) {
   const reader = stream.getReader();
   const chunks = [];
@@ -1642,12 +1105,8 @@ async function inflatedTo(stream, max, name) {
   return out.buffer;
 }
 
-/** The ARENA2 ingest over the walk above: the arena2/ folder alone when
- *  the archive carries one, the engine's diet (KEEP) applied to the
- *  canonical key BEFORE inflating - the 362MB of unread data never
- *  touches memory - and `[key, ArrayBuffer]` pairs out, the store's
- *  own shape. */
-export async function readZip(file, onProgress) {   // exported for the harness
+// The KEEP diet applies to the canonical key before inflating, so unread data never touches memory.
+export async function readZip(file, onProgress) {
   const arena2 = (n) => /(^|\/)arena2\//i.test(n);
   const entries = await readZipEntries(file, {
     onProgress,
@@ -1659,14 +1118,9 @@ export async function readZip(file, onProgress) {   // exported for the harness
   return entries.map(({ name, data }) => [normalizeName(name), data]);
 }
 
-/** AUDIT 68 S18-drop-items-after-await: a drop's FileSystemEntry roots, read NOW. A DataTransferItemList is readable
- *  only while its drop event dispatches - past the handler's first await its length reads 0 - so both drop doors
- *  (this picker and the classic-saves one in menu.js) walked the first dropped item and stopped. Call it before
- *  any await. */
+// Call before any await: a DataTransferItemList is readable only while its drop event dispatches.
 export const droppedEntries = (dataTransfer) => [...(dataTransfer?.items ?? [])].map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
-/** Every file under `roots`, depth first, as `onFile(file, path)` - `path` rebuilt from the walk, because a
- *  dropped entry carries no webkitRelativePath. A browser read error REJECTS: the bare success callbacks this
- *  replaced left a failed drop pending for ever, saying nothing. */
+// A browser read error rejects, so a failed drop never stays pending.
 export async function walkDroppedEntries(roots, onFile) {
   const walk = async (entry, prefix) => {
     if (entry.isFile) await onFile(await new Promise((res, rej) => entry.file(res, rej)), prefix + entry.name);
@@ -1683,26 +1137,20 @@ export async function walkDroppedEntries(roots, onFile) {
 }
 
 
-/** Boot gate: resolves when a data source can serve. Shows the
- *  folder-pick overlay only when neither IndexedDB nor the network
- *  path has data (i.e. the deployed site on first visit). */
 export async function ensureArena2() {
   try {
     const d = await getDb();
     const m = await idbGetManifest(d);
-    // A2-WHOLE: a manifest is only as good as the set under it. A set
-    // stored before the completeness check could be missing the files
-    // every boot needs - it is wiped here, so the picker comes back
-    // instead of the same 404 on every launch.
+    // A set stored before the completeness check may lack files every boot needs, so it wipes back to the picker.
     if (m && m.v === MANIFEST_V) {
       let whole = true;
       for (const n of REQUIRED_ARENA2) if (!(await idbHas(d, n))) { whole = false; break; }
-      if (whole) return;   // complete, current-diet set
+      if (whole) return;
       await clearStoredData();
     }
-    if (await idbCount(d) > 0) await clearStoredData();   // partial or stale-diet: poison, wipe to the picker
-  } catch { /* no IDB */ }
-  try { const r = await fetch(`./arena2/${PROBE}`); if (r.ok) return; } catch { /* offline dev server */ }
+    if (await idbCount(d) > 0) await clearStoredData();
+  } catch { }
+  try { const r = await fetch(`./arena2/${PROBE}`); if (r.ok) return; } catch { }
 
   await new Promise((resolve) => {
     const ui = document.createElement('div');
@@ -1722,14 +1170,13 @@ export async function ensureArena2() {
     document.body.appendChild(ui);
     const msg = ui.querySelector('#msg');
     const ingest = async (files) => {
-      // DG-LNX: guarded like the zip arm, with the folder's own hint.
       try {
         if (!files.length) { msg.textContent = `the browser handed over no files from that folder. ${FOLDER_PICK_HINT}`; return; }
         msg.textContent = `reading ${files.length} files...`;
         const entries = await readPicked(files, (done, n) => { msg.textContent = `reading ${done}/${n}...`; });
         if (!entries.length) { msg.textContent = `no ARENA2 files in that selection (${files.length} files, none of them Daggerfall\u2019s). Pick the ARENA2 folder itself, or a .zip of it.`; return; }
         const fail = await finishIngest(entries, msg);
-        if (fail) { msg.textContent = fail; return; }   // stay on the picker
+        if (fail) { msg.textContent = fail; return; }
         ui.remove();
         resolve();
       } catch (err) {
@@ -1745,7 +1192,7 @@ export async function ensureArena2() {
         const entries = await readZip(f, (done, n) => { msg.textContent = `unpacking ${done}/${n}...`; });
         if (!entries.length) { msg.textContent = 'no ARENA2 files in that zip'; return; }
         const fail = await finishIngest(entries, msg);
-        if (fail) { msg.textContent = fail; return; }   // stay on the picker
+        if (fail) { msg.textContent = fail; return; }
         ui.remove();
         resolve();
       } catch (err) {
@@ -1755,7 +1202,7 @@ export async function ensureArena2() {
     ui.addEventListener('dragover', (e) => e.preventDefault());
     ui.addEventListener('drop', async (e) => {
       e.preventDefault();
-      const roots = droppedEntries(e.dataTransfer);   // AUDIT 68 S18-drop-items-after-await: before the first await
+      const roots = droppedEntries(e.dataTransfer);
       const files = [];
       try {
         await walkDroppedEntries(roots, (f) => { files.push(f); });
