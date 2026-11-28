@@ -16,7 +16,8 @@ test('every registered ability has renderable art with finite geometry and a bou
       fx.step(.1);
       assert.ok(fx.build() > 0, ability.id + ' ' + phase);
       assert.ok(fx.buf.every(Number.isFinite), ability.id);
-      for (let i=0; i<75; i++) fx.step(1/60);
+      const lifetimeFrames = phase === 'self' ? 105 : 75;
+      for (let i=0; i<lifetimeFrames; i++) fx.step(1/60);
       assert.equal(fx.live, false, ability.id);
     }
   }

@@ -85,6 +85,7 @@ function startMelee(chain, { rig, tc, entity }) {
     const lock = (struck && flatTo(feet, struck) - 0.5 <= stage.rangeM + AUTOAIM.meleeSlackM ? struck : null)
       ?? autoaimFoe(cam, tc.collider, stage.rangeM + AUTOAIM.meleeSlackM);
     if (lock) {
+      if (chain.target) chain.target = lock.entity;
       yaw = yawToward(feet, lock);
       tc.door?.face?.(lock.ai.feet, feet);
       reach = lockedReach(cam, lock, stage.rangeM);
@@ -92,10 +93,10 @@ function startMelee(chain, { rig, tc, entity }) {
   }
   const blow = {
     ...markers(cast, entity), weapon: offhand ?? cast.weapon, chain,
-    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0),
+    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0) * (cast.powerMultiplier ?? 1),
     reach: Math.max(reach, chain.reach ?? 0), arc: stage.arcRad ?? 'view', single: !stage.targetCap, feet, yaw,
     control: (final && stage.finishControl) || stage.control, counterBonus: stage.counterBonus,
-    targetCap: stage.targetCap, redirect: profile.redirect || !!stage.targetCap, damageMod: cast.power, tempo: (stage.tempo ?? profile.tempo ?? 1) * 1.2,
+    targetCap: stage.targetCap, redirect: profile.redirect || !!stage.targetCap, tempo: (stage.tempo ?? profile.tempo ?? 1) * 1.2,
     hitFx: (final && stage.finishFx) || stage.fx || (profile.beats > 1 ? 'haymaker' : null),
     unawareBonus: stage.unawareBonus, rearBonus: stage.rearBonus, lowHealthBonus: stage.lowHealthBonus,
     beatShare: stage.share ?? (1 / profile.beats),
@@ -271,12 +272,12 @@ function release(cast, ctx) {
     const placement = effects.some(effect => effect.placed) && cam ? { eye: cam.pos, dir: abilityLook(cam) } : undefined;
     const payload = effects.map(effect => ({
       type: effect.type, subType: effect.subType, durationBase: effect.rounds, durationMod: 0, durationPerLevel: 1,
-      ...(effect.magnitude == null ? {} : {
-        magnitudeBaseLow: effect.magnitude, magnitudeBaseHigh: effect.magnitude,
-        magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1,
+      ...(effect.combatPercent == null ? {} : {
+        combatPercent: effect.combatPercent,
       }),
     }));
-    door.castOnPlayer({ name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
+    const icon = effects.some(effect => effect.type === 35) ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
+    door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
       { placement, companionRange: effects[0].companionRange });
   };
   if (delivery.kind === 'self') {
@@ -290,7 +291,7 @@ function release(cast, ctx) {
   }
   if (delivery.capstone) {
     const skill = cast.ability.skills.reduce((lower, id) => skillValue(ctx.entity, id) < skillValue(ctx.entity, lower) ? id : lower);
-    cast.power = capstonePower(delivery.capstone, ctx.entity, skill, cast.weapon);
+    cast.powerMultiplier = 1 + capstonePower(delivery.capstone, ctx.entity, skill, cast.weapon) / 100;
   }
   if (delivery.requiresLink && cast.link !== ctx.rig.link) return false;
   if (delivery.kind === 'melee') {
@@ -580,9 +581,9 @@ export function claimAbilityEvents(events, tc) {
       door.fireArrow(shaft?.from ?? cam.pos, shaft?.dir ?? (spread ? abilityLook(aim, aim.yaw + spread) : look), {
         sky: !!shaft, weapon, summoned: shot.summoned, speedScale: milestoneShotSpeedScale(profile),
         technique: {
-          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo),
+          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo) * (cast.powerMultiplier ?? 1),
           rangeM: shaft?.rangeM ?? profile.rangeM, weakPointBonus: profile.weakPointBonus, armorPierce: profile.armorPierce,
-          linearRadius: profile.linearRadius, control: profile.control, onResolve, trail, damageMod: cast.power,
+          linearRadius: profile.linearRadius, control: profile.control, onResolve, trail,
           execution: profile.execution, projectileScale: profile.projectileScale,
           beatShare: 1 / profile.ammo, unawareBonus: profile.unawareBonus, opening: profile.opening, exploit: profile.exploit,
           burstRadius: profile.burstRadius, burstScale: profile.burstScale, rainTargets, perTarget: profile.rain?.perTarget,

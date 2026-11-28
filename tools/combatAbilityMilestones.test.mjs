@@ -424,7 +424,7 @@ test('all 30 combinations unlock and release on every eligible weapon, including
   }
 });
 
-test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging Tanto strikes', (t) => {
+test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging short-blade strikes', (t) => {
   offline(t);
   for (const crouching of [false, true]) {
     const { entity, pw, frame, tc } = fighter(114, SKILLS.ShortBlade, 50);
@@ -435,8 +435,8 @@ test('Tanto picks its Edge Ritual rider on release and applies each rider only t
     for (let i = 0; i < 10; i++) frame();
     const fatigue = entity.fatigue;
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 0), 0);
-    assert.equal(applyEdgeRitual(entity, { templateIndex: 113 }, foe, 40), 40);
-    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), crouching ? 40 : 50);
+    assert.equal(applyEdgeRitual(entity, { templateIndex: 120 }, foe, 40), 40);
+    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, i === 1 ? { templateIndex: 113 } : pw.weapon, foe, 40), crouching ? 40 : 50);
     assert.equal(entity.fatigue - fatigue, crouching ? 384 : 0);
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), 40);
   }
@@ -514,10 +514,10 @@ test('Marked for Silence primes Nightfall on one foe and its five beats share th
   for (let i = 0; i < 5; i++) {
     const blow = nextBlow();
     assert.equal(blow.id, nightfall);
-    assert.equal(previewDamage(blow, 100, other), 123);
+    assert.equal(previewDamage(blow, 100, other), 168);
     damage.push(previewDamage(blow, 100, target));
   }
-  assert.deepEqual(damage, Array(5).fill(142));
+  assert.deepEqual(damage, Array(5).fill(187));
 });
 
 test('Veil Cut applies concealment and adds damage against an unaware target', (t) => {
@@ -702,7 +702,7 @@ test("King's Measure unlocks at 100 and gives each phase its own reach and targe
   for (let i = 0; i < 100; i++) {
     if (!frame().includes('hit')) continue;
     const blow = pw.techniqueBlow;
-    assert.ok(blow.damageMod > 0);
+    assert.ok(blow.mult > 1);
     if (!hit) {
       assert.equal(blow.lane, undefined);
       assert.deepEqual(pw.resolveHit(sweep, entity, clearSight, () => 0).map(r => r.foe), sweep.slice(0, 4));
@@ -776,9 +776,9 @@ test('Final Verdict measures swept contact distance and only executes at a dista
     foeTargets: [{ feet: target.ai.feet, ref: target }],
     onPlayerArrowHitFoe(m, foe) {
       assert.ok(m.abilityContactDistance > 32 && m.abilityContactDistance < 34);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), 660);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), 505);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), 380);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), 922);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), 767);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), 642);
       assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 100);
     },
   });
@@ -989,6 +989,7 @@ test("Commander's Call buffs the Imperial and only nearby companions in sight", 
   t.after(() => setPlayerDoor(null));
   const { entity, pw, frame } = fighter(118, SKILLS.LongBlade, 1);
   entity.race = 'Imperial';
+  entity.stats.speed = 100;
   entity.maxHealth = entity.health;
   const companion = (feet, extra = {}) => ({ entity: { health: 100, stats: { speed: 50 } },
     ai: { feet, height: 1.8 }, ...extra });
@@ -1012,10 +1013,10 @@ test("Commander's Call buffs the Imperial and only nearby companions in sight", 
   assert.ok(requestHotbarAbility(entity, id).ok);
   for (let i = 0; i < 10; i++) frame();
   assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 4);
-  assert.equal(liveStat(entity, 'speed'), 56);
-  assert.equal(liveStat(near.entity, 'speed'), 56);
+  assert.equal(liveStat(entity, 'speed'), 106);
+  assert.equal(liveStat(near.entity, 'speed'), 53);
   for (let round = 1; round < 15; round++) tickActiveEffects(near.entity, {}, () => 0);
-  assert.equal(liveStat(near.entity, 'speed'), 56, 'a companion keeps the buff for the whole racial length');
+  assert.equal(liveStat(near.entity, 'speed'), 53, 'a companion keeps the buff for the whole racial length');
   tickActiveEffects(near.entity, {}, () => 0);
   assert.equal(liveStat(near.entity, 'speed'), 50);
   for (const excluded of [hostileNear, blocked, far, down]) assert.equal(liveStat(excluded.entity, 'speed'), 50);

@@ -3,9 +3,9 @@ import { SKILLS } from '../../characters/skills.js';
 const dash = (length, halfW = .55) => ({ mech: 'dash', aim: 'lane', length, halfW });
 const leap = (length, apex = 1.35) => ({ ...dash(length), mech: 'leap', apex });
 const flank = { mech: 'dash', aim: 'foe', range: [.5, 4.4], behind: 1.05 };
-const guard = magnitude => ({ type: 35, subType: 255, rounds: 1, magnitude });
+const guard = combatPercent => ({ type: 35, subType: 255, rounds: 1, combatPercent });
 const veil = { type: 23, subType: 0, rounds: 1 };
-const rally = { type: 9, subType: 6, magnitude: 8, rounds: 2, companionRange: 8 };
+const rally = { type: 9, subType: 6, combatPercent: 8, rounds: 2, companionRange: 8 };
 const wound = share => ({ channel: 'rake', share, seconds: 8 });
 const capstone = (base, stat = 'strength') => ({ capstone: { base, stat } });
 const hit = (strike, rangeM, share, fx, other) => ({ strike, rangeM, share, fx, ...other });
@@ -107,10 +107,10 @@ export const rangedCombinations = new Map([
     melee: { fx: 'quake', armorPierce: .35, beats: 2, sweep: true } }],
   ['combination.archery.hand-to-hand.windstep-shot', { family: SKILLS.HandToHand, switchTo: 'empty hands',
     description: 'Gain Speed while loosing a marking shot. Ready your empty hands and use the ability again for a quick closing punch.',
-    arrow: { selfEffect: { type: 9, subType: 6, rounds: 1, magnitude: 10 } },
+    arrow: { selfEffect: { type: 9, subType: 6, rounds: 1, combatPercent: 10 } },
     melee: { fx: 'haymaker', advance: { ...flank, aim: 'target' } } }],
   ['combination.archery.hand-to-hand.stormrunner', { family: SKILLS.HandToHand, switchTo: 'empty hands',
     description: 'Loose two arrows while gaining Speed. Ready your empty hands and use the ability again to vault toward the mark and sweep nearby enemies.',
-    arrow: { ammo: 2, spreadRad: .026, fx: 'volley', selfEffect: { type: 9, subType: 6, rounds: 1, magnitude: 14 } },
+    arrow: { ammo: 2, spreadRad: .026, fx: 'volley', selfEffect: { type: 9, subType: 6, rounds: 1, combatPercent: 14 } },
     melee: { fx: 'flurry', advance: { ...flank, aim: 'target', mech: 'leap', apex: 1.35 }, beats: 2, sweep: true } }],
 ]);

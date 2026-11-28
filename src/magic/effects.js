@@ -502,10 +502,10 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
         const stat = STAT_KEYS_ORDER[e.subType];
-        const sKey = settingsKeyOf(e);
+        const sKey = e.combatPercent == null ? settingsKeyOf(e) : 'combatPercent:' + e.combatPercent;
         const inc = findInc((a) => a.kind === 'fortifyAttribute' && a.stat === stat && a.settingsKey === sKey);
         if (inc) renewRounds(inc, rounds - 1);
-        else pushActive(target, { kind: 'fortifyAttribute', stat, settingsKey: sKey, magnitude: magnitude(e), roundsRemaining: rounds }, sinks, rolls);
+        else pushActive(target, { kind: 'fortifyAttribute', stat, settingsKey: sKey, ...(e.combatPercent == null ? { magnitude: magnitude(e) } : { combatPercent: e.combatPercent }), roundsRemaining: rounds }, sinks, rolls);
         out.fortified = (out.fortified ?? 0) + 1;
       }
       continue;
@@ -664,13 +664,13 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     }
     if (isShieldEffect(e)) {
       const rounds = rollDuration(e, casterLevel);
-      let pool = magnitude(e);
+      let pool = e.combatPercent == null ? magnitude(e) : Math.max(1, Math.round((target.maxHealth ?? target.health ?? 0) * e.combatPercent / 100));
       const k = pool > 0 ? potencyOf(e, true) : 1;
       if (k !== 1) pool = Math.max(1, Math.round(pool * k));
       if (rounds > 0 && pool > 0) {
         const inc = findInc((a) => a.kind === 'shield' && !a.ended);
         if (inc) {
-          if (powerMerge(inc) && pool > inc.startingShield) inc.startingShield = pool;
+          if ((powerMerge(inc) || e.combatPercent != null) && pool > inc.startingShield) inc.startingShield = pool;
           renewRounds(inc, rounds - 1);
           inc.shieldRemaining = Math.min(inc.startingShield, inc.shieldRemaining + pool);
         } else {
