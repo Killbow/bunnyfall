@@ -9,7 +9,7 @@ import { PREVIEW_THRUST, requestHotbarAbility, stepAbilityRig, abilityCooldown, 
 import { PlayerWeapon } from '../src/combat/playerWeapon.js';
 import { requestUtility, stepUtilityTimers, utilityCooldown } from '../src/combat/abilities/utility.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
-import { applySpell, hasActiveEffect, entityIsParalyzed } from '../src/magic/effects.js';
+import { removeBundleNamed, applySpell, hasActiveEffect, entityIsParalyzed } from '../src/magic/effects.js';
 import { snapshotPlayer, restorePlayer } from '../src/saves/save.js';
 import { makeAnchor, WORLD_CONTEXT } from '../src/travel/teleportAnchor.js';
 import { ChargenFlow } from '../src/ui/chargen.js';
@@ -283,13 +283,13 @@ test('all universal utilities use trained ranks and the nine new actions produce
   setPlayerDoor(door);
   const cast = action => requestUtility(entity, 'utility.' + action);
   assert.ok(cast('trailblazer').ok);
-  assert.equal(liveStat(entity, 'speed'), 62);
+  assert.equal(liveStat(entity, 'speed'), 56);
   nearby.push(foe);
   stepUtilityTimers(entity, .05);
   assert.equal(liveStat(entity, 'speed'), 50);
   assert.equal(cast('trailblazer').why, 'combat');
   assert.ok(cast('breakaway').ok);
-  assert.equal(liveStat(entity, 'speed'), 68);
+  assert.equal(liveStat(entity, 'speed'), 59);
   assert.ok(hasActiveEffect(entity, 'chameleonNormal'));
   assert.equal(cast('breakaway').why, 'cooldown');
   assert.equal(utilityCooldown(entity, 'utility.breakaway'), 22000);
@@ -561,4 +561,19 @@ test('utility buffs are cast at ten rounds or more, rising with rank, while inst
   assert.equal(utilityProfile('utility.skyward-ascent'), null);
   assert.deepEqual(rounds('utility.breakaway'), [14, 14]);
   assert.deepEqual(rounds('utility.field-antidote'), [1]);
+});
+
+test('combat blessings scale per recipient, refresh and expire even above the attribute cap', () => {
+  for (const [speed, health, expectedSpeed, expectedShield] of [[1, 8, 2, 1], [50, 150, 54, 18], [100, 300, 108, 36]]) {
+    const target = { stats: { speed }, health: 1, maxHealth: health };
+    const spell = { name: 'Battle Prayer', rangeType: 0, effects: [
+      { type: 9, subType: 6, durationBase: 2, durationMod: 0, durationPerLevel: 1, combatPercent: 8 },
+      { type: 35, subType: 255, durationBase: 2, durationMod: 0, durationPerLevel: 1, combatPercent: 12 },
+    ] };
+    for (let i = 0; i < 2; i++) applySpell(spell, 1, target, {}, () => 0, null, { bypassChance: true });
+    assert.equal(liveStat(target, 'speed'), expectedSpeed);
+    assert.equal(target.activeEffects.find(effect => effect.kind === 'shield').startingShield, expectedShield);
+    removeBundleNamed(target, spell.name);
+    assert.equal(liveStat(target, 'speed'), speed);
+  }
 });

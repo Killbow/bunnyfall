@@ -3,8 +3,8 @@ const leap = (length, apex = 1.3) => ({ ...dash(length), mech: 'leap', apex });
 // A side hop lands beside the locked enemy (or sideways from the view), alternating sides unless `side` is set.
 const hop = (length, side = 0, apex = .45) => ({ mech: 'dash', aim: 'side', length, apex, side });
 const chase = { mech: 'dash', aim: 'target', range: [.5, 5] };
-const shield = (magnitude) => ({ type: 35, subType: 255, rounds: 1, magnitude });
-const haste = (magnitude) => ({ type: 9, subType: 6, rounds: 2, magnitude });
+const shield = (combatPercent) => ({ type: 35, subType: 255, rounds: 1, combatPercent });
+const haste = (combatPercent) => ({ type: 9, subType: 6, rounds: 2, combatPercent });
 const veil = { type: 23, subType: 0, rounds: 1 };
 const rooted = { driftM: .19 };
 const stages = ['StrikeRight', 'StrikeLeft', 'StrikeDown', 'StrikeRight', 'StrikeLeft', 'StrikeDown'];
@@ -46,7 +46,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('wakizashi', [
     ['crosscut', 'Cut twice. Pair with a second short blade to use the offhand on the second hit.', { ...combo(2), alternateHands: true, fx: 'flurry' }],
-    ['twin-guard', 'Gain a 12-point magical shield with any offhand setup and answer with a cut that punishes an exposed enemy.', { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
+    ['twin-guard', 'Gain a shield worth 12% of maximum health with any offhand setup and answer with a cut that punishes an exposed enemy.', { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
     ['mirrored-tempo', 'Alternate hands with a second short blade. The final cut carries the largest share of damage.', { ...combo(3, 1.45), alternateHands: true, fx: 'flurry', stages: [
       { strike: 'StrikeRight', rangeM: 2, share: .23, tempo: 1.3, fx: 'flurry' },
       { strike: 'StrikeLeft', rangeM: 2, share: .32, tempo: 1.48, fx: 'flurry' },

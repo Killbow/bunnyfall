@@ -5,7 +5,7 @@ import { sigilDueling } from '../../items/sigil.js';
 import { PREVIEW_THRUST } from './milestones.js';
 import { overreachOpen, windupHolds } from '../../ai/tactics.js';
 import { healthShare } from '../healthShare.js';
-import { clampFatigue, FATIGUE_MULTIPLIER } from '../../characters/statMods.js';
+import { clampFatigue, maxFatigue } from '../../characters/statMods.js';
 import { SKILLS } from '../../characters/skills.js';
 import { weaponSkillUsed } from '../../characters/weapons.js';
 
@@ -83,7 +83,7 @@ export function applyEdgeRitual(entity, weapon, foe, damage) {
   if (!ritual || !localAbilityActor(entity, ritual.load) || !abilityMayStrike(foe)) return damage;
   if (--ritual.strikes === 0) clearEdgeRitual(entity);
   if (!ritual.crouching) return Math.round(damage * 1.25);
-  entity.fatigue = clampFatigue(entity, entity.fatigue + 2 * FATIGUE_MULTIPLIER);
+  entity.fatigue = clampFatigue(entity, entity.fatigue + Math.round(maxFatigue(entity) * .02));
   return damage;
 }
 

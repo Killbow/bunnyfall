@@ -226,9 +226,12 @@ export function createPlayerMagic({
   }
   let _doorFeet = null;
   let doorForward = null;
+  let doorHeight = CAPSULE_HEIGHT;
   const _door = Object.freeze({
     foes: () => playerTargets().filter((t) => t && !t.dead && t.entity),
     feet: () => _doorFeet,
+    lookDirection: () => doorForward,
+    bodyHeight: () => doorHeight,
     facingYaw: () => doorForward ? Math.atan2(doorForward[0], doorForward[2]) : 0,
     hurtFoe: (t, n) => { if (t && !t.dead && n > 0) foeSinks(t, true)?.hurt?.(Math.round(n), { fromPlayer: true }); },
     castOnPlayer: (bundle, { power = false, placement = null, companionRange = 0 } = {}) => {
@@ -981,6 +984,7 @@ export function createPlayerMagic({
   function update(dt, playerFeet, forward = null, playerHeight = CAPSULE_HEIGHT, renderFeet = null) {
     _doorFeet = playerFeet ?? null;
     doorForward = forward;
+    doorHeight = playerHeight;
     setPlayerDoor(_door);
     stepSparks(dt);
     fx.step(dt);

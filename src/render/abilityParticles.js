@@ -116,10 +116,10 @@ export function drawAbilityArt(fx, look, at, { phase, form, yaw = 0, len = 2, sp
     for (let i=0; i<7; i++) fx._part(look, at, [fx.r(-2,2),fx.r(.6,2.5),fx.r(-2,2)],
       { life:.34, w:.027, g:7, streak:.065, I:1 });
   }
-  const duration = charging ? .08 : self ? .46 : impact ? .07 : .13;
+  const duration = charging ? .08 : self ? .68 : impact ? .07 : .13;
   const rope = form === 'anchor' || form === 'return';
   const steps = rope ? 24 : impact ? 6 : 10;
-  const ribbonLife = self ? .62 : impact ? .36 : .44;
+  const ribbonLife = self ? .90 : impact ? .36 : .44;
   const moteLife = charging ? .11 : self ? .25 : impact ? .21 : .15;
   for (let k=0; k<(strands[form] ?? 2); k++) {
     let previous;

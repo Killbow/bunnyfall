@@ -8,10 +8,10 @@ export function racialKey(entity) {
 }
 
 export const RACIAL_TRAITS = Object.freeze({
-  Breton: { passive: 'Gain 30 points on saving throws against the Magic element.', pace: 'walk', condition: 'readied', movement: 'Walk 15% faster with a weapon or spell readied.' },
+  Breton: { passive: 'Gain 30 percentage points on saving throws against the Magic element.', pace: 'walk', condition: 'readied', movement: 'Walk 15% faster with a weapon or spell readied.' },
   Redguard: { passive: 'Martial Discipline reduces melee damage by 10% at half fatigue or higher.', guard: 'melee', guardShare: .10, guardCondition: 'rested',
     pace: 'run', condition: 'rested', movement: 'Run 15% faster at half fatigue or higher.' },
-  Nord: { passive: 'Gain 30 points on saving throws against Frost.', pace: 'walk', condition: 'wounded', movement: 'Walk 15% faster below half health.' },
+  Nord: { passive: 'Gain 30 percentage points on saving throws against Frost.', pace: 'walk', condition: 'wounded', movement: 'Walk 15% faster below half health.' },
   DarkElf: { passive: 'Ash Veil reduces physical damage by 15% below half health.', guard: 'physical', guardCondition: 'wounded',
     pace: 'run', condition: 'wounded', movement: 'Run 15% faster below half health.' },
   HighElf: { passive: 'Resist paralysis completely unless your class has low tolerance or critical weakness to it. Free Action covers that weakness.', pace: 'walk', condition: 'spell', movement: 'Walk 15% faster with a spell readied.' },
@@ -42,7 +42,7 @@ const pilots = new Map([
     description: 'Strike during an interruptible enemy wind-up to break its poise. Works with a melee weapon or empty hands.',
   })],
   ['racial.redguard.sword-song', { ...common, kind: 'self', accuracy: { bonus: 5, seconds: 9 }, fx: 'measure',
-    description: `Enter a ${racialSeconds}-second stance that improves weapon accuracy by 5 points.` }],
+    description: `Enter a ${racialSeconds}-second stance that improves weapon accuracy by 5 percentage points.` }],
   ['racial.nord.frostborn-charge', melee({
     advance: launch(6.5, .73), rangeM: 4.2, targetCap: 3, potency: 1.05, control: { poiseShare: .85, shove: 1.3 }, fx: 'frostRush',
     description: 'Rush forward and disrupt up to three enemies in the path you travel.',
@@ -53,7 +53,7 @@ const pilots = new Map([
   })],
   ['racial.high-elf.perfect-focus', { ...common, kind: 'self', accuracy: { bonus: 7, seconds: 6 },
     selfEffect: { type: 26, subType: 255, rounds: 1 }, fx: 'verdict',
-    description: `Gain 7 points of weapon accuracy and a Free Action effect for ${racialSeconds} seconds.` }],
+    description: `Gain 7 percentage points of weapon accuracy and a Free Action effect for ${racialSeconds} seconds.` }],
   ['racial.wood-elf.forest-ambush', { ...common, kind: 'ranged', equipment: 'ranged', strike: 'StrikeDown', ammo: 1,
     rangeM: 39, projectileSpeed: 38, potency: .9, weakPointBonus: .55, fx: 'verdict', impactFx: 'markTarget',
     selfEffect: { type: 23, subType: 0, rounds: 1 },
@@ -73,8 +73,8 @@ const pilots = new Map([
     description: `Slip forward, shove up to two enemies, and gain a Water Breathing effect for ${racialSeconds} seconds.`,
   })],
   ['racial.imperial.commanders-call', { ...common, kind: 'self', accuracy: { bonus: 4, seconds: 7 }, fx: 'measure',
-    selfEffect: { type: 9, subType: 6, rounds: 2, magnitude: 6, companionRange: 9 },
-    description: `Gain 4 weapon accuracy and grant 6 Speed to yourself and nearby companions in sight for ${RACIAL_BUFF_ROUNDS} magic rounds.` }],
+    selfEffect: { type: 9, subType: 6, rounds: 2, combatPercent: 6, companionRange: 9 },
+    description: `Gain 4 percentage points of weapon accuracy and grant 6% Speed to yourself and nearby companions in sight for ${RACIAL_BUFF_ROUNDS} magic rounds.` }],
   ['racial.lilmothit.foxfire-feint', melee({
     advance: launch(3.1, .46), rangeM: 3.1, potency: .8, windUpMs: 155, fx: 'ashRush',
     selfEffect: { type: 53, subType: 255, rounds: 1, placed: true },

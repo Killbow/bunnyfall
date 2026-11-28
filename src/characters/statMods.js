@@ -12,6 +12,7 @@ export function liveStat(entity, statName, skipKind = null, skipFold = null) {
   const base = mentoredStat(entity, statName, entity.stats?.[statName] ?? 0);
   let mod = 0;
   let maxMod = 0;
+  let combatPercent = 0;
   let survival = 0;
   let curse = 0;
   const list = entity.activeEffects;
@@ -28,7 +29,9 @@ export function liveStat(entity, statName, skipKind = null, skipFold = null) {
       if (a.kind === 'artifact') { if (!a.ended) mod += a.statMods?.[statName] ?? 0; continue; }
       if (a.kind === 'survival') { survival += a.statMods?.[statName] ?? 0; continue; }
       if (a.stat !== statName) continue;
-      if (a.kind === 'fortifyAttribute') mod += a.magnitude;
+      if (a.kind === 'fortifyAttribute' && a.combatPercent != null) {
+        if (!a.ended) combatPercent += a.combatPercent;
+      } else if (a.kind === 'fortifyAttribute') mod += a.magnitude;
       else if (a.kind === 'drainAttribute' || a.kind === 'transferAttribute') mod -= a.magnitude;
     }
   }
@@ -40,7 +43,9 @@ export function liveStat(entity, statName, skipKind = null, skipFold = null) {
   mod += curse;
   if (survival < 0) survival = -Math.min(-survival, Math.max(0, Math.min(base, Math.min(Math.max(base + mod, 0), MAX_STAT_VALUE)) - 5));
   mod += survival;
-  return Math.min(Math.max(base + mod, 0), MAX_STAT_VALUE + maxMod);
+  const ordinary = Math.min(Math.max(base + mod, 0), MAX_STAT_VALUE + maxMod);
+  if (ordinary <= 0 || combatPercent <= 0) return ordinary;
+  return ordinary + Math.max(1, Math.round(ordinary * combatPercent / 100));
 }
 
 export function increaseDrainMagnitude(target, entry, amount) {
