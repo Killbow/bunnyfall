@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-28
+
+- Changed: Two questline journal entries now say where to defeat Valkynaz Ruhn and list the sea cargo steps in order.
+
 ## 2026-11-27
 
 - Changed: More windows, panels, and notices can be translated.

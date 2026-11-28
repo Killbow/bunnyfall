@@ -1,7 +1,3 @@
--- BUNNYFALL VAMPIRE EXPANSION, PHASE 3 (2026-11-20, the owner's blueprint section 4): THE COURT'S WORK. Asked of one's
--- own Court's back room (ui/vampire/courtWindow.js, systems/vampire/masquerade.js askCourtWork): a rogue vampire of a
--- rival bloodline, hiding in a dungeon of the region, to be destroyed. Slain, the Court pays and forgives a strike
--- (`vamp courtwork`, systems/vampire/vampireActions.js).
 Quest: QLVA03
 DisplayName: The Court's Work
 -- Message panels
