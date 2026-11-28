@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { rarityLines, rarityAttr, RARITIES } from '../items/lootRarity.js';
 import { brokerOfferState, BROKER_REFUSALS, offerSetName, brokerTurnsIn, stonesText } from '../worldEvents/sigilBroker.js';
 import { inventoryItemImage } from '../items/itemTemplates.js';
@@ -42,10 +43,10 @@ export const INSIGNIA_CARD = Object.freeze({
   aura: ['Dagon\'s Fire', 'A ring of Dagon\'s fire at your feet, seen by every player near you.', 'Paid from your account\'s embers. Wear it here or on your account card.'],
 });
 export function insigniaLabel(row, { have, busy, pending }) {
-  if (pending) return row.owned ? 'A moment...' : 'Buying...';
-  if (row.owned) return row.worn ? 'Take off' : 'Wear';
-  if (busy) return 'Buy';
-  return have >= row.price ? 'Buy' : `Need ${row.price - have} more`;
+  if (pending) return row.owned ? t('broker.label.moment', 'A moment...') : t('broker.label.buying', 'Buying...');
+  if (row.owned) return row.worn ? t('broker.label.takeOff', 'Take off') : t('broker.label.wear', 'Wear');
+  if (busy) return t('broker.label.buy', 'Buy');
+  return have >= row.price ? t('broker.label.buy', 'Buy') : `Need ${row.price - have} more`;
 }
 export const PANOPLY_HEAD = 'The Battlemage\'s Panoply';
 export const PANOPLY_SUB = 'One a week.';
@@ -69,22 +70,22 @@ export function panoplyRows(sink) {
   return EG_PANOPLY_IDS.map((id) => ({ id, name: PANOPLY_NAMES[id], kind: PANOPLY_KINDS[id], bought: piece === id, spent: piece !== null }));
 }
 export function panoplyLabel(row, { have, pending }) {
-  if (pending) return 'Buying...';
-  if (row.bought) return 'Bought';
-  if (row.spent) return 'Next week';
-  return have >= EG_SINK_EMBERS ? 'Buy' : `Need ${EG_SINK_EMBERS - have} more`;
+  if (pending) return t('broker.label.buying', 'Buying...');
+  if (row.bought) return t('broker.label.bought', 'Bought');
+  if (row.spent) return t('broker.label.nextWeek', 'Next week');
+  return have >= EG_SINK_EMBERS ? t('broker.label.buy', 'Buy') : `Need ${EG_SINK_EMBERS - have} more`;
 }
 export function panoplyWhy(row, have) {
-  if (row.bought) return 'Bought this week';
+  if (row.bought) return t('broker.why.bought', 'Bought this week');
   if (row.spent) return 'One a week. This week\'s is bought';
   return have >= EG_SINK_EMBERS ? '' : BROKER_REFUSALS.stones;
 }
 
 export function buyLabel(s) {
-  if (s.ok) return 'Buy';
+  if (s.ok) return t('broker.label.buy', 'Buy');
   if (s.reason === 'stones') return `Need ${s.price - s.have} more`;
-  if (s.reason === 'bought') return 'Bought';
-  return 'Gone';
+  if (s.reason === 'bought') return t('broker.label.bought', 'Bought');
+  return t('broker.label.gone', 'Gone');
 }
 
 /**
@@ -165,7 +166,7 @@ export function mountBrokerWindow(host, deps) {
   const shell = el('div', 'broker-shell');
   shell.id = 'sigil-broker';
   shell.setAttribute('role', 'dialog');
-  shell.setAttribute('aria-label', 'The Sigil Broker');
+  shell.setAttribute('aria-label', t('broker.title', 'The Sigil Broker'));
   const win = el('div', 'broker-win');
   shell.append(win);
   const head = el('header', 'broker-head');
@@ -173,9 +174,9 @@ export function mountBrokerWindow(host, deps) {
   const sub = el('p', 'broker-sub');
   const noteLine = el('p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
-  title.append(el('h2', null, 'The Sigil Broker'), sub, noteLine);
+  title.append(el('h2', null, t('broker.title', 'The Sigil Broker')), sub, noteLine);
   const purse = el('span', 'broker-purse');
-  const close = el('button', 'act broker-close', 'Close');
+  const close = el('button', 'act broker-close', t('broker.close', 'Close'));
   close.setAttribute('type', 'button');
   close.onclick = (e) => { e.stopPropagation(); exit(); };
   head.append(title, purse, close);
@@ -232,7 +233,7 @@ export function mountBrokerWindow(host, deps) {
         e.stopPropagation();
         if (pendingInsig || deps.insigniaBusy?.()) return;
         const done = deps.buy(o);
-        note = done?.ok ? { ok: true, text: BROKER_SOLD(nameOf(o.item), o.price) } : { ok: false, text: done?.text ?? BROKER_REFUSALS[done?.reason] ?? 'The Broker will not sell that.' };
+        note = done?.ok ? { ok: true, text: BROKER_SOLD(nameOf(o.item), o.price) } : { ok: false, text: done?.text ?? BROKER_REFUSALS[done?.reason] ?? t('broker.refuse.default', 'The Broker will not sell that.') };
         pickedSlot = o.slot;
         render();
       };
@@ -252,12 +253,12 @@ export function mountBrokerWindow(host, deps) {
         const row = el('li', `broker-offer broker-insig${pickedInsig === g.id ? ' on' : ''}${g.owned ? ' owned' : ''}${g.worn ? ' worn' : ''}`);
         row.dataset.insignia = g.id;
         row.setAttribute('aria-pressed', pickedInsig === g.id ? 'true' : 'false');
-        row.setAttribute('aria-label', `${g.name}, ${g.kind === 'title' ? 'a title' : 'an aura'}, ${stonesText(g.price)}${g.owned ? ', owned' : ''}${g.worn ? ', worn' : ''}`);
+        row.setAttribute('aria-label', `${g.name}, ${g.kind === 'title' ? t('broker.aria.title', 'a title') : t('broker.aria.aura', 'an aura')}, ${stonesText(g.price)}${g.owned ? t('broker.aria.owned', ', owned') : ''}${g.worn ? t('broker.aria.worn', ', worn') : ''}`);
         const frame = el('span', 'broker-frame insignia-frame');
         frame.append(insigniaSign(g));
         const text = el('div', 'broker-offer-body');
         text.append(el('span', 'broker-name', g.name), el('span', 'broker-set', INSIGNIA_LINE[g.kind] ?? ''));
-        const price = el('span', 'broker-price', g.owned ? (g.worn ? 'Worn' : 'Owned') : stonesText(g.price));
+        const price = el('span', 'broker-price', g.owned ? (g.worn ? t('broker.label.worn', 'Worn') : t('broker.label.owned', 'Owned')) : stonesText(g.price));
         const btn = el('button', 'act broker-buy', insigniaLabel(g, { have, busy, pending: pendingInsig === g.id }));
         btn.setAttribute('type', 'button');
         const can = g.owned || have >= g.price;
@@ -269,8 +270,8 @@ export function mountBrokerWindow(host, deps) {
           pendingInsig = g.id; pickedInsig = g.id;
           render();
           Promise.resolve().then(() => act(g)).then((done) => {
-            note = done?.ok ? { ok: true, text: done.text ?? '' } : { ok: false, text: done?.text ?? 'The Broker will not sell that.' };
-          }, () => { note = { ok: false, text: 'The Broker will not sell that.' }; }).finally(() => { pendingInsig = null; render(); });
+            note = done?.ok ? { ok: true, text: done.text ?? '' } : { ok: false, text: done?.text ?? t('broker.refuse.default', 'The Broker will not sell that.') };
+          }, () => { note = { ok: false, text: t('broker.refuse.default', 'The Broker will not sell that.') }; }).finally(() => { pendingInsig = null; render(); });
         };
         if (!can && !busy && !pendingInsig) refusePress(btn, BROKER_REFUSALS.stones, refused);
         row.append(frame, text, price, btn);
@@ -291,12 +292,12 @@ export function mountBrokerWindow(host, deps) {
         const row = el('li', `broker-offer broker-panoply${panPick?.id === p.id ? ' on' : ''}${p.bought ? ' owned' : ''}`);
         row.dataset.panoply = p.id;
         row.setAttribute('aria-pressed', panPick?.id === p.id ? 'true' : 'false');
-        row.setAttribute('aria-label', `${p.name}, ${stonesText(EG_SINK_EMBERS)}${p.bought ? ', bought this week' : ''}`);
+        row.setAttribute('aria-label', `${p.name}, ${stonesText(EG_SINK_EMBERS)}${p.bought ? t('broker.aria.bought', ', bought this week') : ''}`);
         const frame = el('span', 'broker-frame');
         frame.append(el('span', 'tile', String(p.kind ?? p.name).split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()));
         const text = el('div', 'broker-offer-body');
         text.append(el('span', 'broker-name', p.name), el('span', 'broker-set', p.kind ?? ''));
-        const price = el('span', 'broker-price', p.bought ? 'Bought' : stonesText(EG_SINK_EMBERS));
+        const price = el('span', 'broker-price', p.bought ? t('broker.label.bought', 'Bought') : stonesText(EG_SINK_EMBERS));
         const btn = el('button', 'act broker-buy', panoplyLabel(p, { have, pending: pendingPan === p.id }));
         btn.setAttribute('type', 'button');
         const why = panoplyWhy(p, have);
@@ -308,8 +309,8 @@ export function mountBrokerWindow(host, deps) {
           pendingPan = p.id; pickedPan = p.id; pickedSlot = -1; pickedInsig = null;
           render();
           Promise.resolve().then(() => deps.panoply?.buy(p.id)).then((done) => {
-            note = done?.ok ? { ok: true, text: done.text ?? BROKER_SOLD(p.name, EG_SINK_EMBERS) } : { ok: false, text: done?.text ?? 'The Broker will not sell that.' };
-          }, () => { note = { ok: false, text: 'The Broker will not sell that.' }; }).finally(() => { pendingPan = null; render(); });
+            note = done?.ok ? { ok: true, text: done.text ?? BROKER_SOLD(p.name, EG_SINK_EMBERS) } : { ok: false, text: done?.text ?? t('broker.refuse.default', 'The Broker will not sell that.') };
+          }, () => { note = { ok: false, text: t('broker.refuse.default', 'The Broker will not sell that.') }; }).finally(() => { pendingPan = null; render(); });
         };
         row.append(frame, text, price, btn);
         pressable(row, () => { pickedPan = p.id; pickedSlot = -1; pickedInsig = null; render({ reveal: true }); });
@@ -325,7 +326,7 @@ export function mountBrokerWindow(host, deps) {
       hero.append(insigniaSign(pickedG, true));
       const [name, what, kept] = INSIGNIA_CARD[pickedG.kind] ?? [pickedG.name, '', ''];
       card.append(hero, el('h3', null, name), el('p', 'insignia-what', what), el('p', 'insignia-kept', kept));
-      card.append(el('p', 'boundline', pickedG.owned ? (pickedG.worn ? 'Owned and worn.' : 'Owned.') : `${stonesText(pickedG.price)}. One per account.`));
+      card.append(el('p', 'boundline', pickedG.owned ? (pickedG.worn ? t('broker.card.ownedWorn', 'Owned and worn.') : t('broker.card.owned', 'Owned.')) : `${stonesText(pickedG.price)}. One per account.`));
       body.append(card);
       if (reveal && globalThis.matchMedia?.('(max-width: 720px)')?.matches) card.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
       return;
@@ -333,7 +334,7 @@ export function mountBrokerWindow(host, deps) {
     if (panPick) {
       card = el('div', 'card broker-card broker-panoply-card');
       card.append(el('h3', null, panPick.name), el('p', 'insignia-what', PANOPLY_CARD[0]), el('p', 'insignia-kept', PANOPLY_CARD[1]));
-      card.append(el('p', 'boundline', panPick.bought ? 'Bought this week.' : panPick.spent ? 'This week\'s piece is bought. Come back next week.' : `${stonesText(EG_SINK_EMBERS)}. One a week.`));
+      card.append(el('p', 'boundline', panPick.bought ? t('broker.card.bought', 'Bought this week.') : panPick.spent ? t('broker.card.spent', 'This week\'s piece is bought. Come back next week.') : `${stonesText(EG_SINK_EMBERS)}. One a week.`));
       body.append(card);
       if (reveal && globalThis.matchMedia?.('(max-width: 720px)')?.matches) card.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
       return;

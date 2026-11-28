@@ -16,6 +16,7 @@ import { GIFT_GOLD, KISS_AT } from '../systems/legacy/courtDeeds.js';
 import { FRIEND_AT } from '../systems/livingWorld/relations.js';
 import { legacySettings } from '../systems/legacy/settings.js';
 import { capturePointer } from './pointerCapture.js';
+import { t } from './textManager.js';
 
 export const FAMILY_PAGE_SECTIONS = Object.freeze([
   Object.freeze(['tree', 'Family Tree']), Object.freeze(['house', 'The House']), Object.freeze(['hall', 'Hall of Ancestors']),
@@ -138,27 +139,27 @@ export function ensureFamilyStyle(doc = typeof document === 'undefined' ? null :
 
 const RACE_WORDS = Object.freeze({ Breton: 'Breton', Redguard: 'Redguard', Nord: 'Nord', DarkElf: 'Dark Elf', HighElf: 'High Elf', WoodElf: 'Wood Elf', Khajiit: 'Khajiit', Argonian: 'Argonian' });
 export const raceWord = (race) => RACE_WORDS[race] ?? String(race ?? '');
-export const modelWord = (m) => (m === MODELS.bloodline ? 'Bloodline' : 'Enduring');
-export const houseTitle = (surname) => (houseWord(surname) ? `The House of ${houseWord(surname)}` : 'The House');
+export const modelWord = (m) => (m === MODELS.bloodline ? t('legacy.family.bloodline', 'Bloodline') : t('legacy.family.enduring', 'Enduring'));
+export const houseTitle = (surname) => (houseWord(surname) ? t('legacy.family.houseOf', 'The House of {name}', { name: houseWord(surname) }) : t('legacy.family.house', 'The House'));
 export const modelLine = (m) => (m === MODELS.bloodline
-  ? 'A Bloodline: every death is final. When one of the house falls, another of the blood carries on, or the line ends.'
-  : 'An Enduring line: a death is not the end, but it costs years. When a life’s span is spent, the mantle passes on.');
+  ? t('legacy.family.modelBloodline', 'A Bloodline: every death is final. When one of the house falls, another of the blood carries on, or the line ends.')
+  : t('legacy.family.modelEnduring', 'An Enduring line: a death is not the end, but it costs years. When a life’s span is spent, the mantle passes on.'));
 
 export function personChips(family, p, livedNow) {
   const out = [];
   if (!p) return out;
-  if (p.died) out.push({ cls: 'dead', text: p.died.cause === 'years' ? 'Died of years' : p.died.cause === 'gone' ? 'Gone from the realm' : 'Fallen' });
+  if (p.died) out.push({ cls: 'dead', text: p.died.cause === 'years' ? t('legacy.family.diedOfYears', 'Died of years') : p.died.cause === 'gone' ? t('legacy.family.goneRealm', 'Gone from the realm') : t('legacy.family.fallen', 'Fallen') });
   const rest = p.died ? (family.remains ?? []).find((r) => r.of === p.id) : null;
-  if (rest?.state === 'rested') out.push({ cls: '', text: 'At peace' });
-  else if (rest) out.push({ cls: 'dead', text: rest.state === 'taken' ? 'Carried home' : 'Lies unclaimed' });
+  if (rest?.state === 'rested') out.push({ cls: '', text: t('legacy.family.atPeace', 'At peace') });
+  else if (rest) out.push({ cls: 'dead', text: rest.state === 'taken' ? t('legacy.family.carriedHome', 'Carried home') : t('legacy.family.lieUnclaimed', 'Lies unclaimed') });
   else if (p.id === family.currentId) out.push({ cls: '', text: 'Played' });
   else if (p.retired != null) out.push({ cls: 'elder', text: 'Retired' });
   if (!p.died && family.model === MODELS.enduring && isElder(p, p.id === family.currentId ? livedNow : p.lived)) out.push({ cls: 'elder', text: 'Elder' });
-  if (p.kind === 'resident') out.push({ cls: '', text: 'Wed into the house' });
-  if (p.kind === 'player') out.push({ cls: '', text: 'Wed from another house' });
-  if (!p.died && p.minor) out.push({ cls: '', text: 'A child' });
-  if (!p.died && p.characterId == null && p.id !== family.currentId && p.kind === 'member') out.push({ cls: 'blood', text: 'Not yet played' });
-  if (!p.died && p.kind === 'member' && family.model === MODELS.bloodline && p.heir === true) out.push({ cls: 'blood', text: 'Has an heir' });
+  if (p.kind === 'resident') out.push({ cls: '', text: t('legacy.family.wedInto', 'Wed into the house') });
+  if (p.kind === 'player') out.push({ cls: '', text: t('legacy.family.wedFrom', 'Wed from another house') });
+  if (!p.died && p.minor) out.push({ cls: '', text: t('legacy.family.child', 'A child') });
+  if (!p.died && p.characterId == null && p.id !== family.currentId && p.kind === 'member') out.push({ cls: 'blood', text: t('legacy.family.notYetPlayed', 'Not yet played') });
+  if (!p.died && p.kind === 'member' && family.model === MODELS.bloodline && p.heir === true) out.push({ cls: 'blood', text: t('legacy.family.hasHeir', 'Has an heir') });
   return out;
 }
 
@@ -167,7 +168,7 @@ export function ageWord(family, p, lived) {
   if (p.died) return `${ageOf(p, lived)} at death`;
   return family.model === MODELS.enduring ? `${ageOf(p, lived)} of ${spanOf(p.race)}` : null;
 }
-const endedAtLabel = (cause) => (cause === 'fell' || cause === 'slain' ? 'Fell at' : 'Died at');
+const endedAtLabel = (cause) => (cause === 'fell' || cause === 'slain' ? t('legacy.family.fellAt', 'Fell at') : t('legacy.family.diedAt', 'Died at'));
 
 export const SHEET_HOUSE_TEXT = Object.freeze({
   elder: 'An elder of the house. You can pass the mantle on from the Family tab.',
@@ -188,7 +189,7 @@ export function sheetHouse(prov = _provider) {
   if (age) rows.push(['Age', age]);
   let word = null;
   if (family.model === MODELS.enduring) {
-    if ((p.toll | 0) > 0) rows.push(['Arkay’s toll', `${p.toll} years`]);
+    if ((p.toll | 0) > 0) rows.push([t('legacy.family.arkayToll', 'Arkay’s toll'), `${p.toll} years`]);
     word = isSpent(p, lived) ? SHEET_HOUSE_TEXT.spent : isElder(p, lived) ? SHEET_HOUSE_TEXT.elder : null;
   }
   return { title: houseTitle(family.surname), rows, word };
@@ -242,7 +243,7 @@ export function drawTreePage(detail, rerender, { el, divider, door = (fn) => fn(
   ensureFamilyStyle();
   const prov = _provider;
   const family = prov?.on?.() ? prov.family() : null;
-  detail.append(divider('Family Tree'));
+  detail.append(divider(t('legacy.family.tree', 'Family Tree')));
   if (goto) {
     const how = el('button', 'act fam-howto', FAMILY_HOWTO_WORDS);
     how.onclick = () => goto('guide');
@@ -285,7 +286,7 @@ export function drawTreePage(detail, rerender, { el, divider, door = (fn) => fn(
     node.style.left = `${n.x * TREE_SLOT_W}px`; node.style.top = `${n.y * TREE_ROW_H}px`;
     node.setAttribute('role', 'button');
     node.setAttribute('tabindex', '0');
-    node.setAttribute('aria-label', `${fullNameOf(p.given, p.surname)}${p.died ? ', dead' : ''}`);
+    node.setAttribute('aria-label', `${fullNameOf(p.given, p.surname)}${p.died ? t('legacy.family.deadSuffix', ', dead') : ''}`);
     node.setAttribute('aria-pressed', p.id === _sel ? 'true' : 'false');
     if (p.id === family.currentId) node.setAttribute('aria-current', 'true');
     node.setAttribute('data-focus', `fam-node-${p.id}`);
@@ -350,8 +351,8 @@ export function drawTreePage(detail, rerender, { el, divider, door = (fn) => fn(
   const tools = el('div', 'fam-tools');
   const tool = (label, title, fn) => { const b = el('button', 'act', label); b.title = title; b.setAttribute('aria-label', title); b.onclick = (e) => { e.stopPropagation?.(); fn(); }; return b; };
   const zoomCentre = (f) => { ensurePan(); const w = view.clientWidth || 520, h = view.clientHeight || 340; const v = zoomAbout({ zoom: _zoom, x: _pan.x, y: _pan.y }, f, w / 2, h / 2); _zoom = v.zoom; _pan = { x: v.x, y: v.y }; apply(); };
-  tools.append(tool('+', 'Zoom in', () => zoomCentre(TREE_ZOOM_STEP)), tool('−', 'Zoom out', () => zoomCentre(1 / TREE_ZOOM_STEP)),
-    tool('◎', 'Center on the one you play', () => { _sel = family.currentId; _pan = null; rerender(); }));
+  tools.append(tool('+', t('legacy.family.zoomIn', 'Zoom in'), () => zoomCentre(TREE_ZOOM_STEP)), tool('−', t('legacy.family.zoomOut', 'Zoom out'), () => zoomCentre(1 / TREE_ZOOM_STEP)),
+    tool('◎', t('legacy.family.centerOnPlayed', 'Center on the one you play'), () => { _sel = family.currentId; _pan = null; rerender(); }));
   view.append(tools);
   wrap.append(view, personCard(el, family, personOf(family, _sel), livedNow, rerender, door));
   const page = el('div', 'fam-page');
@@ -382,22 +383,22 @@ function personCard(el, family, p, livedNow, rerender, door) {
   if (_provider?.date && p.born) fact('Born', _provider.date(p.born));
   if (p.died && _provider?.date && p.died.cause !== 'gone') fact('Died', _provider.date(p.died.at));
   if (p.died?.place?.loc) fact(endedAtLabel(p.died.cause), String(p.died.place.loc));
-  if (family.model === MODELS.enduring && (p.toll | 0) > 0) fact('Arkay’s toll', `${p.toll} years`);
+  if (family.model === MODELS.enduring && (p.toll | 0) > 0) fact(t('legacy.family.arkayToll', 'Arkay’s toll'), `${p.toll} years`);
   const lives = _provider?.inWorld?.() === false ? null : livesLine(family, p);
   if (lives) fact('Lives', lives);
   card.append(facts);
   if (p.stats) {
-    card.append(el('p', 'fam-h', 'Attributes'));
+    card.append(el('p', 'fam-h', t('legacy.family.attributes', 'Attributes')));
     const g = el('div', 'fam-grid');
     for (const k of STAT_KEYS_ORDER) g.append(el('span', 'k', k[0].toUpperCase() + k.slice(1)), el('span', 'v', String(p.stats[k] ?? '')));
     card.append(g);
   } else if (Object.values(p.blood ?? {}).some((v) => v > 0)) {
-    card.append(el('p', 'fam-h', 'The blood'));
+    card.append(el('p', 'fam-h', t('legacy.family.theBlood', 'The blood')));
     const g = el('div', 'fam-grid');
     for (const k of STAT_KEYS_ORDER) if (p.blood[k] > 0) g.append(el('span', 'k', k[0].toUpperCase() + k.slice(1)), el('span', 'v', `+${p.blood[k]}`));
     card.append(g);
   }
-  for (const [label, ids] of [['Primary skills', p.groups?.primary], ['Major skills', p.groups?.major], ['Minor skills', p.groups?.minor]]) {
+  for (const [label, ids] of [[t('legacy.family.primarySkills', 'Primary skills'), p.groups?.primary], [t('legacy.family.majorSkills', 'Major skills'), p.groups?.major], [t('legacy.family.minorSkills', 'Minor skills'), p.groups?.minor]]) {
     if (!ids?.length) continue;
     card.append(el('p', 'fam-h', label));
     const g = el('div', 'fam-grid');
@@ -426,8 +427,8 @@ function personCard(el, family, p, livedNow, rerender, door) {
     b.onclick = () => {
       if (_armed !== key) { _armed = key; _said = { ok: true, text: p.characterId ? `${fullNameOf(p.given, p.surname)} picks up where they left off. Your game is saved where you stand.` : `${fullNameOf(p.given, p.surname)} sets out for the first time from the family seat. Your game is saved where you stand.` }; rerender(); return; }
       _armed = null;
-      const r = door(() => _provider?.switchTo?.(p.id) ?? { ok: false, why: 'Not here.' });
-      _said = r.ok ? { ok: true, text: `Playing as ${p.given}...` } : { ok: false, text: r.why ?? 'Not now.' };
+      const r = door(() => _provider?.switchTo?.(p.id) ?? { ok: false, why: t('legacy.family.notHere', 'Not here.') });
+      _said = r.ok ? { ok: true, text: `Playing as ${p.given}...` } : { ok: false, text: r.why ?? t('legacy.family.notNow', 'Not now.') };
       rerender();
     };
     acts.append(b);
@@ -435,7 +436,7 @@ function personCard(el, family, p, livedNow, rerender, door) {
   }
   if (played && family.model === MODELS.enduring && isElder(p, livedNow) && _provider?.passMantle) {
     const armed = _armed === 'mantle';
-    const b = el('button', `act${armed ? ' primary' : ''}`, armed ? 'Yes, pass the mantle' : 'Pass the mantle');
+    const b = el('button', `act${armed ? ' primary' : ''}`, armed ? t('legacy.family.passMantleYes', 'Yes, pass the mantle') : t('legacy.family.passMantle', 'Pass the mantle'));
     b.setAttribute('data-focus', 'fam-act-mantle');
     b.title = `${p.given} retires to keep the house, and you choose who carries the line on.`;
     const why = _provider?.mantleRefusal?.() ?? null;
@@ -444,7 +445,7 @@ function personCard(el, family, p, livedNow, rerender, door) {
       if (!armed) { _armed = 'mantle'; _said = { ok: true, text: `${p.given} will retire for good, to keep the house. Press again to choose who carries the line on.` }; rerender(); return; }
       _armed = null;
       const r = door(() => _provider.passMantle());
-      _said = r.ok ? null : { ok: false, text: r.why ?? 'Not now.' };
+      _said = r.ok ? null : { ok: false, text: r.why ?? t('legacy.family.notNow', 'Not now.') };
       rerender();
     };
     acts.append(b);
@@ -454,18 +455,18 @@ function personCard(el, family, p, livedNow, rerender, door) {
 }
 
 export function livesLine(family, p) {
-  if (isAlive(p) && p.kind === 'player') return 'With their own house, wherever its road leads';
+  if (isAlive(p) && p.kind === 'player') return t('legacy.family.livesOwnHouse', 'With their own house, wherever its road leads');
   if (!isAlive(p) || p.kind !== 'member' || p.id === family.currentId) return null;
   const home = homeOf(family, p);
-  if (!home) return 'Out on their own travels';
-  if (home.lent) return `In ${family.seat?.loc ?? 'the family seat'}, among its townsfolk`;
+  if (!home) return t('legacy.family.livesTravels', 'Out on their own travels');
+  if (home.lent) return t('legacy.family.livesAtSeat', 'In {place}, among its townsfolk', { place: family.seat?.loc ?? 'the family seat' });
   const h = (family.houses ?? []).find((x) => sameHouse(x, home));
   const where = h?.location ? ` in ${h.location}` : '';
   return sameHouse(home, familyHome(family)) ? `At the family home${where}` : `In their own house${where}`;
 }
 
 export function deedLine(family, h, holder = personOf(family, h?.by)) {
-  if (!holder) return 'A deed of the house';
+  if (!holder) return t('legacy.family.deedOfHouse', 'A deed of the house');
   const name = fullNameOf(holder.given, holder.surname);
   if (!isAlive(holder)) return `The late ${name}'s deed, which passes to whoever carries on the line`;
   const from = Number.isInteger(h?.from) ? personOf(family, h.from) : null;
@@ -481,11 +482,11 @@ function liveLine(el, said) {
 
 export const familyTabShown = (prov = _provider) => !!prov?.on?.() && !!(prov.family?.() || prov.past?.());
 
-export const noFamilyLine = (prov) => (!prov ? 'Open this from a game to see your family.'
-  : !prov.on?.() ? `Turn on Project Legacy (${optionPath('feat:mod-project-legacy')}) to found a family and carry your line on.`
-    : prov.choice?.() === NO_LINEAGE ? 'This character chose to live without a house. Make a new character to found one.'
-      : prov.online?.() ? 'This character has no house. Online, a house is founded only when a character is made. Make a new character to found one.'
-        : 'Your family is founded when your character is made, or the first time an older character is loaded.');
+export const noFamilyLine = (prov) => (!prov ? t('legacy.family.openFromGame', 'Open this from a game to see your family.')
+  : !prov.on?.() ? t('legacy.family.turnOnLegacy', 'Turn on Project Legacy ({path}) to found a family and carry your line on.', { path: optionPath('feat:mod-project-legacy') })
+    : prov.choice?.() === NO_LINEAGE ? t('legacy.family.noHouseChose', 'This character chose to live without a house. Make a new character to found one.')
+      : prov.online?.() ? t('legacy.family.noHouseOnline', 'This character has no house. Online, a house is founded only when a character is made. Make a new character to found one.')
+        : t('legacy.family.foundedWhen', 'Your family is founded when your character is made, or the first time an older character is loaded.'));
 
 /**
  * @param {string|null} model
@@ -494,10 +495,10 @@ export const noFamilyLine = (prov) => (!prov ? 'Open this from a game to see you
 export function familyGuide(model, tollShare) {
   const pct = (/** @type {number} */ f) => `${Math.round(f * 100)}%`;
   const enduring = `In an Enduring house a death is not the end, but it costs years: Arkay's toll takes ${pct(tollShare)} of your race's lifespan each time (vampires and werebeasts pay none). From ${pct(ELDER_SHARE)} of your lifespan you are an Elder, and once it is spent, your next death is final.`;
-  const bloodline = 'In a Bloodline house every death is final.';
+  const bloodline = t('legacy.family.bloodlineFinal', 'In a Bloodline house every death is final.');
   const death = model === MODELS.bloodline ? bloodline : model === MODELS.enduring ? enduring : `${enduring} ${bloodline} A house's model is chosen once, when its founder is made.`;
   return [
-    ['Your house', 'You belong to a family with a surname, a seat town and a family tree. Every member has their own face, age, stats and skills, and any grown, living member of the blood can be played.'],
+    [t('legacy.family.guideHouse', 'Your house'), t('legacy.family.guideHouseText', 'You belong to a family with a surname, a seat town and a family tree. Every member has their own face, age, stats and skills, and any grown, living member of the blood can be played.')],
     ['Death', death],
     ['Who carries on', 'At a final death you choose who carries the line: any grown, living member of the blood who has not retired, or a newborn heir of the fallen if one is born. In a Bloodline house, the tree shows Has an heir on a member who will leave one, and an Elder who passes the mantle can always choose a newborn. Heirs are born in the family seat. With nobody left, the line ends and goes to the Hall of Ancestors.'],
     ['What carries on', `Whoever carries the line on receives the estate: ${ESTATE_SHARE === 0.25 ? 'a quarter' : pct(ESTATE_SHARE)} of the gold the fallen carried, at most ${ESTATE_MAX.toLocaleString('en-US')}. A newborn is also born with the blood (up to +${BLOOD_MAX} on each stat, from the better parent's) and the hearth (up to +${HEARTH_MAX} on each of a parent's primary and major skills).`],
@@ -512,7 +513,7 @@ export function drawGuidePage(detail, rerender, { el, divider } = /** @type {any
   ensureFamilyStyle();
   const prov = _provider;
   const family = prov?.on?.() ? prov.family() : null;
-  detail.append(divider('How it works'));
+  detail.append(divider(t('legacy.family.howItWorks', 'How it works')));
   if (!family) detail.append(el('p', 'px-note', noFamilyLine(prov)));
   let toll = 0.06;
   try { toll = legacySettings().tollShare; } catch { }
@@ -531,11 +532,11 @@ export function drawHousePage(detail, rerender, { el, divider } = /** @type {any
   const g = el('div', 'fam-grid');
   const fact = (k, v) => g.append(el('span', 'k', k), el('span', 'v', v));
   fact('Model', modelWord(family.model));
-  fact('Seat', family.seat?.loc ? `${family.seat.loc}, ${family.seat.region}` : 'None yet (the first town you stand in)');
+  fact('Seat', family.seat?.loc ? `${family.seat.loc}, ${family.seat.region}` : t('legacy.family.seatNone', 'None yet (the first town you stand in)'));
   fact('Generations', String(1 + family.people.reduce((m, p) => Math.max(m, p.gen | 0), 0)));
   fact('Living', String(family.people.filter((p) => isAlive(p) && p.kind === 'member').length));
   fact('Fallen', String(fallenOfHouse(family).length));
-  if (me) fact('Head of the house', fullNameOf(me.given, me.surname));
+  if (me) fact(t('legacy.family.headOfHouse', 'Head of the house'), fullNameOf(me.given, me.surname));
   if (prov.date && family.founded) fact('Founded', prov.date(family.founded));
   detail.append(g, el('p', 'px-note', modelLine(family.model)));
   const here = prov.moveFamilySeat ? prov.familySeatHere?.() ?? null : null;
@@ -547,12 +548,12 @@ export function drawHousePage(detail, rerender, { el, divider } = /** @type {any
       if (!armed) { _armed = 'seat'; _seatSaid = { ok: true, text: `The house's heirs will be born in ${here.loc}, and its fallen laid to rest there. Press again to ${family.seat ? 'move' : 'establish'} the seat.` }; rerender(); return; }
       _armed = null;
       const r = prov.moveFamilySeat();
-      _seatSaid = r.ok ? { ok: true, text: `${here.loc} is your family's seat now.` } : { ok: false, text: r.why ?? 'Not now.' };
+      _seatSaid = r.ok ? { ok: true, text: `${here.loc} is your family's seat now.` } : { ok: false, text: r.why ?? t('legacy.family.notNow', 'Not now.') };
       rerender();
     };
     detail.append(b);
   } else if (prov.moveFamilySeat && !family.seat?.loc && !family.pending && me && isAlive(me) && !prov.past?.()) {
-    detail.append(el('p', 'px-note fam-seathint', 'The house has no seat yet. Stand in the town you choose and open this page to establish it.'));
+    detail.append(el('p', 'px-note fam-seathint', t('legacy.family.noSeatYet', 'The house has no seat yet. Stand in the town you choose and open this page to establish it.')));
   } else if (prov.moveFamilySeat && family.seat?.loc && !family.pending && me && isAlive(me) && !prov.past?.()) {
     detail.append(el('p', 'px-note fam-seathint', SEAT_HINT));
   }
@@ -561,24 +562,24 @@ export function drawHousePage(detail, rerender, { el, divider } = /** @type {any
     if (_armed !== 'seat') { n.setAttribute('tabindex', '-1'); n.setAttribute('data-focus', 'fam-seat-said'); setTimeout(() => n.focus?.({ preventScroll: true }), 0); _seatSaid = null; }
     detail.append(n);
   }
-  detail.append(el('p', 'fam-h', 'The homes'));
+  detail.append(el('p', 'fam-h', t('legacy.family.theHomes', 'The homes')));
   const houses = family.houses ?? [];
   if (!houses.length) {
-    detail.append(el('p', 'px-note', family.seat?.loc ? `Your family owns no house, so its members live among the townsfolk of ${family.seat.loc}. Buy a house at a bank and they will move in.` : 'Your family owns no house and has no seat yet.'));
+    detail.append(el('p', 'px-note', family.seat?.loc ? `Your family owns no house, so its members live among the townsfolk of ${family.seat.loc}. Buy a house at a bank and they will move in.` : t('legacy.family.ownsNoHouse', 'Your family owns no house and has no seat yet.')));
   } else {
     const home = familyHome(family);
     const list = el('div', 'fam-hall');
     for (const h of houses) {
       const row = el('div', 'fam-hallrow');
       const holder = personOf(family, h.by);
-      row.append(el('div', 'fam-kin', `${h.location || 'A house'}${sameHouse(h, home) ? ' · the family home' : ''}`),
+      row.append(el('div', 'fam-kin', `${h.location || t('legacy.family.aHouse', 'A house')}${sameHouse(h, home) ? t('legacy.family.familyHomeSuffix', ' · the family home') : ''}`),
         el('div', 'fam-sub', deedLine(family, h, holder)));
       if (!sameHouse(h, home) && prov.markHome) {
-        const b = el('button', 'act fam-makehome', 'Make this the family home');
-        b.setAttribute('aria-label', `Make ${h.location || 'this house'} the family home`);
+        const b = el('button', 'act fam-makehome', t('legacy.family.makeHome', 'Make this the family home'));
+        b.setAttribute('aria-label', t('legacy.family.makeNamedHome', 'Make {name} the family home', { name: h.location || 'this house' }));
         b.onclick = () => {
           const ok = prov.markHome(h);
-          _homeSaid = ok ? { ok: true, text: `${h.location || 'That house'} is the family home now.` } : { ok: false, text: 'That house is not the family\'s.' };
+          _homeSaid = ok ? { ok: true, text: t('legacy.family.isFamilyHome', '{name} is the family home now.', { name: h.location || 'That house' }) } : { ok: false, text: t('legacy.family.notFamilys', 'That house is not the family\'s.') };
           rerender();
         };
         row.append(b);
@@ -588,18 +589,18 @@ export function drawHousePage(detail, rerender, { el, divider } = /** @type {any
     detail.append(list);
     if (_homeSaid) { const n = liveLine(el, _homeSaid); n.setAttribute('tabindex', '-1'); n.setAttribute('data-focus', 'fam-home-said'); detail.append(n); setTimeout(() => n.focus?.({ preventScroll: true }), 0); _homeSaid = null; }
   }
-  if (prov.livingWorld && !prov.livingWorld()) detail.append(el('p', 'px-note', `Your family lives in the Living World\u2019s towns. Turn on Living world (${optionPath('feat:living-world')}) to meet them there.`));
-  else if (prov.inWorld && !prov.inWorld()) detail.append(el('p', 'px-note', 'Your family is hidden because "Family In World" is off in Project Legacy\'s settings.'));
-  else detail.append(el('p', 'px-note', 'Your family lives in the world while you play one of them. Talk to one to play as them.'));
+  if (prov.livingWorld && !prov.livingWorld()) detail.append(el('p', 'px-note', t('legacy.family.turnOnLiving', 'Your family lives in the Living World\u2019s towns. Turn on Living world ({path}) to meet them there.', { path: optionPath('feat:living-world') })));
+  else if (prov.inWorld && !prov.inWorld()) detail.append(el('p', 'px-note', t('legacy.family.hiddenInWorld', 'Your family is hidden because "Family In World" is off in Project Legacy\'s settings.')));
+  else detail.append(el('p', 'px-note', t('legacy.family.livesInWorld', 'Your family lives in the world while you play one of them. Talk to one to play as them.')));
   drawAdoptSection(detail, rerender, { el, prov, raceWord });
   const fallen = family.people.filter((p) => p.died && p.died.cause !== 'gone').sort((a, b) => (b.died.at ?? 0) - (a.died.at ?? 0));
   if (fallen.length) {
-    detail.append(el('p', 'fam-h', 'The fallen'));
+    detail.append(el('p', 'fam-h', t('legacy.family.theFallen', 'The fallen')));
     const list = el('div', 'fam-hall');
     for (const p of fallen) {
       const row = el('div', 'fam-hallrow');
-      const how = p.died.cause === 'years' ? 'died of their years' : p.died.cause === 'slain' ? `was slain${p.died.by ? ` by ${p.died.by}` : ''}` : `fell${p.died.by ? ` to ${p.died.by}` : ''}`;
-      row.append(el('div', 'fam-kin', `${fullNameOf(p.given, p.surname)} - ${identityLine(p)}${p.kind === 'member' ? '' : ' (wed into the house)'}`),
+      const how = p.died.cause === 'years' ? t('legacy.family.diedOfTheirYears', 'died of their years') : p.died.cause === 'slain' ? `was slain${p.died.by ? ` by ${p.died.by}` : ''}` : `fell${p.died.by ? ` to ${p.died.by}` : ''}`;
+      row.append(el('div', 'fam-kin', `${fullNameOf(p.given, p.surname)} - ${identityLine(p)}${p.kind === 'member' ? '' : t('legacy.family.wedIntoParen', ' (wed into the house)')}`),
         el('div', 'fam-sub', [how, p.died.place?.loc ? `at ${p.died.place.loc}` : '', prov.date ? `on ${prov.date(p.died.at)}` : ''].filter(Boolean).join(' ')));
       list.append(row);
     }
@@ -612,9 +613,9 @@ export const fallenOfHouse = (family) => (family?.people ?? []).filter((p) => p.
 export function drawHallPage(detail, rerender, { el, divider } = /** @type {any} */ ({})) {
   ensureFamilyStyle();
   const prov = _provider;
-  detail.append(divider('Hall of Ancestors'));
+  detail.append(divider(t('legacy.family.hallOfAncestors', 'Hall of Ancestors')));
   const all = prov?.hall?.() ?? [];
-  if (!all.length) { detail.append(el('p', 'px-note', 'No house has been founded here yet.')); return; }
+  if (!all.length) { detail.append(el('p', 'px-note', t('legacy.family.noHouseFounded', 'No house has been founded here yet.'))); return; }
   const list = el('div', 'fam-hall');
   const playing = prov?.family?.()?.id ?? null;
   for (const f of all) {

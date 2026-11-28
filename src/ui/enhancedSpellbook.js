@@ -106,7 +106,7 @@ function paint() {
     head.style.setProperty('--service-art', `url("${grimoireDeskUrl()}")`);
   }
   const who = el('div', 'sb-who');
-  who.append(el('h2', null, 'Spellbook'));
+  who.append(el('h2', null, t('spellbook.title', 'Spellbook')));
   const magicka = deps.entity?.magicka;
   if (Number.isFinite(magicka)) {
     const balance = el('p', 'sb-magicka', `${magicka} magicka`);
@@ -123,11 +123,11 @@ function paint() {
     const gauge = el('meter', 'sb-magicka-gauge');
     gauge.max = capacity;
     gauge.value = magicka;
-    gauge.setAttribute('aria-label', 'Magicka');
+    gauge.setAttribute('aria-label', t('spellbook.magickaGauge', 'Magicka'));
     who.append(gauge);
   }
   head.append(el('span', 'sb-spacer'), who);
-  const close = el('button', 'act', 'Close');
+  const close = el('button', 'act', t('spellbook.close', 'Close'));
   close.onclick = () => onExit();
   head.append(close);
   win.append(head);
@@ -135,7 +135,7 @@ function paint() {
   const body = el('div', 'px-body');
   if (abilitiesEnabled() && deps.entity) {
     const tabs = el('nav', 'px-tabs sb-page-tabs');
-    tabs.setAttribute('aria-label', 'Spellbook pages');
+    tabs.setAttribute('aria-label', t('spellbook.pages', 'Spellbook pages'));
     for (const [label, active] of [['Spells', false], ['Abilities', true]]) {
       const button = el('button', 'act' + (active === abilityPage ? ' on' : ''), label);
       button.setAttribute('aria-pressed', String(active === abilityPage));
@@ -157,7 +157,7 @@ function paint() {
   }
   const rows = bookModel(deps.spells?.() ?? [], deps.castCost);
   if (!rows.length) {
-    body.append(el('p', 'px-note', 'No spells yet.'));
+    body.append(el('p', 'px-note', t('spellbook.noSpells', 'No spells yet.')));
     win.append(body);
     shell.append(win);
     host.append(shell);
@@ -175,7 +175,7 @@ function paint() {
   if (search) {
     search.type = 'search';
     search.value = spellQuery;
-    search.placeholder = 'Find a spell or effect';
+    search.placeholder = t('spellbook.find', 'Find a spell or effect');
     search.setAttribute('aria-label', search.placeholder);
   }
   for (const r of rows) {
@@ -254,7 +254,7 @@ function paint() {
   const short = Number.isFinite(magicka) && sel.cost > magicka;
   meta.append(el('span', `px-qtimer${short ? ' urgent' : ''}`,
     short ? `${sel.cost} spell points. Not enough magicka` : `${sel.cost} spell points`));
-  if (illustrated) parameters.append(el('h3', 'sb-inline-heading', 'Spell details'));
+  if (illustrated) parameters.append(el('h3', 'sb-inline-heading', t('spellbook.details', 'Spell details')));
   parameters.append(meta);
   if (sel.frame.target || sel.frame.element) {
     const frame = el('div', 'sb-frame');
@@ -262,9 +262,9 @@ function paint() {
     if (sel.frame.element) frame.append(el('span', 'sb-chip', sel.frame.element));
     parameters.append(frame);
   }
-  detail.append(illustrated ? el('h3', 'sb-inline-heading', 'Effects') : pxDivider('Effects'));
+  detail.append(illustrated ? el('h3', 'sb-inline-heading', t('spellbook.effects', 'Effects')) : pxDivider(t('spellbook.effects', 'Effects')));
   if (!sel.effects.length) {
-    detail.append(el('p', 'px-note', 'No effects.'));
+    detail.append(el('p', 'px-note', t('spellbook.noEffects', 'No effects.')));
   } else {
     const list = el('div', 'sb-effects');
     for (const e of sel.effects) {
@@ -283,7 +283,7 @@ function paint() {
     detail.append(list);
   }
   const acts = el('div', 'sb-acts');
-  const ready = el('button', 'act primary', 'Ready');
+  const ready = el('button', 'act primary', t('spellbook.ready', 'Ready'));
   ready.onclick = () => {
     deps.onReady?.(sel.spell, { noSpellPointCost: sel.spell?.tag === LYCANTHROPY_SPELL_TAG });
     onExit();
@@ -291,31 +291,31 @@ function paint() {
   acts.append(ready);
   if (hotbarMode()) {
     const at = hotbarShownSlotOf(sel.spell, { spell: true });
-    const hb = el('button', `act sb-slot${at >= 0 ? ' on' : ''}`, at >= 0 ? `Off hotbar ${at + 1}` : 'Add to hotbar');
+    const hb = el('button', `act sb-slot${at >= 0 ? ' on' : ''}`, at >= 0 ? `Off hotbar ${at + 1}` : t('spellbook.addHotbar', 'Add to hotbar'));
     hb.onclick = () => { notice = toggleHotbarSpell(sel.spell); render(); };
     acts.append(hb);
   } else {
     const inSlot = Number.isFinite(sel.spell?.index) && spellQuickslot()?.index === sel.spell.index;
-    const slot = el('button', `act sb-slot${inSlot ? ' on' : ''}`, inSlot ? 'Unslot' : 'Quickslot');
+    const slot = el('button', `act sb-slot${inSlot ? ' on' : ''}`, inSlot ? t('spellbook.unslot', 'Unslot') : t('spellbook.quickslot', 'Quickslot'));
     slot.onclick = () => {
       if (inSlot) clearSpellQuickslot(); else setSpellQuickslot(sel.spell);
-      notice = inSlot ? 'Taken out of the quickslot.' : 'In the quickslot. Press its key to ready it, or hold the key to cycle through your spells.';
+      notice = inSlot ? t('spellbook.unslotted', 'Taken out of the quickslot.') : t('spellbook.slotted', 'In the quickslot. Press its key to ready it, or hold the key to cycle through your spells.');
       render();
     };
     acts.append(slot);
   }
-  const rename = el('button', 'act', 'Rename');
+  const rename = el('button', 'act', t('spellbook.rename', 'Rename'));
   rename.onclick = () => { renaming = renaming === null ? sel.name : null; notice = null; render(); };
   acts.append(rename);
-  const iconBtn = el('button', `act sb-iconbtn${choosingIcon ? ' on' : ''}`, 'Icon');
+  const iconBtn = el('button', `act sb-iconbtn${choosingIcon ? ' on' : ''}`, t('spellbook.iconButton', 'Icon'));
   iconBtn.onclick = () => { choosingIcon = !choosingIcon; renaming = null; notice = null; render(); };
   acts.append(iconBtn);
   const noIcon = !!sel.spell?.noIcon;
-  const noBtn = el('button', `act sb-iconbtn${noIcon ? ' on' : ''}`, noIcon ? 'Use icon' : 'No icon');
-  noBtn.title = noIcon ? 'Show the spell\u2019s icon again' : `Show ${spellInitials(sel.name)} instead of an icon`;
-  noBtn.onclick = () => { editBookSpell(deps.spells?.(), sel.i, { noIcon: !noIcon }); choosingIcon = false; notice = noIcon ? 'Icon restored.' : `Now shown as ${spellInitials(sel.name)}.`; render(); };
+  const noBtn = el('button', `act sb-iconbtn${noIcon ? ' on' : ''}`, noIcon ? t('spellbook.useIcon', 'Use icon') : t('spellbook.noIcon', 'No icon'));
+  noBtn.title = noIcon ? t('spellbook.showIcon', 'Show the spell\u2019s icon again') : `Show ${spellInitials(sel.name)} instead of an icon`;
+  noBtn.onclick = () => { editBookSpell(deps.spells?.(), sel.i, { noIcon: !noIcon }); choosingIcon = false; notice = noIcon ? t('spellbook.iconRestored', 'Icon restored.') : `Now shown as ${spellInitials(sel.name)}.`; render(); };
   acts.append(noBtn);
-  const del = el('button', 'act', 'Delete');
+  const del = el('button', 'act', t('spellbook.delete', 'Delete'));
   del.onclick = () => {
     if (sel.undeletable) { notice = sel.undeletable; render(); return; }
     deleting = sel.i;
@@ -328,7 +328,7 @@ function paint() {
   if (choosingIcon) {
     const grid = el('div', 'sb-icons');
     grid.setAttribute('role', 'listbox');
-    grid.setAttribute('aria-label', 'Choose an icon');
+    grid.setAttribute('aria-label', t('spellbook.chooseIcon', 'Choose an icon'));
     for (let n = 0; n < SPELL_ICON_TOTAL; n++) {
       const c = el('button', `sb-icon${!sel.spell?.noIcon && n === (sel.spell?.icon ?? 0) ? ' on' : ''}`);
       c.type = 'button';
@@ -339,7 +339,7 @@ function paint() {
       else c.append(el('span', 'sb-iconnum', String(n + 1)));
       c.onclick = () => {
         choosingIcon = false;
-        notice = editBookSpell(deps.spells?.(), sel.i, { icon: n, noIcon: false }) ? 'Icon changed.' : null;
+        notice = editBookSpell(deps.spells?.(), sel.i, { icon: n, noIcon: false }) ? t('spellbook.iconChanged', 'Icon changed.') : null;
         render();
       };
       grid.append(c);
@@ -357,7 +357,7 @@ function paint() {
     input.maxLength = 30;
     input.setAttribute('aria-label', enterSpellNameLabel().trim());
     input.oninput = () => { renaming = input.value; };
-    const ok = el('button', 'act primary', 'Save');
+    const ok = el('button', 'act primary', t('spellbook.save', 'Save'));
     ok.type = 'submit';
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -402,9 +402,9 @@ function deleteScrim() {
   const ask = el('div', 'card');
   ask.append(el('p', 'px-note', deleteSpellPrompt()));
   const a = el('div', 'sb-acts');
-  const yes = el('button', 'act primary', 'Yes');
+  const yes = el('button', 'act primary', t('spellbook.yes', 'Yes'));
   yes.onclick = () => confirmDelete(true);
-  const no = el('button', 'act', 'No');
+  const no = el('button', 'act', t('spellbook.no', 'No'));
   no.onclick = () => confirmDelete(false);
   a.append(yes, no);
   ask.append(a);

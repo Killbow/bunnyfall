@@ -4,6 +4,7 @@ import { nativeMetrics } from './nativePanel.js';
 import { layoutMessageBox, drawMessageBox, messageBoxArtLoaded } from './messageBox.js';
 import { noticeDraw, noticeRelease } from './enhancedNotice.js';
 import { isEnhancedPlus } from './uiSkin.js';
+import { t } from './textManager.js';
 import { drawEnhancedChoice, closeEnhancedChoice } from './enhancedDialog.js';
 
 const PANEL = [0.05, 0.05, 0.09, 0.92];
@@ -126,7 +127,7 @@ export class TalkWindow {
 
   draw(renderer, canvas, font, s) {
     const wrapped = wrapText(font.fnt, this.text, 280);
-    const lines = [...wrapped, '', 'Esc: goodbye'];
+    const lines = [...wrapped, '', t('talk.escGoodbye', 'Esc: goodbye')];
     const w = Math.max(...lines.map((l) => measureText(font.fnt, l))) * s + 24 * s;
     const lineH = 12 * s;
     const h = lines.length * lineH + 20 * s;

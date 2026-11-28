@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 /** @param {Array<{race?: string|null, chargenDone?: boolean}>} saves */
 export function portraitSave(saves) {
   return (saves ?? []).find((s) => s && s.chargenDone !== false && typeof s.race === 'string' && s.race) ?? null;
@@ -11,8 +12,8 @@ export function liveCharacter(entity) {
 }
 
 export function characterLine(save) {
-  if (!save) return 'No character yet';
-  return [save.name || 'Unnamed', Number.isFinite(save.level) ? `level ${save.level}` : null].filter(Boolean).join(' \u00b7 ');
+  if (!save) return t('profile.noCharacter', 'No character yet');
+  return [save.name || t('profile.unnamed', 'Unnamed'), Number.isFinite(save.level) ? `level ${save.level}` : null].filter(Boolean).join(' \u00b7 ');
 }
 
 /**
@@ -29,8 +30,8 @@ export function profileBadge(doc, { session = null, save = null, face = null, on
   const b = el('button', 'px-profile');
   b.type = 'button';
   b.setAttribute('aria-label', session
-    ? `Profile: ${session.name ?? 'signed in'}${save ? `, playing ${characterLine(save)}` : ''}`
-    : 'Sign in or create an account');
+    ? `Profile: ${session.name ?? t('profile.signedIn', 'signed in')}${save ? `, playing ${characterLine(save)}` : ''}`
+    : t('profile.signInAria', 'Sign in or create an account'));
 
   const frame = el('span', 'px-portrait');
   frame.setAttribute('aria-hidden', 'true');
@@ -49,7 +50,7 @@ export function profileBadge(doc, { session = null, save = null, face = null, on
   b.append(frame);
 
   const words = el('span', 'px-profiletext');
-  words.append(el('span', 'px-profilename', session?.name ?? 'Sign in'));
+  words.append(el('span', 'px-profilename', session?.name ?? t('profile.signIn', 'Sign in')));
   words.append(el('span', 'px-profilesub', characterLine(save)));
   b.append(words);
 

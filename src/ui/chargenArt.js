@@ -21,7 +21,7 @@ import { daggerY, tickDaggerTrails, REP_GREEN, REP_RED, REP_EXIT, REP_BAR_TOP, R
 import { labelRows, labelFor, LABEL_ORIGIN, LABEL_HIT_HEIGHT } from '../characters/specialAdvantages.js';
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
 import { packImgTexture } from './packArt.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 import { raceDisplayName } from '../talk/talkSession.js';
 
 export const RANDOM_BUTTON_BG = [0.5, 0.5, 0.5, 0.75];
@@ -447,7 +447,7 @@ function drawRace(renderer, m, font, flow) {
     EXTRA_RACE_TEMPLATES.forEach((race, i) => drawRaceChoice(renderer, m, font, race.name, extraRaceRow(i), flow.extraRaceCursor === i));
     drawRaceChoice(renderer, m, font, 'Back', extraRaceRow(EXTRA_RACE_TEMPLATES.length));
   } else {
-    drawRaceChoice(renderer, m, font, 'Extra Races (X)', EXTRA_RACES_BUTTON);
+    drawRaceChoice(renderer, m, font, t('chargen.art.extraRaces', 'Extra Races (X)'), EXTRA_RACES_BUTTON);
   }
   if (flow.raceConfirm) {
     const lines = flow.raceConfirm;
@@ -469,7 +469,7 @@ function drawGender(renderer, m, font, flow) {
   // The hit path has no font, so the draw hands it the box geometry.
   flow._genderBox = box;
   if (!drawMessageBox(renderer, m, font, box)) return true;
-  shadowText(renderer, font, flow.gender === 'male' ? 'Male' : 'Female', m,
+  shadowText(renderer, font, flow.gender === 'male' ? t('chargen.art.male', 'Male') : t('chargen.art.female', 'Female'), m,
     box.x, box.y + box.h + 4, { align: 'center', w: box.w, color: SELECTED_TEXT });
   return true;
 }
@@ -539,7 +539,7 @@ function drawClassMethod(renderer, m, font, flow) {
   drawRect(renderer, m, 0, 0, 320, 200, SCREEN_DIM);
   const [px, py, pw, ph] = METHOD_PANEL;
   drawImg(renderer, img('BUTN01I0.IMG'), m, px, py);
-  shadowText(renderer, font, flow.methodCursor === 0 ? 'Choose from a list' : 'Answer ten questions', m,
+  shadowText(renderer, font, flow.methodCursor === 0 ? t('chargen.art.chooseList', 'Choose from a list') : t('chargen.art.answerTen', 'Answer ten questions'), m,
     px, py + ph + 4, { align: 'center', w: pw, color: SELECTED_TEXT });
   return true;
 }
@@ -630,7 +630,7 @@ function drawBioMethod(renderer, m, font, flow) {
     drawMessageBox(renderer, m, font, layoutMessageBox(font, flow.biogRepBox));
     return true;
   }
-  shadowText(renderer, font, flow.bioMethodCursor === 0 ? 'Have your history generated' : 'Answer questions', m,
+  shadowText(renderer, font, flow.bioMethodCursor === 0 ? t('chargen.art.bioGenerated', 'Have your history generated') : t('chargen.art.bioAnswer', 'Answer questions'), m,
     px, py + ph + 4, { align: 'center', w: pw, color: SELECTED_TEXT });
   return true;
 }

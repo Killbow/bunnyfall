@@ -1,6 +1,7 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { npcPortraitPixels, npcPortraitKey } from './nativeTalk.js';
+import { t } from './textManager.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -113,7 +114,7 @@ function render() {
     tones.append(b);
   });
   head.append(tones);
-  const bye = el('button', 'act door-goodbye', 'Goodbye');
+  const bye = el('button', 'act door-goodbye', t('talk.goodbye', 'Goodbye'));
   bye.onclick = () => act(() => model.press('goodbye'));
   head.append(bye);
   if (m.regard && regardOpen) head.append(el('p', 'talk-regard-words', m.regard.words));
@@ -124,7 +125,7 @@ function render() {
   for (const e of m.entries) {
     const row = el('div', `talk-entry ${e.kind === 'question' ? 'q' : 'a'}${e.selected ? ' on' : ''}`);
     row.append(document.createTextNode(e.text));
-    if (e.copied) row.append(el('span', 'talk-copied', '✎ noted'));
+    if (e.copied) row.append(el('span', 'talk-copied', t('talk.noted', '✎ noted')));
     row.onclick = () => act(() => model.selectConversation(e.i));
     logEl.append(row);
   }
@@ -132,7 +133,7 @@ function render() {
 
   const topics = el('aside', 'talk-topics');
   const modes = el('div', 'talk-modes');
-  for (const [button, label] of [['tellMeAbout', 'Tell me about'], ['whereIs', 'Where is']]) {
+  for (const [button, label] of [['tellMeAbout', t('talk.tellMeAbout', 'Tell me about')], ['whereIs', t('talk.whereIs', 'Where is')]]) {
     const b = el('button', `talk-mode${m.option === button ? ' on' : ''}`, label);
     b.onclick = () => act(() => model.press(button));
     modes.append(b);
@@ -148,13 +149,13 @@ function render() {
   topics.append(cats);
   listEl = el('div', 'talk-list');
   if (m.back) {
-    const b = el('button', 'talk-back', '‹ Categories');
+    const b = el('button', 'talk-back', t('talk.categories', '‹ Categories'));
     b.onclick = () => act(() => model.press('categoryLocation'));
     listEl.append(b);
   }
-  if (m.mode === 'none') listEl.append(el('p', 'talk-hint', 'Choose Tell me about, or Where is.'));
-  else if (m.mode === 'work') listEl.append(el('p', 'talk-hint', 'Ask about work.'));
-  else if (!m.topics.length) listEl.append(el('p', 'talk-hint', 'Nothing to ask here.'));
+  if (m.mode === 'none') listEl.append(el('p', 'talk-hint', t('talk.chooseMode', 'Choose Tell me about, or Where is.')));
+  else if (m.mode === 'work') listEl.append(el('p', 'talk-hint', t('talk.askWork', 'Ask about work.')));
+  else if (!m.topics.length) listEl.append(el('p', 'talk-hint', t('talk.nothingToAsk', 'Nothing to ask here.')));
   for (const t of m.topics) {
     const b = el('button', `talk-row${t.selected ? ' on' : ''}${t.group ? ' group' : ''}`);
     b.append(el('span', 'px-c', '◆'), document.createTextNode(t.label));
@@ -166,13 +167,13 @@ function render() {
   panel.append(main);
 
   const foot = el('footer', 'talk-say');
-  foot.append(el('div', `talk-q${m.question ? '' : ' none'}`, m.question || (m.mode === 'none' ? '' : 'Pick a topic.')));
-  const note = el('button', 'act', 'Note');
-  note.title = 'Copy the selected line to your logbook. Right-click to copy the whole conversation';
+  foot.append(el('div', `talk-q${m.question ? '' : ' none'}`, m.question || (m.mode === 'none' ? '' : t('talk.pickTopic', 'Pick a topic.'))));
+  const note = el('button', 'act', t('talk.note', 'Note'));
+  note.title = t('talk.noteTip', 'Copy the selected line to your logbook. Right-click to copy the whole conversation');
   note.onclick = () => act(() => model.press('logbook'));
   note.oncontextmenu = (e) => { e.preventDefault(); act(() => model.press('logbook', true)); };
   foot.append(note);
-  const ask = el('button', 'act primary door-ask', 'Ask');
+  const ask = el('button', 'act primary door-ask', t('talk.ask', 'Ask'));
   if (!m.canAsk) ask.disabled = true;
   ask.onclick = () => act(() => model.press('okay'));
   foot.append(ask);

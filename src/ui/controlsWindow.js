@@ -16,7 +16,7 @@ import { MouseControlsWindow, promptAnswer, PROMPT_YES, PROMPT_NO } from './mous
 import { JoystickControlsWindow, createJoystickUnsaved, resetJoystickUnsaved, saveJoystickSettings } from './joystickControlsWindow.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 import { gameSettingsText } from './textDatabases.js';
 
 export const KEY_GROUPS = Object.freeze([
@@ -304,7 +304,7 @@ export class ControlsWindow {
       m.ox + (TAB_RECTS.whichDict[0] + 2) * m.s, m.oy + (TAB_RECTS.whichDict[1] + 1) * m.s,
       m.s, DIM);
     if (this.capture) {
-      drawText(renderer, font, 'Press a key...', m.ox + 4 * m.s, m.oy + 180 * m.s, m.s, TEXT_COLOR);
+      drawText(renderer, font, t('controls.pressKey', 'Press a key...'), m.ox + 4 * m.s, m.oy + 180 * m.s, m.s, TEXT_COLOR);
     }
     if (this.top) {
       const rows = this.promptRows();

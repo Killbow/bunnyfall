@@ -26,14 +26,14 @@ const button = (cls, text, onPress) => {
 };
 
 export function itemHint(rule) {
-  const cond = rule.condition >= 1 ? 'in full condition' : rule.condition >= 0.75 ? 'lightly worn (75% condition)' : 'well worn (50% condition)';
+  const cond = rule.condition >= 1 ? t('hunt.board.condFull', 'in full condition') : rule.condition >= 0.75 ? t('hunt.board.condLight', 'lightly worn (75% condition)') : t('hunt.board.condWell', 'well worn (50% condition)');
   return rule.magicChance > 0 ? `a weapon or armor piece ${cond}, Common or Magic` : `a Common weapon or armor piece, ${cond}`;
 }
 export function stateWord(row) {
   if (row.state === 'held') return `${row.held?.killed ?? 0}/${row.posting.count} slain`;
-  if (row.state === 'paid') return 'Claimed';
-  if (row.state === 'full') return 'Hands full';
-  return row.mates?.length ? `${row.mates[0]} is hunting` : 'Open';
+  if (row.state === 'paid') return t('hunt.board.claimed', 'Claimed');
+  if (row.state === 'full') return t('hunt.board.handsFull', 'Hands full');
+  return row.mates?.length ? `${row.mates[0]} is hunting` : t('hunt.board.open', 'Open');
 }
 export const markStateWord = (/** @type {string} */ state) => (state === 'held' ? t('hunt.mark.stateHeld', 'Hunting')
   : state === 'paid' ? t('hunt.mark.statePaid', 'Slain') : t('hunt.mark.stateOpen', 'Open'));
@@ -95,7 +95,7 @@ export function mountBountyBoard(host, deps) {
   const side = el('div', 'bounty-side');
   const list = el('ul', 'bounty-posts');
   list.setAttribute('role', 'list');
-  const heldHead = el('h3', 'bounty-heldhead', 'Your bounties');
+  const heldHead = el('h3', 'bounty-heldhead', t('hunt.board.yourBounties', 'Your bounties'));
   const heldList = el('ul', 'bounty-held');
   side.append(list, heldHead, heldList);
   body.append(side);
@@ -128,7 +128,7 @@ export function mountBountyBoard(host, deps) {
     const mk = hv?.mark ?? null;
     if (picked === 'mark' && !mk) picked = 0;
     if (mk) list.append(markRow(mk));
-    if (!rows.length) list.append(el('li', 'bounty-empty', 'No bounties are posted here today.'));
+    if (!rows.length) list.append(el('li', 'bounty-empty', t('hunt.board.noneToday', 'No bounties are posted here today.')));
     rows.forEach((r, i) => {
       const p = r.posting;
       const li = el('li', `bounty-post bounty-post-i${i}${i === picked ? ' on' : ''} st-${r.state}`);
@@ -166,17 +166,17 @@ export function mountBountyBoard(host, deps) {
     const mapLine = el('p', 'bounty-mapline', p.mapLine);
     page.append(mapLine);
     const reward = el('div', 'bounty-reward');
-    reward.append(el('span', 'bounty-reward-head', 'Reward'), el('span', 'bounty-gold', `${p.gold} gold pieces`), el('span', 'bounty-itemhint', itemHint(p.item)));
+    reward.append(el('span', 'bounty-reward-head', t('hunt.board.reward', 'Reward')), el('span', 'bounty-gold', `${p.gold} gold pieces`), el('span', 'bounty-itemhint', itemHint(p.item)));
     page.append(reward);
     if (r.held) page.append(el('p', 'bounty-progress', `${r.held.killed} of ${p.count} slain · ${bountyTimeText(r.held.left)} left`));
     if (r.mates?.length && r.state !== 'held') page.append(el('p', 'bounty-mates', `${r.mates.join(', ')} ${r.mates.length > 1 ? 'are' : 'is'} already on this hunt. Take it to join them.`));
     card.append(page);
     const acts = el('div', 'bounty-acts');
     if (r.state === 'open') {
-      acts.append(button('primary bounty-take', r.mates?.length ? 'Join the hunt' : 'Take bounty', () => {
+      acts.append(button('primary bounty-take', r.mates?.length ? t('hunt.board.joinHunt', 'Join the hunt') : t('hunt.board.takeBounty', 'Take bounty'), () => {
         const keep = focusKey();
         const done = deps.take(p.id);
-        word = done.ok ? { ok: true, text: `Taken: ${p.title}. Look for the black circle on your map.` } : { ok: false, text: done.text ?? 'You cannot take that.' };
+        word = done.ok ? { ok: true, text: `Taken: ${p.title}. Look for the black circle on your map.` } : { ok: false, text: done.text ?? t('hunt.board.cannotTake', 'You cannot take that.') };
         if (done.ok) { const at = /** @type {number} */ (picked); const next = nextOpenNotice(deps.rows(), at); landed = next === at ? p.slotKey : null; picked = next; }
         armed = null;
         render(keep);
@@ -185,7 +185,7 @@ export function mountBountyBoard(host, deps) {
       acts.append(el('p', 'bounty-why bounty-landed', LANDED_LINE));
     } else if (r.state === 'held') {
       const heldId = deps.held().find((h) => h.posting.slotKey === p.slotKey)?.id ?? p.id;
-      acts.append(button('bounty-drop', armed === heldId ? 'Click again to give up' : 'Give up', () => {
+      acts.append(button('bounty-drop', armed === heldId ? t('hunt.board.giveUpConfirm', 'Click again to give up') : t('hunt.board.giveUp', 'Give up'), () => {
         if (armed !== heldId) { armed = heldId; render(); return; }
         armed = null;
         const keep = focusKey();
@@ -193,14 +193,14 @@ export function mountBountyBoard(host, deps) {
         word = { ok: false, text: `You gave up the hunt for the ${p.foes}.` };
         render(keep === 'bounty-drop' ? 'bounty-take' : keep);
       }));
-      if (deps.inParty() && !r.held?.shared) acts.append(button('bounty-share', 'Share with party', () => {
+      if (deps.inParty() && !r.held?.shared) acts.append(button('bounty-share', t('hunt.board.shareParty', 'Share with party'), () => {
         const done = deps.share(heldId);
         const shut = (done?.shut ?? []).map((m) => `${m.name} (level ${m.lv}) is too ${m.low ? 'low' : 'high'} level to take it but can help`);
-        word = { ok: !shut.length, text: shut.length ? `Shared. ${shut.join('; ')}.` : 'Shared with your party.' };
+        word = { ok: !shut.length, text: shut.length ? `Shared. ${shut.join('; ')}.` : t('hunt.board.sharedParty', 'Shared with your party.') };
         render();
       }));
     } else {
-      const why = el('p', 'bounty-why', r.state === 'paid' ? 'You have already claimed this bounty today.' : `You can hold no more than ${BOUNTY_ACTIVE_MAX} bounties at once.`);
+      const why = el('p', 'bounty-why', r.state === 'paid' ? t('hunt.board.alreadyClaimed', 'You have already claimed this bounty today.') : `You can hold no more than ${BOUNTY_ACTIVE_MAX} bounties at once.`);
       acts.append(why);
     }
     card.append(acts);
@@ -281,14 +281,14 @@ export function mountBountyNotice(host, deps) {
   if (n.byMate) body.append(el('p', 'bounty-mates', `${n.byMate} struck the last blow for your party.`));
   body.append(el('p', 'bounty-story', n.story));
   const box = el('div', 'bounty-card bounty-rewardbox');
-  box.append(el('span', 'bounty-reward-head', 'You received'));
+  box.append(el('span', 'bounty-reward-head', t('hunt.board.received', 'You received')));
   box.append(el('span', 'bounty-gold', `+${n.reward.gold}`));
   const item = el('span', 'bounty-rewarditem', `+${n.reward.item}`);
   item.style.color = n.reward.colour;
   box.append(item, el('span', 'bounty-itemhint', [n.reward.tier, n.reward.condition].filter(Boolean).join(' · ')));
   body.append(box);
   const acts = el('div', 'bounty-acts');
-  const ok = button('primary bounty-ok', 'Take the reward', exit);
+  const ok = button('primary bounty-ok', t('hunt.board.takeReward', 'Take the reward'), exit);
   acts.append(ok);
   body.append(acts);
   win.append(head, body);

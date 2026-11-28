@@ -2,6 +2,7 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { noticeHold, noticeRelease } from './enhancedNotice.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
+import { t } from './textManager.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { macroRows } from './guildServiceWindows.js';
@@ -53,7 +54,7 @@ function buyPack() {
   audio.playOneShot(SOUND.ButtonClick, 1);
   const r = buyCardPack(deps.entity, { quality: deps.quality?.() ?? 10, skills: deps.skills?.() ?? {} });
   if (!r.ok) { say(rows(NOT_ENOUGH_GOLD_ID, { amount: r.price })); return; }
-  say(line(`You buy a pack of Iliac Hand cards for ${r.price} gold. Use it from your pack to open it.`));
+  say(line(t('tavern.enh.bought', 'You buy a pack of Iliac Hand cards for {price} gold. Use it from your pack to open it.', { price: r.price })));
 }
 
 function say(rowList, opts = {}) {
@@ -205,15 +206,15 @@ function pickSurvival(row, now) {
 function mainButtons() {
   const wrap = el('div', 'tavern-menu-acts');
   wrap.append(el('p', 'px-note tavern-greeting', greeting()));
-  const room = el('button', 'act tavern-act', 'Rent a room');
+  const room = el('button', 'act tavern-act', t('tavern.enh.rentRoom', 'Rent a room'));
   room.onclick = openRoom;
-  const talkBtn = el('button', 'act tavern-act', 'Talk');
+  const talkBtn = el('button', 'act tavern-act', t('tavern.enh.talk', 'Talk'));
   talkBtn.onclick = talk;
-  const food = el('button', 'act tavern-act', 'Food & drink');
+  const food = el('button', 'act tavern-act', t('tavern.enh.foodDrink', 'Food & drink'));
   food.onclick = openFood;
-  const pack = el('button', 'act tavern-act', `Card pack (${packPrice()} gold)`);
+  const pack = el('button', 'act tavern-act', t('tavern.enh.cardPack', 'Card pack ({price} gold)', { price: packPrice() }));
   pack.onclick = buyPack;
-  const exit = el('button', 'act tavern-act', 'Leave');
+  const exit = el('button', 'act tavern-act', t('tavern.enh.leave', 'Leave'));
   exit.onclick = close;
   const house = [];
   let rowsNow = [];
@@ -228,33 +229,33 @@ function mainButtons() {
 }
 
 function greeting() {
-  const name = deps.buildingName?.() || 'the tavern';
+  const name = deps.buildingName?.() || t('tavern.enh.theTavern', 'the tavern');
   const { room } = currentRoom();
   return room
-    ? `Welcome back to ${name}. Your room is still yours.`
-    : `Welcome to ${name}. What can I get you?`;
+    ? t('tavern.enh.welcomeBack', 'Welcome back to {name}. Your room is still yours.', { name })
+    : t('tavern.enh.welcome', 'Welcome to {name}. What can I get you?', { name });
 }
 
 function roomForm() {
   const wrap = el('div', 'tavern-room');
   const { room, now } = currentRoom();
   wrap.append(el('p', 'px-note', (rows(room ? HOW_MANY_ADDITIONAL_DAYS_ID : HOW_MANY_DAYS_ID,
-    { roomHours: room ? roomRemainingHours(room, now) : null })[0]?.text) ?? 'How many days?'));
+    { roomHours: room ? roomRemainingHours(room, now) : null })[0]?.text) ?? t('tavern.enh.howMany', 'How many days?')));
   const form = el('form', 'goldfield');
   const input = el('input');
   input.type = 'text';
   input.inputMode = 'numeric';
   input.maxLength = 3;
   input.value = roomDraft;
-  input.setAttribute('aria-label', 'How many days');
+  input.setAttribute('aria-label', t('tavern.enh.howManyLabel', 'How many days'));
   input.oninput = () => { roomDraft = input.value; };
   form.append(input);
-  const go = el('button', 'act primary', 'Rent');
+  const go = el('button', 'act primary', t('tavern.enh.rent', 'Rent'));
   go.type = 'submit';
   form.onsubmit = (e) => { e.preventDefault(); submitRoom(); };
   form.append(go);
   wrap.append(form);
-  const back = el('button', 'act', 'Back');
+  const back = el('button', 'act', t('tavern.enh.back', 'Back'));
   back.onclick = () => { screen = 'main'; render(); };
   wrap.append(back);
   return wrap;
@@ -267,12 +268,12 @@ function foodMenu() {
     if (r.kind === 'header') { list.append(el('p', 'tavern-menu-header', String(r.text).replace(/^[\s-]+|[\s-]+$/g, ''))); return; }
     const row = el('button', 'itemrow tavern-row');
     row.append(el('span', 'itemname', r.name));
-    row.append(el('span', 'itemwt tavern-price', `${r.price} gp`));
+    row.append(el('span', 'itemwt tavern-price', t('tavern.enh.price', '{price} gp', { price: r.price })));
     row.onclick = () => menu.pick(i);
     list.append(row);
   });
   wrap.append(list);
-  const back = el('button', 'act', 'Back');
+  const back = el('button', 'act', t('tavern.enh.back', 'Back'));
   back.onclick = () => { menu = null; render(); };
   wrap.append(back);
   return wrap;
@@ -290,13 +291,13 @@ function boxScrim() {
   for (const r of box.rows) ask2.append(el('p', 'px-note', r.text));
   const acts = el('div', 'sb-acts');
   if (box.buttons === 'YesNo') {
-    const yes = el('button', 'act primary', 'Yes');
+    const yes = el('button', 'act primary', t('tavern.enh.yes', 'Yes'));
     yes.onclick = () => { const cb = box.onYes; box = null; cb?.(); render(); };
-    const no = el('button', 'act', 'No');
+    const no = el('button', 'act', t('tavern.enh.no', 'No'));
     no.onclick = () => { box = null; render(); };
     acts.append(yes, no);
   } else {
-    const ok = el('button', 'act primary', 'OK');
+    const ok = el('button', 'act primary', t('tavern.enh.ok', 'OK'));
     ok.onclick = dismiss;
     acts.append(ok);
   }
@@ -314,7 +315,7 @@ function render() {
 
   const head = el('header', 'sb-top');
   const who = el('div', 'sb-who');
-  who.append(el('h2', null, deps.buildingName?.() || 'The Tavern'));
+  who.append(el('h2', null, deps.buildingName?.() || t('tavern.enh.title', 'The Tavern')));
   head.append(el('span', 'sb-spacer'), who);
   win.append(head);
 

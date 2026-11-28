@@ -285,23 +285,23 @@ export const decorPriceText = (price) => (price == null ? '...' : `${price} gold
  * @param {{ price: number|null, ready: boolean, gold: number, count: number, cap: number, yard?: boolean, hall?: boolean, camp?: boolean }} v
  */
 export function decorWhyNot({ price, ready, gold, count, cap, yard = false, hall = false, camp = false }) {
-  if (price == null) return ready ? 'Its size cannot be read, so it has no price.' : 'Its size is still being read.';
+  if (price == null) return ready ? t('decor.why.noSize', 'Its size cannot be read, so it has no price.') : t('decor.why.sizeReading', 'Its size is still being read.');
   if (count >= cap && camp) return t('decor.why.campFull', 'Your camp already holds {cap} pieces.', { cap });
-  if (count >= cap) return `${yard ? (hall ? "The hall's yard" : 'Your yard') : 'This room'} already holds ${cap} pieces.`;
+  if (count >= cap) return `${yard ? (hall ? t('decor.why.hallYard', 'The hall\'s yard') : t('decor.why.yourYard', 'Your yard')) : t('decor.why.thisRoom', 'This room')} already holds ${cap} pieces.`;
   if (price > gold) return `You need ${price - gold} more gold.`;
   return null;
 }
 
 export const DECOR_HOLDS_LINE = 'It holds things. Empty it first.';
-export const decorBaseSub = ({ hidden, dist }) => `${hidden ? 'Taken out' : 'In the room'}${Number.isFinite(dist) ? ` - ${Math.max(0, Math.round(dist))} m away` : ''}`;
+export const decorBaseSub = ({ hidden, dist }) => `${hidden ? t('decor.panel.base.takenOut', 'Taken out') : t('decor.panel.base.inRoom', 'In the room')}${Number.isFinite(dist) ? ` - ${Math.max(0, Math.round(dist))} m away` : ''}`;
 export const DECOR_BASE_EMPTY = 'This room has no furniture of its own to take out.';
 
 export const decorRefundText = (paid) => `${decorRefund(paid)} gold`;
 
-export const decorBackTo = (piece) => (piece?.item?.g === DECOR_FURNITURE_GROUP ? 'Your things' : 'your pack');
+export const decorBackTo = (piece) => (piece?.item?.g === DECOR_FURNITURE_GROUP ? t('decor.panel.backTo.things', 'Your things') : t('decor.panel.backTo.pack', 'your pack'));
 export function decorPlacedSub({ piece, holds }) {
   const first = piece.item ? `yours, back to ${decorBackTo(piece)} when taken down` : `placed for ${piece.paid} gold`;
-  return [first, piece.storage ? (holds ? 'holds things (not empty)' : 'holds things') : null, piece.light ? 'gives light' : null,
+  return [first, piece.storage ? (holds ? t('decor.panel.sub.holdsFull', 'holds things (not empty)') : t('decor.panel.sub.holds', 'holds things')) : null, piece.light ? t('decor.panel.sub.light', 'gives light') : null,
     piece.station ? DECOR_STATION_NAMES[piece.station].toLowerCase() : null]
     .filter(Boolean).join(' - ');
 }
@@ -309,7 +309,7 @@ export function decorStationWords(piece, offered, armed = false) {
   const kind = DECOR_STATIONS.includes(offered) ? offered : DECOR_STATIONS[0];
   const pick = `Station: ${DECOR_STATION_NAMES[kind].replace(/ station$/, '')} >`;
   const gold = `${DECOR_STATION_FEES[kind].toLocaleString('en-US')} gold`;
-  if (piece?.station === kind) return armed ? { pick, act: 'Press again to destroy it. Nothing is returned', what: 'station:none' } : { pick, act: 'Unmake station (nothing back)', what: 'arm' };
+  if (piece?.station === kind) return armed ? { pick, act: t('decor.panel.station.confirm', 'Press again to destroy it. Nothing is returned'), what: 'station:none' } : { pick, act: t('decor.panel.station.unmake', 'Unmake station (nothing back)'), what: 'arm' };
   if (piece?.station) return { pick, act: `Change station: ${gold} (no refund)`, what: `station:${kind}` };
   return { pick, act: `Make station: ${gold}`, what: `station:${kind}` };
 }
@@ -323,10 +323,10 @@ export function decorFurnishLine(e) {
 export const DECOR_LOOK_BUTTON = 'Choose its look';
 export const DECOR_LOOK_LINE = 'Choose how it looks. Any of these costs nothing.';
 
-export const decorDoorLine = (n) => (n == null ? 'hangs in a doorway. Finding the doorways...' : n === 0 ? 'hangs in a doorway. This house has none free'
+export const decorDoorLine = (n) => (n == null ? t('decor.panel.door.finding', 'hangs in a doorway. Finding the doorways...') : n === 0 ? t('decor.panel.door.none', 'hangs in a doorway. This house has none free')
   : `hangs in a doorway, ${n} free here, marked while you place it`);
 export function decorLookText(part, choice) {
-  if (!choice) return "The town's own";
+  if (!choice) return t('decor.panel.look.townOwn', 'The town\'s own');
   if (part === 'walls' || part === 'windows') return `${HOME_LOOK_SET_NAMES[choice.set]}, ${HOME_LOOK_CLIMATE_NAMES[choice.climate]}`;
   return `${HOME_LOOK_CLIMATE_NAMES[choice.climate]}, style ${choice.record + 1}`;
 }
@@ -334,10 +334,10 @@ export const decorLookStart = (part) => (part === 'walls' || part === 'windows' 
 export const DECOR_LOOK_STYLES = 6;
 export const DECOR_RENT_ONE_ROOM = 'A one-room house has no room to rent out. Hang a door in a doorway to split it into two.';
 export const DECOR_RENT_FINDING = 'Finding the rooms of your house...';
-export const decorRentDueText = (due) => (due > 0 ? `Collect rent: ${due} gold` : 'No rent to collect');
+export const decorRentDueText = (due) => (due > 0 ? `Collect rent: ${due} gold` : t('decor.panel.rent.none', 'No rent to collect'));
 export function decorRowSub(entry, radius) {
   const size = decorSize(radius);
-  return [DECOR_KINDS[entry.kind], size ? DECOR_SIZES[size] : null, entry.storage ? 'holds things' : null, entry.light ? 'gives light' : null]
+  return [DECOR_KINDS[entry.kind], size ? DECOR_SIZES[size] : null, entry.storage ? t('decor.panel.sub.holds', 'holds things') : null, entry.light ? t('decor.panel.sub.light', 'gives light') : null]
     .filter(Boolean).join(' - ');
 }
 
@@ -363,7 +363,7 @@ const swallowPresses = (node) => {
 export function createDecorButton({ onPress, touch = false, doc = document }) {
   injectStyle(doc);
   const el = maker(doc);
-  const btn = el('button', `dfdecor-open${touch ? ' touch' : ''}`, 'Decorate');
+  const btn = el('button', `dfdecor-open${touch ? ' touch' : ''}`, t('decor.panel.decorate', 'Decorate'));
   btn.type = 'button';
   btn.dataset.dficon = 'decorate';
   btn.dataset.up = '0';
@@ -405,14 +405,14 @@ export function createDecorPanel({
   const card = el('div', 'dfdecor-card');
   card.dataset.mode = 'catalogue';
   card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', 'Decorate');
+  card.setAttribute('aria-label', t('decor.panel.decorate', 'Decorate'));
   root.append(card);
   swallowPresses(card);
 
   const head = el('div', 'dfdecor-head');
   const whereLine = el('div', 'dfdecor-where');
   whereLine.hidden = true;
-  const close = el('button', 'dfdecor-btn dfdecor-close', 'Close');
+  const close = el('button', 'dfdecor-btn dfdecor-close', t('decor.panel.close', 'Close'));
   close.type = 'button';
   const layoutChips = el('div', 'dfdecor-chips dfdecor-layout');
   const tabs = el('div', 'dfdecor-chips dfdecor-tabs');
@@ -423,7 +423,7 @@ export function createDecorPanel({
   const search = el('input', 'dfdecor-search');
   search.type = 'search';
   search.setAttribute('placeholder', t('decor.panel.search', 'Search by name'));
-  search.setAttribute('aria-label', 'Search the catalog');
+  search.setAttribute('aria-label', t('decor.panel.search.aria', 'Search the catalog'));
   const kindChips = el('div', 'dfdecor-chips dfdecor-kinds');
   const sizeChips = el('div', 'dfdecor-chips');
   const hasChips = el('div', 'dfdecor-chips dfdecor-has');
@@ -455,11 +455,11 @@ export function createDecorPanel({
   const pickName = el('div', 'dfdecor-pick-name');
   const pickLine = el('div', 'dfdecor-pick-line');
   const pickPrice = el('div', 'dfdecor-pick-price');
-  const place = el('button', 'dfdecor-btn dfdecor-place', 'Place');
+  const place = el('button', 'dfdecor-btn dfdecor-place', t('decor.panel.place', 'Place'));
   place.type = 'button';
-  const sideFav = el('button', 'dfdecor-btn dfdecor-mark dfdecor-fav', 'Favourite');
+  const sideFav = el('button', 'dfdecor-btn dfdecor-mark dfdecor-fav', t('decor.panel.favourite', 'Favourite'));
   sideFav.type = 'button';
-  const sideHot = el('button', 'dfdecor-btn dfdecor-mark', 'Hotbar');
+  const sideHot = el('button', 'dfdecor-btn dfdecor-mark', t('decor.panel.hotbar', 'Hotbar'));
   sideHot.type = 'button';
   const placeRow = el('div', 'dfdecor-place-row');
   placeRow.append(sideFav, sideHot, place);
@@ -476,14 +476,14 @@ export function createDecorPanel({
   const renameBtn = act('Rename', () => { const it = placedSelected(); if (it && !renameBtn.disabled) onRename(it.piece); });
   const dupBtn = act('Duplicate', () => { const it = placedSelected(); if (it && !dupBtn.disabled) { hide(); onDuplicate(it.piece); } });
   const turnBtn = (label, dir) => { const b = act(label, () => { const it = placedSelected(); if (it && !b.disabled) onTurn(it.piece, dir); }); return b; };
-  const turnLeftBtn = turnBtn('Turn left', -1), turnRightBtn = turnBtn('Turn right', 1);
+  const turnLeftBtn = turnBtn(t('decor.panel.act.turnLeft', 'Turn left'), -1), turnRightBtn = turnBtn(t('decor.panel.act.turnRight', 'Turn right'), 1);
   const lightBtn = act('Light', () => { const it = placedSelected(); if (it) onToggle(it.piece, 'light'); });
-  const storeBtn = act('Holds things', () => { const it = placedSelected(); if (it && !storeBtn.disabled) onToggle(it.piece, 'storage'); });
+  const storeBtn = act(t('decor.panel.act.holds', 'Holds things'), () => { const it = placedSelected(); if (it && !storeBtn.disabled) onToggle(it.piece, 'storage'); });
   const accessBtn = act(t('decor.panel.useMe', 'Who may use: Me'), () => { const it = placedSelected(); if (it && !accessBtn.disabled) onAccess(it.piece); });
   const removeBtn = act('Remove', () => { const it = placedSelected(); if (it && !removeBtn.disabled) onRemove(it.piece); });
   let stationOffer = DECOR_STATIONS[0], stationFor = null, stationArmed = null;
   const stationPick = act('Station', () => { const o = stationsOffered(view?.trader !== false); stationOffer = o[(o.indexOf(stationOffer) + 1) % o.length]; stationArmed = null; paintRoomSide(); });
-  const stationBtn = act('Make station', () => {
+  const stationBtn = act(t('decor.panel.act.makeStation', 'Make station'), () => {
     const it = placedSelected();
     if (!it || stationBtn.disabled) return;
     const what = stationBtn.dataset.what;
@@ -499,24 +499,24 @@ export function createDecorPanel({
     actGroup(DECOR_ACT_GROUPS.station, [stationPick, stationBtn], 'dfdecor-yardless'),
     actGroup('', [removeBtn]));
   const baseActions = el('div', 'dfdecor-base-actions');
-  const baseBtn = act('Take out', () => { const it = baseSelected(); if (it && !baseBtn.disabled) onBase([it.key], !it.hidden); });
-  const allOutBtn = act('Take all out', () => { const ks = roomed(view?.base ?? []).filter((it) => !it.hidden && !it.door).map((it) => it.key); if (ks.length) onBase(ks, true); });
-  const allBackBtn = act('Put all back', () => { const ks = roomed(view?.base ?? []).filter((it) => it.hidden && !it.door).map((it) => it.key); if (ks.length) onBase(ks, false); });
+  const baseBtn = act(t('decor.panel.act.takeOut', 'Take out'), () => { const it = baseSelected(); if (it && !baseBtn.disabled) onBase([it.key], !it.hidden); });
+  const allOutBtn = act(t('decor.panel.act.takeAllOut', 'Take all out'), () => { const ks = roomed(view?.base ?? []).filter((it) => !it.hidden && !it.door).map((it) => it.key); if (ks.length) onBase(ks, true); });
+  const allBackBtn = act(t('decor.panel.act.putAllBack', 'Put all back'), () => { const ks = roomed(view?.base ?? []).filter((it) => it.hidden && !it.door).map((it) => it.key); if (ks.length) onBase(ks, false); });
   baseActions.append(actGroup(DECOR_ACT_GROUPS.piece, [baseBtn]), actGroup(DECOR_ACT_GROUPS.whole, [allOutBtn, allBackBtn]));
   const rentActions = el('div', 'dfdecor-rent-actions');
   const priceBtns = RENT_PRICE_STEPS.map((step) => act(`${step > 0 ? '+' : ''}${step}`, () => { const it = rentSelected(); if (!it) return; rentPrices.set(rentKeyOf(it), rentPriceStep(rentPriceOf(it), step)); paintRentSide(); }));
-  const offerBtn = act('Offer to rent', () => { const it = rentSelected(); if (it && !offerBtn.disabled) onRent('offer', it, rentPriceOf(it)); });
-  const withdrawBtn = act('Stop offering', () => { const it = rentSelected(); if (it && !withdrawBtn.disabled) onRent('withdraw', it, null); });
-  const collectBtn = act('Collect rent', () => { if (!collectBtn.disabled) onRent('collect', null, null); });
+  const offerBtn = act(t('decor.panel.act.offerRent', 'Offer to rent'), () => { const it = rentSelected(); if (it && !offerBtn.disabled) onRent('offer', it, rentPriceOf(it)); });
+  const withdrawBtn = act(t('decor.panel.act.stopOffering', 'Stop offering'), () => { const it = rentSelected(); if (it && !withdrawBtn.disabled) onRent('withdraw', it, null); });
+  const collectBtn = act(t('decor.panel.act.collectRent', 'Collect rent'), () => { if (!collectBtn.disabled) onRent('collect', null, null); });
   rentActions.append(actGroup(DECOR_ACT_GROUPS.price, priceBtns), actGroup(DECOR_ACT_GROUPS.offer, [offerBtn, withdrawBtn]),
     actGroup(DECOR_ACT_GROUPS.rent, [collectBtn]));
   const paintActions = el('div', 'dfdecor-paint-actions');
   const paintClimates = el('div', 'dfdecor-chips');
   const paintKinds = el('div', 'dfdecor-chips');
   const paintBtns = el('div', 'dfdecor-paint-btns');
-  const ownBtn = act("The town's own", () => { if (!paintPart || !paintLook) return; delete paintLook[paintPart]; tryLook(); });
-  const paintBtn = act('Paint it', () => { if (!paintBtn.disabled) onPaint('commit', homeLookOf(paintLook)); });
-  const backBtn = act('Put back', () => { paintLook = { ...(view?.paint?.current ?? {}) }; tryLook(); });
+  const ownBtn = act(t('decor.panel.look.townOwn', 'The town\'s own'), () => { if (!paintPart || !paintLook) return; delete paintLook[paintPart]; tryLook(); });
+  const paintBtn = act(t('decor.panel.act.paintIt', 'Paint it'), () => { if (!paintBtn.disabled) onPaint('commit', homeLookOf(paintLook)); });
+  const backBtn = act(t('decor.panel.act.putBack', 'Put back'), () => { paintLook = { ...(view?.paint?.current ?? {}) }; tryLook(); });
   paintBtns.append(ownBtn, paintBtn, backBtn);
   const climateLabel = el('div', 'dfdecor-acts-label');
   const paintKindsLabel = el('div', 'dfdecor-acts-label');
@@ -778,15 +778,15 @@ export function createDecorPanel({
     r.setAttribute('aria-selected', row.part === paintPart ? 'true' : 'false');
     const main = el('span', 'dfdecor-row-main');
     main.append(el('div', 'dfdecor-row-name', row.name), el('div', 'dfdecor-row-sub', row.choices[row.current] ?? ''));
-    r.append(el('span', 'dfdecor-thumb', row.name.slice(0, 2)), main, el('span', 'dfdecor-row-price', 'Free'));
+    r.append(el('span', 'dfdecor-thumb', row.name.slice(0, 2)), main, el('span', 'dfdecor-row-price', t('decor.panel.priceFree', 'Free')));
     r.addEventListener('click', () => { paintPart = row.part; redraw(); });
     return r;
   }
   function paintCaravanSide() {
     const row = view.paint.caravan.find((x) => x.part === paintPart) ?? null;
-    pickName.textContent = row ? row.name : 'Choose a part of your caravan';
-    pickLine.textContent = row ? row.choices[row.current] ?? '' : 'Walls, floor and ceiling can each be painted.';
-    pickPrice.textContent = 'Free';
+    pickName.textContent = row ? row.name : t('decor.panel.paint.pickCaravan', 'Choose a part of your caravan');
+    pickLine.textContent = row ? row.choices[row.current] ?? '' : t('decor.panel.paint.caravanLine', 'Walls, floor and ceiling can each be painted.');
+    pickPrice.textContent = t('decor.panel.priceFree', 'Free');
     paintClimates.replaceChildren();
     climateLabel.textContent = '';
     paintKindsLabel.textContent = row ? DECOR_PAINT_WORDS.paint : '';
@@ -800,9 +800,9 @@ export function createDecorPanel({
     paintBtns.hidden = false;
     const part = paintPart;
     const choice = part ? paintLook?.[part] ?? null : null;
-    pickName.textContent = part ? HOME_LOOK_PART_NAMES[part] : 'Choose a part of your house';
-    pickLine.textContent = part ? decorLookText(part, choice) : 'Walls, windows, roof and door can each take another look from the original game.';
-    pickPrice.textContent = 'Free';
+    pickName.textContent = part ? HOME_LOOK_PART_NAMES[part] : t('decor.panel.paint.pickHouse', 'Choose a part of your house');
+    pickLine.textContent = part ? decorLookText(part, choice) : t('decor.panel.paint.houseLine', 'Walls, windows, roof and door can each take another look from the original game.');
+    pickPrice.textContent = t('decor.panel.priceFree', 'Free');
     const set = (next) => { paintLook = { ...paintLook, [part]: next }; tryLook(); };
     const start = () => choice ?? decorLookStart(part);
     paintClimates.replaceChildren(...(part ? Object.keys(HOME_LOOK_CLIMATES).map((c) => chip(HOME_LOOK_CLIMATE_NAMES[c], choice?.climate === c, () => set({ ...start(), climate: c }))) : []));
@@ -828,7 +828,7 @@ export function createDecorPanel({
     const url = shape ? thumbs.get(thumbKeyOf(shape)) : null;
     if (url) previewImg.setAttribute('src', url); else previewImg.removeAttribute?.('src');
     if (preview.dataset.model !== '0') preview.dataset.model = '0';
-    pickWhy.textContent = differs ? 'Shown on your house. Paint it to keep it, for everyone to see.' : '';
+    pickWhy.textContent = differs ? t('decor.panel.paint.shown', 'Shown on your house. Paint it to keep it, for everyone to see.') : '';
   }
   function rentRow(it) {
     const r = el('div', 'dfdecor-row');
@@ -848,11 +848,11 @@ export function createDecorPanel({
         if (f.kinds.has(k)) f.kinds.delete(k); else f.kinds.add(k);
         redraw();
       }, k, true)));
-    sizeChips.replaceChildren(chip('Any size', f.size === null, () => { f.size = null; redraw(); }),
+    sizeChips.replaceChildren(chip(t('decor.panel.filter.anySize', 'Any size'), f.size === null, () => { f.size = null; redraw(); }),
       ...Object.keys(DECOR_SIZES).map((k) => chip(DECOR_SIZES[k], f.size === k, () => { f.size = f.size === k ? null : k; redraw(); }, `size-${k[0]}`)));
     hasChips.replaceChildren(
-      chip('Holds things', f.storage === true, () => { f.storage = f.storage ? null : true; redraw(); }, 'storage'),
-      chip('Gives light', f.light === true, () => { f.light = f.light ? null : true; redraw(); }, 'light'),
+      chip(t('decor.panel.filter.holds', 'Holds things'), f.storage === true, () => { f.storage = f.storage ? null : true; redraw(); }, 'storage'),
+      chip(t('decor.panel.filter.light', 'Gives light'), f.light === true, () => { f.light = f.light ? null : true; redraw(); }, 'light'),
       chip('Favourites', f.fav, () => { f.fav = !f.fav; redraw(); }));
     sortChips.replaceChildren(...Object.keys(DECOR_SORTS).map((k) => chip(DECOR_SORTS[k], f.sort === k, () => { f.sort = k; redraw(); })));
     const words = decorFiltersText(f);
@@ -888,12 +888,12 @@ export function createDecorPanel({
       const on = loadDecorFavourites().has(e.key);
       const fav = el('button', 'dfdecor-btn dfdecor-mark dfdecor-fav', on ? '★' : '☆');
       fav.type = 'button';
-      fav.title = on ? t('decor.panel.unfav', 'Remove favorite') : 'Favourite';
+      fav.title = on ? t('decor.panel.unfav', 'Remove favorite') : t('decor.panel.favourite', 'Favourite');
       fav.setAttribute('aria-pressed', on ? 'true' : 'false');
       fav.setAttribute('aria-label', fav.title);
       fav.addEventListener('click', (ev) => { ev.stopPropagation?.(); toggleDecorFavourite(e.key); redraw(); });
       const hotOn = (view?.hot ?? []).includes(e.key);
-      const hot = el('button', 'dfdecor-btn dfdecor-mark', 'Hotbar');
+      const hot = el('button', 'dfdecor-btn dfdecor-mark', t('decor.panel.hotbar', 'Hotbar'));
       hot.type = 'button';
       hot.title = hotOn ? t('decor.panel.unhot', 'Remove from hotbar') : t('decor.panel.hot', 'Add to hotbar');
       hot.setAttribute('aria-pressed', hotOn ? 'true' : 'false');
@@ -972,7 +972,7 @@ export function createDecorPanel({
     } else if (mode === 'room') {
       const placed = roomed(view.placed ?? []);
       if (placedId && !placed.some((it) => it.piece.id === placedId)) placedId = null;
-      list.replaceChildren(...(placed.length ? placed.map(placedRow) : [el('div', 'dfdecor-empty', 'Nothing placed in this room yet.')]));
+      list.replaceChildren(...(placed.length ? placed.map(placedRow) : [el('div', 'dfdecor-empty', t('decor.panel.empty.room', 'Nothing placed in this room yet.'))]));
     } else if (mode === 'base') {
       const rows = roomed(view.base ?? []);
       if (baseKey && !rows.some((it) => it.key === baseKey)) baseKey = null;
@@ -980,7 +980,7 @@ export function createDecorPanel({
     } else if (mode === 'own') {
       const own = view.own ?? [];
       if (ownKey && !own.some((e) => e.key === ownKey)) ownKey = null;
-      list.replaceChildren(...(own.length ? own.map(ownRow) : [el('div', 'dfdecor-empty', 'Nothing in your pack can stand in a room.')]));
+      list.replaceChildren(...(own.length ? own.map(ownRow) : [el('div', 'dfdecor-empty', t('decor.panel.empty.pack', 'Nothing in your pack can stand in a room.'))]));
     } else if (mode === 'look' && !lookOf()) {
       mode = 'own';
       card.dataset.mode = 'own';
@@ -993,7 +993,7 @@ export function createDecorPanel({
       const shownEntries = look
         ? filterDecor(entries, { kinds: lookOf().looks, text: f.text, size: f.size, sort: f.sort, radiusOf })
         : filterDecor(entries, { kinds: f.kinds, text: f.text, size: f.size, storage: f.storage, light: f.light, favourite: f.fav ? loadDecorFavourites() : null, sort: f.sort, radiusOf });
-      list.replaceChildren(...(shownEntries.length ? shownEntries.map((e) => row(e, look)) : [el('div', 'dfdecor-empty', 'Nothing matches.')]));
+      list.replaceChildren(...(shownEntries.length ? shownEntries.map((e) => row(e, look)) : [el('div', 'dfdecor-empty', t('decor.panel.empty.none', 'Nothing matches.'))]));
     }
     listSig = signature();
     paintSide();
@@ -1023,7 +1023,7 @@ export function createDecorPanel({
     const hotOn = markable && (view?.hot ?? []).includes(e.key);
     sideFav.disabled = !markable;
     sideHot.disabled = !markable;
-    sideFav.title = favOn ? t('decor.panel.unfav', 'Remove favorite') : 'Favourite';
+    sideFav.title = favOn ? t('decor.panel.unfav', 'Remove favorite') : t('decor.panel.favourite', 'Favourite');
     sideHot.title = hotOn ? t('decor.panel.unhot', 'Remove from hotbar') : t('decor.panel.hot', 'Add to hotbar');
     sideFav.setAttribute('aria-pressed', favOn ? 'true' : 'false');
     sideHot.setAttribute('aria-pressed', hotOn ? 'true' : 'false');
@@ -1035,14 +1035,14 @@ export function createDecorPanel({
     const e = shown();
     const sel = selected();
     if (!e) {
-      pickName.textContent = mode === 'own' ? ((view?.own?.length ?? 0) ? 'Choose one of your things' : '') : view?.entries ? 'Choose a piece' : '';
+      pickName.textContent = mode === 'own' ? ((view?.own?.length ?? 0) ? t('decor.panel.pick.own', 'Choose one of your things') : '') : view?.entries ? t('decor.panel.pick.piece', 'Choose a piece') : '';
       pickLine.textContent = '';
       pickPrice.textContent = '';
       previewImg.removeAttribute?.('src');
     } else if (e.kind === 'own') {
       pickName.textContent = e.name;
       pickLine.textContent = ownLine(e);
-      pickPrice.textContent = 'Free';
+      pickPrice.textContent = t('decor.panel.priceFree', 'Free');
       if (!thumbs.has(thumbKeyOf(e))) askThumb(e);
       const url = thumbs.get(thumbKeyOf(e));
       if (url) previewImg.setAttribute('src', url); else previewImg.removeAttribute?.('src');
@@ -1057,7 +1057,7 @@ export function createDecorPanel({
     if (mode === 'look') {
       pickName.textContent = lookOf()?.name ?? '';
       pickLine.textContent = e ? `as ${e.name} - ${decorRowSub(e, radiusOf(e))}` : DECOR_LOOK_LINE;
-      pickPrice.textContent = 'Free';
+      pickPrice.textContent = t('decor.panel.priceFree', 'Free');
     }
     const model = e && e.model != null ? '1' : '0';
     if (preview.dataset.model !== model) preview.dataset.model = model;
@@ -1077,7 +1077,7 @@ export function createDecorPanel({
       const why = sel ? decorWhyNot({ price: free ? 0 : priceOf(sel), ready: free || !!view?.ready, gold: view?.gold ?? 0, count: view?.count ?? 0, cap: view?.cap ?? 0, yard: !!view?.yard, hall: !!view?.hall, camp: !!view?.camp }) : null;
       pickWhy.textContent = why ?? '';
       place.disabled = !sel || why !== null;
-      const label = mode === 'own' && sel?.looks ? DECOR_LOOK_BUTTON : 'Place';
+      const label = mode === 'own' && sel?.looks ? DECOR_LOOK_BUTTON : t('decor.panel.place', 'Place');
       if (place.textContent !== label) place.textContent = label;
     }
     paintMarks();
@@ -1088,7 +1088,7 @@ export function createDecorPanel({
   function paintRoomSide() {
     const it = placedSelected();
     if (!it) {
-      pickName.textContent = roomed(view?.placed ?? []).length ? 'Choose a placed piece' : 'Nothing placed in this room yet.';
+      pickName.textContent = roomed(view?.placed ?? []).length ? t('decor.panel.pick.placed', 'Choose a placed piece') : t('decor.panel.empty.room', 'Nothing placed in this room yet.');
       pickLine.textContent = '';
       pickPrice.textContent = '';
     } else {
@@ -1096,9 +1096,9 @@ export function createDecorPanel({
       pickLine.textContent = decorPlacedSub(it);
       pickPrice.textContent = it.piece.item ? `Take down: back to ${decorBackTo(it.piece)}` : `Remove: ${decorRefundText(it.piece.paid)} back${view?.hall ? " to the guild's treasury" : ''}${it.piece.station ? ' (the station license is not)' : ''}`;
     }
-    lightBtn.textContent = it?.piece.light ? 'Light: on' : 'Light: off';
-    storeBtn.textContent = it?.piece.storage ? 'Holds things: yes' : 'Holds things: no';
-    removeBtn.textContent = it?.piece.item ? 'Take down' : 'Remove';
+    lightBtn.textContent = it?.piece.light ? t('decor.panel.room.lightOn', 'Light: on') : t('decor.panel.room.lightOff', 'Light: off');
+    storeBtn.textContent = it?.piece.storage ? t('decor.panel.room.storeYes', 'Holds things: yes') : t('decor.panel.room.storeNo', 'Holds things: no');
+    removeBtn.textContent = it?.piece.item ? t('decor.panel.act.takeDown', 'Take down') : t('decor.panel.remove', 'Remove');
     if ((it?.piece.id ?? null) !== stationFor) { stationFor = it?.piece.id ?? null; stationArmed = null; stationOffer = DECOR_STATIONS.includes(it?.piece.station) ? it.piece.station : DECOR_STATIONS[0]; }
     const words = decorStationWords(it?.piece, stationOffer, !!it && stationArmed === it.piece.id);
     stationPick.textContent = words.pick;
@@ -1123,26 +1123,26 @@ export function createDecorPanel({
   function paintRentSide() {
     const it = rentSelected();
     const rent = view?.rent ?? null;
-    pickName.textContent = it ? it.name : (rent?.rows?.length ? 'Choose a room' : '');
+    pickName.textContent = it ? it.name : (rent?.rows?.length ? t('decor.panel.rent.chooseRoom', 'Choose a room') : '');
     pickLine.textContent = it ? rentRowSub(it, rent?.now ?? 0) : '';
     pickPrice.textContent = it && it.offerable ? `Price: ${rentPriceOf(it)} gold a day` : '';
     for (const b of priceBtns) b.disabled = !it || !it.offerable || !!rent?.busy;
-    offerBtn.textContent = it?.offer ? (rentPriceOf(it) === it.offer.price && it.offer.listed ? 'Offered' : `Offer at ${rentPriceOf(it)} gold a day`) : 'Offer to rent';
+    offerBtn.textContent = it?.offer ? (rentPriceOf(it) === it.offer.price && it.offer.listed ? t('decor.panel.act.offered', 'Offered') : t('decor.panel.act.offerAt', 'Offer at {price} gold a day', { price: rentPriceOf(it) })) : t('decor.panel.act.offerRent', 'Offer to rent');
     offerBtn.disabled = !it || !it.offerable || !!rent?.busy || (!!it.offer && it.offer.listed && rentPriceOf(it) === it.offer.price);
-    withdrawBtn.textContent = it?.offer && !it.offer.listed ? 'Clear it' : 'Stop offering';
+    withdrawBtn.textContent = it?.offer && !it.offer.listed ? t('decor.panel.act.clearIt', 'Clear it') : t('decor.panel.act.stopOffering', 'Stop offering');
     withdrawBtn.disabled = !it?.offer || (!it.offer.listed && !!it.offer.taken) || !!rent?.busy;
     collectBtn.textContent = decorRentDueText(rent?.due ?? 0);
     collectBtn.disabled = !(rent?.due > 0) || !!rent?.busy;
-    pickWhy.textContent = rent && !rent.loaded ? 'Asking the account service about your rooms...' : it?.offer?.taken ? 'A price changed now is what the next tenant pays.' : '';
+    pickWhy.textContent = rent && !rent.loaded ? t('decor.panel.rent.asking', 'Asking the account service about your rooms...') : it?.offer?.taken ? t('decor.panel.rent.priceNote', 'A price changed now is what the next tenant pays.') : '';
   }
 
   function paintBaseSide() {
     const it = baseSelected();
     const rows = roomed(view?.base ?? []);
-    pickName.textContent = it ? it.name : rows.length ? 'Choose a piece of this room\'s own furniture' : DECOR_BASE_EMPTY;
+    pickName.textContent = it ? it.name : rows.length ? t('decor.panel.base.choose', 'Choose a piece of this room\'s own furniture') : DECOR_BASE_EMPTY;
     pickLine.textContent = it ? decorBaseSub(it) : '';
-    pickPrice.textContent = it || rows.length ? 'Free to take out or put back' : '';
-    baseBtn.textContent = it?.hidden ? 'Put back' : it?.holds ? t('decor.look.takeOutHolds', 'Take out (moves contents to your pack)') : 'Take out';
+    pickPrice.textContent = it || rows.length ? t('decor.panel.base.free', 'Free to take out or put back') : '';
+    baseBtn.textContent = it?.hidden ? t('decor.panel.act.putBack', 'Put back') : it?.holds ? t('decor.look.takeOutHolds', 'Take out (moves contents to your pack)') : t('decor.panel.act.takeOut', 'Take out');
     baseBtn.dataset.dficon = it?.hidden ? 'put-back' : 'take-out';
     baseBtn.disabled = !it;
     allOutBtn.disabled = !rows.some((r) => !r.hidden && !r.door);
@@ -1318,13 +1318,13 @@ export function createDecorBar({ on, touch = false, doc = document }) {
   const seps = [];
   const sep = () => { const s = el('span', 'dfdecor-bar-sep'); seps.push(s); return s; };
   const place = b('Place', 'place', 'dfdecor-btn');
-  const turnLeft = b('Turn left', 'turnLeft'), turnRight = b('Turn right', 'turnRight');
+  const turnLeft = b(t('decor.panel.act.turnLeft', 'Turn left'), 'turnLeft'), turnRight = b(t('decor.panel.act.turnRight', 'Turn right'), 'turnRight');
   const raise = b('Raise', 'raise'), lower = b('Lower', 'lower');
   const nudgeLeft = b(t('decor.bar.nudgeLeft', 'Nudge left'), 'nudgeLeft'), nudgeRight = b(t('decor.bar.nudgeRight', 'Nudge right'), 'nudgeRight');
   const nudgeAway = b(t('decor.bar.nudgeAway', 'Nudge away'), 'nudgeAway'), nudgeBack = b(t('decor.bar.nudgeBack', 'Nudge back'), 'nudgeBack');
   const flightBtns = [place, turnLeft, turnRight, raise, lower, nudgeLeft, nudgeRight, nudgeAway, nudgeBack, smaller, bigger, grid, preview];
   btns.append(place, sep(), turnLeft, turnRight, sep(), raise, lower, sep(), nudgeLeft, nudgeRight, nudgeAway, nudgeBack, sep(), smaller, bigger, grid, preview);
-  if (touch) btns.append(hold('Fly up', 1), hold('Fly down', -1));
+  if (touch) btns.append(hold(t('decor.bar.flyUp', 'Fly up'), 1), hold(t('decor.bar.flyDown', 'Fly down'), -1));
   const keysChip = el('button', 'dfdecor-chip dfdecor-keys-toggle', DECOR_KEYS_WORD);
   keysChip.type = 'button';
   keysChip.dataset.dficon = 'list';

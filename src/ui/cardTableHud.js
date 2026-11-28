@@ -6,6 +6,7 @@ import { noteFirstUse } from './tutorials.js';
 import { cardPanelChromeCss, dressCardPanel, foldWords } from './cardPanelKit.js';
 import { PIXELIFY_FIVE_FACE } from './pixelifyFive.js';
 import { playGambitWord } from './gambitTableWords.js';
+import { t } from './textManager.js';
 
 export const cardFace = (c) => (isCard(c)
   ? { card: c, text: `${rankLabel(rankOf(c))} ${SUIT_CROWNS[suitOf(c)].crown}`, colour: SUIT_CROWNS[suitOf(c)].colour, title: cardTitle(c) }
@@ -23,7 +24,7 @@ export const buyInPicks = (b) => (b && b.max > b.min ? [{ label: 'Min', value: b
  */
 export function raisePicks(raise, currentBet, call, pot, step) {
   const s = Math.max(1, step | 0), out = [];
-  for (const [label, add] of /** @type {[string, number][]} */ ([['½ pot', Math.floor((pot + call) / 2)], ['Pot', pot + call]])) {
+  for (const [label, add] of /** @type {[string, number][]} */ ([[t('cards.table.halfPot', '½ pot'), Math.floor((pot + call) / 2)], ['Pot', pot + call]])) {
     const to = Math.min(raise.max, raise.min + Math.round((currentBet + add - raise.min) / s) * s);
     if (to > raise.min && to < raise.max && !out.some((p) => p.to === to)) out.push({ label, to });
   }
@@ -34,20 +35,20 @@ export function raisePicks(raise, currentBet, call, pot, step) {
 export function cardHudModel({ phase, view = null, legal = null, buyIn = null, stakes, friendly = false, log = [], why = null, online = null, gold = false, staking = false, topUp = null, iliac = false, gambit = false, packPrice = null, refused = null }) {
   const unit = friendly ? 'chips' : 'gold';
   const title = `Card table: ${stakes.sb}/${stakes.bb} ${unit}`;
-  const note = gold ? 'A gold table. The realm holds your stake, and you keep what you have when you stand up.'
-    : online ? 'A friendly game with the room. No gold changes hands.' : friendly ? 'A friendly game. Online, no gold changes hands at a patrons\' table.' : null;
+  const note = gold ? t('cards.table.noteGold', 'A gold table. The realm holds your stake, and you keep what you have when you stand up.')
+    : online ? t('cards.table.noteRoom', 'A friendly game with the room. No gold changes hands.') : friendly ? t('cards.table.noteFriendly', 'A friendly game. Online, no gold changes hands at a patrons\' table.') : null;
   if (phase === 'buyin') {
     return {
       phase, title, note, unit,
       tone: staking ? 'wait' : refused || !buyIn ? 'warn' : null,
       buyIn: buyIn ? { min: buyIn.min, max: buyIn.max, value: Math.min(buyIn.max, Math.max(buyIn.min, BUY_IN_START_BB * stakes.bb)), picks: buyInPicks(buyIn) } : null,
-      message: staking ? 'The realm is holding your stake...' : refused ? `${refused}${buyIn ? ` (Buy in for ${buyIn.min}-${buyIn.max} ${unit}.)` : ''}` : buyIn ? `Buy in for ${buyIn.min}-${buyIn.max} ${unit}.` : `You need ${BUY_IN_MIN_BB * stakes.bb} ${unit} to sit in at these stakes.`,
+      message: staking ? t('cards.table.staking', 'The realm is holding your stake...') : refused ? `${refused}${buyIn ? ` (Buy in for ${buyIn.min}-${buyIn.max} ${unit}.)` : ''}` : buyIn ? `Buy in for ${buyIn.min}-${buyIn.max} ${unit}.` : `You need ${BUY_IN_MIN_BB * stakes.bb} ${unit} to sit in at these stakes.`,
       actions: [
-        { id: 'deal', label: 'Deal me in', enabled: !!buyIn && !staking },
-        ...(iliac ? [{ id: 'iliac', label: 'Play Iliac Hand', enabled: !staking }] : []),
+        { id: 'deal', label: t('cards.table.dealIn', 'Deal me in'), enabled: !!buyIn && !staking },
+        ...(iliac ? [{ id: 'iliac', label: t('cards.table.playIliac', 'Play Iliac Hand'), enabled: !staking }] : []),
         ...(gambit ? [{ id: 'gambit', label: playGambitWord(), enabled: !staking }] : []),
         ...(packPrice ? [{ id: 'pack', label: `Buy a card pack (${packPrice} gold)`, enabled: !staking }] : []),
-        { id: 'stand', label: 'Stand up', enabled: true },
+        { id: 'stand', label: t('cards.table.standUp', 'Stand up'), enabled: true },
       ],
     };
   }
@@ -75,30 +76,30 @@ export function cardHudModel({ phase, view = null, legal = null, buyIn = null, s
     if (legal.raise) {
       const bet = hand.currentBet === 0;
       const step = Math.max(1, stakes.sb);
-      actions.push({ id: 'raise', label: bet ? 'Bet' : 'Raise to', enabled: true, min: legal.raise.min, max: legal.raise.max, step, picks: raisePicks(legal.raise, hand.currentBet, legal.call, pot, step) });
+      actions.push({ id: 'raise', label: bet ? t('cards.table.bet', 'Bet') : t('cards.table.raiseTo', 'Raise to'), enabled: true, min: legal.raise.min, max: legal.raise.max, step, picks: raisePicks(legal.raise, hand.currentBet, legal.call, pot, step) });
       actions.push({ id: 'allin', label: `All in (${legal.raise.max})`, enabled: true, to: legal.raise.max });
     }
   }
-  if (online?.waiting && online.regulars !== false) actions.push({ id: 'regulars', label: 'Play the regulars', enabled: true });
+  if (online?.waiting && online.regulars !== false) actions.push({ id: 'regulars', label: t('cards.table.playRegulars', 'Play the regulars'), enabled: true });
   if (phase === 'playing' && topUp > 0) actions.push({ id: 'topup', label: `Top up ${topUp}`, enabled: !staking });
   const inHand = !!hand && view.handSeats.includes(you);
   if ((online && !inHand) || (phase === 'over' && why === 'other game')) {
-    if (iliac) actions.push({ id: 'iliac', label: 'Play Iliac Hand', enabled: !staking });
+    if (iliac) actions.push({ id: 'iliac', label: t('cards.table.playIliac', 'Play Iliac Hand'), enabled: !staking });
     if (gambit) actions.push({ id: 'gambit', label: playGambitWord(), enabled: !staking });
     if (packPrice) actions.push({ id: 'pack', label: `Buy a card pack (${packPrice} gold)`, enabled: !staking });
   }
-  actions.push({ id: 'stand', label: phase === 'over' ? 'Leave the table' : 'Stand up', enabled: true });
+  actions.push({ id: 'stand', label: phase === 'over' ? t('cards.table.leave', 'Leave the table') : t('cards.table.standUp', 'Stand up'), enabled: true });
   const message = phase === 'over'
-    ? (why === 'broke' ? 'You are out of chips.' : why === 'empty' ? 'The table has emptied. Every patron is broke.' : why === 'stood' ? 'You were removed from the table.' : why === 'other game' ? HOLDEM_REFUSALS['other game'] : 'You leave the table.')
+    ? (why === 'broke' ? t('cards.table.overBroke', 'You are out of chips.') : why === 'empty' ? t('cards.table.overEmpty', 'The table has emptied. Every patron is broke.') : why === 'stood' ? t('cards.table.overStood', 'You were removed from the table.') : why === 'other game' ? HOLDEM_REFUSALS['other game'] : t('cards.table.overLeave', 'You leave the table.'))
     : sd ? showdownLine(sd, view.seats.map((x) => x.name), you)
-      : online?.waiting ? 'Waiting for another player to sit down.'
-      : !hand ? 'The next hand is being dealt...' : legal ? (online?.clock ? `Your turn: ${online.clock} s.` : 'Your turn.') : `Waiting on ${seats.find((s) => s.state === 'to act')?.name ?? 'the table'}...`;
+      : online?.waiting ? t('cards.table.waitSeat', 'Waiting for another player to sit down.')
+      : !hand ? t('cards.table.dealing', 'The next hand is being dealt...') : legal ? (online?.clock ? `Your turn: ${online.clock} s.` : t('cards.table.yourTurn', 'Your turn.')) : t('cards.table.waitingOn', 'Waiting on {who}...', { who: seats.find((s) => s.state === 'to act')?.name ?? 'the table' });
   return {
     phase, title, note, unit, seats: present, pot,
     board: hand ? hand.board.map(cardFace) : sd ? sd.board.map(cardFace) : [],
     street: hand?.street ?? (sd ? 'showdown' : null),
     tone: online?.error && !legal ? 'warn' : phase === 'playing' && legal ? 'turn' : null,
-    actions, message: online?.error && !legal ? `${message} (${HOLDEM_REFUSALS[online.error] ?? 'The table refused that.'})` : message, log: log.slice(-6),
+    actions, message: online?.error && !legal ? `${message} (${HOLDEM_REFUSALS[online.error] ?? t('cards.table.refusedFallback', 'The table refused that.')})` : message, log: log.slice(-6),
   };
 }
 
@@ -116,24 +117,24 @@ export const HAND_SAID = Object.freeze(['high card', 'a pair', 'two pair', 'thre
 
 export function showdownLine(sd, names, you = -1) {
   const lines = showdownWinners(sd).map((w, n) => {
-    const who = w.seats.map((i) => (i === you ? 'You' : names[i] ?? 'Someone'));
+    const who = w.seats.map((i) => (i === you ? t('cards.table.you', 'You') : names[i] ?? t('cards.table.someone', 'Someone')));
     const one = who.length === 1;
     const verb = !one ? 'split' : w.seats[0] === you ? 'take' : 'takes';
-    const what = n === 0 ? 'the pot' : 'a side pot';
+    const what = n === 0 ? t('cards.table.thePot', 'the pot') : t('cards.table.sidePot', 'a side pot');
     const how = w.cat != null ? ` with ${HAND_SAID[w.cat]}` : '';
     return `${who.join(' and ')} ${verb} ${what}${how}.`;
   });
-  return lines.length ? lines.join(' ') : 'The hand is over.';
+  return lines.length ? lines.join(' ') : t('cards.table.handOver', 'The hand is over.');
 }
 
 export const HOLDEM_REFUSALS = Object.freeze({ 'other game': 'Another game is being played at this table.', taken: 'That chair is taken.', seated: 'You already sit at this table.', 'not your turn': 'It is not your turn.', refused: 'The table refused that.', 'no table': 'The table has closed.', 'bad table': 'The table cannot open.', 'no such chair': 'No such chair.', 'no hand': 'No hand is being played.', 'table differs': 'That table is set up for different seats or stakes.', 'account seated': 'You already sit at a table here.', busy: 'The table is busy. Try again.', 'gold table': 'That table plays for gold. Only a realm character can stake there.', 'friendly table': 'That table plays for chips.', 'bad stake': 'That stake is outside the table\'s buy-in.', 'stake spent': 'That stake has been spent. Buy in again to sit.', 'stake refused': 'The table will not take that stake.', 'stake elsewhere': 'That stake was for another table. It has been returned to you.', 'stakes closed': 'The table cannot take stakes right now.', 'stake too old': 'That stake is too old to return here.', 'cashed out': 'Your stake there has been returned. Buy in again to sit.', 'in hand': 'Top up between hands.', 'not seated': 'You are not seated at that table.' });
 
 export function eventLine(e, names, you = -1) {
   const me = e.seat === you;
-  const who = me ? 'You' : names[e.seat] ?? 'Someone';
+  const who = me ? t('cards.table.you', 'You') : names[e.seat] ?? t('cards.table.someone', 'Someone');
   const s = me ? '' : 's';
   switch (e.t) {
-    case 'hand': return `Hand ${e.hand}: ${e.button === you ? 'you deal' : `${names[e.button] ?? 'someone'} deals`}.`;
+    case 'hand': return `Hand ${e.hand}: ${e.button === you ? t('cards.table.youDeal', 'you deal') : `${names[e.button] ?? 'someone'} deals`}.`;
     case 'act':
       if (e.timeout) return `${who} ${me ? 'are' : 'is'} out of time and ${e.type === 'check' ? (me ? 'check' : 'checks') : (me ? 'fold' : 'folds')}.`;
       if (e.allIn) return `${who} ${me ? 'go' : 'goes'} all in${e.paid > 0 ? ` (${e.paid})` : ''}.`;
@@ -142,10 +143,10 @@ export function eventLine(e, names, you = -1) {
       return `${who} ${e.type}${s}.`;
     case 'street': return `The ${e.street}.`;
     case 'showdown': return showdownLine(e, names, you);
-    case 'leave': return e.broke === undefined ? `${e.name} is broke and leaves for the night.` : me ? (e.broke ? 'You are out of chips and stand up.' : 'You stand up.') : e.broke ? `${e.name} is out of chips and stands up.` : `${e.name} stands up.`;
-    case 'sit': return me ? 'You sit down.' : `${e.name} sits down.`;
+    case 'leave': return e.broke === undefined ? `${e.name} is broke and leaves for the night.` : me ? (e.broke ? t('cards.table.leaveBroke', 'You are out of chips and stand up.') : t('cards.table.leaveStand', 'You stand up.')) : e.broke ? `${e.name} is out of chips and stands up.` : `${e.name} stands up.`;
+    case 'sit': return me ? t('cards.table.youSit', 'You sit down.') : `${e.name} sits down.`;
     case 'topup': return me ? `You top up by ${e.amount} gold.` : `${e.name} tops up by ${e.amount}.`;
-    case 'over': return e.why === 'broke' ? 'You are broke.' : e.why === 'empty' ? 'The table has emptied.' : 'You stand up.';
+    case 'over': return e.why === 'broke' ? t('cards.table.eventBroke', 'You are broke.') : e.why === 'empty' ? t('cards.table.eventEmpty', 'The table has emptied.') : t('cards.table.leaveStand', 'You stand up.');
     default: return '';
   }
 }

@@ -7,6 +7,7 @@ import { dialFileUrl } from './grimoireArt.js';
 import { pauseFlowShowing } from './pauseDoor.js';
 import { loadingHeld } from './loadingScreen.js';
 import { hudArranging } from './hudLayout.js';
+import { t } from './textManager.js';
 
 export const DISCORD_URL = 'https://discord.gg/eNGsgr8BZt';
 const ID = 'bf-events-board', TAB_ID = 'bf-events-tab', SEEN_KEY = 'bunnyfall.eventsBoard.shown';
@@ -98,39 +99,39 @@ export function createWorldEventsBoard(deps = {}) {
     if (!board) return;
     const p = pics();
     board.replaceChildren();
-    board.append(el('h1', null, 'Notices of the Realm'), el('p', 'sub', 'What stirs in the Iliac Bay. Read, then go and make your mark.'));
+    board.append(el('h1', null, t('events.notice.title', 'Notices of the Realm')), el('p', 'sub', t('events.notice.sub', 'What stirs in the Iliac Bay. Read, then go and make your mark.')));
     const notes = el('div', 'notes');
     if (deps.cromwark !== false) {
       const n = el('section', 'note'); n.style.setProperty('--tilt', '-1.2deg');
-      n.append(icons([p.coin]), el('h2', null, 'The Purple Haze over Cromwark'),
+      n.append(icons([p.coin]), el('h2', null, t('events.notice.hazeTitle', 'The Purple Haze over Cromwark')),
         el('p', null, 'A daedric haze has swallowed the Cromwark reach. Its foes come back stronger, and they drop Dusk Tokens, more of them the deeper you go.'),
-        el('p', null, 'Spend the coins at Nyx\'s camp by the reach for titles and gear no shop sells. No teleporting in or out: walk, and mind the haze timer.'),
-        el('p', 'where', 'Where: the Wrothgarian Mountains, east of Wrothgaria. For seasoned adventurers.'));
+        el('p', null, t('events.notice.hazeBody2', 'Spend the coins at Nyx\'s camp by the reach for titles and gear no shop sells. No teleporting in or out: walk, and mind the haze timer.')),
+        el('p', 'where', t('events.notice.hazeWhere', 'Where: the Wrothgarian Mountains, east of Wrothgaria. For seasoned adventurers.')));
       notes.append(n);
     }
     {
       const n = el('section', 'note'); n.style.setProperty('--tilt', '1deg');
       const c = deps.cannon?.() ?? null;
-      n.append(icons([p.ingot, p.plank]), el('h2', null, 'The Great Cannon of Wayrest'),
-        el('p', null, 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.'),
-        el('p', null, 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.'));
+      n.append(icons([p.ingot, p.plank]), el('h2', null, t('events.notice.cannonTitle', 'The Great Cannon of Wayrest')),
+        el('p', null, t('events.notice.cannonBody1', 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.')),
+        el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.')));
       if (c) {
         const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = `${Math.round(c.share * 100)}%`; bar.append(fill);
         n.append(bar, el('p', 'where', `Cannon ${c.round}: ${Math.floor(c.share * 100)}% built.`));
       }
-      n.append(el('p', 'where', 'Where: the open ground beside Wayrest, marked on your map. Any level.'));
+      n.append(el('p', 'where', t('events.notice.cannonWhere', 'Where: the open ground beside Wayrest, marked on your map. Any level.')));
       notes.append(n);
     }
     board.append(notes);
     const d = el('div', 'discord');
     const tx = el('div', 't');
-    tx.append(el('b', null, 'Join us on Discord'), el('span', null, 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.'));
-    const a = /** @type {HTMLAnchorElement} */ (el('a', null, 'Join the Discord'));
+    tx.append(el('b', null, t('events.notice.discordTitle', 'Join us on Discord')), el('span', null, t('events.notice.discordBody', 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.')));
+    const a = /** @type {HTMLAnchorElement} */ (el('a', null, t('events.notice.discordLink', 'Join the Discord')));
     a.href = DISCORD_URL; a.target = '_blank'; a.rel = 'noopener noreferrer';
     a.addEventListener('click', (e) => e.stopPropagation());
     d.append(tx, a);
     board.append(d);
-    const close = /** @type {HTMLButtonElement} */ (el('button', 'close', 'To the road'));
+    const close = /** @type {HTMLButtonElement} */ (el('button', 'close', t('events.notice.close', 'To the road')));
     close.type = 'button';
     close.addEventListener('click', (e) => { e.stopPropagation(); closeBoard(); });
     board.append(close);
@@ -141,7 +142,7 @@ export function createWorldEventsBoard(deps = {}) {
     root = el('div');
     root.id = ID;
     root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-label', 'Notices of the Realm');
+    root.setAttribute('aria-label', t('events.notice.title', 'Notices of the Realm'));
     const board = el('div', 'board');
     root.append(board);
     for (const ty of ['pointerdown', 'mousedown', 'mouseup', 'wheel', 'contextmenu', 'touchstart', 'keydown']) root.addEventListener(ty, (e) => e.stopPropagation());
@@ -172,8 +173,8 @@ export function createWorldEventsBoard(deps = {}) {
       style();
       b = el('button', null, '📜');
       b.id = TAB_ID; b.setAttribute('type', 'button');
-      b.title = 'Notices of the Realm: events and our Discord';
-      b.setAttribute('aria-label', 'Open the notices of the realm');
+      b.title = t('events.notice.tabTitle', 'Notices of the Realm: events and our Discord');
+      b.setAttribute('aria-label', t('events.notice.tabLabel', 'Open the notices of the realm'));
       for (const ty of ['pointerdown', 'mousedown', 'mouseup', 'touchstart']) b.addEventListener(ty, (e) => { if (!hudArranging()) e.stopPropagation(); });
       b.addEventListener('click', (e) => { e.preventDefault(); if (hudArranging()) return; e.stopPropagation(); openBoard(); });
       document.body.append(b);

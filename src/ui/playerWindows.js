@@ -138,7 +138,7 @@ export function createPlayerWindows(shared) {
   const toggleSpellbook = () => {
     if (townTalk.overlayActive) return;
     const w = makeSpellbookWindow();
-    if (!w) { townTalk.say('(the spellbook art is unavailable)'); return; }
+    if (!w) { townTalk.say(t('spellbook.artMissing', '(the spellbook art is unavailable)')); return; }
     townTalk.showOverlay(w);
   };
   const makeCharSheetWindow = ({ inventory = null, pause = null } = {}) => createCharSheetWindow({

@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from '../textManager.js';
 export const WORKSHOP_CRAFTS = Object.freeze([
   { id: 'smithing', name: 'Smithing', track: 'smithing', stations: ['anvil', 'jeweller'] },
   { id: 'building', name: 'Building', track: 'building', stations: ['workbench', 'mason'] },
@@ -10,8 +11,8 @@ export const WORKSHOP_CRAFTS = Object.freeze([
 export const WORKSHOP_STATIONS = Object.freeze({ anvil: 'Forge & anvil', jeweller: 'Jeweller’s bench', workbench: 'Workbench', mason: 'Mason’s bench', loom: 'Loom', fire: 'Pot', alchemy: 'Cauldron', enchant: 'Enchanting table' });
 export const workshopCraftOf = (station) => WORKSHOP_CRAFTS.find((c) => c.stations.includes(station)) ?? WORKSHOP_CRAFTS[0];
 export function workshopOperations(station) {
-  if (station === 'enchant') return [['gear', 'Reforge & item work'], ['reforge', 'Essence reforge'], ['disenchant', 'Disenchant']];
-  if (station === 'fire' || station === 'alchemy') return [['craft', station === 'fire' ? 'Pot' : 'Cauldron'], ['traditional', 'Traditional recipes']];
+  if (station === 'enchant') return [['gear', t('workshop.opGear', 'Reforge & item work')], ['reforge', t('workshop.opReforge', 'Essence reforge')], ['disenchant', 'Disenchant']];
+  if (station === 'fire' || station === 'alchemy') return [['craft', station === 'fire' ? t('workshop.opPot', 'Pot') : t('workshop.opCauldron', 'Cauldron')], ['traditional', t('workshop.opTraditional', 'Traditional recipes')]];
   return [['craft', 'Create'], ...(['anvil', 'loom'].includes(station) ? [['upgrade', 'Improve']] : []),
     ...(['anvil', 'workbench', 'mason', 'loom'].includes(station) ? [['refine', 'Refine']] : []), ['salvage', 'Salvage']];
 }

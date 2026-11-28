@@ -41,7 +41,7 @@ export function egStartModel({ keys, me, members, starts, rehearsal = false, que
     keys, questDue: !!questDue, rehearsal: !!rehearsal, board: !!board,
     starts: list.map((ew) => {
       const can = party.map((m) => Array.isArray(starts?.[m.sub]) && egMayStart(/** @type {number[]} */ (starts[m.sub]), ew));
-      const named = party.map((m) => m.name || 'a companion');
+      const named = party.map((m) => m.name || t('eg.start.companion', 'a companion'));
       return { ew, name: ew > 0 ? `Redoubt ${ew}` : EG_TEXT.startHall, band: bandOf(ew), marks: party.length > 1 ? named.map((name, i) => ({ name, can: can[i] })) : [],
         missing: named.filter((_, i) => !can[i]) };
     }),

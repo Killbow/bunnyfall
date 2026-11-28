@@ -538,7 +538,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     } else parts.push(el('p', null, t('firmament.share.none', 'Choose a birthsign first to get a build code.')));
     parts.push(el('p', null, t('firmament.share.load', 'Load a build code:')));
     const inp = /** @type {HTMLInputElement} */ (el('input', 'fmt-find fmt-code'));
-    inp.placeholder = 'FIRM-...';
+    inp.placeholder = t('firmament.share.codePlaceholder', 'FIRM-...');
     inp.setAttribute('aria-label', t('firmament.share.loadAria', 'Build code to load'));
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); load(); } else if (e.key === 'Escape') confirmBox.classList.remove('on'); };
     const load = () => { if (loadBuild(inp.value)) confirmBox.classList.remove('on'); };

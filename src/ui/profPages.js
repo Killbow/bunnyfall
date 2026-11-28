@@ -205,7 +205,7 @@ export const BAG_PAGE_WORDS = Object.freeze({
   kept: 'The counting-house is slow to answer. Your goods are on their way to the Stores.',
   allInDone: (n, refused = [], stop = null) => [
     `${n.toLocaleString('en-US')} put in the Stores.`,
-    ...refused.map((r) => `${r.name}: ${r.text ?? 'not put in.'}`),
+    ...refused.map((r) => `${r.name}: ${r.text ?? t('prof.page.stores.notPutIn', 'not put in.')}`),
     ...(stop ? [stop] : []),
   ].join(' '),
   uncountedSplit: (n) => `${n.toLocaleString('en-US')} loose`,
@@ -962,7 +962,7 @@ function drawCarryStores(detail, rerender, kit) {
   const rows = storesRows(all, _stores, p.name);
   const carriedAny = [...all.values()].some((r) => r.carried + (r.uncounted | 0) > 0);
   if (carriedAny) {
-    const allIn = el('button', 'act', _stores.busy ? 'Sending...' : BAG_PAGE_WORDS.allIn);
+    const allIn = el('button', 'act', _stores.busy ? t('prof.page.stores.sendingNow', 'Sending...') : BAG_PAGE_WORDS.allIn);
     allIn.type = 'button';
     allIn.disabled = _stores.busy || !town || !p.deposit;
     if (!town) allIn.title = BAG_WORDS.town;
@@ -1017,7 +1017,7 @@ function drawCarryStores(detail, rerender, kit) {
     const most = Math.max(1, outMost, inMost);
     const qty = el('input', 'prof-qty');
     qty.type = 'number'; qty.min = '1'; qty.max = String(most); qty.value = String(Math.min(_stores.qty, most));
-    qty.setAttribute('aria-label', 'How many');
+    qty.setAttribute('aria-label', t('prof.page.stores.howMany', 'How many'));
     qty.oninput = () => { _stores.qty = Math.max(1, Math.min(most, Math.floor(Number(qty.value) || 1))); };
     const run = (fn) => async () => {
       if (_stores.busy) return;
@@ -1027,12 +1027,12 @@ function drawCarryStores(detail, rerender, kit) {
       _stores.word = res?.text ?? null;
       rerender();
     };
-    const take = el('button', 'act primary', _stores.busy ? 'Sending...' : 'Take out');
+    const take = el('button', 'act primary', _stores.busy ? t('prof.page.stores.sendingNow', 'Sending...') : t('prof.page.stores.takeOut', 'Take out'));
     take.type = 'button';
     take.disabled = _stores.busy || !town || outMost < 1 || !withdrawable(pick.material);
     take.title = !town ? BAG_WORDS.town : room < 1 ? BAG_WORDS.noRoom : '';
     take.onclick = run(() => p.withdraw(pick.material, Math.max(1, Math.min(_stores.qty, outMost))));
-    const put = el('button', 'act', _stores.busy ? 'Sending...' : 'Put in');
+    const put = el('button', 'act', _stores.busy ? t('prof.page.stores.sendingNow', 'Sending...') : t('prof.page.stores.putIn', 'Put in'));
     put.type = 'button';
     put.disabled = _stores.busy || !town || inMost < 1 || !p.deposit;
     put.title = !town ? BAG_WORDS.town : pick.carried + (pick.uncounted | 0) > 0 && inMost < 1 ? BAG_PAGE_WORDS.storesFull : '';
@@ -1996,8 +1996,8 @@ function drawEnchantingStation(detail, rerender, kit, includeReforge = true) {
 
 export const KIT_REACH_LINE = 'A Repair Kit restores a quarter of the condition of a weapon or armor of its metal, once. It repairs up to three quarters, or nine tenths with a Superior or Masterwork kit.';
 export const TEMPER_HOW = (where) => (where === 'loom'
-  ? 'A tailor tempers leather armor or a garment one grade better, up to Superior. It takes a found or made piece of Rare or below, half its recipe\'s leather or bolts, and that recipe\'s rank.'
-  : 'A smith tempers a weapon or a piece of metal armor one grade better, up to Superior. It takes a found or made piece of Rare or below, half its recipe\'s ingots, and that recipe\'s rank.');
+  ? t('prof.page.temper.howLoom', 'A tailor tempers leather armor or a garment one grade better, up to Superior. It takes a found or made piece of Rare or below, half its recipe\'s leather or bolts, and that recipe\'s rank.')
+  : t('prof.page.temper.howAnvil', 'A smith tempers a weapon or a piece of metal armor one grade better, up to Superior. It takes a found or made piece of Rare or below, half its recipe\'s ingots, and that recipe\'s rank.'));
 export const TEMPER_NONE = 'Nothing in your pack can be tempered here. Legendary, Aetheric, artifact and Sigil pieces can\'t be tempered, Superior and Masterwork pieces are already at the top, and worn pieces must be taken off first.';
 export const _temperForTests = () => _temper;
 export const _essReforgeForTests = () => _essReforge;
@@ -2015,7 +2015,7 @@ function drawTemper(detail, rerender, { el, divider }, where) {
   const craft = where === 'loom' ? 'outfitting' : 'smithing';
   const book = p.book;
   const rank = book.track(craft)?.rank ?? 0;
-  detail.append(divider(where === 'loom' ? 'Temper at the Loom' : 'Temper at the Anvil'), el('p', 'px-note', TEMPER_HOW(where)));
+  detail.append(divider(where === 'loom' ? t('prof.page.temper.atLoom', 'Temper at the Loom') : t('prof.page.temper.atAnvil', 'Temper at the Anvil')), el('p', 'px-note', TEMPER_HOW(where)));
   const short = purseShort(station, where === 'loom' ? 'temperLoom' : 'temperAnvil');
   if (short) detail.append(el('p', 'px-note prof-short', short));
   const pieces = p.temperable(where);
@@ -2035,7 +2035,7 @@ function drawTemper(detail, rerender, { el, divider }, where) {
     row.append(el('b', null, pc.name), el('span', 'prof-split', `${QUALITY_NAMES[pc.quality]} to ${QUALITY_NAMES[pc.quality + 1]} - ${cost.n} ${p.name(cost.key)}, +${paidXp(temperXp(r, rank), pay)} ${professionName(craft)} XP`));
     if (open && !have) row.append(el('span', 'prof-short', `Needs ${cost.n} ${p.name(cost.key)}.`));
     const stop = pc.quality + 1 <= temperCap(r, rank, spec100) ? t('prof.page.temper.focusOnly', 'Focus only') : `Capped at ${QUALITY_NAMES[cap]}`;
-    const b = el('button', 'act', _temper.busy === pc.item ? 'Tempering...' : open ? 'Temper' : rank >= r.rank ? stop : `${professionName(craft)} ${r.rank}`);
+    const b = el('button', 'act', _temper.busy === pc.item ? t('prof.page.temper.busy', 'Tempering...') : open ? t('prof.page.temper.go', 'Temper') : rank >= r.rank ? stop : `${professionName(craft)} ${r.rank}`);
     b.type = 'button';
     b.disabled = !!_temper.busy || !!short || !open || !have || !!handsAt(null);
     b.onclick = async () => {
@@ -2063,7 +2063,7 @@ export const ESSENCE_REFORGE_NONE = 'Nothing in your pack can be reforged. It ta
 function drawEssenceReforge(detail, rerender, { el, divider }, rank, short) {
   const p = _provider;
   if (!p?.reforgeable || !p.essenceReforge) return;
-  detail.append(divider('Reforge with Essence'));
+  detail.append(divider(t('prof.page.reforge.divider', 'Reforge with Essence')));
   if (rank < REFORGE_RANK) { detail.append(el('p', 'px-note', ESSENCE_REFORGE_RANK_LINE())); return; }
   detail.append(el('p', 'px-note', ESSENCE_REFORGE_HOW()));
   const ess = p.book.store?.(ARCANE_ESSENCE.key) ?? { own: workOf(p.book, ARCANE_ESSENCE.key) };
@@ -2078,7 +2078,7 @@ function drawEssenceReforge(detail, rerender, { el, divider }, rank, short) {
     if (have < n) row.append(el('span', 'prof-short', `Needs ${n} Arcane Essence, and your Stores hold ${have}.`));
     const presses = el('div', 'prof-lines');
     for (const line of pc.lines) {
-      const b = el('button', 'act', _essReforge.busy === pc.item ? 'Reforging...' : `Reforge: ${line.text}`);
+      const b = el('button', 'act', _essReforge.busy === pc.item ? t('prof.page.reforge.busy', 'Reforging...') : `Reforge: ${line.text}`);
       b.type = 'button';
       const choices = reforgeChoices(pc.item, line.index);
       const select = upgradeSelect(`Replace ${line.text}`, choices, affixLabel);

@@ -161,12 +161,12 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   const pillsR = el('div', 'sf-pills sf-res');
   for (const r of resistanceRows(entity)) {
     const pl = el('span', `sf-pill${r.immune ? ' imm' : r.total >= 60 ? ' up' : r.total <= 25 ? ' down' : ''}`);
-    pl.append(el('i', null, r.label), el('b', null, r.immune ? 'Immune' : `${r.total}%`));
+    pl.append(el('i', null, r.label), el('b', null, r.immune ? t('stats.immune', 'Immune') : `${r.total}%`));
     pl.title = r.immune ? `${r.label}: immune` : `${r.label}: ${r.save}% to resist${r.ward ? `, and a ${r.ward}% chance to block it outright first` : ''}`;
     pillsR.append(pl);
   }
   rs.append(pillsR);
-  rs.title = 'Your chance to resist each kind of harm, from your race, class, biography, gear and Willpower (1 point per 10).';
+  rs.title = t('stats.resistTip', 'Your chance to resist each kind of harm, from your race, class, biography, gear and Willpower (1 point per 10).');
   page.append(rs);
 
   const at = section(t('stats.attributes', 'Attributes'), 11);
@@ -190,14 +190,14 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   if (tempRows.length) {
     const tp = section('Temperature', 13);
     for (const [k, v, title] of tempRows) tp.append(row(k, v, title));
-    tp.title = 'The temperature you feel here: the world\u2019s temperature, then everything that warms or cools you.';
+    tp.title = t('stats.temperatureTip', 'The temperature you feel here: the world\u2019s temperature, then everything that warms or cools you.');
     page.append(tp);
   }
   const boonRows = boonStatRows(entity);
   if (boonRows.length) {
     const bn = section('Boons', 14);
     for (const [k, v] of boonRows) bn.append(row(k, v));
-    bn.title = 'With Climates & Calories set to Boons: what staying fed, watered and rested has earned you.';
+    bn.title = t('stats.boonsTip', 'With Climates & Calories set to Boons: what staying fed, watered and rested has earned you.');
     page.append(bn);
   }
 

@@ -1,6 +1,7 @@
 // @ts-check
 import { MAP_SHEETS, sheetsFor, openOn } from '../maps/mapTabs.js';
 import { PEN, HALO_PEN, NAME_FACE } from './inkMap.js';
+import { t } from './textManager.js';
 
 export const STRIP = Object.freeze({
   refPaper: 520,
@@ -15,9 +16,9 @@ export const STRIP = Object.freeze({
 });
 
 export function sheetTitle(sheet, context) {
-  if (sheet === 'automap') return context === 'building' ? 'Interior' : 'Dungeon';
-  if (sheet === 'town') return 'Town';
-  return 'The Bay';
+  if (sheet === 'automap') return context === 'building' ? t('map.strip.interior', 'Interior') : t('map.strip.dungeon', 'Dungeon');
+  if (sheet === 'town') return t('map.strip.town', 'Town');
+  return t('map.strip.bay', 'The Bay');
 }
 
 export function stripFont(paperW) {

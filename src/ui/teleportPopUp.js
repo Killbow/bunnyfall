@@ -1,5 +1,6 @@
 import { loadImg, nativeMetrics, drawImg, drawRect, shadowText } from './nativePanel.js';
 import { hudFade } from './fadeLayer.js';
+import { t } from './textManager.js';
 
 export const TELEPORT_PANEL_W = 171, TELEPORT_PANEL_H = 57;
 export const TELEPORT_PANEL_X = Math.round((320 - TELEPORT_PANEL_W) / 2);
@@ -68,9 +69,9 @@ export class TeleportPopUpWindow {
     const y = TELEPORT_PANEL_Y + dy + DESTINATION_LABEL_OFFSET[1];
     shadowText(renderer, font, name, m, x, y, { align: 'center', w: dw });
     if (!_art) {
-      shadowText(renderer, font, 'Yes (Y)', m,
+      shadowText(renderer, font, t('teleport.yes', 'Yes (Y)'), m,
         TELEPORT_PANEL_X + TELEPORT_RECTS.yes[0] + 4, TELEPORT_PANEL_Y + TELEPORT_RECTS.yes[1] + 4);
-      shadowText(renderer, font, 'No (N)', m,
+      shadowText(renderer, font, t('teleport.no', 'No (N)'), m,
         TELEPORT_PANEL_X + TELEPORT_RECTS.no[0] + 4, TELEPORT_PANEL_Y + TELEPORT_RECTS.no[1] + 4);
     }
   }

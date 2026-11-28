@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { layoutMessageBox, drawMessageBox, messageBoxHit, MB_BUTTONS } from './messageBox.js';
 import { nativeMetrics, shadowText } from './nativePanel.js';
 import { drawScreenDimBackdrop } from './chargenArt.js';
@@ -37,7 +38,7 @@ export class DecisionBoxWindow {
     this._box = layoutMessageBox(font, this.rows, this.ok ? [MB_BUTTONS.OK] : [MB_BUTTONS.Yes, MB_BUTTONS.No]);
     if (!drawMessageBox(renderer, m, font, this._box)) {
       this.rows.forEach((r, i) => shadowText(renderer, font, r.text, m, 20, 20 + i * (this._box.rowH ?? 8)));
-      shadowText(renderer, font, this.ok ? 'Return: OK' : 'Y: yes   N: no', m, 20, 24 + this.rows.length * (this._box.rowH ?? 8));
+      shadowText(renderer, font, this.ok ? t('decision.keys.ok', 'Return: OK') : t('decision.keys.yesNo', 'Y: yes   N: no'), m, 20, 24 + this.rows.length * (this._box.rowH ?? 8));
     }
   }
 }

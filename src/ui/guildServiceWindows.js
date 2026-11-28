@@ -17,7 +17,7 @@ import { goldAmount, totalGoldAmount, deductGold } from '../justice/court.js';
 import { isBanished, pardonPrice, grantPardon, penanceHelps, penancePrice, doPenance, banishmentLeft, banishmentDaysLeft } from '../justice/standing.js';
 import { raceDisplayName, honorificOf } from '../talk/talkSession.js';
 import { getDivineLocalized } from '../guilds/guildVariants.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 
 export const DONATE_HOW_MUCH = 'Donate how much money : ';
 export const DONATION_FIELD = Object.freeze({
@@ -277,7 +277,7 @@ export function buildDonationFlow(entity, store, divineFactionId, deps) {
 }
 
 function standingOffers(entity, deps, tail) {
-  const { regionIndex = null, regionName = 'this region', ownNow = () => 0, worldNow = ownNow, worldWords = () => null } = deps;
+  const { regionIndex = null, regionName = t('guild.service.thisRegion', 'this region'), ownNow = () => 0, worldNow = ownNow, worldWords = () => null } = deps;
   if (regionIndex == null) return tail;
   const offers = [];
   const now = worldNow();
@@ -310,7 +310,7 @@ function standingOffers(entity, deps, tail) {
       rows: o.rows,
       buttons: 'YesNo',
       onYes: () => {
-        if (totalGoldAmount(entity) < o.price) return [{ rows: line('You do not have enough gold.') }, ...ask(i + 1, [])];
+        if (totalGoldAmount(entity) < o.price) return [{ rows: line(t('guild.service.noGold', 'You do not have enough gold.')) }, ...ask(i + 1, [])];
         deductGold(entity, o.price);
         return [{ rows: o.grant() }];
       },

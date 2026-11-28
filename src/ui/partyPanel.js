@@ -3,6 +3,7 @@ import { raceArt } from '../characters/races.js';
 import { classicFaceRecord } from '../characters/roxArgonians.js';
 import { bitmapToColor32 } from '../formats/color32Order.js';
 import { isTouchDevice } from './touch.js';
+import { t } from './textManager.js';
 import { PARTY_GREEN_CSS, lastOnlineText } from '../net/social.js';
 import { PARTY_MAX } from '../net/wire.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
@@ -161,7 +162,7 @@ export function placeText(p) {
   const loc = String(p.loc ?? '').trim();
   const kind = p.in === 1 ? 'dungeon' : p.in === 2 ? 'inside' : '';
   if (loc && kind) return `${loc} - ${kind}`;
-  return loc || kind || 'the wilderness';
+  return loc || kind || t('party.panel.wilderness', 'the wilderness');
 }
 
 export function barPercent(v, max) {
@@ -244,8 +245,8 @@ export function createPartyPanel({ social, doc = document, art = null, faceLoade
 
   const root = el('div', `dfparty${touch ? ' touch' : ''}`);
   root.setAttribute('role', 'group');
-  root.setAttribute('aria-label', 'Party');
-  const title = el('div', 'dfparty-title', 'Party');
+  root.setAttribute('aria-label', t('party.panel.title', 'Party'));
+  const title = el('div', 'dfparty-title', t('party.panel.title', 'Party'));
   const count = el('span', 'dfparty-count', '');
   title.append(count);
   const list = el('div', 'dfparty-list');
@@ -331,8 +332,8 @@ export function createPartyPanel({ social, doc = document, art = null, faceLoade
     const head = el('div', 'dfparty-head');
     const name = el('span', 'dfparty-name');
     const lead = el('span', 'dfparty-lead off', LEADER_MARK);
-    lead.setAttribute('title', 'Party leader');
-    lead.setAttribute('aria-label', 'Party leader');
+    lead.setAttribute('title', t('party.panel.leader', 'Party leader'));
+    lead.setAttribute('aria-label', t('party.panel.leader', 'Party leader'));
     const hp = el('span', 'dfparty-hp off', VITALS_BLANK);
     head.append(name, lead, hp);
     const where = el('div', 'dfparty-where off');
@@ -372,7 +373,7 @@ export function createPartyPanel({ social, doc = document, art = null, faceLoade
       if (url) { const img = doc.createElement('img'); img.src = url; img.alt = ''; tile.append(img); }
       else tile.append(el('span', 'dfparty-fxw', partyFxAbbrev(e.n)));
       tile.append(el('span', 'dfparty-fxr', String(e.r)));
-      tile.setAttribute('title', `${e.n || 'Spell'} - ${e.r} rounds${e.d ? ' (harmful)' : ''}`);
+      tile.setAttribute('title', `${e.n || t('party.panel.spell', 'Spell')} - ${e.r} rounds${e.d ? ' (harmful)' : ''}`);
       card.fx.append(tile);
     });
     setCls(card.fx, `dfparty-fx${list.length ? '' : ' off'}`);

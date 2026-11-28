@@ -11,7 +11,7 @@ import { SOUND } from '../audio/soundClips.js';
 import { InputMessageBoxWindow } from './inputMessageBox.js';
 import { hotkeyHit } from './dialogShortcuts.js';
 import { ToolTip } from './toolTip.js';
-import { localizedStrings, localizedTable, localizedText, formatText, getLocalizedLocationName, getLocalizedRegionName } from './textManager.js';
+import { localizedStrings, localizedTable, localizedText, t, formatText, getLocalizedLocationName, getLocalizedRegionName } from './textManager.js';
 
 let _art = null;
 let _largeFont = null;
@@ -402,7 +402,7 @@ export class QuestJournalWindow {
       y += rowH;
     }
     if (!lines.some((l) => l.text)) {
-      shadowText(renderer, font, this.mode === 'activeQuests' ? 'You have no active quests.' : 'Nothing is written here yet.', m, lx, ly);
+      shadowText(renderer, font, this.mode === 'activeQuests' ? t('journal.quest.noActive', 'You have no active quests.') : t('journal.quest.nothingWritten', 'Nothing is written here yet.'), m, lx, ly);
     }
 
     if (this.moveRemoveBox && messageBoxArtLoaded()) {

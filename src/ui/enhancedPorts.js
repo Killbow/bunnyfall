@@ -1,4 +1,5 @@
 import { isEnhancedPlus } from './uiSkin.js';
+import { t } from './textManager.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { dialFileUrl, grimoireDeskUrl } from './grimoireArt.js';
@@ -39,16 +40,16 @@ const guild = {
     const member = !!w.hooks.member?.();
     const press = (r) => at(w, r, GUILD_X, GUILD_Y);
     const needs = member ? (w.hooks.rankNeeds?.() ?? null) : (w.hooks.wayBack?.() ?? null);
-    const title = w.hooks.title?.() ?? 'Guild Hall';
+    const title = w.hooks.title?.() ?? t('enhancedPorts.guild.hall', 'Guild Hall');
     const clerk = illustratedUiOn() && Object.keys(GUILD_CLERK_ART)
       .find(key => title.toLowerCase().includes(key));
     return {
-      title, sub: member ? 'Member' : 'Not a member', size: 'narrow',
+      title, sub: member ? t('enhancedPorts.guild.member', 'Member') : t('enhancedPorts.guild.notMember', 'Not a member'), size: 'narrow',
       blocks: [clerk ? servicePicture(dialFileUrl(GUILD_CLERK_ART[clerk].url.slice('./art/'.length)), 'port-clerk-portrait') : null,
         ...(needs ? [{ type: 'text', rows: needs, scroll: true }] : []), { type: 'actions', layout: 'column', items: [
-        ...(member ? [] : [{ label: 'Join guild', act: press(GUILD_RECTS.join), primary: true }]),
+        ...(member ? [] : [{ label: t('enhancedPorts.guild.join', 'Join guild'), act: press(GUILD_RECTS.join), primary: true }]),
         { label: 'Talk', act: press(GUILD_RECTS.talk) },
-        { label: serviceLabel(w.hooks.service?.()) || 'Service', act: press(GUILD_RECTS.service), primary: member },
+        { label: serviceLabel(w.hooks.service?.()) || t('enhancedPorts.guild.service', 'Service'), act: press(GUILD_RECTS.service), primary: member },
         ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),
         ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
         ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
@@ -64,10 +65,10 @@ const coven = {
   view(w) {
     const press = (r) => at(w, r, COVEN_PANEL_X, COVEN_PANEL_Y);
     return {
-      title: "Witches' Coven", sub: 'The daedra answer here', size: 'narrow',
+      title: t('enhancedPorts.coven.title', "Witches' Coven"), sub: t('enhancedPorts.coven.sub', 'The daedra answer here'), size: 'narrow',
       blocks: [{ type: 'actions', layout: 'column', items: [
         { label: 'Talk', act: press(COVEN_RECTS.talk) },
-        { label: 'Summon daedra', act: press(COVEN_RECTS.summon), primary: true },
+        { label: t('enhancedPorts.coven.summon', 'Summon daedra'), act: press(COVEN_RECTS.summon), primary: true },
         { label: 'Quest', act: press(COVEN_RECTS.quest) },
       ] }],
       foot: [{ label: 'Exit', act: press(COVEN_RECTS.exit) }],
@@ -95,51 +96,51 @@ const bank = {
     const illustrated = illustratedUiOn();
     const here = REGION_NAMES[w.region];
     const gold = goldRegion(w.accounts ?? [], w.region), one = empire && gold === EMPIRE_ACCOUNT_REGION;
-    const elsewhere = (w.accounts ?? []).flatMap((a, i) => (i !== gold && a?.accountGold > 0 ? [[`Banked in ${REGION_NAMES[i] ?? 'another region'}`, String(a.accountGold)]] : []));
+    const elsewhere = (w.accounts ?? []).flatMap((a, i) => (i !== gold && a?.accountGold > 0 ? [[t('enhancedPorts.bank.bankedIn', 'Banked in {region}', { region: REGION_NAMES[i] ?? 'another region' }), String(a.accountGold)]] : []));
     return {
-      title: empire ? `Bank of ${EMPIRE_BANK_OF}` : city ? `Bank of ${city}` : 'The Bank', sub: (empire ? city || w.hooks.regionName?.() : w.hooks.regionName?.()) ?? '', size: 'medium',
+      title: empire ? t('enhancedPorts.bank.bankOf', 'Bank of {name}', { name: EMPIRE_BANK_OF }) : city ? t('enhancedPorts.bank.bankOf', 'Bank of {name}', { name: city }) : t('enhancedPorts.bank.title', 'The Bank'), sub: (empire ? city || w.hooks.regionName?.() : w.hooks.regionName?.()) ?? '', size: 'medium',
       blocks: [
         illustrated ? { type: 'cols', cls: 'port-bank-illustrations', cols: [
-          [{ type: 'group', cls: 'port-bank-art-card', title: 'Account ledger', blocks: [
+          [{ type: 'group', cls: 'port-bank-art-card', title: t('enhancedPorts.bank.accountLedger', 'Account ledger'), blocks: [
             { ...servicePicture(grimoireDeskUrl(), 'port-bank-ledger'), paint: cv => paintBankArt(cv, false) },
-            { type: 'stats', items: [[one ? 'Empire account' : here ? `Account in ${here}` : 'Account balance', L.account], ...elsewhere] },
-            { type: 'actions', layout: 'column', items: [btn('withdrawGold', 'Withdraw gold'), btn('withdrawLetter', 'Letter of credit')] },
+            { type: 'stats', items: [[one ? t('enhancedPorts.bank.empireAccount', 'Empire account') : here ? t('enhancedPorts.bank.accountIn', 'Account in {here}', { here }) : t('enhancedPorts.bank.accountBalance', 'Account balance'), L.account], ...elsewhere] },
+            { type: 'actions', layout: 'column', items: [btn('withdrawGold', t('enhancedPorts.bank.withdrawGold', 'Withdraw gold')), btn('withdrawLetter', t('enhancedPorts.bank.letterOfCredit', 'Letter of credit'))] },
           ] }],
-          [{ type: 'group', cls: 'port-bank-art-card', title: 'Cash on hand', blocks: [
+          [{ type: 'group', cls: 'port-bank-art-card', title: t('enhancedPorts.bank.cashOnHand', 'Cash on hand'), blocks: [
             { ...servicePicture(dialFileUrl('grimoire-dial-chest.png'), 'port-bank-vault'), paint: cv => paintBankArt(cv, true) },
-            { type: 'stats', items: [['Gold carried', L.inventory]] },
-            { type: 'actions', layout: 'column', items: [btn('depositGold', 'Deposit gold'), btn('depositLetters', 'Deposit letters')] },
+            { type: 'stats', items: [[t('enhancedPorts.bank.goldCarried', 'Gold carried'), L.inventory]] },
+            { type: 'actions', layout: 'column', items: [btn('depositGold', t('enhancedPorts.bank.depositGold', 'Deposit gold')), btn('depositLetters', t('enhancedPorts.bank.depositLetters', 'Deposit letters'))] },
           ] }],
         ] } : null,
         { type: 'stats', items: [
-          ...(illustrated ? [] : [[one ? 'Empire account' : here ? `Account in ${here}` : 'Account balance', L.account], ...elsewhere, ['Gold carried', L.inventory]]),
-          ['Loan owed', L.loanDue, Number(L.loanDue) > 0 ? 'warn' : ''], [empire ? 'Loan due' : 'Loan due by', L.loanByFull ?? L.loanBy],
+          ...(illustrated ? [] : [[one ? t('enhancedPorts.bank.empireAccount', 'Empire account') : here ? t('enhancedPorts.bank.accountIn', 'Account in {here}', { here }) : t('enhancedPorts.bank.accountBalance', 'Account balance'), L.account], ...elsewhere, [t('enhancedPorts.bank.goldCarried', 'Gold carried'), L.inventory]]),
+          [t('enhancedPorts.bank.loanOwed', 'Loan owed'), L.loanDue, Number(L.loanDue) > 0 ? 'warn' : ''], [empire ? t('enhancedPorts.bank.loanDue', 'Loan due') : t('enhancedPorts.bank.loanDueBy', 'Loan due by'), L.loanByFull ?? L.loanBy],
         ] },
-        busy ? { type: 'field', label: BANK_FIELD_LABEL[w.transactionType] ?? 'Amount', value: w.value, active: true, numeric: true } : null,
+        busy ? { type: 'field', label: BANK_FIELD_LABEL[w.transactionType] ?? t('enhancedPorts.bank.amount', 'Amount'), value: w.value, active: true, numeric: true } : null,
         { type: 'cols', cls: illustrated ? 'port-bank-services' : '', cols: [
           ...(!illustrated ? [[{ type: 'group', title: 'Gold', blocks: [{ type: 'actions', layout: 'column', items: [
-            btn('depositGold', 'Deposit gold'), btn('withdrawGold', 'Withdraw gold'),
-            btn('depositLetters', 'Deposit letters'), btn('withdrawLetter', 'Letter of credit'),
+            btn('depositGold', t('enhancedPorts.bank.depositGold', 'Deposit gold')), btn('withdrawGold', t('enhancedPorts.bank.withdrawGold', 'Withdraw gold')),
+            btn('depositLetters', t('enhancedPorts.bank.depositLetters', 'Deposit letters')), btn('withdrawLetter', t('enhancedPorts.bank.letterOfCredit', 'Letter of credit')),
           ] }] }]] : []),
           [{ type: 'group', title: 'Loans', blocks: [{ type: 'actions', layout: 'column', items: [
-            btn('loanRepay', 'Repay loan'), btn('loanBorrow', 'Borrow'),
+            btn('loanRepay', t('enhancedPorts.bank.repayLoan', 'Repay loan')), btn('loanBorrow', 'Borrow'),
           ] }] }],
           [{ type: 'group', title: 'Property', blocks: [{ type: 'actions', layout: 'column', items: [
-            btn('buyHouse', 'Buy house'), btn('sellHouse', 'Sell house'),
-            btn('buyShip', 'Buy ship'), btn('sellShip', 'Sell ship'),
+            btn('buyHouse', t('enhancedPorts.bank.buyHouse', 'Buy house')), btn('sellHouse', t('enhancedPorts.bank.sellHouse', 'Sell house')),
+            btn('buyShip', t('enhancedPorts.bank.buyShip', 'Buy ship')), btn('sellShip', t('enhancedPorts.bank.sellShip', 'Sell ship')),
           ] }] }],
         ] },
-        w.hooks.accountVault?.() ? { type: 'group', title: 'Account vault', blocks: [{ type: 'actions', layout: 'column', items: [
-          { label: 'Open the vault', act: () => w.hooks.openAccountVault?.(), disabled: !!w.box },
+        w.hooks.accountVault?.() ? { type: 'group', title: t('enhancedPorts.bank.accountVault', 'Account vault'), blocks: [{ type: 'actions', layout: 'column', items: [
+          { label: t('enhancedPorts.bank.openVault', 'Open the vault'), act: () => w.hooks.openAccountVault?.(), disabled: !!w.box },
         ] }] } : null,
-        w.hooks.marks && w.hooks.marks.open() === true ? { type: 'group', title: 'Imperial Argents', cls: 'port-argent', blocks: [
+        w.hooks.marks && w.hooks.marks.open() === true ? { type: 'group', title: t('enhancedPorts.bank.imperialArgents', 'Imperial Argents'), cls: 'port-argent', blocks: [
           { type: 'stats', items: [
-            ['Argents held', marksText(w.hooks.marks.balance() ?? 0)],
-            ['Sold today', marksText(w.hooks.marks.today()?.exchanged ?? 0)],
+            [t('enhancedPorts.bank.argentsHeld', 'Argents held'), marksText(w.hooks.marks.balance() ?? 0)],
+            [t('enhancedPorts.bank.soldToday', 'Sold today'), marksText(w.hooks.marks.today()?.exchanged ?? 0)],
           ] },
           { type: 'text', rows: [`Today: combat ${(w.hooks.marks.today()?.combat ?? 0)}, loot ${(w.hooks.marks.today()?.found ?? 0)}, gathering ${(w.hooks.marks.today()?.gathered ?? 0)}. The Bank pays ${MARKS_BANK.goldPerMark} gold for each Imperial Argent.`] },
           { type: 'actions', layout: 'column', items: [
-            { label: w.hooks.marks.pending() ? 'Counting a sale...' : 'Sell Imperial Argents', act: () => w._button('sellMarks'), disabled: !w.enabled('sellMarks') },
+            { label: w.hooks.marks.pending() ? t('enhancedPorts.bank.countingSale', 'Counting a sale...') : t('enhancedPorts.bank.sellArgents', 'Sell Imperial Argents'), act: () => w._button('sellMarks'), disabled: !w.enabled('sellMarks') },
           ] },
         ] } : null,
       ],
@@ -157,9 +158,9 @@ const bankPurchase = {
     const press = (r) => at(w, r, PURCHASE_PANEL_X, PURCHASE_PANEL_Y);
     const items = w.items();
     return {
-      title: w.isShips ? 'Ships for sale' : 'Houses for sale', size: 'narrow',
+      title: w.isShips ? t('enhancedPorts.purchase.shipsForSale', 'Ships for sale') : t('enhancedPorts.purchase.housesForSale', 'Houses for sale'), size: 'narrow',
       blocks: [illustratedUiOn() ? servicePicture(dialFileUrl('grimoire-dial-chest.png'), 'port-property-art') : null,
-      { type: 'rows', key: 'sale', maxHeight: 320, empty: 'Nothing is for sale here.',
+      { type: 'rows', key: 'sale', maxHeight: 320, empty: t('enhancedPorts.purchase.nothingForSale', 'Nothing is for sale here.'),
         items: items.map((it, i) => ({ label: w.priceText(it), on: i === w.selected, act: () => { w.selected = i; } })) }],
       foot: [
         { label: 'Buy', key: 'B', primary: true, disabled: w.selected < 0, act: press(PURCHASE_RECTS.buy) },
@@ -174,12 +175,12 @@ const transport = {
   view(w) {
     const pick = (mode) => () => w._pick(mode);
     return {
-      title: 'Transport', sub: 'How will you travel?', size: 'narrow',
+      title: 'Transport', sub: t('enhancedPorts.transport.sub', 'How will you travel?'), size: 'narrow',
       blocks: [{ type: 'actions', layout: 'column', items: [
-        { label: 'On foot', act: pick(TRANSPORT_MODES.Foot) },
-        { label: 'Horse', act: pick(TRANSPORT_MODES.Horse), disabled: !w.enabled.horse, title: w.enabled.horse ? '' : 'You own no horse' },
-        { label: 'Cart', act: pick(TRANSPORT_MODES.Cart), disabled: !w.enabled.cart, title: w.enabled.cart ? '' : 'You own no cart' },
-        { label: 'Ship', act: pick(TRANSPORT_MODES.Ship), disabled: !w.enabled.ship, title: w.enabled.ship ? '' : 'No ship is at hand' },
+        { label: t('enhancedPorts.transport.onFoot', 'On foot'), act: pick(TRANSPORT_MODES.Foot) },
+        { label: 'Horse', act: pick(TRANSPORT_MODES.Horse), disabled: !w.enabled.horse, title: w.enabled.horse ? '' : t('enhancedPorts.transport.noHorse', 'You own no horse') },
+        { label: 'Cart', act: pick(TRANSPORT_MODES.Cart), disabled: !w.enabled.cart, title: w.enabled.cart ? '' : t('enhancedPorts.transport.noCart', 'You own no cart') },
+        { label: 'Ship', act: pick(TRANSPORT_MODES.Ship), disabled: !w.enabled.ship, title: w.enabled.ship ? '' : t('enhancedPorts.transport.noShip', 'No ship is at hand') },
       ] }],
       foot: [{ label: 'Exit', act: () => w.input('Escape') }],
     };
@@ -192,14 +193,14 @@ const daedra = {
     const asking = w.lastChunk && !w.answerGiven;
     const last = w.lastChunk && w.answerGiven;
     return {
-      title: w.hooks.daedraName?.() ?? 'A daedra answers', size: 'wide',
+      title: w.hooks.daedraName?.() ?? t('enhancedPorts.daedra.answers', 'A daedra answers'), size: 'wide',
       blocks: [
         { type: 'canvas', paint: (cv) => paintFrame(cv, w.player?.frame) },
         { type: 'text', center: true, rows: w.chunk ?? [] },
       ],
       foot: asking
         ? [{ label: 'Accept', key: 'Y', primary: true, act: () => w.input('KeyY') }, { label: 'Refuse', key: 'N', act: () => w.input('KeyN') }]
-        : [{ label: last ? 'Close' : 'Continue', primary: true, act: () => w.click(0, 0) }],
+        : [{ label: last ? t('enhancedPorts.common.close', 'Close') : t('enhancedPorts.common.continue', 'Continue'), primary: true, act: () => w.click(0, 0) }],
     };
   },
 };
@@ -211,15 +212,15 @@ const potionMaker = {
   kind: 'potion',
   view(w) {
     const pot = w.cauldron ?? [];
-    const cauldron = pot.map((it, i) => tile(it, () => w._removeFromCauldron(i), { sub: 'Take out' }));
+    const cauldron = pot.map((it, i) => tile(it, () => w._removeFromCauldron(i), { sub: t('enhancedPorts.potion.takeOut', 'Take out') }));
     return {
-      title: 'Potion Maker', sub: w.nameLabel ? `Recipe: ${w.nameLabel}` : 'Choose ingredients, or a known recipe', size: 'wide',
+      title: t('enhancedPorts.potion.title', 'Potion Maker'), sub: w.nameLabel ? `Recipe: ${w.nameLabel}` : t('enhancedPorts.potion.chooseIngredients', 'Choose ingredients, or a known recipe'), size: 'wide',
       blocks: [
-        { type: 'stats', items: [['Gold', String(w.hooks.gold?.() ?? 0)], ['In the cauldron', `${pot.length} / 8`]] },
+        { type: 'stats', items: [['Gold', String(w.hooks.gold?.() ?? 0)], [t('enhancedPorts.potion.inCauldron', 'In the cauldron'), `${pot.length} / 8`]] },
         { type: 'cols', template: 'minmax(0, 3fr) minmax(0, 2fr)', cols: [
-          [{ type: 'tiles', title: 'Your ingredients', key: 'ingr', maxHeight: 300, empty: 'You carry no ingredients.',
+          [{ type: 'tiles', title: t('enhancedPorts.potion.yourIngredients', 'Your ingredients'), key: 'ingr', maxHeight: 300, empty: t('enhancedPorts.potion.noIngredients', 'You carry no ingredients.'),
             items: w.ingredients().map((it) => tile(it, () => w._addToCauldron(it), { disabled: pot.length >= 8 })) }],
-          [{ type: 'tiles', title: 'Cauldron', key: 'pot', maxHeight: 300, empty: 'The cauldron is empty.', items: cauldron },
+          [{ type: 'tiles', title: 'Cauldron', key: 'pot', maxHeight: 300, empty: t('enhancedPorts.potion.cauldronEmpty', 'The cauldron is empty.'), items: cauldron },
             { type: 'actions', layout: 'row', items: [
               { label: 'Recipes', key: 'R', act: at(w, POTION_RECTS.recipes) },
               { label: 'Mix', key: 'M', primary: true, disabled: !pot.length, act: at(w, POTION_RECTS.mix) },
@@ -236,7 +237,7 @@ const enchantRows = (w, list) => list.map((e) => {
   const secondary = enchantmentParams(e.type).length > 0 && e.param !== PARAM_NONE ? enchantmentParamName(e.type, e.param) : '';
   const forced = (e.parentEnchantment ?? 0) !== 0;
   const kept = e.kept === true;
-  return { label: enchantmentName(e.type), sub: secondary, muted: forced || kept, hint: kept ? 'The piece\'s own' : forced ? 'Added with its power' : 'Remove',
+  return { label: enchantmentName(e.type), sub: secondary, muted: forced || kept, hint: kept ? t('enhancedPorts.itemMaker.pieceOwn', 'The piece\'s own') : forced ? t('enhancedPorts.itemMaker.addedWithPower', 'Added with its power') : t('enhancedPorts.itemMaker.remove', 'Remove'),
     act: forced || kept ? null : () => w._removeRow(e) };
 });
 const itemMaker = {
@@ -246,24 +247,24 @@ const itemMaker = {
     const sel = w.selected;
     const shown = w._lists();
     return {
-      title: 'Item Enchanter', sub: sel ? `Enchanting ${w.itemName || itemName(sel)}` : 'Choose an item to enchant', size: 'wide',
+      title: t('enhancedPorts.itemMaker.title', 'Item Enchanter'), sub: sel ? `Enchanting ${w.itemName || itemName(sel)}` : t('enhancedPorts.itemMaker.chooseItem', 'Choose an item to enchant'), size: 'wide',
       blocks: [
-        { type: 'stats', items: [['Gold', L.availableGold], ['Gold cost', L.goldCost], ['Enchantment points', L.enchantmentCost]] },
+        { type: 'stats', items: [['Gold', L.availableGold], [t('enhancedPorts.itemMaker.goldCost', 'Gold cost'), L.goldCost], [t('enhancedPorts.itemMaker.enchantmentPoints', 'Enchantment points'), L.enchantmentCost]] },
         { type: 'cols', template: 'minmax(0, 5fr) minmax(0, 6fr)', cols: [
           [{ type: 'chips', items: TAB_PAGES.map((t, i) => ({ label: TAB_WORDS[t] ?? t, on: w.tab === t,
             act: at(w, ITEM_RECTS[['weaponsAndArmor', 'magicItems', 'clothingAndMisc', 'ingredients'][i]]) })) },
-          { type: 'tiles', key: 'items', maxHeight: 300, empty: 'Nothing of that kind in your pack.',
+          { type: 'tiles', key: 'items', maxHeight: 300, empty: t('enhancedPorts.itemMaker.nothingOfKind', 'Nothing of that kind in your pack.'),
             items: w.items().map((it) => tile(it, () => w._selectItem(it), { on: it === sel })) }],
           [{ type: 'group', cls: 'port-card', blocks: [
-            sel ? { type: 'tiles', list: true, key: 'sel', items: [tile(sel, () => w._deselect(), { sub: 'Put it back' })] }
-              : { type: 'text', center: true, rows: ['No item chosen.'] },
+            sel ? { type: 'tiles', list: true, key: 'sel', items: [tile(sel, () => w._deselect(), { sub: t('enhancedPorts.itemMaker.putBack', 'Put it back') })] }
+              : { type: 'text', center: true, rows: [t('enhancedPorts.itemMaker.noItem', 'No item chosen.')] },
             { type: 'field', label: 'Name', value: w.itemName, placeholder: sel ? itemName(sel) : '', button: { label: 'Rename', disabled: !sel, act: at(w, ITEM_RECTS.nameItem) } },
           ] },
           { type: 'cols', cols: [
-            [{ type: 'rows', title: 'Powers', key: 'pow', maxHeight: 170, empty: 'No powers yet.', items: enchantRows(w, shown.powers) },
-              { type: 'actions', layout: 'row', items: [{ label: 'Add power', act: at(w, ITEM_RECTS.powersButton), disabled: !sel }] }],
-            [{ type: 'rows', title: 'Side effects', key: 'side', maxHeight: 170, empty: 'No side effects.', items: enchantRows(w, shown.sideEffects) },
-              { type: 'actions', layout: 'row', items: [{ label: 'Add side effect', act: at(w, ITEM_RECTS.sideEffectsButton), disabled: !sel }] }],
+            [{ type: 'rows', title: 'Powers', key: 'pow', maxHeight: 170, empty: t('enhancedPorts.itemMaker.noPowers', 'No powers yet.'), items: enchantRows(w, shown.powers) },
+              { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.itemMaker.addPower', 'Add power'), act: at(w, ITEM_RECTS.powersButton), disabled: !sel }] }],
+            [{ type: 'rows', title: t('enhancedPorts.itemMaker.sideEffects', 'Side effects'), key: 'side', maxHeight: 170, empty: t('enhancedPorts.itemMaker.noSideEffects', 'No side effects.'), items: enchantRows(w, shown.sideEffects) },
+              { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.itemMaker.addSideEffect', 'Add side effect'), act: at(w, ITEM_RECTS.sideEffectsButton), disabled: !sel }] }],
           ] }],
         ] },
       ],
@@ -289,11 +290,11 @@ function spellEditorView(w) {
     down: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_DOWN))), up: live(at(w, spinnerPart(EDITOR_RECTS[field], SPINNER_UP))),
     set: live((v) => ed.setValue(field, v)), min: spinnerRange(field, slot?.key)?.[0], max: spinnerRange(field, slot?.key)?.[1] });
   return {
-    title: ed.deps.effect?.name ?? 'Effect', sub: 'Effect settings', size: 'medium',
+    title: ed.deps.effect?.name ?? t('enhancedPorts.spellMaker.effect', 'Effect'), sub: t('enhancedPorts.spellMaker.effectSettings', 'Effect settings'), size: 'medium',
     blocks: [
       { type: 'text', rows: ed.descriptionRows().map((r) => (typeof r === 'string' ? r : r?.text ?? '')) },
       ...EDITOR_ROWS.map(([title, fields]) => ({ type: 'group', title, cls: 'port-spins', blocks: fields.map(([f, l]) => spin(f, l)) })),
-      { type: 'stats', items: [['Spell point cost', String(ed.cost())]] },
+      { type: 'stats', items: [[t('enhancedPorts.spellMaker.spellPointCost', 'Spell point cost'), String(ed.cost())]] },
     ],
     foot: [{ label: 'Done', primary: true, act: at(w, EDITOR_RECTS.exit) }],
   };
@@ -302,7 +303,7 @@ function iconPickerView(w) {
   const p = w.picker;
   const choose = (i) => () => { p.selectedIcon = { key: null, index: i }; p._close(); };
   return {
-    title: 'Choose an icon', size: 'medium',
+    title: t('enhancedPorts.spellMaker.chooseIcon', 'Choose an icon'), size: 'medium',
     blocks: [{ type: 'iconGrid', key: 'icons', items: Array.from({ length: SPELL_ICON_TOTAL }, (_, i) => ({
       icon: spellIconUrl(i), label: String(i + 1), on: i === w.icon, act: choose(i), title: `Icon ${i + 1}` })) }],
     foot: [{ label: 'Cancel', key: 'Esc', act: () => p.cancel() }],
@@ -317,18 +318,18 @@ const spellMaker = {
     const R = SPELL_MAKER_RECTS;
     const slots = [0, 1, 2].map((i) => {
       const eff = w.effectOf(w.slots[i]);
-      return { label: eff ? eff.name : 'Empty slot', sub: eff ? 'Edit or remove' : '', muted: !eff,
+      return { label: eff ? eff.name : t('enhancedPorts.spellMaker.emptySlot', 'Empty slot'), sub: eff ? t('enhancedPorts.spellMaker.editOrRemove', 'Edit or remove') : '', muted: !eff,
         act: eff ? at(w, EFFECT_NAME_PANELS[i]) : null };
     });
     const full = w.firstFreeSlot() === -1;
     return {
-      title: 'Spellmaker', sub: w.name ? `\u201c${w.name}\u201d` : 'An unnamed spell', size: 'wide',
+      title: 'Spellmaker', sub: w.name ? `\u201c${w.name}\u201d` : t('enhancedPorts.spellMaker.unnamedSpell', 'An unnamed spell'), size: 'wide',
       blocks: [
-        { type: 'stats', items: [['Gold', L.money], ['Gold cost', L.goldCost], ['Spell point cost', L.spellPointCost], ['Your max spell points', L.maxSpellPoints]] },
+        { type: 'stats', items: [['Gold', L.money], [t('enhancedPorts.itemMaker.goldCost', 'Gold cost'), L.goldCost], [t('enhancedPorts.spellMaker.spellPointCost', 'Spell point cost'), L.spellPointCost], [t('enhancedPorts.spellMaker.maxSpellPoints', 'Your max spell points'), L.maxSpellPoints]] },
         { type: 'cols', template: 'minmax(0, 3fr) minmax(0, 2fr)', cols: [
           [{ type: 'rows', title: 'Effects', key: 'fx', items: slots },
-            { type: 'actions', layout: 'row', items: [{ label: 'Add effect', primary: !full, disabled: full, act: at(w, R.addEffect) }] },
-            { type: 'field', label: 'Name', value: w.name, placeholder: 'Unnamed', button: { label: 'Name spell', act: at(w, R.nameSpell) } }],
+            { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), primary: !full, disabled: full, act: at(w, R.addEffect) }] },
+            { type: 'field', label: 'Name', value: w.name, placeholder: 'Unnamed', button: { label: t('enhancedPorts.spellMaker.nameSpell', 'Name spell'), act: at(w, R.nameSpell) } }],
           [{ type: 'chips', label: 'Target', items: TARGET_BUTTONS.map((k, i) => ({ label: SPELL_MAKER_TIPS[k], on: w.rangeType === i,
             disabled: !(w.allowedTargets & flagOfIndex(i)), act: at(w, R[k]) })) },
           { type: 'chips', label: 'Element', items: ELEMENT_BUTTONS.map((k, i) => ({ label: SPELL_MAKER_TIPS[k].replace(' based', ''), on: w.element === i,
@@ -336,16 +337,16 @@ const spellMaker = {
           { type: 'group', title: 'Icon', cls: 'port-iconrow', blocks: [
             { type: 'picture', src: spellIconUrl(w.icon), alt: String(w.icon + 1), cls: 'port-spellicon' },
             { type: 'actions', layout: 'row', items: [
-              { label: '\u2039', act: at(w, R.previousIcon), title: 'Previous icon' },
+              { label: '\u2039', act: at(w, R.previousIcon), title: t('enhancedPorts.spellMaker.previousIcon', 'Previous icon') },
               { label: 'Choose', act: at(w, R.selectIcon) },
-              { label: '\u203a', act: at(w, R.nextIcon), title: 'Next icon' },
+              { label: '\u203a', act: at(w, R.nextIcon), title: t('enhancedPorts.spellMaker.nextIcon', 'Next icon') },
             ] },
           ] }],
         ] },
       ],
       foot: [
-        { label: 'Buy spell', primary: true, act: at(w, R.buySpell) },
-        { label: 'New spell', act: at(w, R.newSpell) },
+        { label: t('enhancedPorts.spellMaker.buySpell', 'Buy spell'), primary: true, act: at(w, R.buySpell) },
+        { label: t('enhancedPorts.spellMaker.newSpell', 'New spell'), act: at(w, R.newSpell) },
         { label: 'Exit', act: at(w, R.exit) },
       ],
     };
@@ -366,7 +367,7 @@ const spellShop = {
     const shelf = rows.map((r, i) => {
       const price = priceOfRow(w, i);
       return { label: r.spell?.name ?? '', value: `${price} gp`, on: i === w.selectedIndex, muted: price > gold,
-        hint: price > gold ? 'More than you have' : '',
+        hint: price > gold ? t('enhancedPorts.spellShop.moreThanYouHave', 'More than you have') : '',
         act: () => { if (w.selectedIndex !== i) { w.selectedIndex = i; w._click?.(); } } };
     });
     const sp = w.selected;
@@ -376,19 +377,19 @@ const spellShop = {
     const castSp = sp ? spellPointCost(sp, w.deps.castCost) : 0;
     const canPay = price <= gold;
     return {
-      title: 'Buy Spells', sub: w.deps.shopName?.() || 'The guild\u2019s spells for sale', size: 'wide',
+      title: t('enhancedPorts.spellShop.title', 'Buy Spells'), sub: w.deps.shopName?.() || t('enhancedPorts.spellShop.sub', 'The guild\u2019s spells for sale'), size: 'wide',
       blocks: [
-        { type: 'stats', items: [['Your gold', `${gold} gp`], ['Spells on offer', String(rows.length)], ['Price', sp ? `${price} gp` : '-', canPay ? '' : 'port-warn']] },
+        { type: 'stats', items: [[t('enhancedPorts.spellShop.yourGold', 'Your gold'), `${gold} gp`], [t('enhancedPorts.spellShop.spellsOnOffer', 'Spells on offer'), String(rows.length)], ['Price', sp ? `${price} gp` : '-', canPay ? '' : 'port-warn']] },
         { type: 'cols', template: 'minmax(0, 5fr) minmax(0, 6fr)', cols: [
-          [{ type: 'rows', title: 'On the shelf', key: 'offer', items: shelf, maxHeight: 360, empty: 'Nothing for sale here.' }],
+          [{ type: 'rows', title: t('enhancedPorts.spellShop.onShelf', 'On the shelf'), key: 'offer', items: shelf, maxHeight: 360, empty: t('enhancedPorts.spellShop.nothingForSale', 'Nothing for sale here.') }],
           sp ? [
             { type: 'group', title: sp.name, cls: 'port-iconrow', blocks: [
               { type: 'picture', src: spellIconUrl(sp.icon ?? 0), alt: sp.name, cls: 'port-spellicon' },
-              { type: 'stats', items: [['Casting cost', `${castSp} spell points`], ['Target', fr.target ?? '-'], ['Element', fr.element ?? '-']] },
+              { type: 'stats', items: [[t('enhancedPorts.spellShop.castingCost', 'Casting cost'), `${castSp} spell points`], ['Target', fr.target ?? '-'], ['Element', fr.element ?? '-']] },
             ] },
-            { type: 'rows', title: 'Effects', key: 'fx', items: fx, empty: 'This spell has no effects.' },
+            { type: 'rows', title: 'Effects', key: 'fx', items: fx, empty: t('enhancedPorts.spellShop.noEffects', 'This spell has no effects.') },
             { type: 'text', rows: [canPay ? `${price} gold to learn it.` : `It costs ${price} gold. You have ${gold}.`] },
-          ] : [{ type: 'text', center: true, rows: ['Choose a spell on the shelf.'] }],
+          ] : [{ type: 'text', center: true, rows: [t('enhancedPorts.spellShop.chooseSpell', 'Choose a spell on the shelf.')] }],
         ] },
       ],
       foot: [
@@ -401,8 +402,8 @@ const spellShop = {
 function effectRowsOf(w, sp) {
   return spellEffects(sp).slice(0, 3).map((e, k) => {
     const wd = effectWords(e);
-    const name = wd ? [wd.group, wd.subgroup].filter(Boolean).join(' ') : 'Effect';
-    return { label: name, sub: wd?.parts?.join(' \u00b7 ') ?? '', hint: 'What it does',
+    const name = wd ? [wd.group, wd.subgroup].filter(Boolean).join(' ') : t('enhancedPorts.spellShop.effect', 'Effect');
+    return { label: name, sub: wd?.parts?.join(' \u00b7 ') ?? '', hint: t('enhancedPorts.spellShop.whatItDoes', 'What it does'),
       act: at(w, SPELLBOOK_RECTS.effect[k], SB_X, SB_Y) };
   });
 }

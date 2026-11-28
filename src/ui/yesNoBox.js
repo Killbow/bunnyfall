@@ -1,6 +1,7 @@
 // @ts-check
 import { layoutMessageBox, drawMessageBox, messageBoxArtLoaded, messageBoxHit, MB_BUTTONS, fitBoxRows } from './messageBox.js';
 import { nativeMetrics } from './nativePanel.js';
+import { t } from './textManager.js';
 import { ChoiceWindow } from './talkWindow.js';
 import { isEnhanced } from './uiSkin.js';
 import { hotkeyHit } from './dialogShortcuts.js';
@@ -144,8 +145,8 @@ export class YesNoBoxWindow {
     this._box = null;
     this._flat ??= new ChoiceWindow({
       lines: this.rows.map(rowText),
-      options: this.okOnly ? [{ code: 'Enter', label: 'Enter: OK', action: () => this.answer(true) }] : [
-        { code: 'KeyY', label: 'Y: yes', action: () => this.answer(true) },
+      options: this.okOnly ? [{ code: 'Enter', label: t('yesno.okKey', 'Enter: OK'), action: () => this.answer(true) }] : [
+        { code: 'KeyY', label: t('yesno.yesKey', 'Y: yes'), action: () => this.answer(true) },
         { code: 'KeyN', label: 'N: no', action: () => this.answer(false) },
       ],
     });

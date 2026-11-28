@@ -26,10 +26,10 @@ const failingSlows = (w) => w?.stateKey === 'failing' && w.wearSlows !== false;
  * @param {boolean} [walks]
  */
 export function saddleGait(mode, speed, galloping = false, walks = false) {
-  if (!Number.isFinite(speed) || /** @type {number} */ (speed) < STANDING_MPS) return 'Standing';
-  if (mode === 'Horse' && galloping) return 'Galloping';
-  if (mode === 'Cart') return 'Rolling';
-  return walks ? 'Walking' : 'Trotting';
+  if (!Number.isFinite(speed) || /** @type {number} */ (speed) < STANDING_MPS) return t('saddle.gait.standing', 'Standing');
+  if (mode === 'Horse' && galloping) return t('saddle.gait.galloping', 'Galloping');
+  if (mode === 'Cart') return t('saddle.gait.rolling', 'Rolling');
+  return walks ? t('saddle.gait.walking', 'Walking') : t('saddle.gait.trotting', 'Trotting');
 }
 /** @param {number|null|undefined} speed */
 export const saddleSpeedText = (speed) => (Number.isFinite(speed) ? `${Math.round(Math.max(0, /** @type {number} */ (speed)) * 3.6)} km/h` : '');
@@ -37,7 +37,7 @@ export const saddleSpeedText = (speed) => (Number.isFinite(speed) ? `${Math.roun
 /** @param {any} s */
 export function saddleTitle(s) {
   if (s.mode === 'Cart') return `Driving the ${s.wagonName || 'wagon'}`;
-  return s.name ? `Riding ${s.name}` : 'Riding';
+  return s.name ? `Riding ${s.name}` : t('saddle.title.riding', 'Riding');
 }
 
 const pct = (share) => `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
@@ -51,9 +51,9 @@ export function saddleMeters(s) {
   if (h) {
     if (h.breath != null) {
       const low = h.winded || h.breath < SADDLE_BREATH_LOW || h.hungerKey === 'starving';
-      out.push({ key: 'breath', label: 'Breath', share: h.breath, text: h.winded ? 'Winded' : pct(h.breath), tone: low ? 'low' : 'ok' });
+      out.push({ key: 'breath', label: 'Breath', share: h.breath, text: h.winded ? t('saddle.meter.winded', 'Winded') : pct(h.breath), tone: low ? 'low' : 'ok' });
     }
-    out.push({ key: 'hunger', label: h.team > 1 ? 'Team' : 'Hunger', text: h.hungerKey === 'fed' && h.fedHours > 0 ? `Fed ${fedText(h.fedHours)}` : h.hunger, tone: hungerTone(h) });
+    out.push({ key: 'hunger', label: h.team > 1 ? t('saddle.meter.team', 'Team') : t('saddle.meter.hunger', 'Hunger'), text: h.hungerKey === 'fed' && h.fedHours > 0 ? `Fed ${fedText(h.fedHours)}` : h.hunger, tone: hungerTone(h) });
     const span = h.next ? h.next.at - (h.tierAt ?? 0) : 0;
     const share = h.next ? (span > 0 ? (h.bond - (h.tierAt ?? 0)) / span : 0) : 1;
     out.push({ key: 'bond', label: 'Bond', share: Math.max(0, Math.min(1, share)), text: h.tier, tone: 'bond', title: h.next ? `${Math.floor(h.bond)} of ${h.next.at} to ${h.next.name}` : `${h.tier}: the bond is complete` });
@@ -74,18 +74,18 @@ export function saddleButtons(s) {
   const out = [];
   const h = s.horse;
   if (h) {
-    const why = !s.near ? 'Your horse is not here' : h.full ? 'Full. It will not eat yet' : '';
-    out.push({ act: 'feed', label: `Feed oats (${s.oats | 0})`, disabled: !(s.oats > 0) || !!why, why: why || (s.oats > 0 ? '' : 'No oats. Stables sell them') });
+    const why = !s.near ? t('saddle.why.horseAway', 'Your horse is not here') : h.full ? t('saddle.why.full', 'Full. It will not eat yet') : '';
+    out.push({ act: 'feed', label: `Feed oats (${s.oats | 0})`, disabled: !(s.oats > 0) || !!why, why: why || (s.oats > 0 ? '' : t('saddle.why.noOats', 'No oats. Stables sell them')) });
     if (s.apples > 0) out.push({ act: 'treat', label: `Apple (${s.apples | 0})`, disabled: !!why, why });
   }
   if (s.wagon && s.wagon.kitWorks) {
-    const why = !(s.kits > 0) ? 'No repair kit. Wagon Yards sell them' : !s.wagonNear ? 'The wagon is out of reach' : '';
+    const why = !(s.kits > 0) ? t('saddle.why.noKit', 'No repair kit. Wagon Yards sell them') : !s.wagonNear ? t('saddle.why.wagonFar', 'The wagon is out of reach') : '';
     out.push({ act: 'kit', label: `Repair kit (${s.kits | 0})`, disabled: !!why, why });
   }
-  if (s.cargo != null) out.push({ act: 'cargo', label: 'Cargo', disabled: !s.cargo, why: s.cargo ? '' : 'The wagon is out of reach' });
+  if (s.cargo != null) out.push({ act: 'cargo', label: 'Cargo', disabled: !s.cargo, why: s.cargo ? '' : t('saddle.why.wagonFar', 'The wagon is out of reach') });
   out.push({ act: 'stable', label: 'Stable' });
   if (s.view) out.push({ act: 'view', label: 'View', action: SADDLE_ACTIONS.view });
-  out.push({ act: 'dismount', label: s.mode === 'Cart' ? 'Climb down' : 'Dismount', action: s.hcc ? SADDLE_ACTIONS.mount : null });
+  out.push({ act: 'dismount', label: s.mode === 'Cart' ? t('saddle.act.climbDown', 'Climb down') : t('saddle.act.dismount', 'Dismount'), action: s.hcc ? SADDLE_ACTIONS.mount : null });
   return out;
 }
 
@@ -95,8 +95,8 @@ export function saddleButtons(s) {
  */
 export function saddleHint(s, state = {}) {
   const h = s.horse, w = s.wagon;
-  if (h?.winded) return 'Winded. Ease off and let it breathe';
-  if (h?.hungerKey === 'starving') return s.mode === 'Horse' ? 'Starving. It will not gallop until it eats' : 'Starving. Feed your horse';
+  if (h?.winded) return t('saddle.hint.winded', 'Winded. Ease off and let it breathe');
+  if (h?.hungerKey === 'starving') return s.mode === 'Horse' ? t('saddle.hint.starvingGallop', 'Starving. It will not gallop until it eats') : t('saddle.hint.starving', 'Starving. Feed your horse');
   if (failingSlows(w)) return `The ${w.name.toLowerCase()} is failing. Mend it to restore its pace`;
   if (state.touch) return '';
   const parts = [];

@@ -46,7 +46,7 @@ export function timeLeftText(expiresAt, nowS) {
   const s = Math.max(0, (Number(expiresAt) || 0) - nowS);
   if (s >= 86400) { const d = Math.floor(s / 86400); return `${d} day${d === 1 ? '' : 's'} left`; }
   if (s >= 3600) { const h = Math.floor(s / 3600); return `${h} hour${h === 1 ? '' : 's'} left`; }
-  return 'under an hour left';
+  return t('notice.window.underHour', 'under an hour left');
 }
 export const snippetOf = (body, lines = 4) => String(body ?? '').split('\n').filter((l) => l.trim()).slice(0, lines).join('\n');
 
@@ -100,7 +100,7 @@ export function chapterGuide() {
 export function noticeCards({ town, rumour = [], bountyLine = false, gate = null, sd = null, board = null, seenAt = null }) {
   const cards = [];
   const lines = (rumour ?? []).map((l) => String(l ?? '').trim()).filter(Boolean);
-  if (lines.length) cards.push({ key: 'rumour', seal: 'town', subject: `News of ${town.name || 'the town'}`, body: lines.join('\n') });
+  if (lines.length) cards.push({ key: 'rumour', seal: 'town', subject: t('notice.window.newsOf', 'News of {town}', { town: town.name || 'the town' }), body: lines.join('\n') });
   if (bountyLine) cards.push({ key: 'bounty', seal: 'bounty', subject: 'Bounties', body: BOUNTY_BOARD_LINE });
   if (gate) cards.push({ key: 'gate', seal: 'server', subject: gate.subject, body: gate.body });
   if (sd) cards.push({ key: 'sd', seal: 'server', subject: sd.subject, body: sd.body });
@@ -306,7 +306,7 @@ export function mountNoticeBoard(host, deps) {
     const notes = board?.notes?.length ?? 0;
     const gnotes = gboard?.notes?.length ?? 0;
     const sub = tab === 'guilds'
-      ? (gboard ? `${gnotes} note${gnotes === 1 ? '' : 's'} on ${gboard.guild?.name ?? 'your company'}'s board · yours up: ${gme().live} of ${gme().max}` : (gbusy ? BOARD_WORDS.reading : ''))
+      ? (gboard ? `${gnotes} note${gnotes === 1 ? '' : 's'} on ${gboard.guild?.name ?? t('notice.window.yourCompanyLower', 'your company')}'s board · yours up: ${gme().live} of ${gme().max}` : (gbusy ? BOARD_WORDS.reading : ''))
       : board
         ? `${notes} note${notes === 1 ? '' : 's'} pinned here${me().canPin ? ` · yours up: ${me().live} of ${me().max}` : ''}`
         : (busy ? BOARD_WORDS.reading : '');
@@ -321,14 +321,14 @@ export function mountNoticeBoard(host, deps) {
       return [head, tabsNode()];
     }
     if (tab === 'guilds') {
-      if (view === 'board' && gboard && gme().canPin && gme().live < gme().max) acts.append(button('primary notice-pinbtn', 'Pin a note for the company', () => { view = 'gpin'; word = null; render(); }));
-      acts.append(button('notice-close', view === 'board' ? 'Close' : 'Back', back));
+      if (view === 'board' && gboard && gme().canPin && gme().live < gme().max) acts.append(button('primary notice-pinbtn', t('notice.window.pinCompany', 'Pin a note for the company'), () => { view = 'gpin'; word = null; render(); }));
+      acts.append(button('notice-close', view === 'board' ? t('notice.window.close', 'Close') : t('notice.window.back', 'Back'), back));
       head.append(title, acts);
       return [head, tabsNode()];
     }
-    if (view === 'board' && me().canPin && me().live < me().max) acts.append(button('primary notice-pinbtn', 'Pin a note', () => { view = 'pin'; word = null; render(); }));
-    if (view === 'board' && me().developer) acts.append(button('notice-noticebtn', 'Post a notice', () => { view = 'notice'; word = null; render(); }));
-    acts.append(button('notice-close', view === 'board' ? 'Close' : 'Back', back));
+    if (view === 'board' && me().canPin && me().live < me().max) acts.append(button('primary notice-pinbtn', t('notice.window.pin', 'Pin a note'), () => { view = 'pin'; word = null; render(); }));
+    if (view === 'board' && me().developer) acts.append(button('notice-noticebtn', t('notice.window.postNotice', 'Post a notice'), () => { view = 'notice'; word = null; render(); }));
+    acts.append(button('notice-close', view === 'board' ? t('notice.window.close', 'Close') : t('notice.window.back', 'Back'), back));
     head.append(title, acts);
     return [head, tabsNode()];
   }
@@ -340,7 +340,7 @@ export function mountNoticeBoard(host, deps) {
   };
   function tabsNode() {
     const tabs = el('nav', 'notice-tabs');
-    const shown = guildOnly ? [['guilds', 'Company notes']] : traderOnly ? [['vendors', 'Trader']]
+    const shown = guildOnly ? [['guilds', t('notice.window.companyNotes', 'Company notes')]] : traderOnly ? [['vendors', 'Trader']]
       : [['notices', 'Notices'], ...(workShown() ? [['work', 'Work']] : []), ...(marketShown() ? [['market', 'Market']] : []), ...(vendorTab ? [['vendors', 'Vendors']] : []), ...(guildsShown() ? [['guilds', 'Companies']] : []), ...(seatShown() ? [['seat', 'Seat']] : [])];
     if (!shown.some(([id]) => id === tab)) tab = shown[0][0];
     for (const [id, label] of shown) {
@@ -404,7 +404,7 @@ export function mountNoticeBoard(host, deps) {
     const m = own ? (writs?.merit ?? []).find((x) => x.faction === w.faction) : null;
     const earns = meritEarnsOf(m);
     li.append(el('p', 'writ-pay', `Pays ${w.pay.toLocaleString('en-US')} Imperial Argents, ${w.renown.toLocaleString('en-US')} Renown${own && earns ? `, standing and Merit with the ${poster}` : poster ? ` and standing with the ${poster}` : ''}`));
-    li.append(el('p', 'writ-left', w.state === 'mine' ? 'Taken by you' : w.state === 'taken' ? 'Filled by another' : timeLeftText(w.expiresAt, nowS())));
+    li.append(el('p', 'writ-left', w.state === 'mine' ? t('notice.window.takenByYou', 'Taken by you') : w.state === 'taken' ? t('notice.window.filledByOther', 'Filled by another') : timeLeftText(w.expiresAt, nowS())));
     const held = work.book.held(w.material);
     const walled = w.state === 'open' && held < w.qty ? Number(work.book.walled?.(w.material)) || 0 : 0;
     const walledSaid = walled > 0 ? writWalledText(walled, work.countName(w.material, walled)) : null;
@@ -413,11 +413,11 @@ export function mountNoticeBoard(host, deps) {
       const full = writsFull();
       const b = button('primary notice-take', 'Take', () => takeWrit(w));
       b.disabled = busy || workBusy || held < w.qty || full;
-      if (held < w.qty) b.title = walledSaid ?? (work.book.carrying?.() ? 'Not enough in your Stores, Materials Bag and pack together' : 'Not enough in your Stores');
-      else if (full) b.title = 'You have filled today\'s writs';
+      if (held < w.qty) b.title = walledSaid ?? (work.book.carrying?.() ? t('notice.window.shortAll', 'Not enough in your Stores, Materials Bag and pack together') : t('notice.window.shortStores', 'Not enough in your Stores'));
+      else if (full) b.title = t('notice.window.filledToday', 'You have filled today\'s writs');
       take.append(b);
     }
-    take.append(el('span', null, `${held.toLocaleString('en-US')} ${work.book.carrying?.() ? 'held' : 'in your Stores'}`));
+    take.append(el('span', null, `${held.toLocaleString('en-US')} ${work.book.carrying?.() ? t('notice.window.held', 'held') : t('notice.window.inStores', 'in your Stores')}`));
     li.append(take);
     if (walledSaid) li.append(el('p', 'writ-walled', walledSaid));
     li.append(el('span', 'notice-seal', ''));
@@ -425,7 +425,7 @@ export function mountNoticeBoard(host, deps) {
   }
 
   const writsFull = () => (work.book.state.writs?.today ?? 0) >= (work.book.state.writs?.max ?? 3);
-  function writKindText(w) { return w.kind === 'member' ? 'Your chapter writ' : isChapterWrit(w.kind) ? 'Chapter writ' : 'Court writ'; }
+  function writKindText(w) { return w.kind === 'member' ? t('notice.window.writMember', 'Your chapter writ') : isChapterWrit(w.kind) ? t('notice.window.writChapter', 'Chapter writ') : t('notice.window.writCourt', 'Court writ'); }
   function writEntry(w) {
     const chapter = isChapterWrit(w.kind);
     const name = work.countName(w.material, 2), open = w.state === 'open';
@@ -484,7 +484,7 @@ export function mountNoticeBoard(host, deps) {
   /** @param {any} c */
   function chapterCard(c) {
     const card = el('section', 'notice-panel notice-chapter-card');
-    card.append(el('h3', null, `${hallPosterName(c.faction) ?? 'Company'} - ${chapterBandOf(c.strength).name}`));
+    card.append(el('h3', null, `${hallPosterName(c.faction) ?? t('notice.window.company', 'Company')} - ${chapterBandOf(c.strength).name}`));
     card.append(el('p', 'notice-chapter', `${chapterLineOf(c)}.`));
     const merit = (writs?.merit ?? []).find((m) => m.faction === c.faction);
     const band = chapterBandEffectsLine(c.strength, c.faction, { shut: !!chapterSeasonOf(c)?.shut });
@@ -493,14 +493,14 @@ export function mountNoticeBoard(host, deps) {
     const focusLine = chapterFocusLineOf(c.faction, c.focus);
     if (focusLine) card.append(el('p', 'notice-chapter notice-focus', focusLine));
     if (c.master && c.focuses?.length && work.setFocus) {
-      const row = el('p', 'notice-chapter notice-focus-pick', 'Your chapter\'s Focus this week: ');
+      const row = el('p', 'notice-chapter notice-focus-pick', t('notice.window.focusPick', 'Your chapter\'s Focus this week: '));
       for (const f of c.focuses) row.append(button(f === c.focus ? 'on' : '', f, () => setFocus(c.faction, f)));
       card.append(row);
     }
     for (const line of chapterSeasonLines(c.faction, work.region, c)) card.append(el('p', 'notice-chapter notice-season', line));
     const choices = work.back && merit ? chapterBackChoices(c.faction, work.region, c) : [];
     if (choices.length) {
-      const row = el('p', 'notice-chapter notice-back-pick', c.event === 'schism' ? 'Back a side: ' : 'Name who follows: ');
+      const row = el('p', 'notice-chapter notice-back-pick', c.event === 'schism' ? t('notice.window.backSide', 'Back a side: ') : t('notice.window.nameFollower', 'Name who follows: '));
       for (const ch of choices) row.append(button(ch.side === c.backed ? 'on' : '', ch.label, () => backSide(c, ch.side)));
       card.append(row);
     }
@@ -509,7 +509,7 @@ export function mountNoticeBoard(host, deps) {
     const bidLine = work.patron ? chapterPatronBidLine(c.patronBid) : null;
     if (bidLine) {
       card.append(el('p', 'notice-chapter notice-patron', bidLine));
-      const row = el('p', 'notice-chapter notice-patron-pick', c.patronBid.marks > 0 ? 'Raise the bid to: ' : 'Bid for it: ');
+      const row = el('p', 'notice-chapter notice-patron-pick', c.patronBid.marks > 0 ? t('notice.window.raiseBid', 'Raise the bid to: ') : t('notice.window.bidFor', 'Bid for it: '));
       for (const m of chapterPatronBidsOf(c.patronBid)) row.append(button('', `${m.toLocaleString('en-US')} Imperial Argents`, () => bidPatron(c, m)));
       card.append(row);
     }
@@ -526,7 +526,7 @@ export function mountNoticeBoard(host, deps) {
     if (busy || workBusy || !work.back) return;
     busy = true; render();
     const r = await work.back(c.faction, side);
-    const said = r?.ok ? { ok: true, text: chapterBackedLine(c.faction, work.region, c, side) ?? 'Done.' } : { ok: false, text: accountRefusalText(r?.error) };
+    const said = r?.ok ? { ok: true, text: chapterBackedLine(c.faction, work.region, c, side) ?? t('notice.window.done', 'Done.') } : { ok: false, text: accountRefusalText(r?.error) };
     if (!alive) { work.sayLate?.(said.text); return; }
     busy = false;
     word = said;
@@ -541,7 +541,7 @@ export function mountNoticeBoard(host, deps) {
     if (busy || workBusy || !work.patron) return;
     busy = true; render();
     const r = await work.patron(c.faction, marks);
-    const said = r?.ok ? { ok: true, text: chapterPatronBidSaid(c.faction, r.data?.season ?? c.patronBid?.season, marks) ?? 'Bid made.' } : { ok: false, text: accountRefusalText(r?.error) };
+    const said = r?.ok ? { ok: true, text: chapterPatronBidSaid(c.faction, r.data?.season ?? c.patronBid?.season, marks) ?? t('notice.window.bidMade', 'Bid made.') } : { ok: false, text: accountRefusalText(r?.error) };
     if (!alive) { work.sayLate?.(said.text); return; }
     busy = false;
     word = said;
@@ -552,7 +552,7 @@ export function mountNoticeBoard(host, deps) {
     if (busy || workBusy || !work.setFocus) return;
     busy = true; render();
     const r = await work.setFocus(faction, focus);
-    const said = r?.ok ? { ok: true, text: chapterFocusLineOf(faction, focus) ?? 'Focus set.' } : { ok: false, text: accountRefusalText(r?.error) };
+    const said = r?.ok ? { ok: true, text: chapterFocusLineOf(faction, focus) ?? t('notice.window.focusSet', 'Focus set.') } : { ok: false, text: accountRefusalText(r?.error) };
     if (!alive) { work.sayLate?.(said.text); return; }
     busy = false;
     word = said;
@@ -579,7 +579,7 @@ export function mountNoticeBoard(host, deps) {
   function workBody() {
     const body = el('div', 'notice-cork');
     const today = writs?.today ?? { filled: work.book.state.writs?.today ?? 0, max: work.book.state.writs?.max ?? 3 };
-    body.append(el('p', 'notice-worktoday', `Writs today: ${today.filled} of ${today.max}${writsStale ? '. The list may be out of date' : ''}`));
+    body.append(el('p', 'notice-worktoday', `Writs today: ${today.filled} of ${today.max}${writsStale ? t('notice.window.writsStale', '. The list may be out of date') : ''}`));
     const crafts = work.crafts ? (writs?.crafts?.writs ?? []).filter((w) => !deps.craftKinds || deps.craftKinds.includes(w.kind)) : [];
     if (crafts.length) {
       body.append(sectionHead(t('notice.craftWrit.head', 'Crafting writs: {filled, number} of {max, number} today', { filled: writs.crafts.today.filled, max: writs.crafts.today.max })));
@@ -598,7 +598,7 @@ export function mountNoticeBoard(host, deps) {
       if (!writs && writsError) {
         const shut = writsError === 'prof-closed' || writsError === 'no-session' || writsError === 'auth';
         const li = el('li', 'notice-empty', shut ? BOARD_WORDS.writsShut : BOARD_WORDS.writsSlow);
-        if (!shut) li.append(button('notice-retry', 'Try again', () => loadWrits(true)));
+        if (!shut) li.append(button('notice-retry', t('notice.window.retry', 'Try again'), () => loadWrits(true)));
         return [li];
       }
       const sifting = sift.kind !== 'all' || !!sift.find.trim() || sift.fill;
@@ -671,7 +671,7 @@ export function mountNoticeBoard(host, deps) {
     if (!board && !busy && error) {
       grid.append(el('li', 'notice-empty', error === 'board-closed' || error === 'no-session' || error === 'auth' ? BOARD_WORDS.closed : BOARD_WORDS.slow));
     }
-    else if (board && !notes.length) grid.append(el('li', 'notice-empty', `${BOARD_WORDS.noNotes}${me().canPin ? ' Pin the first.' : ''}`));
+    else if (board && !notes.length) grid.append(el('li', 'notice-empty', `${BOARD_WORDS.noNotes}${me().canPin ? t('notice.window.pinFirst', ' Pin the first.') : ''}`));
     body.append(grid);
     return body;
   }
@@ -706,20 +706,20 @@ export function mountNoticeBoard(host, deps) {
     const head = el('h3', 'notice-section');
     const img = g ? bannerImg(g.heraldry, 30) : null;
     if (img) head.append(img);
-    head.append(el('span', null, g ? `<${g.tag}> ${g.name} (members only)` : 'Your company'));
+    head.append(el('span', null, g ? `<${g.tag}> ${g.name} (members only)` : t('notice.window.yourCompany', 'Your company')));
     body.append(head);
     const grid = el('ul', 'notice-grid');
     grid.setAttribute('role', 'list');
     const notes = gboard?.notes ?? [];
     for (const n of notes) grid.append(cardNode({ key: `gnote:${n.id}`, seal: 'guild', subject: n.subject, body: n.body, from: n.from, at: n.at, expiresAt: n.expiresAt, gnote: n }));
-    if (gbusy && !gboard) grid.append(el('li', 'notice-empty', 'Reading your company\'s board...'));
+    if (gbusy && !gboard) grid.append(el('li', 'notice-empty', t('notice.window.readingGuild', 'Reading your company\'s board...')));
     else if (!gboard && gerror) {
       const shut = gerror === 'board-closed' || gerror === 'no-session' || gerror === 'auth';
       const li = el('li', 'notice-empty', gerror === 'no-guild' ? GUILD_BOARD_EMPTY['no-guild'] : shut ? GUILD_BOARD_EMPTY.shut : GUILD_BOARD_EMPTY.slow);
-      if (!shut && gerror !== 'no-guild') li.append(button('notice-retry', 'Try again', () => loadGuild(true)));
+      if (!shut && gerror !== 'no-guild') li.append(button('notice-retry', t('notice.window.retry', 'Try again'), () => loadGuild(true)));
       grid.append(li);
     }
-    else if (gboard && !notes.length) grid.append(el('li', 'notice-empty', GUILD_BOARD_EMPTY.none(g?.name ?? 'your company')));
+    else if (gboard && !notes.length) grid.append(el('li', 'notice-empty', GUILD_BOARD_EMPTY.none(g?.name ?? t('notice.window.yourCompanyLower', 'your company'))));
     body.append(grid);
     if (!guildOnly) {
       const posters = recruitPosters(board);
@@ -738,10 +738,10 @@ export function mountNoticeBoard(host, deps) {
     const body = el('div', 'notice-cork');
     const form = el('form', 'notice-form');
     const subject = /** @type {HTMLInputElement} */ (el('input', 'notice-input'));
-    subject.maxLength = NOTE_SUBJECT_MAX; subject.value = d.subject; subject.placeholder = 'What is it about?';
+    subject.maxLength = NOTE_SUBJECT_MAX; subject.value = d.subject; subject.placeholder = t('notice.window.subjectHint', 'What is it about?');
     subject.setAttribute('data-focus', 'gsubject');
     const text = /** @type {HTMLTextAreaElement} */ (el('textarea', 'notice-textarea'));
-    text.maxLength = NOTE_BODY_MAX; text.value = d.body; text.rows = 7; text.placeholder = 'Your note';
+    text.maxLength = NOTE_BODY_MAX; text.value = d.body; text.rows = 7; text.placeholder = t('notice.window.noteHint', 'Your note');
     text.setAttribute('data-focus', 'gbody');
     const counted = el('span', 'notice-count', `${d.body.length} / ${NOTE_BODY_MAX}`);
     subject.oninput = () => { d.subject = subject.value; };
@@ -749,10 +749,10 @@ export function mountNoticeBoard(host, deps) {
     const days = /** @type {HTMLSelectElement} */ (el('select', 'notice-select'));
     for (const n of NOTE_DAYS) { const o = /** @type {HTMLOptionElement} */ (el('option', null, `${n} day${n === 1 ? '' : 's'}`)); o.value = String(n); if (n === d.days) o.selected = true; days.append(o); }
     days.onchange = () => { d.days = Number(days.value); };
-    form.append(field('Subject', subject), field('Note', text, counted), field('Keep it up for', days));
-    form.append(el('p', 'notice-tip', `Only members of ${gboard?.guild?.name ?? 'your company'} can read it.`));
+    form.append(field('Subject', subject), field('Note', text, counted), field(t('notice.window.keepFor', 'Keep it up for'), days));
+    form.append(el('p', 'notice-tip', t('notice.window.membersOnly', 'Only members of {guild} can read it.', { guild: gboard?.guild?.name ?? 'your company' })));
     const acts = el('div', 'notice-acts');
-    acts.append(button('primary notice-dopin', gbusy ? 'Pinning...' : 'Pin it', () => {
+    acts.append(button('primary notice-dopin', gbusy ? t('notice.window.pinning', 'Pinning...') : t('notice.window.pinIt', 'Pin it'), () => {
       gact(() => deps.book.pinGuild(character(), { subject: d.subject, body: d.body, days: d.days }))
         .then(() => { if (word?.ok) { d.subject = ''; d.body = ''; } });
     }));
@@ -790,9 +790,9 @@ export function mountNoticeBoard(host, deps) {
       acts.append(take);
     }
     if (n && n.button && !n.mine && deps.answer) {
-      const b = button('primary notice-answer', NOTE_BUTTON_LABEL[n.button] ?? 'Answer', () => {
+      const b = button('primary notice-answer', NOTE_BUTTON_LABEL[n.button] ?? t('notice.window.answer', 'Answer'), () => {
         if (n.button === 'commission') {
-          if (!commissionsOpen()) { word = { ok: false, text: 'Commissions are not open to you here.' }; render(); return; }
+          if (!commissionsOpen()) { word = { ok: false, text: t('notice.window.noCommissions', 'Commissions are not open to you here.') }; render(); return; }
           workMore.openCommission(n.from);
           tab = 'work'; view = 'board'; reading = null; word = null;
           openWork();
@@ -803,17 +803,17 @@ export function mountNoticeBoard(host, deps) {
         if (r && r.ok === false) { word = { ok: false, text: r.text ?? '' }; render(); }
       });
       if (!me().canPin) { b.disabled = true; b.title = BOARD_WORDS.guestAnswer; }
-      else if (n.button === 'commission' && !commissionsOpen()) { b.disabled = true; b.setAttribute('title', 'Commissions are not open to you here'); }
+      else if (n.button === 'commission' && !commissionsOpen()) { b.disabled = true; b.setAttribute('title', t('notice.window.noCommissionsTitle', 'Commissions are not open to you here')); }
       acts.append(b);
     }
-    if (n?.mine) acts.append(button('notice-takedown', 'Take it down', () => act(() => deps.book.takeDown(map, n.id))));
+    if (n?.mine) acts.append(button('notice-takedown', t('notice.window.takeDown', 'Take it down'), () => act(() => deps.book.takeDown(map, n.id))));
     if (n && !n.mine && me().canPin) acts.append(button('notice-report', 'Report', () => act(() => deps.book.report(map, n.id))));
     if (n && me().moderator) {
       if (n.hidden) acts.append(button('notice-restore', 'Restore', () => act(() => deps.book.modRestore(map, n.id))));
       acts.append(button('notice-remove', 'Remove', () => act(() => deps.book.modRemove(map, n.id))));
     }
-    if (c.notice && me().developer) acts.append(button('notice-remove', 'Take the notice down', () => act(() => deps.book.noticeRemove(map, c.notice.id))));
-    if (c.gnote && (c.gnote.mine || gme().keeper)) acts.append(button('notice-takedown', 'Take it down', () => gact(() => deps.book.takeDownGuild(character(), c.gnote.id))));
+    if (c.notice && me().developer) acts.append(button('notice-remove', t('notice.window.takeNoticeDown', 'Take the notice down'), () => act(() => deps.book.noticeRemove(map, c.notice.id))));
+    if (c.gnote && (c.gnote.mine || gme().keeper)) acts.append(button('notice-takedown', t('notice.window.takeDown', 'Take it down'), () => gact(() => deps.book.takeDownGuild(character(), c.gnote.id))));
     card.append(acts);
     body.append(card);
     return body;
@@ -830,9 +830,9 @@ export function mountNoticeBoard(host, deps) {
     const body = el('div', 'notice-cork');
     const form = el('form', 'notice-form');
     const subject = /** @type {HTMLInputElement} */ (el('input', 'notice-input'));
-    subject.maxLength = NOTE_SUBJECT_MAX; subject.value = draft.subject; subject.placeholder = 'What is it about?';
+    subject.maxLength = NOTE_SUBJECT_MAX; subject.value = draft.subject; subject.placeholder = t('notice.window.subjectHint', 'What is it about?');
     const text = /** @type {HTMLTextAreaElement} */ (el('textarea', 'notice-textarea'));
-    text.maxLength = NOTE_BODY_MAX; text.value = draft.body; text.rows = 7; text.placeholder = 'Your note';
+    text.maxLength = NOTE_BODY_MAX; text.value = draft.body; text.rows = 7; text.placeholder = t('notice.window.noteHint', 'Your note');
     const counted = el('span', 'notice-count', `${draft.body.length} / ${NOTE_BODY_MAX}`);
     subject.oninput = () => { draft.subject = subject.value; };
     text.oninput = () => { draft.body = text.value; counted.textContent = `${text.value.length} / ${NOTE_BODY_MAX}${text.value.split('\n').length > NOTE_LINES_MAX ? `, at most ${NOTE_LINES_MAX} lines` : ''}`; };
@@ -840,12 +840,12 @@ export function mountNoticeBoard(host, deps) {
     for (const d of NOTE_DAYS) { const o = /** @type {HTMLOptionElement} */ (el('option', null, `${d} day${d === 1 ? '' : 's'}`)); o.value = String(d); if (d === draft.days) o.selected = true; days.append(o); }
     days.onchange = () => { draft.days = Number(days.value); };
     const btn = /** @type {HTMLSelectElement} */ (el('select', 'notice-select'));
-    for (const k of ['', ...NOTE_BUTTONS]) { const o = /** @type {HTMLOptionElement} */ (el('option', null, k ? NOTE_BUTTON_LABEL[k] : 'None')); o.value = k; if (k === draft.button) o.selected = true; btn.append(o); }
+    for (const k of ['', ...NOTE_BUTTONS]) { const o = /** @type {HTMLOptionElement} */ (el('option', null, k ? NOTE_BUTTON_LABEL[k] : t('notice.window.none', 'None'))); o.value = k; if (k === draft.button) o.selected = true; btn.append(o); }
     btn.onchange = () => { draft.button = btn.value; };
-    form.append(field('Subject', subject), field('Note', text, counted), field('Keep it up for', days), field('Answer button', btn));
+    form.append(field('Subject', subject), field('Note', text, counted), field(t('notice.window.keepFor', 'Keep it up for'), days), field(t('notice.window.answerButton', 'Answer button'), btn));
     form.append(el('p', 'notice-tip', BOARD_WORDS.pinTip));
     const acts = el('div', 'notice-acts');
-    const pin = button('primary notice-dopin', busy ? 'Pinning...' : 'Pin it', () => {
+    const pin = button('primary notice-dopin', busy ? t('notice.window.pinning', 'Pinning...') : t('notice.window.pinIt', 'Pin it'), () => {
       act(() => deps.book.pin(map, { subject: draft.subject, body: draft.body, days: draft.days, button: draft.button || null, character: deps.character?.() ?? null }))
         .then(() => { if (word?.ok) { draft.subject = ''; draft.body = ''; draft.button = ''; } });
     });
@@ -872,7 +872,7 @@ export function mountNoticeBoard(host, deps) {
     form.append(field('Subject', subject), field('Notice', text), field(`Days (1 to ${NOTICE_DAYS_MAX})`, days));
     form.append(el('p', 'notice-tip', BOARD_WORDS.noticeTip));
     const acts = el('div', 'notice-acts');
-    acts.append(button('primary notice-dopost', 'Post on every board', () => {
+    acts.append(button('primary notice-dopost', t('notice.window.postEvery', 'Post on every board'), () => {
       act(() => deps.book.notice(map, { ...noticeDraft })).then(() => { if (word?.ok) { noticeDraft.subject = ''; noticeDraft.body = ''; } });
     }));
     form.onsubmit = (e) => { e.preventDefault(); };

@@ -3,6 +3,7 @@ import { CROMWARK_ON, CROMWARK_BORDER_CSS } from '../world/wild/cromwark.js';
 import { courtRuns, courtPosts } from '../world/wild/cromwarkCourts.js';
 import { wildEdgeChains } from '../world/wildZone.js';
 import { smoothContour } from './wildZoneMap.js';
+import { t } from './textManager.js';
 
 export const FOG_RES = 6;
 export const FOG_FEATHER_PX = 2.5;
@@ -171,7 +172,7 @@ export function paintCourtPosts(ctx, view, posts, { paperW = Infinity, paperH = 
   ctx.restore();
 }
 
-export function paintWildRemains(ctx, view, marks, { pulse = 0, label = 'Your remains' } = {}) {
+export function paintWildRemains(ctx, view, marks, { pulse = 0, label = t('map.wild.yourRemains', 'Your remains') } = {}) {
   if (!marks?.length || !view) return;
   ctx.save();
   ctx.font = "600 11px 'Cormorant', Georgia, serif";

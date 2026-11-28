@@ -5,6 +5,7 @@ import { accountRefusalText } from '../net/accountClient.js';
 import { vendorStatsNode, injectVendorStatsCss } from './vendorTab.js';
 import { isStolen, stolenTag } from '../justice/stolenGoods.js';
 import { pictureNode } from './menuGlyphs.js';
+import { t } from './textManager.js';
 
 export const VENDOR_PAGE_SECTIONS = Object.freeze([Object.freeze(['vendor', 'Vendor'])]);
 export const VENDOR_PAGE_FRESH_MS = 30_000;
@@ -16,7 +17,7 @@ export const VENDOR_PAGE_TEXT = Object.freeze({
   noMatch: 'No trader\'s goods match that search.',
   cold: 'The counting-house is not answering. Your traders can\'t be checked right now.',
   reading: 'Asking after your traders...',
-  takings: (g) => (g > 0 ? `Takings waiting: ${goldText(g)}` : 'No takings waiting.'),
+  takings: (g) => (g > 0 ? `Takings waiting: ${goldText(g)}` : t('vendor.page.noTakings', 'No takings waiting.')),
   look: 'Click a piece to see its stats.',
   stays: `A piece stays with a trader for ${Math.round(VENDOR_LISTING_S / 86_400)} days, then comes back to you.`,
 });
@@ -88,8 +89,8 @@ export function drawVendorPage(detail, rerender, kit) {
     b.onclick = (e) => { e?.stopPropagation?.(); onPress(); };
     return b;
   };
-  const nameOf = (it) => safe(() => p.nameOf(it), 'a piece') || 'a piece';
-  const townOf = (map) => safe(() => p.townOf(map), 'a town') || 'a town';
+  const nameOf = (it) => safe(() => p.nameOf(it), t('vendor.page.aPiece', 'a piece')) || t('vendor.page.aPiece', 'a piece');
+  const townOf = (map) => safe(() => p.townOf(map), t('vendor.page.aTown', 'a town')) || t('vendor.page.aTown', 'a town');
   const named = (item) => {
     const n = el('b', null, nameOf(item));
     const pic = pictureNode(safe(() => p.picture?.(item, rerender), null), el, 'vendor-pic');
@@ -113,7 +114,7 @@ export function drawVendorPage(detail, rerender, kit) {
     row.classList?.add?.('vendor-look');
     if (open) row.classList?.add?.('on');
     const name = row.querySelector?.('b');
-    if (name) { name.setAttribute?.('role', 'button'); name.setAttribute?.('aria-expanded', open ? 'true' : 'false'); name.title = open ? 'Hide its stats' : 'Show its stats'; }
+    if (name) { name.setAttribute?.('role', 'button'); name.setAttribute?.('aria-expanded', open ? 'true' : 'false'); name.title = open ? t('vendor.page.hideStats', 'Hide its stats') : t('vendor.page.showStats', 'Show its stats'); }
     row.onclick = (e) => { if (e?.target?.closest?.('button')) return; _st.picked = open ? null : key; rerender(); };
     if (open) {
       let stats = null;
@@ -143,7 +144,7 @@ export function drawVendorPage(detail, rerender, kit) {
 
   if (_st.word?.text) detail.append(el('p', `vendor-word${_st.word.ok ? '' : ' bad'}`, _st.word.text));
 
-  detail.append(divider('Your traders'));
+  detail.append(divider(t('vendor.page.yourTraders', 'Your traders')));
   const mine = _st.mine;
   if (!mine) detail.append(el('p', 'px-note', _st.mineErr ? (_st.mineErr === 'offline' || _st.mineErr === 'server' ? VENDOR_PAGE_TEXT.cold : accountRefusalText(_st.mineErr)) : VENDOR_PAGE_TEXT.reading));
   else {
@@ -155,17 +156,17 @@ export function drawVendorPage(detail, rerender, kit) {
     }
     const takings = el('div', 'vendor-takings');
     takings.append(el('span', 'vendor-line', VENDOR_PAGE_TEXT.takings(Number(mine.gold) || 0)));
-    if (Number(mine.gold) > 0) takings.append(btn('vendor-collect', 'Collect here', () => act(() => p.collectGold())));
+    if (Number(mine.gold) > 0) takings.append(btn('vendor-collect', t('vendor.page.collectHere', 'Collect here'), () => act(() => p.collectGold())));
     detail.append(takings);
 
-    detail.append(divider('For sale'));
+    detail.append(divider(t('vendor.page.forSale', 'For sale')));
     const stock = mine.stock ?? [];
     if (!stock.length) detail.append(el('p', 'px-note', traders.length ? VENDOR_PAGE_TEXT.noStock : ''));
     const grid = el('div', 'vendor-rows');
     for (const l of stock) {
       const row = el('div', 'vendor-row');
       row.append(named(l.item), el('span', 'vendor-meta', `${wearText(wearOf(l.item)) ?? 'whole'} · ${goldText(l.price)} · ${townOf(l.vendor?.map)} · ${leftText(l.expiresAt)}`),
-        btn('vendor-take', 'Take back', () => act(() => p.take(l))));
+        btn('vendor-take', t('vendor.page.takeBack', 'Take back'), () => act(() => p.take(l))));
       lookable(row, `s:${l.id}`, l.item);
       grid.append(row);
     }
@@ -188,16 +189,16 @@ export function drawVendorPage(detail, rerender, kit) {
     detail.append(sg);
   }
 
-  detail.append(divider('Find traders'));
+  detail.append(divider(t('vendor.page.findTraders', 'Find traders')));
   const wp = safe(() => p.waypoint0(), null);
   if (wp) {
     const line = el('div', 'vendor-waypoint');
-    line.append(el('span', 'vendor-line', `Waypoint: ${wp.owner || 'a trader'}'s house in ${wp.town || townOf(wp.map)}`), btn('vendor-clear', 'Clear waypoint', () => { p.clearWaypoint(); rerender(); }));
+    line.append(el('span', 'vendor-line', `Waypoint: ${wp.owner || t('vendor.page.aTrader', 'a trader')}'s house in ${wp.town || townOf(wp.map)}`), btn('vendor-clear', t('vendor.page.clearWaypoint', 'Clear waypoint'), () => { p.clearWaypoint(); rerender(); }));
     detail.append(line);
   }
   const head = el('div', 'prof-storehead');
   const search = el('input', 'prof-search');
-  search.type = 'search'; search.placeholder = 'Search items, owners, towns'; search.value = _st.query;
+  search.type = 'search'; search.placeholder = t('vendor.page.searchHint', 'Search items, owners, towns'); search.value = _st.query;
   search.setAttribute?.('data-focus', 'vendor-search');
   search.oninput = () => { _st.query = search.value; _st.picked = null; rerender(); };
   const region = el('select', 'prof-sort');
@@ -214,7 +215,7 @@ export function drawVendorPage(detail, rerender, kit) {
   head.append(search, region);
   detail.append(head, el('p', 'vendor-sum', VENDOR_PAGE_TEXT.look));
   const found = _st.foundFor === _st.region ? _st.found : null;
-  if (!found) { detail.append(el('p', 'px-note', 'Asking after the traders...')); return; }
+  if (!found) { detail.append(el('p', 'px-note', t('vendor.page.askingTraders', 'Asking after the traders...'))); return; }
   if (found.error && !(found.rows ?? []).length) { detail.append(el('p', 'px-note', found.error === 'offline' || found.error === 'server' ? VENDOR_PAGE_TEXT.cold : accountRefusalText(found.error))); return; }
   const rows = /** @type {any[]} */ (vendorSearch(found.rows ?? [], _st.query, { nameOf, townOf }));
   if (!rows.length) { detail.append(el('p', 'px-note', (found.rows ?? []).length ? VENDOR_PAGE_TEXT.noMatch : VENDOR_PAGE_TEXT.noneFound)); return; }
@@ -223,9 +224,9 @@ export function drawVendorPage(detail, rerender, kit) {
   for (const r of rows) {
     const row = el('div', 'vendor-row');
     const set = wpKey === `${r.map}:${r.buildingKey}`;
-    row.append(named(r.item), el('span', 'vendor-meta', `${goldText(r.price)} · ${r.owner ?? 'someone'}'s house, ${townOf(r.map)}${r.mine ? ' · yours' : ''}${isStolen(r.item) ? ` · ${stolenTag()}` : ''}`),
-      set ? btn('vendor-clear', 'Clear waypoint', () => { p.clearWaypoint(); rerender(); })
-        : btn('vendor-wp', 'Set waypoint', () => { p.waypoint(r); rerender(); }));
+    row.append(named(r.item), el('span', 'vendor-meta', `${goldText(r.price)} · ${r.owner ?? 'someone'}'s house, ${townOf(r.map)}${r.mine ? t('vendor.page.yours', ' · yours') : ''}${isStolen(r.item) ? ` · ${stolenTag()}` : ''}`),
+      set ? btn('vendor-clear', t('vendor.page.clearWaypoint', 'Clear waypoint'), () => { p.clearWaypoint(); rerender(); })
+        : btn('vendor-wp', t('vendor.page.setWaypoint', 'Set waypoint'), () => { p.waypoint(r); rerender(); }));
     lookable(row, `f:${r.id}`, r.item);
     fg.append(row);
   }

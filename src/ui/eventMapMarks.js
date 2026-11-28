@@ -1,6 +1,7 @@
 // @ts-check
 import { raidActive, raidKey, raidTypeName } from '../worldEvents/raidingParties.js';
 import { MAP_WIDTH, MAP_HEIGHT } from '../formats/woodsFile.js';
+import { t } from './textManager.js';
 
 const BAY = Object.freeze({ width: MAP_WIDTH, height: MAP_HEIGHT });
 
@@ -31,7 +32,7 @@ export function raidMapMarks(raids, nowMinutes, { regionName = () => '', localTi
   const out = [];
   for (const r of raids ?? []) {
     if (!r || !raidActive(r, nowMinutes) || !Number.isInteger(r.px) || !Number.isInteger(r.py)) continue;
-    const town = String(r.locationName ?? '') || 'A town';
+    const town = String(r.locationName ?? '') || t('raid.mark.townFallback', 'A town');
     const region = String(regionName(r.regionIndex) ?? '');
     const lines = [region ? `${town}, ${region}` : town, `${raidPartyWord(r.type)} attacking`];
     const led = typeof relay === 'function' ? relay(raidKey(r)) : null;

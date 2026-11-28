@@ -3,6 +3,7 @@ import { swallowBrowserKey } from './input.js';
 import { openTouchEntry } from './touch.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 import { noticeShown } from './enhancedNotice.js';
+import { t } from './textManager.js';
 
 export function quietRenderer(renderer) {
   const noop = () => undefined;
@@ -100,7 +101,7 @@ function blockNode(doc, b, acts, canvases) {
       const grid = el(doc, 'div', `port-tiles${b.list ? ' list' : ''} port-scroll`);
       grid.dataset.scrollKey = b.key ?? b.title ?? 'tiles';
       if (b.maxHeight) grid.style.maxHeight = `${b.maxHeight}px`;
-      if (!b.items.length) grid.append(el(doc, 'p', 'port-empty', b.empty ?? 'Nothing here.'));
+      if (!b.items.length) grid.append(el(doc, 'p', 'port-empty', b.empty ?? t('port.empty.nothing', 'Nothing here.')));
       for (const t of b.items) grid.append(tileNode(doc, { ...t, showLabel: b.list || t.showLabel }, acts));
       n.append(grid);
       return n;
@@ -111,7 +112,7 @@ function blockNode(doc, b, acts, canvases) {
       const list = el(doc, 'div', 'port-rows port-scroll');
       list.dataset.scrollKey = b.key ?? b.title ?? 'rows';
       if (b.maxHeight) list.style.maxHeight = `${b.maxHeight}px`;
-      if (!b.items.length) list.append(el(doc, 'p', 'port-empty', b.empty ?? 'Nothing here.'));
+      if (!b.items.length) list.append(el(doc, 'p', 'port-empty', b.empty ?? t('port.empty.nothing', 'Nothing here.')));
       for (const r of b.items) {
         const row = el(doc, r.act && !r.disabled ? 'button' : 'div', `port-row${r.on ? ' on' : ''}${r.muted ? ' muted' : ''}`);
         if (row.tagName === 'BUTTON') { row.type = 'button'; row.tabIndex = -1; row.dataset.a = String(acts.push(r.act) - 1); }

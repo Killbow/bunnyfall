@@ -50,20 +50,20 @@ export function helmPadPrompts(h, { glass = [], passenger = false } = {}) {
   const trims = h.manualTrim && h.hasSails;
   if (glass.length || passenger) return glassHelmPrompts(h, glass, trims, passenger);
   const rows = [
-    [[PAD_CODE.up], h.squareToggle ? 'Sails (hold: square sails)' : 'Sails'],
-    [[PAD_CODE.down], 'Lanterns (hold: leave the helm)'],
+    [[PAD_CODE.up], h.squareToggle ? t('helm.pad.sailsSquare', 'Sails (hold: square sails)') : t('helm.pad.sails', 'Sails')],
+    [[PAD_CODE.down], t('helm.pad.lanterns', 'Lanterns (hold: leave the helm)')],
   ];
-  if (h.timeDial === false) { if (trims) rows.push([[PAD_CODE.left, PAD_CODE.right], 'Trim (hold)']); }
-  else rows.push([[PAD_CODE.left, PAD_CODE.right], trims ? 'Slower / faster (hold: trim)' : 'Slower / faster (hold left: normal time)']);
+  if (h.timeDial === false) { if (trims) rows.push([[PAD_CODE.left, PAD_CODE.right], t('helm.pad.trimHold', 'Trim (hold)')]); }
+  else rows.push([[PAD_CODE.left, PAD_CODE.right], trims ? t('helm.pad.dialTrim', 'Slower / faster (hold: trim)') : t('helm.pad.dialNormal', 'Slower / faster (hold left: normal time)')]);
   return rows;
 }
 function glassHelmPrompts(h, glass, trims, passenger = false) {
   const dial = h.timeDial !== false;
   const own = {
-    up: { tap: 'Sails', hold: h.squareToggle ? 'square sails' : null },
-    down: { tap: 'Lanterns', hold: 'leave the helm' },
-    left: { tap: dial ? 'Slower' : null, hold: trims ? 'trim' : dial ? 'normal time' : null },
-    right: { tap: dial ? 'Faster' : null, hold: trims ? 'trim' : null },
+    up: { tap: 'Sails', hold: h.squareToggle ? t('helm.pad.squareSails', 'square sails') : null },
+    down: { tap: 'Lanterns', hold: t('helm.pad.leaveHelm', 'leave the helm') },
+    left: { tap: dial ? t('helm.pad.slower', 'Slower') : null, hold: trims ? 'trim' : dial ? t('helm.pad.normalTime', 'normal time') : null },
+    right: { tap: dial ? t('helm.pad.faster', 'Faster') : null, hold: trims ? 'trim' : null },
   };
   if (passenger) { own.up = { tap: null, hold: null }; own.down.tap = null; if (trims) own.left.hold = own.right.hold = null; }
   for (const { dir, kind } of glass) if (own[dir]) own[dir][kind] = 'spyglass';
@@ -80,13 +80,13 @@ function glassHelmPrompts(h, glass, trims, passenger = false) {
 export function helmButtons(h) {
   if (!h) return [];
   const out = [];
-  if (h.hasSails) out.push({ act: 'sails', label: h.sailsUp ? 'Stow sails' : 'Raise sails', kind: 'tap', action: A.sail });
-  if (h.squareToggle) out.push({ act: 'square', label: h.squareUp ? 'Stow square sails' : 'Raise square sails', kind: 'tap', action: A.sail, withHeld: A.trimModifier });
+  if (h.hasSails) out.push({ act: 'sails', label: h.sailsUp ? t('helm.btn.stowSails', 'Stow sails') : t('helm.btn.raiseSails', 'Raise sails'), kind: 'tap', action: A.sail });
+  if (h.squareToggle) out.push({ act: 'square', label: h.squareUp ? t('helm.btn.stowSquare', 'Stow square sails') : t('helm.btn.raiseSquare', 'Raise square sails'), kind: 'tap', action: A.sail, withHeld: A.trimModifier });
   if (h.manualTrim && h.hasSails) {
-    out.push({ act: 'trimLeft', label: '◀ Trim', kind: 'hold', action: A.trimLeft }, { act: 'trimRight', label: 'Trim ▶', kind: 'hold', action: A.trimRight });
-    if (h.hasSquare && !h.squareOnly) out.push({ act: 'squareLeft', label: '◀ Square', kind: 'hold', action: A.trimLeft, withHeld: A.trimModifier }, { act: 'squareRight', label: 'Square ▶', kind: 'hold', action: A.trimRight, withHeld: A.trimModifier });
+    out.push({ act: 'trimLeft', label: t('helm.btn.trimLeft', '◀ Trim'), kind: 'hold', action: A.trimLeft }, { act: 'trimRight', label: t('helm.btn.trimRight', 'Trim ▶'), kind: 'hold', action: A.trimRight });
+    if (h.hasSquare && !h.squareOnly) out.push({ act: 'squareLeft', label: t('helm.btn.squareLeft', '◀ Square'), kind: 'hold', action: A.trimLeft, withHeld: A.trimModifier }, { act: 'squareRight', label: t('helm.btn.squareRight', 'Square ▶'), kind: 'hold', action: A.trimRight, withHeld: A.trimModifier });
   }
-  out.push({ act: 'light', label: h.light ? 'Douse lanterns' : 'Light lanterns', kind: 'tap', action: A.light });
+  out.push({ act: 'light', label: h.light ? t('helm.btn.douse', 'Douse lanterns') : t('helm.btn.light', 'Light lanterns'), kind: 'tap', action: A.light });
   out.push(...dialButtons(h));
   if (h.orders) out.push({ act: 'orders', label: 'Orders', kind: 'hook' });
   if (h.cargo) out.push({ act: 'cargo', label: 'Hold', kind: 'hook' });
@@ -95,7 +95,7 @@ export function helmButtons(h) {
   out.push(leaveButton());
   return out;
 }
-const leaveButton = () => ({ act: 'leave', label: 'Leave the helm', kind: 'tap', action: A.disembark });
+const leaveButton = () => ({ act: 'leave', label: t('helm.btn.leave', 'Leave the helm'), kind: 'tap', action: A.disembark });
 /** @param {{ timeDial?: boolean, timeScale?: number, timeScaleIndex?: number, timeScaleMax?: number }} h */
 function dialButtons(h) {
   if (h.timeDial === false) return [];
@@ -268,7 +268,7 @@ function paintHelm(doc, parts, last, state, hooks, holds) {
   if (last.scale !== scale) { last.scale = scale; parts.root.style.setProperty?.('--hud-scale', scale); }
   const rootClass = `helmpanel${state.touch ? ' touch' : ''}${aboard ? ' aboard' : ''}`;
   if (last.rootClass !== rootClass) { last.rootClass = rootClass; parts.root.className = rootClass; }
-  const title = h ? `At the helm: ${HULL_NAMES[h.hull] ?? 'Boat'}` : aboard.passage ? passengerTitle(aboard.passage) : `Aboard ${aboard.owner ? `${aboard.owner}'s` : "another player's"} ${HULL_NAMES[aboard.hull] ?? 'boat'}`;
+  const title = h ? `At the helm: ${HULL_NAMES[h.hull] ?? t('helm.hull.boat', 'Boat')}` : aboard.passage ? passengerTitle(aboard.passage) : `Aboard ${aboard.owner ? `${aboard.owner}'s` : t('helm.anotherPlayers', "another player's")} ${HULL_NAMES[aboard.hull] ?? 'boat'}`;
   if (last.title !== title) { last.title = title; parts.name.textContent = title; }
   const speed = h ? helmSpeedText(h.way) : '';
   if (last.speed !== speed) { last.speed = speed; parts.speed.textContent = speed; }
@@ -319,7 +319,7 @@ export function helmHint(h, state = {}) {
   }
   if (state.touch) return '';
   const keys = (label, ...as) => { const ks = [...new Set(as.map(key).filter(Boolean))]; return ks.length ? `${label} ${ks.join(' ')}` : ''; };
-  const parts = [keys(h.hasSails ? 'Oars & sails' : 'Oars', 'MoveForwards', 'MoveBackwards', A.more, A.less), keys('Steer', 'MoveLeft', 'MoveRight', 'TurnLeft', 'TurnRight')];
+  const parts = [keys(h.hasSails ? t('helm.keys.oarsSails', 'Oars & sails') : t('helm.keys.oars', 'Oars'), 'MoveForwards', 'MoveBackwards', A.more, A.less), keys('Steer', 'MoveLeft', 'MoveRight', 'TurnLeft', 'TurnRight')];
   if (!state.mouseFree) parts.push(`Free the mouse (${state.freeKey || 'Y'}) to use these`);
   return parts.filter(Boolean).join(' · ');
 }

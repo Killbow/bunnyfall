@@ -757,7 +757,7 @@ function profileMark() {
 
 function supportMarks() {
   const nav = el('nav', 'px-support');
-  nav.setAttribute('aria-label', 'Support');
+  nav.setAttribute('aria-label', t('menu.support.navLabel', 'Support'));
   for (const ask of SUPPORT_ASKS) {
     const a = el('a', `px-supportlink px-support-${ask.id}`);
     a.href = ask.url; a.target = '_blank'; a.rel = 'noopener';
@@ -1282,7 +1282,7 @@ function paintOptionsBody(body, { pause = false } = {}) {
         found += nodes.length;
       }
     }
-    if (!found) body.append(empty('No matches'));
+    if (!found) body.append(empty(t('menu.settings.noMatches', 'No matches')));
     return;
   }
   const tab = CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[0];
@@ -1290,7 +1290,7 @@ function paintOptionsBody(body, { pause = false } = {}) {
   const { sections, fold } = tabSections(tab, ctx);
   if (sections.length >= 3 && !pause) {
     const strip = el('nav', 'sec-jump');
-    strip.setAttribute('aria-label', 'Sections');
+    strip.setAttribute('aria-label', t('menu.sections.navLabel', 'Sections'));
     for (const { s } of sections) {
       const b = el('button', 'sec-jumpbtn', s.title);
       b.type = 'button';
@@ -1305,8 +1305,8 @@ function paintOptionsBody(body, { pause = false } = {}) {
     if (many) body.append(sectionHead(tab, s, n));
     body.append(...nodes);
   }
-  if (!sections.length) body.append(empty(optFilter === 'changed' ? 'Nothing changed' : 'Nothing here'));
-  if (pause) body.append(el('p', 'meta opt-note', 'More options in the main menu\u2019s Settings.'));
+  if (!sections.length) body.append(empty(optFilter === 'changed' ? t('menu.settings.nothingChanged', 'Nothing changed') : t('menu.settings.nothingHere', 'Nothing here')));
+  if (pause) body.append(el('p', 'meta opt-note', t('menu.settings.moreInMain', 'More options in the main menu\u2019s Settings.')));
   if (!pause) {
     for (const [tier, title, blurb] of TIER_GROUPS) {
       const ks = fold.filter((k) => tierOf(k) === tier);
@@ -1328,8 +1328,8 @@ function optionsToolbar(body, { pause = false } = {}) {
   const search = el('input', 'opt-search');
   search.type = 'search';
   search.id = 'opt-search';
-  search.placeholder = 'Search settings';
-  search.setAttribute('aria-label', 'Search settings');
+  search.placeholder = t('menu.settings.searchPlaceholder', 'Search settings');
+  search.setAttribute('aria-label', t('menu.settings.searchPlaceholder', 'Search settings'));
   search.value = optQuery;
   search.oninput = () => {
     discardControlsStaging();
@@ -1500,11 +1500,11 @@ export function applyGraphicsPreset(p) {
 function overhaulsLinkRow() {
   const row = el('div', 'row opt-link');
   const main = el('div', 'row-main');
-  main.append(el('div', 'row-name', 'Overhauls'));
-  main.append(el('div', 'row-note', 'Overhauls for the world, its sounds and the interface, such as Vanilla Enhanced, are on the Overhauls page.'));
+  main.append(el('div', 'row-name', t('menu.overhauls.linkName', 'Overhauls')));
+  main.append(el('div', 'row-note', t('menu.overhauls.linkNote', 'Overhauls for the world, its sounds and the interface, such as Vanilla Enhanced, are on the Overhauls page.')));
   row.append(main);
   const ctl = el('div', 'ctl');
-  const b = el('button', 'act rowact', 'Open');
+  const b = el('button', 'act rowact', t('menu.overhauls.open', 'Open'));
   b.type = 'button';
   b.onclick = () => go('overhauls');
   ctl.append(b);
@@ -1882,7 +1882,7 @@ function mapScaleRow() {
   const row = el('div', 'row');
   row.dataset.opt = 'mapScale'; row.dataset.pref = 'mapScale';
   const main = el('div', 'row-main');
-  main.append(el('div', 'row-name', 'Map text and icons'), el('div', 'row-note', 'The world, town and dungeon maps. Auto grows them on screens taller than 1080p.'));
+  main.append(el('div', 'row-name', t('menu.settings.mapScaleName', 'Map text and icons')), el('div', 'row-note', t('menu.settings.mapScaleNote', 'The world, town and dungeon maps. Auto grows them on screens taller than 1080p.')));
   row.append(main);
   const ctl = el('div', 'ctl');
   const h = () => globalThis.innerHeight || 0;
@@ -2007,7 +2007,7 @@ function portRowsAudio() {
   main.onclick = step;
   row.append(main);
   const ctl = el('div', 'ctl');
-  const b = el('button', 'act rowact', cur || 'Off');
+  const b = el('button', 'act rowact', cur || t('menu.settings.off', 'Off'));
   b.onclick = step;
   if (!can) b.disabled = true;
   ctl.append(b, el('span', `tier ${can ? 'live' : 'unavailable'}`));
@@ -2064,8 +2064,8 @@ function volumeRow(key, name, note) {
 
 function portRowsControls() {
   const out = [];
-  out.push(prefRow('padCursorAssist', 'Controller cursor assist',
-    'Eases the controller\u2019s menu cursor onto buttons.'));
+  out.push(prefRow('padCursorAssist', t('menu.settings.padCursorAssist', 'Controller cursor assist'),
+    t('menu.settings.padCursorAssistNote', 'Eases the controller\u2019s menu cursor onto buttons.')));
   if (!isTouchDevice()) return out;
   const times = (v) => `${v.toFixed(2)}\u00d7`;
   out.push(stepRow('touchLookSensitivity', t('menu.touch.look', 'Look sensitivity'),
@@ -2122,7 +2122,7 @@ function portRowsInterface({ pause = false } = {}) {
   if (!pause) { const packRow = translationPackRow(); if (packRow) out.push(packRow); }
   out.push(hudScaleRow());
   out.push(mapScaleRow());
-  out.push(prefRow('standingAll', 'Every faction\'s standing',
+  out.push(prefRow('standingAll', t('menu.settings.standingAll', 'Every faction\'s standing'),
     'Show your reputation with every guild, temple, knightly order, kingdom, coven, vampire clan and Daedric Prince on the character sheet\'s Standing page, including ones you don\'t belong to.'));   // EVERY-STANDING
   if (isEnhanced()) out.push(...hudLayoutRows());
   {
@@ -2225,8 +2225,8 @@ function spellVisualRows() {
   });
 }
 function techniqueMotionRow() {
-  const row = choiceRow('techniqueMotion', 'Technique camera motion',
-    'How much a weapon technique shakes and tilts the view and dips your hands. On the Enhanced skin, it also sets how far your hands dip when you gather.',
+  const row = choiceRow('techniqueMotion', t('menu.settings.techniqueMotion', 'Technique camera motion'),
+    t('menu.settings.techniqueMotionNote', 'How much a weapon technique shakes and tilts the view and dips your hands. On the Enhanced skin, it also sets how far your hands dip when you gather.'),
     [[1, 'Full'], [0.75, '75%'], [0.5, 'Half'], [0.25, 'Low'], [0, 'Off']]);
   if (row?.dataset) { row.dataset.opt = 'techniqueMotion'; row.dataset.pref = 'techniqueMotion'; }
   return row;
@@ -2313,7 +2313,7 @@ export function morrowindCard({ count = morrowindDataCount(), armState = fpArm.s
 
 function paperdollGraphicsCard() {
   const c = el('div', 'card');
-  c.append(el('h3', null, 'Character display'));
+  c.append(el('h3', null, t('menu.paperdoll.display', 'Character display')));
   c.append(el('p', 'meta', t('menu.paperdoll.blurb', 'How characters are drawn in third person.')));
   c.append(choiceRow('Graphics.PlayerBody', t('menu.paperdoll.player', 'Your character'),
     t('menu.paperdoll.playerNote', 'Choose whether third-person view shows your front-and-back paperdoll or an eight-direction animated sprite.'),
@@ -2943,15 +2943,15 @@ let fontPickShut = false;
 function systemFontRow(redraw) {
   const row = el('div', 'look-colours look-fontrow');
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'Your font');
-  row.append(el('span', 'look-colours-label', 'Font name'));
+  row.setAttribute('aria-label', t('menu.font.group', 'Your font'));
+  row.append(el('span', 'look-colours-label', t('menu.font.name', 'Font name')));
   const input = document.createElement('input');
   input.className = 'look-fontname';
   input.type = 'text';
   input.spellcheck = false;
-  input.placeholder = 'e.g. Verdana';
+  input.placeholder = t('menu.font.example', 'e.g. Verdana');
   input.value = textFontSystem();
-  input.setAttribute('aria-label', 'Installed font name');
+  input.setAttribute('aria-label', t('menu.font.installedName', 'Installed font name'));
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-expanded', 'false');
@@ -3014,12 +3014,12 @@ function systemFontRow(redraw) {
   input.onclick = (e) => { e.stopPropagation(); if (pick.hidden && fontFamiliesSeen?.length) paint(); };
   row.append(input);
   if (canListFonts()) {
-    const b = el('button', 'look-colour', fontFamiliesSeen?.length ? fontsPickBelow(fontFamiliesSeen.length) : 'List my fonts');
+    const b = el('button', 'look-colour', fontFamiliesSeen?.length ? fontsPickBelow(fontFamiliesSeen.length) : t('menu.font.list', 'List my fonts'));
     b.type = 'button';
     b.onclick = async (e) => {
       e.stopPropagation();
       if (!fontFamiliesSeen?.length) fontFamiliesSeen = await installedFamilies();
-      b.textContent = fontFamiliesSeen.length ? fontsPickBelow(fontFamiliesSeen.length) : 'No font list. Type the name';
+      b.textContent = fontFamiliesSeen.length ? fontsPickBelow(fontFamiliesSeen.length) : t('menu.font.noList', 'No font list. Type the name');
       input.focus();
       paint();
     };
@@ -3843,9 +3843,9 @@ function statsCharacter(detail, m) {
     if (house.word) detail.append(el('p', 'px-note', house.word));
   }
   if (m.arena) {
-    detail.append(pxDivider('The Arena'));
+    detail.append(pxDivider(t('menu.px.arena', 'The Arena')));
     const a = el('div', 'px-statgrid');
-    for (const [label, v] of [['Title', m.arena.title ?? 'None yet'], ['Record', m.arena.record], ...(m.arena.banner ? [['Banner', m.arena.banner]] : [])]) {
+    for (const [label, v] of [['Title', m.arena.title ?? t('menu.px.noTitle', 'None yet')], ['Record', m.arena.record], ...(m.arena.banner ? [['Banner', m.arena.banner]] : [])]) {
       const r = el('div', 'px-stat');
       r.append(el('span', 'k', label), el('span', 'v', v));
       a.append(r);

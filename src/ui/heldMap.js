@@ -1405,7 +1405,7 @@ export class HeldMapWindow {
       b.tabIndex = -1;
       b.onpointerdown = (e) => e.preventDefault?.();
       b.dataset.filter = g.filter;
-      b.title = `${on ? 'Hide' : 'Show'} ${g.label.toLowerCase()}`;
+      b.title = `${on ? t('heldMap.filter.hide', 'Hide') : t('heldMap.filter.show', 'Show')} ${g.label.toLowerCase()}`;
       b.setAttribute?.('aria-pressed', on ? 'true' : 'false');
       b.onclick = () => this._toggleFilter(g.filter);
       const kinds = el('div', 'hmkeykinds');
@@ -1470,7 +1470,7 @@ export class HeldMapWindow {
     {
       const row = el('div', 'hmkeyrow');
       const head = el('span', 'hmkeywho', WAYPOINT_TEXT.title);
-      head.title = 'Right-click the map to add a waypoint, or a flag to rename it';
+      head.title = t('heldMap.keyWaypointTip', 'Right-click the map to add a waypoint, or a flag to rename it');
       row.append(head);
       const btns = el('div', 'hmkeykinds');
       for (const k of WAYPOINT_KINDS) {
@@ -1489,7 +1489,7 @@ export class HeldMapWindow {
     }
     if (this._wildInk()) {
       const row = el('div', 'hmkeyrow hmkeywild');
-      row.append(el('span', 'hmkeywho', 'Danger'));
+      row.append(el('span', 'hmkeywho', t('heldMap.key.danger', 'Danger')));
       const kinds = el('div', 'hmkeykinds');
       const item = el('span', 'hmkeykind');
       item.title = WILD_TEXT.chipTip;
@@ -1499,10 +1499,10 @@ export class HeldMapWindow {
       paintWildKeyChip(chip.getContext?.('2d'), { dpr, size: KEY_CHIP_PX });
       item.append(chip, el('span', 'hmkeyname', WILD_TEXT.mapKey));
       kinds.append(item);
-      const open = el('button', 'act hmkeyflt on hmkeyzone', 'Zone map');
+      const open = el('button', 'act hmkeyflt on hmkeyzone', t('heldMap.zoneMapButton', 'Zone map'));
       open.type = 'button'; open.tabIndex = -1;
       open.onpointerdown = (ev) => ev.preventDefault?.();
-      open.title = 'Open the Wrothgarian Mountains map, with its four rings and their loot';
+      open.title = t('heldMap.zoneMapTip', 'Open the Wrothgarian Mountains map, with its four rings and their loot');
       open.onclick = () => { if (this._top || this._info || this._phase !== 'map') return; this._openZoneMap(); };
       kinds.append(open);
       row.append(kinds);
@@ -1750,16 +1750,16 @@ export class HeldMapWindow {
     if (bar.style) bar.style.display = tools?.length ? '' : 'none';
     if (!tools?.length) return;
     let group = null, box = null;
-    for (const t of tools) {
-      if (t.group !== group) { group = t.group; box = el('div', `hmtoolgroup hmtool-${group}`); bar.append(box); }
-      const b = el('button', `act hmtool${t.on ? ' on' : ''}`);
-      b.type = 'button'; b.tabIndex = -1; b.dataset.tool = t.id; b.title = t.title ?? t.label;
-      if (t.disabled) b.disabled = true;
-      b.innerHTML = TOOL_ICONS[t.icon] ?? '';
-      b.append(el('span', 'hmtoollabel', t.label), el('span', 'dlg-key', t.key));
-      if (group === 'floor' && t.id === 'floorUp' && status) {
+    for (const tool of tools) {
+      if (tool.group !== group) { group = tool.group; box = el('div', `hmtoolgroup hmtool-${group}`); bar.append(box); }
+      const b = el('button', `act hmtool${tool.on ? ' on' : ''}`);
+      b.type = 'button'; b.tabIndex = -1; b.dataset.tool = tool.id; b.title = tool.title ?? tool.label;
+      if (tool.disabled) b.disabled = true;
+      b.innerHTML = TOOL_ICONS[tool.icon] ?? '';
+      b.append(el('span', 'hmtoollabel', tool.label), el('span', 'dlg-key', tool.key));
+      if (group === 'floor' && tool.id === 'floorUp' && status) {
         const read = el('div', 'hmfloor');
-        if (status.all) read.append(el('span', 'hmfloornum', 'All floors'), el('span', 'hmfloorof', `${status.of} in all`));
+        if (status.all) read.append(el('span', 'hmfloornum', t('heldMap.floor.all', 'All floors')), el('span', 'hmfloorof', `${status.of} in all`));
         else read.append(el('span', 'hmfloornum', `Floor ${status.at}`), el('span', 'hmfloorof', `of ${status.of}`));
         if (status.all) { const you = status.you ?? status.at; read.append(el('span', 'hmflooryou', `you are on ${you}`)); }
         else if (status.you != null) read.append(el('span', 'hmflooryou', `you are on ${status.you}`));
@@ -1784,7 +1784,7 @@ export class HeldMapWindow {
     const shown = this._portsShown();
     b.style.display = shown ? 'inline-block' : 'none';
     b.classList.toggle('on', this.portsFilter);
-    b.textContent = this.portsFilter ? 'Ports only' : 'Ports';
+    b.textContent = this.portsFilter ? t('heldMap.portsOnly', 'Ports only') : t('heldMap.ports', 'Ports');
   }
 
   _markLocationHandler(sx, sy) {
@@ -1862,16 +1862,16 @@ export class HeldMapWindow {
         for (const c of this._info.cells) grid.append(el('span', 'hmbox-cell', c));
         box.append(grid);
       }
-      box.append(el('p', 'hmbox-hint', 'any key or click to close'));
+      box.append(el('p', 'hmbox-hint', t('heldMap.boxHint', 'any key or click to close')));
       return;
     }
     box.append(el('p', 'hmbox-row hmbox-prompt', resumePrompt(this._to?.destinationName ?? '')));
     const row = el('div', 'hmacts');
-    const yes = el('button', 'act', 'Resume');
+    const yes = el('button', 'act', t('heldMap.resume', 'Resume'));
     yes.onclick = () => this.input('KeyY');
-    const no = el('button', 'act hmghost', 'Not now');
+    const no = el('button', 'act hmghost', t('heldMap.notNow', 'Not now'));
     no.onclick = () => this.input('KeyN');
-    const forget = el('button', 'act hmghost', 'Forget it');
+    const forget = el('button', 'act hmghost', t('heldMap.forgetIt', 'Forget it'));
     forget.onclick = () => this.input('KeyF');
     row.append(yes, no, forget);
     box.append(row);
@@ -2105,7 +2105,7 @@ export class HeldMapWindow {
       const total = this.deps.gold?.() ?? 0;
       const pieces = this.deps.goldPieces?.() ?? total;
       if (total < st.trip.totalCost || pieces < st.trip.piecesCost) {
-        st.notice = 'You do not have enough gold. Taverns only accept gold pieces.';
+        st.notice = t('heldMap.tavernGoldOnly', 'You do not have enough gold. Taverns only accept gold pieces.');
         this._renderCard();
         return;
       }
@@ -2245,18 +2245,18 @@ export class HeldMapWindow {
     const search = el('div', 'hmsearch');
     const searchInput = el('input');
     searchInput.type = 'text';
-    searchInput.placeholder = 'Find a place…';
+    searchInput.placeholder = t('heldMap.findPlace', 'Find a place…');
     searchInput.maxLength = 32;
     const results = el('ul', 'hmresults');
     search.append(searchInput, results);
-    const close = el('button', 'act hmclose', 'Close');
+    const close = el('button', 'act hmclose', t('heldMap.close', 'Close'));
     close.onclick = () => { if (this._phase === 'map') this._beginClose(null); };
-    const findMe = el('button', 'act hmfindme', 'Find me');
+    const findMe = el('button', 'act hmfindme', t('heldMap.findMe', 'Find me'));
     findMe.onclick = () => { if (this._phase === 'map') this._findMe(); };
     const note = el('div', 'hmsearch hmnote');
     const noteInput = el('input');
     noteInput.type = 'text';
-    noteInput.placeholder = 'Write a note…';
+    noteInput.placeholder = t('heldMap.writeNote', 'Write a note…');
     noteInput.maxLength = NOTE_MAX_CHARACTERS;
     note.append(noteInput);
     note.style.display = 'none';
@@ -2269,7 +2269,7 @@ export class HeldMapWindow {
     const over = el('button', 'act hmover', TRAVEL_VIEW_BUTTON);
     over.onclick = () => { if (this._phase === 'map') this._openTravelView(); };
     const legend = el('div', 'hmlegend');
-    const ports = el('button', 'act hmports', 'Ports');
+    const ports = el('button', 'act hmports', t('heldMap.portsButton', 'Ports'));
     ports.onclick = () => { if (this._phase === 'map') this._togglePorts(); };
     const key = el('div', 'hmkey');
     foot.append(key, hint, band, legend, ports, over);
@@ -2681,11 +2681,11 @@ export class HeldMapWindow {
     const fee = this._panel === 'teleport' ? (this._panelState?.fee ?? null) : null;
     const feeRefused = !!(fee && !fee.canPay);
     const cardUp = !!this._selected && this._phase === 'map';
-    const cardNotice = cardUp ? ((this._panel === 'travel' && this._panelState?.notice) || (feeRefused ? 'You do not have enough gold.' : null) || this._itRefusal || null) : null;
+    const cardNotice = cardUp ? ((this._panel === 'travel' && this._panelState?.notice) || (feeRefused ? t('heldMap.noGold', 'You do not have enough gold.') : null) || this._itRefusal || null) : null;
     const onPanel = noticeHold(this, cardNotice ? [{ text: cardNotice, center: true }] : null, { hint: false });
     if (!this._selected || this._phase !== 'map') return;
     const { summary } = this._selected;
-    card.append(el('h3', 'hmname', this._selected.name || 'Unknown place'));
+    card.append(el('h3', 'hmname', this._selected.name || t('heldMap.unknownPlace', 'Unknown place')));
     card.append(el('p', 'hmmeta', this._selected.coords
       ? this._regionNameAt(Math.floor(this._selected.x), Math.floor(this._selected.y))
       : (REGION_NAMES[summary.regionIndex] ?? '')));
@@ -2697,9 +2697,9 @@ export class HeldMapWindow {
     if (this._itRefusal && !onPanel) card.append(el('p', 'hmnotice', this._itRefusal));
     if (this._panel === 'teleport') {
       if (feeRefused) {
-        if (!onPanel) card.append(el('p', 'hmprompt', 'You do not have enough gold.'));
+        if (!onPanel) card.append(el('p', 'hmprompt', t('heldMap.noGold', 'You do not have enough gold.')));
         const row = el('div', 'hmacts');
-        const ok = el('button', 'act hmghost', 'Close');
+        const ok = el('button', 'act hmghost', t('heldMap.close', 'Close'));
         ok.onclick = () => this._confirmTeleport(false);
         row.append(ok);
         card.append(row);
@@ -2707,9 +2707,9 @@ export class HeldMapWindow {
       }
       card.append(el('p', 'hmprompt', fee ? teleportCostPrompt(fee.cost) : `Teleport to ${this._selected.name}?`));
       const row = el('div', 'hmacts');
-      const yes = el('button', 'act', fee ? `Pay ${fee.cost} gold` : 'Teleport');
+      const yes = el('button', 'act', fee ? `Pay ${fee.cost} gold` : t('heldMap.teleport', 'Teleport'));
       yes.onclick = () => this._confirmTeleport(true);
-      const no = el('button', 'act hmghost', 'Not there');
+      const no = el('button', 'act hmghost', t('heldMap.notThere', 'Not there'));
       no.onclick = () => this._confirmTeleport(false);
       row.append(yes, no);
       card.append(row);
@@ -2719,17 +2719,17 @@ export class HeldMapWindow {
     if (this._panel === 'travel' && this._panelState) {
       const st = this._panelState;
       if (st.confirm) {
-        card.append(el('p', 'hmprompt', 'You are ill. Are you sure you wish to travel?'));
+        card.append(el('p', 'hmprompt', t('heldMap.illTravel', 'You are ill. Are you sure you wish to travel?')));
         const row = el('div', 'hmacts');
-        const yes = el('button', 'act', 'Travel anyway');
+        const yes = el('button', 'act', t('heldMap.travelAnyway', 'Travel anyway'));
         yes.onclick = () => this._confirmDiseased(true);
-        const no = el('button', 'act hmghost', 'Stay');
+        const no = el('button', 'act hmghost', t('heldMap.stay', 'Stay'));
         no.onclick = () => this._confirmDiseased(false);
         row.append(yes, no);
         card.append(row);
         return;
       }
-      if (st.it) card.append(el('p', 'hmmeta', st.it === IT_POPUP.seafarer ? 'A ship captain\u2019s passage' : 'A carriage ride'));
+      if (st.it) card.append(el('p', 'hmmeta', st.it === IT_POPUP.seafarer ? t('heldMap.passage.ship', 'A ship captain\u2019s passage') : t('heldMap.passage.carriage', 'A carriage ride')));
       const pairs = [
         ['Speed', 'speedCautious', 'Cautiously', 'Recklessly'],
         ['Passage', 'travelShip', 'By ship', 'By land'],
@@ -2749,32 +2749,32 @@ export class HeldMapWindow {
         }
         card.append(row);
       }
-      const t = st.trip;
-      if (t) {
+      const trip = st.trip;
+      if (trip) {
         const dl = el('dl', 'stats hmtrip');
         const add = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v)); };
-        if (t.walked) {
-          const hours = Math.trunc(t.walkedMinutes / 60), mins = t.walkedMinutes % 60;
+        if (trip.walked) {
+          const hours = Math.trunc(trip.walkedMinutes / 60), mins = trip.walkedMinutes % 60;
           add('Journey', toFormat(TO_TEXT.MsgTimeFormat, hours, mins).trim());
           add('Cost', TO_TEXT.MsgPlayerControlled);
           add('Purse', `${this.deps.goldPieces?.() ?? 0} gold`);
         } else {
-          add('Journey', `${t.days} ${t.days === 1 ? 'day' : 'days'}${t.online ? ' of your time' : ''}`);
-          add('Cost', `${t.totalCost} gold`);
+          add('Journey', `${trip.days} ${trip.days === 1 ? 'day' : 'days'}${trip.online ? ' of your time' : ''}`);
+          add('Cost', `${trip.totalCost} gold`);
           add('Purse', `${this.deps.goldPieces?.() ?? 0} gold`);
         }
         card.append(dl);
       }
-      if (t?.online && !t.walked) card.append(el('p', 'hmmeta', ONLINE_TRAVEL_LINE));
+      if (trip?.online && !trip.walked) card.append(el('p', 'hmmeta', ONLINE_TRAVEL_LINE));
       const _fk = this._to?.followKeyText?.();
       if (_fk && this._to?.settings?.roadsIntegration) {
         card.append(el('p', 'hmmeta', `On the road, press ${_fk} to follow it.`));
       }
       if (st.notice && !onPanel) card.append(el('p', 'hmnotice', st.notice));
       const row = el('div', 'hmacts');
-      const go = el('button', 'act', 'Begin journey');
+      const go = el('button', 'act', t('heldMap.beginJourney', 'Begin journey'));
       go.onclick = () => this._begin();
-      const cancel = el('button', 'act hmghost', 'Cancel');
+      const cancel = el('button', 'act hmghost', t('heldMap.cancel', 'Cancel'));
       cancel.onclick = () => this._closePanel();
       row.append(go, cancel);
       card.append(row);
@@ -2783,7 +2783,7 @@ export class HeldMapWindow {
 
     const row = el('div', 'hmacts');
     const armed = this.teleportationTravel;
-    const travel = el('button', 'act', armed ? 'Teleport here' : 'Travel here');
+    const travel = el('button', 'act', armed ? t('heldMap.teleportHere', 'Teleport here') : t('heldMap.travelHere', 'Travel here'));
     travel.onclick = () => this._openPanel(armed ? 'teleport' : 'travel');
     row.append(travel);
     card.append(row);

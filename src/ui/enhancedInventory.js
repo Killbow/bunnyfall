@@ -284,7 +284,7 @@ export function linePicture(line, { box, onReady = null, snap = true } = /** @ty
  */
 export function localPrimaryAct(item, entity = null) {
   if (!item) return null;
-  if (isEquipped(item)) return { kind: 'takeOff', label: 'Take off' };
+  if (isEquipped(item)) return { kind: 'takeOff', label: t('inventory.act.takeOff', 'Take off') };
   if (isLightSource(item)) {
     return entity?.lightSource === item
       ? { kind: 'douse', label: 'Douse' }
@@ -324,7 +324,7 @@ export function useResultAction(r, { openBook = null, openSpellbook = null, plac
     repaint: r.kind === 'variant', closesWindow: !!r.closesWindow };
   if (r.text) out.text = r.text;
   else if (r.textId) { out.textId = r.textId; if (r.macros) out.macros = r.macros; }
-  else if (r.pending) out.text = USE_PENDING[r.kind] ?? 'Nothing happens.';
+  else if (r.pending) out.text = USE_PENDING[r.kind] ?? t('inventory.act.nothingHappens', 'Nothing happens.');
   if (r.enchanted && !r.text && !r.textId) out.text = USE_PENDING.enchanted;
   return out;
 }
@@ -479,7 +479,7 @@ function handIntent(item, over, source) {
   const panel = over?.closest?.('.wornrow');
   const to = panel ? HAND_OF[panel.dataset?.fam] : undefined;
   if (to == null) return null;
-  const label = to === EQUIP_SLOTS.RightHand ? 'Right hand' : 'Left hand';
+  const label = to === EQUIP_SLOTS.RightHand ? t('inventory.slot.rightHand', 'Right hand') : t('inventory.slot.leftHand', 'Left hand');
   if (source === 'worn') {
     if (item.equipSlot !== EQUIP_SLOTS.RightHand && item.equipSlot !== EQUIP_SLOTS.LeftHand) return null;
     if (item.equipSlot === to) return { kind: 'none', label: '' };
@@ -506,9 +506,9 @@ function dropOnHand(item, to) {
   render();
 }
 function beltIntent(item, over, source) {
-  if (source === 'belt') return over?.closest?.('.pack-dock') ? { kind: 'unbelt', label: 'Take off belt' } : { kind: 'none', label: '' };
+  if (source === 'belt') return over?.closest?.('.pack-dock') ? { kind: 'unbelt', label: t('inventory.act.takeOffBelt', 'Take off belt') } : { kind: 'none', label: '' };
   if (!over?.closest?.('.shelfgrp-lantern')) return null;
-  return isLanternItem(item) && item.beltLantern !== true ? { kind: 'belt', label: 'Hang at belt' } : { kind: 'nope', label: null };
+  return isLanternItem(item) && item.beltLantern !== true ? { kind: 'belt', label: t('inventory.act.hangAtBelt', 'Hang at belt') } : { kind: 'nope', label: null };
 }
 function dropIntent(item, over, fromItem, source = 'local') {
   const hot = hotbarIntent(item, over);
@@ -529,7 +529,7 @@ function dropIntent(item, over, fromItem, source = 'local') {
   }
   const onRow = over?.closest?.('.itemrow');
   const target = onRow ? rowItems.get(onRow) : null;
-  if (target && target !== fromItem) return { kind: 'reorder', label: 'Move here', item: target };
+  if (target && target !== fromItem) return { kind: 'reorder', label: t('inventory.act.moveHere', 'Move here'), item: target };
   if (over?.closest?.('.loot-win')) return stowIntent(item);
   if (over?.closest?.('.pack-win')) return { kind: 'none', label: '' };
   return stowIntent(item);
@@ -1156,7 +1156,7 @@ function dollPanel(url) {
   const wrap = el('div', 'figure-doll');
   const img = el('img');
   img.src = url;
-  img.alt = 'Your character, wearing what is equipped';
+  img.alt = t('inventory.doll.altEquipped', 'Your character, wearing what is equipped');
   img.onclick = (e) => {
     const r = img.getBoundingClientRect();
     if (!r.width || !r.height) return;
@@ -1207,16 +1207,16 @@ function equippedList() {
   dollFrame.style.gridArea = DOLL_AREA;
   if (figure) {
     figure.setAttribute('role', 'img');
-    figure.setAttribute('aria-label', 'Your character, as the Morrowind body wears it');
+    figure.setAttribute('aria-label', t('inventory.doll.ariaBody', 'Your character, as the Morrowind body wears it'));
     attachFigureTurn(figure);
     dollFrame.append(figure);
   } else if (dollUrl) {
     const img = document.createElement('img');
     img.src = dollUrl;
-    img.alt = 'Your character';
+    img.alt = t('inventory.doll.altPlain', 'Your character');
     dollFrame.append(img);
   } else {
-    dollFrame.append(el('span', 'worntile', '\u25c7'), el('span', 'wornslot', 'Avatar'));
+    dollFrame.append(el('span', 'worntile', '\u25c7'), el('span', 'wornslot', t('inventory.doll.avatar', 'Avatar')));
   }
   map.append(dollFrame);
   const plaques = el('div', 'wornplaques');
@@ -1282,10 +1282,10 @@ function wornPanel(fam, byLabel, area) {
   b.append(txt);
   if (filled.length > 1) b.append(el('span', 'worncount', String(filled.length)));
   if (part >= 0) b.append(armourBadge(deps.entity, part));
-  if (hoodUp(top.item)) b.append(el('span', 'wornhood', 'Hood'));
+  if (hoodUp(top.item)) b.append(el('span', 'wornhood', t('inventory.worn.hood', 'Hood')));
   if (lookHideable(top.item)) {
     const off = lookHiddenOf(top.item);
-    const eye = el('span', `wornhide${off ? ' off' : ''}`, off ? 'Hidden' : '\u{1F441}');
+    const eye = el('span', `wornhide${off ? ' off' : ''}`, off ? t('inventory.worn.hidden', 'Hidden') : '\u{1F441}');
     eye.title = off ? `${line.name} is hidden: worn, but nobody sees it. Click to show it.` : `Hide ${line.name}: still worn, but drawn nowhere.`;
     eye.setAttribute('role', 'button');
     for (const ty of ['pointerdown', 'mousedown', 'touchstart']) eye.addEventListener(ty, (e) => e.stopPropagation());
@@ -1404,7 +1404,7 @@ function lanternGroup(g) {
   if (!item) {
     const d = el('div', 'wornsock wornempty');
     d.dataset.lantern = '';
-    d.title = 'Lantern: drop a lantern here to hang it at your belt';
+    d.title = t('inventory.worn.lanternHint', 'Lantern: drop a lantern here to hang it at your belt');
     d.append(el('span', 'worntile', '\u25c7'));
     pair.append(d);
   } else {
@@ -1665,7 +1665,7 @@ export const LOOT_ONE_COLUMN = 8;
 function pileTabs(pile) {
   const bar = el('div', 'piletabs');
   bar.setAttribute('role', 'tablist');
-  bar.setAttribute('aria-label', 'Bodies here');
+  bar.setAttribute('aria-label', t('inventory.pile.bodies', 'Bodies here'));
   for (const b of pile.bodies) {
     const on = b.key === pile.current;
     const t = el('button', `piletab${on ? ' on' : ''}`);
@@ -1730,12 +1730,12 @@ function remoteCol() {
   const acts = el('div', 'remoteacts');
   if (hasCart(deps.items?.() ?? [])) {
     const b = el('button', `act${session.usingWagon ? ' primary' : ''}`,
-      session.usingWagon ? 'Leave wagon' : 'Wagon');
+      session.usingWagon ? t('inventory.act.leaveWagon', 'Leave wagon') : t('inventory.act.wagon', 'Wagon'));
     b.onclick = toggleWagon;
     acts.append(b);
   }
   if (bagDoorShown()) {
-    const b = el('button', `act${session.usingBag ? ' primary' : ''}`, session.usingBag ? 'Close bag' : 'Materials Bag');
+    const b = el('button', `act${session.usingBag ? ' primary' : ''}`, session.usingBag ? t('inventory.act.closeBag', 'Close bag') : t('inventory.bag.name', 'Materials Bag'));
     b.onclick = toggleBag;
     acts.append(b);
   }
@@ -1781,9 +1781,9 @@ function fillRemoteList(list, filtering = STORE_FILTER_KINDS.has(remote.kind) &&
   const shown = filtering ? filterStore(remote.items, shownFilter(), storeNameOf) : remote.items;
   if (!remote.items.length) {
     list.append(el('p', 'packempty', remote.kind === 'ground'
-      ? 'Nothing dropped here yet.'
-      : 'Empty.'));
-  } else if (!shown.length) list.append(el('p', 'packempty', 'Nothing here matches.'));
+      ? t('inventory.store.nothingDropped', 'Nothing dropped here yet.')
+      : t('inventory.store.empty', 'Empty.')));
+  } else if (!shown.length) list.append(el('p', 'packempty', t('inventory.store.noMatch', 'Nothing here matches.')));
   const v = keepList(virtualRows(list, shown, (it) => itemRow(it, 'remote'), { onAim: rowsMoved, sizes: sizesOf('remote') }));
   v.sync({ draw: false });
   if (kept) list.scrollTop = kept;
@@ -1795,7 +1795,7 @@ function storeFilterBar(list) {
   const search = el('input', 'storesearch');
   search.type = 'search';
   search.maxLength = 40;
-  search.placeholder = 'Filter by name';
+  search.placeholder = t('inventory.store.filterPlaceholder', 'Filter by name');
   search.value = storeFilter.query;
   search.setAttribute('aria-label', `Filter the ${String(remote.title).toLowerCase()} by name`);
   search.dataset.focus = 'store-filter';
@@ -1854,11 +1854,11 @@ function goldField() {
   input.inputMode = 'numeric';
   input.maxLength = 8;
   input.value = goldEntry;
-  input.setAttribute('aria-label', 'How much gold');
+  input.setAttribute('aria-label', t('inventory.gold.howMuch', 'How much gold'));
   input.oninput = () => { goldEntry = input.value; };
   input.onkeydown = (e) => { if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); goldEntry = null; render(); } };
   form.append(input);
-  const verb = GOLD_VERB[remote?.kind] ?? 'Drop';
+  const verb = GOLD_VERB[remote?.kind] ?? t('inventory.gold.drop', 'Drop');
   const acts = el('div', 'goldacts');
   const go = el('button', 'act primary goldgo', verb);
   go.type = 'submit';
@@ -1891,7 +1891,7 @@ function listCol() {
   const col = el('section', 'packcol');
   const rows = model.tabs.find((x) => x.tab === tab)?.items ?? [];
   if (!rows.length) {
-    col.append(el('p', 'packempty', 'Nothing in your pack fits this page.'));
+    col.append(el('p', 'packempty', t('inventory.pack.pageEmpty', 'Nothing in your pack fits this page.')));
   }
   keepList(virtualRows(col, rows, (it) => itemRow(it), { onAim: rowsMoved, sizes: sizesOf(`pack:${tab}`) }));
   return col;
@@ -1901,7 +1901,7 @@ function quickslotActs(item) {
   if (hotbarMode()) {
     if (!hotbarTakesItem(item)) return [];
     const at = hotbarShownSlotOf(item);
-    const b = el('button', `act qs-act${at >= 0 ? ' on' : ''}`, at >= 0 ? `Off hotbar ${at + 1}` : 'Add to hotbar');
+    const b = el('button', `act qs-act${at >= 0 ? ' on' : ''}`, at >= 0 ? `Off hotbar ${at + 1}` : t('inventory.act.addHotbar', 'Add to hotbar'));
     b.onclick = () => { notice = toggleHotbarItem(item); refresh(); render(); };
     return [b];
   }
@@ -1916,8 +1916,8 @@ function quickslotActs(item) {
     };
     return b;
   };
-  if (isQuickConsumable(item)) return [button('c1', 'Slot 1', 'Unslot 1'), button('c2', 'Slot 2', 'Unslot 2')];
-  if (canSwapTo(item)) return [button('swap', 'Swap to', 'Unset swap')];
+  if (isQuickConsumable(item)) return [button('c1', t('inventory.act.slot1', 'Slot 1'), t('inventory.act.unslot1', 'Unslot 1')), button('c2', t('inventory.act.slot2', 'Slot 2'), t('inventory.act.unslot2', 'Unslot 2'))];
+  if (canSwapTo(item)) return [button('swap', t('inventory.act.swapTo', 'Swap to'), t('inventory.act.unsetSwap', 'Unset swap'))];
   return [];
 }
 
@@ -1976,7 +1976,7 @@ function gemPicture(id, ready) {
 }
 function socketBlock(item, live, ready) {
   const name = () => itemLongName(item, { getQuest: deps.getQuest ?? null });
-  const refused = (r) => REFORGE_REFUSALS[r.reason ?? ''] ?? 'That will not set.';
+  const refused = (r) => REFORGE_REFUSALS[r.reason ?? ''] ?? t('inventory.gem.wontSet', 'That will not set.');
   const onWell = !live ? null : (at, v) => {
     if (v === SOCKET_EMPTY) {
       wellOpen = wellOpen?.item === item && wellOpen.at === at ? null : { item, at };
@@ -2050,7 +2050,7 @@ function infoCard(picked, side, ready = render, { body = false, own = true } = {
   pair('Type', line.armorType);
   pair('Hands', line.hands);
   if (illustratedUiOn() && picked.group === 'Weapons' && picked.templateIndex !== WEAPONS.Arrow) {
-    pair('Weapon skill', SKILL_NAMES[weaponSkillUsed(picked.templateIndex)]);
+    pair(t('inventory.info.weaponSkill', 'Weapon skill'), SKILL_NAMES[weaponSkillUsed(picked.templateIndex)]);
   }
   for (const t of line.survival ?? []) {
     const i = t.indexOf(': ');
@@ -2058,7 +2058,7 @@ function infoCard(picked, side, ready = render, { body = false, own = true } = {
     else pair(/^Nourishes/.test(t) ? 'Food' : /^Raw/.test(t) ? 'Raw' : /uses left/.test(t) ? 'Uses' : /of fuel$/.test(t) ? 'Fuel' : /skillet/i.test(t) ? 'Cooking' : 'Note', t);
   }
   if (line.recipe) {
-    pair('Recipe for', line.recipe.potion);
+    pair(t('inventory.info.recipeFor', 'Recipe for'), line.recipe.potion);
     pair('Ingredients', line.recipe.ingredients.join(', ') || '(none)');
   }
   pair('Weight', walletKg(own ? shownKg(picked, line) : line.weight));
@@ -2072,7 +2072,7 @@ function infoCard(picked, side, ready = render, { body = false, own = true } = {
   into.append(dl);
   if (illustrated && effects.childElementCount) {
     const columns = el('div', 'card-item-columns');
-    effects.prepend(el('h4', 'card-item-effects-title', 'Properties'));
+    effects.prepend(el('h4', 'card-item-effects-title', t('inventory.card.properties', 'Properties')));
     dl.before(columns);
     columns.append(dl, effects);
   }
@@ -2099,7 +2099,7 @@ function itemActs(picked, side, { qty = true } = {}) {
     }
     if (isLanternItem(picked)) {
       const onBelt = picked.beltLantern === true;
-      const lb = el('button', 'act', onBelt ? 'Take off belt' : 'Hang at belt');
+      const lb = el('button', 'act', onBelt ? t('inventory.act.takeOffBelt', 'Take off belt') : t('inventory.act.hangAtBelt', 'Hang at belt'));
       lb.onclick = onBelt ? () => unhangLantern(picked) : () => hangLantern(picked);
       acts.append(lb);
     }
@@ -2112,7 +2112,7 @@ function itemActs(picked, side, { qty = true } = {}) {
     }
   } else {
     const b = el('button', 'act primary',
-      remote.kind === 'reward' ? 'Take this one' : 'Take');
+      remote.kind === 'reward' ? t('inventory.act.takeThisOne', 'Take this one') : t('inventory.act.take', 'Take'));
     b.onclick = () => take(picked);
     acts.append(b);
     const max = (picked.stackCount ?? 1) > 1 ? splitMax(picked, 'take') : 0;
@@ -2120,16 +2120,16 @@ function itemActs(picked, side, { qty = true } = {}) {
   }
   const hooded = side === 'local' && line.equipped && hoodCapable(picked);
   if (hooded) {
-    const h = el('button', 'act', hoodUp(picked) ? 'Lower hood' : 'Raise hood');
+    const h = el('button', 'act', hoodUp(picked) ? t('inventory.act.lowerHood', 'Lower hood') : t('inventory.act.raiseHood', 'Raise hood'));
     h.onclick = () => hood(picked);
     acts.append(h);
   }
   if (hooded && drapeCount(picked) > 1) {
-    const d = el('button', 'act', 'Change drape');
+    const d = el('button', 'act', t('inventory.act.changeDrape', 'Change drape'));
     d.onclick = () => drape(picked);
     acts.append(d);
   }
-  const u = el('button', 'act', 'Use');
+  const u = el('button', 'act', t('inventory.act.use', 'Use'));
   if (usableItem(picked) && (!hooded || isEnchanted(picked))) {
     u.onclick = () => use(picked,
       // The live list, not the filtered model copy, because useItem consumes out of what it is handed.
@@ -2139,7 +2139,7 @@ function itemActs(picked, side, { qty = true } = {}) {
   if (side === 'local') for (const b of quickslotActs(picked)) acts.append(b);
   if (side === 'local' && lootRarityOn() && gemKindOf(picked) && !picked.questItem && gemHomes().length) {
     const open = gemTargets === picked;
-    const g = el('button', `act${open ? ' on' : ''}`, 'Set in...');
+    const g = el('button', `act${open ? ' on' : ''}`, t('inventory.act.setIn', 'Set in...'));
     g.onclick = () => { gemTargets = open ? null : picked; render(); };
     acts.append(g);
     if (open) {
@@ -2159,33 +2159,33 @@ function itemActs(picked, side, { qty = true } = {}) {
     }
   }
   if (side === 'local') {
-    const k = el('button', 'act', isLocked(picked) ? 'Unlock' : 'Lock');
+    const k = el('button', 'act', isLocked(picked) ? t('inventory.act.unlock', 'Unlock') : t('inventory.act.lock', 'Lock'));
     k.onclick = () => { toggleLocked(picked); lockLiftsJunk(picked); notice = null; render(); };
     acts.append(k);
   }
   if (side === 'local' && !line.equipped && junkable(picked)) {
-    const j = el('button', 'act', isJunk(picked) ? 'Not junk' : 'Junk');
+    const j = el('button', 'act', isJunk(picked) ? t('inventory.act.notJunk', 'Not junk') : t('inventory.act.junk', 'Junk'));
     j.onclick = () => { toggleJunk(picked); notice = null; render(); };
     acts.append(j);
   }
   if (side === 'local' && !line.equipped && dismantleStones(picked) > 0) {
-    const d = el('button', 'act', 'Dismantle');
+    const d = el('button', 'act', t('inventory.act.dismantle', 'Dismantle'));
     d.onclick = () => askDismantle(picked);
     acts.append(d);
   }
   if (side === 'local' && !line.equipped && (salvagesToMaterials(picked) || ((salvageShards(picked, deps.entity?.name) > 0 || salvageRefusal(picked, deps.entity?.name) === 'classic') && !['off', 'aetheric', 'gilded', 'artifact', 'quest', 'bound'].includes(salvageRefusal(picked, deps.entity?.name) ?? '')))) {
-    const v = el('button', 'act', 'Salvage');
+    const v = el('button', 'act', t('inventory.act.salvage', 'Salvage'));
     v.onclick = () => askSalvage(picked);
     acts.append(v);
   }
-  const info = el('button', 'act', 'Info');
+  const info = el('button', 'act', t('inventory.act.info', 'Info'));
   info.onclick = () => openInfo(picked);
   acts.append(info);
   if (deps.canPostItem?.()) {
-    const link = el('button', 'act', 'Link in chat');
+    const link = el('button', 'act', t('inventory.act.linkChat', 'Link in chat'));
     link.onclick = () => { notice = deps.linkItem?.(picked) ? LINKED_TEXT : NOT_LINKED_TEXT; render(); };
     acts.append(link);
-    const post = el('button', 'act', 'Post in chat');
+    const post = el('button', 'act', t('inventory.act.postChat', 'Post in chat'));
     post.onclick = () => { notice = deps.postItem?.(itemChatText(picked), picked) ? POSTED_TEXT : NOT_POSTED_TEXT; render(); };
     acts.append(post);
   }
@@ -2195,7 +2195,7 @@ function itemActs(picked, side, { qty = true } = {}) {
 
 export function itemInfoBoxes(item, d = deps) {
   const rows = d?.rows;
-  if (!rows) return [[{ text: 'No item description available.', center: true }]];
+  if (!rows) return [[{ text: t('inventory.info.noDescription', 'No item description available.'), center: true }]];
   const boxes = [itemInfoRows(item, rows, { name: questLetterName(item, d.getQuest ?? null) })];
   { const lore = templateLore(item); if (lore) boxes.push([{ text: lore, center: true }]); }
   { const look = lookLine(item); if (look) boxes.push([{ text: look, center: true }]); }
@@ -2223,13 +2223,13 @@ function askDismantle(item) {
   const n = dismantleStones(item);
   dismantleEl = el('div', 'inv-info inv-dismantle');
   dismantleEl.setAttribute('role', 'alertdialog');
-  dismantleEl.setAttribute('aria-label', 'Dismantle');
+  dismantleEl.setAttribute('aria-label', t('inventory.act.dismantle', 'Dismantle'));
   const card = el('div', 'card');
   const sec = el('div', 'inv-info-box');
   for (const t of dismantleAsk(name, n)) sec.append(el('p', 'center', t));
   card.append(sec);
   const acts = el('div', 'acts');
-  const yes = el('button', 'act primary', 'Dismantle');
+  const yes = el('button', 'act primary', t('inventory.act.dismantle', 'Dismantle'));
   yes.onclick = (e) => {
     e?.stopPropagation?.();
     closeDismantle();
@@ -2240,7 +2240,7 @@ function askDismantle(item) {
     refresh();
     render();
   };
-  const keep = el('button', 'act', 'Keep');
+  const keep = el('button', 'act', t('inventory.act.keep', 'Keep'));
   keep.onclick = (e) => { e?.stopPropagation?.(); closeDismantle(); };
   acts.append(pairGuard(yes), keep);
   card.append(acts);
@@ -2278,21 +2278,21 @@ function askSalvage(item) {
   const mats = salvagesToMaterials(item) ? materialsText([item]) : '';
   dismantleEl = el('div', 'inv-info inv-dismantle inv-salvage');
   dismantleEl.setAttribute('role', 'alertdialog');
-  dismantleEl.setAttribute('aria-label', 'Salvage'); dismantleEl.setAttribute('aria-modal', 'true');
+  dismantleEl.setAttribute('aria-label', t('inventory.act.salvage', 'Salvage')); dismantleEl.setAttribute('aria-modal', 'true');
   const card = el('div', 'card');
   const sec = el('div', 'inv-info-box');
   for (const t of mats ? SALVAGE_MATS_ASK(name, mats, n) : SALVAGE_ASK(name, n)) sec.append(el('p', 'center', t));
   card.append(sec);
   const row = el('div', 'acts');
-  const ok = el('button', 'act primary', 'Salvage');
+  const ok = el('button', 'act primary', t('inventory.act.salvage', 'Salvage'));
   ok.onclick = (e) => {
     e?.stopPropagation?.();
     closeDismantle();
     if (mats) {
-      notice = 'Salvaging...'; render();
+      notice = t('inventory.salvage.working', 'Salvaging...'); render();
       salvageForMaterials([item], { items: deps.items?.() ?? [] }, deps.entity?.name).then((m) => {
         if (picked === item && m.ok) picked = null;
-        notice = m.ok ? SALVAGED_MATS_LINE(name, yieldsText(m.data), m.shards) : SALVAGE_FAILED(name, m.error === 'offline' ? 'Salvage into materials needs the server.' : accountRefusalText(m.error));
+        notice = m.ok ? SALVAGED_MATS_LINE(name, yieldsText(m.data), m.shards) : SALVAGE_FAILED(name, m.error === 'offline' ? t('inventory.salvage.needsServer', 'Salvage into materials needs the server.') : accountRefusalText(m.error));
         refresh(); render();
       });
       return;
@@ -2304,7 +2304,7 @@ function askSalvage(item) {
     refresh();
     render();
   };
-  const no = el('button', 'act', 'Keep');
+  const no = el('button', 'act', t('inventory.act.keep', 'Keep'));
   no.onclick = (e) => { e?.stopPropagation?.(); closeDismantle(); };
   row.append(pairGuard(ok), no);
   card.append(row);
@@ -2429,9 +2429,9 @@ function askSalvageMany() {
       render();
       return;
     }
-    notice = 'Salvaging...'; render();
+    notice = t('inventory.salvage.working', 'Salvaging...'); render();
     salvageForMaterials(chosen, { items: pack }).then((r) => {
-      notice = r.ok ? `${BATCH_DONE(r.count, r.shards, chosen.length - r.count)}${r.data ? ` Into your Stores: ${yieldsText(r.data)}.` : ''}` : 'The salvage could not reach the server. Nothing was broken.';
+      notice = r.ok ? `${BATCH_DONE(r.count, r.shards, chosen.length - r.count)}${r.data ? ` Into your Stores: ${yieldsText(r.data)}.` : ''}` : t('inventory.salvage.noServer', 'The salvage could not reach the server. Nothing was broken.');
       refresh();
       render();
     });
@@ -2477,7 +2477,7 @@ function askTarget(act, collection) {
   });
   card.append(body);
   const acts = el('div', 'acts');
-  const keep = el('button', 'act', 'Keep');
+  const keep = el('button', 'act', t('inventory.act.keep', 'Keep'));
   keep.onclick = (e) => { e?.stopPropagation?.(); closeTarget(); };
   acts.append(keep);
   card.append(acts);
@@ -2505,7 +2505,7 @@ function openInfo(item) {
     if (tier.length) boxes.splice(1, 0, tier.map((text) => ({ text, center: true }))); }
   infoEl = el('div', 'inv-info');
   infoEl.setAttribute('role', 'dialog');
-  infoEl.setAttribute('aria-label', 'Item information');
+  infoEl.setAttribute('aria-label', t('inventory.info.dialog', 'Item information'));
   const card = el('div', 'card');
   const body = el('div', 'inv-info-body');
   card.append(body);
@@ -2521,7 +2521,7 @@ function openInfo(item) {
   { const sb = sigilCard(item, { full: true }); if (sb) body.append(sb); }
   { const set = setCard(item, deps.entity, itemLongName, { full: true }); if (set) body.append(set); }
   markItemFrame(card, item);
-  const close = el('button', 'act', 'Close');
+  const close = el('button', 'act', t('inventory.act.close', 'Close'));
   close.onclick = (e) => { e.stopPropagation(); closeInfo(); };
   card.append(close);
   infoEl.append(card);
@@ -2568,7 +2568,7 @@ function binderSheet(b) {
     row.append(el('span', 'wallet-k', d.name), el('span', 'wallet-v', `${d.cards.length} cards`));
     box.append(row);
   }
-  box.append(el('p', 'wallet-note', 'Your decks are built on the Holdings page, under Collections.'));
+  box.append(el('p', 'wallet-note', t('inventory.wallet.decksNote', 'Your decks are built on the Holdings page, under Collections.')));
   if (b.held.length) {
     const rows = el('div', 'walletpieces');
     for (const it of b.held) rows.append(itemRow(it));
@@ -2577,13 +2577,13 @@ function binderSheet(b) {
   return box;
 }
 function binderBack(binder) {
-  const b = el('button', 'act', 'Binder');
+  const b = el('button', 'act', t('inventory.act.binder', 'Binder'));
   b.onclick = () => { picked = binder; side = 'local'; notice = null; render(); };
   return b;
 }
 const shownKg = (item, line) => line.weight + (model?.wallet && item === model.wallet.item ? model.wallet.weight : 0);
 function walletBack(wallet) {
-  const b = el('button', 'act', 'Wallet');
+  const b = el('button', 'act', t('inventory.act.wallet', 'Wallet'));
   b.onclick = () => { picked = wallet; side = 'local'; notice = null; render(); };
   return b;
 }
@@ -2591,11 +2591,11 @@ function walletBack(wallet) {
 function detailCol() {
   const col = el('section', `packcol packdetail${picked ? ' open' : ''}`);
   for (const c of ['tl', 'tr', 'bl', 'br']) col.append(el('span', `px-gem px-corner px-${c}`));
-  const close = el('button', 'sheet-close', 'Close');
+  const close = el('button', 'sheet-close', t('inventory.act.close', 'Close'));
   close.onclick = () => { picked = null; render(); };
   col.append(close);
   if (!picked) {
-    col.append(el('p', 'packempty', 'Pick something to read it.'));
+    col.append(el('p', 'packempty', t('inventory.pack.pickToRead', 'Pick something to read it.')));
     return col;
   }
   const { c, line, big } = infoCard(picked, side, render, { body: true });
@@ -2635,13 +2635,13 @@ function render() {
     for (const c of ['tl', 'tr', 'bl', 'br']) win.append(el('span', `px-gem px-corner px-${c}`));
     const head = el('header', 'pack-id');
     const who = el('div');
-    const title = el('h2', null, 'Pack');
+    const title = el('h2', null, t('inventory.pack.title', 'Pack'));
     const name = deps.entity?.name;
     if (name) title.append(el('span', 'pack-who', name));
     who.append(title);
     head.append(who);
     if (lootRarityOn()) {
-      const codex = el('button', 'act codexbtn', 'Codex');
+      const codex = el('button', 'act codexbtn', t('inventory.act.codex', 'Codex'));
       codex.type = 'button';
       codex.onclick = () => { createReforgeOverlay({ pages: ['codex'], page: 'codex', items: () => deps.items?.() ?? [], payer: () => deps.entity ?? {}, gold: () => 0, reforge: () => ({ ok: false }), salvage: () => ({ ok: false }), nameOf: (it) => itemLongName(it) }); };
       head.append(codex);
@@ -2656,12 +2656,12 @@ function render() {
     }
     const showDoll = getPref('packPhoneDoll') === true;
     if (showDoll) shell.classList.add('showdoll');
-    const dollBtn = el('button', 'act dolltoggle', showDoll ? 'Hide body' : 'Body');
+    const dollBtn = el('button', 'act dolltoggle', showDoll ? t('inventory.act.hideBody', 'Hide body') : t('inventory.act.body', 'Body'));
     dollBtn.type = 'button';
     dollBtn.setAttribute('aria-pressed', String(showDoll));
     dollBtn.onclick = () => { setPref('packPhoneDoll', !showDoll); render(); };
     head.append(dollBtn);
-    const close = el('button', 'act', 'Close');
+    const close = el('button', 'act', t('inventory.act.close', 'Close'));
     close.onclick = () => onExit();
     head.append(close);
     win.append(head);
@@ -2685,7 +2685,7 @@ function render() {
     const bar = el('footer', 'packbar');
     const carry = el('div', 'packcarry');
     const heavy = model.encumbrance.max > 0 && model.encumbrance.now / model.encumbrance.max >= 0.8;
-    carry.append(el('span', 'k', 'Carry Weight'),
+    carry.append(el('span', 'k', t('inventory.pack.carryWeight', 'Carry Weight')),
       el('span', 'v', `${model.encumbrance.now} / ${model.encumbrance.max}`));
     const meter = el('div', 'px-meter');
     const fill = el('div', `px-fill${heavy ? ' blood' : ''}`);
@@ -2693,10 +2693,10 @@ function render() {
     meter.append(fill);
     carry.append(meter);
     const gold = el('div', 'packgold');
-    gold.append(el('span', 'k', 'Gold'), el('span', 'v', model.gold.toLocaleString()));
+    gold.append(el('span', 'k', t('inventory.pack.gold', 'Gold')), el('span', 'v', model.gold.toLocaleString()));
     const giving = goldMayGo(remote);
     if (giving) {
-      const verb = `${GOLD_VERB[remote?.kind] ?? 'Drop'} gold`;
+      const verb = t('inventory.gold.verbGold', '{verb} gold', { verb: GOLD_VERB[remote?.kind] ?? 'Drop' });
       const give = el('button', `act goldbtn${goldEntry != null ? ' primary' : ''}`, verb);
       give.type = 'button';
       give.onclick = () => { goldEntry = goldEntry == null ? '0' : null; if (goldEntry != null) picked = null; notice = null; render(); };
@@ -2704,7 +2704,7 @@ function render() {
     }
     bar.append(el('span', 'packitems', plural(model.count, 'item')), carry, gold);
     if (bagDoorShown() && remote?.kind === 'ground' && !(remote.count > 0)) {
-      const b = el('button', 'act bagbtn', 'Materials Bag');
+      const b = el('button', 'act bagbtn', t('inventory.bag.name', 'Materials Bag'));
       b.type = 'button';
       b.onclick = toggleBag;
       bar.append(b);

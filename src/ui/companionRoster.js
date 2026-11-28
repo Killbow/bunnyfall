@@ -119,7 +119,7 @@ function picture(el, cls, r, box, rerender) {
 }
 export function restWords(until, now) {
   const h = Math.ceil(Math.max(0, until - now) / 60);
-  return h <= 1 ? 'Recovering. Back within the hour' : `Recovering - ${h} hours`;
+  return h <= 1 ? t('rvn.roster.restSoon', 'Recovering. Back within the hour') : t('rvn.roster.restHours', 'Recovering - {h} hours', { h });
 }
 
 export function loyaltyRow(el, r, meter) {
@@ -254,7 +254,7 @@ function row(el, r, { now, rerender, meter, here, kindName, stars }) {
   const text = el('div', 'cmp-text');
   const head = el('div', 'cmp-head');
   head.append(el('span', 'cmp-name', r.name));
-  head.append(el('span', `cmp-state${state === 'with' ? '' : ` is-${state}`}`, state === 'with' ? 'At your side' : state === 'resting' ? 'Recovering' : state === 'errand' ? t('rvn.errand.abroad', 'Abroad') : state === 'station' ? t('rvn.station.at', 'At a farm') : 'Away'));
+  head.append(el('span', `cmp-state${state === 'with' ? '' : ` is-${state}`}`, state === 'with' ? t('rvn.roster.atSide', 'At your side') : state === 'resting' ? t('rvn.roster.recovering', 'Recovering') : state === 'errand' ? t('rvn.errand.abroad', 'Abroad') : state === 'station' ? t('rvn.station.at', 'At a farm') : t('rvn.roster.away', 'Away')));
   text.append(head);
   const P = PERSONALITIES[r.personality];
   const sub = el('span', 'cmp-sub', [`Rank ${revenantRankNumeral(r.rank)}`, kindName?.(r.mobileType) ?? null].filter(Boolean).join(' · '));
@@ -279,9 +279,9 @@ function row(el, r, { now, rerender, meter, here, kindName, stars }) {
   if (_confirm === r.id) {
     const n = (r.companion?.items?.length ?? 0) + gearItems(r.companion?.gear).length;
     text.append(el('span', 'cmp-confirm', `Release ${r.name}? It is freed from its oath and leaves you for good${n ? `, giving back what it carries (${n === 1 ? 'one item' : `${n} items`})` : ''}.`));
-    const yes = el('button', 'act warn', 'Release');
+    const yes = el('button', 'act warn', t('rvn.roster.release', 'Release'));
     yes.onclick = () => { _confirm = null; _notice = null; releaseRevenant(r.id); rerender(); };
-    const no = el('button', 'act', 'Keep');
+    const no = el('button', 'act', t('rvn.roster.keep', 'Keep'));
     no.onclick = () => { _confirm = null; rerender(); };
     acts.append(yes, no);
   } else if (state === 'errand' && _recall === r.id) {
@@ -297,14 +297,14 @@ function row(el, r, { now, rerender, meter, here, kindName, stars }) {
     acts.append(back);
   } else {
     if (state === 'with') {
-      const away = el('button', 'act', 'Send away');
-      away.title = 'It steps out through a portal and waits until you call it';
+      const away = el('button', 'act', t('rvn.roster.sendAway', 'Send away'));
+      away.title = t('rvn.roster.sendAwayTip', 'It steps out through a portal and waits until you call it');
       away.onclick = () => { const no = leaveRefusal(r); _notice = no ? { id: r.id, text: no } : null; if (!no) sendRevenantAway(r.id); rerender(); };
       acts.append(away);
     } else {
       const why = callRefusal(r, now);
-      const call = el('button', `act${why ? '' : ' primary'}`, 'Call');
-      call.title = why ?? 'It steps through a portal to your side';
+      const call = el('button', `act${why ? '' : ' primary'}`, t('rvn.roster.call', 'Call'));
+      call.title = why ?? t('rvn.roster.callTip', 'It steps through a portal to your side');
       call.onclick = () => { const no = callRevenant(r.id, now); _notice = no ? { id: r.id, text: no } : null; rerender(); };
       acts.append(call);
     }
@@ -322,7 +322,7 @@ function row(el, r, { now, rerender, meter, here, kindName, stars }) {
       b.onclick = () => { _notice = null; stars(r.id); };
       acts.append(b);
     }
-    const rel = el('button', 'act', 'Release');
+    const rel = el('button', 'act', t('necro.roster.releaseButton', 'Release'));
     rel.onclick = () => { _confirm = r.id; _notice = null; rerender(); };
     acts.append(rel);
   }
@@ -414,21 +414,21 @@ export function drawCompanionsPage(detail, rerender, { el, divider, meter = null
     const s = filled[i];
     if (s?.r) { const w = picture(el, 'cmp-slot', s.r, SLOT_BOX, rerender); w.title = s.r.name; strip.append(w); }
     else if (s?.c) { const w = el('div', 'cmp-slot'); w.append(el('span', 'cmp-initial', s.c.name.charAt(0).toUpperCase())); w.title = `${s.c.name}${s.c.role ? ` (${s.c.role})` : ''}`; strip.append(w); }
-    else { const w = el('div', 'cmp-slot is-open'); w.append(el('span', 'cmp-glyph', '+')); w.title = 'An open slot'; strip.append(w); }
+    else { const w = el('div', 'cmp-slot is-open'); w.append(el('span', 'cmp-glyph', '+')); w.title = t('rvn.roster.openSlot', 'An open slot'); strip.append(w); }
   }
   detail.append(strip);
   const hands = crew.filter((c) => c.kind !== 'minions');
   detail.append(el('p', 'cmp-slotline', hands.length
-    ? `Your crew ashore take ${hands.length === 1 ? 'a slot' : `${hands.length} slots`} too: ${hands.map((c) => c.name).join(', ')}.`
-    : used >= COMPANION_SLOTS ? t('rvn.roster.slotsFull', 'Every slot is taken. Send a revenant away or release a minion to free a slot.') : 'Call a sworn companion to fill an open slot.'));
+    ? t('rvn.roster.crewSlots', 'Your crew ashore take {n, plural, one {a slot} other {# slots}} too: {names}.', { n: hands.length, names: hands.map((c) => c.name).join(', ') })
+    : used >= COMPANION_SLOTS ? t('rvn.roster.slotsFull', 'Every slot is taken. Send a revenant away or release a minion to free a slot.') : t('rvn.roster.callToFill', 'Call a sworn companion to fill an open slot.')));
   if (withYou.length) {
-    detail.append(divider('At your side'));
+    detail.append(divider(t('rvn.roster.atSide', 'At your side')));
     const list = el('div', 'cmp-list');
     for (const r of withYou) list.append(row(el, r, { now, rerender, meter, here, kindName, stars }));
     detail.append(list);
   }
   if (away.length) {
-    detail.append(divider('Away'));
+    detail.append(divider(t('rvn.roster.away', 'Away')));
     const list = el('div', 'cmp-list');
     for (const r of away) list.append(row(el, r, { now, rerender, meter, here, kindName, stars }));
     detail.append(list);
@@ -450,10 +450,10 @@ export function drawCompanionsPage(detail, rerender, { el, divider, meter = null
     detail.append(el('p', 'cmp-foot', t('thrall.roster.haven', 'Prisoners, errands and kit are kept at your Haven: the door of a home you own.')));
   }
   if (!withYou.length && !away.length) {
-    detail.append(el('p', 'px-note', 'No revenant is sworn to you. Defeat one of your revenants and it will yield. Spare it, and it is yours.'));
+    detail.append(el('p', 'px-note', t('rvn.roster.noneSworn', 'No revenant is sworn to you. Defeat one of your revenants and it will yield. Spare it, and it is yours.')));
   }
   const n = retinue().length;
-  if (n) detail.append(el('p', 'cmp-foot', `Sworn to you: ${n} of ${REVENANT_RETINUE_MAX}.${n >= REVENANT_RETINUE_MAX ? ' Release one to make room for another.' : ''}`));
+  if (n) detail.append(el('p', 'cmp-foot', t('rvn.roster.swornCount', 'Sworn to you: {n} of {max}.{full, select, yes { Release one to make room for another.} other {}}', { n, max: REVENANT_RETINUE_MAX, full: n >= REVENANT_RETINUE_MAX ? 'yes' : 'no' })));
 }
 export function resetCompanionRoster() { _confirm = null; _notice = null; _sheet = null; _venture = 'plunder'; _recall = null; _allPieces = null; }
 export const _resetCompanionRosterForTests = resetCompanionRoster;

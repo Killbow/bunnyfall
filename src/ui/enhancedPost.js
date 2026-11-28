@@ -10,7 +10,7 @@ const POST_WORDS = Object.freeze({
   'signed-out': 'Sign in to an account to receive post.',
   busy: 'A claim is already under way.',
 });
-export const postRefusalText = (/** @type {string|undefined} */ w) => (w && (POST_WORDS[w] ?? REFUSALS[w])) || 'The mailbox could not do that right now. Try again in a moment.';
+export const postRefusalText = (/** @type {string|undefined} */ w) => (w && (POST_WORDS[w] ?? REFUSALS[w])) || t('post.refusalDefault', 'The mailbox could not do that right now. Try again in a moment.');
 
 export const postDayText = (/** @type {number} */ sentAtS) => new Date(sentAtS * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
@@ -26,7 +26,7 @@ export function postMark(doc, { onOpen, open = false, count = 0 }) {
   b.className = 'px-postmark';
   b.setAttribute('aria-haspopup', 'dialog');
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
-  b.title = 'Mailbox';
+  b.title = t('post.mailbox', 'Mailbox');
   const env = doc.createElement('span');
   env.className = 'px-envelope';
   env.setAttribute('aria-hidden', 'true');
@@ -44,7 +44,7 @@ export function setPostCount(/** @type {any} */ mark, /** @type {number} */ coun
   const badge = mark?.querySelector?.('.px-postbadge');
   const text = n ? (n > 99 ? '99+' : String(n)) : '';
   if (badge && badge.textContent !== text) badge.textContent = text;
-  mark?.setAttribute?.('aria-label', n ? `Mailbox: ${n} waiting` : 'Mailbox');
+  mark?.setAttribute?.('aria-label', n ? `Mailbox: ${n} waiting` : t('post.mailbox', 'Mailbox'));
   mark?.classList?.toggle?.('waiting', n > 0);
 }
 
@@ -108,7 +108,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   for (const c of ['tl', 'tr', 'bl', 'br']) win.append(el('span', `px-gem px-corner px-${c}`));
   const body = el('div', 'px-body');
   const head = el('div', 'pm-head');
-  const title = el('h3', 'pm-title', 'Mailbox');
+  const title = el('h3', 'pm-title', t('post.mailbox', 'Mailbox'));
   title.id = 'pm-title';
   const close = button('pm-close', 'Close', () => onClose());
   head.append(title, close);
@@ -168,19 +168,19 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   });
 
   const drawList = (/** @type {any} */ b) => {
-    if (!b || b.state === 'unknown') { empty('Looking in your mailbox...'); return; }
+    if (!b || b.state === 'unknown') { empty(t('post.looking', 'Looking in your mailbox...')); return; }
     if (b.state === 'signed-out') { empty(postRefusalText('signed-out')); return; }
     if (b.state === 'guest') { empty(postRefusalText('post-needs-account')); return; }
     if (b.state === 'error' && !b.post.length) {
-      empty('The mailbox could not be read right now.');
-      view.append(keyed(button('pm-retry', 'Try again', () => { b.refresh?.()?.catch?.(() => {}); focusTo = 'retry'; }), 'retry'));
+      empty(t('post.readFailed', 'The mailbox could not be read right now.'));
+      view.append(keyed(button('pm-retry', t('post.tryAgain', 'Try again'), () => { b.refresh?.()?.catch?.(() => {}); focusTo = 'retry'; }), 'retry'));
       return;
     }
-    if (!b.post.length) { empty('Your mailbox is empty.'); return; }
+    if (!b.post.length) { empty(t('post.empty', 'Your mailbox is empty.')); return; }
     const waiting = b.post.filter((/** @type {any} */ p) => p.item && !p.claimed).length;
     if (waiting >= 2) {
       const row = el('div', 'pm-foot pm-claimrow');
-      const all = keyed(button('pm-claimall', b.claimingAll ? 'Claiming...' : t('post.claimAll', 'Claim all ({n})', { n: waiting }), () => claimAllNow()), 'claimall');
+      const all = keyed(button('pm-claimall', b.claimingAll ? t('post.claiming', 'Claiming...') : t('post.claimAll', 'Claim all ({n})', { n: waiting }), () => claimAllNow()), 'claimall');
       if (b.busy || b.claimingAll) all.disabled = true;
       row.append(all);
       view.append(row);
@@ -192,13 +192,13 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
       const text = el('span', 'pm-text');
       text.append(el('span', 'pm-subject', p.subject), el('span', 'pm-from', `${p.from} - ${postDayText(p.sentAt)}`));
       row.append(el('span', 'pm-dot'), text);
-      if (!p.read) row.append(el('span', 'pm-sr', ' - unread'));
+      if (!p.read) row.append(el('span', 'pm-sr', t('post.unreadSr', ' - unread')));
       if (p.item) {
         const chip = el('span', 'pm-chip');
         const name = el('span', null, p.item.name);
         const rar = postRarity(p.item.rarity);
         if (rar) name.setAttribute('data-rarity', rar);
-        chip.append(name, el('span', 'pm-state', p.claimed ? 'Claimed' : 'Waiting'));
+        chip.append(name, el('span', 'pm-state', p.claimed ? t('post.stateClaimed', 'Claimed') : t('post.stateWaiting', 'Waiting')));
         row.append(chip);
       }
       row.addEventListener('click', () => openOne(p.id));
@@ -210,23 +210,23 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
   const drawOne = (/** @type {any} */ b) => {
     const head = b?.post?.find((/** @type {any} */ p) => p.id === openId) ?? null;
     if (!head) { setOpen(null); opened = null; drawList(b); return; }
-    const back = keyed(button('pm-back', 'Back', () => { const was = openId; setOpen(null); opened = null; tell(''); focusTo = was; draw(true); }), 'back');
+    const back = keyed(button('pm-back', t('post.back', 'Back'), () => { const was = openId; setOpen(null); opened = null; tell(''); focusTo = was; draw(true); }), 'back');
     const piece = el('article', 'pm-piece');
-    piece.append(el('h4', 'pm-subject', head.subject), el('p', 'pm-from', `From ${head.from} - ${postDayText(head.sentAt)}`));
+    piece.append(el('h4', 'pm-subject', head.subject), el('p', 'pm-from', t('post.fromLine', 'From {from} - {day}', { from: head.from, day: postDayText(head.sentAt) })));
     if (opened?.error) {
-      piece.append(el('p', 'pm-body', 'This message could not be opened.'));
-      piece.append(keyed(button('pm-retry', 'Try again', () => { focusTo = 'retry'; openOne(head.id); }), 'retry'));
-    } else piece.append(el('p', 'pm-body', opened?.body ?? 'Opening...'));
+      piece.append(el('p', 'pm-body', t('post.openFailed', 'This message could not be opened.')));
+      piece.append(keyed(button('pm-retry', t('post.tryAgain', 'Try again'), () => { focusTo = 'retry'; openOne(head.id); }), 'retry'));
+    } else piece.append(el('p', 'pm-body', opened?.body ?? t('post.opening', 'Opening...')));
     if (head.item) {
       const card = el('div', 'pm-item');
       const name = el('span', 'pm-itemname', head.item.name);
       const rar = postRarity(head.item.rarity);
       if (rar) name.setAttribute('data-rarity', rar);
       card.append(name);
-      if (head.claimed) card.append(el('span', 'pm-state', 'Claimed.'));
+      if (head.claimed) card.append(el('span', 'pm-state', t('post.claimedDot', 'Claimed.')));
       else {
-        const claim = keyed(button('pm-claim', b.busy ? 'Claiming...' : 'Claim', () => claimOne(head.id)), 'claim');
-        claim.setAttribute('aria-label', `Claim ${head.item.name}`);
+        const claim = keyed(button('pm-claim', b.busy ? t('post.claiming', 'Claiming...') : t('post.claim', 'Claim'), () => claimOne(head.id)), 'claim');
+        claim.setAttribute('aria-label', t('post.claimItem', 'Claim {name}', { name: head.item.name }));
         if (b.busy || b.claimingAll) claim.disabled = true;
         card.append(claim);
       }
@@ -234,7 +234,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     }
     const foot = el('div', 'pm-foot');
     foot.append(back);
-    if (!head.item || head.claimed) foot.append(keyed(button('pm-throw', 'Throw away', () => throwOne(head.id)), 'throw'));
+    if (!head.item || head.claimed) foot.append(keyed(button('pm-throw', t('post.throwAway', 'Throw away'), () => throwOne(head.id)), 'throw'));
     piece.append(foot);
     view.append(piece);
   };
@@ -245,7 +245,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     if (!force && v === seen) return;
     seen = v;
     const paned = !!(keep.view && b?.desk);
-    title.textContent = !paned ? 'Mailbox' : keep.view === 'report' ? t('report.title', 'Report privately') : t('report.inboxDoor', 'Private reports');
+    title.textContent = !paned ? t('post.title', 'Mailbox') : keep.view === 'report' ? t('report.title', 'Report privately') : t('report.inboxDoor', 'Private reports');
     if (paned && pane && pane.key === reportPaneKey(keep, b)) {
       pane.update();
       if (focusTo) { const to = focusTo; focusTo = null; focusKey(to); }
@@ -283,7 +283,7 @@ export function postWindow(doc, { box, onClose, every = POST_TICK_MS, keep = {} 
     focusTo = 'claim';
     draw(true);
     const r = await going;
-    if (r.ok) { tell(`${r.item?.name ?? 'The item'} is in your pack.`, true); focusTo = 'back'; }
+    if (r.ok) { tell(t('post.inPack', '{name} is in your pack.', { name: r.item?.name ?? 'The item' }), true); focusTo = 'back'; }
     else tell(postRefusalText(r.error));
     draw(true);
   };

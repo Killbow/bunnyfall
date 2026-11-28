@@ -20,16 +20,16 @@ let _draft = '';
 let _flag = null;
 let _paint = null;
 
-const quayWords = (port) => (port ? `${port}'s quay` : 'a quay');
+const quayWords = (port) => (port ? t('naval.where.quayOf', '{port}\'s quay', { port }) : t('naval.where.quay', 'a quay'));
 export function whereWords(s) {
   switch (s.where) {
-    case 'sailing': return { state: 'At your helm', tone: '', line: 'You are at the helm.' };
+    case 'sailing': return { state: t('naval.where.helm', 'At your helm'), tone: '', line: t('naval.where.helmLine', 'You are at the helm.') };
     case 'here': return s.docked != null ? { state: 'Moored', tone: '', line: `Moored at ${quayWords(s.docked)}, ${farWords(s.metres)}.` } : { state: 'Afloat', tone: '', line: `Lying ${farWords(s.metres)}.` };
     case 'away':
       if (s.docked != null) return { state: 'Moored', tone: 'is-away', line: `Moored at ${quayWords(s.docked)}${s.metres == null ? '' : `, ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}`}.` };
-      return { state: 'Afloat', tone: 'is-away', line: s.metres == null ? 'Afloat far from here.' : `Afloat ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}.` };
-    case 'laidup': return { state: 'Laid up', tone: 'is-away', line: s.port ? `Laid up at ${s.port}. It can be summoned to any port.` : 'Laid up. It can be summoned to any port.' };
-    case 'packed': return { state: 'Packed', tone: 'is-away', line: 'The parts are in your pack. Use them to launch the ship.' };
+      return { state: 'Afloat', tone: 'is-away', line: s.metres == null ? t('naval.where.afloatFar', 'Afloat far from here.') : `Afloat ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}.` };
+    case 'laidup': return { state: t('naval.where.laidUp', 'Laid up'), tone: 'is-away', line: s.port ? t('naval.where.laidUpAt', 'Laid up at {port}. It can be summoned to any port.', { port: s.port }) : t('naval.where.laidUpAny', 'Laid up. It can be summoned to any port.') };
+    case 'packed': return { state: 'Packed', tone: 'is-away', line: t('naval.where.packedLine', 'The parts are in your pack. Use them to launch the ship.') };
     default: return { state: 'Lost', tone: 'is-lost', line: '' };
   }
 }
@@ -76,14 +76,14 @@ function refitPanel(el, s, rerender, act) {
     const w = refitRowWords(r);
     const card = el('div', 'hld-refit');
     const head = el('div', 'hld-head');
-    head.append(el('span', 'hld-name', w.name), el('span', 'hld-state', r.tier >= r.max ? 'Done' : `${r.tier} of ${r.max}`));
+    head.append(el('span', 'hld-name', w.name), el('span', 'hld-state', r.tier >= r.max ? t('naval.upgrade.done', 'Done') : `${r.tier} of ${r.max}`));
     card.append(head, el('span', 'hld-sub', w.gain));
     if (r.next) {
       card.append(el('span', 'hld-sub', w.asks));
       if (w.melt) card.append(el('span', 'hld-sub', w.melt));
       if (w.lock) card.append(el('span', 'hld-why', w.lock));
       const acts = el('div', 'hld-acts');
-      acts.append(button(el, 'Refit', o.why ?? w.lock ?? (r.afford ? null : 'You don\'t have the materials'), () => act('refit', r.id), 'act primary'));
+      acts.append(button(el, 'Refit', o.why ?? w.lock ?? (r.afford ? null : t('naval.refit.noMats', 'You don\'t have the materials')), () => act('refit', r.id), 'act primary'));
       card.append(acts);
     }
     box.append(card);
@@ -100,7 +100,7 @@ export function handService(h, holds = false) {
 
 function crewPanel(el, s, act) {
   const box = el('div', 'hld-text');
-  if (!s.hands?.length) { box.append(el('span', 'hld-sub', 'This ship has no crew aboard. Hire crew at a shipwright.')); return box; }
+  if (!s.hands?.length) { box.append(el('span', 'hld-sub', t('naval.crew.none', 'This ship has no crew aboard. Hire crew at a shipwright.'))); return box; }
   box.append(el('span', 'hld-sub', 'Each crew member works at a post: the First Mate at the helm, the Bosun at the mainmast, the Carpenter by the hatch, the Cook in the galley, the Gunners at the guns and the Lookout at the bow. Experienced crew do better at their posts, and fights and boardings raise them to Seasoned, Veteran and Old Salt. A small crew fills the Bosun, Gunner and Carpenter posts first, so assign the Lookout and the Cook here.'));   // AUDIT CAPTAIN'S SEA C7
   const posts = postsOf(s.hands, new Set(s.hands.filter((h) => h.ashore).map((h) => h.name)));
   for (const h of s.hands) {
@@ -108,7 +108,7 @@ function crewPanel(el, s, act) {
     const head = el('div', 'hld-head');
     head.append(el('span', 'hld-name', h.name), el('span', 'hld-state', h.role));
     row.append(head);
-    row.append(el('span', 'hld-sub', `${handService(h, posts[h.role]?.name === h.name)}${h.ashore ? ' · ashore with you' : ''}`));
+    row.append(el('span', 'hld-sub', `${handService(h, posts[h.role]?.name === h.name)}${h.ashore ? t('naval.crew.ashore', ' · ashore with you') : ''}`));
     const pick = /** @type {HTMLSelectElement} */ (el('select', 'hld-field hld-select'));
     pick.setAttribute('aria-label', `${h.name}'s post`);
     for (const role of [...CREW_ROLES.filter((r) => !(h.bard && r === 'Lookout')), ...(h.bard ? ['Bard'] : [])]) {
@@ -132,17 +132,17 @@ function renamePanel(el, s, rerender, act) {
   field.maxLength = SHIP_NAME_MAX;
   field.value = _draft;
   field.placeholder = s.hullName;
-  field.setAttribute('aria-label', 'Ship name');
+  field.setAttribute('aria-label', t('naval.rename.label', 'Ship name'));
   field.oninput = () => { _draft = field.value; };
   const save = () => { _open = null; act('rename', _draft); };
   field.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
   const acts = el('div', 'hld-acts');
-  const ok = el('button', 'act primary', 'Save name');
+  const ok = el('button', 'act primary', t('naval.rename.save', 'Save name'));
   ok.onclick = save;
-  const no = el('button', 'act', 'Keep');
+  const no = el('button', 'act', t('naval.rename.keep', 'Keep'));
   no.onclick = () => { _open = null; rerender(); };
   acts.append(ok, no);
-  box.append(el('span', 'hld-sub', 'Other players see this name over the ship. Leave it empty to use the hull type.'), field, acts);
+  box.append(el('span', 'hld-sub', t('naval.rename.note', 'Other players see this name over the ship. Leave it empty to use the hull type.')), field, acts);
   return box;
 }
 
@@ -304,14 +304,14 @@ function shipCard(el, s, { rerender, meter, door, arms = null }) {
     text.append(holdingMeter(el, meter, 'Hull', st.hull, st.maxHull, st.hull < st.maxHull * 0.35 ? 'blood' : 'verdigris'));
     if (st.maxSail > 0) text.append(holdingMeter(el, meter, 'Canvas', st.sail, st.maxSail, 'thin'));
     if (s.crewed) text.append(holdingMeter(el, meter, 'Crew', st.crew, st.maxCrew, 'thin'));
-    const notes = [st.wrecked ? 'Crippled' : null, st.fire ? 'On fire' : null, s.crewed || st.stores ? `${st.stores} carpenter's store${st.stores === 1 ? '' : 's'} aboard` : null].filter(Boolean);
+    const notes = [st.wrecked ? t('naval.status.crippled', 'Crippled') : null, st.fire ? t('naval.status.fire', 'On fire') : null, s.crewed || st.stores ? `${st.stores} carpenter's store${st.stores === 1 ? '' : 's'} aboard` : null].filter(Boolean);
     if (notes.length) text.append(el('span', st.wrecked || st.fire ? 'hld-why' : 'hld-sub', notes.join(' · ')));
   }
   const refits = refitLine(s.upgrades);
   if (refits) text.append(el('span', 'hld-sub', `Refits: ${refits}`));
   if (_said?.uid === s.uid) text.append(el('span', _said.ok ? 'hld-said' : 'hld-why', _said.text));
   const act = (verb, arg) => {
-    const r = fleet()?.act?.(s.uid, verb, arg) ?? { ok: false, text: 'Not here.' };
+    const r = fleet()?.act?.(s.uid, verb, arg) ?? { ok: false, text: t('naval.fleet.notHere', 'Not here.') };
     _said = { uid: s.uid, ok: r.ok, text: r.text };
     if (r.ok && typeof r.door === 'function') { const run = r.door; door?.(() => { const ran = run(); if (ran === false && _said?.uid === s.uid) _said = null; return ran; }); return; }
     rerender();
@@ -319,14 +319,14 @@ function shipCard(el, s, { rerender, meter, door, arms = null }) {
   const acts = el('div', 'hld-acts');
   const c = s.can ?? {};
   if (s.where === 'laidup' || s.where === 'away') acts.append(button(el, 'Summon', c.summon, () => act('summon'), 'act primary'));
-  if (s.where === 'here' || s.where === 'away') acts.append(button(el, 'Send away', c.away, () => act('away')));
+  if (s.where === 'here' || s.where === 'away') acts.append(button(el, t('naval.act.sendAway', 'Send away'), c.away, () => act('away')));
   if (s.crewed && s.where !== 'packed') acts.append(button(el, 'Repair', c.repair, () => act('repair')));
   if (s.where !== 'packed' && s.where !== 'away') acts.append(button(el, 'Shipwright', c.yard, () => act('yard')));
   if (s.hold) acts.append(button(el, 'Hold', null, () => act('hold')));
-  acts.append(button(el, _open?.uid === s.uid && _open.panel === 'refit' ? 'Close refits' : 'Refit', null, () => { _open = _open?.uid === s.uid && _open.panel === 'refit' ? null : { uid: s.uid, panel: 'refit' }; rerender(); }));
+  acts.append(button(el, _open?.uid === s.uid && _open.panel === 'refit' ? t('naval.act.closeRefits', 'Close refits') : t('naval.act.refit', 'Refit'), null, () => { _open = _open?.uid === s.uid && _open.panel === 'refit' ? null : { uid: s.uid, panel: 'refit' }; rerender(); }));
   acts.append(button(el, 'Rename', null, () => { _open = { uid: s.uid, panel: 'rename' }; _draft = s.name ?? ''; _said = null; rerender(); }));
   acts.append(button(el, s.plaque ? t('naval.plaque.hide', 'Hide name') : t('naval.plaque.show', 'Show name'), s.named ? null : t('naval.plaque.unnamed', 'Give the ship a name first.'), () => act('plaque', !s.plaque)));
-  if (s.crewed && s.where !== 'packed') acts.append(button(el, _open?.uid === s.uid && _open.panel === 'crew' ? 'Close crew' : 'Crew', null, () => { _open = _open?.uid === s.uid && _open.panel === 'crew' ? null : { uid: s.uid, panel: 'crew' }; rerender(); }));
+  if (s.crewed && s.where !== 'packed') acts.append(button(el, _open?.uid === s.uid && _open.panel === 'crew' ? t('naval.act.closeCrew', 'Close crew') : t('naval.act.crew', 'Crew'), null, () => { _open = _open?.uid === s.uid && _open.panel === 'crew' ? null : { uid: s.uid, panel: 'crew' }; rerender(); }));
   if (s.flag) acts.append(button(el, t('naval.flag.open', 'Colors'), null, () => { const open = _open?.uid === s.uid && _open.panel === 'colours'; _open = open ? null : { uid: s.uid, panel: 'colours' }; _flag = open ? null : s.colours ?? null; _said = null; rerender(); }));
   acts.append(button(el, s.fittings ? t('naval.deck.openN', 'Deck ({n})', { n: s.fittings }) : t('naval.deck.open', 'Deck'), null, () => act('deckPlan')));
   if (s.paints?.length || s.cabin != null) acts.append(button(el, t('naval.paint.open', 'Paint'), null, () => { const open = _open?.uid === s.uid && _open.panel === 'paint'; _open = open ? null : { uid: s.uid, panel: 'paint' }; _paint = null; _said = null; rerender(); }));
@@ -341,15 +341,15 @@ export function drawFleetPage(detail, rerender, { el, divider, meter = null, doo
   const m = fleet()?.model?.() ?? { ships: [], gold: 0, atPort: false };
   detail.append(divider(`Fleet (${m.ships.length})`));
   if (!m.ships.length) {
-    detail.append(el('p', 'px-note', 'You don\'t own a ship. Buy one at a port shipyard, or capture one by boarding. A ship you buy waits at the port where you bought it.'));
+    detail.append(el('p', 'px-note', t('naval.fleet.none', 'You don\'t own a ship. Buy one at a port shipyard, or capture one by boarding. A ship you buy waits at the port where you bought it.')));
     return;
   }
   const list = el('div', 'hld-list');
   for (const s of m.ships) list.append(shipCard(el, s, { rerender, meter, door, arms: m.guildArms ?? null }));
   detail.append(list);
   detail.append(el('p', 'hld-foot', m.atPort
-    ? 'You are at a port. Summoned ships come to its quay, and its shipwright can repair and refit them.'
-    : 'Summon a ship to refit it at a port. The crew can repair it anywhere if there are carpenter\'s stores aboard.'));
+    ? t('naval.fleet.footPort', 'You are at a port. Summoned ships come to its quay, and its shipwright can repair and refit them.')
+    : t('naval.fleet.footSea', 'Summon a ship to refit it at a port. The crew can repair it anywhere if there are carpenter\'s stores aboard.')));
 }
 
 export function resetFleetPage() { _said = null; _open = null; _draft = ''; _flag = null; }

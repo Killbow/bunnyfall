@@ -14,7 +14,7 @@ import {
 } from './horizontalSlider.js';
 import { ToolTip } from './toolTip.js';
 import { getBool, getFloat, getInt, setValue, saveSettings, effectiveSettings } from '../platform/settings.js';
-import { localizedText, localizedTextList, localizedStrings, TextCollections } from './textManager.js';
+import { t, localizedText, localizedTextList, localizedStrings, TextCollections } from './textManager.js';
 import { hotkeyHit } from './dialogShortcuts.js';
 
 export const PROMPT_YES = 'prompt:yes';
@@ -417,7 +417,7 @@ export class MouseControlsWindow {
     }
     put(this.threshold.text || this.threshold.defaultText, fx + 1, fy, WHITE);
 
-    if (this.capture) put('Press a key...', 4, MOUSE_PANEL[3] - 12);
+    if (this.capture) put(t('controls.capture.pressKey', 'Press a key...'), 4, MOUSE_PANEL[3] - 12);
 
     if (this.top === 'remove' || this.top === 'replace') {
       const rows = this.top === 'replace' ? replacePromptRows(this.unsaved, this._replace)

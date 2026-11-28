@@ -4,7 +4,7 @@ import {
   MOD_ACTIONS, ACTION_GROUPS, codeForAction, actionsAt, shareBinding, dropBinding, clearBinding, applyMmoBindings,
 } from './inputActions.js';
 import { shortcutBinding, MOD } from './dialogShortcuts.js';
-import { localizedText, formatText } from './textManager.js';
+import { localizedText, formatText, t } from './textManager.js';
 
 export const INTERNAL_DUPE_COLOR = Object.freeze([1, 0, 0, 1]);
 export const CROSS_DUPE_COLOR = Object.freeze([0, 0.58, 1, 1]);
@@ -181,7 +181,7 @@ const MOUSE_NAMES = Object.freeze({
 });
 
 export function swingHint(code, mode, readyCode) {
-  if (code == null) return 'Unbound. Nothing can swing your weapon.';
+  if (code == null) return t('controls.swingUnbound', 'Unbound. Nothing can swing your weapon.');
   const side = { Mouse0: 'left', Mouse1: 'right', Mouse2: 'middle' }[code];
   const btn = side ? `the ${side} mouse button` : buttonText(code, true);
   const how = mode === 1 ? `Press ${btn} to swing.`
@@ -321,7 +321,7 @@ export function shortcutKeyText(button) {
 }
 
 export function fixedKeyRows(transport) {
-  const opener = transport == null ? 'Transport (unbound)' : buttonText(transport, true);
+  const opener = transport == null ? t('controls.transportUnbound', 'Transport (unbound)') : buttonText(transport, true);
   return [
     ...FIXED_KEY_ROWS.map((r) => ({ label: r.label, key: shortcutKeyText(r.button) })),
     ...TRANSPORT_KEY_ROWS.map((r) => ({ label: r.label, key: `${opener}, then ${shortcutKeyText(r.button)}` })),
@@ -338,7 +338,7 @@ export function modKeyRows(vendor, store) {
 
 export function keybindCarryNotes(report, live = actionLive) {
   const out = [];
-  const holderText = (h) => (h ? actionLabel(h) : 'another key');
+  const holderText = (h) => (h ? actionLabel(h) : t('controls.anotherKey', 'another key'));
   for (const l of report?.lost ?? []) {
     if (!live(l.action)) continue;
     out.push(`${actionLabel(l.action)} has no key: ${buttonText(l.code, true)} is ${holderText(l.holder)}'s. Set one in Controls.`);

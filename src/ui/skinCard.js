@@ -141,20 +141,20 @@ export function skinCard(doc, { sets: offer = skinSets, gender = () => null } = 
 
   function paint() {
     root.textContent = '';
-    root.append(el('h3', null, 'Skin'));
+    root.append(el('h3', null, t('skin.heading', 'Skin')));
     const w = wornSkin();
     const sets = offer();
     if (!w.on) {
-      root.append(el('p', 'meta', 'Your third-person look comes from Eye of the Beholder, which is off. Turn it on to choose a skin.'));
+      root.append(el('p', 'meta', t('skin.eotbOff', 'Your third-person look comes from Eye of the Beholder, which is off. Turn it on to choose a skin.')));
       const acts = el('div', 'acts');
-      const b = el('button', 'act primary', 'Turn it on');
+      const b = el('button', 'act primary', t('skin.turnOn', 'Turn it on'));
       b.type = 'button';
       b.onclick = () => { setModSetting(VENDOR, 'Enabled', true); paint(); };
       acts.append(b);
       root.append(acts);
       return;
     }
-    root.append(el('p', 'meta', 'How you look in third person, and to other players who don\u2019t see you in a Morrowind body.'));
+    root.append(el('p', 'meta', t('skin.lookAbout', 'How you look in third person, and to other players who don\u2019t see you in a Morrowind body.')));
     const layeredOn = w.layered > 0;
     const own = w.layered === LAYERED_OWN;
     if (w.layered === 1 || w.layered === 2) lastBody = w.layered;
@@ -167,8 +167,8 @@ export function skinCard(doc, { sets: offer = skinSets, gender = () => null } = 
       root.append(grid(bodyWord, (sets.layered ?? []).filter((s) => s.index === 1 || s.index === 2), LAYERED, worn));
       if (own) root.append(el('p', 'meta skinhint', t('skin.layered.own', 'Uses your character\'s own body until you choose one.')));
     } else {
-      if (!w.chosen) root.append(el('p', 'meta skinhint', 'Until you choose one, other players see you as your class.'));
-      panel('On foot', FOOT, sets.foot, w.foot, FOOT_GROUPS);
+      if (!w.chosen) root.append(el('p', 'meta skinhint', t('skin.untilChoose', 'Until you choose one, other players see you as your class.')));
+      panel(t('skin.onFoot', 'On foot'), FOOT, sets.foot, w.foot, FOOT_GROUPS);
     }
     panel('Mounted', HORSE, sets.horse, w.horse, [{ label: '', from: 0, to: Infinity }]);
   }

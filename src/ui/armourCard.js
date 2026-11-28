@@ -1,4 +1,5 @@
 import { BODY_PARTS, NUMBER_BODY_PARTS } from '../items/armorMaterials.js';
+import { t } from './textManager.js';
 import {
   getEquipSlot, wearLeavers, equipTableOf, armorValuesOf, updateEquippedArmorValues, armorBodyParts,
   isEquipped, isBrokenItem, isForbiddenEquip, EQUIP_SLOTS,
@@ -71,7 +72,7 @@ export function wearComparison(entity, item) {
   if (itemDamageLine(item) != null) {
     const rival = [table[slot], ...replaces].find((it) => it && itemDamageLine(it) != null);
     if (rival) damage = { against: rival, before: weaponDamageRange(rival), after: weaponDamageRange(item) };
-    hands = [['Right hand', EQUIP_SLOTS.RightHand], ['Left hand', EQUIP_SLOTS.LeftHand]].map(([label, s]) => {
+    hands = [[t('cards.armour.rightHand', 'Right hand'), EQUIP_SLOTS.RightHand], [t('cards.armour.leftHand', 'Left hand'), EQUIP_SLOTS.LeftHand]].map(([label, s]) => {
       const held = table[s];
       return { label, held, before: held && itemDamageLine(held) != null ? weaponDamageRange(held) : null, after: weaponDamageRange(item) };
     });
@@ -107,7 +108,7 @@ export function armourPlaque(entity) {
   const table = struckBodyPartTable();
   const fig = tenth(overallArmour(dollArmour(entity), table)).toFixed(1);
   const n = el('div', 'wornac-total');
-  n.append(el('span', 'k', 'Armor'), el('span', 'v', fig));
+  n.append(el('span', 'k', t('cards.armour.armor', 'Armor')), el('span', 'v', fig));
   const counts = struckCounts(table);
   const weights = PART_NAMES.map((name, p) => `${name.toLowerCase()} ${counts[p]}`).join(', ');
   n.title = `Armor ${fig}: the average armor a blow meets, with each part weighted by how often it is hit (${weights} in ${table.length})`;
@@ -128,7 +129,7 @@ export function lineCompareBlock(entity, item, wear = undefined) {
   for (const r of lines.rows) {
     const li = el('li', 'cmp-line');
     li.append(el('span', 'cmp-v', r.text));
-    li.append(r.delta == null ? el('span', 'cmp-d new', 'new') : el('span', `cmp-d ${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'same'}`, r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : '='));
+    li.append(r.delta == null ? el('span', 'cmp-d new', t('cards.armour.new', 'new')) : el('span', `cmp-d ${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'same'}`, r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : '='));
     if (r.resist) li.append(el('span', 'cmp-note', `${r.resist.now}% → ${r.resist.then}% counts`));
     ul.append(li);
   }
@@ -146,7 +147,7 @@ export function compareBlock(entity, item, nameOf = (it) => String(it?.name ?? '
   if (!cmp) return null;
   if (!cmp.parts.length && !cmp.damage && item.group !== 'Armor' && itemDamageLine(item) == null) return null;
   const box = el('div', 'cmp');
-  box.append(el('p', 'cmp-head', cmp.replaces.length ? `Replaces ${cmp.replaces.map(nameOf).join(', ')}` : 'Replaces nothing'));
+  box.append(el('p', 'cmp-head', cmp.replaces.length ? `Replaces ${cmp.replaces.map(nameOf).join(', ')}` : t('cards.armour.replacesNothing', 'Replaces nothing')));
   const dl = el('dl', 'stats cmp-rows');
   const row = (key, text, ...deltas) => {
     const dd = el('dd');

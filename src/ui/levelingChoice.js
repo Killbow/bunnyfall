@@ -21,14 +21,14 @@ export function levelingOptions(s = null, { online = false } = {}) {
   const open = { locked: false, lockNote: null };
   const gate = (id) => (online && id !== ONLINE_LEVELING_SYSTEM ? shut : open);
   const purse = set.attributePoints;
-  const virtues = purse === 1 ? '1 virtue' : `${purse} virtues`;
+  const virtues = purse === 1 ? t('leveling.virtue.one', '1 virtue') : t('leveling.virtue.many', '{purse} virtues', { purse });
   return Object.freeze([
     Object.freeze({
       id: LEVELING_CLASSIC,
       title: 'Classic',
       ...gate(LEVELING_CLASSIC),
       lines: Object.freeze([
-        'Level with your skills, the classic way.',
+        t('leveling.classic.intro', 'Level with your skills, the classic way.'),
         'Primary, major and minor skills make a sum;',
         `every ${LEVELUP_SKILL_SUM_PER_LEVEL} points of it is a level.`,
         online ? t('leveling.classic.poolOnline', 'Each level gives {n} attribute points.', { n: ONLINE_BONUS_POOL }) : `Each level rolls ${LEVELUP_BONUS_POOL_MIN} to ${LEVELUP_BONUS_POOL_MAX} attribute points.`,
@@ -36,10 +36,10 @@ export function levelingOptions(s = null, { online = false } = {}) {
     }),
     Object.freeze({
       id: LEVELING_VIRTUE,
-      title: 'Oblivion Remastered',
+      title: t('leveling.virtue.title', 'Oblivion Remastered'),
       ...gate(LEVELING_VIRTUE),
       lines: Object.freeze([
-        'Level with a bar, as in Oblivion Remastered.',
+        t('leveling.virtue.intro', 'Level with a bar, as in Oblivion Remastered.'),
         'Every skill you raise fills it, your best',
         `skills fastest. At ${LEVELUP_TOTAL} you level, and the rest`,
         purse > 0

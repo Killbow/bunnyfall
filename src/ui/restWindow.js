@@ -1,4 +1,5 @@
 import { drawText, measureText } from './text.js';
+import { t } from './textManager.js';
 import {
   RestSession, restPrompt, loiterPrompt, loiterLimitHours, cannotLoiterLines,
   canRest, illegalRestWarning, illegalRestWarningText,
@@ -149,7 +150,7 @@ export class RestWindow {
     const where = this._act?.point?.where;
     const frac = Math.max(0, Math.min(1, this._actT / (this._act?.channelSeconds || 1)));
     const n = Math.round(frac * 20);
-    return [this._act?.meditate ? REST_ACT_TEXT.meditating : where ? REST_ACT_TEXT.channel(where) : REST_ACT_TEXT.channelBed, `[${'#'.repeat(n)}${'.'.repeat(20 - n)}]`, '', '3: loiter instead', 'Esc: stop'];
+    return [this._act?.meditate ? REST_ACT_TEXT.meditating : where ? REST_ACT_TEXT.channel(where) : REST_ACT_TEXT.channelBed, `[${'#'.repeat(n)}${'.'.repeat(20 - n)}]`, '', t('rest.act.loiter', '3: loiter instead'), t('rest.stop', 'Esc: stop')];
   }
 
   _close() {
@@ -373,12 +374,12 @@ export class RestWindow {
     const v = this.deps.vitals?.() ?? null;
     const st = this.status();
     const lines = [
-      this.mode === 'loiter' ? 'Loitering...' : 'Resting...',
-      `${st.texture === 'hoursPast' ? 'Hours passed' : 'Hours remaining'}: ${st.hours}`,
+      this.mode === 'loiter' ? t('rest.status.loitering', 'Loitering...') : t('rest.status.resting', 'Resting...'),
+      `${st.texture === 'hoursPast' ? t('rest.status.hoursPassed', 'Hours passed') : t('rest.status.hoursRemaining', 'Hours remaining')}: ${st.hours}`,
     ];
     if (Number.isFinite(st.worldMinutes)) lines.push(restClockLine(st.worldMinutes, { loiter: this.mode === 'loiter' }));
     if (v) lines.push(`Health ${v.health}/${v.maxHealth}  Fatigue ${v.fatigue}  Magicka ${v.magicka}`);
-    lines.push('', 'Esc: stop');
+    lines.push('', t('rest.stop', 'Esc: stop'));
     return lines;
   }
 
@@ -440,19 +441,19 @@ export class RestWindow {
 
     let lines;
     if (this.state === 'selection') {
-      lines = ['How would you like to rest?', '', '1. Rest for a while', '2. Rest until healed', '3. Loiter', '', 'Esc: never mind'];
+      lines = [t('rest.choose.title', 'How would you like to rest?'), '', t('rest.choose.while', '1. Rest for a while'), t('rest.choose.healed', '2. Rest until healed'), t('rest.choose.loiter', '3. Loiter'), '', t('rest.choose.cancel', 'Esc: never mind')];
     } else if (this.state === 'confirm') {
-      lines = [illegalRestWarningText(), '', 'Y: yes', 'N: no'];
+      lines = [illegalRestWarningText(), '', t('rest.confirm.yes', 'Y: yes'), t('rest.confirm.no', 'N: no')];
     } else if (this.state === 'hours') {
       lines = [(this.mode === 'loiter' ? loiterPrompt() : restPrompt()) + this.value + '_'];
     } else if (this.state === 'hoursRefused') {
       lines = [...(this.notice ?? [])];
     } else if (this.state === 'restChoice') {
-      lines = [REST_ACT_TEXT.choose, '', `1. ${REST_ACT_TEXT.longChoice}`, `2. ${REST_ACT_TEXT.shortChoice}`, '', 'Esc: cancel'];
+      lines = [REST_ACT_TEXT.choose, '', `1. ${REST_ACT_TEXT.longChoice}`, `2. ${REST_ACT_TEXT.shortChoice}`, '', t('rest.choice.cancel', 'Esc: cancel')];
     } else if (this.state === 'channel') {
       lines = this.actLines();
     } else if (this.state === 'campWait') {
-      lines = [REST_ACT_TEXT.campWait(this._campWho ?? 'A party member'), '', 'Esc: stop'];
+      lines = [REST_ACT_TEXT.campWait(this._campWho ?? t('rest.camp.member', 'A party member')), '', t('rest.stop', 'Esc: stop')];
     } else if (this.state === 'resting') {
       lines = this.restingLines();
     } else if (this.state === 'refused') {

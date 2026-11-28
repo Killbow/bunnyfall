@@ -71,7 +71,7 @@ const FAMILY = Object.freeze({ blows: 'blows', legion: 'legion', ground: 'ground
 export function egProgressText(spec, pg) {
   if (!pg) return '';
   if (Array.isArray(pg.rifts)) return `Rifts ${pg.rifts[1] - pg.rifts[0]} of ${pg.rifts[1]} closed`;
-  if (pg.obj === 'wellspring') return pg.anchors > 0 ? `Anchors standing: ${pg.anchors}` : 'The Wellspring is open to blows';
+  if (pg.obj === 'wellspring') return pg.anchors > 0 ? `Anchors standing: ${pg.anchors}` : t('eg.progress.wellspringOpen', 'The Wellspring is open to blows');
   if (pg.obj === 'holdfast') return `Hold ${ms(75_000 - (pg.hold ?? 0))} · the relic ${pg.relic ?? 100}%`;
   if (pg.obj === 'winch') return `The winch ${Math.round(((pg.winch ?? 0) / 60_000) * 100)}%`;
   if (pg.obj === 'gauntlet') return t('eg.progress.gauntlet', 'Casters left: {n}. Hold a plate {s} s or slay its caster', { n: pg.left ?? 0, s: EG_SILENCE_MS / 1000 });
@@ -84,12 +84,12 @@ export const egObjectiveText = (spec) => (spec?.variant === 'gauntlet' ? t('eg.o
 function stageLines(E, spec, now) {
   const left = E.su > 0 ? E.su - now : 0;
   switch (E.sg) {
-    case 'wait': return { line: EG_TEXT.sealed(ms(left)), sub: 'Gather your company.' };
-    case 'arrive': return { line: 'Gather on the arrival plate.', sub: left > 0 ? `The hall wakes in ${ms(left)}.` : '' };
+    case 'wait': return { line: EG_TEXT.sealed(ms(left)), sub: t('eg.stage.gatherSub', 'Gather your company.') };
+    case 'arrive': return { line: t('eg.stage.arrivalPlate', 'Gather on the arrival plate.'), sub: left > 0 ? `The hall wakes in ${ms(left)}.` : '' };
     case 'trial': {
       const obj = egObjectiveText(spec), prog = egProgressText(spec, E.fight?.pg);
       const lordAsleep = spec?.kind === 'court' && !(E.fight?.bodies ?? []).some((b) => b.role === 0 && b.ph);
-      return { line: obj, sub: prog || (spec?.kind === 'court' && lordAsleep && !(E.fight?.says ?? []).some((s) => s.w === 'wake') ? 'Step into the ring to wake its lord.' : egTwistShown(spec, E.dc) ? EG_TWIST_NAMES[spec.twist] : '') };
+      return { line: obj, sub: prog || (spec?.kind === 'court' && lordAsleep && !(E.fight?.says ?? []).some((s) => s.w === 'wake') ? t('eg.stage.wakeLord', 'Step into the ring to wake its lord.') : egTwistShown(spec, E.dc) ? EG_TWIST_NAMES[spec.twist] : '') };
     }
     case 'closing': return { line: `${EG_TEXT.door} Step through the door.`, sub: left > 0 ? `${EG_TEXT.pulled.replace('.', '')} in ${ms(left)}.` : '' };
     case 'rest': return { line: `${EG_TEXT.redoubt(E.rd)} - ${EG_TEXT.rest}`, sub: left > 0 ? `${EG_TEXT.descend.replace('.', '')} in ${ms(left)}, or take the way home.` : '' };
@@ -104,7 +104,7 @@ export function egStakeText(rw) {
   const valk = ws.filter((w) => egValkRedoubt(w)).length;
   const none = ws.reduce((p, w) => p * Math.max(0, 1 - EG_RELIQUARY_PANOPLY_X / egPanoplyIn(w)), 1);
   const k = Math.round(1 / Math.max(1e-9, 1 - none));
-  return [`${ws.length} ${ws.length === 1 ? 'Reliquary' : 'Reliquaries'}`, valk ? `${valk} Valkynaz` : '', k >= 2 ? `a Panoply piece about 1 in ${k}` : 'a Panoply piece likely'].filter(Boolean).join(' - ');
+  return [`${ws.length} ${ws.length === 1 ? t('eg.stake.reliquary', 'Reliquary') : t('eg.stake.reliquaries', 'Reliquaries')}`, valk ? `${valk} Valkynaz` : '', k >= 2 ? `a Panoply piece about 1 in ${k}` : t('eg.stake.panoplyLikely', 'a Panoply piece likely')].filter(Boolean).join(' - ');
 }
 /** @param {any} E */
 export function egNextCircleText(E) {
@@ -117,7 +117,7 @@ export function egNextCircleText(E) {
 export function egCompanyRows(E) {
   return E.co.map((c) => {
     const [, name, n, alive, home, , wit, forsaken, , recall] = c;
-    const state = forsaken ? ' (forsaken)' : home ? ' · home' : wit ? ' · watching' : !alive ? ' · fallen' : '';
+    const state = forsaken ? ' (forsaken)' : home ? t('eg.company.home', ' · home') : wit ? t('eg.company.watching', ' · watching') : !alive ? t('eg.company.fallen', ' · fallen') : '';
     const crack = alive && !home && recall === 0 ? ' *' : '';
     return `${ROMAN[n] ?? n} ${name}${crack}${state}`;
   }).join('\n');
@@ -152,8 +152,8 @@ export function egHudModel(E, me, now, { inSpire = false, witness = false, potio
     const witLine = witness || (mine && mine.wit) ? (mine && mine.recall ? (memento ? `Your Memento lies in Hall ${memento[1]}. You will be called back at Redoubt ${egCircleOfHall(E.h)}.` : `You will be called back at Redoubt ${egCircleOfHall(E.h)}.`) : `${EG_TEXT.fallen} Forsaking leaves for good.`) : '';
     return {
       kicker: `${E.rh ? `${EG_TEXT.name} · Rehearsal` : EG_TEXT.name}${spec ? ` - ${EG_BANDS[spec.band]?.name ?? ''}` : ''}`,
-      title: spec ? `Circle ${egCircleOfHall(E.h)} · Hall ${egSlotOfHall(E.h)}: ${spec.name}` : 'The Battlespire',
-      count: E.sg === 'end' ? '' : `${held ? 'Held ' : ''}${seal ? 'Last word ' : ''}${ms(shown)}`, countCls,
+      title: spec ? `Circle ${egCircleOfHall(E.h)} · Hall ${egSlotOfHall(E.h)}: ${spec.name}` : t('eg.hud.battlespire', 'The Battlespire'),
+      count: E.sg === 'end' ? '' : `${held ? t('eg.hud.held', 'Held') + ' ' : ''}${seal ? t('eg.hud.lastWord', 'Last word') + ' ' : ''}${ms(shown)}`, countCls,
       line: witLine || line, sub: witLine ? '' : E.sg === 'rest' && run?.rw?.length ? `${egStakeText(run.rw)}. ${sub}` : sub, company: n > 1 ? `${standing} of ${n} standing\n${egCompanyRows({ ...E, co })}` : '',
       run: runLine, dec: E.sg === 'rest' ? egNextCircleText(E) : dec.length ? `Decrees: ${dec.join(', ')}` : '', mark: marks.join(' - '),
     };
@@ -165,19 +165,19 @@ export function egHudModel(E, me, now, { inSpire = false, witness = false, potio
   const mine = c.os === me;
   return {
     kicker: c.rh ? `${EG_TEXT.name} · Rehearsal` : EG_TEXT.name,
-    title: mine ? 'Your breach is opening' : EG_TEXT.call(c.o || 'Your company'),
+    title: mine ? t('eg.hud.breachOpening', 'Your breach is opening') : EG_TEXT.call(c.o || t('eg.hud.yourCompany', 'Your company')),
     count: '', countCls: '',
     line: phase === 'open' ? EG_TEXT.answer(ms(T.admitUntil - now)) : EG_TEXT.sealed(ms(T.openAt - now)),
-    sub: phase === 'open' ? 'Answer the call to step through.' : 'Gather your company. Answer the call once it opens.',
+    sub: phase === 'open' ? t('eg.hud.answerCall', 'Answer the call to step through.') : t('eg.hud.gatherAnswer', 'Gather your company. Answer the call once it opens.'),
     company: c.co.length > 1 ? `Company of ${c.co.length}` : '', run: '', dec: '', mark: '',
   };
 }
 
 export function egAskText(q, o) {
   if (q.startsWith('dec:')) { const fam = q.slice(4); return { title: `The next circle's ${FAMILY[fam] ?? fam} decree`, line: '', opts: o.map((id) => EG_DECREES[id]?.name ?? '?'), lines: o.map((id) => EG_DECREES[id]?.line ?? '') }; }
-  if (q === 'bargain') return { title: "Dagon's Bargain", line: t('eg.ask.bargain', 'One more decree this circle. Each member who says yes gains a Reliquary.'), opts: ['No', 'Yes'] };
-  if (q === 'respite') return { title: 'Take a respite?', line: t('eg.ask.respite', 'The rest runs {min} minutes longer and the count holds.', { min: Math.round(EG_RESPITE_STEP_MS / 60_000) }), opts: ['No', 'Yes'] };
-  if (q === 'ready') return { title: 'Ready to descend?', line: '', opts: ['Not yet', 'Ready'] };
+  if (q === 'bargain') return { title: t('eg.ask.bargainTitle', "Dagon's Bargain"), line: t('eg.ask.bargain', 'One more decree this circle. Each member who says yes gains a Reliquary.'), opts: ['No', 'Yes'] };
+  if (q === 'respite') return { title: t('eg.ask.respiteTitle', 'Take a respite?'), line: t('eg.ask.respite', 'The rest runs {min} minutes longer and the count holds.', { min: Math.round(EG_RESPITE_STEP_MS / 60_000) }), opts: ['No', 'Yes'] };
+  if (q === 'ready') return { title: t('eg.ask.readyTitle', 'Ready to descend?'), line: '', opts: [t('eg.ask.notYet', 'Not yet'), 'Ready'] };
   return { title: q, line: '', opts: o.map(String) };
 }
 /**

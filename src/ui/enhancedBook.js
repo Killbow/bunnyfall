@@ -8,6 +8,7 @@ import { wrapText } from './talkWindow.js';
 import { FNT_ASCII_START } from '../formats/fntFile.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
+import { t } from './textManager.js';
 
 const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 export const INK = css(PAPER.ink);
@@ -212,7 +213,7 @@ export function mountEnhancedBook(canvasEl, d = {}) {
     Promise.all([fonts.load(`400 20px ${BOOK_FAMILY}`), fonts.load(`600 20px ${BOOK_FAMILY}`)])
       .then(() => { fontsReady = true; layoutKey = ''; }, () => { fontsReady = true; layoutKey = ''; });
   } else fontsReady = true;
-  BOOK.cover = { title: model.book?.title || 'A Book', subtitle: model.book?.author ? `by ${model.book.author}` : '' };
+  BOOK.cover = { title: model.book?.title || t('book.cover.untitled', 'A Book'), subtitle: model.book?.author ? `by ${model.book.author}` : '' };
   book = createBook([]);
   listeners = [['pointerdown', onPointer], ['wheel', onWheel], ['contextmenu', (e) => e.preventDefault()]];
   for (const [type, fn] of listeners) el.addEventListener(type, fn, { passive: false });

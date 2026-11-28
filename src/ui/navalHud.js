@@ -348,7 +348,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 `;
 
 const pct = (v) => Math.max(0, Math.min(100, Math.round((Number(v) || 0) * 100)));
-export const etherWatersWords = (e) => (e.veil ? 'The Veil' : `${String(e.bandName ?? '').replace(/^./, (c) => c.toUpperCase())}, ${Math.max(0, Math.round(Number(e.depth) || 0))} ${Math.round(Number(e.depth) || 0) === 1 ? 'league' : 'leagues'} past the Veil`);
+export const etherWatersWords = (e) => (e.veil ? t('naval.hud.veil', 'The Veil') : `${String(e.bandName ?? '').replace(/^./, (c) => c.toUpperCase())}, ${Math.max(0, Math.round(Number(e.depth) || 0))} ${Math.round(Number(e.depth) || 0) === 1 ? 'league' : 'leagues'} past the Veil`);
 const SIDE_WORDS = Object.freeze({ bow: 'Bow', port: 'Port', starboard: 'Starboard', stern: 'Stern' });
 const GUN_WORDS = Object.freeze({ long: 'long guns', swivel: 'swivels', heavy: 'great guns', chain: 'chasers', barrel: 'fire barrels' });
 const SHOT_CHIP = Object.freeze({
@@ -365,23 +365,23 @@ export const shotLineWord = (shot) => SHOT_LINE[shot]?.() ?? '';
 function aimTail(a) {
   switch (a.state) {
     case 'reloading': return ` · reloading ${(Number(a.left) || 0).toFixed(1)}\u00a0s`;
-    case 'braced': return ' · braced';
-    case 'crippled': return ' · guns silent';
-    case 'empty': return ' · no barrels';
-    default: return a.hot ? ' · on target' : '';
+    case 'braced': return t('naval.hud.tailBraced', ' · braced');
+    case 'crippled': return t('naval.hud.tailSilent', ' · guns silent');
+    case 'empty': return t('naval.hud.tailNoBarrels', ' · no barrels');
+    default: return a.hot ? t('naval.hud.tailOnTarget', ' · on target') : '';
   }
 }
 
 function fightCard(b) {
   if (b.kind === 'board') {
-    if (b.phase !== 'fight') return { name: `Grappling ${b.name}`, sub: 'Hauling alongside', state: '', kind: '' };
+    if (b.phase !== 'fight') return { name: `Grappling ${b.name}`, sub: t('naval.hud.hauling', 'Hauling alongside'), state: '', kind: '' };
     return {
       name: `Boarding ${b.name}`, sub: b.captain ? `Captain ${b.captain} · ${b.captainDown ? 'down' : 'standing'}` : '',
-      state: `${b.down} of ${b.total} down - ${b.captainDown ? `they yield at ${b.yieldAt}` : 'defeat their captain'}`, kind: 'board',
+      state: `${b.down} of ${b.total} down - ${b.captainDown ? `they yield at ${b.yieldAt}` : t('naval.hud.defeatCaptain', 'defeat their captain')}`, kind: 'board',
     };
   }
-  if (b.phase !== 'fight') return { name: `${b.name} grapples you`, sub: 'Stand by to repel boarders', state: '', kind: 'sinking' };
-  return { name: 'Repel the boarders', sub: `From ${b.name}`, state: b.raid ? 'Hold your deck' : `${b.down} of ${b.total} down`, kind: 'sinking' };
+  if (b.phase !== 'fight') return { name: `${b.name} grapples you`, sub: t('naval.hud.standBy', 'Stand by to repel boarders'), state: '', kind: 'sinking' };
+  return { name: t('naval.hud.repel', 'Repel the boarders'), sub: `From ${b.name}`, state: b.raid ? t('naval.hud.holdDeck', 'Hold your deck') : `${b.down} of ${b.total} down`, kind: 'sinking' };
 }
 
 function cardState(t, board, key) {
@@ -401,18 +401,18 @@ function cardState(t, board, key) {
 export function navalPadPrompts(model, codes = {}) {
   if (!model?.armed) return [];
   const rows = [];
-  if (codes.aim) rows.push([[codes.aim], model.aiming ? 'Let go: fire' : 'Hold: lay the guns']);
-  if (codes.brace) rows.push([[codes.brace], 'Hold: brace']);
+  if (codes.aim) rows.push([[codes.aim], model.aiming ? t('naval.hud.padFire', 'Let go: fire') : t('naval.hud.padLay', 'Hold: lay the guns')]);
+  if (codes.brace) rows.push([[codes.brace], t('naval.hud.padBrace', 'Hold: brace')]);
   const b = model.board;
-  if (codes.board && model.aiming) rows.push([[codes.board], 'Hold fire']);
-  else if (codes.board && b) rows.push([[codes.board], b.kind === 'hold' ? `Open ${b.name}'s hold` : b.kind === 'yard' ? 'The shipwright' : `Board ${b.name}`]);
+  if (codes.board && model.aiming) rows.push([[codes.board], t('naval.hud.padHoldFire', 'Hold fire')]);
+  else if (codes.board && b) rows.push([[codes.board], b.kind === 'hold' ? `Open ${b.name}'s hold` : b.kind === 'yard' ? t('naval.hud.shipwright', 'The shipwright') : `Board ${b.name}`]);
   return rows;
 }
 
 export function navalHudText(model, keys = {}, { touch = false } = {}) {
   if (!model) return null;
-  const aimKey = keys.aim ?? 'Attack', boardKey = touch ? 'Tap' : (keys.board ?? 'Activate'), braceKey = keys.brace ?? 'Brace';
-  const bracePress = touch ? 'hold Brace' : `${braceKey}: brace`;
+  const aimKey = keys.aim ?? t('naval.hud.keyAttack', 'Attack'), boardKey = touch ? t('naval.hud.keyTap', 'Tap') : (keys.board ?? t('naval.hud.keyActivate', 'Activate')), braceKey = keys.brace ?? t('naval.hud.keyBrace', 'Brace');
+  const bracePress = touch ? t('naval.hud.holdBrace', 'hold Brace') : `${braceKey}: brace`;
   const batteries = (model.batteries ?? []).map((b) => ({
     side: b.side, word: SIDE_WORDS[b.side],
     count: b.gun === 'barrel' ? `${b.barrels ?? 0} barrel${b.barrels === 1 ? '' : 's'}` : `${b.guns} ${b.guns === 1 ? GUN_WORDS[b.gun].replace(/s$/, '') : GUN_WORDS[b.gun]}`,
@@ -437,19 +437,19 @@ export function navalHudText(model, keys = {}, { touch = false } = {}) {
   } : null;
   const ship = model.ship;
   const plate = ship ? {
-    id: ship.id ?? null, name: ship.name, waters: [model.ether ? etherWatersWords(model.ether) : `${model.notoriety.crown} waters${model.waters === 'deep' ? ', deep' : ''}`, ship.spirits ? `crew ${ship.spirits.toLowerCase()}` : null, ship.order ?? null].filter(Boolean).join(' · '), anchors: model.ether ? 0 : model.notoriety.level,
+    id: ship.id ?? null, name: ship.name, waters: [model.ether ? etherWatersWords(model.ether) : `${model.notoriety.crown} waters${model.waters === 'deep' ? t('naval.hud.deep', ', deep') : ''}`, ship.spirits ? `crew ${ship.spirits.toLowerCase()}` : null, ship.order ?? null].filter(Boolean).join(' · '), anchors: model.ether ? 0 : model.notoriety.level,
     hull: pct(ship.hull), sail: ship.sail == null ? null : pct(ship.sail), crew: ship.crew == null ? null : pct(ship.crew),
     chips: [ship.wrecked ? 'wreck' : null, ship.fire ? 'fire' : null, ship.braced ? 'brace' : null, ship.repairing ? 'repair' : ship.mending ? 'mend' : null].filter(Boolean),
     batteries,
     blow: ship.blow ?? null,
-    hint: model.aiming && model.armed && !ship.wrecked ? `${touch ? 'Lift' : 'Let go'} to fire · ${boardKey}: hold fire`
+    hint: model.aiming && model.armed && !ship.wrecked ? `${touch ? t('naval.hud.lift', 'Lift') : t('naval.hud.letGo', 'Let go')} to fire · ${boardKey}: hold fire`
       : model.board ? `${boardKey}: ${model.board.kind === 'hold' ? `open ${model.board.name}'s hold` : model.board.kind === 'yard' ? model.board.name : `board ${model.board.name}`}`
-      : ship.wrecked ? (ship.repairing ? 'Crippled, crew repairing' : ship.repairOrdered ? 'Crippled, repairs ordered' : ship.stores > 0 ? 'Crippled. Order repairs, or make for port' : 'Crippled. Make for port and a shipwright')
-      : !model.armed ? 'No guns aboard'
-      : `${touch ? 'Hold and drag' : `Hold ${aimKey}`} to aim · ${bracePress}`,
+      : ship.wrecked ? (ship.repairing ? t('naval.hud.crippledCrew', 'Crippled, crew repairing') : ship.repairOrdered ? t('naval.hud.crippledOrdered', 'Crippled, repairs ordered') : ship.stores > 0 ? t('naval.hud.crippledOrder', 'Crippled. Order repairs, or make for port') : t('naval.hud.crippledPort', 'Crippled. Make for port and a shipwright'))
+      : !model.armed ? t('naval.hud.noGuns', 'No guns aboard')
+      : `${touch ? t('naval.hud.holdDrag', 'Hold and drag') : `Hold ${aimKey}`} to aim · ${bracePress}`,
     brace: touch && !!model.armed,
   } : null;
-  const warn = model.incoming ? { text: 'Broadside', key: touch ? 'Brace' : bracePress } : null;
+  const warn = model.incoming ? { text: 'Broadside', key: touch ? t('naval.hud.keyBrace', 'Brace') : bracePress } : null;
   const tl = model.tally;
   const tally = tl ? {
     hits: `${tl.hits} of ${tl.balls} ${tl.balls === 1 ? 'ball' : 'balls'} struck`, miss: tl.hits === 0,
@@ -555,12 +555,12 @@ function build(doc) {
   }
   rose.append(el(doc, 'i', 'dfnaval-ship'));
   const hint = el(doc, 'div', 'dfnaval-hint');
-  const brace = el(doc, 'div', 'dfnaval-brace', 'Brace');
+  const brace = el(doc, 'div', 'dfnaval-brace', t('naval.hud.keyBrace', 'Brace'));
   const hold = (on) => (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); touchBrace = on; };
   brace.addEventListener?.('touchstart', hold(true), { passive: false });
   brace.addEventListener?.('touchend', hold(false), { passive: false });
   brace.addEventListener?.('touchcancel', hold(false));
-  const glassBtn = el(doc, 'div', 'dfnaval-glassbtn', 'Glass');
+  const glassBtn = el(doc, 'div', 'dfnaval-glassbtn', t('naval.hud.glass', 'Glass'));
   glassBtn.addEventListener?.('touchstart', (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); touchGlass++; }, { passive: false });
   plate.append(head, hull.row, sail.row, crew.row, chips, rose, hint);
   root.append(card, warn, stack, plate, brace, glassBtn);
@@ -896,7 +896,7 @@ export function drawCrewBars(points, { covered = false, doc = globalThis.documen
       fx.forEach((e, k) => {
         const tile = el(doc, 'span', `dfnaval-crew-fxe${e.d ? ' debuff' : ''}`);
         if (pics[k]) { const img = el(doc, 'img'); img.alt = ''; tile.append(showFitted(img, pics[k])); } else tile.textContent = partyFxAbbrev(e.n);
-        tile.setAttribute?.('title', `${e.n || 'Spell'} - ${e.r} rounds`);
+        tile.setAttribute?.('title', `${e.n || t('naval.hud.spell', 'Spell')} - ${e.r} rounds`);
         slot.fx.append(tile);
       });
     });

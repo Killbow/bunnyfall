@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-27
 
+- Changed: More windows, panels, and notices can be translated.
 - Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
 - Added: Master Celarus in the Bazaar Betwixt resets your class, attributes, and skills for a Psijic Seal and banks one prior build to restore for free. Nobody starts with a Seal; the staff can grant them.
 - Fixed: In duels between players, an Imperial, Lilmothit, Lungaris or Orc was counted as an Argonian; they now count as the people they are drawn as.

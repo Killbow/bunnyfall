@@ -26,32 +26,32 @@ export const ENTRY_WORDS = Object.freeze({
   fortifyAttribute: (a) => (Number.isFinite(a.magnitude) ? `Raises ${statWord(a.stat)} by ${a.magnitude}.` : `Raises ${statWord(a.stat)}.`),
   drainAttribute: (a) => (Number.isFinite(a.magnitude) ? `Lowers ${statWord(a.stat)} by ${a.magnitude}.` : `Lowers ${statWord(a.stat)}.`),
   transferAttribute: (a) => `Takes ${statWord(a.stat)} from you.`,
-  continuousDamage: () => 'Damages your health every round.',
-  continuousDamageFatigue: () => 'Drains your fatigue every round.',
-  continuousDamageSpellPoints: () => 'Drains your magicka every round.',
-  regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : 'Restores health every round.'),
-  paralyze: () => 'You cannot move.',
-  shield: (a) => (Number.isFinite(a.shieldRemaining) ? `Absorbs ${Math.max(0, Math.round(a.shieldRemaining))} more damage.` : 'Absorbs damage.'),
-  elementalResistance: (a) => `Resists ${RESIST_WORDS[a.element] ?? 'the element'}${Number.isFinite(a.chance) ? ` (${a.chance}% chance)` : ''}.`,
-  slowfall: () => 'You fall slowly and take no damage from a fall.',
-  waterWalking: () => 'You can walk on water.',
-  waterBreathing: () => 'You can breathe under water.',
-  levitate: () => 'You float and can move through the air.',
-  chameleonNormal: () => 'You blend in: enemies find it harder to see you.',
-  chameleonTrue: () => 'You blend in: enemies find it harder to see you.',
-  invisNormal: () => 'You are invisible.',
-  invisTrue: () => 'You are invisible.',
-  shadeNormal: () => 'You are a shade: enemies find it harder to see you.',
-  shadeTrue: () => 'You are a shade: enemies find it harder to see you.',
-  freeAction: () => 'You cannot be paralyzed.',
-  jumping: () => 'You jump higher.',
-  climbing: () => 'You climb more easily.',
-  detectMagic: () => 'Shows magic items nearby on your compass.',
-  detectEnemy: () => 'Shows enemies nearby on your compass.',
-  detectTreasure: () => 'Shows treasure nearby on your compass.',
-  silenced: () => 'You cannot cast spells.',
-  light: () => 'A light follows you.',
-  soulTrap: () => 'A creature that dies under it gives up its soul to an empty soul gem.',
+  continuousDamage: () => t('status.tip.damageHealth', 'Damages your health every round.'),
+  continuousDamageFatigue: () => t('status.tip.drainFatigue', 'Drains your fatigue every round.'),
+  continuousDamageSpellPoints: () => t('status.tip.drainMagicka', 'Drains your magicka every round.'),
+  regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : t('status.tip.restoreHealth', 'Restores health every round.')),
+  paralyze: () => t('status.tip.paralyzed', 'You cannot move.'),
+  shield: (a) => (Number.isFinite(a.shieldRemaining) ? `Absorbs ${Math.max(0, Math.round(a.shieldRemaining))} more damage.` : t('status.tip.absorbDamage', 'Absorbs damage.')),
+  elementalResistance: (a) => `Resists ${RESIST_WORDS[a.element] ?? t('status.tip.theElement', 'the element')}${Number.isFinite(a.chance) ? ` (${a.chance}% chance)` : ''}.`,
+  slowfall: () => t('status.tip.slowfall', 'You fall slowly and take no damage from a fall.'),
+  waterWalking: () => t('status.tip.waterWalk', 'You can walk on water.'),
+  waterBreathing: () => t('status.tip.waterBreathe', 'You can breathe under water.'),
+  levitate: () => t('status.tip.levitate', 'You float and can move through the air.'),
+  chameleonNormal: () => t('status.tip.chameleon', 'You blend in: enemies find it harder to see you.'),
+  chameleonTrue: () => t('status.tip.chameleon', 'You blend in: enemies find it harder to see you.'),
+  invisNormal: () => t('status.tip.invisible', 'You are invisible.'),
+  invisTrue: () => t('status.tip.invisible', 'You are invisible.'),
+  shadeNormal: () => t('status.tip.shade', 'You are a shade: enemies find it harder to see you.'),
+  shadeTrue: () => t('status.tip.shade', 'You are a shade: enemies find it harder to see you.'),
+  freeAction: () => t('status.tip.freeAction', 'You cannot be paralyzed.'),
+  jumping: () => t('status.tip.jump', 'You jump higher.'),
+  climbing: () => t('status.tip.climb', 'You climb more easily.'),
+  detectMagic: () => t('status.tip.detectMagic', 'Shows magic items nearby on your compass.'),
+  detectEnemy: () => t('status.tip.detectEnemy', 'Shows enemies nearby on your compass.'),
+  detectTreasure: () => t('status.tip.detectTreasure', 'Shows treasure nearby on your compass.'),
+  silenced: () => t('status.tip.silenced', 'You cannot cast spells.'),
+  light: () => t('status.tip.light', 'A light follows you.'),
+  soulTrap: () => t('status.tip.soulTrap', 'A creature that dies under it gives up its soul to an empty soul gem.'),
   openArmed: () => null,
   lockArmed: () => null,
 });
@@ -80,8 +80,8 @@ export function diseaseLines(id) {
   const all = [...stats, ...pools];
   const list = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0] ?? '';
   return [
-    list ? `Each day it wears down your ${list}.` : 'It wears you down each day.',
-    'A temple healer, a potion or a Cure Disease spell cures it.',
+    list ? `Each day it wears down your ${list}.` : t('status.tip.diseaseWear', 'It wears you down each day.'),
+    t('status.tip.diseaseCure', 'A temple healer, a potion or a Cure Disease spell cures it.'),
   ];
 }
 
@@ -96,7 +96,7 @@ const NEED_LINES = Object.freeze({
   get vitae() { return t('vampire.tip.vitae', 'Your Vitae is running low and the Beast is rising. Feed in Steal mode: on townsfolk, or on a sleeper through their bed. Starving, you cannot rest.'); },
 });
 function boonLines(id) {
-  if (id === 'hearth') return ['A lit fire close by gives back fatigue while you are awake.'];
+  if (id === 'hearth') return [t('status.tip.hearth', 'A lit fire close by gives back fatigue while you are awake.')];
   if (id === 'vitae') return [t('vampire.tip.sated', 'The Beast is quiet. You pass for mortal.')];
   if (id === 'blood') return [t('vampire.tip.blood', 'The last blood you drank still sings in you, a gift by its kind. Better blood reaches a higher tier; it fades with the days.')];
   if (id === 'meal') return [t('survival.boon.mealTip', 'A hearty tavern meal keeps you fed and holds off thirst while it lasts.')];
@@ -123,7 +123,7 @@ export function statusTip(tile, entity, extra = {}) {
   let foot = null;
   let title = String(tile.name ?? '');
   if (tile.key === 'more') {
-    return { title, meta, lines: ['Not every effect fits on the screen. Make room or open your character sheet to see them all.'], foot: null };
+    return { title, meta, lines: [t('status.tip.moreTiles', 'Not every effect fits on the screen. Make room or open your character sheet to see them all.')], foot: null };
   }
   if (tile.key === 'wild') {
     title = WILD_TEXT.chip;
@@ -135,15 +135,15 @@ export function statusTip(tile, entity, extra = {}) {
     return { title, meta: t('madeRules.meta', 'Event rules'), lines, foot: tile.foot ? t('madeRules.foot', 'Regeneration resumes in {foot}', { foot: tile.foot }) : null };
   }
   if (tile.key === 'rested') {
-    lines.push('You have slept through a night. This is how long until another night of sleep counts.');
+    lines.push(t('status.tip.rested', 'You have slept through a night. This is how long until another night of sleep counts.'));
     return { title, meta, lines, foot: tile.foot ? `${tile.foot} left` : null };
   }
   if (tile.key === 'poison') {
-    lines.push('Poison is in your blood and works on you over time.', 'A Cure Poison spell or potion stops it.');
+    lines.push(t('status.tip.poison', 'Poison is in your blood and works on you over time.'), t('status.tip.poisonCure', 'A Cure Poison spell or potion stops it.'));
     return { title, meta, lines, foot: null };
   }
   if (tile.key === 'bleed') {
-    lines.push('An open wound: you lose health with each tick.');
+    lines.push(t('status.tip.bleed', 'An open wound: you lose health with each tick.'));
     return { title, meta, lines, foot: tile.foot ? `${tile.foot} ticks left` : null };
   }
   if (String(tile.key).startsWith('disease:')) {
@@ -168,13 +168,13 @@ export function statusTip(tile, entity, extra = {}) {
   if (String(tile.key).startsWith('set:')) {
     const said = extra.setLine?.(tile) ?? null;
     if (said) lines.push(said);
-    lines.push(tile.recovering ? 'Recovering.' : 'Active.');
-    return { title, meta: tile.set === 'technique' ? 'Weapon technique' : tile.set === 'martial' ? 'Specialization' : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };
+    lines.push(tile.recovering ? t('status.tip.recovering', 'Recovering.') : t('status.tip.active', 'Active.'));
+    return { title, meta: tile.set === 'technique' ? t('status.tip.metaTechnique', 'Weapon technique') : tile.set === 'martial' ? t('status.tip.metaSpecialization', 'Specialization') : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };
   }
   if (String(tile.key).startsWith('spell')) {
     lines.push(...spellTipLines(entity, tile.bundle));
-    if (!lines.length) lines.push(tile.kind === 'buff' ? 'A spell on you.' : 'A spell cast on you.');
-    if (tile.item) foot = 'Lasts while you wear the item.';
+    if (!lines.length) lines.push(tile.kind === 'buff' ? t('status.tip.spellBuff', 'A spell on you.') : t('status.tip.spellDebuff', 'A spell cast on you.'));
+    if (tile.item) foot = t('status.tip.spellItem', 'Lasts while you wear the item.');
     else if (tile.foot) foot = `${tile.foot} ${tile.foot === '1' ? 'round' : 'rounds'} left`;
     if (tile.endable && extra.endHint) lines.push(extra.endHint);
     return { title, meta, lines, foot };

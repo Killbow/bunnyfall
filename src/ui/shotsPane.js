@@ -7,6 +7,7 @@ import { bindings } from './input.js';
 import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
 import { optionPath } from './settingsMap.js';
+import { t } from './textManager.js';
 
 const el = (t, cls, txt) => {
   const n = document.createElement(t);
@@ -100,7 +101,7 @@ function topCard(root, count) {
   const c = el('div', 'card shots-top');
   const key = shotKeyName();
   c.append(el('p', 'meta', `${count} of ${GALLERY_MAX} saved in this browser, never uploaded. `
-    + (key ? `Press ${key} in the world to take one.` : 'The Screenshot action has no key. Bind one under Settings, Controls.')));
+    + (key ? t('shots.pressWorld', 'Press {key} in the world to take one.', { key }) : t('shots.noKey', 'The Screenshot action has no key. Bind one under Settings, Controls.'))));
   c.append(el('p', 'meta', LOADING_WORDS[loadingWordsKey()] ?? LOADING_WORDS.shots));
   const row = el('div', 'acts');
   const pick = el('input');
@@ -109,11 +110,11 @@ function topCard(root, count) {
   pick.multiple = true;
   pick.hidden = true;
   pick.onchange = () => addPictures(root, [...(pick.files ?? [])]).finally(() => { pick.value = ''; });
-  const add = keyed(el('button', 'act', 'Add pictures\u2026'), 'add');
+  const add = keyed(el('button', 'act', t('shots.addPictures', 'Add pictures\u2026')), 'add');
   add.type = 'button';
   add.onclick = () => pick.click();
   const dl = getPref(SHOT_DOWNLOAD_PREF) !== false;
-  const sw = keyed(el('button', `act${dl ? ' on' : ''}`, `Also save each shot as a file: ${dl ? 'On' : 'Off'}`), 'download');
+  const sw = keyed(el('button', `act${dl ? ' on' : ''}`, `Also save each shot as a file: ${dl ? t('shots.on', 'On') : t('shots.off', 'Off')}`), 'download');
   sw.type = 'button';
   sw.setAttribute('aria-pressed', String(dl));
   sw.onclick = () => { setPref(SHOT_DOWNLOAD_PREF, !dl); fill(root); };
@@ -130,7 +131,7 @@ export async function addPictures(root, files) {
     if (r == null) unread++; else kept++;
   }
   const words = [];
-  if (unread) words.push(`${unread === 1 ? 'One picture' : `${unread} pictures`} could not be read.`);
+  if (unread) words.push(t('shots.unread', '{n, plural, one {One picture} other {# pictures}} could not be read.', { n: unread }));
   if (full) words.push(`The gallery is full at ${GALLERY_MAX}. Delete some to add more.`);
   if (words.length) say(root, words.join(' '));
   return { kept, unread, full };
@@ -145,11 +146,11 @@ function say(root, text) {
 
 function emptyCard() {
   const e = el('div', 'empty');
-  e.append(el('h3', null, 'No screenshots yet'));
+  e.append(el('h3', null, t('shots.none', 'No screenshots yet')));
   const key = shotKeyName();
   e.append(el('p', null, key
-    ? `Press ${key} anywhere in the world. Up to ${GALLERY_MAX} shots are kept here and can be shown on loading screens.`
-    : 'Bind the Screenshot action under Settings, Controls, then take one anywhere in the world.'));
+    ? t('shots.pressAnywhere', 'Press {key} anywhere in the world. Up to {max} shots are kept here and can be shown on loading screens.', { key, max: GALLERY_MAX })
+    : t('shots.bindFirst', 'Bind the Screenshot action under Settings, Controls, then take one anywhere in the world.')));
   return e;
 }
 
@@ -176,14 +177,14 @@ function grid(root, shots) {
 function tileActs(root, s, focusAfterDelete) {
   const row = el('div', 'acts');
   const on = s.loading !== false;
-  const turn = keyed(el('button', `act shot-turn${on ? ' on' : ''}`, on ? 'On loading screens' : 'Not on loading screens'), `turn:${s.id}`);
+  const turn = keyed(el('button', `act shot-turn${on ? ' on' : ''}`, on ? t('shots.onLoading', 'On loading screens') : t('shots.notOnLoading', 'Not on loading screens')), `turn:${s.id}`);
   turn.type = 'button';
   turn.setAttribute('aria-pressed', String(on));
   turn.onclick = () => { armed = null; setShotLoading(s.id, !on); };
-  const save = keyed(el('button', 'act', 'Save'), `save:${s.id}`);
+  const save = keyed(el('button', 'act', t('shots.save', 'Save')), `save:${s.id}`);
   save.type = 'button';
   save.onclick = () => saveFile(s);
-  const del = keyed(el('button', `act${armed === s.id ? ' primary' : ''}`, armed === s.id ? 'Delete it?' : 'Delete'), `del:${s.id}`);
+  const del = keyed(el('button', `act${armed === s.id ? ' primary' : ''}`, armed === s.id ? t('shots.deleteIt', 'Delete it?') : t('shots.delete', 'Delete')), `del:${s.id}`);
   del.type = 'button';
   del.onclick = () => {
     if (armed !== s.id) { armed = s.id; fill(root); return; }
@@ -199,9 +200,9 @@ function tileActs(root, s, focusAfterDelete) {
 function viewCard(root, shots, s) {
   const c = el('div', 'card shots-view');
   const img = el('img');
-  img.alt = shotCaption(s) || 'A screenshot';
+  img.alt = shotCaption(s) || t('shots.aScreenshot', 'A screenshot');
   img.src = fullUrlOf(s);
-  c.append(img, el('p', 'meta', shotCaption(s) || 'A picture'));
+  c.append(img, el('p', 'meta', shotCaption(s) || t('shots.aPicture', 'A picture')));
   const at = shots.indexOf(s);
   const nav = el('div', 'acts');
   const go = (label, key, id, primary = false) => {
@@ -211,7 +212,7 @@ function viewCard(root, shots, s) {
     else b.onclick = () => { if (id === 'grid') focusNext = `thumb:${s.id}`; viewing = id === 'grid' ? null : id; armed = null; fill(root); };
     return b;
   };
-  nav.append(go('All screenshots', 'nav:grid', 'grid', true), go('Newer', 'nav:newer', shots[at - 1]?.id ?? null), go('Older', 'nav:older', shots[at + 1]?.id ?? null));
+  nav.append(go(t('shots.all', 'All screenshots'), 'nav:grid', 'grid', true), go(t('shots.newer', 'Newer'), 'nav:newer', shots[at - 1]?.id ?? null), go(t('shots.older', 'Older'), 'nav:older', shots[at + 1]?.id ?? null));
   const neighbour = shots[at + 1] ?? shots[at - 1] ?? null;
   c.append(nav, tileActs(root, s, neighbour ? `thumb:${neighbour.id}` : 'add'));
   return c;

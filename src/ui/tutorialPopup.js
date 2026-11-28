@@ -7,6 +7,7 @@ import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
 import { pauseFlowShowing } from './pauseDoor.js';
 import { loadingHeld } from './loadingScreen.js';
+import { t } from './textManager.js';
 
 export const SHOW_DELAY_MS = 350;
 export const SCENE_CHANGE_TUTORIAL_MS = 4000;
@@ -163,8 +164,8 @@ function askButton() {
   b = d.createElement('button');
   b.id = ASK_ID;
   b.type = 'button';
-  b.title = 'Tips are waiting: click to read them';
-  b.setAttribute('aria-label', 'Tips are waiting. Click to read them.');
+  b.title = t('tutorial.ask.title', 'Tips are waiting: click to read them');
+  b.setAttribute('aria-label', t('tutorial.ask.label', 'Tips are waiting. Click to read them.'));
   b.textContent = '?';
   const n = d.createElement('span'); n.className = 'n'; b.append(n);
   for (const ty of ['pointerdown', 'mousedown', 'mouseup', 'touchstart']) b.addEventListener(ty, (e) => { if (!hudArranging()) e.stopPropagation(); });

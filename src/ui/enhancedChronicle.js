@@ -113,7 +113,7 @@ function shareStrip(share, index) {
     return box;
   }
   const row = el('div', 'cr-sharerow');
-  row.append(el('span', 'cr-sharelabel', 'Show to'));
+  row.append(el('span', 'cr-sharelabel', t('chronicle.share.showTo', 'Show to')));
   const readers = Array.isArray(share.readers) ? share.readers : [];
   if (readers.length) {
     for (const p of readers) {
@@ -124,13 +124,13 @@ function shareStrip(share, index) {
       row.append(b);
     }
   } else {
-    row.append(el('span', 'cr-sharewhy', share.why || 'No one is near enough to show it to.'));
+    row.append(el('span', 'cr-sharewhy', share.why || t('chronicle.share.nobody', 'No one is near enough to show it to.')));
   }
   box.append(row);
   if (share.letter) {
-    const b = el('button', 'act', 'Send as a letter');
+    const b = el('button', 'act', t('chronicle.share.letter', 'Send as a letter'));
     b.type = 'button';
-    b.title = 'Write this page into a letter, to anyone';
+    b.title = t('chronicle.share.letterTitle', 'Write this page into a letter, to anyone');
     b.onclick = () => {
       const w = share.letter(r.page);
       if (w === true) { onExit(); return; }
@@ -208,11 +208,11 @@ function paint() {
 
   const head = el('header', 'sb-top');
   const who = el('div', 'sb-who');
-  who.append(el('h2', null, 'Chronicle'));
+  who.append(el('h2', null, t('chronicle.title', 'Chronicle')));
   const name = deps.entity?.name;
   if (name) who.append(el('p', 'sb-magicka', name));
   head.append(el('span', 'sb-spacer'), who);
-  const close = el('button', 'act', 'Close');
+  const close = el('button', 'act', t('chronicle.close', 'Close'));
   close.onclick = () => onExit();
   head.append(close);
   win.append(head);
@@ -238,7 +238,7 @@ function paint() {
 
   if (section === 'people') {
     const page = model.people ?? { friends: [], enemies: [], known: [] };
-    if (!counts.people) detail.append(el('p', 'px-note', 'No one in the Bay knows you yet.'));
+    if (!counts.people) detail.append(el('p', 'px-note', t('chronicle.people.none', 'No one in the Bay knows you yet.')));
     for (const [group, rows] of /** @type {[string, any[]][]} */ ([['Friends', page.friends], ['Enemies', page.enemies], ['Known', page.known]])) {
       if (!rows.length) continue;
       const line = el('div', 'sb-frame');
@@ -287,7 +287,7 @@ function paint() {
       detail.append(line);
     }
     if (!model.history.length) {
-      detail.append(el('p', 'px-note', 'Nothing written yet.'));
+      detail.append(el('p', 'px-note', t('chronicle.notes.none', 'Nothing written yet.')));
     } else {
       const p = el('div', 'cr-prose');
       for (const line of model.history) p.append(el('p', null, line));
@@ -300,11 +300,11 @@ function paint() {
       const compose = el('form', 'cr-compose');
       const input = el('input');
       input.type = 'text';
-      input.placeholder = 'Write a note';
+      input.placeholder = t('chronicle.notes.placeholder', 'Write a note');
       input.maxLength = 200;
       input.value = draft;
       input.oninput = () => { draft = input.value; };
-      const add = el('button', 'act primary', 'Add');
+      const add = el('button', 'act primary', t('chronicle.notes.add', 'Add'));
       add.type = 'submit';
       compose.onsubmit = (e) => {
         e.preventDefault();
@@ -337,8 +337,8 @@ function paint() {
       detail.append(card);
     }
     if (!rows.length) {
-      detail.append(el('p', 'px-note', section === 'notes' ? 'Nothing written yet.'
-        : (section === 'quests' ? 'No active quests.' : 'No messages yet.')));
+      detail.append(el('p', 'px-note', section === 'notes' ? t('chronicle.notes.none', 'Nothing written yet.')
+        : (section === 'quests' ? t('chronicle.empty.quests', 'No active quests.') : t('chronicle.empty.messages', 'No messages yet.'))));
     } else {
       const list = section === 'messages'
         ? rows.map((e, i) => ({ e, i })).reverse()
@@ -346,7 +346,7 @@ function paint() {
       const shutAll = allFolded(folded, section, rows.length);
       const every = el('button', 'px-qrow cr-foldall');
       every.append(el('span', 'px-c', shutAll ? '\u25b8' : '\u25be'),
-        document.createTextNode(shutAll ? 'Expand all' : 'Collapse all'));
+        document.createTextNode(shutAll ? t('chronicle.fold.expandAll', 'Expand all') : t('chronicle.fold.collapseAll', 'Collapse all')));
       every.onclick = () => { setSectionFold(folded, section, rows.length, !shutAll); render(); };
       detail.append(every);
       const box = el('div', 'cr-entries');
@@ -354,43 +354,43 @@ function paint() {
         const entry = el('div', `cr-entry${isFolded(folded, section, i) ? ' cr-shut' : ''}`);
         const top = el('div', 'cr-head');
         const head = e.head ?? (section === 'messages'
-          ? (i === rows.length - 1 ? 'Most recent' : null)
+          ? (i === rows.length - 1 ? t('chronicle.messages.recent', 'Most recent') : null)
           : '\u2014 continued \u2014');
         const shut = isFolded(folded, section, i);
         const fold = el('button', 'cr-fold');
         fold.append(el('span', 'px-c cr-caret', shut ? '\u25b8' : '\u25be'));
         fold.append(el('span', 'cr-when', head ?? ''));
         fold.setAttribute('aria-expanded', String(!shut));
-        fold.title = shut ? 'Expand this entry' : 'Collapse this entry';
+        fold.title = shut ? t('chronicle.fold.expandEntry', 'Expand this entry') : t('chronicle.fold.collapseEntry', 'Collapse this entry');
         fold.onclick = () => { toggleFold(folded, section, i); render(); };
         top.append(fold);
         if (!head) top.classList.add('cr-headless');
         if (share) {
-          const sh = el('button', 'cr-rm cr-share', 'Share');
-          sh.title = 'Show this page to someone near you, or send it as a letter';
-          sh.setAttribute('aria-label', 'Share this page');
+          const sh = el('button', 'cr-rm cr-share', t('chronicle.share.button', 'Share'));
+          sh.title = t('chronicle.share.pageTitle', 'Show this page to someone near you, or send it as a letter');
+          sh.setAttribute('aria-label', t('chronicle.share.pageLabel', 'Share this page'));
           sh.setAttribute('aria-expanded', String(sharing === e.index));
           sh.onclick = () => { sharing = sharing === e.index ? null : e.index; shareWord = ''; render(); };
           top.append(sh);
         }
         if (section === 'notes' && deps.notebook?.()) {
           const rm = el('button', 'cr-rm', '\u00d7');
-          rm.title = 'Remove this note';
-          rm.setAttribute('aria-label', 'Remove this note');
+          rm.title = t('chronicle.notes.removeTitle', 'Remove this note');
+          rm.setAttribute('aria-label', t('chronicle.notes.removeTitle', 'Remove this note'));
           rm.onclick = () => { deps.notebook().removeNote(e.index); sharing = null; render(); };
           top.append(rm);
         }
         if (section === 'quests' && isBountyQuestId(e.uid)) {
           if (bountyQuestShareable(e.uid)) {
-            const bs = el('button', 'cr-rm cr-share', 'Share');
-            bs.title = 'Share this bounty with your party';
+            const bs = el('button', 'cr-rm cr-share', t('chronicle.share.button', 'Share'));
+            bs.title = t('chronicle.bounty.shareTitle', 'Share this bounty with your party');
             bs.onclick = () => { shareBountyQuest(e.uid); render(); };
             top.append(bs);
           }
           const armed = bountyArmed === e.uid;
-          const ab = el('button', 'cr-rm cr-share', armed ? 'Click again' : 'Abandon');
-          ab.title = 'Give up this bounty';
-          ab.setAttribute('aria-label', armed ? 'Click again to give up this bounty' : 'Abandon this bounty');
+          const ab = el('button', 'cr-rm cr-share', armed ? t('chronicle.bounty.abandonArmed', 'Click again') : t('chronicle.bounty.abandon', 'Abandon'));
+          ab.title = t('chronicle.bounty.abandonTitle', 'Give up this bounty');
+          ab.setAttribute('aria-label', armed ? t('chronicle.bounty.abandonArmedLabel', 'Click again to give up this bounty') : t('chronicle.bounty.abandonLabel', 'Abandon this bounty'));
           ab.onclick = () => {
             if (bountyArmed !== e.uid) { bountyArmed = e.uid; render(); return; }
             bountyArmed = null;
@@ -401,9 +401,9 @@ function paint() {
         }
         if (section === 'quests' && isHuntQuestId(e.uid)) {
           const armed = bountyArmed === e.uid;
-          const ab = el('button', 'cr-rm cr-share', armed ? 'Click again' : 'Abandon');
-          ab.title = 'Give up this hunt';
-          ab.setAttribute('aria-label', armed ? 'Click again to give up this hunt' : 'Abandon this hunt');
+          const ab = el('button', 'cr-rm cr-share', armed ? t('chronicle.hunt.abandonArmed', 'Click again') : t('chronicle.hunt.abandon', 'Abandon'));
+          ab.title = t('chronicle.hunt.abandonTitle', 'Give up this hunt');
+          ab.setAttribute('aria-label', armed ? t('chronicle.hunt.abandonArmedLabel', 'Click again to give up this hunt') : t('chronicle.hunt.abandonLabel', 'Abandon this hunt'));
           ab.onclick = () => {
             if (bountyArmed !== e.uid) { bountyArmed = e.uid; render(); return; }
             bountyArmed = null;
@@ -443,9 +443,9 @@ function paint() {
         }
         if (section === 'quests' && e.uid != null && !e.main && !isBountyQuestId(e.uid) && !isHuntQuestId(e.uid)
           && (deps.partyMembers?.() ?? []).length) {
-          const share = el('button', 'cr-rm cr-share', 'Share');
-          share.title = 'Share this quest with your party';
-          share.setAttribute('aria-label', 'Share this quest with your party');
+          const share = el('button', 'cr-rm cr-share', t('chronicle.share.button', 'Share'));
+          share.title = t('chronicle.quests.shareTitle', 'Share this quest with your party');
+          share.setAttribute('aria-label', t('chronicle.quests.shareTitle', 'Share this quest with your party'));
           share.onclick = () => { deps.shareQuest?.(e.uid, e.questName, e.head); };
           top.append(share);
         }

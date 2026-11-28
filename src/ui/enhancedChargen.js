@@ -25,7 +25,7 @@ import {
   raceStage as tavernRace, appearanceStage as tavernLook, classMethodStage as tavernClassMethod,
   bioMethodStage as tavernBioMethod, ledgerStage as tavernLedger,
 } from './tavernChargen.js';
-import { localizedStrings } from './textManager.js';
+import { localizedStrings, t } from './textManager.js';
 import { raceDisplayName } from '../talk/talkSession.js';
 
 export const STAGE_RAIL = Object.freeze([
@@ -77,7 +77,7 @@ function mapPane() {
       b.onclick = () => pick(race.key);
       list.append(b);
     }
-    wrap.append(el('p', 'mapnote', 'The province map needs TAMRIEL2.IMG. Choose a homeland by name instead.'));
+    wrap.append(el('p', 'mapnote', t('chargen.enh.noMap', 'The province map needs TAMRIEL2.IMG. Choose a homeland by name instead.')));
     wrap.append(list);
     return wrap;
   }
@@ -170,10 +170,10 @@ function refreshHover() {
   for (const n of host?.querySelectorAll?.('[data-prov]') ?? []) n.classList.toggle('hot', !!hover && n.dataset.prov === hover);
   if (!hoverTitle || !hoverBody) return;
   const who = hover ? RACE_TEMPLATES.find((r) => r.key === hover) : null;
-  hoverTitle.textContent = who ? (PROVINCE_NAMES[who.key] ?? who.name) : 'Where are you from?';
+  hoverTitle.textContent = who ? (PROVINCE_NAMES[who.key] ?? who.name) : t('chargen.enh.homelandHead', 'Where are you from?');
   hoverBody.textContent = who
     ? `Home of the ${who.name}. Click to read what it means to be born here.`
-    : 'Your homeland sets your face, your name and how much of Tamriel greets you kindly.';
+    : t('chargen.enh.homelandHint', 'Your homeland sets your face, your name and how much of Tamriel greets you kindly.');
 }
 
 function pick(raceKey) {
@@ -188,7 +188,7 @@ function raceStage() {
   pane.append(mapPane());
 
   const detail = el('div', `detail${flow.raceConfirm || flow.extraRacesOpen ? ' wizsheet open' : ''}`);
-  const close = el('button', 'sheet-close', 'Back to the map');
+  const close = el('button', 'sheet-close', t('chargen.enh.backToMap', 'Back to the map'));
   close.onclick = () => {
     flow.applyHit(flow.raceConfirm ? { cancelRace: true } : { extraRaces: false });
     paint();
@@ -213,21 +213,21 @@ function raceStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${raceDisplayName(flow.race.key)}`);
     yes.onclick = () => { flow.applyHit({ confirmRace: true }); paint(); };
-    const no = el('button', 'act', 'Choose again');
+    const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelRace: true }); paint(); };
     a.append(yes, no);
     d.append(a);
     detail.append(d);
   } else if (flow.extraRacesOpen) {
     const d = el('div', 'dcard');
-    d.append(el('h3', null, 'Extra Races'));
+    d.append(el('h3', null, t('chargen.enh.extraRaces', 'Extra Races')));
     const list = el('div', 'racegrid');
     for (const race of EXTRA_RACE_TEMPLATES) {
       const button = el('button', 'racecell', race.name);
       button.onclick = () => pick(race.key);
       list.append(button);
     }
-    const back = el('button', 'act', 'Back to the map');
+    const back = el('button', 'act', t('chargen.enh.backToMap', 'Back to the map'));
     back.onclick = () => { flow.applyHit({ extraRaces: false }); paint(); };
     d.append(list, back);
     detail.append(d);
@@ -235,7 +235,7 @@ function raceStage() {
     const d = el('div', 'dcard');
     hoverTitle = el('h3', null, '');
     hoverBody = el('p', null, '');
-    const extras = el('button', 'act', 'Extra Races');
+    const extras = el('button', 'act', t('chargen.enh.extraRaces', 'Extra Races'));
     extras.onclick = () => { flow.applyHit({ extraRaces: true }); paint(); };
     d.append(hoverTitle, hoverBody, extras);
     detail.append(d);
@@ -248,7 +248,7 @@ function raceStage() {
 function genderStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'Are you a man or a woman?'));
+  wrap.append(el('h2', null, t('chargen.enh.genderHead', 'Are you a man or a woman?')));
   const row = el('div', 'bigchoice');
   for (const [key, label] of [['male', 'Man'], ['female', 'Woman']]) {
     const b = el('button', `bigbtn${flow.gender === key ? ' on' : ''}`, label);
@@ -263,15 +263,15 @@ function genderStage() {
 function classMethodStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'How do you want to choose?'));
+  wrap.append(el('h2', null, t('chargen.enh.classMethodHead', 'How do you want to choose?')));
   const row = el('div', 'bigchoice tall');
   const list = el('button', 'bigbtn');
-  list.append(el('span', 'bigk', 'Choose from a list'));
-  list.append(el('span', 'bign', 'The eighteen classic classes, or build your own.'));
+  list.append(el('span', 'bigk', t('chargen.enh.methodList', 'Choose from a list')));
+  list.append(el('span', 'bign', t('chargen.enh.methodListNote', 'The eighteen classic classes, or build your own.')));
   list.onclick = () => { flow.applyHit({ classMethod: 'list' }); paint(); };
   const quiz = el('button', 'bigbtn');
-  quiz.append(el('span', 'bigk', 'Answer ten questions'));
-  quiz.append(el('span', 'bign', 'The game picks a class from your answers.'));
+  quiz.append(el('span', 'bigk', t('chargen.enh.methodQuiz', 'Answer ten questions')));
+  quiz.append(el('span', 'bign', t('chargen.enh.methodQuizNote', 'The game picks a class from your answers.')));
   quiz.onclick = () => { flow.applyHit({ classMethod: 'questions' }); paint(); };
   row.append(list, quiz);
   wrap.append(row);
@@ -293,7 +293,7 @@ function classQuestionsStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${/^[aeiou]/i.test(named) ? 'an' : 'a'} ${named}`);
     yes.onclick = () => { flow.applyHit({ confirmQClass: true }); paint(); };
-    const no = el('button', 'act', 'Choose again');
+    const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelQClass: true }); paint(); };
     a.append(yes, no);
     card.append(a);
@@ -352,7 +352,7 @@ function classProfile(career) {
   for (const p of [skills('Primary', career.primarySkills), skills('Major', career.majorSkills)]) if (p) box.append(p);
   if (Number.isFinite(career.hitPointsPerLevel)) {
     const hp = el('p', 'cprof-skills');
-    hp.append(el('span', 'cprof-label', 'Health'), document.createTextNode(`${Math.trunc(career.hitPointsPerLevel / 2)}-${career.hitPointsPerLevel} a level, more with Endurance`));
+    hp.append(el('span', 'cprof-label', t('chargen.enh.health', 'Health')), document.createTextNode(`${Math.trunc(career.hitPointsPerLevel / 2)}-${career.hitPointsPerLevel} a level, more with Endurance`));
     box.append(hp);
   }
   return box;
@@ -366,14 +366,14 @@ function classStage() {
   for (let i = 0; i < flow.classRowCount(); i++) {
     const name = flow.classRowName(i);
     const custom = flow.isCustomRow(i), necro = flow.isNecroRow(i);
-    const w = custom ? 'Your own' : necro ? 'The dark arts' : classWayOf(flow.careers[i]?.name);
+    const w = custom ? t('chargen.enh.wayOwn', 'Your own') : necro ? t('chargen.enh.wayDark', 'The dark arts') : classWayOf(flow.careers[i]?.name);
     if (w && w !== way) list.append(el('div', 'classway', w));
     way = w;
     const row = el('div', `row${i === flow.classListIndex ? ' on' : ''}`);
     const main = el('button', 'row-main');
     main.append(el('div', 'row-name', name));
-    if (custom) main.append(el('div', 'row-sub', 'Build a class of your own'));
-    else if (necro) main.append(el('div', 'row-sub', 'Raises the dead · Cheb\u2019s Necromancy'));
+    if (custom) main.append(el('div', 'row-sub', t('chargen.enh.buildOwn', 'Build a class of your own')));
+    else if (necro) main.append(el('div', 'row-sub', t('chargen.enh.necroSub', 'Raises the dead · Cheb\u2019s Necromancy')));
     else {
       const lead = leadingAttributes(flow.careers[i]?.career);
       if (lead.length) main.append(el('div', 'row-sub', lead.join(' · ')));
@@ -385,13 +385,13 @@ function classStage() {
   pane.append(list);
 
   const detail = el('div', `detail${flow.classConfirm ? ' wizsheet open' : ''}`);
-  const close = el('button', 'sheet-close', 'Back to the list');
+  const close = el('button', 'sheet-close', t('chargen.enh.backToList', 'Back to the list'));
   close.onclick = () => { flow.applyHit({ cancelClass: true }); paint(); };
   detail.append(close);
   const d = el('div', 'dcard');
   const picked = flow.classRowName(flow.classListIndex);
   d.append(el('h3', null, picked));
-  const pickedWay = flow.isCustomRow(flow.classListIndex) ? null : flow.isNecroRow(flow.classListIndex) ? 'The dark arts' : classWayOf(flow.careers[flow.classListIndex]?.name);
+  const pickedWay = flow.isCustomRow(flow.classListIndex) ? null : flow.isNecroRow(flow.classListIndex) ? t('chargen.enh.wayDark', 'The dark arts') : classWayOf(flow.careers[flow.classListIndex]?.name);
   if (pickedWay) d.append(el('div', 'cprof-way', pickedWay));
   if (flow.classConfirm) {
     const body = el('div', 'dscroll');
@@ -407,7 +407,7 @@ function classStage() {
     const a = el('div', 'acts');
     const yes = el('button', 'act primary', `Play as ${/^[aeiou]/i.test(picked) ? 'an' : 'a'} ${picked}`);
     yes.onclick = () => { flow.applyHit({ confirmClass: true }); paint(); };
-    const no = el('button', 'act', 'Choose again');
+    const no = el('button', 'act', t('chargen.enh.chooseAgain', 'Choose again'));
     no.onclick = () => { flow.applyHit({ cancelClass: true }); paint(); };
     a.append(yes, no);
     d.append(a);
@@ -415,11 +415,11 @@ function classStage() {
     const career = flow.isCustomRow(flow.classListIndex) ? null : flow.isNecroRow(flow.classListIndex) ? necromancerCareer() : flow.careers[flow.classListIndex]?.career;
     if (career) d.append(classProfile(career));
     d.append(el('p', null, flow.isCustomRow(flow.classListIndex)
-      ? 'Twelve skills, your own attributes, your own advantages, and a difficulty that moves as you spend.'
-      : 'Read what this class is before you commit to it.'));
+      ? t('chargen.enh.customBlurb', 'Twelve skills, your own attributes, your own advantages, and a difficulty that moves as you spend.')
+      : t('chargen.enh.classBlurb', 'Read what this class is before you commit to it.')));
     const a = el('div', 'acts');
     const read = el('button', 'act primary',
-      flow.isCustomRow(flow.classListIndex) ? 'Build it' : `Read about the ${picked}`);
+      flow.isCustomRow(flow.classListIndex) ? t('chargen.enh.buildIt', 'Build it') : `Read about the ${picked}`);
     read.onclick = () => { flow.useClass(); paint(); };
     a.append(read);
     d.append(a);
@@ -442,8 +442,8 @@ function customPickerPane(c) {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'skillpane');
   wrap.append(el('h2', null, c.pickList
-    ? (c.pickPrimary ? `${labelFor(c.pickPrimary)} of what?` : 'Which one?')
-    : c.sub === 'help' ? 'What do you want to know?' : 'Which skill?'));
+    ? (c.pickPrimary ? `${labelFor(c.pickPrimary)} of what?` : t('chargen.enh.pickWhich', 'Which one?'))
+    : c.sub === 'help' ? t('chargen.enh.pickKnow', 'What do you want to know?') : t('chargen.enh.pickSkill', 'Which skill?')));
   const list = el('div', 'list');
   rows.forEach((name, i) => {
     const row = el('div', `row${i === c.pickCursor ? ' on' : ''}`);
@@ -467,7 +467,7 @@ function customBoxPane(c) {
     if (text?.trim()) card.append(el('p', null, text));
   }
   const a = el('div', 'acts');
-  const ok = el('button', 'act primary', 'Go on');
+  const ok = el('button', 'act primary', t('chargen.enh.goOn', 'Go on'));
   ok.onclick = () => { flow.applyHit({ customBox: true }); paint(); };
   a.append(ok);
   card.append(a);
@@ -480,7 +480,7 @@ function customAdvPane(c) {
   const list = c.sub === 'advantage' ? c.advantages : c.disadvantages;
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'skillpane');
-  wrap.append(el('h2', null, c.sub === 'advantage' ? 'Special advantages' : 'Special disadvantages'));
+  wrap.append(el('h2', null, c.sub === 'advantage' ? t('chargen.enh.advHead', 'Special advantages') : t('chargen.enh.disadvHead', 'Special disadvantages')));
   wrap.append(daggerGauge(flow.customDifficulty()));
   const rows = el('div', 'list');
   list.forEach((item, i) => {
@@ -488,17 +488,17 @@ function customAdvPane(c) {
     const main = el('button', 'row-main');
     main.append(el('div', 'row-name', labelFor(item.primary) || item.primary));
     if (item.secondary) main.append(el('div', 'row-sub', labelFor(item.secondary) || item.secondary));
-    main.append(el('div', 'row-note', 'Click to remove'));
+    main.append(el('div', 'row-note', t('chargen.enh.clickRemove', 'Click to remove')));
     main.onclick = () => { flow.applyHit({ advRemove: i }); paint(); };
     row.append(main);
     rows.append(row);
   });
-  if (!list.length) rows.append(el('p', 'mapnote', 'None taken.'));
+  if (!list.length) rows.append(el('p', 'mapnote', t('chargen.enh.noneTaken', 'None taken.')));
   wrap.append(rows);
   const a = el('div', 'acts');
-  const add = el('button', 'act primary', 'Add one');
+  const add = el('button', 'act primary', t('chargen.enh.addOne', 'Add one'));
   add.onclick = () => { flow.applyHit({ advAdd: true }); paint(); };
-  const done = el('button', 'act', 'Done');
+  const done = el('button', 'act', t('chargen.enh.doneBtn', 'Done'));
   done.onclick = () => { flow.applyHit({ advExit: true }); paint(); };
   a.append(add, done);
   wrap.append(a);
@@ -512,11 +512,11 @@ function customRepPane(c) {
   const wrap = el('div', 'skillpane');
   const sec = el('div', 'skillgroup');
   const head = el('div', 'skillhead');
-  head.append(el('span', 'skillk', 'Reputations'));
+  head.append(el('span', 'skillk', t('chargen.enh.reputations', 'Reputations')));
   const pts = c.repPoints ?? 0;
   head.append(el('span', 'skillpool', pts === 0 ? 'balanced' : `${pts} to distribute`));
   sec.append(head);
-  sec.append(el('div', 'row-note', 'How each group regards a new member of this class, from -' + REP_MAX + ' to +' + REP_MAX + '. Every point you add to one group must come from another.'));
+  sec.append(el('div', 'row-note', t('chargen.enh.repNote', 'How each group regards a new member of this class, from -{max} to +{max}. Every point you add to one group must come from another.', { max: REP_MAX })));
   for (const group of REP_GROUPS) {
     const row = el('div', 'row');
     const main = el('div', 'row-main');
@@ -527,7 +527,7 @@ function customRepPane(c) {
   }
   wrap.append(sec);
   const a = el('div', 'acts');
-  const done = el('button', 'act primary', 'Done');
+  const done = el('button', 'act primary', t('chargen.enh.doneBtn', 'Done'));
   done.onclick = () => { flow.applyHit({ repExit: true }); paint(); };
   a.append(done);
   wrap.append(a);
@@ -552,8 +552,8 @@ function customClassStage() {
   box.maxLength = NAME_MAX;
   box.autocomplete = 'off';
   box.spellcheck = false;
-  box.setAttribute('aria-label', 'What is this class called?');
-  box.placeholder = 'What is this class called?';
+  box.setAttribute('aria-label', t('chargen.enh.classNameQ', 'What is this class called?'));
+  box.placeholder = t('chargen.enh.classNameQ', 'What is this class called?');
   box.oninput = () => {
     const next = box.value;
     while (flow.custom.className.length) flow.input('backspace');
@@ -574,7 +574,7 @@ function customClassStage() {
       const id = c.skills[slot];
       const row = el('div', 'row');
       const main = el('button', 'row-main');
-      main.append(el('div', 'row-name', id == null ? 'Choose a skill' : (SKILL_NAMES[id] ?? `Skill ${id}`)));
+      main.append(el('div', 'row-name', id == null ? t('chargen.enh.chooseSkill', 'Choose a skill') : (SKILL_NAMES[id] ?? `Skill ${id}`)));
       main.onclick = () => { flow.applyHit({ customSkill: slot }); paint(); };
       row.append(main);
       sec.append(row);
@@ -586,7 +586,7 @@ function customClassStage() {
   const attrsCol = el('div', 'builder-col b-attrs');
   const stats = el('div', 'skillgroup');
   const statHead = el('div', 'skillhead');
-  statHead.append(el('span', 'skillk', 'Attributes'));
+  statHead.append(el('span', 'skillk', t('chargen.enh.attributes', 'Attributes')));
   statHead.append(el('span', 'skillpool', c.statPool === 0 ? 'balanced' : `${c.statPool} in hand`));
   stats.append(statHead);
   STAT_KEYS_ORDER.forEach((key, i) => {
@@ -610,20 +610,20 @@ function customClassStage() {
   const classCol = el('div', 'builder-col b-class');
   const shape = el('div', 'skillgroup');
   const shapeHead = el('div', 'skillhead');
-  shapeHead.append(el('span', 'skillk', 'The class itself'));
+  shapeHead.append(el('span', 'skillk', t('chargen.enh.classItself', 'The class itself')));
   shape.append(shapeHead);
   const hp = el('div', 'row');
   const hpMain = el('div', 'row-main');
-  hpMain.append(el('div', 'row-name', 'Hit points per level'));
+  hpMain.append(el('div', 'row-name', t('chargen.enh.hpPerLevel', 'Hit points per level')));
   hp.append(hpMain);
   hp.append(stepper(c.hp, (dir) => { flow.applyHit({ customHp: dir }); paint(); }));
   shape.append(hp);
   const repSet = REP_GROUPS.filter((g) => (c.reps?.[g] ?? 0) !== 0);
-  const repNote = !repSet.length ? 'every group neutral'
+  const repNote = !repSet.length ? t('chargen.enh.repNeutral', 'every group neutral')
     : repSet.map((g) => `${repLabel(g)} ${c.reps[g] > 0 ? '+' : ''}${c.reps[g]}`).join(', ');
   for (const [label, note, hit] of [
-    ['Special advantages', c.advantages.length ? `${c.advantages.length} taken` : 'none taken', { customAdvantage: true }],
-    ['Special disadvantages', c.disadvantages.length ? `${c.disadvantages.length} taken` : 'none taken', { customDisadvantage: true }],
+    [t('chargen.enh.advHead', 'Special advantages'), c.advantages.length ? `${c.advantages.length} taken` : t('chargen.enh.noneTakenLower', 'none taken'), { customAdvantage: true }],
+    [t('chargen.enh.disadvHead', 'Special disadvantages'), c.disadvantages.length ? `${c.disadvantages.length} taken` : t('chargen.enh.noneTakenLower', 'none taken'), { customDisadvantage: true }],
     ['Reputations', repNote, { customRep: true }],
   ]) {
     const row = el('div', 'row');
@@ -639,13 +639,13 @@ function customClassStage() {
   wrap.append(classCol);
 
   const a = el('div', 'acts span b-acts');
-  const make = el('button', 'act primary', 'Create this class');
+  const make = el('button', 'act primary', t('chargen.enh.createClass', 'Create this class'));
   make.onclick = () => { flow.applyHit({ customExit: true }); paint(); };
-  const help = el('button', 'act', 'What do these mean?');
+  const help = el('button', 'act', t('chargen.enh.whatMean', 'What do these mean?'));
   help.onclick = () => { flow.applyHit({ customHelp: true }); paint(); };
-  const exp = el('button', `act class-export${classIo === 'export' ? ' on' : ''}`, 'Export');
+  const exp = el('button', `act class-export${classIo === 'export' ? ' on' : ''}`, t('chargen.enh.export', 'Export'));
   exp.onclick = () => { classIo = classIo === 'export' ? null : 'export'; classIoNote = null; paint(); };
-  const imp = el('button', `act class-import${classIo === 'import' ? ' on' : ''}`, 'Import');
+  const imp = el('button', `act class-import${classIo === 'import' ? ' on' : ''}`, t('chargen.enh.import', 'Import'));
   imp.onclick = () => { classIo = classIo === 'import' ? null : 'import'; classIoNote = null; paint(); };
   a.append(make, help, exp, imp);
   wrap.append(a);
@@ -669,7 +669,7 @@ function daggerGauge(points) {
   g.setAttribute('aria-valuemax', String(DIFFICULTY_MAX));
   g.setAttribute('aria-valuenow', String(points));
   const head = el('div', 'dagger-head');
-  head.append(el('span', 'skillk', 'Difficulty'));
+  head.append(el('span', 'skillk', t('chargen.enh.difficulty', 'Difficulty')));
   head.append(el('span', 'dagger-val', `${points > 0 ? '+' : ''}${points}`));
   g.append(head);
   const track = el('div', 'dagger-track');
@@ -689,7 +689,7 @@ function daggerGauge(points) {
   g.append(ends);
   g.append(el('div', 'row-note dagger-note', inRange
     ? `Skills advance at \u00d7${advancementMultiplier(points).toFixed(2)} the effort.`
-    : 'The dagger is in the red: bring it back inside the band to create this class.'));
+    : t('chargen.enh.daggerRed', 'The dagger is in the red: bring it back inside the band to create this class.')));
   return g;
 }
 function daggerGlyph() {
@@ -710,15 +710,15 @@ function classIoCard() {
   const card = el('div', 'card classio span b-io');
   const say = (t) => { classIoNote = t; paint(); };
   if (classIo === 'export') {
-    card.append(el('h3', null, 'Export this class'));
-    card.append(el('p', 'row-note', 'Everything you chose here: the name, skills, attributes, special advantages and disadvantages, and reputations.'));
+    card.append(el('h3', null, t('chargen.enh.exportHead', 'Export this class')));
+    card.append(el('p', 'row-note', t('chargen.enh.exportNote', 'Everything you chose here: the name, skills, attributes, special advantages and disadvantages, and reputations.')));
     const acts = el('div', 'acts');
-    const copy = el('button', 'act primary', 'Copy to clipboard');
+    const copy = el('button', 'act primary', t('chargen.enh.copyClip', 'Copy to clipboard'));
     copy.onclick = async () => {
-      try { await globalThis.navigator.clipboard.writeText(classDocText()); say('Copied. Paste it into Import on any Bunnyfall character.'); }
-      catch { say('The browser blocked copying to the clipboard. Save it as a file instead.'); }
+      try { await globalThis.navigator.clipboard.writeText(classDocText()); say(t('chargen.enh.copied', 'Copied. Paste it into Import on any Bunnyfall character.')); }
+      catch { say(t('chargen.enh.copyBlocked', 'The browser blocked copying to the clipboard. Save it as a file instead.')); }
     };
-    const save = el('button', 'act', 'Save as a file');
+    const save = el('button', 'act', t('chargen.enh.saveFile', 'Save as a file'));
     save.onclick = () => {
       const name = classFileName(flow.custom.className);
       const url = URL.createObjectURL(new Blob([classDocText()], { type: 'application/json' }));
@@ -731,11 +731,11 @@ function classIoCard() {
     acts.append(copy, save);
     card.append(acts);
   } else {
-    card.append(el('h3', null, 'Import a class'));
-    card.append(el('p', 'row-note', 'A class exported from this screen. It replaces the class you are building, and Create still checks it.'));
+    card.append(el('h3', null, t('chargen.enh.importHead', 'Import a class')));
+    card.append(el('p', 'row-note', t('chargen.enh.importNote', 'A class exported from this screen. It replaces the class you are building, and Create still checks it.')));
     const field = el('textarea', 'classio-text');
-    field.setAttribute('aria-label', 'Paste a class here');
-    field.placeholder = 'Paste a class here';
+    field.setAttribute('aria-label', t('chargen.enh.pasteClass', 'Paste a class here'));
+    field.placeholder = t('chargen.enh.pasteClass', 'Paste a class here');
     field.rows = 3;
     field.spellcheck = false;
     card.append(field);
@@ -743,17 +743,17 @@ function classIoCard() {
       const r = flow.customImport(text);
       if (!r.ok) { say(r.error); return; }
       classIo = null;
-      say(r.skipped.length ? `Loaded. ${r.skipped.length} special pick${r.skipped.length === 1 ? '' : 's'} this screen could not take ${r.skipped.length === 1 ? 'was' : 'were'} left out.` : 'Loaded.');
+      say(r.skipped.length ? `Loaded. ${r.skipped.length} special pick${r.skipped.length === 1 ? '' : 's'} this screen could not take ${r.skipped.length === 1 ? 'was' : 'were'} left out.` : t('chargen.enh.loaded', 'Loaded.'));
     };
     const acts = el('div', 'acts');
-    const go = el('button', 'act primary', 'Load');
+    const go = el('button', 'act primary', t('chargen.enh.load', 'Load'));
     go.onclick = () => load(field.value);
-    const paste = el('button', 'act', 'Paste from clipboard');
+    const paste = el('button', 'act', t('chargen.enh.pasteClip', 'Paste from clipboard'));
     paste.onclick = async () => {
       try { load(await globalThis.navigator.clipboard.readText()); }
-      catch { say('The browser blocked reading the clipboard. Paste into the box instead.'); }
+      catch { say(t('chargen.enh.readBlocked', 'The browser blocked reading the clipboard. Paste into the box instead.')); }
     };
-    const open = el('button', 'act', 'Open a file');
+    const open = el('button', 'act', t('chargen.enh.openFile', 'Open a file'));
     open.onclick = () => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -771,15 +771,15 @@ function classIoCard() {
 function bioMethodStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'Where have you been?'));
+  wrap.append(el('h2', null, t('chargen.enh.bioMethodHead', 'Where have you been?')));
   const row = el('div', 'bigchoice tall');
   const ask = el('button', 'bigbtn');
-  ask.append(el('span', 'bigk', 'Answer twelve questions'));
-  ask.append(el('span', 'bign', 'Your answers move skills, gold, gear and how people take to you.'));
+  ask.append(el('span', 'bigk', t('chargen.enh.bioAsk', 'Answer twelve questions')));
+  ask.append(el('span', 'bign', t('chargen.enh.bioAskNote', 'Your answers move skills, gold, gear and how people take to you.')));
   ask.onclick = () => { flow.applyHit({ bioMethod: 'questions' }); paint(); };
   const auto = el('button', 'bigbtn');
-  auto.append(el('span', 'bigk', 'Let it be written for you'));
-  auto.append(el('span', 'bign', 'Answered at random, and every answer still counts.'));
+  auto.append(el('span', 'bigk', t('chargen.enh.bioAuto', 'Let it be written for you')));
+  auto.append(el('span', 'bign', t('chargen.enh.bioAutoNote', 'Answered at random, and every answer still counts.')));
   auto.onclick = () => { flow.applyHit({ bioMethod: 'generate' }); paint(); };
   row.append(ask, auto);
   wrap.append(row);
@@ -810,7 +810,7 @@ function biographyStage() {
 function repBoxPane() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'Word gets around'));
+  wrap.append(el('h2', null, t('chargen.enh.repBoxHead', 'Word gets around')));
   const card = el('div', 'card repbox');
   for (const row of flow.biogRepBox) {
     const text = typeof row === 'string' ? row : row.text;
@@ -825,7 +825,7 @@ function repBoxPane() {
 function nameStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'What are you called?'));
+  wrap.append(el('h2', null, t('chargen.enh.nameHead', 'What are you called?')));
 
   const box = el('input', 'namebox');
   box.type = 'text';
@@ -844,7 +844,7 @@ function nameStage() {
   wrap.append(box);
 
   const a = el('div', 'acts');
-  const dice = el('button', 'act', 'Suggest one');
+  const dice = el('button', 'act', t('chargen.enh.suggestName', 'Suggest one'));
   dice.onclick = () => { flow.applyHit({ randomName: true }); paint(); };
   a.append(dice);
   wrap.append(a);
@@ -862,10 +862,10 @@ function nameStage() {
 function faceStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'Which face is yours?'));
+  wrap.append(el('h2', null, t('chargen.enh.faceHead', 'Which face is yours?')));
 
   if (!faces?.canvases?.length) {
-    wrap.append(el('p', 'mapnote', 'The portraits for this race could not be loaded. Any of them will do.'));
+    wrap.append(el('p', 'mapnote', t('chargen.enh.facesMissing', 'The portraits for this race could not be loaded. Any of them will do.')));
   }
   const grid = el('div', 'facegrid');
   for (let i = 0; i < facesFor(flow.race?.key); i++) {
@@ -881,7 +881,7 @@ function faceStage() {
     const b = el('button', `facecell${flow.lookRace === 'Nord' ? ' on' : ''}`);
     const art = nordFaces?.canvases?.[NORD_LOOK_FACE];
     if (art) b.append(art); else b.append(el('span', 'facenum', 'Nord'));
-    b.title = 'Nord look';
+    b.title = t('chargen.enh.nordLook', 'Nord look');
     b.onclick = () => { flow.facePick = NORD_LOOK_FACE; flow.lookRace = 'Nord'; paint(); };
     grid.append(b);
     ensureNordFaces();
@@ -889,7 +889,7 @@ function faceStage() {
   wrap.append(grid);
 
   const a = el('div', 'acts');
-  const ok = el('button', 'act primary', 'This one');
+  const ok = el('button', 'act primary', t('chargen.enh.thisOne', 'This one'));
   ok.onclick = () => { flow.input('confirm'); paint(); };
   a.append(ok);
   wrap.append(a);
@@ -934,15 +934,15 @@ function statsStage() {
   const pane = el('div', 'stagebody stacked');
 
   const list = el('div', 'list');
-  list.append(poolBar('points to spend', flow.statPool, {
-    label: 'attribute total',
+  list.append(poolBar(t('chargen.enh.pointsToSpend', 'points to spend'), flow.statPool, {
+    label: t('chargen.enh.attrTotal', 'attribute total'),
     value: flow.statPool > 0 ? `${flow.statTotalNow} \u2192 ${flow.statTotalFinal}` : flow.statTotalNow,
   }));
   const a = el('div', 'acts');
-  const ok = el('button', 'act primary', flow.statPool > 0 ? `${flow.statPool} left to spend` : 'Continue');
+  const ok = el('button', 'act primary', flow.statPool > 0 ? t('chargen.enh.leftToSpend', '{n} left to spend', { n: flow.statPool }) : t('chargen.enh.continue', 'Continue'));
   ok.disabled = flow.statPool > 0;
   ok.onclick = () => { flow.input('confirm'); paint(); };
-  const again = el('button', 'act', 'Roll again');
+  const again = el('button', 'act', t('chargen.enh.rollAgain', 'Roll again'));
   again.onclick = () => { flow.reroll(); paint(); };
   a.append(ok, again);
   list.append(a);
@@ -965,12 +965,12 @@ function statsStage() {
   const detail = el('div', 'detail');
   const d = el('div', 'dcard');
   d.append(attrHelp(STAT_KEYS_ORDER[flow.statCursor]));
-  d.append(el('h3', null, 'What these buy you'));
+  d.append(el('h3', null, t('chargen.enh.whatBuy', 'What these buy you')));
   const dl = el('dl', 'stats');
   const derived = flow.derived() ?? {};
-  for (const [k, label] of [['damage', 'Damage'], ['encumbrance', 'Carry weight'],
-    ['spellPoints', 'Spell points'], ['magicResist', 'Magic resistance'],
-    ['toHit', 'To hit'], ['hitPoints', 'Hit points'], ['healingRate', 'Healing rate']]) {
+  for (const [k, label] of [['damage', 'Damage'], ['encumbrance', t('chargen.enh.carryWeight', 'Carry weight')],
+    ['spellPoints', t('chargen.enh.spellPoints', 'Spell points')], ['magicResist', t('chargen.enh.magicResist', 'Magic resistance')],
+    ['toHit', t('chargen.enh.toHit', 'To hit')], ['hitPoints', t('chargen.enh.hitPoints', 'Hit points')], ['healingRate', t('chargen.enh.healingRate', 'Healing rate')]]) {
     if (derived[k] == null) continue;
     dl.append(el('dt', null, label), el('dd', null, derived[k]));
   }
@@ -1008,7 +1008,7 @@ function skillsStage() {
   }
   const left = Object.values(flow.pools ?? {}).reduce((n, v) => n + v, 0);
   const a = el('div', 'acts');
-  const ok = el('button', 'act primary', left > 0 ? `${left} left to spend` : 'Continue');
+  const ok = el('button', 'act primary', left > 0 ? t('chargen.enh.leftToSpend', '{n} left to spend', { n: left }) : t('chargen.enh.continue', 'Continue'));
   ok.disabled = left > 0;
   ok.onclick = () => { flow.input('confirm'); paint(); };
   a.append(ok);
@@ -1053,7 +1053,7 @@ const REFLEX_ROWS = Object.freeze([
 function reflexStage() {
   const pane = el('div', 'stagebody solo');
   const wrap = el('div', 'choose');
-  wrap.append(el('h2', null, 'How quick are you?'));
+  wrap.append(el('h2', null, t('chargen.enh.reflexHead', 'How quick are you?')));
   const col = el('div', 'bigchoice tall');
   for (const [key, label, note] of REFLEX_ROWS) {
     const v = PLAYER_REFLEXES[key];
@@ -1075,14 +1075,14 @@ function summaryStage() {
   if (flow.poolBox) {
     const solo = el('div', 'stagebody solo');
     const wrap = el('div', 'choose');
-    wrap.append(el('h2', null, 'Points left to spend'));
+    wrap.append(el('h2', null, t('chargen.enh.poolBoxHead', 'Points left to spend')));
     const card = el('div', 'card repbox');
     for (const row of flow.poolBox) {
       const text = typeof row === 'string' ? row : row.text;
       if (text?.trim()) card.append(el('p', null, text));
     }
     const a = el('div', 'acts');
-    const ok = el('button', 'act primary', 'Back to it');
+    const ok = el('button', 'act primary', t('chargen.enh.backToIt', 'Back to it'));
     ok.onclick = () => { flow.input('confirm'); paint(); };
     a.append(ok);
     card.append(a);
@@ -1146,7 +1146,7 @@ function summaryStage() {
 
   const detail = el('div', 'detail');
   const d = el('div', 'dcard');
-  d.append(el('h3', null, 'Reflexes'));
+  d.append(el('h3', null, t('chargen.enh.reflexes', 'Reflexes')));
   const rf = el('div', 'reflexpick');
   for (const [key, label] of REFLEX_ROWS) {
     const v = PLAYER_REFLEXES[key];
@@ -1156,7 +1156,7 @@ function summaryStage() {
   }
   d.append(rf);
 
-  d.append(el('h3', null, 'Face'));
+  d.append(el('h3', null, t('chargen.enh.face', 'Face')));
   const fa = el('div', 'acts');
   for (const [dir, label] of [[-1, 'Previous'], [1, 'Next']]) {
     const b = el('button', 'act', label);
@@ -1166,8 +1166,8 @@ function summaryStage() {
   d.append(fa);
 
   const left = (flow.sumStatPool ?? 0) + Object.values(flow.pools ?? {}).reduce((n, v) => n + v, 0);
-  stagePrimary = { label: left > 0 ? `${left} left to spend` : 'Begin your life', act: () => { flow.confirmSummary(); if (flow.done) onExit('done'); else paint(); } };
-  stageSecondary = { label: 'Start over', act: () => { flow.applyHit({ restart: true }); paint(); } };
+  stagePrimary = { label: left > 0 ? `${left} left to spend` : t('chargen.enh.beginLife', 'Begin your life'), act: () => { flow.confirmSummary(); if (flow.done) onExit('done'); else paint(); } };
+  stageSecondary = { label: t('chargen.enh.startOver', 'Start over'), act: () => { flow.applyHit({ restart: true }); paint(); } };
   detail.append(d);
   pane.append(detail);
   ensureFaces();
@@ -1194,8 +1194,8 @@ function reviewRow(label, value, step) {
 function pendingStage(stage) {
   const pane = el('div', 'stagebody solo');
   const e = el('div', 'empty');
-  e.append(el('h3', null, `${stage?.label ?? 'This stage'} has nothing to show`));
-  e.append(el('p', null, 'This step could not load what it needed. Go back and choose again.'));
+  e.append(el('h3', null, `${stage?.label ?? t('chargen.enh.thisStage', 'This stage')} has nothing to show`));
+  e.append(el('p', null, t('chargen.enh.stepFailed', 'This step could not load what it needed. Go back and choose again.')));
   pane.append(e);
   return pane;
 }
@@ -1254,7 +1254,7 @@ function paintTavern() {
     stage = page(draw(), flow.state === 'biography' || flow.state === 'classQuestions' ? 'tc-askwrap' : '');
   }
   const bar = el('div', 'actionbar');
-  const back = el('button', 'act', here <= 0 && !flow.raceConfirm ? 'Leave' : 'Back');
+  const back = el('button', 'act', here <= 0 && !flow.raceConfirm ? t('chargen.enh.leave', 'Leave') : t('chargen.enh.back', 'Back'));
   back.onclick = () => {
     if (here <= 0 && !flow.raceConfirm && !flow.extraRacesOpen) { onExit('cancel'); return; }
     flow.input('back');
@@ -1302,7 +1302,7 @@ function paintInto() {
 
   const side = el('aside', 'side');
   const brand = el('div', 'brand');
-  brand.append(el('h1', null, 'New Character'));
+  brand.append(el('h1', null, t('chargen.enh.newCharacter', 'New Character')));
   brand.append(el('div', 'sub', 'Bunnyfall'));
   side.append(brand);
 
@@ -1343,7 +1343,7 @@ function paintInto() {
     : (STAGES[flow.state] ?? (() => pendingStage(STAGE_RAIL[here])))());
 
   const bar = el('div', 'actionbar');
-  const back = el('button', 'act', here <= 0 ? 'Cancel' : 'Back');
+  const back = el('button', 'act', here <= 0 ? t('chargen.enh.cancelBtn', 'Cancel') : t('chargen.enh.back', 'Back'));
   back.onclick = () => {
     if (here <= 0 && !flow.raceConfirm && !flow.extraRacesOpen) { onExit('cancel'); return; }
     flow.input('back');

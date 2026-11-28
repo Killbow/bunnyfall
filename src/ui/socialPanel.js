@@ -69,7 +69,7 @@ export function vaultRowAccepts(row, f) {
   const name = vaultRowName(row).toLowerCase();
   return storeFilterAccepts(rec, f?.cat ?? 'all') && storeRarityAccepts(rec, f?.rarity ?? 'all') && (!q || name.includes(q));
 }
-const vaultPieceName = (it) => String(wagonItemName(it) ?? it?.name ?? 'an item');
+const vaultPieceName = (it) => String(wagonItemName(it) ?? it?.name ?? t('social.vault.pieceAnItem', 'an item'));
 
 export const SOCIAL_STYLE_ID = 'dagger-social-style';
 
@@ -92,7 +92,7 @@ export const GUILD_GOLD_SHORT_TEXT = 'You do not have that much gold, even with 
 export const GUILD_HALL_NONE_TEXT = `Your company has no hall. The captain can buy one at any house's door with treasury gold, for its price plus ${Math.round((GUILD_HALL_PRICE_MULT - 1) * 100)}%.`;
 export const guildHallGoldText = (hallGold, treasury) => guildRealmGoldText(hallGold, treasury, false);
 export const guildRealmGoldText = (hallGold, treasury, hall = false) => (Number.isFinite(hallGold)
-  ? `${hallGold.toLocaleString('en-US')} of the treasury's ${Number(treasury ?? 0).toLocaleString('en-US')} gold was put in by realm characters and can ${hall ? 'pay for a new name or tag' : 'buy a hall, or a new name or tag'}. Gold in a bank account cannot.`
+  ? `${hallGold.toLocaleString('en-US')} of the treasury's ${Number(treasury ?? 0).toLocaleString('en-US')} gold was put in by realm characters and can ${hall ? t('social.payForA', 'pay for a new name or tag') : t('social.buyAHall', 'buy a hall, or a new name or tag')}. Gold in a bank account cannot.`
   : null);
 export const GUILD_PRIMER_LINES = Object.freeze([
   'Company members share a gold treasury, an Imperial Argents treasury and a vault for items. A company can also buy a hall under its own arms.',
@@ -154,14 +154,14 @@ export const guildRenameSoonText = (at, nowS) => {
 export const GUILD_VAULT_REACH_TEXT = 'You can use the vault in any town. You can view it here, but items go in and out in town.';
 export const GUILD_VAULT_EMPTY_TEXT = 'The vault is empty. Put an item in from your pack below.';
 export function armsWhy(h) {
-  if (!h) return 'arms to raise';
-  if (h.field === HERALDRY_UNHELD) return 'Ash only as the border';
-  if (h.field === h.border) return 'a border unlike the field';
+  if (!h) return t('social.armsToRaise', 'arms to raise');
+  if (h.field === HERALDRY_UNHELD) return t('social.ashOnlyAs', 'Ash only as the border');
+  if (h.field === h.border) return t('social.aBorderUnlike', 'a border unlike the field');
   const ink = h.charge ?? h.border;
-  if (ink === h.field || (h.division && h.division !== 'plain' && ink === h.field2)) return 'a device that stands out from the field';
-  if (h.division && h.division !== 'plain' && (h.field2 === h.field || h.field2 === HERALDRY_UNHELD)) return 'two different field colors, never Ash';
-  if (h.division && h.division !== 'plain' && h.field2 === h.border) return 'a border unlike either field color';
-  return 'arms the rules allow';
+  if (ink === h.field || (h.division && h.division !== 'plain' && ink === h.field2)) return t('social.aDeviceThat', 'a device that stands out from the field');
+  if (h.division && h.division !== 'plain' && (h.field2 === h.field || h.field2 === HERALDRY_UNHELD)) return t('social.twoDifferentField', 'two different field colors, never Ash');
+  if (h.division && h.division !== 'plain' && h.field2 === h.border) return t('social.aBorderUnlikeEither', 'a border unlike either field color');
+  return t('social.armsTheRules', 'arms the rules allow');
 }
 export const guildDeedsText = (n) => `Company deeds today: ${Math.max(0, Number(n) || 0)}. When ${MARKS_FAUCETS.deed.members} members who joined at least ${Math.round(MARKS_FAUCETS.deed.tenureS / 86_400)} days ago defend the same town or close the same gate, the treasury earns ${marksText(MARKS_FAUCETS.deed.amount)}.`;
 export const GUILD_LEDGER_WORDS = Object.freeze({ garrison: 'recruited soldiers for', farm: 'bought a farm for', 'farm-upgrade':t('farm.progress.goldUpgrade','improved a farm for'), 'farm-order':t('farm.progress.goldOrder','filled a bulk crop order for'), deposit: 'put in', withdraw: 'took out', hall: 'bought the hall for', 'hall-sale': 'sold the hall for', 'hall-piece': 'took down a hall piece, returned to the treasury:', rename: 'renamed the company for', grant: 'awarded the company' });
@@ -190,10 +190,10 @@ export function guildSilverLineText(l) {
   if (typeof l?.raw !== 'string') return `${l?.who} ${GUILD_MARKS_LEDGER_WORDS[l?.kind] ?? GUILD_MARKS_LEDGER_WORDS.deposit} ${amount}`;
   const w = Object.hasOwn(GUILD_SILVER_LINE_WORDS, l.raw) ? GUILD_SILVER_LINE_WORDS[l.raw] : null;
   const words = typeof w === 'string' ? w : w ? w[l.out === true ? 'out' : 'in'] : l.out === true ? 'paid' : 'received';
-  return `${GUILD_SILVER_MEMBER_KINDS.includes(l.raw) ? l.who : 'The company'} ${words} ${amount}`;
+  return `${GUILD_SILVER_MEMBER_KINDS.includes(l.raw) ? l.who : t('social.theCompany', 'The company')} ${words} ${amount}`;
 }
 export const guildHallSoldText = (r) => `The hall is sold. ${Number(r?.data?.back ?? 0).toLocaleString('en-US')} gold went back into the treasury.`;
-export const guildHallWhereText = (hall) => `Your hall stands in ${REGION_NAMES[hall?.region] ?? 'the Iliac Bay'}.`;
+export const guildHallWhereText = (hall) => `Your hall stands in ${REGION_NAMES[hall?.region] ?? t('social.theIliacBay', 'the Iliac Bay')}.`;
 export function guildWordText(error, r = null, nowS = Math.floor(Date.now() / 1000)) {
   if (error === 'gold') return GUILD_GOLD_SHORT_TEXT;
   if (error === 'guild-unsure') return GUILD_DEPOSIT_UNSURE;
@@ -559,7 +559,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   const head = el('div', 'dfsocial-head');
   const closeBtn = el('button', 'dfsocial-close', '✕');
   closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', CLOSE_SOCIAL_LABEL);
-  const titleEl = el('div', 'dfsocial-title', 'Social');
+  const titleEl = el('div', 'dfsocial-title', t('social.panel.title', 'Social'));
   const backBtn = guild && !dock ? el('button', 'dfsocial-back', t('social.guild.back', '← Social')) : null;
   const backBadge = backBtn ? el('span', 'dfguild-backbadge') : null;
   if (backBtn) { backBtn.type = 'button'; backBtn.setAttribute('aria-label', t('social.guild.backLabel', 'Back to Social')); backBtn.append(backBadge); }
@@ -591,8 +591,8 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   const toastName = el('div', 'dfsocial-name');
   const toastSub = el('div', 'dfsocial-sub');
   toastWho.append(toastName, toastSub);
-  const toastYes = el('button', 'dfsocial-btn', 'Accept'); toastYes.type = 'button';
-  const toastNo = el('button', 'dfsocial-btn', 'Decline'); toastNo.type = 'button';
+  const toastYes = el('button', 'dfsocial-btn', t('social.toast.accept', 'Accept')); toastYes.type = 'button';
+  const toastNo = el('button', 'dfsocial-btn', t('social.toast.decline', 'Decline')); toastNo.type = 'button';
   toast.append(toastWho, toastYes, toastNo);
   doc.body.append(toast);
 
@@ -672,7 +672,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (sub) { const s = el('div', 'dfsocial-sub', String(sub)); who.append(s); r.subNode = s; }
     if (seen) { const s = el('div', 'dfsocial-sub', String(seen)); who.append(s); r.seenNode = s; }
     r.append(who);
-    if (lead) r.append(el('span', 'dfsocial-lead', 'Leader'));
+    if (lead) r.append(el('span', 'dfsocial-lead', t('social.row.leader', 'Leader')));
     return r;
   };
 
@@ -687,19 +687,19 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const out = [];
     const companyInvites = guild && !guild.guild ? (guild.invites?.length ?? 0) : 0;
     if (companyInvites) out.push(el('div', 'dfsocial-sec', t('social.guild.invitesAtHall', '{n, plural, one {A Company invitation waits} other {{n, number} Company invitations wait}} for you at any Adventurers Guild hall.', { n: companyInvites })));
-    out.push(btn(customSkinsOn() ? 'Custom skins: shown' : 'Custom skins: hidden', { run: () => { setPref('graphics.customskins', !customSkinsOn()); ui++; if (open) repaint(); } }));
+    out.push(btn(customSkinsOn() ? t('social.customSkinsShown', 'Custom skins: shown') : t('social.customSkinsHidden', 'Custom skins: hidden'), { run: () => { setPref('graphics.customskins', !customSkinsOn()); ui++; if (open) repaint(); } }));
     const ins = social.in ?? [], outs = social.out ?? [];
     if (ins.length || outs.length) {
-      out.push(el('div', 'dfsocial-sec', 'Requests'));
+      out.push(el('div', 'dfsocial-sec', t('social.sec.requests', 'Requests')));
       for (const r of ins) {
         // A pending request carries no presence, so the row draws no dot and reads neither seen nor peers.
-        const n = personRow({ name: r.name, sub: 'wants to be your friend', online: null });
+        const n = personRow({ name: r.name, sub: t('social.wantsToBe', 'wants to be your friend'), online: null });
         n.append(btn('Accept', { run: () => act({ k: 'friend.accept', acct: r.acct }) }),
           btn('Decline', { run: () => act({ k: 'friend.decline', acct: r.acct }) }));
         out.push(n);
       }
       for (const r of outs) {
-        const n = personRow({ name: r.name, sub: 'request sent', online: null });
+        const n = personRow({ name: r.name, sub: t('social.requestSent', 'request sent'), online: null });
         n.append(btn('Cancel', { run: () => act({ k: 'friend.cancel', acct: r.acct }) }));
         out.push(n);
       }
@@ -722,9 +722,9 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       n.append(acts);
       acts.append(btn('Invite', { enabled: inv.can, why: inv.why, run: () => act({ k: 'party.invite', acct: r.acct }) }));
       if (mail) acts.append(btn('Letter', { run: () => { if (dock) { writeTo(r.name, '', r.acct); dock.show('letters'); } else { tab = 'letters'; writeTo(r.name, '', r.acct); } } }));
-      if (r.acct) acts.append(btn(skinHiddenFor(r.acct) ? 'Show skin' : 'Hide skin', { run: () => { setSkinHidden(r.acct, !skinHiddenFor(r.acct), r.name); ui++; if (open) repaint(); } }));
+      if (r.acct) acts.append(btn(skinHiddenFor(r.acct) ? t('social.showSkin', 'Show skin') : t('social.hideSkin', 'Hide skin'), { run: () => { setSkinHidden(r.acct, !skinHiddenFor(r.acct), r.name); ui++; if (open) repaint(); } }));
       acts.append(confirm === r.acct
-        ? btn('Sure?', { warn: true, run: () => { confirm = null; act({ k: 'friend.remove', acct: r.acct }); } })
+        ? btn(t('social.sure', 'Sure?'), { warn: true, run: () => { confirm = null; act({ k: 'friend.remove', acct: r.acct }); } })
         : btn('Remove', { run: () => { confirm = r.acct; confirmAt = social.now(); ui++; if (open) repaint(); } }));
       out.push(n);
     }
@@ -735,7 +735,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const out = [];
     const invites = social.liveInvites();
     if (!invites.length) return out;
-    out.push(el('div', 'dfsocial-sec', 'Party invitations'));
+    out.push(el('div', 'dfsocial-sec', t('social.partyInvitations', 'Party invitations')));
     for (const inv of invites) {
       const n = personRow({ name: `${inv.from.name} invites you`, sub: inv.members.map((m) => m.name).join(', ') });
       const left = el('span', 'dfsocial-left', inviteLeftText(inv.expires - social.now()));
@@ -759,25 +759,25 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       else if (st.round) {
         r = personRow({ name: `To ${st.round.dest}`, sub: st.round.count });
         if (r.subNode) liveSubs.push({ el: r.subNode, of: () => j.status?.()?.round?.count ?? '' });
-        r.append(btn('Call off', { warn: true, run: () => said(j.command('travel')) }));
+        r.append(btn(t('social.callOff', 'Call off'), { warn: true, run: () => said(j.command('travel')) }));
       } else {
-        const why = !st.outdoors ? 'Step outside' : !st.hub ? 'Needs the server\'s next update'
-          : st.held ? 'The party is still on its way' : !st.gathered ? 'Gather the party first' : null;
-        r = personRow({ name: 'Travel together', sub: 'Choose a destination on the travel map. The party gathered with you is asked to come along.' });
-        r.append(btn('Travel map', { enabled: !why, why, run: () => { resumeParty = true; j.openMap?.(); } }));
+        const why = !st.outdoors ? t('social.stepOutside', 'Step outside') : !st.hub ? t('social.needsTheServer', 'Needs the server\'s next update')
+          : st.held ? t('social.thePartyIs', 'The party is still on its way') : !st.gathered ? t('social.gatherTheParty', 'Gather the party first') : null;
+        r = personRow({ name: t('social.travelTogether', 'Travel together'), sub: t('social.chooseADestination', 'Choose a destination on the travel map. The party gathered with you is asked to come along.') });
+        r.append(btn(t('social.travelMap', 'Travel map'), { enabled: !why, why, run: () => { resumeParty = true; j.openMap?.(); } }));
       }
     } else if (st.round) {
-      const sub = st.round.ready ? 'You are ready.' : st.round.staying ? 'You stay behind.' : `${st.leader} asks the party to come along.`;
+      const sub = st.round.ready ? t('social.youAreReady', 'You are ready.') : st.round.staying ? t('social.youStayBehind', 'You stay behind.') : `${st.leader} asks the party to come along.`;
       r = personRow({ name: `To ${st.round.dest}`, sub });
       const why = st.round.gathered ? null : `Gather with ${st.leader} to answer`;
       if (!st.round.ready) r.append(btn('Ready', { enabled: !why, why, run: () => said(j.respond(true)) }));
-      if (!st.round.staying) r.append(btn('Stay behind', { enabled: !why, why, run: () => said(j.respond(false)) }));
-    } else if (st.following) r = personRow({ name: `Following ${st.leader}`, sub: 'You travel once they arrive.' });
+      if (!st.round.staying) r.append(btn(t('social.stayBehind', 'Stay behind'), { enabled: !why, why, run: () => said(j.respond(false)) }));
+    } else if (st.following) r = personRow({ name: `Following ${st.leader}`, sub: t('social.youTravelOnce', 'You travel once they arrive.') });
     else if (st.away) {
       r = personRow({ name: `${st.leader} is elsewhere` });
-      r.append(btn(`Travel to ${st.leader}`, { enabled: !!st.outdoors, why: 'Step outside', run: () => said(j.command('leader')) }));
+      r.append(btn(`Travel to ${st.leader}`, { enabled: !!st.outdoors, why: t('social.stepOutside', 'Step outside'), run: () => said(j.command('leader')) }));
     }
-    return r ? [el('div', 'dfsocial-sec', 'Journey'), r] : [];
+    return r ? [el('div', 'dfsocial-sec', t('social.sec.journey', 'Journey')), r] : [];
   };
   const journeyKey = () => {
     if ((dock ? dock.view() : tab) !== 'party') return '';
@@ -809,7 +809,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }
       out.push(...journeyBody());
       const leave = el('div', 'dfsocial-row');
-      leave.append(btn('Leave party', { warn: true, run: () => act({ k: 'party.leave' }) }));
+      leave.append(btn(t('social.leaveParty', 'Leave party'), { warn: true, run: () => act({ k: 'party.leave' }) }));
       out.push(leave);
     }
     out.push(...invitesBody());
@@ -844,7 +844,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (mail.state === 'guest') return [el('div', 'dfsocial-empty', accountRefusalText('mail-needs-account'))];
     const out = [];
     const acts = el('div', 'dfsocial-acts');
-    acts.append(btn('Write a letter', { run: () => writeTo('') }));
+    acts.append(btn(t('social.writeALetter', 'Write a letter'), { run: () => writeTo('') }));
     out.push(acts);
     if (letters.word) out.push(el('div', 'dfsocial-empty', letters.word));
     if (mail.state === 'error') out.push(el('div', 'dfsocial-err', letterWordText(mail.error)));
@@ -854,7 +854,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     for (const l of mail.letters) {
       const row = el('button', `dfsocial-letter${l.read ? ' read' : ''}`);
       row.type = 'button';
-      row.setAttribute('aria-label', `${l.read ? '' : 'Unread. '}From ${l.from}: ${l.subject}`);
+      row.setAttribute('aria-label', `${l.read ? '' : t('social.unread', 'Unread. ')}From ${l.from}: ${l.subject}`);
       row.append(el('div', `dfsocial-dot${l.read ? '' : ' unread'}`));
       const who = el('div', 'dfsocial-who');
       who.append(senderNode('dfsocial-name', l.from, l), el('div', 'dfsocial-sub', l.subject));
@@ -883,18 +883,18 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (letters.word) out.push(el('div', 'dfsocial-err', letters.word));
     if (keepLetter && letters.kept.has(l.id)) out.push(el('div', 'dfsocial-empty', LETTER_KEPT_NOTE));
     const acts = el('div', 'dfsocial-acts');
-    acts.append(btn('Reply', { enabled: handleShapeOk(l.from), why: 'no username', run: () => writeTo(l.from, replySubject(l.subject)) }));
+    acts.append(btn('Reply', { enabled: handleShapeOk(l.from), why: t('social.noUsername', 'no username'), run: () => writeTo(l.from, replySubject(l.subject)) }));
     if (keepLetter) {
       const kept = letters.kept.has(l.id);
-      acts.append(btn(kept ? 'Kept in your journal' : 'Keep in my journal', { enabled: !kept, run: () => {
+      acts.append(btn(kept ? t('social.keptInYour', 'Kept in your journal') : t('social.keepInMy', 'Keep in my journal'), { enabled: !kept, run: () => {
         if (keepLetter(l) === true) { letters.kept.add(l.id); letters.word = ''; } else letters.word = LETTER_KEEP_FAILED_TEXT;
         ui++; if (open) repaint();
       } }));
     }
     acts.append(letters.del === l.id
-      ? btn('Sure?', { warn: true, run: () => {
+      ? btn(t('social.sure', 'Sure?'), { warn: true, run: () => {
         letters.del = null;
-        mail.remove(l.id).then((r) => { letters.word = r.ok ? 'Letter thrown away.' : letterWordText(r.error); if (r.ok) letters.mode = 'list'; ui++; });
+        mail.remove(l.id).then((r) => { letters.word = r.ok ? t('social.letterThrownAway', 'Letter thrown away.') : letterWordText(r.error); if (r.ok) letters.mode = 'list'; ui++; });
       } })
       : btn('Delete', { run: () => { letters.del = l.id; letters.delAt = social.now(); ui++; if (open) repaint(); } }));
     out.push(acts);
@@ -951,7 +951,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
     const acts = el('div', 'dfsocial-acts');
     acts.append(
-      btn(letters.sending ? 'Sending...' : 'Send', { enabled: !letters.sending, run: send }),
+      btn(letters.sending ? t('social.sending', 'Sending...') : t('social.send', 'Send'), { enabled: !letters.sending, run: send }),
       btn('Cancel', { enabled: !letters.sending, run: () => { letters.draft = { to: '', subject: '', body: '' }; letters.word = ''; lettersTo('list'); } }));
     out.push(acts);
     Promise.resolve().then(() => { if (letters.mode === 'write' && open) (d.to ? (d.subject ? body : subject) : to).focus?.(); });
@@ -997,7 +997,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     for (const line of GUILD_PRIMER_LINES) out.push(el('div', 'dfsocial-note', line));
     const busy = g.busy;
     if (g.invites.length) {
-      out.push(el('div', 'dfsocial-sec', 'Invitations'));
+      out.push(el('div', 'dfsocial-sec', t('social.sec.invitations', 'Invitations')));
       for (const inv of g.invites) {
         const r = personRow({ name: `${inv.name} [${inv.tag}]`, sub: `invited by ${inv.by}` });
         rowActs(r).append(btn('Join', { enabled: !busy, why: 'a moment', run: () => guildDo(g.answer(inv.guild, true), `You joined ${inv.name}.`) }),
@@ -1005,16 +1005,16 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
         out.push(r);
       }
     }
-    out.push(el('div', 'dfsocial-sec', 'Found a company'));
+    out.push(el('div', 'dfsocial-sec', t('social.guild.foundACompany', 'Found a company')));
     const d = guildUi.draft;
     const form = el('div', 'dfsocial-form');
-    guildField(form, 'Company name', d.name, GUILD_NAME_MAX, (v) => { d.name = v; });
+    guildField(form, t('social.guild.companyName', 'Company name'), d.name, GUILD_NAME_MAX, (v) => { d.name = v; });
     guildField(form, 'Tag', d.tag, 4, (v) => { d.tag = v; });
     form.append(el('div', 'dfsocial-empty', GUILD_FOUND_COST_TEXT));
     out.push(form);
     const acts = el('div', 'dfsocial-acts');
     acts.append(liveBtn('Found', () => ({ enabled: !g.busy && !!guildNameOf(d.name) && !!guildTagOf(d.tag), why: g.busy ? 'a moment' : 'a name of 3 to 32 characters and a tag of 2 to 4 letters or digits' }),
-      { run: () => guildDo(g.found(d.name, d.tag), 'Your company is founded.', () => { d.name = ''; d.tag = ''; }) }));
+      { run: () => guildDo(g.found(d.name, d.tag), t('social.guild.yourCompanyIs', 'Your company is founded.'), () => { d.name = ''; d.tag = ''; }) }));
     out.push(acts);
     return out;
   };
@@ -1032,7 +1032,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     }
     const gs = W.state.guildStores;
     const d = guildUi.draft;
-    out.push(el('div', 'dfsocial-sec', 'Company Stores'));
+    out.push(el('div', 'dfsocial-sec', t('social.guild.companyStores', 'Company Stores')));
     if (!gs) {
       if (!guildUi.storesError) { out.push(el('div', 'dfsocial-note', 'Reading the company Stores...')); return out; }
       out.push(el('div', 'dfsocial-note', `The company Stores cannot be read now: ${guildWordText(guildUi.storesError)}`));
@@ -1041,7 +1041,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       out.push(again);
       return out;
     }
-    if (!gs.rows.length) out.push(el('div', 'dfsocial-note', 'The company Stores hold nothing yet. Any member may put in from their own Stores.'));
+    if (!gs.rows.length) out.push(el('div', 'dfsocial-note', t('social.guild.theCompanyStores', 'The company Stores hold nothing yet. Any member may put in from their own Stores.')));
     const unitsTyped = () => { const t = String(d.storeUnits ?? '').trim(); const n = /^\d+$/.test(t) ? Number(t) : 0; return guildMoveOk(n) ? n : 0; };
     const unitsEmpty = () => String(d.storeUnits ?? '').trim() === '';
     const pick = (label, options, value, onPick) => {
@@ -1064,11 +1064,11 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const form = el('div', 'dfsocial-form');
     if (mine.length) {
       if (!mine.some((v) => v.material === d.storeIn)) d.storeIn = mine[0].material;
-      form.append(el('div', 'dfsocial-label', 'Put in'), pick('A material of your Stores', mine.map((v) => [v.material, `${ps.name(v.material, 2)} (${(v.own + v.bought).toLocaleString('en-US')})`]), d.storeIn, (k) => { d.storeIn = k; }));
+      form.append(el('div', 'dfsocial-label', t('social.guild.putIn', 'Put in')), pick(t('social.guild.aMaterialOf', 'A material of your Stores'), mine.map((v) => [v.material, `${ps.name(v.material, 2)} (${(v.own + v.bought).toLocaleString('en-US')})`]), d.storeIn, (k) => { d.storeIn = k; }));
     }
     if (takeable.length) {
       if (!takeable.some((r) => r.material === d.storeOut)) d.storeOut = takeable[0].material;
-      form.append(el('div', 'dfsocial-label', 'Take out'), pick('A material of the company Stores', takeable.map((r) => [r.material, `${ps.name(r.material, 2)} (${outMost(r.material).toLocaleString('en-US')})`]), d.storeOut, (k) => { d.storeOut = k; }));
+      form.append(el('div', 'dfsocial-label', t('social.guild.takeOut', 'Take out')), pick(t('social.guild.aMaterialOfThe', 'A material of the company Stores'), takeable.map((r) => [r.material, `${ps.name(r.material, 2)} (${outMost(r.material).toLocaleString('en-US')})`]), d.storeOut, (k) => { d.storeOut = k; }));
     }
     guildField(form, t('social.stores.units', 'Units (leave empty for all)'), d.storeUnits ?? '', String(STORES_MAX).length, (x) => { d.storeUnits = x; });
     const walled = walledText(stores, 'guild', (k) => ps.name(k, 2));
@@ -1076,7 +1076,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     out.push(form);
     const acts = el('div', 'dfsocial-acts');
     if (mine.length) {
-      acts.append(liveBtn('Put in', () => {
+      acts.append(liveBtn(t('social.guild.putIn', 'Put in'), () => {
         const n = putUnits(d.storeIn), k = d.storeIn;
         const why = W.busy ? 'a moment' : !n ? (unitsEmpty() ? t('social.stores.noRoom', 'the company Stores have no room for more of it') : `a number from 1 to ${STORES_MAX.toLocaleString('en-US')}`)
           : n > heldOf(k) ? `your Stores hold ${heldOf(k).toLocaleString('en-US')}`
@@ -1097,9 +1097,9 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }));
     }
     if (gs.rows.length) {
-      acts.append(liveBtn('Take out', () => {
+      acts.append(liveBtn(t('social.guild.takeOut', 'Take out'), () => {
         const n = takeUnits(d.storeOut), k = d.storeOut;
-        const why = !takeable.length ? 'Officers and the captain only, or your own deposits'
+        const why = !takeable.length ? t('social.guild.officersAndThe', 'Officers and the captain only, or your own deposits')
           : W.busy ? 'a moment' : !n ? (unitsEmpty() ? t('social.stores.noRoomMine', 'your Stores have no room for more of it') : `a number from 1 to ${STORES_MAX.toLocaleString('en-US')}`)
             : n > outMost(k) ? (gs.mayWithdraw ? `the company Stores hold ${outMost(k).toLocaleString('en-US')}` : `you put in ${outMost(k).toLocaleString('en-US')} of your own`)
               : roomHeld(k) + n > STORES_MAX ? `your Stores hold at most ${STORES_MAX.toLocaleString('en-US')} of a material` : '';
@@ -1111,13 +1111,13 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     out.push(acts);
     for (const r of gs.rows) out.push(personRow({ name: `${Number(r.qty).toLocaleString('en-US')} ${ps.name(r.material, r.qty)}`, sub: r.mine ? `${Number(r.mine).toLocaleString('en-US')} of them yours` : '' }));
     if (gs.moves?.length) out.push(el('div', 'dfsocial-label', `The last ${gs.moves.length === 1 ? 'move' : `${gs.moves.length} moves`}`));
-    for (const m of gs.moves ?? []) out.push(personRow({ name: `${m.who} ${m.delta > 0 ? 'put in' : 'took out'} ${Math.abs(m.delta).toLocaleString('en-US')} ${ps.name(m.material, Math.abs(m.delta))}` }));
+    for (const m of gs.moves ?? []) out.push(personRow({ name: `${m.who} ${m.delta > 0 ? t('social.guild.putInLc', 'put in') : t('social.guild.tookOut', 'took out')} ${Math.abs(m.delta).toLocaleString('en-US')} ${ps.name(m.material, Math.abs(m.delta))}` }));
     const b = W.state.writBudget;
     if (writMay(me, 'writBudget')) {
-      out.push(el('div', 'dfsocial-sec', 'Writ budget'));
+      out.push(el('div', 'dfsocial-sec', t('social.guild.writBudget', 'Writ budget')));
       out.push(el('div', 'dfsocial-note', `The Imperial Argents your Officers may spend on company writs each week, from the Imperial Argents treasury${b ? ` (${marksText(b.budget)}, ${marksText(b.spent)} posted this week)` : ''}. Your own writs do not count.`));
       const bform = el('div', 'dfsocial-form');
-      guildField(bform, 'Argents a week', d.budget ?? '', String(WRIT_BUDGET_MAX).length, (x) => { d.budget = x; });
+      guildField(bform, t('social.guild.argentsAWeek', 'Argents a week'), d.budget ?? '', String(WRIT_BUDGET_MAX).length, (x) => { d.budget = x; });
       out.push(bform);
       const typed = () => { const t = String(d.budget ?? '').trim(); const n = /^\d+$/.test(t) ? Number(t) : null; return n != null && writBudgetOk(n) ? n : null; };
       const bacts = el('div', 'dfsocial-acts');
@@ -1132,7 +1132,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   };
 
   const guildHallNodes = (g, v, me) => {
-    const out = [el('div', 'dfsocial-sec', 'Hall')];
+    const out = [el('div', 'dfsocial-sec', t('social.sec.hall', 'Hall'))];
     const hall = v.hall;
     if (!hall) {
       out.push(el('div', 'dfsocial-note', GUILD_HALL_NONE_TEXT));
@@ -1179,7 +1179,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
 
   const guildHead = (g, v, me) => {
     const head = el('div', 'dfsocial-letterhead dfsocial-guildhead');
-    head.append(svgPicture(bannerSvg(v.heraldry, { width: 32 }), 32, 96, v.heraldry ? heraldryText(v.heraldry) : 'An undrawn banner'));
+    head.append(svgPicture(bannerSvg(v.heraldry, { width: 32 }), 32, 96, v.heraldry ? heraldryText(v.heraldry) : t('social.guild.anUndrawnBanner', 'An undrawn banner')));
     const who = el('div', 'dfsocial-who');
     const stats = el('div', 'dfguild-stats');
     const stat = (label, value, sub = null) => {
@@ -1238,21 +1238,21 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (!T) return [];
     const before = T.sig();
     Promise.resolve(T.refresh()).then(() => { if (T.sig() !== before) { ui++; if (open) repaint(); } }, () => {});
-    const out = [el('div', 'dfsocial-sec', 'City Charter')];
+    const out = [el('div', 'dfsocial-sec', t('social.guild.cityCharter', 'City Charter'))];
     const d = guildUi.draft;
     const captain = me === GUILD_RANK_MASTER;
     const c = T.myCharter();
     if (c) {
       out.push(personRow({ name: `${c.name}, ${c.town}`, sub: `${c.members.length} of ${CHARTER_COMPANIES_MAX} Companies. Members gather and loot ${TERRITORY_YIELD_PCT}% more inside its territory.` }));
-      for (const m of c.members) out.push(personRow({ name: `${m.name} [${m.tag}]`, sub: m.id === v.id ? 'Your Company' : 'Company' }));
+      for (const m of c.members) out.push(personRow({ name: `${m.name} [${m.tag}]`, sub: m.id === v.id ? t('social.guild.yourCompany', 'Your Company') : t('social.guild.companySub', 'Company') }));
       for (const i of c.invites) out.push(personRow({ name: `${i.name} [${i.tag}]`, sub: `Invited by ${i.by}` }));
       if (!captain) return out;
       const form = el('div', 'dfsocial-form');
-      guildField(form, 'Invite a Company by its tag', d.charterTag ?? '', 4, (x) => { d.charterTag = x; });
+      guildField(form, t('social.guild.inviteACompany', 'Invite a Company by its tag'), d.charterTag ?? '', 4, (x) => { d.charterTag = x; });
       out.push(form);
       const acts = el('div', 'dfsocial-acts');
       acts.append(liveBtn('Invite', () => ({ enabled: !g.busy && !!guildTagOf(d.charterTag ?? '') && c.members.length + c.invites.length < CHARTER_COMPANIES_MAX,
-        why: c.members.length + c.invites.length >= CHARTER_COMPANIES_MAX ? `the Charter holds ${CHARTER_COMPANIES_MAX} Companies` : 'a tag of 2 to 4 letters or digits' }), {
+        why: c.members.length + c.invites.length >= CHARTER_COMPANIES_MAX ? `the Charter holds ${CHARTER_COMPANIES_MAX} Companies` : t('social.guild.aTagOf', 'a tag of 2 to 4 letters or digits') }), {
         run: () => { const tag = guildTagOf(d.charterTag ?? ''); if (tag) guildDo(T.invite(tag), `[${tag}] is invited to ${c.name}.`, () => { d.charterTag = ''; }); },
       }));
       acts.append(armed('charter-leave')
@@ -1270,14 +1270,14 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }
       out.push(r);
     }
-    if (!v.hall) { out.push(el('div', 'dfsocial-note', 'A Company needs a hall to found or join a City Charter.')); return out; }
+    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.aCompanyNeeds', 'A Company needs a hall to found or join a City Charter.'))); return out; }
     const at = T.foundingAt();
-    if (!at) { out.push(el('div', 'dfsocial-note', 'Your hall\'s region has no capital for a Charter.')); return out; }
+    if (!at) { out.push(el('div', 'dfsocial-note', t('social.guild.yourHallS', 'Your hall\'s region has no capital for a Charter.'))); return out; }
     if (at.held) { out.push(el('div', 'dfsocial-note', `${at.name} already has a Charter. Its Captains can invite your Company.`)); return out; }
     out.push(el('div', 'dfsocial-note', `Up to ${CHARTER_COMPANIES_MAX} Companies with halls in this region can hold ${at.name} together under a City Charter. Their territories join round the city, and members gather and loot ${TERRITORY_YIELD_PCT}% more anywhere inside it.`));
     if (!captain) return out;
     const form = el('div', 'dfsocial-form');
-    guildField(form, 'Charter name', d.charterName ?? '', 32, (x) => { d.charterName = x; });
+    guildField(form, t('social.guild.charterName', 'Charter name'), d.charterName ?? '', 32, (x) => { d.charterName = x; });
     out.push(form);
     const acts = el('div', 'dfsocial-acts');
     acts.append(liveBtn(`Found the Charter of ${at.name}`, () => ({ enabled: !g.busy && !!charterNameOf(d.charterName ?? ''), why: g.busy ? 'a moment' : 'a name of 3 to 32 characters' }), {
@@ -1289,14 +1289,14 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
 
   const guildGarrisonNodes = (g, v, me) => {
     const B = garrison?.();
-    if (!B) return [el('div', 'dfsocial-empty', 'Garrisons are kept online.')];
+    if (!B) return [el('div', 'dfsocial-empty', t('social.guild.garrisonsAreKept', 'Garrisons are kept online.'))];
     const before = B.sig();
     Promise.resolve(B.refresh()).then(() => { if (B.sig() !== before) { ui++; if (open) repaint(); } }, () => {});
     const mine = B.mine();
     if (!mine) return [el('div', 'dfsocial-empty', B.loaded?.() ? 'This character keeps no garrison (join a Company with a hall first).' : 'Reading the garrison...')];
     const out = [];
     const d = guildUi.draft;
-    const townName = (mapId) => territory?.()?.townName?.(mapId) ?? 'the town';
+    const townName = (mapId) => territory?.()?.townName?.(mapId) ?? t('social.guild.theTown', 'the town');
     const dismissNodes = (which, gv) => {
       const key = `garrison-dismiss:${which}`;
       const held = TROOPS.filter((tr) => gv.troops[tr.key] > 0);
@@ -1341,13 +1341,13 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       out.push(go);
     };
     const one = (which, gv) => {
-      const title = which === 'charter' ? 'Charter garrison' : 'Company guard';
+      const title = which === 'charter' ? t('social.guild.charterGarrison', 'Charter garrison') : t('social.guild.companyGuard', 'Company guard');
       out.push(el('div', 'dfsocial-sec', title));
       if (!gv) {
-        out.push(el('div', 'dfsocial-note', which === 'charter' ? 'Your Company is in no City Charter. A Charter keeps up to 60 soldiers at its capital.' : 'Your Company has no hall. A Company keeps up to 12 soldiers at its hall\'s town.'));
+        out.push(el('div', 'dfsocial-note', which === 'charter' ? t('social.guild.yourCompanyIsIn', 'Your Company is in no City Charter. A Charter keeps up to 60 soldiers at its capital.') : t('social.guild.yourCompanyHas', 'Your Company has no hall. A Company keeps up to 12 soldiers at its hall\'s town.')));
         return;
       }
-      out.push(personRow({ name: `${townName(gv.mapId)}: ${gv.total} of ${gv.max} soldiers`, sub: gv.days == null ? 'Nothing to feed yet.' : `Supplies from the Company Stores last ${gv.days} ${gv.days === 1 ? 'day' : 'days'}.` }));
+      out.push(personRow({ name: `${townName(gv.mapId)}: ${gv.total} of ${gv.max} soldiers`, sub: gv.days == null ? t('social.guild.nothingToFeed', 'Nothing to feed yet.') : `Supplies from the Company Stores last ${gv.days} ${gv.days === 1 ? 'day' : 'days'}.` }));
       for (const tr of TROOPS) {
         const r = personRow({ name: `${tr.name}: ${gv.troops[tr.key]}`, sub: `${tr.gold.toLocaleString('en-US')} gold each. ${tr.note}. Eats ${Object.entries(tr.upkeep).map(([k, n]) => `${n} ${k}`).join(' and ')} a day.` });
         if (mine.command) {
@@ -1360,17 +1360,17 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
         out.push(r);
       }
       if (mine.command && gv.total > 0) dismissNodes(which, gv);
-      out.push(el('div', 'dfsocial-label', 'Supplies in the Company Stores'));
+      out.push(el('div', 'dfsocial-label', t('social.guild.suppliesInThe', 'Supplies in the Company Stores')));
       out.push(el('div', 'dfsocial-note', SUPPLIES.map((sp) => `${sp.name} ${Number(gv.have?.[sp.key] ?? 0).toLocaleString('en-US')}${gv.upkeep?.[sp.key] ? ` (${gv.upkeep[sp.key]} a day)` : ''}`).join(' · ')));
       const rep = gv.report;
       if (rep && (rep.deserted || rep.lost || rep.pushed)) {
         const bits = [];
         if (rep.deserted) bits.push(`${rep.deserted} deserted for want of supplies`);
         if (rep.lost) bits.push(`${rep.lost} fell at the front`);
-        if (rep.pushed) bits.push('the blight was pushed back');
+        if (rep.pushed) bits.push(t('social.guild.theBlightWas', 'the blight was pushed back'));
         out.push(el('div', 'dfsocial-note', `Since the last count: ${bits.join(', ')}.`));
       }
-      out.push(el('div', 'dfsocial-label', 'Orders'));
+      out.push(el('div', 'dfsocial-label', t('social.label.orders', 'Orders')));
       const key = `garrison:${which}`;
       d[key] ??= { routes: { ...gv.orders.routes }, march: gv.orders.march };
       const draft = d[key];
@@ -1379,13 +1379,13 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
         const r = personRow({ name: `${label}: ${get()}` });
         if (mine.command) {
           const acts = rowActs(r);
-          acts.append(btn('-', { enabled: get() > 0, why: 'none on it', run: () => { set(get() - 1); ui++; if (open) repaint(); } }));
-          acts.append(btn('+', { enabled: used() < gv.total, why: 'every soldier has an order', run: () => { set(get() + 1); ui++; if (open) repaint(); } }));
+          acts.append(btn('-', { enabled: get() > 0, why: t('social.guild.noneOnIt', 'none on it'), run: () => { set(get() - 1); ui++; if (open) repaint(); } }));
+          acts.append(btn('+', { enabled: used() < gv.total, why: t('social.guild.everySoldierHas', 'every soldier has an order'), run: () => { set(get() + 1); ui++; if (open) repaint(); } }));
         }
         out.push(r);
       };
       for (const rt of ROUTES) row(rt.name, () => draft.routes[rt.key], (n) => { draft.routes[rt.key] = Math.max(0, n); });
-      row('To the front', () => draft.march, (n) => { draft.march = Math.max(0, n); });
+      row(t('social.guild.toTheFront', 'To the front'), () => draft.march, (n) => { draft.march = Math.max(0, n); });
       out.push(el('div', 'dfsocial-note', `${Math.max(0, gv.total - used())} hold the barracks. Soldiers at the front push Rodney's blight back each day and lose a tenth of their number.`));
       if (mine.command) {
         const acts = el('div', 'dfsocial-acts');
@@ -1401,7 +1401,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
 
   const guildFarmsNodes = (g, v) => {
     const F = farms?.();
-    if (!F) return [el('div', 'dfsocial-empty', 'Farms are kept online.')];
+    if (!F) return [el('div', 'dfsocial-empty', t('social.guild.farmsAreKept', 'Farms are kept online.'))];
     const before = F.sig();
     Promise.resolve(F.refresh()).then(() => { if (F.sig() !== before) { ui++; if (open) repaint(); } }, () => {});
     const mine = F.mine();
@@ -1411,7 +1411,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     for (const f of mine.farms) {
       const crop = cropOf(f.crop);
       const lastGot = f.last?.got ? Object.values(f.last.got).reduce((a, n) => a + n, 0) : 0;
-      const r = personRow({ name: `${f.name}: ${crop?.name ?? f.crop}`, sub: `${f.today} units today${f.chores.length ? `, chores by ${f.chores.join(', ')}` : ', no chores yet'}.${lastGot ? ` Last harvest: ${lastGot} into the Stores.` : ''}` });
+      const r = personRow({ name: `${f.name}: ${crop?.name ?? f.crop}`, sub: `${f.today} units today${f.chores.length ? `, chores by ${f.chores.join(', ')}` : t('social.guild.noChoresYet', ', no chores yet')}.${lastGot ? ` Last harvest: ${lastGot} into the Stores.` : ''}` });
       const acts = rowActs(r);
       const at = F.atFarm(f.mapId);
       acts.append(btn(f.choreDone ? 'Chore done' : 'Do today\'s chore', { enabled: !g.busy && !f.choreDone && at, why: f.choreDone ? 'done for today' : at ? 'a moment' : 'stand at the farm', run: () => guildDo(F.chore(f.mapId), farmChoreDoneText(f.name)) }));
@@ -1423,21 +1423,21 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }
       out.push(r);
     }
-    if (!mine.farms.length) out.push(el('div', 'dfsocial-empty', 'Your Company holds no farm yet.'));
-    out.push(el('div', 'dfsocial-sec', 'Farms in your territory'));
-    if (!v.hall) { out.push(el('div', 'dfsocial-note', 'Your Company needs a hall, and the territory round it, to buy a farm.')); return out; }
+    if (!mine.farms.length) out.push(el('div', 'dfsocial-empty', t('social.guild.yourCompanyHolds', 'Your Company holds no farm yet.')));
+    out.push(el('div', 'dfsocial-sec', t('social.guild.farmsInYour', 'Farms in your territory')));
+    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory round it, to buy a farm.'))); return out; }
     const offers = F.offers();
-    if (!offers.length) { out.push(el('div', 'dfsocial-note', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown in the hall\'s region.')); return out; }
+    if (!offers.length) { out.push(el('div', 'dfsocial-note', t('social.guild.noFreeFarm', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown in the hall\'s region.'))); return out; }
     const d = guildUi.draft;
     d.farmCrop ??= 'food';
     out.push(el('div', 'dfsocial-note', `A farm costs ${mine.price.toLocaleString('en-US')} gold from the treasury. Crops: ${CROPS.map((c) => `${c.name} (${c.base} a day, ${c.note.toLowerCase()})`).join('; ')}.`));
     if (mine.command) {
       const form = el('div', 'dfsocial-form');
-      form.append(el('div', 'dfsocial-label', 'Crop for a new farm'), selectOf('Crop for a new farm', CROPS.map((c) => [c.key, c.name]), d.farmCrop, (k) => { d.farmCrop = k; }));
+      form.append(el('div', 'dfsocial-label', t('social.guild.cropForA', 'Crop for a new farm')), selectOf(t('social.guild.cropForA', 'Crop for a new farm'), CROPS.map((c) => [c.key, c.name]), d.farmCrop, (k) => { d.farmCrop = k; }));
       out.push(form);
     }
     for (const p of offers) {
-      const r = personRow({ name: p.name, sub: F.atFarm(p.mapId) ? 'You are standing at it.' : 'Free to buy' });
+      const r = personRow({ name: p.name, sub: F.atFarm(p.mapId) ? t('social.guild.youAreStanding', 'You are standing at it.') : t('social.guild.freeToBuy', 'Free to buy') });
       if (mine.command) {
         const acts = rowActs(r);
         const full = mine.farms.length >= mine.max;
@@ -1445,7 +1445,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }
       out.push(r);
     }
-    if (!mine.command) out.push(el('div', 'dfsocial-note', 'Only the Captain and the Officers buy farms and choose their crops.'));
+    if (!mine.command) out.push(el('div', 'dfsocial-note', t('social.guild.onlyTheCaptain', 'Only the Captain and the Officers buy farms and choose their crops.')));
     return out;
   };
 
@@ -1470,13 +1470,13 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   };
 
   const guildOverviewNodes = (g, v, me) => {
-    const out = [el('div', 'dfsocial-sec', 'The company')];
+    const out = [el('div', 'dfsocial-sec', t('social.theCompany', 'The company'))];
     out.push(el('div', 'dfsocial-note', v.heraldry ? heraldryText(v.heraldry) : GUILD_HERALDRY_NONE_TEXT));
     if (v.vault?.me) out.push(el('div', 'dfsocial-note', `At the vault: ${vaultStandingText(v.vault.me)}.`));
     out.push(...guildHallNodes(g, v, me));
     out.push(...guildTerritoryNodes(v));
     out.push(...guildCharterNodes(g, v, me));
-    out.push(el('div', 'dfsocial-sec', 'Elsewhere'), el('div', 'dfsocial-empty', GUILD_ELSEWHERE_TEXT));
+    out.push(el('div', 'dfsocial-sec', t('social.sec.elsewhere', 'Elsewhere')), el('div', 'dfsocial-empty', GUILD_ELSEWHERE_TEXT));
     return out;
   };
 
@@ -1503,13 +1503,13 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
         if (mayMove[1]) racts.append(btn('Demote', { ...wait, run: () => guildDo(g.rank(m.member, m.rank + 1), `${m.name} is ${rankName(v, m.rank + 1)} now.`) }));
         if (mayRemove) {
           const k = `remove:${m.member}`;
-          racts.append(armed(k) ? btn('Sure?', { warn: true, ...wait, run: () => guildDo(g.remove(m.member), `${m.name} is no longer in the company.`) })
+          racts.append(armed(k) ? btn(t('social.sure', 'Sure?'), { warn: true, ...wait, run: () => guildDo(g.remove(m.member), `${m.name} is no longer in the company.`) })
             : btn('Remove', { ...wait, run: () => arm(k) }));
         }
         if (mayHand) {
           const k = `hand:${m.member}`;
-          racts.append(armed(k) ? btn('Sure?', { warn: true, ...wait, run: () => guildDo(g.handOver(m.member), `${m.name} leads the company now.`) })
-            : btn('Make captain', { ...wait, run: () => arm(k) }));
+          racts.append(armed(k) ? btn(t('social.sure', 'Sure?'), { warn: true, ...wait, run: () => guildDo(g.handOver(m.member), `${m.name} leads the company now.`) })
+            : btn(t('social.guild.makeCaptain', 'Make captain'), { ...wait, run: () => arm(k) }));
         }
       }
       out.push(r);
@@ -1531,7 +1531,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
             });
           const kids = [level];
           if (draft.level === 'withdraw') {
-            kids.push(selectOf(`${m.name}'s takes a day`, VAULT_LIMIT_CHOICES.map((n) => [String(n), n ? `${n} a day` : 'Any number']), String(draft.limit ?? 0),
+            kids.push(selectOf(`${m.name}'s takes a day`, VAULT_LIMIT_CHOICES.map((n) => [String(n), n ? `${n} a day` : t('social.guild.anyNumber', 'Any number')]), String(draft.limit ?? 0),
               (x) => { draft.limit = Number(x) || 0; }));
           }
           kids.push(liveBtn('Set', () => ({ enabled: !g.busy && !same(), why: g.busy ? 'a moment' : 'unchanged' }), {
@@ -1550,7 +1550,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const ranks = /** @type {any} */ (el('details', 'dfsocial-ranks'));
     ranks.open = guildUi.ranksOpen === true;
     ranks.addEventListener?.('toggle', () => { guildUi.ranksOpen = !!ranks.open; });
-    ranks.append(el('summary', null, 'What each rank may do'));
+    ranks.append(el('summary', null, t('social.guild.whatEachRank', 'What each rank may do')));
     for (const line of guildRankLines(Array.isArray(v.ranks) ? v.ranks : GUILD_RANK_NAMES)) {
       const p = el('p', null);
       p.append(el('b', null, `${line.name}: `), el('span', null, line.text));
@@ -1559,7 +1559,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     ranks.append(el('p', null, GUILD_RANK_ACTS_NOTE));
     out.push(ranks);
     if (guildMay(me, 'invite')) {
-      out.push(el('div', 'dfsocial-sec', 'Invite'));
+      out.push(el('div', 'dfsocial-sec', t('social.sec.invite', 'Invite')));
       const form = el('div', 'dfsocial-form');
       guildField(form, 'Username', d.handle, HANDLE_MAX_LEN, (x) => { d.handle = x; });
       out.push(form);
@@ -1575,7 +1575,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   const guildTreasuryNodes = (g, v, me) => {
     const out = [];
     const d = guildUi.draft;
-    out.push(el('div', 'dfsocial-sec', 'Treasury'));
+    out.push(el('div', 'dfsocial-sec', t('social.sec.treasury', 'Treasury')));
     const realm = guildRealmGoldText(v.hallGold, v.treasury, !!v.hall);
     if (realm) out.push(el('div', 'dfsocial-note', realm));
     const tform = el('div', 'dfsocial-form');
@@ -1594,7 +1594,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       out.push(personRow({ name: `${l.who} ${GUILD_LEDGER_WORDS[l.kind] ?? GUILD_LEDGER_WORDS.deposit} ${Number(l.amount).toLocaleString('en-US')}`, sub: `balance ${Number(l.balance).toLocaleString('en-US')}` }));
     }
     if (g.marks?.state?.open === true) {
-      out.push(el('div', 'dfsocial-sec', 'Argents treasury'));
+      out.push(el('div', 'dfsocial-sec', t('social.guild.argentsTreasury', 'Argents treasury')));
       out.push(el('div', 'dfsocial-note', `The treasury holds ${marksText(Number(v.marks ?? 0))}. You hold ${marksText(Number(g.marks.state.balance ?? 0))}.`));
       if (Number.isSafeInteger(v.deeds)) out.push(el('div', 'dfsocial-note', guildDeedsText(v.deeds)));
       const mform = el('div', 'dfsocial-form');
@@ -1684,7 +1684,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       if (mayTake) {
         const acts = rowActs(r);
         acts.append(liveBtn('Take', takeOf, { run: takeRun(() => guildDo(g.vaultTake(it.slot), `${it.name} taken into your pack.`)) }));
-        if (it.count > 1) acts.append(liveBtn('Take one', takeOf, { run: takeRun(() => guildDo(g.vaultTake(it.slot, 1), `One ${it.name} taken into your pack.`)) }));
+        if (it.count > 1) acts.append(liveBtn(t('social.guild.takeOne', 'Take one'), takeOf, { run: takeRun(() => guildDo(g.vaultTake(it.slot, 1), `One ${it.name} taken into your pack.`)) }));
       }
       out.push(r);
     }
@@ -1692,34 +1692,34 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     applyVaultFilter(shown, none);
     if (vaultMayPut(st) && g.pack) {
       const offers = (g.pack.items?.() ?? []).filter((it) => it && tradeRefusal(it) == null && !g.pack.refuses?.(it) && !isLocked(it));
-      out.push(el('div', 'dfsocial-sec', 'Put in'));
+      out.push(el('div', 'dfsocial-sec', t('social.guild.putIn', 'Put in')));
       if (d.vaultFor !== v.id) { d.vaultFor = v.id; d.vaultPick = null; d.vaultCount = ''; }
-      if (!offers.length) out.push(el('div', 'dfsocial-empty', 'Nothing in your pack can go in the vault.'));
+      if (!offers.length) out.push(el('div', 'dfsocial-empty', t('social.guild.nothingInYour', 'Nothing in your pack can go in the vault.')));
       else {
         if (!offers.includes(d.vaultPick)) d.vaultPick = offers[0];
         const byKey = new Map(offers.map((it, i) => [String(i), it]));
         const form = el('div', 'dfsocial-form');
-        form.append(selectOf('A piece of your pack', offers.map((it, i) => [String(i), (it.stackCount ?? 1) > 1 ? `${vaultPieceName(it)} x${it.stackCount}` : vaultPieceName(it)]), String(offers.indexOf(d.vaultPick)), (k) => { d.vaultPick = byKey.get(k) ?? null; }));
-        guildField(form, 'How many (leave empty for all)', d.vaultCount ?? '', 4, (x) => { d.vaultCount = x; });
+        form.append(selectOf(t('social.guild.aPieceOf', 'A piece of your pack'), offers.map((it, i) => [String(i), (it.stackCount ?? 1) > 1 ? `${vaultPieceName(it)} x${it.stackCount}` : vaultPieceName(it)]), String(offers.indexOf(d.vaultPick)), (k) => { d.vaultPick = byKey.get(k) ?? null; }));
+        guildField(form, t('social.guild.howManyLeave', 'How many (leave empty for all)'), d.vaultCount ?? '', 4, (x) => { d.vaultCount = x; });
         out.push(form);
         const countOf = (it) => { const t = String(d.vaultCount ?? '').trim(); if (!t) return it.stackCount ?? 1; return /^\d+$/.test(t) ? Number(t) : 0; };
         const acts = el('div', 'dfsocial-acts');
-        acts.append(liveBtn('Put in', () => {
+        acts.append(liveBtn(t('social.guild.putIn', 'Put in'), () => {
           const it = offers.includes(d.vaultPick) ? d.vaultPick : null;
           const n = it ? countOf(it) : 0;
           const why = !reachNow() ? 'in a town' : g.busy ? 'a moment' : !it ? 'a piece' : !(n >= 1 && n <= (it.stackCount ?? 1)) ? `1 to ${it.stackCount ?? 1}` : (vv.items.length >= vv.max ? 'the vault is full' : '');
           return { enabled: !why, why };
-        }, { run: () => { const it = offers.includes(d.vaultPick) ? d.vaultPick : null; if (it && reachNow()) guildDo(g.vaultPut(it, countOf(it)), `${it.name == null ? 'The piece' : vaultPieceName(it)} put in the vault.`, () => { d.vaultCount = ''; }); } }));
+        }, { run: () => { const it = offers.includes(d.vaultPick) ? d.vaultPick : null; if (it && reachNow()) guildDo(g.vaultPut(it, countOf(it)), `${it.name == null ? t('social.guild.thePiece', 'The piece') : vaultPieceName(it)} put in the vault.`, () => { d.vaultCount = ''; }); } }));
         out.push(acts);
       }
     }
-    if (vv.log?.length) out.push(el('div', 'dfsocial-label', 'The latest'));
-    for (const l of vv.log ?? []) out.push(personRow({ name: `${l.who} ${l.kind === 'take' ? 'took out' : 'put in'} ${l.count > 1 ? `${l.count} ` : ''}${l.name}` }));
+    if (vv.log?.length) out.push(el('div', 'dfsocial-label', t('social.guild.theLatest', 'The latest')));
+    for (const l of vv.log ?? []) out.push(personRow({ name: `${l.who} ${l.kind === 'take' ? t('social.guild.tookOut', 'took out') : t('social.guild.putInLc', 'put in')} ${l.count > 1 ? `${l.count} ` : ''}${l.name}` }));
     return out;
   };
 
   const guildArmsNodes = (g, v, me) => {
-    const out = [el('div', 'dfsocial-sec', 'Arms')];
+    const out = [el('div', 'dfsocial-sec', t('social.sec.arms', 'Arms'))];
     const d = guildUi.draft;
     const may = hallMay(me, 'heraldry');
     const from = `${v.id}|${JSON.stringify(v.heraldry ?? null)}`;
@@ -1744,7 +1744,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const shown = (may ? heraldryOf(h) : null) ?? v.heraldry;
     const out = [];
     const pics = el('div', 'dfsocial-armspics');
-    pics.append(svgPicture(bannerSvg(shown, { width: 44 }), 44, 132, shown ? heraldryText(shown) : 'An undrawn banner'));
+    pics.append(svgPicture(bannerSvg(shown, { width: 44 }), 44, 132, shown ? heraldryText(shown) : t('social.guild.anUndrawnBanner', 'An undrawn banner')));
     if (shown) pics.append(svgPicture(shieldSvg(shown, { size: 44 }), 44, 46, heraldryText(shown)));
     const tagChip = el('span', 'dfsocial-tagchip', `<${v.tag}>`);
     const fc = heraldryColourOf(shown?.field ?? 'argent'), bc = heraldryColourOf(shown?.border ?? 'ash');
@@ -1798,21 +1798,21 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     tiles('Field', 'division', HERALDRY_DIVISIONS, h.division ?? 'plain',
       (x) => shieldSvg(asDrawn(x === 'plain' ? { division: 'plain', field2: null } : { division: x, field2: h.field2 ?? freeColour([h.field, ink(), h.border]) }), { size: 28 }),
       (x) => HERALDRY_DIVISION_NAMES[x], (x) => { h.division = x; h.field2 = x === 'plain' ? null : h.field2 ?? freeColour([h.field, ink(), h.border]); });
-    swatches('Field color', 'field', h.field, (k, t) => { t.field = k; if (t.field2 === k) t.field2 = freeColour([k, ink(t), t.border]); });
-    if ((h.division ?? 'plain') !== 'plain') swatches('Second color', 'field2', h.field2, (k, t) => { t.field2 = k; });
+    swatches(t('social.guild.fieldColor', 'Field color'), 'field', h.field, (k, t) => { t.field = k; if (t.field2 === k) t.field2 = freeColour([k, ink(t), t.border]); });
+    if ((h.division ?? 'plain') !== 'plain') swatches(t('social.guild.secondColor', 'Second color'), 'field2', h.field2, (k, t) => { t.field2 = k; });
     swatches('Border', 'border', h.border, (k, t) => { t.border = k; });
     tiles('Device', 'device', HERALDRY_DEVICES, h.device, (x) => shieldSvg(asDrawn({ device: x }), { size: 28 }), heraldryDeviceName, (x) => { h.device = x; });
-    swatches('Device color (matches the border unless chosen)', 'charge', ink(), (k, t) => { t.charge = k === t.border ? null : k; });
-    out.push(el('div', 'dfsocial-empty', v.heraldry ? `A change costs ${marksText(HERALDRY_CHANGE_DRAKES)} from the Imperial Argents treasury.` : 'The first choice is free.'));
+    swatches(t('social.guild.deviceColorMatches', 'Device color (matches the border unless chosen)'), 'charge', ink(), (k, t) => { t.charge = k === t.border ? null : k; });
+    out.push(el('div', 'dfsocial-empty', v.heraldry ? `A change costs ${marksText(HERALDRY_CHANGE_DRAKES)} from the Imperial Argents treasury.` : t('social.guild.theFirstChoice', 'The first choice is free.')));
     const acts = el('div', 'dfsocial-acts');
-    const raise = liveBtn(v.heraldry ? 'Change it' : 'Raise it', () => {
+    const raise = liveBtn(v.heraldry ? t('social.guild.changeIt', 'Change it') : t('social.guild.raiseIt', 'Raise it'), () => {
       const nh = heraldryOf(d.heraldry);
       const why = g.busy ? 'a moment' : !nh ? armsWhy(d.heraldry)
-        : heraldrySame(nh, v.heraldry) ? 'already your heraldry'
+        : heraldrySame(nh, v.heraldry) ? t('social.guild.alreadyYourHeraldry', 'already your heraldry')
           : v.heraldry && !('marks' in v) ? accountRefusalText('marks-closed')
             : v.heraldry && Number(v.marks ?? 0) < HERALDRY_CHANGE_DRAKES ? `${marksText(HERALDRY_CHANGE_DRAKES)} in the Imperial Argents treasury` : '';
       return { enabled: !why, why };
-    }, { run: () => guildDo(g.setHeraldry(d.heraldry), 'The company\'s banner is raised.', () => { d.heraldry = null; }) });
+    }, { run: () => guildDo(g.setHeraldry(d.heraldry), t('social.guild.theCompanyS', 'The company\'s banner is raised.'), () => { d.heraldry = null; }) });
     liveBtns[liveBtns.length - 1].arms = true;
     acts.append(raise);
     out.push(acts);
@@ -1824,10 +1824,10 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const d = guildUi.draft;
     const busy = g.busy;
     if (guildMay(me, 'rename')) {
-      out.push(el('div', 'dfsocial-sec', 'A new name'));
+      out.push(el('div', 'dfsocial-sec', t('social.guild.aNewName', 'A new name')));
       if (d.renameFrom !== `${v.id}|${v.name}|${v.tag}`) { d.renameFrom = `${v.id}|${v.name}|${v.tag}`; d.newName = v.name; d.newTag = v.tag; }
       const form = el('div', 'dfsocial-form');
-      guildField(form, 'Company name', d.newName ?? '', GUILD_NAME_MAX, (x) => { d.newName = x; });
+      guildField(form, t('social.guild.companyName', 'Company name'), d.newName ?? '', GUILD_NAME_MAX, (x) => { d.newName = x; });
       guildField(form, 'Tag', d.newTag ?? '', 4, (x) => { d.newTag = x; });
       form.append(el('div', 'dfsocial-empty', GUILD_RENAME_COST_TEXT));
       const nowS = Math.floor(social.now() / 1000);
@@ -1849,17 +1849,17 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       out.push(acts);
     }
     if (guildMay(me, 'renameRanks')) {
-      out.push(el('div', 'dfsocial-sec', 'Rank names'));
+      out.push(el('div', 'dfsocial-sec', t('social.guild.rankNames', 'Rank names')));
       if (!Array.isArray(d.ranks)) d.ranks = [...(v.ranks ?? GUILD_RANK_NAMES)];
       const rform = el('div', 'dfsocial-form');
       d.ranks.forEach((name, i) => guildField(rform, `Rank ${i + 1}`, name, GUILD_RANK_NAME_MAX, (x) => { d.ranks[i] = x; }));
       out.push(rform);
       const racts = el('div', 'dfsocial-acts');
       racts.append(liveBtn('Rename ranks', () => ({ enabled: !g.busy && !!guildRankNamesOf(d.ranks), why: g.busy ? 'a moment' : 'four different names' }),
-        { run: () => guildDo(g.renameRanks(d.ranks), 'The ranks are renamed.', () => { d.ranks = null; }) }));
+        { run: () => guildDo(g.renameRanks(d.ranks), t('social.guild.theRanksAre', 'The ranks are renamed.'), () => { d.ranks = null; }) }));
       out.push(racts);
     }
-    out.push(el('div', 'dfsocial-sec', 'Leaving'));
+    out.push(el('div', 'dfsocial-sec', t('social.sec.leaving', 'Leaving')));
     if (guildUi.keepsFor !== v.id) { guildUi.keepsFor = v.id; guildUi.keeps = null; }
     const holding = guildMay(me, 'disband') ? guildKeepsOf(v, guildUi.keeps) : [];
     const seen = guildMay(me, 'disband') ? guildKeepsOf(v, null) : [];
@@ -1878,12 +1878,12 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const leaveWhy = master && !alone ? 'hand the company on first' : master && v.treasury > 0 ? 'take the gold out first' : master && v.hall ? 'sell the hall first' : master && keeps ? 'empty the vault first' : master && listed ? 'clear the list above first' : 'a moment';
     const canLeave = !busy && (!master || (alone && !listed));
     if (master && (v.marks ?? 0) > 0) out.push(el('div', 'dfsocial-note', `If the company is disbanded, its ${marksText(Number(v.marks))} goes to you.`));
-    acts.append(armed('leave') ? btn('Sure?', { warn: true, enabled: canLeave, why: leaveWhy, run: () => guildDo(keptBy(g.leave()), 'You left the company.') })
+    acts.append(armed('leave') ? btn(t('social.sure', 'Sure?'), { warn: true, enabled: canLeave, why: leaveWhy, run: () => guildDo(keptBy(g.leave()), t('social.guild.youLeftThe', 'You left the company.')) })
       : btn('Leave', { enabled: canLeave, why: leaveWhy, run: () => arm('leave') }));
     if (master) {
       const why = v.treasury > 0 ? 'take the gold out first' : v.hall ? 'sell the hall first' : keeps ? 'empty the vault first' : listed ? 'clear the list above first' : 'a moment';
       const can = !busy && !listed;
-      acts.append(armed('disband') ? btn('Sure?', { warn: true, enabled: can, why, run: () => guildDo(keptBy(g.disband()), 'The company is disbanded.') })
+      acts.append(armed('disband') ? btn(t('social.sure', 'Sure?'), { warn: true, enabled: can, why, run: () => guildDo(keptBy(g.disband()), t('social.guild.theCompanyIs', 'The company is disbanded.')) })
         : btn('Disband', { warn: true, enabled: can, why, run: () => arm('disband') }));
     }
     out.push(acts);
@@ -1946,7 +1946,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (g.state === 'error') {
       out.push(el('div', 'dfsocial-err', guildWordText(g.error)));
       const acts = el('div', 'dfsocial-acts');
-      acts.append(btn('Try again', { run: () => { g.refresh(); } }));
+      acts.append(btn(t('social.guild.tryAgain', 'Try again'), { run: () => { g.refresh(); } }));
       out.push(acts);
       return out;
     }
@@ -1981,7 +1981,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (root.dataset.mode !== mode) focusOwed = mode === 'guild';
     if (root.dataset.mode !== mode) {
       root.dataset.mode = mode;
-      titleEl.textContent = mode === 'guild' ? t('social.guild.title', 'Company') : 'Social';
+      titleEl.textContent = mode === 'guild' ? t('social.guild.title', 'Company') : t('social.panel.title', 'Social');
       root.setAttribute('aria-label', mode === 'guild' ? t('social.guild.title', 'Company') : SOCIAL_LABEL);
       closeBtn.setAttribute('aria-label', mode === 'guild' ? t('social.guild.close', 'Close company') : CLOSE_SOCIAL_LABEL);
     }

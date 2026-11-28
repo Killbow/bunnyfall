@@ -43,7 +43,7 @@ export function bannerKicker(item, tier) {
   try { return tierLabel(item); } catch { return RARITIES[tier]?.label ?? cap(tier); }
 }
 export function bannerSub(item) {
-  if (isIliacCard(item)) { const c = cardById(item.card); return c ? `${cap(c.kind)} card` : 'Card'; }
+  if (isIliacCard(item)) { const c = cardById(item.card); return c ? `${cap(c.kind)} card` : t('lootBanner.card', 'Card'); }
   return templateByIndex(item?.templateIndex)?.name ?? '';
 }
 
@@ -58,7 +58,7 @@ export function bannerEntry(arrival, identity = undefined) {
   return {
     key: card ? `card\u0002${item.card}` : `item\u0002${idOf(item)}`,
     item, card: card ? item.card : null,
-    tier, name: name || item.name || 'Item', kicker: bannerKicker(item, tier), sub: bannerSub(item),
+    tier, name: name || item.name || t('lootBanner.item', 'Item'), kicker: bannerKicker(item, tier), sub: bannerSub(item),
     exalted: tier === 'legendary' && item.exalted === true, big: tierIsBig(tier),
     count, codex: false, image: card ? null : imageOf(item, identity),
   };
@@ -298,7 +298,7 @@ function build(d, e) {
   const num = el(d, 'span', 'lb-count', countText(e.count));
   name.append(num);
   const sub = el(d, 'div', 'lb-sub', e.sub);
-  const codex = el(d, 'div', 'lb-codex', 'New to your codex');
+  const codex = el(d, 'div', 'lb-codex', t('lootBanner.codexNew', 'New to your codex'));
   codex.hidden = !e.codex;
   text.append(kicker, name, sub, codex);
   const sr = el(d, 'span', 'lb-sr', `Acquired: ${e.kicker} ${e.name}${e.count > 1 ? `, ${e.count}` : ''}`);
@@ -483,7 +483,7 @@ export function buildLootBannerPreview(doc) {
   ensureStyle(doc);
   const stack = doc.createElement('div');
   stack.className = 'lootbanner-stack';
-  const { el: node } = build(doc, { tier: 'legendary', big: false, exalted: true, kicker: 'Exalted Legendary', name: 'Loot banners (preview)', sub: 'Longsword', count: 1, codex: false, image: null, card: null });
+  const { el: node } = build(doc, { tier: 'legendary', big: false, exalted: true, kicker: t('lootBanner.preview.kicker', 'Exalted Legendary'), name: t('lootBanner.preview.name', 'Loot banners (preview)'), sub: 'Longsword', count: 1, codex: false, image: null, card: null });
   node.classList.add('lb-in');
   stack.append(node);
   return stack;

@@ -1,6 +1,7 @@
 // @ts-check
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { GAZE_BLIND_MS } from '../net/gateBrain.js';
+import { t } from './textManager.js';
 
 export const GROUND_BITE_MS = 650;
 export const GROUND_BREATH_HZ = 1.6;
@@ -15,7 +16,7 @@ export const PERIL_ARROW_STEP = 3;
 export const BLIND_PEAK = 0.92;
 export const BLIND_STEP = 0.04;
 export const GROUND_VIEW_TEXT = Object.freeze({
-  warn: (ground) => `${ground || 'Burning ground'}. Step out!`,
+  warn: (ground) => `${ground || t('gate.ground.burning', 'Burning ground')}. Step out!`,
   peril: (name) => `${name}. Move!`,
 });
 

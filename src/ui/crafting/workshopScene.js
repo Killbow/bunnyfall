@@ -1,5 +1,6 @@
 // @ts-check
 import { workshopAssets } from './workshopAssets.js';
+import { t } from '../textManager.js';
 
 export function createWorkshopScene(host, station, name, available) {
   const doc=host.ownerDocument, box=doc.createElement('div'), canvas=doc.createElement('canvas');
@@ -32,7 +33,7 @@ export function createWorkshopScene(host, station, name, available) {
     if(pic){const image=pic;const scale=Math.min(125/image.naturalWidth,85/image.naturalHeight);ctx.drawImage(image,450-image.naturalWidth*scale/2,260-image.naturalHeight*scale/2,image.naturalWidth*scale,image.naturalHeight*scale);}
     if(flash>.05&&!reduced){ctx.fillStyle='#ffdc86';ctx.globalAlpha=flash;for(let i=0;i<12;i++){const a=i*2.4,d=(1-flash)*85;ctx.fillRect(450+Math.cos(a)*d,260+Math.sin(a)*d,3,3);}ctx.globalAlpha=1;}
     if(last)flash=Math.max(0,flash-(time-last)/500);last=time;
-    const said=working?'Working · timing affects the result':available?'Station available':'Planning · matching station required';if(status.textContent!==said)status.textContent=said;raf=requestAnimationFrame(draw);
+    const said=working?t('workshop.statusWorking','Working · timing affects the result'):available?t('workshop.statusAvailable','Station available'):t('workshop.statusPlanning','Planning · matching station required');if(status.textContent!==said)status.textContent=said;raf=requestAnimationFrame(draw);
   }
   raf=requestAnimationFrame(draw);return {el:box,stop};
 }

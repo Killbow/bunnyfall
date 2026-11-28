@@ -4,6 +4,7 @@ import { isEnhanced } from './uiSkin.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { getPref } from './uiPrefs.js';
 import { loadingShot, shotCaption, GALLERY_MAX } from './shotGallery.js';
+import { t } from './textManager.js';
 
 export const LOADING_ID = 'enhanced-loading';
 export const LOADING_PREF = 'loadingScreen';
@@ -140,18 +141,18 @@ export function loadingPlaceOf({ dest = null, moving = false, placeAt = () => ''
 
 export function bootLine(step) {
   const s = String(step ?? '').trim();
-  if (!s) return 'Loading';
-  if (s === 'loading data') return 'Reading the game data';
-  if (s === 'indexing locations') return 'Charting the Iliac Bay';
-  if (s === 'reading the towns of the homes') return 'Reading the towns';
-  if (s.startsWith('building player pixel') || s.startsWith('streaming world')) return 'Raising the land';
+  if (!s) return t('loading.boot.loading', 'Loading');
+  if (s === 'loading data') return t('loading.boot.data', 'Reading the game data');
+  if (s === 'indexing locations') return t('loading.boot.locations', 'Charting the Iliac Bay');
+  if (s === 'reading the towns of the homes') return t('loading.boot.towns', 'Reading the towns');
+  if (s.startsWith('building player pixel') || s.startsWith('streaming world')) return t('loading.boot.land', 'Raising the land');
   return s[0].toUpperCase() + s.slice(1);
 }
 export const BOOT_HOLD_MAX_MS = 600_000;
 
 /** @returns {Promise<ReturnType<typeof beginLoading>>} */
 export async function raiseBootPlate() {
-  const hold = beginLoading({ delay: 0, boot: true, line: 'Opening the world', maxMs: BOOT_HOLD_MAX_MS, why: 'the menu door' });
+  const hold = beginLoading({ delay: 0, boot: true, line: t('loading.boot.opening', 'Opening the world'), maxMs: BOOT_HOLD_MAX_MS, why: 'the menu door' });
   if (hold.open) await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); });
   return hold;
 }
@@ -199,7 +200,7 @@ function paint() {
   const pl = node.querySelector('.ld-place');
   const ln = node.querySelector('.ld-line');
   if (pl && pl.textContent !== place) pl.textContent = place;
-  if (ln && ln.textContent !== (line || 'Loading')) ln.textContent = line || 'Loading';
+  if (ln && ln.textContent !== (line || t('loading.boot.loading', 'Loading'))) ln.textContent = line || t('loading.boot.loading', 'Loading');
   node.classList.toggle('noplace', !place);
 }
 

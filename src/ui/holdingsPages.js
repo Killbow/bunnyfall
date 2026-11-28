@@ -50,8 +50,8 @@ export function stableProviderFor({ runtime, on, hasHorse, hasCart, wagonKind = 
       if (!on()) return { ok: false, text: `Turn on Horse Cart and Cargo (${optionPath('feat:mod-horse-cart-and-cargo')}) to call your horse and wagon.` };
       if (verb === 'summon') return runtime.summonTransport();
       if (verb === 'away') return runtime.sendTransportAway();
-      if (verb === 'rename') { const n = runtime.renameHorse(arg); return n == null ? { ok: false, text: 'You do not own a horse.' } : n ? { ok: true, text: `Your horse is called ${n}.` } : { ok: false, text: 'Your horse has no name. Give him one.' }; }
-      return { ok: false, text: 'Not here.' };
+      if (verb === 'rename') { const n = runtime.renameHorse(arg); return n == null ? { ok: false, text: t('holdings.stable.noHorse', 'You do not own a horse.') } : n ? { ok: true, text: `Your horse is called ${n}.` } : { ok: false, text: t('holdings.stable.noName', 'Your horse has no name. Give him one.') }; }
+      return { ok: false, text: t('holdings.stable.notHere', 'Not here.') };
     },
   };
 }
@@ -167,18 +167,18 @@ const HUNGER_LINE_BOONS = Object.freeze({
 });
 function bondMeter(el, meter, h) {
   const r = el('div', 'hld-meter');
-  r.append(el('span', 'hld-mk', 'Bond'));
+  r.append(el('span', 'hld-mk', t('holdings.horse.bond', 'Bond')));
   const span = h.next ? h.next.at - (h.tierAt ?? 0) : 1, got = h.next ? h.bond - (h.tierAt ?? 0) : 1;
   r.append(typeof meter === 'function' ? meter(Math.max(0, got), span, 'thin') : el('span', null, ''));
-  r.append(el('span', 'hld-mn', h.next ? `${h.next.at - Math.floor(h.bond)} to ${h.next.name}` : 'Whole'));
-  r.title = h.next ? `Fed by your hand, ${h.tier} grows to ${h.next.name} at ${h.next.at}` : 'Kindred: the bond is complete';
+  r.append(el('span', 'hld-mn', h.next ? `${h.next.at - Math.floor(h.bond)} to ${h.next.name}` : t('holdings.horse.whole', 'Whole')));
+  r.title = h.next ? `Fed by your hand, ${h.tier} grows to ${h.next.name} at ${h.next.at}` : t('holdings.horse.bondComplete', 'Kindred: the bond is complete');
   return r;
 }
-const foodHours = (hours) => (hours >= 2 ? `${Math.floor(hours)} hours` : hours * 60 >= 2 ? `${Math.round(hours * 60)} minutes` : 'a minute');
+const foodHours = (hours) => (hours >= 2 ? `${Math.floor(hours)} hours` : hours * 60 >= 2 ? `${Math.round(hours * 60)} minutes` : t('holdings.horse.aMinute', 'a minute'));
 export const hungerLine = (h, care = null) => (h.hungerKey === 'fed' && h.fedHours > 0 ? `Fed, with food enough for ${foodHours(h.fedHours)}.` : (care?.hungerCosts === false ? HUNGER_LINE_BOONS : HUNGER_LINE)[h.hungerKey] ?? '');
 function rideButton(el, h, act) {
-  const ride = el('button', 'act', 'Ride this one');
-  ride.title = 'The horse you ride, and the first in your wagon’s team';
+  const ride = el('button', 'act', t('holdings.horse.ride', 'Ride this one'));
+  ride.title = t('holdings.horse.rideTip', 'The horse you ride, and the first in your wagon’s team');
   ride.onclick = () => act('ride', h.i);
   return ride;
 }
@@ -188,22 +188,22 @@ function steedLines(el, meter, h, care, act) {
   out.push(bondMeter(el, meter, h));
   if (h.ridden) {
     out.push(holdingMeter(el, meter, 'Breath', h.breath * 100, 100, h.breath < 0.25 || h.winded ? 'blood' : 'verdigris'));
-    if (h.winded) out.push(el('span', 'hld-sub hld-why', 'Winded. It will not gallop until it has caught its breath.'));
+    if (h.winded) out.push(el('span', 'hld-sub hld-why', t('holdings.horse.winded', 'Winded. It will not gallop until it has caught its breath.')));
   }
   const row = el('div', 'hld-acts');
   const feed = el('button', h.full ? 'act' : 'act primary', `Feed oats (${care.oats})`);
-  feed.title = h.full ? 'It is not hungry' : 'A sack of oats, a day’s food';
+  feed.title = h.full ? t('holdings.horse.notHungry', 'It is not hungry') : t('holdings.horse.oatsTip', 'A sack of oats, a day’s food');
   if (!care.oats || h.full || !care.near) feed.setAttribute('aria-disabled', 'true');
   feed.onclick = () => act('feed', h.i);
   const treat = el('button', 'act', `Give an apple (${care.apples})`);
-  treat.title = 'A treat it loves: a little food, and the bond grows faster';
+  treat.title = t('holdings.horse.appleTip', 'A treat it loves: a little food, and the bond grows faster');
   if (!care.apples || h.full || !care.near) treat.setAttribute('aria-disabled', 'true');
   treat.onclick = () => act('treat', h.i);
   row.append(feed, treat);
   if (!h.ridden) row.append(rideButton(el, h, act));
   out.push(row);
   const stats = el('div', 'hld-stats');
-  stats.append(el('span', 'hld-subhead', 'Stats'));
+  stats.append(el('span', 'hld-subhead', t('holdings.horse.stats', 'Stats')));
   for (const st of h.stats) stats.append(statMeter(el, meter, st.name, st.now, Math.max(0, st.now - st.born), 'thin', statWhy(st, h.bonus, h.penalty, h.hunger)));
   out.push(stats);
   return out;
@@ -215,18 +215,18 @@ const WAGON_ADVICE_BOONS = Object.freeze({
   get failing() { return t('holdings.wagon.boons.failing', 'Failing, but it still travels at full speed.'); },
   get sound() { return t('holdings.wagon.boons.sound', 'Sound, so it travels faster.'); },
 });
-export const mendLine = (w) => (w.mend > 0 ? `A Wagon Yard repairs it fully for ${w.mend} gold, or ${w.mendAway} if its wright must travel to it.` : 'A town’s Wagon Yard mends it.');
+export const mendLine = (w) => (w.mend > 0 ? `A Wagon Yard repairs it fully for ${w.mend} gold, or ${w.mendAway} if its wright must travel to it.` : t('holdings.wagon.mendTown', 'A town’s Wagon Yard mends it.'));
 function wagonLines(el, meter, w, care, act) {
   const out = [];
   out.push(holdingMeter(el, meter, 'Repair', w.share * 100, 100, wagonMeterTone(w)));
   const advice = w.wearSlows === false && Object.hasOwn(WAGON_ADVICE_BOONS, w.stateKey) ? WAGON_ADVICE_BOONS[w.stateKey]
-    : w.stateKey === 'failing' ? 'Failing. Its team pulls it at its slowest.'
-    : w.stateKey === 'rickety' ? 'Rickety. Its team pulls it more slowly.' : w.stateKey === 'worn' ? 'Worn. A Wagon Yard can repair it.' : 'Sound.';
+    : w.stateKey === 'failing' ? t('holdings.wagon.advice.failing', 'Failing. Its team pulls it at its slowest.')
+    : w.stateKey === 'rickety' ? t('holdings.wagon.advice.rickety', 'Rickety. Its team pulls it more slowly.') : w.stateKey === 'worn' ? t('holdings.wagon.advice.worn', 'Worn. A Wagon Yard can repair it.') : t('holdings.wagon.advice.sound', 'Sound.');
   out.push(el('span', `hld-sub${w.tone ? ' hld-why' : ''}`, `${advice} ${mendLine(w)}`));
   if (w.kitWorks) {
     const row = el('div', 'hld-acts');
     const kit = el('button', 'act', `Use a repair kit (${care.kits})`);
-    kit.title = 'An hour’s work: a quarter of its soundness back, to 60% at most';
+    kit.title = t('holdings.wagon.kitTip', 'An hour’s work: a quarter of its soundness back, to 60% at most');
     if (!care.kits) kit.setAttribute('aria-disabled', 'true');
     kit.onclick = () => act('kit');
     row.append(kit);
@@ -235,40 +235,40 @@ function wagonLines(el, meter, w, care, act) {
   return out;
 }
 
-export const farWords = (m) => (m == null ? 'away from here' : m < 1000 ? `${m} m away` : `${(m / 1000).toFixed(1)} km away`);
+export const farWords = (m) => (m == null ? t('holdings.stable.farUnknown', 'away from here') : m < 1000 ? `${m} m away` : `${(m / 1000).toFixed(1)} km away`);
 
 const WITH_YOU = 'With you';
 
 /** @param {StableModel} m */
 export function stableWords(m) {
   if (!m.hcc || !m.view) {
-    const classic = { state: WITH_YOU, tone: '', line: 'Ride from the Transport window.' };
-    return { horse: m.hasHorse ? classic : null, wagon: m.hasCart ? { ...classic, line: 'Its load rides with you.' } : null };
+    const classic = { state: WITH_YOU, tone: '', line: t('holdings.stable.line.rideTransport', 'Ride from the Transport window.') };
+    return { horse: m.hasHorse ? classic : null, wagon: m.hasCart ? { ...classic, line: t('holdings.stable.line.loadRides', 'Its load rides with you.') } : null };
   }
   const v = m.view;
   if (!v.persistence) {
-    const classic = { state: WITH_YOU, tone: '', line: 'Physical persistence is off: it travels with you.' };
+    const classic = { state: WITH_YOU, tone: '', line: t('holdings.stable.line.noPersistence', 'Physical persistence is off: it travels with you.') };
     return { horse: v.hasHorse ? classic : null, wagon: v.hasCart ? classic : null };
   }
   const riding = v.transport === TRANSPORT.Horse, driving = v.transport === TRANSPORT.Cart;
   const teamFollowing = v.wagonMode === WAGON_MODE.FollowingPlayer && v.horseMode === HORSE_MODE.HitchedToWagon;
-  const beside = { state: WITH_YOU, tone: '', line: 'At your side. It waits outside the next door you go through.' };
+  const beside = { state: WITH_YOU, tone: '', line: t('holdings.stable.line.beside', 'At your side. It waits outside the next door you go through.') };
   let horse = null, wagon = null;
   if (v.hasHorse) {
-    if (riding) horse = { state: 'Riding', tone: '', line: 'You are in the saddle.' };
-    else if (driving) horse = { state: 'In harness', tone: '', line: 'Pulling your wagon.' };
-    else if (teamFollowing || v.horseMode === HORSE_MODE.FollowingPlayer) horse = { state: 'Following', tone: '', line: teamFollowing ? 'Following you with the wagon.' : 'Following you.' };
+    if (riding) horse = { state: 'Riding', tone: '', line: t('holdings.stable.line.saddle', 'You are in the saddle.') };
+    else if (driving) horse = { state: t('holdings.stable.state.harness', 'In harness'), tone: '', line: t('holdings.stable.line.pulling', 'Pulling your wagon.') };
+    else if (teamFollowing || v.horseMode === HORSE_MODE.FollowingPlayer) horse = { state: 'Following', tone: '', line: teamFollowing ? t('holdings.stable.line.followWagon', 'Following you with the wagon.') : t('holdings.stable.line.follow', 'Following you.') };
     else if (v.horseMode === HORSE_MODE.LooseStationary) horse = { state: 'Waiting', tone: 'is-away', line: `Waiting where you left it, ${farWords(v.horseAt)}.` };
     else if (v.horseMode === HORSE_MODE.HitchedToWagon && v.wagonMode === WAGON_MODE.Deployed) horse = { state: 'Hitched', tone: 'is-away', line: `Hitched to your parked wagon, ${farWords(v.wagonAt)}.` };
     else if (!v.horseStabled) horse = beside;
-    else horse = { state: 'Stabled', tone: 'is-away', line: 'Stabled. Mount it from the Transport window, or summon it to your side.' };
+    else horse = { state: 'Stabled', tone: 'is-away', line: t('holdings.stable.line.horseStabled', 'Stabled. Mount it from the Transport window, or summon it to your side.') };
   }
   if (v.hasCart) {
-    if (driving) wagon = { state: 'Driving', tone: '', line: 'You are on the box.' };
-    else if (teamFollowing) wagon = { state: 'Following', tone: '', line: 'Following you behind your horse.' };
+    if (driving) wagon = { state: 'Driving', tone: '', line: t('holdings.stable.line.box', 'You are on the box.') };
+    else if (teamFollowing) wagon = { state: 'Following', tone: '', line: t('holdings.stable.line.followBehind', 'Following you behind your horse.') };
     else if (v.wagonMode === WAGON_MODE.Deployed) wagon = { state: 'Parked', tone: 'is-away', line: `Parked ${farWords(v.wagonAt)}.` };
     else if (!v.wagonStabled) wagon = beside;
-    else wagon = { state: 'Stabled', tone: 'is-away', line: v.hasHorse ? 'Stored. Drive it from the Transport window, or summon it.' : 'Stored. You need a horse to pull it.' };
+    else wagon = { state: 'Stabled', tone: 'is-away', line: v.hasHorse ? t('holdings.stable.line.wagonStored', 'Stored. Drive it from the Transport window, or summon it.') : t('holdings.stable.line.wagonNoHorse', 'Stored. You need a horse to pull it.') };
   }
   return { horse, wagon };
 }
@@ -318,7 +318,7 @@ function choiceRow(el, word, { choices, current }, choose) {
 function lookLine(el, who, desc, rerender) {
   const row = el('div', 'hld-lookline');
   row.append(el('span', 'hld-sub', desc));
-  const b = el('button', 'hld-linkbtn', _lookOpen === who ? 'Done' : 'Change look');
+  const b = el('button', 'hld-linkbtn', _lookOpen === who ? t('holdings.stable.lookDone', 'Done') : t('holdings.stable.changeLook', 'Change look'));
   b.setAttribute('aria-expanded', _lookOpen === who ? 'true' : 'false');
   b.onclick = () => { _lookOpen = _lookOpen === who ? '' : who; rerender(); };
   row.append(b);
@@ -347,30 +347,30 @@ export function drawStablePage(detail, rerender, { el, divider, meter = null } =
   const words = stableWords(m);
   detail.append(divider('Stable'));
   if (!words.horse && !words.wagon) {
-    detail.append(el('p', 'px-note', 'You own no horse and no wagon. A city\'s or town\'s Stable sells horses to ride, and its Wagon Yard carts and wagons to carry more than you can.'));
+    detail.append(el('p', 'px-note', t('holdings.stable.noHoldings', 'You own no horse and no wagon. A city\'s or town\'s Stable sells horses to ride, and its Wagon Yard carts and wagons to carry more than you can.')));
     return;
   }
   const v = m.hcc ? m.view : null;
   const care = m.care ?? null;
   const list = el('div', 'hld-list');
-  const act = (verb, arg) => { const r = p?.stableAct?.(verb, arg) ?? { ok: false, text: 'Not here.' }; _said = { ok: r.ok, text: r.text }; rerender(); };
+  const act = (verb, arg) => { const r = p?.stableAct?.(verb, arg) ?? { ok: false, text: t('holdings.stable.notHere', 'Not here.') }; _said = { ok: r.ok, text: r.text }; rerender(); };
   if (words.horse) {
-    const name = v?.horseName || 'Your horse';
+    const name = v?.horseName || t('holdings.stable.yourHorse', 'Your horse');
     const extra = [];
     if (_renaming) {
       const field = /** @type {HTMLInputElement} */ (el('input', 'hld-field'));
       field.type = 'text';
       field.maxLength = HORSE_NAME_MAX;
       field.value = _draft;
-      field.setAttribute('aria-label', 'Your horse\'s name');
+      field.setAttribute('aria-label', t('holdings.stable.horseNameLabel', 'Your horse\'s name'));
       field.oninput = () => { _draft = field.value; };
       const save = () => { _renaming = false; act('rename', _draft); };
       field.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
       extra.push(field);
       const row = el('div', 'hld-acts');
-      const ok = el('button', 'act primary', 'Name');
+      const ok = el('button', 'act primary', t('holdings.stable.nameIt', 'Name'));
       ok.onclick = save;
-      const no = el('button', 'act', 'Keep');
+      const no = el('button', 'act', t('holdings.stable.keepName', 'Keep'));
       no.onclick = () => { _renaming = false; rerender(); };
       row.append(ok, no);
       extra.push(row);
@@ -381,12 +381,12 @@ export function drawStablePage(detail, rerender, { el, divider, meter = null } =
       extra.push(lookLine(el, 'horse', `${m.look.desc[0].toUpperCase()}${m.look.desc.slice(1)}.`, rerender));
       if (_lookOpen === 'horse') for (const row of m.look.rows) extra.push(choiceRow(el, row.name, row, (i) => act(/** @type {any} */ (row.part), i)));
     }
-    list.append(card(el, { art: HORSE_ART, glyph: '♞', name, words: words.horse, sub: v?.horseName ? 'Your horse' : null, extra, rerender }).item);
+    list.append(card(el, { art: HORSE_ART, glyph: '♞', name, words: words.horse, sub: v?.horseName ? t('holdings.stable.yourHorse', 'Your horse') : null, extra, rerender }).item);
     for (const h of care ? care.horses.filter((x) => !x.ridden) : []) {
       const cared = !!care.horseCare;
       const extra = cared ? steedLines(el, meter, h, care, act) : [el('div', 'hld-acts')];
       if (!cared) extra[0].append(rideButton(el, h, act));
-      list.append(card(el, { art: HORSE_ART, glyph: '♞', name: `${h.look[0].toUpperCase()}${h.look.slice(1)}`, words: cared ? { state: h.hunger, tone: hungerTone(h, care), line: null } : null, sub: 'Another horse of yours', extra, rerender }).item);
+      list.append(card(el, { art: HORSE_ART, glyph: '♞', name: `${h.look[0].toUpperCase()}${h.look.slice(1)}`, words: cared ? { state: h.hunger, tone: hungerTone(h, care), line: null } : null, sub: t('holdings.stable.anotherHorse', 'Another horse of yours'), extra, rerender }).item);
     }
   }
   if (words.wagon) {
@@ -403,25 +403,25 @@ export function drawStablePage(detail, rerender, { el, divider, meter = null } =
   if (_said) detail.append(el('p', _said.ok ? 'hld-said' : 'hld-why', _said.text));
   const acts = el('div', 'hld-acts');
   if (m.hcc && v?.persistence) {
-    const sum = el('button', 'act primary', 'Summon');
-    sum.title = 'Your horse and wagon come to your side';
+    const sum = el('button', 'act primary', t('holdings.stable.summon', 'Summon'));
+    sum.title = t('holdings.stable.summonTip', 'Your horse and wagon come to your side');
     sum.onclick = () => act('summon');
     acts.append(sum);
     if (v.out) {
-      const away = el('button', 'act', 'Send away');
-      away.title = 'Back to the stable. Mount it from the Transport window, or summon it again';
+      const away = el('button', 'act', t('holdings.stable.sendAway', 'Send away'));
+      away.title = t('holdings.stable.sendAwayTip', 'Back to the stable. Mount it from the Transport window, or summon it again');
       away.onclick = () => act('away');
       acts.append(away);
     }
   }
   if (m.hcc && words.horse && !_renaming) {
-    const ren = el('button', 'act', 'Rename horse');
+    const ren = el('button', 'act', t('holdings.stable.renameHorse', 'Rename horse'));
     ren.onclick = () => { _renaming = true; _draft = v?.horseName ?? ''; _said = null; rerender(); };
     acts.append(ren);
   }
   if (acts.childNodes?.length ?? acts.children?.length) detail.append(acts);
   detail.append(el('p', 'hld-foot', m.hcc
-    ? (v?.persistence ? 'Your horse and wagon stand in the world: summoned to your side, or sent back to the stable.' : `Turn on physical persistence (Horse Cart and Cargo\u2019s options, ${optionPath('feat:mod-horse-cart-and-cargo')}) to have them stand in the world.`)
+    ? (v?.persistence ? t('holdings.stable.foot.persists', 'Your horse and wagon stand in the world: summoned to your side, or sent back to the stable.') : `Turn on physical persistence (Horse Cart and Cargo\u2019s options, ${optionPath('feat:mod-horse-cart-and-cargo')}) to have them stand in the world.`)
     : `Turn on Horse Cart and Cargo (${optionPath('feat:mod-horse-cart-and-cargo')}) to have your horse and wagon stand in the world.`));
 }
 

@@ -6,6 +6,7 @@ import { sdBlowDone, sdHourOver } from '../net/sdFightLink.js';
 import { countdownText } from '../net/gateLaw.js';
 import { FELL_HOLD_MS, FELL_FADE_MS } from './gateBossBar.js';
 import { LOW_HEALTH } from '../world/gateBoss.js';
+import { t } from './textManager.js';
 
 export const SD_BAR_CSS = Object.freeze({
   stomp: '#ffb347', hand: '#ffd27a', volley: '#ff8a4c', pulse: '#7fffa0', reset: '#9cffc8', end: '#ff6a5a',
@@ -16,17 +17,17 @@ export const SD_BAR_TEXT = Object.freeze({
   stirs: (secs) => `It stirs: ${secs}s`,
   outside: 'Outside time. Strike the Echoes',
   returns: (secs) => `It returns: ${secs}s`,
-  rises: (e, secs) => `${e === 0 ? 'Gold' : 'Silver'} rises - ${secs}s`,
+  rises: (e, secs) => `${e === 0 ? t('sdBar.gold', 'Gold') : t('sdBar.silver', 'Silver')} rises - ${secs}s`,
   risesIn: (secs) => `rises in ${secs}s`,
   stunned: (secs) => `Stunned: ${secs}s`,
-  reset: (left, n, secs) => `The Reset: ${left} of ${n} ${n === 1 ? 'Heart' : 'Hearts'} · ${secs}s`,
-  echo: (e, name) => `${e === 0 ? 'Gold' : 'Silver'} Echo: ${name}`,
+  reset: (left, n, secs) => `The Reset: ${left} of ${n} ${n === 1 ? t('sdBar.heart', 'Heart') : t('sdBar.hearts', 'Hearts')} · ${secs}s`,
+  echo: (e, name) => `${e === 0 ? t('sdBar.gold', 'Gold') : t('sdBar.silver', 'Silver')} Echo: ${name}`,
   echoes: (g, s) => `Gold ${g} · Silver ${s}`,
   echoLeft: (h, m) => (h > 0 ? `${Math.max(1, Math.round((h / Math.max(1, m)) * 100))}%` : 'fallen'),
   resetIn: (left) => `The Reset in ${left}`,
   endsIn: (left) => `The Hour ends in ${left}`,
   ended: 'The Hour has ended',
-  fighters: (n) => (n === 1 ? '1 in the arena' : `${n} in the arena`),
+  fighters: (n) => (n === 1 ? t('sdBar.fighters.one', '1 in the arena') : t('sdBar.fighters.many', '{n} in the arena', { n })),
   undone: 'Undone',
 });
 export const SD_BAR_NEAR_M = 20;

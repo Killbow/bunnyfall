@@ -243,7 +243,7 @@ export function statusTiles({ spells = [], powers = [], afflictions = [], needs 
     tile({ key: `need:${c.key}`, kind: c.level === 'boon' ? 'buff' : c.level === 'danger' ? 'danger' : 'warn', name: String(c.text ?? ''), glyph: needGlyph(c), foot: c.foot != null ? String(c.foot) : c.tier ? `${c.tier}/${c.of}` : null,
       say: c.level === 'boon' ? null : levelSaid(String(c.text ?? ''), c.level), cost: c.level === 'danger' });
   }
-  if (rested?.minutes > 0) tile({ key: 'rested', kind: 'buff', name: 'Next night', foot: `${rested.minutes}m`, glyph: 'rested' });
+  if (rested?.minutes > 0) tile({ key: 'rested', kind: 'buff', name: t('hud.status.nextNight', 'Next night'), foot: `${rested.minutes}m`, glyph: 'rested' });
   return out;
 }
 

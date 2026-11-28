@@ -1,6 +1,7 @@
 // @ts-check
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
+import { t } from './textManager.js';
 
 export const SPYGLASS_STYLE_ID = 'dfglass-style';
 export const GLASS_FIELD = 0.92;
@@ -100,8 +101,8 @@ export function glassEyeOverSea({ eyeX = 0, eyeZ = 0, yaw = 0, eyeY = 0, seaY = 
 /** @param {{ zoom?: number, keys?: { glass?: string|null, zoom?: string|null }, touch?: boolean, pad?: boolean }} [o] */
 export function glassFootWords({ zoom = 4, keys = {}, touch = false, pad = false } = {}) {
   if (touch) return `x${Math.round(zoom)}`;
-  const magnify = pad ? (keys.zoom ? `${keys.zoom}: magnify` : null) : 'Wheel: magnify';
-  const lower = keys.glass ? `${keys.glass}: lower the glass` : 'Lower the glass';
+  const magnify = pad ? (keys.zoom ? `${keys.zoom}: magnify` : null) : t('spyglass.wheelMagnify', 'Wheel: magnify');
+  const lower = keys.glass ? `${keys.glass}: lower the glass` : t('spyglass.lowerGlass', 'Lower the glass');
   return [`x${Math.round(zoom)}`, magnify, lower].filter(Boolean).join(' - ');
 }
 export const nextGlassZoom = (zoom) => (zoom >= 8 ? 2 : zoom >= 4 ? 8 : 4);
@@ -130,8 +131,8 @@ function build(doc) {
   card.append(title, sub, study, rows, hint);
   const foot = el(doc, 'div', 'dfglass-foot'), footText = el(doc, 'span', 'dfglass-foot-words');
   const zoomBtn = el(doc, 'span', 'dfglass-btn zoom'), lowerBtn = el(doc, 'span', 'dfglass-btn lower');
-  zoomBtn.textContent = 'Magnify';
-  lowerBtn.textContent = 'Lower';
+  zoomBtn.textContent = t('spyglass.magnify', 'Magnify');
+  lowerBtn.textContent = t('spyglass.lower', 'Lower');
   const tapper = (k) => (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); taps[k]++; };
   zoomBtn.addEventListener?.('touchstart', tapper('zoom'), { passive: false });
   lowerBtn.addEventListener?.('touchstart', tapper('lower'), { passive: false });

@@ -17,6 +17,7 @@ import { drawSeatWorks } from './seatWorks.js';
 import { towersText } from '../net/fortLaw.js';
 import { heraldryIndex, armsNamed } from '../net/heraldryIndex.js';
 import { heraldrySwatch, chronicleGuildOf } from './heraldrySwatch.js';
+import { t } from './textManager.js';
 
 export const SEAT_RELINQUISH_ARM_MS = 4000;
 
@@ -81,7 +82,7 @@ export function seatMayPledgeHere(seat, data) {
 export function seatNextStep(seat, data, { nameOf = () => null, nowS = NaN } = {}) {
   const mine = data?.mine ?? null;
   const left = (/** @type {unknown} */ at) => (Number.isFinite(at) && Number.isFinite(nowS) ? ` (in ${seatSpanWords(Number(at) - nowS)})` : '');
-  if (!mine) return 'You need a company to take part. Open Social (beside the chat), then its Company page to join or found one. A company needs an account with a username and a password.';
+  if (!mine) return t('notice.seat.needCompany', 'You need a company to take part. Open Social (beside the chat), then its Company page to join or found one. A company needs an account with a username and a password.');
   const here = (mine.pledges ?? []).find((/** @type {any} */ p) => p.region === seat.region) ?? null;
   if (!here) {
     if (data?.phase !== 'muster') return `Pledges are locked until the Turning, Sunday 18:00 UTC${left(data?.turningAt)}. Your company can pledge here in next week's Muster.`;
@@ -90,12 +91,12 @@ export function seatNextStep(seat, data, { nameOf = () => null, nowS = NaN } = {
       ? `Pledge your company to ${seat.name} before Friday 18:00 UTC${left(data?.reckoningAt)}.`
       : `Ask an Officer or your Captain to pledge your company to ${seat.name} before Friday 18:00 UTC${left(data?.reckoningAt)}.`;
   }
-  if (here.key !== seat.key) return `Your company fights for ${nameOf(here.key) ?? 'another seat of this region'} this week, and what you earn counts there.`;
+  if (here.key !== seat.key) return t('notice.seat.fightsElsewhere', 'Your company fights for {seat} this week, and what you earn counts there.', { seat: nameOf(here.key) ?? 'another seat of this region' });
   if (!mine.seasoned) return `You count for your company once you have been in it ${SEAT_MEMBER_WAIT_S / 86400} days.`;
-  if (mine.bound && mine.bound !== mine.guild) return 'Your account fights for another company this week, and what you earn counts there.';
+  if (mine.bound && mine.bound !== mine.guild) return t('notice.seat.boundElsewhere', 'Your account fights for another company this week, and what you earn counts there.');
   return here.held
-    ? 'Your company holds this Charter. Earn influence here to keep its defense above every challenger: walk the town, close Dagon\'s Breaches, keep a home here, gain Renown, fill seat writs.'
-    : 'Earn influence for your company here: walk the town, close Dagon\'s Breaches, keep a home here, gain Renown, fill seat writs.';
+    ? t('notice.seat.holdsCharter', 'Your company holds this Charter. Earn influence here to keep its defense above every challenger: walk the town, close Dagon\'s Breaches, keep a home here, gain Renown, fill seat writs.')
+    : t('notice.seat.earnHere', 'Earn influence for your company here: walk the town, close Dagon\'s Breaches, keep a home here, gain Renown, fill seat writs.');
 }
 
 /** @param {{ tier?: string }} seat */
@@ -204,7 +205,7 @@ export function createSeatTab(host, ui) {
       if (s.guild.id !== holderId) {
         const share = Math.max(0, Math.min(1, (Number(s.influence) || 0) / target));
         const bar = el('span', `seat-bar${share >= 1 ? ' past' : ''}`);
-        bar.setAttribute('title', `${Number(s.influence || 0).toLocaleString('en-US')} of ${target.toLocaleString('en-US')} ${holderId ? 'to win a Right of Siege' : 'to claim the Charter'}`);
+        bar.setAttribute('title', `${Number(s.influence || 0).toLocaleString('en-US')} of ${target.toLocaleString('en-US')} ${holderId ? t('notice.seat.toWinSiege', 'to win a Right of Siege') : t('notice.seat.toClaim', 'to claim the Charter')}`);
         const fill = el('i');
         fill.style.width = `${(share * 100).toFixed(1)}%`;
         bar.append(fill);
@@ -237,10 +238,10 @@ export function createSeatTab(host, ui) {
         n.type = 'number'; n.min = String(TRIBUTE_MARKS_PER_INFLUENCE); n.step = String(TRIBUTE_MARKS_PER_INFLUENCE); n.max = String(room);
         if (!tributeDrakes || tributeDrakes > room) tributeDrakes = Math.min(100, room - (room % TRIBUTE_MARKS_PER_INFLUENCE));
         n.value = String(tributeDrakes);
-        n.setAttribute('aria-label', 'Argents for Tribute');
+        n.setAttribute('aria-label', t('notice.seat.tributeLabel', 'Argents for Tribute'));
         n.setAttribute('data-focus', 'seat-tribute');
         n.oninput = () => { tributeDrakes = Math.floor(Number(n.value) || 0); };
-        const pay = button('notice-seat-tribute', 'Pay Tribute', () => {
+        const pay = button('notice-seat-tribute', t('notice.seat.payTribute', 'Pay Tribute'), () => {
           const marks = Math.floor(tributeDrakes / TRIBUTE_MARKS_PER_INFLUENCE) * TRIBUTE_MARKS_PER_INFLUENCE;
           if (marks < TRIBUTE_MARKS_PER_INFLUENCE || marks > room) return ui.run(async () => ({ ok: false, text: accountRefusalText('bad-tribute') }));
           return act(() => book.tribute(seat, marks));
@@ -260,15 +261,15 @@ export function createSeatTab(host, ui) {
       const n = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-seat-tithe'));
       n.type = 'number'; n.min = '0'; n.max = String(cap); n.step = '1';
       n.value = String(titheAsk ?? h.tithe);
-      n.setAttribute('aria-label', 'The Tithe, in percent');
+      n.setAttribute('aria-label', t('notice.seat.titheLabel', 'The Tithe, in percent'));
       n.setAttribute('data-focus', 'seat-tithe');
       n.oninput = () => { titheAsk = Math.floor(Number(n.value) || 0); };
-      const set = button('notice-seat-tithe-set', 'Set the Tithe', () => act(() => book.tithe(seat, Math.max(0, Math.min(cap, titheAsk ?? h.tithe)))));
+      const set = button('notice-seat-tithe-set', t('notice.seat.setTithe', 'Set the Tithe'), () => act(() => book.tithe(seat, Math.max(0, Math.min(cap, titheAsk ?? h.tithe)))));
       set.disabled = busy;
       out.append(n, set);
-    } else out.append(el('p', 'notice-seat-mine', 'The Tithe has been set this week.'));
+    } else out.append(el('p', 'notice-seat-mine', t('notice.seat.titheSet', 'The Tithe has been set this week.')));
     const sel = /** @type {HTMLSelectElement} */ (el('select', 'notice-input notice-seat-edict'));
-    sel.setAttribute('aria-label', 'The Edict for next week');
+    sel.setAttribute('aria-label', t('notice.seat.edictLabel', 'The Edict for next week'));
     const allowed = Object.keys(EDICTS).filter((k) => edictForTier(k, seat.tier) && edictMayFollow(k, h.edict));
     for (const k of allowed) {
       const o = /** @type {HTMLOptionElement} */ (el('option', null, EDICTS[k].name));
@@ -284,15 +285,15 @@ export function createSeatTab(host, ui) {
     if (chosen === 'bounty') {
       const a = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-seat-bounty'));
       a.type = 'number'; a.min = String(BOUNTY_MARKS); a.step = String(BOUNTY_MARKS); a.value = String(bountyAside);
-      a.setAttribute('aria-label', 'Argents set aside for the Bounty');
+      a.setAttribute('aria-label', t('notice.seat.bountyLabel', 'Argents set aside for the Bounty'));
       a.oninput = () => { bountyAside = Math.floor(Number(a.value) || 0); };
       out.append(a);
     }
-    const go = button('notice-seat-edict-set', 'Proclaim for next week', () => act(() => book.edict(seat, chosen, chosen === 'bounty' ? bountyAside : 0)));
+    const go = button('notice-seat-edict-set', t('notice.seat.proclaim', 'Proclaim for next week'), () => act(() => book.edict(seat, chosen, chosen === 'bounty' ? bountyAside : 0)));
     go.disabled = busy || !chosen;
     out.append(go);
     if (h.next) {
-      const back = button('notice-seat-edict-back', 'Take it back', () => act(() => book.edict(seat, null)));
+      const back = button('notice-seat-edict-back', t('notice.seat.takeBack', 'Take it back'), () => act(() => book.edict(seat, null)));
       back.disabled = busy;
       out.append(back);
     }
@@ -307,19 +308,19 @@ export function createSeatTab(host, ui) {
       out.append(el('p', 'notice-seat-mine', `Sieges here are fought on the crown's Saturday slot, ${siegeWindowText(slot)}, whatever the holder's window.`));
       return out;
     }
-    out.append(el('p', 'notice-seat-mine', `Battles here are fought from ${siegeWindowText(w ?? SIEGE_WINDOW_DEFAULT)}${w ? '' : ' (the default)'}.`));
+    out.append(el('p', 'notice-seat-mine', `Battles here are fought from ${siegeWindowText(w ?? SIEGE_WINDOW_DEFAULT)}${w ? '' : t('notice.seat.windowDefault', ' (the default)')}.`));
     const want = windowAsk ?? w ?? SIEGE_WINDOW_DEFAULT;
     const day = /** @type {HTMLSelectElement} */ (el('select', 'notice-input notice-seat-window-day'));
-    day.setAttribute('aria-label', 'The window\'s day');
+    day.setAttribute('aria-label', t('notice.seat.windowDayLabel', 'The window\'s day'));
     SIEGE_WINDOW_DAYS.forEach((d, i) => { const o = /** @type {HTMLOptionElement} */ (el('option', null, d)); o.value = String(i); day.append(o); });
     day.value = String(want.day);
     const hour = /** @type {HTMLSelectElement} */ (el('select', 'notice-input notice-seat-window-hour'));
-    hour.setAttribute('aria-label', 'The window\'s start');
+    hour.setAttribute('aria-label', t('notice.seat.windowStartLabel', 'The window\'s start'));
     for (const h of SIEGE_WINDOW_HOURS) { const o = /** @type {HTMLOptionElement} */ (el('option', null, `${String(h).padStart(2, '0')}:00 UTC`)); o.value = String(h); hour.append(o); }
     hour.value = String(want.hour);
     day.onchange = () => { windowAsk = { day: Number(day.value), hour: want.hour }; ui.rerender(); };
     hour.onchange = () => { windowAsk = { day: want.day, hour: Number(hour.value) }; ui.rerender(); };
-    const set = button('notice-seat-window-set', 'Set the window', () => act(() => book.window(seat, want.day, want.hour)));
+    const set = button('notice-seat-window-set', t('notice.seat.setWindow', 'Set the window'), () => act(() => book.window(seat, want.day, want.hour)));
     set.disabled = busy;
     out.append(day, hour, set);
     return out;
@@ -333,7 +334,7 @@ export function createSeatTab(host, ui) {
     if (host.enterRoyal) {
       const busy = ui.busy();
       /** @type {Array<[string, string, boolean, string]>} */
-      const doors = [['notice-seat-royal-enter', 'Enter the Royal Tourney', false, 'To the ring.'], ['notice-seat-royal-watch', 'Watch the Royal Tourney', true, 'You take your place to watch.']];
+      const doors = [['notice-seat-royal-enter', t('notice.seat.enterRoyal', 'Enter the Royal Tourney'), false, t('notice.seat.toRing', 'To the ring.')], ['notice-seat-royal-watch', t('notice.seat.watchRoyal', 'Watch the Royal Tourney'), true, t('notice.seat.watchSaid', 'You take your place to watch.')]];
       for (const [cls, words, watch, said] of doors) {
         const b = button(cls, words, () => ui.run(async () => (host.enterRoyal(seat, r, watch) ? { ok: true, text: said } : { ok: false, text: '' })));
         b.disabled = busy;
@@ -346,9 +347,9 @@ export function createSeatTab(host, ui) {
   function politicsNode(p, lever) {
     const out = el('div', 'notice-seat-politics');
     const busy = ui.busy();
-    out.append(el('p', 'notice-section', 'Fealty and Pacts'));
+    out.append(el('p', 'notice-section', t('notice.seat.fealtyHead', 'Fealty and Pacts')));
     const rows = politicsRows(p);
-    if (!rows.length) out.append(el('p', 'notice-seat-mine', 'Your company has no liege, no vassal and no Pact.'));
+    if (!rows.length) out.append(el('p', 'notice-seat-mine', t('notice.seat.noPolitics', 'Your company has no liege, no vassal and no Pact.')));
     const acts = {
       'fealty-accept': (t) => book.acceptFealty(t), 'fealty-withdraw': (t) => book.breakFealty(t), 'fealty-break': (t) => book.breakFealty(t),
       'pact-accept': (t) => book.offerPact(t), 'pact-withdraw': (t) => book.breakPact(t), 'pact-break': (t) => book.breakPact(t),
@@ -366,17 +367,17 @@ export function createSeatTab(host, ui) {
     }
     if (!lever) return out;
     const tag = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-seat-politics-tag'));
-    tag.setAttribute('aria-label', 'A company\'s tag');
-    tag.placeholder = 'Company tag';
+    tag.setAttribute('aria-label', t('notice.seat.tagLabel', 'A company\'s tag'));
+    tag.placeholder = t('notice.seat.tagPlaceholder', 'Company tag');
     tag.maxLength = 8;
     tag.value = politicsTag;
     tag.oninput = () => { politicsTag = tag.value.trim(); };
     out.append(tag);
     /** @type {Array<[string, string, (t: string) => Promise<any>]>} */
     const offers = [
-      ['notice-seat-swear', 'Swear fealty', (t) => book.offerFealty(t, 'vassal')],
-      ['notice-seat-take', 'Take as vassal', (t) => book.offerFealty(t, 'liege')],
-      ['notice-seat-pact', 'Offer a Pact', (t) => book.offerPact(t)],
+      ['notice-seat-swear', t('notice.seat.swear', 'Swear fealty'), (t) => book.offerFealty(t, 'vassal')],
+      ['notice-seat-take', t('notice.seat.takeVassal', 'Take as vassal'), (t) => book.offerFealty(t, 'liege')],
+      ['notice-seat-pact', t('notice.seat.offerPact', 'Offer a Pact'), (t) => book.offerPact(t)],
     ];
     for (const [cls, words, ask] of offers) {
       const b = button(cls, words, () => (politicsTag ? act(() => ask(politicsTag)) : null));
@@ -390,26 +391,26 @@ export function createSeatTab(host, ui) {
     const out = el('div', 'notice-seat-fight');
     const busy = ui.busy();
     out.append(el('p', 'notice-seat-battle', fightAnnouncement(f, seat.name)));
-    const label = f.kind === 'tourney' ? ['The first contender', 'The second contender'] : ['Attackers', 'Defenders'];
+    const label = f.kind === 'tourney' ? [t('notice.seat.firstContenderCap', 'The first contender'), t('notice.seat.secondContenderCap', 'The second contender')] : ['Attackers', 'Defenders'];
     if (f.kind !== 'revolt') out.append(el('p', 'notice-seat-mine', sideLine(label[0], f.sides.attack.n, f.max, f.sides.attack.swords)));
     out.append(el('p', 'notice-seat-mine', sideLine(label[1], f.sides.defend.n, f.max, f.sides.defend.swords)));
     const mine = f.mine ?? null;
-    if (!f.open) out.append(el('p', 'notice-seat-mine', 'The rosters are closed.'));
+    if (!f.open) out.append(el('p', 'notice-seat-mine', t('notice.seat.rostersClosed', 'The rosters are closed.')));
     if (mine?.signed) {
-      const sideWords = f.kind === 'tourney' ? ['first contender', 'second contender'] : ['attackers', 'defenders'];
-      out.append(el('p', 'notice-seat-mine', `You are signed for the ${mine.side === 'attack' ? sideWords[0] : sideWords[1]}${mine.sellsword ? ' as a Sellsword' : ''}.`));
-      if (f.open) { const b = button('notice-seat-unsign', 'Give back your place', () => act(() => book.unsign(seat))); b.disabled = busy; out.append(b); }
+      const sideWords = f.kind === 'tourney' ? [t('notice.seat.firstContender', 'first contender'), t('notice.seat.secondContender', 'second contender')] : ['attackers', 'defenders'];
+      out.append(el('p', 'notice-seat-mine', `You are signed for the ${mine.side === 'attack' ? sideWords[0] : sideWords[1]}${mine.sellsword ? t('notice.seat.asSellsword', ' as a Sellsword') : ''}.`));
+      if (f.open) { const b = button('notice-seat-unsign', t('notice.seat.giveBack', 'Give back your place'), () => act(() => book.unsign(seat))); b.disabled = busy; out.append(b); }
     } else if (f.open && (mine?.side || mine?.hire)) {
-      const words = mine.hire ? `Sign as a Sellsword${mine.hire.fee ? ` (${mine.hire.fee} Imperial Argents)` : ''}` : 'Sign for your side';
+      const words = mine.hire ? `Sign as a Sellsword${mine.hire.fee ? ` (${mine.hire.fee} Imperial Argents)` : ''}` : t('notice.seat.signSide', 'Sign for your side');
       const b = button('notice-seat-sign', words, () => act(() => book.sign(seat)));
       b.disabled = busy;
       out.append(b);
     }
     const nowS = ui.nowS();
     if (host.enterBattle && f.startsAt && nowS >= passOpens({ starts_at: f.startsAt }) && nowS < passWindowEnds({ starts_at: f.startsAt, kind: f.kind, tier: f.tier })) {
-      const b = button('notice-seat-enter', mine?.signed ? 'Enter the battle' : 'Watch the battle', () => ui.run(async () => {
+      const b = button('notice-seat-enter', mine?.signed ? t('notice.seat.enterBattle', 'Enter the battle') : t('notice.seat.watchBattle', 'Watch the battle'), () => ui.run(async () => {
         const ok = host.enterBattle(seat, f);
-        return ok ? { ok: true, text: mine?.signed ? 'To the field.' : 'You take your place to watch.' } : { ok: false, text: '' };
+        return ok ? { ok: true, text: mine?.signed ? t('notice.seat.toField', 'To the field.') : t('notice.seat.watchSaid', 'You take your place to watch.') } : { ok: false, text: '' };
       }));
       b.disabled = busy;
       out.append(b);
@@ -422,13 +423,13 @@ export function createSeatTab(host, ui) {
       }
       if (mine.hires.length < f.swordsMax) {
         const n = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-seat-hire-name'));
-        n.value = hireHandle; n.setAttribute('aria-label', 'The Sellsword\'s username'); n.setAttribute('data-focus', 'seat-hire-name');
+        n.value = hireHandle; n.setAttribute('aria-label', t('notice.seat.hireNameLabel', 'The Sellsword\'s username')); n.setAttribute('data-focus', 'seat-hire-name');
         n.oninput = () => { hireHandle = n.value.trim(); };
         const fee = /** @type {HTMLInputElement} */ (el('input', 'notice-input notice-seat-hire-fee'));
         fee.type = 'number'; fee.min = '0'; fee.max = String(SELLSWORD_FEE_MAX); fee.value = String(hireFee);
-        fee.setAttribute('aria-label', 'The Sellsword\'s fee in Imperial Argents'); fee.setAttribute('data-focus', 'seat-hire-fee');
+        fee.setAttribute('aria-label', t('notice.seat.hireFeeLabel', 'The Sellsword\'s fee in Imperial Argents')); fee.setAttribute('data-focus', 'seat-hire-fee');
         fee.oninput = () => { hireFee = Math.max(0, Math.floor(Number(fee.value) || 0)); };
-        const hire = button('notice-seat-hire', 'Hire a Sellsword', () => (hireHandle
+        const hire = button('notice-seat-hire', t('notice.seat.hire', 'Hire a Sellsword'), () => (hireHandle
           ? act(() => book.hire(seat, hireHandle, Math.min(SELLSWORD_FEE_MAX, hireFee)))
           : ui.run(async () => ({ ok: false, text: accountRefusalText('bad-handle') }))));
         hire.disabled = busy;
@@ -478,7 +479,7 @@ export function createSeatTab(host, ui) {
       if (!data) {
         const shut = SHUT.has(error ?? '');
         const p = el('p', 'notice-empty', loading || !error ? SEAT_TAB_WORDS.reading : shut ? (error === 'seat-unconfirmed' ? accountRefusalText(error) : SEAT_TAB_WORDS.shut) : SEAT_TAB_WORDS.slow);
-        if (error && !shut && !loading) p.append(button('notice-retry', 'Try again', () => load(true)));
+        if (error && !shut && !loading) p.append(button('notice-retry', t('notice.seat.retry', 'Try again'), () => load(true)));
         body.append(p);
         explain();
         return body;
@@ -557,7 +558,7 @@ export function createSeatTab(host, ui) {
           chron.append(ol);
         }
         if (host.readRecords) {
-          const b = button('notice-seat-records', 'Read the Hall of Records', () => ui.run(async () => ((await host.readRecords(seat)) ? { ok: true, text: '' } : { ok: false, text: HALL_OF_RECORDS_SHUT })));
+          const b = button('notice-seat-records', t('notice.seat.readRecords', 'Read the Hall of Records'), () => ui.run(async () => ((await host.readRecords(seat)) ? { ok: true, text: '' } : { ok: false, text: HALL_OF_RECORDS_SHUT })));
           b.disabled = ui.busy();
           chron.append(b);
         }

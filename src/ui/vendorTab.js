@@ -84,8 +84,8 @@ export function createVendorTab(v, ui) {
   const st = { data: /** @type {any} */ (null), error: /** @type {string|null} */ (null), loading: false, query: '', picked: /** @type {string|null} */ (null), price: 100, good: /** @type {any} */ (null), putQty: 1, putFor: /** @type {any} */ (null), qty: /** @type {Record<string, number>} */ ({}),
     sift: freshPackSift() };
   const stall = v.mode === 'stall';
-  const nameOf = (it) => { try { return v.nameOf?.(it) || 'a piece'; } catch { return 'a piece'; } };
-  const townOf = (map) => { try { return v.townOf?.(map) || 'a town'; } catch { return 'a town'; } };
+  const nameOf = (it) => { try { return v.nameOf?.(it) || t('vendor.name.piece', 'a piece'); } catch { return t('vendor.name.piece', 'a piece'); } };
+  const townOf = (map) => { try { return v.townOf?.(map) || t('vendor.name.town', 'a town'); } catch { return t('vendor.name.town', 'a town'); } };
   let seq = 0;
   async function load() {
     const mine = ++seq;
@@ -144,8 +144,8 @@ export function createVendorTab(v, ui) {
       const set = v.waypointKey?.() === `${row.map}:${row.buildingKey}`;
       bar.append(el('span', 'market-ask', `Sold at ${row.owner ?? 'someone'}'s house in ${townOf(row.map)}.`));
       bar.append(set
-        ? button('market-cancel', 'Clear waypoint', () => { v.clearWaypoint?.(); ui.rerender(); })
-        : button('primary market-buy', 'Set waypoint', () => { v.waypoint?.(row); ui.rerender(); }));
+        ? button('market-cancel', t('vendor.where.clear', 'Clear waypoint'), () => { v.clearWaypoint?.(); ui.rerender(); })
+        : button('primary market-buy', t('vendor.where.set', 'Set waypoint'), () => { v.waypoint?.(row); ui.rerender(); }));
     }
     if (buy) {
       const purse = v.purse?.();
@@ -162,8 +162,8 @@ export function createVendorTab(v, ui) {
         bar.append(el('span', 'market-ask', t('vendor.buy.howMany', 'How many? ({n} on offer)', { n: count })), qty, max);
       }
       const what = want > 1 ? `${want} × ${nameOf(row.item)}` : nameOf(row.item);
-      bar.append(el('span', 'market-ask', purse == null ? VENDOR_TEXT.noGold : `Buy ${what} for ${goldText(total)}?${short ? ' You cannot pay that.' : ''}`));
-      const go = button('primary market-buy', ui.busy() ? 'Buying...' : 'Buy', () => act(() => v.buy(row, want)));
+      bar.append(el('span', 'market-ask', purse == null ? VENDOR_TEXT.noGold : `Buy ${what} for ${goldText(total)}?${short ? t('vendor.buy.short', ' You cannot pay that.') : ''}`));
+      const go = button('primary market-buy', ui.busy() ? t('vendor.buy.busy', 'Buying...') : t('vendor.buy.go', 'Buy'), () => act(() => v.buy(row, want)));
       go.disabled = ui.busy() || purse == null || short;
       bar.append(go);
     }
@@ -171,7 +171,7 @@ export function createVendorTab(v, ui) {
       bar.append(el('span', 'market-ask', count > 1
         ? t('vendor.take.stack', 'Take the remaining {n} of {name} off sale and back into your pack?', { n: count, name: nameOf(row.item) })
         : `Take ${nameOf(row.item)} off sale and back into your pack?`));
-      const back = button('market-cancel', 'Take back', () => act(() => v.take(row)));
+      const back = button('market-cancel', t('vendor.take.back', 'Take back'), () => act(() => v.take(row)));
       back.disabled = ui.busy();
       bar.append(back);
     }
@@ -181,8 +181,8 @@ export function createVendorTab(v, ui) {
   function searchNode() {
     const row = el('div', 'market-filters');
     const search = /** @type {HTMLInputElement} */ (el('input', 'notice-input market-search'));
-    search.placeholder = 'Search items, owners, towns';
-    search.setAttribute('aria-label', 'Search the traders');
+    search.placeholder = t('vendor.search.placeholder', 'Search items, owners, towns');
+    search.setAttribute('aria-label', t('vendor.search.label', 'Search the traders'));
     search.setAttribute('data-focus', 'vendor-search');
     search.value = st.query;
     search.oninput = () => { st.query = search.value; st.picked = null; ui.rerender(); };
@@ -193,7 +193,7 @@ export function createVendorTab(v, ui) {
 
   function putNode() {
     const box = el('div', 'market-listform');
-    box.append(el('h4', null, 'Put up a piece from your pack'));
+    box.append(el('h4', null, t('vendor.put.heading', 'Put up a piece from your pack')));
     const all = v.goods?.() ?? [];
     const goods = all.filter((g) => !g.why);
     if (!goods.some((g) => g.item === st.good)) st.good = null;
@@ -214,17 +214,17 @@ export function createVendorTab(v, ui) {
     qtyIn.oninput = () => { st.putQty = intOf(qtyIn.value, 1, have); };
     const price = /** @type {HTMLInputElement} */ (el('input', 'notice-input market-num'));
     price.type = 'number'; price.min = '1'; price.max = String(MARKET_PRICE_MAX); price.value = String(st.price);
-    price.setAttribute('aria-label', have > 1 ? t('vendor.put.priceEach', 'Price in gold, each') : 'Price in gold');
+    price.setAttribute('aria-label', have > 1 ? t('vendor.put.priceEach', 'Price in gold, each') : t('vendor.put.price', 'Price in gold'));
     price.setAttribute('data-focus', 'vendor-price');
     price.oninput = () => { st.price = intOf(price.value, 1, MARKET_PRICE_MAX); };
     const chosen = st.good;
-    const go = button('primary market-post', ui.busy() ? 'Putting up...' : 'Put up for sale', () => act(() => v.put(chosen, st.price, have > 1 ? st.putQty : 1)));
+    const go = button('primary market-post', ui.busy() ? t('vendor.put.busy', 'Putting up...') : t('vendor.put.go', 'Put up for sale'), () => act(() => v.put(chosen, st.price, have > 1 ? st.putQty : 1)));
     go.setAttribute('data-focus', 'vendor-post');
     go.disabled = ui.busy() || !chosen;
     const field = (name, input, cls = '') => { const f = el('label', `market-field${cls ? ` ${cls}` : ''}`); f.append(el('span', 'notice-label', name), input); return f; };
     const fields = el('div', 'market-fields');
     if (have > 1) fields.append(field(t('vendor.put.qtyField', 'How many (you have {n})', { n: have }), qtyIn));
-    fields.append(field(have > 1 ? t('vendor.put.priceEach', 'Price in gold, each') : 'Price in gold', price), go);
+    fields.append(field(have > 1 ? t('vendor.put.priceEach', 'Price in gold, each') : t('vendor.put.price', 'Price in gold'), price), go);
     box.append(fields, el('p', 'notice-tip', VENDOR_TEXT.stockTip));
     return box;
   }
@@ -234,7 +234,7 @@ export function createVendorTab(v, ui) {
     const box = el('div', 'notice-cork market-body vendor-body');
     if (st.error && !st.data) {
       const p = el('p', 'notice-empty', st.error === 'offline' || st.error === 'server' ? VENDOR_TEXT.cold : accountRefusalText(st.error));
-      p.append(button('notice-retry', 'Try again', () => load()));
+      p.append(button('notice-retry', t('vendor.retry', 'Try again'), () => load()));
       box.append(p);
       return box;
     }
@@ -244,14 +244,14 @@ export function createVendorTab(v, ui) {
     if (!stall) {
       box.append(el('p', 'notice-tip', VENDOR_TEXT.boardTip), searchNode());
       const found = vendorSearch(rows, st.query, { nameOf, townOf });
-      if (found.length) list.append(listHead(['Item', 'Condition', 'Price', 'Sold at']));
+      if (found.length) list.append(listHead([t('vendor.head.item', 'Item'), t('vendor.head.condition', 'Condition'), t('vendor.head.price', 'Price'), t('vendor.head.soldAt', 'Sold at')]));
       for (const r of found) list.append(...rowNodes(r, { where: true }));
       if (st.data && !found.length) list.append(el('p', 'notice-empty', rows.length ? VENDOR_TEXT.searchEmpty : VENDOR_TEXT.boardEmpty));
       box.append(list);
       return box;
     }
     const own = v.own === true;
-    if (rows.length) list.append(listHead(['Item', 'Condition', 'Price', 'Stays up']));
+    if (rows.length) list.append(listHead([t('vendor.head.item', 'Item'), t('vendor.head.condition', 'Condition'), t('vendor.head.price', 'Price'), t('vendor.head.staysUp', 'Stays up')]));
     for (const r of rows) list.append(...rowNodes(r, { buy: !own && !r.mine, take: own && r.mine }));
     if (st.data && !rows.length) list.append(el('p', 'notice-empty', own ? VENDOR_TEXT.ownEmpty : VENDOR_TEXT.stallEmpty));
     box.append(list);

@@ -1,5 +1,6 @@
 // @ts-check
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { t } from './textManager.js';
 import { titleBadge, glyphBadges, glyphDetails, cssRgba, GLYPH_STROKE, GLYPH_EDGE_W } from './playerBadge.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { renownText } from '../net/renown.js';
@@ -166,7 +167,7 @@ function build(doc, hooks) {
     route.append(casing, line);
   }
   const said = el('ul', 'tview-said');
-  said.setAttribute?.('aria-label', 'Places in view');
+  said.setAttribute?.('aria-label', t('travel.view.placesInView', 'Places in view'));
   const modes = el('div', 'tview-modes');
   const moderow = el('div', 'tview-moderow');
   moderow.setAttribute?.('role', 'group');
@@ -184,14 +185,14 @@ function build(doc, hooks) {
   const dock = el('div', 'tview-dock');
   const idle = el('div', 'tview-idle');
   const idleText = el('div', 'tview-idle-text');
-  idleText.append(el('span', 'tview-label', 'Journey'), el('span', 'tview-idle-name', 'Not traveling'),
-    el('span', 'tview-idle-sub', 'Click a town or the land to set out'));
+  idleText.append(el('span', 'tview-label', t('travel.view.journey', 'Journey')), el('span', 'tview-idle-name', t('travel.view.notTraveling', 'Not traveling')),
+    el('span', 'tview-idle-sub', t('travel.view.idleHint', 'Click a town or the land to set out')));
   idle.append(idleText);
   dock.append(idle);
-  const idleMap = el('button', 'tview-map', 'Map');
+  const idleMap = el('button', 'tview-map', t('travel.view.map', 'Map'));
   idleMap.type = 'button';
   idleMap.onclick = (e) => { e.preventDefault(); hooks.onMap?.(); };
-  const back = el('button', 'tview-back', 'Return');
+  const back = el('button', 'tview-back', t('travel.view.return', 'Return'));
   back.type = 'button';
   back.onclick = (e) => { e.preventDefault(); hooks.onReturn?.(); };
   const head = el('div', 'tview-head');
@@ -204,7 +205,7 @@ function build(doc, hooks) {
   const pace = buildPaceControls(doc, 'tview');
   const filters = el('div', 'tview-filters');
   filters.setAttribute?.('role', 'group');
-  filters.setAttribute?.('aria-label', 'Overworld filters');
+  filters.setAttribute?.('aria-label', t('travel.view.overworldFilters', 'Overworld filters'));
   filters.append(el('div', 'tview-label', TV_FILTER_TEXT.title));
   const filterBtns = {}, filterNums = {};
   for (const g of TV_FILTER_GROUPS) {
@@ -253,7 +254,7 @@ function build(doc, hooks) {
   }
   const wpPick = /** @type {HTMLButtonElement} */ (el('button', 'tview-filter tview-cycle tview-cycle-wide tview-wp-pick on'));
   wpPick.type = 'button';
-  wpPick.title = 'Choose a waypoint to follow. It stays at the edge of the screen with its distance.';
+  wpPick.title = t('travel.view.pickWaypointTip', 'Choose a waypoint to follow. It stays at the edge of the screen with its distance.');
   const wpPop = el('div', 'tview-wp-pop');
   wpPop.style.display = 'none';
   wpPick.onclick = (e) => { e.preventDefault(); if (wpPick.disabled) return; wpPop.style.display = wpPop.style.display === 'none' ? '' : 'none'; paintPickWord(); furniture.at = -Infinity; };
@@ -261,11 +262,11 @@ function build(doc, hooks) {
   filters.append(wpPick, wpPop, wpList);
   const side = el('div', 'tview-side');
   side.setAttribute?.('role', 'group');
-  side.setAttribute?.('aria-label', 'Overworld filters');
+  side.setAttribute?.('aria-label', t('travel.view.overworldFilters', 'Overworld filters'));
   const sideHead = el('button', 'tview-side-head');
   sideHead.type = 'button';
   const sideFold = el('span', 'tview-side-fold', '▾');
-  sideHead.append(el('span', 'tview-side-title', 'Map filters'), sideFold);
+  sideHead.append(el('span', 'tview-side-title', t('travel.view.mapFilters', 'Map filters')), sideFold);
   sideHead.onclick = (e) => { e.preventDefault(); setSideFolded(!sideFolded()); };
   side.append(sideHead, filters);
   side.addEventListener?.('mousedown', (e) => e.stopPropagation?.());
@@ -321,7 +322,7 @@ export function hideTravelViewConfirm(answer = null) {
   c.win?.removeEventListener?.('keydown', c.key, true);
   if (answer === true) c.onYes?.(); else if (answer === false) c.onNo?.();
 }
-export function showTravelViewConfirm({ rows = [], yes = 'Yes', no = 'No', onYes = null, onNo = null } = {}) {
+export function showTravelViewConfirm({ rows = [], yes = t('travel.view.yes', 'Yes'), no = t('travel.view.no', 'No'), onYes = null, onNo = null } = {}) {
   if (!root || !parts) return false;
   hideTravelViewConfirm();
   const doc = root.ownerDocument;
@@ -465,10 +466,10 @@ function paintWaypoints() {
     dist.className = 'tview-wp-dist';
     dist.textContent = wpDist[id] ?? '';
     const go = doc.createElement('button');
-    go.type = 'button'; go.className = 'tview-mode tview-wp-go'; go.textContent = 'Go'; go.title = `Travel to ${w.name}`;
+    go.type = 'button'; go.className = 'tview-mode tview-wp-go'; go.textContent = t('travel.view.go', 'Go'); go.title = `Travel to ${w.name}`;
     go.onclick = (e) => { e.preventDefault(); wpHooks.onWaypointGo?.(id); };
     const x = doc.createElement('button');
-    x.type = 'button'; x.className = 'tview-mode tview-wp-x'; x.textContent = '×'; x.title = 'Stop following';
+    x.type = 'button'; x.className = 'tview-mode tview-wp-x'; x.textContent = '×'; x.title = t('travel.view.stopFollowing', 'Stop following');
     x.onclick = (e) => { e.preventDefault(); setWaypointFollowed(id, false); };
     row.append(dot, name, dist, go, x);
     list.append(row);
@@ -481,7 +482,7 @@ function paintPickWord() {
   if (!pick) return;
   const any = listWaypoints().length > 0;
   const open = parts.wpPop.style.display !== 'none';
-  pick.textContent = !any ? WAYPOINT_TEXT.none : pick.disabled ? 'All waypoints followed' : `${WAYPOINT_TEXT.follow} ${open ? '▴' : '▾'}`;
+  pick.textContent = !any ? WAYPOINT_TEXT.none : pick.disabled ? t('travel.view.allFollowed', 'All waypoints followed') : `${WAYPOINT_TEXT.follow} ${open ? '▴' : '▾'}`;
   pick.className = `tview-filter tview-cycle tview-cycle-wide tview-wp-pick${pick.disabled ? '' : ' on'}`;
 }
 function paintWaypointDist(dist) {
@@ -508,7 +509,7 @@ function paintSideFold() {
   const f = sideFolded();
   parts.side.className = f ? 'tview-side folded' : 'tview-side';
   parts.sideFold.textContent = f ? '▸' : '▾';
-  parts.sideHead.title = f ? 'Show the filters' : 'Fold the filters away';
+  parts.sideHead.title = f ? t('travel.view.showFilters', 'Show the filters') : t('travel.view.foldFilters', 'Fold the filters away');
   parts.sideHead.setAttribute?.('aria-expanded', f ? 'false' : 'true');
   furniture.at = -Infinity;
 }

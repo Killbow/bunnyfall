@@ -9,6 +9,7 @@ import {
 import { hdGlyphSvg, hdGlyphName } from './padGlyphsHD.js';
 import { padFamily } from './padGlyphs.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
+import { t } from './textManager.js';
 
 export const PLUS_BIND_ROWS = Object.freeze([
   { id: 'activate', label: 'Activate / Select', ui: 'LeftClick', keep: true },
@@ -41,12 +42,12 @@ export function rowCode(store, row) {
 }
 
 export function bindRefusal(code, { crossbar = crossbarInForce() } = {}) {
-  if (typeof code !== 'string') return 'not a controller button';
+  if (typeof code !== 'string') return t('pad.binds.notButton', 'not a controller button');
   if (code === 'JoystickAxis9Button0' || code === 'JoystickAxis10Button0') return null;
-  if (Object.values(DPAD_CODES).includes(code)) return 'set the d-pad below, under D-pad';
-  if (/^JoystickAxis\d+Button[01]$/.test(code)) return 'a stick is not a button';
-  if (!/^JoystickButton\d+$/.test(code)) return 'not a controller button';
-  if (crossbar && CROSSBAR_HOLD.includes(code)) return 'LB and RB hold the crossbar (turn it off on the Plus card to use them)';
+  if (Object.values(DPAD_CODES).includes(code)) return t('pad.binds.useDpad', 'set the d-pad below, under D-pad');
+  if (/^JoystickAxis\d+Button[01]$/.test(code)) return t('pad.binds.stickNotButton', 'a stick is not a button');
+  if (!/^JoystickButton\d+$/.test(code)) return t('pad.binds.notButton', 'not a controller button');
+  if (crossbar && CROSSBAR_HOLD.includes(code)) return t('pad.binds.crossbarHeld', 'LB and RB hold the crossbar (turn it off on the Plus card to use them)');
   return null;
 }
 
@@ -60,7 +61,7 @@ function writeRow(store, row, code) {
 
 export function bindPlusRow(store, rowId, code, { save = saveKeyBinds } = {}) {
   const row = PLUS_BIND_ROWS.find((r) => r.id === rowId);
-  if (!row || !store) return { ok: false, reason: 'no such row' };
+  if (!row || !store) return { ok: false, reason: t('pad.binds.noRow', 'no such row') };
   const old = rowCode(store, row);
   if (old === code) return { ok: true };
   const other = PLUS_BIND_ROWS.find((r) => r !== row && rowCode(store, r) === code) ?? null;
@@ -82,9 +83,9 @@ export function clearPlusRow(store, rowId, { save = saveKeyBinds } = {}) {
 }
 
 export function plusPadLegend(store, { crossbar = crossbarInForce() } = {}) {
-  const out = [[['StickL'], 'Move'], [['StickR'], 'Look']];
+  const out = [[['StickL'], t('pad.binds.move', 'Move')], [['StickR'], t('pad.binds.look', 'Look')]];
   if (store) for (const row of PLUS_BIND_ROWS) { const c = rowCode(store, row); if (c) out.push([[c], crossbar && CROSSBAR_HOLD.includes(c) ? `${row.label} (off while the crossbar holds it)` : row.label]); }
-  out.push([CROSSBAR_HOLD.slice(), 'Hold: crossbar']);
+  out.push([CROSSBAR_HOLD.slice(), t('pad.binds.holdCrossbar', 'Hold: crossbar')]);
   const dp = plusDpadMap();
   for (const [dir, code] of Object.entries(DPAD_CODES)) {
     const { tap, hold } = dp[dir];
@@ -141,25 +142,25 @@ export function openPlusPadBinds() {
   host = el('div', 'pbind');
   host.id = HOST_ID;
   host.setAttribute('role', 'dialog');
-  host.setAttribute('aria-label', 'Controller bindings');
+  host.setAttribute('aria-label', t('pad.binds.title', 'Controller bindings'));
   host.addEventListener('mousedown', (e) => { if (e.target === host) closePlusPadBinds(); });
   document.body.append(host);
   setPlusBindsOpen(true);
   onKeyDown = (e) => {
     const code = e.code || e.key;
     if (armedRow) {
-      if (code === 'Escape' && !isPadCode(code)) { e.preventDefault(); e.stopImmediatePropagation(); disarm('Cancelled.'); return; }
+      if (code === 'Escape' && !isPadCode(code)) { e.preventDefault(); e.stopImmediatePropagation(); disarm(t('pad.binds.cancelled', 'Cancelled.')); return; }
       if (!isPadCode(code)) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (/^JoystickAxis(1|2|3|4|5)Button[01]$/.test(code)) return;
       const why = bindRefusal(code);
-      if (why) { note = `That one cannot be bound here: ${why}.`; noteWarn = true; render(); return; }
+      if (why) { note = t('pad.binds.refused', 'That one cannot be bound here: {why}.', { why }); noteWarn = true; render(); return; }
       const row = armedRow;
       const r = bindPlusRow(bindings(), row, code);
       holdUntilRelease(code);
       armedRow = null;
       clearTimeout(armTimer);
-      note = r.ok ? (r.cleared ? `Bound. ${r.swapped} is unbound now.` : r.swapped ? `Bound. ${r.swapped} took the old button.` : 'Bound.') : `Not bound: ${r.reason}.`;
+      note = r.ok ? (r.cleared ? t('pad.binds.boundCleared', 'Bound. {name} is unbound now.', { name: r.swapped }) : r.swapped ? t('pad.binds.boundSwapped', 'Bound. {name} took the old button.', { name: r.swapped }) : t('pad.binds.bound', 'Bound.')) : t('pad.binds.notBound', 'Not bound: {reason}.', { reason: r.reason });
       noteWarn = !r.ok;
       render();
       return;
@@ -172,7 +173,7 @@ export function openPlusPadBinds() {
   };
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('keyup', onKeyUp, true);
-  note = 'Choose a row, then press the controller button for it.'; noteWarn = false;
+  note = t('pad.binds.choose', 'Choose a row, then press the controller button for it.'); noteWarn = false;
   render();
 }
 
@@ -192,8 +193,8 @@ function arm(rowId) {
   armedRow = rowId;
   setPlusBindCapture(true);
   clearTimeout(armTimer);
-  armTimer = setTimeout(() => { if (armedRow) disarm('No button pressed.'); }, 8000);
-  note = 'Press a controller button now (Escape on the keyboard cancels).'; noteWarn = false;
+  armTimer = setTimeout(() => { if (armedRow) disarm(t('pad.binds.noPress', 'No button pressed.')); }, 8000);
+  note = t('pad.binds.pressNow', 'Press a controller button now (Escape on the keyboard cancels).'); noteWarn = false;
   render();
 }
 function disarm(msg) {
@@ -217,17 +218,17 @@ function render() {
   if (!host) return;
   const store = bindings();
   const card = el('div', 'card');
-  card.append(el('h2', null, 'Controller bindings'));
+  card.append(el('h2', null, t('pad.binds.title', 'Controller bindings')));
   card.append(Object.assign(el('p', `pb-note${noteWarn ? ' warn' : ''}`, note), { role: 'status' }));
-  card.append(el('h3', null, 'Buttons'));
+  card.append(el('h3', null, t('pad.binds.buttons', 'Buttons')));
   const grid = el('div', 'pb-grid');
   for (const row of PLUS_BIND_ROWS) {
     const r = el('div', 'pb-row');
     r.append(el('span', 'pb-label', row.label));
     const code = rowCode(store, row);
     const armed = armedRow === row.id;
-    const k = btn(`pb-key${armed ? ' armed' : ''}`, '', () => (armed ? disarm('Cancelled.') : arm(row.id)));
-    if (armed) k.textContent = 'Press a button…';
+    const k = btn(`pb-key${armed ? ' armed' : ''}`, '', () => (armed ? disarm(t('pad.binds.cancelled', 'Cancelled.')) : arm(row.id)));
+    if (armed) k.textContent = t('pad.binds.pressButton', 'Press a button…');
     else if (code) { k.append(glyph(code), el('span', null, hdGlyphName(padFamily() ?? 'xbox', code) ?? code)); }
     else k.textContent = '— (unbound)';
     k.title = `Bind ${row.label}`;
@@ -241,26 +242,26 @@ function render() {
     grid.append(r);
   }
   card.append(grid);
-  card.append(el('h3', null, 'D-pad (with the crossbar on)'));
+  card.append(el('h3', null, t('pad.binds.dpad', 'D-pad (with the crossbar on)')));
   const dirs = el('div', 'pb-dir');
-  dirs.append(el('span'), el('span', 'pb-head', 'Tap'), el('span', 'pb-head', 'Hold'));
+  dirs.append(el('span'), el('span', 'pb-head', t('pad.binds.tap', 'Tap')), el('span', 'pb-head', t('pad.binds.hold', 'Hold')));
   const dp = plusDpadMap();
-  const words = { up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
+  const words = { up: t('pad.binds.up', 'Up'), down: t('pad.binds.down', 'Down'), left: t('pad.binds.left', 'Left'), right: t('pad.binds.right', 'Right') };
   for (const [dir, code] of Object.entries(DPAD_CODES)) {
     const lab = el('span', 'pb-label');
     lab.append(glyph(code), el('span', null, words[dir]));
     dirs.append(lab, picker(dir, 'tap', dp[dir].tap), picker(dir, 'hold', dp[dir].hold));
   }
   card.append(dirs);
-  card.append(el('h3', null, 'Sticks'));
-  card.append(stickRow('left', 'Left stick', 'Movement lean and menu cursor speed'));
-  card.append(stickRow('right', 'Right stick', 'Look speed and menu scrolling'));
+  card.append(el('h3', null, t('pad.binds.sticks', 'Sticks')));
+  card.append(stickRow('left', t('pad.binds.leftStick', 'Left stick'), t('pad.binds.leftStickHint', 'Movement lean and menu cursor speed')));
+  card.append(stickRow('right', t('pad.binds.rightStick', 'Right stick'), t('pad.binds.rightStickHint', 'Look speed and menu scrolling')));
   const foot = el('div', 'pb-foot');
-  foot.append(btn('', 'Reset to Plus defaults', () => {
+  foot.append(btn('', t('pad.binds.reset', 'Reset to Plus defaults'), () => {
     resetPlusPadLayout(store); resetPlusDpad(); setPlusStickSens('left', 1); setPlusStickSens('right', 1);
-    note = 'The Enhanced Plus layout is back.'; noteWarn = false; render();
+    note = t('pad.binds.resetDone', 'The Enhanced Plus layout is back.'); noteWarn = false; render();
   }));
-  foot.append(btn('primary', 'Close', closePlusPadBinds));
+  foot.append(btn('primary', t('pad.binds.close', 'Close'), closePlusPadBinds));
   card.append(foot);
   host.replaceChildren(card);
 }
@@ -269,8 +270,8 @@ function picker(dir, which, now) {
   const wrap = el('div', 'pb-pick');
   const at = Math.max(0, DPAD_CHOICES.findIndex(([v]) => v === (now ?? null)));
   const step = (d) => { const next = DPAD_CHOICES[(at + d + DPAD_CHOICES.length) % DPAD_CHOICES.length][0]; setPlusDpad(dir, which, next); render(); };
-  const prev = btn('', '\u2039', () => step(-1)); prev.title = 'Previous';
-  const next = btn('', '\u203a', () => step(1)); next.title = 'Next';
+  const prev = btn('', '\u2039', () => step(-1)); prev.title = t('pad.binds.previous', 'Previous');
+  const next = btn('', '\u203a', () => step(1)); next.title = t('pad.binds.next', 'Next');
   wrap.append(prev, el('span', null, dpadChoiceWord(now)), next);
   return wrap;
 }

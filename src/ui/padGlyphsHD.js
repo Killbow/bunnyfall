@@ -1,3 +1,4 @@
+import { t } from './textManager.js';
 const STROKES = Object.freeze({
   A: 'M0 10 L3 0 L6 10 M1.1 6.6 H4.9',
   B: 'M0 0 V10 H3.6 Q6 10 6 7.5 Q6 5 3.4 5 H0 M0 5 H3.1 Q5.5 5 5.5 2.5 Q5.5 0 3.1 0 H0',
@@ -150,13 +151,13 @@ export function hdGlyphSvg(family, code, { size = 24 } = {}) {
 export function hdGlyphName(family, code) {
   const ps = family === 'ps';
   const names = {
-    JoystickButton0: ps ? 'Cross' : 'A', JoystickButton1: ps ? 'Circle' : 'B', JoystickButton2: ps ? 'Square' : 'X',
-    JoystickButton3: ps ? 'Triangle' : 'Y', JoystickButton4: ps ? 'L1' : 'LB', JoystickButton5: ps ? 'R1' : 'RB',
-    JoystickButton6: ps ? 'Create' : 'View', JoystickButton7: ps ? 'Options' : 'Menu',
-    JoystickButton8: ps ? 'L3' : 'Left stick click', JoystickButton9: ps ? 'R3' : 'Right stick click',
+    JoystickButton0: ps ? t('pad.cross', 'Cross') : 'A', JoystickButton1: ps ? t('pad.circle', 'Circle') : 'B', JoystickButton2: ps ? t('pad.square', 'Square') : 'X',
+    JoystickButton3: ps ? t('pad.triangle', 'Triangle') : 'Y', JoystickButton4: ps ? 'L1' : 'LB', JoystickButton5: ps ? 'R1' : 'RB',
+    JoystickButton6: ps ? t('pad.create', 'Create') : t('pad.view', 'View'), JoystickButton7: ps ? t('pad.options', 'Options') : t('pad.menu', 'Menu'),
+    JoystickButton8: ps ? 'L3' : t('pad.leftStickClick', 'Left stick click'), JoystickButton9: ps ? 'R3' : t('pad.rightStickClick', 'Right stick click'),
     JoystickAxis9Button0: ps ? 'L2' : 'LT', JoystickAxis10Button0: ps ? 'R2' : 'RT',
-    JoystickAxis7Button0: 'D-pad up', JoystickAxis7Button1: 'D-pad down', JoystickAxis6Button1: 'D-pad left', JoystickAxis6Button0: 'D-pad right',
-    Dpad: 'D-pad', StickL: 'Left stick', StickR: 'Right stick',
+    JoystickAxis7Button0: t('pad.dpadUp', 'D-pad up'), JoystickAxis7Button1: t('pad.dpadDown', 'D-pad down'), JoystickAxis6Button1: t('pad.dpadLeft', 'D-pad left'), JoystickAxis6Button0: t('pad.dpadRight', 'D-pad right'),
+    Dpad: 'D-pad', StickL: t('pad.leftStick', 'Left stick'), StickR: t('pad.rightStick', 'Right stick'),
   };
   return names[code] ?? String(code ?? '');
 }

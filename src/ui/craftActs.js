@@ -1,3 +1,4 @@
+import { t } from './textManager.js';
 import { createHeatAct } from '../professions/heatAct.js';
 import { createStitchAct } from '../professions/stitchAct.js';
 import { createPanAct } from '../professions/panAct.js';
@@ -59,7 +60,7 @@ export function mountAct(kind, o, onDone) {
   const quit = doc.createElement('button');
   quit.type = 'button';
   quit.className = 'cw-btn';
-  quit.textContent = 'Let go';
+  quit.textContent = t('craft.act.letGo', 'Let go');
   if (words.press) row.append(press);
   row.append(quit);
   box.append(head, stage, dots, row);
@@ -197,7 +198,7 @@ const arcPath = (/** @type {number} */ from, /** @type {number} */ to, /** @type
 function drawWork(doc, stage, act, theme = 'anvil') {
   stage.classList.add(`cw-work-${theme}`);
   const mk = (/** @type {string} */ tag, /** @type {Record<string,string>} */ at = {}) => { const e = doc.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  const svg = mk('svg', { viewBox: '-62 -62 124 124', class: 'cw-work', role: 'img', 'aria-label': 'The work dial' });
+  const svg = mk('svg', { viewBox: '-62 -62 124 124', class: 'cw-work', role: 'img', 'aria-label': t('craft.act.workDial', 'The work dial') });
   const track = mk('circle', { r: '44', class: 'cw-work-track' });
   const ticks = mk('g', { class: 'cw-work-ticks' });
   for (let d = 0; d < 360; d += 15) { const [a, b] = onDial(d, 39), [c, e] = onDial(d, d % 90 ? 41.5 : 37); ticks.append(mk('line', { x1: a.toFixed(2), y1: b.toFixed(2), x2: c.toFixed(2), y2: e.toFixed(2) })); }
@@ -245,7 +246,7 @@ function drawWork(doc, stage, act, theme = 'anvil') {
     if (shownPart !== st.part) {
       shownPart = st.part;
       const p = parts[Math.min(st.part, parts.length - 1)];
-      label.textContent = st.part >= parts.length ? 'Done' : p.label;
+      label.textContent = st.part >= parts.length ? t('craft.act.done', 'Done') : p.label;
       sub.textContent = st.part >= parts.length ? '' : `${p.material ? `${p.material} · ` : ''}part ${st.part + 1} of ${parts.length}`;
       partName.textContent = label.textContent; partDetail.textContent = sub.textContent;
       pipEls.forEach((e, i) => { e.classList.toggle('cw-done', i < st.part); e.classList.toggle('cw-now', i === st.part); });

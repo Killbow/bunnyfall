@@ -368,14 +368,14 @@ export class NativeInventoryWindow {
     if (isBrokenItem(it)) {
       this.boxes = [{
         rows: expandRowValues(this.hooks.rows?.(ITEM_BROKEN_TEXT_ID)
-          ?? [{ text: 'This item is broken.', center: true }], { it: this._longName(it) }),
+          ?? [{ text: t('inventory.use.broken', 'This item is broken.'), center: true }], { it: this._longName(it) }),
       }];
       return true;
     }
     if (!isForbiddenEquip(this.hooks.entity?.career, it)) return false;
     this.boxes = [{
       rows: this.hooks.rows?.(FORBIDDEN_EQUIPMENT_TEXT_ID)
-        ?? [{ text: 'You cannot use this item.', center: true }],
+        ?? [{ text: t('inventory.use.forbidden', 'You cannot use this item.'), center: true }],
     }];
     return true;
   }
@@ -384,7 +384,7 @@ export class NativeInventoryWindow {
     audio.playOneShot(SOUND.ButtonClick, 1);
     const rows = this.hooks.rows;
     if (!rows) {
-      this.boxes = [{ rows: [{ text: 'No item description available.', center: true }] }];
+      this.boxes = [{ rows: [{ text: t('inventory.info.none', 'No item description available.'), center: true }] }];
       return;
     }
     const infoRows = itemInfoRows(it, rows, { name: this._longName(it) });
@@ -451,7 +451,7 @@ export class NativeInventoryWindow {
     }
     if (r.text) this.boxes = [{ rows: [{ text: r.text, center: true }] }];
     else if (r.textId && this.hooks.rows) this.boxes = [{ rows: expandRowValues(this.hooks.rows(r.textId) ?? [], r.macros ?? null) }];
-    else if (r.pending) this.boxes = [{ rows: [{ text: USE_PENDING[r.kind] ?? 'Nothing happens.', center: true }] }];
+    else if (r.pending) this.boxes = [{ rows: [{ text: USE_PENDING[r.kind] ?? t('inventory.use.nothing', 'Nothing happens.'), center: true }] }];
     if (r.kind === 'variant' && this.hooks.entity) refreshPaperDoll(this.hooks.entity);
     if (r.enchanted && !r.text && !r.textId) {
       this.boxes = [{ rows: [{ text: USE_PENDING.enchanted, center: true }] }];
@@ -468,7 +468,7 @@ export class NativeInventoryWindow {
   _dropGold() {
     if (settlesOwnPieces(this.hooks) && !this.usingWagon) return;
     this.inputBox = new InputMessageBoxWindow({
-      lines: expandRowValues(this.hooks.rows?.(GOLD_TO_DROP_TEXT_ID) ?? [{ text: 'How much gold?', center: true }], null),
+      lines: expandRowValues(this.hooks.rows?.(GOLD_TO_DROP_TEXT_ID) ?? [{ text: t('inventory.gold.ask', 'How much gold?'), center: true }], null),
       value: '0',
       maxCharacters: 8,
       numeric: true,

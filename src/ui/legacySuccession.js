@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { frameCss } from './enhancedFrame.js';
 import { isEnhancedPlus } from './uiSkin.js';
@@ -108,7 +109,7 @@ export function mountSuccession(host, deps) {
           if (c.confirm && armed !== c.key) { armed = c.key; draw(); return; }
           armed = null;
           const r = deps.choose(c.key);
-          if (r?.ok) { busy = true; why = null; } else why = r?.why ?? 'Not now.';
+          if (r?.ok) { busy = true; why = null; } else why = r?.why ?? t('legacy.succession.notNow', 'Not now.');
           draw();
         });
         if (busy) /** @type {HTMLButtonElement} */ (go).disabled = true;

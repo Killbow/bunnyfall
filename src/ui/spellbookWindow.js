@@ -5,7 +5,7 @@ import { drawText } from './text.js';
 import { bindings } from './input.js';
 import { InputMessageBoxWindow } from './inputMessageBox.js';
 import { codeMeans } from './inputActions.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 import {
   preloadSpellIcons, drawSpellIcon, drawTargetIcon, drawElementIcon,
   TARGET_DESCRIPTIONS, ELEMENT_DESCRIPTIONS,
@@ -572,11 +572,11 @@ export class SpellbookWindow {
     if (this.top === 'sort') return [sortSpellsPrompt()];
     if (this.top === 'noSpellbook') {
       const rows = this._boxText(NO_SPELLBOOK_TEXT_ID);
-      return rows.length ? rows : ['You have no spellbook.'];
+      return rows.length ? rows : [t('spellbook.noSpellbook', 'You have no spellbook.')];
     }
     if (this.top === 'notEnoughGold') {
       const rows = this._boxText(NOT_ENOUGH_GOLD_TEXT_ID);
-      return rows.length ? rows : ['You do not have enough gold.'];
+      return rows.length ? rows : [t('spellbook.noGold', 'You do not have enough gold.')];
     }
     if (this.top === 'trade') {
       const price = this.tradePrice();

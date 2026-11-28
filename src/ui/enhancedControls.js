@@ -9,7 +9,7 @@ import {
   bindingHolders, replaceKeybindPromptRows, stageReplace, stagedDefaults, stagedMmo,
   canShareKey, stageShare, keySharers, SHARE_KEY_LABEL, unsavedEdits,
 } from './controlsConfig.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 import { gameSettingsText } from './textDatabases.js';
 
 const el = (t, cls, txt) => {
@@ -174,7 +174,7 @@ function applyAndSave() {
   saveKeyBinds(bindings());
   unsaved = createUnsavedKeybinds(bindings());
   refresh();
-  notice = 'Controls saved.';
+  notice = t('controls.page.saved', 'Controls saved.');
   repaint();
   return true;
 }
@@ -213,7 +213,7 @@ function keyRow(action, label) {
     : dupes.cross.has(code) ? ' ctl-cross' : dupes.shared?.has(code) ? ' ctl-shared' : '';
   const armedHere = armed === action;
   const key = el('button', `act rowact ctl-key${dupe}${armedHere ? ' ctl-arm' : ''}`,
-    armedHere ? 'PRESS A KEY OR BUTTON' : buttonText(code, true));
+    armedHere ? t('controls.page.pressKey', 'PRESS A KEY OR BUTTON') : buttonText(code, true));
   key.setAttribute('type', 'button');
   key.dataset.action = action;
   key.onclick = act(() => arm(action));
@@ -230,7 +230,7 @@ function keyRow(action, label) {
 
   const clear = el('button', 'act ctl-clear', '✕');
   clear.setAttribute('type', 'button');
-  clear.title = 'Clear this binding';
+  clear.title = t('controls.page.clearBinding', 'Clear this binding');
   clear.onclick = act(() => clearBinding(action));
   ctl.append(clear);
 
@@ -256,7 +256,7 @@ function promptCard(asTooltip = false) {
     c.setAttribute('aria-labelledby', 'ctl-key-in-use-title');
     c.oncancel = (e) => { e.preventDefault?.(); answerPrompt(false); };
   }
-  const title = el('h3', null, prompt.kind === 'defaults' ? (prompt.mmo ? 'MMO controls' : 'Default controls') : 'Key in use');
+  const title = el('h3', null, prompt.kind === 'defaults' ? (prompt.mmo ? t('controls.page.mmoControls', 'MMO controls') : t('controls.page.defaultControls', 'Default controls')) : t('controls.page.keyInUse', 'Key in use'));
   if (asTooltip) title.id = 'ctl-key-in-use-title';
   c.append(title);
   const rows = prompt.kind === 'defaults' && prompt.mmo ? [MMO_PROMPT]
@@ -265,13 +265,13 @@ function promptCard(asTooltip = false) {
   const note = prompt.kind === 'replace' ? sharedFloatNote(prompt.action, prompt.holders, prompt.usingPrimary) : null;
   for (const line of note ? [...rows, note] : rows) c.append(el('p', 'meta', line));
   const acts = el('div', 'acts');
-  const yes = el('button', 'act primary', 'Yes');
+  const yes = el('button', 'act primary', t('controls.page.yes', 'Yes'));
   yes.onclick = () => answerPrompt(true);
   if (asTooltip) {
     yes.setAttribute('autofocus', '');
     c[PROMPT_FOCUS] = yes;
   }
-  const no = el('button', 'act', 'No');
+  const no = el('button', 'act', t('controls.page.no', 'No'));
   no.onclick = () => answerPrompt(false);
   acts.append(yes, no);
   if (prompt.kind === 'replace' && canShareKey(unsaved, prompt.action, prompt.code, prompt.holders)) {
@@ -316,11 +316,11 @@ export function paneControls(body, { render = () => {} } = {}) {
   edited = new Set(owed.filter((e) => e.primary === unsaved.usingPrimary).map((e) => e.action));
 
   const intro = el('div', 'card ctl-intro');
-  intro.append(el('h3', null, 'Controls'));
+  intro.append(el('h3', null, t('controls.page.title', 'Controls')));
   intro.append(el('p', 'meta',
-    'Click a binding, then press the key you want. Every key binds, Escape included. '
+    t('controls.page.introBind', 'Click a binding, then press the key you want. Every key binds, Escape included. '
     + 'Hold Ctrl, Shift or Alt while you press to bind a combination. '
-    + 'Right-click a binding, or press ✕, to clear it.'));
+    + 'Right-click a binding, or press ✕, to clear it.')));
   intro.append(el('p', 'meta',
     'A key already in use asks whether to move it or use it for both. A shared key does every job it is bound to, and its rows say so. '
     + 'Keys used inside windows (Escape, Enter, the arrows and a window\'s own letters) are not listed here.'));
@@ -336,12 +336,12 @@ export function paneControls(body, { render = () => {} } = {}) {
 
     const acts = el('div', 'acts');
     const which = el('button', 'act ctl-which', unsaved.usingPrimary ? gameSettingsText('primary', 'Primary') : gameSettingsText('secondary', 'Secondary'));
-    which.title = 'Which of the two binding sets this page edits';
+    which.title = t('controls.page.whichSet', 'Which of the two binding sets this page edits');
     which.onclick = act(switchDict);
-    const defaults = el('button', 'act ctl-defaults', 'Defaults');
+    const defaults = el('button', 'act ctl-defaults', t('controls.page.defaults', 'Defaults'));
     defaults.onclick = act(() => { prompt = { kind: 'defaults' }; repaint(); });
-    const mmo = el('button', 'act ctl-defaults ctl-mmo', 'MMO layout');
-    mmo.title = 'I inventory, P spellbook, C character sheet - the rest as Daggerfall';
+    const mmo = el('button', 'act ctl-defaults ctl-mmo', t('controls.page.mmoLayout', 'MMO layout'));
+    mmo.title = t('controls.page.mmoTip', 'I inventory, P spellbook, C character sheet - the rest as Daggerfall');
     mmo.onclick = act(() => { prompt = { kind: 'defaults', mmo: true }; repaint(); });
     const cont = el('button', 'act primary ctl-continue', CONFIRM_LABEL);
     cont.onclick = act(applyAndSave);

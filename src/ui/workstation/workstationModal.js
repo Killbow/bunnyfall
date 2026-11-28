@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from '../textManager.js';
 import { drawBench } from '../craftWindow.js';
 import { drawProvPage, setDownProv } from '../provisioning/provPage.js';
 import { profProvider, stationHere, stationsHere } from '../profPages.js';
@@ -113,8 +114,8 @@ function draw() {
   const tops = PANES.map((s) => host.querySelector(s)?.scrollTop ?? 0);
   host.replaceChildren();
   const rerender = () => draw();
-  /** @type {HTMLElement} */ (root.querySelector('.wsm-title')).textContent = kind === 'bench' ? 'The Bench' : 'Provisioning';
-  /** @type {HTMLElement} */ (root.querySelector('.wsm-sub')).textContent = kind === 'bench' ? 'Choose a piece, pick its materials, make it' : 'The pot and the cauldron';
+  /** @type {HTMLElement} */ (root.querySelector('.wsm-title')).textContent = kind === 'bench' ? t('workstation.bench.title', 'The Bench') : t('workstation.prov.title', 'Provisioning');
+  /** @type {HTMLElement} */ (root.querySelector('.wsm-sub')).textContent = kind === 'bench' ? t('workstation.bench.sub', 'Choose a piece, pick its materials, make it') : t('workstation.prov.sub', 'The pot and the cauldron');
   if (kind === 'bench') drawBench(host, rerender, p, stationHere(), () => closeWorkstation(), stationsHere());
   else drawProvPage(host, rerender, p, stationHere(), { go: () => closeWorkstation() });
   dress(host);

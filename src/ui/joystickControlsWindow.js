@@ -16,7 +16,7 @@ import { getBool, getFloat, setValue, saveSettings } from '../platform/settings.
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { MOUSE_PANEL, PANEL_COLOR, KEYBIND_BG, CONTINUE_BG, CONTINUE_RECT, TITLE_Y, ROW_SIZE, ROW_LABEL, ROW_BUTTON, SLIDER_PANEL, CHECK_SIZE, CHECK_TEXT_OFFSET, toNative } from './mouseControlsWindow.js';
-import { localizedText } from './textManager.js';
+import { t, localizedText } from './textManager.js';
 import { gameSettingsText } from './textDatabases.js';
 
 export const JOY_PANEL = MOUSE_PANEL;
@@ -285,7 +285,7 @@ export class JoystickControlsWindow {
       if (thumb) drawRect(renderer, m, px + thumb[0], py + thumb[1], thumb[2], thumb[3], TINT);
       put(indicatorText(s), tx + tw + SLIDER_INDICATOR_OFFSET, ty, WHITE);
     }
-    if (this.capture) put(this.capture.axis ? 'Move an axis...' : 'Press a key...', 4, ph - 12);
+    if (this.capture) put(this.capture.axis ? t('controls.capture.moveAxis', 'Move an axis...') : t('controls.capture.pressKey', 'Press a key...'), 4, ph - 12);
     if (this.top === 'multiple') {
       const said = localizedText('multipleAssignments', MULTIPLE_ASSIGNMENTS);
       const box = layoutMessageBox(font, [said], []);

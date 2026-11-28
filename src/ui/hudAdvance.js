@@ -4,6 +4,7 @@ import { pointsLeft } from '../net/firmament/firmamentLaw.js';
 import { hudRenown } from './hudRenown.js';
 import { bindHudTips, hideHudTip, hudTipShowing } from './hudTip.js';
 import { hudArranging } from './hudLayout.js';
+import { t } from './textManager.js';
 
 export const ASK_EVERY_MS = 15_000;
 
@@ -14,7 +15,7 @@ export function setHudPauseAt(fn) { _pauseAt = typeof fn === 'function' ? fn : n
 
 export const ADV_WORDS = Object.freeze({
   skillTitle: 'Skills ready',
-  skillLine: (n) => `${n === 1 ? 'One skill has' : `${n} skills have`} earned a rise. Rest or travel to raise ${n === 1 ? 'it' : 'them'}.`,
+  skillLine: (n) => t('hud.adv.skillLine', '{n, plural, one {One skill has} other {{n} skills have}} earned a rise. Rest or travel to raise {n, plural, one {it} other {them}}.', { n }),
   starsTitle: 'Firmament stars',
   starsLine: (stars, craft) => {
     const parts = [];

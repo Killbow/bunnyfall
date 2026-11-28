@@ -37,7 +37,7 @@ export function storesHaul(key, qty, { held = null, name = null, sub = null, whe
   return {
     key: `stores\u0002${key}${name ? `\u0002${name}` : ''}`, haul: 'stores', material: key, count: n, name, sub,
     rarity: tierRarity(m?.tier ?? null), image: materialImage(key), held: Number.isSafeInteger(held) ? held : null,
-    where: where === 'Carried' ? 'Carried' : 'Stores',
+    where: where === 'Carried' ? t('haul.where.carried', 'Carried') : t('haul.where.stores', 'Stores'),
     hold: HAUL_HOLD_MS, adds: ['count'], latest: ['held'],
   };
 }
@@ -49,13 +49,13 @@ export function storesHaul(key, qty, { held = null, name = null, sub = null, whe
 export function harvestHauls(d, { name = null, note = null } = {}) {
   if (!d || typeof d !== 'object' || typeof d.material !== 'string') return [];
   const carried = d.carry === true;
-  const where = carried ? 'Carried' : 'Stores';
+  const where = carried ? t('haul.where.carried', 'Carried') : t('haul.where.stores', 'Stores');
   const lost = (k) => (carried && Array.isArray(d.put?.lost) ? d.put.lost.reduce((n, x) => n + (x?.key === k ? Number(x.n) || 0 : 0), 0) : 0);
   const came = (k, n) => Math.max(0, (Number(n) || 0) - lost(k));
   const mainCame = came(d.material, d.qty);
   const main = storesHaul(d.material, mainCame > 0 ? mainCame : d.qty, { held: heldOf(carried ? d.carried : d.store), name, sub: name ? `as ${materialCountLabel(d.material, Number(d.qty) || 1)}` : null, where });
   if (!main) return [];
-  if (mainCame < 1) { main.count = 0; main.sub = 'left where gathered - no room'; }
+  if (mainCame < 1) { main.count = 0; main.sub = t('haul.leftNoRoom', 'left where gathered - no room'); }
   const profession = d.track?.profession ?? null;
   const xp = Math.trunc(Number(d.xp) || 0);
   if (profession && xp > 0) {
@@ -69,7 +69,7 @@ export function harvestHauls(d, { name = null, note = null } = {}) {
   if (d.motherlode) {
     main.key = `lode\u0002${d.node ?? d.material}`;
     main.lode = true;
-    main.head = head ? `Motherlode - ${head}` : 'Motherlode';
+    main.head = head ? t('haul.motherlodeHead', 'Motherlode - {head}', { head }) : t('haul.motherlode', 'Motherlode');
     main.silver = Number.isSafeInteger(d.marks?.struck) && d.marks.struck > 0 ? d.marks.struck : 0;
     main.balance = Number.isSafeInteger(d.marks?.balance) ? d.marks.balance : null;
     main.miners = Number.isSafeInteger(d.lode?.struck) ? `${d.lode.struck} / ${d.lode.strikers ?? 20} miners` : null;
@@ -77,7 +77,7 @@ export function harvestHauls(d, { name = null, note = null } = {}) {
   }
   const out = /** @type {any[]} */ ([main]);
   if (!d.motherlode) { const f = findHaul(d.marks, 'gather'); if (f) out.push(f); }
-  if (d.gem) { const g = storesHaul(d.gem, came(d.gem, 1), { held: heldOf(carried ? d.gemCarried : d.gemStore), sub: material(d.gem)?.family === 'gems' ? 'a gem' : null, where }); if (g) out.push(g); }
+  if (d.gem) { const g = storesHaul(d.gem, came(d.gem, 1), { held: heldOf(carried ? d.gemCarried : d.gemStore), sub: material(d.gem)?.family === 'gems' ? t('haul.gemSub', 'a gem') : null, where }); if (g) out.push(g); }
   if (d.extra) { const x = storesHaul(d.extra, came(d.extra, Number(d.extraQty) || 1), { held: heldOf(carried ? d.extraCarried : d.extraStore), where }); if (x) out.push(x); }
   return out;
 }
@@ -126,11 +126,11 @@ export function claimHauls(data, kind = 'gate') {
   if (strike) out.push(strike);
   const deed = data.deed;
   if (deed && Number.isSafeInteger(deed.struck) && deed.struck > 0) {
-    out.push({ key: `deed\u0002${deed.guild?.name ?? ''}`, haul: 'silver', tone: 'treasury', count: deed.struck, source: `Guild deed: to ${deed.guild?.name ?? 'your guild'}`, hold: HAUL_HOLD_MS, adds: ['count'] });
+    out.push({ key: `deed\u0002${deed.guild?.name ?? ''}`, haul: 'silver', tone: 'treasury', count: deed.struck, source: `Guild deed: to ${deed.guild?.name ?? t('haul.yourGuild', 'your guild')}`, hold: HAUL_HOLD_MS, adds: ['count'] });
   }
   for (const c of Array.isArray(data.contracts) ? data.contracts : []) {
     if (!c || !Number.isSafeInteger(c.pay) || c.pay <= 0) continue;
-    const tag = c.guild?.tag ? `[${c.guild.tag}]` : (c.guild?.name ?? 'a guild');
+    const tag = c.guild?.tag ? `[${c.guild.tag}]` : (c.guild?.name ?? t('haul.aGuild', 'a guild'));
     out.push({ key: `contract\u0002${c.contract ?? tag}`, haul: 'silver', count: c.pay, source: `Contract${c.tax > 0 ? ` (${num(c.tax)} tax)` : ''} - ${tag}`, hold: HAUL_HOLD_MS, adds: ['count'] });
   }
   return out;
@@ -148,7 +148,7 @@ export function haulWords(l) {
   const name = l.name ?? materialCountLabel(l.material, l.count);
   const row = l.xp > 0 ? { text: `+${num(l.xp)} ${professionName(l.profession)} XP`, fill: Math.max(0, Math.min(1, Number(l.progress) || 0)), end: l.rank ? `${l.rank}` : '' } : null;
   return {
-    head: l.head ?? '', plus: `+${num(l.count)}`, name, sub: l.sub ?? '', tag: Number.isSafeInteger(l.held) ? `${l.where ?? 'Stores'} ${num(l.held)}` : (l.where ?? 'Stores'), end: '', row,
+    head: l.head ?? '', plus: `+${num(l.count)}`, name, sub: l.sub ?? '', tag: Number.isSafeInteger(l.held) ? `${l.where ?? t('haul.where.stores', 'Stores')} ${num(l.held)}` : (l.where ?? t('haul.where.stores', 'Stores')), end: '', row,
     lode: l.lode ? { silver: l.silver > 0 ? `+${num(l.silver)} Imperial Argents` : '', held: l.silver > 0 && Number.isSafeInteger(l.balance) ? `you hold ${num(l.balance)}` : '', miners: l.miners ?? '' } : null,
   };
 }

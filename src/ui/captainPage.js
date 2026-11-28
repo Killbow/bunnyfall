@@ -13,16 +13,16 @@ export function perkWords(p) {
   const out = [];
   if (p.yard) out.push(`the shipwright's repairs and powder ${pc(p.yard)} off`);
   if (p.pay || p.offers) out.push(`the harbor board pays ${pc(p.pay)} more${p.offers ? `, ${p.offers} more ${p.offers === 1 ? 'offer' : 'offers'} a day` : ''}`);
-  if (p.marque) out.push('a letter of marque');
-  if (p.admiralty) out.push('the Admiralty\'s Carrack');
-  if (p.seasoned) out.push('seasoned hands hired');
-  if (p.relief) out.push('its navy always answers you');
+  if (p.marque) out.push(t('captain.page.perkMarque', 'a letter of marque'));
+  if (p.admiralty) out.push(t('captain.page.perkAdmiralty', 'the Admiralty\'s Carrack'));
+  if (p.seasoned) out.push(t('captain.page.perkSeasoned', 'seasoned hands hired'));
+  if (p.relief) out.push(t('captain.page.perkRelief', 'its navy always answers you'));
   return out.join(' - ');
 }
 export function standingMeter(standing, rank) {
   const floor = Number.isFinite(rank.at) ? rank.at : Math.min(0, standing);
   const next = CROWN_RANKS[rank.rank + 1];
-  return next ? { now: Math.max(0, standing - floor), max: next.at - floor, label: `${nextRankOf(standing)?.wanting ?? 0} to ${next.title}` } : { now: 1, max: 1, label: 'The highest rank' };
+  return next ? { now: Math.max(0, standing - floor), max: next.at - floor, label: `${nextRankOf(standing)?.wanting ?? 0} to ${next.title}` } : { now: 1, max: 1, label: t('captain.page.highest', 'The highest rank') };
 }
 
 export function levelMeter(stars) {
@@ -35,8 +35,8 @@ export function levelMeter(stars) {
 export function drawCaptainPage(detail, rerender, { el, divider, meter = null, door = null, growth = null } = /** @type {any} */ ({})) {
   ensureHoldingsStyle();
   const m = holdingsProvider()?.captain?.model?.() ?? null;
-  detail.append(divider('Captain'));
-  if (!m) { detail.append(el('p', 'px-note', 'Your standing at sea is shown once you are in the game.')); return; }
+  detail.append(divider(t('captain.page.captain', 'Captain')));
+  if (!m) { detail.append(el('p', 'px-note', t('captain.page.notInGame', 'Your standing at sea is shown once you are in the game.'))); return; }
   if (m.stars) {
     const s = m.stars;
     const card = el('div', 'hld-refit');
@@ -58,7 +58,7 @@ export function drawCaptainPage(detail, rerender, { el, divider, meter = null, d
     }
     detail.append(card);
   }
-  detail.append(el('p', 'px-note', 'The Bay\'s three crowns rank you by your deeds at sea. Defeating pirates in their waters and finishing their harbor contracts raises your rank. Piracy against their ships lowers it. Each rank brings favors in that crown\'s harbors.'));
+  detail.append(el('p', 'px-note', t('captain.page.crowns', 'The Bay\'s three crowns rank you by your deeds at sea. Defeating pirates in their waters and finishing their harbor contracts raises your rank. Piracy against their ships lowers it. Each rank brings favors in that crown\'s harbors.')));
   const list = el('div', 'hld-list');
   for (const c of m.crowns ?? []) {
     const row = el('div', 'hld-refit');
@@ -68,10 +68,10 @@ export function drawCaptainPage(detail, rerender, { el, divider, meter = null, d
     row.append(head);
     row.append(el('span', 'hld-sub', `${c.ruler}'s waters - standing ${c.standing}`));
     const mtr = standingMeter(c.standing, c.rank);
-    row.append(holdingMeter(el, meter, 'Rank', mtr.now, mtr.max, 'verdigris'));
+    row.append(holdingMeter(el, meter, t('captain.page.rank', 'Rank'), mtr.now, mtr.max, 'verdigris'));
     row.append(el('span', 'hld-sub', mtr.label));
     const words = perkWords(c.perks);
-    if (refused) row.append(el('span', 'hld-why', 'Your notoriety in these waters is too high for any favors in its harbors.'));
+    if (refused) row.append(el('span', 'hld-why', t('captain.page.refused', 'Your notoriety in these waters is too high for any favors in its harbors.')));
     else if (words) row.append(el('span', 'hld-sub', `In its harbors: ${words}.`));
     list.append(row);
   }
@@ -101,7 +101,7 @@ export function drawCaptainPage(detail, rerender, { el, divider, meter = null, d
     }
     detail.append(ch);
   }
-  detail.append(divider('The log'));
+  detail.append(divider(t('captain.page.log', 'The log')));
   const log = el('div', 'hld-list');
   for (const [label, value] of m.log ?? []) {
     const r = el('div', 'hld-log');

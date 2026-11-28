@@ -3,6 +3,7 @@ import { staffVanish } from '../net/accountClient.js';
 import { hudArranging } from './hudLayout.js';
 import { pauseFlowShowing } from './pauseDoor.js';
 import { loadingHeld } from './loadingScreen.js';
+import { t } from './textManager.js';
 
 const TAB_ID = 'bf-staff-tab', WIN_ID = 'bf-staff-dock', PLACE_KEY = 'bunnyfall.staffDock.place';
 const ASK_EVERY_MS = 60_000;
@@ -75,15 +76,15 @@ export function createStaffDock({ io, ready = () => true, win = globalThis.windo
     const w = Math.min(p?.w ?? 820, W - 20), h = Math.min(p?.h ?? 600, H - 20);
     Object.assign(box.style, { width: `${w}px`, height: `${h}px`, left: `${Math.max(0, Math.min(p?.x ?? (W - w) / 2, W - 120))}px`, top: `${Math.max(0, Math.min(p?.y ?? 40, H - 40))}px` });
     const bar = document.createElement('div'); bar.className = 'bar';
-    const title = document.createElement('span'); title.textContent = 'Staff panel';
-    const pop = document.createElement('button'); pop.type = 'button'; pop.textContent = 'Own window'; pop.title = 'Open the staff page in its own window (Follow and the live map stay with this one)';
+    const title = document.createElement('span'); title.textContent = t('staff.dock.title', 'Staff panel');
+    const pop = document.createElement('button'); pop.type = 'button'; pop.textContent = t('staff.dock.popOut', 'Own window'); pop.title = t('staff.dock.popOutTip', 'Open the staff page in its own window (Follow and the live map stay with this one)');
     pop.onclick = () => win.open(staffPageUrl(win.location, false), '_blank');
-    const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close';
+    const close = document.createElement('button'); close.type = 'button'; close.textContent = t('staff.dock.close', 'Close');
     close.onclick = () => show(false);
     bar.append(title, pop, close);
     frame = document.createElement('iframe');
     frame.src = staffPageUrl(win.location);
-    frame.title = 'Staff panel';
+    frame.title = t('staff.dock.title', 'Staff panel');
     box.append(bar, frame);
     shield(box);
     bar.addEventListener('pointerdown', (e) => {
@@ -115,8 +116,8 @@ export function createStaffDock({ io, ready = () => true, win = globalThis.windo
       style();
       tab = document.createElement('button');
       tab.id = TAB_ID; tab.setAttribute('type', 'button'); tab.textContent = 'ST';
-      tab.title = 'Staff panel';
-      tab.setAttribute('aria-label', 'Open the staff panel');
+      tab.title = t('staff.dock.title', 'Staff panel');
+      tab.setAttribute('aria-label', t('staff.dock.openAria', 'Open the staff panel'));
       shield(tab);
       tab.addEventListener('click', (e) => { e.preventDefault(); if (hudArranging()) return; e.stopPropagation(); show(!open); });
       document.body.append(tab);

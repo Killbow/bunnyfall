@@ -7,6 +7,7 @@ import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
 import { liveBundles, canEndBundle, endBundle, endedSpellText } from '../magic/mysticism.js'; import { shownSpellName } from '../items/loot.js';
 import { hudText } from './notify.js';
+import { t } from './textManager.js';
 import { cursorActive } from '../player/pointerLock.js';
 import { overlayOpen } from './enhancedOverlays.js';
 import { getPref } from './uiPrefs.js';
@@ -489,19 +490,19 @@ function build(doc) {
   const breathTrack = el('div', 'hud-track');
   const breathFill = el('i', 'hud-fill');
   breathTrack.append(breathFill);
-  breath.append(el('span', 'hud-breathlabel', 'Breath'), breathTrack);
+  breath.append(el('span', 'hud-breathlabel', t('hud.vitals.breath', 'Breath')), breathTrack);
   bottom.append(breath);
   const grip = el('div', 'hud-breath hud-grip');
   const gripTrack = el('div', 'hud-track');
   const gripFill = el('i', 'hud-fill');
-  const gripLabel = el('span', 'hud-breathlabel', 'Grip');
+  const gripLabel = el('span', 'hud-breathlabel', t('hud.vitals.grip', 'Grip'));
   gripTrack.append(gripFill);
   grip.append(gripLabel, gripTrack);
   bottom.append(grip);
   const vitaeBar = el('div', 'hud-breath hud-vitae');
   const vitaeTrack = el('div', 'hud-track');
   const vitaeFill = el('i', 'hud-fill');
-  const vitaeLabel = el('span', 'hud-breathlabel', 'Vitae');
+  const vitaeLabel = el('span', 'hud-breathlabel', t('hud.vitals.vitae', 'Vitae'));
   vitaeTrack.style.width = 'min(220px, 26vw)';
   vitaeFill.style.background = 'linear-gradient(180deg, #e0303f, #7a0d18)';
   vitaeTrack.append(vitaeFill);
@@ -533,7 +534,7 @@ function build(doc) {
   const renownNum = el('span', 'hud-renownnum');
   renownTrack.append(renownFill, renownGhost, renownNum);
   renown.append(renownBox, renownTrack);
-  const adv = bindAdvanceTiles({ skill: advTile('hud-adv-skill', 'skillup', 'Skills ready'), firm: advTile('hud-adv-firm', 'firmstar', 'Firmament stars') });
+  const adv = bindAdvanceTiles({ skill: advTile('hud-adv-skill', 'skillup', t('hud.adv.skillsReady', 'Skills ready')), firm: advTile('hud-adv-firm', 'firmstar', t('hud.adv.firmamentStars', 'Firmament stars')) });
   renown.append(adv.skill.cell, adv.firm.cell);
   bottom.append(renown);
   root.append(bottom);
@@ -1206,7 +1207,7 @@ function drawSpellChip(view, tag) {
   chip.chip.classList.toggle('qspell-empty', !sp);
   if (!sp) {
     chip.chip.classList.remove('readied', 'ghost', 'cycling');
-    chip.name.textContent = 'No spell';
+    chip.name.textContent = t('hud.quick.noSpell', 'No spell');
     quickTag(chip, 'spellcap', tag);
     return;
   }

@@ -5,6 +5,7 @@ import { hallOfRecordsChapters, hallOfRecordsTitle, HALL_OF_RECORDS_EMPTY, chron
 import { heraldryOf, heraldryText } from '../net/heraldryLaw.js';
 import { chapterChronicleLine } from '../net/npcChapterLaw.js';
 import { REGION_NAMES } from '../formats/mapsTables.js';
+import { t } from './textManager.js';
 
 export const HALL_OF_RECORDS_AUTHOR = 'the Chronicle of the Seats';
 const TITLE_FONT = 5;
@@ -36,7 +37,7 @@ export function hallOfRecordsTokens(seat, rows, zero = null, armsOf = null, chap
   return out;
 }
 
-export const hallOfRecordsChaptersTitle = (/** @type {any} */ seat) => `The Chapters of ${REGION_NAMES[seat?.region] ?? 'the Region'}`;
+export const hallOfRecordsChaptersTitle = (/** @type {any} */ seat) => `The Chapters of ${REGION_NAMES[seat?.region] ?? t('hall.chapters.regionFallback', 'the Region')}`;
 export function hallOfRecordsChapterLines(/** @type {any} */ chapters) {
   if (!Array.isArray(chapters?.rows)) return [];
   return chapters.rows.map((/** @type {any} */ r) => chapterChronicleLine(r, chapters.zero ?? null)).filter(Boolean);

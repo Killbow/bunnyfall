@@ -41,7 +41,7 @@ import { registerCommand, consoleLog, HELP_COMMAND } from './consoleCommands.js'
 import { travelMapFilters, freshTravelMapFilters, travelMapPopUpState, setTravelMapPopUpState, travelMapSaveData, restoreTravelMapSaveData, travelMapMarkedMapId, setTravelMapMarkedMapId } from '../travel/travelMapState.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
-import { localizedText, formatText, getLocalizedLocationName, getLocalizedRegionName } from './textManager.js';
+import { t, localizedText, formatText, getLocalizedLocationName, getLocalizedRegionName } from './textManager.js';
 import { IT_POPUP, IT_TEXT, itMapRefusal, itMapPaths, carriageLocationLarge, seafarerLocationLarge, seafarerDiscovered } from '../travel/immersiveTravel.js';
 
 export const BETONY_INDEX = 19;
@@ -560,7 +560,7 @@ export class TravelMapWindow {
     this._mineMarks = this.deps.mines?.();
     const minePx = packRGBA(...MINE_MARK_RGB, 255);
     for (const { x, y } of this._mineMarks ?? []) plot(x - originX, y - originY, minePx);
-    const eds = readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, 'Elite dungeon', 64);
+    const eds = readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, t('travel.legend.eliteDungeon', 'Elite dungeon'), 64);
     this._edKey = bountyMarksKey(eds);
     if (eds.length) {
       const edPx = packRGBA(ED_TRAVEL_RGB[0], ED_TRAVEL_RGB[1], ED_TRAVEL_RGB[2], 255);
@@ -641,7 +641,7 @@ export class TravelMapWindow {
       && bountyMarksKey(readBountyMarks(this.deps.lodes, { width: MAP_WIDTH, height: MAP_HEIGHT }, LODE_LEGEND_TEXT)) === (this._lodesKey ?? '')
       && this.deps.mines?.() === this._mineMarks
       && bountyMarksKey(readBountyMarks(this.deps.pois, { width: MAP_WIDTH, height: MAP_HEIGHT }, poiLegendText(), POI_MARKS_MAX)) === (this._poisKey ?? '')
-      && bountyMarksKey(readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, 'Elite dungeon', 64)) === (this._edKey ?? '')
+      && bountyMarksKey(readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, t('travel.legend.eliteDungeon', 'Elite dungeon'), 64)) === (this._edKey ?? '')
       && bountyMarksKey(readBountyMarks(this.deps.revenants, { width: MAP_WIDTH, height: MAP_HEIGHT }, REVENANT_LEGEND_TEXT)) === (this._revenantsKey ?? '')
       && vendorMarkKey(readVendorMark(this.deps.vendor, { width: MAP_WIDTH, height: MAP_HEIGHT })) === (this._vendorKey ?? '')) return false;
     this._updateMapLocationDotsTexture();
@@ -1560,7 +1560,7 @@ export class TravelMapWindow {
     const x = 4, y = REGION_PANEL_OFFSET + 112, w = 118, rowH = 9;
     drawRect(renderer, m, x, y, w, 8 + rowH * WILD_RINGS + 2, [0.04, 0.03, 0.03, 0.82]);
     drawRect(renderer, m, x, y, w, 1, [0.72, 0.17, 0.1, 1]);
-    shadowText(renderer, font, 'OPEN PVP: LOOT BY RING', m, x + 3, y + 2, { color: [0.95, 0.42, 0.3, 1] });
+    shadowText(renderer, font, t('travel.wild.title', 'OPEN PVP: LOOT BY RING'), m, x + 3, y + 2, { color: [0.95, 0.42, 0.3, 1] });
     for (let r = 1; r <= WILD_RINGS; r++) {
       const ry = y + 2 + rowH * r;
       const f = RING_INK[r - 1].fill;

@@ -12,6 +12,7 @@ import { virtualRows } from './virtualRows.js';
 import { TABS, tabAccepts } from './nativeInventory.js';
 import { TRADE_ITEMS_MAX } from '../net/wire.js';
 import { TRADE_RANGE_M } from '../net/tradeSession.js';
+import { t } from './textManager.js';
 
 const TAB_LABEL = Object.freeze({ weapons: 'Weapons & Armor', magic: 'Magic Items', clothing: 'Clothing & Misc', ingredients: 'Ingredients' });
 const STYLE_ID = 'dagger-ptrade-style';
@@ -122,7 +123,7 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
     return b;
   };
 
-  const lockMark = (on, label) => el('span', `lockmark${on ? ' on' : ''}`, `${label}${on ? ' - locked' : ''}`);
+  const lockMark = (on, label) => el('span', `lockmark${on ? ' on' : ''}`, `${label}${on ? t('trade.player.lockedSuffix', ' - locked') : ''}`);
 
   const packCol = () => {
     const col = el('section', 'packcol');
@@ -134,7 +135,7 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
     const staged = stagedSet();
     const worn = (it) => it.equipSlot != null;
     const items = (deps.items() ?? []).filter((it) => !worn(it) && !staged.has(it) && tabAccepts(it, tab));
-    if (!items.length) list.append(el('p', 'packempty', 'Nothing here fits this page.'));
+    if (!items.length) list.append(el('p', 'packempty', t('trade.player.nothingFits', 'Nothing here fits this page.')));
     else fill(list, items, (it) => row(it, 'pack'), 'pack');
     return col;
   };
@@ -142,12 +143,12 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
   const offerCol = () => {
     const col = el('section', 'packcol packremote');
     const head = el('div', 'remotehead'); const who = el('div', 'remotewho');
-    who.append(el('h3', null, 'Your offer'), el('p', 'meta', `${entries().length} item${entries().length === 1 ? '' : 's'}`));
+    who.append(el('h3', null, t('trade.player.yourOffer', 'Your offer')), el('p', 'meta', `${entries().length} item${entries().length === 1 ? '' : 's'}`));
     head.append(who, lockMark(session.myLock, 'You'));
     col.append(head);
     const list = el('div', 'remotelist');
     col.append(list);
-    if (!entries().length) list.append(el('p', 'packempty', 'Double-click an item to offer it.'));
+    if (!entries().length) list.append(el('p', 'packempty', t('trade.player.offerHint', 'Double-click an item to offer it.')));
     else fill(list, entries(), (e) => row(e.item, 'offer', e.count), 'offer');
     const gold = el('div', 'goldbox');
     const input = el('input'); input.type = 'number'; input.min = '0'; input.max = String(deps.gold()); input.value = String(session.mine.gold);
@@ -155,7 +156,7 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
     const commit = () => { input.blur(); const v = Math.max(0, Math.floor(Number(input.value) || 0)); if (v !== session.mine.gold) applyOffer(entries(), v); };
     input.onchange = commit;
     input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
-    gold.append(el('span', 'meta', 'Gold'), input, el('span', 'meta', `of ${deps.gold()}`));
+    gold.append(el('span', 'meta', t('trade.player.gold', 'Gold')), input, el('span', 'meta', `of ${deps.gold()}`));
     col.append(gold);
     return col;
   };
@@ -169,7 +170,7 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
     col.append(head);
     const list = el('div', 'remotelist');
     col.append(list);
-    if (!n) list.append(el('p', 'packempty', 'Nothing offered yet.'));
+    if (!n) list.append(el('p', 'packempty', t('trade.player.nothingOffered', 'Nothing offered yet.')));
     else fill(list, session.theirs.items, (it) => row(it, 'theirs'), 'theirs');
     col.append(el('div', 'goldbox', `Gold: ${session.theirs.gold}`));
     return col;
@@ -201,32 +202,32 @@ export function mountEnhancedPlayerTrade(hostEl, { session, deps }) {
     if (selected.side === 'pack' && session.phase === 'open' && !session.myConfirm) {
       let qty = null;
       if (stack > 1) { qty = el('input'); qty.type = 'number'; qty.min = '1'; qty.max = String(stack); qty.value = String(stack); qty.style.width = '64px'; bar.append(qty); }
-      const b = el('button', 'act primary', 'Offer'); b.onclick = () => { const it = selected.item; selected = null; stage(it, qty ? Math.min(stack, Math.max(1, Math.floor(Number(qty.value) || 1))) : null); }; bar.append(b);
+      const b = el('button', 'act primary', t('trade.player.offer', 'Offer')); b.onclick = () => { const it = selected.item; selected = null; stage(it, qty ? Math.min(stack, Math.max(1, Math.floor(Number(qty.value) || 1))) : null); }; bar.append(b);
     } else if (selected.side === 'offer' && session.phase === 'open' && !session.myConfirm) {
-      const b = el('button', 'act', 'Remove'); b.onclick = () => { const it = selected.item; selected = null; unstage(it); }; bar.append(b);
+      const b = el('button', 'act', t('trade.player.remove', 'Remove')); b.onclick = () => { const it = selected.item; selected = null; unstage(it); }; bar.append(b);
     }
-    const c = el('button', 'act', 'Close'); c.onclick = () => { selected = null; render(); }; bar.append(c);
+    const c = el('button', 'act', t('trade.player.close', 'Close')); c.onclick = () => { selected = null; render(); }; bar.append(c);
     return bar;
   };
 
   const footer = () => {
     const bar = el('div', 'remoteacts trade-footer');
-    const status = session.phase === 'committing' ? 'Exchanging goods...'
+    const status = session.phase === 'committing' ? t('trade.player.exchanging', 'Exchanging goods...')
       : session.phase === 'done' || session.phase === 'cancelled' ? (session.lastMessage || '')
         : session.withdrawing ? `Canceling. Waiting for ${session.peerName} to answer...`
-        : session.bothLocked ? 'Both locked. Press Confirm to finish, or change your offer to reopen.'
+        : session.bothLocked ? t('trade.player.bothLocked', 'Both locked. Press Confirm to finish, or change your offer to reopen.')
           : session.myLock ? `Locked. Waiting for ${session.peerName} to lock...`
             : `Any change to either offer unlocks both sides. Stay within ${TRADE_RANGE_M} m of ${session.peerName}.`;
     bar.append(el('p', 'ptrade-note', note || status));
     const open = session.phase === 'open';
-    const cancel = el('button', 'act', open ? 'Cancel trade' : 'Close');
+    const cancel = el('button', 'act', open ? t('trade.player.cancelTrade', 'Cancel trade') : t('trade.player.close', 'Close'));
     cancel.disabled = session.phase === 'committing' || session.withdrawing;
     cancel.onclick = () => (open ? session.cancel() : deps.onExit());
     bar.append(cancel);
-    const lock = el('button', 'act', session.myLock ? 'Unlock' : 'Lock');
+    const lock = el('button', 'act', session.myLock ? t('trade.player.unlock', 'Unlock') : t('trade.player.lock', 'Lock'));
     lock.disabled = !open || session.myConfirm || (!session.myLock && !session.hasContent);
     lock.onclick = () => { const r = acting(() => (session.myLock ? session.unlock() : session.lock())); say(r.ok ? '' : (r.why ?? '')); render(); };
-    const confirm = el('button', 'act primary', session.myConfirm ? 'Confirmed' : 'Confirm');
+    const confirm = el('button', 'act primary', session.myConfirm ? t('trade.player.confirmed', 'Confirmed') : t('trade.player.confirm', 'Confirm'));
     confirm.disabled = !open || !session.bothLocked || session.myConfirm;
     confirm.onclick = () => { const r = acting(() => session.confirm()); say(r.ok ? '' : (r.why ?? '')); render(); };
     bar.append(lock, confirm);

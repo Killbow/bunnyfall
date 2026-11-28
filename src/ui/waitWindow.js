@@ -1,11 +1,12 @@
 import { nativeMetrics } from './nativePanel.js';
+import { t } from './textManager.js';
 import { layoutMessageBox, drawMessageBox } from './messageBox.js';
 import { noticeFrame, noticeRelease } from './enhancedNotice.js';
 
 export const BUSY_DOTS = 12;
 
 export class WaitWindow {
-  constructor({ busy = 'Time passes...', seconds = 4, onClosed = null, interruptWhen = null } = {}) {
+  constructor({ busy = t('wait.timePasses', 'Time passes...'), seconds = 4, onClosed = null, interruptWhen = null } = {}) {
     this.done = false;
     this.seconds = Math.max(0.01, seconds);
     this.busy = busy;

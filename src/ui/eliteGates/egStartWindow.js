@@ -2,6 +2,7 @@
 import { EG_TEXT, EG_BANDS, EG_DECREES, egBandOfHall, egStartHall } from '../../net/eliteGates/egLaw.js';
 import { egMayStart, egWagerOf, egWagerTakes, EG_WAGER_MAX } from '../../net/eliteGates/egStartLaw.js';
 import { EG_BOARD_TEXT } from './egBoardWindow.js';
+import { t } from '../textManager.js';
 
 export const EG_START_TICK = '+';
 export const EG_START_CROSS = 'x';
@@ -25,7 +26,7 @@ export function egStartRows({ keys, me, members, starts, rehearsal = false, ques
     for (const ew of mine.includes(0) ? mine : [...mine, 0]) {
       const can = party.map((m) => Array.isArray(starts?.[m.sub]) && egMayStart(starts[m.sub], ew));
       const marks = party.length > 1 ? ` [${can.map((c) => (c ? EG_START_TICK : EG_START_CROSS)).join('')}]` : '';
-      rows.push({ kind: 'start', label: `${egStartName(ew)}${marks}`, ew, missing: party.filter((_, i) => !can[i]).map((m) => m.name || 'a companion') });
+      rows.push({ kind: 'start', label: `${egStartName(ew)}${marks}`, ew, missing: party.filter((_, i) => !can[i]).map((m) => m.name || t('egStart.companion', 'a companion')) });
     }
     rows.push({ kind: 'wager', label: EG_TEXT.wager(wager.map((id) => EG_DECREES[id]?.name).filter(Boolean).join(', ')) });
   }

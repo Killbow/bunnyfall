@@ -1,6 +1,7 @@
 import { isTextEntryTarget } from './input.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { noteFirstUse } from './tutorials.js';
+import { t } from './textManager.js';
 
 export const SOCIAL_MENU_STYLE_ID = 'dagger-peermenu-style';
 
@@ -39,14 +40,14 @@ export function injectSocialMenuStyle(doc = document) {
 
 export function socialMenuRows({ peerId, canFriend = false, canInvite = false, whyNotFriend = null, whyNotInvite = null, canTrade, whyNotTrade = null, tradeLabel = null, canInspect, canReadPage, duelRow = null, canDeclineDuel = false, canEmote = false } = {}) {
   const rows = [
-    { key: 'friend', label: 'Add friend', enabled: !!canFriend, why: canFriend ? null : (whyNotFriend ?? null), act: { k: 'friend.request', peer: peerId } },
-    { key: 'invite', label: 'Invite to party', enabled: !!canInvite, why: canInvite ? null : (whyNotInvite ?? null), act: { k: 'party.invite', peer: peerId } },
+    { key: 'friend', label: t('social.menu.addFriend', 'Add friend'), enabled: !!canFriend, why: canFriend ? null : (whyNotFriend ?? null), act: { k: 'friend.request', peer: peerId } },
+    { key: 'invite', label: t('social.menu.inviteParty', 'Invite to party'), enabled: !!canInvite, why: canInvite ? null : (whyNotInvite ?? null), act: { k: 'party.invite', peer: peerId } },
   ];
-  if (canReadPage) rows.unshift({ key: 'page', label: 'Read their page', enabled: true, why: null, act: { k: 'page.read', peer: peerId } });
+  if (canReadPage) rows.unshift({ key: 'page', label: t('social.menu.readPage', 'Read their page'), enabled: true, why: null, act: { k: 'page.read', peer: peerId } });
   if (canInspect !== undefined) rows.unshift({ key: 'inspect', label: 'Inspect', enabled: !!canInspect, why: null, act: { k: 'profile.inspect', peer: peerId } });
-  if (canTrade !== undefined) rows.push({ key: 'trade', label: tradeLabel || 'Trade', enabled: !!canTrade, why: canTrade ? null : (whyNotTrade ?? null), act: { k: 'trade.request', peer: peerId } });
+  if (canTrade !== undefined) rows.push({ key: 'trade', label: tradeLabel || t('social.menu.trade', 'Trade'), enabled: !!canTrade, why: canTrade ? null : (whyNotTrade ?? null), act: { k: 'trade.request', peer: peerId } });
   if (duelRow && typeof duelRow.label === 'string' && typeof duelRow.k === 'string') rows.push({ key: 'duel', label: duelRow.label, enabled: !!duelRow.enabled, why: duelRow.enabled ? null : (duelRow.why ?? null), act: { k: duelRow.k, peer: peerId } });
-  if (canDeclineDuel) rows.push({ key: 'duel-decline', label: 'Decline duel', enabled: true, why: null, act: { k: 'duel.decline', peer: peerId } });
+  if (canDeclineDuel) rows.push({ key: 'duel-decline', label: t('social.menu.declineDuel', 'Decline duel'), enabled: true, why: null, act: { k: 'duel.decline', peer: peerId } });
   if (canEmote) rows.unshift({ key: 'emotes', label: 'Emotes', enabled: true, why: null, act: { k: 'emote.wheel', peer: peerId } });
   rows.push({ key: 'cancel', label: 'Cancel', enabled: true, why: null, act: null });
   return rows;
@@ -64,7 +65,7 @@ export function plaqueRowFor(id, peerId, acts) {
   if (!peerId || !acts) return null;
   const r = socialMenuRows({ peerId, ...acts }).find((x) => x.key === id && x.act);
   if (!r) return null;
-  return r.enabled ? { act: r.act, refusal: null } : { act: null, refusal: `${r.label}: ${r.why || 'not now'}.` };
+  return r.enabled ? { act: r.act, refusal: null } : { act: null, refusal: `${r.label}: ${r.why || t('social.menu.notNow', 'not now')}.` };
 }
 
 export function createSocialMenu({ onAct = null, canOpen = () => true, onOpen = null, onClose = null, above = () => false, doc = document, win = globalThis } = {}) {
@@ -87,7 +88,7 @@ export function createSocialMenu({ onAct = null, canOpen = () => true, onOpen = 
   let shown = null;
 
   const paint = (name, rows) => {
-    nameNode.textContent = name || 'Someone';
+    nameNode.textContent = name || t('social.menu.someone', 'Someone');
     card.replaceChildren(nameNode);
     for (const row of rows) {
       const b = el('button', `dfpeer-btn${row.key === 'cancel' ? ' cancel' : ''}`);

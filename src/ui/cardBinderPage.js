@@ -4,7 +4,7 @@ import { deckValid, ILIAC_DECK_SIZE, ILIAC_COPIES_MAX, ILIAC_LEGENDARY_COPIES_MA
 import { paintIliacCard, paintIliacBack, ILIAC_CARD_ASPECT } from '../render/iliacCardFaces.js';
 import { binderOf, binderDecks, collectionOf, deckHeldRefusal, setBinderDeck, dropBinderDeck, DECK_NAME_MAX, BINDER_DECKS_MAX } from '../cards/iliacItems.js';
 import { cardRules, cardFlavor } from '../cards/iliacCardWords.js';
-import { textRevision } from './textManager.js';
+import { t, textRevision } from './textManager.js';
 
 export const CARD_BINDER_STYLE_ID = 'card-binder-page-css';
 export const CARD_KIND_FILTERS = Object.freeze([['all', 'All'], ['unit', 'Units'], ['spell', 'Spells'], ['prince', 'Princes']]);
@@ -108,7 +108,7 @@ export function drawCardsPart(detail, rerender, kit) {
   const { el, divider } = kit;
   const items = kit.player?.items ?? [];
   const binder = binderOf(items);
-  if (!binder) { detail.append(el('p', 'px-note', 'You are not carrying a Card Binder.')); return; }
+  if (!binder) { detail.append(el('p', 'px-note', t('cards.binder.none', 'You are not carrying a Card Binder.'))); return; }
   const have = collectionOf(items);
   const all = deckCards();
   const known = all.filter((c) => have.has(c.id));
@@ -165,7 +165,7 @@ function pressCard(/** @type {string} */ id, /** @type {number} */ held, rerende
     if (!held) _said = `Your binder holds no ${c.name}.`;
     else if (_editing.cards.length >= ILIAC_DECK_SIZE) _said = `The deck is full (${ILIAC_DECK_SIZE} cards). Take one out first.`;
     else if (inDeck >= cap) _said = cap === 1 ? `A deck can hold only one ${c.name} because it is Legendary or rarer.` : `A deck holds at most ${cap} of one card.`;
-    else if (inDeck >= held) _said = `Your binder's ${copies(held, c.name)} ${held === 1 ? 'is' : 'are all'} in this deck.`;
+    else if (inDeck >= held) _said = `Your binder's ${copies(held, c.name)} ${held === 1 ? t('cards.binder.is', 'is') : t('cards.binder.areAll', 'are all')} in this deck.`;
     else { _editing.cards = [..._editing.cards, id]; _said = `${c.name} added to the deck (${_editing.cards.length} of ${ILIAC_DECK_SIZE}).`; }
   } else if (c) _said = held ? `You hold ${copies(held, c.name)}.` : `You hold no ${c.name} yet.`;
   rerender();
@@ -179,12 +179,12 @@ function drawDecks(detail, rerender, el, divider, items, binder) {
     const row = el('div', 'binder-deck');
     row.dataset.deck = String(i);
     const why = deckRefusal(d.cards, items);
-    row.append(el('span', 'nm', d.name), el('span', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? 'This deck cannot be played.' : `${d.cards.length} cards - ready`));
-    const edit = el('button', 'act', 'Edit');
+    row.append(el('span', 'nm', d.name), el('span', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? t('cards.binder.noPlay', 'This deck cannot be played.') : t('cards.binder.ready', '{n} cards - ready', { n: d.cards.length })));
+    const edit = el('button', 'act', t('cards.binder.edit', 'Edit'));
     edit.type = 'button';
     edit.setAttribute('data-focus', `binder-deck-edit-${i}`);
     edit.onclick = () => { _editing = { i, name: d.name, cards: d.cards.slice() }; _said = null; _dropArmed = null; _picked = null; rerender(); };
-    const drop = el('button', 'act', _dropArmed === i ? 'Delete it' : 'Delete');
+    const drop = el('button', 'act', _dropArmed === i ? t('cards.binder.deleteIt', 'Delete it') : t('cards.binder.delete', 'Delete'));
     drop.type = 'button';
     drop.setAttribute('data-focus', `binder-deck-drop-${i}`);
     drop.onclick = () => {
@@ -196,10 +196,10 @@ function drawDecks(detail, rerender, el, divider, items, binder) {
   });
   detail.append(list);
   if (decks.length < BINDER_DECKS_MAX) {
-    const add = el('button', 'act', 'New deck');
+    const add = el('button', 'act', t('cards.binder.newDeck', 'New deck'));
     add.type = 'button';
     add.setAttribute('data-focus', 'binder-deck-new');
-    add.onclick = () => { _editing = { i: decks.length, name: `Deck ${decks.length + 1}`, cards: [] }; _said = 'Press a card below to add it to the deck.'; _dropArmed = null; _picked = null; rerender(); focusNext(add, ['binder-deck-name']); };
+    add.onclick = () => { _editing = { i: decks.length, name: `Deck ${decks.length + 1}`, cards: [] }; _said = t('cards.binder.pressCard', 'Press a card below to add it to the deck.'); _dropArmed = null; _picked = null; rerender(); focusNext(add, ['binder-deck-name']); };
     detail.append(add);
   }
 }
@@ -222,7 +222,7 @@ function drawEditor(detail, rerender, el, items, binder, have) {
   name.type = 'text';
   name.maxLength = DECK_NAME_MAX;
   name.value = e.name;
-  name.setAttribute('aria-label', 'Deck name');
+  name.setAttribute('aria-label', t('cards.binder.deckName', 'Deck name'));
   name.setAttribute('data-focus', 'binder-deck-name');
   name.oninput = () => { e.name = String(name.value ?? '').slice(0, DECK_NAME_MAX); };
   box.append(name);
@@ -245,8 +245,8 @@ function drawEditor(detail, rerender, el, items, binder, have) {
   }
   box.append(chips);
   const why = deckRefusal(e.cards, items);
-  box.append(el('p', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? 'This deck cannot be played.' : 'This deck can be played.'));
-  const keep = el('button', 'act', 'Keep deck');
+  box.append(el('p', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? t('cards.binder.noPlay', 'This deck cannot be played.') : t('cards.binder.canPlay', 'This deck can be played.')));
+  const keep = el('button', 'act', t('cards.binder.keep', 'Keep deck'));
   keep.type = 'button';
   keep.setAttribute('data-focus', 'binder-deck-keep');
   keep.disabled = !!why;
@@ -257,7 +257,7 @@ function drawEditor(detail, rerender, el, items, binder, have) {
     rerender();
     focusNext(keep, [`binder-deck-edit-${e.i}`, 'binder-deck-new']);
   };
-  const cancel = el('button', 'act', 'Cancel');
+  const cancel = el('button', 'act', t('cards.binder.cancel', 'Cancel'));
   cancel.type = 'button';
   cancel.setAttribute('data-focus', 'binder-deck-cancel');
   cancel.onclick = () => { _editing = null; _said = null; rerender(); focusNext(cancel, [`binder-deck-edit-${e.i}`, 'binder-deck-new']); };

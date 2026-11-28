@@ -36,7 +36,7 @@ import { pathOf, pathChoices, pathChoiceRows, pathAboutRows, choosePath, pathPos
 import { martialPathOf, martialChoices, martialChoiceRows, martialAboutRows, chooseMartialPath, martialPossible } from '../characters/martialPaths.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { liveRaceTemplate, liveRaceName } from '../afflictions/vampirism.js';
-const loanDueShort = (due) => { const s = ownTimeLeftShort(due); return s == null ? null : s === 'now' ? 'due now' : `in ${s}`; };
+const loanDueShort = (due) => { const s = ownTimeLeftShort(due); return s == null ? null : s === 'now' ? t('charsheet.dueNow', 'due now') : t('charsheet.dueIn', 'in {s}', { s }); };
 
 let _art = null;
 let _spinnerArt = null;
@@ -142,7 +142,7 @@ export function levelProgressPercent(entity) {
 }
 
 export function affiliationRows(entity, rows = null) {
-  const noAffiliations = () => rows?.(NO_AFFILIATIONS_TEXT_ID) ?? [{ text: 'You have no affiliations.', center: true }];
+  const noAffiliations = () => rows?.(NO_AFFILIATIONS_TEXT_ID) ?? [{ text: t('charsheet.noAffiliations', 'You have no affiliations.'), center: true }];
   const book = affiliations(entity);
   if (!book.length) return noAffiliations();
   return [
@@ -255,7 +255,7 @@ export class CharSheet {
 
   _showHealth() {
     audio.playOneShot(SOUND.ButtonClick, 1);
-    const rows = this.hooks.rows ? healthStatusRows(this.entity, this.hooks.rows) : [{ text: 'You are healthy.', center: true }];
+    const rows = this.hooks.rows ? healthStatusRows(this.entity, this.hooks.rows) : [{ text: t('charsheet.healthy', 'You are healthy.'), center: true }];
     this.child = new ActionTextBox(rows);
   }
 
@@ -515,12 +515,12 @@ export class CharSheet {
         this.page = 0;
         const sl = masterySlots(e, grp);
         this.child = new YesNoBoxWindow({ okOnly: true, rows: [
-          `${MASTERY_GROUP_NAMES[grp]} skills: ${sl.used} of ${sl.max} mastered.`, '',
-          'A skill can be mastered once it reaches 100.', 'A mastered skill can climb past 100,', 'up to 200. This cannot be undone.'] });
+          t('charsheet.masteredCount', '{group} skills: {used} of {max} mastered.', { group: MASTERY_GROUP_NAMES[grp], used: sl.used, max: sl.max }), '',
+          t('charsheet.masterOnce', 'A skill can be mastered once it reaches 100.'), t('charsheet.masterClimb', 'A mastered skill can climb past 100,'), t('charsheet.masterCap', 'up to 200. This cannot be undone.')] });
         return;
       }
       const id = pool[(this._masteryPick = ((this._masteryPick ?? -1) + 1)) % pool.length];
-      const more = pool.length > 1 ? ['', `${pool.length} skills are ready. Choose No, then press M to see the next.`] : [];
+      const more = pool.length > 1 ? ['', t('charsheet.skillsReady', '{n} skills are ready. Choose No, then press M to see the next.', { n: pool.length })] : [];
       this.child = new YesNoBoxWindow({
         rows: [...masteryChoiceRows(e, id, SKILL_NAMES), ...more],
         onYes: () => { const r = masterSkill(e, id, SKILL_NAMES); this.notice = r.text; this.noticeOk = r.ok; },
@@ -536,7 +536,7 @@ export class CharSheet {
     if (reason) { this.notice = reason; this.noticeOk = false; return; }
     const on = masterSkillsActive(e);
     const rows = on
-      ? ['Turn off Master Skills?', '', 'Skills above 100 will read as 100', 'until you turn it back on.', 'Your progress is kept.', 'Dungeons return to normal.']
+      ? [t('charsheet.masterOffAsk', 'Turn off Master Skills?'), '', t('charsheet.masterOff1', 'Skills above 100 will read as 100'), t('charsheet.masterOff2', 'until you turn it back on.'), t('charsheet.masterOff3', 'Your progress is kept.'), t('charsheet.masterOff4', 'Dungeons return to normal.')]
       : MASTER_SKILLS_OFFER_ROWS.slice(1);
     const answer = (yes) => () => {
       if (!yes) return;

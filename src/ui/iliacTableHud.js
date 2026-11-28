@@ -62,7 +62,7 @@ export function stagedRefusal(view, plays) {
 }
 
 export const iliacFace = (/** @type {any} */ c, extra = {}) => {
-  if (!c || c.down && !c.id) return { id: null, name: 'Face down', title: 'A card face down', ...extra };
+  if (!c || c.down && !c.id) return { id: null, name: t('cards.iliac.card.faceDown', 'Face down'), title: t('cards.iliac.card.faceDownTitle', 'A card face down'), ...extra };
   const card = cardById(c.form ?? c.id);
   return { id: card?.id ?? null, name: card?.name ?? '?', power: c.power ?? card?.power ?? 0, cost: card?.cost ?? 0, title: card ? `${card.name} - ${cardRules(card)}` : '?', ...(c.down ? { down: true } : {}), ...extra };
 };
@@ -70,16 +70,16 @@ export const iliacFace = (/** @type {any} */ c, extra = {}) => {
 export function resultLine(view, end) {
   const r = view?.result;
   const me = view?.viewer ?? 0;
-  if (end === 'left') return 'You concede the game.';
-  if (end === 'won-left') return 'Your opponent concedes. You win.';
-  if (end === 'void') return 'No contest. The game is called off.';
+  if (end === 'left') return t('cards.iliac.result.conceded', 'You concede the game.');
+  if (end === 'won-left') return t('cards.iliac.result.oppConceded', 'Your opponent concedes. You win.');
+  if (end === 'void') return t('cards.iliac.result.void', 'No contest. The game is called off.');
   if (!r) return '';
   const held = r.held.filter((x) => x === me).length, theirs = r.held.filter((x) => x === 1 - me).length;
-  if (r.winner === null) return `A draw: ${held} holdings each, and ${r.total[me]} power to ${r.total[1 - me]}.`;
+  if (r.winner === null) return t('cards.iliac.result.draw', 'A draw: {held} holdings each, and {mine} power to {theirs}.', { held, mine: r.total[me], theirs: r.total[1 - me] });
   const won = r.winner === me;
   return r.by === 'holdings'
-    ? `${won ? 'You win' : 'You lose'}: ${won ? held : theirs} of three holdings ${won ? 'held' : 'lost'}.`
-    : `${won ? 'You win' : 'You lose'} on power, ${r.total[me]} to ${r.total[1 - me]}.`;
+    ? `${won ? t('cards.iliac.result.win', 'You win') : t('cards.iliac.result.lose', 'You lose')}: ${won ? held : theirs} of three holdings ${won ? 'held' : 'lost'}.`
+    : `${won ? t('cards.iliac.result.win', 'You win') : t('cards.iliac.result.lose', 'You lose')} on power, ${r.total[me]} to ${r.total[1 - me]}.`;
 }
 
 /**
@@ -113,9 +113,9 @@ export const VERDICT_WORDS = Object.freeze({
 
 /** @param {{phase: 'setup'|'playing'|'over', view?: any, staged?: {card: number, holding: number}[], pick?: number|null, setup?: any, end?: string|null, prize?: any, log?: string[], packPrice?: number|null, online?: any, friendly?: boolean, why?: string|null, gambit?: boolean}} p */
 export function iliacHudModel({ phase, view = null, staged = [], pick = null, setup = null, end = null, prize = null, log = [], packPrice = null, online = null, friendly = false, why = null, gambit = false }) {
-  const title = 'Card table: Iliac Hand';
-  const note = online ? (online.ranked ? 'A ranked game against another player. The result counts on the season board.' : 'A game against another player in the room.')
-    : friendly ? 'A friendly game. Online, no cards change hands at a regulars\' table.' : null;
+  const title = t('cards.iliac.table.title', 'Card table: Iliac Hand');
+  const note = online ? (online.ranked ? t('cards.iliac.table.noteRanked', 'A ranked game against another player. The result counts on the season board.') : t('cards.iliac.table.noteOnline', 'A game against another player in the room.'))
+    : friendly ? t('cards.iliac.table.noteFriendly', 'A friendly game. Online, no cards change hands at a regulars\' table.') : null;
   const pack = packPrice ? [{ id: 'pack', label: `Buy a card pack (${packPrice} gold)`, enabled: true }] : [];
   if (phase === 'setup') {
     const s = setup ?? { decks: [], foes: [] };
@@ -128,17 +128,17 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
       keeps: online ? null : { on: !!s.forKeeps && !!s.keepsOk, enabled: !!s.keepsOk, why: s.keepsWhy ?? null },
       ranked: online ? { on: !!online.rankedOn && !!online.rankedOk, enabled: !!online.rankedOk, why: online.rankedWhy ?? null } : null,
       board: online?.board ? boardLines(online.board) : null,
-      message: why ?? (!s.decks.length ? 'Your binder has no deck. Build one under Holdings, Collections.' : !deckOk ? 'Choose a valid deck from your binder.' : !foeOk ? 'Choose a regular to play.' : online?.busy ? 'Checking your deck with the realm...'
-        : online ? [online.lastLine, 'Sit down and wait for another player.'].filter(Boolean).join(' ') : 'Ready to deal.'),
+      message: why ?? (!s.decks.length ? t('cards.iliac.setup.noDeck', 'Your binder has no deck. Build one under Holdings, Collections.') : !deckOk ? t('cards.iliac.setup.pickDeck', 'Choose a valid deck from your binder.') : !foeOk ? t('cards.iliac.setup.pickFoe', 'Choose a regular to play.') : online?.busy ? t('cards.iliac.setup.checking', 'Checking your deck with the realm...')
+        : online ? [online.lastLine, t('cards.iliac.setup.sitWait', 'Sit down and wait for another player.')].filter(Boolean).join(' ') : t('cards.iliac.setup.ready', 'Ready to deal.')),
       tone: why || !deckOk ? 'warn' : online?.busy ? 'wait' : null,
       actions: [
-        { id: 'deal', label: online ? 'Sit at the table' : 'Deal', enabled: !!(deckOk && foeOk) && !online?.busy, kind: 'primary' },
-        ...(online ? [{ id: 'regulars', label: 'Play a regular instead', enabled: !!online.regularsOk }] : []),
-        ...(online ? [{ id: 'board', label: online.board ? 'Hide the season board' : 'Season board', enabled: !online.boardBusy }] : []),
-        { id: 'holdem', label: 'Play Hold\'em instead', enabled: true },
+        { id: 'deal', label: online ? t('cards.iliac.action.sit', 'Sit at the table') : t('cards.iliac.action.deal', 'Deal'), enabled: !!(deckOk && foeOk) && !online?.busy, kind: 'primary' },
+        ...(online ? [{ id: 'regulars', label: t('cards.iliac.action.regulars', 'Play a regular instead'), enabled: !!online.regularsOk }] : []),
+        ...(online ? [{ id: 'board', label: online.board ? t('cards.iliac.action.hideBoard', 'Hide the season board') : t('cards.iliac.action.showBoard', 'Season board'), enabled: !online.boardBusy }] : []),
+        { id: 'holdem', label: t('cards.iliac.action.holdemInstead', 'Play Hold\'em instead'), enabled: true },
         ...(gambit ? [{ id: 'gambit', label: playGambitWord(), enabled: true }] : []),
         ...pack,
-        { id: 'stand', label: 'Stand up', enabled: true, kind: 'quiet' },
+        { id: 'stand', label: t('cards.iliac.action.standUp', 'Stand up'), enabled: true, kind: 'quiet' },
       ],
       log: log.slice(-6),
     };
@@ -166,30 +166,30 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
   const committed = !!mine?.committed;
   const actions = [];
   if (phase === 'playing') {
-    actions.push({ id: 'commit', label: committed ? 'Committed' : online?.committing ? 'Committing...' : staged.length ? `Commit ${staged.length} ${staged.length === 1 ? 'play' : 'plays'}` : 'Pass this turn', enabled: !committed && !online?.committing && stagedRefusal(view, staged) === null, kind: 'primary' });
+    actions.push({ id: 'commit', label: committed ? t('cards.iliac.action.committed', 'Committed') : online?.committing ? t('cards.iliac.action.committing', 'Committing...') : staged.length ? `Commit ${staged.length} ${staged.length === 1 ? 'play' : 'plays'}` : t('cards.iliac.action.pass', 'Pass this turn'), enabled: !committed && !online?.committing && stagedRefusal(view, staged) === null, kind: 'primary' });
     actions.push({ id: 'clear', label: 'Clear', enabled: !committed && staged.length > 0 });
     const concede = !!(view?.forKeeps || (online && view && !online.watching));
-    actions.push({ id: 'stand', label: concede ? 'Concede and stand' : 'Stand up', enabled: true, kind: concede ? 'warn' : 'quiet' });
+    actions.push({ id: 'stand', label: concede ? t('cards.iliac.action.concede', 'Concede and stand') : t('cards.iliac.action.standUp', 'Stand up'), enabled: true, kind: concede ? 'warn' : 'quiet' });
   } else if (online) {
     actions.push(...pack);
-    actions.push({ id: 'stand', label: 'Leave the table', enabled: true, kind: 'quiet' });
+    actions.push({ id: 'stand', label: t('cards.iliac.action.leave', 'Leave the table'), enabled: true, kind: 'quiet' });
   } else {
-    actions.push({ id: 'again', label: 'Play again', enabled: true, kind: 'primary' });
-    actions.push({ id: 'holdem', label: 'Play Hold\'em', enabled: true });
+    actions.push({ id: 'again', label: t('cards.iliac.action.again', 'Play again'), enabled: true, kind: 'primary' });
+    actions.push({ id: 'holdem', label: t('cards.iliac.action.holdem', 'Play Hold\'em'), enabled: true });
     if (gambit) actions.push({ id: 'gambit', label: playGambitWord(), enabled: true });
     actions.push(...pack);
-    actions.push({ id: 'stand', label: 'Leave the table', enabled: true, kind: 'quiet' });
+    actions.push({ id: 'stand', label: t('cards.iliac.action.leave', 'Leave the table'), enabled: true, kind: 'quiet' });
   }
-  const other = view?.names?.[them] ?? (online ? 'Your opponent' : 'The regular');
-  const next = !online ? '' : online.full ? 'The next game starts in a moment.' : 'Waiting for another player to sit down.';
+  const other = view?.names?.[them] ?? (online ? t('cards.iliac.table.opponent', 'Your opponent') : t('cards.iliac.table.regular', 'The regular'));
+  const next = !online ? '' : online.full ? t('cards.iliac.table.nextGame', 'The next game starts in a moment.') : t('cards.iliac.table.waitSeat', 'Waiting for another player to sit down.');
   const message = phase === 'over'
     ? [online?.watching === false && online?.lastLine ? online.lastLine : resultLine(view, end), prizeLine(prize, other), online?.rankedLine ?? '', next].filter(Boolean).join(' ')
-    : online?.seating ? 'Sitting down at the table...'
-      : online?.waiting ? 'Waiting for another player to sit down.'
-      : online && !view ? 'Both seats are taken. The game starts in a moment.'
-      : online?.watching ? `You watch ${view?.names?.[0] ?? 'a player'} and ${view?.names?.[1] ?? 'a player'} play.`
-      : view?.revealing ? 'The cards turn over...'
-      : committed ? (view?.players?.[them]?.committed ? 'Both players have committed. The cards turn over.' : `${other} is thinking...`)
+    : online?.seating ? t('cards.iliac.table.seating', 'Sitting down at the table...')
+      : online?.waiting ? t('cards.iliac.table.waitSeat', 'Waiting for another player to sit down.')
+      : online && !view ? t('cards.iliac.table.bothSeated', 'Both seats are taken. The game starts in a moment.')
+      : online?.watching ? `You watch ${view?.names?.[0] ?? t('cards.iliac.table.aPlayer', 'a player')} and ${view?.names?.[1] ?? t('cards.iliac.table.aPlayer', 'a player')} play.`
+      : view?.revealing ? t('cards.iliac.table.reveal', 'The cards turn over...')
+      : committed ? (view?.players?.[them]?.committed ? t('cards.iliac.table.bothCommitted', 'Both players have committed. The cards turn over.') : `${other} is thinking...`)
       : `Turn ${view?.turn ?? 1} of ${view?.turns ?? 6}. Your magicka ${Math.max(0, (mine?.magicka ?? 0) - spend)} of ${mine?.magicka ?? 0}.${online?.clock ? ` ${online.clock} s.` : ''}`;
   const outcome = phase === 'over' ? iliacOutcome(view, end) : null;
   const tone = online?.error || why ? 'warn'
@@ -202,7 +202,7 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
     them: { name: other, hand: view?.players?.[them]?.handCount ?? 0, deck: view?.players?.[them]?.deckCount ?? 0, committed: !!view?.players?.[them]?.committed },
     me: { deck: mine?.deckCount ?? 0, magicka: mine?.magicka ?? 0, spend },
     turn: view?.turn ?? 1, turns: view?.turns ?? 6,
-    sides: online && view?.viewer === -1 ? [view?.names?.[0] ?? 'seat one', view?.names?.[1] ?? 'seat two'] : ['you', 'them'],
+    sides: online && view?.viewer === -1 ? [view?.names?.[0] ?? t('cards.iliac.table.seatOne', 'seat one'), view?.names?.[1] ?? t('cards.iliac.table.seatTwo', 'seat two')] : ['you', 'them'],
     actions, message: [online?.error ? `${message} (${online.error})` : message, why].filter(Boolean).join(' '), log: log.slice(-6),
   };
 }
@@ -210,9 +210,9 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
 export function boardLines(b) {
   if (!b) return [];
   if (b.error) return [b.error];
-  const row = (r) => `${r.rank}. ${r.name ?? '?'} - ${r.rating} (${r.wins}-${r.losses}-${r.draws})${r.you ? ' · you' : ''}`;
+  const row = (r) => `${r.rank}. ${r.name ?? '?'} - ${r.rating} (${r.wins}-${r.losses}-${r.draws})${r.you ? t('cards.iliac.board.you', ' · you') : ''}`;
   const out = [`Season ${b.season?.n ?? '?'}, day ${b.season?.day ?? '?'}.`];
-  if (!b.rows?.length) out.push('No ranked game has been played this season.');
+  if (!b.rows?.length) out.push(t('cards.iliac.board.empty', 'No ranked game has been played this season.'));
   for (const r of b.rows ?? []) out.push(row(r));
   if (b.pinned) out.push('...', row(b.pinned));
   out.push(b.champion ? `Iliac Champion: ${b.champion.name}.` : `No Iliac Champion yet. The top player needs ${b.titleNeeds?.games ?? 10} games against ${b.titleNeeds?.foes ?? 5} different players.`);
@@ -220,9 +220,9 @@ export function boardLines(b) {
   return out;
 }
 
-export function prizeLine(prize, other = 'The regular') {
+export function prizeLine(prize, other = t('cards.iliac.table.regular', 'The regular')) {
   if (!prize?.card) return '';
-  const name = cardById(prize.card)?.name ?? 'a card';
+  const name = cardById(prize.card)?.name ?? t('cards.iliac.table.aCard', 'a card');
   return prize.from === 'patron' ? `${other} pays you a card: ${name}.` : `${other} takes a card from your deck: ${name}.`;
 }
 

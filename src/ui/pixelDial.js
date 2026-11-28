@@ -3,6 +3,7 @@ import { closeTopOverlay, registerOverlay } from './enhancedOverlays.js';
 import { isEnhanced } from './uiSkin.js';
 import { requestLook } from '../player/pointerLock.js';
 import { eventMeans } from './input.js';
+import { t } from './textManager.js';
 
 const el = (t, cls, txt) => {
   const n = document.createElement(t);
@@ -47,7 +48,7 @@ export function mountPixelDial(hostEl, { entries = [], onClose = () => {} } = {}
     rose.append(arm);
   }
   root.append(rose);
-  root.append(el('p', 'px-dialhint', 'Arrows choose \u00b7 Enter opens \u00b7 Tab closes'));
+  root.append(el('p', 'px-dialhint', t('dial.hint', 'Arrows choose \u00b7 Enter opens \u00b7 Tab closes')));
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('on')));
 
   root.onclick = (e) => { if (e.target === root) close(); };

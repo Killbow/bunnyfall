@@ -130,11 +130,11 @@ function quotePriceFor(item, side) {
   const quality = ctx.quality ?? 0; const skills = ctx.skills ?? {};
   const priced = (m) => { const lot = tradeCost(m, [item], ctx); return getTradePrice(m, lot.cost, quality, skills, lot.pieces, lot.resale); };
   if (side === 'remote') {
-    if (inBuy()) return { label: 'Buy for', price: priced('Buy') };
+    if (inBuy()) return { label: t('trade.counter.buyFor', 'Buy for'), price: priced('Buy') };
     return null;
   }
   if (inBuy()) {
-    return isQuickSellCandidate() ? { label: 'Sell for', price: priced('Sell') } : null;
+    return isQuickSellCandidate() ? { label: t('trade.counter.sellFor', 'Sell for'), price: priced('Sell') } : null;
   }
   if (saleRefused(item)) return null;
   const d = localClickDecision(mode, item, {
@@ -143,8 +143,8 @@ function quotePriceFor(item, side) {
     ...sellGuardOf(deps.entity),
   });
   if (d.kind !== 'stage') return null;
-  if (mode === 'Identify' && deps.usingIdentifySpell) return { label: 'Identify for', price: 0 };
-  return { label: `${MODE_LABEL[mode] ?? 'Trade'} for`, price: priced(mode) };
+  if (mode === 'Identify' && deps.usingIdentifySpell) return { label: t('trade.counter.identifyFor', 'Identify for'), price: 0 };
+  return { label: `${MODE_LABEL[mode] ?? t('trade.counter.modeTrade', 'Trade')} for`, price: priced(mode) };
 }
 
 function rowsFor(id, amount = null) {
@@ -388,7 +388,7 @@ function doSteal() {
   const refused = deps.stealRefusal?.() ?? null;
   if (refused) { deps.say?.(refused, 2); return; }
   box = {
-    rows: [{ text: 'Steal these goods rather than pay for them?', center: true }],
+    rows: [{ text: t('trade.counter.stealAsk', 'Steal these goods rather than pay for them?'), center: true }],
     buttons: 'YesNo',
     onYes: runSteal,
   };
@@ -555,11 +555,11 @@ export function repairRowText(c) {
 const pad2 = (n) => String(n).padStart(2, '0');
 export function repairReadyLine(c) {
   if (!c) return null;
-  if (c.done) return 'Ready to collect.';
+  if (c.done) return t('trade.counter.readyCollect', 'Ready to collect.');
   const own = ownTimeLeftText(c.doneAt);
-  if (own) return `${c.estimate ? 'Ready in about' : 'Ready in'} ${own}.`;
+  if (own) return t('trade.counter.readyIn', '{est, select, true {Ready in about {own}.} other {Ready in {own}.}}', { est: !!c.estimate, own });
   const d = dateFromClassicMinutes(c.doneAt);
-  return `${c.estimate ? 'Ready about' : 'Ready by'} ${pad2(d.hour)}:${pad2(d.minute)}, ${dateString(d)}.`;
+  return t('trade.counter.readyAt', '{est, select, true {Ready about {hh}:{mm}, {date}.} other {Ready by {hh}:{mm}, {date}.}}', { est: !!c.estimate, hh: pad2(d.hour), mm: pad2(d.minute), date: dateString(d) });
 }
 
 const tiles = landingTiles((t, landed) => drawTile(t.line, t.grid, landed), { alive: () => !!host });
@@ -637,16 +637,16 @@ function localCol() {
   col.append(tabsEl);
   const list = el('div', 'remotelist');
   col.append(list);
-  if (!items.length) list.append(el('p', 'packempty', 'Nothing here fits this page.'));
+  if (!items.length) list.append(el('p', 'packempty', t('trade.counter.nothingFits', 'Nothing here fits this page.')));
   else keepList(virtualRows(list, items, (it) => itemRow(it, 'local'), { onAim: rowsMoved, sizes: sizesOf(`local:${tradeView}`) }));
   return col;
 }
 
 function remoteHeading() {
-  if (inBuy()) return 'On the shelf';
-  if (mode === 'Repair') return 'At the counter';
-  if (mode === 'Identify') return 'Staged';
-  return 'Staged to sell';
+  if (inBuy()) return t('trade.counter.onShelf', 'On the shelf');
+  if (mode === 'Repair') return t('trade.counter.atCounter', 'At the counter');
+  if (mode === 'Identify') return t('trade.counter.staged', 'Staged');
+  return t('trade.counter.stagedSell', 'Staged to sell');
 }
 
 function remoteCol() {
@@ -660,7 +660,7 @@ function remoteCol() {
   col.append(head);
   const list = el('div', 'remotelist');
   col.append(list);
-  if (!items.length) list.append(el('p', 'packempty', 'Nothing staged yet.'));
+  if (!items.length) list.append(el('p', 'packempty', t('trade.counter.nothingStaged', 'Nothing staged yet.')));
   else keepList(virtualRows(list, items, (it) => itemRow(it, 'remote'), { onAim: rowsMoved, sizes: sizesOf(`remote:${tradeView}`) }));
   return col;
 }
@@ -708,7 +708,7 @@ function detailStrip() {
     if (line) info.append(el('p', 'trade-quote trade-ready', line));
   }
   bar.append(info);
-  const closeBtn = el('button', 'act', 'Close');
+  const closeBtn = el('button', 'act', t('trade.counter.close', 'Close'));
   closeBtn.onclick = () => { selected = null; render(); };
   bar.append(closeBtn);
   return bar;
@@ -723,7 +723,7 @@ function footer() {
   figs.append(fig(TRADE_COST_WORD[mode] ?? TRADE_COST_WORD.Buy, tradeGoldText(lotPrice(lot))), fig(t('trade.counter.gold', TRADE_GOLD_WORD), tradeGoldText(deps.gold?.() ?? 0)));
   bar.append(figs);
   if (inBuy() && !deps.stealRefusal?.()) {
-    const steal = el('button', 'act trade-steal', 'Steal');
+    const steal = el('button', 'act trade-steal', t('trade.counter.steal', 'Steal'));
     steal.disabled = !(stealCost() > 0);
     steal.onclick = doSteal;
     bar.append(steal);
@@ -737,7 +737,7 @@ function footer() {
   const clearBtn = el('button', 'act', 'Clear');
   clearBtn.onclick = () => { clear(); render(); };
   bar.append(clearBtn);
-  const action = el('button', 'act primary', isQuickSellCandidate() ? 'Sell' : (MODE_LABEL[mode] ?? 'Trade'));
+  const action = el('button', 'act primary', isQuickSellCandidate() ? t('trade.counter.sell', 'Sell') : (MODE_LABEL[mode] ?? t('trade.counter.modeTrade', 'Trade')));
   action.disabled = selected ? !canTransferSelected() : !modeActionEnabled;
   action.onclick = primaryAction;
   bar.append(action);
@@ -750,9 +750,9 @@ function boxScrim() {
   for (const r of box.rows) ask.append(el('p', 'px-note', r.text));
   const acts = el('div', 'sb-acts');
   if (box.buttons === 'YesNo') {
-    const yes = el('button', 'act primary', 'Yes');
+    const yes = el('button', 'act primary', t('trade.counter.yes', 'Yes'));
     yes.onclick = () => dismissBox(true);
-    const no = el('button', 'act', 'No');
+    const no = el('button', 'act', t('trade.counter.no', 'No'));
     no.onclick = () => dismissBox(false);
     acts.append(yes, no);
   } else {
@@ -787,9 +787,9 @@ function render() {
     views.append(b);
   }
   const who = el('div', 'sb-who');
-  who.append(el('h2', null, `${deps.shopName ?? 'Shop'} — ${TRADE_TITLE[mode] ?? mode}`));
+  who.append(el('h2', null, `${deps.shopName ?? t('trade.counter.shop', 'Shop')} — ${TRADE_TITLE[mode] ?? mode}`));
   head.append(views, who);
-  const closeBtn = el('button', 'act', 'Close');
+  const closeBtn = el('button', 'act', t('trade.counter.close', 'Close'));
   closeBtn.onclick = close;
   head.append(closeBtn);
   win.append(head);
@@ -809,7 +809,7 @@ function render() {
   }
   lists.append(remoteCol());
   body.append(lists);
-  const detail = detailStrip() ?? (() => { const b = el('div', 'trade-detail trade-detail-empty'); b.append(el('p', 'meta', 'Click an item to see it and its price here. Double-click to move it.')); return b; })();
+  const detail = detailStrip() ?? (() => { const b = el('div', 'trade-detail trade-detail-empty'); b.append(el('p', 'meta', t('trade.counter.detailHint', 'Click an item to see it and its price here. Double-click to move it.'))); return b; })();
   body.append(detail);
   win.append(body);
   const footerBar = footer();

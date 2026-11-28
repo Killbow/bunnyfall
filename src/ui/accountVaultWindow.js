@@ -44,7 +44,7 @@ export function createAccountVaultOverlay(deps) {
   host.style.cssText = 'position:fixed;inset:0;z-index:13;background:transparent;overflow:hidden';
   document.body.append(host);
   const shell = el('div', 'broker-shell'); shell.id = 'avault';
-  shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-label', 'Account vault');
+  shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-label', t('avault.aria', 'Account vault'));
   const win = el('div', 'broker-win'); shell.append(win);
   const head = el('header', 'broker-head');
   const title = el('div', 'broker-title');

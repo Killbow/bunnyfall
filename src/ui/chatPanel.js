@@ -481,13 +481,13 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   const root = el('div', `dfchat${touch ? ' touch' : ''}`);
   root.dataset.state = 'closed';
   const peek = el('div', 'dfchat-peek');
-  const hint = el('div', 'dfchat-hint', 'Enter to chat');
+  const hint = el('div', 'dfchat-hint', t('chat.enterHint', 'Enter to chat'));
   const status = el('div', 'dfchat-status');
   const here = el('button', 'dfchat-here');
   here.type = 'button';
   let hereRun = null;
   here.addEventListener('click', (e) => { e.preventDefault?.(); e.stopPropagation?.(); hereRun?.(); });
-  const openBtn = el('button', 'dfchat-open', 'Chat');
+  const openBtn = el('button', 'dfchat-open', t('chat.openButton', 'Chat'));
   openBtn.type = 'button';
   const badgeOut = el('span', 'dfchat-badge');
   openBtn.append(badgeOut);
@@ -499,8 +499,8 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   jump.type = 'button';
   const form = el('form', 'dfchat-form');
   const input = el('input', 'dfchat-input');
-  input.type = 'text'; input.maxLength = CHAT_MAX; input.placeholder = 'Say something'; input.autocomplete = 'off'; input.spellcheck = false;
-  input.setAttribute('aria-label', 'Chat');
+  input.type = 'text'; input.maxLength = CHAT_MAX; input.placeholder = t('chat.sayPlaceholder', 'Say something'); input.autocomplete = 'off'; input.spellcheck = false;
+  input.setAttribute('aria-label', t('chat.inputLabel', 'Chat'));
   const send = el('button', 'dfchat-send', t('chat.send', 'Send')); send.type = 'submit';
   const close = el('button', 'dfchat-hbtn dfchat-close', '✕'); close.type = 'button';
   close.setAttribute('aria-label', t('chat.close', 'Close chat'));
@@ -514,7 +514,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   sizeUp.title = t('chat.textLarger', 'Larger chat text');
   const sizes = el('div', 'dfchat-sizes');
   sizes.append(sizeDown, sizeUp);
-  const sizeMenu = el('button', 'dfchat-hbtn dfchat-size dfchat-size-menu', 'Aa'); sizeMenu.type = 'button';
+  const sizeMenu = el('button', 'dfchat-hbtn dfchat-size dfchat-size-menu', t('chat.sizeMenuLabel', 'Aa')); sizeMenu.type = 'button';
   sizeMenu.setAttribute('aria-label', t('chat.textSize', 'Chat text size'));
   sizeMenu.setAttribute('aria-expanded', 'false');
   sizeMenu.title = t('chat.textSize', 'Chat text size');
@@ -529,24 +529,24 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   const mover = el('div', 'dfchat-move', '⠿');
   mover.tabIndex = 0;
   mover.setAttribute('role', 'button');
-  mover.setAttribute('aria-label', 'Move chat');
-  mover.setAttribute('title', 'Drag to move the chat. Double-click to put it back.');
+  mover.setAttribute('aria-label', t('chat.moveLabel', 'Move chat'));
+  mover.setAttribute('title', t('chat.moveTitle', 'Drag to move the chat. Double-click to put it back.'));
   const grip = el('div', 'dfchat-grip');
   grip.tabIndex = 0;
   grip.setAttribute('role', 'button');
-  grip.setAttribute('aria-label', 'Resize chat');
+  grip.setAttribute('aria-label', t('chat.resizeLabel', 'Resize chat'));
   grip.setAttribute('title', t('chat.gripTitle', 'Drag to resize. Bigger shows more lines. Double-click to reset.'));
   const edgeR = el('div', 'dfchat-edge dfchat-edge-r');
   const edgeB = el('div', 'dfchat-edge dfchat-edge-b');
   const hide = el('button', 'dfchat-hbtn dfchat-hide', '–'); hide.type = 'button';
   hide.setAttribute('aria-label', t('chat.hide', 'Hide chat'));
   hide.title = t('chat.hideTitle', 'Hide the chat. A small Chat button brings it back.');
-  const show = el('button', 'dfchat-show', 'Chat'); show.type = 'button';
-  show.setAttribute('aria-label', 'Show chat');
+  const show = el('button', 'dfchat-show', t('chat.showButton', 'Chat')); show.type = 'button';
+  show.setAttribute('aria-label', t('chat.showLabel', 'Show chat'));
   const emojiBtn = el('button', 'dfchat-emoji', '\u{1F642}'); emojiBtn.type = 'button';
-  emojiBtn.setAttribute('aria-label', 'Emoji'); emojiBtn.title = 'Emoji, or type a shortcode like :smile:';
+  emojiBtn.setAttribute('aria-label', t('chat.emojiLabel', 'Emoji')); emojiBtn.title = t('chat.emojiTitle', 'Emoji, or type a shortcode like :smile:');
   const emojiGrid = el('div', 'dfchat-emojis');
-  emojiGrid.setAttribute('role', 'group'); emojiGrid.setAttribute('aria-label', 'Emoji');
+  emojiGrid.setAttribute('role', 'group'); emojiGrid.setAttribute('aria-label', t('chat.emojiLabel', 'Emoji'));
   const picked = new Set();
   for (const [code, ch] of SHORTCODE_LIST) {
     if (picked.has(ch)) continue;
@@ -807,9 +807,9 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   if (typeof globalThis.ResizeObserver === 'function') new globalThis.ResizeObserver(tabEdges).observe(tabList);
   const socialBadges = [];
   const socialButton = (cls) => {
-    const b = el('button', `dfchat-social ${cls}`, 'Social');
+    const b = el('button', `dfchat-social ${cls}`, t('chat.socialButton', 'Social'));
     b.type = 'button';
-    b.setAttribute('title', 'Friends and party');
+    b.setAttribute('title', t('chat.friendsPartyTitle', 'Friends and party'));
     neverTheFocus(b);
     const badge = el('span', 'dfchat-badge');
     b.append(badge); socialBadges.push(badge);
@@ -827,14 +827,14 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   cols.append(main, drawer.node);
   const findRow = el('div', 'dfchat-find');
   const search = el('input', 'dfchat-search');
-  search.type = 'text'; search.maxLength = CHAT_FIND_MAX; search.placeholder = 'Find a player'; search.autocomplete = 'off'; search.spellcheck = false;
+  search.type = 'text'; search.maxLength = CHAT_FIND_MAX; search.placeholder = t('chat.findPlaceholder', 'Find a player'); search.autocomplete = 'off'; search.spellcheck = false;
   search.setAttribute('role', 'searchbox');
-  search.setAttribute('aria-label', 'Find a player in the chat');
-  search.title = 'Type a name or part of one to find lines from or about them on every tab, and who is online. Add a #tag for one player of a shared name.';
+  search.setAttribute('aria-label', t('chat.findLabel', 'Find a player in the chat'));
+  search.title = t('chat.findTitle', 'Type a name or part of one to find lines from or about them on every tab, and who is online. Add a #tag for one player of a shared name.');
   const findCount = el('span', 'dfchat-find-count');
   findCount.setAttribute('aria-live', 'polite');
   const findClear = el('button', 'dfchat-find-clear', '✕'); findClear.type = 'button';
-  findClear.setAttribute('aria-label', 'Clear the search');
+  findClear.setAttribute('aria-label', t('chat.findClearLabel', 'Clear the search'));
   findRow.append(search, findCount, findClear);
   let findIn = null;
   const placeFind = () => {
@@ -1162,7 +1162,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     list.replaceChildren(...(listNodes.length ? listNodes.map((r) => r.node) : [el('div', 'dfchat-line dfchat-find-none', `No lines from or about "${search.value.trim()}" on any tab.`)]));
     listTab = FIND_LIST;
     unseen = 0;
-    const said = found.length === 1 ? '1 line' : `${found.length} lines`;
+    const said = found.length === 1 ? t('chat.findOneLine', '1 line') : t('chat.findLines', '{n} lines', { n: found.length });
     if (findCount.textContent !== said) findCount.textContent = said;
     return follow;
   };
@@ -1226,7 +1226,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       return n;
     });
     whoList.replaceChildren(...whoRows);
-    whoMore.textContent = query ? (rows.length ? '' : 'No one here by that name') : total > shown ? '+' + (total - shown) + ' more' : '';
+    whoMore.textContent = query ? (rows.length ? '' : t('chat.noOneHere', 'No one here by that name')) : total > shown ? '+' + (total - shown) + ' more' : '';
     paintNames();
   };
 
@@ -1250,7 +1250,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       if (t.name !== name) { t.name = name; t.b.setAttribute('aria-label', name); }
     }
     const on = log.tab(log.active);
-    const ph = on ? `Say something: ${on.place ?? on.label}` : 'Say something';
+    const ph = on ? `Say something: ${on.place ?? on.label}` : t('chat.sayPlaceholder', 'Say something');
     if (input.placeholder !== ph) input.placeholder = ph;
     const unread = log.unreadTotal();
     badgeOut.textContent = unread ? String(unread) : '';

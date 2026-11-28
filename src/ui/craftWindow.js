@@ -6,6 +6,7 @@ import { SMELT_RECIPES, BURN_RECIPES, SAW_RECIPES, CURE_RECIPES, WEAVE_RECIPES, 
 import { temperCost, temperGold, temperCap } from '../net/temperLaw.js';
 import { DYE_NAMES } from '../characters/dyes.js';
 import { getPref } from './uiPrefs.js';
+import { t } from './textManager.js';
 import { materialsText } from './salvageMaterials.js';
 import { mountAct } from './craftActs.js';
 import { scaleXp, xpPct } from '../net/firmament/firmamentLaw.js';
@@ -278,7 +279,7 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   root.append(tabs);
   if (_cw.word) root.append(h('div', 'cw-word', _cw.word));
   const say = (text) => { _cw.word = text; _cw.busy = false; rerender(); };
-  const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? 'Done.'); } catch { say('That did not go through. Try again.'); } };
+  const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? t('craftWindow.done', 'Done.')); } catch { say(t('craftWindow.tryAgain', 'That did not go through. Try again.')); } };
 
   if (_cw.tab === 'craft') (S.prof === 'cooking' ? drawCraftOld : drawCraft)(root, rerender, p, station, run, away, options.workshop === true);
   else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run);
@@ -287,7 +288,7 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
 
   const foot = h('div', 'cw-foot');
   foot.hidden = options.workshop === true;
-  foot.append(button('cw-link', 'Open the classic station pages', () => toOld()));
+  foot.append(button('cw-link', t('craftWindow.classicPages', 'Open the classic station pages'), () => toOld()));
   root.append(foot);
   detail.append(root);
 }
@@ -309,7 +310,7 @@ function drawCraftOld(root, rerender, p, station, run, away = false, workshop = 
     .sort((a, b) => ORDER[a.best.st.s] - ORDER[b.best.st.s] || String(a.name).localeCompare(String(b.name)));
   const body = h('div', 'cw-body');
   const col = h('div', 'cw-list');
-  if (!list.length) col.append(h('div', 'cw-empty', 'Nothing to make here yet.'));
+  if (!list.length) col.append(h('div', 'cw-empty', t('craftWindow.nothingToMake', 'Nothing to make here yet.')));
   const pick = list.find((x) => x.key === _cw.pick) ?? list[0] ?? null;
   for (const x of list) {
     const row = button(`cw-row cw-${x.best.st.s}${pick === x ? ' cw-on' : ''}`, '', () => { if (_cw.act) return; _cw.pick = x.key; _cw.variant = null; rerender(); });
@@ -333,7 +334,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   const r = v.r;
   card.append(h('h3', null, r.name));
   if (pick.variants.length > 12) {
-    card.append(h('div', 'cw-label', 'Made of'));
+    card.append(h('div', 'cw-label', t('craftWindow.madeOf', 'Made of')));
     const sel = h('select', 'cw-search');
     const sorted = [...pick.variants].sort((a, b) => ORDER[a.st.s] - ORDER[b.st.s]);
     for (const x of sorted) { const o = h('option', null, `${x.r.madeOf || x.r.name}${x.st.s === 'ready' ? ' (ready)' : x.st.s === 'locked' ? ' (locked)' : ''}`); o.value = x.r.id; sel.append(o); }
@@ -342,14 +343,14 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
     sel.onchange = () => { _cw.variant = sel.value; rerender(); };
     card.append(sel);
   } else if (pick.variants.length > 1) {
-    card.append(h('div', 'cw-label', 'Made of'));
+    card.append(h('div', 'cw-label', t('craftWindow.madeOf', 'Made of')));
     const chips = h('div', 'cw-chips');
     for (const x of pick.variants) chips.append(button(`cw-chip${x === v ? ' cw-on' : ''}${x.st.s === 'locked' ? ' cw-locked' : ''}`, `${x.r.madeOf || x.r.name}${x.st.s === 'ready' ? ' ✓' : ''}`, () => { if (_cw.act) return; _cw.variant = x.r.id; rerender(); }));
     card.append(chips);
   }
   const heartwood = _cw.heartwood && takesHeartwood(r) && workOf(book, 'wood:heartwood') > 0;
   const inputs = recipeInputs(r, { heartwood });
-  card.append(h('div', 'cw-label', 'Needs, from your Stores, bag and pack'));
+  card.append(h('div', 'cw-label', t('craftWindow.needsFrom', 'Needs, from your Stores, bag and pack')));
   const box = h('div', 'cw-inputs');
   for (const i of inputs) {
     const have = workOf(book, i.key);
@@ -361,7 +362,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   if (takesHeartwood(r) && workOf(book, 'wood:heartwood') > 0) {
     const lab = h('label', 'cw-note');
     const cb = h('input'); cb.type = 'checkbox'; cb.checked = _cw.heartwood; cb.onchange = () => { _cw.heartwood = cb.checked; rerender(); };
-    lab.append(cb, globalThis.document.createTextNode(' Use a Heartwood for one quality step'));
+    lab.append(cb, globalThis.document.createTextNode(t('craftWindow.useHeartwood', ' Use a Heartwood for one quality step')));
     card.append(lab);
   }
   if (r.dyes === true) {
@@ -371,13 +372,13 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
     for (const d of GARMENT_DYES) sel.append(opt(DYE_NAMES[d] ?? String(d), String(d)));
     sel.value = _cw.dye == null ? '' : String(_cw.dye);
     sel.onchange = () => { _cw.dye = sel.value === '' ? null : Number(sel.value); };
-    const lab = h('label', 'cw-note', 'Dye ');
+    const lab = h('label', 'cw-note', t('craftWindow.dye', 'Dye') + ' ');
     lab.append(sel);
     card.append(lab);
   }
   if (rollsQuality(r)) {
     const odds = qualityOdds(rank - r.rank);
-    card.append(h('div', 'cw-label', 'Quality odds at your rank (a clean minigame adds a step)'));
+    card.append(h('div', 'cw-label', t('craftWindow.qualityOdds', 'Quality odds at your rank (a clean minigame adds a step)')));
     const bar = h('div', 'cw-odds');
     const key = h('div', 'cw-odds-key');
     odds.forEach((o, q) => {
@@ -389,7 +390,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   }
   const fee = valueFee(recipeValue(r.id), feeOf(p, station));
   card.append(h('p', 'cw-note', `${r.tier ? `+${craftXp(r.tier, rank)} ${S.prof} experience` : ''}${fee ? ` · fee ${fee} gold` : ''}`));
-  if (v.st.s === 'locked') card.append(h('p', 'cw-note', r.later ? 'Not made yet.' : `Needs ${S.prof} rank ${r.rank}.`));
+  if (v.st.s === 'locked') card.append(h('p', 'cw-note', r.later ? t('craftWindow.notMadeYet', 'Not made yet.') : `Needs ${S.prof} rank ${r.rank}.`));
   const purseOk = !fee || (p.purse?.() ?? Infinity) >= fee;
   if (!purseOk) card.append(h('p', 'cw-note', `You need ${fee} gold for the fee.`));
   const dye = dyeOk(r, _cw.dye) ? _cw.dye : null;
@@ -398,15 +399,15 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   if (_cw.act) { card.append(_cw.act.el); return; }
   const actions = h('div', 'cw-actions');
   const gentle = getPref('gentleActs') === true;
-  actions.append(button('cw-btn cw-primary', _cw.busy ? 'Working...' : gentle ? 'Make item' : workshop ? 'Begin work' : 'Craft (minigame)', () => {
+  actions.append(button('cw-btn cw-primary', _cw.busy ? t('craftWindow.working', 'Working...') : gentle ? t('craftWindow.makeItem', 'Make item') : workshop ? t('craftWindow.beginWork', 'Begin work') : t('craftWindow.craftMinigame', 'Craft (minigame)'), () => {
     if (gentle) { craft(false); return; }
-    _cw.act = mountAct(S.act, actOptions(S.act, r, rank, p), (rep) => { _cw.act = null; if (rep) craft(rep.clean === true); else { _cw.word = 'You let it go. Nothing was spent.'; rerender(); } });
+    _cw.act = mountAct(S.act, actOptions(S.act, r, rank, p), (rep) => { _cw.act = null; if (rep) craft(rep.clean === true); else { _cw.word = t('craftWindow.letGo', 'You let it go. Nothing was spent.'); rerender(); } });
     rerender();
     seeIt(_cw.act?.el);
   }, !ready));
   if (!gentle) {
-    const skip = button('cw-btn', 'Make at base odds', () => craft(false), !ready);
-    if (workshop) { const more = h('details'); more.append(h('summary', null, 'Make without timing'), skip); actions.append(more); }
+    const skip = button('cw-btn', t('craftWindow.makeBaseOdds', 'Make at base odds'), () => craft(false), !ready);
+    if (workshop) { const more = h('details'); more.append(h('summary', null, t('craftWindow.makeNoTiming', 'Make without timing')), skip); actions.append(more); }
     else actions.append(skip);
   }
   card.append(actions);
@@ -464,14 +465,14 @@ export function drawFocus(root, rerender, p, showWord = false) {
       : `Make ${word(ask.craft)} a Focus craft? You pick up to ${FOCUS_MAX}, and dropping one later costs ${f.cost} Imperial Argents.`);
     const row = h('div', 'cw-actions');
     row.append(
-      button('cw-btn cw-primary', ask.drop ? `Drop for ${f.cost} Imperial Argents` : 'Make it my Focus', async () => {
+      button('cw-btn cw-primary', ask.drop ? `Drop for ${f.cost} Imperial Argents` : t('craftWindow.makeFocus', 'Make it my Focus'), async () => {
         if (_cw.busy) return;
         const next = ask.drop ? f.crafts.filter((x) => x !== ask.craft) : [...f.crafts, ask.craft];
         _cw.focusAsk = null; _cw.busy = true; rerender();
         const r = await book.chooseFocus(next).catch(() => null);
         _cw.busy = false;
         _cw.word = r?.ok ? (ask.drop ? `${word(ask.craft)} is no longer a Focus craft.` : `${word(ask.craft)} is a Focus craft.`)
-          : r?.error === 'marks-short' ? `You need ${f.cost} Imperial Argents to drop a Focus craft.` : 'That did not go through. Try again.';
+          : r?.error === 'marks-short' ? `You need ${f.cost} Imperial Argents to drop a Focus craft.` : t('craftWindow.tryAgain', 'That did not go through. Try again.');
         rerender();
       }, !!_cw.busy),
       button('cw-btn', 'Cancel', () => { _cw.focusAsk = null; rerender(); }));
@@ -497,10 +498,10 @@ export function drawFocus(root, rerender, p, showWord = false) {
         _cw.busy = true; _cw.cwAsk = null; rerender();
         const r = await book.enterCraftwork(c).catch(() => null);
         _cw.busy = false;
-        _cw.word = r?.ok ? `${word(c)} is in Craftwork. Back to rank 0.` : 'That did not go through. Nothing changed.';
+        _cw.word = r?.ok ? `${word(c)} is in Craftwork. Back to rank 0.` : t('craftWindow.nothingChanged', 'That did not go through. Nothing changed.');
         rerender();
       }, !!_cw.busy),
-      button('cw-btn', 'No, keep my rank', () => { _cw.cwAsk = null; rerender(); }));
+      button('cw-btn', t('craftWindow.keepRank', 'No, keep my rank'), () => { _cw.cwAsk = null; rerender(); }));
     sure.append(row);
     box.append(sure);
   }
@@ -529,8 +530,8 @@ function drawCraft(root, rerender, p, station, run, away = false, workshop = fal
     root.append(chips);
   }
   const search = h('input', 'cw-search');
-  search.type = 'search'; search.placeholder = 'Search: bow, boots, ring'; search.value = _cw.q ?? '';
-  search.setAttribute('aria-label', 'Search the items');
+  search.type = 'search'; search.placeholder = t('craftWindow.searchHint', 'Search: bow, boots, ring'); search.value = _cw.q ?? '';
+  search.setAttribute('aria-label', t('craftWindow.searchLabel', 'Search the items'));
   search.oninput = () => { _cw.q = search.value; _cw.qFocus = true; rerender(); };
   root.append(search);
   if (_cw.qFocus) { _cw.qFocus = false; globalThis.queueMicrotask?.(() => { search.focus?.(); search.setSelectionRange?.(search.value.length, search.value.length); }); }
@@ -539,11 +540,11 @@ function drawCraft(root, rerender, p, station, run, away = false, workshop = fal
     .sort((a, b) => ORDER[a.st.s] - ORDER[b.st.s] || String(a.f.name).localeCompare(String(b.f.name)));
   const body = h('div', 'cw-body');
   const col = h('div', 'cw-list');
-  if (!list.length) col.append(h('div', 'cw-empty', 'Nothing to make here yet.'));
+  if (!list.length) col.append(h('div', 'cw-empty', t('craftWindow.nothingToMake', 'Nothing to make here yet.')));
   const pick = list.find((x) => x.f.id === _cw.pick) ?? list[0] ?? null;
   for (const x of list) {
     const row = button(`cw-row cw-${x.st.s}${pick === x ? ' cw-on' : ''}`, '', () => { if (_cw.act) return; _cw.pick = x.f.id; _cw.picks = {}; rerender(); });
-    row.append(h('b', null, x.f.name), h('span', 'cw-state', x.st.s === 'ready' ? 'Ready' : x.st.s === 'missing' ? `Missing ${x.st.short.map((s) => `${s.n} ${p.name(s.key)}`).join(', ')}` : `Needs ${prof} rank ${x.f.rankMin}`));
+    row.append(h('b', null, x.f.name), h('span', 'cw-state', x.st.s === 'ready' ? t('craftWindow.ready', 'Ready') : x.st.s === 'missing' ? `Missing ${x.st.short.map((s) => `${s.n} ${p.name(s.key)}`).join(', ')}` : `Needs ${prof} rank ${x.f.rankMin}`));
     col.append(row);
   }
   body.append(col);
@@ -576,10 +577,10 @@ function drawStatsTable(card, r, odds, clean) {
     let kg = NaN;
     try { kg = Number(unitWeightInKg(it)); } catch { kg = NaN; }
     tr.append(h('td', null, Number.isFinite(kg) ? `${kg.toFixed(2)} kg` : '-'), h('td', null, String(it.maxCondition ?? '-')),
-      h('td', null, q === 4 ? 'Rare enchantment, your mark' : q === 3 ? 'Magic enchantment' : ''));
+      h('td', null, q === 4 ? t('craftWindow.rareEnchant', 'Rare enchantment, your mark') : q === 3 ? t('craftWindow.magicEnchant', 'Magic enchantment') : ''));
     table.append(tr);
   }
-  card.append(h('div', 'cw-label', 'The finished piece by quality (enchantments are rolled when it is made)'), table);
+  card.append(h('div', 'cw-label', t('craftWindow.finishedByQuality', 'The finished piece by quality (enchantments are rolled when it is made)')), table);
 }
 
 function drawEffects(card, r, plan, craftwork = false) {
@@ -587,10 +588,10 @@ function drawEffects(card, r, plan, craftwork = false) {
   const weapon = ['weapon', 'staff', 'bow'].includes(r.kind), armour = ['plate', 'chain', 'shield', 'leather'].includes(r.kind);
   const pct = ([lo, hi]) => (lo === hi ? `${lo > 0 ? '+' : ''}${lo}%` : `${lo > 0 ? '+' : ''}${lo}% to ${hi > 0 ? '+' : ''}${hi}%`);
   const rows = [
-    weapon ? ['Damage (H)', rng.h] : armour ? ['Armour (H)', rng.h] : null,
-    ['Condition (T)', rng.t],
-    ['Weight (L)', [-rng.l[1], -rng.l[0]]],
-    ['Enchantment power (A)', rng.a],
+    weapon ? [t('craftWindow.damageH', 'Damage (H)'), rng.h] : armour ? [t('craftWindow.armourH', 'Armour (H)'), rng.h] : null,
+    [t('craftWindow.conditionT', 'Condition (T)'), rng.t],
+    [t('craftWindow.weightL', 'Weight (L)'), [-rng.l[1], -rng.l[0]]],
+    [t('craftWindow.enchantA', 'Enchantment power (A)'), rng.a],
   ].filter(Boolean);
   const box = h('div', 'cw-effects');
   for (const [label, range] of rows) {
@@ -600,7 +601,7 @@ function drawEffects(card, r, plan, craftwork = false) {
     line.append(h('span', null, label), h('b', null, pct(range)));
     box.append(line);
   }
-  card.append(h('div', 'cw-label', `What these materials do to it${craftwork ? ', up to 40% in Craftwork' : ''} (true strikes in the minigame push each toward its best)`), box);
+  card.append(h('div', 'cw-label', t('craftWindow.effectsLabel', 'What these materials do to it{extra} (true strikes in the minigame push each toward its best)', { extra: craftwork ? ', up to 40% in Craftwork' : '' })), box);
 }
 
 const RRI_FORMS = new Set(RECIPES.filter((r) => r.templateIndex >= 513 && r.templateIndex <= 526).map((r) => r.product));
@@ -651,14 +652,14 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   const piece = h('div', 'cw-ws-piece'), mats = h('div', 'cw-ws-mats'), sum = h('div', 'cw-ws-sum');
   const pHead = h('div'), pLooks = h('div'), pWants = h('div'), pStats = h('div');
   if (workshop) {
-    const more = h('details', 'wk-quality'); more.append(h('summary', null, 'HTLA, quality & effects'), pWants, pStats);
+    const more = h('details', 'wk-quality'); more.append(h('summary', null, t('craftWindow.htlaSummary', 'HTLA, quality & effects')), pWants, pStats);
     piece.append(pHead, pLooks, more);
   } else piece.append(pHead, pLooks, pWants, pStats);
   card.append(piece, mats, sum);
   pHead.append(h('h3', null, form.name));
   const wl = weightLine(form.weights);
   if (wl) pWants.append(h('p', 'cw-note', `This item wants: ${wl}. Better-suited materials raise the best quality it can reach; they do not change its damage, armour or weight.`));
-  mats.append(h('div', 'cw-ws-title', 'Materials'));
+  mats.append(h('div', 'cw-ws-title', t('craftWindow.materials', 'Materials')));
   for (const slot of form.slots) {
     if (slot.role === 'fixed') continue;
     mats.append(h('div', 'cw-label', `${slot.label}${slot.optional ? ' (optional)' : ''}`));
@@ -667,7 +668,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     const nameOf = (o) => `${p.name(o)}${workOf(book, o) >= slot.n ? ' ✓' : ` (${workOf(book, o)})`}`;
     if (options.length > (workshop ? 3 : 12)) {
       const sel = h('select', 'cw-search');
-      if (slot.optional) { const o = h('option', null, 'None'); o.value = ''; sel.append(o); }
+      if (slot.optional) { const o = h('option', null, t('craftWindow.none', 'None')); o.value = ''; sel.append(o); }
       for (const o of options) { const e = h('option', null, nameOf(o)); e.value = o; sel.append(e); }
       sel.value = cur ?? '';
       sel.disabled = !!_cw.act;
@@ -687,14 +688,14 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const asked = Object.fromEntries(Object.entries(chosen).filter(([, v]) => v != null));
   const plan = planOf(form.id, asked);
-  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? 'No one makes it of that.' : 'Pick the materials.')); return; }
+  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'No one makes it of that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
   const r = plan.legacy;
   const st = planStanding(plan, book, rank, specs);
   const focus = typeof book.isFocus === 'function' ? book.isFocus(S.prof) : true;
   const pot = potentialOfPlan(plan);
   const cap = qualityCap(plan, focus);
   const inputs = inputsOf(plan, { joiner: specs?.[50] === 'joiner' });
-  mats.append(h('div', 'cw-label', 'Needs, from your Stores, bag and pack'));
+  mats.append(h('div', 'cw-label', t('craftWindow.needsFrom', 'Needs, from your Stores, bag and pack')));
   const box = h('div', 'cw-inputs');
   for (const i of inputs) {
     const have = workOf(book, i.key);
@@ -710,7 +711,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     for (const d of GARMENT_DYES) sel.append(opt(DYE_NAMES[d] ?? String(d), String(d)));
     sel.value = _cw.dye == null ? '' : String(_cw.dye);
     sel.onchange = () => { _cw.dye = sel.value === '' ? null : Number(sel.value); };
-    const lab = h('label', 'cw-note', 'Dye ');
+    const lab = h('label', 'cw-note', t('craftWindow.dye', 'Dye') + ' ');
     lab.append(sel);
     mats.append(lab);
   }
@@ -729,7 +730,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     } catch { url = null; }
     if (url) { const im = h('img'); im.src = url; im.alt = preview; pic.append(im); }
     const words = h('div');
-    words.append(h('span', 'cw-note', 'You will make'), h('p', 'cw-make', preview));
+    words.append(h('span', 'cw-note', t('craftWindow.youWillMake', 'You will make')), h('p', 'cw-make', preview));
     row.append(pic, words);
     pHead.append(row);
   }
@@ -754,7 +755,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const fee = valueFee(recipeValue(r.id), feeOf(p, station));
   const cw = typeof book.isCraftwork === 'function' && book.isCraftwork(S.prof);
-  sum.append(h('p', 'cw-note', `+${scaleXp(craftValueXp(plan, inputs, rank, focus), craftworkPct(xpPct(firmamentStats(), S.prof), cw))} ${S.prof} experience${focus || rank < FOCUS_HALF_RANK ? '' : ' (half, off Focus)'}${fee ? ` · fee ${fee} gold` : ''}`));
+  sum.append(h('p', 'cw-note', `+${scaleXp(craftValueXp(plan, inputs, rank, focus), craftworkPct(xpPct(firmamentStats(), S.prof), cw))} ${S.prof} experience${focus || rank < FOCUS_HALF_RANK ? '' : t('craftWindow.halfOffFocus', ' (half, off Focus)')}${fee ? ` · fee ${fee} gold` : ''}`));
   if (st.s === 'locked') sum.append(h('p', 'cw-note', `Needs ${S.prof} rank ${r.rank}.`));
   const purseOk = !fee || (p.purse?.() ?? Infinity) >= fee;
   if (!purseOk) sum.append(h('p', 'cw-note', `You need ${fee} gold for the fee.`));
@@ -765,15 +766,15 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   if (_cw.act) { piece.replaceChildren(pHead, _cw.act.el); return; }
   const actions = h('div', 'cw-actions');
   const gentle = getPref('gentleActs') === true;
-  actions.append(button('cw-btn cw-primary', _cw.busy ? 'Working...' : gentle ? 'Make item' : workshop ? 'Begin work' : 'Craft (minigame)', () => {
+  actions.append(button('cw-btn cw-primary', _cw.busy ? t('craftWindow.working', 'Working...') : gentle ? t('craftWindow.makeItem', 'Make item') : workshop ? t('craftWindow.beginWork', 'Begin work') : t('craftWindow.craftMinigame', 'Craft (minigame)'), () => {
     if (gentle) { craft(false); return; }
-    _cw.act = mountAct('work', workOptions(plan, rank, p, station), (rep) => { _cw.act = null; _cw.toActions = true; if (rep) craft(rep.clean === true, rep.trues | 0); else { _cw.word = 'You let it go. Nothing was spent.'; rerender(); } });
+    _cw.act = mountAct('work', workOptions(plan, rank, p, station), (rep) => { _cw.act = null; _cw.toActions = true; if (rep) craft(rep.clean === true, rep.trues | 0); else { _cw.word = t('craftWindow.letGo', 'You let it go. Nothing was spent.'); rerender(); } });
     rerender();
     seeIt(_cw.act?.el);
   }, !ready));
   if (!gentle) {
-    const skip = button('cw-btn', 'Make at base odds', () => craft(false), !ready);
-    if (workshop) { const more = h('details'); more.append(h('summary', null, 'Make without timing'), skip); actions.append(more); }
+    const skip = button('cw-btn', t('craftWindow.makeBaseOdds', 'Make at base odds'), () => craft(false), !ready);
+    if (workshop) { const more = h('details'); more.append(h('summary', null, t('craftWindow.makeNoTiming', 'Make without timing')), skip); actions.append(more); }
     else actions.append(skip);
   }
   if (_cw.word) sum.append(h('div', 'cw-word', _cw.word));
@@ -811,9 +812,9 @@ function drawUpgrade(root, p, station, run) {
   const fee = feeOf(p, station);
   const purse = p.purse?.() ?? 0;
   if (S.temper && typeof p.temperable === 'function') {
-    root.append(h('div', 'cw-label', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.'));
+    root.append(h('div', 'cw-label', t('craftWindow.raiseQuality', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.')));
     const pieces = p.temperable(S.temper);
-    if (!pieces.length) root.append(h('div', 'cw-empty', 'Nothing in your pack to raise here.'));
+    if (!pieces.length) root.append(h('div', 'cw-empty', t('craftWindow.nothingToRaise', 'Nothing in your pack to raise here.')));
     const rank = rankOf(book, S.temper === 'loom' ? 'outfitting' : 'smithing');
     for (const pc of pieces) {
       const r = RECIPES.find((x) => x.id === pc.recipe);
@@ -837,9 +838,9 @@ function drawUpgrade(root, p, station, run) {
     }
   }
   if (S.upgrade && typeof p.upgradable === 'function') {
-    root.append(h('div', 'cw-label', 'Change metal: one step up the ladder, keeping its magic, sockets and quality.'));
+    root.append(h('div', 'cw-label', t('craftWindow.changeMetal', 'Change metal: one step up the ladder, keeping its magic, sockets and quality.')));
     const offers = p.upgradable();
-    if (!offers.length) root.append(h('div', 'cw-empty', 'No found metal pieces in your pack to rework.'));
+    if (!offers.length) root.append(h('div', 'cw-empty', t('craftWindow.nothingToRework', 'No found metal pieces in your pack to rework.')));
     const rank = rankOf(book, 'smithing');
     for (const o of offers) {
       const have = workOf(book, o.cost.key), gold = o.gold + valueFee(itemFeeValue(o.item), fee);
@@ -853,10 +854,10 @@ function drawUpgrade(root, p, station, run) {
 }
 
 function drawSalvage(root, p, run) {
-  if (typeof p.salvageable !== 'function') { root.append(h('div', 'cw-empty', 'Salvage is not open here.')); return; }
+  if (typeof p.salvageable !== 'function') { root.append(h('div', 'cw-empty', t('craftWindow.salvageClosed', 'Salvage is not open here.'))); return; }
   const pieces = p.salvageable();
-  root.append(h('p', 'cw-note', 'Found gear breaks into about 40% of the materials it is made of, straight into your Stores. Magic pieces also give Welkynd Shards.'));
-  if (!pieces.length) { root.append(h('div', 'cw-empty', 'Nothing in your pack to salvage.')); return; }
+  root.append(h('p', 'cw-note', t('craftWindow.salvageNote', 'Found gear breaks into about 40% of the materials it is made of, straight into your Stores. Magic pieces also give Welkynd Shards.')));
+  if (!pieces.length) { root.append(h('div', 'cw-empty', t('craftWindow.nothingToSalvage', 'Nothing in your pack to salvage.'))); return; }
   const plain = pieces.filter((x) => x.materials && (!x.item.rarity || x.item.rarity === 'common'));
   if (plain.length) {
     const all = h('div', 'cw-actions');
@@ -866,7 +867,7 @@ function drawSalvage(root, p, run) {
   for (const x of pieces) {
     const line = h('div', 'cw-line');
     const main = h('div', 'cw-line-main');
-    main.append(h('b', null, x.name), h('span', 'cw-state', x.materials ? materialsText([x.item]) : 'Welkynd Shards only'));
+    main.append(h('b', null, x.name), h('span', 'cw-state', x.materials ? materialsText([x.item]) : t('craftWindow.shardsOnly', 'Welkynd Shards only')));
     line.append(main, button('cw-btn', 'Salvage', () => run(() => p.salvage([x.item])), _cw.busy));
     root.append(line);
   }
@@ -876,7 +877,7 @@ function drawRefine(root, rerender, p, station, run) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const works = S.refine();
-  root.append(h('p', 'cw-note', 'Turn raw goods into what recipes ask for. Pick how many, then press.'));
+  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press.')));
   const counts = h('div', 'cw-chips');
   for (const n of [1, 5, 10, 25]) counts.append(button(`cw-chip${_cw.count === n ? ' cw-on' : ''}`, `x${n}`, () => { _cw.count = n; rerender(); }));
   root.append(counts);
@@ -907,7 +908,7 @@ export function drawBench(detail, rerender, p, here, toOld, all = null) {
   if (stand && _bench.followed !== stand) { _bench.station = stand; _bench.followed = stand; }
   if (!stand) _bench.followed = null;
   if (!list.includes(_bench.station)) _bench.station = list[0];
-  detail.append(button(`cw-chip cw-help-btn${_bench.help ? ' cw-on' : ''}`, _bench.help ? 'Hide how crafting works' : 'How crafting works', () => { _bench.help = !_bench.help; rerender(); }));
+  detail.append(button(`cw-chip cw-help-btn${_bench.help ? ' cw-on' : ''}`, _bench.help ? t('craftWindow.hideHelp', 'Hide how crafting works') : t('craftWindow.showHelp', 'How crafting works'), () => { _bench.help = !_bench.help; rerender(); }));
   if (_bench.help) detail.append(benchHelp());
   const chips = h('div', 'cw-chips');
   for (const s of list) chips.append(button(`cw-chip${_bench.station === s ? ' cw-on' : ''}`, `${CW_STATIONS[s].name}${at(s) ? ' (here)' : ''}`, () => { if (_cw.act) return; _bench.station = s; rerender(); }));

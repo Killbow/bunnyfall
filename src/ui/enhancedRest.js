@@ -4,7 +4,7 @@ import { RestSession, MAX_REST_HOURS, PROMPT_INITIAL, canRest, illegalRestWarnin
 import { normalizeCode } from './dialogShortcuts.js';
 import { getBinding } from './inputActions.js';
 import { bindings } from './input.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
 import { restClockLine } from './restWindow.js';
 import { REST_ACT_TEXT, ambushNight, actAtChannelEnd, channelBroken, channelHealTick, campNightStep } from '../systems/survival/restAct.js';
 
@@ -68,7 +68,7 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     deps.camp?.settle?.();
     if (result.rentExpired) deps.onRentExpired?.();
     if (overlay.mode !== 'loiter' && (overlay.session?.totalHours ?? 0) >= 6) deps.onNightSlept?.();
-    overlay._endLines = result.text ? [result.text, ...(result.extra ? [result.extra] : [])] : (deps.endLines?.(result.textId) ?? ['You wake up.']);
+    overlay._endLines = result.text ? [result.text, ...(result.extra ? [result.extra] : [])] : (deps.endLines?.(result.textId) ?? [t('rest.enhanced.wakeUp', 'You wake up.')]);
     if (result.died || !overlay._endLines?.length) { close(); deps.onRestFinished?.(); return; }
     overlay.state = 'ended';
     render();
@@ -80,7 +80,7 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     if (overlay._refusalLines?.length) { overlay.state = 'refused'; render(); return; }
     close();
   };
-  const refuseHours = (lines) => { overlay._hoursLines = lines?.length ? lines : ['You cannot rest that long.']; overlay.state = 'hoursRefused'; overlay._hoursValue = PROMPT_INITIAL; render(); };
+  const refuseHours = (lines) => { overlay._hoursLines = lines?.length ? lines : [t('rest.enhanced.tooLong', 'You cannot rest that long.')]; overlay.state = 'hoursRefused'; overlay._hoursValue = PROMPT_INITIAL; render(); };
   const startTimed = (mode) => {
     const raw = String(overlay._hoursValue ?? '').trim();
     const hours = raw === '' ? NaN : Number(raw);
@@ -176,9 +176,9 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
   }
   function campWaitCard() {
     const c = el('div', 'card');
-    c.append(el('h2', null, REST_ACT_TEXT.campWait(_campWho ?? 'A party member')));
+    c.append(el('h2', null, REST_ACT_TEXT.campWait(_campWho ?? t('rest.enhanced.partyMember', 'A party member'))));
     const acts = el('div', 'acts');
-    const stop = el('button', 'act', 'Stop');
+    const stop = el('button', 'act', t('rest.enhanced.stop', 'Stop'));
     stop.onclick = () => stopOrClose();
     acts.append(stop);
     c.append(acts);
@@ -195,10 +195,10 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     meter.append(track);
     c.append(meter);
     const acts = el('div', 'acts');
-    const stop = el('button', 'act', 'Stop');
+    const stop = el('button', 'act', t('rest.enhanced.stop', 'Stop'));
     stop.onclick = () => stopOrClose();
     if (!act?.meditate) {
-      const loiter = el('button', 'act', 'Loiter Instead');
+      const loiter = el('button', 'act', t('rest.enhanced.loiterInstead', 'Loiter Instead'));
       loiter.onclick = () => toLoiter();
       acts.append(loiter);
     }
@@ -216,11 +216,11 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
 
   function selectionCard() {
     const c = el('div', 'card');
-    c.append(el('h2', null, 'Rest'));
+    c.append(el('h2', null, t('rest.enhanced.title', 'Rest')));
     const acts = el('div', 'acts selection-acts');
     const btn = (label, onClick) => { const b = el('button', 'act', label); b.onclick = onClick; acts.append(b); };
-    btn('Rest for a While', () => continueRest('while', false));
-    btn('Rest Until Healed', () => continueRest('healed', false));
+    btn(t('rest.enhanced.restWhile', 'Rest for a While'), () => continueRest('while', false));
+    btn(t('rest.enhanced.restHealed', 'Rest Until Healed'), () => continueRest('healed', false));
     btn('Loiter', () => { overlay.state = 'hours'; overlay.mode = 'loiter'; overlay._hoursValue = PROMPT_INITIAL; render(); });
     btn('Cancel', () => close());
     c.append(acts);
@@ -231,9 +231,9 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     const c = el('div', 'card');
     c.append(el('p', null, illegalRestWarningText()));
     const acts = el('div', 'acts');
-    const yes = el('button', 'act', 'Yes');
+    const yes = el('button', 'act', t('rest.enhanced.yes', 'Yes'));
     yes.onclick = () => { const which = overlay._pendingRest; overlay._pendingRest = null; continueRest(which, true); };
-    const no = el('button', 'act', 'No');
+    const no = el('button', 'act', t('rest.enhanced.no', 'No'));
     no.onclick = () => { overlay._pendingRest = null; overlay.state = 'selection'; render(); };
     acts.append(yes, no);
     c.append(acts);
@@ -245,11 +245,11 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     for (const line of overlay._refusalLines ?? []) c.append(el('p', null, line));
     const acts = el('div', 'acts');
     if (overlay._loiterOffer) {
-      const loiter = el('button', 'act', 'Loiter');
+      const loiter = el('button', 'act', t('rest.enhanced.loiter', 'Loiter'));
       loiter.onclick = () => toLoiter();
       acts.append(loiter);
     }
-    const ok = el('button', 'act', overlay._loiterOffer ? 'Cancel' : 'OK');
+    const ok = el('button', 'act', overlay._loiterOffer ? t('rest.enhanced.cancel', 'Cancel') : 'OK');
     ok.onclick = () => close();
     acts.append(ok);
     c.append(acts);
@@ -277,9 +277,9 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     input.onkeydown = (e) => { if (e.key === 'Enter') startTimed(overlay.mode); };
     c.append(input);
     const acts = el('div', 'acts');
-    const start = el('button', 'act', 'Start');
+    const start = el('button', 'act', t('rest.enhanced.start', 'Start'));
     start.onclick = () => startTimed(overlay.mode);
-    const back = el('button', 'act', 'Back');
+    const back = el('button', 'act', t('rest.enhanced.back', 'Back'));
     back.onclick = () => home();
     acts.append(start, back);
     c.append(acts);
@@ -290,9 +290,9 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
   let _restingRefs = null;
   function restingCard() {
     const c = el('div', 'card');
-    c.append(el('h2', null, MODE_LABEL[overlay.mode] ?? 'Resting'));
+    c.append(el('h2', null, MODE_LABEL[overlay.mode] ?? t('rest.enhanced.restingTitle', 'Resting')));
     const meter = el('div', 'meter');
-    const k = el('div', 'meter-k'); k.append(el('span', null, overlay.mode === 'timed' ? 'Hours remaining' : 'Time passed'));
+    const k = el('div', 'meter-k'); k.append(el('span', null, overlay.mode === 'timed' ? t('rest.enhanced.hoursRemaining', 'Hours remaining') : t('rest.enhanced.timePassed', 'Time passed')));
     const v = el('span', 'meter-v');
     k.append(v);
     meter.append(k);
@@ -306,7 +306,7 @@ export function mountEnhancedRest(hostEl, deps, ignoreAllocatedBed = false) {
     const clockLine = el('p', 'clock-line');
     c.append(clockLine);
     const acts = el('div', 'acts');
-    const stop = el('button', 'act', 'Stop');
+    const stop = el('button', 'act', t('rest.enhanced.stop', 'Stop'));
     stop.onclick = () => stopOrClose();
     acts.append(stop);
     _restingRefs = { hourLabel: v, fill, vitalsLine, clockLine };

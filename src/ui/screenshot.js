@@ -1,11 +1,12 @@
 import { getPref } from './uiPrefs.js';
+import { t } from './textManager.js';
 
 export const SHOT_DOWNLOAD_PREF = 'shotDownload';
 const keepInGallery = (blob, place) => import('./shotGallery.js').then((g) => g.keepShot(blob, { place }));
 export function keptLine(kept, downloaded) {
-  if (kept === 'full') return downloaded ? 'Screenshot saved. The gallery is full. Delete some under Screenshots.' : 'The gallery is full. Delete some under Screenshots.';
-  if (kept == null) return downloaded ? 'Screenshot saved.' : 'The screenshot could not be kept.';
-  return 'Screenshot added to Screenshots in the menu.';
+  if (kept === 'full') return downloaded ? t('screenshot.saved.full', 'Screenshot saved. The gallery is full. Delete some under Screenshots.') : t('screenshot.full', 'The gallery is full. Delete some under Screenshots.');
+  if (kept == null) return downloaded ? t('screenshot.saved', 'Screenshot saved.') : t('screenshot.notKept', 'The screenshot could not be kept.');
+  return t('screenshot.added', 'Screenshot added to Screenshots in the menu.');
 }
 const sayOnHud = (line) => import('./notify.js').then((n) => n.hudText(line)).catch(() => {});
 

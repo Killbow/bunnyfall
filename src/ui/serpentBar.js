@@ -1,6 +1,7 @@
 // @ts-check
 import { SERPENT_PHASE_AT } from '../net/serpentBrain.js';
 import { serpentClock } from '../net/serpentLaw.js';
+import { t } from './textManager.js';
 
 export const SERPENT_CALL_CSS = Object.freeze({
   lash: '#ff8a4c', ram: '#ff6a3c', breach: '#ff9c5a', spit: '#9cf06a', coil: '#c69cff', roar: '#ffb46a', cry: '#8fe3cf', mael: '#7fd4ff',
@@ -8,7 +9,7 @@ export const SERPENT_CALL_CSS = Object.freeze({
 export const SERPENT_RING_CSS = '#8fe3cf';
 export const STUN_CSS = '#fff2a6';
 export const SERPENT_BAR_TEXT = Object.freeze({
-  ships: (n) => (n === 1 ? '1 ship fighting it' : `${n} ships fighting it`),
+  ships: (n) => (n === 1 ? t('serpent.bar.shipsOne', '1 ship fighting it') : t('serpent.bar.shipsMany', '{n} ships fighting it', { n })),
   sounds: (left) => `It dives in ${left}`,
   stunned: (s) => `Stunned. Strike its head! ${s}s`,
   coil: (h, m, mine) => (mine ? `Its coils hold YOUR ship: ${h} / ${m}` : `Break the coil: ${h} / ${m}`),

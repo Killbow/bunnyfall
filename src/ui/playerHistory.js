@@ -2,7 +2,7 @@ import { loadImg, nativeMetrics, drawImg, shadowText } from './nativePanel.js';
 import { drawMenuBackdrop } from './chargenArt.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
-import { processGrammar } from './textManager.js';
+import { processGrammar, t } from './textManager.js';
 
 let _art = null;
 export async function preloadPlayerHistoryArt(deps) {
@@ -93,7 +93,7 @@ export class PlayerHistoryWindow {
       if (i - this.pageStartLine + 1 === MAX_PAGE_LINES) break;
       y += rowH;
     }
-    if (!lines.length) shadowText(renderer, font, 'No history has been recorded.', m, TEXT_X, TEXT_Y);
+    if (!lines.length) shadowText(renderer, font, t('history.none', 'No history has been recorded.'), m, TEXT_X, TEXT_Y);
     return true;
   }
 }

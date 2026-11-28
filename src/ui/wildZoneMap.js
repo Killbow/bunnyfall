@@ -1,5 +1,6 @@
 // @ts-check
 import { CROMWARK_ON } from '../world/wild/cromwark.js';
+import { t } from './textManager.js';
 import {
   WILD_RINGS, WILD_NAME, wildRingAt, wildRingChains, wildRingAnchors, wildRingName, wildRingBonus, wildEdgeChains,
 } from '../world/wildZone.js';
@@ -331,9 +332,9 @@ export function buildZoneLegend(doc, { ring = 0, onBack = null, names = true, on
   root.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
   root.addEventListener?.('wheel', (e) => e.stopPropagation?.());
   const head = el('div', 'hmwild-head');
-  head.append(el('div', 'hmwild-kicker', CROMWARK_ON ? 'The Sorcerer of Cromwark' : 'Open PvP zone'), el('div', 'hmwild-title', WILD_NAME));
+  head.append(el('div', 'hmwild-kicker', CROMWARK_ON ? t('wild.zone.kickerCromwark', 'The Sorcerer of Cromwark') : t('wild.zone.kickerPvp', 'Open PvP zone')), el('div', 'hmwild-title', WILD_NAME));
   root.append(head);
-  const where = el('div', `hmwild-where${ring ? ' in' : ''}`, ring ? `You stand in ${RING_NUMERALS[ring - 1]} · ${wildRingName(ring)} · ${wildRingBonus(ring)}` : 'You stand outside the zone');
+  const where = el('div', `hmwild-where${ring ? ' in' : ''}`, ring ? `You stand in ${RING_NUMERALS[ring - 1]} · ${wildRingName(ring)} · ${wildRingBonus(ring)}` : t('wild.zone.outside', 'You stand outside the zone'));
   root.append(where);
   const list = el('ol', 'hmwild-rings');
   for (let r = 1; r <= WILD_RINGS; r++) {
@@ -344,7 +345,7 @@ export function buildZoneLegend(doc, { ring = 0, onBack = null, names = true, on
     sw.style.borderColor = sw2.edge;
     const name = el('span', 'hmwild-rname');
     name.append(el('b', null, RING_NUMERALS[r - 1]), doc.createTextNode(` ${wildRingName(r)}`));
-    const depth = el('span', 'hmwild-depth', r === 1 ? 'the outer quarter' : r === WILD_RINGS ? 'the heart' : `${r === 2 ? 'second' : 'third'} quarter in`);
+    const depth = el('span', 'hmwild-depth', r === 1 ? t('wild.zone.depthOuter', 'the outer quarter') : r === WILD_RINGS ? t('wild.zone.depthHeart', 'the heart') : `${r === 2 ? 'second' : 'third'} quarter in`);
     li.append(sw, name, el('span', 'hmwild-bonus', wildRingBonus(r)), depth);
     list.append(li);
   }
@@ -355,18 +356,18 @@ export function buildZoneLegend(doc, { ring = 0, onBack = null, names = true, on
   const foot = el('div', 'hmwild-foot');
   root.append(foot);
   if (canBegin) {
-    const go = el('button', 'act hmwild-back hmwild-go', 'Begin journey');
+    const go = el('button', 'act hmwild-back hmwild-go', t('wild.zone.begin', 'Begin journey'));
     go.type = 'button'; go.tabIndex = -1;
     go.onpointerdown = (e) => e.preventDefault?.();
     go.onclick = () => onBegin?.();
     foot.append(go);
   }
-  const nm = el('button', 'act hmwild-back', names ? 'Hide place names' : 'Show place names');
+  const nm = el('button', 'act hmwild-back', names ? t('wild.zone.namesHide', 'Hide place names') : t('wild.zone.namesShow', 'Show place names'));
   nm.type = 'button'; nm.tabIndex = -1;
   nm.onpointerdown = (e) => e.preventDefault?.();
   nm.onclick = () => onNames?.();
   foot.append(nm);
-  const back = el('button', 'act hmwild-back', 'World map');
+  const back = el('button', 'act hmwild-back', t('wild.zone.worldMap', 'World map'));
   back.type = 'button'; back.tabIndex = -1;
   back.onpointerdown = (e) => e.preventDefault?.();
   back.onclick = () => onBack?.();

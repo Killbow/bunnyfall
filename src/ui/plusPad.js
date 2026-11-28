@@ -190,7 +190,7 @@ export function lockPrompts({ gentle = false, click = 'JoystickButton0', back = 
 }
 export function lootPrompts({ take = 'JoystickButton0' } = {}) {
   return [[['JoystickAxis7Button0', 'JoystickAxis7Button1'], 'Choose'], [[take], 'Take'],
-    [['JoystickAxis6Button0'], 'Take all'], [['JoystickAxis6Button1'], 'Open']];
+    [['JoystickAxis6Button0'], t('pad.prompt.takeAll', 'Take all')], [['JoystickAxis6Button1'], 'Open']];
 }
 
 let _xb = null;
@@ -367,13 +367,13 @@ function promptNode() {
 export const HOTBAR_ARRANGE_CODE = 'JoystickAxis9Button0';
 export function windowPrompts({ tabs = false, quick = false, uiBack = 'JoystickButton1', uiClick = 'JoystickButton0', hotbar = null, back = true } = {}) {
   const rows = [[[uiClick], 'Select']];
-  if (quick) rows.push([['JoystickButton2'], 'Equip / Use']);
+  if (quick) rows.push([['JoystickButton2'], t('pad.prompt.equipUse', 'Equip / Use')]);
   rows.push([['JoystickButton3'], 'Options']);
   if (back) rows.push([[uiBack], 'Back']);
-  if (hotbar === 'handxb') rows.push([['JoystickButton4', 'JoystickButton5'], 'Hold + a slot\'s button: put it there']);
+  if (hotbar === 'handxb') rows.push([['JoystickButton4', 'JoystickButton5'], t('pad.prompt.hotbarHold', 'Hold + a slot\'s button: put it there')]);
   else if (tabs) rows.push([['JoystickButton4', 'JoystickButton5'], 'Tabs']);
-  if (hotbar) rows.push([[HOTBAR_ARRANGE_CODE], hotbar === 'off' ? 'Arrange hotbar' : 'Hotbar done']);
-  rows.push([['Dpad'], 'Jump to'], [['StickR'], 'Scroll']);
+  if (hotbar) rows.push([[HOTBAR_ARRANGE_CODE], hotbar === 'off' ? t('pad.prompt.hotbarArrange', 'Arrange hotbar') : t('pad.prompt.hotbarDone', 'Hotbar done')]);
+  rows.push([['Dpad'], t('pad.prompt.jumpTo', 'Jump to')], [['StickR'], 'Scroll']);
   return rows;
 }
 export function showPrompts(rows, family = 'xbox') {

@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
@@ -80,14 +81,14 @@ const gold = (n) => `${Math.round(n).toLocaleString('en-US')} gold`;
 export function shipCardText(s) {
   const figs = [`${s.length} m long, ${s.beam} m in the beam`];
   if (s.crew > 0) figs.push(`a crew of ${s.crew}, ${s.hands} named on deck`);
-  else figs.push('no crew (you sail it alone)');
+  else figs.push(t('shipyard.noCrew', 'no crew (you sail it alone)'));
   if (s.guns > 0) figs.push(`${s.guns} ${s.guns === 1 ? 'gun' : 'guns'}${s.barrels ? ' and fire barrels' : ''}`);
-  else if (s.barrels) figs.push('fire barrels');
-  if (s.ram) figs.push('a ram');
+  else if (s.barrels) figs.push(t('shipyard.fireBarrels', 'fire barrels'));
+  if (s.ram) figs.push(t('shipyard.ram', 'a ram'));
   figs.push(`hull ${s.hullHp}${s.sailHp > 0 ? `, canvas ${s.sailHp}` : ''}`);
   return {
     name: s.name, line: s.line, figs: figs.join(' · '),
-    note: s.docks ? null : 'Too big for the quay. It anchors off the harbor.',
+    note: s.docks ? null : t('shipyard.noDock', 'Too big for the quay. It anchors off the harbor.'),
     press: `Buy: ${gold(s.asked)}`,
     why: s.why, can: !s.why,
   };
@@ -103,10 +104,10 @@ export function fleetRowText(r) {
   };
 }
 export function recruitText(r) {
-  const record = r.fights || r.boardings ? `${r.fights} ${r.fights === 1 ? 'fight' : 'fights'}, ${r.boardings} ${r.boardings === 1 ? 'boarding' : 'boardings'}` : 'never been in a fight';
+  const record = r.fights || r.boardings ? `${r.fights} ${r.fights === 1 ? 'fight' : 'fights'}, ${r.boardings} ${r.boardings === 1 ? 'boarding' : 'boardings'}` : t('shipyard.noFights', 'never been in a fight');
   return {
     name: r.name, who: `${r.gradeLabel} ${r.trade} - ${r.className}, ${r.sex === 'female' ? 'she' : 'he'} has ${record}.`,
-    quote: `"${r.line}"`, press: `${r.swap ? 'Sign on in place' : 'Sign on'} - ${gold(r.price ?? r.fee)}`, why: r.why, can: !r.why,
+    quote: `"${r.line}"`, press: `${r.swap ? t('shipyard.signOnInPlace', 'Sign on in place') : t('shipyard.signOn', 'Sign on')} - ${gold(r.price ?? r.fee)}`, why: r.why, can: !r.why,
   };
 }
 
@@ -157,7 +158,7 @@ export function mountShipyardWindow(host, deps) {
   const exit = (reason = 'close') => deps.onExit?.(reason);
   const shell = el('div', 'dfnaval-shell');
   shell.setAttribute('role', 'dialog');
-  shell.setAttribute('aria-label', 'The shipmaster');
+  shell.setAttribute('aria-label', t('shipyard.dialogLabel', 'The shipmaster'));
   const win = el('div', 'dfnaval-win');
   win.style.width = 'min(760px, 96vw)';
   shell.append(win);
@@ -247,7 +248,7 @@ export function mountShipyardWindow(host, deps) {
   };
 
   function shipsPage(m) {
-    const sec = section('Ships for sale', `${m.ships.length} on the slips`);
+    const sec = section(t('shipyard.shipsForSale', 'Ships for sale'), `${m.ships.length} on the slips`);
     const cards = el('div', 'dfyard-cards');
     for (const s of m.ships) {
       const t = shipCardText(s);
@@ -268,8 +269,8 @@ export function mountShipyardWindow(host, deps) {
     body.append(sec);
   }
   function fleetPage(m) {
-    const sec = section('Your fleet', m.fleet.length ? `${m.fleet.length} ${m.fleet.length === 1 ? 'ship' : 'ships'}` : 'none');
-    if (!m.fleet.length) sec.append(el('p', 'dfnaval-lede', 'You don\'t own a ship. The shipmaster has a few for sale.'));
+    const sec = section(t('shipyard.yourFleet', 'Your fleet'), m.fleet.length ? `${m.fleet.length} ${m.fleet.length === 1 ? 'ship' : 'ships'}` : 'none');
+    if (!m.fleet.length) sec.append(el('p', 'dfnaval-lede', t('shipyard.noShip', 'You don\'t own a ship. The shipmaster has a few for sale.')));
     for (const r of m.fleet) {
       const t = fleetRowText(r);
       const row = el('div', 'dfyard-row dfyard-fleetrow');
@@ -327,7 +328,7 @@ export function mountShipyardWindow(host, deps) {
     const ch = chooser(m);
     if (ch) sec.append(ch);
     const o = m.refit;
-    if (!o) { sec.append(el('p', 'dfnaval-lede', m.why ?? 'No ship to refit.')); body.append(sec); return; }
+    if (!o) { sec.append(el('p', 'dfnaval-lede', m.why ?? t('shipyard.noShipToRefit', 'No ship to refit.'))); body.append(sec); return; }
     if (o.why) sec.append(el('p', 'dfnaval-lede', o.why));
     for (const r of o.rows) {
       const row = el('div', 'dfyard-row');
@@ -335,9 +336,9 @@ export function mountShipyardWindow(host, deps) {
       const w = refitRowWords(r);
       const left = el('div');
       left.append(el('b', null, w.name), el('br'), el('span', null, w.gain));
-      const mid = el('span', null, r.next ? [w.asks, w.melt, w.lock].filter(Boolean).join(' ') : 'This upgrade line is complete.');
+      const mid = el('span', null, r.next ? [w.asks, w.melt, w.lock].filter(Boolean).join(' ') : t('shipyard.upgradeDone', 'This upgrade line is complete.'));
       const acts = el('div', 'dfyard-acts');
-      acts.append(button(r.next ? `Refit: ${REFIT_NUMERALS[r.tier + 1]}` : 'Done', 'dfnaval-btn', () => press('refit', m.uid, r.id), !!r.next && r.afford && !o.why, o.why ?? w.lock));
+      acts.append(button(r.next ? `Refit: ${REFIT_NUMERALS[r.tier + 1]}` : t('shipyard.refitDone', 'Done'), 'dfnaval-btn', () => press('refit', m.uid, r.id), !!r.next && r.afford && !o.why, o.why ?? w.lock));
       row.append(left, mid, acts);
       sec.append(row);
     }
@@ -350,7 +351,7 @@ export function mountShipyardWindow(host, deps) {
     if (m.why) sec.append(el('p', 'dfnaval-lede', m.why));
     body.append(sec);
     if (m.ship) {
-      const crew = section(`${m.ship.label}'s hands`, m.room?.ok ? 'a place for another' : m.room?.full ? 'the deck is full' : 'no place');
+      const crew = section(`${m.ship.label}'s hands`, m.room?.ok ? t('shipyard.roomFor', 'a place for another') : m.room?.full ? t('shipyard.deckFull', 'the deck is full') : t('shipyard.noPlace', 'no place'));
       for (const h of m.hands) {
         const row = el('div', 'dfyard-row');
         const left = el('div');
@@ -366,16 +367,16 @@ export function mountShipyardWindow(host, deps) {
         const acts = el('div', 'dfyard-acts');
         const key = `payoff:${m.uid}:${h.name}`;
         const she = h.gender === 'female';
-        acts.append(button(confirm === key ? `Yes - pay ${she ? 'her' : 'him'} off` : 'Pay off', 'dfnaval-btn',
-          () => twoPress(key, `Pay off ${h.name}? ${she ? 'She' : 'He'} leaves ${m.ship.label} for good. Press again.`, () => press('payoff', m.uid, h.name)),
-          !h.ashore, h.ashore ? 'Ashore with you' : null));
+        acts.append(button(confirm === key ? `Yes - pay ${she ? 'her' : 'him'} off` : t('shipyard.payOff', 'Pay off'), 'dfnaval-btn',
+          () => twoPress(key, `Pay off ${h.name}? ${she ? t('shipyard.she', 'She') : t('shipyard.he', 'He')} leaves ${m.ship.label} for good. Press again.`, () => press('payoff', m.uid, h.name)),
+          !h.ashore, h.ashore ? t('shipyard.ashoreWithYou', 'Ashore with you') : null));
         row.append(left, post, acts);
         crew.append(row);
       }
       body.append(crew);
     }
-    const hall = section('Looking for a berth', m.recruits.length ? `${m.recruits.length} at the table` : 'none');
-    hall.append(el('p', 'dfnaval-lede', m.recruits.length ? 'Sailors at the crewmaster\'s table, looking for a berth today:' : 'No one is looking for a berth today. Come back tomorrow.'));
+    const hall = section(t('shipyard.lookingForBerth', 'Looking for a berth'), m.recruits.length ? `${m.recruits.length} at the table` : 'none');
+    hall.append(el('p', 'dfnaval-lede', m.recruits.length ? t('shipyard.berthSome', 'Sailors at the crewmaster\'s table, looking for a berth today:') : t('shipyard.berthNone', 'No one is looking for a berth today. Come back tomorrow.')));
     const free = m.hands.filter((h) => !h.ashore);
     for (const r of m.recruits) {
       const t = recruitText(r);
@@ -414,7 +415,7 @@ export function mountShipyardWindow(host, deps) {
     view.page = m.page;
     if (m.uid != null) view.uid = m.uid;
     h2.textContent = m.title;
-    sub.textContent = `${m.keeper ? `${m.keeper}, the shipmaster` : 'The shipmaster'} · your purse: ${gold(m.gold)}`;
+    sub.textContent = `${m.keeper ? `${m.keeper}, the shipmaster` : t('shipyard.theShipmaster', 'The shipmaster')} · your purse: ${gold(m.gold)}`;
     noteLine.textContent = note ? note.text : '';
     noteLine.className = `dfnaval-note${note?.warn ? ' warn' : ''}`;
     if (note) noteLine.removeAttribute('hidden'); else noteLine.setAttribute('hidden', '');

@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 
 export const DAMAGE_CHART_DELAY_MS = 1500;
@@ -32,7 +33,7 @@ const sameName = (a, b) => typeof a === 'string' && typeof b === 'string' && a.t
  * @param {any} fell
  * @param {{ boss?: string, me?: string|null, since?: number, now?: number, crystals?: string, theme?: string|null }} [o]
  */
-export function damageChartModel(fell, { boss = 'The Warden', me = null, since = 0, now = 0, crystals = DAMAGE_CHART_TEXT.head[6], theme = null } = {}) {
+export function damageChartModel(fell, { boss = t('gate.chart.warden', 'The Warden'), me = null, since = 0, now = 0, crystals = DAMAGE_CHART_TEXT.head[6], theme = null } = {}) {
   const dm = Array.isArray(fell?.dm) ? fell.dm : null;
   if (!dm || !dm.length) return null;
   const age = now - since;

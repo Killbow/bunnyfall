@@ -3,6 +3,7 @@ import {
   tutorialPopupsOn, setTutorialPopups,
 } from './tutorials.js';
 import { boundKeyName, clearTutorialLine } from './tutorialPopup.js';
+import { t } from './textManager.js';
 
 const el = (t, cls, txt) => {
   const n = document.createElement(t);
@@ -153,7 +154,7 @@ function fillRail(list, root, seen) {
       list.append(b);
     }
   }
-  if (first) list.append(el('p', 'px-note', 'Nothing found.'));
+  if (first) list.append(el('p', 'px-note', t('tutorials.pane.nothingFound', 'Nothing found.')));
 }
 
 function controls(root, seen) {
@@ -161,13 +162,13 @@ function controls(root, seen) {
   const on = tutorialPopupsOn();
   card.append(el('p', 'meta', `${seen.size} of ${TUTORIALS.length} read. Popups are ${on ? 'on' : 'off'}.`));
   const row = el('div', 'acts');
-  const toggle = el('button', on ? 'act' : 'act primary', on ? 'Turn popups off' : 'Turn popups on');
+  const toggle = el('button', on ? 'act' : 'act primary', on ? t('tutorials.pane.popupsOff', 'Turn popups off') : t('tutorials.pane.popupsOn', 'Turn popups on'));
   toggle.onclick = () => {
     setTutorialPopups(!on);
     if (on) clearTutorialLine();
     paint(root);
   };
-  const reset = el('button', armedReset ? 'act primary' : 'act', armedReset ? 'Click again to confirm' : 'Show all again');
+  const reset = el('button', armedReset ? 'act primary' : 'act', armedReset ? t('tutorials.pane.confirmReset', 'Click again to confirm') : t('tutorials.pane.showAll', 'Show all again'));
   reset.onclick = () => {
     if (!armedReset) { armedReset = true; paint(root); return; }
     armedReset = false;
@@ -175,7 +176,7 @@ function controls(root, seen) {
     setTutorialPopups(true);
     paint(root);
   };
-  const all = el('button', 'act', 'Mark all read');
+  const all = el('button', 'act', t('tutorials.pane.markAllRead', 'Mark all read'));
   all.disabled = seen.size >= TUTORIALS.length;
   all.onclick = () => { markTutorialsSeen(TUTORIALS.map((t) => t.id)); clearTutorialLine(); armedReset = false; paint(root); };
   row.append(toggle, reset, all);

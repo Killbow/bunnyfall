@@ -1,5 +1,6 @@
 // @ts-check
 import { closeOnOutsideTap } from './enhancedOverlays.js';
+import { t } from './textManager.js';
 import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
@@ -63,11 +64,11 @@ export const NAVAL_PLUNDER_CSS = `
 }
 `;
 
-export const thingsText = (n) => `${n} ${n === 1 ? 'thing' : 'things'}`;
+export const thingsText = (n) => t('sea.plunder.things', '{n, plural, one {# thing} other {# things}}', { n });
 export function takenText(r, shipName = null) {
-  if (!r || r.taken <= 0) return r?.left > 0 ? `You cannot carry any of it. ${thingsText(r.left)} stay in the hold.` : 'The hold is empty.';
-  const to = r.where === 'hold' ? `to your ${shipName ?? 'ship'}'s hold` : 'into your pack';
-  return r.left > 0 ? `${thingsText(r.taken)} moved ${to}. ${thingsText(r.left)} will not fit and stay in the hold.` : `${thingsText(r.taken)} moved ${to}.`;
+  if (!r || r.taken <= 0) return r?.left > 0 ? t('sea.plunder.cannotCarry', 'You cannot carry any of it. {things} stay in the hold.', { things: thingsText(r.left) }) : t('sea.plunder.holdEmpty', 'The hold is empty.');
+  const to = r.where === 'hold' ? t('sea.plunder.toHold', 'to your {ship}\'s hold', { ship: shipName ?? 'ship' }) : t('sea.plunder.toPack', 'into your pack');
+  return r.left > 0 ? t('sea.plunder.movedPartial', '{taken} moved {to}. {left} will not fit and stay in the hold.', { taken: thingsText(r.taken), to, left: thingsText(r.left) }) : t('sea.plunder.moved', '{taken} moved {to}.', { taken: thingsText(r.taken), to });
 }
 export function plunderText(model, nameOf = (it) => String(it?.name ?? '')) {
   const items = model.items ?? [];
@@ -75,12 +76,12 @@ export function plunderText(model, nameOf = (it) => String(it?.name ?? '')) {
   const shown = items.slice(0, HOLD_ROWS).map((it) => nameOf(it));
   return {
     title: model.name,
-    sub: [model.classLine, model.captain ? `Captain ${model.captain}` : null].filter(Boolean).join(' · '),
-    lede: model.raid ? 'The raiders are beaten. Their ship is alongside and its hold is open to you.' : `The ship is yours.${mine ? '' : ' None of your ships is alongside to load anything onto.'}`,
-    count: items.length ? thingsText(items.length) : 'empty',
-    rows: items.length > HOLD_ROWS ? [...shown, `and ${items.length - HOLD_ROWS} more`] : shown,
+    sub: [model.classLine, model.captain ? t('sea.plunder.captain', 'Captain {name}', { name: model.captain }) : null].filter(Boolean).join(' · '),
+    lede: model.raid ? t('sea.plunder.ledeRaid', 'The raiders are beaten. Their ship is alongside and its hold is open to you.') : t('sea.plunder.ledeYours', 'The ship is yours.{extra}', { extra: mine ? '' : ' None of your ships is alongside to load anything onto.' }),
+    count: items.length ? thingsText(items.length) : t('sea.plunder.empty', 'empty'),
+    rows: items.length > HOLD_ROWS ? [...shown, t('sea.plunder.andMore', 'and {n} more', { n: items.length - HOLD_ROWS })] : shown,
     more: items.length > HOLD_ROWS,
-    take: model.raid || !mine ? 'Take all into your pack' : `Take all to your ${mine.name}`,
+    take: model.raid || !mine ? t('sea.plunder.takeAllPack', 'Take all into your pack') : t('sea.plunder.takeAllShip', 'Take all to your {name}', { name: mine.name }),
     claim: model.raid ? null : model.claimOffer?.()?.detail ?? null,
   };
 }
@@ -136,7 +137,7 @@ export function mountNavalPlunderWindow(host, deps) {
   const noteLine = el('p', 'dfnaval-note');
   noteLine.setAttribute('aria-live', 'polite');
   title.append(h2, sub, noteLine);
-  const close = button(m.raid ? 'Close' : 'Leave', 'dfnaval-btn dfnaval-close', () => exit(m.raid ? 'close' : 'leave'));
+  const close = button(m.raid ? t('sea.plunder.close', 'Close') : t('sea.plunder.leave', 'Leave'), 'dfnaval-btn dfnaval-close', () => exit(m.raid ? 'close' : 'leave'));
   close.style.minWidth = '0';
   head.append(flag, title, close);
   const body = el('div', 'dfnaval-winbody');
@@ -144,15 +145,15 @@ export function mountNavalPlunderWindow(host, deps) {
   const holdSec = el('section', 'dfnaval-sec');
   const holdHead = el('h3', 'dfnaval-sechead');
   const holdCount = el('span', 'dfnaval-count');
-  holdHead.append(el('span', null, 'Hold'), holdCount);
+  holdHead.append(el('span', null, t('sea.plunder.hold', 'Hold')), holdCount);
   const holdList = el('ul', 'dfnaval-holdlist');
   const holdActs = el('div', 'dfnaval-acts');
-  const takeAll = button('Take all', 'dfnaval-btn dfnaval-take', () => {
+  const takeAll = button(t('sea.plunder.takeAll', 'Take all'), 'dfnaval-btn dfnaval-take', () => {
     const r = m.takeAll?.();
     note = { text: takenText(r, m.mine?.()?.name ?? null), warn: !r || r.left > 0 };
     render();
   });
-  const openHold = button('Open hold', 'dfnaval-btn dfnaval-open', () => {
+  const openHold = button(t('sea.plunder.openHold', 'Open hold'), 'dfnaval-btn dfnaval-open', () => {
     const refusal = deps.prepareHold?.();
     if (refusal) { note = { text: refusal, warn: true }; render(); return; }
     exit('hold');
@@ -160,28 +161,28 @@ export function mountNavalPlunderWindow(host, deps) {
   holdActs.append(takeAll, openHold);
   holdSec.append(holdHead, holdList, holdActs);
   const settle = (fate) => {
-    if (m.fate?.(fate) === false) { note = { text: 'No safe return deck is available. Stay here or claim the ship first.', warn: true }; render(); return; }
+    if (m.fate?.(fate) === false) { note = { text: t('sea.plunder.noDeck', 'No safe return deck is available. Stay here or claim the ship first.'), warn: true }; render(); return; }
     exit('fate');
   };
   const choiceSec = el('section', 'dfnaval-sec');
   const choiceHead = el('h3', 'dfnaval-sechead');
-  choiceHead.append(el('span', null, 'Take'), el('span', 'dfnaval-count', 'one, for your own ship'));
+  choiceHead.append(el('span', null, t('sea.plunder.take', 'Take')), el('span', 'dfnaval-count', t('sea.plunder.takeOne', 'one, for your own ship')));
   const choices = el('div', 'dfnaval-choices');
   choiceSec.append(choiceHead, choices);
   const fateSec = el('section', 'dfnaval-sec');
   const fateHead = el('h3', 'dfnaval-sechead');
-  fateHead.append(el('span', null, m.raid ? 'The voyage' : 'The ship'));
+  fateHead.append(el('span', null, m.raid ? t('sea.plunder.voyage', 'The voyage') : t('sea.plunder.ship', 'The ship')));
   const fateActs = el('div', 'dfnaval-acts');
-  const sail = m.raid ? button('Sail on', 'dfnaval-btn dfnaval-take dfnaval-sail', () => { m.fate?.('sail'); exit('fate'); }) : null;
+  const sail = m.raid ? button(t('sea.plunder.sailOn', 'Sail on'), 'dfnaval-btn dfnaval-take dfnaval-sail', () => { m.fate?.('sail'); exit('fate'); }) : null;
   if (sail) fateActs.append(sail);
   else {
     fateActs.append(
-      button('Scuttle', 'dfnaval-btn dfnaval-scuttle', () => settle('scuttle')),
-      button('Cast adrift', 'dfnaval-btn dfnaval-adrift', () => settle('adrift')),
+      button(t('sea.plunder.scuttle', 'Scuttle'), 'dfnaval-btn dfnaval-scuttle', () => settle('scuttle')),
+      button(t('sea.plunder.castAdrift', 'Cast adrift'), 'dfnaval-btn dfnaval-adrift', () => settle('adrift')),
     );
   }
-  const claim = sail ? null : button('Claim', 'dfnaval-btn dfnaval-claim', () => {
-    if (m.fate?.('claim') === false) { note = { text: 'This ship can\'t be claimed.', warn: true }; render(); return; }
+  const claim = sail ? null : button(t('sea.plunder.claim', 'Claim'), 'dfnaval-btn dfnaval-claim', () => {
+    if (m.fate?.('claim') === false) { note = { text: t('sea.plunder.noClaim', 'This ship can\'t be claimed.'), warn: true }; render(); return; }
     exit('fate');
   });
   if (claim) fateActs.append(claim);

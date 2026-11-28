@@ -5,6 +5,7 @@ import { temperatureReadout, HUD_BOON_WORDS, boonEffect, restedLeft, levelSaid }
 import { survivalRules } from '../systems/survival/switch.js';
 import { equipTableOf, isEquipped } from '../characters/equip.js';
 import { modsForSlots } from './armourCard.js';
+import { t } from './textManager.js';
 
 const el = (tag, cls = null, text = null) => {
   const n = document.createElement(tag);
@@ -36,7 +37,7 @@ export function temperaturePlaque(entity) {
   const n = el('div', 'worntemp-total');
   n.dataset.side = r.side;
   n.dataset.level = r.level;
-  n.append(el('span', 'k', 'Felt'), el('span', 'v', r.text));
+  n.append(el('span', 'k', t('temp.card.felt', 'Felt')), el('span', 'v', r.text));
   const sum = breakdownLines(r.rows);
   n.title = `Felt temperature ${r.text}: ${levelSaid(r.label.toLowerCase(), r.level)} (${BAND_TEXT})${sum.length ? `\n${sum.join('\n')}` : ''}`;
   n.setAttribute('aria-label', `Felt temperature ${r.text}, ${levelSaid(r.label, r.level)}`);
@@ -66,7 +67,7 @@ export function temperatureCompareBlock(entity, item, wear = null) {
   if (!w) return null;
   const a = temperatureReadout(entity, w.before.felt), b = temperatureReadout(entity, w.after.felt);
   const box = el('div', 'cmp tcmp');
-  box.append(el('p', 'cmp-head', 'Temperature'));
+  box.append(el('p', 'cmp-head', t('temp.card.head', 'Temperature')));
   const dl = el('dl', 'stats cmp-rows');
   const g = el('div', 'pair');
   const dd = el('dd');
@@ -77,7 +78,7 @@ export function temperatureCompareBlock(entity, item, wear = null) {
   g.append(el('dt', null, w.label), dd);
   dl.append(g);
   box.append(dl);
-  box.title = `The temperature you feel here, now and ${w.label === 'Without it' ? 'with it off' : 'wearing it'} (${BAND_TEXT}).`;
+  box.title = `The temperature you feel here, now and ${w.label === 'Without it' ? t('temp.card.withItOff', 'with it off') : t('temp.card.wearingIt', 'wearing it')} (${BAND_TEXT}).`;
   return box;
 }
 

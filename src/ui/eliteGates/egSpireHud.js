@@ -65,7 +65,7 @@ export function egCountChip(E, now) {
   const tone = shown > EG_CHIP_GOLD_MS ? 'gold' : shown >= EG_CHIP_RED_MS ? 'white' : 'red';
   const text = egCountText(shown);
   return { text, tone, pulse: !held && shown < EG_CHIP_PULSE_MS, held, why, seal, glyph: seal ? EG_CHIP_GLYPHS.seal : held ? EG_CHIP_GLYPHS.held : '',
-    label: `${seal ? `${EG_PRES_TEXT.lastWhy}: ` : 'The count: '}${text}${held ? ` - ${EG_PRES_TEXT.held}` : ''}` };
+    label: `${seal ? `${EG_PRES_TEXT.lastWhy}: ` : t('eg.spire.theCount', 'The count: ')}${text}${held ? ` - ${EG_PRES_TEXT.held}` : ''}` };
 }
 export function egGainText({ g = 0, cov = 0 } = {}, { press = false, leftAfter = 0, lastWordLeft = Infinity } = {}) {
   if (cov || !(g > 0)) return null;
@@ -184,7 +184,7 @@ function stageLine(E, now) {
 }
 
 export function egBridgeLine(E, now, ready = false) {
-  const stand = (E?.fight?.bridges ?? []).filter((q) => q.h === E.h && now >= q.at && now < q.until).map((q) => EG_PRES_TEXT.bridgeStands(q.n || 'A companion', Math.ceil((q.until - now) / 1000)));
+  const stand = (E?.fight?.bridges ?? []).filter((q) => q.h === E.h && now >= q.at && now < q.until).map((q) => EG_PRES_TEXT.bridgeStands(q.n || t('eg.bridge.companion', 'A companion'), Math.ceil((q.until - now) / 1000)));
   return [...stand, ready ? EG_PRES_TEXT.bridgeReady : ''].filter(Boolean).join(' ');
 }
 

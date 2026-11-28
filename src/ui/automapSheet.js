@@ -14,6 +14,7 @@ import {
 import { stripFont, STRIP } from './mapStrip.js';
 import { dungeonInkFor, SLICE_ABOVE, rowMesh } from './inkDungeonGL.js';
 import { INK_RGB as FLOOR_INK_RGB } from './inkMap.js';
+import { t } from './textManager.js';
 const NAME_FACE_CSS = "'Cormorant', Georgia, serif";
 import {
   buildSolid, rowMaskOf, orbitFrame, SOLID, toSheet, fromSheet, makeCamera, paintSolidStatic, paintBeacon,
@@ -1147,12 +1148,12 @@ export function createAutomapSheet(deps = {}) {
         }
       }
       const mark = nearestMark(px, py);
-      if (mark?.kind === 'note') { hoverNote = mark.id; return { label: `${mark.name || 'Note'}: click to rename, empty to remove`, cursor: 'pointer' }; }
+      if (mark?.kind === 'note') { hoverNote = mark.id; return { label: `${mark.name || t('automap.sheet.note', 'Note')}: click to rename, empty to remove`, cursor: 'pointer' }; }
       if (mark?.kind === 'quest') return { label: `${mark.name || QUEST_LEGEND_TEXT} - ${mark.followed ? QUEST_FOLLOWED_TEXT : QUEST_LEGEND_TEXT}`, cursor: 'pointer' };
       if (mark) return { label: mark.name || (deps.title ?? ''), cursor: 'pointer' };
       const stair = solidOn ? null : nearestStair(px, py);
       hoverStair = null;
-      if (stair) return { label: stair.cross ? `Stairs ${stair.name}` : 'Stairs up', cursor: stair.cross && stair.known ? 'pointer' : '' };
+      if (stair) return { label: stair.cross ? `Stairs ${stair.name}` : t('automap.sheet.stairsUp', 'Stairs up'), cursor: stair.cross && stair.known ? 'pointer' : '' };
       return { label: deps.title ?? '', cursor: '' };
     },
 
@@ -1254,17 +1255,17 @@ export function createAutomapSheet(deps = {}) {
       const flat = orbit.goalPitch >= ORBIT.pitchMax - 1e-3;
       const fw = floorWords();
       return [
-        { id: 'turnLeft', group: 'turn', label: 'Turn', key: 'Q', icon: 'turnLeft', title: 'Turn left' },
-        { id: 'turnRight', group: 'turn', label: 'Turn', key: 'E', icon: 'turnRight', title: 'Turn right' },
-        { id: 'tiltUp', group: 'tilt', label: 'Tilt', key: 'R', icon: 'tiltUp', title: 'Tilt toward top-down', disabled: orbit.goalPitch >= ORBIT.pitchMax - 1e-3 },
-        { id: 'tiltDown', group: 'tilt', label: 'Tilt', key: 'F', icon: 'tiltDown', title: 'Tilt toward side view', disabled: orbit.goalPitch <= ORBIT.pitchMin + 1e-3 },
+        { id: 'turnLeft', group: 'turn', label: 'Turn', key: 'Q', icon: 'turnLeft', title: t('automap.sheet.turnLeft', 'Turn left') },
+        { id: 'turnRight', group: 'turn', label: 'Turn', key: 'E', icon: 'turnRight', title: t('automap.sheet.turnRight', 'Turn right') },
+        { id: 'tiltUp', group: 'tilt', label: 'Tilt', key: 'R', icon: 'tiltUp', title: t('automap.sheet.tiltTop', 'Tilt toward top-down'), disabled: orbit.goalPitch >= ORBIT.pitchMax - 1e-3 },
+        { id: 'tiltDown', group: 'tilt', label: 'Tilt', key: 'F', icon: 'tiltDown', title: t('automap.sheet.tiltSide', 'Tilt toward side view'), disabled: orbit.goalPitch <= ORBIT.pitchMin + 1e-3 },
         ...(fw ? [
-          { id: 'floorDown', group: 'floor', label: 'Down', key: 'PgDn', icon: 'floorDown', title: 'Down a floor', disabled: fw.bottom },
-          { id: 'floorUp', group: 'floor', label: 'Up', key: 'PgUp', icon: 'floorUp', title: 'Up a floor', disabled: fw.top },
+          { id: 'floorDown', group: 'floor', label: 'Down', key: 'PgDn', icon: 'floorDown', title: t('automap.sheet.floorDown', 'Down a floor'), disabled: fw.bottom },
+          { id: 'floorUp', group: 'floor', label: 'Up', key: 'PgUp', icon: 'floorUp', title: t('automap.sheet.floorUp', 'Up a floor'), disabled: fw.top },
         ] : []),
-        { id: 'flat', group: 'view', label: flat ? '3D' : 'Plan', key: 'P', icon: flat ? 'solid' : 'plan', title: flat ? 'Back to 3D' : 'Flat plan', on: flat },
-        ...(fw ? [{ id: 'allFloors', group: 'view', label: 'All', key: 'L', icon: 'allFloors', title: fullMap ? 'Back to one floor' : 'Every floor explored', on: fullMap }] : []),
-        { id: 'home', group: 'view', label: 'Me', key: 'Home', icon: 'home', title: 'Back to you' },
+        { id: 'flat', group: 'view', label: flat ? '3D' : t('automap.sheet.plan', 'Plan'), key: 'P', icon: flat ? 'solid' : 'plan', title: flat ? t('automap.sheet.back3d', 'Back to 3D') : t('automap.sheet.flatPlan', 'Flat plan'), on: flat },
+        ...(fw ? [{ id: 'allFloors', group: 'view', label: 'All', key: 'L', icon: 'allFloors', title: fullMap ? t('automap.sheet.oneFloor', 'Back to one floor') : t('automap.sheet.allFloors', 'Every floor explored'), on: fullMap }] : []),
+        { id: 'home', group: 'view', label: 'Me', key: 'Home', icon: 'home', title: t('automap.sheet.home', 'Back to you') },
       ];
     },
     toolStatus() { const w = solidOn ? floorWords() : null; return w && fullMap ? { ...w, all: true } : w; },

@@ -310,7 +310,7 @@ export function accountCard(doc, flow, { onClose = null, face = null, character 
     const a = flow.account;
     if (a?.nameAs !== 'account' && a?.nameAs !== 'character') return;
     const box = el('div', 'acctwear acctnameas');
-    box.append(el('span', 'fieldlabel', 'Name in game'));
+    box.append(el('span', 'fieldlabel', t('account.nameAs.label', 'Name in game')));
     const row = el('div', 'acctwearrow');
     for (const [as, label] of NAME_AS_CHOICES) {
       const on = a.nameAs === as;
@@ -319,7 +319,7 @@ export function accountCard(doc, flow, { onClose = null, face = null, character 
       b.type = 'button';
       b.disabled = !!flow.busy;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.title = on ? 'Shown in game now' : `Show your ${label.toLowerCase()} in game`;
+      b.title = on ? t('account.nameAs.shown', 'Shown in game now') : `Show your ${label.toLowerCase()} in game`;
       b.onclick = () => flow.chooseName(as);
       row.append(b);
     }
@@ -335,7 +335,7 @@ export function accountCard(doc, flow, { onClose = null, face = null, character 
     if (!p?.on || !flow.account?.handle) return;
     const titles = Array.isArray(p.titles) ? p.titles : [];
     const box = el('div', 'acctwear acctpatreon');
-    box.append(el('span', 'fieldlabel', 'Patreon'));
+    box.append(el('span', 'fieldlabel', t('account.card.patreon', 'Patreon')));
     const row = el('div', 'acctwearrow');
     if (p.linked) row.append(el('span', 'acctpatreonstate', titles.length ? t('account.patreon.linked', 'Linked: {titles}', { titles: titles.map((k) => TITLE_TEXT[k] ?? k).join(', ') }) : t('account.patreon.noTier', 'Linked (no title yet)')));
     if (typeof p.link === 'string' && p.link.startsWith('https://')) {
@@ -465,7 +465,7 @@ export function accountCard(doc, flow, { onClose = null, face = null, character 
       keep(deeds, chars);
 
       host = el('section', 'acctsec');
-      host.append(el('h4', 'acctsechead', 'Wardrobe'));
+      host.append(el('h4', 'acctsechead', t('account.card.wardrobe', 'Wardrobe')));
       wardrobe();
       if (host.children.length > 1) kept.append(host);
 

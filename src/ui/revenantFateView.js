@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 export const FATE_STYLE_ID = 'revenant-fate-style';
 export const FATE_FACE_BOX = 40;
 export const FATE_CSS = `
@@ -95,13 +96,13 @@ export function fateColumn(fate, picked, { el, trophyTile = null, portrait = nul
     const acts = el('div', 'acts');
     const go = el('button', `act ${opt.tone === 'warn' ? 'warn' : 'primary'}`, opt.verb);
     go.onclick = () => onChoose(opt.id);
-    const back = el('button', 'act', 'Back');
+    const back = el('button', 'act', t('fate.keys.back', 'Back'));
     back.onclick = () => onPick(null);
     acts.append(go, back);
     box.append(acts);
     col.append(box);
   }
-  col.append(el('p', 'fate-keys', fate.options.filter((o) => !o.disabled).map((o) => `${o.key} ${o.label.toLowerCase()}`).concat('Esc leave it kneeling').join(' · ')));
+  col.append(el('p', 'fate-keys', fate.options.filter((o) => !o.disabled).map((o) => `${o.key} ${o.label.toLowerCase()}`).concat(t('fate.keys.leave', 'Esc leave it kneeling')).join(' · ')));
   return col;
 }
 

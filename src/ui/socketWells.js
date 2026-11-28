@@ -1,6 +1,7 @@
 // @ts-check
 import { socketsOf, gemLine, affixLabel, GEM_NAMES, SOCKET_EMPTY, gemGrade, gemKindOf, lootRarityOn } from '../items/lootRarity.js';
 import { noteFirstUse } from './tutorials.js';
+import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -50,7 +51,7 @@ function ensureStyle(doc) {
 }
 
 export function wellText(item, value) {
-  if (value === SOCKET_EMPTY) return 'Empty socket';
+  if (value === SOCKET_EMPTY) return t('socket.well.empty', 'Empty socket');
   const line = gemLine(item, value);
   return line ? `${GEM_NAMES[value]}: ${affixLabel(/** @type {any} */ (line))}` : '';
 }
@@ -66,7 +67,7 @@ export function socketWells(item, { picture = null, onWell = null, asking = null
   ensureStyle(globalThis.document);
   const row = el('div', 'sock-wells');
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', list.length === 1 ? 'Socket' : `${list.length} sockets`);
+  row.setAttribute('aria-label', list.length === 1 ? t('socket.well.one', 'Socket') : `${list.length} sockets`);
   list.forEach((v, at) => {
     const w = el(onWell ? 'button' : 'span', `sock-well${v === SOCKET_EMPTY ? ' empty' : ' set'}${onWell ? ' press' : ''}`);
     w.dataset.socket = String(at);
@@ -98,7 +99,7 @@ export function socketWells(item, { picture = null, onWell = null, asking = null
 export function socketChooser(item, choices, onPick) {
   noteFirstUse('gem-sockets');
   ensureStyle(globalThis.document);
-  if (!choices.length) return el('p', 'sock-none', 'No gem in your pack to set. Any grade of Ruby, Emerald, Sapphire, Diamond, Jade, Turquoise, Malachite or Amber will do.');
+  if (!choices.length) return el('p', 'sock-none', t('socket.choose.none', 'No gem in your pack to set. Any grade of Ruby, Emerald, Sapphire, Diamond, Jade, Turquoise, Malachite or Amber will do.'));
   const ul = el('ul', 'sock-choose');
   for (const { id, count } of choices) {
     const li = el('li');

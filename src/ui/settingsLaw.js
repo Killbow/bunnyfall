@@ -1,7 +1,7 @@
 import { DEFAULTS, tierOf, UNAVAILABLE } from '../platform/settings.js';
 import { READOUT } from './settingsCopy.js';
 import { FRAME_CAP_FLOOR, FRAME_CAP_STOPS } from '../platform/frameCap.js';
-import { localizedText, localizedTextList, TextCollections } from './textManager.js';
+import { localizedText, localizedTextList, TextCollections, t } from './textManager.js';
 
 export const ENUM_LAW = Object.freeze({
   'Video/RandomDungeonTextures': { values: ['Classic', 'Climate', 'Climate Only', 'Random', 'Random Only'], encode: 'index', cite: 'AdvancedSettings:244-252' },
@@ -86,11 +86,11 @@ export function widgetFor(key) {
 }
 
 export function blockedReason(key) {
-  return UNAVAILABLE[key] ?? 'not available here';
+  return UNAVAILABLE[key] ?? t('settings.law.notAvailable', 'not available here');
 }
 
 const fmtNumber = (n, law) => {
-  if (law.offBelow !== undefined && n < law.offBelow) return 'Off';
+  if (law.offBelow !== undefined && n < law.offBelow) return t('settings.law.off', 'Off');
   if (law.format === 'raw') return String(+n.toFixed(4));
   if (law.format === 'pct') return `${Math.round(n * 100)}%`;
   if (law.format === 'mult') return `x${n.toFixed(1)}`;
@@ -101,7 +101,7 @@ const fmtNumber = (n, law) => {
 
 export function formatValue(key, raw) {
   const w = widgetFor(key);
-  if (w === 'switch') return raw === 'True' ? 'On' : 'Off';
+  if (w === 'switch') return raw === 'True' ? t('settings.law.on', 'On') : t('settings.law.off', 'Off');
   if (w === 'enum') {
     const law = ENUM_LAW[key];
     if (law.encode === 'index') {
@@ -116,7 +116,7 @@ export function formatValue(key, raw) {
     const eff = Math.min(law.max, Math.max(law.min, n));
     return Number.isFinite(n) ? fmtNumber(eff, law) : String(raw ?? '');
   }
-  if (w === 'blocked') return READOUT[key] ?? 'not here';
+  if (w === 'blocked') return READOUT[key] ?? t('settings.law.notHere', 'not here');
   if (w === 'colour') return String(raw ?? '').toUpperCase();
   const s = String(raw ?? '');
   return s === '' ? 'default' : s;

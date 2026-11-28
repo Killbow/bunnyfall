@@ -1,5 +1,6 @@
 import { isTextEntryTarget } from './input.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
+import { t } from './textManager.js';
 
 export const PAGE_STYLE_ID = 'dagger-page-style';
 
@@ -8,7 +9,7 @@ export const PAGE_KEPT_TEXT = 'Kept in your journal';
 export const PAGE_CLOSE_TEXT = 'Put it away';
 
 export function pageView({ name = null, page = null, kept = false, canKeep = true } = {}) {
-  const who = (typeof name === 'string' && name) ? name : 'Someone';
+  const who = (typeof name === 'string' && name) ? name : t('page.someone', 'Someone');
   return {
     title: `${who}'s journal`,
     head: page?.head || null,
@@ -79,7 +80,7 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     const leaf = el('div', 'dfpage-leaf');
     for (const line of view.lines) leaf.append(el('p', 'dfpage-line', line));
     card.append(leaf);
-    if (view.kept) card.append(el('div', 'dfpage-note', 'A copy is in your journal, under Notes.'));
+    if (view.kept) card.append(el('div', 'dfpage-note', t('page.copyKept', 'A copy is in your journal, under Notes.')));
     const acts = el('div', 'dfpage-acts');
     if (view.canKeep) {
       const keep = el('button', 'dfpage-btn', view.kept ? PAGE_KEPT_TEXT : PAGE_KEEP_TEXT);

@@ -13,7 +13,7 @@ import { classSpecials } from '../characters/specialAdvantages.js';
 import { arenaLadderRestore, ladderTitle } from '../arena/arenaLadder.js';
 import { ARENA_TEXT } from '../arena/arenaText.js';
 import { liveRaceTemplate, liveRaceName } from '../afflictions/vampirism.js';
-import { processGrammar } from './textManager.js';
+import { processGrammar, t } from './textManager.js';
 
 function arenaSheetLine(raw, league = null) {
   const team = league?.team === 'red' || league?.team === 'blue' ? league.team : null;
@@ -88,7 +88,7 @@ export function sheetModel(entity) {
             const value = Array.isArray(e.skills) ? e.skills[id] ?? 0 : 0;
             const mastered = isMasteredSkill(e, id);
             const candidate = !mastered && masteryCandidates(e).includes(id);
-            const why = mastered || candidate ? null : !masterSkillsActive(e) ? 'Off' : value < 100 ? `${100 - value} to 100` : 'No slot left';
+            const why = mastered || candidate ? null : !masterSkillsActive(e) ? t('charsheet.mastery.off', 'Off') : value < 100 ? `${100 - value} to 100` : t('charsheet.mastery.noSlot', 'No slot left');
             return { id, name: SKILL_NAMES[id], value, mastered, candidate, why, rows: candidate ? masteryChoiceRows(e, id, SKILL_NAMES) : null };
           }),
         };

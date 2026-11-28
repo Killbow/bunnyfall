@@ -116,7 +116,7 @@ const DOC = (typeof document === 'undefined' ? null : document);
 export function announceLevelUp(entity, { say = null, open = null, now = nowMs(), doc = DOC } = {}) {
   noteFirstUse('level-up');
   if (!isEnhanced() || !doc) {
-    say?.('You have gained a level!');
+    say?.(t('notice.level.gained', 'You have gained a level!'));
     open?.();
     return false;
   }
@@ -196,7 +196,7 @@ function rowNode(doc, r) {
   if (r.fading && n.style) n.style.animationDelay = `-${Math.round(r.fadeElapsed ?? 0)}ms`;
   if (clickable) {
     n.type = 'button';
-    n.title = 'Open the level-up window';
+    n.title = t('notice.level.open', 'Open the level-up window');
     n.onclick = (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); openLevelUpWindow(); };
   }
   const gem = doc.createElement('span');
@@ -204,10 +204,10 @@ function rowNode(doc, r) {
   gem.textContent = r.kind === NOTICE_SKILL || r.kind === NOTICE_IMPROVE ? '▲' : r.kind === NOTICE_QUEST ? '⚔' : '✦';
   const body = doc.createElement('span');
   body.className = 'lv-note-body';
-  const t = doc.createElement('span');
-  t.className = 'lv-note-title';
-  t.textContent = r.title;
-  body.append(t);
+  const text = doc.createElement('span');
+  text.className = 'lv-note-title';
+  text.textContent = r.title;
+  body.append(text);
   if (r.sub) {
     const s = doc.createElement('span');
     s.className = 'lv-note-sub';

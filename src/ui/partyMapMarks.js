@@ -1,5 +1,6 @@
 // @ts-check
 import { PARTY_GREEN, PARTY_GREEN_CSS } from '../net/social.js';
+import { t } from './textManager.js';
 import { MAP_WIDTH, MAP_HEIGHT } from '../formats/woodsFile.js';
 
 const BAY = Object.freeze({ width: MAP_WIDTH, height: MAP_HEIGHT });
@@ -59,7 +60,7 @@ export function readPartyMarks(party, size = BAY) {
     if (px < 0 || py < 0 || px >= width || py >= height) continue;
     marks.push({
       acct: r.acct ?? null,
-      name: String(r.name ?? '').trim() || 'Party member',
+      name: String(r.name ?? '').trim() || t('map.party.member', 'Party member'),
       px,
       py,
       in: r.in === 1 ? 1 : r.in === 2 ? 2 : 0,
@@ -77,9 +78,9 @@ export function partyPlaceWords(mark) {
 
 export function partyHoverText(mark) {
   if (!mark) return '';
-  const place = mark.loc || 'the wilderness';
+  const place = mark.loc || t('map.party.wilderness', 'the wilderness');
   const kind = partyPlaceWords(mark);
-  return `${mark.name} - ${place}${kind ? ` (${kind})` : ''}${mark.online ? '' : ' - offline'}`;
+  return `${mark.name} - ${place}${kind ? ` (${kind})` : ''}${mark.online ? '' : t('map.party.offline', ' - offline')}`;
 }
 
 export function partyLabelText(mark) {

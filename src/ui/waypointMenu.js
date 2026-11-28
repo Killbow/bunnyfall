@@ -4,6 +4,7 @@ import {
   renameWaypoint, recolorWaypoint, removeWaypoint, setWaypointFollowed, isWaypointFollowed, shareWaypoint,
   waypointSharingLive, cleanWaypointName,
 } from '../maps/mapWaypoints.js';
+import { t } from './textManager.js';
 
 export const WAYPOINT_MENU_ID = 'wp-menu';
 const STYLE_ID = 'wp-menu-style';
@@ -80,7 +81,7 @@ export function openWaypointMenu(o) {
   const box = el('div');
   box.id = WAYPOINT_MENU_ID;
   box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-label', 'Waypoint');
+  box.setAttribute('aria-label', t('waypoint.menu.label', 'Waypoint'));
   const wp = o.id ? waypointById(o.id) : null;
   const adding = !wp;
   if (adding && !o.point) return false;
@@ -88,13 +89,13 @@ export function openWaypointMenu(o) {
   let kind = 'personal';
   let color = adding ? 'red' : wp.color;
   const head = el('div', 'wpm-head');
-  const title = el('div', 'wpm-title', adding ? 'New waypoint' : wp.name);
+  const title = el('div', 'wpm-title', adding ? t('waypoint.menu.newTitle', 'New waypoint') : wp.name);
   const x = el('button', 'wpm-x', '×');
-  x.type = 'button'; x.title = 'Close'; x.onclick = (e) => { e.preventDefault(); closeWaypointMenu(); };
+  x.type = 'button'; x.title = t('waypoint.menu.close', 'Close'); x.onclick = (e) => { e.preventDefault(); closeWaypointMenu(); };
   head.append(title, x);
   box.append(head);
   if (!adding) box.append(el('div', 'wpm-sub', `${WAYPOINT_TEXT.kindWord[wp.kind]}${!wp.mine && wp.by ? ` · by ${wp.by}` : ''}`));
-  box.append(el('label', 'wpm-label', adding ? 'Name' : 'Rename'));
+  box.append(el('label', 'wpm-label', adding ? t('waypoint.menu.name', 'Name') : t('waypoint.menu.rename', 'Rename')));
   const nameRow = el('div', 'wpm-row');
   const input = /** @type {HTMLInputElement} */ (el('input', 'wpm-name'));
   input.type = 'text';
@@ -105,7 +106,7 @@ export function openWaypointMenu(o) {
   nameRow.append(input);
   let saveName = null;
   if (!adding) {
-    saveName = el('button', 'wpm-btn main', 'Save');
+    saveName = el('button', 'wpm-btn main', t('waypoint.menu.save', 'Save'));
     saveName.type = 'button';
     saveName.style.flex = '0 0 auto';
     nameRow.append(saveName);
@@ -113,21 +114,21 @@ export function openWaypointMenu(o) {
   box.append(nameRow);
   const kindBtns = {};
   if (adding) {
-    box.append(el('label', 'wpm-label', 'Kind'));
+    box.append(el('label', 'wpm-label', t('waypoint.menu.kind', 'Kind')));
     const kinds = el('div', 'wpm-kinds');
     for (const k of WAYPOINT_KINDS) {
       const b = el('button', 'wpm-kind', WAYPOINT_TEXT[k]);
       b.type = 'button';
       const allowed = k === 'personal' || o.canKind?.[k] !== false;
       b.disabled = !allowed;
-      b.title = k === 'personal' ? 'Only you see it' : !allowed ? `You are not in a ${k}` : !live ? 'Saved here. You are offline, so share it later' : `Your ${k} sees it`;
+      b.title = k === 'personal' ? t('waypoint.menu.onlyYou', 'Only you see it') : !allowed ? t('waypoint.menu.notIn', 'You are not in a {k}', { k }) : !live ? t('waypoint.menu.offline', 'Saved here. You are offline, so share it later') : t('waypoint.menu.kindSees', 'Your {k} sees it', { k });
       b.onclick = (e) => { e.preventDefault(); kind = k; paint(); };
       kindBtns[k] = b;
       kinds.append(b);
     }
     box.append(kinds);
   }
-  box.append(el('label', 'wpm-label', 'Flag color'));
+  box.append(el('label', 'wpm-label', t('waypoint.menu.flagColor', 'Flag color')));
   const sw = el('div', 'wpm-swatches');
   const swatches = {};
   for (const c of WAYPOINT_COLORS) {
@@ -161,23 +162,23 @@ export function openWaypointMenu(o) {
     if (!wp) return;
     renameWaypoint(wp.id, cleanWaypointName(input.value, wp.name));
     title.textContent = waypointById(wp.id)?.name ?? wp.name;
-    say('Renamed.');
+    say(t('waypoint.menu.renamed', 'Renamed.'));
   };
   if (adding) {
-    btn('Add', 'main', doAdd);
-    btn('Cancel', '', closeWaypointMenu);
+    btn(t('waypoint.menu.add', 'Add'), 'main', doAdd);
+    btn(t('waypoint.menu.cancel', 'Cancel'), '', closeWaypointMenu);
   } else {
     saveName.onclick = (e) => { e.preventDefault(); doRename(); };
-    const follow = btn(isWaypointFollowed(wp.id) ? 'Unfollow' : 'Follow', '', () => {
+    const follow = btn(isWaypointFollowed(wp.id) ? t('waypoint.menu.unfollow', 'Unfollow') : t('waypoint.menu.follow', 'Follow'), '', () => {
       const on = !isWaypointFollowed(wp.id);
       setWaypointFollowed(wp.id, on);
-      follow.textContent = on ? 'Unfollow' : 'Follow';
+      follow.textContent = on ? t('waypoint.menu.unfollow', 'Unfollow') : t('waypoint.menu.follow', 'Follow');
     });
-    if (o.onTravel) btn('Travel here', 'main', () => { const w = waypointById(wp.id); closeWaypointMenu(); if (w) o.onTravel(w); });
+    if (o.onTravel) btn(t('waypoint.menu.travel', 'Travel here'), 'main', () => { const w = waypointById(wp.id); closeWaypointMenu(); if (w) o.onTravel(w); });
     if (wp.mine && wp.kind !== 'personal') {
-      btn('Share again', '', () => say(shareWaypoint(wp.id) ? `Sent to your ${wp.kind}.` : `Could not reach your ${wp.kind} right now.`));
+      btn(t('waypoint.menu.shareAgain', 'Share again'), '', () => say(shareWaypoint(wp.id) ? t('waypoint.menu.sent', 'Sent to your {kind}.', { kind: wp.kind }) : t('waypoint.menu.unreached', 'Could not reach your {kind} right now.', { kind: wp.kind })));
     }
-    btn('Remove', 'danger', () => { removeWaypoint(wp.id); closeWaypointMenu(); });
+    btn(t('waypoint.menu.remove', 'Remove'), 'danger', () => { removeWaypoint(wp.id); closeWaypointMenu(); });
   }
   box.append(acts, note);
   function paint() {

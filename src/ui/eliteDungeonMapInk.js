@@ -59,4 +59,4 @@ export function eliteDungeonTipAt(list, mx, my, today) {
 
 export const ED_TRAVEL_RING_MIN = 1.6;
 export const ED_TRAVEL_RGB = Object.freeze([176, 92, 255]);
-export const eliteDungeonRings = (/** @type {any[]} */ list) => (list ?? []).map((e) => ({ cx: e.px + 0.5, cy: e.py + 0.5, r: Math.max(ED_TRAVEL_RING_MIN, e.spread || 0), label: e.name || 'Elite dungeon' }));
+export const eliteDungeonRings = (/** @type {any[]} */ list) => (list ?? []).map((e) => ({ cx: e.px + 0.5, cy: e.py + 0.5, r: Math.max(ED_TRAVEL_RING_MIN, e.spread || 0), label: e.name || t('edmap.ring.label', 'Elite dungeon') }));

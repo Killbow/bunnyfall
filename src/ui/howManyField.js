@@ -1,5 +1,6 @@
 // @ts-check
 import { HOW_MANY_ITEMS, SPLIT_INPUT_MAX } from '../items/itemTransfer.js';
+import { t } from './textManager.js';
 
 /** @param {{max:number, text:string, onInput:(text:string) => void}} opts */
 export function howManyField({ max, text, onInput }) {
@@ -7,7 +8,7 @@ export function howManyField({ max, text, onInput }) {
   const wrap = doc.createElement('label');
   wrap.className = 'qtyfield';
   const lead = doc.createElement('span');
-  lead.textContent = 'How many';
+  lead.textContent = t('qty.howMany', 'How many');
   const input = doc.createElement('input');
   input.type = 'text';
   input.inputMode = 'numeric';

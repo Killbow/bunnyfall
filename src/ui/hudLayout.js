@@ -246,28 +246,28 @@ function buildGhost(doc, kind) {
   let g = null;
   if (kind === 'notices') {
     g = div('notice-stack');
-    const a = div('notice notice-in', 'Notification (preview)');
-    const b = div('notice notice-in', 'Quest updated (preview)');
+    const a = div('notice notice-in', t('menu.hud.layout.noticePreview', 'Notification (preview)'));
+    const b = div('notice notice-in', t('menu.hud.layout.questPreview', 'Quest updated (preview)'));
     g.append(a, b);
   } else if (kind === 'midtext') {
-    g = div('hudmid', 'Screen message (preview)');
+    g = div('hudmid', t('menu.hud.layout.midtextPreview', 'Screen message (preview)'));
   } else if (kind === 'netstatus') {
-    g = div('hudstatus', 'Online status (preview)');
+    g = div('hudstatus', t('menu.hud.layout.netstatusPreview', 'Online status (preview)'));
   } else if (kind === 'tracker') {
     g = div('qtrack');
-    const head = div('qtrack-head'); head.append(div('qtrack-title', 'Quest tracker (preview)'));
-    g.append(head, div('qtrack-line', 'Find the lost amulet'), div('qtrack-where', 'Daggerfall'));
+    const head = div('qtrack-head'); head.append(div('qtrack-title', t('menu.hud.layout.trackerPreview', 'Quest tracker (preview)')));
+    g.append(head, div('qtrack-line', t('menu.hud.layout.trackerLine', 'Find the lost amulet')), div('qtrack-where', 'Daggerfall'));
   } else if (kind === 'party') {
     try { ghostDeps.injectPartyStyle?.(doc); } catch { }
     g = div('dfparty');
-    g.append(div('dfparty-title', 'Party (preview)'), div('', 'Companion'), div('', 'Companion'));
+    g.append(div('dfparty-title', t('menu.hud.layout.partyPreview', 'Party (preview)')), div('', 'Companion'), div('', 'Companion'));
   } else if (kind === 'boss') {
     if (ghostDeps.BOSS_BAR_CSS && doc.getElementById && !doc.getElementById(ghostDeps.BOSS_BAR_STYLE_ID)) {
       const st = doc.createElement('style'); st.id = ghostDeps.BOSS_BAR_STYLE_ID; st.textContent = ghostDeps.BOSS_BAR_CSS; (doc.head ?? doc.body)?.append(st);
     }
     g = div('wb-boss-bar');
     const track = div('wb-boss-track'); const fill = div('wb-boss-fill'); fill.style.width = '70%'; track.append(fill);
-    g.append(div('wb-boss-name', 'Boss (preview)'), track);
+    g.append(div('wb-boss-name', t('menu.hud.layout.bossPreview', 'Boss (preview)')), track);
   } else if (kind === 'revenant') {
     try { g = ghostDeps.buildRevenantPreview?.(doc) ?? null; } catch { g = null; }
   } else if (kind === 'loot') {
@@ -375,7 +375,7 @@ function syncHandles(doc, edit) {
         h.x.style.display = show ? '' : 'none'; if (h.turn) h.turn.style.display = show ? '' : 'none';
         if (!show) continue;
         const off = n.hasAttribute('data-hm-off');
-        if (h.x.dataset.on !== (off ? '0' : '1')) { h.x.dataset.on = off ? '0' : '1'; h.x.textContent = off ? '+' : '✕'; h.x.title = off ? 'Turn this back on' : 'Turn this off (hidden in play)'; }
+        if (h.x.dataset.on !== (off ? '0' : '1')) { h.x.dataset.on = off ? '0' : '1'; h.x.textContent = off ? '+' : '✕'; h.x.title = off ? t('menu.hud.layout.turnOn', 'Turn this back on') : t('menu.hud.layout.turnOff', 'Turn this off (hidden in play)'); }
         h.x.style.left = `${r.right - 14}px`; h.x.style.top = `${Math.max(2, r.top - 18)}px`;
         if (h.turn) { h.turn.style.left = `${r.right - 34}px`; h.turn.style.top = `${Math.max(2, r.top - 18)}px`; }
         h.tag.style.left = `${Math.max(2, r.left)}px`; h.tag.style.top = `${Math.max(2, r.top - 19)}px`;
@@ -402,7 +402,7 @@ function syncBanner(doc, edit) {
   const text = doc.createElement('span');
   text.textContent = `HUD unlocked. Free the mouse (${freeKey}) and drag any outlined piece. Drag this text to move this box. Corner square: size. Edge bar: length. ✕: hide or show. Double-click: reset. Alt+U: lock.`;
   const reset = doc.createElement('button');
-  reset.type = 'button'; reset.className = 'ghost'; reset.textContent = 'Reset';
+  reset.type = 'button'; reset.className = 'ghost'; reset.textContent = t('menu.hud.layout.reset', 'Reset');
   reset.addEventListener('click', (e) => { e.stopPropagation(); resetHudLayout(); });
   const bars = doc.createElement('button');
   bars.type = 'button'; bars.className = 'ghost'; bars.setAttribute('data-hm-bars', ''); bars.textContent = barsLabel();
@@ -411,7 +411,7 @@ function syncBanner(doc, edit) {
   snap.type = 'button'; snap.className = 'ghost'; snap.setAttribute('data-hm-snap', ''); snap.textContent = snapLabel();
   snap.addEventListener('click', (e) => { e.stopPropagation(); setPref(HUD_SNAP_PREF, !hudSnap()); snap.textContent = snapLabel(); });
   const lock = doc.createElement('button');
-  lock.type = 'button'; lock.textContent = 'Lock';
+  lock.type = 'button'; lock.textContent = t('menu.hud.layout.lock', 'Lock');
   lock.addEventListener('click', (e) => { e.stopPropagation(); setHudLocked(true); });
   for (const t of ['mousedown', 'pointerdown', 'mouseup']) b.addEventListener(t, (e) => e.stopPropagation());
   text.addEventListener('pointerdown', (e) => {
@@ -433,8 +433,8 @@ export function setHudLocked(on) {
   sweepHudLayout();
 }
 
-const barsLabel = () => (hudBarsSplit() ? 'Bars: separate' : 'Bars: together');
-const snapLabel = () => (hudSnap() ? 'Snap: on' : 'Snap: off');
+const barsLabel = () => (hudBarsSplit() ? t('menu.hud.layout.barsSeparate', 'Bars: separate') : t('menu.hud.layout.barsTogether', 'Bars: together'));
+const snapLabel = () => (hudSnap() ? t('menu.hud.layout.snapOn', 'Snap: on') : t('menu.hud.layout.snapOff', 'Snap: off'));
 let bannerAt = null;
 export function setHudBarsSplit(on) {
   setPref(HUD_BARS_SPLIT_PREF, !!on);

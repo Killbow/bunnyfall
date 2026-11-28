@@ -86,17 +86,17 @@ export const IMBUE_NONE = () => t('reforge.imbue.none', 'Nothing in your pack ca
 export const IMBUE_ASK = (name, tier) => t('reforge.imbue.ask', 'Imbue {name} to {tier}? Choose its new bonuses.', { name, tier });
 export const IMBUED = (name, tier) => t('reforge.imbue.done', 'Imbued: {name}, now {tier}.', { name, tier });
 const TIER_WORD = Object.freeze({ magic: 'Magic', rare: 'Rare' });
-export function reforgeLabel(why, price, have, verb = 'Reforge') {
+export function reforgeLabel(why, price, have, verb = t('reforge.label.reforge', 'Reforge')) {
   if (!why) return verb;
-  if (why === 'shards') return `Need ${price.shards - have.shards} more shards`;
-  if (why === 'gold') return `Need ${price.gold - have.gold} more gold`;
-  if (why === 'unknown') return 'Not identified';
-  if (why === 'worn') return 'Worn';
-  if (why === 'imprinted') return 'Imprinted';
-  if (why === 'none') return 'None hidden';
-  if (why === 'nowhere') return 'No map here';
-  if (why === 'damned') return 'Damned';
-  return 'Cannot';
+  if (why === 'shards') return t('reforge.label.needShards', 'Need {n} more shards', { n: price.shards - have.shards });
+  if (why === 'gold') return t('reforge.label.needGold', 'Need {n} more gold', { n: price.gold - have.gold });
+  if (why === 'unknown') return t('reforge.label.unknown', 'Not identified');
+  if (why === 'worn') return t('reforge.label.worn', 'Worn');
+  if (why === 'imprinted') return t('reforge.label.imprinted', 'Imprinted');
+  if (why === 'none') return t('reforge.label.none', 'None hidden');
+  if (why === 'nowhere') return t('reforge.label.nowhere', 'No map here');
+  if (why === 'damned') return t('reforge.label.damned', 'Damned');
+  return t('reforge.label.cannot', 'Cannot');
 }
 export const REFORGED = (name, line) => `Reforged: ${name} - ${line}.`;
 export const HONED = (name, line) => `Honed: ${name} - ${line}.`;
@@ -162,7 +162,7 @@ export function mountReforgeWindow(host, deps) {
   noteLine.setAttribute('aria-live', 'polite');
   title.append(el('h2', null, titleText), sub, noteLine);
   const purse = el('span', 'broker-purse');
-  const close = el('button', 'act broker-close', 'Close');
+  const close = el('button', 'act broker-close', t('reforge.close', 'Close'));
   close.setAttribute('type', 'button');
   close.onclick = (e) => { e.stopPropagation(); exit(); };
   head.append(title, purse); if (!deps.embedded) head.append(close);
@@ -251,7 +251,7 @@ export function mountReforgeWindow(host, deps) {
     if (!rows.includes(picked)) picked = page === 'reforge' ? rows[0] ?? null : null;
     if (page === 'salvage') everyMagic(rows, selfName);
     if (!rows.length) {
-      const empty = el('li', 'broker-insignia-head reforge-empty', page === 'reforge' ? 'Nothing in your pack can be reforged. The Reforge takes Magic and Rare pieces and Exalted Legendaries.' : 'Nothing in your pack can be salvaged. Salvage takes Magic pieces or better.');
+      const empty = el('li', 'broker-insignia-head reforge-empty', page === 'reforge' ? t('reforge.empty.reforge', 'Nothing in your pack can be reforged. The Reforge takes Magic and Rare pieces and Exalted Legendaries.') : t('reforge.empty.salvage', 'Nothing in your pack can be salvaged. Salvage takes Magic pieces or better.'));
       empty.setAttribute('role', 'presentation');
       list.append(empty);
     }
@@ -270,7 +270,7 @@ export function mountReforgeWindow(host, deps) {
       } else {
         const n = salvageShards(it, selfName);
         const why = salvageRefusal(it, selfName);
-        const btn = el('button', 'act broker-buy', why ? (why === 'worn' ? 'Worn' : why === 'locked' ? 'Locked' : why === 'gems' ? 'Gem set' : why === 'classic' ? 'Classic magic' : 'Cannot') : asking === it ? 'Break it' : 'Salvage');
+        const btn = el('button', 'act broker-buy', why ? (why === 'worn' ? t('reforge.label.worn', 'Worn') : why === 'locked' ? t('reforge.salvage.locked', 'Locked') : why === 'gems' ? t('reforge.salvage.gemSet', 'Gem set') : why === 'classic' ? t('reforge.salvage.classic', 'Classic magic') : t('reforge.label.cannot', 'Cannot')) : asking === it ? t('reforge.salvage.breakIt', 'Break it') : t('reforge.salvage.salvage', 'Salvage'));
         btn.setAttribute('type', 'button');
         btn.setAttribute('aria-label', why ? `${nameOf(it)}: ${REFORGE_REFUSALS[why] ?? ''}` : asking === it ? BREAK_ASK(nameOf(it), n) : `Salvage ${nameOf(it)} for ${shardsText(n)}`);
         btn.onclick = (e) => {
@@ -278,13 +278,13 @@ export function mountReforgeWindow(host, deps) {
           if (asking !== it) { asking = it; say(false, BREAK_ASK(nameOf(it), n)); render(); return; }
           asking = null;
           const done = deps.salvage(it);
-          if (done?.ok) say(true, SALVAGED(nameOf(it), done.shards ?? n)); else say(false, REFORGE_REFUSALS[done?.reason ?? ''] ?? "It can't be salvaged.");
+          if (done?.ok) say(true, SALVAGED(nameOf(it), done.shards ?? n)); else say(false, REFORGE_REFUSALS[done?.reason ?? ''] ?? t('reforge.salvage.refused', 'It can\'t be salvaged.'));
           render();
         };
         if (why) refusePress(btn, REFORGE_REFUSALS[why] ?? '', refused);
-        row.append(frameOf(it, picture), text, el('span', 'broker-price', n > 0 ? shardsText(n) : 'No shards'), btn);
+        row.append(frameOf(it, picture), text, el('span', 'broker-price', n > 0 ? shardsText(n) : t('reforge.salvage.noShards', 'No shards')), btn);
         if (asking === it) {
-          const keep = el('button', 'act broker-buy reforge-keep', 'Keep');
+          const keep = el('button', 'act broker-buy reforge-keep', t('reforge.keep', 'Keep'));
           keep.setAttribute('type', 'button');
           keep.onclick = (e) => { e.stopPropagation(); asking = null; note = null; render(); };
           row.append(keep);
@@ -305,7 +305,7 @@ export function mountReforgeWindow(host, deps) {
     const ul = el('ul', 'rarity');
     ul.append(el('li', null, tierLabel(it)));
     if (!itemIsIdentified(it)) {
-      ul.append(el('li', null, 'Unidentified'));
+      ul.append(el('li', null, t('reforge.card.unidentified', 'Unidentified')));
       card.append(ul, el('p', 'boundline', REFORGE_REFUSALS.unknown));
       body.append(card);
       return;
@@ -317,7 +317,7 @@ export function mountReforgeWindow(host, deps) {
       if (told) li.append(el('span', 'reforge-detail', told));
       if (may.includes(i)) {
         const choices = reforgeChoices(it, i);
-        const select = upgradeSelect('Replacement bonus', choices, affixLabel);
+        const select = upgradeSelect(t('reforge.upgrade.replace', 'Replacement bonus'), choices, affixLabel);
         const why = reforgeRefusal(it, i, payer);
         const btn = el('button', 'act broker-buy reforge-press', reforgeLabel(why, price, have));
         btn.setAttribute('type', 'button');
@@ -326,7 +326,7 @@ export function mountReforgeWindow(host, deps) {
           e.stopPropagation();
           const done = await purchase(() => deps.reforge(it, i, choices[Number(select.value)]));
           if (!done) return;
-          if (done?.ok) say(true, REFORGED(nameOf(it), affixLine(it, i))); else say(false, done.text ?? REFORGE_REFUSALS[done?.reason ?? ''] ?? 'The Reforge will not take that.');
+          if (done?.ok) say(true, REFORGED(nameOf(it), affixLine(it, i))); else say(false, done.text ?? REFORGE_REFUSALS[done?.reason ?? ''] ?? t('reforge.refused', 'The Reforge will not take that.'));
           render();
         };
         if (why) refusePress(btn, REFORGE_REFUSALS[why] ?? '', refused);
@@ -344,7 +344,7 @@ export function mountReforgeWindow(host, deps) {
           e.stopPropagation();
           const done = await purchase(() => deps.hone?.(it, i) ?? { ok: false, reason: 'not' });
           if (!done) return;
-          if (done.ok) say(true, HONED(nameOf(it), affixLine(it, i))); else say(false, done.text ?? REFORGE_REFUSALS[done.reason ?? ''] ?? 'The Reforge will not take that.');
+          if (done.ok) say(true, HONED(nameOf(it), affixLine(it, i))); else say(false, done.text ?? REFORGE_REFUSALS[done.reason ?? ''] ?? t('reforge.refused', 'The Reforge will not take that.'));
           render();
         };
         if (why) refusePress(hb, REFORGE_REFUSALS[why] ?? '', refused);
@@ -364,7 +364,7 @@ export function mountReforgeWindow(host, deps) {
     const shards = magics.reduce((n, it) => n + salvageShards(it, selfName), 0);
     const head = el('li', 'broker-insignia-head salvage-every');
     head.setAttribute('role', 'presentation');
-    const btn = el('button', 'act broker-buy every-magic', asking === EVERY_MAGIC ? 'Break them all' : EVERY_MAGIC_LABEL(magics.length));
+    const btn = el('button', 'act broker-buy every-magic', asking === EVERY_MAGIC ? t('reforge.salvage.breakAll', 'Break them all') : EVERY_MAGIC_LABEL(magics.length));
     btn.setAttribute('type', 'button');
     btn.setAttribute('aria-label', asking === EVERY_MAGIC ? EVERY_MAGIC_ASK(magics.length, shards) : `${EVERY_MAGIC_LABEL(magics.length)} for ${shardsText(shards)}`);
     btn.onclick = (e) => {
@@ -373,12 +373,12 @@ export function mountReforgeWindow(host, deps) {
       asking = null;
       let n = 0, got = 0;
       for (const it of magics) { const done = deps.salvage(it); if (done?.ok) { n++; got += done.shards ?? salvageShards(it); } }
-      say(n > 0, n ? SALVAGED_EVERY(n, got) : 'Nothing to salvage.');
+      say(n > 0, n ? SALVAGED_EVERY(n, got) : t('reforge.salvage.none', 'Nothing to salvage.'));
       render();
     };
     head.append(btn);
     if (asking === EVERY_MAGIC) {
-      const keep = el('button', 'act broker-buy reforge-keep', 'Keep');
+      const keep = el('button', 'act broker-buy reforge-keep', t('reforge.keep', 'Keep'));
       keep.setAttribute('type', 'button');
       keep.onclick = (e) => { e.stopPropagation(); asking = null; note = null; render(); };
       head.append(keep);
@@ -397,7 +397,7 @@ export function mountReforgeWindow(host, deps) {
       row.dataset.record = g.id;
       if (g.found) row.dataset.rarity = 'gilded';
       const text = el('div', 'broker-offer-body');
-      text.append(el('span', 'broker-name', g.found ? g.name : 'Unfound'), el('span', 'broker-set', g.found ? `${g.group} · found on day ${g.day}` : `${g.group} · ${g.hint}`));
+      text.append(el('span', 'broker-name', g.found ? g.name : t('reforge.codex.unfound', 'Unfound')), el('span', 'broker-set', g.found ? `${g.group} · found on day ${g.day}` : `${g.group} · ${g.hint}`));
       row.append(text);
       pressable(row, () => { pickedRec = g.id; render(); });
       list.append(row);
@@ -409,7 +409,7 @@ export function mountReforgeWindow(host, deps) {
       row.dataset.record = r.id;
       if (r.found) row.dataset.rarity = 'legendary';
       const text = el('div', 'broker-offer-body');
-      text.append(el('span', 'broker-name', r.found ? r.name : 'Unfound'), el('span', 'broker-set', r.found ? `${r.group} · found on day ${r.day}` : `${r.group} · ${r.hint}`));
+      text.append(el('span', 'broker-name', r.found ? r.name : t('reforge.codex.unfound', 'Unfound')), el('span', 'broker-set', r.found ? `${r.group} · found on day ${r.day}` : `${r.group} · ${r.hint}`));
       row.append(text);
       pressable(row, () => { pickedRec = r.id; render(); });
       list.append(row);
@@ -428,16 +428,16 @@ export function mountReforgeWindow(host, deps) {
     if (!r) return;
     card = el('div', 'card broker-card codex-card');
     if (r.found) card.dataset.rarity = r.kind;
-    card.append(el('h3', null, r.found ? r.name : 'Unfound'));
+    card.append(el('h3', null, r.found ? r.name : t('reforge.codex.unfound', 'Unfound')));
     const ul = el('ul', 'rarity');
-    ul.append(el('li', null, `${RARITIES[r.kind]?.label ?? 'Legendary'} · ${r.group}`));
+    ul.append(el('li', null, `${RARITIES[r.kind]?.label ?? t('reforge.codex.legendary', 'Legendary')} · ${r.group}`));
     if (r.found) {
       const rec = r.kind === 'gilded' ? gildedById(r.id) : legendaryById(r.id);
       for (const a of rec?.affixes ?? []) { const line = affixLine({ rarity: r.kind, affixes: [a] }, 0); if (line) ul.append(el('li', null, line)); }
       if (r.power) ul.append(el('li', null, powerLine(r.power)));
       if (r.lore) ul.append(el('li', null, r.lore));
       ul.append(el('li', null, `First found on day ${r.day}`));
-    } else ul.append(el('li', null, 'Not yet found'));
+    } else ul.append(el('li', null, t('reforge.codex.notFound', 'Not yet found')));
     card.append(ul, el('p', 'boundline', r.hint));
     const kin = !r.found && r.kind === 'legendary' ? foundAmong(r.id) : null;
     if (kin && pages.includes('scry') && SCRY_FAMILIES.includes(kin)) {
@@ -451,12 +451,12 @@ export function mountReforgeWindow(host, deps) {
   function renderImprint(items, payer, have, picture) {
     const rows = items.filter((it) => it?.rarity === 'rare');
     if (!rows.includes(picked)) picked = rows[0] ?? null;
-    if (!rows.length) list.append(head2('Nothing in your pack can be imprinted. A Rare piece can take a Legendary\'s power.'));
+    if (!rows.length) list.append(head2(t('reforge.imprint.none', 'Nothing in your pack can be imprinted. A Rare piece can take a Legendary\'s power.')));
     for (const it of rows) {
       const row = el('li', `broker-offer${it === picked ? ' on' : ''}`);
       row.dataset.rarity = 'rare';
       const text = el('div', 'broker-offer-body');
-      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', imprintLine(it) ? 'Imprinted' : tierLabel(it)));
+      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', imprintLine(it) ? t('reforge.label.imprinted', 'Imprinted') : tierLabel(it)));
       row.append(frameOf(it, picture), text, el('span', 'broker-price', reforgePriceText(IMPRINT_PRICE)));
       pressable(row, () => { picked = it; render(); });
       list.append(row);
@@ -483,7 +483,7 @@ export function mountReforgeWindow(host, deps) {
       btn.onclick = (e) => {
         e.stopPropagation();
         const done = deps.imprint?.(it, rec.id) ?? { ok: false, reason: 'not' };
-        if (done.ok) say(true, IMPRINTED(nameOf(it), rec.name, p?.name ?? '')); else say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? 'The Reforge will not take that.');
+        if (done.ok) say(true, IMPRINTED(nameOf(it), rec.name, p?.name ?? '')); else say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? t('reforge.refused', 'The Reforge will not take that.'));
         render();
       };
       if (why) refusePress(btn, REFORGE_REFUSALS[why] ?? '', refused);
@@ -504,7 +504,7 @@ export function mountReforgeWindow(host, deps) {
       const text = el('div', 'broker-offer-body');
       const sockets = socketsOf(it);
       const said = sockets.map((v) => (v === SOCKET_EMPTY ? 'empty' : GEM_NAMES[v])).join(', ');
-      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', `${tierLabel(it)} · ${sockets.length === 1 && sockets[0] === SOCKET_EMPTY ? 'an empty socket' : said}`));
+      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', `${tierLabel(it)} · ${sockets.length === 1 && sockets[0] === SOCKET_EMPTY ? t('reforge.sockets.emptySocket', 'an empty socket') : said}`));
       row.append(frameOf(it, picture), text);
       pressable(row, () => { picked = it; dropAsk(); render(); });
       list.append(row);
@@ -517,7 +517,7 @@ export function mountReforgeWindow(host, deps) {
     card.append(el('h3', null, nameOf(it)));
     const ul = el('ul', 'rarity');
     ul.append(el('li', null, tierLabel(it)));
-    const fail = (done) => say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? 'The Reforge will not take that.');
+    const fail = (done) => say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? t('reforge.refused', 'The Reforge will not take that.'));
     socketsOf(it).forEach((gem, at) => {
       if (gem === SOCKET_EMPTY) return;
       const li = el('li', 'socket-gem', `${GEM_NAMES[gem]}: ${affixLabel(/** @type {any} */ (gemLine(it, gem)))}`);
@@ -537,7 +537,7 @@ export function mountReforgeWindow(host, deps) {
       if (xwhy) refusePress(x, REFORGE_REFUSALS[xwhy] ?? '', refused);
       const why = unsetGemRefusal(it, at);
       const ask = asking === it && askingAt === at;
-      const btn = el('button', 'act broker-buy unset-press', why ? reforgeLabel(why, null, have) : ask ? 'Shatter it' : 'Unset');
+      const btn = el('button', 'act broker-buy unset-press', why ? reforgeLabel(why, null, have) : ask ? t('reforge.sockets.shatter', 'Shatter it') : t('reforge.sockets.unset', 'Unset'));
       btn.setAttribute('type', 'button');
       btn.setAttribute('aria-label', why ? `${GEM_NAMES[gem]}: ${REFORGE_REFUSALS[why] ?? ''}` : UNSET_ASK(gem));
       btn.onclick = (e) => {
@@ -554,7 +554,7 @@ export function mountReforgeWindow(host, deps) {
     });
     const empty = emptySockets(it);
     if (empty) {
-      ul.append(el('li', null, empty === 1 ? 'Socket: empty' : `Sockets: ${empty} empty`));
+      ul.append(el('li', null, empty === 1 ? t('reforge.sockets.oneEmpty', 'Socket: empty') : `Sockets: ${empty} empty`));
       const held = gemsHeld(items);
       const kinds = ALL_GEM_IDS.filter((g) => held[g] > 0);
       if (!kinds.length) ul.append(el('li', null, GEMS_NONE));
@@ -597,7 +597,7 @@ export function mountReforgeWindow(host, deps) {
       btn.onclick = (e) => {
         e.stopPropagation();
         const done = deps.scry?.(f) ?? { ok: false, reason: 'nowhere' };
-        if (done.ok && done.place) say(true, SCRIED(done.place.name, f)); else say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? 'The scryers see nothing.');
+        if (done.ok && done.place) say(true, SCRIED(done.place.name, f)); else say(false, REFORGE_REFUSALS[done.reason ?? ''] ?? t('reforge.scry.nothing', 'The scryers see nothing.'));
         scryKin = f;
         render();
       };
@@ -622,8 +622,8 @@ export function mountReforgeWindow(host, deps) {
       const row = el('li', 'broker-offer imbue-row');
       if (r) row.dataset.rarity = r;
       const text = el('div', 'broker-offer-body');
-      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', `${tierLabel(it) || 'Common'} to ${TIER_WORD[to]}`));
-      const btn = el('button', 'act broker-buy imbue-press', why ? gateLabel(why, price, have, 'Imbue') : asking === it ? t('reforge.imbue.confirm', 'Imbue it') : 'Imbue');
+      text.append(el('span', 'broker-name', nameOf(it)), el('span', 'broker-set', `${tierLabel(it) || t('reforge.imbue.common', 'Common')} to ${TIER_WORD[to]}`));
+      const btn = el('button', 'act broker-buy imbue-press', why ? gateLabel(why, price, have, 'Imbue') : asking === it ? t('reforge.imbue.confirm', 'Imbue it') : t('reforge.imbue.imbue', 'Imbue'));
       btn.setAttribute('type', 'button');
       btn.setAttribute('aria-label', why ? `${nameOf(it)}: ${REFORGE_REFUSALS[why] ?? ''}` : `Imbue ${nameOf(it)} to ${TIER_WORD[to]} for ${reforgePriceText(price)}`);
       const count = imbueBonusCount(it);
@@ -639,7 +639,7 @@ export function mountReforgeWindow(host, deps) {
         });
         if (imbueChoices.length < count) {
           const options = imbueBonusChoices(it, imbueChoices);
-          const select = upgradeSelect('Add a bonus', options, affixLabel);
+          const select = upgradeSelect(t('reforge.upgrade.add', 'Add a bonus'), options, affixLabel);
           select.onchange = () => {
             if (select.value === '') return;
             imbueChoices.push(options[Number(select.value)]);
@@ -648,7 +648,7 @@ export function mountReforgeWindow(host, deps) {
           text.append(select);
         }
         if (flavours.length) {
-          const select = upgradeSelect('Built-in enchantment', flavours, (f) => {
+          const select = upgradeSelect(t('reforge.upgrade.builtIn', 'Built-in enchantment'), flavours, (f) => {
             const type = Object.keys(ENCHANTMENT_TYPES).find((key) => ENCHANTMENT_TYPES[key] === f.type) ?? '';
             return [enchantmentName(type), enchantmentParamName(type, f.param)].filter(Boolean).join(' · ');
           });
@@ -672,7 +672,7 @@ export function mountReforgeWindow(host, deps) {
       if (why) refusePress(btn, REFORGE_REFUSALS[why] ?? '', refused);
       row.append(frameOf(it, picture), text, el('span', 'broker-price', reforgePriceText(price)), btn);
       if (asking === it) {
-        const keep = el('button', 'act broker-buy reforge-keep', 'Keep');
+        const keep = el('button', 'act broker-buy reforge-keep', t('reforge.keep', 'Keep'));
         keep.setAttribute('type', 'button');
         keep.onclick = (e) => { e.stopPropagation(); asking = null; note = null; render(); };
         row.append(keep);
@@ -698,7 +698,7 @@ export function mountReforgeWindow(host, deps) {
       btn.onclick = (e) => {
         e.stopPropagation();
         const done = deps.lift?.(it) ?? { ok: false, reason: 'not' };
-        if (done.ok) say(true, LIFTED(nameOf(it))); else say(false, LIFT_REFUSALS[done.reason ?? ''] ?? 'The priest will not lift that.');
+        if (done.ok) say(true, LIFTED(nameOf(it))); else say(false, LIFT_REFUSALS[done.reason ?? ''] ?? t('reforge.lift.refused', 'The priest will not lift that.'));
         render();
       };
       if (why) refusePress(btn, LIFT_REFUSALS[why] ?? '', refused);

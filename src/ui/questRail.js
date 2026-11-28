@@ -70,7 +70,7 @@ export function parseFinished(entry, index) {
   const m = header ? /^(.*?) (completed|ended) at (.*?):?$/.exec(header) : null;
   return {
     key: `f:${index}`,
-    name: m ? m[1] : (header ?? 'Quest record'),
+    name: m ? m[1] : (header ?? t('quest.rail.recordFallback', 'Quest record')),
     success: m ? m[2] === 'completed' : null,
     when: m ? m[3] : null,
     lines: journalLines(header ? entry.slice(1) : entry).filter((l, i, a) => l !== '' || a[i - 1] !== ''),

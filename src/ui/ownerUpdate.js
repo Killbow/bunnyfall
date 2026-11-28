@@ -1,5 +1,6 @@
 import { storedSession } from '../net/accountClient.js';
 import { selfUpdaterUrl } from '../net/selfHost.js';
+import { t } from './textManager.js';
 
 const STYLE_ID = 'bf-owner-update-style';
 const CSS = `
@@ -34,8 +35,8 @@ export function ownerUpdateMark({ storage, fetch = (...a) => globalThis.fetch(..
   btn.type = 'button';
   btn.className = 'bf-owner-btn';
   btn.textContent = '↻';
-  btn.title = 'Update the server from GitHub';
-  btn.setAttribute('aria-label', 'Update the server from GitHub');
+  btn.title = t('owner.update.button', 'Update the server from GitHub');
+  btn.setAttribute('aria-label', t('owner.update.button', 'Update the server from GitHub'));
   const out = doc.createElement('div');
   out.className = 'bf-owner-out';
   box.append(btn, out);
@@ -55,19 +56,19 @@ export function ownerUpdateMark({ storage, fetch = (...a) => globalThis.fetch(..
       if (!box.isConnected || Date.now() > until) { clearInterval(timer); btn.disabled = false; return; }
       const s = await status();
       if (!s?.owner) return;
-      out.textContent = s.pending ? 'Waiting for the server to pick it up...' : (s.last || 'Working...');
+      out.textContent = s.pending ? t('owner.update.waiting', 'Waiting for the server to pick it up...') : (s.last || t('owner.update.working', 'Working...'));
       if (!s.pending && /done|up to date|failed|not pulling/i.test(s.last || '')) { clearInterval(timer); btn.disabled = false; }
     }, 5000);
   };
 
   btn.addEventListener('click', async () => {
-    if (!globalThis.confirm?.('Pull the latest version from GitHub and restart the server? Players get a short reconnect.')) return;
+    if (!globalThis.confirm?.(t('owner.update.confirm', 'Pull the latest version from GitHub and restart the server? Players get a short reconnect.'))) return;
     btn.disabled = true;
-    out.textContent = 'Asking the server...';
+    out.textContent = t('owner.update.asking', 'Asking the server...');
     try {
       const r = await fetch(`${base}/update`, { method: 'POST', headers });
       if (!r.ok) throw new Error(String(r.status));
-      out.textContent = 'Queued. The server checks within a minute, then builds.';
+      out.textContent = t('owner.update.queued', 'Queued. The server checks within a minute, then builds.');
       watch(Date.now() + 15 * 60_000);
     } catch (e) {
       out.textContent = `Could not ask the server (${e?.message || e}).`;
@@ -78,7 +79,7 @@ export function ownerUpdateMark({ storage, fetch = (...a) => globalThis.fetch(..
   status().then((s) => {
     if (!s?.owner) return;
     box.hidden = false;
-    if (s.pending) { btn.disabled = true; out.textContent = 'An update is already queued.'; watch(Date.now() + 15 * 60_000); }
+    if (s.pending) { btn.disabled = true; out.textContent = t('owner.update.alreadyQueued', 'An update is already queued.'); watch(Date.now() + 15 * 60_000); }
   });
   return box;
 }

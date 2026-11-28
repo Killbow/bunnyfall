@@ -24,7 +24,7 @@ export const BOSS_BAR_TEXT = Object.freeze({
   fallen: 'Felled',
   move: 'Move',
   wrathIn: (left) => `Dagon's Wrath in ${left}`,
-  fighters: (n) => (n === 1 ? '1 in the court' : `${n} in the court`),
+  fighters: (n) => (n === 1 ? t('gate.bar.oneInCourt', '1 in the court') : t('gate.bar.nInCourt', '{n} in the court', { n })),
   reckon: (name, left, n, secs) => `${name} - ${left} of ${n} ${n === 1 ? 'crystal' : 'crystals'} - ${secs}s`,
   stunned: (secs) => `Stunned - ${secs}s`,
   reckonIn: (left) => `Reckoning in ${left}`,

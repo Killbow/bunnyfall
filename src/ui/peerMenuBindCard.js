@@ -3,6 +3,7 @@ import { buttonText } from './controlsConfig.js';
 import { hdGlyphName } from './padGlyphsHD.js';
 import { padFamily } from './padGlyphs.js';
 import { setPlusBindCapture } from './plusPad.js';
+import { t } from './textManager.js';
 
 let armed = null;
 let quietUntil = 0;
@@ -57,12 +58,12 @@ export function peerMenuBindCard(render = () => {}) {
     row.append(main);
     const ctl = el('div', 'ctl');
     const key = el('button', `act rowact ctl-key${armed === kind ? ' ctl-arm' : ''}`,
-      armed === kind ? (kind === 'pad' ? 'PRESS A CONTROLLER BUTTON' : 'PRESS A KEY') : nameOf(kind, b.code));
+      armed === kind ? (kind === 'pad' ? t('ctl.peermenu.pressPad', 'PRESS A CONTROLLER BUTTON') : t('ctl.peermenu.pressKey', 'PRESS A KEY')) : nameOf(kind, b.code));
     key.type = 'button';
     key.onclick = (e) => { e.stopPropagation(); if (armed === kind) { disarm(); render(); } else arm(kind); };
-    const mode = el('button', 'act rowact ctl-holdmode', b.hold ? 'Hold' : 'Press');
+    const mode = el('button', 'act rowact ctl-holdmode', b.hold ? t('ctl.peermenu.hold', 'Hold') : t('ctl.peermenu.press', 'Press'));
     mode.type = 'button';
-    mode.title = 'Hold: fires after holding the button a moment. Press: fires at once.';
+    mode.title = t('ctl.peermenu.modeTip', 'Hold: fires after holding the button a moment. Press: fires at once.');
     mode.onclick = (e) => { e.stopPropagation(); setPeerMenuBind(kind, { hold: !b.hold }); render(); };
     const clear = el('button', 'act ctl-clear', '\u2715');
     clear.type = 'button';

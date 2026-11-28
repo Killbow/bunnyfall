@@ -1,5 +1,6 @@
 import { codeForAction } from './inputActions.js';
 import { buttonText } from './controlsConfig.js';
+import { t } from './textManager.js';
 
 // Pushed down by input.js, never imported, so this module stays a leaf and cannot close an import ring.
 let _store = null;
@@ -8,7 +9,7 @@ export function setStatusBindings(store) { _store = store ?? null; }
 export function statusReadoutHint() {
   const code = _store ? codeForAction(_store, 'Status') : null;
   const key = code ? buttonText(code, true) : null;
-  return key ? `press ${key} or ESC to close` : 'press the status key or ESC to close';
+  return key ? t('status.hint.key', 'press {key} or ESC to close', { key }) : t('status.hint.noKey', 'press the status key or ESC to close');
 }
 
 let _live = null;

@@ -110,7 +110,7 @@ const agoText = (atS, nowS) => {
   const s = Math.max(0, nowS - (Number(atS) || 0));
   if (s >= 86400) return `${plural(Math.floor(s / 86400), 'day')} ago`;
   if (s >= 3600) return `${plural(Math.floor(s / 3600), 'hour')} ago`;
-  return 'just now';
+  return t('market.when.justNow', 'just now');
 };
 
 /** @param {Array<number|null>} line */
@@ -160,7 +160,7 @@ export function createMarketTab(m, ui) {
     return marketCatalogue().filter((c) => (!st.family || c.family === st.family) && (!st.tier || c.tier === st.tier)
       && m.name(c.key).toLowerCase().includes(needle)).map((c) => c.key);
   };
-  const goodName = (rec) => `${m.goodName?.(rec) ?? 'a piece'}${(rec?.stackCount ?? 1) > 1 ? ` x${rec.stackCount}` : ''}`;
+  const goodName = (rec) => `${m.goodName?.(rec) ?? t('market.good.aPiece', 'a piece')}${(rec?.stackCount ?? 1) > 1 ? ` x${rec.stackCount}` : ''}`;
   const heldIds = () => [...new Set([...m.pieces().map((p) => p.item?.provenance), ...(m.goods?.() ?? []).map((g) => g.item?.provenance)]
     .filter((pv) => typeof pv === 'string'))].sort().slice(0, MARKET_HELD_MAX);
   const q = () => {
@@ -260,7 +260,7 @@ export function createMarketTab(m, ui) {
   const fillPay = (o, n) => { const c = courierOf(o, n); return c == null ? null : n * o.price - fillTaxOn((o.units - o.left) * o.price, n * o.price, c === 0 && n === o.left) - c; };
   const roadText = (row) => {
     if (row.region === m.region) return '';
-    if (!row.road) return ' no courier knows the road';
+    if (!row.road) return t('market.road.noCourier', ' no courier knows the road');
     const n = pickOf(row);
     const c = courierOf(row, n);
     return ` +${row.currency === 'gold' ? goldText(c) : c} courier${row.kind === 'piece' || row.kind === 'item' ? '' : ` for ${n}`}, ${arrivalText(row.road.seconds, 0)}`;
@@ -268,7 +268,7 @@ export function createMarketTab(m, ui) {
 
   function viewsNode() {
     const nav = el('nav', 'market-views');
-    nav.setAttribute('aria-label', 'Market views');
+    nav.setAttribute('aria-label', t('market.views.label', 'Market views'));
     const labels = new Map(MARKET_VIEWS.map((r) => [String(r[0]), String(r[1])]));
     for (const [part, ids] of MARKET_VIEW_GROUPS) {
       const g = el('div', 'market-viewgroup');
@@ -294,20 +294,20 @@ export function createMarketTab(m, ui) {
   function walletNode() {
     const held = m.book.state.held ?? 0;
     const gold = goldOk() && purse() != null ? ` · Your gold here: ${goldText(purse())}` : '';
-    return el('p', 'market-wallet', `Your silver: ${balance() == null ? '-' : marksText(balance())}${held > 0 ? ` (${marksText(held)} held in bids)` : ''}${gold}${st.stale ? '. The market may be out of date' : ''}`);
+    return el('p', 'market-wallet', `Your silver: ${balance() == null ? '-' : marksText(balance())}${held > 0 ? ` (${marksText(held)} held in bids)` : ''}${gold}${st.stale ? t('market.wallet.stale', '. The market may be out of date') : ''}`);
   }
 
   function roadNode() {
     const road = m.book.state.road ?? [];
     if (!road.length) return null;
     const box = el('div', 'market-road');
-    box.append(el('h4', null, 'On the road'));
+    box.append(el('h4', null, t('market.road.title', 'On the road')));
     for (const x of road) {
       const from = x.from == null ? '' : ` from ${m.regionNameOf(x.from)}`;
       const what = x.kind === 'material' ? `${x.units} ${m.countName(x.material, x.units)}` : x.kind === 'item' ? goodName(x.item) : m.pieceName(x.piece);
-      const when = x.kind === 'material' ? (x.waiting ? 'arrived, and waiting for room in your Stores' : arrivalText(x.arrivesAt, ui.nowS()))
-        : !mine(x) && x.ready ? 'waiting for another of your characters'
-          : x.why === 'returned' ? 'back from the market' : arrivalText(x.arrivesAt, ui.nowS());
+      const when = x.kind === 'material' ? (x.waiting ? t('market.road.waitingRoom', 'arrived, and waiting for room in your Stores') : arrivalText(x.arrivesAt, ui.nowS()))
+        : !mine(x) && x.ready ? t('market.road.waitingOther', 'waiting for another of your characters')
+          : x.why === 'returned' ? t('market.road.returned', 'back from the market') : arrivalText(x.arrivesAt, ui.nowS());
       box.append(el('p', 'market-roadline', `${what}${from} - ${when}`));
     }
     return box;
@@ -317,8 +317,8 @@ export function createMarketTab(m, ui) {
     const row = el('div', 'market-filters');
     if (st.view === 'materials') {
       const search = /** @type {HTMLInputElement} */ (el('input', 'notice-input market-search'));
-      search.placeholder = 'Search';
-      search.setAttribute('aria-label', 'Search the materials');
+      search.placeholder = t('market.sift.search', 'Search');
+      search.setAttribute('aria-label', t('market.sift.materialsLabel', 'Search the materials'));
       search.setAttribute('data-focus', 'search');
       search.value = st.query;
       const typed = typedField(search, 300, () => load(false));
@@ -330,7 +330,7 @@ export function createMarketTab(m, ui) {
     const cur = currencyNode();
     if (cur) row.append(cur);
     if (st.view === 'materials') {
-      row.append(select([['0', 'Any grade'], ...[1, 2, 3, 4, 5, 6, 7].map((t) => [String(t), `Tier ${t}`])], String(st.tier), (v) => { st.tier = Number(v) || 0; st.picked = null; load(false); }, 'Tier'));
+      row.append(select([['0', t('market.sift.anyGrade', 'Any grade')], ...[1, 2, 3, 4, 5, 6, 7].map((t) => [String(t), `Tier ${t}`])], String(st.tier), (v) => { st.tier = Number(v) || 0; st.picked = null; load(false); }, 'Tier'));
     }
     if (st.view === 'crafted') {
       row.append(select([['0', t('market.sift.anyQuality', 'Any quality')], ...QUALITY_NAMES.slice(1).map((n, i) => [String(i + 1), i + 1 === MASTERWORK ? n : t('prof.work.comm.orBetter', '{quality} or better', { quality: n })])],
@@ -441,7 +441,7 @@ export function createMarketTab(m, ui) {
     const ask = el('span', 'market-ask');
     ask.setAttribute('aria-live', 'polite');
     const gold = row.currency === 'gold';
-    const buy = button('primary market-buy', m.book.busy ? 'Buying...' : 'Buy', () => {
+    const buy = button('primary market-buy', m.book.busy ? t('market.buy.busy', 'Buying...') : t('market.buy.label', 'Buy'), () => {
       const units = unitsNow(), courier = courierOf(row, units), w = what(units);
       return act(() => m.book.buy({ region: m.region, listing: row.id, units, max: units * row.price + (courier ?? 0), hubs: m.hubs, ...at(), ...(gold ? { currency: 'gold' } : {}) }, m.mint),
         (d) => (d?.sale?.here ? `Bought ${w}.` : `Bought ${w}. The courier brings it from ${m.regionNameOf(row.region)} in ${arrivalText(d?.sale?.arrivesAt, ui.nowS())}.`));
@@ -454,15 +454,15 @@ export function createMarketTab(m, ui) {
       buy.disabled = ui.busy() || row.mine || courier == null || (gold && !goldOk()) || shortOf(total + (courier ?? 0), row.currency);
     };
     if (!piece) {
-      const n = numberInput(unitsNow(), 1, row.units, 'Units to buy', `qty|${row.id}`);
+      const n = numberInput(unitsNow(), 1, row.units, t('market.buy.unitsLabel', 'Units to buy'), `qty|${row.id}`);
       n.oninput = () => { st.qty = intOf(n.value, 1, row.units); refresh(); };
       bar.append(n);
     }
     refresh();
     if (row.kind === 'item' && isStolen(row.item)) bar.append(el('p', 'market-stolenline', stolenLine()));
     bar.append(ask, buy);
-    if (!row.mine) bar.append(button('market-report', 'Report', () => act(() => m.book.report(row.id), 'Reported. A moderator will look at it.')));
-    if (row.reports != null) bar.append(button('market-remove', 'Remove', () => act(() => m.book.remove(row.id), 'Removed. Its goods go back to its seller.')));
+    if (!row.mine) bar.append(button('market-report', 'Report', () => act(() => m.book.report(row.id), t('market.report.done', 'Reported. A moderator will look at it.'))));
+    if (row.reports != null) bar.append(button('market-remove', 'Remove', () => act(() => m.book.remove(row.id), t('market.remove.goodsDone', 'Removed. Its goods go back to its seller.'))));
     return bar;
   }
 
@@ -476,15 +476,15 @@ export function createMarketTab(m, ui) {
       el('span', 'market-price', standing(a)),
       el('span', 'market-where', `${where(a)}${roadText({ ...a, kind: 'piece' })} · ${endsText(a.endsAt)}`));
     if (a.mine) b.append(el('span', 'market-mine', 'yours'));
-    else if (a.leading) b.append(el('span', 'market-mine', 'your bid leads'));
+    else if (a.leading) b.append(el('span', 'market-mine', t('market.auction.bidLeads', 'your bid leads')));
     if (a.reports != null) b.append(el('span', 'market-mod', plural(a.reports, 'report')));
     return b;
   }
   function auctionBar(a) {
     const bar = el('div', 'market-bar');
     if (a.mine) {
-      bar.append(el('span', 'market-ask', a.bids ? `Your auction: ${standing(a)}. It cannot be cancelled once bid on.` : 'Your auction. No bids yet.'));
-      if (!a.bids) bar.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(a.id, m.mint), 'Canceled. Your Masterwork is back, but the fee is kept.')));
+      bar.append(el('span', 'market-ask', a.bids ? `Your auction: ${standing(a)}. It cannot be cancelled once bid on.` : t('market.auction.mineNoBids', 'Your auction. No bids yet.')));
+      if (!a.bids) bar.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(a.id, m.mint), t('market.cancel.masterworkDone', 'Canceled. Your Masterwork is back, but the fee is kept.'))));
       return bar;
     }
     if (a.leading) {
@@ -494,7 +494,7 @@ export function createMarketTab(m, ui) {
     } else {
       const courier = courierOf({ ...a, kind: 'piece' }, 1);
       const amountNow = () => Math.max(a.next, intOf(st.bid[a.id] ?? a.next, a.next, AUCTION_BID_MAX));
-      const n = numberInput(amountNow(), a.next, AUCTION_BID_MAX, 'Your bid in Imperial Argents', `bid|${a.id}`);
+      const n = numberInput(amountNow(), a.next, AUCTION_BID_MAX, t('market.auction.bidLabel', 'Your bid in Imperial Argents'), `bid|${a.id}`);
       const ask = el('span', 'market-ask');
       ask.setAttribute('aria-live', 'polite');
       const go = button('primary market-bid', 'Bid', () => {
@@ -512,14 +512,14 @@ export function createMarketTab(m, ui) {
       refresh();
       bar.append(n, ask, go);
     }
-    bar.append(button('market-report', 'Report', () => act(() => m.book.report(a.id), 'Reported. A moderator will look at it.')));
-    if (a.reports != null) bar.append(button('market-remove', 'Remove', () => act(() => m.book.remove(a.id), 'Removed. Its bid is returned and its piece goes back to its seller.')));
+    bar.append(button('market-report', 'Report', () => act(() => m.book.report(a.id), t('market.report.done', 'Reported. A moderator will look at it.'))));
+    if (a.reports != null) bar.append(button('market-remove', 'Remove', () => act(() => m.book.remove(a.id), t('market.remove.auctionDone', 'Removed. Its bid is returned and its piece goes back to its seller.'))));
     return bar;
   }
 
   function weaversNode() {
     const box = el('div', 'market-counter');
-    box.append(el('h4', null, 'The Weavers\' counter'));
+    box.append(el('h4', null, t('market.counter.weavers', 'The Weavers\' counter')));
     for (const w of m.weavers) {
       const row = el('div', 'market-counterrow');
       const count = () => intOf(st.weave[w.key] ?? 1, 1, 100);
@@ -534,7 +534,7 @@ export function createMarketTab(m, ui) {
       row.append(named(m.name(w.key), matPic(w.key)), el('span', 'market-price', `${marksText(w.marks)} a bolt`), inp, b);
       box.append(row);
     }
-    box.append(el('p', 'notice-tip', 'Into your Stores, for the loom.'));
+    box.append(el('p', 'notice-tip', t('market.counter.weaversTip', 'Into your Stores, for the loom.')));
     return box;
   }
 
@@ -548,7 +548,7 @@ export function createMarketTab(m, ui) {
   }
   function apothecariesNode() {
     const box = el('div', 'market-counter');
-    box.append(el('h4', null, 'The Apothecaries\' counter'));
+    box.append(el('h4', null, t('market.counter.apothecaries', 'The Apothecaries\' counter')));
     for (const w of m.apothecaries ?? []) {
       const row = el('div', 'market-counterrow');
       const count = () => intOf(st.weave[w.key] ?? 1, 1, 100);
@@ -563,7 +563,7 @@ export function createMarketTab(m, ui) {
       row.append(named(m.name(w.key), matPic(w.key)), el('span', 'market-price', `${marksText(w.marks)} a measure`), inp, b);
       box.append(row);
     }
-    box.append(el('p', 'notice-tip', 'For the alchemy station, into your Stores.'));
+    box.append(el('p', 'notice-tip', t('market.counter.apothecariesTip', 'For the alchemy station, into your Stores.')));
     return box;
   }
 
@@ -574,7 +574,7 @@ export function createMarketTab(m, ui) {
     const h = heldState(item.provenance);
     if (h === 'yours' && (item.foodStage ?? 0) > 0) return SPOILED_DISH_WHY;
     if (h === 'yours' && !asMinted(item)) return changedPieceWhy();
-    return h === 'other' || h === 'none' || h === 'unasked' ? null : h === 'yours' ? 'made by you. List it as a crafted piece' : h === 'elsewhere' ? 'on the market already' : 'being looked up';
+    return h === 'other' || h === 'none' || h === 'unasked' ? null : h === 'yours' ? t('market.why.madeByYou', 'made by you. List it as a crafted piece') : h === 'elsewhere' ? t('market.why.listedAlready', 'on the market already') : t('market.why.lookingUp', 'being looked up');
   };
   const field = (name, input, cls = '') => {
     const f = el('label', `market-field${cls ? ` ${cls}` : ''}`);
@@ -601,7 +601,7 @@ export function createMarketTab(m, ui) {
   const goodSub = (it) => [packTierWord(it), wearText(wearOf(it))].filter(Boolean).join(' · ') || null;
   function listForm() {
     const box = el('div', 'market-listform');
-    box.append(el('h4', null, 'List on the market'));
+    box.append(el('h4', null, t('market.list.title', 'List on the market')));
     const fields = el('div', 'market-fields');
     const above = [];
     const packOk = goldOk() && !!m.goods;
@@ -610,10 +610,10 @@ export function createMarketTab(m, ui) {
     box.append(kindsNode(LIST_KINDS.filter(([k]) => k !== 'item' || packOk)));
     const gold = goldOk() && st.list.kind !== 'auction' && (st.list.currency === 'gold' || st.list.kind === 'item');
     if (goldOk() && st.list.kind !== 'auction' && st.list.kind !== 'item') {
-      fields.append(field('Priced in', select([['marks', 'Priced in Imperial Argents'], ['gold', 'Priced in gold']], st.list.currency, (v) => { st.list.currency = v === 'gold' ? 'gold' : 'marks'; ui.rerender(); }, 'Currency')));
+      fields.append(field(t('market.list.pricedIn', 'Priced in'), select([['marks', t('market.list.pricedMarks', 'Priced in Imperial Argents')], ['gold', t('market.list.pricedGold', 'Priced in gold')]], st.list.currency, (v) => { st.list.currency = v === 'gold' ? 'gold' : 'marks'; ui.rerender(); }, 'Currency')));
     }
     const cur = gold ? 'gold' : 'marks';
-    const unitWord = gold ? 'gold' : 'Imperial Argents';
+    const unitWord = gold ? 'gold' : t('market.list.unitMarks', 'Imperial Argents');
     const price = numberInput(st.list.price, 1, MARKET_PRICE_MAX, `Price in ${unitWord}`, 'list-price');
     const hint = el('p', 'notice-tip');
     const notes = el('div', 'market-formnotes');
@@ -628,7 +628,7 @@ export function createMarketTab(m, ui) {
       if (!keys.includes(st.list.material)) st.list.material = keys[0] ?? '';
       const most = listable(st.list.material);
       st.list.units = intOf(st.list.units, 1, Math.max(1, Math.min(most, MARKET_UNITS_MAX)));
-      const units = numberInput(st.list.units, 1, Math.max(1, Math.min(most, MARKET_UNITS_MAX)), 'Units to list', 'list-units');
+      const units = numberInput(st.list.units, 1, Math.max(1, Math.min(most, MARKET_UNITS_MAX)), t('market.list.unitsLabel', 'Units to list'), 'list-units');
       const carriedSaid = el('p', 'notice-tip');
       const sayCarried = () => {
         const short = gold || !st.list.material ? 0 : Math.max(0, st.list.units - inStores(st.list.material));
@@ -636,7 +636,7 @@ export function createMarketTab(m, ui) {
       };
       units.oninput = () => { st.list.units = intOf(units.value, 1, Math.max(1, Math.min(most, MARKET_UNITS_MAX))); sayCarried(); refresh(); };
       fields.append(keys.length ? field('Material', select(keys.map((k) => [k, `${m.name(k)} (${listable(k).toLocaleString('en-US')})`]), st.list.material, (v) => { st.list.material = v; ui.rerender(); }, 'Material'), 'market-field-wide')
-        : el('span', 'notice-tip', gold ? 'Your Stores hold nothing that sells for gold.' : MARKET_WORDS.noStores),
+        : el('span', 'notice-tip', gold ? t('market.list.noGoldStores', 'Your Stores hold nothing that sells for gold.') : MARKET_WORDS.noStores),
       field('Units', units), field(`${unitWord} each`, price));
       notes.append(carriedSaid);
       const walled = walledText(m.stores(), gold ? 'gold' : 'marks', m.name);
@@ -658,7 +658,7 @@ export function createMarketTab(m, ui) {
         empty: t('market.list.packEmpty', 'Nothing in your pack can go on the market.'), refusedWhat: t('market.list.refused', 'Not for the market'), redraw: () => ui.rerender() }),
       packCardNode(entries.find((e) => e.item === chosen?.item) ?? null, { picture: m.itemPicture ?? null, wake, look: itemLookRows,
         none: t('market.list.pickPack', 'Press a piece above to look at it and set its price.') }));
-      fields.append(field('Price in gold', price));
+      fields.append(field(t('market.list.priceGold', 'Price in gold'), price));
       worth = () => st.list.price;
       can = () => !!chosen;
       send = () => act(() => {
@@ -676,7 +676,7 @@ export function createMarketTab(m, ui) {
       const pk = auction ? 'auction' : 'piece';
       if (!pieces.some((p) => p.item.provenance === st.list.pieces[pk])) st.list.pieces[pk] = '';
       const chosen = pieces.find((p) => p.item.provenance === st.list.pieces[pk]) ?? null;
-      const pieceSub = (p) => [packTierWord(p.item), auction ? null : QUALITY_NAMES[p.item.quality] ?? null, wearText(wearOf(p.item)), p.where === 'home' ? 'your home' : null].filter(Boolean).join(' · ') || null;
+      const pieceSub = (p) => [packTierWord(p.item), auction ? null : QUALITY_NAMES[p.item.quality] ?? null, wearText(wearOf(p.item)), p.where === 'home' ? t('market.list.yourHome', 'your home') : null].filter(Boolean).join(' · ') || null;
       const entries = pieces.map((p) => ({ key: `piece|${p.item.provenance}`, item: p.item, name: p.name, sub: pieceSub(p), why: null }));
       above.push(packPickerNode({ entries, chosen: chosen?.item ?? null, sift: st.list.sifts[auction ? 'auction' : 'piece'],
         pick: (it) => { st.list.pieces[pk] = st.list.pieces[pk] === it.provenance ? '' : it.provenance; ui.rerender(); },
@@ -685,7 +685,7 @@ export function createMarketTab(m, ui) {
         empty: auction ? t('market.list.mwEmpty', 'You carry no Masterwork to auction.') : t('market.list.craftedEmpty', 'You carry no crafted piece to sell.'), refusedWhat: t('market.list.refused', 'Not for the market'), redraw: () => ui.rerender() }),
       packCardNode(entries.find((e) => e.item === chosen?.item) ?? null, { picture: m.itemPicture ?? null, wake, look: itemLookRows,
         none: auction ? t('market.list.pickMw', 'Press a Masterwork above to look at it and set its opening bid.') : t('market.list.pickPack', 'Press a piece above to look at it and set its price.') }));
-      fields.append(field(auction ? 'Opening bid (Imperial Argents)' : `Price in ${unitWord}`, price));
+      fields.append(field(auction ? t('market.list.openingBid', 'Opening bid (Imperial Argents)') : `Price in ${unitWord}`, price));
       const them = (n) => (n === 1 ? 'it' : 'them');
       if (others) notes.append(el('p', 'notice-tip', `${plural(others, 'crafted piece')} you hold ${others === 1 ? 'is' : 'are'} made by another player, and only the maker can sell ${them(others)} as crafted.${goldOk() && m.goods ? ` List ${them(others)} from your pack for gold instead.` : ''}`));
       if (elsewhere) notes.append(el('p', 'notice-tip', `${plural(elsewhere, 'crafted piece')} you hold ${elsewhere === 1 ? 'is' : 'are'} already listed, on the road or in a home.`));
@@ -708,8 +708,8 @@ export function createMarketTab(m, ui) {
         : st.list.kind === 'item' ? `No fee to list. Up for 72 hours on every board. If it sells you get ${goldGets} (after a 1% fee and ${saleTax(100)}% tax), collected at a bank. It leaves your pack now and comes back if it does not sell.`
         : gold ? `No fee to list. Up for 72 hours on every board. If it all sells you get ${goldGets} (after a 1% fee and ${saleTax(100)}% tax), collected at a bank. Goods bought with Imperial Argents, and pieces made with them, sell only for Imperial Argents.`
         : st.list.kind === 'auction'
-          ? `Fee ${marksText(fee)}, kept if you cancel (only before the first bid). Runs ${AUCTION_S / 3600} hours on every board. Each bid beats the last by ${AUCTION_RAISE_PCT}%, and a bid in the last ${AUCTION_LATE_S / 60} minutes adds ${AUCTION_ADD_S / 60} minutes. You get the top bid, less ${less}${pct == null ? ' and any Tithe' : ''}.`
-          : `Fee ${marksText(fee)}, kept if you cancel. Up for 72 hours on every board. If it all sells you get ${marksText(sellerGets(worth(), pct ?? 0))}, after ${less}${pct == null ? ', before any Tithe' : ''}.`;
+          ? `Fee ${marksText(fee)}, kept if you cancel (only before the first bid). Runs ${AUCTION_S / 3600} hours on every board. Each bid beats the last by ${AUCTION_RAISE_PCT}%, and a bid in the last ${AUCTION_LATE_S / 60} minutes adds ${AUCTION_ADD_S / 60} minutes. You get the top bid, less ${less}${pct == null ? t('market.list.andTithe', ' and any Tithe') : ''}.`
+          : `Fee ${marksText(fee)}, kept if you cancel. Up for 72 hours on every board. If it all sells you get ${marksText(sellerGets(worth(), pct ?? 0))}, after ${less}${pct == null ? t('market.list.beforeTithe', ', before any Tithe') : ''}.`;
       b.disabled = ui.busy() || full || !can() || (!gold && short(fee));
     };
     price.oninput = () => { st.list.price = intOf(price.value, 1, MARKET_PRICE_MAX); refresh(); };
@@ -721,17 +721,17 @@ export function createMarketTab(m, ui) {
 
   function orderForm() {
     const box = el('div', 'market-orderform');
-    box.append(el('h4', null, 'Post a buy order'));
+    box.append(el('h4', null, t('market.order.title', 'Post a buy order')));
     const cat = marketCatalogue();
     if (!st.post.material) st.post.material = cat[0]?.key ?? '';
-    const units = numberInput(st.post.units, 1, MARKET_UNITS_MAX, 'Units wanted', 'post-units');
-    const price = numberInput(st.post.price, 1, MARKET_PRICE_MAX, 'Argents each', 'post-price');
+    const units = numberInput(st.post.units, 1, MARKET_UNITS_MAX, t('market.order.unitsLabel', 'Units wanted'), 'post-units');
+    const price = numberInput(st.post.price, 1, MARKET_PRICE_MAX, t('market.order.argentsEach', 'Argents each'), 'post-price');
     const fields = el('div', 'market-fields');
-    fields.append(field('Material', select(cat.map((c) => [c.key, `${m.name(c.key)} (tier ${c.tier})`]), st.post.material, (v) => { st.post.material = v; ui.rerender(); }, 'Material wanted'), 'market-field-wide'),
-      field('Units', units), field('Argents each', price));
+    fields.append(field('Material', select(cat.map((c) => [c.key, `${m.name(c.key)} (tier ${c.tier})`]), st.post.material, (v) => { st.post.material = v; ui.rerender(); }, t('market.order.materialLabel', 'Material wanted')), 'market-field-wide'),
+      field('Units', units), field(t('market.order.argentsEach', 'Argents each'), price));
     const hint = el('p', 'notice-tip');
     const full = (m.book.state.counts?.orders ?? 0) >= MARKET_ORDERS_MAX;
-    const b = button('primary market-post', 'Post the order', () => act(() => m.book.order({ region: m.region, material: st.post.material, units: st.post.units, price: st.post.price, hubs: m.hubs }),
+    const b = button('primary market-post', t('market.order.post', 'Post the order'), () => act(() => m.book.order({ region: m.region, material: st.post.material, units: st.post.units, price: st.post.price, hubs: m.hubs }),
       `Your order for ${st.post.units} ${m.countName(st.post.material, st.post.units)} is up.`));
     const refresh = () => {
       const cost = st.post.units * st.post.price;
@@ -755,7 +755,7 @@ export function createMarketTab(m, ui) {
     if (o.mine) {
       li.append(el('span', 'market-mine', 'yours'),
         el('span', 'market-state', o.state === 'open' ? `${plural(Math.max(0, Math.ceil((o.expiresAt - ui.nowS()) / 86400)), 'day')} left` : o.state));
-      if (o.state === 'open') li.append(button('market-unorder', 'Withdraw', () => act(() => m.book.unorder(o.id), 'Withdrawn. What was held for it is back.')));
+      if (o.state === 'open') li.append(button('market-unorder', 'Withdraw', () => act(() => m.book.unorder(o.id), t('market.order.withdrawn', 'Withdrawn. What was held for it is back.'))));
       return li;
     }
     const have = held(o.material);
@@ -773,7 +773,7 @@ export function createMarketTab(m, ui) {
       b.textContent = `Fill ${n} from the Stores`;
       b.disabled = ui.busy() || have < 1 || pay == null || pay < 1;
       says.textContent = `${haveText} - ${c == null ? `the couriers do not know the road to ${m.regionNameOf(o.region)} yet`
-        : pay < 1 ? (c ? `the courier to ${m.regionNameOf(o.region)} would take all it pays` : 'after the tax it pays nothing. Fill more at once') : `pays you ${marksText(pay)}${c ? ` after ${c} courier and tax` : ' after tax'}`}`;
+        : pay < 1 ? (c ? `the courier to ${m.regionNameOf(o.region)} would take all it pays` : t('market.fill.paysNothing', 'after the tax it pays nothing. Fill more at once')) : `pays you ${marksText(pay)}${c ? ` after ${c} courier and tax` : t('market.fill.afterTax', ' after tax')}`}`;
     };
     inp.oninput = () => { st.fills[o.id] = intOf(inp.value, 1, most); refresh(); };
     refresh();
@@ -786,7 +786,7 @@ export function createMarketTab(m, ui) {
     if (!goldOk() || !(n > 0)) return null;
     const box = el('div', 'market-goldheld');
     box.append(el('span', 'market-ask', `Your sales hold ${goldText(n)} for you.`),
-      button('primary market-collectgold', 'Collect into your bank here', () => act(() => m.book.collectGold(m.region),
+      button('primary market-collectgold', t('market.gold.collect', 'Collect into your bank here'), () => act(() => m.book.collectGold(m.region),
         (d) => `${goldText(d?.gold ?? n)} into your account at the bank of ${m.regionName}.`)));
     return box;
   }
@@ -805,41 +805,41 @@ export function createMarketTab(m, ui) {
         el('span', 'market-price', `${priceText(l.price, l.currency)}${l.kind === 'material' ? ' each' : ''}`),
         el('span', 'market-where', l.region === m.region ? 'here' : m.regionNameOf(l.region)),
         el('span', 'market-state', l.state === 'open' ? `${plural(Math.max(0, Math.ceil((l.expiresAt - ui.nowS()) / 3600)), 'hour')} left` : l.state));
-      if (l.state === 'open') li.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(l.id, m.mint), l.currency === 'gold' ? 'Canceled. The goods are back.' : 'Canceled. The goods are back, but the fee is kept.')));
+      if (l.state === 'open') li.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(l.id, m.mint), l.currency === 'gold' ? t('market.cancel.goodsGold', 'Canceled. The goods are back.') : t('market.cancel.goodsFee', 'Canceled. The goods are back, but the fee is kept.'))));
       ul.append(li);
     }
     if (!rows.length && st.data) ul.append(el('li', 'notice-empty', MARKET_WORDS.noListings));
     box.append(ul);
     const auctions = st.data?.auctions ?? [];
     if (auctions.length) {
-      box.append(el('h4', null, 'Your auctions'));
+      box.append(el('h4', null, t('market.mine.auctions', 'Your auctions')));
       const al = el('ul', 'market-list');
-      const said = { sold: (a) => `sold for ${marksText(a.high)}`, unsold: () => 'no bid came, and it is on its way back', cancelled: () => 'cancelled', removed: () => 'removed by a moderator' };
+      const said = { sold: (a) => `sold for ${marksText(a.high)}`, unsold: () => t('market.auction.unsold', 'no bid came, and it is on its way back'), cancelled: () => 'cancelled', removed: () => t('market.auction.removed', 'removed by a moderator') };
       for (const a of auctions) {
         const li = el('li', `market-listing state-${a.state}`);
         li.append(el('b', null, m.pieceName(a.piece)), el('span', 'market-price', standing(a)),
           el('span', 'market-state', a.state === 'open' ? endsText(a.endsAt) : (said[a.state]?.(a) ?? a.state)));
-        if (a.state === 'open' && !a.bids) li.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(a.id, m.mint), 'Canceled. Your Masterwork is back, but the fee is kept.')));
+        if (a.state === 'open' && !a.bids) li.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(a.id, m.mint), t('market.cancel.masterworkDone', 'Canceled. Your Masterwork is back, but the fee is kept.'))));
         al.append(li);
       }
       box.append(al);
     }
     const bids = st.data?.bids ?? [];
     if (bids.length) {
-      box.append(el('h4', null, 'Your bids'));
+      box.append(el('h4', null, t('market.mine.bids', 'Your bids')));
       const bl = el('ul', 'market-list');
       for (const b of bids) {
         const word = b.state === 'high' ? (b.auctionState === 'open' ? `leading - ${endsText(b.endsAt)}` : 'leading')
-          : b.state === 'won' ? 'won, and it is on its way to you'
-            : b.state === 'void' ? (b.returned ? 'void. Your Imperial Argents are back' : 'void. Your Imperial Argents come back the next time you look')
-              : b.returned ? 'outbid. Your Imperial Argents are back' : 'outbid. Your Imperial Argents come back the next time you look';
+          : b.state === 'won' ? t('market.bid.won', 'won, and it is on its way to you')
+            : b.state === 'void' ? (b.returned ? t('market.bid.voidBack', 'void. Your Imperial Argents are back') : t('market.bid.voidLater', 'void. Your Imperial Argents come back the next time you look'))
+              : b.returned ? t('market.bid.outbidBack', 'outbid. Your Imperial Argents are back') : t('market.bid.outbidLater', 'outbid. Your Imperial Argents come back the next time you look');
         bl.append(el('li', `market-listing state-${b.state}`, `${m.pieceName(b.piece)} - ${marksText(b.amount)}${b.courier ? ` + ${b.courier} courier` : ''} - ${word}`));
       }
       box.append(bl);
     }
     const orders = st.data?.orders ?? [];
     if (orders.length) {
-      box.append(el('h4', null, 'Your buy orders'));
+      box.append(el('h4', null, t('market.mine.orders', 'Your buy orders')));
       const ol = el('ul', 'market-list');
       for (const o of orders) ol.append(orderRow(o));
       box.append(ol);
@@ -864,10 +864,10 @@ export function createMarketTab(m, ui) {
     box.append(ul);
     const trades = st.data?.trades ?? [];
     if (trades.length) {
-      box.append(el('h4', null, 'Your trades'));
+      box.append(el('h4', null, t('market.history.trades', 'Your trades')));
       const tl = el('ul', 'market-list');
-      const verb = { bought: ['Bought', 'paid'], sold: ['Sold', 'to you'], filled: ['Filled an order with', 'to you'], ordered: ['Your order took', 'paid'],
-        won: ['Won at auction', 'paid'], auctioned: ['Sold at auction', 'to you'] };
+      const verb = { bought: ['Bought', 'paid'], sold: ['Sold', t('market.trade.toYou', 'to you')], filled: [t('market.trade.filledWith', 'Filled an order with'), t('market.trade.toYou', 'to you')], ordered: [t('market.trade.orderTook', 'Your order took'), 'paid'],
+        won: [t('market.trade.won', 'Won at auction'), 'paid'], auctioned: [t('market.trade.soldAuction', 'Sold at auction'), t('market.trade.toYou', 'to you')] };
       for (const t of trades) {
         const what = t.kind === 'piece' ? 'a crafted piece' : t.kind === 'item' ? goodName(t.item) : `${t.units} ${m.countName(t.material, t.units)}`;
         const [v, way] = verb[t.side] ?? [t.side, ''];
@@ -898,7 +898,7 @@ export function createMarketTab(m, ui) {
     if (st.error && !st.data) {
       const p = el('p', 'notice-empty', shut ? accountRefusalText(st.error) : st.error === 'offline' || st.error === 'server'
         ? MARKET_WORDS.slow : accountRefusalText(st.error));
-      if (!shut) p.append(button('notice-retry', 'Try again', () => load(true)));
+      if (!shut) p.append(button('notice-retry', t('market.retry', 'Try again'), () => load(true)));
       box.append(p);
       if (shut) return box;
     }
@@ -907,19 +907,19 @@ export function createMarketTab(m, ui) {
       box.append(filtersNode(CRAFTED_FAMILIES));
       const rows = st.data?.rows ?? [];
       const list = el('div', 'market-rows');
-      if (rows.length) list.append(listHead('market-auction', ['Masterwork', 'Quality', 'Standing bid']));
+      if (rows.length) list.append(listHead('market-auction', ['Masterwork', 'Quality', t('market.auction.standingBid', 'Standing bid')]));
       for (const a of rows) {
         list.append(auctionRow(a));
         if (st.picked === a.id) list.append(auctionBar(a));
       }
-      if (st.data && !rows.length) list.append(el('p', 'notice-empty', st.family || marketQueryOf(st.find) ? 'No Masterwork of that kind is up for auction.' : 'No Masterwork is up for auction.'));
+      if (st.data && !rows.length) list.append(el('p', 'notice-empty', st.family || marketQueryOf(st.find) ? t('market.auction.noneKind', 'No Masterwork of that kind is up for auction.') : t('market.auction.none', 'No Masterwork is up for auction.')));
       box.append(list);
       paged(box, list);
     } else if (st.view === 'materials' || st.view === 'crafted') {
       box.append(filtersNode(st.view === 'materials' ? LISTED_FAMILIES : CRAFTED_FAMILIES));
       const rows = byLanded(st.data?.rows ?? []);
       const list = el('div', 'market-rows');
-      if (rows.length) list.append(st.view === 'materials' ? listHead('market-materialhead', ['Material', 'Price', 'From', '7-day median']) : listHead('market-piece', ['Piece', 'Quality', 'Price', 'From']));
+      if (rows.length) list.append(st.view === 'materials' ? listHead('market-materialhead', ['Material', 'Price', 'From', t('market.head.median7', '7-day median')]) : listHead('market-piece', ['Piece', 'Quality', 'Price', 'From']));
       for (const r of rows) {
         list.append(st.view === 'materials' ? materialRow(r) : pieceRow(r));
         if (st.picked === r.id) list.append(pickedBar(r));

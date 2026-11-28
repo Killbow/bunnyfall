@@ -1,3 +1,4 @@
+import { t } from './textManager.js';
 import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
@@ -53,9 +54,9 @@ function enhancedMerchantRepairOverlay(hooks) {
     load: () => import('./enhancedMerchantPanel.js'),
     mount: ({ mountEnhancedMerchantPanel }) => {
       view = mountEnhancedMerchantPanel(host, {
-        title: 'Repair Shop',
+        title: t('repair.door.title', 'Repair Shop'),
         buttons: [
-          { label: 'Repair item', onClick: () => { close(); hooks.onRepair?.(); } },
+          { label: t('repair.door.repairItem', 'Repair item'), onClick: () => { close(); hooks.onRepair?.(); } },
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },
           { label: 'Sell', onClick: () => { close(); hooks.onSell?.(); } },
           ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),

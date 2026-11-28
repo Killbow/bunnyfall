@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './textManager.js';
 import { techniqueCardView } from '../items/lootRarity.js';
 import { sigilDueling } from '../items/sigil.js';
 import { TECHNIQUE_GLYPH_SVG } from './techniqueGlyph.js';
@@ -33,7 +34,7 @@ export function techniqueCard(item, { full = false, keyWord = '' } = {}) {
   glyph.setAttribute('aria-hidden', 'true');
   const roll = el('span', 'tech-roll', `+${v.value}%`);
   if (v.band) { roll.append(el('span', 'tech-band', ` [${v.band[0]}-${v.band[1]}]`)); roll.title = `Rolled in ${v.band[0]}-${v.band[1]}`; }
-  if (full) head.append(glyph, el('span', 'tech-word', 'Technique'), roll, el('span', 'tech-name', v.name));
+  if (full) head.append(glyph, el('span', 'tech-word', t('tech.card.word', 'Technique')), roll, el('span', 'tech-name', v.name));
   else head.append(glyph, el('span', 'tech-name', v.name), roll);
   box.append(head);
   box.append(el('p', 'tech-effect', v.what));
@@ -50,7 +51,7 @@ export function techniqueCard(item, { full = false, keyWord = '' } = {}) {
   if (full) {
     box.append(el('p', 'tech-power', `+${v.value}% rolled${v.band ? ` (${v.band[0]}-${v.band[1]})` : ''} on its ${pct(v.base)} base hit: ${pct(v.mult)} of a normal hit.`));
     box.append(el('p', 'tech-press', !keyWord
-      ? 'Bind Weapon technique in Controls to use it.'
+      ? t('tech.card.bindHint', 'Bind Weapon technique in Controls to use it.')
       : v.aims ? `Hold ${keyWord} to aim and release to strike. Tap it to strike where you're looking.` : `Press ${keyWord} to strike.`));
   }
   if (asleep) box.append(el('p', 'tech-note', TECH_DUEL_NOTE));

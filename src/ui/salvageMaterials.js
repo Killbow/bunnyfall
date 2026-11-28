@@ -7,6 +7,7 @@ import { isLocked } from '../items/itemLock.js';
 import { isEquipped } from '../characters/equip.js';
 import { socketGems } from '../items/lootRarity.js';
 import { welkyndShards } from '../worldEvents/gateSpoils.js';
+import { t } from './textManager.js';
 import { addItem } from '../items/inventory.js';
 
 let realmAct = null;
@@ -45,7 +46,7 @@ export function yieldsText(data) {
   const parts = (data?.yields ?? []).map((y) => `${y.n} ${materialLabel(y.key)}`);
   const xp = Object.entries(data?.xp ?? {}).map(([t, n]) => `${n} ${t[0].toUpperCase()}${t.slice(1)} experience`);
   const all = [...parts, ...xp];
-  return all.length ? all.join(', ') : 'nothing usable';
+  return all.length ? all.join(', ') : t('salvage.nothingUsable', 'nothing usable');
 }
 
 /**

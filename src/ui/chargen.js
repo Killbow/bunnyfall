@@ -23,7 +23,7 @@ import { chargenArtLoaded, drawChargenNative, loadFaceSet, chargenHit, raceDescr
 import { MAX_STAT_VALUE } from '../characters/statMods.js';
 import { hotkeyHit } from './dialogShortcuts.js';
 import { VerticalScrollBar } from './verticalScrollBar.js';
-import { localizedStrings, localizedText, processGrammar, GrammarManager } from './textManager.js';
+import { localizedStrings, localizedText, processGrammar, GrammarManager, t } from './textManager.js';
 import { raceDisplayName } from '../talk/talkSession.js';
 
 export { MAX_STAT_VALUE };
@@ -528,7 +528,7 @@ export class ChargenFlow {
 
   customImport(input) {
     const c = this.custom;
-    if (!c) return { ok: false, error: 'Open the class builder first.' };
+    if (!c) return { ok: false, error: t('chargen.class.openBuilder', 'Open the class builder first.') };
     const parsed = parseCustomClassDoc(input);
     if (!parsed.ok) return parsed;
     const v = parsed.value;
@@ -1220,38 +1220,38 @@ export class ChargenFlow {
     const title = (t) => drawText(renderer, font, t, (W - measureText(font.fnt, t) * s) / 2, 24 * s, s, gold);
     const line = (t, row, color) => drawText(renderer, font, t, 40 * s, (56 + row * 12) * s, s, color);
     if (this.state === 'name') {
-      title('WHAT IS YOUR NAME?');
+      title(t('chargen.draw.name', 'WHAT IS YOUR NAME?'));
       line(this.name + '_', 1, white);
-      line('type, ENTER to continue', 3, dim);
+      line(t('chargen.draw.nameHint', 'type, ENTER to continue'), 3, dim);
     } else if (this.state === 'gender') {
       title('GENDER');
       line((this.gender === 'male' ? '> ' : '  ') + 'Male', 1, this.gender === 'male' ? hot : white);
       line((this.gender === 'female' ? '> ' : '  ') + 'Female', 2, this.gender === 'female' ? hot : white);
-      line('M male, F female', 4, dim);
+      line(t('chargen.draw.genderHint', 'M male, F female'), 4, dim);
     } else if (this.state === 'race') {
-      title('CHOOSE YOUR RACE');
+      title(t('chargen.draw.race', 'CHOOSE YOUR RACE'));
       const choices = this.extraRacesOpen ? EXTRA_RACE_TEMPLATES : RACE_TEMPLATES;
       const cursor = this.extraRacesOpen ? this.extraRaceCursor : this.raceIndex;
       choices.forEach((r, i) => line((i === cursor ? '> ' : '  ') + r.name, i, i === cursor ? hot : white));
-      line(this.extraRacesOpen ? 'Esc: return to the map' : 'X: Extra Races', choices.length, white);
+      line(this.extraRacesOpen ? t('chargen.draw.raceBack', 'Esc: return to the map') : t('chargen.draw.raceExtra', 'X: Extra Races'), choices.length, white);
     } else if (this.state === 'face') {
-      title('CHOOSE YOUR FACE');
+      title(t('chargen.draw.face', 'CHOOSE YOUR FACE'));
       line(`${raceDisplayName(this.race.key)} ${this.gender}`, 0, white);
       line(`face ${this.facePick + 1} of ${facesFor(this.race?.key)}`, 2, hot);
-      line('up/down to cycle, ENTER to continue', 4, dim);
-      line('(the portrait shows once the art loads)', 6, dim);
+      line(t('chargen.draw.faceHint', 'up/down to cycle, ENTER to continue'), 4, dim);
+      line(t('chargen.draw.faceArt', '(the portrait shows once the art loads)'), 6, dim);
     } else if (this.state === 'class') {
-      title('CHOOSE YOUR CLASS');
+      title(t('chargen.draw.class', 'CHOOSE YOUR CLASS'));
       for (let i = 0; i < this.classRowCount(); i++) {
         line((i === this.classListIndex ? '> ' : '  ') + this.classRowName(i), i, i === this.classListIndex ? hot : white);
       }
     } else if (this.state === 'classMethod') {
-      title('CHOOSE YOUR CLASS METHOD');
-      line((this.methodCursor === 0 ? '> ' : '  ') + 'Select from a list', 1, this.methodCursor === 0 ? hot : white);
-      line((this.methodCursor === 1 ? '> ' : '  ') + 'Answer questions', 2, this.methodCursor === 1 ? hot : white);
+      title(t('chargen.draw.classMethod', 'CHOOSE YOUR CLASS METHOD'));
+      line(t('chargen.draw.methodList', '{mark}Select from a list', { mark: this.methodCursor === 0 ? '> ' : '  ' }), 1, this.methodCursor === 0 ? hot : white);
+      line(t('chargen.draw.methodAsk', '{mark}Answer questions', { mark: this.methodCursor === 1 ? '> ' : '  ' }), 2, this.methodCursor === 1 ? hot : white);
     } else if (this.state === 'customClass' && this.custom) {
       const c = this.custom;
-      title('CUSTOM CLASS');
+      title(t('chargen.draw.custom', 'CUSTOM CLASS'));
       if (c.box) c.box.slice(0, 10).forEach((r, i) => line(r.text ?? r, i, white));
       else if (c.sub === 'skillPick') {
         c.pickItems.slice(c.pickScroll, c.pickScroll + 12).forEach((id, i) => {
@@ -1268,32 +1268,32 @@ export class ChargenFlow {
         line(`HP/level: ${c.hp}  difficulty: ${this.customDifficulty()}`, 1, white);
         line(`Skills set: ${c.skills.filter((v) => v != null).length}/12`, 2, white);
         line(`Stat pool: ${c.statPool}`, 3, white);
-        line('ENTER when done, ESC cancel', 5, dim);
+        line(t('chargen.draw.customHint', 'ENTER when done, ESC cancel'), 5, dim);
       }
     } else if (this.state === 'bioMethod') {
-      title('CHOOSE YOUR HISTORY METHOD');
+      title(t('chargen.draw.bioMethod', 'CHOOSE YOUR HISTORY METHOD'));
       if (this.biogRepBox) {
         this.biogRepBox.slice(0, 10).forEach((r, i) => line(r.text ?? r, i, white));
-        line('any key to continue', 11, dim);
+        line(t('chargen.draw.anyKey', 'any key to continue'), 11, dim);
       } else {
-        line((this.bioMethodCursor === 0 ? '> ' : '  ') + 'Have your history generated', 1, this.bioMethodCursor === 0 ? hot : white);
-        line((this.bioMethodCursor === 1 ? '> ' : '  ') + 'Answer questions', 2, this.bioMethodCursor === 1 ? hot : white);
+        line(t('chargen.draw.bioGenerate', '{mark}Have your history generated', { mark: this.bioMethodCursor === 0 ? '> ' : '  ' }), 1, this.bioMethodCursor === 0 ? hot : white);
+        line(t('chargen.draw.methodAsk', '{mark}Answer questions', { mark: this.bioMethodCursor === 1 ? '> ' : '  ' }), 2, this.bioMethodCursor === 1 ? hot : white);
       }
     } else if (this.state === 'classQuestions') {
       title(`QUESTION ${Math.min(this.qAnswered + 1, 10)} OF 10`);
       if (this.qConfirm) {
         this.qConfirm.slice(0, 12).forEach((r, i) => line(r.text ?? r, i, white));
-        line('Y yes, N no', 13, dim);
+        line(t('chargen.draw.yesNo', 'Y yes, N no'), 13, dim);
       } else if (this.qDisplay) {
         this.qDisplay.lines.slice(0, 14).forEach((t, i) => line(t.trim(), i, white));
-        line('A / B / C to answer', 15, dim);
+        line(t('chargen.draw.answerHint', 'A / B / C to answer'), 15, dim);
       }
     } else if (this.state === 'stats') {
       title(`DISTRIBUTE  POOL: ${this.statPool}`);
       STAT_KEYS_ORDER.forEach((k, i) => line(
         `${i === this.statCursor ? '> ' : '  '}${k.slice(0, 3).toUpperCase()}  ${this.stats[k]}`,
         i, i === this.statCursor ? hot : white));
-      line('+/- assign   R reroll   ENTER when pool 0', 10, dim);
+      line(t('chargen.draw.statsHint', '+/- assign   R reroll   ENTER when pool 0'), 10, dim);
     } else if (this.state === 'skills') {
       title(`SKILLS  P:${this.pools.primary} M:${this.pools.major} m:${this.pools.minor}`);
       let row = 0, idx = 0;
@@ -1304,7 +1304,7 @@ export class ChargenFlow {
         }
         row++;
       }
-      line('+/- assign   ENTER when pools 0', row, dim);
+      line(t('chargen.draw.skillsHint', '+/- assign   ENTER when pools 0'), row, dim);
     }
   }
 }

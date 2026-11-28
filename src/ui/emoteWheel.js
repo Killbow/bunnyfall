@@ -2,6 +2,7 @@
 import { WHEEL_VERBS, TOUCH_FX } from '../net/touchLaw.js';
 import { isEnhanced } from './uiSkin.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
+import { t } from './textManager.js';
 
 const LABEL = { hug: 'Hug', pat: 'Pat', kiss: 'Kiss', highfive: 'High five', handshake: 'Handshake', comfort: 'Comfort', wave: 'Wave', bow: 'Bow' };
 const CSS = `
@@ -83,9 +84,9 @@ export function createEmoteWheel({ onPick, canOpen = () => true, onOpen, onClose
     show({ peerId, name }) {
       if (!peerId || !canOpen()) return false;
       peer = peerId;
-      nameNode.textContent = name || 'Someone';
+      nameNode.textContent = name || t('emote.someone', 'Someone');
       const sub = doc.createElement('small');
-      sub.textContent = 'Choose a gesture';
+      sub.textContent = t('emote.choose', 'Choose a gesture');
       nameNode.append(sub);
       root.dataset.skin = isEnhanced() ? 'enhanced' : 'classic';
       const was = open;

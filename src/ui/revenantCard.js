@@ -1,5 +1,6 @@
 // @ts-check
 import { isEnhanced } from './uiSkin.js';
+import { t } from './textManager.js';
 import { setRevenantPresenter } from '../revenants/revenantVoice.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
@@ -325,8 +326,8 @@ export function buildRevenantPreview(doc) {
   ensureStyle(doc);
   const stack = doc.createElement('div');
   stack.className = 'rvncard-stack';
-  const { el, say } = build(doc, { kind: 'taunt', kicker: 'Revenant', name: 'Revenant taunts (preview)', rank: 2, sub: 'Orc Warlord', mood: 'Witty', speech: 'You should have finished me.', body: null, portrait: null });
-  say.textContent = quoted('You should have finished me.');
+  const { el, say } = build(doc, { kind: 'taunt', kicker: 'Revenant', name: t('revenant.preview.name', 'Revenant taunts (preview)'), rank: 2, sub: t('revenant.preview.sub', 'Orc Warlord'), mood: 'Witty', speech: t('revenant.preview.speech', 'You should have finished me.'), body: null, portrait: null });
+  say.textContent = quoted(t('revenant.preview.speech', 'You should have finished me.'));
   el.classList.add('rvncard-in');
   stack.append(el);
   return stack;

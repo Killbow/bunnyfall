@@ -72,13 +72,13 @@ export function agoWords(minute, now) {
 }
 export function comeWords(r, now, held = revenantHeld()) {
   if (r.dread && !held) return { tag: t('rvn.unq.page.dreadTag', 'The Dread'), cls: 'is-out', line: t('rvn.unq.page.dreadCome', 'It waits for you in {lair} and will not come to you again. Go to it.', { lair: r.lair?.name ?? '' }) };
-  if (r.out) return { tag: 'Abroad', cls: 'is-out', line: 'Out in the world, looking for you.' };
+  if (r.out) return { tag: 'Abroad', cls: 'is-out', line: t('rvn.unq.page.abroadLine', 'Out in the world, looking for you.') };
   if (held) return { tag: 'Held', cls: 'is-waiting', line: `It will not come for you before Renown ${REVENANT_MIN_RENOWN}.` };
   if (trailWarm(r, now)) return { tag: t('rvn.unq.page.woundedTag', 'Weakened'), cls: '', line: t('rvn.unq.page.woundedCome', 'Recovering in {lair}, fully healed in {hours, plural, one {# hour} other {# hours}}. Find it there.', { lair: r.lair?.name ?? '', hours: trailHours(r, now) }) };
   const left = r.dueAt - now;
-  if (left <= 0) return { tag: 'Hunting', cls: '', line: 'Hunting you. It may appear on any road.' };
+  if (left <= 0) return { tag: 'Hunting', cls: '', line: t('rvn.unq.page.huntingLine', 'Hunting you. It may appear on any road.') };
   const days = Math.round(left / 1440);
-  return { tag: 'Biding', cls: 'is-waiting', line: days >= 1 ? `It will come for you in about ${plural(days, 'day')}.` : `It will come for you within the day.` };
+  return { tag: 'Biding', cls: 'is-waiting', line: days >= 1 ? `It will come for you in about ${plural(days, 'day')}.` : t('rvn.unq.page.comeToday', 'It will come for you within the day.') };
 }
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 export function deedWords(r) {
@@ -94,7 +94,7 @@ const DEED_WORDS = Object.freeze({
   felled: 'felled your companion', routed: 'routed you', festered: 'grew bolder', deserted: 'deserted you', betrayed: 'betrayed you', laststand: 'made its last stand',
   ascended: 'became the Dread',
 });
-export const historyWords = (d) => (d?.deed === 'felled' && typeof d.ally === 'string' && d.ally ? `felled ${d.ally}` : d?.deed === 'fled' && d.unbroken === true ? 'escaped unbroken' : DEED_WORDS[d?.deed] ?? String(d?.deed ?? ''));
+export const historyWords = (d) => (d?.deed === 'felled' && typeof d.ally === 'string' && d.ally ? `felled ${d.ally}` : d?.deed === 'fled' && d.unbroken === true ? t('rvn.unq.page.escapedUnbroken', 'escaped unbroken') : DEED_WORDS[d?.deed] ?? String(d?.deed ?? ''));
 const SCAR_WORDS = Object.freeze({
   blade: 'blades', blunt: 'blunt weapons', axe: 'axes', h2h: 'fists', arrow: 'arrows', fire: 'fire', frost: 'frost', shock: 'shock',
   poison: 'poison', magic: 'magic', other: 'strange blows', silver: 'silver', mixed: 'many ways', staggered: 'staggered', dodged: 'outmanoeuvred',
@@ -131,10 +131,10 @@ export const swornLoyaltyWords = (r) => (Number.isFinite(r?.companion?.loyalty) 
 export function weaknessWords(r) {
   const k = r?.weakKnown | 0;
   if (k >= 2 && WEAK_NAMES[r.weak]) return `Weakness: ${WEAK_NAMES[r.weak]}.`;
-  if (k === 1) return `Weakness: ${WEAK_HINTS[weaknessKind(r.weak)] ?? 'Something'}.`;
-  return 'Weakness: unknown.';
+  if (k === 1) return `Weakness: ${WEAK_HINTS[weaknessKind(r.weak)] ?? t('rvn.unq.page.somethingWeak', 'Something')}.`;
+  return t('rvn.unq.page.weakUnknown', 'Weakness: unknown.');
 }
-export const willWords = (r) => (willMatters(r?.rank) ? 'Its will must be broken. Strike its weakness, stagger it, or evade its blow at the last moment.' : '');
+export const willWords = (r) => (willMatters(r?.rank) ? t('rvn.unq.page.willMustBreak', 'Its will must be broken. Strike its weakness, stagger it, or evade its blow at the last moment.') : '');
 export const lastStandWords = (r) => ((r?.rank | 0) >= LAST_STAND_RANK ? `Last stand: once a fight it rises again, at ${Math.round(lastStandHealth(r.rank) * 100)}% of its health.` : '');
 const SIG_SHAPES = Object.freeze({
   slam: 'an overhead slam', sweep: 'a sweeping arc', lunge: 'a lunge', charge: 'a charge', leap: 'a leap', ring: 'a ring about it',
@@ -163,9 +163,9 @@ export function bandWords(r, kindName = (t) => String(t)) {
   return `Band: rides with ${list}. ${name}.`;
 }
 export function lairWords(r, held = revenantHeld()) {
-  if (!r?.lair?.name) return 'Lair: none. It roams.';
-  if (held) return r.lairKnown ? `Lair: ${r.lair.name}.` : 'Lair: unknown.';
-  return r.lairKnown ? `Lair: ${r.lair.name}, marked on your map.` : 'Lair: unknown. Nearby towns may have heard of it.';
+  if (!r?.lair?.name) return t('rvn.unq.page.lairNone', 'Lair: none. It roams.');
+  if (held) return r.lairKnown ? `Lair: ${r.lair.name}.` : t('rvn.unq.page.lairUnknown', 'Lair: unknown.');
+  return r.lairKnown ? `Lair: ${r.lair.name}, marked on your map.` : t('rvn.unq.page.lairUnknownNear', 'Lair: unknown. Nearby towns may have heard of it.');
 }
 export function woundLine(r, now = null, held = revenantHeld()) {
   const ws = sanitizeWounds(r?.wounds).map((w) => woundWords(w)).filter(Boolean);
@@ -229,16 +229,16 @@ function row(el, r, now, kindName) {
   head.append(el('span', 'rvn-name', r.name));
   const come = fallen || r.sworn ? null : comeWords(r, now);
   if (come) head.append(el('span', `rvn-when ${come.cls}`.trim(), come.tag));
-  else if (r.sworn) head.append(el('span', 'rvn-when is-waiting', 'Sworn'));
+  else if (r.sworn) head.append(el('span', 'rvn-when is-waiting', t('rvn.unq.page.sworn', 'Sworn')));
   const trait = typeof r.trait === 'string' && r.trait ? r.trait.charAt(0).toUpperCase() + r.trait.slice(1) : null;
-  const sub = el('span', 'rvn-sub', [`Rank ${revenantRankNumeral(r.rank)}`, kindName(r.mobileType), trait, r.elite ? 'Elite' : null].filter(Boolean).join(' · '));
+  const sub = el('span', 'rvn-sub', [`Rank ${revenantRankNumeral(r.rank)}`, kindName(r.mobileType), trait, r.elite ? t('rvn.unq.page.elite', 'Elite') : null].filter(Boolean).join(' · '));
   const P = PERSONALITIES[r.personality];
   if (P) sub.insertBefore(el('span', 'rvn-mood', P.label), sub.firstChild ?? null);
   text.append(head, sub);
   if (P) text.append(el('span', 'rvn-blurb', P.blurb));
   if (r.sworn) {
     const st = r.companion?.state ?? 'with';
-    text.append(el('span', 'rvn-come', st === 'with' ? 'Sworn to you, at your side.' : st === 'resting' ? 'Sworn to you, recovering from a fall.' : st === 'station' ? 'Sworn to you, stationed at a farm.' : 'Sworn to you, away until you call it.'));
+    text.append(el('span', 'rvn-come', st === 'with' ? t('rvn.unq.page.swornWith', 'Sworn to you, at your side.') : st === 'resting' ? t('rvn.unq.page.swornResting', 'Sworn to you, recovering from a fall.') : st === 'station' ? t('rvn.unq.page.swornStation', 'Sworn to you, stationed at a farm.') : t('rvn.unq.page.swornAway', 'Sworn to you, away until you call it.')));
     const loy = swornLoyaltyWords(r);
     if (loy) text.append(el('span', 'rvn-will', loy));
     item.append(face(el, r), text);
@@ -246,13 +246,13 @@ function row(el, r, now, kindName) {
   }
   const deeds = deedWords(r);
   if (deeds) text.append(el('span', 'rvn-deeds', deeds));
-  text.append(el('span', 'rvn-come', fallen ? `${FATE_WORDS[r.fate] ?? 'Fell'} ${agoWords(r.defeatedAt ?? now, now)}.` : come.line));
+  text.append(el('span', 'rvn-come', fallen ? `${FATE_WORDS[r.fate] ?? t('rvn.unq.page.fell', 'Fell')} ${agoWords(r.defeatedAt ?? now, now)}.` : come.line));
   const scars = fallen ? '' : scarWords(r);
   if (scars) text.append(el('span', 'rvn-scars', scars));
   const chips = fallen ? [] : learnedChips(r);
   if (chips.length) {
     const box = el('span', 'rvn-learned');
-    box.append(el('span', 'rvn-learned-head', 'Learned:'));
+    box.append(el('span', 'rvn-learned-head', t('rvn.unq.page.learned', 'Learned:')));
     for (const c of chips) { const chip = el('span', 'rvn-chip', c.name); chip.title = c.title; box.append(chip); }
     text.append(box);
     text.append(el('span', 'rvn-effects', chips.map((c) => `${c.name} - ${c.effect}.`).join(' ')));
@@ -305,14 +305,14 @@ export function drawRevenantsPage(detail, rerender, { el, divider, player = null
       : t('rvn.unq.page.how', 'An elite or champion marked Unquiet that escapes you, or kills you, will remember you and come back for you.');
     detail.append(el('p', 'px-note', revenantOn()
       ? `${lead} ${how}`
-      : 'Revenants need Loot rarity, which is off.'));
+      : t('rvn.unq.page.needLoot', 'Revenants need Loot rarity, which is off.')));
   } else {
     const list = el('div', 'rvn-list');
     for (const r of living) list.append(row(el, r, now, kindName));
     detail.append(list);
   }
   if (sworn.length) {
-    detail.append(divider('Sworn to you'));
+    detail.append(divider(t('rvn.unq.page.swornHead', 'Sworn to you')));
     const list = el('div', 'rvn-list');
     for (const r of sworn) list.append(row(el, r, now, kindName));
     detail.append(list);

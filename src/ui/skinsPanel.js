@@ -4,6 +4,7 @@ import { skinsMine, skinsUpload, skinsDelete, skinsWear, skinsGet, accountRefusa
 import {
   SKIN_HEIGHT_MIN, SKIN_HEIGHT_MAX, SKIN_HEIGHT_STEP, SKIN_NAME_MAX, SKIN_MAX_PER_ACCOUNT, SKIN_PNG_MAX_BYTES, skinHeight, skinName, skinPngSize,
 } from '../net/skinLaw.js';
+import { t } from './textManager.js';
 
 const STYLE_ID = 'bf-skins-style';
 const CSS = `
@@ -51,8 +52,8 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
     const rows = manage ? state.skins : state.skins.filter((/** @type {any} */ s) => s.status === 'approved');
     if (!manage) {
       const none = el('div', '', `card${state.worn == null ? ' worn' : ''}`);
-      const m = el('div', '', 'meta'); m.append(el('b', 'The usual paperdoll'), el('div', 'Your character as the game draws it.', 'dim'));
-      const b = /** @type {HTMLButtonElement} */ (el('button', state.worn == null ? 'Worn' : 'Wear')); b.disabled = state.worn == null; b.onclick = () => wear(null);
+      const m = el('div', '', 'meta'); m.append(el('b', t('skins.panel.usual', 'The usual paperdoll')), el('div', t('skins.panel.usualNote', 'Your character as the game draws it.'), 'dim'));
+      const b = /** @type {HTMLButtonElement} */ (el('button', state.worn == null ? t('skins.panel.wornNow', 'Worn') : t('skins.panel.wear', 'Wear'))); b.disabled = state.worn == null; b.onclick = () => wear(null);
       none.append(m, b); list.append(none);
     }
     for (const s of rows) {
@@ -63,26 +64,26 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
       if (manage) m.append(el('div', STATUS_TEXT[/** @type {keyof typeof STATUS_TEXT} */ (s.status)] ?? s.status, s.status === 'approved' ? 'ok' : s.status === 'rejected' ? 'bad' : 'dim'));
       if (s.note) m.append(el('div', `Staff: ${s.note}`, 'dim'));
       card.append(img, m);
-      if (s.status === 'approved') { const b = /** @type {HTMLButtonElement} */ (el('button', state.worn === s.id ? 'Worn' : 'Wear online')); b.disabled = state.worn === s.id; b.onclick = () => wear(s.id); card.append(b); }
+      if (s.status === 'approved') { const b = /** @type {HTMLButtonElement} */ (el('button', state.worn === s.id ? t('skins.panel.wornNow', 'Worn') : t('skins.panel.wearOnline', 'Wear online'))); b.disabled = state.worn === s.id; b.onclick = () => wear(s.id); card.append(b); }
       if (manage) { const d = el('button', 'Delete'); d.onclick = () => del(s); card.append(d); }
       list.append(card);
     }
-    if (!rows.length && manage) list.append(el('div', 'No skins yet. Upload one above.', 'dim'));
-    if (!manage && !rows.length) list.append(el('div', 'You have no approved skins yet. Upload one on the skins page and wait for staff.', 'dim'));
+    if (!rows.length && manage) list.append(el('div', t('skins.panel.none', 'No skins yet. Upload one above.'), 'dim'));
+    if (!manage && !rows.length) list.append(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.'), 'dim'));
   }
 
   async function refresh() {
     const d = door();
-    if (!d) { msg.textContent = 'Sign in to the game first, then come back.'; msg.className = 'bad'; return; }
+    if (!d) { msg.textContent = t('skins.panel.signIn', 'Sign in to the game first, then come back.'); msg.className = 'bad'; return; }
     const r = await skinsMine(d).catch(() => null);
     if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
     state = r.data; msg.textContent = r.data.disabled ? `${accountRefusalText('skin-disabled')}${r.data.note ? ` (${r.data.note})` : ''}` : ''; msg.className = r.data.disabled ? 'bad' : 'dim'; if (form) form.hidden = !!r.data.disabled; draw();
   }
   async function wear(/** @type {string|null} */ id) {
-    msg.textContent = 'Saving...'; msg.className = 'dim';
+    msg.textContent = t('skins.panel.saving', 'Saving...'); msg.className = 'dim';
     const r = await skinsWear(door(), id).catch(() => null);
     if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-    state.worn = id; msg.textContent = id ? 'Done. Others see it the next time they meet you; you see it in your inventory.' : 'Back to the usual paperdoll.'; msg.className = 'ok';
+    state.worn = id; msg.textContent = id ? t('skins.panel.worn', 'Done. Others see it the next time they meet you; you see it in your inventory.') : t('skins.panel.backUsual', 'Back to the usual paperdoll.'); msg.className = 'ok';
     onWorn(id); draw();
   }
   async function del(/** @type {any} */ s) {
@@ -94,8 +95,8 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
   }
 
   if (form) {
-    form.append(el('h3', 'Upload a paperdoll'));
-    const name = /** @type {HTMLInputElement} */ (el('input')); name.maxLength = SKIN_NAME_MAX; name.placeholder = 'Name';
+    form.append(el('h3', t('skins.panel.upload', 'Upload a paperdoll')));
+    const name = /** @type {HTMLInputElement} */ (el('input')); name.maxLength = SKIN_NAME_MAX; name.placeholder = t('skins.panel.namePlaceholder', 'Name');
     const height = /** @type {HTMLInputElement} */ (el('input')); height.type = 'range'; height.min = String(SKIN_HEIGHT_MIN); height.max = String(SKIN_HEIGHT_MAX); height.step = String(SKIN_HEIGHT_STEP); height.value = '1';
     const hl = el('span', '100%');
     height.oninput = () => { hl.textContent = `${Math.round(Number(height.value) * 100)}%`; };
@@ -103,21 +104,21 @@ export function mountSkinsPanel(box, { io, manage = false, onWorn = () => {}, do
     const front = mkFile('Front'), back = mkFile('Back');
     const r1 = el('div', '', 'row'); r1.append(name, el('span', 'Height'), height, hl);
     const r2 = el('div', '', 'row'); r2.append(front.w, back.w);
-    const go = /** @type {HTMLButtonElement} */ (el('button', 'Send for review'));
+    const go = /** @type {HTMLButtonElement} */ (el('button', t('skins.panel.send', 'Send for review')));
     const note = el('div', `PNG, 24 x 48 up to 256 x 512 pixels, under ${Math.round(SKIN_PNG_MAX_BYTES / 1024)} KB each, front and back the same size. Staff look at every skin and approve the ones that fit the world of Tamriel. You may keep ${SKIN_MAX_PER_ACCOUNT}.`, 'dim');
     go.onclick = async () => {
       const n = skinName(name.value), h = skinHeight(Number(height.value));
       const ff = front.i.files?.[0], bf = back.i.files?.[0];
-      if (!n || h == null || !ff || !bf) { msg.textContent = 'Give it a name (2 to 24 letters), a height, and both pictures.'; msg.className = 'bad'; return; }
+      if (!n || h == null || !ff || !bf) { msg.textContent = t('skins.panel.needAll', 'Give it a name (2 to 24 letters), a height, and both pictures.'); msg.className = 'bad'; return; }
       const [fb, bb] = await Promise.all([fileBytes(ff), fileBytes(bf)]);
       const fs = skinPngSize(fb), bs = skinPngSize(bb);
       if (!fs || !bs) { msg.textContent = accountRefusalText('skin-png'); msg.className = 'bad'; return; }
       if (fs.w !== bs.w || fs.h !== bs.h) { msg.textContent = accountRefusalText('skin-same-size'); msg.className = 'bad'; return; }
-      go.disabled = true; msg.textContent = 'Sending...'; msg.className = 'dim';
+      go.disabled = true; msg.textContent = t('skins.panel.sending', 'Sending...'); msg.className = 'dim';
       const r = await skinsUpload(door(), { name: n, height: h, front: toB64(fb), back: toB64(bb) }).catch(() => null);
       go.disabled = false;
       if (!r?.ok) { msg.textContent = words(r); msg.className = 'bad'; return; }
-      msg.textContent = 'Sent. Staff will look at it.'; msg.className = 'ok';
+      msg.textContent = t('skins.panel.sent', 'Sent. Staff will look at it.'); msg.className = 'ok';
       name.value = ''; front.i.value = ''; back.i.value = '';
       await refresh();
     };

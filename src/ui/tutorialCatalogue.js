@@ -156,7 +156,7 @@ export const TUTORIALS = Object.freeze([
     id: 'character-sheet', group: 'character', title: 'Your Character', trigger: 'When you first open your character sheet.',
     get body() {
       return [
-        'Here are your attributes, your skills and your standing with each faction. Skills improve with use, and when your class skills have risen far enough you gain a level.',
+        t('tutorials.characterSheet.intro', 'Here are your attributes, your skills and your standing with each faction. Skills improve with use, and when your class skills have risen far enough you gain a level.'),
         isEnhanced()
           ? t('tutorials.characterSheet.skillRaiseStats', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours. Your Stats page shows how close each one is.')
           : t('tutorials.characterSheet.skillRaise', 'A skill you’ve used goes up when you rest or travel, at most once every 6 hours.'),

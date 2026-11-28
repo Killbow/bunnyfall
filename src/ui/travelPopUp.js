@@ -1,5 +1,6 @@
 import { loadImg, nativeMetrics, drawImg, drawRect, shadowText, NATIVE_W } from './nativePanel.js';
 import { hudFade } from './fadeLayer.js';
+import { t } from './textManager.js';
 import { layoutMessageBox, drawMessageBox, messageBoxHit, MB_BUTTONS, messageBoxArtLoaded, fitBoxRows } from './messageBox.js';
 import { drawText } from './text.js';
 import { calculateTravelTime, calculateTripCost, travelDays } from '../travel/travel.js';
@@ -460,7 +461,7 @@ export class TravelPopUpWindow {
         [`Ship ${this.travelShip ? '*' : ''}`, POPUP_RECTS.ship],
         [`Inns ${this.sleepModeInn ? '*' : ''}`, POPUP_RECTS.inns],
         [`Camp out ${this.sleepModeInn ? '' : '*'}`, POPUP_RECTS.campout],
-        ['Begin (B)', POPUP_RECTS.begin], ['Exit (E)', POPUP_RECTS.exit],
+        [t('travel.popup.begin', 'Begin (B)'), POPUP_RECTS.begin], [t('travel.popup.exit', 'Exit (E)'), POPUP_RECTS.exit],
       ];
       for (const [label, r] of rows) shadowText(renderer, font, label, m, r[0] + 8, r[1]);
     }

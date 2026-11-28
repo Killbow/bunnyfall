@@ -72,7 +72,7 @@ export function gearGroups(rows) {
 }
 
 export const PROFILE_STATES = Object.freeze(['asking', 'answered', 'silent', 'unsupported']);
-export function profileNote(state, who = 'They') {
+export function profileNote(state, who = t('profile.window.they', 'They')) {
   if (state === 'asking') return `Asking ${who} for their card...`;
   if (state === 'silent') return `${who} did not answer. This is what they are wearing.`;
   if (state === 'unsupported') return `Their card is not available yet. This is what ${who} is wearing.`;
@@ -116,7 +116,7 @@ export function profileRenown(v, lv) {
   return { ...v, level: text, levelTitle: `Renown ${lv}` };
 }
 export function profileView({ name = null, peer = null, look = null, card = null, state = 'asking', duel = null, record = null, wed = null } = {}) {
-  const who = (typeof name === 'string' && name) ? name : 'Someone';
+  const who = (typeof name === 'string' && name) ? name : t('profile.window.someone', 'Someone');
   const worn = card?.look ?? look ?? null;
   const race = typeof worn?.race === 'string' ? raceDisplayName(worn.race) : null;
   const klass = typeof worn?.class === 'string' ? worn.class : null;
@@ -267,7 +267,7 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
     if (v.note) card.append(el('div', 'dfprofile-note', v.note));
     const body = el('div', 'dfprofile-body');
     const sheet = el('div', 'dfprofile-sheet');
-    sheet.append(el('div', 'dfprofile-h', 'Attributes'));
+    sheet.append(el('div', 'dfprofile-h', t('profile.window.attributes', 'Attributes')));
     if (v.attrs.length) {
       const grid = el('div', 'dfprofile-attrs');
       for (const a of v.attrs) {
@@ -280,9 +280,9 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
       const vit = el('div', 'dfprofile-vitals');
       for (const x of v.vitals) { const r = el('div', 'dfprofile-vital'); r.append(el('span', 'dfprofile-k', x.label), el('span', 'dfprofile-v', String(x.value))); vit.append(r); }
       sheet.append(vit);
-    } else sheet.append(el('div', 'dfprofile-none', v.state === 'asking' ? '...' : 'Not shown.'));
+    } else sheet.append(el('div', 'dfprofile-none', v.state === 'asking' ? '...' : t('profile.window.notShown', 'Not shown.')));
     const gear = el('div', 'dfprofile-gear');
-    gear.append(el('div', 'dfprofile-h', 'Worn'));
+    gear.append(el('div', 'dfprofile-h', t('profile.window.worn', 'Worn')));
     if (v.gear.length) {
       for (const part of gearGroups(v.gear)) {
         gear.append(el('div', 'dfprofile-sub', part.head));
@@ -294,10 +294,10 @@ export function createProfileWindow({ canOpen = () => true, onOpen = null, onClo
           gear.append(r);
         }
       }
-    } else gear.append(el('div', 'dfprofile-none', 'Nothing worn that shows.'));
+    } else gear.append(el('div', 'dfprofile-none', t('profile.window.nothingWorn', 'Nothing worn that shows.')));
     body.append(sheet, gear);
     card.append(body);
-    const close = el('button', 'dfprofile-close', 'Close');
+    const close = el('button', 'dfprofile-close', t('profile.window.close', 'Close'));
     close.type = 'button';
     close.addEventListener('click', () => { hide(); });
     const duelOn = !!(v.duel && onDuel), wedOn = !!(v.wed && onWed);

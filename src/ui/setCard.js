@@ -3,6 +3,7 @@ import { setCardView, setSleepText, wornSets, wornSetPieces, setIdOf, setById, S
 import { SIGIL_STAGES } from '../items/sigil.js';
 import { sigilRuneTileUrl } from './sigilRune.js';
 import { noteFirstUse } from './tutorials.js';
+import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -41,7 +42,7 @@ export function setStageText(v, nameOf = (it) => String(it?.name ?? 'piece'), { 
   }
   const sleep = setSleepText(v.sleep);
   if (sleep) return `Inactive · ${sleep}`;
-  return v.count ? '' : 'Wear 2 pieces to activate it';
+  return v.count ? '' : t('set.card.wearTwo', 'Wear 2 pieces to activate it');
 }
 
 /**
@@ -101,7 +102,7 @@ export function setStrip(wearer, { onPick = null } = {}) {
   const pieces = wornSetPieces(wearer);
   const strip = el('div', 'setstrip');
   strip.setAttribute('role', 'group');
-  strip.setAttribute('aria-label', 'Sets worn');
+  strip.setAttribute('aria-label', t('set.card.worn', 'Sets worn'));
   for (const st of sets) {
     const b = el('button', 'setline');
     b.setAttribute('type', 'button');
@@ -110,7 +111,7 @@ export function setStrip(wearer, { onPick = null } = {}) {
     b.append(el('span', 'setline-name', st.set.name), el('span', 'setline-count', `${st.count}/${SET_PLACES.length}`));
     const pips = el('span', 'setline-pips');
     for (const t of st.tiers) pips.append(el('i', t.awake ? 'on' : null));
-    b.append(pips, el('span', 'setline-stage', st.stage < 0 ? 'Asleep' : st.stageName));
+    b.append(pips, el('span', 'setline-stage', st.stage < 0 ? t('set.card.asleep', 'Asleep') : st.stageName));
     b.title = st.tiers.map((t) => `${t.at}: ${t.name}${t.awake ? '' : ' (inactive)'}`).join('\n');
     const first = pieces.get(st.id)?.[0] ?? null;
     if (onPick && first) b.onclick = (e) => { e.stopPropagation(); onPick(first); };
