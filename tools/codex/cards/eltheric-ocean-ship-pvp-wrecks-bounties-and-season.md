@@ -57,6 +57,7 @@ traps:
   - "Character deletion is rejected (`sea-held`) whenever bounties, wreck prizes, or hold goods await collection at a freeport."
   - "Bounty payouts never mint or burn gold; every coin added to `sea_bounty_owed` comes directly from a player post in `sea_bounties`."
   - "`SEA_CAPTAIN_NEAR_M` in `navalPvp.js` must stay equal to `HOSTILE_NEAR_M` in `navalHost.js` (both `700` m)."
+  - "These constants are copies that must equal their sources: the `seaRef.js` base strengths to `hullHp` and `sailHp` in `HULL_BUILDS` (`src/systems/naval/navalShips.js`), the `seaSeasonLaw.js` vendor to `CAPTAIN_SAVE_VENDOR` (`captainLedger.js`), its legend count and rise days to `LEGENDS` and `LEGEND_RISE_DAYS` (`etherShips.js`), its depth to `ETHER_BOX.x0`, and the `seaPrizeLaw.js` boat record key to `COME_SAIL_AWAY_VENDOR` (`comeSailAway.js`)."
 dfu: []
 tags:
   - eltheric-ocean

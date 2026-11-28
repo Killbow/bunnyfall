@@ -1,8 +1,6 @@
 // @ts-check
-// These pose fields share Meteor and Wall of Earth with other players. `mt` is [count, start xyz, landing xyz,
-// element, seed], sent for METEOR_HOLD_S so a pose the relay's far tier skips does not lose the cast. `ew` is [id, foot
-// xyz, yaw, warning, picture kind, archive, record] while the wall is up. The relay bundles this file through wire.js,
-// so it imports nothing.
+// Pose fields: `mt` is [count, start xyz, landing xyz, element, seed]; `ew` is [id, foot xyz, yaw, warning,
+// picture kind, archive, record]. The relay bundles this file through wire.js, so it imports nothing.
 
 export const METEOR_HOLD_S = 2;
 export const WALL_PICTURE_KINDS = Object.freeze(['ground', 'dungeon', 'rock']);

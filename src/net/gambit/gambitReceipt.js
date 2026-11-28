@@ -1,38 +1,18 @@
 // @ts-check
-// KG6 (2026-10-15, bible/11-Multiplayer/Kings-Gambit.md sections 10.7 and 19): A RATED GAME'S RECEIPT - the relay's word
-// on how a game of The King's Gambit between two accounts ended, Iliac Hand's ranked receipt's twin (net/iliac/iliacReceipt.js).
-//
-//     g1.<base64url({ j, f, r, h, i, e })>.<base64url(64-byte Ed25519 signature)>
-//         j the game's id (16 hex: one game, one result)    f the two accounts, the host's seat first
-//         r the winning seat - 0 the host, 1 the guest      h how it ended (GAMBIT_HOW: a king's fall, a forfeit, a seat
-//         the clock stood up, a seat that stood or whose socket went)    i issued, epoch seconds    e i + the TTL
-//
-// No draw: a game nobody won (the relay's source broke, the room drained) is no contest, and no receipt. EITHER SEAT
-// CARRIES IT - the account service keys the game's row by `j` (server-account/src/gambit.js claimGambit).
-//
-// ONE KEY, NEVER CONFUSED: the relay's one secret signs it as it signs a bout, a cash-out and an Iliac game; the
-// version is inside the signed bytes, so `g1` is refused by every other verifier and theirs by this one.
-//
-// Not a DFU member: Daggerfall Unity has no such game - the mod does. Ledger A row (THE KING'S GAMBIT).
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from '../identityToken.js';
 
-/** How a rated game ended - the relay's `result` events' words (net/gambit/gambitTable.js), but its no contest. */
 export const GAMBIT_HOW = Object.freeze(['king', 'forfeit', 'idle', 'left']);
-/** A game's id - one game, one result. */
 export const GAMBIT_GAME_ID_RE = /^[0-9a-f]{16}$/;
-/** The only version this file reads or writes. */
+// Receipt: g1.<base64url claims>.<base64url Ed25519 signature>; the version is inside the signed bytes.
 export const GAMBIT_RECEIPT_V = 'g1';
-/** How long a receipt may be carried to the account service: a week, Iliac Hand's and the arena's. */
 export const GAMBIT_RECEIPT_TTL_S = 7 * 24 * 3600;
-/** The bound on a receipt's length on the wire. */
 export const GAMBIT_RECEIPT_MAX = 640;
-/** The fields another signed shape carries - none is admitted on a game's receipt. */
 const NOT_A_GAMES = Object.freeze(['a', 's', 'q', 'u', 'z', 'w', 'n', 'k', 't', 'g', 'o', 'd', 'b', 'c', 'x', 'y', 'l']);
 
 const utf8 = new TextEncoder();
 const unutf8 = new TextDecoder();
 
-/** Everything a well-formed game receipt's claims must be, before any signature is considered. @param {any} c */
+/** @param {any} c */
 export function gambitReceiptValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   for (const k of NOT_A_GAMES) if (c[k] !== undefined) return false;
@@ -46,9 +26,9 @@ export function gambitReceiptValid(c) {
 }
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`g1.<body>.`), and the service declines it.
  * @param {{j: string, f: string[], r: number, h: string}} what
- * @param {CryptoKey|null} privateKey @param {{subtle: SubtleCrypto, nowS: number}} env
+ * @param {CryptoKey|null} privateKey
+ * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
 export async function mintGambitReceipt({ j, f, r, h }, privateKey, { subtle, nowS }) {
@@ -61,8 +41,7 @@ export async function mintGambitReceipt({ j, f, r, h }, privateKey, { subtle, no
   return `${GAMBIT_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/** READ - the client's half: the claims of a receipt, signed or not, never a verdict on it; null for anything that is
- *  not a well-formed game receipt. @param {unknown} r */
+/** @param {unknown} r */
 export function readGambitReceipt(r) {
   if (typeof r !== 'string' || r.length > GAMBIT_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -75,9 +54,9 @@ export function readGambitReceipt(r) {
 }
 
 /**
- * VERIFY - the account service's half: `{ ok: true, claims }` or `{ ok: false, why }`, never a throw: the version first,
- * the signature before the content.
- * @param {unknown} r @param {CryptoKey} publicKey the relay's @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
+ * @param {unknown} r
+ * @param {CryptoKey} publicKey
+ * @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
  * @returns {Promise<{ok: true, claims: any} | {ok: false, why: string}>}
  */
 export async function verifyGambitReceipt(r, publicKey, { subtle, nowS, skewS = SKEW_S }) {

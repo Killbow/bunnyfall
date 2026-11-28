@@ -1,24 +1,19 @@
 // @ts-check
-// The relay signs each drill haul. The account service verifies it before paying it once.
-// Wire format: m1.<base64url claims>.<base64url Ed25519 signature>
-// Claims identify the mine, reset, hole, ore, player, haul sequence, and validity window.
+// Wire format: m1.<base64url claims JSON>.<base64url Ed25519 signature>, signed over the text "m1.<body>".
+// An empty signature part means unsigned, which no account service pays.
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from '../identityToken.js';
 import { MINE_DRILL } from './mineDrill.js';
 
 export const MINE_RECEIPT_V = 'm1';
-/** How long a haul may be carried to the account service: a day. */
 export const MINE_RECEIPT_TTL_S = 24 * 3600;
 export const MINE_RECEIPT_MAX = 480;
-/** The ores a haul may name (net/mine/mineLayout.js's holes). */
 export const MINE_HAUL_ORES = Object.freeze(['metal:iron', 'metal:copper', 'metal:tin', 'metal:silver', 'metal:gold', 'metal:platinum', 'ore:mithril', 'ore:ebony', 'ore:orichalcum', 'ore:adamantium']);
-/** The fields another signed shape carries - none is admitted on a haul's. */
 const FOREIGN = Object.freeze(['a', 'j', 'h', 'f', 'r', 't', 'g', 'd', 'b', 'x', 'w', 'y', 'l']);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 
-/** Everything a haul's claims must be, before any signature is considered. */
 export function mineReceiptValid(/** @type {any} */ c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   for (const k of FOREIGN) if (c[k] !== undefined) return false;
@@ -31,13 +26,11 @@ export function mineReceiptValid(/** @type {any} */ c) {
   return true;
 }
 
-/** A receipt's one id: its mine, reset, haul count and taker (one haul a count for one taker: two players' hauls never share a row). */
 export const mineReceiptId = (/** @type {any} */ c) => `${c.m}:${c.z}:${c.q}:${c.u}`;
-/** The id receipts carried before the taker joined it (migration 0221's rows): a haul already banked under it is still banked. */
+// The old id is the one receipts carried before the taker joined it: a haul already banked under it stays banked.
 export const mineReceiptOldId = (/** @type {any} */ c) => `${c.m}:${c.z}:${c.q}`;
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`m1.<body>.`), which no account service pays.
  * @param {{ mine: number, reset: number, s: number, c: number, k: number, ore: string, n: number, by: string, seq: number }} h
  * @param {CryptoKey|null} privateKey
  * @param {{ subtle: SubtleCrypto, nowS: number }} env
@@ -51,7 +44,6 @@ export async function mintMineReceipt(h, privateKey, { subtle, nowS }) {
   return `${MINE_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/** READ - the page's half: a receipt's claims, never a verdict. Null for anything not a well-formed haul. */
 export function readMineReceipt(/** @type {unknown} */ r) {
   if (typeof r !== 'string' || r.length > MINE_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -64,9 +56,8 @@ export function readMineReceipt(/** @type {unknown} */ r) {
 }
 
 /**
- * VERIFY - the account service's half: `{ ok: true, claims }` or `{ ok: false, why }`, never a throw.
  * @param {unknown} r
- * @param {CryptoKey} publicKey the relay's Ed25519 public half
+ * @param {CryptoKey} publicKey
  * @param {{ subtle: SubtleCrypto, nowS: number, skewS?: number }} env
  * @returns {Promise<{ ok: true, claims: any } | { ok: false, why: string }>}
  */

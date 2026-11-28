@@ -1,11 +1,10 @@
-// Shared balance and milestones. Only the account service may advance this state.
 export const FARM_CROP_TYPES = Object.freeze(['grain', 'mushroom', 'herbs']);
 export const FARM_ARGENTS_PER_WEEK = 600;
 export const FARM_UPGRADES = Object.freeze({
   tools: Object.freeze([
     { gold: 20000, argents: 25, delivered: 1000, area: 3 },
     { gold: 100000, argents: 150, delivered: 6000, area: 5 },
-    { gold: 250000, argents: 350, delivered: 26000, area: 9 },   // a 3x3 block around the bed worked
+    { gold: 250000, argents: 350, delivered: 26000, area: 9 },
   ]),
   irrigation: Object.freeze([
     { gold: 40000, argents: 50, delivered: 1000 },
@@ -17,11 +16,9 @@ export const FARM_UPGRADES = Object.freeze({
     { gold: 300000, argents: 400, delivered: 26000 },
   ]),
 });
-/** What each soil level does to a newly planted bed: extra items per harvest (the bed's `quality`) and the growth pace (`rate`). Index = level. */
 export const FARM_SOIL = Object.freeze([
   { extra: 0, rate: 1 }, { extra: 1, rate: 1 }, { extra: 2, rate: 1.25 }, { extra: 3, rate: 1.5 },
 ]);
-/** Beds one tool click gathers, by tools level (the last is the whole 3x3 block). */
 export const FARM_TOOL_AREAS = Object.freeze([1, ...FARM_UPGRADES.tools.map(u => u.area)]);
 export const FARM_UPGRADE_MAX = Object.freeze(Object.fromEntries(Object.entries(FARM_UPGRADES).map(([k, v]) => [k, v.length])));
 export const FARM_ORDERS = Object.freeze([

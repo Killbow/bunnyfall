@@ -37,19 +37,25 @@ export function pendingRespecRidFor(entity) {
   }
 }
 
-/** @param {any} entity @param {string} rid */
+/**
+ * @param {any} entity
+ * @param {string} rid
+ */
 export function rememberPendingRespecRid(entity, rid) {
   if (!isOnlinePage() || !PSIJIC_SEAL_RID_RE.test(rid)) return;
-  try { appStorage()?.setItem?.(charStorageKey(entity), rid); } catch { /* ignore */ }
+  try { appStorage()?.setItem?.(charStorageKey(entity), rid); } catch { }
 }
 
-/** @param {any} entity @param {string} rid */
+/**
+ * @param {any} entity
+ * @param {string} rid
+ */
 export function clearPendingRespecRid(entity, rid) {
   if (!isOnlinePage()) return;
   try {
     const key = charStorageKey(entity);
     if (appStorage()?.getItem?.(key) === rid) appStorage()?.removeItem?.(key);
-  } catch { /* ignore */ }
+  } catch { }
 }
 
 function clientOf() {

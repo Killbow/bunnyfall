@@ -34,6 +34,7 @@ invariants:
 traps:
   - "A customs character whose first save never landed is undone (`undoCustoms` via `/v1/realm/undo`), not deleted, and its property is restored offline via `reclaimCustomsDeeds` and `reclaimFromDevice`."
   - "`grantCustomsPass` supports `revoke`; `realm_passes_open` is unique per player, so only one open pass exists at a time."
+  - "Customs (`src/saves/realmCustoms.js`) calls loans in first, then takes gold over the allowance in this order: stashes, banks (fullest first), wagon, bag, pack, purse. Cards over the card allowance go dearest first, with decor first and spare copies before copies a binder deck needs."
 dfu: []
 tags:
   - customs

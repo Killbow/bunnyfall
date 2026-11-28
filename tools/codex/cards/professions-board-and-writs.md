@@ -19,6 +19,7 @@ files:
   - src/ui/marketTab.js
   - src/net/profBook.js
   - src/trade/marketWorld.js
+  - src/net/townSeatLaw.js
 routes:
   - /v1/board/read
   - /v1/board/pin
@@ -62,6 +63,7 @@ invariants:
   - "Crafting writs (`CRAFT_WRIT_SLOTS = 3` per day) pay `CRAFT_PAY_PCT = 150` with a 20-Mark floor and a `CRAFT_WRIT_PAY_MAX = 200` ceiling."
   - "marketAtOpen records whether the Market was open when the window opened, so the Market tab stays available for that opening and shows its shut message when pressed."
   - "Work reload clears the book's writ cache, then forces loadWrits, which numbers each request and drops any answer that is not the newest, so a read begun before an act never paints."
+  - "`SEAT_WEEK_ZERO_S` in `src/net/writLaw.js` must equal `SEAT_WEEK0_MS` in `src/net/townSeatLaw.js`, in seconds."
 traps:
   - "`board_notes` and `writs` were rebuilt in `0034_writs.sql` and `0099_npc_halls.sql`, superseding the initial `0026` and `0027` table definitions."
   - "`NOTES_PINNED_MAX` limits pins to 10 per hour, while `BOARD_OPS_MAX` caps all board actions at 60 per hour."

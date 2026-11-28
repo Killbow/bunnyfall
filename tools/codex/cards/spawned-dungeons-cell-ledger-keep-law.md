@@ -20,6 +20,7 @@ invariants:
   - "`owRowUntil(r)` (`src/net/overworldLaw.js`) equals `min(seen + OW_GENERAL_TTL_MIN, cleared + OW_CLEARED_TTL_MIN) + OW_REBIRTH_MIN` (at most `19` game days, or `38` real hours), pinned equal to `spawnedDungeons.js` minute constants."
   - "`owRowFits` rejects rows whose `owRowUntil <= now` or whose `seen` exceeds `now + OW_ROW_SLACK_MIN`."
   - "`owFoldRows`, `owPrune`, and `toWelcome` (`server/src/world/overworld.js`) prune expired `dg` rows at `owRowUntil <= now` before folding."
+  - "Overworld ledger spawn rows min-merge the earliest first entry and the earliest clear, so any fold order gives the same row. The relay checks shape, life, map pixel, spawn roll, and cell margin, and cannot check that a band was fought."
 traps:
   - "Client clock skew up to `OW_ROW_SLACK_MIN` under relay min-merge is bounded by `owRowFits` rather than rewritten."
 dfu: []

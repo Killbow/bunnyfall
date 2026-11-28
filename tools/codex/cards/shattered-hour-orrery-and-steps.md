@@ -24,6 +24,7 @@ related:
 invariants:
   - "Non-lethal realm hazards (Orrery fray lash and Unmoored Steps void cast-back) clamp player health at a minimum of 1 HP and never trigger One-Life death."
   - "Client `pz` and `rz` actions are validated on the wire by `validSdIn` before the room brain processes them."
+  - "The orrery draw for a slot is identical on the relay and every client, so any change to it changes every hall."
 traps:
   - "The player-facing death timer is 60 seconds, while the relay constant `SD_REZ_MS` is 70,000 ms to provide 10 seconds of page-load slack."
   - "Downed players waiting for resurrection cannot be cast out of the realm until they are revived or their timer expires."

@@ -1,72 +1,51 @@
 // @ts-check
-// A mine ID and reset count determine the same layout on the client and relay.
-// Layout coordinates use meters with y up. Tunnel points follow the floor.
-// The mouth is at the origin and its heading into the mine is in radians.
-// Wall slots sit one meter above the chamber floor with inward unit normals.
 import { gateHash } from '../gateLaw.js';
 import { mineSignatureOre } from './mineRegions.js';
 
-/** Sections a mine has (inclusive). */
 export const MINE_SECTIONS = Object.freeze([4, 6]);
-/** Chambers a section has, its dead-end pocket counted (inclusive). */
 export const MINE_CHAMBERS = Object.freeze([2, 4]);
-/** Ore holes a chamber has (inclusive). */
 export const MINE_HOLES = Object.freeze([1, 3]);
-/** How far each section's floor lies below the last one's (the first section's below the mouth), in metres. */
 export const MINE_DROP_M = Object.freeze([6, 12]);
-/** A tunnel's radius, in metres. */
 export const MINE_TUNNEL_R = Object.freeze([2.2, 3.2]);
-/** A chamber's half widths (rx, rz), in metres. */
 export const MINE_CHAMBER_R = Object.freeze([6, 11]);
-/** A dead-end pocket's half widths, in metres. */
 export const MINE_POCKET_R = Object.freeze([5, 6.5]);
-/** Share of wall slots that are weak. */
 export const MINE_WEAK_SHARE = 0.3;
-/** Wall slots a chamber has (inclusive). */
 export const MINE_WALLS = Object.freeze([6, 10]);
-/** How far one chamber's center steps from the last, in metres (longer when the chambers or the slope need it). */
 export const MINE_STEP_M = Object.freeze([18, 30]);
-/** The most a main-line heading turns from one chamber to the next. */
 export const MINE_TURN = 70 * Math.PI / 180;
 
 const SHALLOW = Object.freeze(['metal:iron', 'metal:copper', 'metal:tin']);
 const MIDDLE = Object.freeze([...SHALLOW, 'metal:silver', 'metal:gold']);
 const DEEP = Object.freeze([...MIDDLE, 'metal:platinum']);
-/** The ores a section's holes hold, by section index (a section past the end holds the last row's). */
 export const MINE_ORES_BY_DEPTH = Object.freeze([SHALLOW, SHALLOW, MIDDLE, MIDDLE, DEEP, DEEP]);
-/** A rich mine's deepest section holds one of these. */
 export const MINE_RICH_ORES = Object.freeze(['ore:mithril', 'ore:ebony', 'ore:orichalcum', 'ore:adamantium']);
 
-/** The ores section `i` holds. */
 export const mineOresAt = (/** @type {number} */ i) => MINE_ORES_BY_DEPTH[Math.min(Math.max(0, i), MINE_ORES_BY_DEPTH.length - 1)];
-/** One mine in eight is rich (roll 9 of its reset). */
 export const mineIsRich = (/** @type {number} */ mineId, /** @type {number} */ reset) => gateHash(mineId, reset, 9) % 8 === 0;
 
-/** The first section (0-based) that holds its region's own ore. */
 const SIGNATURE_FROM = 2;
 const TAU = Math.PI * 2;
-const FIRST_ROLL = 16;        // rolls 0 to 15 are kept for named rolls (9: rich, 10: the rich ore)
-const CLEAR_M = 2.5;          // gap kept between two chambers' widest ellipses (the law asks 2)
-const MOUTH_CLEAR_M = 4;      // no chamber within this of the mouth, past its own width
-const INSET = 0.6;            // a tunnel ends this share of the way from a chamber's center to its rim
-/** A tunnel stays level this share past its chambers' rims (the mesh bulges a chamber's wall up to 12 percent out, and
- *  its flat floor with it), so its slope begins clear of the room. */
+// The layout is a pure function of (mine id, reset), so the client and the relay must draw rolls in the same order.
+// Rolls 0 to 15 are reserved for named rolls, such as the rich-mine roll.
+const FIRST_ROLL = 16;
+const CLEAR_M = 2.5;
+const MOUTH_CLEAR_M = 4;
+const INSET = 0.6;
 const LEVEL_PAST = 1.15;
-const MAX_GRADE = 0.55;       // rise over run a tunnel's chord may have (about 29 degrees; the law allows 35)
-const MIN_CHORD_M = 6;        // the shortest tunnel, rim to rim
-const SECTION_STEP_M = Object.freeze([0.5, 2]);   // each main chamber within a section lies this much below the last
-const WOBBLE_M = 3;           // a tunnel's sideways wobble
-const PT_STEP_M = 2;          // spacing of a tunnel's points
-const WALL_Y = 1;             // a wall slot's height above its chamber's floor
-const POCKET_APART = Math.PI / 3;   // a pocket's tunnel leaves its chamber this far from the chamber's other tunnels
-const HOLE_WALL_M = 3;        // a hole keeps this far from every wall slot (veins stand by the walls, 2 m off a hole)
+const MAX_GRADE = 0.55;
+const MIN_CHORD_M = 6;
+const SECTION_STEP_M = Object.freeze([0.5, 2]);
+const WOBBLE_M = 3;
+const PT_STEP_M = 2;
+const WALL_Y = 1;
+const POCKET_APART = Math.PI / 3;
+const HOLE_WALL_M = 3;
 
 /**
  * @typedef {{ k: number, at: number[], n: number[], weak: boolean }} MineWall
  * @typedef {{ id: string, c: number[], rx: number, rz: number, h: number, holes: MineHole[], walls: MineWall[] }} MineChamber
  * @typedef {{ from: string, to: string, pts: number[][], r: number }} MineTunnel
- * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number },
- *   sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][] }} MineLayout
+ * @typedef {{ mineId: number, reset: number, mouth: { at: number[], facing: number }, sections: Array<{ i: number, depth: number, chambers: MineChamber[] }>, tunnels: MineTunnel[], rails: number[][] }} MineLayout
  * @typedef {{ id: string, x: number, y: number, z: number, rx: number, rz: number, h: number, ends: Array<{ ang: number, r: number }> }} Cell
  */
 
@@ -75,28 +54,28 @@ const cm = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** @typedef {{ from: string, to: string, a: number[], b: number[], r: number }} Bore */
 const cmAll = (/** @type {number[]} */ p) => p.map(cm);
 const widest = (/** @type {{ rx: number, rz: number }} */ c) => Math.max(c.rx, c.rz);
-/** Distance from an ellipse's center to its rim along the unit direction (ux, uz). */
 const rim = (/** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ ux, /** @type {number} */ uz) => 1 / Math.sqrt((ux / rx) ** 2 + (uz / rz) ** 2);
-/** The smaller angle between two headings. */
 function angleApart(/** @type {number} */ a, /** @type {number} */ b) {
   let d = (a - b) % TAU;
   if (d < 0) d += TAU;
   return Math.min(d, TAU - d);
 }
-/** Distance from point p to segment ab, on the ground plane. */
 function segmentDistance(/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
   const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
   const t = len2 > 0 ? Math.min(1, Math.max(0, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }
-/** Points every PT_STEP_M from a to b (a left out), flat or sloped. */
 function line(/** @type {number[]} */ a, /** @type {number[]} */ b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / PT_STEP_M));
   const out = [];
   for (let q = 1; q <= n; q++) out.push(a.map((v, i) => v + (b[i] - v) * q / n));
   return out;
 }
-/** @template T @param {T} o @returns {T} */
+/**
+ * @template T
+ * @param {T} o
+ * @returns {T}
+ */
 function freezeDeep(o) {
   if (o && typeof o === 'object') {
     for (const v of Object.values(o)) freezeDeep(v);
@@ -106,9 +85,8 @@ function freezeDeep(o) {
 }
 
 /**
- * The shape of a mine for one reset.
- * @param {number} mineId the mine's pixel id (mineSites.js mineIdOf)
- * @param {number} reset the weekly reset's number
+ * @param {number} mineId
+ * @param {number} reset
  * @returns {Readonly<MineLayout>}
  */
 export function mineLayout(mineId, reset) {
@@ -123,12 +101,11 @@ export function mineLayout(mineId, reset) {
   const bores = [];
   /** @type {Cell[][]} */
   const sectionCells = [];
-  /** @type {Bore[]} the main line's tunnels, mouth first */
+  /** @type {Bore[]} */
   const mainBores = [];
-  /** @type {Cell[]} the main line's chambers, in order */
+  /** @type {Cell[]} */
   const mainCells = [];
 
-  /** Does a chamber of widest half width `R` fit at (x, z), its tunnel from (ax, az) over floors y0..y1 clear? */
   const fits = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ R, /** @type {number} */ ax, /** @type {number} */ az,
     /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ r, /** @type {Cell|null} */ from, /** @type {boolean} */ path) => {
     if (Math.hypot(x, z) <= R + MOUTH_CLEAR_M) return false;
@@ -143,16 +120,18 @@ export function mineLayout(mineId, reset) {
    * @param {Cell|null} from
    * @param {{ id: string, y: number, rx: number, rz: number, h: number }} shape
    * @param {number} heading
-   * @param {number} turn the most the heading may turn
-   * @param {number[]} avoid headings the tunnel should leave `from` away from (a pocket's)
+   * @param {number} turn
+   * @param {number[]} avoid
    */
   const place = (from, shape, heading, turn, avoid) => {
     const fx = from ? from.x : 0, fz = from ? from.z : 0, fy = from ? from.y : 0;
     const drop = fy - shape.y, R = widest(shape), r = span(MINE_TUNNEL_R);
-    /** @param {number} hd @param {number} step */
+    /**
+     * @param {number} hd
+     * @param {number} step
+     */
     const reach = (hd, step) => {
       const ux = Math.cos(hd), uz = Math.sin(hd);
-      // the whole rim, not the inset: a tunnel stays level inside its chambers, so its slope is all outside them
       const insets = LEVEL_PAST * ((from ? rim(from.rx, from.rz, ux, uz) : 0) + rim(shape.rx, shape.rz, ux, uz));
       return Math.max(step, (from ? widest(from) : 0) + R + CLEAR_M + 0.01, drop / MAX_GRADE + insets, MIN_CHORD_M + insets);
     };
@@ -166,7 +145,6 @@ export function mineLayout(mineId, reset) {
       const x = fx + Math.cos(hd) * d, z = fz + Math.sin(hd) * d;
       if (fits(x, z, R, fx, fz, Math.min(fy, shape.y), Math.max(fy, shape.y), r, from, true)) pick = { hd, x, z };
     }
-    // No heading fit: walk out along the first one until the chamber clears every other.
     for (let d = reach(first, MINE_STEP_M[1]); !pick; d += 3) {
       const x = fx + Math.cos(first) * d, z = fz + Math.sin(first) * d;
       if (fits(x, z, R, fx, fz, 0, 0, r, from, false)) pick = { hd: first, x, z };
@@ -185,14 +163,12 @@ export function mineLayout(mineId, reset) {
     return { cell, bore, hd };
   };
 
-  /** A chamber's shape: a pocket is small, its roof low. */
   const shapeOf = (/** @type {string} */ id, /** @type {number} */ y, /** @type {boolean} */ pocket) => {
     const rx = span(pocket ? MINE_POCKET_R : MINE_CHAMBER_R), rz = span(pocket ? MINE_POCKET_R : MINE_CHAMBER_R);
     const h = pocket ? 4 + roll() : 4.5 + 0.3 * Math.max(rx, rz) + 1.5 * roll();
     return { id, y, rx, rz, h };
   };
 
-  // The main line, section by section, then each section's pocket off one of its chambers.
   const sectionCount = count(MINE_SECTIONS);
   /** @type {Cell|null} */
   let last = null;
@@ -223,11 +199,12 @@ export function mineLayout(mineId, reset) {
     sectionCells.push(here);
   }
 
-  // The tunnels' floors: a Catmull-Rom curve through wobbling points, a point every 2 m, level inside the chambers it joins
-  // (their floors are flat) and sloping evenly along the run between their rims.
   const cellById = new Map(cells.map((c) => [c.id, c]));
   const within = (/** @type {Cell|undefined} */ c, /** @type {number[]} */ q) => !!c && ((q[0] - c.x) / c.rx) ** 2 + ((q[1] - c.z) / c.rz) ** 2 < LEVEL_PAST * LEVEL_PAST;
-  /** @param {Bore} bore @returns {number[][]} */
+  /**
+   * @param {Bore} bore
+   * @returns {number[][]}
+   */
   const boreFloor = (bore) => {
     const { a, b } = bore;
     const cFrom = cellById.get(bore.from), cTo = cellById.get(bore.to);
@@ -254,7 +231,7 @@ export function mineLayout(mineId, reset) {
     const along = [0];
     for (let q = 1; q < dense.length; q++) along.push(along[q - 1] + Math.hypot(dense[q][0] - dense[q - 1][0], dense[q][1] - dense[q - 1][1]));
     const total = along[along.length - 1];
-    let sA = 0, sB = total;   // the run between the rims
+    let sA = 0, sB = total;
     for (let q = 0; q < dense.length; q++) if (within(cFrom, dense[q])) sA = along[q];
     for (let q = dense.length - 1; q >= 0; q--) if (within(cTo, dense[q])) sB = along[q];
     if (sB <= sA) { sA = 0; sB = total; }
@@ -273,17 +250,18 @@ export function mineLayout(mineId, reset) {
   };
   const floors = new Map(bores.map((bore) => [bore, boreFloor(bore)]));
 
-  // Wall slots stand on the rim, out of the tunnels' mouths; holes stand on the floor, off the tunnels' paths.
   const rich = mineIsRich(mineId, reset), signature = mineSignatureOre(mineId);
   const richOre = MINE_RICH_ORES[gateHash(mineId, reset, 10) % MINE_RICH_ORES.length];
-  /** @param {Cell} c @param {number} i */
+  /**
+   * @param {Cell} c
+   * @param {number} i
+   */
   const finish = (c, i) => {
     const open = [];
     for (let s = 0; s < 72; s++) {
       const t = s * TAU / 72, world = Math.atan2(c.rz * Math.sin(t), c.rx * Math.cos(t));
       if (c.ends.every((e) => angleApart(world, e.ang) > Math.atan2(e.r + 2, rim(c.rx, c.rz, Math.cos(e.ang), Math.sin(e.ang))))) open.push(t);
     }
-    // Slots stand at least three 5-degree steps apart where the rim has room for six that way.
     const angles = open.length >= MINE_WALLS[0] ? open : Array.from({ length: 72 }, (_, s) => s * TAU / 72);
     const n = Math.max(MINE_WALLS[0], Math.min(count(MINE_WALLS), Math.floor(angles.length / 3)));
     const from = roll() * angles.length / n;
@@ -296,8 +274,6 @@ export function mineLayout(mineId, reset) {
     const paths = c.ends.map((e) => { const ri = INSET * rim(c.rx, c.rz, Math.cos(e.ang), Math.sin(e.ang)); return [c.x + Math.cos(e.ang) * ri, c.z + Math.sin(e.ang) * ri]; });
     const ores = rich && i === sectionCount - 1 ? [richOre] : mineOresAt(i);
     const want = count(MINE_HOLES);
-    // Floor spots on rings around the center, every one HOLE_WALL_M off the walls, tried from a rolled start; each
-    // pass that leaves holes wanting asks less: first off the tunnels' paths and 3 m apart, then 3 m apart, then 2, then 1.
     const spots = [];
     for (let s = 0; s < 24; s++) for (const f of [0.15, 0.25, 0.35, 0.45, 0.55]) {
       const t = s * TAU / 24, x = c.x + f * c.rx * Math.cos(t), z = c.z + f * c.rz * Math.sin(t);
@@ -318,15 +294,12 @@ export function mineLayout(mineId, reset) {
       h.ore = ores[Math.floor(roll() * ores.length)];
       h.rich = count([1, 3]);
     }
-    // THE REGION'S OWN ORE (net/mine/mineRegions.js, after the rolls, so the layout's shape is the same without it): a third
-    // of the holes of the deeper sections (past the shallows) hold it, but not a rich mine's deepest section's.
     if (signature && i >= SIGNATURE_FROM && !(rich && i === sectionCount - 1)) for (const h of holes) if (h.k % 3 === 0) h.ore = signature;
     return { id: c.id, c: cmAll([c.x, c.y, c.z]), rx: cm(c.rx), rz: cm(c.rz), h: cm(c.h), holes, walls };
   };
   const sections = sectionCells.map((here, i) => ({ i, depth: cm(-here[0].y), chambers: here.map((c) => finish(c, i)) }));
   const tunnels = bores.map((bore) => ({ from: bore.from, to: bore.to, pts: /** @type {number[][]} */ (floors.get(bore)), r: cm(bore.r) }));
 
-  // The rails: each main tunnel, then across its chamber's floor through the center to the next tunnel.
   /** @type {number[][]} */
   const rails = [];
   mainBores.forEach((bore, q) => {

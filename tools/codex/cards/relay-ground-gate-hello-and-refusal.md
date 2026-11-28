@@ -33,6 +33,7 @@ traps:
   - "Close reason is the short GROUND_OLD_REASON 'old ground' (WebSocket reason <= 123 bytes); player-facing GROUND_OLD_WORDS rides the error frame first."
   - "groundGate defaults off; enable after deploy with /relay groundGate on."
   - "A ground change must bump GROUND_LAW and the relay version together."
+  - "`relayCfgSupported` sends a setting only to a relay at `RELAY_CFG_RELAY_MIN` or `RELAY_CFG_KEY_MIN[key]` or later, because an older relay closes the hub link on an unknown setting."
 dfu: []
 tags:
   - relay

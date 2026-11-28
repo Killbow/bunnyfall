@@ -39,6 +39,7 @@ invariants:
   - "Kill credit is capped at RAID_KILLS_BURST 3 plus one per RAID_KILL_MS 1000 from the ledger's first word."
   - "Receipts are minted once at the cleanse, only for accounts that struck a raider and spoke within RAID_PRESENT_MS 15000; `id:` guests get none."
   - "One db.batch per claim: the raid_cleanses row (PK raid, account) is inserted with a fresh nonce under RAID_CLAIMS_DAY_MAX 6 per game day, and Renown credits only where that nonce's row exists."
+  - "A raid receipt is `w1.<base64url claims>.<base64url Ed25519 signature>` with claims `w`, `s`, `c`, `y`, `i`, and `e`, and it refuses another signed shape's letters."
 traps:
   - "Layer rooms (`a.ly`) silently ignore raid words so a layer cannot count or mint a second time."
   - "Empty RAID_TOWNS_SHA256 in selfhost/relay.toml disables the full towns-table check."

@@ -23,6 +23,7 @@ invariants:
   - "The last adoption is saved under mod-save vendor `ROLL_KEPT_VENDOR` ('ChaptersRoll') so a pagehide, reload, or tab close loses nothing (AUDIT CHAP C1/T1)."
   - "The first read adopts over the kept adoption (or `values0`), keeping unsent moves (AUDIT CHAP C2/C4)."
   - "`ROLL_STOPS` includes 'lease' and 'chapters-closed': these end asking rather than retrying (AUDIT CHAP R12, CHAP2 C4)."
+  - "The saved adoption is the Roll's claim sequence (`kseq`), which only a claim that credits a line moves. A failed claim is resent with the same id and lines so the service can answer it as a repeat."
 traps:
   - "A 'lease' refusal stops only for that lease; a new lease may ask again."
   - "Retries back off from `ROLL_RETRY_MS` (30 s) to `ROLL_RETRY_MAX_MS` (15 min); claims at most every `ROLL_CLAIM_MS` (60 s)."

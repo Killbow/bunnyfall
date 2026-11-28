@@ -10,6 +10,7 @@ files:
   - server-account/src/staffFreeze.js
   - tools/routesCheck.mjs
   - server-account/src/admit.js
+  - src/net/legalLaw.js
 routes:
   - /v1/auth/token
   - /v1/auth/logout
@@ -28,6 +29,7 @@ invariants:
   - Static account routes must appear in both `ROUTES` in `server-account/src/service.js` and `service.route()` in `server-account/src/index.js`, enforced by `tools/routesCheck.mjs`.
   - Session secrets arrive in `Authorization: Bearer` headers or POST `body.secret`, never in URL query strings.
   - Banned accounts receive 403 `banned` on every authenticated route except `/v1/auth/logout`.
+  - "When `LEGAL_REQUIRED` is on, the account service refuses a new account unless the terms and privacy versions the form sends equal `TERMS_VERSION` and `PRIVACY_VERSION` in `src/net/legalLaw.js`, so a new version deploys to both ends."
 traps:
   - Hot routes that accept `x-session-pass` skip the initial D1 lookup, so checkpoint and heartbeat writes must still check session, ban, and freeze columns in SQL.
   - Only `AdmitGate` and `default` may be exported from `server-account/src/index.js`; placing constants there breaks `workerd` entrypoint validation.

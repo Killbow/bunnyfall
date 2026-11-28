@@ -33,6 +33,7 @@ traps:
   - "The client gates on relaySupportsEgLand(v), meaning a version number >= EG_LAND_RELAY_MIN = 237. Against older relays the legacy claim numbers stay. Never compare against a hardcoded RELAY_VERSION literal."
   - "Do not simulate the server purse on the client. The owner chose relay-reported landed damage."
   - "Multi-target spells draw from one bucket, so rendering raw claims would overstate damage (the original 31k-vs-millions report)."
+  - "These constants must stay equal to their client counterparts, because the relay bundle does not carry the client: `EG_HEAL_WORD_MS` to `EG_HEAL_SEND_MS` in `src/systems/eliteGates/egClient.js`, `EG_REZ_PCT` (a fraction) to `RESURRECT_HEALTH_PCT` (a percent) in `src/magic/resurrect.js`, and `EG_FEINT_AT` to `FEINT_AT` in `src/ai/tells.js`."
 dfu: []
 tags:
   - elite-breach

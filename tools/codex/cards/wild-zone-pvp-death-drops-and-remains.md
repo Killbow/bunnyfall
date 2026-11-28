@@ -41,6 +41,8 @@ invariants:
   - "Remains persist for `WILD_REMAINS_MS` (`12` min), capped at `WILD_REMAINS_ITEMS_MAX` (`96`) items per pile and `WILD_ROOM_REMAINS_MAX` (`24`) piles per room."
   - "The PvP death screen enforces a `WILD_DEATH_HOLD_S` (`120` s) hold minus any seconds already served."
   - "The fallen player's game removes exactly the pieces the account service reported as taken, found by uid, provenance, or marks, and never reruns the drop rules on the live pack, which would take pieces the service kept."
+  - "Fall receipt `f1` has claims `f` fallen account, `c` its realm character, `k` killer account, `r` remains id, `w` worn piece index or -1, `wt` template and material, `m` room, `kc` the killer's character, `g` 1 when the fallen had no socket in the room (no killer grace), `i`, and `e`. Collect receipt `g1` has `r`, `k`, `c`, `i`, and `e`. Wreck receipt `n1` has `f`, `c`, `k`, `kc`, `r`, `u` boat id, `b` 0 or 1, `m`, `i`, and `e`. Each shape refuses every other receipt's fields."
+  - "The room object alone grants each remains record (the first take wins). It opens a remains to takes only after the records digest to the signed order from the account service (`rec.ok`), and it saves a spent remains as a tombstone so the order cannot lay the records twice."
 traps:
   - "`WILD_FALL_PACKS` and `WILD_FALL_LETTERS` (`1`) are client opt-in flags on `/v1/wild/fall`; older clients omitting them retain companion pack items and letter-of-credit gold cuts."
   - "`wildCartMayBeAway` (`src/world/wild/wildCart.js`) spares a wagon parked outside the wild zone, so cart drops never run unconditionally."

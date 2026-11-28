@@ -1,59 +1,12 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// FIRM1 (2026-10-13; the lead dev, on Discord: "with the POE tree stuff, i would recommend almost 1to1 copy pasting its
-// structure and then attach everything you can do in daggerfall online to it, Magic, Phys based attacks and skills,
-// trading, gathering, hunting, ship controls/ocean stuff in general ... So ppl can be a awesome trader, or a better
-// gatherer crafter etc ... guilds will also benefit from it ... make sure the tree looks awesome and investing points in
-// there feels rewarding. Must suit Bunnyfall Grimoire and Enhanced plus ui"). bible/06-Systems/Firmament.md is the record.
-//
-// THE FIRMAMENT - THE TREE ITSELF: every star (node), where it stands and what it is joined to. Path of Exile's shape,
-// one for one, laid on Tamriel's sky:
-//
-//   - SEVEN STARTS, as PoE's seven classes stand: the Mage at the top (the Witch's place, Intelligence), the Shadow
-//     (Agility and Intelligence), the Thief (Agility, the Ranger's), the Steed at the foot (Speed and Strength, the
-//     Duelist's), the Warrior (Strength and Endurance, the Marauder's), the Ritual (Willpower and Strength, the
-//     Templar's) - each on the inner ring - and the Serpent in the middle, the Scion's place, who wanders to all six.
-//   - THE INNER SKY (to r 800) is COMBAT: each sign's spoke of its attributes, the ring road at r 400, six wheels and
-//     forks of small stars round named NOTABLES, and a KEYSTONE at the end of the sign's own radial - a rule that
-//     costs as much as it gives.
-//   - THE OUTER SKY (r 900 on) is the LIFE RING, Albion's destiny board laid round PoE's: each sign's wedge holds the
-//     trades that sit with it (the Warrior's the mine, the forge, the mason's yard and the woods; the Ritual's the
-//     herb, the still and the weather; the Mage's the runes; the Shadow's the market; the Thief's the hunt and the
-//     tanner's bench; the Steed's the sea, the net and the road), and a life keystone of its own.
-//   - THE WAYFARER'S ROADS run between the signs (at each sign's angle plus 30) from the inner ring out to the life
-//     ring. They are LIFE stars, so a character who has earned Craft points and no Stars can still walk out to the
-//     trades (firmamentLaw.js POINTS).
-//
-// PERSISTED DATA: a star is known by its KEY (`wr.c1.3`), and an allocation is a list of keys (the account service's
-// firmament row). A key never changes once shipped and is never reused for another star; a star removed from this table
-// is simply refunded (firmamentLaw.js cleanKeys drops a key no table holds). New stars take new keys.
-//
-// BAL10 (2026-10-17, bible/05-Combat/Balance-Arc.md section 16; the owner chose "Firmament weapon keystones"): EVERY WEAPON
-// FAMILY TWO NOTABLES OF ITS OWN, each raising its skill - Blade Dancer and Iron Knuckles took the Long Blade's and the
-// fist's second; Headsman and Bonebreaker the Axe's and the Blunt Weapon's (the thinnest two, one skill notable each, in the
-// one sign); and Carnage (the Warrior's) and the Ritual's Templar's Mace (Battlemage's Focus until then)
-// a third each. Stats moved, never a key nor a star: the layout, the keys' hash and every build code stand, and no channel
-// of any sign passes its cap (test/net/firmament/firm2_balance.test.js). AUDIT MARTIAL L2 F9: the four skill notables keep
-// every stat they had and gain the skill beside it - a skill line buys to-hit alone, which PCAAO clamps at 97 from about
-// 65 (the arc's own section 2), so a stat traded for one was a stat lost to every fighter past it.
-//
-// PURE and import-free: the account Worker bundles it (account-deploy.yml's path filter) and the client draws it. The
-// table is BUILT once at import from the authored spec below - deterministic, no randomness - and frozen.
-// ═══════════════════════════════════════════════════════════════════
-
 /** @typedef {Record<string, number>} Stats */
 /** @typedef {'start'|'road'|'small'|'notable'|'keystone'} NodeKind */
 /** @typedef {'combat'|'life'} Ring */
-/**
- * @typedef {{ key: string, kind: NodeKind, ring: Ring, sector: string, cluster: string|null, name: string,
- *   stats: Readonly<Stats>, text?: string, x: number, y: number }} FirmNode
- */
+/** @typedef {{ key: string, kind: NodeKind, ring: Ring, sector: string, cluster: string|null, name: string, stats: Readonly<Stats>, text?: string, x: number, y: number }} FirmNode */
 /** @typedef {{ a: string, b: string, arc?: { cx: number, cy: number, r: number } }} FirmEdge */
 
-// ─── THE SIGNS (PoE's classes, Tamriel's constellations) ─────────────
-
-/** Every sign, in the sky's order clockwise from the top. `angle` in degrees, 0 up; `attrs` the sign's attributes; `lore`
- *  one line for its start's card. The Serpent stands in the middle. */
+// Imports nothing: the account Worker bundles this file.
+// Saved builds name stars by key, so a key never changes or repeats.
 export const SIGNS = Object.freeze([
   Object.freeze({ id: 'mg', name: 'The Mage', angle: 0, attrs: Object.freeze(['intelligence']), lore: 'One of the three Guardians, whose charges are the Apprentice, the Atronach and the Ritual. Those born under the Mage are drawn to sorcery.' }),
   Object.freeze({ id: 'sh', name: 'The Shadow', angle: 60, attrs: Object.freeze(['agility', 'intelligence']), lore: 'Charge of the Thief. Those born under the Shadow move unseen and strike when least expected.' }),
@@ -62,38 +15,21 @@ export const SIGNS = Object.freeze([
   Object.freeze({ id: 'wr', name: 'The Warrior', angle: 240, attrs: Object.freeze(['strength', 'endurance']), lore: 'One of the three Guardians, whose charges are the Lady, the Steed and the Lord. Those born under the Warrior are skilled with every weapon.' }),
   Object.freeze({ id: 'rt', name: 'The Ritual', angle: 300, attrs: Object.freeze(['willpower', 'strength']), lore: 'Charge of the Mage. Those born under the Ritual are healers, and a terror to the undead.' }),
 ]);
-/** The Serpent - the middle of the sky, the Scion's place. */
 export const SERPENT = Object.freeze({ id: 'sp', name: 'The Serpent', lore: 'The Serpent wanders the heavens and serves no Guardian. From the center of the sky every road is open to it.' });
-/** Every start's key: a sign's `<id>.start`, the Serpent's `sp.start`. */
 export const START_KEYS = Object.freeze([SERPENT.id, ...SIGNS.map((s) => s.id)].map((id) => `${id}.start`));
 
-// ─── THE GEOMETRY ────────────────────────────────────────────────────
-
-/** The radii the roads stand on (tree units; the sky is about 2,700 across). */
 export const FIRM_RADII = Object.freeze({
   start: 150, spoke1: 245, spoke2: 330, ring: 400, rad1: 530, rad2: 660, keyApproach: 730, keystone: 800,
   way1: 275, way2: 560, way3: 720, life: 900, lifeRad1: 1000, lifeRad2: 1130, lifeApproach: 1210, lifeKeystone: 1290,
 });
 const toRad = (deg) => (deg * Math.PI) / 180;
-/** A point at radius `r` and bearing `deg` (0 up, clockwise), rounded to a tenth. */
 const at = (r, deg) => ({ x: Math.round(r * Math.sin(toRad(deg)) * 10) / 10, y: Math.round(-r * Math.cos(toRad(deg)) * 10) / 10 });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-// ─── THE AUTHORED SKY ───────────────────────────────────────────────
-//
-// A cluster: `id`, `tpl` (wheel | fork | chain), `n` small stars, `small` the small stars' stats (an array cycles),
-// `notables` [{ name, stats }]. WHERE it stands is its SLOT's (SLOTS, below - by its index in the list): a wheel's
-// stars round a circle, its entry facing the star it hangs from and its notables across from it; a line's stars out
-// from the star it hangs from along a bearing, a fork splitting into two notables, a chain ending in one. A slot that
-// stands a line draws a fork or a chain; any other draws a wheel (a fork's three small stars and two notables make a
-// small wheel of five).
 
 const N = (name, stats) => Object.freeze({ name, stats: Object.freeze(stats) });
 const K = (name, stats, text) => Object.freeze({ name, stats: Object.freeze(stats), text });
 
-/** Each sign's own sky: its roads' stats, its six combat clusters and keystone, its life ring and four life clusters. */
 const SKY = {
-  // ══ THE MAGE - Intelligence: destruction, magicka, the price and pace of a spell, wards ══
   mg: {
     start: { intelligence: 2 },
     roads: { s1: { intelligence: 2 }, s2: { intelligence: 2 }, g: { intelligence: 3 }, r1: { mp: 9 }, r2: { spellPower: 2 }, k1: { castCost: 2 } },
@@ -116,7 +52,6 @@ const SKY = {
     ],
     lifeKeystone: K("Scholar's Seclusion", { 'xp.smithing': 5, 'xp.building': 5, 'xp.outfitting': 5, 'xp.provisioning': 5, 'xp.enchanting': 5 }, 'Every craft of the workshop teaches you more.'),
   },
-  // ══ THE SHADOW - Agility and Intelligence: stealth, the unseen blow, illusion, the short blade ══
   sh: {
     start: { agility: 1, intelligence: 1 },
     roads: { s1: { agility: 3 }, s2: { intelligence: 3 }, g: { agility: 2, intelligence: 2 }, r1: { 'skill.Stealth': 4 }, r2: { unawareDmg: 2 }, k1: { 'skill.Illusion': 4 } },
@@ -139,7 +74,6 @@ const SKY = {
     ],
     lifeKeystone: K('Merchant Prince', { 'skill.Mercantile': 11, 'skill.Etiquette': 6 }, 'Every merchant in the Iliac Bay knows your name, and every noble house your manners.'),
   },
-  // ══ THE THIEF - Agility: the bow, the dodge, the run, the beast-hunter ══
   th: {
     start: { agility: 2 },
     roads: { s1: { agility: 2 }, s2: { agility: 2 }, g: { agility: 3 }, r1: { bowDmg: 1 }, r2: { 'skill.Dodging': 4 }, k1: { bowDmg: 3 } },
@@ -162,7 +96,6 @@ const SKY = {
     ],
     lifeKeystone: K('Lord of the Hunt', { 'yield.hunting': 8, 'xp.hunting': 6 }, 'The finest hides are yours, and every kill teaches you more.'),
   },
-  // ══ THE STEED - Speed and Strength: the long blade, the charge, the fist, the stamina; the sea and the road ══
   st: {
     start: { speed: 2 },
     roads: { s1: { speed: 2 }, s2: { strength: 3 }, g: { speed: 1, strength: 2 }, r1: { meleeDmg: 3 }, r2: { 'skill.LongBlade': 4 }, k1: { meleeDmg: 3 } },
@@ -185,7 +118,6 @@ const SKY = {
     ],
     lifeKeystone: K('Master and Commander', { sailSpeed: 3, 'xp.fishing': 3 }, 'Your ship answers the wind as no other, and the sea gives up its fish to you.'),
   },
-  // ══ THE WARRIOR - Strength and Endurance: the axe, the hammer, armour, health, the fury ══
   wr: {
     start: { strength: 1, endurance: 1 },
     roads: { s1: { strength: 3 }, s2: { endurance: 3 }, g: { strength: 2, endurance: 2 }, r1: { hp: 2 }, r2: { blowTaken: -1 }, k1: { armor: 1 } },
@@ -208,7 +140,6 @@ const SKY = {
     ],
     lifeKeystone: K("Stonebreaker's Oath", { 'yield.mining': 9, 'yield.logging': 9 }, 'Stone and timber yield more to your pick and axe.'),
   },
-  // ══ THE RITUAL - Willpower and Strength: restoration, the undead and the daedra, the spellsword, wards ══
   rt: {
     start: { willpower: 2 },
     roads: { s1: { willpower: 2 }, s2: { strength: 3 }, g: { willpower: 1, strength: 2 }, r1: { 'skill.Restoration': 4 }, r2: { hpRegen: 1 }, k1: { undeadDmg: 4 } },
@@ -233,15 +164,7 @@ const SKY = {
   },
 };
 
-/** The Wayfarer's Road's stars, inner to outer: between the signs on the inner ring, then out to the life ring. */
 const WAYFARER = Object.freeze({ bt: { carry: 2 }, w: { fatigueLess: 3 }, x: { carry: 3 }, xr1: { fallLess: 5 }, xr2: { fatigueLess: 4 } });
-/**
- * WHERE EACH CLUSTER STANDS, by its index in its list. A wheel: `at` [bearing offset, radius] and `rad`; a line: `dir`
- * (bearing offset) out of the star it hangs from. `from` the star it hangs from - a road of the sign's (`g`, `r1`,
- * `lg0`...) or another cluster (`c3`: that cluster's star nearest this one's centre; for a line, its outermost). The
- * signs at odd places in the sky (the Shadow, the Steed, the Ritual) stand their clusters mirrored, so no two
- * neighbours' skies are the same shape.
- */
 const SLOTS = Object.freeze({
   combat: Object.freeze([
     Object.freeze({ at: [-14, 485], rad: 50, from: 'g' }),
@@ -250,7 +173,7 @@ const SLOTS = Object.freeze({
     Object.freeze({ line: true, dir: 50, from: 'g' }),
     Object.freeze({ at: [-22, 790], rad: 50, from: 'c3' }),
     Object.freeze({ at: [24, 800], rad: 50, from: 'c4' }),
-    Object.freeze({ at: [15, 300], rad: 34, from: 's2' }),   // the sign's own small wheel, by its spoke
+    Object.freeze({ at: [15, 300], rad: 34, from: 's2' }),
   ]),
   life: Object.freeze([
     Object.freeze({ at: [-20, 990], rad: 55, from: 'lg0' }),
@@ -259,26 +182,14 @@ const SLOTS = Object.freeze({
     Object.freeze({ line: true, dir: 12, from: 'l2' }),
   ]),
 });
-/** The distance between two stars on a line. */
 const LINE_STEP = 56;
 
-/** The road stars' names (a road star is a small star in all but where it stands). */
 const ROAD_NAMES = Object.freeze({ s1: 'Path of the Sign', s2: 'Path of the Sign', g: 'Gate of the Sign', r1: 'Starway', r2: 'Starway', k1: 'Threshold',
   bt: 'Crossing', w: "Wayfarer's Road", x: 'Crossroads', xr1: "Wayfarer's Road", xr2: "Wayfarer's Road", lg: 'Gate of the Crafts', lr1: 'Path of the Hand', lr2: 'Path of the Hand', la: 'Threshold of Craft' });
 
-// ─── THE BUILD ───────────────────────────────────────────────────────
-
-/** THE ATTRIBUTES a star may raise (firmamentLaw.js ATTRIBUTES, pinned equal - this table imports nothing). */
+// Equal to ATTRIBUTES in src/net/firmament/firmamentLaw.js; this table imports nothing.
 const ATTRS = Object.freeze(['strength', 'intelligence', 'willpower', 'agility', 'endurance', 'personality', 'speed', 'luck']);
-/**
- * RAW ON THE KEY STARS, PERCENT ON THE SMALL (the lead dev, 2026-10-13: "combined with the ascend system you will get
- * waaay to many stat points just add stats with raw numbers to the key nodes and percentages to the smaller ones"). The
- * starts, the notables and the keystones keep their raw points; a small star or a road's are said as a share of what
- * the character has - an attribute's or a skill's points as a percent of its own (FIRM2: one for one - +2 Strength is +2%
- * of the character's Strength; FIRM1 doubled them and a sign's stars summed to twice the cap), Health and Spell Points half over as a percent of the maximum (+10 Health is +5%), a point of
- * Armor Rating a percent less damage from blows.
- * @param {Record<string, number>} stats
- */
+/** @param {Record<string, number>} stats */
 export function smallStats(stats) {
   /** @type {Record<string, number>} */
   const out = {};
@@ -310,7 +221,6 @@ function build() {
   const node = (key, kind, ring, sector, cluster, name, stats, p, text = undefined) =>
     add(/** @type {FirmNode} */ ({ key, kind, ring, sector, cluster, name, stats: Object.freeze(kind === 'small' || kind === 'road' ? smallStats(stats) : { ...stats }), ...(text ? { text } : {}), x: p.x, y: p.y }));
 
-  // the middle, the starts and the inner ring
   node('sp.start', 'start', 'combat', 'sp', null, SERPENT.name, { luck: 2 }, { x: 0, y: 0 });
   for (const s of SIGNS) {
     const sky = SKY[s.id];
@@ -324,7 +234,6 @@ function build() {
     link(`${s.id}.bt`, `${next.id}.start`, C);
     link('sp.start', `${s.id}.bt`);
   });
-  // each sign's spoke, radial and keystone; the wayfarer's road beside it; the ring road at r 400
   for (const s of SIGNS) {
     const sky = SKY[s.id], a = s.angle, b = s.angle + 30;
     const road = (id, r, deg, ring = 'combat', stats = sky.roads[id]) => node(`${s.id}.${id}`, 'road', ring, s.id, null, ROAD_NAMES[id], stats, at(r, deg));
@@ -335,12 +244,9 @@ function build() {
     road('w', FIRM_RADII.way1, b, 'life', WAYFARER.w); road('x', FIRM_RADII.ring, b, 'life', WAYFARER.x);
     road('xr1', FIRM_RADII.way2, b, 'life', WAYFARER.xr1); road('xr2', FIRM_RADII.way3, b, 'life', WAYFARER.xr2);
     for (const [p, q] of [['bt', 'w'], ['w', 'x'], ['x', 'xr1'], ['xr1', 'xr2']]) link(`${s.id}.${p}`, `${s.id}.${q}`);
-    // the life ring's two gates in this sign's sky (at its bearing less and plus 15) and its radial to the life keystone
     const ring = sky.life.ring;
     node(`${s.id}.lg0`, 'road', 'life', s.id, null, ROAD_NAMES.lg, ring[0], at(FIRM_RADII.life, a - 15));
     node(`${s.id}.lg1`, 'road', 'life', s.id, null, ROAD_NAMES.lg, ring[1], at(FIRM_RADII.life, a + 15));
-    // FIRM1c: the Wayfarer's own gate, on the life ring where its road meets it (bearing plus 30) - the road runs straight
-    // out along its own line, so it never crosses the outer wheels beside it
     node(`${s.id}.lgx`, 'road', 'life', s.id, null, ROAD_NAMES.lg, WAYFARER.x, at(FIRM_RADII.life, b));
     road('lr1', FIRM_RADII.lifeRad1, a, 'life', sky.life.lr1); road('lr2', FIRM_RADII.lifeRad2, a, 'life', sky.life.lr2);
     road('la', FIRM_RADII.lifeApproach, a, 'life', sky.life.la);
@@ -355,20 +261,16 @@ function build() {
     link(`${s.id}.lg0`, `${s.id}.lg1`, L);
     link(`${s.id}.lg1`, `${s.id}.lgx`, L);
     link(`${s.id}.lgx`, `${next.id}.lg0`, L);
-    // the wayfarer's road meets the life ring at its own gate
     link(`${s.id}.xr2`, `${s.id}.lgx`);
   });
 
-  // the clusters, inner to outer, each hung from the nearest star of its own ring already placed
   SIGNS.forEach((s, si) => {
     const sky = SKY[s.id];
     const flip = si % 2 === 1 ? -1 : 1;
     sky.combat.forEach((c, i) => placeCluster(s, 'combat', c, SLOTS.combat[i], flip));
     sky.lifeClusters.forEach((c, i) => placeCluster(s, 'life', c, SLOTS.life[i], flip));
   });
-  /** The star a slot hangs from: a road of the sign's, or a placed cluster's star nearest `p` (outermost for a line). */
   function anchorFor(s, from, p, line, flip) {
-    // a mirrored sky's gates are mirrored with it: its first life cluster hangs from the gate on its other side
     const gate = flip < 0 && (from === 'lg0' || from === 'lg1') ? (from === 'lg0' ? 'lg1' : 'lg0') : from;
     const road = nodes.get(`${s.id}.${gate}`);
     if (road && !road.cluster) return road;
@@ -381,7 +283,6 @@ function build() {
     if (!best) throw new Error(`firmament: ${s.id} has no star ${from} to hang a cluster from`);
     return /** @type {FirmNode} */ (best);
   }
-  /** FIRM1c: no line runs through a star. A star's drawn radius and a breath round it. */
   function R(k) { return ({ start: 30, keystone: 25, notable: 16 })[k] ?? 9; }
   function clears(p, q, skip) {
     const dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy || 1;
@@ -393,8 +294,6 @@ function build() {
     }
     return true;
   }
-  /** A wheel's anchor: a road of the sign's as before; from a cluster, its nearest star whose line to the wheel's entry
-   *  passes no other star (the nearest of all where none is clear). */
   function clearAnchor(s, from, centre, rad, flip) {
     const first = anchorFor(s, from, centre, false, flip);
     if (!first.cluster) return first;
@@ -413,13 +312,11 @@ function build() {
     const put = (i, kind, name, stats, p) => { keys.push(node(`${cid}.${i}`, kind, ring, s.id, cid, name, stats, p).key); };
     const smallName = ring === 'combat' ? 'Star' : 'Mote';
     if (!slot.line) {
-      // A WHEEL: a fork's or a chain's small stars and notables stand round a circle all the same
       const centre = at(slot.at[1], s.angle + flip * slot.at[0]);
       const n = c.tpl === 'wheel' ? c.n : Math.max(4, c.n + 1);
       const total = n + c.notables.length;
       const anchor = clearAnchor(s, slot.from, centre, slot.rad, flip);
-      const face = Math.atan2(anchor.x - centre.x, -(anchor.y - centre.y));   // the bearing from the centre to the anchor
-      // the notables stand across from the entry: one opposite it, a second a step round from it
+      const face = Math.atan2(anchor.x - centre.x, -(anchor.y - centre.y));
       const spots = new Map();
       const opposite = Math.round(total / 2);
       spots.set(opposite, 0);
@@ -435,8 +332,6 @@ function build() {
       link(anchor.key, keys[0]);
       return;
     }
-    // A LINE out of the anchor along its bearing, a star every LINE_STEP: a fork splits into two notables at its end, a
-    // chain ends in one (a wheel's two notables in a line slot make a fork)
     const anchor = anchorFor(s, slot.from, null, true, flip);
     const bearing = toRad(s.angle + flip * slot.dir);
     const ux = Math.sin(bearing), uy = -Math.cos(bearing);
@@ -465,11 +360,8 @@ function build() {
 }
 
 const BUILT = build();
-/** Every star by key. */
 export const FIRM_NODES = /** @type {ReadonlyMap<string, FirmNode>} */ (BUILT.nodes);
-/** Every line between two stars (undirected), with the arc a wheel's or a ring's line is drawn along. */
 export const FIRM_EDGES = Object.freeze(BUILT.edges);
-/** Each star's neighbours, by key. */
 export const FIRM_ADJ = (() => {
   /** @type {Map<string, string[]>} */
   const m = new Map([...FIRM_NODES.keys()].map((k) => [k, []]));
@@ -477,13 +369,10 @@ export const FIRM_ADJ = (() => {
   for (const v of m.values()) Object.freeze(v.sort());
   return /** @type {ReadonlyMap<string, readonly string[]>} */ (m);
 })();
-/** A star's record, or null. */
 export const firmNode = (key) => (typeof key === 'string' ? FIRM_NODES.get(key) ?? null : null);
-/** The sky's bounds, for a viewer's first frame. */
 export const FIRM_BOUNDS = (() => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const n of FIRM_NODES.values()) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
   return Object.freeze({ x0, y0, x1, y1 });
 })();
-/** A sign's record by id ('sp' the Serpent), or null. */
 export const signById = (id) => (id === SERPENT.id ? SERPENT : SIGNS.find((s) => s.id === id) ?? null);

@@ -27,11 +27,13 @@ invariants:
   - "restorePlayer (src/saves/save.js:810) re-anchors lastGameMinutes and calls resetMagicRoundMarker to the restored classic minutes, so a load never replays day changes or magic rounds."
   - "restoreSessionState (src/saves/save.js:1474) runs removeAllOrphanedItems after quests restore."
   - "`SaveVars.climateWeathers` holds the raw classic bytes; the 0x7f fog mask and the 5/6 weather swap happen in `convertClassicClimateWeathers`."
+  - "A save slot exists only once its info key is written, and that key is written last. A data key and an info key both hold an index, so `firstFreeKey` never reuses a half-written slot."
 traps:
   - "Keying save slots by characterName alone collides when characters share a name. quickLoadSlot and hasQuickSave take characterId."
   - "Restoring without resetting the magic-round marker lets the catch-up run up to MAX_CATCHUP_ROUNDS on the first tick."
   - "A quickload awaits `_magicRegistries` before reading the save, because the boot does not await it and a save read with a null `spellsByIndex` loses its spells."
   - "The classic import fills the quest machine's `globalVars` Map in place, because `machine.hooks` captured that Map reference at construction. Replacing the Map would leave the hooks reading stale globals."
+  - "The classic bank import never reads a final 13-byte row that ends at the record's end, as in DFU. The enchantment empty sentinel is `ENCHANTMENT_TYPES.None` (-1), not 0, which is a real enchantment."
 dfu:
   - "Assets/Scripts/Game/Entities/PlayerEntity.cs"
 tags:

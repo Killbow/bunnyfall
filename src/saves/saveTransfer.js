@@ -1,57 +1,17 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// SP1 (2026-09-21, a player on Discord: "my saves its all gone", and
-// Mac: "we need parity between browser and the install"): SAVES MOVE
-// BETWEEN THE WEBSITE AND THE APP.
-//
-// The website keeps a save in the browser's storage for its origin;
-// the desktop app keeps the same save as files under
-// <userData>/Saves/SAVE<n>/ (app/lib/fileStorage.cjs). They are two
-// stores with one shape, and nothing carried a save from one to the
-// other - a player who installed the app after playing on the site
-// opened it and found every slot empty, and read that as loss. Nothing
-// was lost. Nothing in either store deletes a save but the player's own
-// Delete. They were in the other place.
-//
-// This module is the carrier. EXPORT writes every slot the store holds
-// as ONE zip in the app's own on-disk layout - Saves/SAVE<n>/
-// SaveData.txt, SaveInfo.txt, Screenshot.jpg - so the zip is also a
-// backup a player can open, and can be unzipped straight into the
-// app's Saves folder by hand. IMPORT takes that layout back (a zip, or
-// a picked folder) and writes each slot into whatever store is under
-// it: the browser's storage on the site, the file store in the app. A
-// slot never overwrites another: it takes its own number when that
-// number is free, the first free one when it is not, and a slot the
-// store already holds (same character, same slot name, same game
-// minute) is skipped rather than doubled.
-//
-// The zip is written here, STORED (method 0) - a save is a few hundred
-// kilobytes of JSON and a 320x200 JPEG, and a dependency for a
-// compressor nobody needs is not worth its weight. The reader is the
-// port's own (scenes/dataSource.js readZipEntries), which takes methods
-// 0 and 8, so a zip a player re-packed with compression still imports.
-//
-// Everything here is pure over a storage-shaped object and a list of
-// {name, data} entries, so the pins drive a round trip in node.
-
 import { SAVE_DATA_PREFIX, SAVE_INFO_PREFIX, SAVE_SHOT_PREFIX, firstFreeKey } from './saveSlots.js';
 
-/** the app's on-disk spellings (app/lib/fileStorage.cjs, pinned equal) */
 export const TRANSFER_DIR = 'Saves';
 export const TRANSFER_DATA_FILE = 'SaveData.txt';
 export const TRANSFER_INFO_FILE = 'SaveInfo.txt';
+// These file names must match the ones in app/lib/fileStorage.cjs.
 export const TRANSFER_SHOT_FILES = Object.freeze([
   ['Screenshot.jpg', 'image/jpeg'],
   ['Screenshot.png', 'image/png'],
   ['Screenshot.dataurl', null],
 ]);
-/** the download's name */
 export const TRANSFER_ZIP_NAME = 'Bunnyfall-Saves.zip';
 
-// ── the slots a store holds ──────────────────────────────────────
-
-/** Every slot with a parseable card: [{ key, data, info, shot }], data and
- *  info the stored strings, shot the stored data URL or null. */
 export function slotsOf(storage) {
   const out = [];
   if (!storage) return out;
@@ -70,12 +30,9 @@ export function slotsOf(storage) {
   return out;
 }
 
-// ── bytes ────────────────────────────────────────────────────────
-
 const enc = new TextEncoder(), dec = new TextDecoder();
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-/** base64 -> bytes, with no atob (the app's preload has none and node's is not the browser's) */
 export function base64ToBytes(s) {
   const clean = s.replace(/[^A-Za-z0-9+/]/g, '');
   const out = new Uint8Array(Math.floor(clean.length * 3 / 4));
@@ -86,7 +43,6 @@ export function base64ToBytes(s) {
   }
   return out.subarray(0, o);
 }
-/** bytes -> base64 */
 export function bytesToBase64(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i += 3) {
@@ -97,11 +53,6 @@ export function bytesToBase64(bytes) {
   return s;
 }
 
-/** A stored screenshot to its on-disk file: a decodable jpeg/png data
- *  URL becomes the image's own bytes under its own spelling; anything
- *  else is kept VERBATIM as text under the .dataurl spelling - the app's
- *  store makes the same choice (fileStorage.cjs setItem), because bytes
- *  under a name that lies about them are worse than a plain text file. */
 export function shotToFile(shot) {
   if (!shot) return null;
   const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=\s]+)$/.exec(shot);
@@ -109,17 +60,15 @@ export function shotToFile(shot) {
     const spelling = TRANSFER_SHOT_FILES.find(([, mime]) => mime === m[1]);
     if (spelling) return { name: spelling[0], data: base64ToBytes(m[2]) };
   }
+  // Anything that is not a decodable jpeg or png data URL is stored as text, never as bytes under a false name.
   return { name: 'Screenshot.dataurl', data: enc.encode(shot) };
 }
-/** ...and back: a file under one of the three spellings to the stored data URL */
 export function fileToShot(name, data) {
   const spelling = TRANSFER_SHOT_FILES.find(([n]) => n === name);
   if (!spelling) return null;
   if (!spelling[1]) return dec.decode(data);
   return `data:${spelling[1]};base64,${bytesToBase64(data)}`;
 }
-
-// ── the zip, STORED ──────────────────────────────────────────────
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -132,7 +81,6 @@ export function crc32(bytes) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-/** entries [{ name, data: Uint8Array }] -> one zip, method 0, no zip64 */
 export function zipStore(entries) {
   const locals = [], centrals = [];
   let offset = 0;
@@ -154,7 +102,6 @@ export function zipStore(entries) {
   return out;
 }
 
-/** The store's slots as the app's layout: [{ name: 'Saves/SAVE3/SaveData.txt', data }] */
 export function exportEntries(storage) {
   const entries = [];
   for (const s of slotsOf(storage)) {
@@ -166,24 +113,17 @@ export function exportEntries(storage) {
   }
   return entries;
 }
-/** ...and as one zip's bytes. Null when the store holds nothing. */
 export function exportSavesZip(storage) {
   const entries = exportEntries(storage);
   return entries.length ? zipStore(entries) : null;
 }
 
-// ── import ───────────────────────────────────────────────────────
-
-/** 'Saves/SAVE3/SaveData.txt', 'SAVE3/SaveInfo.txt', 'x/y/SAVE12/Screenshot.jpg' -> { n, file } or null */
 export function slotPathOf(name) {
   const m = /(?:^|\/)SAVE(\d+)\/([^/]+)$/.exec(name);
   if (!m || String(Number(m[1])) !== m[1]) return null;
   return { n: Number(m[1]), file: m[2] };
 }
 
-/** entries [{ name, data: Uint8Array|ArrayBuffer }] -> the slots they carry,
- *  [{ n, data, info, shot }] with data/info as strings and shot a data URL
- *  or null; a slot without both its data and a parseable card is not a slot. */
 export function collectSlots(entries) {
   const byN = new Map();
   for (const e of entries) {
@@ -195,7 +135,7 @@ export function collectSlots(entries) {
     else if (at.file === TRANSFER_INFO_FILE) slot.info = dec.decode(bytes);
     else {
       const idx = TRANSFER_SHOT_FILES.findIndex(([n]) => n === at.file);
-      // the first spelling wins when a crash left two (the app reads the newest; a zip has no mtimes to read)
+      // When a slot holds two screenshot spellings, the earlier one in TRANSFER_SHOT_FILES wins.
       if (idx >= 0 && (slot.shotSpelling < 0 || idx < slot.shotSpelling)) { slot.shot = fileToShot(at.file, bytes); slot.shotSpelling = idx; }
     }
     byN.set(at.n, slot);
@@ -209,20 +149,10 @@ export function collectSlots(entries) {
   return out;
 }
 
-/** the identity a store already holds: same character, same slot name, same game minute */
 const sameSave = (a, b) => (a?.characterName ?? '') === (b?.characterName ?? '') && (a?.saveName ?? '') === (b?.saveName ?? '')
   && (a?.dateAndTime?.gameTime ?? -1) === (b?.dateAndTime?.gameTime ?? -1);
 
-/**
- * Write the collected slots into a store. A slot keeps its own number
- * when that number is free, takes the first free one otherwise, and is
- * skipped when the store already holds the same save. The card is
- * written LAST, as saveSlots.saveSlot writes it - a slot is real when
- * its card is - and a write that throws (quota) leaves nothing half
- * done: the data and the shot of a slot whose card never landed are
- * removed.
- * @returns {{ imported: number[], skipped: number, failed: number }}
- */
+/** @returns {{ imported: number[], skipped: number, failed: number }} */
 export function importSlots(slots, storage) {
   const result = { imported: [], skipped: 0, failed: 0 };
   if (!storage) return result;
@@ -230,26 +160,25 @@ export function importSlots(slots, storage) {
   for (const s of slots) {
     let info;
     try { info = JSON.parse(s.info); } catch { result.failed++; continue; }
+    // A slot keeps its number when free, else takes the first free one; a save already held is skipped.
     if (held.some((h) => sameSave(h, info))) { result.skipped++; continue; }
     const taken = storage.getItem(SAVE_DATA_PREFIX + s.n) != null || storage.getItem(SAVE_INFO_PREFIX + s.n) != null;
     const key = taken ? firstFreeKey(storage) : s.n;
     try {
+      // The info key is written last, so a slot whose write throws is removed without a card.
       storage.setItem(SAVE_DATA_PREFIX + key, s.data);
       if (s.shot) storage.setItem(SAVE_SHOT_PREFIX + key, s.shot);
       storage.setItem(SAVE_INFO_PREFIX + key, s.info);
       held.push(info);
       result.imported.push(key);
     } catch {
-      try { storage.removeItem(SAVE_DATA_PREFIX + key); storage.removeItem(SAVE_SHOT_PREFIX + key); } catch { /* storage gone */ }
+      try { storage.removeItem(SAVE_DATA_PREFIX + key); storage.removeItem(SAVE_SHOT_PREFIX + key); } catch { }
       result.failed++;
     }
   }
   return result;
 }
 
-/** A picked FOLDER's files (input webkitdirectory, or a drop walk) to entries -
- *  only the three save files under a SAVE<n> segment are read, so a whole
- *  userData folder or a whole browser download folder can be picked. */
 export async function entriesFromFiles(files) {
   const out = [];
   for (const f of files) {

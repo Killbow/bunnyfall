@@ -13,6 +13,7 @@ files:
   - src/saves/saveTransfer.js
   - src/ui/saveTile.js
   - src/ui/enhancedMenu.js
+  - app/lib/fileStorage.cjs
 routes:
   - /v1/saves
 tables:
@@ -30,6 +31,7 @@ invariants:
   - "Restore goes through `importSlots` and never overwrites another slot; `pullSlot` with `replaces` deletes the old local copy only after a successful import."
   - "A cloud slot is keyed by `slotKeyOf`, which joins `characterId` and `saveName`. The local slot number is never part of the key, because it is meaningful only inside one device store."
   - "In `src/ui/saveTile.js`, `cloudStateOf` returns `none` for a signed-in local card with zero or missing bytes, because `server-account/src/saves.js` creates the row with 0 bytes and `putBlob` sets bytes when it stores the data."
+  - "The transfer zip uses `Saves/SAVE<n>/SaveData.txt`, `SaveInfo.txt`, and `Screenshot.*`, and these names must match `app/lib/fileStorage.cjs`. Import writes the info key last and removes a slot whose write throws."
 traps:
   - "Save names are player-typed; every R2 key and URL segment must use `encodeURIComponent` or names like `danger#1` truncate."
   - "`newerBackup` in `src/ui/saveTile.js` must flag a newer cloud copy so an older local slot does not show 'Backed up'; restore or replace takes a two-press confirm."
