@@ -14,6 +14,7 @@ files:
   - tools/heldMapProbe.mjs
   - tools/heldMapArtProbe.mjs
   - tools/mwArmProbe.mjs
+  - src/ui/enhancedStyle.js
 routes: []
 tables: []
 replacesBible:
@@ -32,6 +33,14 @@ invariants:
 traps:
   - "If the hands lane gets no corners for more than HANDS_LOST_TICKS = 45 ticks in phase 'map', it falls back to the sprite for the rest of that open."
   - "The sprite lane retries the arm only while 0 < _handsTries < 30 and never during closing. Taking the arm mid-close snaps the lowering sheet back."
+  - "_setRaise, which drives the open and close fade, sets opacity on each root child except the stage, never on the root, because the root carries the stage and would fade the sprite too."
+  - "In the hands lane a viewport change recomputes the sheet placement on the next tick but does not ask the holder for the arm again, because a hold repacks the whole arm mesh."
+  - "The hands lane class on the root is hmlanehands, not hmhands. hmhands is the thumbs canvas class, and its rule sets pointer-events to none."
+  - "Set sprite.onload before sprite.src, because a cached picture can finish loading as soon as the source is assigned."
+  - "_setRaise(0) runs during chrome mount, before the first tick. Otherwise the sheet shows for one frame in its held place and then jumps to the floor."
+  - "keyThumbPixels counts a pixel as glove only when alpha is above 128 and the chroma test passes, because a transparent pixel reads red 0 and blue 0 and the flood would run out through clear ground."
+  - "The close step in keyThumbPixels collects each growth ring in full before setting any of it, so one pass moves the edge exactly one pixel and not the width of the zone."
+  - "The shrink step in keyThumbPixels counts pixels off the zone edge as kept, because the thumb runs on into the hand and eroding that edge would peel the blob off that side."
 dfu: []
 tags:
   - held-map

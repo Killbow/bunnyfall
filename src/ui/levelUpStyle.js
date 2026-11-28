@@ -1,9 +1,3 @@
-// LV2: THE ASCEND SCREEN, IN STONE AND BRASS - and the marks a click on a
-// star leaves. Layout is the screen's own (ui/enhanced/enhancedStyle.js, the six
-// pinned bands); this only dresses it, so nothing here moves a band:
-// the crown and the foot become lit stone bands, the pool a brass
-// plaque, and the skill ribbon sits in a sunk channel. The stars' own
-// numbers stay plain text. A leaf module; the sheet appends it before the kit.
 import { FRAME_TONES as T } from './enhancedFrame.js';
 
 const RAISED = `${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}`;

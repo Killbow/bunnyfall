@@ -12,6 +12,7 @@ files:
   - src/characters/advancement.js
   - src/ui/charsheet.js
   - src/ui/chargen.js
+  - src/characters/oblivionLeveling.js
 routes: []
 tables: []
 replacesBible:
@@ -27,6 +28,7 @@ invariants:
   - "`allStatsMax` is the exit for a level-up sheet with an unspent pool: at 100 in every attribute `statUp` refuses each press, so the pool never reaches zero. Both level-up screens read it through `allMax()` (`src/ui/charsheet.js`, `src/ui/levelUpView.js`)."
   - "`_mountStatsRollout` rolls the bonus pool once and passes that same value to `applyLevelUp`, so a second draw never replaces the number the screen shows. The rollout commits the level and health at mount, not at close."
   - "The local `meterRow` in `src/ui/enhancedLevelUp.js` duplicates the markup of `meterRow` in `src/ui/enhancedMenu.js` on purpose, to avoid loading the pause chunk, so a change to one must be mirrored in the other."
+  - "`canAscend` accepts a zero pool or an all-max character, because at all-max `statUp` refuses every press and a pool-only test would never let the player leave. The virtue lane clamps its purse instead."
 traps:
   - "`LEVEL_PANE_MIN_H` is `1000`: when `window.innerHeight < 1000` or the Grimoire dress is active, the Level page renders a summary card with an Open button that launches full-screen Ascension rather than embedding the rollout in the pane."
   - "The classic character sheet blocks opening the Growth guide while its own attribute rollout is active (`_growth` in `src/ui/charsheet.js`)."

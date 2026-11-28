@@ -1,30 +1,7 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// GUILD1d (2026-09-30, Mac: "Lets do this") — THE HERALDRY, DRAWN
-// (bible/11-Multiplayer/Seats-Arc.md 8.1: "A device, one of 24 of the
-// port's own drawn charges (SVG silhouettes committed as the port's
-// own art)").
-//
-// Each device is a few SVG path parts in a 100 x 100 box: `fg` parts
-// in the device's colour, `bg` parts in the field's (a hole - an eye,
-// a door, a gap between bars), a `w` part stroked that wide rather than
-// filled. The banner (Seats-Arc 3.4) is the port's own cloth, 1 wide by
-// 3 tall: its field the first colour, a border in the second, the
-// device centred in the border's colour (GUILD2c: or its own, `charge`;
-// a divided field's second part in `field2`), the foot cut as a
-// swallowtail. GUILD2c: forty devices now (AUDIT2 GUILD2 G5).
-// One drawing, two faces: an SVG string for the Guild tab, and a canvas
-// for the world's cloth (render/bannerPass.js) - Path2D reads the same
-// path text, so the tab and the street show one banner.
-//
-// Not a DFU member: Daggerfall Unity has no player guilds. Ledger A
-// (ONLINE).
-// ═══════════════════════════════════════════════════════════════════
 import { HERALDRY_DEVICES, heraldryOf, heraldryColourOf, heraldryInk, heraldryKey } from '../net/heraldryLaw.js';
 
-/** A circle as path text. */
 const circle = (cx, cy, r) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
-/** A star of `n` points about (cx, cy), its points at `R` and its hollows at `r`, the first point straight up. */
 function star(cx, cy, R, r, n) {
   const pts = [];
   for (let i = 0; i < 2 * n; i++) {
@@ -38,8 +15,6 @@ const fg = (d) => ({ d });
 const bg = (d) => ({ d, bg: true });
 const line = (d, w) => ({ d, w });
 
-/** THE FORTY DEVICES - GUILD1d's twenty-four and GUILD2c's sixteen, the record's order (heraldryLaw.js HERALDRY_DEVICES),
- *  each its parts. */
 export const DEVICE_ART = Object.freeze({
   wolf: [fg('M84 80 L70 62 L74 30 L65 40 L60 16 L52 36 C40 36 30 42 22 50 L8 56 L10 63 L30 65 L40 72 L46 86 Z'), bg(circle(47, 47, 3.5))],
   bear: [fg(circle(27, 26, 10)), fg(circle(73, 26, 10)), fg('M50 26 C72 26 84 42 82 60 C80 78 66 88 50 88 C34 88 20 78 18 60 C16 42 28 26 50 26 Z'), bg(circle(38, 52, 4)), bg(circle(62, 52, 4)), bg('M42 68 C44 62 56 62 58 68 C56 74 44 74 42 68 Z')],
@@ -65,7 +40,6 @@ export const DEVICE_ART = Object.freeze({
   eye: [fg('M6 50 C28 18 72 18 94 50 C72 82 28 82 6 50 Z'), bg(circle(50, 50, 17)), fg(circle(50, 50, 9))],
   rose: [...[0, 1, 2, 3, 4].map((i) => fg(circle(+(50 + 17 * Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / 5)).toFixed(1), +(50 + 17 * Math.sin(-Math.PI / 2 + (i * 2 * Math.PI) / 5)).toFixed(1), 15))), bg(circle(50, 50, 9)), fg(circle(50, 50, 5))],
   tree: [fg('M44 58 h12 v34 h-12 Z'), fg(circle(50, 30, 22)), fg(circle(32, 48, 17)), fg(circle(68, 48, 17)), fg(circle(50, 52, 16))],
-  // GUILD2c (bible/11-Multiplayer/Guild-Overhaul.md): the sixteen more - the port's own drawing, as the twenty-four are
   skull: [fg(circle(50, 42, 30)), fg('M32 58 h36 v20 a6 6 0 0 1 -6 6 h-24 a6 6 0 0 1 -6 -6 Z'), bg(circle(38, 44, 8)), bg(circle(62, 44, 8)),
     bg('M50 53 L44 64 H56 Z'), bg('M41 72 h4 v10 h-4 Z'), bg('M48 72 h4 v10 h-4 Z'), bg('M55 72 h4 v10 h-4 Z')],
   key: [fg(circle(50, 24, 17)), bg(circle(50, 24, 8)), fg('M46 39 h8 v53 h-8 Z'), fg('M54 72 h13 v7 h-13 Z'), fg('M54 84 h9 v7 h-9 Z')],
@@ -104,12 +78,6 @@ export const DEVICE_ART = Object.freeze({
   anvil: [fg('M8 28 H76 C82 28 92 32 94 40 H70 V50 C70 58 64 63 58 65 V74 H70 V86 H30 V74 H42 V65 C36 63 30 58 30 50 V40 H22 C15 40 10 35 8 28 Z')],
 });
 
-/**
- * GUILD2c: A DIVIDED FIELD'S SECOND PART, as path text over a `w` by `h` box (the banner's 100 x 300, the shield's 100 x
- * 104): the part `field2` fills, cut by the division's line - the second half of per pale (the sinister, right), per fess
- * (the base), per bend and per bend sinister (below the diagonal), per chevron (under the V); quarterly's second and
- * third quarters; per saltire's two flanks. Plain answers ''.
- */
 export function divisionPath(division, w, h) {
   const m = w / 2, c = h / 2;
   switch (division) {
@@ -123,43 +91,22 @@ export function divisionPath(division, w, h) {
     default: return '';
   }
 }
-/** AUDIT2 GUILD2 G2: the FIRST colour's part of a divided field - the box less the division's part, as even-odd path text
- *  (the box, then the part's own subpaths: inside both is outside). A hole is painted once in each colour, each clipped
- *  to its own part - painted whole in the first and again in the second inside the part, its anti-aliased edge left a
- *  rim of the first colour around it there (a boar's eye, a key's bow). */
 export const divisionComplement = (divD, w, h) => (divD ? `M0 0 H${w} V${h} H0 Z ${divD}` : '');
-/** The box a division is laid over on the banner - the cloth's own, to the swallowtail's points. */
 const BANNER_BOX = Object.freeze({ w: 100, h: 300 });
-/** And on the shield. */
 const SHIELD_BOX = Object.freeze({ w: 100, h: 104 });
 
-/** The banner's cloth in a 100 x 300 box: the field, and its foot cut as a swallowtail. */
 export const BANNER_CLOTH = 'M0 0 H100 V300 L50 262 L0 300 Z';
-/** The border, drawn inside the cloth's edge (the same outline, stroked this wide, clipped to the cloth). */
 export const BANNER_BORDER_W = 16;
-/** Where the device stands on the cloth: its 100 box scaled to this and set at this corner. */
 export const BANNER_DEVICE = Object.freeze({ x: 14, y: 84, scale: 0.72 });
 
-/** AUDIT2 GUILD2 G2: a divided field's two clip paths - `${clip}d` the division's part, `${clip}c` the rest (even-odd). */
 export const partClips = (clip, divD, box) => `<clipPath id="${clip}d"><path d="${divD}"/></clipPath>`
   + `<clipPath id="${clip}c"><path d="${divisionComplement(divD, box.w, box.h)}" clip-rule="evenodd"/></clipPath>`;
-/** A device's parts as SVG, in `fgHex` and `bgHex`. */
 function deviceSvg(device, fgHex, bgHex) {
   return (DEVICE_ART[device] ?? []).map((p) => partSvg(p, p.bg ? bgHex : fgHex)).join('');
 }
-/** One part of a device, in `hex`. */
 const partSvg = (p, hex) => (p.w
   ? `<path d="${p.d}" fill="none" stroke="${hex}" stroke-width="${p.w}" stroke-linecap="round" stroke-linejoin="round"/>`
   : `<path d="${p.d}" fill="${hex}"/>`);
-/**
- * THE DEVICE AT `transform`, its holes the field beneath. AUDIT GUILD2 G11: a hole was painted the FIRST field colour,
- * so on a divided field an owl's eyes, a key's bow and a skull's sockets lay in the wrong colour over the second part.
- * A divided field's hole (`div`: the division's clip-path id and its complement's, in the cloth's own space, and the
- * second colour) is painted the first colour inside the first part and the second inside the division's - in the parts'
- * own order, so a pupil drawn after its socket still lies on it. AUDIT2 GUILD2 G2: each colour clipped to its own part,
- * never one over the other (divisionComplement). Plain arms draw exactly as GUILD1d's (every cached picture unmoved).
- * SHIP-COLOURS: a ship's flag lays it too (ui/flagArt.js).
- */
 export function deviceLayers(device, inkHex, fieldHex, transform, div = null) {
   if (!div) return `<g transform="${transform}">${deviceSvg(device, inkHex, fieldHex)}</g>`;
   const inPart = (id, p, hex) => `<g clip-path="url(#${id})"><g transform="${transform}">${partSvg(p, hex)}</g></g>`;
@@ -167,11 +114,6 @@ export function deviceLayers(device, inkHex, fieldHex, transform, div = null) {
     ? `${inPart(div.comp, p, fieldHex)}${inPart(div.id, p, div.hex)}`
     : `<g transform="${transform}">${partSvg(p, inkHex)}</g>`)).join('');
 }
-/**
- * The device on a canvas `ctx` already in the cloth's own space - `at` where it stands, its holes the field beneath (G11,
- * as deviceLayers): a divided field's hole painted in each colour inside its own part (`div` the division's Path2D in
- * the cloth's space, `comp` its complement's - AUDIT2 GUILD2 G2: even-odd - and `f2` the second colour).
- */
 export function drawDevice(ctx, P, device, inkHex, fieldHex, at, div = null, f2 = null, comp = null) {
   ctx.save();
   ctx.translate(at.x, at.y);
@@ -180,10 +122,9 @@ export function drawDevice(ctx, P, device, inkHex, fieldHex, at, div = null, f2 
     const path = new P(p.d);
     if (p.w) { ctx.strokeStyle = hex; ctx.lineWidth = p.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(path); } else { ctx.fillStyle = hex; ctx.fill(path); }
   };
-  /** `p` painted `hex` inside `part` (the cloth's space, `rule` its fill rule). */
   const inPart = (p, hex, part, rule) => {
     ctx.save();
-    ctx.scale(1 / at.scale, 1 / at.scale);   // back to the cloth's space, where the division's line is
+    ctx.scale(1 / at.scale, 1 / at.scale);
     ctx.translate(-at.x, -at.y);
     ctx.clip(part, rule);
     ctx.translate(at.x, at.y);
@@ -197,27 +138,17 @@ export function drawDevice(ctx, P, device, inkHex, fieldHex, at, div = null, f2 
   ctx.restore();
 }
 
-/**
- * SEAT1a (Seats-Arc 3.4: "An unheld seat's anchors carry the kingdom's plain banner (the crown's metal, no device)"): a
- * PLAIN banner - two colours of the palette and no device (net/townSeatLaw.js seatPlainBanner) - or null. A guild's
- * heraldry always carries a device (heraldryOf); only a seat's plain cloth has none.
- */
 export function plainBannerOf(raw) {
   if (!raw || typeof raw !== 'object' || raw.device !== null) return null;
   return heraldryColourOf(raw.field) && heraldryColourOf(raw.border) ? { field: raw.field, border: raw.border, device: null } : null;
 }
-/** What a banner draws: a guild's heraldry, a seat's plain cloth, or null (the unheld's Ash). */
 const drawnOf = (raw) => heraldryOf(raw) ?? plainBannerOf(raw);
 
-/**
- * THE BANNER AS SVG - for the Guild tab: `heraldry` (heraldryLaw.js's shape; none draws the unheld's plain Ash cloth)
- * at `width` pixels wide, three times as tall. A string: the tab sets it as its picture's markup.
- */
 export function bannerSvg(heraldry, { width = 60 } = {}) {
   const h = drawnOf(heraldry);
   const field = heraldryColourOf(h?.field ?? 'ash')?.hex ?? '#8a8a8a';
   const border = heraldryColourOf(h?.border ?? 'ash')?.hex ?? '#8a8a8a';
-  const ink = heraldryColourOf(heraldryInk(h) ?? 'ash')?.hex ?? border;   // GUILD2c: the device's own colour, else the border's
+  const ink = heraldryColourOf(heraldryInk(h) ?? 'ash')?.hex ?? border;
   const d = BANNER_DEVICE;
   const clip = `hb${h ? (heraldryKey(h) || `${h.field}${h.border}${h.device}`).replace(/[^a-z0-9]/gi, '') : 'none'}`;
   const divD = h?.division ? divisionPath(h.division, BANNER_BOX.w, BANNER_BOX.h) : '';
@@ -231,9 +162,9 @@ export function bannerSvg(heraldry, { width = 60 } = {}) {
 }
 
 /**
- * THE BANNER ON A CANVAS - for the world's cloth (render/bannerPass.js): the same drawing into a 2D context `ctx` of
- * `w` by `3w` pixels, the swallowtail's cut left clear. Path2D reads the path text the SVG does.
- * @param {CanvasRenderingContext2D} ctx @param {any} heraldry @param {number} w
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {any} heraldry
+ * @param {number} w
  */
 export function drawBanner(ctx, heraldry, w) {
   const h = drawnOf(heraldry);
@@ -247,45 +178,33 @@ export function drawBanner(ctx, heraldry, w) {
   ctx.fillStyle = field;
   ctx.fill(cloth);
   if (h) {
-    const ink = heraldryColourOf(heraldryInk(h) ?? h.border)?.hex ?? border;   // GUILD2c: the device's own colour
+    const ink = heraldryColourOf(heraldryInk(h) ?? h.border)?.hex ?? border;
     ctx.save();
     ctx.clip(cloth);
     const divD = h.division ? divisionPath(h.division, BANNER_BOX.w, BANNER_BOX.h) : '';
     const div = divD ? new P(divD) : null;
     const f2 = h.division ? heraldryColourOf(h.field2)?.hex ?? field : null;
-    if (div) { ctx.fillStyle = f2; ctx.fill(div); }   // GUILD2c
+    if (div) { ctx.fillStyle = f2; ctx.fill(div); }
     ctx.strokeStyle = border;
     ctx.lineWidth = BANNER_BORDER_W * 2;
     ctx.stroke(cloth);
     ctx.restore();
-    // AUDIT GUILD2 G11: its holes the field beneath; AUDIT2 G2: each colour in its own part
     drawDevice(ctx, P, h.device, ink, field, BANNER_DEVICE, div, f2, divD ? new P(divisionComplement(divD, BANNER_BOX.w, BANNER_BOX.h)) : null);
   }
   ctx.restore();
 }
 
-/** Every device has its art (a pin holds it). */
 export const DEVICES_DRAWN = HERALDRY_DEVICES.every((d) => Array.isArray(DEVICE_ART[d]) && DEVICE_ART[d].length > 0);
 
-// ─── HERALDRY-SHOWN (2026-10-02, Mac: "lets finish the build work"): THE SWATCH ──────────────────────────────────────
-// Seats-Arc 8.1's small faces - the guild tag's frame, the siege HUD, the Chronicle - draw the heraldry as a SHIELD, not a
-// three-tall banner: the same field, border and device (deviceSvg, the banner's own parts) on a heater shield in a 100 x
-// 104 box, so a row of text keeps its height. ui/heraldrySwatch.js is its one DOM door.
-
-/** The shield in a 100 x 104 box. */
 export const SHIELD_CLOTH = 'M8 4 H92 V46 C92 74 74 92 50 102 C26 92 8 74 8 46 Z';
-/** The shield's border, drawn inside its edge as the banner's is. */
 export const SHIELD_BORDER_W = 10;
-/** Where the device stands on the shield. */
 export const SHIELD_DEVICE = Object.freeze({ x: 22, y: 16, scale: 0.56 });
 
-/** A GUILD'S HERALDRY AS A SHIELD, an SVG string at `size` pixels wide - or '' for none (a swatch is a guild's: a seat's
- *  plain cloth has no device to bear). */
 export function shieldSvg(heraldry, { size = 16 } = {}) {
   const h = heraldryOf(heraldry);
   if (!h) return '';
   const field = heraldryColourOf(h.field)?.hex, border = heraldryColourOf(h.border)?.hex;
-  const ink = heraldryColourOf(heraldryInk(h))?.hex ?? border;   // GUILD2c
+  const ink = heraldryColourOf(heraldryInk(h))?.hex ?? border;
   const d = SHIELD_DEVICE;
   const clip = `hs${heraldryKey(h).replace(/[^a-z0-9]/gi, '')}`;
   const divD = h.division ? divisionPath(h.division, SHIELD_BOX.w, SHIELD_BOX.h) : '';
@@ -300,20 +219,18 @@ export function shieldSvg(heraldry, { size = 16 } = {}) {
 }
 
 /**
- * AUDIT HERALDRY H4: THE SHIELD ON A CANVAS - the Overworld's name face (ui/travel/travelViewHud.js badgeSprite) draws on a
- * canvas, not the DOM: shieldSvg's drawing into `ctx` at (`x`, `y`), `size` pixels wide - the field (GUILD2c: a divided
- * one's second part in `field2`), the border inside the edge, the device in its own colour (the border's unless `charge`
- * names one) on the field, its holes the field beneath in each part, the dark edge. Drawn once into a kept sprite, never
- * a frame (AUDIT2 GUILD2 G5: it said the border's colour alone, on a plain field).
- * Whether it drew one (none for no heraldry, or no Path2D).
- * @param {CanvasRenderingContext2D} ctx @param {any} heraldry @param {number} x @param {number} y @param {number} size
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {any} heraldry
+ * @param {number} x
+ * @param {number} y
+ * @param {number} size
  */
 export function drawShield(ctx, heraldry, x, y, size) {
   const h = heraldryOf(heraldry);
   const P = globalThis.Path2D;
   if (!h || typeof P !== 'function') return false;
   const field = heraldryColourOf(h.field)?.hex ?? '', border = heraldryColourOf(h.border)?.hex ?? '';
-  const inkHex = heraldryColourOf(heraldryInk(h))?.hex ?? border;   // GUILD2c
+  const inkHex = heraldryColourOf(heraldryInk(h))?.hex ?? border;
   const shield = new P(SHIELD_CLOTH);
   ctx.save();
   ctx.translate(x, y);
@@ -325,13 +242,11 @@ export function drawShield(ctx, heraldry, x, y, size) {
   const divD = h.division ? divisionPath(h.division, SHIELD_BOX.w, SHIELD_BOX.h) : '';
   const div = divD ? new P(divD) : null;
   const f2 = h.division ? heraldryColourOf(h.field2)?.hex ?? field : null;
-  if (div) { ctx.fillStyle = f2; ctx.fill(div); }   // GUILD2c
+  if (div) { ctx.fillStyle = f2; ctx.fill(div); }
   ctx.strokeStyle = border;
   ctx.lineWidth = SHIELD_BORDER_W * 2;
   ctx.stroke(shield);
   ctx.restore();
-  // a hole in the field's colour (AUDIT GUILD2 G11: both of a divided one's, AUDIT2 G2: each in its own part), the device
-  // in its own (the border's by default)
   drawDevice(ctx, P, h.device, inkHex, field, SHIELD_DEVICE, div, f2, divD ? new P(divisionComplement(divD, SHIELD_BOX.w, SHIELD_BOX.h)) : null);
   ctx.strokeStyle = 'rgba(0,0,0,0.6)';
   ctx.lineWidth = 3;

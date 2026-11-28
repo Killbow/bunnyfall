@@ -31,8 +31,12 @@ invariants:
   - "QuestResourceBehaviour.doClick ignores destroyed components, shelved quests and ended quests, then broadcasts to Individual-faction NPCs (resourceBehaviour.js:229)."
   - "Place p1 === 50000 binds MantellanCrux and throws if it has no spawn marker (place.js:966-976)."
   - "isInLocationRect pads the rect by WORLD_MAP_RMB_DIM (4096) (streamingWorld.js:94-98)."
+  - "The message ring is not saved: `getSaveData` carries notes, finished quests, and hidden ids, and neither `clear` nor `restoreSaveData` touches the messages."
+  - "`pruneHiddenQuests` drops hidden ids of quests no longer running, because quest uids are reused after a load and a stale saved id would start a new quest hidden."
+  - "When the ending quest has a uid, addFinishedQuest removes that id from the hidden list before filing, so a finished quest appears in the archive and no stale hidden id remains."
 traps:
   - "Click reach comes from activate.js (DEFAULT_ACTIVATION_DISTANCE 128, STATIC_NPC_ACTIVATION_DISTANCE 256, each times GLOBAL_SCALE), not from resourceBehaviour.js."
+  - "`addFinishedQuest` files the current message a second time as a headerless entry once an entry passes the line cap, and the final unguarded push can land an empty entry."
 dfu:
   - "Assets/Scripts/Game/Questing/Components/QuestResourceBehaviour.cs"
   - "Assets/Scripts/Game/Player/PlayerNotebook.cs"

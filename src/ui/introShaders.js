@@ -1,10 +1,3 @@
-// INTRO4 (bible/10-UI/UI-Arc.md INTRO4) - THE FILM'S SHADERS. One morning over the Imperial City and the continent: an
-// analytic sky (the dawn, the stars, Masser and Secunda), height fog and the lake's mist, a sun with its shadow, and a
-// grade - all of it the port's own, no picture of anyone's. Positions reach the vertex stage in metres in the city's
-// frame (x east, y up, z south) and leave it camera-relative, so the continent's millions of metres keep their precision.
-// Colours are written display-ready (tonemapped, gamma'd); the alpha of the scene's buffer is the open sky, which the
-// post pass reads for the sun's rays.
-
 export const COMMON = `
 precision highp float;
 precision highp int;
@@ -70,7 +63,6 @@ vec3 shade(vec3 albedo, vec3 n, float ao, float lit){
 }
 `;
 
-/** The shadow map's lookup, for the city's passes. */
 export const SHADOW = `
 uniform highp sampler2DShadow uShadow;
 uniform mat4 uShadowVP;
@@ -135,7 +127,6 @@ void main(){
   o = vec4(display(c), 1.0);
 }`;
 
-/** The continent: one grid over the field, heights from its alpha, lit and hazed; the borders inked at the end. */
 export const CONTINENT_VERTEX = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aUv;
@@ -218,7 +209,6 @@ void main(){
   o = vec4(display(aerial(c, vW)), 0.0);
 }`;
 
-/** A wide plane under the camera: the sea, at the continent's scale. */
 export const PLANE_VERTEX = `#version 300 es
 precision highp float;
 uniform mat4 uVP; uniform vec3 uEye; uniform float uAltitude; uniform float uHalfSize;
@@ -253,9 +243,6 @@ void main(){
   o = vec4(display(aerial(c, vW)), 0.0);
 }`;
 
-/** The city's ground and its lake: a grid dense at the middle and wide at the rim (introLandscape.js groundGrid), its
- *  land the city's own tiles (introCity.js buildIntroGround), past them the shore's meadows and woods, the lake a
- *  mirror of the sky that catches the Tower. */
 export const GROUND_VERTEX = `#version 300 es
 ${COMMON}
 layout(location = 0) in vec2 aXZ;
@@ -357,7 +344,6 @@ void main(){
   o = vec4(display(aerial(c, vW)) * rim, rim);
 }`;
 
-/** The landmarks: one mesh, each vertex its material (CAPITAL_ART's record), painted here by hand. */
 export const LANDMARK_VERTEX = `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNormal; layout(location = 2) in vec2 aUv; layout(location = 3) in float aMat;
@@ -416,7 +402,6 @@ void main(){
   o = vec4(display(aerial(c, vW)), 0.0);
 }`;
 
-/** The houses: a box and a roof per instance (introCity.js BUILDING_FLOATS), stood on their cells; windows lit before dawn. */
 export const HOUSE_VERTEX = `#version 300 es
 precision highp float;
 precision highp int;
@@ -484,7 +469,6 @@ void main(){
   o = vec4(display(aerial(c, vW)), 0.0);
 }`;
 
-/** The trees: a crown on a trunk, per instance (introCity.js TREE_FLOATS). */
 export const TREE_VERTEX = `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 iT;
@@ -514,7 +498,6 @@ void main(){
   o = vec4(display(aerial(c, vW)), 0.0);
 }`;
 
-/** The birds: a wheeling flock round the Tower's crown, each two wings beating (all of it in the vertex stage). */
 export const BIRD_VERTEX = `#version 300 es
 precision highp float;
 uniform mat4 uVP; uniform vec3 uEye; uniform float uTime;
@@ -541,7 +524,6 @@ ${COMMON}
 in vec3 vW; out vec4 o;
 void main(){ o = vec4(display(aerial(vec3(0.012, 0.011, 0.01) + uSkyAmb * 0.05, vW)), 0.0); }`;
 
-/** The cloud deck the ascent climbs through - three sheets, lit gold on their tops, grey under. */
 export const DECK_FRAGMENT = `#version 300 es
 ${COMMON}
 uniform float uCover;
@@ -558,8 +540,6 @@ void main(){
   o = vec4(display(aerial(c, vW)) * a, a);
 }`;
 
-/** The frame's last pass: the scene, its bloom off its own mips, the sun's rays through the open sky, a grade and a
- *  grain. */
 export const POST_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uScene; uniform vec2 uRes; uniform vec2 uSunUv; uniform float uSunVis; uniform vec3 uRayCol;
@@ -595,7 +575,6 @@ void main(){
   o = vec4(c, 1.0);
 }`;
 
-/** The shadow map's own pass: depth alone, from the sun. */
 export const DEPTH_FRAGMENT = `#version 300 es
 precision mediump float;
 out vec4 o;

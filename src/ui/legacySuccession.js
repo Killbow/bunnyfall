@@ -1,25 +1,9 @@
 // @ts-check
-// LEGACY3 (2026-10-05, bible/06-Systems/Legacy-Arc.md sections 6 and 11): THE SUCCESSION - who carries the line on.
-//
-// Project Legacy's death said one of two lines in a message box ("You died. Your descendant will take your place." /
-// "You died without a descendant") and chose for the player: a random new child, every time. The port asks: at a
-// final death (a Bloodline's, an Enduring elder's last, a passing of the mantle) the window names the fallen and
-// offers EVERY living member of the blood - played before or not - and, when the heir answer allows, a newborn heir of
-// the fallen. A line with nobody left ends, and the window says so.
-//
-// The same window answers a DEAD LOAD: a Bloodline member's older save loaded after their death is the past, and the
-// window offers the line's living instead. LEGACY-HOME: and it is where the one played MEETS one of the line in the
-// world (ui/legacy/legacyDoor.js createKinOverlay) - the member's card, their greeting, Play as, Talk, Goodbye.
-//
-// THE HOUSE'S SHAPE (the Bounty board's, ui/bounty/bountyWindow.js): a lazy chunk the door (ui/legacy/legacyDoor.js) mounts in its
-// own host - `mountSuccession(host, deps)` answers `{ repaint, unmount }`. It wears the Enhanced Plus stone and brass on
-// either skin (its own sheet, the kit's rules cut to its selectors, when the skin is classic). There is no back key:
-// a death has to be answered.
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { frameCss } from './enhancedFrame.js';
 import { isEnhancedPlus } from './uiSkin.js';
 import { scopeRules } from './brokerWindow.js';
-import { facePose } from '../systems/legacy/facePose.js';   // AUDIT LEGACY III P17: a person's portrait, asked one way
+import { facePose } from '../systems/legacy/facePose.js';
 
 export const SUCCESSION_STYLE_ID = 'legacy-succession-css';
 export const SUCCESSION_CSS = `
@@ -46,7 +30,6 @@ function injectSkin(doc = document) {
   if (doc.getElementById?.(SUCCESSION_STYLE_ID)) return;
   const st = doc.createElement('style');
   st.id = SUCCESSION_STYLE_ID;
-  // Enhanced Plus wears the kit's rules already (FRAME_ROLES names .lgs-*); the classic skins take them cut to ours
   st.textContent = isEnhancedPlus() ? SUCCESSION_CSS : kitCss();
   (doc.head ?? doc.body).append(st);
 }
@@ -70,7 +53,7 @@ function face(faces, who) {
   const glyph = el('span', null, who?.gender === 'female' ? '♀' : '♂');
   box.append(glyph);
   if (faces && who) {
-    faces(facePose(who)).then((img) => {   // AUDIT LEGACY III P17: a spouse met wears the face the tree shows them with
+    faces(facePose(who)).then((img) => {
       if (!img?.width || img.colors?.byteLength !== img.width * img.height * 4) return;
       const cv = /** @type {HTMLCanvasElement} */ (el('canvas'));
       const ctx = cv.getContext?.('2d');
@@ -79,7 +62,7 @@ function face(faces, who) {
       const d = ctx.createImageData(img.width, img.height);
       d.data.set(new Uint8ClampedArray(img.colors.buffer, img.colors.byteOffset, img.colors.byteLength));
       ctx.putImageData(d, 0, 0);
-      if (img.scale > 0) Object.assign(cv.style, { width: `${img.width / img.scale}px`, height: `${img.height / img.scale}px`, imageRendering: 'auto' });   // PORTRAIT3D: a Morrowind head, at the record's size
+      if (img.scale > 0) Object.assign(cv.style, { width: `${img.width / img.scale}px`, height: `${img.height / img.scale}px`, imageRendering: 'auto' });
       glyph.remove();
       box.append(cv);
     }).catch(() => {});
@@ -89,13 +72,7 @@ function face(faces, who) {
 
 /**
  * @param {HTMLElement} host
- * @param {{ title:string, lines:string[], choices:Array<{ key:string, name:string, sub:string, who:any, act:string, why?:string|null, confirm?:string }>,
- *   faces?:any, choose:(key:string) => {ok:boolean, why?:string}, end?:{ label:string, ask:string, act:() => void }|null,
- *   acts?:Array<{ key:string, label:string, act:() => void }>, lit?:string }} deps - LEGACY-HOME: `acts` the window's other
- *   buttons (the kin met in the world: Talk, Goodbye), each closing it; a choice's `why` says beforehand why it is refused
- *   (the reason under the card - AUDIT LEGACY II U14: its button stays in the walk, `aria-disabled` and described by it,
- *   so a keyboard hears why); `confirm` - AUDIT LEGACY II U2: the choice is asked twice, the second press saying this;
- *   `lit` the button lit first (a class: `lgs-act-talk`), else the first open choice
+ * @param {{ title:string, lines:string[], choices:Array<{ key:string, name:string, sub:string, who:any, act:string, why?:string|null, confirm?:string }>, faces?:any, choose:(key:string) => {ok:boolean, why?:string}, end?:{ label:string, ask:string, act:() => void }|null, acts?:Array<{ key:string, label:string, act:() => void }>, lit?:string }} deps
  */
 export function mountSuccession(host, deps) {
   injectEnhancedStyle();
@@ -103,7 +80,7 @@ export function mountSuccession(host, deps) {
   injectSkin();
   const shell = el('div', 'lgs-shell');
   shell.setAttribute('role', 'dialog');
-  shell.setAttribute('aria-modal', 'true');   // AUDIT LEGACY U10
+  shell.setAttribute('aria-modal', 'true');
   shell.setAttribute('aria-label', deps.title);
   const win = el('div', 'lgs-win');
   shell.append(win);
@@ -111,9 +88,7 @@ export function mountSuccession(host, deps) {
   let busy = false;
   let why = null;
   let endArmed = false;
-  let armed = null;   // the choice asked once (AUDIT LEGACY II U2)
-  // AUDIT LEGACY II U1: a HELD key presses nothing - the browser clicks a focused button at every repeat of Enter or
-  // Space, and an arm-then-confirm act (the line's end) armed and confirmed on one held press
+  let armed = null;
   win.addEventListener?.('keydown', (e) => {
     if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); }
   }, true);
@@ -166,8 +141,6 @@ export function mountSuccession(host, deps) {
       acts.append(b);
       win.append(acts);
     }
-    // AUDIT LEGACY U3: the lit button kept across a redraw (the same act's button again), else the first heir - or, with
-    // no one to choose, the line's end: a window with nothing lit left a keyboard player no press at all
     const lit = focusKey ?? deps.lit ?? null;
     setTimeout(() => /** @type {HTMLElement|null} */ ((lit && win.querySelector?.(`.${lit}`)) || win.querySelector?.('.lgs-go:not([disabled]):not([aria-disabled="true"])') || win.querySelector?.('.lgs-act') || win.querySelector?.('.lgs-end'))?.focus?.(), 0);
   };

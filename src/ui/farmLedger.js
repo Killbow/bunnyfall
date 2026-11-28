@@ -1,12 +1,7 @@
-// BUNNYFALL FARM EXPANSION (2026-11-20, a player: "the ledger is annoying to click through multiple times just to cycle through the
-// various things it can show you, I think it would be better if it just popped up a ui that gave a sort of overview of the farm"):
-// THE ESTATE LEDGER, OPENED AT ONCE - one read-only page over the world, styled as the farming HUD is (classic or enhanced). It
-// shows a model the farm's acts build (scenes/farm/farmsteadActs.js overview) and has NO controls but a close: the farm is still
-// worked by clicking things on it, never from this page. Esc, the Close button or a click on the ground closes it.
 import { t } from './textManager.js';
 
 /**
- * @param {HTMLElement} host the farming HUD's root
+ * @param {HTMLElement} host
  * @returns {{ readonly open: boolean, show: (model: any) => void, update: (model: any) => void, hide: () => void, dispose: () => void }}
  */
 export function createFarmLedger(host) {
@@ -48,7 +43,6 @@ export function createFarmLedger(host) {
   return {
     get open() { return !box.hidden; },
     show(model) { render(model); box.hidden = false; },
-    /** Refreshed while open (the garden may change under it). */
     update(model) { if (!box.hidden) render(model); },
     hide() { box.hidden = true; },
     dispose() { box.remove(); },

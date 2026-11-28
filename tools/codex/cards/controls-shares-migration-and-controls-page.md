@@ -12,6 +12,7 @@ files:
   - "src/ui/input.js"
   - "src/main.js"
   - src/ui/controlsWindow.js
+  - src/mods/modSettings.js
 routes: []
 tables: []
 replacesBible:
@@ -25,6 +26,12 @@ invariants:
   - "migrateKeyBinds returns { moved, kept, lost }; main.js routes keybindCarryNotes(report) lines to notify.hudTextWhenShown for 12 s."
   - "One owner per key by default; shareBinding adds a player-chosen second action ('Use for both', SHARE_KEY_LABEL); the replace prompt reads '<key> is used by <who>. Give it to <action> instead?'."
   - "`getDuplicates` records every combo's modifier before the plain pass and sorts combos first, as Daggerfall Unity's order-by selector does, so a later bare bind of that modifier reads as a duplicate. Unbound (`null`) is skipped."
+  - "`setBinding` must first remove the code from the other dict, then clear the action's old code in this dict, then bind. Reordering leaves a code or an action bound twice."
+  - "The keybind carry report is delivered once, by whichever of bindings() or setKeybindNoticeSink runs second, because src/ui/input.js cannot reach the HUD notifier and src/main.js hands the sink in."
+  - "The FollowPaths key migration reads the stored Travel Options value as an index into its six options; an index past the last option takes the custom key from RoadsIntegration.FollowPathsCustomKeyBind (src/mods/modSettings.js)."
+  - "serializeKeyBinds writes sharedActionKeyBinds and sharedSecondaryActionKeyBinds only when a share exists, so a store without shares serializes without those keys."
+  - "loadKeyBinds restores a removedSecondaryActions mark only for an action that holds no secondary binding, so a file that lists a secondary-bound action as removed is read as the binding."
+  - "loadOrCreateBindings saves the store right after migrating a file older than KEYBINDS_VERSION, so the carry of old mod keys and the player's notice run once."
 traps:
   - "Carrying mod legacy keys before the autofill let saved values steal E/G from the new defaults (AUDIT KB1 F1-F3)."
   - "The Enhanced Controls page stages edits; nothing saves until Confirm, and leaving discards. Rows show UNSAVED_ROW 'Not saved yet. Press Confirm.' with an unsavedEdits count."
@@ -32,6 +39,7 @@ traps:
   - "The clear-binding handler calls `preventDefault` before its armed-capture guard, so a refused right-click does not open the browser context menu over an armed pane."
   - "`checkDuplicates` with `{ yield }` stages a yielded action's key to `null` in both dicts when it clashes with a different key held by an action the window can draw. Both classic controls windows pass `PORT_ACTIONS`, because the classic art has no free rect for the port's `SocialInteract` row, so only the enhanced pane can rebind it."
   - "A mouse press while the classic capture is armed binds that button. The DOM orders buttons left, middle, right while Unity orders left, right, middle, so `mouseCode` reads the one `MOUSE_CODES` table in `src/ui/input.js`. The classic grid cannot enter a modifier plus button combo because it receives no modifier flags."
+  - "A full `resetDefaults` clears the primary dict but not the secondary dict, so a secondary binding on a non-default code survives the reset. This matches Daggerfall Unity."
 dfu:
   - "Assets/Scripts/Game/LevitateMotor.cs"
 tags:

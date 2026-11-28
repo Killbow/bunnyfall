@@ -11,6 +11,8 @@ files:
   - src/ui/automapWindow.js
   - src/ui/automapDoor.js
   - src/world/dungeonLayout.js
+  - src/ui/inkDungeonGL.js
+  - src/ui/inkDungeonSolid.js
 routes: []
 tables: []
 replacesBible:
@@ -26,11 +28,16 @@ invariants:
   - "A ramp is walked and drawn but votes for nothing; its triangles split to the nearest storey (surfaceY), so it lands on both."
   - "Facing guard skips triangles unless `len > 0` so `NaN` vertices are rejected."
   - "Per-level frames are cached in a `WeakMap` keyed on the reveal index `rows` array, built once per level (`src/ui/automapSheet.js`)."
+  - "`rowMesh` stores each face's wound normal, computed from the placed positions, and the ink fragment shader discards a face whose normal points away from `uEye`. File normals are not used."
+  - "`paintFloorStripParty` draws on the overlay in `src/ui/automapSheet.js`, not the cached layer, because party members change storeys while the plan under them does not."
 traps:
   - "Never key the frame cache on the model wrapper; it changes every frame."
   - "Do not let ramp triangles vote: every dungeon has ramps and stairs, and they would mint false storeys."
   - "While a portal jump or note box locks out input, a pointer release must still reach the chrome to clear its hold flags, or the drag that started the jump stays held and the map spins."
   - "`_updateHoverConnection` creates the hover connection only when none exists, so moving from one portal straight onto another keeps the first connection, as Daggerfall Unity does; do not recompute it per frame."
+  - "The walked-floor wash is built as rectangles in one path and filled once, because separate translucent `fillRect` calls show seams between neighboring cells."
+  - "`dungeonInkFor` returns the page's one shared dungeon ink, and the automap sheet draws through it. Creating an ink per sheet with `createDungeonInk` would allocate a WebGL2 context, framebuffers, and textures on each map open."
+  - "poly in src/ui/inkDungeonSolid.js closes each shape with a line back to its start, not closePath, because in Chrome closePath on one batched path of thousands of sub-paths is slow."
 dfu: []
 tags:
   - automap

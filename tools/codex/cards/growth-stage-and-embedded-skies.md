@@ -12,6 +12,7 @@ files:
   - src/ui/skyWindow.js
   - src/ui/enhancedLevelUp.js
   - src/ui/enhancedMenu.js
+  - src/ui/enhancedOverlays.js
 routes: []
 tables: []
 replacesBible:
@@ -30,6 +31,8 @@ traps:
   - "Leaving a face with unaccepted star selections prompts once (`stageAsks`); a second action discards the pending picks, and if the face was detached, `stageAsks` reopens it full-screen so the confirmation banner is visible."
   - "Full-screen mode moves the stage host into `.gr-fullbox` on `document.body` and traps focus via `keepFocus`; on viewports `660` px wide or narrower, stage pages always render a full-screen launch door instead of an inline canvas."
   - "The pause key handler is a capture listener that runs before the Controls pane, so it must return early while a rebind, mod key capture, or other key-owning window is open, or it eats the bound key."
+  - "overlayClose registers itself again when it asks first and stays open, because the overlay stack pops the entry before calling close."
+  - "fit calls the face's resize in requestAnimationFrame (directly when it is missing), after the browser lays the host out, and passes refit true only on the first nonzero host width."
 dfu: []
 tags:
   - growth

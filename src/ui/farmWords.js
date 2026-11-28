@@ -1,5 +1,3 @@
-// BUNNYFALL FARM EXPANSION: the farm's words - the improvements' names and effects, said by the fixtures that show them
-// (docs/FARM-EXPANSION.md section 3.6). Kept from the old Progress & orders sidebar, which the farm itself replaced.
 import { t } from './textManager.js';
 
 export const farmUpgradeName = (key, tier) => ({

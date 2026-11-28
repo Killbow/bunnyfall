@@ -1,9 +1,6 @@
-// Lets go of every held key and mouse button when the window loses focus or the page is hidden. The browser sends no
-// key-up or mouse-up for a press released elsewhere, so walking or a swing would carry on.
 import { MOUSE_CODES, isSwingButton, swingKeyHeld } from './input.js';
 
 /**
- * Clears the hold before the release, so the release fires nothing.
  * @param {{ playerWeapon: { cancelHold: () => void }, attackInput: (dx: number, dy: number, held: boolean) => void }} rig
  * @param {{ cancelAim: () => void } | null | undefined} guns
  */
@@ -23,7 +20,6 @@ function swingInputHeld(keys) {
 }
 
 /**
- * Puts down a held swing or drawn bow on each rig given, and the ship's aimed guns, when a swing button or key is held.
  * @param {Set<string>} keys
  * @param {Array<Parameters<typeof cancelHeldSwing>[0] | null | undefined>} rigs
  * @param {{ cancelAim: () => void } | null | undefined} guns
@@ -35,8 +31,6 @@ export function cancelHeldAttacks(keys, rigs, guns) {
 }
 
 /**
- * Runs `cancel` while the keys still read held. Then each held key gets a key-up and each held button a mouse-up, so
- * every listener lets go as on a real release.
  * @param {Window} win
  * @param {Set<string>} keys
  * @param {() => void} cancel

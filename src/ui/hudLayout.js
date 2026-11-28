@@ -1,95 +1,48 @@
-// HUD-MOVE (2026-10-01, Mac: "for the enhanced plus UI can you make chat, hp mana stamina bar segment and all the
-// element moveable and add a reset UI and lock UI in the settings (lock should be on by default)? Also make the
-// additional uis on the overworld movable too.") - THE MOVABLE HUD.
-//
-// ONE SEAM, NO HOST EDITS. Every piece is found by its selector, so the modules that build them (enhancedHud,
-// chatPanel, questTracker, partyPanel, travelViewHud, enhancedTravelControl...) learn nothing: a piece built late or
-// rebuilt after a scene change is picked up on the next sweep. A piece is moved by the CSS `translate` property,
-// which composes with whatever `transform` its sheet already gives it (centring, the HUD scale), so the sheet's own
-// placement is untouched and a reset is simply "no translate". The rule is written against the piece's own
-// selector, so a node carried out of its place (the hotbar under a window, the travel bar docked into the Overworld
-// block) is not dragged along with an offset that was meant for somewhere else.
-//
-// DATA ATTRIBUTES, NOT CLASSES: several hosts rewrite `className` whole (the quest tracker, the party cards), which
-// would strip a class; an attribute survives.
-//
-// LOCKED (the default, uiPrefs.hudLocked) nothing here takes the pointer and the HUD is as it always was. UNLOCKED,
-// every visible piece is outlined and takes the pointer; a drag moves it, a double-click puts it back, and a banner
-// at the top says how to free the mouse and offers Lock and Reset.
 import { getPref, setPref } from './uiPrefs.js';
-import { isEnhanced } from './uiSkin.js';   // ENHANCED PLUS ONLY: no other UI is customisable
-import { seatHudPlacer } from './hudPlacer.js';   // MOVED-NOTICE: a piece's builder places it at once, through the leaf
-import { t } from './textManager.js';   // L10N4: a piece's name in the player's language, read as it is read (HUD-SADDLE's the first)
+import { isEnhanced } from './uiSkin.js';
+import { seatHudPlacer } from './hudPlacer.js';
+import { t } from './textManager.js';
 
 
 export const HUD_LOCK_PREF = 'hudLocked';
 export const HUD_LAYOUT_PREF = 'hudLayout';
 export const HUD_BARS_SPLIT_PREF = 'hudBarsSplit';
 export const HUD_SNAP_PREF = 'hudSnap';
-/** How near (screen px) an edge or centre must come to another's to catch on it. */
 export const SNAP_PX = 8;
 
-/** The pieces, in the order the banner would name them. `sel` must match only while the piece stands in its place. */
 export const HUD_PIECES = Object.freeze([
-  // the gameplay HUD
-  // TURN1 (Dudey: "let the players rotate the compass with alt + u"): `turn` - the piece can be turned over in the editor
-  // (its own press, beside the X); a dress that draws a compass with a top and a bottom (Bunnyfall Grimoire's, hung from the
-  // screen's top) stands it up again when it is turned. The flag rides the piece's layout and Reset clears it
   { id: 'compass', sel: '.hud .hud-compass', name: 'Compass', len: true, turn: true },
-  // AUDIT C&C S3: the temperature plate stands INSIDE another piece in the page but is its own piece, as the status
-  // widget is the quick block's - the outer piece's move and size undone on it, its own X. UI-CALM (2026-10-14): it stands
-  // in the bottom-left corner now, the quick block's caption (ui/enhanced/enhancedHud.js), so the quick block is its outer piece
   { id: 'temp', sel: '.hud .hud-temp', name: 'Temperature', inside: 'quick' },
-  // `dummy`: hidden until there is something to show (no foe targeted) - while unlocked it stands as a preview to move
   { id: 'foe', sel: '.hud .hud-foe', name: 'Target bar', dummy: true, len: true },
   { id: 'hotbar', sel: '.hud .hb', name: 'Hotbar' },
   { id: 'breath', sel: '.hud .hud-breath', name: 'Breath bar', len: true, dummy: true },
-  // the three bars move as ONE piece, or (hudBarsSplit) each on its own - `edit` says in which mode a piece takes a
-  // drag; its offset always stands, so bars moved apart keep their places when they are joined again
   { id: 'vitals', sel: '.hud .hud-bars', name: 'Health, magicka and fatigue', edit: 'joined', len: '--hml-g' },
   { id: 'magicka', sel: '.hud .hud-bars .hud-magicka', name: 'Magicka bar', edit: 'split', len: '--hml-b' },
   { id: 'health', sel: '.hud .hud-bars .hud-health', name: 'Health bar', edit: 'split', len: '--hml-b' },
   { id: 'fatigue', sel: '.hud .hud-bars .hud-fatigue', name: 'Fatigue bar', edit: 'split', len: '--hml-b' },
   { id: 'renown', sel: '.hud .hud-renown', name: 'Renown bar', len: true, dummy: true },
-  // SKILL-READY / FIRM-STARS (Dudey: "should also be movable with alt + u"): the two tiles beside the Renown bar
-  // (ui/hud/hudAdvance.js) - each its own piece, standing in the bar's row, so they ride it until moved on their own
   { id: 'skillsReady', sel: '.hud .hud-adv-skill', get name() { return t('menu.hud.piece.skillsReady', 'Skills ready'); }, dummy: true },
   { id: 'starsUnspent', sel: '.hud .hud-adv-firm', get name() { return t('menu.hud.piece.starsUnspent', 'Firmament stars'); }, dummy: true },
   { id: 'quick', sel: '.hud .hud-quick', name: 'Quick slots' },
-  // `inside`: the status widget stands INSIDE the quick-slot block in the page, but is its own piece - the block's move
-  // and size are undone on it (paintInside), so moving the quick slots leaves the buffs where they are
   { id: 'status', sel: '.hud .hud-stat', name: 'Buffs, debuffs, hunger & thirst', dummy: true, inside: 'quick' },
   { id: 'chat', sel: '.dfchat', name: 'Chat' },
   { id: 'tracker', sel: '.qtrack', name: 'Quest tracker', dummy: true, ghost: 'tracker' },
   { id: 'party', sel: '.dfparty', name: 'Party', dummy: true, ghost: 'party' },
   { id: 'notices', sel: '.notice-stack', name: 'Notifications', dummy: true, ghost: 'notices' },
-  { id: 'boss', sel: '.wb-boss-bar', name: 'Boss bar', dummy: true, ghost: 'boss', len: true },   // HUD-LEN: and its length
-  { id: 'revenant', sel: '.rvncard-stack', name: 'Revenant taunts', dummy: true, ghost: 'revenant' },   // REVENANT-CARD
-  { id: 'loot', sel: '.lootbanner-stack', name: 'Loot banners', dummy: true, ghost: 'loot' },   // LOOT-BANNER
-  // EVENTS1 (bible/10-UI/Event-Board.md): the event board, its news at its head - one piece; built when there is first an
-  // event to show, a preview until then
+  { id: 'boss', sel: '.wb-boss-bar', name: 'Boss bar', dummy: true, ghost: 'boss', len: true },
+  { id: 'revenant', sel: '.rvncard-stack', name: 'Revenant taunts', dummy: true, ghost: 'revenant' },
+  { id: 'loot', sel: '.lootbanner-stack', name: 'Loot banners', dummy: true, ghost: 'loot' },
   { id: 'events', sel: '.evhud', get name() { return t('menu.hud.piece.events', 'Event board'); }, dummy: true, ghost: 'events' },
-  // HUD-SADDLE (FIELD BUGS 2026-10-14, Discord: "Riding Window is not able to be edited in the HUD Editor (Alt+U)"): the
-  // saddle panel's bar (ui/enhanced/enhancedSaddle.js) - its layer is the whole screen, so the piece is the bar inside it; a
-  // preview while nobody rides (its stand-in is that layer, the bar inside it the piece - ghostOf). No `dummy`: the
-  // panel is built only when there is a ride to show, and a window over the HUD covers it as it covers the HUD
   { id: 'saddle', sel: '.saddlepanel .saddlepanel-bar', get name() { return t('menu.hud.piece.saddle', 'Riding panel'); }, ghost: 'saddle' },
-  // HUD-HELM (2026-10-15, Mac: "Yes, same branch"): the helm panel's bar (ui/enhanced/enhancedHelm.js), the saddle's twin - its
-  // layer the whole screen, the piece the bar inside it, a preview while nobody is at a helm; the sea's target card
-  // stands under the bar wherever it is moved (ui/naval/navalHud.js drawNavalHud's `under`)
   { id: 'helm', sel: '.helmpanel .helmpanel-bar', get name() { return t('menu.hud.piece.helm', 'Helm panel'); }, ghost: 'helm' },
   { id: 'fps', sel: '#fps-counter', name: 'FPS counter' },
-  // BUNNYFALL (2026-11-06, the owner: "add the same options for the new notices of the realm button and tutorial
-  // button"): the Notices of the Realm tab (ui/worldEventsBoard.js) and the tips' ? (ui/tutorialPopup.js), each fixed at
-  // the screen's right edge; the ? stands only while tips wait, a preview until then
   { id: 'noticesTab', sel: '#bf-events-tab', get name() { return t('menu.hud.piece.noticesTab', 'Notices of the Realm button'); } },
-  { id: 'staffTab', sel: '#bf-staff-tab', get name() { return t('menu.hud.piece.staffTab', 'Staff panel button'); } },   // BUNNYFALL: staff only (ui/staffDock.js)
+  { id: 'staffTab', sel: '#bf-staff-tab', get name() { return t('menu.hud.piece.staffTab', 'Staff panel button'); } },
   { id: 'tipsAsk', sel: '#bf-tutorial-ask', get name() { return t('menu.hud.piece.tipsAsk', 'Tips button (?)'); }, dummy: true },
   { id: 'midtext', sel: '#enhanced-midtext, .hudmid[data-hm-ghost="midtext"]', name: 'Screen messages', dummy: true, ghost: 'midtext' },
   { id: 'netstatus', sel: '#enhanced-netstatus, .hudstatus[data-hm-ghost="netstatus"]', name: 'Online status', dummy: true, ghost: 'netstatus' },
-  // the Overworld
   { id: 'overworld', sel: '#travel-view .tview-bar', name: 'Overworld panel' },
-  { id: 'overworldFilters', sel: '#travel-view .tview-side', name: 'Overworld filters' },   // FILTERS-LEFT
+  { id: 'overworldFilters', sel: '#travel-view .tview-side', name: 'Overworld filters' },
   { id: 'travel', sel: '#enhanced-travel .travelpanel-bar', name: 'Travel controls' },
   { id: 'junction', sel: '.travelpanel-junction', name: 'Junction map' },
 ].map(Object.freeze));
@@ -98,17 +51,11 @@ const STYLE_ID = 'hud-layout-style';
 const BANNER_ID = 'hud-layout-banner';
 const HANDLES_ID = 'hud-layout-handles';
 const SWEEP_MS = 250;
-/** How much of a piece must stay on screen (px). */
 const KEEP_PX = 32;
 
 export const hudLocked = () => getPref(HUD_LOCK_PREF) !== false;
-/** ENHANCED PLUS ONLY (Mac: "what does happen when u press alt + u or activate unlock mode in other uis outside of
- *  enhanced plus, those shouldn't be customizable"): under Classic or GrimoireUI the editor never opens, Alt+U does
- *  nothing (the key passes on as it was), and no saved place, size or length is put on anything - the other UIs stand
- *  exactly as their sheets have them. The layout is kept for when Enhanced Plus is chosen again. */
 const customisable = () => { try { return isEnhanced(); } catch { return false; } };
 const locked = () => !customisable() || hudLocked();
-/** Whether the HUD is being arranged now (its editor up: unlocked where it can be). */
 export const hudArranging = () => !locked();
 export const hudBarsSplit = () => getPref(HUD_BARS_SPLIT_PREF) === true;
 export const hudSnap = () => getPref(HUD_SNAP_PREF) !== false;
@@ -118,8 +65,7 @@ function readLayout() {
   const v = getPref(HUD_LAYOUT_PREF);
   return v && typeof v === 'object' ? v : {};
 }
-/** A piece's layout: offset (x, y, local px), scale (s) and length (l, a multiple of its sheet width). */
-let liveOuter = null;   // the outer piece being dragged right now: its insides follow its live place, not the saved one
+let liveOuter = null;
 const layoutOf = (id) => {
   if (liveOuter && liveOuter.id === id) return liveOuter.o;
   const o = readLayout()[id] ?? {};
@@ -128,12 +74,9 @@ const layoutOf = (id) => {
 };
 const pieceOf = (id) => HUD_PIECES.find((q) => q.id === id);
 const lenVarOf = (p) => (typeof p?.len === 'string' ? p.len : '--hml');
-/** Scale and length limits. */
 const SCALE_MIN = 0.5, SCALE_MAX = 2.5, LEN_MIN = 0.4, LEN_MAX = 3;
 
 const MOVED = HUD_PIECES.flatMap((p) => p.sel.split(',').map((x) => `${x.trim()}[data-hm]`)).join(',\n');
-/** The editor's sheet, built once from the pieces - exported as the other sheets are, so a pin reads the rules the
- *  game injects (HUD-CLASS, test/sheetRules.mjs). */
 export const HUD_LAYOUT_CSS = `
 /* a piece's own place and size never pass to a piece inside it (a bar in the vitals, the buffs in the quick block) */
 @property --hmx { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -238,10 +181,6 @@ function injectStyle(doc) {
   (doc.head ?? doc.body).append(st);
 }
 
-/** A piece standing INSIDE another (the status widget in the quick block): what to put on it so that, through the
- *  outer piece's own translate T and scale S (about the outer box's centre Cq), it lands at ITS OWN place and size -
- *  scale Ss/S about its centre Cs, and translate u = (Tstat - T + (1 - S)(Cs - Cq)) / S, all in the outer box's
- *  local pixels (the HUD's own scale is outside both and cancels). */
 function insideTransform(node, p, own) {
   const o = own ?? { x: 0, y: 0, s: 1 };
   const outer = node.parentElement?.closest?.('[data-hm]');
@@ -257,7 +196,6 @@ function insideTransform(node, p, own) {
     y: ((o.y || 0) - q.y + (1 - S) * (csy - cqy)) / S,
     s: (o.s || 1) / S };
 }
-/** Repaint every piece standing inside `id` (its outer piece just moved or changed size). */
 function repaintInsides(id) {
   const doc = docRef ?? globalThis.document;
   for (const p of HUD_PIECES) {
@@ -266,20 +204,18 @@ function repaintInsides(id) {
   }
 }
 
-/** Write a piece's layout onto its node (or clear it). */
 function paint(node, o) {
   const set = (k, v) => node.style.setProperty(k, v);
   const del = (k) => node.style.removeProperty(k);
   const p = pieceOf(node.dataset?.hm);
-  const t = p?.inside ? insideTransform(node, p, o) : o;   // a piece inside another: the outer one's move undone
+  const t = p?.inside ? insideTransform(node, p, o) : o;
   if (t && (t.x || t.y)) { set('--hmx', `${t.x}px`); set('--hmy', `${t.y}px`); } else { del('--hmx'); del('--hmy'); }
-  // MOVED-NOTICE: the player took it from its sheet's place - a stack that slides in from an edge fades where it stands
   if (o && (o.x || o.y)) { if (!node.hasAttribute('data-hm-moved')) node.setAttribute('data-hm-moved', ''); }
   else if (node.hasAttribute?.('data-hm-moved')) node.removeAttribute('data-hm-moved');
   if (t && t.s && t.s !== 1) set('--hms', String(t.s)); else del('--hms');
   if (o?.off) { if (!node.hasAttribute('data-hm-off')) node.setAttribute('data-hm-off', ''); }
   else if (node.hasAttribute?.('data-hm-off')) node.removeAttribute('data-hm-off');
-  if (p?.turn && o?.t) { if (!node.hasAttribute('data-hm-turn')) node.setAttribute('data-hm-turn', ''); }   // TURN1
+  if (p?.turn && o?.t) { if (!node.hasAttribute('data-hm-turn')) node.setAttribute('data-hm-turn', ''); }
   else if (node.hasAttribute?.('data-hm-turn')) node.removeAttribute('data-hm-turn');
   if (p?.len) {
     const v = lenVarOf(p);
@@ -292,14 +228,9 @@ let started = false;
 let docRef = null;
 let timer = null;
 let lastSweep = -Infinity;
-let drag = null;   // { node, id, sx, sy, ox, oy, k }
+let drag = null;
 let freeKey = 'Y';
 
-// HUD-PREVIEW: THE GHOSTS - a piece whose host builds it only when first needed (no notice yet, no quest, no party, no
-// boss) has nothing on the page to move. While unlocked a stand-in with the host's own classes stands in its place
-// (the sheet puts it where the real one will stand), takes the drags under the same id, and is gone at the lock.
-// the boss bar's and the party's sheets come with their hosts, loaded only when a preview first needs them (no new
-// static edge from the HUD into the gate or the party code)
 let ghostDeps = null, ghostDepsLoading = false;
 function ensureGhostDeps() {
   if (ghostDeps || ghostDepsLoading) return;
@@ -308,11 +239,9 @@ function ensureGhostDeps() {
     .then(([boss, party, revenant, loot, saddle, helm, events]) => { ghostDeps = { buildEventBoardPreview: events.buildEventBoardPreview, BOSS_BAR_CSS: boss.BOSS_BAR_CSS, BOSS_BAR_STYLE_ID: boss.BOSS_BAR_STYLE_ID, injectPartyStyle: party.injectPartyStyle, buildRevenantPreview: revenant.buildRevenantPreview, buildLootBannerPreview: loot.buildLootBannerPreview, buildSaddlePreview: saddle.buildSaddlePreview, buildHelmPreview: helm.buildHelmPreview }; })
     .catch(() => { ghostDeps = {}; });
 }
-/** HUD-SADDLE: the stand-in a node belongs to - the node itself, or the layer it stands in (the saddle panel's bar and
- *  the helm panel's are their pieces, their whole-screen layers the stand-ins); null for a host's real node. */
 const ghostOf = (n) => (n?.hasAttribute?.('data-hm-ghost') ? n : n?.closest?.('[data-hm-ghost]') ?? null);
 function buildGhost(doc, kind) {
-  if ((kind === 'party' || kind === 'boss' || kind === 'revenant' || kind === 'loot' || kind === 'saddle' || kind === 'helm' || kind === 'events') && !ghostDeps) { ensureGhostDeps(); return null; }   // next sweep
+  if ((kind === 'party' || kind === 'boss' || kind === 'revenant' || kind === 'loot' || kind === 'saddle' || kind === 'helm' || kind === 'events') && !ghostDeps) { ensureGhostDeps(); return null; }
   const div = (cls, text) => { const n = doc.createElement('div'); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   let g = null;
   if (kind === 'notices') {
@@ -329,7 +258,7 @@ function buildGhost(doc, kind) {
     const head = div('qtrack-head'); head.append(div('qtrack-title', 'Quest tracker (preview)'));
     g.append(head, div('qtrack-line', 'Find the lost amulet'), div('qtrack-where', 'Daggerfall'));
   } else if (kind === 'party') {
-    try { ghostDeps.injectPartyStyle?.(doc); } catch { /* its sheet or none */ }
+    try { ghostDeps.injectPartyStyle?.(doc); } catch { }
     g = div('dfparty');
     g.append(div('dfparty-title', 'Party (preview)'), div('', 'Companion'), div('', 'Companion'));
   } else if (kind === 'boss') {
@@ -340,15 +269,15 @@ function buildGhost(doc, kind) {
     const track = div('wb-boss-track'); const fill = div('wb-boss-fill'); fill.style.width = '70%'; track.append(fill);
     g.append(div('wb-boss-name', 'Boss (preview)'), track);
   } else if (kind === 'revenant') {
-    try { g = ghostDeps.buildRevenantPreview?.(doc) ?? null; } catch { g = null; }   // REVENANT-CARD: a card as one will stand
+    try { g = ghostDeps.buildRevenantPreview?.(doc) ?? null; } catch { g = null; }
   } else if (kind === 'loot') {
-    try { g = ghostDeps.buildLootBannerPreview?.(doc) ?? null; } catch { g = null; }   // LOOT-BANNER: a banner as one will stand
+    try { g = ghostDeps.buildLootBannerPreview?.(doc) ?? null; } catch { g = null; }
   } else if (kind === 'saddle') {
-    try { g = ghostDeps.buildSaddlePreview?.(doc) ?? null; } catch { g = null; }   // HUD-SADDLE: the panel as it stands astride
+    try { g = ghostDeps.buildSaddlePreview?.(doc) ?? null; } catch { g = null; }
   } else if (kind === 'helm') {
-    try { g = ghostDeps.buildHelmPreview?.(doc) ?? null; } catch { g = null; }   // HUD-HELM: the panel as it stands at a helm
+    try { g = ghostDeps.buildHelmPreview?.(doc) ?? null; } catch { g = null; }
   } else if (kind === 'events') {
-    try { g = ghostDeps.buildEventBoardPreview?.(doc) ?? null; } catch { g = null; }   // EVENTS1: the board as it stands with an event on it
+    try { g = ghostDeps.buildEventBoardPreview?.(doc) ?? null; } catch { g = null; }
   }
   if (g) { g.setAttribute('data-hm-ghost', kind); doc.body.append(g); }
   return g;
@@ -361,12 +290,11 @@ function syncGhosts(doc, edit) {
     try { all = [...doc.querySelectorAll(p.sel)]; } catch { continue; }
     const ghosts = all.map(ghostOf).filter(Boolean);
     const real = all.length - ghosts.length;
-    if (!edit || real > 0) { for (const g of ghosts) g.remove(); continue; }   // locked, or the real one is here now
+    if (!edit || real > 0) { for (const g of ghosts) g.remove(); continue; }
     if (!ghosts.length) buildGhost(doc, p.ghost);
   }
 }
 
-/** Another UI is in force: every mark, offset, preview, stand-in, handle and the banner off the page. */
 function stripAll(doc) {
   if (drag) endDrag();
   syncGhosts(doc, false);
@@ -379,7 +307,6 @@ function stripAll(doc) {
   syncHandles(doc, false);
 }
 
-/** Find every piece on the page, mark it, and give it its offset and the edit state. */
 export function sweepHudLayout(doc = docRef) {
   if (!doc?.querySelectorAll) return;
   if (!customisable()) { stripAll(doc); return; }
@@ -397,7 +324,6 @@ export function sweepHudLayout(doc = docRef) {
       else if (n.hasAttribute('data-hm-edit')) { n.removeAttribute('data-hm-edit'); n.removeAttribute('data-hm-drag'); }
     }
   }
-  // a piece that left its place (the hotbar under a window) keeps no edit outline
   for (const n of doc.querySelectorAll('[data-hm-edit]')) {
     const p = HUD_PIECES.find((q) => q.id === n.dataset.hm);
     if (!p || !n.matches(p.sel) || !editable(p)) { n.removeAttribute('data-hm-edit'); n.removeAttribute('data-hm-drag'); }
@@ -406,13 +332,10 @@ export function sweepHudLayout(doc = docRef) {
   syncHandles(doc, edit);
 }
 
-seatHudPlacer(sweepHudLayout);   // MOVED-NOTICE: the notice stack's builder sweeps through ui/hud/hudPlacer.js
+seatHudPlacer(sweepHudLayout);
 
-// THE HANDLES' LAYER: one corner square per outlined piece (scale) and, where the piece has a length, a bar on its
-// right edge. They live in their own fixed layer over the HUD - nothing is added inside a piece, whose own layout
-// (a flex row, a centred column) must not change - and follow their pieces every frame while unlocked.
 let handleRaf = 0;
-const handleMap = new Map();   // node -> { sq, ln }
+const handleMap = new Map();
 function syncHandles(doc, edit) {
   let layer = doc.getElementById(HANDLES_ID);
   if (!edit) {
@@ -430,12 +353,12 @@ function syncHandles(doc, edit) {
     if (handleMap.has(n)) continue;
     const p = pieceOf(n.dataset.hm);
     const sq = doc.createElement('i'); sq.setAttribute('data-hm-handle', 'scale'); sq.title = `Scale: ${p?.name ?? ''}`;
-    const tag = doc.createElement('b'); tag.textContent = p?.name ?? n.dataset.hm;   // the piece's name, over its corner
+    const tag = doc.createElement('b'); tag.textContent = p?.name ?? n.dataset.hm;
     let ln = null;
     if (p?.len) { ln = doc.createElement('i'); ln.setAttribute('data-hm-handle', 'len'); ln.title = `Length: ${p.name}`; }
-    const x = doc.createElement('i'); x.setAttribute('data-hm-handle', 'off'); x._hmNode = n;   // the X: off and on again
+    const x = doc.createElement('i'); x.setAttribute('data-hm-handle', 'off'); x._hmNode = n;
     sq._hmNode = n; if (ln) ln._hmNode = n;
-    let turn = null;   // TURN1: the turn-over press, beside the X
+    let turn = null;
     if (p?.turn) { turn = doc.createElement('i'); turn.setAttribute('data-hm-handle', 'turn'); turn.textContent = '\u21bb'; turn.title = `Turn over: ${p.name}`; turn._hmNode = n; }
     layer.append(tag, sq, x); if (ln) layer.append(ln); if (turn) layer.append(turn);
     handleMap.set(n, { sq, ln, tag, x, turn });
@@ -458,7 +381,6 @@ function syncHandles(doc, edit) {
         h.tag.style.left = `${Math.max(2, r.left)}px`; h.tag.style.top = `${Math.max(2, r.top - 19)}px`;
         h.sq.style.left = `${r.right - 2}px`; h.sq.style.top = `${r.bottom - 2}px`;
         if (h.ln) {
-          // HUD-LEN: a piece whose length runs up (a dress's upright vials say so: --hm-len-axis) takes it on its top edge
           const ax = lenAxisOf(n);
           if (h.ln.dataset.axis !== ax) h.ln.dataset.axis = ax;
           if (ax === 'y') { h.ln.style.left = `${r.left + r.width / 2 - 10}px`; h.ln.style.top = `${Math.max(2, r.top - 8)}px`; }
@@ -482,11 +404,9 @@ function syncBanner(doc, edit) {
   const reset = doc.createElement('button');
   reset.type = 'button'; reset.className = 'ghost'; reset.textContent = 'Reset';
   reset.addEventListener('click', (e) => { e.stopPropagation(); resetHudLayout(); });
-  // the bars: together or apart (the same switch as the Interface settings row)
   const bars = doc.createElement('button');
   bars.type = 'button'; bars.className = 'ghost'; bars.setAttribute('data-hm-bars', ''); bars.textContent = barsLabel();
   bars.addEventListener('click', (e) => { e.stopPropagation(); setHudBarsSplit(!hudBarsSplit()); bars.textContent = barsLabel(); });
-  // snapping on or off
   const snap = doc.createElement('button');
   snap.type = 'button'; snap.className = 'ghost'; snap.setAttribute('data-hm-snap', ''); snap.textContent = snapLabel();
   snap.addEventListener('click', (e) => { e.stopPropagation(); setPref(HUD_SNAP_PREF, !hudSnap()); snap.textContent = snapLabel(); });
@@ -494,7 +414,6 @@ function syncBanner(doc, edit) {
   lock.type = 'button'; lock.textContent = 'Lock';
   lock.addEventListener('click', (e) => { e.stopPropagation(); setHudLocked(true); });
   for (const t of ['mousedown', 'pointerdown', 'mouseup']) b.addEventListener(t, (e) => e.stopPropagation());
-  // the banner moves too: grab its words and drag (for this session - it is the editor's, not the HUD's)
   text.addEventListener('pointerdown', (e) => {
     if (e.button != null && e.button !== 0) return;
     const r = b.getBoundingClientRect();
@@ -508,7 +427,6 @@ function syncBanner(doc, edit) {
   doc.body.append(b);
 }
 
-/** The lock, from the settings row or the banner. */
 export function setHudLocked(on) {
   setPref(HUD_LOCK_PREF, !!on);
   if (on && drag) endDrag();
@@ -518,14 +436,12 @@ export function setHudLocked(on) {
 const barsLabel = () => (hudBarsSplit() ? 'Bars: separate' : 'Bars: together');
 const snapLabel = () => (hudSnap() ? 'Snap: on' : 'Snap: off');
 let bannerAt = null;
-/** The three bars: one piece (false) or three (true). */
 export function setHudBarsSplit(on) {
   setPref(HUD_BARS_SPLIT_PREF, !!on);
   if (drag) endDrag();
   sweepHudLayout();
 }
 
-/** Every piece back where the sheet stands it. */
 export function resetHudLayout() {
   setPref(HUD_LAYOUT_PREF, null);
   const doc = docRef ?? globalThis.document;
@@ -541,18 +457,14 @@ function saveLayout(id, o) {
   if (o?.s && Math.abs(o.s - 1) > 0.005) v.s = Math.round(o.s * 100) / 100;
   if (o?.l && Math.abs(o.l - 1) > 0.005) v.l = Math.round(o.l * 100) / 100;
   if (o?.off) v.off = true;
-  if (o?.t) v.t = true;   // TURN1: turned over
+  if (o?.t) v.t = true;
   if (Object.keys(v).length) next[id] = v; else delete next[id];
   setPref(HUD_LAYOUT_PREF, Object.keys(next).length ? next : null);
 }
 
-/** HUD-LEN: which way a piece's length runs - across ('x', the sheets' bars) or up ('y': a dress that stands its bars
- *  on end says so with --hm-len-axis). */
 function lenAxisOf(node) {
   try { return String((node.ownerDocument?.defaultView ?? globalThis).getComputedStyle?.(node)?.getPropertyValue('--hm-len-axis') ?? '').trim() === 'y' ? 'y' : 'x'; } catch { return 'x'; }
 }
-/** HUD-LEN: a size or a length taken from a piece that stood wholly on the screen keeps it there - the piece is moved
- *  back in by what it outgrew past an edge (a corner's vitals grown about their middle went off the screen's edge). */
 function keepOnScreen(want) {
   const r = drag.node.getBoundingClientRect();
   const vw = globalThis.innerWidth || 0, vh = globalThis.innerHeight || 0;
@@ -578,24 +490,20 @@ function onDown(e) {
   if (e.type !== 'pointerdown' || (e.button != null && e.button !== 0)) return;
   const id = node.dataset.hm;
   const o = layoutOf(id);
-  const mode = handleAt(e.target)?.getAttribute('data-hm-handle') ?? 'move';   // move | scale | len | off | turn
-  if (mode === 'off') { const nx = { ...o, off: !o.off }; paint(node, nx); saveLayout(id, nx); return; }   // the X: a click, no drag
-  if (mode === 'turn') { const nx = { ...o, t: !o.t }; paint(node, nx); saveLayout(id, nx); return; }   // TURN1: turned over, and back
+  const mode = handleAt(e.target)?.getAttribute('data-hm-handle') ?? 'move';
+  if (mode === 'off') { const nx = { ...o, off: !o.off }; paint(node, nx); saveLayout(id, nx); return; }
+  if (mode === 'turn') { const nx = { ...o, t: !o.t }; paint(node, nx); saveLayout(id, nx); return; }
   const r0 = node.getBoundingClientRect();
-  // how far one local pixel of translate moves the piece on screen (the HUD scale rides its ancestors)
   let k = 1;
   try {
-    paint(node, o);   // measure from the saved layout itself, whatever was last painted
+    paint(node, o);
     const a = node.getBoundingClientRect().left;
     paint(node, { ...o, x: o.x + 100 });
     const b = node.getBoundingClientRect().left;
     paint(node, o);
     if (Math.abs(b - a) > 1) k = (b - a) / 100;
-  } catch { /* keep 1 */ }
+  } catch { }
   const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
-  // HUD-LEN: THE HANDLE FOLLOWS THE POINTER. How far the handle's edge moves for a step of length is MEASURED, never
-  // assumed: a centred piece grows both ways, a corner's grows one way, and a dress's upright vials grow up, not across
-  // (the old "twice the pull across" sent a corner's handle running from the pointer, and did nothing to a stood bar)
   let axis = 'x', per = 0;
   if (mode === 'len') {
     axis = lenAxisOf(node);
@@ -605,7 +513,7 @@ function onDown(e) {
       paint(node, { ...o, l: (o.l || 1) * 1.25 });
       const b = node.getBoundingClientRect();
       paint(node, o);
-      per = (axis === 'y' ? a.top - b.top : b.right - a.right) / ((o.l || 1) * 0.25);   // px of the handle's edge per unit of length
+      per = (axis === 'y' ? a.top - b.top : b.right - a.right) / ((o.l || 1) * 0.25);
     } catch { per = 0; }
     if (!(Math.abs(per) > 0.5)) per = axis === 'y' ? Math.max(8, r0.height) : Math.max(8, r0.width) / 2;
   }
@@ -614,7 +522,7 @@ function onDown(e) {
   drag = { node, id, mode, free: !!e.altKey, sx: e.clientX, sy: e.clientY, ox: o.x, oy: o.y, o0: { ...o }, k, cur: { ...o }, pid: e.pointerId,
     cx, cy, d0: Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy)), w0: Math.max(8, r0.width), cap: e.target, axis, per, inView };
   node.setAttribute('data-hm-drag', '');
-  try { (drag.cap ?? node).setPointerCapture?.(e.pointerId); } catch { /* ok */ }
+  try { (drag.cap ?? node).setPointerCapture?.(e.pointerId); } catch { }
 }
 
 function onMove(e) {
@@ -623,11 +531,9 @@ function onMove(e) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   let want;
   if (drag.mode === 'scale') {
-    // the corner's distance from the piece's centre, against where it started: out grows, in shrinks
     const d = Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy);
     want = { ...drag.o0, s: clamp(drag.o0.s * d / drag.d0, SCALE_MIN, SCALE_MAX) };
   } else if (drag.mode === 'len') {
-    // HUD-LEN: the handle's edge goes where the pointer goes - right (or up, for a stood bar) is longer
     const pull = drag.axis === 'y' ? drag.sy - e.clientY : e.clientX - drag.sx;
     want = { ...drag.o0, l: clamp((drag.o0.l || 1) + pull / drag.per, LEN_MIN, LEN_MAX) };
   } else {
@@ -635,7 +541,7 @@ function onMove(e) {
   }
   paint(drag.node, want);
   if (drag.mode === 'move') want = snapMove(want);
-  else want = keepOnScreen(want);   // HUD-LEN: a size or a length never carries a piece off the screen
+  else want = keepOnScreen(want);
   liveOuter = { id: drag.id, o: want }; repaintInsides(drag.id); liveOuter = null;
   const r = drag.node.getBoundingClientRect();
   const vw = globalThis.innerWidth || 0, vh = globalThis.innerHeight || 0;
@@ -643,10 +549,6 @@ function onMove(e) {
   if (onScreen) drag.cur = want; else paint(drag.node, drag.cur);
 }
 
-// HUD-SNAP (Mac: "add a snap option in the mode so parts can snap to each other"): while a piece is moved, its left
-// edge, centre and right edge catch on any other piece's left edge, centre or right edge (and the screen's edges and
-// middle) within SNAP_PX - likewise top, middle and bottom - and a blue guide shows the line it caught on. Hold Alt
-// while dragging to move freely for that drag.
 function snapMove(want) {
   const guides = guideEls();
   const hide = () => { for (const g of guides) if (g) g.style.display = 'none'; };
@@ -697,7 +599,7 @@ function endDrag() {
   const { node, id, cur, pid, cap } = drag;
   drag = null;
   node.removeAttribute('data-hm-drag');
-  try { (cap ?? node).releasePointerCapture?.(pid); } catch { /* ok */ }
+  try { (cap ?? node).releasePointerCapture?.(pid); } catch { }
   saveLayout(id, cur);
   repaintInsides(id);
 }
@@ -714,12 +616,9 @@ function onDouble(e) {
   if (!node) return;
   swallow(e);
   paint(node, null);
-  saveLayout(node.dataset.hm, null);   // place, scale and length back
+  saveLayout(node.dataset.hm, null);
 }
 
-/** ALT+U (Mac: "alt + U should also open the UI unlocked editor"): unlock the HUD, or lock it again. Taken in the
- *  capture phase and swallowed, so the plain U beneath it (Use Magic Item) never fires with it; never while a text box
- *  has the keys (the chat - and Option+U is the umlaut's dead key on a Mac keyboard). */
 export const HUD_EDITOR_KEY = Object.freeze({ code: 'KeyU', alt: true, label: 'Alt+U' });
 function typingIn(t) {
   const tag = t?.tagName;
@@ -727,15 +626,13 @@ function typingIn(t) {
 }
 function onKey(e) {
   if (e.code !== HUD_EDITOR_KEY.code || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (!customisable()) return;   // another UI: the key is not ours
+  if (!customisable()) return;
   if (typingIn(e.target)) return;
   swallow(e);
   if (e.repeat) return;
   setHudLocked(!hudLocked());
 }
 
-/** Start once (the enhanced HUD's first frame, the Overworld's first open): the first sweep at once, every one after it
- *  the interval's (SWEEP_MS). The tick sweeps on its own clock only on a page the start set no interval for (PERF-HUD1). */
 export function tickHudLayout(doc = globalThis.document, now = (globalThis.performance?.now?.() ?? Date.now())) {
   if (!doc?.body) return;
   if (!started) {
@@ -744,14 +641,13 @@ export function tickHudLayout(doc = globalThis.document, now = (globalThis.perfo
     injectStyle(doc);
     const win = doc.defaultView ?? globalThis;
     try {
-      // the FreeMouse key's name, for the banner (the default is Y)
       import('./quickslotTags.js').then((m) => import('./input.js').then((inp) => {
         const t = m.quickslotTag?.('FreeMouse', { bindings: inp.bindings() });
         if (t?.text) freeKey = t.text;
       })).catch(() => {});
-    } catch { /* keep Y */ }
-    if (typeof win?.addEventListener !== 'function') return;   // a page without events (a test's stub document): nothing to move
-    win.addEventListener('keydown', onKey, true);   // ALT+U: the editor, open and shut
+    } catch { }
+    if (typeof win?.addEventListener !== 'function') return;
+    win.addEventListener('keydown', onKey, true);
     win.addEventListener('pointerdown', onDown, true);
     win.addEventListener('mousedown', (e) => { if (!locked() && pieceAt(e.target)) swallow(e); }, true);
     win.addEventListener('click', (e) => { if (!locked() && pieceAt(e.target)) swallow(e); }, true);
@@ -761,19 +657,12 @@ export function tickHudLayout(doc = globalThis.document, now = (globalThis.perfo
     win.addEventListener('mouseup', (e) => { if (!locked() && pieceAt(e.target)) swallow(e); }, true);
     win.addEventListener('dblclick', onDouble, true);
     win.addEventListener('contextmenu', (e) => { if (!locked() && pieceAt(e.target)) swallow(e); }, true);
-    // an interval, not the HUD's frame: the chat, the Overworld block and the rest are built by their own hosts and
-    // stand while the HUD itself is hidden
     timer = setInterval(() => sweepHudLayout(doc), SWEEP_MS);
-    timer?.unref?.();   // never what keeps a process alive (Node's timers; a browser's is a number)
-    lastSweep = now; sweepHudLayout(doc);   // PERF-HUD1: the first sweep at once; the interval takes every one after it
+    timer?.unref?.();
+    lastSweep = now; sweepHudLayout(doc);
     return;
   }
-  // PERF-HUD1 (PERF-NEXT item 5): ONE CLOCK. This tick swept on its own clock beside the interval's - about eight sweeps
-  // of 34 querySelectorAll a second where four were meant (the real game's profile: the HUD's sweeps 1.4 ms a second of
-  // this container's CPU). The interval is the clock where it runs; the tick sweeps only where none does (a page
-  // without events - a test's stub document - whose start returned above before an interval was set).
   if (!timer && now - lastSweep >= SWEEP_MS) { lastSweep = now; sweepHudLayout(doc); }
 }
 
-/** Tests: forget the started state. */
-export function _resetHudLayoutForTests() { if (timer) clearInterval(timer); timer = null; started = false; docRef = null; drag = null; lastSweep = -Infinity; }   // PERF-HUD1: the clock too
+export function _resetHudLayoutForTests() { if (timer) clearInterval(timer); timer = null; started = false; docRef = null; drag = null; lastSweep = -Infinity; }

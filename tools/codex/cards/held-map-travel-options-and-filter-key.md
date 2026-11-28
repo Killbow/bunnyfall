@@ -15,6 +15,11 @@ files:
   - src/ui/pointerCapture.js
   - src/ui/eventMapMarks.js
   - src/ui/oreMapTip.js
+  - src/guilds/guildVariants.js
+  - src/travel/travel.js
+  - src/ui/enhancedStyle.js
+  - src/travel/immersiveTravel.js
+  - src/scenes/world.js
 routes: []
 tables: []
 replacesBible:
@@ -29,9 +34,17 @@ invariants:
   - "The mark is travelMapMarkedMapId in the shared store (src/travel/travelMapState.js), inked in the 'RoadsIntegration.MarkLocationColor' setting at every band."
   - "The filter key is built from mapKeyGroups(). A toggle calls the classic flipTravelMapFilter on travelMapFilters(), the same live store the classic window uses."
   - "Key and dot hues are the classic FMAP_PAL.COL colors (travelMapDotColors) blended toward ink by markInks/quarterInk at MARK_INK_MIX = 0.58. No palette numbers are hardcoded."
+  - "In the travel card, `guildFastTravel` (`src/guilds/guildVariants.js`) adjusts the journey minutes before `calculateTripCost` and `travelDays`, so the fare, the days, and the trip minutes all use the adjusted value."
+  - "`markKind` hardcodes the color bucket indexes 0 to 13 that `getPixelColorIndex` returns, so the two must change together."
+  - "The teleport fee prompt shows on the card after a pick, and the gold is paid when the player presses Pay, not when the map opens. A short purse shows a refusal and Close ends the visit without a teleport."
+  - "_rememberPanel calls setTravelMapPopUpState only when the panel is not a driver's popup (st.it) and the window is not a zone map."
+  - "On Begin, heldMap passes opts.playerControlled, and for a walked trip walkedMinutes as computed.minutes. The onTravel handler in world.js gates beginAcceleratedTravel on playerControlled and passes computed.minutes as its ETA estimate."
 traps:
   - "Every pointer capture and release goes through capturePointer/releasePointer. A gamepad's synthetic pointerId 1 throws NotFoundError in Firefox (RPT1026)."
   - "A coordinates (bare pixel) click refuses a teleport visit. Saying No to the teleport fee closes the map."
+  - "The `travellers`, waypoint, and danger key rows put their label in .hmkeywho, not .hmkeyname, because the phone stylesheet hides .hmkeyname."
+  - "Key filter buttons cancel pointerdown and use tabIndex -1 so pressing them never moves focus."
+  - "The carriage popup refuses Reckless in _toggleOpt because itTogglePress does not override the speed pair. The sleep pair's Camp-out refusal comes back through _itPress."
 dfu: []
 tags:
   - held-map

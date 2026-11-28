@@ -15,6 +15,9 @@ files:
   - src/ui/enhancedMerchantPanel.js
   - src/ui/menuPicture.js
   - src/professions/profItems.js
+  - src/ui/nativeTrade.js
+  - src/ui/dialogShortcuts.js
+  - src/ui/vendorTab.js
 routes: []
 tables: []
 replacesBible:
@@ -28,6 +31,8 @@ invariants:
   - "Glyphs are applied with data-dficon. DFICON_CSS paints them as a CSS mask over currentColor, so they follow every theme's text color."
   - "rowPrice(item, from) in enhancedTrade.js must agree with the strip's quotePriceFor quote."
   - "Moving items between lists goes through `addItem`, not `push`, so a returned lot or book rejoins its own stack instead of showing as a second row; quest items go to the front."
+  - "The trade hotkey list order matters because `firstHotkey` (`src/ui/dialogShortcuts.js`) takes the first hit: the tabs, then steal (Buy only) and the mode action, then clear, then exit."
+  - "`frameWake` coalesces the pictures landing in one frame into one redraw. Only src/ui/marketTab.js and src/ui/vendorTab.js call it."
 traps:
   - "DECOR_ACT_GROUPS, TRADE_COST_WORD and TRADE_TITLE.SellMagic are t() getters (decor.panel.*, trade.counter.*). Read them live; do not snapshot them at import time."
   - "On phones the decor rooms scroll sideways and the filters fold behind one Filters button. decorFiltersText reports how many chosen filters are hidden."

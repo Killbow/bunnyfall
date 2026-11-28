@@ -1,52 +1,26 @@
 // @ts-check
-// CARDS10 (2026-10-08, bible/11-Multiplayer/Tavern-Cards.md section 33): ILIAC HAND'S PANEL AT THE TAVERN TABLE - the
-// port's own enhanced panel beside the Hold'em one (ui/card/cardTableHud.js: outside the window stack, the world going on
-// while it stands), where the player picks a deck and a regular, stages a turn and commits it.
-//
-// CARDS-PLUS (2026-10-13, section 38; the owner: "Lets improve the illiac bay minigame visuals and ensure the general card
-// UI uses enhanced plus and our fonts"): the panel wears the Enhanced Plus kit and the game's face on every skin
-// (ui/card/cardPanelKit.js), and the game reads as a game: the turn a track of six and the magicka its gems (the staged spend
-// dimmed); the other player's hand as its backs, their deck, their commit; each holding a plate under its own painted
-// location card - their lane above, yours below, every place a side has left an empty slot, the power each way in a duel
-// whose holder is lit (and the plate's edge brass for yours, blood for theirs); the hand a tray sunk into the stone, the card
-// picked lifted in brass; the end a verdict; a fold to see the cloth; the log a line a sentence. Every card is the
-// binder's own painting (ui/card/cardBinderPage.js cardCanvas), so a little card is the painter's tile face.
-//
-// TWO HALVES, as the Hold'em panel's. `iliacHudModel` is pure: the game's view (net/iliac/iliacHand.js iliacView, the offline
-// session's or the relay's) and the host's staging as the rows, cards and buttons the panel shows - every label and every
-// enabled flag decided here, pinned by test/systems/cards10_table.test.js. `createIliacTableHud` paints that model into the page
-// and hands presses back to the host.
-//
-// STAGING READS ONLY WHAT THE PLAYER SEES. `stagedRefusal` is the rules' playsRefusal said over the view (his hand, his
-// magicka, a holding's room and its rule, his own face-up cards' discounts) - the panel greys a play the rules would
-// refuse; the rules themselves (the session's commit, the relay's) still decide.
-//
-// Not a DFU member: Daggerfall Unity has no card games. Ledger A row (TAVERN CARDS).
 import { cardById } from '../net/iliacCards.js';
-import { cardRules } from '../cards/iliacCardWords.js';   // KG-SET: a card's rules, in the player's language
+import { cardRules } from '../cards/iliacCardWords.js';
 import { ILIAC_HAND_MAX, ILIAC_HOLDINGS, ILIAC_MAGICKA_MAX, ILIAC_ROOM, ILIAC_TURNS } from '../net/iliacHand.js';
 import { ILIAC_CARD_ASPECT } from '../render/iliacCardFaces.js';
-import { cardCanvasCopy } from './cardBinderPage.js';   // CARDS-PLUS: the binder's own painting of a face, at its CSS size
-import { cardPanelChromeCss, dressCardPanel, foldWords } from './cardPanelKit.js';   // CARDS-PLUS: the kit and the face, both panels' one home
-import { PIXELIFY_FIVE_FACE } from './pixelifyFive.js';   // FIX-D: the face's five, carried by every sheet that sets it
-import { t, localizedText } from './textManager.js';   // CARDS-PLUS (L10N4): the words this panel's look added, in the player's language
-import { playGambitWord } from './gambitTableWords.js';   // KG3: the third game's press, in the player's language
+import { cardCanvasCopy } from './cardBinderPage.js';
+import { cardPanelChromeCss, dressCardPanel, foldWords } from './cardPanelKit.js';
+import { PIXELIFY_FIVE_FACE } from './pixelifyFive.js';
+import { t, localizedText } from './textManager.js';
+import { playGambitWord } from './gambitTableWords.js';
 
-/** A temper as the panel names it. */
 export const TEMPER_WORDS = Object.freeze({ tight: 'careful', loose: 'reckless', bluffer: 'sly' });
-/** A deck's refusal (the binder page's words: ui/card/cardBinderPage.js DECK_REFUSAL_WORDS) as the setup's row says it. */
 export const ILIAC_REFUSAL_WORDS = Object.freeze({
   over: 'The game is over.', committed: 'You have committed this turn.', shape: 'That is not a valid play.', hand: 'That card is not in your hand.',
   holding: 'No such holding.', spell: 'Spells cannot be played there.', magicka: 'Not enough magicka.', room: 'No room on your side there.',
 });
 
-/** A holding's ongoing rule of `verb` (its own card's text), or null. */
 const holdingRule = (id, verb) => cardById(id)?.fx?.find((f) => f.on === 'ongoing' && f.do === verb) ?? null;
 
 /**
- * What a card costs the viewer at holding `h`, read off the view: its cost, less the holding's discount and his own
- * face-up cards' discounts for its kind, never below 0 (iliacHand.js costOf, over what he sees).
- * @param {any} view @param {any} card @param {number} h
+ * @param {any} view
+ * @param {any} card
+ * @param {number} h
  */
 export function viewCostOf(view, card, h) {
   const p = view.viewer;
@@ -58,15 +32,14 @@ export function viewCostOf(view, card, h) {
   }
   return Math.max(0, card.cost - off);
 }
-/** The magicka a staged list spends. */
 export const stagedSpend = (/** @type {any} */ view, /** @type {{card: number, holding: number}[]} */ plays) => plays.reduce((s, x) => {
   const id = view.players[view.viewer].hand?.[x.card]?.id;
   const c = id ? cardById(id) : null;
   return s + (c ? viewCostOf(view, c, x.holding) : 0);
 }, 0);
 /**
- * Why the viewer may not commit `plays` (playsRefusal's words, over the view), or null.
- * @param {any} view @param {{card: number, holding: number}[]} plays
+ * @param {any} view
+ * @param {{card: number, holding: number}[]} plays
  */
 export function stagedRefusal(view, plays) {
   if (!view || view.over) return 'over';
@@ -88,20 +61,18 @@ export function stagedRefusal(view, plays) {
   return null;
 }
 
-/** A card as the panel shows it: its id (painted), its name, what the hover says - or a face-down card. */
 export const iliacFace = (/** @type {any} */ c, extra = {}) => {
   if (!c || c.down && !c.id) return { id: null, name: 'Face down', title: 'A card face down', ...extra };
   const card = cardById(c.form ?? c.id);
   return { id: card?.id ?? null, name: card?.name ?? '?', power: c.power ?? card?.power ?? 0, cost: card?.cost ?? 0, title: card ? `${card.name} - ${cardRules(card)}` : '?', ...(c.down ? { down: true } : {}), ...extra };
 };
 
-/** The result said. */
 export function resultLine(view, end) {
   const r = view?.result;
   const me = view?.viewer ?? 0;
   if (end === 'left') return 'You concede the game.';
-  if (end === 'won-left') return 'Your opponent concedes. You win.';   // CARDS10: the relay's concession
-  if (end === 'void') return 'No contest. The game is called off.';   // AUDIT CARDS-6 C7/E13: nobody's
+  if (end === 'won-left') return 'Your opponent concedes. You win.';
+  if (end === 'void') return 'No contest. The game is called off.';
   if (!r) return '';
   const held = r.held.filter((x) => x === me).length, theirs = r.held.filter((x) => x === 1 - me).length;
   if (r.winner === null) return `A draw: ${held} holdings each, and ${r.total[me]} power to ${r.total[1 - me]}.`;
@@ -112,10 +83,8 @@ export function resultLine(view, end) {
 }
 
 /**
- * CARDS-PLUS: who holds holding `h` as the board stands for the viewer - 'mine', 'theirs' or null - by the rules' own law
- * (net/iliac/iliacHand.js result: the greater power holds it, a tie nobody), read off the power the view shows (a face-down
- * card of the other's counts nothing to it); once the game is decided, the result's own word.
- * @param {any} view @param {number} h
+ * @param {any} view
+ * @param {number} h
  */
 export function holdingLead(view, h) {
   const me = view?.viewer >= 0 ? view.viewer : 0, them = 1 - me;
@@ -126,19 +95,15 @@ export function holdingLead(view, h) {
   const p = view?.holdings?.[h]?.power ?? [0, 0];
   return p[me] > p[them] ? 'mine' : p[them] > p[me] ? 'theirs' : null;
 }
-/** CARDS-PLUS: a game's end as its player's - 'won', 'lost', 'drawn', or 'void' for no contest; null while it is played,
- *  and for a watcher (the end is the players', said in the line). `end` is the session's or the relay's word. */
 export function iliacOutcome(view, end) {
-  if (view && !(view.viewer >= 0)) return null;   // AUDIT CARDS-PLUS A6: a watcher's 'void' too - the end is the players'
+  if (view && !(view.viewer >= 0)) return null;
   if (end === 'left') return 'lost';
   if (end === 'won-left') return 'won';
   if (end === 'void') return 'void';
   const r = view?.result;
-  if (!r) return null;   // a watcher is turned away above (A6); asked again here, it was a check no pin could fail
+  if (!r) return null;
   return r.winner === null ? 'drawn' : r.winner === view.viewer ? 'won' : 'lost';
 }
-/** CARDS-PLUS: the end's banner word - read when it is shown (L10N4: a frozen table's words are getters, never read at
- *  module load, which comes before the boot chooses the language). */
 export const VERDICT_WORDS = Object.freeze({
   get won() { return t('cards.iliac.verdict.won', 'Victory'); },
   get lost() { return t('cards.iliac.verdict.lost', 'Defeat'); },
@@ -146,10 +111,7 @@ export const VERDICT_WORDS = Object.freeze({
   get void() { return t('cards.iliac.verdict.void', 'No contest'); },
 });
 
-/**
- * The panel's model.
- * @param {{phase: 'setup'|'playing'|'over', view?: any, staged?: {card: number, holding: number}[], pick?: number|null, setup?: any, end?: string|null, prize?: any, log?: string[], packPrice?: number|null, online?: any, friendly?: boolean, why?: string|null, gambit?: boolean}} p
- */
+/** @param {{phase: 'setup'|'playing'|'over', view?: any, staged?: {card: number, holding: number}[], pick?: number|null, setup?: any, end?: string|null, prize?: any, log?: string[], packPrice?: number|null, online?: any, friendly?: boolean, why?: string|null, gambit?: boolean}} p */
 export function iliacHudModel({ phase, view = null, staged = [], pick = null, setup = null, end = null, prize = null, log = [], packPrice = null, online = null, friendly = false, why = null, gambit = false }) {
   const title = 'Card table: Iliac Hand';
   const note = online ? (online.ranked ? 'A ranked game against another player. The result counts on the season board.' : 'A game against another player in the room.')
@@ -164,26 +126,24 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
       decks: s.decks.map((d, i) => ({ i, name: d.name, word: d.word ?? null, chosen: i === s.deck })),
       foes: online ? [] : s.foes.map((f, i) => ({ i, name: f.name, temper: TEMPER_WORDS[f.temper] ?? f.temper, paid: !!f.paid, chosen: i === s.foe })),
       keeps: online ? null : { on: !!s.forKeeps && !!s.keepsOk, enabled: !!s.keepsOk, why: s.keepsWhy ?? null },
-      // CARDS10: online, the season's board - a deck the service vouches the realm character holds (the relay seats it ranked)
       ranked: online ? { on: !!online.rankedOn && !!online.rankedOk, enabled: !!online.rankedOk, why: online.rankedWhy ?? null } : null,
       board: online?.board ? boardLines(online.board) : null,
       message: why ?? (!s.decks.length ? 'Your binder has no deck. Build one under Holdings, Collections.' : !deckOk ? 'Choose a valid deck from your binder.' : !foeOk ? 'Choose a regular to play.' : online?.busy ? 'Checking your deck with the realm...'
-        : online ? [online.lastLine, 'Sit down and wait for another player.'].filter(Boolean).join(' ') : 'Ready to deal.'),   // AUDIT CARDS-6 E10: a watched game's end said as its chair frees
-      // CARDS-PLUS: what the line is - a refusal, or no deck to play, a warning; the realm vouching a wait
+        : online ? [online.lastLine, 'Sit down and wait for another player.'].filter(Boolean).join(' ') : 'Ready to deal.'),
       tone: why || !deckOk ? 'warn' : online?.busy ? 'wait' : null,
       actions: [
         { id: 'deal', label: online ? 'Sit at the table' : 'Deal', enabled: !!(deckOk && foeOk) && !online?.busy, kind: 'primary' },
-        ...(online ? [{ id: 'regulars', label: 'Play a regular instead', enabled: !!online.regularsOk }] : []),   // CARDS10: the tavern's own, while he holds no seat at the relay's (AUDIT CARDS-6 E20: not "alone in the room")
-        ...(online ? [{ id: 'board', label: online.board ? 'Hide the season board' : 'Season board', enabled: !online.boardBusy }] : []),   // CARDS10: the ladder
+        ...(online ? [{ id: 'regulars', label: 'Play a regular instead', enabled: !!online.regularsOk }] : []),
+        ...(online ? [{ id: 'board', label: online.board ? 'Hide the season board' : 'Season board', enabled: !online.boardBusy }] : []),
         { id: 'holdem', label: 'Play Hold\'em instead', enabled: true },
-        ...(gambit ? [{ id: 'gambit', label: playGambitWord(), enabled: true }] : []),   // KG3: the third game, its Features switch on
+        ...(gambit ? [{ id: 'gambit', label: playGambitWord(), enabled: true }] : []),
         ...pack,
         { id: 'stand', label: 'Stand up', enabled: true, kind: 'quiet' },
       ],
       log: log.slice(-6),
     };
   }
-  const me = view?.viewer >= 0 ? view.viewer : 0, them = 1 - me;   // a spectator's view (-1) reads seat 0 as the first side
+  const me = view?.viewer >= 0 ? view.viewer : 0, them = 1 - me;
   const mine = view?.players?.[me] ?? null;
   const stagedAt = (h) => staged.flatMap((x, k) => (x.holding === h ? [{ ...iliacFace(mine?.hand?.[x.card]), staged: k }] : []));
   const holdings = (view?.holdings ?? []).map((hd, h) => {
@@ -194,8 +154,6 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
       power: [hd.power[me], hd.power[them]],
       mine: hd.sides[me].map((c) => iliacFace(c)), theirs: hd.sides[them].map((c) => iliacFace(c)),
       staged: st,
-      // CARDS-PLUS: who holds it as the board stands, and the room left each side - a staged unit takes its place, a
-      // staged spell none (stagedRefusal's own count)
       lead: holdingLead(view, h),
       open: [Math.max(0, hd.room - hd.sides[me].length - st.filter((c) => c.id && cardById(c.id)?.kind !== 'spell').length), Math.max(0, hd.room - hd.sides[them].length)],
       target: pick !== null && phase === 'playing' && stagedRefusal(view, [...staged, { card: pick, holding: h }]) === null,
@@ -208,28 +166,24 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
   const committed = !!mine?.committed;
   const actions = [];
   if (phase === 'playing') {
-    // AUDIT CARDS-6 E3: a commit in flight is pressed once
     actions.push({ id: 'commit', label: committed ? 'Committed' : online?.committing ? 'Committing...' : staged.length ? `Commit ${staged.length} ${staged.length === 1 ? 'play' : 'plays'}` : 'Pass this turn', enabled: !committed && !online?.committing && stagedRefusal(view, staged) === null, kind: 'primary' });
     actions.push({ id: 'clear', label: 'Clear', enabled: !committed && staged.length > 0 });
-    // CARDS-PLUS: a concession costs something - the card staked, the ranked game - and is edged in blood (the kit's warn)
     const concede = !!(view?.forKeeps || (online && view && !online.watching));
     actions.push({ id: 'stand', label: concede ? 'Concede and stand' : 'Stand up', enabled: true, kind: concede ? 'warn' : 'quiet' });
   } else if (online) {
-    actions.push(...pack);   // CARDS10: the relay deals the next game while both still sit
+    actions.push(...pack);
     actions.push({ id: 'stand', label: 'Leave the table', enabled: true, kind: 'quiet' });
   } else {
     actions.push({ id: 'again', label: 'Play again', enabled: true, kind: 'primary' });
     actions.push({ id: 'holdem', label: 'Play Hold\'em', enabled: true });
-    if (gambit) actions.push({ id: 'gambit', label: playGambitWord(), enabled: true });   // KG3
+    if (gambit) actions.push({ id: 'gambit', label: playGambitWord(), enabled: true });
     actions.push(...pack);
     actions.push({ id: 'stand', label: 'Leave the table', enabled: true, kind: 'quiet' });
   }
   const other = view?.names?.[them] ?? (online ? 'Your opponent' : 'The regular');
-  // AUDIT CARDS-6 E10: the next game deals only while both chairs are filled - a winner left alone waits for a player
   const next = !online ? '' : online.full ? 'The next game starts in a moment.' : 'Waiting for another player to sit down.';
   const message = phase === 'over'
     ? [online?.watching === false && online?.lastLine ? online.lastLine : resultLine(view, end), prizeLine(prize, other), online?.rankedLine ?? '', next].filter(Boolean).join(' ')
-    // AUDIT CARDS-6 E19: no game on the cloth yet - the wait said, never "Turn 1 of 6 - your magicka 0 of 0"
     : online?.seating ? 'Sitting down at the table...'
       : online?.waiting ? 'Waiting for another player to sit down.'
       : online && !view ? 'Both seats are taken. The game starts in a moment.'
@@ -238,30 +192,21 @@ export function iliacHudModel({ phase, view = null, staged = [], pick = null, se
       : committed ? (view?.players?.[them]?.committed ? 'Both players have committed. The cards turn over.' : `${other} is thinking...`)
       : `Turn ${view?.turn ?? 1} of ${view?.turns ?? 6}. Your magicka ${Math.max(0, (mine?.magicka ?? 0) - spend)} of ${mine?.magicka ?? 0}.${online?.clock ? ` ${online.clock} s.` : ''}`;
   const outcome = phase === 'over' ? iliacOutcome(view, end) : null;
-  // CARDS-PLUS: what the line is, as the Hold'em panel says it - a refusal a warning; the table's time (a sit on its way,
-  // the other chair empty, a game watched, the cards turning, the other's thought) a wait; the turn yours; the end its own
   const tone = online?.error || why ? 'warn'
     : phase === 'over' ? (outcome === 'won' || outcome === 'lost' ? outcome : null)
       : online?.seating || online?.waiting || (online && !view) || online?.watching || view?.revealing || committed ? 'wait' : 'turn';
   return {
     phase, title, note, holdings, hand, tone, outcome,
-    // AUDIT CARDS-PLUS A3: a game on the cloth - online, the chairs fill and the relay deals before there is one, and the
-    // panel draws no turn, no other player and no board until it does (AUDIT CARDS-6 E19: never "Turn 1 of 6")
     dealt: !!view,
-    spectator: !(view?.viewer >= 0),   // CARDS-PLUS: a watcher holds no hand and no magicka of their own
+    spectator: !(view?.viewer >= 0),
     them: { name: other, hand: view?.players?.[them]?.handCount ?? 0, deck: view?.players?.[them]?.deckCount ?? 0, committed: !!view?.players?.[them]?.committed },
     me: { deck: mine?.deckCount ?? 0, magicka: mine?.magicka ?? 0, spend },
     turn: view?.turn ?? 1, turns: view?.turns ?? 6,
-    sides: online && view?.viewer === -1 ? [view?.names?.[0] ?? 'seat one', view?.names?.[1] ?? 'seat two'] : ['you', 'them'],   // AUDIT CARDS-6 C9: a watched game's last board too
-    // AUDIT CARDS-6 E9: and why a press did nothing (a refusal, the relay not answering) - said only in the setup before
+    sides: online && view?.viewer === -1 ? [view?.names?.[0] ?? 'seat one', view?.names?.[1] ?? 'seat two'] : ['you', 'them'],
     actions, message: [online?.error ? `${message} (${online.error})` : message, why].filter(Boolean).join(' '), log: log.slice(-6),
   };
 }
-/**
- * CARDS10: THE SEASON'S BOARD as the panel says it (server-account/src/iliac.js iliacBoardOf's answer): the season, its
- * top rows and the caller's own pinned under them, its #1 and whether they wear the title, the caller's standing.
- * @param {any} b
- */
+/** @param {any} b */
 export function boardLines(b) {
   if (!b) return [];
   if (b.error) return [b.error];
@@ -275,7 +220,6 @@ export function boardLines(b) {
   return out;
 }
 
-/** The prize said: a card won or lost for keeps. */
 export function prizeLine(prize, other = 'The regular') {
   if (!prize?.card) return '';
   const name = cardById(prize.card)?.name ?? 'a card';
@@ -283,34 +227,15 @@ export function prizeLine(prize, other = 'The regular') {
 }
 
 const STYLE_ID = 'dfiliac-style';
-/** CARDS-PLUS: the panel's little cards, CSS pixels tall (their width the cards' own aspect) - a card on a holding's lane,
- *  one in the hand, a holding's own location card. Each at most ILIAC_TILE_MAX_H, so the binder's painting of it at its
- *  CSS size is the painter's TILE face (render/iliacCardFaces.js: the emblem large, the name at its least, no rules box). */
 export const ILIAC_LANE_CARD_H = 46;
 export const ILIAC_HAND_CARD_H = 80;
 export const ILIAC_PLACE_CARD_H = 43;
-/** A card's CSS width at `h`, as the binder's canvas paints it. */
 const cardW = (/** @type {number} */ h) => Math.round(h * ILIAC_CARD_ASPECT);
-/** The most of the other player's backs drawn beside their count, and the most magicka gems in a row - the rules' own
- *  ceilings (a hand's most, the magicka's), so a number past them is said in the count and never grows the row. */
 const BACKS_MAX = ILIAC_HAND_MAX;
 const GEMS_MAX = ILIAC_MAGICKA_MAX;
-/** AUDIT CARDS-PLUS A1: and the track's pips and a lane's empty places the same way - a game's turns and a side's room
- *  (a relay's garbled 2,000,000 grew them without end: 38 s to paint one board). */
 const TRACK_MAX = ILIAC_TURNS;
 const SLOTS_MAX = ILIAC_ROOM;
 const LANE_W = cardW(ILIAC_LANE_CARD_H), HAND_W = cardW(ILIAC_HAND_CARD_H), PLACE_W = cardW(ILIAC_PLACE_CARD_H);
-/** CARDS-PLUS: the panel's own sheet - geometry and words. The chrome (the window's box, the header band and its fold,
- *  the note, the line, the presses, the log) is ui/card/cardPanelKit.js's; every surface's paint is the kit's by role
- *  (ui/enhanced/enhancedFrame.js FRAME_ROLES: the window, a holding a panel, the tray and the season's board wells, a choice a
- *  tile, a power a chip, the deal and the commit primary, a concession warn). A state the kit does not know - a holding
- *  held, one a picked card can go to - is said with a leading body, to outweigh the role it stands in; a theme or the
- *  Bunnyfall Grimoire dress that repaints the role re-says it in its own colours (ui/enhanced/enhancedFrame.js themeCss,
- *  ui/grimoireDress.js kitCss - AUDIT CARDS-PLUS B1). A target is a ring outside the plate, so the plate's top edge
- *  still says who holds it (B5); a word in red is --cp-red, lifted on Stone (B3). Nothing overlaps
- *  (AUDIT CARDS-PLUS A2: overlapped on a phone, each card covered the power of the one before it): a lane is a grid as
- *  wide as its plate allows - two by two on a phone - and the tray wraps. An edge is a width and a style, never a
- *  colour (the kit paints it - AUDIT CARDS-PLUS C3). */
 export const ILIAC_TABLE_CSS = `
 ${PIXELIFY_FIVE_FACE}
 ${cardPanelChromeCss('.dfiliac')}
@@ -401,44 +326,27 @@ body .dfiliac .pw.ahead{border-color:#f3cf86 #7a5424 #5c3f1a #c08a3e;color:#f3cf
 @media (prefers-reduced-motion:reduce){.dfiliac .tray .ic,.dfiliac .tray .ic:hover,.dfiliac .tray .ic.picked{transform:none}}
 `;
 
-/** A press on the panel is the panel's - never a swing or a look (the Hold'em panel's own law). */
 const swallowPresses = (node) => {
   const swallow = (e) => e.stopPropagation();
   for (const t of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel', 'contextmenu']) node.addEventListener(t, swallow);
 };
 
-/**
- * The panel in the page. `onPress(id, value)`: 'deck' and 'foe' with an index, 'keeps', 'ranked', 'regulars', 'board', 'deal', 'holdem', 'pack',
- * 'pick' with a hand index, 'hold' with a holding, 'unstage' with a staged index, 'commit', 'clear', 'again', 'stand'.
- * `render(model)` repaints; `destroy()` takes it away (once).
- * @param {{onPress: (id: string, value?: number) => void, doc?: any}} p
- */
+/** @param {{onPress: (id: string, value?: number) => void, doc?: any}} p */
 export function createIliacTableHud({ onPress, doc = document }) {
   if (doc?.getElementById && !doc.getElementById(STYLE_ID)) {
     const s = doc.createElement('style');
     s.id = STYLE_ID; s.textContent = ILIAC_TABLE_CSS;
     (doc.head ?? doc.body)?.append(s);
   }
-  dressCardPanel(doc);   // CARDS-PLUS: the kit on the classic skin, the face on every skin
+  dressCardPanel(doc);
   const root = doc.createElement('div');
   root.className = 'dfiliac';
-  root.setAttribute('tabindex', '-1');   // AUDIT CARDS-6 B10: the keyboard's resting place when its control is gone
+  root.setAttribute('tabindex', '-1');
   swallowPresses(root);
-  // AUDIT CARDS-6 B10: Tab in the panel walks its controls - the browser's walk, never the game's dial (QuickDial took
-  // it, and nothing past the buttons was ever reached)
-  // AUDIT CARDS-PLUS A4: and Space and Enter on the panel itself are the panel's - Space is the game's jump, and a jump
-  // stands the player up and concedes (the root holds the keyboard when its control is gone)
   root.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key === ' ' || e.key === 'Enter') e.stopPropagation?.(); });
   doc.body?.append(root);
-  try { root.focus?.({ preventScroll: true }); } catch { /* a page that cannot focus */ }   // AUDIT CARDS-6 B10: the keyboard starts in the panel
+  try { root.focus?.({ preventScroll: true }); } catch { }
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  // AUDIT CARDS-6 B10: THE KEYBOARD PLAYS THE PANEL. A row the mouse presses - a deck, a regular, a box, a card of the
-  // hand, a holding, a staged card - is in the Tab order and takes Enter or Space as its click; a button's own Enter
-  // and Space are the panel's too (never the game's jump or step, which stand the player up). Every control carries a
-  // `data-focus` key, and the panel drawn anew gives the keyboard back to the one it was on (the binder page's way,
-  // ui/card/cardBinderPage.js) - one gone (a holding no longer a target) hands it to the hand's first card, else to the panel
-  // itself (never to a button a stray Enter would press - Concede among them). Only the buttons were reachable: a
-  // keyboard dealt the defaults and passed.
   const ACTIVATE = new Set(['Enter', ' ']);
   const pressable = (n, key, fn) => {
     n.setAttribute('tabindex', '0');
@@ -457,36 +365,25 @@ export function createIliacTableHud({ onPress, doc = document }) {
     const walk = (n) => { for (const c of n.children ?? []) { if (c.getAttribute?.('data-focus') && !c.disabled) keyed.push(c); walk(c); } };
     walk(root);
     const at = (k) => keyed.find((n) => n.getAttribute('data-focus') === k) ?? null;
-    // AUDIT CARDS-PLUS A4: the keyboard goes to a control that TOOK it - one inside the folded body is not drawn, and its
-    // focus() left the keyboard on the page's body, where Space is the game's; so each is asked in turn, the panel last
     const took = (n) => { try { n.focus({ preventScroll: true }); } catch { n.focus?.(); } return doc.activeElement === n; };
     for (const n of [at(key), keyed.find((x) => x.getAttribute('data-focus').startsWith('pick-'))]) if (n && took(n)) return;
     took(root);
   };
-  // CARDS-PLUS: a card's face is the binder's own painting (ui/card/cardBinderPage.js cardCanvas - at its CSS size and the
-  // screen's pixel ratio, 2 at most as the binder paints, so a little card is the painter's tile face; CARDS10 painted
-  // twice its size, past the tile's bound, and the hand wore the full face's rules box at 4px), a fresh copy for each
-  // place it stands; a page with no canvas writes the card's name
   const canPaint = !!doc.createElement('canvas')?.getContext?.('2d');
   const face = (id, h) => (canPaint ? cardCanvasCopy(doc, id ? cardById(id) ?? null : null, h) : null);
   const card = (c, { h = ILIAC_LANE_CARD_H, cls = '', press = null, value = undefined, power = true } = {}) => {
-    // AUDIT CARDS-PLUS (lane A): your own card played face down keeps its face for you under a veil - the other player
-    // sees its back, and its text never runs (net/iliac/iliacHand.js: a face-down card is its power alone, unveiled at the end)
     const n = el('span', `ic${cls ? ` ${cls}` : ''}${c.down && c.id ? ' down' : ''}`);
     const cv = face(c.id, h);
     if (cv) n.append(cv); else n.append(el('span', 'icname', c.name));
-    // the power it stands at now, beside its printed one - raised green, lowered dark
     const k = power && c.id ? cardById(c.id) : null;
     if (k && k.kind !== 'spell' && k.kind !== 'location') {
       const p = c.power ?? k.power ?? 0;
       n.append(el('span', `p${p > k.power ? ' up' : p < k.power ? ' down' : ''}`, String(p)));
     }
     n.title = c.title ?? '';
-    if (press) pressable(n, `${press}-${value}`, () => onPress(press, value));   // AUDIT CARDS-6 B10
+    if (press) pressable(n, `${press}-${value}`, () => onPress(press, value));
     return n;
   };
-  /** A holding's lane: its cards from the duel outward, then the places that side has left - a grid as wide as the plate
-   *  allows (AUDIT CARDS-PLUS A2: overlapped on a phone, each card covered the next one's power). */
   const lane = (cls, nodes, open) => {
     const n = el('div', `lane ${cls}`);
     n.append(...nodes);
@@ -494,7 +391,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
     for (let k = 0; k < places; k++) n.append(el('i', 'slot'));
     return n;
   };
-  /** A choice of the setup: its name, what it is, and whether it is the one chosen (the kit's tile, brass when pressed). */
   const opt = (key, on, enabled, fn, parts, cls = '') => {
     const n = el('div', `opt${cls}${enabled ? '' : ' off'}`);
     n.append(...parts);
@@ -504,8 +400,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
   };
   const section = (head, body) => { const s = el('div', 'ilsec'); s.append(el('div', 'ilsec-head', head), body); return s; };
   let alive = true, shownKey = null, msgEl = null, collapsed = false;
-  /** The header's fold - the table's words put away so the cloth shows; the line and the presses stay. Kept across
-   *  repaints, as the Hold'em panel's is. */
   const foldToggle = () => {
     const fold = el('span', 'fold', collapsed ? '+' : '−');
     const say = () => {
@@ -524,7 +418,7 @@ export function createIliacTableHud({ onPress, doc = document }) {
       const key = JSON.stringify({ ...m, message: null });
       if (key === shownKey && msgEl) { msgEl.textContent = m.message; return; }
       shownKey = key;
-      const kept = focusedKey();   // AUDIT CARDS-6 B10: the keyboard's control, found again below
+      const kept = focusedKey();
       root.replaceChildren();
       const head = el('h3', 'tablehead');
       head.append(el('span', 'tabletitle', m.title), foldToggle());
@@ -552,7 +446,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
           body.append(box);
         }
         const boxes = el('div', 'opts');
-        // the boxes a game is dealt with - ticked brass (the kit's tile pressed); one that cannot be ticked says why
         if (m.ranked) boxes.append(opt('ranked', m.ranked.on, m.ranked.enabled, () => onPress('ranked'), [el('span', 'optname', t('cards.iliac.setup.ranked', 'Ranked')), el('span', 'optword', m.ranked.why ?? t('cards.iliac.setup.rankedWhy', 'Counts on the season board. Uses your realm character\'s cards.'))], ' box'));
         if (m.keeps) boxes.append(opt('keeps', m.keeps.on, m.keeps.enabled, () => onPress('keeps'), [el('span', 'optname', t('cards.iliac.setup.keeps', 'Play for a card')), el('span', 'optword', m.keeps.why ?? t('cards.iliac.setup.keepsWhy', 'The loser pays one from their deck'))], ' box'));
         if (m.ranked || m.keeps) body.append(boxes);
@@ -563,8 +456,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
         const bar = el('div', 'ilbar');
         const turn = el('div', 'track');
         const pips = el('span', 'pips');
-        // AUDIT CARDS-PLUS A5: an ended game lights the turns it reached - a concession on turn 2 is two of six, as its
-        // label says, never the whole track
         const reached = Math.min(m.turn, m.turns);
         for (let n = 1; n <= Math.min(m.turns, TRACK_MAX); n++) {
           pips.append(el('i', `pip${m.phase === 'over' ? (n <= reached ? ' past' : '') : n < m.turn ? ' past' : n === m.turn ? ' now' : ''}`));
@@ -588,8 +479,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
         body.append(foe);
         const holds = el('div', 'holds');
         for (const hd of m.holdings) {
-          // AUDIT CARDS-PLUS A7: the plate's edge says who holds it as yours or theirs - a watcher has neither (the duel's
-          // lit number says which side leads)
           const box = el('div', `hold${hd.target ? ' target' : ''}${hd.lead && !m.spectator ? ` lead-${hd.lead}` : ''}`);
           box.title = `${hd.name} - ${hd.text}`;
           const top = el('div', 'holdhead');
@@ -598,8 +487,6 @@ export function createIliacTableHud({ onPress, doc = document }) {
           const words = el('div', 'holdwords');
           words.append(el('div', 'holdname', hd.name), el('div', 'holdrule', hd.text));
           top.append(words);
-          // the power each way, each number with its side's word (AUDIT CARDS-PLUS A2: on a phone the words fell away and
-          // "21 - 22" said nobody's) - one line, "21 YOU - THEM 22"; on a phone two, theirs over their lane, yours over yours
           const duel = el('div', 'duel');
           const part = (k) => {
             const g = el('span', 'duelpart');
@@ -629,15 +516,13 @@ export function createIliacTableHud({ onPress, doc = document }) {
       for (const a of m.actions) {
         const b = el('button', '', a.label);
         b.disabled = !a.enabled;
-        if (a.kind) b.dataset.kind = a.kind;   // CARDS-PLUS: the kit's primary, its blood-edged warn, a quiet press at the row's end
-        b.setAttribute('data-focus', `act-${a.id}`);   // AUDIT CARDS-6 B10: its key, and its Enter and Space its own
+        if (a.kind) b.dataset.kind = a.kind;
+        b.setAttribute('data-focus', `act-${a.id}`);
         b.addEventListener('keydown', (e) => { if (ACTIVATE.has(e.key)) e.stopPropagation?.(); });
         b.addEventListener('click', () => { if (a.enabled) onPress(a.id); });
         acts.append(b);
       }
       root.append(acts);
-      // CARDS-PLUS: a line a sentence, the newest last and in view (the Hold'em panel's CARDS-PANEL law) - one run of
-      // sentences under a hidden overflow cut the newest off at the box
       if (m.log?.length) {
         const log = el('div', 'log');
         log.append(...m.log.map((line) => el('div', '', line)));

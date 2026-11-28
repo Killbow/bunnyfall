@@ -34,6 +34,7 @@ traps:
   - "A drafting language is offered only once a pack is installed or bundled for it (`hasLocaleText` in `src/ui/localeData.js`)."
   - "Quest `-LOC.txt` files populate `Internal_Quests` only where no row already exists; unparseable files log a warning and leave English quest text intact."
   - "`getNameBank` maps Argonian to the Imperial name bank, and any unknown race to Breton. The Argonian mapping looks like a bug but matches the original game."
+  - "`initLocale` reads the installed packs before `switchLocale` registers locales, because `hasLocaleText` checks the installed packs and a pack language is offered only if known at registration."
 dfu:
   - "Assets/Scripts/Game/LocalizedBook.cs"
 tags:

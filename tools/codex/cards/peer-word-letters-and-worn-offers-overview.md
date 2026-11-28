@@ -27,6 +27,7 @@ files:
   - src/scenes/world.js
   - src/ui/nativeInventory.js
   - src/net/wire.js
+  - src/ui/nativeTrade.js
 routes:
   - /v1/mod/realm-gains
   - /v1/mod/realm-trades
@@ -52,6 +53,7 @@ traps:
   - "grantCorpse (bodyLootHost.js) must order non-peer-handed items last so front-count reservation does not truncate."
   - "Letters already in room containers are dropped: rooms track no depositor and expire after WORLD_TTL_MS."
   - "scenes/exterior.js is intentionally unwired (offline fixed cities)."
+  - "`_dismissBox` nulls `this.box` before running `onYes`, so the letter-of-credit box that `_confirm` sets replaces the confirm box and the trade window stays open behind it."
 dfu:
   - DaggerfallUnityItem.cs
   - PlayerEntity.cs

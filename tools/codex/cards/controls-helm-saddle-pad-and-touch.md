@@ -20,6 +20,10 @@ files:
   - "src/ui/enhancedInventory.js"
   - "src/homes/decorTool.js"
   - "src/scenes/world.js"
+  - src/ui/enhancedControls.js
+  - src/ui/enhancedNotice.js
+  - src/ui/input.js
+  - src/travel/travelMapWorld.js
 routes: []
 tables: []
 replacesBible:
@@ -33,11 +37,29 @@ invariants:
   - "HELM_RUDDER_ACTIONS = { MoveLeft: 'TurnLeft', MoveRight: 'TurnRight' }: at a helm the arrows steer the rudder and the view does not turn."
   - "W/Up step ladderUp and S/Down step ladderDown in src/systems/naval/comeSailAway.js; IRONS_TELL_DEG = 40, IRONS_TELL_WAY = 0.4."
   - "SADDLE_PANEL_MODES = ['auto', 'always', 'off'] (When needed default); F2 = SaddlePanel toggles it."
+  - "While the bindings window waits for a button, every pad press down is added to capturedHeld, and padDown and uiDown read it as up until it is released, so it never becomes Back or a click."
+  - "A pad action bound to no key, such as TravelView by default, goes to the host's padAction hook, because a synthetic press of an unbound code reaches nothing."
+  - "While the quick-loot plaque lists rows, the helm panel is up, or the King's Gambit board is up, checked in that order, the d-pad's bare tap and hold actions do not fire. LB or RB plus a direction still presses a crossbar slot."
+  - "Under Plus, domWindowUp rechecks every 0.2 seconds for a visible direct child of the body whose id starts with enhanced-. A window no other check reports needs that id prefix to count as up."
+  - "The pad counts a window as up when hooks.overlayActive says so or, under Plus, when the host paused hook, overlayOpen, or domWindowUp does. Any one of them puts the pad in pointer mode."
+  - "While the spyglass is up, a fresh press of GLASS_PAD_ZOOM (JoystickButton9, the right stick click) calls hooks.glass.zoom, and the button is not sent as a synthetic key press until it is released."
+  - "ensureGhostDeps loads the boss bar, party, revenant, loot, saddle, helm, and event board modules with dynamic import so src/ui/hudLayout.js adds no static edge into them; their editor previews appear after the load finishes."
+  - "By default KeyK is shared by Spyglass and FollowPaths: travelFollowPressed in src/travel/travelMapWorld.js reads FollowPaths only when the player is not aboard, so ashore K follows the road and aboard it works the spyglass."
 traps:
   - "Slash, Minus and Equal are DECOR_FREE_KEYS (decorator grid); never ship a world default there."
   - "Helm and saddle panels are HUD pieces '.helmpanel .helmpanel-bar' and '.saddlepanel .saddlepanel-bar' (buildHelmPreview, buildSaddlePreview); they move only in the Enhanced Plus HUD editor (Alt+U)."
   - "Tap buttons call `preventDefault` on `mousedown` so they never take keyboard focus; a focused button is clicked again by the next Space or Enter, such as the keyup that leaves the helm."
   - "Saddle panel buttons cancel `mousedown` so they never keep keyboard focus; a focused button is clicked again by the next Space or Enter that look keys send through."
+  - "`synth` dispatches pad key events on `document` (on `window` only when there is no document), because a window-targeted event never reaches document listeners, including the capture listener in `src/ui/enhancedControls.js` that binds buttons."
+  - "Under Plus, buttons held when a window opens or closes go into `P.stale` and are ignored until released, so the press that opened a window is not read again as Back, or the closing press as Inventory."
+  - "`src/ui/hudPlacer.js` stays import-free so modules on the quest herald path, such as `src/ui/enhancedNotice.js`, can request a layout sweep through `placeHudPieces` without importing `src/ui/hudLayout.js`, which seats its sweep through `seatHudPlacer`."
+  - "attachGamepad calls noteHostInput before it returns null for a missing Gamepad API, so hostPaused in src/ui/input.js, read by the hotbar keys, still sees the host's paused hook when no pad is present."
+  - "src/ui/enhancedControls.js is imported dynamically after attach; paneCapturing reads false until the import resolves and stays false if it fails."
+  - "Mouse moves are ignored for 300 ms after any pointer lock change, because releasing the lock brings a trusted mousemove carrying a jump. Synthetic moves never count as a hand on the mouse."
+  - "Pointer events from the pad cursor carry the real held-button mask: a move reports the buttons actually held, a press its own button, a release none, so windows that read buttons do not see a drag on hover."
+  - "The bare d-pad tap-or-hold timers reset when the crossbar is out of force, such as a window being up, and when the pad drops, so a press begun earlier never fires its tap after the window closes or the pad returns."
+  - "In pointer mode the UI click codes are removed from the pressed set, so a raw pad code or its mouse alias cannot advance a dialog before the pointer event lands."
+  - "Outside Plus, the swing button's press and release edges run before the look is read, so on the frame the button lifts the stick turns the camera again instead of dragging."
 dfu: []
 tags:
   - "helm"

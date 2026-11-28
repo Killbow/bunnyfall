@@ -10,6 +10,7 @@ files:
   - src/ui/heraldrySwatch.js
   - src/guilds/hallBanners.js
   - server-account/src/guilds.js
+  - src/world/siegeWorld.js
 routes:
   - /v1/guilds/heraldry
 tables:
@@ -24,6 +25,7 @@ invariants:
   - "`HERALDRY_DIVISIONS` defines `'plain'` plus 7 parted divisions (`'pale'`, `'fess'`, `'bend'`, `'bend-sinister'`, `'quarterly'`, `'chevron'`, and `'saltire'`); any parted field requires `field2`, which cannot be `'ash'`, `field`, or `border`."
   - "The resolved device ink (`heraldryInk(h)`, returning `h.charge ?? h.border`) cannot match either `field` or `field2`."
   - "Plain arms without a separate charge color serialize to the three-key `{ field, border, device }` shape, preserving existing cache keys for stored banners and map pins."
+  - "heraldryLookup rebuilds its index when the source list length changes or a source object differs by identity from the last call. A source changed in place leaves stale arms, so callers must replace the object."
 traps:
   - "Divided-field cutouts in `src/ui/heraldryArt.js` (`drawBanner` and `shieldSvg`) clip per color region so adjacent fills do not bleed across border rims."
   - "Updating heraldry after initial setup burns `HERALDRY_CHANGE_DRAKES` (`500` Drakes) from the guild Drake treasury (`guilds.drakes`), never character or treasury gold."

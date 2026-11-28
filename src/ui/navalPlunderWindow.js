@@ -1,41 +1,4 @@
 // @ts-check
-// NAV-F (2026-09-28, Mac: "actual sailing ships to the world that players can encounter and pillage ... All UI elements
-// should follow enhanced plus UI. This task is to be extremely detailed, authentic and easy to use") - THE PLUNDER
-// WINDOW: a taken ship, laid open. Black Flag's moment after the boarding - her cargo, the one thing you take from her
-// for your own ship, and what becomes of her - in Daggerfall's words and the stone-and-brass kit.
-//
-// THREE PARTS, top to bottom, the order a captain decides in:
-//   HER HOLD    what she carries (drawn once through DFU's own loot tables - systems/naval/navalPlunder.js drawHold -
-//               so whoever opens her again finds what is left): the first rows by name, TAKE ALL into your own ship's
-//               hold (Come Sail Away's cargo - its weight slows her, as the mod weighs it) or, with no ship of yours
-//               alongside, into your pack as far as it carries; OPEN HER HOLD lays it in the pack's own loot window, to
-//               pick through a piece at a time, and this window comes back when that one shuts
-//   TAKE FROM HER - one (a prize, with a ship of yours to take it to): her timber and cordage (your hull and canvas
-//               mended), her powder and shot (every gun loaded, the fire barrels filled), her crew pressed to your
-//               guns, or - AUDIT NAV1 (B13), Black Flag's "lower your wanted level" - her papers burned (a pirate's:
-//               her crew handed to the crown), your notoriety in her crown's waters down - each tile saying what it
-//               would make good NOW, greyed with why when it would make nothing good; two by two
-//   HER FATE    scuttle her (the press that costs something: the warn role's blood edge) or cast her adrift; shut the
-//               window without either and she lies taken where she is - Activate opens her again. AUDIT NAV1 (B11):
-//               LEAVE HER is its own way out ('leave') - she lies taken as she is, and the host puts the captor back
-//               at their own helm; the back key or the scrim only shut the window, her deck still underfoot.
-//               SHIP-CLAIM (2026-10-01, Mac: "Claim captured prizes - Keep a ship you take by boarding as your own
-//               boat, instead of scuttling her or casting her adrift"): CLAIM HER, the third - while the host offers it
-//               (`claimOffer`: a prize of mine Come Sail Away can place), its line under the three saying what she
-//               becomes; the press asks the host again, and a refusal stays with a word instead of leaving.
-// A RAID'S PRIZE (Warm Ashes' voyage ambush beaten: scenes/naval/navalHost.js leaveShipGate) has a hold and no choice, and
-// its one way on is SAIL ON - the voyage waits on this window, so shutting it sails on too (the door's host says so).
-//
-// THE HOUSE'S SHAPE is the Sigil Broker's (ui/brokerWindow.js): a lazy chunk the door (ui/naval/navalPlunderDoor.js) mounts
-// in its own host - `mountNavalPlunderWindow(host, deps)` answers `{ repaint, unmount }` - the back key (overlayAction's
-// 'back') and a tap on the scrim leave through the door's own close (`deps.onExit`). On either skin: the window lays
-// its own sheet, and on the classic skin the kit's rules cut to the naval surfaces (ui/naval/navalHud.js injectNavalKit).
-//
-// deps = { model, nameOf(item) -> string, onExit(reason) } - `model` the host's (navalHost.js openPrize /
-// leaveShipGate): { name, captain, classLine, faction, raid, items (the live hold), mine() -> { name, hull, sail,
-// crew } | null, offers() -> [{ id, title, detail, useful }], takeAll() -> { taken, left, where }, chosen() -> id |
-// null, fated() -> string | null, choose(id) -> bool, fate(which) -> bool (SHIP-CLAIM: false - refused), leave()?,
-// claimOffer()? -> { detail } | null }.
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
@@ -44,7 +7,6 @@ import { FRAME_TONES } from './enhancedFrame.js';
 import { injectNavalKit } from './navalHud.js';
 
 export const NAVAL_PLUNDER_STYLE_ID = 'dagger-naval-plunder-style';
-/** How many of the hold's pieces the window names before "and N more". */
 export const HOLD_ROWS = 8;
 const T = FRAME_TONES;
 
@@ -101,15 +63,12 @@ export const NAVAL_PLUNDER_CSS = `
 }
 `;
 
-/** "1 thing", "12 things". */
 export const thingsText = (n) => `${n} ${n === 1 ? 'thing' : 'things'}`;
-/** What a Take All did, in a line: where the goods went, and what would not go. */
 export function takenText(r, shipName = null) {
   if (!r || r.taken <= 0) return r?.left > 0 ? `You cannot carry any of it. ${thingsText(r.left)} stay in the hold.` : 'The hold is empty.';
   const to = r.where === 'hold' ? `to your ${shipName ?? 'ship'}'s hold` : 'into your pack';
   return r.left > 0 ? `${thingsText(r.taken)} moved ${to}. ${thingsText(r.left)} will not fit and stay in the hold.` : `${thingsText(r.taken)} moved ${to}.`;
 }
-/** The window's standing words for a model - pure, the pins' reading. */
 export function plunderText(model, nameOf = (it) => String(it?.name ?? '')) {
   const items = model.items ?? [];
   const mine = model.mine?.() ?? null;
@@ -122,7 +81,6 @@ export function plunderText(model, nameOf = (it) => String(it?.name ?? '')) {
     rows: items.length > HOLD_ROWS ? [...shown, `and ${items.length - HOLD_ROWS} more`] : shown,
     more: items.length > HOLD_ROWS,
     take: model.raid || !mine ? 'Take all into your pack' : `Take all to your ${mine.name}`,
-    /** SHIP-CLAIM: what claiming her makes of her, while the host offers it - never a raid's. */
     claim: model.raid ? null : model.claimOffer?.()?.detail ?? null,
   };
 }
@@ -142,7 +100,6 @@ const button = (text, cls, onPress) => {
   return b;
 };
 
-/** The sea fight's windows' own sheet, once (AUDIT NAV1: the shipwright's window lays it too - ui/naval/navalYardWindow.js). */
 export function injectNavalWindowStyle(doc = document) {
   if (doc.getElementById?.(NAVAL_PLUNDER_STYLE_ID)) return;
   const st = doc.createElement('style');
@@ -152,7 +109,6 @@ export function injectNavalWindowStyle(doc = document) {
 }
 
 /**
- * Mount the window in the door's host.
  * @param {HTMLElement} host
  * @param {{ model: any, nameOf?: (item: any) => string, prepareHold?: () => string | null, onExit?: ((reason?: string) => void) | null }} deps
  * @returns {{ repaint: () => void, unmount: () => void }}
@@ -165,14 +121,12 @@ export function mountNavalPlunderWindow(host, deps) {
   const m = deps.model;
   const nameOf = deps.nameOf ?? ((it) => String(it?.name ?? ''));
   const exit = (reason = 'close') => deps.onExit?.(reason);
-  /** The last press's word. */
   let note = null;
   const shell = el('div', 'dfnaval-shell');
   shell.setAttribute('role', 'dialog');
   shell.setAttribute('aria-label', `${m.name} - plunder`);
   const win = el('div', 'dfnaval-win');
   shell.append(win);
-  // the head: her colours, her name, her class and captain, the last word
   const head = el('header', 'dfnaval-winhead');
   const flag = el('i', `dfnaval-flag ${m.faction ?? 'pirate'}`);
   flag.setAttribute('aria-hidden', 'true');
@@ -187,7 +141,6 @@ export function mountNavalPlunderWindow(host, deps) {
   head.append(flag, title, close);
   const body = el('div', 'dfnaval-winbody');
   const lede = el('p', 'dfnaval-lede');
-  // her hold
   const holdSec = el('section', 'dfnaval-sec');
   const holdHead = el('h3', 'dfnaval-sechead');
   const holdCount = el('span', 'dfnaval-count');
@@ -210,13 +163,11 @@ export function mountNavalPlunderWindow(host, deps) {
     if (m.fate?.(fate) === false) { note = { text: 'No safe return deck is available. Stay here or claim the ship first.', warn: true }; render(); return; }
     exit('fate');
   };
-  // the choice
   const choiceSec = el('section', 'dfnaval-sec');
   const choiceHead = el('h3', 'dfnaval-sechead');
   choiceHead.append(el('span', null, 'Take'), el('span', 'dfnaval-count', 'one, for your own ship'));
   const choices = el('div', 'dfnaval-choices');
   choiceSec.append(choiceHead, choices);
-  // her fate
   const fateSec = el('section', 'dfnaval-sec');
   const fateHead = el('h3', 'dfnaval-sechead');
   fateHead.append(el('span', null, m.raid ? 'The voyage' : 'The ship'));
@@ -229,8 +180,6 @@ export function mountNavalPlunderWindow(host, deps) {
       button('Cast adrift', 'dfnaval-btn dfnaval-adrift', () => settle('adrift')),
     );
   }
-  // SHIP-CLAIM: the third beside them - never a raid's (its one way on is Sail on). The host's answer decides it: a
-  // refusal stays, with a word, where the other two leave
   const claim = sail ? null : button('Claim', 'dfnaval-btn dfnaval-claim', () => {
     if (m.fate?.('claim') === false) { note = { text: 'This ship can\'t be claimed.', warn: true }; render(); return; }
     exit('fate');
@@ -258,11 +207,9 @@ export function mountNavalPlunderWindow(host, deps) {
     takeAll.textContent = t.take;
     const empty = !(m.items?.length > 0);
     if (empty) { takeAll.setAttribute('disabled', ''); openHold.setAttribute('disabled', ''); } else { takeAll.removeAttribute('disabled'); openHold.removeAttribute('disabled'); }
-    // SHIP-CLAIM: the claim stands while the host offers it, read at every paint, its line under the three
     for (const n of [claim, claimNote]) if (n) { if (t.claim) n.removeAttribute('hidden'); else n.setAttribute('hidden', ''); }
     claimNote.textContent = t.claim ?? '';
     if (claim && t.claim) claim.setAttribute('title', t.claim);
-    // the choice: the tiles, once one is taken the rest shut
     const offers = m.offers?.() ?? [];
     choiceSec.style.display = !m.raid && offers.length ? '' : 'none';
     const chosen = m.chosen?.() ?? null;
@@ -282,7 +229,6 @@ export function mountNavalPlunderWindow(host, deps) {
   };
   render();
   host.append(shell);
-  // a pad or a keyboard lands on the press the window is for
   (sail ?? (takeAll.disabled ? close : takeAll)).focus?.({ preventScroll: true });
   const onKey = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

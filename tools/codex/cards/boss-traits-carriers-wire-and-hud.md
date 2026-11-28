@@ -16,6 +16,7 @@ files:
   - src/systems/eliteGates/egFight.js
   - src/ui/hudFoeTarget.js
   - src/ui/enhancedHud.js
+  - src/ui/arenaHud.js
 routes: []
 tables: []
 replacesBible:
@@ -32,6 +33,8 @@ invariants:
   - "Raid leaders get RAID_LEADER_TRAITS = 2. Named hunt marks get HUNT_MARK_TRAITS = 2, from a week-and-tier seed."
   - "Relay bosses and Spire lords get striker traits only: one from ELEMENT_TRAITS and one from RELAY_BOSS_BLOW_TRAITS, seeded by name and kind (relayBossTraits). They never get warded, curbing or wrathful."
   - "A puppet only takes bt when it is elite (z=1 promotes it via promoteEliteFoe). Readers cap the mask at 1, or 2 for a raid leader."
+  - "markFoeStruck and markFoeThreat skip any enemy with an entity.bout tag unless bout.chained is set. Sand fighters belong to the versus bar in src/ui/arenaHud.js; chained undercroft beasts have no bar and keep the target frame."
+  - "foeTargetRef returns the targeted entity itself, not its name, because src/ui/enhancedHud.js keys the health loss readout on it; two same-named enemies would otherwise share one loss ghost."
 traps:
   - "validFoeRecord rejects bt outside 0..FOE_TRAITS_MAX (0x7ff, held equal to BOSS_TRAIT_MASK_MAX), bv outside 0..100, and bw/rl/z values other than 0 or 1."
   - "traitsAuthority on a room handoff keeps a ward standing from its last shown share (bossWardShown), and a copy that is only drawn keeps no ward."

@@ -1,24 +1,17 @@
 // @ts-check
-// MASTER-ART (2026-10-27; bible/06-Systems/Professions-Arc.md section 57): THE MASTER'S WORK, IN A STATION'S CRAFT BOX.
-// At Master in the recipe's craft: the three lines to choose (native selects - a keyboard's and a touch's), the
-// catalysts held and asked, the day's bound, and the last work's card. The service decides (masterWork.js); this asks
-// through the station's own craft door, so the fee, the chain and the kept act are a craft's.
 import {
   MASTER_RANK, MASTER_LINES, MASTER_PROCS_MAX, MASTER_CATALYSTS, masterRecipe, masterTrackOf, masterOptions, masterChoiceRefusal, masterBand,
 } from '../net/masterLaw.js';
-import { recipeInputs } from '../net/recipeLaw.js';   // AUDIT HORIZONTAL B4: the recipe's own goods, no stand-in
-import { chainPlan, chainNeeded, storesRoom } from '../net/chainLaw.js';   // and the works that make them from raw, as the book runs them
+import { recipeInputs } from '../net/recipeLaw.js';
+import { chainPlan, chainNeeded, storesRoom } from '../net/chainLaw.js';
 import { AFFIX_KINDS, affixLabel } from '../items/lootRarity.js';
 import { mintPieces } from '../professions/smithItems.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { t } from './textManager.js';
 
-/** Each station's choice, by its name: the recipe it was made for and its lines' keys ('' unchosen). */
 const _picks = new Map();
-/** A fresh visit starts plain (profPages.js resetProfPages). */
 export function resetMasterBoxes() { _picks.clear(); }
 
-/** The lines chosen at `station` for recipe `r` - three keys, '' where none is chosen; a new recipe starts empty. */
 export function masterPicks(station, r) {
   const was = _picks.get(station);
   if (was?.recipe === r.id) return was.lines;
@@ -27,35 +20,35 @@ export function masterPicks(station, r) {
   return lines;
 }
 
-/** Where a catalyst comes from, by its row's pursuit - '' for a pursuit with no word yet (its row still shows). */
 const pursuitWord = (/** @type {string} */ p) => (p === 'gathering' ? t('prof.master.from.gathering', 'Logging\'s rarest find')
   : p === 'sea' ? t('prof.master.from.sea', 'nets hauled at sea') : p === 'enchanting' ? t('prof.master.from.enchanting', 'Enchanting') : '');
 
-/** An option's words: its line at the band's two ends ("+20 to 40% damage"). @param {{ id: string, param?: any }} o */
+/** @param {{ id: string, param?: any }} o */
 export function masterOptionWords(o) {
   const band = masterBand(o.id);
   return band ? AFFIX_KINDS[o.id].label({ id: o.id, param: o.param, value: `${band[0]} to ${band[1]}` }) : o.id;
 }
 
-/** The catalysts a Master's work asks, each against the units the service counted (`held`, own or bought - never loose):
- *  `{ key, need, have, pursuit }`. AUDIT HORIZONTAL B6: a key the recipe spends too (a Pearl jewel's Pearl) shows its
- *  goods' share among the goods (masterGoods), not here. @param {(k: string) => number} held */
+/** @param {(k: string) => number} held */
 export function masterNeeds(held) {
   return MASTER_CATALYSTS.map((c) => ({ key: c.key, need: c.n, have: Math.max(0, held(c.key) | 0), pursuit: c.pursuit }));
 }
 
-/** What a station may work of a key: everything held, counted or loose (profBook.js workable). */
 const workOf = (/** @type {any} */ book, /** @type {string} */ k) => Math.max(0, (typeof book?.workable === 'function' ? book.workable(k) : book?.held?.(k)) | 0);
-/** AUDIT HORIZONTAL B4, B6: THE GOODS A MASTER'S WORK SPENDS - its recipe's own (recipeInputs: no Heartwood, Joiner's or
- *  cracked gem), each against what the station may work of it once the catalysts' share of a key both ask is set aside.
- *  The service holds every unit to both and the counted ones to the catalysts (masterWork.js), so this and masterNeeds
- *  are its law. @param {any} r @param {any} book @returns {{ key: string, n: number, have: number }[]} */
+/**
+ * @param {any} r
+ * @param {any} book
+ * @returns {{ key: string, n: number, have: number }[]}
+ */
 export function masterGoods(r, book) {
   const cat = (/** @type {string} */ k) => MASTER_CATALYSTS.filter((c) => c.key === k).reduce((n, c) => n + c.n, 0);
   return recipeInputs(r).map((/** @type {any} */ i) => ({ key: i.key, n: i.n, have: Math.max(0, workOf(book, i.key) - cat(i.key)) }));
 }
-/** Whether the works the book runs first (CRAFT1's chain) make the goods it lacks from raw - a good at what masterGoods
- *  leaves it. @param {any} r @param {any} book @param {{ key: string, have: number }[]} goods */
+/**
+ * @param {any} r
+ * @param {any} book
+ * @param {{ key: string, have: number }[]} goods
+ */
 function goodsFromRaw(r, book, goods) {
   const inputs = recipeInputs(r), held = (/** @type {string} */ k) => goods.find((g) => g.key === k)?.have ?? workOf(book, k);
   if (typeof book?.track !== 'function' || typeof book?.store !== 'function' || !chainNeeded(inputs, held)) return false;
@@ -63,11 +56,9 @@ function goodsFromRaw(r, book, goods) {
 }
 
 /**
- * THE BOX: drawn into a station's craft box where the recipe takes a Master's work and its craft is at Master. `station`
- * the station's name (its choice kept by it), `state` its page state (`crafting`, `word` - handsAt reads them), `free`
- * whether the station could press now, its goods aside (the rank, the fee, the hands - AUDIT HORIZONTAL B4: the box
- * reads its own goods), `go(lines)` the craft door with the lines.
- * @param {HTMLElement} box @param {any} kit @param {any} r
+ * @param {HTMLElement} box
+ * @param {any} kit
+ * @param {any} r
  * @param {{ station: string, book: any, state: any, free: boolean, rerender: () => void, name: (k: string) => string, go: (lines: string[]) => Promise<any> }} o
  */
 export function drawMasterBox(box, kit, r, { station, book, state, free, rerender, name, go }) {
@@ -142,8 +133,11 @@ export function drawMasterBox(box, kit, r, { station, book, state, free, rerende
   return sec;
 }
 
-/** THE RESULT CARD: the last Master's work of this recipe - its name as the pack names it, the tier, its three lines at
- *  the values the service rolled. Null for none, or one of another recipe. @param {any} kit @param {any} last @param {any} r */
+/**
+ * @param {any} kit
+ * @param {any} last
+ * @param {any} r
+ */
 export function masterCard(kit, last, r) {
   if (!last || last.recipe !== r.id || !Array.isArray(last.lines)) return null;
   const { el } = kit;

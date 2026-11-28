@@ -1,10 +1,4 @@
 // @ts-check
-// BUNNYFALL PHASE 3: THE NAME PICKER - a character without a first and last name (one from before Phase 3, or one just
-// made) is asked for them once, in the world, the first time it is played. Prefilled from the name it already has.
-// Strangers will call you by a title and your last name, NPCs who like you by your first (systems/names.js).
-//
-// It mounts itself: main.js imports this file, and a light check every couple of seconds asks whether the character in
-// play still needs names. No host wires it (the hosts do not grow).
 import { playerEntity } from '../characters/playerEntity.js';
 import { needsNames, setNames, splitName, NAME_PART_MAX } from '../characters/names.js';
 
@@ -30,18 +24,16 @@ const CSS = `
 
 let open = false;
 
-/** Whether the main menu is up (the picker waits for the world). */
 const menuUp = () => {
   const shell = globalThis.document?.querySelector?.('.shell');
   return !!shell && /** @type {HTMLElement} */ (shell).offsetParent !== null;
 };
 
-/** Put the picker up for `entity`; `done()` when the names are set. */
 export function showNamePicker(entity = playerEntity, done = () => {}) {
   const doc = globalThis.document;
   if (!doc || open) return;
   open = true;
-  try { doc.exitPointerLock?.(); } catch { /* no lock held */ }
+  try { doc.exitPointerLock?.(); } catch { }
   const { first, last } = { first: entity.firstName ?? splitName(entity.name).first, last: entity.lastName ?? splitName(entity.name).last };
   const root = doc.createElement('div');
   root.id = ID;
@@ -59,7 +51,6 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
   firstIn.value = first;
   lastIn.value = last;
   const sync = () => { button.disabled = !firstIn.value.trim(); };
-  // the game's keys stay out of the boxes, and the boxes' keys out of the game
   for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
   root.addEventListener('input', sync);
   form.addEventListener('submit', (e) => {
@@ -75,7 +66,6 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
   firstIn.select();
 }
 
-/** The check: the character in play needs names, is alive and in the world. */
 function check() {
   if (open || menuUp()) return;
   if (!needsNames(playerEntity) || !(playerEntity.health > 0)) return;

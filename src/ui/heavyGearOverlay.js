@@ -1,11 +1,3 @@
-// BUNNYFALL: THE ROYAL BALLISTA'S AIMING ARC AND THE GRAPPLING HOOK'S ROPE AND REST - drawn on a 2D canvas laid over the
-// game's, by the weapon rig (combat/weapon/weaponRig.js) every frame it runs, in every host.
-//
-// World points are carried to the screen through the renderer's own camera (the projection and view the frame's world
-// pass was drawn with) and the rect that pass was drawn into (renderer.worldViewportRect - FIELD-GUN19's record), so
-// the arc lies on the world. A frame that asks nothing hides the layer; a layer not asked for a few frames (a window
-// up, the rig not running) hides itself.
-
 import { BURST_RADIUS } from '../characters/heavyGearIds.js';
 
 const ID = 'bf-heavy-gear';
@@ -20,7 +12,7 @@ function ensureLayer(game) {
   layer = doc.getElementById(ID) ?? doc.createElement('canvas');
   layer.id = ID;
   Object.assign(layer.style, { position: 'fixed', pointerEvents: 'none', left: '0px', top: '0px', display: 'none' });
-  game.insertAdjacentElement('afterend', layer);   // just over the game's picture, under every window that comes after it
+  game.insertAdjacentElement('afterend', layer);
   ctx = layer.getContext('2d');
   return layer;
 }
@@ -40,7 +32,6 @@ function watchStale() {
   watch = requestAnimationFrame(tick);
 }
 
-/** clip = P * V * [p, 1], the matrices column-major as GL keeps them. */
 function toClip(P, V, p) {
   const v = [0, 0, 0, 0];
   for (let r = 0; r < 4; r++) v[r] = V[r] * p[0] + V[4 + r] * p[1] + V[8 + r] * p[2] + V[12 + r];
@@ -60,7 +51,6 @@ function makeProjector(renderer, w, h) {
   return {
     clip: (p) => toClip(P, V, p),
     screen,
-    /** A world polyline as screen runs, cut where it passes behind the eye. */
     runs(points) {
       const out = [];
       let run = [];
@@ -95,7 +85,6 @@ function strokeRuns(g, runs, width, colour, dash = null) {
   g.setLineDash([]);
 }
 
-/** A ring on the ground (normal `n`) of `radius` about `at`, as world points. */
 function groundRing(at, n, radius, steps = 28) {
   const up = Math.abs(n?.[1] ?? 1) > 0.9 ? [1, 0, 0] : [0, 1, 0];
   const nn = n ?? [0, 1, 0];
@@ -110,10 +99,6 @@ function groundRing(at, n, radius, steps = 28) {
   return pts;
 }
 
-/**
- * One frame. `arc` - the ballista's predicted path ({ points, land, normal }, combat/ballista/ballistaFlight.js
- * predictArc) or null; `grapple` - grappleView() or null; `flip` the Handedness setting's left hand.
- */
 export function drawHeavyGearOverlay({ canvas, renderer, arc = null, grapple = null, flip = false }) {
   const rope = grapple?.hook;
   const ring = grapple?.held && grapple.cooldownLeft > 0;
@@ -159,14 +144,14 @@ export function drawHeavyGearOverlay({ canvas, renderer, arc = null, grapple = n
     const c = proj.clip(rope);
     let end = null;
     if (c[3] > NEAR_W) end = proj.screen(c);
-    else end = [hand[0] + (flip ? -1 : 1) * W * 0.05, -H * 0.2];   // behind: the rope runs off the screen's top
+    else end = [hand[0] + (flip ? -1 : 1) * W * 0.05, -H * 0.2];
     const sag = Math.min(60 * px, Math.hypot(end[0] - hand[0], end[1] - hand[1]) * (grapple.pulling ? 0.03 : 0.12));
     const mid = [(hand[0] + end[0]) / 2, (hand[1] + end[1]) / 2 + sag];
     for (const [wdt, col] of [[5 * px, 'rgba(40, 24, 10, 0.8)'], [2.5 * px, 'rgba(196, 150, 84, 1)']]) {
       g.lineWidth = wdt; g.strokeStyle = col;
       g.beginPath(); g.moveTo(hand[0], hand[1]); g.quadraticCurveTo(mid[0], mid[1], end[0], end[1]); g.stroke();
     }
-    if (c[3] > NEAR_W) {   // the hook's head: three prongs
+    if (c[3] > NEAR_W) {
       g.strokeStyle = 'rgba(70, 60, 54, 1)'; g.lineWidth = 3 * px;
       for (let i = 0; i < 3; i++) {
         const a = -Math.PI / 2 + (i - 1) * 0.9;
@@ -175,7 +160,7 @@ export function drawHeavyGearOverlay({ canvas, renderer, arc = null, grapple = n
     }
   }
 
-  if (grapple?.held) {   // the rest, as a ring about the cross
+  if (grapple?.held) {
     const cx = W / 2, cy = H / 2, r = 16 * px;
     g.lineWidth = 3 * px;
     g.strokeStyle = 'rgba(0, 0, 0, 0.45)';
@@ -194,5 +179,4 @@ export function drawHeavyGearOverlay({ canvas, renderer, arc = null, grapple = n
   }
 }
 
-/** Hide the layer now (a scene torn down). */
 export function hideHeavyGearOverlay() { hide(); }

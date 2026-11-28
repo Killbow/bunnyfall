@@ -9,6 +9,9 @@ files:
   - src/ui/overworldModel.js
   - src/ui/heldMap.js
   - src/ui/mapScale.js
+  - src/formats/mapsFile.js
+  - src/ui/tamrielInk.js
+  - src/ui/enhancedStyle.js
 routes: []
 tables: []
 replacesBible:
@@ -20,12 +23,31 @@ related:
 invariants:
   - "All Bay geography is computed at runtime from WOODS.WLD, MAPS.BSA and roads data through buildInkModel (src/ui/inkMap.js). No ARENA2 raster is drawn."
   - "ZOOM_BANDS: far from 0, mid from 2.4, near from 5.5 paper px per map px (zoomBand). SCALE_MAX = 14. clampView bounds pan and zoom to the paper."
-  - "Static ink (paintInkStatic) is a kept layer redrawn only on view, band, discovery or filter change. Pulses and rings go on paintInkOverlay."
+  - "Static ink (paintInkStatic) is a cached layer redrawn only on view, band, discovery or filter change. Pulses and rings go on paintInkOverlay."
   - "Place marks are cached by syncMarksLayer and blitted by blitMarksLayer, so a pan does not re-ink the sheet (MAP-PAN)."
   - "Halo first: PEN.halo (parchment at 0.80) is stroked under every glyph and name before any ink. Relief carets use PEN.relief (ink at 0.26)."
+  - "`_zoomBy` clamps the target scale between `scaleMinOf` and `SCALE_MAX` first, then calls `zoomAt` with the clamped ratio, so the point under the cursor stays fixed at the ends of the range."
+  - "`GLYPH_R` holds path geometry only; a stroked glyph reaches up to 0.75px past it, so the `+ 1` added with `markReach` in name placement covers the pen and must stay."
+  - "paintStatic builds one markOpts object for the baked marks layer and the inline ink path, so the two paths cannot draw different marks."
+  - "Zone giants paint before _paintWaypoints, so a waypoint flag set on a giant draws over it."
+  - "After the key finds the thumbs, _staticKey is cleared so the cached static ink lays out again against them, because the static key does not include the hands."
+  - "A stroked halo of width W extends W/2 from its path, so a halo stroke over an ink line uses 2 * HALO_PEN plus the ink's width to extend exactly HALO_PEN past the ink."
+  - "NAME_FACE in src/ui/inkMap.js repeats the default --display font stack in src/ui/enhancedStyle.js; change both together."
+  - "`boundarySegments` emits no edge along the outer edge of the grid, so a coast or border that runs off the data ends as an open chain, not a box drawn around the whole sheet."
+  - "`linkSegments` returns a closed loop with its first point repeated at the end, and `roundCorners` reads that repeat as the closed-ring test."
+  - "`linkSegments` starts chains at junctions and open ends before walking leftover loops, so every arm begins at its junction and an open chain comes back whole."
+  - "placeNames adds a box for every shown, on-sheet mark (sized by markReach, which includes the hub circle) and every carriage wheel to the collision list before it places any name, so the first name is bound by them as much as the last."
+  - "marksLayerHolds tests the rounded device-pixel rectangle that blitMarksLayer draws, and syncMarksLayer rounds the bitmap size up, so a layer a device pixel short fails the hold and is baked again."
 traps:
   - "Plain Chaikin cuts long straight border runs into diagonals. roundCorners(line, maxCut = 1.5) bounds each cut."
   - "Every halo must go down before every glyph. A per-mark halo then ink order lets a neighbor's halo cover finished ink."
+  - "The ink's `regionAt` calls `maps.getRegionIndexAt` (`src/formats/mapsFile.js`) when present, because its fixups (politic 64 to region 31, computed index 105 to region 16) keep pixels named; a bare politic minus 128 makes them nameless."
+  - "The continent ink paints after the Bay ink, because paintInkStatic clears the canvas first. Its chains are clipped to the outside of the Bay rectangle."
+  - "Assigning a canvas width or height resets its bitmap even to the same value, so the cached static layer is resized only when its size differs from the canvas."
+  - "The name halo stroke width is twice HALO_PEN because strokeText is centered on the glyph outline, so only half the width shows outside the letters."
+  - "paintInkMarks paints hub circles first, then seat rings, then every glyph halo, then the glyph ink, so each town reads on its circle and a ring never covers a glyph."
+  - "syncMarksLayer assigns canvas width and height only when they differ, because assigning either resets the bitmap even to the same value."
+  - "anchorPath starts the flukes with moveTo before the arc, or the canvas joins the crossbar end to the arc start with a stray diagonal line."
 dfu: []
 tags:
   - held-map
