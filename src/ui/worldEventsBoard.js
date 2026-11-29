@@ -7,6 +7,7 @@
 // in the game's own wood and parchment (public/art) with its own item pictures (a Dusk Token, an ingot, a plank). It
 // opens itself once a session (sessionStorage), and a notice tab at the screen's edge opens it again. A plain DOM layer:
 // it takes no host slot, and Esc, its Close or a click outside put it away.
+import { HOLD_NAME } from '../net/hopersHold.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { itemIconUrl } from './enhancedArt.js';
 import { nyxCoins } from '../world/wild/nyxShop.js';
@@ -22,7 +23,7 @@ const WOOD = () => dialFileUrl('grimoire-wood.jpg'), PARCH = () => dialFileUrl('
 const CSS = () => `
 #${ID} { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
   background: rgba(8, 5, 2, 0.55); }
-#${ID} .board { position: relative; width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
+#${ID} .board { position: relative; width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
   padding: 26px 26px 22px; box-sizing: border-box; border-radius: 6px; border: 3px solid rgb(58, 38, 18);
   background: url(${WOOD()}) center / 301px 567px repeat, rgb(74, 48, 24);
   box-shadow: inset 0 0 0 2px rgb(120, 84, 40), inset 0 0 40px rgba(0,0,0,0.6), 0 18px 60px rgba(0,0,0,0.7);
@@ -30,7 +31,7 @@ const CSS = () => `
 #${ID} h1 { margin: 0 0 4px; text-align: center; color: rgb(243, 226, 150); font-size: 30px; letter-spacing: 0.12em;
   text-transform: uppercase; text-shadow: 2px 2px 0 rgb(40, 24, 8), 0 0 18px rgba(243, 200, 90, 0.35); }
 #${ID} .sub { text-align: center; color: rgb(226, 206, 160); margin: 0 0 18px; font-style: italic; text-shadow: 1px 1px 0 #000; }
-#${ID} .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+#${ID} .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; }
 #${ID} .note { position: relative; padding: 22px 18px 16px; border-radius: 3px;
   background: url(${PARCH()}) center / cover, rgb(222, 200, 152);
   box-shadow: 0 6px 16px rgba(0,0,0,0.5); transform: rotate(var(--tilt, 0deg)); }
@@ -118,8 +119,8 @@ export function createWorldEventsBoard(deps = {}) {
     if (deps.cromwark !== false) {
       const n = el('section', 'note'); n.style.setProperty('--tilt', '-1.2deg');
       n.append(icons([p.coin]), el('h2', null, 'The Purple Haze over Cromwark'),
-        el('p', null, 'A daedric haze has swallowed the Cromwark reach. Its foes come back stronger, and they drop Dusk Tokens, more of them the deeper you go.'),
-        el('p', null, 'Spend the coins at Nyx\'s camp by the reach for titles and gear no shop sells. No teleporting in or out: walk, and mind the haze timer.'),
+        el('p', null, 'Foes return stronger in the haze. Venture deeper for more Dusk Tokens to spend at Nyx’s camp.'),
+        el('p', null, 'Enter and leave on foot, and watch the haze timer.'),
         el('p', 'where', 'Where: the Wrothgarian Mountains, east of Wrothgaria. For seasoned adventurers.'));
       notes.append(n);
     }
@@ -136,6 +137,13 @@ export function createWorldEventsBoard(deps = {}) {
       n.append(el('p', 'where', 'Where: the open ground beside Wayrest, marked on your map. Any level.'));
       notes.append(n);
     }
+    const hold = el('section', 'note');
+    hold.style.setProperty('--tilt', '-0.6deg');
+    hold.append(el('h2', null, HOLD_NAME),
+      el('p', null, "The Lungaris are raising a settlement. Speak to Theja to donate materials from your Stores. More valuable goods earn more supply points."),
+      el('p', null, "Ask Theja how much the realm has delivered. Spend your points on titles, Lungari weapon imprints, or the Island Hero aura."),
+      el('p', 'where', 'Look for the bright green star at map pixel 650, 194.'));
+    notes.append(hold);
     board.append(notes);
     const d = el('div', 'discord');
     const tx = el('div', 't');

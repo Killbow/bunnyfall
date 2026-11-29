@@ -1,6 +1,7 @@
 // @ts-check
 
 import { TITLES, GLYPHS, AURAS, ICONS, SEAT_TITLES, CHAPTER_TITLES } from '../../src/net/identityToken.js';
+import { REWARDS } from '../../src/net/hopersHold.js';
 import { insigniaHeld, insigniaKeys } from '../../src/net/insignia.js';
 import { patreonTitlesOf } from './patreon.js';
 import { SD_HONOUR_TITLE, SD_HONOUR_AURA } from './sds.js';
@@ -108,6 +109,7 @@ export function titlesHeld(player, env) {
   if (!held.includes('founder') && isNamedFounder(player, env)) held.push('founder');
   if (isDeveloper(player, env)) held.push('developer');
   for (const t of Object.keys(TIER_LISTS)) if (holdsTier(t, player, env)) held.push(t);
+  for (const reward of REWARDS) if (reward.kind === 'title' && player?.hold_rewards?.split(' ').includes(reward.id)) held.push(reward.id);
   for (const t of insigniaKeys(player?.insignia, 'title')) if (!held.includes(t)) held.push(t);
   if (Array.isArray(player?.seatTitles)) for (const t of player.seatTitles) if (SEAT_TITLES.includes(t) && !held.includes(t)) held.push(t);
   if (Array.isArray(player?.chapterTitles)) for (const t of player.chapterTitles) if (CHAPTER_TITLES.includes(t) && !held.includes(t)) held.push(t);
@@ -147,6 +149,7 @@ export function aurasHeld(player, env) {
   if (isSpireFirst(player, env) && !held.includes(EG_FIRST_AURA)) held.push(EG_FIRST_AURA);
   // Owning the legendarybartender title grants this aura, so purchases made before the aura existed hold it too.
   if (player?.handle && insigniaKeys(player.insignia, 'title').includes('legendarybartender') && !held.includes('beaconlight')) held.push('beaconlight');
+  for (const reward of REWARDS) if (reward.kind === 'aura' && player?.hold_rewards?.split(' ').includes(reward.id)) held.push(reward.id);
   for (const a of insigniaKeys(player?.insignia, 'aura')) if (!held.includes(a)) held.push(a);
   if (typeof player?.handle === 'string' && player.handle && (Number(player?.serpent_honours) & SERPENT_HONOUR_AURA)) held.push('maelstrom');
   if (typeof player?.handle === 'string' && player.handle) for (const a of festivalKeys(player, 'aura')) if (!held.includes(a)) held.push(a);

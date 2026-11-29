@@ -33,6 +33,7 @@ export const WAYPOINT_COLORS = Object.freeze([
   Object.freeze({ id: 'red', css: '#e0473a', name: 'Red' }),
   Object.freeze({ id: 'orange', css: '#f08a2c', name: 'Orange' }),
   Object.freeze({ id: 'gold', css: '#f2cf4a', name: 'Gold' }),
+  Object.freeze({ id: 'lime', css: '#70ff35', name: 'Bright green' }),
   Object.freeze({ id: 'green', css: '#5cc464', name: 'Green' }),
   Object.freeze({ id: 'teal', css: '#3fc1b4', name: 'Teal' }),
   Object.freeze({ id: 'blue', css: '#4f8ff0', name: 'Blue' }),
