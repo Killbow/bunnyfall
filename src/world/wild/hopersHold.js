@@ -3,7 +3,7 @@ import { APP_ROOT } from '../../platform/appRoot.js';
 import { decodePng } from '../../render/textureReplacement.js';
 import { toColor32 } from '../../formats/color32Order.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
-import { markEventWaypoint } from '../../maps/mapWaypoints.js';
+import { listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
 import { registerLegendary } from '../../items/lootRarity.js';
 import { openHold } from '../../ui/hopersHold.js';
 
@@ -11,20 +11,24 @@ for (const r of REWARDS.filter(r => r.kind === 'imprint')) registerLegendary({
   ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: 'Taught by the Lungaris of Hoper\'s Hold.', hint: HOLD_NAME,
 });
 
+function retireNobleMarker() {
+  const key = 'bunnyfall.hopersHold.mark';
+  try {
+    if (globalThis.localStorage?.getItem(key) !== '1') return;
+    const candidates = listWaypoints().filter(w => w.mine && w.kind === 'personal' && w.mx === HOLD_X && w.my === HOLD_Y);
+    const pin = candidates.find(w => w.eventStar) ?? candidates.find(w => w.name === HOLD_NAME && w.color === 'lime' && !w.by);
+    if (pin) removeWaypoint(pin.id, { quiet: true });
+    globalThis.localStorage.removeItem(key);
+  } catch { /* Storage can be unavailable in a private session. */ }
+}
+
 export function createHoldHost(deps) {
   const key = 'hopers-hold:noble', archive = 31941, record = '0#0', height = 2.25;
   const px = Math.floor(HOLD_X), py = Math.floor(HOLD_Y);
-  let batch, target, loading = false, retry = 0, marked = false, win;
+  retireNobleMarker();
+  let batch, target, loading = false, retry = 0, win;
   function frame() {
     target = null;
-    if (!marked && typeof localStorage !== 'undefined') {
-      const flag = 'bunnyfall.hopersHold.mark';
-      const previous = !!localStorage.getItem(flag);
-      const result = markEventWaypoint({ mx: HOLD_X, my: HOLD_Y, name: HOLD_NAME, color: 'lime' }, previous);
-      if (previous || result?.waypoint) {
-        marked = true; localStorage.setItem(flag, '1');
-      }
-    }
     if (deps.mode?.() !== 'exterior') return;
     const tr = deps.pixelTranslation(px, py);
     if (!tr) return;
