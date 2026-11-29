@@ -26,9 +26,11 @@ export const ED_SIFRIT_HEALTH_MULT = 1.25;
 export const ED_SIFRIT_DAMAGE_MULT = 1.6;
 export const ED_SIFRIT_RING_EVERY_S = 12;
 export const ED_SIFRIT_RING_WINDUP_S = 2.0;
-export const ED_SIFRIT_SUMMON_EVERY_S = 11;
-export const ED_SIFRIT_SUMMON_N = 2;
-export const ED_SIFRIT_SUMMONS_MAX = 6;
+export const ED_SIFRIT_SUMMON_EVERY_S = 22;
+export const ED_SIFRIT_SUMMON_N = 1;
+export const ED_SIFRIT_SUMMONS_MAX = 3;
+// What her called-up foes hit for: the fight is her mechanics, not her crowd.
+export const ED_SIFRIT_SUMMON_DAMAGE_X = 0.5;
 export const ED_SIFRIT_SUMMON_RING = Object.freeze([4, 9]);
 
 export const ED_SEEN_PX = 5;

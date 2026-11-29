@@ -2,7 +2,7 @@
 import { eliteDungeonSummon, eliteDungeonClear } from '../../net/accountClient.js';
 import {
   edKillsNeeded, ED_FOE_RING, ED_SIFRIT_RING_EVERY_S, ED_SIFRIT_RING_WINDUP_S, ED_SIFRIT_SUMMON_EVERY_S, ED_SIFRIT_SUMMON_N,
-  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING,
+  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING, ED_SIFRIT_SUMMON_DAMAGE_X,
 } from '../../net/eliteDungeonLaw.js';
 import { SIFRIT_ID } from '../sifrit/sifritLaw.js';
 import { sifritBarOf } from '../sifrit/sifritFight.js';
@@ -105,7 +105,7 @@ export function createEliteDungeonFight(deps) {
       setTimeout(() => {
         if (run !== r || f.dead) { r.pending--; return; }
         Promise.resolve(deps.standAt(kind, at))
-          .then((m) => { if (m?.entity) { m.entity.edSummon = true; if (run === r) r.summons.add(m); } }, () => {})
+          .then((m) => { if (m?.entity) { m.entity.edSummon = true; m.entity.damageScale = (Number.isFinite(m.entity.damageScale) && m.entity.damageScale > 0 ? m.entity.damageScale : 1) * ED_SIFRIT_SUMMON_DAMAGE_X; if (run === r) r.summons.add(m); } }, () => {})
           .finally(() => { r.pending--; });
       }, SIFRIT_PORTAL_MS);
     }

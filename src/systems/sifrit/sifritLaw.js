@@ -6,7 +6,7 @@ export const SIFRIT_ID = 3072;
 export const SIFRIT_NAME = 'Sifrit the Forbidden One';
 export const SIFRIT_MUMMY = 19;
 
-export const SIFRIT_FIGHTERS = 4;
+export const SIFRIT_FIGHTERS = 1;   // one fighter's five minutes; the elite dungeon's multiplier and her hit cap tune it from there
 export const SIFRIT_REF_LEVEL = 30;
 // The Tonal Warden's 600-second time to kill at a fighter's reference damage (5 + level), for four fighters.
 export const SIFRIT_TTK_S = 300;   // half the Warden's seconds: she is a target, not a sponge
@@ -24,11 +24,11 @@ export const SIFRIT_PLAYER_PRIORITY = 60;
 export const sifritBodyScale = (/** @type {number} */ mobileType) => (mobileType === SIFRIT_ID ? SIFRIT_SIZE_PCT / 100 : 1);
 /** @param {any} entity @param {number} base */
 export const sifritSpeed = (entity, base) => (entity?.sifrit ? (entity.sifritStill ? 0 : Math.round(base * SIFRIT_SPEED_X)) : base);
-// Her picture is 214 px tall, 5.35 m drawn whole, so 34% matches a player's 1.8 m.
-export const SIFRIT_SIZE_PCT = 34;
+// Her picture is 214 px tall, 5.35 m drawn whole, so 56% stands her 3 m tall.
+export const SIFRIT_SIZE_PCT = 56;   // 3 m tall: her court has the room
 
 // No single hit takes more than this share of her health, so no burst skips her mechanics.
-export const SIFRIT_HIT_CAP = 0.03;
+export const SIFRIT_HIT_CAP = 0.02;
 /**
  * @param {any} entity
  * @param {number} damage
