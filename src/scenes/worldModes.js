@@ -9758,6 +9758,7 @@ export function createWorldModes(host) {
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), enter: (r) => { pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
+    peers: () => (host.peers?.() ?? []).map((p) => p.feet),
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
     slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });
   async function enterSifritArena(r) {

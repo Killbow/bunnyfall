@@ -6,7 +6,7 @@
 import { setLiveBlow } from '../../ai/foeBlows.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
-import { SIFRIT_ID } from './sifritLaw.js';
+import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
 import { ARENA_R } from './sifritArenaLaw.js';
 import { inZone, scriptStep, mIron, SIFRIT_GAP_S } from './sifritScript.js';
 
@@ -75,7 +75,7 @@ export function zoneFx(z, y) {
 }
 
 /**
- * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
+ * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
  */
 export function createSifritDirector(deps) {
   const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random;
@@ -125,6 +125,10 @@ export function createSifritDirector(deps) {
       const boss = inCourt ? deps.foes().find((f) => f && !f.dead && f.mobileType === SIFRIT_ID && f.entity?.sifrit && f.ai?.feet) : null;
       const me = deps.feet();
       if (!boss || !me) { if (live.length || nextAt != null) clear(); return; }
+      if (!boss.puppet && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
+        const n = 1 + (deps.peers?.() ?? []).filter((f) => f && Math.hypot(f[0] - boss.ai.feet[0], f[2] - boss.ai.feet[2]) <= SIFRIT_COURT_REACH_M).length, want = sifritHpFor(n);
+        if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.maxHealth = want; boss.entity.health = Math.max(1, Math.round(want * share)); }
+      }
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
       const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;

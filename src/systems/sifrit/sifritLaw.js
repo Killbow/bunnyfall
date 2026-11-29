@@ -10,7 +10,12 @@ export const SIFRIT_FIGHTERS = 1;   // one fighter's five minutes; the elite dun
 export const SIFRIT_REF_LEVEL = 30;
 // The Tonal Warden's 600-second time to kill at a fighter's reference damage (5 + level), for four fighters.
 export const SIFRIT_TTK_S = 300;   // half the Warden's seconds: she is a target, not a sponge
-export const SIFRIT_HP = SIFRIT_FIGHTERS * SIFRIT_TTK_S * (5 + SIFRIT_REF_LEVEL);
+// Measured at the court: one fighter does about 14 damage a second against her, so five minutes alone is about this much health. Her
+// health grows with the players in her court (sifritHpFor), so a crowd takes as long as one fighter.
+export const SIFRIT_HP_PER_PLAYER = 4300;
+export const sifritHpFor = (/** @type {number} */ players) => SIFRIT_HP_PER_PLAYER * Math.max(1, Math.floor(players) || 1);
+export const SIFRIT_HP = SIFRIT_HP_PER_PLAYER;
+export const SIFRIT_COURT_REACH_M = 60;
 // What a spell leaves of its damage on her; a plain staff boss takes a tenth.
 export const SIFRIT_SPELL_TAKEN = 0.5;
 export const SIFRIT_SPEED_X = 1.6;
