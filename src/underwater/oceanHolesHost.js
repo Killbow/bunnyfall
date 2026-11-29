@@ -33,8 +33,7 @@ function roundHalfEven(v) {
   return v - f === 0.5 ? (f % 2 === 0 ? f : f + 1) : Math.round(v);
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {object} deps.deepWaters
  * @param {?object} deps.decor
  * @param {Map<string, object>} deps.built
@@ -45,8 +44,7 @@ function roundHalfEven(v) {
  * @param {(mapX: number, mapY: number) => void} [deps.onEnterPit]
  * @param {() => number} [deps.now]
  * @param {() => object} [deps.settings]
- * @param {() => boolean} [deps.inside]
- */
+ * @param {() => boolean} [deps.inside] */
 export function createOceanHoles({ deepWaters, decor = null, built, pixelTranslation, hasLocation, worldClimateOf,
   pits = null, onEnterPit = () => {}, now = () => performance.now() / 1000, settings = oceanHolesSettings, warn = (m) => console.warn(m),
   inside = () => false }) {

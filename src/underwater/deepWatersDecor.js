@@ -5,8 +5,7 @@ import {
 
 export const PROMOTE_BUDGET_MS = 1;
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {(x: number, y: number) => ?object} deps.terrainAt
  * @param {() => {x: number, y: number}} deps.currentPixel
  * @param {() => {spawn: boolean, radius: number, frequency: number, maxPerTile: number}} deps.settings
@@ -18,8 +17,7 @@ export const PROMOTE_BUDGET_MS = 1;
  * @param {{create: (entry: object, groups: object[]) => any, destroy: (h: any) => void}} deps.gpu
  * @param {(entry: object, local: number[]) => number[]} deps.worldPoint
  * @param {() => number} deps.now
- * @param {() => number} [deps.roll]
- */
+ * @param {() => number} [deps.roll] */
 export function createUnderwaterDecorations({ terrainAt, currentPixel, settings, canRunLight, canRunHeavy, promoteMs, floorOf, textures, gpu, worldPoint, now, roll = Math.random }) {
   const workQueue = [];
   const queued = new Set();
@@ -234,16 +232,14 @@ export function createUnderwaterDecorations({ terrainAt, currentPixel, settings,
 
 export const DECORATION_ARCHIVES = Object.freeze([105, 106, 206, 211, 213, 253, 305, 306, 380, 501, 502]);
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {(archive: number) => Promise<object>} deps.getTexture
  * @param {(t: object, record: number) => {w: number, h: number}} deps.scaledSize
  * @param {(t: object, record: number) => {w: number, h: number}} deps.replacementSize
  * @param {() => boolean} deps.replacementsOn
  * @param {(archive: number, record: number, frame: number) => boolean} deps.hasReplacement
  * @param {(archive: number, record: number, frame: number) => Promise<?{colors: Uint8ClampedArray, width: number, height: number}>} deps.loadReplacement
- * @param {(frames: Array<{width: number, height: number, data: Uint8Array | Uint8ClampedArray}>) => ?{tex: any, frames: number}} deps.createTexture
- */
+ * @param {(frames: Array<{width: number, height: number, data: Uint8Array | Uint8ClampedArray}>) => ?{tex: any, frames: number}} deps.createTexture */
 export function createDecorTextureSource({ getTexture, scaledSize, replacementSize, replacementsOn, hasReplacement, loadReplacement, createTexture }) {
   const files = new Map();
   const failed = new Set();

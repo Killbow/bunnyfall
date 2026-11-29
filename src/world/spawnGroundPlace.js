@@ -6,16 +6,14 @@ import { inEther } from './ethericSea.js';
 import { spawnsDungeon, pathFreePixel, WORLD_SALT } from './spawnedDungeons.js';
 import { wildMaskOf, wildInside } from './wildZone.js';
 
-/**
- * @typedef {object} SpawnGroundHandles
+/** @typedef {object} SpawnGroundHandles
  * @property {{ getClimateIndex(x: number, y: number): number }} maps
  * @property {boolean} online
  * @property {boolean} etherSea
  * @property {(px: number, py: number) => boolean} plateauDry
  * @property {{ roads(): object | null }} terrainGen
  * @property {(px: number, py: number) => object | null} cloneAt
- * @property {(px: number, py: number) => boolean} spawnGone
- */
+ * @property {(px: number, py: number) => boolean} spawnGone */
 
 /** @param {SpawnGroundHandles} handles */
 export function createSpawnGroundPlace(handles) {
@@ -26,11 +24,9 @@ export function createSpawnGroundPlace(handles) {
     return !!mask && wildInside(mask, px, py);
   }
 
-  /**
-   * @param {number} px
+  /** @param {number} px
    * @param {number} py
-   * @param {{ clocks?: boolean }} [options]
-   */
+   * @param {{ clocks?: boolean }} [options] */
   function spawnAt(px, py, { clocks = true } = {}) {
     if (maps.getClimateIndex(px, py) === CLIMATES.Ocean) return null;
     if (!plateauDry(px, py)) return null;
@@ -40,11 +36,9 @@ export function createSpawnGroundPlace(handles) {
     return cloneAt(px, py);
   }
 
-  /**
-   * @param {number} px
+  /** @param {number} px
    * @param {number} py
-   * @param {object | null | undefined} stood
-   */
+   * @param {object | null | undefined} stood */
   function groundLocationAt(px, py, stood) {
     if (stood) return stood;
     if (!online) return null;

@@ -1,8 +1,7 @@
-// Reads one 74-byte CLASS*.CFG record in DFU ClassFile order, little-endian. The weapon, armor, and shield bitfield
-// is built from bytes a, b, c as (a << 16) | (c << 8) | b, matching DFU.
+// The weapon, armor, and shield bitfield is built from bytes a, b, c as
+// (a << 16) | (c << 8) | b, as DFU does.
 
-/**
- * @typedef {object} ClassCareer
+/** @typedef {object} ClassCareer
  * @property {string} name
  * @property {number} resistanceFlags
  * @property {number} immunityFlags
@@ -29,8 +28,7 @@
  * @property {number} endurance
  * @property {number} personality
  * @property {number} speed
- * @property {number} luck
- */
+ * @property {number} luck */
 
 export class ClassFile {
   /** @type {ClassCareer|null} */

@@ -14,16 +14,9 @@ export const FLOTSAM_LIFE = Math.round(150 * SHIP_TOUGHNESS);
 export const FLOTSAM_REACH = 3;
 const GROUND_STEP = 4;
 
-/**
- * @typedef {{ id: string, box: { c: number[], ax: number[], ay: number[], az: number[], h: number[] }, rig?: any[], alive?: boolean,
- *   hitBy?: (shooter: any) => boolean, ear?: boolean }} ShotTarget
- */
+/** @typedef {{ id: string, box: { c: number[], ax: number[], ay: number[], az: number[], h: number[] }, rig?: any[], alive?: boolean, hitBy?: (shooter: any) => boolean, ear?: boolean }} ShotTarget */
 
-/**
- * @param {{ seaY: () => number, targets: () => ShotTarget[], ground?: ((p: number[]) => boolean) | null,
- *           collectors?: () => { id: string, box: any }[], onEvent?: (e: any) => void, random?: () => number,
- *           wind?: () => number[] }} deps
- */
+/** @param {{ seaY: () => number, targets: () => ShotTarget[], ground?: ((p: number[]) => boolean) | null, collectors?: () => { id: string, box: any }[], onEvent?: (e: any) => void, random?: () => number, wind?: () => number[] }} deps */
 export function createShotField(deps) {
   /** @type {any[]} */ let balls = [];
   /** @type {any[]} */ let floaters = [];

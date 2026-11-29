@@ -8,19 +8,7 @@ export const FARM_REFRESH_MS = 2 * 60_000;
 export const FARM_RETRY_MS = 30_000;
 export const FARM_OFFERS_MAX = 8;
 
-/**
- * @param {{
- *   io: () => any,
- *   character: () => (string | null),
- *   territory: () => any,
- *   places: () => { mapId: number, px: number, py: number, name: string, region: number }[],
- *   climateAt: (px: number, py: number) => number,
- *   here: () => ({ x: number, y: number } | null),
- *   realm?: () => (((o: any) => Promise<any>) | null),
- *   wallet?: (region: number) => any,
- *   nowMs?: () => number,
- * }} deps
- */
+/** @param {{ io: () => any, character: () => (string | null), territory: () => any, places: () => { mapId: number, px: number, py: number, name: string, region: number }[], climateAt: (px: number, py: number) => number, here: () => ({ x: number, y: number } | null), realm?: () => (((o: any) => Promise<any>) | null), wallet?: (region: number) => any, nowMs?: () => number, }} deps */
 export function createFarmBook({ io, character, territory, places, climateAt, here, nowMs = Date.now, realm = null, wallet = null }) {
   /** @type {any[]} */
   let all = [];

@@ -21,15 +21,13 @@ function scratch(nav) {
   return s;
 }
 
-/**
- * Sliced or whole, the search opens cells in the same order and returns the same path. The scratch is shared per
- * grid, so a search another one overran restarts from the beginning.
- * @param {{ width: number, height: number, weightAt: (gx: number, gy: number) => number, grid?: Uint8Array }} nav
+// Sliced or whole, the search opens cells in the same order and returns the same path.
+// The scratch is shared per grid, so a search another one overran restarts from the beginning.
+/** @param {{ width: number, height: number, weightAt: (gx: number, gy: number) => number, grid?: Uint8Array }} nav
  * @param {number[]} a
  * @param {number[]} b
  * @param {{ maxExpansions?: number, hWeight?: number }} [opts]
- * @returns {{ step: (n: number) => (number[][]|null|undefined), spent: number }}
- */
+ * @returns {{ step: (n: number) => (number[][]|null|undefined), spent: number }} */
 export function townPathSearch(nav, a, b, { maxExpansions = PATH_MAX_EXPANSIONS, hWeight = 1 } = {}) {
   const W = nav.width, H = nav.height;
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;

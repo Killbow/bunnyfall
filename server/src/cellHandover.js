@@ -1,28 +1,24 @@
 // @ts-check
-// Hands a departing cell node's rows to the nodes that now hold their pixels. A take is idempotent by each row's
-// own key, so a repeated handover leaves every receiver as one handover would. This is not in index.js because
-// every named export of the entrypoint is read as an entrypoint.
+// A take is idempotent by each row's own key, so a repeated handover leaves every receiver
+// as one handover would.
+// This is not in index.js because every named export of the entrypoint is read as an entrypoint.
 import { partitionRows, nodeBounds } from '../../src/net/cellTree.js';
 import { owLedgerOf, owIdPixel, owPrune, owGraveKey, owRowKey } from '../../src/net/overworldLaw.js';
 import { OW_LEDGER_KEY, parkSpotOf, mapPixelOfWire, SWEEP_PAGE } from './relay.js';
 import { ROOM_CALL_MS } from './relayScale.js';
 import { FREEZES_KEY } from './staffFreeze.js';
 
-/**
- * @typedef {object} NodeRows
+/** @typedef {object} NodeRows
  * @property {Array<[string, any]>} parks
  * @property {any} led
- * @property {Record<string, unknown>} copy
- */
-/**
- * @typedef {object} HandoverPayload
+ * @property {Record<string, unknown>} copy */
+/** @typedef {object} HandoverPayload
  * @property {number} v
  * @property {Array<[string, any]>} parks
  * @property {Array<[string, number]>} sp
  * @property {any[]} dg
  * @property {any[]} gr
- * @property {Record<string, unknown>} copy
- */
+ * @property {Record<string, unknown>} copy */
 
 export const CELL_INTERNAL_TAKE = '/internal/cells/take';
 export const CELL_MOVED_KEY = 'cellmoved';
@@ -94,15 +90,14 @@ export const roomPost = (env) => async (/** @type {string} */ target, /** @type 
   return response.ok;
 };
 
-// A move hands over twice: first with `keep` while the node still serves sockets, then at the close with `force`.
-// At the close, a blocking key that arrived since the first send is left behind and named in `orphaned`.
-/**
- * @param {any} room
+// A move hands over twice: with keep while the node serves sockets, then with force at the close.
+// At the close, a blocking key that arrived since the first send stays behind and is named in
+// orphaned.
+/** @param {any} room
  * @param {string[]} targets
  * @param {(target: string, payload: any) => Promise<boolean>} post
  * @param {number} [now]
- * @param {{ keep?: boolean, force?: boolean }} [how]
- */
+ * @param {{ keep?: boolean, force?: boolean }} [how] */
 export async function handOver(room, targets, post, now = Date.now(), { keep = false, force = false } = {}) {
   const storage = room.state.storage;
   const blocked = await blockersOf(storage);

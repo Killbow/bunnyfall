@@ -10,7 +10,6 @@ export const PING_OUT_MS = 300;
 export const PING_REACH_M = 64;
 export const PING_GROUND_M = 512;
 export const PING_TRAVEL_M = 4000;
-/** A second ping inside this is the same press settling, not a new point. */
 export const PING_COOLDOWN_MS = 350;
 export const PING_ARRIVE_M = 1.8;
 export const PING_PLACE_MAX = 96;
@@ -24,7 +23,7 @@ export const PING_GAP_M = 0.12;
 export const PING_LIFT_M = 0.15;
 export const PING_HALF_M = 0.04;
 export const PING_WALL_NY = 0.5;
-/** How far (m) a wall hit is pulled back toward the eye, past the navmesh's snap into the far side. */
+// Meters a wall hit is pulled back toward the eye, past the navmesh snap into the far side.
 export const PING_WALL_BACK = 0.85;
 
 /**
@@ -104,7 +103,7 @@ export function placeOk(k) {
 
 const safeBit = (v, n = 24) => String(v ?? '').replace(/[^\w.-]/g, '').slice(0, n);
 
-/** Tags the instance, private room, and cabin, so two copies of one place do not share a ping. */
+// The tag covers the instance, private room, and cabin, so copies of one place never share a ping.
 function placeTag(id) {
   if (!id) return '';
   const bits = [];

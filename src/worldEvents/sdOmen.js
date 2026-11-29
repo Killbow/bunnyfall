@@ -89,16 +89,13 @@ export const SD_ENDING_RUMOR = Object.freeze({
 });
 export const sdRumorLine = (city, ending = null) => `They say the air goes brass-colored past the walls of ${city} at dusk, and ${SD_ENDING_RUMOR[ending] ?? 'a bell rings where there is no bell'}.`;
 
-/**
- * Shares the rumor mill's per-NPC answer limit: returns null once the limit is reached (unless the NPC is a
- * spymaster), and counts as one answer when it returns a line.
- * @param {import('../net/wire.js').SdRecord|null|undefined} rec
+// Shares the rumor mill's per-NPC limit: null once reached (unless a spymaster), else counts one.
+/** @param {import('../net/wire.js').SdRecord|null|undefined} rec
  * @param {{ s:number, site?:any }|null|undefined} hollow
  * @param {number} now
  * @param {{ px:number, py:number }|null} here
  * @param {any} session
- * @param {{ rolls?: () => number }} [o]
- */
+ * @param {{ rolls?: () => number }} [o] */
 export function sdRumor(rec, hollow, now, here, session, { rolls = Math.random } = {}) {
   const phase = sdPhase(rec, now);
   if (!rec || (phase !== 'risen' && phase !== 'found') || !hollow?.site?.city || hollow.s !== rec.s || !here || !session) return null;

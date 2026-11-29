@@ -23,20 +23,7 @@ export function companionPerson(c) {
   return h >>> 0;
 }
 
-/**
- * @param {{
- *   party: () => (ReturnType<typeof import('./crewCompanions.js').createCompanions> | null),
- *   place: () => ({ key: any, spawn: (mobile: number, feet: number[], o: { yaw: number, gender: string }) => Promise<any>,
- *     remove: (rec: any) => void, has?: (rec: any) => boolean, spot?: (from: number[], dx: number, dz: number) => number[],
- *     fx?: { arrive?: (rec: any) => void, leave?: (rec: any, done: () => void) => void, jump?: (rec: any, from: number[]) => void } } | null),
- *   leader: () => ({ feet: number[], yaw: number, grounded?: boolean } | null),
- *   now: () => number,
- *   onKnocked?: (c: any, by: any) => void,
- *   onStood?: (c: any, rec: any) => void,
- *   seat?: (i: number, n: number) => ({ feet: number[], yaw: number } | null),
- *   seatDraw?: (i: number, n: number) => ({ feet: number[], yaw: number, g: number } | null),
- * }} deps
- */
+/** @param {{ party: () => (ReturnType<typeof import('./crewCompanions.js').createCompanions> | null), place: () => ({ key: any, spawn: (mobile: number, feet: number[], o: { yaw: number, gender: string }) => Promise<any>, remove: (rec: any) => void, has?: (rec: any) => boolean, spot?: (from: number[], dx: number, dz: number) => number[], fx?: { arrive?: (rec: any) => void, leave?: (rec: any, done: () => void) => void, jump?: (rec: any, from: number[]) => void } } | null), leader: () => ({ feet: number[], yaw: number, grounded?: boolean } | null), now: () => number, onKnocked?: (c: any, by: any) => void, onStood?: (c: any, rec: any) => void, seat?: (i: number, n: number) => ({ feet: number[], yaw: number } | null), seatDraw?: (i: number, n: number) => ({ feet: number[], yaw: number, g: number } | null), }} deps */
 export function createCrewAshore(deps) {
   /** @type {Map<string, { c: any, rec: any, remove: (rec: any) => void, has: ((rec: any) => boolean) | null, fx: any, sat?: { feet: number[], yaw: number } | null }>} */
   const stood = new Map();
@@ -86,13 +73,13 @@ export function createCrewAshore(deps) {
     ai._restGrounded = false;
   }
   const followOf = (i) => ({ feet: () => deps.leader()?.feet ?? null, stop: HEEL_M + i * HEEL_STEP_M, trail: () => trail });
-  // A recenter moves the feet and not the hold spot, so a jump past TRAIL_JUMP_M shifts it.
   /** @type {WeakMap<object, { at: number[], was: number[] }>} */
   const holds = new WeakMap();
   function holdOf(s) {
     if (!s.c.waiting) { holds.delete(s); return null; }
     const f = s.rec.ai.feet, h = holds.get(s);
     if (!h) { const at = [f[0], f[1], f[2]]; holds.set(s, { at, was: [f[0], f[1], f[2]] }); return at; }
+    // A recenter moves the feet and not the hold spot, so a jump past TRAIL_JUMP_M shifts it.
     if (Math.hypot(f[0] - h.was[0], f[1] - h.was[1], f[2] - h.was[2]) > TRAIL_JUMP_M) for (let k = 0; k < 3; k++) h.at[k] += f[k] - h.was[k];
     h.was = [f[0], f[1], f[2]];
     return h.at;

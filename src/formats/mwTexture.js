@@ -39,15 +39,13 @@ const filename = (path) => {
   return at < 0 ? path : path.slice(at + 1);
 };
 
-/**
- * When every probe misses, this returns the .dds candidate rather than the authored name, so the caller fails to
- * open it and shows the warning texture.
- * @param {string[]} topLevelDirectories
+// When every probe misses, this returns the .dds candidate, so the caller fails to open it and
+// shows the warning texture.
+/** @param {string[]} topLevelDirectories
  * @param {string} resPath
  * @param {(p:string)=>boolean} exists
  * @param {string} ext
- * @returns {string}
- */
+ * @returns {string} */
 export function correctResourcePath(topLevelDirectories, resPath, exists, ext) {
   const path = normalizeVfsPath(resPath);
   let corrected = null;

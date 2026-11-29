@@ -10,7 +10,7 @@ import {
   aimPoint, placeOk, pingPlace, fadeAlpha, settleAim, pingGround, groundRoute, markUnderLook, buildingStop,
 } from './partyPing.js';
 
-/** Unlocked action doors leave the soup, matching the dungeon navmesh bake in dungeonContext.js. */
+// Unlocked action doors leave the soup, matching the dungeon navmesh bake in dungeonContext.js.
 function openDoors(actions) {
   const out = new Set();
   const objs = actions?.objects;
@@ -33,35 +33,9 @@ function kneeClear(col, a, b) {
   return !(hit && Number.isFinite(hit.dist) && hit.dist < len - 0.25);
 }
 
-/**
- * @param {{
- *   now: () => number,
- *   pressed: () => boolean,
- *   blocked: () => boolean,
- *   mode: () => string,
- *   place: () => { k: string, space: string }|null,
- *   collider: () => { raycastHit?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => { dist: number, key?: string|null, normal?: number[] }, surfaceHit?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => { dist: number, key?: string|null, normal?: number[] }, raycast?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => number }|null,
- *   feet: () => ArrayLike<number>|null,
- *   toWire: (p: number[], space: string) => { x: number, y: number, z: number },
- *   fromWire: (pg: { x: number, y: number, z: number }, space: string) => number[],
- *   sound: () => void,
- *   navMesh?: () => object|null,
- *   actions?: () => object|null,
- *   ground?: (x: number, z: number) => number,
- *   clear?: (a: number[], b: number[]) => boolean,
- *   route?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null,
- *   subject?: (eye: ArrayLike<number>, dir: ArrayLike<number>, reach: number) => { name?: string, elite?: boolean, dist: number }|null,
- *   buildings?: () => ReadonlyArray<{ aabb: { min: number[], max: number[] } }>|null,
- *   project?: (p: number[]) => { x: number, y: number, front: boolean }|null,
- *   travel?: () => boolean,
- *   author?: () => string,
- *   mateName?: (acct: string) => string,
- * }} deps
- */
+/** @param {{ now: () => number, pressed: () => boolean, blocked: () => boolean, mode: () => string, place: () => { k: string, space: string }|null, collider: () => { raycastHit?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => { dist: number, key?: string|null, normal?: number[] }, surfaceHit?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => { dist: number, key?: string|null, normal?: number[] }, raycast?: (o: ArrayLike<number>, d: ArrayLike<number>, m: number) => number }|null, feet: () => ArrayLike<number>|null, toWire: (p: number[], space: string) => { x: number, y: number, z: number }, fromWire: (pg: { x: number, y: number, z: number }, space: string) => number[], sound: () => void, navMesh?: () => object|null, actions?: () => object|null, ground?: (x: number, z: number) => number, clear?: (a: number[], b: number[]) => boolean, route?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null, subject?: (eye: ArrayLike<number>, dir: ArrayLike<number>, reach: number) => { name?: string, elite?: boolean, dist: number }|null, buildings?: () => ReadonlyArray<{ aabb: { min: number[], max: number[] } }>|null, project?: (p: number[]) => { x: number, y: number, front: boolean }|null, travel?: () => boolean, author?: () => string, mateName?: (acct: string) => string, }} deps */
 export function createPartyPingHost(deps) {
-  /**
-   * @typedef {{ id: string, at: number[], wire?: { x: number, y: number, z: number }, born: number, lifeUntil: number, markUntil: number, pathUntil: number, color: readonly number[], k: string, space: string, hold: boolean, mine: boolean, acct: string|null, name: string, elite: boolean }} PingMark
-   */
+  /** @typedef {{ id: string, at: number[], wire?: { x: number, y: number, z: number }, born: number, lifeUntil: number, markUntil: number, pathUntil: number, color: readonly number[], k: string, space: string, hold: boolean, mine: boolean, acct: string|null, name: string, elite: boolean }} PingMark */
   /** @type {PingMark[]} */
   const marks = [];
   /** @type {Map<string, number>} */
@@ -127,7 +101,7 @@ export function createPartyPingHost(deps) {
 
   const shown = (m, place) => !!place && !!m && (m.k === place.k || (place.space === 'world' && m.space === 'world'));
 
-  /** An outdoor point is stored in world meters, so a shift of the scene origin leaves it where it was named. */
+  // An outdoor point is stored in world meters, so a shift of the scene origin leaves it in place.
   const placeAt = (m) => {
     if (m.space !== 'world' || !m.wire) return;
     const at = deps.fromWire(m.wire, 'world');
@@ -281,7 +255,7 @@ export function createPartyPingHost(deps) {
       if (place) retarget(now, deps.feet(), place);
     },
     cast,
-    /** The same pose stamp twice counts as one ping. */
+    // The same pose stamp twice counts as one ping.
     hear(acct, p) {
       const g = p?.pg;
       if (!g || !placeOk(g.k) || !Number.isFinite(g.at)) return;
@@ -321,7 +295,7 @@ export function createPartyPingHost(deps) {
       return out;
     },
     line() { return !!(ribbon && ribbon.pts && ribbon.pts.length > 1); },
-    /** Draws after the opaque world, in the slot for veiled bodies. */
+    // Draws after the opaque world, in the slot for veiled bodies.
     draw(renderer) {
       const now = deps.now();
       const place = deps.place();
@@ -373,24 +347,7 @@ export function createPartyPingHost(deps) {
   };
 }
 
-/**
- * @param {{
- *   now: () => number, pressed: () => boolean, blocked: () => boolean, mode: () => string,
- *   identity: () => object|null, pixel: () => { x: number, y: number }|null,
- *   collider: () => object|null, feet: () => ArrayLike<number>|null,
- *   worldOf: (p: number[]) => { x: number, y: number, z: number },
- *   sceneOf: (pg: { x: number, y: number, z: number }) => number[],
- *   sound: () => void, navMesh?: () => object|null, actions?: () => object|null,
- *   ground?: (x: number, z: number) => number,
- *   route?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null,
- *   subject?: (eye: ArrayLike<number>, dir: ArrayLike<number>, reach: number) => { name?: string, elite?: boolean, dist: number }|null,
- *   buildings?: () => ReadonlyArray<{ aabb: { min: number[], max: number[] } }>|null,
- *   project?: (p: number[]) => { x: number, y: number, front: boolean }|null,
- *   travel?: () => boolean,
- *   author?: () => string,
- *   mateName?: (acct: string) => string,
- * }} deps
- */
+/** @param {{ now: () => number, pressed: () => boolean, blocked: () => boolean, mode: () => string, identity: () => object|null, pixel: () => { x: number, y: number }|null, collider: () => object|null, feet: () => ArrayLike<number>|null, worldOf: (p: number[]) => { x: number, y: number, z: number }, sceneOf: (pg: { x: number, y: number, z: number }) => number[], sound: () => void, navMesh?: () => object|null, actions?: () => object|null, ground?: (x: number, z: number) => number, route?: (chf: object, from: ArrayLike<number>, to: number[]) => number[][]|null, subject?: (eye: ArrayLike<number>, dir: ArrayLike<number>, reach: number) => { name?: string, elite?: boolean, dist: number }|null, buildings?: () => ReadonlyArray<{ aabb: { min: number[], max: number[] } }>|null, project?: (p: number[]) => { x: number, y: number, front: boolean }|null, travel?: () => boolean, author?: () => string, mateName?: (acct: string) => string, }} deps */
 export function createWorldPartyPing(deps) {
   return createPartyPingHost({
     now: deps.now,

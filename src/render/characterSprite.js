@@ -79,15 +79,14 @@ const WINDOW_DEPTH = Object.freeze({ window: true });
 const CROP_PV = new Float32Array(16);
 const CROP_CORNERS = new Float64Array(24);
 // The window is rounded out to whole texels counted from the image corner, so a pixelated body's grid never slides.
-/**
- * @param {ArrayLike<number>} proj @param {ArrayLike<number>} view
+/** @param {ArrayLike<number>} proj
+ * @param {ArrayLike<number>} view
  * @param {{ center: number[], halfW: number, halfH: number }} box
  * @param {number} texel
  * @param {number[]} image
  * @param {(rows: number) => number} [padOf]
  * @param {number} [cap]
- * @returns {{ proj: Float32Array, pw: number, ph: number, texel: number, ndc: [number, number, number, number] } | null}
- */
+ * @returns {{ proj: Float32Array, pw: number, ph: number, texel: number, ndc: [number, number, number, number] } | null} */
 export function cropPicture(proj, view, { center, halfW, halfH }, texel, [W, H], padOf = () => 0, cap = Infinity) {
   const pv = multiply(proj, view, CROP_PV);
   const near = proj[14] / (proj[10] - 1);

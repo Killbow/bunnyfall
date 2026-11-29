@@ -584,9 +584,7 @@ const MEADOW_PICK = `    float mB = ${share(MEADOW_SHARES.bush)}, mF = ${share(M
   + '    float mR = aPB.w;\n'
   + `    mVar = mR < mB ? ${glf(MEADOW_BUSH)} : (mR < mB + mF ? ${glf(MEADOW_FLOWERS)} : (mR < mB + mF + mD ? ${glf(MEADOW_DRY)}`
   + ` : ((mR - mB - mF - mD) / (1.0 - mB - mF - mD) < ${share(MEADOW_SHARES.short)} ? ${glf(MEADOW_SHORT)} : ${glf(MEADOW_TALL)})));\n`;
-/** @typedef {{ name: string, variants: readonly { name: string, scale: number, stiff: number, sway: number }[],
- *    boxes: readonly { u0: number, u1: number, v0: number, v1: number }[], pick: string, green: readonly number[], hue: number,
- *    top: number, reach: number, windReach: number, mips: () => any[] }} GrassArt */
+/** @typedef {{ name: string, variants: readonly { name: string, scale: number, stiff: number, sway: number }[], boxes: readonly { u0: number, u1: number, v0: number, v1: number }[], pick: string, green: readonly number[], hue: number, top: number, reach: number, windReach: number, mips: () => any[] }} GrassArt */
 /** @type {GrassArt} */
 export const MEADOW_ART = Object.freeze({
   name: 'meadow', variants: MEADOW_VARIANTS, boxes: MEADOW_BOXES, pick: MEADOW_PICK, green: MEADOW_GREEN, hue: 1,
@@ -825,14 +823,11 @@ export function grassCellSeed(cx, cz, seed = LAB_GRASS.seed) {
 
 export const GRASS_PACK_BYTES = 16;
 // Slope codes are stored XOR GRASS_SLOPE_STEPS so a zero word (a pad blade or cleared slot) decodes as level.
-// The rounding is dithered by blade index so a slope's quantizing shows as grain, not contour lines.
-/**
- * @param {number} hn
+/** @param {number} hn
  * @param {number} nx
  * @param {number} nz
  * @param {number} i
- * @returns {number}
- */
+ * @returns {number} */
 export function packHeightSlope(hn, nx, nz, i) {
   const top = 2 ** GRASS_HEIGHT_BITS - 1;
   const h = Math.max(0, Math.min(top, Math.round(hn * top)));
@@ -858,11 +853,9 @@ export const heightSpan = (height = LAB_GRASS.height) => 0.42 * (height / 34);
 export const pieceKey = (px, py) => px * 65536 + py;
 
 // Pixel translations differ by whole multiples of TERRAIN_SIZE, so one floor finds the pixel under a point.
-/**
- * @param {Array<{p:{px:number,py:number}, t:number[]}>} pieces
+/** @param {Array<{p:{px:number,py:number}, t:number[]}>} pieces
  * @param {number} size
- * @returns {(x:number, z:number) => object|null}
- */
+ * @returns {(x:number, z:number) => object|null} */
 export function pieceIndex(pieces, size) {
   if (!pieces.length) return () => null;
   const ref = pieces[0];
@@ -991,11 +984,8 @@ export const GRASS_FRAME_SHARE = GRASS_FRAME_MS * 60 / 1000;
 export const GRASS_FRAME_GAP_MS = 50;
 export const GRASS_STEP = 250;
 
-/**
- * @param {LabGrassRenderer} renderer
- * @param {{ keep: (x: number, z: number) => number | null | undefined, ground?: any, slope?: any, span?: number, density?: number,
- *   height?: number, seed?: number, cell?: number, range?: number, perFrame?: number, slots?: number, frameMs?: number, clock?: () => number }} o
- */
+/** @param {LabGrassRenderer} renderer
+ * @param {{ keep: (x: number, z: number) => number | null | undefined, ground?: any, slope?: any, span?: number, density?: number, height?: number, seed?: number, cell?: number, range?: number, perFrame?: number, slots?: number, frameMs?: number, clock?: () => number }} o */
 export function createGrassField(renderer, { keep, ground = null, slope = null, span = LAB_GRASS.span, density = LAB_GRASS.density, height = LAB_GRASS.height, seed = LAB_GRASS.seed, cell = GRASS_CELL, range = LAB_GRASS.range, perFrame = 2, slots: slotsOverride = 0, frameMs = GRASS_FRAME_MS, clock = () => performance.now() }) {
   const perCell = grassPerCell(density);
   const slots = slotsOverride > 0 ? slotsOverride : discSlotCount(span, cell);
@@ -1253,10 +1243,8 @@ export function floorRecordsOf(layers, { roadRecords = new Set([46, 47, 55]) } =
 }
 
 export class LabGrassRenderer {
-  /**
-   * @param {WebGL2RenderingContext} gl
-   * @param {{ art?: GrassArt, stages?: { vs: string, fs: string }, tuft?: { w: number, h: number } | null, provoke?: boolean }} [o]
-   */
+  /** @param {WebGL2RenderingContext} gl
+   * @param {{ art?: GrassArt, stages?: { vs: string, fs: string }, tuft?: { w: number, h: number } | null, provoke?: boolean }} [o] */
   constructor(gl, { art = MEADOW_ART, stages = grassStagesOf(art), tuft = null, provoke = true } = {}) {
     this.gl = gl;
     const prog = buildProgram(gl, LAB_GRASS_HEAD + GAME_GRASS_FIELD + stages.vs, LAB_GRASS_HEAD + stages.fs);
@@ -1349,9 +1337,8 @@ export class LabGrassRenderer {
     this[classic ? 'artGroundClassic' : 'artGround'] = new Float32Array(meadowArtGround(tones[1], this.art.green));
   }
 
-  // Every mip level is uploaded by hand: generateMipmap would average the sprite and fail the alpha test. The meadow's
-  // atlas (`world`) takes the world texture filter. The pixel sheet stays nearest: its texels are data (a tone index, a
-  // height along the blade, a blade ordinal), and a blend of two is a tone or blade that does not exist.
+  // Mips are uploaded by hand, since generateMipmap would average the sprite and fail alpha test.
+  // The pixel sheet stays NEAREST because its texels are data (tone index, height, blade ordinal).
   _sheet(mips, world = false) {
     const gl = this.gl, tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);

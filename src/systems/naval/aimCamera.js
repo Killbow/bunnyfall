@@ -36,8 +36,7 @@ const toLocal = (pose, p) => {
   return quatRotate([-q[0], -q[1], -q[2], q[3]], [p[0] - pose.position[0], p[1] - pose.position[1], p[2] - pose.position[2]]);
 };
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {(key: string, dflt: any) => any} deps.setting
  * @param {() => boolean} deps.aiming
  * @param {() => ({ side: string } | null)} deps.aim
@@ -46,8 +45,7 @@ const toLocal = (pose, p) => {
  * @param {(boat: any) => { position: number[], rotation: number[] }} deps.pose
  * @param {() => Iterable<any>} deps.alongside
  * @param {(boat: any) => any} deps.hull
- * @param {(boat: any) => any[]} deps.rig
- */
+ * @param {(boat: any) => any[]} deps.rig */
 export function createAimCamera(deps) {
   let camK = 0, camSide = null, camLocal = /** @type {number[] | null} */ (null);
   function eye(ownEye, dt) {

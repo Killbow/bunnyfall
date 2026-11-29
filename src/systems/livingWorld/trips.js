@@ -26,11 +26,9 @@ export const ROAD_TRIP_CHANCE = Object.freeze({ carter: 0.8, hunter: 0.75, patro
 // The carter range is what a morning walk covers between `WALK_FROM_H` and `MARKET_IN_H` at carter pace.
 export const ROAD_RANGE_PX = Object.freeze({ carter: [1, 2], hunter: [1, 3], patrol: [3, 12], noble: [6, 18], minstrel: [3, 8] });
 export const ROAD_STAY_DAYS = Object.freeze({ carter: [0, 0], hunter: [0, 0], patrol: [0, 1], noble: [1, 2], minstrel: [1, 2] });
-/**
- * @param {Record<string, any>} first
+/** @param {Record<string, any>} first
  * @param {Record<string, any>} road
- * @param {string} job
- */
+ * @param {string} job */
 const rowOf = (first, road, job) => first[job] ?? road[job];
 export const MARKET_BLOCKS = 4;
 export const MARKET_IN_H = 12;
@@ -58,22 +56,18 @@ export const CALENDAR_MPM = 1.3 / 0.2;
 export const STOP_RING_N = 200;
 export const DRY_STEP_N = 80;
 
-/**
- * @typedef {import('./census.js').Resident} Resident
+/** @typedef {import('./census.js').Resident} Resident
  * @typedef {import('./census.js').LwTown} LwTown
  * @typedef {{ pixels: { x: number, y: number }[], kinds?: string[] }} RoutePlan
  * @typedef {{ pts: number[][], cum: number[], len: number, kinds: string[], dry?: (nx: number, nz: number) => boolean, inns?: { s: number, town: LwTown }[] }} Way
  * @typedef {{ townsNear: (px: number, py: number, rMax: number) => LwTown[], routeOf: (a: LwTown, b: LwTown) => (RoutePlan | null | undefined), rosterOf: (town: LwTown) => Resident[], templeTown?: (town: LwTown) => boolean, holderOf?: (res: Resident, k: number) => (Resident | null), dungeonsNear?: (px: number, py: number, rMax: number) => LwTown[], fated?: (res: Resident, k: number) => boolean, fate?: (trip: Trip) => (Trip | undefined), lanesFrom?: (town: LwTown) => ({ to: LwTown, len: number, key: string }[] | undefined), dryAt?: (nx: number, nz: number) => boolean, marketBandOf?: (town: LwTown, day: number) => (string | null), }} TripWorld
- * @typedef {{ id: string, k?: number, kind: string, leader: Resident, party: Resident[], from: LwTown, to: LwTown, way: Way, pace: number, outT0: number, outT1: number, backT0: number, backT1: number, trim0: number, trim1: number, enc?: any, halt?: { t0: number, t1: number, fightEnd: number, s: number, leg: 'out'|'back' }, fallen?: { res: Resident, t: number, s: number, inside?: boolean, hand?: boolean, atSea?: boolean }[], turned?: boolean, dive?: { t0: number, t1: number }, sea?: { key: string, len: number }, market?: boolean, wild?: { x: number, z: number }, company?: { key: string, name: string }, holy?: { day: number, id: number }, hiredBy?: string }} Trip
- */
+ * @typedef {{ id: string, k?: number, kind: string, leader: Resident, party: Resident[], from: LwTown, to: LwTown, way: Way, pace: number, outT0: number, outT1: number, backT0: number, backT1: number, trim0: number, trim1: number, enc?: any, halt?: { t0: number, t1: number, fightEnd: number, s: number, leg: 'out'|'back' }, fallen?: { res: Resident, t: number, s: number, inside?: boolean, hand?: boolean, atSea?: boolean }[], turned?: boolean, dive?: { t0: number, t1: number }, sea?: { key: string, len: number }, market?: boolean, wild?: { x: number, z: number }, company?: { key: string, name: string }, holy?: { day: number, id: number }, hiredBy?: string }} Trip */
 
 /** @param {number} mpm */
 export const paceScale = (mpm) => Math.max(1, CALENDAR_MPM / Math.max(0.1, mpm));
 
-/**
- * @param {number} a
- * @param {number} b
- */
+/** @param {number} a
+ * @param {number} b */
 export function walkedMinutes(a, b) {
   if (!(b > a)) return 0;
   const from = WALK_FROM_H * 60, to = WALK_TO_H * 60;
@@ -86,10 +80,8 @@ export function walkedMinutes(a, b) {
   return total;
 }
 
-/**
- * @param {number} a
- * @param {number} minutes
- */
+/** @param {number} a
+ * @param {number} minutes */
 export function whenWalked(a, minutes) {
   let left = Math.max(0, minutes);
   const from = WALK_FROM_H * 60, to = WALK_TO_H * 60;
@@ -106,11 +98,9 @@ export function whenWalked(a, minutes) {
   return t;
 }
 
-/**
- * @param {RoutePlan} plan
+/** @param {RoutePlan} plan
  * @param {((nx: number, nz: number) => boolean) | null} [dry]
- * @returns {Way}
- */
+ * @returns {Way} */
 export function wayOf(plan, dry = null) {
   const pts = (plan?.pixels ?? []).map((p) => [p.x * NATIVE_PIXEL + NATIVE_PIXEL / 2, (499 - p.y) * NATIVE_PIXEL + NATIVE_PIXEL / 2]);
   const cum = [0];
@@ -121,10 +111,8 @@ export function wayOf(plan, dry = null) {
   return way;
 }
 
-/**
- * @param {(px: number, py: number, fx: number, fz: number) => boolean} dry
- * @returns {(nx: number, nz: number) => boolean}
- */
+/** @param {(px: number, py: number, fx: number, fz: number) => boolean} dry
+ * @returns {(nx: number, nz: number) => boolean} */
 export function nativeDry(dry) {
   return (nx, nz) => {
     const gx = nx / NATIVE_PIXEL, gz = nz / NATIVE_PIXEL;
@@ -136,16 +124,14 @@ export function nativeDry(dry) {
 /** @type {WeakMap<Way, Map<string, number>>} */
 const stopsOf = new WeakMap();
 
-/**
- * The route planner marks water per whole pixel, so a straight leg along a coast can cross the sea. Stops move to
- * the first dry place on, or the leg end.
- * @param {Way} way
+// The route planner marks water per whole pixel, so a straight leg along a coast can cross the sea.
+// Stops move to the first dry place on, or the leg end.
+/** @param {Way} way
  * @param {number} s
  * @param {1|-1} dir
  * @param {number} lo
  * @param {number} hi
- * @returns {number}
- */
+ * @returns {number} */
 export function dryStop(way, s, dir, lo, hi) {
   const dry = way.dry;
   if (!dry) return s;
@@ -168,10 +154,8 @@ export function dryStop(way, s, dir, lo, hi) {
 /** @param {number} t */
 const lastDusk = (t) => { const d = Math.floor(t / DAY_MIN) * DAY_MIN + WALK_TO_H * 60; return d <= t ? d : d - DAY_MIN; };
 
-/**
- * @param {Way} way
- * @param {number} s
- */
+/** @param {Way} way
+ * @param {number} s */
 export function wayAt(way, s) {
   const { pts, cum } = way;
   if (!pts.length) return { x: 0, z: 0, yaw: 0 };
@@ -187,13 +171,11 @@ export function wayAt(way, s) {
 
 export const LANE_EASE_N = 400;
 
-/**
- * Near a corner the line becomes a quadratic curve with the corner as its middle control point, so a lane offset
- * never jumps or folds. For a right angle the tightest radius is 7 m.
- * @param {Way} way
+// Near a corner the line becomes a quadratic curve with the corner as its middle control point,
+// so a lane offset never jumps or folds.
+/** @param {Way} way
  * @param {number} s
- * @param {number} side
- */
+ * @param {number} side */
 export function laneAt(way, s, side) {
   const { pts, cum } = way;
   const p = wayAt(way, s);
@@ -222,13 +204,11 @@ export function laneAt(way, s, side) {
 /** @param {LwTown} town */
 export const townTrim = (town) => (Math.ceil(Math.sqrt(Math.max(1, town.blocks | 0))) * NATIVE_BLOCK) / 2 + NATIVE_BLOCK / 2;
 
-/**
- * Measures to the rectangular grid box of the town, not a radius, because walls follow the grid edge and a radius
- * trim ends a diagonal way inside them.
- * @param {LwTown} town
+// Measures to the rectangular grid box of the town, not a radius, because walls follow the grid
+// edge. A radius trim would end a diagonal way inside them.
+/** @param {LwTown} town
  * @param {Way} way
- * @param {boolean} [fromEnd]
- */
+ * @param {boolean} [fromEnd] */
 export function townExit(town, way, fromEnd = false) {
   const w = town?.w ?? 0, h = town?.h ?? 0;
   const pts = way?.pts ?? [];
@@ -250,23 +230,19 @@ export function townExit(town, way, fromEnd = false) {
   }
   return run;
 }
-/**
- * @param {LwTown} home
+/** @param {LwTown} home
  * @param {LwTown | null} to
  * @param {Way} way
- * @returns {[number, number]}
- */
+ * @returns {[number, number]} */
 export function wayTrims(home, to, way) {
   const t0 = townExit(home, way), t1 = to ? townExit(to, way, true) : 0;
   if (t0 + t1 < way.len) return [t0, t1];
   return [Math.min(t0, way.len * 0.4), to ? Math.min(t1, way.len * 0.4) : 0];
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {number} day
- * @param {number} scale
- */
+ * @param {number} scale */
 export function cycleOf(res, day, scale) {
   const len = Math.max(2, Math.round((rowOf(CYCLE_DAYS, ROAD_CYCLE_DAYS, res.job) ?? 8) * scale));
   const phase = lwSeed(res.town, res.slot, 0x6379) % len;
@@ -274,11 +250,9 @@ export function cycleOf(res, day, scale) {
   return { k, start: k * len - phase, len };
 }
 
-/**
- * @param {string} job
+/** @param {string} job
  * @param {LwTown} home
- * @param {LwTown} t
- */
+ * @param {LwTown} t */
 export function roadBound(job, home, t) {
   if (job === 'patrol') return home.region == null || t.region === home.region;
   if (job === 'noble') return t.type === 0 && (t.blocks | 0) >= CITY_COURT_BLOCKS;
@@ -286,11 +260,9 @@ export function roadBound(job, home, t) {
   return true;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Resident[]} roster
- * @returns {Resident|null}
- */
+ * @returns {Resident|null} */
 export function leaderOf(res, roster) {
   if (res.job === 'mercenary') return contractOf(res, roster);
   if (res.job === 'patrol') {
@@ -313,25 +285,21 @@ export function leaderOf(res, roster) {
 // either value leaves cycles with no market.
 export const MARKET_BOOM_DAY = 4;
 export const MARKET_DESTITUTE_WEEKS = 2;
-/**
- * @param {LwTown} town
+/** @param {LwTown} town
  * @param {number} day
- * @param {string|null} [band]
- */
+ * @param {string|null} [band] */
 export const marketDay = (town, day, band = null) => {
   const s = day + (lwSeed(town.mapId >>> 0, 0x6d6b74) % 7);
   if (band === 'Destitute') return s % 7 === 0 && Math.floor(s / 7) % MARKET_DESTITUTE_WEEKS === 0;
   return s % 7 === 0 || (band === 'Booming' && s % 7 === MARKET_BOOM_DAY);
 };
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ start: number, len: number, pace: number, rng: () => number }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function marketTrip(res, home, k, world, { start, len, pace, rng }) {
   const [, rMax] = ROAD_RANGE_PX.carter;
   const dist = (/** @type {LwTown} */ t) => Math.hypot((t.px ?? 0) - (home.px ?? 0), (t.py ?? 0) - (home.py ?? 0));
@@ -361,21 +329,17 @@ export function marketTrip(res, home, k, world, { start, len, pace, rng }) {
   return null;
 }
 
-/**
- * @param {number} px
+/** @param {number} px
  * @param {number} py
- * @returns {LwTown}
- */
+ * @returns {LwTown} */
 const wildOf = (px, py) => ({ mapId: -1, name: 'the wild', px, py, blocks: 1, wild: true });
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ start: number, len: number, pace: number, rng: () => number }} o
- * @returns {Trip|null}
- */
+ * @returns {Trip|null} */
 export function wildTrip(res, home, k, world, { start, len, pace, rng }) {
   const hx = ((home.px ?? 0) + 0.5) * NATIVE_PIXEL, hz = (499 - (home.py ?? 0) + 0.5) * NATIVE_PIXEL;
   const [rMin, rMax] = ROAD_RANGE_PX.hunter;
@@ -406,14 +370,12 @@ export function wildTrip(res, home, k, world, { start, len, pace, rng }) {
   return null;
 }
 
-/**
- * @param {Way} way
+/** @param {Way} way
  * @param {RoutePlan} plan
  * @param {TripWorld} world
  * @param {LwTown} home
  * @param {LwTown} to
- * @returns {Way}
- */
+ * @returns {Way} */
 export function innsAlong(way, plan, world, home, to) {
   /** @type {Map<number, { s: number, town: LwTown }>} */
   const found = new Map();
@@ -428,26 +390,22 @@ export function innsAlong(way, plan, world, home, to) {
   return way;
 }
 
-/**
- * @param {Way} way
+/** @param {Way} way
  * @param {number} s
  * @param {1|-1} dir
  * @param {number} lo
  * @param {number} hi
- * @returns {number}
- */
+ * @returns {number} */
 export function nightStop(way, s, dir, lo, hi) {
   const inn = innAhead(way, s, dir, lo, hi);
   return inn ? inn.s : dryStop(way, s, dir, lo, hi);
 }
 
-/**
- * @param {Way} way
+/** @param {Way} way
  * @param {number} s
  * @param {1|-1} dir
  * @param {number} lo
- * @param {number} hi
- */
+ * @param {number} hi */
 export function innAhead(way, s, dir, lo, hi) {
   let best = null;
   for (const inn of way.inns ?? []) {
@@ -458,14 +416,12 @@ export function innAhead(way, s, dir, lo, hi) {
   return best;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ mpm: number }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function ownTrip(res, home, k, world, { mpm }) {
   const chance = rowOf(TRIP_CHANCE, ROAD_TRIP_CHANCE, res.job);
   if (!(chance > 0)) return null;
@@ -537,12 +493,10 @@ export function ownTrip(res, home, k, world, { mpm }) {
   return null;
 }
 
-/**
- * @param {LwTown} home
+/** @param {LwTown} home
  * @param {string} job
  * @param {TripWorld} world
- * @returns {{ picks: { town: LwTown, w: number }[], total: number, farFirst: { town: LwTown, d: number }[] } | null}
- */
+ * @returns {{ picks: { town: LwTown, w: number }[], total: number, farFirst: { town: LwTown, d: number }[] } | null} */
 const _roadChoices = new WeakMap();
 export const ROAD_CHOICES_KEPT = 2048;
 export function roadChoices(home, job, world) {
@@ -585,13 +539,11 @@ function keepChoices(byHome, key, choices) {
   for (const k of byHome.keys()) { byHome.delete(k); if (byHome.size <= ROAD_CHOICES_KEPT * 0.75) break; }
 }
 
-/**
- * Must take one draw and walk `picks` in the order `pickWeighted` walks the weights object (integer keys
- * ascending), so cached picks return the same town.
- * @param {() => number} rng
+// Must take one draw and walk `picks` in the order `pickWeighted` walks the weights object
+// (integer keys ascending), so cached picks return the same town.
+/** @param {() => number} rng
  * @param {{ picks: { town: LwTown, w: number }[], total: number }} choices
- * @returns {LwTown|null}
- */
+ * @returns {LwTown|null} */
 function pickChoice(rng, { picks, total }) {
   if (!(total > 0)) return null;
   let r = rng() * total;
@@ -604,13 +556,11 @@ function pickChoice(rng, { picks, total }) {
   return last;
 }
 
-/**
- * @param {() => number} rng
+/** @param {() => number} rng
  * @param {LwTown} home
  * @param {string} job
  * @param {TripWorld} world
- * @returns {LwTown[]|null}
- */
+ * @returns {LwTown[]|null} */
 export function roadOrder(rng, home, job, world) {
   const choices = roadChoices(home, job, world);
   if (!choices) return null;
@@ -622,11 +572,9 @@ export function roadOrder(rng, home, job, world) {
 
 const noWay = () => ({ pts: [], cum: [0], len: 0, kinds: [] });
 
-/**
- * @param {LwTown} home
+/** @param {LwTown} home
  * @param {TripWorld} world
- * @returns {LwTown[]}
- */
+ * @returns {LwTown[]} */
 const _templesNear = new WeakMap();
 export function templesNear(home, world) {
   let byHome = _templesNear.get(world);
@@ -643,14 +591,12 @@ export function templesNear(home, world) {
 }
 
 export const HOLY_IN_H = 10;
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ start: number, len: number, pace: number }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function holyTrip(res, home, k, world, { start, len, pace }) {
   if (!holyDraw(res, k)) return null;
   const holy = holyDayOf(templesNear(home, world), start, len);
@@ -674,14 +620,12 @@ export function holyTrip(res, home, k, world, { start, len, pace }) {
     outT0, outT1, backT0, backT1, trim0, trim1, holy: { day: holy.day, id: holy.id } };
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ start: number, len: number, mpm: number, pace: number, rng: () => number }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function seaTrip(res, home, k, world, { start, len, mpm, pace, rng }) {
   const all = world.lanesFrom?.(home);
   if (all === undefined) return undefined;
@@ -717,14 +661,12 @@ export function seaTrip(res, home, k, world, { start, len, mpm, pace, rng }) {
   return null;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} home
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ start: number, len: number, pace: number, rng: () => number }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function diveTrip(res, home, k, world, { start, len, pace, rng }) {
   const [rMin, rMax] = DIVE_RANGE_PX;
   const near = (world.dungeonsNear?.(home.px ?? 0, home.py ?? 0, rMax) ?? [])
@@ -762,14 +704,12 @@ export function diveTrip(res, home, k, world, { start, len, pace, rng }) {
   return null;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} town
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {Trip|null|undefined}
- */
+ * @returns {Trip|null|undefined} */
 export function memoTrip(res, town, k, world, o) {
   const key = `${res.id}:${k}`;
   let trip = o.memo?.get(key);
@@ -783,35 +723,29 @@ const dealOf = (roster) => ({
   sellswords: roster.filter((r) => r.job === 'mercenary').sort((a, b) => a.slot - b.slot),
 });
 
-/**
- * @param {Resident} res
- * @param {Resident[]} roster
- */
+/** @param {Resident} res
+ * @param {Resident[]} roster */
 export function contractOf(res, roster) {
   const { merchants, sellswords } = dealOf(roster);
   const i = sellswords.findIndex((r) => r.slot === res.slot);
   return merchants.length && i >= 0 ? merchants[i % merchants.length] : null;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Resident[]} roster
  * @param {number} day
- * @param {number} scale
- */
+ * @param {number} scale */
 export function placeCycle(res, roster, day, scale) {
   const m = leaderOf(res, roster);
   return cycleOf(m ?? res, day, scale).k;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {LwTown} town
  * @param {number} k
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {boolean|undefined}
- */
+ * @returns {boolean|undefined} */
 export function setsOut(res, town, k, world, o) {
   let who = res;
   if (res.job === 'mercenary' || leaderOf(res, world.rosterOf(town))) {
@@ -824,22 +758,18 @@ export function setsOut(res, town, k, world, o) {
   return trip === undefined ? undefined : !!trip;
 }
 
-/**
- * @param {LwTown} town
+/** @param {LwTown} town
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {Trip[]|undefined}
- */
+ * @returns {Trip[]|undefined} */
 export function townTrips(town, t, world, o) {
   const scale = paceScale(o.mpm);
   const day = Math.floor(t / DAY_MIN);
   const roster = world.rosterOf(town);
   let pending = false;
-  /**
-   * @param {Resident} res
-   * @param {number} k
-   */
+  /** @param {Resident} res
+   * @param {number} k */
   const tripOf = (res, k) => {
     const trip = memoTrip(res, town, k, world, o);
     if (trip === undefined) pending = true;
@@ -882,26 +812,22 @@ export function townTrips(town, t, world, o) {
 
 const JOINS = new Set(['pilgrim', 'courier', 'pedlar']);
 
-/**
- * Caravans depend only on the trips themselves, never on which trips a reader asked about, so a train read mid-walk
- * is the train that set out.
- * @param {LwTown} town
+// Caravans depend only on the trips themselves, never on which trips a reader asked about, so a
+// train read mid-walk is the train that set out.
+/** @param {LwTown} town
  * @param {Trip[]} trips
  * @param {Resident[]} roster
  * @param {(res: Resident, k: number) => Trip|null} tripOf
  * @param {number} scale
  * @param {(res: Resident, k: number) => (Resident | null)} [holderOf]
  * @param {(res: Resident, k: number) => boolean} [fated]
- * @returns {Trip[]}
- */
+ * @returns {Trip[]} */
 export function formCaravans(town, trips, roster, tripOf, scale, holderOf, fated) {
   const { merchants, sellswords } = dealOf(roster);
   const dayOf = (/** @type {Trip} */ tr) => Math.floor(tr.outT0 / DAY_MIN);
   const held = (/** @type {Resident} */ r, /** @type {number} */ k) => (holderOf ? holderOf(r, k) : r);
-  /**
-   * @param {Resident} r
-   * @param {number} d
-   */
+  /** @param {Resident} r
+   * @param {number} d */
   const placeTrip = (r, d) => { const k = cycleOf(r, d, scale).k; const h = held(r, k); return h ? tripOf(h, k) : null; };
   /** @param {Trip} j */
   const trainOf = (j) => {
@@ -935,11 +861,9 @@ export function formCaravans(town, trips, roster, tripOf, scale, holderOf, fated
     }
     return null;
   };
-  /**
-   * Only the first company in deal order is hired on a train; any other company setting out with it keeps its own
-   * trip.
-   * @param {Trip} ct
-   */
+  // Only the first company in deal order is hired on a train; any other company setting out with
+  // it keeps its own trip.
+  /** @param {Trip} ct */
   const hireOf = (ct) => {
     const mt = trainFor(ct);
     if (!mt) return null;
@@ -996,11 +920,9 @@ export const NEWS_DAYS = 3;
 /** @param {LwTown|null|undefined} to */
 export const placeName = (to) => (to && !(to.mapId < 0) ? to.name ?? '' : '');
 
-/**
- * @param {Trip[]} trips
+/** @param {Trip[]} trips
  * @param {number} t
- * @returns {{ id: string, enc: string, kind: string, who: string, foe: number|null, place: string, t: number, dive: boolean, sea: boolean }[]}
- */
+ * @returns {{ id: string, enc: string, kind: string, who: string, foe: number|null, place: string, t: number, dive: boolean, sea: boolean }[]} */
 export function newsOf(trips, t) {
   const seen = new Set();
   const out = [];
@@ -1017,11 +939,9 @@ export function newsOf(trips, t) {
   return out.sort((a, b) => b.t - a.t);
 }
 
-/**
- * @param {Trip} trip
+/** @param {Trip} trip
  * @param {number} t
- * @returns {{ phase: 'home'|'out'|'stay'|'back'|'sea', x?: number, z?: number, yaw?: number, camp?: boolean, s?: number, halt?: boolean, fight?: boolean, inn?: LwTown }}
- */
+ * @returns {{ phase: 'home'|'out'|'stay'|'back'|'sea', x?: number, z?: number, yaw?: number, camp?: boolean, s?: number, halt?: boolean, fight?: boolean, inn?: LwTown }} */
 export function partyAt(trip, t) {
   const { way, pace, trim0, trim1 } = trip;
   const walk = Math.max(0, way.len - trim0 - trim1);
@@ -1082,11 +1002,9 @@ export function partyAt(trip, t) {
 
 export const HALT_CATCH_UP = 0.5;
 
-/**
- * @param {Trip} trip
+/** @param {Trip} trip
  * @param {(res: Resident) => (number|null)} handOf
- * @returns {Trip}
- */
+ * @returns {Trip} */
 export function handsOn(trip, handOf) {
   const hands = [];
   for (const m of trip.party) {
@@ -1096,10 +1014,8 @@ export function handsOn(trip, handOf) {
   return hands.length ? { ...trip, fallen: [...(trip.fallen ?? []), ...hands] } : trip;
 }
 
-/**
- * @param {Trip} trip
- * @param {number} t
- */
+/** @param {Trip} trip
+ * @param {number} t */
 export const membersAt = (trip, t) => (trip.fallen?.length ? trip.party.filter((m) => !trip.fallen?.some((f) => f.res.id === m.id && f.t <= t)) : trip.party);
 
 /** @param {Trip} trip */
@@ -1107,11 +1023,9 @@ export const leavingYaw = (trip) => wayAt(trip.way, trip.trim0 + 1).yaw;
 /** @param {Trip} trip */
 export const arrivingYaw = (trip) => wayAt(trip.way, trip.way.len - trip.trim1 - 1).yaw + Math.PI;
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Trip[]} trips
- * @returns {{ t0: number, t1: number, yaw: number, armed: boolean, dock: boolean }[]}
- */
+ * @returns {{ t0: number, t1: number, yaw: number, armed: boolean, dock: boolean }[]} */
 export function awayOf(res, trips) {
   const out = [];
   for (const tr of trips) {
@@ -1125,13 +1039,11 @@ export function awayOf(res, trips) {
   return out.sort((a, b) => a.t0 - b.t0);
 }
 
-/**
- * @param {LwTown} town
+/** @param {LwTown} town
  * @param {number} day
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {{ res: Resident, trip: Trip, inT: number, outT: number, yaw: number, dock: boolean }[] | undefined}
- */
+ * @returns {{ res: Resident, trip: Trip, inT: number, outT: number, yaw: number, dock: boolean }[] | undefined} */
 export function visitorsOf(town, day, world, o) {
   const D0 = day * DAY_MIN + DAY_START_MIN, D1 = D0 + DAY_MIN;
   const out = [];
@@ -1152,25 +1064,21 @@ export function visitorsOf(town, day, world, o) {
   return pending ? undefined : out;
 }
 
-/**
- * Binary search: `ok` must be false at `a`, true at `b`, and change only once between them.
- * @param {number} a
+// Binary search: `ok` must be false at `a`, true at `b`, and change only once between them.
+/** @param {number} a
  * @param {number} b
- * @param {(m: number) => boolean} ok
- */
+ * @param {(m: number) => boolean} ok */
 const firstMinute = (a, b, ok) => {
   let lo = Math.floor(a), hi = Math.ceil(b);
   while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (ok(m)) hi = m; else lo = m; }
   return hi;
 };
 
-/**
- * @param {LwTown} inn
+/** @param {LwTown} inn
  * @param {number} day
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {{ res: Resident, trip: Trip, inT: number, outT: number, yaw: number, dock: boolean }[] | undefined}
- */
+ * @returns {{ res: Resident, trip: Trip, inT: number, outT: number, yaw: number, dock: boolean }[] | undefined} */
 export function innGuestsOf(inn, day, world, o) {
   const D0 = day * DAY_MIN + DAY_START_MIN, D1 = D0 + DAY_MIN;
   const out = [];
@@ -1209,14 +1117,12 @@ export function innGuestsOf(inn, day, world, o) {
   return pending ? undefined : out;
 }
 
-/**
- * Returns undefined while a needed round waits on its way, so no client caches a trouble from an incomplete answer.
- * Reads only `memoTrip`, never trouble, so a trip's trouble never asks for itself.
- * @param {Trip} trip
+// Returns undefined while a needed round waits on its way, so no client caches a trouble from an
+// incomplete answer. Reads only `memoTrip`, never trouble, so a trip's trouble never asks itself.
+/** @param {Trip} trip
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {boolean|undefined}
- */
+ * @returns {boolean|undefined} */
 export function patrolCover(trip, world, o) {
   if (!trip.from || !trip.to || trip.to.mapId < 0) return false;
   const ends = new Set([trip.from.mapId, trip.to.mapId]);
@@ -1244,15 +1150,13 @@ export function patrolCover(trip, world, o) {
   return pending ? undefined : false;
 }
 
-/**
- * @param {number} px
+/** @param {number} px
  * @param {number} py
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
  * @param {number} [rPx]
- * @returns {{ parties: { trip: Trip, at: ReturnType<typeof partyAt> }[], pending: boolean }}
- */
+ * @returns {{ parties: { trip: Trip, at: ReturnType<typeof partyAt> }[], pending: boolean }} */
 export function partiesNear(px, py, t, world, o, rPx = 6) {
   const parties = [];
   let pending = false;
@@ -1264,16 +1168,14 @@ export function partiesNear(px, py, t, world, o, rPx = 6) {
   return { parties, pending };
 }
 
-/**
- * @param {LwTown} town
+/** @param {LwTown} town
  * @param {number} px
  * @param {number} py
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
  * @param {number} [rPx]
- * @returns {{ trip: Trip, at: ReturnType<typeof partyAt> }[] | undefined}
- */
+ * @returns {{ trip: Trip, at: ReturnType<typeof partyAt> }[] | undefined} */
 export function partiesOfTown(town, px, py, t, world, o, rPx = 6) {
   const trips = townTrips(town, t, world, o);
   if (trips === undefined) return undefined;
@@ -1289,15 +1191,13 @@ export function partiesOfTown(town, px, py, t, world, o, rPx = 6) {
 
 export const REMAINS_MIN = DAY_MIN;
 
-/**
- * @param {number} px
+/** @param {number} px
  * @param {number} py
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
  * @param {number} [rPx]
- * @returns {{ remains: { key: string, res: Resident, x: number, z: number, yaw: number, trip: Trip }[], pending: boolean }}
- */
+ * @returns {{ remains: { key: string, res: Resident, x: number, z: number, yaw: number, trip: Trip }[], pending: boolean }} */
 export function remainsNear(px, py, t, world, o, rPx = 6) {
   const remains = [];
   let pending = false;
@@ -1309,16 +1209,14 @@ export function remainsNear(px, py, t, world, o, rPx = 6) {
   return { remains, pending };
 }
 
-/**
- * @param {LwTown} town
+/** @param {LwTown} town
  * @param {number} px
  * @param {number} py
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
  * @param {number} [rPx]
- * @returns {{ key: string, res: Resident, x: number, z: number, yaw: number, trip: Trip }[] | undefined}
- */
+ * @returns {{ key: string, res: Resident, x: number, z: number, yaw: number, trip: Trip }[] | undefined} */
 export function remainsOfTown(town, px, py, t, world, o, rPx = 6) {
   const trips = townTrips(town, t, world, o);
   if (trips === undefined) return undefined;
@@ -1340,13 +1238,11 @@ export function remainsOfTown(town, px, py, t, world, o, rPx = 6) {
 
 export const DEEP_REMAINS_MIN = 3 * DAY_MIN;
 
-/**
- * @param {LwTown} dungeon
+/** @param {LwTown} dungeon
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {{ remains: { key: string, res: Resident, trip: Trip, t: number }[], pending: boolean }}
- */
+ * @returns {{ remains: { key: string, res: Resident, trip: Trip, t: number }[], pending: boolean }} */
 export function fallenIn(dungeon, t, world, o) {
   /** @type {Map<string, { key: string, res: Resident, trip: Trip, t: number }>} */
   const found = new Map();
@@ -1370,13 +1266,11 @@ export function fallenIn(dungeon, t, world, o) {
   return { remains: [...found.values()].sort((a, b) => a.t - b.t || (a.key < b.key ? -1 : 1)), pending };
 }
 
-/**
- * @param {LwTown} dungeon
+/** @param {LwTown} dungeon
  * @param {number} t
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {{ divers: { trip: Trip, members: Resident[] }[], pending: boolean }}
- */
+ * @returns {{ divers: { trip: Trip, members: Resident[] }[], pending: boolean }} */
 export function diversAt(dungeon, t, world, o) {
   const divers = [];
   let pending = false;
@@ -1392,14 +1286,12 @@ export function diversAt(dungeon, t, world, o) {
   return { divers, pending };
 }
 
-/**
- * @param {LwTown} dungeon
+/** @param {LwTown} dungeon
  * @param {number} t0
  * @param {number} t1
  * @param {TripWorld} world
  * @param {{ mpm: number, memo?: Map<string, Trip|null> }} o
- * @returns {{ dives: Trip[], pending: boolean }}
- */
+ * @returns {{ dives: Trip[], pending: boolean }} */
 export function divesIn(dungeon, t0, t1, world, o) {
   /** @type {Map<string, Trip>} */
   const found = new Map();

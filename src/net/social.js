@@ -22,15 +22,13 @@ export const PARTY_GREEN = Object.freeze([0.45, 1, 0.45, 1]);
 export const PARTY_GREEN_CSS = '#73ff73';
 export const FRIEND_CSS = '#8fd0ff';
 
-/**
- * @typedef {{ acct: string, name: string, online: boolean, seen: number|null, peers: string[] }} SocialRow
+/** @typedef {{ acct: string, name: string, online: boolean, seen: number|null, peers: string[] }} SocialRow
  * @typedef {SocialRow & { at: number }} PendingRow
  * @typedef {SocialRow & { p: PartyPose|null }} MemberRow
  * @typedef {{ px: number, py: number, in: number, loc: string, h: number, hm: number, f: number, fm: number, m: number, mm: number, race: string, gender: string, face: number }} PartyPose
  * @typedef {{ id: string, leader: string, members: MemberRow[] }} PartyView
  * @typedef {{ party: string, from: { acct: string, name: string }, members: { acct: string, name: string }[], at: number, expires: number, got?: number }} Invite
- * @typedef {{ code: string, acct: string|null, name: string|null }} Note
- */
+ * @typedef {{ code: string, acct: string|null, name: string|null }} Note */
 
 export class SocialState {
   constructor({ now = () => Date.now(), acct = null } = {}) {

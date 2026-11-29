@@ -1,7 +1,4 @@
-// Snow tiers around the player (local window, middle ring, blanket, far track mask), ported from the snow mod over
-// the rules in snowfall.js. GL-free: it keeps meshes and masks as arrays and reports what changed;
-// src/render/snowfallSurface.js uploads and draws them, and snowfallHost.js hands it the frame and the world.
-
+// This file makes no GL calls; render/snowfallSurface.js uploads and draws its meshes and masks.
 import {
   SnowpackState, resolveSnowDepth, encodeStaticSnow, staticSnowMultiplier, snapToGrid, fullSnowMask, rasterizeTrack,
   scrollMask, containsDeformation, snowContactRamp, PersistentTrackField, CorpseImpressions, contextOf, SNOW_EXCLUDED,
@@ -32,8 +29,7 @@ export const MID = Object.freeze({ radius: 160, visible: 128, overlap: 24, mesh:
 export const BLANKET = Object.freeze({ mesh: 65, staticRes: 128, samplesPerFrame: 1024, pruneSeconds: 5 });
 export const FAR = Object.freeze({ res: 641, radius: 320, recenter: 48, snap: 16 });
 
-/**
- * @typedef {object} SnowTerrain
+/** @typedef {object} SnowTerrain
  * @property {number} mapX
  * @property {number} mapY
  * @property {number} size
@@ -44,18 +40,15 @@ export const FAR = Object.freeze({ res: 641, radius: 320, recenter: 48, snap: 16
  * @property {(lx: number, lz: number, out: number[]) => number[]} normal
  * @property {(lx: number, lz: number) => boolean} [bare]
  * @property {any} roads
- * @property {any} [stamp]
- */
-/**
- * @typedef {object} SnowWorld
+ * @property {any} [stamp] */
+/** @typedef {object} SnowWorld
  * @property {(x: number, z: number) => (SnowTerrain|null)} terrainAt
  * @property {(ring: number) => SnowTerrain[]} terrainsNear
  * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => SnowTerrain[]} terrainsIn
  * @property {(x: number, z: number) => number[]} toGlobal
  * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => {minX:number,minZ:number,maxX:number,maxZ:number}[]} settlements
  * @property {(gx: number, gz: number, radius: number) => any[]} [footprints]
- * @property {number} [terrainDistance]
- */
+ * @property {number} [terrainDistance] */
 
 const v3 = () => [0, 0, 0];
 const distanceF = (ax, ay, bx, by) => { const dx = f32(ax - bx), dy = f32(ay - by); return f32(Math.sqrt(f32(f32(dx * dx) + f32(dy * dy)))); };
@@ -202,14 +195,12 @@ export class DirtyRect {
 }
 
 export class SnowfallRuntime {
-  /**
-   * @param {object} o
+  /** @param {object} o
    * @param {SnowWorld} o.world
    * @param {any} o.coverage
    * @param {any} [o.settings]
    * @param {number} [o.frameBudgetMs]
-   * @param {() => number} [o.clock]
-   */
+   * @param {() => number} [o.clock] */
   constructor({ world, coverage, settings = snowfallSettings(), frameBudgetMs = SNOW_FRAME_BUDGET_MS, clock = clockMs }) {
     this.world = world;
     this.frameBudgetMs = frameBudgetMs;

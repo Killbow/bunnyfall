@@ -4,18 +4,9 @@ import { sanitizeName, readBadge, readGuildTag } from './wire.js';
 
 export const ROSTER_ROWS_MAX = 200;
 
-/**
- * @typedef {{ id: string, name: string, tag: string, me: boolean, title?: string|null, glyphs?: string[], gt?: string|null }} RosterRow
- */
+/** @typedef {{ id: string, name: string, tag: string, me: boolean, title?: string|null, glyphs?: string[], gt?: string|null }} RosterRow */
 
-/**
- * @typedef {{ id?: string|null, name?: string|null, title?: any, glyphs?: any, gt?: string|null, hidden?: boolean,
- *             peers?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null,
- *             roomCount?: number|null, label?: string|null,
- *             guildOnline?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null,
- *             hubOnline?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null,
- *             hubFound?: { q?: string, l?: any[] }|null }} RosterSource
- */
+/** @typedef {{ id?: string|null, name?: string|null, title?: any, glyphs?: any, gt?: string|null, hidden?: boolean, peers?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null, roomCount?: number|null, label?: string|null, guildOnline?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null, hubOnline?: Map<string, { id?: string|null, name?: string|null, gt?: string|null }>|null, hubFound?: { q?: string, l?: any[] }|null }} RosterSource */
 
 export const NAME_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const byNameThenTag = (a, b) => {
@@ -39,21 +30,17 @@ const keepInput = (v) => (Array.isArray(v) ? v.slice() : v);
 // Rows are shared by every caller while their inputs hold, so they are frozen whole.
 const freezeRow = (row) => { Object.freeze(row.glyphs); if (row.ts) Object.freeze(row.ts); return Object.freeze(row); };
 
-/**
- * @param {RosterSource|null|undefined} session
- * @returns {{ rows: readonly RosterRow[], total: number, shown: number, label: string }}
- */
+/** @param {RosterSource|null|undefined} session
+ * @returns {{ rows: readonly RosterRow[], total: number, shown: number, label: string }} */
 export function rosterRows(session) {
   const call = ++_call;
   if (_rowMemo.size > ROW_MEMO_MAX) for (const [k, m] of _rowMemo) if (m.call < call - 1) _rowMemo.delete(k);
   /** @type {RosterRow[]} */
   const rows = _scratchIn;
   rows.length = 0;
-  /**
-   * @param {string|null|undefined} id
+  /** @param {string|null|undefined} id
    * @param {string|null|undefined} name
-   * @param {boolean} me
-   */
+   * @param {boolean} me */
   const push = (id, name, me, from = null) => {
     if (id == null) return;
     let m = _rowMemo.get(id);
@@ -108,12 +95,10 @@ function withHubFound(base, session) {
 
 export const rosterTitle = (total, label = 'Online') => `${label} — ${total}`;
 
-/**
- * @param {{ members?: { acct: string, name?: string, online?: boolean, peers?: string[] }[] }|null|undefined} party
+/** @param {{ members?: { acct: string, name?: string, online?: boolean, peers?: string[] }[] }|null|undefined} party
  * @param {RosterSource|null|undefined} hub
  * @param {string|null} acct
- * @returns {RosterSource}
- */
+ * @returns {RosterSource} */
 export function partyRosterSource(party, hub, acct) {
   const peers = new Map();
   for (const m of party?.members ?? []) {
@@ -125,11 +110,9 @@ export function partyRosterSource(party, hub, acct) {
   return { id: hub?.id ?? null, name: hub?.name ?? '', title: hub?.title ?? null, glyphs: hub?.glyphs ?? null, gt: hub?.gt ?? null, hidden: hub?.hidden === true, peers, label: 'Party' };
 }
 
-/**
- * @param {RosterSource|null|undefined} hub
+/** @param {RosterSource|null|undefined} hub
  * @param {string|null} tag
- * @returns {RosterSource}
- */
+ * @returns {RosterSource} */
 export function guildRosterSource(hub, tag) {
   const peers = new Map();
   if (tag) for (const [id, p] of hub?.peers ?? []) if (p?.gt === tag) peers.set(id, p);
@@ -137,21 +120,17 @@ export function guildRosterSource(hub, tag) {
   return { id: hub?.id ?? null, name: hub?.name ?? '', title: hub?.title ?? null, glyphs: hub?.glyphs ?? null, gt: hub?.gt ?? null, hidden: hub?.hidden === true, peers, label: 'Company' };
 }
 
-/**
- * @param {RosterSource|null|undefined} link
+/** @param {RosterSource|null|undefined} link
  * @param {string} place
- * @returns {RosterSource}
- */
+ * @returns {RosterSource} */
 export function placedRosterSource(link, place) {
   return { id: link?.id ?? null, name: link?.name ?? '', title: link?.title ?? null, glyphs: link?.glyphs ?? null, gt: link?.gt ?? null, hidden: link?.hidden === true, peers: link?.peers ?? null, roomCount: link?.roomCount ?? null, hubOnline: link?.hubOnline ?? null, label: place };
 }
 
-/**
- * @param {RosterSource|null|undefined} session
+/** @param {RosterSource|null|undefined} session
  * @param {{ id: string, feet: number[] }[]|null|undefined} near
  * @param {number[]|null|undefined} here
- * @returns {RosterSource}
- */
+ * @returns {RosterSource} */
 export function localRosterSource(session, near, here) {
   const peers = new Map();
   for (const p of near ?? []) {

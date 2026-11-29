@@ -68,13 +68,12 @@ export function deepWatersLootSettings() {
   };
 }
 
-// Online, players within DEEP_SHARE_RADIUS of each other share one deep, hosted by the lowest id among them. A
-// player who stops hosting it populates no new pixel, and the enemies it hosted stay until they die or their pixel
-// is left.
+// Online, players within DEEP_SHARE_RADIUS of each other share one deep, hosted by the lowest id.
 export const DEEP_SHARE_RADIUS = POPULATE_RADIUS;
 // A player hosting the deep keeps it until a lower id comes within the radius. One not hosting it takes it only
 // once every lower id is past DEEP_SHARE_HYSTERESIS radii, so pose noise cannot flip it each tick.
 export const DEEP_SHARE_HYSTERESIS = 1.25;
+// A former host populates no new pixel; its enemies stay until they die or their pixel is left.
 export const standsTheDeep = (myId, myFeet, peers, standing = true) => amGroupRollOwner(myId, myFeet, peers, standing ? DEEP_SHARE_RADIUS : DEEP_SHARE_RADIUS * DEEP_SHARE_HYSTERESIS);
 
 export function deepWatersEnemySettingsNear(othersNear) {
@@ -113,8 +112,7 @@ export function wallColliderIndices(floor) {
   return out.length ? Uint32Array.from(out) : null;
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {object} deps.woods
  * @param {?Uint8Array} deps.woodsBytes
  * @param {Iterable<[number, number, object]>} deps.locations
@@ -133,8 +131,7 @@ export function wallColliderIndices(floor) {
  * @param {(entry: object) => void} [deps.onSeafloorBuilt]
  * @param {() => boolean} [deps.canMutateTerrainData]
  * @param {() => number} [deps.clock]
- * @param {?object|Function|boolean} [deps.ether]
- */
+ * @param {?object|Function|boolean} [deps.ether] */
 export function createDeepWatersHost({ woods, woodsBytes = null, locations = [], maps = null, blocks = null, built, climateAt, currentPixel, collider = null, pixelTranslation = null, floatingFrame = null, gpu = null, client = null,
   canRunHeavy = () => true, onFloorRefreshed = null, onSeafloorBuilt = null, canMutateTerrainData = () => true, clock = () => performance.now(), ether = null }) {
   const dw = client ?? openDeepWaters({ woods, woodsBytes, rects: deepWatersLocationRects(woods, locations, maps, blocks), ether });
@@ -325,10 +322,8 @@ export function createDeepWatersHost({ woods, woodsBytes = null, locations = [],
 
     tryGetSeafloor(entry) { const s = entry?.deepWaters; return s?.floor ? s.floor : null; },
 
-    /**
-     * @param {object} entry
-     * @param {ArrayLike<number>} positions
-     */
+    /** @param {object} entry
+     * @param {ArrayLike<number>} positions */
     commitSeafloorChanges(entry, positions) {
       const s = entry?.deepWaters;
       if (!s?.floor || !positions || positions.length !== s.floor.positions.length) return false;
@@ -352,13 +347,11 @@ export function createDeepWatersHost({ woods, woodsBytes = null, locations = [],
 
     renderedFloorLocalY(entry, lx, lz) { const s = entry?.deepWaters; return s?.floor ? sampleMeshLocalY(s.floor, lx, lz) : null; },
 
-    /**
-     * @param {object} entry
+    /** @param {object} entry
      * @param {number} lx
      * @param {number} lz
      * @param {number} baseY
-     * @returns {?{oceanY: number, seafloorY: number, depth: number, entry: object}}
-     */
+     * @returns {?{oceanY: number, seafloorY: number, depth: number, entry: object}} */
     waterColumn(entry, lx, lz, baseY = 0) {
       const seafloorY = this.swimmableSeafloorY(entry, lx, lz, baseY);
       if (seafloorY == null) return null;

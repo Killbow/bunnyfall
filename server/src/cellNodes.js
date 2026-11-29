@@ -1,7 +1,4 @@
 // @ts-check
-// The Worker keeps the cell tree per isolate and falls back to the last tree it saw. It uses the fine key only
-// when it never saw one, since under a coarse tree the fine key would put a player alone in an object.
-// This is not in index.js because every named export of the entrypoint is read as an entrypoint.
 import { readTree, L0_TREE, seedTree, cellSeedOf, isL0Tree, leafOf, isNodeRoom, isCoarseNode, nodeLevelOf, nodeAt, coversCell, cellsOfNode } from '../../src/net/cellTree.js';
 import { relayCfgValue } from '../../src/net/relayCfg.js';
 import { isCellRoom, cellOfRoom, layerOf, layerName, LAYER_HEADER, CLOSE_SAME_ROOM, HALO_OF_PARAM, HALO_OF_MAX } from './relay.js';
@@ -16,7 +13,7 @@ import { layerWalk, ROOM_CALL_MS } from './relayScale.js';
  * @property {import('../../src/net/cellTree.js').CellTree | null | undefined} _cellTree
  */
 
-// wire.js roomOf never returns a name with `#`, so no page can reach the directory.
+// roomOf in wire.js never returns a name with #, so no page can reach the directory.
 export const CELL_DIRECTORY = '#cells';
 export const CELL_INTERNAL_TREE = '/internal/cells/tree';
 export const CELL_TREE_KEY = 'celltree';
@@ -43,6 +40,9 @@ export const cellTreeCache = {
   },
 };
 
+// A failed ask returns the last tree this isolate saw, and null only if it never saw one.
+// Null makes cellNodeOf return the fine key, which puts a player alone in an object under a
+// coarse tree.
 /** @param {any} env @param {number} [now] */
 export async function cellTreeOf(env, now = Date.now()) {
   if (isolateCopy && now - isolateCopy.at < CELL_TREE_KEEP_MS) return isolateCopy.tree;
@@ -144,8 +144,8 @@ export function nodeHeard(room, request, key) {
   return level > 0 ? node : null;
 }
 
-// The runtime tells a woken object nothing, so a woken instance reads its coarse node back from a socket's
-// attachment.
+// The runtime tells a woken object nothing, so a woken instance reads its coarse node from a
+// socket attachment.
 /** @param {any} room */
 export function nodeOfRoom(room) {
   if (room._node == null && !room._nodeRead) {

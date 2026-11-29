@@ -1,5 +1,4 @@
-// The pixel kernel: the CPU side of buildPixel as one pure function, factored out in its inline order.
-// It runs on a Worker (terrainGenClient.js, terrainGenWorker.js) or on the main thread as the fallback.
+// The CPU side of buildPixel as one pure function, in its inline order, on a Worker or main thread.
 // The caller runs setLocationTiles first, so the tilemap and the rect enter the job as plain data.
 
 import { generateSamples, ghostSampler, HEIGHTMAP_DIMENSION } from './terrainSampler.js';
@@ -14,8 +13,7 @@ import { applyPicks } from './wodLocationLoader.js';
 import { createLandforms } from './landforms.js';
 import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
 
-/**
- * @param {object} job
+/** @param {object} job
  * @param {object} job.woods
  * @param {number} job.px
  * @param {number} job.py
@@ -31,12 +29,7 @@ import { waterBedOf, bedHalo, bedNearEdge } from './waterBed.js';
  * @param {?Uint8Array} [job.climates]
  * @param {?{nine:number[], hidden?:boolean}} [job.jungle]
  * @param {?{nature:number[], type:number[]}} [job.ecotone]
- * @returns {{samples: Float32Array, tilemap: Uint8Array,
- *   positions: Float32Array, normals: Float32Array,
- *   tilemapBytes: Uint8Array, avg: number, paths: ?Uint8Array,
- *   nature: Array<{record:number,x:number,y:number,z:number}>, beach: ?Float32Array,
- *   roadside: Array<any>}}
- */
+ * @returns {{samples: Float32Array, tilemap: Uint8Array, positions: Float32Array, normals: Float32Array, tilemapBytes: Uint8Array, avg: number, paths: ?Uint8Array, nature: Array<{record:number,x:number,y:number,z:number}>, beach: ?Float32Array, roadside: Array<any>}} */
 export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locationRect = null, hasLocation = false, climateType, roads = null, sites = null, climates = null, wod = null, forests = null, landform = false, ecotone = null, bed = false, jungle = null }) {
   const landforms = landform ? createLandforms({ woods, roads, sites, climates }) : null;
   // Tiles are classified on DFU's own samples through DFU's own blend: landforms move the ground, never a tile.
@@ -99,10 +92,8 @@ export function generatePixelTerrain({ woods, px, py, stride = 1, tilemap, locat
   };
 }
 
-/**
- * @param {{ woods: object, px: number, py: number, stride?: number, samples: Float32Array, landform?: boolean, roads?: ?object, sites?: ?Uint8Array, climates?: ?Uint8Array, landforms?: ?object, bed?: ?Uint8Array }} job
- * @returns {{ positions: Float32Array, normals: Float32Array, bed: ?{depths: Float32Array, sheetDepths: Float32Array, positions: Float32Array, normals: Float32Array} }}
- */
+/** @param {{ woods: object, px: number, py: number, stride?: number, samples: Float32Array, landform?: boolean, roads?: ?object, sites?: ?Uint8Array, climates?: ?Uint8Array, landforms?: ?object, bed?: ?Uint8Array }} job
+ * @returns {{ positions: Float32Array, normals: Float32Array, bed: ?{depths: Float32Array, sheetDepths: Float32Array, positions: Float32Array, normals: Float32Array} }} */
 export function restrideGrid({ woods, px, py, stride = 1, samples, landform = false, roads = null, sites = null, climates = null, landforms = null, bed = null }) {
   const lf = landforms ?? (landform ? createLandforms({ woods, roads, sites, climates }) : null);
   const ghost = ghostSampler(woods, px, py, HEIGHTMAP_DIMENSION, lf);

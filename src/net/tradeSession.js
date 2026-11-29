@@ -47,8 +47,7 @@ export const tradeUnreadableText = (name = 'They') => `${name}'s offer has an it
 export { canon };
 
 export class TradeSession {
-  /**
-   * @param {object} o
+  /** @param {object} o
    * @param {string} o.sid
    * @param {string|null} o.me
    * @param {string} o.peer
@@ -61,8 +60,7 @@ export class TradeSession {
    * @param {() => void} [o.onChange]
    * @param {(s: TradeSession) => void} [o.onEnd]
    * @param {() => boolean|null} [o.near]
-   * @param {{ hold: () => ({ settle: (half: any) => Promise<any>, release?: () => void, abandon?: () => void } | null) } | null} [o.escrow]
-   */
+   * @param {{ hold: () => ({ settle: (half: any) => Promise<any>, release?: () => void, abandon?: () => void } | null) } | null} [o.escrow] */
   constructor({ sid, me, peer, peerName = 'Someone', initiator = false, pack, send, now = () => Date.now(), say = () => {}, onChange = () => {}, onEnd = () => {}, near = () => true, escrow = null }) {
     this.sid = sid; this.me = me; this.peer = peer; this.peerName = peerName; this.initiator = initiator;
     this.pack = pack; this._send = send; this._now = now; this._say = say; this._changed = onChange; this._ended = onEnd;
@@ -355,8 +353,7 @@ export class TradeSession {
   }
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {(data: any) => boolean} o.send
  * @param {any} o.pack
  * @param {() => number} [o.now]
@@ -368,8 +365,7 @@ export class TradeSession {
  * @param {() => number} [o.rand]
  * @param {() => string} [o.selfId]
  * @param {(peer: string) => boolean|null} [o.near]
- * @param {any} [o.escrow]
- */
+ * @param {any} [o.escrow] */
 export function createTradeManager({ send, pack, now = () => Date.now(), say = () => {}, peerName = () => null, open = () => {}, close = () => {}, mintSid, rand = Math.random, selfId = () => '', near = () => true, escrow = null }) {
   let session = null;
   let outgoing = null;

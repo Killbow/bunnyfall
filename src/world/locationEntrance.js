@@ -18,10 +18,8 @@ export const LOCATION_SIDES = Object.freeze([
   Object.freeze({ name: 'west', dx: -1, dz: 0, facing: 90 }),
 ]);
 
-/**
- * @param {Array<{originX:number,originZ:number,flats:Array<{archive:number,record:number,x:number,y:number,z:number}>}>} blocks
- * @returns {Array<[number,number,number]>}
- */
+/** @param {Array<{originX:number,originZ:number,flats:Array<{archive:number,record:number,x:number,y:number,z:number}>}>} blocks
+ * @returns {Array<[number,number,number]>} */
 export function locationStartMarkers(blocks) {
   const out = [];
   for (const b of blocks ?? []) {
@@ -33,11 +31,9 @@ export function locationStartMarkers(blocks) {
   return out;
 }
 
-/**
- * `travelStart` is the position cached before the teleport and `worldPos` is already the destination; with either
- * missing, the side is a uniform pick.
- * @returns {number}
- */
+// travelStart is the position cached before the teleport and worldPos is already the destination.
+// With either missing, the side is a uniform pick.
+/** @returns {number} */
 export function pickLocationSide({ travelStart = null, worldPos = null, roll = Math.random } = {}) {
   const rnd = (n) => Math.min(n - 1, Math.floor(roll() * n));
   if (travelStart?.x == null || travelStart?.z == null || worldPos?.x == null || worldPos?.z == null) {
@@ -58,8 +54,7 @@ export function pickLocationSide({ travelStart = null, worldPos = null, roll = M
   return worldDeltaX > 0 ? 3 : 2;
 }
 
-/**
- * @param {object} opts
+/** @param {object} opts
  * @param {number} opts.mapWidth
  * @param {number} opts.mapHeight
  * @param {[number,number,number]} [opts.origin]
@@ -68,8 +63,7 @@ export function pickLocationSide({ travelStart = null, worldPos = null, roll = M
  * @param {{x:number,z:number}} [opts.travelStart]
  * @param {{x:number,z:number}} [opts.worldPos]
  * @param {Function} [opts.roll]
- * @returns {{pos:[number,number,number], yaw:number, side:string, usedStartMarker:boolean, edge:[number,number,number]}}
- */
+ * @returns {{pos:[number,number,number], yaw:number, side:string, usedStartMarker:boolean, edge:[number,number,number]}} */
 export function positionPlayerToLocation({
   mapWidth, mapHeight,
   origin = [0, 0, 0],
@@ -116,11 +110,9 @@ export function entranceOptionsForLocationType(locationType) {
   };
 }
 
-/**
- * @param {object} dfLocation
+/** @param {object} dfLocation
  * @param {object} [opts]
- * @returns {{pos:[number,number,number], yaw:number, side:string, usedStartMarker:boolean, grounded:boolean}|null}
- */
+ * @returns {{pos:[number,number,number], yaw:number, side:string, usedStartMarker:boolean, grounded:boolean}|null} */
 export function locationArrivalLanding(dfLocation, { origin, startMarkers = [], travelStart = null, worldPos = null, roll } = {}) {
   const ext = dfLocation?.exterior?.exteriorData;
   if (!ext) return null;

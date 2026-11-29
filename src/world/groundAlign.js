@@ -1,6 +1,5 @@
-// Ports the two ground aligns from DFU `GameObjectHelper`. A ray goes down from 0.2 above the center, and on a hit
-// the center moves to the hit plus 0.52 of the height (a 2% lift off the ground). The height is the billboard
-// `size.y` or the controller capsule height.
+// Matches the classic ground aligns. A ray goes down from 0.2 above the center, and on a hit
+// the center moves to the hit plus 0.52 of the height (billboard size.y or controller height).
 
 /**
  * @param {number} centreY

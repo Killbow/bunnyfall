@@ -24,8 +24,7 @@ function generationBase() {
   return Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }
 
-/**
- * @param {object} h
+/** @param {object} h
  * @param {any[]} h.foes
  * @param {any} h.playerEntity
  * @param {(line: string) => void} [h.say]
@@ -39,8 +38,7 @@ function generationBase() {
  * @param {(id: string) => any} h.peerCandidate
  * @param {() => number} h.foesSeq
  * @param {number} h.takeRange
- * @param {number} h.leapSlack
- */
+ * @param {number} h.leapSlack */
 export function createBodyLoot(h) {
   const { foes, playerEntity, audio, peerCandidate, ownerOf } = h;
   const _now = () => h.now();

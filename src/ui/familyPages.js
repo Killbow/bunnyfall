@@ -33,8 +33,7 @@ export const TREE_ZOOM_MIN = 0.4;
 export const TREE_ZOOM_MAX = 1.6;
 export const TREE_ZOOM_STEP = 1.12;
 
-/**
- * @typedef {Object} FamilyProvider
+/** @typedef {Object} FamilyProvider
  * @property {() => boolean} on
  * @property {() => any} family
  * @property {() => number} lived
@@ -52,8 +51,7 @@ export const TREE_ZOOM_STEP = 1.12;
  * @property {() => ({region:string, loc:string}|null)} [familySeatHere]
  * @property {() => {ok:boolean, why?:string}} [moveFamilySeat]
  * @property {() => (string|null)} [choice]
- * @property {() => boolean} [online]
- */
+ * @property {() => boolean} [online] */
 let _provider = /** @type {FamilyProvider|null} */ (null);
 export function setFamilyProvider(p) { _provider = p ?? null; }
 export const familyProvider = () => _provider;
@@ -488,10 +486,8 @@ export const noFamilyLine = (prov) => (!prov ? t('legacy.family.openFromGame', '
       : prov.online?.() ? t('legacy.family.noHouseOnline', 'This character has no house. Online, a house is founded only when a character is made. Make a new character to found one.')
         : t('legacy.family.foundedWhen', 'Your family is founded when your character is made, or the first time an older character is loaded.'));
 
-/**
- * @param {string|null} model
- * @param {number} tollShare
- */
+/** @param {string|null} model
+ * @param {number} tollShare */
 export function familyGuide(model, tollShare) {
   const pct = (/** @type {number} */ f) => `${Math.round(f * 100)}%`;
   const enduring = `In an Enduring house a death is not the end, but it costs years: Arkay's toll takes ${pct(tollShare)} of your race's lifespan each time (vampires and werebeasts pay none). From ${pct(ELDER_SHARE)} of your lifespan you are an Elder, and once it is spent, your next death is final.`;

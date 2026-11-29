@@ -40,11 +40,9 @@ const STAT = Object.freeze({
   Endurance: 4, Personality: 5, Speed: 6, Luck: 7,
 });
 
-/**
- * @param {import('../formats/characterRecord.js').CharacterRecordData} parsedData
+/** @param {import('../formats/characterRecord.js').CharacterRecordData} parsedData
  * @param {number} [stripLycanthropyType]
- * @returns {{liveRace: number, classicTransformedRace: number}}
- */
+ * @returns {{liveRace: number, classicTransformedRace: number}} */
 export function stripTransformedRace(parsedData, stripLycanthropyType = LYCANTHROPY_TYPES.None) {
   let liveRace = parsedData.race + 1;
   /** @type {number} */
@@ -98,10 +96,8 @@ export function stripTransformedRace(parsedData, stripLycanthropyType = LYCANTHR
   return { liveRace, classicTransformedRace };
 }
 
-/**
- * @param {import('../formats/characterRecord.js').CharacterRecordData} parsedData
- * @param {number} [stripLycanthropyType]
- */
+/** @param {import('../formats/characterRecord.js').CharacterRecordData} parsedData
+ * @param {number} [stripLycanthropyType] */
 export function toCharacterDocument(parsedData, stripLycanthropyType = LYCANTHROPY_TYPES.None) {
   // The strip runs first, so the stats and skills below are the restored ones; maxHealth comes from baseHealth.
   const { liveRace, classicTransformedRace } =
@@ -173,10 +169,8 @@ export function classicGlobalVars(saveVars) {
   return entries;
 }
 
-/**
- * @param {import('../formats/saveTreeFile.js').SaveTreeRecord|null} bankRecord
- * @param {number} regionCount
- */
+/** @param {import('../formats/saveTreeFile.js').SaveTreeRecord|null} bankRecord
+ * @param {number} regionCount */
 export function classicBankAccounts(bankRecord, regionCount = 62) {
   const accounts = Array.from({ length: regionCount }, (_, regionIndex) => ({
     regionIndex, accountGold: 0, loanTotal: 0, loanDueDate: 0, hasDefaulted: false,
@@ -416,15 +410,13 @@ export function restoreOldClassSpecials(saveTree, career, classicTransformedRace
   }
 }
 
-/**
- * @param {import('../formats/saveGames.js').SaveGames} saveGames
+/** @param {import('../formats/saveGames.js').SaveGames} saveGames
  * @param {object} [deps]
  * @param {Map} [deps.spellsByIndex]
  * @param {{dict?: object}|null} [deps.factionStore]
  * @param {Function} [deps.resolveLocation]
  * @param {number[]} [deps.regionLocationCounts]
- * @param {boolean} [deps.online]
- */
+ * @param {boolean} [deps.online] */
 export function classicSaveToSnapshot(saveGames, {
   spellsByIndex = null, factionStore = null,
   resolveLocation = null, regionLocationCounts = null,

@@ -41,10 +41,8 @@ export const OW_ONE_MAX = 24;
 const isVec3 = (v) => v != null && typeof v === 'object' && v.length >= 3;
 
 const pictureOf = (m, key) => { let l = m.get(key); if (!l) m.set(key, (l = [])); return l; };
-/**
- * @param {any} plan
- * @param {(profession: string) => number} rankOf
- */
+/** @param {any} plan
+ * @param {(profession: string) => number} rankOf */
 export function needLine(plan, rankOf) {
   if (!plan || plan.ready || !plan.rest) return '';
   if (plan.rest === 'being counted') return 'That gathering is being counted.';
@@ -80,11 +78,9 @@ export const KEPT_SIGNED_OUT_LINE = 'You are signed out. Your gathering is kept 
 export const LAPSED_LINE = 'A gathering the counting-house never answered has lapsed and was not counted.';
 
 export const wrapDeg = (d) => { let x = d % 360; if (x > 180) x -= 360; if (x <= -180) x += 360; return x; };
-/**
- * @param {number[]} eyePos
+/** @param {number[]} eyePos
  * @param {number[]} at
- * @param {{ yaw: number, pitch: number }} view
- */
+ * @param {{ yaw: number, pitch: number }} view */
 export function aimAt(eyePos, at, view) {
   const dx = at[0] - eyePos[0], dy = at[1] - eyePos[1], dz = at[2] - eyePos[2];
   const yaw = (Math.atan2(dx, dz) * 180) / Math.PI;
@@ -92,8 +88,7 @@ export function aimAt(eyePos, at, view) {
   return { yaw: wrapDeg(view.yaw - yaw), pitch: view.pitch - pitch };
 }
 
-/**
- * @typedef {object} GatherKind
+/** @typedef {object} GatherKind
  * @property {string} id
  * @property {readonly string[]} professions
  * @property {(ctx: any) => any[]} nodesOf
@@ -127,8 +122,7 @@ export function aimAt(eyePos, at, view) {
  * @property {(node: any, entry?: any) => ({ archive: number, record: number, tint?: ReadonlyArray<number>|null, dye?: number, floor: number, ground?: ((x: number, z: number) => number)|null })} [chunkOf]
  * @property {string} [goneSound]
  * @property {(node: any, ctx: { specs: (profession: string) => any }) => (string|null)} [overworldOne]
- * @property {(ctx: { specs: (profession: string) => any }) => ({ walk: number, max: number }|null)} [markReach]
- */
+ * @property {(ctx: { specs: (profession: string) => any }) => ({ walk: number, max: number }|null)} [markReach] */
 
 /** @param {{ book: any, hud: any, kinds: GatherKind[], renderer: any, getTexture: (a: number) => Promise<any>, uploadRecord: (a: number, r: number) => void, billboardSize: (t: any, r: number) => { w: number, h: number }, flatBatchAabb: (c: number[][], s: any) => number[], built: () => Map<string, any>, pixelTranslation: (px: number, py: number, out: number[]) => number[], pixelInfo: (px: number, py: number) => ({ climate: number, region: number } | null), nowMs: () => number, eye: () => ({ pos: number[], dir: number[] }), view: () => ({ yaw: number, pitch: number }), feet: () => number[], entity: () => any, keyLabel: (a: string) => string, input: () => ({ held: boolean, attack: boolean, use?: boolean, choice?: boolean }), active: () => boolean, activeDungeon?: () => boolean, activeInterior?: () => boolean, onSettle?: () => void, clear?: (from: number[], to: number[], underground: boolean, interior?: boolean) => boolean, plaque?: () => boolean, lit?: (key: string) => any, choose?: (rows: string[], pick: (i: number) => void) => boolean, step?: (n: number) => boolean, settled?: (pos: number[]) => boolean, pointer?: (want: 'cursor'|'look') => ((() => void) | null), haul?: (entries: any[]) => boolean, marks?: { findLine: (found: any, kind: string) => (string|null) } | null, audio?: any, ear?: any, feel?: (kind: string, clean: boolean) => any, rand?: () => number, inTerritory?: () => boolean, }} deps */
 export function createGatherHost(deps) {
@@ -705,10 +699,8 @@ export function createGatherHost(deps) {
     acting: () => !!act,
     cracking: () => ({ cracked: [...cracks.keys()], worked, held: [...crackBatches.values()].flat() }),
     // A press while an act plays strikes on the next frame; a press with no act is never banked for a later one.
-    /**
-     * @param {boolean} held
-     * @param {boolean} [repeat]
-     */
+    /** @param {boolean} held
+     * @param {boolean} [repeat] */
     strike(held, repeat = false) {
       const edge = !!held && !strikeHeld && !repeat;
       strikeHeld = !!held;
@@ -789,10 +781,8 @@ export function createGatherHost(deps) {
       hud.toast(line);
       return true;
     },
-    /**
-     * @param {number} templateIndex
-     * @returns {false|'started'|'taken'}
-     */
+    /** @param {number} templateIndex
+     * @returns {false|'started'|'taken'} */
     useTool(templateIndex) {
       const own = kinds.filter((k) => k.tools?.includes(templateIndex));
       if (!own.length || !live() || book.state.open !== true) return false;
@@ -904,10 +894,8 @@ export function createGatherHost(deps) {
     askPixels(list) {
       return book.askPixels(list).then((changed) => { for (const c of changed ?? []) restandAt(c.x, c.y); return changed; });
     },
-    /**
-     * @param {string} kindId
-     * @param {(n: any) => boolean} [pred]
-     */
+    /** @param {string} kindId
+     * @param {(n: any) => boolean} [pred] */
     stoodOf(kindId, pred = () => true, near = null) {
       const out = [];
       for (const s of near ? nearPixels(near.pos, near.r) : stood.values()) for (const n of s.nodes) if (n.kind === kindId && pred(n) && !kindOf(n)?.gone(n)) out.push({ node: n, world: worldOf(s, n) });

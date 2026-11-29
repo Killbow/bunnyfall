@@ -114,13 +114,11 @@ export function nameScaleFor(depth) {
   return Math.min(NAME_SCALE_MAX, Math.max(NAME_SCALE_MIN, NAME_SCALE_REF / depth));
 }
 
-/**
- * @param {{raycast?: (o: number[], d: number[], m: number) => number}|null|undefined} collider
+/** @param {{raycast?: (o: number[], d: number[], m: number) => number}|null|undefined} collider
  * @param {number[]} eye
  * @param {number[]} head
  * @param {number} [skin]
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function sightBlockedBy(collider, eye, head, skin = NAME_SIGHT_SKIN) {
   if (typeof collider?.raycast !== 'function' || !eye || !head) return false;
   const dx = head[0] - eye[0], dy = head[1] - eye[1], dz = head[2] - eye[2];
@@ -135,10 +133,7 @@ export const NAME_SIGHT_MS = 150;
 export const NAME_SIGHT_HOLD_MS = 150;
 export const NAME_SIGHT_TTL_MS = 5000;
 
-/**
- * @param {{now?: () => number, every?: number, hold?: number, ttl?: number,
- *          cast?: (c: any, eye: number[], head: number[]) => boolean}} [opts]
- */
+/** @param {{now?: () => number, every?: number, hold?: number, ttl?: number, cast?: (c: any, eye: number[], head: number[]) => boolean}} [opts] */
 export function createSightCache({ now = () => Date.now(), every = NAME_SIGHT_MS, hold = NAME_SIGHT_HOLD_MS,
   ttl = NAME_SIGHT_TTL_MS, cast = sightBlockedBy } = {}) {
   const seen = new Map();
@@ -304,13 +299,11 @@ export const PEER_RIDE_STALE_MS = 1000;
 export const seatedSink = (shown) => (Number.isInteger(shown?.st) && shown.st > 0 ? SEAT_HIP_DROP : 0);
 
 export class RemotePlayers {
-  /**
-   * @param {object} p
+  /** @param {object} p
    * @param {import('../render/contract.js').RendererLike} p.renderer
    * @param {{fetchBytes: Function, palette: object, getTexture?: Function, uploadRecordFrame?: Function, audio?: {playOneShot: Function, play3d?: Function, setLoop3d?: Function, moveLoop3d?: Function}|null}|null} p.deps
    * @param {Function} [p.compose]
-   * @param {Function} [p.now]
-   */
+   * @param {Function} [p.now] */
   constructor({ renderer, deps, compose = composePaperDollPixels, now = () => Date.now() }) {
     this.renderer = renderer;
     this.deps = deps;
@@ -570,11 +563,9 @@ export class RemotePlayers {
     if (doll.backRec) this.renderer.releaseTexture?.(PEER_ARCHIVE, doll.backRec);
   }
 
-  /**
-   * @param {Iterable<any>} peers
+  /** @param {Iterable<any>} peers
    * @param {(p: any) => number[]} [toScene]
-   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null}} [opts]
-   */
+   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null}} [opts] */
   sync(peers, toScene = (p) => [p.x, p.y, p.z], { bodyHeight = () => 0, dt = 0, eye = null, poseAgeMs = null, conceal = () => null, hidden = () => false, grow = null, room = null } = {}) {
     const live = this._live;
     live.clear();
@@ -853,10 +844,8 @@ export class RemotePlayers {
   }
 
   /** @param {((id: string) => number[]|null)|null} colorOf */
-  /**
-   * @param {((id: string) => number[]|null)|null} colorOf
-   * @param {((head: number[], id: string) => boolean)|null} [blocked]
-   */
+  /** @param {((id: string) => number[]|null)|null} colorOf
+   * @param {((head: number[], id: string) => boolean)|null} [blocked] */
   drawNames(renderer, font, proj, view, w, h, eye, scale = 1, toScene = (p) => [p.x, p.y, p.z], rect = null, colorOf = null, blocked = null) {
     return this.drawNamePoints(renderer, font, this.namePoints(proj, view, w, h, eye, toScene, rect, blocked), scale, colorOf);
   }
@@ -900,16 +889,8 @@ export class RemotePlayers {
     return drawn;
   }
 
-  /**
-   * @param {{proj?: any, view?: any, w?: number, h?: number, eye?: number[]|null,
-   *          toScene?: (p: any) => number[], rect?: any, covered?: boolean,
-   *          layer?: any, log?: any, colorOf?: ((id: string) => number[]|null)|null,
-   *          blocked?: ((head: number[], id: string) => boolean)|null,
-   *          renderer?: any, font?: any, scale?: number, hudScale?: number,
-   *          extra?: ((o: {proj: any, view: any, w: number, h: number, eye: any, rect: any, blocked: any}) => any[])|null,
-   *          mask?: ((p: any) => any)|null}} [opts]
-   * @returns {number}
-   */
+  /** @param {{proj?: any, view?: any, w?: number, h?: number, eye?: number[]|null, toScene?: (p: any) => number[], rect?: any, covered?: boolean, layer?: any, log?: any, colorOf?: ((id: string) => number[]|null)|null, blocked?: ((head: number[], id: string) => boolean)|null, renderer?: any, font?: any, scale?: number, hudScale?: number, extra?: ((o: {proj: any, view: any, w: number, h: number, eye: any, rect: any, blocked: any}) => any[])|null, mask?: ((p: any) => any)|null}} [opts]
+   * @returns {number} */
   nameFrame({
     proj, view, w, h, eye, toScene = (p) => [p.x, p.y, p.z], rect = null, covered = false,
     layer = null, log = null, colorOf = null, blocked = null,

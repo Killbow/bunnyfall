@@ -19,8 +19,7 @@ const SUBMIT = new Set(['confirm', 'Enter', 'NumpadEnter']);
 const CANCEL = new Set(['back', 'Escape']);
 const ERASE = new Set(['backspace', 'Backspace']);
 
-/**
- * @typedef {object} InputMessageBoxOptions
+/** @typedef {object} InputMessageBoxOptions
  * @property {Array<string|object>} [lines]
  * @property {string} [label]
  * @property {string} [value]
@@ -30,8 +29,7 @@ const ERASE = new Set(['backspace', 'Backspace']);
  * @property {boolean} [parchment]
  * @property {boolean} [atTop]
  * @property {(value: string) => void} [onSubmit]
- * @property {() => void} [onCancel]
- */
+ * @property {() => void} [onCancel] */
 let faceSeq = 0;
 export class InputMessageBoxWindow {
   /** @param {InputMessageBoxOptions} [opts] */

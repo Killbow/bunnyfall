@@ -6,15 +6,13 @@ import { charNameOf, resolvedOf, offerAnswerKind } from '../homes/homeOwnerLaw.j
 
 const PRICE_MAX = 100_000_000;
 
-/**
- * @param {number} mapId
+/** @param {number} mapId
  * @param {number} buildingKey
  * @param {{ onlineHomes?: { transfer?: Function }, realmAct?: Function }} host
  * @param {(text: string) => void} say
  * @param {(code: string) => string} refusal
  * @param {string | null} [giving]
- * @param {(win: object) => void} [show]
- */
+ * @param {(win: object) => void} [show] */
 export function openHomeTransfer(mapId, buildingKey, host, say, refusal, giving = null, show = null) {
   const tell = typeof say === 'function' ? say : () => {};
   const word = typeof refusal === 'function' ? refusal : (c) => String(c ?? '');

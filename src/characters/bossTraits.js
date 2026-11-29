@@ -22,10 +22,8 @@ export const THORN_SHARE = 0.2;
 export const BOSS_TRAIT_MASK_MAX = (1 << BOSS_TRAITS.length) - 1;
 const EXCLUSIVE = Object.freeze([['bladeturning', 'stoneskin']]);
 
-/**
- * @param {number} nowMs
- * @param {boolean} [paused]
- */
+/** @param {number} nowMs
+ * @param {boolean} [paused] */
 export function tickBossClock(nowMs, paused = false) {
   if (_clockAt != null && !paused) _clockS += Math.max(0, Math.min(1, (nowMs - _clockAt) / 1000));
   _clockAt = nowMs;
@@ -48,11 +46,9 @@ export function bossTraitsOfMask(mask, most = Infinity) {
 export const bossTraitsOf = (entity) => (Array.isArray(entity?.bossTraits) ? entity.bossTraits : []);
 export const hasBossTrait = (entity, id) => bossTraitsOf(entity).includes(id);
 
-/**
- * @param {number} n
+/** @param {number} n
  * @param {() => number} [roll]
- * @param {readonly string[]} [from]
- */
+ * @param {readonly string[]} [from] */
 export function rollBossTraits(n, roll = Math.random, from = BOSS_TRAITS) {
   const pool = [...from];
   const out = [];
@@ -64,11 +60,9 @@ export function rollBossTraits(n, roll = Math.random, from = BOSS_TRAITS) {
   return out;
 }
 
-/**
- * @param {any} entity
+/** @param {any} entity
  * @param {readonly string[]} traits
- * @param {{ own?: boolean }} [o]
- */
+ * @param {{ own?: boolean }} [o] */
 export function giveBossTraits(entity, traits, { own = true } = {}) {
   if (!entity || !Array.isArray(traits) || !traits.length || bossTraitsOf(entity).length) return false;
   entity.bossTraits = BOSS_TRAITS.filter((id) => traits.includes(id));
@@ -99,12 +93,10 @@ export function bossWardShare(entity, nowS = _clockS) {
 const bluntBlow = (kind, weapon) => kind === 'melee' && (!weapon || weaponSkillUsed(weapon.templateIndex) === SKILLS.BluntWeapon);
 const bladeBlow = (kind, weapon) => kind === 'arrow' || (kind === 'melee' && !!weapon && weaponSkillUsed(weapon.templateIndex) !== SKILLS.BluntWeapon);
 
-/**
- * @param {any} entity
+/** @param {any} entity
  * @param {number} damage
  * @param {{ kind?: string, weapon?: any, element?: number|null, whole?: boolean }} [o]
- * @returns {{ damage: number, thorns: number }}
- */
+ * @returns {{ damage: number, thorns: number }} */
 export function bossStrike(entity, damage, { kind = 'melee', weapon = null, element = null, whole = false } = {}) {
   const traits = bossTraitsOf(entity);
   const sentinelResists = kind === 'spell' && entity?.mobileType === MAGEBREAKER_SENTINEL;
@@ -118,12 +110,10 @@ export function bossStrike(entity, damage, { kind = 'melee', weapon = null, elem
   return { damage: landed, thorns };
 }
 
-/**
- * @param {any} entity
+/** @param {any} entity
  * @param {number} damage
  * @param {{ whole?: boolean, nowS?: number, blow?: boolean, mine?: boolean }} [o]
- * @returns {{ damage: number, ward: number, broke: boolean }}
- */
+ * @returns {{ damage: number, ward: number, broke: boolean }} */
 export function bossTake(entity, damage, { whole = false, nowS = 0, blow = true, mine = true } = {}) {
   const traits = bossTraitsOf(entity);
   if (!traits.length || whole || !blow || !(damage > 0)) return { damage, ward: 0, broke: false };
@@ -142,19 +132,15 @@ export function bossTake(entity, damage, { whole = false, nowS = 0, blow = true,
   return { damage: d, ward, broke };
 }
 
-/**
- * @param {any} entity
- * @param {number} nowS
- */
+/** @param {any} entity
+ * @param {number} nowS */
 export function bossWrathDue(entity, nowS) {
   if (!entity || entity.bossWrath || !hasBossTrait(entity, 'wrathful') || entity.bossWrathFrom == null) return false;
   if (nowS - entity.bossWrathFrom < WRATH_AFTER_S) return false;
   return markBossWrath(entity);
 }
-/**
- * @param {any} entity
- * @param {number} nowS
- */
+/** @param {any} entity
+ * @param {number} nowS */
 export function bossTraitsTick(entity, nowS) {
   if (!entity || entity.bossWrath || entity.bossWrathFrom == null) return null;
   if (nowS - (entity.bossFoughtS ?? entity.bossWrathFrom) > WRATH_COOL_S) { entity.bossWrathFrom = null; return null; }
@@ -211,28 +197,24 @@ export const _resetBossTraitsTaughtForTests = () => _taught.clear();
 export const bossWardBrokeLine = (name) => t('bossTraits.say.wardBroke', 'The ward on {name} breaks!', { name });
 export const bossWrathLine = (name) => t('bossTraits.say.wrath', '{name} flies into a rage!', { name });
 
-/**
- * @param {any} entity
+/** @param {any} entity
  * @param {number} damage
  * @param {string} kind
  * @param {any} weapon
  * @param {number|null} element
  * @param {boolean} whole
- * @param {((n: number) => void) | null} thorns
- */
+ * @param {((n: number) => void) | null} thorns */
 export function bossStrikeAt(entity, damage, kind, weapon, element, whole, thorns) {
   const s = bossStrike(entity, damage, { kind, weapon, element, whole });
   if (s.thorns > 0) thorns?.(s.thorns);
   return s.damage;
 }
-/**
- * @param {any} entity
+/** @param {any} entity
  * @param {number} damage
  * @param {boolean} whole
  * @param {number} nowS
  * @param {((line: string) => void) | null} say
- * @param {() => string} nameOf
- */
+ * @param {() => string} nameOf */
 export function bossTakeAt(entity, damage, whole, nowS, say, nameOf, { blow = true, mine = true } = {}) {
   if (!bossTraitsOf(entity).length) return damage;
   const tk = bossTake(entity, damage, { whole, nowS, blow, mine });

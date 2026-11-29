@@ -13,8 +13,7 @@ const baseTones = (P) => ({
   life: { edge: P.edgeLife, edgeLit: P.edgeLifeLit, path: P.edgeLifeLit, rim: P.rimLife, lit: P.litLife, litRim: P.litRimLife, glow: P.glowLife },
 });
 
-/**
- * @typedef {Object} SkyDesc
+/** @typedef {Object} SkyDesc
  * @property {string} label
  * @property {ReadonlyArray<{ id: string, sec: string, kind: string, stats: any, pos: ReadonlyArray<number> }>} stars
  * @property {ReadonlyArray<ReadonlyArray<string>>} edges
@@ -38,8 +37,7 @@ const baseTones = (P) => ({
  * @property {(el: Function, pending: string[]) => Node[]} side
  * @property {ReadonlyArray<{ text: () => string, x: number, y: number }>} figures
  * @property {(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rim: string, line: (w: number) => number) => void} drawStart
- * @property {{ forget: string, forgot: string, accept: string, acceptN: (n: number) => string, summary: string, home: string, homeAria: string, close: string, hint: string, hintTouch: string, unaccepted: string, set: string, startTip: string, backMany: (n: number) => string, back: string, take: (n: number) => string, noPoints: string | null, unacceptedEsc?: string }} words
- */
+ * @property {{ forget: string, forgot: string, accept: string, acceptN: (n: number) => string, summary: string, home: string, homeAria: string, close: string, hint: string, hintTouch: string, unaccepted: string, set: string, startTip: string, backMany: (n: number) => string, back: string, take: (n: number) => string, noPoints: string | null, unacceptedEsc?: string }} words */
 
 const el = (tag, cls = null, text = null) => {
   const e = document.createElement(tag);
@@ -50,11 +48,9 @@ const el = (tag, cls = null, text = null) => {
 const grimoireWorn = (doc) => doc?.documentElement?.dataset?.plusDress === 'grimoire';
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-/**
- * @param {HTMLElement} host
+/** @param {HTMLElement} host
  * @param {SkyDesc} sky
- * @param {{ changed?: () => void, onExit?: (reason?: string) => void, doc?: Document, embed?: boolean }} [deps]
- */
+ * @param {{ changed?: () => void, onExit?: (reason?: string) => void, doc?: Document, embed?: boolean }} [deps] */
 export function mountSkyWindow(host, sky, { changed = () => {}, onExit = () => {}, doc = document, embed = false } = {}) {
   injectEnhancedStyle(doc);
   injectEnhancedFonts(doc);

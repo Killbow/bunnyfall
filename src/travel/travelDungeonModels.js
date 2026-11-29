@@ -84,15 +84,12 @@ export function owDungeonGrow(h, blend = 1) {
   return 1 + (full - 1) * b;
 }
 
-/**
- * Assumes `local` is affine with a last row of 0 0 0 1, so only its rotation and its offset from the foot are
- * scaled.
- * @param {Float32Array|number[]} local
+// Assumes `local` is affine with a last row of 0 0 0 1; only rotation and foot offset scale.
+/** @param {Float32Array|number[]} local
  * @param {number[]} box
  * @param {number[]} at
  * @param {number} g
- * @param {Float32Array} [out]
- */
+ * @param {Float32Array} [out] */
 export function grownModelMatrix(local, box, at, g, out = new Float32Array(16)) {
   const fx = (box[0] + box[3]) / 2, fz = (box[2] + box[5]) / 2;
   for (let c = 0; c < 3; c++) {

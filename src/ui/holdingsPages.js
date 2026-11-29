@@ -16,8 +16,7 @@ export const WAGON_ART = Object.freeze({ archive: 213, record: 1 });
 let _icon = (p, box, onReady) => requestFittedIcon(p.archive, p.record, { box, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady });
 export function _setHoldingsIconForTests(fn) { _icon = fn ?? ((p, box, onReady) => requestFittedIcon(p.archive, p.record, { box, dpr: Number(globalThis.devicePixelRatio) || 1, cap: 8, onReady })); }
 
-/**
- * @typedef {Object} StableModel
+/** @typedef {Object} StableModel
  * @property {boolean} hcc
  * @property {boolean} hasHorse
  * @property {boolean} hasCart
@@ -30,8 +29,7 @@ export function _setHoldingsIconForTests(fn) { _icon = fn ?? ((p, box, onReady) 
  * @property {() => StableModel} [stable]
  * @property {(verb: 'summon'|'away'|'rename'|'paint'|'coat'|'pattern'|'legs'|'feed'|'treat'|'ride'|'kit', arg?: any) => { ok: boolean, text: string }} [stableAct]
  * @property {any} [fleet]
- * @property {{ model: () => any, openStars?: () => boolean }} [captain]
- */
+ * @property {{ model: () => any, openStars?: () => boolean }} [captain] */
 let _provider = /** @type {HoldingsProvider|null} */ (null);
 export function setHoldingsProvider(p) { _provider = p ?? null; }
 export const holdingsProvider = () => _provider;

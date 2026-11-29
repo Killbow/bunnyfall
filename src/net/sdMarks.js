@@ -1,17 +1,9 @@
 // @ts-check
-/**
- * @typedef {{ stompR?: number, stompR1?: number, stompWave?: number, handArc?: number, handActive?: number, volleyMax?: number,
- *   poolMsX?: number, poolRX?: number, remSpeedX?: number, echoSpeedX?: number, pulseMs?: number, pairMs?: number, hpX?: number,
- *   windX?: number, endsMs?: number, heartX?: number, fray?: number, pulseStep?: number, resetMs?: number,
- *   pairHandMs?: number }} SdMarkLaw
- * @typedef {{ id: string, stone: string, sign: string, el: string, light: ReadonlyArray<number>, sig: string,
- *   text: string, law: Readonly<SdMarkLaw> }} SdEnding
- * @typedef {{ id: string, name: string, text: string, law: Readonly<SdMarkLaw> }} SdOmen
- */
+/** @typedef {{ stompR?: number, stompR1?: number, stompWave?: number, handArc?: number, handActive?: number, volleyMax?: number, poolMsX?: number, poolRX?: number, remSpeedX?: number, echoSpeedX?: number, pulseMs?: number, pairMs?: number, hpX?: number, windX?: number, endsMs?: number, heartX?: number, fray?: number, pulseStep?: number, resetMs?: number, pairHandMs?: number }} SdMarkLaw
+ * @typedef {{ id: string, stone: string, sign: string, el: string, light: ReadonlyArray<number>, sig: string, text: string, law: Readonly<SdMarkLaw> }} SdEnding
+ * @typedef {{ id: string, name: string, text: string, law: Readonly<SdMarkLaw> }} SdOmen */
 export const SD_ELEMENTS = Object.freeze(['fire', 'frost', 'shock', 'poison', 'magic']);
-/**
- * @type {ReadonlyArray<Readonly<SdEnding>>}
- */
+/** @type {ReadonlyArray<Readonly<SdEnding>>} */
 export const SD_ENDINGS = Object.freeze([
   Object.freeze({
     id: 'daggerfall', stone: 'Daggerfall', sign: 'the lion', el: 'shock', light: Object.freeze([0.75, 0.82, 1.0]),

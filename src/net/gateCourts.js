@@ -9,16 +9,12 @@ export const GATE_SEAT_PENDING_MS = 60_000;
 export const GATE_MATES_KEEP_MS = 60_000;
 export const GATE_NIGHT_GRACE_MS = 3_000;
 
-/**
- * @typedef {[number, number, number]} GateSeat
+/** @typedef {[number, number, number]} GateSeat
  * @typedef {{at: number, top: string[], n: number, rs: string[]}} GateCourtFall
- * @typedef {{d: number, s: Record<string, GateSeat>, f: Record<string, GateCourtFall>, end: number, told: number}} GateBook
- */
+ * @typedef {{d: number, s: Record<string, GateSeat>, f: Record<string, GateCourtFall>, end: number, told: number}} GateBook */
 
-/**
- * @param {number} day
- * @returns {GateBook}
- */
+/** @param {number} day
+ * @returns {GateBook} */
 export const bookNew = (day) => ({ d: day, s: {}, f: {}, end: 0, told: 0 });
 
 /** @param {any} b */
@@ -27,35 +23,27 @@ export const isGateBook = (b) => !!b && typeof b === 'object' && Number.isSafeIn
 /** @param {any} c */
 export const courtOk = (c) => Number.isSafeInteger(c) && c >= 0 && c < GATE_COURTS_MAX;
 
-/**
- * @param {GateSeat} s
- * @param {number} now
- */
+/** @param {GateSeat} s
+ * @param {number} now */
 export const seatLive = (s, now) => s[2] === 1 || now - s[1] < GATE_SEAT_PENDING_MS;
 
-/**
- * @param {GateBook} book
+/** @param {GateBook} book
  * @param {number} now
- * @returns {number[]}
- */
+ * @returns {number[]} */
 export function courtCounts(book, now) {
   const n = new Array(GATE_COURTS_MAX).fill(0);
   for (const s of Object.values(book.s)) if (seatLive(s, now)) n[s[0]]++;
   return n;
 }
 
-/**
- * @param {GateBook} book
- * @returns {Set<number>}
- */
+/** @param {GateBook} book
+ * @returns {Set<number>} */
 export const courtsJoined = (book) => new Set(Object.values(book.s).filter((s) => s[2] === 1).map((s) => s[0]));
 
-/**
- * @param {GateBook} book
+/** @param {GateBook} book
  * @param {string} sub
  * @param {{asked: number, now: number, admits: boolean, can?: boolean, mates?: ReadonlyArray<string>}} o
- * @returns {number|null}
- */
+ * @returns {number|null} */
 export function placeSeat(book, sub, { asked, now, admits, can = false, mates = [] }) {
   for (const [k, s] of Object.entries(book.s)) if (k !== sub && !seatLive(s, now)) delete book.s[k];
   const had = book.s[sub];
@@ -77,21 +65,17 @@ export function placeSeat(book, sub, { asked, now, admits, can = false, mates = 
   return court;
 }
 
-/**
- * @param {GateBook} book
+/** @param {GateBook} book
  * @param {number} court
- * @param {GateCourtFall} fall
- */
+ * @param {GateCourtFall} fall */
 export function courtFell(book, court, { at, top, n, rs }) {
   if (!courtOk(court) || book.f[court]) return;
   book.f[court] = { at, top: [...top], n, rs: [...rs] };
 }
 
-/**
- * @param {GateBook} book
+/** @param {GateBook} book
  * @param {number} now
- * @param {{sealAt: number, wrathAt: number}} t
- */
+ * @param {{sealAt: number, wrathAt: number}} t */
 export function nightDone(book, now, t) {
   const won = Object.keys(book.f).length;
   if (!won) return false;
@@ -101,28 +85,22 @@ export function nightDone(book, now, t) {
   return true;
 }
 
-/**
- * @param {GateBook} book
- * @param {number} at
- */
+/** @param {GateBook} book
+ * @param {number} at */
 export function nightWord(book, at) {
   const falls = Object.values(book.f).sort((a, b) => a.at - b.at);
   return { at, top: falls[0]?.top ?? [], n: falls.reduce((s, f) => s + f.n, 0), w: falls.length, cs: Math.max(courtsJoined(book).size, falls.length) };
 }
 
-/**
- * @param {GateBook} book
- * @param {Iterable<string>} helpers
- */
+/** @param {GateBook} book
+ * @param {Iterable<string>} helpers */
 export function riteOnly(book, helpers) {
   const had = new Set(Object.values(book.f).flatMap((f) => f.rs));
   return [...new Set(helpers)].filter((h) => !had.has(h));
 }
 
-/**
- * @param {GateBook} book
+/** @param {GateBook} book
  * @param {{sealAt: number, wrathAt: number}} t
- * @param {number} now
- */
+ * @param {number} now */
 export const bookNextAt = (book, t, now) => (book.end ? null : now < t.sealAt ? t.sealAt : now < t.wrathAt + GATE_NIGHT_GRACE_MS ? t.wrathAt + GATE_NIGHT_GRACE_MS : null);
 

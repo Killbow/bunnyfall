@@ -9,8 +9,7 @@ export const EQUIPPED_ITEM_COUNT = 27;
 const SKILL_COUNT = 35;
 
 /** @param {Uint8Array} recordData */
-/**
- * @typedef {object} CharacterRecordData
+/** @typedef {object} CharacterRecordData
  * @property {string} characterName
  * @property {number[]} currentStats
  * @property {number[]} baseStats
@@ -68,8 +67,7 @@ const SKILL_COUNT = 35;
  * @property {number} resistanceToFrost
  * @property {number} resistanceToDiseaseAndPoison
  * @property {number} resistanceToShock
- * @property {number} resistanceToMagicka
- */
+ * @property {number} resistanceToMagicka */
 /** @returns {CharacterRecordData} */
 export function parseCharacterRecordData(recordData) {
   const v = new DataView(recordData.buffer, recordData.byteOffset, recordData.byteLength);

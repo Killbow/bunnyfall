@@ -9,8 +9,7 @@ export const LEGACY_ASK_KEEP_MS = CLAIM_KEEP_MS;
 export const CLAIMS_KEPT_MAX = 512;
 const ASKS_KEPT_MAX = 256;
 
-/**
- * @typedef {object} Claim
+/** @typedef {object} Claim
  * @property {string} id
  * @property {string} container
  * @property {number} [p]
@@ -24,19 +23,16 @@ const ASKS_KEPT_MAX = 256;
  * @property {number} wait
  * @property {number} nextAt
  * @property {string} [by]
- * @property {any} meta
- */
+ * @property {any} meta */
 
-/**
- * @param {object} io
+/** @param {object} io
  * @param {any} io.entity
  * @param {(line: string) => void} [io.say]
  * @param {() => string} io.newId
  * @param {number} [io.keepMs]
  * @param {number} [io.lapseMs]
  * @param {number} [io.resendMs]
- * @param {number} [io.resendMax]
- */
+ * @param {number} [io.resendMax] */
 export function createClaimLedger({ entity, say = () => {}, newId, keepMs = CLAIM_KEEP_MS, lapseMs = ROOM_CLAIM_TIMEOUT_MS, resendMs = CLAIM_RESEND_MS, resendMax = CLAIM_RESEND_MAX_MS }) {
   /** @type {Map<string, Claim>} */
   const claims = new Map();

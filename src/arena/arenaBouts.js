@@ -46,18 +46,7 @@ export { ARENA_PUPPET_OWNER };
 export const CHEER_SLACK_MS = 250;
 export const CHEER_GAP_MS = ARENA_CHEER_MS + CHEER_SLACK_MS;
 
-/**
- * @param {{
- *   now?: () => number, rng?: () => number,
- *   playerEntity: any, setPlayerBout?: (b: any) => void,
- *   say?: (line: string) => void, bark?: (line: string) => void, notice?: (lines: string[]) => void,
- *   sound?: { cue: (list: any[], near?: number) => void, bed: (mood: number, near?: number) => void, stop: () => void } | null,
- *   drawHud?: (model: any, o?: any) => void,
- *   renderer?: any, getTexture?: (archive: number) => Promise<any>, uploadRecordFrame?: (a: number, r: number, f: number) => void,
- *   pay?: (gold: number) => void, heal?: () => void, crime?: () => void, ladderChanged?: (ladder: any, out: any) => void,
- *   gameMinutes?: () => number, exhibitionVerdict?: (hour: number, side: number|null|string) => void,
- * }} deps
- */
+/** @param {{ now?: () => number, rng?: () => number, playerEntity: any, setPlayerBout?: (b: any) => void, say?: (line: string) => void, bark?: (line: string) => void, notice?: (lines: string[]) => void, sound?: { cue: (list: any[], near?: number) => void, bed: (mood: number, near?: number) => void, stop: () => void } | null, drawHud?: (model: any, o?: any) => void, renderer?: any, getTexture?: (archive: number) => Promise<any>, uploadRecordFrame?: (a: number, r: number, f: number) => void, pay?: (gold: number) => void, heal?: () => void, crime?: () => void, ladderChanged?: (ladder: any, out: any) => void, gameMinutes?: () => number, exhibitionVerdict?: (hour: number, side: number|null|string) => void, }} deps */
 export function createArenaBouts(deps) {
   const now = deps.now ?? (() => performance.now());
   // Local bouts run on a clock that skips time the world did not run (an open window, a hidden tab), so the
@@ -665,11 +654,7 @@ export function createArenaBouts(deps) {
     return out;
   }
 
-  /**
-   * @param {{ o: string, kind: 'pvp'|'pve', me?: string, next?: any, send?: { hit?: (w: any) => boolean, yield?: () => boolean, cheer?: (dir: number) => boolean },
-   *   names?: (i: number, mobile: number) => any, onEnd?: (r: any) => void, struck?: (d: number) => void, myHealth?: (hp: number, max: number) => void,
-   *   banners?: Record<string, string|null>, owe?: (gold: number, pay: (g: number) => void) => void }} p
-   */
+  /** @param {{ o: string, kind: 'pvp'|'pve', me?: string, next?: any, send?: { hit?: (w: any) => boolean, yield?: () => boolean, cheer?: (dir: number) => boolean }, names?: (i: number, mobile: number) => any, onEnd?: (r: any) => void, struck?: (d: number) => void, myHealth?: (hp: number, max: number) => void, banners?: Record<string, string|null>, owe?: (gold: number, pay: (g: number) => void) => void }} p */
   function startRelay(p) {
     if (!stage) { pending = { where: 'floor', relay: p }; return null; }
     dismiss();
@@ -874,9 +859,7 @@ export function createArenaBouts(deps) {
     if (mine) deps.notice?.(lines);
   }
 
-  /**
-   * @param {{ o: string, ex: any, names?: (i: number, mobile: number) => any, onEnd?: (r: any) => void, send?: { cheer?: (dir: number) => boolean } }} p
-   */
+  /** @param {{ o: string, ex: any, names?: (i: number, mobile: number) => any, onEnd?: (r: any) => void, send?: { cheer?: (dir: number) => boolean } }} p */
   function startExhibitionRelay(p) {
     const ex = p.ex;
     const C = startRelay(/** @type {any} */ ({

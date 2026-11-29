@@ -81,12 +81,10 @@ export function hallCountOf(/** @type {number} */ houses, /** @type {boolean} */
   return lo + (seed % (hi - lo + 1));
 }
 
-/**
- * @param {{ buildingKey: number }[]} houses
+/** @param {{ buildingKey: number }[]} houses
  * @param {number} locationIndex
  * @param {{ palace?: boolean }} [o]
- * @returns {Map<number, number>}
- */
+ * @returns {Map<number, number>} */
 export function bunnyHallPick(houses, locationIndex, { palace = false } = {}) {
   const out = new Map();
   const free = [...new Set(houses.map((h) => h.buildingKey))].sort((a, b) => a - b);
@@ -103,16 +101,14 @@ export function bunnyHallPick(houses, locationIndex, { palace = false } = {}) {
   return out;
 }
 
-/**
- * @param {Map<any, Array<{ buildingType: number, factionId?: number }>>} merged
+/** @param {Map<any, Array<{ buildingType: number, factionId?: number }>>} merged
  * @param {Array<{ x?: number, y?: number, dfBlock: any }>} blocks
  * @param {object} opts
  * @param {number} [opts.locationIndex]
  * @param {(block: any, recordIndex: number) => number} opts.keyOf
  * @param {(block: any, recordIndex: number) => boolean} opts.hasRoom
  * @param {(block: any) => number} opts.countOf
- * @param {string} [opts.search]
- */
+ * @param {string} [opts.search] */
 export function stampBunnyHalls(merged, blocks, { locationIndex = 0, keyOf, hasRoom, countOf, search = undefined }) {
   if (!bunnyGuildsOn(search)) return 0;
   /** @type {{ buildingKey: number, rec: { factionId?: number } }[]} */

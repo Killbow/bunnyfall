@@ -24,8 +24,7 @@ export function farLifeStep(life, dt, pos, eye) {
   return lived;
 }
 
-// A ship whose tree was reshaped or switched since she last lived steps this frame at any range, so a far ship
-// never shows a stale pose or switch state.
+// A boat whose tree was reshaped or switched since it last lived steps this frame at any range.
 /**
  * @param {{ lifeN: number, lifeDt: number, shape: number, on: number }} life
  * @param {number} dt

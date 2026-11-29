@@ -18,8 +18,9 @@ export const loadOf = (gunKind, shot) => (gunKind === 'barrel' ? null : shot == 
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-// At a depression of p0 or steeper the range is where the look meets the sea; shallower, it grows AIM_SLOPE meters
-// a degree. The two laws meet at p0 in value and rate.
+// At a depression of p0 or steeper the range is where the look meets the sea.
+// Shallower, it grows AIM_SLOPE meters a degree.
+// The two laws meet at p0 in value and rate.
 export function lookReach(pitch, h) {
   const slope = AIM_SLOPE / NAVAL_DEG;
   const hh = Math.max(0.5, h);
@@ -52,16 +53,12 @@ export const toWorld = (ship, p) => {
   return [ship.position[0] + r[0], ship.position[1] + r[1], ship.position[2] + r[2]];
 };
 
-/**
- * @param {{ position: number[], rotation: number[], velocity?: number[], hull: number }} ship
+/** @param {{ position: number[], rotation: number[], velocity?: number[], hull: number }} ship
  * @param {'starboard'|'port'|'bow'|'stern'} side
  * @param {{ origin: number[], dir: number[], at?: number[] | null } | null} look
  * @param {number} seaY
  * @param {{ range?: number, target?: number[], targetY?: number, shot?: string | null }} [opts]
- * @returns {null | { side: string, gun: string, barrel: boolean, shot: string | null, elevation: number, range: number, maxRange: number,
- *   dir: number[], muzzles: number[][], launches: { p0: number[], v0: number[] }[], landings: ({ t: number, point: number[] } | null)[],
- *   width: number, lookPoint: number[] | null }}
- */
+ * @returns {null | { side: string, gun: string, barrel: boolean, shot: string | null, elevation: number, range: number, maxRange: number, dir: number[], muzzles: number[][], launches: { p0: number[], v0: number[] }[], landings: ({ t: number, point: number[] } | null)[], width: number, lookPoint: number[] | null }} */
 export function aimSolution(ship, side, look, seaY, { range = null, target = null, targetY = null, shot = null } = {}) {
   const battery = batteryOf(ship.hull, side);
   if (!battery) return null;
@@ -105,9 +102,7 @@ export function aimSolution(ship, side, look, seaY, { range = null, target = nul
 }
 
 // One seed per volley scatters it, so every client in a room scatters it the same way.
-/**
- * @returns {{ delay: number, p0: number[], v0: number[], gun: string, shot: string, weight: number, index: number }[]}
- */
+/** @returns {{ delay: number, p0: number[], v0: number[], gun: string, shot: string, weight: number, index: number }[]} */
 export function volleyLaunches(solution, seed, { skill = 0.5, carry = null, weight = 1 } = {}) {
   if (!solution || solution.barrel) return [];
   const w = Number.isFinite(weight) && weight > 0 ? weight : 1;
@@ -131,10 +126,8 @@ export function reloadSeconds(gunKind, crewShare, crewed, shot = null) {
   return g.reload * (1 + RELOAD_UNDERMANNED * (1 - clamp(crewShare, 0, 1)));
 }
 
-/**
- * @param {number} hull
- * @param {{ crewed?: boolean, crewShare?: () => number, barrels?: number, reloadScale?: () => number }} [opts]
- */
+/** @param {number} hull
+ * @param {{ crewed?: boolean, crewShare?: () => number, barrels?: number, reloadScale?: () => number }} [opts] */
 export function createGunDeck(hull, { crewed = true, crewShare = () => 1, barrels = BARREL.stock, reloadScale = () => 1 } = {}) {
   /** @type {Record<string, number>} */ const clocks = { starboard: 0, port: 0, bow: 0, stern: 0 };
   /** @type {Record<string, number>} */ const length = { starboard: 1, port: 1, bow: 1, stern: 1 };

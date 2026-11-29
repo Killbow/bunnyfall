@@ -6,14 +6,12 @@ import { FARM_ART } from '../farmGardenArt.js';
 /** @typedef {{ id: string, dx: number, dz: number, r: number, h: number }} Target */
 /** @typedef {{ id: string, r: number, h: number, parts: Part[], targets?: Target[], field?: boolean, shelf?: boolean, pen?: string, pickR?: number }} FixtureDef */
 
-/**
- * @param {string} id
+/** @param {string} id
  * @param {number} r
  * @param {number} h
  * @param {Part[]} built
  * @param {Part[]} working
- * @param {Part[]} done
- */
+ * @param {Part[]} done */
 function workshop(id, r, h, built, working, done) {
   const wk = (n, max) => ({ min: { [`wk_${id}`]: n }, ...(max ? { max: { [`wk_${id}`]: max } } : {}) });
   /** @type {Part[]} */
@@ -111,10 +109,8 @@ function hash01(seed, x, z) {
 }
 const rectDistance = (r, x, z) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3]));
 
-/**
- * @param {{ rects: number[][], mapId: number }} site
- * @param {{ heightAt: (x: number, z: number) => number, blocked: (x: number, y: number, z: number, r: number) => boolean }} probes
- */
+/** @param {{ rects: number[][], mapId: number }} site
+ * @param {{ heightAt: (x: number, z: number) => number, blocked: (x: number, y: number, z: number, r: number) => boolean }} probes */
 export function layFarmstead(site, { heightAt, blocked }) {
   const rects = site.rects ?? [];
   if (!rects.length) return null;

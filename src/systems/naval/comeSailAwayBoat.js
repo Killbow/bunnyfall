@@ -353,10 +353,8 @@ export const boatAnimators = (boat) => {
 };
 export const boatParticleSystems = (boat) => [...boat.GameObject.walk()].flatMap((n) => n.getComponents('ParticleSystem').map((c) => c.particleSystem).filter(Boolean));
 
-/**
- * @param {Boat} boat
- * @param {PrefabNode} parent
- */
+/** @param {Boat} boat
+ * @param {PrefabNode} parent */
 export function getBoatTransforms(boat, parent, ctx, reinitialize = false) {
   // The bound is read each step, so children the walk adds to `parent` are visited too, as in the mod.
   for (let i = 0; i < parent.childCount; i++) {

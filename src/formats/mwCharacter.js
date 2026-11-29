@@ -9,11 +9,7 @@ import { skeletonSpaceMatrices, poseSkeleton, GRAPH_ROOT } from './mwSkin.js';
  * @param {{records:object[], roots:number[]}} partNif
  * @param {{attachBone?: string}} [opts]
  */
-/**
- * Matches the name case-insensitively and exactly, walking depth-first in pre-order and stopping at the first
- * match, as the reference name search does.
- * @returns {{rec: any, parents: any[]}|null}
- */
+/** @returns {{rec: any, parents: any[]}|null} */
 export function findNodeByName(nif, name) {
   const want = String(name).toLowerCase();
   let found = null;
@@ -132,11 +128,8 @@ export function bindPart(skeleton, partNif, opts = {}) {
 
 export const isTriBip = (name) => String(name || '').toLowerCase().startsWith('tri bip');
 
-/**
- * Each rigid creature batch follows its parent node, with the inverse of that node's rest pose as its pre-transform,
- * so at rest it stays where the file places it.
- * @returns {{ skinned: object[], rigid: {batch: object, attachRef: number, pre: object|null}[], effects: {desc: object, attachRef: number, pre: object|null}[], missingBones: string[], dropped: string[] }}
- */
+// A rigid creature batch follows its parent node, with its inverse rest pose as pre-transform.
+/** @returns {{ skinned: object[], rigid: {batch: object, attachRef: number, pre: object|null}[], effects: {desc: object, attachRef: number, pre: object|null}[], missingBones: string[], dropped: string[] }} */
 export function bindCreatureModel(skeleton, nif) {
   const bound = bindPart(skeleton, nif);
   const rest = skeletonSpaceMatrices(skeleton, poseSkeleton(skeleton, null, null, 0, {}), GRAPH_ROOT);

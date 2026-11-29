@@ -182,10 +182,8 @@ export function statusGlyphSrc(name) {
 export const UNWELL_TILE_TEXT = 'Unwell';
 export const unwellTileText = () => t('hud.status.unwell', UNWELL_TILE_TEXT);
 
-/**
- * @param {any} entity
- * @returns {{ key: string, name: string, glyph: string, foot?: string, blink?: boolean }[]}
- */
+/** @param {any} entity
+ * @returns {{ key: string, name: string, glyph: string, foot?: string, blink?: boolean }[]} */
 export function afflictionRows(entity) {
   const out = [];
   let poisoned = false, unwell = false;
@@ -215,15 +213,9 @@ export function needGlyph(chip) {
   return Object.hasOwn(STATUS_GLYPHS, chip?.key) ? chip.key : null;
 }
 
-/**
- * @typedef {{ key: string, kind: 'buff'|'debuff'|'set'|'warn'|'danger'|'more', name: string, foot: string|null,
- *   blink: boolean, item: boolean, recovering: boolean, spell: number|null, glyph: string|null, set: string|null,
- *   tier?: number|null, bundle: number|null, endable: boolean, say: string|null, cost: boolean, level?: string }} StatusTile
- */
-/**
- * @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null }} lists
- * @returns {StatusTile[]}
- */
+/** @typedef {{ key: string, kind: 'buff'|'debuff'|'set'|'warn'|'danger'|'more', name: string, foot: string|null, blink: boolean, item: boolean, recovering: boolean, spell: number|null, glyph: string|null, set: string|null, tier?: number|null, bundle: number|null, endable: boolean, say: string|null, cost: boolean, level?: string }} StatusTile */
+/** @param {{ spells?: any[], powers?: any[], afflictions?: any[], needs?: any[], rested?: { minutes: number }|null, zone?: { name: string, foot?: string|null }|null, rules?: { level: string, name: string, foot?: string|null }|null }} lists
+ * @returns {StatusTile[]} */
 export function statusTiles({ spells = [], powers = [], afflictions = [], needs = [], rested = null, zone = null, rules = null } = {}) {
   /** @type {StatusTile[]} */
   const out = [];
@@ -263,10 +255,8 @@ export function statSide({ captionTop, diamondBottom, above = 0, scale = 1 }) {
 
 export const statColumns = (width, m = STAT_METRICS.full) => Math.max(1, Math.floor((width + m.colGap) / (m.tile + m.colGap)));
 
-/**
- * @param {{ room: number, sideRoom?: number, count: number, metrics?: { tile: number, pic: number, gap: number, colGap: number }, aboveWidth?: number, sideWidth?: number }} band
- * @returns {{ side: boolean, rows: number, columns: number, tight: boolean, none: boolean }}
- */
+/** @param {{ room: number, sideRoom?: number, count: number, metrics?: { tile: number, pic: number, gap: number, colGap: number }, aboveWidth?: number, sideWidth?: number }} band
+ * @returns {{ side: boolean, rows: number, columns: number, tight: boolean, none: boolean }} */
 export function statPlace({ room, sideRoom = 0, count, metrics = STAT_METRICS.full, aboveWidth = Infinity, sideWidth = Infinity }) {
   const n = Math.max(1, count);
   const above = room >= metrics.tile ? statRows(room, metrics) : 0;
@@ -282,10 +272,8 @@ export function statPlace({ room, sideRoom = 0, count, metrics = STAT_METRICS.fu
   return { side, rows, columns, tight, none: false };
 }
 
-/**
- * @param {StatusTile[]} tiles
- * @returns {StatusTile[]}
- */
+/** @param {StatusTile[]} tiles
+ * @returns {StatusTile[]} */
 export function statOverflow(tiles, { rows, columns }) {
   const room = Math.max(1, rows) * Math.max(1, columns);
   if (tiles.length <= room) return tiles;

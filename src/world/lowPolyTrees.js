@@ -1,5 +1,4 @@
 // @ts-check
-
 // Orientation bit 0 mirrors in x first, then bits 1-2 give the quarter turns; the extractor writes the same
 // encoding.
 export const LPT_ORIENTATIONS = 8;
@@ -142,11 +141,9 @@ export function fillPicture(fill, src) {
   throw new Error(`low poly trees: a fill of kind ${kind}`);
 }
 
-/**
- * Format of `packErase` in tools/lowPolyTreesExtract.mjs: per span, three unsigned LEB128 numbers giving the row
- * step from the previous span, the start past the clip left edge, and the length.
- * @param {Uint8Array|null} bytes
- */
+// Format of packErase in tools/lowPolyTreesExtract.mjs: per span, three unsigned LEB128 numbers
+// giving the row step from the previous span, the start past the clip left edge, and the length.
+/** @param {Uint8Array|null} bytes */
 export function decodeErase(bytes, offset, count, clipX0, clipY0) {
   if (!bytes) throw new Error('low poly trees: a packed erase list with no atlases.bin to read it from');
   const out = new Array(count * 3);
@@ -160,13 +157,11 @@ export function decodeErase(bytes, offset, count, clipX0, clipY0) {
   return out;
 }
 
-/**
- * The first paint of a texel wins, matching the greedy order of the extractor, so blits and fills must run in spec
- * order.
- * @param {{size:[number,number], blits:any[][], fills?:any[][]}} spec
+// The first paint of a texel wins, matching the greedy order of the extractor, so blits and fills
+// must run in spec order.
+/** @param {{size:[number,number], blits:any[][], fills?:any[][]}} spec
  * @param {(archive:number, record:number, frame:number) => ({width:number,height:number,data:Uint8Array}|null)} recordRgba
- * @param {Uint8Array|null} [eraseBytes]
- */
+ * @param {Uint8Array|null} [eraseBytes] */
 export function composeAtlas(spec, recordRgba, eraseBytes = null) {
   return runSteps(paintAtlas(spec, recordRgba, eraseBytes));
 }
@@ -399,15 +394,13 @@ const unit = (a, b, c, salt) => {
   return (h >>> 0) / 4294967296;
 };
 
-/**
- * Scale and turn depend only on position, so every client and rebuild draws the same tree. Each location tree turns
- * by its own position, not by the classic per-column seed.
- * @param {number} px
+// Scale and turn depend only on position, so every client and rebuild draws the same tree.
+// Each location tree turns by its own position, not by the classic per-column seed.
+/** @param {number} px
  * @param {number} py
  * @param {number} x
  * @param {number} z
- * @param {boolean} location
- */
+ * @param {boolean} location */
 export function lptVariety(px, py, x, z, location) {
   const qx = Math.round(x * 16), qz = Math.round(z * 16), k = Math.imul(px, 1009) + py;
   const yaw = unit(qx, qz, k, 1) * Math.PI * 2;

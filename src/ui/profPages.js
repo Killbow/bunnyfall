@@ -68,8 +68,7 @@ import { t, localizedText, formatMessage, formatNumber, intlLocale } from './tex
 import { capturePointer } from './pointerCapture.js';
 import { pricedStation, recipeValue } from '../professions/craftFees.js';
 
-/**
- * @typedef {object} ProfPagesProvider
+/** @typedef {object} ProfPagesProvider
  * @property {any} book
  * @property {(key: string) => string} name
  * @property {(key: string, wake: () => void) => ({ src: string, w: number, h: number }|null)} [picture]
@@ -115,8 +114,7 @@ import { pricedStation, recipeValue } from '../professions/craftFees.js';
  * @property {() => string[]} [heldKeys]
  * @property {(key: string) => number} [counterHeld]
  * @property {() => ({ has: boolean, kg: number, max: number, count?: number })} [bag]
- * @property {() => ({ moved: number, left: number })} [emptyBag]
- */
+ * @property {() => ({ moved: number, left: number })} [emptyBag] */
 let _provider = /** @type {ProfPagesProvider|null} */ (null);
 const workOf = (/** @type {any} */ book, /** @type {string} */ k) => (typeof book?.workable === 'function' ? book.workable(k) : book.held(k));
 export function setProfessionsPages(p) { _provider = p ?? null; }
@@ -283,11 +281,9 @@ const handsAt = (me) => (me !== _anvil && (_anvil.act || _anvil.crafting) ? 'anv
     : me !== _cook && (_cook.act || _cook.crafting) ? 'fire' : me !== _jewel && (_jewel.act || _jewel.crafting) ? 'jeweller' : null);
 const handsLine = (at) => t('prof.page.hands', 'You are busy at the {at, select, anvil {anvil} workbench {workbench} loom {loom} mason {mason\'s bench} fire {fire} other {jeweler\'s bench}}. Finish there first.', { at });
 const chaining = () => [_anvil, _bench, _loom, _mason, _jewel].some((s) => s.crafting && s.chained === true);
-/**
- * @param {Function} el
+/** @param {Function} el
  * @param {string} word
- * @param {(e?: any) => void} press
- */
+ * @param {(e?: any) => void} press */
 function actButton(el, word, press) {
   const b = el('button', 'act primary', word);
   b.type = 'button';
@@ -440,12 +436,10 @@ export function xpLine(track) {
   if (track.rank >= PROF_RANK_MAX) return t('prof.page.xpMaster', '{xp, number} XP · Master', { xp: track.xp });
   return t('prof.page.xp', '{xp, number} / {next, number} XP', { xp: track.xp, next: xpForRank(track.rank + 1) });
 }
-/**
- * @param {{ el: Function, meter?: (now: number, max: number, tone: string) => HTMLElement }} kit
+/** @param {{ el: Function, meter?: (now: number, max: number, tone: string) => HTMLElement }} kit
  * @param {any} book
  * @param {string} track
- * @param {{ onOpen?: (() => void)|null }} [opts]
- */
+ * @param {{ onOpen?: (() => void)|null }} [opts] */
 export function trackHeader(kit, book, track, { onOpen = null } = {}) {
   const { el, meter } = kit;
   const tr = book.track(track);
@@ -466,11 +460,9 @@ export const madeOf = (/** @type {any} */ book) => madeShown(book?.state?.made ?
 const stationTrack = (detail, kit, book, station) => { if (kit?.el) detail.append(trackHeader(kit, book, STATION_TRACKS[station])); };
 
 export const CRAFT_TIMES_MAX = 10;
-/**
- * @param {readonly { key: string, n: number }[]} inputs
+/** @param {readonly { key: string, n: number }[]} inputs
  * @param {any} book
- * @param {number} [max]
- */
+ * @param {number} [max] */
 export function craftsHeld(inputs, book, max = CRAFT_TIMES_MAX) {
   const held = (k) => workOf(book, k);
   let n = 0;
@@ -485,13 +477,11 @@ const feesPaid = (station, max) => {
   const purse = _provider?.purse?.();
   return station?.kind === 'shop' && station.fee > 0 && Number.isFinite(purse) ? Math.min(max, Math.floor(/** @type {number} */ (purse) / station.fee)) : max;
 };
-/**
- * @param {HTMLElement} box
+/** @param {HTMLElement} box
  * @param {Function} el
  * @param {any} state
  * @param {() => void} rerender
- * @param {{ ready: boolean, most: number, once: () => Promise<{ ok: boolean, text?: string }|null> }} how
- */
+ * @param {{ ready: boolean, most: number, once: () => Promise<{ ok: boolean, text?: string }|null> }} how */
 function craftTimes(box, el, state, rerender, { ready, most, once }) {
   if (most < 2 && !state.repeat) return;
   const row = el('div', 'prof-times');
@@ -524,10 +514,8 @@ function craftTimes(box, el, state, rerender, { ready, most, once }) {
   box.append(row);
 }
 
-/**
- * @param {any} book
- * @param {string} id
- */
+/** @param {any} book
+ * @param {string} id */
 export const craftPayOf = (book, id) => ({ limit: craftLimitOf(book?.state?.tracks?.values?.() ?? [], id), pct: craftworkPct(xpPct(firmamentStats(), trackOf(id)), !!book?.isCraftwork?.(id)),
   focus: !FOCUS_TRACKS.includes(trackOf(id)) || !!book?.isFocus?.(id), rank: book?.track?.(id)?.rank ?? 0 });
 export const silverOf = (book, r) => (!r ? 0 : Math.max(0, ...r.inputs.map((/** @type {{ key: string }} */ i) => (typeof book?.silver === 'function' ? book.silver(i.key) | 0 : 0))));
@@ -658,13 +646,11 @@ export function drawProfessionsPage(detail, rerender, kit) {
 
 let _owedAll = false;
 export const OWED_SHOWN = 8;
-/**
- * @param {HTMLElement} pane
+/** @param {HTMLElement} pane
  * @param {any} kit
  * @param {any} book
  * @param {string} id
- * @param {any} tr
- */
+ * @param {any} tr */
 function drawRaises(pane, kit, book, id, tr) {
   const { el, divider } = kit;
   const rows = xpSources(id, tr.rank, { pct: xpPct(firmamentStats(), trackOf(id)), focus: craftPayOf(book, id).focus });
@@ -709,11 +695,9 @@ function drawRaises(pane, kit, book, id, tr) {
   }
 }
 
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement, meter?: (now: number, max: number, tone: string) => HTMLElement, go?: (page: string) => void, keyName?: (action: string) => string|null }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement, meter?: (now: number, max: number, tone: string) => HTMLElement, go?: (page: string) => void, keyName?: (action: string) => string|null }} kit */
 export function drawCraftingPage(detail, rerender, kit) {
   const p = _provider;
   if (!p) return;
@@ -779,11 +763,9 @@ export const LOOSE_GOODS_LINE = 'This came from your pack: stations can use it, 
 export const LOOSE_MADE_LINE = 'Made from materials from your pack. Crafting stations can use it, but writs, guilds, and sales only accept materials you gathered or drew from your Stores.';
 const looseGoodsLine = (/** @type {string} */ m) => (withdrawable(m) ? t('prof.page.stores.looseGoods', LOOSE_GOODS_LINE) : t('prof.page.stores.looseMade', LOOSE_MADE_LINE));
 
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement, go?: (page: string) => void }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement, go?: (page: string) => void }} kit */
 export function drawStoresPage(detail, rerender, kit) {
   const p = _provider;
   if (!p) return;
@@ -1134,11 +1116,9 @@ function counterBuy(line, { el, p, state, rerender, key, need, sale, who, counte
   line.append(buy);
 }
 
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit */
 function drawForge(detail, rerender, { el, divider }) {
   const p = _provider;
   if (!p?.forge || !p.smelt) return;
@@ -1218,11 +1198,9 @@ export const heldShare = (/** @type {readonly { key: string, n: number }[]} */ i
 };
 const reach = (/** @type {Standing} */ s) => (!s.open ? 0 : s.can ? 3 : s.raw ? 2 : 1);
 const byTier = (/** @type {readonly any[]} */ rs) => [...rs].sort((a, b) => b.tier - a.tier);
-/**
- * @param {{ recipes: readonly any[] }} pattern
+/** @param {{ recipes: readonly any[] }} pattern
  * @param {(r: any) => Standing} stand
- * @param {string|null} [madeOf]
- */
+ * @param {string|null} [madeOf] */
 export function pickedOf(pattern, stand, madeOf = null) {
   const same = pattern.recipes.find((r) => r.madeOf === madeOf) ?? null;
   if (same && reach(stand(same)) >= 2) return same;
@@ -1248,14 +1226,12 @@ export function patternFirst(/** @type {{ recipes: readonly any[] }} */ pt, /** 
   const open = pt.recipes.filter((r) => stand(r).open).map((r) => first(r)).filter((x) => x !== null);
   return !open.length ? null : open.includes(true) ? 'owed' : 'made';
 }
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {Function} el
  * @param {readonly any[]} list
  * @param {any} state
  * @param {() => void} rerender
- * @param {{ stand: (r: any) => Standing, word: (r: any, s: Standing) => string, locked?: boolean, first?: ((r: any) => boolean|null)|null }} how
- */
+ * @param {{ stand: (r: any) => Standing, word: (r: any, s: Standing) => string, locked?: boolean, first?: ((r: any) => boolean|null)|null }} how */
 export function patternRows(detail, el, list, state, rerender, { stand, word, locked = false, first = null }) {
   const patterns = patternsOf(list);
   const known = !!first && list.some((r) => first(r) !== null);
@@ -1292,8 +1268,7 @@ export function patternRows(detail, el, list, state, rerender, { stand, word, lo
 }
 export const FIRST_STAR = '\u2605';
 export const pickedIn = (/** @type {readonly any[]} */ list, /** @type {any} */ state) => list.find((x) => x.id === state.picked && x.product === state.pattern) ?? null;
-/**
- * @param {HTMLElement} box
+/** @param {HTMLElement} box
  * @param {Function} el
  * @param {readonly any[]} list
  * @param {any} r
@@ -1301,8 +1276,7 @@ export const pickedIn = (/** @type {readonly any[]} */ list, /** @type {any} */ 
  * @param {() => void} rerender
  * @param {(r: any) => Standing} stand
  * @param {boolean} [locked]
- * @param {((r: any) => boolean|null)|null} [first]
- */
+ * @param {((r: any) => boolean|null)|null} [first] */
 export function materialRow(box, el, list, r, state, rerender, stand, locked = false, first = null) {
   const made = list.filter((x) => x.product === r.product);
   if (made.length < 2) return;
@@ -1428,11 +1402,9 @@ function chiselLoop(finish) {
 }
 export const masonVerb = (id) => (id === 'cut:stone' ? t('prof.page.mason.cut', 'Cut') : t('prof.page.mason.mix', 'Mix'));
 
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit */
 function drawMasonBench(detail, rerender, kit) {
   const { el, divider } = kit;
   const p = _provider;
@@ -1652,11 +1624,9 @@ function panLoop(finish) {
   return take;
 }
 
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit */
 function drawCookFire(detail, rerender, kit) {
   const { el, divider } = kit;
   const p = _provider;
@@ -1815,11 +1785,9 @@ export function potentLine(rank, specs, unbruised = 0, potion = null, steps = 0)
   return !potion ? t('prof.page.alchemy.potentAny', 'Potent {c}% (+{pct}% magnitude or duration)', { c, pct })
     : potentLasts(potion) ? t('prof.page.alchemy.potentLasts', 'Potent {c}% (lasts {pct}% longer)', { c, pct }) : t('prof.page.alchemy.potent', 'Potent {c}% (+{pct}% magnitude)', { c, pct });
 }
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit */
 function drawAlchemyStation(detail, rerender, kit) {
   const { el, divider } = kit;
   const p = _provider;
@@ -1911,11 +1879,9 @@ const enchantAwayLine = () => t('prof.page.enchant.away', ENCHANT_AWAY, { fee: E
 export const _enchantForTests = () => _enchant;
 export const ENCHANT_FULL_LINE = (room) => t('prof.page.enchant.full', '{n, plural, =0 {Your Stores have no room for more Arcane Essence. Any Essence from this item will be lost.} other {Your Stores have room for # more Arcane Essence. The rest will be lost.}}', { n: Math.max(0, room) });
 export const ENCHANT_UNDER_LINE = (points) => t('prof.page.enchant.under', '{points, number} points. One Arcane Essence needs {per, number}.', { points, per: ESSENCE_POINTS });
-/**
- * @param {any[]|null|undefined} items
+/** @param {any[]|null|undefined} items
  * @param {{ kept?: (provenance: string) => boolean, book?: any }} [o]
- * @returns {Array<{ provenance: string, name: string, points: number, essence: number, recipe: string }>}
- */
+ * @returns {Array<{ provenance: string, name: string, points: number, essence: number, recipe: string }>} */
 export function disenchantableOf(items, { kept = () => false, book = null } = {}) {
   const disenchanter = book?.track?.('enchanting')?.specs?.[50] === DISENCHANTER;
   return (items ?? []).filter((it) => it?.provenance && typeof it.recipe === 'string' && !tradeRefusal(it) && !isLocked(it) && !kept(it.provenance))
@@ -1925,11 +1891,9 @@ export function disenchantableOf(items, { kept = () => false, book = null } = {}
       return { provenance: it.provenance, name: itemLongName(it), points, essence: essenceOf(points, disenchanter), recipe: it.recipe };
     }).filter((x) => x.points > 0);
 }
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
- * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- */
+ * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit */
 function drawEnchantingStation(detail, rerender, kit, includeReforge = true) {
   const { el, divider } = kit;
   const p = _provider;
@@ -2001,12 +1965,10 @@ export const TEMPER_HOW = (where) => (where === 'loom'
 export const TEMPER_NONE = 'Nothing in your pack can be tempered here. Legendary, Aetheric, artifact and Sigil pieces can\'t be tempered, Superior and Masterwork pieces are already at the top, and worn pieces must be taken off first.';
 export const _temperForTests = () => _temper;
 export const _essReforgeForTests = () => _essReforge;
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
  * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
- * @param {'anvil'|'loom'} where
- */
+ * @param {'anvil'|'loom'} where */
 function drawTemper(detail, rerender, { el, divider }, where) {
   const p = _provider;
   if (!p?.temperable || !p.temper) return;
@@ -2053,13 +2015,11 @@ function drawTemper(detail, rerender, { el, divider }, where) {
 export const ESSENCE_REFORGE_HOW = () => t('prof.page.reforge.how', 'An Enchanter can replace one bonus on a Magic item for {magic} Arcane Essence, or on a Rare item for {rare}. Choose the new bonus type before paying.', { magic: REFORGE_ESSENCE.magic, rare: REFORGE_ESSENCE.rare });
 export const ESSENCE_REFORGE_RANK_LINE = () => t('prof.page.reforge.rank', 'From Enchanting {rank} on, you can spend Arcane Essence here to replace one bonus on a Magic or Rare item with another bonus type.', { rank: REFORGE_RANK });
 export const ESSENCE_REFORGE_NONE = 'Nothing in your pack can be reforged. It takes an identified Magic or Rare piece you are not wearing.';
-/**
- * @param {HTMLElement} detail
+/** @param {HTMLElement} detail
  * @param {() => void} rerender
  * @param {{ el: Function, divider: (w: string) => HTMLElement }} kit
  * @param {number} rank
- * @param {string|null} short
- */
+ * @param {string|null} short */
 function drawEssenceReforge(detail, rerender, { el, divider }, rank, short) {
   const p = _provider;
   if (!p?.reforgeable || !p.essenceReforge) return;

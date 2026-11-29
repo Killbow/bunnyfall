@@ -5,8 +5,7 @@ import { STRIKE_LATE_MS } from './gateStrike.js';
 export const SD_STRIKE_LATE_MS = STRIKE_LATE_MS;
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
-/**
- * @param {any} atk
+/** @param {any} atk
  * @param {number} px
  * @param {number} pz
  * @param {number} t0
@@ -14,8 +13,7 @@ const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
  * @param {boolean} grounded
  * @param {Record<string, boolean>} [seen]
  * @param {boolean} [over]
- * @returns {{ hits: Array<{part: string, pct: number, base: number, el?: string}>, seen: Record<string, boolean>, done: boolean }}
- */
+ * @returns {{ hits: Array<{part: string, pct: number, base: number, el?: string}>, seen: Record<string, boolean>, done: boolean }} */
 export function sdBlowVerdict(atk, px, pz, t0, t1, grounded, seen = {}, over = false) {
   const A = atk ? SD_BLOW_BY_ID[atk.a] : null;
   const hits = [], out = { ...seen };

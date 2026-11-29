@@ -14,16 +14,14 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 export const UNCROUCH_AFTER_EXIT_SECONDS = 1.5;
 export const FRAME_SPIKE_SECONDS = 0.1;
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {object} deps.host
  * @param {(x: number, z: number) => ?{entry: object, lx: number, lz: number, baseY: number}} deps.locate
  * @param {() => number} deps.seaY
  * @param {(x: number, z: number) => number} deps.terrainGroundAt
  * @param {object} deps.collider
  * @param {() => object} deps.settings
- * @param {() => void} [deps.dismount]
- */
+ * @param {() => void} [deps.dismount] */
 export function createDeepWatersPlayer({ host, locate, seaY, terrainGroundAt, collider, settings, dismount = () => {} }) {
   const swim = new DeepWaterSwimState();
   const fog = new UnderwaterFog();

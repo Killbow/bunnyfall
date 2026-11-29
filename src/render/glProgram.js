@@ -63,7 +63,7 @@ export function releasePrograms(gl, pairs) {
   }
 }
 
-// `get(true)` builds the pass now, waiting on the compile, for a pass the frame cannot skip.
+// get(true) builds the pass now, waiting on the compile, for a pass the frame cannot skip.
 /**
  * @template T
  * @param {any} gl

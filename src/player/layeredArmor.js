@@ -72,14 +72,12 @@ function recordBase(table, hasRanged, hasHurt) {
   }
 }
 
-/**
- * @param {string} table
+/** @param {string} table
  * @param {number} offset
  * @param {number} frame
  * @param {number} tableFrames
  * @param {{gender?:string, outfit?:string}} look
- * @param {boolean} mirror
- */
+ * @param {boolean} mirror */
 export function layeredSprite(table, offset, frame, tableFrames, look, mirror) {
   const worn = outfitPieces(look?.outfit ?? 'lll');
   if (!worn) return null;
@@ -145,12 +143,10 @@ export function dyeCloth(r, g, b, dye) {
   const a = Math.floor(t), c = Math.min(last, a + 1), f = t - a;
   return [0, 1, 2].map((k) => Math.round(band[a][k] * (1 - f) + band[c][k] * f));
 }
-/**
- * @param {Uint8Array} d
+/** @param {Uint8Array} d
  * @param {number} w
  * @param {number} h
- * @param {Int16Array} foot
- */
+ * @param {Int16Array} foot */
 export function closeHoodFoot(d, w, h, foot) {
   let low = -1;
   for (let x = 0; x < w; x++) if (foot[x] > low) low = foot[x];
@@ -166,15 +162,13 @@ export function closeHoodFoot(d, w, h, foot) {
   }
 }
 
-/**
- * @param {{width:number,height:number,data:Uint8Array}} out
+/** @param {{width:number,height:number,data:Uint8Array}} out
  * @param {{width:number,height:number,data:Uint8Array|Uint8ClampedArray}} cs
  * @param {number} dye
  * @param {boolean} over
  * @param {string} head
  * @param {boolean} [noSlivers]
- * @param {string} [top]
- */
+ * @param {string} [top] */
 export function applyCloak(out, cs, dye, over, head = 'l', noSlivers = false, top = 'l') {
   const w = out.width, h = out.height, d = out.data, sw = cs.width, c = cs.data;
   if (sw !== w * 7 || cs.height !== h) return;
@@ -235,12 +229,10 @@ export function applyCloak(out, cs, dye, over, head = 'l', noSlivers = false, to
   for (let n = 0; n < keep.length; n += 4) { const o = keep[n]; d[o] = keep[n + 1]; d[o + 1] = keep[n + 2]; d[o + 2] = keep[n + 3]; d[o + 3] = 255; }
 }
 
-/**
- * @param {{width:number,height:number,data:Uint8Array}} out
+/** @param {{width:number,height:number,data:Uint8Array}} out
  * @param {{width:number,height:number,data:Uint8Array|Uint8ClampedArray}} fs
  * @param {{head:string,top:string,legs:string}} pieces
- * @param {number} dye
- */
+ * @param {number} dye */
 export function applyHoodFix(out, fs, pieces, dye) {
   const w = out.width, h = out.height, d = out.data, sw = fs.width, f = fs.data;
   const tilesN = sw === w * 9 ? 9 : sw === w ? 1 : 0;
@@ -265,12 +257,10 @@ export function applyHoodFix(out, fs, pieces, dye) {
   }
 }
 
-/**
- * @param {{width:number,height:number,data:Uint8Array|Uint8ClampedArray}} strip
+/** @param {{width:number,height:number,data:Uint8Array|Uint8ClampedArray}} strip
  * @param {string} code
  * @param {{strip:{width:number,height:number,data:Uint8Array|Uint8ClampedArray}, over:boolean, noSlivers?:boolean, fix?:{width:number,height:number,data:Uint8Array|Uint8ClampedArray}|null}|null} [cloak]
- * @returns {{width:number,height:number,data:Uint8Array}}
- */
+ * @returns {{width:number,height:number,data:Uint8Array}} */
 export function composeStrip(strip, code, cloak = null) {
   const pieces = outfitPieces(code);
   const plate = pieces ? Object.entries({ head: pieces.head, top: pieces.top, legs: pieces.legs }).filter(([, p]) => p[0] === 'p') : [];
@@ -312,10 +302,8 @@ const cloakOver = (body, rf) => {
   return rec >= 20 ? of.includes(rf) : (m?.over ?? [3, 4]).includes(rec % 5) || of.includes(rf);
 };
 
-/**
- * @param {string} key
- * @param {(bytes:Uint8Array)=>Promise<{width:number,height:number,data:Uint8Array}>} decodePng
- */
+/** @param {string} key
+ * @param {(bytes:Uint8Array)=>Promise<{width:number,height:number,data:Uint8Array}>} decodePng */
 export async function decodeLayered(key, decodePng, { fetchUrl = (u) => fetch(u), urlOf = (k) => STRIPS[k], cloakUrlOf = (k) => CLOAK_STRIPS[k], hoodFixUrlOf = (k) => HOODFIX_STRIPS[k] } = {}) {
   const [, body, combo, rf, code] = key.split(':');
   const url = urlOf(`${body}/${combo}/${rf}`);
