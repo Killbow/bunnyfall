@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-29
+
+- Changed: Sifrit the Forbidden One hits much harder and much more often. Her lanes, cones and rings are wider and wind up faster, she throws them from across the field, runs faster, and goes for players before anything else. She calls three mummies every five seconds.
+- Changed: Sifrit is a target now, not a sponge: about half the health, but spells take only half their damage off her where before they took a tenth.
+- Fixed: Sifrit's hitbox matched her giant source picture, not her real size. It now fits her body.
+
 ## 2026-11-27
 
 - Changed: The launcher's rabbit now keeps the campfire company: he lights it while the launcher works, cheers as an update brings it to life, and dances beside it with the cube once you can play. On the first run he carries the cube in.

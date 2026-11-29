@@ -33,6 +33,7 @@
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
+import { SIFRIT_BLOW_CHANCE, SIFRIT_BLOW_RANGE } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: she winds up often, and from afar (a leaf)
 import { throwsBlows, blowShapesOf, blowFamily, makeBlow, fitBlowToGround, inBlow, setLiveBlow, shatterBlow, windupNear, offsetBlows, BLOW, BLOW_CHANCE, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE, BLOW_STALE, setBlowTargetOf, bossifyBlow } from './foeBlows.js';   // TACT4; TELL3: iron; TELL5: the family, the shapes' lengths
 import { coverDistance } from './cover.js';   // TELL6: a charge's lane must be free of cover
 import { GRAVITY } from '../player/motor.js';   // TELL6c: a leap's hop on the motor's own gravity
@@ -526,7 +527,7 @@ export function tacticsStep(ai, dx, dz) {
     const ent = ai.vitals?.();
     // AUDIT TELL B7: aimed at its TARGET's feet - the motor's (dx, dz) is its destination, a detour's point or a search's
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
-    const near = dist <= reach + 0.5;
+    const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her lanes, cones and rings reach tens of metres, so she throws them from there
     // RVN5 (bible/12-Enhanced-AI/Feud-Arc.md 16.1): ITS SIGNATURE - a revenant's own blow, ahead of any other whenever its
     // own cooldown is spent and its shape reaches (its stand's `revenant.sigBlow`)
     const sig = ent?.revenant?.sigBlow;
@@ -536,7 +537,7 @@ export function tacticsStep(ai, dx, dz) {
     }
     const shapes = blowPool(ai, ent, dist, near, tdx, tdz);
     // RVN2: an Arrow-wise revenant out of reach closes with its charge or its leap whenever its lane is free (no roll)
-    if (shapes.length && !windupNear(tf, now, ai) && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < BLOW_CHANCE)) {
+    if (shapes.length && !windupNear(tf, now, ai) && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
       beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
     }
   }

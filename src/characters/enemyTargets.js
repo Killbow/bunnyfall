@@ -23,6 +23,7 @@
 // the module's own sentinel, appended the way GetActiveTarget-
 // EntityBehaviours yields the player after the enemies (:748).
 
+import { SIFRIT_PLAYER_PRIORITY } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: a leaf
 import { canSeeTarget, SYSTEM_TIMER_UPDATES_DIVISOR, SENSES_INTERVAL_UNITS } from './enemyMotor.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';   // REVIEW 2026-09-05: the player's transform above its feet
 import { getBool } from '../platform/settings.js';
@@ -305,6 +306,7 @@ export function getTargets(self, candidates, playerFeet, {
     // WATCH-PROTECTS: a townsperson has no foe of their own, and is no likelier quarry for it than the player beside them
     let priority = targetPriority(targetAi && !civilian && !star ? (targetAi.target ?? null) === null : false, see, distance);
     if (star && !self.starTurned) priority += STAR_HUNT_PRIORITY;   // STAR5: the star first, until a defender turns it
+    if (isPlayer && self.entity?.sifrit) priority += SIFRIT_PLAYER_PRIORITY;   // SIFRIT: a player before a mummy, a companion or a townsperson
     if (goal) priority += RAID_GOAL_PRIORITY;   // AUDIT WORLD-EVENTS L6-5: the raid's goal first
     if (self.companion != null && fightsOurSide(targetAi, self)) priority += COMPANION_ASSIST_PRIORITY;   // ASSIST (FIELD BUGS 2026-10-05c)
     if (priority > highestPriority) {

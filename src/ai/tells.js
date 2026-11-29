@@ -12,6 +12,7 @@
 // The law here; the meter and the stagger on the brain (ai/tactics.js windupStruck), the doors in the pools.
 // Outside a wind-up nothing here is asked: DFU's knockback, to the bit. The Enhanced AI switch off, no wind-up exists.
 
+import { SIFRIT_COOLDOWN_X } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her blows come sooner (a leaf)
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { getItemHands, ITEM_HANDS } from '../characters/equipTable.js';
@@ -283,5 +284,5 @@ export function blowCooldown(ent = null, roll = Math.random()) {
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;
   const rank = revenantRank(ent);
-  return (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);   // RVN4: phase two's x0.7
+  return (ent?.sifrit ? SIFRIT_COOLDOWN_X : 1) * (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);   // RVN4: phase two's x0.7
 }
