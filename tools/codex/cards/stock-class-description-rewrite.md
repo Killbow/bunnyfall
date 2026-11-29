@@ -19,6 +19,7 @@ invariants:
   - "The lead-in shares a line with primary skills only when combined character length fits within the widest existing row of that record."
 traps:
   - "Records lacking a `:` before the final row return unchanged with a single console warning."
+  - "The constellation palette is shared across chargen runs and mutated by each answer, so `pristine` holds the file's own slot colors and `constellationPalette` restores them before an unanswered draw. Otherwise a second run shows the last run's blues."
 dfu: []
 tags:
   - "chargen"

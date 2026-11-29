@@ -25,10 +25,12 @@ invariants:
   - "Spell faces are cut from `ICON00I0.IMG` (`src/ui/spellIcons.js`) and fitted to `FIT_DEFAULT_SPELL_BOX = 34`; item faces use `FIT_DEFAULT_BOX = 38`."
   - "`freeReady` in `src/items/quickslots.js` readies the spell tagged `LYCANTHROPY_SPELL_TAG` at no spell point cost, from the hotbar and the diamond alike."
   - "The bar binds `keydown` and `mousedown` on `window` with `capture = true` and drops every press while `keysPaused()` is true (the host pause, or the `paused` flag from the last frame)."
+  - "While the bar is editable, a socket stops `mousedown` and swallows only the matching `mouseup` (tracked in `hbTook`); swallowing any release over the bar leaves a host button stuck down when the press began on the world."
 traps:
   - "`hideEnhancedHud()` draws with `hidden` and `paused` both `true`; dungeon windows that use digits `1` to `0` depend on this so the bar does not steal their keys."
   - "`wornForMore` equips Armor, or a piece carrying a power other than Cast When Used or FeatherWeight, before casting; Cast When Used gear is put on first and cast once worn."
   - "A press whose result kind is `refused`, `empty`, or `none` plays the 260ms `hb-deny` flash; a camp rejected by the ground returns `'refused'`."
+  - "On drag release, `hotbarSlotAt` runs before `raiseSync`, because lowering the bar sets `pointer-events: none` and `elementFromPoint` then skips the bar, so the drop would land on the window beneath."
 dfu: []
 tags:
   - hotbar

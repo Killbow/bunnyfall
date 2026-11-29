@@ -1,37 +1,12 @@
 // @ts-check
-// CAPTAIN-TREE (2026-10-17, the owner: "A firmament styled captain skill tree along with making improvements to the ship
-// upgrade system"; bible/03-World/Naval-Refit.md CAPTAIN-TREE) - THE CAPTAIN'S STARS, DRAWN: the Firmament's own sky
-// (ui/firmamentWindow.js - its sheet, its two palettes, its stars' sizes) over the whole screen, for the captain's sky of
-// systems/naval/captainTree.js. Opened from the Captain page (ui/captainPage.js) through the sea's window door
-// (ui/naval/navalPlunderDoor.js createCaptainStarsOverlay), over the world, which stands still under it.
-//
-// WHAT A CAPTAIN DOES HERE - the Firmament's ways, kept:
-//   - HOVERS a star to read it, and sees the shortest way to it from what they hold, lit;
-//   - PRESSES it to set that whole way, while the captain's points (a level's one, past the first) pay for it;
-//   - RIGHT-PRESSES (or long-presses) a star held to take it back, with every star joined to the Helm only through it;
-//   - ACCEPTS: a change is pending until then, free to try; accepted, the ledger keeps it (captainLedger.js setTree) and
-//     every ship of theirs sails on it from her next reading. A star is free to take back - no gold, no silver.
-//   Drag pans, the wheel (or a pinch) zooms, H finds the Helm.
-//
-// THE TWO HALVES: THE MASTER, to the left, in the Firmament's life ring's verdigris; THE COMMANDER, to the right, in its
-// battle ring's brass. Nothing here decides what may be set - the law is captainTree.js, and the ledger asks it again.
-//
-// RVN-STARS (2026-10-17): the window itself is ui/skyWindow.js now - taken out of this file whole when the sworn
-// revenant's sky came (ui/revenantStarsWindow.js), one home for both; this file is the captain's sky as that window
-// draws it (its words, its tones, its wheel).
-
 import { t, formatNumber } from './textManager.js';
 import {
   CAPTAIN_STARS, CAPTAIN_EDGES, CAPTAIN_STATS, starOf, heldStars, wayTo, takesBack, starStats, captainOf,
 } from '../systems/naval/captainTree.js';
-import { mountSkyWindow } from './skyWindow.js';   // RVN-STARS: the one window every sky is drawn in
+import { mountSkyWindow } from './skyWindow.js';
 
-/** The sky's own edge: the outer keystones and the halves' names. */
 export const CAPTAIN_SKY_EDGE = 720;
 
-// ─── THE WORDS (pure) ───────────────────────────────────────────────
-
-/** Each star's name. */
 const NAMES = Object.freeze({
   helm: () => t('captain.star.helm', 'The Helm'),
   m_way1: () => t('captain.star.mWay1', 'Trimmed Sheets'), m_way2: () => t('captain.star.mWay2', 'Full and By'),
@@ -52,13 +27,11 @@ const NAMES = Object.freeze({
   c_long: () => t('captain.star.cLong', 'Long Shot'), c_harm2: () => t('captain.star.cHarm2', 'Between Wind and Water'),
   c_shot1: () => t('captain.star.cShot1', 'The Shot Locker'), c_grape: () => t('captain.star.cGrape', 'Canister and Grape'),
   c_chain: () => t('captain.star.cChain', 'Bar and Chain'), c_hot: () => t('captain.star.cHot', 'Hot Shot Furnace'),
-  c_board1: () => t('captain.star.cBoard1', 'Boarding Pikes'), c_ram1: () => t('captain.star.cLines', 'Long Lines'),   // BOARD-MAGNET: the ram's star, its id the save's
+  c_board1: () => t('captain.star.cBoard1', 'Boarding Pikes'), c_ram1: () => t('captain.star.cLines', 'Long Lines'),
   c_irons: () => t('captain.star.cIrons', 'Grappling Irons'), c_board2: () => t('captain.star.cBoard2', 'Cutlass Drill'),
   c_creed: () => t('captain.star.cCreed', 'Boarders Away'),
 });
-/** A star's name - its id where none is written. */
 export const starName = (id) => NAMES[id]?.() ?? id;
-/** What a star is, as its card says it: "The Master · notable". */
 export function starKindWords(star) {
   if (!star) return '';
   if (star.kind === 'start') return t('captain.kind.start', 'Starting star');
@@ -66,7 +39,6 @@ export function starKindWords(star) {
   const kind = star.kind === 'keystone' ? t('captain.kind.keystone', 'keystone') : star.kind === 'notable' ? t('captain.kind.notable', 'notable') : t('captain.kind.small', 'star');
   return `${half} · ${kind}`;
 }
-/** Each stat's label. */
 const LABELS = Object.freeze({
   way: () => t('captain.stat.way', 'Speed under sail'), oars: () => t('captain.stat.oars', 'Speed under oars'),
   turn: () => t('captain.stat.turn', 'Turning speed'), cargo: () => t('captain.stat.cargo', 'Cargo capacity'),
@@ -77,7 +49,6 @@ const LABELS = Object.freeze({
   heated: () => t('captain.stat.heated', 'Heated shot fire chance'), boarders: () => t('captain.stat.boarders', 'Boarding party size'),
   reach: () => t('captain.stat.reach', 'Grapple reach'),
 });
-/** A stat's line: "Way under sail +6%" - hands a count, the reload quicker (a share off it). */
 export function starStatWords(key, v) {
   const sign = v > 0 ? '+' : v < 0 ? '-' : '';
   const a = Math.abs(v);
@@ -85,14 +56,11 @@ export function starStatWords(key, v) {
   if (key === 'reload') return v >= 0 ? t('captain.stat.reloadQuick', 'Guns reload {n} faster', { n: `${Math.round(a * 100)}%` }) : t('captain.stat.reloadSlow', 'Guns reload {n} slower', { n: `${Math.round(a * 100)}%` });
   return `${LABELS[key]?.() ?? key} ${n}`;
 }
-/** A star's lines: its stats in words, a price (a stat under 0) marked. */
 export const starLines = (star) => Object.entries(star?.stats ?? {}).map(([k, v]) => ({ text: starStatWords(k, v), neg: v < 0 }));
-/** The sky's sums as the side panel says them, in CAPTAIN_STATS' order: `[{ key, text, neg }]`. */
 export function skySummary(held) {
   const s = starStats(held);
   return CAPTAIN_STATS.filter((k) => s[k]).map((k) => ({ key: k, text: starStatWords(k, s[k]), neg: s[k] < 0 }));
 }
-/** Why `id` cannot be set now, in words - null when it can (the law's way to it, the points left). Pure. */
 export function starRefusal(held, id, points) {
   if (!starOf(id)) return t('captain.no.unknown', 'Unknown star.');
   const h = heldStars(held);
@@ -104,9 +72,6 @@ export function starRefusal(held, id, points) {
   return null;
 }
 
-// ─── THE WINDOW ─────────────────────────────────────────────────────
-
-/** THE HELM: a ship's wheel - eight spokes through its rim, a hub in the middle. */
 function drawHelm(ctx, x, y, r, rim, line) {
   ctx.beginPath();
   for (let i = 0; i < 8; i++) {
@@ -122,12 +87,8 @@ function drawHelm(ctx, x, y, r, rim, line) {
 }
 
 /**
- * Mount the captain's stars over `host`. `ledger` the captain's (systems/naval/captainLedger.js: `captain()`, `tree()`,
- * `setTree(ids)`); `changed` once a sky is accepted (the save's word); `onExit` when it closes. GROWTH3 (bible/10-UI/
- * Growth.md section 6): `embed` draws it in the pause window's Growth tab (skyWindow.js's embedding).
  * @param {HTMLElement} host
- * @param {{ ledger: { captain: () => { xp: number, level: number, points: number, next: number|null }, tree: () => string[], setTree: (ids: string[]) => string[] },
- *   changed?: () => void, onExit?: (reason?: string) => void, doc?: Document, embed?: boolean }} deps
+ * @param {{ ledger: { captain: () => { xp: number, level: number, points: number, next: number|null }, tree: () => string[], setTree: (ids: string[]) => string[] }, changed?: () => void, onExit?: (reason?: string) => void, doc?: Document, embed?: boolean }} deps
  */
 export function mountCaptainTreeWindow(host, { ledger, changed = () => {}, onExit = () => {}, doc = document, embed = false }) {
   const captain = () => ledger.captain?.() ?? captainOf(null);
@@ -145,7 +106,7 @@ export function mountCaptainTreeWindow(host, { ledger, changed = () => {}, onExi
       const c = captain(), left = c.points - (pending.length - 1);
       const level = el('span', 'fmt-purse');
       level.replaceChildren(el('span', null, t('captain.sky.level', 'Level')), el('b', null, String(c.level)),
-        el('span', 'of', c.next == null ? t('captain.sky.top', 'max') : t('captain.sky.xp', '{xp} of {next} XP', { xp: formatNumber(c.xp), next: formatNumber(c.next) })));   // AUDIT RVN-STARS S25: the player's own grouping
+        el('span', 'of', c.next == null ? t('captain.sky.top', 'max') : t('captain.sky.xp', '{xp} of {next} XP', { xp: formatNumber(c.xp), next: formatNumber(c.next) })));
       level.title = t('captain.sky.levelTip', 'A captain\'s experience comes from sinking and capturing ships, beating off boarders, claiming prizes, finishing contracts, distance sailed, treasure charts, charting isles and selling goods at the exchange.');
       const pts = el('span', 'fmt-purse life');
       pts.replaceChildren(el('span', null, '★'), el('b', null, String(Math.max(0, left))), el('span', 'of', t('captain.sky.of', 'of {n}', { n: c.points })));
@@ -176,10 +137,10 @@ export function mountCaptainTreeWindow(host, { ledger, changed = () => {}, onExi
       hint: t('captain.sky.hint', 'Click a star to take it and the stars on the way to it · Right-click to remove · Drag to pan · Scroll to zoom · H: back to the Helm'),
       hintTouch: t('captain.sky.hintTouch', 'Tap a star to see it, tap again to take it · Hold a star to remove it · Drag to pan · Pinch to zoom'),
       unaccepted: t('captain.sky.unaccepted', 'You have unaccepted changes. Press {accept} to keep them, or close again to discard them.', { accept: t('captain.sky.accept', 'Accept') }),
-      unacceptedEsc: t('captain.sky.unacceptedLeave', 'You have unaccepted changes. Press {accept} to keep them, or leave again to discard them.', { accept: t('captain.sky.accept', 'Accept') }),   // GROWTH3: in the tab (any press that leaves)
+      unacceptedEsc: t('captain.sky.unacceptedLeave', 'You have unaccepted changes. Press {accept} to keep them, or leave again to discard them.', { accept: t('captain.sky.accept', 'Accept') }),
       set: t('captain.sky.set', 'Stars saved. They apply to all of your ships.'),
       startTip: t('captain.tip.helm', 'Everyone starts with the Helm. Take a star next to it.'),
-      backMany: (n) => t('captain.tip.backAfter', 'Right-click to remove it and {n, plural, one {the star} other {the # stars}} after it.', { n }),   // AUDIT RVN-STARS S24: never "the 1 stars"
+      backMany: (n) => t('captain.tip.backAfter', 'Right-click to remove it and {n, plural, one {the star} other {the # stars}} after it.', { n }),
       back: t('captain.tip.back', 'Right-click to remove.'),
       take: (n) => t('captain.tip.take', 'Click to take: {n} {n, plural, one {point} other {points}}.', { n }),
       noPoints: t('captain.sky.noPoints', 'You gain one point for each captain level after the first. Earn experience at sea: sink or capture a ship, finish a contract, or simply sail.'),

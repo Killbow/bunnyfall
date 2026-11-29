@@ -1,8 +1,3 @@
-// %ltn - MacroHelper.LegalReputation's fourteen bands, the exact C# chain (the > ladder, then the < ladder; "unknown" is
-// unreachable and kept as the C# tail). A LEAF, and the ladder's one home: the status box's macro
-// (quest/questMacros.js) and REP5's notices of a changed standing (scenes/standingHost.js) read it.
-// L10N3d: each band is read through its Internal_Strings key, as LegalReputation's GetLocalizedText does, so it reads
-// in the player's language. Its one import is the text core, which imports nothing - still a leaf's reach.
 import { localizedText } from '../ui/textManager.js';
 
 export function legalStandingWord(rep) {

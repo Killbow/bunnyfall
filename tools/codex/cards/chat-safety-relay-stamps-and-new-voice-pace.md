@@ -24,6 +24,7 @@ invariants:
   - "`STAMP_V` (`'chat-stamp1'`) is domain-separated from identity tokens, live orders, and receipts (`v1.`, `r1.`, and `c1.`), preventing cross-type signature reuse."
   - "The relay signs the masked (starred) text delivered to recipients rather than the sender's raw input."
   - "Guests and sprout accounts younger than `SPROUT_S` (`14` days) are paced to one line per `NEW_VOICE_GAP_MS` (`4000` ms) across `PUBLIC_TABS`, tracked per account per room in `_paces` and refused with `{t: 'slowed', ms}`, while party, guild, and local chat remain unpaced."
+  - "The relay signs `STAMP_V`, a newline, then `JSON.stringify([tab, sub, name, at, text])` of the relayed line, and the account service verifies the same bytes (`stampBytes`)."
 traps:
   - "A relay running without `GATE_SIGNING_KEY` broadcasts chat lines without `sg`, and unstamped lines cannot be submitted in player reports."
   - "`stampTabOf` derives the tab from the room key and channel, resolving hub shards through `channelOf` in `src/net/hubShards.js` so the relay and recipients compute identical stamps."

@@ -31,6 +31,7 @@ invariants:
   - "GROUND-LAST: ground is drawn after every opaque mesh so early-Z rejects covered ground. NEAR-FIRST walks pixels nearest first (sceneFrame.js groundQueue)."
   - "AOE-PERF: mark and path/tether quads are bounded by telegraphMarkReach and telegraphStrip instead of TELEGRAPH_REACH = 4. The fragment stage is unchanged."
   - "`adoptLight(e, src)` (`src/render/lightId.js`) keys each light by producer so a moving light never invalidates static shadow caches owned by sibling lights."
+  - "In `sceneFrame.js`, `starfall`, `camps`, `shared.quays`, and `shared.witches` update before the lights are gathered, so their glow and lanterns light the ground."
 traps:
   - "Leaving a CPU span open across the frame boundary makes the last zone absorb vsync idle time."
   - "Widening telegraph quads back to `TELEGRAPH_REACH` (`4`) instead of `telegraphMarkReach` and `telegraphStrip` (`src/render/gateTelegraph.js`) restores boss-fight fragment overdraw."

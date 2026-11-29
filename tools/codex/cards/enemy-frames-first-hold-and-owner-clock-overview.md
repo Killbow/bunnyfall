@@ -14,6 +14,7 @@ files:
   - tools/relayLoad.mjs
   - src/scenes/worldModes.js
   - src/scenes/world.js
+  - src/net/ownerClock.js
 routes: []
 tables:
   - grant_tallies
@@ -28,6 +29,7 @@ invariants:
   - "Each sender receives priority once per `FOES_FIRST_MS` (`FOES_FULL_MS / 2`), and senders unheard for `FOES_UNHEARD_MS` jump ahead on arrival."
   - "In `server/src/foesHold.js`, held full frames queue as raw JSON strings with one slot per sender: a newer full frame replaces its sender held frame, and no delta bypasses a held full frame."
   - "Owner timestamp `tm` passes through the relay untouched so clients interpolate enemy motion on the owner clock rather than packet arrival time."
+  - "An enemy frame carries `tm` inside `data` as an integer in [0, `POSE_TS_MOD`), the same wrap as the pose time `ts`."
 traps:
   - "Kill grants ride on full enemy frames; starving full frames leaves kills ungranted in `grant_tallies` (relay grant settings default to `measure` with `strip` and `door` off when unset)."
   - "Heartbeat `{ f: [] }` frames must carry a valid `isRoomKey` `k` or omit `k`, and departing sender handovers dip one reserve deeper (`FOES_LEFT_FLOOR`) before disconnect."

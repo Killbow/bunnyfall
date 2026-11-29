@@ -1,41 +1,4 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// DW-E5 (2026-09-26): ILIAC PUDDLE NO MORE'S SUNKEN LOOT IN THE STREAMED
-// WORLD (jet082, 1.2.2) - UnderwaterLootSpawner.cs's pulse over the
-// port's world. The laws are world/underwater/underwaterLoot.js; what a pile, a
-// batch of rubble and a guard ARE in the world is the host's.
-//
-// THE PULSE, every frame (DeepWaters.Update, last): heavy work allowed, a
-// loot rate or a wreck rate above nothing, the player playing in the
-// outdoor water context, and water 8 m deep within 72 m of the player
-// (HasNearbyWaterColumn, asked every two seconds). The first frame of that
-// runs the pulse at once; after it, the player must have moved 90 m (flat)
-// from where the last one was asked, and the pulse itself waits 8 s after
-// one that stood something and 3 s after one that stood nothing.
-//
-// A PULSE: the tracked piles and batches past 140 m destroyed, and the
-// farthest while more than Max Live Loot Objects remain; a wreck forgotten
-// past 140 m. At the cap, nothing. Else a wreck, by its chance, and stray
-// piles by their count - each over a shore's eighth when the player is not
-// in or over water 8 m deep. A spot is 42-72 m out: half the tries a point
-// ahead just past what the player can see, the rest on the ring (seven in
-// ten within 110 degrees of the camera's heading); never a 48 m cell used
-// in the last 128; the seafloor 2 m deep under it; out of the player's
-// immediate view.
-//
-// A PILE is DFU's RandomTreasure DaggerfallLoot (TEXTURE.216, one of 25
-// records, its base on the floor + 0.08, parented to the terrain the
-// column stands on, no shadow, the decorations' underwater material), with
-// one of FillRandomItem's seven kinds in it; a stray pile brings one or
-// two flats of rubble round it three times in four. A WRECK - the spot at
-// least half the Water Depth deep - is 24 flats of rubble over 22 m and
-// three to five piles within 11 m of its centre, 3 m apart, two to four
-// items each, and the treasure guards (UnderwaterEnemySpawner); a Treasure
-// Cove doubles its rubble, raises its piles and their items and lets
-// stray piles come with it. Every pile and every batch is tracked; a
-// load or a teleport destroys them all (OnTransientReset).
-// ═══════════════════════════════════════════════════════════════════
-
 import { TransientObjectTracker } from '../world/deepWaterTransients.js';
 import { isOutsideImmediateView } from '../world/underwaterEnemies.js';
 import {
@@ -52,49 +15,45 @@ import { pickRingDistance } from '../world/underwaterEnemies.js';
 
 /**
  * @typedef {{destroyed(): boolean, position(): number[], destroy(): void}} Transient
- * @typedef {{archive: number, record: number, local: number[]}} RubblePlacement - UnderwaterDecorationPlacementInfo: the record, the point off its terrain's origin
+ * @typedef {{archive: number, record: number, local: number[]}} RubblePlacement
  */
 
 /**
- * UnderwaterLootSpawner, the host's half.
  * @param {object} deps
- * @param {() => {rate: number, maxLive: number, clusterRate: number, maxClusters: number, cove: boolean, waterDepth: number}} deps.settings - SeafloorLootRate and TreasureClusterRate (scaled), MaxLiveLootObjects, MaxLiveTreasureClusters, TreasureCove, WaterDepth
- * @param {() => boolean} deps.canRunHeavy - DeepWaterRuntime.CanRunHeavyRuntimeWork
- * @param {() => boolean} deps.exteriorWaterContext - DeepWaterWorld.IsPlayerInExteriorWaterContext
- * @param {() => ?number[]} deps.playerPosition - TryGetPlayerPosition (the capsule's centre)
- * @param {(x: number, z: number) => ?{depth: number, oceanY: number, renderedSeafloorY: number, entry: ?object}} deps.column - TryGetWaterColumn
- * @param {(x: number, z: number, near: number, far: number, directions: number, minimumDepth: number) => boolean} deps.hasNearbyColumn - HasNearbyWaterColumn
- * @param {(minimumDepth: number) => boolean} deps.inOrAboveDeepWater - IsPlayerInOrAboveDeepWater
- * @param {() => ?{forward: number[], viewport: (p: number[]) => number[], revealDistance: number}} deps.view - the camera: its forward, WorldToViewportPoint, SpawnRevealDistance
- * @param {() => ?number[]} deps.playerForward - PlayerObject.transform.forward (the heading's fallback)
- * @param {() => number} deps.vision - UnderwaterVisionDistance
- * @param {(entry: object) => number[]} deps.pixelOrigin - the terrain's world origin (its transform's position)
- * @param {(o: {pos: number[], record: number, entry: object}) => ?(Transient & {add: (item: object) => void})} deps.spawnContainer - SpawnLootContainer: the pile stood, its base at `pos`; `add` is its Items.AddItem(item, AddPosition.Back)
- * @param {(entry: object, placements: RubblePlacement[]) => ?{count: number, anchor: ?Transient}} deps.spawnRubble - UnderwaterDecorationBatchFactory.Spawn and the batch's anchor: the placements it kept, and the anchor to track
- * @param {(centre: number[]) => number} deps.spawnGuards - UnderwaterEnemySpawner.TrySpawnRareEnemiesNearTreasureCluster
- * @param {(kind: string) => ?object} deps.makeItem - FillRandomItem's ItemBuilder call for a kind (see pickRandomItemKind)
- * @param {() => number} [deps.roll] - the unseeded UnityEngine.Random (Port-Ledger A, the engine-PRNG rule)
+ * @param {() => {rate: number, maxLive: number, clusterRate: number, maxClusters: number, cove: boolean, waterDepth: number}} deps.settings
+ * @param {() => boolean} deps.canRunHeavy
+ * @param {() => boolean} deps.exteriorWaterContext
+ * @param {() => ?number[]} deps.playerPosition
+ * @param {(x: number, z: number) => ?{depth: number, oceanY: number, renderedSeafloorY: number, entry: ?object}} deps.column
+ * @param {(x: number, z: number, near: number, far: number, directions: number, minimumDepth: number) => boolean} deps.hasNearbyColumn
+ * @param {(minimumDepth: number) => boolean} deps.inOrAboveDeepWater
+ * @param {() => ?{forward: number[], viewport: (p: number[]) => number[], revealDistance: number}} deps.view
+ * @param {() => ?number[]} deps.playerForward
+ * @param {() => number} deps.vision
+ * @param {(entry: object) => number[]} deps.pixelOrigin
+ * @param {(o: {pos: number[], record: number, entry: object}) => ?(Transient & {add: (item: object) => void})} deps.spawnContainer
+ * @param {(entry: object, placements: RubblePlacement[]) => ?{count: number, anchor: ?Transient}} deps.spawnRubble
+ * @param {(centre: number[]) => number} deps.spawnGuards
+ * @param {(kind: string) => ?object} deps.makeItem
+ * @param {() => number} [deps.roll]
  */
 export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterContext, playerPosition, column, hasNearbyColumn, inOrAboveDeepWater,
   view, playerForward, vision, pixelOrigin, spawnContainer, spawnRubble, spawnGuards, makeItem, roll = Math.random }) {
   const tracked = new TransientObjectTracker();
-  /** recentSpawnCells and recentSpawnCellOrder */
   const recentCells = new Set();
   const recentOrder = [];
-  /** liveClusterCentres */
   const clusters = [];
-  let anchor = null;             // lastPulseAnchor (hasPulseAnchor: not null)
+  let anchor = null;
   let nextAllowedPulseTime = 0;
-  let nextGateTime = 0;          // nextNearbyWaterGateCheckTime
-  let gateCached = false;        // hasNearbyWaterGateCache
-  let gateResult = false;        // lastNearbyWaterGateResult
-  let time = 0;                  // the frame's Time.time
+  let nextGateTime = 0;
+  let gateCached = false;
+  let gateResult = false;
+  let time = 0;
 
-  /** CanRunLootPulse: the player's position, or null. */
   function canRunLootPulse() {
     if (!canRunHeavy()) return null;
     const s = settings();
-    if (s.rate <= 0 && s.clusterRate <= 0) return null;   // bgt.un twice (IL_1a776, IL_1a787): the C#'s own form
+    if (s.rate <= 0 && s.clusterRate <= 0) return null;
     if (!exteriorWaterContext()) return null;
     const pos = playerPosition();
     if (!pos) return null;
@@ -105,7 +64,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return gateResult ? pos : null;
   }
 
-  /** RememberSpawnCell: the cell kept, the oldest forgotten past 128. */
   function rememberSpawnCell(key) {
     if (recentCells.has(key)) return;
     recentCells.add(key);
@@ -113,7 +71,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     while (recentOrder.length > MAX_REMEMBERED_SPAWN_CELLS) recentCells.delete(recentOrder.shift());
   }
 
-  /** PickSpawnSpot: 18 tries at a spot on the seafloor 42-72 m out, in no remembered cell, out of the immediate view. */
   function pickSpawnSpot(pos, minDistance, maxDistance) {
     minDistance = Math.max(0, minDistance);
     maxDistance = Math.max(minDistance + 1, maxDistance);
@@ -138,7 +95,7 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return null;
   }
 
-  /** QueueRubbleSprite: the placement, off its terrain's origin, in its terrain's list. @param {Map<object, Array<{archive: number, record: number, local: number[]}>>} lists */
+  /** @param {Map<object, Array<{archive: number, record: number, local: number[]}>>} lists */
   function queueRubble(p, entry, lists, rec) {
     let list = lists.get(entry);
     if (!list) { list = []; lists.set(entry, list); }
@@ -146,7 +103,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     list.push({ archive: rec.archive, record: rec.record, local: [p[0] - o[0], p[1] - o[1], p[2] - o[2]] });
   }
 
-  /** SpawnRubbleBatches: a batch a terrain, its anchor tracked; the placements stood. */
   function spawnRubbleBatches(lists) {
     let total = 0;
     for (const [entry, list] of lists) {
@@ -159,21 +115,19 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return total;
   }
 
-  /** FillRandomItem: one item of a kind drawn by Random.value, added at the back (stacking allowed). */
   function fillRandomItem(container) {
     if (!container) return;
     const item = makeItem(pickRandomItemKind(roll()));
     if (item) container.add(item);
   }
 
-  /** SpawnLooseLootDebris: one or two flats of rubble round a stray pile, three times in four (none twice). */
   function spawnLooseLootDebris(pos) {
     const n = rollLooseDebrisCount(settings().cove, roll);
     if (n === 0) return 0;
     const lists = new Map();
-    const used = new Set();   // usedRubbleRecordsScratch
+    const used = new Set();
     for (let i = 0; i < n; i++) {
-      for (let k = 0; k < LOOSE_LOOT_DEBRIS_SPOT_ATTEMPTS; k++) {   // QueueLooseLootDebris
+      for (let k = 0; k < LOOSE_LOOT_DEBRIS_SPOT_ATTEMPTS; k++) {
         const p = pickLooseDebrisPoint(pos, roll);
         const floor = resolveSeafloorAt(column(p[0], p[2]));
         if (!floor) continue;
@@ -187,7 +141,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return spawnRubbleBatches(lists);
   }
 
-  /** TrySpawnStrayLoot: a pile on a spot, its item, its rubble. */
   function trySpawnStrayLoot(pos, minDistance, maxDistance) {
     const s = pickSpawnSpot(pos, minDistance, maxDistance);
     if (!s) return false;
@@ -200,7 +153,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return true;
   }
 
-  /** SpawnClusterDebris: the wreck's rubble over 22 m. */
   function spawnClusterDebris(centre) {
     const lists = new Map();
     const n = clusterDebrisCount(settings().cove);
@@ -214,11 +166,10 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return spawnRubbleBatches(lists);
   }
 
-  /** SpawnClusterTreasure: the wreck's piles, 3 m apart within 11 m, each two to four items. */
   function spawnClusterTreasure(centre) {
     const cove = settings().cove;
     const n = rollClusterTreasureCount(cove, roll);
-    const spots = [];   // clusterLootSpotsScratch
+    const spots = [];
     let placed = 0;
     for (let i = 0; i < n; i++) {
       const p = pickClusterLootSpot(centre, spots, roll);
@@ -229,7 +180,7 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
       const c = spawnContainer({ pos: p, record: pickTreasurePileRecord(roll), entry: floor.entry });
       if (!c) continue;
       tracked.add(c);
-      const items = rollClusterItemCount(cove, roll);   // FillClusterContainer
+      const items = rollClusterItemCount(cove, roll);
       for (let k = 0; k < items; k++) fillRandomItem(c);
       spots.push(p);
       placed++;
@@ -237,7 +188,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return placed;
   }
 
-  /** TrySpawnTreasureCluster: a wreck on a spot half the sea's depth deep - its rubble, its piles, its guards. */
   function trySpawnTreasureCluster(pos, minDistance, maxDistance) {
     const s = pickSpawnSpot(pos, minDistance, maxDistance);
     if (!s) return false;
@@ -251,7 +201,6 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     return true;
   }
 
-  /** TryRunLootPulse. */
   function tryRunLootPulse(force, pos) {
     if (!force && time < nextAllowedPulseTime) return;
     const s = settings();
@@ -260,7 +209,7 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     if (tracked.count >= s.maxLive) return;
     let cluster = false, stray = false;
     const shore = inOrAboveDeepWater(DEEP_WATER_PULSE_DEPTH) ? 1 : SHORE_LOOT_PULSE_MULTIPLIER;
-    const depth = () => depthSpawnMultiplier(column(pos[0], pos[2]), s.waterDepth);   // DepthSpawnMultiplier, at the player
+    const depth = () => depthSpawnMultiplier(column(pos[0], pos[2]), s.waterDepth);
     if (shouldSpawnTreasureCluster({ rate: s.clusterRate, liveClusters: clusters.length, maxLiveClusters: s.maxClusters, cove: s.cove, shore, depthMultiplier: depth() }, roll)) {
       cluster = trySpawnTreasureCluster(pos, DEFAULT_LOOT_MIN_SPAWN_DISTANCE, DEFAULT_LOOT_MAX_SPAWN_DISTANCE);
     }
@@ -273,7 +222,7 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
     tracked,
     get clusterCount() { return clusters.length; },
 
-    /** Pump (DeepWaters.Update, after PassiveFishBehaviour.PumpAll). @param {{time: number}} f - Time.time */
+    /** @param {{time: number}} f */
     pump(f) {
       time = f.time;
       const pos = canRunLootPulse();
@@ -289,12 +238,10 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
       tryRunLootPulse(false, pos);
     },
 
-    // NO offsetAll, and that is the mod's: the pulse's anchor and the wrecks' centres are the spawner's statics in
-    // world space and it answers no FloatingOrigin event, so a crossing into a new pixel leaves them where the world
-    // was - the next frame's anchor test runs a pulse, and that pulse forgets every wreck (past 140 m). The piles and
-    // their rubble are parented to their terrains and move with the world (the host's droppedLoot.offsetAll).
+    // No offsetAll, as in the mod: the pulse anchor and wreck centers stay in world space when the origin
+    // recenters, so the next pulse forgets every wreck. Piles and rubble are parented to their terrains and move
+    // with the world.
 
-    /** ResetRuntimeState (OnTransientReset): the cells, the anchor, the clocks, the gate, every tracked object destroyed, the wrecks. */
     reset() {
       recentCells.clear();
       recentOrder.length = 0;

@@ -1,23 +1,6 @@
-// MENU: the WORDS on the settings screen.
-//
-// Two sources, in order:
-//   1. LABELS below - a short Title Case name for every one of the
-//      171 keys, so a raw ini identifier can never reach the screen.
-//      "LypyL_GameConsole" reads as "Developer Console". The five that
-//      are DFU's own words read through the text core (DFU_LABELS).
-//   2. DFU's OWN tooltip for the explanation (systemsText's
-//      SETTINGS_INFO, vendored from GameSettings.txt). Where DFU wrote
-//      a sentence we use DFU's sentence - porting the words is porting
-//      a law, and it is the reason this screen explains 78 settings
-//      without anyone here inventing an explanation.
-//
-// DFU keys its text table by the name of the UI CONTROL, not by the
-// ini key, so DFU_TEXT_KEY bridges the two. Most bridge by lowering
-// the first letter (SoundVolume -> soundVolume); the ones that do not
-// are listed explicitly.
 import { SETTINGS_INFO } from '../platform/settingsText.js';
-import { localizedTable, t } from './textManager.js';   // L10N3d: DFU's Internal_Strings, read in the player's language; RPT1026-CLIENT: and the port's own tip
-import { LIFTED_OFF_FPS } from '../platform/frameCap.js';   // RPT1026-CLIENT: the cap's Off where the wait is lifted
+import { localizedTable, t } from './textManager.js';
+import { LIFTED_OFF_FPS } from '../platform/frameCap.js';
 
 export const LABELS = Object.freeze({
   "Audio/AlternateMusic": "Alternate Music",
@@ -25,7 +8,7 @@ export const LABELS = Object.freeze({
   "ChildGuard/PlayerNudity": "Show Nudity",
   "Controls/AllowMagicRepairs": "Repair Magic Items",
   "Controls/BowDrawback": "Draw And Release Bows",
-  "Controls/CameraRecoilStrength": "Screen Shake When Hurt",   // RPT1026-CLIENT: "On Damage" read as any damage near you - it is your own injuries alone
+  "Controls/CameraRecoilStrength": "Screen Shake When Hurt",
   "Controls/EnableController": "Game Controller",
   "Controls/Handedness": "Weapon Hand",
   "Controls/HeadBobbing": "Head Bobbing",
@@ -193,8 +176,6 @@ export const LABELS = Object.freeze({
   "Video/VSync": "Wait For Screen Refresh",
 });
 
-/** ini key -> DFU text-table key, where the lowered-first-letter rule
- *  does not hold. Each is DFU's own control name for that setting. */
 export const DFU_TEXT_KEY = Object.freeze({
   'Video/FieldOfView': 'fovSlider',
   'Controls/MouseLookSensitivity': 'mouseSensitivity',
@@ -223,32 +204,20 @@ export const DFU_TEXT_KEY = Object.freeze({
 
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-/** DFU's text-table key for a store key, if there is one. */
 export function dfuTextKey(key) {
   if (DFU_TEXT_KEY[key]) return DFU_TEXT_KEY[key];
   const bare = key.slice(key.indexOf('/') + 1);
   return lowerFirst(bare);
 }
 
-/** L10N3d: the labels that ARE DFU's own words for the same control -
- *  the Depth of Field page's three sliders
- *  (DepthOfFieldConfigPage.cs:43-55), and two effect pages' titles on
- *  the rows that switch those effects on (DepthOfFieldConfigPage.cs:29,
- *  MotionBlurConfigPage.cs:27) - read in the player's language. LABELS
- *  keeps their English, so it stays total; every other label on this
- *  screen is the port's own. */
 const DFU_LABELS = localizedTable({
   'Effects/DepthOfFieldFocusDistance': ['focusDistance', 'Focus Distance'],
   'Effects/DepthOfFieldAperture': ['aperture', 'Aperture'],
   'Effects/DepthOfFieldFocalLength': ['focalLength', 'Focal Length'],
-  'Effects/DepthOfFieldEnable': ['depthOfField', 'Depth Of Field'],   // this screen's Title Case of DFU's "Depth of Field"
+  'Effects/DepthOfFieldEnable': ['depthOfField', 'Depth Of Field'],
   'Effects/MotionBlurEnable': ['motionBlur', 'Motion Blur'],
 });
 
-/** The short name a player reads. Never an ini identifier: the LABELS
- *  table is total over the store, and the de-camel fallback exists
- *  only so a key added by a future DFU re-bake still reads as words
- *  rather than as code. */
 export function labelOf(key) {
   if (Object.hasOwn(DFU_LABELS, key)) return DFU_LABELS[key];
   if (LABELS[key]) return LABELS[key];
@@ -256,33 +225,18 @@ export function labelOf(key) {
   return bare.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
 }
 
-/** AUDIT RETRO1 C7: DFU's words that live outside GameSettings.txt -
- *  RetroModeConfigPage's one tip (RetroModeConfigPage.cs:36, the
- *  Internal_Strings `retroModeTip`), on the setting its page is for -
- *  read in the player's language (L10N3d). */
 const PAGE_TIPS = localizedTable({
   'Video/RetroRenderingMode': ['retroModeTip', 'Renders world at lower resolutions'],
 });
 
-/** RPT1026-CLIENT: the port's own words where DFU wrote none AND the row does what DFU's does not - the Frame Rate Cap's
- *  Off, which in the desktop app with the wait lifted holds at LIFTED_OFF_FPS (systems/frameCap.js), never DFU's running
- *  free. */
 const portTip = (/** @type {string} */ key) => (key === 'Video/TargetFrameRate'
   ? t('menu.settings.tip.frameCap', 'Limits how many frames per second the game renders. Off matches your display refresh rate, or caps at {max} frames per second in the desktop app when Wait For Screen Refresh is off.', { max: LIFTED_OFF_FPS })
   : '');
 
-/** The explanation, in DFU's own words where DFU wrote one. Empty
- *  string when it did not - the screen then shows the status line
- *  alone rather than inventing a sentence (RPT1026-CLIENT: but for a
- *  row whose behaviour is the port's own, portTip). */
 export function helpOf(key) {
   return SETTINGS_INFO[dfuTextKey(key)] ?? PAGE_TIPS[key] ?? portTip(key);
 }
 
-/** MENU: what a NOT-AVAILABLE row prints where its control would be.
- *  "n/a" tells a player they were denied something; "classic" tells
- *  them what they are actually playing. Nothing on this screen says
- *  unsupported, broken, missing or not implemented - pinned. */
 export const READOUT = Object.freeze({
   'Enhancements/EnhancedCombatAI': 'classic',
   'Enhancements/AdvancedClimbing': 'classic',
@@ -299,8 +253,6 @@ export const READOUT = Object.freeze({
   'Video/VSync': 'always',
 });
 
-/** The sentence that says what you get INSTEAD - shown in the detail
- *  dialog. Every unavailable key has one. */
 export const INSTEAD = Object.freeze({
   'Enhancements/EnhancedCombatAI': "You get the original game's enemy behavior.",
   'Enhancements/AdvancedClimbing': "You get the original game's climbing.",
@@ -312,15 +264,14 @@ export const INSTEAD = Object.freeze({
   'Daggerfall/MyDaggerfallUnityScreenshotsPath': 'Pictures go wherever your browser puts downloads.',
   'Video/ResolutionWidth': 'The picture already fills the window you give it.',
   'Video/ResolutionHeight': 'The picture already fills the window you give it.',
-  'Video/ExclusiveFullscreen': "Use your browser's fullscreen, from its menu (F11 is Quick Load in this game). In the desktop app, use View > Toggle Full Screen (Alt+Enter on Windows and Linux).",   // DEATH-LOAD (issue #642): F11 never was fullscreen here - the page and the shell spend it on QuickLoad
-  'Video/Fullscreen': "Use your browser's fullscreen, from its menu (F11 is Quick Load in this game). In the desktop app, use View > Toggle Full Screen (Alt+Enter on Windows and Linux).",   // DEATH-LOAD (issue #642): F11 never was fullscreen here - the page and the shell spend it on QuickLoad
+  'Video/ExclusiveFullscreen': "Use your browser's fullscreen, from its menu (F11 is Quick Load in this game). In the desktop app, use View > Toggle Full Screen (Alt+Enter on Windows and Linux).",
+  'Video/Fullscreen': "Use your browser's fullscreen, from its menu (F11 is Quick Load in this game). In the desktop app, use View > Toggle Full Screen (Alt+Enter on Windows and Linux).",
   'Video/VSync': 'Frames always wait for your screen. To run slower than it, set a Frame Rate Cap.',
 });
 
-/** The one-line status a row's tier earns, shown in the help panel. */
 export const TIER_TEXT = Object.freeze({
   live: 'This works now.',
-  restart: 'Takes effect the next time the app starts.',   // FPS-VSYNC: the desktop shell reads it at launch
+  restart: 'Takes effect the next time the app starts.',
   stored: 'Your choice is saved but has no effect yet.',
   unavailable: "This can't be changed here.",
 });

@@ -1,8 +1,3 @@
-// BUNNYFALL CRAFTING REWORK, PHASE 3: THE CRAFTING WINDOW.
-// One window for every crafting station, drawn in the pause window's Crafting page while the player stands at one.
-// Five tabs, the same everywhere: Craft, Upgrade, Salvage, Refine, Stores. The list sorts by what can be done now, and
-// the card shows the whole price (inputs held, quality odds, fee) before the press. The minigames are kept
-// (ui/professions/craftActs.js). Alchemy and Enchanting keep their own pages (Daggerfall's potion and item makers).
 import {
   RECIPES, recipeInputs, recipeOpen, qualityOdds, rollsQuality, takesHeartwood, QUALITY_NAMES, craftXp, GARMENT_DYES, dyeOk,
   panCount, panWindow, facetCount, facetWindow, chiselStrikes, chiselMarkS,
@@ -11,28 +6,28 @@ import { SMELT_RECIPES, BURN_RECIPES, SAW_RECIPES, CURE_RECIPES, WEAVE_RECIPES, 
 import { temperCost, temperGold, temperCap } from '../net/temperLaw.js';
 import { DYE_NAMES } from '../characters/dyes.js';
 import { getPref } from './uiPrefs.js';
+import { t } from './textManager.js';
 import { materialsText } from './salvageMaterials.js';
 import { mountAct } from './craftActs.js';
-import { scaleXp, xpPct } from '../net/firmament/firmamentLaw.js';   // the XP as the service pays it: the pace and the stars
+import { scaleXp, xpPct } from '../net/firmament/firmamentLaw.js';
 import { firmamentStats } from '../characters/firmamentLive.js';
-import { workWidth } from '../professions/workAct.js';   // the Bench's work: an arc's width
-import { FORMS } from '../net/craft/forms.js';   // BUNNYFALL CRAFTING REWORK: the item once, its materials a choice
+import { workWidth } from '../professions/workAct.js';
+import { FORMS } from '../net/craft/forms.js';
 import { statsOf } from '../net/craft/materialStats.js';
 import { planOf, inputsOf, potentialOfPlan, qualityCap, craftValueXp, craftOdds, craftModRange, MOD_KINDS, FOCUS_MAX, FOCUS_CHANGE_MARKS, CRAFTWORK_SWING, CRAFT_SWING, CRAFTWORK_TRACKS, craftworkPct, FOCUS_HALF_RANK } from '../net/craft/craftLaw.js';
-import { PROF_RANK_MAX } from '../net/professionLaw.js';   // CRAFTWORK: entered at the top rank
-import { mintPiece } from '../professions/smithItems.js';   // the card's "You will make": the name the mint gives
-import { rriEnabled } from '../mods/rriItems.js';   // the mod's pieces only while the mod is on
+import { PROF_RANK_MAX } from '../net/professionLaw.js';
+import { mintPiece } from '../professions/smithItems.js';
+import { rriEnabled } from '../mods/rriItems.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { itemArmorValue } from '../items/armorMaterials.js';
 import { unitWeightInKg } from '../items/inventory.js';
-import { paperdollItemImage } from './paperDoll.js';   // the look's preview, as the doll draws it
+import { paperdollItemImage } from './paperDoll.js';
 import { requestIcon } from './textureCanvas.js';
-import { inventoryItemImage } from '../items/itemTemplates.js';   // the piece's own picture, as the pack shows it
-import { LOOK_KINDS } from '../net/productRecord.js';   // the stats table: the armour a piece gives
-import { valueFee, recipeValue, itemFeeValue } from '../professions/craftFees.js';   // BUNNYFALL CRAFT FEES: a tenth of the piece, the station's fee its ceiling
+import { inventoryItemImage } from '../items/itemTemplates.js';
+import { LOOK_KINDS } from '../net/productRecord.js';
+import { valueFee, recipeValue, itemFeeValue } from '../professions/craftFees.js';
 
 
-/** The stations this window draws, each its name, its craft, its minigame, its fee's door and its refine works. */
 export const CW_STATIONS = Object.freeze({
   anvil: { name: 'Forge and anvil', prof: 'smithing', act: 'heat', fee: 'forge', temper: 'anvil', upgrade: true, refine: () => [...SMELT_RECIPES, ...BURN_RECIPES] },
   workbench: { name: 'Workbench', prof: 'carpentry', act: 'plane', fee: 'workbench', refine: () => [...SAW_RECIPES] },
@@ -46,10 +41,8 @@ const FAMILY_WORDS = Object.freeze({ weapons: 'Weapons', armour: 'Armor', tools:
   arrows: 'Arrows', furniture: 'Furniture', siege: 'Siege', clothing: 'Clothing', leather: 'Leather armor', jewellery: 'Jewelry', dishes: 'Dishes', stonework: 'Stonework',
   furnishings: 'Furnishings' });
 const familyWord = (f) => FAMILY_WORDS[f] ?? `${String(f)[0].toUpperCase()}${String(f).slice(1)}`;
-/** A garment's word where two patterns share a name (DFU's men's and women's boots). */
 const groupWord = (r) => (r.group === 'MensClothing' ? "men's" : r.group === 'WomensClothing' ? "women's" : null);
 
-/** The window's own memory: its tab, the pattern picked, its variant, a minigame under way, the last word said. */
 const _cw = { station: null, form: null, focusAsk: null, cwAsk: null, look: null, q: '', qFocus: false, tab: 'craft', family: null, pick: null, variant: null, picks: {}, heartwood: false, dye: null, act: null, toActions: false, busy: false, word: null, count: 1, query: '' };
 export function resetCraftWindow() { Object.assign(_cw, { station: null, tab: 'craft', family: null, pick: null, variant: null, picks: {}, act: null, busy: false, word: null, count: 1, query: '' }); }
 
@@ -227,7 +220,6 @@ const button = (cls, text, onclick, disabled = false) => {
   return b;
 };
 
-/** What the Stores, the bag and the pack can work of a material. */
 const workOf = (book, k) => (typeof book?.workable === 'function' ? book.workable(k) : book?.held?.(k) ?? 0);
 const rankOf = (book, prof) => book?.track?.(trackOf(prof))?.rank ?? book?.track?.(prof)?.rank ?? 0;
 const specsOf = (book, prof) => book?.track?.(trackOf(prof))?.specs ?? null;
@@ -236,7 +228,6 @@ const feeOf = (p, station) => {
   return f && f.fee > 0 ? f.fee : 0;
 };
 
-/** A recipe's standing: 'ready', 'missing' (with what is short) or 'locked'. */
 function standing(r, book, rank, specs, opts = {}) {
   if (r.later || !recipeOpen(r, rank, specs)) return { s: 'locked', short: [] };
   const short = recipeInputs(r, opts).filter((i) => !i.catalyst && workOf(book, i.key) < i.n).map((i) => ({ key: i.key, n: i.n - workOf(book, i.key) }));
@@ -244,7 +235,6 @@ function standing(r, book, rank, specs, opts = {}) {
 }
 const ORDER = { ready: 0, missing: 1, locked: 2 };
 
-/** The station's recipes as patterns: each its variants, its best standing. */
 function patterns(station, book) {
   const prof = CW_STATIONS[station].prof;
   const rank = rankOf(book, prof), specs = specsOf(book, prof);
@@ -256,7 +246,6 @@ function patterns(station, book) {
     by.get(key).variants.push({ r, st: standing(r, book, rank, specs) });
   }
   const list = [...by.values()];
-  // two patterns of one name told apart by their family, or a garment's cut
   const seen = new Map();
   for (const x of list) seen.set(x.name, (seen.get(x.name) ?? 0) + 1);
   for (const x of list) if (seen.get(x.name) > 1) x.name = `${x.name} (${groupWord(x.variants[0].r) ?? familyWord(x.family).toLowerCase()})`;
@@ -269,10 +258,6 @@ function patterns(station, book) {
   return list;
 }
 
-/**
- * THE WINDOW. `p` the professions provider (profPages.js ProfPagesProvider and craftHost.js), `station` where the player
- * stands, `toOld` the way back to the classic pages.
- */
 export function drawCraftWindow(detail, rerender, p, station, toOld, away = false, options = {}) {
   ensureStyle();
   if (_cw.station !== station) { resetCraftWindow(); _cw.station = station; }
@@ -288,23 +273,22 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   head.append(h('div', 'cw-title', S.name), h('div', 'cw-sub', `${prof[0].toUpperCase()}${prof.slice(1)} rank ${rank}${fee ? ` · fee 10% of the piece, up to ${fee} gold` : ''} · ${p.purse?.() ?? 0} gold carried`));
   root.append(head);
   const tabs = h('div', 'cw-tabs');
-  // the Stores have a page of their own; away from the station only the list is read (its other acts need the station)
   const shown = TABS.filter(([id]) => id !== 'stores' && (!away || id === 'craft' || options.workshop)).filter(([id]) => id !== 'upgrade' || S.temper || S.upgrade).filter(([id]) => id !== 'refine' || S.refine().length);
   if (!shown.some(([id]) => id === _cw.tab)) _cw.tab = 'craft';
   for (const [id, word] of shown) tabs.append(button(`cw-tab${_cw.tab === id ? ' cw-on' : ''}`, word, () => { if (_cw.act) return; _cw.tab = id; _cw.word = null; rerender(); }));
   root.append(tabs);
   if (_cw.word) root.append(h('div', 'cw-word', _cw.word));
   const say = (text) => { _cw.word = text; _cw.busy = false; rerender(); };
-  const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? 'Done.'); } catch { say('That did not go through. Try again.'); } };
+  const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? t('craftWindow.done', 'Done.')); } catch { say(t('craftWindow.tryAgain', 'That did not go through. Try again.')); } };
 
-  if (_cw.tab === 'craft') (S.prof === 'cooking' ? drawCraftOld : drawCraft)(root, rerender, p, station, run, away, options.workshop === true);   // Cooking keeps its recipes until its own rework
+  if (_cw.tab === 'craft') (S.prof === 'cooking' ? drawCraftOld : drawCraft)(root, rerender, p, station, run, away, options.workshop === true);
   else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run);
   else if (_cw.tab === 'salvage') drawSalvage(root, p, run);
   else if (_cw.tab === 'refine') drawRefine(root, rerender, p, station, run);
 
   const foot = h('div', 'cw-foot');
   foot.hidden = options.workshop === true;
-  foot.append(button('cw-link', 'Open the classic station pages', () => toOld()));
+  foot.append(button('cw-link', t('craftWindow.classicPages', 'Open the classic station pages'), () => toOld()));
   root.append(foot);
   detail.append(root);
 }
@@ -326,7 +310,7 @@ function drawCraftOld(root, rerender, p, station, run, away = false, workshop = 
     .sort((a, b) => ORDER[a.best.st.s] - ORDER[b.best.st.s] || String(a.name).localeCompare(String(b.name)));
   const body = h('div', 'cw-body');
   const col = h('div', 'cw-list');
-  if (!list.length) col.append(h('div', 'cw-empty', 'Nothing to make here yet.'));
+  if (!list.length) col.append(h('div', 'cw-empty', t('craftWindow.nothingToMake', 'Nothing to make here yet.')));
   const pick = list.find((x) => x.key === _cw.pick) ?? list[0] ?? null;
   for (const x of list) {
     const row = button(`cw-row cw-${x.best.st.s}${pick === x ? ' cw-on' : ''}`, '', () => { if (_cw.act) return; _cw.pick = x.key; _cw.variant = null; rerender(); });
@@ -350,8 +334,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   const r = v.r;
   card.append(h('h3', null, r.name));
   if (pick.variants.length > 12) {
-    // many variants (a jewel's metal and gem): one list to choose from, ready ones first
-    card.append(h('div', 'cw-label', 'Made of'));
+    card.append(h('div', 'cw-label', t('craftWindow.madeOf', 'Made of')));
     const sel = h('select', 'cw-search');
     const sorted = [...pick.variants].sort((a, b) => ORDER[a.st.s] - ORDER[b.st.s]);
     for (const x of sorted) { const o = h('option', null, `${x.r.madeOf || x.r.name}${x.st.s === 'ready' ? ' (ready)' : x.st.s === 'locked' ? ' (locked)' : ''}`); o.value = x.r.id; sel.append(o); }
@@ -360,14 +343,14 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
     sel.onchange = () => { _cw.variant = sel.value; rerender(); };
     card.append(sel);
   } else if (pick.variants.length > 1) {
-    card.append(h('div', 'cw-label', 'Made of'));
+    card.append(h('div', 'cw-label', t('craftWindow.madeOf', 'Made of')));
     const chips = h('div', 'cw-chips');
     for (const x of pick.variants) chips.append(button(`cw-chip${x === v ? ' cw-on' : ''}${x.st.s === 'locked' ? ' cw-locked' : ''}`, `${x.r.madeOf || x.r.name}${x.st.s === 'ready' ? ' ✓' : ''}`, () => { if (_cw.act) return; _cw.variant = x.r.id; rerender(); }));
     card.append(chips);
   }
   const heartwood = _cw.heartwood && takesHeartwood(r) && workOf(book, 'wood:heartwood') > 0;
   const inputs = recipeInputs(r, { heartwood });
-  card.append(h('div', 'cw-label', 'Needs, from your Stores, bag and pack'));
+  card.append(h('div', 'cw-label', t('craftWindow.needsFrom', 'Needs, from your Stores, bag and pack')));
   const box = h('div', 'cw-inputs');
   for (const i of inputs) {
     const have = workOf(book, i.key);
@@ -379,7 +362,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   if (takesHeartwood(r) && workOf(book, 'wood:heartwood') > 0) {
     const lab = h('label', 'cw-note');
     const cb = h('input'); cb.type = 'checkbox'; cb.checked = _cw.heartwood; cb.onchange = () => { _cw.heartwood = cb.checked; rerender(); };
-    lab.append(cb, globalThis.document.createTextNode(' Use a Heartwood for one quality step'));
+    lab.append(cb, globalThis.document.createTextNode(t('craftWindow.useHeartwood', ' Use a Heartwood for one quality step')));
     card.append(lab);
   }
   if (r.dyes === true) {
@@ -389,13 +372,13 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
     for (const d of GARMENT_DYES) sel.append(opt(DYE_NAMES[d] ?? String(d), String(d)));
     sel.value = _cw.dye == null ? '' : String(_cw.dye);
     sel.onchange = () => { _cw.dye = sel.value === '' ? null : Number(sel.value); };
-    const lab = h('label', 'cw-note', 'Dye ');
+    const lab = h('label', 'cw-note', t('craftWindow.dye', 'Dye') + ' ');
     lab.append(sel);
     card.append(lab);
   }
   if (rollsQuality(r)) {
     const odds = qualityOdds(rank - r.rank);
-    card.append(h('div', 'cw-label', 'Quality odds at your rank (a clean minigame adds a step)'));
+    card.append(h('div', 'cw-label', t('craftWindow.qualityOdds', 'Quality odds at your rank (a clean minigame adds a step)')));
     const bar = h('div', 'cw-odds');
     const key = h('div', 'cw-odds-key');
     odds.forEach((o, q) => {
@@ -407,7 +390,7 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   }
   const fee = valueFee(recipeValue(r.id), feeOf(p, station));
   card.append(h('p', 'cw-note', `${r.tier ? `+${craftXp(r.tier, rank)} ${S.prof} experience` : ''}${fee ? ` · fee ${fee} gold` : ''}`));
-  if (v.st.s === 'locked') card.append(h('p', 'cw-note', r.later ? 'Not made yet.' : `Needs ${S.prof} rank ${r.rank}.`));
+  if (v.st.s === 'locked') card.append(h('p', 'cw-note', r.later ? t('craftWindow.notMadeYet', 'Not made yet.') : `Needs ${S.prof} rank ${r.rank}.`));
   const purseOk = !fee || (p.purse?.() ?? Infinity) >= fee;
   if (!purseOk) card.append(h('p', 'cw-note', `You need ${fee} gold for the fee.`));
   const dye = dyeOk(r, _cw.dye) ? _cw.dye : null;
@@ -416,28 +399,24 @@ function drawRecipeCardOld(card, rerender, p, station, pick, rank, specs, run, w
   if (_cw.act) { card.append(_cw.act.el); return; }
   const actions = h('div', 'cw-actions');
   const gentle = getPref('gentleActs') === true;
-  actions.append(button('cw-btn cw-primary', _cw.busy ? 'Working...' : gentle ? 'Make item' : workshop ? 'Begin work' : 'Craft (minigame)', () => {
+  actions.append(button('cw-btn cw-primary', _cw.busy ? t('craftWindow.working', 'Working...') : gentle ? t('craftWindow.makeItem', 'Make item') : workshop ? t('craftWindow.beginWork', 'Begin work') : t('craftWindow.craftMinigame', 'Craft (minigame)'), () => {
     if (gentle) { craft(false); return; }
-    _cw.act = mountAct(S.act, actOptions(S.act, r, rank, p), (rep) => { _cw.act = null; if (rep) craft(rep.clean === true); else { _cw.word = 'You let it go. Nothing was spent.'; rerender(); } });
+    _cw.act = mountAct(S.act, actOptions(S.act, r, rank, p), (rep) => { _cw.act = null; if (rep) craft(rep.clean === true); else { _cw.word = t('craftWindow.letGo', 'You let it go. Nothing was spent.'); rerender(); } });
     rerender();
     seeIt(_cw.act?.el);
   }, !ready));
   if (!gentle) {
-    const skip = button('cw-btn', 'Make at base odds', () => craft(false), !ready);
-    if (workshop) { const more = h('details'); more.append(h('summary', null, 'Make without timing'), skip); actions.append(more); }
+    const skip = button('cw-btn', t('craftWindow.makeBaseOdds', 'Make at base odds'), () => craft(false), !ready);
+    if (workshop) { const more = h('details'); more.append(h('summary', null, t('craftWindow.makeNoTiming', 'Make without timing')), skip); actions.append(more); }
     else actions.append(skip);
   }
   card.append(actions);
 }
 
-// ─── THE CRAFT TAB BY FORM AND PICKS (BUNNYFALL CRAFTING REWORK) ─────────────────────────────
-
 const STAT_WORDS = Object.freeze({ h: 'Hardness', t: 'Toughness', l: 'Lightness', a: 'Arcanism' });
 const statLine = (s) => (s ? `H ${s.h} · T ${s.t} · L ${s.l} · A ${s.a}` : '');
-// HTLA: the four always in one order - Hardness, Toughness, Lightness, Arcanism (STAT_WORDS' own)
 const weightLine = (w) => Object.entries(STAT_WORDS).filter(([k]) => w?.[k] > 0).map(([k, n]) => `${n} (${k.toUpperCase()}) ${Math.round(w[k] * 100)}%`).join(', ');
 
-/** A plan's standing at the player's rank and Stores: 'ready', 'missing' (what is short) or 'locked'. */
 function planStanding(plan, book, rank, specs) {
   const r = plan.legacy;
   if (r.later || !recipeOpen(r, rank, specs)) return { s: 'locked', short: [] };
@@ -445,14 +424,11 @@ function planStanding(plan, book, rank, specs) {
   return short.length ? { s: 'missing', short } : { s: 'ready', short: [] };
 }
 
-/** The picks the card starts from: an opened slot its old default, the primary the best material the player can make it of. */
 function startPicks(form, book, rank, specs) {
   const picks = {};
   for (const slot of form.slots) {
     if (slot.optional) continue;
     picks[slot.id] = slot.defaultKey;
-    // BUNNYFALL (Atin'ora: "missing a tin, but for flux i can choose a different one"): a fitting the player holds none of
-    // the default for starts at one they hold - the list's state and the card's first picks say what can be made
     if (slot !== form.slots[0] && slot.group && workOf(book, slot.defaultKey) < (slot.n ?? 1)) {
       const held = slot.options.find((o) => workOf(book, o) >= (slot.n ?? 1));
       if (held) picks[slot.id] = held;
@@ -473,12 +449,12 @@ export function drawFocus(root, rerender, p, showWord = false) {
   box.append(h('div', 'cw-label', `Focus (${f.crafts.length} of ${FOCUS_MAX}): a Focus craft levels at full speed and can reach Masterwork. Other crafts earn half experience from rank 50 and top out at Superior. Dropping one costs ${f.cost} Imperial Argents.`));
   const ask = _cw.focusAsk;
   const chips = h('div', 'cw-chips');
-  for (const c of ['smithing', 'building', 'outfitting', 'enchanting']) {   // Provisioning is its own system (docs/PROVISIONING.md)
+  for (const c of ['smithing', 'building', 'outfitting', 'enchanting']) {
     const on = f.crafts.includes(c);
     const full = !on && f.crafts.length >= FOCUS_MAX;
     chips.append(button(`cw-chip${on ? ' cw-on' : ''}${ask?.craft === c ? ' cw-asked' : ''}`, `${word(c)}${on ? ' ✓' : ''}`, () => {
       if (_cw.busy || full) return;
-      _cw.focusAsk = ask?.craft === c ? null : { craft: c, drop: on };   // a press asks; Confirm does it
+      _cw.focusAsk = ask?.craft === c ? null : { craft: c, drop: on };
       rerender();
     }, full));
   }
@@ -489,20 +465,19 @@ export function drawFocus(root, rerender, p, showWord = false) {
       : `Make ${word(ask.craft)} a Focus craft? You pick up to ${FOCUS_MAX}, and dropping one later costs ${f.cost} Imperial Argents.`);
     const row = h('div', 'cw-actions');
     row.append(
-      button('cw-btn cw-primary', ask.drop ? `Drop for ${f.cost} Imperial Argents` : 'Make it my Focus', async () => {
+      button('cw-btn cw-primary', ask.drop ? `Drop for ${f.cost} Imperial Argents` : t('craftWindow.makeFocus', 'Make it my Focus'), async () => {
         if (_cw.busy) return;
         const next = ask.drop ? f.crafts.filter((x) => x !== ask.craft) : [...f.crafts, ask.craft];
         _cw.focusAsk = null; _cw.busy = true; rerender();
         const r = await book.chooseFocus(next).catch(() => null);
         _cw.busy = false;
         _cw.word = r?.ok ? (ask.drop ? `${word(ask.craft)} is no longer a Focus craft.` : `${word(ask.craft)} is a Focus craft.`)
-          : r?.error === 'marks-short' ? `You need ${f.cost} Imperial Argents to drop a Focus craft.` : 'That did not go through. Try again.';
+          : r?.error === 'marks-short' ? `You need ${f.cost} Imperial Argents to drop a Focus craft.` : t('craftWindow.tryAgain', 'That did not go through. Try again.');
         rerender();
       }, !!_cw.busy),
       button('cw-btn', 'Cancel', () => { _cw.focusAsk = null; rerender(); }));
     box.append(line, row);
   }
-  // CRAFTWORK: a Focus craft at rank 100 may go into it, once - asked first, in plain words, before anything changes
   for (const c of f.crafts) {
     if (!CRAFTWORK_TRACKS.includes(c)) continue;
     const isCw = typeof book.isCraftwork === 'function' && book.isCraftwork(c);
@@ -523,10 +498,10 @@ export function drawFocus(root, rerender, p, showWord = false) {
         _cw.busy = true; _cw.cwAsk = null; rerender();
         const r = await book.enterCraftwork(c).catch(() => null);
         _cw.busy = false;
-        _cw.word = r?.ok ? `${word(c)} is in Craftwork. Back to rank 0.` : 'That did not go through. Nothing changed.';
+        _cw.word = r?.ok ? `${word(c)} is in Craftwork. Back to rank 0.` : t('craftWindow.nothingChanged', 'That did not go through. Nothing changed.');
         rerender();
       }, !!_cw.busy),
-      button('cw-btn', 'No, keep my rank', () => { _cw.cwAsk = null; rerender(); }));
+      button('cw-btn', t('craftWindow.keepRank', 'No, keep my rank'), () => { _cw.cwAsk = null; rerender(); }));
     sure.append(row);
     box.append(sure);
   }
@@ -555,8 +530,8 @@ function drawCraft(root, rerender, p, station, run, away = false, workshop = fal
     root.append(chips);
   }
   const search = h('input', 'cw-search');
-  search.type = 'search'; search.placeholder = 'Search: bow, boots, ring'; search.value = _cw.q ?? '';
-  search.setAttribute('aria-label', 'Search the items');
+  search.type = 'search'; search.placeholder = t('craftWindow.searchHint', 'Search: bow, boots, ring'); search.value = _cw.q ?? '';
+  search.setAttribute('aria-label', t('craftWindow.searchLabel', 'Search the items'));
   search.oninput = () => { _cw.q = search.value; _cw.qFocus = true; rerender(); };
   root.append(search);
   if (_cw.qFocus) { _cw.qFocus = false; globalThis.queueMicrotask?.(() => { search.focus?.(); search.setSelectionRange?.(search.value.length, search.value.length); }); }
@@ -565,11 +540,11 @@ function drawCraft(root, rerender, p, station, run, away = false, workshop = fal
     .sort((a, b) => ORDER[a.st.s] - ORDER[b.st.s] || String(a.f.name).localeCompare(String(b.f.name)));
   const body = h('div', 'cw-body');
   const col = h('div', 'cw-list');
-  if (!list.length) col.append(h('div', 'cw-empty', 'Nothing to make here yet.'));
+  if (!list.length) col.append(h('div', 'cw-empty', t('craftWindow.nothingToMake', 'Nothing to make here yet.')));
   const pick = list.find((x) => x.f.id === _cw.pick) ?? list[0] ?? null;
   for (const x of list) {
     const row = button(`cw-row cw-${x.st.s}${pick === x ? ' cw-on' : ''}`, '', () => { if (_cw.act) return; _cw.pick = x.f.id; _cw.picks = {}; rerender(); });
-    row.append(h('b', null, x.f.name), h('span', 'cw-state', x.st.s === 'ready' ? 'Ready' : x.st.s === 'missing' ? `Missing ${x.st.short.map((s) => `${s.n} ${p.name(s.key)}`).join(', ')}` : `Needs ${prof} rank ${x.f.rankMin}`));
+    row.append(h('b', null, x.f.name), h('span', 'cw-state', x.st.s === 'ready' ? t('craftWindow.ready', 'Ready') : x.st.s === 'missing' ? `Missing ${x.st.short.map((s) => `${s.n} ${p.name(s.key)}`).join(', ')}` : `Needs ${prof} rank ${x.f.rankMin}`));
     col.append(row);
   }
   body.append(col);
@@ -579,11 +554,6 @@ function drawCraft(root, rerender, p, station, run, away = false, workshop = fal
   root.append(body);
 }
 
-/**
- * THE FINISHED PIECE, BY QUALITY: what each quality the craft can roll mints (the mint's own numbers - smithItems.js
- * mintPiece), with its odds skipping the game and playing it clean. Damage and armour are the item's and its grade's; a
- * quality changes its condition and weight, and Superior and Masterwork roll an enchantment at the craft.
- */
 function drawStatsTable(card, r, odds, clean) {
   const rows = [];
   for (let q = 0; q < 5; q++) {
@@ -607,25 +577,21 @@ function drawStatsTable(card, r, odds, clean) {
     let kg = NaN;
     try { kg = Number(unitWeightInKg(it)); } catch { kg = NaN; }
     tr.append(h('td', null, Number.isFinite(kg) ? `${kg.toFixed(2)} kg` : '-'), h('td', null, String(it.maxCondition ?? '-')),
-      h('td', null, q === 4 ? 'Rare enchantment, your mark' : q === 3 ? 'Magic enchantment' : ''));
+      h('td', null, q === 4 ? t('craftWindow.rareEnchant', 'Rare enchantment, your mark') : q === 3 ? t('craftWindow.magicEnchant', 'Magic enchantment') : ''));
     table.append(tr);
   }
-  card.append(h('div', 'cw-label', 'The finished piece by quality (enchantments are rolled when it is made)'), table);
+  card.append(h('div', 'cw-label', t('craftWindow.finishedByQuality', 'The finished piece by quality (enchantments are rolled when it is made)')), table);
 }
 
-/**
- * WHAT THE MATERIALS DO TO THE PIECE (craftLaw.js craftModsOf): each effect's range, worst roll to best. The service rolls
- * where it lands; The Work's true strikes push it to the best. The stats table above is the piece before them.
- */
 function drawEffects(card, r, plan, craftwork = false) {
   const rng = craftModRange(plan, craftwork ? CRAFTWORK_SWING : CRAFT_SWING);
   const weapon = ['weapon', 'staff', 'bow'].includes(r.kind), armour = ['plate', 'chain', 'shield', 'leather'].includes(r.kind);
   const pct = ([lo, hi]) => (lo === hi ? `${lo > 0 ? '+' : ''}${lo}%` : `${lo > 0 ? '+' : ''}${lo}% to ${hi > 0 ? '+' : ''}${hi}%`);
   const rows = [
-    weapon ? ['Damage (H)', rng.h] : armour ? ['Armour (H)', rng.h] : null,
-    ['Condition (T)', rng.t],
-    ['Weight (L)', [-rng.l[1], -rng.l[0]]],
-    ['Enchantment power (A)', rng.a],
+    weapon ? [t('craftWindow.damageH', 'Damage (H)'), rng.h] : armour ? [t('craftWindow.armourH', 'Armour (H)'), rng.h] : null,
+    [t('craftWindow.conditionT', 'Condition (T)'), rng.t],
+    [t('craftWindow.weightL', 'Weight (L)'), [-rng.l[1], -rng.l[0]]],
+    [t('craftWindow.enchantA', 'Enchantment power (A)'), rng.a],
   ].filter(Boolean);
   const box = h('div', 'cw-effects');
   for (const [label, range] of rows) {
@@ -635,22 +601,15 @@ function drawEffects(card, r, plan, craftwork = false) {
     line.append(h('span', null, label), h('b', null, pct(range)));
     box.append(line);
   }
-  card.append(h('div', 'cw-label', `What these materials do to it${craftwork ? ', up to 40% in Craftwork' : ''} (true strikes in the minigame push each toward its best)`), box);
+  card.append(h('div', 'cw-label', t('craftWindow.effectsLabel', 'What these materials do to it{extra} (true strikes in the minigame push each toward its best)', { extra: craftwork ? ', up to 40% in Craftwork' : '' })), box);
 }
 
-/** Roleplay Realism Items' forms (templates 513-526): drawn only while the mod is on, as its art and its numbers are. */
 const RRI_FORMS = new Set(RECIPES.filter((r) => r.templateIndex >= 513 && r.templateIndex <= 526).map((r) => r.product));
 
-/** The name the mint gives a piece of `r`, at Standard (a Rare's own name aside), or null. */
 function previewName(r, look = null) {
   try { const it = mintPiece({ recipe: r.id, quality: 1, seed: 1, look }, '0000000000000000'); return it ? itemLongName(it) : null; } catch { return null; }
 }
 
-/**
- * THE LOOKS a piece of clothing or armour can be made in: the template's own variants (DFU's), each as the mint makes
- * it - armour's held to what its material allows (armorMaterials.js clampArmorVariant), so two asks that mint the same
- * variant are one look. Every crafter chooses from the same list; the wearer's body only draws the preview.
- */
 function looksOf(r) {
   const out = [];
   const seen = new Set();
@@ -665,7 +624,6 @@ function looksOf(r) {
   }
   return out.length > 1 ? out : [];
 }
-/** The look picker: a picture of each, drawn on the wearer's body as the paper doll would, its dye the chosen one. */
 function drawLooks(card, rerender, p, r, looks, chosen) {
   const who = p.wearer?.() ?? { gender: 'male', race: 'Breton' };
   card.append(h('div', 'cw-label', `Look (${looks.length} to choose from)`));
@@ -690,19 +648,18 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   const base = startPicks(form, book, rank, specs);
   const chosen = { ...base, ..._cw.picks };
   for (const slot of form.slots) if (slot.optional && _cw.picks[slot.id] == null) delete chosen[slot.id];
-  // THE WORKSTATION: the piece (its name, looks, what it wants, what it will be) beside the materials, the summary below
   card.classList.add('cw-ws');
   const piece = h('div', 'cw-ws-piece'), mats = h('div', 'cw-ws-mats'), sum = h('div', 'cw-ws-sum');
   const pHead = h('div'), pLooks = h('div'), pWants = h('div'), pStats = h('div');
   if (workshop) {
-    const more = h('details', 'wk-quality'); more.append(h('summary', null, 'HTLA, quality & effects'), pWants, pStats);
+    const more = h('details', 'wk-quality'); more.append(h('summary', null, t('craftWindow.htlaSummary', 'HTLA, quality & effects')), pWants, pStats);
     piece.append(pHead, pLooks, more);
   } else piece.append(pHead, pLooks, pWants, pStats);
   card.append(piece, mats, sum);
   pHead.append(h('h3', null, form.name));
   const wl = weightLine(form.weights);
   if (wl) pWants.append(h('p', 'cw-note', `This item wants: ${wl}. Better-suited materials raise the best quality it can reach; they do not change its damage, armour or weight.`));
-  mats.append(h('div', 'cw-ws-title', 'Materials'));
+  mats.append(h('div', 'cw-ws-title', t('craftWindow.materials', 'Materials')));
   for (const slot of form.slots) {
     if (slot.role === 'fixed') continue;
     mats.append(h('div', 'cw-label', `${slot.label}${slot.optional ? ' (optional)' : ''}`));
@@ -711,7 +668,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     const nameOf = (o) => `${p.name(o)}${workOf(book, o) >= slot.n ? ' ✓' : ` (${workOf(book, o)})`}`;
     if (options.length > (workshop ? 3 : 12)) {
       const sel = h('select', 'cw-search');
-      if (slot.optional) { const o = h('option', null, 'None'); o.value = ''; sel.append(o); }
+      if (slot.optional) { const o = h('option', null, t('craftWindow.none', 'None')); o.value = ''; sel.append(o); }
       for (const o of options) { const e = h('option', null, nameOf(o)); e.value = o; sel.append(e); }
       sel.value = cur ?? '';
       sel.disabled = !!_cw.act;
@@ -731,14 +688,14 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const asked = Object.fromEntries(Object.entries(chosen).filter(([, v]) => v != null));
   const plan = planOf(form.id, asked);
-  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? 'No one makes it of that.' : 'Pick the materials.')); return; }
+  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'No one makes it of that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
   const r = plan.legacy;
   const st = planStanding(plan, book, rank, specs);
   const focus = typeof book.isFocus === 'function' ? book.isFocus(S.prof) : true;
   const pot = potentialOfPlan(plan);
   const cap = qualityCap(plan, focus);
   const inputs = inputsOf(plan, { joiner: specs?.[50] === 'joiner' });
-  mats.append(h('div', 'cw-label', 'Needs, from your Stores, bag and pack'));
+  mats.append(h('div', 'cw-label', t('craftWindow.needsFrom', 'Needs, from your Stores, bag and pack')));
   const box = h('div', 'cw-inputs');
   for (const i of inputs) {
     const have = workOf(book, i.key);
@@ -754,7 +711,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     for (const d of GARMENT_DYES) sel.append(opt(DYE_NAMES[d] ?? String(d), String(d)));
     sel.value = _cw.dye == null ? '' : String(_cw.dye);
     sel.onchange = () => { _cw.dye = sel.value === '' ? null : Number(sel.value); };
-    const lab = h('label', 'cw-note', 'Dye ');
+    const lab = h('label', 'cw-note', t('craftWindow.dye', 'Dye') + ' ');
     lab.append(sel);
     mats.append(lab);
   }
@@ -763,7 +720,6 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   const look = looks.length ? _cw.look : null;
   const preview = previewName(r, look);
   if (preview) {
-    // the piece's picture beside its name: the pack's icon of the piece as it will be minted, in its look and dye
     const row = h('div', 'cw-ws-head');
     const pic = h('div', 'cw-ws-pic');
     let url = null;
@@ -774,7 +730,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
     } catch { url = null; }
     if (url) { const im = h('img'); im.src = url; im.alt = preview; pic.append(im); }
     const words = h('div');
-    words.append(h('span', 'cw-note', 'You will make'), h('p', 'cw-make', preview));
+    words.append(h('span', 'cw-note', t('craftWindow.youWillMake', 'You will make')), h('p', 'cw-make', preview));
     row.append(pic, words);
     pHead.append(row);
   }
@@ -782,7 +738,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   if (pot) sum.append(h('p', 'cw-note', `Potential: ${pot.name} (${Math.round(pot.suitability * 100)}% suited). Your skill rolls the quality; Potential is the most this material can give.`));
   if (cap < (pot?.quality ?? 4)) sum.append(h('p', 'cw-note', `Not a Focus craft: quality tops out at ${QUALITY_NAMES[cap]}.`));
   if (rollsQuality(r)) {
-    const odds = craftOdds(plan, { rank, clean: false, spec50: specs?.[50], spec100: specs?.[100], focus });   // the server's roll, steps and cap
+    const odds = craftOdds(plan, { rank, clean: false, spec50: specs?.[50], spec100: specs?.[100], focus });
     const clean = craftOdds(plan, { rank, clean: true, spec50: specs?.[50], spec100: specs?.[100], focus });
     const best = clean.findLastIndex((o) => o > 0);
     sum.append(h('div', 'cw-label', `Quality odds at your rank, held at ${QUALITY_NAMES[cap]}. A clean minigame raises them (up to ${QUALITY_NAMES[best]} ${clean[best]}%); a Company hall where your guild holds the town adds more.`));
@@ -799,7 +755,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const fee = valueFee(recipeValue(r.id), feeOf(p, station));
   const cw = typeof book.isCraftwork === 'function' && book.isCraftwork(S.prof);
-  sum.append(h('p', 'cw-note', `+${scaleXp(craftValueXp(plan, inputs, rank, focus), craftworkPct(xpPct(firmamentStats(), S.prof), cw))} ${S.prof} experience${focus || rank < FOCUS_HALF_RANK ? '' : ' (half, off Focus)'}${fee ? ` · fee ${fee} gold` : ''}`));
+  sum.append(h('p', 'cw-note', `+${scaleXp(craftValueXp(plan, inputs, rank, focus), craftworkPct(xpPct(firmamentStats(), S.prof), cw))} ${S.prof} experience${focus || rank < FOCUS_HALF_RANK ? '' : t('craftWindow.halfOffFocus', ' (half, off Focus)')}${fee ? ` · fee ${fee} gold` : ''}`));
   if (st.s === 'locked') sum.append(h('p', 'cw-note', `Needs ${S.prof} rank ${r.rank}.`));
   const purseOk = !fee || (p.purse?.() ?? Infinity) >= fee;
   if (!purseOk) sum.append(h('p', 'cw-note', `You need ${fee} gold for the fee.`));
@@ -807,30 +763,28 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   if (away) sum.append(h('p', 'cw-note', `Stand at the ${S.name} to craft this.`));
   const ready = !away && st.s === 'ready' && purseOk && !_cw.busy && !_cw.act && typeof p.craft === 'function';
   const craft = (clean, inspired = 0) => run(() => p.craft(r.id, { clean, form: form.id, picks: plan.picks, ...(Number.isInteger(look) ? { look } : {}), ...(inspired > 0 ? { inspired } : {}), ...(r.dyes ? { dye } : {}) }));
-  if (_cw.act) { piece.replaceChildren(pHead, _cw.act.el); return; }   // the work takes the piece's place while it runs
+  if (_cw.act) { piece.replaceChildren(pHead, _cw.act.el); return; }
   const actions = h('div', 'cw-actions');
   const gentle = getPref('gentleActs') === true;
-  actions.append(button('cw-btn cw-primary', _cw.busy ? 'Working...' : gentle ? 'Make item' : workshop ? 'Begin work' : 'Craft (minigame)', () => {
+  actions.append(button('cw-btn cw-primary', _cw.busy ? t('craftWindow.working', 'Working...') : gentle ? t('craftWindow.makeItem', 'Make item') : workshop ? t('craftWindow.beginWork', 'Begin work') : t('craftWindow.craftMinigame', 'Craft (minigame)'), () => {
     if (gentle) { craft(false); return; }
-    _cw.act = mountAct('work', workOptions(plan, rank, p, station), (rep) => { _cw.act = null; _cw.toActions = true; if (rep) craft(rep.clean === true, rep.trues | 0); else { _cw.word = 'You let it go. Nothing was spent.'; rerender(); } });
+    _cw.act = mountAct('work', workOptions(plan, rank, p, station), (rep) => { _cw.act = null; _cw.toActions = true; if (rep) craft(rep.clean === true, rep.trues | 0); else { _cw.word = t('craftWindow.letGo', 'You let it go. Nothing was spent.'); rerender(); } });
     rerender();
-    seeIt(_cw.act?.el);   // BUNNYFALL (Sits-With-Drink): the game opens at the piece's top - brought into view
+    seeIt(_cw.act?.el);
   }, !ready));
   if (!gentle) {
-    const skip = button('cw-btn', 'Make at base odds', () => craft(false), !ready);
-    if (workshop) { const more = h('details'); more.append(h('summary', null, 'Make without timing'), skip); actions.append(more); }
+    const skip = button('cw-btn', t('craftWindow.makeBaseOdds', 'Make at base odds'), () => craft(false), !ready);
+    if (workshop) { const more = h('details'); more.append(h('summary', null, t('craftWindow.makeNoTiming', 'Make without timing')), skip); actions.append(more); }
     else actions.append(skip);
   }
-  if (_cw.word) sum.append(h('div', 'cw-word', _cw.word));   // BUNNYFALL: what the last craft made, by the buttons for the next
+  if (_cw.word) sum.append(h('div', 'cw-word', _cw.word));
   sum.append(actions);
-  if (_cw.toActions) { _cw.toActions = false; seeIt(actions); }   // and the buttons again when it ends, for the next craft
+  if (_cw.toActions) { _cw.toActions = false; seeIt(actions); }
 }
-/** BUNNYFALL: bring an element of the page into view once it is drawn (a scaled pause book, a long page). */
 function seeIt(/** @type {any} */ el) {
   globalThis.requestAnimationFrame?.(() => el?.isConnected && el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
 }
 
-/** THE WORK's options for a plan: a part a chosen slot, its arc wider for a better-suited material and a higher rank. */
 const STATION_BAND = Object.freeze({ anvil: 'heatBand', loom: 'stitchBand', workbench: 'planeBand', mason: 'chiselBand', jeweller: 'facetBand', fire: 'panBand' });
 function workOptions(plan, rank, p, station) {
   const band = p[STATION_BAND[station]]?.() ?? 1;
@@ -842,7 +796,6 @@ function workOptions(plan, rank, p, station) {
   return { parts: parts.length ? parts : [{ label: plan.form.name, material: '', width: workWidth(margin, band, suit) }], theme: station };
 }
 
-/** The minigame's options for a recipe, at the player's rank and attributes (the provider's bands). */
 function actOptions(kind, r, rank, p) {
   if (kind === 'heat') return { band: p.heatBand?.() ?? 1 };
   if (kind === 'stitch') return { band: p.stitchBand?.() ?? 1 };
@@ -859,9 +812,9 @@ function drawUpgrade(root, p, station, run) {
   const fee = feeOf(p, station);
   const purse = p.purse?.() ?? 0;
   if (S.temper && typeof p.temperable === 'function') {
-    root.append(h('div', 'cw-label', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.'));
+    root.append(h('div', 'cw-label', t('craftWindow.raiseQuality', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.')));
     const pieces = p.temperable(S.temper);
-    if (!pieces.length) root.append(h('div', 'cw-empty', 'Nothing in your pack to raise here.'));
+    if (!pieces.length) root.append(h('div', 'cw-empty', t('craftWindow.nothingToRaise', 'Nothing in your pack to raise here.')));
     const rank = rankOf(book, S.temper === 'loom' ? 'outfitting' : 'smithing');
     for (const pc of pieces) {
       const r = RECIPES.find((x) => x.id === pc.recipe);
@@ -885,9 +838,9 @@ function drawUpgrade(root, p, station, run) {
     }
   }
   if (S.upgrade && typeof p.upgradable === 'function') {
-    root.append(h('div', 'cw-label', 'Change metal: one step up the ladder, keeping its magic, sockets and quality.'));
+    root.append(h('div', 'cw-label', t('craftWindow.changeMetal', 'Change metal: one step up the ladder, keeping its magic, sockets and quality.')));
     const offers = p.upgradable();
-    if (!offers.length) root.append(h('div', 'cw-empty', 'No found metal pieces in your pack to rework.'));
+    if (!offers.length) root.append(h('div', 'cw-empty', t('craftWindow.nothingToRework', 'No found metal pieces in your pack to rework.')));
     const rank = rankOf(book, 'smithing');
     for (const o of offers) {
       const have = workOf(book, o.cost.key), gold = o.gold + valueFee(itemFeeValue(o.item), fee);
@@ -901,10 +854,10 @@ function drawUpgrade(root, p, station, run) {
 }
 
 function drawSalvage(root, p, run) {
-  if (typeof p.salvageable !== 'function') { root.append(h('div', 'cw-empty', 'Salvage is not open here.')); return; }
+  if (typeof p.salvageable !== 'function') { root.append(h('div', 'cw-empty', t('craftWindow.salvageClosed', 'Salvage is not open here.'))); return; }
   const pieces = p.salvageable();
-  root.append(h('p', 'cw-note', 'Found gear breaks into about 40% of the materials it is made of, straight into your Stores. Magic pieces also give Welkynd Shards.'));
-  if (!pieces.length) { root.append(h('div', 'cw-empty', 'Nothing in your pack to salvage.')); return; }
+  root.append(h('p', 'cw-note', t('craftWindow.salvageNote', 'Found gear breaks into about 40% of the materials it is made of, straight into your Stores. Magic pieces also give Welkynd Shards.')));
+  if (!pieces.length) { root.append(h('div', 'cw-empty', t('craftWindow.nothingToSalvage', 'Nothing in your pack to salvage.'))); return; }
   const plain = pieces.filter((x) => x.materials && (!x.item.rarity || x.item.rarity === 'common'));
   if (plain.length) {
     const all = h('div', 'cw-actions');
@@ -914,7 +867,7 @@ function drawSalvage(root, p, run) {
   for (const x of pieces) {
     const line = h('div', 'cw-line');
     const main = h('div', 'cw-line-main');
-    main.append(h('b', null, x.name), h('span', 'cw-state', x.materials ? materialsText([x.item]) : 'Welkynd Shards only'));
+    main.append(h('b', null, x.name), h('span', 'cw-state', x.materials ? materialsText([x.item]) : t('craftWindow.shardsOnly', 'Welkynd Shards only')));
     line.append(main, button('cw-btn', 'Salvage', () => run(() => p.salvage([x.item])), _cw.busy));
     root.append(line);
   }
@@ -924,7 +877,7 @@ function drawRefine(root, rerender, p, station, run) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const works = S.refine();
-  root.append(h('p', 'cw-note', 'Turn raw goods into what recipes ask for. Pick how many, then press.'));
+  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press.')));
   const counts = h('div', 'cw-chips');
   for (const n of [1, 5, 10, 25]) counts.append(button(`cw-chip${_cw.count === n ? ' cw-on' : ''}`, `x${n}`, () => { _cw.count = n; rerender(); }));
   root.append(counts);
@@ -945,21 +898,17 @@ function drawRefine(root, rerender, p, station, run) {
 }
 
 
-// ─── THE BENCH PAGE (the Crafting tab): every station's list, read anywhere, made at the station ─────────
-
 const _bench = { station: null, followed: null, help: false };
 const BENCH_STATIONS = Object.freeze(['anvil', 'workbench', 'loom', 'mason', 'jeweller']);
-/** `here` the station the player stands at (profPages stationHere), or null. Away, the lists are read and nothing is made. */
 export function drawBench(detail, rerender, p, here, toOld, all = null) {
   ensureStyle();
   const stand = here && CW_STATIONS[here] ? here : null;
-  const at = (/** @type {string} */ s) => s === stand || !!all?.has?.(s);   // BUNNYFALL: every station of the room, not the first
+  const at = (/** @type {string} */ s) => s === stand || !!all?.has?.(s);
   const list = stand === 'fire' ? [...BENCH_STATIONS, 'fire'] : BENCH_STATIONS;
-  if (stand && _bench.followed !== stand) { _bench.station = stand; _bench.followed = stand; }   // arriving shows that station
+  if (stand && _bench.followed !== stand) { _bench.station = stand; _bench.followed = stand; }
   if (!stand) _bench.followed = null;
   if (!list.includes(_bench.station)) _bench.station = list[0];
-  // BUNNYFALL (Killbunny: "on the craft page can you add a tutorial button that explains the system"): how the Bench works
-  detail.append(button(`cw-chip cw-help-btn${_bench.help ? ' cw-on' : ''}`, _bench.help ? 'Hide how crafting works' : 'How crafting works', () => { _bench.help = !_bench.help; rerender(); }));
+  detail.append(button(`cw-chip cw-help-btn${_bench.help ? ' cw-on' : ''}`, _bench.help ? t('craftWindow.hideHelp', 'Hide how crafting works') : t('craftWindow.showHelp', 'How crafting works'), () => { _bench.help = !_bench.help; rerender(); }));
   if (_bench.help) detail.append(benchHelp());
   const chips = h('div', 'cw-chips');
   for (const s of list) chips.append(button(`cw-chip${_bench.station === s ? ' cw-on' : ''}`, `${CW_STATIONS[s].name}${at(s) ? ' (here)' : ''}`, () => { if (_cw.act) return; _bench.station = s; rerender(); }));
@@ -967,8 +916,6 @@ export function drawBench(detail, rerender, p, here, toOld, all = null) {
   drawCraftWindow(detail, rerender, p, _bench.station, toOld, !at(_bench.station));
 }
 
-/** BUNNYFALL: THE BENCH'S HOW-TO - the crafting rework in a player's words (Potential, quality, Focus, The Work, the
- *  materials' effects, Craftwork). Every number is the law's own (craftLaw.js FOCUS_MAX, FOCUS_CHANGE_MARKS). */
 const BENCH_HELP = Object.freeze([
   ['The Bench', 'Every piece is made here. Pick a station at the top, then an item from the list. You can read any list anywhere, but you craft at the matching station: a shop (it takes a fee), your home, your company hall or a caravan. Materials come from your Stores, your Materials Bag and your pack.'],
   ['Materials', 'The main material makes the piece (Steel makes a Steel Dagger). Fittings such as a flux, a grip or a lining are your choice: any one you hold works. Each item says what it wants, for example hardness and lightness. Materials that suit it better give it a higher Potential.'],

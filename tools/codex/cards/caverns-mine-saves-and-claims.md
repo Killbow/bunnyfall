@@ -13,6 +13,8 @@ files:
   - server-account/src/mineHaul.js
   - src/systems/mine/mineClient.js
   - src/professions/mineHost.js
+  - src/net/mine/mineLayout.js
+  - src/net/mine/mineVeins.js
 routes:
   - /v1/mine/haul
   - /v1/prof/harvest
@@ -24,6 +26,7 @@ invariants:
   - "A save taken in a mine (`locationKey` `dungeon:2147480832`, or a map id carrying `MINE_SALT`) lands outside at that mine's pixel; `savedLanding` never lets its mine-local position stand in the world."
   - "A save stranded at the corner pixel (0,499), off the map or with a non-finite native position lands at the start cell."
   - "A haul receipt's `mine_hauls` id is `mine:reset:count:taker`, so two miners with one count are each paid once; ids from before the taker joined still read as banked."
+  - "`mineLayout` is a pure function of (mine id, reset) and `mineVeins` follows it slot by slot, so the client, the relay, and the account service (`mineVeinOf`) must draw rolls in the same order."
 traps:
   - "A mine has no map-table longitude or latitude, so the old dungeon envelope's pixel read as (0,499), the ocean: `dungeonHomeOf` names a mine's own pixel."
   - "`no-node` and `day-full` had no refusal words and fell to the generic service line. A transient haul failure is asked again: the receipt pays once."

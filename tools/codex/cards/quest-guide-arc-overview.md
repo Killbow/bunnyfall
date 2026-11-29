@@ -14,6 +14,7 @@ files:
   - src/scenes/worldModes.js
   - src/scenes/dungeonContext.js
   - src/scenes/exterior.js
+  - src/ui/enhancedMenu.js
 routes: []
 tables: []
 replacesBible:
@@ -29,10 +30,17 @@ invariants:
   - "One walk: questRail orders entries and QuestLens is the single read-only view. createQuestBridge builds exactly one lens per bridge, and no host builds its own."
   - "Faces show only journal text and places that DFU logbook Find Place would reach, never invented checkbox objectives."
   - "Classic skin stays 1:1 with DFU; every guide face is gated on isEnhanced()."
+  - "A deadline once named stays named: the lens remembers every clock a quest's entries have named since the baseline, so a later entry that replaces the naming entry does not take the deadline back."
+  - "An entry counts as news by its quest, step id, and message id, not the time it was written. A step re-logged with the same message, or a resync that rewrites times, is not an update."
+  - "A shelved quest is away, not gone: the lens keeps what it last knew of it, so its reclaim produces no started event and its told deadlines stay told."
+  - "A target's onMap is null, not false, where the host passes no canFindPlace. Only false produces the off-map note, so the lens never says a place is missing from a map nobody consulted."
+  - "The you-are-here claim needs onMap not false, so a same-named place the map lacks is not claimed as the player's location. Without a canFindPlace check, the name match alone decides."
+  - "The quest walk lives in src/ui/questRail.js, not src/ui/enhancedMenu.js. The pause menu and the chronicle are lazy chunks, so importing the menu from the chronicle would pull the whole pause menu into its chunk."
 traps:
   - "Never call Message.getTextTokens loudly from a face. Use quietTokens, which keeps the reveal off and restores LastResourceReferenced, LastPlaceReferenced, CurrentLogMessageId, the DFRandom seed and roll draws."
   - "entryTarget follows GetLastPlaceMentionedInMessage (the last Place named by any macro), not LastPlaceReferenced."
   - "Order entries by writtenOrder, not by step key, or superseded steps show as the latest."
+  - "The lens reads each entry's lines once and keeps them, so macros that read the world go stale. src/systems/quest/questBridge.js calls rereadText when the game hour changes, and the next look reads every entry again."
 dfu:
   - "DaggerfallQuestJournalWindow.cs"
 tags:

@@ -32,6 +32,8 @@ traps:
   - "index.html at the root has zero script tags; its images are the logo (./src/assets/branding/bunnyfall.png) and the trinkets in public/art/bunnyfall-decor, which the desktop launcher shares (launcher-parchment-face). The game lives at play/index.html."
   - "BRAND_LOGO_OPTICAL_SHIFT = 0.02 (BR7 Bunnyfall wordmark) replaced the older dragon-mark shift; do not restore translateX(-10%)."
   - "Pixelify Sans needs font-variant-ligatures: none or 'fi' renders wrongly."
+  - "land('skipped') calls theme.unlock() at once, inside the skipping gesture, so the browser's user activation reaches the audio context even when the player skips during loading."
+  - "The whole gate host listens for the click, and a click or tap while the gate is preparing starts playback, not only a click on the Begin button."
 dfu: []
 tags:
   - front-door

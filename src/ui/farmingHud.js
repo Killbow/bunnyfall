@@ -1,5 +1,3 @@
-// BUNNYFALL: a tool belt over the world, never a modal menu. FARM EXPANSION PHASE 1: the belt is the hands alone - the
-// seed is taken from the seed shelf, and orders and improvements live on the farm (docs/FARM-EXPANSION.md section 3).
 import { t } from './textManager.js';
 import { isEnhanced } from './uiSkin.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
@@ -43,7 +41,6 @@ export function createFarmingHud({ tool, leave, careful }) {
     b.addEventListener('click', () => tool(key)); belt.append(b); buttons.push(b);
   });
   const seeds = document.createElement('span'); seeds.className = 'farm-seed'; belt.append(seeds);
-  // PHASE 2: Careful work - the field games (F)
   const care = document.createElement('button'); care.type = 'button'; care.className = 'farm-tool farm-careful'; care.textContent = t('farm.game.careful', 'F · Careful work'); care.addEventListener('click', () => careful?.());
   belt.append(care); root.append(belt);
   const help = document.createElement('aside'); help.className = 'wplaque on farm-help';
@@ -63,7 +60,7 @@ export function createFarmingHud({ tool, leave, careful }) {
       const skin = isEnhanced() ? 'enhanced' : 'classic';
       if (root.dataset.skin !== skin) root.dataset.skin = skin;
       if (shownTool !== selected) { shownTool = selected; buttons.forEach((b, i) => { const on = ['hoe', 'plant', 'water', 'harvest'][i] === selected; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); }
-      put(seeds, t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop }));   // a strain comes already named
+      put(seeds, t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop }));
     },
     target(text, at) {
       if (target.hidden !== !at?.front) target.hidden = !at?.front;

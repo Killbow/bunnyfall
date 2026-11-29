@@ -1,7 +1,3 @@
-// THE MERCHANT SERVICE DOOR — same fork as tradeDoor.js/tavernDoor.js,
-// for the two/three-button GNRC01I0 popup (Talk / Sell or Banking /
-// Exit) a general merchant or a bank teller puts up.
-
 import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
@@ -44,12 +40,12 @@ function enhancedMerchantServiceOverlay(hooks) {
     isChoiceWindow: true,
     hooks,
     get done() { return fired; },
-    input() { /* the panel's own capture keydown owns the keyboard */ },
-    click() { /* the panel is a fixed opaque div; pointers never get here */ },
-    wheel() { /* nothing here scrolls */ },
-    hover() { /* the panel has its own :hover, and no canvas to hit-test */ },
-    tick() { /* nothing on this screen moves on a clock */ },
-    draw() { /* DOM, not canvas */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
   };
 
@@ -60,11 +56,9 @@ function enhancedMerchantServiceOverlay(hooks) {
         title: 'Merchant',
         buttons: [
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },
-          // AUDIT IT1 W1: a registered service's own name (GetServiceLabelText's custom arm), as the classic window
-          // draws it - Immersive Travel's driver said "Sell" here, the default skin's only road to a carriage
           { label: hooks.label ?? merchantServiceLabel(hooks.service), onClick: () => { close(); hooks.onService?.(); } },
-          ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),   // APPEARANCES: the Wardrobe, at a tailor's and the smiths'
-          ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),   // PORTAL1: the Portal Stone, for shards
+          ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),
+          ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),
           { label: 'Exit', onClick: close },
         ],
         onExit: close,

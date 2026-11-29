@@ -1,21 +1,4 @@
-// PADHD1 (2026-09-25): THE HIGH-DEFINITION PAD GLYPHS - Enhanced Plus only.
-//
-// ui/padGlyphs.js draws every button as an 11x11 bitmap, which is the right
-// answer for the plain Enhanced skin's pixel language and the wrong one for
-// Plus: blown up to a 20-28px prompt or a crossbar badge it reads as mush
-// (the report: "the controller buttons shown are not high quality"). These are
-// VECTORS - circles, pills, stroked letters - so they are sharp at any size and
-// any device pixel ratio, and they are still OUR drawings (no licensed glyph
-// font, no vendor artwork): a dark stone body, a brass rim, and the face
-// buttons' letter in the colour every player already reads for it.
-//
-// Same seam as padGlyphs.js: pure strings, no DOM, cacheable, testable in node.
-// `hdGlyphSvg(family, code, { size })` answers a data URL or null; the codes are
-// the Unity names the poller speaks (JoystickButton0..9, the six axis keys) plus
-// a handful of PROMPT-ONLY pseudo codes for things that are not one button
-// ('StickL', 'StickR', 'Dpad', 'Bumpers', 'Triggers').
-
-/** A tiny stroke font on a 6 x 10 box - only the characters the prompts use. */
+import { t } from './textManager.js';
 const STROKES = Object.freeze({
   A: 'M0 10 L3 0 L6 10 M1.1 6.6 H4.9',
   B: 'M0 0 V10 H3.6 Q6 10 6 7.5 Q6 5 3.4 5 H0 M0 5 H3.1 Q5.5 5 5.5 2.5 Q5.5 0 3.1 0 H0',
@@ -30,7 +13,6 @@ const STROKES = Object.freeze({
   3: 'M0 1 Q1 0 3 0 Q6 0 6 2.5 Q6 5 3 5 Q6 5 6 7.5 Q6 10 3 10 Q1 10 0 9',
 });
 
-/** The letters of `word` centred on (cx, cy), `h` tall, as one stroked path. */
 function lettering(word, cx, cy, h, color, sw) {
   const s = h / 10;
   const adv = 6 * s, gap = 2.4 * s;
@@ -55,9 +37,8 @@ function lettering(word, cx, cy, h, color, sw) {
   return `<path d="${d.trim()}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-// ── the palette ────────────────────────────────────────────────────
 const BONE = '#ece3c8';
-const RIM = '#b08a4a';        // brass
+const RIM = '#b08a4a';
 const RIM_LO = '#5c4526';
 const FACE_XBOX = Object.freeze({ A: '#7ad05a', B: '#f0604a', X: '#56a2f0', Y: '#f4cf48' });
 const FACE_PS = Object.freeze({ cross: '#8fb8f4', circle: '#f07a7a', square: '#ee9ad8', triangle: '#62d6ae' });
@@ -108,7 +89,6 @@ const VIEW_MARK = `<rect x="10" y="11" width="8" height="6" rx="1" fill="none" s
 const MENU_MARK = `<path d="M10.5 12 H21.5 M10.5 15.4 H21.5 M10.5 18.8 H21.5" stroke="${BONE}" stroke-width="1.8" stroke-linecap="round"/>`;
 const SHARE_MARK = `<path d="M16 10.4 V17 M13.4 12.6 L16 10 L18.6 12.6 M11 15 V20 H21 V15" fill="none" stroke="${BONE}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-/** The body of every glyph, per family, on a 32 x 32 viewBox. */
 const BODIES = Object.freeze({
   xbox: Object.freeze({
     JoystickButton0: () => faceXbox('A'),
@@ -149,10 +129,8 @@ const SHARED = Object.freeze({
   StickR: () => stick('R'),
 });
 
-/** Every code this module can draw. */
 export const HD_GLYPH_CODES = Object.freeze([...Object.keys(BODIES.xbox), ...Object.keys(SHARED)]);
 
-/** The glyph's SVG markup (not a URL), or null. */
 export function hdGlyphMarkup(family, code, { size = 24 } = {}) {
   const fam = family === 'ps' ? 'ps' : 'xbox';
   const body = BODIES[fam][code] ?? SHARED[code];
@@ -161,7 +139,6 @@ export function hdGlyphMarkup(family, code, { size = 24 } = {}) {
 }
 
 const _cache = new Map();
-/** The glyph as a data URL, cached per family, code and size - or null for a code it does not draw. */
 export function hdGlyphSvg(family, code, { size = 24 } = {}) {
   const key = `${family === 'ps' ? 'ps' : 'xbox'}|${code}|${size}`;
   if (_cache.has(key)) return _cache.get(key);
@@ -171,20 +148,18 @@ export function hdGlyphSvg(family, code, { size = 24 } = {}) {
   return url;
 }
 
-/** A short name for a code, for alt text and titles. */
 export function hdGlyphName(family, code) {
   const ps = family === 'ps';
   const names = {
-    JoystickButton0: ps ? 'Cross' : 'A', JoystickButton1: ps ? 'Circle' : 'B', JoystickButton2: ps ? 'Square' : 'X',
-    JoystickButton3: ps ? 'Triangle' : 'Y', JoystickButton4: ps ? 'L1' : 'LB', JoystickButton5: ps ? 'R1' : 'RB',
-    JoystickButton6: ps ? 'Create' : 'View', JoystickButton7: ps ? 'Options' : 'Menu',
-    JoystickButton8: ps ? 'L3' : 'Left stick click', JoystickButton9: ps ? 'R3' : 'Right stick click',
+    JoystickButton0: ps ? t('pad.cross', 'Cross') : 'A', JoystickButton1: ps ? t('pad.circle', 'Circle') : 'B', JoystickButton2: ps ? t('pad.square', 'Square') : 'X',
+    JoystickButton3: ps ? t('pad.triangle', 'Triangle') : 'Y', JoystickButton4: ps ? 'L1' : 'LB', JoystickButton5: ps ? 'R1' : 'RB',
+    JoystickButton6: ps ? t('pad.create', 'Create') : t('pad.view', 'View'), JoystickButton7: ps ? t('pad.options', 'Options') : t('pad.menu', 'Menu'),
+    JoystickButton8: ps ? 'L3' : t('pad.leftStickClick', 'Left stick click'), JoystickButton9: ps ? 'R3' : t('pad.rightStickClick', 'Right stick click'),
     JoystickAxis9Button0: ps ? 'L2' : 'LT', JoystickAxis10Button0: ps ? 'R2' : 'RT',
-    JoystickAxis7Button0: 'D-pad up', JoystickAxis7Button1: 'D-pad down', JoystickAxis6Button1: 'D-pad left', JoystickAxis6Button0: 'D-pad right',
-    Dpad: 'D-pad', StickL: 'Left stick', StickR: 'Right stick',
+    JoystickAxis7Button0: t('pad.dpadUp', 'D-pad up'), JoystickAxis7Button1: t('pad.dpadDown', 'D-pad down'), JoystickAxis6Button1: t('pad.dpadLeft', 'D-pad left'), JoystickAxis6Button0: t('pad.dpadRight', 'D-pad right'),
+    Dpad: 'D-pad', StickL: t('pad.leftStick', 'Left stick'), StickR: t('pad.rightStick', 'Right stick'),
   };
   return names[code] ?? String(code ?? '');
 }
 
-/** Test seam. */
 export function _clearHdGlyphCache() { _cache.clear(); }

@@ -1,67 +1,26 @@
 // @ts-check
-// CARDS8 (2026-10-08, bible/11-Multiplayer/Tavern-Cards.md sections 6.2 and 8; Mac: "Iliac Hand as proposed"): THE
-// CATALOG OF ILIAC HAND - the first set of cards, pure data, one home for the rules engine (`net/iliac/iliacHand.js`, which
-// reads every card through `cardById`), the face painter (each card names one of CARD_EMBLEMS, the pictures it draws)
-// and the binder and deckbuilder windows. It imports nothing, so the relay's bundle can carry it beside the engine.
-//
-// DRAWN FROM DAGGERFALL ITSELF (6.2): its creatures, its guilds and temples, its knightly orders, the Daedric Princes
-// and the artifacts they give. Every card names the thing it pictures, and its power and text follow from what that
-// thing is in the game - the rat costs one and stands one, a Lich outranks an Orc, the Ancient Lich outranks the Lich,
-// a Prince rules the board. The curve the plain units sit on (MEASURE, CARDS10's patrons play it): cost 1 stands 1-2,
-// 2 stands 2-3, 3 stands 3-5, 4 stands 4-6, 5 stands 5-7, 6 stands 7-10; a card's text costs it power.
-//
-// A CARD: `{id, name, kind, cost, power, tier, tags, fx, emblem}`. `kind` 'unit', 'spell', 'prince' or 'location';
-// `power` 0 for a spell or a holding; `tier` one of ILIAC_TIERS (a Prince legendary or higher, an artifact the artifact
-// tier); `fx` the effect records in the engine's language (iliacHand.js's header). ILIAC_CARDS are the cards a deck
-// holds; ILIAC_LOCATIONS the holdings the game lays between the players (`cardById` finds either). A summoned or
-// transformed-into card (`fx.card`) is a unit of ILIAC_CARDS - the token is that card, drawn as it.
-//
-// A CARD'S WORDS ARE THE DISPLAY'S (KG-SET, 2026-10-13): its rules and its flavor are said in the player's language by
-// `systems/iliac/iliacCardWords.js` (cardRules, cardFlavor), never written here - the relay shows no word, and L10N4's ratchet
-// holds this file's English from growing. A card's rules there are EXACTLY what `fxText(fx, kind)` says of its effects
-// (test/systems/loot/cards8_catalog.test.js), so a card's words are still its rules. Its `name` stays here: Daggerfall's own, the
-// canonical name fxText's summons say.
-//
-// THE ART IS OURS (6.2): an emblem is a picture the painter draws in code, never an ARENA2 sprite or a render of one
-// (Port-Doctrine, "A RENDER OF GAME DATA IS GAME DATA").
-//
-// Not a DFU member: Daggerfall Unity has no card games. Ledger A row (TAVERN CARDS).
+// Equal to RARITY_ORDER in items/lootRarity.js, which this file does not import.
+export const ILIAC_TIERS = Object.freeze(['common', 'magic', 'rare', 'legendary', 'aetheric', 'artifact', 'gilded']);
 
-/** The tiers, lowest first - the loot's (`systems/loot/lootRarity.js` RARITY_ORDER, equal by pin: that module reads the
- *  player's prefs, and the relay's bundle carries neither). */
-export const ILIAC_TIERS = Object.freeze(['common', 'magic', 'rare', 'legendary', 'aetheric', 'artifact', 'gilded']);   // the loot's ladder whole (lootRarity.js RARITY_ORDER) - GILDED1's rung joined at the merge of main; no card of the first set wears it
-
-/** The words a card's tags are drawn from - what an effect's `tag` filter can name. */
 export const ILIAC_TAGS = Object.freeze([
   'beast', 'undead', 'vampire', 'were', 'daedra', 'atronach', 'dragon', 'giant', 'centaur', 'fey', 'sea',
   'orc', 'human', 'guild', 'temple', 'knight', 'noble', 'mage', 'thief', 'assassin', 'priest', 'warrior', 'prince',
   'artifact', 'city', 'fortress', 'dungeon',
 ]);
 
-/** The pictures the face painter draws - each card names one. */
 export const CARD_EMBLEMS = Object.freeze([
   'beast', 'undead', 'ghost', 'vampire', 'lich', 'were', 'orc', 'giant', 'centaur', 'harpy', 'nymph', 'dreugh',
   'daedra', 'atronach', 'dragon', 'knight', 'mage', 'thief', 'assassin', 'priest', 'warrior', 'noble', 'prince',
   'artifact', 'fire', 'frost', 'shock', 'heal', 'shadow', 'city', 'desert', 'fortress', 'dungeon', 'sea',
-  // AUDIT CARDS-5 B: a picture of its own for each artifact, a Prince without one, and the creatures and spells the first
-  // set drew with a neighbour's (render/iliacCardFaces.js EMBLEM_KEYS - the beetle went, the scorpion its own and no card an insect)
   'razor', 'staff', 'book', 'claymore', 'rose', 'daedric', 'scorpion', 'bat', 'boar', 'tree', 'gargoyle', 'banish', 'recall', 'sun',
-  // CARDS9: the bosses' own - the Burning Gate, the Old Coil, the Brass Remnant's turning gear
   'gate', 'serpent', 'gear',
-  // KG-SET: the nine The King's Gambit's roster brought into the set - the bear, the great cat, the spider, the fish, the
-  // wrapped dead, the bow (the Archer's and the Ranger's)
   'bear', 'cat', 'spider', 'fish', 'mummy', 'bow',
-  // WITCH1 (2026-10-20, bible/06-Systems/Witches-Festival.md): the Witches' Festival's - the Wyrd's cauldron, a tallow
-  // candle
   'witch', 'candle',
 ]);
 
-/** A card, frozen to its effect records. */
 const deepFreeze = (c) => Object.freeze({ ...c, tags: Object.freeze(c.tags.slice()), fx: Object.freeze(c.fx.map((f) => Object.freeze({ ...f, ...(f.cost ? { cost: Object.freeze(f.cost.slice()) } : {}) }))) });
 
-/** THE FIRST SET: what a deck holds. */
 export const ILIAC_CARDS = Object.freeze([
-  // ── the beasts of the Bay ──
   { id: 'rat', name: 'Rat', kind: 'unit', cost: 1, power: 1, tier: 'common', tags: ['beast'], emblem: 'beast',
     fx: [{ on: 'reveal', do: 'summon', card: 'rat' }] },
   { id: 'giant-bat', name: 'Giant Bat', kind: 'unit', cost: 1, power: 2, tier: 'common', tags: ['beast'], emblem: 'bat',
@@ -90,8 +49,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', n: 2 }] },
   { id: 'giant', name: 'Giant', kind: 'unit', cost: 6, power: 10, tier: 'rare', tags: ['giant'], emblem: 'giant',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.all', n: 1 }] },
-  // KG-SET (2026-10-13, bible/11-Multiplayer/Kings-Gambit.md section 10.3): the King's Gambit's roster whole - every
-  // textured creature of the game wears a card, and its foe drops it (systems/card/cardSources.js FOE_CARDS)
   { id: 'grizzly-bear', name: 'Grizzly Bear', kind: 'unit', cost: 3, power: 5, tier: 'common', tags: ['beast'], emblem: 'bear',
     fx: [{ on: 'end', do: 'weaken', to: 'self', n: 1 }] },
   { id: 'sabretooth-tiger', name: 'Sabretooth Tiger', kind: 'unit', cost: 3, power: 4, tier: 'common', tags: ['beast'], emblem: 'cat',
@@ -100,7 +57,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'ongoing', do: 'weaken', to: 'here.theirs', cost: [1, 2], n: 1 }] },
   { id: 'slaughterfish', name: 'Slaughterfish', kind: 'unit', cost: 1, power: 3, tier: 'common', tags: ['beast', 'sea'], emblem: 'fish',
     fx: [{ on: 'end', do: 'weaken', to: 'self', n: 1 }] },
-  // ── the dead that walk ──
   { id: 'skeletal-warrior', name: 'Skeletal Warrior', kind: 'unit', cost: 2, power: 2, tier: 'common', tags: ['undead'], emblem: 'undead',
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', tag: 'undead', n: 1 }] },
   { id: 'zombie', name: 'Zombie', kind: 'unit', cost: 2, power: 4, tier: 'common', tags: ['undead'], emblem: 'undead',
@@ -117,9 +73,8 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', tag: 'undead', n: 1 }] },
   { id: 'ancient-lich', name: 'Ancient Lich', kind: 'unit', cost: 6, power: 8, tier: 'legendary', tags: ['undead', 'mage'], emblem: 'lich',
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', pick: 'weakest' }, { on: 'ongoing', do: 'buff', to: 'all.mine', tag: 'undead', n: 1 }] },
-  { id: 'mummy', name: 'Mummy', kind: 'unit', cost: 4, power: 4, tier: 'magic', tags: ['undead'], emblem: 'mummy',   // KG-SET
+  { id: 'mummy', name: 'Mummy', kind: 'unit', cost: 4, power: 4, tier: 'magic', tags: ['undead'], emblem: 'mummy',
     fx: [{ on: 'end', do: 'buff', to: 'here.mine', pick: 'weakest', tag: 'undead', n: 1 }] },
-  // ── the daedra and their atronachs ──
   { id: 'imp', name: 'Imp', kind: 'unit', cost: 1, power: 1, tier: 'common', tags: [], emblem: 'daedra',
     fx: [{ on: 'reveal', do: 'magicka', n: 1 }] },
   { id: 'daedra-seducer', name: 'Daedra Seducer', kind: 'unit', cost: 3, power: 3, tier: 'magic', tags: ['daedra'], emblem: 'daedra',
@@ -136,11 +91,10 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', tag: 'atronach', n: 1 }] },
   { id: 'iron-atronach', name: 'Iron Atronach', kind: 'unit', cost: 5, power: 7, tier: 'rare', tags: ['atronach'], emblem: 'atronach',
     fx: [{ on: 'ongoing', do: 'buff', to: 'all.mine', tag: 'atronach', n: 1 }] },
-  { id: 'frost-daedra', name: 'Frost Daedra', kind: 'unit', cost: 5, power: 6, tier: 'rare', tags: ['daedra'], emblem: 'frost',   // KG-SET
+  { id: 'frost-daedra', name: 'Frost Daedra', kind: 'unit', cost: 5, power: 6, tier: 'rare', tags: ['daedra'], emblem: 'frost',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', n: 1 }] },
-  { id: 'fire-daedra', name: 'Fire Daedra', kind: 'unit', cost: 5, power: 6, tier: 'rare', tags: ['daedra'], emblem: 'fire',   // KG-SET
+  { id: 'fire-daedra', name: 'Fire Daedra', kind: 'unit', cost: 5, power: 6, tier: 'rare', tags: ['daedra'], emblem: 'fire',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'strongest', n: 2 }] },
-  // ── the orcs of Orsinium ──
   { id: 'orc', name: 'Orc', kind: 'unit', cost: 2, power: 2, tier: 'common', tags: ['orc'], emblem: 'orc',
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', tag: 'orc', n: 1 }] },
   { id: 'orc-sergeant', name: 'Orc Sergeant', kind: 'unit', cost: 3, power: 4, tier: 'common', tags: ['orc', 'warrior'], emblem: 'orc',
@@ -149,7 +103,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'weakest', n: 2 }] },
   { id: 'orc-warlord', name: 'Orc Warlord', kind: 'unit', cost: 5, power: 7, tier: 'rare', tags: ['orc', 'warrior'], emblem: 'orc',
     fx: [{ on: 'ongoing', do: 'buff', to: 'all.mine', tag: 'orc', n: 1 }] },
-  // ── the guilds ──
   { id: 'mages-guild-apprentice', name: 'Mages Guild Apprentice', kind: 'unit', cost: 1, power: 1, tier: 'common', tags: ['human', 'guild', 'mage'], emblem: 'mage',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'weakest', n: 1 }] },
   { id: 'mages-guild-battlemage', name: 'Mages Guild Battlemage', kind: 'unit', cost: 3, power: 3, tier: 'magic', tags: ['human', 'guild', 'mage'], emblem: 'shock',
@@ -168,7 +121,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', pick: 'weakest' }] },
   { id: 'nightblade', name: 'Nightblade', kind: 'unit', cost: 2, power: 2, tier: 'magic', tags: ['human', 'assassin'], emblem: 'shadow',
     fx: [{ on: 'end', do: 'weaken', to: 'here.theirs', pick: 'weakest', n: 1 }] },
-  // ── the temples of the Divines ──
   { id: 'priest-of-arkay', name: 'Priest of Arkay', kind: 'unit', cost: 2, power: 2, tier: 'common', tags: ['human', 'temple', 'priest'], emblem: 'priest',
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', tag: 'undead', pick: 'weakest' }] },
   { id: 'priest-of-stendarr', name: 'Priest of Stendarr', kind: 'unit', cost: 3, power: 3, tier: 'common', tags: ['human', 'temple', 'priest'], emblem: 'heal',
@@ -185,7 +137,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'magicka', n: 2 }] },
   { id: 'priest-of-akatosh', name: 'Priest of Akatosh', kind: 'unit', cost: 4, power: 4, tier: 'magic', tags: ['human', 'temple', 'priest'], emblem: 'priest',
     fx: [{ on: 'end', do: 'buff', to: 'here.mine', pick: 'weakest', n: 1 }] },
-  // ── the knightly orders ──
   { id: 'knight-of-the-dragon', name: 'Knight of the Dragon', kind: 'unit', cost: 3, power: 3, tier: 'magic', tags: ['human', 'knight'], emblem: 'knight',
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', tag: 'knight', n: 1 }] },
   { id: 'knight-of-the-wheel', name: 'Knight of the Wheel', kind: 'unit', cost: 2, power: 2, tier: 'common', tags: ['human', 'knight'], emblem: 'knight',
@@ -198,12 +149,10 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'strongest', n: 2 }] },
   { id: 'king-gothryd', name: 'King Gothryd', kind: 'unit', cost: 5, power: 6, tier: 'legendary', tags: ['human', 'noble', 'knight'], emblem: 'noble',
     fx: [{ on: 'ongoing', do: 'buff', to: 'all.mine', tag: 'knight', n: 1 }] },
-  // ── the callings (KG-SET): the Bay's archers and rangers, two of the classes its foes are drawn from ──
   { id: 'archer', name: 'Archer', kind: 'unit', cost: 2, power: 2, tier: 'common', tags: ['human', 'warrior'], emblem: 'bow',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'weakest', n: 1 }] },
   { id: 'ranger', name: 'Ranger', kind: 'unit', cost: 3, power: 3, tier: 'magic', tags: ['human', 'warrior'], emblem: 'bow',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'strongest', tag: 'beast', n: 2 }] },
-  // ── spells ──
   { id: 'frostbite', name: 'Frostbite', kind: 'spell', cost: 1, power: 0, tier: 'common', tags: [], emblem: 'frost',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'weakest', n: 2 }] },
   { id: 'shock', name: 'Shock', kind: 'spell', cost: 2, power: 0, tier: 'common', tags: [], emblem: 'shock',
@@ -220,7 +169,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', tag: 'daedra', pick: 'weakest' }] },
   { id: 'animate-dead', name: 'Animate Dead', kind: 'spell', cost: 2, power: 0, tier: 'magic', tags: [], emblem: 'undead',
     fx: [{ on: 'reveal', do: 'summon', card: 'zombie' }] },
-  // ── the artifacts ──
   { id: 'mehrunes-razor', name: 'Mehrunes\' Razor', kind: 'spell', cost: 4, power: 0, tier: 'artifact', tags: ['artifact'], emblem: 'razor',
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', pick: 'strongest' }] },
   { id: 'wabbajack', name: 'Wabbajack', kind: 'spell', cost: 3, power: 0, tier: 'artifact', tags: ['artifact'], emblem: 'staff',
@@ -233,7 +181,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'buff', to: 'here.mine', pick: 'strongest', n: 4 }] },
   { id: 'sanguine-rose', name: 'Sanguine Rose', kind: 'spell', cost: 4, power: 0, tier: 'artifact', tags: ['artifact'], emblem: 'rose',
     fx: [{ on: 'reveal', do: 'summon', card: 'daedroth' }] },
-  // ── the Daedric Princes ──
   { id: 'mehrunes-dagon', name: 'Mehrunes Dagon', kind: 'prince', cost: 6, power: 6, tier: 'aetheric', tags: ['daedra', 'prince'], emblem: 'daedric',
     fx: [{ on: 'ongoing', do: 'weaken', to: 'all.theirs', n: 1 }] },
   { id: 'molag-bal', name: 'Molag Bal', kind: 'prince', cost: 6, power: 5, tier: 'aetheric', tags: ['daedra', 'prince'], emblem: 'daedric',
@@ -256,18 +203,12 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'ongoing', do: 'buff', to: 'all.mine', tag: 'orc', n: 2 }] },
   { id: 'meridia', name: 'Meridia', kind: 'prince', cost: 5, power: 5, tier: 'legendary', tags: ['daedra', 'prince'], emblem: 'daedric',
     fx: [{ on: 'ongoing', do: 'weaken', to: 'all.theirs', tag: 'undead', n: 2 }] },
-  // ── the bosses' own (CARDS9, section 32: "the Oblivion Gate's boss and the Sea Serpent can drop their own, at the
-  //    aetheric tier" - and the Abyss Dungeon's, Mac: "Dont forget about a card needing to come from the abyss dungeon
-  //    also"). Found only in their spoils (systems/card/cardSources.js BOSS_CARDS): no pack, no regular, no foe deals them. ──
   { id: 'valkynaz-ruhn', name: 'Valkynaz Ruhn', kind: 'unit', cost: 6, power: 8, tier: 'aetheric', tags: ['daedra'], emblem: 'gate',
     fx: [{ on: 'reveal', do: 'destroy', to: 'here.theirs', pick: 'weakest' }] },
   { id: 'sethrakul', name: 'Sethrakul', kind: 'unit', cost: 6, power: 9, tier: 'aetheric', tags: ['sea', 'beast'], emblem: 'serpent',
     fx: [{ on: 'end', do: 'weaken', to: 'here.theirs', n: 1 }] },
   { id: 'brass-remnant', name: 'Brass Remnant', kind: 'unit', cost: 6, power: 7, tier: 'aetheric', tags: [], emblem: 'gear',
     fx: [{ on: 'end', do: 'buff', to: 'self', n: 1 }] },
-  // ── EG-E (2026-10-12, bible/11-Multiplayer/Elite-Gates.md section 19: "the lord's card: bossCardRoll(bossKey, rolls),
-  //    each lord its own key in BOSS_CARDS"): THE BATTLESPIRE'S LORDS, each its own card at the aetheric tier, found
-  //    only in its Redoubt's spoils (systems/eliteGates/egSpoils.js) - the Galleries', the Cairn's, the Shade's and the Wellhead's. ──
   { id: 'eg-grath', name: 'Grath, the Hound', kind: 'unit', cost: 5, power: 7, tier: 'aetheric', tags: ['daedra', 'beast'], emblem: 'beast',
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', pick: 'strongest', n: 3 }] },
   { id: 'eg-spellmaster', name: 'The Last Spellmaster', kind: 'unit', cost: 5, power: 6, tier: 'aetheric', tags: ['undead', 'mage'], emblem: 'mage',
@@ -294,10 +235,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'weaken', to: 'here.theirs', n: 1 }] },
   { id: 'eg-garoth', name: 'Valkynaz Garoth', kind: 'unit', cost: 6, power: 9, tier: 'aetheric', tags: ['daedra'], emblem: 'fire',
     fx: [{ on: 'ongoing', do: 'buff', to: 'here.mine', n: 1 }] },
-  // ── WITCH1 (2026-10-20, bible/06-Systems/Witches-Festival.md; the owner: "new cards"): THE WITCHES' FESTIVAL'S - "Demonologists,
-  //    conjurors, lamias, warlocks, and thaumaturgists meet in the wilderness" (TEXT.RSC 8392), and "the dead do walk
-  //    tonight" (8387); King Lysandus' spectre "began its haunting on the Day of the Dead" (8367). Sold by the Wyrd Sisters
-  //    alone (net/festivalLaw.js FESTIVAL_CARD_IDS): no pack, no regular, no foe deals them (systems/card/cardSources.js). ──
   { id: 'warlock', name: 'Warlock', kind: 'unit', cost: 2, power: 2, tier: 'magic', tags: ['mage'], emblem: 'witch',
     fx: [{ on: 'reveal', do: 'magicka', n: 1 }] },
   { id: 'thaumaturge', name: 'Thaumaturge', kind: 'unit', cost: 3, power: 3, tier: 'magic', tags: ['mage'], emblem: 'mage',
@@ -312,7 +249,6 @@ export const ILIAC_CARDS = Object.freeze([
     fx: [{ on: 'reveal', do: 'weaken', to: 'all.theirs', n: 1 }] },
 ].map(deepFreeze));
 
-/** THE HOLDINGS: the places of the Iliac Bay the game lays between the players, each bending its own ground. */
 export const ILIAC_LOCATIONS = Object.freeze([
   { id: 'daggerfall', name: 'Daggerfall', kind: 'location', cost: 0, power: 0, tier: 'common', tags: ['city'], emblem: 'city',
     fx: [{ on: 'ongoing', do: 'buff', to: 'here', tag: 'knight', n: 2 }] },
@@ -340,11 +276,9 @@ export const ILIAC_LOCATIONS = Object.freeze([
 
 const BY_ID = new Map([...ILIAC_CARDS, ...ILIAC_LOCATIONS].map((c) => [c.id, c]));
 
-/** The card (or holding) an id names, or null. @param {string} id */
+/** @param {string} id */
 export const cardById = (id) => BY_ID.get(id) ?? null;
 
-/** THE STARTER DECK (6.3: it comes with the first binder, so a new player sits down at once) - Daggerfall's levy,
- *  knights and temples with the beasts of the road, common and magic only. */
 export const STARTER_DECK = Object.freeze([
   'rat', 'rat', 'giant-bat', 'giant-bat', 'mages-guild-apprentice', 'mages-guild-apprentice', 'thieves-guild-filcher',
   'frostbite', 'heal',

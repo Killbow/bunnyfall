@@ -1,22 +1,8 @@
 // @ts-check
-// BUNNYFALL WHISPER (Phase 4, the chat): PRIVATE LINES - a line to one player by name, said on the hub link
-// (net/wire.js CHAT_LINE_CHANNELS 'whisper'; server/src/index.js _whisperLine routes it to that player and the sender).
-//
-//   /w /whisper /tell /msg <name> <text>   to a player - the start of a name is enough when only one player online
-//                                          has a name that starts so; "quotes" around a full name with a space in it
-//   /reply /re <text>                      to whoever last whispered you (or you last whispered)
-//   a plain line typed on the Whispers tab  the same as /reply
-//
-// The Whispers tab (net/chat.js) joins the bar with the first private line sent or heard. A line I sent is drawn
-// "To <name>"; a name nobody online wears comes back as a note. Blocked players are dropped by the log, as anywhere.
-// The world host wires this in two places: its onSend asks `onSend` first, and the hub link's lines with ch 'whisper'
-// go to `heard`.
-
-/** The whisper commands, and the reply's. */
+// Private lines: /w, /whisper, /tell, or /msg <name> <text>, and /reply or /re <text>.
 export const WHISPER_NAMES = Object.freeze(['w', 'whisper', 'tell', 'msg']);
 export const REPLY_NAMES = Object.freeze(['reply', 're']);
 
-/** A typed line read as a private line: `{ to, text }`, `{ reply: text }`, `{ error }`, or null for any other line. Pure. */
 export function parseWhisper(line) {
   const m = /^\/([A-Za-z]+)(?:\s+([\s\S]*))?$/.exec(String(line ?? '').trim());
   if (!m) return null;
@@ -31,11 +17,9 @@ export function parseWhisper(line) {
   return { to, text };
 }
 
-/**
- * @param {{ log: () => any, link: () => any }} deps  the chat log, and the hub's session (the social link)
- */
+/** @param {{ log: () => any, link: () => any }} deps */
 export function createWhisperHost({ log, link }) {
-  let partner = '';   // the name last whispered with, either way
+  let partner = '';
   const note = (tabId, text) => log()?.push(tabId, { text, system: true });
   const show = () => { log()?.setShown?.('whisper', true); };
   const send = (to, text, from) => {
@@ -48,7 +32,6 @@ export function createWhisperHost({ log, link }) {
   };
 
   return {
-    /** A typed line: true/false/'read' when it was a private line (the host returns it as is), undefined otherwise. */
     onSend(tabId, text) {
       const w = parseWhisper(text);
       if (w && 'error' in w) { note(tabId, w.error); return false; }
@@ -59,7 +42,6 @@ export function createWhisperHost({ log, link }) {
       }
       return undefined;
     },
-    /** A line the hub said with ch 'whisper': to the Whispers tab. Always true (the line is taken). */
     heard(line) {
       show();
       if (line.miss) { note('whisper', line.miss === 'many' ? `More than one player online is called "${line.to}". Type more of the name.` : `Nobody online is called "${line.to}".`); return true; }

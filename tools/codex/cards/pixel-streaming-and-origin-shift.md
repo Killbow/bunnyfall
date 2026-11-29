@@ -12,6 +12,7 @@ files:
   - src/formats/woodsFile.js
   - src/characters/corpseMarker.js
   - src/characters/enemyMotor.js
+  - src/scenes/frame/streamFrame.js
 dfu:
   - Assets/Scripts/Terrain/StreamingWorld.cs
   - Assets/Scripts/Utility/FloatingOrigin.cs
@@ -29,6 +30,8 @@ traps:
   - Missing any world-space system (camera, interpolation endpoints, colliders, billboards, grass, arrows, or ships) during origin recenter strands it `819.2` units away.
   - "`standFlatGroups` measures the pixel's solid props before placing any tree, because groups are met in flat order and a fountain listed after a tree beside it would otherwise be missed by the trunk fit."
   - "Nothing may be awaited between the deep-water result and `built.set`; the World of Daggerfall carry is adopted at that point so a sweep during the build cannot leave a stale roll in the new world."
+  - "A teleport that re-initializes the streamer sets the arrival season with `refreshSeason` before the destination builds and bumps `doorGeneration`, because `state.init` re-anchors the origin without returning an offset."
+  - "In `src/scenes/frame/streamFrame.js`, `harbourBook`, `naval`, and `quays` shift before `csaSyncColliders` updates the boat colliders from the shifted positions, and `wasMapPixel` is copied before `state.update` changes `state.current`."
 tags:
   - streaming
   - floating-origin

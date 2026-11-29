@@ -24,6 +24,7 @@ invariants:
 traps:
   - "Door buttons are .td-door.door-<id> inside .td-menu, not .doorbtn inside .px-menu: focusDoor reads both; probes that select .doorbtn on the boot door must use .td-door."
   - "background: url(var(--x)) is invalid CSS; the wood is set as a whole url(...) custom property."
+  - "Door buttons ignore a click with detail above 1, because the first click of a double click can redraw a different door under the pointer and the second click would press it."
 dfu: []
 tags:
   - menu

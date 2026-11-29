@@ -55,6 +55,7 @@ invariants:
   - "The client saves each open as `{ rq, s, at }` under `eg.opens` before sending `/v1/eg/open`. A lost answer is retried with the same request id (`again`), so the service never stakes a second key."
   - "A stake under `eg.stakes` with no call after `EG_VOID_WAIT_MS` gets its `void` sent to the hub at most once per `EG_VOID_ASK_MS`, never while its open is in flight. Stakes older than `EG_VOID_MAX_S` are dropped because the room refuses older voids."
   - "Only the striking client asks `/v1/eg/find`: the owner for kills it struck, through the death handler, and a joiner through `egFindStruck`; a room body's raise never asks."
+  - "The account service derives the spoils seed with `egSpoilsSeed(c, nonce)`, where `nonce` is its own draw at the claim, so a repeated claim gives the same seed only when it passes the same nonce. The client roll reads that seed from the claim answer (`egSpoilsSeedOf`) and falls back to the receipt's `c`."
 traps:
   - "`eg_keys`, `eg_key_miss`, `eg_live_b`, `eg_live_until`, `eg_mercy`, `eg_pity`, `eg_valk_wk`, `eg_annals`, `eg_honours`, and `eg_first` are columns on `players` (`0124_elite_breach.sql`), not separate tables."
   - "A lapsed stake never refunds its Weir Key; first-breach mercy (`players.eg_mercy`) refunds at most once per account."

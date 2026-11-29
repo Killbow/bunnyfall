@@ -1,20 +1,5 @@
-// BUNNYFALL CHAT-REWORK (2026-11-20, the owner: "its full of buttons when you click somebody"): THE PLAYER MENU - one
-// small popover under a name, for a chat line's speaker and a roster row alike, in place of the stack of full-width
-// buttons that used to open inside the line or the row.
-//
-// The rows are the host's, as before (`{ label, enabled, why, title, run, menu, group }` - net/social.js, the chat
-// safety host): this file only lays them out. Rows with no `group` come first, in the order given (Whisper, Add friend,
-// Invite to party, Follow, ...). Rows that share a `group` are folded behind ONE entry that opens them as a second
-// level ('staff' - the staff tools, which only staff are ever handed; 'report' - the report reasons). A row with its
-// own `menu` (a mute's lengths, a ban's and its confirm) opens that level too, and every second level has a Back row.
-// A refused act stays a row, greyed, with its reason under the label (AUDIT SOC C11: a finger cannot hover a title).
-//
-// The popover is position: fixed, a child of the chat's own root (or of the popped-out chat window's wrapper,
-// ui/chatPopout.js), never of the box: the box's backdrop-filter would make it the containing block. It closes on a
-// choice, on Escape (the panel asks `close`), on a press anywhere outside it, and when what it hangs under scrolls.
 import { t } from './textManager.js';
 
-/** The words a folded group's entry wears. */
 const GROUP_LABEL = Object.freeze({
   staff: () => t('chat.menu.staff', 'Staff tools'),
   report: () => t('chat.menu.report', 'Report'),
@@ -45,15 +30,15 @@ export const CHAT_MENU_CSS = `
 
 /**
  * @param {object} o
- * @param {(tag: string, cls: string, text?: string|null) => any} o.el  the panel's element builder
- * @param {() => any} o.host  where the popover goes: the chat's root, or the popped-out window's wrapper
+ * @param {(tag: string, cls: string, text?: string|null) => any} o.el
+ * @param {() => any} o.host
  */
 export function createChatMenu({ el, host }) {
-  let node = null;       // the popover while it stands
-  let anchor = null;     // what it hangs under
-  let onShut = null;     // the opener's word that it went
-  let offPress = null;   // the outside-press listener's removal
-  let offScroll = null;  // the scroller's listener's removal
+  let node = null;
+  let anchor = null;
+  let onShut = null;
+  let offPress = null;
+  let offScroll = null;
 
   const close = () => {
     if (!node) return false;
@@ -67,7 +52,6 @@ export function createChatMenu({ el, host }) {
     return true;
   };
 
-  /** Under the anchor, or over it when the view has no room below; kept inside the view's width. */
   const place = () => {
     if (!node || !anchor) return;
     const view = anchor.ownerDocument?.defaultView ?? globalThis;
@@ -82,7 +66,6 @@ export function createChatMenu({ el, host }) {
     node.style.top = `${Math.round(y)}px`;
   };
 
-  /** One button. A press never takes the focus: the caret stays in the chat field, whose keys the panel owns. */
   const item = (cls, label, { why = null, title = null, more = false, disabled = false, run = null } = {}) => {
     const b = el('button', `dfchat-mi${cls ? ` ${cls}` : ''}`);
     b.type = 'button';
@@ -98,7 +81,6 @@ export function createChatMenu({ el, host }) {
     return b;
   };
 
-  /** A level of rows: the head, the rows with no group in their order, then one entry for each group. */
   const fill = (heading, rows, back) => {
     if (!node) return;
     const parts = [];
@@ -121,7 +103,6 @@ export function createChatMenu({ el, host }) {
     place();
   };
 
-  /** A host row as a button: refused with its reason, a door to its own level, or the act (which closes the menu). */
   const rowItem = (a, heading, here) => {
     const label = String(a.label ?? '');
     if (a.enabled === false) return item('', label, { why: a.why ? String(a.why) : null, title: a.why ? String(a.why) : null, disabled: true });
@@ -130,8 +111,6 @@ export function createChatMenu({ el, host }) {
   };
 
   return {
-    /** Open under `at` with `rows` (the host's), headed by `heading` (the player's name). Pressing the same anchor again
-     *  closes it. `onClose` is called once when it goes, whatever closed it. Answers whether it opened. */
     openFor(at, rows, { heading = '', onClose = null } = {}) {
       const same = node && anchor === at;
       close();
@@ -143,15 +122,12 @@ export function createChatMenu({ el, host }) {
       if (heading) node.setAttribute('aria-label', heading);
       anchor = at;
       onShut = onClose;
-      // a press inside the menu is the menu's: the host's mousedown would otherwise draw a weapon (the box's own rule)
       for (const ev of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel', 'contextmenu']) node.addEventListener(ev, (e) => e.stopPropagation?.());
       host().append(node);
       fill(heading, list, null);
-      // a press anywhere else closes it - on the window the anchor is in, in capture, after this press is done
       const view = at.ownerDocument?.defaultView ?? globalThis;
       const press = (e) => { if (!node) return; if (node.contains?.(e.target) || anchor?.contains?.(e.target)) return; close(); };
       view.setTimeout?.(() => { if (!node) return; view.addEventListener?.('pointerdown', press, true); offPress = () => view.removeEventListener?.('pointerdown', press, true); }, 0);
-      // and so does a scroll of what it hangs under (the conversation, the roster): it would float off its name
       const scroller = at.closest?.('.dfchat-list, .dfchat-wholist');
       if (scroller) { const s = () => close(); scroller.addEventListener('scroll', s, { passive: true }); offScroll = () => scroller.removeEventListener('scroll', s); }
       return true;

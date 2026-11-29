@@ -29,6 +29,7 @@ invariants:
 traps:
   - "Do not stamp or persist a `skyMinutes()` reading. Nothing stores the sky."
   - "`trustedWorldMinutes()` returns `NaN` while a shared clock is installed but has not yet heard from the relay."
+  - "Online, `src/scenes/world.js` installs the shared clock with `setSharedClock` before any read of world minutes or the season, or clients disagree on the season."
 dfu:
   - DaggerfallDateTime.RaiseTime
 tags:

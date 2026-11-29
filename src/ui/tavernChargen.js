@@ -1,19 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-27, the owner: "Nyx sit behind a desk and tell the players the steps, tilting camera to the right to
-// choose race, to the left to choose background and then a page gets slid on the desk and with a zoom in we look at the
-// class creation"): THE TAVERN WIZARD, the enhanced character creation's face. Nyx keeps her desk in the magic tavern hall;
-// the camera turns RIGHT to the patrons (homeland, then the one you chose stepping closer: sex, face and your own paperdoll),
-// down to her DESK (how you find your class, then the page: the list, the questions or your own), LEFT to the windows
-// (your history), down to the PAGE again (attributes, skills, reflexes) and to her LEDGER (your name and signature).
-//
-// A VIEW, like the wizard it dresses (ui/enhancedChargen.js): it reads ChargenFlow and speaks back through applyHit and
-// input, so the wizard's laws stay in ui/chargen.js. Two of its stages are TAKEN EARLIER or LATER than the flow walks them,
-// by the view alone: the FACE is picked with the sex (and handed to the flow when it reaches its face screen), and the NAME
-// is written in the ledger (the flow's name screen is passed with a suggested name, and the ledger's name goes in as the
-// summary's own name). `skipHidden` is that hand-off; it walks back through the two screens the same way.
-//
-// The hall is the user's painting (public/art/bunnyfall-tavern) moved by a CSS camera for now; the 3D hall takes its place
-// behind the same stages later.
 import { APP_ROOT } from '../platform/appRoot.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { t } from './textManager.js';
@@ -32,7 +17,6 @@ import { cleanNamePart, fullName } from '../characters/names.js';
 const art = (/** @type {string} */ f) => new URL(`art/${f}`, APP_ROOT).href;
 const HEAD = `'Jacquard 12', ${PIXEL_STACK}`;
 
-/** Where the camera looks for each of the flow's states. */
 const CAMERA = Object.freeze({
   race: 'right', gender: 'close',
   classMethod: 'desk', class: 'page', classQuestions: 'page', customClass: 'page',
@@ -41,7 +25,6 @@ const CAMERA = Object.freeze({
   stats: 'page', skills: 'page', reflexes: 'page',
   summary: 'ledger',
 });
-/** The journey a player reads at the top: five words for fourteen screens. */
 const JOURNEY = Object.freeze([
   { label: () => t('chargen.tavern.stepHome', 'Homeland'), states: ['race', 'gender'] },
   { label: () => t('chargen.tavern.stepClass', 'Class'), states: ['classMethod', 'class', 'classQuestions', 'customClass'] },
@@ -49,7 +32,6 @@ const JOURNEY = Object.freeze([
   { label: () => t('chargen.tavern.stepSheet', 'Sheet'), states: ['stats', 'skills', 'reflexes'] },
   { label: () => t('chargen.tavern.stepSign', 'Signature'), states: ['summary'] },
 ]);
-/** What Nyx says, by state. */
 const NYX = Object.freeze({
   race: () => t('chargen.tavern.nyxRace', "Everyone at my bar came here from somewhere. Point at the one you most resemble, and I'll tell you what their people are known for."),
   raceConfirm: () => t('chargen.tavern.nyxRaceConfirm', "Here's what I know of them. Is that you?"),
@@ -66,24 +48,19 @@ const NYX = Object.freeze({
   summary: () => t('chargen.tavern.nyxSign', 'Read it over. Once you sign, the Bay knows your name.'),
 });
 
-/** The states the view hands to the flow on the player's behalf (see the head). */
 const HIDDEN = Object.freeze(['name', 'face']);
 const ORDER = ['race', 'gender', 'classMethod', 'classQuestions', 'class', 'customClass', 'bioMethod', 'biography', 'name', 'face', 'stats', 'skills', 'reflexes', 'summary', 'done'];
 
-/** The view's own memory across repaints: the early face, the ledger's names and answers, the panel tabs. */
 export function tavernMemory() {
   return { last: 'race', face: 0, faceFor: '', sex: null, lookTab: 'game', first: '', last_: '', leveling: null, legacy: null, account: null, faces: new Map() };
 }
 
-/**
- * THE HAND-OFF. Called before every paint: on a screen the view does not show, answer it for the player - forward with the
- * face picked early (and a suggested name the ledger replaces), or, when the player is walking BACK, keep walking back.
- * @returns {boolean} true when the flow moved and the caller should look again
- */
+/** @returns {boolean} */
 export function skipHidden(flow, mem) {
   const back = ORDER.indexOf(flow.state) < ORDER.indexOf(mem.last);
   if (!HIDDEN.includes(flow.state)) { mem.last = flow.state; return false; }
-  if (back) { flow.input('back'); return true; }   // keep walking back: mem.last stays the later screen until a shown one is reached
+  // Walking back leaves mem.last at the later screen, so each hidden screen on the way still reads as back.
+  if (back) { flow.input('back'); return true; }
   if (flow.state === 'name') {
     if (!flow.name) flow.applyHit({ randomName: true });
     if (!flow.name) flow.input('char:A');
@@ -110,10 +87,9 @@ function ensureStyle(doc) {
 const el = (doc, tag, cls = '', text = null) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const btn = (doc, cls, text, onClick) => { const b = /** @type {HTMLButtonElement} */ (el(doc, 'button', cls, text)); b.type = 'button'; b.onclick = (e) => { if (e?.detail > 1) return; onClick(); }; return b; };
 
-/** The hall, built once per wizard and kept across repaints so the camera can glide between shots. */
 export function tavernBackdrop(doc, { in3d = false } = {}) {
   ensureStyle(doc);
-  const root = el(doc, 'div', `tc-hall${in3d ? ' in3d' : ''}`);   // in3d: Nyx's 3D hall draws the room; the painting and its Nyx stand down, the desk stays
+  const root = el(doc, 'div', `tc-hall${in3d ? ' in3d' : ''}`);
   root.setAttribute('aria-hidden', 'true');
   const img = /** @type {HTMLImageElement} */ (el(doc, 'img', 'tc-bg'));
   img.src = art('bunnyfall-tavern/tavern.webp'); img.alt = ''; img.draggable = false;
@@ -125,7 +101,6 @@ export function tavernBackdrop(doc, { in3d = false } = {}) {
   quill.src = art('bunnyfall-decor/feather.png'); quill.alt = '';
   desk.append(quill);
   root.append(img, el(doc, 'div', 'tc-glow'), nyx, desk, el(doc, 'div', 'tc-wood'), el(doc, 'div', 'tc-shade'));
-  // the svg filter that tears every parchment edge
   const defs = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.setAttribute('style', 'position:absolute');
   defs.innerHTML = '<defs><filter id="tc-rough" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.05 0.07" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></defs>';
@@ -133,14 +108,12 @@ export function tavernBackdrop(doc, { in3d = false } = {}) {
   return root;
 }
 
-/** Point the camera for this state. */
 export function aimCamera(hall, flow, ctx = null) {
   const cam = CAMERA[flow.state] ?? 'desk';
   hall.dataset.cam = cam;
-  ctx?.hall?.aim?.(cam, { race: flow.race?.key });   // the 3D hall's camera, when there is one
+  ctx?.hall?.aim?.(cam, { race: flow.race?.key });
 }
 
-/** The journey along the top, and Nyx's line. */
 export function tavernChrome(doc, flow) {
   const frag = doc.createDocumentFragment();
   const nav = el(doc, 'nav', 'tc-journey');
@@ -162,9 +135,6 @@ export function tavernChrome(doc, flow) {
   return frag;
 }
 
-// ── THE STAGES THE TAVERN DRAWS ITSELF ─────────────────────────────
-
-/** A face set, cached per race and sex: copies, since a canvas drawn in two places moves to the second. */
 function faceSet(ctx, raceKey, sex) {
   const key = `${raceKey}|${sex}`;
   const m = ctx.mem.faces;
@@ -182,7 +152,6 @@ function copyCanvas(doc, c) {
   return n;
 }
 
-/** HOMELAND: the patrons, one per people. A press asks the flow (setRace) and the people's card answers. */
 export function raceStage(ctx) {
   const { doc, flow } = ctx;
   const pane = el(doc, 'div', 'tc-stage tc-race');
@@ -199,7 +168,6 @@ export function raceStage(ctx) {
     });
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     if (ctx.hall) {
-      // the patron stands in the hall: the people's own paperdoll, placed by the hall's frame where their spot projects
       b.classList.add('tc-in3d');
       b.dataset.race = race.key;
       const fig = ctx.hall.body(race.key, 'male', 0);
@@ -236,7 +204,6 @@ export function raceStage(ctx) {
   return pane;
 }
 
-/** THE PATRON STEPS CLOSER: sex and face (both held by the view until "That's me"), or your own paperdoll. */
 export function appearanceStage(ctx) {
   const { doc, flow, mem } = ctx;
   if (!mem.sex) mem.sex = flow.gender ?? 'male';
@@ -247,7 +214,6 @@ export function appearanceStage(ctx) {
   const pane = el(doc, 'div', 'tc-stage tc-look');
 
   if (ctx.hall) {
-    // the one you chose, close, in the hall: their paperdoll with this sex and face (placed by the hall's frame)
     const fig = el(doc, 'div', 'tc-in3d tc-chosen');
     fig.dataset.race = flow.race.key;
     fig.style.visibility = 'hidden';
@@ -297,7 +263,6 @@ export function appearanceStage(ctx) {
   return pane;
 }
 
-/** The own-paperdoll tab: the skins page's own panel when signed in, else the way in. */
 function ownPaperdoll(ctx) {
   const { doc, mem } = ctx;
   const box = el(doc, 'div', 'tc-own');
@@ -319,7 +284,6 @@ function ownPaperdoll(ctx) {
   return box;
 }
 
-/** The account window over the wizard, for the paperdoll tab's Sign in. Closing it comes back to the same screen. */
 export function accountLayer(ctx) {
   const { doc, mem } = ctx;
   if (mem.account !== 'open') return null;
@@ -335,7 +299,6 @@ export function accountLayer(ctx) {
   return layer;
 }
 
-/** HOW YOU FIND YOUR CLASS: three sheets slid across the desk. */
 export function classMethodStage(ctx) {
   const { doc, flow } = ctx;
   const pane = el(doc, 'div', 'tc-stage tc-sheets');
@@ -356,7 +319,6 @@ export function classMethodStage(ctx) {
   return pane;
 }
 
-/** HOW NYX LEARNS YOUR PAST: tell her, or let her write it. */
 export function bioMethodStage(ctx) {
   const { doc, flow } = ctx;
   const pane = el(doc, 'div', 'tc-stage tc-biomethod');
@@ -374,9 +336,8 @@ export function bioMethodStage(ctx) {
 }
 
 /**
- * THE LEDGER: the summary as the flow draws it on the left page (its steppers and its face), and on the right the name,
- * Nyx's last two questions and the signature. Signing writes the name as the summary's own and asks the flow to close.
- * @param {any} ctx @param {HTMLElement} summaryPane the wizard's own summary stage
+ * @param {any} ctx
+ * @param {HTMLElement} summaryPane
  */
 export function ledgerStage(ctx, summaryPane) {
   const { doc, flow, mem } = ctx;

@@ -11,6 +11,8 @@ files:
   - src/characters/arcanePaths.js
   - src/systems/survival/restItems.js
   - src/ui/craftXpWords.js
+  - src/ui/tutorials.js
+  - src/ui/inputActions.js
 routes: []
 tables: []
 replacesBible:
@@ -22,8 +24,10 @@ related:
 invariants:
   - "Player-read text matches classic Daggerfall quest and system message voice."
   - "Numbers and stat lines are never voice-rewritten."
+  - "Tutorial text names keys as {Action} placeholders using action names from src/ui/inputActions.js; fillKeys in src/ui/tutorials.js prints the key bound now in brackets, or [unbound]."
 traps:
   - "Tutorial pages never name the old game or its capital; the game is DFO."
+  - "page() copies the property descriptors, so getters for title, body, and points stay live and call t() each time they are read; a plain spread would call t() at module load and fix the words in English."
 dfu: []
 tags:
   - voice

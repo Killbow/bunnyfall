@@ -1,47 +1,31 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION: THE DISCIPLINE KEY AND ITS WHEEL (the owner: "i want them to cast via hotkey"; asked, "One
-// key + wheel"). One action, 'Discipline' (systems/inputActions.js - Numpad0 by default, rebindable in Controls):
-//   TAP  casts the last Discipline again (the first known, before any);
-//   HOLD opens a wheel of the vampire's Disciplines (the shared three and the clan's two) - FLICK the mouse toward one and
-//        LET GO to cast it; let go in the middle and nothing is cast. A click while it is open casts the one lit.
-// Each spoke says its name, its Vitae and its cooldown. The mode wheel's own manners (ui/modeWheel.js): the mouse is the
-// wheel's while it is open (the world host's look asks `disciplineWheelOpen` and turns no camera), a lost focus closes it
-// casting nothing, and a window up (hostPaused) leaves the key to the window.
-// The casting is systems/vampire/disciplines.js; this file only reads the key and draws the wheel.
-
 import { eventActions, isTextEntryTarget, hostPaused } from '../input.js';
 import { t } from '../textManager.js';
 import { knownDisciplines, castDiscipline, cooldownLeft, lastDiscipline } from '../../systems/vampire/disciplines.js';
 import { awakenedVampirism } from '../../systems/vampire/vitae.js';
-import { skinClass, disciplineGlyph, screenFlash, CLAN_COLOUR } from './vampKit.js';   // THE VISUAL PASS
+import { skinClass, disciplineGlyph, screenFlash, CLAN_COLOUR } from './vampKit.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 
 export const DISCIPLINE_ACTION = 'Discipline';
-/** A press held this long (ms) opens the wheel; a shorter one is a tap. */
 export const HOLD_MS = 180;
 const DEAD_ZONE = 18, MAX_ARM = 60;
 
 let _open = false;
-/** Whether the wheel is open (the host's look turns no camera while it is). */
+// The world host's look asks this and turns no camera while the wheel is open.
 export const disciplineWheelOpen = () => _open;
 
-/** The spoke a flick of (dx, dy) points at among `n` spokes clockwise from the top, or -1 inside the dead zone. */
 export function spokeAt(dx, dy, n) {
   if (!(n > 0) || !(Math.hypot(dx, dy) >= DEAD_ZONE)) return -1;
-  const a = (Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2);   // 0 up, clockwise
+  const a = (Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2);
   return Math.round(a / ((Math.PI * 2) / n)) % n;
 }
 
-/**
- * Listen for the key, once. `now()` the character's own minute; `region()` the region's index; `seenBy()` the
- * townsfolk who see the caster now; `say(line)` the HUD's line.
- * @param {{ entity: any, now: () => number, region: () => number, seenBy: () => number, say: (s: string) => void, win?: any }} deps
- */
+/** @param {{ entity: any, now: () => number, region: () => number, seenBy: () => number, say: (s: string) => void, win?: any }} deps */
 export function installDisciplineKey({ entity, now, region, seenBy, say, win = globalThis.window }) {
   const doc = win?.document ?? null;
   if (!win?.addEventListener || win.__disciplineKey) return;
   win.__disciplineKey = true;
-  let held = null;   // { code, at, timer, list, x, y, spoke }
+  let held = null;
   let root = null;
   const cells = [];
 
@@ -49,11 +33,9 @@ export function installDisciplineKey({ entity, now, region, seenBy, say, win = g
     if (!d) return;
     const was = cooldownLeft(d.id);
     say(castDiscipline(entity, d.id, { now: Math.floor(now()), region: region(), seenBy }));
-    if (was === 0 && cooldownLeft(d.id) > 0) screenFlash(d.clan == null ? 'rgba(200,20,40,0.85)' : `${CLAN_COLOUR[d.clan] ?? '#b02a35'}dd`, { ms: 480, peak: 0.5, shape: 'ring' });   // THE VISUAL PASS: the cast's flash, the clan's colour
+    if (was === 0 && cooldownLeft(d.id) > 0) screenFlash(d.clan == null ? 'rgba(200,20,40,0.85)' : `${CLAN_COLOUR[d.clan] ?? '#b02a35'}dd`, { ms: 480, peak: 0.5, shape: 'ring' });
   };
 
-  // THE VISUAL PASS: the wheel in the vampire's kit - the skin's dress (vampKit.js skinClass), the clan's colour, each
-  // spoke the Discipline's glyph, name and Vitae with its cooldown swept over it, the lit one's words in the middle
   let centre = null;
   const accent = () => CLAN_COLOUR[awakenedVampirism(entity)?.clan] ?? '#b02a35';
   function draw() {
@@ -150,7 +132,7 @@ export function installDisciplineKey({ entity, now, region, seenBy, say, win = g
     if (held) return false;
     if (hostPaused() === true) return false;
     const list = knownDisciplines(entity);
-    if (!list.length) return false;   // not a vampire the Elder awakened: the key is nobody's
+    if (!list.length) return false;
     e.preventDefault?.();
     e.stopImmediatePropagation?.();
     held = { code, at: Date.now(), list, x: 0, y: 0, spoke: -1, timer: setTimeout(openWheel, HOLD_MS) };
@@ -169,7 +151,7 @@ export function installDisciplineKey({ entity, now, region, seenBy, say, win = g
   }, true);
   win.addEventListener('keyup', (/** @type {KeyboardEvent} */ e) => { release(e.code, e); }, true);
   win.addEventListener('mousedown', (/** @type {MouseEvent} */ e) => {
-    if (_open && held) { e.preventDefault(); e.stopImmediatePropagation(); close(true); return; }   // a click casts the lit one
+    if (_open && held) { e.preventDefault(); e.stopImmediatePropagation(); close(true); return; }
     const m = mouseEv(e);
     if (means(m)) press(m.code, e);
   }, true);
@@ -183,6 +165,5 @@ export function installDisciplineKey({ entity, now, region, seenBy, say, win = g
     if (s !== held.spoke) { held.spoke = s; if (_open) draw(); }
   }, true);
   win.addEventListener('blur', () => close(false));
-  // a held wheel's cooldowns tick on its face
   win.setInterval?.(() => { if (_open) draw(); }, 500);
 }

@@ -1,17 +1,3 @@
-// The PROTOTYPE host for enhanced character creation, at /chargen.html.
-//
-// Thin, like the menu's: the screen lives in src/ui/enhanced/enhancedChargen.js
-// and the game will mount that same module. What this adds is the
-// data - a REAL ChargenFlow off the real CLASS*.CFG, BIOG*.TXT,
-// CLASSES.DAT and FACTION.TXT, and the real TAMRIEL2 picker - so the
-// prototype is argued with on the game's own numbers rather than on
-// invented ones.
-//
-// It needs ARENA2, which the enhanced MENU deliberately does not: a
-// map traced from the player's own file cannot be drawn before the
-// player has handed the file over. The pick is the same one the game
-// uses, and a refusal falls through to the map's named-list arm rather
-// than to a blank page.
 import { mountEnhancedChargen, attachChargenText } from '../ui/enhancedChargen.js';
 import { createChargenFlow } from '../characters/chargenSession.js';
 import { ensureArena2, getBytes } from '../scenes/dataSource.js';
@@ -24,10 +10,6 @@ import { bitmapCanvas } from '../ui/bitmapCanvas.js';
 
 const app = document.getElementById('app');
 
-/** BOTH map files. TAMRIEL2 carries the eight homelands; TMAP00I0 is
- *  the painting, and the Imperial Province can only be recovered from
- *  the two together (see ui/provinceMap.js INERT_REGION). The palette
- *  is ART_PAL, which is what the port already draws TMAP00I0 with. */
 async function loadMap() {
   const one = async (name) => {
     const img = new ImgFile();
@@ -35,10 +17,7 @@ async function loadMap() {
     return img.getDFBitmap(0, 0);
   };
   try {
-    // load() does not return the palette, so it is built then loaded -
-    // chaining handed the trace a boolean and the map fell silently to
-    // its list arm, which is exactly the kind of quiet degradation the
-    // never-traps law is meant to survive rather than hide.
+    // load() does not return the palette, so it is built first and then loaded.
     const pal = new DFPalette();
     pal.load(await getBytes('ART_PAL.COL'), 'ART_PAL.COL');
     const [picker, picture] = await Promise.all([one('TAMRIEL2.IMG'), one('TMAP00I0.IMG')]);
@@ -58,8 +37,6 @@ async function loadText() {
   catch (e) { console.warn('[chargen prototype] TEXT.RSC unavailable', e); return null; }
 }
 
-/** The ten head records for one identity, as canvases. The CIF reader
- *  and the palette are the game's own; only the canvas is ours. */
 function makeFaceLoader(pal) {
   if (!pal) return null;
   const rgb = (i) => { const c = pal.get(i); return [c.r, c.g, c.b]; };

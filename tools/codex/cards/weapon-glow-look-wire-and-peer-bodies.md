@@ -25,6 +25,7 @@ invariants:
   - "lookGlowOk keeps the word only on a Weapons item in a LOOK_GLOW_SLOTS hand slot (RightHand or LeftHand, the same as SIEGE_HAND_SLOTS). validLookItem drops the word anywhere else and keeps the item."
   - "Plain weapons omit `glow`, so their bytes on the wire are unchanged. Affixes never travel; only the word does."
   - "The sender always says its word (meshGlow with on: true). The receiver applies its own weaponGlowOn switch before glowFromWord."
+  - "Optional look fields (`glow`, `ap`, `class`, `eo`, `lg`) are omitted rather than `null` when absent, so a look keeps its cache key and hello bytes."
 traps:
   - "A relay older than the version that added the look glow field drops the word. Older clients ignore it. Deploy order does not matter."
   - "PeerBodies re-reads the word from the current look on each change, and passes the item to setWeaponGlow/setOffWeaponGlow so a stale weapon mesh is not lit."

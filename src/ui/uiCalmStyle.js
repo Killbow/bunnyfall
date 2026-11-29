@@ -1,38 +1,14 @@
 // @ts-check
-// UI-CALM (2026-10-14) - THE QUIET PASS: one sheet laid after Enhanced Plus's (enhancedStyle.js injectEnhancedStyle),
-// so its rules win by order where they say the same thing, and Bunnyfall Grimoire inks it as it inks every other sheet.
-//
-// The report it answers, a player's, in six points: the first screen should ask ONLINE or OFFLINE and nothing else;
-// character creation looks like a placeholder of text and buttons; the menus are cluttered and lack hierarchy ("Why are
-// horse coat colors huge buttons instead of a selector? Why do they take up more space than the horse stats?"); the
-// text is barely readable by default ("New players shouldn't have to fix the UI themselves"); a huge, unmovable horse
-// and cart panel stands at the top of the screen, and the temperature belongs in the bottom-left corner; and every new
-// system adds a panel - "Show information when it's relevant."
-//
-// What lives here is TYPE and SPACE - sizes, weights, the words' colours, the gaps - never a paint the kit owns
-// (enhancedFrame.js FRAME_ROLES: the edges, the grounds, the brass). The behaviour each of those points needed is in
-// its own module: the two-question door (ui/enhanced/enhancedMenu.js drawDoors), the saddle panel shown when it is wanted
-// (ui/enhanced/enhancedSaddle.js saddleShown), the temperature in the corner (ui/enhanced/enhancedHud.js), the Stable's look a selector
-// (ui/holdingsPages.js lookPicker).
-//
-// THE TYPE SCALE. Pixelify Sans greys out under 12px (FONT3 measured it), and the windows set their reading text at 10
-// and 11 while their presses stood at 17 in capitals - the loudest thing on a page was a choice of coat colour. One
-// scale, small to large: a label 12, a line 14, a name 16, a head 18 - presses in the line's size, so the words a
-// player reads outweigh the buttons beside them.
 import { PIXEL_STACK } from './pixelifyFive.js';
-import { WINDOW_FRAME } from './enhancedFrame.js';   // UI-CALM II: the walk's panels wear a window's frame
+import { WINDOW_FRAME } from './enhancedFrame.js';
 
 export const UI_CALM_STYLE_ID = 'dagger-ui-calm';
 
-/** The scale, in px: a label (a meter's word, a chip), a line (what a page says), a name, a head. */
 export const CALM_TYPE = Object.freeze({ label: 12, line: 14, name: 16, head: 18 });
-/** The reading colours on the dark ground: the line (bone) and its quieter twin (no darker than 7:1 on #11141a). */
 export const CALM_INK = Object.freeze({ line: '#ddd5bd', quiet: '#bdb4a0' });
-/** The prefix a colour rule wears: Plus's alone - Bunnyfall Grimoire inks every sheet into its own pages' colours
- *  (grimoireDress.js inkCss), and a colour said here for the dark ground would be inked onto the paper. */
+// Color rules wear this prefix, because the Grimoire dress inks its own colors into every sheet.
 export const P = ':root:not([data-plus-dress="grimoire"])';
 
-// ── THE FRONT DOOR: TWO QUESTIONS ────────────────────────────────────────────────────────────────────────────────────
 const DOOR_CSS = `
 /* UI-CALM: THE FRONT DOOR'S TWO QUESTIONS (ui/enhanced/enhancedMenu.js drawDoors). Under Plus a level's two pages stand in one
    column; the page heads are the book's (Bunnyfall Grimoire), so Plus shows only the offline level's - as a caption. A colour
@@ -92,7 +68,6 @@ ${P} .px-menu[data-level="offline"] .px-page-games .px-pagenote { color: ${CALM_
 ${P} .rail .railgroup { color: #9c937d; }
 `;
 
-// ── THE HUD: THE TEMPERATURE IN THE CORNER ──────────────────────────────────────────────────────────────────────────
 const HUD_CSS = `
 /* UI-CALM: THE TEMPERATURE PLATE, IN THE CORNER (ui/enhanced/enhancedHud.js) - the caption's first word in the bottom-left block,
    beside the mode's word, in the flow (TEMP-UI hung it off the compass's right end). Comfortable it says the glyph and the
@@ -106,7 +81,6 @@ ${P} .hud .hud-temp[data-level="ok"] { opacity: 0.85; }
 .hud .hud-bars.rest:not([data-hm-edit]) { opacity: 0; transition: opacity 1200ms steps(6, end); }
 `;
 
-// ── THE WINDOWS: THE QUIET INK AND THE TYPE FLOOR ───────────────────────────────────────────────────────────────────
 const WINDOWS_CSS = `
 /* UI-CALM: THE QUIET INK one step lighter - every dim word the windows say (--dim, ENHANCED_TOKENS) stood at #9a9486 on the
    slate; Pixelify at 11 and 12 greys out besides (FONT3), so the two together read as fog. */
@@ -134,8 +108,6 @@ ${P} .wornrow.wornempty .wornslot { color: #7a776d; }
 .pack-shell .shelflabel { font-size: 12px; }
 `;
 
-// ── CHARACTER CREATION ──────────────────────────────────────────────────────────────────────────────────────────────
-// ── THE SETTINGS SCREEN: ONE KIND OF ROW ───────────────────────────────────────────────────────────────────────────
 const SETTINGS_CSS = `
 /* UI-CALM II: THE SETTINGS SCREEN READS AS ONE LIST. A Features row and a plain row were two looks side by side (a
    boxed plate with a coloured bar, and a bare line); the tags under a name were boxed capitals in three colours. Every
@@ -324,7 +296,6 @@ ${P} .wizard .dcard .stats dt { color: #bdb4a0; }
 ${P} .wizard .row-name { text-shadow: 1px 1px 0 rgba(0,0,0,0.7); }
 `;
 
-/** The whole sheet. */
 export const UI_CALM_CSS = `/* UI-CALM (ui/uiCalmStyle.js) - laid after Enhanced Plus's sheet */
 ${DOOR_CSS}
 ${HUD_CSS}
@@ -332,7 +303,6 @@ ${WINDOWS_CSS}
 ${SETTINGS_CSS}
 ${CHARGEN_CSS}`;
 
-/** Lay the sheet on a page, after whatever enhanced sheet is there (idempotent). Plus only: the caller asks. */
 export function injectUiCalmStyle(doc = globalThis.document) {
   if (!doc?.head || doc.getElementById(UI_CALM_STYLE_ID)) return;
   const st = doc.createElement('style');
@@ -341,5 +311,4 @@ export function injectUiCalmStyle(doc = globalThis.document) {
   doc.head.append(st);
 }
 
-/** The stack a calm rule that sets its own face names (the kit's, so a sheet injected alone still has it). */
 export const CALM_STACK = PIXEL_STACK;

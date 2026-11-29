@@ -1,67 +1,19 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// DISC24-B — A MODEL, BAKED INTO AN ITEM PICTURE.
-//
-// kurkku on Discord ("Horse and Wagon don't have sprites in GrimoireUI"
-// - "presumably applies to the normal vanilla UI as well"). The Small
-// Cart has no inventory art anywhere in ARENA2: its template's player
-// texture (213/1) is the Wine Rack's world sprite (MAC-D2's tomato), and
-// no TEXTURE archive carries a cart. What the game DOES carry is the
-// cart itself - classic model 41214, the wagon Horse Cart and Cargo
-// trails behind the player (systems/horse/horseCartLaw.js WAGON_MODEL_ID). So
-// the cart's picture is that model, drawn once: textured, three-quarter
-// on, lit from the upper left, at item-picture size. (WAGONS1: Mac's
-// wagons since - the Small Cart's his Wagon Cart, each kind its own model
-// through the port's door below; systems/item/itemTemplates.js
-// inventoryItemModel.)
-//
-// A CPU RASTERISER, NOT A GPU PASS, for the reason ui/meshStamp.js gives
-// for its own: the list is a CPU composition and this picture is made
-// ONCE. A GPU bake would borrow the main program's camera, lights, fog,
-// clusters and shadow recorder mid-frame and hand every one back - the
-// exact class of leak AUDIT 26 F034 and AUDIT 65 RS-2 paid for.
-//
-// THE OUTPUT IS color32 (formats/color32Order.js: RGBA bytes, row 0 the
-// picture's BOTTOM), the shape every TEXTURE record reaches the GL in, so
-// the classic list uploads it and draws it through the one V-flipped quad
-// it draws every item with (ui/item/itemScroller.js), and the DOM lists turn
-// it into a canvas the way they turn a replacement PNG (bitmapCanvas.js
-// color32Canvas).
-//
-// ONE DOOR FOR BOTH SKINS, and it loads its own data - the model out of
-// ARCH3D.BSA and its textures out of the TEXTURE archives, through the
-// same data seam and the same texture reader the DOM icons use
-// (ui/textureCanvas.js) - so no scene has to hand a list its pipeline and
-// an icon never waits on which world is loaded.
-// ═══════════════════════════════════════════════════════════════════
-
 import { color32Canvas } from './bitmapCanvas.js';
 import { WAGON_KINDS } from '../travel/wagonKinds.js';
 import { cachedLoad } from '../assets/loadCache.js';
 
-/** WAGONS1: THE PORT'S OWN MODELS. Mac's wagons (world/wagonModels.js) are no ARCH3D record, so their pictures are
- *  drawn off the port's own build - an id of systems/wagon/wagonKinds.js WAGON_KINDS `icon` answers there, every other id
- *  out of the player's ARCH3D as before. The build is imported when first asked for, so a list never loads it. */
 const PORT_ICON_KINDS = new Map(Object.values(WAGON_KINDS).map((k) => [k.icon, k.key]));
 const portSource = (id) => import('../world/wagonModels.js').then((m) => m.wagonIconSource(PORT_ICON_KINDS.get(id)));
 
-/** The view: a quarter turn off the model's side and a look down onto it - the angle an item picture is drawn at. */
 export const ICON_YAW = -0.6;
 export const ICON_PITCH = 0.42;
-/** The key light, in VIEW space (x right, y up, z toward the viewer): from the upper left and in front. */
 export const ICON_LIGHT = Object.freeze([-0.45, 0.7, 0.55]);
-/** The light's floor - the far side is shaded, never black. */
 export const ICON_AMBIENT = 0.45;
-/** The bake's square, before the crop: a classic item picture's scale (a list cell is 50x38 inside a 2px margin). */
 export const ICON_SIZE = 44;
 
 /**
- * Bake `model` (meshReader's dfMeshToModel record: positions, uvs, indices, subMeshes [{textureArchive,
- * textureRecord, startIndex, primitiveCount}]) into a picture no bigger than `size` square, cropped to what it drew.
- * `texels(archive, record)` answers the record's color32 (`{width, height, colors}`, RGBA, bottom row first) or null.
- * Pixels no triangle covers are transparent. Answers null for a model with nothing to draw.
- * @param {{positions: ArrayLike<number>, uvs?: ArrayLike<number>, indices: ArrayLike<number>,
- *          subMeshes?: Array<{textureArchive:number, textureRecord:number, startIndex:number, primitiveCount:number}>}} model
+ * @param {{positions: ArrayLike<number>, uvs?: ArrayLike<number>, indices: ArrayLike<number>, subMeshes?: Array<{textureArchive:number, textureRecord:number, startIndex:number, primitiveCount:number}>}} model
  * @param {(archive:number, record:number) => ({width:number, height:number, colors:ArrayLike<number>}|null)} texels
  * @param {{size?: number, pad?: number, yaw?: number, pitch?: number}} [opts]
  * @returns {{width:number, height:number, colors:Uint8ClampedArray}|null}
@@ -70,7 +22,6 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
   const pos = model?.positions, idx = model?.indices;
   if (!pos || !idx || idx.length < 3) return null;
   const n = Math.trunc(pos.length / 3);
-  // the model turned into view space: yaw about y, then pitch about x
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const vx = new Float32Array(n), vy = new Float32Array(n), vz = new Float32Array(n);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -89,7 +40,6 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
   const w = Math.max(1, Math.trunc(size));
   const k = (w - 2 * pad) / span;
   const ox = pad + ((w - 2 * pad) - (x1 - x0) * k) / 2, oy = pad + ((w - 2 * pad) - (y1 - y0) * k) / 2;
-  // screen space, y DOWN (row 0 the top) while rasterising; flipped into color32 order at the end
   const sx = (i) => ox + (vx[i] - x0) * k;
   const sy2 = (i) => w - (oy + (vy[i] - y0) * k);
   const rgba = new Uint8ClampedArray(w * w * 4);
@@ -104,7 +54,6 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
     const end = Math.min(idx.length, sm.startIndex + sm.primitiveCount * 3);
     for (let t = sm.startIndex; t + 2 < end; t += 3) {
       const a = idx[t], b = idx[t + 1], c = idx[t + 2];
-      // the face's own facing, in view space: lit by the key light, both sides (a picture has no back)
       const ux = vx[b] - vx[a], uy = vy[b] - vy[a], uz = vz[b] - vz[a];
       const wx = vx[c] - vx[a], wy = vy[c] - vy[a], wz = vz[c] - vz[a];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
@@ -125,15 +74,15 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
           if (w0 < 0 || w1 < 0 || w2 < 0) continue;
           const z = w0 * vz[a] + w1 * vz[b] + w2 * vz[c];
           const o = py * w + px;
-          if (z <= depth[o]) continue;   // the nearer face wins: z grows toward the viewer
+          if (z <= depth[o]) continue;
           depth[o] = z;
-          let r = 150, g = 120, bl = 90;   // an unreadable texture draws the wood it most likely is, never a hole
+          let r = 150, g = 120, bl = 90;
           if (tex && uvs && tex.width > 0 && tex.height > 0) {
             const u = w0 * uvs[a * 2] + w1 * uvs[b * 2] + w2 * uvs[c * 2];
-            const v = -(w0 * uvs[a * 2 + 1] + w1 * uvs[b * 2 + 1] + w2 * uvs[c * 2 + 1]);   // meshReader stores -(V / height)
+            const v = -(w0 * uvs[a * 2 + 1] + w1 * uvs[b * 2 + 1] + w2 * uvs[c * 2 + 1]);
             const col = Math.min(tex.width - 1, Math.floor((u - Math.floor(u)) * tex.width));
             const rowTop = Math.min(tex.height - 1, Math.floor((v - Math.floor(v)) * tex.height));
-            const ti = ((tex.height - 1 - rowTop) * tex.width + col) * 4;   // color32: row 0 is the texture's bottom
+            const ti = ((tex.height - 1 - rowTop) * tex.width + col) * 4;
             r = tex.colors[ti]; g = tex.colors[ti + 1]; bl = tex.colors[ti + 2];
           }
           const p = o * 4;
@@ -148,7 +97,6 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
     }
   }
   if (!drew) return null;
-  // cropped to what was drawn, so the list fits the picture by its real shape; into color32 order (row 0 the bottom)
   const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1;
   const colors = new Uint8ClampedArray(cw * ch * 4);
   for (let y = 0; y < ch; y++) {
@@ -158,23 +106,15 @@ export function bakeModelIcon(model, texels, { size = ICON_SIZE, pad = 1, yaw = 
   return { width: cw, height: ch, colors };
 }
 
-// ── THE DOOR: a model id in, its picture out, loaded once ─────────────────────────────────────────────────────────
-
-/** id -> the picture, or null for a model that will not draw (cached, never asked again). */
 const _pictures = new Map();
-/** id -> the repaints waiting on a picture in flight. */
 const _waiting = new Map();
-/** `${id}_${scale}` -> data URL */
 const _urls = new Map();
 let _source = null;
 
-/** The game's own data, read through the seams the DOM icons read: ARCH3D.BSA through the data source, each
- *  submesh's TEXTURE archive through textureCanvas's reader, a user replacement of a record first (M-TEX - the
- *  world's wagon wears it, so its picture does). Answers `{model, texels}` or null. */
 function arena2Source() {
   const arch = new Map();
   return async (id) => {
-    if (PORT_ICON_KINDS.has(id)) return portSource(id);   // WAGONS1
+    if (PORT_ICON_KINDS.has(id)) return portSource(id);
     const [{ getBytes }, { Arch3dFile }, { dfMeshToModel }, { textureArchive }, repl] = await Promise.all([
       import('../scenes/dataSource.js'),
       import('../formats/arch3dFile.js'),
@@ -203,7 +143,6 @@ function arena2Source() {
         ? await repl.preloadTextureRecord(sm.textureArchive, sm.textureRecord, 0, 'Albedo').catch(() => null)
         : null;
       const f = has(sm.textureArchive, sm.textureRecord);
-      // a MODEL texture is opaque (MaterialReader's alphaIndex -1 - scenes/dataPipeline.js uploadRecord's `opaque`)
       tex.set(key, swap ?? (f ? f.getColor32(f.getDFBitmap(sm.textureRecord, 0), -1) : null));
     }
     return { model, texels: (arc, rec) => tex.get(`${arc}_${rec}`) ?? null };
@@ -211,10 +150,6 @@ function arena2Source() {
 }
 
 /**
- * The picture of model `id`, or null while it is not here yet (or never will be).
- * SYNCHRONOUS, like textureCanvas.requestIcon: a list that draws every frame, or rebuilds its DOM, cannot await.
- * The first ask starts the one load; every `onReady` handed while it is in flight fires once when it lands.
- * `source` is a test's seam - `(id) => Promise<{model, texels}|null>`.
  * @param {number} id
  * @param {{onReady?: (() => void)|null, source?: ((id:number) => Promise<any>)|null}} [opts]
  * @returns {{width:number, height:number, colors:Uint8ClampedArray}|null}
@@ -236,13 +171,11 @@ export function requestModelIcon(id, { onReady = null, source = null } = {}) {
     _pictures.set(id, null);
   }).finally(() => {
     _waiting.delete(id);
-    for (const f of wake) { try { f(); } catch { /* a repaint's own fault is its own */ } }
+    for (const f of wake) { try { f(); } catch { } }
   });
   return null;
 }
 
-/** The picture as a data URL, for the DOM lists (the enhanced skin's tiles), scaled as textureCanvas scales a
- *  record. Null while it loads; `onReady` as requestModelIcon's. */
 export function requestModelIconUrl(id, { scale = 2, onReady = null, source = null } = {}) {
   const key = `${id}_${scale}`;
   if (_urls.has(key)) return _urls.get(key);
@@ -255,10 +188,8 @@ export function requestModelIconUrl(id, { scale = 2, onReady = null, source = nu
   return url;
 }
 
-/** Test seam: forget every picture. */
 export function _resetModelIcons() { _pictures.clear(); _waiting.clear(); _urls.clear(); _source = null; }
 
-/** Load the same textured model as inventory icons for a larger composed UI scene. */
 export async function loadModelPicture(id, {size = 256, yaw = ICON_YAW, pitch = ICON_PITCH} = {}) {
   const got = await (_source ??= arena2Source())(id);
   return got ? bakeModelIcon(got.model, got.texels, {size, yaw, pitch}) : null;

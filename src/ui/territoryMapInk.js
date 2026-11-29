@@ -1,10 +1,4 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12, territory): COMPANY TERRITORIES ON THE HELD MAP - each a wash of its Company's field
-// colour, edged in its border colour, under the place marks; overlapping patches simply lay their washes over each other.
-// The character's own Company's patch is edged a little heavier. Past the far band each patch carries its tag at its
-// hall. The marks are systems/companyTerritory.js's.
-
-/** How strong a patch's wash is, and its edge. */
 export const TERRITORY_WASH_ALPHA = 0.2;
 export const TERRITORY_EDGE_ALPHA = 0.85;
 
@@ -19,8 +13,6 @@ const paper = (view, x, y) => [(x - view.ox) * view.scale, (y - view.oy) * view.
 export function paintTerritories(ctx, view, marks, { paperW, paperH, far = false, charters = [], farms = [] }) {
   if ((!marks?.length && !charters?.length && !farms?.length) || !view) return;
   ctx.save();
-  // CITY CHARTERS: each Charter one dashed outline in the pen round its capital, over a faint wash, under its Companies'
-  // own patches; its name over it past the far band
   for (const c of charters ?? []) {
     const [x, y] = paper(view, c.x, c.y);
     const r = c.r * view.scale;
@@ -53,7 +45,6 @@ export function paintTerritories(ctx, view, marks, { paperW, paperH, far = false
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // COMPANY FARMS: each held farm a small square in its Company's colours, past the far band
   if (!far) {
     for (const f of farms ?? []) {
       const [x, y] = paper(view, f.x, f.y);
@@ -79,10 +70,10 @@ export function paintTerritories(ctx, view, marks, { paperW, paperH, far = false
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(238, 222, 190, 0.85)';
       ctx.strokeText(`<${m.tag}>`, x, ty);
-      ctx.fillStyle = 'rgba(46, 32, 18, 0.95)';   // the map's name ink: a pale border colour would vanish on the paper
+      // The map's name ink: a pale border color would vanish on the paper.
+      ctx.fillStyle = 'rgba(46, 32, 18, 0.95)';
       ctx.fillText(`<${m.tag}>`, x, ty);
     }
-    // CITY CHARTERS: the Charter's name under its outline
     ctx.font = "italic 700 14px 'Cormorant', Georgia, serif";
     ctx.textBaseline = 'top';
     for (const c of charters ?? []) {
@@ -100,14 +91,10 @@ export function paintTerritories(ctx, view, marks, { paperW, paperH, far = false
   ctx.restore();
 }
 
-// ═══ RODNEY'S BLIGHT (net/blightLaw.js, systems/rodneyBlight.js) ═════════════════════════════════════════════════════
-/** The blight's colour (Cromwark's own purple - systems/wild/cromwark.js CROMWARK_BORDER_CSS) and the front's ink. */
 export const BLIGHT_CSS = '#9b4dff';
 export const BLIGHT_FRONT_CSS = '#781c14';
 
 /**
- * THE BLIGHT AND ITS FRONT on the held map: a purple wash and edge through each slice's held radius, smoothed, and a
- * heavy red line along every slice a territory holds it at. Under the territories, which wash over its edge.
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ ox: number, oy: number, scale: number }} view
  * @param {{ centre: { x: number, y: number }, edge: { r: number, held: boolean }[] }|null} shape
@@ -134,7 +121,6 @@ export function paintBlight(ctx, view, shape, { paperW, paperH }) {
   ctx.strokeStyle = BLIGHT_CSS;
   ctx.lineWidth = 2;
   ctx.stroke();
-  // THE FRONT: each held slice's arc, at its held radius
   ctx.globalAlpha = 0.95;
   ctx.strokeStyle = BLIGHT_FRONT_CSS;
   ctx.lineWidth = 3.2;
@@ -149,14 +135,10 @@ export function paintBlight(ctx, view, shape, { paperW, paperH }) {
   ctx.restore();
 }
 
-// ═══ THE MARCHES (2026-11-13, mob: "visible trade routes on the map so garrisons can be visibly tracked from their origin guilds like arrows pointing straight at where they hit the influence") ══
 /**
- * THE MARCH ARROWS on the held map: from each marching garrison's town, a straight line in its owner's colours to the
- * point on the blight's edge its slice faces, an arrowhead there, thicker the more soldiers march. Over the blight, under
- * the territories and marks.
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ ox: number, oy: number, scale: number }} view
- * @param {{ x0: number, y0: number, x1: number, y1: number, n: number, fill?: string|null, ring?: string|null }[]} arrows map pixels
+ * @param {{ x0: number, y0: number, x1: number, y1: number, n: number, fill?: string|null, ring?: string|null }[]} arrows
  * @param {{ paperW: number, paperH: number }} opts
  */
 export function paintMarches(ctx, view, arrows, { paperW, paperH }) {
@@ -170,7 +152,6 @@ export function paintMarches(ctx, view, arrows, { paperW, paperH }) {
     if (len < 4) continue;
     const ux = dx / len, uy = dy / len, w = 1.6 + Math.min(3, a.n / 10);
     const head = 7 + w * 1.6;
-    // a dark under-stroke, then the owner's colour dashed along it: it reads on parchment and on the purple alike
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.5; ctx.strokeStyle = '#1b0f08'; ctx.lineWidth = w + 2.4;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * head * 0.6, y1 - uy * head * 0.6); ctx.stroke();

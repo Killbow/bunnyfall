@@ -31,6 +31,7 @@ traps:
   - "Actions still in flight stay truly disabled and show no refusal text."
   - "The panel bracket does not hand mesh uniforms back (kept finding R2). Anything drawn after it must set its own state."
   - "Portrait boats are kept per hull for the whole session with no teardown (kept finding R8)."
+  - "A refused press in `src/ui/reforgeWindow.js` redraws the whole page only when it cancels a pending ask. Otherwise it redraws just the note, since a full redraw takes keyboard focus off the pressed button."
 dfu: []
 tags:
   - menu-order

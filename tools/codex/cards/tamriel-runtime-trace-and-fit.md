@@ -11,6 +11,7 @@ files:
   - src/ui/provinceMap.js
   - src/characters/races.js
   - src/scenes/world.js
+  - src/ui/enhancedChargen.js
 routes: []
 tables: []
 replacesBible:
@@ -27,6 +28,8 @@ traps:
   - "On the real painting the sea is parchment and only the coastline is blue. Treating blue as sea left the eight masks as islands."
   - "The barrier in enclosedRemainder grows claimed and coast pixels by 1 before the flood fill, so one-pixel gaps in the painted shoreline do not leak the Imperial Province."
   - "Fitting inside-Bay area alone pushed the painted west coasts 100-200 Bay pixels off. The fit scores seam/edge + FIT_AREA_WEIGHT (0.25) * inside agreement."
+  - "traceMask winds every hole opposite to its island, so the path must be filled even-odd; src/ui/enhancedChargen.js sets fill-rule evenodd on each province path, and nonzero fill would paint lakes."
+  - "closeBorderLines tests only opposite orthogonal neighbors of two different provinces, never diagonals, so a coast inner corner where two provinces meet stays sea instead of filling in."
 dfu:
   - Assets/Scripts/Game/UserInterfaceWindows/CreateCharRaceSelect.cs
 tags:

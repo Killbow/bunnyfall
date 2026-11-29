@@ -1,15 +1,7 @@
 // @ts-check
-// SD15 (2026-10-07, the Super Dungeons arc; bible/11-Multiplayer/Super-Dungeons.md section 10 and section 16's SD15):
-// THE HOUR'S CARD - the fight's turns large over the upper middle of the screen (scenes/superDungeon/sdArenaRead.js createSdBeats:
-// its wake, the Dragon Break, the Last Moment, the Hour's last minute, its fall), as the Warden's card shows his
-// (ui/gate/gateTitleCard.js, WB13e) - but the Hour's own: brass and the Mantella's light, where his burns in Dagon's red
-// (Mac, of the Hour: "not oblivion, something different"). The same readout's law: one node made on the first beat
-// and updated, never rebuilt; hidden, never removed; hidden with the HUD. Its model is the Warden's own pure one
-// (`titleCardModel`). Not a DFU member. Ledger A (SUPER-DUNGEONS).
 import { injectEnhancedFonts } from './enhancedStyle.js';
 
 export const SD_TITLE_STYLE_ID = 'dagger-sd-title-style';
-/** The Hour's brass and its light. */
 export const SD_TITLE_BRASS = '#e8c060';
 export const SD_TITLE_CSS = `
 .sd-title-card { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); width: min(720px, 92vw);
@@ -45,14 +37,13 @@ function build(doc) {
   }
   const part = (cls) => { const n = doc.createElement('div'); n.className = cls; return n; };
   root = part('sd-title-card');
-  root.setAttribute?.('aria-hidden', 'true');   // the Hour's voice says it in words
+  root.setAttribute?.('aria-hidden', 'true');
   const kicker = part('sd-title-kicker'), main = part('sd-title-main'), rule = part('sd-title-rule'), sub = part('sd-title-sub');
   root.append(kicker, main, rule, sub);
   (doc.body ?? doc.documentElement)?.append(root);
   parts = { kicker, main, rule, sub };
 }
 
-/** Draw the card for a model (ui/gate/gateTitleCard.js titleCardModel's; null hides it); `hidden` the HUD's own hide. */
 export function drawSdTitleCard(model, { hidden = false, doc = globalThis.document } = {}) {
   const want = !hidden && !!model;
   if (!root) {
@@ -74,7 +65,6 @@ export function drawSdTitleCard(model, { hidden = false, doc = globalThis.docume
   if (model.alpha !== shown.alpha) { shown.alpha = model.alpha; root.style.opacity = String(model.alpha); }
 }
 
-/** The page is going (a test's reset): the node leaves with it. */
 export function destroySdTitleCard() {
   root?.remove?.();
   root = null; parts = null;

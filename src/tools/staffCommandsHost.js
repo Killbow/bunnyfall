@@ -1,24 +1,9 @@
 // @ts-check
-// BUNNYFALL STAFF COMMANDS (2026-11-12, the owner: "a vanish to disappear from both players and enemies, a spawn command
-// to spawn enemies and a greed command to give gold to players or dusk tokens") - the game's half, three chat lines a staff
-// member types (local, never said to the room). The account service says who is staff (server-account/src/staffCommands.js);
-// a player who is not hears that the command is staff-only.
-//
-//   /vanish                  on, then off again. On, the game leaves every room and opens each again on a fresh token
-//                            that carries the vanish mark (`vn`, signed by the service). The relay plays the socket as
-//                            ever - monsters, chat, trade and everything else stay networked - and passes the mark on
-//                            the join: every other game leaves the player undrawn, out of its lists and no foe's quarry
-//                            (net/online.js `visible`, the foes' peer lists), and this game, holding the mark, is no one
-//                            to its own monsters (staffFollowHost.js `unseen`).
-//   /spawn <monster> [n]     n (1-10, 1 by default) of a monster stood near you through the game's own placement
-//                            (hostEnchant.js standLooseFoe) - outdoors, in a dungeon or indoors. The monster by its
-//                            name, spaces ignored ("giant bat", "orcwarlord", "fire daedra"), or its number.
-//   /greed <player> <n> [gold|nyx]   n gold (the default) or Dusk Tokens kept for the player (a handle or a character's
-//                            name, "me" yourself) - an Admin's. Their game takes it within a minute while they play
-//                            (`tick`): the gold into the purse, the coins into the pack.
+// Staff chat commands: /vanish, /spawn, and /greed. The account service says who is staff; anyone else hears that
+// the command is staff-only.
 import { staffVanish, staffGreed, greedMine, greedClaim } from '../net/accountClient.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
-import { SIFRIT_ID } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: she is no DFU monster - staff's list adds her
+import { SIFRIT_ID } from '../systems/sifrit/sifritLaw.js';
 import { addGoldPieces } from '../items/inventory.js';
 import { giveNyxCoins, nyxCoinsText } from '../world/wild/nyxShop.js';
 import { createRide } from '../net/heartbeatRide.js';
@@ -28,7 +13,6 @@ export const GIFT_POLL_MS = 60_000;
 const key = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const MONSTERS = /** @type {[string, number][]} */ (Object.entries(MOBILE_TYPES).filter(([n, id]) => id !== MOBILE_TYPES.None && !/invalid/i.test(n))).concat([['Sifrit', SIFRIT_ID]]);
 
-/** A monster's mobile type by a typed name or number, or null - an exact name first, then the one name it begins. */
 export function monsterOf(raw) {
   const k = key(raw);
   if (!k) return null;
@@ -39,10 +23,7 @@ export function monsterOf(raw) {
   return starts.length === 1 ? starts[0] : null;
 }
 
-/**
- * @param {{ io: () => any, relink: () => void, spawn: (mobileType: number) => any, entity: () => any,
- *   saved: () => void }} deps
- */
+/** @param {{ io: () => any, relink: () => void, spawn: (mobileType: number) => any, entity: () => any, saved: () => void }} deps */
 export function createStaffCommands({ io, relink, spawn, entity, saved }) {
   let lastPoll = 0, polling = false;
   let brought = null;
@@ -75,7 +56,7 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
     const st = await staffVanish(door);
     if (!st?.ok) { say(st?.error === 'staff-only' ? '/spawn is for staff.' : 'The server could not be reached.'); return; }
     let stood = 0;
-    for (let i = 0; i < n; i++) { try { if (await spawn(who[1]) != null) stood++; } catch { /* a spot not found: the next try */ } }
+    for (let i = 0; i < n; i++) { try { if (await spawn(who[1]) != null) stood++; } catch { } }
     say(stood ? `${stood} ${who[0]} stood near you.` : `No room to stand a ${who[0]} here.`);
   }
 
@@ -92,10 +73,9 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
       return;
     }
     say(`${nyx ? nyxCoinsText(n) : `${n.toLocaleString('en-US')} gold`} on its way to ${r.data.to}. Their game takes it within a minute while they play.`);
-    lastPoll = 0;   // a gift to yourself lands now
+    lastPoll = 0;
   }
 
-  /** The gifts waiting for this account, taken: gold to the purse, coins to the pack, each said. */
   async function takeGifts(say, mine = null) {
     const door = io();
     if (!door || polling) return;
@@ -117,7 +97,6 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
   }
 
   return {
-    /** A chat line: true when it was one of these commands (handled, never said to the room). */
     command(text, say) {
       const s = String(text ?? '').trim();
       if (words.vanish.test(s)) { void vanish(say); return true; }
@@ -128,7 +107,6 @@ export function createStaffCommands({ io, relink, spawn, entity, saved }) {
       return false;
     },
     heartbeatPart: () => ride.attach(),
-    /** Each frame: now and then, the gifts waiting for this account taken. */
     tick(nowMs, say) {
       if (brought) { const mine = brought; brought = null; void takeGifts(say, mine).catch(() => {}); }
       if (ride.active() && lastPoll !== 0) return;

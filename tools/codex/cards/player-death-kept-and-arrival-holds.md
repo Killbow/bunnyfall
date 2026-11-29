@@ -41,6 +41,7 @@ traps:
   - "Service windows mounted directly into a host slot can cover the death overlay, so keep the per-frame `presentPlayerDeath` check in `inputFrame.js` and keep `setDeathListener` callbacks idempotent."
   - "World of Daggerfall camp enemies spawn with `placed: true` (`standWodAction`) and never distance-cull, relying on `holdFrame()` while terrain builds."
   - "`AvoidDeath` restores `Math.trunc(maxHealth * 0.1)`, yielding `0` when `maxHealth < 10`."
+  - "`DeathScreen.loadsUnder` marks the only window a quickload is pressed from under (read in `src/scenes/world.js` and `src/ui/input.js`). Every other window keeps its keys, because a load from under a window that holds items it took off the old save would hand them back on close."
 dfu: []
 tags:
   - "death"

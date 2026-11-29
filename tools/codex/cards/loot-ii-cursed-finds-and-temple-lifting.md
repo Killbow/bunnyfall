@@ -9,6 +9,7 @@ files:
   - src/items/lootCurse.js
   - src/ui/guildServiceWindow.js
   - src/scenes/worldModes.js
+  - src/ui/dialogShortcuts.js
 routes: []
 tables: []
 replacesBible:
@@ -24,6 +25,7 @@ invariants:
 traps:
   - "`liftCurse` must remove the last matching drawback enchantment not placed by `makerLaid`; stripping a bound-soul row placed by a crafter leaves the curse active."
   - "Temple lifting refuses worn or unidentified items (`'worn'` and `'unknown'`), and `liftRefusal` only reports `'damned'` after identification."
+  - "The temple Lift Curse key is checked only after DFU hotkeys and only when no reforge hook exists, because Teleport uses the same letter for another NPC."
 dfu:
   - Assets/Scripts/Game/MagicAndEffects/Effects/Enchanting/HealthLeech.cs
 tags:

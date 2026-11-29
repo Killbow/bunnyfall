@@ -1,18 +1,12 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12, the war against Rodney): THE CLIENT'S BOOK OF RODNEY'S BLIGHT - the slices' reach as
-// the account service keeps it (server-account/src/blight.js), laid round Cromwark's zone (its mask, measured here once)
-// and held back by the Companies' and Charters' territories (systems/companyTerritory.js), by the law
-// (net/blightLaw.js). The held map paints it and its front (ui/territoryMapInk.js paintBlight); the host asks whether the
-// player stands in it (foes in purple, harder blows, Dusk Tokens); a raid this device claimed near its edge pushes it back.
-//
-// Online only: offline `io` answers nothing and the book stays empty (no blight drawn, no foe changed).
+// The client book of the blight slices as the account service reports them, held back by company and charter
+// territories. Online only; offline the book stays empty.
 import { blightRead, blightPush } from '../net/accountClient.js';
 import { BLIGHT_SECTORS, BLIGHT_PUSH_REACH, sectorAngle, sectorOf, blightEdge, blightDepth } from '../net/blightLaw.js';
 import { wildInside } from '../world/wildZone.js';
 
 export const BLIGHT_REFRESH_MS = 10 * 60_000;
 export const BLIGHT_RETRY_MS = 60_000;
-/** How far a ray walks from the middle looking for the zone's edge, map pixels. */
 const ZONE_REACH_PX = 160;
 
 /**
@@ -46,7 +40,6 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
     return asking;
   }
 
-  /** Cromwark's middle and how far its zone reaches each slice's way - measured once off the mask. */
   function geometry() {
     if (geo) return geo;
     const m = mask?.();
@@ -66,14 +59,12 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
     return geo;
   }
 
-  /** The territories that stand in the blight's way: Companies' and Charters' patches with their strengths. */
   function patches() {
     const T = territory?.();
     if (!T) return [];
     return [...T.marks(), ...T.charterMarks()].map((p) => ({ x: p.x, y: p.y, r: p.r, strength: p.strength ?? 0 }));
   }
 
-  /** The edge as it stands - each slice's `{ raw, r, held }` - or null before the blight is heard. */
   function edgeNow() {
     refresh();
     const g = geometry();
@@ -83,8 +74,6 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
     return edge;
   }
 
-  /** How deep a map pixel stands in the blight (negative outside) - Cromwark's own zone counts as outside it (the
-   *  zone keeps its own rules). Null before the blight is heard. */
   function depthAt(x, y) {
     const e = edgeNow(), g = geo;
     if (!e || !g) return null;
@@ -95,14 +84,8 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
 
   return {
     refresh,
-    /** For the map: `{ centre, edge }` or null. */
     shape: () => { const e = edgeNow(); return e && geo ? { centre: geo.centre, edge: e } : null; },
-    /** Whether the player stands in the blight (outside Cromwark's own zone). */
     here: () => { const p = here?.(); const d = p ? depthAt(p.x + 0.5, p.y + 0.5) : null; return d != null && d > 0; },
-    /**
-     * A raid this device's claim was counted for: where its town stands within BLIGHT_PUSH_REACH of the edge (or
-     * inside it), the service is asked to push that slice back. `raid` the receipt's key (region:location:day).
-     */
     raidCleared: async (raid) => {
       const m = /^(\d+):(\d+):\d+$/.exec(String(raid ?? ''));
       const door = io?.();
@@ -116,7 +99,6 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
       if (r?.ok && r.data?.pushed) { await refresh(true); return { pushed: true }; }
       return null;
     },
-    /** The slice a map pixel faces from Cromwark (garrisons marching to the front), or null before the zone is known. */
     sectorAt: (x, y) => { const g = geometry(); return g ? sectorOf(x + 0.5 - g.centre.x, y + 0.5 - g.centre.y) : null; },
     sig: () => `${version}|${territory?.()?.sig?.() ?? ''}`,
   };

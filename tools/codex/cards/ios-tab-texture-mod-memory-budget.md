@@ -25,6 +25,7 @@ invariants:
 traps:
   - "WebKit omits `navigator.deviceMemory` and enforces a hard `2048` MB tab ceiling on iOS; never fall back to `|| 8` without checking `isTouchDevice`."
   - "Under `vite preview`, missing `./arena2/*` files return `index.html` with HTTP `200`, causing `src/formats/bsaFile.js` to throw `BSA file has an invalid DirectoryType.` without matching the recovery button regex."
+  - "isTouchDevice also needs a coarse pointer with no hover, since Chromium reports touch points on desktops with a digitizer or pen. The touch sniff alone decides when matchMedia is missing, throws, or matches neither pointer query. A touch=on or touch=off URL flag overrides both."
 dfu: []
 tags:
   - "ios"

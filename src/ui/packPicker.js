@@ -1,30 +1,4 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// PACK-PICK (2026-10-26; the owner, of a #feature-feedback thread: "This needs a comprehensive detailed overhaul") -
-// THE PACK, PICTURED, WHERE A PIECE IS CHOSEN TO SELL.
-//
-// Cl3arSky, "SELLING ITEMS ON THE MARKET IS A PAIN!": "When selling items from backpack for GOLD, you get a dropdown
-// with just the name of the item.. no description or icon, you gotta memorize the item names before you wanna sell ...
-// you gotta open backpack, then open the notice board, go through all the menus, already forgotten the item names by
-// then". The Market's List form chose a piece from the pack (MARKET-ANY), a crafted piece and a Masterwork to auction
-// (PROF5, PROF5b) from a <select> of names, and so did a trader's "Put up a piece from your pack" (HOME-VENDOR).
-//
-// ONE PICKER FOR ALL FOUR (bible/Home.md, THE ONE CONSTRUCTION SEAM):
-//   - THE PIECES AS TILES - each its picture (the host's, ui/menu/menuPicture.js, as the market's rows are), its name,
-//     and a line under it the caller writes (its tier, its quality, its wear, where it lies); its frame its tier's colour
-//     (RARITY-UI's data-rarity, the pack's own mark). A press chooses it; nothing is chosen until one is pressed - a sale
-//     takes the piece out of the pack, so it is never the first piece by default.
-//   - SIFTED AS THE PACK'S OWN STORES ARE (ui/storeFilter.js - WAGON-FILTER, LOOT-BULK, MAT-FILTER): a search of the
-//     names, and the pack's pages, the tiers and the metals the pieces hold, each with its count - one law for where a
-//     piece lives. The tiles refill in place: the field typed in is never redrawn under the keys, and a composed word is
-//     read once it is whole (ui/workSift.js typedField).
-//   - WHAT MAY NOT GO, FOLDED under the tiles, each piece pictured with why - the List form said the first eight in one
-//     sentence and "and N more".
-//   - THE PIECE CHOSEN, LOOKED AT (`packCardNode`): its picture, its name in its tier's colour and the look panel's rows
-//     and magic (systems/item/itemLook.js) - what the pack's own card says, so nobody leaves the board to read it.
-//
-// Not a DFU window: Daggerfall has no market. Drawn in the Notice Board's Plus dress (enhancedPlusStyle.js PROF_CSS).
-// ═══════════════════════════════════════════════════════════════════
 import { storeFilterAccepts, storeRarityAccepts, storeMaterialAccepts, storeQuery, storeFilterOptions, storeRarityOptions, storeMaterialOptions } from './storeFilter.js';
 import { RARITIES, rarityAttr, lootRarityOn } from '../items/lootRarity.js';
 import { pictureNode } from './menuGlyphs.js';
@@ -39,19 +13,13 @@ const el = (tag, cls = null, text = null) => {
   if (text != null) n.textContent = text;
   return n;
 };
-/** A read of a piece that may throw on a shape the laws do not know (a test's word for an item, a peer's odd record). */
 const safe = (/** @type {() => any} */ f, /** @type {any} */ or = null) => { try { return f(); } catch { return or; } };
 
-/** The sift a picker opens on - the search, the page, the tier, the metal, whether the refused are unfolded, and how far
- *  its tiles and the refused are scrolled (`top`, `offTop`). */
 export const freshPackSift = () => ({ query: '', cat: 'all', rarity: 'all', material: 'all', refusedOpen: false, top: 0, offTop: 0 });
 /** @typedef {ReturnType<typeof freshPackSift>} PackSift */
 /** @typedef {{ key?: string|null, item: any, name: string, sub?: string|null, why?: string|null }} PackEntry */
 
-/** Whether a sift leaves every piece in. */
 const siftIsAll = (/** @type {PackSift} */ s) => !storeQuery(s.query) && s.cat === 'all' && s.rarity === 'all' && s.material === 'all';
-/** The entries a sift shows, in their own order: the pack's page, tier and metal (storeFilter.js), and the search over the
- *  name the tile wears. */
 export function siftEntries(/** @type {PackEntry[]} */ entries, /** @type {PackSift} */ s) {
   if (siftIsAll(s)) return entries;
   const q = storeQuery(s.query);
@@ -59,15 +27,10 @@ export function siftEntries(/** @type {PackEntry[]} */ entries, /** @type {PackS
     && (!q || String(e.name ?? '').toLowerCase().includes(q)));
 }
 
-/** A piece's tier in words for its tile's line - "Rare" - while the loot ladder is on; null for Common. */
 export const packTierWord = (/** @type {any} */ item) => { const r = safe(() => rarityAttr(item)); return r ? (RARITIES[/** @type {keyof typeof RARITIES} */ (r)]?.label ?? null) : null; };
 
-/** A node marked with the piece's tier (the sheet colours its frame by it). */
 const marked = (/** @type {HTMLElement} */ n, /** @type {any} */ item) => { const r = safe(() => rarityAttr(item)); if (r) n.setAttribute('data-rarity', r); return n; };
 
-/** A picture of the piece in a frame of `box` - the host's, fitted to that box (AUDIT PACK-PICK A10: the card's was the
- *  tile's stretched twice over a whole-number fit, UI1) and drawn at its own size, as the market's rows draw theirs - or
- *  the frame empty while it is made or when `ask` is false (the tiles line up meanwhile). */
 function picOf(/** @type {any} */ item, /** @type {any} */ o, /** @type {number} */ box = SLOT_BOX.row, ask = true) {
   const frame = el('span', `packpick-pic${box === SLOT_BOX.row ? '' : ' packpick-bigpic'}`);
   const pic = ask ? safe(() => o.picture?.(item, o.wake ?? (() => {}), box) ?? null) : null;
@@ -76,8 +39,6 @@ function picOf(/** @type {any} */ item, /** @type {any} */ o, /** @type {number}
   else frame.className += ' packpick-nopic';
   return frame;
 }
-/** AUDIT PACK-PICK A8: each tile's focus key - the caller's, or its name and which of that name it is, so a piece that
- *  comes into the pack ahead of it never hands its focus to another piece. */
 function focusKeys(/** @type {PackEntry[]} */ entries) {
   const seen = new Map();
   return new Map(entries.map((e) => {
@@ -86,7 +47,6 @@ function focusKeys(/** @type {PackEntry[]} */ entries) {
     return [e, e.key ?? `${e.name}#${n}`];
   }));
 }
-/** A tile's name and the line under it. */
 function wordsOf(/** @type {PackEntry} */ e, why = false) {
   const w = el('span', 'packpick-words');
   w.append(el('span', 'packpick-name', e.name));
@@ -95,18 +55,7 @@ function wordsOf(/** @type {PackEntry} */ e, why = false) {
   return w;
 }
 
-/**
- * THE PICKER: the sift's bar, the tiles of what may go, and what may not, folded.
- * @param {{
- *   entries: PackEntry[], chosen: any, sift: PackSift, pick: (item: any) => void,
- *   picture?: ((item: any, wake: () => void, box?: number) => ({ src: string, w: number, h: number }|null)) | null, wake?: () => void,
- *   label: string, focus: string, empty: string, refusedWhat: string, redraw: () => void,
- *   words?: { find?: string, findLabel?: string, none?: string },
- * }} o `entries` in the pack's order, each with why it may not go (null: it may); `chosen` the chosen entry's item;
- *   `sift` the caller's, kept across its redraws; `label` the picker's name; `focus` the prefix of its fields' focus keys;
- *   `empty` the words when nothing may go; `refusedWhat` the fold's name ("Not for the market"); `redraw` the window's;
- *   `words` the search's and a search's nothing (AUDIT PACK-PICK B6: the pack's, unless the pieces are not all the pack's)
- */
+/** @param {{ entries: PackEntry[], chosen: any, sift: PackSift, pick: (item: any) => void, picture?: ((item: any, wake: () => void, box?: number) => ({ src: string, w: number, h: number }|null)) | null, wake?: () => void, label: string, focus: string, empty: string, refusedWhat: string, redraw: () => void, words?: { find?: string, findLabel?: string, none?: string }, }} o */
 export function packPickerNode(o) {
   const { sift } = o;
   const ok = o.entries.filter((e) => !e.why), refused = o.entries.filter((e) => e.why);
@@ -118,8 +67,6 @@ export function packPickerNode(o) {
   const count = el('span', 'packpick-count');
   count.setAttribute('aria-live', 'polite');
   const offList = el('div', 'packpick-grid packpick-offgrid');
-  // AUDIT PACK-PICK B2: THE TILES ONE STOP OF THE TAB KEY - the chosen tile's, or the first's - and the arrows walk them
-  // (a row across, a column down, Home and End); a hundred and forty Tabs stood between the search and List
   const tilesShown = () => /** @type {HTMLElement[]} */ ([...grid.children].filter((n) => n.tagName === 'BUTTON'));
   const across = () => Math.max(1, safe(() => globalThis.getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length, 1) || 1);
   const walk = (/** @type {HTMLElement} */ from, /** @type {string} */ key) => {
@@ -145,11 +92,10 @@ export function packPickerNode(o) {
     b.setAttribute('data-focus', `${o.focus}|${keys.get(e)}`);
     b.setAttribute('title', e.name);
     b.append(picOf(e.item, o), wordsOf(e));
-    // AUDIT PACK-PICK A4: a double press is one - its second lands on the tile the first redrew, and let the piece go
+    // A double press counts once, since its second lands on the tile the first redraw replaced.
     b.onclick = (ev) => { ev?.stopPropagation?.(); if ((ev?.detail ?? 0) > 1) return; o.pick(e.item); };
     return b;
   };
-  // AUDIT PACK-PICK A1: the folded are pictured only once unfolded - each picture landing redraws the window
   const offTile = (/** @type {PackEntry} */ e) => {
     const d = marked(el('div', 'packpick-tile off'), e.item);
     d.setAttribute('aria-disabled', 'true');
@@ -165,13 +111,8 @@ export function packPickerNode(o) {
     p.append(' ', all);
     return p;
   };
-  // THE TILES KEEP THEIR SCROLL: a press redraws the window, which gives its body's scroll back and not a list's inside it
-  // - the 20th piece pressed threw the tiles back to the first. Kept in the sift, given back once the window is drawn
-  // (a node scrolls only in the document), and let go when the sift changes what the tiles are.
   grid.addEventListener?.('scroll', () => { sift.top = grid.scrollTop; });
-  offList.addEventListener?.('scroll', () => { sift.offTop = offList.scrollTop; });   // AUDIT PACK-PICK B: the folded scroll too
-  // AUDIT PACK-PICK A3: the folded are sifted only while the bar that sifts them stands (a sift left over from a pack that
-  // had a piece to sell hid them, with no field to clear it), and the fold counts what it holds
+  offList.addEventListener?.('scroll', () => { sift.offTop = offList.scrollTop; });
   const offShown = () => (ok.length ? siftEntries(refused, sift) : refused);
   const said = el('summary', null);
   said.setAttribute('data-focus', `${o.focus}|refused`);
@@ -201,19 +142,18 @@ export function packPickerNode(o) {
     fold.addEventListener?.('toggle', () => {
       const opened = !!fold.open && sift.refusedOpen !== true;
       sift.refusedOpen = !!fold.open;
-      if (opened) fillOff();   // now pictured
+      if (opened) fillOff();
     });
     fold.append(said, offList);
     box.append(fold);
   }
   const top = sift.top, offTop = sift.offTop ?? 0;
   refill(false);
-  if (top > 0 || offTop > 0) Promise.resolve().then(() => { grid.scrollTop = top; offList.scrollTop = offTop; });   // once the window has drawn it (marketTab.js toTop's way)
+  // A node scrolls only inside the document, so the saved scrolls are given back after the window draws.
+  if (top > 0 || offTop > 0) Promise.resolve().then(() => { grid.scrollTop = top; offList.scrollTop = offTop; });
   return box;
 }
 
-/** THE SIFT'S BAR: the search, then each menu that has a choice to make - the pages the pieces lie on, their tiers while
- *  the loot ladder is on, and their metals - each entry with its count over the pieces that may go. */
 function siftBar(/** @type {any} */ o, /** @type {any[]} */ items, /** @type {() => void} */ refill, /** @type {HTMLElement} */ count) {
   const { sift } = o;
   const bar = el('div', 'packpick-bar');
@@ -238,8 +178,6 @@ function siftBar(/** @type {any} */ o, /** @type {any[]} */ items, /** @type {()
       s.append(opt);
     }
     s.value = sift[key];
-    // AUDIT PACK-PICK A2: the choice made - a window that holds its redraw while a list is open (marketTab.js redraw) lets
-    // this one go
     s.onchange = () => { s.setAttribute('data-chosen', '1'); sift[key] = s.value; refill(); };
     bar.append(s);
   };
@@ -254,8 +192,6 @@ function siftBar(/** @type {any} */ o, /** @type {any[]} */ items, /** @type {()
 }
 
 /**
- * THE PIECE CHOSEN, LOOKED AT: its picture at the pack grid's size, its name in its tier's colour and its tile's line, then the
- * look's rows and its magic. `none` stands in its place while nothing is chosen.
  * @param {PackEntry|null} e
  * @param {{ picture?: any, wake?: () => void, look?: ((item: any) => ({ rows: string[], magic: string[] }|null)) | null, none: string }} o
  */

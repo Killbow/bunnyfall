@@ -1,53 +1,18 @@
-// WINDFALL1 (2026-10-08, Mac: "We have permission to use and implement everything into the codebase. These should be
-// on by default and integrate into our enhanced environments seamlessly") - WINDFALL 1.0.0 (demifiend000, vendored at
-// vendor/windfall/), ported off its assembly: WindNaturalPlanner and WindRecordWeights whole, and WindMod's state -
-// its settings, the day's context and plan, the presentation state, the gusts and the profile the flora sway by, its
-// save record and its console command. Pure: the hosts hand it the frame, the renderer draws what it answers (render/
-// renderer.js BB_VS's Windfall law), and systems/windfallEffects.js is WindEnvironmentEffects (the sound and the
-// leaves) it drives.
-//
-// THE LAW (WindMod.TryUpdateEnvironmentalState, every frame):
-//   - THE DAY'S CONTEXT: StableHash(year, month, day, map x / 8, map y / 8, the climate) - a new key rebuilds the
-//     day: System.Random(key & 0x7FFFFFFF) for its gusts, the natural plan (WindNaturalPlanner.Build), its heading;
-//   - THE NATURAL EVENT: the plan's daily roll under the effective chance (the season's authored chance times the
-//     geography's, capped 0.35, times the frequencies and the cooldown) and the minute inside its window - a windy
-//     period, or one in 8% (NaturalWindstormFrequency) a windstorm; stamped for the cooldown when it is met outside;
-//   - THE PRESENTATION: Thunder is a storm; else the natural event's (windstorm a storm, windy period windy), else
-//     normal - a change cancels the gust and schedules the next;
-//   - THE GUSTS: scheduled by the state (InitialEventDelay, NextEventDelay, a 15% pair), each a rise over its first
-//     quarter, a hold to 0.45 and a fall; its peak and its heading's swing by the state;
-//   - THE PROFILE the flora sway by (Normal, Windy Day, Storm; rain 1.15x and snow 1.1x the strength off a storm),
-//     lerped toward Gust by the gust and eased 1 - e^(-3 dt) a frame; the sway's and the shiver's phases run on its
-//     frequencies.
-// Single precision as the C# runs it (Math.fround at every float operation the assembly makes in float) - pinned
-// against the reference harness's trace (test/systems/windfall1_model.test.js).
-//
-// ENHANCED ENVIRONMENTS (Mac: "integrate into our enhanced environments seamlessly"): Windfall is the enhanced
-// outdoors' - the hosts tick it under the enhanced sky only (sky.enhanced), as WIND1's wind and every consumer of it
-// are - and it does not stand beside the port's own sway, it IS the sway while it is on (render/renderer.js BB_VS
-// takes one law or the other, never both). ONE WIND, ONE WAY: the heading the trees lean and the leaves blow is the
-// outdoors' own wind's (systems/wind/windDrive.js `dir` - the wisps', the rain's, the clouds'), Windfall's slow wander and
-// its gusts' swing turned about it; the mod's daily heading (HashUnit x 360 + WindDirectionDegrees) stands only where
-// the host hands no wind (a test, a frame with none). The port's eighth weather, the sandstorm (WEATHER2d, a gale's
-// wind - WIND1's VIOLENCE 0.95), is a storm here as Thunder is; DFU has no such word.
+// Pure port of the vendored wind mod model: settings, day plan, presentation state, gusts, flora sway profile,
+// save record, and console command. The renderer draws what it answers.
+// Single precision (Math.fround) is used wherever the original computes in float.
 
 import { modSetting } from '../mods/modSettings.js';
 import { NetRandom } from '../formats/netRuntime.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { WEATHER_TYPES } from '../world/weather.js';
-import { lerpF } from '../world/mathf.js';   // Mathf.Lerp in float
+import { lerpF } from '../world/mathf.js';
 
 export const WINDFALL_VENDOR = 'windfall';
-/** The nature archives a batch must be in for the mod to patch it (TryPatchBatch: 500..511). */
 export const WINDFALL_NATURE = Object.freeze({ first: 500, last: 511 });
-/** NaturalEventSource. */
 export const NATURAL = Object.freeze({ none: 0, windyPeriod: 1, windstorm: 2 });
-/** WindMod.PresentationState. */
 export const PRESENTATION = Object.freeze({ normal: 0, windy: 1, storm: 2 });
-/** WindMod.DebugWindMode. */
 export const DEBUG_MODE = Object.freeze({ auto: 0, normal: 1, windy: 2, storm: 3 });
-/** DFU's WeatherType, as the mod reads it - the port's words in their enum order (world/weather.js `WEATHER_TYPES`, its
- *  one home), by word. */
 const WEATHER = Object.freeze(Object.fromEntries(WEATHER_TYPES.map((w, i) => [w, i])));
 
 const f32 = Math.fround;
@@ -56,20 +21,13 @@ const PI_F = f32(Math.PI);
 const TWO_PI_F = f32(PI_F * 2);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const clampF = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-/** Mathf.MoveTowards. */
 const moveTowards = (c, t, d) => (Math.abs(f32(t - c)) <= d ? t : f32(c + Math.sign(f32(t - c)) * d));
-/** Mathf.Repeat. */
 const repeatF = (t, length) => clampF(f32(t - f32(f32(Math.floor(f32(t / length))) * length)), 0, length);
 
-// ---- the word the host hands -----------------------------------------------------------------------------------
 const WORD_TO_WEATHER = Object.freeze({ ...WEATHER, sandstorm: WEATHER.thunder });
-/** The weather the mod reads: DFU's WeatherType number, or the port's word (the sandstorm a storm, as Thunder). */
 export const windfallWeather = (w) => (typeof w === 'number' ? w : (WORD_TO_WEATHER[w] ?? 0));
 
-// ---- WindRecordWeights -------------------------------------------------------------------------------------------
-/** The three response bytes (Low, Medium, Full). */
 export const RESPONSE = Object.freeze({ low: 89, medium: 166, full: 255 });
-/** Weights[archive - 500][record], verbatim. */
 export const RECORD_WEIGHTS = Object.freeze([
   [0, 166, 89, 255, 0, 89, 89, 89, 89, 166, 166, 255, 255, 255, 255, 255, 255, 0, 255, 89, 166, 166, 166, 89, 166, 255, 89, 166, 0, 0, 255, 0],
   [0, 166, 89, 0, 0, 0, 0, 89, 89, 89, 0, 255, 255, 255, 255, 255, 255, 255, 89, 0, 255, 89, 0, 0, 0, 89, 89, 89, 89, 89, 255, 166],
@@ -84,8 +42,6 @@ export const RECORD_WEIGHTS = Object.freeze([
   [0, 0, 89, 0, 0, 255, 0, 89, 89, 89, 0, 255, 255, 255, 0, 255, 0, 0, 0, 0, 0, 255, 89, 89, 0, 255, 89, 0, 0, 89, 255, 0],
   [0, 0, 0, 0, 0, 255, 0, 89, 89, 89, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 89, 166, 0, 255, 89, 89, 0, 89, 89, 0],
 ].map((row) => Object.freeze(row)));
-/** The tables for Seasons of the Iliac Bay's own atlases (the mod's seasonal repaints stand other pictures at a
- *  record), verbatim. */
 const SIB_WEIGHTS = Object.freeze({
   hauntedFall: [0, 0, 0, 89, 0, 0, 0, 0, 89, 89, 89, 255, 0, 0, 255, 89, 255, 0, 0, 255, 0, 0, 89, 0, 0, 0, 0, 89, 166, 166, 89, 255],
   hauntedSpringWinter: [255, 255, 0, 89, 0, 0, 0, 0, 89, 89, 89, 255, 0, 0, 255, 89, 255, 0, 0, 255, 0, 0, 89, 0, 0, 0, 0, 89, 166, 166, 89, 255],
@@ -98,42 +54,31 @@ const SIB_WEIGHTS = Object.freeze({
   temperateSpring: [89, 89, 166, 89, 0, 0, 0, 0, 89, 0, 166, 255, 255, 255, 255, 255, 255, 255, 255, 255, 89, 89, 89, 89, 0, 89, 255, 89, 166, 166, 89, 89],
   temperateWinter: [255, 255, 0, 0, 0, 0, 0, 89, 255, 0, 0, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 255, 89, 166, 166, 89, 255, 0, 255, 255, 255],
 });
-/** GetSeasonsOfIliacBayWeights: the atlas SeasonHelper names "SeasonHelper <prefix> TEXTURE.<archive>" - its prefix
- *  for the archive in that season (systems/seasonsIliacBay.js archivePrefix) - to its table, else none. */
 const SIB_ATLAS = Object.freeze({
   '504I': 'temperateFall', '504J': 'temperateSpring', '505K': 'temperateWinter',
   '506D': 'hillsFall', '506E': 'hillsSpring', '507F': 'hillsWinter',
   '508A': 'hauntedFall', '508B': 'hauntedSpringWinter', '509C': 'hauntedSpringWinter',
   '510G': 'mountainFall', '510H': 'mountainSpring',
 });
-/** The name SeasonHelper gives the atlas it builds for `archive` under `prefix`, as the mod's table reads it. */
 export const seasonHelperAtlasName = (prefix, archive) => `SeasonHelper ${prefix} TEXTURE.${archive}`;
 
-/** WindRecordWeights.GetResponseByte. */
 export function responseByte(archive, record) {
   const row = RECORD_WEIGHTS[archive - 500];
   if (!row || record < 0 || record >= row.length) return 0;
   return row[record];
 }
-/** WindRecordWeights.GetResponseByteForAtlas - the atlas by its name, as the mod's material reads it. */
 export function responseByteForAtlas(archive, record, atlasName) {
   const m = /^SeasonHelper ([A-Z]) TEXTURE\.(\d+)$/.exec(String(atlasName ?? ''));
   const table = m && Number(m[2]) === archive ? SIB_WEIGHTS[SIB_ATLAS[`${archive}${m[1]}`]] : null;
   if (!table) return responseByte(archive, record);
   return record < 0 || record >= table.length ? 0 : table[record];
 }
-/** The batch's share of the mod's lean - its wind mask's byte at the record, over 255 (TryPatchBatch's BuildMask:
- *  every frame of a record filled with its response, read back by the shader's `.w` of an Alpha8 texture). 0 off the
- *  nature archives, where the mod patches nothing. `seasonPrefix`: Seasons of the Iliac Bay's prefix while it stands
- *  its own atlas for the archive (its picture of the record), else null. */
 export function windfallResponse(archive, record, seasonPrefix = null) {
   if (!(archive >= WINDFALL_NATURE.first && archive <= WINDFALL_NATURE.last)) return 0;
   const b = seasonPrefix ? responseByteForAtlas(archive, record, seasonHelperAtlasName(seasonPrefix, archive)) : responseByte(archive, record);
   return b / 255;
 }
 
-// ---- WindNaturalPlanner ------------------------------------------------------------------------------------------
-/** WindNaturalPlanner.StableHash(params int[]): FNV-1a's offset and prime, a 13-bit xorshift after each multiply. */
 export function plannerStableHash(...values) {
   let h = 2166136261;
   for (const v of values) {
@@ -143,16 +88,13 @@ export function plannerStableHash(...values) {
   }
   return h | 0;
 }
-/** HashUnit: the low 31 bits over 2^31, in float. */
 export const hashUnit = (value) => f32(value & 0x7fffffff) / 2147483648;
-/** RangeInclusive. */
 function rangeInclusive(minimum, maximum, unit) {
   if (maximum <= minimum) return minimum;
   const n = maximum - minimum + 1;
   return minimum + Math.min(n - 1, Math.floor(f32(clamp01(unit) * n)));
 }
 const WINDSTORM_CHANCE = f32(0.08);
-/** Build(contextKey, windstormFrequency, minutesPerDay) -> the day's plan. */
 export function buildNaturalPlan(contextKey, windstormFrequency, minutesPerDay = 1440) {
   const dailyRoll = hashUnit(plannerStableHash(contextKey, 1327217884));
   const escalationRoll = hashUnit(plannerStableHash(contextKey, 998940193));
@@ -164,12 +106,9 @@ export function buildNaturalPlan(contextKey, windstormFrequency, minutesPerDay =
   const start = rangeInclusive(0, Math.max(0, minutesPerDay - length), hashUnit(plannerStableHash(contextKey, 433440687, source)));
   return Object.freeze({ contextKey, dailyRoll, escalationRoll, plannedSource: source, startMinute: start, endMinute: start + length });
 }
-/** ComputeEffectiveChance: the product in double, cast to float, clamped. */
 export function effectiveChance(authored, overall, season, geography, weather, cooldown) {
   return clamp01(f32(Math.max(0, authored) * Math.max(0, overall) * Math.max(0, season) * Math.max(0, geography) * Math.max(0, weather) * Math.max(0, cooldown)));
 }
-/** CooldownMultiplier: none the day after a natural event (nor the same day under another context), half the day
- *  after that. */
 export function cooldownMultiplier(currentDay, contextKey, lastDay, lastContext) {
   if (lastDay < 0 || currentDay < lastDay) return 1;
   switch (currentDay - lastDay) {
@@ -179,30 +118,21 @@ export function cooldownMultiplier(currentDay, contextKey, lastDay, lastContext)
     default: return 1;
   }
 }
-/** IsWithinWindow. */
 export const isWithinWindow = (plan, minuteOfDay) => minuteOfDay >= plan.startMinute && minuteOfDay < plan.endMinute;
-/** ScaleAutomaticDelay: a frequency of 0 is never. */
 export const scaleAutomaticDelay = (delay, frequency) => (frequency <= 0 ? Infinity : f32(Math.max(0, delay) / frequency));
-/** ScaleGust. */
 export const scaleGust = (strength, multiplier) => clamp01(f32(Math.max(0, strength) * Math.max(0, multiplier)));
 
-// ---- WindMod's tables -----------------------------------------------------------------------------------------------
 const SEASON_CHANCE = Object.freeze({ 1: f32(0.11), 2: f32(0.07), 0: f32(0.16), 3: f32(0.18) });
-/** SeasonWindChance. */
 export const seasonWindChance = (season) => SEASON_CHANCE[season] ?? 0;
 const GEOGRAPHY = Object.freeze([1.5, 1.3, 1.3, 1.7, 0.6, 0.7, 1, 1.2, 0.9, 0.9].map(f32));
-/** GeographyWindMultiplier - Ocean (223) through HauntedWoodlands (232). */
 export const geographyWindMultiplier = (climate) => GEOGRAPHY[climate - 223] ?? 1;
 const REGION_KEYS = Object.freeze(['ocean', 'desert', 'desert', 'mountain', 'rainforest', 'swamp', 'subtropical', 'mountainWoods', 'woodlands', 'hauntedWoodlands']);
 const AUTHORED_CAP = f32(0.35);
 const RAIN_STRENGTH = f32(1.15), SNOW_STRENGTH = f32(1.1);
 const ONE_PERCENT = f32(0.01);
 
-// ---- the settings -------------------------------------------------------------------------------------------------
 const readF = (read, k) => f32(Number(read(k)));
-/** LoadPercentage. */
 const percentage = (read, k) => clampF(f32(readF(read, k) * ONE_PERCENT), 0, 2);
-/** LoadProfile. */
 function profileOf(read, section) {
   return Object.freeze({
     strength: clampF(readF(read, `${section}.Strength`), 0, 1.5),
@@ -212,7 +142,6 @@ function profileOf(read, section) {
     shiverFrequency: clampF(readF(read, `${section}.ShiverSpeed`), 0.5, 8),
   });
 }
-/** WindMod.LoadSettings: the mod's keys, clamped as it clamps them (the presentation's go to windfallEffects.js). */
 export function windfallSettings(read = (k) => modSetting(WINDFALL_VENDOR, k)) {
   return Object.freeze({
     enabled: read('Enabled') === true,
@@ -249,15 +178,12 @@ export function windfallSettings(read = (k) => modSetting(WINDFALL_VENDOR, k)) {
     }),
   });
 }
-/** The mod's built-in profiles (WindMod's field initialisers) - what stands before its settings are read. */
 const BUILT_IN = Object.freeze({
   normal: Object.freeze({ strength: f32(0.2), swayAmplitude: f32(0.014), swayFrequency: f32(0.2), shiverAmplitude: f32(0.006), shiverFrequency: f32(0.6) }),
   windy: Object.freeze({ strength: f32(0.2), swayAmplitude: f32(0.026), swayFrequency: f32(0.6), shiverAmplitude: f32(0.012), shiverFrequency: f32(1.1) }),
   gust: Object.freeze({ strength: f32(0.6), swayAmplitude: f32(0.026), swayFrequency: f32(0.8), shiverAmplitude: f32(0.012), shiverFrequency: f32(1.7) }),
   storm: Object.freeze({ strength: f32(0.6), swayAmplitude: f32(0.026), swayFrequency: f32(0.8), shiverAmplitude: f32(0.012), shiverFrequency: f32(1.7) }),
 });
-/** WindMod's own defaults, read as the settings are (every frequency 1, the built-in profiles) - a test's, and the
- *  mod's before LoadSettings. */
 export const WINDFALL_BUILT_IN = Object.freeze({
   enabled: true, windDirectionDegrees: 35, overallFrequency: 1, naturalWindstormFrequency: 1, gustFrequency: 1, gustStrength: 1,
   ...BUILT_IN,
@@ -268,7 +194,6 @@ export const WINDFALL_BUILT_IN = Object.freeze({
 });
 const settingsKey = (s) => JSON.stringify(s);
 
-/** WindProfile.Lerp. */
 function lerpProfile(a, b, t) {
   t = clamp01(t);
   return {
@@ -277,31 +202,14 @@ function lerpProfile(a, b, t) {
   };
 }
 const smooth01 = (v) => { v = clamp01(v); return f32(f32(v * v) * f32(3 - f32(2 * v))); };
-/** FloorDivide. */
 const floorDivide = (value, divisor) => Math.floor(value / divisor);
-/** Mathf.Sin, cast. */
 const sinF = (v) => f32(Math.sin(v));
 const DIRECTION_WANDER_RATE = f32(0.011), CONTEXT_PHASE = f32(0.0001);
 const DEG = f32(Math.PI / 180);
 
-/**
- * WindMod, ticked by the host. `tick(frame)` takes
- *   { dt, outside, weather, date: { year, month, day }, minuteOfDay, absoluteDay, season, climate, mapPixel: { x, y },
- *     heading: [x, z] | null, settings }
- * - `dt` the frame's game seconds (Time.deltaTime: none while the game is paused, the travel's time scale over them),
- * `weather` DFU's number or the port's word, `season` DFU's Seasons, `climate` the map's
- * climate index, `heading` the outdoors' wind's unit direction in scene x, z (null: the mod's own daily heading) - and
- * answers the frame:
- *   { on, outside, strength, gust, currentGust, profile, swayPhase, shiverPhase, direction: [x, z], presentation, windyDay,
- *     storm, events } - `strength` and `gust` the shader's (0 indoors), `currentGust` the gust as the presentation
- *     reads it (easing to nothing indoors), `events` the gusts this frame started
- *     ({ peak, windy, storm } - WindEnvironmentEffects.PlayWindEvent's).
- * An `on` false frame is the mod's switch off (Update's else: the shader's strength and gust 0, the presentation
- * suppressed).
- */
 export function createWindfall({ settings: initial = WINDFALL_BUILT_IN } = {}) {
   let s = initial, sKey = settingsKey(initial);
-  let current = { ...s.normal };   // LoadSettings: currentProfile = normalProfile, profileInitialized
+  let current = { ...s.normal };
   let windTime = 0, swayPhase = 0, shiverPhase = 0;
   let contextKey = INT_MIN, plan = null, naturalSource = NATURAL.none;
   let presentation = PRESENTATION.normal, presentationKnown = false;
@@ -385,7 +293,6 @@ export function createWindfall({ settings: initial = WINDFALL_BUILT_IN } = {}) {
     if (weather === WEATHER.thunder) return PRESENTATION.storm;
     return src === NATURAL.windstorm ? PRESENTATION.storm : src === NATURAL.windyPeriod ? PRESENTATION.windy : PRESENTATION.normal;
   }
-  /** LoadSettings's side: a change re-reads the day (contextKey reset) and the presentation. */
   function configure(next) {
     if (next === s) return;
     const k = settingsKey(next);
@@ -433,7 +340,7 @@ export function createWindfall({ settings: initial = WINDFALL_BUILT_IN } = {}) {
       shiverPhase = repeatF(f32(shiverPhase + f32(f32(f32(dt * current.shiverFrequency) * PI_F) * 2)), TWO_PI_F);
       const wander = f32(sinF(f32(f32(windTime * DIRECTION_WANDER_RATE) + f32(f32(contextKey) * CONTEXT_PHASE))) * 10);
       direction = f32(f32(baseDirection + wander) + f32(gustOffset * gust));
-      // ONE WIND, ONE WAY: the outdoors' heading in place of the mod's daily one, the wander and the swing about it
+      // One wind, one way: the outdoors heading replaces the daily mod heading, with the wander and swing about it.
       const h = frame.heading;
       lastHeading = h;
       let dir;
@@ -443,19 +350,17 @@ export function createWindfall({ settings: initial = WINDFALL_BUILT_IN } = {}) {
         dir = [(h[0] * c - h[1] * sn) / l, (h[0] * sn + h[1] * c) / l];
       } else {
         const a = f32(direction * DEG);
-        dir = [f32(Math.cos(a)), f32(Math.sin(a))];   // the scene is Unity's frame (x east, z north)
+        dir = [f32(Math.cos(a)), f32(Math.sin(a))];
       }
       const started = events;
-      events = [];   // AUDIT ENVIRONS I8: the frame's gusts are handed over with it - the console's (triggerGust) start a list of their own
+      events = [];
       return {
         on: true, outside, strength: outside ? baseline : 0, gust: outside ? gust : 0, currentGust: gust, profile: current, swayPhase, shiverPhase, direction: dir,
         presentation, windyDay: windy || storm, storm, events: started,
       };
     },
-    // ---- IHasModSaveData ----
     newSaveData: () => ({ version: 1, lastNaturalWindAbsoluteDay: -1, lastNaturalWindContextKey: INT_MIN }),
     getSaveData: () => ({ version: 1, lastNaturalWindAbsoluteDay: lastNaturalDay, lastNaturalWindContextKey: lastNaturalContext }),
-    /** RestoreSaveData: a record that is not version 1, or names a day with no context, is no record. */
     restoreSaveData(d) {
       const ok = d && d.version === 1 && Number.isInteger(d.lastNaturalWindAbsoluteDay) && d.lastNaturalWindAbsoluteDay >= -1
         && Number.isInteger(d.lastNaturalWindContextKey) && !(d.lastNaturalWindAbsoluteDay >= 0 && d.lastNaturalWindContextKey === INT_MIN);
@@ -465,23 +370,17 @@ export function createWindfall({ settings: initial = WINDFALL_BUILT_IN } = {}) {
       presentationKnown = false;
       cancelGust();
     },
-    // ---- the console's (ExecuteDebugCommand) ----
     setDebugMode(mode) { debugMode = mode; cancelGust(); nextGustTime = Infinity; presentationKnown = false; },
     get debugMode() { return debugMode; },
-    /** TriggerDebugGust: a gust now, as the state stands (the host checks the player is outside). */
     triggerGust() { cancelGust(); startGust(false); return { peak: scaleGust(gustPeak, s.gustStrength), duration: gustDuration, normal: presentation === PRESENTATION.normal }; },
-    /** Take the gusts the console started since the last frame (the host hands them to the presentation). */
     takeEvents() { const e = events; events = []; return e; },
-    /** GetDebugStatus's numbers. */
     status() {
       return { ...status, debugMode, contextKey, plan, naturalSource, presentation, lastNaturalDay, lastNaturalContext, baseline, gust, gustFrequency: s.gustFrequency, gustStrength: s.gustStrength, overallFrequency: s.overallFrequency, direction, nextGustIn: nextGustTime === Infinity ? Infinity : Math.max(0, nextGustTime - windTime), heading: lastHeading, outside: lastOutside };
     },
-    /** For the tests: the state the trace reads. */
     _peek: () => ({ windTime, swayPhase, shiverPhase, contextKey, presentation, gust, current, direction, nextGustTime, lastNaturalDay, lastNaturalContext, naturalSource, baseline }),
   };
 }
 
-// ---- the console command (RegisterDebugCommand) ----------------------------------------------------------------------
 export const WINDFALL_COMMAND = Object.freeze({
   name: 'windfall',
   description: 'Windfall support and diagnostic controls.',
@@ -493,10 +392,8 @@ const PRESENTATION_NAMES = Object.freeze(['Normal', 'Windy', 'Storm']);
 const WEATHER_NAMES = Object.freeze(['Sunny', 'Cloudy', 'Overcast', 'Fog', 'Rain', 'Thunder', 'Snow']);
 const SEASON_NAMES = Object.freeze(['Fall', 'Spring', 'Summer', 'Winter']);
 const CLIMATE_NAMES = Object.freeze({ 223: 'Ocean', 224: 'Desert', 225: 'Desert2', 226: 'Mountain', 227: 'Rainforest', 228: 'Swamp', 229: 'Subtropical', 230: 'MountainWoods', 231: 'Woodlands', 232: 'HauntedWoodlands' });
-/** C#'s {0:P1} / {0:P0}: a percentage with a space before the sign (the invariant culture's "n %" pattern). */
 const pct = (v, d) => `${(v * 100).toFixed(d)} %`;
 const minuteText = (m) => { m = Math.max(0, Math.min(1440, m)); return m === 1440 ? '24:00' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-/** GetDebugStatus, line for line. */
 export function windfallStatusText(st) {
   const since = st.lastNaturalDay < 0 ? 'none' : String(st.absoluteDay - st.lastNaturalDay);
   const next = st.nextGustIn === Infinity ? 'disabled' : `${st.nextGustIn.toFixed(1)}s`;
@@ -511,5 +408,4 @@ export function windfallStatusText(st) {
     `baseline=${st.baseline.toFixed(2)} gust=${st.gust.toFixed(2)} gustFrequency=${pct(st.gustFrequency, 0)} gustStrength=${pct(st.gustStrength, 0)} direction=${Math.round(st.direction)} nextGust=${next}`,
   ].join('\n');
 }
-/** The mod's switch and the kill door beside it (`?windfall=off`) - the hosts read this once a frame. */
 export const windfallOn = (search = globalThis.location?.search ?? '') => modSetting(WINDFALL_VENDOR, 'Enabled') === true && pageParam('windfall', search) !== 'off';

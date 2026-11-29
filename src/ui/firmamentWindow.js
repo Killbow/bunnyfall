@@ -1,56 +1,28 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// FIRM1 (2026-10-13; bible/06-Systems/Firmament.md) - THE FIRMAMENT, DRAWN: the whole sky over the whole screen, as Path
-// of Exile opens its tree - and as the Ascension opens its stars (ui/enhanced/enhancedLevelUp.js: a screen that is the whole screen,
-// swapped in over the pause window, which it puts back when it closes).
-//
-// WHAT A PLAYER DOES HERE
-//   - first, CHOOSES A SIGN: the seven starts glow; one pressed is theirs (the Serpent in the middle reaches every sign);
-//   - then HOVERS a star to read it - and sees the shortest way to it from what they hold, lit (PoE's path preview);
-//   - PRESSES it to allocate that whole way, if the purses pay; RIGHT-PRESSES (or long-presses) one they hold to take it
-//     back, with every star that only reached the sign through it (firmamentLaw.js refundTakes);
-//   - and CONFIRMS: every change is pending until then - free to try - and the confirm says what it allocates, what it
-//     refunds and the silver a refund costs (free below Renown 10). The book asks the service the whole tree.
-//   Drag pans, the wheel (or a pinch) zooms, F finds your sign, the search lights every star whose words match.
-//
-// TWO DRESSES, ONE WINDOW. Its frames are the stone-and-brass kit's roles (ui/enhanced/enhancedFrame.js FRAME_ROLES: the bar a
-// window, the tip and the side panels, the presses buttons), so Enhanced Plus carves them and Bunnyfall Grimoire turns them into
-// its pages and planks with no rule of this file's. The SKY is a canvas, and reads the dress itself: on Plus a night of
-// brass and gold over a dithered dark; under the Grimoire a star-chart inked on the page - brown ink, red for what is held,
-// gold leaf on a held star's rim - drawn at half resolution and laid pixelated, as every surface of the dress is.
-//
-// The law is net/firmament/firmamentLaw.js, the sky net/firmament/firmamentTree.js, the purses and the asks net/firmament/firmamentBook.js. Nothing
-// here decides what may be allocated - it asks the law, and the service asks it again.
-// ═══════════════════════════════════════════════════════════════════
-
-import { t, localizedTable } from './textManager.js';   // UI-CALM: the read's failure, said; AUDIT GROWTH LANE5-1: every word the window says
+import { t, localizedTable } from './textManager.js';
 import { FIRM_NODES, FIRM_EDGES, SIGNS, SERPENT, FIRM_RADII, signById } from '../net/firmament/firmamentTree.js';
 import {
   pathTo, refundTakes, firmCostOf, fits, pointsLeft, treeDiff, refundSilver, statWords, statDef, overCap, treeStats, treeParts, FIRM_RESPEC_GOLD,
   buildCode, treeOfCode, treeFault,
 } from '../net/firmament/firmamentLaw.js';
 import { firmamentBook } from '../net/firmament/firmamentBook.js';
-import { firmamentStatus, onFirmamentChange } from '../characters/firmamentLive.js';   // FIRM-STATUS: whether the stars act now, said on the side panel
+import { firmamentStatus, onFirmamentChange } from '../characters/firmamentLive.js';
 import { sigilDueling } from '../items/sigil.js';
-import { accountRefusalText } from '../net/accountClient.js';   // AUDIT UICALM-FIRM1 L4 L4: a refusal the window has no words for, in the account's
+import { accountRefusalText } from '../net/accountClient.js';
 import { FRAME_TONES } from './enhancedFrame.js';
 import { GRIM_TONES, GRIMOIRE_STACK, px } from './grimoireDress.js';
 import { artVar } from './grimoireArt.js';
 import { wrapAngle } from '../world/mat4.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { registerOverlay } from './enhancedOverlays.js';
-import { audio } from '../audio/audio.js';   // the UI's own click, for a press on the sky (its buttons click through ui/uiClickSound.js)
+import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
-import { capturePointer } from './pointerCapture.js';   // RPT1026-CLIENT: a pad's synthetic pointer is refused a capture, never thrown
+import { capturePointer } from './pointerCapture.js';
 
 export const FIRM_STYLE_ID = 'firmament-window-css';
 
-// ─── THE TWO PALETTES ───────────────────────────────────────────────
-
 const F = FRAME_TONES, G = GRIM_TONES;
-/** The respec's price, as the words take it (FIRM_RESPEC_GOLD, said `{gold, number}` - the reader's own grouping). */
 const GOLD = { gold: FIRM_RESPEC_GOLD };
-/** The sky's colours under Enhanced Plus: a night of brass and gold, the life ring in verdigris. */
 export const PLUS_SKY = Object.freeze({
   ground0: '#111827', ground1: '#04060a', haze: 'rgba(192,138,62,0.05)', star: '#d9d2c0',
   edge: 'rgba(122,114,96,0.42)', edgeLit: '#d8432f', edgePath: 'rgba(216,67,47,0.5)', edgeLife: 'rgba(78,127,114,0.45)', edgeLifeLit: '#d8432f',
@@ -60,7 +32,6 @@ export const PLUS_SKY = Object.freeze({
   text: '#e9e4d9', textDim: '#9a9486', textLit: F.brassHi, search: '#72f0d8', refuse: '#cf4a3a', figure: 'rgba(194,183,154,0.11)',
   plate: 'rgba(233,228,217,0.3)', halo: 'rgba(6,8,12,0.92)',
 });
-/** ...and under Bunnyfall Grimoire: a chart inked on the page. */
 export const GRIM_SKY = Object.freeze({
   ground0: G.cream, ground1: G.tan, haze: 'rgba(91,59,31,0.06)', star: G.inkFaint,
   edge: 'rgba(91,59,31,0.55)', edgeLit: G.red, edgePath: 'rgba(181,36,24,0.45)', edgeLife: 'rgba(44,90,42,0.5)', edgeLifeLit: G.red,
@@ -70,21 +41,13 @@ export const GRIM_SKY = Object.freeze({
   text: G.ink, textDim: G.inkSoft, textLit: G.redDeep, search: '#1f4f9e', refuse: G.redHi, figure: 'rgba(91,59,31,0.16)',
   plate: 'rgba(43,26,12,0.4)', halo: 'rgba(239,220,174,0.95)',
 });
-/** Whether the page wears Bunnyfall Grimoire. */
 const grimoireWorn = (doc) => doc?.documentElement?.dataset?.plusDress === 'grimoire';
 
-/** A star's drawn radius, in tree units, by kind. */
 export const NODE_R = Object.freeze({ small: 9, road: 9, notable: 16, keystone: 25, start: 30 });
 
-// ─── THE SHEET ──────────────────────────────────────────────────────
-
-/** What Escape says over unaccepted stars - the window's own Escape. */
 const unacceptedEscape = () => t('firmament.unacceptedEscape', 'You have unaccepted changes. Press {accept} to keep them, or press Escape again to discard them.', { accept: t('firmament.accept', 'Accept') });
-/** GROWTH5: what a press that would leave the sky says in the Growth tab (back(): Escape, another page or tab, the sheet's
- *  or the QuickDial's key) - any of them, so it names none. */
 const unacceptedLeave = () => t('firmament.unacceptedLeave', 'You have unaccepted changes. Press {accept} to keep them, or leave again to discard them.', { accept: t('firmament.accept', 'Accept') });
-/** What the overlays' close (the QuickDial's key) says over unaccepted stars. */
-const unacceptedClose = () => t('firmament.unacceptedClose', 'You have unaccepted changes. Press {accept} to keep them, or close again to discard them.', { accept: t('firmament.accept', 'Accept') });   // AUDIT GROWTH LANE5-2: the button's own word
+const unacceptedClose = () => t('firmament.unacceptedClose', 'You have unaccepted changes. Press {accept} to keep them, or close again to discard them.', { accept: t('firmament.accept', 'Accept') });
 
 export const FIRM_CSS = `
 .fmt-root { position: fixed; inset: 0; z-index: 14; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -218,9 +181,6 @@ function ensureStyle(doc) {
   doc.head?.appendChild(st);
 }
 
-// ─── THE MODEL (pure: the window's words) ────────────────────────────
-
-/** What a star is called by kind, as its card says it. */
 export function kindWords(n) {
   const ring = n.ring === 'life' ? 'life' : 'combat';
   if (n.kind === 'start') return n.key === `${SERPENT.id}.start` ? t('firmament.kind.signCentre', 'Birthsign, in the center') : t('firmament.kind.sign', 'Birthsign');
@@ -229,15 +189,10 @@ export function kindWords(n) {
   return n.kind === 'road' ? t('firmament.kind.road', '{ring, select, life {Craft} other {Combat}} · {name}', { ring, name: n.name })
     : t('firmament.kind.star', '{ring, select, life {Craft star} other {Combat star}}', { ring });
 }
-/** A star's lines: its stats in words, a price's (a negative) marked. */
 export function statLines(stats) {
-  // a price is a line against the player: less of a good thing, or more damage taken
   return Object.entries(stats ?? {}).map(([k, v]) => ({ text: statWords(k, v), neg: /Taken$/.test(k) ? v > 0 : v < 0 }));
 }
-/** The sky's sums as the side panel says them: `{ combat: [...], life: [...] }`, each line `{ text, capped, neg }`. */
 export function summaryOf(tree) {
-  // AUDIT UICALM-FIRM1 L1 M2: what the sky does - the gains capped, then the prices paid (treeStats) - and a channel held
-  // back where its gains pass the budget
   const held = treeStats(tree);
   const over = new Set(overCap(treeParts(tree).gains).map((o) => o.key));
   const out = { combat: [], life: [] };
@@ -249,7 +204,6 @@ export function summaryOf(tree) {
   }
   return out;
 }
-/** Why a star cannot be allocated, in words - or null when it can (`path` the law's way to it). */
 export function refusalOf(tree, key, stars, craft) {
   const n = FIRM_NODES.get(key);
   if (!n) return t('firmament.no.unknown', 'Unknown star.');
@@ -264,29 +218,19 @@ export function refusalOf(tree, key, stars, craft) {
   if (c.combat > left.stars) return t('firmament.no.stars', 'You need {need} {need, plural, one {Star} other {Stars}} and have {have}. Craft points can only be spent on craft stars.', { need: c.combat, have: Math.max(0, left.stars) });
   return t('firmament.no.points', 'You need {need} {need, plural, one {point} other {points}} and have {have}.', { need: c.combat + c.life, have: Math.max(0, left.stars) + left.craft });
 }
-/** The stars to remove before the stars learned under `keys` fit the purses: 0 when they fit (firmamentLaw.js fits).
- *  Each star costs one point, and the Stars purse pays whatever the Craft points cannot, so it is the Stars left below 0. */
 export function starsOwed(keys, stars, craft) { return Math.max(0, -pointsLeft(keys, stars, craft).stars); }
-/** The line under the bar while the stars learned cost more than the purses hold (the Craft points follow the
- *  profession ranks, so they can fall below what was spent), or null when they fit. `free` the character's free respec. */
 export function oweText(keys, stars, craft, free = false) {
   const n = starsOwed(keys, stars, craft);
   if (!n) return null;
   const owe = t('firmament.owe.remove', 'Your stars cost more points than you have. Remove {n, plural, one {# star} other {# stars}} to fit.', { n });
   return free ? `${owe} ${t('firmament.owe.free', 'Your next respec is free.')}` : owe;
 }
-/** Why a star other than a sign cannot be taken before a sign is - the refusal's words and the press's. */
 const signFirst = () => t('firmament.no.signFirst', 'Choose a birthsign first: one of the seven large stars.');
-/** The respec with nothing to take back, and without the gold - the press's title and the service's refusal. */
 const respecNone = () => t('firmament.respec.none', 'Nothing to reset yet.');
 const needGold = () => t('firmament.respec.needGold', 'You need {gold, number} gold to respec.', GOLD);
-/** The reason Accept is off while the learned stars cost more than the purses hold. */
 const oweAccept = () => t('firmament.owe.accept', 'You can\'t accept yet: your stars cost more points than you have. Remove stars until they fit, or use a respec.');
-/** The respec's offer, as the press's title says it: for the gold, or free. */
 const respecTip = (free) => (free ? t('firmament.respec.tipFree', 'Remove all your stars and your birthsign for free.')
   : t('firmament.respec.tip', 'Remove all your stars and your birthsign for {gold, number} gold.', GOLD));
-
-// ─── THE WINDOW ─────────────────────────────────────────────────────
 
 const el = (tag, cls = null, text = null) => {
   const e = document.createElement(tag);
@@ -295,15 +239,9 @@ const el = (tag, cls = null, text = null) => {
   return e;
 };
 const cloneTree = (t) => ({ start: t?.start ?? null, keys: [...(t?.keys ?? [])] });
-/** A tiny seeded dice, so the sky's dust is the same every opening. */
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 /**
- * Mount the Firmament over `host`. `book` the page's (net/firmament/firmamentBook.js) - or `preview` for a sky with no service
- * (the lab page, an offline look): `{ tree, stars, craft, renown, commit? }`. `onExit` when it closes.
- * GROWTH3 (bible/10-UI/Growth.md section 6): `embed` draws it IN the pause window's Growth tab (ui/growth/growthStage.js) -
- * the stage's size, not the screen's; no Close (the tab is left as any page is), no overlay of its own and no Escape of its
- * own: the window's back stack asks `back()` (a confirm shut, unaccepted stars asked about once) before it goes on.
  * @param {HTMLElement} host
  * @param {{ book?: any, preview?: any, onExit?: () => void, doc?: Document, embed?: boolean }} [o]
  */
@@ -319,14 +257,12 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   })();
   const still = typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── the purses and the trees ──
   const purse = () => (preview ? { stars: preview.stars ?? 0, craft: preview.craft ?? 0, renown: preview.renown ?? 1, refund: preview.refund ?? { freeBelow: 10, perStar: 10 }, freeRespec: preview.freeRespec === true }
     : { stars: book?.state?.stars ?? 0, craft: book?.state?.craft ?? 0, renown: book?.state?.renown ?? 1, refund: book?.state?.refund ?? { freeBelow: 10, perStar: 10 }, freeRespec: book?.state?.freeRespec === true });
   let committed = cloneTree(preview ? preview.tree : book?.current?.());
   let pending = cloneTree(committed);
   const online = !!book || !!preview;
 
-  // ── the frame ──
   const root = el('div', 'fmt-root');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
@@ -362,46 +298,35 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   if ((globalThis.innerWidth ?? 1280) < 760) side.classList.add('shut');
   const tip = el('div', 'fmt-tip');
   tip.setAttribute('data-grim', 'ink');
-  const coarse = !!globalThis.matchMedia?.('(pointer: coarse)')?.matches;   // AUDIT UICALM-FIRM1 L4 H1: a finger's words
+  const coarse = !!globalThis.matchMedia?.('(pointer: coarse)')?.matches;
   const hint = el('div', 'fmt-hint', coarse ? t('firmament.hintTouch', 'Tap a star to inspect it, then tap again to learn it and its path. Hold a learned star to remove it. Drag to pan · Pinch to zoom.')
     : t('firmament.hint', 'Click a star to learn it and its path. Right-click a learned star to remove it. Drag to pan · Scroll to zoom · F: center on your birthsign.'));
   hint.setAttribute('data-grim', 'ink');
   const sayBox = el('div', 'fmt-say');
   sayBox.setAttribute('data-grim', 'ink');
   sayBox.setAttribute('role', 'status');
-  /** The line under the bar while the stars learned cost more than the purses hold (oweText). */
   const oweBox = el('div', 'fmt-owe');
   oweBox.setAttribute('data-grim', 'ink');
   oweBox.setAttribute('role', 'status');
   const confirmBox = el('div', 'fmt-confirmbox');
   confirmBox.setAttribute('data-grim', 'ink');
   root.append(canvas, bar, side, tip, hint, oweBox, sayBox, confirmBox);
-  if (embed) { root.classList.add('fmt-embed'); root.setAttribute('aria-modal', 'false'); exitBtn.hidden = true; }   // GROWTH3
+  if (embed) { root.classList.add('fmt-embed'); root.setAttribute('aria-modal', 'false'); exitBtn.hidden = true; }
   host.append(root);
 
-  // ── the view ──
   const view = { x: 0, y: 0, z: 0.35 };
   const vw = () => root.clientWidth || globalThis.innerWidth || 1280;
   const vh = () => root.clientHeight || globalThis.innerHeight || 720;
-  /** The whole sky in the frame - beside the summary, where it stands open. */
   const room = () => (side.classList.contains('shut') ? vw() : Math.max(320, vw() - 320));
-  /** The whole sky in the frame, and no further out: the farthest a wheel or a pinch takes the view. */
-  const zFloor = () => Math.max(0.12, Math.min(room(), vh() - 240) / 2900);   // between the bar above and the hint below
+  const zFloor = () => Math.max(0.12, Math.min(room(), vh() - 240) / 2900);
   const Z_CEIL = 2.5;
-  /** The sky's own edge: the outer keystones and their names. */
   const SKY_EDGE = FIRM_RADII.lifeKeystone + 80;
-  /** HOLD THE SKY IN THE FRAME: never further out than the whole of it, and never dragged off - the middle of the
-   * screen always looks at the sky, so it cannot be pushed out of sight. */
   const hold = () => {
     view.z = Math.max(zFloor(), Math.min(Z_CEIL, view.z));
-    // how far the sky's middle may stand from the screen's: far enough to bring an outer keystone near the middle when
-    // close in, never so far that the sky slides out of sight when far out (the inner ring's width at the least)
     const reach = Math.max(FIRM_RADII.life * view.z, SKY_EDGE * view.z - 0.35 * Math.min(vw(), vh()));
     view.x = Math.max(-reach, Math.min(reach, view.x));
     view.y = Math.max(-reach, Math.min(reach, view.y));
   };
-  /** AUDIT UICALM-FIRM1 L4 H1: where the bar's foot stands - the sky is centred in the room under it (the bar had stood
-   *  over the middle of a phone's sky, the signs under it) */
   const barFoot = () => { try { const r = bar.getBoundingClientRect(), o = root.getBoundingClientRect(); return Math.max(0, r.bottom - o.top); } catch { return 0; } };
   const fit = () => {
     view.z = zFloor();
@@ -409,20 +334,17 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     view.y = Math.max(40, barFoot() / 2);
   };
   fit();
-  /** Screen pixels (CSS) to the sky's units, and back. */
   const toSky = (sx, sy) => ({ x: (sx - vw() / 2 - view.x) / view.z, y: (sy - vh() / 2 - view.y) / view.z });
   const toScreen = (x, y) => ({ x: vw() / 2 + view.x + x * view.z, y: vh() / 2 + view.y + y * view.z });
 
-  // ── the dust: a fixed field of faint stars behind the sky ──
   const rnd = seeded(41214);
   const dust = Array.from({ length: 900 }, () => ({ x: (rnd() - 0.5) * 3600, y: (rnd() - 0.5) * 3600, r: 0.6 + rnd() * 1.8, a: 0.15 + rnd() * 0.55, p: rnd() * Math.PI * 2 }));
 
-  // ── the state the frame reads ──
   let hover = /** @type {string|null} */ (null);
-  let preview_ = /** @type {Set<string>} */ (new Set());   // the way a hover would allocate
+  let preview_ = /** @type {Set<string>} */ (new Set());
   let refundPreview = /** @type {Set<string>} */ (new Set());
   let matches = /** @type {Set<string>} */ (new Set());
-  /** @type {{ key: string, t0: number|null }[]} - t0 is the FRAME clock's, stamped by the first frame that draws it */
+  /** @type {{ key: string, t0: number|null }[]} */
   let bursts = [];
   let dead = false;
   let dirty = true;
@@ -431,19 +353,13 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   const held = () => new Set([pending.start, ...pending.keys].filter(Boolean));
   const heldCommitted = () => new Set([committed.start, ...committed.keys].filter(Boolean));
 
-  /** A line over the sky - gone after a moment, or (`stay`) until the next. */
-  /** AUDIT GROWTH LANE2-6: the line under the bar, in the root's own frame - in the tab the root is not at the screen's
-   *  top (it stood 200 px low, or off a short stage), and again whenever the window is resized (a phone's face measured
-   *  while it waited, detached, for its door). */
   const placeSay = () => {
     const top = Math.round((barFoot() || 66) + 10);
     oweBox.style.top = `${top}px`;
-    // the line over the sky stands under the owed line while that one shows
     sayBox.style.top = `${oweBox.classList.contains('on') ? top + Math.round(oweBox.getBoundingClientRect?.().height ?? 0) + 6 : top}px`;
   };
   function say(text, refused = false, stay = false) {
     sayBox.textContent = text;
-    // always under the bar, however tall it has wrapped
     placeSay();
     sayBox.classList.add('on');
     sayBox.classList.toggle('no', refused);
@@ -451,9 +367,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (!stay) sayTimer = /** @type {any} */ (setTimeout(() => sayBox.classList.remove('on'), refused ? 3200 : 2200));
   }
 
-  /** The stars the pending tree needs removed before it fits the purses (starsOwed). */
   function oweOf() { const p = purse(); return starsOwed(pending.keys, p.stars, p.craft); }
-  /** Whether anything the player chose is not accepted yet - a star, a refund, a birthsign. */
   function unaccepted() { const c = changes(); return !!(c.added || c.removed || (c.startChanged && pending.start)); }
   function changes() {
     const d = treeDiff(committed, pending);
@@ -462,12 +376,10 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     return { added: d.added.length, removed: removedCommitted, silver: refundSilver(removedCommitted, p.renown), startChanged: d.startChanged };
   }
 
-  /** A respec on its way (Accept waits for it). */
   let respecking = false;
   function refresh() {
     const p = purse();
     const left = pointsLeft(pending.keys, p.stars, p.craft);
-    // the Stars left as they are, below 0 too: a tree learned when the profession ranks were higher can cost more than the purses
     starsChip.replaceChildren(el('span', null, `★ ${t('firmament.purse.stars', 'Stars')}`), el('b', null, String(left.stars)), el('span', 'of', t('firmament.purse.of', 'of {n}', { n: p.stars })));
     starsChip.classList.toggle('owe', left.stars < 0);
     const owe = oweText(pending.keys, p.stars, p.craft, p.freeRespec);
@@ -478,12 +390,11 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     starsChip.title = t('firmament.purse.starsTip', 'Stars: 2 for each Renown level after the first (your Renown is {renown}). They can be spent on any star.', { renown: p.renown });
     craftChip.title = t('firmament.purse.craftTip', 'Craft points: 1 for every 8 ranks, counting all your professions. They can only be spent on craft stars (the outer ring).');
     const c = changes();
-    const n = c.added + c.removed + (c.startChanged && pending.start ? 1 : 0);   // AUDIT UICALM-FIRM1 L4 M5: a birthsign alone is a change
+    const n = c.added + c.removed + (c.startChanged && pending.start ? 1 : 0);
     goBtn.textContent = n ? t('firmament.acceptN', 'Accept ({n})', { n }) : t('firmament.accept', 'Accept');
-    goBtn.disabled = !n || !online || respecking || !!owe;   // AUDIT UICALM-FIRM1 L2 M1: no change while the sky is being taken back; none the purses cannot pay
+    goBtn.disabled = !n || !online || respecking || !!owe;
     goBtn.title = owe ? oweAccept() : '';
     undoBtn.disabled = !n;
-    // THE RESPEC: a sky with something learned in it, and (online) the gold in the purse or a free respec
     respecBtn.disabled = !committed.start || (!preview && !book?.canRespec?.());
     respecBtn.textContent = p.freeRespec ? t('firmament.respecBtnFree', 'Respec (free)') : t('firmament.respecBtn', 'Respec');
     respecBtn.title = !committed.start ? respecNone() : respecBtn.disabled && !p.freeRespec ? needGold() : respecTip(p.freeRespec);
@@ -497,8 +408,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     const parts = [];
     parts.push(el('h3', null, sign ? sign.name : t('firmament.side.noSign', 'No birthsign chosen')));
     parts.push(el('p', 'fmt-sign', sign ? sign.lore : t('firmament.side.chooseSign', 'Click one of the seven large stars to choose your birthsign. The Serpent, in the center, can reach every part of the sky.')));
-    // FIRM-STATUS: the sums below are the stars held, whether or not they act - this line says whether they act now.
-    // A lab sky (preview) has no game to act in.
     if (!preview) {
       const status = firmamentStatus({ read: book?.state?.open === true, dueling: sigilDueling() });
       parts.push(el('p', `fmt-live${status === 'active' ? '' : ' off'}`, statusText(status)));
@@ -509,14 +418,12 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       if (!s[ring].length) ul.append(el('li', 'none', ring === 'combat' ? t('firmament.side.none', 'Nothing learned yet.') : t('firmament.side.noneCraft', 'Nothing learned yet. Craft stars are on the outer ring.')));
       for (const line of s[ring]) {
         const li = el('li', `${line.capped ? 'capped' : ''} ${line.neg ? 'neg' : ''}`.trim(), line.text);
-        if (line.capped) li.setAttribute('data-cap', t('firmament.side.capped', '(capped)'));   // the CSS's ::after says it
+        if (line.capped) li.setAttribute('data-cap', t('firmament.side.capped', '(capped)'));
         ul.append(li);
       }
       parts.push(ul);
     }
     const p = purse();
-    // the caps (firmamentLaw.js STAT_DEFS, BLOW_CAP, BLOW_TOTAL_CAP) and where the sky sleeps (firmamentPowers.js firmamentAwake: offline,
-    // a duel or an arena bout, mentoring; never a blow or a spell at a player - a siege and the Wrothgarian zone included)
     parts.push(el('p', 'fmt-note', `${t('firmament.side.caps', 'Combined star limits: +30% weapon damage, +30% spell damage, and 15% less damage taken. Weapon damage can reach +50% against unaware enemies or while below half Health.')} ${t('firmament.side.where', 'Stars work only online, and not while you mentor. Combat stars do nothing in duels or Arena fights, and never add damage against other players.')}`));
     parts.push(el('p', 'fmt-note', `${p.renown < p.refund.freeBelow
       ? t('firmament.side.refundFree', 'Removing stars is free until Renown {renown}.', { renown: p.refund.freeBelow })
@@ -526,7 +433,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     side.replaceChildren(...parts);
   }
 
-  // ── the tip ──
   function showTip(key, sx, sy) {
     const n = FIRM_NODES.get(key);
     if (!n) { tip.classList.remove('on'); return; }
@@ -554,7 +460,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       const why = refusalOf(pending, key, p.stars, p.craft);
       if (why) { foot = why; no = true; } else if (n.kind === 'start') foot = t('firmament.tip.takeSign', 'Click to choose this birthsign.');
       else {
-        // the life ring takes Craft points first, then Stars (firmamentLaw.js pointsLeft)
         const c = firmCostOf(pathTo(pending, key));
         foot = !c.life ? t('firmament.tip.learnStars', 'Click to learn. Cost: {n} {n, plural, one {Star} other {Stars}}.', { n: c.combat })
           : !c.combat ? t('firmament.tip.learnCraft', 'Click to learn. Cost: {n} {n, plural, one {point} other {points}}, Craft points first.', { n: c.life })
@@ -572,10 +477,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     tip.style.top = `${Math.max(8, y)}px`;
   }
 
-  // ── allocation ──
-  /** The game's own button click (DAGGER.SND's ButtonClick) for a press on the sky: the canvas is no button, so the
-   *  page's click (ui/uiClickSound.js) never hears it. Silent where the sound engine is not up (a lab with no data). */
-  const click = () => { try { if (audio.enabled) audio.playOneShot(SOUND.ButtonClick, 1); } catch { /* a sound is not the sky's problem */ } };
+  const click = () => { try { if (audio.enabled) audio.playOneShot(SOUND.ButtonClick, 1); } catch { } };
   function allocate(key) {
     const n = FIRM_NODES.get(key);
     if (!n) return;
@@ -610,18 +512,9 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     pending = { start: pending.start, keys: pending.keys.filter((k) => !takes.has(k)) };
     refresh();
   }
-  // RPT1026-CLIENT (a private report: an IndexSizeError, an arc's radius below nought, on every Accept): a
-  // burst was stamped with performance.now() and drawn by the requestAnimationFrame clock, and every callback of one frame
-  // is handed that frame's START - so a burst stamped later in the same frame (Accept's answer lands in a microtask after
-  // the world's own frame callback, which can run for half a second) had t - t0 < 0, and the ring's radius went negative.
-  // A burst now starts on the first frame that draws it: one clock, so its age is never below nought.
   function burst(key) { if (!still) bursts.push({ key, t0: null }); }
 
-  // ── the confirm ──
   let confirming = /** @type {'accept'|'respec'|'share'} */ ('accept');
-  /** THE BUILD CODE (the lead dev, 2026-10-13: "Build sharing. A short build code you can paste in Discord and load into
-   *  the tree"): the stars as they stand in the window, as a line to copy (firmamentLaw.js buildCode); and a line pasted
-   *  in, loaded as changes to accept like any other - judged by the law against this character's purses first. */
   function openShare() {
     confirming = 'share';
     const parts = [el('h3', null, t('firmament.share.title', 'Share your build'))];
@@ -635,7 +528,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       out.onfocus = () => out.select();
       const copy = btn(t('firmament.share.copy', 'Copy'), 'fmt-go', async () => {
         let ok = false;
-        try { await globalThis.navigator?.clipboard?.writeText(code); ok = true; } catch { /* the field is selected below */ }
+        try { await globalThis.navigator?.clipboard?.writeText(code); ok = true; } catch { }
         if (!ok) { out.focus(); out.select(); try { ok = !!globalThis.document?.execCommand?.('copy'); } catch { ok = false; } }
         say(ok ? t('firmament.share.copied', 'Build code copied.') : t('firmament.share.copyFail', 'Select the code and copy it.'), !ok);
       });
@@ -645,7 +538,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     } else parts.push(el('p', null, t('firmament.share.none', 'Choose a birthsign first to get a build code.')));
     parts.push(el('p', null, t('firmament.share.load', 'Load a build code:')));
     const inp = /** @type {HTMLInputElement} */ (el('input', 'fmt-find fmt-code'));
-    inp.placeholder = 'FIRM-...';
+    inp.placeholder = t('firmament.share.codePlaceholder', 'FIRM-...');
     inp.setAttribute('aria-label', t('firmament.share.loadAria', 'Build code to load'));
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); load(); } else if (e.key === 'Escape') confirmBox.classList.remove('on'); };
     const load = () => { if (loadBuild(inp.value)) confirmBox.classList.remove('on'); };
@@ -660,13 +553,11 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   }
   const notACode = () => t('firmament.build.notCode', 'Not a valid build code.');
   const noSign = () => t('firmament.build.noSign', 'That build has no valid birthsign.');
-  /** Each read when it is said (textManager.js localizedTable: a getter a key - an arrow, so tools/l10nRouted.mjs reads it as the port's own). */
   const BUILD_REFUSALS = /** @type {Readonly<Record<string, string>>} */ (localizedTable({
     'build-code': () => notACode(), 'build-sky': () => t('firmament.build.oldSky', 'That code is from a different version of the Firmament. Ask for a new code.'),
     'build-start': () => noSign(), 'firm-path': () => t('firmament.build.path', 'That build has a star that isn\'t connected to its birthsign.'),
     'firm-key': () => notACode(), 'firm-start': () => noSign(),
   }));
-  /** A pasted code loaded as the window's changes, when the law and this character's purses allow it. */
   function loadBuild(text) {
     const r = treeOfCode(text);
     if (r.error) { say(BUILD_REFUSALS[r.error] ?? notACode(), true); return false; }
@@ -690,7 +581,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
         : t('firmament.build.loaded', 'Build loaded. Press {accept} to keep it.', { accept: t('firmament.accept', 'Accept') }));
     return true;
   }
-  /** THE RESPEC, asked first: every star and the birthsign back, for the gold. */
   function openRespec() {
     if (respecBtn.disabled) return;
     confirming = 'respec';
@@ -725,7 +615,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     confirming = 'accept';
     const c = changes();
     if (!c.added && !c.removed && !(c.startChanged && pending.start)) return;
-    if (oweOf()) { say(oweAccept(), true); return; }   // the service refuses a tree the purses cannot pay
+    if (oweOf()) { say(oweAccept(), true); return; }
     const lines = [el('h3', null, t('firmament.confirm.ask', 'Accept these changes?'))];
     if (c.startChanged && pending.start) lines.push(el('p', null, t('firmament.confirm.sign', 'Birthsign: {name}.', { name: FIRM_NODES.get(pending.start)?.name })));
     if (c.added) lines.push(el('p', null, t('firmament.confirm.learn', 'Learn {n, plural, one {# star} other {# stars}}.', { n: c.added })));
@@ -740,7 +630,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     confirmBox.classList.add('on');
     yes.focus?.({ preventScroll: true });
   }
-  /** Each read when it is said (textManager.js localizedTable: a getter a key). */
   const REFUSALS = /** @type {Readonly<Record<string, string>>} */ (localizedTable({
     'firm-points': () => t('firmament.refusal.points', 'Not enough points.'), 'firm-path': () => t('firmament.refusal.path', 'A star isn\'t connected to your birthsign.'),
     'firm-key': () => t('firmament.refusal.key', 'One of those stars is unknown.'), 'firm-start': () => t('firmament.refusal.start', 'Choose a birthsign first.'),
@@ -754,15 +643,11 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     'firm-respec-empty': () => respecNone(), 'firm-respec-price': () => t('firmament.refusal.respecPrice', 'The price of a respec changed. Check it and try again.'),
     'firm-busy': () => t('firmament.refusal.busy', 'A change is still being sent. Try again in a moment.'),
   }));
-  /** AUDIT UICALM-FIRM1 L4 L3-L4, L2 L5: EVERY REFUSAL SAYS WHY - the window's own words where it has them, else the
-   *  account's (accountClient.js REFUSALS, in the player's language); a change the book keeps (no word on it - the net,
-   *  the server, the Worker's rate and maintenance) says so; a respec is never kept, so its lost answer says to look. */
   function refusalText(error, respec) {
     const KEPT = ['offline', 'server', 'rate', 'maintenance'];
     if (KEPT.includes(error)) return respec ? t('firmament.refusal.respecLost', 'The server didn\'t respond during the respec. Open the Firmament again in a moment to see if it went through.') : REFUSALS.offline;
     return /** @type {Record<string, string>} */ (REFUSALS)[error] ?? accountRefusalText(error);
   }
-  /** Whether the stars act now, in the player's words (firmamentLive.js firmamentStatus). */
   function statusText(status) {
     if (status === 'seat') return t('firmament.status.seat', 'Your stars are off: another tab or device is playing online, so this one is offline.');
     if (status === 'unread') return t('firmament.status.unread', 'Your stars are off until they load from the server.');
@@ -771,8 +656,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (status === 'duel') return t('firmament.status.duel', 'Your combat stars are off during this duel or Arena fight. Your crafting and trade stars still work.');
     return t('firmament.status.active', 'Your accepted stars are active.');
   }
-  /** UI-CALM (2026-10-14, a player: "why dont i get any stars ... with renown lvl 5"): a read the service refused was
-   *  silent - the purses stood at their empty defaults ("0 of 0", Renown 1) as if that were the answer. Now it says so. */
   function readFailText(st) {
     if (!st?.error) return null;
     if (st.error === 'firm-closed') return t('firm.readFail.closed', 'The Firmament is turned off on this server for now, so your stars can\'t be loaded.');
@@ -814,7 +697,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     dirty = true;
   }
 
-  // ── the search ──
   find.oninput = () => {
     const q = find.value.trim().toLowerCase();
     matches = new Set();
@@ -828,8 +710,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   };
   find.onkeydown = (e) => { if (e.key === 'Escape') { find.value = ''; matches = new Set(); dirty = true; find.blur(); e.stopPropagation(); } e.stopPropagation(); };
 
-  // ── the pointer ──
-  /** The star under a screen point, or null. */
   function pick(sx, sy) {
     const at = toSky(sx, sy);
     let best = null, bestD = Infinity;
@@ -855,8 +735,8 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (key) showTip(key, sx, sy); else tip.classList.remove('on');
   }
   const pointers = new Map();
-  let drag = null;   // { x, y, vx, vy, moved }
-  let pinch = null;  // { d, z }
+  let drag = null;
+  let pinch = null;
   let longPress = 0;
   const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   canvas.addEventListener('pointerdown', (e) => {
@@ -903,7 +783,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (!d || d.moved) return;
     const key = pick(p.x, p.y);
     if (!key) return;
-    // AUDIT UICALM-FIRM1 L4 H1: a finger's first tap on a star reads it (its card); the second learns it
     if (e.pointerType === 'touch' && d.button !== 2 && hover !== key) { setHover(key, p.x, p.y); return; }
     click();
     if (d.button === 2) refund(key); else allocate(key);
@@ -912,7 +791,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); drag = null; pinch = null; clearTimeout(longPress); canvas.classList.remove('drag'); });
-  canvas.addEventListener('pointerleave', (e) => { if (!drag && e.pointerType !== 'touch') setHover(null, 0, 0); });   // a finger lifted is no pointer gone: its card stays
+  canvas.addEventListener('pointerleave', (e) => { if (!drag && e.pointerType !== 'touch') setHover(null, 0, 0); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   function zoomAt(sx, sy, factor) {
     const before = toSky(sx, sy);
@@ -925,21 +804,19 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   }
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 
-  // ── the keys: a modal overlay owns its input (U50's law) ──
   let armedClose = false;
-  // AUDIT GROWTH LANE3-8: the ask is for the stars it named - one taken or given back since, and the next leave asks again
   let armedAt = '';
   const sig = () => `${pending.start}|${pending.keys.join()}`;
   const rearm = () => { if (armedClose && armedAt !== sig()) armedClose = false; };
   const arm = () => { armedClose = true; armedAt = sig(); };
   function onKey(e) {
-    if (dead || (embed && !root.isConnected)) return;   // GROWTH3: a stage between two draws of its page hears nothing
-    if (embed && root.closest?.('[inert]')) return;   // AUDIT GROWTH LANE2-1: and nothing while a window over the pause window holds it inert (the account window's fields)
-    if (e.target === find || e.target?.classList?.contains?.('fmt-code')) return;   // a field takes its own keys
+    if (dead || (embed && !root.isConnected)) return;
+    if (embed && root.closest?.('[inert]')) return;
+    if (e.target === find || e.target?.classList?.contains?.('fmt-code')) return;
     let used = true;
     switch (e.key) {
       case 'Escape':
-        if (embed) { used = false; break; }   // GROWTH3: the window's back stack asks back() - one Escape, one owner
+        if (embed) { used = false; break; }
         if (confirmBox.classList.contains('on')) { confirmBox.classList.remove('on'); break; }
         rearm();
         if (unaccepted() && !armedClose) { arm(); say(unacceptedEscape(), true); break; }
@@ -960,8 +837,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }
   globalThis.addEventListener?.('keydown', onKey, true);
-  /** AUDIT UICALM-FIRM1 L4 M4: the overlays' close (the QuickDial's key, Tab by default) asks first, as Escape does - it
-   *  had closed the window and thrown away unaccepted stars. Asked, the window stays up and on the overlays' stack. */
   const overlayClose = () => {
     rearm();
     if (!dead && unaccepted() && !armedClose) {
@@ -972,9 +847,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     }
     close();
   };
-  let unregister = embed ? () => {} : registerOverlay(overlayClose);   // GROWTH3: in the tab the pause window is the overlay
-  /** GROWTH3: the pause window's back stack, in the tab - a confirm open is shut, unaccepted stars are asked about once
-   *  (as Escape asks); answers whether it took the press. A second press goes on, and the stars are let go. */
+  let unregister = embed ? () => {} : registerOverlay(overlayClose);
   function back() {
     if (dead) return false;
     if (confirmBox.classList.contains('on')) { confirmBox.classList.remove('on'); return true; }
@@ -983,22 +856,20 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     return false;
   }
 
-  // ── the drawing ──
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   let dpr = 1;
   function resize() {
-    const want = Math.min(2, globalThis.devicePixelRatio || 1);   // full resolution in both dresses: the names must read
+    const want = Math.min(2, globalThis.devicePixelRatio || 1);
     dpr = want;
     canvas.width = Math.max(1, Math.round(vw() * dpr));
     canvas.height = Math.max(1, Math.round(vh() * dpr));
-    hold();   // a smaller window cannot leave the view further out than the sky
+    hold();
     dirty = true;
-    placeSay();   // LANE2-6
+    placeSay();
   }
   resize();
   const onResize = () => resize();
   globalThis.addEventListener?.('resize', onResize);
-  // GROWTH3: in the tab the stage moves under the sky (the rail, a phone turned, full screen and back) - it is watched
   let watch = null;
   if (embed) try { watch = new globalThis.ResizeObserver(() => { if (!dead) resize(); }); watch.observe(root); } catch { watch = null; }
 
@@ -1017,7 +888,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    // the dust, with a slow parallax and (Plus) a twinkle
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const px = view.x * 0.35, py = view.y * 0.35, z = 0.35 + view.z * 0.25;
     for (const d of dust) {
@@ -1039,7 +909,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (!a || !b) return;
     if (e.arc) {
       const a0 = Math.atan2(a.y - e.arc.cy, a.x - e.arc.cx), a1 = Math.atan2(b.y - e.arc.cy, b.x - e.arc.cx);
-      const d = wrapAngle(a1 - a0);   // the short way round (ONCRASH1 C2: the one wrap)
+      const d = wrapAngle(a1 - a0);
       ctx.moveTo(a.x, a.y);
       ctx.arc(e.arc.cx, e.arc.cy, e.arc.r, a0, a0 + d, d < 0);
     } else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
@@ -1074,7 +944,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (path.length) {
       stroke(path, P.edgePath, 3.4);
     }
-    if (refundLine.length) stroke(refundLine, P.edge, 2.2);   // what a right-click would unlearn goes back to an unlearned line
+    if (refundLine.length) stroke(refundLine, P.edge, 2.2);
   }
 
   function nodes(t) {
@@ -1087,7 +957,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       const life = n.ring === 'life';
       const fill = isHeld ? (life ? P.litLife : P.lit) : P.node;
       const rim = isHeld ? (life ? P.litRimLife : P.litRim) : (life ? P.rimLife : P.rim);
-      // a start not yet chosen glows (still - nothing in the sky moves), so the first press is plain
       const choosing = !pending.start && n.kind === 'start';
       if ((isHeld || choosing || isPath) && !grim) {
         ctx.shadowColor = life ? P.glowLife : P.glow;
@@ -1095,7 +964,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       }
       ctx.beginPath();
       if (n.kind === 'keystone') {
-        // an eight-pointed star round the keystone
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * Math.PI * 2;
           const rr = i % 2 ? r * 0.78 : r * 1.12;
@@ -1120,7 +988,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
         ctx.stroke();
       }
       if (n.kind === 'start') {
-        // the sign's own mark: a four-pointed star inside
         ctx.beginPath();
         for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.25 : r * 0.7; const x = n.x + rr * Math.cos(a), y = n.y + rr * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
         ctx.closePath();
@@ -1134,8 +1001,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
         ctx.beginPath(); ctx.arc(n.x, n.y, r + 8, 0, Math.PI * 2); ctx.lineWidth = line(2); ctx.strokeStyle = P.textLit; ctx.stroke();
       }
     }
-    // the words: the six great keystones of the outer ring alone, each set outward into the dark where it covers no star
-    // and no other name (labelLayout), on a halo of the ground so a line under it never runs through its letters
     ctx.lineJoin = 'round';
     for (const L of labelLayout()) {
       ctx.font = L.font;
@@ -1150,15 +1015,12 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     void left;
   }
 
-  // ── THE NAMES' PLACES: tried round each star (below, above, outward, beside, and further out), the first that covers
-  // no star and no name already placed; signs first, then keystones, then notables. A notable with no free place is left
-  // unnamed at this zoom (its card names it); a sign or a keystone takes its least-crowded place. Laid out once a zoom.
   let _labels = { z: -1, list: /** @type {any[]} */ ([]) };
   function labelLayout() {
     if (_labels.z === view.z) return _labels.list;
     const z = view.z;
     const sizes = { start: 20, keystone: 17, notable: 15 };
-    const want = [...FIRM_NODES.values()].filter((n) => n.kind === 'keystone' && n.ring === 'life');   // the six great keystones on the outer ring alone: every other star names itself when hovered
+    const want = [...FIRM_NODES.values()].filter((n) => n.kind === 'keystone' && n.ring === 'life');
     const rank = { start: 0, keystone: 1, notable: 2 };
     want.sort((a, b) => rank[a.kind] - rank[b.kind]);
     const placed = [];
@@ -1180,7 +1042,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       const w = ctx.measureText(n.name).width, h = px * 1.1;
       const gap = NODE_R[n.kind] + 6 / z;
       const len = Math.hypot(n.x, n.y) || 1, ux = n.x / len, uy = n.y / len;
-      // OUTWARD FIRST: beyond the outer keystone there is only dark, so its name stands clear of every star and line
       const reach = Math.abs(ux) * (w / 2) + Math.abs(uy) * (h / 2);
       const spots = [
         [ux * (gap + reach), uy * (gap + reach)],
@@ -1196,7 +1057,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
         if (cost < bestCost) { best = { x, y, r }; bestCost = cost; }
         if (cost === 0) break;
       }
-      if (!best || (bestCost > 0 && n.kind !== 'keystone')) continue;   // a crowded sign or notable stays unnamed until the view comes closer
+      if (!best || (bestCost > 0 && n.kind !== 'keystone')) continue;
       placed.push(best.r);
       out.push({ key: n.key, kind: n.kind, text: n.name, font: face, x: best.x, y: best.y });
     }
@@ -1235,7 +1096,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   function frame(t) {
     if (dead) return;
     raf = requestAnimationFrame(frame);
-    // the sky moves at 30 frames a second while anything moves in it, and only when asked otherwise
     const moving = !still && bursts.length > 0;
     if (!dirty && !(moving && t - lastPaint > 33)) return;
     lastPaint = t;
@@ -1248,31 +1108,25 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   }
   raf = requestAnimationFrame(frame);
 
-  // the book's word moves the purses and the tree (a read answered, a change confirmed elsewhere)
   const offBook = !preview && book?.onChange ? book.onChange(() => {
     if (dead) return;
     const was = committed;
     committed = cloneTree(book.current());
-    // a pending sky over a tree that moved under it starts again from the new one - FIRM-SIGNPANEL: a birthsign alone
-    // is a move (UICALM-FIRM1 L4 M5's rule), or a sign accepted elsewhere left the panel saying none was chosen
     const moved = treeDiff(was, committed);
     if (moved.added.length || moved.removed.length || moved.startChanged) pending = cloneTree(committed);
     refresh();
     const fail = readFailText(book.state);
     if (fail) say(fail, true, true);
   }) : null;
-  // FIRM-STATUS: the side panel's status line moves when the page goes offline or online, or mentoring starts or ends
   const offSky = preview ? null : onFirmamentChange(() => {
     if (!dead) refresh();
   });
   if (!preview && book) book.read?.().catch?.(() => {});
 
   refresh();
-  if (pending.start) focusSign(); else { fit(); hold(); dirty = true; }   // mounted: the bar's foot is known now
-  // AUDIT GROWTH LANE5-1: no line of its own for a window with no service - the tab never mounts it so (growthTab.js
-  // firmamentPage says the Firmament is online only), and Accept stands disabled
+  if (pending.start) focusSign(); else { fit(); hold(); dirty = true; }
   if (online && !pending.start) say(t('firmament.say.start', 'Choose a birthsign: one of the seven large stars.'), false, true);
-  if (!embed) goBtn.focus?.({ preventScroll: true });   // GROWTH3: in the tab the window's own focus stands
+  if (!embed) goBtn.focus?.({ preventScroll: true });
 
   function close() {
     if (dead) return;
@@ -1286,20 +1140,16 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     offBook?.();
     offSky?.();
     root.remove();
-    try { onExit(); } catch { /* the host's */ }
+    try { onExit(); } catch { }
   }
 
   return {
     close,
     destroy: close,
-    /** GROWTH3: the tab's Escape (above), and the stage's word that it moved. */
     back,
-    resize: (refit = false) => { if (dead) return; if (refit && embed && vw() < 980) side.classList.add('shut'); resize(); if (refit) { fit(); hold(); } },   // refit: its first true size (the stage laid out) - a narrow stage starts with the summary shut, as a narrow screen does
-    /** Test and probe seam: what the window holds now. */
+    resize: (refit = false) => { if (dead) return; if (refit && embed && vw() < 980) side.classList.add('shut'); resize(); if (refit) { fit(); hold(); } },
     model: () => ({ committed: cloneTree(committed), pending: cloneTree(pending), changes: changes(), view: { ...view }, hover, matches: [...matches] }),
-    /** Probe seams: press a star, take one back, as a pointer would. */
     allocate, refund,
-    /** Probe seam: centre the view on a point of the sky at a zoom. */
     look: (x, y, z = view.z) => { view.z = z; view.x = -x * z; view.y = -y * z; hold(); dirty = true; },
     hoverAt: (key) => { const n = FIRM_NODES.get(key); if (!n) return; const s = toScreen(n.x, n.y); setHover(key, s.x, s.y); },
   };

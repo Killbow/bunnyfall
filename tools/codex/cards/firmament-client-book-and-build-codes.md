@@ -33,6 +33,7 @@ traps:
   - "Build-code base64 uses `-` and `+` (not `_`) so Discord does not italicize pasted codes."
   - "`treeOfCode` does not validate the tree; the window must still call `treeFault`."
   - "Preview mode (`mountFirmamentWindow` `preview` option, used by `firmament.html`) is a window mode, not a `firmamentStatus` value."
+  - "`burst` queues `t0: null` and the draw loop sets it on the first frame that draws it, because a `performance.now()` stamp can precede the `requestAnimationFrame` frame start and give a negative age and radius."
 dfu: []
 tags:
   - firmament

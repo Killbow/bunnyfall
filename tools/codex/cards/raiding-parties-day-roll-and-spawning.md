@@ -21,6 +21,7 @@ invariants:
   - "rollRaidTowns draws in IL order (region, town, start, party, target) and strikes each picked town off the list, so a town is raided at most once per day."
   - "Cleanse reward requires a player strike on a raider (renownStruckAt) and standing on the town's map pixel; any death, including the watch kills, counts toward the target."
   - "During an active raid in town, playerSpares/playerSparesPerson make player blows pass defenders, town guards, and townspeople by, regardless of the friendly-protection setting."
+  - "A renown report id is drawn once per report and resent on retries. The service saves the last id per track, so the held report must be sent last."
 traps:
   - "Spawn clocks run on frame time (paused with the game), not real time."
   - "Nothing is announced or withdrawn at sea (politic 64 read as region 31, unmapped as 0)."

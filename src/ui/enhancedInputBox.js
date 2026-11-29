@@ -1,17 +1,6 @@
 // @ts-check
-// AUDIT HCC U5 (2026-09-23, Mac: "any new notifications or UI elements are enhancified"; FONT1: "Any enhanced UI or
-// text must be our enhanced version"): THE FIELD'S OWN WINDOW, IN THE SKIN'S FACE.
-//
-// DaggerfallInputMessageBox (ui/inputMessageBox.js) drew the SPOP parchment in the bitmap font on both skins, so
-// Horse Cart and Cargo's "Name your horse:" - and every other line of text a raiser asks for - stood as a 1996
-// parchment over the enhanced HUD. ENH-NOTICE1's law holds: a field is a DECISION, not a notice - it is not a
-// click-anywhere panel at the right edge; it keeps a window of its own, where the player looks while typing. So
-// this is that window: centred (or at the top, for showAtTopOfScreen), in the notice panel's pixel face and rule,
-// the text tokens above, the label and the live entry with its caret on a field line, and a caption that says what
-// closes it. It draws per frame from the box's own `draw` and is taken down by the box's close, or by a watchdog
-// when the draws stop (a host gone without closing it) - the notice's own lifecycle, one box at a time.
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';   // DISC29-D: the watchdog counts frames, not milliseconds
+import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 
 export const ENHANCED_INPUT_BOX_ID = 'enhanced-inputbox';
 export const INPUT_BOX_WATCHDOG_MS = 400;
@@ -44,17 +33,13 @@ function build(doc) {
   return { root, rows, field, label, before, caret, after, hint, rowNodes: [] };
 }
 
-/**
- * One frame of the box. `frame` = { key, rows: string[], label, value, cursor, atTop, hint }. The key is the box
- * (one window at a time; a second box replaces the first's face). Returns the root (null off a document).
- */
 export function drawEnhancedInputBox(frame, doc = (typeof document === 'undefined' ? null : document)) {
   if (!doc || !frame) return null;
   if (!host) host = build(doc);
   if (owner !== frame.key) { owner = frame.key; for (const k of Object.keys(last)) delete last[k]; }
   disarmDraw(watchdog);
   const key = frame.key;
-  watchdog = armDrawWatchdog(INPUT_BOX_WATCHDOG_MS, () => { if (owner === key) releaseEnhancedInputBox(key); }, { schedule, cancel });   // DISC29-D: a frame undrawn, not a slow one
+  watchdog = armDrawWatchdog(INPUT_BOX_WATCHDOG_MS, () => { if (owner === key) releaseEnhancedInputBox(key); }, { schedule, cancel });
   const rows = Array.isArray(frame.rows) ? frame.rows.map((r) => String(r ?? '')) : [];
   const rk = rows.join('\n');
   if (last.rows !== rk) {
@@ -78,14 +63,12 @@ export function drawEnhancedInputBox(frame, doc = (typeof document === 'undefine
   return host.root;
 }
 
-/** The box closed (or its draws stopped): the window goes. A no-op for a key that is not the one up. */
 export function releaseEnhancedInputBox(key) {
   if (!host || owner !== key) return;
   disarmDraw(watchdog); watchdog = null;
-  try { host.root.remove(); } catch { /* already gone */ }
+  try { host.root.remove(); } catch { }
   host = null; owner = null;
   for (const k of Object.keys(last)) delete last[k];
 }
 
-/** Whose face is up (tests). */
 export const enhancedInputBoxOwner = () => owner;

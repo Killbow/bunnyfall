@@ -30,6 +30,7 @@ traps:
   - "COVERING_CHEST is robes only (163, 164, 200, 201); cloaks cover the cuirass through armorWarmth, not this set."
   - "WEATHER_WET rows are [bare, cloak, hood]; AUDIT C&C T2 un-swapped rain and snow."
   - "Clothes ease toward half warmth one degree per degree above CLOTHES_BREATHE_ABOVE (10), not all at once."
+  - "packTemperature reads feltNow, the live sum over the current equipped slots, instead of the record's survival.felt. It falls back to the record's felt only when no survival feed exists yet."
 dfu:
   - "Assets/Scripts/Game/Entities/PlayerEntity.cs"
 tags:

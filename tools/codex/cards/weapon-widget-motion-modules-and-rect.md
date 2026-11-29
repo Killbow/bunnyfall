@@ -11,6 +11,7 @@ files:
   - "src/player/motor.js"
   - "src/ui/lookSettings.js"
   - "src/combat/diverseWeapons.js"
+  - src/player/lookFilter.js
 routes: []
 tables: []
 replacesBible:
@@ -28,6 +29,7 @@ invariants:
 traps:
   - "Only a `w_` hit drawn into the doubled box takes the doubled-idle bob (xMin/yMax 0) and the +0.5 half-size offset (doubledIdleNow). Classic frames, plain-name fall-through hits and the Morrowind arms keep the plain bob (DISC14-C, DW-CLIP)."
   - "Morrowind arms run dedicated bob integrators (`armsMoveSmooth` and `armsBobSmooth` into `armsPosition`) while sharing the Inertia delta; never feed `w.position` into `armsPosition`."
+  - "`dfuLookAxes` converts the frame look latch, which holds radians with pitch already inverted, to degrees scaled by look sensitivity, and undoes the invert. `weaponRig.js` is its only caller."
 dfu:
   - "Assets/Scripts/Game/FPSWeapon.cs"
 tags:

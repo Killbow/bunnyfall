@@ -1,83 +1,38 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// PROF-RETICLE (2026-10-01, Mac: "move away from the overcomplicated
-// minigame visuals and instead use the mechanics on something that
-// doesnt cover the screen"; asked, "Around the crosshair"): THE ACT ON
-// THE CROSSHAIR - no box, no title, no picture. Each act's mechanic
-// drawn on and about the reticle (ui/worldPlaque.js reticleAnchor: its
-// middle, and the lens's focal length, so an angle off the look stands
-// `focal * tan(angle)` from it, where the world draws it):
-//
-//   mine   - the face's five points, marked on the rock itself; the one
-//            glinting shows the reach a blow counts double in; a blow's
-//            flash on the crosshair (gold on the glint);
-//   chop   - the notch a ring round the crosshair, the band a Clean Cut
-//            stands in, the ring closing on it (a short still bar under
-//            reduced motion);
-//   hand / steady, Gentle trace - the hold, an arc round the crosshair
-//            (a bruise turns it);
-//   basket - the glint at its spot about the crosshair, its time left an
-//            arc round it, the three finds as pips;
-//   trace  - the line laid on the body, the tolerance it is scored in a
-//            faint band under it, the first point's reach, the points
-//            passed lit, the line drawn behind the knife;
-//   fish   - the throw an arc while it winds (its metres beside it), the
-//            float under the crosshair while it waits, a ring's flash at
-//            the tug, the haul's band and weight a bar beside the
-//            crosshair, the net's fill an arc.
-//
-// Under the crosshair the count's pips and ONE line of hint, which
-// fades once it has stood HINT_MS unchanged (a number in it changing
-// does not bring it back - the mark shows the number). The rules, the
-// timings and what the service is told stay the acts' (systems/
-// herbAct.js, mineAct.js, chopAct.js, traceAct.js, fishAct.js). Built
-// ONCE an act and moved every frame; every cue a shape AND a sound -
-// the sound the gathering's ear's (systems/gatherSounds.js actBeats,
-// GATHER-FEEL: the cues it read off the act, `actCues`, moved there).
-// ═══════════════════════════════════════════════════════════════════
 import { BASKET_SPOTS } from '../professions/herbAct.js';
 import { MINE_POINTS } from '../professions/mineAct.js';
 import { MINE_ACT, CHOP_ACT, TRACE_ACT, FISH_ACT, throwM } from '../net/professionLaw.js';
-import { t } from './textManager.js';   // L10N4: the hint under the crosshair in the player's language
+import { t } from './textManager.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 const pc = (v) => `${Math.round(clamp01(v) * 1000) / 10}%`;
 const r1 = (v) => Math.round(v * 10) / 10;
 
-/** How long a flash (a blow, a chop, a find, a slip) stands, ms. */
 export const BURST_MS = 420;
-/** How long the hint stands unchanged before it fades, ms. */
 export const HINT_MS = 2500;
-/** The lens's focal length in CSS pixels when the host gives none (a 70 degree view over 700 pixels). */
 export const FOCAL_FALLBACK = 500;
-/** The notch's radius round the crosshair, CSS pixels at HUD scale 1: the ring's widest is CHOP_ACT.ringFrom of it. */
 export const NOTCH_PX = 12;
-/** The hold's arc round the crosshair, CSS pixels at HUD scale 1. */
 export const ARC_PX = 17;
-/** The Basket's spots spread about the crosshair, CSS pixels at HUD scale 1 (BASKET_SPOTS' unit square), its middle
- *  lifted `BASKET_SPREAD[2]` so the lowest glint stands clear of the pips under the crosshair. */
 export const BASKET_SPREAD = Object.freeze([110, 60, 10]);
 
 /**
- * Where an angle off the look stands from the crosshair, CSS pixels - `[x right, y down]`: a point `p` (`[yaw, pitch]`,
- * degrees, on the node's face) against the crosshair's `aim` on it, through the lens's `focal`. Pure.
- * @param {readonly number[]} p @param {{ yaw: number, pitch: number }|null} aim @param {number} focal
+ * @param {readonly number[]} p
+ * @param {{ yaw: number, pitch: number }|null} aim
+ * @param {number} focal
  */
 export function offsetOf(p, aim, focal) {
   const rad = Math.PI / 180;
   const dy = (p[0] - (aim?.yaw ?? 0)) * rad, dp = (p[1] - (aim?.pitch ?? 0)) * rad;
-  const lim = 1.4;   // past 80 degrees off the look a mark is off the screen anyway
+  // Clamped near 80 degrees so tan stays finite; a mark further off is off the screen anyway.
+  const lim = 1.4;
   return [focal * Math.tan(Math.max(-lim, Math.min(lim, dy))), -focal * Math.tan(Math.max(-lim, Math.min(lim, dp)))];
 }
-/** An angle's reach on the screen, CSS pixels: a radius of `deg` round the crosshair. */
 export const reachPx = (deg, focal) => focal * Math.tan((Math.max(0, Number(deg) || 0) * Math.PI) / 180);
-/** The hold's key where the host names none, as a hint says it. */
 const useKey = () => t('prof.reticle.useKey', 'the use key');
 
 function kit(doc) {
   const div = (cls, parent = null) => { const n = doc.createElement('div'); n.className = cls; parent?.append(n); return n; };
-  /** An SVG element - its class by attribute (an SVG element's className is not a string). */
   const svg = (tag, attrs = {}, parent = null) => {
     const n = typeof doc.createElementNS === 'function' ? doc.createElementNS(NS, tag) : doc.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
@@ -86,31 +41,27 @@ function kit(doc) {
   };
   return { div, svg };
 }
-/** An SVG element's class, set whole. */
 const setSvgClass = (n, c) => { if (n.getAttribute?.('class') !== c) n.setAttribute('class', c); };
-/** A node's class, set whole only when it changes (a write a frame is a style recalculation a frame). */
+// Writes only on change, since a class write every frame forces a style recalculation.
 const setClass = (n, c) => { if (n.className !== c) n.className = c; };
 const show = (n, on) => { const d = on ? '' : 'none'; if (n.style.display !== d) n.style.display = d; };
-/** A mark at a screen offset from the crosshair, CSS pixels. */
 /** @param {any} n @param {readonly number[]} at */
 const place = (n, at) => { const l = `${r1(at[0])}px`, t = `${r1(at[1])}px`; if (n.style.left !== l) n.style.left = l; if (n.style.top !== t) n.style.top = t; };
-/** A mark at an offset in HUD-scaled pixels. */
 const placeScaled = (n, x, y) => { n.style.left = `calc(${r1(x)}px * var(--hud-scale, 1))`; n.style.top = `calc(${r1(y)}px * var(--hud-scale, 1))`; };
 
-/** The pips of a count under the crosshair: `on` of `n` lit (the strikes, the chops). */
 function pips(k, parent, n) {
   const row = k.div('prof-pips', parent);
   const each = Array.from({ length: Math.max(1, n) }, () => k.div('prof-pip', row));
   return (on) => each.forEach((p, i) => setClass(p, i < on ? 'prof-pip on' : 'prof-pip'));
 }
-/** A flash at a place: restarted by alternating its animation's name, never by a rebuild. */
 function burst(k, parent, base) {
   const n = k.div(base, parent);
   let flip = false, until = 0;
   return {
     el: n,
-    /** @param {number[]|null} at an offset in CSS pixels, or null where it was placed already */
+    /** @param {number[]|null} at */
     fire(at = [0, 0], tone = '') {
+      // Alternating the a and b class names restarts the CSS animation without rebuilding the node.
       flip = !flip;
       if (at) place(n, at);
       setClass(n, `${base} on ${flip ? 'a' : 'b'}${tone ? ` ${tone}` : ''}`);
@@ -119,7 +70,6 @@ function burst(k, parent, base) {
     frame() { if (until && Date.now() > until) { until = 0; setClass(n, base); } },
   };
 }
-/** An arc round the crosshair, `r` HUD pixels: `set(share)` fills it from the top, clockwise. */
 function arc(k, parent, cls, r = ARC_PX) {
   const box = r + 4;
   const s = k.svg('svg', { class: `prof-arc ${cls}`, viewBox: `${-box} ${-box} ${2 * box} ${2 * box}`, 'aria-hidden': 'true' }, parent);
@@ -134,9 +84,6 @@ function arc(k, parent, cls, r = ARC_PX) {
   };
 }
 
-// ─── THE MARKS ───────────────────────────────────────────────────────
-
-/** The rock's five points where they stand on it; the glinting one's reach; a blow's flash on the crosshair. */
 function mineMarks(k, rc, under, act) {
   const face = k.div('prof-face prof-rockface', rc);
   const points = MINE_POINTS.map(() => k.div('prof-point', face));
@@ -159,11 +106,10 @@ function mineMarks(k, rc, under, act) {
       if (st.strikes > seen) { seen = st.strikes; flash.fire([0, 0], st.last === 'glint' ? 'gold' : ''); }
       flash.frame();
     },
-    hint: (st, label) => (st.gentle ? (label || t('prof.reticle.mine.strike', 'click to strike')) : (label || t('prof.reticle.mine.strikeGlint', 'click to strike the glint'))),   // ACT-CLICK: the press named
+    hint: (st, label) => (st.gentle ? (label || t('prof.reticle.mine.strike', 'click to strike')) : (label || t('prof.reticle.mine.strikeGlint', 'click to strike the glint'))),
   };
 }
 
-/** The notch round the crosshair, the band a Clean Cut stands in, the ring closing on it (chopAct ringAt, in notch radii). */
 function chopMarks(k, rc, under, act) {
   const R = NOTCH_PX, box = Math.ceil(R * CHOP_ACT.ringFrom + 4);
   const art = k.svg('svg', { class: 'prof-ring', viewBox: `${-box} ${-box} ${2 * box} ${2 * box}`, 'aria-hidden': 'true' }, rc);
@@ -171,7 +117,6 @@ function chopMarks(k, rc, under, act) {
   const band = k.svg('circle', { class: 'ring-band', cx: 0, cy: 0, r: R, 'stroke-width': 0 }, art);
   k.svg('circle', { class: 'ring-notch', cx: 0, cy: 0, r: R }, art);
   const ring = k.svg('circle', { class: 'ring-line', cx: 0, cy: 0, r: R * CHOP_ACT.ringFrom }, art);
-  // the still form (reduced motion): the ring's marker along a short bar under the crosshair, the band marked
   const bar = k.div('prof-ringbar', rc);
   const bandBar = k.div('prof-ringband', bar);
   const mark = k.div('prof-ringmark', bar);
@@ -202,7 +147,6 @@ function chopMarks(k, rc, under, act) {
   };
 }
 
-/** The hold, an arc round the crosshair - the kneel's, the steady hand's (a bruise turns it), Gentle acts' trace. */
 function holdMarks(k, rc) {
   const hold = arc(k, rc, 'prof-hold');
   return {
@@ -210,7 +154,6 @@ function holdMarks(k, rc) {
       hold.set(a.progress);
       setSvgClass(hold.el, st.bruised ? 'prof-arc prof-hold bruised' : 'prof-arc prof-hold');
     },
-    // STEADY-SAID (AUDIT 2026-10-01 part four): the key the steady hand holds, where it holds one
     hint: (st, label, byUse) => {
       const deg = Math.round(st.window * 10) / 10;
       return st.kind === 'trace'
@@ -223,14 +166,13 @@ function holdMarks(k, rc) {
   };
 }
 
-/** The glint at its spot about the crosshair and the time it has left; the three finds as pips. */
 function basketMarks(k, rc, under) {
   const glint = k.div('prof-glint', rc);
   const clock = arc(k, glint, 'prof-glintclock', 9);
   const flash = burst(k, rc, 'prof-burst prof-strike');
   const finds = k.div('prof-pips prof-finds', under);
   const slots = [0, 1, 2].map(() => k.div('prof-slot', finds));
-  let seen = 0, lastSpot = 0;   // the spot the last glint stood at - a find's flash is there
+  let seen = 0, lastSpot = 0;
   const spot = (i) => { const [x, y] = BASKET_SPOTS[i]; return [(x - 0.5) * BASKET_SPREAD[0], (y - 0.5) * BASKET_SPREAD[1] - BASKET_SPREAD[2]]; };
   return {
     update(a, st, ctx) {
@@ -249,20 +191,17 @@ function basketMarks(k, rc, under) {
       }
       flash.frame();
     },
-    hint: (st, label) => (st.gentle ? t('prof.reticle.basket.searching', 'searching...') : label || t('prof.reticle.basket.glint', 'click the glint')),   // AUDIT HERB-CURSOR C3: the cursor is free to click it; a gentle search has nothing to press
+    hint: (st, label) => (st.gentle ? t('prof.reticle.basket.searching', 'searching...') : label || t('prof.reticle.basket.glint', 'click the glint')),
   };
 }
 
-/** The line laid on the body, its tolerance under it, the first point's reach, the points passed lit, the knife's line. */
 function traceMarks(k, rc, under, act) {
   const st0 = act.state;
-  // AUDIT 32 P11: the line the points are scored against drawn through them, the first marked - and a degree the same
-  // across as up, now by the lens itself (one focal length both ways)
   const face = k.div('prof-face prof-traceface', rc);
-  const band = k.svg('svg', { class: 'prof-tube', width: 1, height: 1, 'aria-hidden': 'true' }, face);   // unedged: an ink edge on a band this wide is a shadow
+  const band = k.svg('svg', { class: 'prof-tube', width: 1, height: 1, 'aria-hidden': 'true' }, face);
   const tube = k.svg('path', { class: 'trace-tube', d: '' }, band);
   const art = k.svg('svg', { class: 'prof-line', width: 1, height: 1, 'aria-hidden': 'true' }, face);
-  const guide = k.svg('polyline', { class: 'trace-guide', points: '' }, art);   // the scored line: the face's first polyline
+  const guide = k.svg('polyline', { class: 'trace-guide', points: '' }, art);
   const drawn = k.svg('polyline', { class: 'trace-drawn', points: '' }, art);
   const pts = st0.points.map((p, i) => k.div(i === 0 ? 'prof-point first' : 'prof-point', face));
   const zone = k.div('prof-zone', pts[0]);
@@ -294,7 +233,6 @@ function traceMarks(k, rc, under, act) {
       const s = st.slips > 0 ? t('prof.reticle.trace.slips', 'slips {n}', { n: st.slips }) : '';
       if (slips.textContent !== s) slips.textContent = s;
     },
-    // AUDIT 32 P10 / TOUCH-HOLD: a slip said; a Use's hold names no key
     hint: (s, label, byUse) => {
       const key = label || useKey();
       return s.tracing ? t('prof.reticle.trace.draw', 'draw the knife along the line') : byUse ? t('prof.reticle.trace.aim', 'aim the knife at the first point')
@@ -303,7 +241,6 @@ function traceMarks(k, rc, under, act) {
   };
 }
 
-/** The throw an arc while it winds, the float while it waits, the tug's flash, the haul's band and weight, the net's fill. */
 function fishMarks(k, rc) {
   const wind = arc(k, rc, 'prof-wind');
   const metres = k.div('prof-rlabel', rc);
@@ -340,7 +277,7 @@ function fishMarks(k, rc) {
       }
     },
     hint: (st, label) => {
-      const key = label || 'E';   // a key's own name, as the keyboard prints it
+      const key = label || 'E';
       if (st.phase === 'haul') {
         return st.slip > 0 ? t('prof.reticle.fish.haulSlipping', 'hold {key} to raise the band and let go to lower it. Keep the weight inside (slipping, {pct}%)', { key, pct: Math.round(st.slip * 100) })
           : t('prof.reticle.fish.haul', 'hold {key} to raise the band and let go to lower it. Keep the weight inside', { key });
@@ -353,9 +290,6 @@ function fishMarks(k, rc) {
   };
 }
 
-// ─── THE RETICLE ─────────────────────────────────────────────────────
-
-/** Which marks an act wears - a trace's Gentle acts, the kneel and the steady hand wear the hold's arc. */
 export const marksOf = (act) => {
   const st = act?.state;
   if (!st) return null;
@@ -366,10 +300,9 @@ export const marksOf = (act) => {
 const MARKS = { mine: mineMarks, chop: chopMarks, hold: holdMarks, basket: basketMarks, trace: traceMarks, fish: fishMarks };
 
 /**
- * Build an act's marks into `root` (emptied first): the marks about the crosshair's middle, the count and the hint
- * under it. Answers `update(act, { label, byUse, reduced, focal, now })` for every frame of it - the marks moved, the
- * hint said, and faded once it has stood HINT_MS unchanged.
- * @param {Document} doc @param {HTMLElement} root @param {any} act
+ * @param {Document} doc
+ * @param {HTMLElement} root
+ * @param {any} act
  */
 export function buildActReticle(doc, root, act) {
   const k = kit(doc);
@@ -386,7 +319,8 @@ export function buildActReticle(doc, root, act) {
       m.update(a, a.state, { reduced, focal: Number(focal) > 0 ? focal : FOCAL_FALLBACK });
       const h = m.hint(a.state, label, byUse);
       if (hint.textContent !== h) hint.textContent = h;
-      const key = h.replace(/[\d.]+/g, '#');   // a number moving in the line is the mark's to show, not a new line
+      // A number moving in the line does not restart its fade.
+      const key = h.replace(/[\d.]+/g, '#');
       if (key !== said) { said = key; saidAt = now; }
       setClass(hint, now - saidAt > HINT_MS ? 'prof-hint faded' : 'prof-hint');
     },

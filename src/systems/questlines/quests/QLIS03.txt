@@ -1,12 +1,3 @@
--- QL15 (2026-10-19; bible/06-Systems/Questlines-Arc.md section 4.5): THE HARBOURMASTER'S WORD, step 3 of 3 - the
--- line's last. Begun with a harbourmaster's word by a note, the harbourmaster waiting where the player stood when it
--- came (`local tavern` - a port, most likely, a cargo just delivered). The act: a ship made to strike her colours
--- (`ql act ship-struck 1` - systems/questlines/qlActs.js, the naval host's, by the player's own guns); then back to
--- the harbourmaster for the purse. The giver is unnamed, as the registry's (qlLines.js "a harbourmaster").
--- AUDIT QUESTLINES LINES-10: a Person is made fresh in each step's quest (a new name, in whatever town the player
--- stands in), so this step's giver is introduced as NEW - sent on by the last step's - never spoken of as the same one.
--- AUDIT QUESTLINES LINES-26: the letter signs off on one line, its sender's name and calling - DFU's pack names a
--- quest letter by its last line (ItemHelper.cs:335-348, itemInfo.js questLetterName).
 Quest: QLIS03
 DisplayName: Strike Your Colors
 -- Message panels

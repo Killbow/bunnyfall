@@ -1,13 +1,4 @@
 // @ts-check
-// BUNNYFALL TOUCH: THE LITTLE ANIMATIONS - what a gesture throws up when it is said on Local. Visual and sound only: a DOM
-// layer over the game, positioned each frame from the bodies' heads. The bodies have no hug or kiss clip (see the EMOTE1
-// note in net/chatCommands.js), so the air does the acting:
-//   - a plate over the speaker's head says the action ("Bran hugs Ann."), in the skin's own dress;
-//   - the gesture's pictures move in its own way (hearts orbit a hug, sparks burst from a high five, a wave rolls);
-//   - a soft glow blooms on each body it was between;
-//   - when the gesture is MINE or AT ME there is no head to draw over (first person), so the plate sits high on the screen
-//     and the glow washes the screen's edge;
-//   - a short chime or click answers it (`play`).
 import { TOUCH_FX, fxOfLine } from '../net/touchLaw.js';
 
 export const FX_MS = 1900;
@@ -15,8 +6,6 @@ export const PLATE_MS = 3600;
 const MAX_BURSTS = 12;
 const NODES = 6;
 
-/** How a gesture's pictures move: 'orbit' circles the head, 'burst' flies out and falls, 'wave' sweeps side to side,
- *  anything else rises. And the glow's colour. */
 const MOTION = Object.freeze({
   hug: 'orbit', embrace: 'orbit', cuddle: 'orbit', hold: 'orbit', nuzzle: 'orbit', comfort: 'orbit', kiss: 'orbit', handkiss: 'orbit',
   highfive: 'burst', fistbump: 'burst', bump: 'burst', cheer: 'burst', clap: 'burst', toast: 'burst', dance: 'burst', poke: 'burst', tickle: 'burst',
@@ -46,7 +35,7 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
   let bursts = [];
   const drop = (b) => { b.nodes.forEach((n) => n.el.remove()); b.glow?.remove(); b.plate?.remove(); b.edge?.remove(); };
 
-  /** @param {string|null} id the body it is over (null: mine, drawn on the screen) */
+  /** @param {string|null} id */
   function burst(id, verb, nowMs, plateText, aimedAtMe) {
     const glyphs = TOUCH_FX[verb];
     if (!glyphs) return;
@@ -90,9 +79,6 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
 
   return {
     burst,
-    /** A Local action line heard (or said by me): the plate, pictures, glow and sound for its gesture.
-     *  `peerByName(name)` is the host's id of the player called that, or null. `who` is { name, mine, myName }: the speaker's name,
-     *  `mine` whether I said it, and `myName` my own name. */
     line(speakerId, text, peerByName, nowMs, who = {}) {
       const f = fxOfLine(text);
       if (!f) return;
@@ -100,21 +86,17 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
       const target = f.target || '';
       const atMe = !!target && !!who.myName && target.toLowerCase() === String(who.myName).toLowerCase();
       const line = sentence(who.name, text);
-      // the speaker: over their head when I can see them, else on the screen (that is me)
       burst(mine ? null : speakerId, f.verb, nowMs, line, atMe);
       const other = target && !atMe ? peerByName?.(target) : null;
       if (other && other !== speakerId) burst(other, f.verb, nowMs, '', false);
-      try { play?.(f.verb, mine || atMe); } catch { /* a sound that will not play is no loss */ }
+      try { play?.(f.verb, mine || atMe); } catch { }
     },
-    /** Each frame: `head(id)` is the screen point over a body, `{x, y}`, or null (out of sight). `size` is the screen's
-     *  { w, h } for the pieces that live on the screen itself. */
     frame(nowMs, head, size = { w: 1280, h: 720 }) {
       bursts = bursts.filter((b) => {
         const age = nowMs - b.at;
         if (age > Math.max(FX_MS + 700, PLATE_MS + 400)) { drop(b); return false; }
         const p = b.id ? head(b.id) : size.w > 0 ? { x: size.w / 2, y: size.h * 0.3 } : null;
         const onScreen = !b.id;
-        // the plate: rises a little, holds, fades
         if (b.plate) {
           const k = age / PLATE_MS;
           if (!p || k > 1) b.plate.style.opacity = '0';
@@ -124,14 +106,12 @@ export function createTouchFx({ doc = document, play, enhanced = () => true } = 
             b.plate.style.transform = `translate(${p.x - b.plate.offsetWidth / 2}px, ${p.y - lift - (onScreen ? 0 : b.plate.offsetHeight)}px)`;
           }
         }
-        // the glow: blooms and fades over the first moments
         if (b.glow) {
           const k = age / 1100;
           if (!p || k > 1) b.glow.style.opacity = '0';
           else { b.glow.style.opacity = String(Math.sin(k * Math.PI)); b.glow.style.transform = `translate(${p.x}px, ${p.y + 52}px) scale(${0.6 + 0.7 * k})`; }
         }
         if (b.edge) { const k = age / 1400; b.edge.style.opacity = k > 1 ? '0' : String(Math.sin(k * Math.PI)); }
-        // the pictures
         for (const n of b.nodes) {
           const k = (age - n.delay) / FX_MS;
           if (!p || k < 0 || k > 1) { n.el.style.opacity = '0'; continue; }

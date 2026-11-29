@@ -1,8 +1,3 @@
-// BUNNYFALL FARM EXPANSION, PHASE 2 (docs/FARM-EXPANSION.md section 4.3): A FIELD GAME DRAWN WHERE IT IS PLAYED - a small
-// gauge pinned over the bed (or the scarecrow) it is played on, never a window: the sowing hand swinging past its mark,
-// the scythe's wind-up with its bright band, the weeds and the birds popping up to be clicked. The game itself is
-// net/farm/farmGameLaw.js; this draws its state and turns the pointer and the keys into its input. Styled by the farming
-// HUD's skin (classic or enhanced), as the tool belt is.
 import { t } from './textManager.js';
 import { SOW, SCYTHE, WEED, BIRDS, MILK, PLOUGH, ploughLine } from '../net/farm/farmGameLaw.js';
 
@@ -12,7 +7,7 @@ const HINT = {
   weed: () => t('farm.game.weedHint', 'Click the weeds. Leave the sprouts!'),
   birds: () => t('farm.game.birdsHint', 'Click the birds before they peck'),
   milk: () => t('farm.game.milkHint', 'A, D, A, D - in her rhythm, not too quick'),
-  plough: () => t('farm.game.ploughHint', 'Hold A and D to steer the plough along the bright furrow'),   // PHASE 5
+  plough: () => t('farm.game.ploughHint', 'Hold A and D to steer the plough along the bright furrow'),
 };
 const TITLE = {
   sow: () => t('farm.game.sow', 'Sowing'), scythe: () => t('farm.game.scythe', 'Scything'),
@@ -20,7 +15,7 @@ const TITLE = {
 };
 
 /**
- * @param {HTMLElement} host the farming HUD's root
+ * @param {HTMLElement} host
  * @param {ReturnType<typeof import('../net/farm/farmGameLaw.js').createFarmGame>} game
  */
 export function createFarmGameWidget(host, game) {
@@ -49,7 +44,7 @@ export function createFarmGameWidget(host, game) {
     const keys = document.createElement('div'); keys.className = 'cells'; keys.style.gridTemplateColumns = 'repeat(2, 1fr)';
     for (const k of ['a', 'd']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cell'; b.textContent = k.toUpperCase(); b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); game.input({ key: k }); }); keys.append(b); cells.push(b); }
     box.append(keys);
-  } else if (kind === 'plough') {   // PHASE 5: a bar the width of the field; the furrow's line wanders, the plough follows A and D
+  } else if (kind === 'plough') {
     const bar = document.createElement('div'); bar.className = 'bar'; bar.style.height = '22px';
     const band = document.createElement('i'); band.className = 'band'; band.style.width = `${PLOUGH.tol * 100}%`;
     moving = document.createElement('i'); moving.className = 'hand'; bar.append(band, moving); box.append(bar);
@@ -80,7 +75,6 @@ export function createFarmGameWidget(host, game) {
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) box.addEventListener(type, (e) => e.stopPropagation());
   host.append(box);
   return {
-    /** Redrawn from the game's state, pinned at `at` (screen px) when it is in front. */
     update(at) {
       box.hidden = !at?.front;
       if (at?.front) { box.style.left = `${at.x}px`; box.style.top = `${at.y}px`; }

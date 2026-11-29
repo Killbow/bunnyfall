@@ -24,9 +24,11 @@ invariants:
   - "The owner machine runs bossTake (curb, then ward, then the wrath clock) where the enemy's health lives."
   - "Only the player's own blows (mine) start or extend the wrath clock. Curb and ward apply to any blow (when `fromPlayer` is true, `striker` is set, or `kind` is not `melee`), and non-blows such as falls are exempt."
   - "Spells keep their element through to the owner (peer spell sinks pass o.element). Stand-in spell rounds resist per tick by element. Open Hand's owed blow is resisted like the swing it follows."
+  - "tagHit and retellHit join a word to my last hit number only within TAG_JOIN_MS of the blow on the same target, because the formula reports the number first and the door's word follows."
 traps:
   - "Wrath is permanent once it triggers. markBossWrath scales damageScale by WRATH_X once, and only a fight that has not turned yet cools after WRATH_COOL_S."
   - "A resisted blow's floating number is redrawn with retellHit and tagged 'Resisted' (bossTraits.tag.resisted)."
+  - "showNumber also removes its node on a timer of RISE_MS plus 250 ms, because a background tab runs no animations and animationend would never fire."
 dfu: []
 tags:
   - boss-traits

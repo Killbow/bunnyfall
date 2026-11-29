@@ -1,12 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-06, the owner: "we have two world events currently, the cannon for gatherers and nyx but no way to
-// communicate that in game, an event board when they start the game would be nice, you can build it with in game
-// assets", "the event board should also really push for our discord"; asked: once a session, on entering the world):
-// THE WORLD EVENTS BOARD. A town crier's board of the realm's standing events - the Purple Haze over Cromwark (Nyx's
-// coins and titles) and the Great Cannon by Wayrest (its build as it stands) - and the Discord, pinned largest. Dressed
-// in the game's own wood and parchment (public/art) with its own item pictures (a Dusk Token, an ingot, a plank). It
-// opens itself once a session (sessionStorage), and a notice tab at the screen's edge opens it again. A plain DOM layer:
-// it takes no host slot, and Esc, its Close or a click outside put it away.
 import { HOLD_NAME } from '../net/hopersHold.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { itemIconUrl } from './enhancedArt.js';
@@ -15,7 +7,8 @@ import { mintMaterialItem } from '../professions/profItems.js';
 import { dialFileUrl } from './grimoireArt.js';
 import { pauseFlowShowing } from './pauseDoor.js';
 import { loadingHeld } from './loadingScreen.js';
-import { hudArranging } from './hudLayout.js';   // the tab is a HUD piece (Alt+U): moved, sized and hidden there   // the public art, addressed as the game's other windows address it
+import { hudArranging } from './hudLayout.js';
+import { t } from './textManager.js';
 
 export const DISCORD_URL = 'https://discord.gg/eNGsgr8BZt';
 const ID = 'bf-events-board', TAB_ID = 'bf-events-tab', SEEN_KEY = 'bunnyfall.eventsBoard.shown';
@@ -74,7 +67,7 @@ const CSS = () => `
 
 const store = {
   get(k) { try { return globalThis.sessionStorage?.getItem(k) ?? null; } catch { return null; } },
-  set(k, v) { try { globalThis.sessionStorage?.setItem(k, v); } catch { /* a private window keeps nothing */ } },
+  set(k, v) { try { globalThis.sessionStorage?.setItem(k, v); } catch { } },
 };
 const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /** @type {string|null} */ text = null) => {
   const n = document.createElement(tag);
@@ -83,14 +76,7 @@ const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /*
   return n;
 };
 
-/**
- * @param {{
- *   cannon?: () => ({ round: number, share: number } | null),
- *   askCannon?: () => any,
- *   cromwark?: boolean,
- *   ready?: () => boolean,
- * }} deps `ready`: the world stands (not loading, not the menu) - the board waits for it
- */
+/** @param {{ cannon?: () => ({ round: number, share: number } | null), askCannon?: () => any, cromwark?: boolean, ready?: () => boolean, }} deps */
 export function createWorldEventsBoard(deps = {}) {
   if (typeof document === 'undefined') return { frame() {}, open() {}, close() {} };
   let root = null, offOverlay = null, tick = null, tab = null, tabShown = null, seen = false;
@@ -114,11 +100,11 @@ export function createWorldEventsBoard(deps = {}) {
     if (!board) return;
     const p = pics();
     board.replaceChildren();
-    board.append(el('h1', null, 'Notices of the Realm'), el('p', 'sub', 'What stirs in the Iliac Bay. Read, then go and make your mark.'));
+    board.append(el('h1', null, t('events.notice.title', 'Notices of the Realm')), el('p', 'sub', t('events.notice.sub', 'What stirs in the Iliac Bay. Read, then go and make your mark.')));
     const notes = el('div', 'notes');
     if (deps.cromwark !== false) {
       const n = el('section', 'note'); n.style.setProperty('--tilt', '-1.2deg');
-      n.append(icons([p.coin]), el('h2', null, 'The Purple Haze over Cromwark'),
+      n.append(icons([p.coin]), el('h2', null, t('events.notice.hazeTitle','The Purple Haze over Cromwark')),
         el('p', null, 'Foes return stronger in the haze. Venture deeper for more Dusk Tokens to spend at Nyx’s camp.'),
         el('p', null, 'Enter and leave on foot, and watch the haze timer.'),
         el('p', 'where', 'Where: the Wrothgarian Mountains, east of Wrothgaria. For seasoned adventurers.'));
@@ -127,14 +113,14 @@ export function createWorldEventsBoard(deps = {}) {
     {
       const n = el('section', 'note'); n.style.setProperty('--tilt', '1deg');
       const c = deps.cannon?.() ?? null;
-      n.append(icons([p.ingot, p.plank]), el('h2', null, 'The Great Cannon of Wayrest'),
-        el('p', null, 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.'),
-        el('p', null, 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.'));
+      n.append(icons([p.ingot, p.plank]), el('h2', null, t('events.notice.cannonTitle', 'The Great Cannon of Wayrest')),
+        el('p', null, t('events.notice.cannonBody1', 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.')),
+        el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.')));
       if (c) {
         const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = `${Math.round(c.share * 100)}%`; bar.append(fill);
         n.append(bar, el('p', 'where', `Cannon ${c.round}: ${Math.floor(c.share * 100)}% built.`));
       }
-      n.append(el('p', 'where', 'Where: the open ground beside Wayrest, marked on your map. Any level.'));
+      n.append(el('p', 'where', t('events.notice.cannonWhere', 'Where: the open ground beside Wayrest, marked on your map. Any level.')));
       notes.append(n);
     }
     const hold = el('section', 'note');
@@ -147,13 +133,13 @@ export function createWorldEventsBoard(deps = {}) {
     board.append(notes);
     const d = el('div', 'discord');
     const tx = el('div', 't');
-    tx.append(el('b', null, 'Join us on Discord'), el('span', null, 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.'));
-    const a = /** @type {HTMLAnchorElement} */ (el('a', null, 'Join the Discord'));
+    tx.append(el('b', null, t('events.notice.discordTitle', 'Join us on Discord')), el('span', null, t('events.notice.discordBody', 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.')));
+    const a = /** @type {HTMLAnchorElement} */ (el('a', null, t('events.notice.discordLink', 'Join the Discord')));
     a.href = DISCORD_URL; a.target = '_blank'; a.rel = 'noopener noreferrer';
     a.addEventListener('click', (e) => e.stopPropagation());
     d.append(tx, a);
     board.append(d);
-    const close = /** @type {HTMLButtonElement} */ (el('button', 'close', 'To the road'));
+    const close = /** @type {HTMLButtonElement} */ (el('button', 'close', t('events.notice.close', 'To the road')));
     close.type = 'button';
     close.addEventListener('click', (e) => { e.stopPropagation(); closeBoard(); });
     board.append(close);
@@ -164,7 +150,7 @@ export function createWorldEventsBoard(deps = {}) {
     root = el('div');
     root.id = ID;
     root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-label', 'Notices of the Realm');
+    root.setAttribute('aria-label', t('events.notice.title', 'Notices of the Realm'));
     const board = el('div', 'board');
     root.append(board);
     for (const ty of ['pointerdown', 'mousedown', 'mouseup', 'wheel', 'contextmenu', 'touchstart', 'keydown']) root.addEventListener(ty, (e) => e.stopPropagation());
@@ -172,7 +158,7 @@ export function createWorldEventsBoard(deps = {}) {
     document.body.append(root);
     globalThis.addEventListener?.('keydown', onKey, { capture: true });
     offOverlay = registerOverlay(closeBoard);
-    try { deps.askCannon?.(); } catch { /* the board stands without the build */ }
+    try { deps.askCannon?.(); } catch { }
     render();
     tick = setInterval(render, 1500);
   }
@@ -180,7 +166,7 @@ export function createWorldEventsBoard(deps = {}) {
     if (!root) return;
     clearInterval(tick); tick = null;
     globalThis.removeEventListener?.('keydown', onKey, { capture: true });
-    try { offOverlay?.(); } catch { /* gone already */ }
+    try { offOverlay?.(); } catch { }
     offOverlay = null;
     root.remove(); root = null;
   }
@@ -195,8 +181,8 @@ export function createWorldEventsBoard(deps = {}) {
       style();
       b = el('button', null, '📜');
       b.id = TAB_ID; b.setAttribute('type', 'button');
-      b.title = 'Notices of the Realm: events and our Discord';
-      b.setAttribute('aria-label', 'Open the notices of the realm');
+      b.title = t('events.notice.tabTitle', 'Notices of the Realm: events and our Discord');
+      b.setAttribute('aria-label', t('events.notice.tabLabel', 'Open the notices of the realm'));
       for (const ty of ['pointerdown', 'mousedown', 'mouseup', 'touchstart']) b.addEventListener(ty, (e) => { if (!hudArranging()) e.stopPropagation(); });
       b.addEventListener('click', (e) => { e.preventDefault(); if (hudArranging()) return; e.stopPropagation(); openBoard(); });
       document.body.append(b);
@@ -206,7 +192,6 @@ export function createWorldEventsBoard(deps = {}) {
     tabShown = want;
   }
   return {
-    /** Each world frame: the board opens itself once a session, once the world stands; the tab stands beside play. */
     frame() {
       const ok = (deps.ready?.() ?? true) && !pauseFlowShowing() && !loadingHeld();
       drawTab(ok);

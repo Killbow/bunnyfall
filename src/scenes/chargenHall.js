@@ -1,19 +1,3 @@
-// BUNNYFALL (2026-11-27, the owner: "Nyx sit behind a desk ... tilting camera to the right to choose race, to the left to
-// choose background"): NYX'S HALL IN 3D - the stage character creation is played on, before the world boots.
-//
-// The hall is the magic tavern's (scenes/magicTavernRoom.js grandestTavern: the biggest tavern interior in the game's files),
-// built standalone exactly as the ?interior dev route builds a building (scenes/interior.js, buildInteriorContext), its keeper
-// drawn as Nyx (the magic taverns' guild-clerk art). A desk is drawn in front of the camera by the wizard (ui/tavernChargen.js),
-// so Nyx stands behind it. The camera holds authored SHOTS - desk, right (the patrons), close (the one you chose), left (the
-// windows, for your history), page and ledger (down over the desk) - and glides between them as the wizard's state changes.
-//
-// The patrons, one per people, are each people's own paperdoll (ui/paperDoll.js composePaperDollPixels), drawn by the wizard as
-// DOM figures this loop places every frame where their spots in the hall project - so a press on one is an ordinary button.
-//
-// runChargenHall resolves with { result } when the character is signed (also kept in characters/hallBorn.js for the world),
-// { cancel: true } when the player leaves, or null when the hall cannot be built (the caller then boots the world and its own
-// wizard, as before).
-
 import { iilActive, iilInteriorLights, iilSyncLane } from '../render/improvedInteriorLighting.js';
 import { Arch3dFile } from '../formats/arch3dFile.js';
 import { WORLD_FRAME, INTERIOR_CLEAR } from '../render/renderer.js';
@@ -41,20 +25,14 @@ import { createChargenFlow, mountWizardOverHall } from '../characters/chargenSes
 import { setHallBorn } from '../characters/hallBorn.js';
 import { assignStartingGear } from '../characters/startingGear.js';
 
-/** How tall a patron stands, in the hall's metres (the doll's figure fills its panel's height). */
 const PATRON_H = 1.9;
 const EYE = 1.6;
 
-/** Ease in and out over [0, 1]. */
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
 const lerpAngle = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
 
-/**
- * The shots, off the hall's own two landmarks: the keeper Nyx stands in place of (behind the hall's bar) and the door the hall
- * is entered by, which gives the hall's long axis - snapped to the room's square, as Daggerfall builds rooms. In that frame
- * `u` runs from the door toward the bar and `r` is the screen's right as the camera faces the bar (forward = sin, cos; right =
- * cos, -sin under the mirrored projection). The patrons stand on the right-hand floor before the benches.
- */
+// The hall axis snaps to the room's square. In this frame u runs from the door toward the bar, and forward is
+// (sin, cos) while right is (cos, -sin) under the mirrored projection.
 function hallFrame(enter, keeper) {
   const raw = Math.atan2(keeper[0] - enter[0], keeper[2] - enter[2]);
   const yaw = Math.round(raw / (Math.PI / 2)) * (Math.PI / 2);
@@ -75,25 +53,23 @@ function shotsFor(enter, keeper) {
   };
 }
 
-/** The patrons' spots: a row on the right-hand floor along the hall. */
 function patronSpots(enter, keeper) {
   const { at } = hallFrame(enter, keeper);
   const out = new Map();
   const keys = PLAYABLE_RACE_TEMPLATES.map((t) => t.key);
-  // one row before the right-hand benches, the first nearest the bar (on the screen's left as the camera faces them)
-  const step = 7.2 / Math.max(1, keys.length - 1);   // the row keeps its length however many peoples there are
+  const step = 7.2 / Math.max(1, keys.length - 1);
   keys.forEach((key, i) => out.set(key, at(-2.2 - step * i, 1.7, 0.02)));
   return out;
 }
 
-/** Column-major 4x4 times (x, y, z, 1). */
 function project(m, x, y, z) {
   return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[3] * x + m[7] * y + m[11] * z + m[15]];
 }
 
 /**
- * Build the hall, mount the wizard over it, and wait for the character.
- * @param {HTMLCanvasElement} canvas @param {any} renderer @param {(s: string) => void} [status]
+ * @param {HTMLCanvasElement} canvas
+ * @param {any} renderer
+ * @param {(s: string) => void} [status]
  * @returns {Promise<{ result: any } | { cancel: true } | null>}
  */
 export async function runChargenHall(canvas, renderer, status = () => {}) {
@@ -115,7 +91,6 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
   const arch = new Arch3dFile();
   arch.load(archBytes);
 
-  // the keeper is the hall's one person with a faction (a tavern's keeper; the rest are its patrons)
   const people = collectInteriorPeople(dfBlock.rmbBlock.subRecords[pick.record]);
   const keeperFid = people.find((p) => p.factionID)?.factionID ?? null;
   syncLightingLane(renderer);
@@ -134,7 +109,6 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
   const shots = shotsFor([enterMk.x, 0, enterMk.z], [keeperPn.x, 0, keeperPn.z]);
   const spots = patronSpots([enterMk.x, 0, enterMk.z], [keeperPn.x, 0, keeperPn.z]);
 
-  // ── the camera: a shot, and the glide toward it ──
   const cam = { pos: [...shots.desk.pos], yaw: shots.desk.yaw, pitch: shots.desk.pitch };
   let from = { ...cam, pos: [...cam.pos] }, to = shots.desk, t = 1;
   let chosen = null;
@@ -145,7 +119,6 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
     if (!p) return shots.right;
     const f = [Math.sin(shots.right.yaw), Math.cos(shots.right.yaw)];
     const r = [Math.cos(shots.right.yaw), -Math.sin(shots.right.yaw)];
-    // stand 2.4 m before them, a little to their left, so the panel on the screen's right leaves them clear
     const shot = { pos: [p[0] - f[0] * 2.4 + r[0] * 0.55, 1.4, p[2] - f[1] * 2.4 + r[1] * 0.55], yaw: shots.right.yaw, pitch: -0.02 };
     closes.set(raceKey, shot);
     return shot;
@@ -159,12 +132,9 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
     t = 0;
   };
 
-  // ── the patrons' paperdolls, composed once each ──
   const bodies = new Map();
   let bodyListener = () => {};
-  // one at a time: the first files can be slow to come while the hall's own archives are still arriving
   let queue = Promise.resolve();
-  // dressed as every new character is dressed (characters/startingGear.js: a shirt and trousers), the dye fixed per people
   const composeOnce = (race, gender, faceIndex) => {
     let seed = [...race].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
     const rolls = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -176,7 +146,6 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
     const key = `${raceKey}|${gender}|${faceIndex}`;
     if (!bodies.has(key)) {
       bodies.set(key, null);
-      // the one the player is looking at (any sex or face but a patron's own) does not wait behind the patrons
       const asked = gender === 'male' && faceIndex === 0 ? (queue = queue.catch(() => null).then(() => composeOnce(raceKey, gender, faceIndex))) : composeOnce(raceKey, gender, faceIndex);
       asked.then((px) => {
         if (!px?.rgba) { console.warn('[chargen hall] no paperdoll for', key); return; }
@@ -197,9 +166,8 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
     return copy;
   };
 
-  for (const t of PLAYABLE_RACE_TEMPLATES) body(t.key);   // the patrons start composing now, behind the hall's first frames
+  for (const t of PLAYABLE_RACE_TEMPLATES) body(t.key);
 
-  // ── the frame ──
   let running = true;
   let last = performance.now();
   let viewProj = null;
@@ -229,7 +197,7 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
     const dt = Math.min(0.1, real);
     last = now;
     if (t < 1) {
-      t = Math.min(1, t + real / 1.1);   // the glide keeps the clock's time, however few frames a slow machine draws
+      t = Math.min(1, t + real / 1.1);
       const e = ease(t);
       for (let a = 0; a < 3; a++) cam.pos[a] = from.pos[a] + (to.pos[a] - from.pos[a]) * e;
       cam.yaw = lerpAngle(from.yaw, to.yaw, e);
@@ -261,14 +229,12 @@ export async function runChargenHall(canvas, renderer, status = () => {}) {
   };
   requestAnimationFrame(frame);
   status('');
-  // the probe's handle in the dev server: where things are, and the camera to move (tools and the shots' tuning)
   if (import.meta.env?.DEV) globalThis.__hall = { cam, shots, spots, pick, bodies, people: ctx.people.map((p) => [p.x, p.y, p.z, p.factionID]), markers: ctx.markers.map((m) => [m.type, m.x, m.y, m.z]), aim, hold: () => { t = 1; to = cam; } };
 
-  // ── the wizard over it ──
   return new Promise((resolve) => {
     const stop = () => { running = false; };
     mountWizardOverHall(bundle.flow, {
-      hall: { aim, body, place, onBody: (f) => { bodyListener = f; } },   // place: the wizard asks it after each repaint, so a new figure is never drawn hidden for a frame
+      hall: { aim, body, place, onBody: (f) => { bodyListener = f; } },
       onDone: (result) => { stop(); setHallBorn(result); resolve({ result }); },
       onCancel: () => { stop(); resolve({ cancel: true }); },
     });

@@ -1,27 +1,17 @@
 // @ts-check
-// BUNNY-GUILDS (2026-10-30, the owner: "the new guilds looking like houses"): A HALL'S BANNERS. Bunnyfall's halls are
-// converted houses (systems/guild/bunnyGuilds.js), and from the street they were houses. Each now hangs its guild's arms
-// (bunnyGuilds.js bunnyHallArms), two banners beside its door, on the halls' banner pass - as a Company's own hall does
-// (scenes/hallBanners.js hallBannerAnchors, its measure and its keys) and a chapter's patron's (scenes/chapterBanners.js).
-// A hall whose door the build did not measure hangs none. Online alone, as the halls are.
 import { BANNERS_MAX } from '../render/bannerPass.js';
 import { hallBannerAnchors, bannerKeyOf, BANNER_REFRESH_MS } from './hallBanners.js';
 import { heraldryOf } from '../net/heraldryLaw.js';
 import { isBunnyHall, bunnyHallArms, bunnyGuildsOn } from './bunnyGuilds.js';
 import { buildingSummaries } from '../world/buildingSummaries.js';
 
-/** A town's halls, building key -> its guild's faction (the pixel builder's `bunnyHalls`), or an empty map offline. */
 export function bunnyHallsOf(/** @type {any} */ dfLocation, /** @type {any[] | null} */ locBlocks) {
   if (!dfLocation || !locBlocks || !bunnyGuildsOn()) return new Map();
   return new Map(buildingSummaries(dfLocation.exterior?.buildings ?? [], locBlocks, { locationIndex: dfLocation.locationIndex ?? 0, locationName: dfLocation.name })
     .filter((b) => isBunnyHall(b)).map((b) => [b.buildingKey, b.factionId]));
 }
 
-/**
- * `deps`: `built()` the world's built pixels (each `{ px, py, homeFrames, bunnyHalls }`), `translation(px, py)` a pixel's
- * place in the scene now, `eye()` where the view stands, `now()` ms. `list()` answers this frame's banners.
- * @param {{ built: () => any, translation: (px: number, py: number) => number[], eye?: () => number[] | null, now?: () => number }} deps
- */
+/** @param {{ built: () => any, translation: (px: number, py: number) => number[], eye?: () => number[] | null, now?: () => number }} deps */
 export function createBunnyHallBanners({ built, translation, eye = () => null, now = () => Date.now() }) {
   /** @type {any[]} */
   let held = [];

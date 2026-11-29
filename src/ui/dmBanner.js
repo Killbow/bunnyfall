@@ -1,9 +1,4 @@
 // @ts-check
-// BUNNYFALL /dm (2026-11-12, the owner: "sends a text in a color of choice on the top of the screen. i will use it to make
-// rodney talk but also to use announcements") - THE DUNGEON MASTER'S BANNER: each /dm line across the top of every
-// player's screen in its colour (net/dmLaw.js), held long enough to read and faded out; lines that arrive together wait
-// their turn. The chat keeps its own copy of each line (scenes/world.js `onDm`).
-
 const STYLE_ID = 'bf-dm-banner-style';
 const CSS = `
 .bf-dm-banner { position: fixed; top: 9vh; left: 50%; transform: translate(-50%, -8px); z-index: 60; pointer-events: none;
@@ -16,7 +11,6 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .bf-dm-banner { transition: opacity 200ms linear; transform: translate(-50%, 0); } }
 `;
 
-/** How long a line stays up: long enough to read, ms. */
 export const dmBannerMs = (text) => Math.min(12_000, 3_500 + String(text ?? '').length * 55);
 const FADE_MS = 450;
 
@@ -53,11 +47,10 @@ export function createDmBanner({ doc = globalThis.document } = {}) {
   }
 
   return {
-    /** A /dm line, in its colour - shown now, or after the ones before it. */
     show(text, colour) {
       if (!text) return;
       queue.push({ text: String(text), colour: colour || '#ff9a3c' });
-      if (queue.length > 6) queue.shift();   // a flood keeps its newest lines
+      if (queue.length > 6) queue.shift();
       if (!busy) next();
     },
   };

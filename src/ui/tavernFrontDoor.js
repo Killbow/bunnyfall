@@ -1,12 +1,4 @@
 // @ts-check
-// BUNNYFALL (2026-11-27, the owner: "a new main menu ... more tavern like, the logo on the upper left, the options on the
-// right in a list with a minor set of options at the bottom"): THE TAVERN FRONT DOOR, the boot main menu's face (not ui/tavernDoor.js, which is the innkeeper panel's door). It draws the
-// hall behind the doors (public/art/bunnyfall-tavern), the wood rail of the launcher and the site with the real logo and
-// its line, the player's custom paperdoll on the left (ui/tavernPaperdoll.js), and on the right the doors on parchment:
-// ONLINE first and large, Settings, Overhauls and Tutorials under it, and the minor ones (Play Offline, Screenshots, About)
-// in a row at the foot. Pure drawing: enhancedMenu.js renderHome owns what each door does and hands it in, so Continue's,
-// New Game's and Online's laws stay where they live. The colours are the launcher's and the site's (app/launcher/launcher.css,
-// landing.css): ink #2e160b on parchment, sealing-wax red, gold.
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { BRAND_LOGO_URL, brandLogoAlt } from './brandMark.js';
 import { APP_ROOT } from '../platform/appRoot.js';
@@ -121,7 +113,6 @@ export function buildTavernHome(doc, o) {
   const root = el(doc, 'div', 'px-home td-home');
   root.style.setProperty('--td-wood', `url("${art(TAVERN_ART.wood)}")`);
 
-  // the roughening the parchment pieces share: torn edges (one filter, defined once in the face)
   const defs = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
   defs.setAttribute('style', 'position:absolute'); defs.setAttribute('aria-hidden', 'true');
@@ -132,7 +123,6 @@ export function buildTavernHome(doc, o) {
   bg.src = art(TAVERN_ART.hall); bg.alt = ''; bg.setAttribute('aria-hidden', 'true'); bg.draggable = false;
   root.append(bg, el(doc, 'div', 'td-shade'));
 
-  // THE RAIL
   const rail = el(doc, 'header', 'td-rail');
   const h1 = el(doc, 'h1', 'td-logo');
   const logo = /** @type {HTMLImageElement} */ (el(doc, 'img'));
@@ -152,7 +142,6 @@ export function buildTavernHome(doc, o) {
   rail.append(marks);
   root.append(rail);
 
-  // THE HALL: the paperdoll (signed in only) on the left, the doors on the right
   const main = el(doc, 'main', 'td-main');
   if (o.paperdoll) main.append(o.paperdoll);
   const right = el(doc, 'div', 'td-right');
@@ -169,7 +158,7 @@ export function buildTavernHome(doc, o) {
     b.type = 'button';
     b.append(el(doc, 'span', 'td-nm', d.label));
     if (d.sub) b.append(el(doc, 'span', 'td-sub2', d.sub));
-    // a double click's second click is no door's - a door drawn under the pointer by the first took it
+    // A double click's second click is no door's: the first may have drawn another door under the pointer.
     b.onclick = (e) => { if (e?.detail > 1) return; d.onClick(); };
     return b;
   };
@@ -191,7 +180,6 @@ export function buildTavernHome(doc, o) {
   right.append(menu, minor);
   main.append(right);
   root.append(main);
-  // the Bunnyfall rabbit, standing on the hall's floor in the gap between the paperdoll and the doors (the launcher's and the site's rabbit)
   const bunny = /** @type {HTMLImageElement} */ (el(doc, 'img', 'td-bunny'));
   bunny.src = art(TAVERN_ART.bunny); bunny.alt = ''; bunny.setAttribute('aria-hidden', 'true'); bunny.draggable = false;
   root.append(bunny);

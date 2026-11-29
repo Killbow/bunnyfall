@@ -1,41 +1,27 @@
-// PLUS1 (2026-09-25): THE ENHANCED PLUS SHEET - everything the refresh dresses the enhanced skin in, as ONE sheet
-// injected after the enhanced one (systems/uiSkin.js isEnhancedPlus). Plus is the enhanced sheet with this laid over
-// it, which is why every rule here is written to win by ORDER over the enhanced rule it replaces. PLUS-ONLY
-// (2026-09-26): plain Enhanced is retired, so every enhanced page wears this sheet - a new enhanced surface is dressed
-// HERE (or given a role in ui/enhanced/enhancedFrame.js), never left in the plain sheet's look.
-//
-// The pieces keep their homes - the kit (ui/enhanced/enhancedFrame.js), the dialog (enhancedDialogStyle.js), the ported
-// windows (enhancedPortStyle.js), the Ascend (levelUpStyle.js), the motion (windowMotion.js) - and only the vitals'
-// dress, which the refresh wrote INTO the enhanced sheet, moved here whole. The kit goes LAST, as it always did.
 import { FRAME_CSS, LAYOUT_CSS, PLUS_THEMES, DEFAULT_PLUS_THEME, FRAME_TONES } from './enhancedFrame.js';
 import { getPref, setPref } from './uiPrefs.js';
-import { PIXEL_STACK, PIXEL_FONT_CSS, PIXEL_FACE_CSS } from './pixelifyFive.js';   // PLUS7; PLUS-DRESS: the whole trio for the sheets that forgot it
+import { PIXEL_STACK, PIXEL_FONT_CSS, PIXEL_FACE_CSS } from './pixelifyFive.js';
 import { DIALOG_CSS } from './enhancedDialogStyle.js';
 import { PORT_CSS } from './enhancedPortStyle.js';
 import { LV2_CSS } from './levelUpStyle.js';
 import { MOTION_CSS } from './windowMotion.js';
-import { CURSOR_CSS } from './plusCursor.js';   // PLUS7: the gauntlet pointer
-import { SIGIL_RUNE_TILE_URL } from './sigilRune.js';   // SIGIL-UI: the rune in a sigil weapon's tile corner (AUDIT MERGE-PLUS D5: a picture, its outline drawn in)
-import { PROF_ACT_CSS } from './profActStyle.js';   // PROF-RETICLE: the acts on the crosshair, dressed
-import { PROF_STATION_CSS } from './profStationStyle.js';   // PROF-STATIONS: the stations' acts, dressed
-import { plusDress, GRIMOIRE_DRESS, mountGrimoireDress } from './grimoireDress.js';   // GRIM1: the Bunnyfall Grimoire dress over the kit
-import { mountTextFont } from './textFont.js';   // TEXT-FONT: the words' face and the names'
+import { CURSOR_CSS } from './plusCursor.js';
+import { SIGIL_RUNE_TILE_URL } from './sigilRune.js';
+import { PROF_ACT_CSS } from './profActStyle.js';
+import { PROF_STATION_CSS } from './profStationStyle.js';
+import { plusDress, GRIMOIRE_DRESS, mountGrimoireDress } from './grimoireDress.js';
+import { mountTextFont } from './textFont.js';
 
 export const PLUS_STYLE_ID = 'enhanced-plus-style';
 
-/** PLUS2: the colour in effect - the stored one if it is a theme, else Slate. */
 export const plusTheme = () => (Object.hasOwn(PLUS_THEMES, getPref('plusTheme')) ? getPref('plusTheme') : DEFAULT_PLUS_THEME);
-/** Wear the stored colour on the page (the theme rules key on the root's data-plus-theme). GRIM1: under the DFO
- *  Grimoire dress (ui/grimoireDress.js) the colour stands at Slate - the bare kit the dress repaints - and the dress is
- *  laid; the player's own colour stays on the shelf for when they wear Enhanced Plus again. */
 export function applyPlusTheme(doc = globalThis.document) {
   const root = doc?.documentElement;
   if (!root?.dataset) return;
-  mountTextFont(doc);   // TEXT-FONT: under either look
+  mountTextFont(doc);
   if (plusDress() === GRIMOIRE_DRESS) { root.dataset.plusTheme = DEFAULT_PLUS_THEME; mountGrimoireDress(doc); return; }
   root.dataset.plusTheme = plusTheme();
 }
-/** Choose a colour: stored, and worn at once - no reload, the rules are already on the page. */
 export function setPlusTheme(id, doc = globalThis.document) {
   if (!Object.hasOwn(PLUS_THEMES, id)) return false;
   setPref('plusTheme', id);
@@ -43,7 +29,6 @@ export function setPlusTheme(id, doc = globalThis.document) {
   return true;
 }
 
-/** VB2 + FRAME1: the vitals in stone and brass, the lost chunk behind the fill, the low-health frame. */
 export const VITALS_CSS = `
 /* ── VB2: THE VITALS, DRESSED (Enhanced Plus) ── */
 .hud-bars { display: flex; align-items: center; gap: 16px; }
@@ -151,7 +136,6 @@ export const VITALS_CSS = `
 }
 `;
 
-/** PLUS1: the Plus-only fixes that are not the kit's paint. */
 export const PLUS_FIX_CSS = `
 /* DROPS-AUDIT F4: the drop's PLUS4/PLUS5 edits to the held map's choices and the counter's columns landed in the
    PLAIN sheet and changed plain Enhanced; they are Plus's, here. The choice itself reads in --bone with the labels'
@@ -542,15 +526,6 @@ body.draglock .pack-shell .wornsock { touch-action: none; }
 `;
 
 
-/** PLUS8 (2026-09-25): THE JOURNEY BAR (ui/enhanced/enhancedTravelControl.js), dressed for Enhanced Plus. It was plain
- *  Enhanced's slim brass-lined strip - the display serif, a hairline border, flat blue-grey buttons - and it stood
- *  at top 14px, which is ON the compass (the HUD's top block starts at 18), so the compass's points showed through
- *  it. Now it is a window of the kit: the carved stone frame with the brass fittings (window role), the theme's own
- *  ground, the pixel face, the three sections parted by engraved rules, the time readout in a sunk socket between
- *  two stone presses, and Map / Camp / Exit as the kit's stone buttons. It stands UNDER the compass and follows the
- *  HUD scale down (the panel copies --hud-scale off the HUD's host), and steps further down while the foe's bar is
- *  up under the compass, so neither is ever covered. The kit paints (enhancedFrame.js FRAME_ROLES: window, button,
- *  well); these rules only place, size and letter. */
 export const TRAVEL_CSS = `
 /* ── PLUS8: THE JOURNEY BAR ── */
 .travelpanel { font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-variant-ligatures: none;
@@ -742,48 +717,23 @@ body:has(.hud-foe.on.blade) .travelpanel { --tp-top: calc(18px + 28px * var(--hu
 :root[data-plus-theme="stone"] .tview-bar > * + * { border-top-color: rgba(5,6,8,0.5); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16); }
 `;
 
-/** RARITY-UI + SIGIL-UI (2026-09-26, Mac: "Rarity needs to be more noticable in the UI with the icon borders being
- *  color coded"; "sigil weapons need a visible indicator within the info section, something that makes it stand out,
- *  along with progress as you use it"). An item's FRAME wears its tier: the pack's tiles, the worn panels' icons, the
- *  shelf's sockets, the loot list's and the shop's icons, the hotbar's slots, the quickslot diamond's cells - every
- *  one bevelled in the tier's colour (lit top-left, shaded bottom-right, the kit's light) with the colour's glow sunk
- *  inside, brighter under the pointer. NEVER BY COLOUR ALONE (AUDIT INV2 A8/A9's law): a tile carries its tier's
- *  pips in the free corner - one magic, two rare, three legendary, a diamond within a diamond for an Aetheric (SET6),
- *  a star for an artifact, a crown for the Gilded rung (GILDED-RED) - and the card says the word. The six hues are lootRarity.js
- *  RARITIES' own, pinned against that table. A weapon that carries a sigil
- *  wears the rune (ui/sigilCard.js) in the tile's other free corner, in the arcane teal no tier wears, and its card
- *  draws the sigil's own block. Laid AFTER the kit so a tier outranks the kit's stone at the same weight. */
-/** LOCK1: the padlock a locked piece wears - a shackle and a body with a keyhole, pixel for pixel, in brass with its
- *  own black outline (a masked glyph's drop shadow is clipped by its mask, so the outline is drawn in). */
 export const LOCK_GLYPH_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 12 12' shape-rendering='crispEdges'><path fill='#f3cf86' stroke='#050608' stroke-width='2' paint-order='stroke' fill-rule='evenodd' d='M2 0H8V1H9V4H7V2H3V4H1V1H2ZM0 4H10V10H0ZM4 6V8H6V6Z'/></svg>`;
 const LOCK_GLYPH_URL = `url("data:image/svg+xml,${encodeURIComponent(LOCK_GLYPH_SVG)}")`;
-/** GILDED-RED (2026-10-22, Mac: "change the gilded rarity to red instead of gold (keep the gold skins) and give it a better
- *  indicator than 2 stars"): the Gilded rung's pips - a gold crown set with three crimson jewels, its own black outline
- *  drawn in as the padlock's is. A picture, not a glyph: a font's star took the tier's colour and read as the Artifact's
- *  one doubled; the crown keeps the leaf's gold beside the rung's crimson. 11px, the size of the pips beside it. */
 export const GILDED_CROWN_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12' shape-rendering='crispEdges'><path d='M1 10.5V3l2.5 3L6 1l2.5 5L11 3v7.5Z' fill='#f6c945' stroke='#050608' stroke-width='1.4' paint-order='stroke' stroke-linejoin='round'/><rect x='5' y='7' width='2' height='2' fill='#ff3b4a'/><rect x='2' y='8' width='1.2' height='1.2' fill='#ff3b4a'/><rect x='8.8' y='8' width='1.2' height='1.2' fill='#ff3b4a'/></svg>`;
 const GILDED_CROWN_URL = `url("data:image/svg+xml,${encodeURIComponent(GILDED_CROWN_SVG)}")`;
-/** RARITY-UI: each tier's colours as custom properties - one table, laid globally by the Plus sheet (ITEM_FRAME_CSS) and
- *  scoped to one window by a sheet that must dress nothing else (AUDIT SET U1: the Sigil Broker's on the classic skin). */
 const RARITY_VARS = Object.freeze({
   magic: `--rar: #6f9ee8; --rar-hi: #b3cdf6; --rar-lo: #34568f; --rar-rgb: 111,158,232; --rar-pips: '\\25c6';`,
   rare: `--rar: #e4c34f; --rar-hi: #f6e398; --rar-lo: #8f7420; --rar-rgb: 228,195,79; --rar-pips: '\\25c6\\25c6';`,
   legendary: `--rar: #e07a2e; --rar-hi: #f7b684; --rar-lo: #8e4518; --rar-rgb: 224,122,46; --rar-pips: '\\25c6\\25c6\\25c6';`,
   aetheric: `--rar: #bfe8ff; --rar-hi: #f0faff; --rar-lo: #4d7fa3; --rar-rgb: 191,232,255; --rar-pips: '\\25c8';`,
   artifact: `--rar: #b57bee; --rar-hi: #dcbcf8; --rar-lo: #683a9c; --rar-rgb: 181,123,238; --rar-pips: '\\2726';`,
-  gilded: `--rar: #ff3b4a; --rar-hi: #ff7480; --rar-lo: #8e1622; --rar-rgb: 255,59,74; --rar-pips: ${GILDED_CROWN_URL};`,   // GILDED-RED: crimson (its light short of pink, so the bevel reads red), the crown for pips
+  gilded: `--rar: #ff3b4a; --rar-hi: #ff7480; --rar-lo: #8e1622; --rar-rgb: 255,59,74; --rar-pips: ${GILDED_CROWN_URL};`,
 });
-/** LOOT2 (bible/06-Systems/Loot-Arc.md section 4): an EXALTED Legendary's pips - its three diamonds and a star. */
 export const EXALTED_PIPS = `--rar-pips: '\\25c6\\25c6\\25c6\\2605';`;
-/** The tiers' custom properties as rules - under `scope` (a descendant selector with its space) or everywhere. LOOT2: and
- *  the Exalted's pips after them, so its rule outranks the Legendary's at the same weight. */
 export const rarityVarsCss = (scope = '') => [...Object.entries(RARITY_VARS).map(([k, v]) => `${scope}[data-rarity="${k}"] { ${v} }`),
   `${scope}[data-rarity="legendary"][data-exalted] { ${EXALTED_PIPS} }`].join('\n');
-/** SIGIL-UI: the sigil's colours, as custom properties. */
 export const SIGIL_VARS_CSS = `:root { --sigil: #72f0d8; --sigil-mid: #2fb8a2; --sigil-lo: #0f5048; --sigil-rgb: 114,240,216; }`;
-/** SIGIL-UI: the rune's breath. */
 export const SIGIL_KEYFRAMES_CSS = `@keyframes sigil-breathe { from { opacity: 0.72; } to { opacity: 1; } }`;
-/** SIGIL-UI: the sigil's own block on a card (ui/sigilCard.js) - every rule its own class, so a sheet may lay it where nothing else of the Plus dress is laid (AUDIT SET U1: the Sigil Broker's window on the classic skin). */
 export const SIGIL_BLOCK_CSS = `/* the block on the card */
 .sigilbox { position: relative; margin: 8px 0 10px; padding: 8px 10px 7px; text-align: left;
   border: 2px solid; border-color: #54c9b4 #0e3f39 #0e3f39 #54c9b4;
@@ -841,7 +791,6 @@ export const SIGIL_BLOCK_CSS = `/* the block on the card */
 .sigilbox.compact[data-stage="dormant"] .sigil-gem.next { background: linear-gradient(90deg, #6d7b78 0 var(--fill, 0%), rgba(0,0,0,0.5) var(--fill, 0%)); }
 .pack-shell .card .sigilbox.compact p.sigil-effect, .sigilbox.compact p.sigil-effect { margin: 5px 0 0; font-size: 12px; }
 .pack-shell .card .sigilbox.compact p.sigil-note, .sigilbox.compact p.sigil-note { margin: 3px 0 0; }`;
-/** SET5: a set's block on a card (ui/setCard.js setCard) - every rule its own class, laid by the Broker's window on the classic skin too (AUDIT SET U1). */
 export const SET_BLOCK_CSS = `.setbox { position: relative; margin: 8px 0 10px; padding: 8px 10px 8px; text-align: left; border: 2px solid;
   border-color: var(--set-hi) var(--set-lo) var(--set-lo) var(--set-hi);
   background: radial-gradient(ellipse at 12% 0%, rgba(var(--set-rgb),0.22), transparent 62%), rgba(16,12,10,0.86);
@@ -888,10 +837,6 @@ export const SET_BLOCK_CSS = `.setbox { position: relative; margin: 8px 0 10px; 
 /* a power's recovery, on its name's line, in the dashed frame the HUD's recovering chip wears */
 .setbox.compact .set-tier-every { flex: 0 0 auto; margin-left: auto; padding: 0 3px; font-size: 11px;
   line-height: 13px; color: var(--set-hi); border: 1px dashed var(--set-lo); font-variant-numeric: tabular-nums; }`;
-/** TECH-CARD: a technique's block on a card (ui/techniqueCard.js) - the sigil's and the set's kind, in the blue the
- *  technique's marks wear on the ground (combat/technique/techniqueRoster.js TECH_CHIP_COLOUR, which `--tech` is - pinned), every
- *  rule its own class (`.techbox`, `.tech-*`), so a sheet lays it where nothing else is dressed. FINAL AUDIT: the card's
- *  dress one row at the head and its glyph on its own grid (16px), the price one group, and the shrink steps' share. */
 export const TECH_BLOCK_CSS = `.techbox { --tech: #59c7ff; --tech-hi: #c4ecff; --tech-mid: #2f8fc8; --tech-lo: #12405e; --tech-rgb: 89,199,255;
   position: relative; margin: 8px 0 10px; padding: 8px 10px 7px; text-align: left; border: 2px solid;
   border-color: #4fb0e6 var(--tech-lo) var(--tech-lo) #4fb0e6;
@@ -942,10 +887,6 @@ export const TECH_BLOCK_CSS = `.techbox { --tech: #59c7ff; --tech-hi: #c4ecff; -
 .inv-tip.tip-compact .techbox .tech-note, .pack-shell .packtip.packdetail .card.card-compact .techbox .tech-note { display: none; }
 .inv-tip.tip-tight .techbox .tech-foot, .pack-shell .packtip.packdetail .card.card-tight .techbox .tech-foot { display: none; }
 .inv-tip.tip-tight .techbox.compact p.tech-effect, .pack-shell .packtip.packdetail .card.card-tight .techbox.compact p.tech-effect { margin: 0; }`;
-/** AUDIT LOCKPICK C1 (bible/06-Systems/Lockpicking.md section 4): THE LOCK'S WINDOW (ui/lockpickWindow.js) - the layout
- *  alone; the kit dresses its frame, header, well, presses and chips by role (ui/enhanced/enhancedFrame.js FRAME_ROLES), so a
- *  Plus colour and the Bunnyfall Grimoire dress repaint it as they repaint the Broker. The classic skin lays it with the kit cut
- *  to its own selectors (lockpickWindow.js lockSkinCss), as AUDIT SET U1 laid the Broker's. */
 export const LOCK_CSS = `/* ── LOCKPICK: THE LOCK'S WINDOW (ui/lockpickWindow.js) - the tumblers in cross-section over a stone window; the kit
    dresses it (FRAME_ROLES), this is the layout and the words' ink ── */
 .lk-host { position: fixed; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; padding: 8px;
@@ -989,7 +930,6 @@ body .lk-host .lk-win .lk-acts button[aria-disabled="true"]:active, body .lk-hos
 html.plus-pad-prompts-visible .lk-host { padding-bottom: calc(var(--plus-pad-clearance, 0px) + 8px); }
 html.plus-pad-prompts-visible .lk-win { max-height: calc(100dvh - var(--plus-pad-clearance, 0px) - 16px); }
 @media (prefers-reduced-motion: reduce) { .lk-win { scroll-behavior: auto; } }`;
-/** SET7: the Sigil Broker's window (ui/brokerWindow.js) - every rule the window's own class; the window lays it itself on the classic skin (AUDIT SET U1), with the kit made for its roles alone. */
 export const BROKER_CSS = `/* ── SET7: THE SIGIL BROKER'S WINDOW (ui/brokerWindow.js) - the Info box's kind: a stone window over the world, the
    day's six offers in a list, the one pressed shown whole beside it (under it on a phone). The kit dresses the window,
    the card, the rows, the header and the presses (ui/enhanced/enhancedFrame.js FRAME_ROLES); this is the layout. ── */
@@ -1076,11 +1016,6 @@ body .broker-shell .broker-win .act[aria-disabled="true"]:focus-visible { outlin
   .broker-offer .broker-price { grid-column: 2; grid-row: 2; }
   .broker-offer .broker-buy { grid-column: 3; grid-row: 1 / span 2; padding-left: 6px; padding-right: 6px; letter-spacing: 0.03em; }
 }`;
-/** AUDIT LOOT F6: THE REFORGE'S WINDOW (ui/reforgeWindow.js) - the Broker's shape, so his sheet lays it; these are the rules
- *  his window never needed: the pages' tabs (the chosen one the kit's brass `.on`), the Codex's rows of words alone (his
- *  grid put them in its 48px picture column) and the Scry page's (LOOT19), the salvage's Keep under its Break, and a
- *  card's line with its press. The
- *  classic skin lays it beside his sheet (reforgeWindow.js), the Plus sheet carries it. */
 export const REFORGE_CSS = `/* ── LOOT9/LOOT10: THE REFORGE'S WINDOW (ui/reforgeWindow.js) ── */
 .reforge-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
 .reforge-tabs[hidden] { display: none; }
@@ -1129,10 +1064,6 @@ export const REFORGE_CSS = `/* ── LOOT9/LOOT10: THE REFORGE'S WINDOW (ui/ref
   text-align: start; white-space: normal; overflow-wrap: anywhere;
 }
 `;
-/** APPEARANCES (bible/04-Characters/Wardrobe.md): THE WARDROBE'S WINDOW (ui/wardrobe/wardrobeWindow.js) - the Broker's shape,
- *  so his sheet lays it; these are its own rules: a worn piece's row with no price, and the card's looks, a line each.
- *  Geometry and the words' colours alone - the kit dresses the rest. APPEARANCES-II: the preview at the card's head (the
- *  figure beside its name, a doll's pixels kept square) and a look's picture and name as one press that tries it on. */
 export const WARDROBE_CSS = `/* ── APPEARANCES: THE WARDROBE ── */
 .wardrobe-shell .broker-offer.wardrobe-piece { grid-template-columns: 48px minmax(0, 1fr); }
 .wardrobe-shell .broker-offer.wardrobe-piece .broker-set { white-space: normal; }
@@ -1161,10 +1092,6 @@ export const WARDROBE_CSS = `/* ── APPEARANCES: THE WARDROBE ── */
   .wardrobe-shell .wardrobe-look .wardrobe-press { grid-column: 2; grid-row: 1 / span 2; }
   .wardrobe-shell .wardrobe-figure { height: 160px; }
 }`;
-/** BOUNTY1 (2026-09-28): THE BOUNTY BOARD'S WINDOW and the payday notice (ui/bounty/bountyWindow.js) - the Broker's kind: a
- *  stone window over the world, the town's notices in a list, the one pressed read whole beside it (under it on a
- *  phone). The kit dresses the window, the card, the rows, the header and the presses (ui/enhanced/enhancedFrame.js); this is
- *  the layout and the notice's own ink. */
 export const BOUNTY_CSS = `/* ── BOUNTY1: THE BOUNTY BOARD ── */
 .bounty-shell { position: fixed; inset: 0; z-index: 39; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0,0,0,0.46); font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; }
@@ -1237,14 +1164,6 @@ export const BOUNTY_CSS = `/* ── BOUNTY1: THE BOUNTY BOARD ── */
   .bounty-title h2 { font-size: 17px; letter-spacing: 0.08em; }
 }
 @media (pointer: coarse) { .bounty-post { min-height: 44px; } }`;
-/** NOTICE1 (PROF0 10.1): THE NOTICE BOARD (ui/noticeWindow.js) - a corkboard in the stone window: pinned parchment in a
- *  grid, a pin at each card's head and a wax seal at its foot whose colour says who posted it (the town bone, the server
- *  red, a player amber, a guild steel, the bounty board black), opened large on a press. The kit dresses the window, the
- *  header and the presses (ui/enhanced/enhancedFrame.js); this is the cork and the parchment.
- *  BOARD-UI (2026-10-06, Mac: "overhaul the notice boards to enhance readability"): the cards stand straight (a tilted
- *  pixel face blurs), each as tall as its own words (a row stretched every card to its tallest), the type a step larger;
- *  words that sit on the cork sit on a dark panel (`.notice-panel`); the tabs scroll sideways on a phone (the last two
- *  ran off its edge), each with its count. */
 export const NOTICE_CSS = `/* ── NOTICE1: THE NOTICE BOARD ── */
 .notice-shell { position: fixed; inset: 0; z-index: 39; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0,0,0,0.46); font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; }
@@ -1398,11 +1317,6 @@ export const NOTICE_CSS = `/* ── NOTICE1: THE NOTICE BOARD ── */
   .notice-title h2 { font-size: 17px; letter-spacing: 0.08em; }
 }
 @media (pointer: coarse) { .notice-card { min-height: 96px; } .notice-tab { padding: 12px 12px 10px; } }`;
-/** ARENA3: THE ARENA WINDOW (ui/arena/arenaWindow.js) - the Notice Board's kind: a stone window over the world, six pages under a
- *  tab bar, the cards panels, the presses the kit's. The banners' colours (`data-banner` red | blue) on the pennants, the
- *  fighters, the rows and the season's split bar; brass for the chosen and for what you have won. Its classes are `aw-`
- *  (the bout's HUD's are `arena-`). The kit dresses the window, the header, the cards, the presses and the chips
- *  (ui/enhanced/enhancedFrame.js); this is the layout and the arena's own ink. The classic skin lays it with the kit cut to it. */
 export const ARENA_WINDOW_CSS = `/* ── ARENA3: THE ARENA WINDOW ── */
 .aw-shell { position: fixed; inset: 0; z-index: 39; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0,0,0,0.5); font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; color: #efe8d6; }
@@ -1676,10 +1590,6 @@ body .aw-shell .aw-boutacts .act { min-width: 0; padding: 3px 12px; font-size: 1
   .aw-privm.red, .aw-privm.blue { border-left-color: Highlight; }   /* ARENA6: a session's picked fighters */
 }`;
 
-/** PROF1 (PROF0 8, 21): THE PROFESSIONS' FACES - the Work tab's writs on the Notice Board (the Court's purple seal), the
- *  Professions and Stores pages on the character sheet's rail, and in the world the prompt, the act's meter, the toasts,
- *  the day's chip under the compass and the rank's banner. The stone, the brass and the bone of the rest; the meters'
- *  still forms under the system's reduced motion. */
 export const PROF_CSS = `/* ── PROF1: THE PROFESSIONS ── */
 .notice-tab { cursor: pointer; }
 .notice-card.seal-court, .notice-read.seal-court { --seal: #6b3fa0; }
@@ -2390,22 +2300,13 @@ ${ARENA_WINDOW_CSS}
 .card .junkline, .pack-shell .card p.junkline { color: #a89f88; }
 `;
 
-/** AUDIT MERGE-PLUS D3: the lane's words on Stone's light grey (ONLINE_DRESS_CSS, last) - each 4.5:1 or better over
- *  Stone's panel and ground (PLUS_THEMES.stone), measured in test/ui/enhanced/auditmergeplus_ui.test.js. */
 export const STONE_DIM = '#e2dccd';
 export const STONE_WORD = '#fbf8f0';
 export const STONE_AMBER = '#ffd98a';
 export const STONE_RED = '#ffc4bb';
-/** PLUS-DRESS: the words over the world - a one-pixel outline and the HUD's drop, never a blur. */
 const OUTLINED = '-1px 0 0 #050608, 1px 0 0 #050608, 0 -1px 0 #050608, 0 1px 0 #050608, 2px 2px 0 rgba(0,0,0,0.7)';
-/** PLUS-DRESS: a brass clasp at each end of a bar, the vitals' own (VITALS_CSS .hud-vital::before). */
 const CLASP = 'linear-gradient(180deg, #f3cf86 0 2px, transparent 2px), linear-gradient(90deg, #e2b064 0 2px, #c08a3e 2px 4px, #7a5424 4px 6px)';
 
-/** PLUS-DRESS (2026-09-26, Mac: "just ensure any of the new UI elements are also apart of how enhanced plus looks"):
- *  the online lane's newer screens, dressed. Most of it is the kit's by ROLE (ui/enhanced/enhancedFrame.js FRAME_ROLES - the
- *  journal page, the F-menu, the decorator, the duel strip, the party invitation, the Guild tab's heads and rows, and
- *  the blood-edged WARN role for a press that costs something). This block is what a role cannot say. Every rule
- *  carries a leading body where the surface's own sheet is injected after this one (the kit's own convention). */
 export const ONLINE_DRESS_CSS = `
 /* A native hover turned the words to ink on a brass fill; the kit's hover keeps the ground dark, so the words stay
    bone. Where the native hover outweighed the kit's (a :not() in it), the kit's hover is said again at its weight. */
@@ -2604,16 +2505,6 @@ body .arena-hint { color: ${FRAME_TONES.brassHi}; }
 :root[data-plus-theme="stone"] body .dfnaval-yardrow span { color: ${STONE_DIM}; text-shadow: 1px 1px 0 rgba(5,6,8,0.85); }
 `;
 
-/** AC-COMPARE (FIELD BUGS 2026-09-29d): THE CHARACTER'S ARMOUR ON THE PACK, AND THE CARD'S COMPARISON
- *  (ui/armourCard.js). A body part's number is a small plate in its panel's top-right corner, stepping off the rune's
- *  when the piece carries one (the padlock keeps the top left; a part's panel never holds a family's count; the foot is
- *  the name's, which a half panel centres there) - brass-rimmed, dim at 0. The overall figure is a plaque at the
- *  top-left of the figure's column, a word over a number, placed on the map's own grid area and taken out of its sizing
- *  (the map is positioned), so an empty frame's narrow column is never widened and a doll's head is never covered. The
- *  comparison rides the card's own stats dress (its rows are a `dl.stats`), under a rule of its own, its differences in
- *  the wear bar's two tones: better green, worse red.
- *  It stands BEFORE the kit (PLUS_CSS): the kit paints none of these elements - its roles are the card, the panels and
- *  the empty doll's well, never what stands in them - so they need no layer over it (FRAME1's two stay two). */
 export const ARMOUR_CSS = `
 .pack-shell .equipped .wornac { position: absolute; right: 3px; top: 3px; z-index: 2; min-width: 16px; height: 15px; padding: 0 3px;
   display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; color: #efe8d6;
@@ -2682,16 +2573,8 @@ export const ARMOUR_CSS = `
 .card .cmp-lines .cmp-note { flex-basis: 100%; font-size: 11px; color: #a89f88; }
 `;
 
-/** The layers that stand OVER the kit on purpose, in order - each outranks the kit's stone at the same weight. */
 export const OVER_KIT_CSS = [ITEM_FRAME_CSS, ONLINE_DRESS_CSS];
 
-/** PLUS-MENU (2026-10-07, Mac: "give the main menu the enhanced plus UI treatment"): THE FRONT DOOR IN STONE AND BRASS.
- *  The door was the one enhanced screen the kit never reached - eight words floating on the night, the About plaque and
- *  the profile mark carved while the doors themselves were bare. The doors play the kit's BUTTON role now
- *  (ui/enhanced/enhancedFrame.js: raised stone, brass under the pointer and the pad, sunk while held, every Plus colour's
- *  ground), one width a column so the list reads as one carved rail; this gives them the 2px edge the role paints (the
- *  padding gives back what the edge takes, so a door is the box it was) and keeps the diamonds standing, dim stone at
- *  rest and the classic gold on the door under the pointer. The rule under the wordmark is gilt. */
 export const MENU_CSS = `
 /* ── PLUS-MENU: THE DOORS ── */
 /* AUDIT PLUS-MENU M1: the stage's own width, never the viewport's - a phone's stage keeps 24px a side, and 100vw - 32px

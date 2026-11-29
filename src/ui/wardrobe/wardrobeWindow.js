@@ -1,11 +1,4 @@
 // @ts-check
-// APPEARANCES (2026-10-27; bible/04-Characters/Wardrobe.md): THE WARDROBE'S WINDOW - the worn pieces that can take a look
-// in a list, the one pressed beside it with its own look (for nothing) and every look of its kind collected, each with its
-// fee and a Wear press; APPEARANCES-II: a look's name tries it on, and the preview at the card's head shows the character
-// wearing it (ui/wardrobe/wardrobePreview.js) before Wear is paid. A port window, not DFU's (it has none): the Reforge's
-// shape in the Broker's classes, so both skins dress it - the Plus sheet carries its rules (enhancedPlusStyle.js
-// WARDROBE_CSS), the classic skin lays the Broker's sheet and them. The door (ui/wardrobe/wardrobeDoor.js) mounts it;
-// everything it does to the world is handed in (`wear`, `clear`), so it draws and asks.
 import { wardrobePieces, looksForPiece, wearRefusal, wardrobeFee, lookName, slotName, lookStub, lookGroups, kindName, lookLine } from '../../items/appearances.js';
 import { appearanceOf, lookOfPiece, lookCode } from '../../net/appearanceLaw.js';
 import { inventoryItemImage } from '../../items/itemTemplates.js';
@@ -19,7 +12,7 @@ import { brokerSkinCss, BROKER_SKIN_STYLE_ID, refusePress } from '../brokerWindo
 import { WARDROBE_CSS } from '../enhancedPlusStyle.js';
 import { isEnhancedPlus } from '../uiSkin.js';
 import { repaintKeepingScroll } from '../domRepaint.js';
-import { createWardrobePreview } from './wardrobePreview.js';   // APPEARANCES-II: the character in a look before it is paid
+import { createWardrobePreview } from './wardrobePreview.js';
 import { t } from '../textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
@@ -30,7 +23,6 @@ const el = (tag, cls = null, text = null) => {
   return n;
 };
 
-/** The window's words, each read when it is said. */
 export const WARDROBE_WORDS = Object.freeze({
   title: () => t('wardrobe.title', 'Wardrobe'),
   sub: () => t('wardrobe.sub', 'Give a piece you wear any look of its kind you have collected. Only how it looks changes.'),
@@ -55,7 +47,6 @@ export const WARDROBE_WORDS = Object.freeze({
   tryOn: (/** @type {string} */ look) => t('wardrobe.tryOn', 'Try {look}', { look }),
   tryOwn: () => t('wardrobe.tryOwn', 'Try its own look'),
 });
-/** Why a Wear is refused, by the law's word (systems/appearances.js wearRefusal) - its reason, read when said. */
 export function wardrobeRefusal(/** @type {string|null} */ why) {
   switch (why) {
     case 'gold': return t('wardrobe.refused.gold', 'Not enough gold');
@@ -66,7 +57,6 @@ export function wardrobeRefusal(/** @type {string|null} */ why) {
   }
 }
 
-/** The classic skin lays the Broker's sheet (the rows are his classes) and the window's own rules; Plus carries both. */
 export const WARDROBE_SKIN_STYLE_ID = 'wardrobe-skin-style';
 function injectSkinStyle(doc = document) {
   if (isEnhancedPlus()) return;
@@ -82,28 +72,23 @@ function injectSkinStyle(doc = document) {
   }
 }
 
-/** A piece's or a look's picture - the classic icon of what it is drawn as - fitted, or null while it loads. */
 function pictureOf(/** @type {any} */ drawn, /** @type {any} */ wearer, /** @type {() => void} */ onReady) {
   const img = drawn ? inventoryItemImage(drawn, wearer ?? undefined) : null;
   return img?.archive ? requestFittedIcon(img.archive, img.record, { box: SLOT_BOX.broker, dpr: screenDpr(), dye: img.dye, dyeTarget: img.dyeTarget, onReady }) : null;
 }
 
-/** APPEARANCES-II: a preview's pixels onto its canvas - a frame that will not paint (no 2D context) stays empty. */
 function paintFigure(/** @type {any} */ cv, /** @type {{ width: number, height: number, data: any }} */ fig) {
   try {
     cv.width = fig.width;
     cv.height = fig.height;
     const ctx = cv.getContext?.('2d');
     if (ctx && typeof ImageData === 'function') ctx.putImageData(new ImageData(fig.data, fig.width, fig.height), 0, 0);
-  } catch { /* the frame stands empty */ }
+  } catch { }
 }
 
 /**
- * Mount the window in the door's host. `preview` the character in a look (wardrobePreview.js's by default; null none).
  * @param {HTMLElement} host
- * @param {{ entity: any, wear: (item: any, look: any) => { ok: boolean, reason?: string|null }, clear: (item: any) => { ok: boolean, reason?: string|null },
- *   nameOf?: (item: any) => string, picture?: ((item: any) => any) | null, onExit?: (() => void) | null,
- *   preview?: { figure: (item: any, look: any, onReady?: () => void) => any, dispose?: () => void } | null }} deps
+ * @param {{ entity: any, wear: (item: any, look: any) => { ok: boolean, reason?: string|null }, clear: (item: any) => { ok: boolean, reason?: string|null }, nameOf?: (item: any) => string, picture?: ((item: any) => any) | null, onExit?: (() => void) | null, preview?: { figure: (item: any, look: any, onReady?: () => void) => any, dispose?: () => void } | null }} deps
  * @returns {{ repaint: () => void, unmount: () => void }}
  */
 export function mountWardrobeWindow(host, deps) {
@@ -116,7 +101,6 @@ export function mountWardrobeWindow(host, deps) {
   let picked = null;
   /** @type {{ ok: boolean, text: string } | null} */
   let note = null;
-  /** APPEARANCES-II: the look tried on the piece picked (null its own), until another piece is picked or a press lands. */
   /** @type {{ item: any, look: any } | null} */
   let tried = null;
   let alive = true;
@@ -163,13 +147,9 @@ export function mountWardrobeWindow(host, deps) {
     if (!note) noteLine.setAttribute('hidden', ''); else noteLine.removeAttribute?.('hidden');
   };
   const refused = (/** @type {string} */ reason) => { note = { ok: false, text: reason }; drawNote(); };
-  /** What a piece is drawn as now: its look's name, or its own. */
   const lookNow = (/** @type {any} */ item) => lookLine(item) || WARDROBE_WORDS.ownNow();
-  /** A piece's look drawn, for its picture: the stub of its look, else the piece. */
   const drawnStub = (/** @type {any} */ item) => { const a = appearanceOf(item); return a ? lookStub(a) : item; };
-  /** APPEARANCES-II: the look the preview shows on a piece - the one tried, else the one it wears (null its own). */
   const triedOn = (/** @type {any} */ item) => (tried && tried.item === item ? tried.look : appearanceOf(item));
-  /** A look's name and picture as a press that tries it on (`look` null: the piece's own). */
   const tryPress = (/** @type {any} */ item, /** @type {any} */ look, /** @type {any} */ frame, /** @type {string} */ name) => {
     const b = el('button', 'wardrobe-try');
     b.setAttribute('type', 'button');
@@ -180,7 +160,6 @@ export function mountWardrobeWindow(host, deps) {
     b.onclick = (/** @type {any} */ e) => { e?.stopPropagation?.(); tried = { item, look }; repaint(); };
     return b;
   };
-  /** The character wearing what the piece is tried in, or nothing with no figure to draw (no art, no body). */
   function previewBox(/** @type {any} */ item) {
     const look = triedOn(item);
     const fig = preview?.figure(item, look, () => repaint()) ?? null;
@@ -226,7 +205,6 @@ export function mountWardrobeWindow(host, deps) {
     body.append(list);
     if (picked) body.append(card(entity, picked, gold));
   }
-  /** THE PIECE PICKED: its own look, then every collected look of its kind, each its fee and its press. */
   function card(/** @type {any} */ entity, /** @type {any} */ item, /** @type {number} */ gold) {
     const box = el('div', 'card broker-card wardrobe-card');
     box.append(el('h3', null, nameOf(item)));
@@ -238,7 +216,6 @@ export function mountWardrobeWindow(host, deps) {
     const ul = el('ul', 'wardrobe-looks');
     ul.setAttribute('role', 'list');
     const worn = appearanceOf(item);
-    // its own look: free, and Worn while it wears no other
     const own = lookOfPiece(item);
     const ownRow = el('li', 'wardrobe-look own');
     const ownPress = el('button', 'act broker-buy wardrobe-press', worn ? WARDROBE_WORDS.wear() : WARDROBE_WORDS.worn());
@@ -274,7 +251,7 @@ export function mountWardrobeWindow(host, deps) {
           if (done.ok) tried = null;
           repaint();
         };
-        if (why) refusePress(press, wardrobeRefusal(why), refused);   // MENU-ORDER: a refused press says why, pressed
+        if (why) refusePress(press, wardrobeRefusal(why), refused);
       }
       row.append(tryPress(item, look, frameOf(lookStub(look), name), name), el('span', 'broker-price', WARDROBE_WORDS.fee(fee)), press);
       ul.append(row);
@@ -286,7 +263,7 @@ export function mountWardrobeWindow(host, deps) {
   const repaint = () => { if (alive) repaintKeepingScroll(body, draw, { focus: true }); };
   draw();
   host.append(shell);
-  /** @type {any} */ (body.querySelector?.('.wardrobe-piece.on'))?.focus?.();   // the keyboard starts on the piece picked
+  /** @type {any} */ (body.querySelector?.('.wardrobe-piece.on'))?.focus?.();
   const onKey = (/** @type {any} */ e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); exit(); }
@@ -300,7 +277,7 @@ export function mountWardrobeWindow(host, deps) {
       alive = false;
       globalThis.removeEventListener('keydown', onKey, { capture: true });
       offOutside();
-      preview?.dispose?.();   // APPEARANCES-II: the preview body's rig goes with the window
+      preview?.dispose?.();
       shell.remove();
     },
   };

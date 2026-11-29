@@ -1,9 +1,4 @@
 // @ts-check
-// BUNNYFALL FARM EXPANSION, PHASE 1 (docs/FARM-EXPANSION.md section 3): WHAT EACH FIXTURE DOES WHEN USED - the farm's
-// own things in place of the old Progress & orders sidebar. A fixture SPEAKS a line into the HUD's message line; where
-// Company money would move (shipping an order, buying an improvement) an officer is asked DFU's Y/N question first, and
-// the service judges it as before (the garden route's `deliver` and `upgrade` ops: farmProgress.js). Pure but for the
-// doors it is handed.
 import { t } from '../../ui/textManager.js';
 import { farmCropName } from '../../ui/farmingHud.js';
 import { farmUpgradeName, farmUpgradeEffect } from '../../ui/farmWords.js';
@@ -13,14 +8,12 @@ import { nextFarmTitle, FARM_WORK_DAY_CAP } from '../../net/farm/farmWorkLaw.js'
 import { FARM_SEED_IDS, farmSeed, farmSeason, seasonPace, SEASON_OFF } from '../../net/farm/cropLaw.js';
 import { strainOf } from '../../net/farm/strainLaw.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
-import { WORKSHOP_IDS, stageOf, batchState } from '../../net/farm/workshopLaw.js';   // the ledger's yard
+import { WORKSHOP_IDS, stageOf, batchState } from '../../net/farm/workshopLaw.js';
 import { contentAt, CONTENT_GOOD, droverVisit, droverWeekday } from '../../net/farm/herdLaw.js';
 import { workshopName } from './workshopActs.js';
 import { WEEKDAYS } from './marketActs.js';
 
-/** A strain trait in words. */
 export const traitWord = (k) => ({ quick: t('farm.trait.quick', 'quick'), hardy: t('farm.trait.hardy', 'hardy'), heavy: t('farm.trait.heavy', 'heavy'), showy: t('farm.trait.showy', 'showy'), sweet: t('farm.trait.sweet', 'sweet') })[k] ?? k;
-/** Which improvement each fixture shows and sells. */
 export const FIXTURE_UPGRADE = Object.freeze({ toolRack: 'tools', well: 'irrigation', compost: 'soil' });
 const fmt = (n) => Number(n).toLocaleString('en-US');
 
@@ -35,7 +28,6 @@ export function createFarmsteadActs(d) {
   const grownOf = (p, crop) => Math.max(0, p.harvested[crop] - p.delivered[crop]);
   const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-  /** The order post's notice for one crop. */
   function notice(crop) {
     const p = progress(), order = farmOrder(p, crop), name = farmCropName(crop);
     if (p.weeks[crop] === farmWeek(d.now())) return t('farm.stead.postFilled', '{crop}: filled this week. The next notice goes up on Morndas.', { crop: name });
@@ -43,12 +35,6 @@ export function createFarmsteadActs(d) {
       { quantity: fmt(order.quantity), crop: name, gold: fmt(order.gold), argents: order.argents, grown: fmt(grownOf(p, crop)) });
   }
 
-  /**
-   * THE ESTATE LEDGER'S PAGE (2026-11-20, a player: "annoying to click through it multiple times ... it would be better if it just
-   * popped up a ui that gave a sort of overview of the farm"): everything the old ledger read out in turn, as one model for the
-   * read-only page (ui/farmLedger.js) - your farm work, this week's orders and how to ship them, what has shipped, what each
-   * improvement still wants, the herd and the workshops. Pure.
-   */
   function overview() {
     const p = progress(), g = d.garden(), now = d.now(), week = farmWeek(now), work = d.work?.(), sections = [];
     if (work) {
@@ -91,7 +77,6 @@ export function createFarmsteadActs(d) {
       note: t('farm.ledger.note', 'Harvests go into the Company Stores at once. "Harvested here" counts the crops harvested by hand at this farm; shipping an order takes that many out of the Stores.') };
   }
 
-  /** The factor's wagon: load the first order that is ready. */
   function wagon() {
     d.wantFunds();
     const p = progress(), week = farmWeek(d.now());
@@ -111,7 +96,6 @@ export function createFarmsteadActs(d) {
     ], () => d.act({ op: 'deliver', crop }));
   }
 
-  /** The tool rack, the well and the compost heap: their improvement, and an officer's order for the next. */
   function improvement(key) {
     const p = progress(), tier = p.upgrades[key];
     if (tier >= FARM_UPGRADES[key].length) { d.say(t('farm.stead.upgradeBest', '{name}: the best there is.', { name: farmUpgradeName(key, tier - 1) })); return; }
@@ -130,9 +114,7 @@ export function createFarmsteadActs(d) {
   }
 
   return {
-    /** The estate ledger's page, as a model (the farm refreshes the open page from it each frame). */
     overview,
-    /** The hover line over a fixture. */
     label(id) {
       if (id.startsWith('seed:')) {
         const [cropId, sid] = id.slice(5).split('#'), st = sid ? strainOf(d.garden(), Number(sid)) : null;
@@ -154,13 +136,11 @@ export function createFarmsteadActs(d) {
         scarecrow: t('farm.stead.scarecrowLabel', 'The scarecrow'),
       }[id] ?? '';
     },
-    /** A fixture used. */
     use(id) {
       if (d.busy()) return;
       if (id.startsWith('seed:')) {
         const seedId = id.slice(5), [crop, sid] = seedId.split('#'), st = sid ? strainOf(d.garden(), Number(sid)) : null;
         if (!FARM_SEED_IDS.includes(crop) || (sid && !st)) return;
-        // PHASE 2c: an officer burns a strain by taking its sack twice - asked first
         if (st && d.held?.() === seedId && d.mayManage()) {
           d.ask([t('farm.stead.burnAsk', 'Burn the {name} seed? Its place on the shelf is freed for a new cross; beds already sown grow on.', { name: st.name })], () => d.act({ op: 'burn', strain: st.id }));
           return;
@@ -169,11 +149,11 @@ export function createFarmsteadActs(d) {
         return;
       }
       if (Object.hasOwn(FIXTURE_UPGRADE, id)) { improvement(FIXTURE_UPGRADE[id]); return; }
-      if (id === 'orderPost') {   // PHASE 7: and the market's notice, last in the turn
+      if (id === 'orderPost') {
         const note = d.postNote?.(), i = postLine++ % (FARM_CROP_TYPES.length + (note ? 1 : 0));
         d.say(i < FARM_CROP_TYPES.length ? notice(FARM_CROP_TYPES[i]) : note); return;
       }
-      if (id === 'ledger') { d.wantFunds(); d.ledger ? d.ledger(overview()) : d.say(overview().sections[0].rows[0].text); return; }   // my farm work is read while I use it
+      if (id === 'ledger') { d.wantFunds(); d.ledger ? d.ledger(overview()) : d.say(overview().sections[0].rows[0].text); return; }
       if (id === 'wagon') { wagon(); return; }
       if (id === 'haystack') { d.say(t('farm.stead.hay', 'Sweet-smelling hay, stacked for the winter.')); return; }
       if (id === 'scarecrow') d.say(t('farm.stead.scarecrow', 'The scarecrow keeps its watch over the rows.'));

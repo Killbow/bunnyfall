@@ -1,6 +1,3 @@
-// Weather and seasons in the world: the rain, wind, sand, heat haze, windfall, atmosphere, and
-// snowfall renderers, and the lab grass. It also holds the ripple field, weather changes, and the
-// season turn that re-skins the streamed ground.
 import { aabbOutside } from '../render/frustum.js';
 import { afterFirstFrame } from '../systems/afterFirstFrame.js';
 import { altitudeOfWorldY } from './airTemperature.js';
@@ -47,7 +44,6 @@ export function createWorldWeather(shared) {
     terrainGen, weatherFogRow, weatherSeed,
   } = shared;
   const wxEye32 = new Float32Array(3);
-  // The rain renderer can exist early; the precipitation mode, not the renderer, gates its draw.
   afterFirstFrame(() => void warmPrograms([
     ...renderer.warmSteps(),
     ...(renderer.lazyWarmSteps?.() ?? []),
@@ -60,7 +56,6 @@ export function createWorldWeather(shared) {
   const heatHaze = createHeatHaze();
   const windfall = createWindfallHost({ gl: renderer.gl, enhanced: !!sky.enhanced });
   const atmosphere = createAtmosphereHost({ gl: renderer.gl, enhanced: !!sky.enhanced, heightAt: (x, z) => shared.heightAt(x, z) });
-  // Cleared each frame: a pixel publish lands between frames.
   const _snowPixels = new Map();
   const _snowIds = new WeakMap();
   let _snowNextId = 0;

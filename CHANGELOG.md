@@ -13,9 +13,11 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-11-28
 
 - Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
+- Changed: Two questline journal entries now say where to defeat Valkynaz Ruhn and list the sea cargo steps in order.
 
 ## 2026-11-27
 
+- Changed: More windows, panels, and notices can be translated.
 - Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
 - Added: Master Celarus in the Bazaar Betwixt resets your class, attributes, and skills for a Psijic Seal and banks one prior build to restore for free. Nobody starts with a Seal; the staff can grant them.
 - Fixed: In duels between players, an Imperial, Lilmothit, Lungaris or Orc was counted as an Argonian; they now count as the people they are drawn as.

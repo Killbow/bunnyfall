@@ -25,8 +25,9 @@ invariants:
   - "Enemy puppets stand at `_net.toScene(p.wire)` (puppetStep), never on the receiver's ground."
   - "Any per-client belief that changes pixel ground height desyncs peers; ground must derive from shared deterministic inputs only."
   - "Only the road test (`wodSiteClear`) decides a World of Daggerfall pick."
-  - "Clearing is asked after picking (`wodHeld`); a held site stands no objects but keeps its pick so the ground stays levelled."
+  - "Clearing is asked after picking (`wodHeld`); a held site spawns no objects but keeps its pick so the ground stays leveled."
   - "A held pixel is marked `gateRefused`; the gate clear sweep rebuilds it when the clearing goes."
+  - "The hub rows, band place pixels, and bounty location sets in `src/scenes/world.js` use only the game's own location rows (`l < baseCount`, from `baseLocationCount`), never mod rows, so every client derives the same sets."
 traps:
   - "An enemy sunk more than about eye height is out of melee reach (`WEAPON_REACH` = `DEFAULT_WEAPON_REACH` + `SPHERE_CAST_RADIUS`)."
   - "`GROUND_LAW` gates builds in ground rooms; bump it (and the relay version) when ground shaping changes."

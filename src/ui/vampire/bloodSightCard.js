@@ -1,16 +1,8 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION - THE VISUAL PASS: THE BLOOD SIGHT CARD. What the vampire sees leaning over a victim
-// (scenes/vampire/vampireFeed.js), drawn in the vampire's window kit (ui/vampire/vampKit.js) in the player's skin:
-//   the blood's glyph in its colour, the victim's name, the blood's kind and its quality on a meter, its resonance's
-//   gift, who could see (an eye, red when watched), the region's wariness - then each choice a card with its glyph and
-//   what it costs; once chosen, what came of it, the Vitae and the Beast after, and a red flash at the bite.
-// The choices and their consequences are the feeding's own; this file only draws and asks.
-
 import { t } from '../textManager.js';
 import { openVampWindow, el, art, bloodGlyph, disciplineGlyph, chip, meter, button, section, screenFlash, BLOOD_COLOUR, STAGE_COLOUR } from './vampKit.js';
 import { archetypeName, bloodQualityName, resonanceWords, beastStageName, VITAE_MAX } from '../../systems/vampire/bloodLaw.js';
 
-/** Each choice's glyph (a Discipline's - vampKit.js DISCIPLINE_GLYPH) and its line. */
 const CHOICE = Object.freeze({
   kiss: { glyph: 'lure', hint: () => t('sight.hint.kiss', 'Sip, and cloud their memory. No one will suspect.') },
   drink: { glyph: 'bloodSiphon', hint: () => t('sight.hint.drink', 'Take more blood without spending Vitae. They may call for the watch.') },
@@ -28,7 +20,7 @@ const EYE = '<svg width="16" height="16" viewBox="0 0 48 48"><path d="M4 24c7-11
  */
 export function openBloodSight({ victim, choices, status, onPick, onClose }) {
   const colour = BLOOD_COLOUR[victim.type] ?? '#b02a35';
-  /** @type {string[]|null} what came of the choice */
+  /** @type {string[]|null} */
   let after = null;
   let picked = null;
   return openVampWindow({
@@ -55,7 +47,6 @@ export function openBloodSight({ victim, choices, status, onPick, onClose }) {
         body.append(acts);
         return;
       }
-      // THE VICTIM
       const hero = el('div', 'vk-hero');
       hero.append(art(bloodGlyph(victim.type, 88)));
       const info = el('div');
@@ -74,13 +65,12 @@ export function openBloodSight({ victim, choices, status, onPick, onClose }) {
       info.append(chips);
       hero.append(info);
       body.append(hero);
-      // THE CHOICES
       body.append(section(t('sight.choose', 'What will you do?')));
       const grid = el('div', 'vk-grid');
       for (const c of choices) {
         const def = CHOICE[c.id] ?? CHOICE.leave;
         const card = el('div', `vk-card${c.id === 'leave' ? ' dim' : ''}`);
-        card.append(art(disciplineGlyph(def.glyph, def.kind === 'warn' ? '#e04848' : colour, 34)));   // each choice the glyph of the Discipline it is kin to
+        card.append(art(disciplineGlyph(def.glyph, def.kind === 'warn' ? '#e04848' : colour, 34)));
         const text = el('div');
         text.append(el('h4', null, c.label), el('p', null, def.hint()));
         card.append(text);

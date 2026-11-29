@@ -1,5 +1,5 @@
-// The snow the ground holds about the player, saved in the browser between sessions so a boot goes on from it instead
-// of integrating the year again (snowpack.js `seed`). Never in a character save. A store that cannot open is a miss.
+// Browser store for the snow about the player, so a boot continues from it instead of re-integrating the year
+// (snowpack.js seed). Never part of a character save. A store that cannot open counts as a miss.
 import { idbStore } from '../world/roadsCache.js';
 import { BUILD_TAG } from '../buildTag.js';
 import { skyCalendarOn } from './skyCalendar.js';
@@ -7,13 +7,11 @@ import { skyCalendarOn } from './skyCalendar.js';
 export const SNOWPACK_STORE_VERSION = 1;
 export const SNOWPACK_STORE_POINTS = 512;
 
-// One record under one key, so a game update replaces the last one's instead of adding a key.
+// One record under one key, so a new build replaces the old record instead of adding a key.
 export const SNOWPACK_STORE_KEY = 'snowpack';
 export const snowpackStoreTag = () => `v${SNOWPACK_STORE_VERSION}:${BUILD_TAG}:${skyCalendarOn() ? 'sky' : 'one'}`;
 
-/**
- * @param {{ get(key: string): Promise<any>, set(key: string, value: any): Promise<any> } | null} [store]
- */
+/** @param {{ get(key: string): Promise<any>, set(key: string, value: any): Promise<any> } | null} [store] */
 export function snowpackStore(store = idbStore(globalThis.indexedDB, { db: 'daggerfall-snowpack', store: 'points' })) {
   if (!store) return null;
   /** @type {Map<number, any>} */

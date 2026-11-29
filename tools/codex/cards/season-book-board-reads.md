@@ -9,6 +9,7 @@ files:
   - src/ui/enhancedSeason.js
   - src/net/accountClient.js
   - src/arena/arenaOnline.js
+  - src/scenes/world.js
 routes: []
 tables: []
 replacesBible:
@@ -22,6 +23,7 @@ invariants:
   - "Each answer belongs to the account signed in when it was asked (me()). A board from another account triggers a fresh ask."
 traps:
   - "The arena board is read only while arena.live() is true. The arena keeps its own 20 s cadence."
+  - "createSeasonBook calls its world getter inside try. The getter reads bindings such as _accountEg that src/scenes/world.js declares later, so an early call throws and reads as none."
 dfu: []
 tags:
   - season

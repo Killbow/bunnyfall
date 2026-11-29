@@ -45,7 +45,7 @@ export function createTavernFavorShop(deps) {
       code: `Digit${i + 1}`, label: `${t('tavern.favor.offer.' + offer.id, offer.name)}${offer.id === 'legendarybartender' ? t('tavern.favor.auraBundle', " + aura") : ''} — ${offer.price} Favor Tokens`, action: () => { void buy(offer); },
     }))), ...(!pending && page > 0 ? [{ code: 'ArrowLeft', label: t('tavern.favor.previous', 'Previous rewards'), action: () => { page--; open(); } }] : []),
       ...(!pending && (page + 1) * 3 < FAVOR_OFFERS.length ? [{ code: 'ArrowRight', label: t('tavern.favor.next', 'More rewards'), action: () => { page++; open(); } }] : []),
-      ...(deps.services && !pending ? [{ code: 'KeyG', label: t('tavern.favor.services', 'Guild services: names, flourishes, and home names'), action: () => deps.services() }] : []),   // BARDS' GUILD (bardServicesShop.js)
+      ...(deps.services && !pending ? [{ code: 'KeyG', label: t('tavern.favor.services', 'Guild services: names, flourishes, and home names'), action: () => deps.services() }] : []),
       { code: 'Escape', label: t('tavern.favor.close', 'Close shop'), action: () => {} }] });
   }
   return { open };

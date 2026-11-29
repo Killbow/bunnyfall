@@ -1,28 +1,4 @@
-// ═══════════════════════════════════════════════════════════════════
-// THE VOXEL EDITOR, AS A PAGE
-//
-// The same orbit viewer tools/neutral/build-viewer.mjs bakes into a
-// standalone file — but built by vite and fed at RUNTIME, so it can
-// actually be deployed.
-//
-// WHY IT COULD NOT BE BEFORE. The editor's payload is derived from
-// BODY00I0.IMG and FACE00I0.CIF, and the doctrine is explicit: A RENDER
-// OF GAME DATA IS GAME DATA. Baking that payload into a published file
-// puts ARENA2 on the open web as surely as committing a .BSA would, and
-// AUDIT 21 caught exactly that happening with gallery PNGs. So this page
-// asks for the user's own ARENA2 through dataSource — the same door the
-// game uses, the same IndexedDB, the same one-time pick — and builds the
-// payload in the browser from bytes that were always theirs.
-//
-// AND THE INJECTIONS BECOME IMPORTS. The standalone file pastes
-// clothSim, anims, weaponStates and animate in as TEXT with `export`
-// stripped, which once put two `const ZERO_ARM` in one scope and killed
-// the whole script with a SyntaxError — the page loaded and nothing ran.
-// A module imports them, with the same aliases that replacement was
-// faking, and the entire class of failure goes away.
-// ═══════════════════════════════════════════════════════════════════
-
-import { MISSILE_SPEED } from '../magic/spellcast.js';   // AUDIT 23: the arrow speed's one home
+import { MISSILE_SPEED } from '../magic/spellcast.js';
 import { createSkin } from './paperdoll/skin.js';
 import { buildPaperdollPayload } from '../characters/paperdollPayload.js';
 import { makeCoreFn, buildCloth, stepCloth, articulatedCapsules } from '../characters/clothSim.js';
@@ -46,7 +22,6 @@ import {
   machineCancelBowDraw,
   machineStep,
 } from '../characters/weaponStates.js';
-// The aliases the standalone build faked with a regex. See the note above.
 import {
   rotX,
   rotY,
@@ -58,24 +33,8 @@ import {
   animateTarget as animateTargetCore,
 } from '../characters/animate.js';
 
-// three.js comes from the CDN tag in viewer.html, exactly as the
-// standalone viewer has always taken it — dagger has no dependencies
-// and this page is not the place to give it one.
 /* global THREE */
 
-// ── IT OPENS ON A LINK. NOTHING IS ASKED OF ANYBODY. ─────────────
-//
-// The rig is OURS — every loft row, every weapon, every pose. The only
-// things that ever came out of ARENA2 were three colour lookups, and
-// paperdollPayload now has defaults of ours for all of them. So this
-// page never puts up a picker and never blocks: it opens, and the
-// figure is there.
-//
-// If the game's data is ALREADY stored — same origin, same IndexedDB,
-// because you have played it in this browser — it is used, and you get
-// the authentic palette and the face. That is a silent upgrade, not a
-// requirement, and it is attempted with a timeout so a slow or empty
-// store cannot hold the editor shut.
 async function tryArena2() {
   try {
     const [{ getBytes }, { DFPalette }, { ImgFile }, { CifRciFile }] = await Promise.all([
@@ -94,7 +53,7 @@ async function tryArena2() {
       cif = new CifRciFile();
       cif.load(await race(getBytes('FACE00I0.CIF')), 'FACE00I0.CIF', pal);
     } catch {
-      cif = null; // the face is optional; the figure is not
+      cif = null;
     }
     return { pal, img, cif };
   } catch {
@@ -107,19 +66,18 @@ const D = buildPaperdollPayload(pal, img, cif);
 
 const coreFn = makeCoreFn(D.bodyCore || [[1.5,0.2,0.1],[0,0.14,0.05]]);
 const CLOTH_RAMP = D.cloth || [[60,50,40],[210,190,155]];
-// per-frame snapped shading for simulated cloth (matches the baked look)
 function shadeClothGeo(geo, mat) {
   const nrm = geo.attributes.normal.array, col = geo.attributes.color.array;
   const ramp = mat.ramp, sheen = mat.sheen||0, rim = mat.rim||0, N = ramp.length-1;
   const Lx=0.5, Ly=0.55, Lz=0.67, Ln=Math.hypot(Lx,Ly,Lz);
-  let Hx=Lx/Ln, Hy=Ly/Ln, Hz=Lz/Ln+1; const Hl=Math.hypot(Hx,Hy,Hz); Hx/=Hl; Hy/=Hl; Hz/=Hl; // half-vector (light + view~+z)
+  let Hx=Lx/Ln, Hy=Ly/Ln, Hz=Lz/Ln+1; const Hl=Math.hypot(Hx,Hy,Hz); Hx/=Hl; Hy/=Hl; Hz/=Hl;
   for (let i = 0; i < col.length; i += 3) {
     const nx=nrm[i], ny=nrm[i+1], nz=nrm[i+2];
     let it = (nx*Lx + ny*Ly + nz*Lz)/Ln * 0.9 + 0.2; it = Math.max(0.08, Math.min(1, it));
     const c = ramp[Math.max(0, Math.min(N, Math.round(it*N)))];
     let r=c[0], g=c[1], b=c[2];
-    if (sheen) { let sp = nx*Hx + ny*Hy + nz*Hz; if (sp > 0) { sp = Math.pow(sp, 30)*sheen*255; r+=sp; g+=sp; b+=sp; } } // specular -> silk sheen
-    if (rim)   { let rr = 1 - Math.max(0, nz); rr = rr*rr*rim*170; r+=rr*0.55; g+=rr*0.7; b+=rr; }                     // cool rim light
+    if (sheen) { let sp = nx*Hx + ny*Hy + nz*Hz; if (sp > 0) { sp = Math.pow(sp, 30)*sheen*255; r+=sp; g+=sp; b+=sp; } }
+    if (rim)   { let rr = 1 - Math.max(0, nz); rr = rr*rr*rim*170; r+=rr*0.55; g+=rr*0.7; b+=rr; }
     col[i]=Math.min(255,r)/255; col[i+1]=Math.min(255,g)/255; col[i+2]=Math.min(255,b)/255;
   }
   geo.attributes.color.needsUpdate = true;
@@ -131,11 +89,10 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14141a);
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
 let fpMode = false;
-const setFP = (on) => { fpMode = on; camera.fov = on ? 62 : 35; camera.near = on ? 0.10 : 0.01; camera.updateProjectionMatrix(); document.getElementById('fpv').textContent = 'view: ' + (on ? 'first person' : 'orbit'); };   // FP near 0.10: chest/arm surfaces inside it CLIP instead of rasterizing as a screen fill (lean-heavy clips pitch the torso toward the eye)
-// ── pixelize post-pipeline: render the scene to a low-res target, then
-// a fullscreen quad upscales it (nearest) and quantizes colour depth
-// with a 4x4 ordered-dither so bands don't posterize flat.
-let pixel = 9, levels = 0; // PIXELIZE STANDARD (Mac 2026-07-06, revised same day 9 -> 7; raised to 12 and then tried at 9 on 2026-08-18): 9x for the character and everything character-side; the WORLD is excluded (engine renders the character pass at CHAR_PIXEL, world untouched). The engine's constant moves WITH this one - a viewer that pixelates differently from the game is a viewer you cannot trust to show you the game.
+// First-person near plane 0.10 makes chest and arm surfaces clip instead of filling the screen.
+const setFP = (on) => { fpMode = on; camera.fov = on ? 62 : 35; camera.near = on ? 0.10 : 0.01; camera.updateProjectionMatrix(); document.getElementById('fpv').textContent = 'view: ' + (on ? 'first person' : 'orbit'); };
+// Equal to CHAR_PIXEL in src/render/renderer.js, so the viewer pixelates like the game.
+let pixel = 9, levels = 0;
 const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const postScene = new THREE.Scene();
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -150,12 +107,11 @@ const postMat = new THREE.ShaderMaterial({
     '  float v=0.; for(int k=0;k<16;k++){ if(k==i) v=m[k]; } return v/16.0 - 0.5; }',
     'void main(){ vec4 t = texture2D(tex, vUv); vec3 c = t.rgb;',
     '  if(levels >= 1.0){ vec2 px = vUv*res; c += dither(px)/levels; c = floor(c*levels + 0.5)/levels; }',
-    '  gl_FragColor = vec4(mix(bg, clamp(c,0.0,1.0), t.a), 1.0); }' // rig only; bg stays smooth
+    '  gl_FragColor = vec4(mix(bg, clamp(c,0.0,1.0), t.a), 1.0); }'
   ].join('\n'),
 });
 { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat); postScene.add(q); }
 
-// Build geometry from the quantized face payload (quads -> 2 tris).
 const nf = D.n;
 const pos = new Float32Array(nf * 6 * 3);
 const col = new Float32Array(nf * 6 * 3);
@@ -175,26 +131,13 @@ for (let f = 0; f < nf; f++) {
     o += 3;
   }
 }
-// Per-vertex limb group (6 verts/face) for animation, + base positions.
 const vgrp = new Uint8Array(nf * 6);
 for (let f = 0; f < nf; f++) for (let k = 0; k < 6; k++) vgrp[f*6+k] = D.G ? D.G[f] : 0;
 const basePos = pos.slice();
-// ── VILLAGER DESIGNS (editor only) ────────────────────────────────
-// A design's zones DISPLACE the body's own faces and recolour them -
-// they never add geometry - so each villager ships as a DELTA over
-// this same face list: the indices that changed, their new corners,
-// their new colour. Selecting one writes the delta over pristine
-// copies; selecting "none" restores them. basePos is rewritten too,
-// because the animator poses from it rather than from `pos`.
 const pristinePos = pos.slice(), pristineCol = col.slice();
 let villagerOn = null;
-// ORDER MATTERS HERE. applyVillagerTone -> syncRace -> applyTone calls
-// setBodyRamp, which repaints EVERY body face from the skin ramp - run
-// it after the delta and the villager's clothes are wiped, leaving a
-// nude body under a floating gown. So: reset, set the skin tone and
-// hair the design asks for, and only THEN lay the garment delta over
-// the top. Unchanged faces keep the tone; garment faces take the
-// delta's colour, which is what both halves want.
+// applyVillagerTone calls setBodyRamp, which repaints every body face, so the garment delta is laid after the
+// tone.
 function applyVillager(v) {
   pos.set(pristinePos); col.set(pristineCol);
   applyVillagerTone(v);
@@ -217,33 +160,16 @@ function applyVillager(v) {
   geo.getAttribute('color').needsUpdate = true;
   villagerOn = v;
   if (!v) { shownLine = null; shownIdx = -1; shownDesign = null; beastAtk = null; }
-  // Anything that is not spectral is solid — including the bare rig, or
-  // the ghost's transparency outlives the ghost.
+  // Anything not spectral is reset to solid, since the body material is shared by every design.
   mat.transparent = false;
   mat.opacity = 1;
   mat.depthWrite = true;
-  mat.blending = THREE.NormalBlending; // or the fire's blend outlives the fire
+  mat.blending = THREE.NormalBlending;
   mat.needsUpdate = true;
   applyVillagerDrape(v);
-  // A VILLAGER WEARS WHAT THEIR DESIGN SAYS AND NOTHING ELSE.
-  //
-  // The pauldrons and the helm are separate toggleable meshes on the
-  // dress-up rig, and selecting a villager was leaving them wherever
-  // they happened to be — so a fishwife turned up in a helm because
-  // somebody had switched one on ten minutes earlier.
-  //
-  // Every garment a villager owns arrives in their DELTA, including the
-  // City watch's armour, which is the one design in twenty-five that
-  // declares any. So the loose pieces come off for all of them. The orc
-  // path already did exactly this for the same reason — 'an orc wears
-  // neither'.
-  //
-  // Only while a villager is selected: with none, this is the tuning rig
-  // again and the toggles are the whole point of it.
   if (v) setLoosePieces(false);
 }
 
-/** Show or hide the toggleable armour, and keep the buttons honest. */
 function setLoosePieces(on) {
   for (const name of ['pauldrons', 'helm']) {
     const m = pieceMesh[name];
@@ -264,15 +190,13 @@ const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); // shading is baked into vertex colours
+const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const mesh = new THREE.Mesh(geo, mat);
 const pivot = new THREE.Group();
 pivot.add(mesh);
-mesh.position.y = -D.cy; // centre the model on the pivot
+mesh.position.y = -D.cy;
 
-// snap a 0-255 intensity onto a ramp (dark->light).
 function snapRamp(ramp, i255) { const t = Math.max(0, Math.min(1, i255/255)); const idx = Math.max(0, Math.min(ramp.length-1, Math.round(t*(ramp.length-1)))); return ramp[idx]; }
-// ── ARMOR PIECES (separate toggleable meshes, same pivot) ──
 function buildPiece(cp) {
   const ncf = cp.C.length / 3;
   const pp = new Float32Array(ncf*6*3), pc = new Float32Array(ncf*6*3), pn = new Float32Array(ncf*6*3), pg = new Uint8Array(ncf*6);
@@ -291,34 +215,20 @@ function buildPiece(cp) {
   geo.setAttribute('color', new THREE.BufferAttribute(pc, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(pn, 3));
   const m = new THREE.Mesh(geo, mat); m.position.y = -D.cy; m.visible = true; pivot.add(m);
-  animTargets.push({ pos: pp, base: pp.slice(), vgrp: pg, geo }); // moves with the body
+  animTargets.push({ pos: pp, base: pp.slice(), vgrp: pg, geo });
   m.userData.recolor = (ramp) => { if (!cp.I) return; let oo = 0; for (let f = 0; f < ncf; f++) { const c = snapRamp(ramp, cp.I[f]); const r=c[0]/255,g=c[1]/255,b=c[2]/255; for (let k=0;k<6;k++){ pc[oo]=r; pc[oo+1]=g; pc[oo+2]=b; oo+=3; } } geo.getAttribute('color').needsUpdate = true; };
   return m;
 }
 
-// Animated targets: body + every piece mesh (same FK moves armour with the body).
 const animTargets = [{ pos, base: basePos, vgrp, geo }];
 const pieceMesh = {};
 for (const name of ['pauldrons','helm']) if (D[name]) pieceMesh[name] = buildPiece(D[name]);
-// ORC PIECES: one tusk pair and one brow per design, all built up front
-// and hidden. Building them lazily on selection would drop a new mesh
-// into animTargets mid-animation, and the animator holds a base-pose
-// snapshot per target - a target that joins late has no snapshot for
-// the frame in flight and snaps to rest for one tick.
-// ── PIECES A DESIGN CARRIES OF ITS OWN ───────────────────────────
-// The orcs have tusks and a brow; the skeleton has a ribcage and a
-// pelvis. Same table, same build, same show-and-hide — a design's
-// pieces are looked up by the design, so adding a fourth kind of bone
-// to a fifth enemy means adding a key here and nothing else.
 const PIECE_KINDS = ['tusks', 'brow', 'ribcage', 'pelvis', 'horse', 'beast', 'beastHead', 'beastTail', 'arachnid', 'horns', 'wings', 'fish', 'claws'];
+// Pieces are all built up front and hidden: a mesh added to animTargets mid-animation has no base-pose snapshot.
 const buildPieces = (list) =>
   (list || []).map((d) => {
     const out = {};
     for (const k of PIECE_KINDS) out[k] = d[k] ? buildPiece(d[k]) : null;
-    // A SET OF POSES, NOT A MESH. The sting ships as five frames from
-    // coiled to thrown and the attack clock picks one — a scorpion's
-    // tail is the only part of it anybody watches, and welded into the
-    // body it could only move when the body did.
     out.stingPoses = d.sting ? d.sting.map((p) => buildPiece(p)) : null;
     return out;
   });
@@ -332,17 +242,8 @@ const showPieces = (table, i) => {
   const m = table[i];
   if (!m) return;
   for (const k of PIECE_KINDS) if (m[k]) m[k].visible = true;
-  // Only ONE sting pose is ever visible: the coiled one, until it strikes.
   if (m.stingPoses) m.stingPoses.forEach((p, k) => (p.visible = k === 0));
 };
-// A TABLE PER LINE, LOOKED UP BY LINE. This was two hardcoded tables —
-// orcs and undead — and adding `beast` to PIECE_KINDS was not enough:
-// the beasts' piece was never BUILT, so three animals whose entire body
-// is a piece rendered as nothing at all. The rig under them is
-// collapsed, so there was not even a man left to see.
-//
-// Keyed now, so a new line gets its pieces by existing rather than by
-// being remembered here.
 const pieceTables = {
   orc: buildPieces(D.orcs),
   undead: buildPieces(D.undead),
@@ -354,29 +255,18 @@ const pieceTables = {
 const orcPieceMesh = pieceTables.orc;
 const undeadPieceMesh = pieceTables.undead;
 for (const t of Object.values(pieceTables)) hidePieces(t);
-// Daggerfall has EIGHT races; the editor carried four families, so Breton,
-// Redguard and Nord all collapsed into one "Human" entry with one tone. The
-// palette families stay four (the payload keys them), but each race now picks
-// its own tone within its family, so a Redguard and a Nord are not the same skin.
 const RACES = ['Breton','Redguard','Nord','High Elf','Wood Elf','Dark Elf','Khajiit','Argonian'];
 const RACE_FAMILY = { Breton:'Human', Redguard:'Human', Nord:'Human',
   'High Elf':'Elf', 'Wood Elf':'Elf', 'Dark Elf':'Elf', Khajiit:'Khajiit', Argonian:'Argonian' };
-// default tone index within the family, by DFU's own race order
 const RACE_TONE = { Breton:0, Redguard:2, Nord:1, 'High Elf':0, 'Wood Elf':1, 'Dark Elf':2,
   Khajiit:0, Argonian:0 };
 const HAS_TAIL = { Khajiit:'cat', Argonian:'lizard' };
-// races.js keys are CamelCase without spaces; raceArt() resolves the FACE
-// archive off the race's ART INDEX (Breton 0 .. Argonian 7) and gender, which
-// is why a Khajiit was wearing FACE00I0 - the viewer only ever loaded that one.
 const RACE_KEY = { Breton:'Breton', Redguard:'Redguard', Nord:'Nord',
   'High Elf':'HighElf', 'Wood Elf':'WoodElf', 'Dark Elf':'DarkElf',
   Khajiit:'Khajiit', Argonian:'Argonian' };
 let gender = 'male';
 let raceIx = 0;
 
-// ── SKIN AND HEADS ────────────────────────────────────────────────────────
-// Lifted whole into ./paperdoll/skin.js. It reached outside itself for
-// thirteen things; those are declared here instead of being ambient.
 const SKIN = createSkin({
   THREE, D, geo, mat, nf, TRI, RACES, RACE_KEY, snapRamp, setBodyRamp,
   getRaceIx: () => raceIx,
@@ -390,7 +280,6 @@ const tailMesh = D.tail ? buildPiece(D.tail) : null;
 const tailCatMesh = D.tailCat ? buildPiece(D.tailCat) : null;
 const bodyScalesMesh = D.bodyScales ? buildPiece(D.bodyScales) : null;
 const drapedMeshes = {}, clothSims = {}; const DRAPES = ['None', ...(D.drapedNames||[])];
-// Simulated (grid) drapes: real verlet cloth, pinned at the top row.
 for (const nm in (D.drapeGrids||{})) {
   const g = D.drapeGrids[nm]; g.pos = Float32Array.from(g.pos);
   const cloth = buildCloth(g, nm.indexOf('Cloak') >= 0 ? 2 : 1);
@@ -405,17 +294,9 @@ for (const nm in (D.drapeGrids||{})) {
   m.position.y = -D.cy; m.visible = false; pivot.add(m);
   drapedMeshes[nm] = m; clothSims[nm] = { cloth, geo, posArr, mat };
 }
-// Static drapes (surcoat/toga/sash/wrap): simple panels, bob with the body.
 for (const nm in (D.draped||{})) { const m = buildPiece(D.draped[nm]); m.visible = false; drapedMeshes[nm] = m; }
 let drapeIx = 0;
 const setDrape = () => { for (const nm in drapedMeshes) drapedMeshes[nm].visible = false; const cur = DRAPES[drapeIx]; if (cur !== 'None' && drapedMeshes[cur]) drapedMeshes[cur].visible = true; };
-// ── VILLAGER DYE. A villager's hanging cloth is a drape name plus the
-// design's OWN ART_PAL ramp, so picking one has to repaint the garment
-// rather than leave it in draped.js's built-in DRAPE_MATERIAL colour.
-// Two kinds of drape, two repaint paths: a simulated one is reshaded
-// from cs.mat every frame, so swapping the ramp on the material is
-// enough; a static panel is baked, so it goes through the pack's own
-// recolor(), which re-snaps each face's stored intensity.
 const drapeBaseRamp = {};
 for (const nm in clothSims) drapeBaseRamp[nm] = clothSims[nm].mat.ramp;
 for (const nm in drapedMeshes) if (!clothSims[nm]) drapeBaseRamp[nm] = ((D.drapeMaterials||{})[nm] || {}).ramp || CLOTH_RAMP;
@@ -426,22 +307,7 @@ function dyeDrape(nm, ramp) {
   const m = drapedMeshes[nm];
   if (m && m.userData.recolor) m.userData.recolor(use);
 }
-// A design also names a HAIRSTYLE and a hair colour, so selecting a
-// villager drives those controls the same way. The hair packs are all
-// baked brown at build time; recolour() re-snaps each face's stored
-// intensity onto the design's ramp, which is exactly the drape's
-// static path.
 function applyVillagerTone(v) {
-  // The design's RACE is a RIG RACE now - Breton, Redguard and Nord are
-  // separate entries here (the four-family era collapsed them into one
-  // "Human" row, and looking that row up in the eight-race list answers
-  // -1: RACES[-1] is undefined, applyTone's `if (!pal) return` bails and
-  // the design's authored tone is thrown away at the seam). The tone
-  // names an entry of that race's FAMILY palette, which is how applyTone
-  // reads it too. A design whose race is not a rig race (the Guard, who
-  // spawns for any race) keeps the viewer's race and takes only the
-  // tone. Deselecting restores that race's own default tone rather than
-  // stranding the last villager's.
   if (v && v.tone) {
     const R = RACES.includes(v.race) ? v.race : RACES[raceIx];
     const pal = (D.PALETTES || {})[PKEY[RACE_FAMILY[R]]] || [];
@@ -453,53 +319,16 @@ function applyVillagerTone(v) {
   syncRace();
 }
 
-// Selecting a villager DRIVES the drape control: their gown is part of
-// the design, not a separate toggle the reader has to find.
-// ═══════════════════════════════════════════════════════════════════
-// A DRAPE HAS TO FIT WHO IS WEARING IT
-//
-// Every garment is carved ONCE at one size and shared by every design
-// that asks for it, which is what keeps the payload small — so the fit
-// is a scale applied to the mesh.
-//
-// THE SCALE IS MEASURED, NOT GUESSED, and it is measured where the body
-// and the garment are both in hand: at build time, in
-// characters/paperdoll/paperdollPayload.js, and shipped on the drape.
-//
-// It used to be computed here from `torso * 0.75 + shoulder * 0.25`,
-// which is a guess from two build keys and ignores the thing that
-// actually decides the answer — ARMS HANG OUTSIDE THE TORSO. Measured
-// across every drape-wearing design, 669 rows were clipping and every
-// single one was an arm: a lich's stuck 111% beyond its own robe, and
-// the guess had cut that robe at 0.657 where the body needed 1.404.
-//
-// GIRTH ONLY. The rig's own law is that Y is never touched — every
-// exported constant on it is a HEIGHT — so scaling a garment vertically
-// would drop its hem through the floor on a giant and hitch it to the
-// knee on a lich.
 function fitDrape(design) {
-  // THE GARMENT IS SIZED FOR THE BODY, NOT FOR THE ARMS.
-  //
-  // I had this scaling to the widest row the body needs, which is the
-  // arms, always — and it made every robe a tent. Mac's words: oversized
-  // and ugly, and much worse than what it replaced. He was right: I
-  // traded a subtle fault for an obvious one, which is the wrong
-  // direction even when the subtle fault is real.
-  //
-  // A robe is cut for a torso. Arms hang at the sides of it and always
-  // have; what must not happen is cloth passing through a CHEST or a
-  // HIP, and that is what the fit measures now — the trunk only, with
-  // the limbs left to hang where limbs hang.
   const fit = design && design.drape ? design.drape.fit : null;
   const k = Array.isArray(fit) && fit.length ? Math.max(...fit) : typeof fit === 'number' ? fit : 1;
-  // GIRTH ONLY. Every exported constant on this rig is a HEIGHT, so
-  // widening a garment vertically would drop its hem through the floor.
+  // Garments scale in girth only: the rig constants are heights, so scaling Y would move the hem.
   for (const nm in drapedMeshes) drapedMeshes[nm].scale.set(k, 1, k);
 }
 
 
 function applyVillagerDrape(v) {
-  for (const nm in drapeBaseRamp) dyeDrape(nm, null);   // undye whatever the last villager dyed
+  for (const nm in drapeBaseRamp) dyeDrape(nm, null);
   const want = v && v.drape ? DRAPES.indexOf(v.drape.name) : (v ? 0 : drapeIx);
   if (want >= 0) drapeIx = want;
   setDrape();
@@ -508,22 +337,11 @@ function applyVillagerDrape(v) {
   const btn = document.getElementById('drape');
   if (btn) btn.textContent = 'drape: ' + DRAPES[drapeIx];
 }
-// step the visible simulated cloth from the animation state
-// Articulated collider (bent legs + swinging arms) for the current gait,
-// using the rig's real joint heights + measured limb radii.
-//
-// ankleY comes from ACTX. It used to read a bare `ankL`, which is a
-// LOCAL inside createAnimContext and has never existed in this scope -
-// so drapeColliders threw a ReferenceError the first time any
-// simulated drape was selected, and every drape in DRAPED_NAMES is
-// simulated. The cloth never stepped and never reshaded. Exposing the
-// ankle on the context is the fix; it was already measured there.
 function drapeColliders(phase, motion, bob, L) {
   L = L || WALK;
   const walking = motion > 0.5, sA = L.strideAmp, kA = L.kneeAmp, kb = L.kneeBase;
   const legL = walking ? { sw: -sA*Math.sin(phase),         bd: kb + kA*Math.max(0, Math.sin(phase+1.2)) }         : { sw: 0, bd: 0 };
   const legR = walking ? { sw: -sA*Math.sin(phase+Math.PI), bd: kb + kA*Math.max(0, Math.sin(phase+Math.PI+1.2)) } : { sw: 0, bd: 0 };
-  // capsules follow bob (leg mesh does too); bone-drive gets rest joints + bob separately
   const caps = articulatedCapsules({ legX: 0.082, hipY: hipY+bob, kneeY: kneeY+bob, ankleY: ankleY+bob, legR: [0.115, 0.10, 0.075] }, { legL, legR });
   const bones = { legX: 0.082, hipY, kneeY, ankleY, legL, legR, bob, strength: 0.85 };
   return { caps, bones };
@@ -531,56 +349,44 @@ function drapeColliders(phase, motion, bob, L) {
 function stepDrapeCloth(phase, motion, bob, L) {
   const cur = DRAPES[drapeIx]; const cs = clothSims[cur]; if (!cs) return;
   const col = drapeColliders(phase, motion, bob, L);
-  const isCloak = cur.indexOf('Cloak') >= 0;   // cloaks hang from the shoulders, not the legs - free cloth, no bone-drive
-  const shoulderDrape = isCloak || cur === 'Wrap' || cur === 'Sash';   // hang from the upper body, not the legs
-  // bone-drive makes the lower drape follow the legs; capsule collision (last) guarantees no clip
+  const isCloak = cur.indexOf('Cloak') >= 0;
+  const shoulderDrape = isCloak || cur === 'Wrap' || cur === 'Sash';
   const lean = (motion > 0.5 && L) ? L.lean : 0;
   const rp = effectivePose() || {};
-  const leanAll = lean + (rp.lean || 0);   // pins follow the FULL torso lean (gait + pose + attack), not just the gait's
+  const leanAll = lean + (rp.lean || 0);
   const opts = { gy: -7, gx: motion * 0.3 * Math.sin(phase), gz: -motion * 0.9, pinDY: bob, lean: leanAll, leanPivot: hipY + 0.10, iters: 10, damp: 0.90, maxStep: 0.04, groundY: 0.02,
     rootX: rp.rootX || 0, rootY: rp.rootY || 0, rootZ: rp.rootZ || 0,
     capsules: shoulderDrape ? (motion > 0.5 ? col.caps : null) : col.caps, bones: shoulderDrape ? null : col.bones };
   stepCloth(cs.cloth, 1/60, opts, coreFn);
-  stepCloth(cs.cloth, 1/60, opts, coreFn); // 2 substeps for stability
+  stepCloth(cs.cloth, 1/60, opts, coreFn);
   cs.posArr.set(cs.cloth.pos); cs.geo.attributes.position.needsUpdate = true;
   cs.geo.computeVertexNormals(); shadeClothGeo(cs.geo, cs.mat);
 }
 const bodyFurCoat = D.bodyFurCoat ? buildPiece(D.bodyFurCoat) : null;
 const bodyFurBelly = D.bodyFurBelly ? buildPiece(D.bodyFurBelly) : null;
-// weapon registry: every entry rides the armL chain (held) and shares
-// the material ramps, the seat sliders and the stats line.
-const WEAPON_DEFS = D.weaponPacks;   // registry-driven: every Daggerfall weapon
+const WEAPON_DEFS = D.weaponPacks;
 for (const w of WEAPON_DEFS) {
   w.mesh = w.pack ? buildPiece(w.pack) : null;
   if (!w.mesh) continue;
   w.mesh.visible = false;
   w.T = animTargets[animTargets.length - 1];
-  w.T.held = true; // rigid in the grip
+  w.T.held = true;
   w.fit0 = { base: w.T.base.slice(), nrm: w.mesh.geometry.getAttribute('normal').array.slice() };
 }
 let wpnIx = 0;
 const activeWpn = () => WEAPON_DEFS[wpnIx];
-const swordMesh = WEAPON_DEFS[0].mesh;   // legacy alias
-// THE ARROW: its own held target - nocked it rides the chain like
-// the bow; on the verbatim bow HIT frame it looses into straight
-// flight at MISSILE_SPEED (DaggerfallMissile.MovementSpeed - the one
-// home, AUDIT 23) along its own axis, then despawns
-// and re-nocks on the next draw.
+const swordMesh = WEAPON_DEFS[0].mesh;
 const arrowMesh = buildPiece(D.arrow);
 arrowMesh.visible = false;
 const arrowT = animTargets[animTargets.length - 1];
 arrowT.held = true;
-let arrowFlight = null;   // { dir, d, snap }
-let arrowHidden = false;  // between despawn and the next draw
+let arrowFlight = null;
+let arrowHidden = false;
 const ARROW_RANGE = 28;
-const arrowVisible = () => { arrowMesh.visible = !!arrowFlight || (activeWpn().hands === 'bow' && !arrowHidden); };   // a FLYING arrow is world state - weapon switches must not vanish it mid-air
+// A flying arrow is world state, so a weapon switch must not hide it mid-air.
+const arrowVisible = () => { arrowMesh.visible = !!arrowFlight || (activeWpn().hands === 'bow' && !arrowHidden); };
 let swordT = WEAPON_DEFS[0].T, swordFit0 = WEAPON_DEFS[0].fit0;
 const swordFit = { pitch: 0, dy: 0, dz: 0 };
-// Adjust the sword's seat IN the hand (Mac): pitch about the GRIP
-// POINT (y 0.81 post-HSCALE, z 0 - invariant under the mesh's grip
-// bake) + fore/aft + up/down offsets. Rewrites the animTarget BASE
-// and the normals; every pose/gait/attack transform then carries the
-// adjusted seat for free.
 function applySwordFit() {
   const w = activeWpn(); if (!w.T) return;
   const B = w.T.base, B0 = w.fit0.base;
@@ -610,7 +416,6 @@ const toneIx = Object.fromEntries(RACES.map((R) => [R, RACE_TONE[R] ?? 0]));
 function applyTone() {
   const R = RACES[raceIx], pal = (D.PALETTES||{})[PKEY[RACE_FAMILY[R]]]; if (!pal) return;
   const e = pal[toneIx[R] % pal.length];
-  // TAILS ride the race, and only these two have one.
   if (tailMesh) tailMesh.visible = (HAS_TAIL[R] === 'lizard');
   if (tailCatMesh) tailCatMesh.visible = (HAS_TAIL[R] === 'cat');
   if (R === 'Khajiit') {
@@ -623,56 +428,34 @@ function applyTone() {
     if (bodyScalesMesh) bodyScalesMesh.userData.recolor(e.ramp);
     if (tailMesh) tailMesh.userData.recolor(e.ramp);
   } else {
-    setBodySkin(e.ramp); // the six human/elf skin tones
+    setBodySkin(e.ramp);
   }
 }
-// Everything a race change touches: tone, the FACE archive, the head set.
 const syncRace = () => { applyTone(); loadFaceSet(); loadHeads(); };
-// The picks live in the module now; these go through its accessors.
 window.__face = (i) => { SKIN.setFacePick(i); applyTone(); };
 window.__head = async (i) => { SKIN.setHeadPick(i); await ensureHead(SKIN.getHeadPick()); applyTone(); };
 window.__gender = (g) => { gender = (g === 'female') ? 'female' : 'male'; SKIN.setFacePick(0); loadFaceSet(); };
 syncRace();
 loadSkin();
 loadFaceSet();
-loadHeads();   // async; re-runs applyTone once the texture is up
+loadHeads();
 scene.add(pivot);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x40404a, 0.9));
 const key = new THREE.DirectionalLight(0xffffff, 0.8); key.position.set(1, 1.4, 1.2); scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-1, 0.5, -0.8); scene.add(fill);
 
-// ── WALK CYCLE (engine WALK_LOCO from rewrite/rig/poseTables.js) ──
-// Locomotion dials (informed by poseTables RUN_LOCO/WALK_LOCO). Run leans
-// the torso hard, lifts the knees high, holds the elbows bent ~80deg, and
-// bounces (big bob) at nearly double cadence.
-// Loco dials, rot helpers, joint constants and the core animateTarget
-// now live in src/characters/animate.js (inlined above) - the engine
-// consumes the same module. The template binds a context and keeps a
-// THREE adapter so every existing call site (and probe) is unchanged.
 const ACTX = createAnimContext({ basePos, vgrp, armX: D.armX, wristY: D.wristY, neckY: D.neckY });
 
-// ── ORC LINE picker (editor only) ────────────────────────────────
-// An orc is the SAME delta mechanism as a villager (build girth moves
-// the rig's own faces, adds none), so it reuses applyVillager's path
-// for the body and adds its two authored pieces on top.
-//
-// The two pickers are MUTUALLY EXCLUSIVE. They write the same face
-// list from the same pristine copy, so leaving one selected while the
-// other applies would show a villager's gown stretched over a
-// warlord's ribcage - whichever wrote last wins per face, and the
-// result is neither design.
+// The orc and villager pickers write the same face list from the same pristine copy, so only one may be active.
 let orcOn = null;
 function applyOrc(o) {
   for (const t of Object.values(pieceTables)) hidePieces(t);
   orcOn = o;
   if (!o) { applyVillager(null); return; }
-  // Hide the human head furniture: an orc wears neither.
   applyVillager(null);
-  setLoosePieces(false); // an orc wears neither. See applyVillager.
-  // Body: repaint to the orc hide first (setBodyRamp touches EVERY body
-  // face), THEN lay the delta over it - same ordering hazard the
-  // villager path documents above.
+  setLoosePieces(false);
+  // setBodyRamp repaints every body face, so it runs before the delta.
   if (o.hide) setBodyRamp(o.hide);
   for (let k = 0; k < o.idx.length; k++) {
     const f = o.idx[k], pb = k * 12, cb = k * 3;
@@ -689,64 +472,26 @@ function applyOrc(o) {
   basePos.set(pos);
   geo.getAttribute('position').needsUpdate = true;
   geo.getAttribute('color').needsUpdate = true;
-  // ── SPECTRAL ────────────────────────────────────────────────────
-  // A ghost is not a shape, it is an ABSENCE, and the character path had
-  // never been asked for a material property before — every enemy until now
-  // said what it was with geometry and colour. This is the one that
-  // cannot: what makes a ghost a ghost is that you see through it.
-  //
-  // The body material is shared by every design, so it is switched here
-  // rather than rebuilt, and switched BACK for everything else — leave
-  // it transparent and the next orc you pick is a see-through orc.
+  // The body material is shared by every design, so its spectral state is set and reset on each selection.
   const spec = o && o.spectral;
   mat.transparent = !!spec;
   mat.opacity = spec ? spec.opacity : 1;
-  mat.depthWrite = !spec; // a translucent body must not occlude its own far side
-  // FIRE IS NOT A COLOUR, IT IS A LIGHT. A ghost SUBTRACTS itself from
-  // what is behind it; a flame ADDS to it. Same material, opposite
-  // blend, and an orange body without this reads as a painted man
-  // rather than a burning one.
+  mat.depthWrite = !spec;
   mat.blending = spec && spec.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
   mat.needsUpdate = true;
 
-  // Whichever line this design came from, show ITS pieces. The line is
-  // carried on the design rather than guessed by searching every table,
-  // which is what let a whole line go unbuilt without anything noticing.
   const line = o.line || 'orc';
   const list = { orc: D.orcs, undead: D.undead, class: D.classes, atronach: D.atronachs, beast: D.beasts, daedra: D.daedra }[line];
   const idx = (list || []).findIndex((x) => x.id === o.id);
   if (idx >= 0 && pieceTables[line]) showPieces(pieceTables[line], idx);
-  // Remembered so the frame loop can move THIS design's pieces when it
-  // attacks — an armless enemy moves its whole body, and the body is a
-  // piece.
   shownLine = idx >= 0 ? line : null;
   shownIdx = idx;
   shownDesign = o;
-  // AND IT MAY BE WEARING SOMETHING. applyVillagerDrape asks only for a
-  // `.drape`, so a lich in robes goes through the code that already
-  // dresses a villager's gown — the composition costs nothing because
-  // the two systems never actually needed to know about each other.
-  // PASS THE DESIGN, NOT NULL. `applyVillagerDrape(null)` means "no
-  // design is selected, so leave the drape control where the user put
-  // it" — which is right for the bare rig, where cycling garments is the
-  // whole point, and absurd for an enemy. Handing it null for every
-  // design that has no drape meant a bat wore whatever garment happened
-  // to be showing: cycle the control to a skirt, pick an animal, and the
-  // animal is in a skirt.
-  //
-  // Passing the design makes it say NONE, because a design with no drape
-  // is a design that wears nothing. Same rule the loose armour pieces
-  // got: what a design wears is what its design says and nothing else.
+  // Pass the design, not null: null leaves the drape control where the user put it, so an animal would wear that
+  // garment.
   applyVillagerDrape(o);
 }
 
-// ── THE UNDEAD USE THE SAME PATH ─────────────────────────────────
-// Zombie and Mummy are the same delta over the same face list with no
-// geometry of their own, so they go through applyOrc rather than
-// getting a near-identical copy of it. The one orc-specific step —
-// showing that design's tusks and brow — finds nothing for them and
-// does nothing, which is the correct behaviour rather than a special
-// case: an undead simply has no pieces.
 function applyUndead(u) {
   applyOrc(u ? { ...u, line: 'undead' } : null);
 }
@@ -821,8 +566,6 @@ function applyUndead(u) {
       }
       applyOrc(a ? { ...a, line: 'atronach' } : null);
       const hud = document.getElementById('hud');
-      // All four are level 16 with the same damage band: the game tells
-      // them apart by element and by nothing else.
       if (hud && a) hud.textContent = a.name + ' \u00b7 level 16 \u00b7 5-15 damage (all four are)';
     };
   }
@@ -837,8 +580,6 @@ function applyUndead(u) {
     for (const c of D.classes || []) {
       const opt = document.createElement('option');
       opt.value = String(c.id);
-      // THEY SCALE WITH THE PLAYER, so there is no level to print. A
-      // made-up number here would be a lie about the game's own rules.
       opt.textContent = c.name + '  (scales)';
       sel.appendChild(opt);
     }
@@ -869,7 +610,6 @@ function applyUndead(u) {
     }
     sel.onchange = () => {
       const u = (D.undead || []).find((x) => String(x.id) === sel.value) || null;
-      // The three pickers are exclusive: one body at a time.
       for (const other of ['orc', 'villager', 'classes', 'atronach', 'beast', 'daedra']) {
         const o = document.getElementById(other);
         if (o) o.value = '';
@@ -895,7 +635,7 @@ function applyUndead(u) {
     sel.onchange = () => {
       const o = (D.orcs || []).find((x) => String(x.id) === sel.value) || null;
       const vsel = document.getElementById('villager');
-      if (o && vsel) vsel.value = '';   // the two pickers are exclusive
+      if (o && vsel) vsel.value = '';
       applyOrc(o);
       const hud = document.getElementById('hud');
       if (hud) hud.textContent = o
@@ -905,7 +645,6 @@ function applyUndead(u) {
   }
 }
 
-// villager picker: grouped by race so the roster reads as a town
 {
   const sel = document.getElementById('villager');
   const none = document.createElement('option');
@@ -935,64 +674,46 @@ function applyUndead(u) {
   };
 }
 const { hipY, shoulderY, kneeY, elbowY, wristY, armRootX, ankleY } = ACTX;
-let gaitIx = 0, wt = 0;   // 0 idle, 1 walk, 2 run
-// arm/hand posing tuner (radians): applied to the rest stance at idle.
+let gaitIx = 0, wt = 0;
 const armTune = { pitch: 0, spread: 0, elbow: 0, hand: 0, handPitch: 0, handYaw: 0 };
 function poseArms(T) {
   const P = T.pos, B = T.base, VG = T.vgrp;
-  const held = !!T.held;   // a gripped rigid object: EVERY vert is "in the hand" - no per-height joint cuts splitting it
+  const held = !!T.held;
   for (let i=0;i<VG.length;i++) { const g = VG[i], o = i*3;
     if (g === 2 || g === 3) {
-      let x = B[o], y = B[o+1], z = B[o+2]; const by = y, rootX = armRootX[g], mir = g === 2 ? -1 : 1; // by: joint gates use REST y - the pitch mutates y and a moved vert must not change joints mid-chain
-      const wpx = g === 2 ? -D.armX : D.armX;   // hand pivots live on the FOREARM AXIS - a centroid pivot (outer thumb pulls it ~0.011 wide) translates the wrist ring off the arm
-      if (armTune.hand      && (held || by < wristY)) [x,z] = rotY(x, z, wpx, 0, mir * armTune.hand); // hand roll about the forearm axis (mirrored)
-      if (armTune.handPitch && (held || by < wristY)) [y,z] = rotX(y, z, wristY, armTune.handPitch);            // hand pitch (flex/extend about the wrist)
-      if (armTune.handYaw   && (held || by < wristY)) [x,y] = rotZ(x, y, wpx, wristY, mir * armTune.handYaw); // hand yaw (side wave, mirrored)
-      if (armTune.elbow  && (held || by < elbowY)) [y,z] = rotX(y, z, elbowY, -armTune.elbow);   // elbow flex FORWARD
-      if (armTune.pitch)  [y,z] = rotX(y, z, shoulderY, armTune.pitch);                  // shoulder fore/aft
-      if (armTune.spread) [x,y] = rotZ(x, y, rootX, shoulderY, mir * armTune.spread);    // abduction (mirrored)
+      // Joint gates read the rest y (by), because the pitch changes y and a moved vertex must not change joints.
+      let x = B[o], y = B[o+1], z = B[o+2]; const by = y, rootX = armRootX[g], mir = g === 2 ? -1 : 1;
+      const wpx = g === 2 ? -D.armX : D.armX;
+      if (armTune.hand      && (held || by < wristY)) [x,z] = rotY(x, z, wpx, 0, mir * armTune.hand);
+      if (armTune.handPitch && (held || by < wristY)) [y,z] = rotX(y, z, wristY, armTune.handPitch);
+      if (armTune.handYaw   && (held || by < wristY)) [x,y] = rotZ(x, y, wpx, wristY, mir * armTune.handYaw);
+      if (armTune.elbow  && (held || by < elbowY)) [y,z] = rotX(y, z, elbowY, -armTune.elbow);
+      if (armTune.pitch)  [y,z] = rotX(y, z, shoulderY, armTune.pitch);
+      if (armTune.spread) [x,y] = rotZ(x, y, rootX, shoulderY, mir * armTune.spread);
       P[o]=x; P[o+1]=y; P[o+2]=z;
     } else { P[o]=B[o]; P[o+1]=B[o+1]; P[o+2]=B[o+2]; }
   }
   T.geo.attributes.position.needsUpdate = true;
 }
-const animateTarget = (T, wt, L, bob, pose, moving) => { animateTargetCore(ACTX, T, wt, L, bob, pose, moving); T.geo.attributes.position.needsUpdate = true; T.dirty = false; };   // THREE adapter over the extracted core (signature unchanged for every call site + probe)
-// Secondary cloth motion, DRIVEN BY the animation state. Inputs are the
-// motion phase (the gait cycle when walking, an ambient clock at rest)
-// and a motion factor 0..1; a future state (run, sit, ...) just feeds a
-// different phase/factor. The fabric LAGS the body - each vertex trails
-// by an amount proportional to how far it hangs (flowW) so a wave ripples
-// down the cloth - swings fore/aft with the step, and billows back.
+const animateTarget = (T, wt, L, bob, pose, moving) => { animateTargetCore(ACTX, T, wt, L, bob, pose, moving); T.geo.attributes.position.needsUpdate = true; T.dirty = false; };
 let ambientT = 0; const GAITS = [null, WALK, RUN];
 const POSE_NAMES = ['none', ...Object.keys(D.poses || {})];
 let poseIx = 0;
 const curPose = () => (poseIx ? D.poses[POSE_NAMES[poseIx]] : null);
-// ---- attack playback: a running clip layers DELTAS over the active
-// pose (arms fully owned by the clip - gait pump + runElbow suppressed
-// mid-strike), twist/lean/headPitch add on. Legs stay with the gait.
-let atk = null;   // { clip, t }
+let atk = null;
 
-// ── AN ATTACK FOR A BODY WITH NO ARMS ────────────────────────────
-// The nine armless enemies collapse their arm groups to a POINT, so the
-// authored 1H strike clips animate nothing: the timer fires, the hit
-// lands, the damage applies, and the bear does not move. For these the
-// motion belongs to the whole animal, because there are no joints to
-// turn — see characters/beastAttack.js.
 let shownLine = null;
 let shownIdx = -1;
 let shownDesign = null;
-let beastAtk = null; // { kind, t, dur, hit }
+let beastAtk = null;
 const fireBeastAttack = (design) => {
   if (!design || !design.attack) return false;
   beastAtk = { kind: design.attack, t: 0, dur: 0.62, hit: hitPointOf(design.attackFrames) };
   return true;
 };
-// DFU-VERBATIM TIMING: the weapon machine owns WHEN (frames, ticks,
-// hit moments, bow draw-hold, cooldown); the rig clips are the
-// VISUAL. Clip time = machine progress mapped onto clip duration.
-let wm = null;            // active weapon machine
-let liveSpeed = 50;       // player SPD (classic default); drives the tick formula
-const BOW_ANCHOR_U = 0.50;   // the Release clip's held-anchor key
+let wm = null;
+let liveSpeed = 50;
+const BOW_ANCHOR_U = 0.50;
 const machineFrames = () => (wm.isBow ? BOW_NUM_FRAMES : MELEE_NUM_FRAMES)[wm.state] ?? 5;
 const machineClipU = () => {
   if (!wm || wm.state === 'Idle') return null;
@@ -1018,11 +739,12 @@ function effectivePose() {
     legL: limb('legL', { sw: 0, bd: 0 }), legR: limb('legR', { sw: 0, bd: 0 }) };
 }
 function animate(dt) {
-  if (wm) {   // the machine clock runs EVERY frame - cooldowns must expire while idle (it froze after 'done' and locked bows after one shot)
+  // The weapon machine clock runs every frame so cooldowns expire while idle.
+  if (wm) {
     const evs = machineStep(wm, dt, liveSpeed);
     for (const e of evs) {
       if (e === 'hit') { swordInfo.textContent = 'HIT (frame ' + (wm.isBow ? HIT_FRAME_BOW : HIT_FRAME_MELEE) + ')';
-        if (wm.isBow && arrowMesh.visible) {   // LOOSE: the arrow leaves the string (DFU spawns the missile at the hit frame)
+        if (wm.isBow && arrowMesh.visible) {
           let hx=0,hy=0,hz=0,hn=0,tx=0,ty=0,tz=0,tn=0;
           for (let i=0;i<arrowT.vgrp.length;i++){ const by=arrowT.base[i*3+1];
             if (Math.hypot(arrowT.base[i*3]+0.235,by-0.594,arrowT.base[i*3+2])<0.03){hx+=arrowT.pos[i*3];hy+=arrowT.pos[i*3+1];hz+=arrowT.pos[i*3+2];hn++;}
@@ -1038,8 +760,6 @@ function animate(dt) {
     if (atk && atk.free) { atk.t += dt; if (atk.t >= atk.clip.dur) atk = null; }
   } else if (atk) { atk.t += dt; if (atk.t >= atk.clip.dur) atk = null; }
 
-  // THE WHOLE ANIMAL MOVES. Applied to the piece rather than the rig,
-  // because for these designs the piece IS the body.
   if (beastAtk) {
     beastAtk.t += dt;
     if (beastAtk.t >= beastAtk.dur) beastAtk = null;
@@ -1053,10 +773,6 @@ function animate(dt) {
       const p = beastAtk
         ? beastAttackPose(beastAtk.kind, beastAtk.t / beastAtk.dur, beastAtk.hit)
         : { z: 0, y: 0, pitch: 0, roll: 0 };
-      // THE TAIL STRIKES WHILE THE BODY ROCKS BACK. The pose runs coiled
-      // to thrown across the clip and peaks on the hit frame, which is
-      // the whole reason the sting came out of the body: a scorpion that
-      // stings by leaning backwards is a scorpion nobody believes.
       if (m.stingPoses) {
         const u = beastAtk ? Math.min(1, beastAtk.t / beastAtk.dur) : 0;
         const hitAt = beastAtk ? beastAtk.hit : 0.45;
@@ -1082,7 +798,7 @@ function animate(dt) {
       }
     }
   }
-  if (arrowFlight) {   // straight flight at the DFU missile speed
+  if (arrowFlight) {
     arrowFlight.d += MISSILE_SPEED * dt;
     const { dir, d, snap } = arrowFlight;
     for (let i = 0; i < arrowT.pos.length; i += 3) { arrowT.pos[i] = snap[i] + dir[0]*d; arrowT.pos[i+1] = snap[i+1] + dir[1]*d; arrowT.pos[i+2] = snap[i+2] + dir[2]*d; }
@@ -1094,24 +810,23 @@ function animate(dt) {
   if (L) {
     wt += dt * L.cadence;
     const bob = L.bobAmp * Math.sin(wt*2);
-    for (const T of animTargets) { if (T === arrowT && arrowFlight) continue; animateTarget(T, wt, L, bob, pose, true); }   // a flying arrow owns its verts
-    stepDrapeCloth(wt, 1, bob, L);           // gait -> cloth reacts + trails
+    for (const T of animTargets) { if (T === arrowT && arrowFlight) continue; animateTarget(T, wt, L, bob, pose, true); }
+    stepDrapeCloth(wt, 1, bob, L);
   } else if (poseIx || atk) {
     ambientT += dt * 1.4;
     for (const T of animTargets) { if (T === arrowT && arrowFlight) continue; animateTarget(T, 0, POSE_L, 0, pose, false); }
     stepDrapeCloth(ambientT, 0.10, 0, WALK);
   } else {
     ambientT += dt * 1.4;
-    for (const T of animTargets) poseArms(T);   // idle: hold the tuned arm/hand pose
-    stepDrapeCloth(ambientT, 0.10, 0, WALK);  // gentle idle settle/sway
+    for (const T of animTargets) poseArms(T);
+    stepDrapeCloth(ambientT, 0.10, 0, WALK);
   }
 }
 
-// Orbit state.
 let yaw = 0.5, pitch = 0.15, dist = D.h * 2.1, autospin = true;
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h, true);   // updateStyle: canvas display size == buffer, or mobile 100vh != innerHeight stretches the aspect
+  renderer.setSize(w, h, true);
   const rw = Math.max(1, Math.round(w / pixel)), rh = Math.max(1, Math.round(h / pixel));
   rt.setSize(rw, rh); postMat.uniforms.res.value.set(rw, rh);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -1121,9 +836,8 @@ const pxrowEl = document.getElementById('pxrow'), tunerTab = document.getElement
 tunerTab.onclick = () => { const open = pxrowEl.classList.toggle('open'); tunerTab.innerHTML = 'tuners ' + (open ? '&#9660;' : '&#9650;'); };
 const pxLab = document.getElementById('pxlab'), cdLab = document.getElementById('cdlab');
 const wireArm=(id,key,scale)=>{const el=document.getElementById(id),lab=document.getElementById(id+'_lab'),name=lab.textContent.split(':')[0];el.addEventListener('input',e=>{armTune[key]=(+e.target.value)/100*scale;lab.textContent=name+': '+e.target.value;});};
-wireArm('ap','pitch',0.9); wireArm('as','spread',0.7); wireArm('ae','elbow',1.6); wireArm('ah','hand',Math.PI);   // hand roll: full +/-180deg
-wireArm('ahp','handPitch',1.3); wireArm('ahy','handYaw',1.0);   // full hand rotation: pitch + yaw join the roll
-// sword seat sliders: pitch +/-45deg about the grip, offsets +/-0.12
+wireArm('ap','pitch',0.9); wireArm('as','spread',0.7); wireArm('ae','elbow',1.6); wireArm('ah','hand',Math.PI);
+wireArm('ahp','handPitch',1.3); wireArm('ahy','handYaw',1.0);
 const wireSword = (id, key, scale, fmt) => { const el = document.getElementById(id), lab = document.getElementById(id + '_lab'), name = lab.textContent.split(':')[0];
   el.addEventListener('input', (e) => { swordFit[key] = (+e.target.value) / 100 * scale; applySwordFit(); lab.innerHTML = name + ': ' + fmt(swordFit[key]); }); };
 wireSword('sp', 'pitch', Math.PI / 4, (v) => Math.round(v * 180 / Math.PI) + '&deg;');
@@ -1140,10 +854,6 @@ function frame() {
   pitch = Math.max(-1.2, Math.min(1.2, pitch));
   dist = Math.max(D.h * 0.9, Math.min(D.h * 6, dist));
   if (fpMode) {
-    // FIRST PERSON: the eye rides the POSED head (gait bob, lean and
-    // attack root motion all read through the camera). Anchored just
-    // forward of the face so the head shell sits behind the near
-    // plane.
     const Bo = animTargets[0];
     let hx = 0, hy = 0, hz = 0, hn = 0;
     for (let i = 0; i < Bo.vgrp.length; i++) if (Bo.vgrp[i] === 0 && Bo.base[i*3+1] > 1.55) { hx += Bo.pos[i*3]; hy += Bo.pos[i*3+1]; hz += Bo.pos[i*3+2]; hn++; }
@@ -1160,7 +870,7 @@ function frame() {
   }
   if (pixel <= 1 && levels === 0) { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   else {
-    const bgKeep = scene.background; scene.background = null; // model only, transparent
+    const bgKeep = scene.background; scene.background = null;
     renderer.setClearAlpha(0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
     scene.background = bgKeep; renderer.setClearAlpha(1);
     renderer.setRenderTarget(null); renderer.render(postScene, postCam);
@@ -1169,39 +879,24 @@ function frame() {
 }
 frame();
 
-// Pointer / touch orbit + pinch zoom.
 let px = 0, py = 0, drag = false, pinchD = 0;
 const pts = new Map();
-// CLASSIC DRAG-TO-SWING (DFU TrackMouseAttack, verbatim mechanics):
-// hold and drag to attack. Gesture accumulates pointer deltas; when
-// travel >= ATTACK_THRESHOLD * longest canvas dimension (within
-// MAX_GESTURE_SECONDS) the radial table picks the strike and the
-// machine fires it (mid-swing spam is rejected by the verbatim
-// interrupt rule). Active on LEFT-drag in first person and on
-// RIGHT-drag in orbit (left-drag keeps the orbit camera). Bows:
-// press = nock+draw, release = loose.
-let gest = null;   // { points: [{t, dx, dy, mag}], x, y, travel } - the game's trail shape (NT3 F135)
-const combatPose = () => poseIx > 0;   // fpMelee1H swings now (ATTACKS_FP shipped) - the old exclusion predated the FP clips
+let gest = null;
+const combatPose = () => poseIx > 0;
 const gestureStart = () => {
   if (!combatPose()) return false;
-  if (POSE_NAMES[poseIx] === 'rangedAim') { fireAttack('Up'); return true; }   // draw
+  if (POSE_NAMES[poseIx] === 'rangedAim') { fireAttack('Up'); return true; }
   gest = { points: [], x: 0, y: 0, travel: 0 };
   return true;
 };
 const gestureMove = (dx, dy) => {
   if (!gest) return;
-  // NT3 (F135): the GAME's own gesture law (combat/playerWeapon.js
-  // after AUDIT 24) instead of the collapsed version this bench had
-  // kept - TrimOld is a ROLLING one-second window over a timestamped
-  // trail (WeaponManager.cs:111-123), and the gate is TravelDist /
-  // longestDim, the summed PATH length: "This isn't equal to the
-  // magnitude of the sum because the trail may bend" (:99-100, :808).
-  // The strike DIRECTION still reads the sum. Curved drags now swing
-  // here exactly as they do in the game this bench demonstrates.
+  // The gesture trail is a rolling window; travel is the summed path length, not the magnitude of the sum, because
+  // the trail may bend.
   const now = performance.now() / 1000;
   let old = 0;
   for (const p of gest.points) {
-    if (now - p.t <= MAX_GESTURE_SECONDS) break;   // chronological trail
+    if (now - p.t <= MAX_GESTURE_SECONDS) break;
     old++; gest.x -= p.dx; gest.y -= p.dy; gest.travel -= p.mag;
   }
   if (old) gest.points.splice(0, old);
@@ -1210,9 +905,9 @@ const gestureMove = (dx, dy) => {
   gest.x += dx; gest.y += dy; gest.travel += mag;
   const longest = Math.max(S.clientWidth, S.clientHeight);
   if (gest.travel / longest >= ATTACK_THRESHOLD) {
-    const ang = Math.atan2(-gest.y, gest.x) * 180 / Math.PI;   // screen y-down -> math degrees (0=Right, 90=Up)
+    const ang = Math.atan2(-gest.y, gest.x) * 180 / Math.PI;
     fireAttack(gestureDirection(ang));
-    gest = { points: [], x: 0, y: 0, travel: 0 };   // Gesture.Clear (:149-154)
+    gest = { points: [], x: 0, y: 0, travel: 0 };
   }
 };
 const gestureEnd = () => { gest = null; if (POSE_NAMES[poseIx] === 'rangedAim') bowRelease(); };
@@ -1251,26 +946,19 @@ let bgi = 0; const bgs = [0x14141a, 0x000000, 0x808088, 0xf0f0f0];
 postMat.uniforms.bg.value = new THREE.Color(bgs[0]);
 
 for (const name of ['pauldrons','helm']) { const btn = document.getElementById(name); if (btn) btn.onclick = (e) => { const m = pieceMesh[name]; if (m) { m.visible = !m.visible; e.target.classList.toggle('on', m.visible); if (name === 'helm') syncRace(); } }; }
-// PKEY is keyed by FAMILY, not by race - applyTone reads it through
-// RACE_FAMILY and so must these two. Keyed by the race directly (the
-// four-family era, where the two were the same word) PKEY answers
-// undefined for every one of the eight races: the race button never
-// relabels the tone, and the tone button's `if(!pal)return` makes the
-// whole tone control inert.
+// PKEY is keyed by race family, as applyTone reads it through RACE_FAMILY.
 document.getElementById('race').onclick = (e) => { raceIx = (raceIx+1)%RACES.length; syncRace(); e.target.textContent = 'race: '+RACES[raceIx]; const pal=(D.PALETTES||{})[PKEY[RACE_FAMILY[RACES[raceIx]]]]; if(pal) document.getElementById('tone').textContent='tone: '+pal[toneIx[RACES[raceIx]]%pal.length].name;  };
 document.getElementById('tone').onclick = (e) => { const R=RACES[raceIx], pal=(D.PALETTES||{})[PKEY[RACE_FAMILY[R]]]; if(!pal)return; toneIx[R]=(toneIx[R]+1)%pal.length; applyTone(); e.target.textContent='tone: '+pal[toneIx[R]%pal.length].name; };
 document.getElementById('walk').onclick = (e) => { gaitIx = (gaitIx+1)%3; e.target.textContent = ['idle','walk','run'][gaitIx]; e.target.classList.toggle('on', gaitIx>0); };
 const poseBtn = document.getElementById('pose');
-const setPose = (i) => { poseIx = ((i % POSE_NAMES.length) + POSE_NAMES.length) % POSE_NAMES.length; poseBtn.textContent = 'pose: ' + POSE_NAMES[poseIx]; poseBtn.classList.toggle('on', poseIx > 0); atk = null; wm = null; arrowFlight = null; arrowHidden = false; arrowVisible(); swordInfo.textContent = ''; };   // a pose change is a STATE change: clear the clip + the weapon machine (a drawn bow must not persist over a melee stance)
+// A pose change clears the clip and the weapon machine, so a drawn bow does not persist over a melee stance.
+const setPose = (i) => { poseIx = ((i % POSE_NAMES.length) + POSE_NAMES.length) % POSE_NAMES.length; poseBtn.textContent = 'pose: ' + POSE_NAMES[poseIx]; poseBtn.classList.toggle('on', poseIx > 0); atk = null; wm = null; arrowFlight = null; arrowHidden = false; arrowVisible(); swordInfo.textContent = ''; };
 poseBtn.onclick = () => setPose(poseIx + 1);
-// script hooks (Playwright iteration): fixed camera + pose by index
 window.__setPose = setPose;
 window.__setView = (y, p, d) => { autospin = false; yaw = y; pitch = p; if (d) dist = d; };
 document.getElementById('fpv').onclick = () => setFP(!fpMode);
 document.getElementById('hurt').onclick = () => { fireHurt(); hurtIx = (hurtIx + 1) % HURT_DIRS.length; };
 window.__setFP = (on) => setFP(!!on);
-// Sword: off -> Iron -> ... -> Daedric -> off. Recolors via the classic
-// metal table ramp; the stats line is the verbatim item record.
 const SWORD_MATS = Object.keys(D.swordRamps || {});
 let swordIx = -1;
 const swordInfo = document.getElementById('swordinfo');
@@ -1296,8 +984,6 @@ window.__setSword = setSword;
   for (let i = 0; i < WEAPON_DEFS.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = WEAPON_DEFS[i].name; sel.appendChild(o); }
   sel.onchange = (e) => { wpnIx = +e.target.value; applySwordFit(); setSword(swordIx); arrowVisible(); }; }
 window.__setWeapon = (i) => { wpnIx = i % WEAPON_DEFS.length; document.getElementById('wpn').value = wpnIx; setSword(swordIx); arrowVisible(); };
-// Attacks: cycle the classic directions; strike fires the mapped clip
-// (Up/UpLeft/UpRight all thrust, per the verbatim DFU mapping).
 const ATK_DIRS = ['Down', 'DownLeft', 'DownRight', 'Left', 'Right', 'Up'];
 let atkDirIx = 0;
 document.getElementById('atkdir').onclick = (e) => { atkDirIx = (atkDirIx + 1) % ATK_DIRS.length; e.target.textContent = 'dir: ' + ATK_DIRS[atkDirIx]; };
@@ -1305,15 +991,15 @@ const fireAttack = (dirOrStrike) => {
 
   const isBow = POSE_NAMES[poseIx] === 'rangedAim';
   if (!wm || wm.isBow !== isBow) wm = createWeaponMachine(isBow);
-  if (isBow) {   // press = nock+draw (BowDrawback); release comes from the button-up path
+  if (isBow) {
     if (machineAttack(wm, 'StrikeUp')) { atk = { clip: D.attacksRanged.Release, t: 0 }; swordInfo.textContent = 'drawing...'; arrowFlight = null; arrowHidden = false; arrowVisible(); }
     else if (wm.now < wm.cooldownUntil) swordInfo.textContent = 'bow cooldown';
     return;
   }
   const name = D.dirToStrike[dirOrStrike] || dirOrStrike;
-  const table = POSE_NAMES[poseIx] === 'melee2H' ? D.attacks2H : (POSE_NAMES[poseIx] === 'fpMelee1H' ? D.attacksFP : D.attacks);   // pose routes the strike set (2H carries solved armR; FP carries the dedicated viewmodel sweeps)
+  const table = POSE_NAMES[poseIx] === 'melee2H' ? D.attacks2H : (POSE_NAMES[poseIx] === 'fpMelee1H' ? D.attacksFP : D.attacks);
   const clip = table[name];
-  if (clip && machineAttack(wm, name)) atk = { clip, t: 0 };   // the interrupt rule lives in the machine (mid-swing rejected, verbatim)
+  if (clip && machineAttack(wm, name)) atk = { clip, t: 0 };
 };
 const bowRelease = () => { if (wm && wm.isBow && wm.state === 'StrikeUp') { machineAttack(wm, 'StrikeDown'); swordInfo.textContent = 'loose!'; } };
 window.__bowRelease = bowRelease;
@@ -1324,9 +1010,6 @@ window.__hurt = fireHurt;
 window.__bowCancel = () => { if (wm && machineCancelBowDraw(wm)) { atk = null; swordInfo.textContent = 'un-drawn'; } };
 window.__setSpeed = (v) => { liveSpeed = v; document.getElementById('spdv').textContent = 'SPD ' + v; };
 document.getElementById('strike').onclick = () => {
-  // AN ARMLESS DESIGN PLAYS ITS OWN MOTION. Nine enemies have no arms to
-  // swing, so the authored strike clips animate a collapsed point and
-  // nothing happens. Their whole body moves instead.
   if (fireBeastAttack(shownDesign)) {
     const si = document.getElementById('swordinfo');
     if (si) si.textContent = shownDesign.name + ' \u00b7 ' + shownDesign.attack;
@@ -1334,7 +1017,7 @@ document.getElementById('strike').onclick = () => {
   }
   return oldStrike();
 };
-const oldStrike = () => { if (POSE_NAMES[poseIx] === 'rangedAim') return; fireAttack(ATK_DIRS[atkDirIx]); };   // bows are owned by the pointer pair (press=draw, release=loose); click would double-path
+const oldStrike = () => { if (POSE_NAMES[poseIx] === 'rangedAim') return; fireAttack(ATK_DIRS[atkDirIx]); };
 window.__attack = fireAttack;
 document.getElementById('spd').oninput = (e) => window.__setSpeed(+e.target.value);
 { const sb = document.getElementById('strike');

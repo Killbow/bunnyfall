@@ -1,48 +1,22 @@
 // @ts-check
-// CARDS8 (2026-10-08, Mac: "Tab + CARDS7 + CARDS8"; bible/11-Multiplayer/Tavern-Cards.md section 26): THE CARDS PART of
-// the Collections page (ui/collectionsPage.js) - the Card Binder's collection and its decks:
-//
-//   THE COLLECTION: every card of the catalog (net/iliac/iliacCards.js) a deck can hold, in a grid of their painted faces
-//     (render/iliacCardFaces.js - "Painted in code"): one the pack holds at its count, one it does not shown dim, its
-//     name kept (a collection is a list of what is still to find). A kind's switch narrows it. A card pressed is shown
-//     LARGE beside what it is - its rules and its flavor (AUDIT CARDS-5 B2/B3: a tile's own words are too small to read).
-//   THE DECKS: the binder's (systems/iliac/iliacItems.js binderDecks), each with its count and the rules' word on it (net/
-//     iliacHand.js deckValid) and the pack's (deckHeldRefusal - a deck needs the cards it names). Edit, delete (a second
-//     press), or start a new one.
-//   THE DECK BUILDER: a deck open for building - a card pressed in the grid goes in, one pressed in the deck comes out;
-//     never past thirty, past a card's copies, or past what the binder holds (each said at the press, AUDIT CARDS-5 D4);
-//     kept once the rules and the pack allow it.
-//
-// AUDIT CARDS-5: every press redraws the pause window, so a face is painted ONCE a size and a pixel ratio and its canvas
-// laid again (D1: eighty-two faces repainted a press); every act keeps the keyboard on it across the redraw (`data-focus`,
-// D2/D3); an armed Delete is disarmed by any other press and by leaving the page (D5).
-// The locations are no deck's (the game draws its three holdings from them) - the collection shows the cards a player
-// holds and builds with. Dressed by the stone-and-brass kit as the other Holdings pages are.
-
 import { ILIAC_CARDS, ILIAC_TIERS, cardById } from '../net/iliacCards.js';
 import { deckValid, ILIAC_DECK_SIZE, ILIAC_COPIES_MAX, ILIAC_LEGENDARY_COPIES_MAX } from '../net/iliacHand.js';
 import { paintIliacCard, paintIliacBack, ILIAC_CARD_ASPECT } from '../render/iliacCardFaces.js';
 import { binderOf, binderDecks, collectionOf, deckHeldRefusal, setBinderDeck, dropBinderDeck, DECK_NAME_MAX, BINDER_DECKS_MAX } from '../cards/iliacItems.js';
 import { cardRules, cardFlavor } from '../cards/iliacCardWords.js';
-import { textRevision } from './textManager.js';
+import { t, textRevision } from './textManager.js';
 
 export const CARD_BINDER_STYLE_ID = 'card-binder-page-css';
-/** The kinds' switch: [id, label]. */
 export const CARD_KIND_FILTERS = Object.freeze([['all', 'All'], ['unit', 'Units'], ['spell', 'Spells'], ['prince', 'Princes']]);
-/** A tile's height in the grid (its width the cards' aspect), and the pressed card's large view. */
 export const TILE_H = 112;
 export const LARGE_H = 371;
-/** The rules' and the pack's refusals of a deck, in words. */
 export const DECK_REFUSAL_WORDS = Object.freeze({
   size: 'A deck holds exactly 30 cards.', copies: 'At most two of one card.', legendary: 'At most one of a Legendary or rarer card.',
   'unknown card': 'The deck holds an unknown card.', 'not held': 'Your binder does not hold every card this deck names.',
 });
 
-/** The deck cards: the catalog's (its locations are a list of their own - net/iliac/iliacCards.js ILIAC_LOCATIONS). */
 export const deckCards = () => ILIAC_CARDS;
-/** Whether the part shows: the character carries a binder. */
 export const cardsPartShown = (/** @type {any} */ player = null) => !!binderOf(player?.items);
-/** How many of a card a deck may hold (the rules' law, net/iliac/iliacHand.js deckValid). */
 export const copiesAllowed = (/** @type {any} */ card) => (ILIAC_TIERS.indexOf(card?.tier) >= ILIAC_TIERS.indexOf('legendary') ? ILIAC_LEGENDARY_COPIES_MAX : ILIAC_COPIES_MAX);
 
 let _filter = 'all';
@@ -50,9 +24,7 @@ let _picked = /** @type {string|null} */ (null);
 let _editing = /** @type {{i: number, name: string, cards: string[]}|null} */ (null);
 let _dropArmed = /** @type {number|null} */ (null);
 let _said = /** @type {string|null} */ (null);
-/** The part forgotten (a load, a new character, a visit's end). */
 export function resetCardsPart() { _filter = 'all'; _picked = null; _editing = null; _dropArmed = null; _said = null; }
-/** AUDIT CARDS-5 D5: an armed Delete never outlives its screen - another page, tab or part disarms it. */
 export function disarmCardsPart() { _dropArmed = null; }
 
 export const CARD_BINDER_CSS = `
@@ -91,15 +63,9 @@ function ensureStyle(doc) {
   doc.head?.appendChild(st);
 }
 
-/** AUDIT CARDS-5 D1: a face painted once a size and a pixel ratio - its canvas laid again on every redraw. */
 const _faces = new Map();
 export const FACE_CACHE_MAX = 256;
-/** KG-SET: the text core's revision the cached faces were painted under - a face carries its rules and flavor in the
- *  player's language, so a language chosen (or a translation's table laid) paints them again. */
 let _facesRev = -1;
-/** A card's painted face on a canvas, `h` tall (a back for a card the catalog does not know). Never throws: a host with no
- *  2D context (the bench's DOM) draws nothing. Cached by card, height, pixel ratio and mode, while the language stands.
- *  KG3: `picture` paints the card's picture alone (render/iliacCardFaces.js's PICTURE - The King's Gambit's units). */
 export function cardCanvas(/** @type {any} */ doc, /** @type {any} */ card, h = TILE_H, { picture = false } = {}) {
   if (_facesRev !== textRevision()) { _faces.clear(); _facesRev = textRevision(); }
   const dpr = Math.min(2, Number(globalThis.devicePixelRatio) || 1);
@@ -112,16 +78,12 @@ export function cardCanvas(/** @type {any} */ doc, /** @type {any} */ card, h = 
   const ctx = cv.getContext?.('2d');
   if (ctx) {
     ctx.scale?.(dpr, dpr);
-    try { if (card) paintIliacCard(ctx, card, w, h, undefined, { picture }); else paintIliacBack(ctx, w, h); } catch { /* a face that will not paint is a blank tile */ }
+    try { if (card) paintIliacCard(ctx, card, w, h, undefined, { picture }); else paintIliacBack(ctx, w, h); } catch { }
   }
   if (_faces.size >= FACE_CACHE_MAX) _faces.delete(_faces.keys().next().value);
   _faces.set(key, cv);
   return cv;
 }
-/** CARDS-PLUS: a FRESH canvas holding a card's cached face (cardCanvas) - for a surface that shows one card in more than
- *  one place at once (Iliac Hand's table panel: two Rats on the board, a pair in the hand), where the one cached node can
- *  stand only once. The face is the same painting at the same size and pixel ratio; a host with no 2D context gets the
- *  blank canvas, as cardCanvas does. */
 export function cardCanvasCopy(/** @type {any} */ doc, /** @type {any} */ card, h = TILE_H, { picture = false } = {}) {
   const src = cardCanvas(doc, card, h, { picture });
   const cv = doc.createElement('canvas');
@@ -129,17 +91,16 @@ export function cardCanvasCopy(/** @type {any} */ doc, /** @type {any} */ card, 
   cv.getContext?.('2d')?.drawImage?.(src, 0, 0);
   return cv;
 }
-/** Tests: the faces painted afresh. */
 export function _clearCardFacesForTests() { _faces.clear(); }
 
-/** Why `cards` cannot be kept in this pack's binder, or null. */
 export function deckRefusal(/** @type {string[]} */ cards, /** @type {any[]} */ items) {
   return deckValid(cards) ?? deckHeldRefusal(cards, items);
 }
 
 /**
- * The part into `detail`.
- * @param {any} detail @param {() => void} rerender @param {{el: Function, divider: Function, player?: any}} kit
+ * @param {any} detail
+ * @param {() => void} rerender
+ * @param {{el: Function, divider: Function, player?: any}} kit
  */
 export function drawCardsPart(detail, rerender, kit) {
   const doc = typeof document === 'undefined' ? null : document;
@@ -147,12 +108,11 @@ export function drawCardsPart(detail, rerender, kit) {
   const { el, divider } = kit;
   const items = kit.player?.items ?? [];
   const binder = binderOf(items);
-  if (!binder) { detail.append(el('p', 'px-note', 'You are not carrying a Card Binder.')); return; }
+  if (!binder) { detail.append(el('p', 'px-note', t('cards.binder.none', 'You are not carrying a Card Binder.'))); return; }
   const have = collectionOf(items);
   const all = deckCards();
   const known = all.filter((c) => have.has(c.id));
-  const total = known.reduce((s, c) => s + (have.get(c.id) ?? 0), 0);   // AUDIT CARDS-5 C6: the cards this build knows
-  // THE DECKS (or the one open for building) first - what a player came to change
+  const total = known.reduce((s, c) => s + (have.get(c.id) ?? 0), 0);
   if (_editing) drawEditor(detail, rerender, el, items, binder, have);
   else drawDecks(detail, rerender, el, divider, items, binder);
   detail.append(divider(`Collection - ${known.length} of ${all.length} cards (${total} held)`));
@@ -167,7 +127,7 @@ export function drawCardsPart(detail, rerender, kit) {
   detail.append(filters);
   if (_said) detail.append(el('p', 'binder-said', _said));
   const look = _picked && !_editing ? cardById(_picked) : null;
-  if (look) {   // AUDIT CARDS-5 B2/B3: the pressed card large, and what it is in words - its flavor too
+  if (look) {
     const box = el('div', 'binder-look');
     if (doc) box.append(cardCanvas(doc, look, LARGE_H));
     const words = el('div', 'binder-look-text');
@@ -194,9 +154,7 @@ export function drawCardsPart(detail, rerender, kit) {
   detail.append(grid);
 }
 
-/** "2 copies of Rat" - a count of a card in words. */
 const copies = (/** @type {number} */ n, /** @type {string} */ name) => `${n} ${n === 1 ? 'copy' : 'copies'} of ${name}`;
-/** A card pressed: building, it goes in the deck (or is said why not); else it is shown. */
 function pressCard(/** @type {string} */ id, /** @type {number} */ held, rerender) {
   const c = cardById(id);
   _picked = id;
@@ -205,31 +163,30 @@ function pressCard(/** @type {string} */ id, /** @type {number} */ held, rerende
     const inDeck = _editing.cards.filter((x) => x === id).length;
     const cap = copiesAllowed(c);
     if (!held) _said = `Your binder holds no ${c.name}.`;
-    else if (_editing.cards.length >= ILIAC_DECK_SIZE) _said = `The deck is full (${ILIAC_DECK_SIZE} cards). Take one out first.`;   // AUDIT CARDS-5 D4
-    else if (inDeck >= cap) _said = cap === 1 ? `A deck can hold only one ${c.name} because it is Legendary or rarer.` : `A deck holds at most ${cap} of one card.`;   // AUDIT CARDS-5 D4
-    else if (inDeck >= held) _said = `Your binder's ${copies(held, c.name)} ${held === 1 ? 'is' : 'are all'} in this deck.`;
+    else if (_editing.cards.length >= ILIAC_DECK_SIZE) _said = `The deck is full (${ILIAC_DECK_SIZE} cards). Take one out first.`;
+    else if (inDeck >= cap) _said = cap === 1 ? `A deck can hold only one ${c.name} because it is Legendary or rarer.` : `A deck holds at most ${cap} of one card.`;
+    else if (inDeck >= held) _said = `Your binder's ${copies(held, c.name)} ${held === 1 ? t('cards.binder.is', 'is') : t('cards.binder.areAll', 'are all')} in this deck.`;
     else { _editing.cards = [..._editing.cards, id]; _said = `${c.name} added to the deck (${_editing.cards.length} of ${ILIAC_DECK_SIZE}).`; }
   } else if (c) _said = held ? `You hold ${copies(held, c.name)}.` : `You hold no ${c.name} yet.`;
   rerender();
 }
 
-/** THE DECKS: each with its count and whether it can be played, and its acts. */
 function drawDecks(detail, rerender, el, divider, items, binder) {
-  const decks = binderDecks(binder);   // AUDIT CARDS-5 C1: the decks a reader may trust
+  const decks = binderDecks(binder);
   detail.append(divider(`Decks - ${decks.length} of ${BINDER_DECKS_MAX}`));
   const list = el('div', 'binder-decks');
   decks.forEach((d, i) => {
     const row = el('div', 'binder-deck');
     row.dataset.deck = String(i);
     const why = deckRefusal(d.cards, items);
-    row.append(el('span', 'nm', d.name), el('span', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? 'This deck cannot be played.' : `${d.cards.length} cards - ready`));
-    const edit = el('button', 'act', 'Edit');
+    row.append(el('span', 'nm', d.name), el('span', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? t('cards.binder.noPlay', 'This deck cannot be played.') : t('cards.binder.ready', '{n} cards - ready', { n: d.cards.length })));
+    const edit = el('button', 'act', t('cards.binder.edit', 'Edit'));
     edit.type = 'button';
     edit.setAttribute('data-focus', `binder-deck-edit-${i}`);
     edit.onclick = () => { _editing = { i, name: d.name, cards: d.cards.slice() }; _said = null; _dropArmed = null; _picked = null; rerender(); };
-    const drop = el('button', 'act', _dropArmed === i ? 'Delete it' : 'Delete');
+    const drop = el('button', 'act', _dropArmed === i ? t('cards.binder.deleteIt', 'Delete it') : t('cards.binder.delete', 'Delete'));
     drop.type = 'button';
-    drop.setAttribute('data-focus', `binder-deck-drop-${i}`);   // AUDIT CARDS-5 D2: armed, its words change - the keyboard stays on it
+    drop.setAttribute('data-focus', `binder-deck-drop-${i}`);
     drop.onclick = () => {
       if (_dropArmed !== i) { _dropArmed = i; rerender(); return; }
       dropBinderDeck(binder, i); _dropArmed = null; _said = `${d.name} deleted. Its cards stay in your binder.`; rerender();
@@ -239,16 +196,14 @@ function drawDecks(detail, rerender, el, divider, items, binder) {
   });
   detail.append(list);
   if (decks.length < BINDER_DECKS_MAX) {
-    const add = el('button', 'act', 'New deck');
+    const add = el('button', 'act', t('cards.binder.newDeck', 'New deck'));
     add.type = 'button';
     add.setAttribute('data-focus', 'binder-deck-new');
-    add.onclick = () => { _editing = { i: decks.length, name: `Deck ${decks.length + 1}`, cards: [] }; _said = 'Press a card below to add it to the deck.'; _dropArmed = null; _picked = null; rerender(); focusNext(add, ['binder-deck-name']); };
+    add.onclick = () => { _editing = { i: decks.length, name: `Deck ${decks.length + 1}`, cards: [] }; _said = t('cards.binder.pressCard', 'Press a card below to add it to the deck.'); _dropArmed = null; _picked = null; rerender(); focusNext(add, ['binder-deck-name']); };
     detail.append(add);
   }
 }
 
-/** AUDIT CARDS-5 D3: a press that took its own button away (New deck, Keep, Cancel) hands the keyboard on - the page is
- *  drawn again in the same turn (domRepaint.js keeps a control it can find again, and these it cannot). */
 function focusNext(/** @type {any} */ node, /** @type {string[]} */ keys) {
   const doc = node?.ownerDocument;
   for (const k of keys) {
@@ -259,8 +214,6 @@ function focusNext(/** @type {any} */ node, /** @type {string[]} */ keys) {
   }
 }
 
-/** THE DECK BUILDER: its name, its cards (a press takes one out; one short of the binder marked), its count and the rules'
- *  word; kept when allowed. */
 function drawEditor(detail, rerender, el, items, binder, have) {
   const e = /** @type {{i: number, name: string, cards: string[]}} */ (_editing);
   const box = el('div', 'binder-edit');
@@ -269,7 +222,7 @@ function drawEditor(detail, rerender, el, items, binder, have) {
   name.type = 'text';
   name.maxLength = DECK_NAME_MAX;
   name.value = e.name;
-  name.setAttribute('aria-label', 'Deck name');
+  name.setAttribute('aria-label', t('cards.binder.deckName', 'Deck name'));
   name.setAttribute('data-focus', 'binder-deck-name');
   name.oninput = () => { e.name = String(name.value ?? '').slice(0, DECK_NAME_MAX); };
   box.append(name);
@@ -278,22 +231,22 @@ function drawEditor(detail, rerender, el, items, binder, have) {
   for (const id of e.cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   for (const [id, n] of [...counts].sort((a, b) => (cardById(a[0])?.cost ?? 0) - (cardById(b[0])?.cost ?? 0))) {
     const held = have.get(id) ?? 0, nm = cardById(id)?.name ?? id;
-    const chip = el('button', `binder-chip${n > held ? ' short' : ''}`, `${nm} ×${n}${n > held ? ` (${held} held)` : ''}`);   // AUDIT CARDS-5 D6: the card the binder is short of
+    const chip = el('button', `binder-chip${n > held ? ' short' : ''}`, `${nm} ×${n}${n > held ? ` (${held} held)` : ''}`);
     chip.type = 'button';
     chip.dataset.card = id;
-    chip.setAttribute('data-focus', `binder-chip-${id}`);   // AUDIT CARDS-5 D3: its count changes - the keyboard stays on it
+    chip.setAttribute('data-focus', `binder-chip-${id}`);
     chip.onclick = () => {
       const k = e.cards.lastIndexOf(id);
       if (k >= 0) e.cards = e.cards.filter((_, j) => j !== k);
-      _said = `${nm} removed from the deck (${e.cards.length} of ${ILIAC_DECK_SIZE}).`;   // AUDIT CARDS-5 D7
+      _said = `${nm} removed from the deck (${e.cards.length} of ${ILIAC_DECK_SIZE}).`;
       rerender();
     };
     chips.append(chip);
   }
   box.append(chips);
   const why = deckRefusal(e.cards, items);
-  box.append(el('p', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? 'This deck cannot be played.' : 'This deck can be played.'));
-  const keep = el('button', 'act', 'Keep deck');
+  box.append(el('p', why ? 'why' : 'ok', why ? DECK_REFUSAL_WORDS[why] ?? t('cards.binder.noPlay', 'This deck cannot be played.') : t('cards.binder.canPlay', 'This deck can be played.')));
+  const keep = el('button', 'act', t('cards.binder.keep', 'Keep deck'));
   keep.type = 'button';
   keep.setAttribute('data-focus', 'binder-deck-keep');
   keep.disabled = !!why;
@@ -304,7 +257,7 @@ function drawEditor(detail, rerender, el, items, binder, have) {
     rerender();
     focusNext(keep, [`binder-deck-edit-${e.i}`, 'binder-deck-new']);
   };
-  const cancel = el('button', 'act', 'Cancel');
+  const cancel = el('button', 'act', t('cards.binder.cancel', 'Cancel'));
   cancel.type = 'button';
   cancel.setAttribute('data-focus', 'binder-deck-cancel');
   cancel.onclick = () => { _editing = null; _said = null; rerender(); focusNext(cancel, [`binder-deck-edit-${e.i}`, 'binder-deck-new']); };

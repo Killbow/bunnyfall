@@ -1,7 +1,7 @@
 // @ts-check
 import { workshopAssets } from './workshopAssets.js';
+import { t } from '../textManager.js';
 
-/** Compose the game's own textured furnishings; keep timing feedback independent of asset loading. */
 export function createWorkshopScene(host, station, name, available) {
   const doc=host.ownerDocument, box=doc.createElement('div'), canvas=doc.createElement('canvas');
   box.className='wk-scene';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`${name} — crafting work surface`);
@@ -20,7 +20,6 @@ export function createWorkshopScene(host, station, name, available) {
     const bounds=box.getBoundingClientRect(),ratio=Math.min(globalThis.devicePixelRatio||1,2);
     const w=Math.max(1,Math.round(bounds.width*ratio)),h=Math.max(1,Math.round(bounds.height*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;drawn='';}
     const working=!!host.querySelector('.cw-act,.pv-sim'),image=host.querySelector('.cw-ws-pic img'),pic=image?.complete&&image.naturalWidth?image:null;
-    // An idle scene (no glow pulse, no sparks) is drawn again only when its inputs change.
     const still=!(working&&!reduced&&assets.forge)&&!(flash>.05&&!reduced),key=`${heat},${working},${pic?.currentSrc??''}`;
     if(paint.assets!==assets){paint={assets};drawn='';}
     if(still&&drawn===key){if(last)flash=Math.max(0,flash-(time-last)/500);last=time;raf=requestAnimationFrame(draw);return;}
@@ -34,7 +33,7 @@ export function createWorkshopScene(host, station, name, available) {
     if(pic){const image=pic;const scale=Math.min(125/image.naturalWidth,85/image.naturalHeight);ctx.drawImage(image,450-image.naturalWidth*scale/2,260-image.naturalHeight*scale/2,image.naturalWidth*scale,image.naturalHeight*scale);}
     if(flash>.05&&!reduced){ctx.fillStyle='#ffdc86';ctx.globalAlpha=flash;for(let i=0;i<12;i++){const a=i*2.4,d=(1-flash)*85;ctx.fillRect(450+Math.cos(a)*d,260+Math.sin(a)*d,3,3);}ctx.globalAlpha=1;}
     if(last)flash=Math.max(0,flash-(time-last)/500);last=time;
-    const said=working?'Working · timing affects the result':available?'Station available':'Planning · matching station required';if(status.textContent!==said)status.textContent=said;raf=requestAnimationFrame(draw);
+    const said=working?t('workshop.statusWorking','Working · timing affects the result'):available?t('workshop.statusAvailable','Station available'):t('workshop.statusPlanning','Planning · matching station required');if(status.textContent!==said)status.textContent=said;raf=requestAnimationFrame(draw);
   }
   raf=requestAnimationFrame(draw);return {el:box,stop};
 }

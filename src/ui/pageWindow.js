@@ -1,38 +1,15 @@
-// JOURNAL1 (2026-09-23, the community arc - Addison Knox: "Player journals ... shared in-world for storytelling"): THE
-// PAGE ANOTHER PLAYER HELD OUT - a card in the middle of the screen, opened from the F-menu's "Read their page" row
-// when I turn to them. Nothing opens it on its own: a page held out WAITS (net/journalPage.js PageOffers), because a
-// window that opened over my game whenever somebody near me pressed a button would be theirs to open, not mine.
-//
-// WHAT IT SAYS: whose journal it is (the name the room knows them by), the date and place they wrote it (the entry's
-// own head, their word), and the page as their notebook laid it out, a blank line where it broke. Every word came off
-// another player's keyboard and is written with textContent; the wire's page law cleaned it first (net/wire.js
-// pageLaw), and the sheet breaks a word too long for the card rather than letting it run out of it.
-//
-// WHAT IT OFFERS: to KEEP the page in my own journal - a note, dated where and when I kept it, that says whose it was
-// (net/journalPage.js keptPageTokens) - once; and to put it away.
-//
-// IT IS A POINTER SURFACE, like the profile beside it (ui/profileWindow.js, whose shape this is): the host frees the
-// pointer on the open and takes it back on the close; one capture listener takes one key - Escape closes - unless a
-// surface stands over this one; a press inside the card is the card's, never a swing.
-//
-// Not a DFU member: Daggerfall Unity has no other players. Ledger A (ONLINE).
 import { isTextEntryTarget } from './input.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
+import { t } from './textManager.js';
 
 export const PAGE_STYLE_ID = 'dagger-page-style';
 
-/** The window's words - the one place they live. */
 export const PAGE_KEEP_TEXT = 'Keep in my journal';
 export const PAGE_KEPT_TEXT = 'Kept in your journal';
 export const PAGE_CLOSE_TEXT = 'Put it away';
 
-/**
- * THE VIEW, pure: whose page it is, and the page (net/wire.js pageLaw's shape). `kept` once it is in my journal;
- * `canKeep` false where the host has no journal to keep it in. The page and the name ride along, so a Keep files the
- * page the card SHOWS, under the name it shows - whether or not its writer is still in the room.
- */
 export function pageView({ name = null, page = null, kept = false, canKeep = true } = {}) {
-  const who = (typeof name === 'string' && name) ? name : 'Someone';
+  const who = (typeof name === 'string' && name) ? name : t('page.someone', 'Someone');
   return {
     title: `${who}'s journal`,
     head: page?.head || null,
@@ -44,10 +21,6 @@ export function pageView({ name = null, page = null, kept = false, canKeep = tru
   };
 }
 
-/** The card's sheet - the profile's pairing: the enhanced tokens where the skin's sheet is loaded, a fallback where it
- *  is not, the skin's own pixel face (FONT1). Its prefix is `dfpage`, a surface of its own (AUDIT SOC C1's lesson). The
- *  page itself is the lighter leaf inside the card, and it scrolls within it, so the buttons stand at the card's foot
- *  whatever the page's length. */
 export const PAGE_CSS = `
 ${PIXELIFY_FIVE_FACE}
 .dfpage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; display: none;
@@ -79,11 +52,6 @@ export function injectPageStyle(doc = document) {
   (doc.head ?? doc.body)?.append(s);
 }
 
-/**
- * The card over the document. `canOpen()` is the host's word on whether a surface may stand (the F-menu's gate),
- * `onOpen`/`onClose` its pointer door, `onKeep(peerId, view)` keeps the page the card shows in my journal and answers
- * whether it did, `above()` whether a surface stands over this one (then Escape is not ours).
- */
 export function createPageWindow({ canOpen = () => true, onOpen = null, onClose = null, onKeep = null, above = () => false, doc = document, win = globalThis } = {}) {
   injectPageStyle(doc);
   const el = (tag, cls, text) => { const n = doc.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -110,9 +78,9 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     if (view.head) head.append(el('div', 'dfpage-when', view.head));
     card.append(head);
     const leaf = el('div', 'dfpage-leaf');
-    for (const line of view.lines) leaf.append(el('p', 'dfpage-line', line));   // a blank line keeps its height: the break between two paragraphs
+    for (const line of view.lines) leaf.append(el('p', 'dfpage-line', line));
     card.append(leaf);
-    if (view.kept) card.append(el('div', 'dfpage-note', 'A copy is in your journal, under Notes.'));
+    if (view.kept) card.append(el('div', 'dfpage-note', t('page.copyKept', 'A copy is in your journal, under Notes.')));
     const acts = el('div', 'dfpage-acts');
     if (view.canKeep) {
       const keep = el('button', 'dfpage-btn', view.kept ? PAGE_KEPT_TEXT : PAGE_KEEP_TEXT);
@@ -139,11 +107,10 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     shownPeer = null;
     view = null;
     root.dataset.state = 'closed';
-    onClose?.();   // the host takes the pointer back - inside the gesture that closed
+    onClose?.();
     return true;
   };
 
-  /** Stand the card for one writer's page. False when the host will not have a surface now, or there is no page. */
   const show = (peerId, v) => {
     if (!alive || !peerId || !v || !canOpen()) return false;
     view = v;
@@ -153,7 +120,7 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     open = true;
     root.dataset.state = 'open';
     card.focus?.();
-    if (!was) onOpen?.();   // the pointer freed on the OPEN alone
+    if (!was) onOpen?.();
     return true;
   };
 
@@ -161,13 +128,13 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     if (!open) return;
     if (isTextEntryTarget(e.target)) return;
     if (e.code !== 'Escape') return;
-    if (above()) return;   // a surface over this one owns the key - untouched, unstopped
+    if (above()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     hide();
   };
   win.addEventListener('keydown', onKey, true);
-  // a PRESS inside the card is the card's - never a swing or a look; a RELEASE is never stopped (AUDIT CHAT C5)
+  // A press inside the card is the card's, never a swing or a look; a release is never stopped.
   const swallow = (e) => e.stopPropagation();
   for (const t of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel', 'contextmenu']) card.addEventListener(t, swallow);
 
@@ -175,9 +142,7 @@ export function createPageWindow({ canOpen = () => true, onOpen = null, onClose 
     root,
     show, hide,
     isOpen: () => open,
-    /** Whose page the card stands for. */
     peerId: () => shownPeer,
-    /** THE HOST'S FRAME: a window over the HUD or a pause takes the card away with it, as it takes the F-menu. */
     render({ covered = false } = {}) {
       if (!alive) return;
       if (covered && open) hide();

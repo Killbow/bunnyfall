@@ -27,6 +27,7 @@ invariants:
 traps:
   - "`TELEPORT_SPEED` is a speed (`40 m/s * dt`), not a distance, so a frame hitch does not erase a running enemy trail."
   - "Player prints come from `footfall` (the footstep machine), never from strides, so each step prints once."
+  - "Daggerfall Unity flashes the screen only for an enemy blow or arrow, a dungeon trap, and fall damage, never for spell, poison, disease, or starvation damage. The port also calls `flashPlayerDamage` for its own setbacks, so do not add spell or poison callers. `shakePlayerDamage` reaches the same listener with no flash for the gate boss's elemental blows."
 dfu:
   - "Assets/Scripts/Game/Player/VitalsChangeDetector.cs"
 tags:

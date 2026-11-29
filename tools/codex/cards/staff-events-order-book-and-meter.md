@@ -34,6 +34,7 @@ invariants:
   - "A boss kill word (bk) never adds to the meter."
   - "BOSS-AGAIN (staffBossCall): the meter calls another boss every e.m kills once the last boss has fallen. Each staff 'boss' op (fb, 0..99) adds one more boss."
   - "EVENT-CLEAR removes only rows in state 'ended' or 'failed', never a live or starting row."
+  - "A ledger saved before the repeat-boss change has no `hc` or `mc`, and the boss call reads `fc` as the hand calls and `bd` as the one meter call."
 traps:
   - "Kill counts are the client's own word. A forged word can call the boss early but can never stage, move, or end an event; only a signed order can."
   - "A lapsed event (ue passed) ends only on the next hub interaction (an order, a hello, or a cell book/tell), via lapse()."

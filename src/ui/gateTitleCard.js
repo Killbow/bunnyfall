@@ -1,21 +1,8 @@
 // @ts-check
-// WB13e (2026-10-01, Mac: "just overall bring more AAA grade polish to what is already developed"): THE FIGHT'S BEATS,
-// LARGE - a card over the upper middle of the screen for the moments a fight turns on: his wake (his name, his epithet
-// under it, as he first moves), a phase's turn ("II", "The Burning Court", its one order under it until he lands) and his
-// fall ("Felled" under his name, over his spoils). Design: bible/11-Multiplayer/World-Bosses.md section 20, WB13e.
-//
-// A READOUT, NOT A WINDOW (the gate banner's law, ui/gate/gateBanner.js): no click, no overlay stack, one node made on the
-// first word and UPDATED, NOT REBUILT - each part written only when it changes - hidden (never removed) when there is
-// nothing to show, hidden with the HUD and under the step's fire. In every skin.
-//
-// `titleCardModel` is pure - a beat and the clock in, what the card says out; the pins read it.
-//
-// Not a DFU member. Ledger A (WB).
 import { GATE_RING_CSS } from './gateMapMark.js';
-import { injectEnhancedFonts } from './enhancedStyle.js';   // the classic face, loaded by the gate's own screens
-import { egReducedMotion } from './eliteGates/egAccess.js';   // AUDIT EG V (c, L7-17): reduced motion - the port's row or the system's
+import { injectEnhancedFonts } from './enhancedStyle.js';
+import { egReducedMotion } from './eliteGates/egAccess.js';
 
-/** A card comes in over TITLE_IN_MS and goes over TITLE_OUT_MS; it stands at least TITLE_HOLD_MS. */
 export const TITLE_IN_MS = 300;
 export const TITLE_OUT_MS = 600;
 export const TITLE_HOLD_MS = 2600;
@@ -42,8 +29,6 @@ export const TITLE_CARD_CSS = `
 `;
 
 /**
- * What the card says now, or null: a beat ({ kind, at, until, kicker, main, sub, color }) stands from `at` until
- * `until`, in over TITLE_IN_MS and out over its last TITLE_OUT_MS. Pure.
  * @param {{ kind: string, at: number, until: number, kicker?: string, main: string, sub?: string, color?: string|null }|null} beat
  * @param {number} now
  */
@@ -67,17 +52,13 @@ function build(doc) {
   }
   const part = (cls) => { const n = doc.createElement('div'); n.className = cls; return n; };
   root = part('wb-title-card');
-  root.setAttribute?.('aria-hidden', 'true');   // the chat and the mid-screen line say it in words
+  root.setAttribute?.('aria-hidden', 'true');
   const kicker = part('wb-title-kicker'), main = part('wb-title-main'), rule = part('wb-title-rule'), sub = part('wb-title-sub');
   root.append(kicker, main, rule, sub);
   (doc.body ?? doc.documentElement)?.append(root);
   parts = { kicker, main, rule, sub };
 }
 
-/** Draw the card for a model (null hides it); `hidden` is the HUD's own hide and the step's fire. AUDIT EG V (c, L7-17;
- *  Elite-Gates.md section 25.7): `still` reduced motion - the port's row or the system's (ui/eliteGates/egAccess.js egReducedMotion,
- *  read here unless the caller says) - the name never flies in and the rule never sweeps: the wake's and the fall's card
- *  in the Spire stood still where its arrival card and THE FALL's did. */
 export function drawGateTitleCard(model, { hidden = false, doc = globalThis.document, still = egReducedMotion() } = {}) {
   const want = !hidden && !!model;
   if (!root) {
@@ -99,7 +80,6 @@ export function drawGateTitleCard(model, { hidden = false, doc = globalThis.docu
   if (model.alpha !== shown.alpha) { shown.alpha = model.alpha; root.style.opacity = String(model.alpha); }
 }
 
-/** The page is going (a test's reset): the node leaves with it. */
 export function destroyGateTitleCard() {
   root?.remove?.();
   root = null; parts = null;

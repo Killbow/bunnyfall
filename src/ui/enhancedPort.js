@@ -1,45 +1,10 @@
-// PORT2: THE ENHANCED PORT - a classic window, worn in the enhanced skin.
-//
-// THE PROBLEM. The service windows (the guild's and the coven's menus,
-// the bank, the house and ship lists, the transport picker, the daedra's
-// offer, and the three makers) were only ever canvas windows: DFU's art
-// at 320x200, drawn under BOTH skins. Rewriting each as a DOM window
-// would mean rewriting its LOGIC too - the bank's transaction ladder,
-// the enchanter's picker chain, the spell maker's cost law - and every
-// one of those is ported line for line from DFU with its own tests.
-//
-// THE SHAPE HERE. The classic window is kept WHOLE and wrapped. The
-// wrapper is a Proxy the host holds in the window's place, so every
-// field, getter and method the host or the window's own hooks touch is
-// the real window's. Three things are the wrapper's own:
-//
-//   draw     the classic draw still RUNS, every frame, but onto a quiet
-//            renderer that paints nothing - so its sub-steps take their
-//            own enhanced faces exactly as they do everywhere (a Yes/No
-//            box -> the decision box, a click-anywhere box -> the notice
-//            panel, a text field -> the input box, a list -> the
-//            enhanced list), and the layouts a click is hit-tested
-//            against are still made. Then the port draws ITS window:
-//            the spec turns the live window into a small view model
-//            (title, readouts, buttons, lists, fields) and the DOM is
-//            rebuilt only when that model changes.
-//   done     reading it also takes the DOM down when the window is done.
-//   dispose  the same, then the window's own.
-//
-// A press in the DOM calls what the spec says - almost always the
-// window's own click(vx, vy) at the classic button's centre, so the
-// window's own sound, guard and order all run, or the window's own
-// method where the classic hit-test is a grid of item slots. The
-// KEYBOARD never passes through here: the host routes keys to the
-// window as it always has, so every hotkey and Y/N still works.
-
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import { swallowBrowserKey } from './input.js';   // AUDIT 27h H2: the typed field still swallows the keys the browser would steal
-import { openTouchEntry } from './touch.js';   // RPT1026-MISC TOUCH-FIELD: a finger's press on a typed field raises the phone's keyboard
-import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';   // DISC29-D: the watchdog counts frames, not milliseconds
-import { noticeShown } from './enhancedNotice.js';   // SPELLSHOP-SAID: the notice a ported window raised takes the first click
+import { swallowBrowserKey } from './input.js';
+import { openTouchEntry } from './touch.js';
+import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
+import { noticeShown } from './enhancedNotice.js';
+import { t } from './textManager.js';
 
-/** A renderer that paints nothing and answers the canvas. */
 export function quietRenderer(renderer) {
   const noop = () => undefined;
   return new Proxy(renderer ?? {}, {
@@ -51,9 +16,6 @@ export function quietRenderer(renderer) {
   });
 }
 
-/** How long after its last draw a port is taken to be gone (ms). A
- *  window pushed under another stops drawing; it comes back when the
- *  top one closes, and the port mounts again. */
 export const PORT_WATCHDOG_MS = 250;
 
 const el = (doc, tag, cls, text) => {
@@ -63,25 +25,11 @@ const el = (doc, tag, cls, text) => {
   return n;
 };
 
-/** The native-coordinate centre of a panel-relative rect. */
 export const centreOf = ([x, y, w, h], ox = 0, oy = 0) => [ox + x + w / 2, oy + y + h / 2];
 
-/** HOLD-STEP (2026-09-27, Skeptikali on Discord: "hold a + or - button in for example spell making to increase values
- *  instead of clicking hundred times"): a spinner's button held repeats its press - the first repeat after `delay`,
- *  then one every `every`, and every `fast` once `fastAfter` have gone by: a field walked 1 to 100 in under five
- *  seconds. Never DFU's (its UpDownSpinner steps once a click); the enhanced port's own. */
 export const HOLD_REPEAT = Object.freeze({ delay: 400, every: 100, fast: 40, fastAfter: 10 });
-/** The wait before repeat `n + 1`, after `n` repeats. */
 export const holdRepeatDelay = (n) => (n <= 0 ? HOLD_REPEAT.delay : n < HOLD_REPEAT.fastAfter ? HOLD_REPEAT.every : HOLD_REPEAT.fast);
-/** HOLD-STEP (Tabitha on Discord: "add a field to type in the value"): what a spinner's typed value reads as - one to
- *  three digits, or null (the field puts its value back). The window clamps it to the spinner's range, as a step is. */
 export const typedSpinValue = (text) => (/^\s*\d{1,3}\s*$/.test(String(text ?? '')) ? Number(String(text).trim()) : null);
-
-// ── THE VIEW -> DOM ────────────────────────────────────────────────
-// A view is plain data: { title, sub, size, blocks: [...], foot: [...] }.
-// Every actionable thing carries `act`, a function; the DOM carries its
-// index into the flat list of the view's acts, so a press always runs
-// the LATEST view's function for that slot.
 
 function buttonNode(doc, b, acts, extra = '') {
   const n = el(doc, 'button', `act port-btn${b.primary ? ' primary' : ''}${b.on ? ' on' : ''}${extra}`);
@@ -126,7 +74,6 @@ function blockNode(doc, b, acts, canvases) {
     }
     case 'heading': return el(doc, 'h3', 'port-heading', b.text);
     case 'text': {
-      // AUDIT GUILD-WORDS II F-1: `scroll` - rows that may run long scroll in their own well, so the actions below stay in view
       const n = el(doc, 'div', `port-text${b.center ? ' center' : ''}${b.scroll ? ' scroll' : ''}`);
       for (const r of b.rows) n.append(el(doc, 'p', null, typeof r === 'string' ? r : (r?.text ?? '')));
       return n;
@@ -154,7 +101,7 @@ function blockNode(doc, b, acts, canvases) {
       const grid = el(doc, 'div', `port-tiles${b.list ? ' list' : ''} port-scroll`);
       grid.dataset.scrollKey = b.key ?? b.title ?? 'tiles';
       if (b.maxHeight) grid.style.maxHeight = `${b.maxHeight}px`;
-      if (!b.items.length) grid.append(el(doc, 'p', 'port-empty', b.empty ?? 'Nothing here.'));
+      if (!b.items.length) grid.append(el(doc, 'p', 'port-empty', b.empty ?? t('port.empty.nothing', 'Nothing here.')));
       for (const t of b.items) grid.append(tileNode(doc, { ...t, showLabel: b.list || t.showLabel }, acts));
       n.append(grid);
       return n;
@@ -165,7 +112,7 @@ function blockNode(doc, b, acts, canvases) {
       const list = el(doc, 'div', 'port-rows port-scroll');
       list.dataset.scrollKey = b.key ?? b.title ?? 'rows';
       if (b.maxHeight) list.style.maxHeight = `${b.maxHeight}px`;
-      if (!b.items.length) list.append(el(doc, 'p', 'port-empty', b.empty ?? 'Nothing here.'));
+      if (!b.items.length) list.append(el(doc, 'p', 'port-empty', b.empty ?? t('port.empty.nothing', 'Nothing here.')));
       for (const r of b.items) {
         const row = el(doc, r.act && !r.disabled ? 'button' : 'div', `port-row${r.on ? ' on' : ''}${r.muted ? ' muted' : ''}`);
         if (row.tagName === 'BUTTON') { row.type = 'button'; row.tabIndex = -1; row.dataset.a = String(acts.push(r.act) - 1); }
@@ -185,8 +132,6 @@ function blockNode(doc, b, acts, canvases) {
       const n = el(doc, 'div', `port-fieldrow${b.active ? ' active' : ''}`);
       if (b.label) n.append(el(doc, 'span', 'port-fieldlabel', b.label));
       const f = el(doc, 'span', 'port-field');
-      // RPT1026-MISC TOUCH-FIELD: a field the window is typing into is a press that raises a phone's keyboard - the host's
-      // click below asks the touch layer (a number pad for an amount); a mouse's keys go on reaching the window as ever
       if (b.active) f.dataset.entry = b.numeric ? 'numeric' : 'text';
       f.append(el(doc, 'span', 'port-fieldvalue', b.value || (b.active ? '' : (b.placeholder ?? ''))));
       if (b.active) f.append(el(doc, 'span', 'port-caret', '_'));
@@ -198,8 +143,6 @@ function blockNode(doc, b, acts, canvases) {
       const n = el(doc, 'div', `port-spin${b.disabled ? ' off' : ''}`);
       n.append(el(doc, 'span', 'port-spinlabel', b.label));
       n.append(buttonNode(doc, { label: '\u2212', act: b.down, disabled: b.disabled }, acts, ' port-spinbtn'));
-      // HOLD-STEP: a spinner whose view can take a typed value wears a field; the act order is down, set, up
-      // (collectActs walks it the same way)
       if (b.set && !b.disabled) n.append(spinField(doc, b, acts));
       else n.append(el(doc, 'span', 'port-spinvalue', b.disabled ? '-' : String(b.value)));
       n.append(buttonNode(doc, { label: '+', act: b.up, disabled: b.disabled }, acts, ' port-spinbtn'));
@@ -260,9 +203,6 @@ function blockNode(doc, b, acts, canvases) {
   }
 }
 
-/** HOLD-STEP: a spinner's value as a field - typed, and committed on Enter or on leaving it (the host's `change`);
- *  Escape, or anything not a number, puts the value back. The field is a text box with the numeric keypad: a
- *  `type=number` would hand the wheel and its own arrows a second way to step. */
 function spinField(doc, b, acts) {
   const f = el(doc, 'input', 'port-spinvalue port-spinfield');
   f.type = 'text';
@@ -276,27 +216,16 @@ function spinField(doc, b, acts) {
   return f;
 }
 
-/** The part of a view that decides its DOM (functions dropped, canvases
- *  are live and never part of it). */
 const viewSig = (view) => JSON.stringify(view, (k, v) => (typeof v === 'function' ? undefined : v));
 
-/**
- * Wrap `win` so it wears the enhanced skin. `spec.view(win)` returns
- * the view model; `spec.kind` names the port for its CSS hooks.
- */
 export function portWindow(win, spec, doc = globalThis.document) {
   let host = null, winEl = null, body = null, sig = '', acts = [], canvases = [], watchdog = null;
   const scrolls = new Map();
-  // HOLD-STEP: the held spinner button - its PLACE among the window's spinner buttons (every step rebuilds the DOM
-  // under the finger, so the node is not kept; each repeat finds the button at that place and runs the latest view's
-  // act for it, and a window whose spinners are gone - the editor shut mid-hold - ends the hold rather than pressing
-  // whatever stands at that index now), how many repeats it has made, and its timer
   let hold = null;
   let swallowClick = false;
   const stopHold = () => {
     if (!hold) return;
     clearTimeout(hold.timer);
-    // a hold that repeated has stepped for the press: the click its release makes is swallowed, once
     if (hold.n > 0) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 0); }
     hold = null;
   };
@@ -305,9 +234,6 @@ export function portWindow(win, spec, doc = globalThis.document) {
     const h = { pos, n: 0, timer: null };
     const tick = () => {
       if (hold !== h || !host) return;
-      // AUDIT 27h H1: THE LIVE VIEW, read at the repeat - not the last one drawn. The acts click the classic window at
-      // fixed points, so a repeat that fired after the window moved on and before the next draw (Escape shutting the
-      // editor mid-hold, under a 30 fps cap) clicked whatever stood there now: the main window's Buy spell.
       let view = null;
       try { view = win.done ? null : spec.view(proxy); } catch { view = null; }
       if (!view) { stopHold(); return; }
@@ -324,9 +250,6 @@ export function portWindow(win, spec, doc = globalThis.document) {
     hold = h;
   };
   const onRelease = () => stopHold();
-  // AUDIT 27h H7: a typed value not yet committed goes in BEFORE a button's act. A press keeps the focus where it was
-  // (its pointerdown is cancelled), so Done shut the editor with the value still in the field, and the commit that
-  // came with the field's removal found an editor gone (H1's guard) - the typed value was lost
   const commitTyped = () => {
     const f = doc.activeElement;
     if (f && host?.contains?.(f) && f.matches?.('input[data-s]')) f.blur();
@@ -335,12 +258,12 @@ export function portWindow(win, spec, doc = globalThis.document) {
   const unmount = () => {
     disarmDraw(watchdog);
     watchdog = null;
-    stopHold();   // HOLD-STEP: a window taken down mid-hold stops stepping
+    stopHold();
     doc.removeEventListener?.('pointerup', onRelease, true);
     doc.removeEventListener?.('pointercancel', onRelease, true);
     globalThis.removeEventListener?.('blur', onRelease);
     if (!host) return;
-    try { host.remove(); } catch { /* gone */ }
+    try { host.remove(); } catch { }
     host = null; winEl = null; body = null; sig = ''; acts = []; canvases = [];
   };
 
@@ -355,25 +278,19 @@ export function portWindow(win, spec, doc = globalThis.document) {
     winEl.append(body);
     shell.append(winEl);
     host.append(shell);
-    // one listener for every press: the index is the latest view's act
     host.addEventListener('pointerdown', (e) => {
       if (e.target.closest?.('button')) e.preventDefault();
       e.stopPropagation();
-      // HOLD-STEP: a spinner's button held repeats its press; the release is heard anywhere (the button is rebuilt)
       const spin = e.target.closest?.('.port-spinbtn[data-a]');
       if (spin && !spin.disabled && (e.button ?? 0) === 0) {
         startHold([...body.querySelectorAll('.port-spinbtn')].indexOf(spin));
-        // AUDIT 27h H6: ...and on the pressed node itself - the Plus pad's release falls back to the node its press went
-        // down on (gamepadInput.js, a cursor over no element), which the first repeat rebuilt away, and an event on a
-        // detached node never reaches the document: the hold stepped on to the limit
         spin.addEventListener('pointerup', onRelease, { once: true });
         spin.addEventListener('pointercancel', onRelease, { once: true });
       }
     });
     doc.addEventListener?.('pointerup', onRelease, true);
     doc.addEventListener?.('pointercancel', onRelease, true);
-    globalThis.addEventListener?.('blur', onRelease);   // the window lost mid-hold: no release will come
-    // HOLD-STEP: a typed value, committed - Enter or leaving the field (the browser's change); not a number, it goes back
+    globalThis.addEventListener?.('blur', onRelease);
     host.addEventListener('change', (e) => {
       const f = e.target.closest?.('input[data-s]');
       if (!f) return;
@@ -381,26 +298,23 @@ export function portWindow(win, spec, doc = globalThis.document) {
       const fn = acts[Number(f.dataset.s)];
       if (v == null || typeof fn !== 'function') { f.value = f.defaultValue; return; }
       fn(v);
-      sig = '';   // AUDIT 27h H3: repainted from the model - a value clamped to the one already set changes no view, and "999" stood in the field
+      sig = '';
     });
     host.addEventListener('keydown', (e) => {
       const f = e.target.closest?.('input[data-s]');
       if (!f) return;
-      e.stopPropagation();   // the field's keys are the field's
-      swallowBrowserKey(e);   // AUDIT 27h H2: ...but F5, F6 and F11 are still not the browser's - the hosts' swallow never heard them here, and F5 reloaded the page (chatPanel.js's own guard)
+      e.stopPropagation();
+      swallowBrowserKey(e);
       if (e.key === 'Enter') { e.preventDefault(); f.blur(); }
       else if (e.key === 'Escape') { e.preventDefault(); f.value = f.defaultValue; f.blur(); }
     });
     host.addEventListener('click', (e) => {
-      if (swallowClick) { swallowClick = false; e.stopPropagation(); return; }   // HOLD-STEP: the release of a hold that stepped
+      if (swallowClick) { swallowClick = false; e.stopPropagation(); return; }
       const typed = e.target.closest?.('.port-field[data-entry]');
-      if (typed && openTouchEntry({ numeric: typed.dataset.entry === 'numeric' })) { e.stopPropagation(); return; }   // RPT1026-MISC TOUCH-FIELD
+      if (typed && openTouchEntry({ numeric: typed.dataset.entry === 'numeric' })) { e.stopPropagation(); return; }
       const b = e.target.closest?.('[data-a]');
       e.stopPropagation();
-      if (b && !b.disabled) commitTyped();   // AUDIT 27h H7: at the click, not the press - a commit at the press rebuilt the buttons before the release, and the click never came
-      // DROPS-AUDIT F6: a click-anywhere notice the classic window holds (a box with no buttons) takes the first
-      // click, as the classic click does - dismissed there, and nothing under it acts. SPELLSHOP-SAID: the notice is
-      // the PANEL the window raised (noticeFrame, ENH-NOTICE2) - not a `box` field only some windows keep
+      if (b && !b.disabled) commitTyped();
       if (noticeShown(win)) { win.click?.(-1, -1); return; }
       if (!b || b.disabled) return;
       const fn = acts[Number(b.dataset.a)];
@@ -412,9 +326,6 @@ export function portWindow(win, spec, doc = globalThis.document) {
 
   const render = (view) => {
     for (const s of body.querySelectorAll('[data-scroll-key]')) scrolls.set(s.dataset.scrollKey, s.scrollTop);
-    // AUDIT 27h H4: the typed field that has the focus keeps it through the rebuild - by its place (the labels repeat
-    // across groups), with any text not yet committed and its selection. A Tab into the next field, whose commit
-    // changed the view, dropped the focus to the page, and the keys typed next went to the classic editor.
     const fieldsOf = () => [...body.querySelectorAll('input[data-s]')];
     const had = doc.activeElement;
     const fi = had ? fieldsOf().indexOf(had) : -1;
@@ -429,7 +340,7 @@ export function portWindow(win, spec, doc = globalThis.document) {
     if (view.sub) titles.append(el(doc, 'span', 'port-sub', view.sub));
     head.append(titles);
     const main = el(doc, 'div', 'port-body');
-    main.dataset.scrollKey = `body:${view.title ?? ''}`;   // AUDIT 27h H5: the body keeps its place too - each step's rebuild put a phone's scrolled editor back at the top, the held spinner out from under the finger
+    main.dataset.scrollKey = `body:${view.title ?? ''}`;
     for (const b of view.blocks ?? []) { const n = b && blockNode(doc, b, acts, canvases); if (n) main.append(n); }
     body.append(head, main);
     if (view.foot?.length) {
@@ -445,11 +356,10 @@ export function portWindow(win, spec, doc = globalThis.document) {
     if (nf) {
       if (kept.dirty) nf.value = kept.value;
       nf.focus?.({ preventScroll: true });
-      try { nf.setSelectionRange?.(kept.a, kept.b); } catch { /* a field that takes no selection */ }
+      try { nf.setSelectionRange?.(kept.a, kept.b); } catch { }
     }
   };
 
-  /** The acts of the latest view, in the order render() numbered them. */
   const collectActs = (view) => {
     const out = [];
     const walk = (b) => {
@@ -459,7 +369,7 @@ export function portWindow(win, spec, doc = globalThis.document) {
         case 'tiles': for (const t of b.items) if (t.act && !t.disabled) out.push(t.act); return;
         case 'rows': for (const r of b.items) if (r.act && !r.disabled) out.push(r.act); return;
         case 'field': if (b.button?.act && !b.button.disabled) out.push(b.button.act); return;
-        case 'spinner': if (!b.disabled) { if (b.down) out.push(b.down); if (b.set) out.push(b.set); if (b.up) out.push(b.up); } return;   // HOLD-STEP: render's order
+        case 'spinner': if (!b.disabled) { if (b.down) out.push(b.down); if (b.set) out.push(b.set); if (b.up) out.push(b.up); } return;
         case 'iconGrid': for (const it of b.items) out.push(it.act); return;
         case 'group': for (const c of b.blocks) walk(c); return;
         case 'cols': for (const col of b.cols) for (const c of col) walk(c); return;
@@ -480,13 +390,11 @@ export function portWindow(win, spec, doc = globalThis.document) {
     if (!host) mount();
     const s = viewSig(view);
     if (s !== sig) { sig = s; render(view); } else acts = collectActs(view);
-    for (const c of canvases) { try { c.paint?.(c.cv); } catch { /* a live picture never takes the window down */ } }
+    for (const c of canvases) { try { c.paint?.(c.cv); } catch { } }
     disarmDraw(watchdog);
-    watchdog = armDrawWatchdog(PORT_WATCHDOG_MS, unmount);   // DISC29-D: a frame undrawn, not a slow one
+    watchdog = armDrawWatchdog(PORT_WATCHDOG_MS, unmount);
   };
 
-  // DROPS-AUDIT F11: a wrapped window paints nothing of its own - the purchase window's 3D preview goes to the canvas
-  // through a host door, past the quiet renderer, and showed beside the DOM window; it reads this and stands down
   win.inPort = true;
   const proxy = new Proxy(win, {
     get(t, k, r) {

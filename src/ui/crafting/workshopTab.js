@@ -27,15 +27,14 @@ export function resetCraftTab(at = null) {
 const h = (tag, cls, text = null) => { const e = globalThis.document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (word, run, on = false) => { const b = h('button', `act${on ? ' on' : ''}`, word); b.type = 'button'; b.setAttribute('aria-pressed',String(on)); b.onclick = run; b.disabled = craftWorkshopBusy(); return b; };
 
-/** Same pause-tab entry, one workspace; no extra modal or second pause window. */
 export function drawCraftTab(body, kit) {
   ensureGrowthStyle(); ensureWorkshopStyle();
   scene?.stop(); itemWindow?.unmount(); itemWindow = null;
   const p = profProvider(); if (!p) return;
-  const root = h('section','wk'); root.setAttribute('aria-label', 'Crafting workshop');
+  const root = h('section','wk'); root.setAttribute('aria-label', t('workshop.ariaRoot', 'Crafting workshop'));
   const header = h('header','wk-header'), words = h('div',null);
   words.append(h('div','wk-eyebrow',t('workshop.journal','Crafting journal')),h('h2',null,t('workshop.title','Your workshop')));
-  const nav = h('nav','wk-pages'); nav.setAttribute('aria-label','Crafting pages');
+  const nav = h('nav','wk-pages'); nav.setAttribute('aria-label',t('workshop.ariaPages','Crafting pages'));
   for (const [id,label] of CRAFT_TAB_SECTIONS) { const b=button(label(),()=>{sec=id;kit.render();},sec===id);b.dataset.workshopPage=id;b.setAttribute('aria-pressed',String(sec===id));nav.append(b); }
   const available = stationsHere();
   header.append(words,nav,h('span','wk-location',available.size ? [...available].map((s)=>WORKSHOP_STATIONS[workshopStationOf(s)]).join(' · ') : t('workshop.planning','Planning: visit a station to craft')));
@@ -49,7 +48,7 @@ export function drawCraftTab(body, kit) {
 
 function drawMake(root,p,rerender,kit,available) {
   const layout=h('div','wk-layout'), rail=h('aside','wk-crafts'), workspace=h('main','wk-workspace');
-  rail.setAttribute('aria-label','Crafting professions');
+  rail.setAttribute('aria-label',t('workshop.ariaProfs','Crafting professions'));
   const selected=workshopCraftOf(station);
   for(const craft of WORKSHOP_CRAFTS){
     const rank=p.book.track?.(craft.track)?.rank ?? 0;
@@ -70,7 +69,7 @@ function drawMake(root,p,rerender,kit,available) {
   const content=h('div','wk-content'); workspace.append(bar,content);layout.append(rail,workspace);root.append(layout);
   if(station==='enchant'&&operation==='gear'){
     const deps=p.reforgeKit?.();
-    if(!deps) content.append(h('p','px-note','Stand at an enchanting station to reforge, imbue, salvage, imprint, scry or work with sockets.'));
+    if(!deps) content.append(h('p','px-note',t('workshop.needEnchant','Stand at an enchanting station to reforge, imbue, salvage, imprint, scry or work with sockets.')));
     else {
       itemWindow=mountReforgeWindow(content,{...deps,embedded:true});
       const controller=itemWindow;
@@ -78,7 +77,7 @@ function drawMake(root,p,rerender,kit,available) {
     }
   } else if(station==='enchant'||operation==='traditional'){
     content.classList.add('wk-legacy');drawWorkshopStation(content,rerender,kit,station,operation);
-    if(!content.children.length)content.append(h('p','px-note','Stand at the matching station to use this service.'));
+    if(!content.children.length)content.append(h('p','px-note',t('workshop.needStation','Stand at the matching station to use this service.')));
     dress(content);
   } else if(station==='fire'||station==='alchemy'){
     selectProvisioningKind(station==='fire'?'pot':'cauldron');
@@ -102,14 +101,14 @@ function layoutBench(content,station,available){
   if(!body){content.classList.add('wk-legacy');return;}
   addScene(content,body,station,available);
   const sum=body.querySelector('.cw-ws-sum');
-  if(sum){const info=[...sum.children].filter(e=>!e.classList.contains('cw-actions')&&!e.classList.contains('cw-word'));if(info.length){const details=h('details','wk-quality');details.append(h('summary',null,'Potential, quality odds & experience'),...info);sum.prepend(details);}}
+  if(sum){const info=[...sum.children].filter(e=>!e.classList.contains('cw-actions')&&!e.classList.contains('cw-word'));if(info.length){const details=h('details','wk-quality');details.append(h('summary',null,t('workshop.qualitySummary','Potential, quality odds & experience')),...info);sum.prepend(details);}}
   const act=body.querySelector('.cw-act');
   if(act){const work=h('div','wk-work-controls');work.append(act);body.append(work);body.classList.add('wk-working');content.classList.add('wk-working');}
 }
 function layoutProvisioning(content,station,available){
   dress(content);const body=content.querySelector('.pv-body');if(!body)return;addScene(content,body,station,available);
   const book=body.querySelector('.pv-book'), mid=body.querySelector('.pv-mid');
-  if(book&&mid){const detail=h('details','wk-recipe-book');detail.append(h('summary',null,'Recipe book & traditional recipes'),book);mid.prepend(detail);}
-  if(mid){const pantry=[...mid.children].filter((el)=>el.classList.contains('pv-chips')||el.tagName==='SMALL');if(pantry.length){const more=h('details','wk-pantry');more.append(h('summary',null,'Prepare ingredients & buy pantry supplies'),...pantry);mid.append(more);}}
+  if(book&&mid){const detail=h('details','wk-recipe-book');detail.append(h('summary',null,t('workshop.recipeSummary','Recipe book & traditional recipes')),book);mid.prepend(detail);}
+  if(mid){const pantry=[...mid.children].filter((el)=>el.classList.contains('pv-chips')||el.tagName==='SMALL');if(pantry.length){const more=h('details','wk-pantry');more.append(h('summary',null,t('workshop.pantrySummary','Prepare ingredients & buy pantry supplies')),...pantry);mid.append(more);}}
   const act=content.querySelector('.pv-sim');if(act){body.querySelector('.wk-scene').after(act);body.classList.add('wk-simmering');}
 }

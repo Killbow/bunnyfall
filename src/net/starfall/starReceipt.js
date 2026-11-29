@@ -1,31 +1,11 @@
 // @ts-check
-// STAR1 (2026-10-20): A STAR'S RECEIPT - the relay's signature on a fallen star held, the raid's and the serpent's twin
-// (net/raid/raidReceipt.js, net/serpent/serpentReceipt.js). Design: bible/11-Multiplayer/Starfall.md section 6.
-//
-//     j1.<base64url({ sf, s, c, l, i, e })>.<base64url(64-byte Ed25519 signature)>
-//         sf [the night, the star] (net/starfall/starfallLaw.js starTimes)   s the account (the identity sub)
-//         c the spoils' seed (32 bits, the relay's CSPRNG)   l the level its last word said at the star
-//         i issued, epoch seconds   e expires (i + STAR_RECEIPT_TTL_S)
-//
-// ONE KEY, MANY THINGS, NEVER CONFUSED. The relay's one secret (GATE_SIGNING_KEY) signs this as it signs a gate's kill, a
-// raid's cleanse and a serpent's kill, and the version is INSIDE the signed bytes: `j1` is refused by every other
-// verifier before a byte of its body is read, and theirs by this one. The claim shapes are disjoint besides: only this
-// one carries `sf`, and it admits its six fields and no other - so every field another shape is known by (an identity's
-// `n`, `k` and `t`, an order's `o`, a gate's and a serpent's `d`, a raid's `w` and `y`, a serpent's `b` and `h`, a gate's
-// `r` and `x`) is refused outright.
-//
-// UNSIGNED IS A REAL ANSWER, as theirs is: a relay with no key still keeps the star - the receipt goes out `j1.<body>.`,
-// the client rolls its spoils off the seed, and the account service declines it.
-//
-// PURE, and all three ends import it. Not a DFU member. Ledger A (STARFALL).
+// Receipt wire shape: j1.<base64url claims JSON>.<base64url Ed25519 signature>, signed over `j1.<body>`.
+// An empty signature means the relay had no key; the client still rolls spoils and the service declines it.
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from '../identityToken.js';
 import { starOk, STAR_LEVEL_MAX } from './starfallLaw.js';
 
-/** The only version this file reads or writes. */
 export const STAR_RECEIPT_V = 'j1';
-/** How long a receipt may be carried to the account service: a week, the gate's own. */
 export const STAR_RECEIPT_TTL_S = 7 * 24 * 3600;
-/** The bound on a receipt's length on the wire. */
 export const STAR_RECEIPT_MAX = 400;
 /** A star receipt's claims, and no other field. */
 export const STAR_RECEIPT_FIELDS = Object.freeze(['sf', 's', 'c', 'l', 'i', 'e']);
@@ -33,11 +13,7 @@ export const STAR_RECEIPT_FIELDS = Object.freeze(['sf', 's', 'c', 'l', 'i', 'e']
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-/**
- * Everything a well-formed star receipt's claims must be, before any signature is considered. Another signed shape's
- * fields are refused outright.
- * @param {any} c
- */
+/** @param {any} c */
 export function starReceiptValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   for (const f of Object.keys(c)) if (!STAR_RECEIPT_FIELDS.includes(f)) return false;
@@ -51,9 +27,8 @@ export function starReceiptValid(c) {
 }
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`j1.<body>.`) - the seed still rides it.
  * @param {{n: number, k: number, s: string, c: number, l: number}} what
- * @param {CryptoKey|null} privateKey an Ed25519 private key (net/gate/gateReceipt.js importReceiptKey), or null for none
+ * @param {CryptoKey|null} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
@@ -67,11 +42,7 @@ export async function mintStarReceipt({ n, k, s, c, l }, privateKey, { subtle, n
   return `${STAR_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/**
- * READ - the client's half: the claims of a receipt the relay handed this socket, signed or not, never a verdict on it.
- * Null for anything that is not a well-formed star receipt. `n`/`k` lifted out of `sf` for the reader.
- * @param {unknown} r
- */
+/** @param {unknown} r */
 export function readStarReceipt(r) {
   if (typeof r !== 'string' || r.length > STAR_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -84,10 +55,8 @@ export function readStarReceipt(r) {
 }
 
 /**
- * VERIFY - the account service's half. `{ ok: true, claims }` or `{ ok: false, why }`, never a throw and never a
- * repair: the gate's verifier, rung for rung (the version first, the signature before the content).
  * @param {unknown} r
- * @param {CryptoKey} publicKey the relay's Ed25519 public half
+ * @param {CryptoKey} publicKey
  * @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
  * @returns {Promise<{ok: true, claims: any} | {ok: false, why: string}>}
  */

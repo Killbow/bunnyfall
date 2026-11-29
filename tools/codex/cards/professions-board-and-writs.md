@@ -16,6 +16,10 @@ files:
   - server-account/src/board.js
   - server-account/src/writs.js
   - server-account/src/craftWrits.js
+  - src/ui/marketTab.js
+  - src/net/profBook.js
+  - src/trade/marketWorld.js
+  - src/net/townSeatLaw.js
 routes:
   - /v1/board/read
   - /v1/board/pin
@@ -57,9 +61,22 @@ invariants:
   - "`courtWritCount` seeds `6 * max(1, ceil(active / 100))` regional writs per UTC day, and `COURT_WRITS_PER_DAY` caps fills at 3 per account."
   - "`GUILD_WRITS_MAX` caps open guild writs at 20 per guild; `COMMISSIONS_MAX` allows 5 open commissions per poster and `COMMISSIONS_FOR_MAX` allows 20 per named crafter."
   - "Crafting writs (`CRAFT_WRIT_SLOTS = 3` per day) pay `CRAFT_PAY_PCT = 150` with a 20-Mark floor and a `CRAFT_WRIT_PAY_MAX = 200` ceiling."
+  - "marketAtOpen records whether the Market was open when the window opened, so the Market tab stays available for that opening and shows its shut message when pressed."
+  - "Work reload clears the book's writ cache, then forces loadWrits, which numbers each request and drops any answer that is not the newest, so a read begun before an act never paints."
+  - "`SEAT_WEEK_ZERO_S` in `src/net/writLaw.js` must equal `SEAT_WEEK0_MS` in `src/net/townSeatLaw.js`, in seconds."
 traps:
   - "`board_notes` and `writs` were rebuilt in `0034_writs.sql` and `0099_npc_halls.sql`, superseding the initial `0026` and `0027` table definitions."
   - "`NOTES_PINNED_MAX` limits pins to 10 per hour, while `BOARD_OPS_MAX` caps all board actions at 60 per hour."
+  - "`render` coalesces a paint requested during `paint` into `paintAgain`, because emptying the window blurs a focused list whose handler repaints, and a nested `replaceChildren` throws."
+  - "`render` waits while a pointer press is held, up to two seconds, then repaints from a timer after the click, because a paint between pointer down and up removes the pressed node."
+  - "In the notice window back handler, a Work tab with an open form closes it and redraws; otherwise back exits the window from a tab or the board, and returns to the board from other views."
+  - "The window keydown handler ignores keys in text fields except Escape, so typing in a field never triggers window shortcuts but Escape still closes."
+  - "The tab strip scrolls the chosen tab into view in a microtask, after the tabs node is attached to the window, so the scroll acts on a mounted node."
+  - "deliverCraft marks the writ card filled and clears busy before the list rereads, so the filled card no longer offers Deliver during the reread."
+  - "takeWrit calls onTaken before checking whether the board is still open, so balance and Renown refresh even if it closed mid-request; sayLate then posts the returned line to chat."
+  - "A redraw captures the focused field's data-focus key, caret, and body scroll before the window empties, and restores them after drawing; scroll returns only if the tab and view are unchanged."
+  - "The caret read and restore are wrapped in try because some inputs, such as number fields, have no selection range."
+  - "A redraw is skipped while a window field marked data-composing, such as the Work sift input in src/ui/workSift.js, is composing, and runs on compositionend or blur."
 tags:
   - notice-board
   - writs

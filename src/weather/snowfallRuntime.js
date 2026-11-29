@@ -1,27 +1,6 @@
-// SNOWFALL1 (2026-10-08): THE SNOW, STOOD ROUND THE PLAYER - DynamicSnowController, MidDetailSnowRing, StreamedSnow-
-// BlanketPrototype, FarTrackMask, SnowContextData and BlanketSurfaceSamples, ported off the assembly over the law in
-// systems/snowfall.js. GL-free: it keeps the meshes and the masks as arrays and says what changed; render/snowfall-
-// Surface.js uploads and draws them, and scenes/snowfallHost.js hands it the frame and the world.
-//
-// THE TIERS, as the mod stands them:
-//   - THE LOCAL WINDOW: a grid of MeshResolution (161) vertices a side over (SnowRadius + 12) x 2 metres (88 m)
-//     round the player, snapped to its own lattice, recentred off-screen (progressively, a budget of terrain samples a
-//     frame) when the player is RecenterDistance (6 m) from its centre; its masks - the tracks (MaskResolution 256 a
-//     side), the ground's static snow and the context - scroll with it. It draws only while the middle ring is not
-//     ready round the player.
-//   - THE MIDDLE RING: 257 vertices a side over 320 m, rebuilt round the player (snapped to 10 m) when the player is
-//     20 m from its centre, its tracks a 641-pixel history at 0.5 m; it draws to 128 m and morphs toward the blanket's
-//     surface over its outer band.
-//   - THE BLANKET: 65 x 65 vertices over every loaded terrain tile, its context sampled at its vertices and its
-//     coverage a tile's, with a hole round the nearer tier; the far track mask (641 pixels at 1 m, 320 m round) darkens
-//     the tracks on it.
-// THE TRACKS: the player's every StampSpacing (0.25 m) while grounded, out of water and off a levitation; every
-// grounded foe's and every townsperson's within 320 m every 0.1 s; a body's hollow where a foe fell outdoors. Pressed
-// into the persistent field (the save's) and the three masks; refilled by the game hours (12, 1.5 in a snowfall).
-//
-// The world it reads is the host's (`world`): the loaded terrain tiles (their TileMap, the drawn ground's height and
-// normal, the winter archive, their Basic Roads classification), the locations round a point and the scene's global
-// metres - see `SnowWorld` below.
+// Snow tiers around the player (local window, middle ring, blanket, far track mask), ported from the snow mod over
+// the rules in snowfall.js. GL-free: it keeps meshes and masks as arrays and reports what changed;
+// src/render/snowfallSurface.js uploads and draws them, and snowfallHost.js hands it the frame and the world.
 
 import {
   SnowpackState, resolveSnowDepth, encodeStaticSnow, staticSnowMultiplier, snapToGrid, fullSnowMask, rasterizeTrack,
@@ -34,66 +13,54 @@ import { getWorldClimateSettings, CLIMATE_BASE_TYPES } from '../formats/mapsFile
 
 const f32 = Math.fround;
 
-// ---- the constants the assembly carries ---------------------------------------------------------------------------
 export const SNOW_SURFACE_OFFSET = f32(0.008);
-export const SNOW_GUARD_BAND = 12;   // LocalGuardBand: the window's grid reaches 12 m past the snow radius
+export const SNOW_GUARD_BAND = 12;
 const TERRAIN_RETRY_SECONDS = 0.25;
 const REFILL_INTERVAL_SECONDS = 0.5;
 const MAX_STATIC_MASK = 192;
 const RECENTER_SAMPLES = 1024, FULL_REBUILD_SAMPLES = 3072, CATCH_UP_SAMPLES = 4096;
-/** THE PORT'S PACE (Port-Ledger A, SNOWFALL1): the progressive builds - the window's recentre, the ring's, a blanket
- *  tile's - stop for the frame once the frame's snow has spent this many milliseconds, under the mod's own sample
- *  budgets (never faster than the mod, slower where JavaScript is): the mod's per-frame counts cost a C# frame a
- *  millisecond or two and a JavaScript one up to ten, and a build a frame late is a frame the old tier still stands. */
 export const SNOW_FRAME_BUDGET_MS = 2;
-const BUDGET_CHECK = 127;   // the clock asked every 128 samples
+const BUDGET_CHECK = 127;
 const clockMs = () => globalThis.performance?.now?.() ?? Date.now();
 const RETARGET_DELAY_SECONDS = 0.05;
 const MAX_PENDING_TRACKS = 256;
 const HARD_BOUNDARY_CONTACT_WIDTH = 3;
 const NPC_SAMPLE_INTERVAL_SECONDS = 0.1;
 const MAX_NPC_SEGMENT = 4;
-const MAX_NPC_TRACK_DISTANCE_SQ = 102400;   // 320 m
-/** MidDetailSnowRing. */
+const MAX_NPC_TRACK_DISTANCE_SQ = 102400;
 export const MID = Object.freeze({ radius: 160, visible: 128, overlap: 24, mesh: 257, staticRes: 321, samples: 4096, catchUp: 8192, recenter: 20, snap: 10, history: 641, pendingMax: 512, historyUpload: 0.1, clipStart: 104 });
-/** StreamedSnowBlanketPrototype. */
 export const BLANKET = Object.freeze({ mesh: 65, staticRes: 128, samplesPerFrame: 1024, pruneSeconds: 5 });
-/** FarTrackMask. */
 export const FAR = Object.freeze({ res: 641, radius: 320, recenter: 48, snap: 16 });
 
 /**
- * @typedef {object} SnowTerrain - one loaded terrain tile (a map pixel's ground) as the snow reads it
+ * @typedef {object} SnowTerrain
  * @property {number} mapX
  * @property {number} mapY
- * @property {number} size - metres a side (819.2)
- * @property {Uint8Array} tileMap - DaggerfallTerrain.TileMap's bytes (record << 2 | turn), 128 x 128, row 0 south
- * @property {number} winterArchive - SnowCoverageData.GetWinterArchive
- * @property {(out: number[]) => number[]} origin - the tile's scene origin [x, y, z] now (its south-west corner)
- * @property {(lx: number, lz: number) => number} height - the drawn ground's y in the tile's frame
- * @property {(lx: number, lz: number, out: number[]) => number[]} normal - the ground's unit normal there
- * @property {(lx: number, lz: number) => boolean} [bare] - a place the port stands no snow whatever its tile (the carved sea)
- * @property {any} roads - its BasicRoadsTerrain (systems/snowfall.js) or null
- * @property {any} [stamp] - changes when the tile's ground is rebuilt (DaggerfallTerrain.OnPromoteTerrainData)
+ * @property {number} size
+ * @property {Uint8Array} tileMap
+ * @property {number} winterArchive
+ * @property {(out: number[]) => number[]} origin
+ * @property {(lx: number, lz: number) => number} height
+ * @property {(lx: number, lz: number, out: number[]) => number[]} normal
+ * @property {(lx: number, lz: number) => boolean} [bare]
+ * @property {any} roads
+ * @property {any} [stamp]
  */
 /**
  * @typedef {object} SnowWorld
- * @property {(x: number, z: number) => (SnowTerrain|null)} terrainAt - the loaded tile under a scene point
- * @property {(ring: number) => SnowTerrain[]} terrainsNear - the loaded tiles within `ring` pixels of the player's, nearest ring first
- * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => SnowTerrain[]} terrainsIn - the loaded tiles on the map pixels a global box (metres) touches, row by row (SnowContextData.Prepare's scan: StreamingWorld.GetTerrainFromPixel on each)
- * @property {(x: number, z: number) => number[]} toGlobal - a scene point in global metres (WorldX / SceneMapRatio)
- * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => {minX:number,minZ:number,maxX:number,maxZ:number}[]} settlements - the vanilla locations' rectangles (global metres) on the map pixels the box touches
- * @property {(gx: number, gz: number, radius: number) => any[]} [footprints] - Location Loader's authored footprints near a global point
- * @property {number} [terrainDistance] - StreamingWorld.TerrainDistance
+ * @property {(x: number, z: number) => (SnowTerrain|null)} terrainAt
+ * @property {(ring: number) => SnowTerrain[]} terrainsNear
+ * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => SnowTerrain[]} terrainsIn
+ * @property {(x: number, z: number) => number[]} toGlobal
+ * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => {minX:number,minZ:number,maxX:number,maxZ:number}[]} settlements
+ * @property {(gx: number, gz: number, radius: number) => any[]} [footprints]
+ * @property {number} [terrainDistance]
  */
 
 const v3 = () => [0, 0, 0];
-/** Vector2.Distance, in float. */
 const distanceF = (ax, ay, bx, by) => { const dx = f32(ax - bx), dy = f32(ay - by); return f32(Math.sqrt(f32(f32(dx * dx) + f32(dy * dy)))); };
-const steepnessOf = (n) => Math.acos(Math.max(-1, Math.min(1, n[1]))) * (180 / Math.PI);   // TerrainData.GetSteepness: the normal's angle to up
+const steepnessOf = (n) => Math.acos(Math.max(-1, Math.min(1, n[1]))) * (180 / Math.PI);
 
-// ---- SnowContextData's sampling ------------------------------------------------------------------------------------
-/** SnowContextData: the vanilla locations, the authored footprints and the Basic Roads tiles round a centre, and the
- *  four weights a place takes from them (settlement, location cap, path, berm). */
 export class SnowContext {
   /** @param {SnowWorld} world */
   constructor(world, coverage) {
@@ -105,10 +72,9 @@ export class SnowContext {
     this.settings = null;
     this.settlementFeather = 0;
     this.locationFeather = 0;
-    this._tile = { tile: 0, u: 0, v: 0 };   // PathLandCoverage's tileUv (AUDIT ENVIRONS P5)
+    this._tile = { tile: 0, u: 0, v: 0 };
   }
 
-  /** Prepare(sceneCenter, radius, feather, loaderFeather, settings). */
   prepare(cx, cz, radius, feather, loaderFeather, s) {
     this.settlements = []; this.roads = [];
     this.settings = s;
@@ -120,7 +86,7 @@ export class SnowContext {
     const span = Math.ceil((radius + Math.max(feather, reach)) * 40) / 40;
     const minGX = Math.max(0, gx - span), minGZ = Math.max(0, gz - span), maxGX = Math.min(819200, gx + span), maxGZ = Math.min(409600, gz + span);
     if (s?.basicRoadsIntegration) {
-      for (const t of this.world.terrainsIn(minGX, minGZ, maxGX, maxGZ)) {   // AUDIT ENVIRONS S1: the box's own map pixels, wherever the player stands
+      for (const t of this.world.terrainsIn(minGX, minGZ, maxGX, maxGZ)) {
         const roads = t.roads;
         if (!roads || (roads.pathTiles === 0 && roads.roadTiles === 0)) continue;
         const o = t.origin(v3());
@@ -131,8 +97,6 @@ export class SnowContext {
     this.settlements = this.world.settlements(minGX, minGZ, maxGX, maxGZ);
   }
 
-  /** Sample(scenePosition): Color32(settlement, location cap, path, berm) - the point's global place read once for the
-   *  three (AUDIT ENVIRONS P5; SampleSettlement and SampleLocationCap each read it again). */
   sample(x, z, out = new Uint8Array(4), o = 0) {
     let path = 0, berm = 0, settle = 0, cap = 0;
     const s = this.settings;
@@ -153,7 +117,6 @@ export class SnowContext {
     return out;
   }
 
-  /** PathTile(scenePosition, out tileUv): the track tile under a point, and the point's place in it (into `out`). */
   pathTile(x, z, out = { tile: 0, u: 0, v: 0 }) {
     if (!this.roads.length) return null;
     const g = this.world.toGlobal(x, z), gx = g[0], gz = g[1];
@@ -166,24 +129,18 @@ export class SnowContext {
     }
     return null;
   }
-  /** PathLandCoverage: 1 on a track's painted ground. */
   pathLandCoverage(x, z) {
     const p = this.pathTile(x, z, this._tile);
     return p && p.tile !== 0 && pathEdgeDistance(p.tile, p.u, p.v) <= 0 ? 1 : 0;
   }
-  /** The Basic Roads tile of a map pixel among the context's - the first, as PathTile's loop finds it - or null. */
   roadOf(mapX, mapY) {
     for (const r of this.roads) if (r.mapX === mapX && r.mapY === mapY) return r;
     return null;
   }
-  /** PathTile(mapX, mapY, tileX, tileZ). */
   pathTileAt(mapX, mapY, tx, tz) {
     const r = this.roadOf(mapX, mapY);
     return r ? r.data.pathTile(tx, tz) : 0;
   }
-  /** Whether `o` was prepared over the same ground a sample reads: the same Basic Roads tiles at the same places, the
-   *  same settlements' rectangles, under the same settings - and no footprint (Location Loader's are found in a circle
-   *  round the centre, so two centres find different ones). A point either samples answers the same (AUDIT ENVIRONS P3). */
   sameGround(o) {
     if (!o || o.settings !== this.settings || o.settlementFeather !== this.settlementFeather || this.locations.length || o.locations.length) return false;
     if (o.roads.length !== this.roads.length || o.settlements.length !== this.settlements.length) return false;
@@ -209,10 +166,6 @@ export class SnowContext {
   }
 }
 
-// ---- the static snow a terrain sample takes ------------------------------------------------------------------------
-/** TrySampleStaticSnow: the tile's coverage (its mask under its turn; a record off the masks is snow unless it is
- *  record 0), raised to 1 on a track's painted ground, and the depth multiplier the slope leaves - encoded into `out`
- *  at `o`. False where no loaded terrain holds the point. */
 function sampleStaticSnow(world, coverage, context, s, x, z, out, o, t = world.terrainAt(x, z)) {
   if (!t || !t.tileMap || t.tileMap.length < 16384) return false;
   const og = t.origin(_o);
@@ -229,23 +182,17 @@ function sampleStaticSnow(world, coverage, context, s, x, z, out, o, t = world.t
   return true;
 }
 const _o = v3(), _n = v3();
-/** A tier's uniforms (render/renderer.js drawSnow's `u`), filled in place by the runtime's own (AUDIT ENVIRONS P1). */
 export const snowUniforms = () => ({ origin: [0, 0, 0], depths: [0, 0, 0, 0], limits: [0, 0, 0, 0], dynMap: [0, 0, 0, 0], dynTexel: [0, 0, 0, 0], statMap: [0, 0, 0, 0], farMap: null, flags: [0, 0, 0, 0], radius: [0, 0, 0, 0], inner: [0, 0, 0, 0], outer: [0, 0, 0, 0], boundaryFade: 0, darkening: 0 });
 const put4 = (a, x, y, z, w) => { a[0] = x; a[1] = y; a[2] = z; a[3] = w; return a; };
-/** Three or four bytes or floats from one array's row to another's (AUDIT ENVIRONS P5: no view a texel). */
 const copy3 = (a, i, b, j) => { b[j] = a[i]; b[j + 1] = a[i + 1]; b[j + 2] = a[i + 2]; };
 const copy4 = (a, i, b, j) => { b[j] = a[i]; b[j + 1] = a[i + 1]; b[j + 2] = a[i + 2]; b[j + 3] = a[i + 3]; };
-/** The middle ring's blend under a vertex, BlanketSamples.at's answer for one sample at a time (AUDIT ENVIRONS P5). */
 const _quad = { height: 0, normal: [0, 0, 0], contextA: null, contextB: null, contextC: null, blend: [0, 0, 0], offset: 0 };
 
-/** The pixels of a mask a frame changed, for a partial upload (Texture2D.SetPixel before Apply): a rectangle grown by
- *  each pixel written; `full` when the whole mask changed (a scroll, a refill, a projection). */
 export class DirtyRect {
   constructor() { this.full = true; this.x0 = Infinity; this.z0 = Infinity; this.x1 = -1; this.z1 = -1; }
   all() { this.full = true; }
   add(x, z) { if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (z < this.z0) this.z0 = z; if (z > this.z1) this.z1 = z; }
   get any() { return this.full || this.x1 >= 0; }
-  /** What to upload, and the rectangle cleared: null for nothing. */
   take() {
     if (!this.any) return null;
     const out = this.full ? { full: true } : { full: false, x: this.x0, z: this.z0, w: this.x1 - this.x0 + 1, h: this.z1 - this.z0 + 1 };
@@ -254,15 +201,14 @@ export class DirtyRect {
   }
 }
 
-// ---- the runtime ---------------------------------------------------------------------------------------------------
 export class SnowfallRuntime {
   /**
    * @param {object} o
    * @param {SnowWorld} o.world
-   * @param {any} o.coverage - systems/snowfall.js SnowCoverage over the mod's three masks
-   * @param {any} [o.settings] - systems/snowfall.js snowfallSettings()
-   * @param {number} [o.frameBudgetMs] - SNOW_FRAME_BUDGET_MS (Infinity: the mod's sample budgets alone)
-   * @param {() => number} [o.clock] - milliseconds, for the budget
+   * @param {any} o.coverage
+   * @param {any} [o.settings]
+   * @param {number} [o.frameBudgetMs]
+   * @param {() => number} [o.clock]
    */
   constructor({ world, coverage, settings = snowfallSettings(), frameBudgetMs = SNOW_FRAME_BUDGET_MS, clock = clockMs }) {
     this.world = world;
@@ -297,13 +243,10 @@ export class SnowfallRuntime {
     this.blanket = this._newBlanket();
     this.far = this._newFar();
     this.snowpack.resetClock(0);
-    /** what changed since the GL layer last asked (render/snowfallSurface.js) */
     this.dirty = { localMesh: true, localStatic: true, mid: true, blanket: new Set(), depths: true };
-    /** the three track masks' changed pixels */
     this.rects = { local: new DirtyRect(), mid: new DirtyRect(), far: new DirtyRect() };
   }
 
-  // ---- the settings ----
   get gridRadius() { return f32(this.settings.snowRadius + SNOW_GUARD_BAND); }
   get gridDiameter() { return f32(this.gridRadius * 2); }
   get maskTexel() { return f32(this.gridDiameter / (this.settings.maskResolution - 1)); }
@@ -314,10 +257,6 @@ export class SnowfallRuntime {
   get renderedSettlementDepth() { return this.settings.debugSnowDepthOverride > 0 ? this.settings.debugSnowDepthOverride : f32(this.snowpack.settlementDepth); }
   get renderedLocationDepth() { return this.settings.debugSnowDepthOverride > 0 ? this.settings.debugSnowDepthOverride : this.settings.locationLoaderMaximumDepth; }
 
-  /**
-   * DynamicSnowMod.LoadSettings / ApplySettings: the change's rebuilds, as the mod decides them from the keys that
-   * changed.
-   */
   applySettings(next) {
     const prev = this.settings;
     if (!next || next === prev) return;
@@ -342,10 +281,9 @@ export class SnowfallRuntime {
     if (rebuildContext) this.blanket.contextRevision++;
     if (rebuildStatic || reevaluate) this.mid.rebuildPending = true;
     else if (rebuildContext) { this.mid.rebuildPending = true; this.mid.building = false; }
-    this.mid.reuse = null;   // AUDIT ENVIRONS P3: a build going on samples the rest under the new settings (the next one's sameGround refuses a source of the old)
+    this.mid.reuse = null;
   }
 
-  // ---- the local window (DynamicSnowController) ----
   _newLocal() {
     const s = this.settings, res = s.meshResolution, mres = s.maskResolution, sres = this.staticRes;
     const n = res * res;
@@ -378,18 +316,11 @@ export class SnowfallRuntime {
     return L;
   }
 
-  // ---- the frame ----
-  /**
-   * DynamicSnowController.Update. `f`: { now (real seconds), frame, inside, enabled (the host: the enhanced lane and the
-   * mod's switch), player { x, y, z, grounded, swimming, levitating } (scene metres, feet), winter, desert, snowing,
-   * gameSeconds, npcs [{ id, x, z, active, grounded, radius, citizen }] (a foe's controller radius; a townsperson is a
-   * citizen), corpses [{ id, x, z, alive() }] (the scan: every body lying outdoors, global metres) }.
-   */
   frame(f) {
     const s = this.settings;
     let L = this.local;
     this.frameStart = this.clock();
-    if (L.resourceRebuild) { this._rebuildGrid(); L = this.local; }   // AUDIT ENVIRONS S3: CreateGridResources - the frame goes on with the new window
+    if (L.resourceRebuild) { this._rebuildGrid(); L = this.local; }
     this._updateEligibility(f);
     if (this.corpseScanPending) {
       this.corpseScanPending = false;
@@ -407,7 +338,7 @@ export class SnowfallRuntime {
       return this.visibleTiers();
     }
     const px = f.player.x, pz = f.player.z;
-    this.outerCenter = [px, pz];   // ApplyVisibleHandoff: the window's outer clip rides the player
+    this.outerCenter = [px, pz];
     if (!L.hasCenter) {
       L.center = snapToGrid(px, pz, this.meshCell, L.lattice[0], L.lattice[1]);
       L.dynCenter = snapToGrid(px, pz, this.maskTexel, L.lattice[0], L.lattice[1]);
@@ -436,12 +367,10 @@ export class SnowfallRuntime {
     return this.visibleTiers();
   }
 
-  /** What the GL layer draws this frame, and each tier's uniforms. */
   visibleTiers() {
     return { local: this.local.visible, mid: this.mid.visible, blanket: this.blanket.active, far: this.far.ready && this.settings.streamedBlanketPrototype && this.settings.distantTracksEnabled };
   }
 
-  // UpdateEnvironmentEligibility
   _updateEligibility(f) {
     const s = this.settings;
     const eligible = s.activationOverride === 1 || (s.activationOverride !== 2 && !f.desert && f.winter);
@@ -454,7 +383,6 @@ export class SnowfallRuntime {
     L.staticReady = false; L.staticRebuild = true;
   }
 
-  // ProcessSnowpack / HandleWeatherChange
   _processSnowpack(f) {
     if (f.snowing !== this.isSnowing) {
       if (this.snowpack.advance(f.gameSeconds, f.winter, f.desert, f.snowing)) this.dirty.depths = true;
@@ -464,7 +392,6 @@ export class SnowfallRuntime {
     if (this.snowpack.advance(f.gameSeconds, f.winter, f.desert, this.isSnowing)) this.dirty.depths = true;
   }
 
-  // ProcessRefill
   _processRefill(f) {
     if (f.now < this.nextRefillTime) return;
     this.nextRefillTime = f.now + REFILL_INTERVAL_SECONDS;
@@ -485,16 +412,12 @@ export class SnowfallRuntime {
     if (step <= 0) return;
     this.refillRemainder = f32(this.refillRemainder - step);
     if (deformed) {
-      // TV-REFILL (FIELD BUGS 2026-10-09, the port's own): A TIER WITH NOTHING IN IT IS NOT SWEPT. `deformed` is any of
-      // the three, and the mod sweeps the window's mask (and marks it for a whole upload) twice a second whichever holds
-      // the track - a world-wide field far from the player swept a clean 256 x 256 window and uploaded it, and the far
-      // mask's 641 x 641 (`_farRefill`'s own flag). The window's flag is the mod's own (hasDeformation): every write of its
-      // red sets it, and false is a mask with no pixel under 255 - so its sweep would change nothing. The ring's was
-      // always so guarded (RefillHistory), the field's (Refill) returns when it is empty.
+      // A tier holding no tracks is not swept or uploaded: hasDeformation is set by every write of a red value
+      // and cleared when no pixel is under 255.
       if (L.hasDeformation) {
         let any = false;
         const px = L.dynamic;
-        for (let k = 0; k < px.length; k += 4) { const r = px[k]; if (r === 255) continue; const v = r + step; if (v >= 255) px[k] = 255; else { px[k] = v; any = true; } }   // a full pixel stays full: skipped
+        for (let k = 0; k < px.length; k += 4) { const r = px[k]; if (r === 255) continue; const v = r + step; if (v >= 255) px[k] = 255; else { px[k] = v; any = true; } }
         this.rects.local.all();
         L.hasDeformation = any;
       }
@@ -506,7 +429,6 @@ export class SnowfallRuntime {
     if (!L.hasDeformation && !this.mid.hasDeformation && !this.tracks.hasDeformation && !this.corpses.hasImpressions) this.refillRemainder = 0;
   }
 
-  /** ClearDynamicMask(clearPersistent). */
   clearDynamicMask(clearPersistent = true) {
     const L = this.local;
     L.dynamic.fill(255);
@@ -525,12 +447,11 @@ export class SnowfallRuntime {
     const lattice = this.local.lattice;
     this.local = this._newLocal();
     this.local.lattice = lattice;
-    this.refillRemainder = 0;   // AUDIT ENVIRONS S8: CreateGridResources' own
+    this.refillRemainder = 0;
     this.dirty.localMesh = this.dirty.localStatic = true; this.rects.local.all();
     this.dirty.gridRebuilt = true;
   }
 
-  // BeginRecenter / BeginFullLocalRebuild
   _beginRecenter(px, pz, full) {
     const L = this.local, s = this.settings;
     L.fullRebuild = full;
@@ -547,7 +468,6 @@ export class SnowfallRuntime {
     L.recentering = true;
   }
 
-  // ProcessRecenter
   _processRecenter(px, pz, f) {
     const L = this.local, s = this.settings;
     let budget = L.fullRebuild ? FULL_REBUILD_SAMPLES : RECENTER_SAMPLES;
@@ -561,7 +481,7 @@ export class SnowfallRuntime {
       if (sj >= 0 && sj < res && si >= 0 && si < res) {
         const from = si * res + sj;
         L.nextPos[k * 3] = lx; L.nextPos[k * 3 + 1] = L.pos[from * 3 + 1]; L.nextPos[k * 3 + 2] = lz;
-        L.nextNrm[k * 3] = L.nrm[from * 3]; L.nextNrm[k * 3 + 1] = L.nrm[from * 3 + 1]; L.nextNrm[k * 3 + 2] = L.nrm[from * 3 + 2];   // AUDIT ENVIRONS P5: no view a vertex
+        L.nextNrm[k * 3] = L.nrm[from * 3]; L.nextNrm[k * 3 + 1] = L.nrm[from * 3 + 1]; L.nextNrm[k * 3 + 2] = L.nrm[from * 3 + 2];
         continue;
       }
       const wx = f32(L.nextCenter[0] + lx), wz = f32(L.nextCenter[1] + lz);
@@ -595,7 +515,6 @@ export class SnowfallRuntime {
     if (L.statCursor >= sn) this._commitRecenter();
   }
 
-  // CommitRecenter
   _commitRecenter() {
     const L = this.local;
     const dx = roundToInt(f32(f32(L.nextDyn[0] - L.dynCenter[0]) / this.maskTexel)), dz = roundToInt(f32(f32(L.nextDyn[1] - L.dynCenter[1]) / this.maskTexel));
@@ -604,7 +523,7 @@ export class SnowfallRuntime {
     [L.nrm, L.nextNrm] = [L.nextNrm, L.nrm];
     [L.statics, L.nextStatics] = [L.nextStatics, L.statics];
     [L.context, L.nextContext] = [L.nextContext, L.context];
-    L.center = [...L.nextCenter]; L.dynCenter = [...L.nextDyn]; L.statCenter = [...L.nextStat];   // copies: the mod's Vector2s are values, and offsetOrigin shifts each array once
+    L.center = [...L.nextCenter]; L.dynCenter = [...L.nextDyn]; L.statCenter = [...L.nextStat];
     this._restorePersistentTracks(dx, dz);
     snowContactRamp(L.statics, L.sres, L.sres, Math.max(1, Math.ceil(HARD_BOUNDARY_CONTACT_WIDTH / this.staticTexel)));
     L.meshReady = true; L.staticReady = true;
@@ -638,16 +557,14 @@ export class SnowfallRuntime {
   }
   _cancelForRetarget(f) {
     const L = this.local;
-    // AUDIT ENVIRONS P8: a whole window the player outran goes again at the mod's own pace - its sample budget alone, not
-    // the port's milliseconds - or a machine that makes fewer samples a frame than the ride asks never stands it, and
-    // the ring and the blanket (which wait on it) never build round a rider either
+    // A window the player outran is rebuilt on the sample budget alone, not the port's millisecond budget,
+    // or a machine that makes few samples a frame never completes it.
     if (L.fullRebuild) { L.heightRebuild = true; L.staticRebuild = true; L.outrun = true; }
     this.staleCancellations++;
     L.recentering = false; L.fullRebuild = false;
     L.nextRetry = f.now + RETARGET_DELAY_SECONDS;
   }
 
-  // ScrollDynamicMask
   _scrollDynamic(dx, dz) {
     const L = this.local;
     const out = scrollMask(L.dynamic, L.scroll, L.mres, dx, dz);
@@ -658,7 +575,6 @@ export class SnowfallRuntime {
     if (!L.hasDeformation && !this.mid.hasDeformation && !this.corpses.hasImpressions) this.refillRemainder = 0;
   }
 
-  // RestorePersistentTracksToLocalMask
   _restorePersistentTracks(dx, dz) {
     const L = this.local;
     if (!L.hasCenter) return;
@@ -675,8 +591,6 @@ export class SnowfallRuntime {
     if (L.hasCenter && this.corpses.project(L.dynamic, L.mres, L.dynCenter[0], L.dynCenter[1], this.gridDiameter)) this.rects.local.all();
   }
 
-  // ---- the tracks ----
-  // StampPlayer
   _stampPlayer(f) {
     const L = this.local, s = this.settings, p = f.player;
     if (!p.grounded || p.swimming || p.levitating) { this.lastStampStatus = 'not grounded'; L.hasLastStamp = false; return; }
@@ -692,7 +606,6 @@ export class SnowfallRuntime {
     L.lastStamp = [p.x, p.z];
   }
 
-  // StampTrackSegment
   _stampTrack(sx, sz, ex, ez, width, remaining, hit) {
     const L = this.local;
     width = f32(width + f32(this.settings.impressionShoulderWidth * 2));
@@ -716,7 +629,6 @@ export class SnowfallRuntime {
     if (n > 0) L.hasDeformation = true;
     return n;
   }
-  // ReplayPendingTracks
   _replayPendingTracks() {
     const L = this.local, R = this.gridRadius, c = L.dynCenter;
     const list = L.pending.splice(0);
@@ -732,7 +644,6 @@ export class SnowfallRuntime {
     if (total > 0) this.lastStampChanged = total;
   }
 
-  // StampNpcs
   _stampNpcs(f) {
     const s = this.settings;
     if (!s.npcTracksEnabled) { this._resetNpcAnchors(); return; }
@@ -763,12 +674,10 @@ export class SnowfallRuntime {
     this.nextNpcSampleTime = 0;
   }
 
-  /** HandleEnemyDeath: a foe fallen outdoors leaves its body's hollow. */
   enemyDied(corpse) {
     if (this.corpses.register(corpse)) this.corpseProjectionPending = true;
   }
 
-  // ---- the middle ring (MidDetailSnowRing) ----
   _newMid() {
     const n = MID.mesh * MID.mesh, sn = MID.staticRes * MID.staticRes;
     const uv = new Float32Array(n * 2);
@@ -778,8 +687,6 @@ export class SnowfallRuntime {
       pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3),
       nextPos: new Float32Array(n * 3), nextNrm: new Float32Array(n * 3),
       ctxA: new Float32Array(n * 4), ctxB: new Float32Array(n * 4), ctxC: new Float32Array(n * 4), heights: new Float32Array(n * 4), bnrm: new Float32Array(n * 3),
-      // AUDIT ENVIRONS P3: the blanket's channels built beside the committed ones as the mesh is (the build copies the
-      // last one's), and which tile each vertex and texel was sampled on (an index into the build's `tiles`, 0 none)
       nextCtxA: new Float32Array(n * 4), nextCtxB: new Float32Array(n * 4), nextCtxC: new Float32Array(n * 4), nextHeights: new Float32Array(n * 4), nextBnrm: new Float32Array(n * 3),
       meshTile: new Uint8Array(n), nextMeshTile: new Uint8Array(n), statTile: new Uint8Array(sn), nextStatTile: new Uint8Array(sn),
       tiles: [], buildTiles: [], source: null, reuse: null,
@@ -811,17 +718,13 @@ export class SnowfallRuntime {
     M.meshCursor = 0; M.staticCursor = 0;
     M.blankets = new Map();
     M.buildTiles = [];
-    // AUDIT ENVIRONS P3: THE LAST BUILD'S SAMPLES, WHERE THIS ONE'S FALL ON THE SAME PLACE. The ring moves by whole
-    // cells (its 10 m snap: 8 vertices, 10 texels), so most of a rebuild is the last one's points again: a point at
-    // the very same place (its float position, bit for bit) on the very same tile (a ground rebuilt is a new one),
-    // over the same roads and settlements, takes the same sample - copied, the new strips sampled. Each copy spends the
-    // sample budget a sample does, so a build completes on the mod's own frame.
+    // A ring rebuild copies samples from the last build when the ring moved by whole cells and the same tile,
+    // roads, and settlements apply. Each copy spends the same sample budget as a fresh sample.
     const dx = M.buildCenter[0] - (last?.center[0] ?? 0), dz = M.buildCenter[1] - (last?.center[1] ?? 0);
     M.reuse = last && M.context0.sameGround(last.context) && Number.isInteger(dx / 1.25) && Number.isInteger(dz / 1.25) && Number.isInteger(dx) && Number.isInteger(dz)
       ? { ...last, mesh: [dx / 1.25, dz / 1.25], stat: [dx, dz] } : null;
     M.building = true;
   }
-  /** A tile's index among the build's (1 on). */
   _midTile(t) {
     const list = this.mid.buildTiles;
     let i = list.indexOf(t);
@@ -841,11 +744,10 @@ export class SnowfallRuntime {
       if (!t) { this._midFail(f); return; }
       M.nextMeshTile[k] = this._midTile(t);
       M.nextPos[k * 3] = lx; M.nextPos[k * 3 + 2] = lz;
-      // a vertex's offset is dyadic ((j / 256 - 0.5) x 320, a whole number of 1.25 m cells), so a move of whole cells
-      // lands each on the last build's very number: the tile is all there is to ask
+      // Vertex offsets are whole numbers of 1.25 m cells, so a whole-cell move lands on the last values.
       const oj = R ? j + R.mesh[0] : -1, oi = R ? i + R.mesh[1] : -1, from = oi * 257 + oj;
       if (R && oj >= 0 && oj < 257 && oi >= 0 && oi < 257 && R.tiles[M.meshTile[from] - 1] === t) {
-        M.nextPos[k * 3 + 1] = M.pos[from * 3 + 1];   // AUDIT ENVIRONS P3: the last build's vertex, here
+        M.nextPos[k * 3 + 1] = M.pos[from * 3 + 1];
         copy3(M.nrm, from * 3, M.nextNrm, k * 3);
         copy4(M.ctxA, from * 4, M.nextCtxA, k * 4); copy4(M.ctxB, from * 4, M.nextCtxB, k * 4); copy4(M.ctxC, from * 4, M.nextCtxC, k * 4);
         copy4(M.heights, from * 4, M.nextHeights, k * 4);
@@ -870,11 +772,11 @@ export class SnowfallRuntime {
       const wx = f32(M.buildCenter[0] + f32(f32(f32(j / 320) - 0.5) * dia)), wz = f32(M.buildCenter[1] + f32(f32(f32(i / 320) - 0.5) * dia));
       const t = this.world.terrainAt(wx, wz);
       M.nextStatTile[k] = t ? this._midTile(t) : 0;
-      // a texel's offset is not (j / 320 rounds): the place itself is asked, bit for bit
+      // Texel offsets are not exact multiples, so the place itself is compared bit for bit.
       const oj = R ? j + R.stat[0] : -1, oi = R ? i + R.stat[1] : -1, from = oi * 321 + oj;
       if (R && t && oj >= 0 && oj < 321 && oi >= 0 && oi < 321 && R.tiles[M.statTile[from] - 1] === t
         && f32(R.center[0] + f32(f32(f32(oj / 320) - 0.5) * dia)) === wx && f32(R.center[1] + f32(f32(f32(oi / 320) - 0.5) * dia)) === wz) {
-        copy4(M.statics, from * 4, M.nextStatics, k * 4);   // ramped in r and a, which the commit's ramp makes again from b and g
+        copy4(M.statics, from * 4, M.nextStatics, k * 4);
         copy4(M.context, from * 4, M.nextContext, k * 4);
       } else {
         if (!sampleStaticSnow(this.world, this.coverage, M.context0, s, wx, wz, M.nextStatics, k * 4, t)) { this._midFail(f); return; }
@@ -886,7 +788,6 @@ export class SnowfallRuntime {
     if (M.staticCursor >= sn) this._midCommit();
   }
   _midFail(f) { this.mid.building = false; this.mid.nextRetry = f.now + TERRAIN_RETRY_SECONDS; }
-  /** The frame's snow has spent its time (SNOW_FRAME_BUDGET_MS): a progressive build stops where it stands. */
   _spent() { return this.clock() - this.frameStart > this.frameBudgetMs; }
   _midCommit() {
     const M = this.mid;
@@ -899,8 +800,8 @@ export class SnowfallRuntime {
     [M.heights, M.nextHeights] = [M.nextHeights, M.heights]; [M.bnrm, M.nextBnrm] = [M.nextBnrm, M.bnrm];
     [M.meshTile, M.nextMeshTile] = [M.nextMeshTile, M.meshTile]; [M.statTile, M.nextStatTile] = [M.nextStatTile, M.statTile];
     M.tiles = M.buildTiles; M.buildTiles = [];
-    M.center = [...M.buildCenter];   // a copy (a Vector2 is a value): offsetOrigin shifts each array once
-    M.source = { center: [...M.center], tiles: M.tiles, context: { roads: M.context0.roads, settlements: M.context0.settlements, locations: M.context0.locations, settings: M.context0.settings, settlementFeather: M.context0.settlementFeather } };   // AUDIT ENVIRONS P3: the next build's to copy from
+    M.center = [...M.buildCenter];
+    M.source = { center: [...M.center], tiles: M.tiles, context: { roads: M.context0.roads, settlements: M.context0.settlements, locations: M.context0.locations, settings: M.context0.settings, settlementFeather: M.context0.settlementFeather } };
     M.reuse = null;
     M.baseY = 0;
     let p = [0, -1, 0, -1];
@@ -964,14 +865,12 @@ export class SnowfallRuntime {
     M.historyDirty = true; this.rects.mid.all();
   }
 
-  /** BlanketSurfaceSamples for one terrain tile, kept for the build. */
   _blanketSamplesFor(t, cache, context) {
     let b = cache.get(t);
     if (!b) { b = new BlanketSamples(t, this.coverage, context); cache.set(t, b); }
     return b;
   }
 
-  // ---- the blanket (StreamedSnowBlanketPrototype) ----
   _newBlanket() {
     const n = BLANKET.mesh * BLANKET.mesh;
     const uv = new Float32Array(n * 2);
@@ -982,17 +881,10 @@ export class SnowfallRuntime {
     const B = this.blanket, s = this.settings;
     const was = B.active;
     B.active = shouldBeActive && s.streamedBlanketPrototype && !!handoff;
-    // FIELD BUGS 2026-10-21b SNOW-HOLD: SetActive(false) lets its queue go - standing again queues every visible tile anew
-    // (below), and a queued tile holds its map pixel's whole entry (the host's SnowTerrain closures): an indoors, or an
-    // Overworld journey under the travel view, kept every pixel the world destroyed meanwhile
+    // Turning the tier off drops its queue: a queued tile holds its map pixel's whole host entry.
     if (!B.active) {
       if (was) { B.queue.length = 0; B.queued.clear(); }
-      // MEM-AUDIT (2026-10-23): AND ITS OVERLAYS ARE PRUNED STILL. The prune below ran only while the tier was active, so
-      // an indoors or a journey under the travel view kept every overlay of the last ring - and each its tile, and the
-      // tile its map pixel's whole entry, long after the world destroyed it. The same prune, on the same schedule: a tile
-      // still standing keeps its overlay for the door or the view coming down, as before
-      // AUDIT MEM-AUDIT M4: the ring asked on the prune's own schedule, never a frame - indoors and under the travel view
-      // too, which TV-SNOW took the snow's every-frame work out of. M3: and the mid ring's tiles with the blanket's
+      // Overlays are pruned while the tier is inactive too, so indoors and travel views release destroyed tiles.
       const M = this.mid;
       if ((B.overlays.size || B.building || M.tiles.length || M.buildTiles.length) && !(B.nextPrune && f.now < B.nextPrune)) {
         const near = this.world.terrainsNear(Math.max(1, Math.min(4, this.world.terrainDistance ?? 3)));
@@ -1001,12 +893,12 @@ export class SnowfallRuntime {
       }
       return;
     }
-    if (!was) B.lastPixel = null;   // AUDIT ENVIRONS S4: SetActive(true) - the visible tiles queue again, a tile rebuilt while it was off among them
+    if (!was) B.lastPixel = null;
     B.handoff = handoff;
     B.innerRadius = innerRadius;
     for (const o of B.overlays.values()) if (o.ready && o.contextRevision !== B.contextRevision) { this._blanketContext(o); break; }
     const near = this.world.terrainsNear(Math.max(1, Math.min(4, this.world.terrainDistance ?? 3)));
-    B.live = new Set(near);   // the tiles drawn: an overlay whose tile left the ring stands undrawn until it is pruned
+    B.live = new Set(near);
     const key = near.length ? `${near[0].mapX},${near[0].mapY}` : null;
     if (key !== B.lastPixel) {
       B.lastPixel = key;
@@ -1015,24 +907,18 @@ export class SnowfallRuntime {
     if (allowBuild) this._blanketProcess();
     this._blanketPrune(f, near);
   }
-  /** PruneDestroyedTerrains (every 5 s in the mod): a tile no longer loaded is let go. */
   _blanketPrune(f, near) {
     const B = this.blanket;
     if (B.nextPrune && f.now < B.nextPrune) return;
     B.nextPrune = f.now + BLANKET.pruneSeconds;
     const live = new Set(near);
     for (const [t, o] of B.overlays) if (!live.has(t)) this._blanketDrop(o);
-    if (B.building && !live.has(B.building.t)) B.building = null;   // MEM-AUDIT: _blanketProcess would skip it on its next turn
-    if (!B.active) B.live = new Set([...B.live].filter((t) => live.has(t)));   // MEM-AUDIT: nothing is drawn idle; the next active frame sets it whole
-    // SNOW-HOLD: and a queued one - the queue drains only while the local tier is not recentring, and a player on the
-    // move keeps it recentring, so every tile the world built and destroyed behind them stood in it (1.8 MB of JS heap a
-    // map pixel, measured in the running game); _blanketProcess skips a tile no longer drawn, so letting it go is the same
+    if (B.building && !live.has(B.building.t)) B.building = null;
+    if (!B.active) B.live = new Set([...B.live].filter((t) => live.has(t)));
+    // Queued tiles are released too: the queue drains only while the local tier is not recentring, so a moving
+    // player's queue would hold every tile built and destroyed behind them.
     if (B.queue.some((t) => !live.has(t))) { B.queue = B.queue.filter((t) => live.has(t)); B.queued = new Set(B.queue); }
   }
-  /** AUDIT MEM-AUDIT M3: THE MID RING IDLE, A TILE IT SAMPLED NO LONGER STANDING - what it held of the ring's tiles goes
-   *  (its tiles, its build's, its blankets' samples, the last build's source: each tile holds its map pixel's whole
-   *  entry). Such a ring can never be reused (P3 copies from the very same tile), and the player is pixels from it, so the
-   *  ring is built again where they next stand outside - as it would have been (`far`). */
   _midLetGo(near) {
     const M = this.mid;
     const live = new Set(near);
@@ -1040,10 +926,6 @@ export class SnowfallRuntime {
     M.tiles = []; M.buildTiles = []; M.blankets = new Map(); M.source = null; M.reuse = null;
     M.building = false; M.ready = false; M.rebuildPending = true;
   }
-  /** An overlay let go: out of the map, and its GPU half freed at the surface's next sync (snowfallSurface.js `sync`'s
-   *  dead arm, which reads the overlay alone). MEM-AUDIT: what it held of its tile and its arrays go now - that sync waits
-   *  for the door or the travel view to come down, and the tile holds its map pixel's whole entry (the host's SnowTerrain
-   *  closures). */
   _blanketDrop(o) {
     this.blanket.overlays.delete(o.t);
     o.dead = true;
@@ -1057,14 +939,12 @@ export class SnowfallRuntime {
     if (o && o.ready && o.stamp === t.stamp) return;
     if (!B.queued.has(t)) { B.queued.add(t); B.queue.push(t); }
   }
-  /** HandleTerrainPromoted: a tile's ground was rebuilt - its blanket is again to make, and the nearer tiers' builds
-   *  that overlap it start over. */
   terrainPromoted(t, now = 0, replaced = null) {
     const B = this.blanket;
     if (B.building?.t === t || (replaced && B.building?.t === replaced)) B.building = null;
     const o = B.overlays.get(t);
     if (o) o.ready = false;
-    const old = replaced && B.overlays.get(replaced);   // the tile's old ground: its overlay goes with it
+    const old = replaced && B.overlays.get(replaced);
     if (old) this._blanketDrop(old);
     if (B.active) this._blanketQueue(t);
     const og = t.origin(v3());
@@ -1081,7 +961,7 @@ export class SnowfallRuntime {
     while (!B.building && B.queue.length) {
       const t = B.queue.shift();
       B.queued.delete(t);
-      if (!B.live.has(t)) continue;   // AUDIT ENVIRONS S7: ProcessBuildQueue - a tile no longer standing in the drawn rings is not built (activeInHierarchy)
+      if (!B.live.has(t)) continue;
       if (!t.tileMap || t.tileMap.length < 16384) { B.failed++; continue; }
       let o = B.overlays.get(t);
       if (!o) { o = { t, ready: false, pos: new Float32Array(BLANKET.mesh * BLANKET.mesh * 3), nrm: new Float32Array(BLANKET.mesh * BLANKET.mesh * 3), ctx: new Float32Array(BLANKET.mesh * BLANKET.mesh * 4), statics: new Uint8Array(BLANKET.staticRes * BLANKET.staticRes * 4), contextRevision: -1, stamp: null, minY: 0, maxY: 0 }; B.overlays.set(t, o); }
@@ -1103,7 +983,7 @@ export class SnowfallRuntime {
     if (b.cursor >= BLANKET.mesh * BLANKET.mesh) {
       const o = b.o;
       o.pos = b.pos; o.nrm = b.nrm; o.stamp = b.stamp;
-      let lo = Infinity, hi = -Infinity;   // ApplyMeshBounds: the tile's ground's span (its renderer's bounds, the frustum's cull)
+      let lo = Infinity, hi = -Infinity;
       for (let k = 1; k < b.pos.length; k += 3) { const y = b.pos[k]; if (y < lo) lo = y; if (y > hi) hi = y; }
       o.minY = lo; o.maxY = hi;
       this._blanketContext(o);
@@ -1113,14 +993,11 @@ export class SnowfallRuntime {
       this.dirty.blanket.add(o);
     }
   }
-  /** UpdateTileContext: the tile's static mask (a tile is snow edge to edge or not, and its track tile in blue) and
-   *  its vertices' contexts (excluded off the snow). */
   _blanketContext(o) {
     const B = this.blanket, s = this.settings, t = o.t;
     const og = t.origin(v3());
     B.context0.prepare(og[0] + t.size * 0.5, og[2] + t.size * 0.5, t.size * 0.5, s.settlementBoundaryFeather, s.locationLoaderBoundaryFeather, s);
     const px = o.statics;
-    // AUDIT ENVIRONS P6: the archive's table and the tile's own Basic Roads entry read once, not at every texel
     const full = this.coverage.fullByTile(t.winterArchive), road = B.context0.roadOf(t.mapX, t.mapY), map = t.tileMap;
     for (let k = 0; k < 16384; k++) {
       const all = full !== null && full[map[k]] === 1;
@@ -1145,9 +1022,6 @@ export class SnowfallRuntime {
     this.dirty.blanket.add(o);
   }
 
-  // ---- the far track mask (FarTrackMask) ----
-  /** TV-REFILL (the port's own): `deformed` - whether the mask may hold a track (its red under 255): set by every write of
-   *  its red, kept through a scroll (which only moves what was there), false once a refill finds none or a clear. */
   _newFar() { return { pixels: fullSnowMask(FAR.res), scroll: fullSnowMask(FAR.res), center: [0, 0], lattice: [0, 0], ready: false, rebuilds: 0, lastChanged: 0, deformed: false }; }
   _farTick(active, px, pz) {
     const F = this.far;
@@ -1156,7 +1030,7 @@ export class SnowfallRuntime {
       F.center = snapToGrid(px, pz, FAR.snap, F.lattice[0], F.lattice[1]);
       F.pixels.fill(255);
       F.lastChanged = this.tracks.applyToMask(F.pixels, 641, F.center[0], F.center[1], 640);
-      F.deformed = F.lastChanged > 0;   // TV-REFILL
+      F.deformed = F.lastChanged > 0;
       F.ready = true;
       this._farProjectCorpses();
       F.rebuilds++;
@@ -1170,7 +1044,7 @@ export class SnowfallRuntime {
       if (!out) F.pixels.fill(255);
       else { F.scroll = F.pixels; F.pixels = out; p = [Math.max(0, -dx), Math.min(640, 640 - dx), Math.max(0, -dz), Math.min(640, 640 - dz)]; }
       F.lastChanged = this.tracks.applyToMask(F.pixels, 641, F.center[0], F.center[1], 640, p[0], p[1], p[2], p[3]);
-      F.deformed = (!!out && F.deformed) || F.lastChanged > 0;   // TV-REFILL: what the scroll kept, and what the field laid
+      F.deformed = (!!out && F.deformed) || F.lastChanged > 0;
       this._farProjectCorpses();
       F.rebuilds++;
       this.rects.far.all();
@@ -1183,16 +1057,16 @@ export class SnowfallRuntime {
     if (!(Math.max(sx, ex) >= c[0] - reach && Math.min(sx, ex) <= c[0] + reach && Math.max(sz, ez) >= c[1] - reach && Math.min(sz, ez) <= c[1] + reach)) return;
     const rect = this.rects.far;
     const n = rasterizeTrack(F.pixels, 641, f32(c[0] - 320), f32(c[1] - 320), 1, 0.75, sx, sz, ex, ez, width, remaining, (x, z) => rect.add(x, z));
-    if (n > 0) { F.lastChanged = n; F.deformed = true; }   // TV-REFILL
+    if (n > 0) { F.lastChanged = n; F.deformed = true; }
   }
   _farRefill(step) {
     const F = this.far;
-    if (!F.ready || step <= 0 || !F.deformed) return;   // TV-REFILL: a clean mask has nothing to fill
+    if (!F.ready || step <= 0 || !F.deformed) return;
     let any = false;
     const p = F.pixels;
     for (let k = 0; k < p.length; k += 4) { const r = p[k]; if (r !== 255) { p[k] = r + step >= 255 ? 255 : r + step; any = true; } }
     if (any) this.rects.far.all();
-    F.deformed = any;   // TV-REFILL: none found, none left
+    F.deformed = any;
   }
   _farClear() { this.far.pixels.fill(255); this.far.lastChanged = 0; this.far.deformed = false; this.rects.far.all(); }
   _farProjectCorpses() {
@@ -1200,8 +1074,6 @@ export class SnowfallRuntime {
     if (F.ready && this.corpses.project(F.pixels, 641, F.center[0], F.center[1], 640)) this.rects.far.all();
   }
 
-  // ---- the floating origin, the world's resets, the save ----
-  /** HandleFloatingOrigin: everything the snow holds in the scene moves with it. */
   offsetOrigin(offset) {
     const [ox, oy, oz] = offset;
     const L = this.local, M = this.mid, F = this.far;
@@ -1212,13 +1084,11 @@ export class SnowfallRuntime {
     for (const seg of M.pending) { seg[0] += ox; seg[1] += oz; seg[2] += ox; seg[3] += oz; }
     for (const t of this.npcTargets.values()) if (t.hasAnchor) { t.last[0] += ox; t.last[1] += oz; }
     if (oy !== 0) { M.building = false; M.rebuildPending = true; }
-    M.source = null; M.reuse = null;   // AUDIT ENVIRONS P3: every place the ring sampled is another number now
+    M.source = null; M.reuse = null;
   }
-  /** HandleTransitionInterior / HandleTransitionExterior / InvalidateSessionPresentation: the world the snow stood on
-   *  is gone (a door, a load, a fast travel) - every tier is built again where the player next stands outside. */
   worldReset({ session = false } = {}) {
     const L = this.local, M = this.mid, B = this.blanket, F = this.far;
-    B.queue.length = 0; B.queued.clear(); B.building = null; B.lastPixel = null;   // the overlays are kept, undrawn until their tiles are asked again
+    B.queue.length = 0; B.queued.clear(); B.building = null; B.lastPixel = null;
     this._midClearHistory(); M.ready = false; M.building = false; M.rebuildPending = true; M.nextRetry = 0; M.visible = false;
     F.ready = false; F.lastChanged = 0;
     L.meshReady = false; L.staticReady = false; L.recentering = false; L.fullRebuild = false; L.heightRebuild = true; L.staticRebuild = true; L.nextRetry = 0; L.visible = false;
@@ -1230,7 +1100,6 @@ export class SnowfallRuntime {
       this.hasEnvironmentEligibility = false;
     }
   }
-  /** BeginSession: a new game or a load starting. */
   beginSession() {
     this.tracks.clear();
     this.snowpack.restore(null);
@@ -1243,8 +1112,6 @@ export class SnowfallRuntime {
     this.worldReset({ session: true });
     this.corpseProjectionPending = false;
   }
-  /** CompleteSession: the game is in - the clocks start from now (AUDIT ENVIRONS S8: `now` real seconds, ResetRefillClock's
-   *  first tick half a second on; `snowing` the weather's now, WeatherManager.IsSnowing). */
   completeSession(gameSeconds, snowing = false, now = 0) {
     this.worldReset({ session: true });
     this.corpseScanPending = true;
@@ -1252,13 +1119,11 @@ export class SnowfallRuntime {
     this.snowpack.resetClock(gameSeconds);
     this.dirty.depths = true;
   }
-  /** WriteTrackData: the persistent cells and the snowpack into the mod's record. */
   writeSaveData(data) {
     this.tracks.writeSaveData(data);
     this.snowpack.write(data);
     return data;
   }
-  /** RestoreTrackData. */
   restoreSaveData(data, gameSeconds) {
     this.snowpack.restore(data);
     this.snowpack.resetClock(gameSeconds);
@@ -1270,16 +1135,12 @@ export class SnowfallRuntime {
     return ok;
   }
 
-  // ---- what the shader is told, each tier ----
-  // Each writes into `u` (snowUniforms(): AUDIT ENVIRONS P1 - the surface keeps one a tier and fills it each draw).
-  /** The depths and the limits every tier's material carries (SnowDepthRules.Apply and SetSnowDepth). */
   depthUniforms(u = snowUniforms()) {
     const s = this.settings;
     put4(u.depths, this.renderedDepth, this.renderedSettlementDepth, this.renderedLocationDepth, s.pathMaximumDepth);
     put4(u.limits, s.roadBermsEnabled && s.basicRoadsIntegration ? s.roadBermRise : 0, s.wildernessMaximumDepth, s.settlementMaximumDepth, s.corpseRemainingSnowDepth);
     return u;
   }
-  /** The local window's material (ApplyMaterialSettings and ApplyMaskMappings). */
   localUniforms(u = snowUniforms()) {
     const L = this.local, s = this.settings, R = this.gridRadius, mt = this.maskTexel, st = this.staticTexel;
     u.origin[0] = L.center[0]; u.origin[1] = L.baseY; u.origin[2] = L.center[1];
@@ -1295,7 +1156,6 @@ export class SnowfallRuntime {
     u.darkening = s.compressionDarkening;
     return u;
   }
-  /** The middle ring's (its ApplyMaterialSettings, ApplyHandoffSettings and ApplyMaskMapping). */
   midUniforms(u = snowUniforms()) {
     const M = this.mid, s = this.settings;
     const o0 = M.center[0] - 160, o1 = M.center[1] - 160;
@@ -1312,9 +1172,7 @@ export class SnowfallRuntime {
     u.darkening = s.compressionDarkening;
     return u;
   }
-  /** FarTrackMask.Mapping. */
   farMapping(out = [0, 0, 0, 0]) { const c = this.far.center; return put4(out, c[0] - 320, c[1] - 320, 0.0015625, 1); }
-  /** The blanket's (its ApplyMaterialSettings, SetDistantTrackMask and Tick; a tile's static mapping its own). */
   blanketUniforms(o, distant, u = snowUniforms()) {
     const s = this.settings, B = this.blanket, og = o.t.origin(u.origin);
     if (distant) this.farMapping(u.dynMap); else put4(u.dynMap, 0, 0, 1, 0);
@@ -1330,22 +1188,19 @@ export class SnowfallRuntime {
     return u;
   }
 
-  /** The most the blanket stands over the ground it lies on: the deepest depth any context resolves (the snowpack's,
-   *  the caps', the ceilings', a debug override) and the surface offset - a tile's bounds over its ground's span. */
   blanketRise() {
     const s = this.settings;
     return Math.max(this.renderedDepth, this.renderedSettlementDepth, this.renderedLocationDepth, s.wildernessMaximumDepth, s.settlementMaximumDepth) + SNOW_SURFACE_OFFSET;
   }
 
-  /** The console's snow_status. */
   status(f = null, x = {}) {
     const L = this.local, s = this.settings, M = this.mid, B = this.blanket, F = this.far;
-    const b = (v) => (v ? 'True' : 'False');   // a C# bool's ToString
+    const b = (v) => (v ? 'True' : 'False');
     let min = 255, deformed = 0;
     for (let k = 0; k < L.dynamic.length; k += 4) { min = Math.min(min, L.dynamic[k]); if (L.dynamic[k] < 255) deformed++; }
-    const p = f?.rawPlayer ?? null;   // the motor's, whatever the switch (the frame's own player is the switch's)
+    const p = f?.rawPlayer ?? null;
     let terrain = 'unavailable';
-    if (x.climate != null && f) {   // PlayerGPS.ClimateSettings and the calendar's season (WorldTime.Now.SeasonValue)
+    if (x.climate != null && f) {
       const cs = getWorldClimateSettings(x.climate), season = seasonValue(dateFromClassicMinutes(Math.floor(f.gameSeconds / 60)));
       const type = Object.keys(CLIMATE_BASE_TYPES).find((k) => CLIMATE_BASE_TYPES[k] === cs.climateType) ?? String(cs.climateType);
       const seasonName = Object.keys(SEASONS).find((k) => SEASONS[k] === season);
@@ -1360,12 +1215,12 @@ export class SnowfallRuntime {
     const building = B.building ? `${B.building.cursor}/${BLANKET.mesh * BLANKET.mesh}` : '0/0';
     const roads = !s.basicRoadsIntegration ? 'basicRoads=disabled'
       : !at || f?.inside ? 'basicRoads=exterior context unavailable'
-        : (() => {   // RoadStatus: the context's read at the player, before the coverage and the tracks
+        : (() => {
           const c = this.context.sample(at[0], at[1]);
           const depth = resolveSnowDepth(contextOf(c[0], c[1], c[2], c[3]), this.renderedDepth, this.renderedSettlementDepth, this.renderedLocationDepth, s);
           return `basicRoads=${x.roads ?? 'not sampled'} pathWeight=${(c[2] / 255).toFixed(2)} pathCap=${s.pathMaximumDepth.toFixed(2)}m bermWeight=${(c[3] / 255).toFixed(2)} contextDepth=${depth.toFixed(3)}m (before coverage/tracks)`;
         })();
-    return [   // AUDIT ENVIRONS S6: GetRuntimeStatus, line for line
+    return [
       'Dynamic Snow runtime',
       `active=${b(s.enabled && this.lastEnvironmentEligible)} exterior=${b(!!f && !f.inside)} meshReady=${b(L.meshReady)} staticReady=${b(L.staticReady)}`,
       `playerGrounded=${b(p?.grounded)} controllerGrounded=${b(p?.grounded)} swimming=${b(p?.swimming)} levitating=${b(p?.levitating)}`,
@@ -1390,8 +1245,6 @@ export class SnowfallRuntime {
   }
 }
 
-/** A grid's two triangles a cell, as the mod's meshes wind them (a cell's lower-left, its upper-left, its upper-right;
- *  its lower-left, its upper-right, its lower-right). */
 export function gridIndices(res) {
   const out = new Uint32Array((res - 1) * (res - 1) * 6);
   let o = 0;
@@ -1405,15 +1258,11 @@ export function gridIndices(res) {
   return out;
 }
 
-/** BlanketSurfaceSamples: one tile's 65 x 65 blanket vertices, sampled once each as the middle ring asks for them -
- *  where its tile is snow edge to edge (or a track's painted ground) its context, else Excluded - and their
- *  barycentric blend under a point (At). */
 export class BlanketSamples {
   constructor(t, coverage, context) {
     this.t = t; this.coverage = coverage; this.context = context;
     this.samples = new Map();
   }
-  /** Covered(u, v). */
   covered(u, v) {
     const t = this.t;
     const ix = Math.max(0, Math.min(127, Math.trunc(u * 128))), iz = Math.max(0, Math.min(127, Math.trunc(v * 128)));
@@ -1422,7 +1271,6 @@ export class BlanketSamples {
     const b = this.context.pathTileAt(t.mapX, t.mapY, ix, iz);
     return b !== 0 && pathEdgeDistance(b, f32(f32(u * 128) - ix), f32(f32(v * 128) - iz)) <= 0;
   }
-  /** Vertex(x, z). */
   vertex(x, z) {
     const key = z * 65 + x;
     let s = this.samples.get(key);
@@ -1440,7 +1288,6 @@ export class BlanketSamples {
     this.samples.set(key, s);
     return s;
   }
-  /** At(u, v, groundHeight, groundNormal) - into `out` when one is handed (the middle ring's, a sample at a time). */
   at(u, v, groundHeight, groundNormal, out = undefined) {
     if (!this.covered(u, v)) {
       if (!out) return { height: groundHeight, normal: groundNormal, contextA: SNOW_EXCLUDED, contextB: SNOW_EXCLUDED, contextC: SNOW_EXCLUDED, blend: [1, 0, 0], offset: 0 };
@@ -1454,6 +1301,5 @@ export class BlanketSamples {
   }
 }
 
-/** SnowDepthRules.Resolve over a context's four bytes, for the status line and the tests. */
 export const resolveContextBytes = (bytes, wild, settle, cap, s) => resolveSnowDepth(contextOf(bytes[0], bytes[1], bytes[2], bytes[3]), wild, settle, cap, s);
 export { outsideWeight };

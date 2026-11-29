@@ -28,6 +28,7 @@ traps:
   - "`SLOT_BOX` is a frozen JS constant, not a table: `grid: 48`, `gridPhone: 40`, `worn: 28`, `wornHalf: 22`, `wornWide: 48`, `wornHalfWide: 38`, `loot: 30`, `row: 26`, `socket: 32`, `card: 96`, and `broker: 32`."
   - "Phone and wide boxes switch on `PHONE_QUERY` (`max-width: 640px`) and `WIDE_QUERY` (`min-width: 1000px`); Node has no `matchMedia` and reads as desktop or not-wide."
   - "The fitted cache (`FIT_CACHE_MAX = 2000`, `FIT_CACHE_BYTES = 12` MB, LRU) must be dropped when texture mods change."
+  - "requestIcon stores a null entry and its waiter set before decoding, so a repaint during the decode finds a cached miss and joins the waiters instead of starting a second decode of the same record."
 dfu: []
 tags:
   - icons

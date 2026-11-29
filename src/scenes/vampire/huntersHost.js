@@ -1,11 +1,4 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION, PHASE 3: THE HUNTERS. Outdoors by night, once each game hour, the law
-// (systems/vampire/masquerade.js ambushDue) is asked whether they come:
-//   - WITCH HUNTERS, as many as the region's Masquerade tier (Knights, Warriors and Archers "of the Witch-Hunters");
-//   - a Court's ASSASSINS while it holds a Blood Hunt on the player (vampires "of the <clan> Court" - an Ancient one at
-//     five strikes and more).
-// They stand through the game's own loose-foe placement (the host's `stand`: world.js _standLooseFoe, the staff /spawn's),
-// out of sight about the player, and fight as any foe does. The host ticks one each frame (world.js, beside the thralls).
 import { t } from '../../ui/textManager.js';
 import { isDayFromMinutes } from '../../world/gameDate.js';
 import { skyMinutes } from '../../world/worldTick.js';
@@ -13,9 +6,7 @@ import { ambushDue, courtState } from '../../systems/vampire/masquerade.js';
 import { clanName } from '../../systems/vampire/clanLaw.js';
 import { awakenedVampirism } from '../../systems/vampire/vitae.js';
 
-/** The witch hunters' bodies: Knight, Warrior, Archer, Ranger. */
 export const HUNTER_MOBILES = Object.freeze([145, 144, 141, 142]);
-/** The assassins': a Vampire, and an Ancient one for a Court long angry. */
 export const ASSASSIN_MOBILE = 28;
 export const ANCIENT_MOBILE = 30;
 
@@ -25,10 +16,9 @@ export const ANCIENT_MOBILE = 30;
  */
 export function createHuntersHost({ playerEntity, mode, region, now, stand, say, rolls = Math.random }) {
   let lastHour = null;
-  /** Stand `mobiles`, each named by its band. */
   function standAll(mobiles, band) {
     for (const m of mobiles) {
-      Promise.resolve(stand(m)).then((f) => { if (f?.entity) f.entity.bandName = band; }, () => { /* no spot: one fewer */ });
+      Promise.resolve(stand(m)).then((f) => { if (f?.entity) f.entity.bandName = band; }, () => { });
     }
   }
   return {

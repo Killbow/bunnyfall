@@ -16,6 +16,7 @@ files:
   - src/ui/gateVeil.js
   - src/worldEvents/sdRiftSound.js
   - src/net/sdLaw.js
+  - src/render/warmPrograms.js
 routes: []
 tables: []
 replacesBible:
@@ -29,9 +30,14 @@ invariants:
   - "Animated Rift and Return meshes carry `noShadow` so their motion never triggers shadow-cube rebuilds under `everyLightCasts`."
   - "`sdReturnPlace` places the Return portal beside the Rift at `SD_RETURN_GAP_M` past the rim on the first unobstructed bearing, falling back to `1.5` meters out or a lower floor."
   - "`returnOut()` releases every GPU mesh handle created for the Return portal."
+  - "A cover asked while the veil is idle or still opening takes the new look; a closing or shut veil keeps the look it closed with."
 traps:
   - "`riftLook` returns a single shared, mutated `COLLAPSE_LOOK` object during collapse; consume it within the current frame and never store a reference across frames."
   - "Late-joining clients rebuild Return assembly progress and beacon state from elapsed time (`sdHomeAge` over `SD_HOME_RISE_MS = 1500` ms) rather than waiting for a replayed event."
+  - "fallFree empties the fall slot before it destroys the underside, so a destroy that throws leaves no stale slot and a second call frees nothing twice."
+  - "warm creates the canvas and GL context and starts the program compile without waiting on it. warmPrograms in src/render/warmPrograms.js then builds the pass in an idle callback once the compile reports done."
+  - "flash draws the fire inside the same call, because the next tick runs a frame late and that frame would show the scene being covered."
+  - "destroy frees the fall's underside before the stair pass that drew it and loses the GL context only after every pass is destroyed, so the context is released with its canvas instead of waiting for the collector."
 dfu: []
 tags:
   - super-dungeons

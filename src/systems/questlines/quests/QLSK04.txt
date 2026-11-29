@@ -1,15 +1,3 @@
--- KETCH (2026-10-24; bible/11-Multiplayer/Sky-Ketch.md section 13): THE SKY-KETCH, step 4 of 4 - the line's end.
--- The port's own script on DFU's machine (systems/questlines/qlLines.js). Started by the line's runner: Imrah's letter,
--- then her table, and one `ask`, the line's outcome: who is told what the Ketch's lodestone answers - the Mages Guild
--- (the sheet's `guild`, the Guild's standing and her tuning-charm) or no one (`silence`, the steersman's hammer). Lore:
--- canon - the Numidium, the Brass God, the Dwemer's great construct, raised by Tiber Septim and broken, its pieces lost
--- about the Iliac Bay (the Daggerfall of 3E 417 is a game of the Brass God's pieces). The port's own - that the
--- Mzunthar's lodestone, tuned to great masses of Dwemer brass, answers it: Imrah's reading, said as hers, never as the
--- canon's word. Ysolde Marnhel (the Burning Doors) is the Guild's ear, as she is every line's of the Cycle - she wrote the
--- book on the Doors; the player closed them (QLBD04/05). AUDIT KETCH L5-7, L5-8: no word promises what the game does not
--- do or contradicts the canon - the charm's hum is Imrah's tale (the piece is a plain amulet), the hammer's metal the
--- roll's (qlRewards.js baseOf), and the Brass God walked some five hundred years before (2E 896), so the ship was pulled
--- once before; the porter came off the anchor-lift, never "last Loredas" (L5-3: the Ketch keeps the real week).
 Quest: QLSK04
 DisplayName: What the Lodestone Answers
 -- Message panels

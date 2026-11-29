@@ -1,12 +1,7 @@
 // @ts-check
-// HUNTERS-MARK (2026-10-27; a player, handed on by the owner: "Add more horizontal progression please!"; bible/06-Systems/
-// Bounty-Boards.md section 12): THE HUNTER'S RANK AND THE WEEK'S NAMED MARK, wired by scenes/bountyHost.js. Online alone:
-// the rank is the account service's, kept by the hunt's book (net/huntBook.js).
-//
-// A NAMED MARK: one beast of the reader's tier a week, the same at every board (huntLaw.js huntMarkOf), on one of the
-// board's own sites - an elite under its name with two boss traits off the week's seed. It pays gold and a mounted
-// trophy, never kit; its clear is reported as a board's, one a week a character.
-import { lodgeBountyGold, lodgeBountyPaid } from './bunnyServices.js';   // BUNNY-GUILDS: the Hunters' Lodge
+// The hunter rank and the weekly named mark, wired by bountyHost.js. Online only; the account service owns the
+// rank.
+import { lodgeBountyGold, lodgeBountyPaid } from './bunnyServices.js';
 import { createHuntBook, setHuntBook } from '../net/huntBook.js';
 import {
   huntWeekAt, huntMarkOf, huntMarkId, parseHuntMarkId, huntMarkSite, huntMarkGold, huntMarksOpen, huntRungOf, huntNextRung,
@@ -18,7 +13,7 @@ import { compassWord, distanceWord, bountyTierLabel, bountyTierIndex, BOUNTY_MAP
 import { BOUNTY_QUEST_PREFIX } from './bountyJournal.js';
 import { giveBossTraits } from '../characters/bossTraits.js';
 import { promoteEliteFoe, withdrawEliteLoot } from '../characters/eliteFoes.js';
-import { huntMarkTraits } from '../systems/hunt/namedMark.js';   // HUNTERS-MARK-II: the week's traits, one home - a mate reads the mark off them
+import { huntMarkTraits } from '../systems/hunt/namedMark.js';
 import { addGoldPieces } from '../items/inventory.js';
 import { registerModSaveData } from '../saves/modSaveData.js';
 import { giveTrophy, trophyTitle, trophyItemName } from '../systems/hunt/trophies.js';
@@ -31,11 +26,8 @@ import { TITLE_RGBA, cssRgba } from '../ui/playerBadge.js';
 
 export const HUNT_MARK_VENDOR = 'huntersMark';
 export { HUNT_MARK_TRAITS, huntMarkTraits } from '../systems/hunt/namedMark.js';
-/** How long after a failed stand the next try waits, and how often a far mark is asked again (s) - the board's own. */
 const RETRY_S = 4, FAR_S = 1.5;
 
-/** The online world's hunt deps, built here so the host's scope does not grow (HOST-SPLIT): the ledger's door and its
- *  store, the save told. Null offline: the rank and the marks are the service's alone. */
 export function huntOnline(/** @type {boolean} */ online, /** @type {{ changed: () => void }} */ saveSoon) {
   if (!online) return null;
   return { door: accountHunt({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), storage: appStorage(), saved: () => saveSoon.changed() };
@@ -51,11 +43,10 @@ export function huntOnline(/** @type {boolean} */ online, /** @type {{ changed: 
 export function createHuntersMark(deps) {
   const book = deps.hunt?.door ? createHuntBook({ door: deps.hunt.door, storage: deps.hunt.storage ?? null, character: deps.hunt.character ?? (() => characterIdOf(deps.entity())), now: () => wallNow() }) : null;
   setHuntBook(book);
-  book?.onChange(() => deps.repaint());   // the service's word redraws an open board's header
-  /** The online world's wall clock: the event clock's own instant (a mark's week is the seats'). */
+  book?.onChange(() => deps.repaint());
   const wallNow = () => deps.wallNow?.() ?? wallMsForClassicMinutes(deps.now());
   let held = /** @type {{ id: string, takenAt: number } | null} */ (null);
-  let done = new Set();   // the weeks this character's mark was paid here (the service's word joins it - markDone)
+  let done = new Set();
   let pack = /** @type {{ foes: any[] | null } | null} */ (null);
   let retryAt = 0, clock = 0;
   registerModSaveData(HUNT_MARK_VENDOR, {
@@ -71,7 +62,6 @@ export function createHuntersMark(deps) {
   const week = () => huntWeekAt(wallNow());
   const doneThisWeek = () => done.has(week()) || book?.state?.markDone === true;
 
-  /** A mark's posting, the board's shape (systems/bounty/bountyBoard.js bountyPosting), from its id - or null. */
   function postingOf(/** @type {string} */ id) {
     const m = parseHuntMarkId(id);
     if (!m) return null;
@@ -92,8 +82,6 @@ export function createHuntersMark(deps) {
       gold: huntMarkGold(m.level), traits: huntMarkTraits(m.week, tier),
     };
   }
-  /** This board's mark for its reader: `{ posting, state }` - 'open', 'held' (this week's, from any board), 'paid' - or
-   *  null below the marks' rung, offline, or on a board with no ground for it. */
   function boardMark(/** @type {{ px: number, py: number }} */ town) {
     const n = clears();
     if (n == null || !huntMarksOpen(n)) return null;
@@ -103,8 +91,6 @@ export function createHuntersMark(deps) {
     if (!posting) return null;
     return { posting, state: heldNow ? 'held' : doneThisWeek() ? 'paid' : 'open' };
   }
-  /** The board's header: the rung, the clears and this region's, the next rung, the reports still kept - or, for an
-   *  account that keeps no rank (a guest's - AUDIT HORIZONTAL F4), that said once instead of a read that never ends. */
   function boardRank(/** @type {{ px: number, py: number }} */ town) {
     const n = clears();
     if (n == null) return book ? (book.closed ? { closed: true } : { reading: true }) : null;
@@ -138,20 +124,21 @@ export function createHuntersMark(deps) {
   }
 
   const killedOf = (/** @type {any} */ f) => !!f?.dead && (!!f.corpse || (Number(f.entity?.health) || 0) <= 0);
-  /** The beast stood: an elite under its name, its two traits - its drop is the kind's own, the elite's never laid on. */
+  // Withdraws elite loot and replaces any drawn boss traits with the week's two, so every client reads the same
+  // mark.
   function crown(/** @type {any} */ f, /** @type {any} */ p) {
     const e = f?.entity;
     if (!e) return;
     promoteEliteFoe(e, { own: true, checkLevel: false });
-    e.raidLeader = { name: p.title };   // its name over it (systems/foeTitle.js) and a leader's size
-    withdrawEliteLoot(e);   // HUNTERS-MARK-II: an elite its stand rolled keeps no elite's pieces - a mark is never kit
-    e.bossTraits = undefined; e.bossWard = undefined;   // HUNTERS-MARK-II: the week's two in place of any its stand drew as an elite (RAID5's leader's law) - a mate's screen reads the mark off them
+    e.raidLeader = { name: p.title };
+    withdrawEliteLoot(e);
+    e.bossTraits = undefined; e.bossWard = undefined;
     giveBossTraits(e, p.traits);
     f.huntMark = p.id;
   }
   function pay(/** @type {any} */ p) {
     const entity = deps.entity();
-    addGoldPieces(entity, lodgeBountyGold(p.gold));   // BUNNY-GUILDS: a Hunters' Lodge member is paid more, by rank
+    addGoldPieces(entity, lodgeBountyGold(p.gold));
     lodgeBountyPaid(entity);
     giveTrophy(entity, p.foe, { nameIndex: p.nameIndex, day: Math.floor(wallNow() / 86_400_000) });
     deps.hunt?.saved?.();
@@ -180,7 +167,7 @@ export function createHuntersMark(deps) {
     if (pack?.foes) {
       if (pack.foes.some(killedOf)) { pay(p); return; }
       const pool = deps.foePool?.() ?? null;
-      if (pack.foes.every((f) => f.dead || (pool && !pool.includes(f)))) pack = null;   // culled or lost to a load: it stands again
+      if (pack.foes.every((f) => f.dead || (pool && !pool.includes(f)))) pack = null;
     }
     if (pack || retryAt > clock) return;
     const here = deps.playerPixel();
@@ -202,9 +189,7 @@ export function createHuntersMark(deps) {
 
   return {
     book, boardMark, boardRank, take, drop, postingOf,
-    /** Whether an id is a named mark's (the journal's door, the host's routing). */
     isMark: (/** @type {string} */ id) => !!parseHuntMarkId(id),
-    /** A board bounty paid: reported, with its board's region. */
     cleared(/** @type {string} */ id, /** @type {number|null} */ region) { book?.report(id, Number.isInteger(region) ? region : null); },
     tick(/** @type {number} */ dt) { clock += dt; book?.tick(); packTick(); },
     mapMarks: () => {
@@ -220,9 +205,7 @@ export function createHuntersMark(deps) {
       return [{ id: `${BOUNTY_QUEST_PREFIX}${p.id}`, name: t('hunt.mark.quest', 'Named beast: {title}', { title: p.title }), questName: 'BOUNTY', bounty: true,
         clockSeconds: Math.floor(left / 1000), messages: [lines.map((text) => ({ formatting: 'text', text }))] }];
     },
-    /** Test seams. */
     _held: () => held, _pack: () => pack, _done: () => done,
   };
 }
-/** The tier a mark's level hunts, for a page that names it. */
 export const huntMarkTier = (/** @type {number} */ level) => bountyTierIndex(level) + 1;

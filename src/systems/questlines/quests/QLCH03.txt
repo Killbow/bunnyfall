@@ -1,15 +1,3 @@
--- QL12 (2026-10-19; bible/06-Systems/Questlines-Arc.md section 4.1): THE COVENS' HOARD, step 3 of 3 - the line's end.
--- The port's own script on DFU's machine (systems/questlines/qlLines.js). Started by the line's runner: Ysolde's letter,
--- then her table, and one `ask`: keep the Weir Key, or give it to the Order of the Hour to be sealed. The outcome ids are
--- the service's words (net/questlineClaims.js `key`: the choice `keep` is paid a real Weir Key, once an account). Both
--- paths pay the Guild's fee in gold; the seal path a rung up besides (the sheet's `greater`). AUDIT QUESTLINES LINES-4:
--- the keep path paid nothing of its own (`ql paid`) and said "Ysolde slides the key across the table to you" - but the
--- key is the ACCOUNT's, once (server-account/src/questlines.js: only while `ql_key` is 0), so a second character of the
--- house who kept it was paid nothing at all and told the key was theirs. Now the fee is paid either way, and 1030 says
--- before the choice, and 1040 after it, that a house has the key once (the port's family is the account's characters -
--- tutorialCatalogue.js `legacy`).
--- Lore: canon - the Spire's portal keys and the Weir Gate; the Empire sealed the Spire. The port's own - the torn halls
--- the key's road reaches now (bible/11-Multiplayer/Elite-Gates.md section 3).
 Quest: QLCH03
 DisplayName: What the Key Opens
 -- Message panels
