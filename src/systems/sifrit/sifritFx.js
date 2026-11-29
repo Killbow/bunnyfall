@@ -4,6 +4,7 @@
 // Grave Ring, and a spawn portal under each mummy she calls. Logic only; src/render/spriteFxPass.js draws them.
 import { APP_ROOT } from '../../platform/appRoot.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
+import { SIFRIT_ID } from './sifritLaw.js';
 import { meleeHitFxDraw } from '../../combat/meleeHitFx.js';   // the player's melee hit effects ride the same pass
 
 /** One sheet each: cell size and pivot (the ground point) in pixels, `m` metres a pixel stands for. */
@@ -59,6 +60,34 @@ export function sifritFxPlan(b) {
   return out;
 }
 
+/** The foe lists to watch for her summons arriving (the exterior's, the dungeon's): a host registers its getter once. */
+const sources = /** @type {(() => any[])[]} */ ([]);
+export const sifritFxFoes = (/** @type {() => any[]} */ fn) => { sources.push(fn); };
+const stoodFoes = new WeakSet();
+const NEAR_SIFRIT_M = 14, WAVE_MAX = 4;
+
+/**
+ * EVERYONE SEES THE PORTALS. Her owner opens each one as it calls the summon (sifritFight.js, edFight.js); a peer learns of the
+ * summon only as a foe of the owner's streams in. So a peer's own puppet that stands within NEAR_SIFRIT_M of a living Sifrit gets its
+ * portal too, already open (the owner stands it after the rift has opened). A crowd of foes appearing at once is a stream-in or a
+ * change of place, not a summons: those are taken silently.
+ */
+function watchSummons() {
+  /** @type {any[]} */ const sifrits = [], fresh = [];
+  for (const get of sources) {
+    for (const f of get() ?? []) {
+      if (!f || f.dead || !f.ai?.feet) continue;
+      if (f.mobileType === SIFRIT_ID && f.entity?.sifrit) sifrits.push(f);
+      if (!stoodFoes.has(f)) { stoodFoes.add(f); if (f.puppet && f.mobileType !== SIFRIT_ID) fresh.push(f); }
+    }
+  }
+  if (!sifrits.length || !fresh.length || fresh.length > WAVE_MAX) return;
+  for (const m of fresh) {
+    const p = m.ai.feet;
+    if (sifrits.some((s) => Math.hypot(s.ai.feet[0] - p[0], s.ai.feet[2] - p[2]) <= NEAR_SIFRIT_M)) sifritFxSpawn('portal', p, { delay: -SIFRIT_PORTAL_MS / 1000 });
+  }
+}
+
 /**
  * Watch the blows about to be drawn (foeBlows.js drawableBlows): her own (`b.sifrit`, set by bossifyBlow) start their effects
  * as they near landing, and the live effects go to the renderer. Returns `blows` untouched, so it wraps the draw call.
@@ -67,6 +96,7 @@ export function sifritFxPlan(b) {
 export function sifritFxWatch(blows, renderer) {
   meleeHitFxDraw(renderer);
   const t = tacticsNow();
+  watchSummons();
   for (const e of blows) {
     const b = e.blow;
     if (!b?.sifrit || planned.has(b)) continue;
