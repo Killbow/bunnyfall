@@ -5,21 +5,19 @@ import { createPortalGates } from '../travel/portalGates.js'; import { PORTAL_TE
 import { createPartyMapSender } from '../party/partyMap.js';
 import { armFlatAnim } from '../render/flatAnimation.js';
 import { openWodWorld, wodOn } from '../world/worldOfDaggerfall.js';
-import { alignControllerToGround } from '../world/groundAlign.js';
-import { revenantToReturn, revenantPresence, takeRevenantNotice, revenantSay, releaseRevenantStand, revenantRumor, revenantMapMarks, revenantRoutSweep, revenantRoutedEvent, killerOf as revenantKillerOf, inheritRevenant } from '../revenants/revenant.js';
-import { endPlayerFights, playerHarmMark } from '../combat/harmMark.js';
- import { centreFromFeet } from '../characters/enemyAnchor.js';
+import { revenantToReturn, revenantPresence, takeRevenantNotice, revenantSay, releaseRevenantStand, revenantMapMarks, revenantRoutSweep, revenantRoutedEvent, killerOf as revenantKillerOf, inheritRevenant } from '../revenants/revenant.js';
+import { playerHarmMark } from '../combat/harmMark.js';
 import { Arch3dFile } from '../formats/arch3dFile.js';
 import { requestLook, releaseLook, makeLookGate, bindCursorToggle, setCursorActive, cursorActive } from '../player/pointerLock.js';
 import { BlocksFile } from '../formats/blocksFile.js';
 import { bindWorldDataBlocks } from '../formats/worldDataReplacement.js';
-import { undercroftLocation, inArenaCell, ARENA_REGION, ARENA_LOCATION, ARENA_GATE_PEOPLE } from '../world/arenaCity.js';
+import { inArenaCell, ARENA_REGION, ARENA_LOCATION, ARENA_GATE_PEOPLE } from '../world/arenaCity.js';
 import { isFurnishing } from '../homes/decorFurnish.js';
 import { createArenaBouts } from '../arena/arenaBouts.js';
 import { createArenaSound } from '../arena/arenaSound.js';
 import { drawArenaHud } from '../ui/arenaHud.js';
 import { setPlayerBout, inBout } from '../characters/enemyTargets.js';
-import { keptOffArenaGround, ARENA_GROUND_M } from '../arena/arenaGround.js';
+import { ARENA_GROUND_M } from '../arena/arenaGround.js';
 import { exhibitionFor, arenaLadderRestore, practiceBout } from '../arena/arenaLadder.js';
 import { createArenaGate, nearArenaGate } from '../arena/arenaGate.js';
 import { createArenaOnline } from '../arena/arenaOnline.js';
@@ -33,36 +31,34 @@ import { moveArenaRecords, arenaHomeFor, emptyArenaScene } from '../arena/arenaM
 import { loadModWorldData, worldDataPacksMissing } from '../mods/modWorldData.js';
 import { configureLayoutPins, layoutStampOfMapId, HOME_LAYOUTS_WAIT_MS } from '../world/layoutPins.js';
 import { DFPalette } from '../formats/dfPalette.js';
-import { MapsFile, getWorldClimateSettings, longitudeLatitudeToMapPixel, getPixelFromPixelID, REGION_RACES, LOCATION_TYPES, CLIMATES, REGION_NAMES } from '../formats/mapsFile.js';
+import { MapsFile, getWorldClimateSettings, longitudeLatitudeToMapPixel, getPixelFromPixelID, LOCATION_TYPES, CLIMATES, REGION_NAMES } from '../formats/mapsFile.js';
 import { questTracker } from '../ui/questTracker.js';
 import { marksOn, questMapMarks } from '../ui/questMarks.js';
 import { WATER_BYTE } from '../world/roadsProducer.js';
 import { modSetting, modSettingsGeneration, latchModLoaded } from '../mods/modSettings.js';
-import { hasPortFor, hasPort, PORT_LOCATION_IDS, maskMapId } from '../travel/travelPorts.js';
+import { hasPortFor, PORT_LOCATION_IDS, maskMapId } from '../travel/travelPorts.js';
 import { WoodsFile } from '../formats/woodsFile.js';
 import { TERRAIN_TILE_DIM, surfaceHeightAt, surfaceNormalAt } from '../world/terrainSurface.js';
 import { buildWaterIndices, waterSwitchOn } from '../render/waterSurface.js';
 import { bedFields, sheetDepthsOf } from '../world/waterBed.js';
 import { createRipples, createRippleStir } from '../world/waterRipples.js';
 import { waterCorners, WATER_DRAW_MASK_TABLE } from '../world/waterCorners.js';
-import { VIEW_RINGS } from '../render/realWindows.js';
 import { CITY_LIGHT_COLOR, CITY_LIGHT_RANGE } from '../world/cityLights.js';
 import { HEARTH_NEAR } from '../systems/survival/hearth.js';
-import { applyClimate, groundIsSnowy, SEASON, climateSeasonFromMinutes, INTERIOR_SEASON } from '../world/climateSwaps.js';
+import { groundIsSnowy, SEASON, climateSeasonFromMinutes, INTERIOR_SEASON } from '../world/climateSwaps.js';
 import { RMB_SIDE } from '../world/locationLayout.js';
-import { lookAt, multiply, identity } from '../world/mat4.js';
+import { multiply, identity } from '../world/mat4.js';
 import { flatBatchAabb, cullDisabled } from '../render/frustum.js';
 import { spherePlanes, batchVisible, batchSphere } from '../render/bounds.js';
 import { FarRingRenderer, ringDisabled, BuiltPixels } from '../render/farRing.js';
 import { syncLightingLane, lanternColor } from '../render/enhancedLighting.js';
 import { collectBlockFlats, billboardSize, mobileBillboardSize, classicBillboardSize } from '../world/rmbFlats.js';
-import { textureReplacementEnabled, hasTextureReplacement, preloadTextureRecord, decodePng } from '../render/textureReplacement.js';
 import { SeasonHelper } from '../mods/seasonsIliacBay.js';
 import { loadSeasonsTextures, seasonsInstalled } from '../mods/seasonsIliacBayAssets.js';
 import { createSeasonReskin } from '../world/seasonReskin.js';
-import { targetAimPoint, missileAimDirection, PLAYER_TARGET } from '../characters/enemyTargets.js';
+import { targetAimPoint, missileAimDirection } from '../characters/enemyTargets.js';
 import { setupExteriorQuestStaticNpcs } from '../characters/exteriorNpcs.js';
-import { installConsoleProbe, registerCommand } from '../ui/consoleCommands.js';
+import { installConsoleProbe } from '../ui/consoleCommands.js';
 import { registerTravelMapConsoleCommands } from '../ui/travelMapWindow.js';
 import { makeInteriorPersonHost as makeStaticNpcHost } from './interiorContext.js';
 import { createAnimalAmbience } from '../audio/animalAmbience.js';
@@ -73,9 +69,7 @@ import { characterRelations } from '../systems/livingWorld/regardClock.js';
 import { friendCards } from '../systems/livingWorld/friendWord.js';
 import { firstNameOf } from '../systems/livingWorld/lines.js';
 import { residentOfId, regardBadge } from '../systems/livingWorld/people.js';
-import { createLivingRoads } from '../systems/livingWorld/livingRoads.js';
 import { createCaravanHost, tripOfId } from '../travel/caravanHost.js';
-import { DIVE_CLEAR_MIN } from '../systems/livingWorld/deepRoute.js';
 import { stockShopShelf } from '../trade/shopStock.js';
 import { townTrips as tripsOfTown, partyAt as livingPartyAt } from '../systems/livingWorld/trips.js';
 import { goldStack } from '../items/inventory.js';
@@ -90,7 +84,7 @@ import { ChoiceWindow } from '../ui/talkWindow.js';
 import { preloadSpellbookArt } from '../ui/spellbookWindow.js';
 import { calculateCastCost } from '../magic/spellcost.js';
 import { rangedDamageSpells } from '../magic/spellcast.js';
-import { worldMinutes, skyMinutes, setWorldMinutes, setSharedClock, sharedClockOn, sharedWallMs, alignEntityClocks, setWorldPriceTilt, empireJoin, ownMinutes, advanceOwnMinutes, worldNightfallText, hearSharedClock, trustedWorldMinutes } from '../world/worldTick.js';
+import { worldMinutes, skyMinutes, setWorldMinutes, setSharedClock, sharedClockOn, sharedWallMs, setWorldPriceTilt, ownMinutes, advanceOwnMinutes, worldNightfallText, trustedWorldMinutes } from '../world/worldTick.js';
 import { setSyntheticTimeIncrease } from '../magic/effectBroker.js';
 import { playerPainVoice, playPlayerVoice, makeEnemiesHostile, enemyHeavyPainVoice, playerClimbStrain } from '../combat/hostCombat.js';
 import { flashPlayerDamage } from '../ui/damageFlash.js';
@@ -103,57 +97,48 @@ import { ActionTextBox } from '../ui/actionText.js';
 import { setSearchClock } from '../items/searchables.js';
 import { statusReadoutTakesAction } from '../ui/statusReadout.js';
 import { maxFatigue, liveStat, clampFatigue } from '../characters/statMods.js';
-import { isHouseOwned, deedStands, ownsShip, assignShipToPlayer, SHIP_TYPES, createBankAccounts, BANK_REGION_COUNT, forgiveLoans, loanAmnestyLines, foldEmpireAccounts, empireAccountLines, goldRegion } from '../trade/banking.js';
-import { createSceneCache, cacheScene, worldSceneName, LOOT_CONTAINER_TYPES, removePermanentScene } from '../world/sceneCache.js';
-import { WORLD_CONTEXT } from '../travel/teleportAnchor.js';
+import { isHouseOwned, deedStands, ownsShip, createBankAccounts, BANK_REGION_COUNT, forgiveLoans, loanAmnestyLines, foldEmpireAccounts, empireAccountLines, goldRegion } from '../trade/banking.js';
+import { createSceneCache, cacheScene, worldSceneName, LOOT_CONTAINER_TYPES } from '../world/sceneCache.js';
 import { isPlayerInTown } from '../world/nearbyObjects.js';
 import { createTravelMapWindow, travelMapDoorReady, preloadTravelMapArt, canFindPlace, placePixelMemo } from '../ui/travelMapDoor.js';
 import { checkLocationDiscovered as travelCheckDiscovered, getPixelColorIndex as travelPixelColorIndex } from '../ui/travelMapWindow.js';
 import { travelMapFilters, travelMapMarkedMapId } from '../travel/travelMapState.js';
 import { shortcutBinding, sequenceString } from '../ui/dialogShortcuts.js';
-import { createTravelOptions, readTravelOptionsSettings, locationTypeName as travelLocationTypeName, TRAVEL_OPTIONS_VENDOR, locationRectsOf } from '../travel/travelOptions.js';
+import { createTravelOptions, readTravelOptionsSettings, locationTypeName as travelLocationTypeName, TRAVEL_OPTIONS_VENDOR } from '../travel/travelOptions.js';
 import { HUD_TEXT_POP_DELAY } from '../ui/hudText.js';
 import { preloadTravelControlArt, stripTakesClick } from '../ui/travelControlUI.js';
 import { pointToNative, nativeMetrics } from '../ui/nativePanel.js';
 import { createTravelJunctionMap } from '../ui/travelJunctionMap.js';
-import { createJourneyHand, passengerHelm } from '../systems/naval/passageHelm.js';
 import { setTimeScale as setWorldTimeScale, timeScale as worldTimeScale, MAX_TIME_SCALE } from '../world/timeScale.js';
 import { racialFastTravelBlock, careerFastTravelBlock, racialSunAverse } from '../afflictions/vampirism.js';
 import { giveOffer } from '../ui/pendingOffer.js';
-import { racialSuppressTalk } from '../afflictions/lycanthropy.js';
 import { setRacialQuestHost } from '../afflictions/racialQuests.js';
 import { setCrimeGuildQuestHost, setCrimeGuildClock, tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';
 import { MEMBERSHIP_STATUS } from '../systems/quest/questLists.js';
-import { sayShareRefusal } from '../systems/quest/questShare.js';
 import { careerSunAverse } from '../characters/passiveSpecials.js';
 import { buildMapDict, locationSummaryAt as travelLocationSummaryAt } from '../maps/mapDirectory.js';
 import { dilateCoastalClimate, smoothLocationNeighbourhood } from '../world/terrainHelper.js';
 import { registerExteriorAutomapConsoleCommands } from '../ui/exteriorAutomapWindow.js';
 import { buildingSummaries } from '../world/buildingSummaries.js';
 import { hasCustomLocationPosition } from '../world/locationLayout.js';
-import { pickFootstepKind } from '../audio/footsteps.js';
 import { reportModCompatibilityIssues } from '../audio/immersiveFootsteps.js';
 import { betterAmbience } from '../audio/betterAmbience.js';
-import { createExteriorFoes, MAX_ACTIVE_ENCOUNTER_FOES } from '../characters/exteriorFoes.js';
+import { createExteriorFoes } from '../characters/exteriorFoes.js';
 import { createBreather, frameFitBudget } from '../platform/buildBreather.js';
 import { meterFor } from '../render/perfMeter.js';
-import { createGrassField, discSlotCount, LAB_GRASS, LAB_DIM, GRASS_TONES, GRASS_TONES_CLASSIC } from '../render/labGrass.js';
-import { windDrive, gustClock } from '../weather/windDrive.js';
-import { placeFoeFreely, PLACE_FOE_DEFAULTS } from '../systems/quest/sceneMount.js';
-import { mintQuestFoeWave, placeFoeEnv, entityOccupancy, questFoeGender, heldSpots, holdSpotWhile, partnerStandsQuestFoes, partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
-import { ENEMY_BASICS } from '../characters/enemyBasics.js';
-import { intermittentEnemySpawn, areEnemiesNearby, foeHostile, foeAlerted, fightNear } from '../characters/encounters.js';
-import { REST_ACT_TEXT } from '../systems/survival/restAct.js';
+import { discSlotCount, LAB_GRASS, LAB_DIM, GRASS_TONES, GRASS_TONES_CLASSIC } from '../render/labGrass.js';
+import { partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
+import { intermittentEnemySpawn, areEnemiesNearby, fightNear } from '../characters/encounters.js';
 import { ambushNight } from '../systems/survival/restAct.js';
 import { createStandingWatch, installLegalNotices } from '../justice/standingHost.js';
 import { skillValue } from '../characters/skills.js';
-import { mentorStatusText, effectiveLevel } from '../characters/mentorMode.js';
+import { effectiveLevel } from '../characters/mentorMode.js';
 import { wildEncounterLevel } from '../characters/wildLevel.js';
 import { setMasterSkillsGate, MASTER_SKILLS_DUNGEON_TEXT } from '../characters/masterSkills.js';
 import { isOnlinePage, ONLINE_LAND_TRAVEL_REFUSAL } from '../platform/onlineLane.js';
 import { readImmersiveTravelSettings, immersiveTravelLoaded, IT_POPUP } from '../travel/immersiveTravel.js';
 import { createMarksBook, mintMarksRid } from '../net/marksBook.js';
-import { createNoticeBook, parseNoteCommand } from '../net/noticeBook.js';
+import { createNoticeBook } from '../net/noticeBook.js';
 import { dayTurnMs } from '../net/dayTurn.js';
 import { createMotherlodeBook } from '../net/motherlodeBook.js';
 import { createTreesHost } from '../world/treesHost.js';
@@ -165,36 +150,31 @@ import { landformsOn, tamrielLandOn, tamrielTraceOn, etherSeaOn, etherCrossOutOn
 import { preloadTamrielTrace } from '../ui/tamrielTrace.js';
 import { fitBayToPicture } from '../world/tamrielLand.js';
 import { groundWoods, groundClimateIndex } from '../world/tamrielGround.js';
-import { etherWoods, etherClimateIndex, etherPoliticIndex, etherFrame, inEther, islesNear, ETHER_HARBOUR_REACH, ETHER_SEA_NAME, ETHER_SEA_TITLE } from '../world/ethericSea.js';
+import { etherWoods, etherClimateIndex, etherPoliticIndex, etherFrame, inEther, ETHER_SEA_NAME, ETHER_SEA_TITLE } from '../world/ethericSea.js';
 import { etherTemplates, ETHER_REGION } from '../world/etherPlaces.js';
 import { tamrielFrameInBay } from '../world/tamrielFrame.js';
 import { createLandforms, landformSites, landformClimates } from '../world/landforms.js';
  import { MAP_W, MAP_H } from '../world/roadNetwork.js';
 import { forestAt } from '../world/terrainNature.js';
-import { bodiesHere } from '../professions/huntHost.js';
-import { createGrantHost } from '../net/grantHost.js';
 import { wireOwnerClock } from '../net/ownerCatchUp.js';
 import { createCraftWritHost } from '../professions/craftWritHost.js';
 import { createSeasonBook } from '../ui/seasonBookHost.js';
 import { BAG_PAGE_WORDS } from '../ui/profPages.js';
 import { itemPicture } from '../ui/menuPicture.js';
 import { createSaddleHost } from '../travel/saddleHost.js';
-import { fleetBook, fleetShip, knowShip, retitle, setShipPort } from '../systems/naval/fleet.js';
+import { fleetShip } from '../systems/naval/fleet.js';
 import { createLefayMonument } from '../world/lefayMonumentHost.js';
 import { createWildEscrowHost } from '../world/wild/wildEscrowHost.js';
-import { yardMeasuresOf, placedModelBox } from '../world/merchantYards/merchantYardSites.js';
-import { yardKeeper, YARD_BENCH } from '../world/merchantYards/merchantYards.js';
+import { YARD_BENCH } from '../world/merchantYards/merchantYards.js';
 import { portPlaceRows, sceneToLocationXZ } from '../world/portSites.js';
 import { SHIPYARD as SHIPYARD_LAYOUT } from '../world/shipyardModel.js';
-import { createHarbourBook, HARBOUR_TOWN_ORDER, harbourOf } from '../systems/naval/harbourBook.js';
 import { materialLabel } from '../professions/profItems.js';
-
-import { alignSurvival, markOutCold } from '../systems/survival/needs.js';
+import { markOutCold } from '../systems/survival/needs.js';
 import { sunlit } from '../systems/survival/temperature.js';
 import { liveLycanthropy } from '../afflictions/lycanthropy.js';
-import { elementalResistanceChance, ELEMENTS, BODY_CAPSULE_RADIUS, EFFECT_FLAGS, savingThrow } from '../magic/spellcast.js';
+import { elementalResistanceChance, ELEMENTS, EFFECT_FLAGS, savingThrow } from '../magic/spellcast.js';
 import { amGroupRollOwner } from '../characters/campEncounters.js';
-import { WORLD_SALT, pickTemplate, synthesizeDungeonLocation, spawnTemplates, createSpawnLedger, spawnedLocationCentreLocal } from '../world/spawnedDungeons.js';
+import { WORLD_SALT, pickTemplate, synthesizeDungeonLocation, spawnTemplates, createSpawnLedger } from '../world/spawnedDungeons.js';
 import { createSpawnGroundPlace } from '../world/spawnGroundPlace.js';
 import { createGateOmen, fellLine, courtFellLine, OMEN_SETTLE_MS, GATE_STORM_RING } from '../worldEvents/gateOmen.js';
 import { findGateSite } from '../worldEvents/gateSite.js';
@@ -202,7 +182,7 @@ import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createStarfallHost } from '../systems/starfall/starfallHost.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
 import { arcOn, loadArc } from '../systems/offArcs.js';
-import { SD_CAST_OUT_LINE, isSdRoom } from '../net/sdLaw.js';
+import { SD_CAST_OUT_LINE } from '../net/sdLaw.js';
 import { createEgArchPool } from '../systems/eliteGates/egArch.js';
 import { gateClearMemo } from '../world/gateClearance.js';
 import { EG_LAST_WORD_MIN } from '../net/eliteGates/egLaw.js';
@@ -226,7 +206,7 @@ import { SD_HALL_SOUNDS } from '../worldEvents/sdHall.js';
 import { SD_STEPS_FLOORS } from '../world/sdSteps.js';
 import { SD_ARENA, realmToDungeon as sdRealmToDungeon } from '../net/sdBrain.js';
 import { SD_HOME_TEXT } from '../worldEvents/sdEnd.js';
-import { sdRiftWord, SD_ENTERED_KEY, SD_FALLEN_KEY } from '../world/sdDungeon.js';
+import { SD_ENTERED_KEY, SD_FALLEN_KEY } from '../world/sdDungeon.js';
 import { sdVeilModelOf, sdRingsFarFirst } from '../worldEvents/sdThrough.js';
 import { sdSlotsKept } from '../worldEvents/sdSlots.js';
 import { sdCities, sdTemplates } from '../worldEvents/sdSite.js';
@@ -279,7 +259,7 @@ import { createCourtScore } from '../worldEvents/gateScore.js';
 import { createHourScore } from '../worldEvents/sdScore.js';
 import { createSpireScoreHost } from '../systems/eliteGates/egScore.js';
 import { egHallFog } from '../world/eliteGates/egHall.js';
-import { spoilsStore, recoverSpoils } from '../worldEvents/spoilsPool.js';
+import { spoilsStore } from '../worldEvents/spoilsPool.js';
 import { bossPlace } from '../world/gateBoss.js';
 import '../worldEvents/courtRulesDoor.js';
 import { gateBossOf, gateAdmits, gateAt, gatePortentsOf } from '../net/gateLaw.js';
@@ -287,44 +267,40 @@ import { createGateCrowd } from '../net/gateCrowd.js';
 import { createPeerRange } from '../net/peerRange.js';
 import { gateLandingFor, courtArena, courtToDungeon, courtBraziers, COURT_FOG, LAVA_Y } from '../world/gateArena.js';
 import { isMainStoryDungeon } from '../world/dungeonTextures.js';
-import { snapshotPlayer, restorePlayer, resolvePendingSpells, restoreSessionState } from '../saves/save.js';
-import { QUICK_SAVE_NAME, saveKeysOfCharacter, saveInfoOf, enumerateSaves, onSlotSaved, onSlotLoaded } from '../saves/saveSlots.js';
+import { resolvePendingSpells } from '../saves/save.js';
+import { QUICK_SAVE_NAME, saveKeysOfCharacter, saveInfoOf, enumerateSaves, onSlotLoaded } from '../saves/saveSlots.js';
 import { frameBegin, frameAbort } from '../platform/frameClock.js';
 import { frameCapSkip } from '../platform/frameCap.js';
 import { frameInterval, lastBusy, lendFrame, framesBegun } from '../platform/frameClock.js';
 import { createCanvasFrameSize } from '../render/canvasFrameSize.js';
 import { arrivalClampMinutes, playerTravelPosition, travelDays } from '../travel/travel.js';
 import { hasSpecialAbility, SPECIAL_ABILITY } from '../player/rest.js';
-import { locationCompassDirection, buildingCompassDirection, findFactionByTypeAndRegion, directionHintString } from '../talk/talk.js';
+import { buildingCompassDirection } from '../talk/talk.js';
 import { seasonValue, MINUTES_PER_DAY, dateFromClassicMinutes } from '../world/gameDate.js';
 import { worldPriceTiltOf, TRANSPORT_HORSE, TRANSPORT_SMALL_CART } from '../trade/shopStock.js';
-import { getNameBankOfRegion, getRandomFullName } from '../characters/nameHelper.js';
-import { createHitEffects, setSplashObserver } from '../combat/hitEffects.js';
-import { noteMyBlow, noteMyHurt, isHurtClip, createPeerFxPlayer } from '../net/peerFx.js';
+import { createHitEffects } from '../combat/hitEffects.js';
+import { createPeerFxPlayer } from '../net/peerFx.js';
 import { createPeerConjured } from '../net/peerConjured.js';
-import { setOneShotObserver } from '../audio/audio.js';
 import { createTownScratch, createPersonTextureKeys } from '../world/townScratch.js';
 import { createDroppedTorches } from '../items/droppedTorches.js';
 import { createCamps } from '../systems/survival/camps.js';
 import { createCityGuards } from '../characters/cityGuards.js';
 import { createArrestFlow } from '../justice/arrestFlow.js';
-import { clearCrimeOnLocationExit, addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces } from '../justice/court.js';
-import { SIGHT_RADIUS } from '../characters/enemyMotor.js';
+import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces } from '../justice/court.js';
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { hideWorldPlaque, destroyWorldPlaque } from '../ui/worldPlaque.js';
 import { createWorldHoverTargets } from '../ui/worldHoverTargets.js';
 import { TV_DUNGEON_MODELS_MAX } from '../travel/travelDungeonModels.js';
 import { createTravelView, TV_MOVE_ACTIONS, TRAVEL_VIEW_TEXT } from '../travel/travelView.js';
 import { showTravelViewHud, hideTravelViewHud, updateTravelViewHud, travelViewHudPickAt, travelViewConfirmOpen } from '../ui/travelViewHud.js';
-import { receiveWaypointLine, setWaypointSender } from '../maps/mapWaypoints.js';
+import { setWaypointSender } from '../maps/mapWaypoints.js';
 import { waypointMenuOpen } from '../ui/waypointMenu.js';
 import { onTravelPace } from '../travel/travelPace.js';
 import { travellerKin } from '../travel/travelViewFilters.js';
 import { canvasPoint } from '../player/travelPick.js';
 import { createSeaHelm } from '../systems/naval/seaHelm.js';
 import { createLoadGovernor, unbuiltCount } from '../travel/travelGovernor.js';
-import { createWildAlert, WILD_MARK_S } from '../ai/wildAlert.js';
-import { dungeonApproach } from '../travel/travelDungeons.js';
+import { createWildAlert } from '../ai/wildAlert.js';
 import { walkBegin, NO_WALK_ANSWER, PARTY_WALK_RADIUS_M } from '../party/partyWalk.js';
 import { blockerLine } from '../travel/travelBlocker.js';
 import { enemyDisplayName } from '../characters/enemyBasics.js';
@@ -334,13 +310,10 @@ import { quickLootWheel, quickLootArm } from '../items/quickLoot.js'; import { s
 import { findHaul } from '../ui/haulCards.js'; import { setSilverFinder } from '../items/silverFinds.js';
 import { setWalletSilver } from '../items/walletItem.js';
 import { mobilePersonName } from '../ui/worldTooltips.js';
-import { mwViewFirstPerson, mwViewWheel, mwViewNewGame, mwViewAttachWagon, setEotbCartYields, setEotbComeSailAway, mwViewHoldThird, mwViewTogglePerspective, mwViewHoldFirst, mwViewCanTogglePerspective } from '../player/mwView.js';
+import { mwViewFirstPerson, mwViewWheel, mwViewNewGame, mwViewAttachWagon, setEotbCartYields, mwViewHoldThird, mwViewTogglePerspective, mwViewCanTogglePerspective } from '../player/mwView.js';
 import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
-import { mwCamera } from '../player/mwCamera.js';
-import { pickActivatableHit } from '../player/activate.js';
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
-import { spellRecordOfIndex } from '../items/loot.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
 import { charSheetDoorReady, warmLevelUpWindow } from '../ui/charSheetDoor.js';
 import { announceLevelUp } from '../ui/levelNotice.js';
@@ -350,7 +323,7 @@ import { setClassicDialSource, refreshClassicDial } from '../ui/dialClassicArt.j
 import { overlayOpen } from '../ui/enhancedOverlays.js';
 import { preloadBookArt } from '../ui/bookReader.js'; import { makeOpenBookHook } from '../ui/bookDoor.js';
 import { DeathScreen } from '../ui/deathScreen.js';
-import { loadHud, drawHud } from '../ui/hud.js';
+import { loadHud } from '../ui/hud.js';
 import { initEscortFaces } from '../ui/hudEscortFaces.js';
 import { routeLargeHudClick, trackLargeHudPointer } from '../ui/hudLarge.js';
 import { trackHudPointer } from '../ui/hudActiveSpells.js';
@@ -368,85 +341,59 @@ import { worldViewportRect } from '../ui/hudLarge.js';
 import { createLockOn } from '../player/lockOn.js';
 import { rayDirFromScreen, projectToScreen, createFrameProjector } from '../player/tapRay.js';
 import { useItem } from '../items/useItem.js';
-import { swapQuickslot } from '../items/quickslots.js';
 import { createDroppedLoot } from '../items/droppedLoot.js';
 import { CONTAINER_IMAGES } from '../ui/targetIconPanel.js';
 import { preloadPaperDollArt, refreshPaperDoll } from '../ui/paperDoll.js';
 import { seedStartingEquipment } from '../characters/equip.js';
 import { handHeroGenderToGrammar } from '../characters/chargenSession.js';
-import { testRoomOnlineRefused, TEST_ROOM_OFFLINE_TEXT, TEST_SEA, enableTestSea } from '../characters/testRoom.js';
+import { testRoomOnlineRefused, TEST_ROOM_OFFLINE_TEXT, enableTestSea } from '../characters/testRoom.js';
 import { publishBootParams, refuseOnlinePowerFlags, BOOT_DOOR_KEYS } from '../platform/onlineLane.js';
 import { preloadChargenArt } from '../ui/chargenArt.js';
 import { preloadMessageBoxArt } from '../ui/messageBox.js';
-import { buildingDataForDoor, locationBuildings, blockBuildingCount } from '../talk/talkTopics.js';
+import { buildingDataForDoor, locationBuildings } from '../talk/talkTopics.js';
 import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../audio/soundClips.js';
 import { createSerpentSpell } from '../worldEvents/standInSpell.js';
-import { isEntityWaterWalking, assignModBundle, removeBundleNamed, WATER_WALKING_SILENT_KIND } from '../magic/effects.js';
+import { isEntityWaterWalking } from '../magic/effects.js';
 import { gateClearFor, createGateClearSweep } from '../world/gateClearance.js';
 import { staffMapMarks } from '../worldEvents/staffEvents.js';
 import { raidMapMarks } from '../ui/eventMapMarks.js';
 import { StreamingWorldState, TerrainSlots, worldCoordToMapPixel, locationWorldRect, mapPixelToWorldCoords, SCENE_MAP_RATIO } from '../world/streamingWorld.js';
-import { createPeerRiders, createPeerWalkers, createEotbArt } from '../net/peerRiders.js';
 import { createHorseCartRuntime } from '../travel/horseCart.js';
-import { registerContainerLootHandler } from '../items/containerLoot.js';
-import { asMinted } from '../professions/smithItems.js';
 import { seatEventBoard, eventNotice } from '../worldEvents/eventNotices.js';
 import { EVENT_SOON_MS } from '../worldEvents/eventBoard.js';
-import { takeFeastGift } from '../professions/cookItems.js';
 import { allyCastFrame } from '../magic/allyCast.js';
-import { entityMaxEncumbrance } from '../combat/formulas.js';
 import { createComeSailAwayPool, CULL_DETAIL_PX } from '../systems/naval/comeSailAwayPool.js';
 import { createShipPortraits } from '../systems/naval/shipPortraits.js';
-import { createComeSailAwayPeers } from '../systems/naval/comeSailAwayPeers.js';
-import { peerHullSweep, hullsStood } from '../systems/naval/peerHulls.js';
-import { createComeSailAwayAboard, CSA_ABOARD_GRACE, deckPose as csaDeckPose, localOf as csaLocalOf, worldOf as csaWorldOf } from '../systems/naval/comeSailAwayAboard.js';
+import { CSA_ABOARD_GRACE, deckPose as csaDeckPose, localOf as csaLocalOf, worldOf as csaWorldOf } from '../systems/naval/comeSailAwayAboard.js';
 import { readBankCabinLink } from '../systems/naval/boatCabinOwnership.js';
 import { CABIN_REFUSAL } from '../systems/naval/sailingCabin.js';
-import { createSailingCabinAccess } from '../systems/naval/sailingCabinAccess.js';
-import { createCaravanAccess, parkedCaravanAt, caravanStepOut } from '../travel/caravanRoomHost.js';
 import { createWagonRiders, GO_LEAD_MS } from '../travel/wagon/wagonRiders.js';
-import { createSailingCabinLink } from '../net/sailingCabinLink.js';
 import { capsuleFits } from '../player/parkour.js';
-import { TRIGGER_MODEL as CSA_TRIGGER_MODEL, setLights as csaSetLights, AUDIO_CLIPS as CSA_AUDIO_CLIPS, colliderBoundsInChildren as csaColliderBoundsInChildren } from '../systems/naval/comeSailAwayBoat.js';
-import { travelMapPicture, TRAVEL_MAP_IMG, LINE_TEXTURE as CSA_LINE_TEXTURE } from '../systems/naval/comeSailAwayMap.js';
-import { createComeSailAwayRuntime, comeSailAwayCarrier, WATER_WALKING_SILENT, COME_SAIL_AWAY_VENDOR, CONSOLE as CSA_CONSOLE, NO_WATER_LEVEL, BOAT_ACTIONS as CSA_BOAT_ACTIONS, tileMapIndexAtPosition as csaTileMapIndexAtPosition } from '../systems/naval/comeSailAway.js';
-import { waveDerivedUrl as csaWaveDerivedUrl, wavePaintUrl as csaWavePaintUrl, soundUrl as csaSoundUrl } from '../systems/naval/comeSailAwayModels.js';
-import { WAVE_FRAME_COUNT as CSA_WAVE_FRAME_COUNT } from '../systems/naval/comeSailAwayWaves.js';
-import { ComeSailAwayRenderer, softParticleTexture as csaSoftParticleTexture } from '../render/comeSailAwayRender.js';
-import { peaceWayOf, heldPeaceWay } from '../systems/naval/peaceWay.js';
-import { createHoldDoor } from '../systems/naval/holdDoor.js';
+import { TRIGGER_MODEL as CSA_TRIGGER_MODEL, setLights as csaSetLights, AUDIO_CLIPS as CSA_AUDIO_CLIPS } from '../systems/naval/comeSailAwayBoat.js';
 import { boatForward } from '../systems/naval/boatHeading.js';
 import { ShipFlagRenderer, FLAG_TEX_W } from '../render/shipFlagPass.js';
 import { drawFlag } from '../ui/flagArt.js';
 import { createCaptainLedger } from '../systems/naval/captainLedger.js';
-import { draftOf as navalDraftOf } from '../systems/naval/shipLife.js';
-import { glassFov, glassLookScale, GLASS_NEAR_MIN } from '../ui/spyglassView.js';
-import { DPAD_CODES } from '../ui/plusPad.js';
+import { glassLookScale, GLASS_NEAR_MIN } from '../ui/spyglassView.js';
 import { GLASS_ZOOM } from '../systems/naval/shipKnowledge.js';
-import { CREW_BAR_RANGE, CREW_SAY_RANGE } from '../ui/navalHud.js';
-import { crewCount } from '../systems/naval/crewLife.js';
 import { havenDoorRows, openHavenWindow } from '../ui/vampire/havenWindow.js';
 import { createCourtDoor } from '../systems/vampire/courtDoor.js';
 import { openCourtWindow } from '../ui/vampire/courtWindow.js';
 import { disciplineWheelOpen } from '../ui/vampire/disciplineWheel.js';
-import { sparedByPlayer, isShipmate } from '../combat/friendlyFire.js';
+import { sparedByPlayer } from '../combat/friendlyFire.js';
 import { padFamily } from '../ui/padGlyphs.js';
-import { createEtherChartOverlay } from '../ui/navalPlunderDoor.js';
 import { crownOf as navalCrownOf } from '../systems/naval/navalShips.js';
 import { quatRotate as csaQuatRotate } from '../world/quat.js';
-import { classicRecordRgba } from '../formats/derivedTexture.js';
-import { toScreenOrder as csaToScreenOrder } from '../formats/color32Order.js';
-import { raycastColliders, rayBoxEntry, colliderPoses, invertAffine, boxColliderTriangles } from '../world/prefabColliders.js';
 import { warmAshesOn, onPreFastTravel as warmAshesPreTravel, onPostFastTravel as warmAshesPostTravel, WA_SEA_REGION } from '../systems/naval/warmAshesShips.js';
 import { laneNetwork, laneWay } from '../systems/naval/seaLanes.js';
-import { raidState, raidingPartiesOn, raidTimerList, raidRegionNow, raidDefendingHere, raidPeerWord, raidRelayWord, raidPoolCleared, raidRelayState } from '../worldEvents/raidingParties.js';
+import { raidState, raidingPartiesOn, raidTimerList, raidRegionNow, raidDefendingHere, raidPoolCleared, raidRelayState } from '../worldEvents/raidingParties.js';
 import { modSaveRecords, restoreModSaveRecords, newGameModSaveRecords, registerModSaveData } from '../saves/modSaveData.js';
 import { createLegacyHost, LEGACY_TEXT, REMAINS_FLAT } from '../systems/legacy/legacyHost.js';
 import { createRemainsStand } from '../systems/legacy/legacyRemainsStand.js';
 import { legacyOn, legacySettings } from '../systems/legacy/settings.js';
 import { listFamilies, newestSaveOf } from '../systems/legacy/store.js';
 import { nearestTown, nearestTownAnywhere, isTownEntry, loadSearch } from '../systems/legacy/places.js';
-import { setFamilyProvider, raceWord } from '../ui/familyPages.js';
+import { setFamilyProvider } from '../ui/familyPages.js';
 import { createFaceLoader } from '../ui/partyPanel.js';
 import { goldPiecesOf as legacyGold, addItem as legacyAddItem, letterOfCredit } from '../items/inventory.js';
 import { tabStorage } from '../platform/appStorage.js';
@@ -460,35 +407,31 @@ import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
 import { setGallopGate, setRideWalk } from '../travel/transport.js';
-import { wagonKgFor, activeWagonItem, activeWagonKind, WAGON_KINDS, wagonTeamShort } from '../travel/wagonKinds.js';
-import { wagonLookOf, paintDrivenWagon } from '../travel/wagonLooks.js';
-import { horseRigFor } from '../world/horseRig.js';
+import { wagonKgFor, wagonTeamShort } from '../travel/wagonKinds.js';
 import { InputMessageBoxWindow } from '../ui/inputMessageBox.js';
 import { getBool, getInt, getFloat } from '../platform/settings.js';
 import { STREAMING_TERRAIN_SCALE, MAX_TERRAIN_HEIGHT, TERRAIN_SIZE } from '../world/terrainSampler.js';
 import { restrideGrid, gridBed } from '../world/terrainGen.js';
-import { getLocationTerrainTileOrigin, setLocationTiles, locationRectReader } from '../world/terrainTiles.js';
+import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
 import { locationArrivalLanding, locationStartMarkers } from '../world/locationEntrance.js';
 import { preloadPrisonScreenArt, preloadCourtScreenArt } from '../ui/prisonScreen.js';
 import { TerrainGenClient } from '../world/terrainGenClient.js';
-import { getPref, setPref } from '../ui/uiPrefs.js';
+import { getPref } from '../ui/uiPrefs.js';
 import { techniqueHudChips, TECHNIQUE_ACTION } from '../combat/techniques.js';
 import { setHudTechniqueChips } from '../ui/enhancedHud.js';
 import { registerBlowDodgedListener } from '../ai/foeBlows.js';
 import { landViewRead } from '../world/landView.js';
 import { CityLightAnimator, isCityLightsOn, isNight, parseTimeOfDay } from '../world/worldClock.js';
-import { dungeonLocationFor } from '../world/smallerDungeons.js';
 import { audio } from '../audio/audio.js';
 import { music } from '../audio/music.js';
 import { AmbientEffects, EXTERIOR_AMBIENT_WAITS } from '../audio/ambientEffects.js';
 import { createWeatherFront } from '../weather/weatherFront.js';
-import { fetchBytes, loadMagicRegistries, seasonOverride, createSkyController, createPlayerTicker, createRestDeps, plainLines, wireInfectionVideos, motorStats, climbingDeps, parkourDeps, createDetectFeed, foeNearbyRecord, nearbyLootRecords, claimFrame, frameAlive, frameHeld, ensureAudio, endRunToTitleMenu, exitToTitleMenu, subscribeFoePools, routeMouseDrag, raisePlayerSkills, liveCastEngine, realmSaveSink, setRealmSaveSink, setBeforeTitleExit } from './shared.js';
+import { fetchBytes, loadMagicRegistries, seasonOverride, createSkyController, createPlayerTicker, createRestDeps, plainLines, wireInfectionVideos, motorStats, climbingDeps, parkourDeps, createDetectFeed, foeNearbyRecord, nearbyLootRecords, claimFrame, frameAlive, frameHeld, ensureAudio, endRunToTitleMenu, exitToTitleMenu, subscribeFoePools, routeMouseDrag, raisePlayerSkills, liveCastEngine, setRealmSaveSink, setBeforeTitleExit } from './shared.js';
 import { getNearbyObjects } from '../world/nearbyObjects.js';
 import { dispelNearby, liveBundles, attemptSoulTrap, SOUL_TRAP_TEXT } from '../magic/mysticism.js';
 import { climbRigInput } from '../player/climbPose.js';
-import { PlayerMotor, BLOW_PUSH_DECAY, motionBagOf, CAPSULE_HEIGHT, CAPSULE_RADIUS } from '../player/motor.js';
+import { PlayerMotor, BLOW_PUSH_DECAY, motionBagOf, CAPSULE_RADIUS } from '../player/motor.js';
 import { steerDrive } from '../travel/travelSteer.js';
-import { isOnFoot } from '../travel/transport.js';
 import { floorLanding, doorWorldPosition, repositionFeetY, openGroundNear, heldInSolid } from '../player/enterExit.js';
 import { jumpSpeedMultiplier, isEnhancedJumping, tallySkill, SKILLS } from '../characters/skills.js';
 import { playerEntity, surfacePlayer, hurtPlayer, forcePlayerDeath, playerBlowCameToNothing, setDeathPresenter, setDeathListener, setAvoidDeathHook, setStaffPowers, staffPowers, registerPlayerDamageMod, registerLevitateWard, registerFreeFlight } from '../characters/playerEntity.js';
@@ -499,38 +442,31 @@ import { weaponPoseOf, applyWeaponPose, registerPlayerSwingListener } from '../c
 import { ArrowFlight } from '../combat/arrowFlight.js';
 import { addItem, addGoldPieces, isGoldPieces, carriedWeight } from '../items/inventory.js';
 import { weaponTypeForItem } from '../combat/fpsWeapon.js';
-import { Collider } from '../player/collider.js';
 import { onFloatingFrame } from '../player/collider.js';
-import { discordTavern } from '../net/discordTavern.js';
 import { call as accountCall } from '../net/accountClient.js';
 import { createMineMapMarks } from '../ui/mineMapMark.js';
 import { poiMapMarks } from '../ui/poi/poiMapMark.js';
 import { createDataPipeline } from './dataPipeline.js';
 import { createWorldModes } from './worldModes.js';
 import { setAmbientTextHost } from '../mods/ambientText.js';
-import { trustedServerParam } from '../net/trustedServer.js';
-import { OnlineSession, steadyNow, roomKeyFor, DEFAULT_SERVER, WORLD_PUBLISH_MS, WORLD_REPUBLISH_MS, FOES_MS, FOES_FULL_MS, FOES_STALE_MS, SHOWN_MOVE_HOLD_MS } from '../net/online.js';
+import { OnlineSession, steadyNow, WORLD_PUBLISH_MS, WORLD_REPUBLISH_MS, FOES_STALE_MS, SHOWN_MOVE_HOLD_MS } from '../net/online.js';
 import { createSeatClock, seatStreams } from '../net/seatLive.js';
 import { createEntryHold } from '../net/entryHold.js';
 import { pageWave } from '../net/reconnectWave.js';
 import { quietFoesGate } from '../net/foesQuiet.js';
-import { createSeatLock } from '../net/oneSeat.js';
-import { buyInsignia, settleBrokerSale, equipTitle, equipAura } from '../net/accountClient.js';
-import { INSIGNIA } from '../net/insignia.js';
+import { settleBrokerSale } from '../net/accountClient.js';
 import { setFirmamentOnline } from '../characters/firmamentLive.js';
-import { accountTokenMinter, storedSession, muteAccount, serviceBase, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
-import { parseModCommand, runModCommand, mutedText, mutedNotices } from '../net/moderation.js';
-import { renownPartyXp } from '../net/renown.js';
+import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
-import { createHallBook, parseHallCommand, hallAuditLines } from '../net/npcHallBook.js';
+import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
 import { rollPaceOf } from '../net/npcRollTracker.js';
-import { rollKeptOf, ROLL_KEPT_VENDOR, hallPosterName, chapterRollTitle, chapterRollLines } from '../net/npcChapterLaw.js';
+import { rollKeptOf, ROLL_KEPT_VENDOR, chapterRollTitle, chapterRollLines } from '../net/npcChapterLaw.js';
 import { chapterSeasonLines } from '../net/chapterEvents.js';
 import { pickRegionHubs, hubAtMapId, hubOfRegion, hubClaim } from '../world/regionHubs.js';
 import { dungeonTierLabel } from '../world/dungeonLabel.js';
 import { deriveTownSeats, seatAtMapId } from '../guilds/townSeats.js';
-import { createTownSeatBook, parseSeatCommand, parseSiegeCommand } from '../net/townSeatBook.js';
+import { createTownSeatBook } from '../net/townSeatBook.js';
 import { seatHallOf, seatBannerOf } from '../net/townSeatLaw.js';
 import { hallMay } from '../net/hallLaw.js';
 import { moveArenaHomes, homeSceneName, homeTownBlocks } from '../homes/onlineHomes.js';
@@ -550,40 +486,18 @@ import { realmIo, openRealmBoot, placeRestored, createRealmSession, realmSummary
 import { createRealmLine } from '../systems/legacy/realmLine.js';
 import { reclaimFromDevice, reclaimLines, crossLeveling, LEVELING_CROSS_LINE } from '../saves/realmCustoms.js';
 import { appStorage } from '../platform/appStorage.js';
-import { createStaffMessages } from '../net/staffMessages.js';
-import { createStaffFreezeHost } from '../tools/staffFreezeHost.js';
 import { skyClassicMinutes, wallMsForSkyMinutes } from '../net/skyLaw.js';
-import { isWorldRoom, isCellRoom, sharedClassicMinutes, wallMsForClassicMinutes } from '../net/wire.js';
-import { POSE_RIDE } from '../net/wire.js';
-import { drawText } from '../ui/text.js';
+import { isWorldRoom, sharedClassicMinutes, wallMsForClassicMinutes } from '../net/wire.js';
 import { connectSkins, onSkinsChange } from '../characters/customSkins.js';
 import { RemotePlayers, composeLook, createSightCache, PEER_ARCHIVE } from '../net/remotePlayers.js';
 import { eotbBody } from '../player/eotbBody.js';
-import { createNameLayer, nameLayerWanted } from '../ui/nameLayer.js';
 import { setHudSetChips } from '../ui/enhancedHud.js';
 import { makeHitPend } from '../net/hitPend.js';
-import { PeerBodies, BODY_BUILD_GATE, playerBuildOpts } from '../net/peerBodies.js';
-import { ChatLog } from '../net/chat.js';
 import { createChatSafetyHost } from '../net/chatSafetyHost.js';
-import { createTouchFx } from './touchFx.js';
-import { createEmoteWheel } from '../ui/emoteWheel.js';
 import { createWhisperHost } from '../talk/whisperHost.js';
-import { LANG_OLD_RELAY_TEXT, langJoinedText } from '../net/chat.js';
-import { CHAT_LANGS, chatLangRoom } from '../net/wire.js';
-import { LANG_LINES, unknownLangText } from '../net/chatCommands.js';
-import { OPT_CHANNELS, notJoinedText, alreadyJoinedText } from '../net/chat.js';
-import { badJoinText } from '../net/chatCommands.js';
-import { oocText, localLineHeard, sayRangeOf, voicedLine } from '../net/chat.js';
-import { breachCommandOf, helpLines, pauseCommandOf, pauseCommandRefusal } from '../net/chatCommands.js';
-import { parseChatLine, CHAT_GREETING_TEXT, unknownCommandText, emptyCommandText, hostMisuseText, badRollText, expandShortcodes, EMOTE_LINES, foundText, FIND_OFFLINE_TEXT, FIND_RELAY_TEXT } from '../net/chatCommands.js';
-import { accountId, accountSecret } from '../net/social.js';
-import { SOCIAL_ROOM, relaySupportsRite } from '../net/wire.js';
-import { hearRestart } from '../ui/restartCountdown.js';
 import { caravanKeyOf } from '../net/privateInterior.js';
-import { CARAVAN_VISIT_TEXT } from '../travel/caravanVisit.js';
-import { createCaravanVisitLink } from '../net/caravanVisitLink.js';
 import { characterIdOf } from '../characters/characterId.js';
-import { PARTY_READY_TIMEOUT_MS, memberPresent, snapshotCancels, restAloneText } from '../party/partyRestLaw.js';
+import { memberPresent } from '../party/partyRestLaw.js';
 import { createPartyArrivalHost, PartyArrivalUnavailable, PARTY_ARRIVAL_TEXT } from '../party/partyArrival.js';
 import { PARTY_TRAVEL_TEXT } from '../party/partyTravelLaw.js';
 import { createPartyTravel } from '../party/partyTravel.js';
@@ -591,38 +505,31 @@ import { TravelPopUpWindow } from '../ui/travelPopUp.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
 import { guildFastTravel } from '../guilds/guildVariants.js';
 import { travelMapPopUpState, onTravelSpeedCautious } from '../travel/travelMapState.js';
-import { createChatPanel } from '../ui/chatPanel.js';
-import { MailBox } from '../net/mail.js';
-import { PostBox } from '../net/serverPost.js';
-import { GuildBook } from '../net/guildBook.js';
-import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
 import { setSeatTitlePlaces } from '../ui/playerBadge.js';
 import { pickPeerInFront, SOCIAL_REACH } from '../player/socialPick.js';
 import { openPeers } from '../player/socialPick.js';
-import { allyCastSpell, allyCastTargetLine, createGiftLineGate } from '../magic/allyCast.js';
+import { createGiftLineGate } from '../magic/allyCast.js';
 import { stampItemIds, tradeHeldNotice } from '../items/itemIds.js';
 import { checkpointedTradePack, createSaveSoon } from '../saves/onlineCheckpoint.js';
 import { watchRealmUnsaved } from '../saves/realmUnsavedNotice.js';
-import { createTradeManager, TRADE_RANGE_M } from '../net/tradeSession.js';
+import { createTradeManager } from '../net/tradeSession.js';
 import { createTradePack, packTradeRefusal, createMarketGoods } from '../trade/tradePack.js';
 import { createPlayerTradeWindow } from '../ui/playerTradeDoor.js';
 import { createPeerMenuReader } from '../ui/peerMenuBind.js';
-import { profileView, profileDuelLine, profileRenown, profileRecordLines } from '../ui/profileWindow.js';
-import { createDuelManager, DUEL_COUNTDOWN_MS, ringCentre, validRingRecord } from '../net/duelSession.js';
+import { profileDuelLine, profileRenown, profileRecordLines } from '../ui/profileWindow.js';
+import { createDuelManager, ringCentre } from '../net/duelSession.js';
 import { wildHallPicks, wildHallAt, wildHallTemplateOk } from '../world/wildDungeons.js';
 import { wasteScorch } from '../world/wild/cromwarkWaste.js';
-import { CROMWARK_ON, cromwarkPeace, setBlightProbe, setCorruptProbe } from '../world/wild/cromwark.js';
+import { CROMWARK_ON, setBlightProbe, setCorruptProbe } from '../world/wild/cromwark.js';
 import { cromwarkSettlementRemoved } from '../world/wild/cromwarkSettlements.js';
 import { cromwarkDesolateAt } from '../world/wild/cromwarkTowns.js';
-import { wildHere, wildInside, wildDeath, WILD_TEXT, ZONE_WATCH_SCALE } from '../world/wildZone.js';
-import { wildRing, wildRingBonus, wildZoneKind, zoneWord, zoneRingName, WILD_RINGS, wildJourney, WILD_GIANT, WILD_GIANT_CHANCE, WILD_GIANT_MAX, WILD_STRANGER_M, WILD_STRANGER_SLOW_M, wildMaskOf } from '../world/wildZone.js';
+import { wildHere, wildInside, WILD_TEXT, ZONE_WATCH_SCALE } from '../world/wildZone.js';
+import { wildRing, wildRingBonus, wildZoneKind, zoneRingName, WILD_RINGS, wildJourney, WILD_GIANT, wildMaskOf } from '../world/wildZone.js';
 import { etherWildRingAt, ETHER_WILD_TEXT } from '../world/wild/etherWild.js';
-import { createSeaVentures, seaStormShown } from '../systems/naval/seaVenturesHost.js';
-import { wildFallWords } from '../player/wildDeath.js';
+import { createSeaVentures } from '../systems/naval/seaVenturesHost.js';
 import { sameGuild } from '../net/wildRef.js';
 import { createWildFight } from '../net/wildFight.js';
 import { createWildRemains } from '../net/wildRemains.js';
-import { remainsGone, forgetMine } from '../world/wild/wildRemainsWaypoint.js';
 import { WDUN_SALT, WDUN_DAY_MS } from '../net/wire.js';
 import { validLootList, setLootGoldMult } from '../items/loot.js';
 import { createCompanyTerritory } from '../guilds/companyTerritory.js';
@@ -641,7 +548,6 @@ import { setHudZone } from '../ui/enhancedHud.js';
 import { setHudPauseAt } from '../ui/hudAdvance.js';
 import { setZoneEntity } from '../ui/hudActiveSpells.js';
 import { createWedManager } from '../net/wedSession.js';
-  
  import { staticNpcData } from '../characters/staticNpc.js';
 import { createDuelRecords, duelUncountedText } from '../net/duelRecord.js';
 import { mountWindow } from '../ui/notify.js';
@@ -659,86 +565,57 @@ import { DuelWallRenderer } from '../render/duelWall.js';
 import { BannerRenderer, BANNER_TEX_W } from '../render/bannerPass.js';
 import { drawBanner } from '../ui/heraldryArt.js';
 import { AuraRingRenderer } from '../render/auraRing.js';  import { compiledPass } from '../render/glProgram.js';
-import { PageOffers, pageOfferText } from '../net/journalPage.js';
+import { PageOffers } from '../net/journalPage.js';
 import { actionKeyWord } from '../ui/quickslotTags.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
-import { composeCard, createCardAnswerGate } from '../net/profileCard.js';
-import { morrowindDataCount, morrowindDataGeneration } from './dataSource.js';
+import { createCardAnswerGate } from '../net/profileCard.js';
 import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn } from './bootReads.js';
 import { getReputation } from '../guilds/factionRep.js';
-import { changeLegalRep, legalRepOf, CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
+import { CRIMES, setCrimeCommitted, lowerRepForCrime } from '../justice/court.js';
 import { isEquipped, unequipItem } from '../characters/equip.js';
-import { isShelved } from '../systems/quest/quest.js';
 import { joinedGuildOfGroup, activeMemberships } from '../guilds/guilds.js';
 import { GUILD_FACTION_IDS } from '../guilds/guildFactions.js';
 import { GUILD_GROUPS } from '../formats/factionFile.js';
 import { freeShipTravel, freeTavernRooms, avoidDeath, avoidDeathText } from '../guilds/guildServices.js';
-import { orderOf, getDivine } from '../guilds/guildVariants.js';
+import { orderOf } from '../guilds/guildVariants.js';
 import { createRescueLink } from '../magic/rescueLink.js';
 import { createBardStage } from '../trade/bardStage.js';
 import { createTavernSocial } from '../trade/tavernSocial.js';
 import { createPlayerFestivals } from '../systems/festival/playerFestivals.js';
-import { boardFocus, BOARD_HOMES } from '../guilds/bunnyServices.js';
+import { BOARD_HOMES } from '../guilds/bunnyServices.js';
 import { bunnyGuildsOn } from '../guilds/bunnyGuilds.js';
-import { RumorMill, tokensToString } from '../talk/rumorMill.js';
-import { tokenRows } from '../ui/messageBox.js';
 import { messageBox } from '../ui/notify.js';
-import { isFaction2RelatedToFaction1 } from '../guilds/factionRelations.js';
-import { expandQuestMessage, setIdRegion, setIdFactions } from '../systems/quest/questMacros.js';
-import { TopicTree, QUESTION_TYPE } from '../talk/topicTree.js';
-import { NPCSession } from '../talk/npcSession.js';
-import { getPeopleOfCurrentRegion, getCourtOfCurrentRegion, getReactionToPlayer, lordNameForFaction } from '../talk/talk.js';
-import { liveVampirism } from '../afflictions/racialLive.js';
-import { BUILDING_TYPES as TALK_BUILDING_TYPES, generateBuildingName } from '../world/buildingNames.js';
-import { AnswerPipeline, TALK_STRINGS, specialDungeonName } from '../talk/answerPipeline.js';
-import { expandRandomTextRecord as expandTalkRecord, expandMessageBoxTokens } from '../talk/talkMacros.js';
-import { TOKEN_TEXT } from '../formats/textRsc.js';
-import { OATH_RACE_INDEX } from '../talk/talkSession.js';
-import { bumpSeed } from '../formats/dfRandom.js';
-import { fullName as nameHelperFullName, GENDERS, BANK_TYPES } from '../characters/nameHelper.js';
-
-const RACE_BY_NAME_BANK = Object.freeze(Object.fromEntries(
-  Object.entries(BANK_TYPES).map(([race, bank]) => [bank, race])));
+import { BUILDING_TYPES as TALK_BUILDING_TYPES } from '../world/buildingNames.js';
 import { diseaseCount } from '../afflictions/diseases.js';
 import { poisonCount } from '../afflictions/poisons.js';
 import { discoverRandomLocation, discoverLocation, undiscoverBuilding, discoverBuilding, discoveredBuildings, hasDiscoveredLocationId, getDiscoveredBuilding } from '../maps/discovery.js';
 import { WEATHER_TYPES, fogForWeather, scaleFogForDistance, skyOffsetForWeather, weatherSunlightScale, weatherRng, precipitationForWeather, LightningPlayer } from '../world/weather.js';
 import { PrecipitationRenderer } from '../render/precipitation.js';
-import { warmPrograms } from '../render/warmPrograms.js';
-import { BODY } from '../world/windmillMesh.js';
-import { remapSubMeshes } from '../world/texRemap.js';
 import { DECOR_DRAW, decorCullVerdict } from '../homes/decorRoom.js';
-import { yardLampRows, homeYardWallet } from '../homes/homeYards.js';
+import { homeYardWallet } from '../homes/homeYards.js';
 import { DOOR_TYPE } from '../world/meshReader.js';
 import { setAirGround, altitudeOfWorldY } from '../weather/airTemperature.js'; import { lawAirGround } from '../weather/airGround.js';
 import { eventMinuteOfSky } from '../weather/skyCalendar.js';
-import { setWeather, fallingWeather, currentWeather, tickWeather, applyClimateWeather, weatherJumpStamp, setSharedWeather, rollClimateWeathersForDay, weatherCrossingStamp, sampleWeatherIndoors, mapGround, precipLawOn, weatherSystemStamp } from '../weather/weatherSim.js';
+import { setWeather, fallingWeather, currentWeather, tickWeather, applyClimateWeather, weatherJumpStamp, setSharedWeather, weatherCrossingStamp, sampleWeatherIndoors, mapGround, precipLawOn, weatherSystemStamp } from '../weather/weatherSim.js';
 import { createDistantStorms } from '../weather/distantStorms.js';
 import { createStormLights } from '../weather/lightning.js';
 import { LightningBoltsRenderer } from '../render/lightningBolts.js';
 import { createDread, createDreadStorm } from '../world/dreadSky.js';
-import { parseEventCommand } from '../net/chatCommands.js';
 import { createSunbaby, createSunbabyRain } from '../world/sunbabySky.js';
-import { relayKnowsLiveEvent } from '../net/wire.js';
-import { createStaffTeleportClient, staffDestinationKey, followStaffPlayer, staffTpLine } from '../net/staffTeleport.js';
+import { staffDestinationKey, followStaffPlayer, staffTpLine } from '../net/staffTeleport.js';
 import { gameMaps } from '../net/staffPlaces.js';
 import { createStaffCommands } from '../tools/staffCommandsHost.js';
 import { createStaffDock } from '../ui/staffDock.js';
-import { createDmBanner } from '../ui/dmBanner.js';
-import { dmLineOf, DM_DEFAULT } from '../net/dmLaw.js';
-const dmBanner = createDmBanner();
 import { staffFollowOnPage, relinkGame } from '../tools/staffFollowHost.js';
 import { createStaffViewHost } from '../tools/staffViewHost.js';
-
 const TEST_GODMODE = false;
 const isStaffT = (g) => TEST_GODMODE || isStaff(g);
-import { isStaff, parseStaffCommand, STAFF_HELP_LINES, findPlace } from '../net/staffCommands.js';
+import { isStaff, STAFF_HELP_LINES, findPlace } from '../net/staffCommands.js';
 import { RELAY_CFG_KEYS, mayRelayCfg } from '../net/relayCfg.js';
 import { shardOf, isChannelBus } from '../net/hubShards.js';
 import { fieldOfPixelLocal } from '../weather/weatherField.js';
 import { VC_PROFILE } from '../render/volumetricClouds.js';
 import { peekPendingClassicSave } from '../saves/classicSave.js';
-import { RSC } from '../formats/textRsc.js';
 import { lookScale, lookInvert } from '../ui/lookSettings.js';
 import { LookFilter } from '../player/lookFilter.js';
 import { controllerLook } from '../player/lookFilter.js';
@@ -747,18 +624,16 @@ import { CameraRecoiler } from '../player/cameraRecoiler.js';
 import { createDoorToken } from '../player/doorTokenHost.js';
 import { HeadBobber } from '../player/headBobber.js';
 import { createClimbFeelHost } from '../player/climbFeel.js';
-import { fieldOfView } from '../ui/viewSettings.js';
-import { keyEdges, noteKeyDown, noteKeyUp, beginInputFrame, watchModifierKeys, pressed, released, actionsOf, actionOf, held, swallowBrowserKey, isTextEntryTarget, bindings, routeAction, installContextMenuGuard, POLLED_ACTIONS, QUICKSLOT_ACTIONS } from '../ui/input.js';
+import { keyEdges, noteKeyDown, noteKeyUp, beginInputFrame, watchModifierKeys, pressed, actionsOf, held, swallowBrowserKey, isTextEntryTarget, bindings, routeAction, installContextMenuGuard, POLLED_ACTIONS, QUICKSLOT_ACTIONS } from '../ui/input.js';
 import { armUnloadGuard, releaseUnloadGuard } from '../platform/unloadGuard.js';
-import { codeMeans, getBinding, codeForAction, HELM_RUDDER_ACTIONS } from '../ui/inputActions.js';
+import { codeMeans, getBinding, codeForAction } from '../ui/inputActions.js';
 import { buttonText } from '../ui/controlsConfig.js';
 import { hudShortcutKey, retroToggleKey, hudRenderEnabled } from '../ui/hudShortcuts.js';
 import { createActivateGate, setClickDelay } from '../player/activateGate.js';
-import { preloadPauseFlowArt, pauseDoorReady, pauseOpts } from '../ui/pauseDoor.js';
+import { preloadPauseFlowArt, pauseDoorReady } from '../ui/pauseDoor.js';
 import { isEnhanced, isEnhancedPlus } from '../ui/uiSkin.js';
-import { beginLoading, syncLoading, setLoadingPlace, bootLine, BOOT_HOLD_MAX_MS } from '../ui/loadingScreen.js';
+import { beginLoading, setLoadingPlace, bootLine, BOOT_HOLD_MAX_MS } from '../ui/loadingScreen.js';
 import { setShotPlace } from '../ui/screenshot.js';
-import { drawEnhancedTextLayer, hideEnhancedTextLayer } from '../ui/enhancedTextLayer.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { rrRidingOn, rrRidingSetting } from '../mods/rrRealism.js';
 import { createRrRidingContacts } from '../mods/rrRidingHost.js';
@@ -767,50 +642,24 @@ import { RIDING_VOLUME_SCALE } from '../travel/riding.js';
 import { setRrHostSeams, rrEnabled } from '../mods/rrInstall.js';
 import { rrFortProximityLines } from '../mods/rrQuestLine.js';
 import { setLastLocationKeyTo, makeLocationKey } from '../world/worldDataVariants.js';
-import { createDeepWatersHost, deepWatersOn, DEEP_WATERS_VENDOR, deepWatersDecorationSettings, deepWatersFishSettings, deepWatersEnemySettingsNear, DEEP_SHARE_RADIUS } from '../underwater/deepWatersHost.js';
-import { DeepWatersRenderer } from '../render/deepWatersRender.js';
 import { clippedTerrainIndices } from '../world/deepWaterCap.js';
 import { seafloorTexture, seafloorTextureStrength, seafloorPalette, SURFACE_TEXTURE } from '../world/deepWaterLook.js';
 import { createDeepWatersPlayer } from '../underwater/deepWatersPlayer.js';
 import { SwimSoundOdometer } from '../world/deepWaterSwim.js';
 import { createSwimMovement } from '../underwater/deepWatersSwimMove.js';
 import { setColumnSource as dwSetColumnSource } from '../underwater/deepWaterPlayer.js';
-import { teleported as dwTeleported, locationLoadBegan as dwLocationLoadBegan, locationLoadEnded as dwLocationLoadEnded, canRunLightRuntimeWork, canRunHeavyRuntimeWork, canMutateTerrainData as dwCanMutateTerrainData, onTransientReset, setPostTransitionRefresh } from '../world/deepWaterRuntime.js';
-import { createUnderwaterDecorations, createDecorTextureSource } from '../underwater/deepWatersDecor.js';
-import { createOceanHoles, oceanHolesOn } from '../underwater/oceanHolesHost.js';
-import { OceanHolesRenderer } from '../render/oceanHolesRender.js';
-import { createMiasma, miasmaReach } from '../world/oceanHolesMiasma.js';
-import { placementFraction, OCEAN_HOLES_VENDOR } from '../world/oceanHoles.js';
-import { ohLootUpgrades } from '../underwater/ohLootHost.js';
-import { createOceanHolesAbyss } from '../underwater/oceanHolesAbyss.js';
+import { teleported as dwTeleported, locationLoadBegan as dwLocationLoadBegan, locationLoadEnded as dwLocationLoadEnded, canRunLightRuntimeWork, canRunHeavyRuntimeWork } from '../world/deepWaterRuntime.js';
+import { OCEAN_HOLES_VENDOR } from '../world/oceanHoles.js';
 import { DUNGEON_AMBIENT } from '../world/dungeonLights.js';
-import { TILE_WORLD_SIZE_F32 } from '../world/deepWaterFloor.js';
-import { createDeepWatersFish, createFishPictures } from '../underwater/deepWatersFish.js';
-import { createEnemySpawner, ENEMY_ATTEMPTS_PER_PIXEL_PER_TICK } from '../underwater/deepWatersEncounters.js';
-import { setItemFields } from '../items/itemTemplates.js';
-import { registerItemUseHandler } from '../items/itemTemplates.js';
-import { mintBoatItem, BOAT_PARTS_TEMPLATE as CSA_PARTS_TEMPLATE, BOAT_DEED_TEMPLATE as CSA_DEED_TEMPLATE } from '../systems/naval/comeSailAwayItems.js';
+import { BOAT_PARTS_TEMPLATE as CSA_PARTS_TEMPLATE, BOAT_DEED_TEMPLATE as CSA_DEED_TEMPLATE } from '../systems/naval/comeSailAwayItems.js';
 import { listPickerArtLoaded } from '../ui/listPicker.js';
-import { mustSpawnOnFloor, alignFloorEnemyY, enemyRoster } from '../world/underwaterEnemies.js';
 import { puddleWetAt, PUDDLE_RECORDS } from '../world/puddleMask.js';
-import { rayUprightCapsule } from '../world/passiveFish.js';
-import { installDeepWatersFishIcons, createFishItem, normalizeFishItems, fishPictureUrl } from '../underwater/deepWatersFishItems.js';
-import { clearEdgeBlackPixels } from '../world/underwaterDecorations.js';
 import { carvedFloorLocalY } from '../underwater/deepWatersHost.js';
-import { slicedEtherRects } from '../world/etherWatersBake.js';
 import { setWaterBreathingRule } from '../underwater/breath.js';
 import { RACES } from '../characters/races.js';
 import { localizedStrings, localizedText, getLocalizedLocationName, t } from '../ui/textManager.js';
-import { coastalAt } from '../net/fortLaw.js';
 import { isWaterPixel } from '../ui/overworldModel.js';
-import { createSiegeNpcs } from '../worldEvents/siegeNpcs.js';
-import { createSiegeSession, isBattleLeaveCommand, BATTLE_NONE_TEXT } from '../net/siegeSession.js';
-import { createSiegeClaims } from '../net/siegeClaims.js';
-import { createSiegeHud } from '../ui/siegeHud.js';
-import { createRoyalSession } from '../net/royalSession.js';
-import { createRoyalClaims, createDuelClaims } from '../net/siegeClaims.js';
-import { createSiegeHerald } from '../net/siegeHerald.js';
-import { noteFirstUse } from '../ui/tutorials.js';
+import { createDuelClaims } from '../net/siegeClaims.js';
 import { startTutorialTour } from '../ui/tutorialPopup.js';
 import { createTravelViewMarks } from '../travel/travelViewMarks.js';
 import { createBuildingNameMarks } from './buildingNameMarks.js';
@@ -890,30 +739,17 @@ import { createAirFrame } from './frame/airFrame.js';
 import { createCombatFrame } from './frame/combatFrame.js';
 import { createHudFrame } from './frame/hudFrame.js';
 import { createIndoorsFrame } from './frame/indoorsFrame.js';
-
+import { createOceanHolesWorld } from '../underwater/oceanHolesWorld.js';
+import { createCsaRuntimeWorld } from '../systems/naval/csaRuntimeWorld.js';
+import { createQuestSessionWorld } from '../systems/quest/questSessionWorld.js';
+import { createOnlineSessionWorld } from '../net/onlineSessionWorld.js';
 const REVEAL_NOTE_TEXT = localizedStrings({
   readMap: 'Discovered the location of %map after studying a map.',
   readMapTG: 'The Thieves Guild have revealed the closely-guarded whereabouts of a treasure trove called %map.',
   readMapDB: 'The Dark Brotherhood revealed the secret of some treasure-laden crypts located somewhere called %map.',
 });
-
 const CANNOT_TRAVEL_ENEMIES_TEXT = 'You cannot travel with enemies nearby.';
 const boatPixelOf = (boat) => ({ x: boat.MapPixel.X, y: boat.MapPixel.Y });
-function csaDfOneShot(node, soundIndex, spatialBlend, volumeScale) {
-  if (!node?.activeInHierarchy) return;
-  if (spatialBlend > 0) audio.play3d(soundIndex, [...node.position], volumeScale, { refDistance: 1, maxDistance: 500, distanceModel: 'inverse' });
-  else audio.playOneShot(soundIndex, volumeScale);
-}
-function csaDfClipAtPoint(soundIndex, position, volumeScale) {
-  audio.play3d(soundIndex, [...position], volumeScale, { refDistance: 1, maxDistance: 500, distanceModel: 'inverse' });
-}
-function csaAssignBundle(spec) {
-  if (spec.effectKey !== WATER_WALKING_SILENT) return;
-  const perLevel = Math.max(1, spec.durationPerLevel | 0);
-  const rounds = spec.durationBase + spec.durationPlus * Math.floor((playerEntity.level ?? 1) / perLevel);
-  assignModBundle(playerEntity, { name: spec.name, kind: WATER_WALKING_SILENT_KIND, rounds, bundleType: spec.bundleType });
-}
-let _ohLootOff = null;
 const CANNOT_TRAVEL_INDOORS_TEXT = 'You cannot travel while indoors.';
 const GATE_SAVES = Object.freeze({
   fire: Object.freeze([ELEMENTS.Fire, EFFECT_FLAGS.Fire]),
@@ -922,7 +758,6 @@ const GATE_SAVES = Object.freeze({
   poison: Object.freeze([ELEMENTS.DiseaseOrPoison, EFFECT_FLAGS.Poison]),
   magic: Object.freeze([ELEMENTS.Magic, EFFECT_FLAGS.Magic]),
 });
-
 export const BOSS_COUNT_FELL_TEXT = 'The fight counts you fallen.';
 export async function bootWorld(canvas, renderer, params, status) { handHeroGenderToGrammar(playerEntity);
   startBootPrograms(renderer, params);
@@ -2183,61 +2018,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get deepWaters() { return deepWaters; },
     get state() { return state; },
   });
-  const dwRender = deepWatersOn() ? new DeepWatersRenderer(renderer) : null;
-  latchModLoaded(DEEP_WATERS_VENDOR, !!dwRender);
-  if (dwRender) renderer.prepareTerrainClip();
-  if (dwRender) void warmPrograms(dwRender.warmSteps());
-  let _dwOverlayUp = () => false;
-  const deepWaters = dwRender ? createDeepWatersHost({
-    woods, woodsBytes,
-    locations: [...locationIndex].map(([k, loc]) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1), loc]; }),
-    maps, blocks, built,
-    climateAt: (x, y) => maps.getClimateIndex(x, y),
-    currentPixel: () => state.current,
-    collider, pixelTranslation: (px, py, o) => state.pixelTranslation(px, py, o), floatingFrame: () => state,
-    gpu: { create: (entry, result) => dwCreate(entry, result), destroy: (h) => dwRender.destroy(h), setTilemap: dwSetTilemap, updateFloor: (h, f) => dwRender.updateFloor(h, f) },
-    canRunHeavy: () => canRunHeavyRuntimeWork(performance.now() / 1000, dwPlaying()),
-    onFloorRefreshed: (e) => dwDecor?.onFloorRefreshed(e),
-    onSeafloorBuilt: (e) => oceanHoles?.seafloorBuilt(e),
-    canMutateTerrainData: () => dwCanMutateTerrainData(performance.now() / 1000, dwPlaying()),
-    ether: etherSea ? slicedEtherRects(_etherTemplates, locationRectReader(maps, blocks, { regionIndex: ETHER_REGION, locationIndex: -1000 })) : null,
-  }) : null;
-  let oceanHoles = null;
-  let ohAbyss = null;
-  const dwDecor = deepWaters ? createUnderwaterDecorations({
-    terrainAt: (x, y) => built.get(`${x},${y}`) ?? null,
-    currentPixel: () => state.current,
-    settings: () => deepWatersDecorationSettings(),
-    canRunLight: () => canRunLightRuntimeWork(dwPlaying()),
-    canRunHeavy: () => canRunHeavyRuntimeWork(performance.now() / 1000, dwPlaying()),
-    promoteMs: () => deepWaters.promoteMs,
-    floorOf: (e) => deepWaters.floorOf(e),
-    textures: createDecorTextureSource({
-      getTexture, scaledSize: classicBillboardSize, replacementSize: billboardSize,
-      replacementsOn: textureReplacementEnabled, hasReplacement: (a, r, f) => hasTextureReplacement(a, r, f),
-      loadReplacement: (a, r, f) => preloadTextureRecord(a, r, f), createTexture: (frames) => dwRender.createDecorationTexture(frames),
-    }),
-    gpu: { create: (e, groups) => dwRender.createDecorations(groups), destroy: (h) => dwRender.destroyDecorations(h) },
-    worldPoint: (e, l) => { const t = state.pixelTranslation(e.px, e.py, [0, 0, 0]); return [t[0] + l[0], t[1] + l[1], t[2] + l[2]]; },
-    now: () => performance.now() / 1000,
-  }) : null;
-  if (dwDecor) {
-    onTransientReset(() => dwDecor.reset());
-    setPostTransitionRefresh(() => dwDecor.refreshPlayerArea());
-  }
-  const ohRender = deepWaters && oceanHolesOn(true) ? new OceanHolesRenderer(dwRender) : null;
-  if (ohRender) void warmPrograms(ohRender.warmSteps());
-  let _ohTime = 0;
-  oceanHoles = ohRender ? createOceanHoles({
-    deepWaters, decor: dwDecor, built,
-    pixelTranslation: (px, py) => state.pixelTranslation(px, py, [0, 0, 0]),
-    hasLocation: (e) => locationIndex.has(`${e.px},${e.py}`),
-    worldClimateOf: (e) => maps.getClimateIndex(e.px, e.py),
-    pits: { create: (e, pit) => ohCreatePit(e, pit), destroy: (h) => ohDestroyPit(h) },
-    onEnterPit: (x, y) => { ohAbyss?.tryEnterPit(x, y); },
-    now: () => _ohTime,
-    inside: () => (modes?.mode ?? 'exterior') !== 'exterior',
-  }) : null;
   async function ohTeleportToWorld(wx, wz) {
     const p = worldCoordToMapPixel(wx, wz);
     const c = mapPixelToWorldCoords(p.x, p.y);
@@ -2245,135 +2025,44 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     await _teleportToPixel(p.x, p.y, [(wx - c.x) / SCENE_MAP_RATIO, y, (wz - c.z) / SCENE_MAP_RATIO], { grounded: true });
     return true;
   }
-  const _ohDungeons = new WeakMap();
-  let _ohGpsName = null;
-  ohAbyss = oceanHoles ? createOceanHolesAbyss({
-    settings: () => oceanHoles.settings,
-    maps: { get regionCount() { return maps.regionCount; }, locationCount: (r) => maps.getRegion(r)?.locationCount ?? 0, location: (r, i) => maps.getLocation(r, i) },
-    siteLinks: (siteType, mapId) => questBridge?.machine?.getSiteLinks(siteType, mapId) ?? [],
-    isMainStoryDungeon,
-    gps: {
-      worldX: () => ohGpsWorld().x, worldZ: () => ohGpsWorld().z,
-      currentMapPixel: () => playerTravelPixel(),
-      currentLocation: () => { const p = playerTravelPixel(); return locationIndex.get(`${p.x},${p.y}`) ?? null; },
-    },
-    teleportToWorld: ohTeleportToWorld,
-    renameGps: (name, mapId) => { const p = playerTravelPixel(); _ohGpsName = name ? { key: `${p.x},${p.y}`, name, mapId } : null; },
-    player: {
-      isInside: () => (modes?.mode ?? 'exterior') !== 'exterior',
-      isInsideDungeon: () => modes?.mode === 'dungeon',
-      isSwimming: () => !!player.isPlayerSwimming,
-      anchor: () => { const a = playerEntity.anchorPosition; return a ? { insideDungeon: !!a.insideDungeon, worldPosX: a.nativeX, worldPosZ: a.nativeZ, position: a.local ?? [0, 0, 0] } : null; },
-      teleportedIntoDungeon: () => !!playerEntity.playerTeleportedIntoDungeon,
-      isRespawning: () => _respawning || _recalling,
-      loadInProgress: () => _loading,
-      placeFeet: ([x, y, z]) => { player.spawn(x, y, z); playerSpawned = true; cam.pos = player.eyeAt(); },
-      placeCentreY: (y) => { player.spawn(player.pos[0], y - player.height / 2, player.pos[2]); cam.pos = player.eyeAt(); },
-      clearFallingDamage: () => { player.falling = false; player.fallStart = player.pos[1]; },
-    },
-    modes: {
-      enterAbyss: (clone) => {
-        const ci = maps.getClimateIndex(state.current.x, state.current.y);
-        return modes?.enterAbyss?.(clone, { climateBase: getWorldClimateSettings(ci).climateType, season: INTERIOR_SEASON }) ?? false;
-      },
-      dungeon: () => ohDungeonOf(modes?.dungeonCtx) ?? ohLayingOutOf(modes?.layingOutLocation),
-    },
-    pitEntrance: (x, y) => { const e = built.get(`${x},${y}`); return e ? oceanHoles.entranceOf(e) : null; },
-    oceanSurfaceY: (x, y) => (built.has(`${x},${y}`) ? state.pixelTranslation(x, y, [0, 0, 0])[1] + deepWaters.oceanLocalY : null),
-    pitPlacement: (x, y) => {
-      const t = state.pixelTranslation(x, y, [0, 0, 0]);
-      return { x: Math.fround(t[0] + Math.fround(placementFraction(x, y, 88) * TILE_WORLD_SIZE_F32)), z: Math.fround(t[2] + Math.fround(placementFraction(x, y, 90) * TILE_WORLD_SIZE_F32)) };
-    },
-    terrainReady: () => { const p = playerTravelPixel(); return built.has(`${p.x},${p.y}`); },
-    hud: (text, seconds) => townTalk.say(text, seconds),
-    roster: () => enemyRoster(),
-    nowSeconds: () => _ohTime,
-  }) : null;
-  if (ohAbyss) registerModSaveData(OCEAN_HOLES_VENDOR, ohAbyss);
-  _ohLootOff?.();
-  _ohLootOff = null;
-  if (ohAbyss) _ohLootOff = ohLootUpgrades(ohAbyss, () => playerEntity);
-  function ohCreatePit(entry, pit) {
-    const h = { entry, pit, miasma: createMiasma({ count: pit.miasma.count, height: pit.miasma.height, radius: pit.miasma.radius }), bucket: `${entry.px},${entry.py}:oceanhole` };
-    const [sx, sy, sz] = pit.entrance.size;
-    const x = pit.marker.localX, y = pit.entrance.y, z = pit.marker.localZ;
-    const bx = sx / 2, by = sy / 2, bz = sz / 2;
-    const pos = [x - bx, y - by, z - bz, x + bx, y - by, z - bz, x + bx, y + by, z - bz, x - bx, y + by, z - bz,
-      x - bx, y - by, z + bz, x + bx, y - by, z + bz, x + bx, y + by, z + bz, x - bx, y + by, z + bz];
-    const idx = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
-    const o = [0, 0, 0];
-    collider.addMesh(h.bucket, pos, idx, _ohIdentity, onFloatingFrame(state, () => state.pixelTranslation(entry.px, entry.py, o)));
-    const b = entry._box, reach = miasmaReach(pit.miasma), c = [x, pit.miasma.y, z];
-    if (b) for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], c[i] + reach[i]); b[3 + i] = Math.max(b[3 + i], c[i] + reach[3 + i]); }
-    return h;
-  }
-  function ohDestroyPit(h) { if (h?.bucket) collider.removeBucket(h.bucket); h.bucket = null; }
-  const _ohIdentity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  const dwFishPictures = deepWaters ? createFishPictures({
-    fetchBytes: async (name) => { const res = await fetch(fishPictureUrl(name)); if (!res.ok) throw new Error(`${name}: ${res.status}`); return new Uint8Array(await res.arrayBuffer()); },
-    decode: decodePng, clean: clearEdgeBlackPixels, createTexture: (frames) => dwRender.createDecorationTexture(frames),
-  }) : null;
-  let _dwFishInventoryAt = 0;
-  const dwEnemies = deepWaters ? createEnemySpawner({
-    settings: () => deepWatersEnemySettingsNear(exteriorFoes.deepPuppetsNear(player.feetAt(), DEEP_SHARE_RADIUS)),
-    pixelOrigin: (e) => state.pixelTranslation(e.px, e.py, [0, 0, 0]),
-    spawnEnemy: (req, failed) => dwStandFoe(req, failed),
-  }) : null;
-  function dwStandFoe({ pos, type, team = null }, failed = () => {}) {
-    const o = { foe: null, gone: false };
-    const drop = () => { o.gone = true; if (o.foe) exteriorFoes.removeFoe(o.foe); };
-    const floor = mustSpawnOnFloor(type);
-    exteriorFoes.spawnFoe(type, pos, { yaw: 0, loose: true, transient: true, managed: true, team, transformY: (h) => (floor ? alignFloorEnemyY(pos[1], h) : pos[1]) }).then((f) => {
-      if (!f) { o.gone = true; failed(); return; }
-      if (o.gone) { exteriorFoes.removeFoe(f); return; }
-      o.foe = f;
-      f.ai.makeEnemyHostileToAttacker?.(PLAYER_TARGET, walkMode ? [...player.pos] : null);
-    }, () => { o.gone = true; failed(); });
-    return {
-      destroyed: () => o.gone || !!o.foe?.dead,
-      position: () => (o.foe ? centreFromFeet(o.foe.ai.feet, o.foe.idleH) : pos),
-      destroy: drop,
-      hide: drop,
-    };
-  }
-  const dwFish = deepWaters ? createDeepWatersFish({
-    settings: deepWatersFishSettings,
-    canRunHeavy: () => canRunHeavyRuntimeWork(performance.now() / 1000, dwPlaying()),
-    exteriorWaterContext: () => dwPlaying() && !_dwFishInside,
-    playerPosition: () => (dwPlaying() ? dwPlayerObjectPosition() : null),
-    loadedPixels: () => built.values(),
-    isWaterPixel: (e) => { const t = deepWaters.tileOf(e); return !!t && t.isOceanConnected && t.hasDistanceField; },
-    pixelOrigin: (e) => state.pixelTranslation(e.px, e.py, [0, 0, 0]),
-    keyOf: (e) => `${e.px},${e.py}`,
-    climateIndexOf: (e) => e.deepWaters?.biomeClimateIndex ?? 0,
-    pictures: dwFishPictures,
-    makeItem: createFishItem,
-    enemies: dwEnemies ? { spawner: dwEnemies, canPopulate: dwEnemies.canPopulate, get attempts() { return _standsTheDeep() ? ENEMY_ATTEMPTS_PER_PIXEL_PER_TICK : 0; } } : null,
-    updateInventoryState: () => {
-      if (_dwFishTime < _dwFishInventoryAt) return;
-      _dwFishInventoryAt = _dwFishTime + 2;
-      normalizeFishItems(playerEntity.items ?? []);
-      normalizeFishItems(playerEntity.wagonItems ?? []);
-    },
-  }) : null;
-  if (dwFish) {
-    dwFishPictures.start();
-    installDeepWatersFishIcons();
-    onTransientReset(() => dwFish.reset());
-  }
-  let _dwFishTime = 0, _dwFishFrameCount = 0, _dwFishInside = false;
-  const _dwRubble = new Map();
-  const _dwRubbleCarry = new Map();
-  const _groundBefore = new Map();
-  function dwFreeRubble(r) {
-    if (r.gone) return;
-    r.gone = true;
-    if (r.h) { dwDecor.destroyBatch(r.h); r.h = null; }
-    const list = _dwRubble.get(r.entry);
-    const i = list ? list.indexOf(r) : -1;
-    if (i >= 0) list.splice(i, 1);
-    if (list && !list.length) _dwRubble.delete(r.entry);
-  }
+  let _dwOverlayUp = null, oceanHoles = null, ohAbyss = null, _ohTime = null, _ohGpsName = null, _dwFishTime = null, _dwFishFrameCount = null, _dwFishInside = null;
+  const {
+    _dwRubble, _dwRubbleCarry, _groundBefore, _ohDungeons, deepWaters, dwDecor, dwEnemies, dwFish, dwFishPictures,
+    dwFreeRubble, dwRender, dwStandFoe, ohRender,
+  } = createOceanHolesWorld({
+    _etherTemplates, blocks, built, collider, etherSea, getTexture, locationIndex, maps, ohTeleportToWorld,
+    renderer, woodsBytes,
+    get _dwFishFrameCount() { return _dwFishFrameCount; }, set _dwFishFrameCount(v) { _dwFishFrameCount = v; },
+    get _dwFishInside() { return _dwFishInside; }, set _dwFishInside(v) { _dwFishInside = v; },
+    get _dwFishTime() { return _dwFishTime; }, set _dwFishTime(v) { _dwFishTime = v; },
+    get _dwOverlayUp() { return _dwOverlayUp; }, set _dwOverlayUp(v) { _dwOverlayUp = v; },
+    get _loading() { return _loading; },
+    get _ohGpsName() { return _ohGpsName; }, set _ohGpsName(v) { _ohGpsName = v; },
+    get _ohTime() { return _ohTime; }, set _ohTime(v) { _ohTime = v; },
+    get _recalling() { return _recalling; },
+    get _respawning() { return _respawning; },
+    get _standsTheDeep() { return _standsTheDeep; },
+    get cam() { return cam; },
+    get dwCreate() { return dwCreate; },
+    get dwPlayerObjectPosition() { return dwPlayerObjectPosition; },
+    get dwPlaying() { return dwPlaying; },
+    get dwSetTilemap() { return dwSetTilemap; },
+    get exteriorFoes() { return exteriorFoes; },
+    get modes() { return modes; },
+    get oceanHoles() { return oceanHoles; }, set oceanHoles(v) { oceanHoles = v; },
+    get ohAbyss() { return ohAbyss; }, set ohAbyss(v) { ohAbyss = v; },
+    get ohDungeonOf() { return ohDungeonOf; },
+    get ohGpsWorld() { return ohGpsWorld; },
+    get ohLayingOutOf() { return ohLayingOutOf; },
+    get player() { return player; },
+    get playerSpawned() { return playerSpawned; }, set playerSpawned(v) { playerSpawned = v; },
+    get playerTravelPixel() { return playerTravelPixel; },
+    get questBridge() { return questBridge; },
+    get state() { return state; },
+    get townTalk() { return townTalk; },
+    get walkMode() { return walkMode; },
+    get woods() { return woods; },
+  });
   const {
     _deepSuppressesSpawns, _dwBreathState, _dwEyeOffset, _dwGuards, _dwLootVel, _dwT, _inRock, _overDeepWater,
     _standsTheDeep, _underLook, beginDeepWatersFrame, drawDeepWatersDecorations, drawDeepWatersFish,
@@ -2663,7 +2352,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       labGrassField.invalidate(t[0], t[2], t[0] + TERRAIN_SIZE, t[2] + TERRAIN_SIZE);
     }
   }
-
 
   /** @param {{collectLoose?:boolean}} [opts] */
   function destroyPixel(px, py, { collectLoose = true } = {}) {
@@ -3426,526 +3114,82 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     return _serpentStandIn;
   };
   const serpentSpell = createSerpentSpell({ player: playerEntity, standIn: serpentStandIn, land: (box, d) => serpentHost?.handStruck?.(box, d) });
-  const csaPeers = createComeSailAwayPeers({ pool: csa, selfId: () => online?.id ?? null });
-  csaPeers.setPeerLook((id) => (_hiddenPeers.has(id) || !gateCrowd.shows(id) ? 'hidden' : (_veils.get(id) ?? null)));
-  const csaAboard = createComeSailAwayAboard({ peers: csaPeers, geometry: (c) => csaColliderMesh(c), selfId: () => online?.id ?? null });
-  csaPeers.setKeepAboard((boat) => csaOn() && !(playerEntity.health <= 0)
-    && (boat === _partyTravelOriginBoat || (!(_teleporting || _traveling || _loading)
-      && (modes?.mode ?? 'exterior') === 'exterior' && csaAboard.aboard?.boat === boat)));
-  const _csaTerrains = new WeakMap();
-  const _csaBuckets = new Map();
-  const _csaBoatIds = new WeakMap();
-  function csaCarry(b, m) {
-    let same = true;
-    for (let i = 0; i < 16; i++) if (m[i] !== b.m[i]) { same = false; break; }
-    if (same) { b.R = null; b.T[0] = 0; b.T[1] = 0; b.T[2] = 0; return true; }
-    const v = b.inv, R = b.Rs, T = b.T;
-    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) R[c * 3 + r] = m[r] * v[c * 4] + m[4 + r] * v[c * 4 + 1] + m[8 + r] * v[c * 4 + 2];
-    for (let i = 0; i < 3; i++) {
-      for (let j = i; j < 3; j++) {
-        const g = R[i * 3] * R[j * 3] + R[i * 3 + 1] * R[j * 3 + 1] + R[i * 3 + 2] * R[j * 3 + 2];
-        if (Math.abs(g - (i === j ? 1 : 0)) > CSA_RIGID_EPS) return false;
-      }
-    }
-    const det = R[0] * (R[4] * R[8] - R[5] * R[7]) - R[3] * (R[1] * R[8] - R[2] * R[7]) + R[6] * (R[1] * R[5] - R[2] * R[4]);
-    if (!(det > 0)) return false;
-    let turned = false;
-    for (let i = 0; i < 9; i++) if (Math.abs(R[i] - (i % 4 === 0 ? 1 : 0)) > 1e-12) { turned = true; break; }
-    b.R = turned ? R : null;
-    for (let r = 0; r < 3; r++) T[r] = m[r] * v[12] + m[4 + r] * v[13] + m[8 + r] * v[14] + m[12 + r];
-    return true;
-  }
-  function csaSyncColliders() {
-    const col = modes?.sailingCabin ? collider : csaModeCollider();
-    const want = new Set();
-    const peers = (modes?.mode ?? 'exterior') === 'exterior' || modes?.sailingCabin ? csa.peerBoats : [];
-    for (const boat of hullsStood(peers.length ? [...csaColliderBoats(), ...peers] : csaColliderBoats(), csaBoatUnderMe() ?? _csaBuckets.get(player.groundKey)?.boat ?? null, player.pos, csa, csaColliderMesh)) {
-      if (!boat.GameObject?.activeSelf) continue;
-      const id = csaBoatId(boat);
-      let i = 0;
-      for (const { collider: c, world: m } of colliderPoses(boat.GameObject)) {
-        if (c.m_IsTrigger) continue;
-        const key = `csaBoat:${id}:${i++}`;
-        want.add(key);
-        const had = _csaBuckets.get(key);
-        const shape = csaShapeOf(c);
-        if (had && had.col === col && had.c === c && had.shape === shape && csaCarry(had, m)) continue;
-        had?.col?.removeBucket?.(key);
-        const tri = c.type === 'BoxCollider' ? boxColliderTriangles(c) : csaColliderMesh(c);
-        const inv = invertAffine(m);
-        if (!tri || !inv || !col?.addMesh) { _csaBuckets.delete(key); continue; }
-        const b = { col, m: Float64Array.from(m), inv, c, shape, R: null, Rs: new Float64Array(9), T: [0, 0, 0], boat };
-        col.addMesh(key, tri.positions, tri.indices, m, () => b.T, () => b.R, true);
-        _csaBuckets.set(key, b);
-      }
-    }
-    for (const [key, b] of _csaBuckets) if (!want.has(key)) { b.col?.removeBucket?.(key); _csaBuckets.delete(key); }
-    col?.posesMoved?.();
-  }
-  const _csaSlab = [0, 0, 0], _csaSweepSkip = new Set();
-  function csaRaycast(o, d, reach, { triggers = true } = {}) {
-    const mode = modes?.mode ?? 'exterior';
-    let best = null;
-    const take = (h) => { if (h && h.distance <= reach && (!best || h.distance < best.distance)) best = h; };
-    const at = (t) => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
-    const col = csaModeCollider();
-    const h = col?.raycastHit(o, d, reach, _csaBuckets.size ? { skip: _csaBuckets.keys() } : null);
-    if (h && Number.isFinite(h.dist)) take({ distance: h.dist, point: at(h.dist), name: 'StaticGeometry', terrain: null, root: null });
-    if (mode === 'exterior') {
-      const limit = best ? best.distance : reach;
-      const vertical = d[0] === 0 && d[2] === 0, g0 = vertical ? surfaceAt(o[0], o[2]) : NaN;
-      const below = vertical
-        ? (t) => Number.isFinite(g0) && o[1] + d[1] * t < g0
-        : (t) => { const q = at(t); const g = surfaceAt(q[0], q[2]); return Number.isFinite(g) && q[1] < g; };
-      const start = !vertical ? 0 : !(Number.isFinite(g0) && d[1] < 0) ? limit : Math.max(0, Math.floor((g0 - o[1]) / d[1] / 0.25) - 2) * 0.25;
-      if (!below(0)) {
-        for (let t0 = start; t0 < limit; t0 += 0.25) {
-          const t1 = Math.min(limit, t0 + 0.25);
-          if (!below(t1)) continue;
-          let lo = t0, hi = t1;
-          for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (below(m)) hi = m; else lo = m; }
-          const q = at(hi), p = csaPixelAt(q[0], q[2]);
-          const tr = p ? state.pixelTranslation(p.px, p.py, _csaSlab) : null;
-          const carved = !!(p?.deepWaters && deepWaters?.floorLocalY(p, q[0] - tr[0], q[2] - tr[2]) != null);
-          take(carved ? { distance: hi, point: q, name: 'DeepWaters_Seafloor', terrain: null, root: null } : { distance: hi, point: q, name: 'DaggerfallTerrain', terrain: csaTerrainOf(p), root: null });
-          break;
-        }
-      }
-      if (triggers && deepWaters) {
-        for (const p of built.values()) {
-          if (!p.deepWaters?.surface) continue;
-          const t = state.pixelTranslation(p.px, p.py, _csaSlab);
-          const y = t[1] + deepWaters.oceanLocalY + 0.03;
-          const e = rayBoxEntry(o, d, [t[0], y - 0.25, t[2]], [t[0] + TERRAIN_SIZE, y + 0.25, t[2] + TERRAIN_SIZE]);
-          if (e != null) take({ distance: e, point: at(e), name: 'DeepWaters_Surface', terrain: null, root: null });
-        }
-      }
-    }
-    for (const f of mode === 'exterior' ? [...exteriorFoes.foes, ...cityGuards.guards] : (modes?.insideFoes?.() ?? [])) {
-      const feet = f.dead ? null : f.ai?.feet;
-      if (!feet || Math.abs(feet[0] - o[0]) > reach + 4 || Math.abs(feet[2] - o[2]) > reach + 4) continue;
-      const c = rayUprightCapsule(o, d, reach, feet, BODY_CAPSULE_RADIUS, f.ai.height ?? CAPSULE_HEIGHT);
-      if (c) take({ distance: c.dist, point: at(c.dist), name: 'DaggerfallEnemy', terrain: null, root: csaRuntime?.state?.parentedObjects?.get(f.ai)?.boat?.GameObject ?? null });
-    }
-    for (const boat of csaColliderBoats()) {
-      const hit = raycastColliders(boat.GameObject, o, d, reach, { triggers, geometry: csaColliderMesh });
-      if (hit) take({ distance: hit.distance, point: hit.point, name: hit.node.name, terrain: null, root: boat.GameObject, node: hit.node, collider: hit.collider });
-    }
-    return best;
-  }
-  function csaSphereCastAll(o, r, d, dist, opts = null) {
-    const out = [];
-    const col = csaModeCollider();
-    const skip = _csaSweepSkip;
-    skip.clear();
-    if (opts?.boat) for (const [k, b] of _csaBuckets) if (b.boat === opts.boat) skip.add(k);
-    for (const h of col?.hullSweepAll?.(o, r, d, dist, { keelY: opts?.keelY ?? -Infinity, skip }) ?? []) {
-      const b = _csaBuckets.get(h.key);
-      out.push({ point: h.point, distance: h.dist, name: b ? String(h.key) : String(h.key ?? 'StaticGeometry'), root: b ? b.boat.GameObject : null, terrain: false, entity: false, ...(h.start ? { start: true } : {}) });
-    }
-    if ((modes?.mode ?? 'exterior') === 'exterior') {
-      for (let t = 0; t <= dist + 1e-9; t += 0.5) {
-        const q = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
-        const g = surfaceAt(q[0], q[2]);
-        if (!(Number.isFinite(g) && q[1] - r < g)) continue;
-        const p = csaPixelAt(q[0], q[2]);
-        const tr = p ? state.pixelTranslation(p.px, p.py, _csaSlab) : null;
-        const carved = !!(p?.deepWaters && deepWaters?.floorLocalY(p, q[0] - tr[0], q[2] - tr[2]) != null);
-        out.push({ point: t === 0 ? [0, 0, 0] : [q[0], g, q[2]], distance: t, name: carved ? 'DeepWaters_Seafloor' : 'DaggerfallTerrain', root: null, terrain: !carved, entity: false });
-        break;
-      }
-    }
-    return out;
-  }
-  const _csaEnemyHandles = new WeakMap();
-  function csaEnemies() {
-    const pool = (modes?.mode ?? 'exterior') === 'exterior' ? [...exteriorFoes.foes, ...cityGuards.guards] : (modes?.insideFoes?.() ?? []);
-    const out = [];
-    for (const f of pool) {
-      const ai = f.dead || f.puppet || modes?.insideFoeIsPuppet?.(f) ? null : f.ai;
-      if (!ai?.feet) continue;
-      let h = _csaEnemyHandles.get(ai);
-      if (!h) {
-        h = {
-          key: ai, hasController: true,
-          get height() { return ai.height ?? CAPSULE_HEIGHT; },
-          position: () => [ai.feet[0], ai.feet[1] + (ai.centreOffset ?? (ai.height ?? CAPSULE_HEIGHT) / 2), ai.feet[2]],
-          setPosition: (c) => { ai.feet[0] = c[0]; ai.feet[1] = c[1] - (ai.centreOffset ?? (ai.height ?? CAPSULE_HEIGHT) / 2); ai.feet[2] = c[2]; },
-          turn: (deg) => { ai.yaw = (ai.yaw ?? 0) + (deg * Math.PI) / 180; },
-          grounded: () => !!ai.isGrounded,
-        };
-        _csaEnemyHandles.set(ai, h);
-      }
-      out.push(h);
-    }
-    return out;
-  }
-  const csaStandsOn = (boat) => !!player.grounded && typeof player.groundKey === 'string' && player.groundKey.startsWith(`csaBoat:${csaBoatId(boat)}:`);
-  const sailingCabins = createSailingCabinAccess({
-    available: () => !!csaRuntime && csaOn(),
-    boats: () => csaRuntime?.AllBoats ?? [], mode: () => modes?.mode ?? 'exterior', busy: () => worldMoveBusy(),
-    csa: () => csaRuntime, hostile: () => navalHostileNear() || !!naval?.pvp?.captainNear?.(),
-    aboard: csaStandsOn,
-    peerBoat: (owner, uid) => csaPeers.boatByUid(owner, uid),
-    boardPeer: (boat) => csaAboard.board(boat, CSA_ABOARD_GRACE),
-    nearby: (boat) => !!boat.MapPixel && Math.abs(boat.MapPixel.X - state.current.x) <= 1 && Math.abs(boat.MapPixel.Y - state.current.y) <= 1,
-    feet: () => [...player.pos], yaw: () => cam.yaw,
-    toNative: (p) => { const w = state.worldCoords(p); return [w.x, p[1] - state.compensation[1], w.z]; },
-    fromNative: (p) => { const [x, z] = state.localFromWorld(p[0], p[2]); return [x, p[1] + state.compensation[1], z]; },
-    enterInterior: async (cabin) => { cabinHarbours.enter(cabin.uid); try { return (await modes?.enterSailingCabin(cabin)) || (cabinHarbours.cancel(), false); } catch (e) { cabinHarbours.cancel(); throw e; } },
-    say: (line) => townTalk.say(line), log: (e) => console.error('[sailing cabin]', e),
+  let _csaDt = null, _csaAxes = null, _csaFootstepsOff = null, _csaMovedPlayer = null, _csaTime = null, _csaMouse = null, _csaMapWindow = null, _csaMapTex = null, _csaLineTex = null, fleetHost = null, _csaPicker = null;
+  const {
+    _csaBoatIds, _csaBoxes, _csaBuckets, _csaLoops, _csaMapKeys, _csaSeaReach, _csaSourceNodes, _csaTerrains,
+    _deckBodies, caravanRooms, csaAboard, csaClipKey, csaDrawList, csaFinishBoarding, csaHelmInput, csaJourneyHelm,
+    csaParticleTextures, csaPassengersOn, csaPeers, csaRaycast, csaReanchor, csaRender, csaRuntime,
+    csaSetPlayerPosition, csaSounds, csaStandsOn, csaSyncColliders, csaWaveFrames, harbourBook, holdDoor,
+    navalIsWater, openEtherChart, packedItemsCodec, sailingCabins,
+  } = createCsaRuntimeWorld({
+    _sceneCache, bootLoadPick, built, cam, canvas, collider, csa, csaOn, deepWaters, dwPlayer,
+    dwPlayerObjectPosition, etherPlaceAt, etherSea, gamePaused, getTexture, hcc, hccOn, hccRuntime, mapDict, maps,
+    minuteNow, palette, player, playerTicker, renderer, setTransportModeHere, shipPermanentScenes, state,
+    surfaceAt, townTalk, travelViewAllowed, tvSeaY,
+    get _csaAxes() { return _csaAxes; }, set _csaAxes(v) { _csaAxes = v; },
+    get _csaDt() { return _csaDt; }, set _csaDt(v) { _csaDt = v; },
+    get _csaFootstepsOff() { return _csaFootstepsOff; }, set _csaFootstepsOff(v) { _csaFootstepsOff = v; },
+    get _csaLineTex() { return _csaLineTex; }, set _csaLineTex(v) { _csaLineTex = v; },
+    get _csaMapTex() { return _csaMapTex; }, set _csaMapTex(v) { _csaMapTex = v; },
+    get _csaMapWindow() { return _csaMapWindow; }, set _csaMapWindow(v) { _csaMapWindow = v; },
+    get _csaMouse() { return _csaMouse; }, set _csaMouse(v) { _csaMouse = v; },
+    get _csaMovedPlayer() { return _csaMovedPlayer; }, set _csaMovedPlayer(v) { _csaMovedPlayer = v; },
+    get _csaPicker() { return _csaPicker; }, set _csaPicker(v) { _csaPicker = v; },
+    get _csaTime() { return _csaTime; }, set _csaTime(v) { _csaTime = v; },
+    get _hccDirty() { return _hccDirty; }, set _hccDirty(v) { _hccDirty = v; },
+    get _hiddenPeers() { return _hiddenPeers; },
+    get _loading() { return _loading; },
+    get _onWeatherChange() { return _onWeatherChange; }, set _onWeatherChange(v) { _onWeatherChange = v; },
+    get _partyTravelOriginBoat() { return _partyTravelOriginBoat; },
+    get _teleporting() { return _teleporting; },
+    get _traveling() { return _traveling; },
+    get _veils() { return _veils; },
+    get cabinHarbours() { return cabinHarbours; },
+    get cityGuards() { return cityGuards; },
+    get CSA_MAP_TEXT_LAYER() { return CSA_MAP_TEXT_LAYER; },
+    get CSA_RIGID_EPS() { return CSA_RIGID_EPS; },
+    get csaBoatId() { return csaBoatId; },
+    get csaBoatUnderMe() { return csaBoatUnderMe; },
+    get csaCall() { return csaCall; },
+    get csaColliderBoats() { return csaColliderBoats; },
+    get csaColliderMesh() { return csaColliderMesh; },
+    get csaIsPortTown() { return csaIsPortTown; },
+    get csaKeyCode() { return csaKeyCode; },
+    get csaModeCollider() { return csaModeCollider; },
+    get csaNearestPort() { return csaNearestPort; },
+    get csaNewItemUid() { return csaNewItemUid; },
+    get csaOpenCargo() { return csaOpenCargo; },
+    get csaOpenListPicker() { return csaOpenListPicker; },
+    get csaPixelAt() { return csaPixelAt; },
+    get csaSetFacing() { return csaSetFacing; },
+    get csaShapeOf() { return csaShapeOf; },
+    get csaShelfStocked() { return csaShelfStocked; },
+    get csaTerrainOf() { return csaTerrainOf; },
+    get csaUnityGain() { return csaUnityGain; },
+    get etherHost() { return etherHost; },
+    get etherPortNear() { return etherPortNear; },
+    get exteriorFoes() { return exteriorFoes; },
+    get fleetHost() { return fleetHost; }, set fleetHost(v) { fleetHost = v; },
+    get gateCrowd() { return gateCrowd; },
+    get hasTransport() { return hasTransport; },
+    get helmTurnKeys() { return helmTurnKeys; },
+    get keys() { return keys; },
+    get latch() { return latch; },
+    get makeInventoryWindow() { return makeInventoryWindow; },
+    get modes() { return modes; },
+    get naval() { return naval; },
+    get navalHostileNear() { return navalHostileNear; },
+    get navalOn() { return navalOn; },
+    get online() { return online; },
+    get passage() { return passage; },
+    get playerTravelPixel() { return playerTravelPixel; },
+    get seaVentures() { return seaVentures; },
+    get travelOptions() { return travelOptions; },
+    get travelView() { return travelView; },
+    get wagonRiders() { return wagonRiders; },
+    get woods() { return woods; },
+    get worldMoveBusy() { return worldMoveBusy; },
   });
-  const caravanRooms = createCaravanAccess({
-    available: () => !!modes && hccOn(), mode: () => modes?.mode ?? 'exterior', busy: () => worldMoveBusy() || !!wagonRiders?.seated(),
-    parked: () => hcc.parkedDoor(), ownsCaravan: () => activeWagonKind(playerEntity.items ?? []) === 'caravan',
-    parkedAt: () => parkedCaravanAt(hccRuntime.view().state),
-    look: () => wagonLookOf(activeWagonItem(playerEntity.items ?? [])),
-    paint: (part, i) => { const r = paintDrivenWagon(playerEntity.items ?? [], part, i); if (r.ok) _hccDirty = true; return r; },
-    toNative: (p) => { const w = state.worldCoords(p); return [w.x, p[1] - state.compensation[1], w.z]; },
-    fromNative: (p) => { const [x, z] = state.localFromWorld(p[0], p[2]); return [x, p[1] + state.compensation[1], z]; },
-    ground: (p) => caravanStepOut(collider, p, tvSeaY),
-    enterInterior: (room, visit = null) => modes?.enterCaravanRoom(room, null, visit), say: (line) => townTalk.say(line), log: (e) => console.error('[caravan]', e),
-  });
-  const _csaBoxes = new WeakMap();
-  let _csaDt = 0;
-  const csaHelmInput = { edges: new Set(), chord: new Set(), held: new Set() };
-  const csaJourneyHelm = createJourneyHand();
-  let _csaAxes = { h: 0, v: 0 };
-  let _csaFootstepsOff = false;
-  let _csaMovedPlayer = false;
-  const csaSetPlayerPosition = (c) => { player.pinFeet(c[0], c[1] - player.height / 2, c[2]); _csaMovedPlayer = true; };
-  const csaFinishBoarding = () => { player.spawn(...player.pos); };
-  let _csaTime = 0;
-  const _csaMapKeys = { down: new Set(), up: new Set(), downFrame: new Set(), upFrame: new Set(), held: new Set() };
-  const csaInput = {
-    keyDown: (k) => { const c = csaKeyCode(k); return !!latch.edge?.downFrame?.has(c) || _csaMapKeys.downFrame.has(c); },
-    keyUp: (k) => { const c = csaKeyCode(k); return !!latch.edge?.upFrame?.has(c) || _csaMapKeys.upFrame.has(c); },
-    key: (k) => { const c = csaKeyCode(k); return keys.has(c) || _csaMapKeys.held.has(c); },
-  };
-  let _csaMouse = [0, 0];
-  const csaTrackMouse = (e) => {
-    const r = canvas.getBoundingClientRect?.();
-    if (!r?.width || !r?.height) return;
-    _csaMouse = [(e.clientX - r.left) * (canvas.width / r.width), canvas.height - (e.clientY - r.top) * (canvas.height / r.height)];
-  };
-  for (const type of ['pointermove', 'pointerdown']) addEventListener(type, csaTrackMouse, true);
-  let _csaMapWindow = null;
-  function csaMapOpen() {
-    if (_csaMapWindow) return;
-    const win = {
-      isChoiceWindow: true,
-      get done() { return _csaMapWindow !== win; },
-      input(code, e) { if (!e?.repeat) _csaMapKeys.down.add(code); _csaMapKeys.held.add(code); },
-      keyup(code) { if (_csaMapKeys.held.delete(code)) _csaMapKeys.up.add(code); },
-      hidesHud: true,
-      click() {}, hover() {}, wheel() {}, tick() {},
-      draw() { csaDrawMap(); },
-      dispose() { if (_csaMapWindow === win) _csaMapWindow = null; hideEnhancedTextLayer(CSA_MAP_TEXT_LAYER); },
-    };
-    if (modes?.mountWindow?.(win)) _csaMapWindow = win;
-  }
-  function csaMapClose() {
-    const w = _csaMapWindow;
-    if (!w) return;
-    _csaMapWindow = null;
-    _csaMapKeys.held.clear();
-    hideEnhancedTextLayer(CSA_MAP_TEXT_LAYER);
-    modes?.closeWindow?.(w);
-  }
-  let _csaMapTex = null, _csaMapTexLoad = null, _csaLineTex = null, _csaLineTexLoad = null;
-  function csaMapPictures() {
-    _csaMapTexLoad ??= (async () => {
-      const img = new ImgFile();
-      img.load(await fetchBytes(TRAVEL_MAP_IMG), TRAVEL_MAP_IMG);
-      const pal = new DFPalette();
-      pal.load(await fetchBytes(img.paletteName), img.paletteName);
-      _csaMapTex = renderer.uploadTexture('img', 'csa-map', csaToScreenOrder(travelMapPicture(img.getDFBitmap(0, 0), (i) => pal.get(i))));
-    })().catch((e) => console.warn('[come-sail-away] the position reading\'s map did not build', e));
-    _csaLineTexLoad ??= getTexture(CSA_LINE_TEXTURE.archive).then((t) => {
-      _csaLineTex = renderer.uploadTexture('img', 'csa-line', t.getColor32(t.getDFBitmap(CSA_LINE_TEXTURE.record, CSA_LINE_TEXTURE.frame), 0));
-    }).catch((e) => console.warn('[come-sail-away] the position reading\'s line texture did not load', e));
-    return { map: _csaMapTex, line: _csaLineTex };
-  }
-  function csaDrawList(draws, layerId = null) {
-    const pics = draws.some((d) => d.kind === 'quad') ? csaMapPictures() : null;
-    const font = townTalk.font;
-    const rgba = (c) => [c.r, c.g, c.b, c.a];
-    const words = layerId && isEnhanced() && typeof document !== 'undefined' ? [] : null;
-    for (const d of draws) {
-      if (d.kind === 'quad') {
-        const tex = d.tex === 'map' ? pics?.map : pics?.line;
-        if (tex) renderer.drawScreenQuad(tex, d.rect, undefined, rgba(d.color));
-      } else if (words) {
-        words.push({ text: d.text, x: d.x, y: d.y, cell: (font?.fnt?.fixedHeight ?? 7) * d.scale, color: rgba(d.color), shadow: rgba(d.shadow), shadowPos: d.shadowPos });
-      } else if (font) {
-        drawText(renderer, font, d.text, d.x + d.shadowPos[0], d.y + d.shadowPos[1], d.scale, rgba(d.shadow));
-        drawText(renderer, font, d.text, d.x, d.y, d.scale, rgba(d.color));
-      }
-    }
-    if (words) drawEnhancedTextLayer(layerId, words, canvas);
-  }
-  function csaDrawMap() {
-    if (!csaRuntime) return;
-    csaCall(() => {
-      const draws = csaRuntime.mapOverlay({ screenRect: { x: 0, y: 0, width: canvas.width, height: canvas.height }, screen: [canvas.width, canvas.height], unscaledTime: performance.now() / 1000 });
-      if (draws) csaDrawList(draws, CSA_MAP_TEXT_LAYER);
-    });
-  }
-  const csaPassengersOn = (boat, skip = null) => { const i = csaRuntime?.AllBoats.filter((b) => b.GameObject?.activeSelf).indexOf(boat) ?? -1; return i < 0 || !online?.id ? 0 : csaAboard.passengersOn(online.id, i, skip); };
-  const packedItemsCodec = Object.freeze({ serialize: (items) => (items ?? []).map((it) => ({ ...it })), deserialize: (records) => (records ?? []).map((it) => setItemFields({ ...it })) });
-  let fleetHost = null;
-  const csaRuntime = csaOn() ? createComeSailAwayRuntime({
-    pool: csa,
-    passengersAboard: csaPassengersOn,
-    player: () => ({ position: dwPlayerObjectPosition(), rotation: [0, Math.sin(cam.yaw / 2), 0, Math.cos(cam.yaw / 2)] }),
-    camera: () => ({ position: [...cam.pos], forward: [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)] }),
-    currentMapPixel: () => { const px = playerTravelPixel(); return { X: px.x, Y: px.y }; },
-    isPlayerInside: () => (modes?.mode ?? 'exterior') !== 'exterior',
-    keepExteriorBoats: () => !!modes?.sailingCabin,
-    isPlayerInsideDungeon: () => (modes?.mode ?? 'exterior') === 'dungeon',
-    blockWaterLevel: () => {
-      const mode = modes?.mode ?? 'exterior';
-      if (mode === 'dungeon') return modes?.dungeonCtx?.blockWaterLevelAt?.(player.pos[0], player.pos[2]) ?? NO_WATER_LEVEL;
-      if (mode === 'exterior') return dwPlayer?.blockWaterLevel ?? NO_WATER_LEVEL;
-      return NO_WATER_LEVEL;
-    },
-    iliacPuddleNoMore: () => !!deepWaters,
-    raycast: csaRaycast,
-    playerTerrain: () => csaTerrainOf(built.get(`${state.current.x},${state.current.y}`)),
-    terrainAt: (x, y) => csaTerrainOf(built.get(`${x},${y}`)),
-    terrains: () => [...built.values()].map(csaTerrainOf),
-    heightMapValue: (x, y) => woods.getHeightMapValue(x, y),
-    worldCompensation: () => [...state.compensation],
-    hudText: (text, seconds) => townTalk.say(text, seconds),
-    wayScale: (underSail) => naval?.wayScale(underSail) ?? 1,
-    sailRefused: () => naval?.sailRefused() ?? null,
-    brake: () => naval?.brake() ?? 0,
-    peaceWay() { return (this._peace ??= heldPeaceWay(() => peaceWayOf({ enemies: !!this.enemiesNearby() || !!naval?.threats?.().some((t) => t.chasing), boarding: !!naval?.boarding, aiming: !!naval?.aiming })))(); },
-    warp: (boat, s) => passage.castOff(boat, s.dt) ?? naval?.warp?.(boat, s) ?? null,
-    drift: (boat) => naval?.drift?.(boat) ?? null,
-    gale: (boat) => naval?.gale?.(boat) ?? null,
-    handling: () => getPref('naval-handling') ?? 'responsive',
-    midScreenText: (text, seconds) => setMidScreenText(text, seconds),
-    log: (text) => console.log(text),
-    time: () => _csaTime,
-    weatherType: () => WEATHER_TYPES.indexOf(seaStormShown() ?? currentWeather()),
-    hour: () => Math.floor(minuteNow() / 60),
-    persistentDungeonBoats: () => { try { return modSetting('come-sail-away', 'Compatibility.PersistentDungeonBoats') === true; } catch { return false; } },
-    packedItems: packedItemsCodec,
-    dt: () => _csaDt,
-    setting: (key) => { try { return modSetting(COME_SAIL_AWAY_VENDOR, key); } catch { return undefined; } },
-    input: passengerHelm({
-      has: (action) => held(keys, action) || csaHelmInput.held.has(action) || csaHelmInput.chord.has(action) || csaJourneyHelm.held.has(action) || (!!HELM_RUDDER_ACTIONS[action] && helmTurnKeys() && held(keys, HELM_RUDDER_ACTIONS[action])),
-      started: (action) => !(travelView?.active && [CSA_BOAT_ACTIONS.sailUp, CSA_BOAT_ACTIONS.sailDown, CSA_BOAT_ACTIONS.toggleSail, 'MoveForwards', 'MoveBackwards'].includes(action)) && (pressed(latch.edge, keys, action) || csaHelmInput.edges.has(action)),
-      horizontal: () => (helmTurnKeys() ? Math.max(-1, Math.min(1, _csaAxes.h + (held(keys, 'TurnRight') ? 1 : 0) - (held(keys, 'TurnLeft') ? 1 : 0))) : _csaAxes.h),
-      vertical: () => _csaAxes.v,
-      get toggleAutorun() { return !!player.toggleAutorun || csaJourneyHelm.row; },
-      set toggleAutorun(v) { player.toggleAutorun = v; },
-      ...csaInput,
-    }, () => csaRuntime?.state?.CurrentBoat, csaJourneyHelm),
-    helm: {
-      setPlayerPosition: csaSetPlayerPosition,
-      finishBoarding: csaFinishBoarding,
-      setFacing: (yawDeg, pitchDeg) => csaSetFacing(yawDeg, pitchDeg),
-      turnPlayer: (deg) => { cam.yaw += (deg * Math.PI) / 180; player.carryTurn?.((deg * Math.PI) / 180); },
-      freeze: (seconds) => { player.freezeMotor = seconds; },
-      frozen: () => (player.freezeMotor ?? 0) > 0,
-      stopRunning: () => { player.isRunning = false; },
-      footsteps: (on) => { _csaFootstepsOff = !on; },
-      alignToGround: (distance) => {
-        const c = dwPlayerObjectPosition();
-        const hit = csaRaycast([c[0], c[1] + 0.2, c[2]], [0, -1, 0], distance, { triggers: true });
-        csaSetPlayerPosition([c[0], alignControllerToGround(c[1], hit ? hit.distance : null, player.height ?? CAPSULE_HEIGHT, distance), c[2]]);
-      },
-    },
-    transport: {
-      isFoot: () => isOnFoot(player.transportMode), setFoot: () => setTransportModeHere(TRANSPORT_MODES.Foot),
-      hasHorse: () => hasTransport(TRANSPORT_HORSE), hasCart: () => hasTransport(TRANSPORT_SMALL_CART),
-      isOnShip: () => isOnShip(playerEntity, playerEntity.boardShipPosition ?? null, playerTravelPixel()),
-    },
-    ship: {
-      owns: () => ownsShip(playerEntity),
-      assign: (type) => assignShipToPlayer(playerEntity, SHIP_TYPES[type], { addPermanentScene: shipPermanentScenes }),
-      removePermanentScene: (name) => removePermanentScene(_sceneCache(), name),
-    },
-    entity: {
-      isFemale: () => playerEntity.gender === 'female',
-      carriedWeight: () => carriedWeight(playerEntity), maxEncumbrance: () => entityMaxEncumbrance(playerEntity),
-      wagonWeight: () => totalWeight(playerEntity.wagonItems ?? []),
-      decreaseFatigue: (n) => { if (!modes?.drainPlayerFatigue?.(n)) playerTicker.sinks.drainFatigue(n); surfacePlayer(); },
-    },
-    cargoWeight: (items) => totalWeight(items ?? []),
-    sphereCastAll: peerHullSweep(csaSphereCastAll, csa),
-    enemies: csaEnemies,
-    enemiesNearby: () => areEnemiesNearby((modes?.mode ?? 'exterior') === 'exterior' ? [...exteriorFoes.foes, ...cityGuards.guards] : (modes?.insideFoes?.() ?? [])) || navalHostileNear(),
-    travelOptionsActive: () => (travelOptions ? !!travelOptions.isTravelActive : null),
-    timeScale: () => worldTimeScale(),
-    setTimeScale: (scale) => setWorldTimeScale(scale),
-    timeLocked: () => sharedClockOn(),
-    soundVolume: () => getFloat('Controls', 'SoundVolume', 0, 1),
-    audio: { oneShot: csaSourceOneShot, dfOneShot: csaDfOneShot, dfClipAtPoint: csaDfClipAtPoint, uiOneShot: (soundIndex) => audio.playOneShot(soundIndex, 1) },
-    messageBox: (text) => messageBox([text]),
-    isPortTown: (x, y) => csaIsPortTown(x, y),
-    nearestPort: () => csaNearestPort(),
-    items: { create: (templateIndex) => mintBoatItem(templateIndex, csaNewItemUid()), addToPlayer: (item) => addItem((playerEntity.items ??= []), item), player: () => (playerEntity.items ??= []),
-      titles: () => fleetBook(), retitle: (boat, parts) => { knowShip(boat.uid, boat.hull, boat.variant, parts?.value); setShipPort(boat.uid, null); return !!retitle(boat.uid); } },
-    refit: (boat) => { const r = fleetHost?.refit(boat) ?? null, k = naval?.postsWay?.(boat) ?? 1; return k === 1 ? r : { ...(r ?? {}), speed: (Number(r?.speed) || 1) * k }; },
-    closeInventory: () => { _csaInventoryClosed = true; },
-    openCargo: (cargo) => csaOpenCargo(cargo),
-    openListPicker: (rows, onPick) => csaOpenListPicker(rows, onPick),
-    popWindow: () => { if (_csaPicker) { modes?.closeWindow?.(_csaPicker); _csaPicker = null; } },
-    topWindowIsMessageBox: () => (modes?.topWindow?.() ?? null) instanceof ActionTextBox,
-    gamePaused: () => gamePaused(),
-    map: { open: () => csaMapOpen(), close: () => csaMapClose() },
-    mousePosition: () => _csaMouse,
-    screenRect: () => ({ x: 0, y: 0, width: canvas.width, height: canvas.height }),
-    date: () => { const d = dateFromClassicMinutes(skyMinutes()); return { day: d.day, month: d.month }; },
-    effects: {
-      isWaterWalking: () => isEntityWaterWalking(playerEntity),
-      bundleNames: () => liveBundles(playerEntity).map((b) => b.name),
-      assignBundle: (spec) => csaAssignBundle(spec),
-      removeBundle: (name) => removeBundleNamed(playerEntity, name),
-    },
-  }) : null;
-  setEotbComeSailAway(csaRuntime ? { send: csaRuntime.MessageReceiver, colliderBounds: (go) => csaColliderBoundsInChildren({ models: csa.models }, go) } : null);
-  if (csaRuntime) {
-    if (bootLoadPick) void csa.preload(); else csa.preloadSoon();
-    registerModSaveData(COME_SAIL_AWAY_VENDOR, csaRuntime);
-    for (const k of ['giveboat', 'placeboat', 'printboats', 'identifyboat', 'purgeboat']) registerCommand(CSA_CONSOLE[k].name, CSA_CONSOLE[k].description, CSA_CONSOLE[k].usage, (args) => csaRuntime.console[k](args ?? []));
-    const csaLiveList = (c) => (c === playerEntity.items ? () => playerEntity.items : c === playerEntity.wagonItems ? () => playerEntity.wagonItems : c);
-    for (const [templateIndex, use] of [[CSA_PARTS_TEMPLATE, 'useBoatParts'], [CSA_DEED_TEMPLATE, 'useBoatDeed']]) {
-      registerItemUseHandler(templateIndex, Object.assign((item, collection) => {
-        if (!csaOn()) return null;
-        _csaInventoryClosed = false;
-        let used = false;
-        csaCall(() => { used = csaRuntime[use](item, csaLiveList(collection)); });
-        return used || _csaInventoryClosed ? { kind: 'comeSailAway', closesWindow: _csaInventoryClosed } : null;
-      }, { usable: () => csaOn() }));
-    }
-    playerTicker.subscribe((from, to) => { if (to > from) csaCall(() => csaRuntime.OnNewMagicRound()); });
-    _onWeatherChange = (w) => csaCall(() => csaRuntime.OnWeatherChange(WEATHER_TYPES.indexOf(w)));
-  } else {
-    registerModSaveData(COME_SAIL_AWAY_VENDOR, comeSailAwayCarrier({ ship: { assign: (type) => assignShipToPlayer(playerEntity, SHIP_TYPES[type], { addPermanentScene: shipPermanentScenes }), removePermanentScene: (name) => removePermanentScene(_sceneCache(), name) } }));
-  }
-  let _csaInventoryClosed = false;
-  let _csaPicker = null;
-  const holdDoor = createHoldDoor({
-    csa: () => (csaOn() ? csaRuntime : null),
-    aboard: () => (navalOn() ? naval?.boatInPlay?.() ?? null : null) ?? (csaRuntime?.AllBoats ?? []).find((b) => b?.uid != null && csaStandsOn(b)) ?? null,
-    cabin: () => modes?.sailingCabin ?? null,
-    partsOf: (uid) => (playerEntity.items ?? []).find((it) => it?.templateIndex === CSA_PARTS_TEMPLATE && it.UID === uid) ?? null, toPack: (it) => addItem((playerEntity.items ??= []), it),
-    openHold: (loot) => {
-      if (!inventoryDoorReady()) return false;
-      const w = makeInventoryWindow({ loot, ...(loot.onClose ? { onClose: loot.onClose } : {}) });
-      if (w && !modes?.mountWindow?.(w)) { (w.dispose?.bind(w) ?? w._closeSilently?.bind(w))?.(); return false; }
-      return !!w;
-    },
-    nameOf: (uid) => fleetHost?.nameOf?.({ uid }) ?? '',
-    say: (text) => townTalk.say(text),
-  });
-  registerContainerLootHandler(COME_SAIL_AWAY_VENDOR, (a) => { if (a.containerType === LOOT_CONTAINER_TYPES.ShopShelves) csaShelfStocked(a.items); });
-  function csaReanchor(offset) {
-    if (csaRuntime) csaCall(() => csaRuntime.OnWorldReanchored(offset)); else csa.offsetAll(offset);
-    csaPeers.rebase(offset);
-    csaSyncColliders();
-  }
-  const csaRender = csaRuntime ? new ComeSailAwayRenderer(renderer) : null;
-  if (csaRender) void warmPrograms(csaRender.warmSteps());
-  let _csaWaveLoad = null;
-  function csaWaveFrames() {
-    _csaWaveLoad ??= (async () => {
-      const r = await fetch(csaWaveDerivedUrl);
-      if (!r.ok) throw new Error(`derived.json: ${r.status}`);
-      const derived = await r.json();
-      const names = [];
-      const specs = Array.from({ length: CSA_WAVE_FRAME_COUNT }, (_, i) => {
-        const d = derived[`112395_2-${i}`];
-        if (!d || d.key !== 'ff00ffff' || d.from?.[0] !== 303 || d.from?.[1] !== 1) throw new Error(`112395_2-${i}: not a frame over TEXTURE.303 record 1 keyed ff00ffff`);
-        if (!names.includes(d.paint)) names.push(d.paint);
-        return { paint: names.indexOf(d.paint), scroll: d.scroll, tile: d.tile, size: d.size };
-      });
-      const paints = await Promise.all(names.map(async (n) => {
-        const pr = await fetch(csaWavePaintUrl(n));
-        if (!pr.ok) throw new Error(`${n}: ${pr.status}`);
-        return decodePng(new Uint8Array(await pr.arrayBuffer()));
-      }));
-      const t = await getTexture(303);
-      const bm = t?.getDFBitmap(1, 0);
-      if (!bm?.width) throw new Error('TEXTURE.303 record 1 is not in this ARENA2');
-      csaRender.setWaveFrames({ paints, snow: classicRecordRgba(bm, palette), specs });
-    })().catch((e) => console.warn('[come-sail-away] the waves\' pictures did not load', e));
-  }
-  let _csaParticleLoad = null;
-  function csaParticleTextures() {
-    _csaParticleLoad ??= (async () => {
-      const r = await fetch(new URL('../../vendor/come-sail-away/Textures/112395_0-0.png', import.meta.url).href);
-      if (!r.ok) throw new Error(`112395_0-0.png: ${r.status}`);
-      csaRender.setParticleTexture('112395_0-0', await decodePng(new Uint8Array(await r.arrayBuffer())));
-      csaRender.setParticleTexture('Default-Particle', csaSoftParticleTexture(), { linear: true });
-    })().catch((e) => console.warn('[come-sail-away] the particles\' pictures did not load', e));
-  }
-  const csaClipKey = (name) => `come-sail-away/${name}`;
-  let _csaSoundLoad = null;
-  function csaSounds() {
-    _csaSoundLoad ??= Promise.all(CSA_AUDIO_CLIPS.map(async (name) => {
-      const r = await fetch(csaSoundUrl(name));
-      if (!r.ok) throw new Error(`${name}.ogg: ${r.status}`);
-      await audio.registerSound(csaClipKey(name), new Uint8Array(await r.arrayBuffer()));
-    })).catch((e) => console.warn('[come-sail-away] the boats\' sounds did not load', e));
-    return _csaSoundLoad;
-  }
-  if (csaRuntime) csaSounds();
-  if (csaRender) { csaWaveFrames(); csaParticleTextures(); }
-  function csaSourceOneShot(src, node, clip, volumeScale = 1) {
-    csaSounds();
-    if (!node?.activeInHierarchy) return;
-    audio.play3d(csaClipKey(clip), [...node.position], csaUnityGain((src.m_Volume ?? 1) * volumeScale), { refDistance: src.MinDistance ?? 1, maxDistance: src.MaxDistance ?? 500, distanceModel: 'inverse', pitch: src.m_Pitch ?? 1 });
-  }
-  const _csaLoops = new Map();
-  const _csaSourceNodes = new WeakMap();
-  const _csaSeaReach = new WeakMap();
-  const navalIsWater = (x, z, hull = 0) => {
-    const p = csaPixelAt(x, z);
-    if (!p) return false;
-    const t = csaTerrainOf(p);
-    if (!p.deepWaters && csaTileMapIndexAtPosition([x, 0, z], t) !== 0) return false;
-    if (!p.deepWaters) return true;
-    const floor = surfaceAt(x, z);
-    return Number.isFinite(floor) && floor < tvSeaY() - (hull < 0 ? 0.05 : navalDraftOf(hull));
-  };
-  let _navalHarbourAt = null;
-  const navalHarbourNear = () => {
-    const p = playerTravelPixel();
-    const key = `${p.x},${p.y}`;
-    if (_navalHarbourAt?.key !== key) {
-      const towns = [];
-      const isle = etherSea && inEther(p.x, p.y) ? etherPortNear(p.x, p.y) : null;
-      const loc = isle ? etherPlaceAt(isle.px, isle.py) : null;
-      if (loc?.exterior?.exteriorData) towns.push({ id: `ether:${isle.key}`, loc, x: isle.px, y: isle.py, name: isle.name, reach: ETHER_HARBOUR_REACH });
-      for (const [dx, dy] of isle ? [] : HARBOUR_TOWN_ORDER) {
-        if (!csaIsPortTown(p.x + dx, p.y + dy)) continue;
-        const summary = travelLocationSummaryAt(mapDict, p.x + dx, p.y + dy);
-        const loc = summary ? maps.getLocation(summary.regionIndex, summary.locationIndex ?? summary.mapIndex) : null;
-        if (loc?.exterior?.exteriorData) towns.push({ id: summary.id, loc, x: p.x + dx, y: p.y + dy, name: maps.getRegion(summary.regionIndex)?.mapNames?.[summary.mapIndex] ?? null });
-      }
-      _navalHarbourAt = { key, towns };
-    }
-    return _navalHarbourAt.towns.map((t) => harbourOf(t, { state, built: csaPixelAt, woods }));
-  };
-  const harbourBook = createHarbourBook({
-    harbourNear: navalHarbourNear,
-    isWater: navalIsWater,
-  });
-  const _deckBodies = new Set();
-  function openEtherChart() {
-    const heading = () => { const boat = csaRuntime?.isSailing?.() ? csaRuntime.state.CurrentBoat : null; if (!boat) return cam.yaw; const f = boatForward(boat, cam.yaw); return Math.atan2(f[0], f[2]); };
-    const word = () => { const p = playerTravelPixel(); return { ...etherHost.chart(p.x, p.y, heading()), ...seaVentures.chartWord() }; };
-    let why = 'close';
-    const win = createEtherChartOverlay({ word, overworld: () => !!travelView && travelViewAllowed().ok, onClose: (reason) => { why = reason; } });
-    if (!win) return false;
-    townTalk.showOverlay(win, () => { if (why === 'overworld') travelView?.enter(); });
-    return true;
-  }
   const {
     CSA_MAP_TEXT_LAYER, CSA_RIGID_EPS, NAVAL_DECK_BODY_R, _csaFill, _csaWidgetFrames, actKeyWord, cabinHarbours, campDeckAt,
     campDeckResolve, captainSay, caravanDoorLanding, caravanDoorOpen, caravanEntryRow, caravanEntryTurn,
@@ -4909,7 +4153,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     // The exterior frame alone syncs topics, so a restore landing inside a building needs this call.
     syncTopics();
   }
-
 
   let _teleporting = false;
   function cacheExteriorScene(pixel) {
@@ -6255,323 +5498,32 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     dropFeet, droppedLoot, exteriorFoes, makeInventoryWindow, player, playerTravelPixel, townTalk,
     get partyNear() { return partyNear; }, get online() { return online; }, get social() { return social; },
   });
-  const questWorld = {
-    maps: Object.create(maps, {
-      // Uses `params.has('online')` because `onlineOn` is declared below this object.
-      getLocation: { value: (r, l) => dungeonLocationFor(maps.getLocation(r, l), { questMachine: questBridge?.machine, online: params.has('online') }) },
-      getLocationByName: { value: (rn, ln) => dungeonLocationFor(maps.getLocationByName(rn, ln), { questMachine: questBridge?.machine, online: params.has('online') }) },
-    }),
-    getBlock: (name) => blocks.getBlockByName(name),
-    flatCaption: (archive, record) => pipeline.flatCaption(archive, record),
-    currentLocation: () => _questLoc(),
-    currentRegionIndex: () => _questRegionIndex(),
-    currentLocationIndex: () => _questLoc()?.locationIndex ?? -1,
-    legalRepNow: () => legalRepOf(playerEntity, _questRegionIndex()),
-    currentWeatherKey: () => weatherOverride ?? currentWeather() ?? null,
-    currentBuildingName: () => {
-      const b = modes?.interiorBuilding;
-      if (!b) return null;
-      return generateBuildingName(b.nameSeed, b.buildingType,
-        { ...(townTalk.nameOpts?.() ?? {}), factionId: b.factionId ?? 0 });
-    },
-    randomTavernName: (roll = Math.random) => {
-      const taverns = (townTalk.buildingDirectory ?? []).filter((b) => b.buildingType === TALK_BUILDING_TYPES.Tavern);
-      if (!taverns.length) return localizedText('tavern', 'tavern');
-      return taverns[Math.floor(roll() * taverns.length)]?.name ?? localizedText('tavern', 'tavern');
-    },
-    isHouseOwned: (buildingKey) => isHouseOwned(playerEntity.houses ?? [], _questRegionIndex(), buildingKey),
-    isPlayerHome: (mapId, buildingKey) => onlineHomes?.homeStands(mapId, buildingKey) ?? false,
-    questSiteMoved: (quest, place, was) => questSiteMovedHere(place, was),
-    townLayoutsKnown: () => !homeLayoutsOnline || _homeLayoutsApplied,
-    buildingNameOpts: () => townTalk.nameOpts?.() ?? {},
-    factionNPC: () => npcSession.npcData?.npcFactionName ?? '',
-    factionNPCAlly: () => npcSession.npcData?.allyFactionName ?? '',
-    factionNPCEnemy: () => npcSession.npcData?.enemyFactionName ?? '',
-    factionPC: () => npcSession.npcData?.pcFactionName ?? '',
-    factionName: () => {
-      if (npcSession.npcData?.guildGroup === GUILD_GROUPS.HolyOrder) {
-        const divine = getDivine(townTalk.factionDict, modes?.interiorBuilding?.factionId ?? 0);
-        if (divine) return divine;
-      }
-      return npcSession.npcData?.pcFactionName ?? '';
-    },
-    lordNameForFaction: (id, old = false) => lordNameForFaction(townTalk.factionDict, id, old),
-    oldLeaderFate: (i) => answerPipeline.getOldLeaderFateString(i),
-    getClassicSpellEffects: (spellID) => spellRecordOfIndex(spellID)?.effects ?? null,
-    spellHasMatchForClassicEffect: (sp, effect) => (sp?.effects ?? []).some((e) =>
-      ((e.type ?? 0) & 0xff) === ((effect.type ?? 0) & 0xff)
-      && ((e.subType ?? 0) & 0xff) === ((effect.subType ?? 0) & 0xff)),
-    currentClimateIndex: () => maps.getClimateIndex(playerTravelPixel().x, playerTravelPixel().y),
-    currentLocationType: () => _questLoc()?.mapTableData?.locationType ?? null,
-    currentRegionName: () => maps.getRegion(_questRegionIndex())?.name ?? '',
-    isPlayerInLocationRect: () => _musicInLocationRect(),
-    playerPixel: () => playerTravelOrigin(),
-    playerInside: () => {
-      if ((modes?.mode ?? 'exterior') === 'dungeon') {
-        return { dungeon: { name: modes?.dungeonLocation?.name ?? '' } };
-      }
-      const b = modes?.interiorBuilding;
-      if (!b) return null;
-      return { building: { buildingKey: b.buildingKey, buildingType: b.buildingType, factionId: b.factionId, name: b.name ?? '' } };
-    },
-    discoverLocation: (regionName, locationName) => {
-      const loc = maps.getLocationByName(regionName, locationName) ?? (etherSea ? [...locationIndex.values()].find((l) => l?.ether && l.name === locationName && l.regionName === regionName) ?? null : null);
-      if (!loc?.loaded && !loc?.ether) throw new Error(`Error finding location ${regionName} : ${locationName}`);
-      return discoverLocation(loc.mapTableData.mapId, { regionName: loc.regionName, locationName: loc.name });
-    },
-    addNote: (text) => questBridge?.notebook?.addNote(text),
-    addNoteTokens: (tokens) => questBridge?.notebook?.addNoteTokens(tokens),
-    currentRegionRace: () => REGION_RACES[_questRegionIndex()] + 1,
-    currentRegionPeople: () => getPeopleOfCurrentRegion(_questStore()?.dict ?? null, _questRegionIndex())?.id ?? -1,
-    currentRegionCourt: () => getCourtOfCurrentRegion(_questStore()?.dict ?? null, _questRegionIndex())?.id ?? -1,
-    currentRegionFaction: () => _regionFaction()?.id ?? -1,
-    currentRegionVampireClan: () => _regionFaction()?.vam ?? -1,
-    playerVampireClan: () => liveVampirism(playerEntity)?.clan ?? -1,
-    playerVampireClanName: () => {
-      const clan = liveVampirism(playerEntity)?.clan ?? 0;
-      if (!clan) return null;
-      return _questStore()?.dict.get(clan)?.name ?? '';
-    },
-    getRandomText: (id) => townTalk.randomText(id),
-    showClocksAsCountdown: () => getBool('GUI', 'ShowQuestJournalClocksAsCountdown'),
-    locationRevealedByMapItem: () => _locationRevealedByMapItem,
-    getFactionData: (id) => _questStore()?.dict.get(id) ?? null,
-    findFactionsOfType: (type) => { const s = _questStore(); return s ? [...s.dict.values()].filter((f) => f.type === type) : []; },
-    findFactionByTypeAndRegion: (type, regionIndex) => {
-      const s = _questStore();
-      return s ? findFactionByTypeAndRegion(s.dict, type, regionIndex) : null;
-    },
-    locationCompassDirection: (place) => locationCompassDirection(
-      { playerMapPixel: playerTravelPixel, maps },
-      place?.siteDetails?.locationName ?? '',
-    ),
-    buildingCompassDirection: (buildingKey) => talkBuildingCompassDirection(buildingKey),
-    changeLegalRep: (amount) => changeLegalRep(playerEntity, _questRegionIndex(), amount),
-    mountCurrentSiteQuestResources: () => modes?.mountQuestResources?.(),
-    staticNpcQuestBehaviours: () => {
-      const out = modes?.activeStaticNpcQuestBehaviours?.() ?? [];
-      for (const entry of built.values()) {
-        for (const pn of entry.npcs ?? []) {
-          const b = pn.questBehaviour;
-          if (!b || typeof b.host?.staticNpcFactionId !== 'number') continue;
-          if (b.host.isActive?.() === false) continue;
-          out.push(b);
-        }
-      }
-      return out;
-    },
-    createFoeGameObjects: (foe, count) => mintQuestFoeWave(questBridge.machine, foe, count),
-    foeKeptOff: (foe) => ((modes?.mode ?? 'exterior') !== 'exterior'
-      ? !!modes?.questFoeKeptOff?.(foe)
-      : keptOffArenaGround({ questName: foe?.parentQuest?.questName, feet: player.pos, centre: arenaCityPixel() ? arenaCityStage.centre() : null })),
-    tryPlaceFoe: (handle) => {
-      const m = modes?.mode ?? 'exterior';
-      if (m !== 'exterior') {
-        if ((m === 'interior' || m === 'dungeon') && online?.ownOk && isWorldRoom(online.room) && partnerStandsQuestFoes({ questName: handle.foe?.parentQuest?.questName, symbol: handle.foe?.symbol?.name, sharerOf: (q) => _liveSharer(q), inMyParty: (a) => !!social?.inMyParty(a), peers: peersNear(), accountOfPeer: (id) => social?.accountOfPeer(id), myFeet: player.pos, foes: modes?.insideFoes?.() ?? [] })) return true;
-        return modes?.tryPlaceQuestFoe?.(handle) ?? false;
-      }
-      if (!(walkMode && playerSpawned)) return false;
-      const _held = entityOccupancy((f) => f.ai?.feet, () => [...exteriorFoePool(), ...heldSpots(collider)], player.pos);
-      const _deck = naval?.placeQuestFoe(handle.foe?.parentQuest ?? null, (s) => !_held({ x: s[0][0], y: s[0][1] + 0.9, z: s[0][2] }, NAVAL_DECK_BODY_R));
-      if (_deck === false) return false;
-      if (_deck) {
-        holdSpotWhile(collider, { x: _deck[0][0], y: _deck[0][1] + 0.9, z: _deck[0][2] }, () => exteriorFoes.spawnFoe(handle.foe.foeType, _deck[0], { gender: questFoeGender(handle.foe), yaw: _deck[1], questBehaviour: handle.behaviour, feetGiven: true }))
-          .then((f) => { if (!raidAshore.late(handle.foe?.parentQuest, f)) navalDeckBody(f, _deck[2]); })
-          .catch((e) => console.error('[quest] naval deck foe stand failed:', e?.message ?? e));
-        return true;
-      }
-      const feet = player.pos;
-      if (partnerStandsQuestFoes({ questName: handle.foe?.parentQuest?.questName, symbol: handle.foe?.symbol?.name, sharerOf: (q) => _liveSharer(q), inMyParty: (a) => !!social?.inMyParty(a), peers: peersNear(), accountOfPeer: (id) => social?.accountOfPeer(id), myFeet: feet, foes: exteriorFoes.foes })) return true;
-      const env = placeFoeEnv({
-        collider,
-        playerFeet: [feet[0], feet[1] + 0.9, feet[2]],
-        playerYawRad: cam.yaw,
-        fovDegrees: fieldOfView() * 180 / Math.PI,
-        isOccupied: entityOccupancy((f) => f.ai?.feet, () => [...exteriorFoePool(), ...heldSpots(collider)], feet),
-      });
-      const spot = _musicInLocationRect() ? placeFoeFreely(env)
-        : placeFoeFreely(env, { minDistance: PLACE_FOE_DEFAULTS.wildernessMinDistance, maxDistance: PLACE_FOE_DEFAULTS.wildernessMaxDistance });
-      if (!spot) return false;
-      const foe = handle.foe;
-      const _fly = (ENEMY_BASICS[foe.foeType]?.behaviour ?? 'General') === 'Flying';
-      holdSpotWhile(collider, spot, () => exteriorFoes.spawnFoe(foe.foeType, [spot.x, _fly ? spot.y + 1.5 : spot.y, spot.z], {
-        gender: questFoeGender(foe),
-        yaw: Math.atan2(feet[0] - spot.x, feet[2] - spot.z),
-        questBehaviour: handle.behaviour,
-      })).then((f) => raidAshore.late(foe.parentQuest, f)).catch((e) => console.error('[quest] exterior foe stand failed:', e?.message ?? e));
-      return true;
-    },
-    raiseOnEncounterEvent: () => { travelOptions?.onEncounter(); modes?.raiseOnEncounterEvent?.(); },
-    respawnPlayerAtSite: (place) => {
-      const sd = place?.siteDetails;
-      if (!sd || _respawning) return false;
-      const loc = maps.getLocationByName(sd.regionName, sd.locationName);
-      if (!loc?.loaded) return false;
-      _respawning = true;
-      _respawnAtSite(loc)
-        .catch((e) => console.error('[quest] respawn failed:', e?.message ?? e))
-        .finally(() => { _respawning = false; });
-      return true;
-    },
-    isRespawning: () => _respawning,
-    setPlayerScenePosition: (p) => { if (p) modes?.setPlayerScenePosition?.(p); },
-  };
-  // Expands the tokens in place: the rumor mill passes its stored variant, so a rumor keeps its first wording,
-  // while the answer pipeline clones first.
-  const expandQuestTokens = (questID, tokens) => {
-    expandQuestMessage(questBridge?.machine.getQuest(questID) ?? null, tokens, true);
-    return tokensToString(tokens);
-  };
-  const rumorMill = new RumorMill({
-    nowClassicMinutes: () => playerTicker.classicMinutes,
-    getFactionData: (id) => _questStore()?.dict.get(id) ?? null,
-    currentRegionIndex: () => _questRegionIndex(),
-    getRandomTokens: (textId) => townTalk.variantTokens(textId),
-    expandQuestTokens,
-    questAway: (uid) => isShelved(questBridge?.machine.getQuest(uid)),
-    expandCommonTokens: (tokens, ctx) => {
-      setIdFactions(ctx?.faction1 ?? -1, ctx?.faction2 ?? -1);
-      setIdRegion(ctx?.regionID ?? -1);
-      try {
-        expandQuestMessage(questBridge?.machine.macroContext() ?? null, tokens);
-      } finally {
-        setIdFactions(-1, -1);
-        setIdRegion(-1);
-      }
-      return tokens;
-    },
-    expandRandomTextRecord: (id) => townTalk.lines(id).map((r) => r.text ?? r).join(' '),
-    rolls: Math.random,
+  const { activeQuestIds, npcSession, questWorld, rumorMill, talkMcp, topicTree } = createQuestSessionWorld({
+    _musicInLocationRect, _questRegionIndex, _respawnAtSite, arenaCityPixel, arenaCityStage, blocks, built, cam,
+    collider, etherSea, exteriorFoePool, exteriorFoes, homeLayoutsOnline, locationIndex, maps, NAVAL_DECK_BODY_R,
+    navalDeckBody, onlineHomes, params, pipeline, player, playerTicker, playerTravelOrigin, playerTravelPixel,
+    questBuildingSource, questSiteMovedHere, rumorHere, talkBuildingCompassDirection, townTalk,
+    undiscoverBuildingHere, walkMode, weatherOverride,
+    get _homeLayoutsApplied() { return _homeLayoutsApplied; },
+    get _liveSharer() { return _liveSharer; },
+    get _locationRevealedByMapItem() { return _locationRevealedByMapItem; },
+    get _questLoc() { return _questLoc; },
+    get _questStore() { return _questStore; },
+    get _regionFaction() { return _regionFaction; },
+    get _respawning() { return _respawning; }, set _respawning(v) { _respawning = v; },
+    get modes() { return modes; },
+    get naval() { return naval; },
+    get online() { return online; },
+    get peersNear() { return peersNear; },
+    get playerSpawned() { return playerSpawned; },
+    get questBridge() { return questBridge; },
+    get raidAshore() { return raidAshore; },
+    get sdHost() { return sdHost; },
+    get social() { return social; },
+    get talkEngineRef() { return talkEngineRef; }, set talkEngineRef(v) { talkEngineRef = v; },
+    get talkFullName() { return talkFullName; },
+    get travelOptions() { return travelOptions; },
   });
-  playerEntity.rumorMill = rumorMill;
-  const activeQuestIds = () => [...(questBridge?.machine.quests.values() ?? [])].filter((q) => !q.questTombstoned && !isShelved(q)).map((q) => q.uid);
-  const topicTree = new TopicTree({
-    getQuest: (questID) => questBridge?.machine.getQuest(questID) ?? null,
-    getAllActiveQuestIds: activeQuestIds,
-    currentRegionIndex: () => _questRegionIndex(),
-    currentRegionName: () => questWorld.currentRegionName(),
-    currentLocationName: () => _questLoc()?.name ?? '',
-    currentMapId: () => _questLoc()?.mapTableData?.mapId ?? 0,
-    isPlayerInside: () => (modes?.mode ?? 'exterior') !== 'exterior',
-    isPlayerInsideBuilding: () => (modes?.mode ?? 'exterior') === 'interior',
-    isPlayerInsideCastle: () => modes?.insideDungeonCastle ?? false,
-    currentBuildingKey: () => modes?.interiorBuilding?.buildingKey ?? -1,
-    getBuildingList: () => townTalk.directory,
-    exteriorBuildings: () => _questLoc()?.exterior?.buildings ?? null,
-    factionName: (id) => townTalk.factionDict?.get(id)?.name ?? '',
-    addOrReplaceQuestProgressRumor: (uid, m) => rumorMill.addOrReplaceQuestProgressRumor(uid, m),
-    undiscoverBuilding: undiscoverBuildingHere,
-    talkPartner: () => npcSession.lastTargetStaticNPC ?? npcSession.lastTargetMobileNPC ?? null,
-    onTopicListsUpdated: () => {},
-  });
-  const npcSession = new NPCSession({
-    suppressTalk: () => racialSuppressTalk(playerEntity)?.text ?? null,
-    factionData: (id) => _questStore()?.dict.get(id) ?? null,
-    factionName: (id) => _questStore()?.dict.get(id)?.name ?? '',
-    peopleOfCurrentRegion: () => getPeopleOfCurrentRegion(_questStore()?.dict ?? null, _questLoc()?.regionIndex ?? -1)?.id ?? 0,
-    courtOfCurrentRegion: () => getCourtOfCurrentRegion(_questStore()?.dict ?? null, _questLoc()?.regionIndex ?? -1)?.id ?? 0,
-    currentLocationIndex: () => _questLoc()?.locationIndex ?? 0,
-    nameBankOfCurrentRegion: () => getNameBankOfRegion(_questRegionIndex()),
-    fullName: (nameBank, gender) => nameHelperFullName(nameBank, gender),
-    buildingType: () => (modes?.interiorBuilding?.buildingType === TALK_BUILDING_TYPES.Palace ? 'Palace' : null),
-    isPlayerInsideCastle: () => modes?.insideDungeonCastle ?? false,
-    guildMemberships: () => Object.entries(activeMemberships(playerEntity))
-      .map(([factionId]) => ({ factionId: Number(factionId) })),
-    guildOfBuildingFaction: () => null,
-    sgroupReputation: (sgroup) => playerEntity.sGroupReputations?.[sgroup] ?? 0,
-    reactionToPlayer: (faction) => (faction ? getReactionToPlayer(faction, playerEntity) : 0),
-    expandRandomTextRecord: (id) => expandTalkRecord(id, talkMcp()),
-    randomTokens: (id) => townTalk.variantTokens(id),
-    questorPostMessages: () => rumorMill.dictQuestorPostQuestMessage,
-    getQuest: (questID) => questBridge?.machine.getQuest(questID) ?? null,
-    isNPCDataEqual: (a, b) => !!questBridge?.machine.isNPCDataEqual(a, b),
-    isLastNPCClickedAnActiveQuestor: () => !!questBridge?.machine.isLastNPCClickedAnActiveQuestor(),
-    expandQuestMessage: (quest, tokens, reveal) => expandQuestMessage(quest, tokens, reveal),
-    assembleTopicListPerson: () => topicTree.assembleTopicListPerson(),
-    assembleTopicLists: () => topicTree.assembleTopicLists(),
-    needsTopicListRebuild: () => topicTree.rebuildTopicLists,
-    clearTopicListRebuild: () => { topicTree.rebuildTopicLists = false; },
-    raiseTopicListRebuild: () => { topicTree.rebuildTopicLists = true; },
-    getBuildingList: () => topicTree.getBuildingList(),
-    clearQuestInfo: () => topicTree.dictQuestInfo.clear(),
-    clearRumorMill: () => { rumorMill.listRumorMill.length = 0; },
-    setupRumorMill: () => {},
-    resetNPCKnowledge: () => topicTree.resetNPCKnowledge(),
-    resetToneSession: () => answerPipeline.resetToneSession(),
-    resetQuestionSession: () => answerPipeline.startNewConversation(),
-    messageBox: (x) => {
-      const tokens = typeof x === 'number' ? townTalk.recordTokens(x)
-        : (Array.isArray(x) ? x : [{ formatting: TOKEN_TEXT, text: String(x ?? '') }]);
-      const rows = plainLines(tokenRows(expandMessageBoxTokens(tokens, talkMcp()))) ?? [];
-      messageBox(rows.length ? rows : [localizedText('youGetNoResponse', 'You get no response.')]);
-    },
-    pushTalkWindow: () => {},
-    onTargetChanged: () => {},
-    rolls: Math.random,
-  });
-
-  // An arrow, so `answerPipeline`, declared below, is read when the function is called.
-  const talkMcp = () => ({
-    pipeline: answerPipeline,
-    session: npcSession,
-    randomTokens: (id) => townTalk.variantTokens(id),
-    randomText: (id) => townTalk.randomText(id),
-    randomFullName: () => getRandomFullName(_questRegionIndex()),
-    fullName: (gender) => talkFullName(gender === 'female' ? GENDERS.Female : GENDERS.Male),
-    localizedText: (key) => TALK_STRINGS[key] ?? '',
-    hooks: questBridge?.machine.macroContext()?.hooks ?? null,
-    playerGender: () => playerEntity.gender,
-    toneIndex: () => townTalk.toneIndex(),
-    raceOfCurrentRegion: () => (RACE_BY_NAME_BANK[getNameBankOfRegion(_questRegionIndex())] ?? 'Breton'),
-    factionRaceId: (race) => (OATH_RACE_INDEX[race] ?? 0),
-    questorGender: () => {
-      const q = answerPipeline.currentQuestionListItem;
-      if (q?.questionType !== QUESTION_TYPE.Work || !npcSession.workAvailable) return null;
-      return npcSession.getQuestorGender();
-    },
-    bumpSeed: (delta) => bumpSeed(delta),
-  });
-
-  const answerPipeline = new AnswerPipeline({
-    tree: topicTree,
-    npcSession: () => npcSession.npcData,
-    npcsKnowEverything: () => false,
-    localizedText: (key) => TALK_STRINGS[key] ?? '',
-    expandRandomTextRecord: (id) => expandTalkRecord(id, talkMcp()),
-    expandQuestTokens,
-    getNewsOrRumors: (session) => sdHost?.rumor(rumorHere(), session) ?? revenantRumor(rumorHere(), session) ?? rumorMill.getNewsOrRumors(session),
-    isPlayerInside: () => (modes?.mode ?? 'exterior') !== 'exterior',
-    isPlayerInsideCastle: () => modes?.insideDungeonCastle ?? false,
-    isPlayerInsideDungeon: () => (modes?.mode ?? 'exterior') === 'dungeon',
-    currentLocationName: () => _questLoc()?.name ?? '',
-    currentRegionName: () => questWorld.currentRegionName(),
-    specialDungeonName: () => specialDungeonName(
-      questWorld.currentRegionName(), _questLoc()?.name ?? '', (id) => {
-        const r = townTalk.lines(id)?.[0];
-        return r == null ? null : (typeof r === 'string' ? r : r.text ?? null);
-      }),
-    dungeonRegionName: () => questWorld.currentRegionName(),
-    currentRegion: () => maps.getRegion(_questRegionIndex()) ?? null,
-    getLocation: (r, i) => maps.getLocation(r, i),
-    currentRegionIndex: () => _questRegionIndex(),
-    currentExteriorDoorBuildingKey: () => modes?.interiorBuilding?.buildingKey ?? null,
-    getAnyBuilding: (buildingKey) => discoveredBuildings(`${_questLoc()?.regionIndex ?? -1}:${_questLoc()?.name ?? ''}`)
-      .find((b) => b.buildingKey === buildingKey) ?? null,
-    discoverBuilding: (buildingKey) => discoverBuilding(
-      `${_questLoc()?.regionIndex ?? -1}:${_questLoc()?.name ?? ''}`,
-      (topicTree.listBuildings ?? []).find((b) => b.buildingKey === buildingKey) ?? { buildingKey },
-      null, questBuildingSource),
-    isFaction2RelatedToFaction1: (id1, id2) => {
-      const d = _questStore()?.dict;
-      return d ? isFaction2RelatedToFaction1(d, id1, id2) : false;
-    },
-    buildingCompassDirection: (buildingKey) => talkBuildingCompassDirection(buildingKey),
-    setRandomQuestor: () => npcSession.setRandomQuestor(),
-    toneIndex: () => townTalk.toneIndex(),
-    reactionTier: (questionType, socialGroup) => townTalk.computeTier(questionType, socialGroup),
-    rolls: Math.random,
-  });
-  talkEngineRef = { session: npcSession, pipeline: answerPipeline, tree: topicTree, mill: rumorMill };
   let renownQuestEnded = null;
   const {
     _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
@@ -7116,474 +6068,109 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get wildNameMask() { return wildNameMask; },
     get withDuel() { return withDuel; },
   });
-  const caravanVisitLink = createCaravanVisitLink({
-    onGone: (why) => modes?.leaveCaravanVisit?.(why === 'shut' ? CARAVAN_VISIT_TEXT.closed(modes?.caravanVisit?.cabinOwner || 'Its owner') : CARAVAN_VISIT_TEXT.gone) ?? true,
-    may: (w, visit) => caravanDoorOpen({ owner: visit.owner, entry: w.entry ?? 'private', guild: w.guild ?? null }),
-    onLook: (look) => { modes?.repaintCaravanVisit?.(look); },
-  });
-  const cabinLink = createSailingCabinLink({
-    frame: () => {
-      const frame = exteriorFoes.emptyFoesFrame();
-      csaWord(frame, true); frame.sa ??= { b: [] }; frame.sa.cabin = 1; frame.ab = null;
-      return frame;
-    },
-    receive: (id, data) => {
-      const at = performance.now();
-      if (Object.hasOwn(data, 'sa')) csaPeers.applyOwner(id, data.sa, campToScene, at);
-      if (Object.hasOwn(data, 'ab')) csaAboard.applyRider(id, data.ab, at);
-    },
-    sweep: (ids, now) => { csaPeers.sweepOwners(ids, now, FOES_STALE_MS); csaAboard.sweepRiders(ids, now, FOES_STALE_MS); },
-  });
-  const grants = createGrantHost({ session: () => online, climateAt: (x, y) => maps.getClimateIndex(x, y) });
-  const onlineStart = () => {
-    online = new OnlineSession({
-      url: trustedServerParam(params.get('server'), getPref('onlineServer'), DEFAULT_SERVER) || getPref('onlineServer') || DEFAULT_SERVER,
-      name: storedSession(appStorage())?.name || playerEntity.name || 'Traveller',
-      look: composeLook(playerEntity),
-      mintToken: identityMinter,
-      wave: pageWave,
-      wire2: true,
-    });
-    online.onArena = (w, room) => arenaOnline?.word(w, room);
-    online.poseAboard = csaDeckWord;
-    seatLock = createSeatLock({ onLost: () => seatLostNow() });
-    if (online.url) seatLock.claim();
-    online.onSuperseded = () => seatLostNow();
-    online.onWorld = (shared) => { if (modes?.restorePlaceSharedWorld?.(shared)) console.info('[online] the room\'s memory restored'); };
-    online.onHost = (id, mine) => { if (mine) { _worldPublishedAt = -Infinity; _foesFullAt = -Infinity; } else if (id && isWorldRoom(online.room)) seatClock.heard(performance.now()); modes?.setDungeonAuthority?.(!_entryHold.held && dungeonAuthority()); };
-    online.onFoes = (id, data) => {
-      if (isCellRoom(online.room)) {
-        if ((modes?.mode ?? 'exterior') === 'exterior') exteriorFoes.applyFoes(id, data);
-        else if (modes?.sailingCabin && data && (!data.k || online.inRoom(data.k))) {
-          const at = performance.now();
-          if (Object.hasOwn(data, 'sa')) csaPeers.applyOwner(id, data.sa, campToScene, at);
-          if (Object.hasOwn(data, 'ab')) csaAboard.applyRider(id, data.ab, at);
-        }
-        return;
-      }
-      // The seat clock is stamped only when `applyDungeonFoes` accepts the frame in dungeon mode.
-      if (modes?.applyDungeonFoes?.(id, data) && modes?.mode === 'dungeon') seatClock.heard(performance.now());
-    };
-    setSplashObserver((bloodIndex, pos, hit) => { peerFxPlayer.splashed(pos); if (hit?.fromPlayer) noteMyBlow(pos, bloodIndex, hit, (q) => sceneToOnline(q)); });
-    setOneShotObserver((clip, volume) => { if (isHurtClip(clip, volume, PLAYER_HIT_VOLUME)) noteMyHurt(peerFxHurtShare()); });
-    online.onHit = (id, data) => { if (isCellRoom(online.room) && data?.nv) { naval?.applyPeerHit(id, data); return; } if (isCellRoom(online.room)) exteriorFoes.applyHit(id, data); else if (data?.own === 1) modes?.applyOwnHit?.(id, data); else modes?.applyDungeonHit?.(id, data); };
-    online.onOwnFoes = (id, data) => { modes?.applyOwnFoes?.(id, data); };
-    exteriorFoes.setNet({
-      room: () => online?.room ?? null,
-      inRoom: (k) => online?.inRoom?.(k) ?? false,
-      selfId: () => online?.id ?? null,
-      peers: peersNear,
-      grants,
-      now: () => performance.now(),
-      staleMs: FOES_STALE_MS,
-      onPeerHit: (hit, fate) => hitSend(hit, fate),
-      spellOnFoe: (f, spell, level, sinks, from) => { magic.applySpellToFoe(spell, level, f, { entity: { level } }, { peerCaster: from }, sinks); },
-      watch: { list: () => cityGuards.guards, hurt: (g, dmg, at, dir, wc = null, kind = 'melee') => cityGuards.hurtGuard(g, dmg, at, dir, { fromPlayer: false, peer: true, wc, kind }) },
-      toWire: (feet) => { const wc = state.worldCoords(feet); return [wc.x, feet[1] - state.compensation[1], wc.z]; },
-      toScene: (p) => { const l = state.localFromWorld(p[0], p[2]); return [l[0], p[1] + state.compensation[1], l[1]]; },
-    });
-    exteriorFoes.setOnSites((from, sites) => wodPeerSites(from, sites), wodSprungList);
-    exteriorFoes.setOnCamps((from, c, at) => camps.applyOwner(from, c, campToScene, at));
-    exteriorFoes.setOnHcc((from, hv, at) => hcc.applyOwner(from, hv, campToScene, at), () => hcc.clearPeers());
-    exteriorFoes.setOnRide((from, wr) => wagonRiders?.hear(from, wr));
-    exteriorFoes.setPuppetSeatDraw((f) => (hccOn() && (f.companion != null || f.shipmate) ? hcc.puppetSeatDrawn(f.puppet, f.ai?.feet, f._pup?.wire ?? null) : null));
-    exteriorFoes.setOnBands((from, bd) => bandHear(from, bd));
-    exteriorFoes.setOnSeaRaiders((from, sr) => seaRaidHear(from, sr));
-    exteriorFoes.setOnCsa((from, sa, at) => csaPeers.applyOwner(from, sa, campToScene, at), () => csaPeers.clearPeers());
-    exteriorFoes.setOnCsaAboard((from, ab, at) => csaAboard.applyRider(from, ab, at), () => csaAboard.clearRiders());
-    exteriorFoes.setOnNaval((from, nv) => naval?.applyWord(from, nv, campToScene), () => naval?.clearPeers());
-    exteriorFoes.setOnRaids((from, rk, at, ro) => raidPeerWord(from, rk, at, ro));
-    exteriorFoes.setQuestShare(partyOnlyQuestShare(questShareSeam));
-    exteriorFoes.setOnEgArch((from, r) => { const p = online?.peers?.get(from); egClient?.archHeard(from, r, p?.shown ? onlineToScene(p.shown) : null); });
-    exteriorFoes.setOnPortals((from, r) => { const p = online?.peers?.get(from); portalGates.applyOwner(from, r, p?.shown ? onlineToScene(p.shown) : null); });
-    exteriorFoes.setOnDuel((from, r, at) => { const rec = r === null ? null : validRingRecord(r); if (rec) _duelRings.set(from, { rec, at }); else _duelRings.delete(from); }, () => _duelRings.clear());
-    online.onPark = (room, e) => { wagonWarden?.keptWord(room, e); hcc.applyKept(room, e, campToScene, performance.now()); };
-    online.onParkYeet = (room, y) => wagonWarden?.onParkYeet(room, y);
-    online.onCaravan = (room, doc) => modes?.applyCaravanDecor?.(room, doc);
-    online.onParks = (room, list) => hcc.replaceKept(room, list, campToScene, performance.now());
-    online.onTrade = (id, data) => { tradeMgr.onFrame(id, data); };
-    online.onPeerDeath = (peer, pose, room, how) => {
-      remotePlayers?.peerDeath({ ...peer, acct: social?.accountOfPeer?.(peer.id) ?? null }, pose, room, how);
-    };
-    online.onCast = (id, d) => {
-      const mate = !!social?.isPartyPeer(id);
-      if (!mate && !getPref('acceptStrangerSpells')) return;
-      if (playerEntity.health <= 0 || modes?.deathUp?.()) return;
-      if (duelMgr.fighting && id === duelMgr.opponent) return;
-      if (!mate && !(peersNear() ?? []).some((p) => p.id === id)) return;
-      const spell = allyCastSpell(d?.spell, { stranger: !mate });
-      if (!spell) return;
-      if (!takeFeastGift(playerEntity, spell, d.level, mate)) return;
-      const t = performance.now();
-      const loud = mate || !(t - (_strangerCastSaid.get(id) ?? -Infinity) < STRANGER_CAST_SAY_MS);
-      if (loud && !mate) _strangerCastSaid.set(id, t);
-      const who = peerName(id) ?? (mate ? 'A party member' : 'Another player');
-      const targetLine = allyCastTargetLine(who, spell.name);
-      if (loud && (!mate || _mateGiftGate(targetLine))) townTalk.say(targetLine);
-      const before = playerEntity.health;
-      magic.applySpellToPlayer(spell, d.level, null, { allyCast: true, strangerCast: !mate }); egClient?.menderGrace?.(id, playerEntity.health - before);
-      const healed = Math.max(0, Math.trunc(playerEntity.health - before));
-      if (healed > 0 && loud) townTalk.say(`You are healed ${healed} points.`);
-      if (healed > 0) gateCourt?.healedBy?.(id, healed);
-      if (healed > 0) egClient?.healedBy?.(id, healed);
-      surfacePlayer();
-    };
-    online.onCard = (id, d, sub = null) => {
-      if (d?.ask) {
-        if (!cardAnswers.pass(id, performance.now())) return;
-        const card = composeCard(playerEntity);
-        if (card) online.sendCard({ to: id, card });
-        return;
-      }
-      if (!d?.card || _profileAsk?.peerId !== id) return;
-      _profileAsk = null;
-      _profileSub = sub;
-      const p = online.peers.get(id) ?? null;
-      profileWin?.update(id, withDuel(id, profileView({ name: peerName(id), peer: p, look: p?.look ?? null, card: d.card, state: 'answered' })));
-    };
-    online.onDuel = (id, d, sub = null) => { duelMgr.onFrame(id, d, sub); };
-    online.onDuelRef = (g, room) => { if (g.k === 'bout') _duelRoom = room ?? null; duelMgr.onRef(g); };
-    online.onWild = (id, d, sub = null) => { wildFight.onFrame(id, d, sub); };
-    online.onWildRef = (g, room) => wildRefIn(g, room);
-    // `setRooms` runs first because it drops piles of rooms that are not held, and the arriving word's room must
-    // already be held.
-    online.onWildRoom = (w, room) => {
-      if (!online.heldRooms().includes(room)) return;
-      wildRemains.setRooms(online.heldRooms());
-      wildRemains.onWord(w, room);
-      if (w?.k === 'gone') { remainsGone(w.r); forgetMine(w.r); }
-    };
-    online.onWed = (id, d, sub = null, sc = null) => { wedMgr.onFrame(id, d, sub, sc); };
-    online.onGate = (g) => { if (g?.k === 'bd') bossCountFell(modes?.gateArenaDay?.() != null); else gateLink?.word(g); };
-    online.onSdHall = (w) => sdHallHeard(w);
-    online.onSdFight = (w) => sdFightHeard(w);
-    online.onSdReceipt = (r, room) => { sdClaims?.add(r); sdSpoilsReceipt(r, room); };
-    online.onEg = (w, room) => egClient?.word(w, room);
-    online.onKetch = (w) => ketch?.word(w);
-    online.onMine = (w) => modes?.mineHeard?.(w);
-    online.onSerpent = (w) => { if (w?.k === 'bd') serpentHost?.wrecked?.(w); else serpentLink?.word(w); };
-    online.onRaid = (f, room) => raidRelayWord(f, room);
-    online.onRite = (w) => riteHost?.onBroken(w);
-    online.onStar = (w) => starfall?.onStar(w);
-    online.onGrant = (g) => grants.answer(g);
-    online.onWatch = (r) => { seatBook?.keepWatch(r); motherlodeBook?.watch(r); townEcon.keepWatch(r); };
-    if (seatBook) {
-      const siegeMoveTo = (p) => { const q = onlineToScene(p); player.pos[0] = q[0]; player.pos[2] = q[2]; if (Number.isFinite(q[1])) player.pos[1] = Math.max(player.pos[1], q[1]); player._airVelX = 0; player._airVelZ = 0; };
-      siegeClaims = createSiegeClaims({ claim: (r) => seatBook.claimSiege(r), me: () => _seatDoor?.me() ?? null, storage: appStorage(), nowMs: battleNowMs, onClaimed: (a, r) => siegeSession?.claimed(a, r) });
-      siegeHud = createSiegeHud(document, { onClaim: () => siegeClaims.offer({ force: true }), onLeave: () => leaveBattle() });
-      siegeSession = createSiegeSession({ online, pass: (seat, field) => seatBook.siegePass(seat, field), claims: siegeClaims, hud: siegeHud, movePlayer: siegeMoveTo, say: (t) => { if (t) townTalk.say(t); }, relayOk: () => online.siegeOk,
-        nowMs: battleNowMs, here: (seat) => atSeat(seat) });
-      siegeNpcs = createSiegeNpcs({ renderer, getTexture, uploadRecordFrame, audio, cam: () => cam.pos,
-        toScene: (x, z) => { const q = onlineToScene({ x, y: 0, z }); const y = heightAt(q[0], q[2]); return [q[0], Number.isFinite(y) ? y : player.feetAt()[1], q[2]]; } });
-      royalClaims = createRoyalClaims({ claim: (r) => seatBook.claimRoyal(r), me: () => _seatDoor?.me() ?? null, storage: appStorage(), nowMs: battleNowMs });
-      royalSession = createRoyalSession({ online, pass: (seat, field, watch) => seatBook.royalPass(seat, field, watch), claims: royalClaims, hud: siegeHud, movePlayer: siegeMoveTo,
-        say: (t) => { if (t) townTalk.say(t); }, relayOk: () => online.royalOk, name: (id) => peerName(id) ?? '', nowMs: battleNowMs, here: (seat) => atSeat(seat) });
-      online.onSiege = (g, room) => { siegeSession?.onSiege(g, room); royalSession?.onSiege(g, room); };
-      siegeClaims.offer();
-      royalClaims.offer();
-      siegeHerald = createSiegeHerald({
-        seats: () => (seatBook.open === true ? seatBook.data?.seats ?? null : null),
-        fightOf: (key) => seatBook.standings(key).then((r) => r?.data?.fight ?? null),
-        nameOf: (key) => seatAtMapId(townSeats, key)?.name ?? null,
-        say: (text, at) => (redChat ? redChat({ text, at }) : false),
-        nowMs: battleNowMs,
-      });
-      seatBook.read();
-    }
-    online.onPage = (id, d) => {
-      if (!socialMenu || !pageWin || !d?.page) return;
-      if (!pageOffers.offer(id, d.page, peerName(id))) return;
-      tradeSay(pageOfferText(peerName(id), pageReadHow()));
-    };
-    online.onAct = (id, data) => { modes?.applyPlaceActions?.(id, data); };
-    const onlineArrival = () => { alignEntityClocks(playerEntity, worldMinutes()); rollClimateWeathersForDay(worldMinutes()); refreshSeason(skyMinutes()); };
-    onlineArrival(); empireJoin({ entity: playerEntity, nowMinutes: ownMinutes(), say: (l, d) => townTalk.say(l, d) });
-    alignSurvival(playerEntity, Math.floor(ownMinutes()), Math.floor(ownMinutes()));
-    online.onClock = (offsetMs) => { const was = _sharedOffsetMs; _sharedOffsetMs = offsetMs; _sharedClockHeard = true; if (Math.abs(offsetMs - was) > 1000) onlineArrival(); hearSharedClock(); };
-    online.onOverworld = (msg) => (msg?.k === 'gr' ? searchPartyHeard(msg) : overworldLedgerHeard(msg));
-    remotePlayers = new RemotePlayers({ renderer, deps: { fetchBytes, palette, getTexture, uploadRecordFrame, audio } });
-    const enhanced = isEnhanced();
-    peerBodies = new PeerBodies({ renderer, enabled: () => enhanced && morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => collider, gate: BODY_BUILD_GATE, horses: () => horseRigFor(renderer), buildOpts: playerBuildOpts });
-    const eotbArt = createEotbArt({ renderer });
-    peerRiders = createPeerRiders({ renderer, art: eotbArt });
-    peerWalkers = createPeerWalkers({ renderer, art: eotbArt, enabled: () => getPref('peerClassSprites') !== false });
-    if (nameLayerWanted()) nameLayer = createNameLayer({});
-    nameLayer?.setArmsOf(seatArmsOf);
-    nameSight = createSightCache();
-    if (typeof document !== 'undefined') chatStart();
-    globalThis.addEventListener?.('pagehide', () => handOverSiteFoes());
-    globalThis.addEventListener?.('pagehide', () => {
-      try { worldPublish(performance.now(), true); }
-      catch (e) { console.error('[online] the farewell memory could not be collected - leaving anyway:', e); }
-      cabinLink.close();
-      online?.leave();
-      for (const link of chatLinks?.values() ?? []) link.leave();
-      peerBodies?.destroy();
-      remotePlayers?.destroy();
-      peerRiders?.destroy();
-      peerWalkers?.destroy();
-    });
-    globalThis.addEventListener?.('pagehide', () => caravanVisitLink.close());
-  };
   let tavernBridge = null;
-  const chatStart = () => {
-    if (!online.url) return;
-    chatLog = new ChatLog();
-    tavernBridge = realmSession ? discordTavern(chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
-    chatLinks = new Map();
-    redChat = (line) => { if (!chatLog) return false; chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
-    chatLog.push(chatLog.active, { text: CHAT_GREETING_TEXT, system: true }, { quiet: true });
-    staffHost = createStaffFreezeHost(chatLog, socialLink, online, staffHost);
-    const mutedOnce = mutedNotices();
-    const onMuted = ({ until }) => {
-      if (!mutedOnce(until, Date.now())) return;
-      chatLog.push(chatLog.active, { text: mutedText(until, Math.floor(Date.now() / 1000)), system: true });
-    };
-    online.onMuted = onMuted;
-    online.onBard = (m) => bardStage.heard(m);
-    online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { chatLog.push('local', voicedLine(line)); if (line.me) touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: online.name }); } };
-    online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) chatLog.push('local', line); };
-    online.onIliac = (f) => modes?.iliacOnlineFrame?.(f);
-    online.onGambit = (f) => modes?.gambitOnlineFrame?.(f);
-    online.onHoldem = (f) => modes?.cardOnlineFrame?.({ ...f, at: performance.now() });
-    for (const tab of chatLog.tabs) {
-      if (!tab.link) continue;
-      const link = new OnlineSession({ url: online.url, name: online.name, look: online.look, id: online.id, secret: online.secret, presence: false, wave: pageWave, wire2: true });
-      link.onChat = (line) => (tab.room === SOCIAL_ROOM && line.ch === 'whisper' && whispers.heard(line)) || (tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') && receiveWaypointLine(line)) || chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
-      link.onRoll = (line) => chatLog.push(tab.room === SOCIAL_ROOM && (line.ch === 'party' || line.ch === 'guild') ? line.ch : tab.id, line);
-      link.onRed = (line) => chatLog.pushAll({ text: line.text, at: line.at, red: true });
-      link.onMuted = onMuted;
-      link.onRelay = onRelayVersion;
-      link.onGuildGone = guildGone;
-      if (tab.room) link.join(channelLinkRoom(tab.room));
-      chatLinks.set(tab.id, link);
-      staffHost.wire(link);
-      if (tab.room === SOCIAL_ROOM) {
-        relayCfgLink = link;
-        link.onRelayCfg = (m) => chatLog.push(relayCfgTab ?? tab.id, { text: m.error ? `Relay: ${m.error}.` : `Relay: ${m.k} is now ${m.v === '' ? 'unset' : m.v}.`, system: true });
-        link.onFound = (f) => chatLog.push(findTab ?? tab.id, { text: foundText(f), system: true });
-        staffTeleportClient?.cancel();
-        const client = createStaffTeleportClient({ send: (m) => link.sendStaffTeleport(m), capture: staffDestination });
-        staffTeleportClient = client;
-        link.onStaffTeleport = (m) => client.receive(m);
-        link.onStaffMessage = createStaffMessages(chatLog).heard;
-      }
-      if (tab.room === SOCIAL_ROOM) link.onGate = (g) => gateLink?.word(g);
-      if (tab.room === SOCIAL_ROOM) link.onEg = (w, room) => egClient?.word(w, room);
-      if (tab.room === SOCIAL_ROOM) link.onSerpent = (w) => serpentLink?.word(w);
-      if (tab.room === SOCIAL_ROOM) { link.onRite = (w) => riteHost?.onBroken(w); link.onStar = (w) => starfall?.onStar(w); }
-      if (tab.room === SOCIAL_ROOM) link.onSd = (w) => sdHost?.heard(w);
-      if (tab.room === SOCIAL_ROOM) link.onKetch = (w) => ketch?.word(w);
-      if (tab.room === SOCIAL_ROOM) link.onSdReceipt = (r, room) => { sdClaims?.add(r); sdSpoilsReceipt(r, room); };
-      if (tab.room === SOCIAL_ROOM) link.onRaid = (f, room) => (f.k === 'tw' ? offerRaidTowns(link, f.h) : raidRelayWord(f, room));
-      if (tab.id === 'region') {
-        link.onTraveller = (f) => { travellerBook.put(f, Date.now()); regionChase.hear(f); };
-        link.onTravellerRoom = (list) => { travellerBook.reset(list, Date.now()); travellerSent.last = null; travellerSent.at = 0; regionChase.room(list); };
-        link.onTravellerLeft = (id) => { travellerBook.drop(id); regionChase.hear({ id, p: null }); };
-      }
-      link.mintToken = identityMinter;
-      link.onDm = (line) => { chatLog.pushAll({ text: line.text, at: line.at, dm: true }); dmBanner.show(line.text, line.c ?? DM_DEFAULT); };
-      // Set after `join`: the hello frame reads `acct`, `asecret`, and `claim` when it is built after the socket
-      // opens.
-      if (tab.room === SOCIAL_ROOM) { link.acct = accountId(); link.asecret = accountSecret(); }
-      if (tab.room === SOCIAL_ROOM) link.claim = true;
-      link.onSuperseded = () => seatLostNow();
-      if (tab.room === SOCIAL_ROOM) link.onEvent = (ev, o) => { dread.set(ev, o); sunbaby.set(ev, o); };
-      if (tab.room === SOCIAL_ROOM) link.onHome = (words) => { onlineHomes?.hearHome(words); };
-      if (tab.room === SOCIAL_ROOM) link.onRestart = (ms) => hearRestart(ms, (text) => chatLog?.pushAll({ text, red: true }));
-    }
-    online.onRelay = onRelayVersion;
-    online.onGuildGone = guildGone;
-    void chatSafety.start();
-    noteFirstUse('online');
-    chatPanel = createChatPanel({
-      log: chatLog,
-      onSend: (tabId, text, opts = {}) => {
-        if (tavernBridge?.link(text, tabId)) return true;
-        { const at = pauseCommandOf(text); if (at) {
-          if (!(at === 'season' ? timersSource() : postSource())) { chatLog.push(tabId, { text: pauseCommandRefusal(at), system: true }); return true; }
-          if (!modes?.openPauseAt?.(at)) hudCtx.togglePause({ at });
-          return true;
-        } }
-        if (cromwark.command(text, (line) => chatLog.push(tabId, { text: line, system: true }))) return true;
-        if (staffCommands?.command(text, (line) => chatLog.push(tabId, { text: line, system: true }))) return true;
-        if (staffHost?.claims(tabId)) return staffHost.send(tabId, text);
-        { const arg = breachCommandOf(text); if (arg != null) { if (!egClient) chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else egClient.command(arg); return true; } }
-        if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {
-          const say = (t) => chatLog.push(tabId, { text: t, system: true });
-          if (/cancel/i.test(text) || _unstuckWait) { if (_unstuckWait) { unstuckCancel('You stay where you are.'); } else say('Nothing to cancel.'); return true; }
-          const madeUnstuck = madeRuleHere('unstuck');
-          if (madeUnstuck === 'wayHome') { if (sdWayHome()) say('You find your way back outside.'); return true; }
-          if (madeUnstuck === 'refused') { say(madeSaysHere('unstuck')); return true; }
-          const reach = wildHere() && cromwarkPeace(wildZoneKind());
-          const inZone = wildHere() && !(TEST_GODMODE && staffPowers().god);
-          const _godU = TEST_GODMODE && staffPowers().god;
-          if (inZone && !reach && (modes?.mode ?? 'exterior') === 'exterior') { say(zoneWord('unstuckOut')); return true; }
-          const cool = reach ? CROMWARK_UNSTUCK_COOLDOWN_MS : inZone ? UNSTUCK_COOLDOWN_ZONE_MS : UNSTUCK_COOLDOWN_MS;
-          const wait = cool - (Date.now() - _unstuckAt);
-          if (!_godU && _unstuckAt && wait > 0) { say(`/unstuck can be used again in ${Math.ceil(wait / 60000)} minute${Math.ceil(wait / 60000) === 1 ? '' : 's'}.`); return true; }
-          if (!_godU && !reach && wildStrangerWithin(UNSTUCK_ENEMY_M)) { say(`You cannot use /unstuck with another player within ${UNSTUCK_ENEMY_M} m in the open PvP zone.`); return true; }
-          if (inZone) { unstuckBegin(say, reach ? CROMWARK_UNSTUCK_WAIT_MS : UNSTUCK_WAIT_MS); return true; }
-          const moved = unstuckNow();
-          if (moved) _unstuckAt = Date.now();
-          say(moved ? 'You find your way free.' : 'There is nowhere to send you from out here.');
-          return true;
-        }
-        const staffCmd = isStaffT(staffGlyphs()) ? parseStaffCommand(text.replace(/^\/godmode\b/i, '/god'), staffPowers()) : null;
-        if (staffCmd) { runStaffCommand(tabId, staffCmd); return 'error' in staffCmd ? false : true; }
-        const dm = /^\/dm\s+([\s\S]+)$/i.exec(text.trim());
-        if (dm) { const d = dmLineOf(dm[1]); return d.text ? chatLinks.get('world')?.sendDm(d.text, d.colour) ?? false : false; }
-        // The relay ignores `say` frames unless the sender's signed glyphs include `dev`, so this side sends
-        // without a permission check.
-        const red = /^\/red\s+([\s\S]+)$/i.exec(text.trim());
-        if (red) return chatLinks.get('world')?.sendRed(red[1]) ?? false;
-        const staged = parseEventCommand(text);
-        if (staged) {
-          const say = (line) => { chatLog.push(tabId, { text: line, system: true }); return true; };
-          if ('error' in staged) return say(staged.error);
-          const hub = chatLinks.get('world');
-          if (!hub?.eventOk) return say('The server cannot stage live events yet.');
-          if (staged.kind && !relayKnowsLiveEvent(hub.eventV, staged.kind)) return say('The server cannot stage that event yet.');
-          return hub.sendStage(staged.kind);
-        }
-        if (isBattleLeaveCommand(text)) {
-          if (!leaveBattle()) chatLog.push(tabId, { text: BATTLE_NONE_TEXT, system: true });
-          return true;
-        }
-        const seatCmd = parseSeatCommand(text);
-        if (seatCmd) {
-          const say = (line) => chatLog.push(tabId, { text: line, system: true });
-          if ('error' in seatCmd) { say(seatCmd.error); return true; }
-          if (!seatBook) { say(accountRefusalText('seats-closed')); return true; }
-          seatBook.strike(seatCmd.key).then((r) => say(r.text), () => say(accountRefusalText('server')));
-          return true;
-        }
-        const hallCmd = parseHallCommand(text); if (townEcon.command(text, (line) => chatLog.push(tabId, { text: line, system: true }))) return true;
-        if (hallCmd) {
-          const say = (line) => chatLog.push(tabId, { text: line, system: true });
-          if ('error' in hallCmd) { say(hallCmd.error); return true; }
-          if (!hallDoor) { say(accountRefusalText('chapters-closed')); return true; }
-          if (hallCmd.op === 'strike') {
-            hallDoor.strike(hallCmd.key).then((r) => say(r?.ok ? `Town ${hallCmd.key}'s guild halls are struck (${r.data?.reports ?? 0} reports).` : accountRefusalText(r?.error)),
-              () => say(accountRefusalText('server')));
-          } else {
-            const px = playerTravelPixel();
-            const region = (() => { try { return maps.getRegionIndexAt(px.x, px.y); } catch { return null; } })();
-            hallDoor.halls(region).then((r) => {
-              if (!r?.ok) { say(accountRefusalText(r?.error)); return; }
-              for (const line of hallAuditLines(r.data, (f) => hallPosterName(f) ?? String(f))) say(line);
-            }, () => say(accountRefusalText('server')));
-          }
-          return true;
-        }
-        const siegeCmd = parseSiegeCommand(text);
-        if (siegeCmd) {
-          const say = (line) => chatLog.push(tabId, { text: line, system: true });
-          if ('error' in siegeCmd) { say(siegeCmd.error); return true; }
-          if (!seatBook) { say(accountRefusalText('seats-closed')); return true; }
-          seatBook.voidSiege(siegeCmd.key).then((r) => say(r.text), () => say(accountRefusalText('server')));
-          return true;
-        }
-        const noteCmd = parseNoteCommand(text);
-        if (noteCmd) {
-          const say = (line) => chatLog.push(tabId, { text: line, system: true });
-          if ('error' in noteCmd) { say(noteCmd.error); return true; }
-          if (!noticeBook) { say(accountRefusalText('board-closed')); return true; }
-          noticeBook.modRemoveAnywhere(noteCmd.id).then((r) => say(r.text), () => say(accountRefusalText('server')));
-          return true;
-        }
-        const mod = parseModCommand(text);
-        if (mod) {
-          const say = (line) => chatLog.push(tabId, { text: line, system: true });
-          if ('error' in mod) { say(mod.error); return true; }
-          const links = [...(chatLinks?.values?.() ?? []), online].filter(Boolean);
-          const peers = new Map();
-          for (const l of links) for (const [id, p] of l.peers ?? []) if (!peers.has(id) || (!peers.get(id).sub && p.sub)) peers.set(id, p);
-          const mute = (sub, minutes) => {
-            const session = storedSession(appStorage());
-            if (!session) return Promise.resolve({ ok: false, error: 'auth' });
-            return muteAccount({ fetch: (u, i) => globalThis.fetch(u, i), base: serviceBase(appStorage()), secret: session.secret }, sub, minutes);
-          };
-          runModCommand(mod, { session: { peers }, links, mute, refusal: accountRefusalText })
-            .then(say, () => say(accountRefusalText('server')));
-          return true;
-        }
-        { const w = whispers.onSend(tabId, text); if (w !== undefined) return w; }
-        { const safe = chatSafety.onSend(tabId, text); if (safe != null) return safe; }
-        if (/^\/mentor$/i.test(text.trim())) {
-          chatLog.push(tabId, { text: mentorStatusText(playerEntity), system: true });
-          return true;
-        }
-        if (/^\/ready$/i.test(text.trim())) {
-          if (!social?.party) { chatLog.push(tabId, { text: NO_PARTY_TEXT, system: true }); return true; } if (sharedClockOn()) { chatLog.push(tabId, { text: REST_ACT_TEXT.noVote, system: true }); return true; }
-          if (!restTogether()) { chatLog.push(tabId, { text: restAloneText(restsWithParty()), system: true }); return true; }
-          if (!_partyRestReady && !social.leads() && !partyRoundActive()) { chatLog.push(tabId, { text: 'Only the leader can start a resting vote.', system: true }); return true; }
-          _partyRestReady = !_partyRestReady;
-          _partyRestReadyAt = social.now();
-          chatLog.push(tabId, { text: _partyRestReady ? 'You are ready to rest.' : 'You are no longer marked ready.', system: true });
-          return true;
-        }
-        const trip = /^\/(leader|travel)$/i.exec(text.trim());
-        if (trip) { const line = partyTravel ? partyTravel.command(trip[1].toLowerCase()) : NO_PARTY_TEXT; if (line) chatLog.push(tabId, { text: line, system: true }); return true; }
-        const cmd = parseChatLine(expandShortcodes(text));
-        const note = (line) => chatLog.push(tabId, { text: line, system: true });
-        if (cmd.kind === 'help') { for (const line of helpLines()) note(line); return 'read'; }
-        if (cmd.kind === 'emotes') { for (const line of EMOTE_LINES) note(line); return 'read'; }
-        if (cmd.kind === 'lang') {
-          if (!cmd.code) { for (const line of LANG_LINES) note(line); return 'read'; }
-          if (cmd.code === 'off') { setPref('chatLang', ''); note('Language channel left.'); return 'read'; }
-          if (!chatLangRoom(cmd.code)) { note(unknownLangText(cmd.code)); return false; }
-          setPref('chatLang', cmd.code);
-          chatLangFrame();
-          chatLog.select('lang');
-          if (!chatLog.tab('lang').room) chatLog.push('lang', { text: langOld() ? LANG_OLD_RELAY_TEXT : langJoinedText(CHAT_LANGS[cmd.code]), system: true });
-          return 'read';
-        }
-        if (cmd.kind === 'join' || cmd.kind === 'leave') {
-          if (!cmd.chan) { note(badJoinText(cmd.kind)); return false; }
-          const on = cmd.kind === 'join';
-          if (optJoined(cmd.chan) === on) { note(on ? alreadyJoinedText(cmd.chan) : notJoinedText(cmd.chan)); return 'read'; }
-          optSet(cmd.chan, on);
-          return 'read';
-        }
-        if (cmd.kind === 'channel' && Object.hasOwn(OPT_CHANNELS, cmd.tab) && !optJoined(cmd.tab)) {
-          optSet(cmd.tab, true, { say: true });
-          return false;
-        }
-        if (cmd.kind === 'rp') return chatSend(tabId, cmd.text, tabId, opts);
-        if (cmd.kind === 'find') { findTab = tabId; const hub = chatLinks?.get('world'); if (!hub?.sendFind(cmd.q)) note(hub?.welcomed && !hub.findOk ? FIND_RELAY_TEXT : FIND_OFFLINE_TEXT); return 'read'; }
-        if (cmd.kind === 'me') return chatSend(tabId, cmd.text, tabId, { ...opts, me: true });
-        if (cmd.kind === 'emote') return chatSend('local', cmd.text, tabId, { ...opts, me: true });
-        if (cmd.kind === 'unknown') { note(unknownCommandText(cmd.name)); return false; }
-        if (cmd.kind === 'empty') { note(emptyCommandText(cmd.name)); return false; }
-        if (cmd.kind === 'host') { note(hostMisuseText(cmd.name)); return false; }
-        if (cmd.kind === 'badroll') { note(badRollText(cmd.name)); return false; }
-        if (cmd.kind === 'roll') return chatRoll(tabId, cmd.spec);
-        if (cmd.kind === 'channel') return chatSend(cmd.tab, cmd.wrap === 'ooc' ? oocText(cmd.text) : cmd.text, tabId, { ...opts, vol: cmd.vol });
-        return chatSend(tabId, cmd.text, tabId, opts);
-      },
-      roster: () => chatRosterOf(chatLog?.active),
-      canOpen: () => {
-        const paused = gamePaused();
-        const covered = townTalk.hudCovered || (modes?.hudCovered ?? false);
-        return !paused && !covered;
-      },
-      onOpen: () => surfaceOpen('chat'),
-      onClose: () => surfaceClose('chat'),
-      above: () => !!(socialPanel?.isOpen?.() || socialMenu?.isOpen?.() || profileWin?.isOpen?.() || pageWin?.isOpen?.()),
-      // `social` and `socialPanel` stay null until `socialStart()` runs below, so these closures read them when
-      // called.
-      social: { onToggle: () => socialPanel?.toggle(), pending: () => social?.pendingCount() ?? 0 },
-      nameColor: (id) => social?.cssColorOf(id) ?? null,
-      rowActions: (peerId) => [...socialRowActions(peerId), ...chatSafety.rosterActions(peerId)],
-      lineActions: (line) => chatSafety.lineActions(line),
-      voice: chatSafety.voice,
-      bagItems: () => playerEntity.items ?? [],
-      badgeOf: (id) => chatSessionOf(chatLog?.active)?.badgeOf?.(id) ?? null,
-      channels: { list: () => Object.entries(OPT_CHANNELS).map(([id, c]) => ({ id, name: c.name, hint: chatLog?.tab(id)?.hint ?? '', joined: optJoined(id) })), set: (id, on) => optSet(id, on) },
-    });
-    socialStart();
-  };
+  const { cabinLink, caravanVisitLink, grants, onlineStart } = createOnlineSessionWorld({
+    _duelRings, _entryHold, _mateGiftGate, _seatDoor, _strangerCastSaid, atSeat, bandHear, bardStage, battleNowMs,
+    cam, camps, campToScene, caravanDoorOpen, cardAnswers, channelLinkRoom, chatLangFrame, chatRoll, chatRosterOf,
+    chatSafety, chatSend, chatSessionOf, cityGuards, collider, csaAboard, csaDeckWord, csaPeers, csaWord, dread,
+    dungeonAuthority, exteriorFoes, gamePaused, getTexture, guildGone, hallDoor, handOverSiteFoes, hcc, hccOn,
+    heightAt, hitSend, hudCtx, identityMinter, isStaffT, langOld, leaveBattle, magic, maps, motherlodeBook,
+    noticeBook, offerRaidTowns, onlineHomes, onRelayVersion, optJoined, optSet, overworldLedgerHeard, pageOffers,
+    pageReadHow, palette, params, peerFxHurtShare, peerIdByName, peerName, peersNear, player, playerTravelPixel,
+    portalGates, postSource, questShareSeam, realmIoNow, realmSession, refreshSeason, renderer, runStaffCommand,
+    sdFightHeard, sdHallHeard, seaRaidHear, searchPartyHeard, seatArmsOf, seatBook, seatClock, seatLostNow,
+    seatOut, socialLink, socialRowActions, socialStart, staffDestination, staffGlyphs, state, sunbaby,
+    surfaceClose, surfaceOpen, TEST_GODMODE, timersSource, townEcon, townSeats, townTalk, tradeSay, travellerBook,
+    travellerSent, uploadRecordFrame, whispers, wodPeerSites, wodSprungList, worldPublish,
+    get _duelRoom() { return _duelRoom; }, set _duelRoom(v) { _duelRoom = v; },
+    get _foesFullAt() { return _foesFullAt; }, set _foesFullAt(v) { _foesFullAt = v; },
+    get _partyRestReady() { return _partyRestReady; }, set _partyRestReady(v) { _partyRestReady = v; },
+    get _partyRestReadyAt() { return _partyRestReadyAt; }, set _partyRestReadyAt(v) { _partyRestReadyAt = v; },
+    get _profileAsk() { return _profileAsk; }, set _profileAsk(v) { _profileAsk = v; },
+    get _profileSub() { return _profileSub; }, set _profileSub(v) { _profileSub = v; },
+    get _sharedClockHeard() { return _sharedClockHeard; }, set _sharedClockHeard(v) { _sharedClockHeard = v; },
+    get _sharedOffsetMs() { return _sharedOffsetMs; }, set _sharedOffsetMs(v) { _sharedOffsetMs = v; },
+    get _unstuckAt() { return _unstuckAt; }, set _unstuckAt(v) { _unstuckAt = v; },
+    get _unstuckWait() { return _unstuckWait; },
+    get _worldPublishedAt() { return _worldPublishedAt; }, set _worldPublishedAt(v) { _worldPublishedAt = v; },
+    get arenaOnline() { return arenaOnline; },
+    get bossCountFell() { return bossCountFell; },
+    get chatLinks() { return chatLinks; }, set chatLinks(v) { chatLinks = v; },
+    get chatLog() { return chatLog; }, set chatLog(v) { chatLog = v; },
+    get chatPanel() { return chatPanel; }, set chatPanel(v) { chatPanel = v; },
+    get cromwark() { return cromwark; },
+    get CROMWARK_UNSTUCK_COOLDOWN_MS() { return CROMWARK_UNSTUCK_COOLDOWN_MS; },
+    get CROMWARK_UNSTUCK_WAIT_MS() { return CROMWARK_UNSTUCK_WAIT_MS; },
+    get duelMgr() { return duelMgr; },
+    get egClient() { return egClient; },
+    get findTab() { return findTab; }, set findTab(v) { findTab = v; },
+    get gateCourt() { return gateCourt; },
+    get gateLink() { return gateLink; },
+    get ketch() { return ketch; },
+    get modes() { return modes; },
+    get nameLayer() { return nameLayer; }, set nameLayer(v) { nameLayer = v; },
+    get nameSight() { return nameSight; }, set nameSight(v) { nameSight = v; },
+    get naval() { return naval; },
+    get online() { return online; }, set online(v) { online = v; },
+    get onlineToScene() { return onlineToScene; },
+    get pageWin() { return pageWin; },
+    get partyRoundActive() { return partyRoundActive; },
+    get partyTravel() { return partyTravel; },
+    get peerBodies() { return peerBodies; }, set peerBodies(v) { peerBodies = v; },
+    get peerFxPlayer() { return peerFxPlayer; },
+    get peerRiders() { return peerRiders; }, set peerRiders(v) { peerRiders = v; },
+    get peerWalkers() { return peerWalkers; }, set peerWalkers(v) { peerWalkers = v; },
+    get profileWin() { return profileWin; },
+    get redChat() { return redChat; }, set redChat(v) { redChat = v; },
+    get regionChase() { return regionChase; },
+    get relayCfgLink() { return relayCfgLink; }, set relayCfgLink(v) { relayCfgLink = v; },
+    get relayCfgTab() { return relayCfgTab; },
+    get remotePlayers() { return remotePlayers; }, set remotePlayers(v) { remotePlayers = v; },
+    get restsWithParty() { return restsWithParty; },
+    get restTogether() { return restTogether; },
+    get riteHost() { return riteHost; },
+    get royalClaims() { return royalClaims; }, set royalClaims(v) { royalClaims = v; },
+    get royalSession() { return royalSession; }, set royalSession(v) { royalSession = v; },
+    get sceneToOnline() { return sceneToOnline; },
+    get sdClaims() { return sdClaims; },
+    get sdHost() { return sdHost; },
+    get sdSpoilsReceipt() { return sdSpoilsReceipt; },
+    get sdWayHome() { return sdWayHome; },
+    get seatLock() { return seatLock; }, set seatLock(v) { seatLock = v; },
+    get serpentHost() { return serpentHost; },
+    get serpentLink() { return serpentLink; },
+    get siegeClaims() { return siegeClaims; }, set siegeClaims(v) { siegeClaims = v; },
+    get siegeHerald() { return siegeHerald; }, set siegeHerald(v) { siegeHerald = v; },
+    get siegeHud() { return siegeHud; }, set siegeHud(v) { siegeHud = v; },
+    get siegeNpcs() { return siegeNpcs; }, set siegeNpcs(v) { siegeNpcs = v; },
+    get siegeSession() { return siegeSession; }, set siegeSession(v) { siegeSession = v; },
+    get social() { return social; },
+    get socialMenu() { return socialMenu; },
+    get socialPanel() { return socialPanel; },
+    get staffCommands() { return staffCommands; },
+    get staffHost() { return staffHost; }, set staffHost(v) { staffHost = v; },
+    get staffTeleportClient() { return staffTeleportClient; }, set staffTeleportClient(v) { staffTeleportClient = v; },
+    get starfall() { return starfall; },
+    get STRANGER_CAST_SAY_MS() { return STRANGER_CAST_SAY_MS; },
+    get tavernBridge() { return tavernBridge; }, set tavernBridge(v) { tavernBridge = v; },
+    get touchFx() { return touchFx; },
+    get tradeMgr() { return tradeMgr; },
+    get UNSTUCK_COOLDOWN_MS() { return UNSTUCK_COOLDOWN_MS; },
+    get UNSTUCK_COOLDOWN_ZONE_MS() { return UNSTUCK_COOLDOWN_ZONE_MS; },
+    get UNSTUCK_ENEMY_M() { return UNSTUCK_ENEMY_M; },
+    get UNSTUCK_WAIT_MS() { return UNSTUCK_WAIT_MS; },
+    get unstuckBegin() { return unstuckBegin; },
+    get unstuckCancel() { return unstuckCancel; },
+    get unstuckNow() { return unstuckNow; },
+    get wagonRiders() { return wagonRiders; },
+    get wagonWarden() { return wagonWarden; },
+    get wedMgr() { return wedMgr; },
+    get wildFight() { return wildFight; },
+    get wildRefIn() { return wildRefIn; },
+    get wildRemains() { return wildRemains; },
+    get wildStrangerWithin() { return wildStrangerWithin; },
+    get withDuel() { return withDuel; },
+  });
   const tradePack = checkpointedTradePack(createTradePack(playerEntity, { stampIds: stampItemIds }), () => onlineCheckpoint());
   let tradeWin = null;
   const tradeMgr = createTradeManager({
