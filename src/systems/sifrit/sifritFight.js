@@ -11,7 +11,7 @@ import {
  */
 export function makeSifrit(entity, { own = true } = {}) {
   if (!entity) return false;
-  promoteStaffBoss(entity, { own, sizePct: SIFRIT_SIZE_PCT, hp: own ? SIFRIT_HP : 0, name: SIFRIT_NAME, purple: true });
+  promoteStaffBoss(entity, { own, sizePct: SIFRIT_SIZE_PCT, hp: own ? SIFRIT_HP : 0, name: SIFRIT_NAME });
   entity.sifrit = true;
   // Set after promoteStaffBoss, which floors boss size at 1.5, so she stands at player height.
   if (entity.staffBoss) entity.staffBoss.size = SIFRIT_SIZE_PCT / 100;

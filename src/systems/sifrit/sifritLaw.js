@@ -6,11 +6,16 @@ export const SIFRIT_ID = 3072;
 export const SIFRIT_NAME = 'Sifrit the Forbidden One';
 export const SIFRIT_MUMMY = 19;
 
-export const SIFRIT_FIGHTERS = 4;
+export const SIFRIT_FIGHTERS = 1;   // one fighter's five minutes; the elite dungeon's multiplier and her hit cap tune it from there
 export const SIFRIT_REF_LEVEL = 30;
 // The Tonal Warden's 600-second time to kill at a fighter's reference damage (5 + level), for four fighters.
 export const SIFRIT_TTK_S = 300;   // half the Warden's seconds: she is a target, not a sponge
-export const SIFRIT_HP = SIFRIT_FIGHTERS * SIFRIT_TTK_S * (5 + SIFRIT_REF_LEVEL);
+// Measured at the court: one fighter does about 14 damage a second against her, so five minutes alone is about this much health. Her
+// health grows with the players in her court (sifritHpFor), so a crowd takes as long as one fighter.
+export const SIFRIT_HP_PER_PLAYER = 4300;
+export const sifritHpFor = (/** @type {number} */ players) => SIFRIT_HP_PER_PLAYER * Math.max(1, Math.floor(players) || 1);
+export const SIFRIT_HP = SIFRIT_HP_PER_PLAYER;
+export const SIFRIT_COURT_REACH_M = 60;
 // What a spell leaves of its damage on her; a plain staff boss takes a tenth.
 export const SIFRIT_SPELL_TAKEN = 0.5;
 export const SIFRIT_SPEED_X = 1.6;
@@ -23,15 +28,17 @@ export const SIFRIT_PLAYER_PRIORITY = 60;
 // Her capsule is her drawn size's, not the 5.35 m picture's.
 export const sifritBodyScale = (/** @type {number} */ mobileType) => (mobileType === SIFRIT_ID ? SIFRIT_SIZE_PCT / 100 : 1);
 /** @param {any} entity @param {number} base */
-export const sifritSpeed = (entity, base) => (entity?.sifrit ? Math.round(base * SIFRIT_SPEED_X) : base);
-// Her picture is 214 px tall, 5.35 m drawn whole, so 34% matches a player's 1.8 m.
-export const SIFRIT_SIZE_PCT = 34;
+export const sifritSpeed = (entity, base) => (entity?.sifrit ? (entity.sifritStill ? 0 : Math.round(base * SIFRIT_SPEED_X)) : base);
+// Her picture is 214 px tall, 5.35 m drawn whole, so 56% stands her 3 m tall.
+export const SIFRIT_SIZE_PCT = 56;   // 3 m tall: her court has the room
 
+// No single hit takes more than this share of her health, so no burst skips her mechanics.
+export const SIFRIT_HIT_CAP = 0.02;
 /**
  * @param {any} entity
  * @param {number} damage
  */
-export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth / 4))) : damage;
+export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth * SIFRIT_HIT_CAP))) : damage;
 
 // A kill that is no blow, such as Disintegrate or a drained stat, does nothing to her.
 export const SIFRIT_IMMUNE_TEXT = "That won't work.";
@@ -39,17 +46,20 @@ export const SIFRIT_IMMUNE_TEXT = "That won't work.";
 export const sifritImmuneToKill = (entity, whole) => !!whole && !!entity?.sifrit;
 
 export const SIFRIT_PURPLE = Object.freeze([0.66, 0.22, 0.98]);
-export const SIFRIT_BLOW_X = 3;
+export const SIFRIT_BLOW_X = 4;   // thin blows, so each one that lands hurts
 
+// Thin and many: Death's Lanes is a fan of narrow lines to read and slip between, the Soul Lash a short tight cone, the Grave Ring a
+// thin band to stand inside or outside of.
+export const SIFRIT_LANES = Object.freeze({ n: 5, step: (11 * Math.PI) / 180 });
 export const SIFRIT_BLOWS = Object.freeze({
-  lunge: Object.freeze({ name: "Death's Lane", dim: Object.freeze({ len: 28, halfW: 3.2 }), windup: 1.3 }),
-  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 17, halfArc: (90 * Math.PI) / 180 }), windup: 1.2 }),
-  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 4, rOut: 22 }), windup: 1.8 }),
+  lunge: Object.freeze({ name: "Death's Lanes", dim: Object.freeze({ len: 26, halfW: 0.7, fan: SIFRIT_LANES }), windup: 1.2 }),
+  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 9, halfArc: (55 * Math.PI) / 180 }), windup: 1.0 }),
+  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 6.5, rOut: 8.5 }), windup: 1.5 }),
 });
 
-export const SIFRIT_SUMMON_EVERY_S = 5;
-export const SIFRIT_SUMMON_N = 3;
-export const SIFRIT_SUMMONS_MAX = 12;
+export const SIFRIT_SUMMON_EVERY_S = 22;   // the fight is her mechanics, not her crowd: one helper at a time, a few at most
+export const SIFRIT_SUMMON_N = 1;
+export const SIFRIT_SUMMONS_MAX = 3;
 export const SIFRIT_SUMMON_RING = [4, 9];
 
 // A stand-in archive no TEXTURE file carries; records 0 to 24 cover every pose the tables ask of a mobile.
