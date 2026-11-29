@@ -128,7 +128,7 @@ export function createWorldEventsBoard(deps = {}) {
     hold.append(el('h2', null, HOLD_NAME),
       el('p', null, "The Lungaris are raising a settlement. Speak to Theja to donate materials from your Stores. More valuable goods earn more supply points."),
       el('p', null, "Ask Theja how much the realm has delivered. Spend your points on titles, Lungari weapon imprints, or the Island Hero aura."),
-      el('p', 'where', 'Look for the bright green star at map pixel 650, 194.'));
+      el('p', 'where', 'Find Theja at map pixel 650, 194.'));
     notes.append(hold);
     board.append(notes);
     const d = el('div', 'discord');
