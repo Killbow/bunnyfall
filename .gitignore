@@ -132,3 +132,4 @@ devenv.local.yaml
 
 # Local codex index and DFU C# reference cache
 .cache/
+dist-lab

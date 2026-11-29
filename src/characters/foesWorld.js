@@ -411,6 +411,7 @@ export function createFoesWorld(shared) {
   let _sifritBarUp = false;
   const sifritFrame = (dt, at) => {
     try { shared.sifritFight.frame(dt); } catch (e) { console.warn('[sifrit] frame', e?.message ?? e); }
+    try { shared.modes?.sifritDirectorFrame?.(_mode() === 'exterior' ? 'open' : null); } catch (e) { console.warn('[sifrit] script', e?.message ?? e); }   // her script plays in the open world too, round where she stood
     const b = shared.playerSpawned && playerEntity.health > 0 ? sifritBarOf(exteriorFoes.foes, at) : null;
     if (b || _sifritBarUp) {
       drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden });

@@ -163,6 +163,7 @@ export function createDataPipeline({ renderer, arch, palette, fetch = fetchBytes
     }
     return variant;
   };
+  const _noPicture = new Set();
   const uploadRecordFrame = (archive, record, frame) => {
     const key = `${record}#${frame}`;
     const t = textureFiles.get(archive); freshen(archive);
@@ -179,7 +180,9 @@ export function createDataPipeline({ renderer, arch, palette, fetch = fetchBytes
       return;
     }
     const swapFrame = decodedTexture(archive, record, frame);
-    const color32 = swapFrame ?? t.getColor32(bitmap, 0);
+    const color32 = swapFrame ?? (bitmap ? t.getColor32(bitmap, 0) : null);
+    // A frame with no picture (a stand-in archive asked for a frame its art does not carry) is skipped and named, never a crash of the whole frame.
+    if (!color32) { const k = `${archive}:${record}:${frame}`; if (!_noPicture.has(k)) { _noPicture.add(k); console.warn(`[texture] no picture for ${archive} record ${record} frame ${frame}`); } return; }
     const replacement = !!swapFrame;
     renderer.uploadTexture(archive, key, color32, { replacement });
     const lit = swapFrame ? decodedTexture(archive, record, frame, 'Emission') : null;

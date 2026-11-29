@@ -241,7 +241,7 @@ import { sdBeamDraws, sdKeptList } from '../worldEvents/sdRemnantRig.js';
 const _sdBeamDraws = sdKeptList(), NO_SD_BEAMS = Object.freeze([]);
 import { sdEndingStoneLight } from '../ui/sdMarksView.js';
 import { SD_VOICE_RANK } from '../worldEvents/sdVoice.js';
-import { createSifritFight } from '../systems/sifrit/sifritFight.js';
+import { createSifritFight } from '../systems/sifrit/sifritFight.js'; import { SIFRIT_ID } from '../systems/sifrit/sifritLaw.js';
 import { sifritFxFoes } from '../systems/sifrit/sifritFx.js';
 import { playSerpentSound, SERPENT_VOICE_ROWS } from '../worldEvents/serpentSounds.js';
 import { createSerpentClaims } from '../net/serpentClaims.js';
@@ -5066,6 +5066,18 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   status(`streaming world - ${locationName}`);
   if (!params.has('load') && !(params.has('classicload') && peekPendingClassicSave())) setLoadingPlace(startLoc?.name || locationName);
 
+  if (shotMode || params.has('sifritlab')) {   // SIFRIT-ARENA: the probe, and the lab's way straight into her court (?world&sifritlab)
+    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : what === 'crack' ? modes?.sifritCrackOpen?.({ key: '1:1', name: 'Test Hall', px: 100, py: 100 }, egSiteNow()) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
+  }
+  if (params.has('sifritlab')) {
+    let _labStood = false, _labEntered = false;
+    const _labIv = setInterval(() => {
+      if (!playerSpawned || playerEntity.health <= 0) return;
+      if (_mode() === 'exterior' && params.has('sifritcrack')) { if (!_labEntered) { _labEntered = true; void window.__sifritArena('crack'); } return; }   // the crack, in front of the hold, for walking into
+      if (_mode() === 'exterior') { if (!_labEntered) { _labEntered = true; void window.__sifritArena(); setTimeout(() => { _labEntered = false; }, 15000); } return; }
+      if (_mode() === 'dungeon' && modes?.sifritArenaHere?.() && !_labStood && _dungeonPool()) { _labStood = true; setTimeout(() => window.__sifritArena('stand'), 1500); clearInterval(_labIv); }
+    }, 1500);
+  }
   if (shotMode) {
     window.__farming = () => ({ mode: farmingMode, book: farmBook, here: locationIndex.get(`${state.current.x},${state.current.y}`)?.mapTableData?.mapId });
     window.__move = (dx, dy, dz) => {
@@ -7160,7 +7172,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   eliteDungeonFight = createEliteDungeonFight({
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
-    standNear: (mt) => _standLooseFoe(mt), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,
+    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
+    portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
   });
@@ -8101,6 +8114,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ...arenaDoorTarget(e),
     })),
     arenaHerald: () => arenaHerald(),
+    exteriorFoes: () => exteriorFoes.foes,   // SIFRIT: the open world's foes, for her script
+
     arenaRecruiter: (role) => arenaGate.recruiter(role),
     arenaBookmaker: () => arenaGate.bookmaker(),
     makeArenaWindow: (page) => arenaGate.windowOverlay(arenaOnline?.inSession?.() ? 'bouts' : page),

@@ -2,7 +2,7 @@
 import { tacticsNow } from './tacticsClock.js';
 import { TELL, isElite } from './tells.js';
 
-export { BLOW, blowShapesOf, blowFamily, extraShapesOf, inBlow, bossifyBlow, blowDimOf } from './blowShapes.js';
+export { BLOW, blowShapesOf, blowFamily, extraShapesOf, inBlow, laneOffsets, bossifyBlow, blowDimOf } from './blowShapes.js';
 import { BLOW, blowShapesOf, TELL_NEAR_M, TELL_NEAR_FLOOR, TELL_IRON_EXTRA, TELL_FEINT_FADE as FEINT_FADE } from './blowShapes.js';
 export const BLOW_TIER_LEVEL = 10;
 export const BLOW_COOLDOWN_MIN = TELL.COOLDOWN.ordinary[0];

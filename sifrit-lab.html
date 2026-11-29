@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sifrit lab</title>
+<style>
+  body { margin: 0; background: #0d0b14; color: #d8d0ea; font: 13px system-ui, sans-serif; display: flex; gap: 12px; padding: 12px; }
+  canvas { background: #15121f; border: 1px solid #3a3350; border-radius: 6px; }
+  #side { width: 320px; display: flex; flex-direction: column; gap: 8px; }
+  .bar { height: 14px; background: #2a2540; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; }
+  #log { height: 220px; overflow: auto; background: #100d19; border: 1px solid #3a3350; border-radius: 6px; padding: 6px; font-size: 12px; }
+  button, select { background: #2a2540; color: #d8d0ea; border: 1px solid #4a4268; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  label { display: flex; align-items: center; gap: 6px; }
+  kbd { background: #2a2540; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="760" height="760"></canvas>
+<div id="side">
+  <div><b>Sifrit lab</b> — the real script (<code>sifritScript.js</code>) and hit shapes, a fighter you move, and her damage cap. No game data needed.</div>
+  <div>Move <kbd>WASD</kbd> · sprint <kbd>Shift</kbd> · hit her <kbd>Space</kbd> (within 3 m) · pause <kbd>P</kbd></div>
+  <div>You <div class="bar"><i id="hp" style="background:#5ac46a"></i></div></div>
+  <div>Sifrit <div class="bar"><i id="bhp" style="background:#9a5cf0"></i></div></div>
+  <label>Mechanic <select id="mech"></select> <button id="cast">Cast now</button></label>
+  <label><input type="checkbox" id="auto" checked> Run her script automatically</label>
+  <label><input type="checkbox" id="hurt"> Hurt mode (below half health: faster)</label>
+  <label><input type="checkbox" id="god"> Take no damage (watch only)</label>
+  <label>Speed <input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"> <span id="speedv">1x</span></label>
+  <label>Your health <input type="number" id="maxhp" value="300" style="width:70px"></label>
+  <div><button id="reset">Reset</button></div>
+  <div id="log"></div>
+</div>
+<script type="module">
+import { SIFRIT_ORDER, SIFRIT_GAP_S, inZone } from '/src/systems/sifrit/sifritScript.js';
+import { ARENA_CENTRE, ARENA_R } from '/src/systems/sifrit/sifritArenaLaw.js';
+import { SIFRIT_HIT_CAP } from '/src/systems/sifrit/sifritLaw.js';
+
+const cv = document.getElementById('c'), g = cv.getContext('2d'), $ = (id) => document.getElementById(id);
+const S = cv.width / (ARENA_R * 2 + 6), CX = ARENA_CENTRE[0], CZ = ARENA_CENTRE[2];
+const px = (x) => (x - CX) * S + cv.width / 2, pz = (z) => (z - CZ) * S + cv.height / 2;
+const BOSS_MAX = 40000;
+let st;
+const names = SIFRIT_ORDER.map((f) => f.name);
+$('mech').innerHTML = names.map((n, i) => `<option value="${i}">${n.replace(/^m/, '')}</option>`).join('');
+
+function reset() {
+  st = { t: 0, me: [CX, CZ + ARENA_R - 6], hp: +$('maxhp').value || 300, max: +$('maxhp').value || 300, boss: [CX, CZ - 7], bhp: BOSS_MAX, zones: [], step: 0, nextAt: 2, flash: 0, hits: 0, dead: false, keys: {}, paused: false };
+  $('log').innerHTML = '';
+}
+const log = (t, c = '') => { const d = document.createElement('div'); d.textContent = `${st.t.toFixed(1)}s  ${t}`; if (c) d.style.color = c; $('log').prepend(d); };
+
+function start(fn) {
+  const hurt = $('hurt').checked || st.bhp / BOSS_MAX < 0.5;
+  const m = fn({ boss: [st.boss[0], 0, st.boss[1]], me: [...st.me], others: [[CX - 8, CZ + 6], [CX + 9, CZ + 4]], rng: Math.random, hurt });
+  for (const z of m.zones) st.zones.push({ z, show: st.t + z.show, land: st.t + z.land, done: false });
+  for (const s of m.says) setTimeout(() => {}, 0), (st.says ??= []).push({ at: st.t + s.at, text: s.text });
+  log(`▶ ${fn.name.replace(/^m/, '')}`, '#b99cff');
+  return m;
+}
+
+const speed = () => +$('speed').value;
+addEventListener('keydown', (e) => { st.keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === 'p') st.paused = !st.paused; if (e.key === ' ') { e.preventDefault(); strike(); } });
+addEventListener('keyup', (e) => { st.keys[e.key.toLowerCase()] = false; });
+$('cast').onclick = () => start(SIFRIT_ORDER[+$('mech').value]);
+$('reset').onclick = reset;
+$('speed').oninput = () => { $('speedv').textContent = `${$('speed').value}x`; };
+
+function strike() {
+  if (st.dead || Math.hypot(st.me[0] - st.boss[0], st.me[1] - st.boss[1]) > 3) return;
+  const raw = 600 + Math.round(Math.random() * 400), cap = Math.ceil(BOSS_MAX * SIFRIT_HIT_CAP), dmg = Math.min(raw, cap);
+  st.bhp = Math.max(0, st.bhp - dmg);
+  log(`you hit her for ${dmg}${raw > cap ? ` (capped from ${raw}; one hit never takes more than ${cap})` : ''}`, '#9ad');
+  if (st.bhp <= 0) { log('Sifrit falls.', '#fc6'); }
+}
+
+function step(dt) {
+  if (st.dead || st.paused) return;
+  dt *= speed(); st.t += dt;
+  const v = (st.keys.shift ? 8 : 5) * dt;
+  const dx = (st.keys.d ? 1 : 0) - (st.keys.a ? 1 : 0), dz = (st.keys.s ? 1 : 0) - (st.keys.w ? 1 : 0), l = Math.hypot(dx, dz) || 1;
+  st.me[0] += (dx / l) * v; st.me[1] += (dz / l) * v;
+  const rx = st.me[0] - CX, rz = st.me[1] - CZ, r = Math.hypot(rx, rz);
+  if (r > ARENA_R - 0.6) { st.me[0] = CX + (rx / r) * (ARENA_R - 0.6); st.me[1] = CZ + (rz / r) * (ARENA_R - 0.6); }
+  if ($('auto').checked && st.t >= st.nextAt && st.bhp > 0) {
+    const m = start(SIFRIT_ORDER[st.step++ % SIFRIT_ORDER.length]);
+    st.nextAt = st.t + m.dur + SIFRIT_GAP_S * ($('hurt').checked || st.bhp / BOSS_MAX < 0.5 ? 0.7 : 1);
+  }
+  for (const s of st.says ?? []) if (!s.done && st.t >= s.at) { s.done = true; log(s.text); }
+  for (const q of st.zones) {
+    if (q.done || st.t < q.land) continue;
+    q.done = true;
+    const hit = q.z.dmg > 0 && inZone(q.z, st.me[0], st.me[1]);
+    if (q.z.hidden) st.flash = 1;
+    if (hit && !$('god').checked) {
+      const d = Math.max(1, Math.round(st.max * q.z.dmg)); st.hp = Math.max(0, st.hp - d); st.hits++;
+      log(`✖ ${q.z.id} hit you for ${d}`, '#f77');
+      if (st.hp <= 0) { st.dead = true; log('You are down. Press Reset.', '#f55'); }
+    } else if (q.z.dmg > 0) log(`✔ dodged ${q.z.id}`, '#7d9');
+  }
+  st.zones = st.zones.filter((q) => !(q.done && st.t > q.land + 0.8));
+  st.flash = Math.max(0, st.flash - dt * 2);
+  $('hp').style.width = `${(st.hp / st.max) * 100}%`; $('bhp').style.width = `${(st.bhp / BOSS_MAX) * 100}%`;
+}
+
+function drawZone(q) {
+  const z = q.z, pre = st.t < q.land, prog = Math.min(1, Math.max(0, (st.t - q.show) / Math.max(0.01, q.land - q.show)));
+  if (z.hidden && pre) return;
+  const col = z.color ? `${z.color.map((c) => Math.round(c * 255)).join(',')}` : '168,56,250';
+  g.save();
+  g.fillStyle = pre ? `rgba(${col},${0.12 + prog * 0.3})` : `rgba(255,255,255,${Math.max(0, 0.55 - (st.t - q.land) / 0.8)})`;
+  g.strokeStyle = `rgba(${col},0.9)`; g.lineWidth = 2;
+  if (pre && st.t < q.show) { g.restore(); return; }
+  g.beginPath();
+  if (z.shape === 'circle') g.arc(px(z.at[0]), pz(z.at[1]), z.r * S, 0, Math.PI * 2);
+  else if (z.shape === 'arena') { g.arc(px(CX), pz(CZ), ARENA_R * S, 0, Math.PI * 2); }
+  else if (z.shape === 'donut') { g.arc(px(z.at[0]), pz(z.at[1]), Math.min(z.rOut, ARENA_R * 2) * S, 0, Math.PI * 2); g.moveTo(px(z.at[0]) + z.rIn * S, pz(z.at[1])); g.arc(px(z.at[0]), pz(z.at[1]), z.rIn * S, 0, Math.PI * 2, true); }
+  else if (z.shape === 'cone') { g.moveTo(px(z.at[0]), pz(z.at[1])); g.arc(px(z.at[0]), pz(z.at[1]), z.r * S, Math.atan2(Math.cos(z.yaw), Math.sin(z.yaw)) - z.halfArc, Math.atan2(Math.cos(z.yaw), Math.sin(z.yaw)) + z.halfArc); g.closePath(); }
+  else if (z.shape === 'line') { const f = [Math.sin(z.yaw), Math.cos(z.yaw)], w = [-f[1], f[0]], P = (a, b) => [px(z.at[0] + f[0] * a + w[0] * b), pz(z.at[1] + f[1] * a + w[1] * b)]; const pts = [P(0, -z.halfW), P(z.len, -z.halfW), P(z.len, z.halfW), P(0, z.halfW)]; g.moveTo(...pts[0]); pts.slice(1).forEach((p) => g.lineTo(...p)); g.closePath(); }
+  g.fill('evenodd'); if (pre) g.stroke();
+  g.restore();
+  if (z.shape === 'arena' && z.safe) for (const s of z.safe) { g.strokeStyle = 'rgba(80,230,130,.9)'; g.beginPath(); g.arc(px(s[0]), pz(s[1]), s[2] * S, 0, Math.PI * 2); g.stroke(); }
+}
+
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#1d1830'; g.beginPath(); g.arc(px(CX), pz(CZ), ARENA_R * S, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#4a4268'; g.lineWidth = 3; g.stroke();
+  for (const q of st.zones) drawZone(q);
+  g.fillStyle = '#b06cff'; g.beginPath(); g.arc(px(st.boss[0]), pz(st.boss[1]), 1.1 * S, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = '12px system-ui'; g.fillText('Sifrit', px(st.boss[0]) - 16, pz(st.boss[1]) - 1.5 * S);
+  g.fillStyle = st.dead ? '#733' : '#5ac46a'; g.beginPath(); g.arc(px(st.me[0]), pz(st.me[1]), 0.6 * S, 0, Math.PI * 2); g.fill();
+  if (Math.hypot(st.me[0] - st.boss[0], st.me[1] - st.boss[1]) <= 3) { g.strokeStyle = '#fc6'; g.beginPath(); g.arc(px(st.boss[0]), pz(st.boss[1]), 3 * S, 0, Math.PI * 2); g.stroke(); }
+  if (st.flash > 0) { g.fillStyle = `rgba(150,60,255,${st.flash * 0.35})`; g.fillRect(0, 0, cv.width, cv.height); }
+  if (st.paused) { g.fillStyle = '#fff'; g.font = '28px system-ui'; g.fillText('Paused', 20, 40); }
+}
+
+reset();
+let last = performance.now();
+(function loop(now) { step(Math.min(0.05, (now - last) / 1000)); last = now; draw(); requestAnimationFrame(loop); })(last);
+</script>
+</body>
+</html>

@@ -82,7 +82,7 @@ export class SpriteFxPass {
   }
 
   /**
-   * @param {{ url: string, cell: number[], cols: number, frame: number, pivot: number[], m: number, at: number[], flip: boolean }[]} list
+   * @param {{ url: string, cell: number[], cols: number, frame: number, pivot: number[], m: number, at: number[], flip: boolean, yaw?: number }[]} list
    * @param {ArrayLike<number>} proj @param {ArrayLike<number>} view @param {{ camPos?: ArrayLike<number> } | null} fog
    */
   draw(list, proj, view, fog) {
@@ -115,6 +115,7 @@ export class SpriteFxPass {
       gl.uniform2f(U.uSheet, s.w, s.h);
       gl.uniform2f(U.uSlot, e.frame % e.cols, Math.floor(e.frame / e.cols));
       gl.uniform1f(U.uM, e.m);
+      if (e.yaw != null) gl.uniform3f(U.uRight, Math.sin(e.yaw), 0, Math.cos(e.yaw)); else gl.uniform3f(U.uRight, rx, 0, rz);   // a beam lies along its own heading; the rest face the camera
       gl.uniform1f(U.uFlip, e.flip ? -1 : 1);
       gl.uniform1f(U.uBias, Math.min(2.5, Math.max(0.3, (e.cell[1] - e.pivot[1]) * e.m)));
       gl.drawArrays(gl.TRIANGLES, 0, 6);

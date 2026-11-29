@@ -7,7 +7,8 @@ import { CROMWARK_ON } from '../../world/wild/cromwark.js';
 import { clearCrimeOnLocationExit } from '../../justice/court.js';
 import { discoverBuilding } from '../../maps/discovery.js';
 import { drawableBlows } from '../../ai/foeBlows.js';
-import { sifritFxWatch } from '../../systems/sifrit/sifritFx.js';   // SIFRIT: her blows' pixel effects
+import { sifritFxWatch } from '../../systems/sifrit/sifritFx.js';
+import { prepareSifritCourtView } from '../sifritCourtView.js';   // SIFRIT: her court, rendered behind a crack before the world pass   // SIFRIT: her blows' pixel effects
 import { farFlatVisibleAt } from '../../world/flatDistance.js';
 import { fieldOfView } from '../../ui/viewSettings.js';
 import { figureLook, personActor } from '../../characters/peopleBodies.js';
@@ -131,6 +132,7 @@ export function createSceneFrame(shared) {
   function frameOpenPhase(now, dt) {
     const { tvf, mwv, proj, tvFace, view, minute } = _fr;
     meterFor(renderer.gl)?.markCpu('begin');
+    try { prepareSifritCourtView(renderer, proj, view, mwv.eye); } catch (e) { console.warn('[sifrit court view]', /** @type {any} */ (e)?.message ?? e); }
     renderer.beginFrame(proj, view, sunDirection(minute), WORLD_FRAME);
     meterFor(renderer.gl)?.markCpu('bodies');
     if (deepWaters) { shared._dwNowMs = now; beginDeepWatersFrame(minute); }

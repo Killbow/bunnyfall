@@ -146,3 +146,6 @@ over 5 kHz, which DAGGER.SND's format cannot hold. **Source and license: to be f
 | `town-anvil-1.wav` | town: a smithy | [blacksmithhammer.wav](https://opengameart.org/content/blacksmiths-hammer) | VishwaJai | CC0 | one hammer blow on an anvil, ringing - a smithy at work |
 | `town-anvil-2.wav` | town: a smithy | [forger_0.ogg](https://opengameart.org/content/hammer-on-anvil) | themightyglider | CC0 | a run of blows on an anvil, a smith's rhythm |
 | `spell-heal.wav` | heal impact | `02_Heal_02.wav`, supplied by the project owner (2026-10-05) | TO FILL IN | TO FILL IN | the heal the player picked as perfect, softened and smoothed; kept at 22050 Hz 16-bit so its shimmer survives |
+
+The `sifrit/` files are Sifrit's own: the owner's start sound, three callouts (call, laugh, laugh2) and her fight theme
+(src/audio/sifritAudio.js).
