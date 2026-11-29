@@ -296,7 +296,7 @@ export const FEATURES = Object.freeze([
     group: 'sight',
     get title() { return t('features.groundSharpness.title', 'Ground sharpness'); },
     get note() { return t('features.groundSharpness.note', 'Sets how sharp distant terrain textures look. Off runs fastest but blurs distant ground, while Maximum is sharpest; lower this setting if outdoor performance drops.'); },
-    get effect() { return t('features.effect.worldLoads', 'Takes effect when the world next loads.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced', 'classic']),
     control: Object.freeze({ store: 'prefs', key: 'groundSharpness', initial: 'default', online: 'player', tiers: Object.freeze([tier('off', OFF), tier('default', () => t('features.groundSharpness.default', 'Default (4x)')), tier('max', () => t('features.groundSharpness.max', 'Maximum'))]) }),
   }),

@@ -629,6 +629,7 @@ import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { filterWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
   const cap = Math.max(1, driverMax || 1);
@@ -4063,6 +4064,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
 
   beginFrame(proj, view, lightDir, opts = null) {
     this._close2D();
+    refreshWorldSamplingOnChange(this, groundSharpnessTier());   // a changed texture filter, quality level or ground sharpness reaches every cached texture now
     const s = this.stats;
     s.draws = 0; s.programBinds = 0; s.vaoBinds = 0; s.texBinds = 0; s.bbCulled = 0; s.shadowDraws = 0;
     // Per-frame state: hosts set it after beginFrame, so a frame that sets none inherits none.
@@ -5567,7 +5569,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     return s;
   }
 
-  // Both exterior hosts call this at every world load, because cached arrays would otherwise keep the old tier.
+  // Both exterior hosts call this at every world load, and the frame's sampling check on a change, because cached
+  // arrays would otherwise keep the old tier.
   applyGroundSharpness(tier = groundSharpnessTier()) {
     const gl = this.gl;
     let s = null;
