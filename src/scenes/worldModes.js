@@ -56,7 +56,7 @@ import { createAutomapWindow, preloadAutomapArt, automapDoorReady } from '../ui/
 import { automapDungeonKey, getDungeonAutomap } from '../maps/automap.js';   // ROAD-C c2/S9: Automap.cs:2362-2379's read of the dungeon dictionary
 import { INTERIOR_MARKER } from '../world/interiorLayout.js';
 import { frameMark } from '../platform/frameClock.js';   // AUDIT-WH P1: the frame in flight, so one answer serves every reader in it
-import { pickActivatable, pickActivatableHit, worldAabb, activationTargets, liveFoeTargets, liveFoeFor, peacefulFoePass, doorDistanceOf, pickQuestFoe, pickFoe, rayAabb, presentNpcInfoText, tooFarAwayText, DOOR_ACTIVATION_DISTANCE, TREASURE_ACTIVATION_DISTANCE } from '../player/activate.js';   // QG1: the foe-click door; AUDIT 58: PresentNPCInfo's one line; AUDIT 62 F16/F28: TI1's lock pick
+import { pickActivatable, pickActivatableHit, worldAabb, activationTargets, liveFoeFor, doorDistanceOf, pickQuestFoe, pickFoe, rayAabb, presentNpcInfoText, tooFarAwayText, DOOR_ACTIVATION_DISTANCE, TREASURE_ACTIVATION_DISTANCE } from '../player/activate.js';   // QG1: the foe-click door; AUDIT 58: PresentNPCInfo's one line; AUDIT 62 F16/F28: TI1's lock pick
 // AUDIT 63 F33: PlayerActivate.ActivateMobileEnemy (:800-841) - the
 // living-enemy arm of the activation ladder, in the two hosts this
 // file owns as well as the three outside it.
@@ -217,7 +217,7 @@ import { dungeonStartDoorFor } from '../saves/save.js';   // CASTLE1: the load's
 import { composeNamer, composeContents } from '../player/worldHover.js';   // INTERIOR-BODIES: the interior stands itemised bodies now, so its contents reader is a LADDER like the other three hosts' rather than one prefix
 import { createInteriorPeek } from '../items/containerPreview.js';   // CONTAINER-PEEK: a cupboard's plaque lists what it already holds
 import { raceWinner } from '../player/activationRace.js';   // WORLD-HOVER: the race's WINNER, so the plaque names what the press would open
-import { worldHoverFrame, hideWorldPlaque, destroyWorldPlaque, worldPlaqueOn } from '../ui/worldPlaque.js';   // WORLD-HOVER: the one seam each host calls, and the hide door for the branches that return above it
+import { worldHoverFrame, pickIndoorHover, hideWorldPlaque, destroyWorldPlaque, worldPlaqueOn } from '../ui/worldPlaque.js';   // WORLD-HOVER: the one seam each host calls, and the hide door for the branches that return above it
 import { quickLootTake, quickLootSpend, plaqueActionFor } from '../items/quickLoot.js'; import { showPickups } from '../ui/pickupFeed.js';   // QUICK-LOOT B4: the take, through the window's own door; HOME2: the verb the plaque lit over a door; PICKUP-FEED: what a take moved, as cards (the take's `took`)
 import { plaqueListing } from '../items/quickLoot.js';   // AUDIT HOME-VOTE B1: whether the plaque lists verbs - the Info box only where none is drawn
 import { lootPile } from '../player/lootStack.js';   // LOOT-STACK: the pile under the reticle, as the loot window's tabs
@@ -430,7 +430,7 @@ import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, STORES_AC
 import { FORGE_FEE, WORKBENCH_FEE, LOOM_FEE, MASON_FEE, COOK_FIRE, JEWEL_FEE, ALCHEMY_FEE, ENCHANT_FEE } from '../net/professionLaw.js';   // PROF2: a smith's forge's use fee; PROF4: a furnisher's workbench's; PROF7: a tailor's loom's; PROF11: a General Store's mason's bench's; PROF10: a Pawn Shop's or a Gem Store's jeweller's bench's
 /** HOME-STATIONS: a station pressed whose maker's art has not landed yet. */
 const DECOR_STATION_NOT_READY = 'The station is not ready yet. Try again in a moment.';
-import { autorunCancel } from '../player/autorunCancel.js';
+import { stepWalkAxes } from '../player/autorunCancel.js';
 /** AUDIT HOME-STATIONS S7: a maker's refusal whose TEXT.RSC record did not answer. */
 const DECOR_STATION_REFUSED = 'You cannot use the station right now.';
 import { createDecorRoom, decorIdOfKey, askDecorList, offerDecorFigures, primeDecorList, primedDecorList, decorListKey } from '../homes/decorRoom.js';   // MWNPC18: a placed figure in its body; the door's list starts when the player goes in
@@ -10800,8 +10800,7 @@ export function createWorldModes(host) {
     // (PlayerSpeedChanger's half), so this reads last step's value -
     // DFU's own script-order indeterminacy between InputManager.Update
     // and PlayerMotor.Update.
-    if (!overlayHeld) autorunCancel(mv, player);   // BUNNYFALL: a fresh W press drops the autorun latch
-    const axes = overlayHeld ? { forward: moveAxes.vertical, strafe: moveAxes.horizontal } : moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });
+    const axes = stepWalkAxes(moveAxes, player, mv, dt, overlayHeld);
     // SD7b (Super-Dungeons.md section 9): THE UNMOORED STEPS ride before the motor too - each step stood where the realm's
     // clock has it and a body on one carried with it (under a window as well: the realm's clock runs on), and while the
     // motor runs the breath's push and the void's cast-back
@@ -11755,17 +11754,7 @@ export function createWorldModes(host) {
       // the click in silence. So the plaque races them the same way,
       // through the one precedence `raceWinner` spells, where `ground`
       // (the list) wins a tie exactly as the strict `<` above gives it.
-        pick: () => {
-          const d = [-view[2], -view[6], -view[10]];
-          const ground = pickActivatableHit(mwv.eye, d, interiorActivationTargets(), interiorCtx.collider);
-          const liveFoes = liveFoeTargets(interiorFoePool(), 'mobileFoe');
-          const ray = raceWinner({
-            ground,
-            foe: peacefulFoePass(pickActivatableHit(mwv.eye, d, liveFoes, interiorCtx.collider), liveFoes, () => doorDistanceOf(mwv.eye, d, interiorActivationTargets(), interiorCtx.collider), getInteractionMode()),   // TACT3d: a peaceful watchman in front of a door is no hit
-            peer: host.peerHoverPick?.() ?? null,   // PEER-PLAQUE1: another player in the room, raced as the F key picks them - off the key's own ray (AUDIT DROPS E3)
-          });
-          return host.profHoverPick?.(ray) ?? ray;   // INDOOR-SKIN (PROF-MENU): a body the press would take, over the race's winner - the dungeon's own line
-        },
+        pick: () => pickIndoorHover({ eye: mwv.eye, dir: [-view[2], -view[6], -view[10]], targets: interiorActivationTargets, collider: interiorCtx.collider, foes: interiorFoePool, host }),
         collider: interiorCtx.collider,
         // AUDIT-WH L2: `overlayHeld`, not `!!interiorOverlay`. The slot
         // holds the TOP of this host's stack alone, so it missed a

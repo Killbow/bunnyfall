@@ -680,6 +680,7 @@ function buildRoutesIndex(root, graph, layout) {
   const wireInfo = graph.byFile.get('src/net/wire.js');
   const onlineInfo = graph.byFile.get('src/net/online.js');
   const onlineWorldInfo = graph.byFile.get('src/net/onlineWorld.js');
+  const onlineFrameInfos = [...graph.byFile.values()].filter((info) => info.file.startsWith('src/net/onlineFrames/'));
 
   const findFrameRefs = (info, frameType) => {
     if (!info) return [];
@@ -730,7 +731,11 @@ function buildRoutesIndex(root, graph, layout) {
         server: serverInfo ? `${serverFile}:${exp?.line ?? 1}` : null,
         inFramesMap: type !== 'hello',
         wireRefs: findFrameRefs(wireInfo, type),
-        clientRefs: [...findFrameRefs(onlineInfo, type), ...findFrameRefs(onlineWorldInfo, type)].slice(0, 8),
+        clientRefs: [
+          ...findFrameRefs(onlineInfo, type),
+          ...findFrameRefs(onlineWorldInfo, type),
+          ...onlineFrameInfos.flatMap((info) => findFrameRefs(info, type)),
+        ].slice(0, 8),
       };
     });
   } else if (graph.byFile.has('server/src/index.js')) {

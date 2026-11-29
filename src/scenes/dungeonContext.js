@@ -89,8 +89,8 @@ import { withoutCarried } from '../world/interiorShared.js';   // AUDIT AUTO-HOL
 import { carriedPieces } from '../items/itemIds.js';   // AUDIT AUTO-HOLD: what I carry, keyed as the ledger keys it
 import { addItem, spendAmmoFor, isEnchanted } from '../items/inventory.js';   // PARTY-LOOT: a claim's piece out of the pack and back on its grant
 import { useQuickslot, swapQuickslot, offHandQuickslot, spellQuickslotPress, offHandOffersSwap, tickQuickslotHold } from '../items/quickslots.js';   // QS2/QS4: the diamond's performers   // QS6: the spell slot, the off hand's swap question, and the hold machine
-import { worldAabb, objectAabb, peacefulFoePass, doorDistanceOf } from '../player/activate.js';   // AUDIT 63 F37/F38: objectAabb is the LIVE box a ray or a collision meets
-import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // AUDIT TACT C5: a pickpocket's plaque names the mark; SENSE1: the asks for Info, the look round's cue
+import { worldAabb, objectAabb } from '../player/activate.js';   // AUDIT 63 F37/F38: objectAabb is the LIVE box a ray or a collision meets
+import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // SENSE1: the asks for Info, the look round's cue
 import { SENSE_PREF, senseTier, senseFinds, senseSecrets, senseRound, senseMarks, senseFlat, inPlainSight, createSensePulse, senseCard, boxDistance } from '../world/dungeonSense.js';   // SENSE1 (the delve arc): the look round
 import { WAY_PREF, WAY_LINE_PREF, createWayOut, stepHitCuts } from '../player/wayOut.js';   // WAYOUT1 (the delve arc): the way out on the compass
 import { PartyPingDraw } from '../render/partyPingDraw.js';
@@ -179,7 +179,7 @@ import { preloadPaperDollForEntity } from '../ui/paperDoll.js';   // U26: the do
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';   // U8e, mounted here at U26; G5: the pile's DaggerfallLoot identity
 import { createPlayerMagic, CAST_PRESS, flightStop } from '../magic/hostMagic.js';   // M3: the ONE cast engine; AUDIT GROUND-BOLT C6: and its one flight law
 import { tallySkill, skillValue, SKILLS } from '../characters/skills.js';
-import { FALL_DAMAGE_THRESHOLD, FALL_HP_PER_METRE, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
+import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
@@ -311,11 +311,10 @@ import { knockedDown } from '../combat/blowEffects.js';   // TELL6e: knocked dow
 import { resetVitalsDetector } from '../ui/hudVitals.js';   // BLOOD AUDIT 5: the load's detector reset   // AUDIT 24 (wave 39): ShowPlayerDamage
 import { activeMemberships } from '../guilds/guilds.js';   // F117
 import { avoidDeath, avoidDeathText } from '../guilds/guildServices.js';   // F117: Stendarr
-import { activationTargets, liveFoeTargets, liveFoeFor, pickActivatableHit, RAY_DISTANCE, TREASURE_ACTIVATION_DISTANCE, presentNpcInfoText } from '../player/activate.js';   // SEARCH1: an Info look at a searchable
-import { raceWinner } from '../player/activationRace.js';   // WORLD-HOVER H2: the ONE precedence the press and the plaque share
+import { activationTargets, liveFoeFor, RAY_DISTANCE, TREASURE_ACTIVATION_DISTANCE, presentNpcInfoText } from '../player/activate.js';   // SEARCH1: an Info look at a searchable
 import { composeActivationTargets, composeNamer } from '../player/worldHover.js';
 import { worldTooltipsOn, hideInteractTooltip, corpseName, mobileEntityName, liveEntityName, lootPileName, actionObjectName } from '../ui/worldTooltips.js'; import { questFoeSubs } from '../systems/quest/questFoeLine.js';   // QUEST-FOE-LINE: a quest's foe says whose it is; WORLD-HOVER: the mod's ladder, arm by arm   // WORLD-HOVER: the composition law is pure, so it lives with the model and can be DRIVEN   // WORLD-HOVER: the ONE construction seam composes the action objects' targets here; AUDIT 65 MC-2: the ray's reach, and each family's own
-import { worldHoverFrame, destroyWorldPlaque } from '../ui/worldPlaque.js';   // PX21c, WORLD-HOVER: one seam, one plaque
+import { worldHoverFrame, pickIndoorHover, destroyWorldPlaque } from '../ui/worldPlaque.js';   // PX21c, WORLD-HOVER: one seam, one plaque
 import { quickLootTake, plaqueActionFor } from '../items/quickLoot.js'; import { showPickups } from '../ui/pickupFeed.js';   // QUICK-LOOT B4: the take, through the window's own door; PICKUP-FEED: what a take moved, as cards (the take's `took`)
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';   // ECV1: what the enhanced skin draws for a concealed foe
 import { UnderwaterFog } from '../render/underwaterFog.js';   // ROAD-B (b3): UnderwaterFog.cs, called from PlayerEnterExit.Update's dungeon guard
@@ -372,6 +371,7 @@ import { createRoomLoot } from '../items/roomLootHost.js';   // HOST-SPLIT
 import { createSearchRoom } from '../items/searchRoom.js';   // GRAVE-PARTY: whose a searched object's word is - the searcher's party's, never a stranger's
 import { monsterVolume } from '../audio/monsterVolume.js';   // MONSTER-VOL: a monster's pain cry rides the Audio tab's Monster Volume
 import { prefetchDungeonAssets } from './dungeonPrefetch.js';
+import { applyFoeFallDamage, foeFrameSpeedDivisor } from '../characters/foeFall.js';
 
 
 
@@ -7543,16 +7543,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // eat the click in silence, because no press arm reads that key.
       // So it is raced here, through the one precedence `raceWinner`
       // spells, where the list wins a tie as the strict `<` does.
-      pick: () => {
-        const d = eye ? [-aimed[2], -aimed[6], -aimed[10]] : null;
-        if (!d) return null;
-        const ray = raceWinner({
-          ground: pickActivatableHit(eye, d, api.dungeonActivationTargets(), collider),
-          foe: ((ft) => peacefulFoePass(pickActivatableHit(eye, d, ft, collider), ft, () => doorDistanceOf(eye, d, api.dungeonActivationTargets(), collider), getInteractionMode()))(liveFoeTargets(foes, 'mobileFoe')),   // AUDIT TACT C7: the plaque names the door the press opens
-          peer: opts.peerHoverPick?.() ?? null,   // PEER-PLAQUE1: another player underground, raced as the F key picks them - off the key's own ray (AUDIT DROPS E3)
-        });
-        return opts.profHoverPick?.(ray) ?? ray;   // PROF-MENU: a vein or a body the press would take, over the race's winner
-      },
+      pick: () => pickIndoorHover({ eye, dir: eye ? [-aimed[2], -aimed[6], -aimed[10]] : null, targets: () => api.dungeonActivationTargets(), collider, foes: () => foes, host: opts }),
       collider,
       canvas,
       // AUDIT-WH H4: THE PLAQUE'S OWN WORD, not a scheduling accident.
@@ -7899,16 +7890,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // (GameObjectHelper.cs:360 confirms: height * 0.52f). That is
       // `centreOffset`, which _centre() answers. The FallDamage
       // clip keeps the FEET: :1409 rings it at FindGroundPosition().
-      if (f.ai.landedFall > 0 && !f.dead) {
-        const dmg = Math.trunc(FALL_HP_PER_METRE * (f.ai.landedFall - FALL_DAMAGE_THRESHOLD));
-        f.ai.landedFall = 0;
-        if (dmg > 0) {
-          audio.play3d(SOUND.FallDamage, [f.ai.feet[0], f.ai.feet[1], f.ai.feet[2]], 1, { maxDistance: 16 });
-          // AUDIT 62 F20: the TRANSFORM (feet + centreOffset), per the note above.
-          hitEffects?.showBloodSplash(0, f.ai._centre(), null, { ...bloodHit(dmg, f.entity), markIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0 });   // BLOOD1b: a fall bleeds by what it cost, like any other blow   // BLOOD1 AUDIT 3: the SPLASH is record 0 for everyone (EnemyMotor.cs:1403-1407's own literal), the MARK is the foe's own - a skeleton's fall stains nothing
-          damageFoe(f, dmg, null, null, { fromPlayer: false });   // F041: a fall is nobody's attack
-        }
-      }
+      applyFoeFallDamage(f, { audio, hitEffects, damage: damageFoe, mark: true, strictAudio: true });
       // E-slice: EnemySenses:533-535 - a foe with the player IN SIGHT
       // raises the enemy alert every update (the dungeon rest roll
       // reads it; an 8-hour decay lowers it).
@@ -7970,7 +7952,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       tickEnemySound(f.sounds, f.ai.feet, playerFeet || eye, dt, { audio, collider, hearing: acuteHearingMultiplier(playerEntity), companion: f.companion != null });
       // AUDIT 23 (characters-11) - EnemyAttack.cs:70-77: the divisor
       // mints every update from PermanentSpeed / max(8, LiveSpeed).
-      f.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((f.entity.stats?.speed ?? 50) / Math.max(8, liveStat(f.entity, 'speed'))));
+      f.mobile.frameSpeedDivisor = foeFrameSpeedDivisor(f.entity);
       // E2b: verbatim attack decision on the shared machine. S19:
       // paralysis returns early, and that is DFU's own gate
       // (EnemyAttack.cs:55-56 `DisableAI || IsParalyzed`).
