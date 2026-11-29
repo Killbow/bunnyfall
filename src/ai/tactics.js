@@ -524,7 +524,8 @@ export function tacticsStep(ai, dx, dz) {
   // TELL8 (10.2): at a peer it hunts as at me - one wind-up near each target, the peer's own feet its judge; AUDIT
   // ARENA-LADDER: on the sand at a bout-mate (targetFeet)
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
-  if (s.state === 'engage' && b.melee.has(ai) && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)) {   // AUDIT TACT: a token holder's, never an opportunist's
+  if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
+    && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {   // AUDIT TACT: a token holder's, never an opportunist's
     const ent = ai.vitals?.();
     // AUDIT TELL B7: aimed at its TARGET's feet - the motor's (dx, dz) is its destination, a detour's point or a search's
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];

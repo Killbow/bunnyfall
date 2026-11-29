@@ -9,7 +9,7 @@ import { MobileUnit } from '../src/characters/mobileUnit.js';
 import { bossStrike } from '../src/characters/bossTraits.js';
 import { corpseTextureOf } from '../src/characters/corpseMarker.js';
 import { blowCooldown } from '../src/ai/tells.js';
-import { releaseTactics, resetTactics, noteLocalPlayer, tacticsStep, windupHolds, blowPool } from '../src/ai/tactics.js';
+import { releaseTactics, resetTactics, noteLocalPlayer, tacticsStep, windupHolds, blowPool, LOCAL_TARGET, tokensOut } from '../src/ai/tactics.js';
 import { setTacticsClock } from '../src/ai/tacticsClock.js';
 import { setPref, getPref } from '../src/ui/uiPrefs.js';
 
@@ -77,11 +77,14 @@ test('classic AI still launches AoEs and changes to the charge frame on its dash
     ai.yaw = Math.PI;
     assert.equal(corpseTextureOf(f).record, 23);
     releaseTactics(ai);
-    ai._tac = null;
+    ai._tac.state = 'engage';
+    ai._tac.key = LOCAL_TARGET;
+    assert.equal(tokensOut(LOCAL_TARGET, 'melee'), 0);
     ai._dist = 2;
     ai.yaw = 0;
     noteLocalPlayer([0, 0, 2], [0, 0, -1]);
     tacticsStep(ai, 0, 2);
+    assert.equal(tokensOut(LOCAL_TARGET, 'melee'), 1);
     assert.ok(['sweep', 'slam', 'ring'].includes(ai._tac.blow.kind));
   } finally {
     releaseTactics(ai);
