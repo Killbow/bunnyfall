@@ -629,7 +629,7 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { POINT, filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
+import { POINT, filterWorldTexture, freshWorldTexture, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
 import { bleedTransparentTexels } from './alphaBleed.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
@@ -5548,13 +5548,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if ((i + 1) % TILE_LAYERS_A_STEP === 0 && i + 1 < layers.length) { yield; gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); }
     }
     if (this.tileArrays.has(archive)) { gl.deleteTexture(tex); return this.tileArrays.get(archive); }
-    // Minification uses mipmaps against distant grain; magnification is the world filter's, NEAREST under Point so
-    // near texels stay square.
+    // Minification uses mipmaps against distant grain; magnification and the wrap are the world filter's, NEAREST and a
+    // clamp under Point so near texels stay square.
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     this._setGroundSampler(groundSharpnessTier());
-    // Clamp, as DFU's terrain texture array wraps (TextureReader).
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (!this._retroMips) gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 0);
     this.tileArrays.set(archive, tex);
     this._tileDims.set(archive, [w, h, layers.length]);
@@ -5601,6 +5598,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const s = groundSamplerFor(tier, this._anisoMax);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));   // DFU's terrain array takes MainFilterMode
+    const wrap = groundWrap(gl);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, wrap);
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
     this.groundTier = tier;
     return s;
