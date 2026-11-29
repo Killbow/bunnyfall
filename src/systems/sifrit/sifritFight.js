@@ -2,7 +2,7 @@
 import { sifritFxSpawn, SIFRIT_PORTAL_MS } from './sifritFx.js';
 import { promoteStaffBoss } from '../../characters/eliteFoes.js';
 import {
-  SIFRIT_ID, SIFRIT_NAME, SIFRIT_HP, SIFRIT_SIZE_PCT, SIFRIT_MUMMY, SIFRIT_SUMMON_EVERY_S, SIFRIT_SUMMON_N, SIFRIT_SUMMONS_MAX, SIFRIT_SUMMON_RING,
+  SIFRIT_ID, SIFRIT_NAME, SIFRIT_HP, guardSifritHealth, SIFRIT_SIZE_PCT, SIFRIT_MUMMY, SIFRIT_SUMMON_EVERY_S, SIFRIT_SUMMON_N, SIFRIT_SUMMONS_MAX, SIFRIT_SUMMON_RING,
 } from './sifritLaw.js';
 
 /**
@@ -13,6 +13,7 @@ export function makeSifrit(entity, { own = true } = {}) {
   if (!entity) return false;
   promoteStaffBoss(entity, { own, sizePct: SIFRIT_SIZE_PCT, hp: own ? SIFRIT_HP : 0, name: SIFRIT_NAME });
   entity.sifrit = true;
+  if (own) guardSifritHealth(entity);   // her own copy: no write to her health takes more than the cap (a peer's puppet shows the owner's number)
   // Set after promoteStaffBoss, which floors boss size at 1.5, so she stands at player height.
   if (entity.staffBoss) entity.staffBoss.size = SIFRIT_SIZE_PCT / 100;
   return true;

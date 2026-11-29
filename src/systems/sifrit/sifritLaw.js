@@ -40,6 +40,30 @@ export const SIFRIT_HIT_CAP = 0.02;
  */
 export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth * SIFRIT_HIT_CAP))) : damage;
 
+/**
+ * THE CAP, IN HER HEALTH ITSELF. `sifritTitanDamage` caps a blow where the damage doors subtract it, but any path that writes her health
+ * some other way would skip that. So her own copy's `health` is a property whose every write may lower it by at most the cap: whatever
+ * the door, a blow takes no more than SIFRIT_HIT_CAP of her health. A rise, and a change of her maximum (`entity.sifritFree`), pass.
+ * @param {any} entity
+ */
+export function guardSifritHealth(entity) {
+  if (!entity || entity._sifritGuard) return;
+  let hp = Number(entity.health) || 0;
+  Object.defineProperty(entity, 'health', {
+    configurable: true, enumerable: true,
+    get: () => hp,
+    set: (/** @type {number} */ v) => {
+      const next = Number(v);
+      if (!Number.isFinite(next)) return;
+      if (next < hp && !entity.sifritFree) {
+        const cap = Math.max(1, Math.ceil((entity.maxHealth > 0 ? entity.maxHealth : hp) * SIFRIT_HIT_CAP));
+        hp = Math.max(next, hp - cap);
+      } else hp = next;
+    },
+  });
+  Object.defineProperty(entity, '_sifritGuard', { value: true, enumerable: false });
+}
+
 // A kill that is no blow, such as Disintegrate or a drained stat, does nothing to her.
 export const SIFRIT_IMMUNE_TEXT = "That won't work.";
 /** @param {any} entity @param {boolean} whole */
