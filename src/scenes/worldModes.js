@@ -50,7 +50,7 @@ import { drawableBlows } from '../ai/foeBlows.js';   // TACT4
 import { sifritFxWatch } from '../systems/sifrit/sifritFx.js';   // SIFRIT: her blows' pixel effects
 import { techniqueMarksNow } from '../combat/techniques.js';   // TECH1: the player's own marks on the ground, after the foes'
 import { tacticsNow } from '../ai/tactics.js';   // TACT4: the brain's clock
-import { startRestGroundedCheck, TELEPORT_FREEZE_S, motionBagOf, afloatMessageStep, CANNOT_FLOAT_HUD_SECONDS, CAPSULE_HEIGHT } from '../player/motor.js';   // S40: the rest gate's grounded input; A6: DaggerfallAction.Teleport's physics settle; WW2: the one motion bag; DW-D: the dungeon arm's afloat line
+import { startRestGroundedCheck, TELEPORT_FREEZE_S, motionBagOf, afloatMessageStep, CANNOT_FLOAT_HUD_SECONDS, CAPSULE_HEIGHT, registerRunSpeedMod, registerFootSpeedMod } from '../player/motor.js';   // S40: the rest gate's grounded input; A6: DaggerfallAction.Teleport's physics settle; WW2: the one motion bag; DW-D: the dungeon arm's afloat line
 import { signalAutomapReset } from '../ui/automapWindow.js';   // ROAD-C c2/S9: the M window inside a building
 import { createAutomapWindow, preloadAutomapArt, automapDoorReady } from '../ui/automapDoor.js';   // EM3: the skin fork
 import { automapDungeonKey, getDungeonAutomap } from '../maps/automap.js';   // ROAD-C c2/S9: Automap.cs:2362-2379's read of the dungeon dictionary
@@ -9757,7 +9757,9 @@ export function createWorldModes(host) {
   /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), enter: (r) => { pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
-  const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x) });
+  const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
+    push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
+    slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });
   async function enterSifritArena(r) {
     const hit = mode === 'exterior' && playerEntity.health > 0 ? sifritArenaHit(r, blocks) : null;
     return hit ? gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;

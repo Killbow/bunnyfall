@@ -5,13 +5,13 @@
 import { ARENA_CENTRE, ARENA_R } from './sifritArenaLaw.js';
 
 /** The share of a player's health a zone takes when it lands (the damage that counts, not a hit's own number). */
-export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.07, tendril: 0.3, donut: 0.3, line: 0.3, raid: 0.35, breeze: 0.25, twist: 0.25, spray: 0.25 });
+export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.07, tendril: 0.3, donut: 0.3, line: 0.3, raid: 0.35, breeze: 0.25, twist: 0.25, spray: 0.25, iron: 0.08 });
 const CARDINALS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 const rad = (/** @type {number} */ d) => (d * Math.PI) / 180;
 
 /**
  * @typedef {{ id: string, shape: 'circle'|'donut'|'cone'|'line'|'arena', at: number[], yaw?: number, r?: number, rIn?: number, rOut?: number, halfArc?: number, len?: number, halfW?: number,
- *   safe?: number[][], show: number, land: number, dmg: number, hidden?: boolean, color?: number[], fx?: string, magic?: boolean }} Zone
+ *   safe?: number[][], show: number, land: number, dmg: number, hidden?: boolean, color?: number[], fx?: string, magic?: boolean, knock?: number }} Zone
  * @typedef {{ zones: Zone[], says: { at: number, text: string }[], cues: { at: number, kind: string, at2: number[], yaw?: number }[], dur: number }} Mechanic
  * @typedef {{ boss: number[], me: number[], others: number[][], rng: () => number, hurt: boolean }} Scene
  */
@@ -121,6 +121,35 @@ export function mSpray(s) {
 }
 
 /** The order she plays them in, then round again; a hurt Sifrit plays them faster. */
-export const SIFRIT_ORDER = Object.freeze([mVoid, mTendrils, mRaid, mVoid, mBreeze, mTwist, mSpray]);
+/**
+ * Teasing Tangles: every player is stunned and dragged to one of four circles at the room's quarters and tethered there; tangled, they move
+ * slowly, and stepping out of the circle drags them back to its middle and burns them. The director plays the tangle itself (`tangle`).
+ * @param {Scene} s @returns {Mechanic & { tangle: { cones: number[][], r: number, stunS: number, holdS: number, showAt: number } }}
+ */
+export function mTangles(s) {
+  const k = speed(s), cones = [0, 1, 2, 3].map((q) => at(q, ARENA_R * 0.62)), holdS = 9 * k, showAt = 1.4 * k, stunS = 1.3;
+  return {
+    dur: showAt + stunS + holdS + 0.6, says: [{ at: 0, text: 'Teasing Tangles! Four circles rise.' }], cues: [{ at: 0, kind: 'void', at2: s.boss }],
+    tangle: { cones, r: 5.5, stunS, holdS, showAt },
+    zones: cones.map((c, i) => ({ id: `tcone${i}`, shape: /** @type {'circle'} */ ('circle'), at: c, r: 5.5, show: 0.4 * k, land: showAt + stunS + holdS, dmg: 0, color: [0.35, 0.75, 0.95] })),
+  };
+}
+
+/**
+ * Twisted Iron: a point-blank blast that knocks back anyone standing about her, and a raidwide of magic over the whole room.
+ * @param {Scene} s @returns {Mechanic}
+ */
+export function mIron(s) {
+  const k = speed(s), c = [s.boss[0], s.boss[2]];
+  return {
+    dur: 3.6 * k, says: [{ at: 0, text: 'Twisted Iron! Stand away from her.' }], cues: [{ at: 0, kind: 'void', at2: s.boss }],
+    zones: [
+      { id: 'iron', shape: 'circle', at: c, r: 9, show: 0, land: 3 * k, dmg: ZONE_DAMAGE.iron, magic: true, knock: 18 },
+      { id: 'ironwide', shape: 'arena', at: [ARENA_CENTRE[0], ARENA_CENTRE[2]], show: 0, land: 3 * k, dmg: ZONE_DAMAGE.raidwide, hidden: true, magic: true },
+    ],
+  };
+}
+
+export const SIFRIT_ORDER = Object.freeze([mVoid, mTendrils, mRaid, mVoid, mTangles, mBreeze, mTwist, mSpray]);
 export const SIFRIT_GAP_S = 2.4;
 export const scriptStep = (/** @type {number} */ i) => SIFRIT_ORDER[((i % SIFRIT_ORDER.length) + SIFRIT_ORDER.length) % SIFRIT_ORDER.length];

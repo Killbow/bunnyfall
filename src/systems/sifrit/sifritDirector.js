@@ -8,7 +8,7 @@ import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID } from './sifritLaw.js';
 import { ARENA_R } from './sifritArenaLaw.js';
-import { inZone, scriptStep, SIFRIT_GAP_S } from './sifritScript.js';
+import { inZone, scriptStep, mIron, SIFRIT_GAP_S } from './sifritScript.js';
 
 const RED = Object.freeze([0.66, 0.22, 0.98]);
 
@@ -35,6 +35,8 @@ const BEAM_M = 23.8;   // metres one arcane beam runs at scale 1 (238 px of its 
 export function zoneTell(z, y, boss) {
   const P = (/** @type {number} */ x, /** @type {number} */ q) => [x, y, q];
   if (z.id === 'void') return [['circle', boss, { scale: 1.7 }], ['charge', boss, { scale: 1.5 }]];
+  if (z.id === 'iron') return [['circle', boss, { scale: 1.6 }], ['charge', boss, { scale: 1.8 }]];
+  if (z.id.startsWith('tcone')) return [['rune', P(z.at[0], z.at[1]), { scale: z.r / 5 }]];
   if (z.id === 'tendril' || z.id.startsWith('spray')) return [['rune', P(z.at[0], z.at[1]), { scale: z.r / 5 }]];
   if (z.id === 'donut') return [['circle', boss, { scale: 2.6 }]];
   if (z.id === 'line') return [['charge', P(z.at[0], z.at[1]), { scale: 1.2 }]];
@@ -56,7 +58,8 @@ export function zoneFx(z, y) {
   const ring = (/** @type {number[]} */ c, /** @type {number} */ r, /** @type {number} */ n, /** @type {string} */ kind, /** @type {number} */ scale, /** @type {number} */ phase = 0) => {
     for (let k = 0; k < n; k++) { const a = phase + (k * Math.PI * 2) / n; out.push([kind, P(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r), { scale, delay: 0.03 * (k % 4) }]); }
   };
-  if (z.id === 'void') { out.push(['burst', P(z.at[0], z.at[1]), { scale: 0.8 }]); ring(z.at, 12, 6, 'burst', 0.6); ring(z.at, 21, 8, 'star', 0.35, 0.3); }
+  if (z.id === 'iron') { out.push(['star', P(z.at[0], z.at[1]), { scale: 1.3 }]); ring(z.at, 4.5, 6, 'burst', 0.45); ring(z.at, 8, 8, 'burst', 0.5, 0.4); }
+  else if (z.id === 'void') { out.push(['burst', P(z.at[0], z.at[1]), { scale: 0.8 }]); ring(z.at, 12, 6, 'burst', 0.6); ring(z.at, 21, 8, 'star', 0.35, 0.3); }
   else if (z.id === 'raid') {
     const w = z.safe ? [(z.safe[0][0] + z.safe[1][0]) / 2, (z.safe[0][1] + z.safe[1][1]) / 2] : z.at;
     const base = Math.atan2(z.at[0] - w[0], z.at[1] - w[1]);
@@ -72,7 +75,7 @@ export function zoneFx(z, y) {
 }
 
 /**
- * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
+ * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
  */
 export function createSifritDirector(deps) {
   const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random;
@@ -80,9 +83,34 @@ export function createSifritDirector(deps) {
   let live = [];
   /** @type {{ at: number, fn: () => void }[]} */
   let later = [];
-  let step = 0, nextAt = /** @type {number | null} */ (null);
+  let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0;
+  /** The tangle in play: where its circles are, when it stuns and releases, which circle holds me. @type {any} */
+  let tg = null;
 
-  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; };
+  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; if (tg) deps.slow?.(1); tg = null; };
+
+  /** Teasing Tangles, every frame: stun and drag me to my circle, hold me there slowly, burn and drag me back if I leave it. @param {number} t @param {number} dt @param {number[]} me */
+  function tangle(t, dt, me) {
+    if (!tg) return;
+    if (t < tg.start) return;
+    if (!tg.mine) {
+      tg.mine = [...tg.cones].sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[2]))[0];
+      deps.say('Teasing Tangles drags you in!');
+    }
+    const [mx, mz] = tg.mine, dx = mx - me[0], dz = mz - me[2], d = Math.hypot(dx, dz) || 1;
+    if (t < tg.start + tg.stunS) {   // stunned, and dragged
+      deps.freeze?.(0.25);
+      if (d > 1.5) deps.drag?.((dx / d) * Math.min(d, 15 * dt), (dz / d) * Math.min(d, 15 * dt));
+      return;
+    }
+    if (t >= tg.end) { deps.slow?.(1); deps.say('The tangles release you.'); tg = null; return; }
+    if (!tg.slowed) { tg.slowed = true; deps.slow?.(0.45); }
+    if (d > tg.r) {   // out of the circle: dragged back, and burned
+      deps.drag?.((dx / d) * Math.min(d, 9 * dt), (dz / d) * Math.min(d, 9 * dt));
+      if (t >= tg.nextDot) { tg.nextDot = t + 0.7; deps.hurt(0.04, true); }
+    }
+    if (t >= tg.nextFx) { tg.nextFx = t + 1; const yaw = Math.atan2(me[0] - mx, me[2] - mz); sifritFxSpawn('beam', [mx, me[1], mz], { scale: Math.max(0.1, Math.min(d, 40) / BEAM_M), yaw }); }
+  }
   const cue = (/** @type {any} */ c, /** @type {number} */ y, /** @type {number} */ t) => {
     const P = (/** @type {number} */ x, /** @type {number} */ q) => [x, y, q];
     if (c.kind === 'ring') for (const dt of [0, 0.9]) later.push({ at: t + dt, fn: () => { for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; sifritFxSpawn('hands', P(c.at2[0] + Math.cos(a) * 4.5, c.at2[1] + Math.sin(a) * 4.5), { scale: 0.3 }); } } });
@@ -101,8 +129,13 @@ export function createSifritDirector(deps) {
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
       const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
       if (nextAt == null) nextAt = t + 2;
+      const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+      tangle(t, dt, me);
       if (t >= nextAt) {
-        const m = scriptStep(step++)({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt });
+        const gate = !ironDone && (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.35;
+        if (gate) ironDone = true;
+        const m = (gate ? mIron : scriptStep(step++))({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt });
+        if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: t + g.showAt, end: t + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
         for (const z of m.zones) live.push({ z, show: t + z.show, land: t + z.land, y, shown: false, done: false });
         for (const s of m.says) later.push({ at: t + s.at, fn: () => deps.say(s.text) });
         for (const c of m.cues) cue(c, y, t + c.at);
@@ -112,7 +145,9 @@ export function createSifritDirector(deps) {
         if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }
         if (!l.done && t >= l.land) {
           l.done = true;
-          if (l.z.dmg > 0 && inZone(l.z, me[0], me[2])) deps.hurt(l.z.dmg, !!l.z.magic);
+          const inside = inZone(l.z, me[0], me[2]);
+          if (l.z.dmg > 0 && inside) deps.hurt(l.z.dmg, !!l.z.magic);
+          if (l.z.knock && inside) { const ax = me[0] - l.z.at[0], az = me[2] - l.z.at[1], al = Math.hypot(ax, az) || 1; deps.push?.((ax / al) * l.z.knock, (az / al) * l.z.knock); }
           if (l.z.dmg > 0) for (const [kind, at, o] of zoneFx(l.z, l.y)) sifritFxSpawn(/** @type {any} */ (kind), at, o);
         }
       }
