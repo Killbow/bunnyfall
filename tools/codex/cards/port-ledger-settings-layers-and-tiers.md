@@ -42,7 +42,7 @@ tags:
 
 ## Resolution Layers and Getter Semantics
 
-- **Baked and port defaults (`scripts/bakeSettings.mjs`, `src/platform/settingsDefaults.js`):** Running `node scripts/bakeSettings.mjs` bakes `SETTINGS_DEFAULTS` from `vendor/dfu-settings/defaults.ini.txt` with no import side effects. `defaultOf(section, key)` reads `PORT_DEFAULTS` first (`Enhancements.PlayerTorchFromItems = 'True'`, `Controls.WeaponSwingMode = '2'`, `Controls.AllowMagicRepairs = 'True'`, and `Controls.InstantRepairs = 'True'`), then the baked table.
+- **Baked and port defaults (`scripts/bakeSettings.mjs`, `src/platform/settingsDefaults.js`):** Running `node scripts/bakeSettings.mjs` bakes `SETTINGS_DEFAULTS` from `vendor/dfu-settings/defaults.ini.txt` with no import side effects. `defaultOf(section, key)` reads `PORT_DEFAULTS` first (`Enhancements.PlayerTorchFromItems = 'True'`, `Controls.WeaponSwingMode = '2'`, `Controls.AllowMagicRepairs = 'True'`, `Controls.InstantRepairs = 'True'`, and `GUI.VideoFilterMode = '0'`), then the baked table.
 - **Online overrides and typed getters (`src/platform/onlineLane.js`, `src/platform/settings.js`):** On online pages, `onlineForcedSetting` checks `ONLINE_FORCED_SETTINGS` first, forcing `Controls.AllowMagicRepairs = 'True'`. Typed getters preserve upstream failure modes: unparseable booleans return `False`, while unparseable integers or floats return `MIN` rather than the default.
 
 ## Tiers and Settings Taxonomy

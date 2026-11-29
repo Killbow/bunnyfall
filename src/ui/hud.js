@@ -58,6 +58,7 @@ import { frameMark } from '../platform/frameClock.js';   // DISC22-C: the classi
 import { classicLootFrame } from './classicLootFrame.js';   // DISC22-C: a leaf - hud.js must not reach the item graph
 import { drawLootPanel } from './classicLootPanel.js';   // DISC22-C: quick loot's classic face
 import { packImgTexture } from './packArt.js';   // OVH2: the worn UI pack's picture
+import { guiFilterOptions } from '../render/worldTextureFilter.js';
 import { ToolTip } from './toolTip.js';
 import { PARTY_GREEN } from '../net/social.js';   // COMPASS-PARTY: the one green a party is drawn in
 import { nodeMarkRgb } from './nodeMarks.js';   // NODE-MARKS: a profession's nodes in its own colour
@@ -218,17 +219,18 @@ export async function loadHud({ fetchBytes, ImgFile, palette, renderer }) {
   // draws none.
   preloadSpellIcons({ fetchBytes, palette, renderer })
     .catch((e) => console.warn('[hud] spell icon sheets unavailable:', e?.message ?? e));
-  const load = async (name) => {
+  const load = async (name, opts = {}) => {
     const img = new ImgFile();
     img.load(await fetchBytes(name), name, palette);
     const bmp = img.getDFBitmap();
     const packed = await packImgTexture(renderer, name);   // OVH2: the worn UI pack's bars and compass, at the classic size (nativePanel.loadImg's law)
-    return { tex: packed ?? renderer.uploadTexture('img', name, bitmapToColor32(bmp, palette)), w: bmp.width, h: bmp.height };
+    return { tex: packed ?? renderer.uploadTexture('img', name, bitmapToColor32(bmp, palette), opts), w: bmp.width, h: bmp.height };
   };
   try {
     const [health, fatigue, magicka, compass, compassBox] = await Promise.all([
       load('MAIN03I0.IMG'), load('MAIN04I0.IMG'), load('MAIN05I0.IMG'),
-      load('COMPASS.IMG'), load('COMPBOX.IMG'),
+      // DFU's HUDCompass samples its two pictures with GUI/GUIFilterMode; the bars stay Point.
+      load('COMPASS.IMG', guiFilterOptions('GUI', 'GUIFilterMode')), load('COMPBOX.IMG', guiFilterOptions('GUI', 'GUIFilterMode')),
     ]);
     // P12: the breath bar is SOLID color (VerticalProgress), no art -
     // two generated 1x1 textures.

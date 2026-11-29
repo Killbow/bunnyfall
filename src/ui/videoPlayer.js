@@ -44,6 +44,7 @@
 //     are inert until a file has opened.
 
 import { getFloat } from '../platform/settings.js';   // SETT: DaggerfallVideo reads SoundVolume per clip
+import { guiFilterOptions } from '../render/worldTextureFilter.js';
 import { UP_Y } from '../world/mat4.js';   // EV2: the shared billboard up axis
 import { VidFile, VID_BLOCK_TYPES } from '../formats/vidFile.js';
 import { NATIVE_W, NATIVE_H, drawImg, nativeMetrics } from './nativePanel.js';
@@ -224,7 +225,7 @@ export class VideoPlayer {
       width: this.vidFile.frameWidth,
       height: this.vidFile.frameHeight,
       colors: new Uint32Array(fb.buffer, fb.byteOffset, fb.length / 4),
-    });
+    }, guiFilterOptions('GUI', 'VideoFilterMode'));   // DFU's DaggerfallVideo samples a frame with GUI/VideoFilterMode
     return this._tex;
   }
 

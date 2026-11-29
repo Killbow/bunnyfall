@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-29
+
+- Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.
+- Fixed: The Video Texture Filter now changes videos, the Menu Texture Filter the compass of the Classic interface, and Detail Level how sharp far textures look under Bilinear and Trilinear. These settings and the World Texture Filter now show with the other settings instead of under "Saved for later".
+
 ## 2026-11-27
 
 - Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
