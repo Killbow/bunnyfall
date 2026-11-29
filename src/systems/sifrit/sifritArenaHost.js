@@ -3,7 +3,7 @@
 // other side (world/sifritArena/). Walk into the rift and the world host takes you through; the arena has one way out,
 // the same rift, which also carries everyone home a while after she falls. Her fight is the elite dungeon's
 // (systems/eliteDungeons/edFight.js); this module only stages it.
-import { sifritFxSpawn } from './sifritFx.js';
+import { sifritCrackOpen, sifritCrackClose, sifritCrackOpenness } from './sifritFx.js';
 import { isSifritArena } from '../../world/sifritArena/sifritArenaLocation.js';
 import { buildSifritArenaModel, sifritArenaPictures, SIFRIT_ARENA_ART, SIFRIT_ARENA_FLOOR_RECORD, SIFRIT_ARENA_WALL_RECORD } from '../../world/sifritArena/sifritArenaModel.js';
 import { identity } from '../../world/mat4.js';
@@ -27,46 +27,46 @@ export function sifritArenaExitDoor() {
 }
 
 /**
- * @param {{ renderer: any, say: (text: string) => void, enter: (r: { entry: any }) => void, leave: () => void, now?: () => number }} deps
+ * @param {{ renderer: any, say: (text: string) => void, enter: (r: { entry: any, site?: any }) => void, leave: () => void, loc?: () => any, feet?: () => number[] | null, now?: () => number }} deps
  */
-export function createSifritArenaHost({ renderer, say, enter, leave, now = () => performance.now() }) {
-  /** @type {{ at: number[], entry: any, loc: any, t0: number, nextFx: number, going: boolean } | null} */
+export function createSifritArenaHost({ renderer, say, enter, leave, loc = () => null, feet = () => null, now = () => performance.now() }) {
+  /** @type {{ at: number[], entry: any, site: any, loc: any, t0: number, crack: any, going: boolean } | null} */
   let portal = null;
-  /** @type {{ ctx: any, mesh: any, nextFx: number, wonAt: number } | null} */
+  /** @type {{ ctx: any, mesh: any, crack: any, wonAt: number } | null} */
   let arena = null;
+  /** @type {any} */
+  let timer = null;
+  const closePortal = () => { if (portal?.crack) sifritCrackClose(portal.crack); portal = null; };
 
-  return {
+  /** @type {any} */
+  const api = {
     /** Open the rift a few strides ahead of `feet`, facing `yaw`, in the hall `loc` (once; a second ask while it stands does nothing). */
-    open(/** @type {any} */ loc, /** @type {any} */ entry, /** @type {number[]} */ feet, /** @type {number} */ yaw) {
-      if (portal && portal.loc === loc) return false;
-      const at = [feet[0] + Math.sin(yaw) * PORTAL_AHEAD_M, feet[1], feet[2] + Math.cos(yaw) * PORTAL_AHEAD_M];
-      portal = { at, entry: { ...entry }, loc, t0: now(), nextFx: 0, going: false };
+    open(/** @type {any} */ where, /** @type {any} */ entry, /** @type {number[]} */ at0, /** @type {number} */ yaw, /** @type {any} */ site = null) {
+      if (portal && portal.loc === where) return false;
+      const at = [at0[0] + Math.sin(yaw) * PORTAL_AHEAD_M, at0[1], at0[2] + Math.cos(yaw) * PORTAL_AHEAD_M];
+      portal = { at, entry: { ...entry }, site, loc: where, t0: now(), crack: sifritCrackOpen(at, yaw), going: false };
       say(word(SIFRIT_ARENA_TEXT.opens));
+      timer ??= setInterval(() => api.frame(loc(), feet()), 100);   // a crack in the open world has no dungeon frame to ride
       return true;
     },
     /** Every frame: keep the rift drawn, take whoever steps into it through, close it when it has stood long enough or its hall is gone. */
-    frame(/** @type {any} */ loc, /** @type {number[] | null} */ feet) {
+    frame(/** @type {any} */ where, /** @type {number[] | null} */ at) {
       const t0 = now();
       if (portal) {
-        if (portal.loc !== loc) portal = null;
-        else if (t0 - portal.t0 > PORTAL_OPEN_MS) { portal = null; say(word(SIFRIT_ARENA_TEXT.closed)); }
-        else {
-          if (t0 >= portal.nextFx) { portal.nextFx = t0 + PORTAL_LOOP_MS; sifritFxSpawn('portal', portal.at, { scale: 0.75 }); }
-          if (!portal.going && feet && t0 - portal.t0 > PORTAL_ARM_MS && Math.hypot(feet[0] - portal.at[0], feet[2] - portal.at[2]) <= PORTAL_REACH_M) {
-            portal.going = true;
-            enter({ entry: portal.entry });
-          }
+        if (portal.loc !== where) closePortal();
+        else if (t0 - portal.t0 > PORTAL_OPEN_MS) { closePortal(); say(word(SIFRIT_ARENA_TEXT.closed)); }
+        else if (!portal.going && at && sifritCrackOpenness(portal.crack) >= 0.9 && Math.hypot(at[0] - portal.at[0], at[2] - portal.at[2]) <= PORTAL_REACH_M) {
+          portal.going = true;
+          enter({ entry: portal.entry, site: portal.site });
         }
       }
-      if (arena && isSifritArena(loc)) {
-        if (t0 >= arena.nextFx) { arena.nextFx = t0 + PORTAL_LOOP_MS; sifritFxSpawn('portal', [...ARENA_EXIT_AT], { scale: 0.75 }); }
-        if (arena.wonAt && t0 >= arena.wonAt) { arena.wonAt = 0; leave(); }
-      }
+      if (!portal && timer) { clearInterval(timer); timer = null; }
+      if (arena && isSifritArena(where) && arena.wonAt && t0 >= arena.wonAt) { arena.wonAt = 0; leave(); }
     },
     /** Stand the arena into a built context, before the start marker is read. */
     stand(/** @type {any} */ ctx, /** @type {any} */ loc) {
       if (!ctx || !isSifritArena(loc)) return;
-      portal = null;
+      closePortal();
       const model = buildSifritArenaModel(), pics = sifritArenaPictures();
       let mesh = null;
       try {
@@ -80,9 +80,10 @@ export function createSifritArenaHost({ renderer, say, enter, leave, now = () =>
       try { ctx.collider?.addMesh?.(BUCKET, model.tris, seq, identity()); } catch (e) { console.warn('[sifrit arena] its collider', /** @type {any} */ (e)?.message ?? e); }
       ctx.exitDoors?.push(sifritArenaExitDoor());
       ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: word(SIFRIT_ARENA_TEXT.wayOut) } : null));
-      arena = { ctx, mesh, nextFx: 0, wonAt: 0 };
+      arena = { ctx, mesh, crack: sifritCrackOpen([...ARENA_EXIT_AT], Math.PI, { h: 4.2 }), wonAt: 0 };   // the rift home: a crack at the south rim, facing the floor
       ctx.addTeardown?.(() => {
         if (arena?.ctx !== ctx) return;
+        sifritCrackClose(arena.crack);
         try { if (arena.mesh) renderer?.destroyMesh?.(arena.mesh); } catch { }
         arena = null;
       });
@@ -99,4 +100,5 @@ export function createSifritArenaHost({ renderer, say, enter, leave, now = () =>
     centre: () => [...ARENA_SIFRIT_AT],
     portal: () => (portal ? { at: [...portal.at] } : null),
   };
+  return api;
 }

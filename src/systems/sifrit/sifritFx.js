@@ -38,6 +38,36 @@ const live = [];
 const planned = new WeakSet();
 const clock = () => performance.now() / 1000;
 
+/**
+ * RIFTS IN THE AIR: a crack that opens in reality, drawn by the sprite pass (render/spriteFxPass.js, a jagged slit with a swirling void).
+ * The portal to her court is one; it opens over CRACK_OPEN_S, and closes over CRACK_CLOSE_S when told to.
+ * @type {{ at: number[], yaw: number, t0: number, closeAt: number | null, w: number, h: number }[]}
+ */
+const cracks = [];
+export const CRACK_OPEN_S = 2.5, CRACK_CLOSE_S = 1.2;
+/** @param {number[]} at @param {number} yaw the way the crack faces @param {{ w?: number, h?: number }} [o] */
+export function sifritCrackOpen(at, yaw, { w = 4, h = 5 } = {}) {
+  const c = { at: [at[0], at[1], at[2]], yaw, t0: clock(), closeAt: /** @type {number | null} */ (null), w, h };
+  cracks.push(c);
+  return c;
+}
+export const sifritCrackClose = (/** @type {{ closeAt: number | null }} */ c) => { if (c && c.closeAt == null) c.closeAt = clock(); };
+/** How open a crack is, 0 to 1. @param {{ t0: number, closeAt: number | null }} c */
+export function sifritCrackOpenness(c) {
+  const now = clock();
+  const up = Math.min(1, Math.max(0, (now - c.t0) / CRACK_OPEN_S));
+  return c.closeAt == null ? up : Math.max(0, Math.min(up, 1 - (now - c.closeAt) / CRACK_CLOSE_S));
+}
+function crackDraws() {
+  const out = [];
+  for (let i = cracks.length - 1; i >= 0; i--) {
+    const c = cracks[i], open = sifritCrackOpenness(c);
+    if (c.closeAt != null && open <= 0) { cracks.splice(i, 1); continue; }
+    out.push({ at: c.at, yaw: c.yaw, open, t: clock() - c.t0, w: c.w, h: c.h });
+  }
+  return out;
+}
+
 /** Play `kind` at the world point `at`, after `delay` seconds. @param {keyof typeof SIFRIT_FX} kind @param {number[]} at @param {{ delay?: number, scale?: number, flip?: boolean, yaw?: number }} [o] */
 export function sifritFxSpawn(kind, at, { delay = 0, scale = 1, flip = false, yaw = undefined } = {}) {
   if (!SIFRIT_FX[kind] || live.length >= MAX_LIVE) return;
@@ -120,7 +150,8 @@ export function sifritFxWatch(blows, renderer) {
     if (t > b.land + 0.5) continue;
     for (const p of sifritFxPlan(b) ?? []) sifritFxSpawn(p.kind, p.at, { delay: p.delay, scale: p.scale, flip: p.flip });
   }
-  if (live.length) {
+  const rifts = crackDraws();
+  if (live.length || rifts.length) {
     const now = clock(), out = [];
     for (let i = live.length - 1; i >= 0; i--) {
       const e = live[i], d = SIFRIT_FX[/** @type {keyof typeof SIFRIT_FX} */ (e.kind)], age = now - e.t0;
@@ -128,7 +159,7 @@ export function sifritFxWatch(blows, renderer) {
       if (age < 0) continue;
       out.push({ url: sifritFxUrl(d.file), cell: d.cell, cols: d.cols, rows: Math.ceil(d.frames / d.cols), frame: Math.min(d.frames - 1, Math.floor(age * d.fps)), pivot: d.pivot, m: d.m * e.scale, at: e.at, flip: e.flip, yaw: e.yaw });
     }
-    if (out.length) renderer?.drawSpriteFx?.(out);
+    if (out.length || rifts.length) renderer?.drawSpriteFx?.(out, rifts);
   }
   return blows;
 }

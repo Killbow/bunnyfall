@@ -5067,12 +5067,13 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (!params.has('load') && !(params.has('classicload') && peekPendingClassicSave())) setLoadingPlace(startLoc?.name || locationName);
 
   if (shotMode || params.has('sifritlab')) {   // SIFRIT-ARENA: the probe, and the lab's way straight into her court (?world&sifritlab)
-    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
+    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : what === 'crack' ? modes?.sifritCrackOpen?.({ key: '1:1', name: 'Test Hall', px: 100, py: 100 }, egSiteNow()) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
   }
   if (params.has('sifritlab')) {
     let _labStood = false, _labEntered = false;
     const _labIv = setInterval(() => {
       if (!playerSpawned || playerEntity.health <= 0) return;
+      if (_mode() === 'exterior' && params.has('sifritcrack')) { if (!_labEntered) { _labEntered = true; void window.__sifritArena('crack'); } return; }   // the crack, in front of the hold, for walking into
       if (_mode() === 'exterior') { if (!_labEntered) { _labEntered = true; void window.__sifritArena(); setTimeout(() => { _labEntered = false; }, 15000); } return; }
       if (_mode() === 'dungeon' && modes?.sifritArenaHere?.() && !_labStood && _dungeonPool()) { _labStood = true; setTimeout(() => window.__sifritArena('stand'), 1500); clearInterval(_labIv); }
     }, 1500);

@@ -9756,7 +9756,7 @@ export function createWorldModes(host) {
   const ketchDeck = createKetchDeckHost({ renderer, host, wm: _madeView });
   /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
   let pendingSifritArena = null;
-  const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), enter: (r) => { pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
+  const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
     peers: () => (host.peers?.() ?? []).map((p) => p.feet),
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
@@ -11168,7 +11168,7 @@ export function createWorldModes(host) {
     const camRight = new Float32Array([Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)]);
 
     if (mode === 'dungeon') {
-      if (pendingSifritArena) { const r = pendingSifritArena; pendingSifritArena = null; if (aliveUnder() && !isSifritArena(dungeonLoc)) { const l = dungeonLoc; exitDungeonNow(); setTimeout(() => { void enterSifritArena({ ...r, site: { regionIndex: l?.regionIndex, regionName: l?.regionName, climate: l?.climate } }); }, 0); return true; } }   // SIFRIT-ARENA: out of the hall, then through the rift
+      if (pendingSifritArena) { const r = pendingSifritArena; pendingSifritArena = null; if (aliveUnder() && !isSifritArena(dungeonLoc)) { const l = dungeonLoc; exitDungeonNow(); setTimeout(() => { void enterSifritArena({ ...r, site: r.site ?? { regionIndex: l?.regionIndex, regionName: l?.regionName, climate: l?.climate } }); }, 0); return true; } }   // SIFRIT-ARENA: out of the hall, then through the rift
       if (pendingDungeonExit) { pendingDungeonExit = false; if (aliveUnder()) { exitDungeonNow(); return true; } } else if (standFromVoid(dungeonCtx.voidRescue(), player)) dungeonCtx.hudSay(dungeonVoidText());   // F-A5: outside any overlay dispatch; AUDIT WB B2: a death taken since is the death's to resolve (the court's casts out before its gate) - never a dead player walked out; FIELD BUGS 2026-10-19f VOID-DUNGEON: VOID-ENTRY's failsafe underground - a body below everything the dungeon stands on stands again where the dungeon places one (dungeonContext.js voidRescue), and is told
       if (pendingDungeonWagonOpen) { pendingDungeonWagonOpen = false; dungeonCtx.openInventoryWithWagon(); }   // DISC21-B: the box is off the slot now
       if (!overlayHeld) dungeonCtx.actions.update(dt, player);   // dungeon.js:"if (!overlayHeld) ctx.actions.update"'s `if (!held)` - a paused game advances no movers; MOVER-BODY: and the movers carry the body they meet, or hold (world/actionSystem.js _standMover)
@@ -13590,6 +13590,7 @@ export function createWorldModes(host) {
     enterKetch,   // KETCH: up the anchor-lift onto a crew's ship (the world's client rides it)
     enterMine,   // BUNNYFALL (2026-11-25, caverns): into a mine from its mouth
     sifritPortalOpen: (entry) => (mode === 'dungeon' && dungeonLoc && !isSifritArena(dungeonLoc) ? sifritArenaHost.open(dungeonLoc, entry, player.pos, cam.yaw) : false),   // SIFRIT-ARENA: the rift in the hall, once its defenders are down
+    sifritCrackOpen: (entry, site) => (mode === 'exterior' ? sifritArenaHost.open(null, entry, player.pos, cam.yaw, site) : false),   // SIFRIT-ARENA: a crack in the open world (the lab's test, in front of Privateer's Hold)
     sifritArenaHere: () => mode === 'dungeon' && isSifritArena(dungeonLoc), sifritArenaWon: () => sifritArenaHost.won(),   // SIFRIT-ARENA: her court stood in, and her fall
     sifritArenaCentre: () => sifritArenaHost.centre(), enterSifritArena,
     mineHere: () => (mode === 'dungeon' && isMine(dungeonLoc) ? mineHost.here() : null),   // BUNNYFALL (2026-11-25, caverns): the mine stood in

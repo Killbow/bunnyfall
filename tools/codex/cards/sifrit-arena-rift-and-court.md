@@ -18,7 +18,7 @@ tables: []
 related:
   - elite-dungeon-summon-and-cleanse
 invariants:
-  - "When an elite hall's defenders are down (`r.met`), `edFight` calls `deps.portal` instead of standing Sifrit, and `sifritArenaHost.open` lays a rift `PORTAL_AHEAD_M = 5` m ahead, armed after `PORTAL_ARM_MS`, open `PORTAL_OPEN_MS`."
+  - "When an elite hall's defenders are down (`r.met`), `edFight` calls `deps.portal` instead of standing Sifrit, and `sifritArenaHost.open` opens a crack in reality (`sifritCrackOpen`, drawn by `spriteFxPass.js`) `PORTAL_AHEAD_M = 5` m ahead, armed after `PORTAL_ARM_MS`, open `PORTAL_OPEN_MS`."
   - "Walking into the rift sets `pendingSifritArena` in `worldModes.js`: the next dungeon frame exits the hall, then `enterSifritArena` builds a made level (`SIFRIT_ARENA_LOCATION_ID = 0x7ffff600`, salt `11`), a flat disc of `ARENA_R = 25` m and a wall."
   - "The court's location copies the hall's `eliteDungeon` record, so `isEliteDungeon`, the summon, the kill tally and the cleanse claim all treat it as that hall; `begin` sets `met` at once and she is stood at `ARENA_SIFRIT_AT`."
   - "Her blows are `sifritScript.js` mechanics (Void, Tendrils, Raid, Breeze, Twist, Spray) played by `sifritDirector.js` in the court; she no longer throws foe blows, and `SIFRIT_HIT_CAP = 0.02` caps any hit on her."

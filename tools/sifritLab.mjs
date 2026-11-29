@@ -18,7 +18,8 @@ if (!args.includes('--skip-build')) {
   const r = spawnSync(npx, ['vite', 'build'], { cwd: root, env, stdio: 'inherit', shell: process.platform === 'win32' });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
-const url = `http://localhost:${port}/play/?world&play&test=combat-preview&testrace=Nord&testpower=max&sifritlab&nointro`;
+const crack = args.includes('--crack');   // open the crack in front of Privateer's Hold and walk in, instead of starting in her court
+const url = `http://localhost:${port}/play/?world&play&test=combat-preview&testrace=Nord&testpower=max&sifritlab${crack ? '&sifritcrack' : ''}&nointro`;
 console.log(`serving dist/ on ${url}`);
 const srv = spawn(npx, ['vite', 'preview', '--port', port, '--strictPort'], { cwd: root, env, stdio: 'inherit', shell: process.platform === 'win32' });
 setTimeout(() => { const open = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; try { spawn(open[0], open[1], { detached: true, stdio: 'ignore' }).unref(); } catch { } }, 3000);

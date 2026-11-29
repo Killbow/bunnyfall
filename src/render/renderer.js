@@ -3339,11 +3339,11 @@ void main() {
   }
 
   // Lifted over this frame's snow, which writes depth and would hide the telegraphs.
-  drawSpriteFx(list) {
-    if (!list?.length || !this._proj || !this._view) return 0;
+  drawSpriteFx(list, cracks = null) {
+    if (!(list?.length || cracks?.length) || !this._proj || !this._view) return 0;
     if (!this._spriteFx) { this._loadSpriteFx(); return 0; }
     this._close2D();
-    const n = this._spriteFx.draw(list, this._proj, this._view, { camPos: this._camPos });
+    const n = this._spriteFx.draw(list ?? [], this._proj, this._view, { camPos: this._camPos }, cracks);
     this.markForeignPass();
     return n;
   }
