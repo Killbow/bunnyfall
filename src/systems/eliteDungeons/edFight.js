@@ -1,16 +1,13 @@
 // @ts-check
 import { eliteDungeonSummon, eliteDungeonClear } from '../../net/accountClient.js';
 import {
-  edKillsNeeded, ED_FOE_RING, ED_SIFRIT_RING_EVERY_S, ED_SIFRIT_RING_WINDUP_S, ED_SIFRIT_SUMMON_EVERY_S, ED_SIFRIT_SUMMON_N,
-  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING, ED_SIFRIT_SUMMON_DAMAGE_X,
+  edKillsNeeded, ED_SIFRIT_SUMMON_EVERY_S, ED_SIFRIT_SUMMON_N,
+  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING, ED_SIFRIT_SUMMON_DAMAGE_X, ED_SIFRIT_HELPERS,
 } from '../../net/eliteDungeonLaw.js';
 import { SIFRIT_ID } from '../sifrit/sifritLaw.js';
 import { sifritBarOf } from '../sifrit/sifritFight.js';
 import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
-import { WILD_HALL_FOES } from '../../world/wildDungeons.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
-import { beginRoar } from '../../ai/tactics.js';
-import { bossifyBlow } from '../../ai/blowShapes.js';
 import { t } from '../../ui/textManager.js';
 
 const ASK_AGAIN_MS = 60_000;
@@ -94,7 +91,7 @@ export function createEliteDungeonFight(deps) {
     for (const m of [...r.summons]) if (!m || m.dead) r.summons.delete(m);
     if (t0 < r.summonAt || r.pending > 0) return;
     r.summonAt = t0 + ED_SIFRIT_SUMMON_EVERY_S * (hurt ? 0.75 : 1);
-    const pool = WILD_HALL_FOES[ED_FOE_RING];
+    const pool = ED_SIFRIT_HELPERS;
     const room = ED_SIFRIT_SUMMONS_MAX - r.summons.size;
     for (let i = 0; i < Math.min(ED_SIFRIT_SUMMON_N, room); i++) {
       const [lo, hi] = ED_SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);

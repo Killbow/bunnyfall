@@ -31,6 +31,8 @@ export const ED_SIFRIT_SUMMON_N = 1;
 export const ED_SIFRIT_SUMMONS_MAX = 3;
 // What her called-up foes hit for: the fight is her mechanics, not her crowd.
 export const ED_SIFRIT_SUMMON_DAMAGE_X = 0.5;
+// Only Cromwark's lighter creatures answer her call: Judge, Horror Mite, Gazadar and Bishop (not the Hulk, Pain or Frozen).
+export const ED_SIFRIT_HELPERS = Object.freeze([3136, 3137, 3138, 3140]);
 export const ED_SIFRIT_SUMMON_RING = Object.freeze([4, 9]);
 
 export const ED_SEEN_PX = 5;
