@@ -9,7 +9,21 @@ export const SIFRIT_MUMMY = 19;
 export const SIFRIT_FIGHTERS = 4;
 export const SIFRIT_REF_LEVEL = 30;
 // The Tonal Warden's 600-second time to kill at a fighter's reference damage (5 + level), for four fighters.
-export const SIFRIT_HP = SIFRIT_FIGHTERS * 600 * (5 + SIFRIT_REF_LEVEL);
+export const SIFRIT_TTK_S = 300;   // half the Warden's seconds: she is a target, not a sponge
+export const SIFRIT_HP = SIFRIT_FIGHTERS * SIFRIT_TTK_S * (5 + SIFRIT_REF_LEVEL);
+// What a spell leaves of its damage on her; a plain staff boss takes a tenth.
+export const SIFRIT_SPELL_TAKEN = 0.5;
+export const SIFRIT_SPEED_X = 1.6;
+// Her blows: the roll per tick in reach (a foe's is 1/10), the share of an elite's cooldown she waits, and how far off she may begin one in sight.
+export const SIFRIT_BLOW_CHANCE = 0.4;
+export const SIFRIT_COOLDOWN_X = 0.4;
+export const SIFRIT_BLOW_RANGE = 16;
+// Added to a player's weight among her targets (seen +10, nearness up to +30).
+export const SIFRIT_PLAYER_PRIORITY = 60;
+// Her capsule is her drawn size's, not the 5.35 m picture's.
+export const sifritBodyScale = (/** @type {number} */ mobileType) => (mobileType === SIFRIT_ID ? SIFRIT_SIZE_PCT / 100 : 1);
+/** @param {any} entity @param {number} base */
+export const sifritSpeed = (entity, base) => (entity?.sifrit ? Math.round(base * SIFRIT_SPEED_X) : base);
 // Her picture is 214 px tall, 5.35 m drawn whole, so 34% matches a player's 1.8 m.
 export const SIFRIT_SIZE_PCT = 34;
 
@@ -25,17 +39,17 @@ export const SIFRIT_IMMUNE_TEXT = "That won't work.";
 export const sifritImmuneToKill = (entity, whole) => !!whole && !!entity?.sifrit;
 
 export const SIFRIT_PURPLE = Object.freeze([0.66, 0.22, 0.98]);
-export const SIFRIT_BLOW_X = 2.5;
+export const SIFRIT_BLOW_X = 3;
 
 export const SIFRIT_BLOWS = Object.freeze({
-  lunge: Object.freeze({ name: "Death's Lane", dim: Object.freeze({ len: 26, halfW: 2.4 }), windup: 1.7 }),
-  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 15, halfArc: (75 * Math.PI) / 180 }), windup: 1.6 }),
-  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 5, rOut: 20 }), windup: 2.3 }),
+  lunge: Object.freeze({ name: "Death's Lane", dim: Object.freeze({ len: 28, halfW: 3.2 }), windup: 1.3 }),
+  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 17, halfArc: (90 * Math.PI) / 180 }), windup: 1.2 }),
+  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 4, rOut: 22 }), windup: 1.8 }),
 });
 
-export const SIFRIT_SUMMON_EVERY_S = 9;
-export const SIFRIT_SUMMON_N = 2;
-export const SIFRIT_SUMMONS_MAX = 8;
+export const SIFRIT_SUMMON_EVERY_S = 5;
+export const SIFRIT_SUMMON_N = 3;
+export const SIFRIT_SUMMONS_MAX = 12;
 export const SIFRIT_SUMMON_RING = [4, 9];
 
 // A stand-in archive no TEXTURE file carries; records 0 to 24 cover every pose the tables ask of a mobile.

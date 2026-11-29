@@ -4,6 +4,7 @@ import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
+import { SIFRIT_BLOW_CHANCE, SIFRIT_BLOW_RANGE } from '../systems/sifrit/sifritLaw.js';
 import { throwsBlows, blowShapesOf, blowFamily, makeBlow, fitBlowToGround, inBlow, setLiveBlow, shatterBlow, windupNear, offsetBlows, BLOW, BLOW_CHANCE, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE, BLOW_STALE, setBlowTargetOf, bossifyBlow } from './foeBlows.js';
 import { coverDistance } from './cover.js';
 import { GRAVITY } from '../player/motor.js';
@@ -382,14 +383,14 @@ export function tacticsStep(ai, dx, dz) {
     && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {
     const ent = ai.vitals?.();
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
-    const near = dist <= reach + 0.5;
+    const near = dist <= reach + 0.5 || (!!ent?.sifrit && !!ai.inSight && dist <= SIFRIT_BLOW_RANGE);   // SIFRIT: her big shapes are thrown from afar
     const sig = ent?.revenant?.sigBlow;
     if (sig && now >= (s.sigReady ?? 0) && !windupNear(tf, now, ai) && signatureReaches(ai, ent, sig.kind, dist, near, tdx, tdz) && Math.random() < BLOW_CHANCE) {
       beginWindup(ai, s, ent, sig.kind, tdx, tdz, now, 0, sig);
       return windupTurn(ai, s, now, skipped);
     }
     const shapes = blowPool(ai, ent, dist, near, tdx, tdz);
-    if (shapes.length && !windupNear(tf, now, ai) && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < BLOW_CHANCE)) {
+    if (shapes.length && !windupNear(tf, now, ai) && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < (ent?.sifrit ? SIFRIT_BLOW_CHANCE : BLOW_CHANCE))) {
       beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
     }
   }

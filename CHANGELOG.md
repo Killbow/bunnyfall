@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Changed: Sifrit the Forbidden One hits much harder and much more often. Her lanes, cones and rings are wider and wind up faster, she throws them from across the field, runs faster, and goes for players before anything else. She calls three mummies every five seconds.
+- Changed: Sifrit is a target now, not a sponge: about half the health, but spells take only half their damage off her where before they took a tenth.
+- Fixed: Sifrit's hitbox matched her giant source picture, not her real size. It now fits her body.
 - Changed: The World Texture Filter now also smooths the plants, rocks, and fish on the sea floor, Morrowind bodies, held items, and horses, and the meadow grass. Point, the default, keeps them as they were. Spell effects do not change.
 - Changed: The World Texture Filter, Detail Level, Ground sharpness, and the Quality preset now change textures at once while you play, instead of when the world next loads.
 - Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.

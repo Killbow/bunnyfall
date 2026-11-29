@@ -72,6 +72,7 @@ import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemy
 import { tallySkill, SKILLS } from './skills.js';
 import { liveStat } from './statMods.js';
 import { billboardSize, mobileBillboardSize } from '../world/rmbFlats.js';
+import { sifritBodyScale, sifritSpeed, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
 import { enemyControllerHeight, idleSpriteHeight, spriteOriginY } from './enemyAnchor.js';   // INCIDENT 2026-09-04 (ceiling bats)
 import { alignControllerToGround } from '../world/groundAlign.js';   // WOD3: CreateFoeGameObjects' drop
 import { rand } from '../formats/dfRandom.js';
@@ -587,7 +588,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // is its sprite CENTRE (FinalizeFoe's +1.5 lifts the transform,
       // CreateFoe.cs:341-359; CreateEnemy skips the ground align for
       // Flying, GameObjectHelper.cs:1227) - the motor keeps FEET.
-      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1);
+      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1) * sifritBodyScale(mobileType);   // SIFRIT: her capsule is her drawn size's
       // REVIEW 2026-09-05: a DELTA on the live pending array (offsetAll may have recentred it during the awaits), taking
       // the walker's +0.1 lift back with it; `feetGiven` is the restore's word that `pos` already IS feet (SerializableEnemy
       // restores the position it wrote - no FinalizeFoe, no drop).
@@ -608,7 +609,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       const facing = yaw ?? rolls() * Math.PI * 2;
       const ai = new (nav && getPref('enhancedAI') ? EnhancedEnemyAI : EnemyAI)(collider, pending.feet, facing, {   // INDOOR-WATCH: the switch chooses the motor where the room has a mesh; the bake is read per step
         nav: nav?.chf, navWorld: nav?.world, navGoal: nav?.goal, navSeed: (facing * 1000) | 0,   // the dungeon's three, its seed off the spawn's facing as its own; the room's goal for a player off its mesh (AUDIT W1)
-        liveSpeed: () => cromwarkProfile(mobileType)?.speed ?? liveStat(entity, 'speed'),   // AUDIT 39: EnemyMotor.cs:432 re-reads LiveSpeed per FixedUpdate
+        liveSpeed: () => cromwarkProfile(mobileType)?.speed ?? sifritSpeed(entity, liveStat(entity, 'speed')),   // AUDIT 39: EnemyMotor.cs:432 re-reads LiveSpeed per FixedUpdate
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         behaviour, mobileId: mobileType,
         waterSurfaceY: waterLevelY ? () => waterLevelY() : null,   // DW-E4: blockWaterLevel, one level for the scene
@@ -994,7 +995,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     // MY machine, where the weapon and the spell are, before a puppet's goes to its owner
     if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) is a kill; L5-6: each trait's rule told once, at my first blow on one
     else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
-    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * STAFF_BOSS_SPELL_TAKEN));
+    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));   // SIFRIT: half of a spell
     // BOSS-HIT-SHARE: and every hit on it - a blade's, a spell's, a round's - is held to its share of 1% of its maximum,
     // split among everyone fighting it (this striker counted first); a SetHealth is no hit
     if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {

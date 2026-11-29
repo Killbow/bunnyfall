@@ -39,7 +39,7 @@ export function createSifritFight(host) {
       for (const f of all) {
         if (!mineAlive(f)) continue;
         if (!f.ai?.target && !f.ai?.inSight) continue;
-        const c = clocks.get(f) ?? { next: t + 3 };
+        const c = clocks.get(f) ?? { next: t + 2 };
         clocks.set(f, c);
         if (t < c.next || _pending > 0) continue;
         const hurt = (f.entity.health ?? 1) / Math.max(1, f.entity.maxHealth ?? 1) < 0.5;
