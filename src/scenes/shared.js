@@ -5,6 +5,7 @@
 // feature can never land in one host and miss its three siblings -
 // the shape that has recurred at every audit since 17h.
 
+import { installSpellknife } from '../characters/spellknifeInstall.js';
 import { installMagebreakerSentinel } from '../characters/magebreakerSentinelInstall.js';
 import { installWererat } from '../characters/wereratInstall.js';
 import { installCromwarkRoster } from '../world/wild/cromwarkInstall.js';
@@ -1448,6 +1449,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installCromwarkRoster();
   installWererat();
   installMagebreakerSentinel();
+  installSpellknife();
   installSifrit();   // SIFRIT: the Forbidden One's row, career, name and picture - before the Expansion's, her id past its own
   installEnemyExpansion();   // DEX1: BestiaryMod.Start - after every Init above (RR's enemy appearance among them), as DFU runs a MonoBehaviour's Start
   // AUDIT VE R2: the texture store's ONE registration (dataSource.js registerTextureStore) - the loose pack, Seasons of

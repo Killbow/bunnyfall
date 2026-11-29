@@ -1,4 +1,5 @@
 // @ts-check
+import { SPELLKNIFE, SPELLKNIFE_SPELL_SHARE } from './spellknife.js';
 import { MAGEBREAKER_SENTINEL, SENTINEL_MAGIC_DAMAGE_SHARE } from './magebreakerSentinel.js';
 import { t } from '../ui/textManager.js';
 import { weaponSkillUsed } from './weapons.js';
@@ -97,6 +98,11 @@ export function bossWardShare(entity, nowS = _clockS) {
 }
 
 const bluntBlow = (kind, weapon) => kind === 'melee' && (!weapon || weaponSkillUsed(weapon.templateIndex) === SKILLS.BluntWeapon);
+export function innateSpellDamageShare(type) {
+  if (type === MAGEBREAKER_SENTINEL) return SENTINEL_MAGIC_DAMAGE_SHARE;
+  return type === SPELLKNIFE ? SPELLKNIFE_SPELL_SHARE : 1;
+}
+
 const bladeBlow = (kind, weapon) => kind === 'arrow' || (kind === 'melee' && !!weapon && weaponSkillUsed(weapon.templateIndex) !== SKILLS.BluntWeapon);
 
 /**
@@ -107,9 +113,9 @@ const bladeBlow = (kind, weapon) => kind === 'arrow' || (kind === 'melee' && !!w
  */
 export function bossStrike(entity, damage, { kind = 'melee', weapon = null, element = null, whole = false } = {}) {
   const traits = bossTraitsOf(entity);
-  const sentinelResists = kind === 'spell' && entity?.mobileType === MAGEBREAKER_SENTINEL;
-  if ((!traits.length && !sentinelResists) || whole || !(damage > 0)) return { damage, thorns: 0 };
-  let d = sentinelResists ? damage * SENTINEL_MAGIC_DAMAGE_SHARE : damage;
+  const share = kind === 'spell' ? innateSpellDamageShare(entity?.mobileType) : 1;
+  if ((!traits.length && share === 1) || whole || !(damage > 0)) return { damage, thorns: 0 };
+  let d = damage * share;
   if (kind === 'spell' && Number.isInteger(element) && traits.includes(ELEMENT_TRAITS[/** @type {number} */ (element)])) d *= RESIST_SHARE;
   if (traits.includes('bladeturning') && bladeBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;
   if (traits.includes('stoneskin') && bluntBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;

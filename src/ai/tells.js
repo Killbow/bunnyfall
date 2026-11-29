@@ -12,6 +12,7 @@
 // The law here; the meter and the stagger on the brain (ai/tactics.js windupStruck), the doors in the pools.
 // Outside a wind-up nothing here is asked: DFU's knockback, to the bit. The Enhanced AI switch off, no wind-up exists.
 
+import { SPELLKNIFE } from '../characters/spellknife.js';
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
@@ -281,6 +282,7 @@ export { wholeSet };
  *  6-11 (the best of its tiers), a revenant's less 8% a rank (rank 5: 4.8-9 of an ordinary's). `roll` in [0, 1). A last
  *  stand's x0.7 joins with RVN4. */
 export function blowCooldown(ent = null, roll = Math.random()) {
+  if (ent?.mobileType === SPELLKNIFE) return 2.1 + 0.9 * roll;
   if (ent?.mobileType === MAGEBREAKER_SENTINEL) return 2.6 + 1.4 * roll;
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;

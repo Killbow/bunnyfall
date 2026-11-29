@@ -1,4 +1,5 @@
 // @ts-check
+import { SPELLKNIFE, SPELLKNIFE_LEVEL, SPELLKNIFE_MAX_HEALTH } from '../characters/spellknife.js';
 import { MAGEBREAKER_SENTINEL, SENTINEL_LEVEL, SENTINEL_MAX_HEALTH } from '../characters/magebreakerSentinel.js';
 import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/wererat.js';
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
@@ -90,6 +91,7 @@ export const FOE_BOUND_ROWS = Object.freeze(new Map([
   [38, [130, 21, 21]], [40, [250, 21, 16]], [41, [90, 16, 16]], [42, [74, 16, 16]],
   [WERERAT, [WERERAT_MAX_HEALTH, WERERAT_LEVEL, WERERAT_LEVEL]],
   [MAGEBREAKER_SENTINEL, [SENTINEL_MAX_HEALTH, SENTINEL_LEVEL, SENTINEL_LEVEL]],
+  [SPELLKNIFE, [SPELLKNIFE_MAX_HEALTH, SPELLKNIFE_LEVEL, SPELLKNIFE_LEVEL]],
 ]));
 
 const isClass = (t) => t >= 128 && t <= 146;

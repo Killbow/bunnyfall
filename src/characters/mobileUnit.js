@@ -1,5 +1,6 @@
 import { rand } from '../formats/dfRandom.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
+import { SPELLKNIFE, spellknifeBlinkRecord } from './spellknife.js';
 import { MAGEBREAKER_SENTINEL, sentinelChargeRecord } from './magebreakerSentinel.js';
 import { tacticsNow } from '../ai/tacticsClock.js';
 
@@ -156,7 +157,7 @@ export class MobileUnit {
 
   constructor(mobileType, basics, frameCount, rolls = Math.random, gender = 'male', ai = null) {
     this.mobileType = mobileType;
-    this.sentinelMotor = mobileType === MAGEBREAKER_SENTINEL ? ai : null;
+    this.specialMotor = mobileType === MAGEBREAKER_SENTINEL || mobileType === SPELLKNIFE ? ai : null;
     this.basics = basics;
     this._sharedBasics = basics;
     this.gender = gender;
@@ -329,8 +330,9 @@ export class MobileUnit {
       if (this.state !== before) a = this._anims()[this.orientation];
     }
     const flip = this.mobileType === MOBILE_GIANT_SCORPION ? !a.flip : a.flip;
-    const charge = this.sentinelMotor ? sentinelChargeRecord(this.sentinelMotor._tac, tacticsNow()) : null;
-    return charge == null ? { record: a.record, frame: this.frame, flip } : { record: charge, frame: 0, flip };
+    const t = this.specialMotor?._tac;
+    const special = !t ? null : this.mobileType === SPELLKNIFE ? spellknifeBlinkRecord(t, tacticsNow()) : sentinelChargeRecord(t, tacticsNow());
+    return special == null ? { record: a.record, frame: this.frame, flip } : { record: special, frame: 0, flip };
   }
 
   _stepFrame(a) {

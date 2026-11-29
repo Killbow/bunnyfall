@@ -20,6 +20,7 @@
 //   THE BLOW'S CLASS (`blowClassOf`, net/wire.js `wc`) - my blow on a puppet winding up rides to its owner with its K,
 //     its back flag (my feet against the puppet's facing) and its weakness flag, so the owner's poise meter weighs it as
 //     its own (10.4).
+import { BLINK_WINDUP, SPELLKNIFE } from '../characters/spellknife.js';
 import { BLOW, TELL_IRON_EXTRA } from './blowShapes.js';
 import { bossifyBlow } from './blowShapes.js';   // SIFRIT: a boss's blow, its numbers its kind's
 import { makeBlow, setLiveBlow, shatterBlow, liveBlows, inBlow, fitBlowToGround, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE } from './foeBlows.js';
@@ -105,24 +106,28 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
       if (landedThere) landPuppetBlow(ai, s, live, now);   // its owner's landing reached me before my clock did
       else if (live.yaw !== r.wy) { live.yaw = r.wy; fitBlowToGround(live, collider); }   // a lunge's tracking, turned on its owner's
     } else {
-      if (live) landPuppetBlow(ai, s, live, now);   // its owner is on another blow: this one landed there
+      if (live?.blink) { setLiveBlow(ai, null); s.blow = null; s.state = 'engage'; }
+      else if (live) landPuppetBlow(ai, s, live, now);   // its owner is on another blow: this one landed there
       if (!landedThere && n !== s.wn) {
         const iron = (r.wk & WIRE_IRON) !== 0, feint = (r.wk & WIRE_FEINT) !== 0, signature = (r.wk & WIRE_SIG) !== 0 && !!sig;
         const left = Math.max(0.001, r.wl / 1000);
-        const total = Math.max(BLOW[kind].windup + (iron ? TELL_IRON_EXTRA : 0), left);   // the shape's nominal length: a late record starts part-filled
+        const nominal = entity?.mobileType === SPELLKNIFE && kind === 'leap' ? BLINK_WINDUP : BLOW[kind].windup + (iron ? TELL_IRON_EXTRA : 0);
+        const total = Math.max(nominal, left);   // the shape's nominal length: a late record starts part-filled
         const b = makeBlow(kind, origin, r.wy, now + left - total, signature ? sig.COLOR : iron ? IRON_COLOR : BLOW_COLOR, iron ? 'iron' : 'poise', total);
         b.n = n;
         bossifyBlow(b, entity?.mobileType ?? -1, true);   // SIFRIT: her lane, her cone, her ring - larger and purple on my screen as on her owner's
         if (signature) { b.sig = true; b.mult = sig.MULT; b.windPitch = sig.WIND_PITCH; }   // FEUD WIRE: its owner's signature - x2.0 on my feet as on its owner's
         if (feint) b.feint = true;   // a feint never glints (the glint is the honest tell)
         if (Number.isFinite(r.wp)) b.ahead = r.wp;
-        fitBlowToGround(b, collider);
+        if (!b.blink) fitBlowToGround(b, collider);
         setLiveBlow(ai, b);
         s.blow = b; s.state = 'windup'; s.cancel = false; s.wn = n;
         s.key = me ? LOCAL_TARGET : null;
         ai._blowLandedAt = null; ai._perfectAt = null;
       }
     }
+  } else if (live?.blink) {
+    setLiveBlow(ai, null); s.blow = null; s.state = 'engage'; s.key = null;
   } else if (live && now < live.land - 0.05) {
     if (r.ws === 2) landPuppetBlow(ai, s, live, now);   // an overreach follows a landing alone - it landed there
     else {
@@ -146,15 +151,16 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
  *  mark flashes from now. */
 function landPuppetBlow(ai, s, b, now, feet = s.feet) {
   ai._blowLandedAt = now;   // the LAND cue's (tellCues)
-  const mine = s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed';   // an aimed shot's arrow is its owner's to loose
+  const mine = !b.blink && s.key === LOCAL_TARGET && !!feet && b.kind !== 'aimed';   // an aimed shot's arrow is its owner's to loose
   if (mine) {
     const v = inBlow(b, feet[0], feet[2]);
     ai._blowVerdict = v; ai._blowMult = b.mult; ai._blowAt = now; ai._blowSwing = true;
     ai._blowFx = v ? { kind: b.kind, iron: b.guard === 'iron', at: now } : null;   // TELL6e: on MY machine, where its damage lands
     if (!v && b.lateIn === true) ai._perfectAt = now;
   }
-  if (b.land > now) b.land = now;   // landed on its owner's word: the flash is now
-  s.landed = { kind: b.kind, at: now, mine, used: false };
+  if (b.land > now || b.blink) b.land = now;   // landed on its owner's word: the flash is now
+  s.landed = { kind: b.kind, at: now, mine, used: false, ...(b.blink ? { blow: b } : {}) };
+  if (b.blink) setLiveBlow(ai, b);
   s.blow = null; s.state = 'engage';
 }
 
@@ -174,9 +180,10 @@ export function puppetBlowTurn(ai, feet = null, now = tacticsNow()) {
   const b = s.state === 'windup' ? s.blow : null;
   if (b) {
     if (now < b.land) {
-      hold = b.kind !== 'aimed';
+      hold = !b.blink && b.kind !== 'aimed';
       if (s.key === LOCAL_TARGET && feet && b.kind !== 'aimed' && b.lateIn == null && now >= b.land - TELL.TELL_LATE) b.lateIn = inBlow(b, feet[0], feet[2]);
-    } else landPuppetBlow(ai, s, b, now, feet);
+    } else if (!b.blink) landPuppetBlow(ai, s, b, now, feet);
+    else if (now - b.land > WIRE_LANDED_S) { setLiveBlow(ai, null); s.blow = null; s.state = 'engage'; }
   } else if (s.cancel) { s.cancel = false; hold = 'cancel'; }
   else if (s.state === 'overreach') hold = 'spent';
   ai._blowHold = hold === 'cancel' ? false : hold;   // the cues read it as a local foe's

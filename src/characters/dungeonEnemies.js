@@ -3,6 +3,7 @@
 import { srand, randomRangeInclusive } from '../formats/dfRandom.js';
 import { ENCOUNTER_TABLES } from './encounterTables.js';
 import { encounterTable } from './encounterTableDoor.js';
+import { rollSpellknife } from './spellknife.js';
 import { rollMagebreakerSentinel } from './magebreakerSentinel.js';
 import { WERERAT, rollWererat } from './wererat.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
@@ -119,6 +120,7 @@ export function collectDungeonEnemies(blockLayouts, { locationId, dungeonType, d
     if (!fixed && marker.actionByte !== PASSIVE_ACTION && block.waterLevel >= marker.rawY) {
       const die = makeSlotRng(markerSpawnSeed(locationId, marker, blockIndex) ^ 0x92470a35);
       mobileType = rollMagebreakerSentinel(mobileType, playerLevel, () => die(0, 10000) / 10000);
+      mobileType = rollSpellknife(mobileType, playerLevel, () => die(0, 10000) / 10000);
     }
     // useGenderFlag is true only for fixed enemies: on random markers the flags byte is the slot.
     let gender = mobileType === WERERAT ? 'female' : 'unspecified';
