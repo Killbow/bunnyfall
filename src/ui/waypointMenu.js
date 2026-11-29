@@ -128,7 +128,7 @@ export function openWaypointMenu(o) {
     }
     box.append(kinds);
   }
-  box.append(el('label', 'wpm-label', t('waypoint.menu.starColor', 'Star color')));
+  box.append(el('label', 'wpm-label', wp?.eventStar ? t('waypoint.menu.starColor', 'Star color') : t('waypoint.menu.flagColor', 'Flag color')));
   const sw = el('div', 'wpm-swatches');
   const swatches = {};
   for (const c of WAYPOINT_COLORS) {

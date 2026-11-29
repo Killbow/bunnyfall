@@ -103,6 +103,7 @@ export function createInputFrame(shared) {
     // A boss's spoils no save holds return to their character before it can save, online or not.
     spoilsRecoverFrame();
     if (onlineOn && shared.playerSpawned) { if (!shared.online) onlineStart(); onlineFrame(now, dt); } else { if (shared._peerCandleLights.length) peerCandlesFrame([], dt); serpentAway(!onlineOn); sdFightAway(); if (!onlineOn && modes?.gateArenaDay?.() != null) { ejectFromCourt(COURT_TEXT.collapse); gateCourt?.leave(); } if (player.arena) player.arena = modes?.gateArenaDay?.() != null ? courtRing() : null; if (!player.arena) player.arena = arenaBouts.ring(); shared.siegeHud?.hide(); }
+    cromwark.holdFrame();
     if (!(onlineOn && shared.playerSpawned)) cromwark.cannonFrame();
     // The Deadlands air runs after the court's ways out, online or not, so it falls silent that frame.
     deadlandsAirFrame();

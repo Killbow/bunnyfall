@@ -25,7 +25,7 @@ import { ENEMY_BASICS } from '../../characters/enemyBasics.js';
 import { IDLE_ANIMS } from '../../characters/mobileUnit.js';
 import { mobileBillboardSize } from '../rmbFlats.js';
 import { KNIGHT_CITY_WATCH } from '../../characters/mobileTypes.js';
-import { addWaypoint, setWaypointFollowed } from '../../maps/mapWaypoints.js';
+import { markEventWaypoint, setWaypointFollowed } from '../../maps/mapWaypoints.js';
 import { t } from '../../ui/textManager.js';
 
 const PIXEL_M = 819.2;
@@ -84,7 +84,6 @@ export function createCromwarkHost(deps) {
     if (clock.on && clock.minutes > was) deps.mid?.(t('cromwark.hazeRises', 'The haze thickens. Enemies hit {pct}% harder.', { pct: Math.round((clock.mult - 1) * 100) }));
     if (ring === 4) { heartS = clock.seconds; if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
     hudFrame();
-    hold.frame();
     campFrame();
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
     try { board.frame(); } catch (e) { console.warn('[events board]', e?.message ?? e); }
@@ -149,22 +148,20 @@ export function createCromwarkHost(deps) {
     return { px: best.px, py: best.py, nyx: [c + ux * NYX_OFF_M, c + uz * NYX_OFF_M], tent: [c + ux * TENT_OFF_M, c + uz * TENT_OFF_M], yaw: Math.atan2(-ux, -uz) };
   }
   function markCamp(sp) {
-    if (store.get(CAMP_MARK_KEY) === '1') return;
     const mx = sp.px + sp.nyx[0] / PIXEL_M, my = sp.py + 1 - sp.nyx[1] / PIXEL_M;
     try {
-      const r = addWaypoint({ kind: 'personal', mx, my, name: t('nyx.campMark', 'Guild Camp (Nyx)'), color: 'purple' });
+      const r = markEventWaypoint({ mx, my, name: t('nyx.campMark', 'Guild Camp (Nyx)'), color: 'purple' }, store.get(CAMP_MARK_KEY) === '1');
       if (r?.waypoint) { setWaypointFollowed(r.waypoint.id, true); store.set(CAMP_MARK_KEY, '1'); }
     } catch (e) { console.warn('[nyx] the camp mark', e?.message ?? e); }
   }
   const COURT_MARK_KEY = 'bunnyfall.courts.marks';
   function markCourts() {
-    if (store.get(COURT_MARK_KEY) === '1') return;
     const mask = wildMaskOf(maps);
     const posts = courtPosts(mask);
     if (!posts.length) return;
     try {
-      for (const p of posts) addWaypoint({ kind: 'personal', mx: p.x, my: p.y, name: p.court.name, color: p.court.wp });
-      store.set(COURT_MARK_KEY, '1');
+      for (const p of posts) markEventWaypoint({ mx: p.x, my: p.y, name: p.court.name, color: p.court.wp }, store.get(COURT_MARK_KEY) === '1');
+      store.set(COURT_MARK_KEY, '1'); courtsReady = true;
     } catch (e) { console.warn('[courts] the posts\' marks', e?.message ?? e); }
   }
   let at = null, batch = null, art = null, artLoading = false, tent = null, tentLoading = false, tentMat = null, box = null;
@@ -222,9 +219,9 @@ export function createCromwarkHost(deps) {
     }
   }
   const tentMats = [];
-  let courtTried = 0;
+  let courtsReady = false, courtTried = 0;
   function campFrame() {
-    if (store.get(COURT_MARK_KEY) !== '1' && performance.now() > courtTried) { courtTried = performance.now() + 15000; markCourts(); }
+    if (!courtsReady && performance.now() > courtTried) { courtTried = performance.now() + 15000; markCourts(); }
     if (!site && performance.now() > siteTried) { site = findSite(); siteTried = performance.now() + 10000; if (site) markCamp(site); }
     at = null;
     if (!site || deps.mode?.() !== 'exterior') return;
@@ -349,7 +346,7 @@ export function createCromwarkHost(deps) {
   }
 
   return {
-    frame, fog, command,
+    frame, holdFrame: hold.frame, fog, command,
     campPosts: () => { try { const p = campPoint(); return p ? [{ court: { css: '#9b4dff', name: t('nyx.campMark', 'Guild Camp (Nyx)') }, x: p.x, y: p.y }] : []; } catch { return []; } },
     cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } },
     particles: () => cannon.particles(),

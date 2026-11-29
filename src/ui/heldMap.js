@@ -91,7 +91,7 @@ import { courtPosts } from '../world/wild/cromwarkCourts.js';
 import { wildInk, paintWildZone, paintWildRemains, paintWildKeyChip, paintWildCrows, paintWildFlames, paintWildLocks, paintWildGiants, paintCourtPosts } from './wildMapInk.js';
 import { WILD_TEXT, wildInside, wildRingAt } from '../world/wildZone.js';
 import { zoneMapInk, paintWildRings, paintZoneMapStatic, zoneMapView, zoneMapLimits, buildZoneLegend } from './wildZoneMap.js';
-import { paintWaypointFlag, flagBox } from './waypointFlags.js';
+import { paintWaypointFlag, paintEventStar, flagBox, starBox } from './waypointFlags.js';
 import { mapUiScale } from './mapScale.js';
 import { getPref } from './uiPrefs.js';
 import { retroScreenRect } from '../render/retroMode.js';
@@ -1538,7 +1538,7 @@ export class HeldMapWindow {
       const [x, y] = toPaper(env.view, w.mx, w.my);
       if (x < -24 || y < -8 || x > env.paperW + 24 || y > env.paperH + 32) continue;
       const hover = this._wpHover === w.id;
-      paintWaypointFlag(ctx, x, y, { color: w.color, kind: w.kind, followed: isWaypointFollowed(w.id), hover });
+      (w.eventStar ? paintEventStar : paintWaypointFlag)(ctx, x, y, { color: w.color, kind: w.kind, followed: isWaypointFollowed(w.id), hover });
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,234,210,0.85)'; ctx.lineJoin = 'round';
       ctx.strokeText(w.name, x, y + 10);
       ctx.fillStyle = hover ? '#6b1d10' : '#2a1d10';
@@ -1552,7 +1552,7 @@ export class HeldMapWindow {
     for (let i = list.length - 1; i >= 0; i--) {
       const w = list[i];
       const [x, y] = toPaper(this._view, w.mx, w.my);
-      const b = flagBox(x, y);
+      const b = (w.eventStar ? starBox : flagBox)(x, y);
       if (sx >= b.x0 && sx <= b.x1 && sy >= b.y0 && sy <= b.y1 + 12) return w;
     }
     return null;

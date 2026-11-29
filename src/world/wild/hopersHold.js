@@ -3,7 +3,7 @@ import { APP_ROOT } from '../../platform/appRoot.js';
 import { decodePng } from '../../render/textureReplacement.js';
 import { toColor32 } from '../../formats/color32Order.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
-import { addWaypoint } from '../../maps/mapWaypoints.js';
+import { markEventWaypoint } from '../../maps/mapWaypoints.js';
 import { registerLegendary } from '../../items/lootRarity.js';
 import { openHold } from '../../ui/hopersHold.js';
 
@@ -19,7 +19,9 @@ export function createHoldHost(deps) {
     target = null;
     if (!marked && typeof localStorage !== 'undefined') {
       const flag = 'bunnyfall.hopersHold.mark';
-      if (localStorage.getItem(flag) || addWaypoint({ kind: 'personal', mx: HOLD_X, my: HOLD_Y, name: HOLD_NAME, color: 'lime' })?.waypoint) {
+      const previous = !!localStorage.getItem(flag);
+      const result = markEventWaypoint({ mx: HOLD_X, my: HOLD_Y, name: HOLD_NAME, color: 'lime' }, previous);
+      if (previous || result?.waypoint) {
         marked = true; localStorage.setItem(flag, '1');
       }
     }
@@ -27,7 +29,7 @@ export function createHoldHost(deps) {
     const tr = deps.pixelTranslation(px, py);
     if (!tr) return;
     const x = tr[0] + (HOLD_X - px) * 819.2, z = tr[2] + (py + 1 - HOLD_Y) * 819.2;
-    const feet = deps.feet?.() ?? deps.cam?.();
+    const feet = deps.cam?.() ?? deps.feet?.();
     if (!feet || Math.hypot(feet[0] - x, feet[2] - z) > 900) return;
     const y = deps.heightAt(x, z);
     if (!Number.isFinite(y)) return;
