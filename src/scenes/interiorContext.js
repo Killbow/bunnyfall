@@ -3,6 +3,7 @@ import { FlatAnimator, armFlatAnim } from '../render/flatAnimation.js';
 import { layoutInterior, INTERIOR_MARKER, PROP_MODEL_TYPE } from '../world/interiorLayout.js';
 import { multiply, transformPoint, identity } from '../world/mat4.js';
 import { StaticBatchBuilder, keyResolver } from '../render/staticBatch.js';
+import { getPref } from '../ui/uiPrefs.js';
 import { collectInteriorLights } from '../world/interiorLights.js';
 import { sealDoorsToNowhere, sealedDoorText } from '../world/doorsToNowhere.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
@@ -172,7 +173,8 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
 
   const drawList = [];
   let staticBatch = null, staticBuilt = false;
-  const staticBuilder = new StaticBatchBuilder({ pieces: true });
+  const closeGaps = getPref('closeInteriorGaps') === true;
+  const staticBuilder = new StaticBatchBuilder({ pieces: true, fill: closeGaps });
   const automapEntries = [];
   const amapModelCount = [0, 0];
   const amapBlockName = `${dfBlock.name ?? ''}:${recordIndex}`;
@@ -217,7 +219,8 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
     const baseKey = base && isBasePieceModel(p, roomType) ? decorBaseModelKey(pi, p.modelIdNum) : null;
     if (IIL_FIREPLACE_MODELS.has(p.modelIdNum)) iilFireplaces.push({ x: (aabb.min[0] + aabb.max[0]) / 2, y: (aabb.min[1] + aabb.max[1]) / 2, z: (aabb.min[2] + aabb.max[2]) / 2, foot: aabb.min[1], w: Math.max(aabb.max[0] - aabb.min[0], aabb.max[2] - aabb.min[2]), h: aabb.max[1] - aabb.min[1], baseKey });
     drawList.push({ mesh: gpu, matrix, key, aabb });
-    if (!baseKey && cpu.normals && cpu.uvs) { staticBuilder.add(cpu, matrix, resolveTexKey); drawList[drawList.length - 1]._batched = true; }
+    // The architecture's slits are filled, a prop's never.
+    if (!baseKey && cpu.normals && cpu.uvs) { staticBuilder.add(cpu, matrix, resolveTexKey, null, { fill: p.objectType !== PROP_MODEL_TYPE }); drawList[drawList.length - 1]._batched = true; }
     if (!cpu.skybox) {
       automapEntries.push({
         key,

@@ -3,6 +3,7 @@
 // per texture. Models that move (swapping gates, turning mill rotors) must stay out of the batch. Pure: no GL here.
 
 import { boundsOf, boundsSteps } from './bounds.js';
+import { fillSeams } from './seamFill.js';
 
 function rotateNormal(m, x, y, z, out, o) {
   const nx = m[0] * x + m[4] * y + m[8] * z;
@@ -85,9 +86,12 @@ export function shadowCells(positions, indices, size) {
 export const SHADOW_CELL_SIZE = 16;
 
 export class StaticBatchBuilder {
-  /** @param {{ shadowCell?: number, pieces?: boolean }} [opts] */
-  constructor({ shadowCell = 0, pieces = false } = {}) {
+  /** @param {{ shadowCell?: number, pieces?: boolean, fill?: boolean }} [opts] fill: the slits between the models
+   *  added with `{ fill: true }` are filled with thin strips (render/seamFill.js). */
+  constructor({ shadowCell = 0, pieces = false, fill = false } = {}) {
     this.pieces = !!pieces;
+    this.fill = !!fill;
+    this.fillRuns = new Set();
     this.chunks = [];
     this.groups = new Map();
     this.vertexCount = 0;
@@ -101,8 +105,9 @@ export class StaticBatchBuilder {
    * @param {Float32Array} local
    * @param {(archive:number, record:number) => string} resolveKey
    * @param {?Float32Array} [normalMatrix]
+   * @param {{ fill?: boolean }} [opts] fill: the model takes part in the builder's seam fill
    */
-  add(cpu, local, resolveKey, normalMatrix = null) {
+  add(cpu, local, resolveKey, normalMatrix = null, { fill = false } = {}) {
     const nm = normalMatrix ?? unevenScaleNormalMatrix(local) ?? local;
     const n = cpu.positions.length / 3;
     if (!n || !cpu.subMeshes?.length) return;
@@ -129,6 +134,7 @@ export class StaticBatchBuilder {
       let g = this.groups.get(key);
       if (!g) { g = []; this.groups.set(key, g); }
       g.push(run);
+      if (fill) this.fillRuns.add(run);
       this.triangles += sm.primitiveCount;
     }
     this.vertexCount += n;
@@ -168,10 +174,15 @@ export class StaticBatchBuilder {
     yield;
     const subMeshes = [];
     const subs = [];
+    const fillMask = this.fill && this.fillRuns.size ? new Uint8Array(this.triangles) : null;
     let at = 0;
     for (const [key, runs] of this.groups) {
       const start = at;
-      for (const run of runs) { indices.set(run, at); at += run.length; }
+      for (const run of runs) {
+        indices.set(run, at);
+        if (fillMask && this.fillRuns.has(run)) fillMask.fill(1, at / 3, (at + run.length) / 3);
+        at += run.length;
+      }
       // The resolved key is archive_record, spelled as drawMesh spells it.
       const [archive, record] = key.split('_').map(Number);
       const sub = { textureArchive: archive, textureRecord: record, startIndex: start, primitiveCount: (at - start) / 3 };
@@ -185,9 +196,16 @@ export class StaticBatchBuilder {
     }
     const merged = /** @type {any} */ ({ positions, normals, uvs, indices, subMeshes, vertexCount: this.vertexCount, triangles: this.triangles, models: this.models });
     if (withBounds) merged.bounds = { whole, subs };
+    if (fillMask) {
+      yield;
+      merged.filled = fillSeams(merged, (t) => fillMask[t] === 1);
+      merged.vertexCount = merged.positions.length / 3;
+      merged.triangles = merged.indices.length / 3;
+      if (withBounds) merged.bounds = { whole: boundsOf(merged.positions), subs: subMeshes.map((sm) => boundsOf(merged.positions, merged.indices, sm.startIndex, sm.primitiveCount * 3)) };
+    }
     if (this.shadowCell > 0) {
       yield;
-      const c = shadowCells(positions, indices, this.shadowCell);
+      const c = shadowCells(merged.positions, merged.indices, this.shadowCell);
       merged.shadowIndices = c.indices; merged.shadowCells = c.cells;
     }
     this._spend();
@@ -198,6 +216,7 @@ export class StaticBatchBuilder {
   _spend() {
     this.chunks = [];
     this.groups = new Map();
+    this.fillRuns = new Set();
     this.vertexCount = 0;
     this.triangles = 0;
     this.models = 0;

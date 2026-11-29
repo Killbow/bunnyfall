@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Added: A Close interior gaps setting under Textures & looks. Turned on, the thin lines where walls, floors and ceilings meet inside buildings are filled in. It is off by default, as in Daggerfall Unity.
 - Changed: a point of interest's map dot sits on its first model, not on the spot the whole build is anchored to.
 - Changed: points of interest on the map are now a green dot with the name beside it, placed on their exact spot instead of the middle of the map square.
 - Added: your melee hits throw a pixel art spark where they land, and backstabs and critical hits burst into a bigger starburst.
