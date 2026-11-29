@@ -13,7 +13,8 @@
 // stays false so the C-slice fallback makes them close), and the
 // 13 fixed-list casters do not cast up here yet.
 
-import { MAGEBREAKER_SENTINEL } from './magebreakerSentinel.js';
+import { SPELLKNIFE } from './spellknife.js';
+import { takeSpellknifeBurst, SPELLKNIFE_BURST } from './spellknifeBlink.js';
 import { subdueFoe } from '../scenes/vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { MOBILE_TYPES } from './mobileTypes.js';
 import { WERERAT } from './wererat.js';
@@ -29,7 +30,7 @@ import { setupFoeLook } from './foeLook.js';   // DEX2: SetupDemoEnemy.cs:129-15
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';   // HALT-ONE: a peer's watchman, silent in the living watch's lane
 import { foeTitle } from './foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
 import { strikeTraits, traitWireKey } from './foeTraitsHost.js';   // AUDIT WORLD-EVENTS: my blow's door - resisted, its number retold, each trait taught once; and the record key's share
-import { bossStrikeAt, bossTakeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules (AUDIT WORLD-EVENTS: its clock, its tick, its ward on the wire, its rules taught)
+import { innateSpellDamageShare, bossStrikeAt, bossTakeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules (AUDIT WORLD-EVENTS: its clock, its tick, its ward on the wire, its rules taught)
 import { effectiveLevel } from './mentorMode.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';   // ENCOUNTER-LEVEL   // SOFTCAP2: mentor mode - the level the world is built around
 import { markFoeStruck } from '../ui/hudFoeTarget.js';   // PX30
@@ -993,7 +994,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     // BOSS-TRAITS (bible/05-Combat/Boss-Traits.md): MY blow on a foe with traits - its resistances, its thorns at me - on
     // MY machine, where the weapon and the spell are, before a puppet's goes to its owner
     if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) is a kill; L5-6: each trait's rule told once, at my first blow on one
-    else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
+    else if (!fromPlayer && kind === 'spell' && innateSpellDamageShare(f.entity.mobileType) < 1) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
     if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * STAFF_BOSS_SPELL_TAKEN));
     // BOSS-HIT-SHARE: and every hit on it - a blade's, a spell's, a round's - is held to its share of 1% of its maximum,
     // split among everyone fighting it (this striker counted first); a SetHealth is no hit
@@ -1667,6 +1668,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       if (f.puppet) {
         const edge = puppetStep(f, dt);
         const _pb = f.ai._tac?.puppet ? puppetBlowTurn(f.ai, playerFeet) : NO_PUPPET_BLOW;   // TELL8 (10.3): its owner's wind-up - held, and AT ME judged on my feet at its landing
+        if (f.mobileType === SPELLKNIFE && takeSpellknifeBurst(f.ai, playerFeet, tacticsNow())) magicHooks?.strikePlayer?.(SPELLKNIFE_BURST, f.entity.level, f);
         // WORLD6b-ii (AUDIT WORLD2 B4's shape): observation, not decision - the blow at me reads inSight and _dist off the
         // streamed pose. AUDIT WORLD6b-ii A6/B8: the latch tells the truth the stream carries (a puppet hunting another
         // peer is no enemy that has detected ME - the rest gate reads it), and the senses run for a puppet at me alone.
@@ -1741,6 +1743,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // EnemyAttack.cs:59-61), not merely no anim intent.
       const _fPaused = !!(f.mobile?.isPlayingOneShot() && f.mobile.oneShotPauseActionsWhilePlaying());
       if (groundStands && !groundStands(f.ai.feet[0], f.ai.feet[2])) f.ai.holdFrame(); else f.ai.update(foeFrameDt(dt), playerFeet, _armed(f, senses), _fParalyzed, _fPaused || cromHold);   // FALL-HOLD: no ground built under it - held, not stepped; FOE-CATCHUP: three steps a frame at most
+      if (f.mobileType === SPELLKNIFE && takeSpellknifeBurst(f.ai, playerFeet, tacticsNow())) magicHooks?.strikePlayer?.(SPELLKNIFE_BURST, f.entity.level, f);
       // REVENANT (systems/revenant/revenant.js revenantFleeStep - one law for every pool): a special foe of mine on me, under a fifth
       // of its health for the first time, may RUN - and running it strikes and casts nothing, its walk still drawn (and no
       // cull); out of reach it has ESCAPED (no corpse, no kill, a revenant made of it); run down, it is CORNERED and turns

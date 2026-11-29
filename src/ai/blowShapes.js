@@ -2,6 +2,7 @@
 // TACT4 - THE SHAPES (three at TACT4, bible/12-Enhanced-AI/Tactics-Arc.md; four more since TELL6), a LEAF: the ground's pass (render/foeTelegraph.js) is
 // on the renderer's boot graph and must not bring the brain with it (test/render/boot2.test.js holds the entry's reach), so the
 // numbers both read live here, importing nothing but Sifrit's own leaf (systems/sifrit/sifritLaw.js, which imports none). ai/foeBlows.js re-exports them.
+import { SPELLKNIFE } from '../characters/spellknife.js';
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
 
@@ -116,6 +117,11 @@ export function blowShapesOf(mobileType, entity = null) {
  * @param {any} b a blow (makeBlow's) @param {number} mobileType @param {boolean} [keepLand] true for a puppet's: its landing stays its owner's
  */
 export function bossifyBlow(b, mobileType, keepLand = false) {
+  if (mobileType === SPELLKNIFE && b?.kind === 'leap') {
+    b.blink = true;
+    b.color = [0.48, 0.32, 0.92];
+    return b;
+  }
   if (mobileType !== SIFRIT_ID || !b) return b;
   const B = /** @type {any} */ (SIFRIT_BLOWS)[b.kind];
   if (!B) return b;

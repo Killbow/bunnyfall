@@ -30,6 +30,8 @@
 //
 // One registry of tokens, by target: the local player is one key, every other target its own object.
 
+import { SPELLKNIFE, BLINK_WINDUP } from '../characters/spellknife.js';
+import { spellknifeDestination, landSpellknifeBlink } from '../characters/spellknifeBlink.js';
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
@@ -43,7 +45,8 @@ import { registerBlowTakenMod } from '../combat/blowTaken.js';   // TELL1: a sta
 import { noteFeud } from '../revenants/feudLedger.js';   // RVN1: a blow of its I dodged, in its fight's ledger (a leaf - the brain brings no revenant system)
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
-const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL;
+const hasOwnPatterns = (type) => type === MAGEBREAKER_SENTINEL || type === SPELLKNIFE;
+const tacticsOnFor = (ai) => tacticsSwitchOn() || hasOwnPatterns(ai?.vitals?.()?.mobileType);
 
 /** Every number on one table. Metres, seconds, shares. */
 export const TACT = Object.freeze({
@@ -525,11 +528,18 @@ export function tacticsStep(ai, dx, dz) {
   // ARENA-LADDER: on the sand at a bout-mate (targetFeet)
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
   if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
-    && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {   // AUDIT TACT: a token holder's, never an opportunist's
+    && (b.melee.has(ai) || (hasOwnPatterns(v?.mobileType) && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {   // AUDIT TACT: a token holder's, never an opportunist's
     const ent = ai.vitals?.();
     // AUDIT TELL B7: aimed at its TARGET's feet - the motor's (dx, dz) is its destination, a detour's point or a search's
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
     const near = dist <= reach + 0.5;
+    if (ent?.mobileType === SPELLKNIFE && ai.isHostile !== false && !windupNear(tf, now, ai)) {
+      const at = spellknifeDestination(ai, tf);
+      if (at) {
+        beginWindup(ai, s, ent, 'leap', tf[0] - at[0], tf[2] - at[2], now, 0, null, at);
+        return windupTurn(ai, s, now, skipped);
+      }
+    }
     // RVN5 (bible/12-Enhanced-AI/Feud-Arc.md 16.1): ITS SIGNATURE - a revenant's own blow, ahead of any other whenever its
     // own cooldown is spent and its shape reaches (its stand's `revenant.sigBlow`)
     const sig = ent?.revenant?.sigBlow;
@@ -566,18 +576,20 @@ function walkAway(ai, wx, wz, speed) {
 /** TACT4: a telegraphed blow wound up - `shape` aimed along (dx, dz). TELL3: its guard; TELL5: its drawn length (a
  *  chain's quick and undrawn), a feint one wind-up in FEINT_CHANCE for a blade of the higher tier (never two within
  *  FEINT_GAP; never a chain's). `chain` its place in a chain (0 the first). */
-function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
+function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null, blinkAt = null) {
   const guard = sig?.iron ? 'iron' : blowGuard(shape, ENEMY_BASICS[ent.mobileType]?.weight ?? 0, ent);   // TELL3: iron or poise (the kind's own weight - no class throws an iron shape); RVN5: a signature iron from rank 3
-  const windup = chain > 0
+  const windup = blinkAt ? BLINK_WINDUP : chain > 0
     ? windupSeconds(TELL.CHAIN_WINDUP, ent, { guard, roll: null, floor: TELL.CHAIN_FLOOR })
     : windupSeconds(BLOW[shape].windup, ent, { guard });
-  const b = fitBlowToGround(makeBlow(shape, ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup), ai.collider);   // AUDIT TACT D8: on the ground it marks; RVN5: a signature in its ember
+  const b = makeBlow(shape, blinkAt ?? ai.feet, Math.atan2(dx, dz), now, sig ? sig.color : guard === 'iron' ? IRON_COLOR : BLOW_COLOR, guard, windup);
+  if (blinkAt) b.ahead = 0;
+  else fitBlowToGround(b, ai.collider);   // AUDIT TACT D8: on the ground it marks; RVN5: a signature in its ember
   bossifyBlow(b, ent.mobileType);   // SIFRIT: her blows far larger, purple and heavier
   b.chain = chain; b.trackedAt = now;
   b.n = ai._blowN = ((ai._blowN ?? 0) + 1) & 255;   // AUDIT TELL O2: its serial on the wire (ai/puppetBlows.js `wn`)
   b.key = targetKey(ai);   // AUDIT TELL B8: whom it is aimed at - a foe that turns on another breaks it (the owner and the struck peer agree)
   if (b.key !== LOCAL && !ai.target?.isPeer) b.sand = true;   // AUDIT ARENA-LADDER: one at a bout-mate (no other mark is begun at) is drawn for the stands (foeBlows.js SAND_DRAW_RANGE)
-  if (shape === 'leap') { b.ahead = Math.min(BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - BLOW.leap.arc; fitBlowToGround(b, ai.collider); }   // TELL6c: its point - my feet now, locked
+  if (shape === 'leap' && !blinkAt) { b.ahead = Math.min(BLOW.leap.range, Math.hypot(dx, dz)); b.jumpAt = b.land - BLOW.leap.arc; fitBlowToGround(b, ai.collider); }   // TELL6c: its point - my feet now, locked
   if (shape === 'aimed') b.ahead = Math.hypot(dx, dz);   // TELL6d: its line to me, locked
   if (shape === 'pyre') b.ahead = Math.min(BLOW.pyre.range, Math.hypot(dx, dz));   // RVN5: its disc at my feet, locked
   if (sig) {   // RVN5: its signature - x2.0, its own cooldown, a deeper WIND, called out (the pools say it once a stand)
@@ -594,7 +606,7 @@ function beginWindup(ai, s, ent, shape, dx, dz, now, chain = 0, sig = null) {
   s.blow = b;
   setLiveBlow(ai, b);
   s.state = 'windup';
-  const swings = shape !== 'aimed' && shape !== 'pyre';   // TELL6d: a shot draws no held swing - its landing looses it (ai._blowShot); RVN5: nor a pyre - its landing is a spell
+  const swings = !blinkAt && shape !== 'aimed' && shape !== 'pyre';   // TELL6d: a shot draws no held swing - its landing looses it (ai._blowShot); RVN5: nor a pyre - its landing is a spell
   ai._blowHold = swings; ai._blowWind = swings;   // TELL2: the swing begins now and stands at its raised arm until the landing
 }
 /** RVN4 (bible/12-Enhanced-AI/Feud-Arc.md 15.2): ITS LAST STAND'S ROAR - an iron ring about its feet wound up for
@@ -650,6 +662,15 @@ function windupTurn(ai, s, now, skipped) {
   }
   // TELL4 (6.2): my feet, sampled once - the first turn inside TELL_LATE of the landing
   if (tf && s.blow.lateIn == null && now >= s.blow.land - TELL.TELL_LATE && now < s.blow.land) s.blow.lateIn = inBlow(s.blow, tf[0], tf[2]);
+  if (b0.blink && now >= b0.land) {
+    if (!tf || !landSpellknifeBlink(ai, b0)) { breakWindup(ai); return false; }
+    ai._blowLandedAt = now;
+    s.landed = { blow: b0, at: now };
+    s.blow = null;
+    s.blowReady = cooled;
+    s.state = 'wait';
+    return true;
+  }
   if (b0.kind === 'leap' && now >= b0.jumpAt && now < b0.land) return leapStep(ai, b0);   // TELL6c: the jump
   if (now >= s.blow.land && b0.kind === 'aimed') {   // TELL6d: loosed along its line - the arrow's flight decides; no verdict, no window
     ai._blowLandedAt = now; s.landed = { blow: b0, at: now };   // AUDIT TELL O2: its landing, for the wire
