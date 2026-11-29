@@ -1,3 +1,4 @@
+import { paintWaypointFlag } from './waypointFlags.js';
 // @ts-check
 // ═══════════════════════════════════════════════════════════════════
 // WILD1 (2026-10-07, bible/11-Multiplayer/Wild-Zone.md) - THE OPEN ZONE ON THE WORLD MAP.
@@ -201,15 +202,9 @@ export function paintCourtPosts(ctx, view, posts, { paperW = Infinity, paperH = 
   for (const p of posts) {
     const [x, y] = paper(view, p.x, p.y);
     if (x < -30 || y < -30 || x > paperW + 30 || y > paperH + 30) continue;
-    // a pole and a swallow-tailed pennant, edged dark so it reads on the parchment
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,10,10,0.8)';
-    ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.lineTo(x, y - 13); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x + 11, y - 10); ctx.lineTo(x + 7, y - 7); ctx.lineTo(x + 11, y - 4); ctx.lineTo(x, y - 6); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = p.court.css;
-    ctx.fill();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(244,234,210,0.95)'; ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.lineTo(x, y - 13); ctx.stroke();
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,234,210,0.85)'; ctx.strokeText(p.court.name, x, y + 5);
-    ctx.fillStyle = '#2a1410'; ctx.fillText(p.court.name, x, y + 5);
+    paintWaypointFlag(ctx, x, y, { color: p.court.css });
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,234,210,0.85)'; ctx.strokeText(p.court.name, x, y + 10);
+    ctx.fillStyle = '#2a1410'; ctx.fillText(p.court.name, x, y + 10);
   }
   ctx.restore();
 }

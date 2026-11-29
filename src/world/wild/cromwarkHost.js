@@ -1,4 +1,5 @@
 // @ts-check
+import { createHoldHost } from './hopersHold.js';
 import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
@@ -49,6 +50,7 @@ export function createCromwarkHost(deps) {
   setCromwarkMaps(maps);
   setCourtMaps(maps);
   const clock = createHazeClock();
+  const hold = createHoldHost(deps);
   const cannon = createCannonHost(deps);
   const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), cromwark: CROMWARK_ON, ready: () => !!deps.boardReady?.() });
   let lastT = null, heartS = 0;
@@ -82,6 +84,7 @@ export function createCromwarkHost(deps) {
     if (clock.on && clock.minutes > was) deps.mid?.(t('cromwark.hazeRises', 'The haze thickens. Enemies hit {pct}% harder.', { pct: Math.round((clock.mult - 1) * 100) }));
     if (ring === 4) { heartS = clock.seconds; if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
     hudFrame();
+    hold.frame();
     campFrame();
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
     try { board.frame(); } catch (e) { console.warn('[events board]', e?.message ?? e); }
@@ -350,11 +353,12 @@ export function createCromwarkHost(deps) {
     campPosts: () => { try { const p = campPoint(); return p ? [{ court: { css: '#9b4dff', name: t('nyx.campMark', 'Guild Camp (Nyx)') }, x: p.x, y: p.y }] : []; } catch { return []; } },
     cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } },
     particles: () => cannon.particles(),
-    batches: () => [...(at ? [...(batch ? [batch] : []), ...guardBatches] : []), ...(deps.poiNpcs?.()?.batches() ?? [])],
+    batches: () => [...hold.batches(), ...(at ? [...(batch ? [batch] : []), ...guardBatches] : []), ...(deps.poiNpcs?.()?.batches() ?? [])],
     draw(r = renderer) { const c = cannon.draw(r); if (!at || !tent?.gpu || !tentMat || !r?.drawMesh) return c; r.drawMesh(tent.gpu, tentMat, null); for (const m of tentMats) r.drawMesh(tent.gpu, m, null); return c + 1 + tentMats.length; },
-    targets: () => [...(at && box ? box : []), ...cannon.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
-    hoverName: (key) => cannon.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key) ?? (key === 'nyx:camp' && at ? { title: 'Nyx', subs: [t('nyx.hover', 'Adventurers\' Guild · Trades in Dusk Tokens')] } : null),
+    targets: () => [...hold.targets(), ...(at && box ? box : []), ...cannon.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
+    hoverName: (key) => hold.hoverName(key) ?? cannon.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key) ?? (key === 'nyx:camp' && at ? { title: 'Nyx', subs: [t('nyx.hover', 'Adventurers\' Guild · Trades in Dusk Tokens')] } : null),
     activate(key, mode = 'grab') {
+      if (hold.ours(key)) return hold.activate(mode);
       if (cannon.ours(key)) return cannon.activate(key, mode);
       if (deps.poiNpcs?.()?.ours(key)) return deps.poiNpcs().activate(key, mode);
       if (key !== 'nyx:camp' || !at) return false;
@@ -363,7 +367,7 @@ export function createCromwarkHost(deps) {
       else open();
       return true;
     },
-    ours: (key) => key === 'nyx:camp' || cannon.ours(key) || !!deps.poiNpcs?.()?.ours(key),
+    ours: (key) => hold.ours(key) || key === 'nyx:camp' || cannon.ours(key) || !!deps.poiNpcs?.()?.ours(key),
     state: () => ({ site, at, haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
     died() { clock.reset(); setHazeMult(1); },
     get hazeOn() { return clock.on; },

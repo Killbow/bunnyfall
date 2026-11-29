@@ -2515,9 +2515,9 @@ export class HeldMapWindow {
       const hover = this._wpHover === w.id;
       paintWaypointFlag(ctx, x, y, { color: w.color, kind: w.kind, followed: isWaypointFollowed(w.id), hover });
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,234,210,0.85)'; ctx.lineJoin = 'round';
-      ctx.strokeText(w.name, x, y + 4);
+      ctx.strokeText(w.name, x, y + 10);
       ctx.fillStyle = hover ? '#6b1d10' : '#2a1d10';
-      ctx.fillText(w.name, x, y + 4);
+      ctx.fillText(w.name, x, y + 10);
     }
     ctx.restore();
   }
