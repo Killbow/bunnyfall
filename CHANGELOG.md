@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-11-29
 
 - Fixed: Sifrit's hit cap now holds whatever the attack: no single write to her health takes more than 2% of it, so no blow, from any player or any kind of attack, can take a bigger bite.
+- Added: A Close interior gaps setting under Textures & looks. Turned on, the thin lines where walls, floors and ceilings meet inside buildings are filled in, and closed doors fill their frames. It is off by default, as in Daggerfall Unity.
 - Added: Sifrit's fight has its own sound: a start sound when it begins, three callouts she makes through it, and a boss theme that plays over the game's music until she falls.
 - Changed: the way into Sifrit's court is now a crack in reality: a jagged rift opens in the air, glowing at its edge and swirling with void, and you walk into it. The rift home in her court is a crack too.
 - Changed: Sifrit's health now grows with the players in her court, so one fighter takes about as long as four, and the fight is tuned for about five minutes.

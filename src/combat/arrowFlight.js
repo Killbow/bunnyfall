@@ -335,7 +335,8 @@ export function playerArrowHitFoe(m, foe, {
   let dmg = ability ? previewDamage(ability, rolled, foe, {
     pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware,
   })
-    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, blowMult(m.technique, foe)) : rolled;
+    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, blowMult(m.technique, foe)) * (dmg > 0 && foeUnaware(foe) ? 2 : 1)
+    : rolled;
   if (!ability && m.technique && !playerBody(foe)) tellTechniqueLanded(m.technique, foe, dmg);
   const at = foe.ai?.feet ?? [m.pos[0], m.pos[1], m.pos[2]];
   // As in classic Daggerfall, the splash sits at the enemy's transform origin (feet plus centreOffset), while the
