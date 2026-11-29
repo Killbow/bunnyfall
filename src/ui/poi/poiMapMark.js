@@ -16,8 +16,9 @@ const PIXEL_M = 819.2;
  * @param {{ px: number, py: number, x?: number, z?: number }} m
  */
 export const poiMapPoint = (m) => {
-  const x = Number.isFinite(m.x) ? Math.min(0.999, Math.max(0, /** @type {number} */ (m.x) / PIXEL_M)) : 0.5;
-  const z = Number.isFinite(m.z) ? Math.min(0.999, Math.max(0, /** @type {number} */ (m.z) / PIXEL_M)) : 0.5;
+  // A first model can stand beyond its origin's square, so the offset is not clamped to it.
+  const x = Number.isFinite(m.x) ? /** @type {number} */ (m.x) / PIXEL_M : 0.5;
+  const z = Number.isFinite(m.z) ? /** @type {number} */ (m.z) / PIXEL_M : 0.5;
   return [m.px + x, m.py + 1 - z];
 };
 
