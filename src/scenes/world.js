@@ -614,7 +614,7 @@ import { isStaff, STAFF_HELP_LINES, findPlace } from '../net/staffCommands.js';
 import { RELAY_CFG_KEYS, mayRelayCfg } from '../net/relayCfg.js';
 import { shardOf, isChannelBus } from '../net/hubShards.js';
 import { fieldOfPixelLocal } from '../weather/weatherField.js';
-import { VC_PROFILE } from '../render/volumetricClouds.js';
+import { deckBaseOf } from '../render/volumetricClouds.js';
 import { peekPendingClassicSave } from '../saves/classicSave.js';
 import { lookScale, lookInvert } from '../ui/lookSettings.js';
 import { LookFilter } from '../player/lookFilter.js';
@@ -8530,7 +8530,7 @@ const _pixelOrder = [];
     yaw: () => cam.yaw,
     setYaw: (y) => { cam.yaw = y; },
     heightAt: (x, z) => heightAt(x, z),
-    cloudBase: () => VC_PROFILE[weather]?.base ?? null,
+    cloudBase: () => deckBaseOf(weather),
     allowed: travelViewAllowed,
     openMap: () => toggleTravelMap(),
     onLower: (why) => { if ((why === 'button' || why === 'escape' || why === 'key') && travelOptions?.isTravelActive && tvOwnsJourneys()) travelOptions.messages.pauseTravel(); },
