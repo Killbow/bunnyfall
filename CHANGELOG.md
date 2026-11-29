@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-28
+
+- Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
+
 ## 2026-11-27
 
 - Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
