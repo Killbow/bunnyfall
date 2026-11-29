@@ -27,11 +27,13 @@ export const sifritSpeed = (entity, base) => (entity?.sifrit ? Math.round(base *
 // Her picture is 214 px tall, 5.35 m drawn whole, so 34% matches a player's 1.8 m.
 export const SIFRIT_SIZE_PCT = 34;
 
+// No single hit takes more than this share of her health, so no burst skips her mechanics.
+export const SIFRIT_HIT_CAP = 0.03;
 /**
  * @param {any} entity
  * @param {number} damage
  */
-export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth / 4))) : damage;
+export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth * SIFRIT_HIT_CAP))) : damage;
 
 // A kill that is no blow, such as Disintegrate or a drained stat, does nothing to her.
 export const SIFRIT_IMMUNE_TEXT = "That won't work.";
@@ -39,12 +41,15 @@ export const SIFRIT_IMMUNE_TEXT = "That won't work.";
 export const sifritImmuneToKill = (entity, whole) => !!whole && !!entity?.sifrit;
 
 export const SIFRIT_PURPLE = Object.freeze([0.66, 0.22, 0.98]);
-export const SIFRIT_BLOW_X = 3;
+export const SIFRIT_BLOW_X = 4;   // thin blows, so each one that lands hurts
 
+// Thin and many: Death's Lanes is a fan of narrow lines to read and slip between, the Soul Lash a short tight cone, the Grave Ring a
+// thin band to stand inside or outside of.
+export const SIFRIT_LANES = Object.freeze({ n: 5, step: (11 * Math.PI) / 180 });
 export const SIFRIT_BLOWS = Object.freeze({
-  lunge: Object.freeze({ name: "Death's Lane", dim: Object.freeze({ len: 28, halfW: 3.2 }), windup: 1.3 }),
-  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 17, halfArc: (90 * Math.PI) / 180 }), windup: 1.2 }),
-  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 4, rOut: 22 }), windup: 1.8 }),
+  lunge: Object.freeze({ name: "Death's Lanes", dim: Object.freeze({ len: 26, halfW: 0.7, fan: SIFRIT_LANES }), windup: 1.2 }),
+  sweep: Object.freeze({ name: 'Soul Lash', dim: Object.freeze({ r: 9, halfArc: (55 * Math.PI) / 180 }), windup: 1.0 }),
+  ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 6.5, rOut: 8.5 }), windup: 1.5 }),
 });
 
 export const SIFRIT_SUMMON_EVERY_S = 5;

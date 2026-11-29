@@ -16,8 +16,9 @@ import { t } from '../../ui/textManager.js';
 const ASK_AGAIN_MS = 60_000;
 const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
+const PORTAL_REOPEN_MS = 200_000;
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
@@ -26,7 +27,8 @@ export function createEliteDungeonFight(deps) {
 
   function begin(loc) {
     const e = loc.eliteDungeon;
-    run = { loc, key: e.key, name: e.name, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    run = { loc, key: e.key, name: e.name, portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    if (loc.sifritArena) { run.met = true; deps.say(t('ed.arena', 'Sifrit the Forbidden One waits in her court.')); return; }   // her arena: nothing left to clear, she is the fight
     deps.say(t('ed.enter', 'An elite dungeon held by Cromwark\'s creatures. Defeat them to draw out its keeper.'));
   }
 
@@ -64,6 +66,7 @@ export function createEliteDungeonFight(deps) {
 
   function cleansed(r, nyx) {
     r.claimed = true;
+    deps.won?.();   // in her arena, the rift home carries everyone out a while after
     deps.book()?.drop?.(r.key);
     if (r.loc) delete r.loc.eliteDungeon;
     setEliteDungeonInside(false);
@@ -86,11 +89,7 @@ export function createEliteDungeonFight(deps) {
     if (!f.ai?.target && !f.ai?.inSight) return;
     const hurt = (f.entity.health ?? 1) / Math.max(1, f.entity.maxHealth ?? 1) < 0.5;
     const r = run;
-    if (!r.ringAt) r.ringAt = t0 + ED_SIFRIT_RING_EVERY_S / 2;
-    if (t0 >= r.ringAt && f.ai._tac?.state !== 'windup') {
-      r.ringAt = t0 + ED_SIFRIT_RING_EVERY_S * (hurt ? 2 / 3 : 1);
-      try { if (beginRoar(f.ai, f.entity, ED_SIFRIT_RING_WINDUP_S)) { const b = f.ai._tac?.blow; if (b) { bossifyBlow(b, SIFRIT_ID, true); b.roar = false; } } } catch (e) { console.warn('[elite dungeon] ring', /** @type {any} */ (e)?.message ?? e); }
-    }
+    // Her old ring is gone: her blows are the script's now (systems/sifrit/sifritDirector.js).
     if (!r.summonAt) r.summonAt = t0 + 3;
     for (const m of [...r.summons]) if (!m || m.dead) r.summons.delete(m);
     if (t0 < r.summonAt || r.pending > 0) return;
@@ -136,6 +135,9 @@ export function createEliteDungeonFight(deps) {
             if (!sifrit.puppet) hers(sifrit, t0);
           } else if (sifrit?.dead && r.seen) {
             if (r.claimTries < CLAIM_TRIES && nowMs() >= r.claimAt) void claim(r);
+          } else if (r.met && !r.loc.sifritArena && deps.portal) {
+            // In the hall the keeper is not stood: a rift opens and she waits on its other side (systems/sifrit/sifritArenaHost.js).
+            if (!r.portalAt || nowMs() - r.portalAt >= PORTAL_REOPEN_MS) { if (deps.portal(r.loc.eliteDungeon)) r.portalAt = nowMs(); }
           } else if (r.met && (!r.asked || nowMs() - r.askAt >= ASK_AGAIN_MS)) {
             void ask(r);
           }

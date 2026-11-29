@@ -2,7 +2,7 @@
 import { buildProgram } from './glProgram.js';
 import { FOG_FACTOR_GLSL } from './labGrass.js';
 // The leaf module, so the AI stays off the renderer's boot graph.
-import { BLOW, TELL_NOW, blowDimOf } from '../ai/blowShapes.js';
+import { BLOW, TELL_NOW, blowDimOf, laneOffsets } from '../ai/blowShapes.js';
 import { TELEGRAPH_STYLE_GLSL } from './telegraphStyle.js';
 import { getPref } from '../ui/uiPrefs.js';
 
@@ -215,7 +215,10 @@ export class FoeTelegraphPass {
       gl.uniform1f(U.uShatter, phase.shatter > 0 ? phase.shatter : 0);
       const c = b.color ?? [1, 0.42, 0.12];
       gl.uniform3f(U.uColor, c[0], c[1], c[2]);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      for (const off of laneOffsets(b)) {   // a fan of lanes (Sifrit's) is one thin quad each, turned about the aim
+        gl.uniform1f(U.uYaw, b.yaw + off);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
       this.drawn++;
     }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 0);

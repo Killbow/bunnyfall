@@ -136,6 +136,8 @@ import { createEgCircleHost } from '../systems/eliteGates/egCircleHost.js';   //
 import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHost.js';   // KETCH (HOST-SPLIT): the sky-ketch on this screen's dungeon host - its set, its seams, its look, its door
 import { isKetchShip } from '../world/ketch/ketchShip.js';
 import { createMineHost } from '../systems/mine/mineHost.js';   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
+import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';   // SIFRIT-ARENA: her fight's timeline
+import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
 import { EG_OCCLUDE_CHEST_M } from '../systems/eliteGates/egOcclude.js';   // EG-ZN (section 11.8): the occluders between the camera and the body dithered out
@@ -9752,6 +9754,14 @@ export function createWorldModes(host) {
   /** KETCH (bible/11-Multiplayer/Sky-Ketch.md sections 3 and 11): A CREW'S SHIP on this screen - its set, its seams routed to the
    *  world's client (`host.ketch`), its look (scenes/ketch/ketchDeckHost.js - HOST-SPLIT: built there, its reads here). */
   const ketchDeck = createKetchDeckHost({ renderer, host, wm: _madeView });
+  /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
+  let pendingSifritArena = null;
+  const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), enter: (r) => { pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
+  const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x) });
+  async function enterSifritArena(r) {
+    const hit = mode === 'exterior' && playerEntity.health > 0 ? sifritArenaHit(r, blocks) : null;
+    return hit ? gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
+  }
   const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; } });   // BUNNYFALL (2026-11-25, caverns)
   /** EG-ZN (2026-10-12, Elite-Gates.md section 11.8): THE OCCLUDERS DITHERED, this frame - after its beginFrame (the shadow
    *  record open) and before the dynamic draws: the circle's rock a ray from the third-person eye to my body (its pivot and
@@ -10151,6 +10161,7 @@ export function createWorldModes(host) {
       if (hit.sdRealm != null) standSdRealm(ctx);   // SD5a: the Hour, before the start marker is read
       if (hit.egHall) standEgHall(ctx, hit.egHall);   // EG-PLAY: an Elite Breach's circle, the same
       if (hit.ketch) ketchDeck.stand(ctx);   // KETCH: a crew's ship, the same
+      if (hit.sifritArena) sifritArenaHost.stand(ctx, hit.dfLocation);   // SIFRIT-ARENA: her court's floor, wall and way out, before the start marker is read
       if (hit.mine) mineHost.stand(ctx, hit.dfLocation);   // BUNNYFALL (2026-11-25, caverns): a mine, the same
       if (hit.arenaFloor) standArenaFloor(ctx);   // ARENA2: the floor's gates, before any namer
       // OH-D: DaggerfallDungeon.OnSetDungeon - SetDungeon raises it after LayoutDungeon, before TransitionDungeonInterior
@@ -11154,6 +11165,7 @@ export function createWorldModes(host) {
     const camRight = new Float32Array([Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)]);
 
     if (mode === 'dungeon') {
+      if (pendingSifritArena) { const r = pendingSifritArena; pendingSifritArena = null; if (aliveUnder() && !isSifritArena(dungeonLoc)) { const l = dungeonLoc; exitDungeonNow(); setTimeout(() => { void enterSifritArena({ ...r, site: { regionIndex: l?.regionIndex, regionName: l?.regionName, climate: l?.climate } }); }, 0); return true; } }   // SIFRIT-ARENA: out of the hall, then through the rift
       if (pendingDungeonExit) { pendingDungeonExit = false; if (aliveUnder()) { exitDungeonNow(); return true; } } else if (standFromVoid(dungeonCtx.voidRescue(), player)) dungeonCtx.hudSay(dungeonVoidText());   // F-A5: outside any overlay dispatch; AUDIT WB B2: a death taken since is the death's to resolve (the court's casts out before its gate) - never a dead player walked out; FIELD BUGS 2026-10-19f VOID-DUNGEON: VOID-ENTRY's failsafe underground - a body below everything the dungeon stands on stands again where the dungeon places one (dungeonContext.js voidRescue), and is told
       if (pendingDungeonWagonOpen) { pendingDungeonWagonOpen = false; dungeonCtx.openInventoryWithWagon(); }   // DISC21-B: the box is off the slot now
       if (!overlayHeld) dungeonCtx.actions.update(dt, player);   // dungeon.js:"if (!overlayHeld) ctx.actions.update"'s `if (!held)` - a paused game advances no movers; MOVER-BODY: and the movers carry the body they meet, or hold (world/actionSystem.js _standMover)
@@ -11247,6 +11259,7 @@ export function createWorldModes(host) {
       if (isGateArena(dungeonLoc)) { const _court = withCourtLights(_dgLit, [...(host.gateCourtLights?.() ?? []), ...courtLightsNear(cam.pos, planOfDay(dungeonLoc.gate))]); renderer.setPointLights(_court.data, null, _court.colors); }
       if (isSdRealm(dungeonLoc)) { const _hour = realmLightsWith(_dgLit, host.sdRealmLights?.() ?? NO_LIGHTS, cam.pos, host.sdLampDim?.() ?? null); renderer.setPointLights(_hour.data, null, _hour.colors); }   // SD5a: the Hour's lamps, after the player's own lights, nearest first; SD9e: the spoils' light before them, as the court's; AUDIT SD II (L2 F9): into the realm's own arrays, made once; SD-LOOK S7: the arena's dimmed through the Reset
       if (isEgHall(dungeonLoc)) { const _sp = egLightsWith(_dgLit, host.egLights?.() ?? NO_LIGHTS, egCircle.lamps(), cam.pos); renderer.setPointLights(_sp.data, null, _sp.colors); }   // EG-PLAY: the Spire's lamps after the player's own lights, the fight's glows before them
+      sifritArenaHost.frame(dungeonLoc, player.pos); sifritDirector.frame(isSifritArena(dungeonLoc));   // SIFRIT-ARENA: the hall's rift to walk into, the court's rift home
       if (isMine(dungeonLoc)) mineHost.frame();   // BUNNYFALL (2026-11-25, caverns): the mine's hello and its collapse
       const _ktLook = isKetchShip(dungeonLoc) ? ketchDeck.frameLook(mwv.eye, _dgLit, skyMinutes() % 1440) : null;   // KETCH: the deck's hour (its light, its haze, its sun) or below decks' lamps; the ship's lamps and the fight's glows after my own lights
       renderer.everyLightCasts();   // LA-SHADOW3: the level is drawn whole below (no view cull) - every torch keeps a shadow map, none lights through the rock as the nearest eight change (DISC15's rooms)
@@ -13573,6 +13586,9 @@ export function createWorldModes(host) {
     enterEgHall,   // EG-PLAY: into a breach's circle (the world host steps the veil)
     enterKetch,   // KETCH: up the anchor-lift onto a crew's ship (the world's client rides it)
     enterMine,   // BUNNYFALL (2026-11-25, caverns): into a mine from its mouth
+    sifritPortalOpen: (entry) => (mode === 'dungeon' && dungeonLoc && !isSifritArena(dungeonLoc) ? sifritArenaHost.open(dungeonLoc, entry, player.pos, cam.yaw) : false),   // SIFRIT-ARENA: the rift in the hall, once its defenders are down
+    sifritArenaHere: () => mode === 'dungeon' && isSifritArena(dungeonLoc), sifritArenaWon: () => sifritArenaHost.won(),   // SIFRIT-ARENA: her court stood in, and her fall
+    sifritArenaCentre: () => sifritArenaHost.centre(), enterSifritArena,
     mineHere: () => (mode === 'dungeon' && isMine(dungeonLoc) ? mineHost.here() : null),   // BUNNYFALL (2026-11-25, caverns): the mine stood in
     mineStruck: (n) => mineHost.struck(n), mineHeard: (w) => mineHost.heard(w),
     ktShip: () => (mode === 'dungeon' && isKetchShip(dungeonLoc) ? dungeonLoc.ketch : null),   // KETCH: the crew's ship under this player - its voyage, its captain, its room

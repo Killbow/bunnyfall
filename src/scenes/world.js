@@ -241,7 +241,7 @@ import { sdBeamDraws, sdKeptList } from '../worldEvents/sdRemnantRig.js';
 const _sdBeamDraws = sdKeptList(), NO_SD_BEAMS = Object.freeze([]);
 import { sdEndingStoneLight } from '../ui/sdMarksView.js';
 import { SD_VOICE_RANK } from '../worldEvents/sdVoice.js';
-import { createSifritFight } from '../systems/sifrit/sifritFight.js';
+import { createSifritFight } from '../systems/sifrit/sifritFight.js'; import { SIFRIT_ID } from '../systems/sifrit/sifritLaw.js';
 import { sifritFxFoes } from '../systems/sifrit/sifritFx.js';
 import { playSerpentSound, SERPENT_VOICE_ROWS } from '../worldEvents/serpentSounds.js';
 import { createSerpentClaims } from '../net/serpentClaims.js';
@@ -5079,6 +5079,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);
+    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
     window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: 0, site: egSiteNow() }));
     window.__cromwarkEnvironment = () => [...built.values()].filter((p) => p.wasteR).map((p) => ({ px: p.px, py: p.py, damage: p.cromwarkDamage, models: p.models.length, lights: p.lights.length, animals: p.animals?.length ?? 0,
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
@@ -7160,7 +7161,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   eliteDungeonFight = createEliteDungeonFight({
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
-    standNear: (mt) => _standLooseFoe(mt), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,
+    standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
+    portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
     bar: (b) => drawGateBossBar(b ? sifritBarModel(b) : null, { hidden: gamePaused() || !!townTalk.hudHidden }),
   });

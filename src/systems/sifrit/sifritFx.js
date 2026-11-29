@@ -5,6 +5,7 @@
 import { APP_ROOT } from '../../platform/appRoot.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
 import { SIFRIT_ID } from './sifritLaw.js';
+import { laneOffsets } from '../../ai/blowShapes.js';
 import { meleeHitFxDraw } from '../../combat/meleeHitFx.js';   // the player's melee hit effects ride the same pass
 
 /** One sheet each: cell size and pivot (the ground point) in pixels, `m` metres a pixel stands for. */
@@ -20,6 +21,8 @@ export const SIFRIT_PORTAL_MS = 800;
 /** A blow's effects begin this many seconds before it lands, so the burst meets the hit. */
 const LEAD_S = 0.3;
 const MAX_LIVE = 80;
+// Her blows are thin now, so the sheets are drawn small: a lane's tendril about a lane wide, a cone's hands a body's size, a ring's burst a band wide.
+const LANE_FX_SCALE = 0.3, CONE_FX_SCALE = 0.35, RING_FX_SCALE = 0.16;
 
 export const sifritFxUrl = (/** @type {string} */ file, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') => new URL(`art/bunnyfall-sifrit/fx/${file}.png`, root).href;
 
@@ -44,18 +47,22 @@ export function sifritFxPlan(b) {
   ];
   /** @type {{ kind: keyof typeof SIFRIT_FX, at: number[], delay: number, scale: number, flip: boolean }[]} */
   const out = [];
-  if (b.kind === 'lunge') {   // tendrils lash up down the lane, nearest first
-    const len = b.dim?.len ?? 28, n = 6;
-    for (let i = 0; i < n; i++) out.push({ kind: 'tendrils', at: pt(3 + (i * (len - 4)) / (n - 1), (i % 2 ? 1 : -1) * 1.2), delay: i * 0.07, scale: 1, flip: i % 2 === 1 });
-  } else if (b.kind === 'sweep') {   // hands claw up across the cone, two rows
-    const r = b.dim?.r ?? 17, half = b.dim?.halfArc ?? Math.PI / 2;
-    [[0.5, 0], [0.9, 0.12]].forEach(([rf, delay]) => {
-      [-0.7, 0, 0.7].forEach((a, i) => { const ang = a * half, d = r * rf; out.push({ kind: 'hands', at: pt(d * Math.cos(ang), d * Math.sin(ang)), delay: delay + i * 0.05, scale: 1, flip: i === 0 }); });
+  if (b.kind === 'lunge') {   // a thin tendril lashes up each lane of the fan, nearest first
+    const len = b.dim?.len ?? 26, n = 4;
+    laneOffsets(b).forEach((off, lane) => {
+      for (let i = 0; i < n; i++) {
+        const d = 4 + (i * (len - 5)) / (n - 1);
+        out.push({ kind: 'tendrils', at: pt(d * Math.cos(off), d * Math.sin(off)), delay: i * 0.06 + (lane % 2) * 0.03, scale: LANE_FX_SCALE, flip: (i + lane) % 2 === 1 });
+      }
     });
-  } else if (b.kind === 'ring') {   // the dark explosion at her feet, and four more out on the ring
-    out.push({ kind: 'blast', at: pt(0, 0), delay: 0, scale: 1, flip: false });
-    const rOut = b.dim?.rOut ?? 22;
-    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, d = rOut * 0.6; out.push({ kind: 'blast', at: pt(d * Math.cos(a), d * Math.sin(a)), delay: 0.1 + k * 0.04, scale: 0.5, flip: k % 2 === 1 }); }
+  } else if (b.kind === 'sweep') {   // hands claw up across the short cone, two rows
+    const r = b.dim?.r ?? 9, half = b.dim?.halfArc ?? Math.PI / 3;
+    [[0.5, 0], [0.9, 0.12]].forEach(([rf, delay]) => {
+      [-0.6, 0, 0.6].forEach((a, i) => { const ang = a * half, d = r * rf; out.push({ kind: 'hands', at: pt(d * Math.cos(ang), d * Math.sin(ang)), delay: delay + i * 0.05, scale: CONE_FX_SCALE, flip: i === 0 }); });
+    });
+  } else if (b.kind === 'ring') {   // small dark bursts evenly round the thin band, none at her feet
+    const rMid = ((b.dim?.rIn ?? 6.5) + (b.dim?.rOut ?? 8.5)) / 2, n = 8;
+    for (let k = 0; k < n; k++) { const a = (k * Math.PI * 2) / n; out.push({ kind: 'blast', at: pt(rMid * Math.cos(a), rMid * Math.sin(a)), delay: (k % 2) * 0.05, scale: RING_FX_SCALE, flip: k % 2 === 1 }); }
   }
   return out;
 }
