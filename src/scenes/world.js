@@ -5066,6 +5066,17 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   status(`streaming world - ${locationName}`);
   if (!params.has('load') && !(params.has('classicload') && peekPendingClassicSave())) setLoadingPlace(startLoc?.name || locationName);
 
+  if (shotMode || params.has('sifritlab')) {   // SIFRIT-ARENA: the probe, and the lab's way straight into her court (?world&sifritlab)
+    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
+  }
+  if (params.has('sifritlab')) {
+    let _labStood = false, _labEntered = false;
+    const _labIv = setInterval(() => {
+      if (!playerSpawned || playerEntity.health <= 0) return;
+      if (_mode() === 'exterior') { if (!_labEntered) { _labEntered = true; void window.__sifritArena(); setTimeout(() => { _labEntered = false; }, 15000); } return; }
+      if (_mode() === 'dungeon' && modes?.sifritArenaHere?.() && !_labStood && _dungeonPool()) { _labStood = true; setTimeout(() => window.__sifritArena('stand'), 1500); clearInterval(_labIv); }
+    }, 1500);
+  }
   if (shotMode) {
     window.__farming = () => ({ mode: farmingMode, book: farmBook, here: locationIndex.get(`${state.current.x},${state.current.y}`)?.mapTableData?.mapId });
     window.__move = (dx, dy, dz) => {
@@ -5079,7 +5090,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__streamIdle = () => queue.length === 0 && !building && inFlight.size === 0;
     window.__builtCount = () => built.size;
     window.__mineHeard = (w) => modes?.mineHeard?.(w);
-    window.__sifritArena = (what) => (what === 'stand' ? _dungeonPool()?.spawnLooseFoe?.(SIFRIT_ID, modes.sifritArenaCentre()) : what === 'portal' ? modes?.sifritPortalOpen?.({ key: '1:1', name: 'Test Hall' }) : modes?.enterSifritArena?.({ entry: { key: '1:1', name: 'Test Hall', px: 100, py: 100 }, site: egSiteNow() }));   // SIFRIT-ARENA: a probe - the court, her in it, the hall's rift
     window.__mine = (px, py) => (px === undefined ? (mines?.frame(), mines?.stood() ?? []) : modes?.enterMine?.({ px, py, reset: 0, site: egSiteNow() }));
     window.__cromwarkEnvironment = () => [...built.values()].filter((p) => p.wasteR).map((p) => ({ px: p.px, py: p.py, damage: p.cromwarkDamage, models: p.models.length, lights: p.lights.length, animals: p.animals?.length ?? 0,
       ruins: p.models.filter((m) => m._ruin).map((m) => { const t = state.pixelTranslation(p.px, p.py); return { kind: m._ruin, box: m._box.map((v, i) => v + t[i % 3]) }; }) }));
