@@ -137,6 +137,7 @@ import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHos
 import { isKetchShip } from '../world/ketch/ketchShip.js';
 import { createMineHost } from '../systems/mine/mineHost.js';   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
 import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
+import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
@@ -9760,9 +9761,11 @@ export function createWorldModes(host) {
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
     peers: () => (host.peers?.() ?? []).map((p) => p.feet),
+    sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
     slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });
   async function enterSifritArena(r) {
+    sifritAudioWarm();   // her sounds decode while the court builds
     const hit = mode === 'exterior' && playerEntity.health > 0 ? sifritArenaHit(r, blocks) : null;
     const ok = hit ? await gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
     if (ok) { cam.yaw = Math.PI; cam.pitch = 0; }   // facing her, as the crack's view showed

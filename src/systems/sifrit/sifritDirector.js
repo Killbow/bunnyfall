@@ -8,7 +8,7 @@ import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
 import { ARENA_R } from './sifritArenaLaw.js';
-import { inZone, scriptStep, mIron, SIFRIT_GAP_S } from './sifritScript.js';
+import { inZone, scriptStep, mIron, mTendrils, mRaid, mTangles, SIFRIT_GAP_S } from './sifritScript.js';
 
 const RED = Object.freeze([0.66, 0.22, 0.98]);
 
@@ -75,7 +75,7 @@ export function zoneFx(z, y) {
 }
 
 /**
- * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
+ * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
  */
 export function createSifritDirector(deps) {
   const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random;
@@ -83,11 +83,13 @@ export function createSifritDirector(deps) {
   let live = [];
   /** @type {{ at: number, fn: () => void }[]} */
   let later = [];
-  let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0;
+  let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false;
+  /** Her callouts: a call for the tendrils, a laugh for the raid, the other laugh for the tangles, and a call for the Iron. */
+  const CALLOUT = new Map(/** @type {[Function, 'call' | 'laugh' | 'laugh2'][]} */ ([[mTendrils, 'call'], [mRaid, 'laugh'], [mTangles, 'laugh2'], [mIron, 'call']]));
   /** The tangle in play: where its circles are, when it stuns and releases, which circle holds me. @type {any} */
   let tg = null;
 
-  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; if (tg) deps.slow?.(1); tg = null; };
+  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
 
   /** Teasing Tangles, every frame: stun and drag me to my circle, hold me there slowly, burn and drag me back if I leave it. @param {number} t @param {number} dt @param {number[]} me */
   function tangle(t, dt, me) {
@@ -132,7 +134,7 @@ export function createSifritDirector(deps) {
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
       const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
-      if (nextAt == null) nextAt = t + 2;
+      if (nextAt == null) { nextAt = t + 2; deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
       const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
       tangle(t, dt, me);
       if (t >= nextAt) {
@@ -140,6 +142,8 @@ export function createSifritDirector(deps) {
         if (gate) ironDone = true;
         const m = (gate ? mIron : scriptStep(step++))({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt });
         if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: t + g.showAt, end: t + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
+        const call = CALLOUT.get(gate ? mIron : scriptStep(step - 1));
+        if (call && t - calledAt > 10) { calledAt = t; deps.sound?.(call); }
         for (const z of m.zones) live.push({ z, show: t + z.show, land: t + z.land, y, shown: false, done: false });
         for (const s of m.says) later.push({ at: t + s.at, fn: () => deps.say(s.text) });
         for (const c of m.cues) cue(c, y, t + c.at);

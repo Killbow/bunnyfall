@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Added: Sifrit's fight has its own sound: a start sound when it begins, three callouts she makes through it, and a boss theme that plays over the game's music until she falls.
 - Changed: the way into Sifrit's court is now a crack in reality: a jagged rift opens in the air, glowing at its edge and swirling with void, and you walk into it. The rift home in her court is a crack too.
 - Changed: Sifrit's health now grows with the players in her court, so one fighter takes about as long as four, and the fight is tuned for about five minutes.
 - Changed: Sifrit is now fought in her own flat round court instead of the dungeon's halls. When an elite dungeon's defenders fall, a rift opens in the hall. Step in and you stand in her court, with a rift home behind you that also carries everyone out after she falls.
