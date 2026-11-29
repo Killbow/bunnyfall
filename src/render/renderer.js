@@ -628,7 +628,7 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { filterWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
@@ -2502,7 +2502,7 @@ export class Renderer {
     return tex;
   }
 
-  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f } = {}) {
+  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f, effect = false } = {}) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2512,9 +2512,13 @@ export class Renderer {
       gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.rgba);
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length - 1);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER,
-      mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST);
+    // Body parts, held items and the horse take the world texture filter, so they match the world they stand in, and
+    // keep their own Point look; drawCharacter refreshes them after a change. A spell effect stays nearest.
+    const point = { min: mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST, mag: gl.NEAREST };
+    if (effect) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, point.mag);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, point.min);
+    } else filterWorldTexture(gl, tex, { mips: mips.length > 1, point });
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -2702,6 +2706,7 @@ export class Renderer {
         gl.uniform1f(c.useTex, r.tex ? 1 : 0);
         gl.uniform1f(c.alphaCut, r.alphaCut || 0);
         gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+        freshWorldTexture(gl, r.tex);
         this._tex0Bound = null;
         gl.drawArrays(gl.TRIANGLES, r.first, r.count);
         this.stats.texBinds++; this.stats.draws++;
@@ -2784,6 +2789,7 @@ export class Renderer {
       gl.uniform1f(u.useTex, r.tex ? 1 : 0);
       gl.uniform1f(u.alphaCut, r.alphaCut || 0);
       gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+      freshWorldTexture(gl, r.tex);
       this._tex0Bound = null;
       if (charge) { gl.drawArrays(gl.TRIANGLES, r.first, r.count); this.stats.draws++; }
       else { gl.drawArraysInstanced(gl.TRIANGLES, r.first, r.count, n); this.stats.draws++; }

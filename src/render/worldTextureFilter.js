@@ -125,6 +125,12 @@ export function refilterWorldTexture(gl, texture) {
   applySampling(gl, state, currentSampling(gl));
 }
 
+/** For a world texture outside the renderer's caches, where a draw binds it: re-filters it on the active unit when a
+ *  setting changed since. @param {any} gl @param {object | null | undefined} texture */
+export function freshWorldTexture(gl, texture) {
+  if (texture && needsRefilter(gl, texture)) refilterWorldTexture(gl, texture);
+}
+
 /** The ground's magnification: DFU's terrain array takes MainFilterMode. @param {any} gl */
 export function groundMagFilter(gl) {
   return worldFilterMode() === POINT ? gl.NEAREST : gl.LINEAR;
