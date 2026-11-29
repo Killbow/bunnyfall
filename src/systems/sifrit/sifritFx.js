@@ -40,11 +40,11 @@ const clock = () => performance.now() / 1000;
 
 /**
  * RIFTS IN THE AIR: a crack that opens in reality, drawn by the sprite pass (render/spriteFxPass.js, a jagged slit with a swirling void).
- * The portal to her court is one; it opens over CRACK_OPEN_S, and closes over CRACK_CLOSE_S when told to.
+ * The portal to her court is one; it opens slowly over CRACK_OPEN_S, and closes over CRACK_CLOSE_S when told to.
  * @type {{ at: number[], yaw: number, t0: number, closeAt: number | null, w: number, h: number }[]}
  */
 const cracks = [];
-export const CRACK_OPEN_S = 2.5, CRACK_CLOSE_S = 1.2;
+export const CRACK_OPEN_S = 5, CRACK_CLOSE_S = 1.5;
 /** @param {number[]} at @param {number} yaw the way the crack faces @param {{ w?: number, h?: number }} [o] */
 export function sifritCrackOpen(at, yaw, { w = 4, h = 5 } = {}) {
   const c = { at: [at[0], at[1], at[2]], yaw, t0: clock(), closeAt: /** @type {number | null} */ (null), w, h };
