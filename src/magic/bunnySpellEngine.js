@@ -8,6 +8,7 @@ import {
 } from './bunnySpellLaw.js';
 import { hasActiveEffect, rollDuration } from './effects.js';
 import { t } from '../ui/textManager.js';
+import { decoyFxSprite } from './decoyFx.js';
 import { necroCast, isNecroSpell } from '../systems/necromancy/necromancy.js';
 import { sweepHeight } from '../characters/foeSpacing.js';
 import { rayHit } from '../player/groundRay.js';
@@ -228,6 +229,7 @@ export function createBunnySpellEngine(deps) {
     const cp = r?._camPos;
     if (cp && cp.length === 3 && [...cp].every(Number.isFinite)) seen = { at: [cp[0], cp[1], cp[2]], frames: 0 };
     let drew = meteors.draw(r, intensity);
+    if (decoy) { const sp = decoyFxSprite(decoy.at); if (sp && r?.drawSpriteFx?.([sp])) drew = true; }
     if (peerMeteors.draw(r, intensity)) drew = true;
     if ((!walls.size && !sinking.length && !stones.size) || !r?.createMesh || !r.drawMesh) return drew;
     for (const s of sinking) {

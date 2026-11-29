@@ -1435,6 +1435,8 @@ export class Renderer {
     this._foeTelegraph = null;
     /** @type {Promise<void>|null} */
     this._foeTelegraphLoad = null;
+    this._spriteFx = null;
+    this._spriteFxLoad = null;
     this._focusArmed = false;
     this._focusWide = false;
     this._clipY = 1e9;
@@ -2361,6 +2363,11 @@ export class Renderer {
       () => this._ensureOverlayProgram(),
       ...(this._retroSource || this._scaleSource ? [() => this._warmRetro()] : []),
     ];
+  }
+
+  _loadSpriteFx() {
+    this._spriteFxLoad ??= import('./spriteFxPass.js').then((m) => { this._spriteFx ??= new m.SpriteFxPass(this.gl); }).catch((e) => console.warn('[sprite fx] the pass failed to load:', e?.message ?? e));
+    return this._spriteFxLoad;
   }
 
   _loadFoeTelegraph() {
@@ -3332,6 +3339,15 @@ void main() {
   }
 
   // Lifted over this frame's snow, which writes depth and would hide the telegraphs.
+  drawSpriteFx(list) {
+    if (!list?.length || !this._proj || !this._view) return 0;
+    if (!this._spriteFx) { this._loadSpriteFx(); return 0; }
+    this._close2D();
+    const n = this._spriteFx.draw(list, this._proj, this._view, { camPos: this._camPos });
+    this.markForeignPass();
+    return n;
+  }
+
   drawFoeTelegraphs(list) {
     if (!list?.length || !this._proj || !this._view) return 0;
     if (!this._foeTelegraph) { this._loadFoeTelegraph(); return 0; }

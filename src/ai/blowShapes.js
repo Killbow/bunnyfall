@@ -73,6 +73,7 @@ export function bossifyBlow(b, mobileType, keepLand = false) {
   b.dim = B.dim;
   b.mult = BLOW[b.kind].mult * SIFRIT_BLOW_X;
   b.color = SIFRIT_PURPLE;
+  b.sifrit = true;   // her effects (systems/sifrit/sifritFx.js) follow the blows tagged so
   if (!keepLand) b.land = Math.max(b.land, b.start + B.windup);
   return b;
 }

@@ -1,4 +1,5 @@
 // @ts-check
+import { sifritFxSpawn, SIFRIT_PORTAL_MS } from './sifritFx.js';
 import { promoteStaffBoss } from '../../characters/eliteFoes.js';
 import {
   SIFRIT_ID, SIFRIT_NAME, SIFRIT_HP, SIFRIT_SIZE_PCT, SIFRIT_MUMMY, SIFRIT_SUMMON_EVERY_S, SIFRIT_SUMMON_N, SIFRIT_SUMMONS_MAX, SIFRIT_SUMMON_RING,
@@ -49,7 +50,11 @@ export function createSifritFight(host) {
           const [lo, hi] = SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
           const at = [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
           _pending++;
-          Promise.resolve(host.stand(SIFRIT_MUMMY, at)).then((m) => { if (m) { m.sifritSummon = true; summons.add(m); } }, () => {}).finally(() => { _pending--; });
+          sifritFxSpawn('portal', at);   // a rift opens, and the mummy steps out of it
+          setTimeout(() => {
+            if (!mineAlive(f)) { _pending--; return; }
+            Promise.resolve(host.stand(SIFRIT_MUMMY, at)).then((m) => { if (m) { m.sifritSummon = true; summons.add(m); } }, () => {}).finally(() => { _pending--; });
+          }, SIFRIT_PORTAL_MS);
         }
       }
       for (const [f] of [...clocks]) if (!all.includes(f) || f.dead) clocks.delete(f);
