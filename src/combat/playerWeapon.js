@@ -403,7 +403,7 @@ export class PlayerWeapon {
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });
-      const dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
+      let dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
         : techOn(foe) ? scaleBlowDamage(rolled, blowMult(tb, foe)) : rolled;
       if (dmg > 0 && foeUnaware(foe)) dmg *= 2; // a landed blow on an unaware enemy is the flat sneak-attack double.
       if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, blow);
