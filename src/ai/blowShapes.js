@@ -2,6 +2,7 @@
 // TACT4 - THE SHAPES (three at TACT4, bible/12-Enhanced-AI/Tactics-Arc.md; four more since TELL6), a LEAF: the ground's pass (render/foeTelegraph.js) is
 // on the renderer's boot graph and must not bring the brain with it (test/render/boot2.test.js holds the entry's reach), so the
 // numbers both read live here, importing nothing but Sifrit's own leaf (systems/sifrit/sifritLaw.js, which imports none). ai/foeBlows.js re-exports them.
+import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../systems/sifrit/sifritLaw.js';
 
 /** The shapes, and every number they carry. Metres, seconds, damage multipliers on the foe's own blow. */
@@ -47,6 +48,7 @@ export const TELL_FEINT_FADE = 0.15;
 const BEAST = Object.freeze(['lunge']);
 const BRUTE = Object.freeze(['slam', 'sweep']);
 const BLADE = Object.freeze(['sweep', 'lunge']);
+const SENTINEL_BLOWS = Object.freeze(['sweep', 'slam', 'ring', 'charge']);
 /** MobileTypes number -> the shapes it may throw (GrizzlyBear 4, SabertoothTiger 5, Spider 6, Werewolf 9, Wereboar 14,
  *  GiantScorpion 20, Dragonling 34 and its alternate 40, Centaur 8; Giant 16, OrcWarlord 24, Daedroth 27, DaedraLord 31,
  *  IronAtronach 36, FleshAtronach 37, Gargoyle 22, Dreugh 41; Orc 7, OrcSergeant 12, SkeletalWarrior 15, Mummy 19,
@@ -100,6 +102,7 @@ export function extraShapesOf(mobileType) {
  *  throws its family's whole set; an ordinary foe of the tier keeps TACT4's one or two (Mac, 2026-10-02). The relay's
  *  ladder brain asks a kind's family alone (no entity). */
 export function blowShapesOf(mobileType, entity = null) {
+  if (mobileType === MAGEBREAKER_SENTINEL) return SENTINEL_BLOWS;
   const base = familyShapes(mobileType);
   if (!base.length || !wholeSet(entity)) return base;
   const add = extraShapesOf(mobileType).filter((k) => k in BLOW && !base.includes(k));
