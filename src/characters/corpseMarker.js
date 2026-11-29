@@ -1,6 +1,7 @@
 // Lootable corpse markers: the mint, ground placement, activation, loot targets, and hover keys,
 // shared by the exterior enemy pools and the dungeon host.
 
+import { MAGEBREAKER_SENTINEL } from './magebreakerSentinel.js';
 import { capFoeLoot } from '../items/foeLootCap.js';
 import { championName, properName } from './champions.js';
 import { getBool } from '../platform/settings.js';
@@ -19,6 +20,9 @@ export const ARROW_TEMPLATE_INDEX = 131;
 
 export function corpseTextureOf(f) {
   const row = f?.mobile?.basics ?? ENEMY_BASICS[f?.mobileType];
+  if (f?.mobileType === MAGEBREAKER_SENTINEL && row?.corpseTexture && Math.cos(f.ai?.yaw ?? 0) < 0) {
+    return { ...row.corpseTexture, record: row.corpseTexture.record + 1 };
+  }
   return ((f?.mobile?.gender ?? f?.gender) === 'female' && row?.femaleCorpseTexture) || row?.corpseTexture;
 }
 

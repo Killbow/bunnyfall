@@ -30,6 +30,7 @@
 //
 // One registry of tokens, by target: the local player is one key, every other target its own object.
 
+import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
@@ -42,6 +43,7 @@ import { registerBlowTakenMod } from '../combat/blowTaken.js';   // TELL1: a sta
 import { noteFeud } from '../revenants/feudLedger.js';   // RVN1: a blow of its I dodged, in its fight's ledger (a leaf - the brain brings no revenant system)
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
+const tacticsOnFor = (ai) => tacticsSwitchOn() || ai?.vitals?.()?.mobileType === MAGEBREAKER_SENTINEL;
 
 /** Every number on one table. Metres, seconds, shares. */
 export const TACT = Object.freeze({
@@ -194,10 +196,10 @@ function dropSwing(ai) { ai._blowHold = 'cancel'; ai._blowWind = false; }
 // ── TELL1: POISE AND THE STAGGER (bible/12-Enhanced-AI/Feud-Arc.md section 3; Mac: "player's can easily stun these
 // enemies") ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Does a blow landing on this foe land on a wind-up? Then it HOLDS - the door writes no knockback and plays no Hurt -
- *  and its weight goes on the poise meter (`windupStruck`). The switch off, never. */
+ *  and its weight goes on the poise meter (`windupStruck`). */
 export function windupHolds(ai) {
   const s = ai?._tac;
-  return !!s && s.state === 'windup' && !!s.blow && ai.canAct !== false && !unseen(s, clock()) && tacticsSwitchOn();   // AUDIT TELL B1: a foe that cannot act holds nothing
+  return !!s && s.state === 'windup' && !!s.blow && ai.canAct !== false && !unseen(s, clock()) && tacticsOnFor(ai);   // AUDIT TELL B1: a foe that cannot act holds nothing
 }
 /**
  * TELL1: a blow of weight `v` (ai/tells.js blowWeight) landed on a foe winding up - `ent` its entity, `weight` DFU's
@@ -261,7 +263,7 @@ const _glint = [0, 0, 0, 0];
  */
 export function poiseTrack(ai) {
   const s = ai?._tac;
-  if (!s || !tacticsSwitchOn()) return null;
+  if (!s || !tacticsOnFor(ai)) return null;
   if (unseen(s, clock())) return { state: 'empty', fill: 0, word: '' };   // AUDIT TELL B1: a state nobody is stepping
   if (s.state === 'staggered') return { state: 'staggered', fill: 1, word: 'Staggered' };
   if (s.state === 'overreach') return { state: 'open', fill: 0, word: 'Open' };
@@ -279,7 +281,7 @@ registerBlowTakenMod('tell-stagger', (attacker, target) => (staggeredNow(target)
 /** Is this foe OVERREACHED now - its telegraphed blow landed on no feet, and it stands spent, open to an answer? */
 export function overreachOpen(ai) {
   const s = ai?._tac;
-  return !!s && s.state === 'overreach' && clock() < s.until && tacticsSwitchOn();
+  return !!s && s.state === 'overreach' && clock() < s.until && tacticsOnFor(ai);
 }
 /** TELL4: is this entity overreached now (on the brain's clock)? */
 export const overreachedNow = (ent, now = clock()) => Number.isFinite(ent?.overreachUntil) && now < ent.overreachUntil;
@@ -355,7 +357,7 @@ function take(b, kind, ai, now, cap) {
 export function tacticsStep(ai, dx, dz) {
   ai._tacDir = null;
   ai._tacSpeed = 1;
-  if (!tacticsSwitchOn()) { if (ai._tac) releaseTactics(ai); ai._tac = null; ai._tacStrike = undefined; ai._tacShoot = undefined; ai._aimReady = false; ai._wantAimed = false; ai._blowShot = null; return false; }   // AUDIT TELL B4: DFU's bow roll whole again
+  if (!tacticsOnFor(ai)) { if (ai._tac) releaseTactics(ai); ai._tac = null; ai._tacStrike = undefined; ai._tacShoot = undefined; ai._aimReady = false; ai._wantAimed = false; ai._blowShot = null; return false; }   // AUDIT TELL B4: DFU's bow roll whole again
   const now = clock();
   if (ai._tac?.puppet) {   // TELL8: a puppet's synthetic state (ai/puppetBlows.js) is no brain's - a foe handed to me thinks afresh
     setLiveBlow(ai, null); ai._tac = null;
@@ -522,7 +524,8 @@ export function tacticsStep(ai, dx, dz) {
   // TELL8 (10.2): at a peer it hunts as at me - one wind-up near each target, the peer's own feet its judge; AUDIT
   // ARENA-LADDER: on the sand at a bout-mate (targetFeet)
   const tf = s.state === 'engage' ? targetFeet(ai, key) : null;
-  if (s.state === 'engage' && b.melee.has(ai) && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)) {   // AUDIT TACT: a token holder's, never an opportunist's
+  if (s.state === 'engage' && tf && ai.canAct !== false && now >= (s.blowReady ?? 0)
+    && (b.melee.has(ai) || (v?.mobileType === MAGEBREAKER_SENTINEL && take(b, 'melee', ai, now, TACT.MELEE_TOKENS)))) {   // AUDIT TACT: a token holder's, never an opportunist's
     const ent = ai.vitals?.();
     // AUDIT TELL B7: aimed at its TARGET's feet - the motor's (dx, dz) is its destination, a detour's point or a search's
     const tdx = tf[0] - ai.feet[0], tdz = tf[2] - ai.feet[2];
@@ -536,7 +539,7 @@ export function tacticsStep(ai, dx, dz) {
     }
     const shapes = blowPool(ai, ent, dist, near, tdx, tdz);
     // RVN2: an Arrow-wise revenant out of reach closes with its charge or its leap whenever its lane is free (no roll)
-    if (shapes.length && !windupNear(tf, now, ai) && ((!near && ent?.revenant?.edge?.closes === true) || Math.random() < BLOW_CHANCE)) {
+    if (shapes.length && !windupNear(tf, now, ai) && (ent?.mobileType === MAGEBREAKER_SENTINEL || (!near && ent?.revenant?.edge?.closes === true) || Math.random() < BLOW_CHANCE)) {
       beginWindup(ai, s, ent, shapes[Math.floor(Math.random() * shapes.length)], tdx, tdz, now);
     }
   }
