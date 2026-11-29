@@ -300,7 +300,7 @@ export class EnemyAI {
     this._lastStealthMinute = -1;
   }
 
-  get speed() { return enemyMoveSpeed(this._liveSpeed() + this._edgeSpeed()) * (this.slowed ? SLOW_FACTOR : 1); }
+  get speed() { if (this.vitals?.()?.sifritStill) return 0; return enemyMoveSpeed(this._liveSpeed() + this._edgeSpeed()) * (this.slowed ? SLOW_FACTOR : 1); }
   _edgeSpeed() {
     const e = this.vitals?.()?.revenant?.edge;
     return e?.farSpeed > 0 && this._dist > e.farAt ? e.farSpeed : 0;
