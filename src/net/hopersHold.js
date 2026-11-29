@@ -10,3 +10,14 @@ export const REWARDS = [
 ];
 
 export const SUPPLY_TARGET = 25000;
+// BUNNYFALL (2026-11-29, the owner: "a lungaris phase 2 which takes 500k units to complete"): PHASE TWO opens when phase one's
+// target is met, and asks 500,000 more supply points from the same realm-wide total (no new table: it is the total past
+// SUPPLY_TARGET). Donations still count toward the one total; only the meter changes.
+export const SUPPLY_TARGET_2 = 500000;
+/** Where the settlement stands for a realm-wide `total` of supply points: phase 1 or 2, the meter's `value` and `target`, and `done` once phase 2 is full. */
+export function holdPhase(total) {
+  const n = Math.max(0, Math.trunc(Number(total)) || 0);
+  if (n < SUPPLY_TARGET) return { phase: 1, value: n, target: SUPPLY_TARGET, done: false };
+  const past = n - SUPPLY_TARGET;
+  return { phase: 2, value: Math.min(past, SUPPLY_TARGET_2), target: SUPPLY_TARGET_2, done: past >= SUPPLY_TARGET_2 };
+}
