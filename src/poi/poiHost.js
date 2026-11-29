@@ -553,7 +553,7 @@ export function createPoiHost({
       const out = [];
       for (const e of feed.all?.() ?? []) {
         const m = e.doc.marker;
-        if (m?.show) out.push({ px: e.doc.place.px, py: e.doc.place.py, label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
+        if (m?.show) out.push({ px: e.doc.place.px, py: e.doc.place.py, x: e.doc.place.x, z: e.doc.place.z, label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
       }
       return out;
     },

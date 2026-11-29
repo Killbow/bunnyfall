@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Changed: points of interest on the map are now a green dot with the name beside it, placed on their exact spot instead of the middle of the map square.
 - Added: your melee hits throw a pixel art spark where they land, and backstabs and critical hits burst into a bigger starburst.
 - Changed: the Decoy spell now shows a blue charmed wisp, ringed by drifting charm motes, standing where you aimed it.
 - Added: Sifrit's attacks have pixel art effects now. Shadow tendrils lash up along Death's Lane, grasping hands claw across the Soul Lash, dark explosions burst on the Grave Ring, and each mummy she calls steps out of a spawn portal.
