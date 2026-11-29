@@ -41,13 +41,15 @@ const clock = () => performance.now() / 1000;
 /**
  * RIFTS IN THE AIR: a crack that opens in reality, drawn by the sprite pass (render/spriteFxPass.js, a jagged slit with a swirling void).
  * The portal to her court is one; it opens slowly over CRACK_OPEN_S, and closes over CRACK_CLOSE_S when told to.
- * @type {{ at: number[], yaw: number, t0: number, closeAt: number | null, w: number, h: number }[]}
+@type {{ at: number[], yaw: number, t0: number, closeAt: number | null, w: number, h: number, view: boolean, tex: any }[]}
  */
 const cracks = [];
+/** The cracks standing now, for the court's view (scenes/sifritCourtView.js) to render through. */
+export const sifritCracks = () => cracks;
 export const CRACK_OPEN_S = 5, CRACK_CLOSE_S = 1.5;
-/** @param {number[]} at @param {number} yaw the way the crack faces @param {{ w?: number, h?: number }} [o] */
-export function sifritCrackOpen(at, yaw, { w = 4, h = 5 } = {}) {
-  const c = { at: [at[0], at[1], at[2]], yaw, t0: clock(), closeAt: /** @type {number | null} */ (null), w, h };
+/** @param {number[]} at @param {number} yaw the way the crack faces @param {{ w?: number, h?: number, view?: boolean }} [o] `view`: her court shows through it */
+export function sifritCrackOpen(at, yaw, { w = 4, h = 5, view = true } = {}) {
+  const c = { at: [at[0], at[1], at[2]], yaw, t0: clock(), closeAt: /** @type {number | null} */ (null), w, h, view, tex: null };
   cracks.push(c);
   return c;
 }
@@ -63,7 +65,8 @@ function crackDraws() {
   for (let i = cracks.length - 1; i >= 0; i--) {
     const c = cracks[i], open = sifritCrackOpenness(c);
     if (c.closeAt != null && open <= 0) { cracks.splice(i, 1); continue; }
-    out.push({ at: c.at, yaw: c.yaw, open, t: clock() - c.t0, w: c.w, h: c.h });
+    out.push({ at: c.at, yaw: c.yaw, open, t: clock() - c.t0, w: c.w, h: c.h, tex: c.view ? c.tex : null });
+    c.tex = null;   // a view is good for the frame it was rendered in
   }
   return out;
 }
@@ -151,7 +154,7 @@ export function sifritFxWatch(blows, renderer) {
     for (const p of sifritFxPlan(b) ?? []) sifritFxSpawn(p.kind, p.at, { delay: p.delay, scale: p.scale, flip: p.flip });
   }
   const rifts = crackDraws();
-  if (live.length || rifts.length) {
+  if (live.length) {
     const now = clock(), out = [];
     for (let i = live.length - 1; i >= 0; i--) {
       const e = live[i], d = SIFRIT_FX[/** @type {keyof typeof SIFRIT_FX} */ (e.kind)], age = now - e.t0;
@@ -159,7 +162,8 @@ export function sifritFxWatch(blows, renderer) {
       if (age < 0) continue;
       out.push({ url: sifritFxUrl(d.file), cell: d.cell, cols: d.cols, rows: Math.ceil(d.frames / d.cols), frame: Math.min(d.frames - 1, Math.floor(age * d.fps)), pivot: d.pivot, m: d.m * e.scale, at: e.at, flip: e.flip, yaw: e.yaw });
     }
-    if (out.length || rifts.length) renderer?.drawSpriteFx?.(out, rifts);
+    if (out.length) renderer?.drawSpriteFx?.(out);
   }
+  if (rifts.length) renderer?.drawSifritCracks?.(rifts);
   return blows;
 }

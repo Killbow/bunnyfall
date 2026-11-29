@@ -136,7 +136,8 @@ import { createEgCircleHost } from '../systems/eliteGates/egCircleHost.js';   //
 import { createKetchDeckHost, ketchShipHit } from '../systems/ketch/ketchDeckHost.js';   // KETCH (HOST-SPLIT): the sky-ketch on this screen's dungeon host - its set, its seams, its look, its door
 import { isKetchShip } from '../world/ketch/ketchShip.js';
 import { createMineHost } from '../systems/mine/mineHost.js';   // BUNNYFALL (2026-11-25, caverns): a mine, a made level
-import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';   // SIFRIT-ARENA: her fight's timeline
+import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
+import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
@@ -9763,7 +9764,9 @@ export function createWorldModes(host) {
     slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });
   async function enterSifritArena(r) {
     const hit = mode === 'exterior' && playerEntity.health > 0 ? sifritArenaHit(r, blocks) : null;
-    return hit ? gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
+    const ok = hit ? await gatedTransition((live) => dungeonTransition(hit, [], true, live)) : false;
+    if (ok) { cam.yaw = Math.PI; cam.pitch = 0; }   // facing her, as the crack's view showed
+    return ok;
   }
   const mineHost = createMineHost({ renderer, audio, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; } });   // BUNNYFALL (2026-11-25, caverns)
   /** EG-ZN (2026-10-12, Elite-Gates.md section 11.8): THE OCCLUDERS DITHERED, this frame - after its beginFrame (the shadow
@@ -11268,6 +11271,7 @@ export function createWorldModes(host) {
       renderer.everyLightCasts();   // LA-SHADOW3: the level is drawn whole below (no view cull) - every torch keeps a shadow map, none lights through the rock as the nearest eight change (DISC15's rooms)
       renderer.setClearColor(INTERIOR_CLEAR);   // REVIEW 2026-09-05 (PR #55 review): the world-hosted dungeon/interior frame is THIS one - the host's own setClearColor sits after its `modes.frame` return
       renderer.setWorldViewport(worldViewportRect(canvas.clientWidth, canvas.clientHeight));   // E5: ViewportChanger.Update, every frame
+      try { prepareSifritCourtView(renderer, proj, view, mwv.eye); } catch (e) { console.warn('[sifrit court view]', e?.message ?? e); }   // SIFRIT-ARENA: the court behind a hall's crack, before the world pass
       renderer.beginFrame(proj, view, _ktLook?.sunDir ?? INTERIOR_LIGHT_DIR, WORLD_FRAME);   // AUDIT-EL F5: a WORLD frame - the lane replays its records for this one; KETCH: on deck, the sun's own direction
       renderer.beginCharacterSpriteBatch?.();
       try {

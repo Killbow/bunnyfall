@@ -80,7 +80,7 @@ export function createSifritArenaHost({ renderer, say, enter, leave, loc = () =>
       try { ctx.collider?.addMesh?.(BUCKET, model.tris, seq, identity()); } catch (e) { console.warn('[sifrit arena] its collider', /** @type {any} */ (e)?.message ?? e); }
       ctx.exitDoors?.push(sifritArenaExitDoor());
       ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: word(SIFRIT_ARENA_TEXT.wayOut) } : null));
-      arena = { ctx, mesh, crack: sifritCrackOpen([...ARENA_EXIT_AT], Math.PI, { h: 4.2 }), wonAt: 0 };   // the rift home: a crack at the south rim, facing the floor
+      arena = { ctx, mesh, crack: sifritCrackOpen([...ARENA_EXIT_AT], Math.PI, { h: 4.2, view: false }), wonAt: 0 };   // the rift home: a crack at the south rim, facing the floor
       ctx.addTeardown?.(() => {
         if (arena?.ctx !== ctx) return;
         sifritCrackClose(arena.crack);

@@ -1437,6 +1437,10 @@ export class Renderer {
     this._foeTelegraphLoad = null;
     this._spriteFx = null;
     this._spriteFxLoad = null;
+    /** @type {any} */
+    this._sifritCrack = null;
+    /** @type {Promise<void> | null} */
+    this._sifritCrackLoad = null;
     this._focusArmed = false;
     this._focusWide = false;
     this._clipY = 1e9;
@@ -3339,11 +3343,22 @@ void main() {
   }
 
   // Lifted over this frame's snow, which writes depth and would hide the telegraphs.
-  drawSpriteFx(list, cracks = null) {
-    if (!(list?.length || cracks?.length) || !this._proj || !this._view) return 0;
+  drawSpriteFx(list) {
+    if (!list?.length || !this._proj || !this._view) return 0;
     if (!this._spriteFx) { this._loadSpriteFx(); return 0; }
     this._close2D();
-    const n = this._spriteFx.draw(list ?? [], this._proj, this._view, { camPos: this._camPos }, cracks);
+    const n = this._spriteFx.draw(list, this._proj, this._view, { camPos: this._camPos });
+    this.markForeignPass();
+    return n;
+  }
+
+  // SIFRIT: her crack in reality (render/sifritCrackPass.js), with the court drawn through it when its view was rendered this frame.
+  drawSifritCracks(list) {
+    if (!list?.length || !this._proj || !this._view) return 0;
+    if (!this._sifritCrack) { this._sifritCrackLoad ??= import('./sifritCrackPass.js').then((m) => { this._sifritCrack ??= new m.SifritCrackPass(this.gl); }).catch((e) => console.warn('[sifrit crack] the pass failed to load:', e?.message ?? e)); return 0; }
+    this._close2D();
+    const vp = this._worldViewportPx ?? [0, 0, this.gl.drawingBufferWidth, this.gl.drawingBufferHeight];
+    const n = this._sifritCrack.draw(list, this._proj, this._view, this._camPos, vp);
     this.markForeignPass();
     return n;
   }
