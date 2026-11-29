@@ -36,16 +36,13 @@ export function homeLookTarget(archive, record, look, season) {
   return [applyClimate(HOME_LOOK_DOORS, choice.record, base, season), choice.record];
 }
 
-/**
- * Returns a new Map unless `into` is given: the renderer caches a sub-mesh texture by the remap's identity, so a
- * changed look needs a new table.
- * @param {Array<{textureArchive: number, textureRecord: number}>|undefined} subMeshes
+// Returns a new Map unless `into` is given: the renderer caches a texture by the remap's identity.
+/** @param {Array<{textureArchive: number, textureRecord: number}>|undefined} subMeshes
  * @param {Map<string, string>} base
  * @param {any} look
  * @param {number} season
  * @param {{ getTexture: (a: number) => Promise<any>, uploadRecord: (a: number, r: number, o?: any) => void }} deps
- * @param {Map<string, string>|null} [into]
- */
+ * @param {Map<string, string>|null} [into] */
 export async function homeLookRemap(subMeshes, base, look, season, { getTexture, uploadRecord }, into = null) {
   const out = into ?? new Map();
   const want = homeLookOf(look);

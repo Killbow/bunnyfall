@@ -60,10 +60,8 @@ export function createShipyardHost(deps) {
     return { worth, offer: shipSalePrice(worth, skills()) };
   }
 
-  /**
-   * @param {any} site
-   * @param {{ page?: string, uid?: number|null }} [view]
-   */
+  /** @param {any} site
+   * @param {{ page?: string, uid?: number|null }} [view] */
   function model(site, view = {}) {
     const page = SHIPYARD_PAGES.includes(/** @type {any} */ (view.page)) ? view.page : 'ships';
     const purse = gold(), sk = skills();
@@ -132,12 +130,10 @@ export function createShipyardHost(deps) {
     };
   }
 
-  /**
-   * @param {any} site
+  /** @param {any} site
    * @param {string} verb
    * @param {any} [a]
-   * @param {any} [b]
-   */
+   * @param {any} [b] */
   function act(site, verb, a, b) {
     const f = fleet();
     if (verb === 'buy') {
@@ -223,15 +219,13 @@ export function createShipyardHost(deps) {
     return said(false, 'Not here.');
   }
 
-  /**
-   * @param {any} site
+  /** @param {any} site
    * @param {any} s
    * @param {any} rec
    * @param {any} n
    * @param {string} name
    * @param {any} b
-   * @returns {any}
-   */
+   * @returns {any} */
   function hirePlan(site, s, rec, n, name, b) {
     const id = typeof b === 'object' && b ? b.id : b;
     const replace = typeof b === 'object' && b && typeof b.replace === 'string' && b.replace ? b.replace : null;

@@ -11,15 +11,13 @@ const clampInt = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * clamp01(t);
 
 export class DeepWaterTileData {
-  /**
-   * @param {object} deps
+  /** @param {object} deps
    * @param {number} deps.mapPixelX
    * @param {number} deps.mapPixelY
    * @param {object} deps.mapData
    * @param {number} deps.climateIndex
    * @param {(x: number, y: number) => number} deps.climateAt
-   * @param {?object} deps.bake
-   */
+   * @param {?object} deps.bake */
   constructor({ mapPixelX, mapPixelY, mapData, climateIndex, climateAt, bake }) {
     this.mapPixelX = mapPixelX;
     this.mapPixelY = mapPixelY;

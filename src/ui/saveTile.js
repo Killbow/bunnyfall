@@ -3,10 +3,8 @@ import { t, localizedText } from './textManager.js';
 
 export const CLOUD_STATES = Object.freeze(['off', 'none', 'saved', 'busy', 'bad', 'wait', 'only', 'newer']);
 
-/**
- * @param {{gameTime?: number, realTime?: number}|null|undefined} card
- * @param {{gameTime?: number, realTime?: number}|null|undefined} local
- */
+/** @param {{gameTime?: number, realTime?: number}|null|undefined} card
+ * @param {{gameTime?: number, realTime?: number}|null|undefined} local */
 export function newerBackup(card, local) {
   const g = card?.gameTime, lg = local?.gameTime;
   if (!Number.isFinite(g) || !Number.isFinite(lg) || g === lg) return false;
@@ -14,8 +12,7 @@ export function newerBackup(card, local) {
   return (card?.realTime ?? 0) > (local?.realTime ?? 0) || g > lg;
 }
 
-/**
- * @param {object} [q]
+/** @param {object} [q]
  * @param {boolean} [q.signedIn]
  * @param {string|null} [q.characterId]
  * @param {{bytes?: number, updatedAt?: number, gameTime?: number, realTime?: number}|null} [q.card]
@@ -24,8 +21,7 @@ export function newerBackup(card, local) {
  * @param {number} [q.nowS]
  * @param {boolean} [q.local]
  * @param {{gameTime?: number, realTime?: number}|null} [q.localTime]
- * @returns {{state: string, when: string|null, error: string|null}}
- */
+ * @returns {{state: string, when: string|null, error: string|null}} */
 export function cloudStateOf({ signedIn = false, characterId = null, card = null, busy = false, error = null, nowS = 0, local = true, localTime = null } = {}) {
   if (!signedIn) return { state: 'off', when: null, error: null };
   if (local === false) {
@@ -65,11 +61,9 @@ export const tileLine = (save) => [
 
 export const tileWhen = (save) => [save?.when ?? null, save?.hour ?? null].filter(Boolean).join(' · ');
 
-/**
- * @param {any} card
+/** @param {any} card
  * @param {(m: number) => any} dateFrom
- * @param {(d: any) => string} dateText
- */
+ * @param {(d: any) => string} dateText */
 export function saveFromCard(card, dateFrom, dateText) {
   const m = card?.gameTime;
   const date = Number.isFinite(m) && dateFrom ? dateFrom(m) : null;
@@ -84,15 +78,13 @@ export function saveFromCard(card, dateFrom, dateText) {
 
 export const initialOf = (save) => (String(save?.name ?? '').trim()[0] ?? '?').toUpperCase();
 
-/**
- * @param {Document} doc
+/** @param {Document} doc
  * @param {{name?: string, race?: string, career?: string, level?: number, health?: number, maxHealth?: number, gold?: number|null, when?: string|null, hour?: string|null, saveName?: string, house?: string|null}} save
  * @param {object} [opts]
  * @param {Array<{label: string, primary?: boolean, disabled?: boolean, onClick?: Function|null}>} [opts.actions]
  * @param {{state?: string, when?: string|null, why?: string|null, actions?: Array<any>}|null} [opts.cloud]
  * @param {HTMLCanvasElement|Promise<HTMLCanvasElement|null>|null} [opts.face]
- * @param {boolean} [opts.current]
- */
+ * @param {boolean} [opts.current] */
 export function saveTile(doc, save, { actions = [], cloud = null, face = null, current = false } = {}) {
   const el = (t, cls, txt) => {
     const n = doc.createElement(t);

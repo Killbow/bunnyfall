@@ -85,8 +85,7 @@ export function travelViewLine({ place = null, near = null, region = '' } = {}) 
   return TRAVEL_VIEW_TEXT.wilderness(region);
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {any} deps.canvas
  * @param {() => number[]} deps.feet
  * @param {() => {eye:number[], fwd:number[]}} deps.headView
@@ -124,8 +123,7 @@ export function travelViewLine({ place = null, near = null, region = '' } = {}) 
  * @param {any} [deps.win]
  * @param {() => boolean} [deps.alive]
  * @param {(fn:Function, ms:number) => any} [deps.schedule]
- * @param {(h:any) => void} [deps.cancel]
- */
+ * @param {(h:any) => void} [deps.cancel] */
 export const ROUTE_DOT_PX = 12;
 export const ROUTE_DOT_MIN_PX = 4;
 export const ROUTE_DOT_SIZES = Object.freeze([1, 0.85, 0.72, 0.6, 0.5, 0.42]);
@@ -142,13 +140,10 @@ export const ROUTE_DOTS_MAX = 1500;
 // spacing on the edge does not flicker.
 export const ROUTE_DOT_KEEP = Object.freeze([0.8, 2.2]);
 const dotStep = (perM, px) => ROUTE_DOT_M * 2 ** Math.max(0, Math.ceil(Math.log2(px / (perM * ROUTE_DOT_M))));
-/**
- * Each dot sits at a whole multiple of one ground spacing measured back from the journey end, so the dots stay in
- * place on the land while the camera moves.
- * @param {number[][]} points
+// Dots sit at whole ground spacings back from the journey end, so they stay put on the land.
+/** @param {number[][]} points
  * @param {(p:number[]) => ({x:number, y:number, front:boolean}|null)} proj
- * @returns {{x:number, y:number, c:number}[]}
- */
+ * @returns {{x:number, y:number, c:number}[]} */
 export function routeGroundDots(points, proj, { px = ROUTE_DOT_PX, min = ROUTE_DOT_MIN_PX, max = ROUTE_DOTS_MAX, w = Infinity, h = Infinity, m = 16, keep = null } = {}) {
   const out = [];
   if (!points || points.length < 2 || typeof proj !== 'function') return out;

@@ -19,14 +19,12 @@ export const HOME_GAP = 30;
 
 export const OUTDOOR = Object.freeze(new Set(['walk', 'market', 'social', 'stall', 'beg', 'dock', 'watch', 'post', 'gate']));
 
-/**
- * @typedef {import('./places.js').Spot} Spot
+/** @typedef {import('./places.js').Spot} Spot
  * @typedef {import('./places.js').Places} Places
  * @typedef {import('./census.js').Resident} Resident
  * @typedef {{ from: Spot, to: Spot, t0: number, t1: number, kind: 'post'|'watch', mark: { duty: boolean, pair: 0|1|null } }} MorningWalk
  * @typedef {{ kind: string, at: Spot, t0: number, t1: number, from?: Spot, to?: Spot, armed?: boolean, duty?: boolean, pair?: 0|1|null }} Entry
- * @typedef {{ t0: number, t1: number, exit?: Spot|null, armed?: boolean, halt?: number }} Away
- */
+ * @typedef {{ t0: number, t1: number, exit?: Spot|null, armed?: boolean, halt?: number }} Away */
 
 const hourOf = (day, h) => day * DAY_MIN + Math.round(h * 60);
 
@@ -43,13 +41,11 @@ export const WATCH_ROTATION = WATCH_COMPANIES;
 export const PATROL_STOP_MIN = MIN_STAY + 4;
 export const PATROL_STOP_MAX = MIN_STAY + 14;
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
  * @param {number} day
  * @param {number} size
- * @returns {{ shift: number, company: number, rank: number, kind: 'post'|'patrol', post: Spot|null, patrol: number, pair: 0|1|null }}
- */
+ * @returns {{ shift: number, company: number, rank: number, kind: 'post'|'patrol', post: Spot|null, patrol: number, pair: 0|1|null }} */
 export function watchDuty(res, places, day, size = 1) {
   const company = res.slot % WATCH_ROTATION, rank = Math.floor(res.slot / WATCH_ROTATION);
   const shift = (company + day) % WATCH_ROTATION;
@@ -64,15 +60,13 @@ export function watchDuty(res, places, day, size = 1) {
   return { shift, company, rank, kind: 'patrol', post: null, patrol: Math.floor(i / 2), pair: alone ? null : /** @type {0|1} */ (i % 2) };
 }
 
-/**
- * @param {Places} places
+/** @param {Places} places
  * @param {number} town
  * @param {number} company
  * @param {number} patrol
  * @param {number} day
  * @param {number} shift
- * @returns {Spot[]}
- */
+ * @returns {Spot[]} */
 export function patrolBeat(places, town, company, patrol, day, shift) {
   const rng = lwRng(town, 0x62656174, company, patrol, day, shift);
   const pool = [...places.exits, ...places.social, ...places.market];
@@ -86,16 +80,14 @@ export function patrolBeat(places, town, company, patrol, day, shift) {
   return near.sort((a, b) => bearing(a) - bearing(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-/**
- * @param {readonly Spot[]} beat
+/** @param {readonly Spot[]} beat
  * @param {() => number} rng
  * @param {number} first
  * @param {number} from
  * @param {number} until
  * @param {number} mpm
  * @param {boolean} [hold]
- * @returns {{ at: Spot, i: number, from: number, dur: number }[]}
- */
+ * @returns {{ at: Spot, i: number, from: number, dur: number }[]} */
 export function patrolStops(beat, rng, first, from, until, mpm, hold = false) {
   const out = [];
   for (let t = from, i = first; beat.length && t < until; i++) {
@@ -111,14 +103,12 @@ export function patrolStops(beat, rng, first, from, until, mpm, hold = false) {
   return out;
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
  * @param {number} day
  * @param {number} size
  * @param {number} mpm
- * @returns {{ at: Spot, kind: 'post'|'watch', pair: 0|1|null, stops: { at: Spot, from: number, dur: number }[] } | null}
- */
+ * @returns {{ at: Spot, kind: 'post'|'watch', pair: 0|1|null, stops: { at: Spot, from: number, dur: number }[] } | null} */
 export function nightTail(res, places, day, size, mpm) {
   const d = watchDuty(res, places, day, size);
   if (d.shift !== 2) return null;
@@ -132,14 +122,12 @@ export function nightTail(res, places, day, size, mpm) {
   return { at: last.at, kind: 'watch', pair: d.pair, stops: tail };
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
  * @param {number} day
  * @param {number} size
  * @param {number} mpm
- * @returns {{ from: Spot, to: Spot, t0: number, t1: number, kind: 'post'|'watch', mark: { duty: boolean, pair: 0|1|null } } | null}
- */
+ * @returns {{ from: Spot, to: Spot, t0: number, t1: number, kind: 'post'|'watch', mark: { duty: boolean, pair: 0|1|null } } | null} */
 export function morningWalk(res, places, day, size, mpm) {
   const d = watchDuty(res, places, day, size);
   if (d.shift !== 0) return null;
@@ -152,11 +140,9 @@ export function morningWalk(res, places, day, size, mpm) {
 
 const favouritesOf = new WeakMap();
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
- * @param {Spot|null} home
- */
+ * @param {Spot|null} home */
 export function favourites(res, places, home) {
   let kept = favouritesOf.get(places);
   if (!kept) { kept = new Map(); favouritesOf.set(places, kept); }
@@ -191,11 +177,9 @@ function doorKinds(places) {
   return k;
 }
 
-/**
- * @param {Places} places
+/** @param {Places} places
  * @param {readonly Spot[]} list
- * @param {Spot|null} from
- */
+ * @param {Spot|null} from */
 function nearestOf(places, list, from) {
   const out = [...list];
   if (!from) return out;
@@ -211,11 +195,9 @@ export const EVENING_SPREAD_MIN = 75;
 export const TAVERN_DRINK = 0.55;
 export const MARKET_HOURS = Object.freeze([7.5, 10.5]);
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
- * @returns {Spot|null}
- */
+ * @returns {Spot|null} */
 export function squareOf(res, places) {
   const pts = places.squares?.length ? places.squares : places.square ? [places.square] : [];
   return pts.length ? pts[lwSeed(res.town, res.roll.charCodeAt(0), res.slot, 0x73717561) % pts.length] : null;
@@ -233,12 +215,10 @@ export const GUILD_OF_TRADE = /** @type {ReadonlyMap<number, number>} */ (Object
   [BUILDING_TYPES.Armorer, FIGHTERS_GUILD], [BUILDING_TYPES.WeaponSmith, FIGHTERS_GUILD],
 ])));
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
  * @param {Spot|null} home
- * @returns {Spot|null}
- */
+ * @returns {Spot|null} */
 export function guildHallOf(res, places, home) {
   if (res.job === 'guildsman') return res.work != null ? places.doors.get(res.work) ?? null : null;
   const { halls, orders } = doorKinds(places);
@@ -251,11 +231,9 @@ export function guildHallOf(res, places, home) {
   return guild == null ? null : nearest(halls.get(guild));
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {number} day
- * @param {number} [days]
- */
+ * @param {number} [days] */
 export function guildDay(res, day, days = GUILD_DAYS) {
   const w = lwSeed(res.town, res.roll.charCodeAt(0), res.slot, 0x67696c64) % 7;
   const d = ((day % 7) + 7) % 7;
@@ -264,11 +242,9 @@ export function guildDay(res, day, days = GUILD_DAYS) {
 export const GUILD_DAYS = 2;
 export const GUILD_DAY_OFFSETS = Object.freeze([0, 3, 5]);
 export const GUILD_DAYS_BY_BAND = Object.freeze({ failing: 1, steady: 2, thriving: 3, ascendant: 3 });
-/**
- * @param {Places} places
+/** @param {Places} places
  * @param {Spot|null} hall
- * @param {((faction: number) => (string|null)) | null | undefined} bandOf
- */
+ * @param {((faction: number) => (string|null)) | null | undefined} bandOf */
 export function hallGuildDays(places, hall, bandOf) {
   if (!bandOf || hall?.building == null) return GUILD_DAYS;
   const band = bandOf(places.factions?.get(hall.building) ?? 0);
@@ -297,11 +273,9 @@ export const ERRAND_NEEDS = Object.freeze({
 export const ERRAND_NEED_SHARE = 0.6;
 export const ERRAND_SHOP_SHARE = 2 / 3;
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
- * @param {Spot|null} home
- */
+ * @param {Spot|null} home */
 export const isLodger = (res, places, home) => !!home && home.building != null && places.types.get(home.building) === BUILDING_TYPES.Tavern && res.work !== home.building;
 export const LODGE_BREAKFAST_MIN = Object.freeze([15, 45]);
 export const LODGE_UP_MIN = Object.freeze([20, 60]);
@@ -311,13 +285,11 @@ export const PATRON_LATE_MIN = 45;
 export const PILGRIM_TEMPLE_H = Object.freeze([8.5, 15.5]);
 export const MINSTREL_PLAY_H = Object.freeze([18.5, 23]);
 
-/**
- * @param {string} job
+/** @param {string} job
  * @param {Places} places
  * @param {readonly Spot[]} shops
  * @param {() => number} rng
- * @returns {Spot|null}
- */
+ * @returns {Spot|null} */
 export function errandShop(job, places, shops, rng) {
   const needs = (ERRAND_NEEDS[job] ?? []).map(([t, w]) => /** @type {const} */ ([shops.filter((s) => places.types.get(s.building ?? -1) === t), w])).filter(([list]) => list.length);
   if (!needs.length || rng() >= ERRAND_NEED_SHARE) return shops.length ? shops[Math.floor(rng() * Math.min(4, shops.length))] : null;
@@ -327,11 +299,9 @@ export function errandShop(job, places, shops, rng) {
   return list[Math.floor(rng() * Math.min(2, list.length))];
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
- * @param {Spot|null} home
- */
+ * @param {Spot|null} home */
 function favouritesNow(res, places, home) {
   const rng = lwRng(res.town, res.roll.charCodeAt(0), res.slot, 0x666176);
   const near = (list, n = 2) => (list.length ? list[Math.floor(rng() * Math.min(list.length, n))] : null);
@@ -354,13 +324,11 @@ function favouritesNow(res, places, home) {
   };
 }
 
-/**
- * @param {Resident} res
+/** @param {Resident} res
  * @param {Places} places
  * @param {number} day
  * @param {{ mpm: number, away?: readonly Away[], visitor?: boolean, home?: Spot|null, watch?: number, bandOf?: ((faction: number) => (string|null)) | null, errands?: readonly { at: Spot|null, from: number, dur: number }[], browse?: readonly Spot[] }} opts
- * @returns {Entry[]}
- */
+ * @returns {Entry[]} */
 export function dayPlan(res, places, day, { mpm, away = [], visitor = false, home: homeIn = null, watch: watchSize = 1, bandOf = null, errands = [], browse = [] }) {
   const D0 = day * DAY_MIN + DAY_START_MIN, D1 = D0 + DAY_MIN;
   const home = homeIn ?? (res.home != null ? places.doors.get(res.home) ?? null : null);
@@ -579,11 +547,9 @@ export function dayPlan(res, places, day, { mpm, away = [], visitor = false, hom
   return schedule(intents, { D0, D1, wake, bed, home, mpm, away, start, end: walkOut });
 }
 
-/**
- * @param {{ kind: string, at: Spot|null, from: number, dur: number, until?: number, slack?: number, mark?: { duty?: boolean, pair?: 0|1|null } }[]} intents
+/** @param {{ kind: string, at: Spot|null, from: number, dur: number, until?: number, slack?: number, mark?: { duty?: boolean, pair?: 0|1|null } }[]} intents
  * @param {{ at: Spot, from: number, dur: number }} e
- * @param {number} mpm
- */
+ * @param {number} mpm */
 function patronErrand(intents, e, mpm) {
   // The errand goes before any stay that begins at or after its minute; a stay begun at the same minute would be
   // cut to nothing and delay the errand.
@@ -604,11 +570,9 @@ function patronErrand(intents, e, mpm) {
   intents.splice(k, 0, ...add);
 }
 
-/**
- * @param {{ kind: string, at: Spot|null, from: number, dur: number, until?: number, slack?: number, mark?: { duty?: boolean, pair?: 0|1|null } }[]} intents
+/** @param {{ kind: string, at: Spot|null, from: number, dur: number, until?: number, slack?: number, mark?: { duty?: boolean, pair?: 0|1|null } }[]} intents
  * @param {{ D0: number, D1: number, wake: number, bed: number, home: Spot, mpm: number, away: readonly Away[], start?: { at: Spot, kind: string, mark?: { duty?: boolean, pair?: 0|1|null }, walk?: MorningWalk } | null, end?: MorningWalk | null }} o
- * @returns {Entry[]}
- */
+ * @returns {Entry[]} */
 export function schedule(intents, { D0, D1, wake, bed, home, mpm, away, start = null, end: walkOut = null }) {
   /** @type {Entry[]} */
   const out = [];
@@ -702,10 +666,8 @@ export function schedule(intents, { D0, D1, wake, bed, home, mpm, away, start = 
   return out;
 }
 
-/**
- * @param {readonly Entry[]} plan
- * @param {number} t
- */
+/** @param {readonly Entry[]} plan
+ * @param {number} t */
 export function entryAt(plan, t) {
   let lo = 0, hi = plan.length - 1, ans = -1;
   while (lo <= hi) {

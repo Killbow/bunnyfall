@@ -64,12 +64,10 @@ export function effectiveWeight(s, biome, depthFraction) {
   return f32(s.spawnWeight * depthWeight01(s, depthFraction));
 }
 
-/**
- * @param {ReadonlyArray<any>} spawnable
+/** @param {ReadonlyArray<any>} spawnable
  * @param {number} climateIndex
  * @param {number} depthFraction
- * @param {() => number} roll
- */
+ * @param {() => number} roll */
 export function pickSpecies(spawnable, climateIndex, depthFraction, roll) {
   const total = spawnable.reduce((t, s) => t + s.spawnWeight, 0);
   if (total <= 0) return null;
@@ -142,8 +140,7 @@ export function vector3Slerp(a, b, t) {
 }
 export const reflect3 = (dir, n) => { const k = -2 * dot3(n, dir); return [dir[0] + n[0] * k, dir[1] + n[1] * k, dir[2] + n[2] * k]; };
 
-/**
- * @typedef {object} FishFrame
+/** @typedef {object} FishFrame
  * @property {number} time
  * @property {number} dt
  * @property {number} frame
@@ -152,8 +149,7 @@ export const reflect3 = (dir, n) => { const k = -2 * dot3(n, dir); return [dir[0
  * @property {(x: number, z: number) => ?{oceanY: number, seafloorY: number, depth: number, entry: object}} column
  * @property {(column: object, x: number, z: number) => number} renderedSeafloorY
  * @property {number} visibleDistance
- * @property {(origin: number[], dir: number[], maxDistance: number) => ?{normal: number[]}} raycast
- */
+ * @property {(origin: number[], dir: number[], maxDistance: number) => ?{normal: number[]}} raycast */
 
 export const SCHOOL_CRUISE_SPEED = 0.95;
 export const SCHOOL_DISRUPTED_SPEED = 1.45;
@@ -164,13 +160,11 @@ export const SCHOOL_SURFACE_CLEARANCE = 1.4;
 export const MINIMUM_SWIM_DEPTH = 2;
 
 export class PassiveFishSchool {
-  /**
-   * @param {number[]} startCenter
+  /** @param {number[]} startCenter
    * @param {number} schoolRadius
    * @param {number} cruiseMultiplier
    * @param {number} fleeMultiplier
-   * @param {{time: number, roll: () => number}} at
-   */
+   * @param {{time: number, roll: () => number}} at */
   constructor(startCenter, schoolRadius, cruiseMultiplier, fleeMultiplier, at) {
     this.center = [...startCenter];
     this.radius = Math.max(0.1, schoolRadius);
@@ -266,10 +260,8 @@ export const COLLISION_PROBE_DISTANCE = 0.6;
 export const COLLISION_PROBE_MARGIN = 0.15;
 
 export class PassiveFish {
-  /**
-   * @param {{position: number[], loot: ?{items: any[]}, cruiseMultiplier: number, fleeMultiplier: number, school: ?PassiveFishSchool, dartHoldMin: number, dartHoldMax: number}} o
-   * @param {{time: number, roll: () => number}} at
-   */
+  /** @param {{position: number[], loot: ?{items: any[]}, cruiseMultiplier: number, fleeMultiplier: number, school: ?PassiveFishSchool, dartHoldMin: number, dartHoldMax: number}} o
+   * @param {{time: number, roll: () => number}} at */
   constructor({ position, loot, cruiseMultiplier, fleeMultiplier, school, dartHoldMin, dartHoldMax }, at) {
     this.position = [...position];
     this.loot = loot;
@@ -295,9 +287,7 @@ export class PassiveFish {
     this.pickWanderDirection(at);
   }
 
-  /**
-   * @param {FishFrame} f
-   */
+  /** @param {FishFrame} f */
   managedUpdate(f) {
     if (this.destroyed) return false;
     if (this.loot && this.loot.items.length === 0) { this.destroyed = true; return false; }
@@ -459,9 +449,7 @@ export const schoolRadius = (schoolSize) => Math.min(5, Math.max(1.2, 2.5 + scho
 
 export const fishBillboardSize = (s, height) => ({ w: height * s.billboardAspect, h: height });
 
-/**
- * @param {FishFrame} f
- */
+/** @param {FishFrame} f */
 export function resolveColumnRange(f, x, z, floorClearance, surfaceClearance) {
   const col = f.column(x, z);
   if (!col || col.depth < MINIMUM_FISH_COLUMN_DEPTH) return null;
@@ -482,9 +470,7 @@ export function pickFishY(minY, maxY, oceanY, s, waterDepth, roll) {
   return oceanY - d;
 }
 
-/**
- * @param {FishFrame} f
- */
+/** @param {FishFrame} f */
 export function resolveFishPosition(f, x, z, s, waterDepth) {
   const half = 0.5 * s.billboardHeight * s.maxHeightMultiplier;
   const r = resolveColumnRange(f, x, z, Math.max(SPAWN_SEAFLOOR_CLEARANCE, half), Math.max(SPAWN_SURFACE_CLEARANCE, half));
@@ -493,9 +479,7 @@ export function resolveFishPosition(f, x, z, s, waterDepth) {
   return y == null ? null : { pos: [x, y, z], column: r.column };
 }
 
-/**
- * @param {FishFrame} f
- */
+/** @param {FishFrame} f */
 export function pickSchoolmatePosition(f, center, radius, existing) {
   for (let i = 0; i < SCHOOL_POSITION_ATTEMPTS; i++) {
     let c = insideUnitCircle(f.roll);
@@ -516,10 +500,8 @@ export function pickSchoolmatePosition(f, center, radius, existing) {
   return null;
 }
 
-/**
- * @param {{width: number, height: number, data: Uint8Array | Uint8ClampedArray}} src
- * @param {number} aspect
- */
+/** @param {{width: number, height: number, data: Uint8Array | Uint8ClampedArray}} src
+ * @param {number} aspect */
 export function restoreIconAspect(src, aspect) {
   const w = Math.max(1, roundToInt(f32(src.height * f32(aspect))));
   if (w === src.width) return src;

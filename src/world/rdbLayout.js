@@ -221,15 +221,11 @@ export function* rdbObjects(rdb) {
   }
 }
 
-/**
- * @param {object} dfBlock
+/** @param {object} dfBlock
  * @param {number} blockIndex
  * @param {boolean} allowExitDoors
  * @param {(modelIdNum:number) => object} getModel
- * @returns {{placements:Array,actionDoors:Array,flats:Array,markers:Array,
- *   startMarkers:Array,enterMarkers:Array,exitDoors:Array,
- *   actionLinks:Map,waterLevel:number,castleBlock:boolean}}
- */
+ * @returns {{placements:Array,actionDoors:Array,flats:Array,markers:Array, startMarkers:Array,enterMarkers:Array,exitDoors:Array, actionLinks:Map,waterLevel:number,castleBlock:boolean}} */
 export function layoutRdbBlock(dfBlock, blockIndex, allowExitDoors, getModel) {
   const rdb = dfBlock.rdbBlock;
   const blockPosition = dfBlock.position ?? 0;

@@ -25,14 +25,12 @@ export function nearestEdgeDistanceSq(p, originX, originZ, size) {
   return dx * dx + dz * dz;
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => {frequency: number, maxLive: number, waterDepth: number}} deps.settings
  * @param {() => object[]} deps.spawnable
  * @param {(o: {pos: number[], species: object, school: ?PassiveFishSchool, column: object}) => ?object} deps.makeFish
  * @param {(entry: object) => number[]} deps.pixelOrigin
- * @param {(entry: object) => number} deps.climateIndexOf
- */
+ * @param {(entry: object) => number} deps.climateIndexOf */
 export function createFishSpawner({ settings, spawnable, makeFish, pixelOrigin, climateIndexOf }) {
   /** @type {Map<string, {fish: TransientObjectTracker, attemptsRemaining: number, liveOrPending: number, active: boolean}>} */
   const groups = new Map();
@@ -106,11 +104,9 @@ export function createFishSpawner({ settings, spawnable, makeFish, pixelOrigin, 
       }
     },
 
-    /**
-     * @param {import('../world/passiveFish.js').FishFrame} f
+    /** @param {import('../world/passiveFish.js').FishFrame} f
      * @param {object} entry
-     * @param {{n: number}} budget
-     */
+     * @param {{n: number}} budget */
     tickPopulate(f, entry, key, budget) {
       if (budget.n <= 0 || !entry) return;
       let g = groups.get(key);
@@ -141,8 +137,7 @@ export function createFishSpawner({ settings, spawnable, makeFish, pixelOrigin, 
   };
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => boolean} deps.canRunHeavy
  * @param {() => boolean} deps.exteriorWaterContext
  * @param {() => ?number[]} deps.playerPosition
@@ -152,8 +147,7 @@ export function createFishSpawner({ settings, spawnable, makeFish, pixelOrigin, 
  * @param {(entry: object) => string} deps.keyOf
  * @param {{spawner: any, canPopulate: () => boolean, attempts: number}} deps.fish
  * @param {?{spawner: any, canPopulate: () => boolean, attempts: number}} [deps.enemies]
- * @param {() => void} [deps.updateInventoryState]
- */
+ * @param {() => void} [deps.updateInventoryState] */
 export function createEncounterPulse({ canRunHeavy, exteriorWaterContext, playerPosition, loadedPixels, isWaterPixel, pixelOrigin, keyOf, fish, enemies = null, updateInventoryState = () => {} }) {
   let nextTickTime = 0;
   const disabledSince = { fish: -1, enemies: -1 };
@@ -247,12 +241,10 @@ export function createEncounterPulse({ canRunHeavy, exteriorWaterContext, player
   };
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => {on: boolean, frequency: number, maxLive: number, waterDepth: number}} deps.settings
  * @param {(o: {pos: number[], type: number, team: ?string}, failed: () => void) => ?object} deps.spawnEnemy
- * @param {(entry: object) => number[]} deps.pixelOrigin
- */
+ * @param {(entry: object) => number[]} deps.pixelOrigin */
 export function createEnemySpawner({ settings, spawnEnemy, pixelOrigin }) {
   /** @type {Map<string, {enemies: TransientObjectTracker, attemptsRemaining: number, liveOrPending: number, active: boolean}>} */
   const groups = new Map();
@@ -318,11 +310,9 @@ export function createEnemySpawner({ settings, spawnEnemy, pixelOrigin }) {
       }
     },
 
-    /**
-     * @param {import('../world/passiveFish.js').FishFrame} f
+    /** @param {import('../world/passiveFish.js').FishFrame} f
      * @param {object} entry
-     * @param {{n: number}} budget
-     */
+     * @param {{n: number}} budget */
     tickPopulate(f, entry, key, budget) {
       if (budget.n <= 0 || !entry) return;
       let g = groups.get(key);
@@ -349,8 +339,7 @@ export function createEnemySpawner({ settings, spawnEnemy, pixelOrigin }) {
   };
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {import('../world/passiveFish.js').FishFrame} o.f
  * @param {number[]} o.centre
  * @param {{on: boolean, frequency: number, waterDepth: number}} o.settings
@@ -359,8 +348,7 @@ export function createEnemySpawner({ settings, spawnEnemy, pixelOrigin }) {
  * @param {number} o.vision
  * @param {?{forward: number[], viewport: (p: number[]) => number[], revealDistance: number}} o.view
  * @param {(o: {pos: number[], type: number, team: string, entry: ?object}) => ?object} o.spawnGuard
- * @returns {number}
- */
+ * @returns {number} */
 export function trySpawnTreasureGuards({ f, centre, settings, canRunHeavy, playerPos, vision, view, spawnGuard }) {
   if (!settings.on || !canRunHeavy || !playerPos) return 0;
   const boss = f.roll() < TREASURE_GUARD_BOSS_CHANCE;

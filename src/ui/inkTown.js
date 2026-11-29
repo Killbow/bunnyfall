@@ -35,12 +35,10 @@ export const ANCHOR_R = 1.8;
 export const LEAD_AT = 0.9;
 export const TOWN_MARK_HALF = 6;
 
-/**
- * @param {number} gridW
+/** @param {number} gridW
  * @param {number} gridH
  * @param {Array<{x:number,y:number,autoMap?:Uint8Array|number[]|null}>} blocks
- * @returns {{w:number, h:number, bytes:Uint8Array}}
- */
+ * @returns {{w:number, h:number, bytes:Uint8Array}} */
 export function townBytes(gridW, gridH, blocks) {
   const w = Math.max(1, gridW) * BLOCK_PX;
   const h = Math.max(1, gridH) * BLOCK_PX;
@@ -61,10 +59,8 @@ export function townBytes(gridW, gridH, blocks) {
   return { w, h, bytes };
 }
 
-/**
- * @param {number} fieldH
- * @param {number} anchorY
- */
+/** @param {number} fieldH
+ * @param {number} anchorY */
 export const sheetY = (fieldH, anchorY) => (fieldH - 1) - anchorY;
 
 export const isBuilt = (byte) => quarterOf(byte) !== null;
@@ -75,21 +71,17 @@ export function townReader(field, pick = isBuilt) {
   return (x, y) => (x >= 0 && y >= 0 && x < field.w && y < field.h) && pick(field.bytes[y * field.w + x]);
 }
 
-/**
- * @param {{w:number,h:number,bytes:Uint8Array}|null} field
+/** @param {{w:number,h:number,bytes:Uint8Array}|null} field
  * @param {{segments?: Function|null, link?: Function|null, pick?: (b:number)=>boolean}} [opts]
- * @returns {Array<Array<{x:number,y:number}>>}
- */
+ * @returns {Array<Array<{x:number,y:number}>>} */
 export function townChains(field, { segments = null, link = null, pick = isBuilt } = {}) {
   if (!segments || !link || !field) return [];
   return link(segments(townReader(field, pick), field.w, field.h));
 }
 
-/**
- * @param {{w:number,h:number,bytes:Uint8Array}|null} field
+/** @param {{w:number,h:number,bytes:Uint8Array}|null} field
  * @param {{segments?: Function|null, link?: Function|null}} [opts]
- * @returns {Record<string, Array<Array<{x:number,y:number}>>>}
- */
+ * @returns {Record<string, Array<Array<{x:number,y:number}>>>} */
 export function quarterChains(field, { segments = null, link = null } = {}) {
   /** @type {Record<string, Array<Array<{x:number,y:number}>>>} */
   const out = {};
@@ -97,14 +89,10 @@ export function quarterChains(field, { segments = null, link = null } = {}) {
   return out;
 }
 
-/**
- * @param {*} ctx
- * @param {{chains?:Array<Array<{x:number,y:number}>>,
- *          quarters?:Record<string, Array<Array<{x:number,y:number}>>>,
- *          wash?:Array<Array<{x:number,y:number}>>}|null} plan
+/** @param {*} ctx
+ * @param {{chains?:Array<Array<{x:number,y:number}>>, quarters?:Record<string, Array<Array<{x:number,y:number}>>>, wash?:Array<Array<{x:number,y:number}>>}|null} plan
  * @param {{ox:number,oy:number,scale:number}} view
- * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean}} opts
- */
+ * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean}} opts */
 export function paintTownStatic(ctx, plan, view, opts) {
   if (!ctx?.setTransform) return;
   const { paperW, paperH, dpr = 1 } = opts;
@@ -139,16 +127,9 @@ export function paintTownStatic(ctx, plan, view, opts) {
   ctx.stroke();
 }
 
-/**
- * @param {*} ctx @param {{ox:number,oy:number,scale:number}} view
- * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean, pulse?:number,
- *          quests?: Array<{x:number,y:number}>,
- *          plates?: Array<{x:number,y:number,text:string,size:number,quest?:boolean,
- *                          quarter?:string|null, anchorY?:number, marked?:boolean}>,
- *          player?: {x:number,y:number,yaw?:number}|null,
- *          party?: Array<{x:number,y:number,yaw?:number,name?:string}>, partyFill?: string,
- *          homes?: Array<{x:number,y:number,own?:boolean}>, boards?: Array<{x:number,y:number}>}} opts
- */
+/** @param {*} ctx
+ * @param {{ox:number,oy:number,scale:number}} view
+ * @param {{paperW:number, paperH:number, dpr?:number, clear?:boolean, pulse?:number, quests?: Array<{x:number,y:number}>, plates?: Array<{x:number,y:number,text:string,size:number,quest?:boolean, quarter?:string|null, anchorY?:number, marked?:boolean}>, player?: {x:number,y:number,yaw?:number}|null, party?: Array<{x:number,y:number,yaw?:number,name?:string}>, partyFill?: string, homes?: Array<{x:number,y:number,own?:boolean}>, boards?: Array<{x:number,y:number}>}} opts */
 export function paintTownOverlay(ctx, view, opts) {
   if (!ctx?.setTransform) return;
   const { paperW, paperH, dpr = 1 } = opts;

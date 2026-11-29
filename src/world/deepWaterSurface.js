@@ -28,16 +28,14 @@ function isFullWaterTile(mapPixelX, mapPixelY, mapData, bake, hasOwnWater) {
   return mapDataFullySubmerged(mapData);
 }
 
-/**
- * @param {object} p
+/** @param {object} p
  * @param {number} p.mapPixelX
  * @param {number} p.mapPixelY
  * @param {object} p.mapData
  * @param {Uint8Array} p.tilemapBytes
  * @param {?object} p.tile
  * @param {?object} p.bake
- * @returns {?{positions: Float32Array, uvs: Float32Array, indices: Uint32Array, cells: ?Uint8Array}}
- */
+ * @returns {?{positions: Float32Array, uvs: Float32Array, indices: Uint32Array, cells: ?Uint8Array}} */
 export function buildSurfaceMesh({ mapPixelX, mapPixelY, mapData, tilemapBytes, tile, bake }) {
   const num = SURFACE_GRID_RESOLUTION;
   const x = TILE_WORLD_SIZE, z = TILE_WORLD_SIZE;

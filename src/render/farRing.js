@@ -1,5 +1,4 @@
 // @ts-check
-
 import { SCALED_OCEAN_ELEVATION, STREAMING_TERRAIN_SCALE, TERRAIN_SIZE } from '../world/terrainSampler.js';
 import { overworldTint, isWaterPixel, BASE_HEIGHT_SCALE } from '../ui/overworldModel.js';
 import { reliefByteHeight, cliffFadeAt, CLIFF_REACH } from '../world/landforms.js';
@@ -20,8 +19,7 @@ export const ringHeight = (byte, relief = false, fade = 1) =>
   (relief ? reliefByteHeight(byte, fade) : Math.max(byte * BASE_HEIGHT_SCALE, SCALED_OCEAN_ELEVATION)) * STREAMING_TERRAIN_SCALE;
 const RING_SEA_Y = ringHeight(0);
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {Uint8Array} o.heightBytes
  * @param {number} o.mapWidth
  * @param {number} o.mapHeight
@@ -32,8 +30,7 @@ const RING_SEA_Y = ringHeight(0);
  * @param {boolean} [o.relief]
  * @param {?((x: number, y: number) => number)} [o.byteAt]
  * @param {?((x: number, y: number) => number)} [o.climatePast]
- * @param {?((x: number, y: number) => boolean)} [o.pastOwn]
- */
+ * @param {?((x: number, y: number) => boolean)} [o.pastOwn] */
 export function buildFarRingGrid({ heightBytes, mapWidth, mapHeight, climateAt, baseX, baseY, radius = RING_RADIUS, relief = false, byteAt: byteAtPast = null, climatePast = null, pastOwn = null }) {
   const side = radius * 2 + 1;
   const positions = new Float32Array(side * side * 3);

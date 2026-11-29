@@ -75,12 +75,10 @@ const spotOf = (spec, b) => (egByHeight(spec) && Number.isFinite(b.y) ? [b.x, b.
 const near = (b, here) => { let best = null, bd = Infinity; for (const m of here) { const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < bd) { bd = d; best = m; } } return best ? { m: best, d: bd } : null; };
 const far = (x, z, here) => { let best = null, bd = -1; for (const m of here) { const d = Math.hypot(m.x - x, m.z - z); if (d > bd) { bd = d; best = m; } } return best; };
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {() => number} rng
  * @param {number} size
- * @param {{ swarm?: number, waveNo?: number, sky?: boolean, room?: number, only?: number|null }} o
- */
+ * @param {{ swarm?: number, waveNo?: number, sky?: boolean, room?: number, only?: number|null }} o */
 export function egWaveKinds(F, rng, size, { swarm = F?.D?.swarm ?? 0, waveNo = 0, sky = false, room = egLegionRoom(F), only = null } = {}) {
   const out = [];
   if (only != null) for (let i = 0; i < size; i++) out.push(only);
@@ -107,12 +105,10 @@ export function egLegionRoom(F) {
   return Math.max(0, egLegionCapOf(F) - F.bodies.filter((b) => b.role === EG_ROLE.add && b.hp > 0 && !egHas(b, EG_FL.friend) && !egHas(b, EG_FL.dormant)).length);
 }
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {number} x
  * @param {number} z
- * @param {number} [y]
- */
+ * @param {number} [y] */
 export function egStandFree(F, x, z, y = NaN) {
   const S = F?.stands ?? [];
   let best = -1, bd = Infinity;
@@ -142,14 +138,12 @@ export function egLegionRaise(F, kinds, spots, now, out, { wave = 0, fl = 0, hpX
   if (made.length) out.push(egRisen(made, now));
   return made;
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {number[]} kinds
  * @param {any[]} spots
  * @param {number} now
  * @param {any[]} out
- * @param {{ need?: number, wave?: number, fl?: number, hpX?: number }} [o]
- */
+ * @param {{ need?: number, wave?: number, fl?: number, hpX?: number }} [o] */
 export function egLegionSummon(F, kinds, spots, now, out, o = {}) {
   const need = Math.max(0, Math.min(kinds.length, o.need ?? 0)), room = egLegionRoom(F);
   const take = [...kinds.slice(0, need), ...kinds.slice(need, need + Math.max(0, room - need))];
@@ -187,15 +181,13 @@ function addBlow(F, spec, a, tx, tz, now, here, out, { chain = 0, twin = 0, atFe
   return first;
 }
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {number} now
  * @param {{sub: string, x: number, z: number}[]} here
  * @param {() => number} rng
  * @param {any[]} out
- * @param {any} ctx
- */
+ * @param {any} ctx */
 export function egLegionStep(F, spec, now, here, rng, out, ctx = {}) {
   const D = ctx.decrees ?? {};
   const chain = D.chained ?? 0, twin = D.twincharge ?? 0;
@@ -387,12 +379,10 @@ export function egBinderBroken(F, a, out) {
   out.push({ k: 'esay', w: 'raisebroken' });
   return true;
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} a
  * @param {number} now
- * @param {any[]} out
- */
+ * @param {any[]} out */
 export function egSpotted(F, a, now, out) {
   if (!a || a.role !== EG_ROLE.add || !(a.hp > 0) || egHas(a, EG_FL.friend)) return false;
   let broke = false;

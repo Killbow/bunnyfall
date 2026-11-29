@@ -1,8 +1,6 @@
 // @ts-check
-
 // Every field is minted at birth (the shadow origin fields as NaN), so a batch keeps one hidden class for life.
-/**
- * @typedef {object} BillboardBatch
+/** @typedef {object} BillboardBatch
  * @property {WebGLVertexArrayObject|null} vao
  * @property {number} indexCount
  * @property {number} archive
@@ -64,31 +62,25 @@
  * @property {number} [_shMovedAt]
  * @property {number} [_shId]
  * @property {boolean} [_shAnim]
- * @property {boolean} [_shIdler]
- */
+ * @property {boolean} [_shIdler] */
 
-/**
- * @typedef {object} MeshBundle
+/** @typedef {object} MeshBundle
  * @property {WebGLVertexArrayObject|null} vao
  * @property {WebGLBuffer[]} buffers
  * @property {Array<object>} subMeshes
  * @property {string} [name]
  * @property {number} [modelId]
  * @property {{vao: WebGLVertexArrayObject, ebo: WebGLBuffer}|null} [_wire]
- * @property {Float32Array} [bounds]
- */
+ * @property {Float32Array} [bounds] */
 
 // Row 0 of colors is the bottom row, and only its RGBA8 bytes are promised: read them through asBytes.
-/**
- * @typedef {object} Color32
+/** @typedef {object} Color32
  * @property {number} width
  * @property {number} height
- * @property {ArrayBufferView} colors
- */
+ * @property {ArrayBufferView} colors */
 
 // Archive and record are number|string because string pairs name art that has no classic archive.
-/**
- * @typedef {object} RendererLike
+/** @typedef {object} RendererLike
  * @property {(archive: number|string, record: number|string, color32: Color32, opts?: object) => any} uploadTexture
  * @property {(archive: number|string, record: number|string) => void} [releaseTexture]
  * @property {(archive: number|string, record: number|string, size: {w: number, h: number}, centers: number[][], opts?: {dynamic?: boolean}) => BillboardBatch} createBillboardBatch
@@ -97,7 +89,6 @@
  * @property {Map<string, any>} [textures]
  * @property {() => void} [beginCharacterSpriteBatch]
  * @property {() => number} [flushCharacterSpriteBatch]
- * @property {boolean} [characterSpriteBatchOpen]
- */
+ * @property {boolean} [characterSpriteBatchOpen] */
 
 export {};

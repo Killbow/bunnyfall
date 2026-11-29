@@ -13,13 +13,10 @@ import {
 } from '../world/underwaterLoot.js';
 import { pickRingDistance } from '../world/underwaterEnemies.js';
 
-/**
- * @typedef {{destroyed(): boolean, position(): number[], destroy(): void}} Transient
- * @typedef {{archive: number, record: number, local: number[]}} RubblePlacement
- */
+/** @typedef {{destroyed(): boolean, position(): number[], destroy(): void}} Transient
+ * @typedef {{archive: number, record: number, local: number[]}} RubblePlacement */
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => {rate: number, maxLive: number, clusterRate: number, maxClusters: number, cove: boolean, waterDepth: number}} deps.settings
  * @param {() => boolean} deps.canRunHeavy
  * @param {() => boolean} deps.exteriorWaterContext
@@ -35,8 +32,7 @@ import { pickRingDistance } from '../world/underwaterEnemies.js';
  * @param {(entry: object, placements: RubblePlacement[]) => ?{count: number, anchor: ?Transient}} deps.spawnRubble
  * @param {(centre: number[]) => number} deps.spawnGuards
  * @param {(kind: string) => ?object} deps.makeItem
- * @param {() => number} [deps.roll]
- */
+ * @param {() => number} [deps.roll] */
 export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterContext, playerPosition, column, hasNearbyColumn, inOrAboveDeepWater,
   view, playerForward, vision, pixelOrigin, spawnContainer, spawnRubble, spawnGuards, makeItem, roll = Math.random }) {
   const tracked = new TransientObjectTracker();
@@ -238,10 +234,7 @@ export function createUnderwaterLoot({ settings, canRunHeavy, exteriorWaterConte
       tryRunLootPulse(false, pos);
     },
 
-    // No offsetAll, as in the mod: the pulse anchor and wreck centers stay in world space when the origin
-    // recenters, so the next pulse forgets every wreck. Piles and rubble are parented to their terrains and move
-    // with the world.
-
+    // No offsetAll: the anchor and wreck centers stay in world space when the origin recenters.
     reset() {
       recentCells.clear();
       recentOrder.length = 0;

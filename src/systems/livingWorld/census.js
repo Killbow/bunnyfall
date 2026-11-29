@@ -49,13 +49,10 @@ export const RETAINER_CLASSES = Object.freeze([MOBILE_TYPES.Knight, MOBILE_TYPES
  * @typedef {{ id: string, town: number, slot: number, roll: 'h'|'t'|'w', name: string, gender: number, sex: 'male'|'female', race: string, variant: number, archive: number, face: number, guard: boolean, job: string, home: number|null, work: number|null, temper: 0|1|2, social: number, pious: number, drink: number, cls: number|null, level: number, faction: number, civvies?: number }} Resident
  */
 
-/**
- * `fullName` draws from the global random stream, so it is seeded per resident and the stream is restored
- * afterward.
- * @param {number} seed
+// `fullName` uses the global random stream, so it is seeded per resident and the stream restored.
+/** @param {number} seed
  * @param {number} bank
- * @param {number} gender
- */
+ * @param {number} gender */
 export function residentName(seed, bank, gender) {
   const saved = getSeed();
   try {
@@ -148,11 +145,9 @@ export function roadCounts(town) {
   };
 }
 
-/**
- * Dealt after `ROAD_JOBS` so earlier ids stay put. Never add merchants or sellswords here: sellswords are dealt to
- * merchants by count, and one more merchant moves every sellsword contract.
- * @param {LwTown} town
- */
+// Dealt after `ROAD_JOBS` so earlier ids stay put. Never add merchants or sellswords here:
+// sellswords are dealt to merchants by count, so one more merchant moves every sellsword contract.
+/** @param {LwTown} town */
 export function moreCounts(town) {
   const b = Math.max(1, town.blocks | 0);
   return {

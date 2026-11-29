@@ -214,8 +214,7 @@ export function parseDiseaseOrPoisonRecordData(recordData) {
 // A container's root `spriteIndex` names its kind, and 4 is the wagon.
 export const isWagonRecord = (record) => record.recordRoot?.spriteIndex === 4;
 
-/**
- * @typedef {object} SaveTreeRecord
+/** @typedef {object} SaveTreeRecord
  * @property {number} streamPosition
  * @property {number} streamLength
  * @property {Uint8Array|null} streamData
@@ -225,8 +224,7 @@ export const isWagonRecord = (record) => record.recordRoot?.spriteIndex === 4;
  * @property {any} parsedData
  * @property {SaveTreeRecord|null} parent
  * @property {SaveTreeRecord[]} children
- * @property {boolean} failedRecord
- */
+ * @property {boolean} failedRecord */
 
 /** @returns {{record: SaveTreeRecord, nextOffset: number}} */
 export function readSaveTreeRecord(bytes, offset, length) {
@@ -315,10 +313,8 @@ export class SaveTree {
     };
   }
 
-  /**
-   * @param {Uint8Array|ArrayBuffer} buffer
-   * @returns {boolean}
-   */
+  /** @param {Uint8Array|ArrayBuffer} buffer
+   * @returns {boolean} */
   load(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     this.header = readSaveTreeHeader(bytes);

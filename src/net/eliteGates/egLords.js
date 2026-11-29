@@ -89,20 +89,16 @@ export function egLordLaw(D = {}) {
   return { ...L, threatPick: L.threatPick ?? THREAT_PICK, threatDecay: L.threatDecay ?? THREAT_DECAY };
 }
 const LORD_DECREES = Object.freeze(EG_DECREES.filter((d) => d.fam === 'lord').map((d) => d.key));
-/**
- * @param {any} D
+/** @param {any} D
  * @param {number} h
- * @returns {string|null}
- */
+ * @returns {string|null} */
 export function egMarkynazDecree(D, h) {
   for (let k = 0; k < LORD_DECREES.length; k++) { const key = LORD_DECREES[(h + k) % LORD_DECREES.length]; if (!(D?.[key] > 0)) return key; }
   return null;
 }
 
-/**
- * @param {string} key
- * @param {number} c
- */
+/** @param {string} key
+ * @param {number} c */
 export function egLordAspect(key, c) {
   const L = EG_LORDS[key];
   if (!L || key === 'twins') return null;
@@ -119,12 +115,10 @@ function sharesOf(F, L) {
   (F.subs ?? []).forEach((s, j) => { L.fs[s] = { share: L.per * dpsRef(F.lvs[j]), retired: false }; });
   return L.fs;
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {string} sub
  * @param {number} lv
- * @param {boolean} admits
- */
+ * @param {boolean} admits */
 export function egLordsShare(F, sub, lv, admits) {
   let moved = false;
   for (const L of F.bodies) {
@@ -141,10 +135,8 @@ export function egLordsShare(F, sub, lv, admits) {
   if (moved) F.stateAt = 0;
   return moved;
 }
-/**
- * @param {any} F
- * @param {string[]} here
- */
+/** @param {any} F
+ * @param {string[]} here */
 export function egLordsStand(F, here) {
   const on = new Set(here);
   for (const L of egLordsOf(F)) {
@@ -239,10 +231,8 @@ function ward(F, L, ms, now, out) { const law = F.mem.law ?? egLordLaw(); L.ward
 export function egStun(F, L, ms, now, out) { L.stunUntil = Math.max(L.stunUntil, now + ms); L.atk = null; egStop(F, L, now); egSetFl(F, L, EG_FL.stun, true, out); out.push({ k: 'esay', w: 'stunned', n: egBossName(L.key, L.pt) }); }
 const say = (out, w, extra = {}) => out.push({ k: 'esay', w, ...extra });
 export const EG_HAVEN_GRID_M = 0.5;
-/**
- * @param {number[][]} havens
- * @param {{x: number, z: number, r: number}} f
- */
+/** @param {number[][]} havens
+ * @param {{x: number, z: number, r: number}} f */
 export function egHavenRouteM(havens, f) {
   const far = (x, z) => { let best = Infinity; for (const h of havens) best = Math.min(best, Math.max(0, dist(x, z, h[0], h[1]) - h[2])); return best; };
   let worst = 0;
@@ -253,11 +243,9 @@ export function egHavenRouteM(havens, f) {
 }
 const havenWu = (havens, f) => egErrandMs(egHavenRouteM(havens, f));
 export const EG_HAVENS_MAX = 8;
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number[][]} base
- * @param {number} aim
- */
+ * @param {number} aim */
 export function egHavenFloor(spec, base, aim, y = NaN) {
   const havens = base.map((h) => [...h]), G = floorWalker(spec, y);
   if (!G) return { havens, routeM: 0 };
@@ -271,10 +259,8 @@ export function egHavenFloor(spec, base, aim, y = NaN) {
   }
   return { havens, routeM: worst + g / Math.SQRT2 };
 }
-/**
- * @param {any} spec
- * @param {number} [y]
- */
+/** @param {any} spec
+ * @param {number} [y] */
 function floorWalker(spec, y = NaN) {
   const g = EG_HAVEN_GRID_M, fl = spec?.fl ?? [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -313,11 +299,9 @@ function floorWalker(spec, y = NaN) {
   return { g, W, x0, z0, spread, farthest, at, clear: () => { D.fill(Infinity); } };
 }
 export const EG_RUNE_STAND_M = 1.8;
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number[][]} runes
- * @param {number} n
- */
+ * @param {number} n */
 export function egRuneRouteM(spec, runes, n, y = NaN) {
   const G = runes.length ? floorWalker(spec, y) : null;
   if (!G) return 0;
@@ -348,14 +332,12 @@ function spotsOr(spec, L, role, k, rr, own = true) {
   return Array.from({ length: k }, (_, j) => egKeepOnFight(spec, f.x + Math.sin((j / k) * 2 * Math.PI + Math.PI / 4) * R, f.z + Math.cos((j / k) * 2 * Math.PI + Math.PI / 4) * R, 1, f.y));
 }
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {string} key
  * @param {number} now
  * @param {any[]} out
- * @param {{ decrees?: any, n: number, at?: number[] }} ctx
- */
+ * @param {{ decrees?: any, n: number, at?: number[] }} ctx */
 export function egLordsNew(F, spec, key, now, out, ctx) {
   const D0 = { ...(ctx.decrees ?? {}), ...(F.mem.lawD ?? {}) };
   const decree = key === 'markynaz' ? egMarkynazDecree(D0, F.h) : null;
@@ -381,12 +363,10 @@ export function egLordsNew(F, spec, key, now, out, ctx) {
   if (EG_LORDS[key]?.fly) egSetFl(F, L, EG_FL.fly, true, out);
   return [L];
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} a
  * @param {any} b
- * @param {number} [ms]
- */
+ * @param {number} [ms] */
 export function egLordsPair(F, a, b, ms = SD_ECHO_PAIR_MS) { F.mem.pair = { a: a.i, b: b.i, ms }; }
 /** @param {any} F */
 export function egLordsPairOf(F) {
@@ -412,15 +392,13 @@ export function egLordsWake(F, spec, now, out, ctx) {
 export const egLordsAwake = (F) => egLordsOf(F).some((L) => L.up2);
 export const egLordsFell = (F) => !!F.mem.lordsFell;
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {number} now
  * @param {{sub: string, x: number, z: number}[]} here
  * @param {() => number} rng
  * @param {any[]} out
- * @param {any} ctx
- */
+ * @param {any} ctx */
 export function egLordsStep(F, spec, now, here, rng, out, ctx) {
   const law = F.mem.law ?? egLordLaw();
   for (const [i] of F.mem.feints ?? []) { const b = F.blows.find((x) => x.i === i), cutAt = b ? egBlowFrom(b) + Math.round(b.wu * EG_FEINT_AT) : 0; if (b && now >= cutAt) egCut(F, i, out, cutAt); }
@@ -1148,11 +1126,9 @@ function zoneEnd(F, z, now, out) {
   for (const q of F.keep ?? []) if (q.src === src) { const live = (F.zones ?? []).find((x) => x.i === q.i); q.until = now; if (live && live !== z) { live.until = now; out.push({ k: 'ez', ...live }); } }
   z.until = now; out.push({ k: 'ez', ...z });
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {number} now
- * @param {any[]} out
- */
+ * @param {any[]} out */
 export function egZonesKeep(F, now, out) {
   for (const q of F.keep ?? []) if (q.until > now && !(F.zones ?? []).some((z) => z.i === q.i)) q.i = zoneOut(F, q.kind, q.s, Math.max(now, q.from), q.until, out, q).i;
 }
@@ -1279,11 +1255,9 @@ export function egObjBroken(F, spec, o, name, now, out) {
   (F.mem.broke ??= {})[o.t] = (F.mem.broke[o.t] ?? 0) + 1;
   out.push({ k: 'esay', w: 'broken', t: o.t, n: name });
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any[]} hits
- * @param {Array<{sub: string}>} live
- */
+ * @param {Array<{sub: string}>} live */
 export function egChainShared(F, hits, live) {
   const chains = F?.mem?.chains ?? [];
   if (!chains.length) return hits;
@@ -1297,10 +1271,8 @@ export function egChainShared(F, hits, live) {
   }
   return out;
 }
-/**
- * @param {any} F
- * @param {string} sub
- */
+/** @param {any} F
+ * @param {string} sub */
 export function egUnchain(F, sub) {
   const chains = F?.mem?.chains ?? [];
   const linked = (F?.tethers ?? []).some((t) => t[2] === 2 && (t[0] === sub || t[1] === sub));
@@ -1313,10 +1285,8 @@ export function egUnchain(F, sub) {
   F.mem.txDirty = 1; F.mem.mkDirty = 1;
   return true;
 }
-/**
- * @param {any} F
- * @param {Array<{sub: string, i: number, o?: number}>} hits
- */
+/** @param {any} F
+ * @param {Array<{sub: string, i: number, o?: number}>} hits */
 export function egLordsJudged(F, hits) {
   for (const h of hits) {
     const by = h.o ? egBodyById(F, h.o) : null;

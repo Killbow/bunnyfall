@@ -4,16 +4,9 @@ import { heraldryOf } from './heraldryLaw.js';
 import { marksText } from './marksLaw.js';
 import { heraldryByTag } from './heraldryIndex.js';
 
-/**
- * @typedef {{ hp: number, max: number, down: boolean, side: 'attack'|'defend'|null }} SiegeFighter
- * @typedef {{ banners: ReadonlyArray<ReadonlyArray<number>>, throne: number, startMs: number, endMs: number,
- *   counts: ReadonlyArray<number>, roll: Readonly<Record<string, SiegeFighter>>, end: { r: string, a: number }|null,
- *   receipt: string|null, no: string|null, heardAt: number, fellAt: Readonly<Record<string, number>>,
- *   gate: ReadonlyArray<number>|null, ram: ReadonlyArray<number>|null, walls: number,
- *   npcs: ReadonlyArray<SiegeNpc>, revolt: boolean }} SiegeState
- * @typedef {{ id: string, kind: string, hp: number, max: number, x: number, z: number, tx: number, tz: number, at: number,
- *   down: boolean, atk: number, hurtAt: number }} SiegeNpc
- */
+/** @typedef {{ hp: number, max: number, down: boolean, side: 'attack'|'defend'|null }} SiegeFighter
+ * @typedef {{ banners: ReadonlyArray<ReadonlyArray<number>>, throne: number, startMs: number, endMs: number, counts: ReadonlyArray<number>, roll: Readonly<Record<string, SiegeFighter>>, end: { r: string, a: number }|null, receipt: string|null, no: string|null, heardAt: number, fellAt: Readonly<Record<string, number>>, gate: ReadonlyArray<number>|null, ram: ReadonlyArray<number>|null, walls: number, npcs: ReadonlyArray<SiegeNpc>, revolt: boolean }} SiegeState
+ * @typedef {{ id: string, kind: string, hp: number, max: number, x: number, z: number, tx: number, tz: number, at: number, down: boolean, atk: number, hurtAt: number }} SiegeNpc */
 /** @type {Readonly<SiegeState>} */
 export const SIEGE_STATE_EMPTY = Object.freeze({
   banners: Object.freeze([]), throne: 0, startMs: 0, endMs: 0, counts: Object.freeze([0, 0, 0]), roll: Object.freeze({}),
@@ -26,12 +19,10 @@ export const siegeNpcShown = (n, now) => siegeNpcAt(n, now);
 /** @type {ReadonlyArray<'attack'|'defend'|null>} */
 const SIDE = [null, 'attack', 'defend'];
 
-/**
- * @param {Readonly<SiegeState>} s
+/** @param {Readonly<SiegeState>} s
  * @param {any} g
  * @param {number} now
- * @returns {Readonly<SiegeState>}
- */
+ * @returns {Readonly<SiegeState>} */
 export function foldSiege(s, g, now) {
   if (!g) return s;
   switch (g.k) {

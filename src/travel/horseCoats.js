@@ -285,13 +285,11 @@ export function isCoatPixel(r, g, b, tack = true) {
   return !(tack && h >= 28 && h <= 48 && s >= 0.36 && s < 0.58 && v >= 0.24 && v < 0.5);
 }
 
-/**
- * @template {{ width: number, height: number, colors: ArrayLike<number> & { buffer: ArrayBufferLike, byteOffset: number, byteLength: number } }} T
+/** @template {{ width: number, height: number, colors: ArrayLike<number> & { buffer: ArrayBufferLike, byteOffset: number, byteLength: number } }} T
  * @param {T} image
  * @param {any} look
  * @param {{ bottomFirst?: boolean, legs?: boolean, tack?: boolean }} [opts]
- * @returns {T}
- */
+ * @returns {T} */
 export function recolorHorse(image, look, { bottomFirst = true, legs = true, tack = true } = {}) {
   const l = lookOf(look);
   if (!horseLookCode(l) || !image?.colors) return image;
@@ -324,16 +322,14 @@ export function recolorHorse(image, look, { bottomFirst = true, legs = true, tac
 
 const _hides = new WeakMap();
 
-/**
- * The hide is cached per pixel array, so a picture must never be repainted in place; dye or decode into a new
- * array.
- * @param {object} colors
+// The hide is cached per colors array, so a picture must never be repainted in place; dye or
+// decode into a new array.
+/** @param {object} colors
  * @param {Uint8Array} src
  * @param {number} w
  * @param {number} h
  * @param {boolean} tack
- * @returns {{ at: Int32Array, x0: number, x1: number, r0: number, r1: number }}
- */
+ * @returns {{ at: Int32Array, x0: number, x1: number, r0: number, r1: number }} */
 function hideOf(colors, src, w, h, tack) {
   let kept = _hides.get(colors);
   if (!kept) { kept = [null, null]; _hides.set(colors, kept); }
@@ -407,11 +403,9 @@ export const WHITE_FLOOR_3D = 0.4;
 export const PLANE_SHARPNESS = 4;
 const PLANE_FLOOR = 0.01;
 
-/**
- * @param {ArrayLike<number>} p
+/** @param {ArrayLike<number>} p
  * @param {ArrayLike<number>} n
- * @param {{ length: number, front: number, top: number }} hide
- */
+ * @param {{ length: number, front: number, top: number }} hide */
 export function texelPlanes(p, n, hide, out = new Float32Array(9), o = 0) {
   const L = hide.length || 1;
   const along = (hide.front - p[1]) / L, down = (hide.top - p[2]) / L, across = p[0] / L;
@@ -424,13 +418,11 @@ export function texelPlanes(p, n, hide, out = new Float32Array(9), o = 0) {
   return out;
 }
 
-/**
- * @template {{ width: number, height: number, colors: ArrayLike<number> & { buffer: ArrayBufferLike, byteOffset: number, byteLength: number } }} T
+/** @template {{ width: number, height: number, colors: ArrayLike<number> & { buffer: ArrayBufferLike, byteOffset: number, byteLength: number } }} T
  * @param {T} image
  * @param {any} look
  * @param {{ hide: Uint8Array, planes: Float32Array, up: Float32Array }} map
- * @returns {T}
- */
+ * @returns {T} */
 export function recolorHorseTexels(image, look, map) {
   const l = lookOf(look);
   if (!horseLookCode(l) || !image?.colors || !map) return image;
@@ -445,15 +437,13 @@ export function recolorHorseTexels(image, look, map) {
   return /** @type {T} */ ({ ...image, colors });
 }
 
-/**
- * @param {Uint8Array} src
+/** @param {Uint8Array} src
  * @param {Uint8Array} out
  * @param {number} width
  * @param {any} look
  * @param {{ hide: Uint8Array, planes: Float32Array, up: Float32Array }} map
  * @param {number} r0
- * @param {number} r1
- */
+ * @param {number} r1 */
 export function dyeHorseTexelRows(src, out, width, look, map, r0, r1) {
   const l = lookOf(look);
   if (!horseLookCode(l)) return;

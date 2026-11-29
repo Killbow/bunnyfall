@@ -1,7 +1,6 @@
 // @ts-check
-// Revenants: special enemies that kill the player or get away return later, stronger and renamed. Records live in the
-// save and in app storage under the character id, because an offline death ends the run with nothing saved. The two
-// merge by revision, so a reload of an older save never forgets a newer revenant or raises a slain one.
+// Records live in the save and in app storage under the character id, because an offline death
+// ends the run with nothing saved. The two merge by revision, so the newer record wins.
 
 import { lootRarityOn } from '../items/lootRarity.js';
 import { renownOpens } from '../items/sigil.js';
@@ -106,15 +105,7 @@ export const REVENANT_EPITHETS = Object.freeze({
 
 /** @typedef {{ deed: 'slew'|'fled'|'returned'|'fell'|'yielded'|'executed'|'spared'|'released'|'felled'|'routed'|'festered'|'deserted'|'betrayed'|'laststand'|'ascended', at: number }} RevenantDeed */
 /** @typedef {{ state: 'with'|'away'|'resting'|'errand'|'station', station: { mapId: number, sinceS: number }|null, health: number|null, maxHealth: number|null, until: number|null, items: any[], loyalty: number, rested: boolean, sentDay: number|null, gear: Record<string, any>, errand: any, worn: boolean, paid: number[], xp: number, stars: string[], lossCarry: number }} RevenantCompanion */
-// Epithets, the signature name, and the band name are derived from these fields, never stored.
-/** @typedef {{ id: string, rev: number, mobileType: number, gender: 'male'|'female', given: string, epithet: string,
- *   name: string, rank: number, kills: number, escapes: number, returns: number, trait: string|null, elite: boolean,
- *   born: number, dueAt: number, out: boolean, outAt: number, defeated: boolean, defeatedAt: number|null,
- *   notice: string|null, history: RevenantDeed[], archive: number|null, personality: string, person: number,
- *   fate: 'executed'|'sworn'|'released'|null, sworn: boolean, swornAt: number|null, companion: RevenantCompanion|null,
- *   scars: {k: string, at: number}[], learned: string[], weak: string, weakKnown: 0|1|2, sig: string|null, kin: number[],
- *   lair: {px: number, py: number, name: string, region: number}|null, lairKnown: boolean, took: any[], wrath: number,
- *   fights: number, wounds: string[], blood: number, tears: number, dread: boolean, trail: number, omen: number, woundDay: number, gone?: boolean }} RevenantRecord */
+/** @typedef {{ id: string, rev: number, mobileType: number, gender: 'male'|'female', given: string, epithet: string, name: string, rank: number, kills: number, escapes: number, returns: number, trait: string|null, elite: boolean, born: number, dueAt: number, out: boolean, outAt: number, defeated: boolean, defeatedAt: number|null, notice: string|null, history: RevenantDeed[], archive: number|null, personality: string, person: number, fate: 'executed'|'sworn'|'released'|null, sworn: boolean, swornAt: number|null, companion: RevenantCompanion|null, scars: {k: string, at: number}[], learned: string[], weak: string, weakKnown: 0|1|2, sig: string|null, kin: number[], lair: {px: number, py: number, name: string, region: number}|null, lairKnown: boolean, took: any[], wrath: number, fights: number, wounds: string[], blood: number, tears: number, dread: boolean, trail: number, omen: number, woundDay: number, gone?: boolean }} RevenantRecord */
 
 /** @type {{ list: RevenantRecord[], mirrorId: string|null, lastDay: number|null }} */
 const _state = { list: [], mirrorId: null, lastDay: null };
@@ -864,8 +855,7 @@ const KICKERS = Object.freeze({
   get omen() { return t('rvn.kicker.omen', 'An omen'); },
   get trained() { return t('rvn.kicker.trained', 'Trained'); },
 });
-/** @typedef {{ kind: string, kicker: string, id: string|null, name: string, rank: number, sub: string, mood: string|null,
- *   portrait: { archive: number, record: number } | null, speech: string|null, body: string|null, line: string }} RevenantEvent */
+/** @typedef {{ kind: string, kicker: string, id: string|null, name: string, rank: number, sub: string, mood: string|null, portrait: { archive: number, record: number } | null, speech: string|null, body: string|null, line: string }} RevenantEvent */
 /** @returns {RevenantEvent} */
 export function revenantEvent(kind, src, { speech = null, body = null, line = '', archive = null } = /** @type {any} */ ({})) {
   const r = src ?? {};

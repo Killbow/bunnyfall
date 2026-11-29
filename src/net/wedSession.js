@@ -31,8 +31,7 @@ export function wedMineText(why) {
   }
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {(data: any) => boolean} o.send
  * @param {() => number} [o.now]
  * @param {(line: string) => void} [o.say]
@@ -45,8 +44,7 @@ export function wedMineText(why) {
  * @param {(peer: string) => void} [o.onUnprompt]
  * @param {(union: any, peer: string) => void} [o.onWed]
  * @param {(error: string) => string} [o.refusalText]
- * @param {() => number} [o.rand]
- */
+ * @param {() => number} [o.rand] */
 export function createWedManager({
   send, now = () => Date.now(), say = () => {}, peerName = () => null, selfId = () => '', can = () => null,
   peerCan = () => true, half, onPrompt = () => {}, onUnprompt = () => {}, onWed = () => {}, refusalText = () => wedWhyText('refused'),

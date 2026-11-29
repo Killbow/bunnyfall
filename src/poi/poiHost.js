@@ -64,10 +64,8 @@ export function poiPartUnloadable(part) {
 }
 /** @param {any} e */
 const unreadable = (e) => { const err = e instanceof Error ? e : new Error(String(e)); /** @type {any} */ (err).poiUnreadable = true; return err; };
-/**
- * @param {any} e
- * @returns {'unreadable' | 'missing' | 'retry'}
- */
+/** @param {any} e
+ * @returns {'unreadable' | 'missing' | 'retry'} */
 export function poiLoadFailure(e) {
   if (e?.poiUnreadable) return 'unreadable';
   const status = /: (\d{3})$/.exec(String(e?.message ?? ''));
@@ -86,16 +84,7 @@ export function sameStand(a, b) {
   return at(a) === at(b);
 }
 
-/** @param {{
- *   renderer: any, feed: any,
- *   decodeImage: (bytes: Uint8Array) => any,
- *   pixels: () => Iterable<{ px: number, py: number }>,
- *   translation: (px: number, py: number, out?: number[]) => number[],
- *   groundAt: (x: number, z: number) => number,
- *   collider?: () => any, riding?: (px: number, py: number) => any,
- *   feet?: () => (number[] | null), auth?: () => (string | null), collideDrafts?: () => boolean,
- *   now?: () => number, clock?: () => number, keepDecodedBytes?: number, log?: any, dmTest?: ((id: string) => any) |
- * null, dmHeld?: () => boolean, uploadRecord?: any, flatAnims?: ((px: number, py: number) => any) | null, getTexture?: any, uploadRecordFrame?: any, say?: any, dm?: any, }} deps */
+/** @param {{ renderer: any, feed: any, decodeImage: (bytes: Uint8Array) => any, pixels: () => Iterable<{ px: number, py: number }>, translation: (px: number, py: number, out?: number[]) => number[], groundAt: (x: number, z: number) => number, collider?: () => any, riding?: (px: number, py: number) => any, feet?: () => (number[] | null), auth?: () => (string | null), collideDrafts?: () => boolean, now?: () => number, clock?: () => number, keepDecodedBytes?: number, log?: any, dmTest?: ((id: string) => any) | null, dmHeld?: () => boolean, uploadRecord?: any, flatAnims?: ((px: number, py: number) => any) | null, getTexture?: any, uploadRecordFrame?: any, say?: any, dm?: any, }} deps */
 export function createPoiHost({
   renderer, feed, decodeImage, pixels, translation, groundAt, collider = () => null, riding = () => null, collideDrafts = () => true,
   feet = () => null, auth = () => null, now = () => Date.now(), clock = () => performance.now(), keepDecodedBytes = POI_DECODED_KEEP_BYTES, log = console,

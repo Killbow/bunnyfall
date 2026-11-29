@@ -7,15 +7,13 @@ import { SD_REZ_MS } from '../net/sdLaw.js';
 // edge is not refused.
 export const SD_REZ_PAGE_SLACK_MS = 10_000;
 
-/**
- * Stores slots per signed-in account (`<key>:<id>`) because the server records deaths by account. Each call
- * re-reads storage, so writes from another tab merge instead of being overwritten.
- * @param {string} key
+// Slots are stored per signed-in account (key:id) because the server records deaths by account.
+// Each call re-reads storage, so writes from another tab merge instead of being overwritten.
+/** @param {string} key
  * @param {() => string|null|undefined} me
  * @param {() => any} [storage]
  * @param {() => number} [clock]
- * @returns {{ has: (s: number) => boolean, add: (s: number) => void, mayRise: (s: number|null|undefined) => boolean, rise: (s: number|null|undefined) => void }}
- */
+ * @returns {{ has: (s: number) => boolean, add: (s: number) => void, mayRise: (s: number|null|undefined) => boolean, rise: (s: number|null|undefined) => void }} */
 export function sdSlotsKept(key, me, storage = appStorage, clock = () => Date.now()) {
   const read = new Map(), own = new Map();
   /** @type {{ s: number, at: number } | null} */

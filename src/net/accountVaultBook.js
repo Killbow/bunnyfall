@@ -5,15 +5,7 @@ import { walletReserve } from './realmGoldLaw.js';
 
 export const VAULT_MOVE_MAX = 1_000_000;
 
-/**
- * @param {{
- *   door: ReturnType<typeof import('./accountClient.js').accountVaultDoor>,
- *   character: () => string | null,
- *   realm: { act: (o: any) => Promise<any>, abandon?: (why: string) => void } | null,
- *   pack: { items: () => any[], add: (rec: any) => void, changed: () => void, refuses?: (it: any) => boolean },
- *   wallet: () => { gold: () => number, pay: (n: number) => any, credit: (n: number, o?: any) => void, paper?: (n: number) => boolean, region?: () => number },
- * }} deps
- */
+/** @param {{ door: ReturnType<typeof import('./accountClient.js').accountVaultDoor>, character: () => string | null, realm: { act: (o: any) => Promise<any>, abandon?: (why: string) => void } | null, pack: { items: () => any[], add: (rec: any) => void, changed: () => void, refuses?: (it: any) => boolean }, wallet: () => { gold: () => number, pay: (n: number) => any, credit: (n: number, o?: any) => void, paper?: (n: number) => boolean, region?: () => number }, }} deps */
 export function createAccountVaultBook(deps) {
   let view = null, error = null, gen = 0, busy = false;
   const book = {

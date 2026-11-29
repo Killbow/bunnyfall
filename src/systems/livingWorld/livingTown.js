@@ -1,7 +1,4 @@
 // @ts-check
-// `LivingTown` replaces the `TownPopulation` pool and keeps its shape: `pool` rows, `update()`, `retire(person)`,
-// `nav`, and `maxPopulation`. The talk ray, the watch conversion, the trample, and the draw treat a resident as a
-// walker.
 import { POP_RECYCLE_DISTANCE, maxPopulationFor, popAllowChange } from '../../characters/townPopulation.js';
 import { PERSON_MOVE_SPEED } from '../../characters/mobilePerson.js';
 import { townPlaces, exitToward, harbourDock, streetGeometry } from './places.js';
@@ -103,9 +100,8 @@ export const LIVING_REFUSAL = '{a} turns away from you.';
 export const WITNESS_M = LINE_RANGE;
 export const DEED_KNOWN_MIN = 60;
 
-// Each day cache holds the neighboring day in `other`, one deep, because around the 04:00 day turn some readers
-// still read yesterday's plans and walks while others read today's.
-
+// Each day cache holds the neighboring day in `other`, one deep, because around the 04:00 day turn
+// some readers still read yesterday's plans and walks while others read today's.
 /**
  * @template {{ day: number, other?: any }} T
  * @param {T|null|undefined} cur
@@ -234,10 +230,8 @@ export class LivingTown {
     this._arriving = false;
     this._arrivalUntil = -Infinity;
     this._onStreet = false;
-    /**
-     * The live list and its rows are reused and refilled each frame, so callers must not hold them across frames.
-     * @type {any[]}
-     */
+    // The live list and its rows are reused and refilled each frame, so callers must not hold them.
+    /** @type {any[]} */
     this._live = [];
     /** @type {{ person: any, out: any }[]} */
     this._rows = [];
@@ -258,8 +252,8 @@ export class LivingTown {
     if (this._harbourDock) return this._harbourDock;
     const h = this.o.harbour?.() ?? null;
     if (!h) return null;
-    // A failed harbour search is cached by the nav cell of the berth, not its position, because the host returns
-    // the berth slightly off after a floating-origin shift.
+    // A failed harbor search is cached by the berth's nav cell, not its position, because the host
+    // returns the berth slightly off after a floating-origin shift.
     const berth = `${Math.floor(h.x / NAV_CELL)},${Math.floor(h.z / NAV_CELL)}`;
     if (this._harbourMiss === berth) return null;
     this._harbourDock = harbourDock(this.nav, this.places, h.x, h.z);
@@ -376,12 +370,10 @@ export class LivingTown {
     return { ...(errands.length ? { errands } : {}), ...(d.browse.length ? { browse: d.browse } : {}) };
   }
 
-  /**
-   * Sales are dealt over census household places, never the day's people, so every reader deals them alike; a place
-   * vacant on this reader walks none.
-   * @param {number} day
-   * @returns {{ v: number, by: Map<string, Resident|null>, byRes: Map<string, { errands: any[], sig: string }>, browse: any[], browseSig: string } | null}
-   */
+  // Sales are dealt over census household places, never the day's people, so every reader deals
+  // them alike. A place vacant on this reader walks none.
+  /** @param {number} day
+   * @returns {{ v: number, by: Map<string, Resident|null>, byRes: Map<string, { errands: any[], sig: string }>, browse: any[], browseSig: string } | null} */
   _patronDayOf(day) {
     const p = this.o.patronsOf?.();
     if (!p) return null;
@@ -427,12 +419,10 @@ export class LivingTown {
     return true;
   }
 
-  /**
-   * Holders come from the lives alone, never `_roadsOf`: reading another day's roads is a full cold read and evicts
-   * today's cached roads.
-   * @param {number} day
-   * @returns {Map<string, Resident|null>}
-   */
+  // Holders come from the lives alone, never `_roadsOf`: reading another day's roads is a full cold
+  // read and evicts today's cached roads.
+  /** @param {number} day
+   * @returns {Map<string, Resident|null>} */
   _householdsOf(day) {
     const extra = this.o.extraPeople?.(day, this) ?? null;
     const kept = this._holders.get(day);
@@ -471,12 +461,10 @@ export class LivingTown {
     return this._roads;
   }
 
-  /**
-   * Sorted by id so every reader deals the tavern's rooms alike in `livingIndoors.js` `bedsOf`.
-   * @param {number} key
+  // Sorted by id so every reader deals the tavern's rooms alike in `livingIndoors.js` `bedsOf`.
+  /** @param {number} key
    * @param {number} day
-   * @returns {Resident[]}
-   */
+   * @returns {Resident[]} */
   lodgersAt(key, day) {
     if (this.places.types.get(key) !== BUILDING_TYPES.Tavern) return [];
     const roads = this._roadsOf(day);
@@ -489,13 +477,11 @@ export class LivingTown {
     return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
-  /**
-   * The halt reads the plans alone, so every reader halts a stranger alike.
-   * @param {any} exit
+  // The halt reads the plans alone, so every reader halts a stranger alike.
+  /** @param {any} exit
    * @param {number} inT
    * @param {number} day
-   * @returns {number}
-   */
+   * @returns {number} */
   _gateHalt(exit, inT, day) {
     if (!exit?.key || !this.places.exits.includes(exit)) return 0;
     const gate = this._gateOf(exit, day);
@@ -705,14 +691,12 @@ export class LivingTown {
     return off ? { x: off.x, z: off.z, yaw: Math.atan2(e.at.x - off.x, e.at.z - off.z), moving: false, e } : { x: st.x, z: st.z, yaw, moving: false, e };
   }
 
-  /**
-   * Walls render beyond their grid footprint, so a stand within STAND_WALL_M of a covered cell, or within
-   * DOOR_KEEP_M of a door, moves to the nearest clear place.
-   * @param {string} id
+  // Walls render beyond their grid footprint, so a stand within STAND_WALL_M of a covered cell, or
+  // within DOOR_KEEP_M of a door, moves to the nearest clear place.
+  /** @param {string} id
    * @param {any} spot
    * @param {{ x: number, z: number }} st
-   * @returns {{ x: number, z: number } | null}
-   */
+   * @returns {{ x: number, z: number } | null} */
   _offWall(id, spot, st) {
     const door = spot?.kind === 'door';
     const bad = (x, z) => !this._wide.holds(x, z) || (door && Math.hypot(x - spot.x, z - spot.z) < DOOR_KEEP_M);
@@ -749,13 +733,11 @@ export class LivingTown {
     return { x: b.x, z: b.z, yaw: p.yaw };
   }
 
-  /**
-   * File order comes from the whole census and visitors, earlier walk first and then lower id, so every reader
-   * forms the same company.
-   * @param {Resident} res
+  // File order comes from the whole census and visitors, earlier walk first and then lower id, so
+  // every reader forms the same company.
+  /** @param {Resident} res
    * @param {Entry} e
-   * @returns {number}
-   */
+   * @returns {number} */
   _fileOf(res, e) {
     if (!e.from) return 0;
     const list = this._walksFrom(this.dayOf(e.t0)).get(e.from.key);
@@ -1016,13 +998,11 @@ export class LivingTown {
     }
   }
 
-  /**
-   * Incidents are dealt over everyone the plans place except `o.extraPeople`, which other readers lack, so every
-   * reader deals the same incidents.
-   * @param {number} day
+  // Incidents are dealt over everyone the plans place except `o.extraPeople`, which other readers
+  // lack, so every reader deals the same incidents.
+  /** @param {number} day
    * @param {readonly Resident[]} everyone
-   * @returns {{ by: Map<string, import('./stir.js').Incident[]>, spots: Map<string, any> }}
-   */
+   * @returns {{ by: Map<string, import('./stir.js').Incident[]>, spots: Map<string, any> }} */
   _stirOf(day, everyone) {
     const rate = this._baseRate();
     const extra = this.o.extraPeople?.(day, this);
@@ -1056,12 +1036,10 @@ export class LivingTown {
     return got;
   }
 
-  /**
-   * Placed by the plans alone, first bound for the spot first and then lower id, so every reader places alike and
-   * no newcomer takes an earlier arrival's place.
-   * @param {readonly Resident[]} everyone
-   * @param {number} t
-   */
+  // Placed by the plans alone, first bound for the spot first and then lower id, so every reader
+  // places alike and no newcomer takes an earlier arrival's place.
+  /** @param {readonly Resident[]} everyone
+   * @param {number} t */
   _spaceAlone(everyone, t) {
     /** @type {Map<string, { spot: any, who: { id: string, t0: number }[] }>} */
     const at = new Map();
@@ -1210,15 +1188,13 @@ export class LivingTown {
     return out;
   }
 
-  /**
-   * Sides are tried nearest first with right before left, so two walkers meeting head-on both keep right; the step
-   * aside is local and never touches the shared plans.
-   * @param {Row} row
+  // Sides are tried nearest first with right before left, so two walkers meeting head-on both keep
+  // right. The step aside is local and never touches the shared plans.
+  /** @param {Row} row
    * @param {any} p
    * @param {{ x: number, z: number, yaw: number, moving: boolean }} w
    * @param {number} dt
-   * @returns {{ x: number, z: number }}
-   */
+   * @returns {{ x: number, z: number }} */
   _dodge(row, p, w, dt) {
     const tx = w.x, tz = w.z;
     const toX = tx - p.pos[0], toZ = tz - p.pos[2];
@@ -1382,10 +1358,8 @@ export class LivingTown {
     return out;
   }
 
-  /**
-   * The day's road news is read whole at noon, so items timed after `t` are filtered out until their minute.
-   * @param {number} t
-   */
+  // The day's road news is read whole at noon, so items timed after `t` wait until their minute.
+  /** @param {number} t */
   _roadNewsAt(t) {
     const news = this._roads?.news ?? [];
     return news.every((n) => n.t <= t) ? news : news.filter((n) => n.t <= t);

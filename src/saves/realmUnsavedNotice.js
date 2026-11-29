@@ -9,18 +9,14 @@ export const realmUnsavedText = (/** @type {number} */ minutes) =>
   t('realm.unsaved.warning', 'Your progress has not reached the realm for {minutes, plural, one {# minute} other {# minutes}}. It is saved on this device for now. Only play this character here until your save reaches the realm.', { minutes });
 export const realmSavedAgainText = () => t('realm.unsaved.reachedAgain', 'Your progress reached the realm again.');
 
-/**
- * @typedef {object} RealmSaveSession
+/** @typedef {object} RealmSaveSession
  * @property {number | null} missedSince
  * @property {string | null} lost
- * @property {(() => void) | null} onCheckpointAnswered
- */
+ * @property {(() => void) | null} onCheckpointAnswered */
 
-/**
- * @param {RealmSaveSession} session
+/** @param {RealmSaveSession} session
  * @param {{ say: (text: string) => void, now?: () => number }} hooks
- * @returns {{ heard: () => void }}
- */
+ * @returns {{ heard: () => void }} */
 export function watchRealmUnsaved(session, { say, now = () => Date.now() }) {
   let warnedAt = /** @type {number | null} */ (null);
 

@@ -35,29 +35,25 @@ export const INDOOR_WALK_SPEED = 1.2;
 export const ROOMS_KEPT = 32;
 
 // Every input of a room's layout belongs in this key, or a changed room reuses its old layout.
-/**
- * @param {number} key
+/** @param {number} key
  * @param {readonly number[]} origin
  * @param {any} collider
  * @param {readonly number[][]} staticFeet
  * @param {readonly number[][]} beds
  * @param {readonly number[][]} waysIn
- * @returns {string|null}
- */
+ * @returns {string|null} */
 export function roomKeyOf(key, origin, collider, staticFeet, beds, waysIn) {
   if (typeof collider?.shapeKey !== 'function') return null;
   const at = (/** @type {readonly number[]} */ p) => p.map((v) => Math.round(v * 1000)).join(',');
   return [key, at(origin), staticFeet.map(at).join(';'), beds.map(at).join(';'), waysIn.map(at).join(';'), collider.shapeKey()].join('|');
 }
 
-/**
- * @param {number[]} origin
+/** @param {number[]} origin
  * @param {{ move: (feet: number[], dx: number, dy: number, dz: number, height: number) => any }} collider
  * @param {(x: number, y: number, z: number) => (number|null)} floorAt
  * @param {readonly number[][]} [keepClear]
  * @param {readonly number[][]} [waysIn]
- * @returns {number[][]}
- */
+ * @returns {number[][]} */
 export function soundRoom(origin, collider, floorAt, keepClear = [], waysIn = []) {
   const far = (p, list, d) => list.every((q) => Math.hypot(p[0] - q[0], p[2] - q[2]) >= d);
   const y0 = floorAt(origin[0], origin[1] + 0.5, origin[2]);
@@ -94,12 +90,10 @@ export function soundRoom(origin, collider, floorAt, keepClear = [], waysIn = []
   return spots;
 }
 
-/**
- * @param {readonly number[]} bed
+/** @param {readonly number[]} bed
  * @param {{ move: (feet: number[], dx: number, dy: number, dz: number, height: number) => any }} collider
  * @param {(x: number, y: number, z: number) => (number|null)} floorAt
- * @returns {{ feet: number[], yaw: number }}
- */
+ * @returns {{ feet: number[], yaw: number }} */
 export function bedStand(bed, collider, floorAt) {
   const y0 = floorAt(bed[0], bed[1] + 1, bed[2]);
   const at = [bed[0], y0 ?? bed[1], bed[2]];
@@ -122,13 +116,11 @@ export function bedStand(bed, collider, floorAt) {
   return pick ? { feet: pick.feet, yaw: Math.atan2(at[0] - pick.feet[0], at[2] - pick.feet[2]) } : { feet: at, yaw: 0 };
 }
 
-/**
- * @param {readonly string[]} ids
+/** @param {readonly string[]} ids
  * @param {number} beds
  * @param {number} key
  * @param {number} [rented]
- * @returns {Map<string, number>}
- */
+ * @returns {Map<string, number>} */
 export function bedsOf(ids, beds, key, rented = -1) {
   /** @type {Map<string, number>} */
   const out = new Map();
@@ -148,12 +140,10 @@ export function bedsOf(ids, beds, key, rented = -1) {
   return out;
 }
 
-/**
- * @param {readonly number[][]} spots
+/** @param {readonly number[][]} spots
  * @param {readonly number[]} order
  * @param {(i: number, j: number) => boolean} [sees]
- * @returns {number[][]}
- */
+ * @returns {number[][]} */
 export function tablesOf(spots, order, sees = () => true) {
   const at = new Int32Array(spots.length).fill(-1);
   /** @type {number[][]} */
@@ -175,11 +165,9 @@ export function tablesOf(spots, order, sees = () => true) {
   return tables;
 }
 
-/**
- * @param {{ raycast?: (origin: number[], dir: number[], maxDist: number) => (number|null) } | null} collider
+/** @param {{ raycast?: (origin: number[], dir: number[], maxDist: number) => (number|null) } | null} collider
  * @param {readonly number[]} a
- * @param {readonly number[]} b
- */
+ * @param {readonly number[]} b */
 export function inSight(collider, a, b) {
   const d = Math.hypot(b[0] - a[0], b[2] - a[2]);
   if (!collider?.raycast || !(d > 0)) return true;
@@ -187,11 +175,9 @@ export function inSight(collider, a, b) {
   return !(hit != null && Number.isFinite(hit));
 }
 
-/**
- * @param {{ raycast?: (origin: number[], dir: number[], maxDist: number) => (number|null) } | null} collider
+/** @param {{ raycast?: (origin: number[], dir: number[], maxDist: number) => (number|null) } | null} collider
  * @param {readonly number[]} eye
- * @param {readonly number[]} p
- */
+ * @param {readonly number[]} p */
 export function inView(collider, eye, p) {
   const to = [p[0] - eye[0], p[1] + TABLE_SIGHT_M - eye[1], p[2] - eye[2]];
   const d = Math.hypot(to[0], to[1], to[2]);
@@ -200,13 +186,11 @@ export function inView(collider, eye, p) {
   return !(hit != null && Number.isFinite(hit));
 }
 
-/**
- * @param {readonly number[][]} spots
+/** @param {readonly number[][]} spots
  * @param {readonly number[]} table
  * @param {number} i
  * @param {{ raycast?: (origin: number[], dir: number[], maxDist: number) => (number|null) } | null} collider
- * @returns {number[]}
- */
+ * @returns {number[]} */
 export function faceOf(spots, table, i, collider) {
   const p = spots[i];
   if (table.length > 1) return [table.reduce((a, k) => a + spots[k][0], 0) / table.length, p[1], table.reduce((a, k) => a + spots[k][2], 0) / table.length];
@@ -220,11 +204,9 @@ export function faceOf(spots, table, i, collider) {
   return [p[0] + (best?.[0] ?? 0), p[1], p[2] + (best?.[1] ?? 1)];
 }
 
-/**
- * @param {readonly number[][]} spots
+/** @param {readonly number[][]} spots
  * @param {readonly number[][]} tables
- * @returns {number[][]}
- */
+ * @returns {number[][]} */
 export function spreadTables(spots, tables) {
   const left = tables.map((tb) => ({ tb, x: tb.reduce((s, i) => s + spots[i][0], 0) / tb.length, z: tb.reduce((s, i) => s + spots[i][2], 0) / tb.length }));
   /** @type {typeof left} */
@@ -237,15 +219,13 @@ export function spreadTables(spots, tables) {
   return [...out, ...left].map((a) => a.tb);
 }
 
-/**
- * @param {{ spots: number[][], tableOf: number[] }} room
+/** @param {{ spots: number[][], tableOf: number[] }} room
  * @param {readonly { id: string, spot: number, walking: boolean }[]} standing
  * @param {string} id
  * @param {number} spot
  * @param {number} stirs
  * @param {(a: number[], b: number[]) => boolean} walkable
- * @returns {number}
- */
+ * @returns {number} */
 export function stirPlace(room, standing, id, spot, stirs, walkable) {
   const at = room.spots[spot];
   const taken = new Set(standing.map((x) => x.spot));
@@ -335,10 +315,8 @@ export function createLivingIndoors(deps) {
     return room?.order.find((i) => !taken.has(i) && ok(i)) ?? -1;
   };
 
-  /**
-   * @param {string} id
-   * @param {number} n
-   */
+  /** @param {string} id
+   * @param {number} n */
   const stirWait = (id, n) => INDOOR_STIR_S[0] + (lwSeed(textSeed(id), n, 0x73746972) % 1000) / 1000 * (INDOOR_STIR_S[1] - INDOOR_STIR_S[0]);
   const walkable = (a, b) => {
     const collider = deps.collider();
@@ -349,12 +327,10 @@ export function createLivingIndoors(deps) {
   };
 
   return {
-    /**
-     * @param {number} dt
+    /** @param {number} dt
      * @param {number[]} feet
      * @param {number} viewYaw
-     * @param {number[]} eye
-     */
+     * @param {number[]} eye */
     frame(dt, feet, viewYaw, eye) {
       const b = deps.building();
       if (!b?.town || deps.ready?.() === false) { if (room || stood.size) clear(); return; }
@@ -523,10 +499,8 @@ export function createLivingIndoors(deps) {
       }
       if (greeted.size > 512) for (const [id, at] of greeted) if (t - at.t >= GREET_REST_MIN) greeted.delete(id);
     },
-    /**
-     * @param {number[]} eye
-     * @returns {{ person: any, text: string, kind: 'talk' }[]}
-     */
+    /** @param {number[]} eye
+     * @returns {{ person: any, text: string, kind: 'talk' }[]} */
     speech(eye) {
       const b = deps.building();
       const out = [];

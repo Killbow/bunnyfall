@@ -19,12 +19,10 @@ export const EG_TRAIL_MS = 3000;
 export const EG_TRAIL_MAX = 40;
 
 export const egPoseClock = () => ({ u: 0, ts: /** @type {number|null} */ (null), offs: /** @type {number[]} */ ([]), t: -Infinity, h: 0 });
-/**
- * @param {{u: number, ts: number|null, offs: number[], t: number, h?: number}} C
+/** @param {{u: number, ts: number|null, offs: number[], t: number, h?: number}} C
  * @param {unknown} ts
  * @param {number} arrival
- * @returns {number|null}
- */
+ * @returns {number|null} */
 export function egPoseShared(C, ts, arrival) {
   if (!Number.isInteger(ts)) { C.t = Math.max(C.t, arrival); return C.t; }
   const T = /** @type {number} */ (ts);
@@ -50,12 +48,10 @@ export const egTrailReady = (tr, at, now) => now >= at + EG_POSE_WAIT_MS || !!eg
 
 export const EG_FLOOR_UNDER_M = 0.5;
 export const EG_FLOOR_OVER_M = 3.0;
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} x
  * @param {number} y
- * @param {number} z
- */
+ * @param {number} z */
 export function egFightFloorAt(spec, x, y, z) {
   let best = null;
   for (const f of spec?.fl ?? []) {
@@ -66,13 +62,11 @@ export function egFightFloorAt(spec, x, y, z) {
   }
   return best;
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {any} bl
  * @param {number} x
  * @param {number} y
- * @param {number} z
- */
+ * @param {number} z */
 export function egBlowLandsOn(spec, bl, x, y, z) {
   const by = egFeetY(spec, bl?.y), H = egFeetY(spec, y);
   if (!Number.isFinite(by) || !Number.isFinite(H) || bl.on) return true;
@@ -87,13 +81,11 @@ export const EG_RIDE_DOWN_M = 0.3;
 export const EG_RIDE_UP_M = 0.6;
 const r2 = (v) => Math.round(v * 100) / 100;
 const ridden = (spec, i) => { const s = spec?.steps?.[i]; return s && s.i === i && EG_RIDE_KINDS.includes(s.kind) ? s : null; };
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} x
  * @param {number} y
  * @param {number} z
- * @param {number} tS
- */
+ * @param {number} tS */
 export function egRideOf(spec, x, y, z, tS) {
   for (const s of spec?.steps ?? []) {
     if (!EG_RIDE_KINDS.includes(s.kind)) continue;
@@ -104,14 +96,12 @@ export function egRideOf(spec, x, y, z, tS) {
   }
   return null;
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {any} pl
  * @param {number} x
  * @param {number} y
  * @param {number} z
- * @param {number} tS
- */
+ * @param {number} tS */
 export function egRideHolds(spec, pl, x, y, z, tS) {
   const s = Array.isArray(pl) ? ridden(spec, pl[0]) : null;
   if (!s || !(Math.abs(pl[1]) <= s.w / 2 + EG_BODY_R && Math.abs(pl[3]) <= s.d / 2 + EG_BODY_R && pl[2] >= -EG_RIDE_DOWN_M && pl[2] <= EG_RIDE_UP_M)) return false;
@@ -144,12 +134,10 @@ export const egTubeAtMouth = (spec, x, y, z) => {
   if (!egTubeFromMouth(spec) || Math.abs(y - (T.y ?? 0)) > EG_TUBE_MOUTH_M) return false;
   return Math.hypot(x - T.x, y - (T.y ?? 0), z - T.z0) <= EG_TUBE_MOUTH_M || (Math.abs(x - T.x) <= T.halfW && z >= T.z0 && z <= T.z1);
 };
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} hw
  * @param {number} tm
- * @param {number} tMs
- */
+ * @param {number} tMs */
 export function egTubeEdgeIn(spec, hw, tm, tMs) {
   const T = spec?.tube;
   if (!T) return -Infinity;
@@ -161,12 +149,10 @@ const bandFallen = (spec, b, z, hw, tMs, tm = 0) => hw > 0 && ((b.role === 'walk
 
 export const EG_VOID_DROP_M = EG_DROP_CM / 100 + 0.25;
 export const egStepOffReach = (dy) => EG_SPAN_RUN_MPS * Math.sqrt((2 * Math.max(0, dy)) / EG_JUMP_G) + EG_BODY_R;
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} fromY
  * @param {number[]} a
- * @param {number[]} b
- */
+ * @param {number[]} b */
 export function egVoidCrossed(spec, fromY, a, b) {
   const V = spec?.voids;
   if (!V?.length || !a || !b || !Number.isFinite(fromY) || !(b[1] < a[1])) return null;
@@ -178,30 +164,26 @@ export function egVoidCrossed(spec, fromY, a, b) {
   }
   return null;
 }
-/**
- * @param {{ v: any }} P
+/** @param {{ v: any }} P
  * @param {any} spec
  * @param {number} fromY
  * @param {number[]|null} a
  * @param {number[]} b
- * @param {boolean} held
- */
+ * @param {boolean} held */
 export function egVoidStep(P, spec, fromY, a, b, held) {
   if (!P.v && a) P.v = egVoidCrossed(spec, fromY, a, b);
   const hit = P.v && fromY - b[1] >= EG_VOID_DROP_M ? P.v : null;
   if (held || hit) P.v = null;
   return hit;
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} x
  * @param {number} y
  * @param {number} z
  * @param {number} tS
  * @param {boolean} plan
  * @param {number} hw
- * @param {number} [tm]
- */
+ * @param {number} [tm] */
 function groundAt(spec, x, y, z, tS, plan, hw, tm = 0) {
   const P = EG_SUPPORT_PAD + (plan ? EG_CLIMB_NEAR_M : 0), on = (fy) => plan || yOn(y, fy ?? 0);
   const D = spec?.discs ?? [], Bd = spec?.bands ?? [], Ln = spec?.lanes ?? [], R = spec?.ramps ?? [];
@@ -216,8 +198,7 @@ function groundAt(spec, x, y, z, tS, plan, hw, tm = 0) {
   for (let k = 0; k < H.length; k++) for (const [i, f] of H[k].floors.entries()) if (on(f.y) && egPolyIn(f.poly, x, z, P)) return byHero ? `h${k}:${i}` : `h${i}`;
   return '';
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} x
  * @param {number} y
  * @param {number} z
@@ -225,8 +206,7 @@ function groundAt(spec, x, y, z, tS, plan, hw, tm = 0) {
  * @param {boolean} [plan]
  * @param {number} [hw]
  * @param {Array<{h: number, g: number, from: number, until: number}>|null} [bridges]
- * @param {number} [tm]
- */
+ * @param {number} [tm] */
 export function egSupportAt(spec, x, y, z, tS, plan = false, hw = 0, bridges = null, tm = 0) {
   const g = groundAt(spec, x, y, z, tS, plan, hw, tm);
   if (g) return g === 'e' ? EG_HOLD.still : EG_HOLD.island;
@@ -267,22 +247,18 @@ export const EG_AIR_MAX_S = 2.5;
 export const EG_FALL_M = 3;
 export const EG_BLIND_MS = 400;
 export const EG_FAIR_BLIND_MAX = 0.3;
-/**
- * @param {ReturnType<typeof egFairNew>} A
+/** @param {ReturnType<typeof egFairNew>} A
  * @param {number[]} L
  * @param {{x: number, y: number, z: number}} p
- * @param {number} hold
- */
+ * @param {number} hold */
 export const egStillGap = (A, L, p, hold) => !!hold && !!A.sup && A.sup[0] === L[0] && Math.hypot(p.x - L[1], p.y - L[2], p.z - L[3]) <= EG_FAIR_SNAP_M;
 // Equals EG_FAIR_WIRE_WORDS in net/wire.js, which imports no law of the Spire.
 export const EG_FAIR_WORDS = Object.freeze(['blind', 'speed', 'air', 'void']);
 export const EG_FAIR_SPAN_MIN_MS = 2000;
 export const EG_FAIR_REPEAT_MS = 5000;
 
-/**
- * @param {number} h
- * @param {number} [hw]
- */
+/** @param {number} h
+ * @param {number} [hw] */
 export const egFairNew = (h, hw = 0) => ({ h, hw, last: /** @type {number[]|null} */ (null), sup: /** @type {number[]|null} */ (null), isl: /** @type {number[]|null} */ (null), airAt: 0, airBrk: 0,
   win: /** @type {number[]|null} */ (null), brk: 0, brks: 0, why: '', refuse: 0, fast: 0, blind: 0, span: 0, from: 0, cross: 0, cblind: 0, road: 0, wake: 0,
   far: /** @type {number|null} */ (null), fnew: 0, seen: /** @type {string[]} */ ([]), atEnd: 0 });
@@ -291,13 +267,11 @@ function broke(A, why, t) {
   A.brk++; A.brks++; A.why = why;
   if (A.brks >= 2) A.refuse = t + EG_FAIR_REPEAT_MS;
 }
-/**
- * @param {ReturnType<typeof egFairNew>} A
+/** @param {ReturnType<typeof egFairNew>} A
  * @param {any} spec
  * @param {{x: number, y: number, z: number, ride?: boolean, cl?: boolean}} p
  * @param {number} t
- * @param {Array<{h: number, g: number, from: number, until: number}>|null} [bridges]
- */
+ * @param {Array<{h: number, g: number, from: number, until: number}>|null} [bridges] */
 export function egFairPose(A, spec, p, t, bridges = null) {
   if (![p.x, p.y, p.z, t].every(Number.isFinite)) return;
   const L = A.last;
@@ -338,13 +312,11 @@ export function egFairPose(A, spec, p, t, bridges = null) {
   if (hold === EG_HOLD.island && fair && !(A.vd != null && egRouteAlongAt(spec, p.x, p.y, p.z) > A.vd + EG_FAIR_SNAP_M)) { A.brk = 0; A.isl = [p.x, p.z]; A.vd = null; }
   farther(A, spec, p, t, hold);
 }
-/**
- * @param {ReturnType<typeof egFairNew>} A
+/** @param {ReturnType<typeof egFairNew>} A
  * @param {any} spec
  * @param {{x: number, y: number, z: number}} p
  * @param {number} t
- * @param {number} hold
- */
+ * @param {number} hold */
 function farther(A, spec, p, t, hold) {
   if (!hold || A.brk !== 0) return;
   const at = egRouteAlongAt(spec, p.x, p.y, p.z);
@@ -365,10 +337,8 @@ export function egCrossMinMs(spec, road = 0) {
   if (!spec?.arrive || !spec?.end) return 0;
   return egCrossMin(spec, road);
 }
-/**
- * @param {ReturnType<typeof egFairNew>|null} A
- * @param {any} spec
- */
+/** @param {ReturnType<typeof egFairNew>|null} A
+ * @param {any} spec */
 export function egFairMeasure(A, spec) {
   if (!A || !A.span) return null;
   return [Math.round(A.cross / 100), Math.round(egCrossMinMs(spec, A.road) / 100), Math.round(100 * (A.cross ? A.cblind : A.blind / A.span)), A.brks, A.fast, A.wake ? 1 : 0];

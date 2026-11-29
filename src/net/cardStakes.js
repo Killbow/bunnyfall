@@ -20,16 +20,7 @@ export const cardStakeRefused = (e) => typeof e === 'string' && (e.startsWith('c
 
 export const mintCardRid = (rand = Math.random) => `card-${Array.from({ length: 20 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(rand() * 36)]).join('')}`;
 
-/**
- * @param {{
- *   door: { stake: (req: any) => Promise<any>, cashout: (req: any) => Promise<any> },
- *   realm: { act: (o: any) => Promise<any> } | null,
- *   wallet: ((region: number) => { gold: () => number, pay: (n: number) => (() => void), bank: (n: number) => void }) | null,
- *   character: () => (string|null), region: () => number,
- *   storage?: { get: (k: string) => any, set: (k: string, v: any) => void } | null,
- *   now?: () => number, rand?: () => number,
- * }} deps
- */
+/** @param {{ door: { stake: (req: any) => Promise<any>, cashout: (req: any) => Promise<any> }, realm: { act: (o: any) => Promise<any> } | null, wallet: ((region: number) => { gold: () => number, pay: (n: number) => (() => void), bank: (n: number) => void }) | null, character: () => (string|null), region: () => number, storage?: { get: (k: string) => any, set: (k: string, v: any) => void } | null, now?: () => number, rand?: () => number, }} deps */
 export function createCardStakes({ door, realm, wallet, character, region, storage = null, now = () => Date.now(), rand = Math.random }) {
   const read = (k) => { try { const v = storage?.get(k); return Array.isArray(v) ? v : []; } catch { return []; } };
   const fit = (k, v) => {

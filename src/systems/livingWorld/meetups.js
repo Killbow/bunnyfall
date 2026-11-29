@@ -19,12 +19,10 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 /** @typedef {{ id: string, name: string, job: string }} Talker */
 /** @typedef {{ members: Talker[], seed: number, start: number, end: number, from?: number, index: number }} Circle */
 
-/**
- * @param {string} spotKey
+/** @param {string} spotKey
  * @param {number} t
  * @param {number} roundMin
- * @returns {{ round: number, start: number, end: number }}
- */
+ * @returns {{ round: number, start: number, end: number }} */
 export function spotRound(spotKey, t, roundMin) {
   const phase = ((textSeed(spotKey) >>> 7) % 1000) / 1000 * roundMin;
   const round = Math.floor((t + phase) / roundMin);
@@ -32,30 +30,26 @@ export function spotRound(spotKey, t, roundMin) {
   return { round, start, end: start + roundMin };
 }
 
-/**
- * @template {Talker} T
+/** @template {Talker} T
  * @param {string} spotKey
  * @param {readonly { who: T, t0: number, t1: number }[]} present
  * @param {number} t
  * @param {number} roundMin
- * @returns {Circle[]}
- */
+ * @returns {Circle[]} */
 export function spotCircles(spotKey, present, t, roundMin) {
   if (!(roundMin > 0)) return [];
   const { round, start, end } = spotRound(spotKey, t, roundMin);
   return dealCircles(spotKey, present.filter((p) => p.t0 <= start && p.t1 >= end).map((p) => p.who), round, start, end, GATHER_BEAT_S * roundMin / ROUND_S);
 }
 
-/**
- * @template {Talker} T
+/** @template {Talker} T
  * @param {string} key
  * @param {readonly T[]} who
  * @param {number} round
  * @param {number} start
  * @param {number} end
  * @param {number} beatMin
- * @returns {Circle[]}
- */
+ * @returns {Circle[]} */
 export function dealCircles(key, who, round, start, end, beatMin) {
   const spot = textSeed(key);
   const here = who.map((w) => ({ w, k: lwSeed(spot, round, textSeed(w.id)) }))
@@ -74,19 +68,15 @@ export function dealCircles(key, who, round, start, end, beatMin) {
   return out;
 }
 
-/**
- * @param {number} seed
+/** @param {number} seed
  * @param {readonly number[]} span
- * @param {...number} salt
- */
+ * @param {...number} salt */
 const drawIn = (seed, [lo, hi], ...salt) => lo + (lwSeed(seed, ...salt) % 1000) / 1000 * (hi - lo);
 const slotsKept = new WeakMap();
 
-/**
- * @param {Circle} circle
+/** @param {Circle} circle
  * @param {number} lineMin
- * @returns {readonly number[]}
- */
+ * @returns {readonly number[]} */
 export function circleSlots(circle, lineMin) {
   const kept = slotsKept.get(circle);
   if (kept && kept.lineMin === lineMin) return kept.slots;
@@ -97,12 +87,10 @@ export function circleSlots(circle, lineMin) {
   return slots;
 }
 
-/**
- * @param {Circle} circle
+/** @param {Circle} circle
  * @param {number} t
  * @param {number} lineMin
- * @returns {{ k: number, s: number } | null}
- */
+ * @returns {{ k: number, s: number } | null} */
 export function exchangeAt(circle, t, lineMin) {
   if (!circle || !(lineMin > 0) || t < (circle.from ?? circle.start) || t >= circle.end) return null;
   const slots = circleSlots(circle, lineMin), slot = SLOT_LINES * lineMin;
@@ -110,20 +98,16 @@ export function exchangeAt(circle, t, lineMin) {
   return null;
 }
 
-/**
- * @param {Circle} circle
- * @param {number} k
- */
+/** @param {Circle} circle
+ * @param {number} k */
 export const slotSpoken = (circle, k) => (lwSeed(circle.seed, k, 0x73706b6e) % 1000) / 1000 < TALK_SHARE;
 
-/**
- * @param {Circle} circle
+/** @param {Circle} circle
  * @param {number} t
  * @param {number} lineMin
  * @param {{ town?: string, region?: string, place?: string, places?: readonly string[] | null, weather?: string|null, hour?: number, road?: 'walk'|'camp'|null, news?: readonly { kind: string, who: string, foe: string, place: string }[] | null, player?: string, room?: string|null }} [ctx]
  * @param {Map<string, any> | null} [memo]
- * @returns {{ who: Talker, text: string, index: number, k: number } | null}
- */
+ * @returns {{ who: Talker, text: string, index: number, k: number } | null} */
 export function circleLine(circle, t, lineMin, ctx = {}, memo = null) {
   const at = exchangeAt(circle, t, lineMin);
   if (!at || !slotSpoken(circle, at.k)) return null;
@@ -145,16 +129,14 @@ export function circleLine(circle, t, lineMin, ctx = {}, memo = null) {
 
 const placeOf = (/** @type {Circle} */ circle, /** @type {number} */ k, /** @type {any} */ ctx) => (ctx.places?.length ? ctx.places[lwSeed(circle.seed, k, 0x706c6163) % ctx.places.length] : ctx.place);
 
-/**
- * The script is fixed when the exchange begins and cached in `memo`, so a weather change mid-exchange does not swap
- * it.
- * @param {Circle} circle
+// The script is fixed when the exchange begins and cached in memo, so a weather change
+// mid-exchange does not swap it.
+/** @param {Circle} circle
  * @param {number} k
  * @param {number} lineMin
  * @param {any} ctx
  * @param {Map<string, any> | null} memo
- * @returns {{ script: readonly string[], told: { item: any, script: readonly string[] } | null }}
- */
+ * @returns {{ script: readonly string[], told: { item: any, script: readonly string[] } | null }} */
 export function exchangeScript(circle, k, lineMin, ctx, memo) {
   const key = `${circle.seed}:${k}`;
   const kept = memo?.get(key);
@@ -183,12 +165,10 @@ export const clockMinutes = (seconds, minutesPerSecond) => seconds * minutesPerS
 /** @param {number} minutesPerSecond */
 export const lineMinutes = (minutesPerSecond) => clockMinutes(CREW_LINE_S, minutesPerSecond);
 
-/**
- * @param {{ x: number, z: number, key?: string }} spot
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {{ index: number, members: readonly any[] }} circle
  * @param {import('./places.js').Street|null} [street]
- * @returns {readonly { x: number, z: number, yaw: number }[]}
- */
+ * @returns {readonly { x: number, z: number, yaw: number }[]} */
 export function circleStands(spot, circle, street = null) {
   const n = circle.members.length;
   const a = circle.index * GOLDEN;
@@ -232,12 +212,10 @@ export function circleStands(spot, circle, street = null) {
   return got;
 }
 
-/**
- * @param {{ x: number, z: number, key?: string }} spot
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {{ index: number }} circle
  * @param {import('./places.js').Street|null} [street]
- * @returns {{ x: number, z: number }}
- */
+ * @returns {{ x: number, z: number }} */
 export function circleMiddle(spot, circle, street = null) {
   const a = circle.index * GOLDEN;
   if (!street) { const r = CIRCLE_OUT + 0.9 * circle.index; return { x: spot.x + Math.sin(a) * r, z: spot.z + Math.cos(a) * r }; }
@@ -253,12 +231,10 @@ function middleOf(/** @type {{ x: number, z: number, key?: string }} */ spot, /*
   return { b, rc, hold };
 }
 
-/**
- * @param {{ x: number, z: number, key?: string }} spot
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {string} id
  * @param {import('./places.js').Street|null} [street]
- * @returns {{ x: number, z: number, yaw: number }}
- */
+ * @returns {{ x: number, z: number, yaw: number }} */
 export function aloneStand(spot, id, street = null) {
   const k = textSeed(id);
   const a = (k % 3600) / 3600 * Math.PI * 2, r = ALONE_NEED_M + ((k >>> 12) % 1000) / 1000 * (ALONE_FAR_M - ALONE_NEED_M);
@@ -278,15 +254,14 @@ export const SPACE_M = 0.9;
 export const SPACE_STEP_M = 0.45;
 export const SPACE_FAR_M = 12;
 
-/**
- * Places are laid in `ids` order, so earlier arrivals must come first to keep their place as others arrive.
- * @param {{ x: number, z: number, key?: string }} spot
+// Places are laid in ids order, so earlier arrivals must come first to keep their place as
+// others arrive.
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {readonly string[]} ids
  * @param {readonly { x: number, z: number }[]} taken
  * @param {import('./places.js').Street} street
  * @param {ReadonlyMap<string, string> | null} [beside]
- * @returns {Map<string, { x: number, z: number, yaw: number }>}
- */
+ * @returns {Map<string, { x: number, z: number, yaw: number }>} */
 export function aloneStands(spot, ids, taken, street, beside = null) {
   /** @type {Map<string, { x: number, z: number, yaw: number }>} */
   const out = new Map();
@@ -328,13 +303,11 @@ export function aloneStands(spot, ids, taken, street, beside = null) {
 
 export const FACE_M = CIRCLE_APART;
 
-/**
- * @param {{ x: number, z: number }} spot
+/** @param {{ x: number, z: number }} spot
  * @param {{ x: number, z: number, yaw: number }} by
  * @param {(x: number, z: number) => boolean} free
  * @param {import('./places.js').Street} street
- * @returns {{ x: number, z: number, yaw: number } | null}
- */
+ * @returns {{ x: number, z: number, yaw: number } | null} */
 export function besideStand(spot, by, free, street) {
   const turns = Math.ceil(Math.PI * FACE_M / SPACE_STEP_M);
   for (let j = 0; j <= 2 * turns; j++) {
@@ -347,14 +320,12 @@ export function besideStand(spot, by, free, street) {
 
 const SPACE_TURNS = Object.freeze([0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => k * Math.PI / 12));
 
-/**
- * The result is cached per street, spot, and each circle's index and size, so placement must not depend on who the
- * members are.
- * @param {{ x: number, z: number, key?: string }} spot
+// The result is cached per street, spot, and each circle's index and size, so placement must
+// not depend on who the members are.
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {readonly { index: number, members: readonly any[] }[]} circles
  * @param {import('./places.js').Street} street
- * @returns {readonly (readonly { x: number, z: number, yaw: number }[])[]}
- */
+ * @returns {readonly (readonly { x: number, z: number, yaw: number }[])[]} */
 export function circlesStands(spot, circles, street) {
   const kept = keptOf(street).stands;
   const key = `${spotKeyOf(spot)}|L${circles.map((c) => `${c.index}.${c.members.length}`).join(',')}`;
@@ -408,13 +379,11 @@ const keptBy = new WeakMap();
 const keptOf = (/** @type {object} */ street) => { let k = keptBy.get(street); if (!k) keptBy.set(street, k = { profiles: new Map(), stands: new Map() }); return k; };
 const spotKeyOf = (/** @type {{ x: number, z: number, key?: string }} */ spot) => spot.key ?? `${spot.x},${spot.z}`;
 
-/**
- * @param {{ x: number, z: number, key?: string }} spot
+/** @param {{ x: number, z: number, key?: string }} spot
  * @param {import('./places.js').Street} street
  * @param {number} a
  * @param {number} need
- * @returns {{ b: number, hold: number }}
- */
+ * @returns {{ b: number, hold: number }} */
 export function openBearing(spot, street, a, need) {
   const kept = keptOf(street).profiles;
   const sk = spotKeyOf(spot);

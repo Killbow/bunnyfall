@@ -3,16 +3,13 @@
 
 import { firmFirst, yieldsRay, answersPress, MOBILE_NPC_ACTIVATION_DISTANCE } from './activate.js';
 
-/**
- * @typedef {object} RayPick
+/** @typedef {object} RayPick
  * @property {string} key
  * @property {number} distance
  * @property {number} reach
- * @property {boolean} [yields]
- */
+ * @property {boolean} [yields] */
 
-/**
- * @typedef {object} RaceResult
+/** @typedef {object} RaceResult
  * @property {RayPick|null} loot
  * @property {RayPick|null} drop
  * @property {boolean} torchWins
@@ -26,11 +23,9 @@ import { firmFirst, yieldsRay, answersPress, MOBILE_NPC_ACTIVATION_DISTANCE } fr
  * @property {number} nonPersonRival
  * @property {number} rival
  * @property {number} doorDistance
- * @property {RayPick|null} next
- */
+ * @property {RayPick|null} next */
 
-/**
- * @param {object} [opts]
+/** @param {object} [opts]
  * @param {RayPick|null} [opts.corpse]
  * @param {RayPick|null} [opts.pile]
  * @param {RayPick|null} [opts.torch]
@@ -44,8 +39,7 @@ import { firmFirst, yieldsRay, answersPress, MOBILE_NPC_ACTIVATION_DISTANCE } fr
  * @param {RayPick|null} [opts.door]
  * @param {number} [opts.doorDistance]
  * @param {number[]} [opts.personDistances]
- * @returns {RaceResult}
- */
+ * @returns {RaceResult} */
 export function raceActivation({
   corpse = null, pile = null, torch = null, wagon = null, horseCart = null, camp = null, water = null, gate = null, broker = null, boat = null, door = null, doorDistance = door?.distance ?? Infinity, personDistances = [],
 } = {}) {

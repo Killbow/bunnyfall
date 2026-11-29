@@ -32,8 +32,7 @@ async function defaultAlbedo() {
   return createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 }
 
-/**
- * @typedef {object} SnowGround
+/** @typedef {object} SnowGround
  * @property {(x: number, z: number) => any} pixelAt
  * @property {(ring: number) => any[]} pixelsNear
  * @property {(x: number, y: number) => any} pixelOn
@@ -49,8 +48,7 @@ async function defaultAlbedo() {
  * @property {(x: number, z: number) => number[]} toGlobal
  * @property {(minX: number, minZ: number, maxX: number, maxZ: number) => any[]} settlements
  * @property {number} [size]
- * @property {number} [terrainDistance]
- */
+ * @property {number} [terrainDistance] */
 
 let standing = null;
 

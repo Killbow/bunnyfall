@@ -40,11 +40,9 @@ export function walkFormed(xa, k, now) {
   return Number.isFinite(at) ? Math.max(0, Math.min(1, (now - at - WALK_LEAD_MS) / WALK_FORM_MS)) : 0;
 }
 
-/**
- * @typedef {{key: string, pt: ReadonlyArray<string>|null, root: number, floors: ReadonlyArray<number>, walks: ReadonlyArray<number>}} FloorPlan
+/** @typedef {{key: string, pt: ReadonlyArray<string>|null, root: number, floors: ReadonlyArray<number>, walks: ReadonlyArray<number>}} FloorPlan
  * @param {unknown} pt
- * @returns {Readonly<FloorPlan>}
- */
+ * @returns {Readonly<FloorPlan>} */
 export function nightPlan(pt) {
   const ok = validGatePortents(pt) ?? null, key = ok ? ok.join(',') : '';
   let P = _plans.get(key);
@@ -62,12 +60,10 @@ export function nightPlan(pt) {
 const _plans = new Map();
 export const PLAN_PLAIN = nightPlan(null);
 export const planOf = (f) => nightPlan(f?.pt ?? null);
-/**
- * @param {Readonly<FloorPlan>} plan
+/** @param {Readonly<FloorPlan>} plan
  * @param {ReadonlyArray<number>|null|undefined} xa
  * @param {number} now
- * @returns {number[]}
- */
+ * @returns {number[]} */
 export function liveFloors(plan, xa, now) {
   const live = [plan.root];
   for (let grew = true; grew;) {
@@ -238,7 +234,7 @@ export const SCAR_POOLS = Object.freeze({
   slam: Object.freeze({ r: 3, ms: 6000, pct: 0.08, base: 3 }),
   leap: Object.freeze({ r: 3.5, ms: 6000, pct: 0.08, base: 3 }),
 });
-/** @typedef {{id: number, key: string, name: string, windup: number, active: number, recover: number, shape: string, pct: number, base: number, el: string|null, aim: string, phase: number, range: number, w: number, minGap: number, r?: number, arc?: number, width?: number, len?: number, n?: number, r0?: number, r1?: number, max?: number, pool?: {r: number, ms: number, pct: number, base: number}, cd?: number, nMin?: number, relay?: boolean, selfPct?: number, selfBase?: number, spin?: number}} GateAttack   (WB14a: the new arsenal's own) */
+/** @typedef {{id: number, key: string, name: string, windup: number, active: number, recover: number, shape: string, pct: number, base: number, el: string|null, aim: string, phase: number, range: number, w: number, minGap: number, r?: number, arc?: number, width?: number, len?: number, n?: number, r0?: number, r1?: number, max?: number, pool?: {r: number, ms: number, pct: number, base: number}, cd?: number, nMin?: number, relay?: boolean, selfPct?: number, selfBase?: number, spin?: number}} GateAttack */
 export const FAVOURED_PHASE = Object.freeze({ hellfire: 1, meteor: 1, spokes: 2, brand: 1, torment: 1 });
 
 /** @param {unknown} md */
@@ -305,15 +301,13 @@ export function keepInCourt(x, z, r = BOSS_REACH_R, c = COURTS[0]) {
 }
 const hisCourt = (f) => COURTS[Math.max(0, Math.min(COURTS.length - 1, f.court | 0))];
 
-/**
- * @param {number} day
+/** @param {number} day
  * @param {number} now
  * @param {number} wrathAt
  * @param {string} boss
  * @param {unknown} [md]
  * @param {unknown} [pt]
- * @param {number|null} [ti]
- */
+ * @param {number|null} [ti] */
 export function newFight(day, now, wrathAt, boss, md = null, pt = null, ti = null) {
   const night = validGatePortents(pt) ? [...validGatePortents(pt)] : null;
   return {
@@ -385,10 +379,8 @@ export function restoreShare(f, p) {
   p.retired = false;
 }
 
-/**
- * @param {ReturnType<typeof newFight>} f
- * @param {Set<string>|null} present
- */
+/** @param {ReturnType<typeof newFight>} f
+ * @param {Set<string>|null} present */
 export function freeSeat(f, present) {
   if (!present) return false;
   for (const [sub, p] of Object.entries(f.players)) {
@@ -482,14 +474,12 @@ export const HEAL_REF_LV = 12;
 export const healRef = (lv) => HEAL_REF_BASE + HEAL_REF_LV * Math.max(1, lv | 0);
 export const HEAL_REFILL_S = 3;
 export const HEAL_DEPTH_X = 2;
-/**
- * @param {any} f
+/** @param {any} f
  * @param {string} sub
  * @param {string} by
  * @param {number} n
  * @param {{x: number, z: number}|null} pose
- * @param {number} now
- */
+ * @param {number} now */
 export function applyHeal(f, sub, by, n, pose, now) {
   const p = f.players[sub], q = f.players[by];
   if (!p || !q || sub === by || f.fell || f.wrath || now >= f.wrathAt || !Number.isFinite(n) || !(n > 0)) return 0;
@@ -967,13 +957,11 @@ function raiseHost(f, k, spots, m, now, out) {
   out.push({ k: 'ad', w: k, m, a, at: now });
   H.hSent = [H.hSent, ...a.map(([i]) => `${i}:${Math.ceil(m)}`)].filter(Boolean).join(','); H.hSentAt = now;
 }
-/**
- * @param {any} f
+/** @param {any} f
  * @param {number} now
  * @param {any[]} out
  * @param {number} w
- * @param {(a: any) => boolean} [which]
- */
+ * @param {(a: any) => boolean} [which] */
 function hostGone(f, now, out, w, which = (a) => !!a) {
   const H = f.lg;
   if (!H?.ads?.length) return;

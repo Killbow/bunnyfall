@@ -22,8 +22,7 @@ export function duelPromptSub(msLeft) {
   return `Answer within ${s}s`;
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {() => { peer: string, at: number }[]} o.asks
  * @param {(peer: string) => any} o.accept
  * @param {(peer: string) => any} o.decline
@@ -33,8 +32,7 @@ export function duelPromptSub(msLeft) {
  * @param {Document} [o.doc]
  * @param {(peer: string, name: string) => string} [o.line]
  * @param {number} [o.ttlMs]
- * @param {boolean} [o.second]
- */
+ * @param {boolean} [o.second] */
 export function createDuelPrompt({ asks, accept, decline, name, now, touch = false, doc = document, line: lineOf = (_peer, who) => `${who} challenges you to a duel`, ttlMs = DUEL_ASK_TTL_MS, second = false }) {
   if (doc?.getElementById && !doc.getElementById(DUEL_PROMPT_STYLE_ID)) {
     const st = doc.createElement('style');

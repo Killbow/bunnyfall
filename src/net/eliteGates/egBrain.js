@@ -251,10 +251,8 @@ function oweEnd(B, sub, why, now) {
     ...(B.wg?.length ? { wg: [...B.wg] } : {}), ...(m?.pages ? { an: m.pages } : {}),
     ...(B.cleared > 0 ? { td: B.td ?? 0 } : {}), co: companyOf(B), ...(!(B.rd > 0) && !B.rh && (B.end || !living(B).length) ? { nr: 1 } : {}) });
 }
-/**
- * @param {any} m
- * @param {any} A
- */
+/** @param {any} m
+ * @param {any} A */
 function measureFold(m, A) {
   if (!m || !A || A.mzd || !(A.span > 0)) return;
   A.mzd = 1;
@@ -392,11 +390,9 @@ export const EG_TWIN_COURT_LORDS = Object.freeze(['hound', 'cairnkeeper', 'dusk'
 export const EG_PAIR_HP = 0.6;
 export const EG_MASTERS_LESSON_R = 17;
 export const EG_MASTERS_RUNE_R = 16;
-/**
- * @param {string[]|null|undefined} strata
+/** @param {string[]|null|undefined} strata
  * @param {string} key
- * @param {number} c
- */
+ * @param {number} c */
 export function egStrataSecond(strata, key, c) {
   const S = strata ?? [];
   if (S.includes('oldmasters')) return key === 'spellmaster' ? 'armsmaster' : key === 'armsmaster' ? 'spellmaster' : c % 2 ? 'spellmaster' : 'armsmaster';
@@ -692,10 +688,8 @@ function spanTwist(B, F, spec, now, out) {
   F.pg.obj = 'cross';
 }
 export const EG_CHAINS = 3;
-/**
- * @param {any} spec
- * @returns {Array<[number, number]>}
- */
+/** @param {any} spec
+ * @returns {Array<[number, number]>} */
 export function egCaptiveSpots(spec) {
   const law = spec.spots?.chain ?? [], three = law.slice(0, EG_CHAINS);
   if (law.length >= EG_CHAINS && three.every((q) => egOnFight(spec, q.x, q.z, 0, spotY(spec, q)))) return three.map((q) => [q.x, q.z]);
@@ -789,10 +783,8 @@ function forkClosing(B, spec, inHall, now) {
   B.su = su;
   return true;
 }
-/**
- * @param {any} m
- * @param {{ h: number, n: number, dealt: number, took: number, crossed: boolean }} hall
- */
+/** @param {any} m
+ * @param {{ h: number, n: number, dealt: number, took: number, crossed: boolean }} hall */
 export function egActiveIn(m, { h, n, dealt, took, crossed }) {
   const even = EG_ACTIVE_SHARE / Math.max(1, n);
   return (m.dh > 0 && m.dh >= even * dealt) || (m.hh > 0 && took > 0 && m.hh >= even * took) || m.erH === h || crossed;
@@ -828,13 +820,11 @@ function pull(B, now, out) {
   B.cnt = egCountHold(B.cnt, now);
   out.push(egStageWord(B, now), egStateOf(B, now));
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {any} m
  * @param {any} A
  * @param {number} h
- * @param {number} now
- */
+ * @param {number} now */
 export function egTollOf(spec, m, A, h, now) {
   if (!EG_TOLL_KINDS.includes(spec?.kind) || !spec.arrive || !spec.end || m?.downH === h || A?.atEnd) return 0;
   if (A?.fnew > 0 && now - A.fnew <= EG_TOLL_WAIVE_MS) return 0;
@@ -962,12 +952,10 @@ function asksStep(B, now, rng, out) {
   if (dec.length) out.push(egStateOf(B, now));
 }
 
-/**
- * @param {any} B
+/** @param {any} B
  * @param {number} now
  * @param {{sub: string, sx: number, z: number, dead: boolean, at?: number}[]} bodies
- * @param {() => number} rng
- */
+ * @param {() => number} rng */
 export function egStep(B, now, bodies, rng) {
   const out = [];
   if (B.end) return out;
@@ -1485,12 +1473,10 @@ function hostStrike(B, F, spec, a, n, w, sub, mm, p, now, here, out) {
   if (a.role === EG_ROLE.add && a.hp <= 0) addDied(B, F, spec, a, sub, mm, now, here, out);
   return a.role === EG_ROLE.add ? n : got;
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} b
  * @param {{ x: number, z: number }} p
- * @param {number} now
- */
+ * @param {number} now */
 export function egBehind(F, b, p, now) {
   const [bx, bz] = egBodyAt(b, now), L = dist(bx, bz, p.x, p.z);
   if (!(L > 0)) return null;
@@ -1532,14 +1518,12 @@ export function egDown(B, sub, h, pose, now) {
   mm.downH = h;
   return true;
 }
-/**
- * @param {any} B
+/** @param {any} B
  * @param {string} sub
  * @param {any} m
  * @param {{sx: number, z: number}|null} pose
  * @param {number} now
- * @param {() => number} rng
- */
+ * @param {() => number} rng */
 export function egWord(B, sub, m, pose, now, rng) {
   const out = [];
   const mm = B.mem[sub];
@@ -1624,12 +1608,10 @@ export function egWatchOf(B) {
   }
   return out;
 }
-/**
- * @param {any} B
+/** @param {any} B
  * @param {string} sub
  * @param {{sx: number, y: number, z: number, pl?: number[]|null, cl?: number}} p
- * @param {number} t
- */
+ * @param {number} t */
 export function egPoseIn(B, sub, p, t) {
   const m = B.mem[sub];
   if (!m || !m.in || !m.alive || m.home || B.end || !(B.h > 0) || B.sg === 'wait' || B.sg === 'rest') return null;
@@ -1660,13 +1642,11 @@ function litOn(F, spec, x, y, z, t) {
   return false;
 }
 export const EG_BODY_ENFORCE = true;
-/**
- * @param {any} B
+/** @param {any} B
  * @param {number} now
  * @param {Array<{sub: string, tr?: number[][]}>} bodies
  * @param {{depth: number, perS: number}} line
- * @param {boolean} [enforce]
- */
+ * @param {boolean} [enforce] */
 export function egCount(B, now, bodies, line, enforce = EG_BODY_ENFORCE) {
   const out = [];
   if (B.end || !(B.h > 0) || (B.sg !== 'trial' && B.sg !== 'closing')) return out;
@@ -1699,23 +1679,19 @@ export function egWallOf(B, sub) {
   const ms = living(B).filter(([, q]) => q.pose?.h === B.h).map(([s, q]) => ({ sub: s, vs: q.vs ?? [], x: q.pose.x, z: q.pose.z }));
   return egAccordMates(ms, sub, 'livingwall', 'a').length > 0;
 }
-/**
- * @param {any} B
- * @param {number} now
- */
+/** @param {any} B
+ * @param {number} now */
 export function egHymnStep(B, now) {
   const hy = egHymnOf(living(B).filter(([, m]) => m.pose?.h === B.h).map(([sub, m]) => ({ sub, vs: m.vs ?? [], x: m.pose.x, z: m.pose.z })));
   if (hy.length) B.hy = [now, now + EG_HYMN_MS, hy];
   return B.hy ?? null;
 }
 const IMMOVABLE_ID = EG_MASTERIES.find((M) => M.key === 'immovable')?.id ?? -1;
-/**
- * @param {any} B
+/** @param {any} B
  * @param {any} F
  * @param {any} view
  * @param {{sub: string, at?: number, o?: number}} h
- * @param {Array<{sub: string, tr?: number[][]}>} bodies
- */
+ * @param {Array<{sub: string, tr?: number[][]}>} bodies */
 export function egCensusDr(B, F, view, h, bodies) {
   const m = B.mem[h.sub];
   if (!m) return 0;
@@ -1743,12 +1719,10 @@ export function egCensusDr(B, F, view, h, bodies) {
   }
   return Math.min(EG_DR_MAX, dr);
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} view
  * @param {Array<{sub: string, tr?: number[][]}>} bodies
- * @param {number} now
- */
+ * @param {number} now */
 function censusDrains(F, view, bodies, now) {
   const out = [];
   if (!F) return out;
@@ -1779,13 +1753,11 @@ function censusDrains(F, view, bodies, now) {
   for (const k of Object.keys(H)) if (k[0] === 't' && !seen.has(k)) delete H[k];
   return out;
 }
-/**
- * @param {any} B
+/** @param {any} B
  * @param {any[]} frames
  * @param {number} now
  * @param {{depth: number, perS: number}} line
- * @param {boolean} [enforce]
- */
+ * @param {boolean} [enforce] */
 export function egCountHeals(B, frames, now, line, enforce = EG_BODY_ENFORCE) {
   for (const f of frames) {
     if (f.k === 'rise' && B.mem[f.s]) { const m = B.mem[f.s]; bodyLife(m, now, line); m.bd.v = Math.max(0.01, Math.min(1, f.p)); continue; }
@@ -1813,15 +1785,13 @@ export function egBodyWord(B, sub, v, now, line, enforce = EG_BODY_ENFORCE) {
   if (v < EG_LIFELINE_UNDER * 1000) m.lowAt = now;
   return bodySaid(m, v / 1000, now, line, { enforce });
 }
-/**
- * @param {any} B
+/** @param {any} B
  * @param {string} sub
  * @param {Array<[string, number]>} pairs
  * @param {number} now
  * @param {{depth: number, perS: number}} line
  * @param {boolean} [enforce]
- * @param {(by: string) => boolean} [cast]
- */
+ * @param {(by: string) => boolean} [cast] */
 export function egHeal(B, sub, pairs, now, line, enforce = EG_BODY_ENFORCE, cast = () => false) {
   const m = B.mem[sub], list = Array.isArray(pairs) ? pairs : [];
   const under = !!m && ((m.bd?.v ?? 1) < EG_LIFELINE_UNDER || now - (m.lowAt ?? -Infinity) <= EG_LIFELINE_LOOK_MS);

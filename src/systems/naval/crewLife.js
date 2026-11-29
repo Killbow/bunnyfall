@@ -43,10 +43,8 @@ export function crewCount({ hull, shipClass = null, crewShare = 1, crew = 0 }) {
 
 const HUMAN = new Set(Object.values(MOBILE));
 
-/**
- * @param {{ hull: number, seed: number, shipClass?: any, crewShare?: number, crew?: number }} o
- * @returns {{ mobile: number, gender: 'male'|'female' }[]}
- */
+/** @param {{ hull: number, seed: number, shipClass?: any, crewShare?: number, crew?: number }} o
+ * @returns {{ mobile: number, gender: 'male'|'female' }[]} */
 export function crewRoster({ hull, seed, shipClass = null, crewShare = 1, crew = 0 }) {
   const rng = seededRng(((seed >>> 0) ^ 0x6c1e5ea) >>> 0);
   let mobiles;
@@ -165,15 +163,7 @@ const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 /** @param {() => number} rng @param {readonly number[]} range */
 const within = (rng, range) => range[0] + rng() * (range[1] - range[0]);
 
-/**
- * @param {{
- *   deck: any,
- *   roster: { mobile: number, gender: string }[],
- *   seed: number,
- *   places?: number[][],
- *   faction?: string | null,
- * }} o
- */
+/** @param {{ deck: any, roster: { mobile: number, gender: string }[], seed: number, places?: number[][], faction?: string | null, }} o */
 export function createCrewLife({ deck, roster, seed, places = [], faction = null }) {
   const rng = seededRng(((seed >>> 0) ^ 0x51ce11fe) >>> 0);
   const main = deck?.y && deck.count ? mainLevel(deck) : NaN;
@@ -418,10 +408,8 @@ export function createCrewLife({ deck, roster, seed, places = [], faction = null
     if (!s || !walkTo(m, s)) { m.t = within(rng, CREW_IDLE_S); m.face = rng() * TAU; }
   }
 
-  /**
-   * @param {number} dt
-   * @param {{ battle?: boolean, struck?: boolean, muster?: number, way?: 'board' | 'repel' | null, avoid?: number[] | null, order?: string | null, sings?: boolean, line?: (() => string | null) | null, asleep?: boolean, work?: number, call?: string | null, lookout?: number, roles?: readonly (string | null)[] | null }} [ctx]
-   */
+  /** @param {number} dt
+   * @param {{ battle?: boolean, struck?: boolean, muster?: number, way?: 'board' | 'repel' | null, avoid?: number[] | null, order?: string | null, sings?: boolean, line?: (() => string | null) | null, asleep?: boolean, work?: number, call?: string | null, lookout?: number, roles?: readonly (string | null)[] | null }} [ctx] */
   function step(dt, ctx = {}) {
     // The first step runs even when no time passed, so night sleepers are below before the crew is first drawn.
     if (!(dt > 0)) { if (stood) return; dt = 0; }

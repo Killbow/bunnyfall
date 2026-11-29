@@ -1,6 +1,4 @@
-// StaticDoor triggers from model door data, ported from Daggerfall Unity's GameObjectHelper.GetStaticDoors.
-// Door center and normal stay in model space; consumers apply `matrix` themselves.
-
+// Door center and normal stay in model space; consumers apply matrix themselves.
 /**
  * @param {object} model
  * @param {number} blockIndex

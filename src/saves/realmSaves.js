@@ -17,12 +17,10 @@ export function realmIo({ fetch, storage }) {
   return { fetch, base: serviceBase(storage), secret: session.secret, storage, player: typeof session.id === 'string' ? session.id : null };
 }
 
-/**
- * @param {any} io
+/** @param {any} io
  * @param {string} path
  * @param {{ method?: string, json?: any, raw?: string | Uint8Array | null, headers?: Record<string, string>, keepalive?: boolean, waitMs?: number }} [opts]
- * @returns {Promise<any>}
- */
+ * @returns {Promise<any>} */
 async function realmAsk(io, path, { method = 'GET', json = null, raw = null, headers: extra = {}, keepalive = false, waitMs = 0 } = {}) {
   if (!io) return { ok: false, error: 'signed-out' };
   /** @type {Record<string, string>} */
@@ -253,17 +251,15 @@ export const REALM_STRANDED_PREFIX = 'dagger.realm.stranded.';
 const strandedKey = (/** @type {string} */ id) => `${REALM_STRANDED_PREFIX}${id}`;
 const strandedAtKey = (/** @type {string} */ id) => `${REALM_STRANDED_PREFIX}${id}.at`;
 
-/**
- * @typedef {object} StrandedCopy
+/** @typedef {object} StrandedCopy
  * @property {number} seq
  * @property {number} recordSeq
  * @property {number | null} at
  * @property {number} strandedAt
  * @property {string | null} text
- * @property {string} [packed]
- */
+ * @property {string} [packed] */
 
-// A missed copy the record moved past is set aside under its own keys, never played or swept.
+// A missed copy the record moved past is set aside under its own keys.
 function strandUnsent(/** @type {any} */ storage, /** @type {string} */ id, /** @type {number} */ recordSeq) {
   let kept = false;
   try {
@@ -614,10 +610,8 @@ export function realmSummaryOf(entity) {
   };
 }
 
-/**
- * @param {any} row
- * @param {{ dateText?: (sec: number) => string | null }} [at]
- */
+/** @param {any} row
+ * @param {{ dateText?: (sec: number) => string | null }} [at] */
 export function realmRowAsSave(row, { dateText = () => null } = {}) {
   const s = row?.summary ?? {};
   return {
@@ -699,11 +693,9 @@ export function takeRealmNotice(/** @type {any} */ storage) {
   } catch { return null; }
 }
 
-/**
- * @param {string} search
+/** @param {string} search
  * @param {string} id
- * @param {readonly string[]} doorKeys
- */
+ * @param {readonly string[]} doorKeys */
 export function realmBootSearch(search, id, doorKeys) {
   const p = new URLSearchParams(search);
   for (const k of doorKeys) p.delete(k);
@@ -775,10 +767,10 @@ export async function settleRealmTradeHalf({ session, half, wait = (ms) => new P
   return r.ok || r.unknown ? r : { ...r, text: realmTradeRefusalText(r.why ?? r.error ?? 'refused', r.held ?? null, session.tradeHeld, heldSaid?.() ?? null) };
 }
 
-// hold() composes the save before the goods are reserved, and no checkpoint goes until the trade settles.
 /** @param {{ session: any, checkpoint: () => any, wait?: (ms: number) => Promise<void>, now?: () => number, heldSaid?: (() => string | null) | null }} at */
 export function realmTradeEscrow({ session, checkpoint, wait, now, heldSaid = null }) {
   return {
+    // hold() checkpoints before the goods are reserved; no checkpoint goes until it settles.
     hold() {
       if (checkpoint() === false) return null;
       /** @type {(half: any) => void} */

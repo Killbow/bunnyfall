@@ -11,15 +11,7 @@ export function iliacClaimVerdict(answer) {
   return answer?.error === 'receipt' && !ARENA_CLAIM_MENDABLE.includes(answer.why) ? 'done' : 'keep';
 }
 
-/**
- * @param {{
- *   claim: (receipt: string) => Promise<any>,
- *   store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null,
- *   nowS?: () => (number|null), nowMs?: () => number, me?: () => (string|null),
- *   onCounted?: (data: any) => void, onGuest?: () => void, onFoeGuest?: () => void,
- *   read?: (r: unknown) => any, key?: string,
- * }} deps
- */
+/** @param {{ claim: (receipt: string) => Promise<any>, store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null, nowS?: () => (number|null), nowMs?: () => number, me?: () => (string|null), onCounted?: (data: any) => void, onGuest?: () => void, onFoeGuest?: () => void, read?: (r: unknown) => any, key?: string, }} deps */
 export function createIliacClaims({ claim, store = null, nowS = () => Math.floor(Date.now() / 1000), nowMs = () => Date.now(), me = () => null, onCounted = () => {}, onGuest = () => {}, onFoeGuest = () => {}, read = readIliacReceipt, key = ILIAC_CLAIMS_KEY }) {
   let running = null, again = false, lastAt = -Infinity, lastMe;
   const settled = new Set(), guestSaid = new Set();

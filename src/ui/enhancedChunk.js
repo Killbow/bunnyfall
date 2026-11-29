@@ -39,15 +39,13 @@ export function paintChunkNotice(host, { err, onDismiss, reload = () => globalTh
   return scrim;
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {() => Promise<any>} o.load
  * @param {(mod: any) => void} o.mount
  * @param {() => boolean} o.alive
  * @param {HTMLElement} o.host
  * @param {() => void} o.onDismiss
- * @param {string} o.label
- */
+ * @param {string} o.label */
 export async function mountEnhancedChunk({ load, mount, alive = () => true, host, onDismiss, label = 'menu', retries = 1, wait = (ms) => new Promise((r) => setTimeout(r, ms)), retryMs = 400, notice = paintChunkNotice }) {
   let err = null;
   for (let attempt = 0; attempt <= retries; attempt++) {

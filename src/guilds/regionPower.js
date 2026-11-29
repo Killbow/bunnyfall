@@ -42,9 +42,6 @@ export function isFactionValidForRumorMill(faction) {
   return !RUMOR_MILL_EXCLUDED.has(faction.id);
 }
 
-// chance = parentPower/10 + alliesPower/10 + rulerPowerBonus - enemiesPower/10. A failed roll costs a point and a
-// pass gains one. A faction with a child that outranks it then gains one more point, once, comparing against its
-// power after the first change.
 /** @returns {number} */
 export function factionPowerStep(dict, faction, rolls = Math.random) {
   const powerOf = (id) => dict.get(id)?.power ?? 0;
@@ -52,8 +49,7 @@ export function factionPowerStep(dict, faction, rolls = Math.random) {
 
   const alliesPowerMod = Math.trunc(sumOf([faction.ally1, faction.ally2, faction.ally3]) / 10);
   const enemiesPowerMod = Math.trunc(sumOf([faction.enemy1, faction.enemy2, faction.enemy3]) / 10);
-  // A parent id missing from the dictionary reads as a zero struct instead of being skipped; parent != 0 is the
-  // only gate.
+  // A parent id missing from the dictionary reads as zero power; parent != 0 is the only gate.
   const parentPowerMod = faction.parent !== 0 ? Math.trunc(powerOf(faction.parent) / 10) : 0;
 
   const chance = parentPowerMod + alliesPowerMod + faction.rulerPowerBonus - enemiesPowerMod;
@@ -74,8 +70,7 @@ export function factionPowerStep(dict, faction, rolls = Math.random) {
   return delta;
 }
 
-// Lookups that discard GetFactionData's result read C#'s zero struct on a miss (id 0, power 0) instead of skipping,
-// which the id != 0 guards below rely on.
+// A missing faction reads as a zero struct (id 0, power 0), as in the classic game.
 const ZERO_FACTION = Object.freeze({
   id: 0, power: 0, region: -1, type: FACTION_TYPES.None, parent: 0, rulerPowerBonus: 0,
   ally1: 0, ally2: 0, ally3: 0, enemy1: 0, enemy2: 0, enemy3: 0,
@@ -108,9 +103,6 @@ function pickPartnerFaction(dict, keys, rolls) {
   return random;
 }
 
-// Order: end alliances, end rivalries, start one alliance, fight the war, start one rivalry, roll a new ruler, then
-// the province-only conditions and the merchant and underworld tallies. The war arm assigns combinedPower =
-// -powerLoss rather than subtracting, and both sides gain power from the battle.
 /**
  * @param {Map} dict
  * @param {object} faction
@@ -211,6 +203,7 @@ export function factionConditionsStep(dict, faction, keys, { allies, enemies, al
           changePower(store, faction.id, powerLoss);
           changePower(store, warEnemy.id, enemyPowerLoss);
 
+          // combinedPower is assigned here, not reduced, as in the classic game.
           combinedPower = -powerLoss;
           combinedEnemyPower -= enemyPowerLoss;
 

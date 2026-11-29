@@ -11,22 +11,18 @@ export const isWodShrub = (modelId, siteName) => modelId === WOD_BUSH_MODEL && !
 export const WOD_ROCK_SEAT_M = 0.5;
 export const rockSeatDrop = (ground, bottom) => (Number.isFinite(ground) && Number.isFinite(bottom) && bottom > ground - WOD_ROCK_SEAT_M ? ground - WOD_ROCK_SEAT_M - bottom : 0);
 
-/**
- * @param {Array<{matrix: ArrayLike<number>}>} models
- * @returns {Array<any>}
- */
+/** @param {Array<{matrix: ArrayLike<number>}>} models
+ * @returns {Array<any>} */
 export const supportsFirst = (models) => [...models].sort((a, b) => a.matrix[13] - b.matrix[13]);
 
 const WOD_PERCH_GAP_M = 2;
-/**
- * @param {ArrayLike<number>} box
+/** @param {ArrayLike<number>} box
  * @param {{positions: ArrayLike<number>, indices: ArrayLike<number>, floorAt?: number}} cpu
  * @param {ArrayLike<number>} m
  * @param {(x: number, z: number) => number} groundAt
  * @param {Array<ArrayLike<number>>} cleared
  * @param {number} size
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function hangsOffCleared(box, cpu, m, groundAt, cleared, size) {
   if (box[1] < groundAt((box[0] + box[3]) / 2, (box[2] + box[5]) / 2) || cpu.floorAt == null) return false;
   if (!cleared.some((c) => box[0] < c[3] && box[3] > c[0] && box[2] < c[5] && box[5] > c[2] && box[1] >= c[1] && box[1] <= c[4] + WOD_ROCK_SEAT_M)) return false;
@@ -49,12 +45,8 @@ function parseUInt(name) {
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
-/**
- * @param {{type:number, name:string}} obj
- * @returns {{kind:'model', modelId:?number} | {kind:'flat', archive:number,
- *   record:number, visible:boolean, light:boolean, animal:boolean,
- *   treasure:boolean, spawners:Array<{spawnType:number, enemyID:number, questID:number}>}}
- */
+/** @param {{type:number, name:string}} obj
+ * @returns {{kind:'model', modelId:?number} | {kind:'flat', archive:number, record:number, visible:boolean, light:boolean, animal:boolean, treasure:boolean, spawners:Array<{spawnType:number, enemyID:number, questID:number}>}} */
 export function classifyObject(obj) {
   if (obj.type === 0) return { kind: 'model', modelId: parseUInt(obj.name) };
   const arg = obj.name.split('.');
@@ -117,13 +109,11 @@ export function wodLightProperties(record) {
   return record >= 0 && record <= 29 ? L(PREFAB.range, PREFAB.intensity, null) : DEFAULT_ARM;
 }
 
-/**
- * @param {number[]} base
+/** @param {number[]} base
  * @param {number} record
  * @param {{w:number,h:number}} size
  * @param {number} scaleY
- * @returns {number[]}
- */
+ * @returns {number[]} */
 export function wodLightPosition(base, record, size, scaleY = 1) {
   const lift = LIGHT_LIFT.get(record);
   const l = lift === 'half' ? size.h / 2 : lift === 'fifth' ? size.h / 2.4 : (lift ?? 0);
@@ -155,12 +145,10 @@ export function objectNormalMatrix(rot, scale) {
   ]);
 }
 
-/**
- * @param {number[]} pos
+/** @param {number[]} pos
  * @param {{x:number,y:number,z:number,w:number}} rot
  * @param {{x:number,y:number,z:number}} scale
- * @returns {Float32Array}
- */
+ * @returns {Float32Array} */
 export function objectMatrix(pos, rot, scale) {
   const [c0, c1, c2] = rotationColumns(rot);
   return new Float32Array([

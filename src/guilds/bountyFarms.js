@@ -22,12 +22,10 @@ export function farmKeyHash(key) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return h >>> 0;
 }
-/**
- * @param {Array<{px:number, py:number}>} farms
+/** @param {Array<{px:number, py:number}>} farms
  * @param {number} px
  * @param {number} py
- * @param {string} key
- */
+ * @param {string} key */
 export function pickFarm(farms, px, py, key) {
   if (!farms?.length) return null;
   const near = farms.map((f) => /** @type {[number, any]} */ ([Math.hypot(f.px - px, f.py - py), f]))
@@ -36,10 +34,8 @@ export function pickFarm(farms, px, py, key) {
   return near[bountyHash(farmKeyHash(key), 0xfa7) % near.length][1];
 }
 
-/**
- * @param {string} id
- * @param {number} k
- */
+/** @param {string} id
+ * @param {number} k */
 export function farmSpotLocal(id, k = 0) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
@@ -48,22 +44,7 @@ export function farmSpotLocal(id, k = 0) {
   return [FARM_PIXEL_SIDE * (FARM_BAND[0] + span * ((a % 1000) / 1000)), FARM_PIXEL_SIDE * (FARM_BAND[0] + span * ((b % 1000) / 1000))];
 }
 
-/**
- * @param {{
- *   collider: () => any,
- *   pixelTranslation: (px:number, py:number) => number[],
- *   floatingFrame?: () => any,
- *   pixelBuilt: (px:number, py:number) => any,
- *   farmBlockNear: (px:number, py:number, key:string) => ({ models: Array<{modelIdNum:number, matrix:any, enhancedOnly?:boolean}>, side:number } | null),
- *   getGpuMesh: (id:number) => Promise<any>,
- *   cpuModel: (id:number) => any,
- *   prepare: (gpu:any, pixel:any) => Promise<void>,
- *   spotOk: (sceneX:number, sceneZ:number, radius:number) => boolean,
- *   feet: () => (number[] | null),
- *   mode: () => string,
- *   enhanced?: () => boolean,
- * }} deps
- */
+/** @param {{ collider: () => any, pixelTranslation: (px:number, py:number) => number[], floatingFrame?: () => any, pixelBuilt: (px:number, py:number) => any, farmBlockNear: (px:number, py:number, key:string) => ({ models: Array<{modelIdNum:number, matrix:any, enhancedOnly?:boolean}>, side:number } | null), getGpuMesh: (id:number) => Promise<any>, cpuModel: (id:number) => any, prepare: (gpu:any, pixel:any) => Promise<void>, spotOk: (sceneX:number, sceneZ:number, radius:number) => boolean, feet: () => (number[] | null), mode: () => string, enhanced?: () => boolean, }} deps */
 export function createBountyFarms(deps) {
   const farms = new Map();
   let gen = 0;

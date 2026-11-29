@@ -15,20 +15,7 @@ export const DOCKS_MARK_LIFT = 4;
 
 const DEG = 180 / Math.PI;
 
-/**
- * @param {{
- *   renderer?: any,
- *   prepare?: (model: any) => Promise<void>,
- *   collider: () => any,
- *   harbours: () => Array<{ key: string, name?: string|null, harbour: any }>,
- *   seaY: () => number,
- *   groundAt: (x: number, z: number) => number,
- *   feet: () => (number[] | null),
- *   mode: () => string,
- *   gangways?: () => Array<{ foot: number[], head: number[] }>,
- *   now?: () => number,
- * }} deps
- */
+/** @param {{ renderer?: any, prepare?: (model: any) => Promise<void>, collider: () => any, harbours: () => Array<{ key: string, name?: string|null, harbour: any }>, seaY: () => number, groundAt: (x: number, z: number) => number, feet: () => (number[] | null), mode: () => string, gangways?: () => Array<{ foot: number[], head: number[] }>, now?: () => number, }} deps */
 export function createQuayPool(deps) {
   // Quays are never saved or sent: each comes from the terrain's harbor, so every client sees the same quays.
   const quays = new Map();
@@ -175,10 +162,8 @@ export function createQuayPool(deps) {
   return { frame, draw, lights, destroyAll, offsetAll, standing, laid, overworldMarks, piers, pierAlong: (p, dx, dz, far) => pierAlong(p, dx, dz, far, piers()), deckUp: QUAY_DECK_UP };
 }
 
-/**
- * @param {number[]} foot
- * @param {number[]} head
- */
+/** @param {number[]} foot
+ * @param {number[]} head */
 export function gangwayMatrix(foot, head) {
   const dx = head[0] - foot[0], dy = head[1] - foot[1], dz = head[2] - foot[2];
   const flat = Math.hypot(dx, dz), len = Math.hypot(flat, dy) || 1;

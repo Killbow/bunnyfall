@@ -13,25 +13,21 @@ export { PATH_HALF_M, ARMS, roadRoom } from './roadBand.js';
 
 export const vergeClear = (net, px, py, x, z, radius) => roadRoom(net, px, py, x, z, radius) >= radius;
 
-/**
- * @param {number} baseArchive
- * @param {number} record
- */
+/** @param {number} baseArchive
+ * @param {number} record */
 export function lptCrownOf(baseArchive, record) {
   let crown = 0;
   for (const season of [SEASON.Summer, SEASON.Winter]) crown = Math.max(crown, LPT_CROWNS[`${getNatureArchive(baseArchive, season)}_${record}`] ?? 0);
   return crown;
 }
 
-/**
- * @param {number} halfWidth
+/** @param {number} halfWidth
  * @param {number} baseArchive
  * @param {number} record
  * @param {number} px
  * @param {number} py
  * @param {number} x
- * @param {number} z
- */
+ * @param {number} z */
 export function natureReach(halfWidth, baseArchive, record, px, py, x, z) {
   const crown = lptCrownOf(baseArchive, record);
   return Math.max(halfWidth, crown > 0 ? crown * lptVariety(px, py, x, z, false).scale : 0);
@@ -40,10 +36,8 @@ export function natureReach(halfWidth, baseArchive, record, px, py, x, z) {
 export const TILE_M = PIXEL_M / 128;
 export const LPT_FIT_FLOOR = 0.2;
 
-/**
- * @param {Uint8Array} tilemap
- * @param {?Uint8Array} paths
- */
+/** @param {Uint8Array} tilemap
+ * @param {?Uint8Array} paths */
 export function pathTileMask(tilemap, paths = null) {
   const out = new Uint8Array(tilemap.length);
   for (let i = 0; i < tilemap.length; i++) {
@@ -53,12 +47,10 @@ export function pathTileMask(tilemap, paths = null) {
   return out;
 }
 
-/**
- * @param {Uint8Array} mask
+/** @param {Uint8Array} mask
  * @param {number} x
  * @param {number} z
- * @param {number} reach
- */
+ * @param {number} reach */
 export function tileRoom(mask, x, z, reach) {
   if (!(reach > 0)) return Math.max(0, reach);
   const n = Math.ceil(reach / TILE_M);
@@ -76,16 +68,14 @@ export function tileRoom(mask, x, z, reach) {
   return room;
 }
 
-/**
- * @param {?Uint8Array} mask
+/** @param {?Uint8Array} mask
  * @param {?object} net
  * @param {number} px
  * @param {number} py
  * @param {number} x
  * @param {number} z
  * @param {number} crown
- * @param {number} widest
- */
+ * @param {number} widest */
 export function lptFitCap(mask, net, px, py, x, z, crown, widest) {
   if (!(crown > 0)) return Infinity;
   const reach = crown * widest;
@@ -94,13 +84,11 @@ export function lptFitCap(mask, net, px, py, x, z, crown, widest) {
   return room >= reach ? Infinity : Math.max(LPT_FIT_FLOOR, room / crown);
 }
 
-/**
- * @param {ReadonlyArray<{c: ArrayLike<number>, r: number}>|null} solids
+/** @param {ReadonlyArray<{c: ArrayLike<number>, r: number}>|null} solids
  * @param {number} x
  * @param {number} z
  * @param {number} trunk
- * @param {number} widest
- */
+ * @param {number} widest */
 export function lptTrunkCap(solids, x, z, trunk, widest) {
   if (!(trunk > 0) || !solids?.length) return Infinity;
   let room = Infinity;

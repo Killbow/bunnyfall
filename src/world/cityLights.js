@@ -29,15 +29,13 @@ function capFade(lit, lead, pos, cap, color, stride, fade) {
 }
 // Keyed by map pixel, not pool index, so each lantern keeps its flicker when the pool refills in a different order.
 export const lanternSlot = (px, py) => (Math.imul(px | 0, 73856093) ^ Math.imul(py | 0, 19349663)) >>> 0;
-/**
- * @param {Iterable<{ px: number, py: number, lights: ArrayLike<ArrayLike<number>> }>} pixels
+/** @param {Iterable<{ px: number, py: number, lights: ArrayLike<ArrayLike<number>> }>} pixels
  * @param {(p: any) => ArrayLike<number>} translate
  * @param {Array<{ x: number, y: number, z: number }>} pool
  * @param {Float32Array} ranges
  * @param {ArrayLike<number>} animRanges
  * @param {((p: any) => (ArrayLike<ArrayLike<number>>|null)) | null} [extra]
- * @returns {{ n: number, ranges: Float32Array }}
- */
+ * @returns {{ n: number, ranges: Float32Array }} */
 export function fillLanternPool(pixels, translate, pool, ranges, animRanges, extra = null) {
   let n = 0;
   for (const p of pixels) {
@@ -67,11 +65,9 @@ export function rangesFor(ranges, n) {
 export const CITY_LIGHT_INTENSITY = 1;
 export const CITY_LIGHT_COLOR = Object.freeze([1, 1, 1]);
 
-/**
- * @param {object} dfBlock
+/** @param {object} dfBlock
  * @param {(record:number) => {w:number,h:number}} getScaledSize
- * @returns {Array<{record:number,x:number,y:number,z:number,foot:number,w:number,h:number}>}
- */
+ * @returns {Array<{record:number,x:number,y:number,z:number,foot:number,w:number,h:number}>} */
 export function collectCityLights(dfBlock, getScaledSize) {
   const rmb = dfBlock.rmbBlock;
   const lights = [];

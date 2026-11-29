@@ -19,8 +19,7 @@ export function youSeeEnemyText(name) {
   return (vowel ? localizedText('youSeeAn', YOU_SEE_AN_TEXT) : localizedText('youSeeA', YOU_SEE_A_TEXT)).replaceAll('%s', n);
 }
 
-/**
- * @param foe
+/** @param foe
  * @param distance
  * @param mode
  * @param player
@@ -33,8 +32,7 @@ export function youSeeEnemyText(name) {
  * @param deps.nothingText
  * @param deps.openCompanion
  * @param deps.openLiving
- * @returns
- */
+ * @returns */
 export function activateMobileEnemy(foe, distance, mode, player, {
   hud = null, modal = null, makeEnemiesHostile = null, playerFeet = null,
   rolls = Math.random, nothingText = () => 'You found nothing valuable.',
@@ -84,11 +82,9 @@ export function activateMobileEnemy(foe, distance, mode, player, {
   return true;
 }
 
-/**
- * @param deps.nearerThan
+/** @param deps.nearerThan
  * @param deps.doorBehind
- * @param deps.behind
- */
+ * @param deps.behind */
 export function tryMobileEnemyActivate(eye, dir, foes, collider, reach, mode, player, deps = {}) {
   const hit = pickFoeHit(eye, dir, foes, collider, reach);
   if (!hit) return false;

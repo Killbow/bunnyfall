@@ -1,5 +1,5 @@
 // @ts-check
-// Carries relay-signed raid receipts to the account service and keeps each until an answer settles it.
+// Carries relay-signed raid receipts to the account service and holds each until it is settled.
 // Each saved receipt has this device's claim id, and only the first claim for a raid and account
 // is answered with spoils.
 import { readRaidReceipt } from './raidReceipt.js';
@@ -33,17 +33,7 @@ export function raidRecordText(rec) {
   return rec.defended > 0 ? String(rec.defended) : 'None yet';
 }
 
-/**
- * @param {{
- *   claim: (receipt: string, character: string, name: string|null, cid: string) => Promise<any>,
- *   store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null,
- *   nowS?: () => (number|null), nowMs?: () => number, say?: (text: string) => void,
- *   onRecorded?: (data: any, entry: { r: string, ch: string, nm: string|null, lv: number, cid: string, hd?: boolean }) => void,
- *   onSpoils?: (entry: { r: string, ch: string, nm: string|null, lv: number, cid: string, hd?: boolean }, data: any) => void,
- *   onMarks?: (data: any) => (string|string[]|null),
- *   me?: () => (string|null), cid?: () => string,
- * }} deps
- */
+/** @param {{ claim: (receipt: string, character: string, name: string|null, cid: string) => Promise<any>, store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null, nowS?: () => (number|null), nowMs?: () => number, say?: (text: string) => void, onRecorded?: (data: any, entry: { r: string, ch: string, nm: string|null, lv: number, cid: string, hd?: boolean }) => void, onSpoils?: (entry: { r: string, ch: string, nm: string|null, lv: number, cid: string, hd?: boolean }, data: any) => void, onMarks?: (data: any) => (string|string[]|null), me?: () => (string|null), cid?: () => string, }} deps */
 export function createRaidClaims({ claim, store = null, nowS = () => Math.floor(Date.now() / 1000), nowMs = () => Date.now(), say = () => {}, onRecorded = () => {}, onSpoils = () => {}, onMarks = () => null, me = () => null, cid = mintCid }) {
   let busy = false, again = false, lastAt = -Infinity;
   let lastMe, meAt = -Infinity;

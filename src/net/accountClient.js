@@ -56,9 +56,9 @@ export const HANDLE_MAX_LEN = 24;
 export const SESSION_KEY = 'dagger.account.session';
 export const SERVICE_KEY = 'dagger.account.service';
 
-// Each sentence is a getter, read when it is said. Reading at module load would run before the language is
-// chosen. bad-login is deliberately vague. The service answers it the same for an unknown handle and a wrong
-// password, so naming which one would allow account enumeration.
+// Each sentence is a getter, so it reads the language when it is said, not at module load.
+// bad-login is vague on purpose: naming an unknown handle or a wrong password allows account
+// enumeration.
 const readEach = (table) => Object.fromEntries(Object.keys(table).map((k) => [k, () => table[k]]));
 const REFUSAL_WORDS = {
   ...readEach(SKIN_WORDS),
@@ -1045,10 +1045,8 @@ export function keepSession(storage, { id, name, kind, sessionId, secret, glyphs
   } catch { return false; }
 }
 
-/**
- * @param {any} storage
- * @param {{ name?: string, kind?: string, glyphs?: string[], glyphsOff?: string[], aura?: string|null, icon?: string|null, nameAsAt?: number, secret?: string }} [who]
- */
+/** @param {any} storage
+ * @param {{ name?: string, kind?: string, glyphs?: string[], glyphsOff?: string[], aura?: string|null, icon?: string|null, nameAsAt?: number, secret?: string }} [who] */
 export function adoptIdentity(storage, { name, kind, glyphs, glyphsOff, aura, icon, nameAsAt, secret } = {}) {
   const was = storedSession(storage);
   if (!was) return false;
@@ -1091,17 +1089,15 @@ export const lineHoldMs = (/** @type {unknown} */ wait, rand = Math.random) => {
   return Math.min(MINT_LINE_WAIT_MAX_MS, Math.round(told * (1 + MINT_LINE_JITTER * rand())));
 };
 
-// The relay spends a token once per room, so a room that a token has opened is never handed it again.
-/**
- * @param {object} io
+// The relay spends a token once per room, so a room that a token has opened never gets it again.
+/** @param {object} io
  * @param {(url: string, init: object) => Promise<any>} io.fetch
  * @param {any} io.storage
  * @param {((who: {name: string, kind: string, title: string|null, glyphs: string[], level: number|null, xp: number|null, guild?: string|null, accountName?: string, nameAs?: string, nameWhy?: string, nameWord?: string, conduct?: boolean}) => void)|null} [io.onIssued]
  * @param {(() => string|null)|null} [io.character]
  * @param {(() => number)} [io.now]
  * @param {(() => number)} [io.rand]
- * @returns {((room?: string|null) => Promise<string|null>) & { lastWhy: string|null, coolMs: () => number, opened: (room: string|null, token: string) => void, unopened: (room: string|null, token: string) => void, ahead: (room?: string|null, withinMs?: number) => boolean, holds: (room: string|null) => boolean, forget: () => void }}
- */
+ * @returns {((room?: string|null) => Promise<string|null>) & { lastWhy: string|null, coolMs: () => number, opened: (room: string|null, token: string) => void, unopened: (room: string|null, token: string) => void, ahead: (room?: string|null, withinMs?: number) => boolean, holds: (room: string|null) => boolean, forget: () => void }} */
 export function accountTokenMinter({ fetch, storage, onIssued = null, character = null, now = () => Date.now(), rand = Math.random }) {
   /** @type {{ token: string, secret: string, character: string|null, at: number, rooms: Set<string> } | null} */
   let held = null;
@@ -1528,9 +1524,7 @@ export function accountMarks({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   };
 }
 
-/**
- * @param {{ fetch: typeof globalThis.fetch, storage: any, waitMs?: number }} deps
- */
+/** @param {{ fetch: typeof globalThis.fetch, storage: any, waitMs?: number }} deps */
 export function accountSeals({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   const post = waitedPost({ fetch, storage }, waitMs);
   return {

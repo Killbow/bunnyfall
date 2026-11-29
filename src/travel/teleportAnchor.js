@@ -9,10 +9,8 @@ export const WORLD_CONTEXT = Object.freeze({
 export const TELEPORT_OR_SET_ANCHOR = 4000;
 export const ANCHOR_MUST_BE_SET = 4001;
 
-/**
- * `y` is stored without the world compensation (`pf[1] - compensation[1]`) and the landing adds the live
- * compensation back, so the anchor needs no compensation field.
- * @param {object} p
+// The streamed world stores y without the world compensation; the landing adds the live one back.
+/** @param {object} p
  * @param {string} p.worldContext
  * @param {{x:number,y:number}} p.pixel
  * @param {number} p.nativeX
@@ -23,8 +21,7 @@ export const ANCHOR_MUST_BE_SET = 4001;
  * @param {number} p.pitch
  * @param {object|null} p.interior
  * @param {number} p.buildingKey
- * @param {{ins?: string, whole?: boolean}|null} [p.dungeon]
- */
+ * @param {{ins?: string, whole?: boolean}|null} [p.dungeon] */
 export function makeAnchor({
   worldContext = WORLD_CONTEXT.Exterior, pixel, nativeX, nativeZ, y = 0,
   local = null, yaw = 0, pitch = 0, interior = null, buildingKey = 0, terrainScale = null, dungeon = null,
@@ -60,10 +57,8 @@ export function anchorContextOf(anchor) {
   return WORLD_CONTEXT.Exterior;
 }
 
-/**
- * @param {object|null} anchor
- * @param {object} here
- */
+/** @param {object|null} anchor
+ * @param {object} here */
 export function isSameInterior(anchor, here = {}) {
   const inside = !!here.insideBuilding || !!here.insideDungeon;
   if (!inside || !anchor) return false;
@@ -80,13 +75,11 @@ export function isSameInterior(anchor, here = {}) {
   return false;
 }
 
-/**
- * The plan has no scene-restore field, because DFU restores by where the player is when the respawn completes,
- * which only the caller knows.
- * @returns {null}
+// The plan has no scene-restore field, because the classic game restores by where the player is
+// when the respawn completes.
+/** @returns {null}
  * @returns {{kind:'same-interior', local, yaw, pitch, teleportedIntoDungeon:boolean}}
- * @returns {{kind:'cross', cacheScene:'exterior'|'building'|null, dungeonExitImmediate:boolean, arrive:'exterior'|'building'|'dungeon', anchor, teleportedIntoDungeon:boolean}}
- */
+ * @returns {{kind:'cross', cacheScene:'exterior'|'building'|null, dungeonExitImmediate:boolean, arrive:'exterior'|'building'|'dungeon', anchor, teleportedIntoDungeon:boolean}} */
 export function teleportPlan(anchor, here = {}) {
   if (!anchor) return null;
   if (isSameInterior(anchor, here)) {

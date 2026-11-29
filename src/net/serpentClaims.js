@@ -37,18 +37,7 @@ export function serpentRecordText(rec) {
   return rec.slain > 0 ? String(rec.slain) : 'None yet';
 }
 
-/**
- * @param {{
- *   claim: (receipt: string, character: string, name: string|null, cid: string) => Promise<any>,
- *   store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null,
- *   nowS?: () => (number|null), nowMs?: () => number, say?: (text: string) => void,
- *   onRecorded?: (data: any, entry: { r: string, ch: string, nm: string|null, lv: number, cid: string }) => void,
- *   onSpoils?: (entry: { r: string, ch: string, nm: string|null, lv: number, cid: string }, data: any) => (void|Promise<any>),
- *   onMarks?: (data: any) => (string|string[]|null),
- *   me?: () => (string|null), cid?: () => string,
- *   announce?: (kind: 'title'|'aura', key: string) => void,
- * }} deps
- */
+/** @param {{ claim: (receipt: string, character: string, name: string|null, cid: string) => Promise<any>, store?: { get: (k: string) => any, set: (k: string, v: any) => void }|null, nowS?: () => (number|null), nowMs?: () => number, say?: (text: string) => void, onRecorded?: (data: any, entry: { r: string, ch: string, nm: string|null, lv: number, cid: string }) => void, onSpoils?: (entry: { r: string, ch: string, nm: string|null, lv: number, cid: string }, data: any) => (void|Promise<any>), onMarks?: (data: any) => (string|string[]|null), me?: () => (string|null), cid?: () => string, announce?: (kind: 'title'|'aura', key: string) => void, }} deps */
 export function createSerpentClaims({ claim, store = null, nowS = () => Math.floor(Date.now() / 1000), nowMs = () => Date.now(), say = () => {}, onRecorded = () => {}, onSpoils = () => {}, onMarks = () => null, me = () => null, announce = () => {}, cid = mintCid }) {
   let busy = false, again = false, lastAt = -Infinity;
   let lastMe, meAt = -Infinity;

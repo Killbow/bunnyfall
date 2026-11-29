@@ -13,11 +13,9 @@ function defaultWorkerFactory() {
   return new Worker(new URL('./deepWatersWorker.js', import.meta.url), { type: 'module' });
 }
 
-/**
- * @param {object} woods
+/** @param {object} woods
  * @param {Iterable<[number, number, object]>} locations
- * @returns {Array<number[]>}
- */
+ * @returns {Array<number[]>} */
 export function deepWatersLocationRects(woods, locations, maps, blocks) {
   const rows = [];
   const rectOf = locationRectReader(maps, blocks);
@@ -51,16 +49,14 @@ async function buildHere(woods, rows, { store = bakeStore(), sliceMs = 8, woodsB
   return cachedBake({ key, build: () => result, store });
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {object} deps.woods
  * @param {?object|Function|boolean} [deps.ether]
  * @param {?Uint8Array} deps.woodsBytes
  * @param {Array<number[]>} deps.rects
  * @param {?Function} [deps.workerFactory]
  * @param {?object} [deps.store]
- * @returns {{ready: Promise<?DeepWatersBake>, buildPixel: (job: object, centre?: number[]) => Promise<?object>, dispose: () => void, readonly onWorker: boolean}}
- */
+ * @returns {{ready: Promise<?DeepWatersBake>, buildPixel: (job: object, centre?: number[]) => Promise<?object>, dispose: () => void, readonly onWorker: boolean}} */
 export function openDeepWaters({ woods, woodsBytes = null, rects = [], ether = null, workerFactory = undefined, store = undefined } = {}) {
   if (!woods) return { ready: Promise.resolve(null), buildPixel: async () => null, dispose() {}, get onWorker() { return false; } };
   const factory = workerFactory === undefined

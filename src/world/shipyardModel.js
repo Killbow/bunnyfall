@@ -1,7 +1,6 @@
 // @ts-check
 // Builds a port shipyard in its own frame: y up, front along +z, sea side along -z.
-// It holds the fence, gate arch, slipway, hull on the stocks, office, crew hall, timber yard, and sea wall.
-// Every face is wound outward and the collider uses the same triangles. Pure.
+// Every face is wound outward, and the collider uses the same triangles.
 import { YARD_MESH_KIT, YARD_SINK, YARD_TILE_M, SIGN_BOARD } from './merchantYards/merchantYardModels.js';
 import { PORT_ARCHIVE, PORT_REC } from './portArt.js';
 import { PORT_FOOT } from './portSites.js';
@@ -30,37 +29,27 @@ export const SHIPYARD = Object.freeze({
 });
 
 const R = PORT_REC;
-/**
- * @param {number[]} a
- * @param {number[]} b
- */
+/** @param {number[]} a
+ * @param {number[]} b */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-/**
- * @param {number[]} a
- * @param {number[]} b
- */
+/** @param {number[]} a
+ * @param {number[]} b */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-/**
- * @param {number[]} a
- * @param {number} k
- */
+/** @param {number[]} a
+ * @param {number} k */
 const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-/**
- * @param {number[]} a
- * @param {number[]} b
- */
+/** @param {number[]} a
+ * @param {number[]} b */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** @param {number[]} a */
 const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-/**
- * @param {any} f
+/** @param {any} f
  * @param {number} rec
  * @param {number[]} a
  * @param {number[]} b
  * @param {number} w
- * @param {number} [h]
- */
+ * @param {number} [h] */
 export function beam(f, rec, a, b, w, h = w) {
   const u = unit(sub(b, a));
   const ref = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -68,16 +57,14 @@ export function beam(f, rec, a, b, w, h = w) {
   const c = (p, i, j) => add(add(p, scale(s, i)), scale(t, j));
   hexa(f, rec, [c(a, -1, -1), c(a, 1, -1), c(a, 1, 1), c(a, -1, 1), c(b, -1, -1), c(b, 1, -1), c(b, 1, 1), c(b, -1, 1)], { under: true });
 }
-/**
- * @param {any} f
+/** @param {any} f
  * @param {number} rec
  * @param {number} x
  * @param {number} y
  * @param {number} z0
  * @param {number} z1
  * @param {number} r
- * @param {{ sides?: number, end?: number }} [o]
- */
+ * @param {{ sides?: number, end?: number }} [o] */
 export function logZ(f, rec, x, y, z0, z1, r, { sides = 8, end = R.wood } = {}) {
   for (let k = 0; k < sides; k++) {
     const a = (k / sides) * Math.PI * 2, b = ((k + 1) / sides) * Math.PI * 2;

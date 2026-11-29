@@ -95,13 +95,11 @@ export function nearestNetCell(nav, net, netId, x, z, ring) {
   return nearestCell(nav, (i) => net[i] === netId, x, z, ring);
 }
 
-/**
- * Some door models have an inward normal, so the opposite direction is tried as well.
- * @param {{ width: number, height: number }} nav
+// Some door models have an inward normal, so the opposite direction is tried as well.
+/** @param {{ width: number, height: number }} nav
  * @param {{ x: number, z: number, nx: number, nz: number }} d
  * @param {(i: number) => boolean} ok
- * @returns {{ cell: number[], nx: number, nz: number } | null}
- */
+ * @returns {{ cell: number[], nx: number, nz: number } | null} */
 function doorCell(nav, d, ok) {
   const W = nav.width, H = nav.height;
   const nl = Math.hypot(d.nx, d.nz) || 1;
@@ -116,14 +114,12 @@ function doorCell(nav, d, ok) {
   return cell ? { cell, nx, nz } : null;
 }
 
-/**
- * Gate models close a walled city's passages, so the fields outside are often the largest component; the street net
- * is the component most buildings' doors open onto.
- * @param {{ width: number, height: number }} nav
+// Gate models close a walled city's passages, so the fields outside are often the largest
+// component; the street net is the component most buildings' doors open onto.
+/** @param {{ width: number, height: number }} nav
  * @param {readonly { key: number, x: number, z: number, nx: number, nz: number }[]} doors
  * @param {{ label: Int32Array, id: number }} streets
- * @returns {number}
- */
+ * @returns {number} */
 export function doorsNet(nav, doors, streets) {
   const { label } = streets;
   /** @type {Map<number, Set<number>>} */
@@ -161,14 +157,12 @@ const STREET_SLACK = 1e-6;
 
 /** @typedef {{ holds: (x: number, z: number) => boolean, reach: (ax: number, az: number, bx: number, bz: number) => number, clear: (ax: number, az: number, bx: number, bz: number) => boolean }} Street */
 
-/**
- * Exact slab test against off-net cells grown by `reach`, so any part of a clear way is also clear and a walker
- * re-checking each step gets a stable answer.
- * @param {{ width: number, height: number }} nav
+// Exact slab test against off-net cells grown by reach, so any part of a clear way is also clear
+// and a walker re-checking each step gets a stable answer.
+/** @param {{ width: number, height: number }} nav
  * @param {{ net: Int32Array, netId: number }} places
  * @param {number} [reach]
- * @returns {Street}
- */
+ * @returns {Street} */
 export function streetGeometry(nav, places, reach = STAND_REACH_M) {
   const W = nav.width, H = nav.height, C = NAV_CELL, net = places.net, id = places.netId;
   const r = reach - STREET_SLACK;

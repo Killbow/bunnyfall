@@ -3,47 +3,35 @@
 // cell:<L>:<nx>,<ny>, a name no page may ask for. A tree stores the nodes that differ from its base level.
 import { WORLD_CELL, cellOfRoom } from './wire.js';
 
-/**
- * @typedef {object} CellTree
+/** @typedef {object} CellTree
  * @property {1} v
  * @property {number} base
  * @property {readonly string[]} split
- * @property {readonly string[]} joined
- */
-/**
- * @typedef {object} ParsedNode
+ * @property {readonly string[]} joined */
+/** @typedef {object} ParsedNode
  * @property {number} L
  * @property {number} nx
- * @property {number} ny
- */
-/**
- * @typedef {object} TreeMove
+ * @property {number} ny */
+/** @typedef {object} TreeMove
  * @property {'split' | 'merge'} kind
  * @property {string[]} from
- * @property {string[]} to
- */
-/**
- * @typedef {object} MoveDwell
+ * @property {string[]} to */
+/** @typedef {object} MoveDwell
  * @property {Record<string, number>} over
- * @property {Record<string, number>} under
- */
-/**
- * @typedef {object} MoveLaw
+ * @property {Record<string, number>} under */
+/** @typedef {object} MoveLaw
  * @property {number} splitAt
  * @property {number} splitDwellMs
  * @property {number} mergeAt
- * @property {number} mergeDwellMs
- */
+ * @property {number} mergeDwellMs */
 
 export const CELL_LEVEL_MAX = 4;
 /** @param {number} level */
 export const nodeSize = (level) => WORLD_CELL * 2 ** level;
 const NODE_RE = /^cell:([1-4]):(-?\d{1,3}),(-?\d{1,3})$/;
 export const cellNodeKey = (/** @type {number} */ level, /** @type {number} */ nx, /** @type {number} */ ny) => (level === 0 ? `world:${nx},${ny}` : `cell:${level}:${nx},${ny}`);
-/**
- * @param {unknown} key
- * @returns {ParsedNode | null}
- */
+/** @param {unknown} key
+ * @returns {ParsedNode | null} */
 export function parseNode(key) {
   const cell = cellOfRoom(key);
   if (cell) return { L: 0, nx: cell[0], ny: cell[1] };
@@ -56,11 +44,9 @@ export const isNodeRoom = (key) => parseNode(key) != null;
 export const isCoarseNode = (key) => NODE_RE.test(String(key ?? ''));
 /** @param {unknown} key */
 export const nodeLevelOf = (key) => parseNode(key)?.L ?? null;
-/**
- * @param {number} level
+/** @param {number} level
  * @param {number} cx
- * @param {number} cy
- */
+ * @param {number} cy */
 export const nodeAt = (level, cx, cy) => cellNodeKey(level, Math.floor(cx / 2 ** level), Math.floor(cy / 2 ** level));
 /** @param {unknown} key */
 export function nodeBounds(key) {
@@ -69,29 +55,23 @@ export function nodeBounds(key) {
   const size = nodeSize(parsed.L);
   return { x0: parsed.nx * size, y0: parsed.ny * size, x1: (parsed.nx + 1) * size, y1: (parsed.ny + 1) * size };
 }
-/**
- * @param {unknown} key
+/** @param {unknown} key
  * @param {number} px
- * @param {number} py
- */
+ * @param {number} py */
 export const nodeHolds = (key, px, py) => {
   const bounds = nodeBounds(key);
   return !!bounds && Number.isFinite(px) && Number.isFinite(py) && px >= bounds.x0 && px < bounds.x1 && py >= bounds.y0 && py < bounds.y1;
 };
-/**
- * @param {unknown} node
- * @param {unknown} cellKey
- */
+/** @param {unknown} node
+ * @param {unknown} cellKey */
 export function nodeHoldsCell(node, cellKey) {
   const parsed = parseNode(node),
     cell = cellOfRoom(cellKey);
   return !!parsed && !!cell && nodeAt(parsed.L, cell[0], cell[1]) === node;
 }
-// The page and the relay both use this: a socket's cover is the key of its coarse node, or of its own room.
-/**
- * @param {unknown} cover
- * @param {unknown} key
- */
+// The page and the relay both use this: a socket's cover is its coarse node key or its own room.
+/** @param {unknown} cover
+ * @param {unknown} key */
 export const coversCell = (cover, key) => typeof key === 'string' && (key === cover || (isCoarseNode(cover) && nodeHoldsCell(cover, key)));
 /** @param {unknown} key */
 export function cellsOfNode(key) {
@@ -115,10 +95,8 @@ export function parentNode(key) {
   const parsed = parseNode(key);
   return parsed && parsed.L < CELL_LEVEL_MAX ? cellNodeKey(parsed.L + 1, Math.floor(parsed.nx / 2), Math.floor(parsed.ny / 2)) : null;
 }
-/**
- * @param {unknown} key
- * @returns {string[]}
- */
+/** @param {unknown} key
+ * @returns {string[]} */
 export function childNodes(key) {
   const parsed = parseNode(key);
   if (!parsed || parsed.L === 0) return [];
@@ -138,10 +116,8 @@ const setsOf = (tree) => {
   return members;
 };
 
-/**
- * @param {unknown} raw
- * @returns {CellTree | null}
- */
+/** @param {unknown} raw
+ * @returns {CellTree | null} */
 export function readTree(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const candidate = /** @type {{v?: unknown, base?: unknown, split?: unknown, joined?: unknown}} */ (raw);
@@ -162,10 +138,8 @@ export function readTree(raw) {
   return split && joined ? Object.freeze({ v: 1, base, split, joined }) : null;
 }
 
-/**
- * @param {{base: number, split: readonly string[], joined: readonly string[]}} tree
- * @param {string} key
- */
+/** @param {{base: number, split: readonly string[], joined: readonly string[]}} tree
+ * @param {string} key */
 export function isSplit(tree, key) {
   const level = nodeLevelOf(key);
   if (!level) return false;
@@ -173,10 +147,8 @@ export function isSplit(tree, key) {
   return level > tree.base ? !members.joined.has(key) : members.split.has(key);
 }
 
-/**
- * @param {{base: number, split: readonly string[], joined: readonly string[]}} tree
- * @param {unknown} fineKey
- */
+/** @param {{base: number, split: readonly string[], joined: readonly string[]}} tree
+ * @param {unknown} fineKey */
 export function leafOf(tree, fineKey) {
   const cell = cellOfRoom(fineKey);
   if (!cell) return null;
@@ -189,13 +161,11 @@ export function leafOf(tree, fineKey) {
   return node;
 }
 
-/**
- * @template T
+/** @template T
  * @param {Iterable<T>} rows
  * @param {(row: T) => ([number, number] | null)} pixelOf
  * @param {string[]} targets
- * @returns {{ by: Map<string, T[]>, rest: T[] }}
- */
+ * @returns {{ by: Map<string, T[]>, rest: T[] }} */
 export function partitionRows(rows, pixelOf, targets) {
   const by = new Map(targets.map((target) => [target, /** @type {T[]} */ ([])]));
   const rest = /** @type {T[]} */ ([]);
@@ -208,35 +178,27 @@ export function partitionRows(rows, pixelOf, targets) {
   return { by, rest };
 }
 
-/**
- * @param {unknown} level
- * @returns {CellTree | null}
- */
+/** @param {unknown} level
+ * @returns {CellTree | null} */
 export function seedTree(level) {
   if (!Number.isInteger(level) || /** @type {number} */ (level) < 0 || /** @type {number} */ (level) > CELL_LEVEL_MAX) return null;
   return level === 0 ? L0_TREE : Object.freeze({ v: 1, base: /** @type {number} */ (level), split: Object.freeze([]), joined: Object.freeze([]) });
 }
 /** @param {{base: number, joined: readonly string[]}} tree */
 export const isL0Tree = (tree) => tree.base === 0 && tree.joined.length === 0;
-/**
- * @param {any} tree
- * @param {string} key
- */
+/** @param {any} tree
+ * @param {string} key */
 export function isReached(tree, key) {
   if (!isNodeRoom(key)) return false;
   for (let ancestor = parentNode(key); ancestor; ancestor = parentNode(ancestor)) if (!isSplit(tree, ancestor)) return false;
   return true;
 }
-/**
- * @param {any} tree
- * @param {string} key
- */
+/** @param {any} tree
+ * @param {string} key */
 export const isLeaf = (tree, key) => isReached(tree, key) && !isSplit(tree, key);
 
-/**
- * @param {any} tree
- * @param {{ whole?: string[], cut?: string[], drop?: string[] }} change
- */
+/** @param {any} tree
+ * @param {{ whole?: string[], cut?: string[], drop?: string[] }} change */
 function changed(tree, { whole = [], cut = [], drop = [] }) {
   const members = setsOf(tree),
     split = new Set(members.split),
@@ -256,38 +218,30 @@ function changed(tree, { whole = [], cut = [], drop = [] }) {
   if (split.size > TREE_NODES_MAX || joined.size > TREE_NODES_MAX) return null;
   return Object.freeze({ v: 1, base: tree.base, split: Object.freeze([...split].sort()), joined: Object.freeze([...joined].sort()) });
 }
-/**
- * @param {any} tree
- * @param {string} key
- */
+/** @param {any} tree
+ * @param {string} key */
 export function splitTree(tree, key) {
   if (!isLeaf(tree, key) || !nodeLevelOf(key)) return null;
   return changed(tree, { cut: [key], whole: childNodes(key) });
 }
-/**
- * @param {any} tree
- * @param {string} parent
- */
+/** @param {any} tree
+ * @param {string} parent */
 export function mergeTree(tree, parent) {
   const children = childNodes(parent);
   if (!children.length || !isReached(tree, parent) || !isSplit(tree, parent) || !children.every((key) => isLeaf(tree, key))) return null;
   return changed(tree, { drop: children, whole: [parent] });
 }
-/**
- * @param {any} tree
- * @param {{kind: string, from: string[], to: string[]}} move
- */
+/** @param {any} tree
+ * @param {{kind: string, from: string[], to: string[]}} move */
 export const treeAfter = (tree, move) => (move.kind === 'split' ? splitTree(tree, move.from[0]) : move.kind === 'merge' ? mergeTree(tree, move.to[0]) : null);
 
-/**
- * @param {any} tree
+/** @param {any} tree
  * @param {Map<string, number>} counts
  * @param {MoveDwell} dwell
  * @param {Record<string, number>} cool
  * @param {number} now
  * @param {MoveLaw} law
- * @returns {{ move: TreeMove | null, dwell: MoveDwell }}
- */
+ * @returns {{ move: TreeMove | null, dwell: MoveDwell }} */
 export function cellMoveDue(tree, counts, dwell, cool, now, law) {
   const movable = (/** @type {string} */ key) => !(now < (cool[key] ?? -Infinity));
   const playersIn = (/** @type {string} */ key) => counts.get(key) ?? 0;

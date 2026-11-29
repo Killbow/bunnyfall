@@ -78,15 +78,13 @@ export function egArchPlace(feet, yaw, probes = {}) {
 const wrapYaw = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const r2 = (v) => Math.round(v * 100) / 100;
 
-/**
- * The site is stored relative to the translation of its pixel, so every client rebuilds the same scene point with
- * `egArchSceneAt`.
- * @param {number[]} at
+// The site is stored relative to the translation of its pixel, so every client rebuilds the same
+// scene point with egArchSceneAt.
+/** @param {number[]} at
  * @param {number} yaw
  * @param {number} px
  * @param {number} py
- * @param {number[]} t
- */
+ * @param {number[]} t */
 export const egArchSite = (at, yaw, px, py, t) => ({ px, py, x: r2(at[0] - t[0]), y: r2(at[1] - t[1]), z: r2(at[2] - t[2]), yaw: Math.round(wrapYaw(yaw) * 1e4) / 1e4 });
 export const egArchSceneAt = (site, t) => [t[0] + site.x, t[1] + site.y, t[2] + site.z];
 export const egArchLandingRecord = (site) => ({ px: site.px, py: site.py, spot: [site.x, site.z], yaw: site.yaw });
@@ -221,12 +219,10 @@ export function createEgArchPool({ renderer = null, collider = () => null, pixel
   };
 
   return {
-    /**
-     * Only the first nonzero `wk` and `end` are taken, so a sink once begun runs its full course. A null call sets
-     * `end` to now, so the arch sinks instead of vanishing.
-     * @param {any} c
-     * @param {{ wk?: number, end?: number }} [room]
-     */
+    // Only the first nonzero wk and end are taken, so a sink once begun runs its full course.
+    // A null call sets end to now, so the arch sinks instead of vanishing.
+    /** @param {any} c
+     * @param {{ wk?: number, end?: number }} [room] */
     call(c, { wk = 0, end = 0 } = {}) {
       const t = now();
       for (const a of arches.values()) {

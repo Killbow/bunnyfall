@@ -22,12 +22,10 @@ export const egShareX = (c, extra = 1) => Math.min(EG_SHARE_X_MAX, (1 + 0.02 * (
 const r2 = (v) => Math.round(v * 100) / 100;
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} now
  * @param {number[]} lvs
- * @param {string[]} [subs]
- */
+ * @param {string[]} [subs] */
 export function egFightNew(spec, now, lvs, subs = []) {
   const L = lvs.length ? lvs : [1], team = L.reduce((s, lv) => s + dpsRef(lv), 0);
   return egFightBind({
@@ -59,10 +57,8 @@ export function egWalkY(m, now) {
 export function egCarry(F, now) { for (const b of F.bodies) if (b.mv) { const [x, z] = egBodyAt(b, now); b.x = x; b.z = z; b.y = egWalkY(b.mv, now); } }
 export const egYawOf = (b) => r2(Number.isFinite(b?.yaw) ? b.yaw : 0);
 // Row: [i, role, k, pt, x, z, hp, max, fl, tx, tz, v, at, y, ty, st, sa, sz, yw]; wire.js egBody needs all 19.
-/**
- * @param {any} b
- * @param {number} [now]
- */
+/** @param {any} b
+ * @param {number} [now] */
 export function egBodyWire(b, now = 0) {
   const m = b.mv, live = !!m && now > 0;
   const [x, z] = live ? egBodyAt(b, now) : [b.x, b.z], y = live ? egWalkY(m, now) : b.y ?? 0;
@@ -75,16 +71,14 @@ export const egRisen = (bodies, now) => ({ k: 'ead', a: bodies.map((b) => egBody
 export function egSaid(b, st, now) { b.ws = st; b.wsAt = now; }
 export function egObSay(o, st, now, out) { egSaid(o, st, now); out.push({ k: 'eob', i: o.i, st, at: now }); }
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {number} role
  * @param {number} k
  * @param {number} x
  * @param {number} z
  * @param {number} hp
  * @param {{ pt?: number, r?: number, fl?: number, up?: number, now?: number, out?: any, y?: number, [more: string]: any }} [o]
- * @returns {any}
- */
+ * @returns {any} */
 export function egBodyNew(F, role, k, x, z, hp, { pt = 0, r = 0.6, fl = 0, up = 0, now = 0, out = null, y = NaN, ...rest } = {}) {
   if (F.bodies.length >= EG_BODIES_MAX) return null;
   const h = Math.max(1, Math.round(hp));
@@ -150,30 +144,26 @@ export const EG_TELL_LEAD_MS = 400;
 export const EG_TELL_NEAR_M = 12;
 export const EG_FARWATCH_MS = 50;
 
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {any} o
  * @param {{sub: string, x: number, z: number, y?: number}[]} here
  * @param {number} now
  * @param {any[]} out
- * @param {number} [lead]
- */
+ * @param {number} [lead] */
 export function egAim(F, spec, o, here, now, out, lead = 0) {
   const blow = egBlowOf({ ...o, i: ++F.bl });
   if (egByHeight(spec)) { const y = Number.isFinite(o.y) ? o.y : o.o ? egBodyById(F, o.o)?.y : NaN; if (Number.isFinite(y)) blow.y = r2(y); }
   if (lead > 0) { blow.at = Math.max(blow.at + lead, now + lead + blow.wu); (F.pend ??= []).push({ b: blow, say: now + lead, told: [] }); return blow; }
   return egSay(F, spec, blow, here, now, out, []) ? blow : null;
 }
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {any} blow
  * @param {{sub: string, x: number, z: number, y?: number}[]} here
  * @param {number} now
  * @param {any[]} out
- * @param {string[]} told
- */
+ * @param {string[]} told */
 function egSay(F, spec, blow, here, now, out, told) {
   if (blow.after) {
     const first = F.blows.find((b) => b.i === blow.after);
@@ -199,13 +189,11 @@ function egSay(F, spec, blow, here, now, out, told) {
   return true;
 }
 export const EG_RING_KEEP_M = 0.3;
-/**
- * @param {any} F
+/** @param {any} F
  * @param {any} spec
  * @param {any} blow
  * @param {{sub: string, x: number, z: number, y?: number}[]} here
- * @param {number} now
- */
+ * @param {number} now */
 export function egUnionHeld(F, spec, blow, here, now) {
   if (blow.ch || !here.length) return false;
   const live = F.blows.filter((b) => (!b.ch || egHavenCheck(b)) && b.at > now);
@@ -233,13 +221,11 @@ export function egUnionHeld(F, spec, blow, here, now) {
   }
   return false;
 }
-/**
- * @param {any} blow
+/** @param {any} blow
  * @param {{sub: string, x: number, z: number, lead: number, ls?: number[][]}[]} watch
  * @param {{sub: string, x: number, z: number, y?: number}[]} here
  * @param {number} say
- * @param {number} now
- */
+ * @param {number} now */
 export function egTellTo(blow, watch, here, say, now) {
   let lead = 0;
   const near = [];
@@ -297,26 +283,22 @@ export function egFightState(F, now) {
     zs: (F.zones ?? []).filter((z) => z.until > now).map((z) => ({ ...z, s: [...z.s] })) };
 }
 
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} b
  * @param {number} x
  * @param {number} y
- * @param {number} z
- */
+ * @param {number} z */
 export function egStruckOff(view, b, x, y, z) {
   return !egGroundAt(view, x, y, z, EG_STRIKE_PAD_M) && !(b?.role === EG_ROLE.obj && !egGroundAt(view, b.x, egFeetY(view, b.y), b.z, b.r ?? 1));
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {number} x
  * @param {number} y
  * @param {number} z
  * @param {number} bx
  * @param {number} by
  * @param {number} bz
- * @param {boolean} [melee]
- */
+ * @param {boolean} [melee] */
 export function egStoreyApart(view, x, y, z, bx, by, bz, melee = true) {
   const H = egFeetY(view, y);
   if (!Number.isFinite(H) || !Number.isFinite(by)) return false;
@@ -326,15 +308,13 @@ export function egStoreyApart(view, x, y, z, bx, by, bz, melee = true) {
 export const egOutOfReach = (spec, x, y, z, b, bx, bz) => !egOnFight(spec, x, z, POSE_SLACK + 6, y) && dist(x, z, bx, bz) - (b?.r ?? 0.6) > MELEE_REACH + POSE_SLACK + 4;
 export const EG_TURNS_FL = EG_FL.friend | EG_FL.hidden | EG_FL.ward;
 export const egLordAsleep = (b) => b?.role === EG_ROLE.lord && !egHas(b, EG_FL.mirror) && !(b.ph > 0);
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} b
  * @param {number} x
  * @param {number} y
  * @param {number} z
  * @param {number} [now]
- * @param {any} [spec]
- */
+ * @param {any} [spec] */
 export function egStrikeTurned(view, b, x, y, z, now = 0, spec = null) {
   if (!b || ((b.fl | 0) & EG_TURNS_FL) !== 0 || egLordAsleep(b) || egStruckOff(view, b, x, y, z)) return true;
   const [bx, bz] = egBodyAt(b, now);

@@ -63,13 +63,9 @@ export class LocationSession {
     this._cap = cap;
   }
 
-  /**
-   * @param {number} region
-   * @param {{count:number, worldX:ArrayLike<number>, worldY:ArrayLike<number>,
-   *   terrainX:ArrayLike<number>, terrainY:ArrayLike<number>, type:ArrayLike<number>,
-   *   locationID:ArrayLike<number>, name:string[], prefab:string[]}} cols
-   * @returns {boolean}
-   */
+  /** @param {number} region
+   * @param {{count:number, worldX:ArrayLike<number>, worldY:ArrayLike<number>, terrainX:ArrayLike<number>, terrainY:ArrayLike<number>, type:ArrayLike<number>, locationID:ArrayLike<number>, name:string[], prefab:string[]}} cols
+   * @returns {boolean} */
   appendRegion(region, cols) {
     if (this.hasRegion(region)) return false;
     this._grow(cols.count);
@@ -97,16 +93,12 @@ export class LocationSession {
   }
 }
 
-/**
- * @param {{mapPixelX:number, mapPixelY:number, hasLocation:boolean,
- *   worldHeight:number, regionIndex?:number}} tile
+/** @param {{mapPixelX:number, mapPixelY:number, hasLocation:boolean, worldHeight:number, regionIndex?:number}} tile
  * @param {LocationSession} session
  * @param {(name:string) => ?{height:number,width:number}} getPrefab
  * @param {?(x:number, y:number) => number} pathsPoint
  * @param {?(prefabName:string, prefab:object, rect:object) => boolean} siteClear
- * @returns {Array<{index:number, prefab:object, flatten:boolean,
- *   rect:{x:number,y:number,width:number,height:number}}>}
- */
+ * @returns {Array<{index:number, prefab:object, flatten:boolean, rect:{x:number,y:number,width:number,height:number}}>} */
 export function pickLocations(tile, session, getPrefab, pathsPoint = null, siteClear = null) {
   const idx = typeof session.pixelIndex === 'function' ? session.pixelIndex() : null;
   const p = idx ? pixelSlot(tile.mapPixelX, tile.mapPixelY) : -1;
@@ -125,13 +117,11 @@ export function pickLocations(tile, session, getPrefab, pathsPoint = null, siteC
   return st.out;
 }
 
-/**
- * @param {{mapPixelX:number, mapPixelY:number, hasLocation:boolean, worldHeight:number, regionIndex?:number}} tile
+/** @param {{mapPixelX:number, mapPixelY:number, hasLocation:boolean, worldHeight:number, regionIndex?:number}} tile
  * @param {LocationSession} session
  * @param {(name:string) => ?{height:number,width:number}} getPrefab
  * @param {?(x:number, y:number) => number} [pathsPoint]
- * @param {?(prefabName:string, prefab:object, rect:object) => boolean} [siteClear]
- */
+ * @param {?(prefabName:string, prefab:object, rect:object) => boolean} [siteClear] */
 export function pickLocationsScan(tile, session, getPrefab, pathsPoint = null, siteClear = null) {
   const st = pickState(tile, getPrefab, pathsPoint, siteClear);
   const { worldX, worldY, type } = session;
@@ -183,11 +173,9 @@ export function distanceFromRect(rect, x, y) {
   return f32(Math.sqrt(sq));
 }
 
-/**
- * @param {Float32Array} samples
+/** @param {Float32Array} samples
  * @param {{x:number,y:number,width:number,height:number}} rect
- * @returns {number}
- */
+ * @returns {number} */
 export function flattenForLocation(samples, rect, hDim = HEIGHTMAP_DIMENSION) {
   let count = 0;
   let tmp = 0;
@@ -215,12 +203,10 @@ export function flattenForLocation(samples, rect, hDim = HEIGHTMAP_DIMENSION) {
 export const SEA_SAMPLE = f32(SCALED_OCEAN_ELEVATION / MAX_TERRAIN_HEIGHT);
 export const SEA_RAMP = 2;
 
-/**
- * @param {Float32Array} samples
+/** @param {Float32Array} samples
  * @param {Array<{flatten:boolean, rect:object}>} picks
  * @param {number} initialAverage
- * @returns {{averages:number[], locationRect:?{xMin:number,xMax:number,yMin:number,yMax:number}}}
- */
+ * @returns {{averages:number[], locationRect:?{xMin:number,xMax:number,yMin:number,yMax:number}}} */
 export function applyPicks(samples, picks, initialAverage = 0) {
   const averages = [];
   let average = initialAverage;
@@ -238,12 +224,10 @@ export function applyPicks(samples, picks, initialAverage = 0) {
   return { averages, locationRect };
 }
 
-/**
- * @param {{rect:object, prefab:{obj:Array<object>}}} pick
+/** @param {{rect:object, prefab:{obj:Array<object>}}} pick
  * @param {number} averageHeight
  * @param {(type:number, name:string) => boolean} validate
- * @returns {Array<{obj:object, pos:[number,number,number]}>}
- */
+ * @returns {Array<{obj:object, pos:[number,number,number]}>} */
 export function placeObjects(pick, averageHeight, validate) {
   const out = [];
   const baseX = f32(pick.rect.x * WOD_TERRAIN_SIZE_MULTI);

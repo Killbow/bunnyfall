@@ -1,7 +1,6 @@
 // @ts-check
-// The cell directory splits and merges the tree one node at a time from node counts. Its alarm makes each move,
-// never a node call, and the plan is stored before each stage so a stopped directory resumes. This is not in
-// index.js because every named export of the entrypoint is read as an entrypoint.
+// The directory alarm makes each move, never a node call, and the plan is stored before each stage.
+// It stays out of index.js because every named export of the entrypoint is read as an entrypoint.
 import { isL0Tree, cellMoveDue, treeAfter, isNodeRoom, isCoarseNode, nodeHoldsCell } from '../../src/net/cellTree.js';
 import { CELL_HELLO_LAW, CLOSE_REPARTITION, LAYERS_MAX, LAYER_HEADER, PARK_INTERNAL_DROP, isCellRoom, layerName, layerOf, roomOf } from './relay.js';
 import { ROOM_CALL_MS } from './relayScale.js';
@@ -10,28 +9,22 @@ import { CELL_INTERNAL_TAKE, CELL_MOVED_KEY, CELL_PULLED_KEY, cellTakeInternal, 
 import { SEV_INTERNAL_CALL } from './staffEvents.js';
 
 /** @typedef {import('../../src/net/cellTree.js').TreeMove & { stage: 'move' | 'close', at: number }} CellPlan */
-/**
- * @typedef {object} CountReport
+/** @typedef {object} CountReport
  * @property {string} node
  * @property {number} n
- * @property {number} at
- */
-/**
- * @typedef {object} DirectoryState
+ * @property {number} at */
+/** @typedef {object} DirectoryState
  * @property {Map<string, CountReport>} reports
  * @property {import('../../src/net/cellTree.js').MoveDwell} dwell
- * @property {Record<string, number>} cool
- */
-/**
- * @typedef {object} CellMoveFields
+ * @property {Record<string, number>} cool */
+/** @typedef {object} CellMoveFields
  * @property {boolean | undefined} _isCellDir
  * @property {number | undefined} _cellToldAt
  * @property {number | null | undefined} _cellMoved
  * @property {Set<string> | undefined} _cellPulled
  * @property {Map<string, number> | undefined} _cellPullAt
  * @property {DirectoryState | undefined} _cellDir
- * @property {CellPlan | null | undefined} _cellPlan
- */
+ * @property {CellPlan | null | undefined} _cellPlan */
 
 export const CELL_INTERNAL_PREFIX = '/internal/cells/';
 export const CELL_INTERNAL_COUNT = '/internal/cells/count';
@@ -141,7 +134,7 @@ async function cellPull(room, request, key, now) {
   }
 }
 
-// A build without `of` would open a halo into this very coarse node and be replaced by it.
+// A hello without the cell law version would open a halo into this coarse node, so it is refused.
 /** @param {any} room @param {any} socket @param {any} hello */
 export const cellDoorShut = (room, socket, hello) => isCoarseNode(room._attach(socket)?.nd) && !(hello.cv >= CELL_HELLO_LAW);
 
@@ -244,7 +237,7 @@ async function cellPlanDue(room, now) {
   console.log(`[cells] ${move.kind} planned: ${move.from.join(' ')} -> ${move.to.join(' ')}`);
 }
 
-// Asks one layer at a time, since each take merges rows into the ledger of the receiving node.
+// Asks one layer at a time, because each take merges rows into the ledger of the receiving node.
 /** @param {any} room @param {any} plan @param {string} path */
 async function askDeparting(room, plan, path) {
   const rooms = room.env?.ROOMS;

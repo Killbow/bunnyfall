@@ -26,10 +26,8 @@ export function terrainLocalY(samples, lx, lz, terrainHeight = DW_TERRAIN_HEIGHT
   return lerp(num9, num10, num8) * terrainHeight;
 }
 
-/**
- * @param {Float32Array} samples
- * @param {{w?: ?Float32Array, e?: ?Float32Array, s?: ?Float32Array, n?: ?Float32Array}} neighbours
- */
+/** @param {Float32Array} samples
+ * @param {{w?: ?Float32Array, e?: ?Float32Array, s?: ?Float32Array, n?: ?Float32Array}} neighbours */
 export function nearbyLocalYReader(samples, neighbours = {}, terrainHeight = DW_TERRAIN_HEIGHT) {
   const size = TILE_WORLD_SIZE;
   return (lx, lz) => {
@@ -46,8 +44,7 @@ export function nearbyLocalYReader(samples, neighbours = {}, terrainHeight = DW_
   };
 }
 
-/**
- * @param {object} job
+/** @param {object} job
  * @param {number} job.px
  * @param {number} job.py
  * @param {Float32Array} job.samples
@@ -58,8 +55,7 @@ export function nearbyLocalYReader(samples, neighbours = {}, terrainHeight = DW_
  * @param {?number} job.waterDepth
  * @param {boolean} job.spawnSurfaces
  * @param {object} bake
- * @returns {{px: number, py: number, ocean: boolean, fallback: boolean, biomeClimateIndex: number, holes: ?Uint8Array, floor: ?object, cap: {hide: boolean, tilemap: ?Uint8Array}, surface: ?object, planes: Array}}
- */
+ * @returns {{px: number, py: number, ocean: boolean, fallback: boolean, biomeClimateIndex: number, holes: ?Uint8Array, floor: ?object, cap: {hide: boolean, tilemap: ?Uint8Array}, surface: ?object, planes: Array}} */
 export function buildDeepWatersPixel(job, bake) {
   const { px, py, samples, tilemap, tilemapBytes, climates, waterDepth } = job;
   const mapData = { samples, tilemap };

@@ -54,43 +54,35 @@ export const IMPERIAL_MODELS = Object.freeze({
 
 const rad = (d) => (d * Math.PI) / 180;
 const SHORE = 'Rumare Shore';
-/**
- * @param {number} b
+/** @param {number} b
  * @param {number} r
- * @returns {[number, number]}
- */
+ * @returns {[number, number]} */
 export const polar = (b, r) => [r * Math.sin(rad(b)), -r * Math.cos(rad(b))];
 export const imperialBearing = (x, z) => { const b = (Math.atan2(x, -z) * 180) / Math.PI; return b < 0 ? b + 360 : b; };
-/**
- * @param {number} x
+/** @param {number} x
  * @param {number} z
  * @param {number[]} c
- * @param {number} h
- */
+ * @param {number} h */
 const inBox = (x, z, c, h) => Math.abs(x - c[0]) <= h && Math.abs(z - c[1]) <= h;
 function rectRadii(x0, z0, x1, z1) {
   const nx = x0 > 0 ? x0 : x1 < 0 ? x1 : 0, nz = z0 > 0 ? z0 : z1 < 0 ? z1 : 0;
   return [Math.hypot(nx, nz), Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(z0), Math.abs(z1)))];
 }
-/**
- * @param {number} px
+/** @param {number} px
  * @param {number} pz
  * @param {number[]} a
- * @param {number[]} b
- */
+ * @param {number[]} b */
 function pointSeg(px, pz, a, b) {
   const [ax, az] = a, [bx, bz] = b, dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
   return Math.hypot(px - ax - t * dx, pz - az - t * dz);
 }
-/**
- * @param {number[]} a
+/** @param {number[]} a
  * @param {number[]} b
  * @param {number} x0
  * @param {number} z0
  * @param {number} x1
  * @param {number} z1
- * @param {number} [cap]
- */
+ * @param {number} [cap] */
 function segRect(a, b, x0, z0, x1, z1, cap = Infinity) {
   const box = Math.hypot(Math.max(0, x0 - Math.max(a[0], b[0]), Math.min(a[0], b[0]) - x1), Math.max(0, z0 - Math.max(a[1], b[1]), Math.min(a[1], b[1]) - z1));
   if (box >= cap) return box;
@@ -107,22 +99,18 @@ function segRect(a, b, x0, z0, x1, z1, cap = Infinity) {
   if (edges.some(([r, s]) => cross(a, b, r, s))) return 0;
   return Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => pointSeg(x, z, a, b)), ...edges.flatMap(([r, s]) => [pointSeg(a[0], a[1], r, s), pointSeg(b[0], b[1], r, s)]));
 }
-/**
- * @param {number} x0
+/** @param {number} x0
  * @param {number} z0
  * @param {number} x1
  * @param {number} z1
- * @param {number[]} p
- */
+ * @param {number[]} p */
 const rectPoint = (x0, z0, x1, z1, p) => Math.hypot(Math.max(x0 - p[0], 0, p[0] - x1), Math.max(z0 - p[1], 0, p[1] - z1));
-/**
- * @param {number} x0
+/** @param {number} x0
  * @param {number} z0
  * @param {number} x1
  * @param {number} z1
  * @param {number[]} c
- * @param {number} h
- */
+ * @param {number} h */
 const rectBox = (x0, z0, x1, z1, c, h) => x1 >= c[0] - h && x0 <= c[0] + h && z1 >= c[1] - h && z0 <= c[1] + h;
 
 export const districtWallLines = (I = IMPERIAL) => IMPERIAL_SECTORS.map(([, b]) => [polar(b, I.palaceWall.r), polar(b, I.cityWall.r)]);
@@ -131,13 +119,11 @@ export const divinesAt = (I = IMPERIAL) => polar(I.divines.b, I.divines.r);
 export const divinePlinths = (I = IMPERIAL) => { const [x, z] = divinesAt(I); return Array.from({ length: 8 }, (_, i) => { const [dx, dz] = polar(I.divines.b + 22.5 + i * 45, I.divines.ring); return /** @type {[number, number]} */ ([x + dx, z + dz]); }); };
 export const prisonGates = (P = IMPERIAL.prison) => [[2, P.half]];
 export const universityGates = (U = IMPERIAL.university) => [[0, U.half * 1.65], [3, U.half * 0.35]];
-/**
- * @param {number[]} c
+/** @param {number[]} c
  * @param {number} half
  * @param {number[]} g
  * @param {number} [out]
- * @returns {number[]}
- */
+ * @returns {number[]} */
 export const compoundGateAt = ([x, z], half, [side, along], out = 2) => (side === 0 ? [x + half - along, z - half - out] : side === 1 ? [x + half + out, z + half - along] : side === 2 ? [x - half + along, z + half + out] : [x - half - out, z - half + along]);
 export const prisonGateAt = (I = IMPERIAL) => compoundGateAt(polar(I.prison.b, I.prison.r), I.prison.half, prisonGates(I.prison)[0]);
 export const universityGatesAt = (I = IMPERIAL) => universityGates(I.university).map((g) => compoundGateAt(polar(I.university.b, I.university.r), I.university.half, g));

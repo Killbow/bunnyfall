@@ -43,26 +43,20 @@ export const SONG_SHARE = 0.35;
 /** @param {...number} parts */
 const draw = (...parts) => (lwSeed(...parts) % 100000) / 100000;
 
-/**
- * Scales with the value because the online clock passes 2^24 minutes, where one float bit is larger than a fixed
- * 1e-9.
- * @param {number} v
- */
+// Scales with the value because the online clock passes 2^24 minutes, where one float bit is
+// larger than 1e-9.
+/** @param {number} v */
 const slack = (v) => Math.max(1e-9, Math.abs(v) * 8 * Number.EPSILON);
 
-/**
- * @param {StirWho} who
- * @param {number} mapId
- */
+/** @param {StirWho} who
+ * @param {number} mapId */
 export function strangerOf(who, mapId) {
   return !who.guard && who.town != null && who.town !== mapId;
 }
 
-/**
- * @param {StirWho} who
+/** @param {StirWho} who
  * @param {number} day
- * @returns {'civil'|'curt'|'hostile'}
- */
+ * @returns {'civil'|'curt'|'hostile'} */
 export function humourOf(who, day) {
   const table = ROUGH.has(who.job) ? HUMOURS.rough : HUMOURS.stranger;
   let r = draw(textSeed(who.id), day, 0x68756d72);
@@ -70,34 +64,28 @@ export function humourOf(who, day) {
   return table[table.length - 1][0];
 }
 
-/**
- * @template T
+/** @template T
  * @param {readonly T[]} pool
  * @param {number} seed
- * @returns {T}
- */
+ * @returns {T} */
 const pick = (pool, seed) => pool[lwSeed(seed, 0x70696b) % pool.length];
 
-/**
- * @param {string} spotKey
+/** @param {string} spotKey
  * @param {number} day
  * @param {number} inT
  * @param {number} perS
- * @returns {number}
- */
+ * @returns {number} */
 export function gateHalt(spotKey, day, inT, perS) {
   return gateWord(spotKey, day, inT, perS)?.halt ?? 0;
 }
 
-/**
- * Returns the round so livingTown.js can wave through a second party whose word falls in a round another party
- * already holds.
- * @param {string} spotKey
+// Returns the round so livingTown.js can wave through a second party whose word falls in a
+// round another party already holds.
+/** @param {string} spotKey
  * @param {number} day
  * @param {number} inT
  * @param {number} perS
- * @returns {{ halt: number, round: number } | null}
- */
+ * @returns {{ halt: number, round: number } | null} */
 export function gateWord(spotKey, day, inT, perS) {
   if (!(perS > 0) || draw(textSeed(spotKey), day, Math.round(inT * 60), 0x67617465) >= GATE_SHARE) return null;
   const len = (STIR_GATHER_S + STIR_AFTER_S) * perS + GATE_LINES * lineMinutes(perS);
@@ -106,15 +94,13 @@ export function gateWord(spotKey, day, inT, perS) {
   return { halt: start - inT + len, round: spotRound(spotKey, start, ROUND_S * perS).round };
 }
 
-/**
- * @param {string} spotKey
+/** @param {string} spotKey
  * @param {readonly SpotStay[]} given
  * @param {number} day
  * @param {number} mapId
  * @param {number} lineMin
  * @param {number} perS
- * @returns {Incident[]}
- */
+ * @returns {Incident[]} */
 export function spotIncidents(spotKey, given, day, mapId, lineMin, perS) {
   if (!(lineMin > 0) || !(perS > 0) || given.length < 2) return [];
   const spot = textSeed(spotKey);
@@ -220,19 +206,15 @@ export function spotIncidents(spotKey, given, day, mapId, lineMin, perS) {
   return out.sort((p, q) => p.t0 - q.t0 || p.seed - q.seed);
 }
 
-/**
- * @param {Incident} inc
- * @param {Set<string>} ids
- */
+/** @param {Incident} inc
+ * @param {Set<string>} ids */
 export const stirHas = (inc, ids) => inc.members.some((m) => ids.has(m.id)) || (!!inc.guard && ids.has(inc.guard.id));
 
-/**
- * @param {Incident} inc
+/** @param {Incident} inc
  * @param {number} t
  * @param {number} lineMin
  * @param {{ town?: string, region?: string, places?: readonly string[] | null, home?: string | null }} [ctx]
- * @returns {{ who: StirWho, text: string, loud: boolean, index: number } | null}
- */
+ * @returns {{ who: StirWho, text: string, loud: boolean, index: number } | null} */
 export function stirLine(inc, t, lineMin, ctx = {}) {
   if (!(lineMin > 0) || t < inc.from) return null;
   const index = Math.floor((t - inc.from) / lineMin);
@@ -246,21 +228,17 @@ export function stirLine(inc, t, lineMin, ctx = {}) {
   return { who, text, loud: line.loud, index };
 }
 
-/**
- * @param {Incident} inc
- * @param {number} t
- */
+/** @param {Incident} inc
+ * @param {number} t */
 export const stirLoud = (inc, t) => t >= inc.loudFrom && t < inc.end;
 
-/**
- * @param {StirWho} who
+/** @param {StirWho} who
  * @param {{ kind: string, duty?: boolean, pair?: number | null, from?: any } | null} e
  * @param {number} t
  * @param {number} perS
  * @param {{ town?: string, weather?: string | null, places?: readonly string[] | null }} [ctx]
  * @param {(e: any) => boolean} [fromTavern]
- * @returns {{ text: string, kind: 'shout'|'sing' } | null}
- */
+ * @returns {{ text: string, kind: 'shout'|'sing' } | null} */
 export function smallVoice(who, e, t, perS, ctx = {}, fromTavern = () => false) {
   if (!e || !(perS > 0)) return null;
   const up = VOICE_S * perS;

@@ -31,16 +31,14 @@ export const deathCameraTarget = (capsuleHeight = CAPSULE_HEIGHT) =>
   capsuleHeight - capsuleHeight * 1.25;
 
 export class PlayerDeathSequence {
-  /**
-   * @param {object} [deps]
+  /** @param {object} [deps]
    * @param {number} [deps.eyeHeight]
    * @param {number} [deps.capsuleHeight]
    * @param {function(number):void} [deps.playSound]
    * @param {function():void} [deps.onReset]
    * @param {number} [deps.race]
    * @param {string} [deps.gender]
-   * @param {function():boolean} [deps.voices]
-   */
+   * @param {function():boolean} [deps.voices] */
   constructor({ eyeHeight = EYE_HEIGHT, capsuleHeight = CAPSULE_HEIGHT, playSound = null, onReset = null,
     race = null, gender = null, voices = combatVoicesEnabled } = {}) {
     this.startCameraHeight = eyeHeight;

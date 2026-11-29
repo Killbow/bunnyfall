@@ -63,12 +63,10 @@ const inBound = (b) => b[0] >= -EG_ASCENT_BOUND.x && b[3] <= EG_ASCENT_BOUND.x &
 const shift = (b, dx, dy, dz) => [b[0] + dx, b[1] + dy, b[2] + dz, b[3] + dx, b[4] + dy, b[5] + dz];
 const floorVol = (x0, z0, x1, z1, yLo, yHi, hang) => [Math.min(x0, x1), yLo - hang, Math.min(z0, z1), Math.max(x0, x1), yHi + EG_ASCENT_HEAD_CM, Math.max(z0, z1)];
 
-/**
- * @param {any} P
+/** @param {any} P
  * @param {any} n
  * @param {any[]} steps
- * @param {number} i0
- */
+ * @param {number} i0 */
 function partsVols(P, n, steps, i0) {
   const out = [];
   for (const d of P.discs.slice(n.discs)) out.push({ b: floorVol(d.x - d.r, d.z - d.r, d.x + d.r, d.z + d.r, d.y, d.y, EG_ASCENT_HANG_CM.disc), y: d.y });
@@ -273,10 +271,8 @@ export function egAscentLay(H) {
 export const EG_ASCENT_PORCH_CM = Object.freeze({ w: 800, d: 1200 });
 const doorShape = () => ({ door: 1, vols: [], len: 1600, dy0: 0 });
 
-/**
- * @param {any} H
- * @param {() => void} fn
- */
+/** @param {any} H
+ * @param {() => void} fn */
 function measure(H, fn) {
   const snap = H.snap(), n = egPartsMark(H.P), i0 = H.S.save().n;
   H.set({ X: 0, y: 0, edge: 0, road: 0, xRoad: 0 }); H.S.floor(0);
@@ -348,15 +344,13 @@ export const EG_BROKEN_RUN = 5;
 export const EG_ASCENT_FEET = 8;
 export const EG_ASCENT_DRAWS = 6;
 export const EG_ASCENT_ROOM_CANDS = 16;
-/**
- * @param {any} H
+/** @param {any} H
  * @param {any} W
  * @param {any} port
  * @param {number} rooms
  * @param {number} toY
  * @param {any} need
- * @param {boolean} direct
- */
+ * @param {boolean} direct */
 function stretch(H, W, port, rooms, toY, need, direct) {
   const rp = H.rp;
   W.fails = {};
@@ -479,8 +473,7 @@ function turnToward(port, foot, rp) {
   return turnLeg(null, port, null, rp() < 0.8 ? opts[0] : opts[1]);
 }
 const _A = { g: new Float64Array(0), prev: new Int32Array(0), seen: new Uint32Array(0), shut: new Uint32Array(0), gen: 0, heap: /** @type {number[]} */ ([]), fill: new Int32Array(0) };
-/**
- * @param {any} W
+/** @param {any} W
  * @param {any[][]} placed
  * @param {string[]} kinds
  * @param {any} port
@@ -488,8 +481,7 @@ const _A = { g: new Float64Array(0), prev: new Int32Array(0), seen: new Uint32Ar
  * @param {(way: any[]) => number} check
  * @param {number[][]} shape
  * @param {number} [into]
- * @param {number} [popMax]
- */
+ * @param {number} [popMax] */
 function approach(W, placed, kinds, port, foot, check, shape, into = 2, popMax = EG_APPROACH.pops, split = Infinity) {
   W.unreached = 0;
   const no = (k) => { W.fails[`approach:${k}`] = (W.fails[`approach:${k}`] ?? 0) + 1; return null; };
@@ -613,10 +605,8 @@ function bridgeLeg(port, len) {
   const [dx, dz] = DIR[port.h], hw = 200, bx = port.x + dx * len, bz = port.z + dz * len;
   return { kind: 'bridge', len, start: port, end: { ...port, x: bx, z: bz }, vols: [floorVol(Math.min(port.x, bx) - (dz ? hw : 0), Math.min(port.z, bz) - (dx ? hw : 0), Math.max(port.x, bx) + (dz ? hw : 0), Math.max(port.z, bz) + (dx ? hw : 0), port.y, port.y, EG_ASCENT_HANG_CM.band)] };
 }
-/**
- * @param {any} H
- * @param {any} leg
- */
+/** @param {any} H
+ * @param {any} leg */
 function breakLeg(H, leg, fits = (/** @type {number[][]} */ _v) => true) {
   if (!(H.law >= EG_BROKEN_LAW) || leg.kind !== 'bridge' || leg.br || leg.len < EG_BROKEN_MIN_CM) return null;
   const hd = leg.start.h, band = EG_BROKEN_KINDS[H.bnd] ?? EG_BROKEN_KINDS[0], kinds = hd ? band.filter((q) => EG_BROKEN_TURNED.includes(q)) : band;
@@ -796,12 +786,10 @@ function finish(H, W) {
   W.rise = rise;
   return W;
 }
-/**
- * @param {number[][]} nodes
+/** @param {number[][]} nodes
  * @param {any[]} links
  * @param {number} a
- * @param {number} b
- */
+ * @param {number} b */
 export function egRouteMainOf(nodes, links, a, b) {
   const N = nodes.length, dist = Array(N).fill(Infinity), prev = Array(N).fill(-1), done = Array(N).fill(false);
   dist[a] = 0;

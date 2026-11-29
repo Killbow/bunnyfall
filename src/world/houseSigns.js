@@ -1,6 +1,6 @@
-// Departs from DFU, which places every misc model untied to any building. Here a shop sign belongs to the building
-// with the nearest door within `SIGN_REACH_M`, and a house sign is left out. Doors are used, not building boxes,
-// because a sign hangs into the street where a neighbor box can hold it.
+// Departs from DFU, which places every misc model untied to any building. Here a shop sign belongs
+// to the building with the nearest door within SIGN_REACH_M, and a house sign is left out. Doors
+// are used, not building boxes, because a sign hangs into the street where a neighbor box holds it.
 
 import { BUILDING_TYPES, isResidence } from './buildingNames.js';
 import { DOOR_TYPE } from './meshReader.js';
@@ -18,19 +18,15 @@ export const isShopSignModel = (modelIdNum) => modelIdNum >= SHOP_SIGN_FIRST_MOD
 /** @param {number} buildingType */
 export const isHouseType = (buildingType) => buildingType === BUILDING_TYPES.HouseForSale || isResidence(buildingType);
 
-/**
- * @typedef {{ x: number, y: number, z: number }} Vec3
+/** @typedef {{ x: number, y: number, z: number }} Vec3
  * @typedef {{ type: number, vert0: Vec3, vert2: Vec3 }} ModelDoor
  * @typedef {{ modelIdNum: number, matrix: ArrayLike<number>, recordIndex?: number }} PlacedModel
- * @typedef {{ dfBlock: { rmbBlock: { fldHeader: { buildingDataList: Array<{ buildingType: number }> } } }, layout: { models: PlacedModel[] } }} LaidOutBlock
- */
+ * @typedef {{ dfBlock: { rmbBlock: { fldHeader: { buildingDataList: Array<{ buildingType: number }> } } }, layout: { models: PlacedModel[] } }} LaidOutBlock */
 
-/**
- * @param {PlacedModel} sign
+/** @param {PlacedModel} sign
  * @param {LaidOutBlock} block
  * @param {(modelIdNum: number) => ModelDoor[] | null | undefined} doorsOf
- * @returns {number}
- */
+ * @returns {number} */
 export function signedBuildingOf(sign, block, doorsOf) {
   const signX = sign.matrix[12];
   const signZ = sign.matrix[14];
@@ -55,14 +51,12 @@ export function signedBuildingOf(sign, block, doorsOf) {
   return nearestRecord;
 }
 
-/**
- * Relies on `layoutRmbBlock` order, buildings before signs, so building models are loaded by the time a sign is
- * asked.
- * @param {PlacedModel} placed
+// Relies on layoutRmbBlock order, buildings before signs, so building models are loaded by the
+// time a sign is asked.
+/** @param {PlacedModel} placed
  * @param {LaidOutBlock} block
  * @param {(modelIdNum: number) => ModelDoor[] | null | undefined} doorsOf
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function isHouseSign(placed, block, doorsOf) {
   if (placed.recordIndex != null) return false;
   if (!isShopSignModel(placed.modelIdNum)) return false;

@@ -11,15 +11,12 @@ export const WARDEN_SHOW_REACH = 200;
 export const WARDEN_APPROACH_FROM = 18;
 export const WARDEN_CELL_SEARCH = 6;
 
-/**
- * Returns undefined where nothing is built, so the caller asks again next frame, and null on built ground that no
- * watch keeps.
- * @param {Iterable<any>} built
+// Undefined where nothing is built, so the caller asks again next frame; null on built ground.
+/** @param {Iterable<any>} built
  * @param {(px: number, py: number) => number[]} translate
  * @param {number} size
  * @param {number} x
- * @param {number} z
- */
+ * @param {number} z */
 export function wardenTownIn(built, translate, size, x, z) {
   let ground = false;
   for (const p of built) {
@@ -158,8 +155,7 @@ export function createWagonWarden({
       pending.push({ at: y.at, from: [y.from[0], y.from[1]], to: [y.to[0], y.to[1]] });
       return true;
     },
-    // Call this before the pool stores the word: a throw is new only while `hcc.kept` holds no entry with this `k`
-    // and `y`.
+    // Call before the pool stores the word: a throw is new only while `hcc.kept` lacks `k` and `y`.
     keptWord(/** @type {string} */ room, /** @type {any} */ e) {
       if (!e || typeof e.k !== 'string' || !Number.isFinite(e.y) || !Array.isArray(e.r?.ly) || !Array.isArray(e.r?.w)) return false;
       for (const x of hcc.kept?.values?.() ?? []) if (x.k === e.k && x.y === e.y) return false;

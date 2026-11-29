@@ -27,12 +27,10 @@ const FLOOR_SURFACE_CLEARANCE = 0.05;
 
 export const OCEAN_THRESHOLD = f32(SCALED_OCEAN_ELEVATION / MAX_TERRAIN_HEIGHT);
 
-/**
- * @param {object} mapData
+/** @param {object} mapData
  * @param {object} tile
  * @param {object} bake
- * @returns {?{holes: Uint8Array, any: boolean}}
- */
+ * @returns {?{holes: Uint8Array, any: boolean}} */
 export function computeHoleMask(mapData, tile, bake) {
   if (!mapData.samples) return null;
   const num = HOLES_RESOLUTION;
@@ -77,16 +75,14 @@ export function createVertexColor(depth, climateBand, distanceToCoast, textureSt
   return [Math.sqrt(depthBand01(depth)), climateBand, clamp01(distanceToCoast / 360), clamp01(textureStrength)];
 }
 
-/**
- * @param {object} ctx
+/** @param {object} ctx
  * @param {object} ctx.mapData
  * @param {object} ctx.tile
  * @param {Uint8Array} ctx.holes
  * @param {number} ctx.oceanLocalY
  * @param {number} ctx.terrainHeight
  * @param {?number} ctx.waterDepth
- * @param {(lx: number, lz: number) => ?number} [ctx.nearbyLocalY]
- */
+ * @param {(lx: number, lz: number) => ?number} [ctx.nearbyLocalY] */
 export function buildFloorMesh(ctx) {
   const { mapData, tile, holes, oceanLocalY, terrainHeight, waterDepth } = ctx;
   const nearbyLocalY = ctx.nearbyLocalY ?? (() => null);
