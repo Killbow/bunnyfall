@@ -4,6 +4,7 @@ import { CifRciFile } from '../formats/cifRciFile.js';
 import { frameToColor32 } from './fpsWeapon.js';
 import { weaponOffsetHeight } from '../ui/hudLarge.js';
 import { validCastRate } from '../magic/castSpeed.js';
+import { spriteFilterScale } from '../render/worldTextureFilter.js';
 
 // The hands lay out against a 300-wide surface, not 320, so they sit further in from the edges than a weapon.
 export const NATIVE_SPELL_W = 300;
@@ -61,7 +62,7 @@ export async function loadSpellCastArt(getBytes, palette, renderer, element) {
     records.push({
       width: size.width,
       height: size.height,
-      tex: renderer.uploadTexture('img', `fpsc:${fileName}:${r}`, c32, { clamp: true }),
+      tex: renderer.uploadTexture('img', `fpsc:${fileName}:${r}`, c32, { clamp: true, world: true }),
     });
   }
   return { element, records };
@@ -138,10 +139,12 @@ export class SpellCastAnim {
 
 export const fpsSpellCasting = new SpellCastAnim();
 
-// DFU's 1.01 non-point filter scale is left out because every image texture binds NEAREST.
+// The hands take the world texture filter, and off Point DFU draws them 1% larger so the filtered edge texels stay off
+// screen.
 export function spellHandRects(canvas, rec, { frameIndex, element, offsetHeight = 0 }) {
-  const handScaleX = canvas.width / NATIVE_SPELL_W;
-  const handScaleY = canvas.height / NATIVE_SPELL_H;
+  const filtered = spriteFilterScale();
+  const handScaleX = (canvas.width / NATIVE_SPELL_W) * filtered;
+  const handScaleY = (canvas.height / NATIVE_SPELL_H) * filtered;
   const offsetWidth = (frameIndex === 0 || frameIndex === 5
     || (element === ELEMENT_TYPES.Fire && frameIndex === 4)) ? SMALL_FRAME_ADJUST : 0;
   const w = rec.width * handScaleX;

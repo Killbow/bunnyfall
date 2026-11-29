@@ -33,7 +33,7 @@ invariants:
   - "Each band (0 Broken Galleries, 1 Soul Cairn, 2 Shade Perilous, 3 Havoc Wellhead) has one `EG_ATMOS` row in `src/world/eliteGates/egAtmos.js` (fog, trilight, key, grade, lamp, motes, sky), read via `egAtmosOf(band)`, clamped to 0-3."
   - "Band grades set `adaptMax` to 1.15, 1.45, 2.0, and 1.6, applied through `renderer.setSceneGrade` (`egHallGrade` in `src/world/eliteGates/egHall.js`)."
   - "`EG_HALL_FOG` is now just `egAtmosOf(0).fog`; per-band fog comes from `egHallFog` and `egHallLighting(c)`."
-  - "SD-LOOK pixel law still holds: NEAREST texels, dark void, unlit structure, and light only where it means something."
+  - "SD-LOOK pixel law still holds: NEAREST texels under the default Point world texture filter, dark void, unlit structure, and light only where it means something."
 traps:
   - "`EL_DUNGEON_AMBIENT_SCALE` is 0.35 (`src/render/enhancedLighting.js`), not 1/3."
   - "Telegraphs, edge lines, and white hazards keep their fog floor under every band's fog. Never tint them from `EG_ATMOS`."

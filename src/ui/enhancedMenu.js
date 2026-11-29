@@ -2229,7 +2229,7 @@ function categoryCard({ pool = portPool(), pause = false } = {}) {
 const PRESET_WORDS = {
   name: () => t('menu.settings.preset.name', 'Quality preset'),
   note: () => t('menu.settings.preset.note', 'View distance, grass, clouds, ground sharpness, water, windows, and steady shadows.'),
-  effect: () => t('menu.settings.preset.effect', 'Steady shadows and windows change right away. Other settings apply the next time the world loads.'),
+  effect: () => t('menu.settings.preset.effect', 'Steady shadows, windows, and ground sharpness change right away. Other settings apply the next time the world loads.'),
   custom: () => t('menu.settings.preset.custom', 'Custom'),
 };
 const PRESET_LABELS = {

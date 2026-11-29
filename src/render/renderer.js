@@ -1,6 +1,7 @@
 // @ts-check
 // WebGL2 renderer for world geometry. Textures arrive bottom-up, GL's texel order, and upload with flipY off.
-// UVs may leave 0..1 (REPEAT), indexed color samples NEAREST, and alpha-0 texels are cutouts the shaders discard.
+// UVs may leave 0..1 (REPEAT), indexed color samples NEAREST under the default Point texture filter, and alpha-0
+// texels are cutouts the shaders discard.
 
 import { CLOUD_SHADOW_GLSL, cloudFarOf } from './cloudShadow.js';
 import { BAYER_GLSL, DISSOLVE_GLSL } from './orderedDither.js';
@@ -628,6 +629,8 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
+import { filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
   const cap = Math.max(1, driverMax || 1);
@@ -2314,6 +2317,16 @@ export class Renderer {
 
   endUiRun() { this._close2D(); }
 
+  // A cached world texture brought to a changed texture filter or quality level when a host asks for it again.
+  _worldHit(tex, unit = this.gl.TEXTURE0) {
+    if (!needsRefilter(this.gl, tex)) return tex;
+    this._activeTexture(unit);
+    refilterWorldTexture(this.gl, tex);
+    this._forgetTextureShadows();
+    this._activeTexture(this.gl.TEXTURE0);
+    return tex;
+  }
+
   // Every seam where something else may touch GL calls this; a stale texture shadow draws the wrong texture.
   _forgetTextureShadows() {
     this._tex1Bound = null;
@@ -2490,7 +2503,7 @@ export class Renderer {
     return tex;
   }
 
-  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f } = {}) {
+  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f, effect = false } = {}) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2500,9 +2513,13 @@ export class Renderer {
       gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.rgba);
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length - 1);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER,
-      mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST);
+    // Body parts, held items and the horse take the world texture filter, so they match the world they stand in, and
+    // keep their own Point look; drawCharacter refreshes them after a change. A spell effect stays nearest.
+    const point = { min: mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST, mag: gl.NEAREST };
+    if (effect) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, point.mag);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, point.min);
+    } else filterWorldTexture(gl, tex, { mips: mips.length > 1, point });
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -2690,6 +2707,7 @@ export class Renderer {
         gl.uniform1f(c.useTex, r.tex ? 1 : 0);
         gl.uniform1f(c.alphaCut, r.alphaCut || 0);
         gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+        freshWorldTexture(gl, r.tex);
         this._tex0Bound = null;
         gl.drawArrays(gl.TRIANGLES, r.first, r.count);
         this.stats.texBinds++; this.stats.draws++;
@@ -2772,6 +2790,7 @@ export class Renderer {
       gl.uniform1f(u.useTex, r.tex ? 1 : 0);
       gl.uniform1f(u.alphaCut, r.alphaCut || 0);
       gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+      freshWorldTexture(gl, r.tex);
       this._tex0Bound = null;
       if (charge) { gl.drawArrays(gl.TRIANGLES, r.first, r.count); this.stats.draws++; }
       else { gl.drawArraysInstanced(gl.TRIANGLES, r.first, r.count, n); this.stats.draws++; }
@@ -3845,7 +3864,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     if (color32?.pending) { if (!this.textures.has(key)) color32.pending(); return this.textures.get(key) ?? null; }
     if (this.textures.has(key)) {
       // A stand-in's placeholder never owns the key; a real picture asked for later replaces it.
-      if (!this._placeholders?.has(key) || opts.placeholder) return this.textures.get(key);
+      if (!this._placeholders?.has(key) || opts.placeholder) return this._worldHit(this.textures.get(key));
       this._placeholders.delete(key);
       const old = this.textures.get(key);
       this.textures.delete(key);
@@ -3864,12 +3883,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const own = opts.sampler && !opts.smooth ? samplerParams(gl, opts.sampler, !opts.smooth && (opts.mips ?? (typeof archive === 'number'))) : null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
-    // World archives get a mip chain sampled nearest-mip, as in DFU's TextureReader and MaterialReader; UI art
-    // keeps a single NEAREST level.
+    // World archives get a mip chain, as in DFU's TextureReader; UI art keeps a single NEAREST level. World art (the
+    // mip-mapped archives, and the sprites that ask with `world`) takes the world texture filter, as DFU's
+    // MaterialReader does.
     const mips = !opts.smooth && (opts.mips ?? (typeof archive === 'number'));
     if (mips) gl.generateMipmap?.(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
+    if (!own && !opts.smooth && (mips || opts.world)) filterWorldTexture(gl, tex, { mips });
+    else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
+    }
     if (opts.replacement) { if (tex) this._replacements.add(tex); }
     else if (mips && !this._retroMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
     this.textures.set(key, tex);
@@ -4048,6 +4071,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
 
   beginFrame(proj, view, lightDir, opts = null) {
     this._close2D();
+    refreshWorldSamplingOnChange(this, groundSharpnessTier());   // a changed texture filter, quality level or ground sharpness reaches every cached texture now
     const s = this.stats;
     s.draws = 0; s.programBinds = 0; s.vaoBinds = 0; s.texBinds = 0; s.bbCulled = 0; s.shadowDraws = 0;
     // Per-frame state: hosts set it after beginFrame, so a frame that sets none inherits none.
@@ -4723,7 +4747,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
 
   uploadGlassMask(archive, record, color32, opts = {}) {
     const key = `${archive}_${record}`;
-    if (this.glassMasks.has(key)) { this._uploadSink?.(true, key); return this.glassMasks.get(key); }
+    if (this.glassMasks.has(key)) { this._uploadSink?.(true, key); return this._worldHit(this.glassMasks.get(key), this.gl.TEXTURE1); }
     if (this.emissionTextures.has(key)) return null;
     const tex = this.uploadEmissionTexture(archive, record, color32, { replacement: !!opts.replacement });
     this.emissionTextures.delete(key);
@@ -5043,7 +5067,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._uploadSink?.(true, key);
     if (opts.white) this.emissionWhite.add(key);
     if (opts.window) (this.windowMasks ??= new Set()).add(key);
-    if (this.emissionTextures.has(key)) return this.emissionTextures.get(key);
+    if (this.emissionTextures.has(key)) return this._worldHit(this.emissionTextures.get(key), this.gl.TEXTURE1);
     const gl = this.gl;
     const tex = gl.createTexture();
     this._activeTexture(gl.TEXTURE1);
@@ -5057,10 +5081,13 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const own = opts.sampler ? samplerParams(gl, opts.sampler, true) : null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : gl.REPEAT);
-    // Same mip chain and point sampling as the albedo, as in DFU, so both samples come from one mip level.
+    // Same mip chain and filter as the albedo, as in DFU, so both samples come from one mip level and blend alike.
     gl.generateMipmap?.(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : (gl.NEAREST_MIPMAP_NEAREST ?? gl.NEAREST));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : gl.NEAREST);
+    if (!own) filterWorldTexture(gl, tex, { mips: true });
+    else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own.min);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own.mag);
+    }
     if (opts.replacement) { if (tex) this._replacements.add(tex); }
     else if (!this._retroMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
     this._activeTexture(gl.TEXTURE0);
@@ -5486,9 +5513,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if ((i + 1) % TILE_LAYERS_A_STEP === 0 && i + 1 < layers.length) { yield; gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); }
     }
     if (this.tileArrays.has(archive)) { gl.deleteTexture(tex); return this.tileArrays.get(archive); }
-    // Minification uses mipmaps against distant grain; magnification stays NEAREST so near texels stay square.
+    // Minification uses mipmaps against distant grain; magnification is the world filter's, NEAREST under Point so
+    // near texels stay square.
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     this._setGroundSampler(groundSharpnessTier());
     // Clamp, as DFU's terrain texture array wraps (TextureReader).
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -5538,12 +5565,14 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const ext = this._anisoExtension();
     const s = groundSamplerFor(tier, this._anisoMax);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));   // DFU's terrain array takes MainFilterMode
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
     this.groundTier = tier;
     return s;
   }
 
-  // Both exterior hosts call this at every world load, because cached arrays would otherwise keep the old tier.
+  // Both exterior hosts call this at every world load, and the frame's sampling check on a change, because cached
+  // arrays would otherwise keep the old tier.
   applyGroundSharpness(tier = groundSharpnessTier()) {
     const gl = this.gl;
     let s = null;

@@ -32,7 +32,7 @@ invariants:
   - "Every signal must remain readable by shape, position, and motion alone, verified in grayscale via `abyss.html?grey` (`src/tools/abyssLab.js`)."
   - "Flash and throb frequencies never exceed `TELEGRAPH_THROB_MAX_HZ` (`3` Hz in `src/render/gateTelegraph.js`)."
   - "Clockwork hands advance via `sdTick(t)` in whole steps at each anchored second, eased over `SD_TICK_EASE_S` (`0.25` s, matching `TURNING_STEP_S`) without moving backward."
-  - "Textures sample with nearest-neighbor filtering and `TEXTURE_MAX_LEVEL = 0` (no mipmaps) even outside Retro Mode."
+  - "Textures sample with nearest-neighbor filtering under the default Point world texture filter, and `TEXTURE_MAX_LEVEL = 0` (no mipmaps) even outside Retro Mode."
 traps:
   - "`src/world/sdLook.js` mirrors light constants from their owning modules (`SD_LAMP_COLOR`, `SD_FX_COLOR`, `SD_GLOW_COLORS`, and `SD_BEAM_CORE`); always edit the owning module because tests assert equality."
   - "`SD_HOUR_GRADE` applies only on the Shattered Hour lane renderer via `setSceneGrade`, while the Hollow retains default `AIR_ADAPT_KEY` (`0.18`) and `AIR_ADAPT_MAX` (`1.8`)."

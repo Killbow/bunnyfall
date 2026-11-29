@@ -292,6 +292,12 @@ export const LIVE = Object.freeze({
   'Video/UseMipMapsInRetroMode': 'src/systems/retroMode.js',
   'Video/RetroModeAspectCorrection': 'src/systems/retroMode.js',
   'Video/PalettizationLUTShift': 'src/systems/retroMode.js',
+  // The texture filters (DFU's MaterialReader, DaggerfallVideo and HUDCompass) and the quality level's anisotropy off
+  // Point, read when a texture is uploaded and when a scene asks for a cached one again.
+  'Video/MainFilterMode': 'src/render/worldTextureFilter.js',
+  'Video/QualityLevel': 'src/render/worldTextureFilter.js',
+  'GUI/VideoFilterMode': 'src/ui/videoPlayer.js',
+  'GUI/GUIFilterMode': 'src/ui/hud.js',
   // FPS-CAP1 (Mac: "Add FPS limiter to settings"): the Frame Rate Cap, stored-tier since the settings screen shipped.
   // StartGameBehaviour's two lines (:244-250), read by the four hosts' frame gate and the FPS counter every frame.
   'Video/TargetFrameRate': 'src/systems/frameCap.js',
@@ -380,6 +386,8 @@ export function tierOf(key) {
 export const PORT_DEFAULTS = Object.freeze({
   Enhancements: Object.freeze({ PlayerTorchFromItems: 'True' }),
   Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True' }),
+  // Videos have always drawn Point here; DFU ships Bilinear (1).
+  GUI: Object.freeze({ VideoFilterMode: '0' }),
 });
 
 /** The default in effect: the port's, else the vendored ini's. Every

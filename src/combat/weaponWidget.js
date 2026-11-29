@@ -27,6 +27,7 @@ import { widgetMetalName } from './weaponWidgetAssets.js';
 import { getItemHands } from '../characters/equip.js';
 import { ITEM_HANDS } from '../characters/equipTable.js';
 import { mirrorRect } from './twoHands/handsLaw.js';
+import { spriteFilterScale } from '../render/worldTextureFilter.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const inverseLerp = (a, b, v) => (a === b ? 0 : clamp((v - a) / (b - a), 0, 1));
@@ -141,7 +142,7 @@ export function createWeaponWidget({
         cache.set(name, null);
         customWeaponImage(name).then((img) => {
           if (!img) { misses.add(name); return; }
-          const tex = ctx.renderer.uploadTexture('img', `ww:${name}`, img);
+          const tex = ctx.renderer.uploadTexture('img', `ww:${name}`, img, { world: true });
           // Only a `w_` texture is double size, so the hit records which name answered.
           cache.set(name, { tex, width: img.width, height: img.height, doubled: name.startsWith('w_') });
         }).catch((e) => { misses.add(name); console.warn('[weapon widget] texture load failed', name, e); });
@@ -173,9 +174,9 @@ export function createWeaponWidget({
         else if (w.weaponState === S.Idle) { width *= 2; height *= 2; }
       }
     }
-    w.weaponScaleX = w.screenRect.width / NATIVE_W;
-    w.weaponScaleY = w.screenRect.height / NATIVE_H;
-    // The mod's 1.01 filter fudge is absent on purpose: these textures bind NEAREST, so nothing shrinks.
+    // Off Point the weapon is drawn 1% larger, as the mod and DFU's FPSWeapon do, so its filtered edge texels stay off screen.
+    w.weaponScaleX = (w.screenRect.width / NATIVE_W) * spriteFilterScale();
+    w.weaponScaleY = (w.screenRect.height / NATIVE_H) * spriteFilterScale();
     switch (anim.Alignment) {
       case ALIGN.Left: alignLeft(anim, width, height); break;
       case ALIGN.Center: alignCenter(anim, width, height); break;

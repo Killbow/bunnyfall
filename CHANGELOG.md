@@ -3,6 +3,13 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-29
+
+- Changed: The World Texture Filter now also smooths the plants, rocks, and fish on the sea floor, Morrowind bodies, held items, and horses, and the meadow grass. Point, the default, keeps them as they were. Spell effects do not change.
+- Changed: The World Texture Filter, Detail Level, Ground sharpness, and the Quality preset now change textures at once while you play, instead of when the world next loads.
+- Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.
+- Fixed: The Video Texture Filter now changes videos, the Menu Texture Filter the compass of the Classic interface, and Detail Level how sharp far textures look under Bilinear and Trilinear. These settings and the World Texture Filter now show with the other settings instead of under "Saved for later".
+
 ## 2026-11-28
 
 - Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
