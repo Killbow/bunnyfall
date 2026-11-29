@@ -4,6 +4,15 @@
 // under Bilinear and Trilinear. DFU dilates its weapon sprites "into a transparent coloured border to remove dark edges
 // when filtered" (FPSWeapon.cs, ImageProcessing.DilateColors); world art here does the same before it goes up.
 
+/** True when the picture has both transparent and opaque texels. @param {Uint8Array | Uint8ClampedArray} rgba
+ *  @param {number} width @param {number} height */
+export function isCutout(rgba, width, height) {
+  const count = width * height;
+  let transparent = 0;
+  for (let i = 0; i < count; i++) if (rgba[i * 4 + 3] === 0) transparent++;
+  return transparent > 0 && transparent < count;
+}
+
 /**
  * A copy of `rgba` (width x height texels, four bytes each) whose transparent texels carry the colour of the nearest
  * opaque texel, alpha kept at 0; or `rgba` itself when no texel is transparent or none is opaque. The caller's bytes

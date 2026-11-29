@@ -629,8 +629,8 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { POINT, filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
-import { bleedTransparentTexels } from './alphaBleed.js';
+import { filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { refreshCutoutEdges, worldUploadBytes } from './cutoutEdges.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
@@ -2327,6 +2327,14 @@ export class Renderer {
   endUiRun() { this._close2D(); }
 
   // A cached world texture brought to a changed texture filter or quality level when a host asks for it again.
+  // Every cached cut-out brought to a changed world filter: bled off Point, as it went up under Point (render/cutoutEdges.js).
+  refreshCutoutEdges() {
+    this._activeTexture(this.gl.TEXTURE0);
+    const done = refreshCutoutEdges(this.gl, this.textures.values());
+    if (done.cleaned) { this._tex0Bound = null; this._forgetTextureShadows(); }
+    return done;
+  }
+
   _worldHit(tex, unit = this.gl.TEXTURE0) {
     if (!needsRefilter(this.gl, tex)) return tex;
     this._activeTexture(unit);
@@ -3918,8 +3926,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(
       gl.TEXTURE_2D, 0, gl.RGBA, color32.width, color32.height, 0,
-      // Off Point, world art goes up with its cut-out edges bled (render/alphaBleed.js), and its mips are built from that.
-      gl.RGBA, gl.UNSIGNED_BYTE, world && worldFilterMode() !== POINT ? bleedTransparentTexels(bytes, color32.width, color32.height) : bytes
+      // Off Point, world art goes up with its cut-out edges bled, and its mips are built from that (render/cutoutEdges.js).
+      gl.RGBA, gl.UNSIGNED_BYTE, world ? worldUploadBytes(tex, bytes, color32.width, color32.height, mips) : bytes
     );
     const { wrap, filter } = textureParams(gl, opts);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
