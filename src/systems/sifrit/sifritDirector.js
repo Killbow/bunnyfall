@@ -61,6 +61,7 @@ export function createSifritDirector(deps) {
       const me = deps.feet();
       if (!boss || !me) { if (live.length || nextAt != null) clear(); return; }
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
+      boss.entity.sifritStill = true;   // in her court she holds her ground: the script is the fight
       const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
       if (nextAt == null) nextAt = t + 2;
       if (t >= nextAt) {

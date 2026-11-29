@@ -5,7 +5,7 @@
 import { ARENA_CENTRE, ARENA_R } from './sifritArenaLaw.js';
 
 /** The share of a player's health a zone takes when it lands (the damage that counts, not a hit's own number). */
-export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.28, tendril: 0.5, donut: 0.55, line: 0.5, raid: 0.6, breeze: 0.45, twist: 0.4, spray: 0.45 });
+export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.15, tendril: 0.3, donut: 0.3, line: 0.3, raid: 0.35, breeze: 0.25, twist: 0.25, spray: 0.25 });
 const CARDINALS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 const rad = (/** @type {number} */ d) => (d * Math.PI) / 180;
 
@@ -41,13 +41,14 @@ export function inZone(z, x, zz) {
 const at = (/** @type {number} */ k, /** @type {number} */ r) => [ARENA_CENTRE[0] + CARDINALS[k][0] * r, ARENA_CENTRE[2] + CARDINALS[k][1] * r];
 const yawTo = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const pick = (/** @type {Scene} */ s, /** @type {any[]} */ list) => list[Math.floor(s.rng() * list.length) % list.length];
-const speed = (/** @type {Scene} */ s) => (s.hurt ? 0.85 : 1);
+// A mechanic's pace: slow enough to read the first time through, and quicker once she is hurt.
+const speed = (/** @type {Scene} */ s) => (s.hurt ? 1.1 : 1.4);
 
 /** Void: a raidwide of magic, whoever stands where. @param {Scene} s @returns {Mechanic} */
 export function mVoid(s) {
   const k = speed(s);
   return { dur: 3 * k, says: [{ at: 0, text: 'Sifrit gathers the void.' }], cues: [{ at: 0, kind: 'void', at2: s.boss }],
-    zones: [{ id: 'void', shape: 'arena', at: [ARENA_CENTRE[0], ARENA_CENTRE[2]], show: 0, land: 2.6 * k, dmg: ZONE_DAMAGE.raidwide, hidden: true, magic: true, fx: 'blast' }] };
+    zones: [{ id: 'void', shape: 'arena', at: [ARENA_CENTRE[0], ARENA_CENTRE[2]], show: 0, land: 2.6 * k, dmg: ZONE_DAMAGE.raidwide, magic: true, color: [0.5, 0.2, 0.9], fx: 'blast' }] };
 }
 
 /**
@@ -108,8 +109,8 @@ export function mBreeze(s) {
 /** Deadly Twist: no mark on the floor; a lash toward where you stood, fast. @param {Scene} s @returns {Mechanic} */
 export function mTwist(s) {
   const bossAt = [s.boss[0], s.boss[2]], yaw = yawTo(bossAt, s.me);
-  return { dur: 1.6, says: [{ at: 0, text: 'Deadly Twist!' }], cues: [{ at: 0, kind: 'twist', at2: bossAt, yaw }],
-    zones: [{ id: 'twist', shape: 'line', at: bossAt, yaw, len: 30, halfW: 1.4, show: 0.7, land: 0.7, dmg: ZONE_DAMAGE.twist, hidden: true, fx: 'tendrils', magic: true }] };
+  return { dur: 1.9, says: [{ at: 0, text: 'Deadly Twist!' }], cues: [{ at: 0, kind: 'twist', at2: bossAt, yaw }],
+    zones: [{ id: 'twist', shape: 'line', at: bossAt, yaw, len: 30, halfW: 1.4, show: 0.45, land: 0.95, dmg: ZONE_DAMAGE.twist, fx: 'tendrils', magic: true }] };
 }
 
 /** Demon Spray: a marked circle on several players, set where each stood when marked. @param {Scene} s @returns {Mechanic} */

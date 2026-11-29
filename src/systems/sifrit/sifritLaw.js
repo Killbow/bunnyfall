@@ -23,7 +23,7 @@ export const SIFRIT_PLAYER_PRIORITY = 60;
 // Her capsule is her drawn size's, not the 5.35 m picture's.
 export const sifritBodyScale = (/** @type {number} */ mobileType) => (mobileType === SIFRIT_ID ? SIFRIT_SIZE_PCT / 100 : 1);
 /** @param {any} entity @param {number} base */
-export const sifritSpeed = (entity, base) => (entity?.sifrit ? Math.round(base * SIFRIT_SPEED_X) : base);
+export const sifritSpeed = (entity, base) => (entity?.sifrit ? (entity.sifritStill ? 0 : Math.round(base * SIFRIT_SPEED_X)) : base);
 // Her picture is 214 px tall, 5.35 m drawn whole, so 34% matches a player's 1.8 m.
 export const SIFRIT_SIZE_PCT = 34;
 
