@@ -4,6 +4,7 @@ import { layoutInterior, INTERIOR_MARKER, PROP_MODEL_TYPE } from '../world/inter
 import { multiply, transformPoint, identity } from '../world/mat4.js';
 import { StaticBatchBuilder, keyResolver } from '../render/staticBatch.js';
 import { getPref } from '../ui/uiPrefs.js';
+import { doorFitter } from '../world/doorFrameFit.js';
 import { collectInteriorLights } from '../world/interiorLights.js';
 import { sealDoorsToNowhere, sealedDoorText } from '../world/doorsToNowhere.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
@@ -175,6 +176,7 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
   let staticBatch = null, staticBuilt = false;
   const closeGaps = getPref('closeInteriorGaps') === true;
   const staticBuilder = new StaticBatchBuilder({ pieces: true, fill: closeGaps });
+  const fittedDoors = doorFitter(closeGaps, renderer, interior.placements, cpuModels);
   const automapEntries = [];
   const amapModelCount = [0, 0];
   const amapBlockName = `${dfBlock.name ?? ''}:${recordIndex}`;
@@ -293,13 +295,13 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
   const hung = [];
   for (let doorIndex = 0; doorIndex < interior.actionDoors.length; doorIndex++) {
     const d = interior.actionDoors[doorIndex];
-    const gpu = await getGpuMesh(d.modelIdNum);
-    const cpu = cpuModels.get(d.modelIdNum);
+    const { gpu, cpu, matrix } = await fittedDoors.door(d.modelIdNum, d.matrix, getGpuMesh);
     if (!gpu || !cpu) {
       console.warn(`[interior] action-door model ${d.modelIdNum} is not in this ARCH3D - the door is skipped`);
       continue;
     }
-    dynamicDraws.push({ gpu, object: actions.addDoor(cpu, parent(d.matrix)) });
+    // The fitted mesh is drawn; the collider keeps Daggerfall Unity's model.
+    dynamicDraws.push({ gpu, object: actions.addDoor(cpu, parent(matrix)) });
     hung.push([doorIndex, cpu, dynamicDraws[dynamicDraws.length - 1]]);
   }
   sealDoorsToNowhere(actions);
@@ -609,6 +611,7 @@ export async function buildInteriorContext(deps, dfBlock, blockIndex, recordInde
       for (const b of billboardBatches) renderer.destroyBatch(b);
       for (const b of base?.outBatches() ?? []) renderer.destroyBatch(b);
       if (staticBatch) { renderer.destroyMesh(staticBatch); staticBatch = null; }
+      fittedDoors.destroy();
       for (const mesh of propMeshes.splice(0)) renderer.destroyMesh(mesh);
       // The per-race voxel rig meshes are minted per context, so each exit destroys them.
       for (const rg of _raceMeshes?.values?.() ?? []) renderer.destroyMesh(rg.mesh);
