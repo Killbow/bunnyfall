@@ -90,7 +90,7 @@ import { carriedPieces } from '../items/itemIds.js';   // AUDIT AUTO-HOLD: what 
 import { addItem, spendAmmoFor, isEnchanted } from '../items/inventory.js';   // PARTY-LOOT: a claim's piece out of the pack and back on its grant
 import { useQuickslot, swapQuickslot, offHandQuickslot, spellQuickslotPress, offHandOffersSwap, tickQuickslotHold } from '../items/quickslots.js';   // QS2/QS4: the diamond's performers   // QS6: the spell slot, the off hand's swap question, and the hold machine
 import { worldAabb, objectAabb } from '../player/activate.js';   // AUDIT 63 F37/F38: objectAabb is the LIVE box a ray or a collision meets
-import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // AUDIT TACT C5: a pickpocket's plaque names the mark; SENSE1: the asks for Info, the look round's cue
+import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // SENSE1: the asks for Info, the look round's cue
 import { SENSE_PREF, senseTier, senseFinds, senseSecrets, senseRound, senseMarks, senseFlat, inPlainSight, createSensePulse, senseCard, boxDistance } from '../world/dungeonSense.js';   // SENSE1 (the delve arc): the look round
 import { WAY_PREF, WAY_LINE_PREF, createWayOut, stepHitCuts } from '../player/wayOut.js';   // WAYOUT1 (the delve arc): the way out on the compass
 import { PartyPingDraw } from '../render/partyPingDraw.js';

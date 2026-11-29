@@ -93,3 +93,26 @@ test('missing audio or effects are skipped unless audio is strict', () => {
   assert.deepEqual(r.log[0], ['sound', true, 0, SOUND.FallDamage, [1, 2, 3], 1, { maxDistance: 16 }]);
   assert.notEqual(r.log[0][4], r.foe.ai.feet);
 });
+
+test('no effects host reads neither the body center nor the enemy type', () => {
+  const r = rig();
+  let typeReads = 0;
+  const type = r.foe.mobileType;
+  Object.defineProperty(r.foe, 'mobileType', { get: () => { typeReads += 1; return type; } });
+  applyFoeFallDamage(r.foe, { ...r, hitEffects: null, mark: true });
+  assert.deepEqual(r.log.map((e) => e[0]), ['sound', 'damage']);
+  assert.equal(typeReads, 0);
+});
+
+test('a landing of NaN does nothing and keeps the value', () => {
+  const r = rig({ landedFall: NaN });
+  assert.equal(applyFoeFallDamage(r.foe, r), false);
+  assert.deepEqual(r.log, []);
+  assert.ok(Number.isNaN(r.foe.ai.landedFall));
+});
+
+test('the speed divisor passes NaN through and reads a zero or null base speed as given', () => {
+  assert.ok(Number.isNaN(foeFrameSpeedDivisor({ stats: { speed: NaN } })));
+  assert.equal(foeFrameSpeedDivisor({ stats: { speed: 0 } }), 1);
+  assert.equal(foeFrameSpeedDivisor({ stats: { speed: null } }), 6);
+});

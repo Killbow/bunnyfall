@@ -46,8 +46,8 @@ import { foeGlint, tacticsNow, beginRoar } from '../ai/tactics.js';   // TELL2: 
 import { feudRevealWeak, feudWeakBlow } from '../revenants/feudLedger.js';   // RVN13: a peer's blow of its weakness; AUDIT FEUD: and mine on a puppet
 import { lastStandGlint, lastStandSize, pyreSpell, bandMembers, bandName, bandWord, BAND_SCATTER_S, BAND_SPACING, RALLY_KIN, ROUT, feudWire, feudFromWire, puppetBandName, puppetRevenantBlows, SIG } from '../revenants/revenantFeud.js';   // RVN4: phase two's rim and size; RVN5: the pyre's blast; RVN6: its band; RVN10: the rout's distance; FEUD WIRE: a puppet's blows and signature
 import { runTargetMachine, boutGate, isPlayerTarget, isLocalPlayerTarget, isPeerTarget, resetAllyTeamOnPlayerAttack, PLAYER_TARGET, PEER_CAST_TARGET, targetAimPoint, enemyArrowOrigin, enemyTransformPoint, arrowAimDirection, wireRecipient, bumpAtkCount, staticTeamOf } from './enemyTargets.js';   // AUDIT WATCH1: the wire's spellings, one home   // WORLD6b-ii: the local player told from a peer, the peer told from a foe   // MT-ii   // ROAD-H H1/H1b: the ONE arrow loose point and the crouch dip
-import { CAPSULE_HEIGHT } from '../player/motor.js';   // CH3: the shared fall formula
-import { SOUND, hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';   // CH3: the FallDamage clip; WORLD6b: a peer's blow rung at the owner
+import { CAPSULE_HEIGHT } from '../player/motor.js';
+import { SOUND, hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';   // WORLD6b: a peer's blow rung at the owner
 import { EnemyCaster, castEnemySpell, hasMagickaToCast, MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyCasting.js';   // X3: the shared decision + the ONE cast executor
 import { assignEnemySpells, SPELL_CAST_SOUND } from './enemySpells.js';   // X3
 import { revenantArtFrame } from '../revenants/revenantArts.js';   // RVN-ARTS: a revenant's art

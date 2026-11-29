@@ -60,3 +60,36 @@ test('held defaults to false and a falsy hold steps the axes', () => {
     assert.equal(a.calls[0].dt, 0.5);
   }
 });
+
+test('the axes update runs as a method of the axes', () => {
+  settle();
+  const a = axes();
+  let self = null;
+  a.update = function update() { self = this; return { forward: 0, strafe: 0 }; };
+  stepWalkAxes(a, {}, {}, 0.016);
+  assert.equal(self, a);
+});
+
+test('a truthy hold of any type reads the axes and leaves the latch', () => {
+  for (const held of [1, 'x', {}]) {
+    settle();
+    const a = axes(0.25, -0.5), player = { toggleAutorun: true };
+    const out = stepWalkAxes(a, player, { forwards: true }, 0.016, held);
+    assert.deepEqual(out, { forward: 0.25, strafe: -0.5 });
+    assert.equal(a.calls.length, 0);
+    assert.equal(player.toggleAutorun, true);
+  }
+});
+
+test('a held frame returns a fresh object the caller may change', () => {
+  settle();
+  const a = axes(0.25, -0.5);
+  const one = stepWalkAxes(a, {}, {}, 0.016, true);
+  const two = stepWalkAxes(a, {}, {}, 0.016, true);
+  assert.notEqual(one, two);
+  one.forward = 0;
+  one.strafe *= 0.5;
+  assert.equal(a.vertical, 0.25);
+  assert.equal(a.horizontal, -0.5);
+  assert.deepEqual(two, { forward: 0.25, strafe: -0.5 });
+});

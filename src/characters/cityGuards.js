@@ -54,7 +54,7 @@ import { tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';   // CG2
 import { entityIsParalyzed, applyEnemyMotorEffectFlags, concealmentFlags } from '../magic/effects.js';   // AUDIT 24 (wave 32): the watch is paralysable too   // A5: the enemy Levitate arm, the foe-target concealment closure + EntityConcealmentBehaviour's visual
 import { hasMagickaToCast } from './enemyCasting.js';   // AUDIT 24 (wave 35) / D9: GetDestination's magic term
 import { setEnemyAlert } from './encounters.js';   // AUDIT 24 (wave 36): EnemySenses:531-535 / EnemyDeath:131-136
-import { CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';   // AUDIT 24 (wave 36): ApplyFallDamage, for the watch too   // ROAD-B: PlayerController.radius, for the indoor arm's door clearance
+import { CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';   // ROAD-B: PlayerController.radius, for the indoor arm's door clearance
 import { findLowestOuterInteriorDoor } from '../player/enterExit.js';   // ROAD-B: DaggerfallInterior.FindLowestOuterInteriorDoor
 import { coverDistance } from '../ai/cover.js';   // TACT1: a witness does not see through a tree
 import { blowConnects, blowScaled } from '../ai/foeBlows.js';   // TACT4

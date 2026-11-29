@@ -116,3 +116,35 @@ test('a peaceful body with no door within reach behind it keeps the hit', () => 
   assert.equal(out.key, 'mobileFoe:0');
   assert.equal(reads.n, 1);
 });
+
+test('a companion in front yields to a ground pick that answers the press', () => {
+  const { t, reads } = doorWatch(-3);
+  const friend = { ...foeAt(-1, false), companion: {} };
+  const { out } = run({ targets: [t], foes: [friend] });
+  assert.equal(out.key, 'door');
+  assert.equal(reads.n, 0);
+});
+
+test('a tie goes to the ground pick over the peer, and to the peer over the body', () => {
+  const ground = run({ targets: [box('shelf', -2)], foes: [] }).out;
+  const atGround = { peerHoverPick: () => ({ key: 'peer:1', distance: ground.distance, reach: 3 }) };
+  assert.equal(run({ targets: [box('shelf', -2)], foes: [], host: atGround }).out.key, 'shelf');
+  const body = run({ targets: [], foes: [foeAt(-1, true)] }).out;
+  const atBody = { peerHoverPick: () => ({ key: 'peer:2', distance: body.distance, reach: 3 }) };
+  assert.equal(run({ targets: [], foes: [foeAt(-1, true)], host: atBody }).out.key, 'peer:2');
+});
+
+test('a throwing target or body list stops the pick before the later reads', () => {
+  const peer = () => assert.fail('peer read');
+  const boom = () => { throw new Error('boom'); };
+  let foesRead = false;
+  assert.throws(() => pickIndoorHover({
+    eye, dir, collider: openAir, host: { peerHoverPick: peer },
+    targets: boom, foes: () => { foesRead = true; return []; },
+  }), /boom/);
+  assert.equal(foesRead, false);
+  assert.throws(() => pickIndoorHover({
+    eye, dir, collider: openAir, host: { peerHoverPick: peer },
+    targets: () => [], foes: boom,
+  }), /boom/);
+});
