@@ -18,7 +18,7 @@ import {
   WAYPOINT_KINDS, WAYPOINT_TEXT, listWaypoints, followedWaypointIds, setWaypointFollowed, waypointKindsShown, toggleWaypointKind,
   onWaypoints, waypointCss,
 } from '../maps/mapWaypoints.js';
-import { paintWaypointFlag, flagBox } from './waypointFlags.js';
+import { paintWaypointFlag, paintEventStar, flagBox, starBox } from './waypointFlags.js';
 import { closeWaypointMenu } from './waypointMenu.js';
 import { appStorage } from '../platform/appStorage.js';
 import { QUEST_MARK_CSS } from './questMarks.js';
@@ -1136,7 +1136,7 @@ function drawMarks(marks, vw, vh, dpr, feet = null) {
       g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 2); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke();
       g.restore();
     } else if (look === 'waypoint') {
-      paintWaypointFlag(g, x, y, { color: m.color, kind: m.wpKind, followed: !!m.followed, hover: m.key === hover });
+      (m.eventStar ? paintEventStar : paintWaypointFlag)(g, x, y, { color: m.color, kind: m.wpKind, followed: !!m.followed, hover: m.key === hover });
     } else if (look === 'quest') {
       questGlyph(g, x, y, /\btracked\b/.test(m.kind ?? ''));
     } else if (look === 'target' || look === 'dest') {
@@ -1452,7 +1452,7 @@ function pickBox(q, vw) {
   // A bounty takes a click on its ring alone, so a walk near a hunt never snaps to it by accident.
   if (q.look === 'bounty') return { x0: q.x - BOUNTY_SNAP_PX, x1: q.x + BOUNTY_SNAP_PX, y0: q.y - BOUNTY_SNAP_PX, y1: q.y + BOUNTY_SNAP_PX };
   if (q.look === 'waypoint' && !q.held) {
-    const f = flagBox(q.x, q.y), b = markBox(q, vw);
+    const f = (q.m.eventStar ? starBox : flagBox)(q.x, q.y), b = markBox(q, vw);
     return { x0: Math.min(f.x0, b.x0), x1: Math.max(f.x1, b.x1), y0: f.y0, y1: b.y1 };
   }
   return markBox(q, vw);

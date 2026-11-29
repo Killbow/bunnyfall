@@ -1,4 +1,4 @@
-import { paintWaypointFlag } from './waypointFlags.js';
+import { paintEventStar } from './waypointFlags.js';
 // @ts-check
 import { CROMWARK_ON, CROMWARK_BORDER_CSS } from '../world/wild/cromwark.js';
 import { courtRuns, courtPosts } from '../world/wild/cromwarkCourts.js';
@@ -161,7 +161,7 @@ export function paintCourtPosts(ctx, view, posts, { paperW = Infinity, paperH = 
   for (const p of posts) {
     const [x, y] = paper(view, p.x, p.y);
     if (x < -30 || y < -30 || x > paperW + 30 || y > paperH + 30) continue;
-    paintWaypointFlag(ctx, x, y, { color: p.court.css });
+    paintEventStar(ctx, x, y, { color: p.court.css });
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(244,234,210,0.85)'; ctx.strokeText(p.court.name, x, y + 10);
     ctx.fillStyle = '#2a1410'; ctx.fillText(p.court.name, x, y + 10);
   }

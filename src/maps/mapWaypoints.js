@@ -54,7 +54,7 @@ const newId = () => {
 /**
  * @typedef {{ id: string, kind: 'personal'|'party'|'guild', name: string, color: string,
  *   mx: number, my: number, mine: boolean, by: string, src: string|null, at: number,
- *   grp?: string|null }} Waypoint
+ *   eventStar?: boolean, grp?: string|null }} Waypoint
  */
 
 let state = null;
@@ -75,7 +75,7 @@ function readState() {
       if (!kind || typeof w.id !== 'string' || !onMap(w.mx, w.my)) continue;
       st.list.push({ id: w.id.slice(0, 24), kind, name: cleanWaypointName(w.name), color: colorId(w.color, kind), mx: w.mx, my: w.my,
         mine: w.mine !== false, by: String(w.by ?? '').slice(0, 40), src: typeof w.src === 'string' ? w.src.slice(0, 64) : null, at: Number(w.at) || 0,
-        grp: typeof w.grp === 'string' ? w.grp.slice(0, 64) : null });
+        ...(w.eventStar === true ? { eventStar: true } : {}), grp: typeof w.grp === 'string' ? w.grp.slice(0, 64) : null });
     }
     for (const id of Array.isArray(v?.follow) ? v.follow : []) if (st.list.some((w) => w.id === id)) st.follow.push(id);
   } catch { }
@@ -88,6 +88,13 @@ function store() {
 function save(why = 'change') {
   try { appStorage()?.setItem(WAYPOINT_STORE_KEY, JSON.stringify(state)); } catch { }
   for (const fn of [...listeners]) { try { fn(why); } catch { } }
+}
+
+export function markEventWaypoint(point, previouslyAdded) {
+  if (!previouslyAdded) return addWaypoint({ ...point, eventStar: true });
+  const existing = store().list.find(w => w.mine && w.kind === 'personal' && w.mx === point.mx && w.my === point.my && w.name === point.name);
+  if (existing && !existing.eventStar) { existing.eventStar = true; save(); }
+  return null;
 }
 
 export function listWaypoints() { return store().list; }
@@ -133,17 +140,17 @@ export function nextWaypointName() {
 }
 
 /**
- * @param {{ kind?: string, mx: number, my: number, name?: string, color?: string, by?: string }} w
+ * @param {{ kind?: string, mx: number, my: number, name?: string, color?: string, by?: string, eventStar?: boolean }} w
  * @returns {{ waypoint: Waypoint, shared: boolean|null } | null}
  */
-export function addWaypoint({ kind = 'personal', mx, my, name, color, by = '' }) {
+export function addWaypoint({ kind = 'personal', mx, my, name, color, by = '', eventStar = false }) {
   if (!onMap(mx, my)) return null;
   const k = WAYPOINT_KINDS.includes(kind) ? /** @type {Waypoint['kind']} */ (kind) : 'personal';
   const st = store();
   const own = st.list.filter((w) => w.kind === k && w.mine);
   if (own.length >= WAYPOINT_MAX_PER_KIND) removeWaypoint(own[0].id, { quiet: true });
   /** @type {Waypoint} */
-  const wp = { id: newId(), kind: k, name: cleanWaypointName(name, nextWaypointName()), color: colorId(color, k), mx, my, mine: true, by: String(by).slice(0, 40), src: null, at: Date.now(), grp: groupOf(k) };
+  const wp = { id: newId(), kind: k, name: cleanWaypointName(name, nextWaypointName()), color: colorId(color, k), mx, my, ...(eventStar ? { eventStar: true } : {}), mine: true, by: String(by).slice(0, 40), src: null, at: Date.now(), grp: groupOf(k) };
   st.list.push(wp);
   save('add');
   const shared = k === 'personal' ? null : shareWaypoint(wp.id);

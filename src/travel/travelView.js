@@ -111,7 +111,7 @@ export function travelViewLine({ place = null, near = null, region = '' } = {}) 
  * @param {(key:string, e?:any) => void} [deps.onMark]
  * @param {(x:number, y:number, key:string|null, e?:any) => void} [deps.onContext]
  * @param {(x:number, y:number) => void} [deps.onPing]
- * @param {() => Array<{key:string, at:number[], label?:string, sub?:string, kind?:string, pick?:boolean, edge?:boolean, badge?:any, color?:string, kin?:string|null, lv?:number|null, dist?:number, hub?:boolean, tip?:(() => any)|null, wpKind?:string, followed?:boolean}>} [deps.marks]
+ * @param {() => Array<{key:string, at:number[], label?:string, sub?:string, kind?:string, pick?:boolean, edge?:boolean, badge?:any, color?:string, kin?:string|null, lv?:number|null, dist?:number, hub?:boolean, tip?:(() => any)|null, wpKind?:string, eventStar?:boolean, followed?:boolean}>} [deps.marks]
  * @param {() => number[][]} [deps.route]
  * @param {() => string} [deps.trip]
  * @param {() => {move?:string, out?:string}} [deps.hintKeys]
@@ -478,7 +478,7 @@ export function createTravelView(deps) {
       const at = proj(m.at);
       marks.push({ key: m.key, x: at?.x ?? 0, y: at?.y ?? 0, front: !!at?.front, label: m.label, sub: m.sub, kind: m.kind, pick: !!m.pick, edge: !!m.edge, ...(m.color ? { color: m.color } : {}), badge: m.badge ?? null,
         ...(m.kin ? { kin: m.kin } : {}), ...(m.lv != null ? { lv: m.lv } : {}), ...(Number.isFinite(m.dist) ? { dist: m.dist } : {}), ...(m.hub ? { hub: true } : {}), ...(m.tip ? { tip: m.tip } : {}),
-        ...(m.wpKind ? { wpKind: m.wpKind } : {}), ...(m.followed ? { followed: true } : {}) });
+        ...(m.eventStar ? { eventStar: true } : {}), ...(m.wpKind ? { wpKind: m.wpKind } : {}), ...(m.followed ? { followed: true } : {}) });
     }
     deps.hud.update({
       feet: f, heading: lastHeading, yaw: camera?.yaw ?? 0, where: deps.where?.() ?? '',

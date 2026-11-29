@@ -13,7 +13,7 @@ import { pathsDataPoint } from '../../world/pathData.js';
 import { ARMS } from '../../world/roadBand.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { toColor32 } from '../../formats/color32Order.js';
-import { addWaypoint, listWaypoints, recolorWaypoint } from '../../maps/mapWaypoints.js';
+import { markEventWaypoint, listWaypoints, recolorWaypoint } from '../../maps/mapWaypoints.js';
 import { trs } from '../../world/mat4.js';
 import { t } from '../../ui/textManager.js';
 
@@ -64,9 +64,12 @@ export function createCannonHost(deps) {
   }
   function markSite(sp) {
     const name = t('cannon.mark', 'The Great Cannon (Wayrest)');
-    if (store.get(MARK_KEY) !== '1') {
+    const previous = store.get(MARK_KEY) === '1';
+    const point = { kind: 'personal', mx: sp.px + sp.at[0] / PIXEL_M, my: sp.py + 1 - sp.at[1] / PIXEL_M, name, color: 'gold' };
+    if (previous) markEventWaypoint(point, true);
+    if (!previous) {
       try {
-        const r = addWaypoint({ kind: 'personal', mx: sp.px + sp.at[0] / PIXEL_M, my: sp.py + 1 - sp.at[1] / PIXEL_M, name, color: 'gold' });
+        const r = markEventWaypoint(point, false);
         if (r?.waypoint) { store.set(MARK_KEY, '1'); store.set(GOLD_KEY, '1'); }
       } catch (e) { console.warn('[cannon] the map mark', e?.message ?? e); }
       return;
