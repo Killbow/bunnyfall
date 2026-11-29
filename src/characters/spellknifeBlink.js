@@ -1,4 +1,4 @@
-import { bodyFits } from './foeSpacing.js';
+import { bodyFits } from './foeBodyFit.js';
 import { BLINK_RADIUS } from './spellknife.js';
 
 const DOWN = [0, -1, 0];

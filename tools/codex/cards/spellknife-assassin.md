@@ -6,12 +6,15 @@ kind: overview
 files:
   - src/characters/spellknife.js
   - src/characters/spellknifeBlink.js
+  - src/characters/foeBodyFit.js
+  - src/characters/foeSpacing.js
   - src/characters/spellknifeInstall.js
   - src/characters/dungeonEnemies.js
   - src/characters/mobileUnit.js
   - src/characters/bossTraits.js
   - src/characters/exteriorFoes.js
   - src/scenes/dungeonContext.js
+  - src/scenes/shared.js
   - src/ai/tactics.js
   - src/ai/puppetBlows.js
 routes: []
