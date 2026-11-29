@@ -2,7 +2,6 @@
 import { LEGENDARIES, applyRarity } from '../../items/lootRarity.js';
 import { mintCondition, setItemFields } from '../../items/itemTemplates.js';
 
-/** Roll a base-game legendary and a compatible template, never a Rare fallback. */
 export function favorLegendary(roll = Math.random) {
   const pick = (xs) => xs[Math.min(xs.length - 1, Math.floor(roll() * xs.length))];
   const record = pick(LEGENDARIES.filter((x) => x.group === 'Weapons' || x.group === 'Armor'));

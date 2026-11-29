@@ -8,6 +8,7 @@
 // original-archive sizes while pixels come from the table archive,
 // which is exactly the dungeon convention already on record.
 
+import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { abilityArrowAllowed, abilityFlightStep, settleAbilityArrow } from '../combat/abilities/previewHits.js';
 import { subdueFoe } from './vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';   // BUNNYFALL: the purple monsters
@@ -51,6 +52,7 @@ import { isHearthFlat } from '../systems/survival/hearth.js';   // HEARTH1: a bo
 import { CityLightAnimator, MINUTES_PER_DAY } from '../world/worldClock.js';
 import { billboardSize, mobileBillboardSize, centredBase, classicBillboardSize } from '../world/rmbFlats.js';
 import { WATER_SCROLL_TILES_PER_SEC } from '../render/waterSurface.js';   // WATER-D1: the classic texel's flow, one home - the dungeon water draw lives here now
+import { sifritBodyScale, sifritSpeed } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her hitbox and speed
 import { enemyControllerHeight, idleSpriteHeight, flyerStandFeet, centreFromFeet, spriteOriginY, keepRebuiltSpawn } from '../characters/enemyAnchor.js';   // INCIDENT 2026-09-04 (ceiling bats): SetupDemoEnemy.cs:103-115 capsule + DaggerfallMobileUnit.cs:398-411 anchor
 import { MobileUnit, MOBILE_DAEDRA_SEDUCER, SeducerTransformBehaviour } from '../characters/mobileUnit.js';   // C11: classic sprite monsters   // A5: the Seducer transform pair + its trigger
 import { dfMeshToModel, GLOBAL_SCALE } from '../world/meshReader.js';
@@ -87,8 +89,8 @@ import { withoutCarried } from '../world/interiorShared.js';   // AUDIT AUTO-HOL
 import { carriedPieces } from '../items/itemIds.js';   // AUDIT AUTO-HOLD: what I carry, keyed as the ledger keys it
 import { addItem, spendAmmoFor, isEnchanted } from '../items/inventory.js';   // PARTY-LOOT: a claim's piece out of the pack and back on its grant
 import { useQuickslot, swapQuickslot, offHandQuickslot, spellQuickslotPress, offHandOffersSwap, tickQuickslotHold } from '../items/quickslots.js';   // QS2/QS4: the diamond's performers   // QS6: the spell slot, the off hand's swap question, and the hold machine
-import { worldAabb, objectAabb, peacefulFoePass, doorDistanceOf } from '../player/activate.js';   // AUDIT 63 F37/F38: objectAabb is the LIVE box a ray or a collision meets
-import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // AUDIT TACT C5: a pickpocket's plaque names the mark; SENSE1: the asks for Info, the look round's cue
+import { worldAabb, objectAabb } from '../player/activate.js';   // AUDIT 63 F37/F38: objectAabb is the LIVE box a ray or a collision meets
+import { getInteractionMode, interactionModeAsks } from '../player/interactionMode.js';   // SENSE1: the asks for Info, the look round's cue
 import { SENSE_PREF, senseTier, senseFinds, senseSecrets, senseRound, senseMarks, senseFlat, inPlainSight, createSensePulse, senseCard, boxDistance } from '../world/dungeonSense.js';   // SENSE1 (the delve arc): the look round
 import { WAY_PREF, WAY_LINE_PREF, createWayOut, stepHitCuts } from '../player/wayOut.js';   // WAYOUT1 (the delve arc): the way out on the compass
 import { PartyPingDraw } from '../render/partyPingDraw.js';
@@ -177,7 +179,7 @@ import { preloadPaperDollForEntity } from '../ui/paperDoll.js';   // U26: the do
 import { createDroppedLoot, droppedLootHooks, containerDropPos } from '../items/droppedLoot.js';   // U8e, mounted here at U26; G5: the pile's DaggerfallLoot identity
 import { createPlayerMagic, CAST_PRESS, flightStop } from '../magic/hostMagic.js';   // M3: the ONE cast engine; AUDIT GROUND-BOLT C6: and its one flight law
 import { tallySkill, skillValue, SKILLS } from '../characters/skills.js';
-import { FALL_DAMAGE_THRESHOLD, FALL_HP_PER_METRE, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
+import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedCheck } from '../player/motor.js';   // the rest gate's grounded input, one home
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
@@ -309,11 +311,10 @@ import { knockedDown } from '../combat/blowEffects.js';   // TELL6e: knocked dow
 import { resetVitalsDetector } from '../ui/hudVitals.js';   // BLOOD AUDIT 5: the load's detector reset   // AUDIT 24 (wave 39): ShowPlayerDamage
 import { activeMemberships } from '../guilds/guilds.js';   // F117
 import { avoidDeath, avoidDeathText } from '../guilds/guildServices.js';   // F117: Stendarr
-import { activationTargets, liveFoeTargets, liveFoeFor, pickActivatableHit, RAY_DISTANCE, TREASURE_ACTIVATION_DISTANCE, presentNpcInfoText } from '../player/activate.js';   // SEARCH1: an Info look at a searchable
-import { raceWinner } from '../player/activationRace.js';   // WORLD-HOVER H2: the ONE precedence the press and the plaque share
+import { activationTargets, liveFoeFor, RAY_DISTANCE, TREASURE_ACTIVATION_DISTANCE, presentNpcInfoText } from '../player/activate.js';   // SEARCH1: an Info look at a searchable
 import { composeActivationTargets, composeNamer } from '../player/worldHover.js';
 import { worldTooltipsOn, hideInteractTooltip, corpseName, mobileEntityName, liveEntityName, lootPileName, actionObjectName } from '../ui/worldTooltips.js'; import { questFoeSubs } from '../systems/quest/questFoeLine.js';   // QUEST-FOE-LINE: a quest's foe says whose it is; WORLD-HOVER: the mod's ladder, arm by arm   // WORLD-HOVER: the composition law is pure, so it lives with the model and can be DRIVEN   // WORLD-HOVER: the ONE construction seam composes the action objects' targets here; AUDIT 65 MC-2: the ray's reach, and each family's own
-import { worldHoverFrame, destroyWorldPlaque } from '../ui/worldPlaque.js';   // PX21c, WORLD-HOVER: one seam, one plaque
+import { worldHoverFrame, pickIndoorHover, destroyWorldPlaque } from '../ui/worldPlaque.js';   // PX21c, WORLD-HOVER: one seam, one plaque
 import { quickLootTake, plaqueActionFor } from '../items/quickLoot.js'; import { showPickups } from '../ui/pickupFeed.js';   // QUICK-LOOT B4: the take, through the window's own door; PICKUP-FEED: what a take moved, as cards (the take's `took`)
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';   // ECV1: what the enhanced skin draws for a concealed foe
 import { UnderwaterFog } from '../render/underwaterFog.js';   // ROAD-B (b3): UnderwaterFog.cs, called from PlayerEnterExit.Update's dungeon guard
@@ -370,6 +371,7 @@ import { createRoomLoot } from '../items/roomLootHost.js';   // HOST-SPLIT
 import { createSearchRoom } from '../items/searchRoom.js';   // GRAVE-PARTY: whose a searched object's word is - the searcher's party's, never a stranger's
 import { monsterVolume } from '../audio/monsterVolume.js';   // MONSTER-VOL: a monster's pain cry rides the Audio tab's Monster Volume
 import { prefetchDungeonAssets } from './dungeonPrefetch.js';
+import { applyFoeFallDamage, foeFrameSpeedDivisor } from '../characters/foeFall.js';
 
 
 
@@ -1556,7 +1558,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const yawDeg = ((e.mobileType * 73 + Math.round(e.x + e.z)) % 8) * 45;   // deterministic facing, no engine PRNG (Ledger A rule)
       const archive = e.gender === 'female' ? basics.femaleTexture : basics.maleTexture;
       const t = await getTexture(archive);
-      const idleH = idleSpriteHeight(t);   // INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's; INCIDENT 2026-09-04: SetupDemoEnemy.cs:104 - the capsule reads the idle sprite
       if (!puppet) freeLodgedFeet(collider, pos, { height: enemyControllerHeight(idleH, basics.behaviour ?? 'General') });   // FIELD BUGS 2026-10-04d CRATE-FREE: a marker or a spot inside a crate's model stands the foe beside it, never in it (characters/foeSpacing.js)
       // E3a: the real entity - career from CLASS{ID-128}.CFG (DEX1: or a mod's), level = player level, HP/skills/LiveSpeed verbatim (SetEnemyCareer)
       const entity = D.makeEnemyEntity(e.mobileType, basics, await D.loadEnemyCareer(e.mobileType, D.fetchBytes), e.level ?? _buildLevel);   // SOFTCAP1: a mentor's dungeon is built at the group's level; ARENA2: a bout fighter at its tier's; SD4a: a Super dungeon's class foe at its band
@@ -1582,7 +1584,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
         // AUDIT 39: a THUNK, not a snapshot - TakeAction re-reads
         // Stats.LiveSpeed every FixedUpdate (EnemyMotor.cs:432).
-        liveSpeed: () => liveStat(entity, 'speed'),
+        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),
         // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122.
         // The marker's Passive action byte (99) was minted by
         // collectDungeonEnemies and dropped here, so a castle guard
@@ -1606,7 +1608,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // this from an equipped bow meant no enemy could ever fire one,
       // because AssignEnemyStartingEquipment never rolls a bow).
       attack.rangedAttack = hasBowAttack(basics);
-      const mobile = new MobileUnit(e.mobileType, basics, (rec) => t.getFrameCount(rec), Math.random, e.gender);
+      const mobile = new MobileUnit(e.mobileType, basics, (rec) => t.getFrameCount(rec), Math.random, e.gender, ai);
       const batch = setupFoeLook(renderer.createBillboardBatch(archive, 0, { w: 1, h: 1 }, [[0, 0, 0]]), e.mobileType);   // DEX2: SetupDemoEnemy's renderer - the ghost shader, NoShadow
       const rec = asCandidate({ mobile, mobileArchive: archive, mobileTex: t, batch, ai, attack, entity, mobileType: e.mobileType, gender: e.gender, idleH, marker: [e.x, e.y, e.z], src: e });   // REVIEW 2026-09-05: the layout marker, for a pre-fix save's ghost
       rec._lootBuilt = lootBuiltOf(entity);   // PARTY-LOOT: the list its build left, so its body tells what reached it alive (a lodged shaft)
@@ -1646,7 +1648,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // is in the ceiling. Walkers and swimmers ground (a fish lands
       // on its pool bed and swims up on pursuit).
       const behaviour = basics.behaviour ?? 'General';
-      const idleH = idleSpriteHeight(t);
+      const idleH = idleSpriteHeight(t) * sifritBodyScale(e.mobileType);   // SIFRIT: her capsule is her drawn size's
       // DISC28-H: a flyer hangs on its marker, never with its feet under the floor below it; a streamed puppet's position
       // is the owner's feet already, and re-hanging it built the flyer half a sprite low. AUDIT DISC28 MO-4: both through
       // the anchor's one door (enemyAnchor.js flyerStandFeet), whose floor read is pinned on the real collider
@@ -1671,7 +1673,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // block water surface (beached = frozen, verbatim).
       const ai = new (getPref('enhancedAI') ? D.EnhancedEnemyAI : D.EnemyAI)(collider, pos, yawDeg * Math.PI / 180, {   // ENHANCED AI 4: the switch chooses the motor; the bake is read per step
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
-        liveSpeed: () => liveStat(entity, 'speed'),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate
+        liveSpeed: () => sifritSpeed(entity, liveStat(entity, 'speed')),   // AUDIT 39: EnemyMotor.cs:432 re-reads it per FixedUpdate
         isHostile: e.reaction !== 'passive',          // AUDIT 39: RDBLayout.AddEnemy :1519-1521 -> EnemyMotor.cs:122
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         behaviour, mobileId: e.mobileType, waterSurfaceY: waterSurfaceYAt,
@@ -1691,7 +1693,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // runs - false for all 43 monsters today, but it must not stay
       // undefined (the archer draw/loose path reads it every frame).
       attack.rangedAttack = hasBowAttack(basics);
-      const mobile = new MobileUnit(e.mobileType, basics, (rec) => t.getFrameCount(rec), Math.random, e.gender);
+      const mobile = new MobileUnit(e.mobileType, basics, (rec) => t.getFrameCount(rec), Math.random, e.gender, ai);
       // One live billboard batch per foe: record/size/origin mutate
       // per frame (the batch geometry is a unit quad; size is a
       // uniform, origin a live translation - zero rebuilds).
@@ -6846,6 +6848,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const _whole = whole || takeWholeBlow(foe.entity);
     if (fromPlayer && !peer && sifritImmuneToKill(foe.entity, _whole)) { hudText.add(SIFRIT_IMMUNE_TEXT); return; }   // SIFRIT: a Disintegrate does nothing to her
     if (fromPlayer && !peer) damage = strikeTraits(foe.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => hurtPlayer(n), (l) => hudText.add(l));   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) a kill; L5-6: each trait's rule told once   // BOSS-TRAITS: MY blow - resisted, its thorns at me - before a puppet's goes to the host
+    else if (!fromPlayer && kind === 'spell' && foe.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(foe.entity, damage, kind, null, element, _whole || bypassShield, null);
     // TELL8 (10.4): MY blow on a puppet winding up rides to its owner with its class - its K, my feet against its facing;
     // AUDIT FEUD: a blow of its weakness rides winding up or not (RVN13: the host's reveal)
     const _wc = fromPlayer && !peer && foe._ownFrom !== ARENA_PUPPET_OWNER ? blowClassOf(foe.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(foe.entity, { kind, weapon, element, attacker: playerEntity })) : null;   // AUDIT TELL: from behind judged from the blow's own feet, as the local door judges it (windupDoor's `from`) - a round with none is never from behind
@@ -7540,16 +7543,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // eat the click in silence, because no press arm reads that key.
       // So it is raced here, through the one precedence `raceWinner`
       // spells, where the list wins a tie as the strict `<` does.
-      pick: () => {
-        const d = eye ? [-aimed[2], -aimed[6], -aimed[10]] : null;
-        if (!d) return null;
-        const ray = raceWinner({
-          ground: pickActivatableHit(eye, d, api.dungeonActivationTargets(), collider),
-          foe: ((ft) => peacefulFoePass(pickActivatableHit(eye, d, ft, collider), ft, () => doorDistanceOf(eye, d, api.dungeonActivationTargets(), collider), getInteractionMode()))(liveFoeTargets(foes, 'mobileFoe')),   // AUDIT TACT C7: the plaque names the door the press opens
-          peer: opts.peerHoverPick?.() ?? null,   // PEER-PLAQUE1: another player underground, raced as the F key picks them - off the key's own ray (AUDIT DROPS E3)
-        });
-        return opts.profHoverPick?.(ray) ?? ray;   // PROF-MENU: a vein or a body the press would take, over the race's winner
-      },
+      pick: () => pickIndoorHover({ eye, dir: eye ? [-aimed[2], -aimed[6], -aimed[10]] : null, targets: () => api.dungeonActivationTargets(), collider, foes: () => foes, host: opts }),
       collider,
       canvas,
       // AUDIT-WH H4: THE PLAQUE'S OWN WORD, not a scheduling accident.
@@ -7896,16 +7890,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // (GameObjectHelper.cs:360 confirms: height * 0.52f). That is
       // `centreOffset`, which _centre() answers. The FallDamage
       // clip keeps the FEET: :1409 rings it at FindGroundPosition().
-      if (f.ai.landedFall > 0 && !f.dead) {
-        const dmg = Math.trunc(FALL_HP_PER_METRE * (f.ai.landedFall - FALL_DAMAGE_THRESHOLD));
-        f.ai.landedFall = 0;
-        if (dmg > 0) {
-          audio.play3d(SOUND.FallDamage, [f.ai.feet[0], f.ai.feet[1], f.ai.feet[2]], 1, { maxDistance: 16 });
-          // AUDIT 62 F20: the TRANSFORM (feet + centreOffset), per the note above.
-          hitEffects?.showBloodSplash(0, f.ai._centre(), null, { ...bloodHit(dmg, f.entity), markIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0 });   // BLOOD1b: a fall bleeds by what it cost, like any other blow   // BLOOD1 AUDIT 3: the SPLASH is record 0 for everyone (EnemyMotor.cs:1403-1407's own literal), the MARK is the foe's own - a skeleton's fall stains nothing
-          damageFoe(f, dmg, null, null, { fromPlayer: false });   // F041: a fall is nobody's attack
-        }
-      }
+      applyFoeFallDamage(f, { audio, hitEffects, damage: damageFoe, mark: true, strictAudio: true });
       // E-slice: EnemySenses:533-535 - a foe with the player IN SIGHT
       // raises the enemy alert every update (the dungeon rest roll
       // reads it; an 8-hour decay lowers it).
@@ -7967,7 +7952,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       tickEnemySound(f.sounds, f.ai.feet, playerFeet || eye, dt, { audio, collider, hearing: acuteHearingMultiplier(playerEntity), companion: f.companion != null });
       // AUDIT 23 (characters-11) - EnemyAttack.cs:70-77: the divisor
       // mints every update from PermanentSpeed / max(8, LiveSpeed).
-      f.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((f.entity.stats?.speed ?? 50) / Math.max(8, liveStat(f.entity, 'speed'))));
+      f.mobile.frameSpeedDivisor = foeFrameSpeedDivisor(f.entity);
       // E2b: verbatim attack decision on the shared machine. S19:
       // paralysis returns early, and that is DFU's own gate
       // (EnemyAttack.cs:55-56 `DisableAI || IsParalyzed`).

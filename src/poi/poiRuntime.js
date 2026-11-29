@@ -250,6 +250,14 @@ export const placeMatrix = (place, y) => mat4FromQuatPosScale(place.r, [place.x,
  */
 export const partMatrix = (place, part) => multiply(place, mat4FromQuatPosScale(part.r, part.t, part.s));
 
+/** Where the first model stands, in metres east and north of its map square's corner: the map marks this, not the origin. */
+export function firstPartAt(doc) {
+  const part = doc.parts?.[0];
+  if (!part) return { x: doc.place.x, z: doc.place.z };
+  const m = partMatrix(placeMatrix(doc.place, 0), part);
+  return { x: m[12], z: m[14] };
+}
+
 export function boxThrough(m, min, max) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < 8; i++) {

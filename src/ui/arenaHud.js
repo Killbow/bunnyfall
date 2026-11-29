@@ -1,70 +1,16 @@
 // @ts-check
-// ARENA2 (2026-10-02, Mac: "All UI elements and text must be enhanced UI plus"): THE BOUT ON THE HUD - the versus bar
-// (each fighter's name, their banner's mark, their health; my stamina when I fight), the crowd's meter (booing to
-// roaring, its darling and its villain marked on the bar), the fight's clock, and under them the line that says I may
-// yield. The Herald's words and the "3 - 2 - 1 - Fight!" are said mid-screen (ui/midScreenText.js, the host's). Design:
-// bible/11-Multiplayer/Arena.md "5. The Arena window" (its HUD paragraph).
-//
-// A READOUT, NOT A WINDOW (the gate bar's law, ui/gate/gateBossBar.js): no key taken, no click, nothing paused - a fighter is
-// never held by it. One node made at the first bout and UPDATED, NOT REBUILT: each part written only when what it says
-// changes (`textContent` only - a fighter's name is the bout's, never markup), hidden (never removed) when there is no
-// bout, and hidden with the HUD. In BOTH skins: the bar's own sheet (ARENA_HUD_CSS) draws it plainly in the pixel face;
-// the Enhanced Plus sheet dresses it in the stone-and-brass kit (ui/enhanced/enhancedFrame.js roles - the plate a panel, the
-// marks chips - and ui/enhanced/enhancedPlusStyle.js ARENA_DRESS_CSS for the fills). Only what MOVES is written inline: a fill's
-// width. Reduced motion: no fill slides. A touch screen: the words a size up.
-//
-// The banner's mark (`data-banner`) is a placeholder the teams fill (ARENA3): today the player's side wears 'you' and
-// the other 'them'. `arenaHudModel` is pure - the pins' door.
-//
-// ARENA3: THE BANNERS' MARKS - each fighter of a banner wears its pennant before the name (`data-team` red | blue, the
-// `.arena-team` mark, its colour the sheet's): mine in a ladder bout when I fight under one, and an exhibition's two
-// fighters, the Red Banner's against the Blue's (scenes/arena/arenaBouts.js boutTeams). The house's fighters wear none.
-//
-// ARENA4b: THE STANDS' TWO PRESSES (Mac, 2026-10-02: "During fights, the crowd is present and can cheer/boo you") - a
-// spectator in the stands of a relay's bout (scenes/arena/arenaBouts.js startRelay, `me` '') may Cheer or Boo: two touch-sized
-// presses under the plate and two keys (STANDS_KEYS - the + and - keys, which no game action holds), each the host's
-// door (`drawArenaHud`'s `cheer`), shut while the relay's allowance runs (the model's `stands.ready`, scenes/arena/arenaBouts.js
-// CHEER_GAP_MS). The one part of the HUD that takes a press, and only while I watch: its row its own (`.arena-stands`,
-// pointer-events its buttons' alone, a press swallowed so it is never a swing), the readout under it still hidden from a
-// screen reader while the presses are not; the keys heard only while the row stands, never in a field nor with a
-// modifier, never one another window took first. The kit's button role dresses them on Plus (ui/enhanced/enhancedFrame.js).
-//
-// AUDIT PRE-MERGE 1003 (lens U): THE BAR KEEPS ITS PLACE AMONG THE HUD'S OTHERS - it wears the HUD's own scale (`--hud-scale`
-// copied off `.hud`, as the pickup feed copies it) and steps under the target frame while that stands (the travel panel's
-// rule) (U3); while it stands (`.on`) the quest card and the party list step aside on a screen too narrow for the three
-// (their own sheets, U4); a short screen (a phone held sideways) keeps the fight and drops the dressing so the bar stops
-// short of the crosshair (U6); the stands' presses are shut by `aria-disabled`, so a keyboard's press keeps its focus (U15).
-//
-// Not a DFU member. Ledger A (ARENA).
-
 import { ARENA_TEXT } from '../arena/arenaText.js';
 import { boutTimeLeft, fighterShare, YIELD_SHARE } from '../arena/arenaBout.js';
 import { moodBand, darlingOf, villainOf } from '../arena/arenaCrowd.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 
-/** Where it stands: under the compass strip, centred (the gate bar's place - never both: the court has no arena).
- *  AUDIT PRE-MERGE 1003 U3: the compass's foot at the HUD's scale (.hud-top at 18px, the strip 26px and its 2px rule,
- *  scaled - the travel panel's own sum, ui/enhanced/enhancedPlusStyle.js TRAVEL_CSS) and 12px of air: 58px at scale 1, as it
- *  was. `58px * scale` stood 3px on a half-size compass and 30px off a double one. */
 export const ARENA_HUD_TOP = 'calc(18px + 28px * var(--hud-scale, 1) + 12px)';
 export const ARENA_HUD_WIDTH = 560;
-/** The most fighters a side lists (a Grand Melee's opponents three, a two-against-one's two). */
 export const HUD_ROWS_MAX = 3;
-/** ARENA4b: the stands' keys (`KeyboardEvent.code`): Cheer and Boo - the + and the - of the main row, which no default
- *  binding holds (systems/inputActions.js DEFAULT_BINDINGS; the keypad's two are Eye of the Beholder's and the boat's). */
 export const STANDS_KEYS = Object.freeze({ Equal: 1, Minus: -1 });
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
-/**
- * WHAT THE HUD SAYS for `bout` (systems/arena/arenaBout.js) and `crowd` (systems/arena/arenaCrowd.js) at `now`, or null (no bout,
- * or one done). `you` my fighter's id when I fight (null when I watch), `stamina` my fatigue's share (0..1).
- * `bark` the crowd's last shout (systems/arena/arenaCrowd.js crowdBark), shown under its meter while it rings.
- * `{ phase, left: Row[], right: Row[], timer, crowd: { frac, band, word } | null (`quiet`: no crowd), stamina, hint, bark }` - each
- * Row `{ id, name, frac, out, you, tag, banner, team }`. ARENA3: `teams` each fighter's banner by id ('red' | 'blue'). Pure.
- * ARENA4b: `stands` `{ ready }` while I watch a relay's bout from the stands (null otherwise): the model's `stands`
- * `{ cheer, boo, cheerKey, booKey, ready }` - the two presses' words, their keys, whether the allowance lets one now.
- */
 export function arenaHudModel(bout, crowd, now, { you = null, stamina = null, bark = '', quiet = false, teams = null, stands = null } = {}) {
   if (!bout || bout.phase === 'done' || !Array.isArray(bout.fighters)) return null;
   const mine = you != null ? bout.fighters.find((f) => f.id === String(you)) ?? null : null;
@@ -77,8 +23,6 @@ export function arenaHudModel(bout, crowd, now, { you = null, stamina = null, ba
     banner: f.side === leftSide ? (mine ? 'you' : 'a') : (mine ? 'them' : 'b'),
     team: teams?.[f.id] === 'red' || teams?.[f.id] === 'blue' ? teams[f.id] : '',
   });
-  // ARENA-TEAMS (FIELD BUGS 2026-10-04e): A GRAND MELEE IS NO TEAM. Every fighter is a side of its own, and the right
-  // column stood them together under one "vs" - so the three fighting each other read as one team turning on itself
   const melee = bout.fighters.length > 2 && new Set(bout.fighters.map((f) => f.side | 0)).size === bout.fighters.length;
   const left = bout.fighters.filter((f) => f.side === leftSide).slice(0, HUD_ROWS_MAX).map(row);
   const right = bout.fighters.filter((f) => f.side !== leftSide).slice(0, HUD_ROWS_MAX).map(row);
@@ -88,7 +32,7 @@ export function arenaHudModel(bout, crowd, now, { you = null, stamina = null, ba
   const live = bout.phase === 'fight';
   return {
     phase: bout.phase, left, right, timer: ARENA_TEXT.hud.timeLeft(Math.max(0, secs)), vs: melee ? ARENA_TEXT.hud.eachAlone : ARENA_TEXT.hud.vs,
-    crowd: quiet ? null : { frac: Math.round(((mood + 1) / 2) * 1000) / 1000, band, word: ARENA_TEXT.mood[band] },   // ARENA-FIX 4: the training pit has no crowd - no meter
+    crowd: quiet ? null : { frac: Math.round(((mood + 1) / 2) * 1000) / 1000, band, word: ARENA_TEXT.mood[band] },
     stamina: mine && Number.isFinite(stamina) ? Math.round(clamp01(/** @type {number} */ (stamina)) * 1000) / 1000 : null,
     hint: mine && live && !mine.out && fighterShare(mine) <= YIELD_SHARE ? ARENA_TEXT.hud.yieldHint : '',
     bark: typeof bark === 'string' ? bark : '',
@@ -96,8 +40,6 @@ export function arenaHudModel(bout, crowd, now, { you = null, stamina = null, ba
   };
 }
 
-/** The bar's own sheet: the layout and a plain dress, in the pixel face - what the classic skin draws, and what the
- *  Plus sheet dresses over. No colour the Plus sheet must outweigh is written inline anywhere. */
 export const ARENA_HUD_STYLE_ID = 'dagger-arena-hud-style';
 export const ARENA_HUD_CSS = `${PIXELIFY_FIVE_FACE}
 .arena-hud { position: fixed; left: 50%; top: ${ARENA_HUD_TOP}; transform: translateX(-50%);
@@ -189,15 +131,11 @@ body:has(.hud-foe.on.blade) .arena-hud { top: calc(18px + 28px * var(--hud-scale
 let root = null, parts = null;
 let shown = null;
 const fresh = () => ({ vis: '', rows: { left: [], right: [] }, timer: '', vs: 'vs', stam: -2, crowd: -1, word: '', bark: '', hint: '', touch: null, stands: '', standsReady: false, scale: '' });
-/** ARENA4b: the stands' door now (the last draw's `cheer`) and the window whose keys are heard while the presses stand. */
 let cheerDoor = null, keyWin = null;
-/** A press of the stands (1 cheer, -1 boo): the host's door, while the row stands and the allowance lets one. */
 function shout(dir) {
   if (!shown?.standsReady || typeof cheerDoor !== 'function') return false;
   return cheerDoor(dir) === true;
 }
-/** The stands' keys: + cheers and - boos, heard only while the presses stand - never in a text field, never with a
- *  modifier or a held repeat, never a key another window already took. */
 function onStandsKey(e) {
   if (!e || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = STANDS_KEYS[e.code];
@@ -206,7 +144,6 @@ function onStandsKey(e) {
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName ?? '')))) return;
   if (shout(dir)) e.preventDefault?.();
 }
-/** The stands' keys heard (`on`) or let go. */
 function listenKeys(on, doc) {
   const win = doc?.defaultView ?? globalThis;
   if (on && !keyWin && typeof win?.addEventListener === 'function') { keyWin = win; win.addEventListener('keydown', onStandsKey); }
@@ -222,7 +159,7 @@ function build(doc) {
   }
   const part = (tag, cls, text = '') => { const n = doc.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
   root = part('div', 'arena-hud');
-  root.setAttribute('aria-hidden', 'true');   // a readout over the world: the Herald's lines say what it shows
+  root.setAttribute('aria-hidden', 'true');
   const plate = part('div', 'arena-plate');
   const row = part('div', 'arena-row');
   const sideOf = (cls) => {
@@ -232,7 +169,7 @@ function build(doc) {
       const r = part('div', 'arena-ftr');
       const head = part('div', 'arena-ftr-head');
       const name = part('span', 'arena-ftr-name'), tag = part('span', 'arena-tag'), out = part('span', 'arena-out');
-      const team = part('span', 'arena-team');   // ARENA3: the banner's pennant
+      const team = part('span', 'arena-team');
       head.append(team, name, tag, out);
       const track = part('div', 'arena-track'), fill = part('div', 'arena-fill');
       track.append(fill);
@@ -259,12 +196,10 @@ function build(doc) {
   crowd.append(part('span', 'arena-crowd-label', ARENA_TEXT.hud.crowd), crowdTrack, word);
   const bark = part('div', 'arena-bark');
   const hint = part('div', 'arena-hint');
-  plate.append(row, stam, crowd, hint);   // the fight, my stamina and the crowd on one plate - AUDIT PRE-MERGE 1003 U6: and the yield hint, which a short screen sets beside the crowd
-  // ARENA4b: THE STANDS' PRESSES - built hidden, shown only while I watch a relay's bout; the readout's parts carry their
-  // own aria-hidden, so while the row stands (the root's lifted) the presses are the one part a screen reader meets
+  plate.append(row, stam, crowd, hint);
   const stands = part('div', 'arena-stands');
   stands.style.display = 'none';
-  const swallow = (e) => { e?.stopPropagation?.(); };   // a press on the row is the row's - never a swing, never the pointer's lock
+  const swallow = (e) => { e?.stopPropagation?.(); };
   stands.onpointerdown = swallow; stands.onmousedown = swallow; stands.ontouchstart = swallow; stands.oncontextmenu = swallow;
   const press = (dir, kind) => {
     const b = part('button', 'arena-shout');
@@ -285,7 +220,6 @@ function build(doc) {
   shown = fresh();
 }
 
-/** ARENA4b: the stands' row for `m` (null: not in the stands of a relay's bout, or no door handed) - written on change. */
 function writeStands(m, door) {
   cheerDoor = m ? door : null;
   shown.standsReady = !!m?.ready;
@@ -300,9 +234,6 @@ function writeStands(m, door) {
     if (p.key.textContent !== k) p.key.textContent = k;
     p.b.setAttribute('aria-label', `${said} (${k})`);
     p.b.setAttribute('aria-keyshortcuts', code);
-    // AUDIT PRE-MERGE 1003 U15: SHUT, NOT DISABLED - a keyboard's Cheer was `disabled` the next frame, and a disabled
-    // button lets the focus fall to the page; `aria-disabled` says it is shut and keeps the focus where the press was
-    // (`shout` already refuses while the allowance runs)
     if (m.ready) p.b.removeAttribute('aria-disabled'); else p.b.setAttribute('aria-disabled', 'true');
   }
 }
@@ -328,9 +259,6 @@ function writeRows(list, rows, was) {
   });
 }
 
-/** Draw the HUD for a model (null hides it); `hidden` the HUD's own hide, `touch` a touch screen's sizes. ARENA4b:
- *  `cheer` the stands' door (`(dir) => boolean`, 1 cheer, -1 boo - scenes/arena/arenaBouts.js), the presses drawn while the
- *  model carries `stands` and a door is handed. */
 export function drawArenaHud(model, { hidden = false, touch = false, doc = globalThis.document, cheer = null } = {}) {
   const want = !hidden && !!model;
   if (!root) {
@@ -338,23 +266,18 @@ export function drawArenaHud(model, { hidden = false, touch = false, doc = globa
     build(doc);
   }
   const vis = want ? 'on' : 'off';
-  // AUDIT PRE-MERGE 1003 U4: `.on` while it stands - the quest card and the party list step aside for it on a screen too
-  // narrow for the three (ui/enhanced/enhancedStyle.js .qtrack, ui/partyPanel.js .dfparty)
   if (vis !== shown.vis) { shown.vis = vis; root.style.display = want ? '' : 'none'; root.classList.toggle('on', want); }
   const standing = want && !!model?.stands && typeof cheer === 'function';
   writeStands(standing ? model.stands : null, cheer);
   listenKeys(standing, doc);
   if (!want || !model) return;
   if (touch !== shown.touch) { shown.touch = touch; root.classList.toggle('touch', !!touch); }
-  // AUDIT PRE-MERGE 1003 U3: THE HUD'S SCALE, which the bar's top reads - the bar is a sibling of `.hud` on the page, so
-  // the variable `.hud` carries never reached it and its top stood at scale 1 under a doubled compass. Copied off `.hud`
-  // as the pickup feed copies it (ui/pickupFeed.js place) - 1 where no enhanced HUD stands (the classic skin)
   const scale = String(Number.parseFloat(/** @type {any} */ (doc.querySelector?.('.hud'))?.style?.getPropertyValue?.('--hud-scale')) || 1);
   if (scale !== shown.scale) { shown.scale = scale; root.style.setProperty?.('--hud-scale', scale); }
   writeRows(model.left, parts.L, shown.rows.left);
   writeRows(model.right, parts.R, shown.rows.right);
   if (model.timer !== shown.timer) { shown.timer = model.timer; parts.timer.textContent = model.timer; }
-  if ((model.vs ?? ARENA_TEXT.hud.vs) !== shown.vs) { shown.vs = model.vs ?? ARENA_TEXT.hud.vs; parts.vs.textContent = shown.vs; }   // ARENA-TEAMS
+  if ((model.vs ?? ARENA_TEXT.hud.vs) !== shown.vs) { shown.vs = model.vs ?? ARENA_TEXT.hud.vs; parts.vs.textContent = shown.vs; }
   const st = model.stamina == null ? -1 : model.stamina;
   if (st !== shown.stam) {
     shown.stam = st;
@@ -364,7 +287,7 @@ export function drawArenaHud(model, { hidden = false, touch = false, doc = globa
   const cf = model.crowd ? model.crowd.frac : -2;
   if (cf !== shown.crowd) {
     shown.crowd = cf;
-    parts.crowd.style.display = model.crowd ? '' : 'none';   // ARENA-FIX 4: no crowd, no meter
+    parts.crowd.style.display = model.crowd ? '' : 'none';
     if (model.crowd) parts.crowdFill.style.width = `${(model.crowd.frac * 100).toFixed(1)}%`;
   }
   if (model.crowd && model.crowd.word !== shown.word) { shown.word = model.crowd.word; parts.word.textContent = model.crowd.word; parts.word.dataset.band = model.crowd.band; }
@@ -372,7 +295,6 @@ export function drawArenaHud(model, { hidden = false, touch = false, doc = globa
   if (model.hint !== shown.hint) { shown.hint = model.hint; parts.hint.textContent = model.hint; }
 }
 
-/** The page is going (a test's reset): the node leaves with it, and the stands' keys. */
 export function destroyArenaHud() {
   listenKeys(false, null);
   root?.remove?.();

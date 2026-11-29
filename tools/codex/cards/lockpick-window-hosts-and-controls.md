@@ -35,6 +35,8 @@ traps:
   - "The dungeon context must call `lockpick.dispose()` on teardown so no success tail runs."
   - "`worldModes.js` must not name its host `lockpick`, which previously shadowed the skill variable."
   - "`LOCK_WORDS.autoWhy` and `.lk-auto` warn borders still state that a failed Auto roll snaps a pick, even though `auto()` never increments `broken`."
+  - "`createLockpickOverlay` exits pointer lock before mounting the window, so the player can click the pins; a locked pointer would not deliver them."
+  - "The window capture handler lets Enter, Numpad Enter and Space on a focused Leave or Auto button stop at the button: no pin is pressed and the host never sees the key, while the button clicks itself."
 dfu:
   - PlayerActivate.cs
   - DaggerfallActionDoor.cs

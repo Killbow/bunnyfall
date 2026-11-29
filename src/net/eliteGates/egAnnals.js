@@ -1,13 +1,4 @@
 // @ts-check
-// EG-FULL, LAYER THREE (2026-10-11, Mac: "I said I want everything"; bible/11-Multiplayer/Elite-Gates.md sections 3 and
-// 11.10): THE ANNALS OF 3E 398 - thirty pages the Battlemages left in the torn halls, each two sentences, the port's own
-// and never against the canon of section 3. The first seventeen wait behind the halls' false walls and past their hard
-// jumps (an alcove holding a page - net/eliteGates/egFragLaw.js); the last thirteen are the lords', each added at that lord's first
-// fall. A breach keeps the pages its members find (net/eliteGates/egBrain.js - `egot` 'page'); a Redoubt's panel reads them.
-//
-// Pure data. Not a DFU member. Ledger A (ELITE-GATES).
-
-/** The pages, in their order: `[title, text]`. */
 export const EG_ANNALS = Object.freeze([
   Object.freeze(['The Apprentice\'s Ledger', 'Third watch, and the slipstream hums wrong. The masters say it is the Weir settling; I have never heard a gate settle like a held breath.']),
   Object.freeze(['A Battlemage at the Barricade', 'We stacked the lecterns across the Galleries and held them for an hour. If you read this, the hour was worth it, and you are standing where I fell.']),
@@ -26,7 +17,6 @@ export const EG_ANNALS = Object.freeze([
   Object.freeze(['A Redoubt Taken Back', 'We lit the lamps again in the north Redoubt, if only for a night. Anyone who comes after will find a little of us there.']),
   Object.freeze(['The Last Lesson', 'If the Spire falls, the lessons stay in the stone. Take what we left; it was always meant for whoever stood up next.']),
   Object.freeze(['An Apprentice Again', 'They say one of us drove them out. I hope it was the quiet one from the back row, who always finished the Orrery first.']),
-  // the lords' own, at each one's first fall
   Object.freeze(['Grath, the Hound', 'The Hound was loosed from the Wellhead\'s arena to hold the Galleries, and it never learned to stop hunting. Lead it across cracking stone and it burns its own feet.']),
   Object.freeze(['The Last Spellmaster', 'Our Spellmaster taught the Examination for forty years. The Kyn raised him, and he still marks every answer.']),
   Object.freeze(['The Last Armsmaster', 'He would duel anyone, any hour, and laugh when he lost. Dead, he still answers a challenge before it is spoken.']),
@@ -41,13 +31,9 @@ export const EG_ANNALS = Object.freeze([
   Object.freeze(['The Wyrm', 'It perches on the burning pillars and watches the Kyn fight below. Drag it down, and it fights like one of them.']),
   Object.freeze(['Valkynaz Garoth', 'Garoth holds the Wellhead for the Prince who sent him, and has never once looked back at the door. The road ends where he stands, and goes on beneath him.']),
 ]);
-/** How many pages wait behind the false walls (the first `EG_ANNALS_FOUND`), and the lords' (the rest, by lord). */
 export const EG_ANNALS_FOUND = 17;
-/** The lords whose first fall adds a page, in the Annals' order (net/eliteGates/egLords.js EG_BOSS_KEYS' thirteen lords). */
 export const EG_ANNALS_LORDS = Object.freeze(['hound', 'spellmaster', 'armsmaster', 'ilthys', 'cairnkeeper', 'twins', 'morvayn', 'dusk', 'stalker', 'seyth', 'colossus', 'wyrm', 'garoth']);
-/** A lord's page (its index in EG_ANNALS), or -1. */
 export const egAnnalsLordPage = (key) => { const i = EG_ANNALS_LORDS.indexOf(key); return i < 0 ? -1 : EG_ANNALS_FOUND + i; };
-/** The next found page a member's bits lack (bit `p` set for page `p`), from `from` on, round; -1 when all are held. */
 export function egAnnalsNext(bits, from = 0) {
   for (let k = 0; k < EG_ANNALS_FOUND; k++) { const p = (from + k) % EG_ANNALS_FOUND; if (!(bits & (1 << p))) return p; }
   return -1;

@@ -7,6 +7,7 @@ files:
   - src/items/inventory.js
   - src/items/itemTransfer.js
   - src/items/useItem.js
+  - src/ui/enhancedMenu.js
 related:
   - grappling-hook-tool
 invariants:
@@ -15,6 +16,7 @@ invariants:
 traps:
   - "applyTransfer must skip gold-counter interception for server-settled shared chests (from.pileCoins === true) to prevent crediting gold twice."
   - "useItem preserves DFU's +66 DRUG_POISON_OFFSET on drug templates 78..81, producing poison IDs 144..147 so inflictPoison does nothing while consuming the drug."
+  - "A save card reads gold from `snap.goldPieces`, not by scanning `snap.items`, because gold is a counter, so a scan finds no gold row; a save with no field shows no gold."
 dfu:
   - Assets/Scripts/Game/UserInterfaceWindows/DaggerfallInventoryWindow.cs
   - Assets/Scripts/Game/Entities/PlayerEntity.cs

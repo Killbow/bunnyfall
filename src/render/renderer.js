@@ -1,6 +1,7 @@
 // @ts-check
 // WebGL2 renderer for world geometry. Textures arrive bottom-up, GL's texel order, and upload with flipY off.
-// UVs may leave 0..1 (REPEAT), indexed color samples NEAREST, and alpha-0 texels are cutouts the shaders discard.
+// UVs may leave 0..1 (REPEAT), indexed color samples NEAREST under the default Point texture filter, and alpha-0
+// texels are cutouts the shaders discard.
 
 import { CLOUD_SHADOW_GLSL, cloudFarOf } from './cloudShadow.js';
 import { BAYER_GLSL, DISSOLVE_GLSL } from './orderedDither.js';
@@ -9,7 +10,8 @@ import { FOG_GLSL } from './fogGlsl.js';
 import { WINDFALL_SWAY_GLSL, windfallLawOn, swayShare } from './windfallSway.js';
 import { COLUMN_GLSL } from './columnGlsl.js';
 import { buildProgram, startPrograms, parallelCompile } from './glProgram.js';
-import { realWindowsGlsl, RW_MAIN_DERIVS, RW_MAIN_CUTOUT, RW_MAIN_GLASS, RW_MAIN_ROOM, GLASS_NONE, GLASS_EXTERIOR, GLASS_INTERIOR, winModeFor, roomLightFor, sphereNdcRect, cropProjection, viewTargetSize, viewSkyFrom, viewRays, VIEW_BG_VS, VIEW_BG_FS, VIEW_PANES_MAX, VIEW_PANE_UNIT, VIEW_PANE_VS, VIEW_PANE_FS } from './realWindows.js';
+import { realWindowsGlsl, RW_MAIN_DERIVS, RW_MAIN_CUTOUT, RW_MAIN_GLASS, RW_MAIN_ROOM, GLASS_NONE, GLASS_EXTERIOR, GLASS_INTERIOR, winModeFor, roomLightFor, sphereNdcRect, cropProjection, viewTargetSize, viewSkyFrom, viewRays, VIEW_PANES_MAX, VIEW_PANE_UNIT, VIEW_PANE_VS, VIEW_PANE_FS } from './realWindows.js';
+import { glassBackgroundProgram, paintGlassBackground, newPane, keepPaneKind, isPainted } from './glassBackground.js';
 import { MESH_ALPHA_GLSL, samplerParams, samplerKey } from './meshAlpha.js';
 import { frameTarget, setFrameTarget } from './renderTarget.js';
 import { CLIP_SENTINEL } from '../world/terrainSurface.js';
@@ -627,6 +629,8 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
+import { filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
   const cap = Math.max(1, driverMax || 1);
@@ -1353,7 +1357,7 @@ export class Renderer {
     this._rwAcc = { n: 0, holes: false, rect: [1, 1, -1, -1], panes: [], np: 0 };
     this.outsideViewDraws = new Set();
     this.outsideViewSkip = new Set();
-    this._rwExterior = null; this._rwTarget = null; this._rwOutside = null; this._rwBg = null; this._rwEmptyVao = null;
+    this._rwExterior = null; this._rwTarget = null; this._rwOutside = null; this._rwBg = null; this._rwPaneGen = 0;
     this._portalPv = null; this._portalPlanes = null;
     this._rwPv = null; this._rwQ = null; this._rwPanes = []; this._rwPaneN = 0; this._rwPaneOn = false; this._rwPaneProg = null; this._rwViewDraws = 0;
     // The last value uploaded to the solid program's uEmissionColor; uniforms are program state, so it persists.
@@ -1431,6 +1435,12 @@ export class Renderer {
     this._foeTelegraph = null;
     /** @type {Promise<void>|null} */
     this._foeTelegraphLoad = null;
+    this._spriteFx = null;
+    this._spriteFxLoad = null;
+    /** @type {any} */
+    this._sifritCrack = null;
+    /** @type {Promise<void> | null} */
+    this._sifritCrackLoad = null;
     this._focusArmed = false;
     this._focusWide = false;
     this._clipY = 1e9;
@@ -2313,6 +2323,16 @@ export class Renderer {
 
   endUiRun() { this._close2D(); }
 
+  // A cached world texture brought to a changed texture filter or quality level when a host asks for it again.
+  _worldHit(tex, unit = this.gl.TEXTURE0) {
+    if (!needsRefilter(this.gl, tex)) return tex;
+    this._activeTexture(unit);
+    refilterWorldTexture(this.gl, tex);
+    this._forgetTextureShadows();
+    this._activeTexture(this.gl.TEXTURE0);
+    return tex;
+  }
+
   // Every seam where something else may touch GL calls this; a stale texture shadow draws the wrong texture.
   _forgetTextureShadows() {
     this._tex1Bound = null;
@@ -2347,6 +2367,11 @@ export class Renderer {
       () => this._ensureOverlayProgram(),
       ...(this._retroSource || this._scaleSource ? [() => this._warmRetro()] : []),
     ];
+  }
+
+  _loadSpriteFx() {
+    this._spriteFxLoad ??= import('./spriteFxPass.js').then((m) => { this._spriteFx ??= new m.SpriteFxPass(this.gl); }).catch((e) => console.warn('[sprite fx] the pass failed to load:', e?.message ?? e));
+    return this._spriteFxLoad;
   }
 
   _loadFoeTelegraph() {
@@ -2489,7 +2514,7 @@ export class Renderer {
     return tex;
   }
 
-  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f } = {}) {
+  createCharacterTexture(mips, { wrapS = 0x812f, wrapT = 0x812f, effect = false } = {}) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2499,9 +2524,13 @@ export class Renderer {
       gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.rgba);
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length - 1);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER,
-      mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST);
+    // Body parts, held items and the horse take the world texture filter, so they match the world they stand in, and
+    // keep their own Point look; drawCharacter refreshes them after a change. A spell effect stays nearest.
+    const point = { min: mips.length > 1 ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST, mag: gl.NEAREST };
+    if (effect) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, point.mag);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, point.min);
+    } else filterWorldTexture(gl, tex, { mips: mips.length > 1, point });
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -2689,6 +2718,7 @@ export class Renderer {
         gl.uniform1f(c.useTex, r.tex ? 1 : 0);
         gl.uniform1f(c.alphaCut, r.alphaCut || 0);
         gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+        freshWorldTexture(gl, r.tex);
         this._tex0Bound = null;
         gl.drawArrays(gl.TRIANGLES, r.first, r.count);
         this.stats.texBinds++; this.stats.draws++;
@@ -2771,6 +2801,7 @@ export class Renderer {
       gl.uniform1f(u.useTex, r.tex ? 1 : 0);
       gl.uniform1f(u.alphaCut, r.alphaCut || 0);
       gl.bindTexture(gl.TEXTURE_2D, r.tex || this._blackTex);
+      freshWorldTexture(gl, r.tex);
       this._tex0Bound = null;
       if (charge) { gl.drawArrays(gl.TRIANGLES, r.first, r.count); this.stats.draws++; }
       else { gl.drawArraysInstanced(gl.TRIANGLES, r.first, r.count, n); this.stats.draws++; }
@@ -3312,6 +3343,26 @@ void main() {
   }
 
   // Lifted over this frame's snow, which writes depth and would hide the telegraphs.
+  drawSpriteFx(list) {
+    if (!list?.length || !this._proj || !this._view) return 0;
+    if (!this._spriteFx) { this._loadSpriteFx(); return 0; }
+    this._close2D();
+    const n = this._spriteFx.draw(list, this._proj, this._view, { camPos: this._camPos });
+    this.markForeignPass();
+    return n;
+  }
+
+  // SIFRIT: her crack in reality (render/sifritCrackPass.js), with the court drawn through it when its view was rendered this frame.
+  drawSifritCracks(list) {
+    if (!list?.length || !this._proj || !this._view) return 0;
+    if (!this._sifritCrack) { this._sifritCrackLoad ??= import('./sifritCrackPass.js').then((m) => { this._sifritCrack ??= new m.SifritCrackPass(this.gl); }).catch((e) => console.warn('[sifrit crack] the pass failed to load:', e?.message ?? e)); return 0; }
+    this._close2D();
+    const vp = this._worldViewportPx ?? [0, 0, this.gl.drawingBufferWidth, this.gl.drawingBufferHeight];
+    const n = this._sifritCrack.draw(list, this._proj, this._view, this._camPos, vp);
+    this.markForeignPass();
+    return n;
+  }
+
   drawFoeTelegraphs(list) {
     if (!list?.length || !this._proj || !this._view) return 0;
     if (!this._foeTelegraph) { this._loadFoeTelegraph(); return 0; }
@@ -3844,7 +3895,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     if (color32?.pending) { if (!this.textures.has(key)) color32.pending(); return this.textures.get(key) ?? null; }
     if (this.textures.has(key)) {
       // A stand-in's placeholder never owns the key; a real picture asked for later replaces it.
-      if (!this._placeholders?.has(key) || opts.placeholder) return this.textures.get(key);
+      if (!this._placeholders?.has(key) || opts.placeholder) return this._worldHit(this.textures.get(key));
       this._placeholders.delete(key);
       const old = this.textures.get(key);
       this.textures.delete(key);
@@ -3863,12 +3914,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const own = opts.sampler && !opts.smooth ? samplerParams(gl, opts.sampler, !opts.smooth && (opts.mips ?? (typeof archive === 'number'))) : null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
-    // World archives get a mip chain sampled nearest-mip, as in DFU's TextureReader and MaterialReader; UI art
-    // keeps a single NEAREST level.
+    // World archives get a mip chain, as in DFU's TextureReader; UI art keeps a single NEAREST level. World art (the
+    // mip-mapped archives, and the sprites that ask with `world`) takes the world texture filter, as DFU's
+    // MaterialReader does.
     const mips = !opts.smooth && (opts.mips ?? (typeof archive === 'number'));
     if (mips) gl.generateMipmap?.(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
+    if (!own && !opts.smooth && (mips || opts.world)) filterWorldTexture(gl, tex, { mips });
+    else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
+    }
     if (opts.replacement) { if (tex) this._replacements.add(tex); }
     else if (mips && !this._retroMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
     this.textures.set(key, tex);
@@ -4047,6 +4102,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
 
   beginFrame(proj, view, lightDir, opts = null) {
     this._close2D();
+    refreshWorldSamplingOnChange(this, groundSharpnessTier());   // a changed texture filter, quality level or ground sharpness reaches every cached texture now
     const s = this.stats;
     s.draws = 0; s.programBinds = 0; s.vaoBinds = 0; s.texBinds = 0; s.bbCulled = 0; s.shadowDraws = 0;
     // Per-frame state: hosts set it after beginFrame, so a frame that sets none inherits none.
@@ -4648,12 +4704,8 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform2f(P.scale, street ? t.w / t.allocW : 1, street ? t.h / t.allocH : 1);
     gl.uniform1i(P.view, 0);
     this._bindTex0(street ? t.tex : null);
-    this._bindVao(this._rwEmptyVao ??= gl.createVertexArray());
     gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.stats.draws++;
-    gl.enable(gl.CULL_FACE);
+    paintGlassBackground(this, P, street, rw.rect);
     gl.enable(gl.DEPTH_TEST);
     // Never left on a unit, because the next view out draws into it.
     this._bindTex0(null);
@@ -4662,14 +4714,12 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
   }
 
   _rwBgProgram() {
-    const p = this._buildProgram(VIEW_BG_VS, VIEW_BG_FS), gl = this.gl;
-    const u = (n) => gl.getUniformLocation(p, n);
-    return { p, rect: u('uRect'), view: u('uView'), scale: u('uViewScale'), has: u('uHasView'), rayX: u('uRayX'), rayY: u('uRayY'), rayZ: u('uRayZ'), zenith: u('uZenith'), horizon: u('uHorizon') };
+    return glassBackgroundProgram(this);
   }
 
   takeGlassRect() {
     const a = this._rwAcc;
-    if (a) { const kept = this._rwPanes; this._rwPanes = a.panes; this._rwPaneN = a.n ? a.np : 0; a.panes = kept; a.np = 0; }
+    if (a) { const kept = this._rwPanes; this._rwPanes = a.panes; this._rwPaneN = a.n ? a.np : 0; a.panes = kept; a.np = 0; this._rwPaneGen++; }
     if (!a || !a.n) { if (a) a.holes = false; return null; }
     const out = { rect: [a.rect[0], a.rect[1], a.rect[2], a.rect[3]], holes: a.holes };
     a.n = 0; a.holes = false; a.rect[0] = 1; a.rect[1] = 1; a.rect[2] = -1; a.rect[3] = -1;
@@ -4681,7 +4731,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     if (!L) return;
     const gl = this.gl, rw = this._rw;
     const kind = sm._evWin ?? GLASS_NONE, cut = sm._evCut ? 1 : 0;
-    const mode = rw && kind !== GLASS_NONE ? winModeFor(kind, rw.rooms, rw.live) : 0;
+    const mode = rw && kind !== GLASS_NONE ? winModeFor(kind, rw.rooms, rw.live && isPainted(sm, this._rwPaneGen)) : 0;
     if (mode === 1) this._rwRoomLight();
     else if (mode === 3 && this._rwRectUp !== rw.rectGen) { gl.uniform4fv(L.rect, rw.rect); this._rwRectUp = rw.rectGen; }
     if (mode !== this._rwModeUp) { gl.uniform1f(L.mode, mode); this._rwModeUp = mode; }
@@ -4719,15 +4769,16 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if (holes) a.holes = true;
     }
     if (a.n > n0 && mesh?.vao && a.np < VIEW_PANES_MAX) {
-      const p = (a.panes[a.np] ??= { vao: null, start: 0, count: 0, m: new Float32Array(16) });
+      const p = (a.panes[a.np] ??= newPane());
       p.vao = mesh.vao; p.start = sm.startIndex; p.count = sm.primitiveCount * 3; p.m.set(m);
+      keepPaneKind(p, sm, holes, this._rwPaneGen + 1);
       a.np++;
     }
   }
 
   uploadGlassMask(archive, record, color32, opts = {}) {
     const key = `${archive}_${record}`;
-    if (this.glassMasks.has(key)) { this._uploadSink?.(true, key); return this.glassMasks.get(key); }
+    if (this.glassMasks.has(key)) { this._uploadSink?.(true, key); return this._worldHit(this.glassMasks.get(key), this.gl.TEXTURE1); }
     if (this.emissionTextures.has(key)) return null;
     const tex = this.uploadEmissionTexture(archive, record, color32, { replacement: !!opts.replacement });
     this.emissionTextures.delete(key);
@@ -5047,7 +5098,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     this._uploadSink?.(true, key);
     if (opts.white) this.emissionWhite.add(key);
     if (opts.window) (this.windowMasks ??= new Set()).add(key);
-    if (this.emissionTextures.has(key)) return this.emissionTextures.get(key);
+    if (this.emissionTextures.has(key)) return this._worldHit(this.emissionTextures.get(key), this.gl.TEXTURE1);
     const gl = this.gl;
     const tex = gl.createTexture();
     this._activeTexture(gl.TEXTURE1);
@@ -5061,10 +5112,13 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const own = opts.sampler ? samplerParams(gl, opts.sampler, true) : null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : gl.REPEAT);
-    // Same mip chain and point sampling as the albedo, as in DFU, so both samples come from one mip level.
+    // Same mip chain and filter as the albedo, as in DFU, so both samples come from one mip level and blend alike.
     gl.generateMipmap?.(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : (gl.NEAREST_MIPMAP_NEAREST ?? gl.NEAREST));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : gl.NEAREST);
+    if (!own) filterWorldTexture(gl, tex, { mips: true });
+    else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own.min);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own.mag);
+    }
     if (opts.replacement) { if (tex) this._replacements.add(tex); }
     else if (!this._retroMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
     this._activeTexture(gl.TEXTURE0);
@@ -5490,9 +5544,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if ((i + 1) % TILE_LAYERS_A_STEP === 0 && i + 1 < layers.length) { yield; gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); }
     }
     if (this.tileArrays.has(archive)) { gl.deleteTexture(tex); return this.tileArrays.get(archive); }
-    // Minification uses mipmaps against distant grain; magnification stays NEAREST so near texels stay square.
+    // Minification uses mipmaps against distant grain; magnification is the world filter's, NEAREST under Point so
+    // near texels stay square.
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     this._setGroundSampler(groundSharpnessTier());
     // Clamp, as DFU's terrain texture array wraps (TextureReader).
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -5542,12 +5596,14 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const ext = this._anisoExtension();
     const s = groundSamplerFor(tier, this._anisoMax);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));   // DFU's terrain array takes MainFilterMode
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
     this.groundTier = tier;
     return s;
   }
 
-  // Both exterior hosts call this at every world load, because cached arrays would otherwise keep the old tier.
+  // Both exterior hosts call this at every world load, and the frame's sampling check on a change, because cached
+  // arrays would otherwise keep the old tier.
   applyGroundSharpness(tier = groundSharpnessTier()) {
     const gl = this.gl;
     let s = null;

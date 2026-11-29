@@ -1,77 +1,18 @@
-// ROAD-C c2/S7: THE AUTOMAP PICKER - GetRayCastNearestHitOnAutomapLayer
-// (Automap.cs:1840-1856) and the taxonomy GetMouseHoverOverText
-// (:555-614) reads off its answer.
-//
-// WHAT DFU DOES, AND WHAT THE PORT HAS INSTEAD. DFU duplicates the whole
-// level into a second scene on `layerAutomap`, gives every piece a
-// MeshCollider, and answers a mouse position with
-// `Physics.RaycastAll(ray, 10000, 1 << layerAutomap)` filtered to the
-// NEAREST hit **whose MeshRenderer is enabled** - which is DFU's own way
-// of saying "only revealed geometry is pickable", because the renderer's
-// enabled flag IS the discovery bit (:60-79). The port has no second
-// scene and no second collider bucket (the c2 risk list says why: the
-// one `Collider` walks every bucket for movement, senses, activation and
-// arrows, so a dungeon-sized second bucket is a global regression bought
-// for a cosmetic identity). It has something better shaped: c2/S1's
-// reveal model already holds every automap-eligible entry with its world
-// AABB, its stable key and - since this stage - the CPU triangles and
-// the matrix the host drew it with. So the pick is a broadphase over
-// those AABBs and a Moller-Trumbore over the triangles of whatever the
-// ray's box test kept, filtered by `rec.revealed`.
-//
-// THE RESULT IS THE SAME ANSWER FROM THE SAME TRIANGLES. This is not the
-// hit-point-vs-AABB substitution the 5 Hz reveal probe records: that one
-// resolves a point the collider already found; this one intersects the
-// real geometry, and the only reason it is not literally DFU's call is
-// that the port refuses to carry a second physics world.
-//
-// MARKER PROXIES ARE BOXES, AND THAT IS A DEPARTURE (rowed in the
-// Ledger). DFU's beacons are Unity primitives, so a cylinder beacon
-// carries the CapsuleCollider `CreatePrimitive` attached (the
-// `Destroy(GetComponent<Collider>())` lines beside them are commented
-// out - :1367, :1382, :1421) and the cube a BoxCollider; the two curved
-// arrows and the player arrow get MeshColliders. The port hit-tests each
-// marker's ORIENTED BOX instead. For the three beacons the delta is the
-// corner of a 0.3-wide box against a 0.15-radius capsule over a 100-unit
-// ray - well under a pixel at every zoom the map offers - and the cube's
-// box IS its collider. Only the two curved arrows and the player arrow
-// are genuinely coarser, and both are tiny targets whose whole job is to
-// answer one status-bar string.
-//
-// GEOMETRY IS PICKABLE ONLY IF REVEALED - the `MeshRenderer.enabled`
-// filter at :1850, which is the single most important line in the C#
-// function: without it the map would name rooms the player has never
-// seen just by hovering over where they are.
-
 import { rayAabb } from '../player/activate.js';
-import { invert4 } from '../player/tapRay.js';   // AUDIT 68 S15-invert4-duplicate: the port's one 4x4 inverse
+import { invert4 } from '../player/tapRay.js';
 
-/** The gameobject NAMES DFU dispatches its hover text on (:149-166).
- *  They are the picker's taxonomy on purpose: `GetMouseHoverOverText`
- *  is a chain of `transform.name ==` comparisons, so porting the names
- *  ports the dispatch. */
 export const MARKER_NAMES = Object.freeze({
-  PLAYER_ARROW: 'PlayerMarkerArrow',              // :149
-  PLAYER_BEACON: 'BeaconPlayerPosition',          // :150
-  PIVOT_BEACON: 'BeaconRotationPivotAxis',        // :151
-  ROTATE_ARROW: 'CurvedArrow',                    // :152
-  ENTRANCE_RAY: 'BeaconEntrancePositionMarker',   // :154
-  ENTRANCE_CUBE: 'CubeEntrancePositionMarker',    // :155
-  PORTAL: 'PortalMarker',                         // :157 - c2/S8's teleporters
-  NOTE_PREFIX: 'UserNoteMarker_',                 // :164 - c2/S8's notes
+  PLAYER_ARROW: 'PlayerMarkerArrow',
+  PLAYER_BEACON: 'BeaconPlayerPosition',
+  PIVOT_BEACON: 'BeaconRotationPivotAxis',
+  ROTATE_ARROW: 'CurvedArrow',
+  ENTRANCE_RAY: 'BeaconEntrancePositionMarker',
+  ENTRANCE_CUBE: 'CubeEntrancePositionMarker',
+  PORTAL: 'PortalMarker',
+  NOTE_PREFIX: 'UserNoteMarker_',
 });
 
-/**
- * GetMouseHoverOverText's dispatch (:555-614), as the mapping from a
- * hit to its Internal_Strings key. SEVEN keys over EIGHT arms - the
- * pivot axis and its two curved arrows answer the same string, which is
- * one `||` in the C#.
- *
- * The two arms that answer no key are DFU's own: a user note marker
- * answers the NOTE ITSELF (`listUserNoteMarkers[id].note`, not a
- * localized string), and everything else - which is all of the level
- * geometry - falls out of the chain and answers `""`.
- */
+// Marker names are classic's object names, and the hover text dispatches on them as classic does.
 export function hoverKeyForHit(hit) {
   if (!hit) return null;
   switch (hit.name) {
@@ -82,8 +23,6 @@ export function hoverKeyForHit(hit) {
     case MARKER_NAMES.ENTRANCE_CUBE: return 'automapEntranceExit';
     case MARKER_NAMES.PLAYER_ARROW: return 'automapPlayerMarker';
     case MARKER_NAMES.PORTAL:
-      // the parent's name suffix is what tells the two ends apart
-      // (":557-566" - `EndsWith("] - Portal Entrance")` / `"] - Portal Exit"`)
       return hit.portal === 'exit' ? 'automapTeleporterExit'
         : hit.portal === 'entrance' ? 'automapTeleporterEntrance'
           : null;
@@ -91,14 +30,8 @@ export function hoverKeyForHit(hit) {
   }
 }
 
-// ── the small linear algebra this file needs, and no more ────────────
-
-/** Full 4x4 inverse (column-major), or null for a singular matrix - in
- *  DOUBLES, the pick's precision. AUDIT 68 S15-invert4-duplicate: the
- *  cofactors are tapRay's `invert4`; this file had its own copy. */
 export const invertMat4 = (m) => invert4(m, new Float64Array(16));
 
-/** Transform a point by a column-major 4x4, dividing through by w. */
 export function transformPoint4(m, x, y, z) {
   const w = m[3] * x + m[7] * y + m[11] * z + m[15];
   const iw = w === 0 ? 1 : 1 / w;
@@ -109,11 +42,6 @@ export function transformPoint4(m, x, y, z) {
   ];
 }
 
-/** An AABB in one space, re-fitted around its eight transformed
- *  corners. Marker boxes are ORIENTED in world space (the pivot yaws
- *  with the camera), so the proxy the ray tests is this refit, which is
- *  the standard conservative answer and is never tighter than the box
- *  it came from. */
 export function transformBounds(bounds, m) {
   if (!bounds) return null;
   const { min, max } = bounds;
@@ -131,9 +59,7 @@ export function transformBounds(bounds, m) {
   return { min: [x0, y0, z0], max: [x1, y1, z1] };
 }
 
-/** Moller-Trumbore, DOUBLE SIDED - DFU's MeshColliders are, and a
- *  dungeon's inward-facing walls would be unpickable from the map
- *  camera otherwise. Answers the ray parameter or null. */
+// Double sided, because classic's mesh colliders are and inward-facing walls must stay pickable.
 export function rayTriangle(o, d, ax, ay, az, bx, by, bz, cx, cy, cz) {
   const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
   const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
@@ -155,23 +81,6 @@ export function rayTriangle(o, d, ax, ay, az, bx, by, bz, cx, cy, cz) {
   return t > 1e-9 ? t : null;
 }
 
-/**
- * `cameraAutomap.ScreenPointToRay(screenPosition)` for the port's
- * direct-to-panel pass.
- *
- * DFU renders into a RenderTexture the size of the panel and hands the
- * camera a PANEL-LOCAL position with the y flipped
- * (`mousePosition.y = panelRenderAutomap.Size.y - mousePosition.y`,
- * DaggerfallAutomapWindow.cs:1025-1026) because Unity's screen space
- * counts from the BOTTOM. `px, py` here are panel-local in the port's
- * own top-left native space, so that flip is already folded into the
- * NDC y below and nothing re-spells it.
- *
- * The projection handed in is the pass's OWN - `mirrorProjectionX` and
- * all - so the mirror that puts world +x on screen right is inverted
- * with everything else and the picker can never disagree with what was
- * drawn.
- */
 export function panelRay(proj, view, panel, px, py) {
   const vp = mulMat4(proj, view);
   const inv = invertMat4(vp);
@@ -186,10 +95,6 @@ export function panelRay(proj, view, panel, px, py) {
   return { origin: near, dir: [dx / len, dy / len, dz / len] };
 }
 
-/** The forward half of the same map: a world point to panel-local
- *  pixels (top-left origin), or null behind the camera. The picker does
- *  not need it; the ROUND-TRIP PIN does, and a projection whose inverse
- *  is only checked against itself proves nothing. */
 export function projectToPanel(proj, view, panel, point) {
   const vp = mulMat4(proj, view);
   const w = vp[3] * point[0] + vp[7] * point[1] + vp[11] * point[2] + vp[15];
@@ -210,18 +115,9 @@ function mulMat4(a, b) {
   return out;
 }
 
-/** Ties go to the MARKER. DFU's RaycastAll returns colliders in no
- *  documented order and takes a strict `<`, so a marker sitting exactly
- *  on the floor it stands on is a coin flip there; here it is a law,
- *  because the beacons exist to be clickable and the floor under them
- *  does not. */
+// Ties go to the marker, so a beacon sitting on a floor stays clickable.
 const TIE = 1e-6;
 
-/**
- * One pick. `model` is c2/S1's reveal model, `rec` the live automap
- * record (its `revealed` set is the MeshRenderer.enabled filter),
- * `markers` the proxy list `[{ name, matrix, bounds, portal?, id? }]`.
- */
 export function pickAutomap({ ray, model, rec, markers = null, stats = null }) {
   if (!ray) return null;
   const { origin: o, dir: d } = ray;
@@ -230,19 +126,11 @@ export function pickAutomap({ ray, model, rec, markers = null, stats = null }) {
   for (const mk of markers ?? []) {
     const box = mk.aabb ?? transformBounds(mk.bounds, mk.matrix);
     if (!box) continue;
-    // ONE HOME: the slab test is player/activate.js's, the same one
-    // activation and the missile sweep run - it clamps an origin
-    // INSIDE the box to 0, which is the answer a physics query would
-    // give and the answer a 100-unit beacon ray wants.
     const t = rayAabb(o, d, box);
     if (t === null) continue;
     if (best && t >= best.distance) continue;
     best = {
       kind: 'marker', name: mk.name, portal: mk.portal ?? null, id: mk.id ?? null,
-      // c2/S8: a user note answers the NOTE ITSELF, and a portal is
-      // resolved back to its dictionary key - DFU reads both off the
-      // GameObject's NAME (:565-567, :646-661); the port carries them as
-      // fields on the proxy, so nothing parses a string back apart.
       note: mk.note ?? null, teleporterKey: mk.teleporterKey ?? null,
       key: null, distance: t,
       point: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t],
@@ -253,18 +141,15 @@ export function pickAutomap({ ray, model, rec, markers = null, stats = null }) {
 
   let geo = null;
   for (const row of model?.rows ?? []) {
-    // :1850 - the MeshRenderer.enabled filter, which IS discovery
+    // Only revealed geometry is pickable, or hovering would name rooms the player has not seen.
     if (!rec?.revealed?.has(row.key)) continue;
     const box = rayAabb(o, d, row.aabb);
     if (box === null) continue;
     if (geo && box >= geo.distance) continue;
     const tri = triangleHit(o, d, row, geo ? geo.distance : Infinity, stats);
     if (tri) { geo = { ...tri, kind: 'geometry', name: null, key: row.key, row }; continue; }
-    if (row.positions && row.indices) continue;   // real triangles said no
-    // A row with no CPU triangles (a hand-built fixture, or an entry
-    // whose model never reached cpuModels) answers its BOX - the same
-    // conservative stand-in the reveal probe records, and never a
-    // silent miss.
+    // A row with triangle data that all miss is a miss; only a row with no triangle data answers its box.
+    if (row.positions && row.indices) continue;
     const p = [o[0] + d[0] * box, o[1] + d[1] * box, o[2] + d[2] * box];
     geo = { kind: 'geometry', name: null, key: row.key, row, distance: box, point: p, normal: aabbNormalAt(row.aabb, p) };
   }
@@ -273,14 +158,10 @@ export function pickAutomap({ ray, model, rec, markers = null, stats = null }) {
   return best ?? geo;
 }
 
-/** Nearest triangle of one row, in the row's own model space so the
- *  ray is transformed ONCE instead of every triangle three times. The
- *  ray parameter `t` is invariant under an affine change of basis
- *  applied to BOTH origin and direction, which is why the distance
- *  needs no correction on the way back out. */
 function triangleHit(o, d, row, limit, stats) {
   const pos = row.positions, idx = row.indices, m = row.matrix;
   if (!pos || !idx || !m) return null;
+  // The ray is moved into the row's model space once, which leaves the ray parameter unchanged.
   const inv = invertMat4(m);
   if (!inv) return null;
   const lo = transformPoint4(inv, o[0], o[1], o[2]);
@@ -302,9 +183,6 @@ function triangleHit(o, d, row, limit, stats) {
   if (stats) stats.triangleTests += idx.length / 3;
   if (bi < 0) return null;
   const a = idx[bi] * 3, b = idx[bi + 1] * 3, c = idx[bi + 2] * 3;
-  // the face normal, in model space, rotated into the world by the
-  // matrix's upper 3x3 (dungeon placements are rigid - the ROAD-C
-  // reveal model's rows all come from `trs` with unit scale)
   const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
   const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
   let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -313,7 +191,6 @@ function triangleHit(o, d, row, limit, stats) {
   const wz = m[2] * nx + m[6] * ny + m[10] * nz;
   const len = Math.hypot(wx, wy, wz) || 1;
   nx = wx / len; ny = wy / len; nz = wz / len;
-  // face the ray, as a collision normal always does
   if (nx * d[0] + ny * d[1] + nz * d[2] > 0) { nx = -nx; ny = -ny; nz = -nz; }
   return {
     distance: bestT,
@@ -322,8 +199,6 @@ function triangleHit(o, d, row, limit, stats) {
   };
 }
 
-/** Which face of a box a point sits on - the box proxy's stand-in for
- *  a collider normal. Used only where there are no triangles. */
 function aabbNormalAt(box, p) {
   const { min, max } = box;
   let bestD = Infinity;
@@ -337,28 +212,14 @@ function aabbNormalAt(box, p) {
   return n;
 }
 
-/**
- * THE HOVER CACHE, and why it is not optional. DFU re-renders the map
- * only when something changed (UpdateAutomapView) and raycasts once per
- * frame into a physics engine written in C++; the port's window draws
- * every frame and the pick runs in JS. A player who leaves the mouse
- * still - which is what a player reading a status bar does - would pay
- * for a full traversal sixty times a second for an answer that cannot
- * have changed.
- *
- * The key is the mouse position AND a caller-supplied stamp covering
- * everything else the answer depends on: the camera and the revealed
- * set. `stats.picks` counts the traversals that actually ran, which is
- * what the budget pin reads - a cache that "works" by returning stale
- * answers would pass a timing assertion and fail this one.
- */
 export function createAutomapPicker() {
-  let cached = null;   // { px, py, stamp, hit }
+  let cached = null;
   const stats = { picks: 0, triangleTests: 0 };
   return {
     stats,
     invalidate() { cached = null; },
     pick({ proj, view, panel, px, py, model, rec, markers, stamp = '' }) {
+      // The cache key is the mouse position plus a stamp covering the camera and the revealed set.
       if (cached && cached.px === px && cached.py === py && cached.stamp === stamp) return cached.hit;
       stats.picks++;
       const ray = panelRay(proj, view, panel, px, py);

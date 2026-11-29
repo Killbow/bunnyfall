@@ -155,7 +155,7 @@ export function scanMainWsFrames(graph, findFrameRefs) {
   const onlineWorldInfo = graph.byFile.get('src/net/onlineWorld.js');
   const onlineDirInfos = [];
   for (const info of graph.byFile.values()) {
-    if (info.file.startsWith('src/systems/online/')) onlineDirInfos.push(info);
+    if (info.file.startsWith('src/systems/online/') || info.file.startsWith('src/net/onlineFrames/')) onlineDirInfos.push(info);
   }
 
   return [...seen.values()].map(({ frame, handler, line }) => {

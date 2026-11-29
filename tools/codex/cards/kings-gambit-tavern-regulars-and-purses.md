@@ -24,6 +24,7 @@ invariants:
   - "`tierFor(seed)` maps `((imul(seed | 0, 73856093) ^ 0x127409F) % 100 + 100) % 100` against `GAMBIT_TIER_BANDS` (`[40, 75, 93]`) to select `GAMBIT_TIERS`: `amateur` (base stake `10`, budget `220`, `2` potions, blunder `0.35`), `seasoned` (`50`, `300`, `3`, `0.15`), `veteran` (`200`, `360`, `3`, `0.05`), or `grandmaster` (`1000`, `450`, `4`, `0`)."
   - "Offline stakes multiply the tier base stake by `GAMBIT_STAKE_MULTS` (`[1, 2, 5]`); a player victory returns `GAMBIT_WIN_PAYS` (`2`) times the stake, while a loss or forfeit leaves the stake with the regular."
   - "Each regular pays out at most `GAMBIT_NIGHT_MULT` (`15`) times the tier base stake in net losses per in-game day, tracked across up to `GAMBIT_PURSES_BOOK_MAX` (`24`) taverns in `gambitPurses`; stakes exceeding the remaining purse are refused, and an exhausted regular plays for zero gold."
+  - "`close({ concede: false })` in `src/cards/gambitTableGame.js` is a load's road and concedes nothing, because the loaded save was written before the deal."
 traps:
   - "Saving is blocked while an offline stake is on the table (`gambitStaked` in `src/scenes/worldModes.js`), and loading a save abandons any open match without settling gold because the save predates the deal."
   - "Offline matches have no turn timer, so a stalemate (such as two kings remaining) continues until the player wins or forfeits."

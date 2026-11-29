@@ -18,6 +18,7 @@ files:
   - src/world/gambitMotion.js
   - src/mods/features.js
   - src/scenes/worldModes.js
+  - src/ui/cardBinderPage.js
 routes: []
 tables: []
 replacesBible:
@@ -33,9 +34,11 @@ invariants:
   - "`src/net/kingsGambit.js` is the single pure, DOM-free rules engine shared by offline tavern regulars and the relay; every transition returns a new `structuredClone`-safe state or `{refused}` without mutating inputs."
   - "All randomness flows through the caller-supplied `rand32` wrapped in `checkedRand32`, which throws on non-uint32 values or after `KG_RAND_DRAWS_MAX` (`100_000`) draws; online matches draw from the relay CSPRNG."
   - "Side `0` is the host (moves first, deployed in foot rows `10..12`), and side `1` is the guest mirrored across `(c, r) -> (14 - c, 12 - r)`; the guest client rotates its view with `flipGambitState` and `unflipCommand` outside the law."
+  - "The board reads its keys through gambitBoardKey, not through bound keys: src/scenes/worldModes.js and src/cards/gambitTableGame.js both ask it, so the arrows, Enter, Space, Escape and the pad codes act as the panel's while a battle is on."
 traps:
   - "King's Gambit is gated by the `kingsGambit` preference (`KINGS_GAMBIT_KEY` in `src/mods/features.js`, checked by `gambitTableOn`)."
   - "Each tavern table index hosts one game at a time; Hold'em or Iliac Hand sit requests return `'other game'` while a King's Gambit seat is occupied, and vice versa."
+  - "unitFace draws through cardCanvasCopy in src/ui/cardBinderPage.js, which copies the cached card face onto a new canvas, so each place a unit appears gets its own node; one canvas cannot sit in two places."
 dfu: []
 tags:
   - kings-gambit

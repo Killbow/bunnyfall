@@ -33,6 +33,8 @@ traps:
   - "Fixed-treasure (archive 216) entries share `markers` with editor flats (archive 199) and share their record numbers, so every consumer must test `archive`. Only 199 entries carry the enemy fields."
   - "`mobileBillboardSize` applies the mod xml scale to every record, while `billboardSize` applies it only when a replacement texture exists, so xml-only mods scale monsters but not corpses or other static billboards."
   - "Exterior nature-range flats set `z` to the raw `NATURE_FLATS_OFFSET_Y` (-2) after the climate archive swap. This looks like a y/z typo but matches DFU, so leave it."
+  - "`getGpuMesh` returns `null` for a model the data set lacks and `cpuModels` fills only on success, so a missing model must skip its own placement in `src/scenes/interiorContext.js`."
+  - "In a house the player owns, shelf-set models become house containers, and `items: null` is the stock-once latch that the scene cache preserves so an unopened chest stays unstocked."
 dfu:
   - "Assets/Scripts/Utility/RDBLayout.cs"
   - "Assets/Scripts/Internal/DaggerfallInterior.cs"

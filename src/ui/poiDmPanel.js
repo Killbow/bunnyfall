@@ -1,7 +1,4 @@
 // @ts-check
-// A POI's talk, trade, and hand-over panel at the bottom of the screen (src/poi/poiDmRuntime.js). Plain DOM with no
-// state of its own: the runtime calls `dialogue`, `trade`, or `hand` again after every change, and `close` when done.
-
 import { t } from './textManager.js';
 
 const HAND_ARM_MS = 500;
@@ -35,7 +32,6 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
   };
   const head = (/** @type {string} */ name) => { const h = doc.createElement('div'); h.textContent = name; h.style.fontWeight = 'bold'; h.style.marginBottom = '0.3rem'; return h; };
   return {
-    /** A person's line and the replies on offer: `options` each `{ i, text }`; `onPick(i)`; `onClose()` for the leave button. */
     dialogue(/** @type {string} */ name, /** @type {string} */ line, /** @type {{ i: number, text: string }[]} */ options, /** @type {(i: number) => void} */ onPick, /** @type {() => void} */ onClose) {
       const b = make(); if (!b) return;
       b.replaceChildren(head(name));
@@ -44,7 +40,6 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
       for (const o of options) b.appendChild(button(o.text, () => onPick(o.i)));
       b.appendChild(button(t('poi.dm.leave', 'Leave'), onClose));
     },
-    /** A trader's offers: `recipes` each `{ key, text, why }` - `why` set when it cannot be done now; `onRun(key)`. */
     trade(/** @type {string} */ name, /** @type {{ key: string, text: string, why: string | null }[]} */ recipes, /** @type {(key: string) => void} */ onRun, /** @type {() => void} */ onClose, /** @type {string} */ note = '') {
       const b = make(); if (!b) return;
       b.replaceChildren(head(name));

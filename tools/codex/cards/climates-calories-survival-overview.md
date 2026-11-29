@@ -12,6 +12,7 @@ files:
   - "src/systems/survival/env.js"
   - "src/ui/uiPrefs.js"
   - "src/mods/features.js"
+  - src/systems/upkeep/upkeepTiers.js
 routes: []
 tables: []
 replacesBible:
@@ -28,6 +29,7 @@ invariants:
   - "SURVIVAL_STORED stores Off as false, others by name; the default is never stored and unknown values read as the default (tierOfStored)."
   - "Tiers differ only in SURVIVAL_RULES fields; stage thresholds and drain rates live in needs.js and rest.js and are identical across tiers."
   - "difficulty.js is an import-free leaf so laws, switch, and prefs read it without cycles."
+  - "src/systems/upkeep/upkeepTiers.js imports nothing, so uiPrefs.js can read the horse and wagon tier checks without an import cycle."
 traps:
   - "FLOOR_FATIGUE = 64 was removed; the floor is the tier rule stamina.floor (0 Hard, 0.5 Casual, 1 Boons)."
   - "The old boolean true is no tier and is dropped at load (uiPrefs.js)."

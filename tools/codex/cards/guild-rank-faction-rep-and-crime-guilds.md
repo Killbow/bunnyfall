@@ -23,6 +23,8 @@ invariants:
   - "updateRank (src/guilds/guilds.js:304) moves rank only after DAYS_BETWEEN_RANK_CHANGES = 28 days, counted as year*360+dayOfYear so the gate survives year boundaries."
   - "activeMemberships (src/guilds/guilds.js:591) chooses between the mortal and vampire membership books on every read."
   - "setCrimeCommitted (src/justice/court.js:68) is the single crime-state setter across all hosts."
+  - "`membershipKey` returns `guild.guildGroup` (`src/guilds/guilds.js`), so all eight temples share one membership slot. `joinGuild` into a second temple would overwrite the first, and `joinDecision` offers no join to a member when the caller passes `memberships`."
+  - "`hasJoinedGroup` takes a guild group, so `hasJoinedGroup(memberships, HolyOrder)` is true in any temple. `hasJoined` takes a guild and also requires the guild name to match."
 traps:
   - "Clearing crime on guild Teleport diverges from DFU. Only fastTravelTo (src/scenes/world.js) clears crime at its tail."
   - "Mutating `crimeCommitted` directly instead of calling `setCrimeCommitted` (`src/justice/court.js`) bypasses shapechanged crime suppression."

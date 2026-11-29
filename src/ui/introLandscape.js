@@ -1,37 +1,19 @@
-// INTRO2: the cinematic's own, data-free landscape. One perspective camera
-// replaces U65's incompatible column-renderer / orthographic-map pair.
-// Geometry and texture are generated once; every moving frame stays on the GPU.
-//
-// INTRO4 (bible/10-UI/UI-Arc.md INTRO4): the landscape is the Imperial City and the continent. Two scales in one frame:
-// THE CONTINENT (introTamriel.js's field on a grid, its sea, its painted clouds) drawn first with its own near plane,
-// then the depth cleared and THE CITY (introCity.js: its ground and lake, the landmarks TESA built, the houses on its
-// plan, its trees, a flock about the Tower, the cloud deck) drawn over it, its ground fading at the rim into the
-// continent beneath. A shadow map from the low sun over the city, MSAA, and a last pass for the bloom, the sun's rays and
-// the grade. The heavy build is the worker's (introBuild.js); the city arrives first, the continent before the ascent.
 import { multiply, perspective, lookAt, ortho } from '../world/mat4.js';
 import { introCameraAt, introAtmosphereAt } from './introCue.js';
-import { loseGlContext, onPageGone } from '../render/glRelease.js';   // GL-LEAK: the intro's context let go with it
-import { startPrograms, buildProgram, releasePrograms } from '../render/glProgram.js';   // SHADER-STALL: compiled beside the gate, never on it
+import { loseGlContext, onPageGone } from '../render/glRelease.js';
+import { startPrograms, buildProgram, releasePrograms } from '../render/glProgram.js';
 import { startIntroBuild } from './introBuild.js';
 import { UNIT_M, BYTE_M, SHORE, IMPERIAL_CITY_AT, RIVER_SEGMENTS, CITY_POINTS, fieldColourAt } from './introTamriel.js';
 import { PICTURE_W, PICTURE_H } from '../world/tamrielFrame.js';
 import * as S from './introShaders.js';
 
 const MAX_PIXELS = 900000;
-/** The city's own ground reaches this far each way (metres); past it the continent. */
 export const GROUND_REACH = 40000;
-/** The flock about the Tower. */
 const BIRDS = 70;
-/** The shadow map's side, and the square of the city it covers (metres each way from the middle). */
 const SHADOW_SIZE = 2048, SHADOW_HALF = 3600;
-/** The camera heights past which the city's passes stand down (metres): the houses and trees, the shadow, the
- *  landmarks, the city's ground. */
 const HOUSES_UNTIL = 60000, SHADOW_UNTIL = 40000, LANDMARKS_UNTIL = 400000, GROUND_UNTIL = 2500000;
-/** The sea is drawn above this height (metres); the cloud deck within this band (the ascent climbs through it); the
- *  shadow map is drawn again when the sun has moved this far (a unit vector's step, ~0.1 degree). */
 const SEA_FROM = 60000, DECK_BAND = [1400, 30000], SHADOW_STEP = 0.0018;
 
-/** One reusable grid; Uint32 indices are native in the game's WebGL2 target. */
 export function introTerrainGrid(columns = 256, rows = 160) {
   const vertices = new Float32Array((columns + 1) * (rows + 1) * 2);
   for (let y = 0; y <= rows; y++) for (let x = 0; x <= columns; x++) {
@@ -47,8 +29,6 @@ export function introTerrainGrid(columns = 256, rows = 160) {
   return { vertices, indices };
 }
 
-/** The city's ground grid: `n` cells a side over +-reach metres, dense at the middle and wide at the rim (x = reach *
- *  |u|^power) - the hills past the lake want vertices, the flat city its shader. */
 export function introGroundGrid(n = 256, reach = GROUND_REACH, power = 2.3) {
   const g = introTerrainGrid(n, n);
   for (let i = 0; i < g.vertices.length; i++) {
@@ -58,7 +38,6 @@ export function introGroundGrid(n = 256, reach = GROUND_REACH, power = 2.3) {
   return g;
 }
 
-/** A house's box (no floor) and its roof, unit-sized (introShaders.js HOUSE_VERTEX scales them). */
 const BOX = new Float32Array([
   -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 1, 0.5, -0.5, 1, 0.5,
   0.5, 0, -0.5, -0.5, 0, -0.5, -0.5, 1, -0.5, 0.5, 1, -0.5,
@@ -69,7 +48,6 @@ const BOX = new Float32Array([
 const BOX_INDEX = new Uint16Array(Array.from({ length: 5 }, (_, f) => [0, 1, 2, 0, 2, 3].map((k) => k + f * 4)).flat());
 const ROOF = new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5, -0.5, 1, 0, 0.5, 1, 0]);
 const ROOF_INDEX = new Uint16Array([0, 1, 5, 0, 5, 4, 2, 3, 4, 2, 4, 5, 3, 0, 4, 1, 2, 5]);
-/** A tree: a rounded crown of two five-sided rings on a three-sided trunk (26 triangles - a city holds thirty thousand). */
 const TREE = (() => {
   const rings = [[0.36, 0.72], [0.7, 0.92]], v = [0, 1, 0, 0, 0.24, 0], idx = [];
   for (const [y, r] of rings) for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + y * 2; v.push(Math.cos(a) * r, y, Math.sin(a) * r); }
@@ -86,10 +64,8 @@ const TREE = (() => {
 })();
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** The rivers, as the continent's shader takes them (at most 32 segments). */
 const RIVERS = new Float32Array(32 * 4);
 RIVER_SEGMENTS.slice(0, 32).forEach((seg, i) => RIVERS.set(seg, i * 4));
-/** The cities, as the continent's shader takes them (at most 80). */
 const CITIES = new Float32Array(80 * 2);
 CITY_POINTS.slice(0, 80).forEach((q, i) => CITIES.set(q, i * 2));
 const sstep = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -100,8 +76,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
   const allocations = [];
   let disposed = false, job = null, P = null;
   const own = (value, release) => { allocations.push(() => release.call(gl, value)); return value; };
-  // the film's programs: started together, the driver compiling them beside the gate (KHR_parallel_shader_compile -
-  // render/glProgram.js), taken when it says they are done; until then the landscape draws nothing
   const SOURCES = {
     sky: [S.FULLSCREEN, S.SKY], continent: [S.CONTINENT_VERTEX, S.CONTINENT_FRAGMENT], ocean: [S.PLANE_VERTEX, S.OCEAN_FRAGMENT],
     ground: [S.GROUND_VERTEX, S.GROUND_FRAGMENT], landmark: [S.LANDMARK_VERTEX, S.LANDMARK_FRAGMENT], house: [S.HOUSE_VERTEX, S.HOUSE_FRAGMENT],
@@ -117,7 +91,7 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
     for (const release of allocations.reverse()) release();
     allocations.length = 0;
     unseat();
-    loseGlContext(gl);   // GL-LEAK: its multisampled buffer goes now, not when the collector reaches the canvas
+    loseGlContext(gl);
   };
   const unseat = onPageGone(dispose);
   try {
@@ -143,7 +117,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
       poll();
     });
 
-    // ── buffers that need no build
     const empty = own(gl.createVertexArray(), gl.deleteVertexArray);
     const gridVao = (grid, size = 2) => {
       const vao = own(gl.createVertexArray(), gl.deleteVertexArray);
@@ -159,7 +132,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
     const continentGrid = gridVao(introTerrainGrid(640, 400));
     const groundGrid = gridVao(introGroundGrid());
 
-    // ── the frame's targets: a multisampled scene, its resolve (mipmapped, for the bloom), the sun's shadow map
     const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
     const msFbo = own(gl.createFramebuffer(), gl.deleteFramebuffer), msColour = own(gl.createRenderbuffer(), gl.deleteRenderbuffer), msDepth = own(gl.createRenderbuffer(), gl.deleteRenderbuffer);
     const resolveFbo = own(gl.createFramebuffer(), gl.deleteFramebuffer), sceneTex = own(gl.createTexture(), gl.deleteTexture);
@@ -211,8 +183,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
       return tex;
     };
 
-    // ── the city and the continent, as they arrive - until the continent does, a field of one texel of open sea, so a
-    // build that never lands leaves the sea and its clouds under the ascent, never an empty frame
     const sea = new Uint8Array([18, 46, 70, 0]);
     const scene = { city: null, field: { rgba: texture(1, 1, gl.RGBA8, gl.RGBA, sea), border: texture(1, 1, gl.R8, gl.RED, new Uint8Array(1)), placeholder: true }, farGround: [0.36, 0.44, 0.24] };
     const uploadCity = (city) => {
@@ -229,7 +199,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, own(gl.createBuffer(), gl.deleteBuffer));
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, L.indices, gl.STATIC_DRAW);
       const landmarks = { vao, count: L.indices.length };
-      // the houses: one instance buffer under two meshes
       const instances = own(gl.createBuffer(), gl.deleteBuffer);
       gl.bindBuffer(gl.ARRAY_BUFFER, instances);
       gl.bufferData(gl.ARRAY_BUFFER, city.buildings, gl.STATIC_DRAW);
@@ -260,7 +229,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, own(gl.createBuffer(), gl.deleteBuffer));
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, TREE.i, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
-      // the ground's tiles one-hot (water, sand, grass, stone; the land past the lake none), filtered into a shore
       const n = Math.round(Math.sqrt(city.ground.length)), hot = new Uint8Array(n * n * 4);
       for (let i = 0; i < city.ground.length; i++) { const t = city.ground[i]; if (t < 4) hot[i * 4 + t] = 255; }
       scene.city = {
@@ -283,12 +251,9 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
     job = build();
     const cityReady = job.city.then((city) => { uploadCity(city); return !disposed; }).catch((error) => { console.warn('[intro] the city did not build:', error.message); return false; });
     const ready = Promise.all([programsReady, cityReady]).then(([a, b]) => a && b && !disposed);
-    // TITLE-DOOR: the continent's own readiness - a title landed before the film reached it (introScreen.js land) waits
-    // for the map, not the city
     const fieldReady = job.field.then((field) => { uploadField(field); return !disposed; }).catch((error) => { console.warn('[intro] the continent did not build:', error.message); return false; });
     const mapReady = Promise.all([programsReady, fieldReady]).then(([a, b]) => a && b && !disposed);
 
-    // ── per frame
     const vp = new Float32Array(16), shadowVP = new Float32Array(16), basis = new Float32Array(9);
     let lastShadowSun = null;
     const frame = { vp: new Float32Array(16), eye: [0, 0, 0], width: 1, height: 1 };
@@ -311,7 +276,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
     return {
       ready,
       mapReady,
-      /** The last frame's projection of a point of the film's world into the canvas's CSS pixels: [x, y, in front]. */
       project(point) {
         const p = [point[0] - frame.eye[0], point[1] - frame.eye[1], point[2] - frame.eye[2]], m = frame.vp;
         const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
@@ -327,15 +291,12 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
         const cam = introCameraAt(time, width / height, reducedMotion);
         const a = { ...introAtmosphereAt(time), time: reducedMotion ? 0 : time };
         const eye = cam.eye, alt = Math.max(1, eye[1]);
-        // the view's rotation alone: every pass is drawn camera-relative
         const view = lookAt([0, 0, 0], cam.aim.map((v, k) => v - eye[k]), [0, 1, 0]);
         frame.eye = eye; frame.width = width; frame.height = height;
         basis.set([view[0], view[4], view[8], view[1], view[5], view[9], -view[2], -view[6], -view[10]]);
         const aspect = width / height, distCity = Math.hypot(...eye);
 
-        // the sun's shadow over the city, while the city is near enough to cast one
         const shadowOn = shadowOk && scene.city && alt < SHADOW_UNTIL && a.sun[1] > 0;
-        // the sun climbs a degree in two seconds: its shadow is drawn again when it has moved, not every frame
         const sunMoved = !lastShadowSun || Math.hypot(a.sun[0] - lastShadowSun[0], a.sun[1] - lastShadowSun[1], a.sun[2] - lastShadowSun[2]) > SHADOW_STEP;
         if (shadowOn && sunMoved) {
           lastShadowSun = a.sun.slice();
@@ -365,7 +326,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
         gl.uniform2f(P.sky.u('uHalf'), Math.tan(cam.fov / 2) * aspect, Math.tan(cam.fov / 2)); gl.uniform1f(P.sky.u('uCirrus'), a.cirrus);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-        // THE CONTINENT, at its own scale
         gl.enable(gl.DEPTH_TEST);
         const exag = 1 + 7 * sstep(80000, 2500000, alt);
         {
@@ -380,7 +340,7 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
             gl.uniform1f(p.u('uUnitM'), UNIT_M); gl.uniform1f(p.u('uByteM'), BYTE_M); gl.uniform1f(p.u('uExag'), exag); gl.uniform1f(p.u('uShore'), SHORE);
             gl.uniform1f(p.u('uClouds'), a.clouds);
           };
-          if (alt > SEA_FROM) {   // the nearest sea is 800 km from the city: below this height it is past the horizon's haze
+          if (alt > SEA_FROM) {
             gl.useProgram(P.ocean.program); fieldUniforms(P.ocean);
             gl.uniform1f(P.ocean.u('uAltitude'), -25 * exag); gl.uniform1f(P.ocean.u('uHalfSize'), Math.max(4e5, alt * 12));
             gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -392,7 +352,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
           gl.bindVertexArray(continentGrid.vao); gl.drawElements(gl.TRIANGLES, continentGrid.count, gl.UNSIGNED_INT, 0);
         }
 
-        // THE CITY, over it
         multiply(perspective(cam.fov, aspect, clamp(alt * 0.004, 0.25, 50000), Math.max(120000, distCity * 3)), view, vp);
         frame.vp.set(vp);
         gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -426,7 +385,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
             gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, BIRDS * 6);
           }
         }
-        // the cloud deck, translucent, nearest sheet last
         if (alt > DECK_BAND[0] && alt < DECK_BAND[1]) {
           gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
           gl.useProgram(P.deck.program); common(P.deck, a, eye);
@@ -437,7 +395,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
           gl.depthMask(true); gl.disable(gl.BLEND);
         }
 
-        // resolve, the bloom's mips, and the last pass to the screen
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFbo);
         gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -446,7 +403,6 @@ export function createIntroLandscape(canvas, { build = startIntroBuild } = {}) {
         gl.useProgram(P.post.program);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex); gl.uniform1i(P.post.u('uScene'), 0);
         gl.uniform2f(P.post.u('uRes'), w, h);
-        // the sun on the screen: the rays' source
         const s = a.sun, m = vp;
         const sx = m[0] * s[0] + m[4] * s[1] + m[8] * s[2], sy = m[1] * s[0] + m[5] * s[1] + m[9] * s[2], sw = m[3] * s[0] + m[7] * s[1] + m[11] * s[2];
         const front = sw > 0;

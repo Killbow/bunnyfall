@@ -13,6 +13,7 @@ files:
   - src/professions/foragingInstall.js
   - src/professions/gatherHost.js
   - server-account/src/profHarvest.js
+  - src/talk/townTalk.js
 routes:
   - /v1/prof/harvest
 tables:
@@ -32,6 +33,8 @@ traps:
   - "Offline `tick()` forgives any pending wait loaded from an online save."
   - "CHOP-WAIT: `release()` runs only the boxes held when it began, and `holds()` is false while releasing. Breaking either rule hangs the tab in a box ping-pong loop."
   - "Online with professions open, the Wood-Axe, Pick-Axe, Sickle, Basket and Fishing-Net Use calls `professionUse` (a node act), or else shows the `PROFESSION_TOOL_HOW` line with no yield, quest or wear. The Spade stays Foraging-only."
+  - "_end sets done and releases the notice panel before calling onClosed, because the close hook may raise the next box and the old panel must already be gone."
+  - "hover and release stay as empty methods, because src/talk/townTalk.js treats an overlay without them as not handling the pointer, so the pointer events would pass on to the world."
 dfu: []
 tags:
   - foraging

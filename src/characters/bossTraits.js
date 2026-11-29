@@ -1,4 +1,5 @@
 // @ts-check
+import { MAGEBREAKER_SENTINEL, SENTINEL_MAGIC_DAMAGE_SHARE } from './magebreakerSentinel.js';
 import { t } from '../ui/textManager.js';
 import { weaponSkillUsed } from './weapons.js';
 import { SKILLS } from './skills.js';
@@ -106,8 +107,9 @@ const bladeBlow = (kind, weapon) => kind === 'arrow' || (kind === 'melee' && !!w
  */
 export function bossStrike(entity, damage, { kind = 'melee', weapon = null, element = null, whole = false } = {}) {
   const traits = bossTraitsOf(entity);
-  if (!traits.length || whole || !(damage > 0)) return { damage, thorns: 0 };
-  let d = damage;
+  const sentinelResists = kind === 'spell' && entity?.mobileType === MAGEBREAKER_SENTINEL;
+  if ((!traits.length && !sentinelResists) || whole || !(damage > 0)) return { damage, thorns: 0 };
+  let d = sentinelResists ? damage * SENTINEL_MAGIC_DAMAGE_SHARE : damage;
   if (kind === 'spell' && Number.isInteger(element) && traits.includes(ELEMENT_TRAITS[/** @type {number} */ (element)])) d *= RESIST_SHARE;
   if (traits.includes('bladeturning') && bladeBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;
   if (traits.includes('stoneskin') && bluntBlow(kind, weapon)) d *= WEAPON_RESIST_SHARE;

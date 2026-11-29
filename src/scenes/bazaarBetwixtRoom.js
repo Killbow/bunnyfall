@@ -1,6 +1,4 @@
 // @ts-check
-// Host-facing room assembly, Gothway Garden Psijic Envoy, audio/music, and two-way live portal for The Bazaar Betwixt.
-
 import { ChoiceWindow } from '../ui/talkWindow.js';
 import { createCharacterRespecWindow } from '../ui/characterRespecWindow.js';
 import { readPsijicSeals } from '../net/psijicSealsClient.js';
@@ -564,7 +562,6 @@ export const bazaarRoomIdentity = (doorOrigin) => ({
 });
 
 /**
- * Clamp player horizontally across the Arrival Crag, Hard-Light Causeway, and Grand Rotunda.
  * @param {any} player
  * @param {number[] | null | undefined} bazaarOrigin
  */
@@ -681,10 +678,7 @@ function disposePreviewScene(/** @type {any} */ renderer) {
   }
 }
 
-/**
- * Indoor frame helpers called by worldModes when `interiorCtx.bazaarBetwixt` is active.
- * @param {{ free?: (ctx: any) => void }} [deps]
- */
+/** @param {{ free?: (ctx: any) => void }} [deps] */
 export function createBazaarIndoorRuntime(deps = {}) {
   let innerTex = null;
   let stepArmed = false;
@@ -1020,10 +1014,7 @@ let _gothwayDeps = null;
 /** @type {any} */
 let _gothwayRenderer = null;
 
-/**
- * Outdoor Gothway Garden Envoy + Summoned Astral Tear runtime shared across world frame bags.
- * @param {any} shared
- */
+/** @param {any} shared */
 export function getBazaarGothwayHost(shared) {
   if (!shared || typeof shared !== 'object') return _activeGothwayHost;
   if (shared.renderer && shared.renderer !== _gothwayRenderer) {

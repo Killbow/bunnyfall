@@ -16,6 +16,13 @@ files:
   - src/ui/poi/poiMapMark.js
   - src/poi/poiImageDecode.js
   - src/poi/poiGizmoLook.js
+  - src/ui/poi/poiDialogueMapView.js
+  - src/ui/domRepaint.js
+  - src/ui/poi/poiDmPanel.js
+  - src/ui/poi/poiFlatUi.js
+  - src/poi/poiFlats.js
+  - src/ui/poi/poiReviewPanel.js
+  - src/ui/poi/poiSceneActs.js
 routes: []
 tables: []
 replacesBible:
@@ -30,6 +37,10 @@ invariants:
   - "A part collider stays disabled while the player feet sit inside its bounding box (`carry`), preventing a newly loaded POI from trapping a character."
   - "The outer view ring is pushed before the axis rings so the axis rings draw over it where they overlap."
   - "`POI_TEXTURE_ARCHIVE` (600000) must stay clear of every archive number the game draws; each archive has one owner, registered in `src/world/eliteGates/pseudoArchives.js`."
+  - "Only the picked line box carries `data-focus`, because the DM panel redraw passes `focus: true` to `repaintKeepingScroll` in `src/ui/domRepaint.js`, which returns focus to the control with the same `data-focus`."
+  - "An item flat row stores the resolved `[archive, record]` in `flat`, which `poiFlatPicture` in `src/poi/poiFlats.js` reads before the item, so every client draws the same sprite."
+  - "`partsLast` orders pasted and duplicated ids with parts last, because `selectionOf` in `src/poi/poiEdit.js` takes the last id as the primary, which should be a part when one was made."
+  - "`stored()` is read before the page's own `held` copy for paste and `clip`, because another browser tab may have copied since this page last did."
 traps:
   - "Mirrored parts with a negative determinant flip triangle winding in `src/poi/poiRuntime.js`."
   - "Gizmo handles nearly parallel to the view ray enter `hidden` state (`END_ON` or `EDGE_ON` in `src/poi/poiGizmo.js`) and cannot be picked."
@@ -37,6 +48,16 @@ traps:
   - "A gizmo drag measures its rays in the scene frame captured at drag start from the POI's pixel translation, because a floating-origin recenter mid-drag would otherwise mix two frames and throw the POI about 819 m."
   - "`lineMeasure` mutates and returns one shared `MEASURE` object, so a caller must read its fields before calling `lineMeasure` again."
   - "`poiPartModels` bakes the part's own scale into positions and normals, because the mesh shader lights through the model matrix and a stretched matrix tilts normals; a two-sided blended submesh lays its back faces down first."
+  - "The map's keydown and keyup handlers stop propagation for every key except Tab and Ctrl, Meta, or Alt chords, so plain keys never reach the editor's shortcuts."
+  - "The map's first fit and scroll to the picked line run in a microtask and only if `vp.isConnected`, because the panel puts the returned root into the page after the function returns."
+  - "The DM dock sets `painting` during its redraw, and its focusout handler skips scheduling then, because a redraw that removes the focused control fires focusout and would queue another redraw."
+  - "The DM dock redraw waits while a select list or color picker is open (`pickerOpenIn`), because the browser closes an open list or picker when its element is redrawn."
+  - "keyInput in src/ui/poi/poiDmPanel.js applies the rename only while stillThere() holds, so a later change event from a field whose key already changed (such as blur after Enter) does nothing."
+  - "The editor panel holds back the bar and right dock redraw while a text field in them has focus, and the left dock only refreshes its list. A focused button does not hold it, because the dock would show stale state."
+  - "A pointer press holds the dock redraw from the root's capture phase until just after release, capped at `PRESS_HOLD_MS`; a redraw during mousedown removes the pressed button, so its click never arrives."
+  - "While the editor panel is on, its redraw waits while a select list or color picker is open in the bar, left, or right dock (pickerOpenIn from src/ui/poi/poiDmPanel.js), because the browser closes it when its element is redrawn."
+  - "The revision-compare selects stop keydown and keyup propagation so arrow keys used in the dropdown do not reach the editor's own key handling."
+  - "`learned` skips the queue redraw only while a text field is typed in, because a pressed button keeps focus and holding on it left the law report stuck on checking."
 dfu: []
 tags:
   - poi

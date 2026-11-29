@@ -14,6 +14,7 @@ files:
   - server/src/index.js
   - src/net/gateBrain.js
   - src/net/townSeatLaw.js
+  - src/net/fortLaw.js
 routes:
   - /v1/seats/window
   - /v1/seats/siege/sign
@@ -48,9 +49,11 @@ invariants:
   - "Attackers with zero presence for `SIEGE_FORFEIT_MS` (`10` minutes) after start forfeit automatically, and the room checkpoints state every `CHECKPOINT_MS` (`2000` ms, shared from `src/net/gateBrain.js`)."
   - "Palace holders pick battle windows between Wednesday and Saturday at `16:00` to `02:00` UTC (`SIEGE_WINDOW_DAYS`, `SIEGE_WINDOW_HOURS`), whereas crown sieges use fixed Saturday slots (`CROWN_SIEGE_SLOT` at `20:00`, `21:00`, and `22:00` UTC)."
   - "`siegeFieldOf` reads only town records, and `siegeWorldPoint` builds points from the pixel and local meters, never the floating origin, rounded to whole units. `settleField` (`src/net/townSeatLaw.js`) prefers a field an attacker and a defender submitted alike."
+  - "Each signed receipt shape (`s1` and `t1` in `src/net/siegeReceipt.js`, and `e1`, `j1`, `k1` elsewhere) carries its version inside the signed bytes and refuses the claim fields of the other shapes, so one relay key signs all of them."
 traps:
   - "Receipt tags `k1`, `s1`, and `t1` identify signed Watch, Siege (`SIEGE_RECEIPT_V`), and Royal (`ROYAL_RECEIPT_V`) receipts rather than WebSocket frame types; live traffic uses `{t: 'siege', k: ...}` frames."
   - "`battleStep` steps the authoritative simulation every `SIEGE_TICK_MS`; never trust client-reported hit damage or positions."
+  - "`src/net/siegeRef.js` imports nothing, so its DFU damage tables and `fortLaw.js` numbers are copies that must stay equal to their sources."
 dfu: []
 tags:
   - siege

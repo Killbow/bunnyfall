@@ -15,6 +15,7 @@ files:
   - src/ui/profPages.js
   - src/ui/storesWalled.js
   - src/net/professionLaw.js
+  - server-account/src/profToday.js
 routes:
   - /v1/prof/disenchant
   - /v1/prof/reforge
@@ -35,6 +36,7 @@ invariants:
   - "`products.loose` (migration 0142) is 1 when a piece is walled to gold (`bought_with = 'gold'`) by the loose goods it was made from, and 0 when a gold purchase walled it. market.js `buyWithGold` sets `loose = 0`."
   - "`disenchantPiece` gives origin `'loose'` (`LOOSE_ORIGIN`) for a gold-walled piece with loose = 1, `'gold'` for a gold-bought piece, and otherwise 'own' or 'bought'. `prof_disenchants.origin` allows `'loose'`."
   - "`reforgeWithEssence` spends as a station does (`STATION_ORIGINS` in profSpend.js): loose, then bought, then own, never gold."
+  - "walledUnits and walledText mirror the account server spending walls: WRIT_ORIGINS in src/net/bagLaw.js (used by spendableSql in server-account/src/profToday.js) and the gold-sale origin order passed to spendOrigins in server-account/src/market.js. Change them together."
 traps:
   - "Loose Essence has no pack form: it never goes to the pack and cannot be listed on the market (`walledUnits` in src/ui/storesWalled.js)."
   - "The Hell Hound (264) is a daedra and gives no hide; Lizard Men and the Troll count as people."

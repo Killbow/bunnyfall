@@ -1,6 +1,4 @@
-// The modules a dungeon loads on demand. They are fetched once the world is up and the page is idle, so the first
-// dungeon door does not wait for them one round trip after another. The list follows the imports that dungeonContext.js
-// and enemyEntity.js make while a dungeon builds.
+// The list follows the imports dungeonContext.js and enemyEntity.js make while a dungeon builds.
 
 let warmed = null;
 

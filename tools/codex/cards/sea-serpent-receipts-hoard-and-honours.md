@@ -42,6 +42,7 @@ invariants:
   - "`serpent_kills` and `serpent_spoils` are keyed by `(day, account)`, and `/v1/serpent/claim` inserts the row before crediting in a single D1 batch so duplicate submissions credit at most once."
   - "Claims award `RENOWN_SERPENT_QUESTS` (`6` quests of Renown, halved by `SERPENT_STOOD_RENOWN` for `stood`), `40` silver (`0.5` for `stood`) under `MARKS_COMBAT` (`perDay: 150`), and `SERPENT_EMBERS` (`1`) Deadlands Ember per hoard."
   - "`serpentHonoursRoll` (`SERPENT_HONOURS_SALT`) rolls server-side on the first write of a `(day, account)` kill row only for registered accounts with `earned === 'dealt'`, drawing Coilbreaker (`SERPENT_TITLE_CHANCE = 1/20`) and The Maelstrom (`SERPENT_AURA_CHANCE = 1/50`) into `players.serpent_honours`."
+  - "The `l1` receipt is `l1.<base64url claims>.<base64url Ed25519 signature>` with the same rules as `h1`: the version sits inside the signed bytes, and an unsigned one ends with a bare dot."
 traps:
   - "Clients roll hoard items locally from the receipt seed, but only grant them when `/v1/serpent/claim` returns `spoils: true` with a `serpent_spoils.cid` matching the claiming device."
   - "Honour rolls never use the client-visible receipt seed; they draw exclusively on the account server."

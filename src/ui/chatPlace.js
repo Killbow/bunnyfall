@@ -1,10 +1,6 @@
-// Where the chat box sits and how big it is: the size presets and Reset in Settings > Chat, and the pointer drags.
-// Those resize the box, move it, and move the drawer's split. A saved place is drawn inside a smaller window without
-// being lost, and the chat's own window keeps its size and place.
 import { getPref, setPref } from './uiPrefs.js';
 import { capturePointer, releasePointer } from './pointerCapture.js';
 
-/** Width x list height in CSS px; Medium is the sheet's own size (no prefs). */
 export const CHAT_BOX_PRESETS = Object.freeze({
   small: Object.freeze([352, 140]),
   medium: Object.freeze([null, null]),
@@ -34,7 +30,6 @@ export function savedChatPlace() {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-/** Clamps a place into a vw x vh window: the whole box width inside it, and at least 120px of its top on screen. */
 export function shownPlace(x, y, w, h, vw, vh) {
   return {
     x: Math.round(Math.min(Math.max(0, x), Math.max(0, vw - w))),
@@ -42,13 +37,8 @@ export function shownPlace(x, y, w, h, vw, vh) {
   };
 }
 
-/** True when a press in the top bar landed on its empty part (the bar or the tab strip), not on a tab or a button. */
 export const isBarGap = (target, bar, strip) => target === bar || target === strip;
 
-/**
- * A pointer drag on `node`, captured to it. `start(e)` returns the drag state, or null for no drag.
- * `move(state, dx, dy)` gets the travel from the press, and `end(state)` runs on release.
- */
 export function pointerDrag(node, { start, move, end = null }) {
   let d = null;
   node.addEventListener('pointerdown', (e) => {
@@ -77,7 +67,6 @@ export function pointerDrag(node, { start, move, end = null }) {
 
 export const CHAT_POP_SIZE = Object.freeze({ w: 560, h: 640, minW: 300, minH: 240 });
 
-/** The pop-out's window.open features: its saved size and screen place, else the default size. */
 export function chatPopFeatures() {
   const w = num(getPref('chatPopW')), h = num(getPref('chatPopH'));
   const x = getPref('chatPopX'), y = getPref('chatPopY');
@@ -86,7 +75,6 @@ export function chatPopFeatures() {
   return f;
 }
 
-/** The pop-out's last seen size and place: `sample` reads it off the window while it is open, `save` writes it. */
 export function createPopMemory() {
   let seen = null;
   return {
@@ -94,7 +82,7 @@ export function createPopMemory() {
       try {
         const g = { chatPopW: pw.innerWidth, chatPopH: pw.innerHeight, chatPopX: pw.screenX, chatPopY: pw.screenY };
         if (Object.values(g).every(Number.isFinite) && g.chatPopW > 0 && g.chatPopH > 0) seen = g;
-      } catch { /* the window went */ }
+      } catch { }
     },
     save() {
       if (!seen) return;

@@ -1,8 +1,5 @@
 // @ts-check
-// The Bench and the Provisioning pot or cauldron open in this window of their own. It is a fixed 1280x800 stage scaled
-// to fit the screen (letterboxed), so its layout does not depend on the UI scale. Each list scrolls on its own, and the
-// Craft and Cook buttons stay in view. The pages draw their own content (craftWindow.js drawBench,
-// provisioning/provPage.js drawProvPage), and this file restyles and frames them.
+import { t } from '../textManager.js';
 import { drawBench } from '../craftWindow.js';
 import { drawProvPage, setDownProv } from '../provisioning/provPage.js';
 import { profProvider, stationHere, stationsHere } from '../profPages.js';
@@ -63,14 +60,13 @@ export function closeWorkstation() {
   globalThis.removeEventListener?.('resize', fit);
 }
 
-/** Opens the window: kind 'bench' or 'prov'. A second call redraws the one that is up. */
 export function openWorkstation(/** @type {'bench'|'prov'} */ kind) {
   const doc = globalThis.document;
   const p = profProvider();
   if (!doc || !p) return;
   if (_open && _open.kind === kind) { draw(); return; }
   closeWorkstation();
-  try { doc.exitPointerLock?.(); } catch { /* none held */ }
+  try { doc.exitPointerLock?.(); } catch { }
   if (!doc.getElementById(`${ID}-style`)) { const st = doc.createElement('style'); st.id = `${ID}-style`; st.textContent = CSS; doc.head.append(st); }
   const root = doc.createElement('div');
   root.id = ID;
@@ -79,15 +75,13 @@ export function openWorkstation(/** @type {'bench'|'prov'} */ kind) {
   /** @type {HTMLElement} */ (root.querySelector('.wsm-x')).onclick = closeWorkstation;
   const stop = (/** @type {KeyboardEvent} */ e) => e.stopPropagation();
   for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, stop);
-  // A running Bench minigame handles Escape itself, on the document after this listener. The pause menu's window
-  // listener can be added after this one (a station key opens both), so stopImmediatePropagation keeps it from also
-  // resuming the game.
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || overlayAction(e) !== 'back' || root.querySelector('.cw-act')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (!e.repeat && !setDownProv()) closeWorkstation();
   };
+  // Capture plus stopImmediatePropagation keeps the pause menu's window listener from also resuming the game.
   globalThis.addEventListener('keydown', onKey, { capture: true });
   _keyOff = () => globalThis.removeEventListener('keydown', onKey, { capture: true });
   doc.body.append(root);
@@ -97,7 +91,6 @@ export function openWorkstation(/** @type {'bench'|'prov'} */ kind) {
   fit();
 }
 
-/** The pages' own buttons, chips and boxes wear the game's: the pause window's Act, chip and search. */
 function dress(/** @type {HTMLElement} */ host) {
   for (const e of host.querySelectorAll('.cw-btn, .cw-tab, .pv-btn')) { e.classList.add('act'); if (e.classList.contains('cw-primary') || e.classList.contains('primary') || e.classList.contains('cw-on')) e.classList.add('primary'); }
   for (const e of host.querySelectorAll('.cw-chip, .pv-chip:not(input), .cw-look-chip')) { e.classList.add('prof-family'); if (e.classList.contains('cw-on') || e.classList.contains('on')) e.classList.add('on'); }
@@ -121,8 +114,8 @@ function draw() {
   const tops = PANES.map((s) => host.querySelector(s)?.scrollTop ?? 0);
   host.replaceChildren();
   const rerender = () => draw();
-  /** @type {HTMLElement} */ (root.querySelector('.wsm-title')).textContent = kind === 'bench' ? 'The Bench' : 'Provisioning';
-  /** @type {HTMLElement} */ (root.querySelector('.wsm-sub')).textContent = kind === 'bench' ? 'Choose a piece, pick its materials, make it' : 'The pot and the cauldron';
+  /** @type {HTMLElement} */ (root.querySelector('.wsm-title')).textContent = kind === 'bench' ? t('workstation.bench.title', 'The Bench') : t('workstation.prov.title', 'Provisioning');
+  /** @type {HTMLElement} */ (root.querySelector('.wsm-sub')).textContent = kind === 'bench' ? t('workstation.bench.sub', 'Choose a piece, pick its materials, make it') : t('workstation.prov.sub', 'The pot and the cauldron');
   if (kind === 'bench') drawBench(host, rerender, p, stationHere(), () => closeWorkstation(), stationsHere());
   else drawProvPage(host, rerender, p, stationHere(), { go: () => closeWorkstation() });
   dress(host);

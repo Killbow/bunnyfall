@@ -1,40 +1,20 @@
 // @ts-check
-// The relay stores this shared mine state. Each action returns a new state.
-// Pick strikes lower section stability. Shoring restores stability and raises its cap.
-// A collapsed mine rejects actions until its seal expires and a tick resets its layout.
 import { mineLayout } from './mineLayout.js';
 import { MINE_DRILL, MINE_ORE_RUNS, drillHopper, drillRunning, drillRuns, drillSecondsBetween, mineOreKey, oreRunsLeft } from './mineDrill.js';
 
-/**
- * @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[],
- *   warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>,
- *   alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number,
- *   oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }> }} MineState
- */
+/** @typedef {{ mine: number, reset: number, born: number, sealedUntil: number, stab: number[], cap: number[], warned: number[], weak: number[][][], walls: number[][], props: Array<{ s: number, c: number, w: number, wood: string, by: string }>, alarm?: number[], waves?: number, ticked?: number, drills?: import('./mineDrill.js').MineDrillState[], hauls?: number, oreWork?: Record<string, number>, lamps?: Array<{ s: number, c: number }> }} MineState */
 
-/** A pick strike's cost to its section, and how much each unshored weak wall of its chamber multiplies it. */
 export const MINE_COST = Object.freeze({ strike: 0.6, weakMult: 1.5 });
-/** A plank's raise of its section's cap and its refill, times its wood's strength (twice on a weak wall); the cap's top. */
 export const MINE_PROP = Object.freeze({ cap: 4, fill: 6, capMax: 160 });
-/** The woods a plank can be, and how much each shores (the spec's table). */
 export const MINE_WOOD_STRENGTH = Object.freeze({ pine: 1, oak: 1.5, cherry: 1.75, teak: 2, mahogany: 2.25, ironwood: 3, ghostwood: 3 });
-/** The warnings, from the first a falling section gives to the last, and where each sounds. */
 export const MINE_WARNINGS = Object.freeze([Object.freeze({ name: 'warn:dust', under: 50 }), Object.freeze({ name: 'warn:creak', under: 30 }), Object.freeze({ name: 'warn:rumble', under: 15 })]);
-/** How long a collapsed mine stays sealed (s), and how long a standing one lasts before it turns over (s). */
 export const MINE_SEAL_S = 3600;
 export const MINE_WEEK_S = 7 * 86400;
-/** The most props a mine keeps (every wall slot of every chamber, with room to spare). */
 export const MINE_PROPS_MAX = 400;
-/** THE ALARM (the spec's section 8): each strike's noise in its section, and the noise a wave is called at (the drill's
- *  will be louder); how fast a quiet section forgets (a minute), and a wave's size - the first, and one more each two
- *  waves the mine has called, to the most. */
 export const MINE_ALARM = Object.freeze({ strike: 1, wave: 24, forgetPerMin: 6, first: 2, most: 5 });
-/** STRAYS: the chance a minute's tick sends one into an occupied mine (one or two creatures, a chamber of the tick's
- *  pick). */
 export const MINE_STRAY = Object.freeze({ chance: 0.3, pair: 0.35 });
 
 /**
- * A fresh mine, as its layout stands.
  * @param {import('./mineLayout.js').MineLayout} layout
  * @param {number} nowS
  * @returns {MineState}
@@ -44,14 +24,13 @@ export function createMineState(layout, nowS) {
     mine: layout.mineId, reset: layout.reset, born: nowS, sealedUntil: 0,
     stab: layout.sections.map(() => 100), cap: layout.sections.map(() => 100), warned: layout.sections.map(() => 0),
     weak: layout.sections.map((s) => s.chambers.map((c) => c.walls.map((w, k) => (w.weak ? k : -1)).filter((k) => k >= 0))),
-    walls: layout.sections.map((s) => s.chambers.map((c) => c.walls.length)),   // each chamber's wall slots, so a prop is checked without the layout
+    walls: layout.sections.map((s) => s.chambers.map((c) => c.walls.length)),
     props: [], alarm: layout.sections.map(() => 0), waves: 0, ticked: nowS, drills: [], hauls: 0, lamps: [], oreWork: {},
   };
 }
 
 const copy = (/** @type {MineState} */ st) => ({ ...st, stab: [...st.stab], cap: [...st.cap], warned: [...st.warned], props: [...st.props], alarm: st.alarm ? [...st.alarm] : st.stab.map(() => 0), waves: st.waves ?? 0, drills: (st.drills ?? []).map((d) => ({ ...d })), hauls: st.hauls ?? 0, lamps: [...(st.lamps ?? [])], oreWork: { ...st.oreWork } });
 
-/** A mine's holes (its layout's, by its reset), kept a mine at a time: the drill reads a hole's ore and seam. */
 const _holes = new Map();
 function holesOf(/** @type {MineState} */ st) {
   const key = `${st.mine}:${st.reset}`;
@@ -60,7 +39,6 @@ function holesOf(/** @type {MineState} */ st) {
   return h;
 }
 
-/** Noise in section s (from chamber c): its alarm raised, and a wave called each time it fills. */
 function noise(/** @type {MineState} */ st, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ amount, /** @type {string[]} */ out) {
   const alarm = /** @type {number[]} */ (st.alarm);
   alarm[s] += amount;
@@ -76,21 +54,17 @@ const propped = (/** @type {MineState} */ st, /** @type {number} */ s, /** @type
 const rockWear = (/** @type {MineState} */ st, /** @type {number} */ s, /** @type {number} */ c) =>
   MINE_COST.weakMult ** st.weak[s][c].filter((w) => !propped(st, s, c, w)).length;
 
-/** The warnings a section crossing from `from` down to `to` sounds, and its warned level after. */
 function warningsOf(/** @type {number} */ level, /** @type {number} */ to) {
   const events = [];
   let at = level;
   MINE_WARNINGS.forEach(({ name, under }, i) => { if (to < under && at <= i) { events.push(name); at = i + 1; } });
-  // a section shored back over a warning's line may sound it again
   while (at > 0 && to >= MINE_WARNINGS[at - 1].under) at--;
   return { events, at };
 }
 
-/** A new mine where the old one stood: the reset count one on, born now. */
 const turnedOver = (/** @type {MineState} */ st, /** @type {number} */ nowS) => createMineState(mineLayout(st.mine, st.reset + 1), nowS);
 
 /**
- * A tick uses optional rolls in [0, 1) for stray chance and chamber selection.
  * @param {MineState} state
  * @param {any} op
  * @param {number} nowS
@@ -104,8 +78,6 @@ export function stepMine(state, op, nowS) {
     const st = copy(state), mins = Math.max(0, nowS - (state.ticked ?? nowS)) / 60, events = [];
     st.ticked = nowS;
     st.alarm = /** @type {number[]} */ (st.alarm).map((a) => Math.max(0, a - MINE_ALARM.forgetPerMin * mins));
-    // THE DRILLS: each shift second since the last tick roars in its section and wears it - and a drill whose setter has
-    // left the mine (the relay's `here`, the accounts in it) stops where it stands (the spec: "leaving stops it")
     const from = state.ticked ?? nowS, worn = new Set();
     const oreWork = /** @type {Record<string, number>} */ (st.oreWork);
     let depleted = false;
@@ -133,7 +105,6 @@ export function stepMine(state, op, nowS) {
     if (op.present && Number(op.roll) < MINE_STRAY.chance) {
       const slots = st.walls.flatMap((cs, s) => cs.map((_, c) => [s, c]));
       const [s, c] = slots[Math.min(slots.length - 1, Math.floor(Math.max(0, Number(op.pick) || 0) * slots.length))];
-      // a lamp's chamber is no stray's way in (the spec: "reduces strays there")
       if (!/** @type {any[]} */ (st.lamps).some((l) => l.s === s && l.c === c)) events.push(`stray:${s}:${c}:${Number(op.roll) < MINE_STRAY.chance * MINE_STRAY.pair ? 2 : 1}`);
     }
     return { state: st, events };
@@ -144,7 +115,6 @@ export function stepMine(state, op, nowS) {
   if (!valid(state, s, c)) return none('bad');
   if (op.op === 'drill' || op.op === 'take') return drillOp(state, op, nowS, none);
   if (op.op === 'lamp') {
-    // A LAMP set in a chamber (the page spent it first, as a plank): one a chamber, lit for good, till the mine turns over
     if ((state.lamps ?? []).some((l) => l.s === s && l.c === c)) return none('lit');
     const st = copy(state);
     /** @type {any[]} */ (st.lamps).push({ s, c });
@@ -153,7 +123,7 @@ export function stepMine(state, op, nowS) {
   const st = copy(state), waveEvents = [];
   if (op.op === 'strike') {
     st.stab[s] = Math.max(0, st.stab[s] - MINE_COST.strike * rockWear(st, s, c));
-    noise(st, s, c, MINE_ALARM.strike, waveEvents);   // a wave called each time a section's alarm fills, bigger as the mine calls more
+    noise(st, s, c, MINE_ALARM.strike, waveEvents);
   } else {
     const strength = MINE_WOOD_STRENGTH[/** @type {keyof typeof MINE_WOOD_STRENGTH} */ (op.wood)];
     if (typeof op.wood !== 'string' || !strength) return none('wood');
@@ -170,12 +140,11 @@ export function stepMine(state, op, nowS) {
   st.warned[s] = w.at;
   const events = [...w.events];
   if (st.stab[s] <= 0) { st.sealedUntil = nowS + MINE_SEAL_S; events.push('collapse'); }
-  else events.push(...waveEvents);   // a mine coming down calls nothing more
+  else events.push(...waveEvents);
   return { state: st, events };
 }
 
 /**
- * A successful take returns a haul for the relay to sign.
  * @param {MineState} state
  * @param {any} op
  * @param {number} nowS
@@ -187,7 +156,7 @@ function drillOp(state, op, nowS, none) {
   if (!Number.isSafeInteger(op.k) || !hole || !by) return none('bad');
   const st = copy(state), drills = /** @type {import('./mineDrill.js').MineDrillState[]} */ (st.drills);
   const live = (/** @type {any} */ d) => drillRunning(d, nowS) || drillHopper(d, nowS) > 0;
-  st.drills = drills.filter((d) => live(d));   // spent and empty: gone
+  st.drills = drills.filter((d) => live(d));
   const here = /** @type {any[]} */ (st.drills).find((d) => d.s === s && d.c === c && d.k === op.k);
   if (op.op === 'drill') {
     const remaining = oreRunsLeft(st.oreWork, mineOreKey(s, c, op.k));
@@ -195,13 +164,12 @@ function drillOp(state, op, nowS, none) {
     if (here) return none('taken');
     if (/** @type {any[]} */ (st.drills).some((d) => d.by === by)) return none('one-each');
     if (/** @type {any[]} */ (st.drills).length >= MINE_DRILL.most) return none('full');
-    // its crew: the setter's party, named by the setter (the accounts that may empty its hopper beside them)
     const crew = Array.isArray(op.crew) ? [...new Set(op.crew.filter((/** @type {any} */ x) => typeof x === 'string' && x && x.length <= 64 && x !== by))].slice(0, MINE_DRILL.crewMax) : [];
     /** @type {any[]} */ (st.drills).push({ s, c, k: op.k, by, crew, from: nowS, until: nowS + remaining * MINE_DRILL.perOreS, took: 0, rich: Math.max(1, Math.min(3, hole.rich | 0)) });
     return { state: st, events: [`drill:${s}:${c}:${op.k}`] };
   }
   if (!here) return none('no-drill');
-  if (here.by !== by && !(here.crew ?? []).includes(by)) return none('not-yours');   // the setter, or their crew
+  if (here.by !== by && !(here.crew ?? []).includes(by)) return none('not-yours');
   const n = drillHopper(here, nowS);
   if (n <= 0) return none('empty');
   here.took += n;

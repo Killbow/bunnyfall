@@ -25,6 +25,7 @@ invariants:
 traps:
   - "Pre-LIVED1 saves pass through clampMarkersAheadOf so markers ahead of the character clock are clamped back."
   - "The relay keeps save envelopes opaque; never hardcode the relay version string."
+  - "Both copy doors (`offlineCopyOf`, `onlineCopyOf` in `src/saves/offlineCopy.js`) drop the Project Legacy record and the captain's `ether.season`. Only `offlineCopyOf` deletes `realmHeld` and, when both clocks are sane, the raiding-parties record."
 dfu: []
 tags:
   - "lived-time"

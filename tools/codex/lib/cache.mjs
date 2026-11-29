@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-export const CACHE_VERSION = 3;
+export const CACHE_VERSION = 4;
 
 /** @param {string} root @returns {string} */
 function readGitHead(root) {

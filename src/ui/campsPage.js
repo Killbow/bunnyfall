@@ -1,8 +1,4 @@
 // @ts-check
-// The Camps page on the Holdings rail lists every camp the account keeps, with Mark on the map and Pack up.
-// Pack up goes through scenes/homeYards.js (setCampPacker) when wired, so this character's tent is packed too and
-// the line-up does not pitch it again. The page reads the account service itself (accountDecor's `campsMine`) and
-// the game's maps off net/staffPlaces.js keptMaps.
 import { accountDecor, storedSession } from '../net/accountClient.js';
 import { appStorage } from '../platform/appStorage.js';
 import { ensureHoldingsStyle } from './holdingsPages.js';
@@ -12,9 +8,7 @@ import { addWaypoint, listWaypoints, removeWaypoint, setWaypointFollowed, cleanW
 import { t } from './textManager.js';
 
 export const CAMPS_PAGE_SECTIONS = Object.freeze([Object.freeze(['camps', 'Camps'])]);
-/** The page stands for a signed-in account (a camp is a linked account's), in a game that has its maps. */
 export const campsPageShown = () => { try { return !!storedSession(appStorage()); } catch { return false; } };
-/** How long a read of the camps is kept before the page asks again, ms. */
 const READ_KEEP_MS = 20_000;
 
 /** @type {{ status: 'idle'|'loading'|'ready'|'fail', camps: any[], at: number, error: string }} */
@@ -23,13 +17,10 @@ let _api = /** @type {any} */ (null);
 const api = () => (_api ??= accountDecor({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }));
 let _asking = '', _packing = false, _note = '';
 let _packer = /** @type {((c: any) => Promise<any>) | null} */ (null);
-/** Forget what was read (a sign-out, a new visit): the next draw asks again. */
 export function resetCampsPage() { _read = { status: 'idle', camps: [], at: 0, error: '' }; _api = null; _asking = ''; _note = ''; }
 /** @param {((c: any) => Promise<any>) | null} fn */
 export function setCampPacker(fn) { _packer = fn; }
 
-/** The place words of a camp: `{ region, town, pixels }` - the region it stands in, the town nearest its pixel and how many map
- *  pixels off (null where the game's maps are not loaded). Pure over `maps` (a MapsFile). */
 export function campPlace(maps, c) {
   if (!maps?.getRegionIndexAt) return { region: '', town: '', pixels: 0 };
   const r = maps.getRegionIndexAt(c.px, c.py);
@@ -44,7 +35,6 @@ export function campPlace(maps, c) {
   return { region, town: best?.name ?? '', pixels: best ? Math.round(best.d) : 0 };
 }
 
-/** A camp's place in one line: "Near Daggerfall, Daggerfall" (or the pixel alone while the maps are not loaded). */
 export function campPlaceLine(maps, c) {
   const p = campPlace(maps, c);
   const where = [p.town ? (p.pixels ? t('camps.page.near', 'near {town}', { town: p.town }) : p.town) : '', p.region].filter(Boolean).join(', ');
@@ -52,7 +42,6 @@ export function campPlaceLine(maps, c) {
 }
 
 const markName = (c) => cleanWaypointName(t('camps.page.markName', 'Camp: {name}', { name: c.name }), 'Camp');
-/** The waypoint of mine that marks camp `c`, or null. */
 const markOf = (c) => { const n = markName(c), p = campMapPoint(c); return listWaypoints().find((w) => w.mine && w.kind === 'personal' && w.name === n && Math.abs(w.mx - p.mx) < 0.01 && Math.abs(w.my - p.my) < 0.01) ?? null; };
 
 function ask(rerender) {
@@ -62,7 +51,6 @@ function ask(rerender) {
   }, () => { _read = { status: 'fail', camps: [], at: Date.now(), error: 'offline' }; }).finally(() => rerender());
 }
 
-/** The page: `detail` the rail's detail pane; `kit` the menu's makers ({ el, divider }). */
 export function drawCampsPage(detail, rerender, { el, divider } = /** @type {any} */ ({})) {
   ensureHoldingsStyle();
   detail.append(divider(t('camps.page.title', 'Camps')));
@@ -124,12 +112,10 @@ function packUp(c, rerender) {
   });
 }
 
-/** The camps' names and places as one sentence for the limit's refusal - "Camp A (near X, Region), Camp B (...)" - or '' for none. */
 export function campsSentence(camps, maps = keptMaps()) {
   return (camps ?? []).slice(0, CAMPS_MAX).map((c) => `${c.name} (${campPlaceLine(maps, c)})`).join('; ');
 }
 
-/** Ask the service for the camps and say where they are: resolves the words to add to a refusal (the refusal itself points at Holdings), '' on any failure. */
 export async function campsWhereWords() {
   try {
     const r = await api().campsMine();

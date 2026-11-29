@@ -182,7 +182,7 @@ export function createTravelViewMarks(host) {
         const followed = isWaypointFollowed(w.id);
         const km = (Math.hypot(n.x - here.x, n.z - here.z) / 32768) * PIXEL_KM;
         marks.push({ key: `wp:${w.id}`, at: tvSceneKept(h, n.x, n.z, 0), label: w.name, ...(followed ? { sub: farDistanceText(km) } : {}),
-          kind: `waypoint ${w.kind}`, color: w.color, wpKind: w.kind, followed, edge: followed, pick: true });
+          kind: `waypoint ${w.kind}`, color: w.color, wpKind: w.kind, eventStar: w.eventStar, followed, edge: followed, pick: true });
       }
       for (const id of [..._tvWaypointHold.keys()]) if (!keep.has(id)) _tvWaypointHold.delete(id);
     }

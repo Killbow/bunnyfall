@@ -28,9 +28,21 @@ invariants:
   - "Grid rows run against +Z; sheetY = (fieldH - 1) - anchorY puts plan, nameplates, quest rings and caret in one space (EM-BUG3)."
   - "Plates the collision solver drops letter as STAR_PLATE = '*' with the full name kept for hover (src/ui/nameplateLayout.js)."
   - "FIND_ME_BLOCKS = 2: Find me zooms to street level on the caret."
+  - "`_drawMap` paints the marker circle, then the stamp, then the layout, then the arrow; the circle and stamp show through the transparent street pixels of the layout, so the order must not change."
+  - "paintTownStatic strokes the wall once, from the plan's wall chains, over all four quarter washes, because two quarters that share a wall would draw it twice and make it look heavier than a wall against the street."
+  - "townHomeRows marks the bank-bought house only when the saved slot's mapId equals the town's mapId, since building keys are numbered per location and the region slot alone would match other towns. An online home wins over it."
+  - "Town plan building names: a discovered non-residence or override-named building shows its name, a discovered residence shows only its quest name, and an undiscovered building shows its name only when revealAll is on. Landmark names always show."
+  - "staticKey includes the footprint size, the plan's chain count, and each quarter's chain count, so the cached static layer is rebuilt when the quarters change under an unchanged outline."
 traps:
   - "Apply the zoom clamp first (NAME_SIZE_MIN 9 .. NAME_SIZE_MAX 20 around NAME_SIZE 13), then the landmark/shop weight, or the hierarchy flattens at the cap."
   - "Notice Board marks are model 41739 boards that are not bounty boards, shown only while the board is open online."
+  - "`hover` ignores negative coordinates because the town talk seam sends (-1,-1) for a pointer outside the 320x200 rect, which would produce a large fake drag delta and teleport the map."
+  - "`onReturn` calls `chrome.releaseAll()` because the plate rename box takes the mouse release, which would leave the left panel drag latched and pan the map when it closes."
+  - "In `resolveNameplates`, when both plates have count 1, `q.count` is decremented once whenever `p` is placed, even if `q` stayed unplaced; the next count-zero pass then places `q` at its original spot unchecked. Do not tidy it."
+  - "resolveNameplates counts collisions once, on the first of its three iterations only, and later iterations reuse and decrement those counts, as Daggerfall Unity does. Do not recount per iteration."
+  - "A plate with count 1 whose search finds no unplaced collider is marked placed in place, not skipped, because its only collider was placed earlier in the same pass. This matches Daggerfall Unity."
+  - "Nameplate collision uses axis-aligned boxes even though the town map rotates, because Daggerfall Unity's solver never uses the rotated corners."
+  - "Quarter washes fill with the evenodd rule so a courtyard traced inside a temple outline stays unfilled."
 dfu:
   - "ExteriorAutomap.cs"
 tags:

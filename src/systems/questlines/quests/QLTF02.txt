@@ -1,19 +1,3 @@
--- STAR8 (2026-10-20; bible/11-Multiplayer/Starfall.md section 7): THE THIRTEENTH OF FROSTFALL, step 2 of 4.
--- Begun by the raven's letter (the line's runner starts it an hour after the first). The Sisters of the Bluff spin the
--- black thread at their coven nearest the capital (`permanent BluffCoven`, the region of Daggerfall). A coven is an
--- open-air place with no quest marker (WITCAA04.RMB - QLTF01 says why), so its people come out of the dark when the
--- player arrives, as DFU's own ambushes do (`create foe ... 1 times`, started by the arrival, so a return while the
--- coven stands brings no second): the Spinner and three of her sisters, each named and stood as a woman (`ql name ...
--- female`, systems/questlines/qlActions.js QlName - Foe.cs SetFoeName rolls a man as often as not). AUDIT STAR8 S1: the
--- spindle is the player's as the Spinner falls (`get item`, never on her body - a body the cull, a teleport or a load
--- takes would take it too), and a coven gone unfought (`ql gone`: the Spinner unkilled and none of them standing - the
--- encounters' 120 m cull, a death's teleport) is called up again at the next arrival; her death costs the Sisters of
--- the Bluff's favour (`change repute with`, a stand-in of their faction - A0C0XY04's `_dummymage_` way). Then Morwen at
--- the Glenmoril Coven's fire, met once on the player's arrival with the spindle, and her question: a length unwound to
--- sell (`unwound`, and Morwen buys it herself rather than see it sold) or the spindle given whole (`wound`); with the
--- spindle in hand her patience has no end (`stop timer`). Lore: canon - the Sisters of the Bluff (FACTION.TXT 423), the
--- Coven on the Bluff (MAPS.BSA, the quest table's BluffCoven). The port's own: the Spinner, her spindle, the starlight
--- spun on it.
 Quest: QLTF02
 DisplayName: The Coven on the Bluff
 -- Message panels

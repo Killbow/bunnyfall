@@ -1,21 +1,12 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12, the war against Rodney): THE CLIENT'S BOOK OF GARRISONS - every garrison as the
-// streets show it (`all`: a town's routes and its owner's colours - scenes/garrisonPatrols.js walks them) and the
-// character's own Company guard and Charter garrison in full (`mine` - the Garrison page of the Company window,
-// ui/socialPanel.js). The account service keeps and reckons them (server-account/src/garrisons.js); the law is
-// net/garrisonLaw.js. Online only.
 import { garrisonsRead, garrisonRecruit, garrisonOrders, garrisonDismiss } from '../net/accountClient.js';
 
 export const GARRISON_REFRESH_MS = 2 * 60_000;
 export const GARRISON_RETRY_MS = 30_000;
 
 /**
- * @param {{
- *   io: () => any,
- *   character: () => (string | null),
- *   sectorOf?: (mapId: number) => (number | null),
- *   nowMs?: () => number,
- * }} deps
+ * @param {{ io: () => any, character: () => (string | null), sectorOf?: (mapId: number) => (number | null),
+ *   nowMs?: () => number, }} deps
  */
 export function createGarrisonBook({ io, character, sectorOf = () => null, nowMs = Date.now }) {
   /** @type {any[]} */
@@ -27,7 +18,6 @@ export function createGarrisonBook({ io, character, sectorOf = () => null, nowMs
   let asking = null;
   let version = 0;
   let whose = '';
-  /** Whether the service has answered at least once (`mine` null after it: the character keeps no garrison). */
   let loaded = false;
 
   function refresh(force = false) {
@@ -57,13 +47,10 @@ export function createGarrisonBook({ io, character, sectorOf = () => null, nowMs
 
   return {
     refresh,
-    /** Every garrison, as the streets show them. */
     all: () => { refresh(); return all; },
-    /** `{ command, company, charter }` - the character's own, or null. */
     mine: () => { refresh(); return mine; },
     recruit: (which, type, n) => act(garrisonRecruit, { which, type, n }),
     dismiss: (which, type, n) => act(garrisonDismiss, { which, type, n }),
-    /** `orders` `{ routes, march }`; a march takes the blight's slice the garrison's town faces. */
     orders: (which, orders) => {
       const g = mine?.[which];
       const sector = g ? sectorOf(g.mapId) : null;

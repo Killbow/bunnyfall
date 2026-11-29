@@ -27,11 +27,18 @@ invariants:
   - "The ledger writes the name as flow.sumName and sets flow.tavernAnswers {firstName, lastName, levelingSystem?, legacyModel?}; the overlay's finish merges it into the result, finishChargen calls setNames, and withLevelingChoice skips an ask the result already answers."
   - "creationAsks() in chargenSession.js is the one gate for the leveling and legacy questions, read by the ledger and the after-wizard screens."
   - "The camera is data-cam on the persistent .tc-hall (right, close, desk, page, left, ledger); only the layer over it is rebuilt each paint."
+  - "The wizard keydown listener runs in the capture phase and stops propagation for keys it handles, so host window handlers never see them; keys with no wizard action must pass through untouched."
 traps:
   - "The paperdoll compose needs getTexture for worn items; without it clothes are skipped silently."
   - "The glide advances on the clock's time, not the capped frame dt, so a slow machine still arrives in 1.1 s."
   - "Reused stages stand in a .wizard.tc-wiz box so each look's wizard dress reaches them; .tc-root sets ink colour, so .tc-wiz resets colour to var(--bone)."
   - "Class names on the tavern's own pieces must not collide with stage class names (the desk's red book is tc-book, not tc-ledger)."
+  - "Hover on the homeland map must not repaint the screen: rebuilding destroys the node under the pointer, so pointerenter loops and mousedown and mouseup never land on one node; update the two readout text nodes in place."
+  - "A locked pointer sends mouse events only to the locked element, so the DOM wizard cannot receive clicks until `releaseLock` calls `exitPointerLock`; the view releases on mount and again whenever a host re-takes the lock."
+  - "The wizard's phone-sheet state class is `wizsheet`, not `sheet`, because the enhanced stylesheet already uses `.sheet` for the character sheet's three-column layout."
+  - "`mountEnhancedChargen` runs `muteConstellation` on the flow because this view never ticks the flow. A real constellation animation would hold its input lock until the wall-clock watchdog released it, and the press that landed then would answer the next question."
+  - "`classWayOf` is given `flow.careers[i].name`, the career's own name, not the displayed row name, because a translated name matches no way. A way head is drawn where the way changes, so the careers must stay grouped by way."
+  - "Face canvases are cached per race and sex but copied with copyCanvas on each use, because appending one canvas to a second place moves it out of the first."
 dfu: []
 tags:
   - chargen

@@ -25,6 +25,7 @@ invariants:
   - Living online realm characters (`realm_characters`, up to `6` per account) store authoritative saves in R2, gated by a 32-hex `lease` and `seq + 1` on `PUT /v1/realm/<id>/data`.
   - "`offlineVitals` strips online `renownHp`, `renownMp`, and fold magicka via `keepFraction` so online vitals never write into saved stats."
   - "`restoreModSaveRecords` wraps each mod restore in `try`/`catch` and `newGameModSaveRecords` resets mod state on new games."
+  - "The unsent device copy's record key (`.at`) is written last and removed first, so a text never sits under an older sequence. Only the `lease`, `auth`, and `signed-out` losses save the copy; any other loss drops it."
 traps:
   - "Checkpoint payloads gzip-compress up to `REALM_TEXT_MAX_BYTES` (`16 MiB`) uncompressed; byte-length checks alone allow gzip bombs or reject valid packed saves."
   - Settled online actions must trigger `createSaveSoon` immediately instead of waiting for `ONLINE_CHECKPOINT_MS` (`300_000` ms), or crashes revert client inventory after D1 already settled.

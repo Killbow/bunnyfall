@@ -7,6 +7,7 @@ parent: online-coop-overview
 files:
   - src/systems/quest/questShare.js
   - src/net/tradeSession.js
+  - src/ui/enhancedPlayerTrade.js
   - src/magic/allyCast.js
   - src/party/partyWorld.js
   - src/party/partyTravel.js
@@ -34,6 +35,7 @@ invariants:
   - "Party travel refuses indoors and deduplicates settlement offers over LEADER_SETTLE_MS (5000 ms)."
 traps:
   - "If a trade frame never left the socket, its goods must return to the sender (the LOOT-DUP law in src/net/hitPend.js)."
+  - "The player trade window paints once after one of its own verbs, not during it, and skips a rebuild while the gold field has focus."
   - "Duplicate effect types in one gift cast stacked buff pools until findInc began ignoring tags within the same cast."
 dfu: []
 tags:

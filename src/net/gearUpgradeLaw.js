@@ -1,4 +1,3 @@
-// Fixed Imperial Argent surcharge for each online upgrade.
 const prices = Object.freeze({
   reforge: Object.freeze({ magic: 30, rare: 70, exalted: 150 }),
   hone: Object.freeze({ magic: 20, rare: 50, exalted: 100 }),

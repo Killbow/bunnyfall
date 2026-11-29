@@ -1,32 +1,7 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// CHAP7b (2026-10-09, Mac: "continue"; bible/11-Multiplayer/Chapters-Arc.md
-// section 8, CALL 6) — A PATRON'S BANNERS AT ITS CHAPTER'S HALLS: "A
-// patron's banner hangs in the chapter's halls". A town's guild halls and
-// temples whose chapter (the hall's guild in the town's politic region - AUDIT
-// CHAP3 C6, as the hall's prices read it - off the chapter sheet,
-// net/chapterSheet.js chapterOf) has a player guild for its
-// patron this Season hang that guild's arms, two banners beside the door,
-// as a player guild's own hall does (scenes/hallBanners.js
-// hallBannerAnchors, its measure and its keys). A patron that chose no
-// arms, a hall whose door the build did not measure, a chapter the sheet
-// does not name - none.
-//
-// Online alone (the sheet is the account service's). Four hosts: world.js
-// WIRED (the streets, the halls' banners' own pass); worldModes.js and
-// dungeonContext.js stand no street; exterior.js (the bench) not wired - it
-// reads no sheet.
-// ═══════════════════════════════════════════════════════════════════
 import { BANNERS_MAX } from '../render/bannerPass.js';
 import { hallBannerAnchors, bannerKeyOf, BANNER_REFRESH_MS } from './hallBanners.js';
 
-/**
- * THE PATRONS' BANNERS. `deps`: `built()` the world's built pixels (each `{ px, py, homeFrames, chapterHalls }` -
- * `chapterHalls` the town's guild halls and temples, a Map of building key to its guild faction), `regionAt(px, py)` a
- * pixel's politic region (or null), `chapterOf(faction, region)` the sheet's chapter (its `patron`, `{ heraldry }`),
- * `translation(px, py)` a pixel's place in the scene now, `eye()` where the view stands, `now()` ms. `list()` answers
- * this frame's banners for render/bannerPass.js.
- */
 export function createChapterBanners({ built, regionAt, chapterOf, translation, eye = () => null, now = () => Date.now() }) {
   /** @type {any[]} */
   let held = [];

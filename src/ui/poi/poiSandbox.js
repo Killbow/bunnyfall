@@ -1,11 +1,4 @@
 // @ts-check
-// Runs the open POI's game logic in the in-game POI editor's DM Sandbox on a copy of its document, using the game's own
-// rules (poi/poiDmCore.js). The builder sets what a test visitor carries (items, gold, starting values), then plays:
-// walks into zones and encounter areas, uses objects, talks, picks answers, runs trades, wins fights, fires events by
-// hand, moves the clock, and reads every step in a log. The visitor's purse and pack are the sandbox's own: nothing
-// here touches the character, its save, or the realm, and nothing is given or sent. The counts a realm tracks (once per
-// character, stock) start empty each time the sandbox starts again.
-
 import { t } from '../textManager.js';
 import { itemName, itemChoices, choiceValue, choiceItem, stateWord, groupWord, waypointName } from '../../poi/poiDmEdit.js';
 import {
@@ -25,7 +18,10 @@ const why = (/** @type {string} */ w) => WHY[w]?.() ?? w;
 const kindIn = (/** @type {any} */ doc, /** @type {string} */ key) => (doc.interactives ?? []).find((/** @type {any} */ o) => o.key === key)?.kind;
 const nameIn = (/** @type {any} */ doc, /** @type {string} */ coll, /** @type {string} */ key) => (doc[coll] ?? []).find((/** @type {any} */ r) => r.key === key)?.name ?? key;
 
-/** One log line as words. @param {any} doc @param {any} l */
+/**
+ * @param {any} doc
+ * @param {any} l
+ */
 export function logText(doc, l) {
   const st = (/** @type {any[]} */ xs) => xs.map((s) => itemName(null, s)).join(', ');
   switch (l.k) {
@@ -63,7 +59,6 @@ export function logText(doc, l) {
       gave: [st(l.gave.items), l.gave.gold ? t('poi.sandbox.log.gold', '{n, number} gold', { n: l.gave.gold }) : ''].filter(Boolean).join(', ') || t('poi.sandbox.log.nothing', 'nothing'),
     });
     case 'trade_refused': {
-      // Show both the recipe name and the trade name when a recipe is given, or the trade name alone otherwise.
       const rec = (doc.trades ?? []).find((/** @type {any} */ x) => x.key === l.trade)?.recipes?.find((/** @type {any} */ x) => x.key === l.recipe);
       if (l.recipe) return t('poi.sandbox.log.recipeRefused', '{recipe} ({trade}) is refused: {why}.', { recipe: rec?.name ?? l.recipe, trade: nameIn(doc, 'trades', l.trade), why: why(l.why) });
       return t('poi.sandbox.log.tradeRefused', 'Trade {name} is refused: {why}.', { name: nameIn(doc, 'trades', l.trade), why: why(l.why) });
@@ -82,10 +77,11 @@ export function logText(doc, l) {
 export function createPoiSandbox({ doc, getDoc, el, btn, redraw }) {
   /** @type {any} */
   let dm = null;
-  /** what the test visitor starts with */
   const start = { items: /** @type {any[]} */ ([]), gold: 100, vars: /** @type {Record<string, any>} */ ({}), keeps: false };
-  /** Creates a button that runs `fn`, syncs objects with their persistent state variables (`followKeptStates`), and
-   *  redraws the panel. @param {string} text @param {() => void} fn */
+  /**
+   * @param {string} text
+   * @param {() => void} fn
+   */
   const press = (text, fn) => btn(text, () => { fn(); if (dm) followKeptStates(dm); redraw(); });
   const section = (/** @type {string} */ title, /** @type {any[]} */ ...kids) => { const s = el('div', 'dfpoi-card'); s.append(el('div', 'dfpoi-h', title), ...kids.filter(Boolean)); return s; };
   const row = (/** @type {any[]} */ ...kids) => { const r = el('div', 'dfpoi-row'); r.append(...kids.filter(Boolean)); return r; };
@@ -191,7 +187,6 @@ export function createPoiSandbox({ doc, getDoc, el, btn, redraw }) {
   /** @type {Record<string, () => string>} */
   const ENC_WORD = { idle: () => t('poi.sandbox.enc.idle', 'waiting'), active: () => t('poi.sandbox.enc.active', 'fighting'), done: () => t('poi.sandbox.enc.done', 'won') };
 
-  /** The sandbox's view, drawn fresh. */
   function view() {
     const box = el('div', 'dfpoi-sandbox');
     box.append(el('div', 'dfpoi-warn', dm ? t('poi.sandbox.onBanner', 'Sandbox active: you are testing with a separate visitor inventory and gold balance. Nothing here affects your character or the live world.')

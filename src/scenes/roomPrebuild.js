@@ -1,6 +1,4 @@
-// The room of a shop or a house, built while the player reads the greeting, so the room is usually ready when the box
-// closes. One room at a time. A room the door does not take is freed: another door, a changed plan (the hour, the day,
-// the home), a load or a teleport, or a box never closed. A build not yet begun when the door opens never starts.
+// A room the door does not take is freed, and a build not yet begun when the door opens never starts.
 
 export const PREBUILD_TTL_MS = 30_000;
 

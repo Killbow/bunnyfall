@@ -54,12 +54,11 @@ import { tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';   // CG2
 import { entityIsParalyzed, applyEnemyMotorEffectFlags, concealmentFlags } from '../magic/effects.js';   // AUDIT 24 (wave 32): the watch is paralysable too   // A5: the enemy Levitate arm, the foe-target concealment closure + EntityConcealmentBehaviour's visual
 import { hasMagickaToCast } from './enemyCasting.js';   // AUDIT 24 (wave 35) / D9: GetDestination's magic term
 import { setEnemyAlert } from './encounters.js';   // AUDIT 24 (wave 36): EnemySenses:531-535 / EnemyDeath:131-136
-import { FALL_DAMAGE_THRESHOLD, FALL_HP_PER_METRE, CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';   // AUDIT 24 (wave 36): ApplyFallDamage, for the watch too   // ROAD-B: PlayerController.radius, for the indoor arm's door clearance
+import { CAPSULE_RADIUS, CAPSULE_HEIGHT } from '../player/motor.js';   // ROAD-B: PlayerController.radius, for the indoor arm's door clearance
 import { findLowestOuterInteriorDoor } from '../player/enterExit.js';   // ROAD-B: DaggerfallInterior.FindLowestOuterInteriorDoor
 import { coverDistance } from '../ai/cover.js';   // TACT1: a witness does not see through a tree
 import { blowConnects, blowScaled } from '../ai/foeBlows.js';   // TACT4
 import { foeGlint } from '../ai/tactics.js';   // TELL2: a wind-up's glint (bible/12-Enhanced-AI/Feud-Arc.md section 4.2)
-import { SOUND } from '../audio/soundClips.js';
 import { ENEMY_BASICS } from './enemyBasics.js';
 import { copyEffectEntry } from '../saves/save.js';   // AUDIT 26 F217
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
@@ -116,6 +115,7 @@ import { foeHitFlash, setBatchHitFlash, setBatchGlint, prefersReducedMotion } fr
 import { reportPlayerKill } from '../player/playerKills.js';
 import { createHostNpcBodies, npcBodiesOn, WATCH_BODY_TIERS } from './npcBodies.js';   // MWNPC6: the watch in Morrowind bodies
 import { isClassFoe, foeActor, foeFx } from './foeBodies.js';   // SET2: my own kills, told
+import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 
 // PlayerEntity.Crimes (the two this module levies - the enum lives
 // whole in systems/court.js).
@@ -1251,21 +1251,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
       // (GameObjectHelper.cs:360 confirms: height * 0.52f). That is
       // `centreOffset`, which _centre() answers. The FallDamage
       // clip keeps the FEET: :1409 rings it at FindGroundPosition().
-      if (g.ai.landedFall > 0 && !g.dead) {
-        const gdmg = Math.trunc(FALL_HP_PER_METRE * (g.ai.landedFall - FALL_DAMAGE_THRESHOLD));
-        g.ai.landedFall = 0;
-        if (gdmg > 0) {
-          audio?.play3d?.(SOUND.FallDamage, [g.ai.feet[0], g.ai.feet[1], g.ai.feet[2]], 1, { maxDistance: 16 });
-          // AUDIT 26 F040: EnemyMotor.cs:1403-1407 splashes on EVERY
-          // enemy fall past the threshold. This arm billed the damage
-          // and played the clip but never bled, where exteriorFoes has
-          // splashed since CH3.
-          // AUDIT 62 F20: the TRANSFORM (feet + centreOffset), per the note above.
-          hitEffects?.showBloodSplash(0, g.ai._centre(), null, bloodHit(gdmg, g.entity));   // BLOOD1b: a fall bleeds by what it cost
-          damageGuard(g, gdmg, null, null, { fromPlayer: false });   // F035: ApplyFallDamage carries no crime
-          if (g.dead) continue;
-        }
-      }
+      if (applyFoeFallDamage(g, { audio, hitEffects, damage: damageGuard })) continue;
       // AUDIT 24 (wave 42): the watch is a CLASS enemy, so its tongue
       // is Etiquette (or Streetwise for the stealth careers) - which
       // means a courteous player can stand a guard down on sight, and
@@ -1292,7 +1278,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
       } else {
         tickEnemySound(g.sounds, g.ai.feet, g.fleeing ? null : playerFeet, dt, { audio, collider, hearing: acuteHearingMultiplier(playerEntity) });   // WERE-FRIGHT: a man running from a beast calls no halt - the attract bark asks no hostility, only the player inside 16 m, so a fleer is handed no player (the cadence steps as DFU's does with the player out of range)
       }
-      g.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((g.entity.stats?.speed ?? 50) / Math.max(8, liveStat(g.entity, 'speed'))));   // AUDIT 23 (characters-11)
+      g.mobile.frameSpeedDivisor = foeFrameSpeedDivisor(g.entity);
       if (!_gParalyzed && _tgt) g.attack.update(foeFrameDt(dt), g.ai, _tgt);   // MT-ii: at the SELECTED target;/ AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
       const seq = g.attack.swingSeq;   // AUDIT 68 S04-strike-edge-cut: EnemyAttack's own start count, the foes' one edge law
       const strikeEdge = seq !== g._swingSeq;

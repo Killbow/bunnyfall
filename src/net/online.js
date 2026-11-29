@@ -1,12 +1,11 @@
 // @ts-check
-import { validMineIn, validMineOut, mineRoomOf, relaySupportsMine, relaySupportsDrill } from './mine/mineWire.js';   // BUNNYFALL (2026-11-25, caverns): the `mn` frame
+import { validMineIn, mineRoomOf } from './mine/mineWire.js';   // BUNNYFALL (2026-11-25, caverns): the `mn` frame
 import { dmColourOf } from './dmLaw.js';   // BUNNYFALL /dm: the Dungeon Master's colours
 import { encodeTune, validTune } from './bardTune.js';   // BARDS' COLLEGE
 /** BARDS' COLLEGE: the least gap between my tunes, ms (the relay keeps the same). */
 const BARD_SEND_GAP_MS = 15_000;
 import { selfRelayUrl } from './selfHost.js';
-import { validStaffEventIn, validStaffEventOut, relaySupportsStaffEvents } from './staffEvent/staffEventLaw.js';   // STAFF-EVENT
-import { relaySupportsFoeInventory } from './wire.js';
+import { validStaffEventIn } from './staffEvent/staffEventLaw.js';   // STAFF-EVENT
 // ONLINE1 (2026-09-12, Mac: "the basic bones of multiplayer. The goal is
 // being able to see others in the world while allowing you to bring
 // over one of your own save file ... All I care about is being able to
@@ -77,13 +76,13 @@ import { relaySupportsFoeInventory } from './wire.js';
 // the rest). WORLD_PUBLISH_MS is how often.
 //
 // Not a DFU member: Daggerfall Unity has no multiplayer. Ledger A row.
-import { validStaffTeleportIn, validStaffTeleportOut, staffTeleportSupported } from './staffTeleport.js';
-import { validFollowOut, whereNoteDue, followSupported } from './staffFollow.js';   // STAFF-PANEL5-FOLLOW: the hub's word to a spectator, and the where note's pace
-import { validRelayCfgIn, validRelayCfgOut, relayCfgSupported } from './relayCfg.js';
-import { relaySupportsSeatLive, seatAskDue, seatStreams } from './seatLive.js';   // FIELD BUGS 2026-10-18d SEAT-LIVE: a dungeon room's seat is a live socket's
-import { relaySupportsGrant, relaySupportsGrantStats, relaySupportsStarGrant, grantModeOf, validGrantAsk, validGrantOut, grantGate } from './grantLaw.js';   // GRANT2: the spawn grants' asks (bible/11-Multiplayer/Spawn-Grants.md section 12)   // SCALE5b: the relay's settings, a developer's
-import { coversCell, nodeOfCells, isCoarseNode } from './cellTree.js';   // COST-2 (b): what a socket covers - the one law both ends read
-import { hubHopOf, isChannelShard, channelOf, hubShardsSupported, HUB_FIND_MAX, HUB_FIND_Q_MAX, HUB_GUILD_WHO_MS, HUB_GUILD_WHO_MAX, HUB_WHO_MS } from './hubShards.js';   // SCALE5c: the hub, sixteen ways
+import { validStaffTeleportIn } from './staffTeleport.js';
+import { whereNoteDue } from './staffFollow.js';   // STAFF-PANEL5-FOLLOW: the hub's word to a spectator, and the where note's pace
+import { validRelayCfgIn, relayCfgSupported } from './relayCfg.js';
+import { seatAskDue, seatStreams } from './seatLive.js';   // FIELD BUGS 2026-10-18d SEAT-LIVE: a dungeon room's seat is a live socket's
+import { validGrantAsk, grantGate } from './grantLaw.js';   // GRANT2: the spawn grants' asks (bible/11-Multiplayer/Spawn-Grants.md section 12)   // SCALE5b: the relay's settings, a developer's
+import { coversCell } from './cellTree.js';   // COST-2 (b): what a socket covers - the one law both ends read
+import { isChannelShard, channelOf, HUB_FIND_Q_MAX, HUB_GUILD_WHO_MS, HUB_WHO_MS } from './hubShards.js';   // SCALE5c: the hub, sixteen ways
 import { CHAT_ROSTER_MAX } from './wire.js';   // SCALE5c: the World tab's list while the hub is small
 /** CHAT-FIND-HUB: the chat's search box asks the hub no closer together than this - the relay's own bucket for a socket
  *  is a search a second (three banked), and the World and Guild tabs' asks spend it too. The client's own pace, so here
@@ -91,45 +90,42 @@ import { CHAT_ROSTER_MAX } from './wire.js';   // SCALE5c: the World tab's list 
 export const HUB_FIND_ASK_MS = 1500;
 /** CHAT-FIND-HUB: a query that still stands in the box is asked again once its answer is this old (who is online moves). */
 export const HUB_FIND_FRESH_MS = 15_000;
-import { isLayered, LAYERS_MAX } from './wire.js';   // SCALE5d: a crowded place's layers
+import { isLayered } from './wire.js';   // SCALE5d: a crowded place's layers
 import { layoutRoomKey } from '../world/interiorShared.js';   // WD3 (AUDIT WD3 B3): an interior's room is its layout's
 import { tabStorage } from '../platform/appStorage.js';   // the tab's own storage - the seam, never the browser's own (a PIN)
-import { STAMP_RE } from './safety/chatStamp.js';   // SAFE2: a line's stamp, carried as the relay said it
-import { MUTE_HZ_MAX, CHAT_HZ_MAX, CHAT_MAX, relaySupportsBan } from './wire.js';   // AUDIT SAFE RELAY-2: the order meter and my own lines' pace, the relay's word on my chat's own bucket; RELAY-3: the ban frame's relay
-import { REALM_CHARACTER_RE, tokenBodyOf, TOKEN_MAX_CHARS } from './identityToken.js';   // AUDIT LEGACY III O1: a wed frame's stamped realm character, by the token's own shape; HIDDEN-UNCOUNTED: a token's hidden mark (tokenHidden)
-import { leaseRoom, relaySupportsLease, LEASE_MS, LEASE_HELD_MS, LEASE_HAND_MIN_MS, LEASE_FRAME_MIN_MS } from './roomLease.js';   // LEASE1: my hub's lease, handed to every lease room I hold
-import { LEASE_WIRE_MAX } from './wire.js';
-import { restartFrameIn } from './wire.js';   // BUNNYFALL: server restart warnings
+import { MUTE_HZ_MAX, CHAT_HZ_MAX } from './wire.js';   // AUDIT SAFE RELAY-2: the order meter and my own lines' pace, the relay's word on my chat's own bucket; RELAY-3: the ban frame's relay
+import { tokenBodyOf, TOKEN_MAX_CHARS } from './identityToken.js';   // AUDIT LEGACY III O1: a wed frame's stamped realm character, by the token's own shape; HIDDEN-UNCOUNTED: a token's hidden mark (tokenHidden)
+import { leaseRoom, LEASE_MS, LEASE_HELD_MS, LEASE_HAND_MIN_MS } from './roomLease.js';   // LEASE1: my hub's lease, handed to every lease room I hold
 /** LEASE1: the frames a lease room's socket sends with no lease ahead of them - the runtime's ping, the hello, a lease. */
 const LEASE_QUIET_RE = /^\{"t":"(?:ping|hello|lease)"/;
-/** STAFF-FREEZE-ASK: past the hub's lease meter by this much - the meter is read where the frame lands, a little after it left. */
-const LEASE_ASK_SLACK_MS = 500;
 import { wrapAngle } from '../world/mat4.js';   // ONCRASH1: the port's one angle wrap, which cannot loop
 
 import { isGateRoom, PIXEL_M } from './gateLaw.js';   // WB3: a gate's arena is one room of its own
 import { isBattleRoom, isRoyalRoom } from './siegeRef.js';   // SEAT2a part four: a siege's battle is one room of its own   // CROWN1 part two: and a Royal Tourney's
 import { caravanKeyOf } from './privateInterior.js';   // WAGONS2-VISIT: a caravan's own room (NET-SMOOTH's owned interior is wire.js nativePoseRoom's now, SLIM-FRAME)
-import { relaySupportsCaravan, validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
+import { validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
 import { isArenaRoom, validArenaIn } from './arenaLaw.js';   // ARENA4: the arena's hall and its bouts
-import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, WORLD_FRAME_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItem, validChatItems, chatGate, redGate, dmGate, relaySupportsDm, muteGate, subOf, mutedUntilOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, relayVersionOf, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, validSocialFrame, validPartyFrame, PARTY_SEND_MS, validSocialAct, socialInGate, noteInGate, partyInGate, SOCIAL_IN_HZ_MAX, NOTE_IN_HZ_MAX, INBOUND_FRAME_MAX, questInGate, validQuestFrame, QUEST_SEND_MS, QUEST_HUB_MIN_MS, PARTY_MAX, tokenGate, validTradeData, tradeGate, tradeInGate, validCastData, castGate, castInGate, CAST_FRAME_MAX, CAST_IN_HZ_MAX, relaySupportsCast, TRADE_IN_HZ_MAX, relaySupportsTrade, TRADE_FRAME_MAX, parkGate, relaySupportsPark, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, relaySupportsRoll, rollGate, validRollSpec, validRoll, relaySupportsEmote, validCardData, cardGate, cardInGate, CARD_FRAME_MAX, CARD_IN_HZ_MAX, relaySupportsCard, validPageData, pageGate, pageInGate, PAGE_FRAME_MAX, PAGE_IN_HZ_MAX, relaySupportsPage, validDuelData, duelGate, duelInGate, DUEL_FRAME_MAX, DUEL_IN_HZ_MAX, relaySupportsBossRef, bodyWordGate, relaySupportsDuelRef, validDuelRefOut, validWedData, wedGate, wedInGate, WED_FRAME_MAX, WED_IN_HZ_MAX, relaySupportsWed, readRenown, renownGate, relaySupportsRenown, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, relayKnowsLiveEvent, eventGate, validLiveEvent, LIVE_EVENTS, isSocialRoom, validGateIn, validGateOut, gateGate, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, gatePlaceWire, readGuildTag, readHouse, readVanished, relaySupportsGuild, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, validRaidOut, raidGate, relaySupportsRaid, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravellerFrame, validTravWords, relaySupportsTravellers, travInGate, TRAV_SEND_MIN_MS, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, validAmapFrame, amapBody, AMAP_SEND_MS, AMAP_HUB_MIN_MS, validSiegeIn, validSiegeOut, siegeGate, relayFightsBattles, relayRunsRoyal, validRiteIn, validRiteOut, riteGate, relaySupportsRite, validStarIn, validStarOut, starGate, relaySupportsStar, arenaGate, relaySupportsArena, readArenaOut, validWildData, validWildOut, wildDirected, wildGate, wildInGate, WILD_IN_HZ_MAX, WILD_FRAME_MAX, relaySupportsWildRef, validWildRefOut, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, seaVaultCell, validWdunIn, validWdunOut, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, validParkYeet, relaySupportsWildCollect, relaySupportsHome, HOME_ORDER_KEEP_MS, validHomeFrame, homeInGate, relaySupportsSeaPvp, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
-import { relaySupportsHoldem, holdemGate, validHoldemIn, validHoldemOut, relaySupportsIliac, validIliacIn, validIliacOut, relaySupportsGambit, validGambitIn, validGambitOut } from './wire.js';   // CARDS5: the relay's card table, both ways
+import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
+import { holdemGate, validHoldemIn, validIliacIn, validGambitIn } from './wire.js';   // CARDS5: the relay's card table, both ways
 import { RAID_TOWNS_CHUNK } from './raidLaw.js';   // RAID-ROLL: the towns table's pieces
 import { dungeonRoomTag } from './wire.js';   // SD-ONLINE: a dungeon's room carries the size it was built at
 import { nativePoseRoom } from './wire.js';   // SLIM-FRAME: the frame a room's poses are in - one home, the relay's slim pose rounds by it
-import { validSdIn, validSdOut, sdGate, sdPzGate, relaySupportsSd, sdFightGate, SD_BRAIN_V } from './wire.js';
-import { validEgIn, validEgOut, egGate, relaySupportsEg, relaySupportsEgLand, EG_BRAIN_V } from './wire.js';   // EG-PLAY: an Elite Breach's frame - the open to the hub, a member's words to its room; the call, the breach and its fights in
+import { validSdIn, sdGate, sdPzGate, sdFightGate, SD_BRAIN_V } from './wire.js';
+import { validEgIn, egGate, EG_BRAIN_V } from './wire.js';   // EG-PLAY: an Elite Breach's frame - the open to the hub, a member's words to its room; the call, the breach and its fights in
 import { egHubGate, EG_HUB_KINDS } from './wire.js';   // AUDIT EG IV (lane3 #5): the hub's breach words on their own bucket
 import { isEgRoom } from './eliteGates/egLaw.js';   // SD3: the Super dungeon's frame - a find out, the hub's record in; SD6b: a turn out, the realm's Orrery in
 import { isSdRoom } from './sdLaw.js';
-import { validKetchIn, validKetchOut, ketchGate, relaySupportsKetch, KT_BRAIN_V } from './wire.js';   // KETCH: a crew's ship's words - mine to its room, its voyage and its fight to me
+import { validKetchIn, ketchGate, KT_BRAIN_V } from './wire.js';   // KETCH: a crew's ship's words - mine to its room, its voyage and its fight to me
 import { isKetchRoom } from './ketch/ketchLaw.js';   // KETCH: a crew's ship's room   // SD6b: the realm's room, where the Orrery's turns go
-import { owGate, validOwIn, validOwOut, relaySupportsOverworld, OW_WORD_IDS_MAX, OW_WORD_ROWS_MAX, relaySupportsOwGraves, owGraveGate } from './wire.js';   // GRAVE-PARTY: and the graves' word's relay - AUDIT GRAVE-PARTY G3: and its own bucket
-import { validSerpentIn, validSerpentOut, serpentGate, relaySupportsSerpent, relaySupportsSerpentSite } from './wire.js';   // SERPENT1: the sea serpent's frame, both ways   // OW6L: the overworld ledger's frame, both ways
+import { owGate, validOwIn, OW_WORD_IDS_MAX, OW_WORD_ROWS_MAX, owGraveGate } from './wire.js';   // GRAVE-PARTY: and the graves' word's relay - AUDIT GRAVE-PARTY G3: and its own bucket
+import { validSerpentIn, serpentGate } from './wire.js';   // SERPENT1: the sea serpent's frame, both ways   // OW6L: the overworld ledger's frame, both ways
 import { owIdInCell, owRowInCell, owRowSane } from './overworldLaw.js';   // OW6L: and the cell's law, held at home before a word is said
 import { reconnectWave } from './reconnectWave.js';   // SCALE2c: a relay deploy's reconnect, spread by the hub's count
-import { readWatchReceipt } from './watchReceipt.js';   // SEAT1b: the Watch's tick, read (never judged) at home
-import { ownerClock, stampedFrameText, applyingOwnerTm } from './ownerClock.js';   // OWNER-CLOCK: a foes frame says when its foes were stepped, and is applied with it in hand
+import { ownerClock, stampedFrameText } from './ownerClock.js';   // OWNER-CLOCK: a foes frame says when its foes were stepped, and is applied with it in hand
 import { t } from '../ui/textManager.js';   // L10N4: the HUD line's words in the player's language (the relay's own words pass as it said them)
+import { BACKOFF_MIN_MS, TRADE_IN_SENDERS_MAX } from './onlineFrames/shared.js';
+import { ONLINE_FRAME_HANDLERS } from './onlineFrames/index.js';
+export { BACKOFF_MIN_MS, CLOCK_WARNING, clockWarningText } from './onlineFrames/shared.js';
 
 export { WORLD_CELL, RANGE_PIXELS, worldRoom };
 
@@ -243,11 +239,6 @@ export const KNOWN_MAX = SOCKETS_MAX * 2;
 /** AUDIT CONTRIB A2: the fallen remembered at once (one death per life) - the oldest goes first past this. */
 export const FALLEN_MAX = 256;
 /** The relay this port hosts (server/wrangler.toml). */
-/** AUDIT DROPS B3: the most senders the inbound trade gate keeps a bucket for before it forgets them all - a room holds SOCKETS_MAX at most, so an honest map never reaches it. */
-const TRADE_IN_SENDERS_MAX = 64;
-/** AUDIT 68 S14-quest-inbound-ungated: the quest shares one room passes a second - an honest hub's worst case, every
- *  other seat of my party sharing at the hub's own per-socket cooldown (QUEST_HUB_MIN_MS), with all of them at once for its burst. */
-const QUEST_IN_ROOM_HZ = ((PARTY_MAX - 1) * 1000) / QUEST_HUB_MIN_MS;
 export const DEFAULT_SERVER = selfRelayUrl();   // BUNNYFALL: this copy's own relay (net/selfHost.js)
 /** A peer silent this long is HIDDEN (out of range, or its socket is
  *  gone and the leave is on its way); only the room's leave removes it. */
@@ -305,7 +296,6 @@ export const BLOCKED_KINDS = Object.freeze(['trade', 'card', 'page', 'duel', 'we
  *  audit_rpt1026_secnet.test.js hold the arithmetic to the laws). */
 export const LINE_STALL_MS = PING_MS;
 /** Reconnect backoff bounds, ms. */
-export const BACKOFF_MIN_MS = 1000;
 export const BACKOFF_MAX_MS = 8000;
 /** HALO-WAIT (#1134): the longest a cell crossing waits for its halo, ms from the halo's opening - the time a halo may
  *  stand connecting before `tick` drops it (AUDIT WORLD6b-iii(b) A7, BACKOFF_MAX_MS), which spans its mint's own
@@ -440,9 +430,6 @@ export function rideAlong(from, to, k) {
 
 /** The distance between two poses on the ground. */
 const groundDist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** AUDIT LEGACY III O1: a wed frame's `sc` - the sender's realm character as the relay stamped it off their token (`ci`) -
- *  or null (an older relay stamps none, and a wedding then waits on one that does). */
-const scOf = (m) => (typeof m?.sc === 'string' && REALM_CHARACTER_RE.test(m.sc) ? m.sc : null);
 
 // ═══ NET-SMOOTH (2026-10-04, Mac: "Sometimes other players rubberband, I want to continue to improve performance and
 // future proof for larger amounts of players") ════════════════════════════════════════════════════════════════════
@@ -605,10 +592,6 @@ export const seatText = () => t('net.online.seat', SEAT_TEXT);
  *  saying it on every retry, however late, and took the seat from the tab the player opened AFTER it. Past this, the
  *  hub link's hello is a reconnect: refused while another tab holds the seat, and the way back is the button. */
 export const CLAIM_TTL_MS = 20_000;
-/** OL3: the HUD line while the relay's clock and this machine's disagree by more than a year - the world's time is read uncorrected. */
-export const CLOCK_WARNING = 'this computer\'s clock is off by more than a year. Set it correctly, or the game time will be wrong';
-/** L10N4: CLOCK_WARNING as the player reads it (the console keeps the English). */
-export const clockWarningText = () => t('net.online.clock', CLOCK_WARNING);
 /** ONCRASH1: how long a contained handler throw is said on the HUD line. Long enough for a player to read and report it,
  *  short enough that one transient frame does not brand the session; `stats.threw` and the console keep the rest. */
 export const THREW_SAY_MS = 30000;
@@ -3551,758 +3534,8 @@ export class OnlineSession {
     this.stats.received++;
     const now = this._now();
     const primary = room === this.room;   // WORLD6b-iii(b): a halo room's frames place its peers and carry a peer's foes and blows; the host, the clock and the memory are my own room's alone
-    if (m.t === 'welcome') {
-      if (primary) this._shardMiss = 0;   // SCALE5c: a room that welcomes is a room the relay keeps
-      this.welcomes++;   // AUDIT HCC-PARK (client C4)
-      { const ws = primary ? this._ws : this._halo.get(room)?.ws; if (ws) this._welcomed.add(ws); }   // SD-HELLO: this socket may say more than its hello now
-      // SCALE5d: the layer of the place this socket stands in - the primary's is mine (my party is told it), a halo's kept
-      // with it, so a crossing that promotes it carries its layer
-      { const ly = isLayered(room) && Number.isInteger(m.ly) && m.ly > 0 && m.ly < LAYERS_MAX ? m.ly : 0; if (primary) { this.layer = ly; this._layerRoom = room; } else { const h = this._halo.get(room); if (h) h.ly = ly; } }
-      // COST-2 (b): THE CELLS THIS SOCKET COVERS - the node the relay's Worker put it in (`cells`, fine-cell bounds), kept when
-      // coarse and holding the room; a relay before COST-2, or a node of one cell, says no more than the room itself
-      { const n = isCellRoom(room) ? nodeOfCells(m.cells) : null; const cover = n && isCoarseNode(n) && coversCell(n, room) ? n : null; if (primary) this._cover = cover; else { const h = this._halo.get(room); if (h) h.cover = cover; } }
-      if (primary) this.claim = false;   // ONE-SEAT: the hub took the claim - a reconnect from here on is a reconnect
-      // SLAM12 (AUDIT SLAM): THE BACKOFF IS RESET HERE, BY THE WELCOME, AND NOT BY THE SOCKET OPENING. A full room's
-      // CLOSE_BUSY arrives AFTER the socket opens (the relay's hello gate), so a reset at `onopen` undid the hard
-      // back-off CLOSE_BUSY had just set: a client against a busy room retried at a fixed 2500 ms for ever, and the
-      // doubling SLAM2 was written for never happened in the one case it was written for. A welcome is the relay
-      // saying yes; that is when the retry ladder starts over.
-      if (primary) this._backoff = BACKOFF_MIN_MS; else { const h = this._halo.get(room); if (h) h.backoff = BACKOFF_MIN_MS; }
-      this._retire(primary ? this._ws : this._halo.get(room)?.ws);   // AURA-LIVE: welcomed - the socket it replaced goes (the relay has closed it already)
-      // SRV-N: WHICH RELAY IS THIS. Read ABOVE the `primary` gate below on purpose - a halo room's welcome comes off
-      // the same Worker as my own room's, and a chat channel's welcome is the only one a chat link ever gets, so
-      // gating this on the primary room would have made the chat's own sessions blind to the restart that just
-      // dropped them. A relay before this slice carries no `v` at all and is left alone (updateNotice.js: 'unknown').
-      // AUDIT-SRVN F1: through the wire's own law, like every other field
-      // a welcome carries - a relay is the PLAYER'S choice (`?server=`,
-      // the menu's Relay field), so its deploy name is not our word.
-      const relayV = relayVersionOf(m.v);
-      if (primary) this.foeInventoryOk = relaySupportsFoeInventory(relayV);
-      if (primary) { this.seatLiveOk = relaySupportsSeatLive(relayV); this._seatHeardAt = this._now(); }   // SEAT-LIVE: the welcome is the seat's word
-      else { const h = this._halo.get(room); if (h) h.foeInventoryOk = relaySupportsFoeInventory(relayV); }
-      if (relayV) this._deliver('relay', () => this.onRelay?.(relayV));
-      if (primary) this.tradeOk = relaySupportsTrade(relayV);   // TRADE1
-      if (primary) this.castOk = relaySupportsCast(relayV);   // AUDIT ALLY-CAST B1
-      if (primary) this.chanOk = relaySupportsChannels(relayV);   // CHAT-CHAN
-      if (primary) this.langOk = relaySupportsLang(relayV);   // CHAT-LANG
-      if (primary) this.tradeChanOk = relaySupportsTradeChan(relayV);   // CHAT-TRADE
-      if (primary) this.rollOk = relaySupportsRoll(relayV);   // DICE1
-      if (primary) { this.holdemOk = relaySupportsHoldem(relayV); this.holdemWelcomes++; }   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
-      if (primary) this.gambitOk = relaySupportsGambit(relayV);   // KG5: and runs the third
-      if (primary) this.iliacOk = relaySupportsIliac(relayV);   // CARDS10: and deals the second game   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
-      if (primary) this.emoteOk = relaySupportsEmote(relayV);   // EMOTE1
-      if (primary) this.grantStatsOk = relaySupportsGrantStats(relayV);   // FOE-BOUNDS: a tally's `stats` to a relay that knows it
-      if (primary) this.starGrantOk = relaySupportsStarGrant(relayV);   // AUDIT STAR-TUNE F1: a star's stands ask `star` of a relay that mints it
-      if (primary) this.dmOk = relaySupportsDm(relayV);   // TITLE-N
-      if (primary) this.banOk = relaySupportsBan(relayV);   // AUDIT SAFE RELAY-3: the ban frame's relay
-      if (primary) this.leaseOk = relaySupportsLease(relayV);   // LEASE1
-      if (primary && isSocialRoom(room)) this.leaseDoor = m.ldo === 1;
-      if (primary) this.courtWatchOk = relaySupportsCourtWatch(relayV);   // AUDIT PLAN-1000 G3: a full court's watcher, told when it is seated
-      if (primary) this._deliver('welcome', () => this.onWelcomed?.());   // AUDIT SAFE CLIENT-8
-      if (primary) this.cardOk = relaySupportsCard(relayV);   // INSPECT1
-      if (primary) this.pageOk = relaySupportsPage(relayV);   // JOURNAL1
-      if (primary) this.bossOk = relaySupportsBossRef(relayV);   // INT11: a relay that COUNTS a boss fight's bodies - before it, a body's word is junk to it
-      else { const h = this._halo.get(room); if (h) h.bossOk = relaySupportsBossRef(relayV); }   // AUDIT INT15: a halo's own (a serpent's cell may be one)
-      if (primary) this.duelOk = relaySupportsDuelRef(relayV);   // DUEL1; INT8: a relay that REFEREES a duel - before it, a blow would be routed for a defender that resolves none now
-      if (primary) this.wedOk = relaySupportsWed(relayV);   // LEGACY7 part three
-      if (primary) this.wildOk = relaySupportsWildRef(relayV);   // WILD1; INT9: a relay that REFEREES the zone - before it, a blow would be routed for a defender that resolves none now
-      else { const h = this._halo.get(room); if (h) h.wildOk = relaySupportsWildRef(relayV); }   // INT9: a halo says for itself
-      if (primary) this.seaPvpOk = relaySupportsSeaPvp(relayV);   // SHIP-PVP: and one that referees the open sea's guns
-      else { const h = this._halo.get(room); if (h) h.seaPvpOk = relaySupportsSeaPvp(relayV); }   // SHIP-PVP: a halo says for itself
-      if (primary) this.wildCollectOk = relaySupportsWildCollect(relayV);   // MAC (2026-10-14): a relay that signs a killer's collect
-      else { const h = this._halo.get(room); if (h) h.wildCollectOk = relaySupportsWildCollect(relayV); }
-      if (this._wildZone === 1 && primary && this.wildOk) { this._sayZone(this._ws, 1); this._wildZoneAt = this._now(); }   // INT9: my cell's socket welcomed while I stand in the zone hears so (AUDIT INT9: a halo never)
-      if (primary) { this.wdunOk = relaySupportsWdun(relayV); this.wdunGiantsOk = relaySupportsWdunGiants(relayV); this.wdunSeaOk = relaySupportsWdunSea(relayV); }   // PVPDUNGEONS; ZONE-GIANTS; SEA-VAULTS
-      if (primary) { this.gateOk = relaySupportsGate(relayV); this.portentsOk = relaySupportsPortents(relayV); }   // WB3; AUDIT WB14 (WIRE-1)
-      if (primary) { this.siegeOk = relayFightsBattles(relayV); this.royalOk = relayRunsRoyal(relayV); }   // SEAT2a part four   // CROWN1 part two
-      if (primary) { this.arenaOk = relaySupportsArena(relayV); this.arenaHeard = true; }   // ARENA4; ARENA-WAIT: said
-      if (primary) this.ownOk = relaySupportsOwn(relayV);   // OWN1
-      if (primary) this.gateSpentOk = relaySupportsGateSpent(relayV);   // AUDIT WBX S1: a hub that hears a receipt spent
-      if (primary) this.gateSiteOk = relaySupportsGateSite(relayV);   // DISCORD-GATES: and where the gate stands
-      if (primary) this.gateHealOk = relaySupportsGateHeal(relayV);   // GATE-HEAL: and what healed a fighter
-      if (primary) this.raidOk = relaySupportsRaid(relayV);   // RAID3
-      else { const h = this._halo.get(room); if (h) h.raidOk = relaySupportsRaid(relayV); }   // AUDIT RAID R8b: a halo says for itself
-      if (primary) this.sevOk = relaySupportsStaffEvents(relayV);   // STAFF-EVENT
-      else { const h = this._halo.get(room); if (h) h.sevOk = relaySupportsStaffEvents(relayV); }
-      if (primary) this.riteOk = relaySupportsRite(relayV);   // WB12d: the cell keeps the rite - an older relay closes the socket on `rite`
-      else { const h = this._halo.get(room); if (h) h.riteOk = relaySupportsRite(relayV); }
-      if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
-      else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }
-      if (primary) this.egOk = relaySupportsEg(relayV);   // EG-PLAY: a relay that opens Elite Breaches - an older one closes the socket on `eg`
-      if (primary) { this.mnOk = relaySupportsMine(relayV); this.drillOk = relaySupportsDrill(relayV); }   // BUNNYFALL (2026-11-25, caverns); the drill (2026-11-26)
-      if (primary) this.ktOk = relaySupportsKetch(relayV);   // KETCH: a relay that keeps a crew's ship - an older one closes the socket on `kt`
-      if (primary) this.egLandOk = relaySupportsEgLand(relayV);   // FIELD BUGS 2026-10-20f LANDED-WORD: a relay that says what my blows on a breach's bodies land
-      if (primary) this.sdOk = relaySupportsSd(relayV);   // SD3: the cell hears a Hollow found - an older relay closes the socket on `sd`
-      else { const h = this._halo.get(room); if (h) h.sdOk = relaySupportsSd(relayV); }
-      if (primary) this.serpentSiteOk = relaySupportsSerpentSite(relayV);   // SERPENT2: the hub's serpent herald
-      if (primary) this.serpentOk = relaySupportsSerpent(relayV);   // SERPENT1: the cell holds a serpent's fight - an older relay closes the socket on `serpent`
-      else { const h = this._halo.get(room); if (h) h.serpentOk = relaySupportsSerpent(relayV); }
-      if (primary) this.owOk = relaySupportsOverworld(relayV);   // OW6L: the cell keeps the overworld's ledger - an older relay closes the socket on `ow` (the word goes down the primary alone)
-      if (primary) this.owGraveOk = relaySupportsOwGraves(relayV);   // GRAVE-PARTY: and its graves searched - an older relay closes the socket on `gr`
-      else { const h = this._halo.get(room); if (h) { h.owOk = relaySupportsOverworld(relayV); h.owGraveOk = relaySupportsOwGraves(relayV); } }   // AUDIT ONLINE 3 (the second read) C-1: a halo says for itself, for the crossing that makes it my cell
-      // AUDIT RENOWN1 WIRE-3: THIS SOCKET'S OWN WORD, not the session's - a halo's welcome names its own relay, and a
-      // socket whose welcome has not come is sent no renown order at all (the frame a relay behind would close it on)
-      const _rnWs = primary ? this._ws : this._halo.get(room)?.ws;
-      if (_rnWs) { this._rnOf(_rnWs).ok = relaySupportsRenown(relayV); this._flushRenown(now); }   // and a rise this room has not heard goes now
-      if (primary) this.guildOk = relaySupportsGuild(relayV);   // GUILD1c
-      if (_rnWs) { this._gdOf(_rnWs).ok = relaySupportsGuild(relayV); this._flushGuild(now); }   // GUILD1c: this socket's own word, as renown's - and a held guild order goes now
-      if (primary) { this.homeOk = relaySupportsHome(relayV); this._hmAt = -Infinity; this._flushHome(now); }   // QUEST-HOME: the hub's own word - and a held home order goes now
-      if (primary) this.parkOk = relaySupportsPark(relayV);   // HCC-PARK: the same law for the park frame
-      if (primary) this.caravanOk = relaySupportsCaravan(relayV);   // WAGONS2-VISIT: and for a caravan's room
-      if (primary) this.lookOk = relaySupportsLook(relayV);   // PROFILE2
-      else { const h = this._halo.get(room); if (h) h.lookOk = relaySupportsLook(relayV); }   // PROFILE2: a halo says for itself (AUDIT ONLINE 3, the second read: under its own line, no longer the party lead's `else`)
-      if (primary) this.partyTravelOk = relaySupportsPartyTravel(relayV);   // PARTY-TRAVEL
-      if (primary) this.restOptOk = relaySupportsRestOpt(relayV);   // REST-OPT (AUDIT C1)
-      if (primary) this.partyWalkOk = relaySupportsPartyWalk(relayV);   // TV8
-      if (primary) this.partyLeadOk = relaySupportsPartyLead(relayV);   // PARTY-LEAD
-      if (primary) this.staffTeleportOk = staffTeleportSupported(relayV);
-      if (primary) this.followOk = followSupported(relayV);   // STAFF-PANEL5-FOLLOW
-      if (primary) this.relayCfgOk = relayCfgSupported(relayV);   // SCALE5b
-      if (primary) this._relayCfgV = relayV;   // HERALD-CARDS: and which of the settings it knows (relayCfg.js RELAY_CFG_KEY_MIN)
-      if (primary) this.grantMode = relaySupportsGrant(relayV) && streamsFoes(room) && typeof m.gm === 'string' ? grantModeOf(m.gm) : 'off';   // GRANT2: my cell's law - a relay before world218 closes on an ask (GRANT4: a world room's too)
-      if (primary) this.findOk = hubShardsSupported(relayV);   // AUDIT SCALE II C-1: `find` is the shards' relay's (world192) - one before it parses it as an unknown message and closes the hub link 1008, terminal
-      { const ws = primary ? this._ws : this._halo.get(room)?.ws; if (ws) this._rfOn.set(ws, m.rf === 1); }   // SCALE5b: whether its cell judges poses - a halo there hears every one (HALO-THIN)
-      if (primary) this.travOk = relaySupportsTravellers(relayV);   // TV3
-      if (primary) this.amapOk = relaySupportsPartyMap(relayV);   // PARTY-MAP
-      // TV3: A REGION'S WELCOME SAYS ITS TRAVELLERS (`tr`), and says none when there are none - so it REPLACES the book,
-      // a region crossed or a room rejoined included. Through the wire's own door, cut at TRAV_WELCOME_MAX. (AUDIT TV C6:
-      // below the halo's look line, an `else` of its own `if (primary)`.)
-      if (primary && isRegionRoom(room)) {
-        const rows = Array.isArray(m.tr) ? m.tr.slice(0, TRAV_WELCOME_MAX) : [];
-        // AUDIT DEEP T3-6: each row's age (`ag`, seconds - an older relay says none: fresh), so the book ages it from when
-        // it was sent, not from this welcome
-        const list = rows.map((r) => { const f = validTravellerFrame({ ...r, t: 'trav' }); return f ? { ...f, ag: Number.isFinite(r?.ag) ? Math.max(0, Math.min(TRAV_STALE_MS / 1000, Math.floor(r.ag))) : 0 } : null; }).filter((f) => f && f.p && f.id !== this.id);
-        this._deliver('travellers', () => this.onTravellerRoom?.(list));
-      }
-      if (primary) this.eventOk = relaySupportsEvent(relayV);   // EVENT1
-      if (primary) this.eventV = relayV;   // SUNBABY1: the words it knows (relayKnowsLiveEvent)
-      // EVENT1: THE HUB SAYS THE LIVE EVENT ON ITS WELCOME (`ev`), and says nothing when there is none - so a hub
-      // welcome without one ENDS any event this session held (a relay restarted without it, or an old relay that
-      // knows none). Another room's welcome carries none and says nothing about it.
-      if (primary && isSocialRoom(room)) this._setEvent(validLiveEvent(m.ev) ? { kind: m.ev.kind, at: m.ev.at } : null, false);
-      // merged, not wiped: a peer already known keeps where it is drawn
-      const keep = new Set();
-      for (const p of Array.isArray(m.peers) ? m.peers : []) {
-        if (!p || typeof p.id !== 'string' || p.id === this.id) continue;
-        keep.add(p.id);
-        this._member(room, p.id, p, now);
-      }
-      // SLAM14 (AUDIT SLAM FINAL B2/C4): THE ONES THE ROSTER DOES NOT NAME ARE NOT DROPPED - they are UNCONFIRMED. The
-      // roster names the nearest ROSTER_MAX, so on a reconnect this line `_unmember`ed everyone past the nearest 64
-      // - measured, 135 of 199 - and their next pose re-stood each (dressed, since SLAM9) a round trip later: a
-      // room-wide blink on every blip, when a welcome is the relay saying who is NEAR, not who is HERE. A peer the
-      // welcome did not name keeps standing and is stamped `unconfirmed` for this room; its next pose or join in
-      // this room confirms it (`_confirm`), and one that never speaks again goes when the silence law would have
-      // hidden it anyway (`tick`: PEER_TIMEOUT_MS since it was last seen) - so a peer that left while I was away is
-      // pruned, and nobody who is here blinks.
-      for (const id of [...(this._rooms.get(room) ?? [])]) if (!keep.has(id)) { const p = this.peers.get(id); if (p) (p.unconfirmed ??= {})[room] = now; }
-      // ROSTER-G: a channel's welcome says how many are in it (`n`); the list may be cut at CHAT_ROSTER_MAX, the count
-      // is not. Kept ONLY when the list was cut - a whole list counts itself, and a number that outlives the rows goes
-      // stale on the first leave (the browser run that found this: three rows, one left, the header still said three).
-      // While kept, every join and leave the channel says moves it, so it stays the room's count.
-      // HIDDEN-UNCOUNTED: `+ 1` here even while hidden - the welcome's own `n` counts its joiner, a hidden one too
-      // (index.js, the channel welcome's `others.length + 1`); the hub's count after it leaves me out (`_seatN`, `{t:'n'}`)
-      this.roomCount = Number.isFinite(m.n) && m.n > keep.size + 1 ? m.n : null;
-      // OW6L: A CELL'S WELCOME CARRIES ITS OVERWORLD LEDGER (`ow`: {sp, dg} - absent, an empty one), handed on as the
-      // cell's own words are - one `sp` and one `dg`, each through the wire's door (validOwOut), each only when it holds
-      // something - from ANY cell socket I hold: my own cell's AND A HALO'S, since the halo is how a player at the seam
-      // hears the next cell (its bands, its raiders, its dungeons a pixel over the edge - the park's and the raid's rule).
-      // A halo's now; my own cell's once the relay's clock below is read, so whatever ages what it hears ages it on it
-      const owIn = isCellRoom(room) && m.ow && typeof m.ow === 'object' ? [validOwOut({ k: 'sp', ids: m.ow.sp }), validOwOut({ k: 'dg', rows: m.ow.dg }), validOwOut({ k: 'gr', rows: m.ow.gr })].filter(Boolean) : [];   // GRAVE-PARTY: and its graves searched
-      if (!primary) for (const o of owIn) this._deliver('ow', () => this.onOverworld?.(o, room));
-      if (!primary) return;
-      this._setHost(m.host);   // WORLD1: the room's host, and the room's memory when it keeps one
-      if (Number.isFinite(m.now)) {   // WORLD5: the relay's clock - a year off is no clock; OL3: and is SAID, on the console and the HUD line, rather than run uncorrected in silence
-        if (Math.abs(m.now - Date.now()) < 366 * 24 * 3600 * 1000) { this.clockOffsetMs = m.now - Date.now(); this.clockRead = true; this.clockWarning = null; this._deliver('clock', () => this.onClock?.(this.clockOffsetMs)); }
-        else if (!this.clockWarning) { this.clockWarning = clockWarningText(); console.warn(`[online] ${CLOCK_WARNING} (relay ${new Date(m.now).toISOString()}, this machine ${new Date().toISOString()})`); }
-      }
-      for (const o of owIn) this._deliver('ow', () => this.onOverworld?.(o, room));   // OW6L: my own cell's ledger, after its clock
-      if (m.world && typeof m.world === 'object' && !Array.isArray(m.world)) this._deliver('world', () => this.onWorld?.(m.world));
-      // SKEW1 (2026-09-16, Mac: "when the relay deploys/server restarts, there are 2 strings of messages that happen
-      // outside of the chat box"): SLAM13 A5 compared `v` with this client's RELAY_VERSION here and put a warning on
-      // `statusLine` - which the HUD draws top-left for the presence session AND under the chat box for the chat
-      // link: two lines, outside the chat, for every player. And the skew it named is the ORDINARY state of a deploy:
-      // the relay's drift-deploy landed world75 at 15:00:10 and the client build at 15:02:37, so every reconnect in
-      // between saw it, and every tab already open kept it until a reload. SRV-N's notice (above, `onRelay`) already
-      // says the server restarted, its build poll already says when to reload, and the drift-deploy closes the one
-      // case left (a relay behind its client). The comparison is gone; `v` is SRV-N's to read.
-    } else if (m.t === 'host') {
-      if (primary) this._setHost(m.id);
-    } else if (m.t === 'world') {
-      // AUDIT WORLD34 C1: the room's memory pushed after the welcome - the host's alone (the relay says whose), never my own back
-      if (primary && typeof m.id === 'string' && m.id === this.host && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) this._deliver('world', () => this.onWorld?.(m.data));
-    } else if (m.t === 'foes') {
-      // WORLD2: the host's live foes - the room's host's alone (a stale frame from a host that just left is not the world)
-      // WORLD6b: in a cell every peer's frame is its own foes; in a world room the host's alone
-      // AUDIT WORLD6b A8/C6: in a cell a frame is a PEER's - one the roster holds; past ROSTER_MAX a stranger's frames stood puppets the prune took back every frame
-      // SLAM6: `told`, not `has`. A stranger's POSE now stands the peer at once, so `has` alone would have let its
-      // FOES through on the same frame and re-opened AUDIT WORLD6b A8/C6 - a stream trusted from an id the relay has
-      // not yet named. A pose is one figure standing where it says it is; a foes frame is a whole pool, and that
-      // still waits for the introduction.
-      if (typeof m.id === 'string' && (isCellRoom(this.room) ? !!this.peers.get(m.id)?.told : m.id === this.host) && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) { if (primary && m.id === this.host) this._seatHeardAt = now; if (m.g === 1) this._grantSender(m.id); this._deliver('foes', () => applyingOwnerTm(m.data, () => this.onFoes?.(m.id, m.data))); }   // SEAT-LIVE: the host's stream is the seat heard; GRANT-DOOR: the relay vouches this sender stands on grants
-      else if (isCellRoom(this.room)) this._askWho(room, m.id, now);   // WORLD6b-iii(e): a stranger's foes - asked for, its frames a peer's once the join lands
-    } else if (m.t === 'own') {
-      // OWN1: a peer's OWN foes in my world room (the room's roster holds it; never my own back)
-      if (typeof m.id === 'string' && isWorldRoom(this.room) && m.id !== this.id && this.peers.has(m.id) && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) { if (m.g === 1) this._grantSender(m.id); this._deliver('own', () => applyingOwnerTm(m.data, () => this.onOwnFoes?.(m.id, m.data))); }   // GRANT-DOOR: and on the own lane
-    } else if (m.t === 'hit') {
-      // WORLD2: a blow on my foe - mine to apply only while I host
-      // WORLD6b: in a cell a blow is mine when it names me (the relay routed it, and the frame says so); in a world room while I host
-      if ((isCellRoom(this.room) || m.data?.own === 1 ? hitOwnerOf(m.data) === this.id : this.isHost()) && typeof m.id === 'string' && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) { this._deliver('hit', () => this.onHit?.(m.id, m.data)); if (isCellRoom(this.room)) this._askWho(room, m.id, now); }   // WORLD6b-iii(e): a stranger's blow lands (the relay routed it to me) and the striker is asked for, so my foe finds its candidate
-    } else if (m.t === 'trade') {
-      // TRADE1: a trade frame the relay routed to me - on ANY socket I hold (my own cell's or a halo's: a peer across a cell
-      // edge reaches me down the socket that reports me, and a trade is decided by metres, not by which cell I stand in),
-      // never my own back, gated coming in (the sender chooses the peer, so an over-rate stream is dropped and said once),
-      // projected by the wire's own law, and addressed to ME. The session applies it; nothing is read from it here.
-      this._directedIn(m, now, 'trade', this._inTradeBuckets, tradeInGate, TRADE_IN_HZ_MAX, validTradeData, (id, d) => this.onTrade?.(id, d));
-    } else if (m.t === 'cast') {
-      // ALLY-CAST: a cast frame the relay routed to me - on any socket I hold, never my own back, gated coming in per
-      // sender (the trade arm's law), projected by the wire, addressed to ME. The host applies what it trusts of it.
-      this._directedIn(m, now, 'cast', this._inCastBuckets, castInGate, CAST_IN_HZ_MAX, validCastData, (id, d) => this.onCast?.(id, d));
-    } else if (m.t === 'card') {
-      // INSPECT1: a card frame the relay routed to me - an ask for my card or the answer to mine - on any socket I hold,
-      // never my own back, gated coming in per sender (the cast arm's law), projected by the wire, addressed to ME
-      this._directedIn(m, now, 'card', this._inCardBuckets, cardInGate, CARD_IN_HZ_MAX, validCardData, (id, d) => this.onCard?.(id, d, subOf(m)));   // DUEL1: and the answerer's account as the relay verified it (null from an older relay)
-    } else if (m.t === 'page') {
-      // JOURNAL1: a page of another player's journal the relay routed to me - on any socket I hold, never my own back,
-      // gated coming in per sender (the card arm's law), projected by the wire, addressed to ME. The host holds it for
-      // me to read; nothing opens over my game on its own.
-      this._directedIn(m, now, 'page', this._inPageBuckets, pageInGate, PAGE_IN_HZ_MAX, validPageData, (id, d) => this.onPage?.(id, d));
-    } else if (m.t === 'duel') {
-      // DUEL1: a duel frame the relay routed to me - on any socket I hold, never my own back, gated coming in per sender
-      // (the directed frames' law), projected by the wire, addressed to ME, with the sender's account as the relay verified
-      // it. The duel's law decides what it means; nothing is read from it here.
-      this._directedIn(m, now, 'duel', this._inDuelBuckets, duelInGate, DUEL_IN_HZ_MAX, validDuelData, (id, d) => this.onDuel?.(id, d, subOf(m)));
-    } else if (m.t === 'dref') {
-      // INT8: THE DUEL REFEREE'S WORD on my bout (net/duel/duelRef.js) - the relay's own, never a peer's (it routes no `dref` a
-      // client sends), on ANY socket I hold (AUDIT INT8: a bout asked through a halo is refereed there, and its every word
-      // was dropped), projected by the wire's own law, with the room it came from; what it means is the duel's to decide
-      const g = validDuelRefOut(m);
-      if (g) this._deliver('dref', () => this.onDuelRef?.(g, room));
-    } else if (m.t === 'wed') {
-      // LEGACY7 part three: a wed frame the relay routed to me - the duel's law: on any socket I hold, never my own back,
-      // gated coming in per sender, projected by the wire, addressed to ME, with the sender's account as the relay
-      // verified it (the account service pairs the two halves of a wedding by it). The wedding's law decides the rest.
-      this._directedIn(m, now, 'wed', this._inWedBuckets, wedInGate, WED_IN_HZ_MAX, validWedData, (id, d) => this.onWed?.(id, d, subOf(m), scOf(m)));
-    } else if (m.t === 'wild') {
-      // WILD1: a DIRECTED wild frame the relay routed to me (it carries the sender's `id` and the frame's `data`) - the
-      // duel's law: on any socket I hold, never my own back, gated coming in per sender, projected by the wire,
-      // addressed to ME. Or a ROOM's word on its remains (`k`), projected by the wire's own law - my own room's or, since
-      // HALO-REMAINS, a halo's, with the room that said it.
-      if (m.data !== undefined) {
-        this._directedIn(m, now, 'wild', this._inWildBuckets, wildInGate, WILD_IN_HZ_MAX, (d) => { const v = validWildData(d); return v && wildDirected(v) ? v : null; }, (id, d) => this.onWild?.(id, d, subOf(m)));
-      } else {
-        // HALO-REMAINS (2026-10-09, the owner: "i died in the pvp zone again and still my pile isnt there"): a HALO's
-        // room word too, with its room. The relay says a room's remains at a socket's hello alone, and walking back to
-        // them a player hello's their cell AS A HALO first (from the cell beside it) - the words were dropped here, and
-        // the crossing PROMOTES that socket without a new hello, so they were never said again: the pile never stood
-        const o = validWildOut(m);
-        if (o) this._deliver('wild', () => this.onWildRoom?.(o, room));
-      }
-    } else if (m.t === 'wref') {
-      // INT9: THE ZONE REFEREE'S WORD (net/wild/wildRef.js) - the relay's own, never a peer's (it routes no `wref` a client
-      // sends), on any socket I hold (a fight is refereed in the room the struck stands in), with that room; projected by
-      // the wire's own law - what it means is the zone's to decide
-      const g = validWildRefOut(m);
-      if (g) this._deliver('wref', () => this.onWildRef?.(g, room));
-    } else if (m.t === 'arena') {
-      // ARENA4: the arena's hall or a bout's room - on my own room's socket (the hall link is a socket of its own),
-      // projected by the wire's own law; what it means is the arena's to decide (scenes/arena/arenaOnline.js)
-      if (!primary) return;
-      const w = readArenaOut(m);
-      if (w) this._deliver('arena', () => this.onArena?.(w, room));
-    } else if (m.t === 'gate') {
-      // WB3: a gate room's word about its boss, or the hub's about a kill - on my own room's socket or the hub's (a
-      // channel), never a halo's (a gate's arena has none, and a cell's halo has no boss), projected by the wire's own
-      // law; what it means is the arena's (and, for a kill, the gate's in the world) to decide
-      if (!primary && !isChatRoom(room)) return;
-      const g = validGateOut(m);
-      if (g) this._deliver('gate', () => this.onGate?.(g, room));
-    } else if (m.t === 'siege') {
-      // SEAT2a part four: a siege room's word - my own primary socket's, in a siege's room alone, projected by the wire's
-      // own law; what it means is the battle's to decide (net/siege/siegeLink.js)
-      if (!primary || !isBattleRoom(room)) return;   // CROWN1 part two: a Royal Tourney's room's words too
-      const g = validSiegeOut(m);
-      if (g) this._deliver('siege', () => this.onSiege?.(g, room));
-    } else if (m.t === 'raid') {
-      // RAID3: a cell's word about a raid (its ledger, its cleanse, my receipt - on any cell socket I hold, my own cell's
-      // or a halo's) or the hub's (a cleanse anywhere, the day's cleanses at my hello), projected by the wire's own law; a
-      // kind from a room that never says it is dropped. What it means is the raid's to decide (systems/raidingParties.js)
-      // AUDIT RAID R2: my receipt from the hub too - it keeps an earner's and hands it wherever the earner stands
-      const r = validRaidOut(m);
-      if (r && (r.k === 'cl' || r.k === 'rc' ? isCellRoom(room) || isSocialRoom(room) : r.k === 'cls' || r.k === 'tw' ? isSocialRoom(room) : isCellRoom(room))) this._deliver('raid', () => this.onRaid?.(r, room));   // RAID-ROLL: `tw` the hub's ask alone
-    } else if (m.t === 'sev') {
-      // STAFF-EVENT: the hub's book of the staff events live and their ends (to everyone online), or a cell's ledger of one
-      // (on any cell socket I hold), projected by the event's own law - delivered where a raid's word goes, which runs it
-      const r = validStaffEventOut(m);
-      if (r && (r.k === 'st' || r.k === 'bd' || r.k === 'rc' ? isCellRoom(room) : isSocialRoom(room))) this._deliver('raid', () => this.onRaid?.({ k: 'sev', sev: r }, room));
-    } else if (m.t === 'serpent') {
-      // SERPENT1: the serpent's cell's word (on any cell socket I hold - my own cell's or a halo's) or the hub's (its kill,
-      // to everyone online), projected by the wire's own law; the hub says the kill and an account's receipt (AUDIT
-      // SERPENT S5 - a fighter away from its cell at the kill) alone, and a cell anything but
-      const r = validSerpentOut(m);
-      if (r && (isSocialRoom(room) ? r.k === 'fell' || r.k === 'rcpt' : isCellRoom(room))) this._deliver('serpent', () => this.onSerpent?.(r, room));
-    } else if (m.t === 'wdun') {
-      // PVPDUNGEONS: the hub's word on the zone's halls (the day, my locks, an entry's answer, the crows) - the hub's alone
-      const w = isSocialRoom(room) ? validWdunOut(m) : null;
-      if (w) this._deliver('wdun', () => this.onWdun?.(w));
-    } else if (m.t === 'rite') {
-      // WB12d: the hub's word of a broken rite (once, and at my hello while its circle stands), projected by the wire's
-      // own law; from any other room it is dropped
-      const r = validRiteOut(m);
-      if (r && isSocialRoom(room)) this._deliver('rite', () => this.onRite?.(r, room));
-    } else if (m.t === 'star') {
-      // STAR3: a star's cell's word (its ledger, its hold, my receipt - on any cell socket I hold, my own cell's or a halo's)
-      // or the hub's (a hold anywhere, my receipt, the night's held stars at my hello), projected by the wire's own law; a
-      // kind from a room that never says it is dropped. What it means is the Starfall's to decide (scenes/starfall/starfallHost.js)
-      const r = validStarOut(m);
-      if (r && (r.k === 'hd' || r.k === 'rc' ? isCellRoom(room) || isSocialRoom(room) : r.k === 'hds' ? isSocialRoom(room) : isCellRoom(room))) this._deliver('star', () => this.onStar?.(r, room));
-    } else if (m.t === 'sd') {
-      // SD3: the hub's word of the Super dungeon - its record, at my hello and on every move - projected by the wire's own
-      // law; from any other room it is dropped. What it means is the world's to decide (systems/sdWorld.js)
-      const r = validSdOut(m);
-      // SD6b: the realm's word of its Orrery, from the realm I stand in alone - never a hub's, never another room's
-      if (r?.k === 'pz') { if (room === this.room && isSdRoom(room)) this._deliver('sd', () => this.onSdHall?.(r, room)); }
-      else if (r?.k === 'rcpt') { if ((room === this.room && isSdRoom(room)) || isSocialRoom(room)) this._deliver('sd', () => this.onSdReceipt?.(r.r, room)); }   // SD9a: my receipt - my own realm's, or the hub's
-      else if (r && r.k !== 'ev') { if (room === this.room && isSdRoom(room)) this._deliver('sd', () => this.onSdFight?.(r, room)); }   // SD8b: the realm's fight, from my own realm alone
-      else if (r && isSocialRoom(room)) this._deliver('sd', () => this.onSd?.(r, room));
-    } else if (m.t === 'mn') {
-      // BUNNYFALL (2026-11-25, caverns): the mine's word - from the mine room I stand in alone
-      const r = validMineOut(m);
-      if (r && room === this.room && mineRoomOf(room)) this._deliver('mn', () => this.onMine?.(r, room));
-    } else if (m.t === 'kt') {
-      // KETCH: a crew's ship's word - from the ship I stand on alone, projected by the wire's own law; AUDIT KETCH L1-2: and
-      // my receipt from the hub, which keeps it (at the fall when I stood off her, and at my hello)
-      const r = validKetchOut(m);
-      if (r && ((room === this.room && isKetchRoom(room)) || (r.k === 'rcpt' && isSocialRoom(room)))) this._deliver('kt', () => this.onKetch?.(r, room));
-    } else if (m.t === 'eg') {
-      // EG-PLAY: an Elite Breach's word - the call from the hub, everything else from the breach room I stand in alone
-      const r = validEgOut(m);
-      if (r && (isSocialRoom(room) ? r.k === 'call' || r.k === 'no' || r.k === 'rcpt' : room === this.room && isEgRoom(room))) this._deliver('eg', () => this.onEg?.(r, room));   // EG-ZA: and a receipt the hub holds for me (a void it asked, my breach's receipts at my hello)
-    } else if (m.t === 'watch') {
-      // SEAT1b (Seats-Arc 4.2): THE WATCH'S TICK - my own cell's alone (the relay ticks the socket that stands there, never a
-      // halo's), a well-formed `k1` receipt or nothing; what it is worth is the account service's to say
-      const w = primary && isCellRoom(room) ? readWatchReceipt(m.r) : null;
-      if (w) this._deliver('watch', () => this.onWatch?.(m.r, w));
-    } else if (m.t === 'grant') {
-      // GRANT2 (Spawn-Grants.md section 12): my own cell's answer to my ask - a grant read whole, a refusal, or `off`
-      // (the law turned off since my welcome: I ask no more until the next one says otherwise)
-      const g = primary && streamsFoes(room) ? validGrantOut(m) : null;   // AUDIT GRANT A1: a world room's own lane hears its answers too
-      if (g?.k === 'off') this.grantMode = 'off';
-      else if (g && 'gm' in g && g.gm) this.grantMode = g.gm;   // AUDIT GRANT A10: the law in force as the relay read it at my ask - a cold cell's welcome may have said another
-      if (g) this._deliver('grant', () => this.onGrant?.(g));
-    } else if (m.t === 'ow') {
-      // OW6L: a cell's word on its overworld ledger - the ids it took, the rows it moved, or my own rows' answer - on ANY
-      // cell socket I hold (my own cell's, or a halo's: the welcome's rule above), projected by the wire's own law; a
-      // cell's alone (no other room keeps one). What it means is the host's to decide (onOverworld)
-      const o = isCellRoom(room) ? validOwOut(m) : null;
-      if (o) this._deliver('ow', () => this.onOverworld?.(o, room));
-    } else if (m.t === 'park') {
-      // HCC-PARK: a cell's word about one owner's parked team - on any cell socket I hold (my own cell's or a halo's:
-      // a team parked across the seam stands for me too), never my own back; the name is the relay's stamp
-      // AUDIT HCC-PARK: keyed by the relay's opaque owner key `k` (the account and the character), which the relay
-      // never sends an account for its own records; `ttl` what is left of the record's life on the relay's clock
-      if (isCellRoom(room) && typeof m.k === 'string' && PARK_KEY_RE.test(m.k) && typeof m.id === 'string' && m.id !== this.id) {
-        // WARDEN1: `y` when the town watch threw it (the cell's clock) - a reader draws it where it landed
-        const e = { k: m.k, id: m.id, name: typeof m.name === 'string' ? m.name.slice(0, 32) : '', r: m.data ?? null, ttl: PARK_TTL_MS, ...(m.data && Number.isFinite(m.y) ? { y: m.y } : {}) };
-        this._deliver('park', () => this.onPark?.(room, e));
-      }
-    } else if (m.t === 'parks') {
-      // HCC-PARK: a cell's whole memory, after the welcome that reset this socket - an empty list is the whole truth too
-      if (isCellRoom(room) && Array.isArray(m.data)) {
-        const now = Number.isFinite(m.now) ? m.now : null;
-        const list = m.data.slice(0, PARK_CELL_MAX).filter((e) => e && typeof e === 'object' && typeof e.k === 'string' && PARK_KEY_RE.test(e.k) && typeof e.id === 'string' && e.id !== this.id)
-          .map((e) => ({ k: e.k, id: e.id, name: typeof e.name === 'string' ? e.name.slice(0, 32) : '', r: e.r ?? null,
-            ttl: now !== null && Number.isFinite(e.at) ? Math.max(0, Math.min(PARK_TTL_MS, PARK_TTL_MS - (now - e.at))) : PARK_TTL_MS, ...(Number.isFinite(e.y) ? { y: e.y } : {}) }));
-        this._deliver('parks', () => this.onParks?.(room, list));
-      }
-    } else if (m.t === 'parkYeet') {
-      // WARDEN1: the town watch threw MY parked team (net/wire.js validParkYeet) - said by the cell it stood in (my own or
-      // a halo's) to the sockets that spoke for it; what it means is the host's (systems/horse/horseCart.js adoptYeet)
-      const y = isCellRoom(room) ? validParkYeet(m) : null;
-      if (y) this._deliver('parkYeet', () => this.onParkYeet?.(room, y));
-    } else if (m.t === 'caravan') {
-      // WAGONS2-VISIT: what a caravan's owner placed in it - from the caravan's room I stand in alone (its welcome's, and
-      // each word its owner says while I am in it); what it means is the interior host's (systems/caravanVisit.js
-      // readCaravanDecor reads the document)
-      if (primary && caravanKeyOf(room) && (m.data === null || (m.data && typeof m.data === 'object' && !Array.isArray(m.data)))) this._deliver('caravan', () => this.onCaravan?.(room, m.data));
-    } else if (m.t === 'act') {
-      // WORLD3: a door, a lever or a platform moved by another in my world room - never my own back, never outside one
-      if (primary && isWorldRoom(this.room) && typeof m.id === 'string' && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) this._deliver('act', () => this.onAct?.(m.id, m.data));
-    } else if (m.t === 'join') {
-      // AUDIT SCALE5a C1-C3: THE ROOM'S OWN COUNT, when the join says it (`n`, as the welcome does) - kept by arithmetic it
-      // drifted at every door that says a join without a leave or a leave without a join; a relay before it, the old rule
-      if (typeof m.id === 'string' && m.id !== this.id) { if (this.roomCount != null) { if (Number.isSafeInteger(m.n) && m.n >= 1) this.roomCount = m.n; else if (!this.peers.has(m.id)) this.roomCount++; } this._member(room, m.id, m, now); if (primary && room === this.room) this._lastSentAt = 0; }   // ROSTER-G: a cut count follows the joins; HIBERNATE: the newcomer hears a pose at once
-      // AUDIT DEEP T3-3: a join is a FRESH socket, which holds no mark - one that replaced its own older socket (a blip's
-      // reconnect) said no leave, so the old socket's mark is taken out here; its first mark follows its join
-      if (typeof m.id === 'string' && m.id !== this.id && isRegionRoom(room)) this._deliver('travellers', () => this.onTravellerLeft?.(m.id));
-    } else if (m.t === 'leave') {
-      // AUDIT SCALE5a C1-C3: the room's own count when the leave says it (`n`); a relay before it, arithmetic - and an
-      // unnamed one's leave counts too (one past the welcome's cut was counted in its `n` and never named here, so its leave
-      // never came off: past CHAT_ROSTER_MAX the World tab's number only climbed)
-      if (typeof m.id === 'string') { if (this.roomCount != null && m.id !== this.id) { if (Number.isSafeInteger(m.n) && m.n >= 1) this.roomCount = m.n; else if (this._rooms.get(room)?.has(m.id) || !this.peers.has(m.id)) this.roomCount = Math.max(0, this.roomCount - 1); } this._unmember(room, m.id); }   // WORLD6b-iii(b): gone from THIS room - kept while another holds it; ROSTER-G: and a cut count follows the leaves
-      if (typeof m.id === 'string' && isRegionRoom(room)) this._deliver('travellers', () => this.onTravellerLeft?.(m.id));   // TV3: and their mark with them
-    } else if (m.t === 'trav') {
-      // TV3: a traveller's mark in my region - at TRAV_IN_HZ_MAX per room (the room's own fan budget, with twice its burst
-      // so a room at full tilt that the network bunched passes whole - AUDIT DEEP2 C3), through the wire's door, never
-      // my own back
-      if (!isRegionRoom(room)) return;
-      // AUDIT DEEP T3-1: a CLEAR is never gated - it only takes a mark out, and the relay fans it on its own budget; gated
-      // with the marks, the one frame over a busy room's budget was the clear, and the player who went in stayed drawn
-      if (m.p !== null) {
-        const g = travInGate(this._inTrav.get(room), now);
-        this._inTrav.set(room, g.bucket);
-        if (!g.pass) { this.stats.travellersDropped = (this.stats.travellersDropped ?? 0) + 1; return; }
-      }
-      const f = validTravellerFrame(m);
-      if (f && f.id !== this.id) this._deliver('travellers', () => this.onTraveller?.(f));
-    } else if (m.t === 'renown') {
-      // RENOWN1: A PLAYER'S LEVEL ROSE - a signed order the relay checked against that player's own account. Only a number
-      // changes (the name layer reads it each frame), so there is nothing to gate: a peer I do not hold is ignored.
-      // AUDIT RENOWN1: A RISE ONLY RAISES. The relay fans only a level that raises the carrier's (SEC-3/WIRE-1), but two
-      // rooms that hold the same player hear the same rise at different moments - a late frame from the slower room
-      // must not step the number back (a peer's lower level after a reconnect as another character comes through the
-      // join and the welcome, never through this arm).
-      const lv = readRenown(m);
-      if (lv === null || typeof m.id !== 'string') return;
-      if (m.id === this.id) {
-        // MY OWN, from this room: the relay's echo of my rise, or its word that the room already holds as much - this
-        // room has confirmed that level, so the held order stops going down its socket (WIRE-2)
-        const ws = primary ? this._ws : this._halo.get(room)?.ws;
-        if (ws) { const st = this._rnOf(ws); if (lv > st.lv) st.lv = lv; }
-        if (lv > (this.lv ?? 0)) this.lv = lv;
-        return;
-      }
-      const p = this.peers.get(m.id);
-      if (p && lv > (p.lv ?? 0)) p.lv = lv;
-      const k = this._known.get(m.id);
-      if (k && lv > (k.lv ?? 0)) k.lv = lv;
-    } else if (m.t === 'guild') {
-      // GUILD1c: A PLAYER'S GUILD TAG MOVED - a signed order the relay checked (a join, a leave, a removal, a disbanding),
-      // `gt` absent for none. Only a tag changes (the name layer and the chat read it each frame), so nothing is gated:
-      // a peer I do not hold is ignored. MY OWN is a room's word - its echo of an order I carried, or a removal the hub
-      // heard - and one that takes my guild off tells the host, which looks again: my other rooms still wear the tag.
-      if (typeof m.id !== 'string') return;
-      const gt = readGuildTag(m);
-      // AUDIT-SEATS: a Season's banner ribbon is its guild's - a tag that moves takes it off (the relay's row too)
-      if (m.id === this.id) {
-        const was = this.gt ?? null;
-        this.gt = gt;
-        if (was !== gt) this.rb = null;
-        if (was && !gt) this._deliver('guild', () => this.onGuildGone?.());
-        return;
-      }
-      const p = this.peers.get(m.id);
-      if (p) { if ((p.gt ?? null) !== gt) p.rb = null; p.gt = gt; }
-      const k = this._known.get(m.id);
-      if (k) { if ((k.gt ?? null) !== gt) k.rb = null; k.gt = gt; }
-    } else if (m.t === 'pose') {
-      // WORLD6b-iii(e): a stranger's pose - a member beyond the welcome's roster, asked for.
-      // SLAM6: AND STOOD WHERE IT SAYS IT IS, THIS FRAME. The pose used to be dropped until the `who` answered, and
-      // the who is the room's scarcest arm (WHO_HZ_MAX here, WHO_ROOM_HZ_MAX at the relay) - at a full room it is
-      // minutes before a stranger is drawn at all, which would have left SLAM6's far tier reaching people nothing
-      // could yet draw. A peer with no look composes the doll a look-less peer composes (net/remotePlayers.js
-      // peerStubEntity), and every stranger shares that ONE doll until its own answer lands.
-      const pose = validPose(m.p);
-      if (!pose || typeof m.id !== 'string' || m.id === this.id) return;
-      if (!pose.dd && this._diedSince(m.id, pose, now)) return;   // AUDIT ONLINE 3 F4: a slower room's copy of a pose from before the death
-      // SLAM9: A POSE IS PROOF OF MEMBERSHIP IN THE ROOM IT ARRIVED ON. `_rooms` was written by a welcome or a join
-      // alone, so a peer introduced in my own cell and posing through a halo was never a member of the halo - and the
-      // cell's `leave` deleted her while she stood, alive, in the next room over; her next pose re-stood her as a
-      // stranger. Every room a peer speaks in holds it now, and `leave` is per room, as WORLD6b-iii(b) meant.
-      this._roomSet(room).add(m.id);
-      const p = this.peers.get(m.id);
-      // PCORPSE1: a peer's LAST pose - it fell here. Handed to the host with the peer's look (the corpse's class and the
-      // cry's race and gender); its leave follows on the same socket and takes the living figure away as ever.
-      // AUDIT CONTRIB A2: sendDeath speaks down the cell's socket AND every halo's, so one death arrives once per room
-      // this session shares with the fallen - and the first copy took the peer off the list, so every later one was
-      // a fresh death: a body and a cry per copy (the look gone, a Thief's and a Breton's) and the foes adopted again.
-      // A death is delivered once; a living pose after it (a rise, a respawn) is a new life that may die again.
-      if (!pose.dd) this._fallen.delete(m.id);
-      if (pose.dd) { this._fell(m.id, p, pose, room, now); return; }
-      if (p) {
-        // SLAM14 (AUDIT SLAM FINAL B1): `heardIn` FOLLOWS THE POSES. It was stamped once, on the pose that stood the
-        // stranger, so a peer first heard through my own cell and since heard only through a halo - it walked over
-        // the seam - was still asked for down the cell's socket, where the relay no longer holds it and answers
-        // nothing; that stranger stayed nameless for as long as it kept to the next room. The ask goes down the socket
-        // its latest pose came on.
-        if (!p.told || p.recall) p.heardIn = room;
-        if (p.unconfirmed) this._confirm(p, room);   // SLAM14 B2: a pose is proof it is still here
-        this._arrive(p, pose, now, room); return;   // NET-SMOOTH 2: heard through this room
-      }
-      this._member(room, m.id, { id: m.id, name: null, look: null, pose: m.p }, now, false);   // sanitizeName's own default stands over its head until the answer lands
-      const stood = this.peers.get(m.id);
-      if (stood && stood.src == null) { stood.src = room; stood.srcAt = now; }   // NET-SMOOTH 2: stood by a pose, this room speaks for it
-      if (stood && (!stood.told || stood.recall)) stood.heardIn = room;   // the socket the ask goes down (`_askRound`) - the one this stranger is heard through
-    } else if (m.t === 'chat' && m.ch === 'staff') {
-      // STAFF-PANEL5-FREEZE (net/staffChat.js): A STAFF THREAD'S NUDGE - a line's id (`sl`) the account service stored, never
-      // its words; the hub's alone, on the relay's word's own bucket. Heard, this hub routes the staff channel (`staffOk`).
-      if (!isSocialRoom(room) || !Number.isSafeInteger(m.sl) || m.sl <= 0 || !this._lawIn(room, now)) return;
-      this.staffOk = true;
-      const sl = m.sl;
-      this._deliver('chat', () => this.onStaffNudge?.({ sl }));
-    } else if (m.t === 'chat') {
-      // CHAT1: checked by the relay's own law (B7) - the id's shape, the name's, the line's; `mine` is the sender's own line back
-      const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
-      if (typeof m.id !== 'string' || !text) return;
-      // CHAT-G: ...and COUNTED, which for a year nothing did. The relay a
-      // client talks to is the player's choice (`?server=`, the menu's
-      // Relay field), so "the relay already gated this" is a sentence
-      // about an honest relay only - and net/chat.js keeps CHAT_KEEP
-      // lines, so an ungated stream is a player's history deleted. The
-      // rate is the relay's OWN per-room spend, so an honest room at full
-      // tilt passes whole and the first frame refused is one no honest
-      // relay would have sent.
-      const ch = CHAT_LINE_CHANNELS.includes(m.ch) ? m.ch : null;
-      if (!this._lineIn(room, ch, now)) return;
-      // ACC1d: the line carries the relay's verdict on the NAME beside it,
-      // because a chat log is where a name is read and an impersonation
-      // is worth doing. A hard boolean for the same reason `_peer` keeps
-      // one: never a "maybe".
-      // CHAT-CHAN: `ch` is the channel the relay says the line was said in (a party's, on the hub link) - a word the
-      // relay composed from its own routing, one of the wire's own, or none
-      // EMOTE1: `me` - the relay says the line is an ACTION, and only `true` is one
-      // SAFE2: and `sg`, the relay's stamp on the line - carried, never read here: a report hands it to the account service
-      // AUDIT SAFE CLIENT-6 (2026-10-17): and on a stamped line, `raw` - the words EXACTLY as the relay signed them. They are
-      // sanitizeChat's already (the relay runs it, wire.js parseClient), and it is not idempotent: "n fuck-i-g" is signed
-      // "n ****-i-g" and a second pass here reads "* ****-*-*", so the report carried words the stamp never covered and
-      // the service refused it whole (report-unwitnessed). The log draws `text`; a report carries `raw` (net/chat.js) - never
-      // longer than a line the relay could have signed (CHAT_MAX: the relay is the player's choice, and the log keeps it)
-      // CHAT-POST: `items` (or legacy `item`) - the panel projects through validLootItem before a card
-      const list = Array.isArray(m.items) && m.items.length ? m.items : (m.item && typeof m.item === 'object' && !Array.isArray(m.item) ? [m.item] : null);
-      const linked = list ? { items: list, item: list[0] } : {};
-      this._deliver('chat', () => this.onChat?.({ id: m.id, name: sanitizeName(m.name), text, at: Number.isFinite(m.at) ? m.at : now, mine: m.id === this.id, sub: subOf(m), ch, ...(ch === 'whisper' && typeof m.to === 'string' ? { to: sanitizeName(m.to) } : {}), ...(ch === 'whisper' && (m.miss === 'none' || m.miss === 'many') ? { miss: m.miss } : {}), ...(m.vol === 'shout' || m.vol === 'low' ? { vol: m.vol } : {}), ...(m.me === true ? { me: true } : {}), ...linked, ...(typeof m.sg === 'string' && STAMP_RE.test(m.sg) ? { sg: m.sg, ...(m.text.length <= CHAT_MAX ? { raw: m.text } : {}) } : {}) }));
-    } else if (m.t === 'holdem') {
-      // CARDS5: THE RELAY'S CARD TABLE - the room's events and the table as it stands, my own hole cards, or my turn;
-      // checked by the table's own law, from the room the player stands in only
-      if (!validHoldemOut(m) || (!primary && m.cashout === undefined)) return;   // CARDS6: a cash-out from the room just left too - it is gold
-      this._deliver('holdem', () => this.onHoldem?.({ ...m, at: now }));
-    } else if (m.t === 'iliac') {
-      // CARDS10: THE RELAY'S ILIAC TABLE - the room's events and the table, my own view of the game, or a ranked game's
-      // receipt (from the room just left too - it is a result on the board); checked by the table's own law
-      if (!validIliacOut(m) || (!primary && m.receipt === undefined)) return;
-      this._deliver('iliac', () => this.onIliac?.({ ...m, at: now }));
-    } else if (m.t === 'gambit') {
-      // KG5: THE RELAY'S KING'S GAMBIT TABLE - the room's events and the table (the whole board: nothing of a dealt game
-      // is hidden), or a refusal; checked by the table's own law, from the room the player stands in only - KG6: and a
-      // rated game's receipt from the room just left too (it is a result on the board)
-      if (!validGambitOut(m) || (!primary && m.receipt === undefined)) return;
-      this._deliver('gambit', () => this.onGambit?.({ ...m, at: now }));
-    } else if (m.t === 'roll') {
-      // DICE1: A ROLL THE RELAY MADE - checked by the dice's own law (n dice, each 1..m, the total their sum plus k):
-      // an honest relay rolled it, and a dishonest one's numbers that do not add up are no roll. Gated in on the
-      // chat's own budgets, because the relay fans a roll through the chat's own fan (`_sayLine`).
-      const roll = { n: m.n, m: m.m, k: m.k, dice: m.dice, total: m.total };
-      if (typeof m.id !== 'string' || !validRoll(roll)) return;
-      const ch = CHAT_LINE_CHANNELS.includes(m.ch) ? m.ch : null;
-      if (!this._lineIn(room, ch, now)) return;
-      this._deliver('roll', () => this.onRoll?.({ id: m.id, name: sanitizeName(m.name), at: Number.isFinite(m.at) ? m.at : now, mine: m.id === this.id, sub: subOf(m), ch, roll: { ...roll, dice: [...roll.dice] } }));
-    } else if (m.t === 'bard') {
-      // BARDS' COLLEGE: a tune from the building's room, read by the wire's own law before anyone hears a note of it
-      const tune = validTune(m);
-      if (typeof m.id !== 'string' || !tune || m.id === this.id) return;
-      this._deliver('bard', () => this.onBard?.({ id: m.id, name: sanitizeName(m.name), tune }));
-    } else if (m.t === 'red') {
-      // RED1: THE SERVER SPEAKING, and the client knows it by the FRAME
-      // TYPE rather than by anything on the frame. net/chat.js's own
-      // note is the reason: a notice recognised by a name would be one
-      // rename away from a player faking one, so this line carries no
-      // id and no name at all and there is nothing on it to forge.
-      //
-      // GATED COMING IN like a chat line, on the SAME bucket, because
-      // the relay a client talks to is the player's own choice
-      // (`?server=`, the Relay field) - "the relay already gated it" is
-      // a sentence about an honest relay only, and this is the one line
-      // type a dishonest one would most want to flood.
-      const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
-      if (!text) return;
-      if (!this._lineIn(room, null, now)) return;
-      this._deliver('chat', () => this.onRed?.({ text, at: Number.isFinite(m.at) ? m.at : now }));
-    } else if (m.t === 'smsg') {
-      // STAFF-PANEL5-MESSAGE: A STAFF MESSAGE WAITS, by the hub alone, and known by the FRAME TYPE, which only the account
-      // service's signed order makes and no player can send. It names the message, never its words: the words come off
-      // the account service with this player's own session (net/staffMessages.js), so a relay that lies can only make the
-      // game ask again (and the ask is paced there).
-      if (!primary || !isSocialRoom(room) || typeof m.mi !== 'string' || m.mi.length > 64) return;
-      this._deliver('smsg', () => this.onStaffMessage?.(m.mi));
-    } else if (m.t === 'restart') {
-      // BUNNYFALL: a server restart warning, from the hub alone (net/restartLaw.js) - milliseconds left, 0 for none
-      if (!primary || !isSocialRoom(room)) return;
-      const ms = restartFrameIn(m);
-      if (ms !== null) this._deliver('restart', () => this.onRestart?.(ms));
-    } else if (m.t === 'event') {
-      // EVENT1: THE LIVE EVENT STAGED OR ENDED, by the hub alone - known by the frame type, as the server's line is. A
-      // word this build does not know is no event (LIVE_EVENTS: a new one is safe against an old build).
-      if (!primary || !isSocialRoom(room)) return;
-      if (m.kind === '') { this._setEvent(null, true); return; }
-      const ev = { kind: m.kind, at: m.at };
-      if (validLiveEvent(ev)) this._setEvent(ev, m.w !== 1);   // SCALE5c: `w` - the bus saying a shard's joiner the event as a welcome would (not a fresh staging)
-    } else if (m.t === 'home') {
-      // QUEST-HOME: A HOME THAT MOVED, by the hub alone - its fan of a home order the service signed, or its held words on
-      // a welcome. Known by the frame type; gated coming in as a chat line is, the relay being the player's own choice
-      if (!primary || !isSocialRoom(room)) return;
-      const words = validHomeFrame(m);
-      if (!words) return;
-      const g = homeInGate(this._hmIn, now);
-      this._hmIn = g.bucket;
-      if (!g.pass) return;
-      this._deliver('home', () => this.onHome?.(words));
-    } else if (m.t === 'dm') {
-      // TITLE-N: THE DUNGEON MASTER SPEAKING - the red arm's law: known by the FRAME TYPE, no id and no name on it to
-      // forge, and gated coming in on the chat line's own bucket, because the relay is the player's own choice.
-      const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
-      if (!text) return;
-      const g = chatInGate(this._inChat.get(room), now);
-      this._inChat.set(room, g.bucket);
-      if (!g.pass) { this.stats.chatsDropped++; return; }
-      const c = dmColourOf(m.c);   // BUNNYFALL /dm: its colour, or none - the banner's own orange
-      this._deliver('chat', () => this.onDm?.({ text, at: Number.isFinite(m.at) ? m.at : now, ...(c ? { c } : {}) }));
-    } else if (m.t === 'frozen') {
-      // STAFF-PANEL5-FREEZE (net/staffChat.js): STAFF FROZE MY ACCOUNT until then (epoch seconds), or 0: lifted. The screen
-      // is mine alone - the relay and the service hold me to it whatever it shows. On the relay's word's own bucket; my hub's
-      // next lease asked at once, so every room I hold learns it from my hand as soon as theirs.
-      if (!Number.isSafeInteger(m.until) || m.until < 0 || !this._lawIn(room, now)) return;
-      // STAFF-FREEZE-ASK (mob, 2026-10-23: "froze a player he still moves"): asked as soon as the hub's meter takes it - the
-      // hub hears one lease frame a socket in LEASE_FRAME_MIN_MS, so an ask sooner after the last was dropped, and every
-      // other room heard the freeze only at the next ask, LEASE_MS on (the player walked on for them until then)
-      if (isSocialRoom(room)) { this.staffOk = true; this._leaseOnce = true; this._leaseAskAt = Math.max(now, this._leaseAskAt + LEASE_FRAME_MIN_MS + LEASE_ASK_SLACK_MS) - LEASE_MS; }
-      const until = m.until;
-      this._deliver('chat', () => this.onFrozen?.({ until }));
-    } else if (m.t === 'muted') {
-      // MOD1: THE RELAY SAYS I AM MUTED (or no longer). On the chat line's
-      // own inbound bucket, for CHAT-G's reason: it becomes a line in the
-      // log, and the relay is the player's own choice.
-      const until = mutedUntilOf(m);
-      if (until === null) return;
-      if (!this._lawIn(room, now)) return;   // AUDIT SAFE RELAY-2: on the relay's word's own bucket, never a busy channel's
-      if (isSocialRoom(room)) { this._leaseOnce = true; this._leaseAskAt = Math.max(now, this._leaseAskAt + LEASE_FRAME_MIN_MS + LEASE_ASK_SLACK_MS) - LEASE_MS; }   // HIBERNATE: a mute rides the lease too - asked once, door on or off
-      this._deliver('chat', () => this.onMuted?.({ until }));
-    } else if (m.t === 'law' || m.t === 'banned' || m.t === 'slowed') {
-      // SAFE4 + SAFE6: THE RELAY'S WORD ON MY OWN CHAT - an order the service pushed, handed to me to carry to my other
-      // rooms (`law`); a ban (`banned`, epoch seconds - 0 lifted); a new voice's line refused for its pace (`slowed`, ms).
-      // Each a line in the log at most - AUDIT SAFE RELAY-2: on a bucket of their own (LAW_IN_HZ_MAX), never the chat lines':
-      // a channel at its budget dropped the order and the ban with the lines
-      if (!this._lawIn(room, now)) return;
-      if (m.t === 'law' && typeof m.order === 'string' && m.order.length > 0 && m.order.length <= 1024) this._deliver('chat', () => this.onLaw?.({ order: m.order }));
-      else if (m.t === 'banned' && Number.isSafeInteger(m.until) && m.until >= 0) this._deliver('chat', () => this.onBanned?.({ until: m.until }));
-      else if (m.t === 'slowed' && Number.isSafeInteger(m.ms) && m.ms > 0 && m.ms <= 60_000) this._deliver('chat', () => this.onSlowed?.({ ms: m.ms }));
-    } else if (m.t === 'lease') {
-      // LEASE1: MY HUB'S LEASE, to hand on to every lease room I hold - the hub's alone, on the relay's word's own bucket
-      if (!isSocialRoom(room) || typeof m.l !== 'string' || !m.l || m.l.length > LEASE_WIRE_MAX || !this._lawIn(room, now)) return;
-      const l = m.l;
-      this._deliver('chat', () => this.onLease?.(l));
-    } else if (m.t === 'social') {
-      // AUDIT SOC B3: GATED COMING IN, as a chat line is (CHAT-G) - a note or an error becomes a chat line (net/chat.js
-      // keeps CHAT_KEEP of them, so an ungated stream is a player's history deleted) and the rest a repaint; the
-      // rates are the wire's own, an honest hub at full tilt passes whole, and the console says a flood ONCE
-      const line = m.k === 'note' || m.k === 'error';
-      const g = line ? noteInGate(this._inNote.get(room), now) : socialInGate(this._inSocial.get(room), now);
-      (line ? this._inNote : this._inSocial).set(room, g.bucket);
-      if (!g.pass) {
-        this.stats.socialsDropped++;
-        if (!this._inSocialSaid) { this._inSocialSaid = true; console.warn(`[online] hub frames from ${room} are arriving faster than ${line ? NOTE_IN_HZ_MAX : SOCIAL_IN_HZ_MAX}/s - frames are being dropped. An honest hub does not do this.`); }
-        return;
-      }
-      // SOC2: the hub's word on my friends and my party - through the wire's door (validSocialFrame: CHAT-G's law, the
-      // relay is the player's choice and a frame it shapes is dropped whole), delivered contained like every handler
-      const f = validSocialFrame(m);
-      // AUDIT DISC28 QS-1: THE HUB'S 'busy' IS A "TRY AGAIN". A quest share the hub refuses for the room's budget
-      // (QUEST_ROOM_HZ_MAX, or its bytes) is answered with this social error and nothing else - no id, no ack - after
-      // the client counted it sent. One inside the hub's own cooldown of my last share (QUEST_HUB_MIN_MS; the next may
-      // not leave for QUEST_SEND_MS) is taken as that share's, once, and the host puts a FINAL back to go again - a
-      // social act's 'busy' so read costs one final more, which changes nothing and says nothing at a copy ending or
-      // ended. Any other word ('no account', 'account taken') is no invitation to retry.
-      if (f?.k === 'error' && f.m === 'busy' && this._questSent && now - this._questSent.at <= QUEST_HUB_MIN_MS) {
-        const quest = this._questSent.quest;
-        this._questSent = null;
-        this._deliver('quest', () => this.onQuestBusy?.(quest));
-      }
-      if (f) this._deliver('social', () => this.onSocial?.(f));
-    } else if (m.t === 'stp') {
-      if (!primary || !isSocialRoom(room)) return;
-      const f = validStaffTeleportOut(m);
-      if (f) this._deliver('staff teleport', () => this.onStaffTeleport?.(f));
-    } else if (m.t === 'fol') {
-      if (!primary || !isSocialRoom(room)) return;   // STAFF-PANEL5-FOLLOW: the hub alone says it
-      const f = validFollowOut(m);
-      if (f) this._deliver('staff follow', () => this.onFollow?.(f));
-    } else if (m.t === 'rf') {
-      // SCALE5b: a cell's word that it judges the poses that reach it now (or no longer) - its socket's, for my halo there
-      const ws = primary ? this._ws : this._halo.get(room)?.ws;
-      if (ws && (m.on === 1 || m.on === 0)) this._rfOn.set(ws, m.on === 1);
-    } else if (m.t === 'hub') {
-      // SCALE5c: the hub's word that this account's hub link belongs on another of its objects - its own shard (or, from a
-      // shard, the bus): gone there at once, from the hub link alone
-      const key = hubHopOf(m);
-      if (primary && isChatRoom(room) && key && key !== this.room && channelOf(key) === channelOf(room)) this.join(key);   // part two: a region's link the same - never out of its own channel
-    } else if (m.t === 'n') {
-      // SCALE5c: the hub's count, moved by the other shards' joins and leaves - kept as a join's `n` keeps it
-      if (primary && isChatRoom(room) && Number.isSafeInteger(m.n) && m.n >= this._seatN) this.roomCount = m.n > (this._rooms.get(room)?.size ?? 0) + this._seatN ? m.n : null;   // HIDDEN-UNCOUNTED: a hidden link's count has no seat of mine - and may be nobody (AUDIT L2)
-    } else if (m.t === 'found') {
-      // SCALE5c (Mac's decision 2): the hub's answer to a search - each name through the wire's own readers
-      if (!primary || !isChatRoom(room) || !Array.isArray(m.l) || (!isSocialRoom(room) && m.all !== 1)) return;   // part two: a region's channel answers everyone online alone
-      const read = (n) => m.l.slice(0, n).filter((p) => p && typeof p.id === 'string').map((p) => ({ id: p.id, name: sanitizeName(p.name), sub: subOf(p), ...readBadge(p) }));
-      if (m.g === 1) { this.guildOnline = new Map(read(HUB_GUILD_WHO_MAX).map((p) => [p.id, p])); return; }   // the Guild tab's list
-      if (m.all === 1) { this.hubOnline = new Map(read(CHAT_ROSTER_MAX).map((p) => [p.id, p])); return; }   // the World tab's, while the hub is small
-      if (typeof m.q !== 'string') return;
-      const l = read(HUB_FIND_MAX);
-      const box = this._boxAsks.delete(m.q);   // CHAT-FIND-HUB: the search box's ask - its answer is the box's, never a line
-      if (m.busy !== 1) this.hubFound = { q: m.q, l, at: this._now() };   // a busy hub answered nothing: the box asks again
-      if (!box) this._deliver('found', () => this.onFound?.({ q: m.q, l, busy: m.busy === 1 }));
-    } else if (m.t === 'ldo') {
-      if (!primary || !isSocialRoom(room)) return;
-      this.leaseDoor = m.on === 1;
-      if (this.leaseDoor) this._leaseAskAt = -Infinity;   // the door just opened: the next tick asks
-    } else if (m.t === 'cfg') {
-      // SCALE5b: the hub's answer to a relay setting - from the hub alone
-      if (!primary || !isSocialRoom(room)) return;
-      const f = validRelayCfgOut(m);
-      if (f) this._deliver('relay setting', () => this.onRelayCfg?.(f));
-    } else if (m.t === 'party') {
-      // AUDIT SOC B3: the other members' poses, at PARTY_IN_HZ_MAX (PARTY_MAX - 1 members at PARTY_HZ_MAX each) - per room
-      const g = partyInGate(this._inParty.get(room), now);
-      this._inParty.set(room, g.bucket);
-      if (!g.pass) { this.stats.partiesDropped++; return; }
-      // SOC2: a party member's pose - never my own account's back (a second tab of mine is not a member to draw; the
-      // hub fans to the other members' sockets, and this is the belt for a relay that does not)
-      const f = validPartyFrame(m);
-      if (f && f.acct !== this.acct) this._deliver('party', () => this.onParty?.(f.acct, f.p));
-    } else if (m.t === 'amap') {
-      // PARTY-MAP: a party member's revealed automap rows - the quest arm's two gates (per room, then per sender at the
-      // hub's own cooldown), never my own account's back
-      const f = validAmapFrame(m);
-      if (!f || f.acct === this.acct) return;
-      const rg = tokenGate(this._inAmapRoom.get(room), now, ((PARTY_MAX - 1) * 1000) / AMAP_HUB_MIN_MS, PARTY_MAX - 1);
-      this._inAmapRoom.set(room, rg.bucket);
-      if (!rg.pass) { this.stats.amapDropped = (this.stats.amapDropped ?? 0) + 1; return; }
-      if (this._inAmap.size > TRADE_IN_SENDERS_MAX) this._inAmap.clear();
-      const ak = `${room}|${f.acct}`;
-      const last = this._inAmap.get(ak);
-      if (last != null && now - last < AMAP_HUB_MIN_MS) { this.stats.amapDropped = (this.stats.amapDropped ?? 0) + 1; return; }
-      this._inAmap.set(ak, now);
-      this._deliver('amap', () => this.onAmap?.(f.acct, f.name, f.k, f.r));
-    } else if (m.t === 'quest') {
-      // QUEST1: a party member's shared quest, under questInGate's cooldown per SENDER (AUDIT DROPS C2; QUEST_HUB_MIN_MS,
-      // the hub's own) - an honest hub, at most PARTY_MAX-1 senders each held to that cooldown, never trips it; a flood does.
-      // never my own account's back, same reasoning as the party pose above
-      const f = validQuestFrame(m);
-      if (!f || f.acct === this.acct) return;
-      // AUDIT 68 S14-quest-inbound-ungated: and PER ROOM first, AUDIT SOC B3's law for every hub arm - the sender's
-      // account is the relay's word, so a made-up one per frame passed the per-sender cooldown every time
-      const rg = tokenGate(this._inQuestRoom.get(room), now, QUEST_IN_ROOM_HZ, PARTY_MAX - 1);
-      this._inQuestRoom.set(room, rg.bucket);
-      if (!rg.pass) { this.stats.questSharesDropped = (this.stats.questSharesDropped ?? 0) + 1; return; }
-      if (this._inQuest.size > TRADE_IN_SENDERS_MAX) this._inQuest.clear();   // bounded as the directed frames' maps are
-      // AUDIT DROPS C2: the cooldown is the SENDER's (their account), so one member's share never costs another's
-      const qk = `${room}|${f.acct}`;
-      const g = questInGate(this._inQuest.get(qk), now);
-      this._inQuest.set(qk, g.at);
-      if (!g.pass) { this.stats.questSharesDropped = (this.stats.questSharesDropped ?? 0) + 1; return; }
-      this._deliver('quest', () => this.onQuestShared?.(f.acct, f.name, f.quest));
-    } else if (m.t === 'error') {
-      // AUDIT 68 S14-halo-error-wedges-primary: the session's status is my own room's alone - a halo's refusal is that
-      // halo's, and its own onclose (a terminal code remembered, a busy one retried) follows the frame
-      if (primary) { this.status = 'error'; this.error = m.m == null ? t('net.online.relayError', 'server error') : String(m.m); }   // the relay's own word as it said it (realmSaves.js realmDoorShut compares it)
-    }
+    const handler = ONLINE_FRAME_HANDLERS.get(m.t);
+    if (handler) handler.call(this, m, room, now, primary);
   }
 
   _peer(p, now) {

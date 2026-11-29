@@ -1,43 +1,4 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// LOOT-BANNER (2026-10-09, Mac: "a popup for when you obtain something of rarity including weapons, armor, the new
-// cards, etc - something akin to a destiny loot popup notification"; bible/10-UI/Loot-Banner.md) - A BANNER AT THE
-// RIGHT EDGE FOR EVERY RARE-OR-BETTER THING THAT ARRIVES IN THE PLAYER'S KEEPING.
-//
-// Mac's four answers: Rare and up (Common and Magic keep the small pickup feed under the crosshair); every way a piece
-// can arrive (loot, spoils, a quest's reward, a craft, the Broker, a shop, a trade, the market, a card); at the right
-// edge by the notices; and the three top tiers - Aetheric, Artifact, Gilded - a bigger banner with a fanfare.
-//
-// WHAT ARRIVED is the watcher's (systems/acquireWatch.js - the pack, the wagon and the Materials Bag read once a frame,
-// a piece marked the first frame it stands there). This module is the FACE: the law of what stands and for how long
-// (`createBannerQueue`, pure), and the stack the law is drawn into.
-//
-// A BANNER: the piece's picture in a well framed in its tier (a card's own face, painted - render/iliacCardFaces.js),
-// a kicker in the tier's light (its label - "Exalted Legendary", "Perfect Rare", "Rare Card" - and its pips), the name in
-// the tier's colour with a count where more than one came ("x3"), what it is under it ("Longsword", "Unit card"), and -
-// the codex's first find of a Legendary record - "New to your codex". The tier's edge runs down its right side; a light
-// sweeps it once as it lands. A BIG one stands taller, its picture larger, glowing, and holds longer.
-//
-// THE LAW: three standing at most, the newest on top; each holds LOOT_BANNER_HOLD_MS (a big one LOOT_BANNER_BIG_HOLD_MS)
-// and slides out; what arrives while three stand waits, the best tier first, at most LOOT_BANNER_PENDING_MAX. A second
-// card of a kind whose banner stands or waits adds to its count. Its clock is the frame's and takes the HUD's hide gate
-// (ui/hud/hud.js drawHud, beside the revenant's cards and the herald): under a window - the loot window, a shop's counter,
-// the Broker's - it stands hidden and nothing ages, so a piece bought or taken there is announced when the window goes.
-// A piece no longer held when its turn comes (a zone remains the room gave to another) never stands.
-//
-// HONOUR-BANNER (2026-10-14, Mac: "The title/aura in the abyss dungeon should also have a loot popup", and the lamp's
-// "ensure there is a loot popup for obtaining the title"): A TITLE OR AN AURA GRANTED stands as a banner too - pushed by
-// its grant's own door (`announceHonour`: net/superDungeon/sdClaims.js's Hour, systems/lampKeeper.js's lamp), not read off the pack,
-// since there is no piece to read. Its word in the title's own paint (ui/playerBadge.js titlePaint - an aura in the
-// title's family it wears, AURA_PAINT), its edge and light in the title's colour, a big banner with the fanfare; it is
-// never dropped as "no longer held". A skin with no banner answers false, and its door says its chat line alone.
-//
-// ENHANCED PLUS ONLY. The classic skin is Daggerfall's: nothing here builds a node or a sheet there (AUDIT 39's law) - the
-// watcher still reads and marks, so a skin switched later finds nothing stale. The HUD-MOVE layer moves the stack like
-// any HUD piece (ui/hud/hudLayout.js 'loot'); left where the sheet stands it, it steps below the notice stack rather than
-// over it. Reduced motion: no slide, no sweep, no glow.
-// ═══════════════════════════════════════════════════════════════════
-
 import { isEnhanced } from './uiSkin.js';
 import { createAcquireWatch, setCodexFindPresenter, tierIsBig, tierRank, isAcquired, announces } from '../items/acquireWatch.js';
 import { tierLabel, RARITIES } from '../items/lootRarity.js';
@@ -56,51 +17,36 @@ import { sweepHudLayout } from './hudLayout.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { enhancedSoundsOn } from '../audio/enhancedSounds.js';
-import { noteFirstUse } from './tutorials.js';   // TUT1: the first touch of a system pops its tutorial page
-import { TITLE_TEXT, AURA_TEXT, AURA_PAINT, titleBadge, titlePaint, gradientAt } from './playerBadge.js';   // HONOUR-BANNER: a title's word and paint
-import { t } from './textManager.js';   // HONOUR-BANNER: its words in the player's language
+import { noteFirstUse } from './tutorials.js';
+import { TITLE_TEXT, AURA_TEXT, AURA_PAINT, titleBadge, titlePaint, gradientAt } from './playerBadge.js';
+import { t } from './textManager.js';
 
 export const LOOT_BANNER_STYLE_ID = 'loot-banner-css';
 export const LOOT_BANNER_STACK_ID = 'loot-banners';
-/** Three banners stand at most; the rest wait. */
 export const LOOT_BANNERS_MAX = 3;
-/** What waits behind them, at most - the lowest tiers go past it. */
 export const LOOT_BANNER_PENDING_MAX = 12;
-/** A banner's hold once it has landed, and a big one's. */
 export const LOOT_BANNER_HOLD_MS = 4500;
 export const LOOT_BANNER_BIG_HOLD_MS = 7000;
-/** The slide in and out (the notices' own, ui/enhanced/enhancedNotice.js NOTICE_SLIDE_MS). */
 export const LOOT_BANNER_SLIDE_MS = 260;
-/** The picture's box, CSS pixels, and a big banner's. */
 export const LOOT_BANNER_ICON_BOX = 40;
 export const LOOT_BANNER_BIG_ICON_BOX = 56;
-/** The clear space kept between the stack and the notice stack, and under it at the window's foot, CSS pixels. */
 export const LOOT_BANNER_GAP = 10;
 const WATCHDOG_MS = 400;
-
-// ── THE ENTRY ───────────────────────────────────────────────────────
 
 let _uid = 0;
 const _ids = new WeakMap();
 const idOf = (item) => { let id = _ids.get(item); if (id == null) { id = ++_uid; _ids.set(item, id); } return id; };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
-/** The kicker's words: a card's tier and "Card"; any other piece the pack's own tier label (lootRarity.js tierLabel). */
 export function bannerKicker(item, tier) {
   if (isIliacCard(item)) return `${RARITIES[tier]?.label ?? cap(tier)} Card`;
   try { return tierLabel(item); } catch { return RARITIES[tier]?.label ?? cap(tier); }
 }
-/** What it is, under the name: a card's kind ("Unit card"), any other piece its template's name ("Longsword"). */
 export function bannerSub(item) {
-  if (isIliacCard(item)) { const c = cardById(item.card); return c ? `${cap(c.kind)} card` : 'Card'; }
+  if (isIliacCard(item)) { const c = cardById(item.card); return c ? `${cap(c.kind)} card` : t('lootBanner.card', 'Card'); }
   return templateByIndex(item?.templateIndex)?.name ?? '';
 }
 
-/**
- * ONE ARRIVAL AS A BANNER'S DATA - snapshotted when it arrives (systems/acquireWatch.js `{ item, count, tier }`), so the
- * banner says what came even after the piece changes. Its KEY makes two arrivals one banner: a card is its card (a
- * second Wereboar adds to the first's count), any other piece itself.
- */
 export function bannerEntry(arrival, identity = undefined) {
   const item = arrival?.item;
   const tier = arrival?.tier;
@@ -112,7 +58,7 @@ export function bannerEntry(arrival, identity = undefined) {
   return {
     key: card ? `card\u0002${item.card}` : `item\u0002${idOf(item)}`,
     item, card: card ? item.card : null,
-    tier, name: name || item.name || 'Item', kicker: bannerKicker(item, tier), sub: bannerSub(item),
+    tier, name: name || item.name || t('lootBanner.item', 'Item'), kicker: bannerKicker(item, tier), sub: bannerSub(item),
     exalted: tier === 'legendary' && item.exalted === true, big: tierIsBig(tier),
     count, codex: false, image: card ? null : imageOf(item, identity),
   };
@@ -121,17 +67,9 @@ function imageOf(item, identity) {
   try { return inventoryItemImage(item, identity) ?? null; } catch { return null; }
 }
 
-/** HONOUR-BANNER: the line under an honour's name - where it is worn - read when it is drawn. */
 export const honourSub = () => t('lootBanner.honour.wear', 'Wear it from your account card');
-/** HONOUR-BANNER: the kicker over it. */
 export const honourKicker = (kind) => (kind === 'aura' ? t('lootBanner.honour.aura', 'New Aura') : t('lootBanner.honour.title', 'New Title'));
-/**
- * HONOUR-BANNER: A TITLE OR AN AURA AS A BANNER'S DATA - `kind` 'title' or 'aura', `key` the vocabulary's word
- * (net/identityToken.js TITLES / AURAS). Its tier is the top one (`gilded`: it waits first, stands big, sounds the
- * fanfare); its colour is the title's own (`honour.rgba`, the gradient's middle where it has one), laid over the tier's.
- * Null for a word ui/playerBadge.js does not name. Pure.
- * @param {{ kind: 'title'|'aura', key: string }} honour
- */
+/** @param {{ kind: 'title'|'aura', key: string }} honour */
 export function honourEntry({ kind, key } = /** @type {any} */ ({})) {
   const aura = kind === 'aura';
   if (!aura && kind !== 'title') return null;
@@ -145,19 +83,6 @@ export function honourEntry({ kind, key } = /** @type {any} */ ({})) {
   };
 }
 
-// ── THE LAW ─────────────────────────────────────────────────────────
-
-/**
- * THE BANNERS' LAW, PURE: `push(entries)` what arrived, `tick(ms, { canEnter })` the frame's clock, `standing()` what
- * stands (the newest first), `pending()` what waits. `tick` answers `{ entered, gone }` - the banners that took a place
- * this tick and those whose slide out ended.
- *  - A pushed entry whose key matches a banner standing (not leaving) adds its count to it and restarts its hold; one
- *    matching a waiting entry adds to that. Otherwise it waits.
- *  - What waits is ordered by tier, the best first (a stable sort: one tier keeps its arrival order); past `pendingMax`
- *    the last go.
- *  - A banner holds its hold, then slides out over `slide`. While fewer than `max` stand that are not leaving, the next
- *    in waiting takes a place - unless `canEnter(entry)` says no (it is no longer held), and it is dropped.
- */
 export function createBannerQueue({ max = LOOT_BANNERS_MAX, hold = LOOT_BANNER_HOLD_MS, bigHold = LOOT_BANNER_BIG_HOLD_MS, slide = LOOT_BANNER_SLIDE_MS, pendingMax = LOOT_BANNER_PENDING_MAX } = {}) {
   let seq = 0;
   /** @type {any[]} */
@@ -201,7 +126,6 @@ export function createBannerQueue({ max = LOOT_BANNERS_MAX, hold = LOOT_BANNER_H
       }
       return { entered, gone };
     },
-    /** The entry standing or waiting for `item` (the codex's door), or null. */
     find(item) { return standing.find((c) => c.item === item && c.outMs == null) ?? waiting.find((c) => c.item === item) ?? null; },
     standing() { return standing.slice(); },
     pending() { return waiting.slice(); },
@@ -210,7 +134,6 @@ export function createBannerQueue({ max = LOOT_BANNERS_MAX, hold = LOOT_BANNER_H
   };
 }
 
-/** Whether `entity` still holds what an entry stands for - the record itself, or (a card) any record of its card. */
 export function bannerStillHeld(entity, entry) {
   for (const list of [entity?.items, entity?.wagonItems, entity?.bagItems]) {
     if (!Array.isArray(list)) continue;
@@ -222,13 +145,7 @@ export function bannerStillHeld(entity, entry) {
   return false;
 }
 
-/**
- * WHERE THE STACK STANDS, pure, CSS pixels. Its top is `base` (the sheet's own, 60% down the window); a notice stack in
- * the way (`notice`: its top and bottom, or null) puts it under the notices; and the window's foot (`lower`) is never
- * passed - a band too short for every banner shows the newest (they come first). `heights` the banners' own, newest
- * first. Answers `{ top, shown }`; one banner always shows.
- * @param {{ base?: number, notice?: { top: number, bottom: number } | null, lower?: number, heights?: number[], gap?: number, cardGap?: number }} [o]
- */
+/** @param {{ base?: number, notice?: { top: number, bottom: number } | null, lower?: number, heights?: number[], gap?: number, cardGap?: number }} [o] */
 export function bannerLayout({ base, notice = null, lower = Infinity, heights = [], gap = LOOT_BANNER_GAP, cardGap = 8 } = {}) {
   const total = (n) => { let h = 0; for (let i = 0; i < n; i++) h += heights[i] ?? 0; return n > 0 ? h + (n - 1) * cardGap : 0; };
   let top = Number.isFinite(base) ? base : 0;
@@ -240,11 +157,6 @@ export function bannerLayout({ base, notice = null, lower = Infinity, heights = 
   return { top, shown };
 }
 
-// ── THE SHEET ───────────────────────────────────────────────────────
-//
-// The pickup feed's dress (ui/pickupFeed.js) - its veil, its stone bevel, its ring - so the two read as one family, at
-// the notices' size; the tier colours are the RARITY-UI table's, scoped to the stack; each Plus theme tints the veil as
-// it tints the feed's; and it scales with the HUD (--hud-scale, read off `.hud` as the feed reads it).
 const T = FRAME_TONES;
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)).join(',');
 const THEME_TINTS = Object.entries(PLUS_THEMES).filter(([, th]) => /** @type {any} */ (th).panel)
@@ -318,28 +230,22 @@ ${rarityVarsCss('.lootbanner-stack ')}
 ${THEME_TINTS}
 /* font: ${PIXEL_STACK} */`;
 
-// ── THE FACE ────────────────────────────────────────────────────────
-
 const watch = createAcquireWatch();
 const queue = createBannerQueue();
-/** entry id -> { el, num, codex, bumps } - what is drawn */
 const drawn = new Map();
 let _stack = null;
 let _watchdog = null;
 let _entity = null;
 let _faultSaid = false;
 let _lastTop = null, _lastScale = null;
-/** Pieces the codex announced before the watcher saw them (a take tells the codex inside the press): their banner
- *  says so. */
 const _codexNew = new WeakSet();
 let _icon = (image, box, onReady) => requestFittedIcon(image.archive, image.record, { box, dpr: screenDpr(), dye: image.dye, dyeTarget: image.dyeTarget, onReady });
-let _play = (clip) => { try { audio.playOneShot?.(clip, 1); } catch { /* silence */ } };
+let _play = (clip) => { try { audio.playOneShot?.(clip, 1); } catch { } };
 let _wd = {};
 
-/** Tests and the probe: the picture's door, the sound's, and the watchdog's timers. */
 export function _setLootBannerForTests({ icon, play, schedule, cancel } = /** @type {any} */ ({})) {
   if (icon !== undefined) _icon = icon ?? ((image, box, onReady) => requestFittedIcon(image.archive, image.record, { box, dpr: screenDpr(), dye: image.dye, dyeTarget: image.dyeTarget, onReady }));
-  if (play !== undefined) _play = play ?? ((clip) => { try { audio.playOneShot?.(clip, 1); } catch { /* silence */ } });
+  if (play !== undefined) _play = play ?? ((clip) => { try { audio.playOneShot?.(clip, 1); } catch { } });
   if (schedule !== undefined || cancel !== undefined) _wd = { ...(schedule ? { schedule } : {}), ...(cancel ? { cancel } : {}) };
 }
 
@@ -353,8 +259,6 @@ function ensureStyle(d) {
     (d.head ?? d.body).append(st);
   }
 }
-/** The stack, made when a banner first needs it and taken down with the last (the revenant's cards' way); placed where
- *  the player moved it at once, not at the next sweep. */
 function ensure(d) {
   if (_stack && _stack.isConnected !== false) return _stack;
   ensureStyle(d);
@@ -365,14 +269,14 @@ function ensure(d) {
   _stack.setAttribute('role', 'log');
   d.body.append(_stack);
   _lastTop = null; _lastScale = null;
-  try { sweepHudLayout(d); } catch { /* the sheet's own place */ }
+  try { sweepHudLayout(d); } catch { }
   return _stack;
 }
 function takeDown() {
   disarmDraw(_watchdog); _watchdog = null;
-  for (const c of drawn.values()) { try { c.el.remove(); } catch { /* gone */ } }
+  for (const c of drawn.values()) { try { c.el.remove(); } catch { } }
   drawn.clear();
-  if (_stack) { try { _stack.remove(); } catch { /* gone */ } }
+  if (_stack) { try { _stack.remove(); } catch { } }
   _stack = null;
 }
 
@@ -382,7 +286,7 @@ const countText = (n) => (n > 1 ? `×${n}` : '');
 function build(d, e) {
   const node = el(d, 'div', e.big ? 'lootbanner lb-big' : 'lootbanner');
   node.dataset.rarity = e.tier;
-  if (e.honour) paintHonour(node, e.honour);   // HONOUR-BANNER: the title's colour over the tier's
+  if (e.honour) paintHonour(node, e.honour);
   if (e.exalted) node.dataset.exalted = '';
   const icon = el(d, 'div', 'lb-icon');
   icon.setAttribute('aria-hidden', 'true');
@@ -390,13 +294,11 @@ function build(d, e) {
   text.setAttribute('aria-hidden', 'true');
   const kicker = el(d, 'div', 'lb-kicker', e.kicker);
   const name = el(d, 'div', 'lb-name', e.honour ? null : e.name);
-  // HONOUR-BANNER (AUDIT FIVE-ASKS E3): the word in its own inline box, painted as it is worn - a gradient title's run spans
-  // the word, never the banner's width, and the count beside it keeps its own colour
   if (e.honour) { const word = el(d, 'span', 'lb-word', e.name); const p = titlePaint(e.honour.badge); for (const k of Object.keys(p)) if (p[k]) word.style[k] = p[k]; name.append(word); }
   const num = el(d, 'span', 'lb-count', countText(e.count));
   name.append(num);
   const sub = el(d, 'div', 'lb-sub', e.sub);
-  const codex = el(d, 'div', 'lb-codex', 'New to your codex');
+  const codex = el(d, 'div', 'lb-codex', t('lootBanner.codexNew', 'New to your codex'));
   codex.hidden = !e.codex;
   text.append(kicker, name, sub, codex);
   const sr = el(d, 'span', 'lb-sr', `Acquired: ${e.kicker} ${e.name}${e.count > 1 ? `, ${e.count}` : ''}`);
@@ -405,11 +307,9 @@ function build(d, e) {
   return { el: node, num, codex, bumps: 0, count: e.count };
 }
 
-/** The picture: a card's own face, painted; any other piece the pack's fitted icon now, or once it lands (a banner gone
- *  by then takes nothing). A piece with no picture stands on its words in an empty well. */
 function setPicture(icon, e) {
   const box = e.big ? LOOT_BANNER_BIG_ICON_BOX : LOOT_BANNER_ICON_BOX;
-  if (e.honour) { const d = icon.ownerDocument ?? docOf(); if (d) icon.append(honourMark(d, e.honour.kind, box)); return; }   // HONOUR-BANNER: its own mark
+  if (e.honour) { const d = icon.ownerDocument ?? docOf(); if (d) icon.append(honourMark(d, e.honour.kind, box)); return; }
   if (e.card) {
     try {
       const c = icon.ownerDocument?.createElement?.('canvas');
@@ -419,7 +319,7 @@ function setPicture(icon, e) {
       c.width = w; c.height = h;
       paintIliacCard(ctx, cardById(e.card), w, h);
       icon.append(c);
-    } catch { /* the words stand */ }
+    } catch { }
     return;
   }
   if (!e.image || e.image.archive == null) return;
@@ -429,11 +329,9 @@ function setPicture(icon, e) {
     if (icon.replaceChildren) icon.replaceChildren(img); else icon.append(img);
     return true;
   };
-  try { put(_icon(e.image, box, () => { if (icon.isConnected !== false) { try { put(_icon(e.image, box, null)); } catch { /* the words stand */ } } })); } catch { /* the words stand */ }
+  try { put(_icon(e.image, box, () => { if (icon.isConnected !== false) { try { put(_icon(e.image, box, null)); } catch { } } })); } catch { }
 }
 
-/** HONOUR-BANNER: the rarity's custom properties in the title's colour (enhancedPlusStyle.js RARITY_VARS' names) - its
- *  light 45% of the way to white, its shade half as bright, a star for its pips. */
 export function honourVars(rgba) {
   if (!Array.isArray(rgba) || rgba.length < 3) return null;
   const c = (v, k) => Math.max(0, Math.min(255, Math.round(v * 255 * k)));
@@ -446,8 +344,6 @@ function paintHonour(node, honour) {
   if (vars) for (const [k, v] of Object.entries(vars)) node.style.setProperty?.(k, v);
   node.dataset.honour = honour.kind;
 }
-/** HONOUR-BANNER: the well's mark - a title's laurel, an aura's ring of light - drawn in the banner's own colour, on a
- *  16-cell grid at a whole number of pixels a cell (AUDIT FIVE-ASKS E4: 56 px drew uneven 3- and 4-pixel cells). */
 export const HONOUR_MARK_NS = 'http://www.w3.org/2000/svg';
 function honourMark(d, kind, box) {
   const NS = HONOUR_MARK_NS;
@@ -469,7 +365,6 @@ function honourMark(d, kind, box) {
   return svg;
 }
 
-/** Where the stack stands this frame (see bannerLayout). Reads every rect, then writes - one layout. */
 function place(d) {
   if (!_stack) return;
   const win = globalThis;
@@ -477,7 +372,7 @@ function place(d) {
   const scale = Number.parseFloat(d.querySelector?.('.hud')?.style?.getPropertyValue?.('--hud-scale')) || 1;
   const s = String(scale);
   if (s !== _lastScale) { _lastScale = s; _stack.style.setProperty('--hud-scale', s); }
-  if (_stack.hasAttribute?.('data-hm-moved')) {   // HUD-MOVE put it somewhere: the sheet's place, moved - no dodging
+  if (_stack.hasAttribute?.('data-hm-moved')) {
     if (_lastTop !== '') { _lastTop = ''; _stack.style.removeProperty?.('--lb-top'); }
     return;
   }
@@ -496,21 +391,16 @@ function place(d) {
   for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('lb-over', i >= shown);
 }
 
-/**
- * ONE FRAME (ui/hud/hud.js drawHud, every host): read what arrived in `entity`'s keeping (the watcher marks what it reads,
- * on any skin), queue its banners (Enhanced Plus), and draw them - `hidden`, the HUD's hide gate, stands the stack
- * hidden with its clock still. Answers the banners standing and waiting.
- */
 export function drawLootBanners({ entity = null, hidden = false, dt = 0, doc = docOf() } = {}) {
   try {
     if (entity) {
       _entity = entity;
       const arrivals = watch.observe(entity);
-      if (arrivals.length && doc?.body && isEnhanced()) {   // the classic skin: read and marked, never queued
+      if (arrivals.length && doc?.body && isEnhanced()) {
         const entries = arrivals.map((a) => bannerEntry(a, entity)).filter(Boolean);
         for (const e of entries) if (_codexNew.has(e.item)) { e.codex = true; _codexNew.delete(e.item); }
         queue.push(entries);
-        if (entries.length) noteFirstUse('loot');   // TUT1: the first rare find
+        if (entries.length) noteFirstUse('loot');
       }
     }
     if (!queue.size) { if (_stack) takeDown(); return 0; }
@@ -521,7 +411,7 @@ export function drawLootBanners({ entity = null, hidden = false, dt = 0, doc = d
     _watchdog = armDrawWatchdog(WATCHDOG_MS, () => { _watchdog = null; if (_stack) _stack.classList.add('lb-hidden'); }, _wd);
     if (hidden) return queue.size;
     const held = _entity;
-    const { entered, gone } = queue.tick(Math.max(0, Number(dt) || 0) * 1000, { canEnter: (e) => !!e.honour || !held || bannerStillHeld(held, e) });   // HONOUR-BANNER: an honour is held by the account
+    const { entered, gone } = queue.tick(Math.max(0, Number(dt) || 0) * 1000, { canEnter: (e) => !!e.honour || !held || bannerStillHeld(held, e) });
     paint(doc, entered, gone);
     sound(entered);
     if (!queue.size) { takeDown(); return 0; }
@@ -529,18 +419,18 @@ export function drawLootBanners({ entity = null, hidden = false, dt = 0, doc = d
     return queue.size;
   } catch (e) {
     if (!_faultSaid) { _faultSaid = true; console.warn(`[loot-banner] a frame failed; the banners are taken down: ${e?.message ?? e}`); }
-    try { queue.clear(); takeDown(); } catch { /* gone */ }
+    try { queue.clear(); takeDown(); } catch { }
     return 0;
   }
 }
 
 function paint(d, entered, gone) {
-  for (const e of gone) { const c = drawn.get(e.id); if (c) { try { c.el.remove(); } catch { /* gone */ } drawn.delete(e.id); } }
+  for (const e of gone) { const c = drawn.get(e.id); if (c) { try { c.el.remove(); } catch { } drawn.delete(e.id); } }
   for (const e of entered) {
     const c = build(d, e);
     drawn.set(e.id, c);
     _stack.insertBefore(c.el, _stack.firstChild ?? null);
-    void c.el.offsetWidth;   // the slide starts from off the edge
+    void c.el.offsetWidth;
     c.el.classList.add('lb-in');
   }
   for (const e of queue.standing()) {
@@ -553,24 +443,16 @@ function paint(d, entered, gone) {
   }
 }
 
-/** One sound for a frame's landings: the top tiers' fanfare (the port's own sound - its switch, enhancedSounds.js), else
- *  the codex's own chime for a first find (lootCodex.js noteFind played it before the banner took its words). */
 function sound(entered) {
   if (!entered.length) return;
   if (entered.some((e) => e.big) && enhancedSoundsOn()) { _play(SOUND.ArenaFanfareLevelUp); return; }
   if (entered.some((e) => e.codex)) _play(SOUND.LevelUp);
 }
 
-/** THE CODEX'S DOOR (systems/loot/lootCodex.js noteFind, through systems/acquireWatch.js): a first find of a Legendary record
- *  is the banner's to say on Enhanced Plus - on the banner standing or waiting for it, or on the one the watcher will
- *  raise (the take told the codex before the frame read the pack). Declined - and the codex says its line - on the
- *  classic skin, for a piece already read whose banner has gone, and for one no frame will read (no host has drawn, or
- *  it is not in the keeping of the player the last frame read). */
 export function bannerCodexFind(item) {
   if (!item || !isEnhanced() || !announces(item)) return false;
   const e = queue.find(item);
   if (e) { e.codex = true; const c = drawn.get(e.id); if (c) c.codex.hidden = false; return true; }
-  // only a piece the watcher will read next frame: in the keeping of the player it last read, and not read yet
   if (isAcquired(item) || !_entity || !bannerStillHeld(_entity, { item, card: null })) return false;
   _codexNew.add(item);
   return true;
@@ -578,10 +460,8 @@ export function bannerCodexFind(item) {
 setCodexFindPresenter(bannerCodexFind);
 
 /**
- * HONOUR-BANNER: A TITLE OR AN AURA GRANTED - queued as a banner (honourEntry), drawn by the next frame's
- * drawLootBanners. Answers whether it will stand: false on the classic skin, with no page, or for a word not named - the
- * caller says its own line then (it says it either way; the banner is the popup, the line the record).
- * @param {'title'|'aura'} kind @param {string} key
+ * @param {'title'|'aura'} kind
+ * @param {string} key
  */
 export function announceHonour(kind, key, { doc = docOf() } = {}) {
   try {
@@ -592,21 +472,18 @@ export function announceHonour(kind, key, { doc = docOf() } = {}) {
   } catch { return false; }
 }
 
-/** Every banner down at once; the watcher keeps its baseline. */
 export function clearLootBanners() { queue.clear(); takeDown(); }
-/** Tests: what stands and waits, as the law reads it. */
 export const _lootBanners = () => ({
   standing: queue.standing().map((e) => ({ name: e.name, tier: e.tier, kicker: e.kicker, count: e.count, big: e.big, codex: e.codex, out: e.outMs != null })),
   pending: queue.pending().map((e) => ({ name: e.name, tier: e.tier, count: e.count })),
 });
 export function _resetLootBannersForTests() { clearLootBanners(); watch.reset(); _entity = null; _faultSaid = false; }
 
-/** HUD-MOVE's preview (ui/hud/hudLayout.js): a banner standing where the real ones will, while the UI is unlocked. */
 export function buildLootBannerPreview(doc) {
   ensureStyle(doc);
   const stack = doc.createElement('div');
   stack.className = 'lootbanner-stack';
-  const { el: node } = build(doc, { tier: 'legendary', big: false, exalted: true, kicker: 'Exalted Legendary', name: 'Loot banners (preview)', sub: 'Longsword', count: 1, codex: false, image: null, card: null });
+  const { el: node } = build(doc, { tier: 'legendary', big: false, exalted: true, kicker: t('lootBanner.preview.kicker', 'Exalted Legendary'), name: t('lootBanner.preview.name', 'Loot banners (preview)'), sub: 'Longsword', count: 1, codex: false, image: null, card: null });
   node.classList.add('lb-in');
   stack.append(node);
   return stack;

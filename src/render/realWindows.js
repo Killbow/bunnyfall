@@ -402,21 +402,30 @@ export function viewSkyFrom(fogColor) {
   return { horizon: h, zenith: [h[0] * 0.72, h[1] * 0.82, Math.min(1, h[2] * 1.0)] };
 }
 
+// The background, drawn on each glass pane and cutout with the mesh shader's transform (glassBackground.js), so it
+// covers the pixels the room's draw cuts and leaves the room's own slits black.
 export const VIEW_BG_VS = `#version 300 es
-uniform vec4 uRect;
-out vec2 vT;
+layout(location=0) in vec3 aPos;
+layout(location=2) in vec2 aUV;
+uniform mat4 uProj;
+uniform mat4 uCamera;      // the frame's view matrix (uView is the view out)
+uniform mat4 uModel;
+out vec2 vUV;
 void main() {
-  vec2 c = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
-  vT = c;
-  gl_Position = vec4(mix(uRect.xy, uRect.zw, c), 0.0, 1.0);
+  vUV = aUV;
+  gl_Position = uProj * uCamera * (uModel * vec4(aPos, 1.0));
 }`;
 export const VIEW_BG_FS = `#version 300 es
 precision highp float;
-in vec2 vT;
+in vec2 vUV;
 uniform sampler2D uView;
+uniform sampler2D uPane;   // unit 1: the glass mask, or the cutout's picture
+uniform float uPaneGlass;  // 1: the glass is cut to the street
+uniform float uPaneCut;    // 1: a cutout, its holes under half alpha
 uniform vec2 uViewScale;   // the drawn share of the texture
 uniform float uHasView;    // 0: the sky alone
 uniform vec4 uRect;
+uniform vec4 uRectPx;      // uRect in window pixels, as the mesh shader's uGlassRect
 uniform vec3 uRayX;        // a world ray from NDC: ndc.x * uRayX + ndc.y * uRayY + uRayZ
 uniform vec3 uRayY;
 uniform vec3 uRayZ;
@@ -424,6 +433,12 @@ uniform vec3 uZenith;
 uniform vec3 uHorizon;
 out vec4 outColor;
 void main() {
+  // The room cuts at a half. Painting out to where the filtered mask starts to rise covers a pane edge the two
+  // programs place a pixel apart; the room draws over every texel it does not cut.
+  vec4 pane = texture(uPane, vUV);
+  if (!(uPaneGlass > 0.5 && pane.r > 0.05) && !(uPaneCut > 0.5 && pane.a < 0.95)) discard;
+  vec2 vT = (gl_FragCoord.xy - uRectPx.xy) / (uRectPx.zw - uRectPx.xy);
+  if (any(lessThan(vT, vec2(0.0))) || any(greaterThanEqual(vT, vec2(1.0)))) discard;
   vec2 ndc = mix(uRect.xy, uRect.zw, vT);
   vec3 d = normalize(ndc.x * uRayX + ndc.y * uRayY + uRayZ);
   vec3 sky = mix(uHorizon, uZenith, smoothstep(0.0, 0.45, d.y));

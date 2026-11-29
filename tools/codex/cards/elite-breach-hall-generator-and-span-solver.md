@@ -18,6 +18,8 @@ files:
   - src/world/sdSteps.js
   - src/world/eliteGates/egPlatformModel.js
   - src/world/eliteGates/egLook.js
+  - src/net/eliteGates/egRouteProof.js
+  - src/net/eliteGates/egDurable.js
 replacesBible:
   - "11-Multiplayer/Elite-Gates.md"
 related:
@@ -30,6 +32,8 @@ invariants:
   - "The timed span solver enforces an `EG_WINDOW_MIN` (0.5 s) crossing window, an `EG_WAIT_MAX` (4 s) maximum wait, at most `EG_RELAY_MAX` (8) re-lays, and a shaft median within `EG_SHAFT_MAX_S` (15 s)."
   - "`EG_FRAG_BUDGET` caps each fragment at 12,000 triangles, 3,000 collider triangles, 4 lights, and 12 draws, while `EG_LAMP_BUDGET` caps active lamps at 12 within 40 m."
   - "`egGustSections` splits Gust runs by road and by span link, and `src/systems/eliteGates/egSpan.js` pushes players with those same sections, so a breath never reaches the other road."
+  - "`egSpanLaw.js` and `egRouteProof.js` are in the relay bundle, which carries no motor, so they restate the motor numbers and these must stay equal to `src/player/motor.js`."
+  - "Spec laws 4 to 10 keep their earlier halls byte for byte, so a change to any draw needs a new law number, and the `EG_LAWS` table in `src/net/eliteGates/egDurable.js` and the relay version change with it."
 traps:
   - "Hero fragments require `EG_HERO_LAND_ROOM_CM` (40 cm) of landing clearance and spawn only from `EG_HERO_LAW` (7) onward."
   - "`EG_ASCENT_LAW` (9) introduces routed ascent ways and `EG_BROKEN_LAW` (10) adds broken ways; always branch on `egLawOf(spec)` rather than comparing against `EG_SPEC` directly."

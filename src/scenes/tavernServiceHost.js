@@ -1,5 +1,4 @@
 // @ts-check
-// BUNNYFALL: service over the room's existing NPCs; the counter uses the normal held overlay slot.
 import { createTavernShift, stepTavernShift, tavernOrder, tavernOpenChores, tavernDoseCount, TAVERN_RECIPES, TAVERN_INGREDIENTS, TAVERN_BARDS_FACTION, TAVERN_SHIFT_MAX_S } from '../net/tavernServiceLaw.js';
 import { tavernRecipeName, tavernIngredientName, tavernServiceError, tavernOrderLine, tavernThanksLine, tavernRefusedLine } from '../trade/tavern/tavernServiceWords.js';
 import { tavernRoomAvailable, tavernRoomEvent, tavernRoomMusicShare, tavernRoomPatron } from '../net/tavernRoomLaw.js';
@@ -23,10 +22,8 @@ export function createTavernServiceHost(deps) {
   let discordNames = {};
   let discordSkins = {};
   const hud = createTavernServiceHud();
-  // The mess customers leave in the room; only where the world host hands over its renderer and collider.
   const chores = deps.renderer ? createTavernChores({ renderer: deps.renderer, getTexture: deps.getTexture, uploadRecordFrame: deps.uploadRecordFrame,
     collider: () => deps.collider?.() ?? null, people: () => people(), npcId: (pn) => id(pn) }) : null;
-  // A Discord patron whose linked account wears a custom paperdoll stands as it, not only renamed (scenes/tavernPatronSkins.js)
   const patronSkins = deps.renderer ? createTavernPatronSkins({ renderer: deps.renderer, people: () => people(), npcId: (pn) => id(pn) }) : null;
   const now = deps.now ?? (() => Date.now() / 1000);
   const id = (pn) => deps.npcId(pn);
@@ -88,7 +85,6 @@ export function createTavernServiceHost(deps) {
       if (op === 'discord-tips' && !r.discordGold) deps.say(t('tavern.discord.empty', 'You have no Discord tips waiting.'));
       const next = tavernOrder(state);
       if (op === 'pour' && state?.phase === 'carry') deps.say(t('tavern.service.cupFull', 'The cup is full. Take it to {name}.', { name: name(next?.patron) }));
-      // Each new order is called out by its customer, so the order is heard rather than read off a menu.
       if ((op === 'start' || r.served || op === 'return') && state?.phase === 'mix' && next && !state.mix.wine && !state.mix.cream && !state.mix.beer) {
         deps.say(t('tavern.service.patronSays', '{name}: {line}', { name: name(next.patron), line: tavernOrderLine(next.recipe, state.index) }));
       }
@@ -173,7 +169,6 @@ export function createTavernServiceHost(deps) {
       startingKeeper = null;
     }
   }
-  /** Open the hands-on chore where it lies. True when the key was a chore. */
   function activateChore(key) {
     const entry = chores?.at(key);
     if (!entry) return false;
@@ -194,11 +189,8 @@ export function createTavernServiceHost(deps) {
   }
   return {
     activateChore,
-    /** The chores' click boxes, for the room's activation ray. */
     targets: () => (live() ? chores?.targets() ?? [] : []),
-    /** The chores' flats, drawn with the room's other billboards. */
     batches: () => [...(live() ? chores?.batches() ?? [] : []), ...(patronSkins?.batches() ?? [])],
-    /** Whether this customer stands as a Discord patron's custom paperdoll (the room skips their own figure). */
     patronSkinOn: (pn) => !!patronSkins?.has(pn),
     patronName: (pn) => deps.where() && deps.patron(pn) ? alias(id(pn)) : null,
     musicShare: () => state?.where === deps.where() ? tavernRoomMusicShare(state.room) : 1,
@@ -217,7 +209,6 @@ export function createTavernServiceHost(deps) {
         if (found && !found.disabled) found.run();
         return true;
       }
-      // Touch/classic use the same actions as an explicit chooser; no invisible wheel selection.
       deps.choose({ lines: [name(id(pn))], options: choices.filter((r) => !r.disabled).map((r, i) => ({ code: `Digit${i + 1}`, label: r.label, action: r.id === 'tservice:talk' ? () => deps.talk(pn) : r.run })) });
       return true;
     },

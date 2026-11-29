@@ -12,6 +12,7 @@ files:
   - src/world/pixelBuild.js
   - app/lib/rendererGone.cjs
   - app/main.cjs
+  - "src/weather/snowfall.js"
 routes: []
 tables: []
 replacesBible:
@@ -26,10 +27,12 @@ invariants:
   - "`snowCoverHost.js` re-reads the clock's minute on every pass of a build's `settle` wait, so a pixel build waiting on snow (pixelBuild.js `await snowCover.settle(breather)`) completes across a year boundary."
   - "SNOW-HOLD: `_blanketPrune` (snowfallRuntime.js, every `BLANKET.pruneSeconds`, the mod's 5 s) filters `B.queue` to tiles still in the live rings and rebuilds `B.queued`. Deactivating the blanket lets the queue go."
   - "snowfallHost.js marks a rebuilt tile only with `replaced = true` and hands the old tile to the runtime through `promotions` (`terrainPromoted`). Tiles never hold the tile they replaced."
+  - "The snow track save record in `src/weather/snowfall.js` is `FormatVersion` 1, `CellCount`, and `PackedCells`: nine bytes per cell (x and z as little-endian int32, then the snow left), deflated and base64, in `SlotMap` order. An unchanged field reuses the last packed text."
 traps:
   - "Before the fix, a fractional float minute moved the floor in 2.7% of minutes, giving two origins a step apart. Askers a minute apart kept resetting each other's lattice points, and the pixel build waited forever."
   - "Before the fix, queued tiles stayed in the snowfall queue while the local tier kept recentring, about 1.8 MB of JS heap per map pixel streamed."
   - "RENDERER-GONE: app/lib/rendererGone.cjs offers Restart/Quit when the page process is gone and Wait/Restart on `unresponsive`, and writes the reason to `crash.log` beside the saves. A browser tab's 'Aw, Snap' cannot be drawn over."
+  - "A snow tier holding no tracks is not swept or uploaded, because `hasDeformation` gates each refill sweep. Turning the blanket tier off drops its queue, because a queued tile holds its map pixel's whole host entry."
 dfu: []
 tags:
   - snow

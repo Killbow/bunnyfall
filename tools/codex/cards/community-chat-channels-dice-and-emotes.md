@@ -36,10 +36,13 @@ invariants:
   - "Dice: the client sends {t:'roll', n, m, k}. The relay (server/src/message/frames/roll.js) rolls with crypto-backed rand32 through drawBelow rejection sampling. Muted players are refused."
   - "Roll bounds: ROLL_DICE_MAX = 10, ROLL_SIDES_MAX = 1000, ROLL_MOD_MAX = 1000. A bare /roll is a d20. Rate: ROLL_HZ_MAX = 1 per socket, with strikes up to CHAT_STRIKES_MAX = 20."
   - "chat:trade and chat:lfg are unsharded, each capped at CHAT_SOCKETS_MAX = 2048. CHAT_LANGS lists 15 language rooms (chat:lang.<code>)."
+  - "Name colors from `nameColor` depend on party state that changes with no chat line, so they are re-asked on every `paintNames` pass and never baked in at build time. Answers are cached per peer id only within one pass."
+  - "`paintWho` repaints only when its key changes, so what the rows draw must be in the key: names, glyphs, guild tag, search query, and heading. A missing term leaves stale rows on screen."
 traps:
   - "sanitizeChat keeps a ZWJ only between Extended_Pictographic characters, so multi-part emoji stay whole. graphemeCut (src/ui/nameLayer.js) trims bubble text by grapheme."
   - "/me sends me: true and is refused on old relays with EMOTE_OLD_RELAY_TEXT."
   - "EMOTES has 38 gestures, not 20."
+  - "The chat box stops press events (`pointerdown`, `mousedown`, `click`, `touchstart`) but never release events, because the host clears its input ring on `mouseup`. Stopping a release leaves host input stuck."
 dfu:
   - Assets/Scripts/Game/PlayerGPS.cs
 tags:

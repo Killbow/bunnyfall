@@ -3,8 +3,35 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-11-29
+
+- Added: A Close interior gaps setting under Textures & looks. Turned on, the thin lines where walls, floors and ceilings meet inside buildings are filled in, and closed doors fill their frames. It is off by default, as in Daggerfall Unity.
+- Added: Sifrit's fight has its own sound: a start sound when it begins, three callouts she makes through it, and a boss theme that plays over the game's music until she falls.
+- Changed: the way into Sifrit's court is now a crack in reality: a jagged rift opens in the air, glowing at its edge and swirling with void, and you walk into it. The rift home in her court is a crack too.
+- Changed: Sifrit's health now grows with the players in her court, so one fighter takes about as long as four, and the fight is tuned for about five minutes.
+- Changed: Sifrit is now fought in her own flat round court instead of the dungeon's halls. When an elite dungeon's defenders fall, a rift opens in the hall. Step in and you stand in her court, with a rift home behind you that also carries everyone out after she falls.
+- Changed: Sifrit's fight is now a scripted set of mechanics in her court: Void (a raidwide), Savage Tendrils (a big circle, then a donut or a line depending on the spell about her), Raid (a room-wide cleave with safe spots at the wall), Secret Breeze (two sets of cones), Deadly Twist (a fast, unmarked lash) and Demon Spray (marks on players). No single hit on her can take more than 2% of her health. She stands 3 metres tall, has a quarter of the health she had, calls fewer and gentler helpers, only the lighter Cromwark creatures, and her sprite no longer glows purple. She no longer melees, her raidwides hurt less, the elite-dungeon scaling no longer stacks on her court, and each of her mechanics has its own pixel effect (rune circles, mana bursts, falling stars, arcane beams). Her ultimate is still to come. Teasing Tangles (stunned and dragged to one of four circles, tethered and slowed, burned if you leave it) and Twisted Iron (a knockback blast and raidwide when she is low) are in too.
+- Changed: a point of interest's map dot sits on its first model, not on the spot the whole build is anchored to.
+- Changed: points of interest on the map are now a green dot with the name beside it, placed on their exact spot instead of the middle of the map square.
+- Added: your melee hits throw a pixel art spark where they land, and backstabs and critical hits burst into a bigger starburst.
+- Changed: the Decoy spell now shows a blue charmed wisp, ringed by drifting charm motes, standing where you aimed it.
+- Added: Sifrit's attacks have pixel art effects now. Shadow tendrils lash up along Death's Lane, grasping hands claw across the Soul Lash, dark explosions burst on the Grave Ring, and each mummy she calls steps out of a spawn portal.
+- Changed: Sifrit the Forbidden One hits much harder and much more often. Her lanes, cones and rings are wider and wind up faster, she throws them from across the field, runs faster, and goes for players before anything else. She calls three mummies every five seconds.
+- Changed: Sifrit is a target now, not a sponge: about half the health, but spells take only half their damage off her where before they took a tenth.
+- Fixed: Sifrit's hitbox matched her giant source picture, not her real size. It now fits her body.
+- Changed: The World Texture Filter now also smooths the plants, rocks, and fish on the sea floor, Morrowind bodies, held items, and horses, and the meadow grass. Point, the default, keeps them as they were. Spell effects do not change.
+- Changed: The World Texture Filter, Detail Level, Ground sharpness, and the Quality preset now change textures at once while you play, instead of when the world next loads.
+- Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.
+- Fixed: The Video Texture Filter now changes videos, the Menu Texture Filter the compass of the Classic interface, and Detail Level how sharp far textures look under Bilinear and Trilinear. These settings and the World Texture Filter now show with the other settings instead of under "Saved for later".
+
+## 2026-11-28
+
+- Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
+- Changed: Two questline journal entries now say where to defeat Valkynaz Ruhn and list the sea cargo steps in order.
+
 ## 2026-11-27
 
+- Changed: More windows, panels, and notices can be translated.
 - Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
 - Added: Master Celarus in the Bazaar Betwixt resets your class, attributes, and skills for a Psijic Seal and banks one prior build to restore for free. Nobody starts with a Seal; the staff can grant them.
 - Fixed: In duels between players, an Imperial, Lilmothit, Lungaris or Orc was counted as an Argonian; they now count as the people they are drawn as.
@@ -23,7 +50,6 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Iliac Hand, King's Gambit, and tavern text uses plainer words.
 - Changed: The launcher's rabbit now keeps the campfire company: he lights it while the launcher works, cheers as an update brings it to life, and dances beside it with the cube once you can play. On the first run he carries the cube in.
 - Changed: On the website's front page the cube stands by the Play button, and the rabbit hauls the cube past the credits.
-
 - Changed: The desktop launcher has a new look: a parchment page under a wooden shelf, with the Bunnyfall rabbit, a PLAY badge, wax seals, coins and other trinkets from the game. The rabbit and the badge come to life once you can play.
 - Added: A campfire beside the rabbit in the launcher. It smoulders while the launcher checks for updates, catches as an update downloads, and burns once you can play.
 - Changed: Patch notes in the launcher mark each line as Fixed or Changed, and the first-run screen that finds your Daggerfall files fits without scrolling.
@@ -165,6 +191,7 @@ the last release (scripts/changelogNotes.mjs).
 - The Grappling Hook can now be equipped, from the inventory and from the hotbar. It could not be held at all before.
 
 ## 2026-11-20
+
 - Every Company member can now ship the week's orders at the factor's wagon and the workshop order, not just the Captain and Officers. Buying improvements, animals and workshops is still for them.
 - New weapon: the Royal Ballista, an even heavier crossbow. Its bolt flies in a high arc and bursts where it lands, hurting every hostile foe around the spot (calm townsfolk, guards who are not after you and your companions are spared). While you hold the button to aim, a dotted arc shows the bolt's path and a ring shows where it will burst. It shakes the screen when fired, slows you down while drawn, uses arrows and Archery, and is slow to reload. Good Weapon Smiths sometimes sell one, and deep dungeon piles rarely hold one. Other players see its bolts arc too.
 - New tool: the Grappling Hook. Ready it like a weapon and click to throw it where you look (up to about 30 m). If it catches a wall, a ledge or the ground, you are pulled there: onto the top of a low wall or ledge, or hanging against a high wall. The pull never causes falling damage, and Jump lets go. It needs 6 seconds to coil after a catch (1.5 after a miss), shown as a ring around the crosshair. General Stores and Pawn Shops sell it, and dungeon piles sometimes hold one.
@@ -209,9 +236,6 @@ the last release (scripts/changelogNotes.mjs).
 - New warm gestures for roleplay: /hug, /embrace, /pat, /headpat, /kiss, /handkiss, /cuddle, /comfort, /highfive, /handshake, /fistbump, /poke, /tickle, /nuzzle, /hold, /bump, /toast and /wink. Add a name to aim one at someone ("/hug Ann"), and players nearby see it as an action line with little hearts and sparkles floating over you both. /emotes lists them all.
 - Touch gestures ask first, once: when you hug, pat or kiss someone they get a question; /accept lets you do it any time from then on, /decline says no this time, /untouch <name> takes the leave back, and /touchlist shows who has it. Blocked players are never answered.
 - An Emotes row on the player menu (hold the interact key on someone) opens a wheel of eight gestures: hug, pat, kiss, high five, handshake, comfort, wave and bow. Click one or press 1 to 8.
-
-## 2026-11-20
-
 - Sifrit the Forbidden One now stands exactly as tall as a player (she was still almost three times too tall, which made the elite dungeons feel cramped and let her clip through walls).
 
 ## 2026-11-19
@@ -268,15 +292,12 @@ the last release (scripts/changelogNotes.mjs).
 - The Bards’ Guild Favor shop now sells five Welkynd Shards for 10 Favor, and bundles of three Stamina or Restore Power potions for 5 Favor.
 - Putrid food is cleared automatically, including from older saves, and matching raw and cooked meat now stack.
 - Every Escape menu tab now uses the larger Growth tab window size.
-
 - The Bards’ Favor shop now sells five Welkynd Shards for 10 Favor and three Stamina or Restore Power potions for 5 Favor.
 - Putrid food disappears automatically, including old saved food. Matching raw and cooked meat now stack.
 - All Escape menu tabs now use the Growth tab’s larger window size.
-
 - All crop fields on each Company farm are now workable, with saved crops visible to nearby visitors outside Farming Mode. Shared field updates arrive about once per second. Existing beds keep their positions and crops.
 - Company farm doors now offer Farming Mode: work 16 shared beds with a raised camera and your visible character, planting grain, mushrooms or herbs, watering them and harvesting into Company Stores. Watered crops grow in real time; unattended crops pause instead of dying.
 - Farming uses native Daggerfall soil and vegetation textures, follows the active UI skin and theme, and replaces the ordinary hotbar with farming tools until you exit.
-
 - Legendary Bartender now also unlocks the Heart's Fire aura (formerly Beaconlight), including for players who already own the title.
 
 ## 2026-11-16
@@ -498,6 +519,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
 - Before a planned server restart you now get a warning: a countdown above the hotbar and checkpoints in chat, so you can find a safe place to stop.
+- Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
 
 ## 2026-11-07
 
@@ -511,6 +533,7 @@ the last release (scripts/changelogNotes.mjs).
 - You can keep up to 15 custom paperdolls per account now.
 - You can stop drawing other players' custom paperdolls: one switch at the top of the Social tab (also in Settings), and a Hide skin button on each friend. A hidden player is drawn as their ordinary look; they are never told. In chat, `/hideskin <name>`, `/showskin <name>` and `/hiddenskins` do the same by name, and a chat line's name menu has Hide skin.
 - Custom paperdolls: upload a front and a back picture to your account on the new skins page (`/skins.html`), choose how tall it is drawn (half to one and a fifth of a player), and send it to staff. Once approved, pick it with the new Paperdoll button on the main menu and it becomes your paperdoll in the inventory and your body in the world for everyone who sees you. Only the drawing changes: hit box, reach and eye height stay the same.
+- Crossbows are now a quarter of what they used to be worth, and they have been giving a swap cooldown.
 
 ## 2026-11-06
 
@@ -560,11 +583,3 @@ the last release (scripts/changelogNotes.mjs).
 - Stuck in the Cromwark reach? /unstuck now works there, after a short wait.
 - Respawning in the Cromwark reach takes as long as anywhere else.
 - Nyx's title shop counts your coins correctly.
-
-## 2026-11-08
-
-- Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
-
-## 2026-11-07
-
-- Crossbows are now a quarter of what they used to be worth, and they have been giving a swap cooldown.

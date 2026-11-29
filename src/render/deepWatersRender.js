@@ -4,6 +4,7 @@
 // The host follows this pass with renderer.markForeignPass(). The floor writes depth; the surfaces do not.
 
 import { buildProgram, startPrograms } from './glProgram.js';
+import { filterWorldTexture, freshWorldTexture } from './worldTextureFilter.js';
 import { FOG_GLSL } from './fogGlsl.js';
 import { COLUMN_GLSL } from './columnGlsl.js';
 import { WATER_LAYER_UNITS } from './waterSurface.js';
@@ -557,8 +558,7 @@ export class DeepWatersRenderer {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, w, h, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    filterWorldTexture(gl, tex, { target: gl.TEXTURE_2D_ARRAY, mips: true });   // the world texture filter, as DFU's billboard atlas
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
@@ -697,6 +697,7 @@ export class DeepWatersRenderer {
         gl.uniform1i(u.uFacing, g.facing);
         gl.uniform1f(u.uCutoff, g.cutoff ?? DECORATION_CUTOFF);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, g.texture.tex);
+        freshWorldTexture(gl, g.texture.tex);
         gl.uniform1f(u.uFrames, g.texture.frames);
         gl.uniform1f(u.uTick, g.fps > 0 ? Math.floor((frame.seconds - g.born) * g.fps) : 0);
         gl.bindVertexArray(g.vao);

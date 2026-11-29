@@ -1,14 +1,3 @@
--- QL16 (2026-10-19; bible/06-Systems/Questlines-Arc.md section 4.3): THE OLD COIL, step 1 of 3.
--- QL-OFFERED (2026-10-25; Questlines-Arc.md section 4, THE RUNNER): a questline is TAKEN, never sent. This letter
--- (1011) is read where its line is offered - a notice board, a giver's door, the Quests tab - and taken, it is in
--- hand from the start-up (`start task`, `get item`): no courier's clock, and no courier's words.
--- The port's own script on DFU's machine (systems/questlines/qlLines.js). Taken where the line is posted, never sent
--- by a courier: the letter is the offer. Lore: canon - Satakal, the Redguards' World-Skin, who sheds the world as a
--- snake its skin and devours himself; Tall Papa (Ruptga), who taught the spirits the Walkabout between the skins. The
--- port's own: Sethrakul, the skin that was shed and still swims (bible/03-World/Sea-Serpent.md), Hamid al-Rasheen.
--- AUDIT QUESTLINES LINES-26: the letter signs off on one line, its sender's name and calling - DFU's pack names a
--- quest letter by its last line (ItemHelper.cs:335-348, itemInfo.js questLetterName), and it was
--- "Letter: master of a Sentinel packet".
 Quest: QLOC01
 DisplayName: The Sailors’ Tale
 -- Message panels

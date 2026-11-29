@@ -1,6 +1,4 @@
 // @ts-check
-// The prepared held-map picture, reused on each later opening and dropped after SHEET_IDLE_MS with no map open.
-
 export const SHEET_IDLE_MS = 3 * 60 * 1000;
 
 /** @typedef {{ sheet: ImageData, zones: { img: ImageData, x0: number, y0: number }[], thumbBoxes: any[] }} PreparedSheet */

@@ -1,15 +1,5 @@
 // @ts-check
-// MAGICAL TAVERNS - THE HOST-FACING HALF (the law is systems/magicTavern.js; the pictures render/magicTavernLook.js).
-//
-//   THE TOWN'S PICK   `noteTown` reads a town's blocks as its outside is built (scenes/pixelBuild.js) and keeps which tavern
-//                     is its magical one, by the law; `isMagic` answers for a door.
-//   THE DOOR          `magicHallEntry` turns the door's hit into the shared hall's: the biggest tavern Daggerfall has in the place
-//                     of the tavern's own room, the door, the way back out and the building's record (so a tavern shift, a
-//                     save and an exit all still name the tavern the player walked into) left exactly as they were.
-//   THE FOLK          `seatMagicFolk` stands the tavern's own people in the hall, its keeper as Nyx.
-//   THE ROOM          `magicRoomIdentity` is what the world host names the relay room by, and the offset that takes the
-//                     door's town out of every pose (every door is a different place in the scene; the hall is one place).
-// A hit with no hall to swap in (the block missing from this install) answers null: the tavern is then the plain one.
+// A tavern entry swaps in the shared hall, and the host keeps the original hit as the way back out.
 
 import { BUILDING_TYPES } from '../world/buildingNames.js';
 import { collectInteriorPeople } from '../characters/interiorPeople.js';
@@ -18,13 +8,12 @@ import { magicTavernsOn, magicTavernKeyOf, MAGIC_ROOM, MAGIC_HALL_BLOCKS, MAGIC_
 import { magicGlassRestyle } from '../render/magicTavernLook.js';
 import { t } from '../ui/textManager.js';
 
-/** The line said as the portal lets a player in. */
 export const magicHallGreeting = () => t('magictavern.enter', 'The portal closes behind you. Stars wheel beyond the windows, and Nyx polishes a glass at the bar.');
 
-/** @type {Map<number, number | null>} a town's map id -> its magical tavern's building key (null: it has none) */
+/** @type {Map<number, number | null>} */
 const chosen = new Map();
 
-/** The building keys of a town's taverns, off its blocks (each `{ x, y, dfBlock }`, as the outside is built from). @param {any[]} locBlocks */
+/** @param {any[]} locBlocks */
 export function tavernKeysOf(locBlocks) {
   const out = [];
   for (const b of locBlocks ?? []) {
@@ -35,7 +24,10 @@ export function tavernKeysOf(locBlocks) {
   return out;
 }
 
-/** Keep the town's pick as its outside is built; answers the magical tavern's key, or null. @param {number} mapId @param {any[]} locBlocks */
+/**
+ * @param {number} mapId
+ * @param {any[]} locBlocks
+ */
 export function noteTown(mapId, locBlocks) {
   if (!magicTavernsOn() || !mapId) return null;
   const id = mapId >>> 0;
@@ -43,10 +35,16 @@ export function noteTown(mapId, locBlocks) {
   return chosen.get(id) ?? null;
 }
 
-/** Whether a building of a town is its magical tavern. @param {number} mapId @param {number} buildingKey */
+/**
+ * @param {number} mapId
+ * @param {number} buildingKey
+ */
 export const isMagic = (mapId, buildingKey) => magicTavernsOn() && !!mapId && chosen.get(mapId >>> 0) === buildingKey;
 
-/** The town's talk directory rows, in place: the magical tavern is named for what it is (as the guild halls are, bunnyHall.js). @param {Array<{ buildingKey?: number, name?: string }>} rows @param {number} mapId */
+/**
+ * @param {Array<{ buildingKey?: number, name?: string }>} rows
+ * @param {number} mapId
+ */
 export function markMagicTavernRows(rows, mapId) {
   for (const r of rows) if (r.buildingKey != null && isMagic(mapId, r.buildingKey)) r.name = t('magictavern.name', 'The Nowhere Tavern');
   return rows;
@@ -54,7 +52,7 @@ export function markMagicTavernRows(rows, mapId) {
 
 /** @type {{ name: string, record: number } | null | undefined} */
 let grandest;
-/** The biggest tavern interior in the game's files (see systems/magicTavern.js MAGIC_HALL_BLOCKS), or null: read once. @param {any} blocks */
+/** @param {any} blocks */
 export function grandestTavern(blocks) {
   if (grandest !== undefined) return grandest;
   grandest = null;
@@ -77,13 +75,7 @@ export function grandestTavern(blocks) {
   return grandest;
 }
 
-/**
- * The shared hall's entry for a tavern door, or null (not the magical tavern; the feature off; no hall to be had).
- * `hit` the door's hit as the host built it; the answer is a hit of the hall: its block and record, a table with the star
- * glass, and the door the player came through (its matrix is the room's frame, as for any building) - the host keeps the
- * original as the way back.
- * @param {{ hit: any, building: any, blocks: any, mapId: number }} p
- */
+/** @param {{ hit: any, building: any, blocks: any, mapId: number }} p */
 export function magicHallEntry({ hit, building, blocks, mapId }) {
   if (!building || building.buildingType !== BUILDING_TYPES.Tavern || !isMagic(mapId, building.buildingKey)) return null;
   try {
@@ -92,8 +84,7 @@ export function magicHallEntry({ hit, building, blocks, mapId }) {
     if (!pick || !dfBlock?.rmbBlock?.subRecords?.[pick.record]?.interior) return null;
     const origin = hit?.dfBlock?.rmbBlock?.subRecords?.[hit.recordIndex];
     const folk = origin?.interior ? collectInteriorPeople(origin) : [];
-    // The hall stands at the door's place but never turned with the building: every door of every town is a different place and
-    // a different way round, and the pose can only take a place off (`magicRoomIdentity`), not a turn.
+    // The hall takes the door's place but not its turn; the pose can take off a place, not a turn.
     const m = Array.from(hit.door.matrix);
     const door = { ...hit.door, matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, m[12], m[13], m[14], 1] };
     return { hit: { ...hit, door, dfBlock, recordIndex: pick.record, season: 0, restyle: magicGlassRestyle(), roomModels: undefined }, folk };
@@ -101,12 +92,9 @@ export function magicHallEntry({ hit, building, blocks, mapId }) {
 }
 
 /**
- * Stand the tavern's own people in the hall, in place: the hall's own people go (they are the Guild's, and a tavern has no
- * use of them), the tavern's come in their stead on the hall's spots - the keeper first, as Nyx - all at every hour.
- * `isKeeper(factionID)` says which of them keeps the house (the tavern route's: a Merchants faction inside a tavern).
- * @param {any[]} people the hall's people as the room built them (parent frame)
- * @param {Array<any>} folk the tavern's own, as its record lists them
- * @param {Array<[number, number, number]>} spots the room's floor spots (parent frame), used past the hall's own people
+ * @param {any[]} people
+ * @param {Array<any>} folk
+ * @param {Array<[number, number, number]>} spots
  * @param {(factionID: number) => boolean} isKeeper
  */
 export function seatMagicFolk(people, folk, spots, isKeeper) {
@@ -125,13 +113,8 @@ export function seatMagicFolk(people, folk, spots, isKeeper) {
   });
 }
 
-/**
- * What the world host names the relay room by while the player stands in the shared hall: the room's own map id and
- * building key (`interior:m<mapId>.<key>`, the relay's ordinary building room, so every magical tavern is one room), and
- * the door's place in the scene (`origin`), which the pose takes off and puts back so two players who came through doors
- * in two towns stand in the same place of the same hall.
- * @param {number[] | null} doorOrigin the translation of the matrix the hall is parented at
- */
+// All magical taverns share one relay room, and sharedOrigin is the door's place, which the pose takes off.
+/** @param {number[] | null} doorOrigin */
 export const magicRoomIdentity = (doorOrigin) => ({
   buildingKey: MAGIC_ROOM.buildingKey, layout: null, sharedMapId: MAGIC_ROOM.mapId, sharedOrigin: doorOrigin ? [doorOrigin[0], doorOrigin[1], doorOrigin[2]] : [0, 0, 0],
 });

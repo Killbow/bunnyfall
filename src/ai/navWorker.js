@@ -1,14 +1,5 @@
-// ENHANCED AI 3b: THE BAKE, OFF THE FRAME. The dungeon host posts the
-// collider's triangle soup and the anchor; this bakes through navBake's
-// one core (bakeSoup - the same function the main thread's fallback
-// runs) and posts back bakeNavData's compact form, which the client
-// hydrates. The compact heightfield the motor queries every tick lives
-// on the main thread, because findPath is synchronous by his design.
-//
-// AUDIT 68 S02-hydrate-main-thread-revoxelize: the boxes the height layer
-// reads ride back with the bake, packed and transferred, so the main
-// thread no longer re-voxelises the soup to rebuild them; a cache hit
-// asks for them alone ('cols'), cut here at the cached cell size.
+// Bakes off the frame; the compact field the motor queries stays on the main thread because findPath is
+// synchronous.
 import { bakeSoup, SOUP_AGENT } from './navBake.js';
 import { trianglesToColliders, packColliders } from './triRaster.js';
 import { bakeNavData } from './navmesh.js';

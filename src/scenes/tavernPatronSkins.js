@@ -1,13 +1,5 @@
 // @ts-check
-// BUNNYFALL: A DISCORD PATRON'S CUSTOM PAPERDOLL IN THE TAVERN ROOM. A person who talks in the Discord tavern channel stands
-// in the room as one of its customers, renamed (scenes/tavernServiceHost.js `alias`). When that Discord user has linked a game
-// account that wears an approved custom paperdoll (net/skinLaw.js, systems/online/customSkins.js), the account service names
-// it beside the patron (`skins`: customer key -> skin id), and this module draws the picture where the customer stands, in
-// place of the customer's own figure, instead of only changing the name.
-//
-// The figure is drawn exactly as a peer wearing the skin is (net/remotePlayers.js `_composeDoll`): the front picture cropped
-// to its figure, upright on the billboard, as tall as the skin's own height says. Until the pictures arrive, or if they never
-// do (withdrawn, switched off, the viewer hid that player's skins), the customer keeps their own figure and only the name.
+// Draws the figure as net/remotePlayers.js _composeDoll does: cropped front picture, upright, at the skin height.
 import { PEER_ARCHIVE, PEER_HEIGHT, alphaBounds, cropRgba } from '../net/remotePlayers.js';
 import { skinArtOf } from '../characters/customSkins.js';
 import { skinShownFor } from '../characters/skinHide.js';
@@ -18,12 +10,9 @@ import { skinIdOk } from '../net/skinLaw.js';
  *   skinArt?: (id: string) => any }} deps
  */
 export function createTavernPatronSkins({ renderer, people, npcId, skinArt = skinArtOf }) {
-  /** skin id -> { rec, size } once uploaded, or null when it cannot be drawn (retried when the art changes) */
   const textures = new Map();
-  /** customer key -> { skin, pn, batch } */
   const placed = new Map();
 
-  /** The skin's picture on the GPU, or null while its pictures are not here. */
   function textureOf(skin) {
     const have = textures.get(skin);
     if (have) return have;
@@ -31,7 +20,8 @@ export function createTavernPatronSkins({ renderer, people, npcId, skinArt = ski
     if (!art || !skinShownFor(art.owner)) return null;
     const r = alphaBounds(art.front, art.w, art.h);
     if (!r) return null;
-    const crop = cropRgba(art.front, art.w, r, { bottomUp: true });   // the billboard samples bottom-up
+    // The billboard samples bottom-up.
+    const crop = cropRgba(art.front, art.w, r, { bottomUp: true });
     const rec = `tpatron_${skin}`;
     renderer.uploadTexture(PEER_ARCHIVE, rec, { width: r.w, height: r.h, colors: new Uint32Array(crop.buffer) });
     const hs = Number(art.height) || 1;
@@ -47,7 +37,6 @@ export function createTavernPatronSkins({ renderer, people, npcId, skinArt = ski
   }
 
   return {
-    /** Follow what the service says: `skins` is customer key -> skin id. Cheap; called every frame the room is up. */
     sync(skins) {
       if (!renderer?.createBillboardBatch) return;
       const want = skins ?? {};
@@ -58,7 +47,6 @@ export function createTavernPatronSkins({ renderer, people, npcId, skinArt = ski
         if (!pn) { drop(key); continue; }
         const have = placed.get(key);
         if (have && have.skin === skin && have.pn === pn) {
-          // the art can be withdrawn or hidden after it landed: the customer is their own again
           const art = skinArt(skin);
           if (art && skinShownFor(art.owner)) continue;
           drop(key);
@@ -71,12 +59,12 @@ export function createTavernPatronSkins({ renderer, people, npcId, skinArt = ski
         const tex = textureOf(skin);
         if (!tex) continue;
         const batch = renderer.createBillboardBatch(PEER_ARCHIVE, tex.rec, tex.size, [[pn.x, pn.y, pn.z]]);
-        batch.noShadow = true;   // the customer's own figure still casts the shadow
+        // The customer's own figure still casts the shadow.
+        batch.noShadow = true;
         batch.frame = 0;
         placed.set(key, { skin, pn, batch });
       }
     },
-    /** Whether this person stands as a custom paperdoll now (so their own figure is not drawn). */
     has: (pn) => { const e = placed.get(npcId(pn)); return !!e && e.pn === pn; },
     batches: () => [...placed.values()].map((e) => e.batch),
     clear() {

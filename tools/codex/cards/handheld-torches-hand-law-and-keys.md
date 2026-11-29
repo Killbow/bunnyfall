@@ -32,6 +32,8 @@ invariants:
 traps:
   - "Internal `ITEM_HANDS` values differ from upstream `ItemHands` enum ordinals: always compare against `ITEM_HANDS.Both` rather than literal `2`."
   - "Legacy mod `KeyCode` text settings are inert at runtime; bind `TorchToggleLight`, `TorchDrop`, and `TorchThrow` through `src/ui/inputActions.js`."
+  - "actionIsReachable ignores pad codes: autofill seats the pad defaults on each load, so an unbound SwingWeapon would still hold a pad button and look bound, while a machine with no pad cannot swing."
+  - "loadOrCreateBindings runs repairUnloseableBindings on a stored file after the autofill and saves any repair, because autofill obeys the removal marks and would never restore a stranded unloseable action."
 dfu:
   - "Assets/Scripts/DaggerfallUnityEnums.cs"
   - "Assets/Scripts/Game/WeaponManager.cs"

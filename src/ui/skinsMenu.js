@@ -1,9 +1,8 @@
 // @ts-check
-// BUNNYFALL (2026-11-07): the main menu's PAPERDOLL button - a small mark under the owner's corner that opens the picker for
-// the custom paperdoll worn online (ui/skinsPanel.js), with a link to the skins page (skins.html) to upload one.
 import { storedSession, serviceBase } from '../net/accountClient.js';
 import { mountSkinsPanel } from './skinsPanel.js';
 import { selfSiteUrl } from '../net/selfHost.js';
+import { t } from './textManager.js';
 
 const STYLE_ID = 'bf-skin-mark-style';
 const CSS = `
@@ -27,18 +26,18 @@ export function skinMark({ storage, doc = globalThis.document }) {
   box.className = 'bf-skinmark';
   const btn = doc.createElement('button');
   btn.type = 'button';
-  btn.textContent = 'Paperdoll';
-  btn.title = 'Choose the custom paperdoll you wear online';
+  btn.textContent = t('skins.menu.paperdoll', 'Paperdoll');
+  btn.title = t('skins.menu.tip', 'Choose the custom paperdoll you wear online');
   box.append(btn);
   const io = () => { const s = storedSession(storage); return s ? { fetch: (/** @type {any[]} */ ...a) => globalThis.fetch(.../** @type {[any, any]} */ (a)), base: serviceBase(storage), secret: s.secret } : null; };
   btn.addEventListener('click', () => {
     const win = doc.createElement('div'); win.className = 'bf-skinwin';
     const card = doc.createElement('div');
-    const h = doc.createElement('h2'); h.textContent = 'Paperdoll online';
+    const h = doc.createElement('h2'); h.textContent = t('skins.menu.title', 'Paperdoll online');
     const body = doc.createElement('div');
     const foot = doc.createElement('div'); foot.className = 'foot';
-    const up = doc.createElement('a'); up.href = selfSiteUrl('skins.html'); up.target = '_blank'; up.rel = 'noopener'; up.textContent = 'Upload or manage skins';
-    const close = doc.createElement('button'); close.type = 'button'; close.textContent = 'Close';
+    const up = doc.createElement('a'); up.href = selfSiteUrl('skins.html'); up.target = '_blank'; up.rel = 'noopener'; up.textContent = t('skins.menu.manage', 'Upload or manage skins');
+    const close = doc.createElement('button'); close.type = 'button'; close.textContent = t('skins.menu.close', 'Close');
     const shut = () => win.remove();
     close.onclick = shut; win.addEventListener('click', (e) => { if (e.target === win) shut(); });
     foot.append(up, close); card.append(h, body, foot); win.append(card); doc.body.append(win);

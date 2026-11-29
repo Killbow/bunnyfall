@@ -1,50 +1,20 @@
 // @ts-check
-// ARENA4 (2026-10-02, Mac: "Being a top rank PvE fighter comes with it's own title. Being the #1 pvp arena player comes
-// with it's own temporary title/glyph"): A BOUT'S RECEIPT - the relay's third signature, the gate's and the raid's twin
-// (net/gate/gateReceipt.js, net/raid/raidReceipt.js). Design: bible/11-Multiplayer/Arena.md "7. Online" - "PvE ladder results and
-// PvP results that award a title are refereed by the relay ... and signs the result".
-//
-//     a1.<base64url(claims)>.<base64url(64-byte Ed25519 signature)>
-//       a ladder bout:   { a: 'l', j, s, q, u, r, h, z?, i, e }
-//       a players' bout: { a: 'p', j, f: [subA, subB], r, h, i, e }
-//         a the kind ('l' the ladder, 'p' players)   j the bout's id (16 hex - one bout, one result)
-//         s the account (the identity token's sub)   q the tier (0..9)   u the bout (0..2, 3 the champion)
-//         f the two accounts, side 0 first          r the result - a ladder bout 1 won / 0 lost; players' 0 side 0 won,
-//                                                     1 side 1 won, 2 a draw
-//         h how it ended (net/arena/arenaLaw.js ARENA_HOW)  i issued, epoch seconds   e expires (i + ARENA_RECEIPT_TTL_S)
-//         z AUDIT ARENA-LADDER: the ladder attempt's ticket (net/arena/arenaLaw.js ARENA_TICKET_RE) - the account service's,
-//           which keys the bout's row by it; a ladder receipt from a relay before it carries none
-//
-// ONE KEY, THREE THINGS, NEVER CONFUSED. The relay's one secret (GATE_SIGNING_KEY) signs this as it signs a gate's kill
-// and a raid's cleanse, and the version is INSIDE the signed bytes: `a1` is refused by the gate's verifier (its `r1` is
-// read first) and the raid's (`w1`), and theirs by this one, before a byte of either body is parsed - and an identity's
-// `v1` by all three. The claim shapes are disjoint besides: none of another's fields is admitted here.
-//
-// UNSIGNED IS A REAL ANSWER, as the gate's is: a relay with no key still referees the bout - the receipt goes out
-// `a1.<body>.` and the account service declines it (the record is the only thing a missing key costs).
-//
-// PURE, and all three ends import it (the relay mints, the client reads, the account service verifies).
-//
-// Not a DFU member. Ledger A (ARENA).
+// Bout receipt: a1.<base64url(claims)>.<base64url(Ed25519 signature)>, empty when unsigned.
+// Ladder claims: { a: 'l', j, s, q, u, r, h, z?, i, e }.
+// Players' claims: { a: 'p', j, f: [subA, subB], r, h, i, e }.
+// The version is inside the signed bytes, so other verifiers refuse this receipt by version.
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from './identityToken.js';
 import { ARENA_BOUT_ID_RE, ARENA_TIERS, ARENA_TIER_BOUTS, ARENA_HOW, ARENA_TICKET_RE } from './arenaLaw.js';
 
-/** The only version this file reads or writes. */
 export const ARENA_RECEIPT_V = 'a1';
-/** How long a receipt may be carried to the account service: a week, the gate's own. */
 export const ARENA_RECEIPT_TTL_S = 7 * 24 * 3600;
-/** The bound on a receipt's length on the wire (two account ids make the players' longer than the gate's). */
 export const ARENA_RECEIPT_MAX = 640;
-/** The fields another signed shape carries - none is admitted on a bout's receipt, whatever key signed it. */
 const FOREIGN = Object.freeze(['n', 'k', 't', 'g', 'o', 'd', 'b', 'c', 'x', 'w', 'y', 'l']);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-/**
- * Everything a well-formed bout receipt's claims must be, before any signature is considered.
- * @param {any} c
- */
+/** @param {any} c */
 export function arenaReceiptValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   for (const k of FOREIGN) if (c[k] !== undefined) return false;
@@ -56,7 +26,7 @@ export function arenaReceiptValid(c) {
     if (!Number.isInteger(c.q) || c.q < 0 || c.q >= ARENA_TIERS) return false;
     if (!Number.isInteger(c.u) || c.u < 0 || c.u > ARENA_TIER_BOUTS) return false;
     if (c.r !== 0 && c.r !== 1) return false;
-    if (c.z !== undefined && (typeof c.z !== 'string' || !ARENA_TICKET_RE.test(c.z))) return false;   // AUDIT ARENA-LADDER
+    if (c.z !== undefined && (typeof c.z !== 'string' || !ARENA_TICKET_RE.test(c.z))) return false;
   } else if (c.a === 'p') {
     if (c.s !== undefined || c.q !== undefined || c.u !== undefined || c.z !== undefined) return false;
     if (!Array.isArray(c.f) || c.f.length !== 2 || !c.f.every((s) => typeof s === 'string' && ID_RE.test(s)) || c.f[0] === c.f[1]) return false;
@@ -67,7 +37,7 @@ export function arenaReceiptValid(c) {
   return true;
 }
 
-/** The claims in the order the minter writes them - one byte string for one receipt. */
+// Keys are written in a fixed order so one receipt has one byte string.
 function claimsOf(what, nowS) {
   const head = what.a === 'l'
     ? { a: 'l', j: what.j, s: what.s, q: what.q, u: what.u, r: what.r, h: what.h, ...(what.z !== undefined ? { z: what.z } : {}) }
@@ -76,9 +46,8 @@ function claimsOf(what, nowS) {
 }
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`a1.<body>.`).
- * @param {any} what a ladder bout's `{ a: 'l', j, s, q, u, r, h }` or players' `{ a: 'p', j, f, r, h }`
- * @param {CryptoKey|null} privateKey an Ed25519 private key (net/gate/gateReceipt.js importReceiptKey), or null for none
+ * @param {any} what
+ * @param {CryptoKey|null} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
@@ -92,11 +61,7 @@ export async function mintArenaReceipt(what, privateKey, { subtle, nowS }) {
   return `${ARENA_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/**
- * READ - the client's half: the claims of a receipt the relay handed this socket, signed or not, never a verdict on
- * it. Null for anything that is not a well-formed bout receipt.
- * @param {unknown} r
- */
+/** @param {unknown} r */
 export function readArenaReceipt(r) {
   if (typeof r !== 'string' || r.length > ARENA_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -108,11 +73,10 @@ export function readArenaReceipt(r) {
   return arenaReceiptValid(c) ? { ...c, signed: parts[2].length > 0 } : null;
 }
 
+// Checks run in order: version, signature, then claims.
 /**
- * VERIFY - the account service's half. `{ ok: true, claims }` or `{ ok: false, why }`, never a throw and never a
- * repair: the gate's verifier, rung for rung (the version first, the signature before the content).
  * @param {unknown} r
- * @param {CryptoKey} publicKey the relay's Ed25519 public half
+ * @param {CryptoKey} publicKey
  * @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
  * @returns {Promise<{ok: true, claims: any} | {ok: false, why: string}>}
  */

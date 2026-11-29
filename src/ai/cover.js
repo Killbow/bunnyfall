@@ -1,56 +1,23 @@
 // @ts-check
-// TACT1 - COVER (bible/12-Enhanced-AI/Tactics-Arc.md; Mac, 2026-10-02: "Proper line of sight with billboard props";
-// his call: billboards block "Sight and missiles" - real cover, both ways).
-//
-// DFU's flats are billboards: a sprite with no collider, so a foe sees through a tree, a crate or a statue and an arrow
-// flies through them. With the Enhanced AI switch on, every flat that reads as solid stands a COVER PROXY - an
-// upright cylinder of its drawn footprint and height - in an index kept BESIDE the collider, never in it: walking, the
-// navmesh and every ground probe are unchanged. A foe's sight ray, its clear-shot test and every missile (the player's
-// and the foes', arrow and spell bolt) ask the index after the collider. With the switch off nothing reads it.
-//
-// The index rides its collider (`collider.cover`) and its sets are keyed like the collider's buckets, so a pixel, a
-// building or a dungeon that leaves takes its cover with it (Collider.removeBucket). PROP-BODIES: a set holds a flat's
-// BODY beside its cover - a proxy marked `body` (world/propBodies.js), filed in a grid of its own that no sight ray or
-// missile reads and only the player's clamp asks (`near`, player/bodyClamp.js) - so a body rides every set's lifecycle
-// as its cover does, whatever the Enhanced AI switch. A set's points are the flats'
-// own [x, y, z] base arrays, by reference, in the set's own frame; `t()` is the frame's translation (a streaming
-// pixel's), so a recentre moves the cover as it moves the meshes, and a felled tree sunk in its batch sinks its
-// cover with it.
-
 import { getPref } from '../ui/uiPrefs.js';
 
-/** A flat lower than this, or narrower, is clutter, not cover (grass, flowers, a bottle, a candle). Metres. */
 export const COVER_MIN_H = 1.2;
 export const COVER_MIN_W = 0.5;
-/** The proxy's radius as a share of the sprite's drawn width (a sprite's own edges are mostly air), and its height as
- *  a share of the drawn height (a crown's ragged top). */
 export const COVER_RADIUS_FRAC = 0.35;
 export const COVER_HEIGHT_FRAC = 0.9;
-/** Archives that are never cover whatever their size: the editor's markers (199), the town animals (201, they walk
- *  about in DFU's own reading), the lights (210 - a lamp post's pole is thin and its lamp is light) and treasure (216). */
 export const NOT_COVER_ARCHIVES = Object.freeze(new Set([199, 201, 210, 216]));
-/** The broad phase's cell, metres. */
 export const COVER_CELL = 4;
-/** AUDIT BANTHA1 TREE-1: a proxy wider than a cell (a jungle tree's crown, up to 15 m) is filed ONCE, under its centre's
- *  cell of this wide grid, beside the fine one - filed in every 4 m cell it touched, a jungle pixel's 10,500 proxies
- *  were 148,000 references in 43,000 cells, 26-99 ms of the main thread and 11 MB a pixel - and a ray searches the wide
- *  cells within its set's widest such radius of it. Metres. */
 export const COVER_WIDE = 32;
 
-/** Is this flat cover? `size` is its drawn { w, h } (rmbFlats billboardSize). */
 export function isCoverFlat(archive, record, size) {
   if (NOT_COVER_ARCHIVES.has(archive)) return false;
   const w = size?.w ?? 0, h = size?.h ?? 0;
   return h >= COVER_MIN_H && w >= COVER_MIN_W;
 }
 
-/** The proxy of one flat: `base` its [x, y, z] (the billboard's BASE, bottom-anchored), by reference. */
 export function coverProxy(base, size) {
-  return { c: base, r: size.w * COVER_RADIUS_FRAC, h: size.h * COVER_HEIGHT_FRAC, lift: 0, _mark: 0 };   // MEM-AUDIT: born with the index's mark (fileIn, below)
+  return { c: base, r: size.w * COVER_RADIUS_FRAC, h: size.h * COVER_HEIGHT_FRAC, lift: 0, _mark: 0 };
 }
-/** AUDIT TACT B2: a TREE is its trunk and its crown, not one fat column - the design's "a tree: its trunk's width to
- *  its crown's height". The trunk a body's width (COVER_TRUNK_R) up to where the crown starts, the crown the drawn
- *  width from there to the top: a player beside a trunk is beside it, never inside a 1 m pillar of air. */
 export const COVER_TRUNK_R = 0.3;
 export const COVER_CROWN_FROM = 0.45;
 export function coverProxies(base, size, { tree = false } = {}) {
@@ -62,24 +29,18 @@ export function coverProxies(base, size, { tree = false } = {}) {
   ];
 }
 
-/** The first distance along a unit ray from `o` (in the cylinder's frame) at which it meets the upright cylinder
- *  { c: base, r, h, lift }, within `maxDist`; Infinity for none. A ray that STARTS inside a proxy is not blocked by it
- *  (a foe in a thicket still sees out of it, an arrow loosed from beside a trunk still flies). AUDIT TACT B2: and a
- *  SIGHT ray (`endAt`, its length) that ENDS inside one is not either - the law is two-way: one in a crown sees out of it AND
- *  is seen in it, never the one-way hiding place it was. A felled tree (FELLED) and a person (`c.noCover`) are no
- *  cover at all. */
+// A ray that starts inside a proxy is not blocked by it, and a sight ray that ends inside one is not either.
 export function rayCylinder(o, d, cyl, maxDist, endAt = null) {
   const c0 = cyl.c;
   if (FELLED.has(c0) || c0.noCover) return Infinity;
   const cx = c0[0], cy = c0[1] + (cyl.lift ?? 0), cz = c0[2], r = cyl.r, top = cy + cyl.h;
   const ox = o[0] - cx, oz = o[2] - cz;
   if (ox * ox + oz * oz <= r * r && o[1] >= cy && o[1] <= top) return Infinity;
-  if (endAt != null) {   // the sight ray's own end (its target's eye), however short the search has been cut
+  if (endAt != null) {
     const ex = ox + d[0] * endAt, ey = o[1] + d[1] * endAt, ez = oz + d[2] * endAt;
     if (ex * ex + ez * ez <= r * r && ey >= cy && ey <= top) return Infinity;
   }
   let best = Infinity;
-  // the side
   const a = d[0] * d[0] + d[2] * d[2];
   if (a > 1e-12) {
     const b = ox * d[0] + oz * d[2], c = ox * ox + oz * oz - r * r;
@@ -92,9 +53,8 @@ export function rayCylinder(o, d, cyl, maxDist, endAt = null) {
       }
     }
   }
-  // the caps (a ray from above into a crown, from below into a ledge's bush)
   if (Math.abs(d[1]) > 1e-12) {
-    for (let k = 0; k < 2; k++) {   // AUDIT TACT D11: no array a test
+    for (let k = 0; k < 2; k++) {
       const s = ((k ? cy : top) - o[1]) / d[1];
       if (s < 0 || s > maxDist || s >= best) continue;
       const x = ox + d[0] * s, z = oz + d[2] * s;
@@ -105,62 +65,42 @@ export function rayCylinder(o, d, cyl, maxDist, endAt = null) {
 }
 
 const ZERO3 = Object.freeze([0, 0, 0]);
-/** AUDIT TACT B1: the felled trees' base arrays (scenes/treeHost.js sinkFelled marks them) - a WeakSet, so the batch's own
- *  arrays carry no extra member a reader could trip on, and a tree regrown with the day is cover again. */
 export const FELLED = new WeakSet();
-const _lo = [0, 0, 0];   // AUDIT TACT D11: the ray in a set's frame - one scratch, not one a call
-/** AUDIT TACT D11: a broad-phase cell's key as a number (no string a cell a ray); cells within +-32768 of the frame's
- *  origin - 131 km at 4 m, past any pixel or room. */
+const _lo = [0, 0, 0];
 const cellKey = (gx, gz) => (gx + 32768) * 65536 + (gz + 32768);
-/** MEM-AUDIT (2026-10-23): A CELL IS HELD AT ITS SIZE WHILE IT IS SMALL. The index was the largest thing a streamed world
- *  kept - ~290 MB of the 1.16 GB live heap at Knightstale's 121 pixels (V8's sampling profile, `fill` and the proxies) -
- *  and most of it air: a cell grown by push from [] has seventeen slots from its first (AUDIT C4), and most cells hold
- *  one to three proxies. Below CELL_EXACT a cell is copied one longer, in the same order, so it holds exactly its own; past it, pushed.
- *  A ray, a body's query and the probes read the same proxies in the same order. */
 export const CELL_EXACT = 16;
 function fileIn(grid, k, it) {
   const cell = grid.get(k);
   if (!cell) { grid.set(k, [it]); return; }
   if (cell.length >= CELL_EXACT) { cell.push(it); return; }
-  grid.set(k, cell.concat([it]));   // AUDIT MEM-AUDIT C3: packed and exact - one array shape, as the pushed cells were (a holey copy made the ray's loop polymorphic)
+  grid.set(k, cell.concat([it]));
 }
-// MEM-AUDIT: and every proxy's maker gives it the index's `_mark` at birth, last of its keys (coverProxy, coverProxies,
-// propBodies.js, the jungle's) - added first by `fill` (which still zeroes it: a proxy may be filed in two indexes), it was
-// a map transition and an out-of-line property array a proxy (AUDIT C4), a million and a half of them at Knightstale.
 
-/** TACT1: cover is read with the Enhanced AI switch on - this module is the switch's one reader for it, so a host
- *  stands its index without seeing the switch (enhancedAI4's AUDIT 55 holds who may). */
 export const coverSwitchOn = () => getPref('enhancedAI') === true;
 
-/**
- * The cover index.
- * @param {{ enabled?: () => boolean }} [opts] `enabled` - is cover read at all (by default the Enhanced AI switch)
- */
+/** @param {{ enabled?: () => boolean }} [opts] */
 export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
   /** @type {Map<any, { items: any[], t: () => number[], grid: Map<number, any[]>, wide: Map<number, any[]>, wideR: number, min: number[], max: number[], bodies: Map<number, any[]>, bodyN: number, bodyMin: number[], bodyMax: number[] }>} */
   const sets = new Map();
   let stamp = 0;
 
-  /** A set of no proxies yet, `t` its frame's translation - in the index once placed (add, place). */
   const fresh = (t) => ({ items: [], t: t || (() => ZERO3), grid: new Map(), wide: new Map(), wideR: 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], bodies: new Map(), bodyN: 0, bodyMin: [Infinity, Infinity], bodyMax: [-Infinity, -Infinity] });
-  /** Add proxies to the set `key` (appended to what it holds); `t` its frame's translation. */
   function add(key, items, t = null) {
     let set = sets.get(key);
     if (!set) sets.set(key, (set = fresh(t)));
     return fill(set, items);
   }
-  /** Proxies into a set, placed or not. */
   function fill(set, items) {
     for (const it of items) {
-      if (!(it?.r > 0) || !(it.h > 0) || !it.c || it.c.noCover) continue;   // AUDIT TACT B3: a person is no cover
+      if (!(it?.r > 0) || !(it.h > 0) || !it.c || it.c.noCover) continue;
       it._mark = 0;
-      if (it.body) { fileBody(set, it); continue; }   // PROP-BODIES: a body, never cover
+      if (it.body) { fileBody(set, it); continue; }
       set.items.push(it);
       const [x, y, z] = it.c;
       set.min[0] = Math.min(set.min[0], x - it.r); set.max[0] = Math.max(set.max[0], x + it.r);
-      set.min[1] = Math.min(set.min[1], y - 64); set.max[1] = Math.max(set.max[1], y + (it.lift ?? 0) + it.h + 64);   // slack, not a bound
+      set.min[1] = Math.min(set.min[1], y - 64); set.max[1] = Math.max(set.max[1], y + (it.lift ?? 0) + it.h + 64);
       set.min[2] = Math.min(set.min[2], z - it.r); set.max[2] = Math.max(set.max[2], z + it.r);
-      if (it.r > COVER_CELL) {   // TREE-1: a wide proxy, once, under its centre
+      if (it.r > COVER_CELL) {
         fileIn(set.wide, cellKey(Math.floor(x / COVER_WIDE), Math.floor(z / COVER_WIDE)), it);
         if (it.r > set.wideR) set.wideR = it.r;
         continue;
@@ -172,8 +112,6 @@ export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
     return set.items.length;
   }
 
-  /** PROP-BODIES: a body into its set's own grid - every cell its foot circle touches, so a query reaching the circle
-   *  meets one of them. */
   function fileBody(set, it) {
     const [x, , z] = it.c;
     set.bodyN += 1;
@@ -184,8 +122,6 @@ export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
     }
   }
 
-  /** PROP-BODIES: every body whose foot circle, widened by `reach`, holds the point `p` (x and z), handed to `visit`
-   *  with its foot in the world's frame (x, the bottom of its span, z) - once each; a felled tree's and a person's none. */
   function near(p, reach, visit) {
     for (const set of sets.values()) {
       if (!set.bodyN) continue;
@@ -210,13 +146,8 @@ export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
   }
 
   function remove(key) { sets.delete(key); }
-  /** AUDIT PRECIP HOST-7: a set built aside (`staged`, filled a slice at a time with `fill`) put in for `key` in one
-   *  step, whatever it held before - a pixel re-skinned in place trades its cover as it trades its flats, never a frame
-   *  with neither or both. */
   function place(key, set) { sets.set(key, set); }
 
-  /** The nearest cover along the unit ray `dir` from `origin` within `maxDist`; Infinity for none. `sight`: the ray
-   *  is a line of sight to a target at `maxDist`, which a proxy holding that end does not hide (AUDIT TACT B2). */
   function hit(origin, dir, maxDist, sight = false) {
     if (!(maxDist > 0) || !sets.size) return Infinity;
     let best = Infinity;
@@ -244,7 +175,7 @@ export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
           }
         }
       }
-      if (set.wideR > 0) {   // TREE-1: the wide proxies whose centre stands within the widest radius of the ray's box
+      if (set.wideR > 0) {
         const R = set.wideR;
         const wx0 = Math.floor((Math.min(lo[0], ex) - R) / COVER_WIDE), wx1 = Math.floor((Math.max(lo[0], ex) + R) / COVER_WIDE);
         const wz0 = Math.floor((Math.min(lo[2], ez) - R) / COVER_WIDE), wz1 = Math.floor((Math.max(lo[2], ez) + R) / COVER_WIDE);
@@ -265,41 +196,22 @@ export function createCoverIndex({ enabled = coverSwitchOn } = {}) {
 
   return {
     add, remove, hit, fill, place, near,
-    /** AUDIT PRECIP HOST-7: a set of no proxies, outside the index until it is placed. */
     staged: (t = null) => fresh(t),
-    /** Is cover read at all (the Enhanced AI switch). */
     on: () => !!enabled(),
-    /** How many proxies, over every set (tests, probes). */
     size: () => { let n = 0; for (const s of sets.values()) n += s.items.length; return n; },
-    /** AUDIT BANTHA1 TREE-1: how many references the grids hold, over every set (tests, probes) - a wide proxy is one. */
     refs: () => { let n = 0; for (const s of sets.values()) for (const g of [s.grid, s.wide]) for (const cell of g.values()) n += cell.length; return n; },
     has: (key) => sets.has(key),
-    /** PROP-BODIES: how many bodies, over every set (tests, probes). */
     bodies: () => { let n = 0; for (const s of sets.values()) n += s.bodyN; return n; },
   };
 }
 
-/**
- * The one question every reader asks: how far along the unit ray `dir` from `origin` does the collider's `cover`
- * stop it, within `maxDist` - Infinity when the collider has no cover, cover is off (the Enhanced AI switch), or
- * nothing stands in the way.
- */
 export function coverDistance(collider, origin, dir, maxDist, sight = false) {
   const cover = collider?.cover;
   if (!cover || !cover.on()) return Infinity;
-  return cover.hit(origin, dir, maxDist, sight);   // AUDIT TACT B2: `sight` - a line of sight to a target at maxDist
+  return cover.hit(origin, dir, maxDist, sight);
 }
 
-/**
- * AUDIT TACT B5: A MISSILE MEETS COVER AS IT MEETS A BODY - BY TOUCH. A wall is met at the step's whole reach (DFU's
- * own sweep); cover answered the same way ate every shot at someone standing in front of a trunk whenever a frame's
- * step crossed both (a 20 fps arrow never struck a player half a metre before a tree). So: the missile stops on cover
- * only when its own radius touches it (`cov <= radius`); short of that, it is advanced only as far as the touch (the
- * step's `along`, in the step's own units), and the body tests run there first.
- * `cov` the cover's distance along the unit ray, `wall` the collider's, `reach` the step's reach (its length in unit
- * terms plus `radius`), `stepLen` |dir| x step. Answers { stop } - the distance it stops at (Infinity: it does not) -
- * and { advance } - the share of the step to take (1: all of it).
- */
+// A missile stops on cover only when its own radius touches it; short of that it advances only as far as the touch.
 export function coverStep(cov, wall, reach, radius, stepLen) {
   if (Number.isFinite(wall) && wall <= reach && !(cov < wall)) return { stop: wall, advance: 1 };
   if (!(cov <= reach)) return { stop: Number.isFinite(wall) && wall <= reach ? wall : Infinity, advance: 1 };
@@ -307,11 +219,7 @@ export function coverStep(cov, wall, reach, radius, stepLen) {
   return { stop: Infinity, advance: stepLen > 1e-9 ? Math.min(1, (cov - radius) / stepLen) : 1 };
 }
 
-/**
- * Stand a pool of flat groups as cover in `collider.cover` under `key`: `groups` maps "archive_record" (or
- * entries giving { archive, record }) to base [x, y, z] arrays, `sizeOf(archive, record)` answers the drawn { w, h }
- * (null for unknown). Answers how many proxies went in.
- */
+// Cover proxies live in an index at collider.cover, kept apart from the collider's own buckets.
 export function standCover(collider, key, groups, sizeOf, t = null) {
   const cover = collider?.cover;
   if (!cover) return 0;

@@ -1,12 +1,4 @@
 // @ts-check
-// The in-game POI editor's DM panel: a wide dock over the world, toggled from the editor's bar, for the selected POI's
-// people, routes, encounters, objects, dialogues, trades, events, and variables, with the event graph and the Sandbox.
-// Every control writes the document through one editor step (poi/poiEdit.js), so it undoes, and the rules of what may
-// be written are the law's (poi/poiLawV2.js, poi/poiTradeLaw.js): the open row's problems are listed under its form.
-// The data work is poi/poiDmEdit.js's; this file draws the forms. A spot is picked with a click on the ground (the
-// editor host's pickSpot), or taken from the ground under the eye ("Here"). While the panel is open the POI's routes,
-// waypoints, encounter areas, zones, and objects are drawn in the world (poi/poiDmLines.js).
-
 import { t } from '../textManager.js';
 import { POI_ROUTE_MODES, POI_AGGRESSION, POI_RESPAWN, POI_COMPLETE_RULES, POI_INTERACTIVE_KINDS, POI_INTERACTIVE_STATES, POI_VAR_TYPES, POI_VAR_SCOPES, POI_VAR_OPS, POI_LIMIT_MODES, POI_ACTION_KINDS, POI_OPTION_KINDS, POI_TRIGGER_KINDS, POI_V2_LIMITS as LIM } from '../../poi/poiLawV2.js';
 import { poiDocProblems } from '../../poi/poiLaw.js';
@@ -83,20 +75,15 @@ const COND_WORD = { all: () => t('poi.dm.c.all', 'All of these'), any: () => t('
 const w = (/** @type {string} */ k) => WORD[k]?.() ?? k;
 const groupWord = DM.groupWord;
 
-/** The DM collections, by tab; `npcs` is the people's, which this panel links but does not add or remove. */
 const COLLS = ['npcs', 'routes', 'encounters', 'interactives', 'dialogues', 'trades', 'events', 'variables'];
 
-/**
- * What the POI inspector still lists as not editable here, once this panel edits the DM content: the counts poiEdit.js
- * poiHeldOf makes, less the DM collections and the people's links.
- * @param {any} held poiHeldOf's
- */
+/** @param {any} held */
 export function heldNotEditable(held) {
   const kinds = { ...held.kinds };
   for (const k of COLLS) delete kinds[k];
   return { ...held, kinds, linked: 0 };
 }
-/** The DM fields a POI holds that this panel does not offer, as lines. @param {any} doc */
+/** @param {any} doc */
 export function dmHeldLines(doc) {
   const h = DM.dmHeldOf(doc), out = [];
   if (h.patrols) out.push(t('poi.dm.held.patrols', '{n, plural, one {# spawn point has} other {# spawn points have}} a patrol route, which enemies do not follow yet.', { n: h.patrols }));
@@ -105,7 +92,7 @@ export function dmHeldLines(doc) {
   return out;
 }
 
-/** The sheet, once. @param {Document} doc */
+/** @param {Document} doc */
 function injectStyle(doc) {
   if (doc.getElementById?.(POI_DM_STYLE_ID)) return;
   const s = doc.createElement('style');
@@ -131,13 +118,12 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
   const id = () => edit.selection()?.id ?? null;
   const getDoc = () => { const i = id(); return i ? edit.docOf(i) : null; };
 
-  // ── redraw after a change, held during a press, typing, or an open list or color picker ──
   let queued = false, pressAt = -Infinity, gone = false, painting = false;
   /** @type {ReturnType<typeof setTimeout> | null} */
   let waitTimer = null;
   dock.addEventListener('pointerdown', () => { pressAt = Date.now(); }, true);
   dock.addEventListener('pointerup', () => { setTimeout(() => { pressAt = -Infinity; schedule(); }, 0); }, true);
-  // A redraw that removes the focused control can fire focusout, which must not queue a redraw.
+  // A redraw that removes the focused control can fire focusout, which must not queue another redraw.
   dock.addEventListener('focusout', () => { if (!painting) schedule(); });
   const typing = () => { const a = /** @type {any} */ (doc.activeElement); return !!a && dock.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['checkbox', 'button'].includes(a.type))); };
   function schedule() {
@@ -146,18 +132,16 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     Promise.resolve().then(() => {
       queued = false;
       if (!ui.on || gone) return;
-      // The browser closes an open list or color picker when the panel redraws it.
+      // The browser closes an open list or color picker when the panel redraws it, so a redraw waits.
       if (Date.now() - pressAt < 1500 || typing() || pickerOpenIn(dock)) { waitTimer ??= setTimeout(() => { waitTimer = null; schedule(); }, 120); return; }
       render();
     });
   }
   const offEdit = edit.onChange(() => schedule());
 
-  // ── reading and writing the document by path ──
-  // a path step is a property name, an index, or { key } to find a row of an array by its key
   const step = (/** @type {any} */ o, /** @type {any} */ s) => (o == null ? undefined : typeof s === 'object' ? o.find?.((/** @type {any} */ r) => r.key === s.key) : o[s]);
   const get = (/** @type {any} */ d, /** @type {any[]} */ path) => path.reduce(step, d);
-  /** One step of the undo; answers what `fn` answered (a refusal is said). @param {(d: any) => any} fn */
+  /** @param {(d: any) => any} fn */
   const run = (fn) => {
     const i = id();
     if (!i) return null;
@@ -167,10 +151,9 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     return out;
   };
   const put = (/** @type {any[]} */ path, /** @type {any} */ v) => run((d) => { const parent = get(d, path.slice(0, -1)), last = path.at(-1); if (parent == null) return; if (v === undefined) delete parent[last]; else parent[last] = v; });
-  /** A change tried on a copy first: a refusal is said and nothing is changed. @param {(d: any) => any} fn */
+  /** @param {(d: any) => any} fn */
   const tryRun = (fn) => { const d = getDoc(); if (!d) return; const r = fn(structuredClone(d)); if (r?.refused) { say(r.refused, 'bad'); return; } run(fn); };
 
-  // ── controls ──
   const row = (/** @type {string} */ label, /** @type {any[]} */ ...kids) => { const r = el('div', 'dfpoi-row'); const l = el('label', '', label); r.append(l, ...kids.filter(Boolean)); r.dataset.f = label; return r; };
   const section = (/** @type {string} */ text) => el('div', 'dfpoi-h', text);
   const note = (/** @type {string} */ text) => el('div', 'dfpoi-sub', text);
@@ -209,17 +192,14 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
   const words = (/** @type {readonly string[]} */ list) => /** @type {[string, string][]} */ (list.map((k) => [k, w(k)]));
   const rowsOf = (/** @type {string} */ coll) => /** @type {[string, string][]} */ ((getDoc()?.[coll] ?? []).map((/** @type {any} */ r) => [r.key, r.name ?? r.key]));
   const ref = (/** @type {string} */ label, /** @type {any[]} */ path, /** @type {any} */ value, /** @type {string} */ coll, /** @type {string | null} */ none = null) => select(label, path, value, rowsOf(coll), { none });
-  /** A spot in the POI's own frame: three numbers, Pick (a click on the ground), and Here (the ground under the eye). */
   const point = (/** @type {string} */ label, /** @type {any[]} */ path, /** @type {number[]} */ value) => {
     const r = row(label, ...value.map((c, i) => input('number', Number(c.toFixed?.(2) ?? c), (raw) => { const v = Number(raw); if (Number.isFinite(v)) put([...path, i], r3(v)); })));
     r.append(btn(t('poi.dm.pick', 'Pick'), () => { const i = id(); if (!i) return; editor.pickSpot?.(i, (/** @type {number[]} */ p) => put(path, p.map(r3))); say(t('poi.dm.pickHint', 'Click the ground to choose a spot. Press Esc to cancel.')); }),
       btn(t('poi.dm.here', 'Here'), () => { const p = here(); if (p) put(path, p); }));
     return r;
   };
-  /** The ground under the eye in the POI's frame, or null (said) while it is not built. */
   const here = () => { const i = id(); const p = i ? editor.spotUnderEye?.(i) : null; if (!p) { say(t('poi.dm.noGround', 'The ground under the camera is not ready yet.'), 'bad'); return null; } return p.map(r3); };
 
-  // an item stack: the game's item, its group where it has more than one, its material where it takes one, a count
   const itemPick = (/** @type {any} */ stack, /** @type {any[]} */ path, /** @type {string} */ label, { counted = true, takes = false } = {}) => {
     const s = /** @type {HTMLSelectElement} */ (el('select'));
     let group = null, og = null;
@@ -270,7 +250,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     return box;
   };
 
-  // a condition tree, edited in place
   function cond(/** @type {string} */ label, /** @type {any[]} */ path, /** @type {any} */ c, /** @type {(() => void) | null} */ onDrop = null) {
     const box = el('div', 'dfpoi-nest');
     box.append(select(label, null, c?.k, Object.entries(COND_WORD).map(([k, f]) => /** @type {[string, string]} */ ([k, f()])), {
@@ -298,9 +277,10 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     : type === 'number' ? num(label, path, value, { whole: false })
       : (() => { const i = input('text', value, (v) => put(path, v.slice(0, 48))); i.maxLength = 48; return row(label, i); })());
 
-  // ── the open row's problems, said where they are ──
-  /** Returns the keys of an encounter's start and end events, and of any events those trigger directly.
-   *  @param {any} d @param {any} e */
+  /**
+   * @param {any} d
+   * @param {any} e
+   */
   function linkedEvents(d, e) {
     const out = new Set([e?.onStart, e?.onComplete].filter(Boolean));
     for (const k of [...out]) for (const a of [...(d.events?.find((/** @type {any} */ x) => x.key === k)?.then ?? []), ...(d.events?.find((/** @type {any} */ x) => x.key === k)?.else ?? [])]) if (a.k === 'trigger_event') out.add(a.event);
@@ -310,8 +290,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     const d = getDoc();
     if (!d || index < 0) return [];
     const own = (/** @type {string} */ c, /** @type {number} */ i) => (/** @type {any} */ p) => p.path === `${c}[${i}]` || p.path.startsWith(`${c}[${i}].`) || p.path.startsWith(`${c}[${i}][`);
-    // An encounter's form also lists problems on its start and end events and the events they trigger, so it does
-    // not report "Nothing is wrong with it." while a linked event blocks saving.
     const mine = [own(coll, index)];
     if (coll === 'encounters') for (const k of linkedEvents(d, d.encounters[index])) mine.push(own('events', (d.events ?? []).findIndex((/** @type {any} */ x) => x.key === k)));
     const ps = poiPayProblems(d, poiDocProblems(d)).filter((p) => mine.some((f) => f(p)));
@@ -319,7 +297,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     return [section(t('poi.editor.problems', 'Problems')), ...ps.slice(0, 20).map((p) => { const r = el('div', 'dfpoi-problem'); const where = problemWhere(p.path, d); r.textContent = where ? `${where}: ${problemText(p)}` : problemText(p); r.title = p.path; return r; })];
   }
 
-  // ── lists ──
   function listPane(/** @type {string} */ coll, /** @type {any[]} */ kids, /** @type {{ add?: (() => void) | null, extra?: any, problems?: boolean }} */ { add = null, extra = null, problems = true } = {}) {
     const d = getDoc(), rows = d?.[coll] ?? [];
     const left = el('div', 'dfpoi-dm-list');
@@ -346,13 +323,13 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     body.append(left, form);
     return body;
   }
-  /** Add a row with a fresh name, and open it. @param {(d: any, name: string) => any} make @param {string} name */
+  /**
+   * @param {(d: any, name: string) => any} make
+   * @param {string} name
+   */
   const adder = (make, name) => () => { const r = run((d) => make(d, name)); if (r?.row) { ui.key = r.row.key; render(); } };
   const here0 = () => { const i = id(); return (i && editor.spotUnderEye?.(i)?.map(r3)) ?? [0, 0, 0]; };
 
-  // ── tabs ──
-  // Only the fields the game acts on are offered: a spawn point's patrol route, an object's facing, and a flat picture
-  // look are not (the POI inspector lists them when a POI from the World Builder holds them).
   /** @type {Record<string, () => any>} */
   const tabs = {
     npcs() {
@@ -421,7 +398,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
           const head = el('div', 'dfpoi-row');
           const del = btn('x', () => run((dd) => { DM.removeSpawn(get(dd, p), s.key); })); del.disabled = e.spawns.length < 2;
           head.append(el('b', '', s.key), del);
-          // Let the builder edit the spawn key; default keys still follow the chosen enemy's name.
           const key = keyInput(s.key, () => !!getDoc()?.encounters?.find((/** @type {any} */ x) => x.key === e.key)?.spawns?.some((/** @type {any} */ x) => x.key === s.key),
             (to) => run((dd) => DM.renameSpawnKey(get(dd, p), s.key, to)));
           card.append(head,
@@ -457,8 +433,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
           : btn(t('poi.dm.needsKey', 'Require key item'), () => put([...p, 'keyItem'], { template: 71, count: 1 }))) : null,
         select(t('poi.dm.stateVar', 'State saved in'), [...p, 'stateVar'], o.stateVar, kept.map((/** @type {any} */ v) => /** @type {[string, string]} */ ([v.key, v.name ?? v.key])), { none: t('poi.dm.stateVarNone', 'not saved (each visit starts as set above)') }),
         note(t('poi.dm.stateVarHint', 'A persistent text variable saves this object\'s state across visits, such as open or locked. For a switch, inactive means off and active means on. When an event sets that variable to a state name, the object updates to match.')),
-        // The law takes only a persistent text variable here. Say why when the POI has a persistent true-or-false or
-        // number variable, and offer to make a text one for the object while it has none.
         (d.variables ?? []).some((/** @type {any} */ v) => v.type !== 'string' && (v.scope === 'character' || v.scope === 'poi_global'))
           ? note(t('poi.dm.stateVarOnlyText', 'Only text variables are listed here because object states are stored as text names. To change this object\'s state from another condition, have your event set the text variable to the new state.')) : null,
         o.stateVar ? null : btn(t('poi.dm.stateVarMake', 'Make persistent text variable'), () => run((dd) => DM.addStateVariable(dd, o.key))),
@@ -620,14 +594,12 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
   }
 
   /**
-   * Builds the encounter form's rows for keeping a win across visits. For Never, they say whether a persistent variable
-   * keeps it won and offer to set that up (DM.keepWon); once it is set up, they offer to take it back (DM.unkeepWon).
-   * @param {any} d @param {any} e
+   * @param {any} d
+   * @param {any} e
    */
   function wonRows(d, e) {
     const made = DM.wonStartEvent(d, e);
     const undo = () => btn(t('poi.dm.letStartAgain', 'Let it start again'), () => run((dd) => DM.unkeepWon(dd, e.key)));
-    // the start event keepWon made still ends the encounter after Starts again leaves Never: say so, and offer removal
     if (e.respawn !== 'never') return made ? [note(t('poi.dm.wonStillKept', 'The start event still ends this encounter while {name} is true, so it will not run again after being won.', { name: d.variables?.find((/** @type {any} */ x) => x.key === made.when.var)?.name ?? made.when.var })), undo()] : [];
     const v = DM.wonKeeper(d, e);
     if (v) return [note(t('poi.dm.wonKept', 'This encounter stays won across visits. Winning sets {name} to true, and while it is true, the encounter ends as soon as it starts, with no enemies.', { name: v.name ?? v.key })), undo()];
@@ -637,23 +609,18 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     ];
   }
 
-  /** Returns whether the open POI has a live approved revision (or is a draft of one). */
   const isLive = () => { const i = id(), e = i ? edit.entryOf?.(i) : null; return !!e && (e.state === 'live' || e.base != null); };
   /**
-   * Builds a key input field that lowercases typed text and passes it to `rename`, unless the row's key has already
-   * changed since the field was rendered (such as on blur after Enter).
-   * @param {string} key @param {() => boolean} stillThere @param {(to: string) => any} rename
+   * @param {string} key
+   * @param {() => boolean} stillThere
+   * @param {(to: string) => any} rename
    */
   const keyInput = (key, stillThere, rename) => {
     const i = input('text', key, (raw) => { if (stillThere()) rename(raw.trim().toLowerCase()); schedule(); });
     i.maxLength = 32; i.className = 'dfpoi-grow';
     return i;
   };
-  /**
-   * Builds a variable's key field and hint. Renaming the key updates every condition, set action, and object that
-   * takes its state from the variable; on a live POI, the hint warns that renaming resets saved values.
-   * @param {any} v
-   */
+  /** @param {any} v */
   function keyRow(v) {
     const i = keyInput(v.key, () => !!getDoc()?.variables?.some((/** @type {any} */ x) => x.key === v.key), (to) => {
       const r = run((dd) => DM.renameVariableKey(dd, v.key, to));
@@ -667,7 +634,10 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     return box;
   }
 
-  /** The fields one action asks for. @param {any} a @param {any[]} ap */
+  /**
+   * @param {any} a
+   * @param {any[]} ap
+   */
   function actionFields(a, ap) {
     const d = getDoc();
     const people = (d.npcs ?? []).map((/** @type {any} */ n) => /** @type {[string, string]} */ ([n.key, n.name]));
@@ -704,7 +674,6 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
     for (const k of Object.keys(TAB)) { const b = btn(TAB[k](), () => { ui.tab = k; ui.key = null; render(); }); b.setAttribute('aria-pressed', String(ui.tab === k)); bar.append(b); }
     bar.append(el('span', 'dfpoi-sep'), btn(t('poi.dm.close', 'Close'), () => api.close()));
     const out = [bar];
-    // a run is of the POI it started on
     if (sandbox.model() && sandbox.model().doc.id !== d?.id) sandbox.stop();
     if (!d) out.push(note(t('poi.dm.selectPoi', 'Select a POI in the world or the list to give it DM content.')));
     else if (ui.tab === 'sandbox') out.push(sandbox.view());
@@ -717,13 +686,15 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
   }
 
   const api = {
-    /** Shown or put away (the bar's DM button). */
     toggle() { if (ui.on) api.close(); else api.open(ui.tab, ui.key); },
-    /** Shown at a tab and row. @param {string} tab @param {string | null} [key] */
+    /**
+     * @param {string} tab
+     * @param {string | null} [key]
+     */
     open(tab, key = null) { ui.on = true; ui.tab = tab in TAB ? tab : 'routes'; ui.key = key; editor.setOverlay?.((/** @type {(id: string) => any} */ placeOf, /** @type {(x: number, z: number) => number} */ groundAt, /** @type {number} */ epoch) => lines(placeOf, groundAt, epoch)); render(); },
     close() { ui.on = false; editor.setOverlay?.(null); sandbox.stop(); render(); },
     isOn: () => ui.on,
-    /** A problem's path (`events[2].then[0].var`): its tab and row opened, when it is a DM row. @param {string} path */
+    /** @param {string} path */
     jumpTo(path) {
       const m = /^(npcs|routes|encounters|interactives|dialogues|trades|events|variables)\[(\d+)\]/.exec(path);
       const row0 = m ? getDoc()?.[m[1]]?.[Number(m[2])] : null;
@@ -746,12 +717,11 @@ export function createPoiDmPanel({ doc = document, root, edit, editor, say }) {
   return api;
 }
 
-// ── the event graph ──
 /**
- * The event graph as an SVG picture: sources on the left (a zone, an object, a person, a route, an encounter, a trade,
- * or an answer), events to their right, an arrow for each thing that starts another. Columns come from poiDmEdit.js
- * eventGraph. Click an event to open it. It draws what the document says and has no state of its own.
- * @param {Document} doc @param {ReturnType<typeof DM.eventGraph>} graph @param {string | null} selected a node id @param {(id: string) => void} onPick
+ * @param {Document} doc
+ * @param {ReturnType<typeof DM.eventGraph>} graph
+ * @param {string | null} selected
+ * @param {(id: string) => void} onPick
  */
 export function eventGraphSvg(doc, graph, selected, onPick) {
   const NS = 'http://www.w3.org/2000/svg';

@@ -27,6 +27,7 @@ invariants:
   - "`growthSections` omits `'captain'` unless `ctx.captain.stars` is a function; every other page always renders and states why when it has nothing to show."
   - "Both Growth and Crafting apply `px-win-growth` (`width: min(1320px, 96vw)`, `height: min(860px, 100dvh - 64px)`) so switching pages never resizes the window."
   - "`resetGrowthTab(at)` runs on mount to select the landing page, reset the specialization guide, and call `dropStage()`, while leaving the tab calls `releaseGrowthTab()`."
+  - "src/ui/growth/growthPages.js imports nothing, so src/ui/pauseDoor.js can test a landing with growthPageAt without loading src/ui/growth/growthTab.js, which belongs to the lazy menu chunk."
 traps:
   - "Because the classic pause menu has no tabs, `src/ui/pauseDoor.js` opens the enhanced pause window on either skin whenever `growthPageAt(hooks.at)` returns true."
   - "Switching away from Growth queries `growthAsks()` first; when an active stage face holds unaccepted stars, the first tab switch is consumed to prompt the player."

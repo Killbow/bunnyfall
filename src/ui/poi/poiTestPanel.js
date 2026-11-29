@@ -1,14 +1,10 @@
 // @ts-check
-// The in-game POI editor's Test panel (poi/poiDmTest.js): the throwaway purse and pack the test settles on (gold, what
-// was gained and given up, with a way to add gold or an item to try a trade), the enemies the test stood, the run's
-// values, and a log of what fired in the Sandbox's words. Drawn in the editor's right dock while a test runs.
-
 import { t } from '../textManager.js';
 import { itemChoices, choiceValue, choiceItem, groupWord, stateWord } from '../../poi/poiDmEdit.js';
 import { itemLongName } from '../../items/itemInfo.js';
 import { logText } from './poiSandbox.js';
 
-/** A pack's records counted by name. @param {any[]} items */
+/** @param {any[]} items */
 function countsOf(items) {
   /** @type {Map<string, number>} */
   const out = new Map();
@@ -19,7 +15,10 @@ function countsOf(items) {
   }
   return out;
 }
-/** What `b` holds more of than `a`, as words. @param {Map<string, number>} a @param {Map<string, number>} b */
+/**
+ * @param {Map<string, number>} a
+ * @param {Map<string, number>} b
+ */
 function moreIn(a, b) {
   const out = [];
   for (const [name, n] of b) { const d = n - (a.get(name) ?? 0); if (d > 0) out.push(d > 1 ? `${d} ${name}` : name); }
@@ -37,7 +36,6 @@ export function createPoiTestPanel({ test, el, btn, redraw, onStop }) {
   const wrap = (/** @type {any} */ r) => { r.classList.add('dfpoi-wrap'); return r; };
   const none = () => t('poi.sandbox.none', 'none');
 
-  /** The banner line said in the bar and over the panel. */
   function banner() {
     const on = test.testing();
     return on ? t('poi.test.banner', 'Testing {name}: trades and events use a temporary copy of your gold and items. You cannot save during the test, and your character is restored when it ends.', { name: on.name }) : '';
@@ -88,7 +86,6 @@ export function createPoiTestPanel({ test, el, btn, redraw, onStop }) {
       el('div', '', t('poi.sandbox.valuesNow', 'Values: {list}', { list: Object.entries(m.vars).map(([k, v]) => `${nameIn('variables', k)} = ${JSON.stringify(v)}`).join(', ') || none() })));
   }
 
-  /** The Test panel, drawn fresh. */
   function view() {
     const box = el('div', 'dfpoi-test');
     box.append(el('div', 'dfpoi-warn', banner()));
@@ -98,10 +95,9 @@ export function createPoiTestPanel({ test, el, btn, redraw, onStop }) {
     if (p) box.append(p);
     if (s) box.append(s);
     const m = test.model();
-    // the test settles such an event itself, so the Sandbox's "would be settled by the realm" line is left out
+    // The test settles service events itself, so the Sandbox's realm-settles lines are left out.
     const lines = m ? m.log.filter((/** @type {any} */ l) => l.k !== 'to_service').map((/** @type {any} */ l) => logText(m.doc, l)) : [];
     box.append(section(t('poi.sandbox.log', 'Log ({n, plural, one {# step} other {# steps}})', { n: lines.length }), el('pre', 'dfpoi-dm-log', lines.join('\n') || t('poi.sandbox.empty', 'Nothing has happened yet.'))));
-    // what the end of a test does not put back (the world's own, outside the character)
     box.append(el('div', 'dfpoi-sub', t('poi.test.limits', 'Other POIs are paused during a test. Quest steps completed during a test remain finished, while loot from regular world enemies is discarded when the test ends.')));
     box.append(el('div', 'dfpoi-sub', t('poi.test.limitsArrows', 'Arrows fired during a test are returned to your inventory when it ends, and any landed arrows can still be picked up.')));
     return box;

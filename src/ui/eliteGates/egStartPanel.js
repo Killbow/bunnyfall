@@ -1,27 +1,4 @@
 // @ts-check
-// EG-PLUS (2026-10-19, the owner: "We also need to improve the elite breach UI as its not enhanced plus UI standard"):
-// THE START WINDOW ON ENHANCED PLUS - a breach window of its own (ui/eliteGates/egKit.js), where it had been DFU's list
-// picker drawn in the skin: a column of text rows, the stake and the quest warning among the choices, each member's
-// readiness spelt "[+x]", the Wager a second list of twenty rows. The classic skin keeps that list (ui/eliteGates/
-// egStartWindow.js openEgStartWindow - THE NATIVE-WINDOW RULE: DFU's DaggerfallListPickerWindow); this window says the
-// same things, each in its place:
-//   THE HEAD     Elite Breach, the Weir Keys held as a chip, a close.
-//   THE STAKE    one line: opening stakes one key - or none is held, and the Rehearsal is the way in. A quest that
-//                falls due before the breach can close is a warning line under it.
-//   WHERE        a tile per start the opener may make (Hall 1 and every Redoubt, deepest first): its name, its band,
-//                and in a company each member's mark - who can start there and who cannot. The tile taken is brass.
-//   THE WAGER    folded until opened (or while it holds a decree): its rule in one line, then each family's decrees as
-//                tiles, a held one brass; a refusal (a family held, three held) on the line under them.
-//   THE PRESSES  Open the breach (the window's press - a start must be taken first; a start some member cannot make
-//                asks once, "Go without Mara?", through the host's question box), the Rehearsal where it is offered,
-//                the Boards (the window steps out of the slot and comes back once they close), Cancel.
-// THE WINDOW IN THE SLOT: an overlay of the generic shape every host frame drives (ui/brokerDoor.js's), mounted on the
-// mode machine's window slot the list used (scenes/world.js egWindowSlot), so the world pauses and the pointer is free
-// under it. THE SLOT IS EMPTIED BEFORE THE OCCUPANT IS TOLD: the window leaves the slot before a choice is acted on,
-// before its question and before the boards; a window put out of the slot by another (scenes/townTalk.js showOverlay
-// disposes the outgoing occupant) cancels it, once. A choice is handed on ONCE however many doors call it.
-//
-// Not a DFU member: Daggerfall Unity has no Elite Breach. Ledger A (ELITE-GATES).
 import { EG_TEXT, EG_BANDS, EG_DECREES, egBandOfHall, egStartHall } from '../../net/eliteGates/egLaw.js';
 import { egMayStart, EG_WAGER_MAX } from '../../net/eliteGates/egStartLaw.js';
 import { egWagerToggle, egNamesText, EG_WAGER_FAMILY_WORDS, EG_START_TICK, EG_START_CROSS } from './egStartWindow.js';
@@ -31,11 +8,8 @@ import { overlayAction } from '../input.js';
 import { dressEgKit, egEl, egHead, egSection } from './egKit.js';
 import { t } from '../textManager.js';
 
-/** The window's id on the page - an enhanced door's, so the pad's poller counts it as a window (ui/gamepadInput.js). */
 export const EG_START_PANEL_ID = 'enhanced-egstart';
-/** The decree families in the Wager's order. */
 export const EG_WAGER_FAMILIES = Object.freeze(Object.keys(EG_WAGER_FAMILY_WORDS));
-/** The window's own words. */
 export const EG_START_TEXT = Object.freeze({
   keys: (n) => t('eg.start.keys', 'Weir Keys: {n}', { n }),
   get stake() { return t('eg.start.stake', 'Opening the breach stakes one Weir Key.'); },
@@ -57,13 +31,7 @@ export const EG_START_TEXT = Object.freeze({
 
 const bandOf = (ew) => (EG_BANDS[egBandOfHall(egStartHall(ew > 0 ? ew : 0))]?.name ?? '');
 
-/**
- * THE WINDOW'S MODEL: the keys, the warnings, each start the opener may make (deepest first, Hall 1 last - its name, its
- * band, each member's mark in a company and the names of those who cannot make it), the Wager by family, and which of
- * the Rehearsal and the boards are offered. The same facts the list's rows say (egStartRows), as parts. Pure.
- * @param {{ keys: number, me: string, members: { sub: string, name: string }[], starts: Record<string, number[]|null>, rehearsal?: boolean,
- *   questDue?: boolean, wager?: number[], board?: boolean }} o
- */
+/** @param {{ keys: number, me: string, members: { sub: string, name: string }[], starts: Record<string, number[]|null>, rehearsal?: boolean, questDue?: boolean, wager?: number[], board?: boolean }} o */
 export function egStartModel({ keys, me, members, starts, rehearsal = false, questDue = false, wager = [], board = false }) {
   const party = members?.length ? members : [{ sub: me, name: '' }];
   const mine = Array.isArray(starts?.[me]) ? /** @type {number[]} */ (starts[me]) : [0];
@@ -73,7 +41,7 @@ export function egStartModel({ keys, me, members, starts, rehearsal = false, que
     keys, questDue: !!questDue, rehearsal: !!rehearsal, board: !!board,
     starts: list.map((ew) => {
       const can = party.map((m) => Array.isArray(starts?.[m.sub]) && egMayStart(/** @type {number[]} */ (starts[m.sub]), ew));
-      const named = party.map((m) => m.name || 'a companion');
+      const named = party.map((m) => m.name || t('eg.start.companion', 'a companion'));
       return { ew, name: ew > 0 ? `Redoubt ${ew}` : EG_TEXT.startHall, band: bandOf(ew), marks: party.length > 1 ? named.map((name, i) => ({ name, can: can[i] })) : [],
         missing: named.filter((_, i) => !can[i]) };
     }),
@@ -83,7 +51,6 @@ export function egStartModel({ keys, me, members, starts, rehearsal = false, que
 }
 
 const STYLE_ID = 'dagger-eg-start-style';
-/** The window's place and its parts' sizes; the kit paints (ui/eliteGates/egKit.js). */
 export const EG_START_CSS = `
 .eg-start { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 24px)); z-index: 13; }
 .eg-start .eg-k-tiles.eg-starts { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
@@ -93,13 +60,7 @@ export const EG_START_CSS = `
 .eg-start .eg-k-tiles.eg-decrees .eg-k-tile { padding: 6px 8px; }
 `;
 
-/**
- * THE WINDOW, OPENED - `openEgStartWindow`'s inputs (the keys, the party and their starts, the Rehearsal, the quest
- * warning, `ask`, `say`, `onChoose`, `onCancel`, `board`) and the slot's two doors (`mount(win)` - false when refused,
- * `unmount(win)`), drawn in `doc`. `onChoose({ ew, wg, rh })` ONCE. Answers `{ close(), state() }` - the list's own -
- * or null where there is no page to draw on.
- * @param {any} o
- */
+/** @param {any} o */
 export function openEgStartPanel(o) {
   const doc = o.doc ?? globalThis.document;
   if (!doc?.createElement) return null;
@@ -115,8 +76,6 @@ export function openEgStartPanel(o) {
     if (!root || typeof e?.key !== 'string' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (overlayAction(e) === 'back') { e.preventDefault?.(); e.stopPropagation?.(); cancel(); }
   };
-  // THE SLOT IS EMPTIED BEFORE THE OCCUPANT IS TOLD: the overlay out of the slot (and done, so a host that drains on
-  // `done` drains it), the page let go, then whoever is next
   const leave = () => {
     const w = win;
     win = null;
@@ -133,7 +92,6 @@ export function openEgStartPanel(o) {
     const s = model().starts.find((x) => x.ew === pick);
     if (!s) { why = EG_START_TEXT.pickFirst; draw(); return; }
     if (!s.missing.length) { choose({ ew: s.ew, wg: [...wager], rh: false }); return; }
-    // asked once: going on without the members who cannot make this start (the window out of the slot, the box in it)
     leave();
     o.ask([EG_TEXT.without(egNamesText(s.missing))], () => choose({ ew: s.ew, wg: [...wager], rh: false }), () => { if (!done) show(); }, cancel);
   }
@@ -181,7 +139,6 @@ export function openEgStartPanel(o) {
       }
       sec.append(tiles);
       body.append(sec);
-      // THE WAGER: folded until opened, or while it holds a decree
       const open = !folded || m.wager.length > 0;
       const fold = el('button', 'eg-k-btn', open ? EG_START_TEXT.wagerHide : EG_START_TEXT.wagerShow);
       fold.setAttribute('aria-expanded', String(open));
@@ -206,8 +163,8 @@ export function openEgStartPanel(o) {
       body.append(wsec);
     }
     root.append(body);
-    const acts = el('div', 'eg-k-dock');   // the presses on the window's foot, never scrolled away under the Wager
-    if (why) { const w = el('div', 'eg-k-line warn', why); w.setAttribute('aria-live', 'polite'); acts.append(w); }   // a refusal over the presses, where the eye is
+    const acts = el('div', 'eg-k-dock');
+    if (why) { const w = el('div', 'eg-k-line warn', why); w.setAttribute('aria-live', 'polite'); acts.append(w); }
     if (m.starts.length) {
       const go = el('button', 'eg-k-btn eg-go', EG_START_TEXT.open);
       go.setAttribute('data-kind', 'primary');
@@ -226,19 +183,17 @@ export function openEgStartPanel(o) {
     root.setAttribute('tabindex', '-1');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', EG_TEXT.name);
-    // a press on the window is the window's - never a swing or a look
     for (const k of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel', 'contextmenu']) root.addEventListener?.(k, (e) => e.stopPropagation?.());
     root.addEventListener?.('keydown', (e) => e.stopPropagation?.());
-    // the overlay in the host's slot - the generic shape (ui/brokerDoor.js): the window's own DOM owns the keys and the pointer
     const w = { isChoiceWindow: true, done: false, input() {}, click() {}, wheel() {}, hover() {}, tick() {}, draw() {},
       dispose() { if (w.done) return; w.done = true; if (win === w && !done) { win = null; cancel(); } } };
     win = w;
-    if (!o.mount?.(w)) { win = null; root = null; Promise.resolve().then(cancel); return; }   // a slot that refuses it: nothing staked
+    if (!o.mount?.(w)) { win = null; root = null; Promise.resolve().then(cancel); return; }
     (doc.body ?? doc.documentElement)?.append(root);
     unregister = registerOverlay(cancel);
     view?.addEventListener?.('keydown', onKey, { capture: true });
     draw();
-    try { root.focus?.({ preventScroll: true }); } catch { /* a page that cannot focus */ }
+    try { root.focus?.({ preventScroll: true }); } catch { }
   }
   show();
   return {
@@ -247,13 +202,7 @@ export function openEgStartPanel(o) {
   };
 }
 
-/**
- * THE PANEL'S DOORS for the host (scenes/world.js egStartWindow): `open(o)` the window in `doc` over the mode machine's
- * window slot (`slot`: `top`, `mount`, `close` - the list's own, egStartListDoors) - a finished window still in the slot
- * given up first, as the list's and the boards' doors give it up. openEgStartWindow opens it in the list's place when
- * the host hands these doors (Enhanced Plus), and falls back to the list where it cannot open.
- * @param {{ slot: { top: () => any, mount: (w: any) => any, close: (w: any) => void }, doc?: any }} deps
- */
+/** @param {{ slot: { top: () => any, mount: (w: any) => any, close: (w: any) => void }, doc?: any }} deps */
 export function egStartPanelDoors({ slot, doc = globalThis.document }) {
   return {
     open: (o) => openEgStartPanel({ ...o, doc, mount: (w) => { const top = slot.top(); if (top?.done) slot.close(top); return !!slot.mount(w); }, unmount: (w) => slot.close(w) }),

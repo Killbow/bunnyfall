@@ -1,48 +1,13 @@
-// The BODY SKIN and the BAKED HEADS: everything that paints the figure's
-// texture, lifted out of paperdollViewer.js whole.
-//
-// WHY IT IS A MODULE. The viewer was 1482 lines of interleaved concerns - the
-// audit found `arena2` spanning lines 105..1475 and `geometry` 110..1475, so
-// most of it does not cut cleanly. This block does: it is contiguous, and it
-// reaches outside itself for exactly thirteen things, which are now declared
-// parameters instead of ambient globals.
-//
-// WHAT IT OWNS
-//   skin-intensity.png        the body's per-texel intensity, race-independent
-//   skin-intensity-beast.png  the same map low-passed, for fur and scales
-//   skin-uv.json              per-corner UVs in buildNeutralBody's face order
-//   skin/heads/<race>-<n>.png one baked head cell per face, loaded ON DEMAND
-//   <race>-skin-ramps.json    the body ramp each head implies
-//
-// NEVER TRAPS: every asset here is optional. No UVs or no intensity map and
-// setBodySkin falls through to setBodyRamp; no head cell and the head falls
-// through to the FACE*.CIF sprite; no beast map and fur uses the human one.
-// The same law the title screen follows.
+// Body skin and baked heads for the paperdoll viewer. Every asset is optional: without it the ramp path or the
+// face sprite still works.
 
 export function createSkin(ctx) {
   const { THREE, D, geo, mat, nf, TRI, RACES, RACE_KEY, snapRamp, setBodyRamp,
           getRaceIx, getGender, onReady } = ctx;
-  // ── THE BAKED SKIN ────────────────────────────────────────────────────────
-  // public/skin/ carries a per-TEXEL intensity map baked from our own generated
-  // turnaround (tools/skin/README.md), plus per-corner UVs in buildNeutralBody's
-  // own face order. It replaces the per-FACE `D.Ib` byte and nothing else: race
-  // is still snapRamp(ramp, i), so every tone and both beast ramps apply unchanged.
-  // NEVER TRAPS: if either file is absent, skinTex stays null and setBodySkin
-  // falls through to setBodyRamp, exactly as the title screen falls back.
   let skinI = null, skinTexCanvas = null, skinTex = null, skinLayout = null;
-  // The body atlas is baked from a HUMAN turnaround, so it carries human anatomy:
-  // pectorals, abdominals, navel. Tinting that fur-brown leaves a Khajiit with a
-  // six-pack, so the fur and scale races use a smoothed copy - broad form shading
-  // kept, fine detail (measured amplitude 13-18 per texel) removed.
   let skinIBeast = null;
   const BEAST = { Khajiit: 1, Argonian: 1 };
-  // THE BAKED HEADS. public/skin/heads/ carries one cell per face, baked from our
-  // own generated turnarounds (tools/skin/head_bake.py) - no ARENA2, so they
-  // ship. Each face also implies its own body ramp, because the ten are not one
-  // skin tone (lit skin R 161..209), and the head is the authority on that.
   let headCells = null, skinRamps = null, headPick = 0, headRace = null;
-  // ONE cell, on demand. The set is ten 1344x512 PNGs at ~400KB; loading all of
-  // them cost 4 MB per race change and nine were thrown away every time.
   async function ensureHead(i) {
     if (!headRace || !headCells || headCells[i]) return;
     const key = headRace;
@@ -51,8 +16,8 @@ export function createSkin(ctx) {
         const el = new Image(); el.onload = () => res(el); el.onerror = rej;
         el.src = `./skin/heads/${key}-${i}.png`;
       });
-      if (headRace === key) headCells[i] = im;      // a later race may have won
-    } catch { /* missing cell: the CIF sprite path still works */ }
+      if (headRace === key) headCells[i] = im;
+    } catch { }
   }
   const HEAD_SET = { Breton: 'breton', Redguard: 'redguard', Nord: 'nord',
     'Dark Elf': 'darkelf', 'High Elf': 'highelf', 'Wood Elf': 'woodelf',
@@ -60,14 +25,14 @@ export function createSkin(ctx) {
   async function loadHeads() {
     const key = HEAD_SET[RACES[getRaceIx()]];
     if (!key) { headCells = null; skinRamps = null; headRace = null; onReady(); return; }
-    if (headRace === key) return;                                // already loaded
+    if (headRace === key) return;
     headRace = key;
     try {
       skinRamps = await fetch(`./skin/${key}-skin-ramps.json`).then((r) => r.ok ? r.json() : null);
     } catch { skinRamps = null; }
     headCells = new Array(10).fill(null);
     await ensureHead(headPick);
-      if (headRace === key) onReady();                           // a later race may have won
+      if (headRace === key) onReady();
   }
   async function loadSkin() {
     try {
@@ -78,7 +43,7 @@ export function createSkin(ctx) {
           i.onerror = rej; i.src = './skin/skin-intensity.png'; }),
       ]);
       skinLayout = lay;
-      if (uv.n !== nf) return;                       // rig changed: do not guess
+      if (uv.n !== nf) return;
       const uvs = new Float32Array(nf * 6 * 2);
       let q = 0;
       for (let f = 0; f < nf; f++) for (const vi of TRI) {
@@ -87,7 +52,7 @@ export function createSkin(ctx) {
       geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
-      const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(img, 0, 0);   // FIELD 2026-09-27: read back
+      const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(img, 0, 0);
       skinI = g2.getImageData(0, 0, c.width, c.height);
       try {
         const bi = await new Promise((res, rej) => { const i = new Image();
@@ -96,25 +61,18 @@ export function createSkin(ctx) {
         bc.width = bi.width; bc.height = bi.height;
         bc.getContext('2d', { willReadFrequently: true }).drawImage(bi, 0, 0);
         skinIBeast = bc.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, bc.width, bc.height);
-      } catch { skinIBeast = null; }   // no beast map: the human one still works
+      } catch { skinIBeast = null; }
       skinTexCanvas = document.createElement('canvas');
       skinTexCanvas.width = c.width; skinTexCanvas.height = c.height;
       skinTex = new THREE.CanvasTexture(skinTexCanvas);
       skinTex.magFilter = THREE.NearestFilter; skinTex.minFilter = THREE.NearestFilter;
       skinTex.generateMipmaps = false;
       onReady();
-    } catch { /* no skin assets: the ramp path still works */ }
+    } catch { }
   }
-  // paint the intensity map through this race's ramp - the same snapRamp the
-  // per-face path uses, so a race is still nothing more than a ramp swap
-  // THE FACE IS A SPRITE, so it is composited at RUNTIME from the user's own
-  // FACE*.CIF rather than baked into public/skin/ - a render of game data is
-  // game data (test/tooling/doctrine.test.js). The head cell ships carrying geometry
-  // shading only; this paints the chosen record into its FRONT ARC, so the
-  // skull keeps its ramp all the way round and the face layers over the front.
   let facePick = 0;
-  const faceCache = new Map();          // archive name -> decoded records
-  let faceSet = D.faceSet || null;      // boot set (FACE00I0), replaced per race
+  const faceCache = new Map();
+  let faceSet = D.faceSet || null;
   async function loadFaceSet() {
     const R = RACES[getRaceIx()];
     let name;
@@ -145,7 +103,7 @@ export function createSkin(ctx) {
       }
       if (!set.length) return;
       faceCache.set(name, set); faceSet = set; onReady();
-    } catch { /* no ARENA2: the head keeps its ramp, as it always did */ }
+    } catch { }
   }
   function paintFace(ctx) {
     const c = (skinLayout || {}).head, set = faceSet;
@@ -163,7 +121,6 @@ export function createSkin(ctx) {
   }
   function setBodySkin(ramp) {
     if (!skinI || !skinTex) { setBodyRamp(ramp); return; }
-    // each face's own head implies its own body tone, so the neck matches the jaw
     const rr = (skinRamps && skinRamps[headPick]) ? skinRamps[headPick] : ramp;
     ramp = rr;
     const beast = BEAST[RACES[getRaceIx()]] && skinIBeast;
@@ -175,13 +132,12 @@ export function createSkin(ctx) {
     }
     const ctx = skinTexCanvas.getContext('2d');
     ctx.putImageData(out, 0, 0);
-    // the baked head REPLACES the head cell's geometry shading
     const hc = skinLayout && skinLayout.head;
     if (hc && headCells && headCells[headPick]) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(headCells[headPick], hc.x, hc.y, hc.w, hc.h);
     } else {
-      paintFace(ctx);          // no baked head: fall back to the CIF sprite
+      paintFace(ctx);
     }
     skinTex.needsUpdate = true;
     if (mat.map !== skinTex) { mat.map = skinTex; mat.vertexColors = false; mat.needsUpdate = true; }

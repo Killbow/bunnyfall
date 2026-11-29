@@ -1,8 +1,3 @@
--- QL15 (2026-10-19; bible/06-Systems/Questlines-Arc.md section 4.5): THE HARBOURMASTER'S WORD, step 2 of 3.
--- Begun with the harbourmaster's word by a note (the line's runner starts it an hour after the first). The act: a
--- cargo delivered (`ql act cargo-delivered 1` - systems/questlines/qlActs.js, a delivery contract off a harbourmaster's
--- board done, bible/03-World/Captains-Sea.md CAPT-BOARD); the bonus waits at the quay the cargo comes in to, so a
--- delivery never ends in a walk back. The giver is unnamed, as the registry's (qlLines.js "a harbourmaster").
 Quest: QLIS02
 DisplayName: A Hold Full
 -- Message panels
@@ -19,8 +14,8 @@ QuestLogEntry:  [1010]
 %qdt:
  The harbormaster who sent me to sea has written
  again: a captain who can sail can carry. I am to
- take a cargo off a harbormaster's board, at the
- helm lying to any quay, and deliver it. A bonus
+ take the helm, lie to any quay, take a cargo off
+ the harbormaster's board, and deliver it. A bonus
  waits where the cargo comes in.
 
 Message:  1011

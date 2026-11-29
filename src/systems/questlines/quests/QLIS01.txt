@@ -1,14 +1,3 @@
--- QL15 (2026-10-19; bible/06-Systems/Questlines-Arc.md section 4.5): THE HARBOURMASTER'S WORD, step 1 of 3 - the
--- QL-OFFERED (2026-10-25; Questlines-Arc.md section 4, THE RUNNER): a questline is TAKEN, never sent. This letter
--- (1011) is read where its line is offered - a notice board, a giver's door, the Quests tab - and taken, it is in
--- hand from the start-up (`start task`, `get item`): no courier's clock, and no courier's words.
--- introduction to the sea (the Tutorials' `sea` group). Taken where the line is posted, never sent by a courier: a
--- harbourmaster's note is the offer and the word, the harbourmaster waiting where the player stood when it was taken
--- (`local tavern`). The act: a port reached under sail (`ql act port-reached 1` - systems/questlines/qlActs.js, the
--- harbour office's berth); then back to the harbourmaster for the purse. The giver is unnamed, as the registry's
--- (qlLines.js "a harbourmaster").
--- AUDIT QUESTLINES LINES-26: the letter signs off on one line, its sender's name and calling - DFU's pack names a
--- quest letter by its last line (ItemHelper.cs:335-348, itemInfo.js questLetterName).
 Quest: QLIS01
 DisplayName: Under Sail
 -- Message panels

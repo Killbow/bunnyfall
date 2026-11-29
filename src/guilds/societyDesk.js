@@ -4,10 +4,8 @@ import { SOCIETY_ORE_PACK, SOCIETY_WARES, societyBuyRefused, SOCIETY_KIT, SOCIET
 import { t } from '../ui/textManager.js';
 import { registerOverlay } from '../ui/enhancedOverlays.js';
 
-/** An ore's name for the desk: `metal:iron` -> `Iron Ore`, `ore:mithril` -> `Mithril Ore`. */
 export const societyOreName = (/** @type {string} */ ore) => { const id = String(ore).split(':')[1] ?? ore; return t('society.ore', '{name} Ore', { name: `${id[0].toUpperCase()}${id.slice(1)}` }); };
 
-/** The wares' and the kit's names, each its own literal key (the extractor reads them: tools/l10nExtract.mjs). */
 const WARE_NAMES = Object.freeze({
   'title:prospector': () => t('society.ware.prospector', 'Prospector'), 'title:delver': () => t('society.ware.delver', 'Delver'),
   'title:deepwarden': () => t('society.ware.deepwarden', 'Deepwarden'), 'title:masteroftheseam': () => t('society.ware.masteroftheseam', 'Master of the Seam'),

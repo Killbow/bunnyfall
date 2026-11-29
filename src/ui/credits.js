@@ -1,37 +1,3 @@
-// ═══════════════════════════════════════════════════════════════════
-// CREDITS - who made what the port carries (CR1, Mac's call 2026-08-30:
-// "as we integrate these I really want to give credit to the mod
-// developer who created it").
-//
-// ONE TABLE, ON THE SCREEN. Every third-party work in the tree has a
-// row here, and the About pane renders the rows; a README in vendor/
-// credits the author to whoever reads the repo, and this credits them
-// to whoever plays the game, which is the audience that matters to a
-// modder. test/systems/credits.test.js sweeps vendor/ against this list both
-// ways, so a work cannot be vendored without a row and a row cannot
-// name a folder that is gone.
-//
-// Two kinds of row, kept apart on the screen because they are owed
-// differently:
-//   - BUILT ON: the game itself and the source the game began as a 1:1 port of (SCOPE1: now its reference).
-//   - MODS: a modder's own work, carried with the author's permission
-//     (never without - the roads were removed whole for exactly that).
-//     `vendor` names the folder whose README records the permission.
-//
-// No URLs are invented: a contact is what the author's own manifest
-// says it is.
-//
-// L10N4: the sentences are the player's language - what a work is, the
-// terms it is carried under, and the words around a name ("and
-// contributors", "through the Nexus page") - each a getter over t(), so
-// the About pane reads them as it draws, never English frozen at load.
-// The names stay as they are: a work's title, its author, its version,
-// its link, its folder.
-//
-// L10N6: the translations are credited as the works are, one row a
-// language (translationCredits, below the table).
-// ═══════════════════════════════════════════════════════════════════
-
 import { t, availableLocales, intlLocale, BASE_LOCALE, PSEUDO_LOCALE } from './textManager.js';
 
 export const CREDITS = Object.freeze({
@@ -88,8 +54,14 @@ export const CREDITS = Object.freeze({
       link: 'https://github.com/Lattymoy/project-raum',
     }),
     Object.freeze({
+      title: 'pixelfx',
+      author: 'Patch and Hugo Duprez',
+      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One: shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies.'); },
+      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx.'); },
+      link: 'https://github.com/patch-gg/pixelfx',
+    }),
+    Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },
-      // CSA-A: two codebook headers FMOD strips from a Unity audio clip, needed to turn Come Sail Away's sounds back into Ogg files
       get author() { return t('credits.vorbis.author', 'The {project} authors and the {foundation} ({library})', { project: 'vgmstream', foundation: 'Xiph.org Foundation', library: 'libvorbis' }); },
       get what() { return t('credits.vorbis.what', 'Restores two Vorbis setup headers that Unity audio clips omit, so Come Sail Away’s five sounds play as the author made them.'); },
       get terms() { return t('credits.vorbis.terms', 'From vgmstream\u2019s table (ISC-style license) and libvorbis\u2019s encoder output (BSD-3-Clause, Xiph.org). Both licenses are included with the files.'); },
@@ -98,15 +70,11 @@ export const CREDITS = Object.freeze({
     }),
     Object.freeze({
       get title() { return t('credits.classSkins.title', 'Daggerfall class skins'); },
-      // SKIN2: an art pack, not a mod (no switch, so no Features row) - Mac's ExistingClasses archive. It names no author for the pack (one folder
-      // names Kamer, for the bounty hunter), so the screen says so rather than crediting a guess; the record is open in
-      // vendor/class-skins/README.md and the registry row.
       get author() { return t('credits.author.unnamed', 'Unnamed ({source})', { source: 'ExistingClasses' }); },
       get what() { return t('credits.classSkins.what', 'Redrawn third-person sprite sheets for the adventurer, acrobat, assassin, burglar, bounty hunter, dark acolyte, Dark Brotherhood, healer, monk, nightblade, pirate, and sorcerer. Includes 20 sheets, most in both sexes, selectable on your profile\'s Skin card.'); },
       get terms() { return t('credits.classSkins.terms', 'Used with the artists\u2019 permission, on Mac\u2019s word. The archive states no license. Its 1,683 pictures are included unchanged.'); },
       vendor: Object.freeze(['class-skins']),
     }),
-    // BUNNYFALL (2026-11-26, caverns): the owner's own models, baked by tools/mineArtBake.mjs into public/art/bunnyfall-mine/
     Object.freeze({
       get title() { return t('credits.mineArt.title', 'Mine entrance and ores'); },
       author: 'Killbow',
@@ -115,8 +83,6 @@ export const CREDITS = Object.freeze({
     }),
   ]),
   mods: Object.freeze([
-    // MODPACK1 / WEEB1: the two mods a player attaches from their own downloads (none of their art ships with the game),
-    // and the framework whose law the port follows to stand Weeberfall's townsfolk
     Object.freeze({
       title: 'Paperdoll Enhanced',
       version: '1.2.0',
@@ -314,8 +280,6 @@ export const CREDITS = Object.freeze({
       contact: 'DFU Discord',
       vendor: Object.freeze(['windmills-kamer']),
     }),
-    // WOD1: Kamer's second - AFTER the mill, which the CR1 gate finds
-    // first by his name.
     Object.freeze({
       title: 'World of Daggerfall',
       version: '2.0',
@@ -326,7 +290,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['world-of-daggerfall']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/181',
     }),
-    // LPT1: Kamer's sixth (beside his wilderness), under the handle his manifest signs it with
     Object.freeze({
       title: 'Low Poly Trees',
       version: '5',
@@ -414,13 +377,6 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       title: 'Oblivion Remaster Like Leveling',
       version: '0.5.3',
-      // THE ONE ROW ON THIS SCREEN WHOSE AUTHOR IS NOT KNOWN. Nothing
-      // in the shipped archive names them - no licence file, no script
-      // header, an empty author field in the `.omwaddon` - so the
-      // screen says so and names the page the mod comes from, rather
-      // than crediting a guess. The record is open in
-      // vendor/oblivion-remaster-leveling/README.md and in the
-      // registry row, and it is filled in the moment Mac has the name.
       get author() { return t('credits.author.unnamed', 'Unnamed ({source})', { source: 'Nexus Morrowind 56569' }); },
       get what() { return t('credits.oblivionLeveling.what', 'An optional leveling mode, offered at character creation, from an OpenMW Lua mod for Morrowind. Skills fill a 100-point bar, fastest for primary and major skills, and overflow carries over. Each level gives points for attributes, with Luck costing more.'); },
       get terms() { return t('credits.oblivionLeveling.terms', 'Used with the author\u2019s permission, on Mac\u2019s word. The archive states no license and names no author.'); },
@@ -464,7 +420,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['detailed-ships']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/1080',
     }),
-    // WD3: carademono's two town mods, one entry each (two vendors, two pages).
     Object.freeze({
       title: 'Beautiful Villages of Daggerfall',
       version: '1.4.2',
@@ -485,7 +440,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['beautiful-cities']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/720',
     }),
-    // VE4: carademono's third - the Texture Overhaul's first pack, worn from the Overhauls screen.
     Object.freeze({
       title: 'Vanilla Enhanced',
       version: '3.4.7',
@@ -496,8 +450,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['vanilla-enhanced']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/273',
     }),
-    // WA1: Kamer's third - after the mill and the wilderness, which the CR1
-    // gate finds first by his name.
     Object.freeze({
       title: 'Warm Ashes - Ships',
       version: '1.1',
@@ -508,8 +460,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['warm-ashes-ships']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/985',
     }),
-    // RAID1: Kamer's fourth, and the first he made for this port - no public
-    // page to link.
     Object.freeze({
       title: 'World Events - Raiding Parties',
       version: '1.1',
@@ -519,7 +469,6 @@ export const CREDITS = Object.freeze({
       contact: 'DFU Discord',
       vendor: Object.freeze(['world-events-raiding-parties']),
     }),
-    // ARENA1: Kamer's fifth - after his raiding parties.
     Object.freeze({
       title: 'Daggerfall Arena',
       version: '1.0',
@@ -559,8 +508,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['come-sail-away']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/1131',
     }),
-    // FORAGE1: Harbinger451's, with the four quest actions it needs restated
-    // from Jagget's Quest Actions Extension (nothing of that mod carried).
     Object.freeze({
       title: 'Foraging',
       version: '1.7',
@@ -569,7 +516,6 @@ export const CREDITS = Object.freeze({
       get terms() { return t('credits.foraging.terms', 'Used with the author\u2019s permission, with his own quests and textures, and 6 bugs fixed.'); },
       vendor: Object.freeze(['foraging']),
     }),
-    // IT1: kkgobkk's carriages at the gates.
     Object.freeze({
       title: 'Immersive Travel',
       version: '1.5',
@@ -580,7 +526,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['immersive-travel']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/986',
     }),
-    // PI1: demifiend000's items in the world as themselves.
     Object.freeze({
       title: 'Physical Items',
       version: '0.1.29',
@@ -591,8 +536,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['physical-items']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/1411',
     }),
-    // HAZE1 / WINDFALL1 / SNOWFALL1 / ALIKR1 (2026-10-08, Mac: "We have permission to use and
-    // implement everything into the codebase"): the four environment mods, handed over together.
     Object.freeze({
       title: 'Heat Haze',
       version: '1.0.1',
@@ -632,19 +575,16 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['sands-of-the-alikr']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/1390',
     }),
-    // KG3 (bible/11-Multiplayer/Kings-Gambit.md section 10.7): the bundle names no author - the credits' own unnamed form
-    // until the owner names them (CR1 asks every row for an author; AUDIT KG C17)
     Object.freeze({
-      get title() { return t('credits.kingsGambit.title', 'The King\u2019s Gambit'); },   // the game's name as its table says it (L10N4)
+      get title() { return t('credits.kingsGambit.title', 'The King\u2019s Gambit'); },
       version: '1',
       get author() { return t('credits.author.unnamed', 'Unnamed ({source})', { source: 'thekingsgambit.dfmod' }); },
       get what() { return t('credits.kingsGambit.what', 'A card game of armies and kings played at tavern card tables against regulars or online against another player. Unit cards use art from Iliac Hand, and king cards use the Bay deck.'); },
       get terms() { return t('credits.kingsGambit.terms', 'Used with permission, on Mac\u2019s word. The bundle names no author.'); },
       vendor: Object.freeze(['kings-gambit']),
     }),
-    // DEX0 (bible/04-Characters/Enemy-Expansion.md): Kamer & Kab's fifty enemies and their encounter tables.
     Object.freeze({
-      get title() { return t('credits.dex.title', 'Daggerfall Enemy Expansion'); },   // the mod's name as its manifest says it (L10N4)
+      get title() { return t('credits.dex.title', 'Daggerfall Enemy Expansion'); },
       version: '1.3.4',
       author: 'Kamer & Kab',
       get what() { return t('credits.dex.what', 'Adds 50 new enemies and updated encounter tables, including goblins, regenerating trolls, minotaurs, golems, Dwarven centurions, mounted knights, witches, and Vengeful King Lysandus. Uses Kamer and Kab\'s custom and repainted sprites, plus Morrowind models where available.'); },
@@ -653,7 +593,6 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['daggerfall-enemy-expansion']),
       link: 'https://www.nexusmods.com/daggerfallunity/mods/372',
     }),
-    // MUDEX1 (bible/04-Characters/Enemy-Expansion.md, MUDEX): Meaner Monsters' own form beside DEX, by its author.
     Object.freeze({
       title: 'MUDEX',
       version: '1.0.1',
@@ -666,18 +605,10 @@ export const CREDITS = Object.freeze({
   ]),
 });
 
-/** Names as the player's language lists them ("A, B and C"). */
 const listOf = (names) => {
   try { return new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(names); } catch { return names.join(', '); }
 };
 
-/** L10N6: THE TRANSLATIONS, credited as the works are - one row a language the game holds text for, English and the
- *  pseudo-locale aside (textManager availableLocales, as scenes/localeData.js registers them): its name in itself,
- *  whose words they are, and a bundled pack's terms and source. Mac's decisions (Localization-Arc.md): a machine draft
- *  says it is one; the people who translate or check a language are credited by name (`locales/<tag>/translators.json`);
- *  a pack is bundled only on its authors' terms, and those travel with it. A pack the player installed is their own -
- *  the Language row says so, the credits do not. Read as the About pane draws it, so every sentence is the player's
- *  language's. */
 export function translationCredits(infos = availableLocales()) {
   return infos.filter((i) => i.code !== BASE_LOCALE && i.code !== PSEUDO_LOCALE && !i.hidden).map((i) => {
     const people = i.translators ?? [];

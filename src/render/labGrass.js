@@ -8,6 +8,7 @@ import { buildTuftMips, buildTuftSheet, pixelGrass, PX_RAMP_STEPS, PX_TINT_BANDS
 import { meadowGrass, buildMeadowMips, meadowCardCorners, meadowCardIndices, MEADOW_SLOTS, MEADOW_CARDS, MEADOW_CARDS_FAR, MEADOW_NEAR_AT, MEADOW_BLADES_PER_TUFT, MEADOW_VARIANTS, MEADOW_LUSH, MEADOW_SHARES, MEADOW_PATCH_SCALE,
   MEADOW_FACE, meadowArtGround, MEADOW_GREEN, MEADOW_SHIFT, MEADOW_GREEN_EDGE, MEADOW_TOP, MEADOW_REACH, MEADOW_WIND_REACH, MEADOW_BOXES, MEADOW_SEED, MEADOW_NEAR_BAND, MEADOW_SLOPE_FLOOR, MEADOW_CELL, MEADOW_BUSH, MEADOW_FLOWERS, MEADOW_DRY, MEADOW_SHORT, MEADOW_TALL } from './grassMeadow.js';
 import { buildProgram } from './glProgram.js';
+import { filterWorldTexture, freshWorldTexture } from './worldTextureFilter.js';
 import { FOG_GLSL } from './fogGlsl.js';
 import { CLOUD_SHADOW_GLSL } from './cloudShadow.js';
 import { SHADOW_GLSL, SHADOW_SUN_UNIT, SHADOW_POINT_UNIT, SHADOW_LO_UNIT, SHADOW_POINT_CASTERS, SHADOW_CASTER_TABLE } from './shadowPass.js';
@@ -1332,7 +1333,7 @@ export class LabGrassRenderer {
     const mips = buildTuftMips(tuft ? buildTuftSheet({ w: tuft.w, h: tuft.h }) : undefined);
     this.pxVariants = mips[0].variants;
     this.pxSheet = this._sheet(mips);
-    this.meadowSheet = this._sheet(art.mips());
+    this.meadowSheet = this._sheet(art.mips(), true);
     this.count = 0;
     this._vp = new Float32Array(16);
     this._planes = new Float32Array(24);
@@ -1348,13 +1349,18 @@ export class LabGrassRenderer {
     this[classic ? 'artGroundClassic' : 'artGround'] = new Float32Array(meadowArtGround(tones[1], this.art.green));
   }
 
-  // Every mip level is uploaded by hand: generateMipmap would average the sprite and fail the alpha test.
-  _sheet(mips) {
+  // Every mip level is uploaded by hand: generateMipmap would average the sprite and fail the alpha test. The meadow's
+  // atlas (`world`) takes the world texture filter. The pixel sheet stays nearest: its texels are data (a tone index, a
+  // height along the blade, a blade ordinal), and a blend of two is a tone or blade that does not exist.
+  _sheet(mips, world = false) {
     const gl = this.gl, tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     for (let i = 0; i < mips.length; i++) gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, mips[i].width, mips[i].height, 0, gl.RGBA, gl.UNSIGNED_BYTE, mips[i].data);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    if (world) filterWorldTexture(gl, tex, { mips: true });
+    else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -1504,6 +1510,7 @@ export class LabGrassRenderer {
     // would be a feedback loop.
     if (pixel) {
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, meadow ? this.meadowSheet : this.pxSheet);
+      if (meadow) freshWorldTexture(gl, this.meadowSheet);
       gl.uniform1i(u.uPxSheet, 4);
       gl.activeTexture(gl.TEXTURE0);
     } else gl.uniform1i(u.uPxSheet, 4);

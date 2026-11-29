@@ -1,0 +1,42 @@
+---
+slug: sifrit-arena-rift-and-court
+title: "Sifrit's Arena: The Crack, the Court, and Her Script"
+domain: enemies
+kind: subcard
+parent: sifrit-forbidden-one-overview
+files:
+  - src/systems/sifrit/sifritArenaLaw.js
+  - src/systems/sifrit/sifritArenaHost.js
+  - src/systems/sifrit/sifritScript.js
+  - src/systems/sifrit/sifritDirector.js
+  - src/systems/sifrit/sifritFx.js
+  - src/world/sifritArena/sifritArenaLocation.js
+  - src/world/sifritArena/sifritArenaModel.js
+  - src/render/sifritCrackPass.js
+  - src/scenes/sifritCourtView.js
+  - src/audio/sifritAudio.js
+  - src/systems/eliteDungeons/edFight.js
+  - src/scenes/worldModes.js
+routes: []
+tables: []
+related:
+  - elite-dungeon-summon-and-cleanse
+invariants:
+  - "When an elite hall's defenders are down, `edFight` calls `deps.portal` instead of standing her, and `sifritArenaHost.open` opens a crack (`sifritCrackOpen`, drawn by `sifritCrackPass.js`) `PORTAL_AHEAD_M = 5` m ahead; walking into it once about 90% open sets `pendingSifritArena`, the next frame exits the hall and `enterSifritArena` builds the court (`SIFRIT_ARENA_LOCATION_ID = 0x7ffff600`, a flat disc of `ARENA_R = 25` m)."
+  - "`prepareSifritCourtView` renders the real court (mesh, torches, her sprite) into an offscreen target through `renderer.portalViewFrame` before the world pass; the crack samples it."
+  - "The court's location copies the hall's `eliteDungeon` record, so the summon, kill tally and cleanse claim treat it as that hall, and `edFoeStood` adds no elite scaling there."
+  - "Her blows are `sifritScript.js` mechanics played by `sifritDirector.js` in the court (`'court'`) and round where she stood in the open world (`'open'`); she does not melee, holds her ground (`sifritStill`), and `SIFRIT_HIT_CAP = 0.02` caps any hit on her. Her health is `sifritHpFor(players)`."
+traps:
+  - "Each client plays its own copy of the script from when it first sees her and judges only its own player, so peers' timelines can drift."
+  - "The relay room is `dungeon:m<mapId>` from `sifritArenaMapId(px, py)`; leaving or winning lands players at the hall's door outside."
+dfu: []
+tags:
+  - sifrit
+  - elite-dungeons
+  - made-level
+  - portal
+---
+
+# Sifrit's Arena: The Crack, the Court, and Her Script
+
+Her fight no longer happens in the dungeon's rooms. A crack in reality opens in the hall, and the court beyond it is a flat round floor sized for her mechanics.

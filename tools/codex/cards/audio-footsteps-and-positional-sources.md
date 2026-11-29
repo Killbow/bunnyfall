@@ -14,6 +14,10 @@ files:
   - src/ui/loadClassicWindow.js
   - src/audio/immersiveFootsteps.js
   - src/net/remotePlayers.js
+  - src/ui/inventoryDoor.js
+  - src/travel/transport.js
+  - src/items/inventorySession.js
+  - src/ui/nativeInventory.js
 routes: []
 tables: []
 replacesBible:
@@ -32,6 +36,7 @@ traps:
   - "Rebasing the anchor in early returns suppresses the step DFU plays on dismount, on landing out of levitation, and on falling into water."
   - "Exterior torches are silent. Only dungeon TORCH_ARCHIVE 210 records {0,1,6,16,17,18,19,20} loop Burning (420)."
   - "Peers send the `FOOTSTEP_KIND` value as the pose field `fk` (`src/net/wire.js`, `0` to `5`) and look the clip pair up in `FOOTSTEP_CLIP_SETS` on their own side (`src/net/remotePlayers.js`), so those values and that table order are wire data."
+  - "The enhanced inventory close in `src/ui/inventoryDoor.js` calls `immersiveFootsteps.onInventoryClose` itself, because this skin never runs `_closeSilently`. It stays out of `closeSession` because `src/travel/transport.js` imports `src/items/inventorySession.js`, which would make a cycle."
 dfu:
   - Assets/Scripts/Game/PlayerFootsteps.cs
   - Assets/Scripts/Game/AmbientEffectsPlayer.cs

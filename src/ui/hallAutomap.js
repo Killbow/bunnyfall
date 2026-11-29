@@ -1,26 +1,17 @@
 // @ts-check
-// BUNNY-GUILDS (2026-10-30, the owner: "the new guilds arent blue on the map"): A HALL DRAWN AS A GUILD HALL ON THE
-// TOWN'S MAP. Bunnyfall's halls are converted houses (systems/guild/bunnyGuilds.js), and the town map colours a building
-// by its block's automap bytes (BuildingType + 1, ui/town/townQuarters.js), which still say house. Here each hall's
-// pixels - the run of house bytes about the building's place in its block - are written as Daggerfall's Guild Hall
-// byte, on a copy of the block's bytes, so both maps colour it as every guild's hall is coloured.
-
 import { isBunnyHall } from '../guilds/bunnyGuilds.js';
 import { RMB_DIMENSION } from '../formats/blocksFile.js';
 import { HOUSE_SET } from './townQuarters.js';
 
 const PX = 64;
-/** DFLocation.BuildingTypes.GuildHall (11), as its automap byte. */
 export const GUILD_HALL_BYTE = 12;
-/** How far from the building's place its pixels are looked for, and the most a hall's run may hold. */
 const SEEK = 5, MOST = 900;
 const HOUSE = new Set(HOUSE_SET);
 
 /**
- * The town's block rows with each hall's pixels written as a guild hall's. `blocks` as the town map takes them
- * ([{ x, y, autoMap }]), `buildings` the town's building summaries (world/buildingSummaries.js). Answers `blocks` itself
- * when no hall stands.
- * @param {any[]} blocks @param {any[]} buildings @param {number} [scale] the scene's metres per Daggerfall unit
+ * @param {any[]} blocks
+ * @param {any[]} buildings
+ * @param {number} [scale]
  */
 export function withHallBytes(blocks, buildings, scale = 0.025) {
   const halls = (buildings ?? []).filter((b) => isBunnyHall(b) && Array.isArray(b.position));
@@ -33,8 +24,6 @@ export function withHallBytes(blocks, buildings, scale = 0.025) {
     let data = copies.get(bl);
     if (!data) { data = Uint8Array.from(bl.autoMap); copies.set(bl, data); }
     const cx = Math.trunc((h.position[0] / div) * PX), cy = PX - 1 - Math.trunc((h.position[2] / div) * PX);
-    // the house about the building's place: of the house pixels near it, the run that covers most of that neighbourhood
-    // (the nearest pixel alone could be a corner of the next house's)
     let start = -1, most = 0;
     const seen = new Set();
     for (let dy = -SEEK; dy <= SEEK; dy++) {

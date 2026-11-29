@@ -264,7 +264,7 @@ export function createCharacterRespecWindow(deps) {
   let swapSelectedSkill = /** @type {number|null} */ (null);
   let showAllOtherSkills = false;
 
-  try { document.exitPointerLock?.(); } catch { /* ignore */ }
+  try { document.exitPointerLock?.(); } catch { }
   const host = el('div');
   host.style.cssText = 'position:fixed;inset:0;z-index:39;background:transparent;display:flex;align-items:center;justify-content:center;padding:12px;';
   document.body.append(host);

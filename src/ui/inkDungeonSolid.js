@@ -1,122 +1,51 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// EM3-3D — THE DUNGEON IN THE ROUND: the automap sheet's plan, lifted
-// back into three dimensions and drawn by the same hand.
-//
-// Mac (2026-09-27): "the enhanced dungeon map doesnt work in 2d ... making
-// the map like the og one in 3d again but only handrawn", with a pencil
-// sketch of an isometric dungeon for the look: floors as slabs with a
-// ragged, hatched underside, thick walls cut at a height, flagstones,
-// stairs as steps; and "you need to zoom in rotate it and all that what
-// the classic one does".
-//
-// WHAT IT DRAWS FROM. Nothing new is read from the level. The storeys,
-// the sheets, the stairs and the reveal are `systems/automap/automapFloors.js`'s
-// (the level field the 2D plan is cut from, cell for cell), so the two
-// renderings of one dungeon can never disagree about what has been seen:
-//
-//   A FLOOR CELL is a field cell with a REVEALED surface on this sheet's
-//   storeys, standing at that surface's own height - so a flight of steps
-//   is a run of cells climbing, and needs no stair model of its own.
-//
-//   A WALL CELL is an empty cell touching revealed floor (eight ways),
-//   cut WALL_RISE above the highest floor it touches. It is a whole plan
-//   cell thick, which on Daggerfall's one-metre grid is the sketch's own
-//   proportion to a corridor.
-//
-//   AN OPENING is an edge onto the sheet's floor not yet seen, or onto a
-//   stair's far side on another sheet (`pass`): no wall, a broken rim.
-//
-// THE CAMERA IS THE WINDOW'S VIEW, TURNED. The held window pans and zooms
-// a flat space ({ox, oy, scale}, clamped by the sheet's size) and knows
-// nothing of yaw or tilt. So the sheet's space in solid mode is the plan
-// turned by `yaw` about its middle and foreshortened by `pitch`: an
-// orthographic projection whose ground plane at the live sheet's height
-// is exactly the window's flat space. At pitch 90 and yaw 0 it IS the 2D
-// plan's space, unit for unit. Panning and zoom-to-cursor therefore stay
-// the window's own code; only a turn or a tilt has to move the view, and
-// the sheet hands that back through `reframe`.
-//
-// THE PAPER SHOWS THROUGH. The ink is laid on a transparent layer over
-// the parchment, and a surface that must HIDE what is behind it is first
-// cut out of the layer (destination-out) and then washed at a
-// watercolour's strength. The paper's cracks and stains stay visible in
-// every floor and every wall, and a wall still hides the room behind it.
-//
-// Pure except for the painters, which take a context and are guarded on a
-// real 2D one, as every painter in this lane is.
-// ═══════════════════════════════════════════════════════════════════
-
 import { INK_RGB, PARCHMENT_RGB, rgba, PEN, HALO_PEN, NAME_FACE } from './inkMap.js';
 import { STAIR_RISE, STOREY_NEAR } from '../maps/automapFloors.js';
 
-/** The solid's proportions, in metres (plan units). */
 export const SOLID = Object.freeze({
-  wallRise: 1.9,     // a wall is cut this far above the floor it stands on
-  slab: 0.7,         // the slab under a floor, before its ragged underside
-  rag: 0.9,          // ...and how much deeper the underside wanders
-  flat: 0.2,         // two surfaces nearer than this are one height (a floor's own unevenness is not a step)
-  hole: 6,           // a gap in the floor this small (cells), closed all round by floor, is the raster's, not a pillar
-  sight: 20,         // EM3-3D fix: how far (metres) a spot the player stood on sees across the floor, never through rock
-  rays: 144,         // ...along this many sight lines
-  trailRise: 1.5,    // ...and a trail point marks the floor within this height of its feet
-  cutRise: 0.75,     // EM3-3D fix: a wall standing between the eye and the floor behind it is cut down to this - low
-                     // enough to see the room over, high enough that a doorway still reads as a gap in a wall
-  wallThick: 0.35,   // EM3-3D fix (Mac: "the walls dont need to be that thick"): a wall is drawn this thick, against its floor
-  cutFacing: 0.15,   // ...when that floor lies this far (0..1, of a step straight away from the eye) behind it
+  wallRise: 1.9,
+  slab: 0.7,
+  rag: 0.9,
+  flat: 0.2,
+  hole: 6,
+  sight: 20,
+  rays: 144,
+  trailRise: 1.5,
+  cutRise: 0.75,
+  wallThick: 0.35,
+  cutFacing: 0.15,
 });
 
-/** EM3-3D fix: the rise of one drawn tread, in metres (a Daggerfall step is about this). */
 export const STEP_RISE = 0.25;
 
-/** The orbit: where it rests and how far it may go. The rest is a three-quarter view, as the sketch is drawn. */
 export const ORBIT = Object.freeze({
   yawRest: -0.62,
-  pitchRest: 1.12,   // EM3-3D classic: steep enough to look down into a room over the wall in front of it
-  // Mac: "rotate it up and down as far as classic" - and then "sometimes iam able to rotate under the map that
-  // shouldnt happen": at level (0) the eye is ON the floor's plane - the floors, one-sided, vanish edge-on and what
-  // shows is the level's underside. The lowest tilt now always looks down on the floor, a little over 11 degrees.
+  pitchRest: 1.12,
   pitchMin: 0.2,
   pitchMax: Math.PI / 2,
-  yawStep: Math.PI / 4,     // Q / E, and the turn buttons' press
-  pitchStep: 0.16,          // R / F
-  dragYaw: 0.008,           // radians per pixel of a right-drag
+  yawStep: Math.PI / 4,
+  pitchStep: 0.16,
+  dragYaw: 0.008,
   dragPitch: 0.006,
-  ease: 10,                 // per second, toward the goal
+  ease: 10,
 });
 
-/** How strongly the storeys under the live one are drawn: one down, two down. Storeys above are cut away. */
 export const GHOST = Object.freeze([1, 0.42, 0.22]);
 
 const K_NONE = 0, K_FLOOR = 1, K_WALL = 2;
-const DIRS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);   // N E S W on the plan (plan y runs SOUTH)
-
-// ── THE MODEL ────────────────────────────────────────────────────────
+const DIRS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 
 /**
- * One sheet of the level, as solid cells on the PLAN grid (columns east, rows south - the level field's rows
- * reversed, the way automapSheet's occToPlan reverses the walked wash).
- *
  * @param {{w:number, h:number, cell:number, x0:number, z0:number, start:Int32Array, y:Float32Array, storey:Int16Array, row:Int32Array}|null} field
- * @param {number[]} storeys - the sheet's storeys
- * @param {{revealed?: Uint8Array|null, walked?: Uint8Array|null, pass?: Set<number>|null,
- *          planX0?: number, planY0?: number, rise?: number, storeyY?: ArrayLike<number>|null,
- *          trail?: Array<number[]>|null, cutYaw?: number, classified?: object|null}} [opts]
- *   `storeyY` is each storey's height (deriveFloors' `y`), what the floor is seeded at; `trail` is the world points
- *   the player has stood at (systems/automap/automap.js automapTrailPoints) - with it, only floor near them is drawn.
- *   `revealed` / `walked` are per-row masks; `pass` is field cell indices; `planX0`/`planY0` put the grid's NW
- *   corner into the sheet's plan units (the level's west edge and north edge are 0).
+ * @param {number[]} storeys
+ * @param {{revealed?: Uint8Array|null, walked?: Uint8Array|null, pass?: Set<number>|null, planX0?: number, planY0?: number, rise?: number, storeyY?: ArrayLike<number>|null, trail?: Array<number[]>|null, cutYaw?: number, classified?: object|null}} [opts]
  */
 export function buildSolid(field, storeys, opts = {}) {
   if (!field) return null;
-  // EM3-3D fix (Mac: "when the walls disappear everytime it happens it lags"): the expensive half - which surface is
-  // floor, what the player has seen, where the walls stand - does not depend on the turn, so a caller that keeps
-  // `model.classified` hands it back as `opts.classified` and only the cutaway and the shapes are made again.
   const cls = opts.classified ?? classifySolid(field, storeys, opts);
   return shapeSolid(field, cls, opts);
 }
 
-/** The turn-free half of buildSolid: floor, sight, walls. */
 export function classifySolid(field, storeys, opts = {}) {
   const { w, h, cell, start, y, storey, row } = field;
   const rise = opts.rise ?? SOLID.wallRise;
@@ -127,12 +56,7 @@ export function classifySolid(field, storeys, opts = {}) {
   const at = (c, r) => (c < 0 || r < 0 || c >= w || r >= h) ? -1 : r * w + c;
   let yMin = Infinity, yMax = -Infinity;
 
-  // WHICH SURFACE IS THE FLOOR. A cell holds every upward face over it - the floor, and above it the top of a
-  // wall, a beam, a pillar's cap, a crate. Taking the highest (the first cut did) stood every one of those up as a
-  // tower. The floor is what a player can WALK to: seeded where a surface lies at its own storey's height, and
-  // grown cell to cell only across a rise the motor can climb (STAIR_RISE) - so a flight of steps is followed up,
-  // and a wall's top, a beam and a crate's lid, which nothing walks onto, are left out.
-  const cand = new Array(N);    // plan cell -> [{y, row}]
+  const cand = new Array(N);
   const storeyY = opts.storeyY ?? null;
   const seedQ = [];
   const H = new Float32Array(N).fill(NaN), rowAt = new Int32Array(N).fill(-1);
@@ -144,7 +68,6 @@ export function classifySolid(field, storeys, opts = {}) {
         if (!want.has(storey[e])) continue;
         (cand[i] ??= []).push({ y: y[e], row: row[e] });
         const atStorey = storeyY ? Math.abs(y[e] - storeyY[storey[e]]) <= STOREY_NEAR : true;
-        // a seed is the LOWEST surface at storey height in its cell (the floor under a table, not the table)
         if (atStorey && !(H[i] <= y[e])) { H[i] = y[e]; rowAt[i] = row[e]; }
       }
       if (Number.isFinite(H[i])) seedQ.push(i);
@@ -164,10 +87,6 @@ export function classifySolid(field, storeys, opts = {}) {
     }
   }
 
-  // THE RASTER'S GAPS. A cell is floor when its CENTRE lies in a floor triangle (automapFloors eachCellOf), and a
-  // real room is laid in slivers and fans and seams, so it comes out pocked with one- and two-cell holes - and every
-  // hole was rock touching floor, so it was walled all round: the forest of towers in a round room (Mac's shot,
-  // 2026-09-27). A small gap closed all round by floor is floor, at its neighbours' height.
   {
     const mark = new Uint8Array(N);
     for (let i0 = 0; i0 < N; i0++) {
@@ -189,12 +108,6 @@ export function classifySolid(field, storeys, opts = {}) {
     }
   }
 
-  // WHAT THE PLAYER HAS SEEN. EM3-3D fix (Mac: "it stopped rendering walls here"): the first cut drew floor within a
-  // WALK of the trail, so a hall wider than twice that walk was cut off mid-floor, its far walls never drawn. Now each
-  // spot stood on looks out along SOLID.rays sight lines across the floor, SOLID.sight metres, stopping at the first
-  // cell that is not floor (a wall, a pillar, the drop to another storey) or a rise no stair makes. So a room is
-  // uncovered wall to wall from inside it, a doorway shows the slice of the next room it looks into, and nothing is
-  // ever seen through rock.
   let near = null;
   if (opts.trail) {
     near = new Uint8Array(N);
@@ -217,7 +130,6 @@ export function classifySolid(field, storeys, opts = {}) {
           const n = at(Math.floor(x), Math.floor(y));
           if (n === prev) continue;
           if (n < 0 || !Number.isFinite(H[n]) || Math.abs(H[n] - H[prev]) > STAIR_RISE) break;
-          // a step that crosses a corner must pass by floor on one side - never between two rock cells
           const pc = prev % w, pr = (prev - pc) / w, nc = n % w, nr = (n - nc) / w;
           if (pc !== nc && pr !== nr) {
             const s1 = at(nc, pr), s2 = at(pc, nr);
@@ -227,8 +139,6 @@ export function classifySolid(field, storeys, opts = {}) {
         }
       }
     }
-    // the sight lines fan out, so far off they pass either side of a cell: a floor cell three of whose four
-    // neighbours were seen was seen
     const fill = [];
     for (let i = 0; i < N; i++) {
       if (near[i] || !Number.isFinite(H[i])) continue;
@@ -250,7 +160,6 @@ export function classifySolid(field, storeys, opts = {}) {
     yMin = Math.min(yMin, H[i]); yMax = Math.max(yMax, H[i]);
   }
   for (const k of opts.pass ?? []) { const gx = k % w, gz = (k - gx) / w; pass[(h - 1 - gz) * w + gx] = 1; }
-  // the walls: rock that touches revealed floor, cut a rise above the highest floor it touches
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const i = r * w + c;
     if (kind[i] || unseen[i] || pass[i]) continue;
@@ -261,7 +170,6 @@ export function classifySolid(field, storeys, opts = {}) {
     }
     if (m > -Infinity) { kind[i] = K_WALL; base[i] = m; top[i] = m + rise; }
   }
-  // close the seams: rock held between two walls is wall (a pillar's heart, a partition one cell thin)
   for (let pass2 = 0; pass2 < 2; pass2++) for (let r = 1; r < h - 1; r++) for (let c = 1; c < w - 1; c++) {
     const i = r * w + c;
     if (kind[i] || unseen[i] || pass[i]) continue;
@@ -275,16 +183,12 @@ export function classifySolid(field, storeys, opts = {}) {
   return { kind, top, base, unseen, pass, walked, yMin, yMax };
 }
 
-/** The turned half of buildSolid: the cutaway for `opts.cutYaw`, then the slabs, the floor and what stands. */
 function shapeSolid(field, cls, opts = {}) {
   const { w, h, cell } = field;
   const N = w * h;
   const at = (c, r) => (c < 0 || r < 0 || c >= w || r >= h) ? -1 : r * w + c;
   const { unseen, pass, walked, yMin, yMax } = cls;
-  const base = cls.base, top = cls.top.slice();   // the cut lowers tops: never the kept ones
-  // THIN WALLS. A wall cell is drawn as a strip SOLID.wallThick deep against the floor it faces, not the whole metre
-  // of rock; rock that touches no floor at all (the seams between two walls) is not drawn, so the paper shows
-  // between two rooms' walls as it would between two walls on a plan.
+  const base = cls.base, top = cls.top.slice();
   const kind = cls.kind.slice();
   const isF = (c, r) => { const n = at(c, r); return n >= 0 && cls.kind[n] === K_FLOOR; };
   const fx0 = new Float32Array(N), fy0 = new Float32Array(N), fx1 = new Float32Array(N).fill(cell), fy1 = new Float32Array(N).fill(cell);
@@ -294,14 +198,14 @@ function shapeSolid(field, cls, opts = {}) {
       const i = r * w + c;
       if (kind[i] !== K_WALL) continue;
       const W = isF(c - 1, r), E = isF(c + 1, r), Nn = isF(c, r - 1), S = isF(c, r + 1);
-      let sx = 0, sy = 0;   // which side the strip hugs on each axis: -1 west/north, +1 east/south, 0 the whole cell
+      let sx = 0, sy = 0;
       if (W || E || Nn || S) {
-        if ((W || E) && (Nn || S)) { sx = 0; sy = 0; }                      // floor round a corner of it: whole
+        if ((W || E) && (Nn || S)) { sx = 0; sy = 0; }
         else if (W !== E) sx = W ? -1 : 1;
         else if (Nn !== S) sy = Nn ? -1 : 1;
       } else {
         const diag = [[-1, -1], [1, -1], [1, 1], [-1, 1]].filter(([dc, dr]) => isF(c + dc, r + dr));
-        if (!diag.length) { kind[i] = K_NONE; continue; }                   // a seam: nothing to hug
+        if (!diag.length) { kind[i] = K_NONE; continue; }
         if (diag.every(([dc]) => dc === diag[0][0])) sx = diag[0][0];
         if (diag.every(([, dr]) => dr === diag[0][1])) sy = diag[0][1];
       }
@@ -309,11 +213,6 @@ function shapeSolid(field, cls, opts = {}) {
       if (sy < 0) fy1[i] = T; else if (sy > 0) fy0[i] = cell - T;
     }
   }
-  // THE CUTAWAY (Mac, with a shot of DFU's own 3D automap: "it doesnt show the wall that hides the floor ground,
-  // thats a good mechanic to make the 3d map more visible"). Seen from `cutYaw`, a wall with floor BEHIND it - on
-  // the far side from the eye - is cut down to a kerb, so the room it would hide lies open; a wall with its floor in
-  // front of it (the far wall of a room, facing the eye) stands whole and gives the room its shape. The camera's own
-  // law: plan direction (x, y) runs away from the eye by x*sin(yaw) + y*cos(yaw) (makeCamera's `depth`, negated).
   if (opts.cutYaw != null && Number.isFinite(opts.cutYaw)) {
     const sY = Math.sin(opts.cutYaw), cY = Math.cos(opts.cutYaw);
     const lowered = [];
@@ -336,7 +235,6 @@ function shapeSolid(field, cls, opts = {}) {
   const solid = (n) => n >= 0 && kind[n] !== K_NONE;
   const open = (n) => n >= 0 && (unseen[n] === 1 || pass[n] === 1);
 
-  // the cut under the floor: every edge from solid onto nothing, merged along straight runs of one height
   const slabs = [];
   for (let d = 0; d < 4; d++) {
     const [dc, dr] = DIRS[d];
@@ -352,7 +250,6 @@ function shapeSolid(field, cls, opts = {}) {
             const n = at(c + dc, r + dr);
             if (!solid(n)) {
               edge = true; op = open(n); lvl = kind[i] === K_FLOOR ? top[i] : base[i];
-              // a thin wall's edge is its strip's, set in from the cell's
               ins = d === 0 ? fy0[i] : d === 2 ? cell - fy1[i] : d === 1 ? cell - fx1[i] : fx0[i];
               a0 = alongC ? fx0[i] : fy0[i]; a1 = alongC ? fx1[i] : fy1[i];
             }
@@ -365,7 +262,7 @@ function shapeSolid(field, cls, opts = {}) {
     }
   }
   for (const s of slabs) {
-    const L = (s.len - 1) * cell + s.a1 - s.a0;   // from the first strip's start to the last one's end
+    const L = (s.len - 1) * cell + s.a1 - s.a0;
     const cx = px0 + s.c * cell, cy = py0 + s.r * cell;
     if (s.d === 0) Object.assign(s, { x0: cx + s.a0, y0: cy + s.ins, x1: cx + s.a0 + L, y1: cy + s.ins });
     if (s.d === 2) Object.assign(s, { x0: cx + s.a0, y0: cy + cell - s.ins, x1: cx + s.a0 + L, y1: cy + cell - s.ins });
@@ -374,7 +271,6 @@ function shapeSolid(field, cls, opts = {}) {
     s.nx = DIRS[s.d][0]; s.ny = DIRS[s.d][1];
   }
 
-  // THE RAMPS first: a floor cell a climbable rise over a floor neighbour slopes down to it (its steepest one)
   const stepOf = new Array(N).fill(null);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const i = r * w + c;
@@ -388,8 +284,6 @@ function shapeSolid(field, cls, opts = {}) {
     }
     stepOf[i] = step;
   }
-  // ...and a wall beside a ramp slopes with it, its top the ramp's own height above it, so a stairwell's walls run
-  // up with the stair instead of climbing it in blocks
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const i = r * w + c;
     if (kind[i] !== K_WALL) continue;
@@ -400,15 +294,13 @@ function shapeSolid(field, cls, opts = {}) {
     }
     const st = best >= 0 ? stepOf[best] : null;
     if (!st) continue;
-    // only a ramp running ALONG the wall (a wall across its foot or head is a plain wall)
     const bc = best % w, br = (best - bc) / w, side = bc !== c ? 'x' : 'y';
     if ((side === 'x' && st.d % 2 === 1) || (side === 'y' && st.d % 2 === 0)) continue;
-    const lift = top[i] - base[i];   // the wall's own height (whole, or the cutaway's kerb)
+    const lift = top[i] - base[i];
     top[i] = top[best] + lift;
     stepOf[i] = st;
   }
 
-  // flat floor (nothing lower beside it) is laid in one pass; everything else stands and is sorted
   const flat = [], cols = [];
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const i = r * w + c;
@@ -422,12 +314,10 @@ function shapeSolid(field, cls, opts = {}) {
     const x = px0 + c * cell, yy = py0 + r * cell;
     if (kind[i] === K_FLOOR && !faces.length) { flat.push({ x, y: yy, top: top[i], walked: walked[i], seed: (c * 73856093) ^ (r * 19349663) }); continue; }
     const same = (d) => { const n = at(c + DIRS[d][0], r + DIRS[d][1]); return n >= 0 && kind[n] === kind[i] && Math.abs(top[n] - top[i]) < SOLID.flat; };
-    // EM3-3D fix: a flight's cell (and a wall beside one) is drawn as a RAMP (stepOf, above)
     const step = stepOf[i];
     cols.push({ x, y: yy, k: kind[i], top: top[i], faces, step,
       fp: kind[i] === K_WALL ? [x + fx0[i], yy + fy0[i], x + fx1[i], yy + fy1[i]] : null, rim: [0, 1, 2, 3].map((d) => !same(d)), walked: walked[i], seed: (c * 83492791) ^ (r * 2654435761) });
   }
-  // a face's upright edge is inked only where the face turns or stops
   const colAt = new Map(cols.map((q) => [`${q.x},${q.y}`, q]));
   for (const q of cols) {
     q.ends = q.faces.map((f) => {
@@ -439,13 +329,11 @@ function shapeSolid(field, cls, opts = {}) {
       });
     });
   }
-  // the drawn floor on the FIELD's own grid (rows with +Z), so the sheet can ask whether a stair's cells were walked
   const shown = new Uint8Array(N);
   for (let i = 0; i < N; i++) if (kind[i] === K_FLOOR) { const c = i % w, r = (i - c) / w; shown[(h - 1 - r) * w + c] = 1; }
   return { cell, slabs, flat, cols, yMin, yMax, count: flat.length + cols.length, shown, classified: cls };
 }
 
-/** The per-row mask of the rows whose keys are in `keys` - what buildSolid takes for `revealed` and `walked`. */
 export function rowMaskOf(keyIndex, count, keys) {
   const m = new Uint8Array(count);
   if (!keys) return m;
@@ -453,13 +341,11 @@ export function rowMaskOf(keyIndex, count, keys) {
   return m;
 }
 
-// ── THE CAMERA ───────────────────────────────────────────────────────
-
 /**
- * The turned space for a plan `planW` x `planH`: where its corners land, and so the size the window clamps in.
- * The ground plane is the live sheet's height; the margins make room above it for the walls and below it for the
- * slabs, so the clamp never cuts a wall's top off the paper edge.
- * @param {number} planW @param {number} planH @param {number} yaw @param {number} pitch
+ * @param {number} planW
+ * @param {number} planH
+ * @param {number} yaw
+ * @param {number} pitch
  */
 export function orbitFrame(planW, planH, yaw, pitch) {
   const cY = Math.cos(yaw), sY = Math.sin(yaw), cP = Math.cos(pitch), sP = Math.sin(pitch);
@@ -474,23 +360,16 @@ export function orbitFrame(planW, planH, yaw, pitch) {
   return { yaw, pitch, cY, sY, cP, sP, mx, my, umin, vmin, width: Math.max(1, umax - umin), height: Math.max(1, vmax - vmin) };
 }
 
-/** The sheet-space point (U, V) of plan point (px, py) at height `y` over the ground `y0`. */
 export function toSheet(fr, px, py, y, y0) {
   const a = px - fr.mx, b = py - fr.my;
   const u = a * fr.cY - b * fr.sY, r = a * fr.sY + b * fr.cY;
   return [u - fr.umin, r * fr.sP - (y - y0) * fr.cP - fr.vmin];
 }
-/** ...and back, onto the ground plane. */
 export function fromSheet(fr, U, V) {
-  const u = U + fr.umin, r = (V + fr.vmin) / (fr.sP >= 0 ? Math.max(0.2, fr.sP) : Math.min(-0.2, fr.sP));   // from under, too
+  const u = U + fr.umin, r = (V + fr.vmin) / (fr.sP >= 0 ? Math.max(0.2, fr.sP) : Math.min(-0.2, fr.sP));
   return [u * fr.cY + r * fr.sY + fr.mx, -u * fr.sY + r * fr.cY + fr.my];
 }
 
-/**
- * A camera for one paint: frame, the window's view, the ground height. `P` answers paper pixels; `depth` grows
- * toward the eye; `facing` says how much a plan-direction normal faces the eye, and `lit` how much light it takes
- * (the light comes from the page's upper left whatever way the sheet is turned, as a draughtsman shades).
- */
 export function makeCamera(fr, view, y0) {
   const { cY, sY, cP, sP, mx, my, umin, vmin } = fr;
   const s = view.scale, ox = view.ox, oy = view.oy;
@@ -506,7 +385,6 @@ export function makeCamera(fr, view, y0) {
   return { fr, view, y0, scale: s, P, depth, face };
 }
 
-/** Ease an orbit {yaw, pitch, goalYaw, goalPitch} toward its goal over `dt` seconds, the short way round. */
 export function easeOrbit(o, dt) {
   const k = Math.min(1, (dt || 0) * ORBIT.ease);
   let dy = o.goalYaw - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -516,16 +394,11 @@ export function easeOrbit(o, dt) {
   return o;
 }
 
-/** A heading on the plan (a caret's yaw: 0 is north, up the plan) as the same heading on the paper of a turned
- *  sheet - `project(px, py)` answers paper pixels for a plan point at the mark's own height. */
 export function headingOnPaper(project, px, py, yaw) {
   const [x, y] = project(px, py), [ax, ay] = project(px + Math.sin(yaw), py - Math.cos(yaw));
   return Math.atan2(ax - x, -(ay - y));
 }
 
-// ── THE HAND ─────────────────────────────────────────────────────────
-
-/** A wobble that belongs to the WORLD point, so a line keeps its shape as the sheet turns. */
 function wob(amp, x, y, z, s) {
   return [
     amp * (Math.sin(x * 3.1 + z * 1.7 + y * 2.3 + s) * 0.55 + Math.sin(x * 7.3 - z * 5.9 + y * 4.1 + s * 1.9) * 0.3 + Math.sin(x * 17.7 + z * 13.1 - y * 9.7 + s * 3.3) * 0.15),
@@ -535,8 +408,6 @@ function wob(amp, x, y, z, s) {
 const rag = (x, z) => SOLID.slab + SOLID.rag * (0.35 * (0.5 + 0.5 * Math.sin(x * 0.9 + z * 0.63)) + 0.35 * (0.5 + 0.5 * Math.sin(x * 2.4 - z * 1.8 + 1.3)) + 0.3 * (0.5 + 0.5 * Math.sin(x * 5.1 + z * 3.9)));
 function rnd(seed) { let s = (seed | 0) || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 10000) / 10000; }; }
 
-/** The pens for one storey, at `k` of full strength. Ink is rgba over the parchment; a wash is ink at a
- *  watercolour's strength. */
 function pens(k) {
   return {
     line: rgba(INK_RGB, 0.92 * k), mid: rgba(INK_RGB, 0.6 * k), soft: rgba(INK_RGB, 0.38 * k),
@@ -546,11 +417,7 @@ function pens(k) {
   };
 }
 
-// ── THE PAINTERS ─────────────────────────────────────────────────────
-
 /**
- * Ink the sheets, lowest first: `layers` is [{model, y0, strength}] where `y0` is that model's own ground height
- * (the ghosts under the live sheet are drawn at their real depth, so they sit under it in the round).
  * @param {*} ctx
  * @param {Array<{model: ReturnType<typeof buildSolid>, strength: number}> & {cell?: number}} layers
  * @param {ReturnType<typeof makeCamera>} cam
@@ -564,7 +431,7 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (opts.draft) { paintSolidDraft(ctx, layers, cam, opts); return; }
   const s = cam.scale;
-  const detail = s >= 6;                           // hatching and a trembling pen only once a cell is big enough to hold them
+  const detail = s >= 6;
   const stones = s >= 8;
   const amp = detail ? Math.max(0.3, Math.min(0.8, s * 0.06)) : 0;
   const lw = Math.max(0.7, Math.min(1.6, s * 0.11));
@@ -580,14 +447,11 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
       if (i === 0 && move) ctx.moveTo(X + ox, Y + oy); else ctx.lineTo(X + ox, Y + oy);
     }
   };
-  // EM3-3D fix: closed by a line back to the start, NOT closePath - in Chrome a closePath on a path of thousands of
-  // sub-paths costs time in the path's whole length, so the floor's one batched path was quadratic (seconds a frame)
   const poly = (pts) => {
     let X0 = 0, Y0 = 0;
     pts.forEach(([x, z, y], i) => { const [X, Y] = P(x, z, y); if (i) ctx.lineTo(X, Y); else { ctx.moveTo(X, Y); X0 = X; Y0 = Y; } });
     ctx.lineTo(X0, Y0);
   };
-  /** hide what is behind, then wash */
   const cover = (pts, wash) => {
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = '#000'; ctx.beginPath(); poly(pts); ctx.fill();
@@ -595,9 +459,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
     if (wash) { ctx.fillStyle = wash; ctx.fill(); }
   };
 
-  /** EM3-3D fix (Mac: "the stairs can just be ramps like in the classic mode"): a flight's cell is a RAMP - one
-   *  sloped face from its low edge (the neighbour it climbs from) up to its own height, so a run of such cells is
-   *  one smooth slope, as DFU's 3D automap draws Daggerfall's stairs. */
   const rampH = (c, px, pz) => {
     const cs = layers.cell ?? 1, { d, drop } = c.step;
     const a = d === 0 ? (pz - c.y) / cs : d === 2 ? (c.y + cs - pz) / cs : d === 1 ? (c.x + cs - px) / cs : (px - c.x) / cs;
@@ -610,20 +471,17 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
     cover(corners, c.k === K_FLOOR && c.walked ? T.washWalked : T.washTop);
     const { d } = c.step;
     if (c.k !== K_FLOOR) {
-      // a wall's sloped top: its rims, as a flat wall's are inked
       ctx.strokeStyle = T.line; ctx.lineWidth = lw * 1.1; ctx.beginPath();
       for (let e = 0; e < 4; e++) { if (!c.rim[e]) continue; const [A, B] = [corners[e], corners[(e + 1) % 4]]; seg(A[0], A[2], A[1], B[0], B[2], B[1], 16); }
       ctx.stroke();
       return;
     }
-    // the fall line, lightly, so the face reads as a slope and not as a floor seen askew
     ctx.strokeStyle = T.joints; ctx.lineWidth = lw * 0.5; ctx.beginPath();
     for (const b of [0.25, 0.5, 0.75]) {
       const [p0x, p0z] = d % 2 ? [x, z + b * cs] : [x + b * cs, z], [p1x, p1z] = d % 2 ? [x + cs, z + b * cs] : [x + b * cs, z + cs];
       seg(p0x, rampH(c, p0x, p0z), p0z, p1x, rampH(c, p1x, p1z), p1z, 14);
     }
     ctx.stroke();
-    // its edges, where the ramp stops (its sides onto something lower, and its top onto a drop)
     ctx.strokeStyle = T.line; ctx.lineWidth = lw * 0.8; ctx.beginPath();
     for (let e = 0; e < 4; e++) {
       if (e === d || !c.rim[e]) continue;
@@ -639,7 +497,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
     const cell = model.cell;
     layers.cell = cell;
 
-    // 1. THE CUT under each floor: the slab's side, ragged and hatched, far to near
     const slabs = model.slabs
       .map((q) => ({ q, d: cam.depth((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, q.y - 0.5) }))
       .sort((a, b) => a.d - b.d);
@@ -684,7 +541,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
       ctx.stroke();
     }
 
-    // 2. THE FLOOR that nothing stands above: cut out and washed in one pass, then its flagstones
     const shown = [];
     for (const f of model.flat) {
       const [X, Y] = P(f.x + cell / 2, f.y + cell / 2, f.top);
@@ -710,7 +566,7 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
         const pts = [[x0 + cut, z0 + j()], [x1 - cut, z0 + j()], [x1 + j(), z0 + cut], [x1 + j(), z1 - cut], [x1 - cut, z1 + j()], [x0 + cut, z1 + j()], [x0 + j(), z1 - cut], [x0 + j(), z0 + cut]];
         let sx = 0, sy = 0;
         pts.forEach(([u, w2], i) => { const [X, Y] = P(u, w2, y); const [ox, oy] = amp ? wob(amp * 0.6, u, y, w2, 9) : [0, 0]; if (i) ctx.lineTo(X + ox, Y + oy); else { ctx.moveTo(X + ox, Y + oy); sx = X + ox; sy = Y + oy; } });
-        ctx.lineTo(sx, sy);   // not closePath: see poly
+        ctx.lineTo(sx, sy);
         if (rr() < 0.12) {
           const u0 = x0 + 0.15 + rr() * 0.3, w0 = z0 + 0.1 + rr() * 0.4;
           const [A, B] = P(u0, w0, y), [C, D] = P(u0 + 0.2, w0 + 0.08, y), [E, F] = P(u0 + 0.3, w0 + 0.25, y);
@@ -720,7 +576,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
       ctx.stroke();
     }
 
-    // 3. WHAT STANDS: walls, steps, anything raised - far to near, each cut out of what is behind it
     const cols = [];
     for (const c of model.cols) {
       const [X, Y] = P(c.x + cell / 2, c.y + cell / 2, c.top);
@@ -729,7 +584,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
     cols.sort((a, b) => a.d - b.d);
     for (const { c } of cols) {
       const t = c.top, cs = cell;
-      // a thin wall stands on its strip (`fp`), anything else on the whole cell
       const [x, z, x1, z1] = c.fp ?? [c.x, c.y, c.x + cs, c.y + cs];
       const edges = [[[x, z], [x1, z]], [[x1, z], [x1, z1]], [[x1, z1], [x, z1]], [[x, z1], [x, z]]];
       const faceLen = (d) => (d % 2 ? z1 - z : x1 - x);
@@ -739,7 +593,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
         if (L.facing <= 0.001) return;
         const [[ax, az], [bx, bz]] = edges[f.d];
         const bot = Number.isFinite(f.bottom) ? f.bottom : t - SOLID.wallRise;
-        // a ramp's side is cut under its slope
         const ta = c.step ? rampH(c, ax, az) : t, tb = c.step ? rampH(c, bx, bz) : t;
         if (c.step && Math.max(ta, tb) <= bot + 1e-3) return;
         const q = [[ax, az, bot], [bx, bz, bot], [bx, bz, Math.max(bot, tb)], [ax, az, Math.max(bot, ta)]];
@@ -781,12 +634,6 @@ export function paintSolidStatic(ctx, layers, cam, opts) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-/**
- * EM3-3D fix (Mac: "it loses alot of frames"): THE QUICK SKETCH, while the sheet is turning. The full drawing cuts
- * every face out of what is behind it, in depth order - tens of thousands of fills on a big dungeon, far too many to
- * redraw every frame of a turn. While it turns, each floor is a handful of batched strokes instead: the floor washed,
- * the walls' faces washed, the walls' tops and the floor's edges inked. The full drawing comes back when it stops.
- */
 function paintSolidDraft(ctx, layers, cam, opts) {
   const { paperW, paperH } = opts;
   const s = cam.scale, P = cam.P;
@@ -795,7 +642,7 @@ function paintSolidDraft(ctx, layers, cam, opts) {
   const on = (X, Y) => X > -m && Y > -m && X < paperW + m && Y < paperH + m;
   const quad = (x0, z0, x1, z1, y) => {
     const [a, b] = P(x0, z0, y), [c, d] = P(x1, z0, y), [e, f] = P(x1, z1, y), [g, h] = P(x0, z1, y);
-    ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.lineTo(g, h); ctx.lineTo(a, b);   // not closePath: see poly
+    ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.lineTo(g, h); ctx.lineTo(a, b);
   };
   for (const { model, strength } of layers) {
     if (!model) continue;
@@ -804,7 +651,6 @@ function paintSolidDraft(ctx, layers, cam, opts) {
     for (const f of model.flat) { const [X, Y] = P(f.x, f.y, f.top); if (on(X, Y)) quad(f.x, f.y, f.x + cell, f.y + cell, f.top); }
     for (const c of model.cols) if (c.k === K_FLOOR) { const [X, Y] = P(c.x, c.y, c.top); if (on(X, Y)) quad(c.x, c.y, c.x + cell, c.y + cell, c.top); }
     ctx.fill();
-    // the walls' faces that look at the eye, washed; their tops and the floor's cut edges inked
     ctx.fillStyle = T.washDark; ctx.beginPath();
     const rims = [];
     for (const c of model.cols) {
@@ -834,12 +680,6 @@ function paintSolidDraft(ctx, layers, cam, opts) {
   }
 }
 
-// ── WHAT STANDS OVER THE INK ─────────────────────────────────────────
-
-/**
- * The classic's beacon at the way in: a staff standing up out of the floor with a pennant, and the ring round its
- * foot (paper px). Drawn before the plan overlay so the plan's own ring and arrow sit on its foot.
- */
 export function paintBeacon(ctx, foot, head, pulse = 0) {
   if (!ctx?.beginPath || !foot || !head) return;
   ctx.save();
@@ -861,7 +701,6 @@ export function paintBeacon(ctx, foot, head, pulse = 0) {
   ctx.restore();
 }
 
-/** The orbit controls, inked on the sheet between the thumbs: turn, tilt, the flat plan, find me. */
 export const ORBIT_BUTTONS = Object.freeze([
   Object.freeze({ id: 'turnLeft', tip: 'Turn left (Q)' }),
   Object.freeze({ id: 'turnRight', tip: 'Turn right (E)' }),
@@ -872,9 +711,8 @@ export const ORBIT_BUTTONS = Object.freeze([
   Object.freeze({ id: 'flat', tip: 'Flat plan or 3D (P)' }),
   Object.freeze({ id: 'home', tip: 'Back to you (Home)' }),
 ]);
-export const BUTTON_R = 13;   // EM3-3D fix: a target a gauntleted hand can hit
+export const BUTTON_R = 13;
 
-/** Where the buttons sit: a row along the paper's foot, centred in the clear parchment between the hands. */
 export function orbitButtonsLayout(paperW, paperH, hands = null) {
   const r = BUTTON_R, gap = 2 * r + 7;
   let x0 = 0, x1 = paperW;
@@ -912,11 +750,10 @@ export function paintOrbitButtons(ctx, layout, { flat = false, hover = null } = 
       ctx.moveTo(x, y - g * 0.2 * s); ctx.lineTo(x, y - g * 0.95 * s);
       head(x, y - g * 0.95 * s, s < 0 ? Math.PI / 2 : -Math.PI / 2);
     } else if (b.id === 'floorUp' || b.id === 'floorDown') {
-      // three steps and the way they go
       const s = b.id === 'floorUp' ? -1 : 1, w = g * 0.5;
       ctx.moveTo(x - g, y + g * 0.7); ctx.lineTo(x - g + w, y + g * 0.7); ctx.lineTo(x - g + w, y + g * 0.2);
       ctx.lineTo(x - g + 2 * w, y + g * 0.2); ctx.lineTo(x - g + 2 * w, y - g * 0.3); ctx.lineTo(x - g + 3 * w, y - g * 0.3);
-      const tip = y + s * g * 0.75;   // up: the tip at the top
+      const tip = y + s * g * 0.75;
       ctx.moveTo(x + g * 0.65, y - s * g * 0.75); ctx.lineTo(x + g * 0.65, tip);
       head(x + g * 0.65, tip, s < 0 ? -Math.PI / 2 : Math.PI / 2);
     } else if (b.id === 'flat') {
@@ -937,8 +774,6 @@ export function paintOrbitButtons(ctx, layout, { flat = false, hover = null } = 
   ctx.restore();
 }
 
-/** The compass: a needle pointing the way north lies on the turned sheet, and its N. `north` is the paper
- *  direction of north (unit), `squash` how much of it the tilt leaves. */
 export function paintCompass(ctx, x, y, north, squash = 1, r = 13) {
   if (!ctx?.beginPath) return;
   const na = Math.atan2(north[1], north[0]);
@@ -948,7 +783,7 @@ export function paintCompass(ctx, x, y, north, squash = 1, r = 13) {
   ctx.fillStyle = rgba(PARCHMENT_RGB, 0.35); ctx.fill();
   ctx.strokeStyle = PEN.halo; ctx.lineWidth = 2 * HALO_PEN; ctx.stroke();
   ctx.strokeStyle = PEN.line; ctx.lineWidth = r > 18 ? 1.4 : 1; ctx.stroke();
-  if (r > 18) {   // a compass rose's inner ring and its four quarter ticks, where there is room for them
+  if (r > 18) {
     ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.strokeStyle = PEN.soft; ctx.lineWidth = 0.8; ctx.stroke();
     ctx.beginPath();
     for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.atan2(north[1], north[0]); ctx.moveTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }

@@ -1,5 +1,7 @@
 import { rand } from '../formats/dfRandom.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
+import { MAGEBREAKER_SENTINEL, sentinelChargeRecord } from './magebreakerSentinel.js';
+import { tacticsNow } from '../ai/tacticsClock.js';
 
 export const MOVE_ANIM_SPEED = 6;
 export const FLY_ANIM_SPEED = 10;
@@ -152,8 +154,9 @@ export class MobileUnit {
     return resolved;
   }
 
-  constructor(mobileType, basics, frameCount, rolls = Math.random, gender = 'male') {
+  constructor(mobileType, basics, frameCount, rolls = Math.random, gender = 'male', ai = null) {
     this.mobileType = mobileType;
+    this.sentinelMotor = mobileType === MAGEBREAKER_SENTINEL ? ai : null;
     this.basics = basics;
     this._sharedBasics = basics;
     this.gender = gender;
@@ -326,7 +329,8 @@ export class MobileUnit {
       if (this.state !== before) a = this._anims()[this.orientation];
     }
     const flip = this.mobileType === MOBILE_GIANT_SCORPION ? !a.flip : a.flip;
-    return { record: a.record, frame: this.frame, flip };
+    const charge = this.sentinelMotor ? sentinelChargeRecord(this.sentinelMotor._tac, tacticsNow()) : null;
+    return charge == null ? { record: a.record, frame: this.frame, flip } : { record: charge, frame: 0, flip };
   }
 
   _stepFrame(a) {

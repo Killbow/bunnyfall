@@ -1,12 +1,11 @@
 /**
- * An in-window picker with an explicit empty choice before a purchase. It is not a native <select>: the desktop app
- * clips a native popup to its window and a size>1 listbox inside a scrolling pane swallows the wheel, so a long list
- * could not be scrolled to its end. This list scrolls on its own, always, and drops nothing.
- * It keeps the select's small surface: `.value` ('' or the choice's index), `.onchange`, `.disabled`, `.focus()`.
- * @param {string} label @param {any[]} choices @param {(choice: any) => string} describe
+ * @param {string} label
+ * @param {any[]} choices
+ * @param {(choice: any) => string} describe
  */
 export function upgradeSelect(label, choices, describe) {
   ensureStyle();
+  // Not a native select: the desktop app clips its popup, and a listbox in a scrolling pane eats the wheel.
   const list = document.createElement('div');
   list.className = 'choice-list';
   list.setAttribute('role', 'listbox');
@@ -53,7 +52,6 @@ export function upgradeSelect(label, choices, describe) {
   return list;
 }
 
-/** The list's look: its own scroll, a clear selected row. Injected once, for every window that builds one. */
 const CHOICE_LIST_CSS = `
 .choice-list { display: block; box-sizing: border-box; width: 100%; max-width: 100%; margin-top: 4px; max-height: 220px;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--brass, #846b45); background: #171b20; }
