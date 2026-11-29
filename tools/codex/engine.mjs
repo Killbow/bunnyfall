@@ -19,6 +19,16 @@ const SKIP_DIRS = new Set(['node_modules', '.git', '.cache', '.wrangler', 'dist'
 const COMMENT_LINES_MAX = 8;
 const VERSION_LOG_LINE = /^\/\/\s*(?:world|acct)\d+:/;
 const CARD_KINDS = new Set(['overview', 'subcard', 'trap', 'decision']);
+const MAJOR_SCOPE_NAMES = new Set([
+  'bootWorld',
+  'createWorldModes',
+  'buildDungeonContext',
+  'bootExterior',
+  'createAccountService',
+  'createExteriorFoes',
+  'createCityGuards',
+  'createFoesWorld',
+]);
 export const MAX_CARD_WORDS = 250;
 export const DFU_REPO_URL = 'https://github.com/Interkarma/daggerfall-unity.git';
 
@@ -193,6 +203,143 @@ function resolveImportPath(fromFile, specifier, knownSet) {
   return base;
 }
 
+function isFunctionInit(node) {
+  return node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
+}
+
+function isFactoryCall(node) {
+  return node?.type === 'CallExpression'
+    && node.callee?.type === 'Identifier'
+    && /^(?:create|build|make)[A-Z]/.test(node.callee.name);
+}
+
+function pushSymbol(out, seen, entry) {
+  if (!entry.name) return;
+  const key = `${entry.scope ?? ''}\0${entry.name}\0${entry.startLine}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  out.push(entry.scope ? entry : { name: entry.name, kind: entry.kind, startLine: entry.startLine, endLine: entry.endLine });
+}
+
+function extractInnerSymbols(bodyStmts, scope, out, seen) {
+  if (!Array.isArray(bodyStmts)) return;
+  for (const s of bodyStmts) {
+    const sStart = s.loc?.start.line ?? 1;
+    const sEnd = s.loc?.end.line ?? sStart;
+    if (s.type === 'FunctionDeclaration' && s.id) {
+      pushSymbol(out, seen, { name: s.id.name, kind: 'function', startLine: sStart, endLine: sEnd, scope });
+    } else if (s.type === 'ClassDeclaration' && s.id) {
+      const clsName = s.id.name;
+      pushSymbol(out, seen, { name: clsName, kind: 'class', startLine: sStart, endLine: sEnd, scope });
+      for (const m of s.body?.body ?? []) {
+        if (m.type === 'MethodDefinition' && m.key) {
+          const mName = m.key.name ?? String(m.key.value ?? '');
+          const mStart = m.loc?.start.line ?? sStart;
+          const mEnd = m.loc?.end.line ?? mStart;
+          pushSymbol(out, seen, { name: mName, kind: 'method', startLine: mStart, endLine: mEnd, scope: `${scope}.${clsName}` });
+        }
+      }
+    } else if (s.type === 'VariableDeclaration') {
+      for (const v of s.declarations) {
+        const vStart = v.loc?.start.line ?? sStart;
+        const vEnd = v.loc?.end.line ?? vStart;
+        const vSpan = vEnd - vStart + 1;
+        if (v.id?.type === 'Identifier' && isFunctionInit(v.init)) {
+          pushSymbol(out, seen, { name: v.id.name, kind: 'function', startLine: vStart, endLine: vEnd, scope });
+        } else if (s.kind === 'const' && v.id?.type === 'Identifier') {
+          if (
+            /^[A-Z][A-Z0-9_]{2,}$/.test(v.id.name)
+            || isFactoryCall(v.init)
+            || v.init?.type === 'NewExpression'
+            || vSpan >= 4
+          ) {
+            pushSymbol(out, seen, { name: v.id.name, kind: 'const', startLine: vStart, endLine: vEnd, scope });
+          }
+        } else if (s.kind === 'const' && v.id?.type === 'ObjectPattern' && isFactoryCall(v.init)) {
+          for (const prop of v.id.properties) {
+            if (prop.type === 'Property' && prop.value?.type === 'Identifier') {
+              const pLine = prop.loc?.start.line ?? vStart;
+              pushSymbol(out, seen, { name: prop.value.name, kind: 'const', startLine: pLine, endLine: pLine, scope });
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+function extractSymbols(ast) {
+  const out = [];
+  if (!ast?.body) return out;
+  const seen = new Set();
+
+  for (const stmt of ast.body) {
+    const isExported = stmt.type === 'ExportNamedDeclaration' || stmt.type === 'ExportDefaultDeclaration';
+    const decl = isExported ? stmt.declaration : stmt;
+    if (!decl) continue;
+    const stmtStart = stmt.loc?.start.line ?? 1;
+    const stmtEnd = stmt.loc?.end.line ?? stmtStart;
+
+    if (decl.type === 'FunctionDeclaration') {
+      const fnName = decl.id?.name ?? (stmt.type === 'ExportDefaultDeclaration' ? 'default' : null);
+      if (fnName) {
+        pushSymbol(out, seen, { name: fnName, kind: 'function', startLine: stmtStart, endLine: stmtEnd });
+        const span = (decl.loc?.end.line ?? stmtEnd) - (decl.loc?.start.line ?? stmtStart) + 1;
+        if ((span >= 80 || MAJOR_SCOPE_NAMES.has(fnName)) && decl.body?.body) {
+          extractInnerSymbols(decl.body.body, fnName, out, seen);
+        }
+      }
+    } else if (decl.type === 'ClassDeclaration') {
+      const clsName = decl.id?.name ?? (stmt.type === 'ExportDefaultDeclaration' ? 'default' : null);
+      if (clsName) {
+        pushSymbol(out, seen, { name: clsName, kind: 'class', startLine: stmtStart, endLine: stmtEnd });
+        for (const m of decl.body?.body ?? []) {
+          if (m.type === 'MethodDefinition' && m.key) {
+            const mName = m.key.name ?? String(m.key.value ?? '');
+            const mStart = m.loc?.start.line ?? stmtStart;
+            const mEnd = m.loc?.end.line ?? mStart;
+            pushSymbol(out, seen, { name: mName, kind: 'method', startLine: mStart, endLine: mEnd, scope: clsName });
+            if ((mEnd - mStart + 1) >= 80 && m.value?.body?.body) {
+              extractInnerSymbols(m.value.body.body, `${clsName}.${mName}`, out, seen);
+            }
+          }
+        }
+      }
+    } else if (decl.type === 'VariableDeclaration') {
+      for (const v of decl.declarations) {
+        const vStart = v.loc?.start.line ?? stmtStart;
+        const vEnd = v.loc?.end.line ?? stmtEnd;
+        const vSpan = vEnd - vStart + 1;
+        if (v.id?.type === 'Identifier' && isFunctionInit(v.init)) {
+          pushSymbol(out, seen, { name: v.id.name, kind: 'function', startLine: vStart, endLine: vEnd });
+          if ((vSpan >= 80 || MAJOR_SCOPE_NAMES.has(v.id.name)) && v.init.body?.type === 'BlockStatement') {
+            extractInnerSymbols(v.init.body.body, v.id.name, out, seen);
+          }
+        } else if (isExported || decl.kind === 'const') {
+          if (v.id?.type === 'Identifier') {
+            const keepTopConst = isExported
+              || /^[A-Z][A-Z0-9_]{2,}$/.test(v.id.name)
+              || vSpan >= 3
+              || v.init?.type === 'ObjectExpression'
+              || v.init?.type === 'ArrayExpression'
+              || v.init?.type === 'NewExpression'
+              || isFactoryCall(v.init)
+              || (v.init?.type === 'CallExpression' && v.init.callee?.property?.name === 'freeze');
+            if (keepTopConst) {
+              pushSymbol(out, seen, { name: v.id.name, kind: 'const', startLine: vStart, endLine: vEnd });
+            }
+          } else if (isExported) {
+            for (const nm of collectPatternNames(v.id)) {
+              pushSymbol(out, seen, { name: nm, kind: 'const', startLine: vStart, endLine: vEnd });
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function analyzeFile(root, relFile, knownSet) {
   const src = readFileSync(resolve(root, relFile), 'utf8');
   const lines = src.split('\n');
@@ -306,6 +453,8 @@ function analyzeFile(root, relFile, knownSet) {
     });
   }
 
+  const symbols = ast ? extractSymbols(ast) : [];
+
   return {
     file: relFile,
     ast,
@@ -314,6 +463,7 @@ function analyzeFile(root, relFile, knownSet) {
     exports,
     staticImports,
     dynamicImports,
+    symbols,
     metrics: {
       totalLines,
       nonEmptyLines,
@@ -322,6 +472,7 @@ function analyzeFile(root, relFile, knownSet) {
       staticImportCount: staticImports.length,
       dynamicImportCount: dynamicImports.length,
       exportCount: exports.length,
+      symbolCount: symbols.length,
       topLevelBindings,
       hostFunctions,
     },
@@ -378,6 +529,7 @@ function serializeGraph(graph) {
       exports: info.exports,
       staticImports: info.staticImports,
       dynamicImports: info.dynamicImports,
+      symbols: info.symbols ?? [],
       metrics: info.metrics,
     };
   }
@@ -1035,16 +1187,8 @@ function collectCsFiles(baseDir, sourceTag, rootPrefix = '') {
 }
 
 /**
- * @param {{
- *   root?: string,
- *   cardsDir?: string,
- *   extraCardsDirs?: string[],
- *   overlayPath?: string,
- *   manifestPath?: string,
- *   allowWrite?: boolean,
- *   useCache?: boolean,
- *   cacheDir?: string,
- * }} [options]
+ * @param {{ root?: string, cardsDir?: string, extraCardsDirs?: string[], overlayPath?: string,
+ *   manifestPath?: string, allowWrite?: boolean, useCache?: boolean, cacheDir?: string }} [options]
  */
 export function createCodex(options = {}) {
   const root = resolveRoot(options.root);
@@ -1122,8 +1266,17 @@ export function createCodex(options = {}) {
 
   function loadAllCards() {
     const primaryDir = resolvePrimaryCardsDir();
+    const moduleCardsDir = resolve(MODULE_ROOT, 'tools/codex/cards');
+    const useModuleFallback = !options.cardsDir
+      && !process.env.CODEX_CARDS_DIR
+      && moduleCardsDir !== primaryDir
+      && existsSync(moduleCardsDir);
     const extraDirs = resolveExtraCardsDirs(detectLayout(root), { extraCardsDirs: options.extraCardsDirs });
-    const sources = [{ dir: primaryDir, source: 'primary' }, ...extraDirs.map((dir) => ({ dir, source: 'overlay' }))];
+    const sources = [
+      ...(useModuleFallback ? [{ dir: moduleCardsDir, source: 'primary' }] : []),
+      { dir: primaryDir, source: 'primary' },
+      ...extraDirs.map((dir) => ({ dir, source: 'overlay' })),
+    ];
     const bySlug = new Map();
 
     for (const { dir, source } of sources) {
@@ -1139,11 +1292,16 @@ export function createCodex(options = {}) {
     return [...bySlug.values()].sort((a, b) => a.slug.localeCompare(b.slug));
   }
 
-  function queryModule(target) {
+  /** @param {string} target @param {{ filter?: string, verbose?: boolean, compact?: boolean }} [opts] */
+  function queryModule(target, opts) {
     const snap = ensureSnapshot();
     const graph = snap.graph;
     const norm = toPosix(String(target ?? '').trim()).replace(/^\.\//, '').replace(/\/+$/, '');
     if (!norm) throw new Error('queryModule requires a file or directory target.');
+    const hasOpts = opts !== undefined && opts !== null;
+    const filterText = hasOpts ? String(opts.filter ?? '').trim().toLowerCase() : '';
+    const verbose = hasOpts ? opts.verbose === true : true;
+    const compact = hasOpts ? (opts.compact !== false) : false;
 
     const absCandidate = resolve(root, norm);
     if (existsSync(absCandidate) && statSync(absCandidate).isDirectory()) {
@@ -1160,7 +1318,7 @@ export function createCodex(options = {}) {
       let commentLines = 0;
       let exportCount = 0;
       let externalCallerCount = 0;
-      const modules = matched.map((f) => {
+      const allModules = matched.map((f) => {
         const info = graph.byFile.get(f);
         const callers = graph.inbound.get(f) ?? [];
         const externalCallers = callers.filter((c) => !c.file.startsWith(prefix));
@@ -1178,12 +1336,21 @@ export function createCodex(options = {}) {
           externalCallerCount: externalCallers.length,
         };
       });
+      const filteredModules = filterText
+        ? allModules.filter((m) => m.file.toLowerCase().includes(filterText) || m.exports.some((e) => e.toLowerCase().includes(filterText)))
+        : allModules;
+      const modules = (compact && !verbose && !filterText && filteredModules.length > 60)
+        ? filteredModules.slice(0, 60)
+        : filteredModules;
       return {
         kind: 'directory',
         layout: snap.layout,
         cacheStatus: snap.cacheStatus,
         path: norm,
-        fileCount: modules.length,
+        ...(filterText ? { filter: filterText } : {}),
+        fileCount: allModules.length,
+        ...(filterText ? { matchedFileCount: filteredModules.length } : {}),
+        ...(modules.length < filteredModules.length ? { modulesTruncated: true } : {}),
         totals: { totalLines, nonEmptyLines, commentLines, exportCount, externalCallerCount },
         modules,
       };
@@ -1212,6 +1379,103 @@ export function createCodex(options = {}) {
     if (!resolvedFile) return null;
 
     const info = graph.byFile.get(resolvedFile);
+    const allCallers = graph.inbound.get(resolvedFile) ?? [];
+    const allSymbols = info.symbols ?? [];
+
+    if (!compact) {
+      return {
+        kind: 'file',
+        layout: snap.layout,
+        cacheStatus: snap.cacheStatus,
+        file: info.file,
+        metrics: info.metrics,
+        exports: info.exports,
+        staticImports: info.staticImports,
+        dynamicImports: info.dynamicImports,
+        inboundCallers: allCallers,
+        symbols: allSymbols,
+      };
+    }
+
+    if (filterText) {
+      const exports = info.exports.filter((e) => e.name.toLowerCase().includes(filterText));
+      const staticHits = info.staticImports.filter((i) => (
+        i.specifier.toLowerCase().includes(filterText)
+        || (i.resolved && i.resolved.toLowerCase().includes(filterText))
+        || i.imported.some((s) => s.toLowerCase().includes(filterText))
+      ));
+      const dynamicImports = info.dynamicImports.filter((i) => (
+        i.specifier.toLowerCase().includes(filterText)
+        || (i.resolved && i.resolved.toLowerCase().includes(filterText))
+      ));
+      const callerHits = allCallers.filter((c) => (
+        c.file.toLowerCase().includes(filterText)
+        || c.imported.some((s) => s.toLowerCase().includes(filterText))
+      ));
+      const symbolHits = allSymbols.filter((s) => (
+        s.name.toLowerCase().includes(filterText)
+        || (s.scope && s.scope.toLowerCase().includes(filterText))
+      ));
+      const symbols = verbose ? symbolHits : symbolHits.slice(0, 40);
+      return {
+        kind: 'file',
+        layout: snap.layout,
+        cacheStatus: snap.cacheStatus,
+        file: info.file,
+        filter: filterText,
+        metrics: info.metrics,
+        totalCounts: {
+          exports: info.exports.length,
+          staticImports: info.staticImports.length,
+          dynamicImports: info.dynamicImports.length,
+          inboundCallers: allCallers.length,
+          symbols: allSymbols.length,
+        },
+        exports,
+        staticImports: verbose || staticHits.length <= 25
+          ? staticHits
+          : {
+            totalCount: staticHits.length,
+            sample: staticHits.slice(0, 25).map((i) => i.resolved || i.specifier),
+            hint: 'Pass a narrower filter or verbose:true for full import specifiers.',
+          },
+        dynamicImports,
+        inboundCallers: verbose || callerHits.length <= 40
+          ? callerHits
+          : {
+            totalCount: callerHits.length,
+            sample: callerHits.slice(0, 40).map((c) => `${c.file}:${c.line}`),
+            hint: 'Pass a narrower filter or verbose:true for full inbound callers.',
+          },
+        totalSymbols: symbolHits.length,
+        symbolsTruncated: symbolHits.length > symbols.length,
+        symbols,
+      };
+    }
+
+    const staticImports = !verbose && info.staticImports.length > 25
+      ? {
+        totalCount: info.staticImports.length,
+        sample: info.staticImports.slice(0, 25).map((i) => i.resolved || i.specifier),
+        hint: 'Pass filter or verbose:true for full import specifiers.',
+      }
+      : info.staticImports;
+    const inboundCallers = !verbose && allCallers.length > 40
+      ? {
+        totalCount: allCallers.length,
+        sample: allCallers.slice(0, 40).map((c) => `${c.file}:${c.line}`),
+        hint: 'Pass filter or verbose:true for full inbound callers.',
+      }
+      : allCallers;
+    let symbols = allSymbols;
+    if (!verbose && allSymbols.length > 40) {
+      const prioritized = [
+        ...allSymbols.filter((s) => !s.scope),
+        ...allSymbols.filter((s) => s.scope && s.kind !== 'const'),
+        ...allSymbols.filter((s) => s.scope && s.kind === 'const'),
+      ];
+      symbols = prioritized.slice(0, 40).sort((a, b) => a.startLine - b.startLine);
+    }
     return {
       kind: 'file',
       layout: snap.layout,
@@ -1219,9 +1483,12 @@ export function createCodex(options = {}) {
       file: info.file,
       metrics: info.metrics,
       exports: info.exports,
-      staticImports: info.staticImports,
+      staticImports,
       dynamicImports: info.dynamicImports,
-      inboundCallers: graph.inbound.get(resolvedFile) ?? [],
+      inboundCallers,
+      totalSymbols: allSymbols.length,
+      symbolsTruncated: allSymbols.length > symbols.length,
+      symbols,
     };
   }
 
@@ -1317,23 +1584,49 @@ export function createCodex(options = {}) {
     return opts.includeContent ? { ...pub, content } : pub;
   }
 
-  function searchCards(q = '') {
-    const terms = String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  /** @param {string} [q] @param {{ limit?: number, maxLimit?: number, verbose?: boolean }} [opts] */
+  function searchCards(q = '', opts) {
+    const terms = [...new Set(String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean))];
     const all = loadAllCards();
-    if (!terms.length) return listCards();
+    const hasOpts = opts !== undefined && opts !== null;
+    if (!terms.length) {
+      const base = listCards();
+      if (!hasOpts) return base;
+      const maxCap = Math.max(1, Math.trunc(Number(opts.maxLimit) || 30));
+      const limit = opts.limit == null ? 10 : Math.max(1, Math.min(maxCap, Math.trunc(Number(opts.limit) || 10)));
+      const verbose = opts.verbose === true;
+      const sliced = base.slice(0, limit);
+      const results = verbose
+        ? sliced.map((c) => ({ ...c, score: 0 }))
+        : sliced.map((c) => ({ slug: c.slug, title: c.title, domain: c.domain, kind: c.kind, score: 0, summary: c.summary }));
+      return {
+        query: String(q ?? '').trim(),
+        totalMatches: base.length,
+        truncated: base.length > results.length,
+        results,
+      };
+    }
+
     const scored = [];
     for (const full of all) {
       const haySlug = `${full.slug} ${full.title} ${full.domain} ${full.tags.join(' ')}`.toLowerCase();
       const hayRefs = `${full.files.join(' ')} ${full.routes.join(' ')} ${full.tables.join(' ')} ${full.replacesBible.join(' ')} ${full.dfu.join(' ')}`.toLowerCase();
       const hayBody = `${full.body} ${full.invariants.join(' ')} ${full.traps.join(' ')}`.toLowerCase();
       let score = 0;
+      let matchedTerms = 0;
       for (const term of terms) {
-        if (full.slug === term) score += 20;
-        if (haySlug.includes(term)) score += 8;
-        if (hayRefs.includes(term)) score += 5;
-        if (hayBody.includes(term)) score += 2;
+        let termScore = 0;
+        if (full.slug === term) termScore += 20;
+        if (haySlug.includes(term)) termScore += 8;
+        if (hayRefs.includes(term)) termScore += 5;
+        if (hayBody.includes(term)) termScore += 2;
+        if (termScore > 0) {
+          matchedTerms += 1;
+          score += termScore;
+        }
       }
-      if (score > 0) {
+      if (matchedTerms > 0) {
+        if (matchedTerms > 1) score += (matchedTerms - 1) * 100;
         scored.push({
           slug: full.slug,
           title: full.title,
@@ -1355,7 +1648,28 @@ export function createCodex(options = {}) {
       }
     }
     scored.sort((a, b) => b.score - a.score || a.slug.localeCompare(b.slug));
-    return scored;
+    if (!hasOpts) return scored;
+
+    const maxCap = Math.max(1, Math.trunc(Number(opts.maxLimit) || 30));
+    const limit = opts.limit == null ? 10 : Math.max(1, Math.min(maxCap, Math.trunc(Number(opts.limit) || 10)));
+    const verbose = opts.verbose === true;
+    const sliced = scored.slice(0, limit);
+    const results = verbose
+      ? sliced
+      : sliced.map((c) => ({
+        slug: c.slug,
+        title: c.title,
+        domain: c.domain,
+        kind: c.kind,
+        score: c.score,
+        summary: c.summary,
+      }));
+    return {
+      query: String(q ?? '').trim(),
+      totalMatches: scored.length,
+      truncated: scored.length > results.length,
+      results,
+    };
   }
 
   /** @param {string} biblePath @param {{ includeContent?: boolean }} [opts] */

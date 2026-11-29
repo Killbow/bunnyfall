@@ -24,11 +24,13 @@ export function buildTools(allowWrite = false) {
   return [
     {
       name: 'codex_module',
-      description: 'Inspect live AST exports, static and dynamic imports, inbound callers across the repository, and line/comment/binding metrics for any Bunnyfall file or directory.',
+      description: 'Inspect live AST exports, symbol outlines with start/end lines, static and dynamic imports, inbound callers, and line/comment/binding metrics for any Bunnyfall file or directory.',
       inputSchema: {
         type: 'object',
         properties: {
           target: { type: 'string', description: 'Repository-relative file or directory path (for example "src/combat/formulas.js" or "server-account/src").' },
+          filter: { type: 'string', description: 'Optional case-insensitive substring matching import path/specifier, export name, inbound caller path, or AST symbol name/scope.' },
+          verbose: { type: 'boolean', description: 'Return full import, caller, and symbol arrays without compact caps (default false).' },
           root: ROOT_PROP,
         },
         required: ['target'],
@@ -70,6 +72,9 @@ export function buildTools(allowWrite = false) {
           },
           slug: { type: 'string', description: 'Card slug for "read" or "write" (for example "arrow-flight-and-conjured-arrows").' },
           query: { type: 'string', description: 'Search keywords for "search".' },
+          domain: { type: 'string', description: 'Optional domain filter for "list".' },
+          limit: { type: 'integer', description: 'Maximum cards returned for "search" (default 10, max 30) or "list".' },
+          verbose: { type: 'boolean', description: 'Include full card metadata arrays in "search" and "list" results (default false).' },
           biblePath: { type: 'string', description: 'Legacy bible path (for example "12-Enhanced-AI/Feud-Arc.md") to resolve to clean concept cards.' },
           content: { type: 'string', description: 'Full markdown content (with frontmatter) for "write" when CODEX_ALLOW_WRITE=1.' },
           includeContent: { type: 'boolean', description: 'For "read" and "resolve-bible": also return each raw markdown card as "content" (off by default; it repeats the parsed fields).' },
@@ -88,8 +93,8 @@ export function buildTools(allowWrite = false) {
           table: { type: 'string', description: 'SQL table name substring filter.' },
           domain: { type: 'string', description: 'Exact card domain filter (for example "combat", "multiplayer", "account").' },
           query: { type: 'string', description: 'Free-text keyword filter. Slug, title, and tag hits rank above body hits.' },
-          limit: { type: 'number', description: 'Maximum cards returned (default 25). The result reports total and truncated.' },
-          fields: { type: 'string', enum: ['slugs', 'full'], description: '"slugs" returns only slug, title, domain, and the invariant and trap lines that match the query. Defaults to "slugs" for a keyword-only query and "full" when file, route, table, or domain is set.' },
+          limit: { type: 'number', description: 'Maximum cards returned (default 10, clamped 1..50). The result reports total and truncated.' },
+          fields: { type: 'string', enum: ['slugs', 'full'], description: '"slugs" (default) returns slug, title, domain, invariants, and traps; "full" adds per-card file, route, table, and related arrays.' },
           root: ROOT_PROP,
         },
       },
@@ -128,8 +133,40 @@ export function buildTools(allowWrite = false) {
 export const TOOLS = buildTools(false);
 
 const okResult = (payload) => ({
-  content: [{ type: 'text', text: typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2) }],
+  content: [{ type: 'text', text: typeof payload === 'string' ? payload : JSON.stringify(payload) }],
 });
+
+function trimInvariantsPayload(res, args) {
+  if (args.fields === 'full' || args.limit != null) return res;
+  if (Buffer.byteLength(JSON.stringify(res), 'utf8') <= 8000) return res;
+  const rawNeedle = String(args.file ?? args.route ?? args.table ?? '').trim().toLowerCase();
+  const baseNeedle = rawNeedle ? rawNeedle.split('/').pop() : '';
+  const prioritize = (list) => {
+    if (!baseNeedle) return list;
+    const direct = [];
+    const rest = [];
+    for (const item of list) {
+      if (item.toLowerCase().includes(baseNeedle)) direct.push(item);
+      else rest.push(item);
+    }
+    return [...direct, ...rest];
+  };
+  for (const cap of [3, 2, 1]) {
+    const candidate = {
+      ...res,
+      bulletsTruncated: true,
+      results: res.results.map((c) => ({
+        ...c,
+        invariants: prioritize(c.invariants).slice(0, cap),
+        traps: prioritize(c.traps).slice(0, cap),
+      })),
+    };
+    if (Buffer.byteLength(JSON.stringify(candidate), 'utf8') <= 8000 || cap === 1) {
+      return candidate;
+    }
+  }
+  return res;
+}
 
 const errResult = (message) => ({
   content: [{ type: 'text', text: String(message) }],
@@ -162,7 +199,11 @@ export function createMcpDispatcher(options = {}) {
       const codex = getCodex(args.root);
 
       if (name === 'codex_module') {
-        const res = codex.queryModule(args.target);
+        const res = codex.queryModule(args.target, {
+          filter: args.filter,
+          verbose: args.verbose === true,
+          compact: true,
+        });
         if (!res) return errResult(`No module or directory matched "${args.target ?? ''}".`);
         return okResult(res);
       }
@@ -198,8 +239,27 @@ export function createMcpDispatcher(options = {}) {
 
       if (name === 'codex_card') {
         const action = args.action ?? (args.biblePath ? 'resolve-bible' : args.content ? 'write' : args.slug ? 'read' : args.query ? 'search' : 'list');
-        if (action === 'list') return okResult(codex.listCards());
-        if (action === 'search') return okResult(codex.searchCards(args.query ?? ''));
+        if (action === 'list') {
+          let items = codex.listCards();
+          if (args.domain) {
+            const dom = String(args.domain).trim().toLowerCase();
+            items = items.filter((c) => c.domain.toLowerCase() === dom);
+          }
+          const totalCards = items.length;
+          const hasLimit = args.limit != null && Number.isFinite(Number(args.limit)) && Number(args.limit) >= 1;
+          const sliced = hasLimit ? items.slice(0, Math.trunc(Number(args.limit))) : items;
+          const cards = args.verbose === true
+            ? sliced
+            : sliced.map((c) => ({ slug: c.slug, title: c.title, domain: c.domain, kind: c.kind }));
+          return okResult({ totalCards, truncated: totalCards > cards.length, cards });
+        }
+        if (action === 'search') {
+          return okResult(codex.searchCards(args.query ?? '', {
+            limit: args.limit,
+            maxLimit: 30,
+            verbose: args.verbose === true,
+          }));
+        }
         if (action === 'resolve-bible') {
           if (!args.biblePath) return errResult('codex_card resolve-bible requires "biblePath".');
           return okResult(codex.resolveBible(args.biblePath, { includeContent: args.includeContent === true }));
@@ -223,15 +283,19 @@ export function createMcpDispatcher(options = {}) {
       }
 
       if (name === 'codex_invariants') {
-        return okResult(codex.queryInvariants({
+        const rawLimit = args.limit == null ? 10 : Number(args.limit);
+        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.trunc(rawLimit))) : 10;
+        const fields = args.fields === 'full' ? 'full' : 'slugs';
+        const res = codex.queryInvariants({
           file: args.file,
           route: args.route,
           table: args.table,
           domain: args.domain,
           query: args.query,
-          limit: args.limit,
-          fields: args.fields,
-        }));
+          limit,
+          fields,
+        });
+        return okResult(trimInvariantsPayload(res, args));
       }
 
       if (name === 'codex_diff') {
