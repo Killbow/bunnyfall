@@ -629,7 +629,7 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { POINT, filterWorldTexture, freshWorldTexture, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
+import { POINT, filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
 import { bleedTransparentTexels } from './alphaBleed.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
@@ -1781,6 +1781,7 @@ export class Renderer {
     this.tUWaterBed = gl.getUniformLocation(this.terrainProgram, 'uWaterBed');
     this.tUScorch = gl.getUniformLocation(this.terrainProgram, 'uScorch'); this._tScorch = null;
     this.tUBedMask = gl.getUniformLocation(this.terrainProgram, 'uBedMask');
+    this.tUGroundClamped = gl.getUniformLocation(this.terrainProgram, 'uGroundClamped');
     this.tEco = {
       arr: ECO_UNITS.map((_, k) => gl.getUniformLocation(this.terrainProgram, `uEcoArr${k + 1}`)),
       side: gl.getUniformLocation(this.terrainProgram, 'uEcoSide'),
@@ -5810,6 +5811,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       gl.uniformMatrix4fv(this.tUView, false, this._view);
       gl.uniform1f(this.tUWaterBed, this.waterBed ? 1 : 0);
       gl.uniform4uiv(this.tUBedMask, BED_MASK);
+      gl.uniform1f(this.tUGroundClamped, groundClampedFlag(gl));   // the margins at a tile's edge, off where the ground clamps
       this._uploadFog(this._terrainFog);
       gl.uniform3fv(this.tULightDir, this._lightDir);
       gl.uniform3fv(this.tUAmbient, this._c3(this._ambient));

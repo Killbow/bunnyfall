@@ -143,6 +143,12 @@ export function groundWrap(gl) {
   return worldFilterMode() === POINT ? gl.CLAMP_TO_EDGE : gl.REPEAT;
 }
 
+/** The terrain programs' `uGroundClamped`: 1 where the ground's wrap clamps, so a sample that must stay inside its tile
+ *  needs no margin of its own. @param {any} gl */
+export function groundClampedFlag(gl) {
+  return groundWrap(gl) === gl.CLAMP_TO_EDGE ? 1 : 0;
+}
+
 export function spriteFilterScale() {
   return worldFilterMode() === POINT ? 1 : NON_POINT_SPRITE_SCALE;
 }

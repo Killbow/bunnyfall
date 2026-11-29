@@ -8,6 +8,7 @@ files:
   - src/render/alphaBleed.js
   - src/render/renderer.js
   - src/render/worldTextureFilter.js
+  - src/render/waterBedGlsl.js
 routes: []
 tables: []
 replacesBible: []
@@ -32,3 +33,4 @@ tags:
 
 - **Cut-out edges:** Daggerfall stores a cut-out's transparent texels black with alpha 0. A linear filter, and every mip level built from the picture, mixes that black into the edge. Off Point, `uploadTexture` uploads world art through `bleedTransparentTexels` (`src/render/alphaBleed.js`): each transparent texel takes the colour of its nearest opaque texel and keeps alpha 0, and the mips are built from that picture. DFU dilates its weapon atlas the same way (`FPSWeapon.cs`, `ImageProcessing.DilateColors`).
 - **Ground wrap:** a ground tile lies beside copies of itself, so a linear filter must blend its far edge into its near one. `groundWrap` (`src/render/worldTextureFilter.js`) gives the tile arrays a repeat off Point; Point keeps the clamp of DFU's terrain array (`TextureReader.cs`). `_setGroundSampler` sets it with the filter, so a change of filter reaches it through `applyGroundSharpness`.
+- **Water bed mask:** a shore tile's painted water is a mask in its alpha. Off Point, `bedMaskAt` (`src/render/waterBedGlsl.js`) keeps its sample half a texel, or the footprint at a distance, inside the tile, so the repeat does not blend the wet edge into the dry one. `uGroundClamped` (`groundClampedFlag`) turns the margin off under Point.
