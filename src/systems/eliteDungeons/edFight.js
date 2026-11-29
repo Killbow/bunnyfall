@@ -6,6 +6,7 @@ import {
 } from '../../net/eliteDungeonLaw.js';
 import { SIFRIT_ID } from '../sifrit/sifritLaw.js';
 import { sifritBarOf } from '../sifrit/sifritFight.js';
+import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
 import { WILD_HALL_FOES } from '../../world/wildDungeons.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
 import { beginRoar } from '../../ai/tactics.js';
@@ -100,9 +101,14 @@ export function createEliteDungeonFight(deps) {
       const [lo, hi] = ED_SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
       const at = [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
       r.pending++;
-      Promise.resolve(deps.standAt(pool[Math.floor(Math.random() * pool.length)], at))
-        .then((m) => { if (m?.entity) { m.entity.edSummon = true; if (run === r) r.summons.add(m); } }, () => {})
-        .finally(() => { r.pending--; });
+      sifritFxSpawn('portal', at);   // a rift opens, and the summon steps out of it
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      setTimeout(() => {
+        if (run !== r || f.dead) { r.pending--; return; }
+        Promise.resolve(deps.standAt(kind, at))
+          .then((m) => { if (m?.entity) { m.entity.edSummon = true; if (run === r) r.summons.add(m); } }, () => {})
+          .finally(() => { r.pending--; });
+      }, SIFRIT_PORTAL_MS);
     }
   }
 

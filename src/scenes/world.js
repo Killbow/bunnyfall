@@ -262,6 +262,7 @@ const _sdBeamDraws = sdKeptList(), NO_SD_BEAMS = Object.freeze([]);
 import { sdEndingStoneLight } from '../ui/sdMarksView.js';
 import { SD_VOICE_RANK } from '../worldEvents/sdVoice.js';
 import { createSifritFight } from '../systems/sifrit/sifritFight.js';
+import { sifritFxFoes } from '../systems/sifrit/sifritFx.js';
 import { playSerpentSound, SERPENT_VOICE_ROWS } from '../worldEvents/serpentSounds.js';
 import { createSerpentClaims } from '../net/serpentClaims.js';
 import { createSdClaims } from '../net/sdClaims.js';
@@ -4577,6 +4578,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _farmSyncT = 0;
   let _noticeTown = /** @type {{ mapId: number|null, at: number } | null} */ (null);
   let _mailFrameAt = -Infinity;
+  sifritFxFoes(() => exteriorFoes.foes);   // SIFRIT: a peer's summons get their portal too
+  sifritFxFoes(() => _dungeonPool()?.foes ?? []);
   const sifritFight = createSifritFight({
     foes: () => exteriorFoes.foes,
     stand: (mt, at) => exteriorFoes.spawnFoe(mt, at, { loose: true, transient: true }),
