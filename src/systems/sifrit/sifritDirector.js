@@ -7,7 +7,7 @@ import { setLiveBlow } from '../../ai/foeBlows.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
-import { ARENA_R } from './sifritArenaLaw.js';
+import { ARENA_R, ARENA_CENTRE } from './sifritArenaLaw.js';
 import { inZone, scriptStep, mIron, mTendrils, mRaid, mTangles, SIFRIT_GAP_S } from './sifritScript.js';
 
 const RED = Object.freeze([0.66, 0.22, 0.98]);
@@ -16,7 +16,7 @@ const RED = Object.freeze([0.66, 0.22, 0.98]);
 export function zoneBlow(z, y, start, land) {
   const base = { origin: [z.at[0], y, z.at[1]], yaw: z.yaw ?? 0, start, land, mult: 1, color: z.color ?? RED, guard: 'poise' };
   if (z.shape === 'circle') return { ...base, kind: 'slam', technique: true, r: z.r, ahead: 0 };
-  if (z.shape === 'arena') return { ...base, kind: 'slam', technique: true, r: ARENA_R + 1, ahead: 0, origin: [z.at[0], y, z.at[1]] };
+  if (z.shape === 'arena') return { ...base, kind: 'slam', technique: true, r: (z.R ?? ARENA_R) + 1, ahead: 0, origin: [z.at[0], y, z.at[1]] };
   if (z.shape === 'donut') return { ...base, kind: 'ring', dim: { rIn: z.rIn, rOut: Math.min(z.rOut, ARENA_R * 1.6) } };
   if (z.shape === 'cone') return { ...base, kind: 'sweep', dim: { r: z.r, halfArc: z.halfArc } };
   return { ...base, kind: 'lunge', dim: { len: z.len, halfW: z.halfW } };
@@ -83,13 +83,13 @@ export function createSifritDirector(deps) {
   let live = [];
   /** @type {{ at: number, fn: () => void }[]} */
   let later = [];
-  let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false;
+  let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false, home = /** @type {number[] | null} */ (null);
   /** Her callouts: a call for the tendrils, a laugh for the raid, the other laugh for the tangles, and a call for the Iron. */
   const CALLOUT = new Map(/** @type {[Function, 'call' | 'laugh' | 'laugh2'][]} */ ([[mTendrils, 'call'], [mRaid, 'laugh'], [mTangles, 'laugh2'], [mIron, 'call']]));
   /** The tangle in play: where its circles are, when it stuns and releases, which circle holds me. @type {any} */
   let tg = null;
 
-  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
+  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; home = null; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
 
   /** Teasing Tangles, every frame: stun and drag me to my circle, hold me there slowly, burn and drag me back if I leave it. @param {number} t @param {number} dt @param {number[]} me */
   function tangle(t, dt, me) {
@@ -122,11 +122,12 @@ export function createSifritDirector(deps) {
   };
 
   return {
-    /** @param {boolean} inCourt */
-    frame(inCourt) {
-      const boss = inCourt ? deps.foes().find((f) => f && !f.dead && f.mobileType === SIFRIT_ID && f.entity?.sifrit && f.ai?.feet) : null;
+    /** @param {'court' | 'open' | null} where her court, the open world (a staff event, a summons), or neither */
+    frame(where) {
+      const boss = where ? deps.foes().find((f) => f && !f.dead && f.mobileType === SIFRIT_ID && f.entity?.sifrit && f.ai?.feet) : null;
       const me = deps.feet();
-      if (!boss || !me) { if (live.length || nextAt != null) clear(); return; }
+      if (!boss || !me) { if (live.length || nextAt != null || home) clear(); return; }
+      if (!home) home = where === 'court' ? [ARENA_CENTRE[0], ARENA_CENTRE[2]] : [boss.ai.feet[0], boss.ai.feet[2]];   // the room is her court's floor, or a ring where she stood
       if (!boss.puppet && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
         const n = 1 + (deps.peers?.() ?? []).filter((f) => f && Math.hypot(f[0] - boss.ai.feet[0], f[2] - boss.ai.feet[2]) <= SIFRIT_COURT_REACH_M).length, want = sifritHpFor(n);
         if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.maxHealth = want; boss.entity.health = Math.max(1, Math.round(want * share)); }
@@ -140,7 +141,7 @@ export function createSifritDirector(deps) {
       if (t >= nextAt) {
         const gate = !ironDone && (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.35;
         if (gate) ironDone = true;
-        const m = (gate ? mIron : scriptStep(step++))({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt });
+        const m = (gate ? mIron : scriptStep(step++))({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt, c: home ?? undefined, R: ARENA_R });
         if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: t + g.showAt, end: t + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
         const call = CALLOUT.get(gate ? mIron : scriptStep(step - 1));
         if (call && t - calledAt > 10) { calledAt = t; deps.sound?.(call); }

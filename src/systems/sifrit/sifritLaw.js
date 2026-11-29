@@ -57,9 +57,9 @@ export const SIFRIT_BLOWS = Object.freeze({
   ring: Object.freeze({ name: 'Grave Ring', dim: Object.freeze({ rIn: 6.5, rOut: 8.5 }), windup: 1.5 }),
 });
 
-export const SIFRIT_SUMMON_EVERY_S = 5;
-export const SIFRIT_SUMMON_N = 3;
-export const SIFRIT_SUMMONS_MAX = 12;
+export const SIFRIT_SUMMON_EVERY_S = 22;   // the fight is her mechanics, not her crowd: one helper at a time, a few at most
+export const SIFRIT_SUMMON_N = 1;
+export const SIFRIT_SUMMONS_MAX = 3;
 export const SIFRIT_SUMMON_RING = [4, 9];
 
 // A stand-in archive no TEXTURE file carries; records 0 to 24 cover every pose the tables ask of a mobile.

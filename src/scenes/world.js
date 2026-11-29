@@ -8114,6 +8114,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ...arenaDoorTarget(e),
     })),
     arenaHerald: () => arenaHerald(),
+    exteriorFoes: () => exteriorFoes.foes,   // SIFRIT: the open world's foes, for her script
+
     arenaRecruiter: (role) => arenaGate.recruiter(role),
     arenaBookmaker: () => arenaGate.bookmaker(),
     makeArenaWindow: (page) => arenaGate.windowOverlay(arenaOnline?.inSession?.() ? 'bouts' : page),

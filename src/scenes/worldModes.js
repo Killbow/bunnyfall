@@ -9759,7 +9759,7 @@ export function createWorldModes(host) {
   /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
-  const sifritDirector = createSifritDirector({ foes: () => dungeonCtx?.foes ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
+  const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
     peers: () => (host.peers?.() ?? []).map((p) => p.feet),
     sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
@@ -11268,7 +11268,7 @@ export function createWorldModes(host) {
       if (isGateArena(dungeonLoc)) { const _court = withCourtLights(_dgLit, [...(host.gateCourtLights?.() ?? []), ...courtLightsNear(cam.pos, planOfDay(dungeonLoc.gate))]); renderer.setPointLights(_court.data, null, _court.colors); }
       if (isSdRealm(dungeonLoc)) { const _hour = realmLightsWith(_dgLit, host.sdRealmLights?.() ?? NO_LIGHTS, cam.pos, host.sdLampDim?.() ?? null); renderer.setPointLights(_hour.data, null, _hour.colors); }   // SD5a: the Hour's lamps, after the player's own lights, nearest first; SD9e: the spoils' light before them, as the court's; AUDIT SD II (L2 F9): into the realm's own arrays, made once; SD-LOOK S7: the arena's dimmed through the Reset
       if (isEgHall(dungeonLoc)) { const _sp = egLightsWith(_dgLit, host.egLights?.() ?? NO_LIGHTS, egCircle.lamps(), cam.pos); renderer.setPointLights(_sp.data, null, _sp.colors); }   // EG-PLAY: the Spire's lamps after the player's own lights, the fight's glows before them
-      sifritArenaHost.frame(dungeonLoc, player.pos); sifritDirector.frame(isSifritArena(dungeonLoc));   // SIFRIT-ARENA: the hall's rift to walk into, the court's rift home
+      sifritArenaHost.frame(dungeonLoc, player.pos); sifritDirector.frame(isSifritArena(dungeonLoc) ? 'court' : null);   // SIFRIT-ARENA: the hall's rift to walk into, the court's rift home
       if (isMine(dungeonLoc)) mineHost.frame();   // BUNNYFALL (2026-11-25, caverns): the mine's hello and its collapse
       const _ktLook = isKetchShip(dungeonLoc) ? ketchDeck.frameLook(mwv.eye, _dgLit, skyMinutes() % 1440) : null;   // KETCH: the deck's hour (its light, its haze, its sun) or below decks' lamps; the ship's lamps and the fight's glows after my own lights
       renderer.everyLightCasts();   // LA-SHADOW3: the level is drawn whole below (no view cull) - every torch keeps a shadow map, none lights through the rock as the nearest eight change (DISC15's rooms)
@@ -13597,6 +13597,7 @@ export function createWorldModes(host) {
     enterKetch,   // KETCH: up the anchor-lift onto a crew's ship (the world's client rides it)
     enterMine,   // BUNNYFALL (2026-11-25, caverns): into a mine from its mouth
     sifritPortalOpen: (entry) => (mode === 'dungeon' && dungeonLoc && !isSifritArena(dungeonLoc) ? sifritArenaHost.open(dungeonLoc, entry, player.pos, cam.yaw) : false),   // SIFRIT-ARENA: the rift in the hall, once its defenders are down
+    sifritDirectorFrame: (where) => sifritDirector.frame(where),   // SIFRIT: her script in the open world too (a staff event's Sifrit), from the foes' frame
     sifritCrackOpen: (entry, site) => (mode === 'exterior' ? sifritArenaHost.open(null, entry, player.pos, cam.yaw, site) : false),   // SIFRIT-ARENA: a crack in the open world (the lab's test, in front of Privateer's Hold)
     sifritArenaHere: () => mode === 'dungeon' && isSifritArena(dungeonLoc), sifritArenaWon: () => sifritArenaHost.won(),   // SIFRIT-ARENA: her court stood in, and her fall
     sifritArenaCentre: () => sifritArenaHost.centre(), enterSifritArena,
