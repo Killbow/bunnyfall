@@ -877,7 +877,7 @@ ${FOG_GLSL}
 ${ecotoneGlsl()}
 ${snowCoverGlsl()}
 ${SCORCH_GLSL}
-${WATER_BED_GLSL}
+${WATER_BED_GLSL}${tileEdgeGlsl()}
 // DFU's HLSL float2x2 initializers are row-major; GLSL mat2 is
 // column-major, so these are the TRANSPOSES of the shader source
 // (caught in R9 build: rotated tiles sampled the wrong direction).
@@ -895,7 +895,7 @@ void main() {
   int layer = int(data >> 2u);
   int t = int(data & 3u);
   vec2 tileUV = fract(unwrapped);
-  vec2 tuv = ROT[t] * tileUV + TRANS[t];
+  vec2 tuv = ROT[t] * tileEdgeHold(tileUV, cell, data, dFdx(unwrapped), dFdy(unwrapped)) + TRANS[t];   // a two-ground tile does not wrap into a different neighbour (render/tileEdgeGlsl.js)
   // GRAIN1 (2026-09-19, Mac: "distance terrian has a weird grain look"):
   // THE TILE ARRAY IS MIPMAPPED, AND THE GRADIENT IS THE UNWRAPPED ONE.
   //
@@ -1222,6 +1222,7 @@ import { WATER_MAP_COLOR } from './underwaterFog.js';
 import { WATER_SURFACE_VS, waterSurfaceFs } from './waterSurface.js';
 import { WATER_LAYER_UNITS, WATER_SCENE_UNIT, WATER_SCENE_DEPTH_UNIT, NO_BED_DEPTH, WATER_RIPPLE_UNIT } from './waterSurface.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
+import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { packWaterMask, WATER_DRAW_MASK_TABLE } from '../world/waterCorners.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { SKIN_PAL_ROW, SKIN_PALETTE_UNIT } from './skinPalette.js';
