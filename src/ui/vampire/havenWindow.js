@@ -1,16 +1,6 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION, PHASE 2: THE HAVEN - the vampire's thralls, managed at the door of any home they own (the
-// door's own rows, scenes/worldModes.js homeDoorVerbs: "Your Haven").
-// THE VISUAL PASS: a window in the vampire's kit (ui/vampire/vampKit.js), in the player's skin - the clan's crest over
-// it; the Vitae, the Blood Slots as pips, the provisions and the vials in the pack; then a CARD a thrall:
-//   A PRISONER   its blood's glyph and quality, HEALTH and MISERY meters; drink, bottle, tend, bind, let go (asked twice)
-//   A SERVANT    its rank as pips, LOYALTY; its duty (Follow / Guard / Wait, the one it keeps lit); an errand by day (an
-//                errand under way its progress), its KIT opened under the card (worn pieces to take back, the pack's to give)
-//   A SOCIAL     its post, its town, its perk, LOYALTY; release (asked twice)
-// Every act is the thralls' own (systems/vampire/thralls.js); what it says goes on the window's line.
-
-import { t } from '../../systems/textManager.js';
-import { itemLongName } from '../../systems/item/itemInfo.js';
+import { t } from '../textManager.js';
+import { itemLongName } from '../../items/itemInfo.js';
 import { requestFittedIcon, fittedImg } from '../textureCanvas.js';
 import { awakenedVampirism, vitaeNow } from '../../systems/vampire/vitae.js';
 import { archetypeName, beastStageOf, beastStageName, VITAE_MAX } from '../../systems/vampire/bloodLaw.js';
@@ -21,15 +11,15 @@ import {
   socialPerk, buyFromMerchant, releaseSocial, isVial,
 } from '../../systems/vampire/thralls.js';
 import { thrallRank, DUTIES, ERRANDS, ERRAND_KEYS, BIND_COST, TEND_GOLD, MERCHANT } from '../../systems/vampire/thrallLaw.js';
-import { gearLabel } from '../../systems/revenant/revenantGear.js';
-import { worldMinutes } from '../../systems/worldTick.js';
+import { gearLabel } from '../../revenants/revenantGear.js';
+import { worldMinutes } from '../../world/worldTick.js';
 import { openVampWindow, el, art, clanCrest, bloodGlyph, disciplineGlyph, meter, button, chip, pips, section, CLAN_COLOUR, BLOOD_COLOUR, STAGE_COLOUR } from './vampKit.js';
 
 export const HAVEN_VERB = 'home-vampire-haven';
 export const isHavenVerb = (/** @type {unknown} */ v) => v === HAVEN_VERB;
-/** The door's row at a home of the player's own, for an awakened vampire. @param {any} entity */
+/** @param {any} entity */
 export function havenDoorRows(entity) {
-  return awakenedVampirism(entity) ? [{ id: HAVEN_VERB, label: t('haven.row', 'Your Haven (thralls)') }] : [];
+  return awakenedVampirism(entity) ? [{ id: HAVEN_VERB, label: t('haven.row', 'Your Haven (thralls, work in progress)') }] : [];
 }
 
 const dutyWord = (d) => (d === DUTIES.Follow ? t('haven.duty.follow', 'following you') : d === DUTIES.Guard ? t('haven.duty.guard', 'guarding the Haven')
@@ -44,24 +34,20 @@ const errandTip = (k) => (k === 'forage' ? t('haven.errand.forage', 'Forage: foo
 const errandGlyph = (k) => (k === 'forage' ? 'mendingBlood' : k === 'market' ? 'courtCommand' : 'huntersSense');
 const HEALTH = '#4e9f72', MISERY = '#c9822e', LOYALTY = '#c08a3e';
 
-/**
- * The Haven's window. `now()` the character's own clock.
- * @param {{ entity: any, now: () => number, onClose?: () => void }} o
- */
+/** @param {{ entity: any, now: () => number, onClose?: () => void }} o */
 export function openHavenWindow({ entity, now, onClose }) {
-  let confirm = null;   // the card whose letting-go is being asked
-  let kitOpen = null;   // the servant whose kit is open
+  let confirm = null;
+  let kitOpen = null;
   const clan = () => awakenedVampirism(entity)?.clan ?? null;
   return openVampWindow({
     id: 'vamp-haven',
     title: () => t('haven.title', 'Your Haven'),
-    sub: () => t('haven.sub', 'A {clan} lair - Blood Slots {used} of {max}', { clan: clanName(clan() ?? 153), used: slotsUsed(), max: slotsOf(entity) }),
+    sub: () => t('haven.sub', 'Work in progress · {clan} lair · Blood Slots {used} of {max}', { clan: clanName(clan() ?? 153), used: slotsUsed(), max: slotsOf(entity) }),
     crest: () => clanCrest(clan() ?? 153, 52),
     accent: () => CLAN_COLOUR[clan() ?? 153] ?? '#b02a35',
     onClose,
     render(body, api) {
       const did = (lines, ok = true) => { api.note(lines.filter(Boolean).join(' '), ok); api.rerender(); };
-      // THE STRIP: Vitae, slots, provisions, vials
       const v = Math.round(vitaeNow(entity, now()));
       const stage = beastStageOf(v);
       const strip = el('div', 'vk-hero');
@@ -90,7 +76,6 @@ export function openHavenWindow({ entity, now, onClose }) {
         body.append(el('div', 'vk-banner', t('haven.empty', 'No thralls yet. In Steal mode, beat a person down to take them alive, or take a townsperson after the Kiss.')));
         return;
       }
-      // THE PRISONERS
       if (ps.length) {
         body.append(section(t('haven.prisoners', 'Prisoners')));
         const grid = el('div', 'vk-grid');
@@ -119,7 +104,6 @@ export function openHavenWindow({ entity, now, onClose }) {
         }
         body.append(grid);
       }
-      // THE SERVANTS
       if (sv.length) {
         body.append(section(t('haven.servants', 'Servants')));
         const grid = el('div', 'vk-grid');
@@ -160,7 +144,6 @@ export function openHavenWindow({ entity, now, onClose }) {
         }
         body.append(grid);
       }
-      // THE SOCIAL THRALLS
       if (so.length) {
         body.append(section(t('haven.socials', 'Enthralled in town')));
         const grid = el('div', 'vk-grid');
@@ -180,7 +163,6 @@ export function openHavenWindow({ entity, now, onClose }) {
         body.append(grid);
       }
 
-      /** A servant's kit, opened under its card: what it wears, and what of the pack it could. */
       function kitPanel(s, done) {
         const panel = el('div', 'vk-acts');
         panel.style.flexDirection = 'column';

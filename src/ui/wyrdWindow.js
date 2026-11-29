@@ -1,38 +1,21 @@
 // @ts-check
-// WITCH1 (2026-10-20, the owner: "A new vendor that stands outside of each tavern in which offers new seasonal items. A
-// new armor set, a new weapon, a new title and aura, a brand new item (profile icon), new cards"; bible/06-Systems/
-// Witches-Festival.md): THE WYRD SISTER'S WINDOW - the Witches' Festival's wares for Soul Cakes.
-//
-// Four parts, each a heading and its rows: THE INSIGNIA (the Witchwarden title, the Witchfire aura, three profile icons -
-// the account's, bought once - and the two the festival gives: Hearthkeeper, for cakes given from an offering, and the
-// Soul Cake icon, for cakes taken; and, AUDIT STAR8 T3, the Starwarden beside Hearthkeeper - The Thirteenth of
-// Frostfall's title, Morwen's coven being the Wyrd's own: shown, never sold), THE WYRD'S RAIMENT (the set's nine
-// pieces, the Athame its weapon), THE ILIAC HAND (the festival's six cards) and the HEARTH OFFERING. A row: its picture, its name and kind, its price, and one press - Buy,
-// Wear or Take off - that says why it cannot when it cannot. A row pressed shows it whole beside the list: a piece's
-// lines and its set, a card's rules, an insignia's sign large.
-//
-// THE BROKER'S HOUSE (ui/brokerWindow.js): its sheet and its classes, the festival's colours over them (`WYRD_CSS`), its
-// door's shape (ui/wyrdDoor.js) - `mountWyrdWindow(host, deps)` answers `{ repaint, unmount }`; the back key and a tap on
-// the scrim leave by `deps.onExit`. It draws and asks: what the account holds, the sale and the wearing are the host's
-// (scenes/witchesHost.js, systems/festival/festivalClient.js). Every word is the text core's (festivalWords.js, `t`).
-// Not a DFU member. Ledger A (THE WITCHES' FESTIVAL).
-import { rarityLines, rarityAttr } from '../systems/loot/lootRarity.js';
-import { inventoryItemImage } from '../systems/item/itemTemplates.js';
+import { rarityLines, rarityAttr } from '../items/lootRarity.js';
+import { inventoryItemImage } from '../items/itemTemplates.js';
 import { setCard } from './setCard.js';
 import { requestFittedIcon, fittedImg } from './textureCanvas.js';
 import { SLOT_BOX, screenDpr } from './iconFit.js';
-import { closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
-import { isEnhancedPlus } from '../systems/uiSkin.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { isEnhancedPlus } from './uiSkin.js';
 import { brokerSkinCss, BROKER_SKIN_STYLE_ID, refusePress } from './brokerWindow.js';
 import { paintTitle, titleBadge, TITLE_TEXT, AURA_TEXT, WITCH_FIRE, WITCH_GLOW, WITCH_MOSS, WITCH_VIOLET } from './playerBadge.js';
 import { profileIconNode, ICON_TEXT } from './profileIcons.js';
-import { iliacCardLines } from '../systems/iliac/iliacItems.js';
+import { iliacCardLines } from '../cards/iliacItems.js';
 import { SOUL_CAKE_TEXT } from '../systems/festival/soulCake.js';
 import { cakesText, festivalName, vendorOffice, festivalNightText, festivalRefusalText, findsTodayText, findsTodayFullText } from '../systems/festival/festivalWords.js';
 import { FESTIVAL_WARES, accountWare, HEARTHKEEPER_GIVEN, SOULCAKE_TAKEN } from '../net/festivalLaw.js';
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -42,7 +25,6 @@ const el = (tag, cls = null, text = null) => {
   return n;
 };
 
-/** The window's parts, in its order, and each part's heading and line. */
 const PARTS = Object.freeze(['insignia', 'raiment', 'cards', 'offering']);
 const PART_WORDS = Object.freeze({
   insignia: () => [t('festival.window.insignia', 'Insignia'), t('festival.window.insigniaSub', 'Account-wide. Kept for good.')],
@@ -51,13 +33,10 @@ const PART_WORDS = Object.freeze({
   offering: () => [t('festival.window.offering', 'Hearth Offering'), t('festival.window.offeringSub', 'Set it out at your own door.')],
 });
 const partOf = (/** @type {{ kind: string }} */ w) => (accountWare(w) ? 'insignia' : w.kind === 'piece' ? 'raiment' : w.kind === 'card' ? 'cards' : 'offering');
-/** What kind an insignia is, in a word. */
 const KIND_WORD = Object.freeze({
   title: () => t('festival.window.kindTitle', 'Title'), aura: () => t('festival.window.kindAura', 'Aura'), icon: () => t('festival.window.kindIcon', 'Profile icon'),
 });
-/** An insignia's name, as the badge's own tables say it. */
 const insigniaName = (/** @type {string} */ kind, /** @type {string} */ key) => (kind === 'title' ? TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (key)] : kind === 'aura' ? AURA_TEXT[/** @type {keyof typeof AURA_TEXT} */ (key)] : ICON_TEXT[/** @type {keyof typeof ICON_TEXT} */ (key)]) ?? key;
-/** What an insignia does, in a line, for its card. */
 const INSIGNIA_WHAT = Object.freeze({
   title: () => t('festival.window.whatTitle', 'Worn over your name, for every player to see.'),
   aura: () => t('festival.window.whatAura', 'A ring of witchfire and candles at your feet.'),
@@ -65,13 +44,9 @@ const INSIGNIA_WHAT = Object.freeze({
 });
 
 /**
- * THE ROWS, off what the account holds: each ware (festivalLaw FESTIVAL_WARES) with its part and name, and the two the
- * festival gives (`earned` - their progress toward it in `progress`, `?` while the account's count is unheard). `owned`
- * an account ware the account holds, `worn` the one worn of its kind. AUDIT STAR8 T3: and the Starwarden, the Festival's
- * questline's title - held when the wardrobe's `titles` say so (the service lays it, net/questlineClaims.js), no count
- * to show. Pure.
- * @param {{ wares?: string[], given?: number|null, taken?: number|null }} state @param {{ title?: string|null, aura?: string|null, icon?: string|null, titles?: string[] } | null} worn
- * @param {(w: any) => any} itemOf the pack's piece a ware mints (its picture and its card), or null
+ * @param {{ wares?: string[], given?: number|null, taken?: number|null }} state
+ * @param {{ title?: string|null, aura?: string|null, icon?: string|null, titles?: string[] } | null} worn
+ * @param {(w: any) => any} itemOf
  * @param {(item: any) => string} nameOf
  */
 export function wyrdRows(state, worn, itemOf, nameOf) {
@@ -97,29 +72,23 @@ export function wyrdRows(state, worn, itemOf, nameOf) {
   const at = rows.findIndex((r) => r.part !== 'insignia');
   rows.splice(at, 0,
     gift('title', 'hearthkeeper', state?.given, HEARTHKEEPER_GIVEN, t('festival.window.earnGiven', 'Earned when others take Soul Cakes from your offerings.')),
-    gift('title', 'starwarden', worn?.titles?.includes('starwarden') ? 1 : 0, 1, t('festival.window.earnStarwarden', 'Earned on The Thirteenth of Frostfall.'), false),   // AUDIT STAR8 T3
+    gift('title', 'starwarden', worn?.titles?.includes('starwarden') ? 1 : 0, 1, t('festival.window.earnStarwarden', 'Earned on The Thirteenth of Frostfall.'), false),
     gift('icon', 'soulcake', state?.taken, SOULCAKE_TAKEN, t('festival.window.earnTaken', "Earned by taking Soul Cakes from others' offerings.")));
   return rows;
 }
 
-/** The press a row shows, and why it cannot be pressed (null when it can): `shut` why the festival is not played here
- *  (festivalClient festivalShut - a guest, offline, closed), or null. Pure. */
 export function wyrdPress(/** @type {any} */ row, /** @type {{ cakes: number|null, shut: string|null, busy: boolean }} */ s) {
   if (row.worn) return { label: t('festival.window.takeOff', 'Take off'), why: null };
   if (row.owned) return { label: t('festival.window.wear', 'Wear'), why: null };
-  if (row.earned) return { label: row.progress ?? t('festival.window.notYet', 'Not yet'), why: row.earned };   // AUDIT STAR8 T3: a title with no count
+  if (row.earned) return { label: row.progress ?? t('festival.window.notYet', 'Not yet'), why: row.earned };
   const need = row.price - (s.cakes ?? 0);
   if (s.shut) return { label: t('festival.window.buy', 'Buy'), why: festivalRefusalText(s.shut) };
   if (s.cakes != null && need > 0) return { label: t('festival.window.need', '{n} more', { n: need }), why: festivalRefusalText('cakes') };
   return { label: t('festival.window.buy', 'Buy'), why: null };
 }
 
-/** How often an open window looks again at what no answer says (ms). */
 export const WYRD_WATCH_MS = 2000;
-/** THE FESTIVAL'S COLOURS over the Broker's sheet: the moss and the witchfire for the Deadlands' red, the icons' tiles,
- *  the Witchfire aura's ring (green fire and its candles' glow). */
 export const WYRD_STYLE_ID = 'wyrd-style';
-/** A badge colour (playerBadge.js's linear RGBA) as the sheet's hex. */
 const hex = (/** @type {ReadonlyArray<number>} */ c) => `#${c.slice(0, 3).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const [MOSS, FIRE, GLOW, VIOLET] = [WITCH_MOSS, WITCH_FIRE, WITCH_GLOW, WITCH_VIOLET].map(hex);
 export const WYRD_CSS = `
@@ -155,7 +124,6 @@ function injectWyrdStyle(doc = document) {
   (doc.head ?? doc.body).append(st);
 }
 
-/** An insignia's sign: the title's word in its colours (its first letter on a row), the aura's ring, the icon itself. */
 function insigniaSign(/** @type {any} */ row, hero = false) {
   const sign = el('span', ['insignia-sign', `insig-${row.kind}`, ...(hero ? ['hero'] : [])].join(' '));
   if (row.kind === 'title') {
@@ -163,21 +131,13 @@ function insigniaSign(/** @type {any} */ row, hero = false) {
     paintTitle(word, titleBadge({ title: row.key }));
     sign.append(word);
   } else if (row.kind === 'aura') sign.append(el('span', ['aura-ring', `aura-${row.key}`].join(' ')));
-  else { const svg = profileIconNode(document, row.key, 'wyrd-icon', hero ? 110 : 36); if (svg) { svg.setAttribute('aria-hidden', 'true'); sign.append(svg); } }   // its name stands beside it
+  else { const svg = profileIconNode(document, row.key, 'wyrd-icon', hero ? 110 : 36); if (svg) { svg.setAttribute('aria-hidden', 'true'); sign.append(svg); } }
   return sign;
 }
 
 /**
- * Mount the window in the door's host.
  * @param {HTMLElement} host
- * @param {{
- *   state: () => { cakes: number|null, wares: string[], given: number|null, taken: number|null }, worn: () => any,
- *   shut: () => string|null, lastDay: () => string, night: () => boolean,
- *   itemOf: (w: any) => any, nameOf: (item: any) => string, wearer?: any,
- *   buy: (id: string) => Promise<{ ok: boolean, text: string }>, wear: (row: any) => Promise<{ ok: boolean, text: string }>,
- *   load?: () => Promise<any>, hear?: (fn: () => void) => () => void, onExit?: () => void,
- *   today?: () => { found: number|null, max: number, full: boolean, resetMs: number },
- * }} deps
+ * @param {{ state: () => { cakes: number|null, wares: string[], given: number|null, taken: number|null }, worn: () => any, shut: () => string|null, lastDay: () => string, night: () => boolean, itemOf: (w: any) => any, nameOf: (item: any) => string, wearer?: any, buy: (id: string) => Promise<{ ok: boolean, text: string }>, wear: (row: any) => Promise<{ ok: boolean, text: string }>, load?: () => Promise<any>, hear?: (fn: () => void) => () => void, onExit?: () => void, today?: () => { found: number|null, max: number, full: boolean, resetMs: number }, }} deps
  * @returns {{ repaint: () => void, unmount: () => void }}
  */
 export function mountWyrdWindow(host, deps) {
@@ -185,7 +145,6 @@ export function mountWyrdWindow(host, deps) {
   injectEnhancedFonts();
   injectWyrdStyle();
   const exit = () => deps.onExit?.();
-  /** The minted pieces, once each - their pictures and cards. */
   const items = new Map();
   const itemOf = (/** @type {any} */ w) => { if (!items.has(w.id)) items.set(w.id, deps.itemOf(w)); return items.get(w.id); };
   let picked = null, pending = null, reveal = false;
@@ -201,7 +160,7 @@ export function mountWyrdWindow(host, deps) {
   const title = el('div', 'broker-title');
   const sub = el('p', 'broker-sub');
   const night = el('p', 'wyrd-night');
-  const todayLine = el('p', 'wyrd-today');   // CAKE-CAP-SAID: the day's finds, and when more are found once they are spent
+  const todayLine = el('p', 'wyrd-today');
   const noteLine = el('p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
   title.append(el('h2', null, vendorOffice()), sub, night, todayLine, noteLine);
@@ -251,11 +210,9 @@ export function mountWyrdWindow(host, deps) {
     sub.textContent = t('festival.window.until', '{festival}, until {last}.', { festival: festivalName(), last: deps.lastDay() });
     night.textContent = deps.night() ? festivalNightText() : '';
     if (deps.night()) night.removeAttribute('hidden'); else night.setAttribute('hidden', '');
-    // CAKE-CAP-SAID: the day's finds (systems/festival/festivalClient.js festivalFindsToday) - nothing while unheard
     const day = deps.today?.() ?? null;
     todayLine.textContent = day?.found == null ? '' : day.full ? findsTodayFullText(day.max, day.resetMs) : findsTodayText(day.found, day.max);
     if (todayLine.textContent) todayLine.removeAttribute('hidden'); else todayLine.setAttribute('hidden', '');
-    // why nothing can be bought here, said before a press asks it - offline, a guest, the festival shut (AUDIT WITCH1 G2)
     const told = note ?? (s.shut ? { ok: false, text: festivalRefusalText(s.shut) } : null);
     noteLine.textContent = told ? told.text : '';
     noteLine.className = `broker-note${told?.ok ? ' ok' : ''}`;
@@ -275,10 +232,8 @@ export function mountWyrdWindow(host, deps) {
         if (r) li.dataset.rarity = r;
         li.setAttribute('aria-pressed', picked === row.id ? 'true' : 'false');
         const text = el('div', 'broker-offer-body');
-        // its kind in a word (an insignia's, a part's heading) - the bowl's own line, never its name twice
         const kind = part === 'insignia' ? KIND_WORD[/** @type {keyof typeof KIND_WORD} */ (row.kind)]() : part === 'offering' ? PART_WORDS.offering()[1] : PART_WORDS[part]()[0];
         text.append(el('span', 'broker-name', row.name), el('span', 'broker-set', kind));
-        // an earned row's progress is its press's word, never said twice
         const price = el('span', 'broker-price', row.worn ? t('festival.window.worn', 'Worn') : row.owned ? t('festival.window.owned', 'Owned') : row.price != null ? cakesText(row.price) : '');
         const p = wyrdPress(row, s);
         const btn = el('button', 'act broker-buy', pending === row.id ? '...' : p.label);
@@ -292,7 +247,6 @@ export function mountWyrdWindow(host, deps) {
         list.append(li);
       }
     }
-    // the row pressed, whole
     card?.remove();
     card = null;
     const row = rows.find((x) => x.id === picked) ?? null;
@@ -313,7 +267,6 @@ export function mountWyrdWindow(host, deps) {
       if (set) card.append(set);
     }
     body.append(card);
-    // the Broker's reveal (U4): on a phone the card stands under the whole list - brought into view as it is pressed
     if (reveal && globalThis.matchMedia?.('(max-width: 720px)')?.matches) card.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     reveal = false;
   };
@@ -321,10 +274,9 @@ export function mountWyrdWindow(host, deps) {
   host.append(shell);
   if (deps.load) Promise.resolve().then(() => deps.load?.()).catch(() => null).then(() => render());
   const unhear = deps.hear?.(() => render()) ?? (() => {});
-  // what the festival's state is without an answer to say it - the relay back, the night come, the clock past a day
-  // CAKE-CAP-SAID: and a UTC day turned (its day's finds open again) - no answer says that either
   const sig = () => `${deps.shut()}|${deps.night()}|${deps.today?.()?.resetMs}`;
   let was = sig();
+  // Polled because no answer announces a relay change, the night coming, or the UTC day turning.
   const watch = setInterval(() => { const now = sig(); if (now !== was) { was = now; render(); } }, WYRD_WATCH_MS);
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

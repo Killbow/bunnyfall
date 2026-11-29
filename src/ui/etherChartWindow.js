@@ -1,154 +1,75 @@
 // @ts-check
-// ETHER-CHART (2026-10-11, the owner: "A brand new open sea map that allows you to traverse to the etheric sea";
-// bible/03-World/Eltheric-Ocean.md ETHER-CHART) - THE CHART OF THE ELTHERIC OCEAN: the map a captain keeps past the Veil, the
-// travel map's door's answer there (scenes/world.js toggleTravelMap) - the Bay's travel map has no sea past the Veil to
-// show, and no road to travel by. Drawn on a canvas in the naval windows' sheet (ui/naval/navalPlunderWindow.js's style, the
-// door's slot - ui/naval/navalPlunderDoor.js), off the world's word (scenes/etherHost.js chart): the ISLES CHARTED - a port's
-// gold, a ruin's red, a wild isle's green, a rock's grey, each named as the zoom allows - the SHIP and her heading, THE
-// VEIL down the chart's east edge and the way home through it, the BANDS' bounds and names (each on its own deeper side,
-// the Shallows by the Veil), and the HAUNTS of the legends heard of, the square each is (dim while she lies sunk). Pan by
-// dragging (a finger, the mouse's first button) or the arrows; zoom by the wheel (about the pointer, a notch a step),
-// a pinch (about the fingers), + and - or the window's own buttons (about the chart's middle); C or Ship back to the
-// ship; a pointer on an isle - or a tap - says what it is and how far, and which way, from the ship. The key that opened
-// it (the travel map's or the map's, by binding) closes it. Nothing on it is travelled to: the Eltheric Ocean is sailed,
-// and the chart's one way out to travel is the Overworld's door (ETHER-OW, below; AUDIT ETHER-OW D-5). AUDIT CAPTAIN'S
-// SEA X6/X7/X8/X12/X13/X14/X17/X18.
-//
-// ETHER-OW (2026-10-13, the owner: "Also allow the player to zoom out into the overworld like in the Iliac Bay for easy
-// travel") - THE DOOR UP: past the Veil this chart is the map's answer, and the held map's Overworld door (ui/heldMap.js,
-// TV1) was on no sheet a captain there could open - so the chart wears it, in its tools row and on its key, O, the
-// view's own words (scenes/travelView.js TRAVEL_VIEW_BUTTON): shown where the host can lift the camera (`overworld()`),
-// it shuts the chart with its own reason, 'overworld', and the host lifts the view once the chart is down.
-//
-// ETHER-CHART2 (2026-10-12, the owner: "I want to improve the [Eltheric] sea map, its icons, the highlight areas, etc and
-// improve readability") - THE CHART READ AT A GLANCE. Its words are the enhanced face (FONT1's law - every enhanced
-// surface in the pixel face; the chart named "Cormorant Garamond", which no request loads, so every name on it was
-// Georgia), painted after every mark (an isle's mark painted after a name crossed it out) - each name under a hard halo,
-// on its isle's east side or its west, in layers that keep any two from standing over each other. Every isle's MARK is a
-// shape as well as a colour (a port round, a ruin a diamond, a wild isle a peak, a rock a cross - a ruin's red and a
-// wild isle's green are the pair a red-green eye cannot tell apart), over its land at the chart's own scale once the
-// land outgrows the mark; Veilhaven ringed. The DEPTHS are areas, each band its own water, under a grid a scale bar
-// long; the world's edge drawn and hatched. A HAUNT is a washed square, a sunk legend's hatched and dashed, her name and
-// state on a plate in a clear corner of her square's part in view. The SHIP is a bone arrowhead in a brass ring and, off
-// the canvas, a pointer at the edge saying how far. The isle named is ringed, a bearing drawn to it from the ship and its
-// card beside it. AUDIT ETHER-CHART2 (bible/01-Overview/audits/Audit-Ether-Chart2.md) took the chart's own words off the map:
-// a DEPTH RULER over it names each water in view, the Veil's and the world's edge, and the scale stands in the KEY under
-// it, which says what each mark is.
-//
-// deps = { word() -> etherHost.js chart's, onExit(reason), overworld() -> whether the Overworld's door stands (ETHER-OW) }. Pure beside the mount: the view's sums (`toScreen`,
-// `toChart`, `chartZoomAt`), the chart's model (`chartModel`), the scale (`scaleBar`), a name's two sides
-// (`labelBoxes`) and the edge's pointer (`edgePointer`). The painters are handed their contexts: `paintChart` the
-// chart, `paintRuler` the ruler, `paintScale` the key's bar, `paintMark` and `paintKey` a mark and a key's mark.
-import { closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction, bindings } from './input.js';
-import { actionsForCode } from '../systems/inputActions.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
-import { injectNavalKit } from './naval/navalHud.js';
-import { injectNavalWindowStyle } from './naval/navalPlunderWindow.js';
+import { actionsForCode } from './inputActions.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { injectNavalKit } from './navalHud.js';
+import { injectNavalWindowStyle } from './navalPlunderWindow.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
-import { TRAVEL_VIEW_BUTTON } from '../scenes/travelView.js';   // ETHER-OW: the Overworld door's words, the held map's own
-import { t } from '../systems/textManager.js';   // L10N4 (at the merge of main): the chart's words in the player's language, read when they are drawn
+import { TRAVEL_VIEW_BUTTON } from '../travel/travelView.js';
+import { t } from './textManager.js';
 import { isleByKey, BANDS, VEIL_X, LEAGUE_PX, KIND_WORDS, ETHER_BOX, compassPoint, veilhaven, ETHER_SEA_NAME } from '../world/ethericSea.js';
 import { hauntOf, legendById, HAUNT_PX } from '../systems/naval/etherShips.js';
-import { isleGood, goodById } from '../systems/naval/tradeGoods.js';   // ISLE-TRADE: a port isle's own good of the Bay, on its card
-import { ETHER_PEACE_PX, etherWayWord } from '../systems/wild/etherWild.js';   // ETHER-WILD: Veilhaven's peace, drawn where the open sea's fights begin
-import { paintWildCrows, paintWildLocks } from './wild/wildMapInk.js';   // SEA-VAULTS: the mountains' crows and padlock, on the chart's paper
-import { HALL_INK } from './ink/inkMap.js';   // SEA-VAULTS: a vault's oxblood, the halls' own
-import { capturePointer } from './pointerCapture.js';   // RPT1026-CLIENT: a pad's synthetic pointer is refused a capture, never thrown
+import { isleGood, goodById } from '../systems/naval/tradeGoods.js';
+import { ETHER_PEACE_PX, etherWayWord } from '../world/wild/etherWild.js';
+import { paintWildCrows, paintWildLocks } from './wildMapInk.js';
+import { HALL_INK } from './inkMap.js';
+import { capturePointer } from './pointerCapture.js';
 
-/** The zooms: screen pixels a map pixel (819.2 m). */
 export const CHART_ZOOMS = Object.freeze([1, 2, 4, 8, 16]);
 export const CHART_ZOOM_DEFAULT = 2;
-/** A name is lettered at this zoom and over (a port's at any). */
 export const LABEL_ZOOM = 8;
-/** An arrow's pan, in screen pixels. */
 export const PAN_STEP = 80;
-/** The kinds' colours on the chart (ETHER-CHART2: lifted to read on the depths' water). */
 export const KIND_COLOURS = Object.freeze({ port: '#f0c06a', ruin: '#e0664c', wild: '#6cc48a', rock: '#a9afba' });
-/** ETHER-CHART2: the faces the chart letters in - the enhanced skin's pixel stack at FONT3's reading weight (FONT1:
- *  every enhanced surface in the enhanced face) - and the reading pair's half pixel of tracking. */
 export const CHART_FONT = Object.freeze({ name: `500 12px ${PIXEL_STACK}`, small: `500 11px ${PIXEL_STACK}` });
 export const CHART_TRACKING = '0.5px';
-/** AUDIT CAPTAIN'S SEA X14: a name's box on the chart, as the model reckons it - no two names lettered over each other,
- *  ports first. ETHER-CHART2: the window measures each name in its face; where no canvas does (node), a letter is
- *  this - the mean of 755 isles' names in CHART_FONT.name, measured in Chromium. */
 export const LABEL_CHAR_PX = 6.7;
 export const LABEL_H = 14;
-/** ETHER-CHART2: the margin the chart's own words keep from the canvas's edge. */
 export const CHART_MARGIN = 8;
-/** ETHER-CHART2: an isle's mark's half side at each zoom (a port's one more). */
 export const ICON_PX = Object.freeze([2.5, 3, 4, 5, 6]);
-/** ETHER-CHART2: the scale bar's lengths (leagues) and its longest (px) - the grid's squares the bar's length. */
 export const SCALE_LEAGUES = Object.freeze([1, 2, 5, 10, 20, 50, 100]);
 export const SCALE_MAX_PX = 120;
-/** AUDIT ETHER-CHART2 U2: THE DEPTH RULER - its height over the chart, and each water's words on it, longest first: a
- *  band's name and its name alone, the Veil's way home, the world's edge past the sea's box. */
 export const RULER_H = 22;
 export const RULER_WORDS = Object.freeze({
   ...Object.fromEntries(BANDS.map((b) => [b.id, Object.freeze([b.name.toUpperCase(), b.name.replace(/^the /, '').toUpperCase()])])),
   get veil() { return Object.freeze([t('sea.chart.ruler.veilHome', 'THE VEIL: TO THE ILIAC BAY'), t('sea.chart.ruler.veil', 'THE VEIL'), t('sea.chart.ruler.veilShort', 'VEIL')]); },
   get edge() { return Object.freeze([t('sea.chart.ruler.edge', 'THE WORLD\'S EDGE'), t('sea.chart.ruler.edgeShort', 'EDGE')]); },
 });
-/** ETHER-CHART2: the ship's pointer stands this far in from the canvas's edge. */
 export const EDGE_INSET = 26;
-/** ETHER-CHART2: the depths' waters, the Shallows' lightest by the Veil; past the box the world's edge. */
 export const DEPTH_TONES = Object.freeze({ shallows: '#173a55', reaches: '#112b42', deep: '#0b1d31', abyss: '#06101d' });
 export const VOID_TONE = '#030508';
-/** AUDIT ETHER-CHART2 U3: the world's edge's line, where the sea's box meets the void. */
 export const EDGE_LINE = 'rgba(170,195,230,0.55)';
-/** ETHER-CHART2: the key under the chart - each mark, and what it is. */
-/** L10N4: a row of the key - `[what, words]`, its words read in the player's language each time the row is. */
 const keyRow = (what, words) => Object.freeze(Object.defineProperty([what], 1, { enumerable: true, get: words }));
 export const CHART_KEY = Object.freeze([
   keyRow('port', () => t('sea.chart.key.port', 'Port')), keyRow('ruin', () => t('sea.chart.key.ruin', 'Ruin')),
   keyRow('wild', () => t('sea.chart.key.wild', 'Wild isle')), keyRow('rock', () => t('sea.chart.key.rock', 'Bare rock')),
   keyRow('ship', () => t('sea.chart.key.ship', 'Your ship')), keyRow('haunt', () => t('sea.chart.key.haunt', 'A legend\'s haunt')),
-  keyRow('sunk', () => t('sea.chart.key.sunk', 'A legend sunk')),
+  keyRow('sunk', () => t('sea.chart.key.sunk', 'A sunken legend')),
 ]);
-/** ETHER-WILD (2026-10-21): the key's row for Veilhaven's peace - shown while the chart's word says the open sea is an
- *  open PvP zone (`pvp`: online, at a relay that raises it), beside CHART_KEY's marks. */
-export const CHART_PEACE_KEY = keyRow('peace', () => t('sea.chart.key.peace', 'Veilhaven’s peace. Past it, open PvP'));
-/** ETHER-WILD: the peace's colours - a safe harbour's green over the depths, apart from every isle's and haunt's. */
+export const CHART_PEACE_KEY = keyRow('peace', () => t('sea.chart.key.peace', 'Veilhaven\'s peace (open PvP beyond it)'));
 export const PEACE_FILL = 'rgba(110,214,170,0.13)';
 export const PEACE_LINE = 'rgba(140,232,190,0.85)';
-/** ETHER-WILD: the peace is named on the chart once its circle is this wide (screen pixels of radius). */
 export const PEACE_NAME_R = 40;
-/** SEA-VAULTS (2026-10-22): the key's row for the day's vaults of the deep - shown while the word carries any. */
 export const CHART_VAULT_KEY = keyRow('vault', () => t('sea.chart.key.vault', 'A vault of the deep, open today'));
-/** SEA-VAULTS: a vault's name is lettered under its mark from this zoom (x4). */
 export const VAULT_NAME_ZOOM = 2;
-/** SEA-EVENTS (2026-10-22): the key's rows for the Aether Storm blowing and the treasure fleet under way - each shown
- *  while the word carries it. */
 export const CHART_STORM_KEY = keyRow('storm', () => t('sea.chart.key.storm', 'The Aether storm, blowing now'));
 export const CHART_FLEET_KEY = keyRow('fleet', () => t('sea.chart.key.fleet', 'The treasure fleet, under way'));
-/** SEA-EVENTS: the storm's colours - the aether's violet over the depths - and the fleet's gold. */
 export const STORM_FILL = 'rgba(150,118,236,0.15)';
 export const STORM_LINE = 'rgba(190,166,255,0.9)';
 export const FLEET_INK = '#f2c14e';
-/** SEA-EVENTS: the storm is named on the chart once its circle is this wide (screen pixels of radius). */
 export const STORM_NAME_R = 36;
-/** SEA-EVENTS: the storm's name on the chart, and the fleet's under its mark. */
 export const stormName = () => t('sea.chart.storm', 'AETHER STORM');
 export const fleetName = (name, sunk) => (sunk ? t('sea.chart.fleetSunk', 'Treasure fleet (scattered)') : t('sea.chart.fleet', 'Treasure fleet: {ship}', { ship: name }));
-/** ETHER-WILD: the peace's name on the chart. */
 export const peaceName = () => t('sea.chart.peace', 'VEILHAVEN\'S PEACE');
-/** AUDIT CAPTAIN'S SEA X18: the wheel's travel a zoom step takes (a trackpad's light brush was a step an event). */
 export const CHART_WHEEL_STEP = 100;
-/** AUDIT CAPTAIN'S SEA X6: a press that moves less than this (px) is a tap; two fingers' spread by this share a step. */
 export const CHART_TAP_PX = 8;
 export const CHART_PINCH_STEP = 1.6;
-/** A name opening a line, its first letter raised ("the Sepulchre of Aelorrel" leads a sentence as "The Sepulchre..."). */
 export const capFirst = (t) => String(t ?? '').replace(/^./, (c) => c.toUpperCase());
-/** The chart's title, and its dialog's name - the sea's name its one home's (ELTHERIC; L10N4: the words about it the
- *  player's language's, the name itself as `world/ethericSea.js` says it). */
 export const chartTitle = () => t('sea.chart.title', 'A chart of {sea}', { sea: ETHER_SEA_NAME });
 
 /** @typedef {{ cx: number, cy: number, zoom: number }} ChartView */
-/** A chart point (map pixels) on the canvas (`w` x `h`): the view's centre the canvas's. */
 export const toScreen = (v, px, py, w, h) => [w / 2 + (px - v.cx) * CHART_ZOOMS[v.zoom], h / 2 + (py - v.cy) * CHART_ZOOMS[v.zoom]];
-/** ...and back. */
 export const toChart = (v, sx, sy, w, h) => [v.cx + (sx - w / 2) / CHART_ZOOMS[v.zoom], v.cy + (sy - h / 2) / CHART_ZOOMS[v.zoom]];
-/** The view zoomed `dir` steps (+ in) about a canvas point, which stays over the same chart point. */
 export function chartZoomAt(v, dir, sx, sy, w, h) {
   const zoom = Math.max(0, Math.min(CHART_ZOOMS.length - 1, v.zoom + Math.sign(dir)));
   if (zoom === v.zoom) return v;
@@ -156,43 +77,32 @@ export function chartZoomAt(v, dir, sx, sy, w, h) {
   const k = CHART_ZOOMS[zoom];
   return clampChartView({ cx: px - (sx - w / 2) / k, cy: py - (sy - h / 2) / k, zoom });
 }
-/** The view kept over the sea's box - its centre (the chart's edges may show past the box at its corners). */
 export const clampChartView = (v) => ({ zoom: v.zoom, cx: Math.max(ETHER_BOX.x0, Math.min(ETHER_BOX.x1, v.cx)), cy: Math.max(ETHER_BOX.y0, Math.min(ETHER_BOX.y1, v.cy)) });
 
-/** Which way, and how far, a point lies from another: "12 leagues west-north-west" (map y runs south). */
 export function wayWords(from, to) {
   const dx = to.px - from.px, dy = to.py - from.py;
   const leagues = Math.hypot(dx, dy) / LEAGUE_PX;
   if (leagues < 0.5) return t('sea.chart.here', 'here');
-  return t('sea.chart.way', '{n, plural, one {# league} other {# leagues}} {point}', { n: Math.max(1, Math.round(leagues)), point: etherWayWord(compassPoint(dx, dy)) });   // AUDIT SEA VENTURES F4: the point in the language of the moment
+  return t('sea.chart.way', '{n, plural, one {# league} other {# leagues}} {point}', { n: Math.max(1, Math.round(leagues)), point: etherWayWord(compassPoint(dx, dy)) });
 }
-/** An isle in a line: "Port Pelleveth - a port - 12 leagues west-north-west" - its name's first letter raised (X17). */
 export const isleWords = (isle, ship) => t('sea.chart.isleLine', '{name} · {kind} · {way}', { name: capFirst(isle.name), kind: KIND_WORDS[isle.kind] ?? t('sea.chart.anIsle', 'an isle'), way: wayWords(ship, isle) });
 
-/** ETHER-CHART2: THE SCALE at a zoom - the longest of SCALE_LEAGUES whose bar is no longer than SCALE_MAX_PX - and its
- *  words; the grid's squares are its length. */
 export function scaleBar(zoom) {
   const per = LEAGUE_PX * CHART_ZOOMS[zoom];
   let leagues = SCALE_LEAGUES[0];
   for (const n of SCALE_LEAGUES) if (n * per <= SCALE_MAX_PX) leagues = n;
   return { leagues, px: leagues * per, words: t('sea.chart.scale', '{n, plural, one {# league} other {# leagues}}', { n: leagues }) };
 }
-/** ETHER-CHART2: A NAME'S TWO SIDES - its isle's east, then its west - for a name `tw` wide (the model's boxes are
- *  `[x0, y0, x1, y1]`, the name centred on its isle's row). */
 export const labelBoxes = (i, tw) => [
   [i.x + i.r + 4, i.y - LABEL_H / 2, i.x + i.r + 4 + tw, i.y + LABEL_H / 2],
   [i.x - i.r - 4 - tw, i.y - LABEL_H / 2, i.x - i.r - 4, i.y + LABEL_H / 2],
 ];
-/** Do two boxes overlap? */
 const overlaps = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
-/** ETHER-CHART2: THE SHIP'S POINTER off the canvas - where the line from the canvas's middle to her crosses a rectangle
- *  EDGE_INSET in from its edge, and the way it points. */
 export function edgePointer(x, y, w, h) {
   const cx = w / 2, cy = h / 2, dx = x - cx, dy = y - cy;
   const t = Math.max(0, Math.min(dx ? (cx - EDGE_INSET) / Math.abs(dx) : Infinity, dy ? (cy - EDGE_INSET) / Math.abs(dy) : Infinity));
   return { x: cx + dx * t, y: cy + dy * t, a: Math.atan2(dy, dx) };
 }
-/** The marks in multiples of `step` from `a` to `b` (either way round). */
 const ticks = (a, b, step) => {
   const out = [];
   for (let t = Math.ceil(Math.min(a, b) / step) * step; t <= Math.max(a, b); t += step) out.push(t);
@@ -200,19 +110,11 @@ const ticks = (a, b, step) => {
 };
 
 /**
- * THE CHART'S MODEL for a canvas of `w` x `h` over the view: the charted isles on it (`{ key, name, kind, x, y, r, land,
- * icon, home, label, box }` - `land` the isle's own radius at the zoom, `icon` its mark's half side, `r` the larger;
- * lettered by the zoom, ports first, on the first of its sides clear of every name lettered (`box`)), the bands' bounds
- * on it (`{ x, name, line }` - the Shallows' the Veil, no line of its own), the depths' waters (`{ id, x0, x1 }`), the
- * depth ruler's (`ruler`: `{ id, x0, x1, words }` - the world's edge, the bands', the Veil's; `words` null where none
- * fits), the sea's box (`edge`), the grid, the scale, the Veil's x (null off it), the ship (`{ x, y, yaw, on, edge, way,
- * label }` - off the canvas, her pointer, her way from its middle and its words' place), the haunts heard of on it (`{ x,
- * y, r, name, sails, sub, inside, at, box }` - `r` a haunt's half side: a haunt is the square legendAt reads; `inside`
- * her name on a plate in her square, else alone over it; `at` and `box` null where it gave way), the isle named (`pick`:
- * `{ key, x, y, r, title, words, box }`, its card's `box`), and the header's two lines.
- * @param {any} word - etherHost.js chart's @param {ChartView} v @param {number} w @param {number} h
- * @param {{ measure?: ((text: string, font: string) => number) | null, pick?: string | null }} [opts] - a name's width
- *   in a face (the window's canvas; the mean letter, LABEL_CHAR_PX, without one) and the isle named
+ * @param {any} word
+ * @param {ChartView} v
+ * @param {number} w
+ * @param {number} h
+ * @param {{ measure?: ((text: string, font: string) => number) | null, pick?: string | null }} [opts]
  */
 export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) {
   const k = CHART_ZOOMS[v.zoom];
@@ -230,8 +132,6 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     if (!on(x, y, r + 80)) continue;
     isles.push({ key, name: i.name, kind: i.kind, x, y, r, land, icon, home: key === home, box: null, label: i.kind === 'port' || v.zoom >= CHART_ZOOMS.indexOf(LABEL_ZOOM) });
   }
-  // ETHER-CHART2: the sea's box on the canvas, each band's water across it (the Abyss's to the box's west edge), and the
-  // grid - a line each scale bar's length of depth west of the Veil, and of rows north and south of Veilhaven's
   const [bx0, by0] = toScreen(v, ETHER_BOX.x0, ETHER_BOX.y0, w, h), [bx1, by1] = toScreen(v, ETHER_BOX.x1, ETHER_BOX.y1, w, h);
   const boundX = (n) => (n < BANDS.length ? toScreen(v, VEIL_X - BANDS[n].from * LEAGUE_PX, 0, w, h)[0] : bx0);
   const depths = [];
@@ -242,19 +142,15 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
   const bands = [];
   BANDS.forEach((b, n) => {
     const x = boundX(n);
-    if (x >= 0 && x <= w + 80) bands.push({ x, name: b.name, line: b.from > 0 });   // AUDIT CAPTAIN'S SEA X12: the Shallows named by the Veil
+    if (x >= 0 && x <= w + 80) bands.push({ x, name: b.name, line: b.from > 0 });
   });
   const [veil] = toScreen(v, VEIL_X, 0, w, h);
-  // AUDIT ETHER-CHART2 U2: THE DEPTH RULER over the chart - the water across it, west to east: the world's edge, each
-  // band's, the Veil's to the canvas's east edge - each named on it, centred in its own water (AUDIT CAPTAIN'S SEA X12's
-  // deeper side kept: a name stands between its own bounds), the longest of its words that fits, or none. Off the map, so
-  // no name of the chart's own is ever crowded out by an isle's, nor stands over one.
   const ruler = [];
   const segment = (id, x0, x1) => ruler.push({ id, x0, x1, words: /** @type {string|null} */ (null) });
   if (bx0 > 0) segment('edge', 0, Math.min(w, bx0));
   for (const d of depths) segment(d.id, d.x0, d.x1);
   if (veil < w) segment('veil', Math.max(0, veil), w);
-  ruler.sort((a, b) => a.x0 - b.x0);   // read west to east
+  ruler.sort((a, b) => a.x0 - b.x0);
   for (const seg of ruler) seg.words = RULER_WORDS[seg.id].find((t) => width(t, CHART_FONT.small) + 12 <= seg.x1 - seg.x0) ?? null;
   const scale = scaleBar(v.zoom);
   const depthAt = (sx) => (VEIL_X - toChart(v, sx, 0, w, h)[0]) / LEAGUE_PX;
@@ -276,16 +172,9 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     const r = HAUNT_PX * k;
     if (on(x, y, r)) haunts.push({ x, y, r, name: l.name, sails: !!l.sails, sub: l.sails ? (l.trait === 'night' ? t('sea.chart.hauntNight', 'Territory by night') : t('sea.chart.haunt', 'Territory')) : t('sea.chart.hauntSunk', 'Sunk. It will rise again'), inside: false, at: /** @type {number[]|null} */ (null), box: /** @type {number[]|null} */ (null) });
   }
-  // AUDIT CAPTAIN'S SEA X14: the names placed greedily - ports first, then by the chart's own order - and one that would
-  // stand over a name already lettered on both its sides left unlettered (a pointer or a tap still names it).
-  // ETHER-CHART2: IN LAYERS - the ports' names, then the haunts', then the lesser isles' (which never stand over a
-  // haunt's). Of the sides left, a name takes the first on the canvas and clear of the ship's ring and every other isle's
-  // mark - a port of the ports' marks alone, so a lesser isle never moves a port's name (and so never which ports are
-  // lettered) - else the first.
   const placed = [];
   const ring = shipOn ? [[sx - 16, sy - 16, sx + 16, sy + 16]] : [];
   const mark = (o) => [o.x - o.icon - 1, o.y - o.icon - 1, o.x + o.icon + 1, o.y + o.icon + 1];
-  // AUDIT ETHER-CHART2 C10: each mark's box once, and a port's name weighed against the ports' alone (it scanned them all)
   const marks = isles.map((o) => ({ o, box: mark(o) })), portMarks = marks.filter((k) => k.o.kind === 'port');
   const onChart = (box) => box[0] >= 0 && box[2] <= w;
   const letter = (i) => {
@@ -294,15 +183,9 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     const sides = labelBoxes(i, width(capFirst(i.name)));
     const free = sides.filter((box) => !placed.some((p) => overlaps(box, p)));
     if (!free.length) { i.label = false; return; }
-    // AUDIT ETHER-CHART2 C7: where no side is clear of everything, the one on the chart before one cut by its edge
     i.box = free.find((box) => onChart(box) && !ring.some((p) => overlaps(box, p)) && !(port ? portMarks : marks).some((k) => k.o !== i && overlaps(box, k.box))) ?? free.find(onChart) ?? free[0];
     placed.push(i.box);
   };
-  // ...a haunt's name and state on a plate in a corner of her square's part in view clear of every name - of those, the
-  // one over the fewest isles' marks (AUDIT ETHER-CHART2 U6: a plate hid a ruin). Where that part is smaller than the
-  // plate, or no corner of it is clear (AUDIT ETHER-CHART2 T1: the plate went to the first corner over a port's name), her
-  // name alone over the square, given way where a name stands (a plate wider than her haunt hid the isles round it); her
-  // square stands either way
   const marksUnder = (b) => isles.filter((o) => overlaps(b, mark(o))).length;
   const nameHaunt = (t) => {
     const tw = width(t.name), pw = Math.max(tw, width(t.sub, CHART_FONT.small)) + 12;
@@ -319,8 +202,6 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     if (!t.box) {
       const cx = Math.max(tw / 2 + 6, Math.min(w - tw / 2 - 6, t.x)), cy = Math.max(CHART_MARGIN + LABEL_H / 2, t.y - t.r - 10);
       const box = [cx - tw / 2 - 3, cy - LABEL_H / 2, cx + tw / 2 + 3, cy + LABEL_H / 2];
-      // AUDIT ETHER-CHART2 C8: over her own square - never below it nor beside it (held to the canvas, a square running
-      // off its top or side set her name in open water, or in another legend's square)
       const hers = box[3] <= t.y + t.r && box[0] < t.x + t.r && t.x - t.r < box[2];
       if (hers && !taken(box)) { t.box = box; t.at = [cx, cy]; }
     }
@@ -329,10 +210,6 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
   const ports = isles.filter((i) => i.kind === 'port'), lesser = isles.filter((i) => i.kind !== 'port');
   for (const i of ports) letter(i);
   for (const t of haunts) nameHaunt(t);
-  // AUDIT ETHER-CHART2 U7: the ship's pointer's words - inward from it, else above or below, else further in - clear of
-  // the names lettered, or over the fewest where every spot stands on one; laid after the ports' and the haunts' names and
-  // before the lesser isles' (AUDIT ETHER-CHART2 C4: its plate, painted after them, covered one in six of the views where
-  // she was off the chart)
   if (ship.edge) {
     const e = ship.edge, words = t('sea.chart.shipWay', 'Your ship · {way}', { way: ship.way }), tw = width(words, CHART_FONT.small);
     const at = (lx, ly) => { const x = Math.max(CHART_MARGIN, Math.min(w - tw - CHART_MARGIN, lx)), y = Math.max(CHART_MARGIN + 9, Math.min(h - CHART_MARGIN - 9, ly)); return { x, y, words, box: [x - 6, y - 9, x + tw + 6, y + 9] }; };
@@ -340,19 +217,15 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     const ox = -Math.cos(e.a) * 40, oy = -Math.sin(e.a) * 40;
     const spots = [at(ix, iy), at(ix, iy - 24), at(ix, iy + 24), at(ix + ox, iy + oy), at(ix + ox, iy + oy - 24), at(ix + ox, iy + oy + 24)];
     const crossed = (sp) => placed.filter((p) => overlaps(sp.box, p)).length;
-    ship.label = spots.reduce((best, sp) => (crossed(sp) < crossed(best) ? sp : best));   // the first clear, else the one over the fewest
-    placed.push(ship.label.box, [e.x - 16, e.y - 16, e.x + 16, e.y + 16]);   // C4: the lesser isles' names keep off it and its arrow
+    ship.label = spots.reduce((best, sp) => (crossed(sp) < crossed(best) ? sp : best));
+    placed.push(ship.label.box, [e.x - 16, e.y - 16, e.x + 16, e.y + 16]);
   }
   for (const i of lesser) letter(i);
-  // AUDIT ETHER-CHART2 U9: the named isle's card - above it to the east, then the west, then below - clear of the isle,
-  // the ship and the names lettered where it can be
   const named = pick ? isles.find((i) => i.key === pick) : null;
   const isle = named ? isleByKey(named.key) : null;
   let card = null;
   if (named && isle) {
     const kind = capFirst(KIND_WORDS[named.kind] ?? t('sea.chart.anIsle', 'an isle')), way = wayWords(shipAt, isle);
-    // ISLE-TRADE (2026-10-17): a port isle's card names the good of the Bay its exchange makes (tradeGoods.js isleGood, off
-    // the key scenes/world.js etherPortOf gives its port - `"px,py"`), so a captain plans the Veil's own trade on the chart
     const made = named.kind === 'port' ? goodById(isleGood({ key: `${isle.px},${isle.py}` })) : null;
     const title = capFirst(named.name), words = made ? t('sea.chart.cardPortLine', '{kind} · makes {good} · {way}', { kind, good: made.name.toLowerCase(), way }) : t('sea.chart.cardLine', '{kind} · {way}', { kind, way });
     const cw = Math.max(width(title), width(words, CHART_FONT.small)) + 16, ch = 36;
@@ -364,18 +237,12 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
     card = { key: named.key, x: named.x, y: named.y, r: named.r, title, words, box: fits.find((b) => ![...placed, ...ring].some((p) => overlaps(b, p))) ?? fits[0] ?? spots[0] };
   }
   const st = word.stats ?? {};
-  // ETHER-WILD: VEILHAVEN'S PEACE - the circle no player fights in (systems/wild/etherWild.js etherInPeace, the Veil's own
-  // water drawn already), while the word says the open sea is an open PvP zone; named on the chart once it is wide enough
   const haven = veilhaven();
   const [hx, hy] = toScreen(v, haven.px + 0.5, haven.py + 0.5, w, h);
-  const [px1] = toScreen(v, VEIL_X + 0.5, 0, w, h);   // AUDIT SEA VENTURES C2: and the way home east of her, to the Veil
+  const [px1] = toScreen(v, VEIL_X + 0.5, 0, w, h);
   const peace = word.pvp && on((hx + px1) / 2, hy, (px1 - hx) / 2 + ETHER_PEACE_PX * k) ? { x: hx, y: hy, r: ETHER_PEACE_PX * k, vx: px1, named: ETHER_PEACE_PX * k >= PEACE_NAME_R } : null;
-  // SEA-VAULTS: THE DAY'S VAULTS OF THE DEEP - marked for every captain whether the isle is charted or not (the mountains'
-  // halls' law), each with its crows and my padlock as the word says; the paper's view for the mountains' painters
   const vaults = (word.vaults ?? []).map((t) => { const [x, y] = toScreen(v, t.x + 0.5, t.y + 0.5, w, h); return { ...t, sx: x, sy: y, icon: ICON_PX[v.zoom], named: v.zoom >= VAULT_NAME_ZOOM }; }).filter((t) => on(t.sx, t.sy, 24));
   const paperView = { ox: v.cx - w / (2 * k), oy: v.cy - h / (2 * k), scale: k };
-  // SEA-EVENTS: THE AETHER STORM blowing - its reach about its eye, named once wide enough - and THE TREASURE FLEET under
-  // way - its place and heading, its route from its muster to where it makes for, its name - as the word says
   const sw = word.storm ? toScreen(v, word.storm.x, word.storm.y, w, h) : null;
   const storm = sw && on(sw[0], sw[1], word.storm.r * k) ? { x: sw[0], y: sw[1], r: word.storm.r * k, named: word.storm.r * k >= STORM_NAME_R } : null;
   const fw = word.fleet ? toScreen(v, word.fleet.x, word.fleet.y, w, h) : null;
@@ -383,21 +250,21 @@ export function chartModel(word, v, w, h, { measure = null, pick = null } = {}) 
   return {
     isles, bands, veil: veil <= w ? veil : null, ruler, ship, haunts, depths, edge: [bx0, by0, bx1, by1], grid, scale, peace, vaults, paperView, storm, fleet,
     pick: card,
-    title: chartTitle(),   // the haunts' `r` the square's half side (X13)
+    title: chartTitle(),
     sub: st.legends
       ? t('sea.chart.statsLegends', '{charted, plural, one {# isle} other {# isles}} charted · deepest {deepest} leagues past the Veil · {crossings, plural, one {# crossing} other {# crossings}} · {legends, plural, one {# legend} other {# legends}} ended', { charted: st.charted ?? 0, deepest: st.deepest ?? 0, crossings: st.crossings ?? 0, legends: st.legends })
       : t('sea.chart.stats', '{charted, plural, one {# isle} other {# isles}} charted · deepest {deepest} leagues past the Veil · {crossings, plural, one {# crossing} other {# crossings}}', { charted: st.charted ?? 0, deepest: st.deepest ?? 0, crossings: st.crossings ?? 0 }),
   };
 }
 
-// ── the painter ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const TAU = Math.PI * 2;
 const INK = '#050608';
-/** A colour of the chart's at an alpha. @param {string} hex @param {number} a */
+/**
+ * @param {string} hex
+ * @param {number} a
+ */
 const tint = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
-/** FONT3's tracking on a context (Chromium's `letterSpacing`; a context without it letters untracked). */
 const track = (g, px) => { /** @type {any} */ (g).letterSpacing = px; };
-/** Diagonal lines across a box, clipped to it. */
 function hatch(g, x0, y0, x1, y1, colour, gap) {
   g.save();
   g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
@@ -406,20 +273,16 @@ function hatch(g, x0, y0, x1, y1, colour, gap) {
   g.stroke();
   g.restore();
 }
-/** Words under a hard halo - the HUD's one-step shadow law, never a blur. */
 function halo(g, text, x, y, fill, align = 'left') {
   g.textAlign = /** @type {CanvasTextAlign} */ (align);
   g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(5,6,8,0.92)';
   g.strokeText(text, Math.round(x), Math.round(y));
   g.fillStyle = fill; g.fillText(text, Math.round(x), Math.round(y));
 }
-/** A plate under words: the naval sheet's ground with a hairline edge. */
 function plate(g, x0, y0, x1, y1, edge = 'rgba(160,190,225,0.28)') {
   g.fillStyle = 'rgba(5,8,14,0.78)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
   g.strokeStyle = edge; g.lineWidth = 1; g.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0) - 1, Math.round(y1 - y0) - 1);
 }
-/** AN ISLE'S MARK, a shape for each kind: a port round (its harbour's dot in it), a ruin a diamond, a wild isle a peak,
- *  a rock a cross - each in its kind's colour, outlined in ink. `s` its half side. */
 export function paintMark(g, kind, x, y, s) {
   g.lineJoin = 'miter';
   if (kind === 'rock') {
@@ -438,7 +301,6 @@ export function paintMark(g, kind, x, y, s) {
   g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
   if (kind === 'port' && s >= 3.5) { g.beginPath(); g.arc(x, y, s * 0.36, 0, TAU); g.fillStyle = INK; g.fill(); }
 }
-/** THE SHIP: an arrowhead on her heading (bow up at yaw 0) in a brass ring - bone, apart from every isle's colour. */
 function paintShip(g, x, y, yaw, k = 1) {
   g.beginPath(); g.arc(x, y, 14 * k, 0, TAU);
   g.fillStyle = 'rgba(5,8,14,0.55)'; g.fill();
@@ -449,19 +311,15 @@ function paintShip(g, x, y, yaw, k = 1) {
   g.fillStyle = '#f8f1de'; g.fill(); g.lineWidth = 1.5; g.lineJoin = 'miter'; g.strokeStyle = INK; g.stroke();
   g.restore();
 }
-/** A haunt's square: washed red while she sails; hatched and dashed grey while she lies sunk. */
 function paintHaunt(g, t) {
   g.fillStyle = t.sails ? 'rgba(224,83,63,0.16)' : 'rgba(150,150,175,0.06)';
   g.fillRect(t.x - t.r, t.y - t.r, 2 * t.r, 2 * t.r);
   if (!t.sails) hatch(g, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r, 'rgba(170,170,190,0.14)', 8);
   g.setLineDash(t.sails ? [] : [5, 4]); g.lineWidth = 2;
   g.strokeStyle = t.sails ? 'rgba(232,96,74,0.9)' : 'rgba(175,175,195,0.6)';
-  g.strokeRect(t.x - t.r, t.y - t.r, 2 * t.r, 2 * t.r);   // AUDIT CAPTAIN'S SEA X13: a haunt is a square
+  g.strokeRect(t.x - t.r, t.y - t.r, 2 * t.r, 2 * t.r);
   g.setLineDash([]); g.lineWidth = 1;
 }
-/** ETHER-WILD: VEILHAVEN'S PEACE - a safe harbour's wash and a dashed ring (a circle: the peace is read off Veilhaven
- *  whichever way a captain sails) - AUDIT SEA VENTURES C2: and, `vx` given, the way home east of her to the Veil, her own
- *  rows (systems/wild/etherWild.js etherInPeace): the ring's west half and the band to the Veil, one shape. */
 export function paintPeace(g, p) {
   g.beginPath();
   if (Number.isFinite(p.vx) && p.vx > p.x) {
@@ -472,8 +330,6 @@ export function paintPeace(g, p) {
   g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeStyle = PEACE_LINE; g.stroke();
   g.setLineDash([]); g.lineWidth = 1;
 }
-/** SEA-VAULTS: A VAULT'S MARK - an arched door in the halls' oxblood over the ruin's diamond, bone-edged: the mountains'
- *  hall's door (ui/ink/inkMap.js HALL_INK), so a vault reads as one at a glance. `s` the isle mark's half side. */
 export function paintVault(g, x, y, s) {
   const hw = s + 2, top = y - s - 4, base = y + s + 2;
   g.beginPath(); g.moveTo(x - hw, base); g.lineTo(x - hw, top + hw); g.arc(x, top + hw, hw, Math.PI, 0); g.lineTo(x + hw, base); g.closePath();
@@ -482,7 +338,6 @@ export function paintVault(g, x, y, s) {
   g.beginPath(); g.moveTo(x - hw * 0.45, base); g.lineTo(x - hw * 0.45, top + hw); g.arc(x, top + hw, hw * 0.45, Math.PI, 0); g.lineTo(x + hw * 0.45, base);
   g.strokeStyle = 'rgba(240,226,196,0.7)'; g.stroke();
 }
-/** SEA-EVENTS: THE AETHER STORM - the aether's violet wash, a dashed ring, and a bolt at its eye. */
 export function paintStorm(g, st) {
   g.beginPath(); g.arc(st.x, st.y, st.r, 0, TAU);
   g.fillStyle = STORM_FILL; g.fill();
@@ -492,8 +347,6 @@ export function paintStorm(g, st) {
   g.beginPath(); g.moveTo(st.x + b * 0.2, st.y - b); g.lineTo(st.x - b * 0.45, st.y + b * 0.1); g.lineTo(st.x + b * 0.1, st.y + b * 0.1); g.lineTo(st.x - b * 0.2, st.y + b);
   g.lineWidth = 2; g.strokeStyle = STORM_LINE; g.stroke(); g.lineWidth = 1;
 }
-/** SEA-EVENTS: THE TREASURE FLEET - its route a dashed gold line, its flagship a gold hull on her heading (bow up at yaw
- *  0) in a dark ring; scattered, the hull greyed and crossed. */
 export function paintFleet(g, f) {
   g.setLineDash([4, 5]); g.lineWidth = 1.5; g.strokeStyle = f.sunk ? 'rgba(170,170,185,0.5)' : 'rgba(242,193,78,0.7)';
   g.beginPath(); g.moveTo(f.from[0], f.from[1]); g.lineTo(f.to[0], f.to[1]); g.stroke();
@@ -506,7 +359,6 @@ export function paintFleet(g, f) {
   g.restore();
   if (f.sunk) { g.beginPath(); g.moveTo(f.x - 7, f.y - 7); g.lineTo(f.x + 7, f.y + 7); g.moveTo(f.x + 7, f.y - 7); g.lineTo(f.x - 7, f.y + 7); g.lineWidth = 2; g.strokeStyle = '#d06050'; g.stroke(); g.lineWidth = 1; }
 }
-/** A key's mark, on a canvas of its own, about its middle. */
 export function paintKey(g, what, x, y) {
   if (what === 'vault') paintVault(g, x, y, 3);
   else if (what === 'storm') paintStorm(g, { x, y, r: 7 });
@@ -518,15 +370,14 @@ export function paintKey(g, what, x, y) {
 }
 
 /**
- * THE CHART DRAWN, back to front: the void past the world's edge, the depths and the grid, the Veil and the bands'
- * bounds, the world's edge, the haunts, the isles' lands, the bearing, their marks, the ship, the ring on the isle named -
- * then the words, after every mark: the haunts' plates and lone names, the isles' names under their halos, the ship's
- * pointer and its words, the named isle's card. The model lays every one of them clear of the others it can.
- * @param {CanvasRenderingContext2D} g @param {ReturnType<typeof chartModel>} m @param {number} w @param {number} h
+ * @param {CanvasRenderingContext2D} g
+ * @param {ReturnType<typeof chartModel>} m
+ * @param {number} w
+ * @param {number} h
  */
 export function paintChart(g, m, w, h) {
   const [bx0, by0, , by1] = m.edge;
-  const sea = [Math.max(0, bx0), Math.max(0, by0), w, Math.min(h, by1)];   // east of the box the Veil runs on
+  const sea = [Math.max(0, bx0), Math.max(0, by0), w, Math.min(h, by1)];
   if (sea[0] > 0 || sea[1] > 0 || sea[3] < h) { g.fillStyle = VOID_TONE; g.fillRect(0, 0, w, h); hatch(g, 0, 0, w, h, 'rgba(120,140,170,0.12)', 10); }
   g.save();
   g.beginPath(); g.rect(sea[0], sea[1], sea[2] - sea[0], sea[3] - sea[1]); g.clip();
@@ -546,7 +397,6 @@ export function paintChart(g, m, w, h) {
   for (const b of m.bands) if (b.line) { g.beginPath(); g.moveTo(Math.round(b.x) + 0.5, 0); g.lineTo(Math.round(b.x) + 0.5, h); g.stroke(); }
   g.setLineDash([]);
   g.restore();
-  // AUDIT ETHER-CHART2 U3: the world's edge drawn where the sea's box meets it (the Abyss's water and the void were one black)
   if (sea[0] > 0 || sea[1] > 0 || sea[3] < h) {
     g.strokeStyle = EDGE_LINE; g.lineWidth = 1.5; g.beginPath();
     if (sea[0] > 0) { g.moveTo(sea[0], sea[1]); g.lineTo(sea[0], sea[3]); }
@@ -554,10 +404,9 @@ export function paintChart(g, m, w, h) {
     if (sea[3] < h) { g.moveTo(sea[0], sea[3]); g.lineTo(w, sea[3]); }
     g.stroke(); g.lineWidth = 1;
   }
-  if (m.peace) paintPeace(g, m.peace);   // ETHER-WILD: under the haunts and the isles - water, as the depths are
-  if (m.storm) paintStorm(g, m.storm);   // SEA-EVENTS: the storm's water too
+  if (m.peace) paintPeace(g, m.peace);
+  if (m.storm) paintStorm(g, m.storm);
   for (const t of m.haunts) paintHaunt(g, t);
-  // the isles' lands, once a land outgrows its mark - the isle's own size at the zoom
   for (const i of m.isles) {
     if (i.land < i.icon * 1.6) continue;
     const c = KIND_COLOURS[i.kind] ?? KIND_COLOURS.rock;
@@ -569,18 +418,17 @@ export function paintChart(g, m, w, h) {
     paintMark(g, i.kind, i.x, i.y, i.icon);
     if (i.home) { g.beginPath(); g.arc(i.x, i.y, i.icon + 3.5, 0, TAU); g.lineWidth = 1.5; g.strokeStyle = KIND_COLOURS.port; g.stroke(); g.lineWidth = 1; }
   }
-  for (const t of m.vaults ?? []) paintVault(g, t.sx, t.sy, t.icon);   // SEA-VAULTS: over the isles' marks, under every word
+  for (const t of m.vaults ?? []) paintVault(g, t.sx, t.sy, t.icon);
   if (m.vaults?.length) {
     paintWildLocks(g, m.paperView, m.vaults.filter((t) => t.locked), { paperW: w, paperH: h });
     paintWildCrows(g, m.paperView, m.vaults.filter((t) => t.crows), { paperW: w, paperH: h });
   }
-  if (m.fleet) paintFleet(g, m.fleet);   // SEA-EVENTS: over the isles, under my ship
+  if (m.fleet) paintFleet(g, m.fleet);
   if (s.on) paintShip(g, s.x, s.y, s.yaw);
   if (p) {
     g.beginPath(); g.arc(p.x, p.y, p.r + 5, 0, TAU);
     g.lineWidth = 4; g.strokeStyle = 'rgba(5,6,8,0.8)'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.stroke(); g.lineWidth = 1;
   }
-  // every word, last
   g.textBaseline = 'middle';
   track(g, CHART_TRACKING);
   for (const t of m.haunts) {
@@ -593,10 +441,10 @@ export function paintChart(g, m, w, h) {
     g.font = CHART_FONT.small; g.fillStyle = t.sails ? '#e0a194' : '#9c9cab'; g.fillText(t.sub, Math.round(x), Math.round(y + 20));
   }
   g.font = CHART_FONT.small;
-  for (const t of m.vaults ?? []) if (t.named) halo(g, capFirst(t.name), t.sx, t.sy + 16, '#f0b4a6', 'center');   // SEA-VAULTS: under its mark
+  for (const t of m.vaults ?? []) if (t.named) halo(g, capFirst(t.name), t.sx, t.sy + 16, '#f0b4a6', 'center');
   if (m.peace?.named) { g.font = CHART_FONT.small; halo(g, peaceName(), m.peace.x, m.peace.y - m.peace.r + 12, PEACE_LINE, 'center'); }
-  if (m.storm?.named) { g.font = CHART_FONT.small; halo(g, stormName(), m.storm.x, m.storm.y - m.storm.r + 12, STORM_LINE, 'center'); }   // SEA-EVENTS: inside its ring's top
-  if (m.fleet?.on) { g.font = CHART_FONT.small; halo(g, m.fleet.name, m.fleet.x, m.fleet.y + 20, m.fleet.sunk ? '#b8b8c4' : FLEET_INK, 'center'); }   // SEA-EVENTS: under its mark   // ETHER-WILD: inside its ring's top, clear of Veilhaven's own name at its middle
+  if (m.storm?.named) { g.font = CHART_FONT.small; halo(g, stormName(), m.storm.x, m.storm.y - m.storm.r + 12, STORM_LINE, 'center'); }
+  if (m.fleet?.on) { g.font = CHART_FONT.small; halo(g, m.fleet.name, m.fleet.x, m.fleet.y + 20, m.fleet.sunk ? '#b8b8c4' : FLEET_INK, 'center'); }
   g.font = CHART_FONT.name;
   for (const i of m.isles) if (i.label && i.box) halo(g, capFirst(i.name), i.box[0], (i.box[1] + i.box[3]) / 2, i.kind === 'port' ? '#f6e2b0' : '#e2dccf');
   if (!s.on && s.edge && s.label) {
@@ -619,10 +467,9 @@ export function paintChart(g, m, w, h) {
 }
 
 /**
- * AUDIT ETHER-CHART2 U2: THE DEPTH RULER drawn - each water's own tone across its span (the Veil's violet, the world's
- * edge hatched), a bound between each two, the grid's ticks along its foot, the ship's caret where she is, and each
- * water's words centred in it. `w` its width, the chart's; RULER_H its height.
- * @param {CanvasRenderingContext2D} g @param {ReturnType<typeof chartModel>} m @param {number} w
+ * @param {CanvasRenderingContext2D} g
+ * @param {ReturnType<typeof chartModel>} m
+ * @param {number} w
  */
 export function paintRuler(g, m, w) {
   const h = RULER_H;
@@ -652,19 +499,17 @@ export function paintRuler(g, m, w) {
   track(g, '0px');
 }
 
-/** AUDIT ETHER-CHART2 U4: THE SCALE BAR drawn, in the key - the bar its length in leagues at the chart's zoom, its ends
- *  ticked. @param {CanvasRenderingContext2D} g @param {{ px: number }} scale @param {number} h */
+/**
+ * @param {CanvasRenderingContext2D} g
+ * @param {{ px: number }} scale
+ * @param {number} h
+ */
 export function paintScale(g, scale, h) {
   g.strokeStyle = INK; g.lineWidth = 4; g.lineCap = 'square';
   g.beginPath(); g.moveTo(1.5, 2); g.lineTo(1.5, h - 2); g.lineTo(scale.px + 1.5, h - 2); g.lineTo(scale.px + 1.5, 2); g.stroke();
   g.strokeStyle = '#d8cfae'; g.lineWidth = 2; g.stroke(); g.lineCap = 'butt'; g.lineWidth = 1;
 }
 
-/** AUDIT ETHER-CHART2 U1: THE CHART WINDOW'S SHEET - the window as tall as the screen allows and the chart in the room it
- *  leaves (a fixed 64vh put the key and the zoom under the fold on a phone held sideways), the ruler over it, the note
- *  one line (a name said on a narrow screen wrapped it to two, and the chart slid), the key and the tools, the hint set
- *  down where the height is short. ELTHERIC: on a narrow screen the title wraps - "A chart of the Eltheric Ocean" was
- *  cut on a phone held upright (tools/etherChartProbe.mjs); it never changes while the window stands, so nothing slides. */
 export const ETHER_CHART_STYLE_ID = 'dfchart-style';
 export const ETHER_CHART_CSS = `
 .dfchart-win { width: min(96vw, 1100px); max-width: 96vw; height: min(92vh, 900px); }
@@ -689,7 +534,6 @@ export const ETHER_CHART_CSS = `
   .dfchart-key { font-size: 11px; gap: 2px 10px; }
 }
 `;
-/** The sheet, once a document. */
 export function injectEtherChartStyle(doc = document) {
   if (doc.getElementById?.(ETHER_CHART_STYLE_ID)) return;
   const st = doc.createElement('style');
@@ -707,8 +551,8 @@ const el = (tag, cls = null, text = null) => {
 };
 
 /**
- * THE WINDOW: `{ repaint, unmount }`.
- * @param {HTMLElement} host @param {{ word: () => any, onExit?: (reason?: string) => void, overworld?: () => boolean }} deps
+ * @param {HTMLElement} host
+ * @param {{ word: () => any, onExit?: (reason?: string) => void, overworld?: () => boolean }} deps
  */
 export function mountEtherChartWindow(host, deps) {
   injectEnhancedStyle();
@@ -726,31 +570,27 @@ export function mountEtherChartWindow(host, deps) {
   const title = el('div', 'dfnaval-wintitle');
   const h2 = el('h2');
   const sub = el('p', 'dfnaval-winsub');
-  const noteLine = el('p', 'dfnaval-note dfchart-note');   // ETHER-CHART2: its line kept - a name said grew the head and slid the chart under the pointer
+  const noteLine = el('p', 'dfnaval-note dfchart-note');
   noteLine.setAttribute('aria-live', 'polite');
   title.append(h2, sub, noteLine);
   const close = /** @type {HTMLButtonElement} */ (el('button', 'dfnaval-btn dfnaval-close', t('sea.chart.close', 'Close')));
   close.type = 'button';
   close.style.minWidth = '0';
-  close.style.flex = '0 0 auto';   // ETHER-CHART2: the sheet's narrow rule grows every button to a row; the title keeps its room
+  close.style.flex = '0 0 auto';
   close.addEventListener('click', () => exit('close'));
   head.append(title, close);
-  // AUDIT ETHER-CHART2 U1/U2: the depth ruler over the chart, and the chart in the room the window leaves it
   const ruler = /** @type {HTMLCanvasElement} */ (el('canvas', 'dfchart-ruler'));
   ruler.setAttribute('aria-hidden', 'true');
   const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', 'dfchart-map'));
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', t('sea.chart.canvas', 'A chart of {sea}: your ship, the isles you have charted, the depths, the Veil and the legends\' haunts', { sea: ETHER_SEA_NAME }));
+  canvas.setAttribute('aria-label', t('sea.chart.canvas', 'A chart of {sea}: your ship, the isles you have charted, the depths, the Veil, and the legends\' haunts', { sea: ETHER_SEA_NAME }));
   const stage = el('div', 'dfchart-stage');
   stage.append(canvas);
   const chart = el('div', 'dfchart-chart');
   chart.append(ruler, stage);
-  const hint = el('p', 'dfnaval-lede dfchart-hint', t('sea.chart.hint', 'Drag or use the arrow keys to pan. Scroll, pinch or press + and - to zoom. C finds your ship. Point at or tap an isle to see its name.'));
-  // AUDIT CAPTAIN'S SEA X6: the window's own presses - a finger and a pad's cursor zoom and find the ship by them
+  const hint = el('p', 'dfnaval-lede dfchart-hint', t('sea.chart.hint', 'Drag or use the arrow keys to pan. Scroll, pinch, or press + and - to zoom. Press C to find your ship. Hover over or tap an isle to see its name.'));
   const tools = el('div', 'dfnaval-chart-tools dfchart-tools');
   const tool = (label, fn) => { const b = /** @type {HTMLButtonElement} */ (el('button', 'dfnaval-btn', label)); b.type = 'button'; b.style.minWidth = '0'; b.addEventListener('click', () => { fn(); draw(); }); tools.append(b); return b; };
-  // ETHER-CHART2: the key - each mark drawn by the chart's own painter beside its word - and (AUDIT ETHER-CHART2 U4) the
-  // scale bar, its length the chart's own at the zoom
   const key = el('div', 'dfnaval-chart-key dfchart-key');
   const dpr0 = Math.max(1, Math.min(3, globalThis.devicePixelRatio || 1));
   for (const [what, words] of CHART_KEY) {
@@ -764,17 +604,14 @@ export function mountEtherChartWindow(host, deps) {
     item.append(c, el('span', null, words));
     key.append(item);
   }
-  // ETHER-WILD: Veilhaven's peace, in the key while the open sea is an open PvP zone (asked at every paint, as the door is)
   const peaceItem = el('span');
   { const c = /** @type {HTMLCanvasElement} */ (el('canvas')); c.width = c.height = Math.round(18 * dpr0); c.style.cssText = 'width:18px;height:18px;flex:0 0 auto'; c.setAttribute('aria-hidden', 'true');
     const kg = c.getContext('2d'); if (kg) { kg.setTransform(dpr0, 0, 0, dpr0, 0, 0); paintKey(kg, CHART_PEACE_KEY[0], 9, 9); }
     peaceItem.append(c, el('span', null, CHART_PEACE_KEY[1])); key.append(peaceItem); }
-  // SEA-VAULTS: the day's vaults of the deep, in the key while the word carries any
   const vaultItem = el('span');
   { const c = /** @type {HTMLCanvasElement} */ (el('canvas')); c.width = c.height = Math.round(18 * dpr0); c.style.cssText = 'width:18px;height:18px;flex:0 0 auto'; c.setAttribute('aria-hidden', 'true');
     const kg = c.getContext('2d'); if (kg) { kg.setTransform(dpr0, 0, 0, dpr0, 0, 0); paintKey(kg, CHART_VAULT_KEY[0], 9, 10); }
     vaultItem.append(c, el('span', null, CHART_VAULT_KEY[1])); key.append(vaultItem); }
-  // SEA-EVENTS: the storm blowing and the fleet under way, in the key while the word carries each
   const eventItem = (row) => {
     const item = el('span'), c = /** @type {HTMLCanvasElement} */ (el('canvas'));
     c.width = c.height = Math.round(18 * dpr0); c.style.cssText = 'width:18px;height:18px;flex:0 0 auto'; c.setAttribute('aria-hidden', 'true');
@@ -792,7 +629,7 @@ export function mountEtherChartWindow(host, deps) {
   let scaleShown = '';
   const showScale = (sc) => {
     const dpr = Math.max(1, Math.min(3, globalThis.devicePixelRatio || 1));
-    const at = `${sc.words}:${sc.px}:${dpr}`;   // every zoom's bar is near SCALE_MAX_PX long: its words tell them apart
+    const at = `${sc.words}:${sc.px}:${dpr}`;
     if (at === scaleShown) return;
     scaleShown = at;
     const cw = Math.ceil(sc.px) + 4, ch = 10;
@@ -814,7 +651,7 @@ export function mountEtherChartWindow(host, deps) {
   /** @type {ChartView} */
   let view = clampChartView({ cx: word.px + 0.5, cy: word.py + 0.5, zoom: CHART_ZOOM_DEFAULT });
   let model = null;
-  /** ETHER-CHART2: the isle named - by a pointer over it, or a tap - ringed, its bearing and its card drawn. @type {string|null} */
+  /** @type {string|null} */
   let pick = null;
   const size = () => { const r = canvas.getBoundingClientRect(); return [Math.max(1, r.width), Math.max(1, r.height)]; };
   const zoomMid = (dir) => { const [w, h] = size(); view = chartZoomAt(view, dir, w / 2, h / 2, w, h); };
@@ -822,8 +659,6 @@ export function mountEtherChartWindow(host, deps) {
   tool('-', () => zoomMid(-1)); tool('+', () => zoomMid(1)); tool(t('sea.chart.ship', 'Ship'), toShip);
   const [zoomOut, zoomIn, shipBtn] = /** @type {HTMLButtonElement[]} */ ([...tools.children]);
   zoomOut.setAttribute('aria-label', t('sea.chart.zoomOut', 'Zoom out')); zoomIn.setAttribute('aria-label', t('sea.chart.zoomIn', 'Zoom in')); shipBtn.setAttribute('aria-label', t('sea.chart.findShip', 'Find your ship'));
-  // ETHER-OW: THE DOOR UP - the held map's own (TV1), standing only where the host can lift the camera, asked again at
-  // every paint (the open air, the enhanced lane, a body that lives - scenes/world.js travelViewAllowed)
   const overworldShown = () => typeof deps.overworld === 'function' && !!deps.overworld();
   const overBtn = /** @type {HTMLButtonElement} */ (el('button', 'dfnaval-btn dfchart-over', TRAVEL_VIEW_BUTTON));
   overBtn.type = 'button';
@@ -832,12 +667,11 @@ export function mountEtherChartWindow(host, deps) {
   tools.append(overBtn);
   for (const b of [zoomOut, zoomIn, shipBtn, overBtn]) { b.style.flex = '0 0 auto'; b.style.minWidth = '44px'; }
   const g = canvas.getContext('2d'), rg = ruler.getContext('2d');
-  /** A name's width in a face, the canvas's own measure (FONT3's tracking on). */
   const measure = (t, font) => { if (!g) return t.length * LABEL_CHAR_PX; g.font = font; track(g, CHART_TRACKING); return g.measureText(t).width; };
 
   function draw() {
     if (!alive) return;
-    showScale(scaleBar(view.zoom));   // AUDIT ETHER-CHART2 U11: the key's words first - their reflow moves the chart's room
+    showScale(scaleBar(view.zoom));
     const [w, h] = size();
     const dpr = Math.max(1, Math.min(3, globalThis.devicePixelRatio || 1));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -845,18 +679,17 @@ export function mountEtherChartWindow(host, deps) {
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     model = chartModel(word, view, w, h, { measure, pick });
-    peaceItem.hidden = !word.pvp;   // ETHER-WILD
-    vaultItem.hidden = !word.vaults?.length;   // SEA-VAULTS
-    stormItem.hidden = !word.storm; fleetItem.hidden = !word.fleet;   // SEA-EVENTS
+    peaceItem.hidden = !word.pvp;
+    vaultItem.hidden = !word.vaults?.length;
+    stormItem.hidden = !word.storm; fleetItem.hidden = !word.fleet;
     h2.textContent = model.title;
     sub.textContent = model.sub;
     zoomOut.disabled = view.zoom === 0;
     zoomIn.disabled = view.zoom === CHART_ZOOMS.length - 1;
-    overBtn.hidden = !overworldShown();   // ETHER-OW
+    overBtn.hidden = !overworldShown();
     paintChart(g, model, w, h);
     if (rg) { rg.setTransform(dpr, 0, 0, dpr, 0, 0); paintRuler(rg, model, w); }
   }
-  /** What lies under a canvas point: the nearest isle drawn within its reach and a little. */
   function isleUnder(sx, sy) {
     let best = null, bd = Infinity;
     for (const i of model?.isles ?? []) { const d = Math.hypot(i.x - sx, i.y - sy); if (d <= i.r + 6 && d < bd) { bd = d; best = i; } }
@@ -869,11 +702,7 @@ export function mountEtherChartWindow(host, deps) {
     const named = isle?.key ?? null;
     if (named !== pick) { pick = named; draw(); }
   };
-  // AUDIT CAPTAIN'S SEA X6/X7: THE PRESSES BY POINTER - one pans (a finger, a pen, the mouse's first button alone), two
-  // pinch the zoom about their middle, a press that never moved is a tap (an isle named); a drag ends however its press
-  // ends - let go anywhere, the capture lost, the button no longer held (a right-click's menu ate its release, a pad's
-  // cursor let go over another element, and the chart panned on with no button held)
-  const downs = new Map();   // pointerId -> [x, y] now
+  const downs = new Map();
   let drag = null, pinch = null;
   const endDrag = (e) => {
     if (e?.pointerId != null) downs.delete(e.pointerId);
@@ -912,10 +741,7 @@ export function mountEtherChartWindow(host, deps) {
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('lostpointercapture', endDrag);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  // ETHER-CHART2: a mouse gone off the chart names nothing (a tap's naming stands until the next tap)
   canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !downs.size && pick) { pick = null; noteLine.textContent = ''; draw(); } });
-  // AUDIT CAPTAIN'S SEA X18: the wheel's travel gathered, a step each CHART_WHEEL_STEP of it (a notch is one; a trackpad's brush
-  // is many small events)
   let wheelAcc = 0;
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -928,11 +754,9 @@ export function mountEtherChartWindow(host, deps) {
   }, { passive: false });
   const onKey = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    // AUDIT CAPTAIN'S SEA X8: the key that opened it shuts it - the travel map's or the map's, by binding (heldMap.js
-    // EM-BUG2's law); V opened it and did nothing, a rebound map key was ignored
     const acts = actionsForCode(bindings(), e.code);
     if (overlayAction(e) === 'back' || acts.includes('TravelMap') || acts.includes('AutoMap')) { e.preventDefault(); e.stopPropagation(); exit('close'); return; }
-    if (e.code === 'KeyO' && overworldShown()) { e.preventDefault(); e.stopPropagation(); exit('overworld'); return; }   // ETHER-OW: the sheet's own key for the door (heldMap.js TV1)
+    if (e.code === 'KeyO' && overworldShown()) { e.preventDefault(); e.stopPropagation(); exit('overworld'); return; }
     const [w, h] = size();
     const k = CHART_ZOOMS[view.zoom];
     const pan = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
@@ -948,26 +772,19 @@ export function mountEtherChartWindow(host, deps) {
   const offOutside = closeOnOutsideTap(shell, '.dfnaval-win', () => exit('close'));
   const onResize = () => draw();
   globalThis.addEventListener('resize', onResize);
-  // AUDIT ETHER-CHART2 U11: and whenever the chart's room changes inside the window (the key's rows, the header's) - a
-  // canvas whose box moved after it was painted is drawn stretched until it is painted again
   const RO = globalThis.ResizeObserver;
   const roomWatch = typeof RO === 'function' ? new RO(() => draw()) : null;
   roomWatch?.observe(stage);
   draw();
-  // ETHER-CHART2: the words are lettered in the web face; the first paint may run before it lands, so the chart is
-  // painted again when it does (heldMap.js's law for its ink). AUDIT ETHER-CHART2 U10: and whenever a face lands while
-  // it is open - a window opened before the fonts' stylesheet came had no face to load and none pending, so `load` and
-  // `ready` answered at once and the chart kept the fallback face until it was next touched
   const fonts = /** @type {FontFaceSet | undefined} */ (globalThis.document?.fonts);
   const landed = () => draw();
   try {
     fonts?.load?.(CHART_FONT.name)?.then?.(landed, () => {});
     fonts?.ready?.then?.(landed);
     fonts?.addEventListener?.('loadingdone', landed);
-  } catch { /* no font set */ }
+  } catch { }
   close.focus?.({ preventScroll: true });
   return {
-    // AUDIT ETHER-CHART2 C11: the note said again of the isle named, from where the ship is now - as the card is
     repaint: () => { word = deps.word(); const isle = pick ? isleByKey(pick) : null; noteLine.textContent = isle ? isleWords(isle, { px: word.px + 0.5, py: word.py + 0.5 }) : ''; draw(); },
     unmount() {
       if (!alive) return;

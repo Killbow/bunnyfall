@@ -1,18 +1,5 @@
-// LOOT-BANNER, SEEN (2026-10-09, Mac: "something akin to a destiny loot popup notification") - the banners drawn in a real
-// browser over the real enhanced HUD, beside a real notice toast at the right edge, and photographed.
-//
-// The suite holds the banners' LAW (what arrives, what stands, how long) and their DOM's shape (test/systems/lootbanner.test.js);
-// what it cannot hold is whether a banner reads at the edge of a screen, whether each tier's colour reads over the veil,
-// whether a big one stands out from the rest, and whether the stack steps under the notices and stays on a phone's screen.
-// Those are things about pixels, so the page builds every surface through its real entry - `drawLootBanners` with a
-// player entity (what drawHud hands it), `drawEnhancedHud`, `drawEnhancedToasts` - the pieces minted by the game's own
-// producers, and the probe measures the rectangles as well as photographing them.
-//
-// THE ICONS ARE STAND-INS (tools/pickupFeedProbe.mjs's reason: no ARENA2 here). A card's picture is the real painted face.
-//
-// IT RUNS ON VITE'S OWN DEV SERVER (the pickup feed probe's pattern).
-//
-//     node tools/lootBannerProbe.mjs                  -> shots (tools/shots/, or SHOT_DIR) and a report
+// Renders loot banners over the enhanced HUD beside a notice toast in Chromium and measures them.
+// Run: node tools/lootBannerProbe.mjs (screenshots go to SHOT_DIR, default tools/shots).
 import { mkdirSync } from 'node:fs';
 import { writeFile, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -33,17 +20,17 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 </style></head><body>
 <div class="world"></div>
 <script type="module">
-import { drawEnhancedHud } from '/src/ui/enhanced/enhancedHud.js';
-import { drawEnhancedToasts } from '/src/ui/enhanced/enhancedNotice.js';
+import { drawEnhancedHud } from '/src/ui/enhancedHud.js';
+import { drawEnhancedToasts } from '/src/ui/enhancedNotice.js';
 import { drawLootBanners, clearLootBanners, _setLootBannerForTests } from '/src/ui/lootBanner.js';
-import { setPref } from '/src/systems/uiPrefs.js';
-import * as LR from '/src/systems/loot/lootRarity.js';
+import { setPref } from '/src/ui/uiPrefs.js';
+import * as LR from '/src/items/lootRarity.js';
 import { createWeapon } from '/src/combat/enemyEquipment.js';
-import { mintAetheric, AETHERIC_RECORDS } from '/src/systems/aetheric.js';
-import { mintHourlock } from '/src/systems/gilded.js';
-import { mintIliacCard } from '/src/systems/iliac/iliacItems.js';
-import { ILIAC_CARDS } from '/src/net/iliac/iliacCards.js';
-import { addItem } from '/src/systems/inventory.js';
+import { mintAetheric, AETHERIC_RECORDS } from '/src/items/aetheric.js';
+import { mintHourlock } from '/src/items/gilded.js';
+import { mintIliacCard } from '/src/cards/iliacItems.js';
+import { ILIAC_CARDS } from '/src/net/iliacCards.js';
+import { addItem } from '/src/items/inventory.js';
 
 setPref('lootRarity', true);
 setPref('soundEnhancements', false);
@@ -131,7 +118,7 @@ try {
     await page.waitForFunction(() => globalThis.__ready === true, null, { timeout: 90000 });
     for (const s of SCENE_NAMES) {
       await page.evaluate((n) => globalThis.__scene(n), s);
-      await page.waitForTimeout(1300);   // landed, the sweep run
+      await page.waitForTimeout(1300);
       const m = await page.evaluate(() => globalThis.__measure());
       const tag = `${v.name}/${s}`;
       const file = join(OUT, `lootbanner-${v.name}-${s}.png`);

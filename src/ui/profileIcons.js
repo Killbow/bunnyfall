@@ -1,18 +1,6 @@
 // @ts-check
-// WITCH1 (2026-10-20, the owner: "a brand new item (profile icon)"; bible/06-Systems/Witches-Festival.md): THE PROFILE
-// ICONS - a picture a player WEARS in their portrait well in place of their character's face (net/identityToken.js
-// ICONS, signed as `pi`): the profile mark in the menu's corner (ui/profileBadge.js), the account card's plate
-// (ui/enhanced/enhancedAccount.js) and another player's Inspect card (ui/profileWindow.js). The Witches' Festival brings
-// the first four - three a Wyrd Sister sells, the Soul Cake an account earns taking cakes from other players' offerings.
-//
-// DRAWN IN CODE (Port-Doctrine: A RENDER OF GAME DATA IS GAME DATA): each an SVG of a 64-unit square, a round field and
-// its picture, the same drawing at every size. A document that cannot make SVG (a pin's fake) answers null.
-//
-// Not a DFU member. Ledger A (THE WITCHES' FESTIVAL).
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** An icon's word, as a player reads it (the wardrobe's button, the window's row). */
 export const ICON_TEXT = Object.freeze({
   tallowskull: 'Tallow Skull',
   twinmoons: 'Twin Moons',
@@ -20,8 +8,6 @@ export const ICON_TEXT = Object.freeze({
   soulcake: 'Soul Cake',
 });
 
-/** Each icon's drawing: its field's two colours (the round ground, inner to outer) and its shapes - each `[tag, attrs]`
- *  in a 64-unit square, painted in order. */
 export const ICON_ART = Object.freeze({
   tallowskull: Object.freeze({
     field: ['#3a2350', '#120a1c'],
@@ -46,7 +32,6 @@ export const ICON_ART = Object.freeze({
       ['circle', { cx: 28, cy: 34, r: 15, fill: '#c8502c', stroke: '#6a2412', 'stroke-width': 1.5 }],
       ['circle', { cx: 23, cy: 29, r: 3.2, fill: '#a63c20' }], ['circle', { cx: 33, cy: 39, r: 4.5, fill: '#a63c20' }],
       ['circle', { cx: 31, cy: 27, r: 2, fill: '#a63c20' }],
-      // Secunda's crescent, a shape of its own (AUDIT WITCH1 E7: a sky-blue disc laid over the gradient showed as a patch)
       ['path', { d: 'M45.62 15.01 A7 7 0 1 0 51.99 25.63 A6.2 6.2 0 0 1 45.62 15.01 Z', fill: '#e6ecf4', stroke: '#7a8494', 'stroke-width': 1 }],
     ],
   }),
@@ -79,9 +64,10 @@ export const ICON_ART = Object.freeze({
 
 let _gradientId = 0;
 /**
- * AN ICON'S DRAWING, as an `<svg>` element `size` px square in `doc` (classed `cls`): its round field in its two
- * colours, rimmed, and its shapes. Null for a key with no drawing or a document that cannot make SVG.
- * @param {any} doc @param {unknown} key @param {string} [cls] @param {number} [size]
+ * @param {any} doc
+ * @param {unknown} key
+ * @param {string} [cls]
+ * @param {number} [size]
  */
 export function profileIconNode(doc, key, cls = 'px-icon', size = 64) {
   const art = typeof key === 'string' && Object.hasOwn(ICON_ART, key) ? ICON_ART[/** @type {keyof typeof ICON_ART} */ (key)] : null;

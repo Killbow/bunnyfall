@@ -1,4 +1,5 @@
 // @ts-check
+import { validMineIn, validMineOut, mineRoomOf, relaySupportsMine, relaySupportsDrill } from './mine/mineWire.js';   // BUNNYFALL (2026-11-25, caverns): the `mn` frame
 import { dmColourOf } from './dmLaw.js';   // BUNNYFALL /dm: the Dungeon Master's colours
 import { encodeTune, validTune } from './bardTune.js';   // BARDS' COLLEGE
 /** BARDS' COLLEGE: the least gap between my tunes, ms (the relay keeps the same). */
@@ -91,8 +92,8 @@ export const HUB_FIND_ASK_MS = 1500;
 /** CHAT-FIND-HUB: a query that still stands in the box is asked again once its answer is this old (who is online moves). */
 export const HUB_FIND_FRESH_MS = 15_000;
 import { isLayered, LAYERS_MAX } from './wire.js';   // SCALE5d: a crowded place's layers
-import { layoutRoomKey } from '../world/interior/interiorShared.js';   // WD3 (AUDIT WD3 B3): an interior's room is its layout's
-import { tabStorage } from '../systems/appStorage.js';   // the tab's own storage - the seam, never the browser's own (a PIN)
+import { layoutRoomKey } from '../world/interiorShared.js';   // WD3 (AUDIT WD3 B3): an interior's room is its layout's
+import { tabStorage } from '../platform/appStorage.js';   // the tab's own storage - the seam, never the browser's own (a PIN)
 import { STAMP_RE } from './safety/chatStamp.js';   // SAFE2: a line's stamp, carried as the relay said it
 import { MUTE_HZ_MAX, CHAT_HZ_MAX, CHAT_MAX, relaySupportsBan } from './wire.js';   // AUDIT SAFE RELAY-2: the order meter and my own lines' pace, the relay's word on my chat's own bucket; RELAY-3: the ban frame's relay
 import { REALM_CHARACTER_RE, tokenBodyOf, TOKEN_MAX_CHARS } from './identityToken.js';   // AUDIT LEGACY III O1: a wed frame's stamped realm character, by the token's own shape; HIDDEN-UNCOUNTED: a token's hidden mark (tokenHidden)
@@ -105,21 +106,21 @@ const LEASE_QUIET_RE = /^\{"t":"(?:ping|hello|lease)"/;
 const LEASE_ASK_SLACK_MS = 500;
 import { wrapAngle } from '../world/mat4.js';   // ONCRASH1: the port's one angle wrap, which cannot loop
 
-import { isGateRoom, PIXEL_M } from './gate/gateLaw.js';   // WB3: a gate's arena is one room of its own
-import { isBattleRoom, isRoyalRoom } from './siege/siegeRef.js';   // SEAT2a part four: a siege's battle is one room of its own   // CROWN1 part two: and a Royal Tourney's
+import { isGateRoom, PIXEL_M } from './gateLaw.js';   // WB3: a gate's arena is one room of its own
+import { isBattleRoom, isRoyalRoom } from './siegeRef.js';   // SEAT2a part four: a siege's battle is one room of its own   // CROWN1 part two: and a Royal Tourney's
 import { caravanKeyOf } from './privateInterior.js';   // WAGONS2-VISIT: a caravan's own room (NET-SMOOTH's owned interior is wire.js nativePoseRoom's now, SLIM-FRAME)
 import { relaySupportsCaravan, validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
-import { isArenaRoom, validArenaIn } from './arena/arenaLaw.js';   // ARENA4: the arena's hall and its bouts
+import { isArenaRoom, validArenaIn } from './arenaLaw.js';   // ARENA4: the arena's hall and its bouts
 import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, WORLD_FRAME_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItem, validChatItems, chatGate, redGate, dmGate, relaySupportsDm, muteGate, subOf, mutedUntilOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, relayVersionOf, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, validSocialFrame, validPartyFrame, PARTY_SEND_MS, validSocialAct, socialInGate, noteInGate, partyInGate, SOCIAL_IN_HZ_MAX, NOTE_IN_HZ_MAX, INBOUND_FRAME_MAX, questInGate, validQuestFrame, QUEST_SEND_MS, QUEST_HUB_MIN_MS, PARTY_MAX, tokenGate, validTradeData, tradeGate, tradeInGate, validCastData, castGate, castInGate, CAST_FRAME_MAX, CAST_IN_HZ_MAX, relaySupportsCast, TRADE_IN_HZ_MAX, relaySupportsTrade, TRADE_FRAME_MAX, parkGate, relaySupportsPark, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, relaySupportsRoll, rollGate, validRollSpec, validRoll, relaySupportsEmote, validCardData, cardGate, cardInGate, CARD_FRAME_MAX, CARD_IN_HZ_MAX, relaySupportsCard, validPageData, pageGate, pageInGate, PAGE_FRAME_MAX, PAGE_IN_HZ_MAX, relaySupportsPage, validDuelData, duelGate, duelInGate, DUEL_FRAME_MAX, DUEL_IN_HZ_MAX, relaySupportsBossRef, bodyWordGate, relaySupportsDuelRef, validDuelRefOut, validWedData, wedGate, wedInGate, WED_FRAME_MAX, WED_IN_HZ_MAX, relaySupportsWed, readRenown, renownGate, relaySupportsRenown, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, relayKnowsLiveEvent, eventGate, validLiveEvent, LIVE_EVENTS, isSocialRoom, validGateIn, validGateOut, gateGate, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, gatePlaceWire, readGuildTag, readHouse, readVanished, relaySupportsGuild, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, validRaidOut, raidGate, relaySupportsRaid, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravellerFrame, validTravWords, relaySupportsTravellers, travInGate, TRAV_SEND_MIN_MS, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, validAmapFrame, amapBody, AMAP_SEND_MS, AMAP_HUB_MIN_MS, validSiegeIn, validSiegeOut, siegeGate, relayFightsBattles, relayRunsRoyal, validRiteIn, validRiteOut, riteGate, relaySupportsRite, validStarIn, validStarOut, starGate, relaySupportsStar, arenaGate, relaySupportsArena, readArenaOut, validWildData, validWildOut, wildDirected, wildGate, wildInGate, WILD_IN_HZ_MAX, WILD_FRAME_MAX, relaySupportsWildRef, validWildRefOut, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, seaVaultCell, validWdunIn, validWdunOut, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, validParkYeet, relaySupportsWildCollect, relaySupportsHome, HOME_ORDER_KEEP_MS, validHomeFrame, homeInGate, relaySupportsSeaPvp, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
 import { relaySupportsHoldem, holdemGate, validHoldemIn, validHoldemOut, relaySupportsIliac, validIliacIn, validIliacOut, relaySupportsGambit, validGambitIn, validGambitOut } from './wire.js';   // CARDS5: the relay's card table, both ways
-import { RAID_TOWNS_CHUNK } from './raid/raidLaw.js';   // RAID-ROLL: the towns table's pieces
+import { RAID_TOWNS_CHUNK } from './raidLaw.js';   // RAID-ROLL: the towns table's pieces
 import { dungeonRoomTag } from './wire.js';   // SD-ONLINE: a dungeon's room carries the size it was built at
 import { nativePoseRoom } from './wire.js';   // SLIM-FRAME: the frame a room's poses are in - one home, the relay's slim pose rounds by it
 import { validSdIn, validSdOut, sdGate, sdPzGate, relaySupportsSd, sdFightGate, SD_BRAIN_V } from './wire.js';
 import { validEgIn, validEgOut, egGate, relaySupportsEg, relaySupportsEgLand, EG_BRAIN_V } from './wire.js';   // EG-PLAY: an Elite Breach's frame - the open to the hub, a member's words to its room; the call, the breach and its fights in
 import { egHubGate, EG_HUB_KINDS } from './wire.js';   // AUDIT EG IV (lane3 #5): the hub's breach words on their own bucket
 import { isEgRoom } from './eliteGates/egLaw.js';   // SD3: the Super dungeon's frame - a find out, the hub's record in; SD6b: a turn out, the realm's Orrery in
-import { isSdRoom } from './superDungeon/sdLaw.js';
+import { isSdRoom } from './sdLaw.js';
 import { validKetchIn, validKetchOut, ketchGate, relaySupportsKetch, KT_BRAIN_V } from './wire.js';   // KETCH: a crew's ship's words - mine to its room, its voyage and its fight to me
 import { isKetchRoom } from './ketch/ketchLaw.js';   // KETCH: a crew's ship's room   // SD6b: the realm's room, where the Orrery's turns go
 import { owGate, validOwIn, validOwOut, relaySupportsOverworld, OW_WORD_IDS_MAX, OW_WORD_ROWS_MAX, relaySupportsOwGraves, owGraveGate } from './wire.js';   // GRAVE-PARTY: and the graves' word's relay - AUDIT GRAVE-PARTY G3: and its own bucket
@@ -128,7 +129,7 @@ import { owIdInCell, owRowInCell, owRowSane } from './overworldLaw.js';   // OW6
 import { reconnectWave } from './reconnectWave.js';   // SCALE2c: a relay deploy's reconnect, spread by the hub's count
 import { readWatchReceipt } from './watchReceipt.js';   // SEAT1b: the Watch's tick, read (never judged) at home
 import { ownerClock, stampedFrameText, applyingOwnerTm } from './ownerClock.js';   // OWNER-CLOCK: a foes frame says when its foes were stepped, and is applied with it in hand
-import { t } from '../systems/textManager.js';   // L10N4: the HUD line's words in the player's language (the relay's own words pass as it said them)
+import { t } from '../ui/textManager.js';   // L10N4: the HUD line's words in the player's language (the relay's own words pass as it said them)
 
 export { WORLD_CELL, RANGE_PIXELS, worldRoom };
 
@@ -380,38 +381,47 @@ export { poseChanged };
 // besides (net/wire.js validPose).
 const lerpAngle = (a, b, t) => a + wrapAngle(b - a) * t;
 
-/** The pose between two, t in 0..1 (the yaw by the shorter arc). */
-export function lerpPose(from, to, t) {
+/** The pose between two, t in 0..1 (the yaw by the shorter arc). Written into `out` when `from` and `out` are given. */
+export function lerpPose(from, to, t, out = null) {
   if (!from) return { ...to };
   // CARDS2b (AUDIT CARDS D6): a sit or a stand is a place taken, not a walk - the seated body drawn sliding to its chair
   // (the seat on at once, the feet still easing) was neither
   const k = (!!from.st !== !!to.st) || t > 1 ? 1 : t < 0 ? 0 : t;
-  return {
-    x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k,
-    yaw: lerpAngle(from.yaw, to.yaw, k), pitch: from.pitch + (to.pitch - from.pitch) * k, mv: to.mv,
-    wd: to.wd ?? 0, an: to.an ?? 0, as: to.as ?? 0,   // MAC7 #1: the arm's three ride the drawn pose whole - nothing to ease
-    am: to.am ?? 0, sr: to.sr ?? 0, cn: to.cn ?? 0, cr: to.cr ?? 0,   // MAC7 #2: and the other four
-    ce: to.ce ?? 4,   // SPELLFX1: the cast's element, whole
-    ar: to.ar ?? 0,   // SPELLFX1: and the arrows loosed
-    fk: to.fk ?? 0,   // PEER-FS1: the footstep-sound kind - discrete, rides the drawn pose whole like the rest
-    ...(to.rd ? { rd: to.rd, rv: to.rv ?? 0, ...(to.hs ? { hs: 1 } : {}), ...(to.rc ? { rc: to.rc } : {}) } : {}),   // COATS1: the horse's coat with it   // RIDE: the mount, discrete, omitted on foot as the wire omits it; DISC7: the half-speed bit with it
-    ...(to.lh ? { lh: 1 } : {}),   // DISC12: the LEFT hand in use - discrete, omitted on the right as the wire omits it
-    ...(to.ah ? { ah: 1 } : {}),   // AUDIT MIXED-PAIR L4-3: a pair's left hand struck last - discrete, omitted otherwise
-    ...(to.wb ? { wb: to.wb } : {}),   // DISC12: the beast form - discrete, omitted in human form
-    ...(to.hk ? { hk: to.hk, hp: to.hp, hb: to.hb ?? 0, hq: to.hq ?? 0 } : {}),   // PEERFX1: the landed blows, whole - a count and its point
-    ...(to.hu ? { hu: to.hu, uq: to.uq ?? 20 } : {}),   // PEERFX1: and the times struck; PEERFX2: and what it cost
-    ...(to.lc ? { lc: 1 } : {}),   // PEERLIGHT2: the Light spell's candle - discrete, omitted while none burns
-    ...(to.lt ? { lt: to.lt } : {}),   // PEERLIGHT1: the torch's light - discrete, omitted while nothing burns
-    ...(to.tq ? { tq: to.tq } : {}), ...(to.bp ? { bp: 1 } : {}), ...(to.tt ? { tt: to.tt, tn: to.tn ?? 0, tg: to.tg ?? 0 } : {}),   // BUNNYFALL TAVERN-SOCIAL: a round, a song, a tip ride the drawn pose whole - the smoothing dropped them, so no one ever heard a round
-    ...(to.hl ? { hl: 1 } : {}),   // HT-WAIST-NET: the lantern at the waist - discrete, omitted without one as the wire omits it
-    ...(to.st ? { st: to.st } : {}),   // CARDS2b: the seat - discrete, omitted standing as the wire omits it
-    ...(to.cv ? { cv: to.cv } : {}),   // INVIS-NET: the concealment - discrete, omitted when there is none as the wire omits it
-    ...(to.cl ? { cl: to.cl, ...(Number.isFinite(to.cw) ? { cw: to.cw } : {}), ...(to.ck ? { ck: to.ck, ...(Number.isFinite(to.cy) ? { cy: to.cy } : {}), ...(to.cd ? { cd: to.cd } : {}) } : {}) } : {}),   // CLIMB6: the move's kind, lip and time, whole   // CLIMB5: the climb and its facing - whole (the body eases its own yaw), omitted off the wall as the wire omits it
-    ...(to.ga ? { ga: to.ga, ...(to.gm ? { gm: to.gm } : {}) } : {}), ...(to.gb ? { gb: to.gb } : {}),   // PEER-ACTS: the gathering act and the net's throw, and the beats on their own - discrete, omitted at none as the wire omits them
-    ...(to.ab ? { ab: aboardAlong(from.ab, to.ab, k) } : {}),   // DECK-POSE: the place aboard, eased along its deck as the feet are - omitted ashore as the wire omits it
-    ...(to.pl ? { pl: rideAlong(from.pl, to.pl, k) } : {}),   // EG-H1 (RIDE-PLAY): the ride on a breach's moving piece, eased on one piece as the feet are - dropped here, no ridden peer ever reached rideAt
-  };
+  const p = out ?? blankPose();
+  // A reused pose clears the discrete fields to undefined, never deletes them, so the object keeps its shape.
+  if (out) for (let i = 0; i < DISCRETE_POSE.length; i++) if (p[DISCRETE_POSE[i]] !== undefined) p[DISCRETE_POSE[i]] = undefined;
+  p.x = from.x + (to.x - from.x) * k; p.y = from.y + (to.y - from.y) * k; p.z = from.z + (to.z - from.z) * k;
+  p.yaw = lerpAngle(from.yaw, to.yaw, k); p.pitch = from.pitch + (to.pitch - from.pitch) * k; p.mv = to.mv;
+  p.wd = to.wd ?? 0; p.an = to.an ?? 0; p.as = to.as ?? 0;
+  p.am = to.am ?? 0; p.sr = to.sr ?? 0; p.cn = to.cn ?? 0; p.cr = to.cr ?? 0;
+  p.ce = to.ce ?? 4;
+  p.ar = to.ar ?? 0;
+  if (to.bl) p.bl = 1;
+  p.fk = to.fk ?? 0;
+  if (to.rd) { p.rd = to.rd; p.rv = to.rv ?? 0; if (to.hs) p.hs = 1; if (to.rc) p.rc = to.rc; }
+  if (to.lh) p.lh = 1;
+  if (to.ah) p.ah = 1;
+  if (to.wb) p.wb = to.wb;
+  if (to.hk) { p.hk = to.hk; p.hp = to.hp; p.hb = to.hb ?? 0; p.hq = to.hq ?? 0; }
+  if (to.hu) { p.hu = to.hu; p.uq = to.uq ?? 20; }
+  if (to.lc) p.lc = 1;
+  if (to.lt) p.lt = to.lt;
+  if (to.tq) p.tq = to.tq;
+  if (to.bp) p.bp = 1;
+  if (to.tt) { p.tt = to.tt; p.tn = to.tn ?? 0; p.tg = to.tg ?? 0; }
+  if (to.hl) p.hl = 1;
+  if (to.st) p.st = to.st;
+  if (to.cv) p.cv = to.cv;
+  if (to.cl) { p.cl = to.cl; if (Number.isFinite(to.cw)) p.cw = to.cw; if (to.ck) { p.ck = to.ck; if (Number.isFinite(to.cy)) p.cy = to.cy; if (to.cd) p.cd = to.cd; } }
+  if (to.ga) { p.ga = to.ga; if (to.gm) p.gm = to.gm; }
+  if (to.gb) p.gb = to.gb;
+  if (to.ab) p.ab = aboardAlong(from.ab, to.ab, k);
+  if (to.pl) p.pl = rideAlong(from.pl, to.pl, k);
+  return p;
 }
+const blankPose = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, mv: 0, wd: 0, an: 0, as: 0, am: 0, sr: 0, cn: 0, cr: 0, ce: 0, ar: 0 });
+const DISCRETE_POSE = ['bl', 'rd', 'rv', 'hs', 'rc', 'lh', 'ah', 'wb', 'hk', 'hp', 'hb', 'hq', 'hu', 'uq', 'lc', 'lt', 'tq', 'bp', 'tt', 'tn', 'tg',
+  'hl', 'st', 'cv', 'cl', 'cw', 'ck', 'cy', 'cd', 'ga', 'gm', 'gb', 'ab', 'pl'];
 /** DECK-POSE (net/wire.js validAboard): a place aboard drawn between two poses' - on one deck, the feet in her frame eased
  *  as the pose's own place is; onto a deck, or onto another, the newer whole (a place in one boat's frame is no place in
  *  another's). Pure. */
@@ -543,17 +553,17 @@ export function segmentFor(since, cadence, wasMoving) {
  *  PLAY_RATE_MAX. A steady stream plays at exactly 1. A slower rate's segment (longer than the cadence: half its silence,
  *  already up to twice the pace) is never played faster than 1. Pure. */
 export const rateFor = (ahead, cushion, cadence, segment) => Math.max(PLAY_RATE_MIN, Math.min(segment > cadence ? 1 : PLAY_RATE_MAX, (ahead - cushion) / Math.max(cadence, segment)));
-/** NET-SMOOTH 4: the pose drawn at `c` along a path of waypoints `{ pose, c }` (c ascending): the first before it
- *  starts, the last once it is walked, eased between the two it falls between. Pure. */
-export function poseAlong(path, c) {
+/** The pose at `c` along waypoints `{ pose, c }` (c ascending): the first before the path, the last after it, and
+ *  eased between the two around `c`. Written into `out` when given. */
+export function poseAlong(path, c, out = null) {
   if (!Array.isArray(path) || !path.length) return null;
-  if (c <= path[0].c) return lerpPose(path[0].pose, path[0].pose, 0);
+  if (c <= path[0].c) return lerpPose(path[0].pose, path[0].pose, 0, out);
   const last = path[path.length - 1];
-  if (c >= last.c) return lerpPose(last.pose, last.pose, 1);
+  if (c >= last.c) return lerpPose(last.pose, last.pose, 1, out);
   let i = 0;
   while (i < path.length - 2 && path[i + 1].c <= c) i++;
   const a = path[i], b = path[i + 1];
-  return lerpPose(a.pose, b.pose, (c - a.c) / (b.c - a.c));
+  return lerpPose(a.pose, b.pose, (c - a.c) / (b.c - a.c), out);
 }
 
 /** A token minted once and kept in storage under `key`, or fresh when storage will not keep it. */
@@ -587,7 +597,7 @@ export const peerSecret = (storage = tabStorage()) => keptToken(storage, 'dagger
  */
 /** ONE-SEAT (Mac: "the player can only have one character only at a time"): the line a superseded session says - another
  *  tab or window of this player went online (or this tab's own id was taken), so this one is out of every room. */
-export const SEAT_TEXT = 'online in another tab, window or device, so this one is offline';
+export const SEAT_TEXT = 'online in another tab, window, or device, so this one is offline';
 /** L10N4: SEAT_TEXT as the player reads it, read when it is said. */
 export const seatText = () => t('net.online.seat', SEAT_TEXT);
 /** AUDIT ONESEAT C1: how long a claim speaks for the player's act. A claim is the moment a tab went online (or Play online
@@ -866,6 +876,9 @@ export class OnlineSession {
     this.onRite = null;           // WB12d: (word, room) => void - the hub's word of a broken rite, projected by the wire's validRiteOut
     this.onSd = null;             // SD3: (word, room) => void - the hub's word of the Super dungeon (its record), projected by the wire's validSdOut
     this.onSdHall = null;         // SD6b: (word, room) => void - the realm's word of its Orrery (the stones, the fray, the dial, the Concord), from my own realm alone
+    this.mnOk = false;            // BUNNYFALL (2026-11-25, caverns): the relay keeps mines (relaySupportsMine) - an older one closes the socket on `mn`
+    this.drillOk = false;         // BUNNYFALL (2026-11-26, caverns): and drills (relaySupportsDrill)
+    this.onMine = null;           // BUNNYFALL (2026-11-25, caverns): (word, room) => void - the mine I stand in's word (validMineOut)
     this.ktOk = false;            // KETCH: the relay that welcomed this socket keeps a crew's ship (relaySupportsKetch) - an older one CLOSES the socket on `kt`
     this.onKetch = null;          // KETCH: (word, room) => void - my ship's word (net/wire.js validKetchOut), from the ship I stand on alone
     this._ktBucket = null;        // KETCH: my words aboard - the ship's own bucket (net/wire.js ketchGate)
@@ -2161,6 +2174,14 @@ export class OnlineSession {
     this._ktBucket = gate.bucket; this.stats.sent++;
     return true;
   }
+  /** BUNNYFALL (2026-11-25, caverns): a word on the mine I stand in (net/mine/mineWire.js validMineIn) - to its room alone. */
+  sendMine(k, fields = {}) {
+    const w = validMineIn({ t: 'mn', ...fields, k });
+    if (!w || !this.mnOk || !mineRoomOf(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
+    try { this._ws.send(JSON.stringify({ t: 'mn', ...w })); } catch { return false; }
+    this.stats.sent++;
+    return true;
+  }
   sendKetch(k, fields = {}) {
     const w = validKetchIn({ ...fields, k, ...(k === 'in' ? { bv: KT_BRAIN_V } : {}) });
     if (!w || !this.ktOk || !isKetchRoom(this.room) || this.status !== 'open' || !this._ws || !this._welcomed.has(this._ws)) return false;
@@ -2634,12 +2655,18 @@ export class OnlineSession {
     return this._tsLast % POSE_TS_MOD;
   }
 
+  // The whole pose is built from its parts only when a send is due or it is read; visible() reads the base pose.
+  get _pose() { return this._poseWhole ??= this._posed ? { ...this._posed, ...this._posedArm, ...this._posedFx?.() } : null; }
+  set _pose(v) { this._posed = v; this._posedArm = this._posedFx = null; this._poseWhole = v; }
+
   /** The frame's pose: sent at POSE_HZ when it moved, and every HEARTBEAT_MS regardless. A channel session refuses it (AUDIT CHAT D3). */
-  sendPose(pose) {
+  sendPose(pose, arm = null, fx = null) {
     if (!this.presence) return false;
     this._pose = pose; this._dead = false;   // AUDIT ONLINE 3 (the second read) A7: a pose said is a life
+    if (arm || fx) { this._posedArm = arm; this._posedFx = fx; this._poseWhole = null; }
     const now = this._now();
     if (now - this._lastSentAt < 1000 / poseHzFor(this.peers.size)) return false;   // SLAM3: a crowd is spoken to less often
+    pose = this._pose;
 
     let refereed = this.haloWhole;
     if (!refereed && this._ws && this._rfOn.get(this._ws)) refereed = true;
@@ -3602,6 +3629,7 @@ export class OnlineSession {
       if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
       else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }
       if (primary) this.egOk = relaySupportsEg(relayV);   // EG-PLAY: a relay that opens Elite Breaches - an older one closes the socket on `eg`
+      if (primary) { this.mnOk = relaySupportsMine(relayV); this.drillOk = relaySupportsDrill(relayV); }   // BUNNYFALL (2026-11-25, caverns); the drill (2026-11-26)
       if (primary) this.ktOk = relaySupportsKetch(relayV);   // KETCH: a relay that keeps a crew's ship - an older one closes the socket on `kt`
       if (primary) this.egLandOk = relaySupportsEgLand(relayV);   // FIELD BUGS 2026-10-20f LANDED-WORD: a relay that says what my blows on a breach's bodies land
       if (primary) this.sdOk = relaySupportsSd(relayV);   // SD3: the cell hears a Hollow found - an older relay closes the socket on `sd`
@@ -3837,6 +3865,10 @@ export class OnlineSession {
       else if (r?.k === 'rcpt') { if ((room === this.room && isSdRoom(room)) || isSocialRoom(room)) this._deliver('sd', () => this.onSdReceipt?.(r.r, room)); }   // SD9a: my receipt - my own realm's, or the hub's
       else if (r && r.k !== 'ev') { if (room === this.room && isSdRoom(room)) this._deliver('sd', () => this.onSdFight?.(r, room)); }   // SD8b: the realm's fight, from my own realm alone
       else if (r && isSocialRoom(room)) this._deliver('sd', () => this.onSd?.(r, room));
+    } else if (m.t === 'mn') {
+      // BUNNYFALL (2026-11-25, caverns): the mine's word - from the mine room I stand in alone
+      const r = validMineOut(m);
+      if (r && room === this.room && mineRoomOf(room)) this._deliver('mn', () => this.onMine?.(r, room));
     } else if (m.t === 'kt') {
       // KETCH: a crew's ship's word - from the ship I stand on alone, projected by the wire's own law; AUDIT KETCH L1-2: and
       // my receipt from the hub, which keeps it (at the fall when I stood off her, and at my hello)
@@ -4517,7 +4549,8 @@ export class OnlineSession {
       // seed at 0 stood the next pose its whole send time away: the peer drawn frozen at PLAY_RATE_MAX for minutes, then snapped
       if (!p.path?.length) { const c = p.timed ? (p.tsU ?? 0) : 0; p.path = [{ pose: { ...(p.shown ?? p.pose) }, c }]; p.cur = c; p.rate = 1; p.playAt = now; }
       this._play(p, now);
-      const was = p.drawn, s = poseAlong(p.path, p.cur);
+      // Poses alternate between two reused objects so `was` holds the last frame's pose. Only this loop writes `drawn`.
+      const was = p.drawn, s = poseAlong(p.path, p.cur, was === p.drawA ? (p.drawB ??= blankPose()) : (p.drawA ??= blankPose()));
       // RUN-IN-PLACE: THE BODY WALKS WHILE IT IS DRAWN WALKING - a drawn place that has not moved for SHOWN_MOVE_HOLD_MS
       // reads standing, whatever the last pose said; the first drawn step after reads the pose's own `mv` again.
       // AUDIT 637 C1: measured against the place THIS law last drew (`drawn`), never `shown` - an introduction (`_peer`)
@@ -4537,7 +4570,7 @@ export class OnlineSession {
   visible(p, now = this._now(), evenVanished = false) {
     if (p.vn && !evenVanished) return false;   // BUNNYFALL /vanish: a vanished staff member is never drawn (`peersNear` alone asks who is there)
     if (!p.shown || now - p.seenAt > (p.shown.bp === 1 ? BARD_TIMEOUT_MS : PEER_TIMEOUT_MS)) return false;   // BUNNYFALL: a bard performing is never timed out mid-song
-    return inRange(this.room, this._pose, p.shown);
+    return inRange(this.room, this._posed, p.shown);
   }
 
   /** The peers to draw, as an array. */

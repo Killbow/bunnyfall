@@ -1,34 +1,16 @@
-// STATS-CARD: THE PAPERDOLL'S FLIP SIDE (enhanced pack only; the classic window keeps DFU's doll untouched).
-//
-// A "Stats" button sits at the bottom centre of the paperdoll card - in the figure's own column, clear of every slot. Pressing it turns the whole card over on a 3D
-// hinge to its back: what your swing does - damage, chance to hit, critical and backstab chances, per swing direction
-// and against four reference foes (three monsters and a human) - built from your weapon, your attributes, your skills, your race and career and
-// everything you wear. The numbers come from combat/combatStats.js, which reads the same formulas the combat core
-// rolls (stock FormulaHelper or the Physical Combat And Armor Overhaul, whichever is in force). Armour is the card's
-// own (ui/armourCard.js), so the doll's badges and this page cannot disagree.
-//
-// The card stays turned across repaints of the pack (equipping something repaints it; the back then recomputes at
-// once, so you can watch a new sword change the numbers), and a repaint while turned builds the back already facing
-// you - the flip animation plays only on the press.
 import { computeCombatStats, signed } from '../combat/combatStats.js';
 import { dollArmour, overallArmour, tenth, PART_NAMES } from './armourCard.js';
-import { SKILL_NAMES, SKILLS } from '../systems/skills.js';
-import { itemLongName } from '../systems/item/itemInfo.js';
-import { PIXEL_STACK } from './pixelifyFive.js';   // the Enhanced Plus face: Pixelify Sans, its 5 from Silkscreen
-import { temperatureStatRows, boonStatRows } from './temperatureCard.js';   // TEMP-UI: the felt temperature's parts; AUDIT SURV-BOONS C13: and the boons
-import { savingChance, elementalResistanceChance, ELEMENTS, EFFECT_FLAGS } from '../systems/spellcast.js';   // STATS-RESIST: the saving throw's own law
-import { t, localizedText } from '../systems/textManager.js';   // L10N4: the card's words in the player's language; the attributes are DFU's own
+import { SKILL_NAMES, SKILLS } from '../characters/skills.js';
+import { itemLongName } from '../items/itemInfo.js';
+import { PIXEL_STACK } from './pixelifyFive.js';
+import { temperatureStatRows, boonStatRows } from './temperatureCard.js';
+import { savingChance, elementalResistanceChance, ELEMENTS, EFFECT_FLAGS } from '../magic/spellcast.js';
+import { t, localizedText } from './textManager.js';
 
 const FLIP_MS = 900;
-// THE TURN, one set of numbers for the keyframes and for FIREFOX-FLIP's face swap below: the first leg runs to FLIP_MID
-// of the turn and FLIP_PAST degrees past edge-on (90 + 6 to the back, 90 - 6 coming home), on FLIP_EASE; the second leg
-// settles. The easing is the segment's own (an animation's timing function runs per keyframe interval), so the card is
-// EDGE-ON well before half the turn.
 const FLIP_MID = 0.45;
 const FLIP_PAST = 6;
 const FLIP_EASE = Object.freeze([0.3, 0.7, 0.25, 1]);
-/** The moment the turning card is edge-on (ms into the turn): where the first leg's eased rotation crosses 90 degrees
- *  - the cubic-bezier solved for its output, then read back as time. Both directions cross at the same moment. */
 export function flipEdgeMs(ms = FLIP_MS, [x1, y1, x2, y2] = FLIP_EASE, mid = FLIP_MID, past = FLIP_PAST) {
   const ax = 1 - 3 * x2 + 3 * x1, bx = 3 * x2 - 6 * x1, cx = 3 * x1;
   const ay = 1 - 3 * y2 + 3 * y1, by = 3 * y2 - 6 * y1, cy = 3 * y1;
@@ -38,8 +20,8 @@ export function flipEdgeMs(ms = FLIP_MS, [x1, y1, x2, y2] = FLIP_EASE, mid = FLI
   return Math.round(ms * mid * ((ax * lo + bx) * lo + cx) * lo);
 }
 export const FLIP_EDGE_MS = flipEdgeMs();
-let flipped = false;      // survives repaints of the pack
-let foeIdx = 0;           // which reference foe the page scores against
+let flipped = false;
+let foeIdx = 0;
 
 const el = (tag, cls = null, text = null) => {
   const n = document.createElement(tag);
@@ -50,9 +32,9 @@ const el = (tag, cls = null, text = null) => {
 const pct = (x) => `${Math.round(x * 100)}%`;
 const signedPct = (n) => `${signed(n)}%`;
 const one = (x) => (Math.round(x * 10) / 10).toFixed(1);
+const num = (x) => String(Math.round(x * 100) / 100);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// ── the page ────────────────────────────────────────────────────
 function tile(label, big, sub, title, i) {
   const t = el('div', 'sf-tile sf-rise');
   t.style.setProperty('--i', String(i));
@@ -87,7 +69,6 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   const d = head.dmg;
   const skillName = SKILL_NAMES[s.skillId] ?? t('stats.skill', 'Skill');
 
-  // header: what is in the hand
   const hd = el('header', 'sf-head sf-rise');
   hd.style.setProperty('--i', '0');
   hd.append(el('h3', null, t('stats.title', 'Combat Stats')));
@@ -95,7 +76,6 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   hd.append(el('p', null, t('stats.head', '{weapon} \u00b7 {skill} {pct}% \u00b7 Level {level}', { weapon: weaponLine, skill: skillName, pct: s.skill, level: s.level })));
   page.append(hd);
 
-  // the foe chips
   const chips = el('div', 'sf-chips sf-rise');
   chips.style.setProperty('--i', '1');
   chips.append(el('span', 'sf-chips-k', t('stats.foes.against', 'Against a level-{level}:', { level: s.level })));
@@ -108,12 +88,11 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   });
   page.append(chips);
 
-  // the five headline tiles
   const tiles = el('div', 'sf-tiles');
-  const dmgSub = s.crit.kind === 'damage' ? t('stats.damage.subCrit', 'avg {avg} \u00b7 crit {min}\u2013{max}', { avg: one(d.avg), min: d.critMin, max: d.critMax })
+  const dmgSub = s.crit.kind === 'damage' ? t('stats.damage.subCrit', 'avg {avg} \u00b7 crit {min}\u2013{max}', { avg: one(d.avg), min: num(d.critMin), max: num(d.critMax) })
     : t('stats.damage.sub', 'average {avg}', { avg: one(d.avg) });
   tiles.append(
-    tile(t('stats.damage', 'Damage'), d.min === d.max ? String(d.min) : `${d.min}\u2013${d.max}`, dmgSub,
+    tile(t('stats.damage', 'Damage'), d.min === d.max ? num(d.min) : `${num(d.min)}\u2013${num(d.max)}`, dmgSub,
       t('stats.damage.tip', 'Damage per hit with a sideways swing, before the foe\u2019s armor. The table below shows the other swings.'), 2),
     tile(t('stats.hitChance', 'Hit chance'), pct(head.hit), t('stats.hitChance.vs', 'vs {foe}', { foe: foe.label.toLowerCase() }),
       t('stats.hitChance.tip', 'The chance a swing lands, averaged over where it hits and your chance of a critical.'), 3),
@@ -131,7 +110,6 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   );
   page.append(tiles);
 
-  // swings
   const sw = section(s.isBow ? t('stats.swings.shot', 'The shot') : t('stats.swings.title', 'Swing directions'), 7);
   const tbl = el('div', 'sf-tbl');
   const th = el('div', 'sf-tr sf-th');
@@ -142,13 +120,12 @@ export function buildStatsPage(entity, repaint, opts = {}) {
     const tr = el('div', `sf-tr${w.key === s.headlineKey ? ' on' : ''}`);
     const mods = t('stats.swings.mods', '{dmg} dmg, {hit}% hit', { dmg: signed(w.mods.damage), hit: signed(w.mods.toHit) });
     tr.title = t('stats.swings.rowTip', '{swing}: {mods}', { swing: w.label, mods });
-    tr.append(el('span', 'sf-name', w.label), el('span', null, `${m.dmg.min}\u2013${m.dmg.max}`), el('span', null, pct(m.hit)), el('span', null, one(m.perSwing)));
+    tr.append(el('span', 'sf-name', w.label), el('span', null, `${num(m.dmg.min)}\u2013${num(m.dmg.max)}`), el('span', null, pct(m.hit)), el('span', null, one(m.perSwing)));
     tbl.append(tr);
   });
   sw.append(tbl);
   page.append(sw);
 
-  // how the damage and the hit are built
   const build = section(t('stats.breakdown', 'Breakdown'), 8);
   const p = d.parts;
   build.append(row(s.weapon ? t('stats.breakdown.weaponRoll', 'Weapon roll') : t('stats.breakdown.fists', 'Fists'), `${p.roll[0]}\u2013${p.roll[1]}`, t('stats.breakdown.rollTip', 'The damage range your weapon (or Hand-to-Hand) rolls, with its own modifiers.')));
@@ -164,7 +141,6 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   build.append(row(t('stats.breakdown.total', '= Hit chance'), pct(head.hit), t('stats.breakdown.totalTip', 'The four lines above added together, then kept between 3% and 97%.')));
   page.append(build);
 
-  // defence
   const def = section(t('stats.defence', 'Defense'), 9);
   const parts = dollArmour(entity);
   def.append(row(t('stats.defence.armour', 'Armor'), one(tenth(overallArmour(parts))), t('stats.defence.armourTip', 'The armor a blow meets on average (the number on the paperdoll).')));
@@ -181,22 +157,18 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   def.append(row(localizedText('health', 'Health'), `${Math.round(s.derived.health)} / ${Math.round(s.derived.maxHealth)}`));
   page.append(def);
 
-  // STATS-RESIST (the owner: "Resistances on the stat screen please"): each kind of harm's chance to be shrugged off -
-  // the saving throw's own chance before its roll (systems/spellcast.js savingChance: race, career, biography, worn
-  // affixes and Willpower), and over it any Resist effect running now, which turns the harm away whole first
   const rs = section('Resistances', 10);
   const pillsR = el('div', 'sf-pills sf-res');
   for (const r of resistanceRows(entity)) {
     const pl = el('span', `sf-pill${r.immune ? ' imm' : r.total >= 60 ? ' up' : r.total <= 25 ? ' down' : ''}`);
-    pl.append(el('i', null, r.label), el('b', null, r.immune ? 'Immune' : `${r.total}%`));
+    pl.append(el('i', null, r.label), el('b', null, r.immune ? t('stats.immune', 'Immune') : `${r.total}%`));
     pl.title = r.immune ? `${r.label}: immune` : `${r.label}: ${r.save}% to resist${r.ward ? `, and a ${r.ward}% chance to block it outright first` : ''}`;
     pillsR.append(pl);
   }
   rs.append(pillsR);
-  rs.title = 'Your chance to resist each kind of harm, from your race, class, biography, gear and Willpower (1 point per 10).';
+  rs.title = t('stats.resistTip', 'Your chance to resist each kind of harm, from your race, class, biography, gear and Willpower (1 point per 10).');
   page.append(rs);
 
-  // attributes
   const at = section(t('stats.attributes', 'Attributes'), 11);
   const grid = el('div', 'sf-attrs');
   s.attributes.forEach((a) => {
@@ -210,41 +182,33 @@ export function buildStatsPage(entity, repaint, opts = {}) {
   at.append(row(t('stats.carryLimit', 'Carry limit'), t('stats.carryLimit.value', '{kg} kg', { kg: s.derived.carry })));
   page.append(at);
 
-  // skills
   const sk = section(t('stats.skills', 'Skills in play'), 12);
   sk.append(row(skillName, `${s.skill}%`), row(SKILL_NAMES[SKILLS.CriticalStrike], `${s.crit.skill}%`), row(SKILL_NAMES[SKILLS.Backstabbing], `${s.backstab.skill}%`), row(SKILL_NAMES[SKILLS.Dodging], `${s.dodging}%`));
   page.append(sk);
 
-  // TEMP-UI (2026-10-12, the owner: "allowing players to see their personal temperature in their inventory"): THE FELT
-  // TEMPERATURE, part by part - the land, the season, the hour, the weather, a roof or the ground, the resistances, the
-  // race, the clothing, the armour, a fire, the wet, the bare skin, a drink to hand, a garment's degrees - adding up to
-  // the number (ui/temperatureCard.js temperatureStatRows; none with Climates & Calories Off)
   const tempRows = temperatureStatRows(entity);
   if (tempRows.length) {
     const tp = section('Temperature', 13);
     for (const [k, v, title] of tempRows) tp.append(row(k, v, title));
-    tp.title = 'The temperature you feel here: the world\u2019s temperature, then everything that warms or cools you.';
+    tp.title = t('stats.temperatureTip', 'The temperature you feel here: the world\u2019s temperature, then everything that warms or cools you.');
     page.append(tp);
   }
-  // AUDIT SURV-BOONS C13: the boons a Boons body has earned - the raised attributes above, explained
   const boonRows = boonStatRows(entity);
   if (boonRows.length) {
     const bn = section('Boons', 14);
     for (const [k, v] of boonRows) bn.append(row(k, v));
-    bn.title = 'With Climates & Calories set to Boons: what staying fed, watered and rested has earned you.';
+    bn.title = t('stats.boonsTip', 'With Climates & Calories set to Boons: what staying fed, watered and rested has earned you.');
     page.append(bn);
   }
 
   const foot = el('p', 'sf-foot sf-rise', s.core === 'overhaul'
     ? t('stats.rules.overhaul', 'Rules: Physical Combat And Armor Overhaul. Damage is before the foe\u2019s armor reduces it.')
     : t('stats.rules.classic', 'Rules: the original game\u2019s combat formulas. Damage is before any armor effects.'));
-  foot.style.setProperty('--i', '15');   // TEMP-UI: after the Temperature and Boons sections
+  foot.style.setProperty('--i', '15');
   page.append(foot);
   return page;
 }
 function safeName(item) { try { return itemLongName(item); } catch { return item?.name ?? ''; } }
-/** STATS-RESIST: the seven harms a saving throw is asked against, each `{ label, save, ward, total, immune }` - `total`
- *  the chance it is turned away at all (the ward first, then the throw). */
 export const RESIST_ROWS = Object.freeze([
   ['Fire', ELEMENTS.Fire, EFFECT_FLAGS.Fire], ['Frost', ELEMENTS.Frost, EFFECT_FLAGS.Frost], ['Shock', ELEMENTS.Shock, EFFECT_FLAGS.Shock],
   ['Magic', ELEMENTS.Magic, EFFECT_FLAGS.Magic], ['Poison', ELEMENTS.DiseaseOrPoison, EFFECT_FLAGS.Poison],
@@ -253,18 +217,13 @@ export const RESIST_ROWS = Object.freeze([
 export function resistanceRows(entity) {
   return RESIST_ROWS.map(([label, element, flag]) => {
     let sc = { immune: false, chance: 50 };
-    try { sc = savingChance(element, flag, entity); } catch { /* a half-built character: the base */ }
+    try { sc = savingChance(element, flag, entity); } catch { }
     const ward = Math.max(0, Math.min(100, Math.round(elementalResistanceChance(entity, element) || 0)));
     const total = sc.immune ? 100 : Math.round(100 - (100 - ward) * (1 - sc.chance / 100));
     return { label, save: sc.chance, ward, total, immune: sc.immune || ward >= 100 };
   });
 }
 
-// ── the card ────────────────────────────────────────────────────
-/**
- * Wrap the paperdoll `front` (the worn map) in a two-sided card with a Stats button, or hand `front` back untouched if
- * anything goes wrong - the pack must open whatever this page does.
- */
 export function statFlip(front, entity, usingRightHand = () => true) {
   try {
     if (typeof document === 'undefined' || !entity) return front;
@@ -296,13 +255,14 @@ export function statFlip(front, entity, usingRightHand = () => true) {
 
     let busy = false;
     btn.onclick = (e) => {
-      e?.stopPropagation?.(); e?.preventDefault?.();   // a synthetic press (a key, a test) may carry neither
+      e?.stopPropagation?.(); e?.preventDefault?.();
       if (busy) return;
       busy = true;
       flipped = !flipped;
       if (flipped) { paintBack(); scroll.scrollTop = 0; }
       root.classList.remove('to-back', 'to-front');
-      void root.offsetWidth;   // restart the animation if it ran before
+      // Reading offsetWidth forces a reflow, so the animation restarts if it ran before.
+      void root.offsetWidth;
       root.classList.add(flipped ? 'to-back' : 'to-front');
       root.classList.toggle('is-back', flipped);
       setFaces();
@@ -316,7 +276,6 @@ export function statFlip(front, entity, usingRightHand = () => true) {
   }
 }
 
-// ── the dress ───────────────────────────────────────────────────
 export const STATS_CARD_CSS = `
 .sf-res .sf-pill.imm b { color: #8fd18a; }
 .sf-res .sf-pill.up b { color: #d9c27a; }

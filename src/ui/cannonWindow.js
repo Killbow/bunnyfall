@@ -1,12 +1,9 @@
 // @ts-check
-// BUNNYFALL (2026-11-05): THE GREAT CANNON'S WINDOW (scenes/cannonHost.js) - the build by Wayrest that the whole realm gives
-// to. Nyx's dress (ui/nyxWindow.js, the Broker's sheet) in the colours of iron and fire: a row a material with what the
-// build has of it and still needs, what the player carries of it, and a Give. Everything is handed in (`deps`).
-import { registerOverlay, closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { registerOverlay, closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { injectBrokerSkinStyle } from './brokerWindow.js';
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 
 const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /** @type {string|null} */ text = null) => {
   const n = document.createElement(tag);
@@ -80,7 +77,6 @@ export function createCannonOverlay(deps) {
       sub.textContent = t('cannon.sub', 'Built by the realm for the push on Cromwark');
       const why = deps.why?.() ?? null;
       body.append(el('p', 'broker-set', why ?? t('cannon.loading', 'Asking the foreman how the build stands...')));
-      // asked again every few seconds while the window stands open
       if (Date.now() - lastAsk > 5000) { lastAsk = Date.now(); Promise.resolve().then(() => deps.load?.()).catch(() => null); }
       return;
     }
@@ -138,12 +134,12 @@ export function createCannonOverlay(deps) {
   return {
     isChoiceWindow: true,
     get done() { return fired; },
-    input() { /* its own capture keydown */ },
-    click() { /* a fixed div over the canvas */ },
-    wheel() { /* its list scrolls itself */ },
-    hover() { /* its own :hover */ },
-    tick() { /* its own clock repaints it */ },
-    draw() { /* DOM */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
     repaint() { render(); },
   };

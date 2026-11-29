@@ -1,25 +1,9 @@
 // @ts-check
-// STAFF-VIEW1 (2026-10-23, mob: "np player esp in staff panel?", "i need staff panel to have esp"; design doc "DFO Staff
-// Panel: design", In game: the staff view - "every player has a name tag, and crowded tags group") - THE STAFF TAGS ON
-// THE GROUND, the screen layer scenes/staffViewHost.js fills. render/partyPingLabels.js's shape: a fixed root at
-// z-index 12 that takes no pointer, so a tag is the same size at any distance and shows through walls; each tag a button
-// that does take it (a free cursor's - Y frees it on the ground, as it does for every window). One element per player,
-// moved by its transform alone and its words written only when they change (ui/nameLayer.js's law), so a still frame
-// writes nothing. Players this near one another on the screen are one box, "N players here", a row a player (the box
-// scrolls; the host's cap holds it to STAFF_TAGS_MAX rows); past the cap a "+N". CROWD-CHIPS: a crowd shows its count
-// alone, its rows while the pointer is over it or once it is clicked. One canvas, for an Admin's monster
-// lines on the Overworld and a line to each flagged player (STAFF-FLAG-LINES: a report's, red), drawn again only when a line moved.
 import { PIXEL_FONT_CSS, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 
-/** The mockup's look (In game board): the name in the Ember look's cyan on a dark plate, a flag by its urgency - High
- *  red, Medium amber, Low grey; an Admin's monster lines in the enemy's red. */
 export const STAFF_TAG_COLORS = Object.freeze({ name: '#7FE3F0', plate: 'rgba(16,19,23,0.86)', high: '#e0503c', medium: '#e0a43c', low: '#9a9a9a', plain: '#d8cfae', line: 'rgba(224,80,60,0.7)', review: '#ff5252' });
-/** STAFF-FLAG-LINES: a line's kind (a segment's fifth number) - an Admin's monster line, a reported player's waiting on
- *  review. STAFF-LINES-REVIEW (mob, 2026-10-25: "no watch line gold show just a red review"): a watch has no line (its
- *  WATCH stays on the tag), so 1 is no kind. */
 export const STAFF_LINE = Object.freeze({ monster: 0, review: 2 });
-/** Each kind's pen: colour, width, glow, and whether its far end gets a dot. */
 const PENS = Object.freeze({
   [STAFF_LINE.monster]: { ink: STAFF_TAG_COLORS.line, w: 1, glow: 0, dot: true },
   [STAFF_LINE.review]: { ink: STAFF_TAG_COLORS.review, w: 3, glow: 10, dot: false },
@@ -32,7 +16,7 @@ const MENU_CSS = `position:fixed;left:0;top:0;z-index:15;pointer-events:auto;min
 const MENU_HEAD_CSS = 'font-weight:bold;padding-bottom:3px;margin-bottom:3px;border-bottom:1px solid rgba(127,227,240,0.25);white-space:nowrap;';
 const MORE_CSS = `position:absolute;left:50%;top:8px;transform:translateX(-50%);${PIXEL_FONT_CSS}font-size:12px;color:${STAFF_TAG_COLORS.plain};background:${STAFF_TAG_COLORS.plate};padding:2px 6px;border-radius:3px;text-shadow:${PIXEL_TEXT_SHADOW};`;
 
-/** A row's words under its name: the flag (and the host's other words) in its urgency's colour. @param {string} level */
+/** @param {string} level */
 const inkOf = (level) => STAFF_TAG_COLORS[level] ?? STAFF_TAG_COLORS.plain;
 
 /**
@@ -48,18 +32,15 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
   const boxes = new Map();
   let shown = true, more = null, moreN = 0, canvas = null, lineSig = '';
   const put = (/** @type {any} */ o, /** @type {string} */ k, /** @type {any} */ v, /** @type {(v: any) => void} */ write) => { if (o[k] !== v) { o[k] = v; write(v); } };
-  /** The press is the pick, and the world under it hears nothing of it (a swing, a look). */
   const pressable = (/** @type {any} */ n, /** @type {string} */ id) => {
     n.addEventListener?.('mousedown', (/** @type {any} */ e) => e.stopPropagation?.());
     n.addEventListener?.('pointerdown', (/** @type {any} */ e) => e.stopPropagation?.());
     n.addEventListener?.('click', (/** @type {any} */ e) => { e.stopPropagation?.(); e.preventDefault?.(); at = { x: Number(e?.clientX) || 0, y: Number(e?.clientY) || 0 }; onPick(id); });
   };
-  /** STAFF-TAG-MENU: where the last pick was pressed, the menu's corner. */
   let at = { x: 0, y: 0 };
-  /** @type {any} the open menu, or null */
+  /** @type {any} */
   let pop = null;
   const shut = () => { pop?.remove(); pop = null; };
-  /** A player's two lines: the name, then the flag's words. */
   function lines2(/** @type {any} */ host) {
     const name = doc.createElement('span'), words = doc.createElement('span');
     name.style.display = 'block';
@@ -83,9 +64,6 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
     head.style.display = 'block';
     list.style.cssText = LIST_CSS;
     node.append(head, list);
-    // CROWD-CHIPS (mob: "to many ocerlapping how would we clean thaT UP"; the card's pick "Merge close boxes, count only"):
-    // a crowd is its count alone - its names open while the pointer is over it, and stay open once it is clicked (a
-    // second click shuts them)
     const b = { node, crowd, v: {}, head, list, rows: [], hover: false, pinned: false };
     const fit = () => { list.style.display = b.hover || b.pinned ? 'block' : 'none'; };
     fit();
@@ -112,8 +90,10 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
   }
   function show(/** @type {boolean} */ on) { if (on !== shown) { shown = on; root.style.display = on ? '' : 'none'; } }
   return {
-    /** This frame's tags: `groups` [{ key, x, y, members: [{ id, name, line, level }] }] (a group of one a tag, of more a
-     *  crowd's box), `n` how many past the cap. @param {any[]} groups @param {number} n */
+    /**
+     * @param {any[]} groups
+     * @param {number} n
+     */
     render(groups, n) {
       show(true);
       const live = new Set();
@@ -134,11 +114,11 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
       if (n > 0 && !more) { more = doc.createElement('div'); more.style.cssText = MORE_CSS; root.append(more); }
       if (more && n !== moreN) { moreN = n; more.textContent = n > 0 ? t('net.staffView.more', '+{n} more players in range', { n }) : ''; more.style.display = n > 0 ? '' : 'none'; }
     },
-    /** The lines, [[x0, y0, x1, y1, kind?]] in CSS px over a `w` x `h` screen: an Admin's monster lines, each from the
-     *  monster (its dot) to its owner; STAFF-FLAG-LINES (2026-10-24, mob: "need to port over my watch lines and review
-     *  lines for flags in staff esp", "helps flag bad players") each player's with a report waiting on review from the
-     *  screen's middle, thick and red (STAFF-LINES-REVIEW: a watch has none). Drawn again only when one moved.
-     *  @param {number[][]} segs @param {number} w @param {number} h */
+    /**
+     * @param {number[][]} segs
+     * @param {number} w
+     * @param {number} h
+     */
     strokes(segs, w, h) {
       const sig = segs.length ? `${w}x${h}|${segs.map((s) => s.map((v) => Math.round(v)).join(',')).join(';')}` : '';
       if (sig === lineSig) return;
@@ -160,11 +140,11 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
       }
       g.shadowBlur = 0;
     },
-    /** STAFF-TAG-MENU (2026-10-24, mob: "when u lcick on someon", "i mean the pop up"): a picked player's menu where the
-     *  pick was pressed - `title` its head, `rows` [{ label, title?, run?, menu? }] (the chat line menu's own rows,
-     *  scenes/chatSafetyHost.js playerActions): a row with its own `menu` opens that level in place, any other runs and
-     *  closes it. A second menu replaces the first; Close shuts it. Over every staff sheet (the flat map's too), at `where`
-     *  when given. @param {string} title @param {any[]} rows @param {{ x: number, y: number }} [where] */
+    /**
+     * @param {string} title
+     * @param {any[]} rows
+     * @param {{ x: number, y: number }} [where]
+     */
     menu(title, rows, where = at) {
       shut();
       if (!rows?.length) return;
@@ -196,10 +176,8 @@ export function createStaffTags({ doc = globalThis.document, onPick }) {
       fill(rows);
       doc.body.append(pop);
     },
-    /** Nothing shown: under a window, or the view off - the elements kept, to move again when it comes back. */
     hide() { show(false); shut(); },
     dispose() { shut(); root.remove(); boxes.clear(); },
-    /** How many tags and boxes stand (the pins'). */
     size: () => boxes.size,
   };
 }

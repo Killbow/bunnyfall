@@ -1,9 +1,9 @@
-// BUNNYFALL: explicit mouse/touch pouring and the bound recipe book, on the normal overlay lifecycle.
+// Mouse and touch pouring and the bound recipe book for the tavern service window.
 import { TAVERN_DOSES, TAVERN_INGREDIENTS, TAVERN_RECIPES, tavernDoseCount } from '../net/tavernServiceLaw.js';
-import { tavernIngredientName, tavernRecipeName, tavernRecipeNote } from '../systems/tavern/tavernServiceWords.js';
-import { t } from '../systems/textManager.js';
+import { tavernIngredientName, tavernRecipeName, tavernRecipeNote } from '../trade/tavern/tavernServiceWords.js';
+import { t } from './textManager.js';
 import { releaseLook } from '../player/pointerLock.js';
-import { registerOverlay } from './enhanced/enhancedOverlays.js';
+import { registerOverlay } from './enhancedOverlays.js';
 import { TAVERN_SERVICE_STYLE } from './tavernServiceStyle.js';
 
 const INKS = { wine: '#8e3545', cream: '#fff0cb', beer: '#d99734' };
@@ -30,7 +30,6 @@ export function bottle(parent, ingredient) {
   parent.append(svg);
 }
 
-/** Uses townTalk's overlay slot so movement, world clicks and mouse capture stay held. */
 export function windowShell(kind, title, keys = ['Escape', 'Digit1', 'Digit2', 'Digit3', 'ArrowLeft', 'ArrowRight'], onClose = null) {
   if (!document.getElementById('tavern-service-style')) {
     const style = el('style'); style.id = 'tavern-service-style'; style.textContent = TAVERN_SERVICE_STYLE; document.head.append(style);
@@ -49,7 +48,6 @@ export function windowShell(kind, title, keys = ['Escape', 'Digit1', 'Digit2', '
     draw() {}, click() {}, dispose: close };
   function onKey(e) {
     if (e.code === 'Tab') {
-      // The game's QuickDial convention: Tab puts the current window away.
       e.preventDefault(); close();
     } else if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey) {
       if (keys.includes(e.code)) {
@@ -69,7 +67,6 @@ export function windowShell(kind, title, keys = ['Escape', 'Digit1', 'Digit2', '
   return { shell, body, overlay, close, button, focus: () => shell.querySelector('button:not(:disabled)')?.focus() };
 }
 
-/** Three floating pour points; every action still goes through the shared/server state machine. */
 export function createTavernMixWindow({ state, busy, act, name, openBook }) {
   if (typeof document === 'undefined') return null;
   const w = windowShell('ts-counter', t('tavern.service.mixDrink', 'Mix a drink'));
@@ -104,7 +101,6 @@ export function createTavernMixWindow({ state, busy, act, name, openBook }) {
     if (!s || !['mix', 'carry'].includes(s.phase)) { w.close(); return; }
     const n = tavernDoseCount(s.mix), locked = working || busy();
     count.textContent = t('tavern.service.cupDoses', '{n} / {total} doses in your cup', { n, total: TAVERN_DOSES });
-    // Doses stay in the order they were poured, and only the newest one drops in.
     if (n < order.length || n === 0) order = [];
     for (const k of TAVERN_INGREDIENTS) for (let have = order.filter((x) => x === k).length; have < s.mix[k]; have++) order.push(k);
     slots.replaceChildren();
@@ -118,7 +114,6 @@ export function createTavernMixWindow({ state, busy, act, name, openBook }) {
     status.textContent = locked ? t('tavern.service.confirming', 'Confirming with the innkeeper...') :
       n === TAVERN_DOSES ? t('tavern.service.cupReady', 'Your cup is full. Take it to your customer, or discard it to start again.') :
         t('tavern.service.dosesLeft', '{n} doses left to pour.', { n: TAVERN_DOSES - n });
-    // A full cup lifts into the server's hand by itself; the button stays for shifts saved before that.
     carry.hidden = !(s.phase === 'mix' && n === TAVERN_DOSES);
     carry.disabled = locked || carry.hidden;
     discard.disabled = locked || n === 0;
@@ -152,7 +147,7 @@ export function createTavernRecipeWindow({ onBack } = {}) {
   el('h1', '', title, left);
   el('div', 'ts-flourish', '— ❦ —', left).setAttribute('aria-hidden', 'true');
   bottle(el('div', 'ts-book-seal', undefined, left), 'wine');
-  el('p', 'ts-rule', t('tavern.service.bookRule', 'Three doses per cup. Order does not matter. Discard a wrong mixture.'), left);
+  el('p', 'ts-rule', t('tavern.service.bookRule', 'Three doses per cup, in any order. Discard a wrong mixture.'), left);
   const legend = el('div', 'ts-book-legend', undefined, left);
   TAVERN_INGREDIENTS.forEach((k) => { const item = el('span', '', undefined, legend); el('i', `ts-${k}`, undefined, item); el('span', '', tavernIngredientName(k), item); });
   const right = el('section', 'ts-book-leaf ts-book-recipes', undefined, w.body);

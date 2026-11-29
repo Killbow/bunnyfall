@@ -1,0 +1,73 @@
+// @ts-check
+// Frames are `{ t: 'mn', k }` in a mine's dungeon room. Client to relay: hi, strike, take, drill, lamp, prop.
+// Relay to clients: st, rc, no. This file imports no law, so tools/mineWire.test.mjs checks its salt and bounds.
+
+export const MINE_WIRE_SALT = 7;
+export const MINE_WIRE_WOODS = Object.freeze(['pine', 'oak', 'cherry', 'teak', 'mahogany', 'ironwood', 'ghostwood']);
+export const MINE_WIRE_MAX = Object.freeze({ s: 8, c: 6, w: 12, reset: 99999, props: 400 });
+export const MINE_RELAY_MIN = 278;
+export const relaySupportsMine = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_RELAY_MIN; };
+export const MINE_HZ = 6;
+export const MINE_DRILL_RELAY_MIN = 279;
+export const relaySupportsDrill = (/** @type {any} */ v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= MINE_DRILL_RELAY_MIN; };
+
+const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;
+
+/**
+ * @param {string} key
+ * @returns {{ px: number, py: number, id: number } | null}
+ */
+export function mineRoomOf(key) {
+  const m = ROOM_RE.exec(String(key ?? ''));
+  if (!m) return null;
+  const mapId = Number(m[1]);
+  if (!Number.isSafeInteger(mapId) || mapId > 0xffffffff || (mapId >>> 20) !== MINE_WIRE_SALT) return null;
+  const id = mapId & 0xfffff, px = id % 1000, py = Math.floor(id / 1000);
+  return { px, py, id };
+}
+
+/** @param {any} m */
+export function validMineIn(m) {
+  if (!m || typeof m !== 'object' || m.t !== 'mn') return null;
+  if (m.k === 'hi') return int(m.r, 0, MINE_WIRE_MAX.reset) ? { k: 'hi', r: m.r } : null;
+  if (!int(m.s, 0, MINE_WIRE_MAX.s - 1) || !int(m.c, 0, MINE_WIRE_MAX.c - 1)) return null;
+  if (m.k === 'strike') return { k: 'strike', s: m.s, c: m.c };
+  if (m.k === 'take') return int(m.h, 0, 9) ? { k: 'take', s: m.s, c: m.c, h: m.h } : null;
+  if (m.k === 'drill') {
+    if (!int(m.h, 0, 9)) return null;
+    const crew = m.crew === undefined ? [] : m.crew;
+    if (!Array.isArray(crew) || crew.length > 7 || !crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length >= 1 && x.length <= 64)) return null;
+    return { k: 'drill', s: m.s, c: m.c, h: m.h, crew };
+  }
+  if (m.k === 'lamp') return { k: 'lamp', s: m.s, c: m.c };
+  if (m.k === 'prop') return int(m.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(m.wood) ? { k: 'prop', s: m.s, c: m.c, w: m.w, wood: m.wood } : null;
+  return null;
+}
+
+const nums = (/** @type {any} */ a, /** @type {number} */ max, /** @type {(v: any) => boolean} */ ok) => Array.isArray(a) && a.length >= 1 && a.length <= max && a.every(ok);
+
+/** @param {any} m */
+export function validMineOut(m) {
+  if (!m || typeof m !== 'object' || m.t !== 'mn') return null;
+  if (m.k === 'no') return typeof m.e === 'string' && m.e.length <= 16 ? m : null;
+  if (m.k === 'rc') return typeof m.r === 'string' && m.r.length <= 480 ? m : null;
+  if (m.k !== 'st') return null;
+  const st = m.st;
+  if (!st || typeof st !== 'object' || !int(st.reset, 0, MINE_WIRE_MAX.reset) || !(st.sealedUntil >= 0) || !(st.born >= 0)) return null;
+  const n = Array.isArray(st.stab) ? st.stab.length : 0;
+  const level = (/** @type {any} */ v) => typeof v === 'number' && v >= 0 && v <= 1000;
+  if (!nums(st.stab, MINE_WIRE_MAX.s, level) || !nums(st.cap, MINE_WIRE_MAX.s, level) || st.cap.length !== n) return null;
+  if (!Array.isArray(st.props) || st.props.length > MINE_WIRE_MAX.props) return null;
+  if (!st.props.every((/** @type {any} */ p) => p && int(p.s, 0, n - 1) && int(p.c, 0, MINE_WIRE_MAX.c - 1) && int(p.w, 0, MINE_WIRE_MAX.w - 1) && MINE_WIRE_WOODS.includes(p.wood))) return null;
+  if (st.drills !== undefined && !(Array.isArray(st.drills) && st.drills.length <= 24 && st.drills.every((/** @type {any} */ d) => d && int(d.s, 0, n - 1) && int(d.c, 0, MINE_WIRE_MAX.c - 1) && int(d.k, 0, 9) && typeof d.by === 'string' && d.by.length <= 64 && Number.isSafeInteger(d.from) && Number.isSafeInteger(d.until) && int(d.took, 0, 1e6)
+    && (d.crew === undefined || (Array.isArray(d.crew) && d.crew.length <= 7 && d.crew.every((/** @type {any} */ x) => typeof x === 'string' && x.length <= 64)))))) return null;
+  if (st.lamps !== undefined && !(Array.isArray(st.lamps) && st.lamps.length <= MINE_WIRE_MAX.s * MINE_WIRE_MAX.c && st.lamps.every((/** @type {any} */ l) => l && int(l.s, 0, n - 1) && int(l.c, 0, MINE_WIRE_MAX.c - 1)))) return null;
+  if (st.oreWork !== undefined) {
+    if (!st.oreWork || typeof st.oreWork !== 'object' || Array.isArray(st.oreWork)) return null;
+    const work = Object.entries(st.oreWork);
+    if (work.length > MINE_WIRE_MAX.s * MINE_WIRE_MAX.c * 10 || !work.every(([key, value]) => /^[0-7]:[0-5]:[0-9]$/.test(key) && int(value, 1, 15))) return null;
+  }
+  if (m.ev !== undefined && !(Array.isArray(m.ev) && m.ev.length <= 8 && m.ev.every((/** @type {any} */ e) => typeof e === 'string' && e.length <= 16))) return null;
+  return m;
+}

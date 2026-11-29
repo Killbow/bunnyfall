@@ -1,20 +1,13 @@
 // @ts-check
-// BUNNYFALL (2026-11-06): ROX'S NEW ARGONIANS' PICTURES (systems/roxArgonians.js has the law; SynfulRoX's art, credited in
-// ui/credits.js). Each picture is fetched once off vendor/roxs-new-argonians/ and answered as the top-down RGBA
-// `{ width, height, data }` the paper doll's mod pictures are (ui/paperDoll.js dfmodAlt), or as a canvas for the face
-// grid. Browser only; anywhere else (or on a failed fetch) null, and the classic face stands in.
-import { roxIndex } from '../systems/roxArgonians.js';
+import { roxIndex } from '../characters/roxArgonians.js';
 
 const g = (gender) => (gender === 'female' ? 1 : 0);
-/** The picture's URL: a head (`vampire` its cursed face), or a body layer (`clothed` the second). */
-// (the bundler's `new URL` over a template, as Shield Widget's art - combat/shieldWidgetAssets.js)
 export const roxHeadUrl = (gender, faceIndex, vampire = false) => (vampire
   ? new URL(`../../vendor/roxs-new-argonians/vampire-faces/VAMP8_${g(gender)}_${roxIndex(faceIndex)}.png`, import.meta.url).href
   : new URL(`../../vendor/roxs-new-argonians/faces/FACE${g(gender)}7I0_${roxIndex(faceIndex)}.png`, import.meta.url).href);
 export const roxBodyUrl = (gender, clothed) => new URL(`../../vendor/roxs-new-argonians/bodies/BODY${g(gender)}7I${clothed ? 1 : 0}.png`, import.meta.url).href;
 
 const _cache = new Map();
-/** The picture at `url` as top-down RGBA, or null. */
 export function roxRgba(url) {
   if (!url || typeof document === 'undefined' || typeof fetch !== 'function') return Promise.resolve(null);
   if (!_cache.has(url)) {
@@ -32,7 +25,6 @@ export function roxRgba(url) {
   }
   return _cache.get(url);
 }
-/** The ten Rox faces of `gender` as canvases at `scale`, for the face grid (a hole where one failed). */
 export async function roxFaceCanvases(gender, { scale = 2 } = {}) {
   const out = [];
   for (let i = 0; i < 10; i++) {

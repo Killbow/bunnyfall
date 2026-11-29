@@ -1,10 +1,3 @@
--- BUNNYFALL VAMPIRE EXPANSION, PHASE 1 (2026-11-20, the owner's blueprint): THE ELDER'S SUMMONS. Sent, never taken: a
--- vampire clan's letter is one DFU sends unasked (QL-OFFERED's own exception), by courier, a few nights after the
--- turning and to every vampire already standing (systems/vampire/vitae.js elderLetterDue; again a week after a summons
--- left to lapse). The Elder is one of the player's own bloodline (%vam), met BY NIGHT in a tavern of the region; the
--- meeting awakens the Beast (`vamp awaken`: Vitae, the Beast's stages, Blood Sight, feeding in Steal mode), and the rite
--- is three Kisses no one sees (`vamp clouded 3`). The `vamp` lines are systems/vampire/vampireActions.js. The cure ends
--- this quest with the clan's (racialQuests.js endVampireQuests).
 Quest: QLVA01
 DisplayName: The Elder's Summons
 -- Message panels
@@ -102,6 +95,13 @@ Message:  1020
 <ce>         A pale child hands you a letter sealed
 <ce>         with dark wax, and is gone.
 
+Message:  1021
+<ce>         Meet _elder_ at __haven_
+<ce>         in ___haven_.
+<ce>
+<ce>         Go after dark, and speak to them there.
+<ce>         Read the letter to note this in your journal.
+
 QBN:
 Item _letter_ letter used 1011
 Item _gold_ gold range 300 to 600
@@ -114,6 +114,7 @@ Clock _wait_ 14.00:00 0 flag 1 range 0 1
 --	Quest start-up:
 	_letter_ used do _readletter_
 	give pc _letter_ notify 1020
+	say 1021
 	place npc _elder_ at _haven_
 	start timer _wait_
 

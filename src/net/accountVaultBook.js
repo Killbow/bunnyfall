@@ -1,11 +1,8 @@
 // @ts-check
-// BUNNYFALL (2026-11-05, Phase 5): THE ACCOUNT VAULT'S BOOK - the page's half of server-account/src/accountVault.js. The acts
-// are the guild vault's (net/guild/guildBook.js vaultPut / vaultTake / deposit / withdraw), one owner: the save is
-// checkpointed and held, the piece (or the gold) leaves the pack at once, the service moves it on the realm record, and a
-// refusal puts it back. Everything it touches is handed in, so this file asks and never reaches a pack.
-import { walletReserve } from './realm/realmGoldLaw.js';
+// The page's half of server-account/src/accountVault.js. Everything it touches is handed in, so it never reaches
+// a pack.
+import { walletReserve } from './realmGoldLaw.js';
 
-/** The one gold move allowed in an act (the service's own bound). */
 export const VAULT_MOVE_MAX = 1_000_000;
 
 /**
@@ -23,15 +20,13 @@ export function createAccountVaultBook(deps) {
     get view() { return view; },
     get error() { return error; },
     get busy() { return busy; },
-    /** The vault as the service holds it: `{ max, gold, items: [{ slot, rec, name, count, by, at }] }`. */
     async read() {
       const my = ++gen;
       const r = await deps.door.read();
       if (my !== gen) return r;
-      if (r?.ok) { view = r.data?.vault ?? null; error = null; } else { view = null; error = r?.error ?? 'server'; }
+      if (r?.ok) { view = /** @type {any} */ (r).data?.vault ?? null; error = null; } else { view = null; error = r?.error ?? 'server'; }
       return r;
     },
-    /** A piece in: the pack's own record, `count` of its stack (all where absent). */
     async put(item, count = null) {
       const character = deps.character();
       if (!deps.realm || !character) return { ok: false, error: 'realm-only' };
@@ -59,7 +54,6 @@ export function createAccountVaultBook(deps) {
         return r;
       } finally { busy = false; }
     },
-    /** A piece out: the slot's (as the last read said it), or `count` of its stack. The answer is the piece. */
     async take(slot, count = null) {
       const character = deps.character();
       if (!deps.realm || !character) return { ok: false, error: 'realm-only' };
@@ -83,7 +77,6 @@ export function createAccountVaultBook(deps) {
         return r;
       } finally { busy = false; }
     },
-    /** Gold in (the purse first; a refusal gives it back). */
     async deposit(gold) {
       const character = deps.character();
       const w = deps.wallet();
@@ -100,7 +93,6 @@ export function createAccountVaultBook(deps) {
         return r;
       } finally { busy = false; }
     },
-    /** Gold out (a sum the pack cannot carry as coin comes as a letter of credit, as the guild treasury's does). */
     async withdraw(gold) {
       const character = deps.character();
       const w = deps.wallet();
@@ -121,7 +113,6 @@ export function createAccountVaultBook(deps) {
   return book;
 }
 
-/** The refusals in the player's words. */
 export const vaultWords = (/** @type {string|undefined} */ code) => ({
   'avault-full': 'The vault is full. Take something out first.',
   'avault-empty': 'That piece is no longer in the vault.',

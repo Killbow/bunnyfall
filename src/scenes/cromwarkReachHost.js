@@ -1,12 +1,10 @@
 // @ts-check
-import { reachSite, reachDay, reachMemory } from '../systems/wild/cromwarkEvents.js';
+import { reachSite, reachDay, reachMemory } from '../world/wild/cromwarkEvents.js';
 import { CAMP_REACH } from '../systems/survival/camp.js';
 import { RAY_DISTANCE } from '../player/activate.js';
-import { t } from '../systems/textManager.js';
-import { CROMWARK_WARDKEEPER, cromwarkWardRole } from '../systems/wild/cromwarkWards.js';
-import { wildInside, wildRingAt } from '../systems/wild/wildZone.js';
-// Shared WOD sites arbitrate competing owners. Character memory records observed
-// deaths, never a disappeared foe: leaving the area is not a victory.
+import { t } from '../ui/textManager.js';
+import { CROMWARK_WARDKEEPER, cromwarkWardRole } from '../world/wild/cromwarkWards.js';
+import { wildInside, wildRingAt } from '../world/wildZone.js';
 export function createCromwarkReachHost(d) {
   const sites=new Map(); let next=0, serial=0;
   const point=s=>{const t=d.translation(s.px,s.py);return [t[0]+s.x,d.ground(t[0]+s.x,t[2]+s.z),t[2]+s.z];};
@@ -74,8 +72,6 @@ export function createCromwarkReachHost(d) {
           continue;
         }
         if(f.puppet || !f.ai) continue;
-        // The hunt physically patrols with the existing collision-aware motor.
-        // Its trail moves in map space, so a floating-origin shift moves it too.
         if(s.kind===0) f.ai.follow={feet:()=>{
           const q=point(s), a=d.utc()/1000*.025+(f.reachSlot ?? 0)*2*Math.PI/s.roster.length;
           return [q[0]+Math.sin(a)*35,q[1],q[2]+Math.cos(a)*35];
@@ -85,8 +81,7 @@ export function createCromwarkReachHost(d) {
       if(complete(s)) {
         if(!m.said) {m.said=true;d.say(s.kind===2?'The cache’s guards have fallen. Recover the supplies.':`${s.title}: the threat is ended.`);d.save();}
         if(s.kind===2&&dist<35) {
-          // Each participating character gets one ordinary supply cache per site
-          // per day, like the existing rite chest. Mark BEFORE seeding the pile.
+          // The cache is marked opened before the pile is seeded.
           if(!m.opened) {m.items=d.loot.items();m.opened=true;d.save();}
           if(m.items?.length && (!s.pile||s.pile.dead)) s.pile=d.loot.seed(m.items,p,`${s.px},${s.py}`);
         }

@@ -1,12 +1,5 @@
 // @ts-check
-// Asset browser for the in-game POI editor: displays `poi/poiAssetCatalogue.js` as a virtualized grid or list with
-// search, kind/category/tag filters, saved favorites and recent picks, and a detail pane with a preview. Entries can be
-// placed via the Place button or double-click (following the cursor until a ground click) or by dragging a card onto
-// the world canvas, delegated through `poi/poiAssetPlace.js`. Card thumbnails load on demand with bounded concurrency
-// and stay cached until `destroy()`. Model cards and the detail pane show a picture rendered in the page by
-// `poi/poiModelThumbs.js`; a card shows the model number when nothing can be rendered.
-
-import { t } from '../../systems/textManager.js';
+import { t } from '../textManager.js';
 import { createPoiAssetCatalogue, createPoiAssetPrefs, loadPoiAssetCatalogue, visibleRows, POI_ASSET_CATEGORIES } from '../../poi/poiAssetCatalogue.js';
 import { poiAssetWhyNot } from '../../poi/poiAssetPlace.js';
 import { dfTexturePng } from '../../poi/dfModelImport.js';
@@ -15,7 +8,6 @@ import { isNudeFlat, showNudity } from '../../characters/nudeFlats.js';
 
 export const POI_ASSET_DRAG_TYPE = 'application/x-bunnyfall-poi-asset';
 const CELL = Object.freeze({ grid: { w: 78, h: 86 }, list: { w: 0, h: 26 } });
-/** How many pictures load at once. */
 const THUMB_LOADS = 3;
 
 const STYLE_ID = 'dfpoi-assets-style';
@@ -46,14 +38,7 @@ const CSS = `
 .dfpoi-assets-kv { color: #b9b2a3; }
 `;
 
-/**
- * Creates the asset browser dock inside `host`. `getTexture` loads classic and mod texture archives for thumbnails,
- * `dfModels` (with `arch`) supplies the models for model pictures, `storage` persists favorites and recent picks,
- * `place` places an entry (`at` is the drop position, or null when started from the Place button or double-click),
- * `load` fetches the catalog JSON, and `onToggle` runs when the browser opens or closes.
- * @param {{ doc?: Document, host: HTMLElement, getTexture?: ((archive: number) => Promise<any>) | null, dfModels?: any, storage?: any, load?: () => Promise<any>, onToggle?: () => void,
- *   place: (asset: import('../../poi/poiAssetCatalogue.js').PoiAsset, at: { x: number, y: number } | null) => Promise<boolean> | boolean }} o
- */
+/** @param {{ doc?: Document, host: HTMLElement, getTexture?: ((archive: number) => Promise<any>) | null, dfModels?: any, storage?: any, load?: () => Promise<any>, onToggle?: () => void, place: (asset: import('../../poi/poiAssetCatalogue.js').PoiAsset, at: { x: number, y: number } | null) => Promise<boolean> | boolean }} o */
 export function createPoiAssetBrowser({ doc = document, host, getTexture = null, dfModels = null, storage = null, place, load = () => loadPoiAssetCatalogue(), onToggle = () => {} }) {
   if (!doc.getElementById?.(STYLE_ID)) { const s = doc.createElement('style'); s.id = STYLE_ID; s.textContent = CSS; (doc.head ?? doc.body).append(s); }
   const el = (/** @type {string} */ tag, cls = '', /** @type {string | null} */ text = null) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -132,8 +117,6 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
   const info = el('div', 'dfpoi-assets-info');
   box.append(head, filters, count, scroller, info);
 
-  // Each filter dropdown lists only options present in the entries matching the broader filters above it (categories
-  // for the selected kind, tags for the selected kind and category).
   function fillFilters() {
     if (!cat) return;
     const tally = (/** @type {(a: any) => boolean} */ keep, /** @type {(a: any) => string[]} */ keys) => {
@@ -154,7 +137,6 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     srcSel.value = st.source;
   }
 
-  // under the editor's bar, which wraps to more rows on a narrow screen
   function fit() {
     const r = host.querySelector?.('.dfpoi-bar')?.getBoundingClientRect?.();
     box.style.top = `${Math.max(56, Math.round((r?.bottom ?? 48) + 8))}px`;
@@ -171,13 +153,12 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     draw();
   }
 
-  // ── pictures: a flat's (or an item's or a creature's) record, loaded when its card is drawn ──
   /** @type {Map<string, string | null>} */
   const pics = new Map();
   /** @type {string[]} */
   const queue = [];
   let loadsRunning = 0;
-  /** @type {Map<string, HTMLElement>} the picture boxes on screen, by entry */
+  /** @type {Map<string, HTMLElement>} */
   const onScreen = new Map();
   const picKey = (/** @type {any} */ a) => (a?.flat ? `${a.flat[0]}.${a.flat[1]}` : null);
   function wantPic(/** @type {any} */ a) {
@@ -190,7 +171,7 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
   function pump() {
     while (loadsRunning < THUMB_LOADS && queue.length) {
       const k = /** @type {string} */ (queue.shift());
-      // skip a card that scrolled out of view before its thumbnail started loading (drawing it again queues it again)
+      // A card that scrolled out before its load began is skipped, and drawing it again queues it again.
       if (pics.has(k) || !wanted(k)) continue;
       loadsRunning++;
       const [a, r] = k.split('.').map(Number);
@@ -203,13 +184,11 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
         .finally(() => { loadsRunning--; pump(); });
     }
   }
-  // ── a model's card picture, drawn in the page (poi/poiModelThumbs.js): wanted while its card is on screen ──
   const thumbs = dfModels?.arch ? createPoiModelThumbs({
     arch: dfModels.arch, palette: dfModels.palette ?? null, cpuModels: dfModels.cpuModels ?? null, textureFiles: dfModels.textureFiles ?? null, getTexture,
     wanted: (id) => onScreen.has(`model:${id}`),
     onReady: (id) => { const b = onScreen.get(`model:${id}`); const e = cat?.get(`model:${id}`); if (b && e) fillPic(b, e); },
   }) : null;
-  // the detail pane's larger preview of the selected model, rendered the same way and cached only in page memory
   const previews = dfModels?.arch ? createPoiModelThumbs({
     arch: dfModels.arch, palette: dfModels.palette ?? null, cpuModels: dfModels.cpuModels ?? null, textureFiles: dfModels.textureFiles ?? null, getTexture,
     size: 128, store: null, keep: 32,
@@ -258,7 +237,6 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     cards.replaceChildren(...out);
   }
 
-  // ── the information pane ──
   function showInfo() {
     const a = st.sel ? cat?.get(st.sel) : null;
     if (!a) { info.replaceChildren(el('div', 'dfpoi-sub', t('poi.assets.pick', 'Select an asset to preview it.'))); return; }
@@ -274,13 +252,13 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     nodes.push(kv(t('poi.assets.source', 'From'), a.source));
     if (a.figure) nodes.push(el('div', 'dfpoi-warn', t('poi.assets.figure', 'People are always shown at their default size.')));
     if (a.standIn) nodes.push(el('div', 'dfpoi-warn', t('poi.assets.standIn', 'Built-in fallback: {what}', { what: a.standIn })));
-    if (a.duplicate) nodes.push(el('div', 'dfpoi-problem', t('poi.assets.duplicate', 'The game files repeat this number. The first one is used.')));
+    if (a.duplicate) nodes.push(el('div', 'dfpoi-problem', t('poi.assets.duplicate', 'This ID appears more than once in the game files. The first one is used.')));
     if (a.missing) nodes.push(el('div', 'dfpoi-problem', t('poi.assets.missing', 'Missing from the game files: {why}', { why: a.missing })));
     const why = poiAssetWhyNot(a);
     if (why) nodes.push(el('div', 'dfpoi-warn', why));
     const placeBtn = btn(t('poi.assets.place', 'Place'), () => void doPlace(a, null));
     placeBtn.disabled = !!why;
-    placeBtn.title = why ?? t('poi.assets.placeHint', 'Click Place, then click the ground. Or drag the card onto the world.');
+    placeBtn.title = why ?? t('poi.assets.placeHint', 'Click Place, then click the ground, or drag the card into the world.');
     const fav = btn(prefs.isFavorite(a.id) ? t('poi.assets.unfavorite', 'Remove favorite') : t('poi.assets.favorite', 'Favorite'), () => { prefs.toggleFavorite(a.id); fillFilters(); if (st.source === 'fav') refresh(); else draw(); showInfo(); });
     const acts = el('div', 'dfpoi-row');
     acts.append(placeBtn, fav);
@@ -301,7 +279,6 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     return ok;
   }
 
-  // only accept drops directly on the world canvas, outside any editor dock
   const dragOk = (/** @type {DragEvent} */ e) => !box.hidden && !!e.dataTransfer?.types?.includes(POI_ASSET_DRAG_TYPE)
     && /** @type {any} */ (e.target)?.tagName === 'CANVAS' && !(/** @type {any} */ (e.target)?.closest?.('.dfpoi'));
   const onDragOver = (/** @type {DragEvent} */ e) => { if (dragOk(e)) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; } };
@@ -316,9 +293,8 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     if (box.hidden) { box.hidden = false; fit(); onToggle(); }
     doc.addEventListener('dragover', onDragOver);
     doc.addEventListener('drop', onDrop);
-    // rebuild the in-memory catalog if the Show Nudity setting changed, since nude flats are included only when it is
-    // enabled
     const nudeOk = showNudity();
+    // Rebuilds the catalog when Show Nudity changes, since nude flats are filtered out as it is built.
     if (!cat || cat.nudeOk !== nudeOk) {
       if (!cat) info.replaceChildren(el('div', 'dfpoi-sub', t('poi.assets.loading', 'Loading the catalog...')));
       const json = await load();
@@ -336,7 +312,6 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     doc.removeEventListener('dragover', onDragOver);
     doc.removeEventListener('drop', onDrop);
   }
-  /** Closes the browser, revokes all cached thumbnail and preview object URLs, and removes the dock element. */
   function destroy() {
     close();
     for (const url of pics.values()) if (url) URL.revokeObjectURL(url);
@@ -349,11 +324,8 @@ export function createPoiAssetBrowser({ doc = document, host, getTexture = null,
     open, close, destroy,
     toggle: () => (box.hidden ? open() : close()),
     isOpen: () => !box.hidden,
-    /** The catalog once loaded, else null. */
     catalog: () => cat,
-    /** Show entry `id` in the information pane. */
     select,
-    /** Re-renders the cards and detail pane when registered placers change. */
     redraw: () => { draw(); showInfo(); },
     element: box,
   };

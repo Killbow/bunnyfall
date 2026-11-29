@@ -59,4 +59,10 @@ export class CromwarkSealRenderer {
     gl.bindVertexArray(null); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     return true;
   }
+  dispose() {
+    if(!this.program) return;
+    const gl=this.gl;
+    gl.deleteBuffer(this.buffer); gl.deleteVertexArray(this.vao); gl.deleteProgram(this.program);
+    this.buffer=null; this.vao=null; this.program=null;
+  }
 }

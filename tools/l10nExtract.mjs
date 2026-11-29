@@ -1,26 +1,16 @@
 #!/usr/bin/env node
-// L10N1b (2026-09-27): THE ENGLISH CATALOG, READ OFF THE SOURCE.
-//
-// The port's own strings are written where they are used - `t('menu.rail.new', 'New Game')` - so the English is the
-// code's and cannot drift from what the game shows. Translators, the pipeline (L10N6b) and the catalog checks need
-// the same strings as a table: this reads every call to the text core's `t` and `tIn` (in a module that imports them
-// from systems/textManager.js, under whatever local name) and writes `locales/en/Port_Strings.csv` in DFU's own
-// string-table format. It refuses what a table cannot hold: a key that is not a dotted name, an English that is not
-// a literal (a translator must see the words) - or, L10N4, the module's own const holding one - one key with two
-// Englishes, and a pattern the ICU subset cannot read.
-//
-//   node tools/l10nExtract.mjs           write the catalog
-//   node tools/l10nExtract.mjs --check   exit 1 if the catalog on disk is not what the source says
+// Writes locales/en/Port_Strings.csv from every t() and tIn() call in src/, refusing what a table cannot hold.
+// Run: node tools/l10nExtract.mjs [--check] (--check exits 1 when the file on disk is stale).
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, sep, relative as nativeRelative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
-import { parseMessage, formatStringTableCsv } from '../src/systems/textManager.js';
+import { parseMessage, parseStringTableCsv, formatStringTableCsv } from '../src/ui/textManager.js';
 import { isMain } from './lib/isMain.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const relative = (from, to) => nativeRelative(from, to).split(sep).join('/');
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CATALOG_PATH = 'locales/en/Port_Strings.csv';
-/** A dotted name: a lowercase first segment, then at least one more. */
 export const PORT_KEY = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)+$/;
 
 function walkFiles(dir, out = []) {
@@ -42,10 +32,6 @@ function walk(node, visit) {
   }
 }
 
-/** A string argument's words: a literal, a template with no expressions in it, or `+` of those; anything else null.
- *  L10N4: `consts` (the module's own top-level `const NAME = <words>`) answers a bare identifier, so an English
- *  constant the tests compare against - `TOO_FAR_AWAY_TEXT` beside `tooFarAwayText()` - is the call's English
- *  without a second copy of its words. */
 export function literalText(n, consts = null) {
   if (!n) return null;
   if (n.type === 'Literal' && typeof n.value === 'string') return n.value;
@@ -58,7 +44,6 @@ export function literalText(n, consts = null) {
   return null;
 }
 
-/** L10N4: the module's own top-level `const NAME = <words>` (exported or not), as NAME -> words. */
 export function moduleConsts(ast) {
   const out = new Map();
   for (const node of ast.body) {
@@ -73,10 +58,19 @@ export function moduleConsts(ast) {
   return out;
 }
 
-/** Every `t(key, en)` / `tIn(code, key, en)` in `root`'s src/, as { key -> { en, at } }, and the problems found. */
+export function keyPrefixes(n) {
+  if (n?.type === 'TemplateLiteral') return n.quasis[0].value.cooked ? [n.quasis[0].value.cooked] : [];
+  if (n?.type === 'BinaryExpression' && n.operator === '+') return keyPrefixes(n.left);
+  if (n?.type === 'ConditionalExpression') { const x = [...keyPrefixes(n.consequent), ...keyPrefixes(n.alternate)]; return x.length === 2 ? x : []; }
+  return n?.type === 'Literal' && typeof n.value === 'string' && n.value ? [n.value] : [];
+}
+
 export function extractPortStrings(root = ROOT) {
   const strings = new Map();
   const problems = [];
+  const skipped = [];
+  const prefixes = new Set();
+  const unbounded = [];
   for (const file of walkFiles(join(root, 'src'))) {
     const src = readFileSync(file, 'utf8');
     if (!src.includes('textManager.js')) continue;
@@ -85,7 +79,7 @@ export function extractPortStrings(root = ROOT) {
       problems.push(`${relative(root, file)}: does not parse (${err.message})`);
       continue;
     }
-    const names = new Map();   // local name -> 't' | 'tIn'
+    const names = new Map();
     for (const node of ast.body) {
       if (node.type !== 'ImportDeclaration' || !/textManager\.js$/.test(node.source.value)) continue;
       for (const sp of node.specifiers) if (sp.type === 'ImportSpecifier' && (sp.imported.name === 't' || sp.imported.name === 'tIn')) names.set(sp.local.name, sp.imported.name);
@@ -97,7 +91,13 @@ export function extractPortStrings(root = ROOT) {
       const at = `${relative(root, file)}:${node.loc.start.line}`;
       const [keyArg, enArg] = names.get(node.callee.name) === 'tIn' ? node.arguments.slice(1) : node.arguments;
       const key = literalText(keyArg), en = literalText(enArg, consts);
-      if (key === null) { problems.push(`${at}: the key is not a literal`); return; }
+      if (key === null) {
+        skipped.push(`${at}: the key is not a literal`);
+        const starts = keyPrefixes(keyArg);
+        for (const x of starts) prefixes.add(x);
+        if (!starts.length) unbounded.push(at);
+        return;
+      }
       if (!PORT_KEY.test(key)) { problems.push(`${at}: '${key}' is not a dotted key`); return; }
       if (en === null) { problems.push(`${at}: '${key}' has no literal English`); return; }
       try { parseMessage(en); } catch (err) { problems.push(`${at}: '${key}' ${err.message}`); return; }
@@ -106,22 +106,32 @@ export function extractPortStrings(root = ROOT) {
       if (!prev) strings.set(key, { en, at });
     });
   }
-  return { strings, problems };
+  return { strings, problems, skipped, prefixes, unbounded };
 }
 
-/** The catalog's text for `strings`, sorted by key. */
-export function catalogCsv(strings) {
-  return formatStringTableCsv([...strings.keys()].sort().map((k) => [k, strings.get(k).en]));
+export function catalogCsv(strings, kept = []) {
+  const rows = new Map(kept);
+  for (const [k, v] of strings) rows.set(k, v.en);
+  return formatStringTableCsv([...rows.keys()].sort().map((k) => [k, rows.get(k)]));
+}
+
+export function keptRows(onDisk, strings, prefixes) {
+  if (!onDisk) return [];
+  return [...parseStringTableCsv(onDisk)].filter(([k]) => !strings.has(k) && [...prefixes].some((p) => k.startsWith(p)));
 }
 
 if (isMain(import.meta.url)) {
-  const { strings, problems } = extractPortStrings();
+  const { strings, problems, skipped, prefixes, unbounded } = extractPortStrings();
+  for (const w of skipped) console.warn(`skipped ${w}`);
   if (problems.length) { for (const p of problems) console.error(p); process.exit(1); }
-  const csv = catalogCsv(strings);
+  if (unbounded.length) { console.error(`no row can be told from these calls, so none is written: ${unbounded.join(', ')}`); process.exit(1); }
   const path = join(ROOT, CATALOG_PATH);
+  let existing = '';
+  try { existing = readFileSync(path, 'utf8'); } catch { /* a first catalog has no rows to keep */ }
+  const csv = catalogCsv(strings, keptRows(existing, strings, prefixes));
   if (process.argv.includes('--check')) {
     let onDisk = '';
-    try { onDisk = readFileSync(path, 'utf8'); } catch { /* missing is a difference */ }
+    try { onDisk = readFileSync(path, 'utf8'); } catch { }
     if (onDisk !== csv) { console.error(`${CATALOG_PATH} is not what the source says - run node tools/l10nExtract.mjs`); process.exit(1); }
     console.log(`${CATALOG_PATH}: ${strings.size} strings, in step with the source`);
   } else {

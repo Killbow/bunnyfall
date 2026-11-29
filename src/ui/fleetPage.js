@@ -1,69 +1,43 @@
 // @ts-check
-// THE FLEET PAGE (HOLDINGS, 2026-10-03 - bible/03-World/Holdings.md; Mac: "Ships show their values, current health, and
-// option to repair if theres crew (even if youre away) etc"). On the pause menu's Holdings rail (ui/enhanced/enhancedMenu.js
-// pauseHoldings): every ship the player holds, a card each -
-//  - her name (her captain's, else her hull's), her hull and rig, her worth, the bank's claim on her while it stands;
-//  - where she is: at the player's helm, lying near, afloat how far and which way, laid up at a port, in the pack;
-//  - her hull, her canvas and her crew against their whole, a wreck, a fire, her carpenter's stores;
-//  - her refits, and the acts: SUMMON (brought round to a port's quay), SEND AWAY (she sails for a port and is laid
-//    up), REPAIR (her hands, wherever she lies - with stores aboard), SHIPWRIGHT (the yard's window, at a port), REFIT
-//    (her four lines, timber, iron and pitch and gold - none while her loan stands), RENAME (the name every other
-//    player reads over her) and COLOURS (SHIP-COLOURS: the flag she flies - its shape, its field and division, its
-//    border, its device and that device's colour, or her captain's guild's arms - bible/03-World/Naval-Refit.md).
-// Each act's word is said under her card. The model and the acts are the host's (scenes/fleetHost.js), through the
-// Holdings provider (ui/holdingsPages.js setHoldingsProvider); dressed by the kit's roles as the Stable's cards are.
-
 import { holdingsProvider, ensureHoldingsStyle, holdingArt, holdingMeter, farWords } from './holdingsPages.js';
-import { SHIP_NAME_MAX, UPGRADE_LINES, REFIT_NUMERALS } from '../systems/fleet.js';
-import { CREW_ROLES, veteranOf, postsOf, postWords } from '../systems/naval/shipCrew.js';   // CAPT-CREW: a hand's rank, his post's worth
-import { HERALDRY_COLOURS, HERALDRY_DEVICES, HERALDRY_DIVISIONS, HERALDRY_DIVISION_NAMES, heraldryDeviceName, heraldryOf } from '../net/heraldryLaw.js';   // SHIP-COLOURS
-import { FLAG_SHAPES, FLAG_DEFAULT, fitFlag, flownFlag } from '../systems/naval/shipFlag.js';   // SHIP-COLOURS: her flag's law
-import { flagSvg } from './flagArt.js';   // SHIP-COLOURS: and its picture
-import { SHIP_PAINTS, LIVERY_PARTS, liveryOf } from '../systems/naval/shipLivery.js';   // SHIP-LIVERY: her paint's law
-import { t } from '../systems/textManager.js';   // SHIP-COLOURS: the designer's words in the player's language
+import { SHIP_NAME_MAX, UPGRADE_LINES, REFIT_NUMERALS } from '../systems/naval/fleet.js';
+import { CREW_ROLES, veteranOf, postsOf, postWords } from '../systems/naval/shipCrew.js';
+import { HERALDRY_COLOURS, HERALDRY_DEVICES, HERALDRY_DIVISIONS, HERALDRY_DIVISION_NAMES, heraldryDeviceName, heraldryOf } from '../net/heraldryLaw.js';
+import { FLAG_SHAPES, FLAG_DEFAULT, fitFlag, flownFlag } from '../systems/naval/shipFlag.js';
+import { flagSvg } from './flagArt.js';
+import { SHIP_PAINTS, LIVERY_PARTS, liveryOf } from '../systems/naval/shipLivery.js';
+import { t } from './textManager.js';
 
 export const FLEET_PAGE_SECTIONS = Object.freeze([Object.freeze(['fleet', 'Fleet'])]);
-/** Come Sail Away's two items' pictures: a deed's (209/5) for a ship whose title is held, her parts' (212/11) packed. */
 export const DEED_ART = Object.freeze({ archive: 209, record: 5 });
 export const PARTS_ART = Object.freeze({ archive: 212, record: 11 });
-/** The page stands while the host gives the fleet (Come Sail Away running in the world host). */
 export const fleetPageShown = () => !!holdingsProvider()?.fleet;
 
 const fleet = () => holdingsProvider()?.fleet ?? null;
-let _said = null;   // { uid, ok, text } - the last act's word, under its card
-let _open = null;   // { uid, panel: 'refit'|'rename'|'crew' } - the one panel open
+let _said = null;
+let _open = null;
 let _draft = '';
-let _flag = null;   // SHIP-COLOURS: the colours panel's design, while it is open
-let _paint = null;   // SHIP-LIVERY: the paint panel's livery, while it is open
+let _flag = null;
+let _paint = null;
 
-/** Where she is, as a chip's word and a line. Pure. */
-/** QUAYS: a port's quay in words - "Wayrest's quay", or "a quay" for one with no name. */
-const quayWords = (port) => (port ? `${port}'s quay` : 'a quay');
+const quayWords = (port) => (port ? t('naval.where.quayOf', '{port}\'s quay', { port }) : t('naval.where.quay', 'a quay'));
 export function whereWords(s) {
   switch (s.where) {
-    case 'sailing': return { state: 'At your helm', tone: '', line: 'You are at the helm.' };
-    // QUAYS: made fast at a port's quay - where she is shown, her own place; afar, the last the Fleet heard of her
+    case 'sailing': return { state: t('naval.where.helm', 'At your helm'), tone: '', line: t('naval.where.helmLine', 'You are at the helm.') };
     case 'here': return s.docked != null ? { state: 'Moored', tone: '', line: `Moored at ${quayWords(s.docked)}, ${farWords(s.metres)}.` } : { state: 'Afloat', tone: '', line: `Lying ${farWords(s.metres)}.` };
     case 'away':
       if (s.docked != null) return { state: 'Moored', tone: 'is-away', line: `Moored at ${quayWords(s.docked)}${s.metres == null ? '' : `, ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}`}.` };
-      return { state: 'Afloat', tone: 'is-away', line: s.metres == null ? 'Afloat far from here.' : `Afloat ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}.` };
-    case 'laidup': return { state: 'Laid up', tone: 'is-away', line: s.port ? `Laid up at ${s.port}. It can be summoned to any port.` : 'Laid up. It can be summoned to any port.' };
-    case 'packed': return { state: 'Packed', tone: 'is-away', line: 'The parts are in your pack. Use them to launch the ship.' };
+      return { state: 'Afloat', tone: 'is-away', line: s.metres == null ? t('naval.where.afloatFar', 'Afloat far from here.') : `Afloat ${farWords(s.metres)}${s.way ? ` to the ${s.way}` : ''}.` };
+    case 'laidup': return { state: t('naval.where.laidUp', 'Laid up'), tone: 'is-away', line: s.port ? t('naval.where.laidUpAt', 'Laid up at {port}. It can be summoned to any port.', { port: s.port }) : t('naval.where.laidUpAny', 'Laid up. It can be summoned to any port.') };
+    case 'packed': return { state: 'Packed', tone: 'is-away', line: t('naval.where.packedLine', 'The parts are in your pack. Use them to launch the ship.') };
     default: return { state: 'Lost', tone: 'is-lost', line: '' };
   }
 }
 const goldWords = (n) => `${Math.round(n).toLocaleString('en-US')} gold`;
-/** Her refits as a line ("Hold II - Rigging I"), or null with none. */
 export function refitLine(upgrades) {
   const parts = UPGRADE_LINES.filter((l) => (upgrades?.[l.id] | 0) > 0).map((l) => `${l.label} ${REFIT_NUMERALS[upgrades[l.id]] ?? upgrades[l.id]}`);
   return parts.length ? parts.join(' · ') : null;
 }
-/**
- * REFIT-ORES: a refit row's words (scenes/fleetHost.js offer's), the Fleet page's and the shipyard's alike - `name` the line
- * at her tier, `gain` what it betters her by now and with the next, `asks` the next's gold and stores (what the player
- * holds of each), `melt` the pieces of arms and plate the next would melt down for their metal, `lock` the captain's level
- * a metal tier asks while hers is under it. Pure.
- */
 export function refitRowWords(r) {
   const pc = (x) => Math.round((Number(x) || 0) * 100);
   const name = r.tier ? `${r.label} ${REFIT_NUMERALS[r.tier] ?? r.tier}` : r.label;
@@ -74,7 +48,7 @@ export function refitRowWords(r) {
     name,
     gain: t('naval.refit.gain', '{what}: +{now}% now, +{next}% with the next refit.', { what: r.what, now: pc(r.share), next: pc(r.next.share) }),
     asks: t('naval.refit.asks', 'Next: {gold}, {mats}.', { gold: goldWords(r.next.gold), mats }),
-    melt: melted.length ? t('naval.refit.melt', 'Melts down weapons and armor you carry for {pieces}. Worn, enchanted and quest items are never used.', { pieces: melted.map((m) => `${m.melt} ${m.label}`).join(', ') }) : null,
+    melt: melted.length ? t('naval.refit.melt', 'Melts down weapons and armor you carry for {pieces}. Worn, enchanted, and quest items are never used.', { pieces: melted.map((m) => `${m.melt} ${m.label}`).join(', ') }) : null,
     lock: r.next.locked ? t('naval.refit.locked', 'Needs captain level {level}.', { level: r.next.level }) : null,
   };
 }
@@ -91,27 +65,25 @@ function refitPanel(el, s, rerender, act) {
   const box = el('div', 'hld-text');
   if (!o) return box;
   if (o.why) box.append(el('span', 'hld-why', o.why));
-  // what the player holds of each material the next refits ask (the pack and her hold), and where the short ones are found
   const kinds = new Map();
   for (const r of o.rows) for (const m of r.next?.mats ?? []) if (!kinds.has(m.kind)) kinds.set(m.kind, m);
   if (kinds.size) {
     box.append(el('span', 'hld-sub', `You hold ${[...kinds.values()].map((m) => `${m.have} ${m.label}`).join(', ')} (your pack and the ship's hold), and ${goldWords(o.gold)}.`));
     for (const m of kinds.values()) if (m.have < Math.min(...o.rows.flatMap((r) => (r.next?.mats ?? []).filter((x) => x.kind === m.kind).map((x) => x.n)))) box.append(el('span', 'hld-why', `${m.label}: ${m.hint}.`));
   }
-  // REFIT-ORES: past the shipwright's third refit each tier is a metal, and asks her captain's level
-  if (o.rows.some((r) => r.next && r.next.level > 1)) box.append(el('span', 'hld-sub', t('naval.refit.captain', 'Captain level {level}. Refits past grade III use metals (Steel up to Daedric) and need a captain\'s level.', { level: o.level ?? 1 })));
+  if (o.rows.some((r) => r.next && r.next.level > 1)) box.append(el('span', 'hld-sub', t('naval.refit.captain', 'Captain level {level}. Refits above grade III use metals (Steel through Daedric) and require a higher captain level.', { level: o.level ?? 1 })));
   for (const r of o.rows) {
     const w = refitRowWords(r);
     const card = el('div', 'hld-refit');
     const head = el('div', 'hld-head');
-    head.append(el('span', 'hld-name', w.name), el('span', 'hld-state', r.tier >= r.max ? 'Done' : `${r.tier} of ${r.max}`));
+    head.append(el('span', 'hld-name', w.name), el('span', 'hld-state', r.tier >= r.max ? t('naval.upgrade.done', 'Done') : `${r.tier} of ${r.max}`));
     card.append(head, el('span', 'hld-sub', w.gain));
     if (r.next) {
       card.append(el('span', 'hld-sub', w.asks));
       if (w.melt) card.append(el('span', 'hld-sub', w.melt));
       if (w.lock) card.append(el('span', 'hld-why', w.lock));
       const acts = el('div', 'hld-acts');
-      acts.append(button(el, 'Refit', o.why ?? w.lock ?? (r.afford ? null : 'You don\'t have the materials'), () => act('refit', r.id), 'act primary'));
+      acts.append(button(el, 'Refit', o.why ?? w.lock ?? (r.afford ? null : t('naval.refit.noMats', 'You don\'t have the materials')), () => act('refit', r.id), 'act primary'));
       card.append(acts);
     }
     box.append(card);
@@ -119,8 +91,6 @@ function refitPanel(el, s, rerender, act) {
   return box;
 }
 
-/** CAPT-CREW: a hand's line under his name - his rank of service, what he has stood, and what his post is worth to her while
- *  he is its best holder ("Veteran - 9 fights won, 2 boardings - the guns reload 10% quicker"). Pure. */
 export function handService(h, holds = false) {
   const v = veteranOf(h);
   const deeds = [h.fights ? `${h.fights} fight${h.fights === 1 ? '' : 's'} won` : '', h.boardings ? `${h.boardings} boarding${h.boardings === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
@@ -128,22 +98,20 @@ export function handService(h, holds = false) {
   return [v.label, deeds, worth].filter(Boolean).join(' · ');
 }
 
-/** HOLDINGS: her named hands, each with his post - a list of CREW_ROLES (and a Bard's calling, his) to give him another.
- *  Each keeps his post's place on her deck (crewLife.js ROLE_POSTS); her Lookout her bow; one First Mate, who answers. */
 function crewPanel(el, s, act) {
   const box = el('div', 'hld-text');
-  if (!s.hands?.length) { box.append(el('span', 'hld-sub', 'This ship has no crew aboard. Hire crew at a shipwright.')); return box; }
+  if (!s.hands?.length) { box.append(el('span', 'hld-sub', t('naval.crew.none', 'This ship has no crew aboard. Hire crew at a shipwright.'))); return box; }
   box.append(el('span', 'hld-sub', 'Each crew member works at a post: the First Mate at the helm, the Bosun at the mainmast, the Carpenter by the hatch, the Cook in the galley, the Gunners at the guns and the Lookout at the bow. Experienced crew do better at their posts, and fights and boardings raise them to Seasoned, Veteran and Old Salt. A small crew fills the Bosun, Gunner and Carpenter posts first, so assign the Lookout and the Cook here.'));   // AUDIT CAPTAIN'S SEA C7
-  const posts = postsOf(s.hands, new Set(s.hands.filter((h) => h.ashore).map((h) => h.name)));   // CAPT-CREW: each post's best holder aboard - the hand whose worth she sails on (AUDIT CAPTAIN'S SEA C2: none ashore with me)
+  const posts = postsOf(s.hands, new Set(s.hands.filter((h) => h.ashore).map((h) => h.name)));
   for (const h of s.hands) {
     const row = el('div', 'hld-refit hld-hand');
     const head = el('div', 'hld-head');
     head.append(el('span', 'hld-name', h.name), el('span', 'hld-state', h.role));
     row.append(head);
-    row.append(el('span', 'hld-sub', `${handService(h, posts[h.role]?.name === h.name)}${h.ashore ? ' · ashore with you' : ''}`));
+    row.append(el('span', 'hld-sub', `${handService(h, posts[h.role]?.name === h.name)}${h.ashore ? t('naval.crew.ashore', ' · ashore with you') : ''}`));
     const pick = /** @type {HTMLSelectElement} */ (el('select', 'hld-field hld-select'));
     pick.setAttribute('aria-label', `${h.name}'s post`);
-    for (const role of [...CREW_ROLES.filter((r) => !(h.bard && r === 'Lookout')), ...(h.bard ? ['Bard'] : [])]) {   // AUDIT HOLDINGS C3: a Bard keeps no lookout
+    for (const role of [...CREW_ROLES.filter((r) => !(h.bard && r === 'Lookout')), ...(h.bard ? ['Bard'] : [])]) {
       const o = /** @type {HTMLOptionElement} */ (el('option', null, role));
       o.value = role;
       if (role === h.role) o.selected = true;
@@ -164,27 +132,25 @@ function renamePanel(el, s, rerender, act) {
   field.maxLength = SHIP_NAME_MAX;
   field.value = _draft;
   field.placeholder = s.hullName;
-  field.setAttribute('aria-label', 'Ship name');
+  field.setAttribute('aria-label', t('naval.rename.label', 'Ship name'));
   field.oninput = () => { _draft = field.value; };
   const save = () => { _open = null; act('rename', _draft); };
   field.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
   const acts = el('div', 'hld-acts');
-  const ok = el('button', 'act primary', 'Save name');
+  const ok = el('button', 'act primary', t('naval.rename.save', 'Save name'));
   ok.onclick = save;
-  const no = el('button', 'act', 'Keep');
+  const no = el('button', 'act', t('naval.rename.keep', 'Keep'));
   no.onclick = () => { _open = null; rerender(); };
   acts.append(ok, no);
-  box.append(el('span', 'hld-sub', 'Other players see this name over the ship. Leave it empty to use the hull type.'), field, acts);
+  box.append(el('span', 'hld-sub', t('naval.rename.note', 'Other players see this name over the ship. Leave it empty to use the hull type.')), field, acts);
   return box;
 }
 
-// ── SHIP-COLOURS: THE COLOURS PANEL ─────────────────────────────────────────────────────────────────────────────────
 const SHAPE_WORDS = Object.freeze({
   flag: () => t('naval.flag.shape.flag', 'Flag'), swallowtail: () => t('naval.flag.shape.swallowtail', 'Swallowtail'),
   pennant: () => t('naval.flag.shape.pennant', 'Pennant'), burgee: () => t('naval.flag.shape.burgee', 'Burgee'),
 });
 const colourName = (k) => HERALDRY_COLOURS.find((c) => c.key === k)?.name ?? '';
-/** A row of the heraldry's sixteen colours (and None where `none`), the one chosen ringed and named - UI-CALM's selector. */
 function flagSwatches(el, word, current, choose, { none = false, not = [] } = {}) {
   const row = el('div', 'hld-pick');
   row.append(el('span', 'hld-picklabel', word));
@@ -206,7 +172,6 @@ function flagSwatches(el, word, current, choose, { none = false, not = [] } = {}
   row.append(set, el('span', 'hld-pickname', current == null ? t('naval.flag.none.colour', 'None') : colourName(current)));
   return row;
 }
-/** A stepper over `list` (‹ the one chosen ›) - a shape, a division, a device. */
 function flagStepper(el, word, list, current, nameOf, choose) {
   const row = el('div', 'hld-pick');
   row.append(el('span', 'hld-picklabel', word));
@@ -220,15 +185,10 @@ function flagStepper(el, word, list, current, nameOf, choose) {
   row.append(step(-1, '\u2039', `${word}: ${t('naval.flag.previous', 'previous')}`), el('span', 'hld-pickname hld-stepname', nameOf(current)), step(1, '\u203a', `${word}: ${t('naval.flag.next', 'next')}`));
   return row;
 }
-/**
- * HER COLOURS: the flag she will fly, drawn as it flies (ui/flagArt.js), and its choices - each change made a flag at once
- * (systems/naval/shipFlag.js fitFlag: a choice that clashes with one made before it put right). FLY MY GUILD'S ARMS while
- * the guild has arms (`arms`): the flag flies them in its shape, its own colours set aside. Hoist, strike or close.
- */
 function coloursPanel(el, s, rerender, act, arms) {
   const box = el('div', 'hld-text hld-colours');
   const d = fitFlag(_flag ?? s.colours ?? FLAG_DEFAULT);
-  const set = (k, v) => { _flag = { ...d, [k]: v }; rerender(); };   // made a flag as it is drawn (`d`)
+  const set = (k, v) => { _flag = { ...d, [k]: v }; rerender(); };
   const pic = el('div', 'hld-flag');
   pic.setAttribute('aria-label', t('naval.flag.preview', 'Flag preview'));
   pic.innerHTML = flagSvg(flownFlag(d, arms), { width: 150 });
@@ -256,8 +216,6 @@ function coloursPanel(el, s, rerender, act, arms) {
   return box;
 }
 
-// ── SHIP-LIVERY: THE PAINT PANEL ────────────────────────────────────────────────────────────────────────────────────
-/** Each paint's name. */
 const PAINT_WORDS = Object.freeze({
   oxblood: () => t('naval.paint.c.oxblood', 'Oxblood'), crimson: () => t('naval.paint.c.crimson', 'Crimson'), black: () => t('naval.paint.c.black', 'Tar black'),
   navy: () => t('naval.paint.c.navy', 'Navy'), bay: () => t('naval.paint.c.bay', 'Bay blue'), teal: () => t('naval.paint.c.teal', 'Teal'),
@@ -265,19 +223,13 @@ const PAINT_WORDS = Object.freeze({
   gold: () => t('naval.paint.c.gold', 'Gold leaf'), white: () => t('naval.paint.c.white', 'White lead'), grey: () => t('naval.paint.c.grey', 'Slate gray'),
   purple: () => t('naval.paint.c.purple', 'Tyrian purple'), tan: () => t('naval.paint.c.tan', 'Tan'),
 });
-/** Each part's word. */
 const PART_WORDS = Object.freeze({
   strake: () => t('naval.paint.p.strake', 'Hull strakes'), accent: () => t('naval.paint.p.accent', 'Trim and gilding'),
   sail: () => t('naval.paint.p.sail', 'Sails'), stain: () => t('naval.paint.p.stain', 'Wood stain'),
 });
 export const paintName = (i) => (i ? PAINT_WORDS[SHIP_PAINTS[i]?.id]?.() ?? '' : t('naval.paint.asBuilt', 'As built'));
 const hexOf = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-/** Her colours as built, for the picture: each hull's strake and trim (world/ships/*Art.js), the fleet's canvas and oak. */
 const BUILT = Object.freeze({ 1: [[58, 92, 70], [176, 128, 48]], 2: [[118, 34, 27], [196, 152, 62]], 4: [[46, 66, 94], [176, 128, 48]] });
-/**
- * SHIP-LIVERY: her paint as a picture - a hull in profile, her strake and her trim, a mast and her sail, in the colours
- * her livery gives each (her own as built where it gives none; a stained hull's wood stained). Pure SVG.
- */
 export function paintSvg(hull, livery, { width = 150 } = {}) {
   const l = liveryOf(livery, hull) ?? { strake: 0, accent: 0, sail: 0, stain: 0 };
   const rgbOf = (i, built) => SHIP_PAINTS[i]?.rgb ?? built;
@@ -295,7 +247,6 @@ export function paintSvg(hull, livery, { width = 150 } = {}) {
     + (built ? `<rect x="17" y="60" width="118" height="2" fill="${hexOf(trim)}"/><rect x="20" y="70" width="111" height="1.5" fill="${hexOf(trim)}"/>` : '')
     + `</svg>`;
 }
-/** A row of the paints (and As built), the one chosen ringed and named - the colours panel's selector. */
 function paintSwatches(el, word, current, choose) {
   const row = el('div', 'hld-pick');
   row.append(el('span', 'hld-picklabel', word));
@@ -315,8 +266,6 @@ function paintSwatches(el, word, current, choose) {
   row.append(set, el('span', 'hld-pickname', paintName(current)));
   return row;
 }
-/** HER PAINT: her picture in the paint chosen, a row of paints for each part her hull takes, and Paint her, Strip her
- *  paint (back as built) or Close. Every player who sights her sees it. */
 function paintPanel(el, s, rerender, act) {
   const box = el('div', 'hld-text hld-colours');
   const d = { strake: 0, accent: 0, sail: 0, stain: 0, ...(s.livery ?? {}), cabin: s.cabin ?? 0, ...(_paint ?? {}) };
@@ -326,7 +275,6 @@ function paintPanel(el, s, rerender, act) {
   pic.innerHTML = paintSvg(s.hull, d, { width: 150 });
   box.append(pic);
   for (const part of s.paints ?? []) box.append(paintSwatches(el, PART_WORDS[part](), d[part] ?? 0, (v) => set(part, v)));
-  // CABIN-LOOK: her cabin's wood, below decks - made at her next visit there
   if (s.cabin != null) {
     box.append(paintSwatches(el, t('naval.paint.p.cabin', 'Cabin wood'), d.cabin, (v) => set('cabin', v)));
     box.append(el('span', 'hld-sub', t('naval.paint.cabinNote', 'The cabin stain applies the next time you enter the cabin.')));
@@ -356,36 +304,31 @@ function shipCard(el, s, { rerender, meter, door, arms = null }) {
     text.append(holdingMeter(el, meter, 'Hull', st.hull, st.maxHull, st.hull < st.maxHull * 0.35 ? 'blood' : 'verdigris'));
     if (st.maxSail > 0) text.append(holdingMeter(el, meter, 'Canvas', st.sail, st.maxSail, 'thin'));
     if (s.crewed) text.append(holdingMeter(el, meter, 'Crew', st.crew, st.maxCrew, 'thin'));
-    const notes = [st.wrecked ? 'Crippled' : null, st.fire ? 'On fire' : null, s.crewed || st.stores ? `${st.stores} carpenter's store${st.stores === 1 ? '' : 's'} aboard` : null].filter(Boolean);
+    const notes = [st.wrecked ? t('naval.status.crippled', 'Crippled') : null, st.fire ? t('naval.status.fire', 'On fire') : null, s.crewed || st.stores ? `${st.stores} carpenter's store${st.stores === 1 ? '' : 's'} aboard` : null].filter(Boolean);
     if (notes.length) text.append(el('span', st.wrecked || st.fire ? 'hld-why' : 'hld-sub', notes.join(' · ')));
   }
   const refits = refitLine(s.upgrades);
   if (refits) text.append(el('span', 'hld-sub', `Refits: ${refits}`));
   if (_said?.uid === s.uid) text.append(el('span', _said.ok ? 'hld-said' : 'hld-why', _said.text));
   const act = (verb, arg) => {
-    const r = fleet()?.act?.(s.uid, verb, arg) ?? { ok: false, text: 'Not here.' };
+    const r = fleet()?.act?.(s.uid, verb, arg) ?? { ok: false, text: t('naval.fleet.notHere', 'Not here.') };
     _said = { uid: s.uid, ok: r.ok, text: r.text };
-    // AUDIT 2026-10-17: a door that will not open (her deck not known, no inventory) says why itself - its card never keeps
-    // the word that it opened
     if (r.ok && typeof r.door === 'function') { const run = r.door; door?.(() => { const ran = run(); if (ran === false && _said?.uid === s.uid) _said = null; return ran; }); return; }
     rerender();
   };
   const acts = el('div', 'hld-acts');
   const c = s.can ?? {};
   if (s.where === 'laidup' || s.where === 'away') acts.append(button(el, 'Summon', c.summon, () => act('summon'), 'act primary'));
-  if (s.where === 'here' || s.where === 'away') acts.append(button(el, 'Send away', c.away, () => act('away')));
+  if (s.where === 'here' || s.where === 'away') acts.append(button(el, t('naval.act.sendAway', 'Send away'), c.away, () => act('away')));
   if (s.crewed && s.where !== 'packed') acts.append(button(el, 'Repair', c.repair, () => act('repair')));
   if (s.where !== 'packed' && s.where !== 'away') acts.append(button(el, 'Shipwright', c.yard, () => act('yard')));
-  if (s.hold) acts.append(button(el, 'Hold', null, () => act('hold')));   // CARGO-ANYWHERE: her hold, wherever she lies
-  acts.append(button(el, _open?.uid === s.uid && _open.panel === 'refit' ? 'Close refits' : 'Refit', null, () => { _open = _open?.uid === s.uid && _open.panel === 'refit' ? null : { uid: s.uid, panel: 'refit' }; rerender(); }));
+  if (s.hold) acts.append(button(el, 'Hold', null, () => act('hold')));
+  acts.append(button(el, _open?.uid === s.uid && _open.panel === 'refit' ? t('naval.act.closeRefits', 'Close refits') : t('naval.act.refit', 'Refit'), null, () => { _open = _open?.uid === s.uid && _open.panel === 'refit' ? null : { uid: s.uid, panel: 'refit' }; rerender(); }));
   acts.append(button(el, 'Rename', null, () => { _open = { uid: s.uid, panel: 'rename' }; _draft = s.name ?? ''; _said = null; rerender(); }));
-  // SHIP-PLAQUE: her name cut on her bows, or taken down - a named ship's (an unnamed one is told to name her first)
   acts.append(button(el, s.plaque ? t('naval.plaque.hide', 'Hide name') : t('naval.plaque.show', 'Show name'), s.named ? null : t('naval.plaque.unnamed', 'Give the ship a name first.'), () => act('plaque', !s.plaque)));
-  if (s.crewed && s.where !== 'packed') acts.append(button(el, _open?.uid === s.uid && _open.panel === 'crew' ? 'Close crew' : 'Crew', null, () => { _open = _open?.uid === s.uid && _open.panel === 'crew' ? null : { uid: s.uid, panel: 'crew' }; rerender(); }));
-  // SHIP-COLOURS: her flag - every hull with a masthead
+  if (s.crewed && s.where !== 'packed') acts.append(button(el, _open?.uid === s.uid && _open.panel === 'crew' ? t('naval.act.closeCrew', 'Close crew') : t('naval.act.crew', 'Crew'), null, () => { _open = _open?.uid === s.uid && _open.panel === 'crew' ? null : { uid: s.uid, panel: 'crew' }; rerender(); }));
   if (s.flag) acts.append(button(el, t('naval.flag.open', 'Colors'), null, () => { const open = _open?.uid === s.uid && _open.panel === 'colours'; _open = open ? null : { uid: s.uid, panel: 'colours' }; _flag = open ? null : s.colours ?? null; _said = null; rerender(); }));
-  // SHIP-LIVERY: her paint - every hull that takes one
-  acts.append(button(el, s.fittings ? t('naval.deck.openN', 'Deck ({n})', { n: s.fittings }) : t('naval.deck.open', 'Deck'), null, () => act('deckPlan')));   // DECK-PROPS: the plan of her deck, her fittings on it
+  acts.append(button(el, s.fittings ? t('naval.deck.openN', 'Deck ({n})', { n: s.fittings }) : t('naval.deck.open', 'Deck'), null, () => act('deckPlan')));
   if (s.paints?.length || s.cabin != null) acts.append(button(el, t('naval.paint.open', 'Paint'), null, () => { const open = _open?.uid === s.uid && _open.panel === 'paint'; _open = open ? null : { uid: s.uid, panel: 'paint' }; _paint = null; _said = null; rerender(); }));
   text.append(acts);
   if (_open?.uid === s.uid) text.append(_open.panel === 'refit' ? refitPanel(el, s, rerender, act) : _open.panel === 'crew' ? crewPanel(el, s, act) : _open.panel === 'colours' ? coloursPanel(el, s, rerender, act, arms) : _open.panel === 'paint' ? paintPanel(el, s, rerender, act) : renamePanel(el, s, rerender, act));
@@ -393,25 +336,20 @@ function shipCard(el, s, { rerender, meter, door, arms = null }) {
   return item;
 }
 
-/**
- * THE PAGE: `detail` the rail's detail pane; `kit` the menu's makers ({ el, divider, meter }) and its `door(fn)` - a
- * window opened over the world as the pause goes down (the yard's, the water's placing click).
- */
 export function drawFleetPage(detail, rerender, { el, divider, meter = null, door = null } = /** @type {any} */ ({})) {
   ensureHoldingsStyle();
   const m = fleet()?.model?.() ?? { ships: [], gold: 0, atPort: false };
   detail.append(divider(`Fleet (${m.ships.length})`));
   if (!m.ships.length) {
-    detail.append(el('p', 'px-note', 'You don\'t own a ship. Buy one at a port shipyard, or capture one by boarding. A ship you buy waits at the port where you bought it.'));   // AUDIT SHIPYARDS L7-1: no general store sells one
+    detail.append(el('p', 'px-note', t('naval.fleet.none', 'You don\'t own a ship. Buy one at a port shipyard, or capture one by boarding. A ship you buy waits at the port where you bought it.')));
     return;
   }
   const list = el('div', 'hld-list');
   for (const s of m.ships) list.append(shipCard(el, s, { rerender, meter, door, arms: m.guildArms ?? null }));
   detail.append(list);
   detail.append(el('p', 'hld-foot', m.atPort
-    ? 'You are at a port. Summoned ships come to its quay, and its shipwright can repair and refit them.'
-    : 'Summon a ship to refit it at a port. The crew can repair it anywhere if there are carpenter\'s stores aboard.'));
+    ? t('naval.fleet.footPort', 'You are at a port. Summoned ships come to its quay, and its shipwright can repair and refit them.')
+    : t('naval.fleet.footSea', 'Summon a ship to refit it at a port. The crew can repair it anywhere if there are carpenter\'s stores aboard.')));
 }
 
-/** A visit's words forgotten (an act's answer, an open panel) - the pause menu's every mount. */
 export function resetFleetPage() { _said = null; _open = null; _draft = ''; _flag = null; }

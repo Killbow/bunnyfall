@@ -1,6 +1,3 @@
-// Checks for the v2 POI law, run with: node --test tools/poiLaw.test.mjs
-// They cover v1 compatibility, the v2 shape rules, strict unknown-key handling, references between keys, event cycles,
-// the trade law, the service's settle law, and that the numbers poiLawV2.js copies still match the laws they come from.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { poiDocProblems, poiShelfProblems, poiAssetProblems, poiAssetsOf, POI_DOC_VERSIONS, POI_LIMITS, poiDocBytesOf } from '../src/poi/poiLaw.js';
@@ -235,7 +232,7 @@ test('numbers copied into the v2 law still match the laws they come from', async
   const decor = await import('../src/net/decorLaw.js');
   const flats = await import('../src/world/npcFlatArchives.js');
   const trophy = await import('../src/net/trophyLaw.js');
-  const item = await import('../src/systems/item/itemLaw.js');
+  const item = await import('../src/items/itemLaw.js');
   const P = POI_V2_PINS;
   assert.equal(P.decorModelMax, decor.DECOR_MODEL_MAX);
   assert.equal(P.decorArchiveMax, decor.DECOR_ARCHIVE_MAX);
@@ -256,9 +253,9 @@ test('numbers copied into the v2 law still match the laws they come from', async
 });
 
 test('foe ids match the game\'s own tables', async () => {
-  const basics = await import('../src/characters/enemy/enemyBasics.js');
+  const basics = await import('../src/characters/enemyBasics.js');
   for (const id of Object.keys(basics.VANILLA_ENEMY_BASICS).map(Number)) assert.equal(poiFoeIdOk(id), id !== 39, `id ${id}`);
-  const dex = await import('../src/systems/enemyExpansion/dexIds.js');
+  const dex = await import('../src/mods/enemyExpansion/dexIds.js');
   for (const id of dex.DEX_ENEMY_IDS) assert.ok(poiFoeIdOk(id), `dex ${id}`);
   assert.ok(POI_FOE_RANGES.length === 5 && POI_V2_LIMITS.events === 64 && POI_LIMITS.parts === 128);
 });
@@ -339,12 +336,11 @@ test('a stack may name a potion\'s recipe on the Glass Bottle; the trade law ref
   assert.deepEqual(edit((d) => { d.trades[0].recipes[0].rewardItems = [{ template: 83, recipe: 'healTrue', count: 2 }]; }), []);
   assert.deepEqual(pay((r) => { r.rewardItems = [{ template: 83, recipe: 'healTrue', count: 2 }]; }), []);
   assert.deepEqual(pay((r) => { r.rewardItems = [{ template: 83, group: 'UselessItems1', recipe: 'healing', count: 1 }]; }), []);
-  // the shape law only knows the key, so the game's re-check of live POIs refuses nothing new
+  // poiDocProblems re-checks live POIs, so it accepts an unknown recipe name; only the trade law refuses it.
   assert.deepEqual(edit((d) => { d.trades[0].recipes[0].rewardItems = [{ template: 83, recipe: 'greaterHealing', count: 1 }]; }), []);
   assert.deepEqual(pay((r) => { r.rewardItems = [{ template: 83, recipe: 'greaterHealing', count: 1 }]; }), [`${at}.recipe:item-recipe`]);
   assert.deepEqual(pay((r) => { r.rewardItems = [{ template: 83, recipe: 3, count: 1 }]; }), [`${at}.recipe:item-recipe`]);
   assert.deepEqual(pay((r) => { r.rewardItems = [{ template: 71, recipe: 'healing', count: 1 }]; }), [`${at}.recipe:item-recipe`]);
-  // the same stack works wherever stacks go: a requirement, a condition, an event's give and take
   const d = poiV2Example();
   d.trades[0].recipes[0].requireItems = [{ template: 83, recipe: 'healing', count: 1 }];
   d.events[0].when = { k: 'has_item', item: { template: 83, recipe: 'nonsense', count: 1 } };

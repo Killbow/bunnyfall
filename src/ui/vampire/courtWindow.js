@@ -1,23 +1,12 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION, PHASE 3: A CLAN COURT'S BACK ROOM - the door of any tavern in a clan's seat city, by night
-// (systems/vampire/courtDoor.js).
-// THE VISUAL PASS: a window in the vampire's kit (ui/vampire/vampKit.js), in the player's skin and the Court's colour -
-//   THE BITTEN (not yet turned): the clan presented - its crest, land, strength and bane, its two Disciplines with their
-//     glyphs - and "Ask to be claimed"; below, THE NINE BLOODLINES side by side (this one lit, the promised one marked,
-//     each with where its Court sits), so the choice is one the player can see;
-//   A VAMPIRE: the Court's standing with them - a BLOOD HUNT banner, the strikes as pips, the tithe owed; the acts (the
-//     tithe in gold or in blood, penance, the Court's work, the family's business); the Masquerade as a heat bar a region;
-//     their one change of blood, asked twice.
-// The acts are the Courts' own (systems/vampire/masquerade.js, bloodlineLeaf.js, vampirism.js).
-
-import { t } from '../../systems/textManager.js';
+import { t } from '../textManager.js';
 import { awakenedVampirism } from '../../systems/vampire/vitae.js';
 import { clanName, clanIdentityWords, CLAN_RIVAL, CLAN_TERRITORY, CLANS } from '../../systems/vampire/clanLaw.js';
 import { courtState, payTithe, askPenance, askCourtWork, heatList, tierName, regionName, titheInVitae, HUNT_STRIKES, TIER_FLOOR } from '../../systems/vampire/masquerade.js';
-import { startClanQuest } from '../../systems/racialQuests.js';
+import { startClanQuest } from '../../afflictions/racialQuests.js';
 import { vampirismInfection, claimBloodline } from '../../systems/vampire/bloodlineLeaf.js';
-import { clanRepickLeft, changeVampireClan } from '../../systems/vampirism.js';
-import { liveVampirism } from '../../systems/racialLive.js';
+import { clanRepickLeft, changeVampireClan } from '../../afflictions/vampirism.js';
+import { liveVampirism } from '../../afflictions/racialLive.js';
 import { DISCIPLINES } from '../../systems/vampire/disciplineLaw.js';
 import { openVampWindow, el, art, clanCrest, disciplineGlyph, chip, meter, button, pips, section, CLAN_COLOUR } from './vampKit.js';
 
@@ -29,10 +18,9 @@ const TIER_COLOUR = Object.freeze(['#4e7f72', '#c9a23e', '#d0662e', '#d10f2f']);
  */
 export function openCourtWindow({ entity, clan, seat, now, seats = () => new Map(), onClose }) {
   const colour = CLAN_COLOUR[clan] ?? '#b02a35';
-  let asking = false;   // the one change of blood, asked twice
+  let asking = false;
   const seatOf = (c) => [...seats().values()].find((s) => s.clan === c)?.name ?? '';
 
-  /** The clan presented: its crest, land, strength and bane, Disciplines. */
   function presentation(c, big = true) {
     const hero = el('div', 'vk-hero');
     hero.append(art(clanCrest(c, big ? 88 : 56)));
@@ -65,7 +53,6 @@ export function openCourtWindow({ entity, clan, seat, now, seats = () => new Map
       const did = (lines, ok = true) => { api.note(lines.filter(Boolean).join(' '), ok); api.rerender(); };
       const fever = vampirismInfection(entity);
       const curse = liveVampirism(entity);
-      // ── THE BITTEN: to be claimed ──
       if (fever && !curse) {
         body.append(presentation(clan));
         const promised = fever.chosenClan;
@@ -99,7 +86,6 @@ export function openCourtWindow({ entity, clan, seat, now, seats = () => new Map
         body.append(grid);
         return;
       }
-      // ── A VAMPIRE ──
       const own = curse?.clan === clan;
       const awake = !!awakenedVampirism(entity);
       const repick = !!curse && !own && clanRepickLeft(entity);
@@ -134,7 +120,6 @@ export function openCourtWindow({ entity, clan, seat, now, seats = () => new Map
           acts.append(button(t('court.family', 'Ask for the family\'s business'), () => did([startClanQuest(entity) ? t('court.family.given', 'An Elder nods. A letter will find you.') : t('court.family.none', 'There is no family business for you tonight.')])));
         }
         if (acts.childElementCount) body.append(acts);
-        // THE MASQUERADE
         const heat = heatList(now());
         body.append(section(t('court.masqHead', 'The Masquerade')));
         if (!heat.length) body.append(el('p', null, t('court.masqQuiet', 'No region speaks of you. The Court approves.')));

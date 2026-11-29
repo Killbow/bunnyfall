@@ -1,6 +1,5 @@
-// A building's door takes seconds, and the full loading screen covers the street for all of them. This mark is a
-// ring above the hotbar (the HUD's bottom column, whose first child sits over the bar) that does not take the
-// pointer. The frame steps the full screen aside while it is up (syncInteriorLoad), so the street stays visible.
+// A ring above the hotbar that shows a building's door is loading and takes no pointer input.
+// The frame calls `syncInteriorLoad` to step the full loading screen aside while a door is loading.
 import { setLoadingAside, APPEAR_MS } from './loadingScreen.js';
 
 const STYLE_ID = 'int-load-style';
@@ -29,7 +28,6 @@ function styleOnce() {
   document.head.append(s);
 }
 
-/** The HUD's bottom column when it stands, so the ring sits over the hotbar and rides the HUD's scale. */
 function dock() {
   return document.body?.querySelector?.('.hud-bottom') ?? document.querySelector?.('.hud-bottom') ?? null;
 }
@@ -67,9 +65,6 @@ function asideTo(next) {
   setLoadingAside('interior', aside);
 }
 
-/** The building door raises this as it starts and lowers it as it finishes. Returns `next`, so a flag can be set to it.
- *  The ring waits `APPEAR_MS`, the loading screen's own delay, so a door that costs a frame does not blink. Lowering
- *  hides it at once and leaves the full screen aside until the frame ends that hold. */
 export function markInteriorLoad(next) {
   on = !!next;
   if (arm) { clearTimeout(arm); arm = null; }
@@ -79,12 +74,7 @@ export function markInteriorLoad(next) {
   return on;
 }
 
-/**
- * The world frame, every frame, before `syncLoading`. A transition that ended (or threw before it began) drops the
- * mark while that hold is still open, so the full screen stays hidden through its fade instead of appearing once the
- * building is already up.
- * @param {boolean} transitioning
- */
+/** @param {boolean} transitioning */
 export function syncInteriorLoad(transitioning) {
   if (!transitioning && on) {
     on = false;

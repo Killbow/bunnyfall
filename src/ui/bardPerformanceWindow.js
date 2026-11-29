@@ -1,29 +1,14 @@
 // @ts-check
-// BUNNY-GUILDS (Phase 2a), reworked 2026-11-02: THE BARDS' COLLEGE PERFORMANCE - a rhythm game over a real tune.
-//
-// The bard picks a MIDI file from their own computer (or takes the house jig). The tune is read on their machine
-// (net/bardTune.js tuneFromMidi), played at once on the game's audio bus, and sent to everyone in the tavern (the relay
-// counts it note by note; each other game plays it - scenes/bardStage.js). While it plays, the bard's notes fall down four
-// lanes toward a line; D, F, J and K (or a click on a lane) strike them as they arrive. Perfect and good strikes score; a
-// miss breaks the run. At the end the window says how it went, and `onDone(hits)` pays it, `hits` being the accuracy
-// scaled to the NOTES the College has always paid by. Escape stops the tune and pays nothing.
-//
-// Drawn on the canvas as the other windows are (townTalk's overlay slot, so the world stands still under it).
-
 import { drawText, measureText } from './text.js';
-import { nativeMetrics, drawRect, shadowText, NATIVE_W } from './native/nativePanel.js';   // BUNNYFALL: drawn on the game's own native screen
-import { drawParchment } from './messageBox.js';   // BUNNYFALL: on Daggerfall's parchment, as its own windows are
-import { t } from '../systems/textManager.js';
+import { nativeMetrics, drawRect, shadowText, NATIVE_W } from './nativePanel.js';
+import { drawParchment } from './messageBox.js';
+import { t } from './textManager.js';
 import { tuneFromMidi, houseTune, chartOf, encodeTune, validTune, LANES, MIDI_FILE_MAX } from '../net/bardTune.js';
-import { appStorage } from '../systems/appStorage.js';
+import { appStorage } from '../platform/appStorage.js';
 
-/** What a performance pays by: the College's notes (systems/guild/bunnyServices.js BARD_NOTE_GOLD). */
 export const NOTES = 6;
-/** How long a note takes to fall from the top to the line, ms. */
 export const APPROACH_MS = 1700;
-/** The windows around the line, ms: a perfect strike and a good one. */
 export const PERFECT_MS = 70, GOOD_MS = 140;
-/** The silence before the tune, ms: the first notes are already falling. */
 export const LEAD_MS = 1700;
 
 const PANEL = [0.05, 0.04, 0.07, 0.95];
@@ -38,20 +23,18 @@ const PERFECT = [1, 0.9, 0.45, 1];
 const MISS = [0.9, 0.38, 0.32, 1];
 const LANE_COLORS = [[0.82, 0.38, 0.35, 1], [0.86, 0.7, 0.3, 1], [0.42, 0.72, 0.5, 1], [0.42, 0.6, 0.86, 1]];
 const KEYS = ['D', 'F', 'J', 'K'];
-const LANE_W = 34;   // native pixels
+const LANE_W = 34;
 const LANE_OF = new Map(KEYS.flatMap((k, i) => [[`char:${k}`, i], [`char:${k.toLowerCase()}`, i]]));
 const STOP = new Set(['Escape', 'back']);
 
 const LAST_TUNE_KEY = 'bunnyfall.bardTune';
-/** The tune this player last picked, kept across performances and sessions (the compact form, a few KB), or null. */
 export function lastTune() {
   try { const raw = appStorage()?.getItem(LAST_TUNE_KEY); return raw ? validTune(JSON.parse(raw)) : null; } catch { return null; }
 }
 function rememberTune(/** @type {any} */ tune) {
-  try { appStorage()?.setItem(LAST_TUNE_KEY, JSON.stringify(encodeTune(tune))); } catch { /* storage full or off: the tune is simply not kept */ }
+  try { appStorage()?.setItem(LAST_TUNE_KEY, JSON.stringify(encodeTune(tune))); } catch { }
 }
 
-/** Ask the player's computer for a MIDI file: { name, bytes }, null for none, { error } for one we will not read. */
 export function pickMidiFile() {
   return new Promise((resolve) => {
     if (typeof document === 'undefined') { resolve(null); return; }
@@ -71,33 +54,26 @@ export function pickMidiFile() {
 }
 
 export class BardPerformanceWindow {
-  /**
-   * @param {{ title: string, onDone: (hits: number, song?: { perfect: number, good: number, total: number, seconds?: number }) => string[], words?: any, performer?: string,
-   *   stage?: { play: (tune: any) => boolean, stop: () => void, applause?: (warmth: number) => void } | null,
-   *   keepAlive?: () => void, onCancel?: () => void, now?: () => number, pick?: () => Promise<any> }} o
-   *   `onDone` pays and answers the lines said after; `stage` plays and sends the tune; `keepAlive` says "still playing" to the tavern
-   */
+  /** @param {{ title: string, onDone: (hits: number, song?: { perfect: number, good: number, total: number, seconds?: number }) => string[], words?: any, performer?: string, stage?: { play: (tune: any) => boolean, stop: () => void, applause?: (warmth: number) => void } | null, keepAlive?: () => void, onCancel?: () => void, now?: () => number, pick?: () => Promise<any> }} o */
   constructor({ title, onDone, performer = '', stage = null, keepAlive = () => {}, onCancel = () => {}, now = () => performance.now(), pick = pickMidiFile }) {
     this.title = title; this.onDone = onDone; this.performer = performer; this.stage = stage; this.keepAlive = keepAlive; this.onCancel = onCancel;
     this.now = now; this.pick = pick;
     /** @type {'pick'|'ready'|'play'|'after'} */ this.phase = 'pick';
     /** @type {any} */ this.tune = null;
     /** @type {{ t: number, lane: number, hit?: number }[]} */ this.chart = [];
-    this.note = 0;   // the first chart note not yet settled
+    this.note = 0;
     this.leadAt = 0; this.sounded = false;
     this.perfect = 0; this.good = 0; this.miss = 0; this.combo = 0; this.best = 0; this.score = 0;
     /** @type {{ text: string, color: number[], at: number } | null} */ this.judged = null;
     /** @type {number[]} */ this.flash = [0, 0, 0, 0];
     /** @type {string | null} */ this.notice = null;
     this.loading = false;
-    /** @type {any} */ this.last = lastTune();   // the tune picked last time: offered again, so a file is chosen once
+    /** @type {any} */ this.last = lastTune();
     /** @type {string[] | null} */ this.after = null;
     this.keepAt = 0;
     this.accuracy = 0;
     this.done = false;
-    /** BUNNYFALL: the tune's own end (its last note's ring, ms) - the night lasts until the tune is done */
     this.tuneEnd = 0;
-    /** BUNNYFALL: the sparks a perfect strike throws up its lane, and the run of the last notes' judgements */
     /** @type {{ lane: number, at: number }[]} */ this.sparks = [];
     /** @type {number[]} */ this.recent = [];
   }
@@ -130,7 +106,6 @@ export class BardPerformanceWindow {
     this.keepAlive();
   }
 
-  /** The tune's own clock, ms: negative through the lead-in. */
   songMs() { return this.now() - this.leadAt - LEAD_MS; }
 
   _stop() { this.stage?.stop(); if (this.phase !== 'after') this.onCancel(); this.done = true; }
@@ -147,7 +122,7 @@ export class BardPerformanceWindow {
       const d = Math.abs(c.t - at);
       if (d <= GOOD_MS && d < bestD) { best = i; bestD = d; }
     }
-    if (best < 0) return;   // a press with no note is nothing, not a miss: a drummer's habit costs no run
+    if (best < 0) return;
     const perfect = bestD <= PERFECT_MS;
     this.chart[best].hit = perfect ? 2 : 1;
     if (perfect) this.perfect++; else this.good++;
@@ -158,7 +133,6 @@ export class BardPerformanceWindow {
     this.judged = { text: perfect ? t('bguild.bards.perfect', 'Perfect') : t('bguild.bards.good', 'Good'), color: perfect ? PERFECT : GOOD, at: this.now() };
   }
 
-  /** Called every frame: the notes that went past unstruck are misses; the tune's end ends the night. */
   _step() {
     if (this.phase !== 'play') return;
     const at = this.songMs();
@@ -168,7 +142,7 @@ export class BardPerformanceWindow {
       if (c.hit === undefined) { c.hit = 0; this.miss++; this.combo = 0; this.judged = { text: t('bguild.bards.miss', 'Miss'), color: MISS, at: this.now() }; this.recent.push(0); if (this.recent.length > 24) this.recent.shift(); }
     }
     if (this.now() - this.keepAt > 20000) { this.keepAt = this.now(); this.keepAlive(); }
-    if (this.note >= this.chart.length && at > Math.max(this.chart[this.chart.length - 1].t + 1200, this.tuneEnd + 600)) this._finish();   // BUNNYFALL: until the tune itself is done
+    if (this.note >= this.chart.length && at > Math.max(this.chart[this.chart.length - 1].t + 1200, this.tuneEnd + 600)) this._finish();
   }
 
   _finish() {
@@ -177,7 +151,7 @@ export class BardPerformanceWindow {
     const accuracy = (this.perfect + 0.6 * this.good) / total;
     const hits = Math.max(0, Math.min(NOTES, Math.round(accuracy * NOTES)));
     this.accuracy = accuracy;
-    this.stage?.applause?.(accuracy);   // BUNNYFALL: the house applauds, as warm as the night went
+    this.stage?.applause?.(accuracy);
     this.after = [
       t('bguild.bards.summary', '"{title}": {perfect} perfect, {good} good, {miss} missed.', { title: this.tune?.title ?? '', perfect: this.perfect, good: this.good, miss: this.miss }),
       crowdWord(accuracy),
@@ -209,7 +183,7 @@ export class BardPerformanceWindow {
     if (this.phase === 'ready') { this._begin(); return true; }
     if (this.phase === 'after') { this.done = true; return true; }
     if (this.phase === 'pick') { void this._choose(); return true; }
-    if (this.phase === 'play') {   // x is native (320 wide): the highway sits in the panel's middle
+    if (this.phase === 'play') {
       const lane = Math.floor((x - (320 - LANES * LANE_W) / 2) / LANE_W);
       if (lane >= 0 && lane < LANES) this._strike(lane);
     }
@@ -220,8 +194,6 @@ export class BardPerformanceWindow {
 
   draw(/** @type {any} */ renderer, /** @type {any} */ canvas, /** @type {any} */ font, /** @type {number} */ s) {
     this._step();
-    // BUNNYFALL (the owner: "Bardic stuff should use the game UI"): ON THE GAME'S OWN SCREEN - Daggerfall's 320x200 native
-    // panel, its parchment and its shadowed yellow text, as every classic window is drawn (ui/native/nativePanel.js)
     const m = nativeMetrics(canvas);
     const X = 26, Y = 10, W = NATIVE_W - 52, H = 180;
     const rect = (/** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rw, /** @type {number} */ rh, /** @type {number[]} */ c) => drawRect(renderer, m, rx, ry, rw, rh, c);
@@ -244,7 +216,6 @@ export class BardPerformanceWindow {
       centred(t('bguild.bards.close', 'Press any key to finish.'), Y + H - 16, DIM);
       return;
     }
-    // the highway, a dark well in the parchment
     const lw = LANE_W, hx = (NATIVE_W - lw * LANES) / 2, top = Y + 22, hh = 120, line = top + hh - 12;
     rect(hx - 2, top - 2, lw * LANES + 4, hh + 4, EDGE);
     rect(hx, top, lw * LANES, hh, WELL);
@@ -253,7 +224,7 @@ export class BardPerformanceWindow {
     for (let i = Math.max(0, this.note - 1); i < this.chart.length; i++) {
       const c = this.chart[i], ahead = c.t - at;
       if (ahead > APPROACH_MS) break;
-      if (c.hit) continue;   // struck: gone
+      if (c.hit) continue;
       const ny = line - (ahead / APPROACH_MS) * (line - top) - 3;
       if (ny < top - 6 || ny > top + hh) continue;
       const col = LANE_COLORS[c.lane];
@@ -266,7 +237,6 @@ export class BardPerformanceWindow {
       if (lit > 0) rect(hx + i * lw, line - 14, lw, 16, [LANE_COLORS[i][0], LANE_COLORS[i][1], LANE_COLORS[i][2], 0.45 * lit]);
       text(KEYS[i], hx + i * lw + (lw - measureText(font.fnt, KEYS[i])) / 2, line + 5, lit > 0 ? LINE : DIM);
     }
-    // BUNNYFALL: a perfect strike throws sparks up its lane
     this.sparks = this.sparks.filter((k) => now - k.at < 520);
     for (const k of this.sparks) {
       const age = (now - k.at) / 520, cx = hx + k.lane * lw + lw / 2;
@@ -275,7 +245,6 @@ export class BardPerformanceWindow {
         rect(sx - 1, sy - 1, 2, 2, [1, 0.9, 0.5, 1 - age]);
       }
     }
-    // the sides: score and run left, the judgement and the house's mood right
     text(String(Math.round(this.score)), X + 10, top, PERFECT);
     text(t('bguild.bards.score', 'Score'), X + 10, top + 12, DIM);
     if (this.combo > 1) { text(`x${this.combo}`, X + 10, top + 34, TEXT); text(t('bguild.bards.combo', 'Run'), X + 10, top + 46, DIM); }
@@ -290,11 +259,9 @@ export class BardPerformanceWindow {
   }
 }
 
-/** BUNNYFALL: the house's mood as the bard plays (the last notes' run, 0..1), and its word at the end of the night. */
 const moodWord = (/** @type {number} */ v) => (v >= 0.75 ? t('bguild.bards.moodRapt', 'Rapt') : v >= 0.45 ? t('bguild.bards.moodWarm', 'Listening') : t('bguild.bards.moodRestless', 'Restless'));
 const crowdWord = (/** @type {number} */ a) => (a >= 0.85 ? t('bguild.bards.crowdRoar', 'The house roars and stamps for more.')
   : a >= 0.6 ? t('bguild.bards.crowdWarm', 'The house applauds warmly.') : a >= 0.3 ? t('bguild.bards.crowdPolite', 'A polite round of applause.') : t('bguild.bards.crowdCold', 'A few tired claps from the back.'));
 
-/** The window's title in the player's language. */
 export const bardPerformanceTitle = () => t('bguild.bards.title', 'Playing for the house');
 export const bardPerformanceWords = () => ({});

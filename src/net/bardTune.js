@@ -1,46 +1,33 @@
 // @ts-check
-/* global btoa, atob, Buffer */
-// BARDS' COLLEGE (2026-11-02): THE TUNE - a bard's MIDI, read, shrunk to what the relay will carry, and turned into the
-// chart the rhythm game plays. A leaf, shared by the client and the relay (the relay validates every tune it fans).
-//
-// WHY NOT THE FILE. Every frame on the wire is capped (wire.js MAX_FRAME_BYTES, 16 KiB) and a .mid is anything up to
-// megabytes, with tracks, controllers and sysex nobody in the tavern needs. So the player's own machine reads the file
-// (`tuneFromMidi`) and keeps what a tavern hears: the notes - when, how long, which key - on one voice's worth of
-// channels, no drums, at most MAX_NOTES of them over at most MAX_MS. That is what travels (`encodeTune`), and the relay
-// checks it note by note (`validTune`) rather than relaying a blob it cannot read.
-//
-// THE WIRE FORM: { n: title, d: base64 }. d = one version byte, then 4 bytes a note: the gap since the last note began
-// (u16, tens of ms), how long it sounds (u8, 20 ms steps, five seconds at most) and its key (u8, 0..127).
-// MAX_NOTES x 4 + 1 bytes is 7.2 KB, 9.6 KB as base64 - under the frame cap with room for the envelope.
+/* global btoa, atob */
+// Wire form: { n: title, d: base64 }. d is a version byte, then 4 bytes per note. Each note is the gap since the
+// last note started (u16, 10 ms units), its length (u8, 20 ms units), and its key (u8). The relay checks every
+// tune with validTune.
 
-/** The most notes a tune carries. */
 export const TUNE_MAX_NOTES = 1800;
-/** The longest a tune plays, ms (four minutes). */
 export const TUNE_MAX_MS = 240_000;
-/** The longest title, characters. */
 export const TUNE_TITLE_MAX = 32;
-/** The biggest .mid the client will read, bytes. */
 export const MIDI_FILE_MAX = 512 * 1024;
-/** The wire form's version byte. */
 export const TUNE_VERSION = 1;
-/** The longest base64 body the relay accepts. */
 export const TUNE_B64_MAX = Math.ceil(((TUNE_MAX_NOTES * 4) + 1) / 3) * 4;
 const GAP_UNIT = 10, DUR_UNIT = 20, DUR_MAX = 255 * DUR_UNIT;
 
-/** @typedef {{ t: number, d: number, p: number }} TuneNote - start ms, length ms, key 0..127 */
+/** @typedef {{ t: number, d: number, p: number }} TuneNote */
 /** @typedef {{ title: string, notes: TuneNote[] }} Tune */
 
 const clean = (/** @type {unknown} */ s) => String(s ?? '').replace(/[^\p{L}\p{N} '.,!?&()-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, TUNE_TITLE_MAX);
 
-/** Standard MIDI File bytes -> a tune, or null (not a file we read, or nothing playable in it). Pure.
- *  @param {Uint8Array} bytes @param {string} [title] */
+/**
+ * @param {Uint8Array} bytes
+ * @param {string} [title]
+ */
 export function tuneFromMidi(bytes, title = '') {
   if (!bytes || bytes.length < 22 || bytes.length > MIDI_FILE_MAX) return null;
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (/** @type {number} */ i) => String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
   if (tag(0) !== 'MThd' || dv.getUint32(4) < 6) return null;
   const ntrks = dv.getUint16(10), division = dv.getUint16(12);
-  if (division & 0x8000 || division === 0) return null;   // SMPTE time is not music we keep
+  if (division & 0x8000 || division === 0) return null;
   /** @type {{ tick: number, on: boolean, ch: number, key: number, order: number }[]} */
   const ev = [];
   /** @type {{ tick: number, uspq: number }[]} */
@@ -57,7 +44,7 @@ export function tuneFromMidi(bytes, title = '') {
       if (b === undefined) break;
       if (b & 0x80) { status = b; i++; } else if (!status) return null;
       b = status;
-      if (b === 0xff) {   // meta
+      if (b === 0xff) {
         const type = bytes[i++], len = varint();
         if (type === 0x51 && len === 3) tempi.push({ tick, uspq: (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2] });
         i += len;
@@ -81,10 +68,10 @@ export function tuneFromMidi(bytes, title = '') {
     return t + ((tick - lastTick) * uspq) / division / 1000;
   };
   ev.sort((a, b) => a.tick - b.tick || a.order - b.order);
-  /** @type {Map<number, number>} */ const open = new Map();   // channel*128+key -> start ms
+  /** @type {Map<number, number>} */ const open = new Map();
   /** @type {TuneNote[]} */ let notes = [];
   for (const e of ev) {
-    if (e.ch === 9 || !(e.key >= 0 && e.key < 128)) continue;   // drums are not a tune
+    if (e.ch === 9 || !(e.key >= 0 && e.key < 128)) continue;
     const k = e.ch * 128 + e.key, t = ms(e.tick);
     if (e.on) { if (!open.has(k)) open.set(k, t); } else if (open.has(k)) {
       const t0 = /** @type {number} */ (open.get(k)); open.delete(k);
@@ -93,7 +80,6 @@ export function tuneFromMidi(bytes, title = '') {
   }
   if (!notes.length) return null;
   notes.sort((a, b) => a.t - b.t || b.p - a.p);
-  // too many voices: keep the top two of any chord (the tune and its bass), then the top one, then cut it short
   const thin = (/** @type {number} */ keep) => {
     const out = []; let at = -1e9, n = 0;
     for (const x of notes) { if (x.t - at > 30) { at = x.t; n = 0; } if (n++ < keep) out.push(x); }
@@ -107,7 +93,7 @@ export function tuneFromMidi(bytes, title = '') {
   return notes.length ? { title: clean(title) || 'A tune', notes } : null;
 }
 
-/** A tune -> its wire form. @param {Tune} tune */
+/** @param {Tune} tune */
 export function encodeTune(tune) {
   const n = tune.notes.length;
   const buf = new Uint8Array(1 + n * 4);
@@ -123,11 +109,10 @@ export function encodeTune(tune) {
   }
   let s = '';
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { n: clean(tune.title), d: typeof btoa === 'function' ? btoa(s) : Buffer.from(buf).toString('base64') };
+  return { n: clean(tune.title), d: typeof btoa === 'function' ? btoa(s) : /** @type {any} */ (globalThis).Buffer.from(buf).toString('base64') };
 }
 
-/** A wire form -> a tune, or null where any part of it is out of law. The relay and every listener both run this.
- *  @param {unknown} w */
+/** @param {unknown} w */
 export function validTune(w) {
   const o = /** @type {any} */ (w);
   if (!o || typeof o !== 'object' || typeof o.d !== 'string' || typeof o.n !== 'string') return null;
@@ -135,7 +120,7 @@ export function validTune(w) {
   /** @type {Uint8Array} */ let buf;
   try {
     if (typeof atob === 'function') { const s = atob(o.d); buf = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) buf[i] = s.charCodeAt(i); }
-    else buf = new Uint8Array(Buffer.from(o.d, 'base64'));
+    else buf = new Uint8Array(/** @type {any} */ (globalThis).Buffer.from(o.d, 'base64'));
   } catch { return null; }
   if (buf.length < 5 || buf[0] !== TUNE_VERSION || (buf.length - 1) % 4 !== 0) return null;
   const n = (buf.length - 1) / 4;
@@ -154,10 +139,12 @@ export function validTune(w) {
 
 /** @typedef {{ t: number, lane: number }} ChartNote */
 export const LANES = 4;
-/** The rhythm game's chart for a tune: the notes worth pressing (onsets at least `gap` ms apart, at most `max` of them - the tune's own cap),
- *  each on a lane by where its key falls in the tune's own range - the same chart on every machine. Pure.
- *  @param {Tune} tune @param {{ gap?: number, max?: number }} [o] @returns {ChartNote[]} */
-export function chartOf(tune, { gap = 190, max = TUNE_MAX_NOTES } = {}) {   // BUNNYFALL: the whole tune charted (it stopped at 360 notes, before a long song's end)
+/**
+ * @param {Tune} tune
+ * @param {{ gap?: number, max?: number }} [o]
+ * @returns {ChartNote[]}
+ */
+export function chartOf(tune, { gap = 190, max = TUNE_MAX_NOTES } = {}) {
   const ps = tune.notes.map((x) => x.p).sort((a, b) => a - b);
   const lo = ps[Math.floor(ps.length * 0.05)] ?? 0, hi = ps[Math.floor(ps.length * 0.95)] ?? 127;
   const span = Math.max(1, hi - lo + 1);
@@ -172,9 +159,8 @@ export function chartOf(tune, { gap = 190, max = TUNE_MAX_NOTES } = {}) {   // B
   return out;
 }
 
-/** The house tune, for a bard with no file: a short jig in D, nine bars. */
 export function houseTune() {
-  const q = 240;   // an eighth note, ms
+  const q = 240;
   const bars = [
     [74, 76, 78, 74, 78, 74, 78, 74], [76, 78, 79, 76, 79, 76, 79, 76], [78, 79, 81, 78, 81, 78, 81, 78],
     [81, 79, 78, 76, 78, 76, 74, 73], [74, 76, 78, 74, 78, 74, 78, 74], [76, 78, 79, 76, 79, 76, 79, 76],

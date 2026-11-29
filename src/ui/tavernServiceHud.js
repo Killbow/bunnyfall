@@ -1,15 +1,12 @@
 // @ts-check
-// One readout, two existing UI skins. Never a cursor surface or a separate theme.
-// The carried cup is first-person art in the game's native viewport; it animates from the shift's own state changes
-// (a dose poured, the cup lifted, handed over, refused or tipped out), so a reload or a reconnect never replays them.
-import { t } from '../systems/textManager.js';
-import { isEnhanced } from '../systems/uiSkin.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
-import { nativeMetrics, shadowText, drawRect } from './native/nativePanel.js';
+import { t } from './textManager.js';
+import { isEnhanced } from './uiSkin.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { nativeMetrics, shadowText, drawRect } from './nativePanel.js';
 import { wrapText } from './talkWindow.js';
-import { tavernRecipeName, tavernIngredientName } from '../systems/tavern/tavernServiceWords.js';
+import { tavernRecipeName, tavernIngredientName } from '../trade/tavern/tavernServiceWords.js';
 import { tavernRoomAvailable, tavernPatienceSeconds } from '../net/tavernRoomLaw.js';
-import { tavernRoomMood } from '../systems/tavern/tavernRoomWords.js';
+import { tavernRoomMood } from '../trade/tavern/tavernRoomWords.js';
 import { tavernOrder, tavernDoseCount, tavernOpenChores, TAVERN_DOSES, TAVERN_INGREDIENTS } from '../net/tavernServiceLaw.js';
 
 const INK = { wine: [.53, .2, .25, 1], cream: [.86, .79, .64, 1], beer: [.76, .53, .16, 1] };
@@ -18,7 +15,6 @@ const FOAM = [.93, .89, .78, 1];
 const POUR_S = .45, HANDOFF_S = .55, RISE_S = .4, SHAKE_S = .45, TIP_S = .6, LIFT_S = .35, REWARD_S = 1.6;
 const ease = (k) => 1 - (1 - k) ** 3;
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
-/** The colour a mixture shows: each dose's ink weighted by its share. */
 function mixInk(mix) {
   const n = tavernDoseCount(mix);
   if (!n) return INK.beer;
@@ -27,20 +23,18 @@ function mixInk(mix) {
   return c;
 }
 
-/** Shared model; inject only the skin predicate/document/clock for UI tests. @param {any} [options] */
+/** @param {any} [options] */
 export function createTavernServiceHud(options = {}) {
   const enhanced = options.enhanced ?? isEnhanced;
   const doc = options.document ?? globalThis.document;
   const clock = options.now ?? (() => (globalThis.performance?.now?.() ?? Date.now()) / 1000);
   let node = null, sig = '', visible = false, state = null, lines = [];
-  // Animation memory: what the cup last showed and the moments its changes began.
   let seen = null, level = 0, levelFrom = 0, levelAt = -99, pourInk = null, pourAt = -99, liftAt = -99, handAt = -99,
     shakeAt = -99, tipAt = -99, tipInk = null, handInk = INK.beer, handFill = 0, reward = null, rewardNode = null;
   function ensure() {
     if (node || !doc) return;
     injectEnhancedStyle(doc); injectEnhancedFonts(doc);
     node = doc.createElement('section');
-    // wplaque owns fonts, frame, colours and Enhanced Plus themes. Only placement is service-specific.
     node.className = 'wplaque tavern-service-hud'; node.setAttribute('aria-label', t('tavern.service.hud', 'Tavern service'));
     doc.body.append(node); sig = '';
   }
@@ -56,7 +50,6 @@ export function createTavernServiceHud(options = {}) {
       p.className = i === 1 || i === 2 ? 'wplaque-title' : 'wplaque-sub'; node.append(p);
     });
   }
-  /** Turn the difference between two states into the cup's motions. */
   function observe(next) {
     const now = clock(), doses = tavernDoseCount(next.mix);
     if (!seen || seen.where !== next.where || seen.started !== next.started) {
@@ -75,7 +68,6 @@ export function createTavernServiceHud(options = {}) {
       doses, mix: { ...next.mix } };
   }
   const levelNow = (now) => levelFrom + (level - levelFrom) * ease(clamp01((now - levelAt) / POUR_S));
-  /** The shown cup: a pewter tankard, low over the counter while mixing, raised while carried. */
   function drawCup(renderer, m) {
     const now = clock();
     const hand = now - handAt, carried = state.phase === 'carry';
@@ -85,7 +77,6 @@ export function createTavernServiceHud(options = {}) {
     if (now - shakeAt < SHAKE_S) x += Math.sin((now - shakeAt) * 60) * 3 * (1 - (now - shakeAt) / SHAKE_S);
     let scale = 1;
     if (hand < HANDOFF_S) {
-      // Handed over: the full cup moves forward to the customer and out of view, then an empty one comes up.
       const k = ease(hand / HANDOFF_S); x -= 50 * k; y -= 24 * k; scale = 1 - .55 * k;
       if (k > .95) return;
     } else if (hand < HANDOFF_S + RISE_S) {
@@ -94,12 +85,10 @@ export function createTavernServiceHud(options = {}) {
     const w = Math.round(22 * scale), h = Math.round(30 * scale), rx = Math.round(x), ry = Math.round(y);
     if (w < 6) return;
     const shown = hand < HANDOFF_S ? handFill : levelNow(now) / TAVERN_DOSES;
-    // Pour: a stream from above the frame into the cup while the level rises.
     if (now - pourAt < POUR_S && pourInk) {
       const top = Math.max(0, ry - 34);
       drawRect(renderer, m, rx + Math.round(w / 2) - 1, top, 2, ry + h - 3 - Math.round(shown * (h - 7)) - top, pourInk);
     }
-    // Handle, body, rim and hoops.
     drawRect(renderer, m, rx + w, ry + Math.round(6 * scale), Math.round(7 * scale), Math.round(15 * scale), PEWTER_DARK);
     drawRect(renderer, m, rx + w, ry + Math.round(9 * scale), Math.round(4 * scale), Math.round(9 * scale), [0, 0, 0, 0.55]);
     drawRect(renderer, m, rx, ry, w, h, PEWTER);
@@ -112,12 +101,10 @@ export function createTavernServiceHud(options = {}) {
       drawRect(renderer, m, rx + 3 + Math.max(0, ripple), ry + h - 2 - fill, w - 7, 1, [Math.min(1, ink[0] + .2), Math.min(1, ink[1] + .2), Math.min(1, ink[2] + .2), 1]);
       if (fill >= h - 8 && (hand < HANDOFF_S || state.mix.beer)) drawRect(renderer, m, rx + 1, ry - 1, w - 2, 3, FOAM);
     }
-    // Tipped out: the old mixture spills from the lip and the level drains.
     if (now - tipAt < TIP_S && tipInk) drawRect(renderer, m, rx - 3, ry + 3, 2, Math.round((1 - (now - tipAt) / TIP_S) * 40) + 4, tipInk);
     for (const band of [5, h - 7]) drawRect(renderer, m, rx, ry + Math.round(band * scale), w, Math.max(1, Math.round(2 * scale)), HOOP);
     drawRect(renderer, m, rx + 2, ry + 3, 1, h - 8, [1, 1, 1, .18]);
   }
-  /** "+gold, +Favor" rising where the customer was handed the cup. */
   function drawReward(renderer, m, font) {
     if (!reward) return;
     const k = (clock() - reward.at) / REWARD_S;
@@ -133,7 +120,6 @@ export function createTavernServiceHud(options = {}) {
     n.className = 'wplaque on tavern-service-reward';
     n.setAttribute('aria-hidden', 'true');
     const line = doc.createElement('div'); line.className = 'wplaque-title'; line.textContent = text; n.append(line);
-    // Placement only; the skin's plaque supplies the face and frame.
     Object.assign(n.style ?? {}, { left: '50%', top: '40%', transform: 'translate(-50%, 0)', pointerEvents: 'none', minWidth: '0' });
     doc.body.append(n); rewardNode = n;
     const done = () => { n.remove(); if (rewardNode === n) rewardNode = null; };
@@ -166,14 +152,12 @@ export function createTavernServiceHud(options = {}) {
       if (state.phase === 'mix' || state.phase === 'carry') lines.push(t('tavern.service.patience', 'Customer patience: {s}s', { s: Math.max(0, Math.ceil(tavernPatienceSeconds(state.room) - (Date.now() / 1000 - state.orderAt))) }));
       paintEnhanced();
     },
-    /** A payment landed: show what it was worth for a moment, over the room. */
     reward(gold, favor) {
       if (!gold && !favor) return;
       const text = [gold ? t('tavern.service.rewardGold', '+{gold} gold', { gold }) : '', favor ? t('tavern.service.rewardFavor', '+{n} Favor', { n: favor }) : ''].filter(Boolean).join('  ·  ');
       reward = { text, at: clock() };
       showRewardNode(text);
     },
-    /** Classic uses the loaded bitmap font and standard shadow. Cup materials are world art, not UI chrome. */
     draw(renderer, canvas, font) {
       const m = nativeMetrics(canvas);
       drawReward(renderer, m, font);
@@ -185,7 +169,6 @@ export function createTavernServiceHud(options = {}) {
           shadowText(renderer, font, line, m, 6, y); y += 9;
         }
       }
-      // A legacy shift between handing over and collecting has no cup in hand.
       if (state.phase === 'served') return;
       drawCup(renderer, m);
     },

@@ -1,21 +1,11 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION - THE VISUAL PASS: THE BEAST ON THE SCREEN. Two DOM layers over the game, never in the way
-// (pointer-events none), read every BEAST_READ_MS from the curse (systems/vampire/vitae.js vampireStatus):
-//   THE VIGNETTE  the screen's edge reddens as the Beast rises - nothing Sated, a breath of red Thirsty, deeper Hungry,
-//                 and from Ravenous a slow heartbeat pulse; Starving the edge is dark blood. Both skins.
-//   THE VIAL      on the Classic skin (whose HUD is Daggerfall's own canvas), a small blood vial at the left edge filled to
-//                 the Vitae in the classic's wood and gold; Enhanced Plus draws its Vitae bar above the vitals instead
-//                 (ui/enhanced/enhancedHud.js).
-// Hidden while the HUD is hidden (hudShortcuts.js hudRenderEnabled) and for a vampire the Elder has not awakened.
-
 import { vampireStatus } from '../../systems/vampire/vitae.js';
 import { beastStageName } from '../../systems/vampire/bloodLaw.js';
-import { isEnhanced } from '../../systems/uiSkin.js';
-import { hudRenderEnabled } from '../hud/hudShortcuts.js';
+import { isEnhanced } from '../uiSkin.js';
+import { hudRenderEnabled } from '../hudShortcuts.js';
 import { PIXEL_STACK } from '../pixelifyFive.js';
 
 export const BEAST_READ_MS = 400;
-/** The vignette's strength by the Beast's stage. */
 export const VIGNETTE = Object.freeze([0, 0.07, 0.16, 0.28, 0.42]);
 
 const CSS = `

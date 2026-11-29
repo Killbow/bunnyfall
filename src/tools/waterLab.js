@@ -1,20 +1,12 @@
-// THE WATER LAB (WATER1). The enhanced water pass over a synthetic
-// terrain pixel - an island in the sea, an inland lake below sea level,
-// a river marched through the marching squares - drawn with the game's
-// own terrain and water programs under the enhanced dome, with the hour,
-// the weather, the wind, the rain and the view on sliders. No game data:
-// the tile array is sixty-four flat colours. `?hour=&weather=&wind=&rain=
-// &yaw=&pitch=&height=&still&t=&water=off&nopanel` pin any of it for the
-// probe (tools/waterProbe.mjs).
 import { Renderer } from '../render/renderer.js';
 import { EnhancedSkyRenderer, skyState, sunSkyDirection } from '../render/enhancedSky.js';
 import { waterUniforms, buildWaterIndices } from '../render/waterSurface.js';
-import { WATER_DRAW_MASK_TABLE } from '../world/water/waterCorners.js';   // WATER-DRAW1: the lab is the PASS's lab
-import { buildTerrainGrid, buildTerrainIndices, convertTilemap, TERRAIN_TILE_DIM } from '../world/terrain/terrainSurface.js';
-import { waterBedOf } from '../world/water/waterBed.js';
-import { generateTileData, assignTiles } from '../world/terrain/terrainTiles.js';
-import { HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT, SCALED_OCEAN_ELEVATION, TERRAIN_SIZE, STREAMING_TERRAIN_SCALE } from '../world/terrain/terrainSampler.js';
-import { WIND_ROW_CALM, WIND_ROW_SPAN } from '../systems/wind/wind.js';
+import { WATER_DRAW_MASK_TABLE } from '../world/waterCorners.js';
+import { buildTerrainGrid, buildTerrainIndices, convertTilemap, TERRAIN_TILE_DIM } from '../world/terrainSurface.js';
+import { waterBedOf } from '../world/waterBed.js';
+import { generateTileData, assignTiles } from '../world/terrainTiles.js';
+import { HEIGHTMAP_DIMENSION, MAX_TERRAIN_HEIGHT, SCALED_OCEAN_ELEVATION, TERRAIN_SIZE, STREAMING_TERRAIN_SCALE } from '../world/terrainSampler.js';
+import { WIND_ROW_CALM, WIND_ROW_SPAN } from '../weather/wind.js';
 import { perspective, lookAt, identity, mirrorProjectionX } from '../world/mat4.js';
 
 const params = new URLSearchParams(location.search);
@@ -26,30 +18,30 @@ if (params.has('nopanel')) $('panel').style.display = 'none';
 const still = params.has('still');
 const pinnedT = params.has('t') ? Number(params.get('t')) : null;
 
-canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });   // the probe reads pixels after the frame; the renderer's own getContext returns this one
+// Created before the renderer so its getContext returns this context; preserveDrawingBuffer lets a probe read
+// pixels.
+canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
 const renderer = new Renderer(canvas);
 const gl = renderer.gl;
 const sky = new EnhancedSkyRenderer(gl);
 
-// ---- the pixel: an island, a lake, a river ------------------------------
 const hDim = HEIGHTMAP_DIMENSION;
-const seaNorm = SCALED_OCEAN_ELEVATION / MAX_TERRAIN_HEIGHT;   // terrainSampler's clamp, normalised
+const seaNorm = SCALED_OCEAN_ELEVATION / MAX_TERRAIN_HEIGHT;
 const heightmap = new Float32Array(hDim * hDim);
 for (let x = 0; x < hDim; x++) {
   for (let z = 0; z < hDim; z++) {
     const u = x / (hDim - 1) - 0.5, v = z / (hDim - 1) - 0.5;
     const r = Math.hypot(u, v * 1.3);
-    const land = Math.max(0, 1 - r / 0.36) ** 1.4;                 // the island's dome, 0 at sea
-    let h = seaNorm + land * (0.045 + 0.004 * Math.sin(x * 0.37) * Math.cos(z * 0.29));   // a little relief on the land only: the sea is EXACTLY sea level, as terrainSampler's clamp leaves it
+    const land = Math.max(0, 1 - r / 0.36) ** 1.4;
+    // The sea is exactly sea level, as terrainSampler's clamp leaves it.
+    let h = seaNorm + land * (0.045 + 0.004 * Math.sin(x * 0.37) * Math.cos(z * 0.29));
     const lake = Math.hypot(u + 0.12, v - 0.08);
-    if (lake < 0.07) h -= 0.05 * (1 - lake / 0.07);                 // the lake's basin, below sea level over most of it
-    if (h < seaNorm) h = seaNorm;                                    // terrainSampler.js: the sea is flat
+    if (lake < 0.07) h -= 0.05 * (1 - lake / 0.07);
+    if (h < seaNorm) h = seaNorm;
     heightmap[x * hDim + z] = h;
   }
 }
 const tileData = generateTileData(heightmap, 40, 40, hDim);
-// the river: a corner-grid path from the lake to the east shore, two
-// corners wide, so assignTiles marches real shore tiles along it
 for (let x = 64; x < hDim; x++) {
   const zc = Math.round(64 + 10 * Math.sin((x - 64) * 0.11)) + Math.round((x - 64) * 0.15);
   for (let z = zc; z <= zc + 1; z++) if (z >= 0 && z < hDim) tileData[x + z * hDim] = 0;
@@ -59,10 +51,8 @@ assignTiles(tileData, tilemap, true);
 const tilemapBytes = convertTilemap(tilemap);
 const tilemapTex = renderer.uploadTilemapTexture(tilemapBytes, TERRAIN_TILE_DIM);
 const grid = buildTerrainGrid(heightmap, 1);
-const bed = waterBedOf(grid, tilemapBytes, { stride: 1 });   // WATER-NEXT 2: the bed under the lab's water, as the hosts carve it
+const bed = waterBedOf(grid, tilemapBytes, { stride: 1 });
 const terrain = renderer.createTerrainSurface(bed?.ground.positions ?? grid.positions, bed?.ground.normals ?? grid.normals, buildTerrainIndices(1));
-// sixty-four flat tiles: water, dirt, grass, stone, and every shore
-// record a mix of the two it joins, so a shape reads even without the art
 const layers = [];
 const base = [[38, 82, 128], [150, 122, 84], [78, 118, 52], [118, 118, 112]];
 const mixOf = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -80,7 +70,6 @@ for (let r = 0; r < 64; r++) {
   void mask;
   const colors = new Uint8Array(64 * 64 * 4);
   for (let i = 0; i < 64 * 64; i++) {
-    // a faint checker so the classic texel's scroll is visible on the water
     const n = ((i & 7) ^ ((i >> 6) & 7)) & 1 ? 6 : -6;
     colors[i * 4] = c[0] + n; colors[i * 4 + 1] = c[1] + n; colors[i * 4 + 2] = c[2] + n; colors[i * 4 + 3] = 255;
   }
@@ -88,11 +77,10 @@ for (let r = 0; r < 64; r++) {
 }
 const ARCHIVE = 302;
 renderer.uploadTileArray(ARCHIVE, layers);
-// WATER-AUDIT: the water's own quads over the terrain's vertices, as the hosts draw it
 const waterIndices = buildWaterIndices(tilemapBytes, 1);
-const water = waterIndices ? renderer.createWaterSheet(waterIndices, bed ? { positions: bed.sheet, depths: bed.sheetDepths } : { terrain }) : null;   // AUDIT WATER-NEXT H2: the sheet's own depths
+const water = waterIndices ? renderer.createWaterSheet(waterIndices, bed ? { positions: bed.sheet, depths: bed.sheetDepths } : { terrain }) : null;
 const hasWater = !!water;
-renderer.waterBed = hasWater;   // AUDIT WATER-NEXT G15: the lab's ground under its water is a bed, as the hosts draw it (render/waterBedGlsl.js)
+renderer.waterBed = hasWater;
 
 const t0 = performance.now();
 const TILE_MATRICES = [];
@@ -110,15 +98,15 @@ function frame() {
   sky.fogMix = 0;
   sky.fogColor = sky.clearColor;
 
-  // the camera: on the island's south shore, looking where the sliders say
   const yaw = Number($('yaw').value) * Math.PI / 180, pitch = Number($('pitch').value) * Math.PI / 180;
   const seaY = seaNorm * MAX_TERRAIN_HEIGHT * STREAMING_TERRAIN_SCALE;
-  const eye = [TERRAIN_SIZE * 0.5, seaY + Number($('height').value), TERRAIN_SIZE * 0.5 + Number(params.get('z') ?? -330)];   // off the south shore by default, the sea between here and the beach; ?z= moves the eye along the axis
+  const eye = [TERRAIN_SIZE * 0.5, seaY + Number($('height').value), TERRAIN_SIZE * 0.5 + Number(params.get('z') ?? -330)];
   const dir = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const view = lookAt(eye, [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]], [0, 1, 0]);
-  const proj = mirrorProjectionX(perspective(65 * Math.PI / 180, w / h, 0.5, 4000));   // HANDEDNESS (mat4's law): the renderer's front face is CW under the mirrored projection every host draws with - unmirrored, every ground face is culled
+  // The front face is CW under the mirrored projection every host draws with; unmirrored, every ground face is
+  // culled.
+  const proj = mirrorProjectionX(perspective(65 * Math.PI / 180, w / h, 0.5, 4000));
 
-  // the world's light off the dome's own sun, the way the hosts feed it
   const sunDir = sunSkyDirection(minuteOfDay);
   const day = Math.max(0, Math.min(1, (sunDir[1] + 0.05) / 0.35));
   const lightDir = new Float32Array([sunDir[0], Math.max(0.05, sunDir[1]), sunDir[2]]);
@@ -127,13 +115,11 @@ function frame() {
   renderer.setFog('exp2', 0.0009, 0, 0, sky.clearColor);
   renderer.setClearColor([0, 0, 0, 1]);
   renderer.beginFrame(proj, view, lightDir);
-  if (!params.has('nosky')) { sky.draw(yaw, pitch, 65 * Math.PI / 180, w / h); renderer.markForeignPass(); }   // ?nosky: the ground alone, for a diagnosis
+  if (!params.has('nosky')) { sky.draw(yaw, pitch, 65 * Math.PI / 180, w / h); renderer.markForeignPass(); }
   renderer.setCloudShadow(sky.cloudShadow ?? null);
-  // the pixel and its eight neighbours (the same island, tiled), so the
-  // sea reaches the horizon as it does in the streaming world
   for (const m of TILE_MATRICES) renderer.drawTerrain(terrain, m, renderer.tileArrays.get(ARCHIVE), tilemapTex, 6.4);
   if ($('water').checked && hasWater) {
-    const s = WIND_ROW_CALM + Number($('wind').value) * WIND_ROW_SPAN;   // the row's own scale
+    const s = WIND_ROW_CALM + Number($('wind').value) * WIND_ROW_SPAN;
     const wu = waterUniforms({
       seconds,
       wind: [s * 0.8, s * 0.6],
@@ -144,7 +130,7 @@ function frame() {
   }
   for (const id of ['hour', 'wind', 'rain', 'yaw', 'pitch', 'height']) $(id + 'V').textContent = $(id).value;
   window.__waterReady = true;
-  window.__lab = { renderer, hasWater, draws: renderer.stats.draws, waterOn: $('water').checked && hasWater };   // the probe's window into the frame
+  window.__lab = { renderer, hasWater, draws: renderer.stats.draws, waterOn: $('water').checked && hasWater };
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

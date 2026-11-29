@@ -1,12 +1,4 @@
-// DA8: THE LAUNCHER'S DRAW. It holds no state of its own: the shell sends
-// the whole view (app/lib/launcherState.cjs viewOf) on every change, and
-// this paints it. Every word reaches the page as TEXT - the patch notes
-// included, which come from GitHub - through textContent and fresh
-// elements, never markup.
-//
-// DA10: the front door's regions - the patch notes (or the first run's
-// card), the options, the status bar and PLAY. A button says WHICH action
-// it is (data-act, or its view entry); the shell decides what that does.
+// The launcher holds no state: the shell sends the whole view on each change, painted as text.
 'use strict';
 
 (() => {
@@ -25,11 +17,9 @@
     b.addEventListener('click', () => bridge.act(a.id, a.arg));
     return b;
   };
-  /** Text written only when it changed: a screen reader re-reads a region
-   *  whose text is replaced, even with the same words (AUDIT INSTALL L5-17). */
+  // A screen reader re-reads a region whose text is replaced, so text is written only when it changed.
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
-  /** "a **b** c" as text nodes and <strong>, `code` and links as their text. */
   function inline(target, text) {
     const plain = String(text).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/`([^`]*)`/g, '$1');
     plain.split('**').forEach((part, i) => {
@@ -38,20 +28,15 @@
   }
 
   const BADGE = { new: 'New', update: 'Update' };
+  const TAG = /^(Fixed|Changed|Added|New|Removed)\s*:\s*/;
 
-  /** A release's patch notes - the markdown subset a pull request's
-   *  "Patch notes" section is written in (scripts/desktopRelease.mjs):
-   *  headings, bullets (nested by their indent), paragraphs. Anything
-   *  else is a paragraph of its text. */
   function notesBlock(note) {
     const box = el('article', 'release');
     const head = el('div', 'head');
-    head.append(el('span', 'ver', note.update ? `Update ${note.update}` : `v${note.version}`));   // REL8: the player's update number, where the release names one
+    head.append(el('span', 'ver', note.update ? `Update ${note.update}` : `v${note.version}`));
     if (note.date) head.append(el('span', 'date', note.date));
     if (Object.hasOwn(BADGE, note.badge)) head.append(el('span', `badge ${note.badge}`, BADGE[note.badge]));
     box.append(head);
-    // the open lists, outermost first, each with the indent its bullets stand at (AUDIT INSTALL R2-E8: notes
-    // nest their bullets, and flattened the sub-points read as points of their own)
     let lists = [];
     let para = null;
     for (const raw of String(note.text ?? '').split('\n')) {
@@ -73,7 +58,14 @@
           lists.push({ indent, ul });
         }
         const li = el('li');
-        inline(li, bullet[2]);
+        const kind = TAG.exec(bullet[2]);
+        if (kind) {
+          li.className = 'tagged';
+          li.append(el('span', `tag ${kind[1].toLowerCase()}`, kind[1]));
+          const words = el('span');
+          inline(words, bullet[2].slice(kind[0].length));
+          li.append(words);
+        } else inline(li, bullet[2]);
         lists[lists.length - 1].ul.append(li);
       } else {
         lists = [];
@@ -84,10 +76,9 @@
     return box;
   }
 
-  /** Rebuild a region only when what it shows changed. A download sends a
-   *  view many times a second, and a button rebuilt under the pointer
-   *  between press and release is a click that never happens. */
+  // A download sends a view many times a second, and a button rebuilt between press and release loses the click.
   const drawn = new Map();
+  let lit = false;
   const changed = (region, value) => {
     const key = JSON.stringify(value);
     if (drawn.get(region) === key) return false;
@@ -95,9 +86,7 @@
     return true;
   };
 
-  /** A path, cut from the LEFT (right-to-left, in the stylesheet) so its end
-   *  shows; the marks keep its slashes in order, or bidi moves an absolute
-   *  path's leading "/" to the far end. */
+  // The marks keep the path's slashes in order, or right-to-left layout moves a leading slash to the far end.
   const pathLine = (dir) => {
     const p = el('span', 'path', `‎${dir}‎`);
     p.title = dir;
@@ -126,7 +115,11 @@
 
     const play = $('play');
     play.disabled = !v.play.enabled;
-    play.textContent = v.play.label;
+    setText(play.querySelector('.play-label'), v.play.label);
+    document.body.toggleAttribute('data-ready', !!v.play.enabled);
+    if (v.play.enabled) lit = true;
+    const fire = lit ? 4 : v.progress ? 1 + Math.min(2, Math.floor(v.progress.percent / 34)) : v.busy ? 1 : 0;
+    if (document.body.dataset.fire !== String(fire)) document.body.dataset.fire = String(fire);
 
     $('news').hidden = v.panel !== 'news';
     $('setup').hidden = v.panel !== 'setup';
@@ -159,14 +152,10 @@
     const check = $('update-check');
     if (check.checked !== v.options.checkOnLaunch) check.checked = v.options.checkOnLaunch;
 
-    // Enter takes the screen's own answer - the first run's card's, or PLAY once it can be pressed -
-    // and only that: "Play without updating" under a download is the way out, not the way on
     const focusKey = v.panel === 'setup' ? `setup:${JSON.stringify(v.setup)}` : `play:${v.play.enabled}`;
     if (changed('focus', focusKey)) {
       const at = document.activeElement;
-      // AUDIT INSTALL R2-E1: a control inside a region just hidden (the card's answer, once the card gives way to the
-      // news) is gone for the player - Chromium blurs it only later, after this view had used up its one focus move,
-      // and Enter pressed nothing
+      // Chromium blurs a just-hidden control only after this view's one focus move, so idle also checks visibility.
       const idle = !at || at === document.body || at.disabled || !at.isConnected || !at.checkVisibility();
       if (v.panel === 'setup') document.querySelector('#setup .plaque.primary')?.focus({ preventScroll: true });
       else if (v.play.enabled && idle) play.focus({ preventScroll: true });

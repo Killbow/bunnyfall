@@ -1,6 +1,4 @@
-// Edge cases of the game-side POI runtime (src/poi/poiDmRuntime.js): online saved values and claims, encounters whose
-// enemies rise or vanish, talks and trades when a POI unloads or the player talks to someone else, and log trimming.
-//   node --test tools/poiDmRuntimeEdge.test.mjs
+// Edge cases of the game-side POI runtime. Run: node --test tools/poiDmRuntimeEdge.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { poiV2Example } from './poiV2Examples.mjs';
@@ -145,7 +143,7 @@ test('online, a trade picked while an event settles says to try again', async ()
   w.rt.talk(w.doc.id, 'supplier');
   w.last('t').run('delivery');
   await tick();
-  assert.ok(w.said.includes('Your last dealing with the realm is still being settled. Try again in a moment.'));
+  assert.ok(w.said.includes('Your last action is still being processed. Try again in a moment.'));
 });
 
 test('talking to a second person while the first one\'s talk is open shows the second person\'s own talk or trade', async () => {

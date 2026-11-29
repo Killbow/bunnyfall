@@ -1,30 +1,10 @@
 // @ts-check
-// KETCH (bible/11-Multiplayer/Sky-Ketch.md section 9): THE KETCH'S RECEIPT - the relay's signature on the Tonal Warden's
-// fall, the Hour's twin (net/superDungeon/sdReceipt.js) rung for rung.
-//
-//     y1.<base64url({ d, b, o, s, c, x, l, m?, i, e })>.<base64url(64-byte Ed25519 signature)>
-//         d the voyage (net/ketch/ketchLaw.js)   b the boss ('warden')   o the crew's ship - its captain's digest, 16 hex
-//         s the account (the identity sub)   c the spoils' seed (32 bits, the relay's CSPRNG)   x how it was earned
-//         ('dealt' | 'stood')   l the level the fight admitted it at   m the relay's count of its body (INT14, optional)
-//         i issued, epoch seconds   e expires (i + KT_RECEIPT_TTL_S)
-//
-// ONE KEY, NEVER CONFUSED: the relay's one secret signs it as it signs every kill, the version INSIDE the signed bytes,
-// so `y1` is refused by every other verifier and theirs by this one before a byte of either body is parsed - and its
-// claims carry none of the others' own fields. UNSIGNED IS A REAL ANSWER (a relay with no key): the page reads it and the
-// account service declines it - and the Ketchmaster's hold, which pays only the share the service grants once a voyage an
-// account (net/ketch/ketchClaims.js, scenes/ketch/ketchClient.js `paid`), pays nothing off it (the Hour's page, which owes
-// no week, rolls an unsigned receipt's spoils; the live run on a keyless relay found the chest empty, as it should be).
-//
-// THE WEEKLY SHARE (server-account/src/ketch.js): the service keeps one row a VOYAGE and account - the first receipt it
-// is shown takes the voyage's share, and a receipt of the same voyage from ANOTHER crew's ship is answered `taken` (the
-// account helped a second crew; the hold had already paid it). `o` is how it tells them apart.
-//
-// PURE, and all three ends import it. Not a DFU member. Ledger A (KETCH).
+// Receipt format: y1.<base64url claims JSON>.<base64url Ed25519 signature>, signed over the text "y1.<body>".
+// An empty signature part means unsigned: the page reads it, and verification rejects it.
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from '../identityToken.js';
 import { bodyMeasureValid } from '../bossBody.js';
 
 export const KT_RECEIPT_V = 'y1';
-/** How long a receipt may be carried to the account service: a week (KETCH-EVERY: some seventeen voyages). */
 export const KT_RECEIPT_TTL_S = 7 * 24 * 3600;
 export const KT_RECEIPT_MAX = 560;
 export const KT_EARNED = Object.freeze(['dealt', 'stood']);
@@ -35,7 +15,6 @@ export const KT_RECEIPT_LV_MAX = 999;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-/** Everything a well-formed Ketch receipt's claims must be, before any signature is considered. */
 export function ketchReceiptValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   for (const k of ['n', 'k', 't', 'w', 'y', 'r', 'h', 'p']) if (c[k] !== undefined) return false;
@@ -53,9 +32,9 @@ export function ketchReceiptValid(c) {
 }
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`y1.<body>.`).
  * @param {{d: number, o: string, s: string, c: number, x: string, l: number, m?: number[]}} what
- * @param {CryptoKey|null} privateKey @param {{subtle: SubtleCrypto, nowS: number}} env
+ * @param {CryptoKey|null} privateKey
+ * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
 export async function mintKetchReceipt({ d, o, s, c, x, l, m }, privateKey, { subtle, nowS }) {
@@ -68,7 +47,6 @@ export async function mintKetchReceipt({ d, o, s, c, x, l, m }, privateKey, { su
   return `${KT_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/** READ - the page's half: the claims of a receipt its socket was handed, signed or not, never a verdict. */
 export function readKetchReceipt(r) {
   if (typeof r !== 'string' || r.length > KT_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -81,8 +59,9 @@ export function readKetchReceipt(r) {
 }
 
 /**
- * VERIFY - the account service's half: `{ ok: true, claims }` or `{ ok: false, why }`, never a throw (the Hour's rungs).
- * @param {unknown} r @param {CryptoKey} publicKey @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
+ * @param {unknown} r
+ * @param {CryptoKey} publicKey
+ * @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
  */
 export async function verifyKetchReceipt(r, publicKey, { subtle, nowS, skewS = SKEW_S }) {
   if (typeof r !== 'string' || r.length > KT_RECEIPT_MAX) return { ok: false, why: 'shape' };

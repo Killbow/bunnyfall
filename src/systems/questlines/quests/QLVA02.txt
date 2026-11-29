@@ -1,7 +1,3 @@
--- BUNNYFALL VAMPIRE EXPANSION, PHASE 3 (2026-11-20, the owner's blueprint section 4): PENANCE OF THE COURT. Given in a
--- Court's back room to a vampire it hunts (ui/vampire/courtWindow.js, systems/vampire/masquerade.js askPenance): a
--- witch hunter who learned too much, to be silenced in a dungeon of the region. Slain, `vamp penance` lifts that
--- Court's Blood Hunt (systems/vampire/vampireActions.js). Left to lapse, the Court may be asked again.
 Quest: QLVA02
 DisplayName: Penance of the Court
 -- Message panels

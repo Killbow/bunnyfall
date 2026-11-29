@@ -1,0 +1,84 @@
+import { applyClimate } from '../world/climateSwaps.js';
+import { dungeonEntranceModel, dungeonModelSet, grownModelMatrix, modelFoot, owDungeonDrawn, owDungeonGrow, startDungeonLoads } from './travelDungeonModels.js';
+import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
+import { getWorldClimateSettings } from '../formats/mapsFile.js';
+import { isClimateFreeModel, NO_CLIMATE_REMAP } from '../world/customModels.js';
+import { isEnhanced } from '../ui/uiSkin.js';
+import { layoutLocation } from '../world/locationLayout.js';
+import { nearDungeons, spawnedPixels } from './travelDungeons.js';
+import { remapSubMeshes } from '../world/texRemap.js';
+import { transformedAabb } from '../render/frustum.js';
+
+/** @param {any} host */
+export function createTravelViewDungeonModels(host) {
+  const {
+    _tvDngModel, arch, archAabb, blocks, built, cpuModels, locationIndex, maps, pipeline, playerTravelPixel,
+    renderer, state, tileSide, tvDungeonAt, tvDungeonRowsAt, tvFiledSpawns, tvGroundAt, tvGroundGenNow, tvKnownGen,
+    tvPlaceSummary, tvSpawnFound, tvSpawnGone, tvSpawnKnown
+  } = host;
+  function tvDungeonModelList() {
+    if (typeof host._tvListsReady !== 'undefined' && !host._tvListsReady) return [];
+    const at = playerTravelPixel(), dg = tvKnownGen(), n = host._locIndexGen;
+    if (host.tvDngModels.list.some((g) => g.spawn && !g.loc?.superTier && tvSpawnGone(g.px, g.py))) host.tvDngModels.at = null;
+    if (host.tvDngModels.at && host.tvDngModels.at.x === at.x && host.tvDngModels.at.y === at.y && host.tvDngModels.dg === dg && host.tvDngModels.n === n) return host.tvDngModels.list;
+    const near = nearDungeons({ at, dungeons: tvDungeonRowsAt(at), locAt: tvDungeonAt, isFound: (x, y) => !!tvPlaceSummary(x, y),
+      spawns: [...spawnedPixels(locationIndex), ...tvFiledSpawns(at)], spawnKnown: (s) => !!s.loc?.superTier || tvSpawnKnown(s), spawnFound: tvSpawnFound,
+      spawnGone: (s) => !s.loc?.superTier && tvSpawnGone(s.x, s.y), max: Infinity });
+    const list = dungeonModelSet(near).map((g) => ({ key: g.key, px: g.x, py: g.y, loc: g.loc, spawn: g.spawn }));
+    host.tvDngModels = { at, dg, n, list };
+    return list;
+  }
+  function tvDungeonModelLoad(g) {
+    const e = { key: g.key, px: g.px, py: g.py, ready: false, gpu: null, local: null, box: null, h: 0, texRemap: null, matrix: new Float32Array(16), hold: pipeline.holdPlace('owdungeon', g.key) };
+    _tvDngModel.set(g.key, e);
+    (async () => {
+      const lay = layoutLocation(g.loc, maps, blocks, { enhanced: isEnhanced(), windmills: false });
+      const tile = getLocationTerrainTileOrigin(g.loc);
+      const meshOf = (id) => { const i = arch.getRecordIndex(id); return i === -1 ? null : arch.getMesh(i); };
+      const pick = dungeonEntranceModel(lay.blocks, tile.x * tileSide, tile.y * tileSide, meshOf, isEnhanced());
+      if (!pick) return;
+      const gpu = await e.hold.getGpuMesh(pick.modelIdNum);
+      const cpu = cpuModels.get(pick.modelIdNum);
+      if (!gpu || !cpu || _tvDngModel.get(g.key) !== e) return;
+      const free = isClimateFreeModel(pick.modelIdNum);
+      const texRemap = free ? NO_CLIMATE_REMAP : new Map();
+      const climate = g.loc.climate?.climateType ?? getWorldClimateSettings(maps.getClimateIndex(g.px, g.py)).climateType;
+      // Climate textures upload through the place's own hold so they are released with it; uploads through the host
+      // `pipeline` are pinned for the whole session.
+      if (!free) await remapSubMeshes(gpu.subMeshes, texRemap, (a, r) => applyClimate(a, r, climate, host.season), { getTexture: pipeline.getTexture, uploadRecord: e.hold.uploadRecord });
+      if (_tvDngModel.get(g.key) !== e) return;
+      const box = transformedAabb(archAabb(pick.modelIdNum, cpu.positions), pick.local);
+      Object.assign(e, { ready: true, gpu, local: pick.local, box, h: Math.max(0.5, box[4] - Math.max(0, box[1])), texRemap });
+    })().catch((err) => console.warn('[overworld] a dungeon\'s model', g.key, err?.message ?? err));
+  }
+  const _tvDngAt = [0, 0, 0];
+  function drawTvDungeonModels(eye, up, blend) {
+    if (!eye) return;
+    const list = tvDungeonModelList();
+    const keep = new Set();
+    for (const g of list) keep.add(g.key);
+    startDungeonLoads(list, _tvDngModel, up, tvDungeonModelLoad);
+    for (const [k, e] of _tvDngModel) if (!keep.has(k)) { e.hold.release(); _tvDngModel.delete(k); }
+    for (const e of _tvDngModel.values()) {
+      if (!e.ready) continue;
+      const t = state.pixelTranslation(e.px, e.py, e.t ??= [0, 0, 0]);
+      const foot = (e.foot ??= modelFoot(e.box));
+      const level = built.get(`${e.px},${e.py}`)?.locOrigin ?? null;
+      _tvDngAt[0] = t[0] + foot[0]; _tvDngAt[2] = t[2] + foot[2];
+      if (level) _tvDngAt[1] = t[1] + level[1];
+      else {
+        const gen = tvGroundGenNow();
+        if (e.groundGen !== gen) { e.groundY = tvGroundAt(_tvDngAt[0], _tvDngAt[2]); e.groundGen = gen; }
+        _tvDngAt[1] = e.groundY;
+      }
+      const g = owDungeonGrow(e.h, blend);
+      if (!owDungeonDrawn(g, !!level)) continue;
+      renderer.drawMesh(e.gpu, grownModelMatrix(e.local, e.box, _tvDngAt, g, e.matrix), e.texRemap, { noShadow: true });
+    }
+  }
+  function dropTvDungeonModels() {
+    for (const e of _tvDngModel.values()) e.hold.release();
+    _tvDngModel.clear();
+  }
+  return { drawTvDungeonModels, dropTvDungeonModels };
+}

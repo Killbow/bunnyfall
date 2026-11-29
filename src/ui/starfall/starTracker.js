@@ -1,48 +1,20 @@
 // @ts-check
-// STAR6 (2026-10-20): THE FALLEN STAR'S TRACKER - a plate over the world for a player within STAR_HUD_M of a star: its
-// name (a Heart-Star its own), the town it fell near, the coven come for it, how it stands (the gathering, a wave of
-// four, the master by name, held, lost), its light as a bar and the time to its deadline. Design:
-// bible/11-Multiplayer/Starfall.md section 8. Its reading is the law's (systems/starfall/starfallClient.js
-// starTrackerModel); this is the node.
-//
-// MADE ONCE AND UPDATED, never rebuilt: each part written only when what it says changes (the Elite Breach's tracker's
-// law, ui/eliteGates/egHud.js). DRESSED IN EVERY SKIN, as the gate's bar is - a fight is read whatever skin is worn: under
-// Enhanced Plus the kit's panel (ui/enhanced/enhancedFrame.js FRAME_ROLES, `body .star-hud`), on the classic skin the
-// kit's own rules cut to it (scopeRules).
-//
-// WHERE IT STANDS (AUDIT STAR U1): the right-upper column, which the quest card (ui/quest/questTracker.js) and the party
-// list (ui/partyPanel.js) already share - it stood over both at 24%. It stands under the quest card now, by the height the
-// card publishes (--dfquest-h), and publishes its own bottom as the card does (STAR_TRACKER_HEIGHT_VAR), so the party list
-// steps under the lower of the two: nothing in the column is hidden and nothing covers another. Where the master's bar
-// (ui/gate/gateBossBar.js: 460 wide, centred, from 58) shares the screen's width with it, it keeps its 24% under the bar.
-// SPOKEN ONCE A CHANGE (AUDIT STAR U2): the phase line alone is live - on the whole plate the countdown was read out
-// every second.
-//
-// Not a DFU member. Ledger A (STARFALL).
-import { FRAME_TONES, frameCss, scopeRules } from '../enhanced/enhancedFrame.js';
-import { injectEnhancedFonts } from '../enhanced/enhancedStyle.js';
-import { isEnhancedPlus } from '../../systems/uiSkin.js';
-import { isTouchDevice } from '../touch/touchDevice.js';
+import { FRAME_TONES, frameCss, scopeRules } from '../enhancedFrame.js';
+import { injectEnhancedFonts } from '../enhancedStyle.js';
+import { isEnhancedPlus } from '../uiSkin.js';
+import { isTouchDevice } from '../touchDevice.js';
 import { PIXEL_FONT_CSS } from '../pixelifyFive.js';
 import { STAR_CARD_TEXT } from '../../systems/starfall/starWords.js';
 import { STAR_VIOLET_CSS, STAR_GOLD_CSS } from './starMapMark.js';
 
 export const STAR_TRACKER_STYLE_ID = 'dagger-star-tracker-style';
 export const STAR_TRACKER_KIT_ID = 'dagger-star-tracker-kit';
-/** The parts, in their order down the plate. */
 export const STAR_TRACKER_KEYS = Object.freeze(['title', 'near', 'coven', 'phase', 'left']);
-/** The plate's bottom, published for the party list to step under (0 while it is not shown) - the quest card's way
- *  (ui/quest/questTracker.js TRACKER_HEIGHT_VAR), against the party list's own line. */
 export const STAR_TRACKER_HEIGHT_VAR = '--dfstar-h';
-/** The gap the party list keeps under the plate, px. */
 export const STAR_TRACKER_GAP = 8;
-/** The party list's lines (ui/partyPanel.js .dfparty: 92, a touch screen's 76). */
 const PARTY_TOP = 92, PARTY_TOUCH_TOP = 76;
 
-/** Its line in the column: under the quest card (its published height), on the party list's line where there is none. */
 const under = (line) => `calc(${line}px + var(--dfquest-h, 0px) + env(safe-area-inset-top, 0px))`;
-/** The party list's rules while the plate stands (ui/partyPanel.js PARTY_CSS's shapes, under the lower of the card and the
- *  plate): its line, a touch screen's, a landscape phone's cut, and a phone's list at the foot kept under the plate. */
 function partyUnder() {
   const lower = 'max(var(--dfquest-h, 0px), var(--dfstar-h, 0px))', on = 'body:has(.star-hud.on)';
   return `@media (min-width: 561px) {
@@ -57,7 +29,6 @@ function partyUnder() {
   ${on} .dfparty, ${on} .dfparty.touch { max-height: calc(100dvh - 168px - var(--dfstar-h, 0px) - env(safe-area-inset-bottom, 0px)); }
 }`;
 }
-/** The master's bar while it stands (ui/gate/gateBossBar.js in the star's theme, hidden by its display). */
 const BAR_UP = 'body:has(.wb-boss-bar.star:not([style*="display: none"]))';
 export const STAR_TRACKER_CSS = `
 .star-hud { --star-floor: 0px; position: fixed; right: calc(8px + env(safe-area-inset-right, 0px)); top: max(var(--star-floor), ${under(PARTY_TOP)}); width: min(300px, 72vw); box-sizing: border-box; pointer-events: none; z-index: 30;
@@ -100,7 +71,6 @@ ${partyUnder()}
   .star-hud-near { font-size: 15px; }
 }
 `;
-/** The kit's selector of this plate (its classic copy is the kit's rules cut to it). */
 export const isStarTrackerSelector = (/** @type {string} */ sel) => /\.star-hud(?![\w-])/.test(sel);
 
 let root = null, parts = null, fill = null, touch = false, ro = null;
@@ -121,25 +91,25 @@ function ensureStyle(doc) {
 function build(doc) {
   ensureStyle(doc);
   const part = (cls) => { const n = doc.createElement('div'); n.className = cls; return n; };
-  touch = isTouchDevice();   // once a plate: a finger does not come and go mid-game (the quest card reads it once too)
+  // Read once per plate; a finger does not come and go mid-game.
+  touch = isTouchDevice();
   root = part('star-hud');
   parts = Object.fromEntries(STAR_TRACKER_KEYS.map((k) => [k, part(`star-hud-${k}`)]));
-  parts.phase.setAttribute?.('aria-live', 'polite');   // AUDIT STAR U2: the phase alone is spoken, never the countdown
+  // Only the phase line is live, so the countdown is never read out.
+  parts.phase.setAttribute?.('aria-live', 'polite');
   const light = part('star-hud-light');
-  parts.gauge = part('star-hud-gauge');   // AUDIT STAR W7: the bar named - its light
+  parts.gauge = part('star-hud-gauge');
   const track = part('star-hud-track');
   fill = part('star-hud-fill');
   track.append(fill);
   light.append(parts.gauge, track);
   root.append(parts.title, parts.near, parts.coven, parts.phase, light, parts.left);
   (doc.body ?? doc.documentElement)?.append(root);
-  // its box changing on its own - the face arriving after the first measure - measures it again (the quest card's AUDIT GUIDE O5)
+  // A box that changes on its own, like the face arriving after the first measure, is measured again.
   const RO = doc.defaultView?.ResizeObserver ?? globalThis.ResizeObserver;
   if (typeof RO === 'function') { ro = new RO(() => { if (root && shown.vis === 'on') publish(doc, true); }); ro.observe(root); }
 }
 
-/** AUDIT STAR U1: the plate's bottom against the party list's line, published (0 hidden) - the quest card's measure
- *  (ui/quest/questTracker.js publishCard): its box where a page can say where it stands, its height where it cannot. */
 function publish(doc, on) {
   const style = doc?.documentElement?.style;
   if (!style?.setProperty) return;
@@ -153,9 +123,8 @@ function publish(doc, on) {
 }
 
 /**
- * Draw the tracker for a reading (null hides it): `{ title, near, coven, phase, light, low, left, heart, held }`
- * (systems/starfall/starfallClient.js starTrackerModel); `hidden` the HUD's own hide.
- * @param {any} model @param {{ hidden?: boolean, doc?: any }} [o]
+ * @param {any} model
+ * @param {{ hidden?: boolean, doc?: any }} [o]
  */
 export function drawStarTracker(model, { hidden = false, doc = globalThis.document } = {}) {
   const want = !hidden && !!model;
@@ -166,7 +135,7 @@ export function drawStarTracker(model, { hidden = false, doc = globalThis.docume
   const vis = want ? 'on' : 'off';
   let moved = false;
   if (vis !== shown.vis) { shown.vis = vis; root.style.display = want ? '' : 'none'; moved = true; }
-  if (!want) { if (moved) { shown.at = ''; shown.cls = ''; root.className = 'star-hud'; publish(doc, false); } return; }   // its `on` gone: the party list's own line again
+  if (!want) { if (moved) { shown.at = ''; shown.cls = ''; root.className = 'star-hud'; publish(doc, false); } return; }
   for (const k of STAR_TRACKER_KEYS) { const v = model[k] ?? ''; if (v !== shown[k]) { shown[k] = v; parts[k].textContent = v; moved = true; } }
   const gauge = STAR_CARD_TEXT.light();
   if (gauge !== shown.gauge) { shown.gauge = gauge; parts.gauge.textContent = gauge; moved = true; }
@@ -174,15 +143,13 @@ export function drawStarTracker(model, { hidden = false, doc = globalThis.docume
   if (cls !== shown.cls) { shown.cls = cls; root.className = cls; moved = true; }
   const pct = Math.round(Math.max(0, Math.min(1, Number(model.light) || 0)) * 100);
   if (pct !== shown.light) { shown.light = pct; fill.style.width = `${pct}%`; }
-  // AUDIT STAR U1: measured again only when its words or its place may have moved - a part rewritten, the window
-  // resized, the quest card above it grown or gone - never on a still frame
+  // Measured again only when a part, the window size, or the quest card above it changed.
   const at = `${globalThis.innerWidth}x${globalThis.innerHeight}|${doc?.documentElement?.style?.getPropertyValue?.('--dfquest-h') ?? ''}`;
   if (moved || at !== shown.at) { shown.at = at; publish(doc, true); }
 }
-/** The tracker taken down (a load, a reset). */
 export function destroyStarTracker() {
   const doc = root?.ownerDocument;
-  try { ro?.disconnect?.(); } catch { /* gone */ }
+  try { ro?.disconnect?.(); } catch { }
   root?.remove?.();
   if (root) publish(doc ?? globalThis.document, false);
   root = null; parts = null; fill = null; touch = false; ro = null;

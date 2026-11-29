@@ -1,27 +1,17 @@
-// GROWTH (bible/10-UI/Growth.md) - THE GROWTH LAB: the pause window on its Growth tab, with a made-up character, a
-// made-up Firmament book and a made-up captain - no service and no game data - so the tab can be judged on a real
-// screen at real sizes and driven by a probe (tools/growthProbe.mjs). Everything but the character, the book and the
-// captain is the SHIPPING code: the window, the tab, the guide, the stage and the three windows drawn on it.
-//   ?at=level | specs | specs:arcane | specs:martial | firmament | captain   the landing (default: the tab's first)
-//   ?owed=1      a level waiting          ?offline=1   no Firmament book (the page says why)
-//   ?nocaptain=1 no ships to captain      ?dress=grimoire   the Grimoire skin
-import { mountEnhancedMenu } from '../ui/enhanced/enhancedMenu.js';
+import { mountEnhancedMenu } from '../ui/enhancedMenu.js';
 import { playerEntity } from '../characters/playerEntity.js';
-import { SKILLS } from '../systems/skills.js';
+import { SKILLS } from '../characters/skills.js';
 import { setFirmamentBook } from '../net/firmament/firmamentBook.js';
-import { setFirmamentOnline, setFirmamentTree } from '../systems/firmamentLive.js';
+import { setFirmamentOnline, setFirmamentTree } from '../characters/firmamentLive.js';
 import { starsFor, craftPointsFor } from '../net/firmament/firmamentLaw.js';
 import { setHoldingsProvider } from '../ui/holdingsPages.js';
 import { createCaptainLedger } from '../systems/naval/captainLedger.js';
-import { levelUpScreenFor } from '../ui/charSheetDoor.js';   // the doors' own level-up screen
-import { stageFace } from '../ui/growth/growthStage.js';   // the probe's handle on the face
+import { levelUpScreenFor } from '../ui/charSheetDoor.js';
+import { stageFace } from '../ui/growth/growthStage.js';
 import { CAPTAIN_STARS } from '../systems/naval/captainTree.js';
 
 const q = new URLSearchParams(globalThis.location?.search ?? '');
 
-// THE CHARACTER - the level-up lab's knight (src/tools/levelUpLab.js labEntity - that module mounts itself, so its
-// fields are written here), made a spellsword: Long Blade and Archery mastered past 100 (a martial path open),
-// Destruction mastered and Restoration at 100 (an arcane path one mastery away)
 const e = {
   name: 'Toshley', race: 'Nord', level: 5, pendingLevel: 6,
   career: { name: 'Spellsword', hitPointsPerLevel: 20, primarySkills: [], majorSkills: [], minorSkills: [] },
@@ -42,8 +32,6 @@ e._online = true;
 e.isPlayer = true;
 Object.assign(playerEntity, e);
 
-// THE FIRMAMENT'S BOOK - the purses the lab's, a confirm kept in this page alone. The page plays online and an accepted
-// tree is put in force, as the world host does, so the window's status line says what the game would.
 if (q.get('offline') !== '1') {
   let tree = { start: null, nodes: [] };
   const listeners = new Set([() => setFirmamentTree(tree)]);
@@ -59,7 +47,6 @@ if (q.get('offline') !== '1') {
   });
 }
 
-// THE CAPTAIN - a ledger that has sailed far enough to set a few stars
 if (q.get('nocaptain') !== '1') {
   const ledger = createCaptainLedger();
   for (let i = 0; i < 40; i++) ledger.sailed(90000);
@@ -72,7 +59,7 @@ if (q.get('nocaptain') !== '1') {
   });
 }
 
-globalThis.growthFace = stageFace;   // the probe's handles
+globalThis.growthFace = stageFace;
 globalThis.growthStarIds = CAPTAIN_STARS.map((s) => s.id);
 const host = document.getElementById('lab');
 globalThis.growthLab = mountEnhancedMenu(host, { mode: 'pause', hooks: { ascendScreen: () => levelUpScreenFor(playerEntity) }, onAction: (a) => console.log('[growth lab]', a), at: q.get('at') ?? 'growth' });

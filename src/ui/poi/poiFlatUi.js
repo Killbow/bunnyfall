@@ -1,57 +1,41 @@
 // @ts-check
-// UI for flat pictures in the in-game POI editor: a dialog for choosing a game picture (by archive and record) or an
-// item (by template number) to place with a click on the ground, inspector fields for a selected flat row, and a 2D
-// viewer that shows the picture pixel for pixel, mirrored or rotated as placed, over a backdrop that shows its
-// transparent pixels, with zoom, pan, a pixel grid, and its palette. The panel passes its helpers in, so this file adds
-// no weight to the panel. The game draws flat pictures through the house-decor code (scenes/poiFlats.js), and the
-// schema is poi/poiLawV2.js.
-
-import { t } from '../../systems/textManager.js';
+import { t } from '../textManager.js';
 import { find, marksOf } from '../../poi/poiScene.js';
 import { POI_V2_LIMITS, POI_V2_PINS as P } from '../../poi/poiLawV2.js';
 import { flatMirrored, setFlatMirrored, flatRoom, isFigureRow, itemHangs, wrapDeg } from '../../poi/poiFlatRows.js';
-import { poiFlatPicture } from '../../scenes/poiFlats.js';
-import { decorFlatLight } from '../../systems/decor/decorCatalogue.js';
-import { templateByIndex, GROUP_TEMPLATE_INDICES } from '../../systems/item/itemTemplates.js';
-import { ITEM_GROUP_NAME_BY_CLASS } from '../../systems/loot/loot.js';
+import { poiFlatPicture } from '../../poi/poiFlats.js';
+import { decorFlatLight } from '../../homes/decorCatalogue.js';
+import { templateByIndex, GROUP_TEMPLATE_INDICES } from '../../items/itemTemplates.js';
+import { ITEM_GROUP_NAME_BY_CLASS } from '../../items/loot.js';
 import { billboardSize } from '../../world/rmbFlats.js';
 
-/** Archives numbered below this one hold mostly wall and model textures, though some show as pictures in the game
- *  (105 and 106 are seafloor plants); all are valid in the schema, so the picker allows them and says so. */
 export const FLAT_TEXTURE_ARCHIVES_END = 172;
-/** Default texture archives in the dropdown (from systems/decor/decorCatalogue.js: lights, misc, boxes, books,
- *  treasure, clothing, and three NPC archives); any other archive number can be entered manually. */
 export const FLAT_ARCHIVES = Object.freeze([210, 211, 205, 209, 216, 204, 182, 183, 184]);
 const THUMB_PX = 56;
 const DEFAULT_LIGHT = Object.freeze({ color: [1, 0.85, 0.6], radius: 6, intensity: 1, flicker: false });
 
-/** Returns the Daggerfall ItemGroups group number for an item template, or null. @param {number} t */
+/** @param {number} t */
 export function templateGroup(t) {
   for (const [name, list] of Object.entries(GROUP_TEMPLATE_INDICES)) if (Array.isArray(list) && list.includes(t)) { const g = ITEM_GROUP_NAME_BY_CLASS.indexOf(name); return g >= 0 ? g : null; }
   return null;
 }
-/** Builds the `{ t, g? }` item reference for template number `t`, or returns null if the template does not exist.
- *  @param {number} t */
+/** @param {number} t */
 export function itemOfTemplate(t) {
   if (!Number.isInteger(t) || !templateByIndex(t)) return null;
   const g = templateGroup(t);
   return { t, ...(g != null ? { g } : {}) };
 }
 
-/** Decodes frame `f` of record `r` from a texture archive as `{ width, height, rgba, index }` in top-down row order
- *  (`index` holds each pixel's palette index), or null on failure. Palette index 0 is transparent. */
 export function flatPixels(tex, r, f = 0) {
   try {
     const bmp = tex.getDFBitmap(r, f);
     if (!bmp?.width || !bmp?.height) return null;
     const img = tex.getColor32(bmp, 0);
     const rgba = new Uint8ClampedArray(img.colors.length), row = img.width * 4;
-    // its rows are bottom-up
     for (let y = 0; y < img.height; y++) rgba.set(img.colors.subarray((img.height - 1 - y) * row, (img.height - y) * row), y * row);
     return { width: img.width, height: img.height, rgba, index: bmp.data };
   } catch { return null; }
 }
-/** Returns a texture file's palette as 256 `[r, g, b]` tuples, or null. */
 export function paletteOf(tex) {
   const p = tex?.palette, buf = p?.paletteBuffer;
   if (!buf) return null;
@@ -60,10 +44,7 @@ export function paletteOf(tex) {
   return out;
 }
 
-/**
- * @param {any} c the panel's helpers: `{ doc, el, btn, field, numberInput, text, select, check, swallow, root, say, edit,
- *   editor, getTexture, dialogsClosed, closeDialog, setDialog, dialogIs }`
- */
+/** @param {any} c */
 export function createPoiFlatUi(c) {
   const { el, btn, field, numberInput, text, check, swallow } = c;
   const swallowAll = (box) => { for (const ty of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'wheel', 'contextmenu', 'touchstart']) box.addEventListener(ty, swallow); };
@@ -78,14 +59,10 @@ export function createPoiFlatUi(c) {
   /** @returns {string | null} */
   const full = () => {
     const s = c.editor.placeInto?.() ?? c.edit.selection();
-    return s && !flatRoom(c.edit.docOf(s.id)) ? t('poi.flat.full', 'This POI already holds {max} flat pictures.', { max: POI_V2_LIMITS.flats }) : null;
+    return s && !flatRoom(c.edit.docOf(s.id)) ? t('poi.flat.full', 'This POI has reached the maximum of {max} flat pictures.', { max: POI_V2_LIMITS.flats }) : null;
   };
 
-  /**
-   * Opens the flat-picture picker dialog. When `change` (`{ id, key }`) is given, replaces that billboard row's
-   * picture; otherwise arms placement for the next click on the ground.
-   * @param {{ change?: { id: string, key: string } | null }} [o]
-   */
+  /** @param {{ change?: { id: string, key: string } | null }} [o] */
   function openFlat({ change = null } = {}) {
     c.dialogsClosed();
     const why = change ? null : full();
@@ -150,7 +127,6 @@ export function createPoiFlatUi(c) {
     const pictureBox = el('div');
     pictureBox.append(field(t('poi.flat.archive', 'Archive'), archSel, otherIn), status, grid, chosen);
 
-    // the item fields: its template number, its name, whether it hangs as a mount or faces the player, and its picture
     const itemInfo = el('div', 'dfpoi-sub');
     const itemPic = el('div');
     async function showItem() {
@@ -159,8 +135,8 @@ export function createPoiFlatUi(c) {
       if (!it) { itemInfo.textContent = t('poi.flat.noItem', 'No item has that number.'); return; }
       const pair = poiFlatPicture({ kind: itemHangs(it) ? 'mount' : 'paperdoll', item: it });
       const hangs = itemHangs(it);
-      const none = it.t === P.trophyTemplate ? t('poi.flat.trophyNoBeast', 'a trophy needs its beast, which this editor cannot choose yet') : t('poi.flat.noItemPicture', 'it has no world sprite');
-      itemInfo.textContent = `${templateByIndex(itemT)?.name ?? itemT}: ${pair ? (hangs ? t('poi.flat.hangs', 'it hangs flat at its own angle, like mounted weapons and armor') : t('poi.flat.stands', 'it shows as its world sprite and faces the player')) : none}`;
+      const none = it.t === P.trophyTemplate ? t('poi.flat.trophyNoBeast', 'requires a creature type, which this editor cannot select yet') : t('poi.flat.noItemPicture', 'has no world sprite');
+      itemInfo.textContent = `${templateByIndex(itemT)?.name ?? itemT}: ${pair ? (hangs ? t('poi.flat.hangs', 'hangs flat at a fixed angle, like mounted weapons and armor') : t('poi.flat.stands', 'shows as a world sprite and faces the player')) : none}`;
       if (!pair) return;
       const f = await texOf(pair[0]);
       const px = f ? flatPixels(f, pair[1]) : null;
@@ -196,10 +172,9 @@ export function createPoiFlatUi(c) {
       } else {
         const it = itemOfTemplate(itemT);
         const pair = it ? poiFlatPicture({ kind: itemHangs(it) ? 'mount' : 'paperdoll', item: it }) : null;
-        if (it?.t === P.trophyTemplate && !pair) { c.say(t('poi.flat.trophyNeedsBeast', 'A trophy needs its beast, which this editor cannot choose yet.'), 'bad'); return; }
+        if (it?.t === P.trophyTemplate && !pair) { c.say(t('poi.flat.trophyNeedsBeast', 'Trophies require a creature type, which cannot be selected in this editor yet.'), 'bad'); return; }
         if (!it || !pair) { c.say(t('poi.flat.needItem', 'Choose an item that has a picture.'), 'bad'); return; }
         c.closeDialog();
-        // stores the resolved `[archive, record]` alongside the item so every client renders the same sprite
         c.editor.placeFlat({ kind: 'item', item: it, flat: pair, name: name || templateByIndex(itemT)?.name || '', light: lit ? { ...DEFAULT_LIGHT } : null }, name || templateByIndex(itemT)?.name || t('poi.flat.defaultPoi', 'New place'));
       }
       c.say(t('poi.flat.placeHint', 'Click the ground to place it. Press Esc to cancel.'));
@@ -217,7 +192,6 @@ export function createPoiFlatUi(c) {
     loadArchive();
   }
 
-  /** Builds the inspector fields for a selected flat row `one` (from poiScene.js `find`) in document `d`. */
   function fields(d, sel, one) {
     const row = one.row, id = `flat:${row.key}`;
     const change = (label, fn) => c.edit.edit(sel.id, label, (x) => { const r = find(x, id)?.row; if (r) fn(r, x); });
@@ -225,8 +199,8 @@ export function createPoiFlatUi(c) {
     const out = [el('div', 'dfpoi-h', t('poi.flat.inspector', 'Flat picture'))];
     out.push(field(t('poi.editor.name', 'Name'), text(row.name ?? '', (v) => change('rename', (r) => { const n = String(v).replace(/\s+/g, ' ').trim().slice(0, 64); if (n) r.name = n; else delete r.name; }), 64)));
     out.push(field(t('poi.editor.key', 'Key'), el('span', '', row.key)));
-    const kindText = row.kind === 'mount' ? t('poi.flat.kindMount', 'Mounted item: hangs flat at its own angle')
-      : row.kind === 'paperdoll' ? t('poi.flat.kindItem', 'Item: shows as its world sprite and faces the player')
+    const kindText = row.kind === 'mount' ? t('poi.flat.kindMount', 'Mounted item: hangs flat at a fixed angle')
+      : row.kind === 'paperdoll' ? t('poi.flat.kindItem', 'Item: shows as a world sprite and faces the player')
         : t('poi.flat.kindBillboard', 'Picture: sits on its base and faces the player');
     out.push(field(t('poi.flat.kind', 'Kind'), el('span', 'dfpoi-grow', kindText)));
     const pair = poiFlatPicture(row);
@@ -245,10 +219,9 @@ export function createPoiFlatUi(c) {
     const sizeIn = numberInput(row.scale ?? 1, (x) => change('size', (r) => { if (!isFigureRow(r)) r.scale = Math.min(P.decorScaleMax, Math.max(P.decorScaleMin, x)); }), { step: 0.05, min: P.decorScaleMin, max: P.decorScaleMax });
     if (isFigureRow(row)) sizeIn.disabled = true;
     placed.push(field(t('poi.editor.scale', 'Scale'), sizeIn));
-    if (frozen) { for (const r of placed) for (const i of r.querySelectorAll?.('input') ?? []) i.disabled = true; out.push(el('div', 'dfpoi-sub', t('poi.scene.lockedNote', 'Locked: unlock it in the list to move it.'))); }
+    if (frozen) { for (const r of placed) for (const i of r.querySelectorAll?.('input') ?? []) i.disabled = true; out.push(el('div', 'dfpoi-sub', t('poi.scene.lockedNote', 'Locked. Unlock this item in the list to move it.'))); }
     out.push(...placed);
-    if (isFigureRow(row)) out.push(el('div', 'dfpoi-sub', t('poi.flat.figureSize', 'A person\'s picture keeps its own size.')));
-    // its light
+    if (isFigureRow(row)) out.push(el('div', 'dfpoi-sub', t('poi.flat.figureSize', 'Person pictures always use their default size and cannot be scaled.')));
     const l = row.light;
     out.push(field(t('poi.flat.lit', 'Gives light'), check(!!l, (v) => change('light', (r) => { if (v) r.light = { ...DEFAULT_LIGHT, color: [...DEFAULT_LIGHT.color] }; else delete r.light; }))));
     if (l) {
@@ -266,11 +239,6 @@ export function createPoiFlatUi(c) {
     return out;
   }
 
-  /**
-   * Opens the 2D sprite viewer for flat `key` in POI `id`, drawing the sprite at native pixel resolution over a
-   * checkered or solid backdrop for transparent pixels, with zoom, pan, a pixel grid, in-game mirroring or rotation,
-   * frame stepping, palette view, and cursor pixel readout.
-   */
   async function open2d(id, key) {
     c.dialogsClosed();
     const doc0 = c.edit.docOf(id), row0 = doc0 ? find(doc0, `flat:${key}`)?.row : null;
@@ -306,7 +274,6 @@ export function createPoiFlatUi(c) {
       if (!palette) return;
       palette.forEach((p, i) => { g.fillStyle = `rgb(${p[0]},${p[1]},${p[2]})`; g.fillRect((i % 16) * 8, Math.floor(i / 16) * 8, 8, 8); });
       g.strokeStyle = '#fff'; g.lineWidth = 1;
-      // palette index 0 is transparent in the game
       g.strokeRect(0.5, 0.5, 7, 7);
       if (hover >= 0) { g.strokeStyle = '#e8c24a'; g.lineWidth = 2; g.strokeRect((hover % 16) * 8 + 1, Math.floor(hover / 16) * 8 + 1, 6, 6); }
     }
@@ -334,7 +301,6 @@ export function createPoiFlatUi(c) {
         for (let y = 0; y <= px.height; y++) { g.beginPath(); g.moveTo(left, top + y * z); g.lineTo(left + w, top + y * z); g.stroke(); }
       }
       g.strokeStyle = '#ffb347'; g.strokeRect(left, top, w, h);
-      // draws the anchor crosshair at the center of the base (or the center of the sprite for a mount)
       const ax = left + w / 2, ay = r?.kind === 'mount' ? top + h / 2 : top + h;
       g.beginPath(); g.moveTo(ax - 10, ay); g.lineTo(ax + 10, ay); g.moveTo(ax, ay - 10); g.lineTo(ax, ay + 10); g.stroke();
       g.restore();
@@ -350,7 +316,6 @@ export function createPoiFlatUi(c) {
       ].filter(Boolean).join(' | ');
       paintPalette();
     }
-    /** Returns the unmirrored image pixel coordinates under a client point, or null. */
     function pixelAt(e) {
       if (!shown || !px || shown.spin) return null;
       const b = cv.getBoundingClientRect();
@@ -362,7 +327,7 @@ export function createPoiFlatUi(c) {
     }
     let drag = null;
     cv.addEventListener('wheel', (e) => { e.preventDefault?.(); v.zoom = Math.max(0.5, Math.min(40, v.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); paint(); }, { passive: false });
-    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic pointer event */ } });
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch { } });
     cv.addEventListener('pointerup', () => { drag = null; });
     cv.addEventListener('pointermove', (e) => {
       if (drag) { v.x += e.clientX - drag.x; v.y += e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; paint(); return; }
@@ -402,12 +367,6 @@ export function createPoiFlatUi(c) {
     fit();
   }
 
-  /**
-   * Returns the asset browser placers (poi/poiAssetPlace.js) for `'billboard'`, `'mount'`, and `'paperdoll'` entries.
-   * Drag-and-drop places the flat immediately at the drop point, while the Place button arms placement for the next
-   * ground click. Each `place()` call resolves to true once the row is placed, or false if placement is canceled (via
-   * Esc, starting another placement, or closing the editor).
-   */
   function placers() {
     const itemOf = (a) => (Number.isInteger(a?.template) ? { t: a.template, ...(Number.isInteger(a.group) && a.group >= 0 ? { g: a.group } : {}) } : null);
     const stand = (want, ctx) => new Promise((resolve) => {
@@ -417,7 +376,6 @@ export function createPoiFlatUi(c) {
       c.editor.placeFlat(armed, want.name || t('poi.flat.defaultPoi', 'New place'));
       if (ctx.at && c.editor.standAt?.(ctx.at.x, ctx.at.y) && placed) { resolve(true); return; }
       if (!(ctx.at && c.editor.refusedLast?.())) ctx.say(t('poi.flat.placeHint', 'Click the ground to place it. Press Esc to cancel.'));
-      // polls until this placement finishes, either because a ground click placed it or because placement was canceled
       const wait = () => { if (c.editor.active?.() !== false && c.editor.placing?.()?.flat === armed) setTimeout(wait, 100); else resolve(placed); };
       setTimeout(wait, 100);
     });
@@ -432,7 +390,7 @@ export function createPoiFlatUi(c) {
       whyNot: (a) => {
         const it = itemOf(a);
         if (it && poiFlatPicture({ kind, item: it })) return full();
-        return it?.t === P.trophyTemplate ? t('poi.flat.trophyNeedsBeast', 'A trophy needs its beast, which this editor cannot choose yet.') : t('poi.flat.itemNoPicture', 'This item has no world sprite.');
+        return it?.t === P.trophyTemplate ? t('poi.flat.trophyNeedsBeast', 'Trophies require a creature type, which cannot be selected in this editor yet.') : t('poi.flat.itemNoPicture', 'This item has no world sprite.');
       },
       place: (a, ctx) => { const it = itemOf(a); return stand({ kind: 'item', item: it, flat: poiFlatPicture({ kind, item: it }), name: a.name ?? '' }, ctx); },
     });

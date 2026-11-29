@@ -1,79 +1,29 @@
-// GRIM1 (2026-10-09, Discord: CLEM - "Grimoir UI is almost amazing ... the map leaves something to be desired at least
-// in function, i love the artwork. Sadly GrimUI doesn't allow me pick up tents. sounds are missing ... No Hotbar ... the
-// lack of customizability is disappointing ... I want some of the features of enhanced+ just not the overall look of
-// it"; Skibbster - "More support for grimoire and classic UI in general"; Dudey - "Create a DFO Grimoir UI. Keep the
-// style and soul of Grimoir UI and make it offer everything enhanced plus has (means supports every window and ui
-// ingame) ... healthbar/mana/stamina etc all have to stay true to grimoir ui ... if it looks anything like enhanced plus
-// ppl will hate it") - THE DFO GRIMOIRE DRESS.
-//
-// WHAT IT IS. A third look on the UI Overhaul card beside Classic, Enhanced Plus and GrimoireUI: the ENHANCED skin -
-// so every window, every HUD piece and every feature the enhanced skin carries (the hotbar, the camps and their tents,
-// the rest window, the sounds, the maps, the trade, the online panels) - dressed head to foot in LordSquacquerone's
-// GrimoireUI: the cream page and the tan scroll, the dark planked desk, the red Exit press with its yellow lettering,
-// the wooden shelf boxes, the glass vials, and the Alagard face the pack draws every word in. It is NOT a colour of
-// Enhanced Plus: nothing of Plus's dress shows through - no carved stone, no brass corner fittings, no pixel face, no
-// spaced capitals, no starfield.
-//
-// HOW IT IS WORN. `<html data-plus-dress="grimoire">` (the `plusDress` pref), and while it is worn the Plus colour
-// stands at Slate underneath (the bare kit), so a Stone or Ember a player chose for Enhanced Plus is kept for when
-// they wear it again and never bleeds into this. Three sheets, all keyed on that attribute and all after every other:
-//   1. THE FACE        the pack's Alagard (FONT0003-SDF.ttf), over every family the enhanced sheets name
-//   2. THE KIT         every role of ui/enhanced/enhancedFrame.js FRAME_ROLES repainted in the pack's materials, the HUD's
-//                      vitals as the pack's three vials, the hotbar as its shelf boxes, the front door on its desk
-//   3. THE INK         Plus writes light words on dark stone; a page wants dark ink. Every rule of every enhanced sheet
-//                      on the page is read once (and every sheet injected later, as it lands) and re-said for the
-//                      parchment: a light word becomes ink - brown by how bright it was, gold becomes the pack's red,
-//                      a colour keeps its hue in a darker ink - a dark ground becomes a faint brown wash, a stone edge a
-//                      brown line, a hard black shadow under a word goes. Only INSIDE a parchment surface and never
-//                      inside a wooden one (a press, a shelf box, a band, a socket), where Plus's light words stand on
-//                      the dark wood as the pack's own gold-on-wood labels do.
-// The pictures are the pack's, cut at run time (ui/grimoireArt.js) - nothing new is committed.
-import { FRAME_ROLES, FRAME_CSS } from './enhanced/enhancedFrame.js';
-import { CHANNEL_COLOURS, NAME_COLOURS, PING_COLOURS, RP_COLOURS, channelRules, pipRules } from './chatColours.js';   // CHAT-COLOURS, NAME-INK, PING1: the chat's colours on the page
-import { tierMarkCss } from './lootTierMarks.js';   // LOOT-MARKS: the quick loot's tier gem and wash, on the page
+import { FRAME_ROLES, FRAME_CSS } from './enhancedFrame.js';
+import { CHANNEL_COLOURS, NAME_COLOURS, PING_COLOURS, RP_COLOURS, channelRules, pipRules } from './chatColours.js';
+import { tierMarkCss } from './lootTierMarks.js';
 import { buildGrimoireArt, grimoireFontUrl, grimoireImg, artVar, FRAME_ART, nativeSize, BOOK_SLICE, PLATE_SLICE,
   VIAL_CUT, DIAL_ICONS, dialIconSize, dialArtName, grimoireDeskUrl } from './grimoireArt.js';
-import { getPref, setPref } from '../systems/uiPrefs.js';
-import { pageParam } from '../systems/pageQuery.js';
+import { getPref, setPref } from './uiPrefs.js';
+import { pageParam } from '../platform/pageQuery.js';
 
 export const GRIMOIRE_DRESS = 'grimoire';
-/** The scope every rule of the dress sits under. */
 export const G = ':root[data-plus-dress="grimoire"]';
-/** DIAL-PACK: the Tab dial's doors in Daggerfall's own art unless the card's row keeps the pack's paintings. */
 const DIAL_CLASSIC = `${G}:not([data-grim-dial="pack"])`;
-/** BUNNYFALL READABLE-TEXT (Killbunny: "bunnyfall grimoire is harder to read than enhanced plus, we must figure out a way
- *  to normalize them"): the pack's lettering - Alagard over every word, its sizes snapped to its 16-pixel grid, drawn
- *  unsmoothed - is worn only where the card asks for it. Read as Enhanced Plus reads (the default), every word keeps
- *  Plus's own face and size in the Grimoire's ink; the page heads the dress letters itself stay Alagard. */
 const GF = `${G}:not([data-grim-text="plus"])`;
-/** BUNNYFALL (Killbunny: "an option for bunnyfall grimoire to have enhanced plus compass"): the pack's boxed compass, or
- *  Enhanced Plus's own strip. */
 const GC = `${G}:not([data-grim-compass="plus"])`;
 export const GRIMOIRE_FAMILY = 'DFO Alagard';
 export const GRIMOIRE_STACK = `'${GRIMOIRE_FAMILY}', 'Alagard', Georgia, serif`;
 
-/** The dress in effect: 'grimoire' or 'none' - the URL's `?dress=` for this page load (SKIN-CARRY's law: the card
- *  carries the choice there when the shelf refused it), else the shelf's. */
 export const plusDress = (search) => {
   const url = pageParam('dress', search ?? globalThis.location?.search ?? '');
   const id = url === GRIMOIRE_DRESS || url === 'none' ? url : getPref('plusDress');
   return id === GRIMOIRE_DRESS ? GRIMOIRE_DRESS : 'none';
 };
-/** The Bunnyfall Grimoire card's own choices - the page the windows are written on and what the front door stands on. */
 export const GRIMOIRE_PAGES = Object.freeze({ cream: 'Cream page', scroll: 'Tan scroll' });
 export const GRIMOIRE_BACKDROPS = Object.freeze({ desk: 'The desk', map: 'The map' });
-/** The vitals: the pack's three vials standing in the corner as Daggerfall stands its bars, or lying in a row under
- *  the hotbar with their numbers on the glass. */
 export const GRIMOIRE_VITALS = Object.freeze({ upright: 'Upright vials', row: 'Vials in a row' });
-/** GRIM3 (a player: "Any chance you could work it in a way that it can (optionallly) rettain the look of the original
- *  GrimoireUI spellbook?"): the spellbook as the dress's book (the desk's painted book, like every other) or as
- *  GrimoireUI's own spellbook picture (SPBK00I0), every press of the enhanced book written on it. */
 export const GRIMOIRE_SPELLBOOKS = Object.freeze({ book: 'DFO book', pack: 'GrimoireUI\'s own' });
-/** DIAL-PACK (2026-10-12, Mac: "add the old Tab selector as optional to the overhaul option"): the Tab dial's doors in
- *  Daggerfall's own art (the face and the HUD bar's icons - ui/dialClassicArt.js, the default) or the pack's paintings
- *  (GRIM4's helm, book, chest and map). */
 export const GRIMOIRE_DIALS = Object.freeze({ classic: 'Daggerfall icons', pack: 'Grimoire paintings' });
-/** READABLE-TEXT and the compass: the card's two Bunnyfall rows. */
 export const GRIMOIRE_TEXTS = Object.freeze({ plus: 'Readable', pack: 'Grimoire lettering' });
 export const GRIMOIRE_COMPASSES = Object.freeze({ pack: 'Grimoire', plus: 'Enhanced Plus' });
 export const grimoireText = () => (Object.hasOwn(GRIMOIRE_TEXTS, getPref('grimoireText')) ? getPref('grimoireText') : 'plus');
@@ -84,16 +34,10 @@ export const grimoireVitals = () => (Object.hasOwn(GRIMOIRE_VITALS, getPref('gri
 export const grimoirePages = () => (Object.hasOwn(GRIMOIRE_PAGES, getPref('grimoirePages')) ? getPref('grimoirePages') : 'cream');
 export const grimoireBackdrop = () => (Object.hasOwn(GRIMOIRE_BACKDROPS, getPref('grimoireBackdrop')) ? getPref('grimoireBackdrop') : 'desk');
 
-/** INK-TONES: a rarity's tone deepened to read on the page (the loot plaque's own), and a set's and the sigil's own
- *  colour mixed down with the ink - 40% (the sigil's lighter teal 35%) keeps its hue and reads at 4.5:1 or better on the cream page. */
 export const RARITY_INK = Object.freeze({ magic: '#1f4f9e', rare: '#5c4600', legendary: '#9a4210', aetheric: '#1d6a86', artifact: '#5e2a96', gilded: '#a3122e' });
 export const SET_INK = 'color-mix(in srgb, var(--set, #4fb8a8) 40%, #120a04)';
-/** AUDIT C&C S4: the felt temperature's colours deepened to read on the page - the Plus plaque's ice and amber as inks
- *  (4.9:1 and 4.6:1 on the cream, the magic tone's own and the gilded's old amber), and its felt frame in the Plus warn's dark edge
- *  (4.2:1); a comfortable reading is written in the ink and a costing one framed in the pack's red. */
 export const TEMP_INK = Object.freeze({ cold: '#1f4f9e', hot: '#7a4a00', warn: '#7a5424' });
 export const SIGIL_INK = 'color-mix(in srgb, var(--sigil, #72f0d8) 35%, #120a04)';
-/** The pack's tones, sampled off its own pictures. */
 export const GRIM_TONES = Object.freeze({
   ink: '#2b1a0c', inkSoft: '#5b3b1f', inkFaint: '#80603e',
   red: '#8e1a10', redHi: '#b52418', redDeep: '#5a0a06',
@@ -104,16 +48,12 @@ export const GRIM_TONES = Object.freeze({
 });
 const T = GRIM_TONES;
 
-// ── THE INK: colour, read and re-said ────────────────────────────────────────────────────────────────────────────────
-/** The enhanced sheet's own :root colours (ui/enhanced/enhancedStyle.js), resolved before a value is re-said, so a `var(--bone)`
- *  word is inked as #e9e4d9 would be. */
 export const ENHANCED_VARS = Object.freeze({
   '--ink': '#0e1013', '--slate': '#171b21', '--iron': '#2b323b', '--bone': '#e9e4d9', '--dim': '#9a9486',
   '--brass': '#c08a3e', '--blood': '#8c3a32', '--ruby': '#b91309', '--verdigris': '#4e7f72', '--emerald': '#2c7341',
   '--cinnabar': '#bf2a1f',
 });
 const NAMED = { white: [255, 255, 255, 1], black: [0, 0, 0, 1], transparent: [0, 0, 0, 0] };
-/** A CSS colour as [r, g, b, a], or null. */
 export function parseColour(s) {
   const t = String(s).trim().toLowerCase();
   if (Object.hasOwn(NAMED, t)) return [...NAMED[t]];
@@ -143,23 +83,13 @@ function hsl([r, g, b]) {
 }
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const hsla = (h, s, l, a) => (a >= 1 ? `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)` : `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}% / ${r3(a)})`);
-/** How much colour a colour has, 0..1 (its max channel less its min) - HSL saturation calls a near-white bone
- *  "saturated", chroma does not. */
 const chroma = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-/** Daggerfall's own yellow, which the pack keeps on its pages for a value (its sheet's "Gold: 7579", its bank's
- *  balance, a speaker's words) - always with its hard dark edge. */
 export const GRIM_YELLOW = '#f4e04c';
 export const YELLOW_EDGE = '1px 1px 0 #3a2400, 2px 2px 0 rgba(58,36,0,0.35)';
-/** THE PIXEL GRID. The pack's face is drawn on a 16-unit em (1024 units, every point on a multiple of 64): at 16, 32 or
- *  48 pixels each of its pixels is whole screen pixels and the letter is as hard-edged as the pack's own; at any other
- *  size it smears. Every size the enhanced sheets set is moved to the nearest whole grid. */
 export const GRID_SIZES = Object.freeze([16, 32, 48]);
 export const snapSize = (px) => (px <= 20 ? 16 : px <= 40 ? 32 : 48);
-/** How light a colour reads, 0..1 (Rec. 601 luma). */
 const luma = ([r, g, b]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-/** A WORD's colour on the page: light words become ink, darker the brighter they were; gold and yellow (Plus's
- *  "chosen", "worth reading") the pack's red; a hue keeps its hue as a darker ink. A word already dark stands. */
 export function inkColour(c) {
   const v = parseColour(c); if (!v) return null;
   const [r, g, b, a] = v;
@@ -168,16 +98,13 @@ export function inkColour(c) {
   if (L < 0.42) return null;
   const [h, s] = hsl([r, g, b]);
   const t = Math.min(1, (L - 0.42) / 0.5);
-  if (chroma(v) < 0.16) return hsla(26, 0.6, 0.21 - 0.13 * t, a);                       // bone and parchment: the pack's brown ink, dark enough to read on any of its pages
-  if (h >= 50 && h <= 72 && chroma(v) > 0.5) return a >= 1 ? GRIM_YELLOW : `rgba(244, 224, 76, ${r3(a)})`;   // Daggerfall's yellow stays its yellow, as the pack writes a value on its page
-  if (h >= 38 && h <= 72) return hsla(5, 0.8, 0.29, a);                        // gold and brass: the pack's red
-  if (h >= 18 && h < 38) return hsla(h, 0.72, readableL(h, 0.72, 0.24), a);    // brass and amber: a dark amber
+  if (chroma(v) < 0.16) return hsla(26, 0.6, 0.21 - 0.13 * t, a);
+  if (h >= 50 && h <= 72 && chroma(v) > 0.5) return a >= 1 ? GRIM_YELLOW : `rgba(244, 224, 76, ${r3(a)})`;
+  if (h >= 38 && h <= 72) return hsla(5, 0.8, 0.29, a);
+  if (h >= 18 && h < 38) return hsla(h, 0.72, readableL(h, 0.72, 0.24), a);
   const sat = Math.max(0.55, Math.min(0.85, s));
-  return hsla(h, sat, readableL(h, sat, 0.25), a);                              // a hue (a rarity, a gain, a loss): its ink
+  return hsla(h, sat, readableL(h, sat, 0.25), a);
 }
-/** INK-READ (2026-10-12, Mac: "make sure the fonts are readable the grey ones arent"): the lightness a hue's ink may have
- *  and still read at 4.5:1 on the pages' darkest tan (relative luminance 0.43): `want` or darker, a hundredth at a time
- *  - an amber at 24% stood at 3.96:1 (the credits' "by ...", the settings' heads), a teal at 25% at 3.3:1. */
 const INK_LUMA_MAX = 0.055;
 function readableL(h, s, want) {
   let l = want;
@@ -189,8 +116,6 @@ function readableL(h, s, want) {
   }
   return Math.round(l * 100) / 100;
 }
-/** A WORD's colour on the wood: Plus's grey words (its bone, its dim) warmed to the pack's tan and cream - the way it
- *  letters "Amulets" or "Rings" on its shelves - and never left darker than the tan. A hue (gold, a rarity) stands. */
 export function woodColour(c) {
   const v = parseColour(c); if (!v) return null;
   const [, , , a] = v;
@@ -199,8 +124,6 @@ export function woodColour(c) {
   if (L < 0.3) return null;
   return hsla(40, 0.5, Math.max(0.66, Math.min(0.9, L * 0.95 + 0.04)), a);
 }
-/** A GROUND or an EDGE on the wood: Plus's cool slate and navy warmed to the wood's brown at the same lightness and
- *  alpha, so a dark band inside a shelf box reads as its shadow, never as a blue hole in it. A strong hue stands. */
 export function woodWash(c) {
   const v = parseColour(c); if (!v) return null;
   const [, , , a] = v;
@@ -209,8 +132,6 @@ export function woodWash(c) {
   if (L > 0.75) return null;
   return hsla(28, 0.42, Math.max(0.03, L * 0.95), a);
 }
-/** A GROUND's colour on the page: a dark ground becomes a faint brown wash (a box on a page is a stain, not a slab),
- *  a coloured dark one keeps its hue as a tint; a light ground stands. */
 export function washColour(c) {
   const v = parseColour(c); if (!v) return null;
   const [r, g, b, a] = v;
@@ -221,8 +142,6 @@ export function washColour(c) {
   if (chroma(v) >= 0.12 && L > 0.08) return hsla(h, Math.min(0.7, s), 0.42, a * 0.3);
   return hsla(30, 0.45, 0.32, Math.min(0.2, a * 0.16));
 }
-/** A LINE's colour on the page (borders, outlines, a box's shadow): dark becomes a brown line, a stone bevel's mid grey
- *  a lighter brown; a hue keeps its hue, darker. */
 export function lineColour(c, shadow = false) {
   const v = parseColour(c); if (!v) return null;
   const [r, g, b, a] = v;
@@ -234,15 +153,9 @@ export function lineColour(c, shadow = false) {
   return hsla(30, 0.38, 0.42, a);
 }
 const COLOUR_TOKEN = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black)\b/g;
-/** INK-VARS (2026-10-11, the Social panel on the page: "those fonts need to be made readable"): THE COLOURS A SHEET
- *  NAMES FOR ITSELF. A var the enhanced root does not hold (the Arena window's `--mute`, the stat card's `--sf-dim`) is
- *  read as the one colour the sheets define it as - learned off every sheet before it is inked (learnSheetVars). A
- *  name defined as two different colours (a rarity's `--rar`, a hotbar slot's `--hb-acc`: one per kind) is the
- *  element's own and is never pinned; a Plus colour's own re-definition (Stone's) is not the dress's and is not read. */
 const SHEET_VARS = new Map();
 const AMBIGUOUS = Symbol('ambiguous');
 const VAR_DEF = /(?:^|[;{\s])(--[a-z][a-z0-9-]*)\s*:\s*(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\s*(?:!important\s*)?(?=;|$)/gi;
-/** Learn the colours a sheet's rules define for their own vars (see SHEET_VARS). */
 export function learnSheetVars(css) {
   const text = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
   let i = 0;
@@ -264,12 +177,7 @@ export function learnSheetVars(css) {
     }
   }
 }
-/** The colour a var stands for on the dressed page: the enhanced root's own, else the sheets' one definition. */
 const knownVar = (name) => { const s = SHEET_VARS.get(name); return ENHANCED_VARS[name] ?? (s === AMBIGUOUS ? undefined : s); };
-/** Every `var(--name)` and `var(--name, fallback)` whose colour is known, written as that colour. A FALLBACK IS NOT
- *  THE COLOUR: `var(--dim, #9a9486)` re-said as `var(--dim, <ink>)` still drew --dim's light grey on the page, since
- *  --dim is always set - which is how every word of the Social panel, the letters and the guild page stayed bone and
- *  grey on the parchment. An unknown var keeps its place, its fallback read in turn. */
 export function varsOut(v) {
   let out = '', i = 0;
   for (;;) {
@@ -280,60 +188,41 @@ export function varsOut(v) {
     if (j >= v.length) return out + v.slice(i);
     const inner = v.slice(k + 4, j), comma = inner.indexOf(',');
     const name = (comma < 0 ? inner : inner.slice(0, comma)).trim();
+    // A known var is written as its color, so a fallback never stands in for it.
     const known = knownVar(name);
     out += v.slice(i, k) + (known ?? `var(${name}${comma < 0 ? '' : `,${varsOut(inner.slice(comma + 1))}`})`);
     i = j + 1;
   }
 }
-/** Every colour in a value re-said by `fn` (a token `fn` leaves alone stands as written). */
 export function mapColours(value, fn) {
   let changed = false;
   const out = varsOut(value).replace(COLOUR_TOKEN, (tok) => { const n = fn(tok); if (n == null) return tok; changed = true; return n; });
   return changed ? out : null;
 }
 
-// ── THE SCOPES ───────────────────────────────────────────────────────────────────────────────────────────────────────
 const R = FRAME_ROLES;
-/** PARCHMENT: the surfaces that ARE a page - a window, a box inside it, a rail - and the full screens the enhanced skin
- *  writes on (the menus' shell, the chargen wizard). Words inside them are inked. */
 export const INK_ROOTS = Object.freeze([...new Set([...R.window, ...R.windowGround, ...R.panel, ...R.railRight, ...R.railLeft,
   '.shell .detail'])]);
-/** WOOD: the surfaces inside a page that are NOT page - a press, a shelf box, a band, a socket, a field, a tab. Words
- *  inside them keep Plus's light colours, which is what the pack writes on its wood. */
 export const WOOD_ROOTS = Object.freeze([...new Set([...R.button, ...R.primary, ...R.warn, ...R.tile, ...R.chip, ...R.well,
   ...R.input, ...R.header, ...R.footer, ...R.tabs, ...R.chosen])]);
 const list = (sels, suffix = '') => sels.map((s) => `${s}${suffix}`).join(', ');
-/** THE MARKS. The two scopes are written as an attribute the dress stamps on each surface as it lands
- *  (`data-grim="ink"` on a page, `"wood"` on a wooden piece - markGrimoireSurfaces below), not as the selector lists
- *  themselves: spelled into every re-said rule, the lists made the ink thirty megabytes. */
 export const INK_MARK = '[data-grim="ink"]', WOOD_MARK = '[data-grim="wood"]';
 /** @param {string} name */
 export const isDressMark = (name) => name.startsWith('data-grim');
 const IN_INK = `:is(${INK_MARK}, ${INK_MARK} *)`;
 const NOT_WOOD = `:not(${WOOD_MARK}, ${WOOD_MARK} *)`;
 const IN_WOOD = `:is(${WOOD_MARK}, ${WOOD_MARK} *)`;
-/** a role surface itself: its OWN ground, frame and edge are the kit's to paint, never the ink's */
 const NOT_SURFACE = ':not([data-grim])';
-/** THE DESK: the full screens (the menus' shell, the chargen wizard, the front door, the Ascend) - what stands on them
- *  outside any surface (a pane's headings, a list's words, a filter strip) is lettered as the pack letters its wood. */
 export const DESK_ROOTS = Object.freeze(['.shell', '.wizard', '.px-home', '.lv-sky']);
 const ON_DESK = ':is([data-grim-desk] *):not([data-grim], [data-grim] *)';
 const INK_SEL = INK_ROOTS.join(', '), WOOD_SEL = WOOD_ROOTS.join(', '), DESK_SEL = DESK_ROOTS.join(', ');
-/** The presses the dress writes as words (the kit's button role, less the menus' own doors and the tab plates). */
 export const PRESS_ROOTS = Object.freeze(R.button.filter((s) => !/doorbtn|packtab/.test(s)));
 const PRESS_SEL = PRESS_ROOTS.join(', ');
-/** A press whose word is the way out of its window. */
-/** A press whose word takes you back out of a question (the pack writes it red, over a red rule). */
 export const CANCEL_WORDS = /^\s*(?:\S\s*)?(cancel|stop|back|no|never ?mind)\s*$/i;
-/** The eight attributes' words (a sheet row whose word is one is an attribute's, drawn as a skill's bar). */
 export const ATTRIBUTE_WORD = /^\s*(strength|intelligence|willpower|agility|endurance|personality|speed|luck)\s*$/i;
-/** The three vitals' words (a sheet row whose word is one is drawn as the HUD's own vial). */
 export const VITAL_WORD = /^\s*(health|fatigue|magicka)\s*$/i;
-/** A dial door's word, and the symbol it is drawn as (ui/grimoireArt.js DIAL_ICONS). */
 export const DIAL_WORD = new RegExp(`\\b(${Object.keys(DIAL_ICONS).join('|')})\\b`, 'i');
-export const EXIT_WORDS = /^\s*(?:\S\s*)?(close|exit|done|leave)\s*$/i;   // a key's cap before the word ("E Leave") counts
-/** Stamp every role surface in `root` (and `root` itself): wood first, so a surface in both lists is wood. Answers how
- *  many it stamped. */
+export const EXIT_WORDS = /^\s*(?:\S\s*)?(close|exit|done|leave)\s*$/i;
 export function markGrimoireSurfaces(root) {
   let n = 0;
   const stamp = (el, kind) => { if (el.dataset && el.dataset.grim !== kind) { el.dataset.grim = kind; n++; } };
@@ -342,31 +231,27 @@ export function markGrimoireSurfaces(root) {
     for (const el of root.querySelectorAll?.(sel) ?? []) stamp(el, kind);
   };
   each(INK_SEL, 'ink');
+  // Wood is stamped after ink, so a surface in both lists is wood.
   each(WOOD_SEL, 'wood');
   const desk = (el) => { if (el.dataset && el.dataset.grimDesk == null) { el.dataset.grimDesk = ''; n++; } };
   if (root.matches?.(DESK_SEL)) desk(root);
   for (const el of root.querySelectorAll?.(DESK_SEL) ?? []) desk(el);
-  // a press is written on the ground it stands on - the nearest page or wood above it (a desk, or nothing, is wood)
   const press = (el) => {
     let p = el.parentElement;
     while (p && p.dataset && p.dataset.grim == null && p.dataset.grimDesk == null) p = p.parentElement;
     const on = p?.dataset?.grim === 'ink' ? 'page' : 'wood';
     if (el.dataset.grimOn !== on) { el.dataset.grimOn = on; n++; }
-    // the way out of a window wears the pack's Exit, whatever its sheet calls it
     if (EXIT_WORDS.test(el.textContent ?? '') && el.dataset.grimExit == null) { el.dataset.grimExit = ''; n++; }
     if (CANCEL_WORDS.test(el.textContent ?? '') && el.dataset.grimCancel == null) { el.dataset.grimCancel = ''; n++; }
   };
   if (root.matches?.(PRESS_SEL)) press(root);
   for (const el of root.querySelectorAll?.(PRESS_SEL) ?? []) press(el);
-  // GRIM4: an attribute's row on the sheet (its word one of the eight) - drawn as a skill's bar is, never as a vial; a
-  // vital's (Health, Fatigue, Magicka) - drawn as the HUD's own vial
   const mrows = root.matches?.('.px-mrow') ? [root] : [...(root.querySelectorAll?.('.px-mrow') ?? [])];
   for (const r of mrows) {
     const word = r.querySelector?.('.px-mtop .k')?.textContent ?? '';
     const kind = ATTRIBUTE_WORD.test(word) ? 'attr' : VITAL_WORD.test(word) ? 'vital' : null;
     if (kind && r.dataset && r.dataset.grimMeter !== kind) { r.dataset.grimMeter = kind; n++; }
   }
-  // GRIM4: each of the Tab dial's doors is its symbol, by the door's own word (whatever direction a host hangs it on)
   const arms = root.matches?.('.px-dial .px-arm') ? [root] : [...(root.querySelectorAll?.('.px-dial .px-arm') ?? [])];
   for (const arm of arms) {
     const k = DIAL_WORD.exec(arm.textContent ?? '')?.[1]?.toLowerCase();
@@ -375,47 +260,33 @@ export function markGrimoireSurfaces(root) {
   return n;
 }
 
-// ── GRIM3: THE UNROLLING SCROLL ───────────────────────────────────────────────────────────────────────────────────────
-/** One beat: a scroll taken away and drawn again inside it is the same scroll re-said (every screen of the enhanced skin
- *  rebuilds itself whole), already open. */
 export const UNROLL_BEAT_MS = 250;
 const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 const reducedMotion = (doc) => !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-/** When a scroll was last taken away. */
 let _scrollGoneAt = -Infinity;
-/** Note a node taken off the page (the observer's removed nodes): a scroll among it was re-said, not opened; a book
- *  among it was re-said (a tab or a page pressed) or closed. */
 export function noteGrimoireRemoved(node) {
   if (node?.matches?.(UNROLL_SEL) || node?.querySelector?.(UNROLL_SEL)) _scrollGoneAt = nowMs();
   if (_book?.el && node && (node === _book.el || node.contains?.(_book.el))) _book.goneAt = nowMs();
 }
 
-// ── GRIM3: THE BOOK'S NOISES ──────────────────────────────────────────────────────────────────────────────────────────
-// A player: "I REQUIRE the little book noises to stay INTACT" - and then, with a video of it: "I was thinking mostly
-// spellbook". GrimoireUI is worn over the classic spellbook, which opens with Daggerfall's OpenBook and shuts with its
-// PageTurn (ui/spellbookWindow.js OnPush / OnPop); choosing a spell in it is silent. The enhanced spellbook never played
-// either; under this dress it plays both, as the classic does - and no other book makes a sound it did not make.
-/** The book last drawn: its window, its open tab and page, the element, and when it was taken away. */
 let _book = null;
-/** A book drawn again inside this beat of its last drawing being taken away is that book re-said. */
 export const BOOK_BEAT_MS = 250;
-/** What a newly drawn book sounds: 'open' (a book opened), 'turn' (its tab or its page changed), or null (the same page
- *  drawn again). */
 export function bookSound(was, now, t = nowMs()) {
   const redrawn = was && was.kind === now.kind && was.goneAt != null && t - was.goneAt <= BOOK_BEAT_MS;
   if (!redrawn) return 'open';
   return was.tab !== now.tab || was.row !== now.row ? 'turn' : null;
 }
+const BOOK_PAGES = '.px-journal, .sb-shell .sb-catalogue, .sb-shell > .px-win > .px-body > .px-note';
+const BOOK_TABS = ':is(.px-win:has(> .px-body > .px-journal), '
+  + '.sb-shell > .px-win:has(> .px-body > :is(.sb-catalogue, .px-note))) > .px-tabs';
 let _audio = null;
-/** Play one of the game's clips, at the player's own volume (lazily: the sound system loads with the game). */
 function playClip(name) {
-  (_audio ??= Promise.all([import('../systems/audio.js'), import('../systems/soundClips.js')]).catch(() => null))
+  (_audio ??= Promise.all([import('../audio/audio.js'), import('../audio/soundClips.js')]).catch(() => null))
     .then((m) => { if (m) m[0].audio?.playOneShot?.(m[1].SOUND[name], 1); })
     .catch(() => {});
 }
-/** Read each newly drawn book and sound it. */
 export function markGrimoireBook(root) {
-  const books = root.matches?.('.px-journal') ? [root] : [...(root.querySelectorAll?.('.px-journal') ?? [])];
+  const books = root.matches?.(BOOK_PAGES) ? [root] : [...(root.querySelectorAll?.(BOOK_PAGES) ?? [])];
   for (const j of books) {
     if (j.dataset.grimBook != null) continue;
     j.dataset.grimBook = '';
@@ -428,16 +299,12 @@ export function markGrimoireBook(root) {
     if (now.spellbook && sound === 'open') playClip('OpenBook');
   }
 }
-/** A book taken away and not drawn again inside the beat was closed: the spellbook shuts with its page-turn. */
 function bookClosedCheck() {
   const was = _book;
   if (!was?.spellbook || was.goneAt == null) return;
   setTimeout(() => { if (_book === was && !was.el.isConnected) { playClip('PageTurn'); _book = null; } }, BOOK_BEAT_MS + 20);
 }
 
-// ── GRIM3: THE SCROLL ROLLS SHUT ──────────────────────────────────────────────────────────────────────────────────────
-/** Where each open scroll stands on the screen (kept as it lands and as it changes size), so a closed one can be rolled
- *  up where it stood after it is gone. */
 const _scrollBox = new WeakMap();
 let _scrollRO = null;
 function keepScrollBox(w) {
@@ -446,14 +313,8 @@ function keepScrollBox(w) {
   take();
   if (typeof RO === 'function') { _scrollRO ??= new RO((es) => { for (const e of es) { const r = e.target.getBoundingClientRect(); if (r.width) _scrollBox.set(e.target, { left: r.left, top: r.top, width: r.width, height: r.height }); } }); _scrollRO.observe(w); }
 }
-/** A scroll closed (taken away with no scroll drawn in its place): its likeness rolls back up where it stood - the
- *  parchment drawn in between its rods as they come together - and is gone. */
 export function rollUpGrimoireScroll(node, doc, from = null) {
   if (reducedMotion(doc)) return;
-  // A WHOLE OVERLAY TAKEN OFF THE PAGE (the rest window's host, fixed over the screen): its likeness is the overlay
-  // itself, put back as it was for the beat - the scroll keeps every rule its shell gave it (its size, its writing), so
-  // it rolls up exactly as it stood instead of a lookalike that jumped first (Dudey: "it still doesnt close properly like
-  // a scroll")
   if (from === doc.body && !node.matches?.(UNROLL_SEL) && node.style?.position === 'fixed') {
     const inner = [...(node.querySelectorAll?.(UNROLL_SEL) ?? [])];
     if (inner.length) {
@@ -491,9 +352,6 @@ export function rollUpGrimoireScroll(node, doc, from = null) {
     setTimeout(gone, 900);
   }
 }
-/** THE SPINE'S ARROWS (GrimoireUI's own spellbook): two presses laid over the arrows the picture paints on its spine,
- *  turning the list of spells a page up or down. Stamped on each book as it lands; harmless while the card says the
- *  dress's book (the sheet shows them only on the pack's). */
 export function markGrimoireSpellbook(root) {
   const wins = root.matches?.('.sb-shell > .px-win') ? [root] : [...(root.querySelectorAll?.('.sb-shell > .px-win') ?? [])];
   for (const w of wins) {
@@ -511,14 +369,7 @@ export function markGrimoireSpellbook(root) {
     }
   }
 }
-/** THE SCROLL UNROLLS. A question or a short choice written on the pack's scroll (the rest window, a yes or no, a list
- *  to pick from) opens as a scroll does: its two rods together in the middle, rolling apart, the parchment between them
- *  coming into the light - the rods (cut from the scroll itself, ui/grimoireArt.js rodL/rodR) land exactly where the
- *  scroll's own rods are drawn, and are gone. */
-/** Every window the dress draws as the pack's choice scroll: the rest window, a question (yes or no, a line to type, a
- *  list to pick from), a service's short menu (a guild hall's Join / Talk / Service, the coven's, the ships' and the
- *  houses' for sale, the transport's) and a confirm inside a window (a purchase, a sale, a spell deleted). */
-export const UNROLL_SEL = '.rest-win, .dlg-win, .port-win.size-narrow, .sb-ask > .card, .px-setwrap .detail.open';   // SETTING-SCROLL: and a setting's words beside the book
+export const UNROLL_SEL = '.rest-win, .dlg-win, .port-win.size-narrow, .sb-ask > .card, .px-setwrap .detail.open';
 export function markGrimoireUnroll(root) {
   const wins = root.matches?.(UNROLL_SEL) ? [root] : [...(root.querySelectorAll?.(UNROLL_SEL) ?? [])];
   for (const w of wins) {
@@ -537,7 +388,6 @@ export function markGrimoireUnroll(root) {
   }
 }
 
-/** Where a selector's own compound ends and its pseudo-element begins (the scope is spliced in before it). */
 function splice(sel, scope) {
   const m = /(::?(?:before|after|first-letter|first-line|placeholder|selection|marker|-webkit-[a-z-]+|-moz-[a-z-]+))+$/i.exec(sel);
   let head = m ? sel.slice(0, m.index) : sel;
@@ -545,13 +395,10 @@ function splice(sel, scope) {
   if (!head || /[\s>+~]$/.test(head)) head += '*';
   return `${head}${scope}${tail}`;
 }
-/** Selectors the ink never needs: another dress's or colour's, the root's own, and the HUD over the world (never on a
- *  page - leaving them out keeps the parchment's selectors off the HUD's per-frame restyles). */
-/** A selector naming a chosen, open or pointed-at state. */
 const STATE_SEL = /\.on\b|\.sel\b|\.active\b|\.open\b|:hover|:focus|\[aria-(pressed|selected|current)/;
+// HUD and page-root selectors are skipped, which keeps the parchment's rules off the per-frame restyles.
 const SKIP_INK = /data-plus-theme|data-plus-dress|^:root\b|^html\b|^body$|(^|\s)\.(hud|hb|lv-sky|px-ground|ld)\b|\.hud-|\.hb-/;
 
-/** A declaration block split at its top-level semicolons (never inside a url() or a string). */
 function decls(block) {
   const out = [];
   let depth = 0, q = null, at = 0;
@@ -584,31 +431,24 @@ const PIXEL_FACE = /'Pixelify Five',\s*'Pixelify Sans'|'Pixelify Sans'|"Pixelify
 const important = (v) => (/!important\s*$/.test(v) ? ' !important' : '');
 const bare = (v) => v.replace(/\s*!important\s*$/, '');
 
-/** One rule's declarations re-said: the FACE ones (for everywhere) and the INK ones (words, for a page) and the WASH
- *  ones (grounds and edges, for a page, never a surface's own). Each a declaration string, possibly empty. */
 export function sayRule(block, { state = false } = {}) {
   const face = [], ink = [], wash = [], wood = [], woodGround = [];
   let yellowEdge = null;
   for (const { prop, value } of decls(block)) {
     const imp = important(value), v = bare(value);
     if ((prop === 'font-family' || prop === 'font') && PIXEL_FACE.test(v)) {
-      // `font` shorthand: its size (and line height, weight, style) stand, its family list is the pack's face
       face.push(`${prop}: ${prop === 'font' ? `${v.slice(0, v.search(PIXEL_FACE)).trimEnd()} ${GRIMOIRE_STACK}`.trim() : GRIMOIRE_STACK}${imp}`);
       if (prop === 'font-family') face.push('-webkit-font-smoothing: none', 'font-synthesis: none', 'font-variant-ligatures: normal');
     } else if (prop === 'text-transform' && /uppercase/.test(v)) face.push(`text-transform: none${imp}`);
     else if (prop === 'font-size') {
       const m = /^([\d.]+)px$/.exec(v);
       if (m) face.push(`font-size: ${snapSize(+m[1])}px${imp}`);
-    } else if (prop === 'font-weight' && (/bold/.test(v) || +v >= 500)) face.push(`font-weight: 400${imp}`);   // the pack's face has one weight; a made-up bold smears it
-    // Plus's diamonds - beside a chosen tab, a chosen rail row, a step done - go: the pack marks a choice by its red
+    } else if (prop === 'font-weight' && (/bold/.test(v) || +v >= 500)) face.push(`font-weight: 400${imp}`);
     else if (prop === 'content' && /^(['"])(?:\\25c[67]\s*|[\u25c6\u25c7]\s*)+\1$/i.test(v.trim())) face.push(`content: none${imp}`);
     else if (prop === 'letter-spacing') {
-      // a part-pixel of tracking moves every letter off the grid: whole pixels stand, the rest goes
       const m = /^(-?[\d.]+)(em|px)$/.exec(v);
       if (m && +m[1] !== 0 && !(m[2] === 'px' && Number.isInteger(+m[1]) && +m[1] <= 2)) face.push(`letter-spacing: 0${imp}`);
     } else if (prop === 'color' || prop === '-webkit-text-fill-color' || prop === 'caret-color') {
-      // a CHOSEN or pointed-at word (a rail's open row, a hovered line) is the pack's red, as its talk window marks
-      // "Where is..." and the line you picked; a VALUE keeps Daggerfall's yellow, as its sheet writes "Gold: 7579"
       const n = mapColours(v, (t) => { const c = inkColour(t); return state && c && /#f4e04c|rgba\(244, 224, 76/.test(c) ? hsla(5, 0.8, 0.29, parseColour(t)[3]) : c; });
       if (n) ink.push(`${prop}: ${n}${imp}`);
       if (prop === 'color' && n && /#f4e04c|rgba\(244, 224, 76/.test(n)) yellowEdge = `text-shadow: ${YELLOW_EDGE}${imp}`;
@@ -630,12 +470,9 @@ export function sayRule(block, { state = false } = {}) {
   return { face: face.join('; '), ink: ink.join('; '), wash: wash.join('; '), wood: wood.join('; '), woodGround: woodGround.join('; ') };
 }
 
-/** THE INK, for one sheet: every rule re-said under the dress's scope. Comments go, @keyframes and @font-face are left
- *  out (a keyframe's colour is a moment of an animation, never a page's), @media and @supports are kept round what they
- *  hold. */
 export function inkCss(css) {
   const text = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
-  learnSheetVars(text);   // INK-VARS: a sheet's own colours are known before its words are re-said
+  learnSheetVars(text);
   let out = '', i = 0;
   while (i < text.length) {
     const open = text.indexOf('{', i);
@@ -653,7 +490,7 @@ export function inkCss(css) {
       if (!sels.length) continue;
       const said = sayRule(inner, { state });
       if (!said.face && !said.ink && !said.wash && !said.wood && !said.woodGround) continue;
-      if (said.face) out += `${sels.map((s) => (/^(:root|html)\b/.test(s) ? s.replace(/^(:root|html)/, GF) : `${GF} ${s}`)).join(',\n')} { ${said.face} }\n`;   // READABLE-TEXT: the pack's lettering only where it is asked
+      if (said.face) out += `${sels.map((s) => (/^(:root|html)\b/.test(s) ? s.replace(/^(:root|html)/, GF) : `${GF} ${s}`)).join(',\n')} { ${said.face} }\n`;
       const paged = sels.filter((x) => !SKIP_INK.test(x));
       if (!paged.length) continue;
       if (said.ink) out += `${paged.map((s) => `${G} ${splice(s, `${IN_INK}${NOT_WOOD}`)}`).join(',\n')} { ${said.ink} }\n`;
@@ -667,32 +504,22 @@ export function inkCss(css) {
   return out;
 }
 
-// ── THE FACE ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const faceCss = (url = grimoireFontUrl()) => `
 @font-face { font-family: '${GRIMOIRE_FAMILY}'; src: url("${url}") format('truetype'); font-display: swap; }
 ${GF} { --display: ${GRIMOIRE_STACK}; --data: ${GRIMOIRE_STACK}; --brand: ${GRIMOIRE_STACK}; -webkit-font-smoothing: none; font-synthesis: none; }
 ${GF} body, ${GF} .hud, ${GF} #enhanced-menu, ${GF} .shell, ${GF} .px-win { font-family: ${GRIMOIRE_STACK}; }`;
 
-// ── THE KIT ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const at = (sels, suffix = '') => sels.map((s) => `${G} ${s}${suffix}`).join(',\n');
 const v = (name, fallback = 'none') => `var(${artVar(name)}, ${fallback})`;
-// GRIM3: THE GRID. Every length a picture is drawn at is a whole number of the game's pixels: `px(n)` is n of them at
-// the screen's scale (`--gp`, ui/grimoireArt.js layGrimoireGrid), `px(n, 'gq')` at the half scale the small presses
-// wear, `px(n, 'gc')` at the front door's cover scale. A picture's own size is its size on the game's grid (nativeSize).
-const GRID_FALLBACK = { gp: 3, gq: 2, gk: 1, gs: 3, gc: 5, gd: 4, gfoe: 1.45, gboss: 2.05 };   // BAR-SCREEN: the foe's and the boss's glass (below)
+const GRID_FALLBACK = { gp: 3, gq: 2, gk: 1, gs: 3, gc: 5, gd: 4, gfoe: 1.45, gboss: 2.05 };
 export const px = (n, u = 'gp') => `calc(${n} * var(--${u}, ${GRID_FALLBACK[u]}px))`;
-/** n of the game's pixels at the SCREEN's scale - for a full screen (the Ascend), which grows with the screen. */
 const pxs = (n) => px(n, 'gs');
 const tile = (name, fallback) => `${v(name)} 0 0 / ${px(nativeSize(name)[0])} auto repeat, ${fallback}`;
 const PAGE = tile('page', T.page);
 const SCROLL = tile('scroll', T.scroll);
 const WOOD = (dim = 0.18) => `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), ${tile('wood', T.wood)}`;
-/** The pack's leather press (the Options window's Save Game / Continue plates): its wood under a red-brown stain. */
 const PLATE = `linear-gradient(180deg, rgba(255,196,120,0.22) 0 2px, transparent 2px calc(100% - 3px), rgba(0,0,0,0.38) calc(100% - 3px)), linear-gradient(rgba(120,44,18,0.66), rgba(78,26,10,0.74)), ${tile('wood', '#6a2a14')}`;
 const PLATE_HI = `linear-gradient(180deg, rgba(255,214,150,0.3) 0 2px, transparent 2px calc(100% - 3px), rgba(0,0,0,0.3) calc(100% - 3px)), linear-gradient(rgba(150,58,24,0.6), rgba(100,34,12,0.7)), ${tile('wood', '#7a3418')}`;
-/** A book page: GRIM3, the pack's own painted page (BIOG00I0's book, cut down its spine) as a 9-slice - its corners as
- *  painted, its edges and the gutter's curve drawn along the page at the grid's pixels, its paper filling the middle -
- *  so the page has the painting's depth at any size and is never deformed. `side` is which page of the spread. */
 const { top: BT, bottom: BB, outer: BO, gutter: BG } = BOOK_SLICE;
 export const bookPage = (side, u = 'gp') => {
   const [r, l] = side === 'left' ? [BG, BO] : [BO, BG];
@@ -700,42 +527,26 @@ export const bookPage = (side, u = 'gp') => {
   return `background: #d9bc86; border-style: solid; border-width: ${q(BT)} ${q(r)} ${q(BB)} ${q(l)};
   border-image: ${v(side === 'left' ? 'bookL' : 'bookR')} ${BT} ${r} ${BB} ${l} fill / ${q(BT)} ${q(r)} ${q(BB)} ${q(l)} stretch;`;
 };
-/** The vial as a bar of any length: its cork, then its tube repeated at its own pixels; the drained glass for the track. */
 const tube = (kind, empty = false) => `${v('vialCork')} 0 0 / ${px(VIAL_CUT.cork, 'gq')} 100% no-repeat,
   ${v(`vial${kind}Tube${empty ? 'Empty' : ''}`)} ${px(VIAL_CUT.cork, 'gq')} 0 / ${px(VIAL_CUT.tubeLen, 'gq')} 100% repeat-x`;
 const VIAL_H = px(11, 'gq');
-/** GRIM5: THE VIAL DRAWN OUT - its own head at the left, its own foot at the far end of the TRACK, its body drawn out
- *  between (ui/grimoireArt.js longBody: the vial's own course from shoulder to foot, over the whole length). The
- *  empty glass is the track itself (its foot at 100%); the liquid is inside the track, which is a size container, so a
- *  liquid that stops short still lays its foot at `100cqw`, where the glass ends - and is cut where it stops. */
 const VIAL_FOOT = 86 - VIAL_CUT.footFrom;
 const longVial = (kind, empty = false, u = 'gq') => { const e = empty ? 'Empty' : '', W = empty ? '100%' : '100cqw';
   return `${v(`vial${kind}Head${e}`)} 0 0 / ${px(VIAL_CUT.tubeFrom, u)} 100% no-repeat,
   ${v(`vial${kind}Foot${e}`)} ${empty ? '100%' : `calc(100cqw - ${px(VIAL_FOOT, u)})`} 0 / ${px(VIAL_FOOT, u)} 100% no-repeat,
   ${v(`vial${kind}Body${e}`)} ${px(VIAL_CUT.tubeFrom, u)} 0 / calc(${W} - ${px(VIAL_CUT.tubeFrom + VIAL_FOOT, u)}) 100% no-repeat`; };
-/** VIAL-LONG: the UPRIGHT vial drawn out, in its track's own terms (the track lies cork to the right and the dress turns
- *  it up): its foot at the start, where the liquid rises from, its head at the track's end, its glass between. */
 const longUp = (kind, empty = false, u = 'gq') => { const e = empty ? 'Empty' : '', W = empty ? '100%' : '100cqw';
   return `${v(`vial${kind}UpFoot${e}`)} 0 0 / ${px(VIAL_FOOT, u)} 100% no-repeat,
   ${v(`vial${kind}UpHead${e}`)} ${empty ? '100%' : `calc(100cqw - ${px(VIAL_CUT.tubeFrom, u)})`} 0 / ${px(VIAL_CUT.tubeFrom, u)} 100% no-repeat,
   ${v(`vial${kind}UpBody${e}`)} ${px(VIAL_FOOT, u)} 0 / calc(${W} - ${px(VIAL_CUT.tubeFrom + VIAL_FOOT, u)}) 100% no-repeat`; };
-/** THE PACK'S RULE under a heading (GRIM3, Dudey: "what are those pointed lines under the journy the realm"): the
- *  spellbook's own hand-drawn ink stroke (ui/grimoireArt.js rule), its dotted ends kept at the pack's pixels and its
- *  stroke run along between them. */
-// UI-CALM (2026-10-14, a player: "dotted line everywhere"): the stroke's dotted ends went with every dotted rule - a
-// heading is ruled by one plain line of the page's brown ink, and every rule that was dotted is drawn whole
 const RULE_UNDER = 'border-bottom: 2px solid rgba(92,56,24,0.5) !important; border-image: none !important;';
-/** One of the pack's own pixels (a third of the game's), for a picture laid at the pack's own size. */
 const pk = (n) => `calc(${n} * var(--gp, 3px) / 3)`;
-/** The spellbook window, when the card says GrimoireUI's own. */
-const SB = `${G}[data-grim-spellbook="pack"] .sb-shell`;
-/** A PLANK: the desk's grain in a black outline, lit along its top and shaded along its foot by a pixel each. */
+const PAINTED_SPELLBOOK = '.sb-shell:where(:not(:has(> .px-win > .px-body > .sb-catalogue)))';
+const SB = `${G}[data-grim-spellbook="pack"] ${PAINTED_SPELLBOOK}`;
 const PLANK = `linear-gradient(180deg, #0e0703 0 ${px(1)}, rgba(255,214,150,0.26) ${px(1)} ${px(2)}, rgba(0,0,0,0) ${px(2)} calc(100% - ${px(2)}),
     rgba(0,0,0,0.5) calc(100% - ${px(2)}) calc(100% - ${px(1)}), #0e0703 calc(100% - ${px(1)})),
   linear-gradient(90deg, #0e0703 0 ${px(1)}, rgba(255,214,150,0.14) ${px(1)} ${px(2)}, rgba(0,0,0,0) ${px(2)} calc(100% - ${px(2)}), rgba(0,0,0,0.4) calc(100% - ${px(2)}) calc(100% - ${px(1)}), #0e0703 calc(100% - ${px(1)})),
   linear-gradient(rgba(0,0,0,0.2), rgba(0,0,0,0.2)), ${tile('wood', T.wood)}`;
-/** A meter (the sheet's Health, Fatigue and Magicka, the Ascend's three) as its vial at its own pixels; a skill's or a
- *  level's thin bar as gold leaf in a groove. */
 const meterCss = (scopes) => {
   const q = (x) => scopes.map((sc) => `${G} ${sc} ${x}`).join(', ');
   return `${q('.px-meter')} { height: ${VIAL_H} !important; border: 0 !important; border-radius: 0 !important; overflow: hidden;
@@ -770,16 +581,11 @@ ${q('.px-mrow[data-grim-meter="attr"] .px-mtop')} { margin-bottom: 3px; }
 ${q('.px-mrow[data-grim-meter="attr"] .px-meter')} { height: ${px(3, 'gq')} !important; background: rgba(40,22,8,0.55) !important; box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline} !important; }
 ${q('.px-mrow[data-grim-meter="attr"] .px-fill')} { background: linear-gradient(180deg, #fff0a0 0 ${px(1, 'gq')}, ${T.goldLeaf} ${px(1, 'gq')} ${px(2, 'gq')}, #9a7420 ${px(2, 'gq')}) !important; }`;
 };
-/** The pack's Exit press - a red slab with a darker red rectangle set in it. */
 const EXIT = 'linear-gradient(180deg, #c0201a 0%, #a8160f 45%, #8a0e08 100%)';
 const EXIT_HI = 'linear-gradient(180deg, #d83024 0%, #bc1f15 45%, #9a140c 100%)';
 const EXIT_LINE = `inset 0 0 0 2px #a8160f, inset 0 0 0 3px ${T.redDeep}, inset 0 0 0 4px #d0402e`;
 const WORD_ON_WOOD = `1px 1px 0 ${T.outline}, 2px 2px 0 rgba(0,0,0,0.45)`;
 const pressable = [...R.button, ...R.primary];
-/** GRIM3: A TAB is the pack's own tab plate (its inventory's "WEAPONS & ARMOR"), at the pack's own pixels (--gk): its
- *  black outline, lit lip and capped ends, its lettering lifted off it (ui/grimoireArt.js liftLetters) so ours is cut
- *  in dark in its place, as the pack cuts its own; the open tab is the same plate lit toward the page it opens, its
- *  name in red. */
 const { top: PT, side: PS, bottom: PB } = PLATE_SLICE;
 const PLATE_W = `${px(PT, 'gk')} ${px(PS, 'gk')} ${px(PB, 'gk')} ${px(PS, 'gk')}`;
 const TAB_EDGE = `border-style: solid !important; border-width: ${PLATE_W} !important; border-radius: 0 !important;
@@ -791,11 +597,7 @@ const TAB_ON_CSS = `background: #c8a874 !important; ${TAB_EDGE}
   border-image: ${v('plateOn')} ${PT} ${PS} ${PB} ${PS} fill / ${PLATE_W} stretch !important;
   color: ${T.red} !important; text-shadow: 0 1px 0 rgba(255,244,210,0.45) !important;
   text-decoration: underline solid ${T.red} !important; text-decoration-thickness: ${px(1, 'gk')} !important; text-underline-offset: 0.22em !important;`;
-/** A closed tab under the pointer lifts a shade - its name stays ink: red is the open tab's alone. */
 const TAB_HOVER = `color: #120a04 !important; filter: brightness(1.14);`;
-/** GRIM3: THE SCROLLBAR - quiet (Dudey: "the scrollbar looks out of place and needs to be less appearing"): three of the
- *  game's pixels wide, no track to speak of but a faint ruled line down the page, the thumb a half-clear stroke of the
- *  page's own ink that firms up under the pointer and goes red as it is dragged; on wood a pale stroke instead. */
 const SB_INK = 'rgba(74,44,18,0.38)', SB_INK_HI = 'rgba(74,44,18,0.68)', SB_RED = 'rgba(142,26,16,0.78)';
 const SB_PALE = 'rgba(232,207,152,0.3)', SB_PALE_HI = 'rgba(232,207,152,0.6)';
 const SB_WOOD = `:is([data-grim="wood"], [data-grim="wood"] *, [data-grim-desk] *, .shell .list, .shell .pane, .shell .panes)`;
@@ -833,10 +635,9 @@ ${G} :is(.opt-tools, .poolbar, .reviewhead, .ctl-head) { background: ${WOOD(0.34
 ${G} :is([data-grim="ink"], .px-journal) :is(.opt-tools, .poolbar, .reviewhead, .ctl-head) {
   background: linear-gradient(180deg, #ddc28e, #d6b982) !important; border-bottom: ${px(1)} solid rgba(74,44,18,0.45) !important;
   box-shadow: 0 ${px(1)} 0 rgba(74,44,18,0.12) !important; }`;
-/** The windows too small or too thin for the board's frame. */
 export const SMALL_WINDOWS = Object.freeze(['.px-about', '.px-profile', '.px-support', '.travelpanel-bar', '.tview-bar', '.tview-side',
   '.tview-confirm', '#wp-menu', '#travel-pace-box', '.helmpanel-bar', '.saddlepanel-bar', '.hmroot .hmtools', 'body .dfdecor-bar',
-  'body .dfcards', 'body .dfiliac', 'body .dfgambit']);   // AUDIT CARDS-PLUS B4: the card tables' panels - the torn page's frame ran off the screen's edges; KG3: the third's
+  'body .dfcards', 'body .dfiliac', 'body .dfgambit']);
 
 export function kitCss() {
   const fb = FRAME_ART.band;
@@ -1709,17 +1510,8 @@ ${G} .lv-skrole, ${G} .lv-skrole .g { color: ${T.inkSoft} !important; text-shado
 `;
 }
 
-// ── THE ROSTERS: where things stand, as the pack stands them ─────────────────────────────────────────────────────────
-/** The desk picture's geometry (BIOG00I0, 960 x 600): the open book's two pages, as fractions of the picture. The front
- *  door lays the picture over the screen at `--gbw` wide (never narrower than the screen, never shorter than it) with its
- *  foot on the screen's foot - which keeps the picture's own "Biography" off the top on a 16:9 screen and under the
- *  wordmark on a 16:10 one - and writes its doors on those pages. */
 export const DESK_BOOK = Object.freeze({ x: 75 / 960, y: 208 / 600, w: 755 / 960, h: 372 / 600, spine: 13 / 755 });
-/** AUDIT UICALM-FIRM1 L3 M1: and tall enough for the two questions' leaves - under PX8's short line the book's fixed type ran
- *  "Thine Own Tale" into "Offline", its rule through the word and the lines off the page (932x430, 1280x480); there the
- *  one page held up stands instead, as on a phone */
 const BOOK_MQ = '(min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 561px)';
-/** The painted book's spine stands at 388 of its 786 pixels: each half drawn across its own column. */
 export const BOOK_SPINE = 388 / 786;
 export function rosterCss() {
   const B = DESK_BOOK;
@@ -1984,13 +1776,13 @@ ${G} .px-journal .px-qrow { color: ${T.ink}; min-width: 0; }
 ${G} .px-journal .px-qrail .px-qrow { overflow-wrap: anywhere; } ${G} .px-journal .px-qrail .sb-cost { flex: 0 0 auto; padding-left: ${px(2)}; }
 ${G} .px-journal .px-qrow.on { color: ${T.red}; background: rgba(142,26,16,0.1); }
 /* the tabs: the pack's plates in a row across the top of the board */
-${G} .px-win:has(> .px-body > .px-journal) > .px-tabs { background: none !important; border: 0 !important; box-shadow: none !important;
+${G} ${BOOK_TABS} { background: none !important; border: 0 !important; box-shadow: none !important;
   padding: ${px(3)} ${px(4)} 0 !important; gap: ${px(1)} !important; justify-content: center; align-items: flex-end; flex-wrap: nowrap;
   position: relative; z-index: 2; margin-bottom: calc(-1 * ${px(2)}); }
-${G} .px-win:has(> .px-body > .px-journal) > .px-tabs button { min-height: 0; margin: 0; padding: ${px(1, 'gk')} ${px(10, 'gk')} 0 !important; flex: 0 1 ${px(46)};
+${G} ${BOOK_TABS} button { min-height: 0; margin: 0; padding: ${px(1, 'gk')} ${px(10, 'gk')} 0 !important; flex: 0 1 ${px(46)};
   font-size: 16px; line-height: 20px; letter-spacing: 0; text-indent: 0; text-transform: none; justify-content: center; ${TAB_CSS} transition: none; }
-${G} .px-win:has(> .px-body > .px-journal) > .px-tabs button:hover:not(.on), ${G} .px-win:has(> .px-body > .px-journal) > .px-tabs button:focus-visible:not(.on) { ${TAB_HOVER} }
-${G} .px-win:has(> .px-body > .px-journal) > .px-tabs button.on { ${TAB_ON_CSS} }
+${G} ${BOOK_TABS} button:hover:not(.on), ${G} ${BOOK_TABS} button:focus-visible:not(.on) { ${TAB_HOVER} }
+${G} ${BOOK_TABS} button.on { ${TAB_ON_CSS} }
 @media (max-width: 480px) {
   ${G} .px-journal > .px-qrail { flex: 0 0 auto; max-height: 32%; }
 }
@@ -2005,6 +1797,42 @@ ${G} .dlg-win .dlg-btn[data-grim-cancel] { color: ${T.red} !important; text-shad
 /* a line of a list on a page is written in ink; the chosen one in the pack's red, never Plus's gold */
 ${G} [data-grim="ink"] .port-row:not(.on) .port-rowname, ${G} [data-grim="ink"] .port-row:not(.on) .port-rowvalue { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} [data-grim="ink"] .port-row.on, ${G} [data-grim="ink"] .port-row.on *, ${G} [data-grim="ink"] .pick-row.on, ${G} [data-grim="ink"] .pick-row.on * { color: ${T.red} !important; text-shadow: none !important; }
+
+/* Illustrated service menus and item stat rows use solid ink on textured paper. */
+${G} .sb-art-layout :is(.sb-catalogue,.sb-catalogue-list,.sb-spell-side) {
+  background: #1a1714 !important; color: #f5e7cf !important;
+}
+${G} .sb-art-layout :is(.sb-catalogue-row,.sb-inline-effects,.sb-inline-parameters) {
+  background: #29231c !important; color: #f5e7cf !important;
+}
+${G} .sb-art-layout .sb-catalogue-row.on { background: #493729 !important; }
+${G} .sb-art-layout :is(.sb-catalogue-row,.sb-spell-side) :is(.sb-row-name,.sb-cost,.sb-group,.sb-sub,.sb-num,.sb-inline-heading,.px-qtimer) {
+  color: #f5e7cf !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important;
+}
+${G} .sb-art-layout .sb-spell-side .act {
+  background: #483425 !important; color: #fff1d2 !important; -webkit-text-fill-color: currentColor !important;
+  border: 1px solid #9e7948 !important; text-shadow: none !important;
+}
+${G} .sb-art-layout .sb-spell-side .act:is(:hover,:focus-visible) { background: #665038 !important; }
+${G} .port-win:has(.port-picture:is(.port-bank-ledger, .port-clerk-portrait, .port-property-art))
+  :is(.port-stat dt, .port-stat dd, .port-rowname, .port-rowvalue),
+${G} .card.card-illustrated dl.stats > .pair > :is(dt, dd) {
+  color: #281608 !important; -webkit-text-fill-color: currentColor !important;
+  font-weight: 700; text-shadow: none !important;
+}
+${G} .port-win:has(.port-picture:is(.port-bank-ledger, .port-clerk-portrait, .port-property-art))
+  .port-head :is(.port-title, .port-sub) {
+  color: #ffebc7 !important; -webkit-text-fill-color: currentColor !important;
+  font-weight: 700; text-shadow: 0 2px 3px #110a05 !important;
+}
+${G} .port-win:has(.port-property-art) .port-row.on {
+  background: #f6dea89e !important;
+  box-shadow: inset 3px 0 #754125;
+}
+${G} .port-win:has(.port-property-art) .port-foot .port-btn.primary:not(:disabled) {
+  color: #fff3d1 !important; -webkit-text-fill-color: currentColor !important;
+  background: #5c2d17 !important; text-shadow: none !important; font-weight: 700;
+}
 
 /* THE ITEM SCROLLS - what an item is and what you can do with it (the hover card, the right-click menu, the Info box,
    the bindings card) is a little scroll of the list picker's, its rods drawn smaller, held over the shelves */
@@ -2057,7 +1885,8 @@ ${G} [data-grim-unroll="open"] > :not(.grim-rod) { animation: grim-ink-show 560m
 ${G} [data-grim-unroll="closing"] > :not(.grim-rod) { animation: grim-ink-show 380ms linear reverse both; }
 @keyframes grim-ink-show { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes grim-unroll { from { clip-path: inset(calc(-1 * ${px(8)}) calc(50% - ${px(15)})); } to { clip-path: inset(calc(-1 * ${px(8)}) calc(-1 * ${px(13)})); } }
-${G}:not([data-grim-spellbook="pack"]) .grim-sbarrow { display: none; }
+${G} .grim-sbarrow { display: none; }
+${SB} .grim-sbarrow { display: block; }
 ${G} .grim-rod { position: absolute; z-index: 20; pointer-events: none; display: block; top: calc(-1 * ${px(5)}); bottom: calc(-1 * ${px(5)}); width: ${px(15)};
   border: 0 solid transparent; border-width: ${px(15)} 0; box-sizing: border-box; background: none;
   animation: grim-rod-l 560ms cubic-bezier(0.25, 0.8, 0.3, 1) both; }
@@ -2182,7 +2011,7 @@ ${SB} .grim-sbarrow { position: absolute; z-index: 5; left: ${pk(358)}; width: $
   background: none; color: transparent; font-size: 0; }
 ${SB} .grim-sbarrow.up { top: ${pk(36)}; } ${SB} .grim-sbarrow.down { top: ${pk(398)}; }
 ${SB} .grim-sbarrow:hover, ${SB} .grim-sbarrow:focus-visible { background: radial-gradient(closest-side, rgba(255,240,180,0.45), rgba(255,240,180,0)); outline: none; }
-${SB}:not([data-grim-art]) > .px-win, ${G}:not([data-grim-art="ready"])[data-grim-spellbook="pack"] .sb-shell > .px-win { background-color: #d9bc86 !important; }
+${SB}:not([data-grim-art]) > .px-win, ${G}:not([data-grim-art="ready"])[data-grim-spellbook="pack"] ${PAINTED_SPELLBOOK} > .px-win { background-color: #d9bc86 !important; }
 
 /* THE VITALS, UPRIGHT - Daggerfall's own three bars in the corner (health, fatigue, magicka, left to right), each the
    pack's vial standing on its foot with the cork on top, the liquid rising from the foot. The bars keep their own
@@ -2372,13 +2201,6 @@ ${sel('.hud-fill')} { background: ${longUp(k)}, var(--v-body); }`; }).join('\n')
 `;
 }
 
-/** BUNNYFALL READABLE-SHAPE (Killbunny: "its not only font, buttons are different, messy, causes the ui that looks good to
- *  get distorted"): the kit sizes its presses, chips and words for the pack's pixel lettering (16 pixels, a plate's
- *  padding to match). Worn with Enhanced Plus's lettering those sizes crowd and clip it. So the SHAPE a kit rule gives
- *  (a word's size, a press's padding, height and gap) is said again under the lettering scope (GF) and left off
- *  otherwise: Readable text lays a window out as Enhanced Plus does, in the Grimoire's paint; the pack's lettering
- *  keeps its grid. Art cut to a size (the HUD, the level-up pages, the doors, the pack's spellbook, the doll's slots)
- *  and the dress's own Alagard heads keep their sizes either way. */
 const SHAPE_ART = /\.hud|hud-|\.hb\b|\.lv-|\.px-home|px-dial|pace-step|wornrow|wornslot|shelflabel|rvncard|data-grim-spellbook|grim-sbarrow|\.sb-|px-qrail|px-qdetail|px-skillmeter|\.notice|px-title|\.px-menu|doorbtn|bigbtn|bigchoice|px-mhead|::-webkit|data-grim-cancel|data-grim-icon|packtab|\.px-tabs|\.px-win\b.*>\s*\.px-(body|tabs)|\.px-journal\s*(>|\{|$)|remotehead|rest-win\s+h2|packtip.*h3|inv-tip.*h3/;
 const SHAPE_PRESS = /subbtn|subrail|opt-search|opt-tools|opt-filters|\.chip\b|sec-jump|\.act\b|statflip-btn|dlg-btn|inv-menu|goldacts|actionbar|\.acts\b/;
 const SHAPE_ALWAYS = /^(font-size|line-height|letter-spacing)$/;
@@ -2400,7 +2222,6 @@ export function readableShape(css) {
     const art = sels.some((s) => SHAPE_ART.test(s)) || !sels.every((s) => s.startsWith(G) && !s.startsWith(GF) && !s.startsWith(GC));
     const press = sels.some((s) => SHAPE_PRESS.test(s));
     const all = decls(inner);
-    // a rule that writes the pack's lettering itself (the dress's Alagard heads) keeps its sizes
     const lettered = all.some((d) => d.prop === 'font-family' && d.value.includes(GRIMOIRE_FAMILY));
     if (art || lettered) { out += `${prelude} {${inner}}\n`; continue; }
     const shape = [], keep = [];
@@ -2416,30 +2237,20 @@ export function readableShape(css) {
   }
   return out;
 }
-/** The dress's whole static sheet: the face, the kit and the rosters. */
 export const grimoireKitCss = () => snapCss(readableShape(`${faceCss()}\n${kitCss()}\n${rosterCss()}`));
-/** Every whole-pixel font size in a sheet moved to the face's grid (the kit's own, so it obeys its own law). */
 export const snapCss = (css) => css.replace(/font-size:\s*([\d.]+)px/g, (m, n) => `font-size: ${snapSize(+n)}px`);
-/** HUD-CLASS: the sheet evaluated once, as the dress lays it - the text the audit of the game's sheets reads
- *  (test/ui/naval/hudclass_sheets.test.js: a sheet whose selectors are built where it is laid is read only as an export). Pure:
- *  the card's choices are the root's attributes, never a rebuild. */
 export const GRIMOIRE_KIT_CSS = grimoireKitCss();
 
-// ── WEARING IT ───────────────────────────────────────────────────────────────────────────────────────────────────────
 export const GRIM_KIT_ID = 'dfo-grimoire-kit';
 export const GRIM_INK_ID = 'dfo-grimoire-ink';
-/** A sheet's text as the ink should read it: the kit's own rules (enhancedFrame.js FRAME_CSS) are the dress's to
- *  repaint outright, so they are left out - the ink re-says only what each screen wrote for itself. */
 const readable = (style) => {
   let t = style.textContent ?? '';
   if (t.includes(FRAME_CSS)) t = t.replace(FRAME_CSS, '');
   return t;
 };
-const _said = new WeakMap();   // a <style> -> { len, ink }
+const _said = new WeakMap();
 let _observer = null, _poll = null;
 
-/** Lay the dress's sheets on a page (idempotent): the face and kit, the ink of every enhanced sheet on it, and a watch
- *  that inks each sheet injected after (and keeps the dress's two sheets last). */
 export function mountGrimoireDress(doc = globalThis.document) {
   if (!doc?.head) return false;
   const root = doc.documentElement;
@@ -2448,16 +2259,16 @@ export function mountGrimoireDress(doc = globalThis.document) {
   root.dataset.grimBackdrop = grimoireBackdrop();
   root.dataset.grimVitals = grimoireVitals();
   root.dataset.grimSpellbook = grimoireSpellbook();
-  root.dataset.grimDial = grimoireDial();   // DIAL-PACK
-  root.dataset.grimText = grimoireText();   // READABLE-TEXT
-  root.dataset.grimCompass = grimoireCompass();   // BUNNYFALL: the compass
+  root.dataset.grimDial = grimoireDial();
+  root.dataset.grimText = grimoireText();
+  root.dataset.grimCompass = grimoireCompass();
   let kit = doc.getElementById(GRIM_KIT_ID);
   if (!kit) { kit = doc.createElement('style'); kit.id = GRIM_KIT_ID; kit.textContent = GRIMOIRE_KIT_CSS; }
   let ink = doc.getElementById(GRIM_INK_ID);
   if (!ink) { ink = doc.createElement('style'); ink.id = GRIM_INK_ID; }
   const reink = () => {
     let changed = false;
-    // INK-VARS: every sheet's own colours learned first, so a var one sheet defines and another names is read
+    // Changed sheets' vars are learned before any sheet is inked, so cross-sheet vars resolve.
     for (const s of doc.querySelectorAll('style')) if (s !== kit && s !== ink && _said.get(s)?.len !== (s.textContent ?? '').length) learnSheetVars(readable(s));
     for (const s of doc.querySelectorAll('style')) {
       if (s === kit || s === ink) continue;
@@ -2468,19 +2279,18 @@ export function mountGrimoireDress(doc = globalThis.document) {
       changed = true;
     }
     if (changed || !ink.textContent) ink.textContent = [...doc.querySelectorAll('style')].map((s) => _said.get(s)?.ink ?? '').join('\n');
-    // the dress's two sheets stand last, so at equal weight they win
+    // The kit and ink sheets stay last in the head, so at equal weight they win.
     if (doc.head.lastElementChild !== ink || ink.previousElementSibling !== kit) doc.head.append(kit, ink);
   };
   reink();
   if (doc.body) markGrimoireSurfaces(doc.body);
   const MO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
   if (!_observer && typeof MO === 'function') {
-    // THE MARKS ARE STAMPED AS A SURFACE LANDS, before it paints (an observer runs before the frame does): every overlay
-    // the page adds is watched whole - its own re-renders included - and the HUD alone is not, whose words change
-    // every frame and which holds no page.
     const watched = new WeakSet();
+    // The observer runs before the next paint, so a surface is stamped before it is drawn.
     const land = (n) => { markGrimoireSurfaces(n); markGrimoireUnroll(n); markGrimoireSpellbook(n); markGrimoireBook(n); };
     const watch = (n) => {
+      // The HUD is not watched: its words change every frame and it holds no page.
       if (n.nodeType !== 1 || watched.has(n) || n.classList?.contains('hud')) return;
       watched.add(n);
       land(n);
@@ -2488,13 +2298,10 @@ export function mountGrimoireDress(doc = globalThis.document) {
     };
     _observer = new MO((recs) => {
       let sheets = false;
-      // what was taken away first (a scroll or a book re-drawn is taken away and drawn again in one beat: GRIM3)
       const gone = [];
-      // window motion's close afterimages (ui/windowMotion.js, .wm-ghost) are copies, not windows: their removal is not a
-      // scroll closing (it rolled the scroll up a second time) and their arrival is not a scroll drawn
+      // Window motion ghosts are copies: their removal is not a scroll closing.
       const copy = (n) => n.dataset?.grimGhost != null || n.classList?.contains('wm-ghost');
       for (const r of recs) for (const n of r.removedNodes ?? []) if (n.nodeType === 1 && !n.classList?.contains('grim-rod') && !copy(n)) { noteGrimoireRemoved(n); gone.push([n, r.target]); }
-      // a scroll taken away with none drawn in this same batch was CLOSED: it rolls up
       const drawn = recs.some((r) => [...(r.addedNodes ?? [])].some((n) => n.nodeType === 1 && !copy(n) && (n.matches?.(UNROLL_SEL) || n.querySelector?.(UNROLL_SEL))));
       if (!drawn) for (const [n, from] of gone) rollUpGrimoireScroll(n, doc, from);
       if (gone.length) bookClosedCheck();
@@ -2510,13 +2317,11 @@ export function mountGrimoireDress(doc = globalThis.document) {
     });
     _observer.observe(doc.head, { childList: true });
     if (doc.body) { _observer.observe(doc.body, { childList: true }); for (const n of doc.body.children) watch(n); }
-    // a sheet whose text is rewritten in place (a few windows re-say theirs as they open) is caught on the next beat
     _poll = setInterval(reink, 2000);
   }
   buildGrimoireArt(doc);
   return true;
 }
-/** Take the dress off a page (the Plus colours show again at once). */
 export function unmountGrimoireDress(doc = globalThis.document) {
   const root = doc?.documentElement;
   if (root?.dataset) { delete root.dataset.plusDress; delete root.dataset.grimPages; delete root.dataset.grimBackdrop; delete root.dataset.grimVitals; delete root.dataset.grimSpellbook; }
@@ -2524,14 +2329,12 @@ export function unmountGrimoireDress(doc = globalThis.document) {
   if (_poll) clearInterval(_poll); _poll = null;
   doc?.getElementById?.(GRIM_KIT_ID)?.remove(); doc?.getElementById?.(GRIM_INK_ID)?.remove();
 }
-/** Choose the dress ('grimoire' or 'none'): stored, and worn or taken off at once. */
 export function setPlusDress(id, doc = globalThis.document) {
   const want = id === GRIMOIRE_DRESS ? GRIMOIRE_DRESS : 'none';
   setPref('plusDress', want);
   if (doc?.documentElement) { if (want === GRIMOIRE_DRESS) mountGrimoireDress(doc); else unmountGrimoireDress(doc); }
   return want;
 }
-/** The card's two choices, worn at once. */
 export function setGrimoirePages(id, doc = globalThis.document) {
   if (!Object.hasOwn(GRIMOIRE_PAGES, id)) return false;
   setPref('grimoirePages', id);

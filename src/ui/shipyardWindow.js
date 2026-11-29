@@ -1,36 +1,17 @@
 // @ts-check
-// SHIPYARDS (2026-10-11, Mac: "A new highly detailed shipmaster vendor and crew recruitment station within it. All
-// detailed functions including ship upgrading should be present here, along with ship buying, etc."): THE SHIPMASTER'S
-// WINDOW - every ship a port does business in, one window, in the sea fight's stone-and-brass kit (ui/naval/navalYardWindow.js's
-// sheet and door, ui/naval/navalPlunderDoor.js). Five pages, a tab each:
-//   SHIPS FOR SALE - a card a hull: her figures, what she is, what the shipmaster asks of you, and Buy;
-//   YOUR FLEET     - every ship you hold: where she lies, her worth and the shipmaster's offer, Sell (pressed twice - a
-//                    sale is for good), Bring her here, Lay her up, and her name;
-//   SHIPWRIGHT     - for a ship at hand: her hull, canvas, hands and powder made whole, her stores and grog (the yard's own
-//                    rows and words - navalYardWindow.js yardText, yardNote);
-//   REFITS         - her hold, rigging, hull and guns, a tier at a time, for gold, timber, iron and pitch;
-//   CREW HALL      - the ship you sign hands on to, her named hands and their posts (paid off, pressed twice), and the
-//                    day's sailors at the crewmaster's table - each his grade, his trade, his record and his fee.
-// The model and the acts are the host's (scenes/shipyardHost.js), handed in: `model(view)` for the page and the ship the
-// window has chosen, `act(verb, a, b)` for a press. The last press's word stands under the title.
-//
-// deps = { model(view) -> shipyardHost.js model's, act(verb, a, b) -> { ok, text, door? }, page - the tab to open on,
-// onDoor(door) - a summons' placing to run once the window is down, onExit(reason) - 'close', or 'door' after onDoor }.
-//
-// Not a DFU member. Ledger A (SHIPYARDS).
-import { closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { t } from './textManager.js';
+import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
-import { injectNavalKit } from './naval/navalHud.js';
-import { injectNavalWindowStyle } from './naval/navalPlunderWindow.js';
-import { yardText, yardNote } from './naval/navalYardWindow.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { injectNavalKit } from './navalHud.js';
+import { injectNavalWindowStyle } from './navalPlunderWindow.js';
+import { yardText, yardNote } from './navalYardWindow.js';
 import { whereWords, refitLine, refitRowWords } from './fleetPage.js';
-import { SHIP_NAME_MAX, REFIT_NUMERALS } from '../systems/fleet.js';
+import { SHIP_NAME_MAX, REFIT_NUMERALS } from '../systems/naval/fleet.js';
 import { CREW_ROLES } from '../systems/naval/shipCrew.js';
-import { CREW_SIGN_TEXT } from '../systems/crewHall.js';
+import { CREW_SIGN_TEXT } from '../systems/naval/crewHall.js';
 
 export const SHIPYARD_STYLE_ID = 'dagger-shipyard-style';
-/** The tabs, in the host's page order (scenes/shipyardHost.js SHIPYARD_PAGES). */
 export const SHIPYARD_TABS = Object.freeze([
   Object.freeze({ id: 'ships', label: 'Ships for sale' }),
   Object.freeze({ id: 'fleet', label: 'Your fleet' }),
@@ -38,7 +19,6 @@ export const SHIPYARD_TABS = Object.freeze([
   Object.freeze({ id: 'refits', label: 'Refits' }),
   Object.freeze({ id: 'crew', label: 'Crew Hall' }),
 ]);
-/** MENU-ORDER (2026-10-12): each page's picture (ui/menu/menuGlyphs.js). */
 export const SHIPYARD_TAB_ICONS = Object.freeze({ ships: 'ship', fleet: 'anchor', yard: 'saw', refits: 'anvil', crew: 'people' });
 export const SHIPYARD_CSS = `
 .dfyard-pic { display: block; color: #c9bba1; } .dfyard-card .dfyard-pic::before { width: 40px; height: 40px; margin: 0 0 4px; }
@@ -70,6 +50,7 @@ export const SHIPYARD_CSS = `
 .dfyard-card .dfnaval-btn { min-width: 0; margin-top: 4px; font-size: 13px; padding: 5px 10px; }
 .dfyard-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.6fr) fit-content(40%); align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(5,6,8,0.6); white-space: normal; }
 .dfyard-row:last-child { border-bottom-color: transparent; }
+.dfyard-acts .dfnaval-btn[aria-disabled="true"] { cursor: default; color: #9c937d; opacity: 0.55; }
 .dfyard-row b { font-weight: normal; letter-spacing: 0.06em; text-transform: uppercase; color: #efe8d6; font-size: 13px; }
 .dfyard-row span { font-size: 12px; color: #b9ab93; }
 .dfyard-row .dfyard-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
@@ -97,23 +78,21 @@ export const SHIPYARD_CSS = `
 
 const gold = (n) => `${Math.round(n).toLocaleString('en-US')} gold`;
 
-/** A ship for sale's card words. Pure - the pins' reading. */
 export function shipCardText(s) {
   const figs = [`${s.length} m long, ${s.beam} m in the beam`];
   if (s.crew > 0) figs.push(`a crew of ${s.crew}, ${s.hands} named on deck`);
-  else figs.push('no crew (you sail it alone)');
+  else figs.push(t('shipyard.noCrew', 'no crew (you sail it alone)'));
   if (s.guns > 0) figs.push(`${s.guns} ${s.guns === 1 ? 'gun' : 'guns'}${s.barrels ? ' and fire barrels' : ''}`);
-  else if (s.barrels) figs.push('fire barrels');
-  if (s.ram) figs.push('a ram');   // RAM-RETURN
+  else if (s.barrels) figs.push(t('shipyard.fireBarrels', 'fire barrels'));
+  if (s.ram) figs.push(t('shipyard.ram', 'a ram'));
   figs.push(`hull ${s.hullHp}${s.sailHp > 0 ? `, canvas ${s.sailHp}` : ''}`);
   return {
     name: s.name, line: s.line, figs: figs.join(' · '),
-    note: s.docks ? null : 'Too big for the quay. It anchors off the harbor.',
+    note: s.docks ? null : t('shipyard.noDock', 'Too big for the quay. It anchors off the harbor.'),
     press: `Buy: ${gold(s.asked)}`,
     why: s.why, can: !s.why,
   };
 }
-/** A fleet row's words. Pure. */
 export function fleetRowText(r) {
   const w = whereWords(r);
   const fits = refitLine(r.upgrades);
@@ -121,15 +100,14 @@ export function fleetRowText(r) {
     name: r.label, sub: `${r.hullName} - ${w.state}`, where: w.line,
     worth: `Worth ${gold(r.worth)}. The shipmaster offers ${gold(r.offer)}.${fits ? ` Refits: ${fits}.` : ''}`,
     sell: r.sell, canSell: !r.sell, summon: r.can?.summon ?? null, away: r.can?.away ?? null,
+    note: r.where === 'away' && r.can?.summon ? r.can.summon : r.sell,
   };
 }
-/** A recruit's words. Pure. */
 export function recruitText(r) {
-  const record = r.fights || r.boardings ? `${r.fights} ${r.fights === 1 ? 'fight' : 'fights'}, ${r.boardings} ${r.boardings === 1 ? 'boarding' : 'boardings'}` : 'never been in a fight';
+  const record = r.fights || r.boardings ? `${r.fights} ${r.fights === 1 ? 'fight' : 'fights'}, ${r.boardings} ${r.boardings === 1 ? 'boarding' : 'boardings'}` : t('shipyard.noFights', 'never been in a fight');
   return {
     name: r.name, who: `${r.gradeLabel} ${r.trade} - ${r.className}, ${r.sex === 'female' ? 'she' : 'he'} has ${record}.`,
-    // AUDIT SHIPYARDS L2-2: the price this ship's hire comes to; L7-2: a full deck signs on in a hand's place
-    quote: `"${r.line}"`, press: `${r.swap ? 'Sign on in place' : 'Sign on'} - ${gold(r.price ?? r.fee)}`, why: r.why, can: !r.why,
+    quote: `"${r.line}"`, press: `${r.swap ? t('shipyard.signOnInPlace', 'Sign on in place') : t('shipyard.signOn', 'Sign on')} - ${gold(r.price ?? r.fee)}`, why: r.why, can: !r.why,
   };
 }
 
@@ -140,13 +118,13 @@ const el = (tag, cls = null, text = null) => {
   if (text != null) n.textContent = text;
   return n;
 };
-/** @param {string} text @param {string} cls @param {() => void} onPress @param {boolean} [can] @param {string|null} [why] */
-const button = (text, cls, onPress, can = true, why = null) => {
+/** @param {string} text @param {string} cls @param {() => void} onPress @param {boolean} [can] @param {string|null} [why] @param {((why: string) => void)|null} [tell] */
+const button = (text, cls, onPress, can = true, why = null, tell = null) => {
   const b = /** @type {HTMLButtonElement} */ (el('button', cls, text));
   b.setAttribute('type', 'button');
-  if (!can) b.setAttribute('disabled', '');
+  if (!can) b.setAttribute(tell ? 'aria-disabled' : 'disabled', tell ? 'true' : '');
   if (why) b.title = why;
-  b.onclick = (e) => { e.stopPropagation(); if (!b.disabled) onPress(); };
+  b.onclick = (e) => { e.stopPropagation(); if (!can && tell) tell(why ?? ''); else if (!b.disabled) onPress(); };
   return b;
 };
 function injectStyle(doc = document) {
@@ -158,10 +136,8 @@ function injectStyle(doc = document) {
 }
 
 /**
- * Mount the window in the door's host.
  * @param {HTMLElement} host
  * @param {{ model: (view: any) => any, act: (verb: string, a?: any, b?: any) => any, page?: string, onDoor?: ((door: any) => void) | null, onExit?: ((reason?: string) => void) | null, now?: () => number, picture?: ((hull: number, where: () => any) => Promise<string|null> | null) | null }} deps
- *   MENU-ORDER: `picture` a hull's own picture as the host draws her (scenes/shipPortraits.js), under the box `where` reads.
  * @returns {{ repaint: () => void, unmount: () => void }}
  */
 export function mountShipyardWindow(host, deps) {
@@ -173,17 +149,16 @@ export function mountShipyardWindow(host, deps) {
   const view = { page: SHIPYARD_TABS.some((t) => t.id === deps.page) ? deps.page : 'ships', uid: null };
   /** @type {{ text: string, warn: boolean } | null} */
   let note = null;
-  /** a press waiting for its second: `sell:<uid>` or `payoff:<uid>:<name>` */
   let confirm = null;
   let confirmAt = 0;
-  /** @type {Record<string, string>} the hand each recruit would sign on in place of, as the player picked it */
+  /** @type {Record<string, string>} */
   const swapPick = {};
-  let draft = null;   // the name field's text, while it is being typed
+  let draft = null;
   const now = () => (deps.now ? deps.now() : performance.now());
   const exit = (reason = 'close') => deps.onExit?.(reason);
   const shell = el('div', 'dfnaval-shell');
   shell.setAttribute('role', 'dialog');
-  shell.setAttribute('aria-label', 'The shipmaster');
+  shell.setAttribute('aria-label', t('shipyard.dialogLabel', 'The shipmaster'));
   const win = el('div', 'dfnaval-win');
   win.style.width = 'min(760px, 96vw)';
   shell.append(win);
@@ -203,7 +178,6 @@ export function mountShipyardWindow(host, deps) {
   win.append(head, tabs, body);
 
   let alive = true;
-  /** MENU-ORDER: her own picture on her card - asked once a hull, set on every image waiting on it, over her glyph */
   /** @type {Map<number, string|null>} */
   const shipPics = new Map();
   /** @type {Map<number, any[]>} */
@@ -214,9 +188,9 @@ export function mountShipyardWindow(host, deps) {
     pic.append(img);
     const url = shipPics.get(hull);
     if (url) { img.setAttribute('src', url); return; }
-    if (!deps.picture) return;   // AUDIT MENU-ORDER C4: no host to ask, nothing to wait on - her glyph
+    if (!deps.picture) return;
     shipWaiting.set(hull, [...(shipWaiting.get(hull) ?? []), img]);
-    if (shipPics.has(hull)) return;   // in flight
+    if (shipPics.has(hull)) return;
     shipPics.set(hull, null);
     const settle = (u) => {
       const imgs = shipWaiting.get(hull) ?? [];
@@ -228,7 +202,7 @@ export function mountShipyardWindow(host, deps) {
     Promise.resolve(deps.picture(hull, () => (alive ? win.getBoundingClientRect?.() ?? null : null))).then(settle, () => settle(null));
   };
   const said = (r) => { if (r && typeof r.text === 'string' && r.text) note = { text: r.text, warn: !r.ok }; };
-  /** CREW-SIGNED: an act the account service answers first (a hire online) - no press is taken while it is out. */
+  const tell = (why) => { confirm = null; said({ ok: false, text: why }); render(); };
   let asking = false;
   const press = (verb, a, b) => {
     if (asking) return;
@@ -244,16 +218,14 @@ export function mountShipyardWindow(host, deps) {
     answered(r);
   };
   const answered = (r) => {
-    if (r?.door) { deps.onDoor?.(r.door); exit('door'); return; }   // a summons that wants the water clicked: the window makes way for it
+    if (r?.door) { deps.onDoor?.(r.door); exit('door'); return; }
     said(r);
-    if (r?.ok && typeof r.page === 'string') { view.page = r.page; if (r.uid != null) view.uid = r.uid; }   // AUDIT SHIPYARDS L7-4: a bought ship's page
+    if (r?.ok && typeof r.page === 'string') { view.page = r.page; if (r.uid != null) view.uid = r.uid; }
     render();
   };
-  /** THE SECOND PRESS: an act that cannot be taken back (a ship bought, a ship sold, a hand paid off) asks once and is
-   *  done by the next press of the same button - never by the click that asked (AUDIT SHIPYARDS L1-5: a double click
-   *  bought two ships, and confirmed a sale in one gesture). */
   const CONFIRM_MS = 350;
   const twoPress = (key, ask, go) => {
+    // A press inside CONFIRM_MS of the asking press is ignored, so a double click never confirms a buy or sale.
     if (confirm === key) { if (now() - confirmAt >= CONFIRM_MS) go(); return; }
     confirm = key; confirmAt = now(); note = { text: ask, warn: true }; render();
   };
@@ -276,13 +248,13 @@ export function mountShipyardWindow(host, deps) {
   };
 
   function shipsPage(m) {
-    const sec = section('Ships for sale', `${m.ships.length} on the slips`);
+    const sec = section(t('shipyard.shipsForSale', 'Ships for sale'), `${m.ships.length} on the slips`);
     const cards = el('div', 'dfyard-cards');
     for (const s of m.ships) {
       const t = shipCardText(s);
       const card = el('div', 'dfyard-card');
       card.setAttribute('data-hull', String(s.hull));
-      const pic = el('span', 'dfyard-pic');   // MENU-ORDER: a ship's card leads with a ship
+      const pic = el('span', 'dfyard-pic');
       pic.setAttribute('data-dficon', 'ship');
       shipPicture(pic, s.hull);
       card.append(pic, el('b', null, t.name), el('span', 'dfyard-line', t.line), el('span', 'dfyard-figs', t.figs));
@@ -297,23 +269,23 @@ export function mountShipyardWindow(host, deps) {
     body.append(sec);
   }
   function fleetPage(m) {
-    const sec = section('Your fleet', m.fleet.length ? `${m.fleet.length} ${m.fleet.length === 1 ? 'ship' : 'ships'}` : 'none');
-    if (!m.fleet.length) sec.append(el('p', 'dfnaval-lede', 'You don\'t own a ship. The shipmaster has a few for sale.'));
+    const sec = section(t('shipyard.yourFleet', 'Your fleet'), m.fleet.length ? `${m.fleet.length} ${m.fleet.length === 1 ? 'ship' : 'ships'}` : 'none');
+    if (!m.fleet.length) sec.append(el('p', 'dfnaval-lede', t('shipyard.noShip', 'You don\'t own a ship. The shipmaster has a few for sale.')));
     for (const r of m.fleet) {
       const t = fleetRowText(r);
-      const row = el('div', 'dfyard-row dfyard-fleetrow');   // YARD-ROWS: her acts under her words
+      const row = el('div', 'dfyard-row dfyard-fleetrow');
       row.setAttribute('data-uid', String(r.uid));
       const left = el('div');
       left.append(el('b', null, t.name), el('br'), el('span', null, t.sub));
       const mid = el('div');
       mid.append(el('span', null, t.where), el('br'), el('span', null, t.worth));
-      if (t.sell) mid.append(el('br'), el('span', null, t.sell));
+      if (t.note) mid.append(el('br'), el('span', null, t.note));
       const acts = el('div', 'dfyard-acts');
       const key = `sell:${r.uid}`;
       acts.append(button(confirm === key ? `Yes, sell for ${gold(r.offer)}` : 'Sell', 'dfnaval-btn',
-        () => twoPress(key, `Sell ${t.name} for ${gold(r.offer)}? This can't be undone. Press again to confirm.`, () => press('sell', r.uid)), t.canSell, t.sell));
-      acts.append(button('Bring here', 'dfnaval-btn', () => press('summon', r.uid), !t.summon, t.summon));
-      acts.append(button('Lay up', 'dfnaval-btn', () => press('away', r.uid), !t.away, t.away));
+        () => twoPress(key, `Sell ${t.name} for ${gold(r.offer)}? This can't be undone. Press again to confirm.`, () => press('sell', r.uid)), t.canSell, t.sell, tell));
+      acts.append(button('Bring here', 'dfnaval-btn', () => press('summon', r.uid), !t.summon, t.summon, tell));
+      acts.append(button('Lay up', 'dfnaval-btn', () => press('away', r.uid), !t.away, t.away, tell));
       const named = el('div', 'dfyard-name');
       const input = /** @type {HTMLInputElement} */ (el('input'));
       input.maxLength = SHIP_NAME_MAX;
@@ -356,17 +328,17 @@ export function mountShipyardWindow(host, deps) {
     const ch = chooser(m);
     if (ch) sec.append(ch);
     const o = m.refit;
-    if (!o) { sec.append(el('p', 'dfnaval-lede', m.why ?? 'No ship to refit.')); body.append(sec); return; }
+    if (!o) { sec.append(el('p', 'dfnaval-lede', m.why ?? t('shipyard.noShipToRefit', 'No ship to refit.'))); body.append(sec); return; }
     if (o.why) sec.append(el('p', 'dfnaval-lede', o.why));
     for (const r of o.rows) {
       const row = el('div', 'dfyard-row');
       row.setAttribute('data-line', r.id);
-      const w = refitRowWords(r);   // REFIT-ORES: the Fleet page's words - a metal's melt and its captain's level said
+      const w = refitRowWords(r);
       const left = el('div');
       left.append(el('b', null, w.name), el('br'), el('span', null, w.gain));
-      const mid = el('span', null, r.next ? [w.asks, w.melt, w.lock].filter(Boolean).join(' ') : 'This upgrade line is complete.');
+      const mid = el('span', null, r.next ? [w.asks, w.melt, w.lock].filter(Boolean).join(' ') : t('shipyard.upgradeDone', 'This upgrade line is complete.'));
       const acts = el('div', 'dfyard-acts');
-      acts.append(button(r.next ? `Refit: ${REFIT_NUMERALS[r.tier + 1]}` : 'Done', 'dfnaval-btn', () => press('refit', m.uid, r.id), !!r.next && r.afford && !o.why, o.why ?? w.lock));
+      acts.append(button(r.next ? `Refit: ${REFIT_NUMERALS[r.tier + 1]}` : t('shipyard.refitDone', 'Done'), 'dfnaval-btn', () => press('refit', m.uid, r.id), !!r.next && r.afford && !o.why, o.why ?? w.lock));
       row.append(left, mid, acts);
       sec.append(row);
     }
@@ -377,16 +349,14 @@ export function mountShipyardWindow(host, deps) {
     const ch = chooser(m);
     if (ch) sec.append(ch);
     if (m.why) sec.append(el('p', 'dfnaval-lede', m.why));
-    body.append(sec);   // AUDIT SHIPYARDS L2-7: the hall's header and the ship chooser first, her hands under them
+    body.append(sec);
     if (m.ship) {
-      const crew = section(`${m.ship.label}'s hands`, m.room?.ok ? 'a place for another' : m.room?.full ? 'the deck is full' : 'no place');
+      const crew = section(`${m.ship.label}'s hands`, m.room?.ok ? t('shipyard.roomFor', 'a place for another') : m.room?.full ? t('shipyard.deckFull', 'the deck is full') : t('shipyard.noPlace', 'no place'));
       for (const h of m.hands) {
         const row = el('div', 'dfyard-row');
         const left = el('div');
         left.append(el('b', null, h.name), el('br'), el('span', null, `${h.fights} ${h.fights === 1 ? 'fight' : 'fights'}, ${h.boardings} ${h.boardings === 1 ? 'boarding' : 'boardings'}${h.ashore ? ' · ashore with you' : ''}`));
         const post = /** @type {HTMLSelectElement} */ (el('select', 'dfyard-post'));
-        // AUDIT SHIPYARDS L2-7: the Fleet page's posts (AUDIT HOLDINGS C3) - a Bard by his class keeps his calling to
-        // offer and stands no lookout
         for (const role of [...CREW_ROLES.filter((r) => !(h.bard && r === 'Lookout')), ...(h.bard ? ['Bard'] : [])]) {
           const o = /** @type {HTMLOptionElement} */ (el('option', null, role));
           o.value = role;
@@ -396,17 +366,17 @@ export function mountShipyardWindow(host, deps) {
         post.onchange = () => press('role', m.uid, { name: h.name, role: post.value });
         const acts = el('div', 'dfyard-acts');
         const key = `payoff:${m.uid}:${h.name}`;
-        const she = h.gender === 'female';   // AUDIT SHIPYARDS L7-9: a woman is paid off as one
-        acts.append(button(confirm === key ? `Yes - pay ${she ? 'her' : 'him'} off` : 'Pay off', 'dfnaval-btn',
-          () => twoPress(key, `Pay off ${h.name}? ${she ? 'She' : 'He'} leaves ${m.ship.label} for good. Press again.`, () => press('payoff', m.uid, h.name)),
-          !h.ashore, h.ashore ? 'Ashore with you' : null));
+        const she = h.gender === 'female';
+        acts.append(button(confirm === key ? `Yes - pay ${she ? 'her' : 'him'} off` : t('shipyard.payOff', 'Pay off'), 'dfnaval-btn',
+          () => twoPress(key, `Pay off ${h.name}? ${she ? t('shipyard.she', 'She') : t('shipyard.he', 'He')} leaves ${m.ship.label} for good. Press again.`, () => press('payoff', m.uid, h.name)),
+          !h.ashore, h.ashore ? t('shipyard.ashoreWithYou', 'Ashore with you') : null));
         row.append(left, post, acts);
         crew.append(row);
       }
       body.append(crew);
     }
-    const hall = section('Looking for a berth', m.recruits.length ? `${m.recruits.length} at the table` : 'none');
-    hall.append(el('p', 'dfnaval-lede', m.recruits.length ? 'Sailors at the crewmaster\'s table, looking for a berth today:' : 'No one is looking for a berth today. Come back tomorrow.'));
+    const hall = section(t('shipyard.lookingForBerth', 'Looking for a berth'), m.recruits.length ? `${m.recruits.length} at the table` : 'none');
+    hall.append(el('p', 'dfnaval-lede', m.recruits.length ? t('shipyard.berthSome', 'Sailors at the crewmaster\'s table, looking for a berth today:') : t('shipyard.berthNone', 'No one is looking for a berth today. Come back tomorrow.')));
     const free = m.hands.filter((h) => !h.ashore);
     for (const r of m.recruits) {
       const t = recruitText(r);
@@ -417,7 +387,6 @@ export function mountShipyardWindow(host, deps) {
       const mid = el('span', 'dfyard-quote', t.quote);
       const acts = el('div', 'dfyard-acts');
       if (r.swap && free.length) {
-        // AUDIT SHIPYARDS L7-2: her deck full, he signs on in the place of the hand picked here (her newest by default)
         const pick = /** @type {HTMLSelectElement} */ (el('select', 'dfyard-post'));
         pick.setAttribute('aria-label', 'In place of');
         const chosen = free.some((h) => h.name === swapPick[r.id]) ? swapPick[r.id] : free[free.length - 1].name;
@@ -442,12 +411,11 @@ export function mountShipyardWindow(host, deps) {
   function render() {
     if (!alive) return;
     const m = deps.model({ ...view });
-    // CREW-SIGNED: the hall's read in flight - painted again once it lands
     if (m.wait && m.wait !== waited) { waited = m.wait; Promise.resolve(m.wait).then(() => render(), () => render()); }
     view.page = m.page;
     if (m.uid != null) view.uid = m.uid;
     h2.textContent = m.title;
-    sub.textContent = `${m.keeper ? `${m.keeper}, the shipmaster` : 'The shipmaster'} · your purse: ${gold(m.gold)}`;
+    sub.textContent = `${m.keeper ? `${m.keeper}, the shipmaster` : t('shipyard.theShipmaster', 'The shipmaster')} · your purse: ${gold(m.gold)}`;
     noteLine.textContent = note ? note.text : '';
     noteLine.className = `dfnaval-note${note?.warn ? ' warn' : ''}`;
     if (note) noteLine.removeAttribute('hidden'); else noteLine.setAttribute('hidden', '');
@@ -457,7 +425,7 @@ export function mountShipyardWindow(host, deps) {
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(t.id === m.page));
       b.setAttribute('data-tab', t.id);
-      b.setAttribute('data-dficon', SHIPYARD_TAB_ICONS[t.id] ?? 'ship');   // MENU-ORDER: each page its picture
+      b.setAttribute('data-dficon', SHIPYARD_TAB_ICONS[t.id] ?? 'ship');
       tabs.append(b);
     }
     for (const c of [...body.children]) c.remove();

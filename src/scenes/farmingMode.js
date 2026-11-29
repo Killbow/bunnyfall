@@ -1,4 +1,3 @@
-// BUNNYFALL: the farming camera, tool input, shared bed state and world presentation live here, not in bootWorld.
 import { mwViewHoldThird } from '../player/mwView.js';
 import { holdCursor } from '../player/pointerLock.js';
 import { eyeFor, leanedUp } from '../player/travelCamera.js';
@@ -7,62 +6,63 @@ import { farmGardenSite } from '../world/farmGardenSite.js';
 import { createFarmGardenArt } from '../world/farmGardenArt.js';
 import { createFarmingHud, farmToolName, farmCropName } from '../ui/farmingHud.js';
 import { settleGarden, bedSeconds, FARM_WORK_REACH, FARM_BED_SIZE, FARM_BED_SPACING, emptyGarden, validGarden, gardenStage, gardenGrowth, farmSeed } from '../net/farmGardenLaw.js';
-import { t } from '../systems/textManager.js';
+import { t } from '../ui/textManager.js';
 import { ChoiceWindow } from '../ui/talkWindow.js';
 import { TITLE_TEXT } from '../ui/playerBadge.js';
-import { holdHotbar } from '../ui/enhanced/enhancedHotbar.js';
+import { holdHotbar } from '../ui/enhancedHotbar.js';
 import { farmToolArea } from '../net/farmProgressLaw.js';
+import { farmToolBeds } from '../net/farm/toolRange.js';
 import { layFarmstead, farmsteadTargets, rayHitsTarget, cargoLevel, farmsteadLamps, LAMP_RANGE } from '../world/farm/farmstead.js';
 import { adoptLight } from '../render/lightId.js';
-import { seedsFor } from '../net/farm/cropLaw.js';   // PHASE 2: the seeds this farm's climate grows
-import { bedWeedy, birdsNow, GRADES, gradeOf, clampCare } from '../net/farm/careLaw.js';   // PHASE 2: care, weeds and birds
-import { createFarmGame, gameForOp } from '../net/farm/farmGameLaw.js';   // PHASE 2: the field games
+import { seedsFor } from '../net/farm/cropLaw.js';
+import { bedWeedy, birdsNow, GRADES, gradeOf, clampCare } from '../net/farm/careLaw.js';
+import { createFarmGame, gameForOp } from '../net/farm/farmGameLaw.js';
 import { createFarmGameWidget } from '../ui/farmGames.js';
-import { bedBlighted, prowlHere } from '../net/farm/threatLaw.js';   // PHASE 6: blight and prowlers
+import { bedBlighted, prowlHere } from '../net/farm/threatLaw.js';
 import { createBirdArt } from '../world/farm/birdArt.js';
-import { strainOf } from '../net/farm/strainLaw.js';   // PHASE 2c: strains
-import { ANIMALS, contentIn, droverHere, CONTENT_GOOD, FED_S, WATERED_S } from '../net/farm/herdLaw.js';   // PHASE 3: the herd
+import { createFarmLedger } from '../ui/farmLedger.js';
+import { strainOf } from '../net/farm/strainLaw.js';
+import { ANIMALS, contentIn, droverHere, CONTENT_GOOD, FED_S, WATERED_S } from '../net/farm/herdLaw.js';
 import { createHerdArt } from '../world/farm/herdArt.js';
 import { farmWeek } from '../net/farmProgressLaw.js';
 import { traitWord } from './farm/farmsteadActs.js';
 import { createSackArt, sackSpot, SACK_H } from '../world/farm/sackArt.js';
-import { liveSacks, wagonCargo, cargoTotal, CARRY_MAX, SACK_GATHER_M } from '../net/farm/haulLaw.js';   // FARM EXPANSION PHASE 1: the farm as a place
+import { liveSacks, wagonCargo, cargoTotal, CARRY_MAX, SACK_GATHER_M } from '../net/farm/haulLaw.js';
 import { createFarmsteadArt } from '../world/farm/farmsteadArt.js';
 import { createFarmsteadActs } from './farm/farmsteadActs.js';
-import { createWorkshopActs, workshopTarget, workshopErrors } from './farm/workshopActs.js';   // PHASE 4: the workshops
+import { createWorkshopActs, workshopTarget, workshopErrors } from './farm/workshopActs.js';
 import { workshopStages } from '../net/farm/workshopLaw.js';
-import { createStationActs } from './farm/stationActs.js';   // PHASE 5: sworn beasts on the farm
+import { createStationActs } from './farm/stationActs.js';
 import { createStationArt } from '../world/farm/stationArt.js';
 import { stationsOf, ploughReady, herdKeep, greenhouse } from '../net/farm/stationLaw.js';
-import { setStationHome } from '../systems/revenant/revenantCompanions.js';
+import { setStationHome } from '../revenants/revenantCompanions.js';
 import { postIndexOf } from '../world/farm/farmstead.js';
 import { FARM_SEEDS } from '../net/farm/cropLaw.js';
-import { createMarketActs } from './farm/marketActs.js';   // PHASE 7: market day
+import { createMarketActs } from './farm/marketActs.js';
 import { marketToday } from '../net/farm/marketLaw.js';
 
 const TOOLS = ['hoe', 'plant', 'water', 'harvest'];
-/** The farmyard's lanterns lit at night: within this reach of me, m, and at most this many (the town's lamps keep the rest). */
+export const FARM_WORK_MS = 1000, FARM_WATCH_MS = 12000;
 const FARM_LAMP_REACH = 60, FARM_LAMPS_MAX = 3;
 export function createFarmingMode(deps) {
   const holdThird = deps.holdThird ?? mwViewHoldThird;
   const art = createFarmGardenArt(deps.renderer, deps);
-  const stead = createFarmsteadArt(deps.renderer, deps);   // the fixtures, drawn for anyone near the farm
-  const sacks = createSackArt(deps.renderer, deps);   // a harvest's sacks, and the ones shouldered for the wagon
+  const stead = createFarmsteadArt(deps.renderer, deps);
+  const sacks = createSackArt(deps.renderer, deps);
   let fixture = null, detailsUntil = 0, carried = [];
-  // PHASE 2: Careful work turns sowing, weeding and scything into the field games; `game` the one being played
   let careful = false, game = null;
+  let ledgerPage = null;
   const birds = createBirdArt(deps.renderer, deps);
-  const herdArt = createHerdArt(deps.renderer, deps); let herdSpots = [];   // PHASE 3: where each animal was drawn this frame   // the fixture under the pointer; officers' Company funds read while they use one
-  const stationArt = createStationArt(deps.renderer, deps); let stationSpots = [], stationLast = performance.now();   // PHASE 5: where each stationed beast was drawn this frame
-  if (!deps.passive) setStationHome((mapId) => { const own = deps.farms()?.mine()?.farms; return own ? own.some((f) => f.mapId === mapId) : undefined; });   // PHASE 5: a lost farm's post lets its beast come home
-  let releaseHotbar = null, entering = false, mayManage = false, economy = null, farmWork = null;   // farmWork: my farm work, read with the ledger
+  const herdArt = createHerdArt(deps.renderer, deps); let herdSpots = [];
+  const stationArt = createStationArt(deps.renderer, deps); let stationSpots = [], stationLast = performance.now();
+  if (!deps.passive) setStationHome((mapId) => { const own = deps.farms()?.mine()?.farms; return own ? own.some((f) => f.mapId === mapId) : undefined; });
+  let releaseHotbar = null, entering = false, mayManage = false, economy = null, farmWork = null;
   let farm = null, site = null, garden = emptyGarden(), version = -1, serverOffset = 0;
   let active = false, busy = false, reading = false, epoch = 0, nextRead = 0, selected = -1;
   let tool = 'hoe', crop = 'grain', height = 8, yaw = 0, eye = null, fwd = null, hud = null, freeCursor = null, message = '';
   let frame = null, pointer = null, attached = false, disposed = false, noticeUntil = 0, heldBody = false;
   const observers = new Map(); let nextObservers = 0;
   const now = () => Date.now() / 1000 + serverOffset;
-  // PHASE 6: what the next write will find - blight caught and frights dealt since the last one - as the service settles it
   let shownFor = null, shownAt = -1, shownGarden = null;
   function shown() {
     const slot = Math.floor(now() / 30);
@@ -70,9 +70,8 @@ export function createFarmingMode(deps) {
     return shownGarden;
   }
   const prowlerNow = () => (farm ? prowlHere(garden, farm.mapId, now()) : null);
-  let told = 0;   // the prowler's window already told in words
+  let told = 0;
   const ownHere = () => deps.farms()?.mine()?.farms?.find((f) => deps.farms().atFarm(f.mapId)) ?? null;
-  // PHASE 7: on the farm's market day anyone at the gate may enter Farming Mode, for the market green alone
   const marketHere = () => { const f = deps.farms()?.marketHere?.(farm?.mapId ?? deps.farms()?.visibleHere?.()?.mapId); return f && marketToday(f.mapId, now()) ? f : null; };
   const stationHere = () => ownHere() ?? marketHere();
   function nearbyObservers() {
@@ -97,7 +96,7 @@ export function createFarmingMode(deps) {
     if (token !== epoch || !r?.ok || !validGarden(r.data?.garden)) return false;
     const data = r.data;
     if (data.version < version) return false;
-    garden = data.garden; version = data.version; serverOffset = data.nowS - Date.now() / 1000; stationActs.sync(garden); return true;   // PHASE 5: the service's word wins for where a beast stands
+    garden = data.garden; version = data.version; serverOffset = data.nowS - Date.now() / 1000; stationActs.sync(garden); return true;
   }
   async function read() {
     if (!farm || reading || busy) return;
@@ -108,12 +107,13 @@ export function createFarmingMode(deps) {
       if (!accept(r, token) && ['farm-not-ours', 'no-guild', 'guilds-need-account'].includes(r?.error)) { leave(); site?.restore(); art.dispose(); garden = emptyGarden(); version = -1; }
       else if (!r?.ok) notice(t('farm.mode.loadFailed', 'The farm could not be read. Try again in a moment.'));
     } catch { if (token === epoch) notice(t('farm.mode.loadFailed', 'The farm could not be read. Try again in a moment.')); }
-    finally { if (token === epoch) { reading = false; nextRead = Date.now() + (version < 0 ? 5000 : 1000); } }
+    finally { if (token === epoch) { reading = false; nextRead = Date.now() + (version < 0 ? 5000 : active ? FARM_WORK_MS : FARM_WATCH_MS); } }
   }
   function notice(text) { message = text; noticeUntil = Date.now() + 4000; }
   function leave() {
     if (game) { game.widget.dispose(); game = null; }
     active = false; selected = -1; carried = []; eye = null; fwd = null; frame = null; pointer = null;
+    ledgerPage?.dispose(); ledgerPage = null;
     hud?.dispose(); hud = null; freeCursor?.(); freeCursor = null;
     releaseHotbar?.(); releaseHotbar = null;
     if (heldBody) holdThird(false); heldBody = false; detach();
@@ -122,12 +122,13 @@ export function createFarmingMode(deps) {
   function key(e) {
     if (!active || deps.blocked()) return;
     if (e.target?.matches?.('input,textarea,[contenteditable=true]') || e.ctrlKey || e.altKey || e.metaKey) return;
-    if (game) {   // a field game holds the keys: Space plays it, Escape lays it down
+    if (game) {
       if (game.engine.state.kind === 'milk' && (e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) game.engine.input({ key: e.code === 'KeyA' ? 'a' : 'd' }); return; }
-      if (game.engine.state.kind === 'plough' && (e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); game.engine.input({ steer: e.code === 'KeyA' ? -1 : 1 }); return; }   // PHASE 5
+      if (game.engine.state.kind === 'plough' && (e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); game.engine.input({ steer: e.code === 'KeyA' ? -1 : 1 }); return; }
       if (e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) game.engine.input(game.engine.state.kind === 'scythe' ? { hold: true } : { press: true }); return; }
       if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); endGame(false); return; }
     }
+    if (e.code === 'Escape' && ledgerPage?.open) { ledgerPage.hide(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.code === 'Escape') { leave(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.code === 'KeyF') { e.preventDefault(); e.stopImmediatePropagation(); setCareful(!careful); return; }
     const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
@@ -147,13 +148,14 @@ export function createFarmingMode(deps) {
     e.preventDefault(); e.stopImmediatePropagation(); height = Math.max(5, Math.min(14, height + Math.sign(e.deltaY) * .8));
   }
   function keyUp(e) {
-    if (game?.engine.state.kind === 'plough' && (e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); game.engine.input({ steer: 0 }); return; }   // PHASE 5
+    if (game?.engine.state.kind === 'plough' && (e.code === 'KeyA' || e.code === 'KeyD')) { e.preventDefault(); e.stopImmediatePropagation(); game.engine.input({ steer: 0 }); return; }
     if (game && e.code === 'Space' && game.engine.state.kind === 'scythe') { e.preventDefault(); e.stopImmediatePropagation(); game.engine.input({ hold: false }); }
   }
   function up(e) { if (game && e.button === 0 && game.engine.state.kind === 'scythe') game.engine.input({ hold: false }); }
   function down(e) {
     if (!active || deps.blocked() || e.target !== deps.canvas) return;
-    if (game) {   // a click on the field plays the game; it never works a bed meanwhile
+    if (ledgerPage?.open) { e.preventDefault(); e.stopImmediatePropagation(); ledgerPage.hide(); return; }
+    if (game) {
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.button === 0) game.engine.input(game.engine.state.kind === 'scythe' ? { hold: true } : { press: true });
       return;
@@ -180,7 +182,6 @@ export function createFarmingMode(deps) {
     const dir = rayDirFromScreen(pointer[0] - rect.left, pointer[1] - rect.top, rect.width, rect.height, frame.proj, frame.view, eye, deps.renderer.worldViewportRect);
     if (!dir) return;
     let nearest = Infinity;
-    // FARM EXPANSION: a fixture before a bed when it stands nearer along the ray
     for (const target of [...farmsteadTargets(site.farmstead).filter((x) => (x.id !== 'drover' || droverNow()) && (!market.isMarketId(x.id) || market.open())).map((x) => stationActs.target(x, stationHeights)), ...sackTargets(), ...herdSpots.map((h) => ({ id: `animal:${h.id}`, animal: h.id, pos: h.pos, r: .8, h: h.h }))]) {
       const distance = rayHitsTarget(eye, dir, target);
       if (distance < nearest && deps.collider.raycast(eye, dir, distance) >= distance - .3) { nearest = distance; fixture = target; }
@@ -195,9 +196,7 @@ export function createFarmingMode(deps) {
       }
     });
   }
-  /** FARM EXPANSION: a fixture used where it stands - within reach, as a bed is. */
   function useFixture(target) {
-    // PHASE 7: a visitor on market day may use the market green alone
     const mine = ownHere()?.mapId === farm?.mapId, onGreen = market.isMarketId(target.id) && stationHere()?.mapId === farm?.mapId;
     if (!active || version < 0 || !(mine || onGreen)) return;
     const feet = deps.feet();
@@ -207,15 +206,14 @@ export function createFarmingMode(deps) {
     if (target.id === 'wagon' && carried.length) { if (!busy) perform({ op: 'haul', sacks: [...carried] }); return; }
     if (target.id === 'scarecrow' && birdsHere()) { startGame('birds', { op: 'birds' }, target.pos); return; }
     if (target.animal) { tendAnimal(target.animal, target.pos); return; }
-    if ((target.id === 'pen' || target.id === 'sty') && prowlerNow()) { if (!busy) perform({ op: 'prowl' }); return; }   // PHASE 6: the wolf driven off
+    if ((target.id === 'pen' || target.id === 'sty') && prowlerNow()) { if (!busy) perform({ op: 'prowl' }); return; }
     if (target.id === 'pen' || target.id === 'sty') { if (!busy) perform({ op: 'herd', act: 'muck', pen: target.id }); return; }
     if (target.id === 'drover') { drover(); return; }
-    if (workshopTarget(target.id)) { workshops.use(target.id); return; }   // PHASE 4: a workshop's body, crate or shelf
-    if (target.id === 'orderPost' && workshops.post()) return;   // PHASE 4: every fourth click, the week's product order
-    if (postIndexOf(target.id) >= 0) { stationActs.use(target); return; }   // PHASE 5: a beast post
+    if (workshopTarget(target.id)) { workshops.use(target.id); return; }
+    if (target.id === 'orderPost' && workshops.post()) return;
+    if (postIndexOf(target.id) >= 0) { stationActs.use(target); return; }
     acts.use(target.id);
   }
-  /** The sacks lying at their beds, placed (several at one bed side by side), less the ones on my shoulder. */
   function lyingSacks() {
     if (!site) return [];
     const at = new Map();
@@ -225,7 +223,6 @@ export function createFarmingMode(deps) {
     });
   }
   const sackTargets = () => (active ? lyingSacks().map((s) => ({ id: `sack:${s.id}`, sack: s, pos: s.pos, r: .4, h: SACK_H + .1 })) : []);
-  /** A sack clicked: shoulder it and the ones lying near it, up to CARRY_MAX. */
   function shoulder(target) {
     const room = CARRY_MAX - carried.length;
     if (room <= 0) { notice(t('farm.stead.sackFull', 'Your arms are full. Carry these to the wagon first.')); return; }
@@ -234,30 +231,31 @@ export function createFarmingMode(deps) {
     carried.push(...near.map((s) => s.id));
     notice(t('farm.stead.sackTaken', 'You shoulder {n} sack(s). Carry them to the factor\'s wagon.', { n: carried.length }));
   }
+  function workBeds(index, feet) {
+    return farmToolBeds(site.beds, index, farmToolArea(garden), feet, (i) => {
+      const p = site.beds[i], distance = Math.hypot(p[0] - feet[0], p[2] - feet[2]);
+      return deps.collider.raycast([feet[0], feet[1] + .8, feet[2]], directionTo(feet, p), distance) >= distance - .3;
+    });
+  }
+  let markKey = '', marked = [];
+  function markedBeds() {
+    if (selected < 0 || !site) { markKey = ''; return marked = []; }
+    const feet = deps.feet(), key = `${selected}|${farmToolArea(garden)}|${Math.round(feet[0] * 4)}|${Math.round(feet[2] * 4)}|${site.beds.length}`;
+    if (key !== markKey) { markKey = key; marked = workBeds(selected, feet); }
+    return marked;
+  }
   async function work() {
     if (!active || selected < 0 || busy || version < 0) return;
-    if (ownHere()?.mapId !== farm.mapId) { notice(t('farm.market.visitor', 'The beds are the Company\'s. On market day the green is yours.')); return; }   // PHASE 7
+    if (ownHere()?.mapId !== farm.mapId) { notice(t('farm.market.visitor', 'The beds are the Company\'s. On market day the green is yours.')); return; }
     const feet = deps.feet(), bed = site.beds[selected];
     if (Math.hypot(feet[0] - bed[0], feet[2] - bed[2]) > FARM_WORK_REACH) { notice(t('farm.mode.closer', 'Walk closer to work this bed.')); return; }
     if (deps.collider.raycast([feet[0], feet[1] + .8, feet[2]], directionTo(feet, bed), Math.hypot(feet[0] - bed[0], feet[2] - bed[2])) < Math.hypot(feet[0] - bed[0], feet[2] - bed[2]) - .3) {
       notice(t('farm.mode.blocked', 'Something is between you and this bed.')); return;
     }
-    const ids=[selected],area=farmToolArea(garden);
-    if(area>1){
-      const candidates=site.beds.map((p,i)=>({p,i,d:Math.hypot(p[0]-bed[0],p[2]-bed[2])})).filter(({p,i,d})=>i!==selected&&d<=FARM_BED_SPACING+.1&&Math.hypot(p[0]-feet[0],p[2]-feet[2])<=FARM_WORK_REACH).sort((a,b)=>a.d-b.d||a.i-b.i);
-      for(const {p,i}of candidates){
-        const distance=Math.hypot(p[0]-feet[0],p[2]-feet[2]);
-        if(deps.collider.raycast([feet[0],feet[1]+.8,feet[2]],directionTo(feet,p),distance)>=distance-.3)ids.push(i);
-        if(ids.length>=area)break;
-      }
-    }
-    // PHASE 2: the hoe on a weedy planted bed weeds it; with Careful work on, sowing, weeding and scything are played
-    // PHASE 6: the hoe on a blighted bed pulls the sick plants (the crop is lost, the bed stops spreading it)
+    const ids=workBeds(selected,feet);
     const here = shown().beds[selected], op = tool === 'hoe' && bedBlighted(here) ? 'pull' : tool === 'hoe' && here?.crop && bedWeedy(here, now(), gardenStage(here, now()) === 'ripe') ? 'weed' : tool;
-    // PHASE 5: with a grizzly stationed and Careful work on, the hoe on wild ground is the ploughing game - a whole row at once
     if (careful && tool === 'hoe' && !here && ploughReady(garden)) { const row = stationActs.ploughRow(selected); if (row.length) { startGame('plough', { op: 'plough', beds: row }, bed); return; } }
     const [cropId, sid] = crop.split('#'), action = { op, bed: selected, beds: ids, crop: cropId, ...(sid ? { strain: Number(sid) } : {}) }, kind = gameForOp(op);
-    // PHASE 2c: a harvest names the nearest other ripe bed of the same crop as its partner, for a cross
     if (op === 'harvest' && here?.crop) {
       let best = -1, bestD = 2.6;
       for (const [k, b] of Object.entries(garden.beds)) { const i = Number(k), p = site.beds[i]; if (!b || ids.includes(i) || !p || b.crop !== here.crop || gardenStage(b, now()) !== 'ripe') continue; const dd = Math.hypot(p[0] - bed[0], p[2] - bed[2]); if (dd < bestD) { bestD = dd; best = i; } }
@@ -266,14 +264,12 @@ export function createFarmingMode(deps) {
     if (careful && kind && kind !== 'birds' && readyFor(op, here)) { startGame(kind, action, bed); return; }
     await perform(action);
   }
-  /** Whether a bed is ready for this work - a game is only started where the work itself would succeed. */
   function readyFor(op, bed) {
     const stage = gardenStage(bed ?? null, now());
     return op === 'plant' ? stage === 'tilled' : op === 'harvest' ? stage === 'ripe' : op === 'weed';
   }
   function setCareful(on) { careful = on; notice(on ? t('farm.game.carefulOn', 'Careful work: sowing, weeding and scything become a little game, for better crops.') : t('farm.game.carefulOff', 'Careful work off.')); }
   const birdsHere = () => { const w = farm && birdsNow(farm.mapId, now()); return w && !(garden.chased ?? []).includes(w.id) ? w : null; };
-  /** A field game begun on the thing it is played on; its report rides the work when it ends. */
   function startGame(kind, action, pos) {
     if (game || busy) return;
     const engine = createFarmGame(kind);
@@ -286,16 +282,13 @@ export function createFarmingMode(deps) {
     else notice(t('farm.game.laidDown', 'You leave it for now.'));
   }
   const hudRoot = () => document.querySelector('.farming-hud') ?? document.body;
-  // ─── PHASE 3: THE HERD ───
   const droverNow = () => (farm ? droverHere(garden, farm.mapId, now(), farmWeek) : null);
   const animalOf = (id) => (garden.herd ?? []).find((a) => a.id === id) ?? null;
   const kindName = (k) => ({ cow: t('farm.herd.cow', 'cow'), horse: t('farm.herd.horse', 'horse'), pig: t('farm.herd.pig', 'pig'), dog: t('farm.herd.dog', 'dog'), cat: t('farm.herd.cat', 'cat') })[k] ?? k;
-  /** Where an animal lives: its pen's or sty's centre, or the yard by the ledger. */
   function homeOf(a) {
     const f = site?.farmstead?.fixtures, pen = ANIMALS[a.kind].pen, fx = f?.find((x) => x.id === (pen === 'yard' ? 'ledger' : pen));
     return fx ? { home: fx.pos, radius: pen === 'pen' ? 2.2 : pen === 'sty' ? 1.4 : 3 } : null;
   }
-  /** An animal's need, first first: feed, water, milk - or nothing. */
   function needOf(a) {
     const t0 = now();
     if (a.fedUntil <= t0 + FED_S / 2) return 'feed';
@@ -330,7 +323,6 @@ export function createFarmingMode(deps) {
     const what = need === 'feed' ? t('farm.herd.hungry', 'hungry - click to feed') : need === 'water' ? t('farm.herd.thirsty', 'thirsty - click to water') : need === 'milk' ? t('farm.herd.milkReady', 'ready to milk') : '';
     return `${a.name} the ${kindName(a.kind)} · ${mood}${what ? ` · ${what}` : ''}`;
   }
-  /** The seed in hand in words: a crop, or a strain by its name. */
   function seedName(id) { const [c, sid] = id.split('#'), st = sid ? strainOf(garden, Number(sid)) : null; return st ? st.name : farmCropName(c) ?? c; }
   const gradeName = (g) => [t('farm.grade.common', 'Common'), t('farm.grade.fine', 'Fine'), t('farm.grade.choice', 'Choice'), t('farm.grade.prize', 'Prize')][g] ?? GRADES[g];
   async function perform(action) {
@@ -341,14 +333,13 @@ export function createFarmingMode(deps) {
       if (token !== epoch) return;
       if (accept(r, token)) {
         if (r.data.choreAwarded||r.data.reward||r.data.upgraded) deps.farms().refresh(true);
-        // FARM EXPANSION (10.2): a farm title earned is said where it happens, by the factor
         if (r.data.work?.title) { deps.say?.(t('farm.stead.titleEarned', 'The factor tips his hat: "They\'re calling you {title} in town now."', { title: TITLE_TEXT[r.data.work.title] ?? r.data.work.title })); deps.titleEarned?.(r.data.work.title); }
         if(action.op==='upgrade'||action.op==='deliver')nextRead=0;
         if(r.data.strain)deps.say?.(t('farm.stead.cross','A cross seed! The farm names it {name} - {traits}. It has a sack on the seed shelf now.',{name:r.data.strain.name,traits:r.data.strain.traits.map(traitWord).join(', ')}));
-        if(action.op==='station'||action.op==='recall'){stationActs.done(action,r.data);return;}   // PHASE 5
+        if(action.op==='station'||action.op==='recall'){stationActs.done(action,r.data);return;}
         if(action.op==='plough'){notice(t('farm.beast.ploughed','The plough turns a row of {n} beds.',{n:action.beds.length}));deps.sound?.('hoe');return;}
         if(action.op==='herd'){notice(r.data.bought?t('farm.herd.bought','The drover hands over {name} the {kind}.',{name:r.data.bought.name,kind:kindName(r.data.bought.kind)}):r.data.milk?t('farm.herd.milked','{n} pails of milk go to the Company Stores.',{n:r.data.milk}):action.act==='muck'?t('farm.herd.mucked','You muck out the pen. The animals are glad of it.'):action.act==='feed'?t('farm.herd.fed','You fill the trough from the Company Stores.'):t('farm.herd.watered','You fill the water bucket at the well.'));return;}
-        if(action.op==='workshop'){notice(workshops.done(action,r.data));return;}   // PHASE 4
+        if(action.op==='workshop'){notice(workshops.done(action,r.data));return;}
         if(action.op==='burn'){notice(t('farm.stead.burnt','The seed is burnt; its place on the shelf is free.'));return;}
         if(action.op==='prowl'){notice(t('farm.threat.prowlChased','You shout and swing a lantern. The wolf slinks back into the dark.'));return;}
         if(action.op==='pull'){notice(t('farm.threat.pulled','You pull the sick plants. The bed is clear, and the blight goes no further from it.'));return;}
@@ -393,18 +384,17 @@ export function createFarmingMode(deps) {
       'farm-haul-bad':t('farm.stead.sackGone','Those sacks have already gone to the Company Stores.'),
       'farm-station-full':t('farm.beast.full','Every post on this farm is taken.'),
       'farm-station-post':t('farm.beast.postTaken','Another beast already stands at that post.'),
-      'farm-station-limit':t('farm.beast.limit','You already have two beasts stationed at the Company\'s farms.'),
+      'farm-station-limit':t('farm.beast.limit','You already have four beasts stationed at the Company\'s farms.'),
       'farm-station-none':t('farm.beast.none','That beast is not at the farm any more.'),
       'farm-station-theirs':t('farm.beast.theirs','That beast is another\'s to call.'),
       'farm-station-bad':t('farm.beast.bad','The farm will not take that beast.'),
       'farm-plough-none':t('farm.beast.noPlough','No ploughing beast is stationed here.'),
-      'farm-rank':t('farm.progress.rankNeeded','Only Company officers may spend farm funds or fill bulk orders.'),
-      ...workshopErrors(),   // PHASE 4
+      'farm-rank':t('farm.progress.rankNeeded','Only the Captain and the Officers may spend farm funds.'),
+      'farm-gold':t('farm.progress.noGold','The Company treasury does not hold enough gold for this.'),
+      ...workshopErrors(),
       'marks-closed':t('farm.progress.closed','Argent orders and upgrades are unavailable on this server.'),
     }[error];
   }
-  /** Whether a fixture of radius `r` at (x, y, z) would stand in a wall: rays across its footprint at knee and head
-   *  height, and down onto it from above (a roof, a tree's crown). */
   function steadBlocked(x, y, z, r) {
     const c = deps.collider;
     for (const h of [.5, 1.6]) for (const [dx, dz] of [[1, 0], [0, 1], [.7071, .7071], [.7071, -.7071]]) {
@@ -420,22 +410,20 @@ export function createFarmingMode(deps) {
     const dx = bed[0] - feet[0], dz = bed[2] - feet[2], len = Math.hypot(dx, dz);
     return len > .001 ? [dx / len, 0, dz / len] : [0, -1, 0];
   }
-  /** DFU's own Y/N question: where Company money moves, and where a sworn beast is stationed or called back. */
   const askYN = (lines, yes) => { if (!deps.show) return; deps.show(new ChoiceWindow({ lines, options: [
       { code: 'KeyY', label: t('farm.stead.yes', 'Y: yes'), action: yes },
       { code: 'KeyN', label: t('farm.stead.no', 'N: no'), action: () => {} },
     ] })); };
-  // PHASE 7: the market green's stalls and judging tables (farm/marketActs.js)
   const market = createMarketActs({ mapId: () => farm?.mapId ?? 0, now, garden: () => garden, mine: () => ownHere()?.mapId === farm?.mapId, say: notice,
     ask: (lines, options) => { deps.show?.(new ChoiceWindow({ lines, options })); }, call: (body) => deps.farms().market(farm.mapId, body), busy: () => busy });
   const acts = createFarmsteadActs({ postNote: () => market.postNote(),
-    garden: () => garden, now, mayManage: () => mayManage, busy: () => busy, economy: () => economy, work: () => farmWork, say: notice,
+    garden: () => garden, now, mapId: () => farm?.mapId ?? 0, mayManage: () => mayManage, busy: () => busy, economy: () => economy, work: () => farmWork, say: notice,
     setSeed: (id) => { crop = id; tool = 'plant'; }, held: () => crop,
     ask: askYN,
     act: (action) => perform(action),
     wantFunds: () => { detailsUntil = Date.now() + 60000; nextRead = 0; },
+    ledger: (model) => { ledgerPage ??= createFarmLedger(hudRoot()); ledgerPage.show(model); },
   });
-  // PHASE 4: the workshop yard - the staked plots, the crates and the shelves
   const workshops = createWorkshopActs({
     garden: () => garden, now, mapId: () => farm?.mapId ?? 0, mayManage: () => mayManage, busy: () => busy, say: notice,
     ask: (lines, yes) => { if (!deps.show) return; deps.show(new ChoiceWindow({ lines, options: [
@@ -444,14 +432,13 @@ export function createFarmingMode(deps) {
     ] })); },
     act: (action) => perform(action), wantFunds: () => { detailsUntil = Date.now() + 60000; nextRead = 0; },
   });
-  // PHASE 5: sworn beasts on the farm - the posts, the Y/N, the ploughing row; their drawing is stationArt's
   const stationHeights = new Map();
   const stationActs = createStationActs({ garden: () => garden, farm: () => farm, now, say: notice, busy: () => busy, ask: askYN, act: (a) => perform(a), passive: !!deps.passive, beds: () => site?.beds ?? [] });
   function status() {
     if (Date.now() < noticeUntil) return message;
     if (version < 0) return t('farm.mode.loading', 'Reading the shared beds...');
     if (busy) return t('farm.mode.saving', 'Saving your work...');
-    if (ownHere()?.mapId !== farm?.mapId) return t('farm.market.hint', 'Market day: click a stall to buy, a judging table to enter. The beds are the Company\'s.');   // PHASE 7
+    if (ownHere()?.mapId !== farm?.mapId) return t('farm.market.hint', 'Market day: click a stall to buy, a judging table to enter. The beds are the Company\'s.');
     const feet=deps.feet();let nearest=Infinity;
     for(const bed of site.beds)nearest=Math.min(nearest,(feet[0]-bed[0])**2+(feet[2]-bed[2])**2);
     const distance=Math.round(Math.sqrt(nearest));
@@ -497,12 +484,13 @@ export function createFarmingMode(deps) {
       }
       if (active && (!deps.available() || stationHere()?.mapId !== farm.mapId)) leave();
       if (!busy && !reading && Date.now() >= nextRead) read();
-      if (active && !deps.passive) market.poll();   // PHASE 7
+      if (active && !deps.passive) market.poll();
       if (game) { const t1 = performance.now(); game.engine.tick((t1 - game.last) / 1000); game.last = t1; if (game.engine.done) endGame(true); }
       if (carried.length) { const live = new Set(liveSacks(garden, now()).map((s) => s.id)); const kept = carried.filter((id) => live.has(id)); if (kept.length < carried.length) { carried = kept; notice(t('farm.stead.sackGone', 'Those sacks have already gone to the Company Stores.')); } }
       if (active) {
         deps.cam.yaw = yaw;
         hud.update(farm, tool, seedName(crop), status(), deps.blocked(), careful);
+        if (ledgerPage?.open) ledgerPage.update(acts.overview());
       }
     },
     camera(out, dt, normalFwd) {
@@ -522,15 +510,13 @@ export function createFarmingMode(deps) {
       for(const observer of observers.values())observer.draw(proj,view,right,up);
       if (!farm || !site || version < 0 || !art.ready) return;
       frame = { proj, view }; if (active && !deps.blocked()) pick(); else { selected = -1; fixture = null; }
-      site.mask(garden,version); art.update(site, shown(), now(), selected); art.draw(right, up, selected);
+      site.mask(garden,version); art.update(site, shown(), now(), selected, markedBeds()); art.draw(right, up, selected);
       if (stead.ready) {
         if (!site.farmstead) {
           site.farmstead = layFarmstead(site, { heightAt: deps.heightAt, blocked: steadBlocked });
           if (site.farmstead) site.farmstead.climateBase = seedsFor(deps.farms()?.climateOf?.(farm.mapId) ?? null).map((s) => s.id);
         }
-        // PHASE 5: a stationed dragonling's greenhouse puts every seed on the shelf (a few beds under glass take them)
         if (site.farmstead?.climateBase) { const base = greenhouse(garden) ? FARM_SEEDS.map((x) => x.id) : site.farmstead.climateBase; if (base.join() !== site.farmstead.base?.join()) site.farmstead.base = base; }
-        // the shelf: the farm's seeds, then its strains of them (PHASE 2c)
         if (site.farmstead?.base) { const all = [...site.farmstead.base, ...(garden.strains ?? []).filter((x) => site.farmstead.base.includes(x.crop)).map((x) => `${x.crop}#${x.id}`)]; if (all.join() !== site.farmstead.seeds?.join()) site.farmstead.seeds = all; }
         if (site.farmstead?.seeds && !site.farmstead.seeds.includes(crop)) crop = site.farmstead.seeds[0] ?? 'grain';
         stead.update(site.farmstead, { ...(garden.progress?.upgrades ?? {}), cargo: cargoLevel(cargoTotal(wagonCargo(garden, now()))), drover: droverNow() ? 1 : 0, ...workshopStages(garden, now()), ...market.flags() }); stead.draw(right, up);
@@ -538,15 +524,14 @@ export function createFarmingMode(deps) {
       const bySack = new Map(liveSacks(garden, now()).map((s) => [s.id, s]));
       sacks.update(lyingSacks(), carried.map((id) => bySack.get(id)).filter(Boolean), deps.feet(), right); sacks.draw(right, up);
       herdSpots = herdArt.update(shown().herd ?? [], homeOf, now(), performance.now() / 1000, herdKeep(garden)); herdArt.draw(right, up);
-      // PHASE 5: each stationed beast at its post, as its own kind's foe sprite
       const posts = new Map((site.farmstead?.fixtures ?? []).map((f) => [postIndexOf(f.id), f.pos]));
       stationSpots = stationArt.update(stationsOf(garden).filter((e) => posts.has(e.post)).map((e) => ({ id: e.revenantId, mobileType: e.kind, pos: posts.get(e.post), post: e.post })), { dt: Math.min(.1, (performance.now() - stationLast) / 1000), eye }); stationLast = performance.now(); stationArt.draw(right, up);
       stationHeights.clear(); for (const sp of stationSpots) stationHeights.set(sp.id, sp.h);
       birds.update(birdsHere(), Object.entries(garden.beds).filter(([, b]) => b?.crop).map(([id]) => site.beds[Number(id)]).filter(Boolean), now()); birds.draw(right, up);
-      // PHASE 6: a prowler has no sprite - it is told in words to a member at the farm, once a visit
       if (active && prowlerNow() && told !== prowlerNow().id && ownHere()?.mapId === farm.mapId) { told = prowlerNow().id; notice(t('farm.threat.prowlSeen', 'Something is prowling toward the pens in the dark! Click the pen to drive it off.')); }
       if (!active || !hud) return;
       const rect = deps.canvas.getBoundingClientRect(), i = selected;
+      if (ledgerPage?.open) { hud.target('', null); return; }
       if (game) { game.widget.update(projectTo(game.pos, game.engine.state.kind === 'birds' ? 2.6 : 1.1, rect, proj, view)); hud.target('', null); return; }
       const pos = i >= 0 ? site.beds[i] : site.center;
       const at = projectToScreen([pos[0], pos[1] + .9, pos[2]], rect.width, rect.height, proj, view, deps.renderer.worldViewportRect);
@@ -559,7 +544,7 @@ export function createFarmingMode(deps) {
           : fixture.animal ? (animalOf(fixture.animal) ? animalLine(animalOf(fixture.animal)) : '')
           : (fixture.id === 'pen' || fixture.id === 'sty') && prowlerNow() ? t('farm.threat.prowlLabel', 'A wolf at the pens! Drive it off')
           : fixture.id === 'pen' || fixture.id === 'sty' ? t('farm.herd.penLabel', 'The {pen} · click to muck it out', { pen: fixture.id === 'pen' ? t('farm.herd.pen', 'pen') : t('farm.herd.sty', 'sty') })
-          : workshopTarget(fixture.id) ? workshops.label(fixture.id)   // PHASE 4
+          : workshopTarget(fixture.id) ? workshops.label(fixture.id)
           : fixture.id === 'drover' ? t('farm.herd.droverLabel', 'The drover, with animals for sale') : postIndexOf(fixture.id) >= 0 ? stationActs.label(fixture.id) : market.isMarketId(fixture.id) ? market.label(fixture.id) : acts.label(fixture.id);
         hud.target(text, projectTo(fixture.pos, fixture.h + .3, rect, proj, view)); return;
       }
@@ -570,21 +555,20 @@ export function createFarmingMode(deps) {
           stage === 'ripe' ? t('farm.mode.ready', 'Ready to harvest') : bed.wetUntil <= now() ? t('farm.mode.thirsty', 'Needs water') :
             t('farm.mode.hours', '{n}h to harvest', { n: Math.max(1, Math.ceil((bedSeconds(bed) - gardenGrowth(bed, now())) / (3600*(bed.rate??1)))) });
         label = `${farmToolName(tool)} · ${bed?.crop ? farmCropName(bed.crop) : info}${bed?.crop ? ` · ${info}` : ''}`;
-        if (bed?.crop) label += ` · ${gradeName(gradeOf(clampCare(bed.care ?? 0)))}`;   // the grade it is on course for
+        if (bed?.crop) label += ` · ${gradeName(gradeOf(clampCare(bed.care ?? 0)))}`;
         if (bedBlighted(bed)) label += ` · ${t('farm.threat.blightLabel', 'Blight! Hoe pulls the sick plants')}`;
         if (bed?.crop && bedWeedy(bed, now(), stage === 'ripe')) label += ` · ${t('farm.mode.weedy', 'Weeds! Hoe them out')}`;
         if (growing && tool === 'plant') label = t('farm.mode.alreadyPlanted', 'This bed is already planted.');
       }
       hud.target(label, at);
     },
-    /** FARM EXPANSION: the farmyard's lanterns, for the host's night lights - the nearest few within reach of me. */
     lights() {
       if (!site?.farmstead) return [];
       const feet = deps.feet();
       return farmsteadLamps(site.farmstead).map((l) => [l, Math.hypot(l.pos[0] - feet[0], l.pos[2] - feet[2])]).filter(([, d]) => d <= FARM_LAMP_REACH)
         .sort((a, b) => a[1] - b[1]).slice(0, FARM_LAMPS_MAX).map(([l]) => adoptLight({ x: l.pos[0], y: l.pos[1], z: l.pos[2], range: LAMP_RANGE }, l.key));
     },
-    rebase(delta) { if (eye) eye = eye.map((v, i) => v + delta[i]); site?.rebase(delta);for(const observer of observers.values())observer.rebase(delta); },
+    rebase(delta) { if (eye) eye = eye.map((v, i) => v + delta[i]); site?.rebase(delta); art.rebase(delta);for(const observer of observers.values())observer.rebase(delta); },
     dispose() { leave(); clear();for(const observer of observers.values())observer.dispose();observers.clear(); disposed = true; },
     leave,
   };

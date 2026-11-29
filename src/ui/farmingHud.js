@@ -1,8 +1,6 @@
-// BUNNYFALL: a tool belt over the world, never a modal menu. FARM EXPANSION PHASE 1: the belt is the hands alone - the
-// seed is taken from the seed shelf, and orders and improvements live on the farm (docs/FARM-EXPANSION.md section 3).
-import { t } from '../systems/textManager.js';
-import { isEnhanced } from '../systems/uiSkin.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
+import { t } from './textManager.js';
+import { isEnhanced } from './uiSkin.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 
 export const farmToolName = (tool) => ({
@@ -43,7 +41,6 @@ export function createFarmingHud({ tool, leave, careful }) {
     b.addEventListener('click', () => tool(key)); belt.append(b); buttons.push(b);
   });
   const seeds = document.createElement('span'); seeds.className = 'farm-seed'; belt.append(seeds);
-  // PHASE 2: Careful work - the field games (F)
   const care = document.createElement('button'); care.type = 'button'; care.className = 'farm-tool farm-careful'; care.textContent = t('farm.game.careful', 'F · Careful work'); care.addEventListener('click', () => careful?.());
   belt.append(care); root.append(belt);
   const help = document.createElement('aside'); help.className = 'wplaque on farm-help';
@@ -53,15 +50,26 @@ export function createFarmingHud({ tool, leave, careful }) {
   const target = document.createElement('div'); target.className = 'wplaque on farm-target'; target.hidden = true; root.append(target);
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) root.addEventListener(type, (e) => e.stopPropagation());
   document.body.append(root);
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  let shownTool = null, shownCareful = null, left = '', top = '';
   return {
     update(farm, selected, crop, status, blocked, carefulOn = false) {
-      care.setAttribute('aria-pressed', String(carefulOn)); care.classList.toggle('on', carefulOn);
-      root.hidden = blocked; name.textContent = farm.name; message.textContent = status;
-      root.dataset.skin = isEnhanced() ? 'enhanced' : 'classic';
-      buttons.forEach((b, i) => { const on = ['hoe', 'plant', 'water', 'harvest'][i] === selected; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); });
-      seeds.textContent = t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop });   // a strain comes already named
+      if (shownCareful !== carefulOn) { shownCareful = carefulOn; care.setAttribute('aria-pressed', String(carefulOn)); care.classList.toggle('on', carefulOn); }
+      if (root.hidden !== !!blocked) root.hidden = !!blocked;
+      put(name, farm.name); put(message, status);
+      const skin = isEnhanced() ? 'enhanced' : 'classic';
+      if (root.dataset.skin !== skin) root.dataset.skin = skin;
+      if (shownTool !== selected) { shownTool = selected; buttons.forEach((b, i) => { const on = ['hoe', 'plant', 'water', 'harvest'][i] === selected; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); }
+      put(seeds, t('farm.mode.seedHeld', 'Seed: {crop}', { crop: farmCropName(crop) ?? crop }));
     },
-    target(text, at) { target.hidden = !at?.front; if (!at?.front) return; target.textContent = text; target.style.left = `${at.x}px`; target.style.top = `${at.y}px`; },
+    target(text, at) {
+      if (target.hidden !== !at?.front) target.hidden = !at?.front;
+      if (!at?.front) return;
+      put(target, text);
+      const x = `${at.x}px`, y = `${at.y}px`;
+      if (x !== left) target.style.left = left = x;
+      if (y !== top) target.style.top = top = y;
+    },
     dispose() { root.remove(); },
   };
 }

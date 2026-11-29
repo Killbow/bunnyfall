@@ -1,64 +1,25 @@
 // @ts-check
-// SEAT1b (2026-09-30, Mac: "Finish the seats"): THE WATCH'S RECEIPT - the relay's third signature, the gate's and the
-// raid's receipts' twin (net/gate/gateReceipt.js, net/raid/raidReceipt.js). Design: bible/11-Multiplayer/Seats-Arc.md 4.2, "The
-// Watch": "Relay-witnessed socket; the position is the client's own claim, so it is bounded ... 1 per 2 minutes,
-// capped 60 an account a day".
-//
-//     k1.<base64url({ s, x, y, c, i, e })>.<base64url(64-byte Ed25519 signature)>
-//         s the account (the identity token's sub)   x, y the map pixel its pose stood in
-//         c a nonce (32 bits, the relay's CSPRNG) - one receipt, one tick, never counted twice
-//         i issued, epoch seconds   e expires (i + WATCH_RECEIPT_TTL_S)
-//
-// ONE KEY, THREE THINGS, NEVER CONFUSED. The relay's one secret (GATE_SIGNING_KEY) signs this as it signs a gate's kill
-// and a raid's cleanse; the version is INSIDE the signed bytes, so `k1` is refused by the gate's verifier (`r1`) and
-// the raid's (`w1`), and theirs by this one, before a byte of either body is parsed - and an identity's `v1` by all.
-// The claim shapes are disjoint besides: a watch names a pixel `x` and `y` and never a gate's `d` and `b` or a raid's
-// `w` (refused here outright, as an identity's `n`, `k` and `t` and an order's `o` are); a raid's own `y` rides beside
-// its `w`, which this refuses, and a watch carries no `w`, which the raid's verifier requires.
-//
-// A TICK IS WHAT THE RELAY SAW: a socket in a town's cell room, its pose in pixel (x, y), having moved in the last
-// WATCH_MOVED_MS, WATCH_TICK_MS after its last tick (watchDue, below). The pixel is still the client's own claim - a pose
-// is - which is why the account service bounds what the ticks are worth (WATCH_DAY_CAP an account a day), and a tick
-// counts only in a seat's own pixel for a guild pledged to that seat (townSeatLaw.js WATCH_DAY_CAP).
-//
-// UNSIGNED IS A REAL ANSWER, as the others': a relay with no key still ticks - the receipt goes out `k1.<body>.` and the
-// account service declines it. PURE, and all three ends import it.
-//
-// Not a DFU member. Ledger A (EVERY PALACE A SEAT's row).
+// Receipt wire shape: k1.<base64url claims JSON>.<base64url Ed25519 signature>, signed over `k1.<body>`.
+// An empty signature part means the relay had no key; the account service declines it.
 import { _b64url, SIG_BYTES, SKEW_S, ID_RE } from './identityToken.js';
 
-/** The only version this file reads or writes. */
 export const WATCH_RECEIPT_V = 'k1';
-/** How long a watch receipt may be carried to the account service: two days - it counts only in its own week anyway. */
 export const WATCH_RECEIPT_TTL_S = 2 * 24 * 3600;
-/** The bound on a receipt's length on the wire. */
 export const WATCH_RECEIPT_MAX = 400;
-/** THE WATCH'S RHYTHM (Seats-Arc 4.2, Appendix B: "per 2 minutes ... movement window 5 minutes"): a tick each
- *  WATCH_TICK_MS while the account moved in the last WATCH_MOVED_MS. Here, beside the receipt, so the relay's bundle
- *  holds this and none of the rest of the seats' law (net/townSeatLaw.js re-exports them). */
 export const WATCH_TICK_MS = 120_000;
 export const WATCH_MOVED_MS = 300_000;
 /**
- * WHETHER THE RELAY TICKS THE WATCH NOW: an account that moved in the last WATCH_MOVED_MS, its last tick WATCH_TICK_MS
- * ago or more. `w` the relay's own note on it - `{ at, moved }`, ms (-Infinity for never).
  * @param {{ at: number, moved: number }} w
  * @param {number} now
  */
 export const watchDue = (w, now) => now - w.moved <= WATCH_MOVED_MS && now - w.at >= WATCH_TICK_MS;
-/** THE WATCH'S GROUND (AUDIT ETHER-OW C2-1): the map pixels a receipt can name - the Bay's map, where the relay mints
- *  them (server/src/index.js `_watchTick`) and the account service takes them (watchReceiptValid). One home: a
- *  Motherlode's site must be a pixel a Watch can vouch for (net/motherlodeLaw.js motherlodeSites), or nobody can strike
- *  it - ETHER-NODES' isles were witnessed and confirmed past the Veil, where no receipt is ever minted. */
+// A Motherlode site must be a pixel a Watch can vouch for (motherlodeSites), or nobody can strike it.
 export const watchPixelOk = (x, y) => Number.isSafeInteger(x) && Number.isSafeInteger(y) && x >= 0 && x < 1000 && y >= 0 && y < 500;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-/**
- * Everything a well-formed watch receipt's claims must be, before any signature is considered. Another signed shape's
- * fields are refused outright.
- * @param {any} c
- */
+/** @param {any} c */
 export function watchReceiptValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   if (c.n !== undefined || c.k !== undefined || c.t !== undefined || c.o !== undefined || c.d !== undefined || c.b !== undefined || c.w !== undefined) return false;
@@ -71,9 +32,8 @@ export function watchReceiptValid(c) {
 }
 
 /**
- * MINT - the relay's half. With no key the receipt goes out unsigned (`k1.<body>.`).
  * @param {{s: string, x: number, y: number, c: number}} what
- * @param {CryptoKey|null} privateKey an Ed25519 private key (net/gate/gateReceipt.js importReceiptKey), or null for none
+ * @param {CryptoKey|null} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
@@ -87,11 +47,7 @@ export async function mintWatchReceipt({ s, x, y, c }, privateKey, { subtle, now
   return `${WATCH_RECEIPT_V}.${body}.${_b64url.encode(sig)}`;
 }
 
-/**
- * READ - the client's half: the claims of a receipt the relay handed this socket, signed or not, never a verdict on it.
- * Null for anything that is not a well-formed watch receipt.
- * @param {unknown} r
- */
+/** @param {unknown} r */
 export function readWatchReceipt(r) {
   if (typeof r !== 'string' || r.length > WATCH_RECEIPT_MAX) return null;
   const parts = r.split('.');
@@ -104,10 +60,8 @@ export function readWatchReceipt(r) {
 }
 
 /**
- * VERIFY - the account service's half. `{ ok: true, claims }` or `{ ok: false, why }`, never a throw and never a repair:
- * the gate's verifier, rung for rung (the version first, the signature before the content).
  * @param {unknown} r
- * @param {CryptoKey} publicKey the relay's Ed25519 public half
+ * @param {CryptoKey} publicKey
  * @param {{subtle: SubtleCrypto, nowS: number, skewS?: number}} env
  * @returns {Promise<{ok: true, claims: any} | {ok: false, why: string}>}
  */

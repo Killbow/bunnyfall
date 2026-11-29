@@ -3,11 +3,11 @@
 // colours of Sentinel's banner: the bar with its two percentages (or, in the month's last days, none), and a row for every
 // piece of arms and armor in the pack with a button for each side. A piece is given one at a time, so a good blade is never
 // taken by a stray press. Everything is handed in (`deps`).
-import { registerOverlay, closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { registerOverlay, closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { injectBrokerSkinStyle } from './brokerWindow.js';
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 
 const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /** @type {string|null} */ text = null) => {
   const n = document.createElement(tag);

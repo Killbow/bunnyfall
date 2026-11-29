@@ -1,5 +1,4 @@
 // @ts-check
-// Encounters belong to a moment in the room, so any existing patron can host one.
 const choice = (id, label, result, warmth, energy, tension) => ({ id, label, result, delta: { warmth, energy, tension } });
 export const TAVERN_ROOM_EVENTS = Object.freeze([
   { id: 'tallTales', cue: 'A table is trading increasingly ridiculous stories. They leave a pause for you to join in.', choices: [
@@ -43,7 +42,6 @@ export const TAVERN_ROOM_EVENTS = Object.freeze([
     choice('dismiss', 'Tell them none of their versions are worth hearing.', 'The table falls silent. Nobody asks for another opinion.', -2, -1, 2),
   ] },
 ]);
-/** The order whose customer can be worked: the one just served (one-step service), or a legacy shift's cup round trip. */
 const roomOrderIndex = (state) => ['served', 'dirty'].includes(state?.phase) ? state.index
   : Number.isInteger(state?.lastServed?.index) && state.phase !== 'done' ? state.lastServed.index : -1;
 const roomOrder = (state) => state?.orders?.[roomOrderIndex(state)] ?? null;
@@ -54,7 +52,6 @@ export const tavernRoomOf = (raw) => ({ warmth: raw?.warmth ?? 2, energy: raw?.e
 export const tavernRoomTip = (room) => Math.max(0, Math.min(6, room.warmth + room.energy - room.tension - 3));
 export const tavernRoomMusicShare = (raw) => { const room = tavernRoomOf(raw); return Math.max(.8, Math.min(1.25, 1 + (room.warmth - 2) * .03 + (room.energy - 2) * .02 - (room.tension - 1) * .03)); };
 export const tavernPatienceSeconds = (raw) => { const room = tavernRoomOf(raw); return 90 + (room.warmth >= 4 ? 15 : 0) - (room.energy >= 5 ? 15 : 0); };
-/** Apply an authored response once; energetic approaches backfire in an already tense room. */
 export function resolveTavernRoom(state, id) {
   if (!tavernRoomAvailable(state)) return null;
   const event = tavernRoomEvent(state), picked = event.choices.find((c) => c.id === id);

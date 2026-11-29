@@ -1,10 +1,6 @@
 // @ts-check
-// PARTY-PING: the dotted floor route. The mark itself is a screen pin
-// (render/partyPingLabels.js), one size at any distance. Added over the
-// opaque world, depth-tested, no depth written - the veiled-bodies' slot
-// (scenes/world.js drawVeiledPeerBodies). Not a DFU member.
 import { buildProgram } from './glProgram.js';
-import { pathRibbon } from '../systems/party/partyPing.js';
+import { pathRibbon } from '../party/partyPing.js';
 
 const VS = `#version 300 es
 precision highp float;
@@ -57,7 +53,7 @@ export class PartyPingDraw {
   /**
    * @param {{ _proj: Float32Array, _view: Float32Array, _camPos: ArrayLike<number>, gl: WebGL2RenderingContext, markForeignPass: () => void }} renderer
    * @param {ReadonlyArray<{ at: number[], color: number[], alpha: number }>} _marks
-   * @param {ReadonlyArray<{ pts: ReadonlyArray<ReadonlyArray<number>>, color: ArrayLike<number>, alpha: number }>} ribbons
+   * @param {ReadonlyArray<{ pts: ReadonlyArray<ReadonlyArray<number>>, color: ArrayLike<number>, alpha: number, style?: Parameters<typeof pathRibbon>[1] }>} ribbons
    */
   draw(renderer, _marks, ribbons) {
     const gl = this.gl;
@@ -65,7 +61,7 @@ export class PartyPingDraw {
     if (!proj || !view || !eye) return;
     const lines = [];
     for (const r of ribbons ?? []) {
-      const verts = r.pts && r.pts.length > 1 ? pathRibbon(r.pts) : [];
+      const verts = r.pts && r.pts.length > 1 ? pathRibbon(r.pts, r.style) : [];
       if (verts.length) lines.push({ verts, color: r.color, alpha: r.alpha });
     }
     if (!lines.length) return;

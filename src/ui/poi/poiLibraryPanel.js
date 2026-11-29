@@ -1,30 +1,12 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// POI-4b (2026-10-14) - THE LIBRARY: THE MODELS EVERY BUILDER KEEPS, BROWSED, PLACED AND KEPT.
-//
-// Mac: "the ability to import models ... a tool my developers can use without having to access the codebase"
-// (bible/06-Systems/POI-Editor-Arc.md POI-4b). Two dialogs over the POI editor's panel (ui/poi/poiEditorPanel.js):
-//
-//   - THE LIBRARY (the bar's Library): every entry on the shelf, newest change first - its picture, its name, its tags,
-//     who made it, its parts and triangles - searched by any words of its name, tags or maker, or mine alone. PLACE
-//     stands it where the next click meets the ground (its parts and lights, one step - poiEditorHost.js placeAsset); its
-//     maker or an approver may CHANGE its name, tags and words, or TAKE IT OFF THE SHELF (asked twice).
-//   - KEEP IN THE LIBRARY (a POI's or a part's inspector, and the import's own box): a name, tags and words; the picture
-//     drawn from its parts and the entry put (poi/poiShelf.js putOnShelf) - the law's problems said in the dialog, the
-//     store's refusal as its sentence.
-//
-// Every word through the text core (L10N4); every name a builder typed written with `textContent`. Not a DFU member.
-// Ledger A (POI).
-// ═══════════════════════════════════════════════════════════════════
-
-import { t } from '../../systems/textManager.js';   // L10N4: the words through the text core
+import { t } from '../textManager.js';
 import { mintShelfId, POI_LIMITS } from '../../poi/poiLaw.js';
 import { lawName } from '../../poi/poiEdit.js';
 import { problemText, problemWhere } from '../../poi/poiText.js';
 import { poiShelf, poiShelfEntry, poiShelve, poiUnshelve, poiPutAsset } from '../../poi/poiService.js';
 import { decodePoiMesh } from '../../poi/poiMesh.js';
 import { shelfEntryOf, putOnShelf, shelfDropsOf } from '../../poi/poiShelf.js';
-import { bytesToBase64 } from '../../systems/save/saveTransfer.js';   // the port's one base64 (no atob/btoa in every host)
+import { bytesToBase64 } from '../../saves/saveTransfer.js';
 
 export const POI_LIBRARY_STYLE_ID = 'dfpoi-library-style';
 export const POI_LIBRARY_CSS = `
@@ -46,13 +28,11 @@ export function injectPoiLibraryStyle(doc = document) {
   (doc.head ?? doc.body).append(el);
 }
 
-/** The entries a list shows at first, and each "show more" adds. */
 export const SHELF_PAGE = 60;
 
-/** Bytes as a data: URL - a picture shown with no object URL to forget. @param {Uint8Array} bytes */
+/** @param {Uint8Array} bytes */
 export const dataUrlOf = (bytes, type = 'image/png') => `data:${type};base64,${bytesToBase64(bytes)}`;
 
-/** Whether an entry matches a search: every word in its name, its tags or its maker's handle. */
 export function shelfMatches(item, query) {
   const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
@@ -60,19 +40,10 @@ export function shelfMatches(item, query) {
   return words.every((w) => hay.includes(w));
 }
 
-/** Tags as a builder types them - comma-separated - as the law takes them. @param {string} text */
+/** @param {string} text */
 export const tagsOf = (text) => [...new Set(String(text ?? '').split(',').map((s) => lawName(s, POI_LIMITS.tag)).filter(Boolean))].slice(0, POI_LIMITS.tags);
 
-/**
- * @param {{
- *   doc?: Document, host: any, io: () => any, feed: any, me: { handle: string | null, builder: boolean, approver: boolean },
- *   act: (fn: (io: any) => Promise<any>) => Promise<any>, say: (text: string, kind?: string) => void, refusal: (r: any) => string,
- *   editor: { placeAsset: (asset: any, fallbackName?: string) => void },
- *   decodeImage?: ((bytes: Uint8Array) => Promise<any>) | null, rand?: (b: Uint8Array) => Uint8Array,
- *   exportGlb?: ((model: { name: string, parts: any[], lights: any[] }) => any) | null,
- * }} deps `host` the element the dialogs are laid in; `act` the panel's door to the store (its busy count); `exportGlb`
- *   the panel's own .glb writer (POI-6)
- */
+/** @param {{ doc?: Document, host: any, io: () => any, feed: any, me: { handle: string | null, builder: boolean, approver: boolean }, act: (fn: (io: any) => Promise<any>) => Promise<any>, say: (text: string, kind?: string) => void, refusal: (r: any) => string, editor: { placeAsset: (asset: any, fallbackName?: string) => void }, decodeImage?: ((bytes: Uint8Array) => Promise<any>) | null, rand?: (b: Uint8Array) => Uint8Array, exportGlb?: ((model: { name: string, parts: any[], lights: any[] }) => any) | null, }} deps */
 export function createPoiLibrary({ doc = document, host, io, feed, me, act, say, refusal, editor, decodeImage = null, rand = (b) => { globalThis.crypto.getRandomValues(/** @type {any} */ (b)); return b; }, exportGlb = null }) {
   injectPoiLibraryStyle(doc);
   const el = (tag, cls = '', text = null) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -89,9 +60,9 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
   /** @type {any[] | null} */
   let items = null;
   let query = '', mineOnly = false, shown = SHELF_PAGE;
-  let editing = null;        // the entry whose words are being changed: `{ id, item, name, tags, about }` (as typed so far)
-  let dropping = null;       // the entry whose taking-off asks again
-  /** Each picture's data: URL, asked once (a failure forgotten, so it is asked again next time). @type {Map<string, Promise<string | null>>} */
+  let editing = null;
+  let dropping = null;
+  /** @type {Map<string, Promise<string | null>>} */
   const thumbs = new Map();
   const thumbUrl = (sha) => {
     if (!thumbs.has(sha)) thumbs.set(sha, Promise.resolve().then(() => feed.asset(sha, { auth: auth() })).then((bytes) => dataUrlOf(bytes), () => { thumbs.delete(sha); return null; }));
@@ -100,7 +71,6 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
 
   function close() { dialog?.remove?.(); dialog = null; editing = null; dropping = null; }
 
-  // ── THE LIBRARY ─────────────────────────────────────────────────
   async function open() {
     close();
     dialog = box('dfpoi-shelf');
@@ -118,26 +88,25 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
   function draw() {
     if (!dialog || dialog.dataset?.kind === 'keep') return;
     const find = el('input', 'dfpoi-grow');
-    find.type = 'search'; find.value = query; find.placeholder = t('poi.library.search', 'Search by name, tag or maker');
+    find.type = 'search'; find.value = query; find.placeholder = t('poi.library.search', 'Search by name, tag, or author');
     const list = el('div', 'dfpoi-shelf-list');
     find.addEventListener('input', () => { query = find.value; shown = SHELF_PAGE; drawList(list); });
     const only = el('input');
     only.type = 'checkbox'; only.checked = mineOnly;
     only.addEventListener('change', () => { mineOnly = !!only.checked; shown = SHELF_PAGE; drawList(list); });
     const top = el('div', 'dfpoi-row');
-    top.append(find, only, el('span', '', t('poi.library.mine', 'Mine')), btn(t('poi.editor.refresh', 'Refresh the list'), () => refresh()), btn(t('poi.editor.cancel', 'Cancel'), () => close()));
-    dialog.replaceChildren(el('div', 'dfpoi-h', t('poi.library.title', 'Library')), el('div', 'dfpoi-sub', t('poi.library.hint', 'Models shared by every builder. Place one, then click where it should stand.')), top, list);
+    top.append(find, only, el('span', '', t('poi.library.mine', 'Mine')), btn(t('poi.editor.refresh', 'Refresh'), () => refresh()), btn(t('poi.editor.cancel', 'Cancel'), () => close()));
+    dialog.replaceChildren(el('div', 'dfpoi-h', t('poi.library.title', 'Library')), el('div', 'dfpoi-sub', t('poi.library.hint', 'Models shared by all builders. Click Place, then click in the world to position the model.')), top, list);
     drawList(list);
   }
   function drawList(list) {
-    if (!items) { list.replaceChildren(el('div', 'dfpoi-sub', t('poi.library.loading', 'Asking the store...'))); return; }
+    if (!items) { list.replaceChildren(el('div', 'dfpoi-sub', t('poi.library.loading', 'Loading...'))); return; }
     const hits = items.filter((it) => (!mineOnly || mine(it)) && shelfMatches(it, query));
     const rows = hits.slice(0, shown).map((it) => (editing?.id === it.id ? editRow(it) : row(it)));
-    if (!rows.length) rows.push(el('div', 'dfpoi-sub', items.length ? t('poi.library.none', 'Nothing on the shelf matches.') : t('poi.library.empty', 'The shelf is empty. Save a model to the library from its inspector, or as you import it.')));
+    if (!rows.length) rows.push(el('div', 'dfpoi-sub', items.length ? t('poi.library.none', 'No matching models in the library.') : t('poi.library.empty', 'The library is empty. Save a model to the library from its inspector or when importing.')));
     if (hits.length > shown) rows.push(btn(t('poi.library.more', 'Show more ({n} more)', { n: hits.length - shown }), () => { shown += SHELF_PAGE; drawList(list); }));
     list.replaceChildren(...rows);
   }
-  /** An entry's picture box: its initial until its picture comes (or for good, when it has none). */
   function thumbOf(it) {
     const pic = el('div', 'dfpoi-shelf-thumb', (String(it.name || '?').trim()[0] ?? '?').toUpperCase());
     if (it.thumb) {
@@ -161,7 +130,7 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
     if (exportGlb) acts.append(btn(t('poi.export.glbShort', 'Save as .glb'), () => saveGlb(it)));
     if (mayChange(it)) {
       acts.append(btn(t('poi.library.change', 'Change...'), () => beginEdit(it)));
-      acts.append(btn(dropping === it.id ? t('poi.library.dropSure', 'Take it off the shelf?') : t('poi.library.drop', 'Take off the shelf'), () => drop(it)));
+      acts.append(btn(dropping === it.id ? t('poi.library.dropSure', 'Remove from library?') : t('poi.library.drop', 'Remove from library'), () => drop(it)));
     }
     r.append(thumbOf(it), words, acts);
     return r;
@@ -169,17 +138,15 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
   async function place(it) {
     const at = dialog;
     const r = await act((i) => poiShelfEntry(i, it.id));
-    // AUDIT POI U11: the answer is for the library that asked - the builder gone on (a keep dialog, the library closed),
-    // nothing is placed and no dialog opened since is closed
+    // The library may have closed during the await, so a late answer places nothing.
     if (dialog !== at) return;
     if (!r) return;
     if (!r.ok) { say(refusal(r), 'bad'); return; }
     const item = r.data.item;
     close();
     editor.placeAsset({ name: item.name, parts: item.parts, lights: item.lights ?? [] }, t('poi.editor.newName', 'New place'));
-    say(t('poi.editor.placeModel', 'Click where it stands. Esc to stop.'));
+    say(t('poi.editor.placeModel', 'Click where you want to place it. Press Esc to cancel.'));
   }
-  /** POI-6: an entry's model as a .glb, by the panel's writer. */
   async function saveGlb(it) {
     const r = await act((i) => poiShelfEntry(i, it.id));
     if (!r) return;
@@ -189,7 +156,7 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
   async function beginEdit(it) {
     const at = dialog;
     const r = await act((i) => poiShelfEntry(i, it.id));
-    if (dialog !== at) return;   // AUDIT POI U11: for the library that asked
+    if (dialog !== at) return;
     if (!r) return;
     if (!r.ok) { say(refusal(r), 'bad'); return; }
     const item = r.data.item;
@@ -200,8 +167,6 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
     const item = editing.item, typed = editing;
     const r = el('div', 'dfpoi-shelf-row');
     const form = el('div', 'dfpoi-shelf-text');
-    // AUDIT POI U11: what is typed is kept with the entry being changed - the list drawn again (a search letter, Mine, Show
-    // more, another entry's Take off) drew the row from the entry, and the words typed were gone
     const name = el('input', 'dfpoi-grow'); name.type = 'text'; name.value = typed.name; name.maxLength = POI_LIMITS.name;
     const tags = el('input', 'dfpoi-grow'); tags.type = 'text'; tags.value = typed.tags;
     const about = el('textarea'); about.value = typed.about; about.maxLength = POI_LIMITS.about;
@@ -216,7 +181,7 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
       const res = await act((i) => poiShelve(i, next));
       if (!res) return;
       if (!res.ok) { say(res.problems?.length ? problemLine(res.problems[0], next) : refusal(res), 'bad'); return; }
-      // AUDIT POI U11: this row's change done - another entry's begun meanwhile stays open, its words with it
+      // Another entry's edit begun meanwhile stays open, with its typed words.
       if (editing === typed) editing = null;
       say(t('poi.library.changed', 'Changed: {name}.', { name: next.name }));
       await refresh();
@@ -233,14 +198,11 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
     const r = await act((i) => poiUnshelve(i, it.id));
     if (!r) return;
     if (!r.ok) { say(refusal(r), 'bad'); return; }
-    say(t('poi.library.dropped', 'Taken off the shelf: {name}.', { name: it.name }));
+    say(t('poi.library.dropped', 'Removed from the library: {name}.', { name: it.name }));
     await refresh();
   }
 
-  // ── KEEP IN THE LIBRARY ───────────────────────────────────────────
-  /** A problem as one line the builder reads - where, then what. */
   const problemLine = (p, item) => { const where = problemWhere(p.path, item); return where ? `${where}: ${problemText(p)}` : problemText(p); };
-  /** A part's mesh: one the caller holds, else fetched by its name and read. */
   const meshOfFor = (held) => async (sha) => {
     if (held?.has(sha)) return held.get(sha);
     const d = decodePoiMesh(await feed.asset(sha, { auth: auth() }));
@@ -248,10 +210,6 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
   };
   const pictureOf = async (sha) => (decodeImage ? decodeImage(await feed.asset(sha, { auth: auth() })) : null);
 
-  /**
-   * Keep a model on the shelf, at once: `{ name, parts, lights?, meshes? }` (`meshes` sha -> a mesh the caller holds
-   * decoded - an import's - so none is fetched again) with its words. `{ ok, id?, problems? }`.
-   */
   async function keepNow(source, { name = source.name, tags = [], about = '' } = {}) {
     const entry = shelfEntryOf({ id: mintShelfId(rand), name: lawName(name) || t('poi.library.unnamed', 'A model'), about, tags, parts: source.parts, lights: source.lights ?? [] });
     const r = await act((i) => putOnShelf(entry, {
@@ -267,7 +225,6 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
     if (items) await refresh();
     return { ok: true, id: r.id };
   }
-  /** The dialog that asks a model's name, tags and words before keeping it. */
   function keep(source) {
     close();
     dialog = box('dfpoi-shelf');
@@ -281,7 +238,7 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
       go.disabled = true;
       const r = await keepNow(source, { name: name.value, tags: tagsOf(tags.value), about: about.value });
       go.disabled = false;
-      // AUDIT POI U11: the answer closes this dialog - never a keep dialog opened since, and the name typed into it
+      // The answer is for this dialog only, never a keep dialog opened since.
       if (dialog !== self) return;
       if (r.ok) { close(); return; }
       said.replaceChildren(...(r.problems ?? []).slice(0, 12).map((p) => el('div', 'dfpoi-problem', problemLine(p, source))));
@@ -290,10 +247,9 @@ export function createPoiLibrary({ doc = document, host, io, feed, me, act, say,
     acts.append(go, btn(t('poi.editor.cancel', 'Cancel'), () => close()));
     dialog.append(
       el('div', 'dfpoi-h', t('poi.library.keepTitle', 'Save to library')),
-      el('div', 'dfpoi-sub', t('poi.library.keepHint', 'Every builder can place it. Its picture is drawn from its parts.')),
+      el('div', 'dfpoi-sub', t('poi.library.keepHint', 'Any builder can place this model. Its preview image is generated from its parts.')),
       el('div', 'dfpoi-sub', t('poi.library.keepWhat', '{parts, plural, one {# part} other {# parts}}, {lights, plural, one {# light} other {# lights}}', { parts: source.parts.length, lights: source.lights?.length ?? 0 })),
-      // a library entry is v1: the groups, visibility, and locks of a v2 POI's parts and lights stay in the POI only
-      ...(shelfDropsOf(source) ? [el('div', 'dfpoi-sub', t('poi.library.keepDrops', 'The library does not save groups or hidden and locked marks. Only the parts and lights are saved.'))] : []),
+      ...(shelfDropsOf(source) ? [el('div', 'dfpoi-sub', t('poi.library.keepDrops', 'The library does not save groups or hidden and locked states. Only parts and lights are saved.'))] : []),
       field(t('poi.editor.name', 'Name'), name), field(t('poi.editor.tags', 'Tags'), tags), el('div', 'dfpoi-row', t('poi.editor.about', 'Description')), about, said, acts,
     );
     host.append(dialog);

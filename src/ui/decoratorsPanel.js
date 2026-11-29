@@ -1,10 +1,7 @@
 // @ts-check
-// The owner's Decorators window (who may decorate a home or caravan, and the templates sent) and the
-// bar shown while a template is previewed. The surfaces decide nothing; the host's controller acts on each press
-// (systems/decor/decoratorHome.js).
 import { PIXEL_FONT_CSS } from './pixelifyFive.js';
-import { registerOverlay } from './enhanced/enhancedOverlays.js';
-import { t } from '../systems/textManager.js';
+import { registerOverlay } from './enhancedOverlays.js';
+import { t } from './textManager.js';
 
 export const DECORATORS_STYLE_ID = 'dagger-decorators-style';
 const CSS = `
@@ -51,13 +48,13 @@ const swallowPresses = (node) => {
 
 export const DECORATORS_TEXT = Object.freeze({
   get title() { return t('decor.decorators.title', 'Decorators'); },
-  get empty() { return t('decor.decorators.empty', 'Nobody else decorates this home.'); },
-  get emptyCaravan() { return t('caravan.decorators.empty', 'Nobody else sends you templates for your caravan.'); },
+  get empty() { return t('decor.decorators.empty', 'No one else can decorate this home yet.'); },
+  get emptyCaravan() { return t('caravan.decorators.empty', 'No one else is allowed to send templates for your caravan.'); },
   get add() { return t('decor.decorators.add', 'Add decorator'); },
   get nameAsk() { return t('decor.decorators.nameAsk', 'Who may decorate this home? Enter their username.'); },
   get nameAskCaravan() { return t('caravan.decorators.nameAsk', 'Who may send you templates for your caravan? Enter their username.'); },
   get remove() { return t('decor.decorators.remove', 'Remove'); },
-  removeAsk: (name) => t('decor.decorators.removeAsk', 'Remove {name}? Their unaccepted template is discarded.', { name }),
+  removeAsk: (name) => t('decor.decorators.removeAsk', 'Remove {name}? Their unaccepted template will be discarded.', { name }),
   line: (name, pieces) => t('decor.decorators.line', '{name}: {pieces, plural, one {# template piece} other {# template pieces}}', { name, pieces }),
   lineSent: (name, pieces) => t('decor.decorators.lineSent', '{name}: template sent, {pieces, plural, one {# piece} other {# pieces}}', { name, pieces }),
   get list() { return t('decor.template.list', 'Templates sent to you'); },
@@ -69,11 +66,7 @@ export const DECORATORS_TEXT = Object.freeze({
   get no() { return t('decor.decorators.no', 'No'); },
 });
 
-/**
- * THE WINDOW. `open(model)` shows it and answers the object the host's overlay slot holds; `update(model)` redraws.
- * A model: `{ caravan, rows: [{ name, line }], templates: [{ name, line, preview }], inside, note, busy }`.
- * @param {{ doc?: any, onAdd: (name: string) => void, onRemove: (name: string) => void, onPreview: (name: string) => void, onClose?: () => void }} opts
- */
+/** @param {{ doc?: any, onAdd: (name: string) => void, onRemove: (name: string) => void, onPreview: (name: string) => void, onClose?: () => void }} opts */
 export function createDecoratorsPanel({ doc = document, onAdd, onRemove, onPreview, onClose = () => {} }) {
   injectStyle(doc);
   const el = maker(doc);
@@ -179,10 +172,7 @@ export const TEMPLATE_TEXT = Object.freeze({
   title: (name) => t('decor.template.of', 'Template from {name}', { name }),
 });
 
-/**
- * The preview bar: whose template it is, Accept for its price, Decline, and Close preview.
- * @param {{ doc?: any, onAccept: () => void, onDecline: () => void, onClose: () => void }} opts
- */
+/** @param {{ doc?: any, onAccept: () => void, onDecline: () => void, onClose: () => void }} opts */
 export function createTemplateBar({ doc = document, onAccept, onDecline, onClose }) {
   injectStyle(doc);
   const el = maker(doc);

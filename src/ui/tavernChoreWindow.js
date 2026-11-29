@@ -1,7 +1,4 @@
-// BUNNYFALL: the two tavern chores as short hands-on games, in a low panel so the room (and the mess in it) stays in view.
-// Sweeping: alternate left and right strokes. Clearing a table: gather each empty, then wipe in circles.
-// The work is reported as it happens (the mess shrinks, the cups leave the table); only the finish is sent to the law.
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 import { windowShell, el } from './tavernServiceWindow.js';
 
 export const SWEEP_STROKES = 8;
@@ -29,7 +26,7 @@ export function createTavernChoreWindow({ kind, who, progress, restore, finish }
   const sweeping = kind === 'spill';
   const title = sweeping ? t('tavern.chore.sweepTitle', 'Sweep up the spill') : t('tavern.chore.tableTitle', 'Clear the table');
   let finished = false, sending = false;
-  // However the panel goes away (Escape, Tab, leaving the room), unfinished work puts the mess back as it was.
+  // However the panel goes away, unfinished work puts the mess back as it was.
   const w = windowShell('ts-chore', title, KEYS, () => { if (!finished) restore(); });
   w.shell.classList.add('ts-low');
   const head = el('header', '', undefined, w.body);
@@ -114,7 +111,7 @@ export function createTavernChoreWindow({ kind, who, progress, restore, finish }
       else wipe(code);
     };
   }
-  // The panel itself takes focus: Space and Enter are moves here, never a press of whichever pad was focused.
+  // The shell takes focus so Space and Enter are moves here, never a press of a focused pad.
   w.shell.tabIndex = -1; setMeter(0); w.shell.focus({ preventScroll: true });
   return w.overlay;
 }

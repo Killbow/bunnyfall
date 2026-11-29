@@ -3,8 +3,198 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
-## 2026-11-20
+## 2026-11-29
 
+- Changed: Nyx has left her camp for good and now keeps the bar of every town's magical tavern. Press N in the keeper's menu to open her wares; the camp, its tents and its map mark are gone.
+- Changed: Cleansing an elite dungeon now pays 5 Imperial Argents instead of 50 Dusk Tokens, and the dungeons appear far more slowly: one or two every six hours, at most sixteen at a time.
+- Changed: The Notices of the Realm now tell of Sentinel's warriors and their envoy in place of the Purple Haze over Cromwark.
+- Changed: The World Texture Filter now also smooths the plants, rocks, and fish on the sea floor, Morrowind bodies, held items, and horses, and the meadow grass. Point, the default, keeps them as they were. Spell effects do not change.
+- Changed: The World Texture Filter, Detail Level, Ground sharpness, and the Quality preset now change textures at once while you play, instead of when the world next loads.
+- Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.
+- Fixed: The Video Texture Filter now changes videos, the Menu Texture Filter the compass of the Classic interface, and Detail Level how sharp far textures look under Bilinear and Trilinear. These settings and the World Texture Filter now show with the other settings instead of under "Saved for later".
+
+## 2026-11-28
+
+- Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
+- Changed: Two questline journal entries now say where to defeat Valkynaz Ruhn and list the sea cargo steps in order.
+
+## 2026-11-27
+
+- Changed: More windows, panels, and notices can be translated.
+- Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
+- Added: Master Celarus in the Bazaar Betwixt resets your class, attributes, and skills for a Psijic Seal and banks one prior build to restore for free. Nobody starts with a Seal; the staff can grant them.
+- Fixed: In duels between players, an Imperial, Lilmothit, Lungaris or Orc was counted as an Argonian; they now count as the people they are drawn as.
+- Added: A new people in character creation, the Orc. They look like Redguards and favor the warhammer and axes. In the combat beta an Orc takes 15% less physical damage with a weapon readied, runs 15% faster below half health, and has the Skullsplitter ability.
+- Changed: In the combat beta, every racial edge that was 6% (the faster walking, running, sneaking, swimming and jumping, and the damage each people takes less of) is now 15%.
+- Fixed: In the desktop app, "Upload or manage" under your paperdoll on the main menu showed "not found"; it now opens the skins page on the website.
+- Changed: Character creation now happens in Nyx's tavern, in 3D: the camera turns from Nyx at her bar to the patrons standing by the benches, steps close to the one you choose, and comes back to her bar for your class and her ledger. On a computer that cannot open the hall, the painted tavern stands in.
+- Changed (2D): Character creation now happens in Nyx's tavern. Pick your people from the patrons at her bar, choose your sex and face up close (or upload your own paperdoll), take your class from the pages on her desk, tell her your history, and sign your first and last name in her ledger.
+- Changed: Updates are now numbered from 0.2, and count up from there (0.2.1, 0.2.2, ...).
+- Changed: The main menu is now a tavern. The logo stands upper left on the wood rail, Online is the big door on the right with Settings, Overhauls and Tutorials under it, and Play Offline, Screenshots and About sit small along the bottom. When you are signed in, your custom paperdoll shows on the left, where you can flip through your approved skins and wear one.
+- Changed: Mine drills no longer stop paying after a day's ore; there is no daily cap on what you haul.
+- Fixed: Gathering and crafting no longer lock out for the rest of the hour after a long session of mining and crafting; the hourly limit on profession actions is six times higher.
+- Changed: POI notices, mod credits, and many other short messages now use plainer wording.
+- Changed: POI editor controls and inspector text use plainer words.
+- Changed: Revenant, home decor, birthsign, growth, collection, and online text uses plainer words.
+- Changed: Iliac Hand, King's Gambit, and tavern text uses plainer words.
+- Changed: The launcher's rabbit now keeps the campfire company: he lights it while the launcher works, cheers as an update brings it to life, and dances beside it with the cube once you can play. On the first run he carries the cube in.
+- Changed: On the website's front page the cube stands by the Play button, and the rabbit hauls the cube past the credits.
+
+- Changed: The desktop launcher has a new look: a parchment page under a wooden shelf, with the Bunnyfall rabbit, a PLAY badge, wax seals, coins and other trinkets from the game. The rabbit and the badge come to life once you can play.
+- Added: A campfire beside the rabbit in the launcher. It smoulders while the launcher checks for updates, catches as an update downloads, and burns once you can play.
+- Changed: Patch notes in the launcher mark each line as Fixed or Changed, and the first-run screen that finds your Daggerfall files fits without scrolling.
+- Changed: The website's front page wears the same parchment, wood and trinkets as the launcher.
+
+## 2026-11-26
+
+- Changed: Ship, voyage, boarding, and dock messages use clearer, more direct wording.
+- Changed: Menu, pause, mod, and feature settings descriptions are clearer and more direct.
+- Changed: Profession, store, crafting station, and work board messages use clearer, more direct wording.
+- Fixed: Way Back and its guide line no longer give out in cave-style and twisting dungeons. The route home now trusts the steps you actually walked instead of being cut by cave walls and stair edges.
+- Changed: Drills make a bit more ore (2, 3 or 5 a run by seam richness, up from 1 to 3) and the hopper holds 75. A drill haul now gets your Firmament mining yield and pays some mining XP, half what hand mining gives. A Surveyor is told which ores a mine holds as they walk in.
+- Changed: Mines now hold their region's own ore in some of their deeper holes: mithril in Wayrest, ebony in Sentinel, orichalcum in Orsinium and the Wrothgarian Mountains, adamantium in Balfiera.
+- Fixed: Examining a mine hole now says how much ore a drill will make there, and how far shoring has raised the rock's limit (it used to read 155 of 100). The Cartographers' desk now buys ore in packs of 25 and pays the ore's market value, so a drilled deposit is worth selling (iron 1 Argent, ebony 14).
+- Fixed: Logging out inside a mine no longer drops you in the ocean in the far corner of the world. You wake at the mouth of the mine, and a character already stranded in that corner wakes at the start of the realm.
+- Fixed: Mining with someone else in the same mine no longer loses your ore. A drill haul that matched another miner's is paid to both, a failed claim is asked again, and a refused vein or haul says why instead of "The account service had a problem".
+- Added: A third tier for Company farm tools and soil, at 26,000 of every crop shipped. Legendary tools work a whole 3x3 block of nine beds in one click, with all nine lit up before you swing. Black earth gives 3 extra items a bed and grows crops 50% faster. Farms keep their progress and see the new upgrades at the tool rack and the compost heap.
+- Ability buffs now last much longer: at least 10 magic rounds, 13 at rank 50, 16 at rank 75, and 20 for a rank 100 capstone. Racial abilities last 15 rounds, and utilities last 10 to 16 depending on rank. The Abilities page shows how long each one lasts.
+- Added: Mines in the wilds. Walk into a mine mouth to enter a shared, winding cave, examine holes for ore, swing your pick at cave veins and shore weak walls with planks from your Stores. Mine too hard and the mine creaks, rumbles and collapses, putting everyone out with what they carry; it reopens an hour later.
+- Added: Mine sounds. A running drill grinds at its rig, hauling ore rattles into your sack, shoring hammers home and lamps catch with a flare. Falling dust, creaking timbers and the rumble each have their own sound, the collapse comes down in a crash of rock, and a wave is heralded by a roar from the dark.
+- Added: Mine kit at the Cartographers' desk (press G there): a Mining Drill, Drill Fuel, Mine Lamps and a Survey Rod, bought with gold. A drill now needs one fuel a shift, and stops if you leave the mine.
+- Added: Your party can empty your drill's hopper; each crewman's haul is their own.
+- Added: Mine Lamps. Hang one in a chamber to light it and keep wandering creatures out of it.
+- Changed: Mine walls only show as sound or weak rock when you carry a Survey Rod.
+- Changed: Cartographers' Society members earn a tenth more Survey Seals per guild rank, and each contract raises your standing with the Society.
+- Added: Mine mouths you have spotted are marked on your world map.
+- Added: Timber grades. A felling with every chop clean gives prime logs, which saw into an extra plank each; a felling with fewer than half clean gives knotty logs, one plank fewer each. You are told the grade when the tree falls, and a saw at the workbench uses your prime logs first and your knotty ones last.
+- Added: The Cartographers' Society now takes ore contracts. Press K at a Cartographers' hall to pick one of the day's three: a big haul of one ore, delivered from your Stores, for Survey Seals. Ore you gather anywhere counts, but bought ore does not. Spend Seals on a ladder of titles (Prospector, Delver, Deepwarden, Master of the Seam) and on The Burning Stair aura.
+- Added: The mine drill. Press a Minable Ore to set your drill on it: it runs for three minutes, filling its hopper far faster than a pick, but its roar brings waves much sooner and wears the rock. Press it again to haul the hopper into your Stores. You and your party can empty your drill, and a collapse buries it. Use Info on the ore to examine it as before.
+- Added: Mines fight back. Mining makes noise, and enough of it draws waves of cave creatures into the chamber, bigger each time; the odd stray wanders in too. Rats, bats and spiders near the top, scorpions, orcs and spriggans further down, skeletons and the dead at the bottom.
+- Changed: Tree stands now grow in groves, so a woodcutter finds several trees together instead of one at a time.
+- Changed: Online account, market, customs, and housing messages use plainer words.
+- Changed: A new Vampirism tutorial page explains where the Court is (the tavern door in a clan's seat city, after dark), what raises a region's heat and earns strikes, what starts a Blood Hunt, and how to pay the tithe and do penance. The feeding page now says that fighting feeds you, and that a killing blow in Steal mode sends the person to your Haven as a prisoner.
+- Fixed: Anthotis vampires got no Vitae from landing blows, because beast blood feeds them nothing. A blow's mouthful now feeds them like anyone else.
+
+## 2026-11-25
+
+- Fixed: Enemy galleys can no longer ram the ship you booked passage on.
+- Fixed: The lockpicking Auto attempt button no longer has a red warning border, and its tooltip no longer says a failed roll snaps a pick.
+- New: In the Combat Preview, abilities lock onto the enemy you look at: swings turn toward it, leaps and dashes land on it, and ability arrows bend toward it.
+- Changed: In the Combat Preview, leaping abilities land on their target and strike it even if it moved, some leap farther and higher, and side hops land beside the enemy.
+- Changed: In the Combat Preview, each hit of a weapon or combination ability below rank 100 deals at least 30 percent more than a plain attack, even with several hits.
+- New: In the Combat Preview, Wayfarer's Anchor Mark leaves a lit lantern on the ground where you set it, until you Recall or set a new mark.
+- Changed: In the Combat Preview, abilities have their own weapon swings and sounds.
+- Changed: In the Combat Preview, the Abilities page of the spellbook shows a searchable list beside the chosen ability's details, and one click puts it on the hotbar.
+- Changed: The Spells page now shows the spell list, the spell's animation, and its details side by side, and the list and details scroll separately.
+- Changed: Your weapon, shield, and torch now sway more visibly while you stand still.
+- Fixed: With the grimoire look and illustrated menus on, the spellbook now plays its opening and closing sounds.
+- New: Vampires now have a short Vampirism tutorial, from the first bite to the Clan Gift. Each page appears once when relevant, and you can reread it under Menu > Tutorials.
+- Changed: Vitae now drains 12 a game day instead of 30. Resting, loitering, and fast travel drain it at a quarter rate and never take you below Hungry.
+- Changed: A rest, a loiter, or a fast travel trip now costs your thralls one day of upkeep at most, and unpaid thralls lose less loyalty each day.
+- Changed: The Kiss now works on whatever Vitae you have left, so a Starving vampire can still feed quietly, though the Beast may slip.
+- Changed: Garlythi now get 3/5 of the Vitae from Worker blood, Beast blood, and blood under 35% quality, instead of 2/5.
+- Changed: A Thrafey who drains someone dry now gets half the usual Vitae instead of a quarter.
+- Changed: Vampires now see the blood type and quality of the person they point at, such as "Noble blood, good (72%)", under the name. The Blood Sight card names it too.
+- Changed: After a bite, directions to the Courts stay in a box until closed, and the Elder's summons shows where to meet. Quest notices last 12 seconds, not 7.
+- Changed: Blows that draw blood from an enemy now give most vampires 4 Vitae instead of 2, and enough of them can fill a Starving vampire completely.
+- Changed: Prisoners, thralls, and enthralling are now labeled as a work in progress in the Haven, the feeding choices, and the tutorial.
+- Fixed: The hotbar, chat, buffs, and trackers no longer draw over the vampire's burial cutscene or any other full-screen video.
+- Fixed: Backing out of a feeding no longer uses up that person or sleeper for the day, and each sleeper in a house now counts separately.
+- Fixed: Reloading a game no longer lets a vampire feed on the same person twice in one day.
+- Changed: You can now throw the Grappling Hook from your pack with its own key (Numpad1 by default) or a touch button, with your weapon and shield still in hand. A hook you were holding goes back to your pack.
+- Fixed: The Essence reforge lists (and the Reforge window's replacement list) now scroll inside the window, so every replacement bonus can be reached on every line. They were cut off in the desktop app.
+- Fixed: Logging in no longer fails to load active quests with "this is expected if quest mod removed". The quest list was read before the game had loaded its people, so quests naming a person could not load. The game now waits for that, and a quest that still cannot load is set aside with its progress kept, and tried again at the next login.
+- Changed: Vampires have a short Vampirism tutorial, from the first bite to the Clan Gift. It pops once as each part matters, and you can read it again under Menu > Tutorials.
+- Changed: Vitae drains more slowly (a day's play costs 12, not 30). Carriage trips, loitering and other long jumps drain it at a quarter rate and never leave you Starving, and a trip costs your thralls one day of upkeep at most, so they no longer break away from travel alone. Unpaid thralls lose a bit less loyalty a day.
+- Changed: The Kiss now works on whatever Vitae you have left, so a Starving vampire can still feed quietly (the Beast may slip). Garlythi get at least half of any feed, and 3/5 from poor blood instead of 2/5.
+- Changed: Pointing at someone now shows their blood type and quality, such as "Noble blood, rich (72%)", under their name, for vampires, including townsfolk altered by mods. The Blood Sight card names the quality too.
+- Changed: The word on where a bite victim goes to be claimed by a bloodline now stays in a box until you close it, the Elder's letter now says where to meet them in a box, and quest notices stay up for 12 seconds instead of 7.
+- Changed: Landing blows on foes now give 4 Vitae and can pull a Starving vampire back up, instead of stopping just under Hungry.
+- Changed: Prisoners, thralls and enthralling are now labeled as a work in progress in the Haven, the feeding choices and the tutorial.
+- Fixed: The hotbar, chat, buffs and trackers no longer draw over the vampire's burial cutscene or any other full-screen video.
+- Fixed: A Kiss you could not afford, or a feeding you backed out of, no longer counts as a feeding and blocks drinking from that person or sleeper later. Each sleeper is tracked on their own, and a bed tells you how many more sleep in the house.
+- Changed: The Grappling Hook is now a tool, not a weapon. Keep one in your pack and press its own key (Numpad1 by default, rebindable in Controls under Combat, and a touch button) to throw it. Any character can use it, whatever their class or weapon skills, and it no longer takes your weapon hand or shield. Range, rest time and the pull are the same. A hook you were holding goes back to your pack.
+- Abilities now aim for you a little: they lock onto the enemy you are looking at, so swings turn toward it, leaps and dashes land on it, and ability arrows bend toward it.
+- Leaping abilities now land on their target and strike it even if it moved. Falling Moon, Vault Strike, Harebound, Predator's Pounce and Judgement Bastion leap farther and higher, and Vaulting Riposte, Untouchable Waltz and Chain Flicker hop to the enemy's side.
+- Every hit of a normal weapon or combination ability now deals clearly more than a plain attack, including abilities with several hits.
+- Wayfarer's Anchor Mark leaves a lit lantern on the ground where you set it, until Recall takes you back.
+- Abilities have their own weapon swings and new sounds.
+- The spellbook's Abilities page is now a book: a searchable list on the left and the chosen ability on the right, with its cost, recovery and damage, and one click to put it on the hotbar.
+- The Spells page now shows the spell list, the spell's animation and its details side by side, and the list scrolls on its own.
+- Standing still, your weapon now breathes a little more visibly.
+
+## 2026-11-24
+
+- New: The main owner of a house can add their other characters as co-owners at its door. If the main owner is deleted, the first co-owner with room for another house takes over, or deletion is refused if none has room.
+- New: Transferring a house now asks for a character name instead of an account name, and lists the matches when several share it. Naming one of your own characters makes it the main owner at once, and the old main owner becomes a co-owner.
+- Fixed: Spells that dispel undead or daedra now work inside buildings.
+- Fixed: Damage ranges on the Combat Stats page are now rounded to at most two decimal places instead of showing long decimal tails.
+- Fixed: Gravity Well now pulls enemies on a ship's deck.
+- Fixed: Online standing messages now name every guild whose standing changed, and count Bunnyfall guilds such as the Bards' College as yours.
+- Fixed: Bench crafts with swapped parts, such as Lodestone as flux, now use your bag or pack instead of saying "Your Stores do not hold that many".
+- Fixed: The Company window's list of what each rank may do now shows that only the Captain and the Officers buy farms and animals and order workshops and improvements.
+- Fixed: The estate ledger on a farm now says which day the drover comes with animals for sale, or that he is there today.
+- Fixed: Company members below Officer can now ship the week's farm orders, instead of getting a message that a friend changed the bed.
+- Fixed: Buying a farm animal or ordering a workshop without enough Company gold now says the treasury is short, instead of saying a friend changed the bed.
+- Fixed: The Overworld now causes fewer brief stutters while stopped on slower computers.
+- Fixed: Starting a game no longer downloads about 2 MB of unused model files, so the first load after an update is faster.
+- Fixed: Boulders that rested on rocks cleared off a road no longer float in the air, such as outside the east gate of Knightsmore.
+- Fixed: Rock outcrops now have a solid underside, so you can no longer see the sky through them or walk inside them and get stuck.
+- Fixed: The Camps page in Holdings now has Pack up, so a camp left behind can be packed up from anywhere.
+- Fixed: Packing up a tent now removes its camp from the Camps page at once, even if you cast Recall, mount, go indoors, or leave the game right after.
+- Fixed: When decorating a yard, home, or caravan, Place now says how much more gold you need once your unconfirmed pieces use it up.
+- Fixed: Decorating a camp no longer asks for gold or says a piece has left your pack, and a full camp is no longer called your yard.
+- Fixed: Placing a fifth tent or fire now asks first when it would pack up your oldest camp and its decorations.
+- Fixed: Camps and their decorations are no longer deleted when you load a save made before the tent was pitched.
+- The combat playtest adds weapon, combination, racial, and utility abilities, with a dedicated Spellbook tab and weapon-following hotbar bindings.
+- Dwarven firearms and Dwemer Pellets have been removed. Existing copies and their hotbar entries are cleared when a character loads.
+
+## 2026-11-23
+
+- Fixed: Spells still in flight when you leave a building no longer keep flying outside.
+- Fixed: Switching to another window while drawing a bow or aiming a ship's guns now lowers them instead of firing.
+- Fixed: Head bob and hit recoil no longer flip the view upside down at steep look angles.
+
+## 2026-11-22
+
+- Fixed: The desktop app no longer shows a black game window before the game appears.
+- Fixed: With the Enhanced skin in browsers that compile shaders in parallel, entering the world pauses less while the game prepares its lighting, shadow, sky, and cloud graphics.
+- Fixed: Loading into the world is faster and continues while the game is in a background browser tab.
+- Fixed: Continue, Load Game, and Play on the Online page no longer load the area around Privateer's Hold before the place you saved in.
+- Fixed: Online characters load faster and no longer hang on the loading screen when the account service stops answering. If joining a character gets no answer after 30 seconds, you return to the menu and the Online page explains why.
+- Fixed: After you start or load a game from the menu, the loading screen stays up until the world appears, even with Loading screens Off or the Classic skin.
+- Fixed: Buttons inside the chat drawer's Party and Friends lists now work when clicked.
+
+## 2026-11-21
+
+- Fixed: Revenants near the reach of Cromwark no longer make lairs in its sealed dungeons, and an existing lair there moves to the nearest open dungeon in range.
+- Fixed: Sealed dungeons in the reach of Cromwark now open for players holding a bounty that sends them there.
+- Fixed: Quests no longer send players to boarded-up buildings in Cromwark's ruined towns, and players on a quest that already targets one can now go inside.
+- Fixed: Smiths, furniture stores, and clothiers in Cromwark's ruined towns no longer offer their forge, workbench, or loom.
+- Fixed: Apart from player homes, open buildings in Cromwark's ruined towns now hold little or nothing, taking items or forcing a door is not a crime, and no guards spawn.
+- The chat now has its own font and text size from 85% to 150%, set in Settings > Chat or with the A- and A+ buttons in its top bar. The chat's own window uses them too, and it now shows the game text font by default instead of the pixel font.
+- On a computer, the chat box now resizes from its right and bottom edges as well as its corner, and Settings > Chat has Small, Medium, and Large sizes. A new Reset chat size button in Settings resets the chat to its usual size and place.
+- On a computer, the chat can now be moved by the empty part of its top bar as well as its handle. Making the window smaller pulls the chat back on screen, and it returns to its place when the window grows.
+- The chat's own window now opens at the size and place it had when it was last closed.
+- The list of players online, Friends, and Party have moved into a drawer beside the chat, closed until the Social button opens it. Letters is now a chat tab, and on a computer the drawer's border can be dragged to resize it.
+- Fixed: Bring here and Lay up now work online at Eltheric Ocean port isles, and clicking a disabled button in Your fleet shows why it is unavailable. Canceling ship placement also no longer blocks Bring here.
+- The Grappling Hook can now be equipped, from the inventory and from the hotbar. It could not be held at all before.
+
+## 2026-11-20
+- Every Company member can now ship the week's orders at the factor's wagon and the workshop order, not just the Captain and Officers. Buying improvements, animals and workshops is still for them.
+- New weapon: the Royal Ballista, an even heavier crossbow. Its bolt flies in a high arc and bursts where it lands, hurting every hostile foe around the spot (calm townsfolk, guards who are not after you and your companions are spared). While you hold the button to aim, a dotted arc shows the bolt's path and a ring shows where it will burst. It shakes the screen when fired, slows you down while drawn, uses arrows and Archery, and is slow to reload. Good Weapon Smiths sometimes sell one, and deep dungeon piles rarely hold one. Other players see its bolts arc too.
+- New tool: the Grappling Hook. Ready it like a weapon and click to throw it where you look (up to about 30 m). If it catches a wall, a ledge or the ground, you are pulled there: onto the top of a low wall or ledge, or hanging against a high wall. The pull never causes falling damage, and Jump lets go. It needs 6 seconds to coil after a catch (1.5 after a miss), shown as a ring around the crosshair. General Stores and Pawn Shops sell it, and dungeon piles sometimes hold one.
+- The estate ledger on a farm now opens one page with everything at once (your farm work, this week's orders, what has shipped, what each improvement still needs, your animals and workshops), instead of one line a click. Esc closes it.
+- Shipping crops is easier to find: the factor's wagon now says on hover how to ship the week's orders, and the order post says the same. The ledger lists the shipping steps.
+- A new workshop for farms: the apiary, bee boxes among roses that make honey on their own, so the brewery can make mead from your own farm.
+- The loom and the press now work in the desert: the loom weaves linen from desert root or grain straw, and the press makes oil from desert root or grain. Sunflower oil is now called Pressed Oil.
+- A player can now station up to four sworn beasts across the Company's farms (it was two).
+- Fixed a crash on farms: harvesting any of the new crops (corn, cabbage, tomatoes, sunflowers, berries, desert root, flax, gourds, grapes) crashed the game when its sacks were drawn. Every crop now has a sack.
+- The chat has a new look: tidier tabs, small icon buttons in its top bar (pop out, hide, close), quieter grey system lines, small times in their own column, and a compact message row. The text stays the same size when you resize the chat: a bigger chat shows more lines instead of bigger letters.
+- Chat scrolling is smoother: it stays on the newest line while you are at the bottom, it no longer jumps while you read older lines, and a "new messages ↓" pill takes you back down. The scrollbar is slim.
+- Clicking a name in the chat or in the player list opens a small menu instead of a long stack of buttons: Whisper, Add friend, Invite to party and Follow first. Staff tools and the report reasons are each tucked under one entry.
+- The chat can pop out into its own window with the ⧉ button in its top bar. It stays live there: you can read and send as normal. Close that window, or press ⇲ in it, to bring the chat back into the game.
+- Weeberfall townsfolk with orc-style names (Orsinium's orcs and a few others) now have names. They showed none, so their plaques were empty and a tavern shift's customers went unnamed.
 - Gestures have more to see and hear: a plate over the speaker's head says what they did ("Bran hugs Ann."), hearts orbit hugs and kisses, high fives and cheers burst into sparks, waves and bows sweep, and a soft glow blooms on each body. When a gesture is yours or aimed at you, the plate shows high on the screen and its edge glows. A chime answers warm gestures, a click the brisk ones.
 - The emote wheel is dressed like the game's own wheels: stone and brass in Enhanced, dark wood and gold in Classic, with softened pictures that light up under the mouse and each slot's number key shown.
 - Hugs, pats, kisses and the other gestures no longer ask first: they are just said on Local. /accept, /decline, /untouch and /touchlist are gone.
@@ -38,6 +228,9 @@ the last release (scripts/changelogNotes.mjs).
 - Sentinel's warriors at the edge of the reach now have an envoy, Lord Calder Vane. Give him arms and armor (anything you carry and are not wearing) and choose a side: arm the garrison to stay, or fit it for the road home. Every gift moves a shared bar, nobody is told who gave what, and the garrison's choice at the end of the month cannot be undone. Near him the bar shows at the top of the screen, and it replaces the Purple Haze on the Notices of the Realm. In the last three days the count goes secret.
 - Giving to Sentinel's envoy now pays Garrison Tokens (2 a piece) and keeps a count. Give 100 pieces and you earn the title Sentinel's Bannerbearer and the aura Sentinel's Banner, Dagon's Fire reforged in crimson and gold. The envoy also runs a shop for the tokens: Welkynd Shards, and unique gear with imprints on swords, axes, hammers, daggers, bows, crossbows, a staff, a shield and a ring.
 
+## 2026-11-20
+
+- Sifrit the Forbidden One now stands exactly as tall as a player (she was still almost three times too tall, which made the elite dungeons feel cramped and let her clip through walls).
 
 ## 2026-11-19
 

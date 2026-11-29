@@ -1,21 +1,16 @@
 // @ts-check
-// BUNNYFALL PROVISIONING (docs/PROVISIONING.md): THE PAGE - its own line on the Crafting rail. The book on the left, the
-// pot or cauldron on parchment, the ingredients beside it, what it will make below. Away from a fire or an alchemy table
-// the book and the plan are read; the make is the station's. Every number is the shared law's (provisionLaw.js), the
-// service's own; the make is the service's (provisioning.js).
-
 import {
   provPlan, traitsOf, traitName, traitKnown, slotsAt, BASES, POT_KEYS, CAULDRON_KEYS, FOOD_TRAITS, ALCHEMY_TRAITS, PREPARES, provXp, GROCER_STOCK,
 } from '../../net/provision/provisionLaw.js';
 import { DISHES } from '../../net/recipeLaw.js';
-import { POTION_RECIPES } from '../../systems/potionRecipes.js';
-import { createSimmer } from '../../systems/simmerAct.js';
+import { POTION_RECIPES } from '../../items/potionRecipes.js';
+import { createSimmer } from '../../professions/simmerAct.js';
 import { scaleXp, xpPct } from '../../net/firmament/firmamentLaw.js';
-import { firmamentStats } from '../../systems/firmamentLive.js';
-import { getPref } from '../../systems/uiPrefs.js';
+import { firmamentStats } from '../../characters/firmamentLive.js';
+import { getPref } from '../uiPrefs.js';
 import { accountRefusalText } from '../../net/accountClient.js';
+import { t } from '../textManager.js';
 
-/** What a refused answer says: its own words, else the service's word for its error. */
 const refusal = (/** @type {any} */ r, /** @type {string} */ fallback) => r?.text ?? (r?.error ? `${accountRefusalText(r.error)} Nothing was spent.` : fallback);
 
 const _pv = { kind: /** @type {'pot'|'cauldron'} */ ('pot'), keys: /** @type {string[]} */ ([]), base: /** @type {string|null} */ (null), q: '', qFocus: false, word: '', busy: false, act: /** @type {any} */ (null), asked: false, available: true, followed: /** @type {string|null} */ (null) };
@@ -85,17 +80,12 @@ function ensureStyle() {
   doc().head.append(st);
 }
 
-/** Where the player stands: a fire, an alchemy table, or neither. */
 const where = (/** @type {string|null} */ here) => (here === 'fire' ? 'pot' : here === 'alchemy' ? 'cauldron' : null);
 
-/**
- * Draws the page into `detail`. `p` the professions' provider (profPages): `book` the professions book, `name(key)`,
- * `provision(body)` the make. `here` the station the player stands at (profPages stationHere). `kit.go` opens another page.
- */
 export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   ensureStyle();
   const book = p?.book;
-  if (!book) { detail.append(h('p', null, 'Provisioning opens with the professions.')); return; }
+  if (!book) { detail.append(h('p', null, t('prov.opensWithProfessions', 'Provisioning opens with the professions.'))); return; }
   const at = where(here);
   if (at && _pv.followed !== at) { _pv.kind = at; _pv.keys = []; _pv.base = null; _pv.followed = at; }
   if (!at) _pv.followed = null;
@@ -110,10 +100,9 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   const name = (/** @type {string} */ k) => (typeof p.name === 'function' ? p.name(k) : k);
   const root = h('div', 'pv');
 
-  // the head: the rank, where, the pot or the cauldron
   const head = h('div', 'pv-head');
   const left = h('div');
-  left.append(h('b', null, 'Provisioning'), doc().createTextNode(` · rank ${rank} · ${at === 'pot' ? 'at a fire' : at === 'cauldron' ? 'at an alchemy table' : 'away from a station: plan here, make at a fire or an alchemy table'}`));
+  left.append(h('b', null, t('prov.title', 'Provisioning')), doc().createTextNode(` · rank ${rank} · ${at === 'pot' ? t('prov.atFire', 'at a fire') : at === 'cauldron' ? t('prov.atAlchemyTable', 'at an alchemy table') : t('prov.awayFromStation', 'away from a station: plan here, make at a fire or an alchemy table')}`));
   const modes = h('div', 'pv-chips');
   for (const [k, label] of [['pot', 'Pot'], ['cauldron', 'Cauldron']]) modes.append(button(`pv-chip${kind === k ? ' on' : ''}`, label, () => { if (_pv.act) return; _pv.kind = /** @type {any} */ (k); _pv.keys = []; _pv.base = null; rerender(); }));
   head.append(left); if (!options.workshop) head.append(modes);
@@ -121,21 +110,20 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   if (_pv.word) root.append(h('div', 'pv-word', _pv.word));
 
   const body = h('div', 'pv-body');
-  // ── THE BOOK: found makes first, then the classics (made the classic way, at the station page)
   const bk = h('div', 'pv-book');
-  bk.append(h('div', 'pv-title', 'Recipe book'));
+  bk.append(h('div', 'pv-title', t('prov.recipeBook', 'Recipe book')));
   const found = (state?.book ?? []).filter((/** @type {any} */ b) => b.kind === kind);
-  if (!found.length) bk.append(h('small', null, 'Nothing found yet. Put ingredients together to discover what they make.'));
+  if (!found.length) bk.append(h('small', null, t('prov.nothingFound', 'Nothing found yet. Put ingredients together to discover what they make.')));
   for (const b of found) {
     const row = button('pv-row', '', () => { if (_pv.act) return; _pv.keys = b.keys.slice(0, slotsAt(rank)); _pv.base = b.base ?? null; rerender(); });
-    row.append(h('b', null, b.name), h('small', null, `${b.traits.map(traitName).join(', ') || 'no traits'} · made ${b.made}`));
+    row.append(h('b', null, b.name), h('small', null, `${b.traits.map(traitName).join(', ') || t('prov.noTraits', 'no traits')} · made ${b.made}`));
     bk.append(row);
   }
   bk.append(h('small', null, kind === 'pot'
-    ? 'Crafting writs: a dish writ takes your pot dishes of its kind (stew, supper, tart or feast) or the classic dish.'
-    : 'Crafting writs: a potion writ takes your one-trait bottles of that potion or the classic potion. Mixed bottles don’t count.'));
-  bk.append(h('div', 'pv-title', 'Classic recipes'));
-  const classics = kind === 'pot' ? DISHES.map((d) => [d.name, 'the classic dish']) : POTION_RECIPES.map((r) => [r.displayName ?? r.name, 'the classic potion']);
+    ? t('prov.writsDish', 'Crafting writs: a dish writ takes your pot dishes of its kind (stew, supper, tart or feast) or the classic dish.')
+    : t('prov.writsPotion', 'Crafting writs: a potion writ takes your one-trait bottles of that potion or the classic potion. Mixed bottles don’t count.')));
+  bk.append(h('div', 'pv-title', t('prov.classicRecipes', 'Classic recipes')));
+  const classics = kind === 'pot' ? DISHES.map((d) => [d.name, t('prov.classicDish', 'the classic dish')]) : POTION_RECIPES.map((r) => [r.displayName ?? r.name, t('prov.classicPotion', 'the classic potion')]);
   for (const [n, w] of classics) {
     const row = button('pv-row pv-classic', '', () => kit?.go?.('crafting'));
     row.append(h('b', null, n), h('small', null, `${w}: made at the Stations page`));
@@ -143,22 +131,21 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   }
   body.append(bk);
 
-  // ── THE VESSEL, on parchment
   const mid = h('div', 'pv-mid');
   const parch = h('div', 'pv-parch');
   const slots = slotsAt(rank);
-  parch.append(h('b', null, kind === 'pot' ? 'In the pot' : 'In the cauldron'));
+  parch.append(h('b', null, kind === 'pot' ? t('prov.inThePot', 'In the pot') : t('prov.inTheCauldron', 'In the cauldron')));
   /** @type {Map<string, number>} */
   const count = new Map();
   for (const k of _pv.keys) for (const t of traitsOf(k, kind)) count.set(t, (count.get(t) ?? 0) + 1);
   if (kind === 'cauldron') {
     const bl = h('div', 'pv-chips');
     for (const b of BASES) bl.append(button(`pv-chip${_pv.base === b.key ? ' on' : ''}`, `${b.name} (${b.words}, ${held(b.key)})`, () => { if (_pv.act) return; _pv.base = _pv.base === b.key ? null : b.key; rerender(); }));
-    parch.append(h('small', null, 'One base sets how strong it is:'), bl);
+    parch.append(h('small', null, t('prov.baseSetsStrength', 'One base sets how strong it is:')), bl);
   }
   for (let i = 0; i < slots; i++) {
     const k = _pv.keys[i];
-    if (!k) { parch.append(h('div', 'pv-slot pv-empty', 'Empty: pick an ingredient')); continue; }
+    if (!k) { parch.append(h('div', 'pv-slot pv-empty', t('prov.emptySlot', 'Empty: pick an ingredient'))); continue; }
     const s = h('div', 'pv-slot');
     s.append(h('b', null, name(k)));
     for (const t of traitsOf(k, kind)) {
@@ -166,26 +153,25 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
       const shared = known && (count.get(t) ?? 0) >= 2;
       s.append(h('span', `pv-tr${shared ? ' shared' : known ? '' : ' unknown'}`, known ? traitName(t) : '?'));
     }
-    s.append(button('pv-x', 'Take out', () => { if (_pv.act) return; _pv.keys = _pv.keys.filter((x) => x !== k); rerender(); }));
+    s.append(button('pv-x', t('prov.takeOut', 'Take out'), () => { if (_pv.act) return; _pv.keys = _pv.keys.filter((x) => x !== k); rerender(); }));
     parch.append(s);
   }
-  if (slots < 4) parch.append(h('small', null, `${slots < 3 ? 'A third ingredient at rank 40, a fourth at 75.' : 'A fourth ingredient at rank 75.'}`));
-  parch.append(h('small', null, 'Filled: a trait two or more ingredients share goes into what you make. "?" is a trait you have not learnt yet.'));
+  if (slots < 4) parch.append(h('small', null, `${slots < 3 ? t('prov.thirdAtRank40', 'A third ingredient at rank 40, a fourth at 75.') : t('prov.fourthAtRank75', 'A fourth ingredient at rank 75.')}`));
+  parch.append(h('small', null, t('prov.filledSlotHelp', 'Filled: a trait two or more ingredients share goes into what you make. "?" is a trait you have not learnt yet.')));
   mid.append(parch);
   if (_pv.act) mid.append(_pv.act.el);
   if (kind === 'pot') {
     const prep = h('div', 'pv-chips');
     for (const pr of PREPARES) {
       const inp = pr.inputs[0];
-      prep.append(button('pv-chip', `${pr.id === 'flour' ? 'Mill' : 'Set'} ${name(pr.out)} (${inp.n} ${name(inp.key)}, have ${held(inp.key)})`, async () => {
+      prep.append(button('pv-chip', `${pr.id === 'flour' ? t('prov.mill', 'Mill') : t('prov.set', 'Set')} ${name(pr.out)} (${inp.n} ${name(inp.key)}, have ${held(inp.key)})`, async () => {
         if (_pv.busy) return;
         _pv.busy = true;
         const r = await book.provPrepare?.(pr.id, 1).catch(() => null);
-        _pv.busy = false; _pv.word = r?.ok ? `You made ${name(pr.out)}.` : refusal(r, 'That did not go through.'); rerender();
+        _pv.busy = false; _pv.word = r?.ok ? `You made ${name(pr.out)}.` : refusal(r, t('prov.didNotGoThrough', 'That did not go through.')); rerender();
       }, held(inp.key) < inp.n));
     }
     mid.append(prep);
-    // the Grocers' pantry, delivered to the Stores for silver (professionLaw GROCER_STOCK)
     if (typeof p.stock === 'function' && p.marksOpen?.() !== false) {
       const shop = h('div', 'pv-chips');
       for (const g of GROCER_STOCK) {
@@ -196,29 +182,28 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
           _pv.busy = false; _pv.word = r?.text ?? null; rerender();
         }, _pv.busy));
       }
-      mid.append(h('small', null, 'The Grocers sell the pantry and deliver it to your Stores:'), shop);
+      mid.append(h('small', null, t('prov.grocersSell', 'The Grocers sell the pantry and deliver it to your Stores:')), shop);
     }
   }
   body.append(mid);
 
-  // ── THE INGREDIENTS
   const ings = h('div', 'pv-ings');
-  ings.append(h('div', 'pv-title', kind === 'pot' ? 'Food, herbs and spices' : 'Plants, parts and metals'));
+  ings.append(h('div', 'pv-title', kind === 'pot' ? t('prov.foodHerbsSpices', 'Food, herbs and spices') : t('prov.plantsPartsMetals', 'Plants, parts and metals')));
   const search = h('input', 'pv-chip');
-  search.type = 'search'; search.placeholder = 'Search'; search.value = _pv.q; search.setAttribute('aria-label', 'Search the ingredients');
+  search.type = 'search'; search.placeholder = t('prov.search', 'Search'); search.value = _pv.q; search.setAttribute('aria-label', t('prov.searchIngredients', 'Search the ingredients'));
   search.oninput = () => { _pv.q = search.value; _pv.qFocus = true; rerender(); };
   ings.append(search);
   if (_pv.qFocus) { _pv.qFocus = false; globalThis.queueMicrotask?.(() => { search.focus?.(); search.setSelectionRange?.(search.value.length, search.value.length); }); }
   if (options.workshop) {
     const label = h('label', 'wk-available'); const toggle = h('input'); toggle.type = 'checkbox'; toggle.checked = _pv.available !== false;
-    toggle.onchange = () => { _pv.available = toggle.checked; rerender(); }; label.append(toggle, doc().createTextNode('Available ingredients only')); ings.append(label);
+    toggle.onchange = () => { _pv.available = toggle.checked; rerender(); }; label.append(toggle, doc().createTextNode(t('prov.availableOnly', 'Available ingredients only'))); ings.append(label);
   }
   const q = _pv.q.trim().toLowerCase();
   const pool = (kind === 'pot' ? POT_KEYS : CAULDRON_KEYS)
     .map((k) => ({ k, n: held(k), label: name(k) }))
     .filter((x) => (!options.workshop || _pv.available === false || x.n > 0 || _pv.keys.includes(x.k)) && (!q || x.label.toLowerCase().includes(q)))
     .sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || a.label.localeCompare(b.label));
-  if (!pool.length) ings.append(h('p', null, 'No matching ingredients. Turn off the filter to plan with ingredients you do not own.'));
+  if (!pool.length) ings.append(h('p', null, t('prov.noMatching', 'No matching ingredients. Turn off the filter to plan with ingredients you do not own.')));
   const seenPlant = new Set();
   for (const x of pool) {
     if (/^p[12]:/.test(x.k)) { const id = `${x.label}`; if (seenPlant.has(id) && x.n === 0) continue; seenPlant.add(id); }
@@ -236,19 +221,18 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   body.append(ings);
   root.append(body);
 
-  // ── WHAT IT WILL MAKE
   const plan = /** @type {any} */ (provPlan({ kind, keys: _pv.keys, base: _pv.base }, rank, 0, false));
   const sum = h('div', 'pv-sum');
   if (!plan.ok) {
-    const msg = plan.error === 'prov-count' ? `Put in at least two ingredients (up to ${slots}).` : plan.error === 'prov-base' ? 'Pick a base for the cauldron.' : plan.error === 'prov-nothing' ? 'Nothing in the cauldron shares a trait yet.' : plan.error === 'prov-twice' ? 'That plant is in already.' : 'Pick what goes in.';
+    const msg = plan.error === 'prov-count' ? `Put in at least two ingredients (up to ${slots}).` : plan.error === 'prov-base' ? t('prov.pickBase', 'Pick a base for the cauldron.') : plan.error === 'prov-nothing' ? t('prov.nothingShared', 'Nothing in the cauldron shares a trait yet.') : plan.error === 'prov-twice' ? t('prov.plantInAlready', 'That plant is in already.') : t('prov.pickWhatGoesIn', 'Pick what goes in.');
     sum.append(h('div', null, msg));
   } else {
     const known = plan.traits.every((/** @type {string} */ t) => _pv.keys.filter((k) => traitsOf(k, kind).includes(t)).every((k) => traitKnown(k, t, kind, learnt)));
     const a = h('div');
-    a.append(h('span', 'pv-lab', 'You will make'), h('span', 'pv-name', known ? plan.name : 'Something you have not made before'),
-      h('small', null, kind === 'cauldron' ? `${plan.count} ${plan.count === 1 ? 'bottle' : 'bottles'}` : `${plan.drink ? 'a drink' : 'a dish'} · fills hunger · ${plan.count} servings${plan.party ? ' · a feast for your Company' : ''}`));
+    a.append(h('span', 'pv-lab', t('prov.youWillMake', 'You will make')), h('span', 'pv-name', known ? plan.name : t('prov.notMadeBefore', 'Something you have not made before')),
+      h('small', null, kind === 'cauldron' ? `${plan.count} ${plan.count === 1 ? 'bottle' : 'bottles'}` : `${plan.drink ? t('prov.aDrink', 'a drink') : t('prov.aDish', 'a dish')} · fills hunger · ${plan.count} servings${plan.party ? ' · ' + t('prov.feastForCompany', 'a feast for your Company') : ''}`));
     const b = h('div');
-    b.append(h('span', 'pv-lab', 'What it does'));
+    b.append(h('span', 'pv-lab', t('prov.whatItDoes', 'What it does')));
     for (const t of plan.traits) {
       const line = h('div', 'pv-does');
       const isKnown = _pv.keys.filter((k) => traitsOf(k, kind).includes(t)).every((k) => traitKnown(k, t, kind, learnt));
@@ -258,32 +242,31 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
       line.append(h('b', null, isKnown ? traitName(t) : '?'), h('span', null, isKnown ? does : 'you will learn it by making this'));
       b.append(line);
     }
-    if (!plan.traits.length) b.append(h('span', null, 'Nothing shared: a plain meal that fills hunger.'));
+    if (!plan.traits.length) b.append(h('span', null, t('prov.plainMeal', 'Nothing shared: a plain meal that fills hunger.')));
     const c = h('div');
     const xp = scaleXp(provXp(plan), xpPct(firmamentStats(), 'provisioning'));
-    c.append(h('span', 'pv-lab', kind === 'cauldron' ? 'Strength' : 'For'), h('span', null, kind === 'cauldron' ? `${100 + plan.potent}% of a shop's potion` : `${Math.round(plan.minutes / 60 * 10) / 10} hours`),
+    c.append(h('span', 'pv-lab', kind === 'cauldron' ? t('prov.strength', 'Strength') : t('prov.for', 'For')), h('span', null, kind === 'cauldron' ? `${100 + plan.potent}% of a shop's potion` : `${Math.round(plan.minutes / 60 * 10) / 10} hours`),
       h('small', null, `The Simmer adds up to a quarter · +${xp} Provisioning XP`));
     sum.append(a, b, c);
     const go = h('div', 'pv-go');
     const missing = [...plan.keys, ...(plan.base ? [plan.base] : [])].filter((k) => held(k) < 1);
     const ready = !!at && at === kind && !missing.length && !_pv.busy && !_pv.act && typeof p.provision === 'function';
-    if (!at) go.append(h('small', null, kind === 'pot' ? 'Stand at a fire to cook.' : 'Stand at an alchemy table to brew.'));
-    else if (at !== kind) go.append(h('small', null, kind === 'pot' ? 'This is an alchemy table: switch to the Cauldron.' : 'This is a fire: switch to the Pot.'));
+    if (!at) go.append(h('small', null, kind === 'pot' ? t('prov.standAtFire', 'Stand at a fire to cook.') : t('prov.standAtAlchemy', 'Stand at an alchemy table to brew.')));
+    else if (at !== kind) go.append(h('small', null, kind === 'pot' ? t('prov.switchToCauldron', 'This is an alchemy table: switch to the Cauldron.') : t('prov.switchToPot', 'This is a fire: switch to the Pot.')));
     if (missing.length) go.append(h('small', null, `Missing ${missing.map(name).join(', ')}`));
-    const verb = kind === 'pot' ? 'Cook' : 'Brew';
+    const verb = kind === 'pot' ? t('prov.cook', 'Cook') : t('prov.brew', 'Brew');
     const make = async (simmer) => {
       _pv.busy = true; rerender();
       const r = await p.provision({ kind, keys: _pv.keys, base: _pv.base, simmer }).catch(() => null);
       _pv.busy = false;
-      _pv.word = r?.ok ? `Made: ${r.data?.prov?.name ?? 'it'} (+${r.data?.xp ?? 0} Provisioning XP).` : refusal(r, 'That did not go through. Nothing was spent.');
+      _pv.word = r?.ok ? `Made: ${r.data?.prov?.name ?? 'it'} (+${r.data?.xp ?? 0} Provisioning XP).` : refusal(r, t('prov.didNotGoThroughNothingSpent', 'That did not go through. Nothing was spent.'));
       rerender();
     };
     const gentle = getPref('gentleActs') === true;
-    go.append(button('pv-btn primary', _pv.busy ? 'Working...' : gentle ? verb : `${verb} (The Simmer)`, () => {
+    go.append(button('pv-btn primary', _pv.busy ? t('prov.working', 'Working...') : gentle ? verb : `${verb} (The Simmer)`, () => {
       if (gentle) { make(0); return; }
-      _pv.act = mountSimmer(rank, (rep) => { _pv.act = null; if (rep && !rep.cancelled) make(rep.simmer); else { _pv.word = 'You took it off the heat. Nothing was spent.'; rerender(); } }, rerender);
+      _pv.act = mountSimmer(rank, (rep) => { _pv.act = null; if (rep && !rep.cancelled) make(rep.simmer); else { _pv.word = t('prov.tookOffHeat', 'You took it off the heat. Nothing was spent.'); rerender(); } }, rerender);
       rerender();
-      // the Simmer sits above the button, in the vessel: bring it into view (a scaled pause book, a long page)
       const sim = _pv.act.el;
       globalThis.requestAnimationFrame?.(() => sim?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }));
     }, !ready));
@@ -294,12 +277,11 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   detail.append(root);
 }
 
-/** THE SIMMER, mounted: the gauge, the band, the needle, the meter; held by a press or the space bar. */
 function mountSimmer(rank, done, rerender) {
   const act = createSimmer({ rank });
   const el = h('div', 'pv-sim');
   const top = h('div', 'pv-head');
-  top.append(h('b', null, 'The Simmer'), h('small', null, 'Hold to raise the heat, let go to let it fall. Keep the needle in the band.'));
+  top.append(h('b', null, t('prov.theSimmer', 'The Simmer')), h('small', null, t('prov.simmerHelp', 'Hold to raise the heat, let go to let it fall. Keep the needle in the band.')));
   const gauge = h('div', 'pv-gauge');
   const band = h('div', 'pv-band');
   const needle = h('div', 'pv-needle');
@@ -310,9 +292,9 @@ function mountSimmer(rank, done, rerender) {
   meter.append(fill);
   meter.style.flex = '1';
   const pct = h('b', null, '+0%');
-  meterRow.append(h('span', null, 'Strength gained'), meter, pct);
-  const hold = button('pv-btn primary', 'Hold for heat', () => {});
-  const stop = button('pv-btn', 'Take it off the heat', () => { act.cancel(); });
+  meterRow.append(h('span', null, t('prov.strengthGained', 'Strength gained')), meter, pct);
+  const hold = button('pv-btn primary', t('prov.holdForHeat', 'Hold for heat'), () => {});
+  const stop = button('pv-btn', t('prov.takeOffHeat', 'Take it off the heat'), () => { act.cancel(); });
   let holding = false;
   const on = (/** @type {any} */ e) => { e?.preventDefault?.(); holding = true; };
   const off = () => { holding = false; };
@@ -347,14 +329,12 @@ function mountSimmer(rank, done, rerender) {
   return { el, cancel: () => act.cancel() };
 }
 
-/** Cancels a running Simmer without spending anything. Returns false when none is running. */
 export function setDownProv() {
   if (!_pv.act) return false;
   _pv.act.cancel();
   return true;
 }
 
-/** A trait's words, for the tooltips and the help. */
 export const traitWords = (/** @type {string} */ t) => /** @type {any} */ (FOOD_TRAITS)[t]?.does ?? /** @type {any} */ (ALCHEMY_TRAITS)[t]?.name ?? t;
 
 export const provisioningBusy = () => !!(_pv.act || _pv.busy);

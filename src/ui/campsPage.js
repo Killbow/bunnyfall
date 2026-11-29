@@ -1,39 +1,26 @@
 // @ts-check
-// BUNNYFALL CAMPS IN HOLDINGS (player feedback: "guys I may forget 2 other camps ages ago, but I cannot find anything on
-// the map, any suggestion how to find it?" - after "You already keep 3 camps. Pick one up first"): THE CAMPS PAGE on the
-// pause menu's Holdings rail (ui/enhanced/enhancedMenu.js) - every camp the account keeps, wherever it stands: its name,
-// where it is (the region, the nearest town, the map pixel), when it was pitched, how furnished - and a button to MARK it
-// on the map (a followed personal waypoint, systems/map/mapWaypoints.js, drawn by the held map and the Overworld alike).
-//
-// Packing a camp up stays where it always was - at its tent, in the world (scenes/homeYards.js strikes a camp whose tent is
-// gone): striking one from here would leave its tent standing and pitch it again. So this page finds camps; it does not
-// strike them.
-//
-// Self-contained: it asks the account service itself (accountDecor's `campsMine`) and reads the game's maps off
-// net/staffPlaces.js keptMaps, so no host wires it. Dressed by the Holdings kit's roles (ui/holdingsPages.js).
 import { accountDecor, storedSession } from '../net/accountClient.js';
-import { appStorage } from '../systems/appStorage.js';
+import { appStorage } from '../platform/appStorage.js';
 import { ensureHoldingsStyle } from './holdingsPages.js';
 import { keptMaps, staffPlaces } from '../net/staffPlaces.js';
 import { campMapPoint, CAMPS_MAX } from '../net/campLaw.js';
-import { addWaypoint, listWaypoints, removeWaypoint, setWaypointFollowed, cleanWaypointName } from '../systems/map/mapWaypoints.js';
-import { t } from '../systems/textManager.js';
+import { addWaypoint, listWaypoints, removeWaypoint, setWaypointFollowed, cleanWaypointName } from '../maps/mapWaypoints.js';
+import { t } from './textManager.js';
 
 export const CAMPS_PAGE_SECTIONS = Object.freeze([Object.freeze(['camps', 'Camps'])]);
-/** The page stands for a signed-in account (a camp is a linked account's), in a game that has its maps. */
 export const campsPageShown = () => { try { return !!storedSession(appStorage()); } catch { return false; } };
-/** How long a read of the camps is kept before the page asks again, ms. */
 const READ_KEEP_MS = 20_000;
 
 /** @type {{ status: 'idle'|'loading'|'ready'|'fail', camps: any[], at: number, error: string }} */
 let _read = { status: 'idle', camps: [], at: 0, error: '' };
 let _api = /** @type {any} */ (null);
 const api = () => (_api ??= accountDecor({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }));
-/** Forget what was read (a sign-out, a new visit): the next draw asks again. */
-export function resetCampsPage() { _read = { status: 'idle', camps: [], at: 0, error: '' }; _api = null; }
+let _asking = '', _packing = false, _note = '';
+let _packer = /** @type {((c: any) => Promise<any>) | null} */ (null);
+export function resetCampsPage() { _read = { status: 'idle', camps: [], at: 0, error: '' }; _api = null; _asking = ''; _note = ''; }
+/** @param {((c: any) => Promise<any>) | null} fn */
+export function setCampPacker(fn) { _packer = fn; }
 
-/** The place words of a camp: `{ region, town, pixels }` - the region it stands in, the town nearest its pixel and how many map
- *  pixels off (null where the game's maps are not loaded). Pure over `maps` (a MapsFile). */
 export function campPlace(maps, c) {
   if (!maps?.getRegionIndexAt) return { region: '', town: '', pixels: 0 };
   const r = maps.getRegionIndexAt(c.px, c.py);
@@ -48,7 +35,6 @@ export function campPlace(maps, c) {
   return { region, town: best?.name ?? '', pixels: best ? Math.round(best.d) : 0 };
 }
 
-/** A camp's place in one line: "Near Daggerfall, Daggerfall" (or the pixel alone while the maps are not loaded). */
 export function campPlaceLine(maps, c) {
   const p = campPlace(maps, c);
   const where = [p.town ? (p.pixels ? t('camps.page.near', 'near {town}', { town: p.town }) : p.town) : '', p.region].filter(Boolean).join(', ');
@@ -56,7 +42,6 @@ export function campPlaceLine(maps, c) {
 }
 
 const markName = (c) => cleanWaypointName(t('camps.page.markName', 'Camp: {name}', { name: c.name }), 'Camp');
-/** The waypoint of mine that marks camp `c`, or null. */
 const markOf = (c) => { const n = markName(c), p = campMapPoint(c); return listWaypoints().find((w) => w.mine && w.kind === 'personal' && w.name === n && Math.abs(w.mx - p.mx) < 0.01 && Math.abs(w.my - p.my) < 0.01) ?? null; };
 
 function ask(rerender) {
@@ -66,16 +51,16 @@ function ask(rerender) {
   }, () => { _read = { status: 'fail', camps: [], at: Date.now(), error: 'offline' }; }).finally(() => rerender());
 }
 
-/** The page: `detail` the rail's detail pane; `kit` the menu's makers ({ el, divider }). */
 export function drawCampsPage(detail, rerender, { el, divider } = /** @type {any} */ ({})) {
   ensureHoldingsStyle();
   detail.append(divider(t('camps.page.title', 'Camps')));
   if (_read.status === 'idle' || (_read.status !== 'loading' && Date.now() - _read.at > READ_KEEP_MS)) ask(rerender);
-  if (_read.status === 'loading' && !_read.at) { detail.append(el('p', 'px-note', t('camps.page.loading', 'Looking for your camps...'))); return; }
-  if (_read.status === 'fail') { detail.append(el('p', 'px-note', t('camps.page.fail', 'Your camps could not be read just now. Try again in a moment.'))); return; }
+  if (_read.status === 'loading' && !_read.at) { detail.append(el('p', 'px-note', t('camps.page.loading', 'Loading...'))); return; }
+  if (_read.status === 'fail') { detail.append(el('p', 'px-note', t('camps.page.fail', 'Could not load your camps right now. Try again in a moment.'))); return; }
   const camps = _read.camps;
-  detail.append(el('p', 'px-note', t('camps.page.intro', 'A tent pitched outdoors with the camping kit stays as a camp until its tent is packed up. You may keep {max} at once. Mark one to follow it on your map; to pack one up, go to it and pick up its tent.', { max: CAMPS_MAX })));
-  if (!camps.length) { detail.append(el('p', 'px-note', t('camps.page.none', 'You keep no camps.'))); return; }
+  detail.append(el('p', 'px-note', t('camps.page.intro', 'A tent pitched outdoors with the camping kit stays as a camp until you pack it up. You can have up to {max} camps at once. Mark one to track it on your map, or pack it up from here.', { max: CAMPS_MAX })));
+  if (_note) detail.append(el('p', 'px-note', _note));
+  if (!camps.length) { detail.append(el('p', 'px-note', t('camps.page.none', 'You have no active camps.'))); return; }
   const maps = keptMaps();
   const list = el('div', 'hld-list');
   camps.forEach((c) => {
@@ -94,23 +79,47 @@ export function drawCampsPage(detail, rerender, { el, divider } = /** @type {any
       else { const p = campMapPoint(c); const got = addWaypoint({ kind: 'personal', mx: p.mx, my: p.my, name: markName(c), color: 'gold' }); if (got) setWaypointFollowed(got.waypoint.id, true); }
       rerender();
     };
-    acts.append(b);
+    const pack = el('button', 'act', t('camps.page.pack', 'Pack up'));
+    pack.onclick = () => { _asking = c.id; _note = ''; rerender(); };
+    if (_asking === c.id) {
+      card.append(el('span', 'hld-sub', t('camps.page.packAsk', 'Pack up this camp? Any decorations in it will be lost.')));
+      const yes = el('button', 'act primary', t('camps.page.yes', 'Yes')), no = el('button', 'act', t('camps.page.no', 'No'));
+      yes.disabled = no.disabled = _packing;
+      yes.onclick = () => packUp(c, rerender);
+      no.onclick = () => { _asking = ''; rerender(); };
+      acts.append(yes, no);
+    } else acts.append(b, pack);
     card.append(acts);
     list.append(card);
   });
   detail.append(list);
 }
 
-/** The camps' names and places as one sentence for the limit's refusal - "Camp A (near X, Region), Camp B (...)" - or '' for none. */
+function packUp(c, rerender) {
+  if (_packing) return;
+  _packing = true;
+  rerender();
+  Promise.resolve((_packer ?? ((x) => api().campStrike(x.id)))(c)).catch(() => null).then((r) => {
+    const done = r?.ok || r?.error === 'no-camp';
+    if (done) {
+      const m = markOf(c);
+      if (m) removeWaypoint(m.id, { quiet: true });
+      _read = { ..._read, camps: _read.camps.filter((x) => x.id !== c.id) };
+    }
+    _note = done ? '' : t('camps.page.packFail', 'That camp could not be packed up just now. Try again in a moment.');
+    _asking = ''; _packing = false;
+    rerender();
+  });
+}
+
 export function campsSentence(camps, maps = keptMaps()) {
   return (camps ?? []).slice(0, CAMPS_MAX).map((c) => `${c.name} (${campPlaceLine(maps, c)})`).join('; ');
 }
 
-/** Ask the service for the camps and say where they are: resolves the words to add to a refusal (the refusal itself points at Holdings), '' on any failure. */
 export async function campsWhereWords() {
   try {
     const r = await api().campsMine();
     const s = r?.ok ? campsSentence(r.data?.camps) : '';
-    return s ? t('camps.page.whereMine', 'Yours stand at: {list}.', { list: s }) : '';
+    return s ? t('camps.page.whereMine', 'Your camps are at: {list}.', { list: s }) : '';
   } catch { return ''; }
 }

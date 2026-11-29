@@ -42,7 +42,7 @@
       "launcherPreload.cjs",
       "launcher/**",
       {
-        "from": "../src/ui/menu",
+        "from": "../src/ui",
         "to": "launcher",
         "filter": [
           "menuPad.js"
@@ -54,6 +54,10 @@
         "filter": [
           "bunnyfall.png"
         ]
+      },
+      {
+        "from": "../public/art/bunnyfall-decor",
+        "to": "launcher/art"
       },
       "lib/**",
       "game-seed.json",

@@ -1,6 +1,4 @@
 // @ts-check
-// The world plaque's hover picks: the live picks the activation press races, one per family, in the press's order.
-// The target lists and the picks object are reused from call to call; nothing the picks read keeps them.
 import { pickActivatableHit, peacefulFoePass, RAY_DISTANCE } from '../player/activate.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { mwViewWagonTargets } from '../player/mwView.js';
@@ -18,7 +16,8 @@ function fill(out, a, b, c = NONE) {
 
 export function createWorldHoverTargets(d) {
   const { cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool,
-    riteHost, sigilBroker, cromwark, csaActivationPick, collider, hoverPersonPick, hoverPeerPick } = d;
+    riteHost, sigilBroker, cromwark, csaActivationPick, collider, hoverPersonPick, hoverPeerPick, mines } = d;
+  // The target lists and the picks object are reused across calls; nothing the picks read keeps them.
   const corpseList = [], campList = [], gateList = [], brokerList = [], foeList = [];
   const picks = { corpse: null, pile: null, torch: null, wagon: null, horseCart: null, camp: null, water: null, gate: null,
     broker: null, boat: null, foe: null, person: null, peer: null };
@@ -35,7 +34,7 @@ export function createWorldHoverTargets(d) {
     picks.camp = pickActivatableHit(eye, dir, fill(campList, camps.targets(), reachEvents.fireTargets(), yards?.targets() ?? NONE), collider);
     picks.water = pickActivatableHit(eye, dir, springTargets(), collider);
     picks.gate = gatePool ? pickActivatableHit(eye, dir, fill(gateList, gatePool.targets(), riteHost?.targets() ?? NONE), collider) : null;
-    picks.broker = pickActivatableHit(eye, dir, fill(brokerList, sigilBroker?.targets() ?? NONE, cromwark.targets()), collider);
+    picks.broker = pickActivatableHit(eye, dir, fill(brokerList, sigilBroker?.targets() ?? NONE, cromwark.targets(), mines?.targets() ?? NONE), collider);
     picks.boat = csaActivationPick(eye, dir);
     const ft = fill(foeList, exteriorFoes.liveTargets(), cityGuards.liveTargets());
     picks.foe = peacefulFoePass(pickActivatableHit(eye, dir, ft, collider), ft, doorBehind, getInteractionMode());

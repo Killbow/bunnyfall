@@ -1,19 +1,7 @@
 // @ts-check
-// GEM3 (2026-10-09) - THE SOCKETS, DRAWN.
-//
-// Gem Sockets (bible/06-Systems/Gem-Sockets.md section 5; Mac: "Id like to have and show weapons with physical gem
-// slots that can be slotted into"). LOOT20 told a socket in words - "Socket: empty", one more line under the affixes -
-// and filled it only at a guild's page. This is the socket as a PLACE on the piece: a row of round wells under the
-// card's picture, one a socket, an empty one sunk and dark and a set one holding its gem's own picture in a ring of its
-// grade's colour; and on every tile of a socketed piece, one pip a socket in the top edge (the corners are the key's,
-// the tier's, the count's and the rune's), filled where a gem is set. A graded gem's own tile wears its grade's ring.
-//
-// The wells are the pack's to press (ui/enhanced/enhancedInventory.js hands `onWell` on its own piece's detail card): an empty
-// one opens the gems the pack holds, a set one asks first and shatters its gem. The facts and the presses are
-// systems/loot/lootRarity.js's and systems/reforge.js's; this file draws them, and owns its sheet (one style tag, both
-// skins), so no other dress has to know a socket exists.
-import { socketsOf, gemLine, affixLabel, GEM_NAMES, SOCKET_EMPTY, gemGrade, gemKindOf, lootRarityOn } from '../systems/loot/lootRarity.js';
-import { noteFirstUse } from '../systems/tutorials.js';   // TUT1: the first touch of a system pops its tutorial page
+import { socketsOf, gemLine, affixLabel, GEM_NAMES, SOCKET_EMPTY, gemGrade, gemKindOf, lootRarityOn } from '../items/lootRarity.js';
+import { noteFirstUse } from './tutorials.js';
+import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -23,7 +11,6 @@ const el = (tag, cls = null, text = null) => {
   return n;
 };
 
-/** Each grade's ring - the poorer greys, DFU's own plain stone in bone, the two the port adds above it in ice and gold. */
 export const GEM_GRADE_COLOURS = Object.freeze({ chipped: '#7d776c', flawed: '#b3ab98', plain: '#e9e4d9', flawless: '#7fe0ff', perfect: '#ffd24a' });
 export const SOCKET_WELLS_STYLE_ID = 'gem-socket-wells';
 const gradeRules = Object.entries(GEM_GRADE_COLOURS).map(([g, c]) => `[data-gem-grade="${g}"] { --gem-ring: ${c}; }`).join('\n');
@@ -63,18 +50,13 @@ function ensureStyle(doc) {
   doc.head?.appendChild(st);
 }
 
-/** A well's word: the gem and its line ("Flawless Ruby: +4 Fire damage"), or the empty socket's. */
 export function wellText(item, value) {
-  if (value === SOCKET_EMPTY) return 'Empty socket';
+  if (value === SOCKET_EMPTY) return t('socket.well.empty', 'Empty socket');
   const line = gemLine(item, value);
   return line ? `${GEM_NAMES[value]}: ${affixLabel(/** @type {any} */ (line))}` : '';
 }
 
 /**
- * THE CARD'S WELLS for a piece, or null for a piece with no socket (or the ladder off): a row of round wells, one a
- * socket in its order. `picture(gemId)` answers a gem's picture node (or null while it loads); `onWell(at, value)`
- * makes the wells pressable (the pack's own piece's card); `asking` the well whose Shatter is waiting, `open` the well
- * whose chooser is open.
  * @param {any} item
  * @param {{ picture?: ((gem: string) => any) | null, onWell?: ((at: number, value: string) => void) | null, asking?: number|null, open?: number|null }} [opts]
  */
@@ -85,7 +67,7 @@ export function socketWells(item, { picture = null, onWell = null, asking = null
   ensureStyle(globalThis.document);
   const row = el('div', 'sock-wells');
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', list.length === 1 ? 'Socket' : `${list.length} sockets`);
+  row.setAttribute('aria-label', list.length === 1 ? t('socket.well.one', 'Socket') : `${list.length} sockets`);
   list.forEach((v, at) => {
     const w = el(onWell ? 'button' : 'span', `sock-well${v === SOCKET_EMPTY ? ' empty' : ' set'}${onWell ? ' press' : ''}`);
     w.dataset.socket = String(at);
@@ -110,14 +92,14 @@ export function socketWells(item, { picture = null, onWell = null, asking = null
 }
 
 /**
- * THE CHOOSER under an open empty well: a press a gem the pack holds, each with the line it would give THIS piece, or
- * the word that there is none. `choices` - `{ id, count }` the pack's loose gems; `onPick(id)` sets one.
- * @param {any} item @param {{ id: string, count: number }[]} choices @param {(id: string) => void} onPick
+ * @param {any} item
+ * @param {{ id: string, count: number }[]} choices
+ * @param {(id: string) => void} onPick
  */
 export function socketChooser(item, choices, onPick) {
-  noteFirstUse('gem-sockets');   // TUT1
+  noteFirstUse('gem-sockets');
   ensureStyle(globalThis.document);
-  if (!choices.length) return el('p', 'sock-none', 'No gem in your pack to set. Any grade of Ruby, Emerald, Sapphire, Diamond, Jade, Turquoise, Malachite or Amber will do.');
+  if (!choices.length) return el('p', 'sock-none', t('socket.choose.none', 'No gem in your pack to set. Any grade of Ruby, Emerald, Sapphire, Diamond, Jade, Turquoise, Malachite or Amber will do.'));
   const ul = el('ul', 'sock-choose');
   for (const { id, count } of choices) {
     const li = el('li');
@@ -135,9 +117,6 @@ export function socketChooser(item, choices, onPick) {
   return ul;
 }
 
-/** THE TILE'S MARKS: a socketed piece's pips (one a socket, filled where a gem is set) in the frame's top edge, and a
- *  graded gem's own grade (its ring - the sheet's). Every frame is a fresh node per render, so nothing is taken off.
- *  Answers the node. */
 export function markSocketFrame(node, item) {
   if (!node || !lootRarityOn()) return node;
   const gem = gemKindOf(item);

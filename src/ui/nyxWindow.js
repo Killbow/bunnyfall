@@ -1,14 +1,10 @@
 // @ts-check
-// BUNNYFALL (2026-11-04, Cromwark): NYX'S WINDOW - the event vendor at the Adventurers' Guild camp (scenes/cromwarkHost.js),
-// in the Sigil Broker's own dress (ui/brokerWindow.js's sheet, its classes): her gear, her dyed garments and her two titles,
-// each a row with its price in Dusk Tokens and a Buy that says why it cannot. The purse in the header, the last sale's word
-// under it. Everything it shows and does is handed in (`deps`), so this file draws and asks, and never touches a pack.
-import { registerOverlay, closeOnOutsideTap } from './enhanced/enhancedOverlays.js';
+import { registerOverlay, closeOnOutsideTap } from './enhancedOverlays.js';
 import { overlayAction } from './input.js';
-import { injectEnhancedStyle, injectEnhancedFonts } from './enhanced/enhancedStyle.js';
+import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { injectBrokerSkinStyle } from './brokerWindow.js';
 import { paintTitle, titleBadge } from './playerBadge.js';
-import { t } from '../systems/textManager.js';
+import { t } from './textManager.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -18,7 +14,6 @@ const el = (tag, cls = null, text = null) => {
   return n;
 };
 
-/** Nyx's own touch on the Broker's dress: the haze's purple. */
 const NYX_CSS = `
 #nyx-vendor .broker-win { border-color: #8a4dd6; box-shadow: 0 0 0 1px #3b1a66, 0 12px 40px rgba(40, 10, 70, 0.6); }
 #nyx-vendor .broker-title h2 { color: #d4a8ff; }
@@ -38,19 +33,7 @@ const NYX_CSS = `
 #nyx-vendor .nyx-head { display: block; font-size: 15px; }
 `;
 
-/**
- * Open her window as an overlay for the host's slot (townTalk.showOverlay).
- * @param {{
- *   purse: () => number,
- *   gear: () => Array<{ id: string, name: string, brief: string, price: number }>,
- *   garments: () => Array<{ id: string, name: string, price: number }>,
- *   titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>,
- *   buy: (id: string) => { ok: boolean, text?: string | null },
- *   buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>,
- *   wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>,
- *   load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null,
- * }} deps
- */
+/** @param {{ purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
 export function createNyxOverlay(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
@@ -69,7 +52,7 @@ export function createNyxOverlay(deps) {
   const title = el('div', 'broker-title');
   const noteLine = el('p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
-  title.append(el('h2', null, 'Nyx'), el('p', 'broker-sub', t('nyx.sub', 'Adventurers\' Guild camp · Trades in Dusk Tokens')), noteLine);
+  title.append(el('h2', null, 'Nyx'), el('p', 'broker-sub', t('nyx.sub', 'Magical tavern · Trades in Dusk Tokens')), noteLine);
   const purse = el('span', 'broker-purse');
   const closeBtn = el('button', 'act broker-close', t('nyx.close', 'Close'));
   closeBtn.setAttribute('type', 'button');
@@ -147,12 +130,12 @@ export function createNyxOverlay(deps) {
   return {
     isChoiceWindow: true,
     get done() { return fired; },
-    input() { /* the window's own capture keydown owns the keyboard */ },
-    click() { /* a fixed div over the canvas */ },
-    wheel() { /* its list scrolls itself */ },
-    hover() { /* its own :hover */ },
-    tick() { /* its own clock repaints it */ },
-    draw() { /* DOM, not canvas */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
     repaint() { render(); },
   };

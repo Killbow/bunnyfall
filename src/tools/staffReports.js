@@ -1,11 +1,4 @@
 // @ts-check
-// BUNNYFALL STAFF REPORTS (Killbunny: "the reports feature needs to be fixed a lot, it kinda sucks to read and i cant
-// even close wrong reports"): THE OPEN REPORTS, READABLE. Each case is a line in plain words (who, what kind, why its
-// level), opened in place to its own words (the reported chat or the spawn check's findings, the reporters' reasons and
-// notes) with its acts beside them: Dismiss, Mute, Ban, Open player. Ticked cases are dismissed together. The routes are
-// the service's own (server-account/src/staffCases.js): /v1/staff/cases, /v1/staff/case, /v1/staff/dismiss, /mute, /ban.
-// staffPanel.js wires it, its helpers handed in (`kit`).
-
 const KIND = { chat: 'Chat report', spawn: 'Spawn check (old)' };
 const KIND_WHAT = {
   chat: 'Players reported what this account said in chat.',
@@ -16,11 +9,8 @@ const MUTES = [[10, '10 minutes'], [60, '1 hour'], [360, '6 hours'], [1440, '1 d
 const BANS = [[1, '1 day'], [3, '3 days'], [7, '1 week'], [30, '30 days'], [365, '1 year'], [0, 'Forever']];
 
 /**
- * The Open reports view, into `card`.
  * @param {HTMLElement} card
- * @param {{ h: Function, call: (path: string, body?: any) => Promise<any>, toast: (t: string, bad?: boolean) => void,
- *   why: (j: any) => string, ago: (s: any) => string, when: (s: any) => string, rid: () => string,
- *   openAccount: (id: string, name: string) => void }} kit
+ * @param {{ h: Function, call: (path: string, body?: any) => Promise<any>, toast: (t: string, bad?: boolean) => void, why: (j: any) => string, ago: (s: any) => string, when: (s: any) => string, rid: () => string, openAccount: (id: string, name: string) => void }} kit
  */
 export function reportsView(card, kit) {
   const { h, call, toast, why, ago, when, rid, openAccount } = kit;
@@ -33,7 +23,6 @@ export function reportsView(card, kit) {
 
   const chip = (/** @type {string} */ level) => h('span', { class: `chip ${level === 'high' ? 'bad' : level === 'medium' ? 'warn' : ''}` }, level);
 
-  /** Dismiss one case: closed as no action, its automatic mutes lifted. Answers whether it went. */
   const dismiss = async (/** @type {any} */ c) => {
     const j = await call('/v1/staff/dismiss', { target: c.target, case: c.id });
     if (j.error) { toast(`${c.name}: ${why(j)}`, true); return false; }
@@ -44,7 +33,7 @@ export function reportsView(card, kit) {
     list.replaceChildren(h('div', { class: 'dim' }, 'Loading...'));
     const all = [];
     let from = 0, j;
-    do {   // every page: a list short enough to read whole
+    do {
       j = await call('/v1/staff/cases', { sort, from });
       if (j.error) { list.replaceChildren(h('div', { class: 'bad' }, why(j))); return; }
       all.push(...(j.cases ?? []));
@@ -78,7 +67,6 @@ export function reportsView(card, kit) {
     ].filter(Boolean));
   }
 
-  /** One case: its line, and its words when opened. */
   function row(/** @type {any} */ c) {
     const box = h('div', { class: 'card', style: 'padding:10px 12px;margin:0 0 8px' });
     const body = h('div');

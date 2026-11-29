@@ -1,0 +1,126 @@
+// @ts-check
+import { t } from '../ui/textManager.js';
+
+// Every machine derives a raid kind from this order and its length, so any change here changes the kind of every
+// raid.
+export const RAID_KIND_ORDER = Object.freeze(['classic', 'waves', 'defend', 'escort']);
+export const STAFF_KIND = 'staff';
+
+function tupleHash(parts) {
+  let h = 0x811c9dc5;
+  for (const p of parts) {
+    const s = String(p);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    h ^= 0x7c; h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/**
+ * @param {any} raid
+ * @returns {string}
+ */
+export function raidKindOf(raid) {
+  if (!raid || raid.staff) return STAFF_KIND;
+  const key = raid.key ?? `${raid.regionIndex}:${raid.locationIndex}:${raid.startDay}`;
+  return RAID_KIND_ORDER[tupleHash(['raid-kind', key, raid.startMinute, raid.attackAmount, raid.type]) % RAID_KIND_ORDER.length];
+}
+
+export const RAID_WAVES_FOR = (tg) => (tg >= 21 ? 4 : 3);
+export const RAID_WAVE_BREATHER_S = 12;
+export const RAID_WAVE_PACK_MIN = 5;
+export const RAID_WAVE_PACK_MAX = 8;
+export const RAID_WAVE_PACK_GAP_S = 6;
+export const RAID_LEADER_TRAITS = 2;
+export const RAID_LEADER_AGAIN_S = 10;
+export const RAID_WAVE_STALL_S = 120;
+export const RAID_SITE_AGAIN_S = 5;
+// Daggerfall `MobileTypes` IDs, indexed by party type: Knight (145), Assassin (139), and Orc Warlord (24).
+export const RAID_LEADER_KINDS = Object.freeze([145, 139, 24]);
+export const raidLeaderOf = (type) => RAID_LEADER_KINDS[type === 0 ? 0 : type === 1 ? 1 : 2];
+const LEADER_NAMES = Object.freeze({
+  145: () => t('raid.leaderName.knights', 'Knight-Captain'),
+  139: () => t('raid.leaderName.bandits', 'Bandit Chief'),
+  24: () => t('raid.leaderName.orcs', 'Orc Warlord'),
+});
+export const raidLeaderNameOf = (mobileType) => LEADER_NAMES[mobileType]?.() ?? '';
+export const raidLeaderName = (type) => raidLeaderNameOf(raidLeaderOf(type));
+
+/**
+ * @param {number} tg
+ * @returns {{ sizes: number[], ends: number[], leaderAt: number }}
+ */
+export function raidWavePlan(tg) {
+  const n = Math.max(0, (tg | 0) - 1), w = RAID_WAVES_FOR(tg | 0);
+  const sizes = Array.from({ length: w }, (_, i) => Math.floor(n / w) + (i < n % w ? 1 : 0));
+  const ends = [];
+  sizes.reduce((s, x) => { ends.push(s + x); return s + x; }, 0);
+  return { sizes, ends, leaderAt: n };
+}
+/**
+ * @param {{ ends: number[], leaderAt: number }} plan
+ * @param {number} killed
+ */
+export function raidWaveAt(plan, killed) {
+  const k = Math.max(0, killed | 0);
+  const wave = plan.ends.findIndex((e) => k < e);
+  if (wave < 0) return { wave: plan.ends.length, left: k < plan.leaderAt + 1 ? 1 : 0 };
+  return { wave, left: plan.ends[wave] - k };
+}
+
+export const RAID_BEARER_HEALTH_X = 8;
+export const RAID_BEARER_LEASH_M = 4;
+export const RAID_DEFEND_PACK_MAX = 3;
+export const RAID_DEFEND_PACK_GAP_S = 9;
+export const RAID_DEFEND_FROM_M = 40;
+// Measured in `EnemyAI` give-up ticks, not milliseconds, matching the 600 the town defenders use.
+export const RAID_AIM_TICKS = 600;
+
+export const RAID_REFUGEES = 3;
+export const RAID_REFUGEES_HOLD = 2;
+export const RAID_REFUGEE_PACE = 2.2;
+export const RAID_REFUGEE_WAIT_M = 5;
+export const RAID_REFUGEE_SAFE_M = 4;
+export const RAID_REFUGEE_GAP_M = 1.5;
+export const RAID_REFUGEE_HEALTH_X = 4;
+export const RAID_ESCORT_PACK_MAX = 3;
+export const RAID_ESCORT_PACK_GAP_S = 10;
+export const RAID_ESCORT_AHEAD_M = 25;
+
+export function alongWay(pts, s) {
+  if (!Array.isArray(pts) || !pts.length) return null;
+  let left = Math.max(0, s);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const d = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (left <= d && d > 0) { const k = left / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+    left -= d;
+  }
+  return [...pts[pts.length - 1]];
+}
+export const wayLength = (pts) => (Array.isArray(pts) ? pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) : 0), 0) : 0);
+
+export const RAID_KIND_NAMES = Object.freeze({
+  waves: () => t('raid.kind.waves', 'Assault'),
+  defend: () => t('raid.kind.defend', 'Siege of the Standard'),
+  escort: () => t('raid.kind.escort', 'Exodus'),
+});
+export const raidKindName = (kind) => RAID_KIND_NAMES[kind]?.() ?? '';
+export const raidKindAsk = (kind, town) => ({
+  waves: () => t('raid.ask.waves', 'They come in waves. Hold until their leader falls.'),
+  defend: () => t('raid.ask.defend', 'Keep the Standard-Bearer of {town} alive in the square.', { town }),
+  escort: () => t('raid.ask.escort', 'Refugees flee to the square of {town}. See them there safely.', { town }),
+}[kind]?.() ?? '');
+export const raidWaveLine = (n, of, town) => t('raid.wave', 'Wave {n} of {of} falls on {town}!', { n, of, town });
+export const raidLeaderLine = (name, town) => t('raid.leaderCharge', 'The {name} leads the last charge on {town}!', { name, town });
+export const raidBearerFellLine = (town) => t('raid.bearerFell', 'The standard of {town} has fallen! The raiders sack the town.', { town });
+export const raidRefugeeSafeLine = (n, of) => t('raid.refugeeSafe', 'A refugee reaches the square ({n} of {of} safe).', { n, of });
+export const raidRefugeeLostLine = () => t('raid.refugeeLost', 'A refugee has fallen.');
+export const raidHeldLine = (town) => t('raid.held', '{town} is held. Its people won’t forget it.', { town });
+export function raidObjectiveDetail(kind, o) {
+  if (!o) return '';
+  if (kind === 'waves') return o.wave >= o.of ? t('raid.detail.leader', 'Their leader') : t('raid.detail.wave', 'Wave {n} of {of}', { n: o.wave + 1, of: o.of });
+  if (kind === 'defend') return o.fallen ? t('raid.detail.sacked', 'Sacked') : t('raid.detail.standard', 'Standard {pct}%', { pct: Math.max(0, Math.round(o.pct ?? 100)) });
+  if (kind === 'escort') return t('raid.detail.refugeesSafe', 'Refugees: {safe} of {of} safe, {lost} lost', { safe: o.safe | 0, lost: o.lost | 0, of: o.of | 0 });
+  return '';
+}

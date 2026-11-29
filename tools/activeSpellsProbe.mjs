@@ -1,11 +1,6 @@
-// U46 probe: the buff and debuff icon rows, live, over a real cast.
-//
-// The unit tests drive the eight schemes and the split over fixtures.
-// This proves the HOST half: that the icon sheet loads with the HUD
-// art rather than with the spellbook window that used to be its only
-// consumer, that a REAL cast through the host's own engine puts an
-// icon on the right row, that the rows dodge the large HUD, and that
-// the tooltip finds the icon under the pointer.
+// Casts real spells through `applySpell` in the live host and checks the buff and debuff icon rows,
+// HUD clearance, and tooltip.
+// Run with `node tools/activeSpellsProbe.mjs`.
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
@@ -24,32 +19,29 @@ const waitFrames = async (n) => {
   await page.waitForFunction(([f0, k]) => window.__frame > f0 + k, [f, n], { timeout: 60000 });
 };
 const placed = () => page.evaluate(async () => {
-  const m = await import('/src/ui/hud/hud.js');
+  const m = await import('/src/ui/hud.js');
   return JSON.stringify(m.activeSpellIconsPlaced());
 });
 const rows = () => page.evaluate(async () => {
-  const m = await import('/src/ui/hud/hudActiveSpells.js');
+  const m = await import('/src/ui/hudActiveSpells.js');
   return JSON.stringify(m.activeSpellIcons(window.__playerEntity));
 });
 
 console.log('== THE SHEET LOADS WITH THE HUD, NOT WITH THE SPELLBOOK ==');
-await page.waitForFunction(async () => (await import('/src/ui/spell/spellIcons.js')).spellIconsLoaded(), null, { timeout: 60000 });
+await page.waitForFunction(async () => (await import('/src/ui/spellIcons.js')).spellIconsLoaded(), null, { timeout: 60000 });
 console.log('spellIconsLoaded (spellbook never opened):', await page.evaluate(async () =>
-  (await import('/src/ui/spell/spellIcons.js')).spellIconsLoaded()));
+  (await import('/src/ui/spellIcons.js')).spellIconsLoaded()));
 console.log('nothing active yet:', await placed());
 if (JSON.parse(await placed()).length !== 0) fail('icons drawn with no active effect');
 
 console.log('\n== A REAL CAST, A REAL SPELL RECORD ==');
-// Not a hand-built spell: the player's own book, cast through the ONE
-// producer (applySpell) with the player as caster - which is what the
-// host's cast engine does at the attack click.
 const cast = await page.evaluate(async () => {
-  const E = await import('/src/systems/effects.js');
+  const E = await import('/src/magic/effects.js');
   const p = window.__playerEntity;
   const book = p.spells ?? [];
   const spell = book.find((sp) => sp.rangeType === 0) ?? book[0];
   if (!spell) return JSON.stringify({ error: 'the starting book is empty' });
-  const named = { ...spell, name: `!${spell.name}` };   // the non-vendor bang
+  const named = { ...spell, name: `!${spell.name}` };
   const sinks = { hurt: () => {}, drainFatigue: () => {}, drainMagicka: () => {} };
   E.applySpell(named, 6, p, sinks, () => 0.5, { entity: p, sinks }, { bypassSavingThrows: true });
   return JSON.stringify({
@@ -76,14 +68,12 @@ if (p0[0].rect[0] !== 27 || p0[0].rect[1] !== 16) fail(`classic buff origin is (
 
 console.log('\n== A CAST BY SOMEONE ELSE IS A DEBUFF ==');
 const foeCast = await page.evaluate(async () => {
-  const E = await import('/src/systems/effects.js');
+  const E = await import('/src/magic/effects.js');
   const p = window.__playerEntity;
   const foe = { isPlayer: false, level: 5, stats: {}, activeEffects: [] };
-  // A DIFFERENT spell: a re-cast of the same one is AddState, which
-  // stacks rounds onto the incumbent and pushes no new entry at all
-  // (X10's own note), so it would mint no second bundle to sort.
   const book = p.spells ?? [];
   const first = book.find((sp) => sp.rangeType === 0) ?? book[0];
+  // Use a different spell: casting the same one again stacks rounds and adds no new entry.
   const base = book.find((sp) => sp !== first && sp.rangeType === 0
     && sp.effects?.[0]?.type !== first.effects?.[0]?.type);
   if (!base) return 'the book has only one spell';
@@ -106,9 +96,9 @@ console.log('buff at y=%d, debuff at y=%d', p0.find((i) => i.displayName !== 'Cu
 
 console.log('\n== THE LARGE HUD LIFTS THE DEBUFF ROW AND LEAVES THE BUFFS ==');
 await page.evaluate(async () => {
-  (await import('/src/systems/settings/settings.js')).setValue('GUI', 'LargeHUD', 'True');
+  (await import('/src/platform/settings.js')).setValue('GUI', 'LargeHUD', 'True');
 });
-await page.waitForFunction(async () => (await import('/src/ui/hud/hud.js')).largeHudBar() !== null, null, { timeout: 60000 });
+await page.waitForFunction(async () => (await import('/src/ui/hud.js')).largeHudBar() !== null, null, { timeout: 60000 });
 await waitFrames(4);
 const p1 = JSON.parse(await placed());
 const buff1 = p1.find((i) => i.displayName !== 'Curse');
@@ -119,8 +109,8 @@ if (!(debuff1.rect[1] < 177)) fail('the debuff row must lift clear of the bar');
 
 console.log('\n== THE TOOLTIP FINDS THE ICON UNDER THE POINTER ==');
 const tip = await page.evaluate(async () => {
-  const hl = await import('/src/ui/hud/hudActiveSpells.js');
-  const hud = await import('/src/ui/hud/hud.js');
+  const hl = await import('/src/ui/hudActiveSpells.js');
+  const hud = await import('/src/ui/hud.js');
   const icons = hud.activeSpellIconsPlaced();
   const t = icons.find((i) => i.displayName !== 'Curse');
   const hit = hl.activeSpellAt(icons, t.rect[0] + 2, t.rect[1] + 2);
@@ -132,7 +122,7 @@ if (JSON.parse(tip).hit !== JSON.parse(tip).want) fail('the icon under the point
 if (JSON.parse(tip).miss !== null) fail('empty screen must find nothing');
 
 await page.evaluate(async () => {
-  (await import('/src/systems/settings/settings.js')).setValue('GUI', 'LargeHUD', 'False');
+  (await import('/src/platform/settings.js')).setValue('GUI', 'LargeHUD', 'False');
 });
 if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 console.log('\nPASS');

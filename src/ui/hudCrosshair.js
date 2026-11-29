@@ -1,0 +1,96 @@
+import { drawText, measureText } from './text.js';
+import { getBool, getString } from '../platform/settings.js';
+import { getInteractionMode } from '../player/interactionMode.js';
+import { modeIcon } from './modeIcons.js';
+
+export const ICON_STYLE_SCALE = Object.freeze({
+  icon: 0.8, minimal: 0.5, classic: 3, classicxhair: 3,
+  colour: 1, colourxhair: 1, monochrome: 0.8,
+});
+
+export function iconStyleScale(setting) {
+  const s = String(setting ?? '').toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(ICON_STYLE_SCALE, s)) return ICON_STYLE_SCALE[s];
+  return s === 'minimal' ? ICON_STYLE_SCALE.minimal : ICON_STYLE_SCALE.icon;
+}
+
+export const modeIconEnabled = (setting) =>
+  String(setting ?? '').toLowerCase() !== 'none';
+
+export const iconReplacesCrosshair = (setting) =>
+  String(setting ?? '').toLowerCase().endsWith('xhair');
+
+export const iconResScale = (scale) => (scale > 3 ? 1 : (1 / scale) * 3);
+
+// border and barWidth are passed in because hud.js imports this module.
+export function modeIconPosition(canvasHeight, scale, iconH, border, barWidth) {
+  return [
+    barWidth * scale * 5 + border * 2,
+    canvasHeight - border - iconH,
+  ];
+}
+
+export const CROSSHAIR_ARM = 4;
+export const CROSSHAIR_THICK = 1;
+export const CROSSHAIR_COLOR = Object.freeze([0.86, 0.82, 0.68, 0.85]);
+
+export const crosshairEnabled = () => getBool('GUI', 'Crosshair');
+export const interactionIconStyle = () => getString('GUI', 'InteractionModeIcon');
+
+export const MODE_LABEL = Object.freeze({
+  steal: 'STEAL', grab: 'GRAB', info: 'INFO', dialogue: 'TALK',
+});
+
+export const crosshairCentreY = (canvasHeight, largeHudHeight = 0) =>
+  (canvasHeight - largeHudHeight) / 2;
+
+export function drawCrosshairAndModeIcon(renderer, canvas, font,
+  { cursorActive = false, scale = 1, border = 10, barWidth = 4, showModeIcon = true,
+    largeHudHeight = 0 } = {}) {
+  // No crosshair or mode icon is drawn while the cursor is free.
+  if (cursorActive) return;
+  const style = interactionIconStyle();
+  const asCrosshair = iconReplacesCrosshair(style);
+  const mode = getInteractionMode();
+
+  if (crosshairEnabled()) {
+    const cx = canvas.width / 2, cy = crosshairCentreY(canvas.height, largeHudHeight);
+    // In xhair styles the mode icon replaces the crosshair, except for Grab.
+    if (asCrosshair && mode !== 'grab') {
+      const icon = modeIcon(renderer, style, mode);
+      if (icon) {
+        const ds = iconStyleScale(style), w = icon.w * ds, h = icon.h * ds;
+        renderer.drawScreenQuad(icon.tex, { x: cx - w / 2, y: cy - h / 2, w, h });
+      } else if (font) {
+        const label = MODE_LABEL[mode] ?? '';
+        const w = measureText(font.fnt, label) * scale;
+        drawText(renderer, font, label, cx - w / 2, cy - 4 * scale, scale, CROSSHAIR_COLOR);
+      }
+    } else {
+      const arm = CROSSHAIR_ARM * scale, th = CROSSHAIR_THICK * scale;
+      const quad = (x, y, w, h) => renderer.drawScreenQuad(null, { x, y, w, h }, undefined, CROSSHAIR_COLOR);
+      quad(cx - arm, cy - th / 2, arm * 2, th);
+      quad(cx - th / 2, cy - arm, th, arm * 2);
+    }
+  }
+
+  // The corner icon is skipped in xhair styles, under the large HUD, and for none.
+  if (asCrosshair || !showModeIcon || !modeIconEnabled(style)) return;
+  const icon = modeIcon(renderer, style, mode);
+  if (icon) {
+    const k = iconStyleScale(style) / iconResScale(scale);
+    const w = icon.w * k, h = icon.h * k;
+    const [x, y] = modeIconPosition(canvas.height, scale, h, border, barWidth);
+    renderer.drawScreenQuad(icon.tex, { x, y, w, h });
+    return;
+  }
+  if (!font) return;
+  const label = MODE_LABEL[mode] ?? '';
+  if (!label) return;
+  const iconScale = Math.max(1, (iconStyleScale(style) / iconResScale(scale)) * scale);
+  const w = measureText(font.fnt, label) * iconScale;
+  const h = (font.fnt?.fixedHeight ?? 6) * iconScale;
+  const [x, y] = modeIconPosition(canvas.height, scale, h, border, barWidth);
+  renderer.drawScreenQuad(null, { x: x - 2, y: y - 1, w: w + 4, h: h + 2 }, undefined, [0, 0, 0, 0.35]);
+  drawText(renderer, font, label, x, y, iconScale, CROSSHAIR_COLOR);
+}

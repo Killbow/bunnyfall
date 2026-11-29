@@ -1,27 +1,10 @@
 // @ts-check
-// THE SPIRE LAB'S MAP (THE ASCENT - LAW 9, 2026-10-16, Mac: "I want it to feel like you're actually traverversing corridors,
-// different rooms, etc."; bible/11-Multiplayer/Elite-Gates-Ascent.md section 8 - "The lab (spire.html) gains a MAP view - the
-// hall from above with its route drawn - and views inside each room"): a spec law 9 hall's ROUTE drawn over the lab's frame
-// (src/tools/spireLab.js) on a 2D canvas laid over it, each point projected by the frame's own camera - so in the MAP view
-// (the hall straight down, in plan) and in any other the way stands where its floors do. Links coloured by their KIND (a walk,
-// a stair, a climb, a drop, a span course, a bridge), drawn by their ROAD (the main way thick, its other road dashed, a side
-// way dotted); the main way's nodes ringed; the plate and the door marked; each room named at its middle; each climb's face
-// and each void's plan drawn. A law 4-8 hall (no route) draws its course's line along +z.
-//
-// A tool's own (the lab's page): no game data, nothing the game imports. Ledger A (ELITE-GATES).
 import { EG_ROOM_NAMES } from '../net/eliteGates/egRoomLaw.js';
 
-/** Each link kind's colour on the map (CSS). */
 export const EG_MAP_KIND_COLORS = Object.freeze({ walk: '#f2efe6', stair: '#f5c542', climb: '#ff5a4f', drop: '#d264ff', span: '#3fd3ff', bridge: '#62e07a' });
-/** Each road's stroke on the map: its width (px) and its dash. */
 export const EG_MAP_ROAD_STROKES = Object.freeze({ 0: Object.freeze({ w: 3.5, dash: Object.freeze([]) }), 1: Object.freeze({ w: 2.5, dash: Object.freeze([9, 6]) }), 2: Object.freeze({ w: 2, dash: Object.freeze([2, 5]) }) });
 
-/**
- * The route of hall `spec` as the map draws it, in the hall's frame (metres): `{ links: [{ a, b, kind, road, main }], nodes,
- * plate, door, rooms: [{ name, at }], climbs: [[a, b]], voids: [poly] }`. A law 4-8 hall: its course's line, plate to door.
- * Pure.
- * @param {any} spec
- */
+/** @param {any} spec */
 export function egMapOf(spec) {
   const R = spec?.route;
   if (!R?.nodes?.length) {
@@ -38,23 +21,23 @@ export function egMapOf(spec) {
 }
 
 /**
- * THE ROUTE DRAWN onto 2D context `ctx` (a canvas `w` x `h` px laid over the frame): `project(x, y, z)` the hall-frame point's
- * place on it (`[px, py]`, null behind the eye). With a legend in its corner (`legend` true).
- * @param {CanvasRenderingContext2D} ctx @param {any} spec @param {(x: number, y: number, z: number) => (number[]|null)} project
- * @param {number} w @param {number} h @param {{ legend?: boolean, labels?: boolean }} [opts]
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {any} spec
+ * @param {(x: number, y: number, z: number) => (number[]|null)} project
+ * @param {number} w
+ * @param {number} h
+ * @param {{ legend?: boolean, labels?: boolean }} [opts]
  */
 export function egMapDraw(ctx, spec, project, w, h, { legend = true, labels = true } = {}) {
   const M = egMapOf(spec);
   ctx.clearRect(0, 0, w, h);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // the voids: where a fall skips ahead along the way, under the leg above
   ctx.fillStyle = 'rgba(255, 70, 70, 0.10)'; ctx.strokeStyle = 'rgba(255, 90, 90, 0.35)'; ctx.lineWidth = 1; ctx.setLineDash([]);
   for (const poly of M.voids) {
     const ps = poly.map((p) => project(p[0], p[1], p[2]));
     if (ps.some((p) => !p)) continue;
     ctx.beginPath(); ps.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  // the links, the side ways first and the main way over them
   const order = [...M.links].sort((a, b) => (b.road - a.road) || (a.main === b.main ? 0 : a.main ? 1 : -1));
   for (const l of order) {
     const a = project(l.a[0], l.a[1], l.a[2]), b = project(l.b[0], l.b[1], l.b[2]);
@@ -67,10 +50,8 @@ export function egMapDraw(ctx, spec, project, w, h, { legend = true, labels = tr
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
   ctx.setLineDash([]);
-  // the climbs' faces
   ctx.strokeStyle = EG_MAP_KIND_COLORS.climb; ctx.lineWidth = 5;
   for (const [p, q] of M.climbs) { const a = project(p[0], p[1], p[2]), b = project(q[0], p[1], q[2]); if (a && b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
-  // the nodes: the main way's ringed
   for (const [i, n] of M.nodes.entries()) {
     const p = project(n[0], n[1], n[2]);
     if (!p) continue;
@@ -78,7 +59,6 @@ export function egMapDraw(ctx, spec, project, w, h, { legend = true, labels = tr
     ctx.fillStyle = main ? '#ffffff' : '#9aa3ad'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(p[0], p[1], main ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-  // the plate and the door
   const mark = (n, fill, text) => {
     const p = n && project(n[0], n[1], n[2]);
     if (!p) return;
@@ -88,7 +68,6 @@ export function egMapDraw(ctx, spec, project, w, h, { legend = true, labels = tr
   };
   mark(M.plate, '#62e07a', `plate (${(M.plate?.[1] ?? 0).toFixed(1)} m)`);
   mark(M.door, '#ffd25a', `${spec?.route ? 'door' : 'end'} (${(M.door?.[1] ?? 0).toFixed(1)} m)`);
-  // the rooms named
   if (labels) for (const r of M.rooms) { const p = project(r.at[0], r.at[1], r.at[2]); if (p) label(ctx, `${r.name} (${r.at[1].toFixed(1)} m)`, p[0] - 30, p[1], '#ffe8b0'); }
   if (legend) {
     const kinds = Object.keys(EG_MAP_KIND_COLORS), x0 = 10, y0 = h - 16 - (kinds.length + 3) * 17;
@@ -102,19 +81,13 @@ export function egMapDraw(ctx, spec, project, w, h, { legend = true, labels = tr
   }
   return M;
 }
-/** A word on the map, dark-edged so it reads over any ground. */
 function label(ctx, text, x, y, color) {
   ctx.font = '12px system-ui, sans-serif';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.strokeText(text, x, y);
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 
-/**
- * THE ROOMS' VIEWS (section 8's "views inside each room"): of the circle's halls `specs`, each room (spec law 9's `rooms`) a
- * camera at its mouth's socket - a body's eyes, a step inside - looking in along the way it is entered by, and one from over
- * its middle looking down across it. `[{ name, spec, k, at, yaw, pitch, over }]`, hall by hall. Pure.
- * @param {any[]} specs
- */
+/** @param {any[]} specs */
 export function egRoomViews(specs) {
   const out = [];
   for (const spec of specs) for (const q of spec.rooms ?? []) {

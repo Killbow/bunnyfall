@@ -15,7 +15,7 @@
 // it without Vite and assert the tokens on the page ARE the skin's.
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { ENHANCED_TOKENS, ENHANCED_FONTS_URL } from '../src/ui/enhanced/enhancedStyle.js';
+import { ENHANCED_TOKENS, ENHANCED_FONTS_URL } from '../src/ui/enhancedStyle.js';
 import { PIXELIFY_FIVE_FACE } from '../src/ui/pixelifyFive.js';   // TERMS1: the documents take the five from its home
 
 /** U63: the landing page asks for THE SKIN'S OWN REQUEST, not a subset.
@@ -72,7 +72,10 @@ export function countSrcLines(read = (p) => readFileSync(p, 'utf8')) {
   }
   files = files.filter((f) => f.endsWith('.js'));
   let n = 0;
-  for (const f of files) n += read(f).split('\n').length - 1;
+  for (const f of files) {
+    try { n += read(f).split('\n').length - 1; }
+    catch (error) { if (error?.code !== 'ENOENT') throw error; }
+  }
   return n;
 }
 

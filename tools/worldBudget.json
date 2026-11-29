@@ -1,12 +1,27 @@
 {
   "file": "src/scenes/world.js",
   "host": "bootWorld",
-  "nonEmptyLines": 35857,
-  "staticImports": 1226,
-  "hostBindings": 2734,
+  "nonEmptyLines": 16300,
+  "staticImports": 940,
+  "hostBindings": 1220,
+  "allowance": {
+    "nonEmptyLines": 60,
+    "staticImports": 10,
+    "hostBindings": 12,
+    "otherNonEmptyLines": 60
+  },
   "frameBytecode": {
     "src/scenes/world.js": 36500,
-    "src/scenes/worldModes.js": 43000,
-    "src/scenes/exterior.js": 53000
+    "src/scenes/worldModes.js": 40000,
+    "src/scenes/exterior.js": 57000
+  },
+  "frameRegisters": {
+    "src/scenes/world.js": 130,
+    "src/scenes/worldModes.js": 130
+  },
+  "framePhases": { "dir": "src/scenes/frame", "bytecode": 45000, "registers": 130 },
+  "otherNonEmptyLines": {
+    "src/scenes/worldModes.js": 15000,
+    "src/scenes/exterior.js": 7000
   }
 }
