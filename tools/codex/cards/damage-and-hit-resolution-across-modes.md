@@ -1,0 +1,67 @@
+---
+slug: damage-and-hit-resolution-across-modes
+title: "Damage and Hit Resolution Across Modes"
+domain: combat
+kind: overview
+parent: null
+files:
+  - src/combat/formulas.js
+  - src/combat/hostCombat.js
+  - src/combat/blowEffects.js
+  - src/combat/blowTaken.js
+  - src/combat/duelCombat.js
+  - src/characters/playerEntity.js
+  - src/characters/exteriorFoes.js
+  - src/scenes/world.js
+  - src/scenes/worldModes.js
+  - src/scenes/dungeonContext.js
+  - src/net/onlineWorld.js
+  - src/net/hitPend.js
+  - server/src/message/frames/hit.js
+  - server/src/message/frames/duel.js
+routes: []
+tables: []
+replacesBible: []
+related:
+  - combat-formulas-and-power-ceiling
+  - pcaao-hit-damage-and-condition-bands
+  - community-duels-ring-and-relay-receipts
+  - projectile-and-spell-raycasts-across-modes
+invariants:
+  - "`calculateAttackDamage` (`src/combat/formulas.js`) gates material immunity, rolls `calculateSuccessfulHit`, and scales outgoing hits through `blowTaken` (`src/combat/blowTaken.js`)."
+  - "`hurtPlayer` (`src/characters/playerEntity.js`) runs evasion, `playerDamageMods`, and `damageShieldPool` (`shieldSoakOf` via `registerShieldSoakMod`) before subtracting health."
+  - "Online puppet blows divert to the owner over `hitFrame` (`server/src/message/frames/hit.js`) via `makeHitPend` (`src/net/hitPend.js`), while duels clip strikes in `duelFrame` (`server/src/message/frames/duel.js`)."
+traps:
+  - "Forward puppet hits only when `fromPlayer` is true and `peer` is false so environmental, poison, or enemy-on-enemy ticks never replay as duplicate player strikes on the owner."
+  - "Pass `bypassShield: true` to `hurtPlayer` only for drowning or exhaustion; combat hits must drain `damageShieldPool` first."
+  - "Normalize knockback vectors in `applyHit` and `landPeerBlow` before `damageFoe` so malformed peer frames cannot trigger unbounded collider substeps."
+dfu: []
+tags:
+  - combat
+  - damage
+  - hit
+  - shield
+  - duel
+  - relay
+  - wilds
+  - interiors
+  - dungeons
+---
+
+# Damage and Hit Resolution Across Modes
+
+Melee, ranged, and spell hits share core formulas and shield soak while routing damage through per-mode enemy pools and relay authority.
+
+- **Shared formulas and soak:** `calculateAttackDamage` (`src/combat/formulas.js`) checks material gates, `calculateSuccessfulHit`, weapon wear, and `blowTaken` (`src/combat/blowTaken.js`). Enemy blows queue knockdowns, pushes, rattles, and bleed via `landBlowEffect` (`src/combat/hostCombat.js`) and `playerBlowFrame` (`drainBlowEffects` and `tickBleed` in `src/combat/blowEffects.js`). Player damage enters `hurtPlayer` (`src/characters/playerEntity.js`), running `playerDamageMods` and `damageShieldPool` (`shieldSoakOf` via `registerShieldSoakMod`).
+- **Host resolution:** Wilds (`src/scenes/world.js`) and interiors (`src/scenes/worldModes.js`) call `resolvePlayerHit` on `cityGuards` or `interiorGuards` ahead of `exteriorFoes` or `interiorFoes` (`src/characters/exteriorFoes.js`). Dungeons (`src/scenes/dungeonContext.js`) run `resolvePlayerHit` across layout enemies, bosses, crystals, and arena rivals. Infighting uses `applyDamageToNonPlayer`, and poise checks use `windupDoor` (`src/combat/hostCombat.js`).
+- **Online authority and duels:** Puppet hits divert from `damageFoe` via `makeHitPend` (`src/net/hitPend.js`) and `hitFrame` (`server/src/message/frames/hit.js`) to the owner (`applyHit` in `exteriorFoes.js`, or `applyHit` and `applyOwnHit` into `landPeerBlow` in `dungeonContext.js`). Outdoor duels roll against `duelStandIn` in `resolveDuelStrike` (`src/combat/duelCombat.js`), sent by `duelMeleeHit`, `duelStrikeOut`, and `duelSpellOut` (`src/net/onlineWorld.js`) over `duelFrame` (`server/src/message/frames/duel.js`).
+
+## Invariants
+
+- All hosts route player health loss through `hurtPlayer` so `damageShieldPool`, death saves, and `spare` floors stay uniform.
+- Puppet hits apply only on the owner and clamp peer damage to `PEER_HIT_DMG_MAX` or `HIT_DMG_MAX`.
+
+## Traps
+
+- Omitting `onInflictPoison` in `calculateAttackDamage` clears the weapon dose without poisoning the target.
+- Leaving `fromPlayer` true on relayed watchman hits in `exteriorFoes.applyHit` blames the host for another peer's murder.
