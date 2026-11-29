@@ -1,5 +1,6 @@
 // @ts-check
 import { createHoldHost } from './hopersHold.js';
+import { createCampHost } from './hopersCamp.js';
 import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
@@ -35,6 +36,7 @@ export function createCromwarkHost(deps) {
   setCourtMaps(maps);
   const clock = createHazeClock();
   const hold = createHoldHost(deps);
+  const camp = createCampHost(deps);   // Nareli, the Lungaris camp warden, who takes the players' votes
   const cannon = createCannonHost(deps);
   const sentinel = createSentinelHost(deps);
   const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), sentinel: () => sentinel.progress(), askSentinel: () => sentinel.ask(), ready: () => !!deps.boardReady?.() });
@@ -222,23 +224,24 @@ export function createCromwarkHost(deps) {
   }
 
   return {
-    frame, holdFrame: hold.frame, fog, command,
+    frame, holdFrame: () => { hold.frame(); camp.frame(); }, fog, command,
     /** Nyx's wares, from the keeper's tavern row in the magic hall (she has no camp any more). */
     openShop: () => { open(); return true; },
     cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } },
     particles: () => cannon.particles(),
-    batches: () => [...hold.batches(), ...sentinel.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
+    batches: () => [...hold.batches(), ...camp.batches(), ...sentinel.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
     draw(r = renderer) { return cannon.draw(r); },
-    targets: () => [...hold.targets(), ...cannon.targets(), ...sentinel.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
-    hoverName: (key) => hold.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
+    targets: () => [...hold.targets(), ...camp.targets(), ...cannon.targets(), ...sentinel.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
+    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
     activate(key, mode = 'grab') {
       if (hold.ours(key)) return hold.activate(mode);
+      if (camp.ours(key)) return camp.activate(mode);
       if (cannon.ours(key)) return cannon.activate(key, mode);
       if (sentinel.ours(key)) return sentinel.activate(key, mode);
       if (deps.poiNpcs?.()?.ours(key)) return deps.poiNpcs().activate(key, mode);
       return false;
     },
-    ours: (key) => hold.ours(key) || cannon.ours(key) || sentinel.ours(key) || !!deps.poiNpcs?.()?.ours(key),
+    ours: (key) => hold.ours(key) || camp.ours(key) || cannon.ours(key) || sentinel.ours(key) || !!deps.poiNpcs?.()?.ours(key),
     state: () => ({ haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
     died() { clock.reset(); setHazeMult(1); },
     get hazeOn() { return clock.on; },

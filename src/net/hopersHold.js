@@ -9,6 +9,18 @@ export const REWARDS = [
   { id: 'islandhero', name: 'Island Hero', kind: 'aura', price: 2000 },
 ];
 
+// BUNNYFALL (2026-11-29, the owner): THE CAMP WARDEN - a second Lungaris, Nareli, who leads the camp's development and asks the
+// players what to raise next. One vote an account, three choices, never changed once cast.
+export const CAMP_NAME = 'Nareli';
+export const CAMP_TITLE = 'Lungaris Camp Warden';
+export const CAMP_X = 21304682 / 32768;
+export const CAMP_Y = 500 - 10022184 / 32768;
+export const CAMP_CHOICES = Object.freeze([
+  Object.freeze({ id: 'fishing', name: 'Fishing', brief: 'Nets, rods and drying racks along the stream.' }),
+  Object.freeze({ id: 'weapons', name: 'Weapons', brief: 'A forge and a rack for the hunters.' }),
+  Object.freeze({ id: 'transport', name: 'Transport', brief: 'Carts, a landing and a road out of the camp.' }),
+]);
+export const campChoiceOf = (/** @type {unknown} */ id) => CAMP_CHOICES.find((c) => c.id === id)?.id ?? null;
 export const SUPPLY_TARGET = 25000;
 // BUNNYFALL (2026-11-29, the owner: "a lungaris phase 2 which takes 500k units to complete"): PHASE TWO opens when phase one's
 // target is met, and asks 500,000 more supply points from the same realm-wide total (no new table: it is the total past

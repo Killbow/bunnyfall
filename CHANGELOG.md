@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
 - Added: Hoper's Hold has a second phase. Once the first supply drive is full, the Lungaris ask for 500,000 more supply points to raise their storehouse, and Theja's window shows the new meter.
 - Changed: Nyx has left her camp for good and now keeps the bar of every town's magical tavern. Press N in the keeper's menu to open her wares; the camp, its tents and its map mark are gone.
 - Changed: Cleansing an elite dungeon now pays 5 Imperial Argents instead of 50 Dusk Tokens, and the dungeons appear far more slowly: one or two every six hours, at most sixteen at a time.
