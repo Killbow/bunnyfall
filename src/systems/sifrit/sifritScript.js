@@ -5,7 +5,7 @@
 import { ARENA_CENTRE, ARENA_R } from './sifritArenaLaw.js';
 
 /** The share of a player's health a zone takes when it lands (the damage that counts, not a hit's own number). */
-export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.15, tendril: 0.3, donut: 0.3, line: 0.3, raid: 0.35, breeze: 0.25, twist: 0.25, spray: 0.25 });
+export const ZONE_DAMAGE = Object.freeze({ raidwide: 0.07, tendril: 0.3, donut: 0.3, line: 0.3, raid: 0.35, breeze: 0.25, twist: 0.25, spray: 0.25 });
 const CARDINALS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 const rad = (/** @type {number} */ d) => (d * Math.PI) / 180;
 

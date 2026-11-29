@@ -22,15 +22,52 @@ export function zoneBlow(z, y, start, land) {
   return { ...base, kind: 'lunge', dim: { len: z.len, halfW: z.halfW } };
 }
 
-/** The pixel effects where a zone lands: [kind, [x, y, z], scale, delay]. @param {any} z @param {number} y */
+const BEAM_M = 23.8;   // metres one arcane beam runs at scale 1 (238 px of its sheet at 0.1 m a pixel)
+
+/** @typedef {[string, number[], { scale?: number, delay?: number, yaw?: number, flip?: boolean }]} FxCall */
+
+/**
+ * What a zone shows while it charges, so its warning is more than a fill on the floor: a rune circle under a marked spot, a spell
+ * gathering on her. [kind, point, options] each.
+ * @param {any} z @param {number} y @param {number[]} boss her feet
+ * @returns {FxCall[]}
+ */
+export function zoneTell(z, y, boss) {
+  const P = (/** @type {number} */ x, /** @type {number} */ q) => [x, y, q];
+  if (z.id === 'void') return [['circle', boss, { scale: 1.7 }], ['charge', boss, { scale: 1.5 }]];
+  if (z.id === 'tendril' || z.id.startsWith('spray')) return [['rune', P(z.at[0], z.at[1]), { scale: z.r / 5 }]];
+  if (z.id === 'donut') return [['circle', boss, { scale: 2.6 }]];
+  if (z.id === 'line') return [['charge', P(z.at[0], z.at[1]), { scale: 1.2 }]];
+  if (z.id.startsWith('safe')) return [['rune', P(z.at[0], z.at[1]), { scale: z.r / 5 }]];
+  if (z.id === 'raid') return [['charge', boss, { scale: 1.6 }]];
+  if (z.id === 'breeze00') return [['charge', boss, { scale: 1.3 }]];
+  return [];
+}
+
+/**
+ * What lands where a zone does. Each mechanic has its own effect: a burst of mana for the raidwide, a falling star on a circle, a
+ * ring of bursts for a donut, an arcane beam down a line or a cone, a fan of beams for the Raid.
+ * @param {any} z @param {number} y
+ * @returns {FxCall[]}
+ */
 export function zoneFx(z, y) {
-  /** @type {[string, number[], number, number][]} */ const out = [];
-  const kind = z.fx ?? 'blast', P = (/** @type {number} */ x, /** @type {number} */ q) => [x, y, q];
-  if (z.shape === 'circle') out.push([kind, P(z.at[0], z.at[1]), Math.max(0.3, z.r / 7), 0]);
-  else if (z.shape === 'arena') { out.push([kind, P(z.at[0], z.at[1]), 0.5, 0]); for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; out.push([kind, P(z.at[0] + Math.cos(a) * 13, z.at[1] + Math.sin(a) * 13), 0.4, 0.05 * k]); } }
-  else if (z.shape === 'donut') for (const r of [9, 15, 21]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4 + r; out.push([kind, P(z.at[0] + Math.cos(a) * r, z.at[1] + Math.sin(a) * r), 0.3, 0.04 * k]); }
-  else if (z.shape === 'cone') for (const f of [0.45, 0.85]) out.push([kind === 'blast' ? 'hands' : kind, P(z.at[0] + Math.sin(z.yaw) * z.r * f, z.at[1] + Math.cos(z.yaw) * z.r * f), 0.35, f * 0.2]);
-  else for (let d = 3; d < z.len; d += 6) out.push(['tendrils', P(z.at[0] + Math.sin(z.yaw) * d, z.at[1] + Math.cos(z.yaw) * d), 0.34, d * 0.012]);
+  /** @type {FxCall[]} */ const out = [];
+  const P = (/** @type {number} */ x, /** @type {number} */ q) => [x, y, q];
+  const ring = (/** @type {number[]} */ c, /** @type {number} */ r, /** @type {number} */ n, /** @type {string} */ kind, /** @type {number} */ scale, /** @type {number} */ phase = 0) => {
+    for (let k = 0; k < n; k++) { const a = phase + (k * Math.PI * 2) / n; out.push([kind, P(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r), { scale, delay: 0.03 * (k % 4) }]); }
+  };
+  if (z.id === 'void') { out.push(['burst', P(z.at[0], z.at[1]), { scale: 0.8 }]); ring(z.at, 12, 6, 'burst', 0.6); ring(z.at, 21, 8, 'star', 0.35, 0.3); }
+  else if (z.id === 'raid') {
+    const w = z.safe ? [(z.safe[0][0] + z.safe[1][0]) / 2, (z.safe[0][1] + z.safe[1][1]) / 2] : z.at;
+    const base = Math.atan2(z.at[0] - w[0], z.at[1] - w[1]);
+    for (let k = -2; k <= 2; k++) out.push(['beam', P(w[0], w[1]), { scale: 2.1, yaw: base + k * 0.28, delay: Math.abs(k) * 0.06 }]);
+    ring(z.at, 10, 5, 'burst', 0.5, 0.6);
+  } else if (z.id === 'tendril') { out.push(['star', P(z.at[0], z.at[1]), { scale: z.r / 6 }]); ring(z.at, z.r * 0.6, 3, 'tendrils', 0.4); }
+  else if (z.id.startsWith('spray')) out.push(['burst', P(z.at[0], z.at[1]), { scale: z.r / 6 }]);
+  else if (z.shape === 'donut') { for (const [r, n] of [[10, 8], [16, 10], [22, 12]]) ring(z.at, r, n, 'burst', 0.5, r); }
+  else if (z.id === 'line') { out.push(['beam', P(z.at[0], z.at[1]), { scale: z.len / BEAM_M, yaw: z.yaw }]); out.push(['burst', P(z.at[0] + Math.sin(z.yaw) * z.len, z.at[1] + Math.cos(z.yaw) * z.len), { scale: 0.6 }]); }
+  else if (z.shape === 'cone') out.push(['beam', P(z.at[0], z.at[1]), { scale: z.r / BEAM_M, yaw: z.yaw, delay: 0.02 }]);
+  else if (z.shape === 'line' || z.id === 'twist') for (let d = 3; d < z.len; d += 6) out.push(['tendrils', P(z.at[0] + Math.sin(z.yaw) * d, z.at[1] + Math.cos(z.yaw) * d), { scale: 0.34, delay: d * 0.012 }]);
   return out;
 }
 
@@ -72,11 +109,11 @@ export function createSifritDirector(deps) {
         nextAt = t + m.dur + SIFRIT_GAP_S * (hurt ? 0.7 : 1);
       }
       for (const l of live) {
-        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); }
+        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }
         if (!l.done && t >= l.land) {
           l.done = true;
           if (l.z.dmg > 0 && inZone(l.z, me[0], me[2])) deps.hurt(l.z.dmg, !!l.z.magic);
-          if (l.z.dmg > 0) for (const [kind, at, scale, delay] of zoneFx(l.z, l.y)) sifritFxSpawn(/** @type {any} */ (kind), at, { scale, delay });
+          if (l.z.dmg > 0) for (const [kind, at, o] of zoneFx(l.z, l.y)) sifritFxSpawn(/** @type {any} */ (kind), at, o);
         }
       }
       live = live.filter((l) => !(l.done && t > l.land + 1));

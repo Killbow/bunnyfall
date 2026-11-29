@@ -14,27 +14,34 @@ export const SIFRIT_FX = Object.freeze({
   hands: { file: 'grasping-hands', cell: [200, 116], cols: 7, frames: 63, fps: 20, pivot: [100, 100], m: 0.05 },
   blast: { file: 'dark-explosion', cell: [280, 248], cols: 9, frames: 77, fps: 20, pivot: [140, 206], m: 0.12 },
   portal: { file: 'spawn-portal', cell: [208, 150], cols: 8, frames: 77, fps: 20, pivot: [104, 122], m: 0.03 },
+  // pixelfx's arcane set: one for each of her mechanics, so the fight is not one effect over and over.
+  rune: { file: 'rune-circle', cell: [136, 100], cols: 10, frames: 120, fps: 30, pivot: [68, 80], m: 0.085 },
+  burst: { file: 'mana-burst', cell: [208, 150], cols: 7, frames: 55, fps: 30, pivot: [104, 124], m: 0.06 },
+  beam: { file: 'arcane-beam', cell: [264, 100], cols: 4, frames: 36, fps: 30, pivot: [26, 52], m: 0.1 },
+  circle: { file: 'magic-circle-cast', cell: [200, 220], cols: 12, frames: 118, fps: 30, pivot: [100, 192], m: 0.06 },
+  star: { file: 'star-fall', cell: [232, 172], cols: 8, frames: 76, fps: 30, pivot: [124, 150], m: 0.06 },
+  charge: { file: 'spell-charge', cell: [120, 86], cols: 6, frames: 48, fps: 30, pivot: [44, 80], m: 0.05 },
 });
 
 /** A mummy stands this long after its portal opens (ms), when the rift spits its wisps. */
 export const SIFRIT_PORTAL_MS = 800;
 /** A blow's effects begin this many seconds before it lands, so the burst meets the hit. */
 const LEAD_S = 0.3;
-const MAX_LIVE = 80;
+const MAX_LIVE = 160;
 // Her blows are thin now, so the sheets are drawn small: a lane's tendril about a lane wide, a cone's hands a body's size, a ring's burst a band wide.
 const LANE_FX_SCALE = 0.3, CONE_FX_SCALE = 0.35, RING_FX_SCALE = 0.16;
 
 export const sifritFxUrl = (/** @type {string} */ file, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') => new URL(`art/bunnyfall-sifrit/fx/${file}.png`, root).href;
 
-/** @type {{ kind: string, at: number[], t0: number, scale: number, flip: boolean }[]} */
+/** @type {{ kind: string, at: number[], t0: number, scale: number, flip: boolean, yaw?: number }[]} */
 const live = [];
 const planned = new WeakSet();
 const clock = () => performance.now() / 1000;
 
-/** Play `kind` at the world point `at`, after `delay` seconds. @param {keyof typeof SIFRIT_FX} kind @param {number[]} at @param {{ delay?: number, scale?: number, flip?: boolean }} [o] */
-export function sifritFxSpawn(kind, at, { delay = 0, scale = 1, flip = false } = {}) {
+/** Play `kind` at the world point `at`, after `delay` seconds. @param {keyof typeof SIFRIT_FX} kind @param {number[]} at @param {{ delay?: number, scale?: number, flip?: boolean, yaw?: number }} [o] */
+export function sifritFxSpawn(kind, at, { delay = 0, scale = 1, flip = false, yaw = undefined } = {}) {
   if (!SIFRIT_FX[kind] || live.length >= MAX_LIVE) return;
-  live.push({ kind, at: [at[0], at[1], at[2]], t0: clock() + delay, scale, flip });
+  live.push({ kind, at: [at[0], at[1], at[2]], t0: clock() + delay, scale, flip, yaw });
 }
 
 /** What her blow throws, by its shape: the effects (kind, along, across, delay, scale) over its geometry. @param {any} b */
@@ -119,7 +126,7 @@ export function sifritFxWatch(blows, renderer) {
       const e = live[i], d = SIFRIT_FX[/** @type {keyof typeof SIFRIT_FX} */ (e.kind)], age = now - e.t0;
       if (age >= d.frames / d.fps) { live.splice(i, 1); continue; }
       if (age < 0) continue;
-      out.push({ url: sifritFxUrl(d.file), cell: d.cell, cols: d.cols, rows: Math.ceil(d.frames / d.cols), frame: Math.min(d.frames - 1, Math.floor(age * d.fps)), pivot: d.pivot, m: d.m * e.scale, at: e.at, flip: e.flip });
+      out.push({ url: sifritFxUrl(d.file), cell: d.cell, cols: d.cols, rows: Math.ceil(d.frames / d.cols), frame: Math.min(d.frames - 1, Math.floor(age * d.fps)), pivot: d.pivot, m: d.m * e.scale, at: e.at, flip: e.flip, yaw: e.yaw });
     }
     if (out.length) renderer?.drawSpriteFx?.(out);
   }
