@@ -15,6 +15,10 @@ files:
   - src/maps/exteriorAutomapToggle.js
   - src/combat/weaponRig.js
   - src/ui/inputActions.js
+  - src/ui/inkMap.js
+  - src/ui/automapSheet.js
+  - src/ui/grimoireDress.js
+  - src/scenes/exterior.js
 routes: []
 tables: []
 replacesBible:
@@ -33,9 +37,18 @@ invariants:
   - "Close fires on 'Escape' or the TravelMap or AutoMap action (EM-BUG2)."
   - "Every sheet must satisfy SHEET_MEMBERS in src/ui/mapStrip.js (isSheet checks each is a function, id a string)."
   - "Find me delegates to the up sheet: this._sheet.findMe(limits, view), then blinks sheet.me() for _findMeT = 3 seconds (FINDME-TOWN)."
+  - "The live sheet key handler runs only when no panel or confirm prompt is open, so a floor key under a prompt cannot move a map the player cannot see."
+  - "root.dataset.hmSheet carries the live sheet id. src/ui/grimoireDress.js selects [data-hm-sheet=\"automap\"] to hide Find me, so renaming the attribute or sheet id breaks that rule."
 traps:
   - "Do not let the weapon rig read isTravelMap for screen-holding; it reads sheetWindowUp, fed from holdsScreen by each host."
   - "Tab-strip grabs resolve through grabHit (nearest ink wins), not the top row of overlapping touch bands."
+  - "A turned sheet view is stored as given with only the zoom bounded, because `clampView` falls back to a sheet box that changes size mid-turn and shoves the model."
+  - "`_selectSheet` unmounts the outgoing sheet before mounting the incoming one, so the incoming sheet's shared chrome claims (such as the search box) are not hidden by the sheet that just left."
+  - "A mouse reports every button on one pointer id, so a chorded press must not arm a pan during an orbit, a stale pan is dropped when left is up, and only the orbit button's release ends it."
+  - "On a solid sheet, the gamepad right stick holds the orbit pivot with orbitHold(true) while it is thrown and releases it once when it returns to center. Mouse turns hold and release the pivot on their own."
+  - "Middle-button autoscroll is a mouse default that a canceled pointerdown does not stop, so the stage cancels mousedown and auxclick for button 1."
+  - "The stage cancels touchmove with a non-passive listener, because iOS Safari page-pinches under touch-action none unless touchmove is canceled."
+  - "townMapDoor.js imports its windows statically: callers drop the returned window into an overlay slot in the same call (src/scenes/exterior.js, src/maps/exteriorAutomapToggle.js), and a dynamic import would leave the slot empty for a moment."
 dfu:
   - "DaggerfallExteriorAutomapWindow.cs"
   - "ExteriorAutomap.cs"

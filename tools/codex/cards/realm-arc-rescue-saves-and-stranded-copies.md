@@ -28,6 +28,7 @@ invariants:
 traps:
   - "`REALM_MAX_BYTES` (`SAVE_MAX_BYTES`, 4 MiB) bounds the request; `REALM_TEXT_MAX_BYTES` (16 MiB) bounds the unpacked text. `gunzipText` and `saveTextOf` must enforce the 16 MiB cap to stop gzip bombs."
   - "Checkpoints run every `ONLINE_CHECKPOINT_MS` (300,000 ms), at `whenPageHides`, and via `createSaveSoon`; do not assume a shorter periodic timer covers crashes."
+  - "A copy older than a landed save is deleted and rewritten (`rebaseCopy` in `src/saves/realmSaves.js`), never relabeled at the new sequence. Only the tab that wrote the copy (`ownsUnsent`) may change or delete it. A missed copy the record moved past is set aside under stranded keys (`strandUnsent`) and never played or swept."
 dfu: []
 tags:
   - saves

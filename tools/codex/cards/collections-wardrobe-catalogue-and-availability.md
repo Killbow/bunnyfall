@@ -27,6 +27,7 @@ invariants:
   - "`wardrobeCounted` excludes `via` entries and `scope: 'character'` entries from counts; `wardrobeKnown` is false for character-scoped entries."
   - "High Master (`highmaster`, `via: 'chaptermaster'`) is held exactly when Chapter Master is held, is never worn on its own, and is not counted."
   - "Seat glyphs (`tower`, `crownDF`, `crownWR`, `crownSN`) are `PER_CHARACTER`: minted beside the character's name through `seatGlyphsOf` and never stored in the account wardrobe."
+  - "`TABLE_CHAMPION_FLOOR` must match `ILIAC_CHAMPION_MIN_GAMES` and `ILIAC_CHAMPION_MIN_FOES` in `server-account/src/iliac.js` and the `GAMBIT_CHAMPION_MIN_GAMES` and `GAMBIT_CHAMPION_MIN_FOES` minimums in `server-account/src/gambit.js`. It only feeds the title text, not the award."
 traps:
   - "`AVAIL_NOW` is open, chance, ranked, seasonal, and patron; dormant entries such as Apostle and the chapter titles stay listed as 'Not yet available'."
   - "Crowned and Keeper are earnable only from Season 1 on (`seasonTitles`: Season 0 crowns no one)."

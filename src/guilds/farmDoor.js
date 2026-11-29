@@ -1,6 +1,4 @@
 // @ts-check
-// At a farm your Company holds, the farmhouse door offers today's chore. Where the door shows no action list, a click
-// asks a Y/N question first.
 import { ChoiceWindow } from '../ui/talkWindow.js';
 import { t } from '../ui/textManager.js';
 import { farmWordText } from '../net/farmLaw.js';
@@ -11,13 +9,10 @@ export const FARM_CHORE_VERB = 'farm-chore';
 /** @param {string} name */
 export const farmChoreDoneText = (name) => t('farm.chore.done', 'You did today\'s chore at {farm}.', { farm: name });
 
-/**
- * @param {{ farms: () => any, say: (s: string) => void, show: (w: any) => void, begin?: (farm: any) => any }} deps
- */
+/** @param {{ farms: () => any, say: (s: string) => void, show: (w: any) => void, begin?: (farm: any) => any }} deps */
 export function createFarmDoor({ farms, say, show, begin }) {
   let busy = false;
   const declined = new Set();
-  // PHASE 7: on a farm's market day the gate lets anyone in, for the market green alone (farmingMode.js limits what a visitor may use)
   const farmOf = (/** @type {any} */ bd) => (bd?.townMapId ? farms()?.mineHere(bd.townMapId) ?? (begin ? farms()?.marketHere?.(bd.townMapId) ?? null : null) : null);
   const open = (/** @type {any} */ bd) => { const f = farmOf(bd); return f && (begin || !f.choreDone) ? f : null; };
 

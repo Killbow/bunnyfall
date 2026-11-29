@@ -1,12 +1,12 @@
 import { abilitiesEnabled } from './progress.js';
-import { RACIAL_FAVORITES, RACIAL_TRAITS, racialKey } from './racialProfiles.js';
+import { RACIAL_TRAITS, racialKey } from './racialProfiles.js';
 import { sigilDueling } from '../../items/sigilDuelState.js';
 import { maxFatigue } from '../../characters/statMods.js';
 
 const stance = new WeakMap();
 const motors = new WeakMap();
 const hands = new WeakMap();
-const TRAIT_SHARE = .06;
+const TRAIT_SHARE = .15;
 
 export const previewPhysicalActor = entity => abilitiesEnabled() && entity?.isPlayer && !entity._online && !entity.peer
   && !entity._mentor && !entity.isInBeastForm && !sigilDueling();
@@ -36,7 +36,8 @@ function meets(condition, entity, motor, outdoors) {
     }
     case 'outdoors': return outdoors;
     case 'sneaking': return !!motor?.isSneaking && !motor.swimming && !motor.isPlayerSwimming;
-    case 'running': return !!motor?.isRunning && !motor.riding && !motor.swimming && !motor.isPlayerSwimming;
+    case 'amphibious': return meets('swimming', entity, motor) || !!entity.activeEffects?.some(effect => !effect.ended && effect.kind === 'waterBreathing');
+    case 'running': return !!motor?.isRunning && motor._pkPace > 0.5 && !motor.riding && !motor.swimming && !motor.isPlayerSwimming;
     case 'swimming': return !!(motor?.swimming || motor?.isPlayerSwimming) && !motor.waterWalking;
     case 'concealed': return !!entity.activeEffects?.some(effect =>
       !effect.ended && (effect.kind === 'chameleonNormal' || effect.kind === 'chameleonTrue' || effect.kind === 'decoy'));
@@ -51,14 +52,13 @@ export function racialPace(entity, mode, motor, outdoors = false) {
   return trait?.pace === mode && meets(trait.condition, entity, motor, outdoors) ? 1 + TRAIT_SHARE : 1;
 }
 
-/** The tail of both physical damage paths, after armor and the shared blow modifiers. */
 export function racialGuardDamage(damage, attacker, target, kind) {
   if (!(damage > 0) || !previewPhysicalActor(target) || !attacker || attacker.isPlayer || attacker.peer) return damage;
   const trait = RACIAL_TRAITS[racialKey(target)];
   if (!trait?.guard) return damage;
   const matches = trait.guard === kind || (trait.guard === 'physical' && (kind === 'melee' || kind === 'arrow'));
   if (!matches || !meets(trait.guardCondition, target, motors.get(target))) return damage;
-  return Math.max(1, Math.round(damage * (1 - TRAIT_SHARE)));
+  return Math.max(1, Math.round(damage * (1 - (trait.guardShare ?? TRAIT_SHARE))));
 }
 
 export function setRacialAccuracy(entity, profile) {
@@ -74,11 +74,7 @@ export function stepRacialAccuracy(entity, dt) {
 
 export const clearRacialAccuracy = entity => stance.delete(entity);
 
-/** Shared by the stock and overhaul attack formulas when testing racial identities. */
-export function previewRacialModifiers(entity, weapon) {
+export function previewRacialModifiers(entity) {
   if (!previewPhysicalActor(entity)) return null;
-  const favorites = RACIAL_FAVORITES[racialKey(entity)];
-  if (!favorites) return { damageMod: 0, toHitMod: 0 };
-  const preferred = steady(entity) && favorites.includes(weapon?.templateIndex ?? 'bare') ? 4 : 0;
-  return { damageMod: 0, toHitMod: preferred + (stance.get(entity)?.bonus ?? 0) };
+  return { damageMod: 0, toHitMod: stance.get(entity)?.bonus ?? 0 };
 }

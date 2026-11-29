@@ -1,17 +1,14 @@
-// BUNNYFALL CRAFTING REWORK: THE MINIGAMES, drawn for the new crafting window. The engines are the game's own
-// (systems/heatAct.js and the five beside it); this draws them, feeds them time and presses, and reports the result.
-// Space (or Enter, or the big button) acts; Escape lets go; the chisel aims with the arrow keys or a click on a line.
+import { t } from './textManager.js';
 import { createHeatAct } from '../professions/heatAct.js';
 import { createStitchAct } from '../professions/stitchAct.js';
 import { createPanAct } from '../professions/panAct.js';
 import { createFacetAct } from '../professions/facetAct.js';
 import { createChiselAct } from '../professions/chiselAct.js';
 import { createPlaneAct } from '../professions/planeAct.js';
-import { createWorkAct } from '../professions/workAct.js';   // BUNNYFALL: the Bench's work, part by part
+import { createWorkAct } from '../professions/workAct.js';
 import { HEAT_ACT, STITCH_ACT, PLANE_ACT } from '../net/recipeLaw.js';
 import { capturePointer } from './pointerCapture.js';
 
-/** What each craft's minigame is called and what its button says. */
 export const ACT_WORDS = Object.freeze({
   heat: { title: 'The heat', hint: 'Strike while the glow is inside the band.', press: 'Strike' },
   stitch: { title: 'The stitch', hint: 'Stitch when the needle is on the beat.', press: 'Stitch' },
@@ -22,7 +19,6 @@ export const ACT_WORDS = Object.freeze({
   plane: { title: 'The plane', hint: 'Press at the left end and draw along the grain, steadily, to the right.', press: '' },
 });
 
-/** The engine for a kind, with the options the window hands in. */
 function engineOf(kind, o) {
   if (kind === 'heat') return createHeatAct({ band: o.band ?? 1 });
   if (kind === 'stitch') return createStitchAct({ band: o.band ?? 1 });
@@ -37,9 +33,9 @@ function engineOf(kind, o) {
 const SVG = 'http://www.w3.org/2000/svg';
 
 /**
- * Mount a minigame. `onDone(report)` gets the engine's report (`clean` the one that matters), or null when let go.
- * Returns `{ el, stop }`; the act stops itself when its element leaves the page.
- * @param {string} kind @param {any} o @param {(report: any) => void} onDone
+ * @param {string} kind
+ * @param {any} o
+ * @param {(report: any) => void} onDone
  */
 export function mountAct(kind, o, onDone) {
   const doc = globalThis.document;
@@ -64,7 +60,7 @@ export function mountAct(kind, o, onDone) {
   const quit = doc.createElement('button');
   quit.type = 'button';
   quit.className = 'cw-btn';
-  quit.textContent = 'Let go';
+  quit.textContent = t('craft.act.letGo', 'Let go');
   if (words.press) row.append(press);
   row.append(quit);
   box.append(head, stage, dots, row);
@@ -80,7 +76,6 @@ export function mountAct(kind, o, onDone) {
   const results = () => (kind === 'work' ? act.state.results.filter((x) => x !== 'miss') : act.state.strikes ?? act.state.stitches ?? act.state.takes ?? act.state.cuts ?? []);
   const need = () => act.state.need ?? (kind === 'heat' ? HEAT_ACT.strikes : kind === 'stitch' ? STITCH_ACT.stitches : 1);
 
-  // the stage, by kind
   let draw = () => {};
   if (kind === 'heat' || kind === 'pan') {
     const bar = doc.createElement('div'); bar.className = 'cw-meter';
@@ -185,7 +180,7 @@ export function mountAct(kind, o, onDone) {
     last = t;
     if (kind !== 'plane') act.tick(dt);
     draw();
-    if (kind === 'pan' || kind === 'facet') drawDots();   // a pan left on burns, a facet let round is lost: both move on their own
+    if (kind === 'pan' || kind === 'facet') drawDots();
     if (kind !== 'plane' && act.state.done) { finish(act.report()); return; }
     raf = requestAnimationFrame(frame);
   };
@@ -195,22 +190,15 @@ export function mountAct(kind, o, onDone) {
   return { el: box, stop() { act.cancel(); finish(null); } };
 }
 
-// ─── THE WORK'S DIAL ────────────────────────────────────────────────────────────
-
-/** A point on the dial: degrees from the top, clockwise. */
 const onDial = (/** @type {number} */ deg, /** @type {number} */ r) => { const a = ((deg - 90) * Math.PI) / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
 const arcPath = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ r) => {
   const [x1, y1] = onDial(from, r), [x2, y2] = onDial(to, r);
   return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 };
-/**
- * Draws the work into `stage`: the dial, the arc, the needle, a pip a part round the rim, the part's name in the middle,
- * and the strike's answer (sparks, a shake, a flash). `theme` the station's ('anvil', 'workbench', ...). Returns draw().
- */
 function drawWork(doc, stage, act, theme = 'anvil') {
   stage.classList.add(`cw-work-${theme}`);
   const mk = (/** @type {string} */ tag, /** @type {Record<string,string>} */ at = {}) => { const e = doc.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  const svg = mk('svg', { viewBox: '-62 -62 124 124', class: 'cw-work', role: 'img', 'aria-label': 'The work dial' });
+  const svg = mk('svg', { viewBox: '-62 -62 124 124', class: 'cw-work', role: 'img', 'aria-label': t('craft.act.workDial', 'The work dial') });
   const track = mk('circle', { r: '44', class: 'cw-work-track' });
   const ticks = mk('g', { class: 'cw-work-ticks' });
   for (let d = 0; d < 360; d += 15) { const [a, b] = onDial(d, 39), [c, e] = onDial(d, d % 90 ? 41.5 : 37); ticks.append(mk('line', { x1: a.toFixed(2), y1: b.toFixed(2), x2: c.toFixed(2), y2: e.toFixed(2) })); }
@@ -258,7 +246,7 @@ function drawWork(doc, stage, act, theme = 'anvil') {
     if (shownPart !== st.part) {
       shownPart = st.part;
       const p = parts[Math.min(st.part, parts.length - 1)];
-      label.textContent = st.part >= parts.length ? 'Done' : p.label;
+      label.textContent = st.part >= parts.length ? t('craft.act.done', 'Done') : p.label;
       sub.textContent = st.part >= parts.length ? '' : `${p.material ? `${p.material} · ` : ''}part ${st.part + 1} of ${parts.length}`;
       partName.textContent = label.textContent; partDetail.textContent = sub.textContent;
       pipEls.forEach((e, i) => { e.classList.toggle('cw-done', i < st.part); e.classList.toggle('cw-now', i === st.part); });

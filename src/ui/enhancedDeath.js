@@ -1,40 +1,10 @@
-// DEATH2 - THE ENHANCED DEATH SCREEN.
-//
-// Discord, 2026-09-23: "the death screen where you can press F11 and
-// Enter needs touch up - make it enhanced style with You died and make
-// it look deathly. Enhanced mode / online mode only."
-//
-// IT IS PAINT, NOT A SECOND DEATH. ui/deathScreen.js still owns the
-// whole of PlayerDeath's sequence - the camera sink, the fade, the
-// death clip, the three-second reset into the video (offline) or the
-// respawn (online) - and every key still goes through the host's own
-// ladder. This file draws what the classic canvas text drew, in the
-// enhanced language, and nothing else. The classic skin never mounts it.
-//
-// THE LOOK. The world is already going black under the canvas fade; over
-// it the edges close in first (a blood-dark vignette that tightens as
-// the fade runs), then a black band opens across the middle and the
-// words rise in it: YOU DIED, in the skin's pixel face (FONT3; DEATH2 set it in the display serif), a dried-blood red,
-// spaced wide and settling tighter as they come in. One line beneath,
-// and the keys, last. One slow moment, nothing that loops. The world
-// behind ends in solid black (DEATH4), and the screen does not end
-// itself offline - it waits for Enter or F11; online it counts ten
-// seconds to the respawn.
-//
-// IT HAS NO CLOSE OF ITS OWN, because the DeathScreen has none - hosts
-// simply stop drawing it (the video takes the screen, the title menu
-// mounts, the respawn clears the overlay). So a draw STAMPS, and a
-// watchdog takes the layer down the first frame nobody stamped.
-// DISC29-D: a FRAME nobody stamped (ui/drawWatchdog.js) - it read the
-// wall clock, and a frame slower than it tore the layer down and built it
-// again every frame.
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
-import { deathPenaltyLine } from '../player/deathPenalty.js';   // DEATH-PENALTY: the line about the loss
+import { deathPenaltyLine } from '../player/deathPenalty.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
-import { wildDeathLines } from '../world/wildZone.js';   // WILD1: a death in the open zone says what it cost
-import { t } from './textManager.js';   // L10N4: the death screen's words in the player's language
+import { wildDeathLines } from '../world/wildZone.js';
+import { t } from './textManager.js';
 
 export const ENHANCED_DEATH_ID = 'enhanced-death';
 const STALE_MS = 350;
@@ -50,11 +20,6 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-/** What the keys do, from the screen's own hint - a host with no
- *  quickload passes 'ENTER end' and gets no F11 plate (FIX-E's law: a
- *  hint that is a lie is worse than none). Online, Enter and F11 both
- *  RESPAWN (world.js D-ONLINE1), so one plate says so. BAL4: offline, a
- *  death Project Legacy will raise rises on Enter - F11 still loads. */
 export function deathKeys(hint, online, rises = false) {
   if (online) return [{ key: 'Enter', word: t('death.key.rise', 'Rise now'), confirm: true }];
   const keys = [{ key: 'Enter', word: rises ? t('death.key.riseLegacy', 'Rise') : t('death.key.end', 'End your tale'), confirm: true }];
@@ -75,9 +40,6 @@ function build(screen) {
   const title = el('h1', 'dth-title', t('death.youDied', 'You Died'));
   const rule = el('div', 'dth-rule');
   rule.append(el('i'), el('span', 'dth-gem'), el('i'));
-  // DEATH-PENALTY (Mac: "remove the tale line and use the same fonts for the gold loss message in online
-  // mode"): a death that costs gold says so IN the line's place, in the line's own italic serif, rather than
-  // under it in a second face. A death that costs nothing (no respawn - BAL4: an offline Legacy rise pays - or a purse under ten coins) keeps its words.
   const lossLine = screen.goldLoss > 0 ? (screen.goldLossLine || deathPenaltyLine(screen.goldLoss)) : '';
   const line = el('p', `dth-line${lossLine ? ' dth-lossline' : ''}`, lossLine || (online || screen.rises
     ? t('death.lineOnline', 'You fall. The Bay isn’t finished with you.')
@@ -86,28 +48,20 @@ function build(screen) {
   for (const k of deathKeys(screen.hint, online, !!screen.rises)) {
     const b = el(k.confirm ? 'button' : 'span', 'dth-key');
     b.append(el('span', 'dth-cap', k.key), el('span', 'dth-word', k.word));
-    // A phone has no Enter: the plate is the key, through the screen's
-    // own input - the same door the keyboard's confirm takes.
     if (k.confirm) { b.type = 'button'; b.onclick = () => owner?.input?.('confirm'); }
     keys.append(b);
   }
-  // DEATH4: online, the count to the respawn - offline there is none,
-  // the screen waits for the player.
   const count = el('p', 'dth-count');
   count.style.display = online ? '' : 'none';
-  // WILD1: a death in the open zone - its own block under the line (the killer's claim, what was left behind, the
-  // wait), filled by the draw (the world host says so the frame after the screen goes up)
   const wild = el('div', 'dth-wild');
   wild.hidden = true;
   band.append(title, rule, line, count, keys);
-  line.after(wild);   // hidden everywhere but the zone - the loss still has no second line of its own
+  line.after(wild);
   root.append(band);
   document.body.append(root);
   return root;
 }
 
-/** One frame of the enhanced death screen - called from DeathScreen.draw
- *  in place of the canvas text. `fade` is the sequence's own 0..1. */
 export function drawEnhancedDeath(screen, fade = 0) {
   if (typeof document === 'undefined') return;
   if (owner !== screen) { removeEnhancedDeath(); owner = screen; }
@@ -116,10 +70,9 @@ export function drawEnhancedDeath(screen, fade = 0) {
   const left = screen.respawnIn;
   if (left != null) {
     const c = node.querySelector('.dth-count');
-    const text = left >= 60 ? t('death.risingInClock', 'Rising in {m}:{s}', { m: Math.floor(left / 60), s: String(left % 60).padStart(2, '0') }) : t('death.risingInCount', 'Rising in {n}', { n: left });   // WILD1: two minutes read as a clock
+    const text = left >= 60 ? t('death.risingInClock', 'Rising in {m}:{s}', { m: Math.floor(left / 60), s: String(left % 60).padStart(2, '0') }) : t('death.risingInCount', 'Rising in {n}', { n: left });
     if (c && c.textContent !== text) c.textContent = text;
   }
-  // WILD1: the zone's block and its key - the lines once they are known, and no "Rise now" while the zone holds
   const lines = wildDeathLines(screen.wild ?? null);
   const w = node.querySelector('.dth-wild');
   const key = lines.join('|');

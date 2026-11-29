@@ -1,6 +1,3 @@
-// Player windows in the world: the inventory, character sheet, spellbook, and journal, the quick
-// slots and their hold, and body loot. It also holds the party quest share and its sync, the town
-// watch frame, where the stores are reached, and a follower's rest cancel.
 import { calculateCastCost } from '../magic/spellcost.js';
 import { cancelRequestFor, memberPresent } from '../party/partyRestLaw.js';
 import { canFindPlace } from './travelMapDoor.js';
@@ -122,7 +119,6 @@ export function createPlayerWindows(shared) {
         const pile = lootPile(lootKey, { keys: pileKeys, describe: (k) => bodyPool(k).pileBody(k), open: openBodyLoot });
         const w = makeInventoryWindow({ loot: pile ? { ...loot, pile } : loot });
         if (w) townTalk.showOverlay(w);
-        // The corpse door rolls the body's silver on this result: true only when the window opened.
         return !!w;
       } : null);
   };
@@ -142,7 +138,7 @@ export function createPlayerWindows(shared) {
   const toggleSpellbook = () => {
     if (townTalk.overlayActive) return;
     const w = makeSpellbookWindow();
-    if (!w) { townTalk.say('(the spellbook art is unavailable)'); return; }
+    if (!w) { townTalk.say(t('spellbook.artMissing', '(the spellbook art is unavailable)')); return; }
     townTalk.showOverlay(w);
   };
   const makeCharSheetWindow = ({ inventory = null, pause = null } = {}) => createCharSheetWindow({
@@ -168,7 +164,6 @@ export function createPlayerWindows(shared) {
     for (let data = machine.nextFinishedShare?.() ?? null; data; data = machine.nextFinishedShare()) {
       if (partyMembersHere().length) {
         const prepared = prepareShareData(data);
-        // A final the send floor refuses stays queued for the next frame; settle it only once sent.
         if (prepared.ok && !shared.socialLink()?.shareQuest({ questName: prepared.questName, displayName: prepared.displayName, data: { ...prepared.data, sync: 1, final: 1 } })) break;
       }
       machine.settleFinishedShare(data);
@@ -250,7 +245,6 @@ export function createPlayerWindows(shared) {
 
   const checkCanceledByFollower = () => {
     const me = shared.social?.acct;
-    // With no hub id yet, a null would match every member's null restCancelFor.
     if (!me) return false;
     const asking = shared.social ? shared.social.others().filter((m) => m.p?.restCancelFor === me && memberPresent(m) && shared.nearAccount(m.acct, m.p)) : [];
     return !!cancelRequestFor(asking, me, shared._cancelSeen);

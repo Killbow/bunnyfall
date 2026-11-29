@@ -18,6 +18,7 @@ import { farmGarden } from '../farmGardens.js';
 import { farmMarket } from '../farmMarkets.js';
 import { vanishSet, greedGive, greedMine, greedClaim } from '../staffCommands.js';
 import { skinsUpload, skinsMine, skinsDelete, skinsWear, skinsGet, SKIN_ROUTES } from '../skins.js';
+import { hopersHold } from '../hopersHold.js';
 import { cannonStatus, cannonGive } from '../cannon.js';
 import { grantCustomsPass } from '../realm.js';
 import { reviewAct } from '../review.js';
@@ -87,6 +88,12 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
       if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
       return no(r.error, AVAULT_STATUS[r.error] ?? GUILD_STATUS[r.error] ?? 400, origin);
     }
+  }
+
+  if (path === '/v1/hopers-hold') {
+    if (request.method !== 'POST') return no('method', 405, origin);
+    const r = await hopersHold(ctx, who.player, body);
+    return 'error' in r ? no(r.error, 400, origin) : json(r, 200, origin);
   }
 
   if (path === '/v1/cannon' || path === '/v1/cannon/give') {

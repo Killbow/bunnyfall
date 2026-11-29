@@ -1,12 +1,4 @@
 // @ts-check
-// STAFF-FLATMAP (2026-10-24, mob: "did u get the flat map done?", "make sure the overwolrd map and flat map works"; design
-// doc "DFO Staff Panel: design", Flat map - mob 2026-10-22: "flat map work per region?", "then we can just select
-// regions?", a third in-game view, top-down per region to save FPS, dots red/grey, the Most urgent list) - THE FLAT MAP'S
-// SCREEN, which scenes/staffFlatMapHost.js fills. A fixed sheet over the game: a head (the region's name, the previous
-// and next region, Close), the region drawn from above off the politic map (its own map pixels bright, its neighbours
-// dim, the sea dark), a dot a traveller - red, amber or grey by their most urgent flag, the staff member's own in cyan -
-// with their name beside it, and at the right the Most urgent list, most urgent first. A dot's or a row's press is the
-// host's (`onPick`, its menu); the sheet's presses never reach the world. Drawn again only when what it shows changed.
 import { PIXEL_FONT_CSS, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
 import { STAFF_TAG_COLORS } from './staffTags.js';
 import { t } from './textManager.js';
@@ -17,11 +9,8 @@ const BODY_CSS = 'display:flex;flex:1;min-height:0;';
 const LIST_CSS = 'width:240px;overflow-y:auto;border-left:1px solid rgba(127,227,240,0.25);padding:6px 8px;';
 const BTN_CSS = `${PIXEL_FONT_CSS}font-size:13px;color:${STAFF_TAG_COLORS.plain};background:rgba(127,227,240,0.12);border:1px solid rgba(127,227,240,0.45);border-radius:3px;padding:1px 8px;cursor:pointer;text-shadow:${PIXEL_TEXT_SHADOW};`;
 const ROW_CSS = `display:block;width:100%;text-align:left;${PIXEL_FONT_CSS}font-size:12px;color:${STAFF_TAG_COLORS.name};background:none;border:0;border-bottom:1px solid rgba(127,227,240,0.1);padding:3px 0;cursor:pointer;text-shadow:${PIXEL_TEXT_SHADOW};`;
-/** A dot's colour by its most urgent flag; the staff member's own. */
 export const FLAT_DOT = Object.freeze({ high: STAFF_TAG_COLORS.high, medium: STAFF_TAG_COLORS.medium, low: STAFF_TAG_COLORS.low, none: '#c8c8c8', me: '#7FE3F0' });
-/** The land's colours: the region's own map pixels, a neighbour's, the sea. */
 const LAND = Object.freeze({ own: [74, 92, 70], other: [36, 40, 38], sea: [14, 22, 34] });
-/** How near a press must be to a dot to be its (px). */
 export const FLAT_PICK_PX = 10;
 
 /**
@@ -31,7 +20,7 @@ export function createStaffFlatMap({ doc = globalThis.document, onPick, onRegion
   if (!doc?.createElement || !doc.body) return { show() {}, hide() {}, open: () => false, dispose() {} };
   let sheet = /** @type {any} */ (null), title = /** @type {any} */ (null), hint = /** @type {any} */ (null), cv = /** @type {any} */ (null), list = /** @type {any} */ (null);
   let shown = false, sig = '', landKey = '', land = /** @type {any} */ (null);
-  /** @type {Array<{ id: string, x: number, y: number }>} where each dot was drawn, for a press */
+  /** @type {Array<{ id: string, x: number, y: number }>} */
   let dots = [];
   const stop = (/** @type {any} */ n) => { for (const k of ['pointerdown', 'mousedown', 'click', 'wheel']) n.addEventListener?.(k, (/** @type {any} */ e) => e.stopPropagation?.()); };
   const button = (/** @type {string} */ text, /** @type {string} */ data, /** @type {() => void} */ run) => {
@@ -74,7 +63,6 @@ export function createStaffFlatMap({ doc = globalThis.document, onPick, onRegion
     sheet.append(head, body);
     doc.body.append(sheet);
   }
-  /** The region's land, map pixel by map pixel over its box (with a margin), drawn once a region. */
   function landOf(/** @type {any} */ v) {
     const key = `${v.region}|${v.box.x0},${v.box.y0},${v.box.x1},${v.box.y1}`;
     if (key === landKey) return land;
@@ -144,12 +132,11 @@ export function createStaffFlatMap({ doc = globalThis.document, onPick, onRegion
       b.addEventListener?.('click', (/** @type {any} */ e) => { e.stopPropagation?.(); e.preventDefault?.(); onPick(p.id, { x: Number(e?.clientX) || 0, y: Number(e?.clientY) || 0 }); });
       out.push(b);
     }
-    if (!players.length) { const none = doc.createElement('div'); none.textContent = t('net.staffFlat.nobody', 'Nobody with a position here right now.'); none.style.color = STAFF_TAG_COLORS.plain; out.push(none); }
+    if (!players.length) { const none = doc.createElement('div'); none.textContent = t('net.staffFlat.nobody', 'No players are reporting a position here right now.'); none.style.color = STAFF_TAG_COLORS.plain; out.push(none); }
     list.replaceChildren(...out);
   }
   return {
-    /** The sheet this frame: `v` { region, name, hint, box: { x0, y0, x1, y1 } | null, landAt(x, y) -> 'own'|'other'|'sea',
-     *  players: [{ id, name, line, level, px, py }] most urgent first, me: { x, y } | null }. @param {any} v */
+    /** @param {any} v */
     show(v) {
       if (!sheet) make();
       if (!shown) { shown = true; sheet.style.display = 'flex'; sig = ''; }

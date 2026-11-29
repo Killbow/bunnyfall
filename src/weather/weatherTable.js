@@ -1,29 +1,13 @@
-// W1's TABLE, ITS OWN HOME (WEATHER3, 2026-09-22): DFU's weather odds -
-// Game/Weather/Weather.cs's roll and dispatch, and WeatherTable.json,
-// the climate and weather table of the Daggerfall Chronicles pg. 47
-// (MIT, Daggerfall Workshop) - moved whole out of weatherSim.js so the
-// sim (the one sky's state) and the world weather map
-// (systems/weather/weatherMap.js, the enhanced lane's systems over the land)
-// read the SAME table without an import cycle (the sim imports the
-// map, so the map cannot import the sim). weatherSim.js
-// re-exports every name here; nothing about the table, the roll or its
-// order changed in the move.
+// Classic weather odds table and roll, shared by the sim and the world weather map; weatherSim.js re-exports it.
 
 import { CLIMATES } from '../formats/mapsFile.js';
 import { SEASONS } from '../world/gameDate.js';
 import { WEATHER_TYPES } from '../world/weather.js';
 
-/** WeatherType enum values (Weather.cs:18-30): the index into
- *  WEATHER_TYPES is the enum - Sunny 0, Cloudy 1, Overcast 2, Fog 3,
- *  Rain 4, Thunder 5, Snow 6 ("descending pleasant-ness"). */
+// WeatherType enum: Sunny 0, Cloudy 1, Overcast 2, Fog 3, Rain 4, Thunder 5, Snow 6.
 export const WEATHER_ENUM = Object.freeze(Object.fromEntries(WEATHER_TYPES.map((w, i) => [w, i])));
 
-// ---- the table (WeatherTable.json, digit for digit) -----------------
-// Chances in %, one row per season, in DFU's COMPILED odds order:
-// [Sunny, Cloudy, Overcast, Fog, Rain, Snow, Thunder]. Seasons keyed
-// by the gameDate enum (Fall 0, Spring 1, Summer 2, Winter 3). Every
-// row sums to 100 (Validate() normalizes at a 0.1 tolerance;
-// verbatim rows need none - pinned).
+// Columns follow the classic compiled odds order, in which Snow comes before Thunder, unlike the enum.
 const R = (sunny, cloudy, overcast, fog, rain, snow, thunder) => [sunny, cloudy, overcast, fog, rain, snow, thunder];
 const WEATHER_TABLE = Object.freeze({
   desert: {
@@ -65,14 +49,11 @@ const WEATHER_TABLE = Object.freeze({
 });
 export { WEATHER_TABLE };
 
-/** The compiled-order weather TYPE per column (see the note above -
- *  Snow sits before Thunder, Weather.cs:94-100). */
 const COMPILED_TYPES = Object.freeze([
   WEATHER_ENUM.sunny, WEATHER_ENUM.cloudy, WEATHER_ENUM.overcast, WEATHER_ENUM.fog,
   WEATHER_ENUM.rain, WEATHER_ENUM.snow, WEATHER_ENUM.thunder,
 ]);
 
-/** WeatherTable.GetWeather's climate dispatch (Weather.cs:200-224). */
 export function weatherTableFor(climateIndex) {
   switch (climateIndex) {
     case CLIMATES.Desert: case CLIMATES.Desert2: return WEATHER_TABLE.desert;
@@ -82,20 +63,18 @@ export function weatherTableFor(climateIndex) {
     case CLIMATES.Subtropical: return WEATHER_TABLE.subtropical;
     case CLIMATES.Woodlands: case CLIMATES.HauntedWoodlands: return WEATHER_TABLE.woodlands;
     default:
-      console.warn(`[weather] unknown climate ${climateIndex} - Sunny`);   // LogWarning + Sunny (Weather.cs:221-223)
+      console.warn(`[weather] unknown climate ${climateIndex} - Sunny`);
       return null;
   }
 }
 
-/** The roll (WeatherClimateSeason.GetWeather, Weather.cs:116-129):
- *  uniform [0,100), subtract each chance in compiled order until
- *  <= 0; Sunny on fall-through. Answers the WeatherType ENUM. */
+// The roll subtracts each chance in compiled order from a uniform [0, 100) value until it reaches zero.
 export function rollWeather(climateIndex, season, rolls = Math.random) {
   const table = weatherTableFor(climateIndex);
   if (!table) return WEATHER_ENUM.sunny;
   const row = table[season];
   if (!row) {
-    console.warn(`[weather] unknown season ${season} - Sunny`);   // WeatherClimate.GetWeather's own arm (Weather.cs:167-168)
+    console.warn(`[weather] unknown season ${season} - Sunny`);
     return WEATHER_ENUM.sunny;
   }
   let rand = rolls() * 100;
@@ -103,5 +82,5 @@ export function rollWeather(climateIndex, season, rolls = Math.random) {
     rand -= row[i];
     if (rand <= 0) return COMPILED_TYPES[i];
   }
-  return WEATHER_ENUM.sunny;   // fallback with DFU's own warning path
+  return WEATHER_ENUM.sunny;
 }

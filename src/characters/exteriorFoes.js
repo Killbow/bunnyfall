@@ -13,7 +13,11 @@
 // stays false so the C-slice fallback makes them close), and the
 // 13 fixed-list casters do not cast up here yet.
 
+import { MAGEBREAKER_SENTINEL } from './magebreakerSentinel.js';
 import { subdueFoe } from '../scenes/vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
+import { MOBILE_TYPES } from './mobileTypes.js';
+import { WERERAT } from './wererat.js';
+import { callWereratRats } from './wereratSummon.js';
 import { cromwarkProfile, cromwarkSpecies, makeCromwarkEntity, cromwarkTitanheart, cromwarkTitanDamage, CROMWARK_TITAN_SIZE, CROMWARK_TITAN_GLOW } from '../world/wild/cromwarkRoster.js';
 import { cromwarkBlightEliteChance, cromwarkBlightLoot } from '../world/wild/cromwarkBlight.js';
 import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource, cromwarkWardDamage } from '../world/wild/cromwarkWards.js';
@@ -68,7 +72,7 @@ import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemy
 import { tallySkill, SKILLS } from './skills.js';
 import { liveStat } from './statMods.js';
 import { billboardSize, mobileBillboardSize } from '../world/rmbFlats.js';
-import { sifritBodyScale, sifritSpeed, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her hitbox, speed and spell ward
+import { sifritBodyScale, sifritSpeed, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
 import { enemyControllerHeight, idleSpriteHeight, spriteOriginY } from './enemyAnchor.js';   // INCIDENT 2026-09-04 (ceiling bats)
 import { alignControllerToGround } from '../world/groundAlign.js';   // WOD3: CreateFoeGameObjects' drop
 import { rand } from '../formats/dfRandom.js';
@@ -91,7 +95,7 @@ import { WEAPON_REACH } from '../combat/playerWeapon.js';   // AUDIT WATCH1 B2: 
 import { createWeapon, bowDamageArrow } from '../combat/enemyEquipment.js';   // MAC-N1: the recovered shaft is CreateWeapon's arrow, value and all   // AUDIT WORLD6b-ii B2: a puppet's weapon is its owner's word, rebuilt from the descriptor   // AUDIT WORLD6b B3/C2: a cell's record projected and its puppets capped, the wire's law
 import { mintCorpseMarker, corpseTextureOf, tickCorpseMarkers, playBodyFall, playRareDrop, corpseLootTargets, physicalCorpseSources, corpseEntryFor, corpseContents, openCorpseLoot, pileBody, sayEnemyDied, raiseEnemyDeath, corpseEntityName } from './corpseMarker.js';
 import { createStreetCorpsePrefabs } from './corpsePrefabHost.js';   // DEX5 / AUDIT DEX D11: a mod's corpse prefab - the pool's reach
-import { rollCorpseKit, savedSummon, restoredSummon } from '../items/foeLootCap.js';   // KIT-ROLL: a plain foe's kit, laddered at its death by every body door; AUDIT RPT1026 F4: a summon's mark through a save
+import { rollCorpseKit, savedSummon, restoredSummon, markSummoned } from '../items/foeLootCap.js';   // KIT-ROLL: a plain foe's kit, laddered at its death by every body door; AUDIT RPT1026 F4: a summon's mark through a save
 import { floorLanding } from '../player/enterExit.js';   // REVENANT-FATE (the 2026-10-02 audit): a flyer kneels, and its pile lies, on the ground below
 import { renownFoeStruck, renownFoeDied } from '../net/renownTracker.js';   // RENOWN1: a foe the player fought pays its Renown XP when it dies, by any hand
 import { reportPlayerKill } from '../player/playerKills.js';   // SET2: my own kills, told
@@ -394,6 +398,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   let _onDuel = null;           // DUEL1: (from, record | null, nowMs) - the duel ring a peer stands in, off their foes frame (null: theirs is down)
   let _onDuelClear = null;      // DUEL1: called wherever clearPuppets runs - the peers' rings go with the puppets
   let _onPortals = null;        // PORTAL1: (from, record) - the portal a peer opened, off their foes frame (systems/portalStone.js validPortalRecord)
+  let _onBazaarPortal = null;
   let _onEgArch = null;         // EG-F: (from, record) - an Elite Breach's arch a peer opened, off their foes frame (scenes/eliteGates/egArch.js validEgArchWord)
   let _foesSeq = 0;             // my frames out, numbered
   // AUDIT WORLD6b B4/C3: an OWNER's record - the last frame number applied (a stale frame is not the world), when it
@@ -583,7 +588,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // is its sprite CENTRE (FinalizeFoe's +1.5 lifts the transform,
       // CreateFoe.cs:341-359; CreateEnemy skips the ground align for
       // Flying, GameObjectHelper.cs:1227) - the motor keeps FEET.
-      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1) * sifritBodyScale(mobileType);   // SIFRIT: her capsule is her drawn size's (34%), not the 5.35 m picture's
+      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1) * sifritBodyScale(mobileType);   // SIFRIT: her capsule is her drawn size's
       // REVIEW 2026-09-05: a DELTA on the live pending array (offsetAll may have recentred it during the awaits), taking
       // the walker's +0.1 lift back with it; `feetGiven` is the restore's word that `pos` already IS feet (SerializableEnemy
       // restores the position it wrote - no FinalizeFoe, no drop).
@@ -634,7 +639,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // nowhere else: a rat's puppet casts nothing, a lich's casts a lich's spells, whatever its owner's word says
       if (sbi) assignEnemySpells(entity, sbi);
       const caster = entity.spells?.length && !puppet ? new EnemyCaster(entity, rolls) : null;   // a puppet decides nothing (its owner's foe does)
-      const mobile = new MobileUnit(mobileType, basics, (rec) => tex.getFrameCount(rec), Math.random, gender);
+      const mobile = new MobileUnit(mobileType, basics, (rec) => tex.getFrameCount(rec), Math.random, gender, ai);
       const batch = setupFoeLook(renderer.createBillboardBatch(archive, 0, { w: 1, h: 1 }, [[0, 0, 0]]), mobileType);   // DEX2: SetupDemoEnemy's renderer - the ghost shader, NoShadow
       const f = { mobile, ai, attack, entity, caster, batch, tex, archive, mobileType, gender, idleH, dead: false, _encounter: true, _swingSeq: 0, _mout: null, placed, site, reachSlot, wardRole,   // WOD3; WOD7: the World of Daggerfall marker it stood for (shared online)
         transient,   // DW-E4: CreateEnemy's LoadID 0 - SerializableEnemy registers nothing, so no save carries it
@@ -989,7 +994,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     // BOSS-TRAITS (bible/05-Combat/Boss-Traits.md): MY blow on a foe with traits - its resistances, its thorns at me - on
     // MY machine, where the weapon and the spell are, before a puppet's goes to its owner
     if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) is a kill; L5-6: each trait's rule told once, at my first blow on one
-    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));   // SIFRIT: half of a spell, not a tenth
+    else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
+    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));   // SIFRIT: half of a spell
     // BOSS-HIT-SHARE: and every hit on it - a blade's, a spell's, a round's - is held to its share of 1% of its maximum,
     // split among everyone fighting it (this striker counted first); a SetHealth is no hit
     if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
@@ -1828,6 +1834,10 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // actively targeting player will continue to raise alert").
       if (isLocalPlayerTarget(f.ai.target) && f.ai.inSight && f.ai.detected) setEnemyAlert(playerEntity, true, currentMinute());   // WORLD6b-ii: mine, not a peer's
       f.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((f.entity.stats?.speed ?? 50) / Math.max(8, liveStat(f.entity, 'speed'))));
+      if (f.mobileType === WERERAT && !_fParalyzed && !_fPaused && _tgt) callWereratRats(f, {
+        collider, isOccupied: entityOccupancy((g) => g.ai?.feet, () => foes, playerFeet), say, targetFeet: _tgt,
+        spawn: (type, feet) => spawnFoe(type, feet, { feetGiven: true, loose: true, transient: true, grantKind: 'loose', eliteFoe: false, champion: null }),
+      });
       if (!cromwarkProfile(f.mobileType) && !_fParalyzed && _tgt) f.attack.update(foeFrameDt(dt), f.ai, _tgt, _fPaused);   // MT-ii: at the SELECTED target (:199-209)   // AUDIT (pre-merge) P5: FOE-CATCHUP's step - the motor's clock, not the frame's (a 1 s hitch no longer swings at once)
       // X3-slice: the S16 casting decision rides beside the attack
       // machine, the dungeon's exact shape - the decision casts
@@ -2406,6 +2416,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         // the player, with MeleeAttackFriendlyProtection gone with it.
         team: f.entity.team, mobileTeam: f.entity.mobileTeam,
         eliteFoe: !!f.entity.eliteFoe,   // a saved foe is never re-rolled on load
+        ...(f.entity.wereratCalled ? { wereratCalled: true } : {}),
         ...(bossTraitsOf(f.entity).length ? { traits: bossTraitMask(f.entity.bossTraits), ...(f.entity.bossWard ? { ward: bossWardShare(f.entity) } : {}), ...(f.entity.bossWrath ? { wrath: true } : {}) } : {}),   // AUDIT WORLD-EVENTS L2-9: its traits, as it carries them - never drawn again on load (nor its ward refilled)
         champion: f.entity.champion ?? null,   // LOOT7: a champion is saved one, and comes back one - never rolled again
         // AUDIT 63 F29: WabbajackActive (:124, restored :172) - the
@@ -2465,7 +2476,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // SEALED-SAVE (FIELD BUGS 2026-10-05c): a quest foe the host stands elsewhere (its marker moved since the save)
       const feet = (questBehaviour && restandQuestFoe?.(questBehaviour, [lx, sf.y + yOffset, lz])) || [lx, sf.y + yOffset, lz];
       spawnFoe(sf.mobileType, feet, { gender: sf.gender, feetGiven: true, questBehaviour, placed: !!sf.placed, eliteFoe: sf.eliteFoe === true, titanheart: sf.titanheart === true, reachSlot: sf.reachSlot ?? null, wardRole: sf.wardRole ?? 0, champion: sf.champion ? championIndex(sf.champion) : null }).then((f) => {   // REVIEW 2026-09-05: the snapshot holds FEET - a flyer must not take the centre drop twice
-        if (!restoredSummon(f, sf)) return;   // AUDIT RPT1026 F4: and loaded one - bare, its death's finds emptied (foeLootCap.js restoredSummon)
+        if (!restoredSummon(f, sf)) return;
+        if (f.mobileType === WERERAT) f.entity.wereratCalled = sf.wereratCalled === true;   // AUDIT RPT1026 F4: and loaded one - bare, its death's finds emptied (foeLootCap.js restoredSummon)
         if (typeof sf.site === 'string') f.site = sf.site;
         if (f.wardRole && Number.isInteger(sf.campId)) {
           if (!restoredWardCamps.has(sf.campId)) restoredWardCamps.set(sf.campId, newCampId());
@@ -2576,6 +2588,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   function setOnCsaAboard(fn, onClear = null) { _onCsaAboard = typeof fn === 'function' ? fn : null; _onCsaAboardClear = typeof onClear === 'function' ? onClear : null; }   // CSA-K
   function setOnNaval(fn, onClear = null) { _onNaval = typeof fn === 'function' ? fn : null; _onNavalClear = typeof onClear === 'function' ? onClear : null; }   // NAV-G
   function setOnPortals(fn) { _onPortals = typeof fn === 'function' ? fn : null; }   // PORTAL1
+  function setOnBazaarPortal(fn) { _onBazaarPortal = typeof fn === 'function' ? fn : null; }
   function setOnEgArch(fn) { _onEgArch = typeof fn === 'function' ? fn : null; }   // EG-F
   function setOnDuel(fn, onClear = null) { _onDuel = typeof fn === 'function' ? fn : null; _onDuelClear = typeof onClear === 'function' ? onClear : null; }   // DUEL1
   const _now = () => (_net?.now ? _net.now() : Date.now());
@@ -2625,6 +2638,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       if (Number.isInteger(f.reachSlot) && f.site) r.crs = f.reachSlot;
       if (f.entity?.titanheart) r.cth = 1;
       if (f.wardRole) r.cwa = f.wardRole;
+      if (f.entity.wereratCalled) r.wrc = 1;
+      if (f.entity.summoned && f.mobileType === MOBILE_TYPES.Rat) r.sm = 1;
       if (!onWatch && Number.isInteger(f.entity?.zoneGiant)) r.gg = f.entity.zoneGiant;   // GREATER-GIANT: which of the zone's Greater Giants it is, to every puppet
       if (!onWatch && f.entity?.champion) r.cp = championIndex(f.entity.champion);   // LOOT7: its trait rides to every puppet, which stands as the same champion
       if (f._grant && !f._grant._dead) r.gr = [f._grant.g, f._grantI];   // GRANT3: its grant and its member - the frame's `gs` carries the grant (GRANT4: a watchman's too)
@@ -2910,6 +2925,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (data.nv !== undefined) _onNaval?.(from, data.nv, _now());   // NAV-G: the owner's sea (null: none) - the ships they stand, their last volleys and barrels; past the same room test
     if (data.ea !== undefined) _onEgArch?.(from, data.ea);   // EG-F: the owner's Elite arch - the hub's signed call's arch fields, verified by the hearer; past the same room test
     if (data.pg !== undefined) _onPortals?.(from, data.pg);   // PORTAL1: the owner's portal - a frame without it leaves the copy to run out on its own time; past the same room test
+    if (data.bz !== undefined) _onBazaarPortal?.(from, data.bz);
     if (data.hv !== undefined) _onHcc?.(from, data.hv, _now());   // HCC-ONLINE: the owner's horse and wagon (null: none stand) - a frame without the field leaves the last word standing; past the same room test the camps pass
     if (Array.isArray(data.c)) _onCamps?.(from, data.c, _now()); if (data.wr !== undefined) _onRide?.(from, data.wr);   // SURV3: the owner's camps ride the same frame, past the same room test - the host's pool lands them; WAGONS1: their ask for a seat in my wagon, or the seat they sit in - the same room test
     return true;
@@ -2970,6 +2986,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (f.site && Number.isInteger(r.crs)) f.reachSlot = r.crs;
     if (r.cth === 1 && f.entity.eliteFoe && cromwarkProfile(f.mobileType)) f.entity.titanheart = true;
     if (f.entity.eliteFoe && r.rl === 1) promoteRaidLeader(f.entity, { own: false, name: (f._pupRaid ? null : huntMarkSeen(f.mobileType, r.bt, wallMsForClassicMinutes(worldMinutes()))?.title) ?? raidLeaderNameOf(f.mobileType) });   // RAID5: its owner's raid leader - its size, its name; HUNTERS-MARK-II: a leader no raid tags is a hunter's named mark, by the week's name (the event clock's)
+    if (r.wrc === 1 && f.mobileType === WERERAT) f.entity.wereratCalled = true;
+    if (r.sm === 1 && f.mobileType === MOBILE_TYPES.Rat) markSummoned(f, r);
     if (f.entity.eliteFoe && r.bt) { giveBossTraits(f.entity, bossTraitsOfMask(r.bt, r.rl === 1 ? 2 : 1), { own: false }); if (r.bw === 1 && markBossWrath(f.entity)) say?.(bossWrathLine(foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '')); }   // BOSS-TRAITS: its owner's traits, on an elite alone (a mask on a plain foe stands nothing); AUDIT WORLD-EVENTS L2-11: no more than an elite carries (two a raid's leader), never an exclusive pair; L2-7: its wrath said here too
     if (r.bv !== undefined && hasBossTrait(f.entity, 'warded')) { if (f.entity.bossWardShown > 0 && r.bv === 0) say?.(bossWardBrokeLine(foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '')); f.entity.bossWardShown = r.bv / 100; }   // AUDIT WORLD-EVENTS L2-7: its ward as its owner holds it - drawn, and its break said, here too
     f._pupYield = r.yd === 1;   // REVENANT-FATE: its owner's revenant kneels...
@@ -3480,5 +3498,6 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     setPuppetSeatDraw,   // WAGONS2: a peer's seated companion, drawn in their grown wagon
     setOnEgArch,   // EG-F
     setOnPortals,   // PORTAL1
+    setOnBazaarPortal,
     setOnCamps, setOnHcc, setOnDuel };   // SURV3; HCC-ONLINE
 }

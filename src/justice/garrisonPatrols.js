@@ -1,30 +1,13 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12, the war against Rodney): PATROLS IN A HELD TOWN - a garrison's soldiers on their set
-// routes (net/garrisonLaw.js ROUTES), walking the town's own street grid in the watch's sprite, washed in their
-// owner's colours. Every client in the town stands the same routes with the same number of soldiers (the account
-// service's word, systems/garrisonBook.js); where each one is along it is this client's own.
-//
-// THE ROUTES, out of the town's layout - its battlefield's points (systems/siegeField.js: the Throne at the palace door,
-// the Gate's banner inside the far gate, the Market, the Temple): the palace ring walks the Throne and the Market, the
-// gate route the Gate and the Market, the temple route the Temple and the Market. A town with no palace has no field:
-// every route there walks the back streets. The back streets are a walker's own wander, as the townsfolk's.
-//
-// A PATROL WALKER steers. It is a townsperson (characters/mobile/mobilePerson.js) whose next step is the free street
-// cell nearest its route's next point - one in six taken at random, so it never wedges in a corner - and once there it
-// turns for the next point. A walker that has made no headway in a long while is stood at its next point, out of sight.
-//
-// A module the world host wires (bible/01-Overview/Host-Split.md): it owns its walkers and their batches; the host hands
-// the built towns and asks for the batches to draw each frame.
 import { MobilePerson, GUARD_TEXTURE } from '../characters/mobilePerson.js';
 import { ROUTE_KEYS, ROUTE_SHOWN_MAX } from '../net/garrisonLaw.js';
 import { HERALDRY_COLOURS } from '../net/heraldryLaw.js';
 
-const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0]];   // mobilePerson.js's own order
+const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 const RANDOM_STEP = 1 / 6;
 const STUCK_SEEKS = 80;
 const OUT_OF_SIGHT_M = 40;
 
-/** A colour key's wash on the watch's sprite: the colour lifted most of the way to white, so the sprite still reads. */
 export function patrolTint(key) {
   const hex = HERALDRY_COLOURS.find((c) => c.key === key)?.hex;
   if (!hex) return null;
@@ -33,7 +16,11 @@ export function patrolTint(key) {
 }
 
 class PatrolWalker extends MobilePerson {
-  /** @param {any} nav @param {any} opts @param {[number, number][]} points the route's points, location frame */
+  /**
+   * @param {any} nav
+   * @param {any} opts
+   * @param {[number, number][]} points
+   */
   constructor(nav, opts, points) {
     super(nav, opts);
     this.points = points;
@@ -63,17 +50,16 @@ class PatrolWalker extends MobilePerson {
 }
 
 /**
- * @param {{ built: () => Iterable<any>, garrisons: () => any[], fieldOf: (mapId: number) => any, renderer: any,
- *   townPixel: (mapId: number) => ({ px: number, py: number } | null), frameCount: (r: number, a: number) => number,
- *   draw: (person: any, batch: any, out: any, p: any) => boolean | void }} deps
+ * @param {{ built: () => Iterable<any>, garrisons: () => any[], fieldOf: (mapId: number) => any,
+ *   renderer: any, townPixel: (mapId: number) => ({ px: number, py: number } | null),
+ *   frameCount: (r: number, a: number) => number, draw: (person: any, batch: any,
+ *   out: any, p: any) => boolean | void }} deps
  */
 export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, renderer, frameCount, draw }) {
-  /** pixel record -> { sig, walkers: [{ person, batch }] } */
   const towns = new Map();
   /** @type {any[]} */
   const out = [];
 
-  /** The points a route walks in a town, location frame - none for the back streets or a town with no field. */
   function routePoints(route, field, locOrigin) {
     if (!field || route === 'streets') return [];
     const at = (p) => (p ? [p[0] - locOrigin[0], p[1] - locOrigin[2]] : null);
@@ -82,7 +68,6 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
     return /** @type {[number, number][]} */ ([one, market].filter(Boolean));
   }
 
-  /** A walkable street cell near the town's middle, or near `near` (location frame). */
   function spawnCell(nav, near) {
     const [cx, cy] = near ? nav.worldToNav(near[0], near[1]) : [Math.floor(nav.width / 2), Math.floor(nav.height / 2)];
     for (let r = 0; r < 40; r++) {
@@ -101,7 +86,6 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
     towns.delete(p);
   }
 
-  /** Stand the right walkers in a built town for its garrison (or none). */
   function stand(p, g) {
     const sig = g ? `${g.owner}|${ROUTE_KEYS.map((k) => g.routes?.[k] ?? 0).join(',')}|${g.field}` : '';
     const had = towns.get(p);
@@ -119,7 +103,7 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
       const points = routePoints(route, field, p.locOrigin);
       for (let i = 0; i < n; i++) {
         const person = new PatrolWalker(nav, { archive: GUARD_TEXTURE, guard: true, frameCount, collider: borrow?.collider ?? null, groundY: borrow?.groundY ?? (() => 0) }, points);
-        person.leg = i;   // spread them along the route
+        person.leg = i;
         const cell = spawnCell(nav, points[i % Math.max(1, points.length)] ?? null);
         if (!cell) continue;
         person.place(cell[0], cell[1]);
@@ -135,8 +119,6 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
 
   return {
     /**
-     * A frame: each built town's patrols stood and walked; answers the batches to draw. `camLocal(p)` the camera in the
-     * town's location frame.
      * @param {number} dt
      * @param {(p: any) => number[]} camLocal
      */
@@ -153,7 +135,6 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
         const cam = camLocal(p);
         for (const w of t.walkers) {
           const person = w.person;
-          // a walker with no headway in a long while stands at its next point, where nobody is watching
           if (person.sinceHeadway > STUCK_SEEKS && person.points.length && Math.hypot(person.pos[0] - cam[0], person.pos[2] - cam[2]) > OUT_OF_SIGHT_M) {
             const pt = person.points[person.leg % person.points.length];
             const cell = spawnCell(p.population.nav, pt);
@@ -161,13 +142,12 @@ export function createGarrisonPatrols({ built, garrisons, townPixel, fieldOf, re
             person.sinceHeadway = 0; person.best = Infinity;
           }
           const o = person.update(dt, cam, false);
-          if (draw(person, w.batch, o, p) !== false) out.push(w.batch);   // a sprite not yet loaded draws nothing
+          if (draw(person, w.batch, o, p) !== false) out.push(w.batch);
         }
       }
       for (const p of [...towns.keys()]) if (!seen.has(p)) clearTown(p);
       return out;
     },
-    /** Every walker let go (the world closing). */
     clear() { for (const p of [...towns.keys()]) clearTown(p); },
   };
 }

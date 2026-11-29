@@ -1,56 +1,27 @@
 // @ts-check
-// GATE-UX (2026-10-01, Mac: "Develop a detailed damage chart after the boss kill, showing and ranking everyone's
-// damage"): THE DAMAGE CHART - once the Warden has fallen, every challenger who had a part in the fight, ranked by what
-// they dealt: their name and level, a bar of their damage against the most anyone dealt, the number, their share of the
-// court's whole, the blows they landed on him and the heaviest of them, what went into the crystals of Oblivion, and how
-// many times they fell. The relay makes it at the kill (net/gate/gateBrain.js damageChart - every number is its own count,
-// never a screen's) and says it with the fall (`fell.dm`); a relay that says none shows none.
-//
-// A READOUT, NOT A WINDOW (the bar's and the marks' card's law, ui/gate/gateBossBar.js, ui/gate/gateMarksView.js): no click, no
-// overlay stack, no key taken - a fighter going for their spoils is never held by it. To the side of the screen (the
-// marks' card's own place, gone by the fall - never the middle: GATE-UX's first ask), from a beat after the fall for
-// DAMAGE_CHART_MS, the last DAMAGE_CHART_FADE_MS a fade; hidden with the HUD and under the step's fire. One node made on
-// the first chart and UPDATED, NOT REBUILT: the rows written only when the chart they show changes.
-//
-// The first DAMAGE_CHART_ROWS are shown; when I am further down, my own row is shown under them at my rank, and the
-// fighters not shown are counted. `damageChartModel` is pure - the pins' door.
-//
-// GATE-HEAL (2026-10-01, Mac: "Can we add a line on the damage round up showing the amount healed?" - each challenger's;
-// "Like for healers" - allies only): a Healed column, last, whenever anyone in the court healed another - what each
-// challenger healed in others (net/gate/gateBrain.js applyHeal: each one healed says it, the caster is credited); on a narrow
-// screen it takes the share's place. The ranking is the damage's still.
-//
-// Not a DFU member. Ledger A (WB).
-import { injectEnhancedFonts } from './enhancedStyle.js';   // WB13c: the classic face, loaded by the gate's own screens
+import { t } from './textManager.js';
+import { injectEnhancedFonts } from './enhancedStyle.js';
 
-/** The chart stands from this long after the fall was first seen on this screen (his body's fall and the spoils' burst
- *  first), for DAMAGE_CHART_MS, fading out over its last DAMAGE_CHART_FADE_MS. */
 export const DAMAGE_CHART_DELAY_MS = 1500;
 export const DAMAGE_CHART_MS = 60_000;
 export const DAMAGE_CHART_FADE_MS = 1000;
-/** The rows shown before the rest are counted (my own row is shown under them when I am further down). */
 export const DAMAGE_CHART_ROWS = 10;
-/** WB13c: the rows come in one after another, CHART_ROW_STEP_MS apart, each bar growing over CHART_FILL_MS; the chart
- *  is ENTERING for CHART_IN_MS (a class, gone after - so the HUD shown again never plays it twice). */
 export const CHART_ROW_STEP_MS = 40;
 export const CHART_FILL_MS = 600;
 export const CHART_IN_MS = (DAMAGE_CHART_ROWS + 3) * CHART_ROW_STEP_MS + CHART_FILL_MS;
 
-/** The words. */
 export const DAMAGE_CHART_TEXT = Object.freeze({
   title: 'Damage Dealt',
   sub: (boss, n) => `${boss} has fallen. ${n} ${n === 1 ? 'challenger' : 'challengers'}`,
   head: Object.freeze(['#', 'Challenger', 'Damage', 'Share', 'Blows', 'Best', 'Crystals', 'Falls']),
-  host: 'Host',   // WB11c: the column of his host's share - a Legion-Lord's court's alone
-  heal: 'Healed',   // GATE-HEAL: the column of what each healed in others - a court someone healed another in alone
+  host: 'Host',
+  heal: 'Healed',
   level: (lv) => `Lv ${lv}`,
   you: '(you)',
   more: (k) => `and ${k} more`,
 });
 
-/** A whole number as the chart says it: "12,480". Pure. */
 export const chartNumber = (v) => String(Math.max(0, Math.round(Number(v) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-/** A share as the chart says it: "34%", "<1%" for a part under one, "0%" for none. Pure. */
 export const chartShare = (part, whole) => {
   if (!(whole > 0) || !(part > 0)) return '0%';
   const p = (part / whole) * 100;
@@ -59,17 +30,10 @@ export const chartShare = (part, whole) => {
 const sameName = (a, b) => typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase() && a.trim() !== '';
 
 /**
- * What the chart shows now, or null (nothing to show). `fell` the court's fall (net/gate/gateLink.js - its `dm` the relay's
- * chart, its `n` the fighters the fight held), `boss` his name, `me` my name on the relay (net/online.js `name`), `since`
- * when this screen first saw the fall and `now`, on one clock. Each row: its rank, name, level, damage (and the bar's
- * share of the most anyone dealt), share of the whole, blows, best, crystals, falls, and whether it is mine. WB11c: under
- * the Legion-Lord (a row carries `a`), `hosted` and each row's share of his host, a column after the falls. GATE-HEAL:
- * where anyone healed another (a row carries `hl`), `healed` and what each row healed in others, the last column.
- * WB13c: `entering` its first CHART_IN_MS. AUDIT SD II (L6 F11): `crystals` the crystals column's head (the Hour's
- * Hearts), `theme` a look of the chart's own (`brass`, the Hour's). Pure.
- * @param {any} fell @param {{ boss?: string, me?: string|null, since?: number, now?: number, crystals?: string, theme?: string|null }} [o]
+ * @param {any} fell
+ * @param {{ boss?: string, me?: string|null, since?: number, now?: number, crystals?: string, theme?: string|null }} [o]
  */
-export function damageChartModel(fell, { boss = 'The Warden', me = null, since = 0, now = 0, crystals = DAMAGE_CHART_TEXT.head[6], theme = null } = {}) {
+export function damageChartModel(fell, { boss = t('gate.chart.warden', 'The Warden'), me = null, since = 0, now = 0, crystals = DAMAGE_CHART_TEXT.head[6], theme = null } = {}) {
   const dm = Array.isArray(fell?.dm) ? fell.dm : null;
   if (!dm || !dm.length) return null;
   const age = now - since;
@@ -77,8 +41,8 @@ export function damageChartModel(fell, { boss = 'The Warden', me = null, since =
   const shown = age - DAMAGE_CHART_DELAY_MS;
   const alpha = Math.min(1, shown / 250, (DAMAGE_CHART_MS - shown) / DAMAGE_CHART_FADE_MS);
   const whole = dm.reduce((s, r) => s + (r.d > 0 ? r.d : 0), 0), most = dm[0].d > 0 ? dm[0].d : 0;
-  const hosted = dm.some((r) => r.a !== undefined);   // WB11c: his host stood in this court
-  const healed = dm.some((r) => r.hl !== undefined);   // GATE-HEAL: someone healed another in it
+  const hosted = dm.some((r) => r.a !== undefined);
+  const healed = dm.some((r) => r.hl !== undefined);
   const row = (r, i) => ({
     rank: i + 1, name: r.n, level: DAMAGE_CHART_TEXT.level(r.l), damage: chartNumber(r.d), frac: most > 0 ? Math.max(0, Math.min(1, r.d / most)) : 0,
     share: chartShare(r.d, whole), blows: chartNumber(r.h), best: chartNumber(r.b), crystals: chartNumber(r.x), falls: chartNumber(r.f), mine: sameName(r.n, me),
@@ -95,13 +59,11 @@ export function damageChartModel(fell, { boss = 'The Warden', me = null, since =
     alpha: Math.round(alpha * 100) / 100, entering: shown < CHART_IN_MS,
     title: DAMAGE_CHART_TEXT.title, sub: DAMAGE_CHART_TEXT.sub(boss, n), hosted, healed,
     head: ((h) => (healed ? [...h, hosted ? DAMAGE_CHART_TEXT.host : '', DAMAGE_CHART_TEXT.heal] : hosted ? [...h, DAMAGE_CHART_TEXT.host] : h))(crystals === DAMAGE_CHART_TEXT.head[6] ? DAMAGE_CHART_TEXT.head : DAMAGE_CHART_TEXT.head.map((c, i) => (i === 6 ? crystals : c))),
-    theme: typeof theme === 'string' && /^[a-z]+$/.test(theme) ? theme : null,   // AUDIT SD II (L6 F11): a fight's own palette - the Brass Remnant's
+    theme: typeof theme === 'string' && /^[a-z]+$/.test(theme) ? theme : null,
     rows, mine, more: more > 0 ? DAMAGE_CHART_TEXT.more(more) : '',
   };
 }
 
-/** PLUS-DRESS's law: the chart's look as classes, so a skin's sheet can dress it (ui/enhanced/enhancedPlusStyle.js). One hue for
- *  the bars (the court's fire, the bar's own); my row says itself in words as well as in its ring. */
 export const DAMAGE_CHART_STYLE_ID = 'dagger-gate-damage-style';
 export const DAMAGE_CHART_CSS = `
 .wb-dmg-chart { position: fixed; right: 18px; bottom: max(96px, 14vh); z-index: 31; pointer-events: none; box-sizing: border-box;
@@ -201,8 +163,6 @@ ${Array.from({ length: DAMAGE_CHART_ROWS + 3 }, (_, i) => `.wb-dmg-in > :nth-chi
 }
 `;
 
-/** The cells of a row, in the head's order (the rank, the challenger, then the numbers) - WB11c: the host's, shown only
- *  for a court his host stood in; GATE-HEAL: the healed, last, shown only for a court someone healed in. */
 const CELLS = Object.freeze(['rank', 'who', 'damage', 'share', 'blows', 'best', 'cx', 'falls', 'host', 'heal']);
 
 let root = null, parts = null;
@@ -232,10 +192,10 @@ function build(doc) {
     st.id = DAMAGE_CHART_STYLE_ID;
     st.textContent = DAMAGE_CHART_CSS;
     (doc.head ?? doc.body)?.append(st);
-    if (doc.head) injectEnhancedFonts(doc);   // WB13c: Cormorant on the classic skin too (it came only if another window had asked)
+    if (doc.head) injectEnhancedFonts(doc);
   }
   root = div(doc, 'wb-dmg-chart');
-  root.setAttribute?.('aria-hidden', 'true');   // a readout over the game: the chat says the kill
+  root.setAttribute?.('aria-hidden', 'true');
   const title = div(doc, 'wb-dmg-title'), sub = div(doc, 'wb-dmg-sub');
   const head = rowNodes(doc, true);
   const rows = Array.from({ length: DAMAGE_CHART_ROWS }, () => rowNodes(doc, false));
@@ -247,7 +207,6 @@ function build(doc) {
   parts = { title, sub, head, rows, gap, mine, more };
 }
 
-/** Write one row - a fighter's rank, name, level, bar and numbers - or hide it (no fighter for it). */
 function writeRow(r, m) {
   if (!m) { r.n.style.display = 'none'; return; }
   r.n.style.display = '';
@@ -263,11 +222,10 @@ function writeRow(r, m) {
   r.cells[5].textContent = m.best;
   r.cells[6].textContent = m.crystals;
   r.cells[7].textContent = m.falls;
-  r.cells[8].textContent = m.host ?? '';   // WB11c
-  r.cells[9].textContent = m.heal ?? '';   // GATE-HEAL
+  r.cells[8].textContent = m.host ?? '';
+  r.cells[9].textContent = m.heal ?? '';
 }
 
-/** Draw the chart for a model (null hides it); `hidden` is the HUD's own hide. */
 export function drawGateDamageChart(model, { hidden = false, doc = globalThis.document } = {}) {
   const want = !hidden && !!model;
   if (!root) {
@@ -277,7 +235,6 @@ export function drawGateDamageChart(model, { hidden = false, doc = globalThis.do
   const vis = want ? 'on' : 'off';
   if (vis !== shown.vis) { shown.vis = vis; root.style.display = want ? '' : 'none'; }
   if (!want || !model) return;
-  // WB11c: the host's column shown or not; GATE-HEAL: the healed; WB13c: entering
   const cls = `wb-dmg-chart${model.hosted ? ' wb-dmg-hosted' : ''}${model.healed ? ' wb-dmg-healed' : ''}${model.entering ? ' wb-dmg-in' : ''}${model.theme ? ` wb-dmg-${model.theme}` : ''}`;
   if (root.className !== cls) root.className = cls;
   if (model.key !== shown.key) {
@@ -294,7 +251,6 @@ export function drawGateDamageChart(model, { hidden = false, doc = globalThis.do
   if (model.alpha !== shown.alpha) { shown.alpha = model.alpha; root.style.opacity = String(model.alpha); }
 }
 
-/** The page is going (a test's reset): the node leaves with it. */
 export function destroyGateDamageChart() {
   root?.remove?.();
   root = null; parts = null;

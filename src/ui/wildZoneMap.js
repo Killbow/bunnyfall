@@ -1,57 +1,27 @@
 // @ts-check
-// ═══════════════════════════════════════════════════════════════════
-// WILD2 (2026-10-07, bible/11-Multiplayer/Wild-Zone.md section 6) - THE ZONE'S RINGS ON THE MAPS, AND ITS OWN MAP.
-//
-// The owner: "give the zone 4 levels from the outerside to the inside ... this needs to be also shown on the world map
-// when clicking on this zone it opens its own extremely well made map same layout as the worldmap only wrothgarian
-// mountain enlarged with its higher tiered loot zones".
-//
-// Two faces of one ink, both over the held map's world sheet (ui/heldMap.js):
-//
-//   ON THE WORLD MAP - the rings are three thin dashed lines inside the zone's red one (where each deeper ring begins,
-//   systems/wild/wildZone.js wildRingChains) and, once zoomed past the far band, each ring's bonus in a small red tag on the
-//   column north from the heart (wildRingAnchors). The fog stays the zone's (ui/wild/wildMapInk.js).
-//
-//   THE ZONE MAP - the same sheet, the same paper, the same marks, held to the Wrothgarian Mountains: the rest of the bay
-//   sunk under a dark wash, each ring filled in its own tone (amber at the foothills to dried blood at the heart, the
-//   paper's grain through it), its lines inked heavy, a plaque on each ring with its numeral, its name and its bonus,
-//   the zone's places named, and a legend panel beside it in the held map's own plaque language (enhancedStyle.js
-//   .hmwild): the rings, where I stand, and the zone's laws.
-//
-// Built once a mask, on a canvas of its own (as the fog is); nothing is computed per frame but the plaques' places.
-// ═══════════════════════════════════════════════════════════════════
-import { CROMWARK_ON } from '../world/wild/cromwark.js';   // BUNNYFALL: the reach's laws in the legend
+import { CROMWARK_ON } from '../world/wild/cromwark.js';
+import { t } from './textManager.js';
 import {
   WILD_RINGS, WILD_NAME, wildRingAt, wildRingChains, wildRingAnchors, wildRingName, wildRingBonus, wildEdgeChains,
 } from '../world/wildZone.js';
 
-/** Canvas pixels a map pixel in the rings' own canvas (the fog's own resolution). */
 export const RING_RES = 6;
-/** Each ring's inks, the foothills first: its fill (RGB), the fill's alpha on the zone map, its line and its tag. */
 export const RING_INK = Object.freeze([
-  // a graded ladder of old-map pigments - weathered gold, amber, rust, wine - kept soft so the paper reads through
   Object.freeze({ fill: [190, 164, 96], alpha: 0.30, line: 'rgba(104,80,36,0.9)', tag: '#7a5c24' }),
   Object.freeze({ fill: [206, 134, 64], alpha: 0.32, line: 'rgba(122,64,28,0.92)', tag: '#8a4a1e' }),
   Object.freeze({ fill: [170, 74, 54], alpha: 0.36, line: 'rgba(98,34,26,0.95)', tag: '#7a2a1e' }),
   Object.freeze({ fill: [96, 30, 52], alpha: 0.46, line: 'rgba(48,12,26,0.98)', tag: '#4a1426' }),
 ]);
 export const RING_NUMERALS = Object.freeze(['I', 'II', 'III', 'IV']);
-/** The wash over the rest of the bay on the zone map. */
 export const ZONE_WASH = 'rgba(18,13,10,0.4)';
-/** The legend panel's width on the paper (the view's fit leaves it this much room on the right). */
 export const ZONE_LEGEND_W = 300;
 
-/** A stable hash for the paper's grain, 0..1. */
 function grain(x, y) {
   let h = (x * 73856093) ^ (y * 19349663);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-/**
- * THE RINGS' PIXELS for a zone mask: `{ data, w, h, x0, y0 }` over the zone's box, RING_RES canvas pixels a map pixel -
- * each zone pixel its ring's fill at its ring's alpha, with a fine grain so the paper reads through. Pure (no canvas).
- */
 export function ringPixels(mask, res = RING_RES) {
   if (!mask?.box) return null;
   const { x0, y0, x1, y1 } = mask.box;
@@ -77,7 +47,6 @@ export function ringPixels(mask, res = RING_RES) {
   return { data, w, h, x0, y0 };
 }
 
-/** Chaikin's corner cutting on a closed chain of points, `n` times - a ring's line is a contour, not a pixel's edge. */
 export function smoothChain(chain, n = 3) {
   let pts = chain.map((p) => ({ x: p.x, y: p.y }));
   if (pts.length > 1 && pts[0].x === pts.at(-1).x && pts[0].y === pts.at(-1).y) pts.pop();
@@ -93,11 +62,6 @@ export function smoothChain(chain, n = 3) {
   return pts;
 }
 
-/**
- * SMOOTHZONE (the owner: "the zone how it is cut out right now smooth it better"): a ring's or the edge's contour as a
- * pen would draw it, not a pixel's staircase - the chain resampled to a fine, even step, relaxed (each point drawn toward
- * its neighbours' middle, which rounds every stair), then corner-cut. Closed chains only; anything shorter is kept.
- */
 export function smoothContour(chain, { step = 0.6, relax = 10, cuts = 1 } = {}) {
   let pts = chain.map((p) => ({ x: p.x, y: p.y }));
   if (pts.length > 1 && pts[0].x === pts.at(-1).x && pts[0].y === pts.at(-1).y) pts.pop();
@@ -110,8 +74,6 @@ export function smoothContour(chain, { step = 0.6, relax = 10, cuts = 1 } = {}) 
   }
   pts = dense;
   const N = pts.length;
-  // TAUBIN's two steps a pass (a shrink by λ, a swell by μ): the staircase rounds away and the contour keeps its size - a
-  // plain average pulls every convex run inward, and the red line crept off the zone's own edge
   const step2 = (k) => {
     const next = new Array(N);
     for (let i = 0; i < N; i++) {
@@ -120,13 +82,13 @@ export function smoothContour(chain, { step = 0.6, relax = 10, cuts = 1 } = {}) 
     }
     pts = next;
   };
+  // Each pass shrinks then swells (Taubin), so the contour keeps its size; a plain average pulls it inward.
   for (let pass = 0; pass < relax * 3; pass++) { step2(0.6); step2(-0.63); }
   const out = smoothChain([...pts, { ...pts[0] }], cuts);
   return out;
 }
 
 const _cache = new WeakMap();
-/** The rings as a canvas, each deeper ring's line, the zone's edge and the plaques' anchors - built once a mask. */
 export function zoneMapInk(mask, doc = globalThis.document) {
   if (!mask?.box) return null;
   const had = _cache.get(mask);
@@ -160,7 +122,6 @@ function tracePath(ctx, view, chains) {
   }
 }
 
-/** A tag or a plaque: a rounded box at paper (x, y), centred, with its lines. */
 function plaque(ctx, x, y, lines, { fill = 'rgba(244,234,210,0.94)', edge = '#5e0c08', pad = 6, gap = 2 } = {}) {
   let w = 0, h = pad * 2 - gap;
   for (const l of lines) { ctx.font = l.font; w = Math.max(w, ctx.measureText(l.text).width); h += l.size + gap; }
@@ -182,10 +143,6 @@ function plaque(ctx, x, y, lines, { fill = 'rgba(244,234,210,0.94)', edge = '#5e
   return { x: bx, y: by, w, h };
 }
 
-/**
- * THE RINGS ON THE WORLD MAP: each deeper ring's line, dashed, inside the red one; past the far band each ring's bonus
- * in a small tag. In paper pixels (the sheet's dpr transform already set). Nothing when the zone is off the paper.
- */
 export function paintWildRings(ctx, view, ink, { paperW, paperH, far = false }) {
   if (!ink || !view) return;
   const [ax, ay] = paper(view, ink.x0, ink.y0);
@@ -198,36 +155,22 @@ export function paintWildRings(ctx, view, ink, { paperW, paperH, far = false }) 
     ctx.strokeStyle = RING_INK[r - 1].line; ctx.lineWidth = Math.max(0.8, Math.min(2, view.scale * 0.2)); ctx.stroke();
   }
   ctx.setLineDash([]);
-  // PVPDUNGEONS (the owner: "The 25%,50,75,100% marker shown on the world map when not clicking on the zone have to be
-  // removed"): the rings' lines alone here - the zone map and its legend name each ring and its bonus
   ctx.restore();
 }
 
-/**
- * THE ZONE MAP'S STATIC INK, in two parts round the world sheet's own (heldMap.js): `under` the marks - the rings'
- * fills and their lines, heavy (the zone's fog and red line follow, ui/wild/wildMapInk.js); `over` them - the wash over
- * everything outside the zone (its marks sunk with it), then the zone's places named. `places` are `{ x, y, name, kind }`
- * in map pixels (inkMap.js markKind's kinds), the zone's own (the caller filters).
- */
 export function paintZoneMapStatic(ctx, view, ink, { paperW, paperH, places = [], part = 'under', zoom = 1 }) {
   if (!ink || !view) return;
   ctx.save();
   if (part === 'under') {
-    // ZONEINK2 (the owner: "The tier colors when zoomed in on the zone map are overwriting the map too much make it look
-    // waaaay more high quality and take care of the performance"): the tiers are a WASH, not paint - a light watercolour
-    // tint per tier, laid with `multiply` so the sheet's own relief, roads and grain read straight through it, each tier a
-    // touch deeper toward the heart with a soft shade inside its border. All of it is drawn ONCE a mask into a canvas of
-    // its own (tierWash); a frame is one drawImage and the tiers' thin lines.
     const wash = tierWash(ink);
     if (wash) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.imageSmoothingEnabled = true;
-      try { ctx.imageSmoothingQuality = 'high'; } catch { /* an older canvas */ }
+      try { ctx.imageSmoothingQuality = 'high'; } catch { }
       const [ax, ay] = paper(view, ink.x0 - wash.pad, ink.y0 - wash.pad);
       ctx.drawImage(wash.canvas, ax, ay, (wash.canvas.width / wash.res) * view.scale, (wash.canvas.height / wash.res) * view.scale);
       ctx.globalCompositeOperation = 'source-over';
     }
-    // the tiers' borders: a soft dark rule with a parchment hairline beside it - an engraver's line, never a marker's
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (let r = 2; r <= WILD_RINGS; r++) {
       ctx.beginPath(); tracePath(ctx, view, ink.lines[r] ?? []);
@@ -239,19 +182,14 @@ export function paintZoneMapStatic(ctx, view, ink, { paperW, paperH, places = []
     ctx.restore();
     return;
   }
-  // the bay sunk: the paper's rectangle with the zone cut out of it
   ctx.beginPath();
   ctx.rect(0, 0, paperW, paperH);
   tracePath(ctx, view, ink.edge);
   ctx.fillStyle = ZONE_WASH;
   ctx.fill('evenodd');
-  // the zone's places, haloed, and never one over another
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  // the plaques' room first (paintZoneMapPlaques stands them at the anchors), so no name runs under one
-  const taken = [];   // ZONEINK2: the rings' plaques are gone from the zone map (its legend names each ring)
+  const taken = [];
   const townish = (k) => k === 'city' || k === 'village' || k === 'hamlet';
-  // ZONEINK2 (the owner: "dont show all location names from the beginning when you zoom in"): the names come in with the
-  // zoom - the cities at the zone's own fit, the towns from half again, every other place from twice it
   const shownAt = (k) => (k === 'city' ? 0 : townish(k) ? ZONE_NAMES_TOWNS : ZONE_NAMES_ALL);
   const vis = places.filter((p) => zoom >= shownAt(p.kind));
   const big = vis.filter((p) => p.kind === 'city').concat(vis.filter((p) => p.kind !== 'city' && townish(p.kind)), vis.filter((p) => !townish(p.kind)));
@@ -270,14 +208,10 @@ export function paintZoneMapStatic(ctx, view, ink, { paperW, paperH, places = []
   ctx.restore();
 }
 
-/** THE ZONE MAP'S PLAQUES (the overlay: they stand over every mark) - a numeral, a name and a bonus on each ring;
- *  the ring I stand in edged in gold. */
 export function paintZoneMapPlaques(ctx, view, ink, { paperW, paperH, mine = 0 }) {
   if (!ink || !view) return;
   ctx.save();
   const pts = ink.anchors.map((a) => ({ a, p: paper(view, a.x, a.y) }));
-  // the plaques' room: the nearest two anchors apart on the paper - a small sheet (a phone's) names each ring on one line,
-  // a smaller one in a tag, so no plaque stands over another
   let gap = Infinity;
   for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) gap = Math.min(gap, Math.abs(pts[i].p[1] - pts[j].p[1]) + Math.abs(pts[i].p[0] - pts[j].p[0]) * 0.25);
   const size = gap >= 46 ? 'full' : gap >= 22 ? 'line' : 'tag';
@@ -298,30 +232,21 @@ export function paintZoneMapPlaques(ctx, view, ink, { paperW, paperH, mine = 0 }
   ctx.restore();
 }
 
-/** ZONEINK2: the zoom (the view's scale over the zone map's own fit) at which the towns' names come in, and every place's. */
 export const ZONE_NAMES_TOWNS = 1.5;
 export const ZONE_NAMES_ALL = 2.2;
-/** ZONEINK2: each tier's wash, a light pigment laid with `multiply` (white leaves the sheet as it is) - aged ochre, amber,
- *  madder, and a muted wine at the heart - and the deeper shade inside its border. */
 export const TIER_WASH = Object.freeze([
-  // TIER-SWATCH (the owner: "the tiered colors in the legend look way too similiar"): four pigments apart from each
-  // other on the map and in the legend alike - sand, amber, madder rose and plum, each deeper than the last
   Object.freeze({ fill: [250, 238, 200], shade: [214, 188, 122] }),
   Object.freeze({ fill: [250, 212, 156], shade: [214, 150, 84] }),
   Object.freeze({ fill: [242, 172, 156], shade: [196, 104, 92] }),
   Object.freeze({ fill: [204, 160, 214], shade: [140, 88, 150] }),
 ]);
 const WASH_PX_MAX = 3_000_000;
-/** The parchment the wash is laid on (ui/ink/inkMap.js PARCHMENT_RGB). */
 const WASH_PAPER = Object.freeze([238, 222, 190]);
-/** TIER-SWATCH: a tier's colour as the map shows it - `{ fill, edge }` CSS colours, the wash and its shade multiplied on
- *  the parchment. */
 export function tierSwatch(r) {
   const t = TIER_WASH[Math.max(1, Math.min(WILD_RINGS, r | 0 || 1)) - 1];
   const mul = (c) => `rgb(${c.map((v, i) => Math.round((v * WASH_PAPER[i]) / 255)).join(',')})`;
   return { fill: mul(t.fill), edge: mul(t.shade) };
 }
-/** The tiers' wash, drawn once a mask (kept on the ink): `{ canvas, res, pad }`, or null without a document. */
 export function tierWash(ink, doc = globalThis.document) {
   if (ink._wash !== undefined) return ink._wash;
   ink._wash = null;
@@ -340,7 +265,6 @@ export function tierWash(ink, doc = globalThis.document) {
     c.beginPath(); tracePath(c, v, ring(r));
     c.fillStyle = `rgb(${t.fill.join(',')})`; c.fill('evenodd');
   }
-  // the shade inside each tier's border: its own contour stroked through a wide blur, clipped to the tier, once
   for (let r = 1; r <= WILD_RINGS; r++) {
     const t = TIER_WASH[r - 1];
     c.save();
@@ -351,7 +275,6 @@ export function tierWash(ink, doc = globalThis.document) {
     c.lineJoin = 'round'; c.stroke();
     c.restore();
   }
-  // a fine paper tooth through the whole wash (a pigment pools in the grain), off the same stable hash as the fog's
   const img = c.getImageData(0, 0, canvas.width, canvas.height), d = img.data;
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
@@ -366,7 +289,6 @@ export function tierWash(ink, doc = globalThis.document) {
   return ink._wash;
 }
 
-/** The view that holds the whole zone on the paper, its box padded, centred in the room the legend leaves. */
 export function zoneMapView(mask, { paperW, paperH, legendW = ZONE_LEGEND_W }) {
   if (!mask?.box) return null;
   const { x0, y0, x1, y1 } = mask.box;
@@ -376,7 +298,6 @@ export function zoneMapView(mask, { paperW, paperH, legendW = ZONE_LEGEND_W }) {
   const cx = x0 + bw / 2, cy = y0 + bh / 2;
   return { ox: cx - room / (2 * scale), oy: cy - paperH / (2 * scale), scale };
 }
-/** The zone map's limits for the window's clamp (ui/ink/inkMap.js clampView): its box with a band of the bay round it. */
 export function zoneMapLimits(mask, { paperW, paperH, legendW = ZONE_LEGEND_W }) {
   if (!mask?.box) return null;
   const { x0, y0, x1, y1 } = mask.box;
@@ -385,8 +306,7 @@ export function zoneMapLimits(mask, { paperW, paperH, legendW = ZONE_LEGEND_W })
   return { mapW: (x1 - x0 + 1 + pad * 2) * (paperW / room), mapH: y1 - y0 + 1 + pad * 2, paperW, paperH, pan: { x0: x0 - pad, y0: y0 - pad, x1: x1 + 1 + pad, y1: y1 + 1 + pad } };
 }
 
-/** The zone's laws, as the legend states them. */
-export const ZONE_RULES = CROMWARK_ON ? Object.freeze([   // BUNNYFALL (Cromwark, systems/wild/cromwark.js): the reach's laws
+export const ZONE_RULES = CROMWARK_ON ? Object.freeze([
   'Rodney\'s monsters are four times as strong, and stronger toward the heart.',
   'From the Passes inward the purple haze runs a counter: foes hit 25% harder for every minute you stay. Leave the deep rings to reset it.',
   'Kills may drop Dusk Tokens, more often toward the heart. Spend them with Nyx at the Adventurers\' Guild camp on the south-east road.',
@@ -400,64 +320,54 @@ export const ZONE_RULES = CROMWARK_ON ? Object.freeze([   // BUNNYFALL (Cromwark
   'Other players can attack you. Only your party and guild are shown on your maps here.',
   'Foes are four times as strong, elites and champions included.',
   'Two Greater Giants roam every reach, each shown on the map.',
-  'If another player kills you, what you carry drops and lies there for 10 minutes. Potions, torches and the camp kit are kept.',   // FOE-KEEPS: a foe's kill drops nothing
+  'If another player kills you, what you carry drops and lies there for 10 minutes. Potions, torches and the camp kit are kept.',
   'Carriages run inside the zone every 10 minutes, at higher prices.',
   'No fast travel into or out of the zone except from the Overworld map. Walk or ride.',
   'Travel here is slower: at most 20x in the wilds, 40x on the roads.',
 ]);
 
-/**
- * THE LEGEND PANEL - `doc`'s element, in the held map's plaque language (enhancedStyle.js .hmwild*): the zone's name,
- * its four rings (swatch, numeral, name, bonus; mine marked), where I stand, its laws, and the way back. `onBack` the
- * Back button's act. Pure DOM: the window mounts it and takes it away.
- */
 export function buildZoneLegend(doc, { ring = 0, onBack = null, names = true, onNames = null, canBegin = false, onBegin = null } = {}) {
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const root = el('div', 'hmwild');
   root.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
   root.addEventListener?.('wheel', (e) => e.stopPropagation?.());
   const head = el('div', 'hmwild-head');
-  head.append(el('div', 'hmwild-kicker', CROMWARK_ON ? 'The Sorcerer of Cromwark' : 'Open PvP zone'), el('div', 'hmwild-title', WILD_NAME));
+  head.append(el('div', 'hmwild-kicker', CROMWARK_ON ? t('wild.zone.kickerCromwark', 'The Sorcerer of Cromwark') : t('wild.zone.kickerPvp', 'Open PvP zone')), el('div', 'hmwild-title', WILD_NAME));
   root.append(head);
-  const where = el('div', `hmwild-where${ring ? ' in' : ''}`, ring ? `You stand in ${RING_NUMERALS[ring - 1]} · ${wildRingName(ring)} · ${wildRingBonus(ring)}` : 'You stand outside the zone');
+  const where = el('div', `hmwild-where${ring ? ' in' : ''}`, ring ? `You stand in ${RING_NUMERALS[ring - 1]} · ${wildRingName(ring)} · ${wildRingBonus(ring)}` : t('wild.zone.outside', 'You stand outside the zone'));
   root.append(where);
   const list = el('ol', 'hmwild-rings');
   for (let r = 1; r <= WILD_RINGS; r++) {
     const li = el('li', `hmwild-ring${r === ring ? ' mine' : ''}`);
     const sw = el('span', 'hmwild-sw');
-    // TIER-SWATCH (2026-10-08, the owner: "change the tier colors accordingly to the map in the legend"): the swatch is
-    // the tier AS THE MAP SHOWS IT - its wash laid with multiply on the parchment, its border the shade inside its edge
     const sw2 = tierSwatch(r);
     sw.style.background = sw2.fill;
     sw.style.borderColor = sw2.edge;
     const name = el('span', 'hmwild-rname');
     name.append(el('b', null, RING_NUMERALS[r - 1]), doc.createTextNode(` ${wildRingName(r)}`));
-    const depth = el('span', 'hmwild-depth', r === 1 ? 'the outer quarter' : r === WILD_RINGS ? 'the heart' : `${r === 2 ? 'second' : 'third'} quarter in`);
+    const depth = el('span', 'hmwild-depth', r === 1 ? t('wild.zone.depthOuter', 'the outer quarter') : r === WILD_RINGS ? t('wild.zone.depthHeart', 'the heart') : `${r === 2 ? 'second' : 'third'} quarter in`);
     li.append(sw, name, el('span', 'hmwild-bonus', wildRingBonus(r)), depth);
     list.append(li);
   }
   root.append(list);
-  // LEGEND-FIT (the owner: "now i have to scroll down in the legend for begin journy make it so that i dont have to do
-  // that"): the laws scroll in their own box, the buttons stand in a foot that is always in view - Begin journey first
   const rules = el('ul', `hmwild-rules${canBegin ? ' trip' : ''}`);
   for (const t of ZONE_RULES) rules.append(el('li', null, t));
   root.append(rules);
   const foot = el('div', 'hmwild-foot');
   root.append(foot);
-  // PVPJOURNEY: a press on the zone's ground gives the Begin journey button - at the top of the foot, always in view
   if (canBegin) {
-    const go = el('button', 'act hmwild-back hmwild-go', 'Begin journey');
+    const go = el('button', 'act hmwild-back hmwild-go', t('wild.zone.begin', 'Begin journey'));
     go.type = 'button'; go.tabIndex = -1;
     go.onpointerdown = (e) => e.preventDefault?.();
     go.onclick = () => onBegin?.();
     foot.append(go);
   }
-  const nm = el('button', 'act hmwild-back', names ? 'Hide place names' : 'Show place names');
+  const nm = el('button', 'act hmwild-back', names ? t('wild.zone.namesHide', 'Hide place names') : t('wild.zone.namesShow', 'Show place names'));
   nm.type = 'button'; nm.tabIndex = -1;
   nm.onpointerdown = (e) => e.preventDefault?.();
   nm.onclick = () => onNames?.();
   foot.append(nm);
-  const back = el('button', 'act hmwild-back', 'World map');
+  const back = el('button', 'act hmwild-back', t('wild.zone.worldMap', 'World map'));
   back.type = 'button'; back.tabIndex = -1;
   back.onpointerdown = (e) => e.preventDefault?.();
   back.onclick = () => onBack?.();

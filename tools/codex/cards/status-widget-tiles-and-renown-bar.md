@@ -12,6 +12,10 @@ files:
   - src/ui/hudRenown.js
   - src/ui/enhancedHud.js
   - src/ui/enhancedStyle.js
+  - src/ui/hud.js
+  - src/ui/hudAdvance.js
+  - src/ui/hudLayout.js
+  - src/scenes/dungeon.js
 routes: []
 tables: []
 replacesBible:
@@ -28,6 +32,7 @@ traps:
   - "The `'Unwell'` tile is a deliberate departure from DFU, which shows nothing until the first symptom day; poison folds into one `'Poisoned'` tile."
   - "A spell blinks under 2 rounds left (`BLINK_INTERVAL = 0.25` s); held magic on an item never blinks and shows no rounds."
   - "The needs foot shows `tier/of` (such as `2/3`), and the level of a need goes in `say` because frame color alone was ambiguous."
+  - "bindAdvanceTiles in src/ui/hudAdvance.js stops mousedown and mouseup on the Skill and Firmament tiles from propagating, so a press does not reach the window mousedown that swings the weapon in src/scenes/dungeon.js. While the HUD editor is arranging pieces the events pass through."
 dfu: []
 tags:
   - status

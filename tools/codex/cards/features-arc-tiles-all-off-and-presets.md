@@ -27,6 +27,7 @@ invariants:
   - "Settings keys owned by a feature row are filtered out of the settings pane (paneKeys uses featureForControl); movedRow returns null."
 traps:
   - "PORT_DEFAULTS overrides DFU ini (PlayerTorchFromItems True, WeaponSwingMode 2, AllowMagicRepairs True, InstantRepairs True); reading DEFAULTS directly gives the wrong shipped value."
+  - "loadPrefs keeps enhancedAI Off when a featuresRestore keep stands and the shelf stores no enhancedAI, so the default flip to On does not undo a prior All off."
 dfu: []
 tags:
   - features

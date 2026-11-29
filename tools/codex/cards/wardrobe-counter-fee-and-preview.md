@@ -26,10 +26,12 @@ invariants:
   - "`clearAppearance` restores the base appearance of an item for free."
   - "`WARDROBE_SHOPS` restricts counter access to Clothing Store, Armorer, and Weaponsmith interiors; `createWardrobeCounter.row` returns `undefined` in all other buildings."
   - "`wearRefusal` validates `look`, `worn`, `kind`, `own`, `uncollected`, `same`, and `gold` in exact order, deducting no gold on refusal."
+  - "close sets fired after host.remove, so done never reads true while the window DOM is still up; onClose runs after the slot is cleared."
 traps:
   - "Classic merchant service rows stack via `shopRowRect(panelH, i) = [5, panelH + 2 + 12 * i, 120, 10]` (`src/trade/shopRows.js`), placing the Wardrobe row at index `1` below a Portal Stone row or index `0` otherwise."
   - "The classic merchant dialog (`src/ui/merchantServiceWindow.js`) ignores keyboard repeat events so holding `W` while walking into a counter never opens the Wardrobe by accident."
   - "`previewWearer` creates an isolated prototype clone (`Object.create`) with a shallow-copied equip table; preview rendering must never mutate the live item or player paperdoll."
+  - "dispose while a body build is running defers unloading the rig until the build lands, since the single rig is still in use; pump releases it when it finds the preview no longer alive."
 dfu: []
 tags:
   - wardrobe

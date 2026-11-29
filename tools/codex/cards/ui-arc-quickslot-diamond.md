@@ -10,6 +10,7 @@ files:
   - src/ui/inputActions.js
   - src/ui/playerWindows.js
   - src/ui/enhancedHud.js
+  - src/ui/controlsConfig.js
 routes: []
 tables: []
 replacesBible:
@@ -22,6 +23,7 @@ invariants:
   - "QUICK_HOLD_MS = 350: a shorter press performs or equips; a longer hold steps candidates every QUICK_STEP_MS = 300 and performs nothing on release."
   - "Blocked frames (open window or paused game) and wall-clock gaps past QUICK_GAP_MS (1000) disarm every hold so a release after closing a window never taps."
   - "Quickslots store kind keys (quickslotKey or spell index), not item references."
+  - "A combo tag in `tagText` joins each half's own short tag with a plus sign. `buttonText` cuts the joined classic string to '...' past ten characters unless asked for full text, so most combos would show '...'."
 traps:
   - "QuickSwap has no default key: Digit4 (QuickOffHand) performs whatever the off-hand cell shows, and Digit3 is QuickSpell."
   - "In-place enchantment changes must bypass the quickslotKey cache so modified items recompute keys."

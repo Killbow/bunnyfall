@@ -3,7 +3,6 @@ import { loadModelPicture } from '../modelIcon.js';
 import { textureArchive, loadIcon } from '../textureCanvas.js';
 import { color32Canvas } from '../bitmapCanvas.js';
 
-// References only: the player's own game data and texture replacements supply the art.
 const cache = new Map();
 const model = (id) => loadModelPicture(id, { size:384, yaw:-.2, pitch:.22 }).then((pic)=>pic ? color32Canvas(pic) : null);
 const texture = async (archive,record) => {

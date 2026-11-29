@@ -1,25 +1,8 @@
-// LEVEL-PLUS (2026-09-30, Mac: "Overhaul the oblivion/daggerfall selector for leveling mode. Give it the enhanced
-// ui plus theme.") - THE LEVELING QUESTION'S ENHANCED PLUS FACE.
-//
-// The question itself - its options, its cursor, its one answer - stays ui/levelingChoice.js's LevelingChoiceScreen,
-// the window every chargen host already holds in its one overlay slot. This is only its FACE on the Enhanced Plus
-// skin: the Plus window (the rest window's shell - `px-home px-over`, a `px-win` with its four corner gems, a
-// `px-body` holding one `.card`) instead of text over a dim, so the Plus theme's stone and colour dress it like every
-// other window of the skin. The classic skin keeps the canvas screen, untouched.
-//
-// THE FACE IS DRAWN, NOT OWNED - the yes/no card's law (ui/yesNoBox.js): the screen's draw() calls drawLevelingFace
-// every frame, the face mirrors the screen's cursor and locks, and a draw watchdog takes it down when the draws stop
-// (a host gone without closing it). Its buttons answer THROUGH the screen (`click`-equivalent: pick and answer), so
-// the fire-once latch stays the screen's alone. Keys still reach the screen through the host's overlay seam, as they
-// always have; the face adds none of its own.
-
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 
 export const LEVELING_FACE_ID = 'enhanced-leveling';
-/** The face leaves when its draws stop (the yes/no card's 400 ms). */
 export const LEVELING_FACE_WATCHDOG_MS = 400;
-/** The words the face adds around the options (the options' own words are levelingOptions'). */
 export const LEVELING_FACE_TEXT = Object.freeze({
   eyebrow: 'A new character',
   title: 'How will you grow?',
@@ -27,10 +10,9 @@ export const LEVELING_FACE_TEXT = Object.freeze({
   pick: 'Choose',
   hint: 'Click one · up/down and Enter · 1 or 2',
 });
-/** Each option's short tag, beside its title. */
 export const LEVELING_FACE_TAGS = Object.freeze({ classic: 'Classic', virtue: 'Skill bar' });
 
-let face = null;   // { owner, root, opts: [{ node, id }], key }
+let face = null;
 let watchdog = null;
 let schedule = (fn, ms) => (typeof setTimeout === 'function' ? setTimeout(fn, ms) : null);
 let cancel = (t) => { if (t != null && typeof clearTimeout === 'function') clearTimeout(t); };
@@ -51,12 +33,11 @@ function buildFace(doc, owner) {
   shell.setAttribute('role', 'dialog');
   shell.setAttribute('aria-modal', 'true');
   shell.setAttribute('aria-labelledby', `${LEVELING_FACE_ID}-title`);
-  // LEGACY-CHOICE: three answers (Project Legacy's online popup) widen the window to stand them side by side
   const win = el(doc, 'div', owner.options.length >= 3 ? 'px-win lvl-win lvl-three' : 'px-win lvl-win');
   for (const c of ['tl', 'tr', 'bl', 'br']) win.append(el(doc, 'span', `px-gem px-corner px-${c}`));
   const body = el(doc, 'div', 'px-body');
   const card = el(doc, 'div', 'card lvl-card');
-  const words = owner.faceText ?? LEVELING_FACE_TEXT;   // LEGACY2: another one-time question's own words on the same face
+  const words = owner.faceText ?? LEVELING_FACE_TEXT;
   const tags = owner.faceTags ?? LEVELING_FACE_TAGS;
   const eyebrow = el(doc, 'div', 'lvl-eyebrow', words.eyebrow);
   const title = el(doc, 'h2', 'lvl-title', words.title);
@@ -91,7 +72,6 @@ function buildFace(doc, owner) {
   return { owner, root: shell, opts, key: null };
 }
 
-/** One frame of the face for `owner` (a LevelingChoiceScreen). Returns the root, or null off a document. */
 export function drawLevelingFace(owner, doc = (typeof document === 'undefined' ? null : document)) {
   if (!doc) return null;
   if (face && face.owner !== owner) releaseLevelingFace(face.owner);
@@ -110,12 +90,10 @@ export function drawLevelingFace(owner, doc = (typeof document === 'undefined' ?
   return face.root;
 }
 
-/** The question answered (or its draws stopped): the face goes. A no-op for a screen whose face is not the one up. */
 export function releaseLevelingFace(owner) {
   if (!face || face.owner !== owner) return;
   disarmDraw(watchdog); watchdog = null;
-  try { face.root.remove(); } catch { /* already gone */ }
+  try { face.root.remove(); } catch { }
   face = null;
 }
-/** Whose face is up (tests). */
 export const levelingFaceOwner = () => face?.owner ?? null;

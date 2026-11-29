@@ -26,6 +26,7 @@ invariants:
   - "Shots striking an exposed head deal `HEAD_X` (`2`) times damage, while hits on a stunned serpent deal `STUN_X` (`1.5`) times damage."
   - "A coil holds a ship for `COIL_MS` (`24000` ms) with `COIL_ESC_MS` (`3000` ms) to sail clear; breaking the coil stuns the boss for `SERPENT_STUN_MS` (`9000` ms), whereas an unbroken hold inflicts `CRUSH`."
   - "Client strikes (`src/worldEvents/serpentStrike.js`) decay shove over `SHOVE_S` (`2.5` s) at `SERPENT_THROW_X` (`0.5`), scale sail tear by `SERPENT_CANVAS_X` (`0.5`), and scale two-ship attack, crush, grip, and grind damage by `SERPENT_PAIR_SHARE` (`2/3`)."
+  - "`onTimeline` and `supersede` in `src/net/serpentBody.js` must run the same on the relay and every client, so both hold one track in time order."
 traps:
   - "The relay announces attacks `SERPENT_SAY_AHEAD_MS` (`500` ms) early for synchronized rendering; landings judged more than `LAND_JUDGE_MS` (`500` ms) late skip hull damage but still spawn venom pools."
   - "Clients release a local coil hold if no relay update arrives within `COIL_WORD_WAIT_MS` (`2500` ms) or after `COIL_LOST_MS` (`4000` ms) of socket disconnect."

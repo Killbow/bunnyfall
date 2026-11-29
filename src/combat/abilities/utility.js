@@ -12,6 +12,16 @@ import { utilityBuffRounds } from './buffDuration.js';
 const timers = new WeakMap();
 const trailName = abilityById('utility.trailblazer').name;
 
+function showUtilityCast(door, id) {
+  const feet = door.feet?.();
+  if (!feet) return;
+  const yaw = door.facingYaw?.() ?? 0;
+  const dir = door.lookDirection?.() ?? [Math.sin(yaw), 0, Math.cos(yaw)];
+  const at = feet.map((value, axis) => value + dir[axis] * 1.25);
+  at[1] += (door.bodyHeight?.() ?? 1.8) * .85;
+  showAbilityArt(door, id, 'self', at, { yaw, dir });
+}
+
 function hostileNearby(door) {
   const feet = door?.feet?.();
   return !!feet && (door.foes?.() ?? []).some(foe =>
@@ -49,13 +59,12 @@ function startCooldown(entity, id, duration) {
   return state;
 }
 
-function effectOf({ effect, subType = 255, rounds, magnitude }, fixed, minRounds = 0) {
+function effectOf({ effect, subType = 255, rounds, combatPercent }, fixed, minRounds = 0) {
   return {
     // A profile that names its rounds is a timed buff, lifted to the rank's length; an instant effect keeps its one round.
     type: effect, subType, durationBase: rounds == null ? 1 : Math.max(rounds, minRounds), durationMod: fixed ? 0 : 1, durationPerLevel: 5,
     chanceBase: 100, chanceMod: 0, chancePerLevel: 1,
-    ...(magnitude == null ? {} : { magnitudeBaseLow: magnitude, magnitudeBaseHigh: magnitude,
-      magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 }),
+    ...(combatPercent == null ? {} : { combatPercent }),
   };
 }
 
@@ -69,14 +78,14 @@ export function requestUtility(entity, id, door = playerDoor()) {
   if (profile.travel) {
     if (profile.travel === 'recall' && !entity.wayfarerAnchor) return { ok: false, why: 'anchor' };
     if (!door.utilityTravel) return { ok: false, why: 'unavailable' };
+    if (profile.travel === 'recall') showUtilityCast(door, id);
     const result = door.utilityTravel(profile.travel);
     if (result === false) return { ok: false, why: 'unavailable' };
     const state = startCooldown(entity, id, profile.cooldownMs);
     const travelArt = () => {
       if (profile.travel === 'mark') placeWayfarerLantern(entity, door);
       playAbilitySfx(id, 'self');
-      const at = door.feet?.();
-      if (at) showAbilityArt(door, id, 'self', [at[0],at[1]+1,at[2]], { yaw: door.facingYaw?.() ?? 0 });
+      showUtilityCast(door, id);
     };
     if (result?.then) {
       Promise.resolve(result).then(completed => {
@@ -101,7 +110,7 @@ export function requestUtility(entity, id, door = playerDoor()) {
   door.castOnPlayer(bundle);
   startCooldown(entity, id, profile.cooldownMs);
   playAbilitySfx(id, 'self');
-  if (feet) showAbilityArt(door, id, 'self', [feet[0],feet[1]+1,feet[2]], { yaw: door.facingYaw?.() ?? 0 });
+  showUtilityCast(door, id);
   if (profile.effect !== 17) door.say?.(name);
   return { ok: true };
 }

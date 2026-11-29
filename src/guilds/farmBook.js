@@ -1,18 +1,11 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12): THE CLIENT'S BOOK OF COMPANY FARMS - every farm as the maps show it (`all`) and the
-// character's Company's farms in full (`mine` - the Farms page of the Company window, ui/socialPanel.js). The account
-// service keeps them and reaps each day into the Company Stores (server-account/src/farms.js); the law is
-// net/farmLaw.js. This side knows the map: which farms stand inside the Company's (or its Charter's) territory - the ones
-// it may buy - and whether the player stands at one (a chore). A farm the territory no longer reaches is let go here, as
-// soon as the territories are heard. Online only.
 import { farmsRead, farmBuy, farmCrop, farmRelease, farmChore, farmGardenAct, farmMarketAct } from '../net/accountClient.js';
-import { marketToday, saleOf } from '../net/farm/marketLaw.js';   // PHASE 7: market day
+import { marketToday, saleOf } from '../net/farm/marketLaw.js';
 import { walletReserve } from '../net/realmGoldLaw.js';
 import { inTerritory } from '../net/territoryLaw.js';
 
 export const FARM_REFRESH_MS = 2 * 60_000;
 export const FARM_RETRY_MS = 30_000;
-/** How many farms the page offers to buy, nearest first. */
 export const FARM_OFFERS_MAX = 8;
 
 /**
@@ -23,8 +16,8 @@ export const FARM_OFFERS_MAX = 8;
  *   places: () => { mapId: number, px: number, py: number, name: string, region: number }[],
  *   climateAt: (px: number, py: number) => number,
  *   here: () => ({ x: number, y: number } | null),
- *   realm?: () => (((o: any) => Promise<any>) | null),   // PHASE 7: the realm record's act (realmSaves.js realmGoldAct), for a market's gold
- *   wallet?: (region: number) => any,   // PHASE 7: the purse (scenes/homeYards.js homeYardWallet)
+ *   realm?: () => (((o: any) => Promise<any>) | null),
+ *   wallet?: (region: number) => any,
  *   nowMs?: () => number,
  * }} deps
  */
@@ -42,7 +35,6 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
   let placeOf = null;
   const place = (mapId) => { if (!placeOf) placeOf = new Map(places().map((p) => [p.mapId >>> 0, p])); return placeOf.get(mapId >>> 0) ?? null; };
 
-  /** The patches a Company's farms may stand in: its own territory and its Charter's. */
   function patches() {
     const T = territory?.();
     return T ? [T.mine(), T.myCharter()].filter(Boolean) : [];
@@ -51,13 +43,10 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
   const patchesOf = (T, gid) => [T.marks().find((m) => m.id === gid), T.charterMarks().find((c) => c.members.some((m) => m.id === gid))];
   const pixelOf = (m) => (m ? [Math.floor(m.x), Math.floor(m.y)] : null);
   const placesOf = (p, t, c) => ({ at: [p.px, p.py], hall: pixelOf(t), hallMap: t ? Number(t.mapId) : null, capital: pixelOf(c), capMap: c ? Number(c.mapId) : null });
-  /** Farms saved without pixels, reported once per session on the next read while this client sees them in reach. */
   const reported = new Set();
   let reports = [];
-  /** Lapsed releases the service refused, by map id, with the territory read they were judged against. */
   const refused = new Map();
 
-  /** Let go of the Company's farms the territory no longer reaches - once the territories are heard. */
   function lapse() {
     const T = territory?.();
     if (!mine?.farms?.length || !T?.loaded?.()) return;
@@ -106,11 +95,8 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
 
   return {
     refresh,
-    /** Every farm, for the map: `{ mapId, x, y, field, border, tag }` placed. */
     marks: () => { refresh(); return all.map((f) => { const p = place(f.mapId); return p ? { ...f, x: p.px + 0.5, y: p.py + 0.5 } : null; }).filter(Boolean); },
-    /** `{ command, max, price, farms }` - the Company's own, each with its place's name - or null. */
     mine: () => { refresh(); return mine; },
-    /** The farms the Company may buy: free, inside its territory or its Charter's, nearest the player first. */
     offers: () => {
       const ps = patches();
       if (!ps.length) return [];
@@ -120,25 +106,21 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
         .sort((a, b) => (me ? Math.hypot(a.px - me.x, a.py - me.y) - Math.hypot(b.px - me.x, b.py - me.y) : 0))
         .slice(0, FARM_OFFERS_MAX);
     },
-    /** Whether the player stands at a farm (its map pixel). */
     atFarm,
     mineHere: (mapId) => {
-      // Every building door calls this, so check for a farm before refresh() can read from the account service.
+      // Every building door calls this, so check for a farm before refresh() can ask the account service.
       if (!place(mapId)) return null;
       refresh();
       const f = mine?.farms?.find((x) => (x.mapId >>> 0) === (mapId >>> 0));
       return f && atFarm(mapId) ? f : null;
     },
-    /** PHASE 7: the farm the player stands at, if it holds its market today - any Company's, the player's own or not: on market
-     *  day the gate lets a visitor into Farming Mode for the market green alone (the service judges every act). */
     marketHere: (mapId) => {
       if (!place(mapId) || !atFarm(mapId) || !marketToday(mapId >>> 0, nowMs() / 1000)) return null;
       refresh();
       const f = all.find((x) => (x.mapId >>> 0) === (mapId >>> 0));
       return f ? { ...f, name: place(mapId)?.name ?? 'A farm', visitor: true } : null;
     },
-    /** PHASE 7: an act on a farm's market (`/v1/farms/market`). A buy and a prize collected move gold on the realm record: the
-     *  purse is reserved first and given back on a refusal, as a deposit to a Company's treasury does. */
+    // Buy and collect move gold on the realm record: the purse is reserved first and given back on a refusal.
     market: async (mapId, body = {}) => {
       const door = io?.(), ch = character?.();
       if (!door) return { ok: false, error: 'offline' };
@@ -166,7 +148,6 @@ export function createFarmBook({ io, character, territory, places, climateAt, he
       const door = io?.(), ch = character?.();
       return door && (ch || !action.op || action.op === 'read') ? farmGardenAct(door, { ...action, mapId, character: ch }) : Promise.resolve({ ok: false, error: 'offline' });
     },
-    /** FARM EXPANSION: a farm's climate (MAPS.BSA's), for the seeds its fields grow - the service checks its own. */
     climateOf: (mapId) => { const p = place(mapId); return p ? climateAt(p.px, p.py) : null; },
     sig: () => `${version}|${whose}`,
   };

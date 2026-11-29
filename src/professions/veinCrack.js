@@ -1,29 +1,12 @@
 // @ts-check
-// VEIN-CRACKS (GATHER-FEEL II, 2026-10-13, Mac: "Do the not done"; bible/06-Systems/Professions-Arc.md 5.2's Mining
-// row - "It cracks in stages (crack decals) and sheds chunks" - and section 45): A WORKED VEIN CRACKS. A leaf: the GLSL
-// both billboard shaders share (the classic one, render/renderer.js BB_FS, and the Enhanced Lighting lane's,
-// render/enhancedLighting.js EL_BB_FS), and the batch's field - DISSOLVE's shape (systems/dissolve.js).
-//
-// `batch.crack` = [share worked 0..1, seed 0..1]: the ore's picture is split along the seams of a field of cells a few of
-// the art's own texels across, each seam a texel wide - the seams nearest the face's heart open first, spreading outward
-// in the order their seed gives (the most of it one network, a few short dashes apart - AUDIT GATHER-FEEL V5), until a
-// vein a blow from breaking is broken into fragments. A seam is
-// the texel's colour taken down (VEIN_CRACK_SHADE), lit as the flat is, so the light, the wash and the fog fall on it as
-// on the ore. Undefined or null: whole. The gathering host lays it on the struck node's own batch as each blow lands
-// (scenes/gatherHost.js).
+// Crack shading for a worked vein: GLSL shared by BB_FS in src/render/renderer.js and EL_BB_FS in
+// src/render/enhancedLighting.js.
+// `batch.crack` is [share worked 0..1, seed 0..1]; undefined or null means whole.
 
-/** A crack's cell, in the art's own texels: seams this far apart - a fist-sized fragment of a vein's ore. */
 export const VEIN_CRACK_CELL = 7;
-/** What a seam keeps of the texel's colour. */
 export const VEIN_CRACK_SHADE = 0.3;
-/** A seam's turn to open, of the share worked: its own (the pattern's seed) and its distance from the face's heart (0 the
- *  middle, about 1 the rim), weighted - the heart's the more, so the first blow's crack is a star at the middle and each
- *  blow after spreads it outward, the most of it one network. AUDIT GATHER-FEEL V5: not all of it - the heart is weighed
- *  texel by texel and a seam's own turn seam by seam, so a few short dashes (a texel or a few) open apart from it. */
 export const VEIN_CRACK_ORDER = Object.freeze({ own: 0.35, heart: 0.75 });
 
-/** Put a crack on a batch at `share` worked (0 or less, or none: whole), its pattern `seed` (0..1). Written in place: a
- *  blow's crack allocates nothing past its first. */
 export function setBatchCrack(batch, share, seed = 0) {
   if (!batch) return;
   if (!(share > 0)) { if (batch.crack) batch.crack = null; return; }
@@ -32,7 +15,6 @@ export function setBatchCrack(batch, share, seed = 0) {
   c[1] = Number.isFinite(seed) ? seed - Math.floor(seed) : 0;
 }
 
-/** A node's crack pattern, off its key: the same vein cracks the same way every blow, and two veins differently. Pure. */
 export function crackSeedOf(key) {
   let h = 2166136261;
   const s = String(key ?? '');
@@ -40,8 +22,6 @@ export function crackSeedOf(key) {
   return (h >>> 0) / 4294967296;
 }
 
-/** The GLSL: `veinCrackShade(uv)` - what the texel at `uv` keeps of its colour (1 whole, VEIN_CRACK_SHADE on an open
- *  seam). `uCrack` is the batch's field (the shader's uniform). */
 export const FLAT_CRACK_GLSL = `
 // uCrack (x the share worked, 0 whole and 1 a blow from breaking; y the pattern's seed) is declared by each program that
 // composes this block, beside its other per-batch uniforms (AUDIT 47: a unit declares what it uses, where the sweep reads it)

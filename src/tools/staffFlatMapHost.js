@@ -1,35 +1,19 @@
 // @ts-check
-// STAFF-FLATMAP (2026-10-24, mob: "did u get the flat map done?", "make sure the overwolrd map and flat map works"; design
-// doc Flat map: a third in-game view, one region from above, dots red/grey, the Most urgent list) - THE FLAT MAP'S HOST,
-// out of bootWorld (HOST-SPLIT): made by the staff view (scenes/staffViewHost.js) and opened with Shift+N. It watches one
-// region at a time on the map's hidden link (net/staffMap.js - Hide me on, or nothing is sent and the sheet says so),
-// opens on the region the staff member stands in, and steps to the previous or next one. The land is the politic map's
-// own (`politicAt`, its region's map pixels against its neighbours' and the sea), each traveller a dot by their most
-// urgent flag (the panel's tags, net/staffHook.js validTags), the Most urgent list beside it, and a press on either is
-// the staff view's `choose` (the tag menu). What a region's room cannot say stays unsaid on the map and said in the hint:
-// a player indoors or in a dungeon sends no mark (wire.js TV3).
 import { CHAT_REGION_COUNT } from '../net/wire.js';
 import { REGION_NAMES } from '../formats/mapsTables.js';
 import { createStaffFlatMap } from '../ui/staffFlatMap.js';
 import { t } from '../ui/textManager.js';
 
-/** The politic map's size, map pixels. */
 const MAP_W = 1000, MAP_H = 500;
-/** A region's box is grown by this many map pixels each side, so its coast and borders show. */
 const MARGIN = 4;
 const RANK = Object.freeze({ high: 0, medium: 1, low: 2 });
 
-/**
- * `map` the region map's link (net/staffMap.js createStaffMap), `politicAt(x, y)` the politic map's index at a map pixel
- * (128 + a region; under 128 the sea), `pixel()` the staff member's map pixel, `flagOf(sub)` the panel's most urgent flag
- * for an account, `words(flag)` a flag's words (staffTagWords), `choose(id, sub, name, at)` a dot's or a row's press.
- * @param {{ map: any, politicAt: (x: number, y: number) => number, pixel: () => { x: number, y: number } | null, flagOf: (sub: string|null) => any, words: (flag: any) => string, choose: (id: string, sub: string|null, name: string, at: { x: number, y: number }) => void, doc?: any, makeSheet?: typeof createStaffFlatMap }} deps
- */
+/** @param {{ map: any, politicAt: (x: number, y: number) => number, pixel: () => { x: number, y: number } | null, flagOf: (sub: string|null) => any, words: (flag: any) => string, choose: (id: string, sub: string|null, name: string, at: { x: number, y: number }) => void, doc?: any, makeSheet?: typeof createStaffFlatMap }} deps */
 export function createStaffFlatMapHost({ map, politicAt, pixel, flagOf, words, choose, doc = globalThis.document, makeSheet = createStaffFlatMap }) {
   let region = /** @type {number|null} */ (null), open = false;
   /** @type {Map<number, { x0: number, y0: number, x1: number, y1: number } | null>} */
   const boxes = new Map();
-  /** A region's own box on the politic map (with a margin), found once. @param {number} r */
+  /** @param {number} r */
   function boxOf(r) {
     if (boxes.has(r)) return /** @type {any} */ (boxes.get(r));
     let x0 = MAP_W, y0 = MAP_H, x1 = -1, y1 = -1;
@@ -50,7 +34,6 @@ export function createStaffFlatMapHost({ map, politicAt, pixel, flagOf, words, c
     onClose: () => host.toggle(),
   });
   const host = {
-    /** Shift+N: open on the region the staff member stands in (else the last one), or close - the link let go with it. */
     toggle() {
       open = !open;
       if (open) { region = regionHere() ?? region ?? 0; map.pick(region); }
@@ -58,7 +41,6 @@ export function createStaffFlatMapHost({ map, politicAt, pixel, flagOf, words, c
       return open;
     },
     isOpen: () => open,
-    /** The game's frame, while open: the region's travellers as the link last heard them, most urgent first. */
     frame() {
       if (!open || region === null) return;
       const v = map.answer();
@@ -67,8 +49,8 @@ export function createStaffFlatMapHost({ map, politicAt, pixel, flagOf, words, c
         return { id: p.id, sub: p.sub ?? null, name: String(p.name ?? ''), line: words(flag), level: flag?.level ?? (flag?.watch ? 'low' : ''), px: p.px, py: p.py };
       }).sort((/** @type {any} */ a, /** @type {any} */ b) => (RANK[/** @type {keyof typeof RANK} */ (a.level)] ?? 3) - (RANK[/** @type {keyof typeof RANK} */ (b.level)] ?? 3) || a.name.localeCompare(b.name));
       const state = v?.region === region ? v.state : 'connecting';
-      const hint = state === 'hide' ? t('net.staffFlat.hideOff', 'Turn on Hide me (the bar at the top) to watch a region. It only opens while you’re hidden.')
-        : state === 'open' ? t('net.staffFlat.count', '{n, plural, one {# traveler} other {# travelers}} outdoors. Indoors and dungeons send no position.', { n: players.length })
+      const hint = state === 'hide' ? t('net.staffFlat.hideOff', 'Turn on Hide me in the top bar to watch a region. Region watch is only available while you are hidden.')
+        : state === 'open' ? t('net.staffFlat.count', '{n, plural, one {# player} other {# players}} outdoors. Players indoors or in dungeons do not report a position.', { n: players.length })
           : t('net.staffFlat.connecting', 'Connecting…');
       const me = pixel();
       const box = boxOf(region);

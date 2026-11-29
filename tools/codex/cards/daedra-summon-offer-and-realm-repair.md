@@ -15,6 +15,7 @@ files:
   - server-account/src/service.js
   - server-account/src/index.js
   - server-account/migrations/0117_realm_repairs.sql
+  - tools/realmReview.mjs
 routes:
   - /v1/mod/realm-repair
 tables:
@@ -30,6 +31,7 @@ invariants:
   - "`noQuestText` tells the player the prince has no task in this region and the gold is kept. DFU says nothing here; this line is Bunnyfall's own."
   - "A `'failed'` summoning (the prince does not answer) still spends its cost."
   - "`/v1/mod/realm-repair` (`repairAct` in server-account/src/review.js) clears one FactionFile flag bit on one faction and refunds gold as a single letter of credit, once per ticket. It never rolls back the whole record."
+  - "`server-account/src/review.js` and `tools/realmReview.mjs` both read `src/net/repairLaw.js`, and gold is returned as a letter of credit, not coin."
 traps:
   - "This intentionally departs from DFU, which takes the gold and sets the flag first. In a region with no required building (for example, no palace in Dakfron for Hermaeus Mora), that locked the quest forever and cost 100k gold."
   - "Repairs are run by an operator. Records are not mended automatically at load time."

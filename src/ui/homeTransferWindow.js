@@ -1,7 +1,3 @@
-// A house offered at its own door. The service keeps the gold, the goods and the owner.
-// ENH-NOTICE3: it builds the game's own windows, so it lives under ui/ - no system names a window.
-// The questions are the game's own windows. A form on the page sits under the canvas and cannot be used.
-
 import { ChoiceWindow } from './talkWindow.js';
 import { InputMessageBoxWindow } from './inputMessageBox.js';
 import { walletReserve } from '../net/realmGoldLaw.js';
@@ -11,8 +7,6 @@ import { charNameOf, resolvedOf, offerAnswerKind } from '../homes/homeOwnerLaw.j
 const PRICE_MAX = 100_000_000;
 
 /**
- * The owner's door: who receives the house, for how much, and whether its furnishings and goods go with it.
- * `giving` is an offer already out (its id). `show` is the town's overlay slot.
  * @param {number} mapId
  * @param {number} buildingKey
  * @param {{ onlineHomes?: { transfer?: Function }, realmAct?: Function }} host
@@ -40,7 +34,6 @@ export function openHomeTransfer(mapId, buildingKey, host, say, refusal, giving 
   return true;
 }
 
-/** The account named on the offer: accept it, or decline it. */
 export function answerHomeTransfer(mapId, buildingKey, home, accept, host, say, refusal, show = null, wallet = null) {
   const offer = home?.offer;
   if (!offer?.id) return false;

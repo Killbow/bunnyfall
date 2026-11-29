@@ -1,11 +1,9 @@
-// THE MERCHANT REPAIR DOOR — same fork, for the four-button REPR01I0
-// popup (Repair / Talk / Sell / Exit) a repair shop puts up.
-
+import { t } from './textManager.js';
 import { isEnhanced } from './uiSkin.js';
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { MerchantRepairWindow, preloadMerchantRepairArt, merchantRepairArtLoaded } from './merchantRepairWindow.js';
-import { noteFirstUse } from './tutorials.js';   // TUT1: the first touch of a system pops its tutorial page
+import { noteFirstUse } from './tutorials.js';
 
 export { preloadMerchantRepairArt };
 
@@ -14,7 +12,7 @@ export function merchantRepairDoorReady() {
 }
 
 export function createMerchantRepairWindow(hooks = {}) {
-  noteFirstUse('shops');   // TUT1: the smith's counter is a shop
+  noteFirstUse('shops');
   if (isEnhanced() && typeof document !== 'undefined') return enhancedMerchantRepairOverlay(hooks);
   return new MerchantRepairWindow(hooks);
 }
@@ -43,12 +41,12 @@ function enhancedMerchantRepairOverlay(hooks) {
     isChoiceWindow: true,
     hooks,
     get done() { return fired; },
-    input() { /* the panel's own capture keydown owns the keyboard */ },
-    click() { /* the panel is a fixed opaque div; pointers never get here */ },
-    wheel() { /* nothing here scrolls */ },
-    hover() { /* the panel has its own :hover, and no canvas to hit-test */ },
-    tick() { /* nothing on this screen moves on a clock */ },
-    draw() { /* DOM, not canvas */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
   };
 
@@ -56,13 +54,13 @@ function enhancedMerchantRepairOverlay(hooks) {
     load: () => import('./enhancedMerchantPanel.js'),
     mount: ({ mountEnhancedMerchantPanel }) => {
       view = mountEnhancedMerchantPanel(host, {
-        title: 'Repair Shop',
+        title: t('repair.door.title', 'Repair Shop'),
         buttons: [
-          { label: 'Repair item', onClick: () => { close(); hooks.onRepair?.(); } },
+          { label: t('repair.door.repairItem', 'Repair item'), onClick: () => { close(); hooks.onRepair?.(); } },
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },
           { label: 'Sell', onClick: () => { close(); hooks.onSell?.(); } },
-          ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),   // APPEARANCES: the Wardrobe, at a tailor's and the smiths'
-          ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),   // PORTAL1: the Portal Stone, for shards
+          ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),
+          ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),
           { label: 'Exit', onClick: close },
         ],
         onExit: close,

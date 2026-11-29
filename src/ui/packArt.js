@@ -1,17 +1,8 @@
-// OVH2 - A UI PACK'S PICTURE ON THE GPU. The one door every classic art loader asks before it uploads its own
-// decode of the ARENA2 file: given the worn pack's URL for that picture (systems/uiPack.js), the pack's PNG, decoded
-// in screen order and uploaded SMOOTH (LINEAR/CLAMP - a 3x picture drawn at the integer scale nativePanel picks is a
-// non-integer ratio, where NEAREST aliases) and ALPHA (the renderer blends it wherever it is drawn - the pack is
-// soft-edged where the classic art was a 1-bit cutout). The caller keeps the classic w/h as the logical size.
-//
-// A picture the pack does not carry, or one that does not load, answers null and the classic art stands - a missing
-// file must never cost a player a window.
 import { packImgUrl, packCifRciUrl, packColourUrl, packBytes } from './uiPack.js';
 
-const _byRenderer = new WeakMap();   // renderer -> Map<url, Promise<tex|null>>
-let _decode = null;                  // test seam: bytes -> { width, height, data }
+const _byRenderer = new WeakMap();
+let _decode = null;
 
-/** The pack texture for `url` (null when there is none), uploaded once per renderer. */
 export function packTexture(renderer, url) {
   if (!url || typeof renderer?.uploadTexture !== 'function') return Promise.resolve(null);
   let cache = _byRenderer.get(renderer);
@@ -28,7 +19,6 @@ export function packTexture(renderer, url) {
   }
   return p;
 }
-/** The worn pack's texture for an IMG, a CIF/RCI record, or a save window colour texture - or null. */
 export const packImgTexture = (renderer, name) => packTexture(renderer, packImgUrl(name));
 export const packCifRciTexture = (renderer, file, record, frame = 0) => packTexture(renderer, packCifRciUrl(file, record, frame));
 export const packColourTexture = (renderer, name) => packTexture(renderer, packColourUrl(name));

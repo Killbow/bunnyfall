@@ -1,6 +1,6 @@
 // @ts-check
-// Small stones a spell throws: they fly, bounce once on a hard landing, lie still, then shrink into the ground. They
-// land on the terrain, or on the flat `base` height where there is none, never on meshes. They share one picture.
+// Small stones a spell throws: they fly, bounce once on a hard landing, rest, then shrink into the ground.
+// They land on the collider surface, or on the `base` height where there is none.
 import { groundAt } from '../player/groundRay.js';
 import { flatMesh, flatModel, seededRandom } from '../world/flatMesh.js';
 
@@ -59,8 +59,8 @@ export function createSpellDebris({ collider }) {
         else st.rest = 0;
       }
     },
-    draw(r, key, art) {
-      if (!stones.length) return false;
+    draw(r, key, art, intensity = 1) {
+      if (!intensity || !stones.length) return false;
       if (!meshes || gpu !== r || artKey !== key) {
         free();
         try { meshes = Array.from({ length: SHAPES }, (_, i) => r.createMesh(stoneModel(i + 1, art))); gpu = r; artKey = key; }
@@ -74,7 +74,7 @@ export function createSpellDebris({ collider }) {
           (t * x * y - sn * z) * s, (t * y * y + c) * s, (t * y * z + sn * x) * s, 0,
           (t * x * z + sn * y) * s, (t * y * z - sn * x) * s, (t * z * z + c) * s, 0,
           st.p[0], st.p[1], st.p[2], 1]);
-        r.drawMesh(meshes[st.shape], st.mat);
+        r.drawMesh(meshes[st.shape], st.mat, null, intensity < 1 ? { translucent: intensity } : undefined);
       }
       return true;
     },

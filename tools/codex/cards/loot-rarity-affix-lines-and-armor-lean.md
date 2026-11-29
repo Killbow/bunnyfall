@@ -30,6 +30,7 @@ traps:
   - "Never renumber `MINT_V_LINES` (2) or `MINT_V_ARMOR_LEAN` (3) in `src/net/productRecord.js`; older records re-mint with `byLines`/`lean` false."
   - "`rareKeeps` lets only an identified Rare (not magic, not artifact) into the item maker keeping its flavor free; unidentified Rares, Legendaries and Artifacts are refused."
   - "`counterValueOf` halves Daedric weapons, plate and shields (`DAEDRIC_SALE_SHARE` 0.5) on the sell side only; shop asking price stands."
+  - "A product record mints by its stamped version in `src/professions/smithItems.js`. Records before `MINT_V_LINES`, `MINT_V_ARMOR_LEAN`, `MINT_V_JEWEL_KIN`, or `MINT_V_LAST_PASS` mint as they always did, so re-minting at the market or a temper never changes older pieces."
 dfu: []
 tags:
   - affixes

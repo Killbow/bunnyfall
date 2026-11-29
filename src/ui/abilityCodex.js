@@ -1,6 +1,3 @@
-// The spellbook's Abilities page. BUNNYFALL: laid out like the Spells page - a compact scrolling rail of every ability
-// on the left, grouped and folded by skill, and the chosen ability on the right with its numbers and one-click hotbar
-// slots. A rail row also drags onto the hotbar, or takes a slot key while pointed at, as a spell row does.
 import { abilityIcon } from './abilityIcon.js';
 import { t } from './textManager.js';
 import { beginHotbarDrag, hotbarAcceptsDrops, takeHotbarDragClick } from './enhancedHotbar.js';
@@ -11,7 +8,7 @@ import { ABILITIES, PHYSICAL_SKILLS } from '../combat/abilities/registry.js';
 import { learnedAbility } from '../combat/abilities/progress.js';
 import { milestoneDelivery } from '../combat/abilities/milestones.js';
 import { utilityProfile } from '../combat/abilities/utilityProfiles.js';
-import { racialDelivery, racialKey, RACIAL_FAVORITES, RACIAL_TRAITS } from '../combat/abilities/racialProfiles.js';
+import { racialDelivery, racialKey, RACIAL_TRAITS } from '../combat/abilities/racialProfiles.js';
 import { combinationDelivery, combinationDescription } from '../combat/abilities/combinations.js';
 import { meleeBeatMult, shotMult } from '../combat/abilities/damage.js';
 import { buffRounds, ROUND_SECONDS, withBuffDuration } from '../combat/abilities/buffDuration.js';
@@ -28,7 +25,6 @@ const styleNames = {
 };
 const customStyleNames = { 513: styleNames['archers-axe'], 514: styleNames['light-flail'], 563: styleNames.crossbow };
 
-// Persists across repaints of the book, so a pick or an assignment never moves the page.
 const memory = { picked: null, open: new Set(), hand: 'weapon', learnedOnly: false, query: '', reveal: true };
 
 export function resetAbilityCodex() {
@@ -53,7 +49,6 @@ export function abilityStatChips(ability, profile = null) {
       ? t('abilities.chip.costSelf', '{n} fatigue', { n: delivery.spend })
       : t('abilities.chip.costSwing', "{n} fatigue plus the swing's cost", { n: delivery.spend })]);
   }
-  // Every timed buff an ability grants lasts the same rounds (src/combat/abilities/buffDuration.js).
   const timed = [].concat(delivery?.selfEffect ?? delivery?.crouchEffect ?? []).some(effect => effect?.rounds != null) || !!delivery?.accuracy
     || (!delivery?.kind && (profile?.rounds != null || !!profile?.effects?.some(effect => effect.rounds != null)));
   if (timed) {
@@ -69,7 +64,6 @@ export function abilityStatChips(ability, profile = null) {
     if (beats > 1) chips.push([t('abilities.chip.hits', 'Hits'), String(beats)]);
     const shares = Array.from({ length: beats }, (_, beat) => delivery.stages?.[beat]?.share ?? 1 / beats);
     const each = Math.min(...shares.map(share => meleeBeatMult(ability, delivery.potency, share)));
-    // A capstone adds flat damage before the formula, so its share of a plain swing understates the hit.
     if (!delivery.capstone) {
       chips.push([beats > 1 ? t('abilities.chip.eachHit', 'Each hit') : t('abilities.chip.damage', 'Damage'),
         t('abilities.chip.timesSwing', '{x} times a plain swing', { x: each.toFixed(1) })]);
@@ -131,13 +125,9 @@ function catalog(entity) {
   const racial = add(t('abilities.group.racial', 'Racial abilities'), 'racial');
   for (const ability of ABILITIES) {
     if (ability.category !== 'racial') continue;
-    const favorites = RACIAL_FAVORITES[ability.race].map(id =>
-      id === 'bare' ? styleNames['hand-to-hand']() : customStyleNames[id]?.() ?? templateByIndex(id)?.name);
     const trait = RACIAL_TRAITS[ability.race];
     push(racial, ability, { ...racialDelivery(ability.id), description: [
       t('abilities.racial.active', 'Active: {text}', { text: racialDelivery(ability.id).description }),
-      t('abilities.racial.passive', 'Passive: {weapons} gain 4 weapon accuracy at half health or higher.',
-        { weapons: favorites.join(t('abilities.and', ' and ')) }),
       trait.passive + (trait.passive.endsWith('.') ? '' : '.'),
       trait.movement,
     ].join(' ') }, raceByKey(ability.race)?.name ?? ability.race);
@@ -147,7 +137,6 @@ function catalog(entity) {
   return groups;
 }
 
-/** The hotbar entry a row binds by default: a weapon rank follows the hand, everything else is itself. */
 function entryFor(item, hand = memory.hand) {
   return item.kind === 'weapon' && hand !== 'manual'
     ? hotbarEntryForWeaponRank(item.ability.rank) : hotbarEntryForAbility(item.ability.id);
@@ -172,7 +161,6 @@ export function buildAbilityCodex(entity, size) {
   const rail = element('div', null, 'px-qrail sb-ability-rail');
   const detail = element('div', null, 'px-qdetail sb-ability-detail');
 
-  // The rail's head: the count, the search and the learned filter, kept above the scrolling list.
   const head = element('div', null, 'sb-rail-head');
   const count = element('span', t('abilities.learnedCount', '{n} / {total} learned', { n: learnedCount, total: playable.length }),
     'sb-rail-count');

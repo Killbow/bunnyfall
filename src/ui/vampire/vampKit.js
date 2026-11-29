@@ -1,18 +1,4 @@
 // @ts-check
-// BUNNYFALL VAMPIRE EXPANSION - THE VISUAL PASS (2026-11-20, the owner: "make sure everything is visually interesting,
-// lined up with the current ui style that the player has selected ... isnt just a bunch of menus and boxes"; asked,
-// "Both skins styled", "Game art + drawn sigils"): THE VAMPIRE'S WINDOW KIT. Every vampire window (the Blood Sight card,
-// the Haven, the Court, the Discipline wheel) is built of these pieces, in the dress of the skin the player chose:
-//   ENHANCED PLUS  the stone-and-brass kit's own tokens (ui/enhanced/enhancedStyle.js ENHANCED_TOKENS: --ink, --slate,
-//                  --iron, --bone, --brass, --blood, --ruby; the --display and --data faces), a blood-red edge;
-//   CLASSIC        Daggerfall's own: dark wood and iron, gold lettering, the pixel face (ui/pixelifyFive.js).
-// THE ART: Daggerfall's own pictures where they exist (an item's icon - textureCanvas.js requestFittedIcon) and small
-// SVG sigils drawn here in the window's palette - the nine clans' crests (each its own colour), the six bloods' glyphs,
-// the Disciplines' glyphs.
-// THE SHELL (openVampWindow) is an overlay in the shape every DOM window of the port takes (ui/nyxWindow.js): a fixed
-// layer over the canvas, Escape and a tap outside close it, registered with the overlay stack, its `render` called again
-// on every change.
-
 import { registerOverlay, closeOnOutsideTap } from '../enhancedOverlays.js';
 import { overlayAction } from '../input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from '../enhancedStyle.js';
@@ -28,20 +14,14 @@ export const el = (tag, cls = null, text = null) => {
   return n;
 };
 
-// ── the colours ────────────────────────────────────────────────────────────────────────
-/** Each clan's colour (its crest, its window's edge). */
 export const CLAN_COLOUR = Object.freeze({
   [C.Anthotis]: '#d9a441', [C.Garlythi]: '#7f9bb3', [C.Haarvenu]: '#e0662e', [C.Khulari]: '#9fc4d6', [C.Lyrezi]: '#9a7fd1',
   [C.Montalion]: '#c9b26b', [C.Selenu]: '#3f9a8f', [C.Thrafey]: '#c46a8a', [C.Vraseth]: '#c23b3b',
 });
-/** Each blood's colour. */
 export const BLOOD_COLOUR = Object.freeze({ scholar: '#6f8fd8', warrior: '#c0463a', rogue: '#6aa85a', noble: '#d9b04a', worker: '#a8835a', beast: '#9a5bb5' });
-/** The Beast's stages' colours (Sated .. Starving). */
 export const STAGE_COLOUR = Object.freeze(['#b02a35', '#a8242e', '#8f1f28', '#a3122a', '#d10f2f']);
 
-// ── the sigils ─────────────────────────────────────────────────────────────────────────
 const svg = (body, size = 48, view = '0 0 48 48') => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${view}" aria-hidden="true">${body}</svg>`;
-/** The crests' shapes: a shield field and a device each. */
 const CREST_DEVICE = Object.freeze({
   [C.Anthotis]: '<circle cx="24" cy="22" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 9v4M24 31v4M11 22h4M33 22h4M15 13l3 3M33 13l-3 3M15 31l3-3M33 31l-3-3" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="22" r="2.5" fill="currentColor"/>',
   [C.Garlythi]: '<path d="M15 34V18h4v-4h3v4h4v-4h3v4h4v16z" fill="currentColor"/><path d="M22 34v-6h4v6" fill="#0008"/>',
@@ -53,13 +33,15 @@ const CREST_DEVICE = Object.freeze({
   [C.Thrafey]: '<path d="M15 12h18c0 9-4 13-9 13s-9-4-9-13z" fill="currentColor"/><path d="M24 25v7M17 35h14" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="16" r="2.5" fill="#000a"/>',
   [C.Vraseth]: '<path d="M30 10a13 13 0 1 0 0 26 10 10 0 1 1 0-26z" fill="currentColor"/><path d="M21 21l2 7 2-7z" fill="#fff8"/>',
 });
-/** A clan's crest: its shield in the clan's colour, its device on it. @param {number} clan @param {number} [size] */
+/**
+ * @param {number} clan
+ * @param {number} [size]
+ */
 export function clanCrest(clan, size = 48) {
   const c = CLAN_COLOUR[clan] ?? '#b02a35';
   const device = CREST_DEVICE[clan] ?? '';
   return svg(`<path d="M6 6h36v16c0 12-8 19-18 22C14 41 6 34 6 22z" fill="#120a0c" stroke="${c}" stroke-width="2.5"/><path d="M9 9h30v13c0 10-7 16-15 19-8-3-15-9-15-19z" fill="${c}22"/><g style="color:${c}">${device}</g>`, size);
 }
-/** The bloods' glyphs: a book, a sword, a dagger, a crown, a hammer, a claw. */
 const BLOOD_DEVICE = Object.freeze({
   scholar: '<path d="M10 14c5-2 9-2 14 1 5-3 9-3 14-1v20c-5-2-9-2-14 1-5-3-9-3-14-1z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 15v20" stroke="currentColor" stroke-width="2"/>',
   warrior: '<path d="M24 6l3 4v20h-6V10z" fill="currentColor"/><path d="M15 30h18v3H15zM22 33h4v7h-4z" fill="currentColor"/>',
@@ -68,12 +50,14 @@ const BLOOD_DEVICE = Object.freeze({
   worker: '<path d="M14 14h14v8H14z" fill="currentColor"/><path d="M20 22h3v18h-3z" fill="currentColor"/><path d="M28 16h6v4h-6z" fill="currentColor"/>',
   beast: '<path d="M14 10c2 8 1 16-3 26M22 9c2 9 1 18-2 28M30 10c2 8 2 16-1 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 });
-/** A blood's glyph in its colour, on a drop. @param {string} type @param {number} [size] */
+/**
+ * @param {string} type
+ * @param {number} [size]
+ */
 export function bloodGlyph(type, size = 40) {
   const c = BLOOD_COLOUR[type] ?? '#b02a35';
   return svg(`<path d="M24 3C17 14 9 22 9 31a15 15 0 0 0 30 0c0-9-8-17-15-28z" fill="#1a0a0d" stroke="${c}" stroke-width="2"/><g transform="translate(9 13) scale(0.62)" style="color:${c}">${BLOOD_DEVICE[type] ?? ''}</g>`, size);
 }
-/** The Disciplines' glyphs, by what they do. */
 const DISC_DEVICE = Object.freeze({
   heal: '<path d="M24 8C18 18 12 24 12 31a12 12 0 0 0 24 0c0-7-6-13-12-23z" fill="currentColor"/><path d="M24 24v12M18 30h12" stroke="#000b" stroke-width="3"/>',
   fury: '<path d="M14 36l4-12-6-4 10-12-2 10 7 3-10 15z" fill="currentColor"/><path d="M30 12l6 4-4 4 6 3" stroke="currentColor" stroke-width="2" fill="none"/>',
@@ -96,18 +80,23 @@ const DISC_DEVICE = Object.freeze({
   leap: '<path d="M8 38c6-18 18-26 32-28" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4 3"/><path d="M34 6l7 4-4 7" fill="none" stroke="currentColor" stroke-width="3"/>',
   sense: '<circle cx="24" cy="24" r="4" fill="currentColor"/><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/>',
 });
-/** Which glyph each Discipline wears. */
 export const DISCIPLINE_GLYPH = Object.freeze({
   bloodHeal: 'heal', beastFury: 'fury', mistForm: 'mist', bloodSiphon: 'drain', arcaneWard: 'ward', bastion: 'ward', northernMirror: 'mirror',
   bloodFire: 'fire', frostVeins: 'frost', frozenGaze: 'gaze', stalker: 'shadow', hush: 'silence', unseen: 'unseen', courtCommand: 'command',
   exitStage: 'vanish', weatheredHide: 'hide', predator: 'claw', mendingBlood: 'regen', lure: 'charm', rooftopLeap: 'leap', huntersSense: 'sense',
 });
-/** A Discipline's glyph in `colour`. @param {string} id @param {string} colour @param {number} [size] */
+/**
+ * @param {string} id
+ * @param {string} colour
+ * @param {number} [size]
+ */
 export const disciplineGlyph = (id, colour, size = 36) => svg(`<g style="color:${colour}">${DISC_DEVICE[DISCIPLINE_GLYPH[id] ?? 'heal'] ?? ''}</g>`, size);
-/** A bit of SVG markup as an element. @param {string} markup @param {string} [cls] */
+/**
+ * @param {string} markup
+ * @param {string} [cls]
+ */
 export function art(markup, cls = 'vk-art') { const s = el('span', cls); s.innerHTML = markup; return s; }
 
-// ── the two dresses ─────────────────────────────────────────────────────────────────────
 export const skinClass = () => (isEnhanced() ? 'vk-enh' : 'vk-cls');
 const VK_CSS = `
 .vk-layer { position: fixed; inset: 0; z-index: 13; display: flex; align-items: center; justify-content: center; pointer-events: auto;
@@ -202,7 +191,7 @@ const VK_CSS = `
 @media (max-width: 560px) { .vk-hero { grid-template-columns: 1fr; text-align: center; } .vk-hero .vk-art { justify-self: center; } .vk-grid { grid-template-columns: 1fr; } }
 `;
 function injectKit() {
-  injectEnhancedStyle(); injectEnhancedFonts();   // the tokens and the faces - the classic dress reads its own fallbacks
+  injectEnhancedStyle(); injectEnhancedFonts();
   if (document.getElementById('vamp-kit-style')) return;
   const st = document.createElement('style');
   st.id = 'vamp-kit-style';
@@ -210,8 +199,6 @@ function injectKit() {
   document.head.append(st);
 }
 
-// ── the pieces ─────────────────────────────────────────────────────────────────────────
-/** A button. `cost` a small figure after its label; `why` disables it and says why on hover. */
 export function button(label, onClick, { kind = '', cost = null, why = null } = {}) {
   const b = /** @type {HTMLButtonElement} */ (el('button', `vk-btn ${kind}`.trim(), label));
   b.type = 'button';
@@ -220,7 +207,6 @@ export function button(label, onClick, { kind = '', cost = null, why = null } = 
   b.onclick = (e) => { e.stopPropagation(); if (!why) onClick(); };
   return b;
 }
-/** A meter: `now` of `max`, its colour, the words on it. */
 export function meter(now, max, colour, label = '') {
   const m = el('div', 'vk-meter');
   const f = el('i');
@@ -230,7 +216,6 @@ export function meter(now, max, colour, label = '') {
   m.append(f, el('span', null, label));
   return m;
 }
-/** A chip: a small readout with an optional glyph. */
 export function chip(text, glyphMarkup = null, colour = null) {
   const c = el('span', 'vk-chip');
   if (glyphMarkup) c.append(art(glyphMarkup));
@@ -238,21 +223,14 @@ export function chip(text, glyphMarkup = null, colour = null) {
   if (colour) c.style.borderColor = colour;
   return c;
 }
-/** Diamond pips: `on` of `max`. */
 export function pips(on, max) {
   const p = el('span', 'vk-pips');
   for (let i = 0; i < max; i++) p.append(el('i', i < on ? 'on' : null));
   return p;
 }
-/** A section's heading. */
 export const section = (text) => el('div', 'vk-sect', text);
 
-/**
- * THE SHELL. `render(body, api)` draws the body (called again on every `api.rerender`); `api.note(text, ok)` says a line
- * under the header; `api.close()`. Answers the overlay for the host's slot (mountWindow / townTalk.showOverlay).
- * @param {{ id: string, title: () => string, sub?: () => string, crest?: () => string, accent?: () => string, narrow?: boolean,
- *   render: (body: HTMLElement, api: any) => void, onClose?: () => void }} o
- */
+/** @param {{ id: string, title: () => string, sub?: () => string, crest?: () => string, accent?: () => string, narrow?: boolean, render: (body: HTMLElement, api: any) => void, onClose?: () => void }} o */
 export function openVampWindow({ id, title, sub = () => '', crest = () => '', accent = () => '#b02a35', narrow = false, render, onClose }) {
   if (typeof document === 'undefined') return null;
   injectKit();
@@ -314,18 +292,17 @@ export function openVampWindow({ id, title, sub = () => '', crest = () => '', ac
   return {
     isChoiceWindow: true,
     get done() { return fired; },
-    input() { /* its own capture keydown owns the keyboard */ },
-    click() { /* a fixed layer over the canvas */ },
-    wheel() { /* its body scrolls itself */ },
-    hover() { /* its own :hover */ },
-    tick() { /* its own clock repaints it */ },
-    draw() { /* DOM, not canvas */ },
+    input() { },
+    click() { },
+    wheel() { },
+    hover() { },
+    tick() { },
+    draw() { },
     dispose() { close(); },
     repaint() { draw(); },
   };
 }
 
-/** A full-screen flash in `colour` (the bite, a Discipline's cast): `ms` long, `peak` its strongest. */
 export function screenFlash(colour, { ms = 420, peak = 0.45, shape = 'vignette' } = {}) {
   if (typeof document === 'undefined') return;
   const f = el('div', 'vk-flash');

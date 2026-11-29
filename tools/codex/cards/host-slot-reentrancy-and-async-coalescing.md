@@ -9,6 +9,7 @@ files:
   - src/ui/paperDoll.js
   - src/scenes/shared.js
   - src/characters/advancement.js
+  - src/ui/enhancedInventory.js
 replacesBible:
   - "Home.md"
 related:
@@ -23,6 +24,8 @@ invariants:
 traps:
   - "Disposing an outgoing overlay before clearing the host slot triggers infinite close recursion when an onClose handler opens or closes another overlay."
   - "Guarding refreshPaperDoll with a boolean flag that discards in-flight callers leaves the paper doll canvas and click mask outdated."
+  - "paperDollStale returns true at most once per mod generation and never during a compose. src/ui/enhancedInventory.js repaints when the refresh lands, so a persistent true would loop render, ask, render."
+  - "preloadPaperDollArt releases the live composite's texture before nulling _live, because refreshPaperDoll frees only the previous key it reads from _live and a nulled _live would orphan the texture."
 dfu:
   - Assets/Scripts/Game/UserInterface/UserInterfaceManager.cs
   - Assets/Scripts/Game/UserInterfaceWindows/DaggerfallRestWindow.cs

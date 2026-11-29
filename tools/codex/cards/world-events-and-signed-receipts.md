@@ -15,6 +15,7 @@ files:
   - src/net/starfall/starReceipt.js
   - server/src/index.js
   - server-account/src/index.js
+  - src/net/eliteGates/egCallSig.js
 routes:
   - /v1/elite-dungeons
   - /v1/gate/claim
@@ -30,6 +31,8 @@ related:
 invariants:
   - All seven world-event receipt types (`r1`, `l1`, `h1`, `e1`, `y1`, `j1`, `w1`) sign their version prefix with `GATE_SIGNING_KEY` and enforce disjoint claim schemas so they never collide with each other, seat/watch receipts (`k1`, `s1`, `t1`), or `v1` tokens.
   - Verified `/v1/*/claim` routes credit account `s` once per event in one D1 batch.
+  - "The elite gate call signature (`src/net/eliteGates/egCallSig.js`) is Ed25519 over bytes that start with `ec1|`, so no relay receipt verifies as a call and no call verifies as a receipt."
+  - "An elite gate receipt (`e1`) has kind `q` of `w`, `x`, or `v`. Kind `v` carries only `q`, `b`, `s`, `z`, `i`, and `e`. Kind `w` alone allows `w`, `sh`, `m`, `lb`, `vs`, `lk`, and `ft`, and kind `x` alone allows `why`, `an`, `td`, `nr`, and `rl`. The shared claims are `c`, `h`, `t`, `n`, `ew`, `l`, `rh`, `fl`, `wg`, and `co`. The mint trims `vs`, then `rl`, oldest first, to fit `EG_RECEIPT_MAX`."
 traps:
   - Without `GATE_SIGNING_KEY`, the relay emits unsigned `<ver>.<body>.` receipts so clients roll local seeds while `/v1/*/claim` returns 503 `no-gate-key` and clients retain receipts for retry.
   - "`egReceipt.js` enforces a `640`-character cap (`EG_RECEIPT_MAX`) matching the wire frame limit."

@@ -1,14 +1,10 @@
 // @ts-check
-// HUNTERS-MARK (2026-10-27; bible/06-Systems/Bounty-Boards.md 12.3): THE HUNTER'S RANK IN WORDS - the rungs' names, the
-// bounty board's header line (ui/bounty/bountyWindow.js) and the Standing page's block (ui/enhanced/enhancedMenu.js
-// statsStanding), each read off the hunt's book (net/huntBook.js) - the account service's count, never the save's.
 import { t } from './textManager.js';
 import { huntBook } from '../net/huntBook.js';
 import { HUNT_RUNGS, HUNT_MARK_RUNG, huntRungOf, huntNextRung, HUNT_TITLES } from '../net/huntLaw.js';
 import { TITLE_TEXT } from './playerBadge.js';
-import { accountRefusalText } from '../net/accountClient.js';   // AUDIT HORIZONTAL F4: a guest's line, the refusal's own words
+import { accountRefusalText } from '../net/accountClient.js';
 
-/** Each rung's name, as a player reads it. */
 export const RUNG_WORDS = Object.freeze({
   unblooded: () => t('hunt.rung.unblooded', 'Unblooded'),
   tracker: () => t('hunt.rung.tracker', 'Tracker'),
@@ -19,8 +15,6 @@ export const RUNG_WORDS = Object.freeze({
 });
 export const rungName = (/** @type {string} */ id) => RUNG_WORDS[/** @type {keyof typeof RUNG_WORDS} */ (id)]?.() ?? id;
 
-/** The words of a rank: `head` "Stalker · 52 bounties", `region` "7 here", `next` "Slayer at 100". `rank` the bounty
- *  host's (scenes/huntersMark.js boardRank). */
 export function rankWords(/** @type {any} */ rank) {
   if (rank?.closed) return { head: accountRefusalText('hunt-need-account'), region: '', next: '' };
   if (!rank || rank.reading) return { head: t('hunt.rank.reading', 'Reading your hunter\'s rank…'), region: '', next: '' };
@@ -30,10 +24,8 @@ export function rankWords(/** @type {any} */ rank) {
     next: rank.next ? t('hunt.rank.next', '{rung} at {n}', { rung: rungName(rank.next.id), n: rank.next.at }) : t('hunt.rank.top', 'The top rung'),
   };
 }
-/** How far to the next rung, 0..1 (1 at the top). */
 export const rankShare = (/** @type {any} */ rank) => (!rank?.next ? 1 : Math.max(0, Math.min(1, (rank.clears - rank.from) / Math.max(1, rank.next.at - rank.from))));
 
-/** The board's header line - the rung and the clears, this region's, a bar to the next rung - or null offline. */
 export function rankLine(/** @type {(tag: string, cls?: string|null, text?: string|null) => any} */ el, /** @type {any} */ rank) {
   if (!rank) return null;
   const w = rankWords(rank);
@@ -52,16 +44,14 @@ export function rankLine(/** @type {(tag: string, cls?: string|null, text?: stri
 }
 
 /**
- * THE STANDING PAGE'S HUNT: the rung, the bar, the named beasts slain and the account's own count - online, once the book
- * has the service's word (asked here when it has none).
- * @param {any} detail @param {{ el: Function, divider: Function, meter: Function }} kit
+ * @param {any} detail
+ * @param {{ el: Function, divider: Function, meter: Function }} kit
  */
 export function statsHunt(detail, { el, divider, meter }) {
   const book = huntBook();
   if (!book) return;
   detail.append(divider(t('hunt.standing.title', 'The Hunt')));
   const s = book.state;
-  // AUDIT HORIZONTAL F4: a guest's account keeps no rank - said once; the book's own beat asks again, never each draw
   if (book.closed) { detail.append(el('p', 'px-note', accountRefusalText('hunt-need-account'))); return; }
   if (!s) { book.tick(); detail.append(el('p', 'px-note', t('hunt.rank.reading', 'Reading your hunter\'s rank…'))); return; }
   const i = huntRungOf(s.clears);

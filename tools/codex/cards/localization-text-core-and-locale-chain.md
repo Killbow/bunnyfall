@@ -22,10 +22,13 @@ invariants:
   - "`localeChain(code)` walks the tag, each shorter tag, then `en` (`pt-BR` -> `pt` -> `en`); `setLocale` clears the list cache, bumps the revision and re-chooses grammar (DFU never clears its cache)."
   - "`parseStringTableCsv` preserves `StringTableCSVParser` behavior verbatim: unquoted values truncate at the first comma, and only an exact `Key,Value` header row is stripped."
   - "`formatStringTableCsv` writes the `Key,Value` header, quotes every value with doubled quotes, and throws on a key holding a comma, quote or newline."
+  - "The French pack's text belongs to its authors and is never bundled; only the MIT grammar code in `frenchGrammar.js` ships with the game."
+  - "GrammarManager stores the hero and NPC gender getters as heroGender and npcGender, not on a rules object, so a getter set through one rules object still answers after chooseGrammar swaps rules."
 traps:
   - "`defaultCollectionName` has no TextFlats case, so a flats miss falls back to Internal_Strings, as in DFU."
   - "`getLocalizedEnemyName` reads `enemyNames` row `id` for 0-42 and `43 + id - 128` for classes 128-146; any other id goes to `registerCustomEnemyNameText` hooks, then the fallback."
   - "`formatText` leaves a placeholder with no argument as written, where C# `string.Format` would throw."
+  - "getLocalizedTextWithReversion returns the reversion only when it is non-empty. An empty reversion falls through to the thrown error or the lookup-error text. This is Daggerfall Unity behavior (IsNullOrEmpty) and intentional; do not change it to a null check."
 dfu:
   - "Assets/Scripts/Game/TextManager.cs"
   - "Assets/Scripts/Game/StringTableCSVParser.cs"

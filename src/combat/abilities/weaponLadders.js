@@ -1,11 +1,10 @@
-// The ladder order follows the four proficiency ranks in the registry.
 const dash = (length, halfW = .55) => ({ mech: 'dash', aim: 'lane', length, halfW });
 const leap = (length, apex = 1.3) => ({ ...dash(length), mech: 'leap', apex });
 // A side hop lands beside the locked enemy (or sideways from the view), alternating sides unless `side` is set.
 const hop = (length, side = 0, apex = .45) => ({ mech: 'dash', aim: 'side', length, apex, side });
 const chase = { mech: 'dash', aim: 'target', range: [.5, 5] };
-const shield = (magnitude) => ({ type: 35, subType: 255, rounds: 1, magnitude });
-const haste = (magnitude) => ({ type: 9, subType: 6, rounds: 2, magnitude });
+const shield = (combatPercent) => ({ type: 35, subType: 255, rounds: 1, combatPercent });
+const haste = (combatPercent) => ({ type: 9, subType: 6, rounds: 2, combatPercent });
 const veil = { type: 23, subType: 0, rounds: 1 };
 const rooted = { driftM: .19 };
 const stages = ['StrikeRight', 'StrikeLeft', 'StrikeDown', 'StrikeRight', 'StrikeLeft', 'StrikeDown'];
@@ -47,7 +46,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('wakizashi', [
     ['crosscut', 'Cut twice. Pair with a second short blade to use the offhand on the second hit.', { ...combo(2), alternateHands: true, fx: 'flurry' }],
-    ['twin-guard', 'Raise a shield and answer with a cut that punishes an exposed enemy.', { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
+    ['twin-guard', 'Gain a shield worth 12% of maximum health with any offhand setup and answer with a cut that punishes an exposed enemy.', { alternateHands: true, openOffhand: true, selfEffect: shield(12), counterBonus: .65, fx: 'measure' }],
     ['mirrored-tempo', 'Alternate hands with a second short blade. The final cut carries the largest share of damage.', { ...combo(3, 1.45), alternateHands: true, fx: 'flurry', stages: [
       { strike: 'StrikeRight', rangeM: 2, share: .23, tempo: 1.3, fx: 'flurry' },
       { strike: 'StrikeLeft', rangeM: 2, share: .32, tempo: 1.48, fx: 'flurry' },
@@ -80,8 +79,8 @@ export const expandedWeaponLadders = [
   ...ladder('katana', [
     ['iai-cut', 'Prepare a deliberate draw with high single-target damage.', { ...wind(465, 540), potency: 1.35, rangeM: 2.7, strike: 'StrikeDown', fx: 'execute' }],
     ['vanishing-sheath', 'Dash forward under concealment and strike through the line you travel.', { advance: dash(3.7, .48), rangeM: 3.7, selfEffect: veil, fx: 'shadowstep' }],
-    ['fatal-opening', 'Exploit a wind-up or overreach. A rear strike deals additional damage.', { counterBonus: 1.05, rearBonus: .65, fx: 'measureFinish' }],
-    ['one-perfect-stroke', 'Commit to a long draw that deals extreme damage from behind or against a weakened enemy.', { ...wind(1050, 1450), potency: 3.65, rearBonus: 1.4, lowHealthBonus: .9, capstone: cap(52, 'agility'), rangeM: 3.4, strike: 'StrikeDown', fx: 'execute' }],
+    ['fatal-opening', 'Land the cut during an enemy wind-up or overreach for bonus damage. A rear strike deals additional damage.', { counterBonus: 1.05, rearBonus: .65, fx: 'measureFinish' }],
+    ['one-perfect-stroke', 'Commit to a long draw that deals extreme damage from behind or against an enemy below 40% health.', { ...wind(1050, 1450), potency: 3.65, rearBonus: 1.4, lowHealthBonus: .9, capstone: cap(52, 'agility'), rangeM: 3.4, strike: 'StrikeDown', fx: 'execute' }],
   ]),
   ...ladder('claymore', [
     ['wide-arc', 'Sweep up to three enemies in front of you.', { rangeM: 3.1, ...cleave(3, 1.55), fx: 'measure' }],
@@ -92,7 +91,7 @@ export const expandedWeaponLadders = [
   ...ladder('dai-katana', [
     ['iron-draw', 'Commit to a slow downward cut that penetrates armor.', { ...wind(480, 680), strike: 'StrikeDown', armorPierce: .3, fx: 'execute' }],
     ['falling-moon', 'Bound high onto the enemy under your aim and bring a heavy cut down through it and anyone in your landing lane.', { advance: leap(6.4, 2.5), rangeM: 4.1, targetCap: 2, strike: 'StrikeDown', fx: 'execute' }],
-    ['execution-stance', 'Stay planted until release, then deliver a heavy cut that punishes a weakened enemy.', { stance: rooted, ...wind(680, 750), lowHealthBonus: 1.1, armorPierce: .25, fx: 'execute' }],
+    ['execution-stance', 'Stay planted until release, then deliver a heavy cut that punishes an enemy below 40% health.', { stance: rooted, ...wind(680, 750), lowHealthBonus: 1.1, armorPierce: .25, fx: 'execute' }],
     ['heaven-splitting-draw', 'Hold your ground through a long wind-up, then split the line with an armor-piercing strike.', { stance: rooted, ...wind(1280, 1550), rangeM: 5.4, halfWidthM: .55, targetCap: 3, strike: 'StrikeDown', armorPierce: .5, capstone: cap(55, 'strength'), fx: 'measureFinish' }],
   ]),
   ...ladder('battle-axe', [

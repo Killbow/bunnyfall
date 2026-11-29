@@ -11,8 +11,12 @@ invariants:
   - "Classic ARENA2 game data never enters git or build output and is loaded only at runtime from player-supplied files."
   - "Derived rasters keeping ARENA2 pixel silhouettes are generated at runtime from player bytes."
   - "Recovery wipes clear only arena2 and derived IndexedDB stores, leaving music, textures, and morrowind packs intact."
+  - "Adding a kind to the `KEEP` diet requires bumping `MANIFEST_V` so stored sets wipe to the picker, and a kind is ingested only when code reads it."
+  - "The manifest is written last, so its presence proves a complete ingest, and a set missing the files in `REQUIRED_ARENA2` is not stored."
+  - "The database upgrade in `openDb` only creates missing stores and never opens below the existing database version, so older installs keep their data."
 traps:
   - "Do not commit repainted or upscaled ARENA2 sprites outside explicitly approved vendor or public art directories."
+  - "`countMorrowindArchives` must not write `_mwFingerprint`, because a names-only print would read as a changed set and bump `_mwGeneration`."
 tags:
   - arena2
   - indexeddb

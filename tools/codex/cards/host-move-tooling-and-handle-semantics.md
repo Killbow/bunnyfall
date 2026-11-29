@@ -8,6 +8,8 @@ files:
   - tools/hostScope.mjs
   - tools/hostMove.mjs
   - tools/lib/isMain.mjs
+  - src/scenes/world.js
+  - tools/_tdzbundle.mjs
 routes: []
 tables: []
 replacesBible:
@@ -23,6 +25,7 @@ traps:
   - "Passing a reassigned let binding by value leaves the extracted module holding a stale snapshot."
   - "Reading a const declared below the group at construction time throws in the temporal dead zone; place the constructor call below every by-value const it references."
   - "hostScope matches identifiers by spelling across nested scopes, so shadowed names can over-count reads; inspect the group before moving it."
+  - "In `src/scenes/world.js`, `travelOptions` and `questBridge` are declared as `null` above the stream and assigned later, because the first pixel build reads them and `?.` does not avoid the temporal dead zone; `_lanesReady` and `_tvListsReady` are declared `false` and set to `true` once their helpers exist."
 dfu: []
 tags:
   - host-split

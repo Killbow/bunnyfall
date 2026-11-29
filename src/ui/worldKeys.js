@@ -1,6 +1,4 @@
-// World input: the keyboard, mouse, touch, and gamepad listeners, the HUD action context and its
-// dial, and the pause door with its save, load, timers, and mailbox. It also runs the pixel build
-// pump the stream feeds.
+// World input listeners and the pause door, created by `createWorldKeys` from the shared host state.
 import { attachGamepad } from './gamepadInput.js';
 import { attachTouch } from './touch.js';
 import { canFindPlace } from './travelMapDoor.js';
@@ -46,7 +44,7 @@ export function createWorldKeys(shared) {
     shared._streamSince ??= performance.now();
     try {
       await buildPixel(next.px, next.py);
-      // The stream can unload the pixel mid-build; free what the finished build published.
+      // The stream can unload the pixel mid-build, so free what the finished build published.
       if (!state.loaded.has(`${next.px},${next.py}`)) destroyPixel(next.px, next.py);
       else state.stood(next.px, next.py);
     } catch (e) {
@@ -153,7 +151,7 @@ export function createWorldKeys(shared) {
 
   addEventListener('mousedown', (e) => { if (isSwingButton(e.button)) shared.rightHeld = true; const mc = mouseCode(e.button); if (mc) { keys.add(mc); noteKeyDown(latch.edge, mc); } if (isSwingButton(e.button) && !townTalk.overlayActive && walkMode && modeNow() === 'exterior') { if (shared.gatherHost?.acting()) return; if (magic.interceptAttack(true)) return; if (shared.naval?.attackInput(true)) return; weaponRig.attackInput(0, 0, true); } });
   for (const kind of ['mousedown', 'mouseup']) addEventListener(kind, (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-  // A release is never gated, so a window opened mid-swing still lets go.
+  // A release skips the overlay check, so a window opened mid-swing still lets go.
   addEventListener('mouseup', (e) => { if (isSwingButton(e.button)) shared.rightHeld = false; const mc = mouseCode(e.button); if (mc) { keys.delete(mc); noteKeyUp(latch.edge, mc); } if (isSwingButton(e.button) && walkMode && modeNow() === 'exterior') weaponRig.attackInput(0, 0, false); if (isSwingButton(e.button)) navalRelease(); });
   releaseHeldOnFocusLoss(globalThis, keys, () => cancelHeldAttacks(keys, [weaponRig, shared.modes?.liveArm?.()?.rig], shared.naval));
   const inputHooks = {

@@ -1,6 +1,4 @@
 // @ts-check
-// The sealed city of Cromwark as world addon hooks. The barrier check runs before the modal arm and after the motor and
-// turns the player back; the seal and reach beacon draw in the translucent pass.
 import { CROMWARK_ON } from '../world/wild/cromwark.js';
 import { cromwarkSeal, sealCrossed, CROMWARK_CITY, sealPixelsAway, SEAL_REACH_PX, SEAL_SIGHT_PX } from '../world/wild/cromwarkBarrier.js';
 import { CromwarkSealRenderer } from '../render/cromwarkSeal.js';
@@ -21,8 +19,7 @@ export function createCromwarkSealHost(d) {
     const ground = d.built.get('823,35')?.locOrigin?.[1];
     if (Number.isFinite(ground)) sealGround = ground;
     if (sealGround == null && d.woods()) {
-      // Match the location builder's mean, not an unbuilt pixel's raw centre
-      // sample. Keep it when the city streams out and add current compensation.
+      // Uses the location builder's mean height, not the raw center sample of an unbuilt pixel.
       const kernel = sampleKernel(d.woods(),823,35,HEIGHTMAP_DIMENSION,true,d.landformsHere());
       let sum = 0;
       for (let ix=0; ix<HEIGHTMAP_DIMENSION; ix++) for(let iz=0; iz<HEIGHTMAP_DIMENSION; iz++) sum += Math.fround(kernel(ix,iz));

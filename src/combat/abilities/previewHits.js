@@ -5,8 +5,9 @@ import { sigilDueling } from '../../items/sigil.js';
 import { PREVIEW_THRUST } from './milestones.js';
 import { overreachOpen, windupHolds } from '../../ai/tactics.js';
 import { healthShare } from '../healthShare.js';
-import { clampFatigue, FATIGUE_MULTIPLIER } from '../../characters/statMods.js';
-import { WEAPONS } from '../../characters/weapons.js';
+import { clampFatigue, maxFatigue } from '../../characters/statMods.js';
+import { SKILLS } from '../../characters/skills.js';
+import { weaponSkillUsed } from '../../characters/weapons.js';
 
 const edgeRituals = new WeakMap();
 const openings = new WeakMap();
@@ -77,12 +78,12 @@ export function stepEdgeRitual(entity, dt) {
 }
 
 export function applyEdgeRitual(entity, weapon, foe, damage) {
-  if (!(damage > 0) || weapon?.templateIndex !== WEAPONS.Tanto) return damage;
+  if (!(damage > 0) || weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return damage;
   const ritual = edgeRituals.get(entity);
   if (!ritual || !localAbilityActor(entity, ritual.load) || !abilityMayStrike(foe)) return damage;
   if (--ritual.strikes === 0) clearEdgeRitual(entity);
   if (!ritual.crouching) return Math.round(damage * 1.25);
-  entity.fatigue = clampFatigue(entity, entity.fatigue + 2 * FATIGUE_MULTIPLIER);
+  entity.fatigue = clampFatigue(entity, entity.fatigue + Math.round(maxFatigue(entity) * .02));
   return damage;
 }
 
@@ -99,8 +100,6 @@ export function abilityMayStrike(foe) {
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }
 
-/** Provisional preview rides the shared hit and mitigation roll. Potency is
- * split between animation beats, so another beat cannot duplicate the budget. */
 export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false } = {}) {
   if (rolled <= 0) return rolled;
   let bonus = 0;
@@ -145,7 +144,6 @@ export function settleAbilityArrow(m, damage = 0, foe = null) {
   resolve(damage, foe);
 }
 
-/** Cap flight at the configured path length. Ordinary projectile steps pass through. */
 export function abilityFlightStep(m, distance) {
   const ability = m?.technique;
   if (!ability?.ability) return distance;
@@ -154,7 +152,7 @@ export function abilityFlightStep(m, distance) {
   const travelled = m.abilityDistance ?? 0;
   if (ability.execution) m.abilityStepStart = travelled;
   const next = Math.min(distance, Math.max(0, ability.rangeM - travelled) / length);
-  // Emit at the last confirmed position, after the previous frame's collision check.
+  // The trail uses the position confirmed by the previous frame's collision check, before this step advances it.
   if (m.pos && travelled >= (m.nextTrailDistance ?? 1) && travelled <= 30) {
     ability.trail?.(m.pos);
     m.nextTrailDistance = travelled + 2;

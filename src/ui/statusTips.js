@@ -1,81 +1,65 @@
-// STATUS-TIPS (2026-10-20, Dudey: "make every other icon of debuffs, buffs, hunger etc hoverable when hovering over
-// it with the mouse so it tells you in a toolbox like in the inventory what it does") - WHAT A TILE OF THE STATUS WIDGET
-// SAYS UNDER THE POINTER. Pure: a tile (ui/hud/hudStatus.js statusTiles) and the entity in, a tip out -
-// `{ title, meta, lines, foot }`, which ui/hud/hudTip.js draws as the pack's own hover card.
-//
-// A spell says what each of its effects does, from the live entries that carry its bundle (systems/effects.js - the
-// entry's kind and, where it has them, its attribute and magnitude); a need says what it is and what it costs now (the
-// one survival entry's attribute changes, needs.js applySurvivalMods); a disease what it wears down (diseases.js
-// DISEASE_DATA's own columns). Nothing here is drawn: no colour, no node.
-
 import { DISEASE_NAMES, DISEASE_DATA } from '../afflictions/diseases.js';
 import { BOON } from '../systems/survival/needs.js';
-import { t } from './textManager.js';   // L10N4: HEARTY-MEAL's line in the player's language
+import { t } from './textManager.js';
 import { LEVEL_WORDS } from '../systems/survival/status.js';
 import { STIFF_PENALTY } from '../systems/survival/rest.js';
 import { WILD_TEXT, zoneWord } from '../world/wildZone.js';
-import { madeLevelRule } from '../characters/madeLevel.js';   // EVENT-RULES: what a world event's made level holds
+import { madeLevelRule } from '../characters/madeLevel.js';
 import { REGEN_HELD_HURT_MS, regenHeldNow } from '../worldEvents/courtRules.js';
 import { EG_POTIONS_PER_HALL } from './eliteGates/egHud.js';
-import { SD_REZ_MS } from '../net/sdLaw.js';   // SD-REZ: the Hour's window for a friend's Resurrect
-import { SD_REZ_PAGE_SLACK_MS } from '../worldEvents/sdSlots.js';   // AUDIT WORLD-EVENTS L1-5: the page's own part of it
-import { EG_DOWN_MS } from '../net/eliteGates/egBrain.js';   // AUDIT WORLD-EVENTS L1-4: a fall's window to be raised in (the Ketch's KT_DOWN_MS pinned equal)
+import { SD_REZ_MS } from '../net/sdLaw.js';
+import { SD_REZ_PAGE_SLACK_MS } from '../worldEvents/sdSlots.js';
+import { EG_DOWN_MS } from '../net/eliteGates/egBrain.js';
 
-/** The attributes as the sheet names them. */
 export const STAT_WORDS = Object.freeze({
   strength: 'Strength', intelligence: 'Intelligence', willpower: 'Willpower', agility: 'Agility',
   endurance: 'Endurance', personality: 'Personality', speed: 'Speed', luck: 'Luck',
 });
 const statWord = (k) => STAT_WORDS[k] ?? String(k ?? '');
-/** ElementalResistance's subtypes (DFU ElementTypes order for the resist family). */
 const RESIST_WORDS = Object.freeze(['fire', 'frost', 'poison', 'shock', 'magic']);
 
-/** The words for a tile's frame kind. */
 export const TIP_KIND_WORDS = Object.freeze({
   buff: 'Buff', debuff: 'Debuff', set: 'Set power', warn: 'Need', danger: 'Need', more: 'More effects',
 });
 
-/** What one live effect entry does, in a sentence - or null for an entry that says nothing a player can use. */
 export const ENTRY_WORDS = Object.freeze({
   fortifyAttribute: (a) => (Number.isFinite(a.magnitude) ? `Raises ${statWord(a.stat)} by ${a.magnitude}.` : `Raises ${statWord(a.stat)}.`),
   drainAttribute: (a) => (Number.isFinite(a.magnitude) ? `Lowers ${statWord(a.stat)} by ${a.magnitude}.` : `Lowers ${statWord(a.stat)}.`),
   transferAttribute: (a) => `Takes ${statWord(a.stat)} from you.`,
-  continuousDamage: () => 'Damages your health every round.',
-  continuousDamageFatigue: () => 'Drains your fatigue every round.',
-  continuousDamageSpellPoints: () => 'Drains your magicka every round.',
-  regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : 'Restores health every round.'),   // EVENT-RULES: never a promise the place breaks
-  paralyze: () => 'You cannot move.',
-  shield: (a) => (Number.isFinite(a.shieldRemaining) ? `Absorbs ${Math.max(0, Math.round(a.shieldRemaining))} more damage.` : 'Absorbs damage.'),
-  elementalResistance: (a) => `Resists ${RESIST_WORDS[a.element] ?? 'the element'}${Number.isFinite(a.chance) ? ` (${a.chance}% chance)` : ''}.`,
-  slowfall: () => 'You fall slowly and take no damage from a fall.',
-  waterWalking: () => 'You can walk on water.',
-  waterBreathing: () => 'You can breathe under water.',
-  levitate: () => 'You float and can move through the air.',
-  chameleonNormal: () => 'You blend in: enemies find it harder to see you.',
-  chameleonTrue: () => 'You blend in: enemies find it harder to see you.',
-  invisNormal: () => 'You are invisible.',
-  invisTrue: () => 'You are invisible.',
-  shadeNormal: () => 'You are a shade: enemies find it harder to see you.',
-  shadeTrue: () => 'You are a shade: enemies find it harder to see you.',
-  freeAction: () => 'You cannot be paralyzed.',
-  jumping: () => 'You jump higher.',
-  climbing: () => 'You climb more easily.',
-  detectMagic: () => 'Shows magic items nearby on your compass.',
-  detectEnemy: () => 'Shows enemies nearby on your compass.',
-  detectTreasure: () => 'Shows treasure nearby on your compass.',
-  silenced: () => 'You cannot cast spells.',
-  light: () => 'A light follows you.',
-  soulTrap: () => 'A creature that dies under it gives up its soul to an empty soul gem.',
+  continuousDamage: () => t('status.tip.damageHealth', 'Damages your health every round.'),
+  continuousDamageFatigue: () => t('status.tip.drainFatigue', 'Drains your fatigue every round.'),
+  continuousDamageSpellPoints: () => t('status.tip.drainMagicka', 'Drains your magicka every round.'),
+  regenerate: () => (regenHeldNow() ? t('madeRules.regenTip', 'Restores health every round. Here: half as much, and none for {s} seconds after you’re hurt.', { s: REGEN_HELD_HURT_MS / 1000 }) : t('status.tip.restoreHealth', 'Restores health every round.')),
+  paralyze: () => t('status.tip.paralyzed', 'You cannot move.'),
+  shield: (a) => (Number.isFinite(a.shieldRemaining) ? `Absorbs ${Math.max(0, Math.round(a.shieldRemaining))} more damage.` : t('status.tip.absorbDamage', 'Absorbs damage.')),
+  elementalResistance: (a) => `Resists ${RESIST_WORDS[a.element] ?? t('status.tip.theElement', 'the element')}${Number.isFinite(a.chance) ? ` (${a.chance}% chance)` : ''}.`,
+  slowfall: () => t('status.tip.slowfall', 'You fall slowly and take no damage from a fall.'),
+  waterWalking: () => t('status.tip.waterWalk', 'You can walk on water.'),
+  waterBreathing: () => t('status.tip.waterBreathe', 'You can breathe under water.'),
+  levitate: () => t('status.tip.levitate', 'You float and can move through the air.'),
+  chameleonNormal: () => t('status.tip.chameleon', 'You blend in: enemies find it harder to see you.'),
+  chameleonTrue: () => t('status.tip.chameleon', 'You blend in: enemies find it harder to see you.'),
+  invisNormal: () => t('status.tip.invisible', 'You are invisible.'),
+  invisTrue: () => t('status.tip.invisible', 'You are invisible.'),
+  shadeNormal: () => t('status.tip.shade', 'You are a shade: enemies find it harder to see you.'),
+  shadeTrue: () => t('status.tip.shade', 'You are a shade: enemies find it harder to see you.'),
+  freeAction: () => t('status.tip.freeAction', 'You cannot be paralyzed.'),
+  jumping: () => t('status.tip.jump', 'You jump higher.'),
+  climbing: () => t('status.tip.climb', 'You climb more easily.'),
+  detectMagic: () => t('status.tip.detectMagic', 'Shows magic items nearby on your compass.'),
+  detectEnemy: () => t('status.tip.detectEnemy', 'Shows enemies nearby on your compass.'),
+  detectTreasure: () => t('status.tip.detectTreasure', 'Shows treasure nearby on your compass.'),
+  silenced: () => t('status.tip.silenced', 'You cannot cast spells.'),
+  light: () => t('status.tip.light', 'A light follows you.'),
+  soulTrap: () => t('status.tip.soulTrap', 'A creature that dies under it gives up its soul to an empty soul gem.'),
   openArmed: () => null,
   lockArmed: () => null,
 });
-/** An entry kind with no sentence of its own, said from its name ("waterWalkingSilent" - "Water walking silent"). */
 export const kindSaid = (kind) => {
   const s = String(kind ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().trim();
   return s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}.` : null;
 };
 
-/** The sentences a spell's live entries say - each once, in their order. */
 export function spellTipLines(entity, bundleId) {
   const out = [];
   if (bundleId == null) return out;
@@ -87,7 +71,6 @@ export function spellTipLines(entity, bundleId) {
   return out;
 }
 
-/** A disease's columns in words: what it wears down each day. */
 export function diseaseLines(id) {
   const d = DISEASE_DATA[id];
   if (!d) return [];
@@ -97,12 +80,11 @@ export function diseaseLines(id) {
   const all = [...stats, ...pools];
   const list = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0] ?? '';
   return [
-    list ? `Each day it wears down your ${list}.` : 'It wears you down each day.',
-    'A temple healer, a potion or a Cure Disease spell cures it.',
+    list ? `Each day it wears down your ${list}.` : t('status.tip.diseaseWear', 'It wears you down each day.'),
+    t('status.tip.diseaseCure', 'A temple healer, a potion or a Cure Disease spell cures it.'),
   ];
 }
 
-/** A need's own words, by its key (survival/status.js survivalHudChips). */
 const NEED_LINES = Object.freeze({
   hunger: 'Your body needs food. Eat something to ease it.',
   thirst: 'Your body needs water. Drink to ease it.',
@@ -111,19 +93,17 @@ const NEED_LINES = Object.freeze({
   temp: 'How hot or cold you feel. Clothing, shelter and a fire change it.',
   stiff: `A rough night left you stiff: Speed and Agility are ${STIFF_PENALTY} lower until it wears off.`,
   drunk: 'Lowers Agility, Intelligence, Willpower and Speed, and makes you a little friendlier.',
-  get vitae() { return t('vampire.tip.vitae', 'Your Vitae is running low and the Beast is rising. Feed in Steal mode: on townsfolk, or on a sleeper through their bed. Starving, you cannot rest.'); },   // BUNNYFALL VAMPIRE EXPANSION
+  get vitae() { return t('vampire.tip.vitae', 'Your Vitae is running low and the Beast is rising. Feed in Steal mode: on townsfolk, or on a sleeper through their bed. Starving, you cannot rest.'); },
 });
-/** A boon's own words (needs.js BOON's numbers, and the hearth's). */
 function boonLines(id) {
-  if (id === 'hearth') return ['A lit fire close by gives back fatigue while you are awake.'];
-  if (id === 'vitae') return [t('vampire.tip.sated', 'The Beast is quiet. You pass for mortal.')];   // BUNNYFALL VAMPIRE EXPANSION
+  if (id === 'hearth') return [t('status.tip.hearth', 'A lit fire close by gives back fatigue while you are awake.')];
+  if (id === 'vitae') return [t('vampire.tip.sated', 'The Beast is quiet. You pass for mortal.')];
   if (id === 'blood') return [t('vampire.tip.blood', 'The last blood you drank still sings in you, a gift by its kind. Better blood reaches a higher tier; it fades with the days.')];
-  if (id === 'meal') return [t('survival.boon.mealTip', 'A hearty tavern meal: you stay fed and your thirst is held while it lasts.')];   // HEARTY-MEAL (survival/needs.js)
+  if (id === 'meal') return [t('survival.boon.mealTip', 'A hearty tavern meal keeps you fed and holds off thirst while it lasts.')];
   const b = BOON[id];
   if (!b) return [];
   return [`${Object.entries(b).map(([k, n]) => `${n > 0 ? '+' : ''}${n} ${statWord(k)}`).join(', ')}.`];
 }
-/** What every felt need takes from the attributes right now (the one survival entry), or null. */
 export function needCostLine(entity) {
   const e = (entity?.activeEffects ?? []).find((a) => a?.kind === 'survival');
   const mods = Object.entries(e?.statMods ?? {}).filter(([, n]) => n);
@@ -132,9 +112,9 @@ export function needCostLine(entity) {
 }
 
 /**
- * THE TIP for one tile. `extra` the widget's own words: `endHint` (the right-click to end a spell, where it may be
- * ended), `setLine(tile)` (a set power's tier in words - the HUD's, which knows the worn sets).
- * @param {any} tile  @param {any} entity  @param {{ endHint?: string, setLine?: (tile: any) => string|null }} [extra]
+ * @param {any} tile
+ * @param {any} entity
+ * @param {{ endHint?: string, setLine?: (tile: any) => string|null }} [extra]
  */
 export function statusTip(tile, entity, extra = {}) {
   if (!tile) return null;
@@ -143,27 +123,27 @@ export function statusTip(tile, entity, extra = {}) {
   let foot = null;
   let title = String(tile.name ?? '');
   if (tile.key === 'more') {
-    return { title, meta, lines: ['Not every effect fits on the screen. Make room or open your character sheet to see them all.'], foot: null };
+    return { title, meta, lines: [t('status.tip.moreTiles', 'Not every effect fits on the screen. Make room or open your character sheet to see them all.')], foot: null };
   }
   if (tile.key === 'wild') {
     title = WILD_TEXT.chip;
-    lines.push(String(tile.name ?? ''), zoneWord('chipTip'));   // ETHER-WILD: the ground's own tip (the sea's past the Veil)
+    lines.push(String(tile.name ?? ''), zoneWord('chipTip'));
     return { title, meta: 'Zone', lines, foot: tile.foot ? `Ring ${tile.foot}` : null };
   }
-  if (tile.key === 'rules') {   // EVENT-RULES: the made level's rules, every one it holds
+  if (tile.key === 'rules') {
     lines.push(...madeRulesLines(tile.level));
     return { title, meta: t('madeRules.meta', 'Event rules'), lines, foot: tile.foot ? t('madeRules.foot', 'Regeneration resumes in {foot}', { foot: tile.foot }) : null };
   }
   if (tile.key === 'rested') {
-    lines.push('You have slept through a night. This is how long until another night of sleep counts.');
+    lines.push(t('status.tip.rested', 'You have slept through a night. This is how long until another night of sleep counts.'));
     return { title, meta, lines, foot: tile.foot ? `${tile.foot} left` : null };
   }
   if (tile.key === 'poison') {
-    lines.push('Poison is in your blood and works on you over time.', 'A Cure Poison spell or potion stops it.');
+    lines.push(t('status.tip.poison', 'Poison is in your blood and works on you over time.'), t('status.tip.poisonCure', 'A Cure Poison spell or potion stops it.'));
     return { title, meta, lines, foot: null };
   }
   if (tile.key === 'bleed') {
-    lines.push('An open wound: you lose health with each tick.');
+    lines.push(t('status.tip.bleed', 'An open wound: you lose health with each tick.'));
     return { title, meta, lines, foot: tile.foot ? `${tile.foot} ticks left` : null };
   }
   if (String(tile.key).startsWith('disease:')) {
@@ -188,13 +168,13 @@ export function statusTip(tile, entity, extra = {}) {
   if (String(tile.key).startsWith('set:')) {
     const said = extra.setLine?.(tile) ?? null;
     if (said) lines.push(said);
-    lines.push(tile.recovering ? 'Recovering.' : 'Active.');
-    return { title, meta: tile.set === 'technique' ? 'Weapon technique' : tile.set === 'martial' ? 'Specialization' : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };   // RPT1026-PROGRESS: a martial path's passive
+    lines.push(tile.recovering ? t('status.tip.recovering', 'Recovering.') : t('status.tip.active', 'Active.'));
+    return { title, meta: tile.set === 'technique' ? t('status.tip.metaTechnique', 'Weapon technique') : tile.set === 'martial' ? t('status.tip.metaSpecialization', 'Specialization') : meta, lines, foot: tile.foot ? (tile.recovering ? `Ready in ${tile.foot}` : tile.foot) : null };
   }
   if (String(tile.key).startsWith('spell')) {
     lines.push(...spellTipLines(entity, tile.bundle));
-    if (!lines.length) lines.push(tile.kind === 'buff' ? 'A spell on you.' : 'A spell cast on you.');
-    if (tile.item) foot = 'Lasts while you wear the item.';
+    if (!lines.length) lines.push(tile.kind === 'buff' ? t('status.tip.spellBuff', 'A spell on you.') : t('status.tip.spellDebuff', 'A spell cast on you.'));
+    if (tile.item) foot = t('status.tip.spellItem', 'Lasts while you wear the item.');
     else if (tile.foot) foot = `${tile.foot} ${tile.foot === '1' ? 'round' : 'rounds'} left`;
     if (tile.endable && extra.endHint) lines.push(extra.endHint);
     return { title, meta, lines, foot };
@@ -202,14 +182,6 @@ export function statusTip(tile, entity, extra = {}) {
   return { title, meta, lines, foot: tile.foot ?? null };
 }
 
-// ── EVENT-RULES: a world event's rules, said (2026-10-25) ─────────────────────────────────────────────────────────────
-// The owner: "A lot of people are unhappy with the world event restrictions including the regen not working". The made
-// levels (systems/madeLevel.js - the Burning Court, the Shattered Hour, the Spire, the Sky-Ketch) each hold a handful of
-// the game's ways, and said so only as each was refused - a regeneration not at all. Now one tile stands first on the
-// status widget while the player stands in one (ui/enhanced/enhancedHud.js), its name the place's, its tip every rule
-// the place holds in plain words off the law's own table, and its foot the regeneration's pause while it runs.
-
-/** The places, as the tile names them. */
 export const MADE_LEVEL_PLACE = Object.freeze({
   court: () => t('madeRules.place.court', 'The Burning Court'),
   hour: () => t('madeRules.place.hour', 'The Shattered Hour'),
@@ -217,8 +189,10 @@ export const MADE_LEVEL_PLACE = Object.freeze({
   ketch: () => t('madeRules.place.ketch', 'The Sky-Ketch'),
 });
 
-/** Every rule a made level holds, in the law's order, as a player reads it - none for no level. Pure but for the language.
- *  @param {string|null|undefined} level @returns {string[]} */
+/**
+ * @param {string|null|undefined} level
+ * @returns {string[]}
+ */
 export function madeRulesLines(level) {
   const r = (k) => madeLevelRule(level, k);
   if (!level || !Object.hasOwn(MADE_LEVEL_PLACE, level)) return [];
@@ -234,18 +208,22 @@ export function madeRulesLines(level) {
   if (r('techFlight') === 'refused') out.push(t('madeRules.techFlight', 'A weapon technique cannot carry you over a gap.'));
   if (r('runLeap') === 'refused') out.push(t('madeRules.runLeap', 'No running leap: every gap is a plain jump.'));
   if (r('avoidDeath') === 'refused') out.push(t('madeRules.avoidDeath', 'Stendarr\'s mercy does not reach here.'));
-  if (r('unstuck') === 'refused') out.push(t('madeRules.noUnstuck', 'No /unstuck.'));   // AUDIT WORLD-EVENTS L5-14: every rule the place holds - this one was never said
+  if (r('unstuck') === 'refused') out.push(t('madeRules.noUnstuck', 'No /unstuck.'));
   if (r('unstuck') === 'wayHome') out.push(t('madeRules.unstuckHome', '/unstuck takes you out by the way home.'));
   const death = r('death');
   if (death === 'castOut') out.push(t('madeRules.castOut', 'A death casts you out before the gate.'));
-  if (death === 'final') out.push(t('madeRules.finalIn', 'Death is final in this Abyss Dungeon, unless a party member raises you within {s} seconds.', { s: (SD_REZ_MS - SD_REZ_PAGE_SLACK_MS) / 1000 }));   // AUDIT WORLD-EVENTS L1-5: the page's minute, the body's (it said two minutes; the body was gone at one)
-  if (death === 'fall') out.push(t('madeRules.fallDown', 'A death lays you down for {s} seconds: a party member can raise you there. Past it, you fall.', { s: EG_DOWN_MS / 1000 }));   // AUDIT WORLD-EVENTS L1-4: raise before the fall (the Spire's and the Ketch's window, one minute each)
+  // The text shows the server window less the page's slack, since the page stops offering a raise that early.
+  if (death === 'final') out.push(t('madeRules.finalIn', 'Death is final in this Abyss Dungeon, unless a party member raises you within {s} seconds.', { s: (SD_REZ_MS - SD_REZ_PAGE_SLACK_MS) / 1000 }));
+  if (death === 'fall') out.push(t('madeRules.fallDown', 'A death lays you down for {s} seconds: a party member can raise you there. Past it, you fall.', { s: EG_DOWN_MS / 1000 }));
   if (r('deathPenalty') === 'none') out.push(t('madeRules.noPenalty', 'A death costs you no gold.'));
   return out;
 }
 
-/** The made level's tile, or null for none: the place's name, and the regeneration's pause at its foot while it runs.
- *  @param {string|null|undefined} level @param {number} pausedMs @returns {{ level: string, name: string, foot: string|null }|null} */
+/**
+ * @param {string|null|undefined} level
+ * @param {number} pausedMs
+ * @returns {{ level: string, name: string, foot: string|null }|null}
+ */
 export function madeRulesTile(level, pausedMs = 0) {
   if (!level || !Object.hasOwn(MADE_LEVEL_PLACE, level)) return null;
   return { level, name: MADE_LEVEL_PLACE[/** @type {'court'|'hour'|'spire'|'ketch'} */ (level)](), foot: pausedMs > 0 ? `${Math.ceil(pausedMs / 1000)}s` : null };

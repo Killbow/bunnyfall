@@ -1,12 +1,4 @@
 // @ts-check
-// The in-game POI editor's scene tools in its panel (ui/poi/poiEditorPanel.js hands its helpers in). The outliner's
-// rows for an open POI: groups as folders, a mark for each kind, hide and lock per row and group, search inside the
-// scene, Ctrl and Shift selection, drag to regroup or reorder. The inspector for several things, a group, a person, or
-// a flat picture: marks, group and ungroup, and the arrange tools. The acts are ui/poi/poiSceneActs.js's, so each
-// change is one undo step. Hidden is the editor's view alone (the game still stands a hidden row), and the panel says
-// so where the mark is set. A locked row is not picked in the world, moved, or deleted; the outliner still selects it,
-// so it can be unlocked.
-
 import { t } from '../textManager.js';
 import { selItems, selectionOf } from '../../poi/poiEdit.js';
 import { buildTree, find, marksOf, nameMaxOf, parseId, rangeIds, GROUP_NAME_MAX } from '../../poi/poiScene.js';
@@ -34,27 +26,19 @@ export const POI_SCENE_CSS = `
 
 const DRAG_TYPE = 'text/x-bunnyfall-poi-rows';
 
-/**
- * @param {{ doc: Document, el: Function, btn: Function, field: Function, numberInput: Function, text: Function, check: Function,
- *   edit: any, acts: any, redraw?: () => void, flatFields?: (d: any, sel: any, one: any) => any[] }} c the panel's helpers, the scene
- *   acts, the panel's redraw (a group opened or closed), and a flat picture's own inspector rows (ui/poi/poiFlatUi.js fields)
- */
+/** @param {{ doc: Document, el: Function, btn: Function, field: Function, numberInput: Function, text: Function, check: Function, edit: any, acts: any, redraw?: () => void, flatFields?: (d: any, sel: any, one: any) => any[] }} c */
 export function createPoiScenePanel(c) {
   const { doc, el, btn, field, numberInput, text, check, edit, acts } = c;
   if (!doc.getElementById?.(POI_SCENE_STYLE_ID)) { const s = doc.createElement('style'); s.id = POI_SCENE_STYLE_ID; s.textContent = POI_SCENE_CSS; (doc.head ?? doc.body).append(s); }
   let filter = '';
-  /** The row a plain or Ctrl click leaves as the anchor of a Shift range, by POI. */
   const anchor = new Map();
-  /** Closed groups, as `poi id|group id`. */
   const closed = new Set();
-  /** The rows drawn, for the search to show and hide without drawing them again: `{ el, names, above }`. */
   let drawn = [];
 
   const namesUnder = (n) => n.children.flatMap((k) => [nameOf(k).toLowerCase(), ...namesUnder(k)]);
   const nameOf = (n) => (n.kind === 'light' ? t('poi.where.light', 'Light {n}', { n: n.index + 1 }) : String(n.name));
   const kindText = (k) => (k === 'part' ? t('poi.scene.kindPart', 'Part') : k === 'light' ? t('poi.scene.kindLight', 'Light') : k === 'npc' ? t('poi.scene.kindPerson', 'Person') : k === 'flat' ? t('poi.scene.kindFlat', 'Flat picture') : t('poi.scene.kindGroup', 'Group'));
 
-  /** A click on a row: plain selects it, Ctrl adds or takes it out, Shift the range from the last click. */
   function clickRow(id, rowId, e) {
     const sel = edit.selection();
     const now = sel?.id === id ? selItems(sel) : [];
@@ -70,15 +54,15 @@ export function createPoiScenePanel(c) {
     b.dataset.flag = flag;
     b.setAttribute('aria-pressed', String(on));
     const label = flag === 'visible'
-      ? (on ? t('poi.scene.hide', 'Hide in the editor (it still shows in the game)') : t('poi.scene.show', 'Show in the editor'))
-      : (on ? t('poi.scene.unlock', 'Unlock') : t('poi.scene.lock', 'Lock (it cannot be picked or moved)'));
+      ? (on ? t('poi.scene.hide', 'Hide in editor (still visible in-game)') : t('poi.scene.show', 'Show in editor'))
+      : (on ? t('poi.scene.unlock', 'Unlock') : t('poi.scene.lock', 'Lock (cannot be selected in the world or moved)'));
     b.title = label; b.setAttribute('aria-label', label);
     return b;
   };
 
   /**
-   * The outliner's rows for one open POI, flat (each a child of the dock, indented by its depth), in tree order.
-   * @param {string} id @param {any} d the document
+   * @param {string} id
+   * @param {any} d
    */
   function rows(id, d) {
     const sel = edit.selection();
@@ -98,7 +82,6 @@ export function createPoiScenePanel(c) {
         if (n.kind === 'group') row.dataset.open = closed.has(key) ? '0' : '1';
         row.append(el('span', 'dfpoi-nm', nameOf(n)), flagButton(id, n, 'visible'), flagButton(id, n, 'locked'));
         row.addEventListener('click', (e) => {
-          // a press on a group's mark (the row's own left edge) opens or closes it
           if (n.kind === 'group' && e.clientX - row.getBoundingClientRect().left < 14 + depth * 12 + 14) { if (closed.has(key)) closed.delete(key); else closed.add(key); c.redraw?.(); return; }
           clickRow(id, n.id, e);
         });
@@ -111,7 +94,6 @@ export function createPoiScenePanel(c) {
           let got = null;
           try { got = JSON.parse(e.dataTransfer?.getData(DRAG_TYPE) ?? 'null'); } catch { got = null; }
           if (!got || got.id !== id || !Array.isArray(got.ids)) return;
-          // onto a group: into it; onto another row: before it, in its group
           if (n.kind === 'group') acts.regroup(id, got.ids.filter((i) => i !== n.id), parseId(n.id).key);
           else if (got.ids.length === 1 && parseId(got.ids[0]).kind === n.kind) acts.reorder(id, got.ids[0], n.id);
           else acts.regroup(id, got.ids, find(d, n.id)?.row.group ?? null);
@@ -127,35 +109,31 @@ export function createPoiScenePanel(c) {
     return out;
   }
 
-  /** Search inside the scene: a row shows when its name, a name inside it, or a group above it matches. */
   function applyFilter() {
     const q = filter.trim().toLowerCase();
     for (const r of drawn) r.el.hidden = !!q && !r.names.some((s) => s.includes(q)) && !r.above.some((a) => a[0].includes(q));
   }
 
-  /** The scene search field, drawn once at the top of the outliner. */
   function searchRow() {
     drawn = [];
     const find2 = el('input', 'dfpoi-grow');
-    find2.type = 'search'; find2.value = filter; find2.placeholder = t('poi.scene.search', 'Search the open POIs');
+    find2.type = 'search'; find2.value = filter; find2.placeholder = t('poi.scene.search', 'Search open POIs');
     find2.addEventListener('input', () => { filter = find2.value; applyFilter(); });
     const r = el('div', 'dfpoi-row');
     r.append(find2);
     return r;
   }
 
-  /** The marks of what is selected, as two boxes: hidden in the editor, and locked. */
   function markRows(id, d, items) {
     const rowsAt = items.map((i) => find(d, i)?.row).filter(Boolean);
     if (!rowsAt.length) return [];
     const hidden = rowsAt.every((r) => r.visible === false), locked = rowsAt.every((r) => r.locked === true);
     const out = [field(t('poi.scene.hidden', 'Hidden here'), check(hidden, (v) => acts.flag(id, items, 'visible', !v))),
       field(t('poi.scene.locked', 'Locked'), check(locked, (v) => acts.flag(id, items, 'locked', v)))];
-    out.push(el('div', 'dfpoi-sub', t('poi.scene.hiddenNote', 'Hidden is for the editor only; it still shows in the game. Locked things cannot be picked in the world, moved, or deleted.')));
+    out.push(el('div', 'dfpoi-sub', t('poi.scene.hiddenNote', 'Hidden items are only hidden in the editor and still appear in-game. Locked items cannot be selected in the world, moved, or deleted.')));
     return out;
   }
 
-  /** The arrange tools for what is selected (in the POI's own frame). */
   function arrangeRows(count) {
     const out = [el('div', 'dfpoi-h', t('poi.scene.arrange', 'Arrange'))];
     const axisName = ['X', 'Y', 'Z'];
@@ -179,12 +157,11 @@ export function createPoiScenePanel(c) {
       btn(t('poi.scene.moveGo', 'Move'), () => { if (by.some((x) => x !== 0)) acts.arrange('move', [...by]); }));
     out.push(moveRow);
     const r2 = el('div', 'dfpoi-row');
-    r2.append(btn(t('poi.scene.reset', 'Reset turn and size'), () => acts.arrange('reset')), btn(t('poi.scene.ground', 'Drop to the ground'), () => acts.arrange('ground')));
+    r2.append(btn(t('poi.scene.reset', 'Reset turn and size'), () => acts.arrange('reset')), btn(t('poi.scene.ground', 'Drop to ground'), () => acts.arrange('ground')));
     out.push(r2);
     return out;
   }
 
-  /** Group, ungroup, duplicate, copy, and delete buttons for what is selected. */
   function groupRows(items) {
     const r = el('div', 'dfpoi-row');
     r.append(btn(t('poi.scene.group', 'Group (Ctrl+G)'), () => acts.group()));
@@ -195,9 +172,8 @@ export function createPoiScenePanel(c) {
   }
 
   /**
-   * The inspector for a selection of several things, a group, a person, or a flat picture: null for one part or one
-   * light (the panel's own fields) or the POI itself.
-   * @param {any} d @param {any} sel
+   * @param {any} d
+   * @param {any} sel
    */
   function inspector(d, sel) {
     const items = selItems(sel);
@@ -211,21 +187,19 @@ export function createPoiScenePanel(c) {
       const inside = buildTree(d);
       const count = (ns) => ns.reduce((a, n) => a + (n.id === items[0] ? countAll(n.children) : count(n.children)), 0);
       const countAll = (ns) => ns.reduce((a, n) => a + (n.kind === 'group' ? countAll(n.children) : 1 + countAll(n.children)), 0);
-      out.push(el('div', 'dfpoi-sub', t('poi.scene.groupHolds', 'It holds {n, plural, one {# thing} other {# things}}.', { n: count(inside) })));
+      out.push(el('div', 'dfpoi-sub', t('poi.scene.groupHolds', 'Contains {n, plural, one {# item} other {# items}}.', { n: count(inside) })));
     } else if (one?.kind === 'npc') {
       out.push(el('div', 'dfpoi-h', t('poi.scene.kindPerson', 'Person')));
       out.push(field(t('poi.editor.name', 'Name'), text(one.row.name ?? '', (v) => acts.rename(sel.id, items[0], v), nameMaxOf('npc'))));
       const offset = field(t('poi.editor.offset', 'Offset (m)'), ...one.row.t.map((v, k) => numberInput(v, (x) => edit.edit(sel.id, 'person', (doc2) => { const q = find(doc2, items[0])?.row; if (q) q.t = q.t.map((o, j) => (j === k ? x : o)); }), { step: 0.1, min: -2000, max: 2000 })));
-      // a locked person's spot is read-only, as a locked part's is
-      if (marksOf(d).get(items[0])?.frozen) { for (const i of offset.querySelectorAll?.('input') ?? []) i.disabled = true; out.push(el('div', 'dfpoi-sub', t('poi.scene.lockedNote', 'Locked: unlock it in the list to move it.'))); }
+      if (marksOf(d).get(items[0])?.frozen) { for (const i of offset.querySelectorAll?.('input') ?? []) i.disabled = true; out.push(el('div', 'dfpoi-sub', t('poi.scene.lockedNote', 'Locked. Unlock this item in the list to move it.'))); }
       out.push(offset);
-      out.push(el('div', 'dfpoi-sub', t('poi.scene.personFacing', 'People always face the player, so they have no turn.')));
+      out.push(el('div', 'dfpoi-sub', t('poi.scene.personFacing', 'People always face the player, so they cannot be turned.')));
     } else if (one?.kind === 'flat' && c.flatFields) {
-      // a flat picture's own rows (ui/poi/poiFlatUi.js)
       out.push(...c.flatFields(d, sel, one));
     } else {
-      out.push(el('div', 'dfpoi-h', t('poi.scene.many', '{n, plural, one {# thing} other {# things}} selected', { n: items.length })));
-      out.push(el('div', 'dfpoi-sub', t('poi.scene.manyHint', 'Move, turn, and size them together with the gizmo. Shift+click in the world or Ctrl+click in the list adds or removes one; Shift+click in the list selects a range.')));
+      out.push(el('div', 'dfpoi-h', t('poi.scene.many', '{n, plural, one {# item} other {# items}} selected', { n: items.length })));
+      out.push(el('div', 'dfpoi-sub', t('poi.scene.manyHint', 'Move, turn, and size the selection with the gizmo. Shift+click in the world or Ctrl+click in the list to toggle items, or Shift+click in the list to select a range.')));
     }
     out.push(...markRows(sel.id, d, items));
     out.push(...groupRows(items));
@@ -233,8 +207,6 @@ export function createPoiScenePanel(c) {
     return out;
   }
 
-  /** The marks, the group, duplicate, copy, and delete buttons, and the arrange rows the panel adds under one part's
-   *  or one light's own fields. */
   function extras(d, sel) {
     const items = selItems(sel);
     if (items.length !== 1) return [];

@@ -36,6 +36,7 @@ invariants:
   - "`SIEGE_CASTS` permits at most `3` casts per `5000` ms window, with `damageMax = 60` and `healMax = 40`."
   - "Guildmates count as kin in the wild zone and cannot damage each other."
   - "Wild falls settle through two-phase escrow so the victim loses the selected worn item only when the killer collects it."
+  - "A socket's zone is its own word, and a blow lands only where both fighters said they are in the zone. A death the referee did not see credits the last fair striker within `WILD_REF.creditMs`, and the killer has `WILD_REF.pickMs` to pick one worn piece before the fall is signed without one."
 traps:
   - "A wild-zone death caused by an enemy rather than a player drops nothing."
   - "Player kills in the wild zone drop bag and cart items plus a tenth of the purse (`FOE-KEEPS`), while worn gear stays on the victim except for the single worn piece the killer picks."

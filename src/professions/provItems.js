@@ -1,8 +1,5 @@
 // @ts-check
-// BUNNYFALL PROVISIONING (docs/PROVISIONING.md): WHAT THE POT AND THE CAULDRON MAKE, AND WHAT IT DOES. The service decides
-// a make (server-account/src/provisioning.js); this mints it into the pack and lays it on when eaten or drunk.
-// A dish stands on one of the four dishes' templates (685-688), its name and effect its own (`prov`); a potion is the
-// game's own bottle of its first trait's potion, every trait drunk as its classic potion at the make's strength.
+// Mints a provisioning make's answer (`data.prov`) into the pack and lays its effect on when eaten or drunk.
 
 import { createPotion } from '../items/loot.js';
 import { potionById } from '../net/alchemyLaw.js';
@@ -11,7 +8,6 @@ import { PROF_ITEM_GROUP } from './profTemplates.js';
 import { FOOD_TRAITS, dishTemplateOf } from '../net/provision/provisionLaw.js';
 import { freshFoodName } from '../systems/survival/food.js';
 
-/** The pieces a make's answer mints (`data.prov`, the service's): its potions or its dishes. */
 export function provItems(data) {
   const p = data?.prov;
   if (!p || !Array.isArray(p.traits)) return [];
@@ -35,7 +31,6 @@ export function provItems(data) {
   }
   return out;
 }
-/** What a make says: "You cooked 2 Hearty Warming Stews." */
 export function provText(data) {
   const p = data?.prov;
   if (!p) return 'You made nothing.';
@@ -45,15 +40,9 @@ export function provText(data) {
   return `You ${verb} ${n === 1 ? 'a' : n} ${n === 1 ? p.name : many}`;
 }
 
-/** Whether an item is a pot's dish or drink. */
 export const isProvDish = (/** @type {any} */ it) => it?.prov?.k === 'd' && Array.isArray(it.prov.t);
-/** Whether an item is a cauldron's potion. */
 export const isProvPotion = (/** @type {any} */ it) => it?.prov?.k === 'c' && Array.isArray(it.prov.t);
 
-/**
- * A pot's dish as the dishes' frame lays it on (cookItems.js feedEffect): a dish definition of its own - its stats at its
- * magnitude, Restful the stamina, its minutes, a feast's party - and the resists it drinks as potions.
- */
 export function provDishDef(/** @type {any} */ it) {
   const stats = {};
   for (const t of it.prov.t) { const s = /** @type {any} */ (FOOD_TRAITS)[t]?.stat; if (s) /** @type {any} */ (stats)[s] = it.prov.m; }
@@ -62,7 +51,5 @@ export function provDishDef(/** @type {any} */ it) {
     effect: { ...(Object.keys(stats).length ? { stats } : {}), ...(it.prov.t.includes('restful') ? { stamina: 20 } : {}), minutes: it.prov.min, ...(it.prov.party ? { party: true } : {}) },
   };
 }
-/** The classic potions a pot's dish drinks as (Warming, Cooling), at its strength. */
 export const provDishResists = (/** @type {any} */ it) => it.prov.t.map((t) => /** @type {any} */ (FOOD_TRAITS)[t]?.resist).filter(Boolean).map((id) => potionById(id)).filter(Boolean);
-/** The classic potions a cauldron's potion drinks as, every trait, at its strength. */
 export const provPotionParts = (/** @type {any} */ it) => it.prov.t.map((t) => potionById(t)).filter(Boolean);

@@ -44,6 +44,7 @@ invariants:
   - "egLordsWake sends the first phase at once so a woken lord does not turn blows for up to 2 s."
   - "Relayed body radius travels per body via egRadiusWire / egRadii, not a hardcoded 1.0."
   - "egStoreyApart applies storey refusal in both egHitBody and egStrikeTurned."
+  - "An elite gate body row has exactly 19 fields in the order `[i, role, k, pt, x, z, hp, max, fl, tx, tz, v, at, y, ty, st, sa, sz, yw]`, and `egBody` in `src/net/wire.js` refuses any other length. The radius travels beside the row in the `r` list of `egRisen`, so a build that does not know it still reads the row."
 traps:
   - "Re-adding a load-time base repair makes the realm ledger (ledgerStep) flag honest characters as forged."
   - "claimBounty and claimOrcCamp must read camp form and pixel, not site ID."

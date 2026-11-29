@@ -15,6 +15,8 @@ files:
   - src/ui/craftXpWords.js
   - server-account/src/alchemy.js
   - server-account/src/masterWork.js
+  - server-account/src/profCraft.js
+  - "src/professions/professionsBootWorld.js"
 routes:
   - /v1/prof/craft
   - /v1/prof/make
@@ -50,9 +52,14 @@ invariants:
   - "`MASTER_CATALYSTS` consumes 2 Heartwood, 3 Pearls, and 10 Arcane Essence from counted (never `loose`) Stores once per character per UTC day (`prof-master-day`) at `MASTER_RANK = 100`."
   - "`CHAIN_DEPTH` caps intermediate crafting chains at 4 steps; repair kits restore up to `KIT_CEILING = 0.75`, rising to `KIT_CEILING_HIGH = 0.9` for Superior (quality 3) and higher kits."
   - "`NO_PACK_FORM` items (`work:ram` and `essence:arcane`) remain inside Stores and cannot be withdrawn into a character's pack."
+  - "A Master's work reads line values from the signed record's `l`, never from a fresh roll of today's tables, so band changes spare made pieces."
+  - "A product record is `p1.<base64url claims>.<base64url Ed25519 signature>`, with an empty signature when unsigned, and the version is read before the body. Required claims are `p`, `s`, `h`, `r`, `q`, `m`, `c`, and `i`. Optional claims are `a`, `u`, `f`, `v`, `l`, `x`, and `g`. `productRecordValid` refuses claims carrying `n`, `k`, `t`, `o`, `d`, `b`, `w`, `y`, or `e`."
 traps:
   - "Base `craftXp` is `CRAFT_XP_PER_TIER` (20) times tier (Masonry and Cooking substitute the rank's tier), scaled by `CRAFT_PACE` and Focus with zero first-make bonus."
   - "`LOOSE_ONLY_KEYS` (graded gems and `DAEDRA_HEART`) enter Stores only as `loose` units, walling them off from player markets and writs."
+  - "A smelt whose recipe spends Deadlands Embers (`workEmbers`) raises `players.insignia_spent` in its own batch, and the `prof_smelts` insert is guarded by the ember purse, so two smelts sent at once never spend one ember twice. No recipe in `SMELT_RECIPES` sets `embers`, so `DAEDRIC_EMBERS` is unused."
+  - "The smelt and temper fees (`src/professions/professionsBootWorld.js`) are charged on the first answer heard, whether or not it says repeat."
+  - "In a realm disenchant the checkpoint runs first, the piece leaves the pack as the service is first asked, and it returns on a refusal."
 tags:
   - crafting
   - provenance

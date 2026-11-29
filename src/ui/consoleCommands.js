@@ -1,49 +1,5 @@
-// ROAD-E E3 - THE CONSOLE COMMAND DATABASE (Wenzil.Console).
-//
-// Four `src/` sites had registered console commands with nowhere to
-// register them: ExteriorAutomap.cs:1779-1843's map_revealbuildings /
-// map_hidebuildings, Automap.cs:2596-2688's map_revealall /
-// map_hideall / map_teleportmode, and DaggerfallTravelMapWindow.cs
-// :1788-1884's map_reveallocations / map_hidelocations /
-// map_reveallocation. Each flag they set was already live and pinned;
-// what was missing was the database they hang off, so no command could
-// be NAMED, described, argument-parsed or run.
-//
-// This is that database, ported from the reference tree's own copy:
-// `Assets/Game/Addons/UnityConsole/Console/Scripts/` -
-// ConsoleCommandsDatabase.cs, ConsoleCommand.cs,
-// NoSuchCommandException.cs, Console.cs, ConsoleInputHistory.cs,
-// Commands/HelpCommand.cs, and ConsoleController.ExecuteCommand.
-// Every string below is that source's, character for character,
-// including the `<b>` rich-text tags HelpCommand writes (Unity's Text
-// renders them; the port's door hands them on unchanged rather than
-// inventing a formatting law DFU does not have).
-//
-// DEPARTURE - THE CONSOLE WINDOW ITSELF (Ledger A).
-// The console's UI is not DFU source. ConsoleUI.cs / ConsoleController
-// .cs are the third-party Wenzil UnityConsole addon under
-// `Assets/Game/Addons/`, and they are a Unity uGUI front end: an
-// InputField, a ScrollRect, a Scrollbar and a Text laid out in a
-// PREFAB that is not in the reference tree at all, driven by
-// EventSystem selection state (`EventSystem.current.alreadySelecting`),
-// CanvasGroup raycast blocking and Unity's own text-mesh length cap
-// (maxOutputLength 12000). There is nothing there to port 1:1 - a
-// window drawn in the port's own idiom would be the port's design, not
-// DFU's - so the WINDOW is recorded as a departure and the DATABASE
-// ships whole. The door is `installConsoleProbe()`, the port's own
-// global console seam, which every host mounts beside its other
-// developer verbs; it carries ConsoleController.ExecuteCommand's law
-// (the split, the "> " echo, the input history) so what a player would
-// have typed is exactly what runs.
-//
-// What DOES ride the window in DFU and therefore rides the door here:
-// `DaggerfallUnity.Settings.LypyL_GameConsole` (ConsoleUI.ToggleConsole
-// :51-53) - the console is refused when the setting is off.
-
 import { getBool } from '../platform/settings.js';
 
-/** ConsoleCommand's ctor (ConsoleCommand.cs:12-18): an empty or
- *  all-whitespace description/usage is replaced by the stand-in. */
 export function makeConsoleCommand(name, description, usage, callback) {
   return Object.freeze({
     name,
@@ -53,8 +9,6 @@ export function makeConsoleCommand(name, description, usage, callback) {
   });
 }
 
-/** NoSuchCommandException (NoSuchCommandException.cs): carries the
- *  command it could not find, which HelpCommand's catch reads. */
 export class NoSuchCommandError extends Error {
   constructor(message, command) {
     super(message);
@@ -63,14 +17,8 @@ export class NoSuchCommandError extends Error {
   }
 }
 
-// `new Dictionary<string, ConsoleCommand>(StringComparer
-// .OrdinalIgnoreCase)` - the lookup is case-insensitive, and the KEY
-// the ordering reads is the one the first registration stored (C#'s
-// indexer replaces the value and keeps the key).
-const database = new Map();   // lowercased name -> { key, command }
+const database = new Map();
 
-/** RegisterCommand (:19-27). Both overloads: C# has one taking the
- *  callback second and one taking it last, and both land here. */
 export function registerCommand(name, a, b, c) {
   const [description, usage, callback] = typeof a === 'function'
     ? [b ?? '', c ?? '', a]
@@ -84,18 +32,12 @@ export function registerCommand(name, a, b, c) {
   });
 }
 
-/** AUDIT 28 F7: A MOD'S COMMAND IS THERE ONLY WHILE THE MOD IS. DFU registers a mod's commands when the mod loads, so
- *  a mod switched off has none - no HELP line, no HasCommand, and "Command X not found." to its name. The port installs
- *  its mods once and switches them live, so the registration stays and `present` answers whether it is there now. */
 export function gateConsoleCommand(name, present) {
   const e = database.get(String(name).toLowerCase());
   if (e) e.present = typeof present === 'function' ? present : null;
 }
 const isPresent = (e) => !!e && (e.present == null || !!e.present());
 
-/** `commands` (:14-17): every command in alphabetical order. C#'s
- *  OrderBy is over the dictionary KEY, which is the name as first
- *  registered. */
 export function consoleCommands() {
   return [...database.values()]
     .filter(isPresent)
@@ -103,18 +45,14 @@ export function consoleCommands() {
     .map((e) => e.command);
 }
 
-/** HasCommand (:70-73). */
 export const hasConsoleCommand = (name) => isPresent(database.get(String(name).toLowerCase()));
 
-/** GetCommand (:57-68): the miss UPPERCASES the name before it builds
- *  the message, and the exception carries that uppercased name. */
 export function getConsoleCommand(name) {
   if (hasConsoleCommand(name)) return database.get(String(name).toLowerCase()).command;
   const command = String(name).toUpperCase();
   throw new NoSuchCommandError(`Command ${command} not found.`, command);
 }
 
-/** TryGetCommand (:44-55). */
 export function tryGetConsoleCommand(name) {
   try { return getConsoleCommand(name); } catch (e) {
     if (e instanceof NoSuchCommandError) return null;
@@ -122,10 +60,6 @@ export function tryGetConsoleCommand(name) {
   }
 }
 
-/** ExecuteCommand (:29-42): the callback's answer, or the exception's
- *  own message for a command that does not exist. ONLY
- *  NoSuchCommandException is caught - an exception thrown inside a
- *  command's callback propagates, exactly as it does in C#. */
 export function executeConsoleCommand(name, args = []) {
   let command;
   try { command = getConsoleCommand(name); } catch (e) {
@@ -135,8 +69,6 @@ export function executeConsoleCommand(name, args = []) {
   return command.callback(args);
 }
 
-/** Console.Log (Console.cs:14-19): the log line goes to the engine log
- *  AND to every listener the console UI installs. */
 const logListeners = new Set();
 export function onConsoleLog(fn) { logListeners.add(fn); return () => logListeners.delete(fn); }
 export function consoleLog(line) {
@@ -144,7 +76,6 @@ export function consoleLog(line) {
   for (const fn of logListeners) fn(line);
 }
 
-/** HelpCommand (Commands/HelpCommand.cs), whole. */
 export const HELP_COMMAND = Object.freeze({
   name: 'HELP',
   description: 'Display the list of available commands or details about a specific command.',
@@ -152,7 +83,6 @@ export const HELP_COMMAND = Object.freeze({
   execute: (args = []) => (args.length === 0 ? displayAvailableCommands() : displayCommandDetails(args[0])),
 });
 
-/** DisplayAvailableCommands (:31-42). */
 function displayAvailableCommands() {
   let commandList = '<b>Available Commands</b>\n';
   for (const command of consoleCommands()) commandList += `    <b>${command.name}</b> - ${command.description}\n`;
@@ -160,7 +90,6 @@ function displayAvailableCommands() {
   return commandList;
 }
 
-/** DisplayCommandDetails (:44-61), the verbatim three-line template. */
 function displayCommandDetails(commandName) {
   try {
     const command = getConsoleCommand(commandName);
@@ -171,16 +100,8 @@ function displayCommandDetails(commandName) {
   }
 }
 
-// DefaultCommands.Start (:35) registers HELP before anything else can
-// run. The other ~50 rows of that file are DFU's debug commands, whose
-// subjects this port either has no counterpart for or reaches through
-// its own probe surface; HELP's subject is the database itself, so it
-// registers here, with it.
 registerCommand(HELP_COMMAND.name, HELP_COMMAND.description, HELP_COMMAND.usage, HELP_COMMAND.execute);
 
-/** ConsoleInputHistory (ConsoleInputHistory.cs), whole - the up/down
- *  walk with its go-to-entry bookkeeping, at ConsoleController's own
- *  capacity (`inputHistoryCapacity = 20`, :17). */
 export class ConsoleInputHistory {
   constructor(maxCapacity = 20) {
     this.inputHistory = [];
@@ -189,10 +110,6 @@ export class ConsoleInputHistory {
     this.isNavigating = false;
   }
 
-  /** Navigate (:31-51): the first up goes to the go-to entry, a second
-   *  up walks ABOVE it, a down walks below - and the down arm runs
-   *  even on the first navigation, which is C#'s own shape (the `if`
-   *  is `else if (up)` but the down decrement is unconditional). */
   navigate(up) {
     const down = !up;
     if (!this.isNavigating) this.isNavigating = (up && this.inputHistory.length > 0) || (down && this.currentInput > 0);
@@ -202,7 +119,6 @@ export class ConsoleInputHistory {
     return this.isNavigating ? this.inputHistory[this.currentInput] : '';
   }
 
-  /** AddNewInputEntry (:53-82). */
   addNewInputEntry(input) {
     this.isNavigating = false;
     if (this.inputHistory.length > 0 && equalsIgnoreCase(input, this.inputHistory[0])) return;
@@ -220,21 +136,11 @@ export class ConsoleInputHistory {
   }
 }
 
-// Mathf.Clamp over an EMPTY history clamps to (0, -1), whose C# answer
-// is the MAX - so an empty history walks to -1 and `isNavigating` is
-// what keeps it from being read.
 const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 const equalsIgnoreCase = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
-/** The session's history - one console, one history, as
- *  ConsoleController's single instance field is. */
 export const consoleInputHistory = new ConsoleInputHistory();
 
-/** ConsoleController.ExecuteCommand (:71-81): the whole submit law -
- *  split on a space, the first token is the command and the rest are
- *  the arguments, the input is echoed with "> ", the answer is logged,
- *  and the line joins the history. Returns the answer so the port's
- *  door can hand it to a caller that is not a text window. */
 export function executeConsoleLine(input) {
   const parts = String(input).split(' ');
   const command = parts[0];
@@ -246,9 +152,6 @@ export function executeConsoleLine(input) {
   return answer;
 }
 
-/** THE PORT'S DOOR (the departure above). ConsoleUI.ToggleConsole
- *  refuses to open at all when `LypyL_GameConsole` is off (:51-53), so
- *  the seam answers the same way rather than running the command. */
 export function installConsoleProbe(target = globalThis) {
   if (!target) return null;
   const door = (line) => (getBool('Enhancements', 'LypyL_GameConsole')

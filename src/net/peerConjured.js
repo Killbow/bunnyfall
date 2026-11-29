@@ -1,8 +1,6 @@
 // @ts-check
-// Shares this player's Meteor (`mt`) and Wall of Earth (`ew`) on the pose and plays other players' copies in the live
-// cast engine. The relay checks only shape and bounds, so the reach, rate, and lifetime checks are made here. The
-// caller passes frame() the whole drawable list, not the draw-distance cut. It reads `pose`, never the drawn `shown`.
-// A peer seen for the first time has its meteor skipped and its standing wall placed whole, with no reach check.
+// The relay checks only shape and bounds, so reach, rate, and lifetime checks are made here.
+// frame() needs the whole drawable list: a peer missing from it for GONE_S seconds is dropped.
 import { METEOR_HOLD_S, WALL_PICTURE_KINDS } from './conjuredLaw.js';
 import { WALL_REACH_M, METEOR_HEIGHT_M } from '../magic/bunnySpellLaw.js';
 import { placePictureSource, GROUND_TILE_M, ROCK_TILE_M } from '../world/placePicture.js';
@@ -15,10 +13,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/**
- * @param {{ engine: () => any, toWire: (p: number[]) => number[], toScene: (p: { x: number, y: number, z: number }) => number[],
- *   me?: (() => { feet: ArrayLike<number>, radius: number, height: number } | null) | null, moveTo?: ((p: number[]) => void) | null }} deps
- */
+/** @param {{ engine: () => any, toWire: (p: number[]) => number[], toScene: (p: { x: number, y: number, z: number }) => number[], me?: (() => { feet: ArrayLike<number>, radius: number, height: number } | null) | null, moveTo?: ((p: number[]) => void) | null }} deps */
 export function createPeerConjured({ engine, toWire, toScene, me = null, moveTo = null }) {
   const peers = new Map();
   let clock = 0, tick = 0, live = null;
@@ -66,7 +61,7 @@ export function createPeerConjured({ engine, toWire, toScene, me = null, moveTo 
     const from = toScene({ x: mt[1], y: mt[2], z: mt[3] }), to = toScene({ x: mt[4], y: mt[5], z: mt[6] });
     if (flat(to, toScene(pose)) > METEOR_REACH || dist(from, to) > METEOR_FALL_MAX) return;
     s.meteorT = clock;
-    // Mirrors meteorPath: only a drop from under something overhead falls straight down from below METEOR_HEIGHT_M.
+    // Mirrors meteorPath in magic/bunnySpellEngine.js.
     const indoor = flat(from, to) < 0.05 && from[1] - to[1] < METEOR_HEIGHT_M - 0.15;
     e.peerMeteor(id, { from, to, element: mt[7], seed: mt[8], indoor });
   }

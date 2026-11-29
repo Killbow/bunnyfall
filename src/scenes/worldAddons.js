@@ -1,13 +1,10 @@
 // @ts-check
-// Ordered hooks the world host runs at fixed points of its frame, so a feature registers here instead of growing it.
-// Hooks run in registration order; a throw is logged and the next hook still runs. dispose() runs when the loop ends.
-// The host calls preModal, postMotor, indoorFrame, translucentDraw, and dispose. Registering any other listed hook
-// throws until its call site is wired into world.js or scenes/frame/, and the hook taken off UNWIRED, in one change.
+// Hooks run in registration order; a throw is logged and the next hook still runs.
+// A hook in UNWIRED throws on register until the host calls it.
 
 export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'postMotor', 'exteriorSim', 'exteriorDraw', 'translucentDraw',
   'indoorFrame', 'originRebase', 'modeChange', 'dispose']);
 
-/** Listed, but not yet called by the host. */
 const UNWIRED = new Set(['exteriorSim', 'exteriorDraw', 'originRebase', 'modeChange']);
 
 export function createWorldAddons() {

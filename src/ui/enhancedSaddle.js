@@ -1,108 +1,49 @@
 // @ts-check
-// STEED-UI - THE SADDLE PANEL (2026-10-11, the owner: "Proper UI elements for the horse + wagon/cart (Enhanced plus)").
-// Horse care (STEED1) gave the horse a breath, a hunger and a bond; wagon upkeep (WAGONS4) gave the wagon a condition
-// that wears to breaking - and the only places to read them were the Stable page, a pause away, and the grip bar's
-// one meter. This is the saddle on screen, in Enhanced Plus, the helm panel's kind (ui/enhanced/enhancedHelm.js, CSA-L - the
-// player's ask there: "instead of an overuse of keybinds, is there a way we can instead develop enhanced plus UI
-// elements?"):
-//
-// - WHAT IT READS, NEVER WRITES: the horse ridden (or the lead of the team driven) and the wagon, off the upkeep
-//   (systems/upkeep/upkeepRuntime.js saddle): its breath while ridden, winded or not; its hunger with the hours its food has
-//   left; its bond's word and how far to the next; the wagon's state and share of whole; its load against its limit.
-//   The title is the rider's - "Riding <name>" or "Driving the <wagon>" - with the gait and the pace beside it.
-// - EVERY BUTTON IS A DOOR THAT ALREADY EXISTS: Feed oats and the apple are the Stable page's (upkeep.act), the kit is
-//   the kit's Use, Cargo is a press on the wagon (horseCart.js openWagonCargo), Stable opens the Holdings page, View is
-//   the view key's toggle (mwView.js), Dismount is Horse Cart and Cargo's mount key (handleQuickMountOrDismount) or the
-//   classic transport's foot. The host answers each (`hooks`), so the panel is never a second law. The keys still work,
-//   and a button whose door has a key bound shows it.
-// - THE HUD'S KIND OF THING, NOT A WINDOW (the helm's law): it pauses nothing - the horse runs on under it - and
-//   registers with no overlay stack; only its buttons take the pointer. A window over the HUD hides it. It stands under
-//   the compass, where the helm stands - a boat's helm and a saddle are never up together.
-// - THE MOUSE: its buttons take a click whenever the pointer is free (the free-mouse key, a surface, a finger); while
-//   the look holds the pointer, the line under the title says how to free it.
-// - A FINGER: every button a finger's size (44 px), the bar clear of the stick and the corner (the helm's own place).
-// - A PAD: the d-pad stays the quick slots' (a rider's potions are on it); the pad's cursor presses the buttons as the
-//   mouse does (ui/gamepadInput.js PADPLUS1).
-//
-// Enhanced Plus only: the classic skin keeps the grip bar's meter (ui/hud/hud.js drawGripBar) and the keys.
-// UPDATED, NOT REBUILT (the HUD's third law): the buttons and the meters are made again only when their set changes.
-// MOVABLE (HUD-SADDLE, FIELD BUGS 2026-10-14, Discord: "Riding Window is not able to be edited in the HUD Editor
-// (Alt+U)"): the bar is a HUD-MOVE piece (ui/hud/hudLayout.js HUD_PIECES 'saddle') - moved, sized and turned off as every
-// other piece is, placed where the player put it the moment it is built (the leaf, ui/hud/hudPlacer.js), and stood as a
-// preview while the HUD is unlocked and nobody rides (buildSaddlePreview).
-//
-// UI-CALM (2026-10-14, a player: "Why is there a huge, unmovable panel showing horse/cart info at the top of my screen?
-// It's intrusive and ruins immersion. Put that info in a separate menu ... Show information when it's relevant."):
-// THE PANEL STANDS WHEN IT IS WANTED, AND LOW (saddleShown). The whole panel - the meters, the presses - stands when its
-// key puts it up (F2, SADDLE_PANEL_ACTION) or the choice is Always; its presses take a click only with the mouse free
-// (the hint says how). Away, only what needs the rider stands, as ONE LINE (`note`: winded, short of breath, hungry,
-// a wagon rickety or failing, a load past its limit - and its own meter beside it), and for a few seconds after mounting
-// a line that says the horse's name and how to call the panel (`hello`). A finger has no free mouse: it reads a small
-// plate with the name, and a tap on it opens the panel and closes it again. The Stable page (Holdings) is the separate
-// menu it always was - every word of this panel is there too. The player's choice ('saddlePanel', the Horse care row's
-// part): When needed (this), Always (the panel as STEED-UI stood it), Off. And it stands at the BOTTOM, over the vitals
-// and the hotbar, where a rider's eye already goes - the compass and the sky above it are the world's.
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { injectEnhancedStyle } from './enhancedStyle.js';
-import { placeHudPieces } from './hudPlacer.js';   // HUD-SADDLE: a new panel stands where HUD-MOVE put it from its first frame
-import { isTouchDevice } from './touchDevice.js';   // HUD-SADDLE: the preview stands at a finger's place where the hosts' touch layer does (ui/touch/touch.js attachTouch)
-import { t } from './textManager.js';   // L10N4: the preview's name in the player's language; UI-CALM: the hello's line
-import { getPref, setPref } from './uiPrefs.js';   // UI-CALM: the player's choice of when the panel stands
+import { placeHudPieces } from './hudPlacer.js';
+import { isTouchDevice } from './touchDevice.js';
+import { t } from './textManager.js';
+import { getPref, setPref } from './uiPrefs.js';
 
 export const ENHANCED_SADDLE_ID = 'enhanced-saddle';
 const SADDLE_STYLE_ID = 'enhanced-saddle-style';
 
-/** The registry actions whose keys the buttons name (KB1): Horse Cart and Cargo's mount (horseCart.js
- *  HCC_MOUNT_ACTION), the view's toggle, and the run - the gallop on a horse. */
 export const SADDLE_ACTIONS = Object.freeze({ mount: 'HorseMount', view: 'TogglePerspective', run: 'Run' });
 
-/** Below this pace (m/s) a horse or a wagon stands. */
 export const STANDING_MPS = 0.3;
-/** A breath under this share reads short (upkeepRuntime.js BREATH_LOW's twin, kept here so the panel imports no law). */
 export const SADDLE_BREATH_LOW = 0.25;
-/** The wagon's states' tones (wagonUpkeep.js WAGON_STATES): sound and worn read well, rickety warns, failing reads
- *  short. */
 const WAGON_TONE = Object.freeze({ sound: 'ok', worn: 'ok', rickety: 'warn', failing: 'low' });
 const HUNGER_TONE = Object.freeze({ fed: 'ok', hungry: 'warn', starving: 'low' });
-/** HORSE-TIERS: NO RED where hunger costs nothing (Boons - Climates & Calories' RED MEANS IT COSTS): its chip stops at
- *  amber. A read that does not say (`hungerCosts` absent) is the system as it stood, which costs. */
 const hungerTone = (h) => { const tone = HUNGER_TONE[h.hungerKey] ?? 'ok'; return h.hungerCosts === false && tone === 'low' ? 'warn' : tone; };
-/** WAGON-TIERS: the same for the wagon - where its wear slows nothing (Boons) a failing wagon's chip stops at amber. */
 const wagonTone = (w) => { const tone = WAGON_TONE[w.stateKey] ?? 'ok'; return w.wearSlows === false && tone === 'low' ? 'warn' : tone; };
-/** WAGON-TIERS: a failing wagon slows its team only where its wear slows it (Hard; a read that does not say is Hard). */
 const failingSlows = (w) => w?.stateKey === 'failing' && w.wearSlows !== false;
 
 /**
- * The gait's word: standing, galloping, else the ride's own pace - a horse horse care walks walks (HORSE-WALK), DFU's
- * horse trots, a wagon rolls.
- * @param {string} mode - 'Horse' | 'Cart' @param {number|null|undefined} speed - m/s @param {boolean} [galloping]
- * @param {boolean} [walks] - the ride's own pace is a walk (upkeepRuntime.js rideWalks)
+ * @param {string} mode
+ * @param {number|null|undefined} speed
+ * @param {boolean} [galloping]
+ * @param {boolean} [walks]
  */
 export function saddleGait(mode, speed, galloping = false, walks = false) {
-  if (!Number.isFinite(speed) || /** @type {number} */ (speed) < STANDING_MPS) return 'Standing';
-  if (mode === 'Horse' && galloping) return 'Galloping';
-  if (mode === 'Cart') return 'Rolling';
-  return walks ? 'Walking' : 'Trotting';
+  if (!Number.isFinite(speed) || /** @type {number} */ (speed) < STANDING_MPS) return t('saddle.gait.standing', 'Standing');
+  if (mode === 'Horse' && galloping) return t('saddle.gait.galloping', 'Galloping');
+  if (mode === 'Cart') return t('saddle.gait.rolling', 'Rolling');
+  return walks ? t('saddle.gait.walking', 'Walking') : t('saddle.gait.trotting', 'Trotting');
 }
-/** The pace in kilometres an hour, whole; '' with none known. @param {number|null|undefined} speed - m/s */
+/** @param {number|null|undefined} speed */
 export const saddleSpeedText = (speed) => (Number.isFinite(speed) ? `${Math.round(Math.max(0, /** @type {number} */ (speed)) * 3.6)} km/h` : '');
 
-/** The bar's title: whose saddle - a horse's name, else the kind of the wagon driven. @param {any} s */
+/** @param {any} s */
 export function saddleTitle(s) {
   if (s.mode === 'Cart') return `Driving the ${s.wagonName || 'wagon'}`;
-  return s.name ? `Riding ${s.name}` : 'Riding';
+  return s.name ? `Riding ${s.name}` : t('saddle.title.riding', 'Riding');
 }
 
 const pct = (share) => `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
-/** Hours, as a rider reads them: whole hours past two, else minutes. */
 export const fedText = (hours) => (hours >= 2 ? `${Math.floor(hours)}h` : `${Math.max(1, Math.round(hours * 60))}m`);
 
-/**
- * The meters the bar shows, in order: the horse's breath (ridden only), its hunger (a team's, its hungriest horse's -
- * labelled Team), its bond; the wagon's state; its load. Each `{ key, label, text, tone, share? }` - `share` (0..1)
- * draws a bar, without one it is a chip. Pure.
- * @param {any} s
- */
+/** @param {any} s */
 export function saddleMeters(s) {
   if (!s) return [];
   const out = [];
@@ -110,10 +51,9 @@ export function saddleMeters(s) {
   if (h) {
     if (h.breath != null) {
       const low = h.winded || h.breath < SADDLE_BREATH_LOW || h.hungerKey === 'starving';
-      out.push({ key: 'breath', label: 'Breath', share: h.breath, text: h.winded ? 'Winded' : pct(h.breath), tone: low ? 'low' : 'ok' });
+      out.push({ key: 'breath', label: 'Breath', share: h.breath, text: h.winded ? t('saddle.meter.winded', 'Winded') : pct(h.breath), tone: low ? 'low' : 'ok' });
     }
-    out.push({ key: 'hunger', label: h.team > 1 ? 'Team' : 'Hunger', text: h.hungerKey === 'fed' && h.fedHours > 0 ? `Fed ${fedText(h.fedHours)}` : h.hunger, tone: hungerTone(h) });
-    // the bond: its word, and the way to the next (whole at Kindred)
+    out.push({ key: 'hunger', label: h.team > 1 ? t('saddle.meter.team', 'Team') : t('saddle.meter.hunger', 'Hunger'), text: h.hungerKey === 'fed' && h.fedHours > 0 ? `Fed ${fedText(h.fedHours)}` : h.hunger, tone: hungerTone(h) });
     const span = h.next ? h.next.at - (h.tierAt ?? 0) : 0;
     const share = h.next ? (span > 0 ? (h.bond - (h.tierAt ?? 0)) / span : 0) : 1;
     out.push({ key: 'bond', label: 'Bond', share: Math.max(0, Math.min(1, share)), text: h.tier, tone: 'bond', title: h.next ? `${Math.floor(h.bond)} of ${h.next.at} to ${h.next.name}` : `${h.tier}: the bond is complete` });
@@ -128,44 +68,36 @@ export function saddleMeters(s) {
   return out;
 }
 
-/**
- * The buttons the bar shows for the saddle's state: each `{ act, label, action?, disabled?, why? }` - `act` the host's
- * hook that answers it, `action` the registry action whose bound key the button names, `why` what a dark one lacks (its
- * tooltip). A button that cannot act now is shown dark where its absence would hide what it needs (the oats, the kit,
- * the wagon's reach); one that can never act is not shown (no apple, a wagon a kit would not mend).
- * Pure: the pins read it.
- * @param {any} s
- */
+/** @param {any} s */
 export function saddleButtons(s) {
   if (!s) return [];
   const out = [];
   const h = s.horse;
   if (h) {
-    const why = !s.near ? 'Your horse is not here' : h.full ? 'Full. It will not eat yet' : '';
-    out.push({ act: 'feed', label: `Feed oats (${s.oats | 0})`, disabled: !(s.oats > 0) || !!why, why: why || (s.oats > 0 ? '' : 'No oats. Stables sell them') });
+    const why = !s.near ? t('saddle.why.horseAway', 'Your horse is not here') : h.full ? t('saddle.why.full', 'Full. It will not eat yet') : '';
+    out.push({ act: 'feed', label: `Feed oats (${s.oats | 0})`, disabled: !(s.oats > 0) || !!why, why: why || (s.oats > 0 ? '' : t('saddle.why.noOats', 'No oats. Stables sell them')) });
     if (s.apples > 0) out.push({ act: 'treat', label: `Apple (${s.apples | 0})`, disabled: !!why, why });
   }
   if (s.wagon && s.wagon.kitWorks) {
-    const why = !(s.kits > 0) ? 'No repair kit. Wagon Yards sell them' : !s.wagonNear ? 'The wagon is out of reach' : '';
+    const why = !(s.kits > 0) ? t('saddle.why.noKit', 'No repair kit. Wagon Yards sell them') : !s.wagonNear ? t('saddle.why.wagonFar', 'The wagon is out of reach') : '';
     out.push({ act: 'kit', label: `Repair kit (${s.kits | 0})`, disabled: !!why, why });
   }
-  if (s.cargo != null) out.push({ act: 'cargo', label: 'Cargo', disabled: !s.cargo, why: s.cargo ? '' : 'The wagon is out of reach' });
+  if (s.cargo != null) out.push({ act: 'cargo', label: 'Cargo', disabled: !s.cargo, why: s.cargo ? '' : t('saddle.why.wagonFar', 'The wagon is out of reach') });
   out.push({ act: 'stable', label: 'Stable' });
   if (s.view) out.push({ act: 'view', label: 'View', action: SADDLE_ACTIONS.view });
-  out.push({ act: 'dismount', label: s.mode === 'Cart' ? 'Climb down' : 'Dismount', action: s.hcc ? SADDLE_ACTIONS.mount : null });
+  out.push({ act: 'dismount', label: s.mode === 'Cart' ? t('saddle.act.climbDown', 'Climb down') : t('saddle.act.dismount', 'Dismount'), action: s.hcc ? SADDLE_ACTIONS.mount : null });
   return out;
 }
 
 /**
- * The line under the title: what the horse needs now (winded, starving, a wagon failing), else on a keyboard the gallop's
- * key while ridden, and while the look holds the mouse, how to free it for the buttons. A finger reads the meters.
- * @param {any} s @param {{ touch?: boolean, mouseFree?: boolean, freeKey?: string, keyOf?: (a: string) => string }} state
+ * @param {any} s
+ * @param {{ touch?: boolean, mouseFree?: boolean, freeKey?: string, keyOf?: (a: string) => string }} state
  */
 export function saddleHint(s, state = {}) {
   const h = s.horse, w = s.wagon;
-  if (h?.winded) return 'Winded. Ease off and let it breathe';
-  if (h?.hungerKey === 'starving') return s.mode === 'Horse' ? 'Starving. It will not gallop until it eats' : 'Starving. Feed your horse';
-  if (failingSlows(w)) return `The ${w.name.toLowerCase()} is failing. Mend it to restore its pace`;   // WAGON-TIERS: on Boons it has its pace
+  if (h?.winded) return t('saddle.hint.winded', 'Winded. Ease off and let it breathe');
+  if (h?.hungerKey === 'starving') return s.mode === 'Horse' ? t('saddle.hint.starvingGallop', 'Starving. It will not gallop until it eats') : t('saddle.hint.starving', 'Starving. Feed your horse');
+  if (failingSlows(w)) return `The ${w.name.toLowerCase()} is failing. Mend it to restore its pace`;
   if (state.touch) return '';
   const parts = [];
   const run = state.keyOf?.(SADDLE_ACTIONS.run) ?? '';
@@ -174,31 +106,21 @@ export function saddleHint(s, state = {}) {
   return parts.join(' · ');
 }
 
-/** UI-CALM: the player's choice - when the panel stands. */
 export const SADDLE_PANEL_PREF = 'saddlePanel';
 export const SADDLE_PANEL_MODES = Object.freeze(['auto', 'always', 'off']);
-/** UI-CALM: how long the line that names the horse stands after mounting (ms). */
 export const SADDLE_HELLO_MS = 6000;
-/** The choice now: 'auto' (When needed) unless the player chose another. */
 export const saddlePanelMode = () => { const v = getPref(SADDLE_PANEL_PREF); return SADDLE_PANEL_MODES.includes(v) ? v : 'auto'; };
 
-/**
- * UI-CALM: what of the saddle needs the rider NOW, or null - the breath (winded, or short), the hunger (hungry or
- * starving), the wagon (rickety or failing, where its wear slows it - WAGON-TIERS), the load (past its limit). The first
- * that does, in that order. Pure.
- * @param {any} s
- */
+/** @param {any} s */
 export function saddleAlert(s) {
   const h = s?.horse, w = s?.wagon;
   if (h && (h.winded || (h.breath != null && h.breath < SADDLE_BREATH_LOW))) return 'breath';
   if (h && (h.hungerKey === 'hungry' || h.hungerKey === 'starving')) return 'hunger';
-  if (w && (w.stateKey === 'rickety' || w.stateKey === 'failing') && w.wearSlows !== false) return 'wagon';   // WAGON-TIERS: on Boons its wear takes nothing
+  if (w && (w.stateKey === 'rickety' || w.stateKey === 'failing') && w.wearSlows !== false) return 'wagon';
   if (s?.load && s.load.limit > 0 && s.load.kg > s.load.limit) return 'load';
   return null;
 }
-/** UI-CALM: the one line a `note` says - what needs the rider, and what to do (the plate's title names whose), in the
- *  player's language as the hello beside it is (AUDIT UICALM-FIRM1 L4 M8: the plate had read half translated). Pure.
- *  @param {any} s */
+/** @param {any} s */
 export function saddleNote(s) {
   const h = s?.horse, w = s?.wagon;
   switch (saddleAlert(s)) {
@@ -213,31 +135,21 @@ export function saddleNote(s) {
     default: return '';
   }
 }
-/** UI-CALM: the panel put up or away with its key (SADDLE_PANEL_ACTION) - remembered, so the next ride keeps the
- *  player's last word; unset, the choice decides (Always up, else away). */
 export const SADDLE_OPEN_PREF = 'saddlePanelOpen';
-/** UI-CALM: the registry's action that puts the panel up and away (systems/inputActions.js, default F2). */
 export const SADDLE_PANEL_ACTION = 'SaddlePanel';
-/** UI-CALM: whether the panel is up now - the player's last press under this choice, else the choice's own (Always:
- *  up). AUDIT UICALM-FIRM1 L4 M1: a press is kept WITH the choice it was made under (`{ open, mode }`) - a press kept
- *  alone outlived the choice (Off showed the whole panel after an old F2, Always nothing), and Restore defaults left it. */
 export function saddlePanelOpen(mode = saddlePanelMode()) {
   const v = getPref(SADDLE_OPEN_PREF);
   return v && typeof v === 'object' && v.mode === mode && typeof v.open === 'boolean' ? v.open : mode === 'always';
 }
-/** UI-CALM: the key's press (or a finger's tap on the plate) - the panel up if it was away, away if it was up. */
 export function toggleSaddlePanel(mode = saddlePanelMode()) {
   const next = !saddlePanelOpen(mode);
   setPref(SADDLE_OPEN_PREF, { open: next, mode });
   return next;
 }
 /**
- * UI-CALM: WHAT OF THE PANEL STANDS - 'full' (the block: the meters and the presses), 'note' (one line: what needs the
- * rider), 'hello' (the name and the key that puts the panel up, the first seconds in the saddle), 'chip' (a finger's
- * plate, a tap from the panel), or 'none'. THE KEY DECIDES (a player: "we need a keybind to make it appear and
- * disappear"): up, the block stands whatever else; away, only what needs the rider - When needed - or nothing (Off).
- * `state`: { open (the key's word: saddlePanelOpen), touch, since (ms in the saddle) }. Pure.
- * @param {any} s @param {{ open?: boolean, touch?: boolean, since?: number }} state @param {string} [mode]
+ * @param {any} s
+ * @param {{ open?: boolean, touch?: boolean, since?: number }} state
+ * @param {string} [mode]
  */
 export function saddleShown(s, state = {}, mode = 'auto') {
   if (!s) return 'none';
@@ -247,10 +159,8 @@ export function saddleShown(s, state = {}, mode = 'auto') {
   if (state.touch) return 'chip';
   return (state.since ?? Infinity) < SADDLE_HELLO_MS ? 'hello' : 'none';
 }
-/** UI-CALM: the hello's line under the horse's name - the key that puts the panel up. */
-export const saddleHello = (s, key = '') => (key ? t('saddle.hello.key', '{key}: saddle panel', { key }) : t('saddle.hello.none', 'Saddle panel: give it a key in Controls'));
+export const saddleHello = (s, key = '') => (key ? t('saddle.hello.key', '{key}: saddle panel', { key }) : t('saddle.hello.none', 'Saddle panel: assign a key in Controls'));
 
-/** The layout and the letters; the Plus kit paints the bar and the buttons (enhancedFrame.js FRAME_ROLES). */
 export const SADDLE_CSS = `
 /* STEED-UI: THE SADDLE PANEL (ui/enhanced/enhancedSaddle.js) - above the HUD and below every window. UI-CALM: LOW, over the vitals
    and the hotbar (--sp-bottom, measured off them each few frames: placeBar), never across the compass and the sky; and
@@ -324,9 +234,7 @@ let host = null;
 let parts = null;
 /** @type {any} */
 let last = null;
-/** UI-CALM: when this ride's panel was first drawn (ms, the hello's clock). */
 let mountedAt = 0;
-/** UI-CALM: the frames between two measures of where the vitals and the hotbar stand (placeBar). */
 export const SADDLE_PLACE_EVERY = 15;
 
 function injectSaddleStyle(doc) {
@@ -336,7 +244,6 @@ function injectSaddleStyle(doc) {
   st.textContent = SADDLE_CSS;
   (doc.head ?? doc.body)?.append?.(st);
 }
-/** A press on the panel is the panel's - never a swing, a look or an activation in the world (the helm's law). */
 const swallowPresses = (node) => {
   const swallow = (e) => e.stopPropagation();
   for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click', 'touchstart', 'wheel', 'contextmenu']) node.addEventListener(t, swallow);
@@ -344,9 +251,8 @@ const swallowPresses = (node) => {
 const span = (doc, cls) => { const n = doc.createElement('span'); n.className = cls; return n; };
 const clear = (node) => { if (typeof node.replaceChildren === 'function') node.replaceChildren(); else node.textContent = ''; };
 
-/** The panel's nodes, not yet on the page - the one shape the live panel and HUD-MOVE's preview are both made in. */
 function build(doc) {
-  try { injectEnhancedStyle(doc); } catch { /* the kit's sheet is the HUD's; a document without it still takes the panel */ }
+  try { injectEnhancedStyle(doc); } catch { }
   injectSaddleStyle(doc);
   const root = doc.createElement('div');
   root.className = 'saddlepanel';
@@ -356,7 +262,6 @@ function build(doc) {
   title.className = 'saddlepanel-title';
   const name = span(doc, 'saddlepanel-name'), gait = span(doc, 'saddlepanel-gait'), hint = span(doc, 'saddlepanel-hint');
   title.append(name, gait, hint);
-  // UI-CALM: a finger's plate - the name - opens the panel, and closes it again
   title.addEventListener('click', (e) => { if (!last?.touch) return; e.preventDefault?.(); toggleSaddlePanel(last.mode); });
   const meters = doc.createElement('div');
   meters.className = 'saddlepanel-meters';
@@ -368,7 +273,6 @@ function build(doc) {
   return { root, bar, name, gait, hint, meters, btns, buttons: new Map(), meterParts: new Map() };
 }
 
-/** `parts` the nodes build() made - the live panel's or a preview's own, never both. */
 function makeMeters(doc, parts, list) {
   clear(parts.meters);
   parts.meterParts.clear();
@@ -402,8 +306,6 @@ function makeButtons(doc, parts, list, hooks) {
     n.dataset.act = b.act;
     const label = span(doc, 'saddlepanel-label'), key = span(doc, 'saddlepanel-key');
     n.append(label, key);
-    // AUDIT STEED-UI: a button never keeps the keyboard's focus - a focused one is clicked again by the next Space or
-    // Enter the look's keys send through (a Jump's keyup spent a second kit, an hour with it), so a press never takes it
     n.addEventListener('mousedown', (e) => e.preventDefault?.());
     n.addEventListener('click', (e) => {
       e.preventDefault?.();
@@ -416,14 +318,6 @@ function makeButtons(doc, parts, list, hooks) {
   }
 }
 
-/**
- * The panel's frame. `state`: { saddle: the host's read (or null - nothing to show), covered, touch, mouseFree,
- * freeKey (the free-mouse key's label), keyOf(action) -> its key's label }. The saddle's read: { mode 'Horse'|'Cart',
- * name, wagonName, speed (m/s), galloping, walks (HORSE-WALK: its own pace a walk), horse, wagon, oats, apples, kits
- * (upkeepRuntime.js saddle), load { kg, limit }
- * | null, near, wagonNear, cargo (null: no wagon to open; else whether it can be reached), view, hcc }. `hooks`: feed,
- * treat, kit, cargo, stable, view, dismount. Returns the root, or null when nothing stands.
- */
 export function drawEnhancedSaddle(state = {}, hooks = {}, { doc = globalThis.document } = {}) {
   if (!doc?.body) return null;
   const s = state.saddle ?? null;
@@ -433,7 +327,7 @@ export function drawEnhancedSaddle(state = {}, hooks = {}, { doc = globalThis.do
     last = {}; parts = build(doc); host = parts.root; mountedAt = now;
     host.id = ENHANCED_SADDLE_ID;
     doc.body.append(host);
-    placeHudPieces(doc);   // HUD-SADDLE: where the player moved it (or turned it off) from its first frame - not at the next sweep
+    placeHudPieces(doc);
   }
   if (state.covered) {
     if (last.covered !== true) { last.covered = true; parts.root.style.display = 'none'; }
@@ -444,16 +338,13 @@ export function drawEnhancedSaddle(state = {}, hooks = {}, { doc = globalThis.do
   return parts.root;
 }
 
-/** The panel's face for a read: `parts` its nodes, `last` what they show now (each piece written only when it moves), `since`
- *  the ms this ride's panel has stood (UI-CALM's hello). The live panel's frame and the preview's one painting. */
 function paintSaddle(doc, parts, last, state, hooks, since = Infinity) {
   const s = state.saddle;
   const hud = /** @type {any} */ (doc.querySelector?.('.hud'));
-  const scale = hud?.style?.getPropertyValue?.('--hud-scale') || '1';   // the HUD's scale, read off the HUD (the helm's own read)
+  const scale = hud?.style?.getPropertyValue?.('--hud-scale') || '1';
   if (last.scale !== scale) { last.scale = scale; parts.root.style.setProperty?.('--hud-scale', scale); }
   const rootClass = `saddlepanel${state.touch ? ' touch' : ''}`;
   if (last.rootClass !== rootClass) { last.rootClass = rootClass; parts.root.className = rootClass; }
-  // UI-CALM: what stands - the whole panel, a note, the hello, a finger's chip, or nothing (saddleShown)
   last.touch = !!state.touch;
   const mode = state.panel ?? saddlePanelMode();
   last.mode = mode;
@@ -466,12 +357,10 @@ function paintSaddle(doc, parts, last, state, hooks, since = Infinity) {
   if (last.title !== title) { last.title = title; parts.name.textContent = title; }
   const gait = [saddleGait(s.mode, s.speed, s.galloping, s.walks), saddleSpeedText(s.speed)].filter(Boolean).join(' · ');
   if (last.gait !== gait) { last.gait = gait; parts.gait.textContent = gait; }
-  // UI-CALM: a note says what needs the rider; the hello the horse's name and how to call the panel
   const said = show === 'note' ? saddleNote(s) : show === 'hello' ? saddleHello(s, state.keyOf?.(SADDLE_PANEL_ACTION) ?? '') : '';
   const hint = said || saddleHint(s, state);
   const hintWarn = show === 'note' || !!(s.horse?.winded || s.horse?.hungerKey === 'starving' || failingSlows(s.wagon));
   if (last.hint !== hint || last.hintWarn !== hintWarn) { last.hint = hint; last.hintWarn = hintWarn; parts.hint.textContent = hint; parts.hint.className = `saddlepanel-hint${hintWarn ? ' warn' : ''}`; }
-  // the meters: made again only when their set changes (a bar becoming a chip is a new set)
   const meters = saddleMeters(s);
   const msig = meters.map((m) => `${m.key}${m.share != null ? '#' : ''}`).join(',');
   if (last.msig !== msig) { last.msig = msig; last.meters = {}; makeMeters(doc, parts, meters); }
@@ -509,18 +398,12 @@ function paintSaddle(doc, parts, last, state, hooks, since = Infinity) {
   }
 }
 
-/** HUD-SADDLE: the read HUD-MOVE's preview stands on - a horse ridden at a stand, fed, half way to its next bond word,
- *  with oats to hand. Named a preview on its title (buildSaddlePreview), as every stand-in is. */
 const SADDLE_PREVIEW = Object.freeze({
   mode: 'Horse', name: '', wagonName: '', speed: 0, galloping: false, walks: false,
   horse: Object.freeze({ breath: 1, winded: false, hunger: 'Fed', hungerKey: 'fed', fedHours: 8, full: false, feed: 0, team: 1, tier: 'Familiar', bond: 45, tierAt: 35, next: Object.freeze({ name: 'Trusting', at: 55 }) }),
   wagon: null, oats: 1, apples: 0, kits: 0, load: null, near: true, wagonNear: true, cargo: null, view: false, hcc: false,
 });
 
-/** HUD-MOVE's preview (ui/hud/hudLayout.js): the panel as it stands astride, for the unlocked HUD while nobody rides - its
- *  own nodes, built and painted as the live panel's are, never mounted (the live panel's slot stays empty), at a finger's
- *  place on a touch device as the hosts' own panel is. Its buttons answer nothing. UI-CALM: the whole panel (`open`),
- *  whatever the player's choice of when it stands - the block is what is moved. */
 export function buildSaddlePreview(doc) {
   const p = build(doc);
   paintSaddle(doc, p, {}, { saddle: SADDLE_PREVIEW, touch: isTouchDevice(doc.defaultView ?? globalThis.window), mouseFree: true, open: true }, {});
@@ -528,9 +411,6 @@ export function buildSaddlePreview(doc) {
   return p.root;
 }
 
-/** UI-CALM: THE BLOCK STANDS IN THE BOTTOM-RIGHT CORNER (a player: "in a blocky form in the bottom right") - and where
- *  a narrow screen brings the hotbar or the vitals under it (they are centred, it is a corner), just over whichever of
- *  them it would meet: the HUD's own boxes, read off the page, so no HUD scale puts it on them. */
 function placeBar(doc, parts, last) {
   const vh = Number(globalThis.innerHeight);
   const me = /** @type {any} */ (parts.bar)?.getBoundingClientRect?.();
@@ -546,9 +426,6 @@ function placeBar(doc, parts, last) {
   if (v) parts.root.style.setProperty?.('--sp-bottom', v); else parts.root.style.removeProperty?.('--sp-bottom');
 }
 
-/** AUDIT UICALM-FIRM1 L4 M2: A FINGER'S BLOCK STANDS UNDER THE COMPASS - its top at the HUD top band's foot, its height
- *  held above whichever of the hotbar and the vitals is highest, both read off the page (the plate and the block had
- *  covered the compass at every phone size, and the hotbar and the vitals in landscape). */
 function placeTouch(doc, parts, last) {
   const band = /** @type {any} */ (doc.querySelector?.('.hud .hud-top'))?.getBoundingClientRect?.();
   const top = band && band.height > 0 ? Math.round(band.bottom + 6) : null;
@@ -563,13 +440,11 @@ function placeTouch(doc, parts, last) {
   if (last.maxh !== mh) { last.maxh = mh; if (mh) parts.root.style.setProperty?.('--sp-maxh', mh); else parts.root.style.removeProperty?.('--sp-maxh'); }
 }
 
-/** Taken down: out of the saddle, the skin or the switch off, a door. */
 export function hideEnhancedSaddle() {
   if (!host) return;
-  try { host.remove(); } catch { /* already gone */ }
+  try { host.remove(); } catch { }
   host = null; parts = null; last = null;
 }
 
 export const enhancedSaddleMounted = () => !!host;
-/** The bar standing now - mounted and not covered - or null (the helm's enhancedHelmBar's twin). */
 export const enhancedSaddleBar = () => (host && last?.covered !== true && last?.show !== 'none' ? parts.bar : null);

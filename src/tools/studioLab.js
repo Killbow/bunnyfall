@@ -1,12 +1,7 @@
-// STUDIO1 (2026-10-17, bible/07-Rendering/Studio-Art.md): THE STUDIO PAGE (studio.html) - every slot the port paints
-// itself (systems/studioArt/studioSlots.js), drawn as the game wears it today, each with its template to download under
-// the name the studio reads, and beside it the studio's own picture where an artist has drawn one (the listing the dev
-// server and the build serve - scripts/studioArtIndex.mjs). No game data: these are the port's own numbers.
 import { STUDIO_SETS, studioSlots } from '../systems/studioArt/studioSlots.js';
 import { studioEntries, studioUrl, STUDIO_INDEX } from '../systems/studioArt/studioArt.js';
 
 const $ = (id) => document.getElementById(id);
-/** An element with its text and its children. */
 const el = (tag, cls, text, kids = []) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -15,7 +10,6 @@ const el = (tag, cls, text, kids = []) => {
   return e;
 };
 
-/** The studio's pictures by key, or none when the listing is not served (a page opened off a plain static server). */
 async function studioByKey() {
   try {
     const r = await fetch(studioUrl(STUDIO_INDEX), { cache: 'no-store' });
@@ -23,7 +17,6 @@ async function studioByKey() {
   } catch { return new Map(); }
 }
 
-/** A picture (top-down RGBA) on a canvas, shown at a whole multiple of its size. */
 function canvasOf(p) {
   const c = document.createElement('canvas');
   c.width = p.width; c.height = p.height;
@@ -33,7 +26,6 @@ function canvasOf(p) {
   return c;
 }
 
-/** Saves a canvas as a PNG under `name`. */
 function save(canvas, name) {
   canvas.toBlob((blob) => {
     const a = document.createElement('a');
@@ -97,8 +89,7 @@ function filter() {
   }
   for (const s of document.querySelectorAll('section.set')) s.classList.toggle('hidden', !shown.has(s));
 }
-// The page's own boot. A module the suite imports (test/tree/moduleload_smoke.test.js) has no document, and its body still
-// runs - the slots' painters and the listing's reader with it.
+// A module the test suite imports has no document, but its body still runs.
 if (globalThis.document) {
   $('find').addEventListener('input', filter);
   $('mine').addEventListener('change', filter);

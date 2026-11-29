@@ -8,9 +8,35 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Sifrit the Forbidden One hits much harder and much more often. Her lanes, cones and rings are wider and wind up faster, she throws them from across the field, runs faster, and goes for players before anything else. She calls three mummies every five seconds.
 - Changed: Sifrit is a target now, not a sponge: about half the health, but spells take only half their damage off her where before they took a tenth.
 - Fixed: Sifrit's hitbox matched her giant source picture, not her real size. It now fits her body.
+- Changed: The World Texture Filter now also smooths the plants, rocks, and fish on the sea floor, Morrowind bodies, held items, and horses, and the meadow grass. Point, the default, keeps them as they were. Spell effects do not change.
+- Changed: The World Texture Filter, Detail Level, Ground sharpness, and the Quality preset now change textures at once while you play, instead of when the world next loads.
+- Fixed: The World Texture Filter setting did nothing. Bilinear and Trilinear now smooth the textures of the world, the weapon, and the spell hands, and draw the weapon and the hands 1% larger, as Daggerfall Unity does, so their smooth edges stay off the screen. Point, the default, keeps the sharp pixels.
+- Fixed: The Video Texture Filter now changes videos, the Menu Texture Filter the compass of the Classic interface, and Detail Level how sharp far textures look under Bilinear and Trilinear. These settings and the World Texture Filter now show with the other settings instead of under "Saved for later".
+
+## 2026-11-28
+
+- Fixed: Inside buildings with Real windows on Full, thin gaps between walls, floors, and ceilings no longer show a pale line of sky; they stay dark, as in Daggerfall Unity. The windows still show the street.
+- Changed: Two questline journal entries now say where to defeat Valkynaz Ruhn and list the sea cargo steps in order.
 
 ## 2026-11-27
 
+- Changed: More windows, panels, and notices can be translated.
+- Added: Envoy Valenis beside the Gothway Garden Mages Guild now opens a portal to the Bazaar Betwixt, a shared Psijic sanctum above Artaeum.
+- Added: Master Celarus in the Bazaar Betwixt resets your class, attributes, and skills for a Psijic Seal and banks one prior build to restore for free. Nobody starts with a Seal; the staff can grant them.
+- Fixed: In duels between players, an Imperial, Lilmothit, Lungaris or Orc was counted as an Argonian; they now count as the people they are drawn as.
+- Added: A new people in character creation, the Orc. They look like Redguards and favor the warhammer and axes. In the combat beta an Orc takes 15% less physical damage with a weapon readied, runs 15% faster below half health, and has the Skullsplitter ability.
+- Changed: In the combat beta, every racial edge that was 6% (the faster walking, running, sneaking, swimming and jumping, and the damage each people takes less of) is now 15%.
+- Fixed: In the desktop app, "Upload or manage" under your paperdoll on the main menu showed "not found"; it now opens the skins page on the website.
+- Changed: Character creation now happens in Nyx's tavern, in 3D: the camera turns from Nyx at her bar to the patrons standing by the benches, steps close to the one you choose, and comes back to her bar for your class and her ledger. On a computer that cannot open the hall, the painted tavern stands in.
+- Changed (2D): Character creation now happens in Nyx's tavern. Pick your people from the patrons at her bar, choose your sex and face up close (or upload your own paperdoll), take your class from the pages on her desk, tell her your history, and sign your first and last name in her ledger.
+- Changed: Updates are now numbered from 0.2, and count up from there (0.2.1, 0.2.2, ...).
+- Changed: The main menu is now a tavern. The logo stands upper left on the wood rail, Online is the big door on the right with Settings, Overhauls and Tutorials under it, and Play Offline, Screenshots and About sit small along the bottom. When you are signed in, your custom paperdoll shows on the left, where you can flip through your approved skins and wear one.
+- Changed: Mine drills no longer stop paying after a day's ore; there is no daily cap on what you haul.
+- Fixed: Gathering and crafting no longer lock out for the rest of the hour after a long session of mining and crafting; the hourly limit on profession actions is six times higher.
+- Changed: POI notices, mod credits, and many other short messages now use plainer wording.
+- Changed: POI editor controls and inspector text use plainer words.
+- Changed: Revenant, home decor, birthsign, growth, collection, and online text uses plainer words.
+- Changed: Iliac Hand, King's Gambit, and tavern text uses plainer words.
 - Changed: The launcher's rabbit now keeps the campfire company: he lights it while the launcher works, cheers as an update brings it to life, and dances beside it with the cube once you can play. On the first run he carries the cube in.
 - Changed: On the website's front page the cube stands by the Play button, and the rabbit hauls the cube past the credits.
 
@@ -21,6 +47,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-26
 
+- Changed: Ship, voyage, boarding, and dock messages use clearer, more direct wording.
+- Changed: Menu, pause, mod, and feature settings descriptions are clearer and more direct.
+- Changed: Profession, store, crafting station, and work board messages use clearer, more direct wording.
 - Fixed: Way Back and its guide line no longer give out in cave-style and twisting dungeons. The route home now trusts the steps you actually walked instead of being cut by cave walls and stair edges.
 - Changed: Drills make a bit more ore (2, 3 or 5 a run by seam richness, up from 1 to 3) and the hopper holds 75. A drill haul now gets your Firmament mining yield and pays some mining XP, half what hand mining gives. A Surveyor is told which ores a mine holds as they walk in.
 - Changed: Mines now hold their region's own ore in some of their deeper holes: mithril in Wayrest, ebony in Sentinel, orichalcum in Orsinium and the Wrothgarian Mountains, adamantium in Balfiera.

@@ -35,6 +35,8 @@ invariants:
   - "A repeat card of a kind already standing or waiting bumps the count on that banner. A piece no longer held when its turn comes (bannerStillHeld) is never shown."
 traps:
   - "`announceHonour(kind, key)` skips the watcher because honors are account-held; it writes a chat line on every skin and returns false on classic skin."
+  - "`bannerCodexFind` marks a piece for a codex banner only while the player holds it and the watcher has not read it; `drawLootBanners` consumes the mark when the watcher reports it next frame."
+  - "`drawLootBanners` reads `offsetWidth` after inserting a banner and before adding `lb-in`, so the slide transition starts from the off-edge position."
 dfu: []
 tags:
   - loot-banner

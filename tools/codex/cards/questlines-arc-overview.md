@@ -16,6 +16,8 @@ files:
   - src/systems/quest/machine.js
   - src/systems/quest/person.js
   - src/characters/staticNpc.js
+  - src/ui/domRepaint.js
+  - src/net/questlineClaims.js
 routes: []
 tables: []
 replacesBible:
@@ -31,9 +33,11 @@ invariants:
   - "The Features row `questlines` (prefs key `QUESTLINES_PREF`) defaults to on (`initial: true`) and is locked on in online play (`online: true`, shown locked via `lockOnline`)."
   - "`startStamp()` runs once at quest start (`machine.js` `startQuestImmediate` via `deps.questlinesStamp`), saving the stamp on `quest.ql`; `isStamped()` governs that quest for its entire life."
   - "The pause menu Quests tab (`enhancedMenu.js` `pauseQuests`, rendered by `src/ui/questlines/qlJournal.js`) is the single view for active quests, guild ladders, and questlines."
+  - "The witnessed-step note lists where a step can be witnessed. Update it when a kind is added to `QL_WITNESS_KINDS` in `src/net/questlineClaims.js`."
 traps:
   - "A quest started while the `questlines` feature switch is off stays DFU-legacy even after the switch is turned on; never re-stamp a quest on save load."
   - "Never add a new wallet currency for questline payouts; rewards reuse gold, faction standing, Weir Keys (`players.eg_keys`), and festival cakes."
+  - "Each Take button carries a `data-focus` key built from the offer id and piece index, so the focus restore in `src/ui/domRepaint.js` lands on the Take button of the same piece after the arming redraw, not on the next reward."
 dfu:
   - Assets/Scripts/Game/Questing/QuestMachine.cs
   - Assets/Scripts/Game/Questing/QuestListsManager.cs

@@ -1,6 +1,4 @@
 // @ts-check
-// SIFRIT (2026-11-13): her boss bar's model - the gate's bar (ui/gate/gateBossBar.js drawGateBossBar) in necromancer's purple
-// (its `necro` theme). Pure: the reading of scenes' sifritBarOf in, the gate bar's model out. Not a DFU member.
 /** @param {{ name: string, frac: number }} b */
 export function sifritBarModel(b) {
   const frac = Math.max(0, Math.min(1, b.frac));

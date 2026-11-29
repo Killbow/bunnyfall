@@ -1,9 +1,4 @@
 // @ts-check
-// The DM panel's dialogue map (Map view): the layout of poi/poiDialogueMap.js drawn as SVG. It has Fit, zoom, pan, and
-// keyboard focus over the lines, and a click picks a line for the card beside it. The panel rebuilds it on every
-// render, so pan, zoom, and the picked line live in the state it is given. Below 60 percent zoom, boxes show only keys
-// and answer counts.
-
 import { t } from '../textManager.js';
 import { dialogueMap, MAP_HEAD, MAP_PAD, MAP_W, MAP_GAP_X, MAP_COMPACT_W, MAP_COMPACT_GAP_X } from '../../poi/poiDialogueMap.js';
 import { conditionText } from '../../poi/poiDmEdit.js';
@@ -153,7 +148,6 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
   function boxEl(b, picked) {
     const probs = problems.get(b.index) ?? [];
     const stroke = picked ? C.sel : probs.length || b.unreachable ? C.bad : b.allConditional ? C.warn : C.edge;
-    // the panel's redraw gives the focus back to the control with the same data-focus, so only the picked line has one
     const g = mk('g', { class: 'dfpoi-map-box', 'data-key': b.key, tabindex: picked ? 0 : -1, ...(picked ? { 'data-focus': 'dfpoi-map-picked' } : {}), role: 'button', 'aria-label': t('poi.dm.map.boxLabel', '{key}: {say}', { key: b.key, say: b.say }) });
     g.append(mk('rect', { class: 'dfpoi-map-frame', x: b.x, y: b.y, width: b.w, height: b.h, rx: 6, fill: C.box, stroke, 'stroke-width': picked || probs.length ? 2 : 1, 'stroke-dasharray': b.allConditional && !picked && !probs.length && !b.unreachable ? '6 3' : 'none' }));
     const notes = [b.say, ...probs];
@@ -197,13 +191,11 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
     return g;
   }
 
-  // ── pan and zoom: screen = layout * zoom + (px, py) ──
   const size = () => ({ w: vp.clientWidth, h: vp.clientHeight });
   function place() {
     const z = state.zoom ?? 1;
     world.setAttribute('transform', `translate(${state.px},${state.py}) scale(${z})`);
   }
-  /** Keeps the point under (sx, sy) in place; crossing 60 percent switches between short and full boxes. */
   function zoomTo(/** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy) {
     const z0 = state.zoom ?? 1;
     z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -222,11 +214,11 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
     place();
   }
   /**
-   * Keeps the lines in place when the column of people and events is shown or hidden.
-   * @param {boolean} had @param {boolean} has
+   * @param {boolean} had
+   * @param {boolean} has
    */
   const shiftCols = (had, has) => { if (had === has) return; state.px -= (Number(has) - Number(had)) * (compact ? MAP_COMPACT_W + MAP_COMPACT_GAP_X : MAP_W + MAP_GAP_X) * (state.zoom ?? 1); place(); };
-  /** Zooms about the picked line when it is in view, else about the middle. @param {number} f */
+  /** @param {number} f */
   const zoomBy = (f) => {
     const { w, h } = size(), z = state.zoom ?? 1, b = pickable();
     const x = b ? (b.x + b.w / 2) * z + state.px : -1, y = b ? (b.y + Math.min(b.h, MAP_HEAD) / 2) * z + state.py : -1;
@@ -244,10 +236,6 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
     state.px = Math.round((w - map.width * z) / 2); state.py = Math.round(Math.max(0, (h - map.height * z) / 2));
     place();
   }
-  /**
-   * Opens on the whole dialogue when it fits at a readable size, else on its left end at that size, level with the
-   * picked line.
-   */
   function home() {
     const { w, h } = size();
     if (!w || !h) return;
@@ -259,7 +247,6 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
     state.py = b ? Math.max(Math.min(8, h - map.height * z - 8), Math.min(8, Math.round(h / 2 - (b.y + Math.min(b.h, h / z) / 2) * z))) : 8;
     place();
   }
-  /** Pans as little as needed to bring the picked line into view. */
   function showPicked() {
     const b = pickable();
     if (!b) return;
@@ -282,7 +269,6 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
   vp.addEventListener('pointerup', endPan); vp.addEventListener('pointercancel', endPan);
   vp.addEventListener('wheel', (e) => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoomTo((state.zoom ?? 1) * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
-  // ── keys: the picked line is the one tab stop; plain keys stop here so the editor's shortcuts do not fire ──
   const neighbors = (/** @type {any} */ b, /** @type {number} */ dir) => { const col = map.boxes.filter((x) => x.col === b.col).sort((p, q) => p.y - q.y); return col[col.indexOf(b) + dir] ?? null; };
   const rightOf = (/** @type {any} */ b) => { const out = map.links.filter((l) => l.from === b.key && boxOf.has(l.to)); return (out.find((l) => l.kind === 'arrow') ?? out[0])?.to ?? null; };
   const leftOf = (/** @type {any} */ b) => b.from ?? map.links.find((l) => l.to === b.key && l.from !== b.key)?.from ?? null;
@@ -314,12 +300,11 @@ export function dialogueMapView({ doc, poi, key, state, optionWord, onPick, onSo
   bar.append(btn(t('poi.dm.map.fit', 'Fit'), fit, t('poi.dm.map.fitHint', 'Show the whole dialogue (0)')),
     btn('+', () => zoomBy(1.25), t('poi.dm.map.zoomIn', 'Zoom in (+)')), btn('-', () => zoomBy(0.8), t('poi.dm.map.zoomOut', 'Zoom out (-)')),
     check(t('poi.dm.map.allLinks', 'Show all links'), state.all, (v) => { state.all = v; draw(); }),
-    check(t('poi.dm.map.sources', 'Show what opens it'), state.sources, (v) => { const had = map.sources.length > 0; state.sources = v; draw(); shiftCols(had, map.sources.length > 0); }));
+    check(t('poi.dm.map.sources', 'Show what opens this dialogue'), state.sources, (v) => { const had = map.sources.length > 0; state.sources = v; draw(); shiftCols(had, map.sources.length > 0); }));
   vp.title = t('poi.dm.map.keys', 'Drag to pan and use the wheel to zoom. Arrow keys move between lines, and Enter edits the line.');
   root.append(bar, vp);
 
   draw();
-  // the panel puts this into the page after it returns
   Promise.resolve().then(() => {
     if (!vp.isConnected) return;
     if (state.zoom == null) home();

@@ -1,9 +1,5 @@
-// PORT5: the ported windows' and the enhanced list's own layout
-// (ui/enhanced/enhancedPort.js, ui/enhanced/enhancedPicker.js). A leaf module: the sheet
-// appends it, and the stone-and-brass kit (ui/enhanced/enhancedFrame.js) dresses
-// its frames, buttons, tiles and wells by role like every other screen.
 import { PIXEL_STACK } from './pixelifyFive.js';
-import { argentUrl } from '../trade/currencyUrls.js';   // BUNNYFALL: the Imperial Argent's coin on the Bank's heading
+import { argentUrl } from '../trade/currencyUrls.js';
 
 export const PORT_CSS = `
 /* ── PORT5: THE PORTED WINDOWS ─────────────────────────────────────── */

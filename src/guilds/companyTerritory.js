@@ -1,23 +1,11 @@
 // @ts-check
-// BUNNYFALL COMPANIES (2026-11-12, territory): THE CLIENT'S BOOK OF TERRITORIES - every Company's patch as the account
-// service reports it (server-account/src/territory.js), placed on the map at its hall's town and sized and coloured by
-// the law (net/territoryLaw.js). The held map paints it (ui/territoryMapInk.js); a member standing inside their own
-// Company's patch gathers and loots TERRITORY_YIELD_PCT more (scenes/gatherHost.js, systems/loot/loot.js).
-//
-// City Charters (net/charterLaw.js): the same answer carries every Charter. A Charter is drawn as one outline round its
-// capital, sized by its Companies' strengths together, and its members get the territory's yield anywhere inside it.
-// The Company page founds, invites, answers and leaves through this book (ui/socialPanel.js).
-//
-// Online only: offline `io` answers nothing and the book stays empty.
 import { territoriesRead, charterFound, charterInvite, charterAnswer, charterLeave } from '../net/accountClient.js';
 import { territoryRadius, inTerritory, TERRITORY_YIELD_PCT } from '../net/territoryLaw.js';
 import { charterRadius } from '../net/charterLaw.js';
 import { HERALDRY_COLOURS } from '../net/heraldryLaw.js';
 
-/** How often the book asks the service again, and how soon after a failure. */
 export const TERRITORY_REFRESH_MS = 5 * 60_000;
 export const TERRITORY_RETRY_MS = 60_000;
-/** A Company with no arms yet is painted in Ash. */
 const DEFAULT_COLOUR = '#8a8a8a';
 const hexOf = (key) => HERALDRY_COLOURS.find((c) => c.key === key)?.hex ?? null;
 
@@ -40,7 +28,6 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
   /** @type {any[]|null} */
   let placedCharters = null;
 
-  /** Ask the service now (`force`) or when due; answers the ask in flight. */
   function refresh(force = false) {
     const t = nowMs();
     if (asking) return asking;
@@ -50,7 +37,7 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     asking = territoriesRead(door).then((r) => {
       if (r?.ok && Array.isArray(r.data?.territories)) {
         rows = r.data.territories;
-        // The service sends null for Charters it could not read; keep the last list.
+        // The service sends null for Charters it could not read; the last list stays.
         if (Array.isArray(r.data.charters)) charters = r.data.charters;
         placed = null;
         placedCharters = null;
@@ -62,8 +49,6 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     return asking;
   }
 
-  /** Every territory placed on the map: `{ id, tag, name, x, y, r, fill, ring, strength, weeks, mine }`, biggest first
-   *  so the small ones paint over them. A hall whose town this client cannot find is left out. */
   function marks() {
     refresh();
     if (!placed) {
@@ -83,11 +68,8 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     return placed.map((m) => ({ ...m, mine: !!mineId && m.id === mineId }));
   }
 
-  /** A Company's row as last heard, by its id. */
   const companyOf = (id) => rows.find((t) => t.id === id) ?? null;
 
-  /** Every Charter placed on the map: `{ mapId, region, name, x, y, r, members: [{ id, tag, name, fill }], invites,
-   *  mine }`. Its radius counts the members whose hall stands in its region (a hall sold or moved counts nothing). */
   function charterMarks() {
     refresh();
     if (!placedCharters) {
@@ -99,7 +81,7 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
         const counted = members.filter((m) => m.region === c.region).map((m) => m.strength);
         placedCharters.push({
           mapId: c.mapId, region: c.region, name: c.name, town: town.name ?? '', x: town.px + 0.5, y: town.py + 0.5, r: charterRadius(counted),
-          strength: counted.reduce((a, s) => a + (Number(s) || 0), 0),   // the blight reads how firmly it holds (net/blightLaw.js)
+          strength: counted.reduce((a, s) => a + (Number(s) || 0), 0),
           members: members.map((m) => ({ id: m.id, tag: m.tag, name: m.name, fill: hexOf(m.field) ?? DEFAULT_COLOUR })),
           invites: (c.invites ?? []).map((i) => ({ ...i, tag: companyOf(i.id)?.tag ?? '?', name: companyOf(i.id)?.name ?? 'A Company' })),
         });
@@ -109,15 +91,12 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     return placedCharters.map((c) => ({ ...c, mine: !!mineId && c.members.some((m) => m.id === mineId) }));
   }
 
-  /** The character's own Company's territory, or null. */
   function mine() {
     const id = myGuildId?.() ?? null;
     return id ? marks().find((m) => m.id === id) ?? null : null;
   }
-  /** The character's Company's Charter, or null. */
   const myCharter = () => charterMarks().find((c) => c.mine) ?? null;
 
-  /** Whether the player stands inside their own Company's territory or their Charter's. */
   function inMine() {
     const t = mine(), c = myCharter();
     if (!t && !c) return false;
@@ -125,7 +104,6 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     return !!p && (inTerritory(p.x, p.y, t) || inTerritory(p.x, p.y, c));
   }
 
-  /** A Charter act through the service, then the book read again so the answer shows. */
   async function act(fn, body) {
     const door = io?.();
     const ch = character?.() ?? null;
@@ -142,9 +120,7 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     mine,
     myCharter,
     inMine,
-    /** The Charter my Company is invited to, each: `{ mapId, name, town, by }`. */
     invitesToMe: () => { const id = myGuildId?.() ?? null; return id ? charterMarks().flatMap((c) => c.invites.filter((i) => i.id === id).map((i) => ({ mapId: c.mapId, name: c.name, town: c.town, by: i.by }))) : []; },
-    /** The capital a Charter is founded at for my Company: its hall region's hub, with whether it is free - or null. */
     foundingAt: () => {
       const t = rows.find((r) => r.id === (myGuildId?.() ?? null));
       if (!t || !Number.isSafeInteger(t.region)) return null;
@@ -156,13 +132,9 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     invite: (tag) => act(charterInvite, { tag }),
     answer: (mapId, accept) => act(charterAnswer, { mapId, accept: accept === true }),
     leave: () => act(charterLeave, {}),
-    /** Whether the territories have been heard at least once (the farms let none go before). */
     loaded: () => version > 0,
-    /** A town's name by its map id (the Garrison page's). */
     townName: (mapId) => townOf(Number(mapId) >>> 0)?.name ?? null,
-    /** The yield multiplier here: 1 + TERRITORY_YIELD_PCT inside one's own territory or Charter, else 1. */
     yieldMult: () => (inMine() ? 1 + TERRITORY_YIELD_PCT / 100 : 1),
-    /** Changes whenever the territories (or whose they are) change - the held map and the Company page repaint on it. */
     sig: () => `${version}|${myGuildId?.() ?? ''}`,
   };
 }

@@ -1,18 +1,12 @@
 // @ts-check
-// PACE-DIALS (2026-10-06): THE STEPPERS - Speed and Near enemies, each on the ladder 5, 10, 20, 30, 40, 60, 100 (x100 on
-// a road alone; systems/travel/travelPace.js holds the rule). One builder for every place they stand: the Overworld's block,
-// journey or none (ui/travel/travelViewHud.js), the enhanced journey bar away from the Overworld (ui/enhanced/enhancedTravelControl.js),
-// and THE PACE BOX - a small box of its own for every other skin (the classic strip, GrimoireUI) while a journey runs,
-// so the dials and their rule are the same in every UI, online or off.
 import {
   TRAVEL_PACE_DIALS, TRAVEL_PACE_TEXT, PACE_STEPS, OPEN_PACE_MAX, paceNow, paceCanRise, paceOnRoad, stepTravelPace, onTravelPace,
 } from '../travel/travelPace.js';
 import { travelMapPopUpState, setTravelSpeedCautious } from '../travel/travelMapState.js';
 
 /**
- * Build the steppers. `cls` prefixes every class (`tview` gives `tview-pace`, `tview-pace-row`, ...). Returns the root,
- * a paint() and a dispose() that stops listening.
- * @param {Document} doc @param {string} cls
+ * @param {Document} doc
+ * @param {string} cls
  */
 export function buildPaceControls(doc, cls) {
   const el = (tag, c, text = '') => { const n = doc.createElement(tag); n.className = c; if (text) n.textContent = text; return n; };
@@ -31,7 +25,8 @@ export function buildPaceControls(doc, cls) {
     for (const [b, dir, w] of [[down, -1, TRAVEL_PACE_TEXT.slower], [up, 1, TRAVEL_PACE_TEXT.faster]]) {
       b.type = 'button';
       b.setAttribute?.('aria-label', `${w} - ${TRAVEL_PACE_TEXT[k].toLowerCase()}`);
-      b.tabIndex = -1;   // never the focus: a focused button is pressed again by Space, and Space is the world's
+      // A focused button is pressed again by Space, and Space belongs to the world, so these never take focus.
+      b.tabIndex = -1;
       b.onpointerdown = (e) => e.preventDefault?.();
       b.onclick = (e) => { e.preventDefault(); e.stopPropagation?.(); stepTravelPace(k, dir); };
     }
@@ -39,7 +34,6 @@ export function buildPaceControls(doc, cls) {
     rows[k] = { row, down, up, num };
     root.append(row);
   }
-  // Cautiously or Recklessly: shares the travel map's Speed choice and switches any journey already under way
   const wayRow = el('div', `${cls}-pace-row`);
   wayRow.title = TRAVEL_PACE_TEXT.tip.way;
   const way = el('button', `${cls}-pace-num ${cls}-pace-way`);
@@ -49,7 +43,6 @@ export function buildPaceControls(doc, cls) {
   way.onclick = (e) => { e.preventDefault(); e.stopPropagation?.(); setTravelSpeedCautious(!travelMapPopUpState().speedCautious); paint(); };
   wayRow.append(el('span', `${cls}-pace-word`, TRAVEL_PACE_TEXT.way), way);
   root.append(wayRow);
-  // a press in here is the dials' - never the world's swing or the map's pick
   const own = (e) => e.stopPropagation?.();
   root.addEventListener?.('mousedown', own);
   root.addEventListener?.('mouseup', own);
@@ -73,9 +66,6 @@ export function buildPaceControls(doc, cls) {
   return { root, paint, dispose: () => stop() };
 }
 
-/** The steppers' style, for any prefix. Every rule sits under `:where()` - no weight at all - so the Enhanced Plus kit
- *  (ui/enhanced/enhancedFrame.js FRAME_ROLES: the presses are buttons, the number a sunk well) and its sheet always dress them,
- *  whichever order the sheets landed in: a sheet a panel lays later can never paint over the kit's stone. */
 export function paceControlsCss(cls, scope = '') {
   const w = (sel) => `:where(${scope ? `${scope} ` : ''}.${cls}-${sel})`;
   return `
@@ -94,11 +84,9 @@ ${w('pace-way')} { grid-column: 2 / span 3; margin: 0; pointer-events: auto; cur
 `;
 }
 
-// ── THE PACE BOX: every other skin's dials, while a journey runs ─────
 export const PACE_BOX_ID = 'travel-pace-box';
 const PACE_BOX_STYLE_ID = 'travel-pace-box-style';
 let box = null;
-/** Show the box (made once, kept until hidden). Under the classic strip's top edge, at the right. */
 export function showPaceBox(doc = globalThis.document) {
   if (!doc?.body) return false;
   if (box?.root?.isConnected) return true;
@@ -117,7 +105,6 @@ export function showPaceBox(doc = globalThis.document) {
   doc.body.append(box.root);
   return true;
 }
-/** Take it down (the journey over, or the enhanced skin worn). */
 export function hidePaceBox() {
   const b = box;
   if (!b) return;

@@ -1,17 +1,6 @@
-// L10N3b (2026-09-27, Mac: "Install + bundle allowed"): THE TRANSLATION PACKS A PLAYER INSTALLED - kept in this
-// browser (or the desktop app), never uploaded, never bundled, one pack a language. A DFU pack is its authors' work
-// under their own terms, so the port carries none of it that they have not allowed: the player brings their own, as
-// they bring ARENA2, a music pack or their Morrowind files.
-//
-// Its own IndexedDB database, as the roads cache has its own ('daggerfall-roads', world/roadsCache.js): a pack is
-// hundreds of files with a lifecycle of its own, and a store in 'project-dagger' would cost that database a version
-// bump - a blocked upgrade for a player with two tabs open - for nothing the game data needs.
-//   packs  language tag -> { code, name, installedAt, counts }
-//   files  `${tag}/${kind}:${name}` -> { kind, name, path, data }   (text as a string; a font as bytes)
-// Every call answers as if nothing were installed when the browser has no IndexedDB (a private window, bare node).
-
 import { classifyPackFile, packContents, isTranslationPack, packNameOf, TEXT_KINDS } from './translationPacks.js';
 
+// Its own database, since a store in 'project-dagger' would need a version bump that two open tabs can block.
 const DB_NAME = 'daggerfall-translations';
 const PACKS = 'packs';
 const FILES = 'files';
@@ -39,7 +28,6 @@ const done = (tx) => new Promise((res, rej) => { tx.oncomplete = () => res(); tx
 const result = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
 const fileKey = (code, kind, name) => `${code}/${kind}:${name}`;
 
-/** Every installed pack, by language tag. Empty without IndexedDB. */
 export async function installedPacks() {
   try {
     const d = await openDb();
@@ -50,7 +38,6 @@ export async function installedPacks() {
   } catch { return new Map(); }
 }
 
-/** A language's installed files: [{ kind, name, path, data }]. Empty when it has no pack. */
 export async function packFiles(code) {
   try {
     const d = await openDb();
@@ -66,7 +53,6 @@ export async function packFiles(code) {
   } catch { return []; }
 }
 
-/** Remove a language's pack - its files and its record. Answers whether there was one. */
 export async function removePack(code) {
   try {
     const d = await openDb();
@@ -81,12 +67,6 @@ export async function removePack(code) {
   } catch { return false; }
 }
 
-/**
- * Install `entries` - [{ path, read(): Promise<string|Uint8Array> }], a folder's files or a zip's - as `code`'s pack,
- * replacing any pack that language had. Only the files the game reads are kept (systems/translationPacks.js); text is
- * decoded as UTF-8, a font kept as bytes. Throws when nothing in them is a translation, and changes nothing then.
- * Answers the pack's record.
- */
 export async function installPack(code, entries, { name = null } = {}) {
   const list = [...(entries ?? [])];
   const { files, counts } = packContents(list.map((e) => e.path));
@@ -110,11 +90,9 @@ export async function installPack(code, entries, { name = null } = {}) {
   return record;
 }
 
-/** A picked folder's files (webkitRelativePath) or a zip's entries, as installPack's entries. */
 export function packEntriesFromFiles(fileList) {
   return [...(fileList ?? [])].map((f) => ({ path: f.webkitRelativePath || f.name, read: () => f.arrayBuffer().then((b) => new Uint8Array(b)) }))
     .filter((e) => classifyPackFile(e.path));
 }
 
-/** Tests: forget the open database (a fresh fake per test). */
 export function _resetTranslationStoreForTests() { _db = null; }

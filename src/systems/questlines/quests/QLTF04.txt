@@ -1,15 +1,3 @@
--- STAR8 (2026-10-20; bible/11-Multiplayer/Starfall.md section 7): THE THIRTEENTH OF FROSTFALL, step 4 of 4 - the
--- line's last, its way the line's outcome (the Starwarden is the three stars', its last witnessed step -
--- net/questlineClaims.js `titleAt`). Morwen meets the player at the Glenmoril Coven's fire once, on arrival after her
--- letter (the open-air coven has no quest marker - QLTF01 says why), and asks what the Bluff's spindle is worth (one
--- `ask`, three choices): burned in Hircine's fire there and then (`burned`), or handed to the player (`get item`, never
--- `give pc` - a give is a quest's pay, qlLayer.js reward) to sell to the Mages Guild (`guild`) or to take to a priest of
--- Arkay (`temple`), each met in a town of the region's (`toting`) - the priest in a temple of Arkay's own (`templeArkay`,
--- AUDIT STAR8 S4: the questlines' row, qlActions.js QL_PLACE_ROWS; quest/place.js holds a temple to its row's faction).
--- The Witches' Festival is the day "the forces of sorcery and religion clash" (TEXT.RSC 8392): the coven's fire, the
--- Guild's study and Arkay's temple are the three ways the holiday names. Lore: canon - Hircine the Huntsman, the
--- Glenmoril Witches' Prince; Arkay, god of the cycle of life and death, and the Order of Arkay (FACTION.TXT 82, the
--- god's own 21's). The port's own: Morwen, the spindle, the three ways.
 Quest: QLTF04
 DisplayName: What the Thread Is Worth
 -- Message panels

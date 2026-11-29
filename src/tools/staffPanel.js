@@ -1,21 +1,9 @@
 // @ts-check
-// BUNNYFALL (2026-11-06): staff.html - the staff page of this fork. A staff member signs in (password, or password + a
-// key this browser makes).
-// BUNNYFALL (2026-11-12, the owner: "make the entire staff panel and staff.html merged into one staff panel i can access
-// in game"): the same page opens on its own in a browser and inside the game's staff window (ui/staffDock.js,
-// `?embed=1`), where it also holds the staff hook's half the old browser extension held (net/staffHook.js): Follow, the
-// live map, Hide me and the staff tags, through the dock's relay.
-// BUNNYFALL (2026-11-12, the owner: "the web page is bad, all the go buttons, all the searches manually, this needs a
-// complete rework for ease of use"; asked: "a dashboard home page and lets me search from a list of proper chars",
-// "Events and notices, Give and fix" first): THE REWORK. A Home of what needs a look (who is on, open reports, live
-// events, quick actions), one search over every character as you type, a character's page with its buttons (each a
-// small dialog that asks only what it needs), Events and Notices pages in plain fields, and the rest under More. The
-// older form-per-route page lives on as More > All tools (staffPanelActions.js).
 /* global btoa, atob, sessionStorage, confirm, crypto, Node */
 import { staffDiscord } from './staffDiscord.js';
 import { selfAccountUrl } from '../net/selfHost.js';
 import { STAFF_TABS, showAnswer, buildActs } from './staffPanelActions.js';
-import { reportsView } from './staffReports.js';   // BUNNYFALL: the open reports, readable and closable
+import { reportsView } from './staffReports.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
@@ -24,7 +12,7 @@ const SESSION_STORE = 'bunnyfall-staff-session';
 const enc = new TextEncoder();
 const b64u = (/** @type {Uint8Array} */ b) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-/** A DOM node: `h('button', { class: 'primary', onclick }, 'Give')`. Children: strings, nodes, arrays, null. @returns {any} */
+/** @returns {any} */
 function h(/** @type {string} */ tag, /** @type {any} */ props = null, /** @type {any[]} */ ...kids) {
   const e = /** @type {any} */ (document.createElement(tag));
   for (const [k, v] of Object.entries(props ?? {})) {
@@ -47,27 +35,25 @@ const ago = (/** @type {any} */ s) => {
 const pretty = (/** @type {string} */ k) => k.replace(/[_-]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
 const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 24);
 
-/** In game: inside the staff dock's window (ui/staffDock.js), which carries the game's staff hook. */
 const embedded = new URLSearchParams(location.search).has('embed') && window.parent !== window;
 if (embedded) document.body.classList.add('embed');
 
 let session = '';
-try { session = sessionStorage.getItem(SESSION_STORE) ?? ''; } catch { /* no storage */ }
+try { session = sessionStorage.getItem(SESSION_STORE) ?? ''; } catch { }
 /** @type {any} */ let me = null;
 
-// ═══ THE KEY (an older sign-in, kept) ═══
 async function loadKey() {
   try {
     const raw = localStorage.getItem(KEY_STORE);
     if (raw) { const { priv, pub } = JSON.parse(raw); return { pub, key: await crypto.subtle.importKey('jwk', priv, { name: 'Ed25519' }, false, ['sign']) }; }
-  } catch { /* make one */ }
+  } catch { }
   return makeKey();
 }
 async function makeKey() {
   const pair = /** @type {CryptoKeyPair} */ (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']));
   const priv = await crypto.subtle.exportKey('jwk', pair.privateKey);
   const pub = b64u(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
-  try { localStorage.setItem(KEY_STORE, JSON.stringify({ priv, pub })); } catch { /* this page only */ }
+  try { localStorage.setItem(KEY_STORE, JSON.stringify({ priv, pub })); } catch { }
   return { pub, key: await crypto.subtle.importKey('jwk', priv, { name: 'Ed25519' }, false, ['sign']) };
 }
 /** @type {{ pub: string, key: CryptoKey } | null} */
@@ -77,7 +63,6 @@ async function showKey() {
   $('keyLine').textContent = `OWNER_KEYS = "${$('handle').value.trim() || 'Killbunny'}:${keyed.pub}"`;
 }
 
-// ═══ THE CALLS ═══
 async function call(/** @type {string} */ path, body = {}) {
   let r;
   try { r = await fetch(`${selfAccountUrl()}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(session ? { 'x-staff-session': session } : {}) }, body: JSON.stringify(body) }); }
@@ -97,7 +82,9 @@ const WORDS = {
   'staff-item-template': 'That item cannot be made like that (count, material or kind).', 'staff-item-enchant': 'Those enchantments do not fit.',
   'staff-item-unlawful': 'The game would flag that item as impossible.', dead: 'That character is dead.', 'no-clean': 'There is no clean save to roll back to.',
   'service-moved': 'The server moved items since the clean save (a sale or trade), so a rollback would duplicate them.', 'bank-moved': 'Their bank changed meanwhile. Open it again.',
-  'greed-amount': 'Give between 1 and 1,000,000 gold, or 1 and 1,000 Dusk Tokens.', 'greed-no-player': 'No such player.', 'bad-minutes': 'Pick a time.', 'bad-days': 'A ban is 1 to 365 days, or forever.',
+  'greed-amount': 'Give between 1 and 1,000,000 gold, or 1 and 1,000 Dusk Tokens.', 'greed-no-player': 'No such player.',
+  'seals-amount': 'Give or adjust between -100 and 100 Psijic Seals (non-zero).', 'seals-no-player': 'No such player.',
+  'bad-minutes': 'Pick a time.', 'bad-days': 'A ban is 1 to 365 days, or forever.',
   'no-case': 'That case is already closed.', 'case-closed': 'That case is already closed.', 'case-acted': 'Someone is acting on that case right now. Refresh.',
   'staff-claimed': 'Another staff member has taken that case.', 'not-developer': 'Only a developer can close a spawn check.', 'not-moderator': 'Only a moderator can do that.',
   'watch-full': 'Your watch list is full.', 'not-watched': 'Not on your watch list.', 'staff-message-long': 'Keep it under 200 characters.',
@@ -116,7 +103,6 @@ function toast(/** @type {string} */ text, bad = false) {
   toastTimer = window.setTimeout(() => t.remove(), 3500);
 }
 
-// ═══ SIGN IN / OUT ═══
 async function signIn() {
   const handle = $('handle').value.trim();
   /** @type {any} */ let body = { handle, password: $('password').value };
@@ -131,7 +117,7 @@ async function signIn() {
   const j = await call('/v1/staff/login', body);
   if (j.error) { $('loginMsg').textContent = why(j); $('loginMsg').className = 'bad'; return; }
   session = j.session;
-  try { sessionStorage.setItem(SESSION_STORE, session); } catch { /* this page only */ }
+  try { sessionStorage.setItem(SESSION_STORE, session); } catch { }
   $('password').value = '';
   opened(j);
 }
@@ -145,11 +131,10 @@ function opened(/** @type {any} */ who) {
 }
 function signedOut() {
   session = ''; me = null;
-  try { sessionStorage.removeItem(SESSION_STORE); } catch { /* */ }
+  try { sessionStorage.removeItem(SESSION_STORE); } catch { }
   $('login').hidden = false; $('app').hidden = true;
 }
 
-// ═══ THE CHARACTERS (searched as you type) ═══
 /** @type {any[]} */ let chars = [];
 let charsAt = 0;
 async function loadChars(force = false) {
@@ -172,12 +157,19 @@ const charLine = (/** @type {any} */ c) => spaced(
   c.banned ? h('span', { class: 'chip bad' }, 'banned') : null, c.muted ? h('span', { class: 'chip warn' }, 'muted') : null, c.frozen ? h('span', { class: 'chip warn' }, 'frozen') : null,
 );
 const charChips = (/** @type {any} */ c) => charLine(c).slice(4);
-/** Nodes with a space between each, the missing left out. @param {any[]} xs */
+/** @param {any[]} xs */
 function spaced(...xs) { return xs.filter((x) => x != null && x !== false).flatMap((x, i) => (i ? [' ', x] : [x])); }
-/** replaceChildren, the missing left out. @param {any} e @param {any[]} kids */
+/**
+ * @param {any} e
+ * @param {any[]} kids
+ */
 const put = (e, ...kids) => e.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 
-/** A search box with a list under it: picks a character. @param {HTMLInputElement} input @param {HTMLElement} drop @param {(c: any) => void} pick */
+/**
+ * @param {HTMLInputElement} input
+ * @param {HTMLElement} drop
+ * @param {(c: any) => void} pick
+ */
 function searchBox(input, drop, pick) {
   let hi = 0, list = /** @type {any[]} */ ([]);
   const draw = () => {
@@ -198,9 +190,12 @@ function searchBox(input, drop, pick) {
   });
 }
 
-// ═══ DIALOGS ═══
-/** Open a dialog. `run` returns false (or an error string) to stay open. @param {string} title @param {string} sub
- *  @param {any[]} body @param {{ label?: string, danger?: boolean, run?: () => Promise<boolean|string|void> }} [act] */
+/**
+ * @param {string} title
+ * @param {string} sub
+ * @param {any[]} body
+ * @param {{ label?: string, danger?: boolean, run?: () => Promise<boolean|string|void> }} [act]
+ */
 function dialog(title, sub, body, act = {}) {
   const msg = h('span', { class: 'msg dim' });
   const close = () => { veil.remove(); window.removeEventListener('keydown', onKey, true); };
@@ -230,7 +225,6 @@ const sel = (/** @type {[any, string][]} */ opts, /** @type {any} */ v = undefin
   return s;
 };
 
-// ═══ THE PAGES ═══
 const PAGES = [['home', 'Home'], ['chars', 'Characters'], ['events', 'Events'], ['notices', 'Notices'], ['more', 'More']];
 let page = 'home';
 let refresh = 0;
@@ -250,7 +244,6 @@ function go(/** @type {string} */ to, /** @type {any} */ arg = null) {
   else if (to.startsWith('more:')) moreTool(root, to.slice(5));
 }
 const openChar = (/** @type {any} */ c) => go('char', c);
-/** A list's loading line, then its items or its error. */
 async function fill(/** @type {HTMLElement} */ box, /** @type {() => Promise<any[]|string>} */ get, empty = 'Nothing here.') {
   box.replaceChildren(h('div', { class: 'dim' }, 'Loading...'));
   const r = await get();
@@ -258,7 +251,6 @@ async function fill(/** @type {HTMLElement} */ box, /** @type {() => Promise<any
   else box.replaceChildren(...(r.length ? r : [h('div', { class: 'dim' }, empty)]));
 }
 
-// ── Home ──
 function homePage(/** @type {HTMLElement} */ root) {
   const online = h('div', { class: 'list' }), reports = h('div', { class: 'list' }), events = h('div', { class: 'list' });
   const nOnline = h('span', { class: 'big' }, '-'), nReports = h('span', { class: 'big' }, '-'), nEvents = h('span', { class: 'big' }, '-');
@@ -268,7 +260,8 @@ function homePage(/** @type {HTMLElement} */ root) {
       h('button', { class: 'primary', onclick: () => noticeDialog() }, 'Send a notice'),
       h('button', { onclick: () => giveItemDialog(null) }, 'Give an item'),
       h('button', { onclick: () => greedDialog(null, 'gold') }, 'Give gold'),
-      h('button', { onclick: () => greedDialog(null, 'nyx') }, 'Give Dusk Tokens'))),
+      h('button', { onclick: () => greedDialog(null, 'nyx') }, 'Give Dusk Tokens'),
+      h('button', { onclick: () => sealsDialog(null) }, 'Give Psijic Seals'))),
     h('div', { class: 'grid section' },
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Playing now'), h('span', { style: 'flex:1' }), nOnline), h('div', { class: 'section' }, online)),
       h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Open reports'), h('span', { style: 'flex:1' }), nReports), h('div', { class: 'section' }, reports)),
@@ -286,7 +279,7 @@ function homePage(/** @type {HTMLElement} */ root) {
       const j = await call('/v1/staff/cases');
       if (j.error) { nReports.textContent = '-'; return why(j); }
       nReports.textContent = String(j.total ?? j.cases?.length ?? 0);
-      return (j.cases ?? []).slice(0, 8).map((c) => h('div', { class: 'li click', onclick: () => go('more:reports') },   // BUNNYFALL: to the case, readable
+      return (j.cases ?? []).slice(0, 8).map((c) => h('div', { class: 'li click', onclick: () => go('more:reports') },
         h('span', { class: `chip ${c.level === 'high' ? 'bad' : c.level === 'medium' ? 'warn' : ''}` }, c.level),
         h('span', { class: 'grow' }, h('b', null, c.name), ' ', h('span', { class: 'dim' }, `${c.reports} report${c.reports === 1 ? '' : 's'} · ${(c.reasons ?? []).join(', ')}`)),
         h('span', { class: 'dim' }, ago(c.lastReport || c.openedAt))));
@@ -303,14 +296,12 @@ function homePage(/** @type {HTMLElement} */ root) {
   refresh = window.setInterval(() => { if (page === 'home' && !document.querySelector('.veil')) load(); }, 30_000);
 }
 
-/** A report names an account: open its newest character, or its card. */
 async function openAccount(/** @type {string} */ id, /** @type {string} */ name) {
   await loadChars();
   const c = chars.find((x) => x.account?.id === id);
   if (c) openChar(c); else go('char', { id: null, name, account: { id, name } });
 }
 
-// ── Characters ──
 function charsPage(/** @type {HTMLElement} */ root) {
   const filter = h('input', { type: 'search', placeholder: 'Filter by name or player...' });
   const onlyOn = h('input', { type: 'checkbox' }), withDead = h('input', { type: 'checkbox' });
@@ -338,7 +329,6 @@ function charsPage(/** @type {HTMLElement} */ root) {
   filter.focus();
 }
 
-// ── One character ──
 function charPage(/** @type {HTMLElement} */ root, /** @type {any} */ c) {
   const acct = c.account;
   const head = h('div', { class: 'card' });
@@ -353,6 +343,7 @@ function charPage(/** @type {HTMLElement} */ root, /** @type {any} */ c) {
       h('button', { class: 'primary', onclick: () => giveItemDialog(c), disabled: !c.id }, 'Give an item'),
       h('button', { class: 'primary', onclick: () => greedDialog(c, 'gold') }, 'Give gold'),
       h('button', { class: 'primary', onclick: () => greedDialog(c, 'nyx') }, 'Give Dusk Tokens'),
+      h('button', { class: 'primary', onclick: () => sealsDialog(c) }, 'Give Psijic Seals'),
       h('button', { onclick: () => bankDialog(c), disabled: !c.id }, 'Set bank gold'),
       h('button', { onclick: () => rollbackDialog(c), disabled: !c.id }, 'Roll back'))),
     h('div', { class: 'section' }, h('h2', null, 'Moderation'), h('div', { class: 'actions' },
@@ -365,7 +356,6 @@ function charPage(/** @type {HTMLElement} */ root, /** @type {any} */ c) {
       h('button', { onclick: () => quickAct(c, '/v1/staff/watch/add', {}, 'On your watch list.') }, 'Watch'),
       h('button', { class: 'danger', onclick: () => { if (confirm(`Sign ${acct.name} out of every device?`)) quickAct(c, '/v1/staff/player/signout', {}, 'Signed out.'); } }, 'Sign out everywhere'))),
   );
-  // the details: the profile's tabs
   const TABS = [['overview', 'Overview'], ['inventories', 'Inventory'], ['equipment', 'Equipment'], ['skills', 'Skills'], ['economy', 'Economy'], ['market', 'Market'], ['trades', 'Trades'], ['history', 'History'], ['notes', 'Notes'], ['saves', 'Saves']];
   const tabBar = h('div', { class: 'tabs' }), out = h('div', { class: 'card' });
   details.append(tabBar, out);
@@ -406,8 +396,7 @@ async function showNotes(/** @type {any} */ acct, /** @type {HTMLElement} */ out
   out.replaceChildren(list.length ? h('div', { class: 'list' }, list.map((/** @type {any} */ n) => h('div', { class: 'li' }, h('span', { class: 'grow', style: 'white-space:normal' }, n.text ?? n.body ?? ''), h('span', { class: 'dim' }, `${n.byName ?? ''} · ${ago(n.at)}`)))) : h('div', { class: 'dim' }, 'No notes yet.'));
 }
 
-// ── the dialogs a character's buttons open ──
-/** A character to act on: the one given, or a search inside the dialog. @returns {{ el: any, get: () => any }} */
+/** @returns {{ el: any, get: () => any }} */
 function charChooser(/** @type {any} */ c) {
   if (c) return { el: null, get: () => c };
   let picked = /** @type {any} */ (null);
@@ -493,6 +482,23 @@ function greedDialog(/** @type {any} */ c, /** @type {'gold'|'nyx'} */ kind) {
   });
 }
 
+function sealsDialog(/** @type {any} */ c) {
+  const who = charChooser(c);
+  const amount = h('input', { type: 'number', value: '1', placeholder: 'e.g. 1 or -1' });
+  const note = h('input', { type: 'text', placeholder: 'reason (optional)' });
+  dialog('Give Psijic Seals', `${c ? `To ${c.account.name}. ` : ''}Updates the account's Psijic Seals wallet counter immediately.`, [who.el, field('Amount (+/-)', amount), field('Note', note)], {
+    label: 'Apply', run: async () => {
+      const x = who.get();
+      if (!x) return 'Pick who gets it.';
+      const delta = Number(amount.value);
+      if (!Number.isSafeInteger(delta) || delta === 0) return 'Write a non-zero whole number.';
+      const j = await call('/v1/staff/seals/grant', { target: x.account.id, delta, note: note.value.trim() || undefined, click: rid() });
+      if (j.error) return why(j);
+      toast(`${j.to ?? x.account.name} now holds ${Number(j.balance ?? 0).toLocaleString()} Psijic Seals.`);
+    },
+  });
+}
+
 async function bankDialog(/** @type {any} */ c) {
   const j = await call('/v1/staff/player', { target: c.account.id, tab: 'inventories', char: c.id });
   if (j.error) { toast(why(j), true); return; }
@@ -570,7 +576,6 @@ function noteDialog(/** @type {any} */ c) {
 }
 async function quickRefresh(/** @type {any} */ c) { await loadChars(true); const x = chars.find((y) => y.id === c.id); if (page === 'char' && x) openChar(x); }
 
-// ── Events ──
 const MONSTERS = Object.entries(MOBILE_TYPES).filter(([n, v]) => v !== MOBILE_TYPES.None && !/invalid/i.test(n) && v !== 39 && v !== 146)
   .map(([n, v]) => ({ v: /** @type {number} */ (v), name: pretty(n).replace(/ +/g, ' ').trim() })).concat([{ v: 3072, name: 'Sifrit the Forbidden One' }]).sort((a, b) => a.name.localeCompare(b.name));
 const monsterName = (/** @type {number} */ v) => MONSTERS.find((m) => m.v === v)?.name ?? `#${v}`;
@@ -626,7 +631,6 @@ async function startEventDialog() {
     for (const x of [rg, px, py]) x.addEventListener('input', set);
     placeBits.append(h('div', { class: 'dim' }, 'Open this panel from the ST button in game to pick the place from the map or where you stand. Here it is set by hand (the game shows map x, y with /pos).'), h('div', { class: 'row' }, rg, px, py));
   }
-  // monsters
   /** @type {number[]} */ const picked = [];
   const chips = h('div', { class: 'row' });
   const mq = h('input', { type: 'search', placeholder: 'Add monsters: skeleton, orc, vampire...' });
@@ -645,14 +649,13 @@ async function startEventDialog() {
   const health = h('input', { type: 'number', value: '10', min: '1', max: '100' });
   const mins = sel([[30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [240, '4 hours'], [0, 'Until I end it']], 60);
   const endAtBoss = h('input', { type: 'checkbox', checked: true });
-  // announcements, the map label, the boss's name and the pay (all optional)
   const announce = h('input', { type: 'checkbox', checked: true });
   const txt = (/** @type {string} */ ph, max = 140) => h('input', { type: 'text', maxLength: max, placeholder: ph });
   const tx = txt('Start line, e.g. Sifrit stirs beneath Daggerfall!'), bl = txt('Line when the boss appears'), el = txt('Line when it ends');
   const lb = txt('Map label, e.g. The siege of Daggerfall', 40), bn = txt('Boss name, e.g. Sifrit the Forbidden One', 32);
   const rk = h('input', { type: 'number', value: '3', min: '3', max: '500' });
   const gd = h('input', { type: 'number', value: '0', min: '0', max: '100000' }), sv = h('input', { type: 'number', value: '0', min: '0', max: '100' });
-  const mb = h('input', { type: 'number', value: '0', min: '0', max: '5' }), wv = h('input', { type: 'number', value: '0', min: '0', max: '20' });   // MID-BOSSES, WAVES
+  const mb = h('input', { type: 'number', value: '0', min: '0', max: '5' }), wv = h('input', { type: 'number', value: '0', min: '0', max: '20' });
   const extras = h('details', null, h('summary', { class: 'dim' }, 'Announcements, map label, boss name and rewards (optional)'),
     h('div', { class: 'fields' }, field('Tell everyone online', h('label', null, announce, ' say it when it starts and ends')), field('Map label', lb)),
     field('Start line', tx), h('div', { class: 'fields' }, field('Boss line', bl), field('End line', el)),
@@ -688,7 +691,6 @@ async function startEventDialog() {
   });
 }
 
-// ── Notices ──
 function noticeDialog() {
   const subject = h('input', { type: 'text', maxLength: 80, placeholder: 'e.g. Server restart tonight' }), body = h('textarea', { placeholder: 'What every player reads on the notice boards.' });
   const days = sel([[1, '1 day'], [3, '3 days'], [7, '1 week'], [14, '2 weeks'], [30, '30 days']], 7);
@@ -717,7 +719,6 @@ function noticesPage(/** @type {HTMLElement} */ root) {
   }, 'No notices yet.');
 }
 
-// ── More ──
 const TOOLS = [
   ['reports', 'Reports', 'Every open report, claimed or not'], ['economy', 'Economy', 'Gold in and out, gains, trade holds, the market'],
   ['saves', 'Saves', 'Take a player\'s save out (search them first)'], ['db', 'Database', 'Read the database (owner)'], ['skins', 'Skins', 'Custom paperdolls waiting for review'],
@@ -755,7 +756,10 @@ function moreTool(/** @type {HTMLElement} */ root, /** @type {string} */ k) {
     }
   }
 }
-/** Pages of read-only answers, loaded when picked. @param {HTMLElement} card @param {[string, string, any?][]} list */
+/**
+ * @param {HTMLElement} card
+ * @param {[string, string, any?][]} list
+ */
 function answerTabs(card, list) {
   const bar = h('div', { class: 'tabs' }), out = h('div', { class: 'scroll' });
   card.append(bar, out);
@@ -769,7 +773,6 @@ function answerTabs(card, list) {
   show(0);
 }
 
-// saves
 function save(/** @type {string} */ name, /** @type {BlobPart} */ data, type = 'application/octet-stream') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -795,7 +798,6 @@ async function savesOf(/** @type {string} */ target, /** @type {HTMLElement} */ 
       s.shotBytes ? h('button', { class: 'ghost', onclick: () => exportSave({ target, kind: 'cloud', characterId: s.characterId, saveName: s.saveName, part: 'shot' }) }, 'Screenshot') : null))));
 }
 
-// database
 const csvCell = (/** @type {any} */ v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function dbTool(/** @type {HTMLElement} */ card) {
   const tables = h('div', { class: 'row' }), sql = h('textarea', { spellcheck: false, placeholder: 'SELECT * FROM players LIMIT 20' }), out = h('div', { class: 'scroll' }), msg = h('span', { class: 'dim' });
@@ -816,7 +818,6 @@ function dbTool(/** @type {HTMLElement} */ card) {
   call('/v1/staff/data/tables').then((j) => { if (j.error) tables.replaceChildren(h('span', { class: 'bad' }, why(j))); else tables.replaceChildren(...j.tables.map((/** @type {any} */ t) => h('button', { class: 'ghost', onclick: () => { sql.value = `SELECT * FROM ${t.name} LIMIT 50`; run(); } }, `${t.name} (${t.rows ?? '?'})`))); });
 }
 
-// skins
 function skinsTool(/** @type {HTMLElement} */ card) {
   const out = h('div');
   const load = async (/** @type {string} */ status) => {
@@ -835,11 +836,14 @@ function skinsTool(/** @type {HTMLElement} */ card) {
   load('pending');
 }
 
-// ═══ THE GAME'S STAFF HOOK, through the dock (in game only) ═══
 const toGame = (/** @type {object} */ m) => { if (embedded) window.parent.postMessage(m, location.origin); };
 /** @type {Map<string, (m: any) => void>} */
 const answers = new Map();
-/** Ask the game and wait for its answer word (up to 4 s). @param {object} m @param {string} word @returns {Promise<any>} */
+/**
+ * @param {object} m
+ * @param {string} word
+ * @returns {Promise<any>}
+ */
 const ask = (m, word) => new Promise((resolve) => {
   if (!embedded) { resolve(null); return; }
   const t = setTimeout(() => { answers.delete(word); resolve(null); }, 4000);
@@ -888,7 +892,6 @@ window.addEventListener('message', async (e) => {
   else if (m.dfoStaff === 'act' && m.act === 'follow' && typeof m.sub === 'string') { following = m.name ?? m.sub; drawGameBits(); }
   else if (m.dfoStaff === 'tags?') sendTags();
   else if (m.dfoStaff === 'token' && !('tok' in m) && session) {
-    // the hook asks a follow token for a room: minted on this staff session (server-account/src/staffFollow.js)
     const j = await call('/v1/staff/follow', { sub: m.sub, ...(m.room ? { room: m.room } : {}) });
     toGame({ dfoStaff: 'token', sub: m.sub, room: m.room, tok: typeof j.token === 'string' ? j.token : null });
   } else if (m.dfoStaff === 'hide' && !('ok' in m) && typeof m.on === 'boolean') {
@@ -899,7 +902,6 @@ window.addEventListener('message', async (e) => {
 setInterval(() => { if (embedded && session) sendTags(); }, 60_000);
 if (embedded) window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.veil')) window.parent.postMessage({ dfoStaffDock: 'close' }, location.origin); });
 
-// ═══ WIRING ═══
 $('go').onclick = signIn;
 $('password').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') signIn(); });
 $('handle').addEventListener('input', showKey);

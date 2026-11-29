@@ -1,27 +1,11 @@
-// SNOWFALL1 (2026-10-08, Mac: "We have permission to use and implement everything into the codebase. These should be
-// on by default and integrate into our enhanced environments seamlessly") - SNOWFALL 1.0.5 (demifiend000's Dynamic
-// Snow, vendored at vendor/snowfall/), ported off its assembly: the law the snow lies by, pure. The runtime that stands
-// it round the player is systems/snowfallRuntime.js (DynamicSnowController, MidDetailSnowRing, StreamedSnowBlanket-
-// Prototype, FarTrackMask) and the surface it draws is render/snowfallSurface.js (the mod's shader).
-//
-// What is here, each its class or member whole:
-//   - DynamicSnowSettings and DynamicSnowMod.ReadSettings - the mod's settings as it clamps them;
-//   - SnowpackState - the depth the snow builds to in a snowfall (0.1 m every 3 hours) and melts from (0.1 m every 72
-//     clear hours), between a minimum and a maximum, the location's and the wild's;
-//   - SnowDepthRules.Resolve - the depth at a place: the wild's lerped to the location's by the settlement weight, a
-//     road's berm risen, the authored locations' cap and the path's;
-//   - SnowCoverageData - the mod's surface masks (56 records of 64 x 64 coverage bytes for each winter archive), read
-//     with the tile's turn, and the main roads' distance fields;
-//   - SnowContactRamp, CorpseImpressions, PersistentTrackField (the tracks kept in the save, 0.5 m cells), the track
-//     rasterizer the three masks share, and the Basic Roads classifier the context reads roads with;
-//   - SnowContextData's pure members (OutsideWeight, IsVanillaLocation) and BlanketSurfaceSamples.InterpolateQuad.
-// Single precision where the C# computes in float (Math.fround at every float operation), double where it computes
-// in double - pinned against the reference harness's traces (test/systems/snowfall1_model.test.js).
+// Pure port of the snow mod's rules: settings, snowpack depth, depth rules, coverage masks, track fields, roads.
+// Single precision (Math.fround) where the original computes in float, double where it computes in double.
+// The runtime is snowfallRuntime.js and the surface is src/render/snowfallSurface.js.
 
 import { modSetting } from '../mods/modSettings.js';
-import { roundToInt, lerpF } from '../world/mathf.js';   // Mathf.RoundToInt (banker's), Mathf.Lerp in float
-import { bytesToBase64, base64ToBytes } from '../saves/saveTransfer.js';   // Convert.ToBase64String / FromBase64String
-import { deflateRaw, inflateRaw } from '../formats/rawDeflate.js';   // DeflateStream
+import { roundToInt, lerpF } from '../world/mathf.js';
+import { bytesToBase64, base64ToBytes } from '../saves/saveTransfer.js';
+import { deflateRaw, inflateRaw } from '../formats/rawDeflate.js';
 
 const f32 = Math.fround;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -30,20 +14,15 @@ const clampI = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const floorToInt = (v) => Math.floor(v);
 const ceilToInt = (v) => Math.ceil(v);
 
-/** The mod's SmoothStep (DynamicSnowController, MidDetailSnowRing, PersistentTrackField, FarTrackMask), in float. */
 export function smoothStepF(edge0, edge1, value) {
   const t = clamp01(f32(f32(value - edge0) / f32(edge1 - edge0)));
   return f32(f32(t * t) * f32(3 - f32(2 * t)));
 }
-/** Vector2.Distance, as Unity computes it: the squares summed in float, the root in double, cast to float. */
 const distanceF = (ax, ay, bx, by) => { const dx = f32(ax - bx), dy = f32(ay - by); return f32(Math.sqrt(f32(f32(dx * dx) + f32(dy * dy)))); };
 
-// ---- DynamicSnowSettings and ReadSettings -------------------------------------------------------------------------
 export const SNOWFALL_VENDOR = 'snowfall';
-/** DynamicSnowMod.MeshResolutions and MaskResolutions - the Surface options' values. */
 export const MESH_RESOLUTIONS = Object.freeze([97, 129, 161]);
 export const MASK_RESOLUTIONS = Object.freeze([128, 256, 512]);
-/** DynamicSnowSettings' field initialisers: the built-in values, and the three the mod gives no setting (the corpses'). */
 export const SNOWFALL_BUILT_IN = Object.freeze({
   corpseImpressionsEnabled: true, corpseRemainingSnowDepth: f32(0.1), corpseImpressionWidth: f32(1.5),
   enabled: true, activationOverride: 0, debugSnowDepthOverride: 0,
@@ -59,14 +38,9 @@ export const SNOWFALL_BUILT_IN = Object.freeze({
   streamedBlanketPrototype: true, distantTracksEnabled: true,
 });
 
-/** DynamicSnowMod.FiniteRoadValue. */
 const finiteRoadValue = (value, fallback, min, max) => (Number.isFinite(value) ? clampF(value, min, max) : fallback);
 
-/**
- * DynamicSnowMod.ReadSettings: the mod's settings, clamped as it clamps them. `read(key)` answers a declared key
- * (systems/modSettings.js, vendor `snowfall`: General.Enabled is `Enabled`, every other key `Section.Key`).
- * @param {(key: string) => any} [read]
- */
+/** @param {(key: string) => any} [read] */
 export function snowfallSettings(read = (k) => modSetting(SNOWFALL_VENDOR, k)) {
   const num = (k) => f32(Number(read(k)));
   const s = { ...SNOWFALL_BUILT_IN };
@@ -114,13 +88,9 @@ export function snowfallSettings(read = (k) => modSetting(SNOWFALL_VENDOR, k)) {
   return Object.freeze(s);
 }
 
-// ---- SnowpackState ------------------------------------------------------------------------------------------------
 const SECONDS_PER_HOUR = 3600;
-/** Clamp(double), the snowpack's: a non-finite value is the minimum. */
 const clampD = (value, minimum, maximum) => (Number.isFinite(value) ? Math.max(minimum, Math.min(maximum, value)) : minimum);
 
-/** SnowpackState: the two depths (vanilla locations' and the wild's), the phase the weather is in and how far through
- *  its interval - in double, as the mod keeps it; game seconds are DaggerfallDateTime.ToSeconds(). */
 export class SnowpackState {
   constructor() {
     this.settlementMin = 0; this.settlementMax = 0; this.wildernessMin = 0; this.wildernessMax = 0;
@@ -130,7 +100,6 @@ export class SnowpackState {
     this.settlementDepth = 0; this.wildernessDepth = 0; this.phaseProgressSeconds = 0; this.phaseWasSnowing = false;
   }
 
-  /** Configure(settings, resetProgress). */
   configure(s, resetProgress) {
     this.settlementMin = s.settlementMinimumDepth;
     this.settlementMax = Math.max(this.settlementMin, s.settlementMaximumDepth);
@@ -151,7 +120,6 @@ export class SnowpackState {
     if (resetProgress) this.phaseProgressSeconds = 0;
   }
 
-  /** Restore(data): a record of SnowpackFormatVersion 1 is taken back, clamped; anything else starts the pack over. */
   restore(data) {
     this.settlementDepth = this.settlementMin;
     this.wildernessDepth = this.wildernessMin;
@@ -172,7 +140,6 @@ export class SnowpackState {
     this.hasTimeAnchor = false;
   }
 
-  /** Write(data). The depths go into the record as floats, as the record's fields are. */
   write(data) {
     data.SnowpackFormatVersion = 1;
     data.SettlementDepth = f32(this.settlementDepth);
@@ -181,13 +148,11 @@ export class SnowpackState {
     data.PhaseWasSnowing = this.phaseWasSnowing;
   }
 
-  /** ResetClock(now). */
   resetClock(now) {
     this.lastObservedGameSeconds = now;
     this.hasTimeAnchor = now !== 0;
   }
 
-  /** Advance(now, winter, desert, snowing): true when a depth changed. */
   advance(now, winter, desert, snowing) {
     let changed = false;
     if (!this.hasSeasonObservation) {
@@ -218,15 +183,12 @@ export class SnowpackState {
     return changed;
   }
 
-  /** At the end the phase is driving toward: the maximums in a snowfall, the minimums out of one. */
   _atLimit() {
     return this.phaseWasSnowing
       ? this.settlementDepth >= this.settlementMax && this.wildernessDepth >= this.wildernessMax
       : this.settlementDepth <= this.settlementMin && this.wildernessDepth <= this.wildernessMin;
   }
 
-  /** ApplyElapsed(elapsed): whole intervals step both depths, the remainder carried; at the limit the phase's progress
-   *  is dropped. */
   _applyElapsed(elapsed) {
     if (this._atLimit()) { this.phaseProgressSeconds = 0; return false; }
     const interval = this.phaseWasSnowing ? this.snowfallInterval : this.meltInterval;
@@ -242,7 +204,6 @@ export class SnowpackState {
     return settlement !== this.settlementDepth || wilderness !== this.wildernessDepth;
   }
 
-  /** ResetDepths(): both to their minimums, the progress dropped; true when either moved. */
   _resetDepths() {
     const moved = this.settlementDepth !== this.settlementMin || this.wildernessDepth !== this.wildernessMin;
     this.settlementDepth = this.settlementMin;
@@ -252,15 +213,9 @@ export class SnowpackState {
   }
 }
 
-// ---- SnowDepthRules -----------------------------------------------------------------------------------------------
-/** SnowDepthRules.Excluded: a context that stands no snow. */
 export const SNOW_EXCLUDED = Object.freeze([-1, 0, 0, 0]);
 
-/**
- * SnowDepthRules.Resolve(context, wilderness, settlement, locationCap, settings), in float: the context's x the
- * settlement weight, y the authored locations' cap weight, z the path's, w the berm's (each byte / 255).
- * @param {ArrayLike<number>} ctx
- */
+/** @param {ArrayLike<number>} ctx */
 export function resolveSnowDepth(ctx, wilderness, settlement, locationCap, s) {
   if (ctx[0] < 0) return 0;
   let depth = lerpF(wilderness, settlement, ctx[0]);
@@ -271,24 +226,18 @@ export function resolveSnowDepth(ctx, wilderness, settlement, locationCap, s) {
   const path = lerpF(depth, Math.min(depth, s.pathMaximumDepth), ctx[2]);
   return Math.min(depth, Math.min(capped, path));
 }
-/** A Color32 context as the shader and Resolve read it: each byte / 255 in float. */
 export const contextOf = (r, g, b, a) => contextInto(r, g, b, a, [0, 0, 0, 0]);
-/** contextOf written into `out` at `o` (AUDIT ENVIRONS P6: a blanket vertex's own row, no array made). */
 export function contextInto(r, g, b, a, out, o = 0) {
   out[o] = f32(r / 255); out[o + 1] = f32(g / 255); out[o + 2] = f32(b / 255); out[o + 3] = f32(a / 255);
   return out;
 }
 
-// ---- SnowCoverageData ---------------------------------------------------------------------------------------------
 export const SNOW_MASK_ARCHIVES = Object.freeze([103, 303, 403]);
 const MASK_RECORDS = 56, MASK_TILE = 64, MASK_PIXELS = 4096;
-/** The byte count of one archive's masks (DynamicSnowMod.SurfaceMaskByteCount). */
 export const SNOW_MASK_BYTES = MASK_RECORDS * MASK_PIXELS;
 const ROAD_RECORDS = Object.freeze([46, 47, 55]);
 const SQRT2_F = f32(1.4142135);
 
-/** A tile's turn applied to its (u, v), as TrySample and RoadDistance read a mask (the TileMap byte's two low bits) -
- *  its x and its y apart (AUDIT ENVIRONS P5: no pair a sample). Basic Roads' PathUV turns a track tile the same way. */
 function turnX(tile, u, v) {
   switch (tile & 3) {
     case 1: return v;
@@ -306,10 +255,8 @@ function turnY(tile, u, v) {
   }
 }
 
-/** SnowCoverageData: the three winter archives' surface masks, which records are snow from edge to edge, and the main
- *  roads' (records 46, 47 and 55) distance fields in tile pixels. */
 export class SnowCoverage {
-  /** @param {ArrayLike<Uint8Array>} masks - the three archives' bytes, in SNOW_MASK_ARCHIVES' order */
+  /** @param {ArrayLike<Uint8Array>} masks */
   constructor(masks) {
     if (!masks || masks.length !== SNOW_MASK_ARCHIVES.length) throw new Error('Three winter surface-mask arrays are required.');
     /** @type {Map<number, { pixels: Uint8Array, full: boolean[], roads: Map<number, Float32Array>, byTile?: Uint8Array }>} */
@@ -330,7 +277,6 @@ export class SnowCoverage {
     });
   }
 
-  /** RoadDistance(archive, tile, u, v): tile widths from the road's bare edge, Infinity off a road record. */
   roadDistance(archive, tile, u, v) {
     const a = this.archives.get(archive);
     const field = a?.roads.get(tile >> 2);
@@ -346,8 +292,6 @@ export class SnowCoverage {
     return f32(f32(along / 63) + f32(Math.sqrt(f32(f32(ox * ox) + f32(oy * oy)))));
   }
 
-  /** TrySample(archive, tileData, u, v, out coverage): the coverage 0..1, or null when the archive or record is none
-   *  of the masks'. */
   sample(archive, tile, u, v) {
     const record = tile >> 2;
     const a = this.archives.get(archive);
@@ -362,14 +306,11 @@ export class SnowCoverage {
     return f32(lerpF(top, bottom, fy) / 255);
   }
 
-  /** IsFullySnowCovered(archive, tileData). */
   isFullySnowCovered(archive, tile) {
     const record = tile >> 2;
     const a = this.archives.get(archive);
     return !!a && record >= 0 && record < MASK_RECORDS && a.full[record];
   }
-  /** IsFullySnowCovered for every TileMap byte of one archive at once - 1 where the byte's record is snow edge to edge,
-   *  null for none of the masks' archives (AUDIT ENVIRONS P6: a tile's 16,384 texels read off one table). */
   fullByTile(archive) {
     const a = this.archives.get(archive);
     if (!a) return null;
@@ -378,8 +319,6 @@ export class SnowCoverage {
   }
 }
 
-/** A road record's distance field: 0 on a bare pixel, else the chamfer distance (1 and 1.4142135) to one - two
- *  passes, forward and back, in float. */
 function roadDistanceField(pixels, record) {
   const d = new Float32Array(MASK_PIXELS);
   for (let m = 0; m < MASK_PIXELS; m++) d[m] = pixels[record * MASK_PIXELS + m] === 0 ? 0 : 10000;
@@ -403,41 +342,26 @@ function roadDistanceField(pixels, record) {
   return d;
 }
 
-/** SnowCoverageData.GetWinterArchive: the climate's ground archive, plus one (its winter set) off the desert. */
 export const winterArchiveOf = (climateSettings) => (!climateSettings ? 0
   : climateSettings.climateType === 0 ? climateSettings.groundArchive : climateSettings.groundArchive + 1);
 
-// ---- the static snow a place takes --------------------------------------------------------------------------------
-/** EncodeStaticSnow(depthMultiplier, coverage): the multiplier over two in r and b, the coverage in g. */
 export function encodeStaticSnow(depthMultiplier, coverage, out = new Uint8Array(4), o = 0) {
   const b = roundToInt(f32(clamp01(f32(depthMultiplier / 2)) * 255));
   out[o] = b; out[o + 1] = roundToInt(f32(clamp01(coverage) * 255)); out[o + 2] = b; out[o + 3] = 255;
   return out;
 }
-/** TrySampleStaticSnow's depth multiplier: coverage squared, tapered over the last ten degrees below the slope limit. */
 export function staticSnowMultiplier(coverage, steepness, maxSnowSlope) {
   if (!(coverage > 0)) return 0;
   const edge = Math.max(0, f32(maxSnowSlope - 10));
   return f32(f32(coverage * coverage) * f32(1 - smoothStepF(edge, maxSnowSlope, steepness)));
 }
 
-/** SnapToGrid(position, spacing, origin), in float (Mathf.Round: banker's). */
 export function snapToGrid(x, z, spacing, ox, oz) {
   return [f32(ox + f32(roundToInt(f32(f32(x - ox) / spacing)) * spacing)), f32(oz + f32(roundToInt(f32(f32(z - oz) / spacing)) * spacing))];
 }
 
-// ---- the track masks ----------------------------------------------------------------------------------------------
-/** A mask of `res` x `res` RGBA bytes, every pixel full snow (FillFullSnow). */
 export const fullSnowMask = (res) => new Uint8Array(res * res * 4).fill(255);
 
-/**
- * The segment rasterizer the three masks share (DynamicSnowController.RasterizeSegment, MidDetailSnowRing.Rasterize-
- * History, FarTrackMask.StampSegment): a capsule of the track's width from `start` to `end` (scene metres) pressed into
- * the mask's red channel, its floor `remaining` x 255 at the centre and rising to full by a SmoothStep from a quarter
- * of the half-width out; a pixel only ever goes down. The mask's pixel (0, 0) is at `origin`, `scale` pixels a metre,
- * the half-width at least `minRadius` pixels. `onPixel(x, z)` hears each pixel changed (Texture2D.SetPixel); answers
- * the count.
- */
 export function rasterizeTrack(pixels, res, originX, originZ, scale, minRadius, sx, sz, ex, ez, width, remaining, onPixel = null) {
   const ax = f32(f32(sx - originX) * scale), az = f32(f32(sz - originZ) * scale);
   const bx = f32(f32(ex - originX) * scale), bz = f32(f32(ez - originZ) * scale);
@@ -462,9 +386,6 @@ export function rasterizeTrack(pixels, res, originX, originZ, scale, minRadius, 
   return changed;
 }
 
-/** The scroll the masks make when their centre moves (ScrollDynamicMask, ScrollHistory, ScrollPixels): the pixels
- *  move by (-dx, -dz) into `scratch`, the uncovered edge full snow; answers the new pixels (the old array is the next
- *  scratch) or null when the move is a whole mask or more (the caller fills it). */
 export function scrollMask(pixels, scratch, res, dx, dz) {
   if (Math.abs(dx) >= res || Math.abs(dz) >= res) return null;
   const lead = dx < 0 ? -dx : 0;
@@ -479,22 +400,13 @@ export function scrollMask(pixels, scratch, res, dx, dz) {
   }
   return scratch;
 }
-/** ContainsDeformation: any pixel's red below full. */
 export function containsDeformation(pixels) {
   for (let k = 0; k < pixels.length; k += 4) if (pixels[k] < 255) return true;
   return false;
 }
 
-// ---- SnowContactRamp ----------------------------------------------------------------------------------------------
-/**
- * SnowContactRamp.Apply(pixels, width, height, radius): where full snow (g at or over 250) meets bare ground the
- * snow's static depth ramps up over `radius` pixels - a two-pass chamfer distance in the alpha channel from every
- * pixel that is not full snow, the depth (b into r) scaled by it.
- */
 export function snowContactRamp(pixels, width, height, radius) {
   if (!pixels || width < 2 || height < 2 || pixels.length !== width * height * 4 || radius < 1) return;
-  // AUDIT ENVIRONS P7: the distance in bytes of its own while it is reckoned (the alpha's four-byte stride walked a
-  // quarter as densely), a pixel at nought left as it stands (no neighbour can lower it), written back in the last pass
   const n = width * height, d = rampScratch(n);
   for (let i = 0, k = 0; i < n; i++, k += 4) { pixels[k] = pixels[k + 2]; d[i] = pixels[k + 1] > 1 ? 255 : 0; }
   for (let j = 0; j < height; j++) {
@@ -531,31 +443,24 @@ export function snowContactRamp(pixels, width, height, radius) {
       const t = radius === 1 ? 0 : clamp01(f32(f32(a - 1) / f32(radius - 1)));
       pixels[k] = roundToInt(f32(pixels[k + 2] * t));
       pixels[k + 3] = roundToInt(f32(255 * t));
-    } else pixels[k + 3] = pixels[k + 1] > 1 ? 255 : 0;   // bare ground: its distance, nought
+    } else pixels[k + 3] = pixels[k + 1] > 1 ? 255 : 0;
   }
 }
 let _ramp = new Uint8Array(0);
 const rampScratch = (n) => (_ramp.length >= n ? _ramp : (_ramp = new Uint8Array(n)));
 
-// ---- PersistentTrackField -----------------------------------------------------------------------------------------
 export const TRACK_CELL_SIZE = 0.5;
 export const TRACK_MAX_CELLS = 65536;
 const BUCKET = 64;
 const MAX_PACKED_CHARACTERS = 2097152;
 const KEY_BIAS = 1 << 25, KEY_SPAN = 1 << 26;
-/** MakeKey(x, z): one number for a cell (C#'s long (x << 32) | (uint)z, as a JS-safe integer). */
 const makeKey = (x, z) => (x + KEY_BIAS) * KEY_SPAN + (z + KEY_BIAS);
 const keyX = (k) => Math.floor(k / KEY_SPAN) - KEY_BIAS;
 const keyZ = (k) => (k % KEY_SPAN) - KEY_BIAS;
-/** FloorDivide. */
 const floorDivide = (v, d) => Math.floor(v / d);
 
-/**
- * C#'s Dictionary and HashSet as they ENUMERATE: entries live in slots in the order they were added, a removal frees
- * its slot and the next add takes the slot freed last. The track field's save writes its cells in this order (and a
- * load re-sequences them in it - which cells a full field evicts first), and a mask's stamp walks a bucket's cells in
- * it; JS's Map, which moves a re-added key to the end, would not.
- */
+// Enumerates in the order a C# Dictionary or HashSet does: a removal frees its slot and the next add takes it.
+// The track save and the mask stamps depend on that order, which a JS Map would change.
 export class SlotMap {
   constructor() {
     /** @type {Map<number, number>} */ this.index = new Map();
@@ -586,18 +491,12 @@ export class SlotMap {
   *[Symbol.iterator]() { for (let i = 0; i < this.keys.length; i++) if (this.live[i]) yield [this.keys[i], this.vals[i]]; }
 }
 
-/**
- * PersistentTrackField: the tracks in 0.5 m cells of the land (global metres), each the least snow left in it, at most
- * 65,536 (the oldest written go first), in buckets of 64 x 64 cells; kept in the save. `toGlobal(x, z)` turns a scene
- * point into global metres (SceneToGlobalMetres: the GPS's world place over SceneMapRatio, plus the point's offset
- * from the player).
- */
 export class PersistentTrackField {
   constructor(toGlobal) {
     this.toGlobal = toGlobal;
-    /** @type {SlotMap} - key -> { remaining, sequence }, in the Dictionary's order */
+    /** @type {SlotMap} */
     this.cells = new SlotMap();
-    /** @type {Map<number, SlotMap>} - a bucket's cells, in the HashSet's order (the key -> itself) */
+    /** @type {Map<number, SlotMap>} */
     this.buckets = new Map();
     /** @type {{ key: number, sequence: number }[]} */
     this.order = [];
@@ -605,11 +504,8 @@ export class PersistentTrackField {
     this.nextSequence = 0;
     this.lastSaveRawBytes = 0; this.lastSaveCompressedBytes = 0; this.lastSaveBase64Characters = 0;
     this.evictedCells = 0;
-    /** TV-SAVE (FIELD BUGS 2026-10-09): moves on every change to what the record packs - a cell made or deepened
-     *  (_setCellMinimum, whose limit lets the oldest go only after it made one), every cell refilled (Refill, which lets
-     *  the full ones go) - and never back, so a field cleared and filled again is never the one before. */
+    // Moves on every change to what the save record packs, so an unchanged field can reuse the last packed text.
     this.revision = 0;
-    /** TV-SAVE: the last record packed - `{ revision, text, compressed }` - and how many times one was (the pins'). */
     this._packed = null;
     this.packs = 0;
   }
@@ -617,7 +513,6 @@ export class PersistentTrackField {
   get hasDeformation() { return this.cells.size > 0; }
   get _orderCount() { return this.order.length - this.orderHead; }
 
-  /** StampSegment(start, end, width, remainingSnow): the capsule pressed into the cells, in double. */
   stampSegment(sx, sz, ex, ez, width, remainingSnow) {
     if (width <= 0 || remainingSnow >= 1) return;
     let [x1, z1] = this.toGlobal(sx, sz);
@@ -642,8 +537,6 @@ export class PersistentTrackField {
     }
   }
 
-  /** ApplyToMask(pixels, resolution, sceneCenter, diameter, preserved...): every cell in the mask's square stamped as a
-   *  disc into its red (StampMaskPoint), except inside the preserved pixel rectangle (the part a scroll kept). */
   applyToMask(pixels, res, centerX, centerZ, diameter, pMinX = 0, pMaxX = -1, pMinZ = 0, pMaxZ = -1) {
     if (!pixels || pixels.length !== res * res * 4 || res < 2 || diameter <= 0 || this.cells.size === 0) return 0;
     const [wx, wz] = this.toGlobal(centerX, centerZ);
@@ -658,10 +551,8 @@ export class PersistentTrackField {
       for (let bx = bx0; bx <= bx1; bx++) {
         const bucket = this.buckets.get(makeKey(bx, bz));
         if (!bucket) continue;
-        // AUDIT ENVIRONS P4: a bucket whose every disc lies in the preserved rectangle writes nothing - its first and last
-        // cells' reach, as StampMaskPoint reckons it (monotone in the cell), inside it on both axes
         if (discsWithin(bx * BUCKET, wx, half, scale, radius, res, pMinX, pMaxX) && discsWithin(bz * BUCKET, wz, half, scale, radius, res, pMinZ, pMaxZ)) continue;
-        const keys = bucket.keys, live = bucket.live;   // the slots walked as the HashSet enumerates them, no generator
+        const keys = bucket.keys, live = bucket.live;
         for (let q = 0; q < keys.length; q++) {
           if (!live[q]) continue;
           const key = keys[q];
@@ -678,11 +569,10 @@ export class PersistentTrackField {
     return changed;
   }
 
-  /** Refill(byteStep): every cell rises by the step; a cell that reaches full is gone. */
   refill(byteStep) {
     if (byteStep <= 0 || this.cells.size === 0) return;
-    this.revision++;   // TV-SAVE: every cell rises or goes
-    const C = this.cells, keys = C.keys, live = C.live, vals = C.vals, n = keys.length;   // AUDIT ENVIRONS P4: the Dictionary's slots in its order - a removal frees its own slot, never a later one's, so no copy of the keys
+    this.revision++;
+    const C = this.cells, keys = C.keys, live = C.live, vals = C.vals, n = keys.length;
     for (let q = 0; q < n; q++) {
       if (!live[q]) continue;
       const key = keys[q], cell = vals[q];
@@ -693,18 +583,14 @@ export class PersistentTrackField {
     this._compact();
   }
 
-  /** Clear(). */
   clear() {
     this.cells.clear(); this.buckets.clear(); this.order = []; this.orderHead = 0; this.nextSequence = 0;
     this.lastSaveRawBytes = 0; this.lastSaveCompressedBytes = 0; this.lastSaveBase64Characters = 0; this.evictedCells = 0;
-    this._packed = null;   // TV-SAVE: the last record's text goes with the field (an empty field packs none)
+    this._packed = null;
   }
 
-  /** WriteSaveData(data): nine bytes a cell (x and z little-endian, the snow left), deflated, base64 - into the record.
-   *  TV-SAVE (FIELD BUGS 2026-10-09: "the game is starting to slow down, and especially freeze"): a field unchanged since
-   *  the last record writes that record's text again rather than packing it again - the same text, character for
-   *  character. A full field (65,536 cells) packed in 80-90 ms on this thread, and every save asked it: online, the
-   *  periodic checkpoint (systems/online/onlineCheckpoint.js ONLINE_CHECKPOINT_MS). */
+  // Save record: FormatVersion 1, CellCount, and PackedCells: nine bytes a cell (x and z as little-endian int32,
+  // then the snow left), deflated and base64, in SlotMap order.
   writeSaveData(data) {
     if (!data) return;
     data.FormatVersion = 1;
@@ -728,7 +614,6 @@ export class PersistentTrackField {
     this.lastSaveBase64Characters = data.PackedCells.length;
   }
 
-  /** RestoreSaveData(data): true when the record was taken (or held nothing); a malformed one leaves the field empty. */
   restoreSaveData(data) {
     this.clear();
     if (!data || !data.CellCount || !data.PackedCells) return true;
@@ -750,8 +635,6 @@ export class PersistentTrackField {
     }
   }
 
-  /** SetCellMinimum(x, z, remaining): a cell keeps the least snow it was left; a new or deeper one is the newest
-   *  written; past the limit the oldest go. */
   _setCellMinimum(x, z, remaining) {
     if (remaining >= 255) return;
     const key = makeKey(x, z);
@@ -760,7 +643,7 @@ export class PersistentTrackField {
       if (remaining < cell.remaining) {
         this._compact(1);
         cell.remaining = remaining;
-        this.revision++;   // TV-SAVE: deepened
+        this.revision++;
         cell.sequence = ++this.nextSequence;
         this.order.push({ key, sequence: cell.sequence });
         this._compact();
@@ -770,7 +653,7 @@ export class PersistentTrackField {
     this._compact(1);
     const fresh = { remaining, sequence: ++this.nextSequence };
     this.cells.set(key, fresh);
-    this.revision++;   // TV-SAVE: made
+    this.revision++;
     this.order.push({ key, sequence: fresh.sequence });
     const bucketKey = makeKey(floorDivide(x, BUCKET), floorDivide(z, BUCKET));
     let bucket = this.buckets.get(bucketKey);
@@ -784,7 +667,6 @@ export class PersistentTrackField {
     this._compact();
   }
 
-  /** CompactInsertionOrder(pendingAppend): the queue keeps only live references once it is over twice the cells. */
   _compact(pendingAppend = 0) {
     if (this.cells.size === 0) { if (this._orderCount !== 0) { this.order = []; this.orderHead = 0; } return; }
     if (this._orderCount + pendingAppend <= Math.max(1024, 2 * this.cells.size)) return;
@@ -797,7 +679,6 @@ export class PersistentTrackField {
     this.order = live; this.orderHead = 0;
   }
 
-  /** RemoveCell(key). */
   _removeCell(key) {
     this.cells.delete(key);
     const bucketKey = makeKey(floorDivide(keyX(key), BUCKET), floorDivide(keyZ(key), BUCKET));
@@ -806,18 +687,14 @@ export class PersistentTrackField {
   }
 }
 
-/** Whether the discs of a bucket's 64 cells from `first` on one axis all lie within the preserved pixels [lo, hi] -
- *  StampMaskPoint's own reach of the first cell and of the last (AUDIT ENVIRONS P4). */
 function discsWithin(first, w, half, scale, radius, res, lo, hi) {
   const a = f32(((first + 0.5) * 0.5 - (w - half)) * scale), b = f32(((first + BUCKET - 1 + 0.5) * 0.5 - (w - half)) * scale);
   return clampI(floorToInt(f32(a - radius)), 0, res - 1) >= lo && clampI(ceilToInt(f32(b + radius)), 0, res - 1) <= hi;
 }
-/** StampMaskPoint: a disc of `radius` pixels at (cx, cz) lowering the red to `target`, outside the preserved
- *  rectangle; answers the pixels changed. */
 function stampMaskPoint(pixels, res, cx, cz, radius, target, pMinX, pMaxX, pMinZ, pMaxZ) {
   const x0 = clampI(floorToInt(f32(cx - radius)), 0, res - 1), x1 = clampI(ceilToInt(f32(cx + radius)), 0, res - 1);
   const z0 = clampI(floorToInt(f32(cz - radius)), 0, res - 1), z1 = clampI(ceilToInt(f32(cz + radius)), 0, res - 1);
-  if (x0 >= pMinX && x1 <= pMaxX && z0 >= pMinZ && z1 <= pMaxZ) return 0;   // AUDIT ENVIRONS P4: every pixel of it preserved - none to visit
+  if (x0 >= pMinX && x1 <= pMaxX && z0 >= pMinZ && z1 <= pMaxZ) return 0;
   let changed = 0;
   for (let i = z0; i <= z1; i++) {
     for (let j = x0; j <= x1; j++) {
@@ -830,9 +707,6 @@ function stampMaskPoint(pixels, res, cx, cz, radius, target, pMinX, pMaxX, pMinZ
   return changed;
 }
 
-// ---- CorpseImpressions --------------------------------------------------------------------------------------------
-/** CorpseImpressions.Rasterize: a body's hollow - a rounded square of `radius` pixels at (x, z) lowering the green to
- *  `refilled` at its middle 40%, rising by a SmoothStep to full at its edge. */
 export function rasterizeCorpse(pixels, res, x, z, radius, refilled) {
   const reach = f32(radius + 0.5);
   if (radius <= 0 || f32(x + reach) < 0 || f32(z + reach) < 0 || f32(x - reach) > res - 1 || f32(z - reach) > res - 1) return false;
@@ -853,11 +727,6 @@ export function rasterizeCorpse(pixels, res, x, z, radius, refilled) {
   return changed;
 }
 
-/**
- * CorpseImpressions: the bodies lying in the snow outdoors, each kept at its global place; a body gone (looted away,
- * its pile cleared) refills over the refill's hours and is then forgotten. `register(corpse)` takes `{ alive(),
- * x, z }` - its global metres as it fell - and `project` stamps them into a mask's green.
- */
 export class CorpseImpressions {
   constructor(toGlobal) {
     this.toGlobal = toGlobal;
@@ -869,7 +738,6 @@ export class CorpseImpressions {
   get hasImpressions() { return this.enabled && this.impressions.length > 0; }
   get activeCount() { let n = 0; for (const i of this.impressions) if (i.corpse.alive()) n++; return n; }
 
-  /** Register(corpse): a body not yet held, in the exterior; false when it is not one or is held already. */
   register(corpse) {
     if (!this.enabled || !corpse || !corpse.alive()) return false;
     if (this.impressions.some((i) => i.corpse === corpse || (corpse.id != null && i.corpse.id === corpse.id))) return false;
@@ -878,7 +746,6 @@ export class CorpseImpressions {
   }
   clear() { this.impressions.length = 0; }
 
-  /** Refill(byteStep): a body gone fills back by the step and is forgotten at full; true when any was gone. */
   refill(byteStep) {
     let any = false;
     for (let n = this.impressions.length - 1; n >= 0; n--) {
@@ -891,8 +758,6 @@ export class CorpseImpressions {
     return any;
   }
 
-  /** Project(pixels, resolution, center, diameter): the mask's green reset to full and every body stamped into it;
-   *  true when any green changed. */
   project(pixels, res, centerX, centerZ, diameter) {
     if (!pixels || diameter <= 0) return false;
     let changed = false;
@@ -909,8 +774,6 @@ export class CorpseImpressions {
   }
 }
 
-// ---- SnowContextData's own law ------------------------------------------------------------------------------------
-/** SnowContextData.OutsideWeight(outside, feather): 255 inside, falling by a smoothstep to 0 at the feather. */
 export function outsideWeight(outside, feather) {
   if (outside <= 0) return 255;
   if (feather <= 0 || outside >= feather) return 0;
@@ -918,21 +781,15 @@ export function outsideWeight(outside, feather) {
   const s = t * t * (3 - 2 * t);
   return roundToInt(f32((1 - s) * 255));
 }
-/** SnowContextData.IsVanillaLocation: DFRegion.LocationTypes up to HiddenLocation (13). */
 export const isVanillaLocation = (type) => type <= 13;
-/** SnowContextData.LocationRect(mapX, mapY, location): a location's block grid in global metres - its pixel's corner
- *  (MapsFile.MapPixelToWorldCoord), its tile origin (TerrainHelper.GetLocationTerrainTileOrigin, 256 world units a
- *  tile) and 4096 world units a block, over StreamingWorld.SceneMapRatio. */
 export function locationRect(mapX, mapY, tileOrigin, width, height) {
   const x = mapX * 32768 + tileOrigin.x * 2 * 128, z = (499 - mapY) * 32768 + tileOrigin.y * 2 * 128;
   return { minX: x / 40, minZ: z / 40, maxX: (x + width * 4096) / 40, maxZ: (z + height * 4096) / 40 };
 }
-/** The distance from (x, z) to a rectangle `{ minX, minZ, maxX, maxZ }`, 0 inside (SampleSettlement's own, kept in this module). */
 function rectDistance(r, x, z) {
   const ox = Math.max(Math.max(r.minX - x, x - r.maxX), 0), oz = Math.max(Math.max(r.minZ - z, z - r.maxZ), 0);
   return Math.sqrt(ox * ox + oz * oz);
 }
-/** SampleSettlement / SampleLocationCap: the nearest rectangle's outside weight (255 inside one), 0 with none. */
 export function rectWeight(rects, x, z, feather) {
   if (!rects.length) return 0;
   let best = Number.MAX_VALUE;
@@ -944,10 +801,6 @@ export function rectWeight(rects, x, z, feather) {
   return outsideWeight(best, feather);
 }
 
-// ---- BlanketSurfaceSamples.InterpolateQuad ------------------------------------------------------------------------
-/** InterpolateQuad(a, right, top, c, fx, fz): a grid cell's two triangles' barycentrics (the diagonal from a to c),
- *  the height and normal blended, the three corners' contexts carried for the shader to resolve and blend - into `out`
- *  (AUDIT ENVIRONS P5: the middle ring hands one of its own, no object a vertex). */
 export function interpolateQuad(a, right, top, c, fx, fz, out = { height: 0, normal: [0, 0, 0], contextA: null, contextB: null, contextC: null, blend: [0, 0, 0], offset: 0 }) {
   const mid = fz >= fx ? top : right;
   const wa = f32(1 - Math.max(fx, fz)), wm = Math.abs(f32(fz - fx)), wc = Math.min(fx, fz);
@@ -960,8 +813,6 @@ export function interpolateQuad(a, right, top, c, fx, fz, out = { height: 0, nor
 }
 const blend3 = (p, q, r, wa, wm, wc) => f32(f32(f32(p * wa) + f32(q * wm)) + f32(r * wc));
 
-// ---- BasicRoadsClassifier and BasicRoadsTerrain -------------------------------------------------------------------
-/** BasicRoadsClassifier.Kind. */
 export const ROAD_KIND = Object.freeze({ none: 0, road: 1, path: 2 });
 const ROAD_EDGE = [47, 47, 55, 55];
 const TRACK_STRAIGHT = [0, 99, 11, 26];
@@ -975,13 +826,10 @@ const PATH_POLYGONS = [
   [[0, 0], [0.5, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 0.5]],
 ];
 const HALF_SQRT2_F = f32(0.70710677);
-/** The road records Basic Roads paints: its road and the tracks' four sets (BasicRoadsTerrain's classification set). */
 export const PAINTED_ROAD_RECORDS = Object.freeze([46, 47, 55, 10, 11, 12, 25, 26, 27, 51, 52]);
 
-/** BasicRoadsClassifier.PathEdgeDistance(tile, u, v): signed distance in tile widths to a track's painted edge -
- *  0 or less on the track; Infinity for a tile that is no track. */
 export function pathEdgeDistance(tile, u, v) {
-  const x = turnX(tile, u, v), y = turnY(tile, u, v);   // PathUV
+  const x = turnX(tile, u, v), y = turnY(tile, u, v);
   switch (tile >> 2) {
     case 11: case 26: return f32(0.5 - x);
     case 10: case 25: return f32(f32(f32(y - x) - 0.5) * HALF_SQRT2_F);
@@ -990,8 +838,6 @@ export function pathEdgeDistance(tile, u, v) {
     default: return Infinity;
   }
 }
-/** BasicRoadsClassifier.PathOutsideDistance(tile, u, v): tile widths from (u, v) to the track's painted polygon, 0 on
- *  it, Infinity for a tile that is no track. */
 export function pathOutsideDistance(tile, u, v) {
   let poly;
   switch (tile >> 2) {
@@ -1001,7 +847,7 @@ export function pathOutsideDistance(tile, u, v) {
     case 51: case 52: poly = 3; break;
     default: return Infinity;
   }
-  const x = turnX(tile, u, v), y = turnY(tile, u, v);   // PathUV
+  const x = turnX(tile, u, v), y = turnY(tile, u, v);
   if (x >= 0 && x <= 1 && y >= 0 && y <= 1 && pathEdgeDistance(tile, u, v) <= 0) return 0;
   const pts = PATH_POLYGONS[poly];
   let best = Infinity;
@@ -1014,19 +860,10 @@ export function pathOutsideDistance(tile, u, v) {
   }
   return f32(Math.sqrt(best));
 }
-/** BasicRoadsClassifier.Corners(west, east): the diagonal bits a pixel's neighbours carry into its corners. */
 export const roadCorners = (west, east) => ((east & 5) | (west & 0x50)) & 255;
 
-/**
- * BasicRoadsClassifier.Predict(x, y, flags, corners, ground, road, locationRect): the tile Basic Roads paints at (x, y)
- * of a pixel whose network bits are `flags` (and `corners`) - a road's, or a track's on ground set `ground` - or -1.
- * A road inside a location's rectangle is 184 (the location's own paving stands there).
- */
 export function predictRoadTile(x, y, flags, corners, ground, road, rect) {
   if (x < 0 || x >= 128 || y < 0 || y >= 128 || ground < 0 || ground > 3) return -1;
-  // PERF-SNOW1 (2026-10-10): the classifier's `paint` is a module function over the tile it is handed (roadPaint), not a
-  // closure minted on every one of the up to six predictions a painted tile's classification asks - the same calls, in
-  // the same order, each answering what the closure did (the tile it would leave, or ROAD_UNPAINTED where it refused)
   let tile = -1, t;
   let painted = false;
   const straight = road ? 46 : TRACK_STRAIGHT[ground];
@@ -1061,16 +898,12 @@ export function predictRoadTile(x, y, flags, corners, ground, road, rect) {
   if ((corners & 0x40) && x === 0 && y === 127) { t = roadPaint(tile, edge, false, true, true); if (t !== ROAD_UNPAINTED) tile = t; }
   return tile;
 }
-/** PERF-SNOW1: the classifier's paint - the tile `record` painted (turned, flipped) over `tile`, or ROAD_UNPAINTED where it
- *  is refused (no overwrite over a tile already painted, or record 99). */
 const ROAD_UNPAINTED = -2;
 function roadPaint(tile, record, rotate, flip, overwrite) {
   if ((!overwrite && tile >= 0) || record === 99) return ROAD_UNPAINTED;
   return (record << 2) | (rotate ? 1 : 0) | (flip ? 2 : 0);
 }
 
-/** BasicRoadsClassifier.Classify: a painted tile is the network's road when a road's prediction on any ground set is
- *  it, a track's when (on the two track sets, where no road is) a track's is; an authored location tile is neither. */
 export function classifyRoadTile(x, y, actual, net, rect, authored) {
   if (authored) return ROAD_KIND.none;
   for (let g = 0; g <= 3; g++) if (predictRoadTile(x, y, net.roads, net.roadCorners, g, true, rect) === actual) return ROAD_KIND.road;
@@ -1080,9 +913,6 @@ export function classifyRoadTile(x, y, actual, net, rect, authored) {
   return ROAD_KIND.none;
 }
 
-/** BasicRoadsTerrain.MarkAuthoredBlock(authored, ground, originX, originZ): a block's own ground - each tile whose
- *  record is under 56, the tiles TerrainHelper.SetLocationTiles stamps - marked authored, row 0 south. `ground` is the
- *  block's RmbGroundTiles[16, 16] ([x][y], y from the north). */
 export function markAuthoredBlock(authored, ground, originX, originZ) {
   if (!authored || authored.length !== 16384 || !ground || ground.length !== 16 || ground.some((c) => !c || c.length !== 16) || originX < 0 || originZ < 0 || originX + 16 > 128 || originZ + 16 > 128) {
     throw new Error('Malformed authored exterior ground block.');
@@ -1090,13 +920,12 @@ export function markAuthoredBlock(authored, ground, originX, originZ) {
   for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) if (ground[j][15 - i].textureRecord < 56) authored[(originZ + i) * 128 + originX + j] = 1;
 }
 
-/** BasicRoadsTerrain: one pixel's painted tiles, each road record classified as the network's road or track. */
 export class BasicRoadsTerrain {
   /**
-   * @param {ArrayLike<number>} tiles - the pixel's 128 x 128 TileMap bytes (record << 2 | turn), row 0 south
-   * @param {ArrayLike<boolean>} authored - the tiles a location's own blocks lay
+   * @param {ArrayLike<number>} tiles
+   * @param {ArrayLike<boolean>} authored
    * @param {{ roads: number, roadCorners: number, paths: number, pathCorners: number }} net
-   * @param {{ xMin: number, xMax: number, yMin: number, yMax: number }} rect - the location's rectangle in tiles
+   * @param {{ xMin: number, xMax: number, yMin: number, yMax: number }} rect
    */
   constructor(mapX, mapY, tiles, authored, net, rect) {
     if (!tiles || tiles.length !== 16384 || !authored || authored.length !== tiles.length) throw new Error('Expected 128 by 128 promoted and authored tile arrays.');
@@ -1116,10 +945,7 @@ export class BasicRoadsTerrain {
     }
   }
   at(x, z) { return x >= 0 && z >= 0 && x < 128 && z < 128 ? this.kinds[z * 128 + x] : ROAD_KIND.none; }
-  /** PathTile(x, z): the tile byte where a track lies, else 0. */
   pathTile(x, z) { return this.at(x, z) === ROAD_KIND.path ? this.tiles[z * 128 + x] : 0; }
-  /** SamplePath(x, z, tileMetres, featherMetres): the track weight at (x, z) in tiles - 255 on a track, falling over
-   *  the feather outside. */
   samplePath(x, z, tileMetres, featherMetres) {
     if (this.pathTiles === 0 || tileMetres <= 0 || featherMetres < 0 || featherMetres > tileMetres) return 0;
     const fx = floorToInt(x), fz = floorToInt(z);
@@ -1134,8 +960,6 @@ export class BasicRoadsTerrain {
     }
     return outsideWeight(best, featherMetres);
   }
-  /** SampleBerm(x, z, tileMetres, width, archive, coverage): the road shoulder's weight - a bell over `width` metres
-   *  out from a main road's bare edge. */
   sampleBerm(x, z, tileMetres, width, archive, coverage) {
     if (this.roadTiles === 0 || width <= 0 || width > tileMetres) return 0;
     const fx = floorToInt(x), fz = floorToInt(z);

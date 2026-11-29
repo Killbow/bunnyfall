@@ -12,6 +12,9 @@ files:
   - "src/maps/discovery.js"
   - "src/scenes/worldModes.js"
   - "src/world/worldSaveLoad.js"
+  - "src/formats/saveVarsFile.js"
+  - "src/scenes/world.js"
+  - "src/scenes/exterior.js"
 routes: []
 tables: []
 replacesBible:
@@ -25,9 +28,15 @@ invariants:
   - "Character identity keys on `characterId` rather than character name: `snapshotPlayer` (`src/saves/save.js`) mints missing ids via `characterIdOf` (`src/characters/characterId.js`), and `adoptLegacyCards` stamps matching legacy cards."
   - "restorePlayer (src/saves/save.js:810) re-anchors lastGameMinutes and calls resetMagicRoundMarker to the restored classic minutes, so a load never replays day changes or magic rounds."
   - "restoreSessionState (src/saves/save.js:1474) runs removeAllOrphanedItems after quests restore."
+  - "`SaveVars.climateWeathers` holds the raw classic bytes; the 0x7f fog mask and the 5/6 weather swap happen in `convertClassicClimateWeathers`."
+  - "A save slot exists only once its info key is written, and that key is written last. A data key and an info key both hold an index, so `firstFreeKey` never reuses a half-written slot."
+  - "The building-discovery key is `regionIndex:locationName`. `src/scenes/world.js` and `src/scenes/exterior.js` each build it (`discoveryLocationId`, the quest bridge reads, and `undiscoverBuildingHere` in the world host), and every site must produce the same string."
 traps:
   - "Keying save slots by characterName alone collides when characters share a name. quickLoadSlot and hasQuickSave take characterId."
   - "Restoring without resetting the magic-round marker lets the catch-up run up to MAX_CATCHUP_ROUNDS on the first tick."
+  - "A save load awaits `_magicRegistries` (`src/world/worldSaveLoad.js`) when `spellsByIndex` is unset, because the boot does not await it and stock spells are saved as bare indices that resolve only against SPELLS.STD; an index that cannot resolve is held in `spellsPending` until `resolvePendingSpells` runs."
+  - "The classic import fills the quest machine's `globalVars` Map in place, because `machine.hooks` captured that Map reference at construction. Replacing the Map would leave the hooks reading stale globals."
+  - "The classic bank import never reads a final 13-byte row that ends at the record's end, as in DFU. The enchantment empty sentinel is `ENCHANTMENT_TYPES.None` (-1), not 0, which is a real enchantment."
 dfu:
   - "Assets/Scripts/Game/Entities/PlayerEntity.cs"
 tags:

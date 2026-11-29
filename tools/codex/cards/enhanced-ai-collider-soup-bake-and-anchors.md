@@ -26,7 +26,7 @@ invariants:
   - "`SOUP_AGENT = { ...AGENT, radius: AGENT.cs }` (`src/ai/navBake.js`) erodes one `0.25` m cell ring rather than the `0.4` m open-terrain `AGENT` radius (`src/ai/navmesh.js`), keeping classic `1.25` m doorways passable."
   - "FLAT_EPS = 1e-4 (src/ai/triRaster.js:100) gives zero-thickness level floors a one-voxel span."
   - "landAnchors snaps anchors to a walkable span within ANCHOR_Y_TOLERANCE = 0.6 m in their own column or one of the 8 neighbors. regionAnchor passes a full 3D anchor to buildRegions."
-  - "NAV_BAKE_VERSION = 4 (src/ai/navClient.js:32) is part of navCacheKey. Bump it whenever the bake output changes."
+  - "`navCacheKey` names `NAV_BAKE_VERSION = 4` (`src/ai/navClient.js`), not the bake code. Bump it by hand whenever the bake's output for the same input changes, or an old cached bake is served."
 traps:
   - "The worker spelling must stay the literal new Worker(new URL('./navWorker.js', import.meta.url), { type: 'module' }) (src/ai/navClient.js:99). Any other spelling stops Vite from bundling it."
   - "If the worker dies, soups at or above DEGENERATE_MIN_TRIS = 1000 abort. They are never re-baked on the main thread."

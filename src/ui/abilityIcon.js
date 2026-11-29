@@ -1,4 +1,4 @@
-// Small engraved silhouettes shared by the spellbook and the hotbar.
+// Small engraved ability silhouettes drawn by the hotbar and the ability codex.
 import { abilityById } from '../combat/abilities/registry.js';
 import { abilityArt } from '../combat/abilities/abilityArt.js';
 
@@ -56,11 +56,11 @@ const marks = {
 const utilities = {
   trailblazer:'step', 'unbound-will':'ward', featherstep:'feather', 'wayfarers-anchor-mark':'anchor',
   'wayfarers-anchor-recall':'anchor', 'hunters-awareness':'eye', 'deepwater-training':'wave',
-  riverstride:'wave', breakaway:'step', 'skyward-ascent':'feather', 'field-antidote':'flask', lockbreaker:'key',
+  riverstride:'wave', breakaway:'step', 'field-antidote':'flask', lockbreaker:'key',
 };
 const families = { 'short-blade':'dagger', 'long-blade':'blade', axe:'axe', blunt:'hammer', 'hand-to-hand':'fist', archery:'bow' };
 const races = { breton:'ward', redguard:'blade', nord:'hammer', 'dark-elf':'dagger', 'high-elf':'eye',
-  'wood-elf':'bow', khajiit:'fist', argonian:'wave', imperial:'star', lilmothit:'step', lungaris:'feather' };
+  'wood-elf':'bow', khajiit:'fist', argonian:'wave', imperial:'star', lilmothit:'step', lungaris:'feather', orc:'axe' };
 
 Object.assign(marks, {
   tanto:'M8 22l11-14 5-1-2 6-12 12z M6 24l4-5m-6 8 4-5',
@@ -95,7 +95,7 @@ export function abilityIcon(id) {
   const pips = kind === 'weapon' ? Math.floor(ability.rank / 25) : kind === 'combination' ? (capstone ? 2 : 1) : 0;
   const detail = Array.from({length:pips}, (_,i) => '<circle cx="'+(16+(i-(pips-1)/2)*4)+'" cy="29" r="1"/>').join('');
   const accent = style.endsWith('recall') ? 'M5 12l-3 3 3 3m-3-3h7'
-    : style === 'riverstride' || style === 'skyward-ascent' || style === 'breakaway' ? 'M3 10l4-4m-1 7 4-4' : '';
+    : style === 'riverstride' || style === 'breakaway' ? 'M3 10l4-4m-1 7 4-4' : '';
   const emblem = kind === 'combination'
     ? '<path transform="translate(-1 3) scale(.75)" d="'+marks[families[style]]+'"/><path transform="translate(31 3) scale(-.75 .75)" d="'+marks[families[second]]+'"/>'
     : '<path d="'+marks[mark]+'"/>';
@@ -106,7 +106,6 @@ export function abilityIcon(id) {
   const badge = action
     ? '<g transform="translate(17 15)" stroke="'+(enamel[art.material] ?? color)+'"><circle cx="6.5" cy="6.5" r="6.6" fill="#171a20"/><path transform="translate(1.3 1.3) scale(.8)" d="'+action+'" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>'
     : '';
-  // BUNNYFALL: a lit plate behind the emblem in the color of its kind, and a second inner frame for a capstone.
   const plate = '<defs><radialGradient id="g" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="'+color+'" stop-opacity=".2"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient></defs>';
   const frame = capstone ? '<rect x="3" y="3" width="26" height="26" rx="3.5" fill="none" stroke="'+color+'" stroke-opacity=".45" stroke-width=".8"/>' : '';
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'+plate+'<rect x="1" y="1" width="30" height="30" rx="5" fill="#201e21" stroke="'+color+'" stroke-opacity="'+(capstone ? '.9' : '.35')+'"/><rect x="1" y="1" width="30" height="30" rx="5" fill="url(#g)"/>'+frame+'<g transform="translate(2 1) scale(.87)" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+emblem+'<path d="'+accent+'"/></g>'+badge+'<g fill="'+color+'">'+detail+'</g></svg>';

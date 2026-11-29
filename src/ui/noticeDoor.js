@@ -1,29 +1,19 @@
 // @ts-check
-// NOTICE1: THE NOTICE BOARD'S DOOR - the one place a host opens the board through (THE ONE CONSTRUCTION SEAM, PROF0
-// 17.2). The bounty board's shape (ui/bounty/bountyDoor.js): a lazy chunk (ui/noticeWindow.js) mounted through the one home
-// (ui/enhanced/enhancedChunk.js) in a host of its own, wrapped in the generic overlay shape every host's frame drives,
-// registered with the overlay stack, and handed to the host's overlay slot (townTalk.showOverlay) - so the game stands
-// still while it is up. THE SLOT IS EMPTIED BEFORE THE OCCUPANT IS TOLD: `done` reads true only once the DOM is gone,
-// and the host's `onClose` runs last.
 import { mountEnhancedChunk } from './enhancedChunk.js';
 import { registerOverlay } from './enhancedOverlays.js';
-import { noteFirstUse } from './tutorials.js';   // TUT1: the first touch of a system pops its tutorial page
-import { lineBoard } from '../systems/quest/questlineOffers.js';   // QL-OFFERED: the questlines on offer, posted on every town's board
+import { noteFirstUse } from './tutorials.js';
+import { lineBoard } from '../systems/quest/questlineOffers.js';
 
 /** @type {any} */ let _open = null;
-/** Is the board up. */
 export const noticeDoorOpen = () => !!_open && !_open.done;
-/** Shut it, if it is up. */
 export function closeNoticeDoor() { const was = noticeDoorOpen(); _open?.dispose(); return was; }
 
 /**
- * @param {any} deps the window's own deps (ui/noticeWindow.js mountNoticeBoard), less `onExit`; plus `onClose`. QL-OFFERED:
- *   `questlines` is this door's own - the page's bridge's offers (scenes/quest/questlineOffers.js lineBoard), so every host's
- *   board posts them and no host hands them (a host's own `questlines` stands, for the pins)
- * @returns {any} the overlay, or null with no document
+ * @param {any} deps
+ * @returns {any}
  */
 export function createNoticeOverlay(deps) {
-  noteFirstUse('notice-board');   // TUT1
+  noteFirstUse('notice-board');
   if (typeof document === 'undefined') return null;
   _open?.dispose();
   let fired = false;
@@ -39,7 +29,7 @@ export function createNoticeOverlay(deps) {
     view?.unmount();
     view = null;
     host.remove();
-    fired = true;   // last: `done` must not read true while the DOM is up
+    fired = true;
     if (_open === overlay) _open = null;
     deps.onClose?.();
   };
@@ -47,12 +37,12 @@ export function createNoticeOverlay(deps) {
   const overlay = {
     isChoiceWindow: true,
     get done() { return fired; },
-    input() { /* the window's own capture keydown owns the keyboard */ },
-    click() { /* a fixed div over the canvas */ },
+    input() { },
+    click() { },
     wheel() {},
     hover() {},
     tick() {},
-    draw() { /* DOM, not canvas */ },
+    draw() { },
     dispose() { close(); },
     repaint() { view?.repaint(); },
   };

@@ -1,29 +1,12 @@
-// PORT3: THE ENHANCED LIST - DaggerfallListPickerWindow, in the skin.
-//
-// One classic control serves a dozen choices: the skill to train, the
-// spell to buy, the recipe, the enchantment and its variant, the spell
-// effect group, the magic item to use, the camp's actions. Under the
-// enhanced skin ui/listPicker.js hands its draw here, and the list is a
-// window of its own - every row visible in one scrolling column, the
-// chosen one marked in brass - instead of nine rows of 1996 font.
-//
-// THE OWNER STILL DECIDES. A row press here is REPLAYED as the classic
-// double-click on that row (DFU's MouseDoubleClick is what uses a row),
-// after scrolling the classic list so the row is on it - so the owner's
-// click path, which often does more than the picker (a service flow
-// advancing, a maker clearing its picker), runs exactly as before.
-// Cancel is the classic click outside the panel. The keys (arrows,
-// Enter, Escape, 1-9) are the owner's, untouched.
-
 import { injectEnhancedStyle } from './enhancedStyle.js';
 import { inClassicScope } from './enhancedScope.js';
 import { replayClick } from './enhancedDialog.js';
 import { nativeMetrics } from './nativePanel.js';
-import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';   // DISC29-D: the watchdog counts frames, not milliseconds
+import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 
 export const PICKER_WATCHDOG_MS = 150;
 
-let active = null;   // { picker, shell, list, canvas, m, sig, watchdog }
+let active = null;
 
 const el = (doc, tag, cls, text) => {
   const n = doc.createElement(tag);
@@ -35,11 +18,10 @@ const el = (doc, tag, cls, text) => {
 export function closeEnhancedPicker() {
   if (!active) return;
   disarmDraw(active.watchdog);
-  try { active.shell.remove(); } catch { /* gone */ }
+  try { active.shell.remove(); } catch { }
   active = null;
 }
 
-/** Scroll the classic list so `index` is on it, then double-click its row. */
 export function pickRow(a, index, geo) {
   const p = a.picker;
   if (!p || index < 0 || index >= p.items.length) return false;
@@ -50,7 +32,7 @@ export function pickRow(a, index, geo) {
   const vx = geo.x + geo.list[0] + 10;
   const vy = geo.y + geo.list[1] + row * rh + Math.max(1, Math.floor(rh / 2));
   replayClick(a.canvas, a.m, vx, vy);
-  return replayClick(a.canvas, a.m, vx, vy);   // the second press inside the double-click delay uses the row
+  return replayClick(a.canvas, a.m, vx, vy);
 }
 
 function build(doc, picker, geo) {
@@ -66,7 +48,7 @@ function build(doc, picker, geo) {
     b.append(el(doc, 'span', 'pick-mark', '\u25c6'), el(doc, 'span', 'pick-label', String(label ?? '')));
     if (i < 9) b.append(el(doc, 'span', 'pick-num', String(i + 1)));
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
-    b.addEventListener('click', (e) => { e.stopPropagation(); if (!active || active.spent) return; active.spent = true; pickRow(active, i, geo); closeEnhancedPicker(); });   // DROPS-AUDIT F2: one pick, then gone - a double-click's second press never replays onto the window beneath
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (!active || active.spent) return; active.spent = true; pickRow(active, i, geo); closeEnhancedPicker(); });
     list.append(b);
     return b;
   });
@@ -77,7 +59,7 @@ function build(doc, picker, geo) {
     cancel.tabIndex = -1;
     cancel.append(el(doc, 'span', 'dlg-key', 'Esc'), el(doc, 'span', 'dlg-label', 'Cancel'));
     cancel.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
-    cancel.addEventListener('click', (e) => { e.stopPropagation(); if (!active || active.spent) return; active.spent = true; replayClick(active.canvas, active.m, 1, 1); closeEnhancedPicker(); });   // DROPS-AUDIT F2
+    cancel.addEventListener('click', (e) => { e.stopPropagation(); if (!active || active.spent) return; active.spent = true; replayClick(active.canvas, active.m, 1, 1); closeEnhancedPicker(); });
     acts.append(cancel);
   }
   win.append(list, acts);
@@ -87,23 +69,17 @@ function build(doc, picker, geo) {
   return { shell, list, rows };
 }
 
-/**
- * Draw `picker` (a ui/listPicker.js ListPickerWindow) as the enhanced
- * list, this frame. `geo` is the classic panel's { x, y, list } so a
- * press can land on the classic row. False when it is not ours to draw.
- */
 export function drawEnhancedPicker(picker, renderer, canvas, geo, doc = globalThis.document) {
   if (!doc?.body || inClassicScope() || !picker?.items) return false;
   const sig = JSON.stringify(picker.items);
   if (active && (active.picker !== picker || active.sig !== sig)) closeEnhancedPicker();
   if (!active) {
     let built = null;
-    try { built = build(doc, picker, geo); } catch { return false; }   // a DOM that cannot hold it: the classic list
+    try { built = build(doc, picker, geo); } catch { return false; }
     active = { picker, sig, ...built };
   }
   active.canvas = renderer?.canvas ?? (canvas?.getBoundingClientRect ? canvas : active.canvas);
   active.m = nativeMetrics(canvas);
-  // the classic selection, shown: the keys move it and the view follows
   const sel = picker.selectedIndex;
   if (active.sel !== sel) {
     active.rows[active.sel]?.classList.remove('on');
@@ -112,6 +88,6 @@ export function drawEnhancedPicker(picker, renderer, canvas, geo, doc = globalTh
     active.sel = sel;
   }
   disarmDraw(active.watchdog);
-  active.watchdog = armDrawWatchdog(PICKER_WATCHDOG_MS, closeEnhancedPicker);   // DISC29-D: a frame undrawn, not a slow one
+  active.watchdog = armDrawWatchdog(PICKER_WATCHDOG_MS, closeEnhancedPicker);
   return true;
 }

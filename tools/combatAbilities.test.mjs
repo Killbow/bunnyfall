@@ -9,13 +9,14 @@ import { PREVIEW_THRUST, requestHotbarAbility, stepAbilityRig, abilityCooldown, 
 import { PlayerWeapon } from '../src/combat/playerWeapon.js';
 import { requestUtility, stepUtilityTimers, utilityCooldown } from '../src/combat/abilities/utility.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
-import { applySpell, hasActiveEffect, entityIsParalyzed } from '../src/magic/effects.js';
+import { removeBundleNamed, applySpell, hasActiveEffect, entityIsParalyzed } from '../src/magic/effects.js';
 import { snapshotPlayer, restorePlayer } from '../src/saves/save.js';
 import { makeAnchor, WORLD_CONTEXT } from '../src/travel/teleportAnchor.js';
 import { ChargenFlow } from '../src/ui/chargen.js';
 import { chargenHit } from '../src/ui/chargenArt.js';
 import { EXTRA_RACE_TEMPLATES, PLAYABLE_RACE_TEMPLATES, RACE_TEMPLATES, artRaceOf, raceArt, raceById } from '../src/characters/races.js';
-import { racialDelivery, RACIAL_FAVORITES, RACIAL_TRAITS } from '../src/combat/abilities/racialProfiles.js';
+import { duelAttackerOf } from '../src/combat/duelCombat.js';
+import { racialDelivery, RACIAL_TRAITS } from '../src/combat/abilities/racialProfiles.js';
 import { noteRacialReadiness, racialGuardDamage, racialPace } from '../src/combat/abilities/racialIdentity.js';
 import { calculateAttackDamage, racialModifiers } from '../src/combat/formulas.js';
 import { installPcaao, pcaaoRacialModifiers, uninstallPcaao } from '../src/combat/pcaao.js';
@@ -29,12 +30,21 @@ import { hotbarEntry, hotbarEntryForAbility, hotbarEntryForWeaponRank, hotbarPre
 const longsword = { templateIndex: 120, group: 'Weapons' };
 const makeEntity = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100 });
 
+test('a duel sheet sends a Bunnyfall people as the classic people it is drawn as', () => {
+  const sheet = (race, raceId) => duelAttackerOf({ ...makeEntity(), race, raceId, level: 5, stats: {}, items: [] }).r;
+  assert.equal(sheet('Orc', 103), 2);
+  assert.equal(sheet('Imperial', 100), 1);
+  assert.equal(sheet('Lilmothit', 101), 7);
+  assert.equal(sheet('Lungaris', 102), 7);
+  assert.equal(sheet('Nord', 3), 3);
+});
+
 test('extra character creation races keep their identity and racial ability when saved', (t) => {
   const previous = globalThis.location;
   globalThis.location = { search: '?abilities' };
   t.after(() => { if (previous) globalThis.location = previous; else delete globalThis.location; });
   assert.equal(RACE_TEMPLATES.length, 8);
-  assert.equal(new Set(PLAYABLE_RACE_TEMPLATES.map(race => race.id)).size, 11);
+  assert.equal(new Set(PLAYABLE_RACE_TEMPLATES.map(race => race.id)).size, 12);
   for (const [i, race] of EXTRA_RACE_TEMPLATES.entries()) {
     const flow = new ChargenFlow([]);
     flow.applyHit(chargenHit(flow, 230, 182));
@@ -65,18 +75,10 @@ test('the preview applies the same conditional racial accuracy in both combat co
   t.after(() => { if (previous) globalThis.location = previous; else delete globalThis.location; });
   for (const race of PLAYABLE_RACE_TEMPLATES) {
     const entity = { ...makeEntity(), race: undefined, raceId: race.id, health: 50, maxHealth: 100 };
-    const favorites = RACIAL_FAVORITES[race.key];
-    assert.equal(new Set(favorites).size, 2);
-    const expected = { damageMod: 0, toHitMod: 4 };
-    for (const favorite of favorites) {
-      const weapon = favorite === 'bare' ? null : { templateIndex: favorite };
-      assert.deepEqual(racialModifiers(entity, weapon), expected);
-      assert.deepEqual(pcaaoRacialModifiers(entity, weapon), expected);
-    }
     const zero = { damageMod: 0, toHitMod: 0 };
     assert.deepEqual(racialModifiers(entity, { templateIndex: 122 }), zero);
     entity.health = 49;
-    assert.deepEqual(pcaaoRacialModifiers(entity, { templateIndex: favorites[0] }), zero);
+    assert.deepEqual(pcaaoRacialModifiers(entity, { templateIndex: 120 }), zero);
   }
   const redguard = { ...makeEntity(), race: 'Redguard', raceId: 2, level: 30, maxHealth: 100, _online: true };
   const classic = { damageMod: 10, toHitMod: 10 };
@@ -100,13 +102,13 @@ test('each race has a conditional preview movement perk and a defensive passive'
     if (race.key === 'Imperial') noteRacialReadiness(entity, longsword, true, false);
     else if (race.key === 'Khajiit') noteRacialReadiness(entity, null, false, false);
     else noteRacialReadiness(entity, longsword, false, true);
-    const motor = { isRunning: race.key === 'Lungaris', isSneaking: race.key === 'WoodElf',
+    const motor = { _pkPace: 4, isRunning: race.key === 'Lungaris', isSneaking: race.key === 'WoodElf',
       swimming: race.key === 'Argonian' };
-    assert.equal(racialPace(entity, trait.pace, motor, true), 1.06, race.key);
+    assert.equal(racialPace(entity, trait.pace, motor, true), 1.15, race.key);
     assert.equal(racialPace(entity, 'levitate', motor, true), 1);
     if (trait.guard) {
       const kind = trait.guard === 'physical' ? 'melee' : trait.guard;
-      assert.equal(racialGuardDamage(100, hostile, entity, kind), 94, race.key);
+      assert.equal(racialGuardDamage(100, hostile, entity, kind), 100 - 100 * (trait.guardShare ?? .15), race.key);
       assert.equal(racialGuardDamage(100, { isPlayer: true }, entity, kind), 100);
       assert.equal(racialGuardDamage(100, hostile, entity, 'spell'), 100);
       assert.equal(racialGuardDamage(1, hostile, entity, kind), 1);
@@ -134,7 +136,7 @@ test('racial pace reaches player displacement and guarded hits use both combat c
   };
   const wounded = walk();
   entity.health = 100;
-  assert.ok(Math.abs(wounded / walk() - 1.06) < 1e-6);
+  assert.ok(Math.abs(wounded / walk() - 1.15) < 1e-6);
   const attacker = { level: 20, isClass: true, skills: new Array(35).fill(100),
     stats: { strength: 80, agility: 80, speed: 80, luck: 80 }, items: [] };
   const sword = createWeapon(120, 4);
@@ -145,7 +147,7 @@ test('racial pace reaches player displacement and guarded hits use both combat c
     if (overhaul) installPcaao({ read: key => key === 'Enabled' || key === 'armorHitFormulaRedone' });
     const base = damage('Breton');
     assert.ok(base > 40);
-    assert.equal(damage('Imperial'), Math.round(base * .94));
+    assert.equal(damage('Imperial'), Math.round(base * .85));
   }
 });
 
@@ -259,7 +261,7 @@ test('all universal utilities use trained ranks and the nine new actions produce
   globalThis.location = { search: '?abilities' };
   t.after(() => { setPlayerDoor(null); if (old) globalThis.location = old; else delete globalThis.location; });
   const utilities = ABILITIES.filter(ability => ability.category === 'utility');
-  assert.equal(utilities.length, 12);
+  assert.equal(utilities.length, 11);
   for (const ability of utilities) {
     const novice = makeEntity();
     novice.skills[SKILLS.Axe] = ability.rank - 1;
@@ -281,13 +283,13 @@ test('all universal utilities use trained ranks and the nine new actions produce
   setPlayerDoor(door);
   const cast = action => requestUtility(entity, 'utility.' + action);
   assert.ok(cast('trailblazer').ok);
-  assert.equal(liveStat(entity, 'speed'), 62);
+  assert.equal(liveStat(entity, 'speed'), 56);
   nearby.push(foe);
   stepUtilityTimers(entity, .05);
   assert.equal(liveStat(entity, 'speed'), 50);
   assert.equal(cast('trailblazer').why, 'combat');
   assert.ok(cast('breakaway').ok);
-  assert.equal(liveStat(entity, 'speed'), 68);
+  assert.equal(liveStat(entity, 'speed'), 59);
   assert.ok(hasActiveEffect(entity, 'chameleonNormal'));
   assert.equal(cast('breakaway').why, 'cooldown');
   assert.equal(utilityCooldown(entity, 'utility.breakaway'), 22000);
@@ -295,7 +297,7 @@ test('all universal utilities use trained ranks and the nine new actions produce
   assert.equal(utilityCooldown(entity, 'utility.breakaway'), 0);
   for (const [id, kind] of [
     ['featherstep', 'slowfall'], ['hunters-awareness', 'detectEnemy'], ['deepwater-training', 'waterBreathing'],
-    ['riverstride', 'waterWalking'], ['skyward-ascent', 'levitate'],
+    ['riverstride', 'waterWalking'],
   ]) {
     assert.ok(cast(id).ok, id);
     assert.ok(hasActiveEffect(entity, kind), kind);
@@ -309,7 +311,7 @@ test('all universal utilities use trained ranks and the nine new actions produce
   consumeDoorSpell(entity, 'open');
   assert.equal(doorSpellFor(entity), null);
   door.previewUtilityRefusal = () => 'This area blocks levitation';
-  assert.deepEqual(cast('skyward-ascent'), { ok: false, why: 'unavailable', message: 'This area blocks levitation' });
+  assert.deepEqual(cast('skyward-ascent'), { ok: false, why: 'unavailable' });
   assert.equal(entity.magicka, 0);
 });
 
@@ -346,6 +348,18 @@ test('successful weapon capstones delay combination capstones and leave lower ra
   assert.equal(engine.cooldown(PREVIEW_THRUST), 0);
   for (let i = 0; i < 112; i++) engine.step(250, ctx);
   assert.ok(engine.request(combination.id, ctx).ok);
+});
+
+test('a learned skill can replace a wind-up, and a refused input keeps the original cast', () => {
+  const { engine, ctx, spent, events } = fixture();
+  const next = 'weapon.longsword.kings-measure';
+  assert.ok(engine.request(PREVIEW_THRUST, ctx).ok);
+  assert.equal(engine.request(next, { ...ctx, ready: false }).ok, false);
+  assert.ok(engine.request(next, ctx).ok);
+  engine.step(120, ctx);
+  assert.equal(spent(), 1);
+  assert.equal(engine.cooldown(PREVIEW_THRUST), 0);
+  assert.deepEqual(events.slice(0, 3).map(([moment]) => moment), ['wind-up', 'cancel', 'wind-up']);
 });
 
 test('casts own their cue order, cooldown, and one resource commit', () => {
@@ -544,7 +558,22 @@ test('utility buffs are cast at ten rounds or more, rising with rank, while inst
   assert.deepEqual(rounds('utility.trailblazer'), [10]);
   assert.deepEqual(rounds('utility.unbound-will'), [10]);
   assert.deepEqual(rounds('utility.deepwater-training'), [14]);
-  assert.deepEqual(rounds('utility.skyward-ascent'), [16]);
+  assert.equal(utilityProfile('utility.skyward-ascent'), null);
   assert.deepEqual(rounds('utility.breakaway'), [14, 14]);
   assert.deepEqual(rounds('utility.field-antidote'), [1]);
+});
+
+test('combat blessings scale per recipient, refresh and expire even above the attribute cap', () => {
+  for (const [speed, health, expectedSpeed, expectedShield] of [[1, 8, 2, 1], [50, 150, 54, 18], [100, 300, 108, 36]]) {
+    const target = { stats: { speed }, health: 1, maxHealth: health };
+    const spell = { name: 'Battle Prayer', rangeType: 0, effects: [
+      { type: 9, subType: 6, durationBase: 2, durationMod: 0, durationPerLevel: 1, combatPercent: 8 },
+      { type: 35, subType: 255, durationBase: 2, durationMod: 0, durationPerLevel: 1, combatPercent: 12 },
+    ] };
+    for (let i = 0; i < 2; i++) applySpell(spell, 1, target, {}, () => 0, null, { bypassChance: true });
+    assert.equal(liveStat(target, 'speed'), expectedSpeed);
+    assert.equal(target.activeEffects.find(effect => effect.kind === 'shield').startingShield, expectedShield);
+    removeBundleNamed(target, spell.name);
+    assert.equal(liveStat(target, 'speed'), speed);
+  }
 });

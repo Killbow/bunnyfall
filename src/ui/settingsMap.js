@@ -1,41 +1,12 @@
-// MENU: the PLAYER-FACING taxonomy over every option the game has.
-//
-// The store's 13 ini sections are STORAGE categories - where DFU
-// writes a value, not how a person looks for it. Two of the three
-// settings a casual player most wants (Sound Volume, Music Volume)
-// live in the ini's [Controls] section; Field Of View lives in
-// [Video] beside twenty-four keys about shadow map resolution. So the
-// screen needs its own taxonomy, and this file is it.
-//
-// ORG2 (2026-10-09, Mac: "Graphic settings needs its own tab, etc. I really need you to go all in"): ONE SCREEN, ONE
-// MAP. Settings (DFU's 171 keys in seven categories) and the Features home (the port's own rows and the mods, 96 tiles
-// in seven groups of their own) were two doors over one subject - the grass was under Features > Sight while the field
-// of view was under Settings > Video, and a player wanting "the graphics" opened both. Now one map places EVERYTHING:
-// a TAB (the rail: Graphics, Gameplay, Combat, World, Interface, Audio, Controls, Accessibility, Mods & files), then a
-// SECTION, then the items in the order they draw - titles only: a row says what it is, the help pane the rest.
-// An item is
-//   "Section/Key"   one of DFU's settings (a key a Features row owns stands beside that row and draws nothing - FT13)
-//   "feat:<id>"     a row of the Features registry (systems/features.js)
-//   "port:<id>"     one of the port's own rows (ui/enhanced/enhancedMenu.js: the HUD's, the touch knobs, the quest repair...)
-//   "card:<id>"     a card (the Morrowind files, the packs, other players, the night's sounds)
-//   "preset:graphics", "bindings", "link:overhauls", "mods-index" - the screen's own pieces
-//
-// THE MAP IS TOTAL AND DISJOINT: every one of DFU's keys, every Features row and every port row stands in exactly one
-// section, and test/systems/org2_options.test.js pins all three both ways. A DFU re-bake that adds a key, a registry row added
-// without a place, fails the build rather than quietly dropping a row off the screen.
-//
-// It is still close to DFU's own pages (DaggerfallAdvancedSettingsWindow.cs:234-238 gamePlay/interface/enhancements/
-// video/accessibility), with AUDIO and MODS doors of their own as before, and three new ones the port's rows earned:
-// COMBAT and WORLD (most of what the mods change), and GRAPHICS, which is DFU's Video page and every row that draws.
-
-import { EDITOR_MODS } from '../mods/editorMods.js';   // BUNNYFALL: the Dungeon Editor's mods, each a Dungeons row
+import { EDITOR_MODS } from '../mods/editorMods.js';
 
 export const CATEGORIES = Object.freeze([
   tab("graphics", "Graphics", [
     sec("quality", "Quality", [
       "preset:graphics"]),
     sec("character", "Character display", [
-      "card:paperdoll"]),
+      "card:paperdoll", "port:spellVisualsFirstPerson", "port:spellVisualsThirdPerson",
+      "port:aurasFirstPerson", "port:aurasThirdPerson"]),
     sec("display", "Display", [
       "Video/FieldOfView", "feat:render-scale", "Video/TargetFrameRate", "Video/VSync", "port:showFps", "Video/Fullscreen",
       "Video/ExclusiveFullscreen", "Video/ResolutionWidth", "Video/ResolutionHeight", "Video/QualityLevel", "Video/RunInBackground"]),
@@ -78,7 +49,7 @@ export const CATEGORIES = Object.freeze([
     sec("dungeons", "Dungeons", [
       "feat:smaller-dungeons", "Experimental/SmallerDungeons", "feat:medium-dungeons", "feat:world-dungeon-sizes", "feat:varied-dungeon-monsters",
       "Enhancements/AlternateRandomEnemySelection", "feat:mod-aquatic-sprites", "feat:mod-bunnyfall-dungeons",
-      ...EDITOR_MODS.map((mod) => `feat:mod-${mod.vendor}`)]),   // BUNNYFALL: the Dungeon Editor's own mods (systems/editorMods.js)
+      ...EDITOR_MODS.map((mod) => `feat:mod-${mod.vendor}`)]),
     sec("loot", "Loot & items", [
       "feat:quick-loot", "feat:lockpick-minigame", "feat:loot-rarity", "feat:mod-unleveledloot", "feat:mod-roleplay-realism-items", "feat:mod-physical-items"]),
     sec("light", "Your light", [
@@ -125,7 +96,6 @@ export const CATEGORIES = Object.freeze([
       "feat:mod-come-sail-away", "feat:mod-detailed-ships", "feat:mod-warm-ashes-ships", "feat:mod-iliac-puddle-no-more", "feat:mod-ocean-holes"]),
   ]),
   tab("interface", "Interface", [
-    // L10N1b: the language the game's words are shown in, and under it a Daggerfall Unity translation pack (L10N3b)
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
       "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "port:foeBarStyle", "feat:quick-slots", "GUI/Crosshair",
@@ -209,11 +179,10 @@ function sec(id, title, items) { return Object.freeze({ id, title, items: Object
 
 export const CATEGORY_IDS = Object.freeze(CATEGORIES.map((c) => c.id));
 
-/** An item that is one of DFU's settings (a "Section/Key") rather than one of the screen's own pieces. */
 export const isSettingItem = (item) => !/^[a-z-]+:/.test(item) && item.includes('/') || false;
 
-const _of = new Map();      // DFU key -> { cat, order }
-const _where = new Map();   // item -> { tab, section }
+const _of = new Map();
+const _where = new Map();
 for (const t of CATEGORIES) {
   let n = 0;
   for (const s of t.sections) {
@@ -224,17 +193,10 @@ for (const t of CATEGORIES) {
   }
 }
 
-/** The tab a DFU key belongs to, or null if the map has a hole
- *  (which the pin makes impossible). */
 export const categoryOf = (key) => _of.get(key)?.cat ?? null;
-/** A key's position within its tab, for stable ordering. */
 export const orderOf = (key) => _of.get(key)?.order ?? -1;
-/** The DFU keys of one tab, in screen order. */
 export const keysOf = (catId) => (CATEGORIES.find((c) => c.id === catId)?.sections ?? []).flatMap((s) => s.items.filter(isSettingItem));
-/** Where an item stands - `{ tab, section }` - or null. */
 export const whereIs = (item) => _where.get(item) ?? null;
-/** ORG2: the words for where an item lives - "Settings › World › Travel" - for every message that sends a player to
- *  one (a switch named in a window, a tile's own line). Derived, so a move here moves every message with it. */
 export function optionPath(item, { section = true } = {}) {
   const w = whereIs(item);
   if (!w) return 'Settings';

@@ -1,30 +1,3 @@
-// THE KETCH LAB (KETCH, 2026-10-24; bible/11-Multiplayer/Sky-Ketch.md section 3): the sky-ketch Mzunthar drawn by the game's
-// own renderer from its own parts, with no game data - the ship, its parts, the Sailwalk's Steps and the land below are all
-// made in code (world/ketch/ketchModel.js, world/ketch/ketchArt.js, scenes/superDungeon/sdSteps.js with the Ketch's course),
-// lit, fogged and graded as the dungeon arm lights the Ketch (scenes/ketch/ketchDeckHost.js ketchFrameLook, ketchApplyLook -
-// her hour and zone, the moons' key off this page's own sky), so what this page shows is what a crew sees.
-//
-//   ?view=<name>     a camera (the panel's list)            ?t=<seconds>   the shared clock, pinned   ?still
-//   ?stage=0-5       the voyage's stage the parts stand for (the hatches, the lift, the cabin's door, the bosun's line)
-//   ?cr ?br ?bk ?nd ?lo ?carry ?wv ?fight=   (KL3) the voyage's state, through the fake link (src/tools/ketchLabLink.js)
-//   ?sec=<k,k>       the bridge's sections fallen            ?law           the colliders as wire
-//   &secAt=<s>       (KL0) their moment on the shared clock: warned before it, falling, gone, risen 7 s after
-//   ?hour=<0-24>     the hour the light is at               ?nopanel       the panel hidden (probes)
-//   ?x=&y=&z=&yaw=&pitch=   an exact eye (the deck's frame, metres; degrees)
-//   KETCH-LOOK KL0 (bible/11-Multiplayer/Sky-Ketch-Look.md section 17) - the lab's eyes, read off the query by
-//   src/tools/ketchLabViews.js ketchLabKnobs:
-//   ?grey            the frame in grey (every meaning carried by shape, place and motion, never by hue alone)
-//   ?lite            the phone's tier (ui/touch/touchDevice.js isTouchDevice's answer, forced: the Steps' lite set)
-//   ?bill            the frame's bill on screen and on window.__lab.bill(): GL draws, the ship's draws, its shadow
-//                    casters and how many of them MOVED this frame (the shadow probe's - none may), lights, its CPU
-//   ?sky=0           no sky (the world's sky stands over her by default, as the dungeon arm's host.drawSky draws it in
-//                    the game - the procedural sky's, render/enhancedSky.js, at ?hour= and ?weather=)
-//   ?eye=<k>         (KL1) the lane's eye adapting k times faster (where it settles the game's) - a probe's settled frame;
-//                    window.__lab.hour(h) moves the hour without a load
-//   ?arena2          (KL2) her art through the player's own ART_PAL (the dev server's ARENA2), not its fallback colours
-//   ?warden          (KL2, the dev server's ARENA2) the Tonal Warden on the bridge, as the fight draws it: the Iron
-//                    Atronach dyed Dwarven at upload (scenes/ketch/ketchFight.js ktWardenDye), at its presence
-// `window.__frame` counts drawn frames; `window.__lab` moves the camera and the clock from a probe.
 import { Renderer, WORLD_FRAME } from '../render/renderer.js';
 import { EL_LANE, exposureFor } from '../render/enhancedLighting.js';
 import { AIR_ADAPT_OPEN, AIR_ADAPT_CLOSE } from '../render/airPass.js';
@@ -54,7 +27,6 @@ canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
 const renderer = new Renderer(canvas);
 const gl = renderer.gl;
 
-/** The cameras (src/tools/ketchLabViews.js - pure, checked in node). */
 const VIEWS = KT_LAB_VIEWS;
 const viewSel = $('view');
 for (const k of Object.keys(VIEWS)) { const o = document.createElement('option'); o.value = o.textContent = k; viewSel.append(o); }
@@ -82,18 +54,15 @@ function syncLane() {
   laneOn = on;
   renderer.setLightingLane(on ? EL_LANE : null);
   if (on) { renderer.setExposure?.(exposureFor('')); renderer.setAir?.(true); }
-  const air = renderer._air;   // KL1: ?eye - the eye's rates, its targets untouched
+  const air = renderer._air;
   if (air?.adaptRates) { air.adaptRates[0] = AIR_ADAPT_OPEN * knobs.eye; air.adaptRates[1] = AIR_ADAPT_CLOSE * knobs.eye; }
 }
 
-// ── the ship, stood as the deck host stands it ─────────────────────────────────────────────────────────────────
 const dynamicDraws = [];
-const deck = createKetchDeck({ renderer, palette: knobs.arena2 });   // KL2: ?arena2 - her art through the game's own palette
+const deck = createKetchDeck({ renderer, palette: knobs.arena2 });
 deck.stand({ dynamicDraws, collider: null });
 const steps = createSdSteps({ renderer, course: KT_COURSE, lite: knobs.lite });
 steps.stand({ dynamicDraws, collider: null });
-// KETCH-LOOK KL3: THE FAKE LINK (src/tools/ketchLabLink.js) - the voyage as her room would say it, written by the knobs
-// (?stage ?cr ?br ?bk ?nd ?lo ?carry ?wv ?fight= and its companions; KL0's ?sec&secAt and ?forks), on the relay's clock
 const labNow = () => KT_LAB_EPOCH + clock * 1000;
 const labLink = createKetchLabLink(location.search, labNow);
 const labVoyage = () => labLink.state();
@@ -102,8 +71,6 @@ const lawMesh = params.has('law') ? (() => {
   return renderer.createMesh({ positions: tris, normals: new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), uvs: new Float32Array(n * 2), indices: Uint32Array.from({ length: n }, (_, i) => i), subMeshes: [{ textureArchive: 38311, textureRecord: 11, startIndex: 0, primitiveCount: n / 3 }] });
 })() : null;
 
-// ?warden (KL2): the Tonal Warden on the bridge, ahead of the helm - its first frame dyed as the fight dyes it, off the dev
-// server's ARENA2 (never kept), its batch the fight's shape (feet at its origin, its presence's size)
 let wardenBatch = null;
 if (params.has('warden')) (async () => {
   try {
@@ -140,20 +107,16 @@ window.__lab = {
 };
 $('t').addEventListener('input', () => { clock = Number($('t').value); });
 const NO_SHADOW = Object.freeze({ noShadow: true }), WITH_SHADOW = Object.freeze({ noShadow: false });
-// the world's sky over her (the game's dungeon arm draws it after the opaque level: host.drawSky)
 const sky = knobs.sky ? new EnhancedSkyRenderer(gl) : null;
-// THE BILL (KETCH-LOOK KL0): what the frame cost, and whether any part that moved recorded a shadow
-const bill = { gl: 0, draws: 0, casters: 0, moving: 0, lights: 0, cpuMs: 0, halos: 0 };   // gl: the ship's GL draws, one a submesh
+const bill = { gl: 0, draws: 0, casters: 0, moving: 0, lights: 0, cpuMs: 0, halos: 0 };
 const _was = new Map();
-// KETCH-LOOK KL3: the classic set's halos, as the fight's late pass draws them on a ship (scenes/ketch/ketchFight.js drawPass)
 let halo = null;
 const _halos = [], _fog = { mode: 0, density: 0, range: null, camPos: null };
-// ?gauges (KL3): a card of every gauge kind (rows) at five shares (columns, each its meaning in turn) before the eye
 let gauge = null;
 const _cardShares = [0, 0.25, 0.5, 0.75, 1], _card = new Float32Array(Object.keys(KT_GAUGE_KIND).length * _cardShares.length * KT_GAUGE_FLOATS);
 const billBox = knobs.bill ? Object.assign(document.body.appendChild(document.createElement('pre')), { id: 'bill' }) : null;
 if (billBox) Object.assign(billBox.style, { position: 'fixed', right: '10px', top: '10px', margin: '0', padding: '6px 8px', background: 'rgba(14,16,19,0.85)', color: '#e9e4d9', font: '12px monospace' });
-let _movedSince = 0;   // the most moving casters any frame drew since the bill was last read (a probe steps the clock, then reads)
+let _movedSince = 0;
 window.__lab.bill = () => { const b = { ...bill, moving: Math.max(bill.moving, _movedSince) }; _movedSince = 0; return b; };
 
 function frame(now) {
@@ -179,9 +142,9 @@ function frame(now) {
   const look = ketchFrameLook(cam.pos, minute, lane, skyNow ? moonlightTerm(skyNow) : null);
   ketchApplyLook(renderer, look);
   deck.lampGain(look.lamps, look.zone);
-  const V = labVoyage();   // the room's word made and folded - the lab's, outside the ship's own CPU
+  const V = labVoyage();
   const cpu0 = performance.now();
-  deck.pose(V, clock, labNow(), null, undefined, cam.pos);   // KETCH-LOOK KL3: the PVS read from the camera
+  deck.pose(V, clock, labNow(), null, undefined, cam.pos);
   steps.ride(clock, dt, null, true, deck.sees(KT_GROUP.sailwalk));
   bill.cpuMs = performance.now() - cpu0;
   const lights = deck.lightsNear(cam.pos, renderer.maxPointLights ?? 16);
@@ -194,9 +157,8 @@ function frame(now) {
   for (const d of dynamicDraws) {
     if (d.hidden || d.culled) continue;
     renderer.drawMesh(d.gpu, d.object.matrix, d.texRemap ?? null, d.noShadow ? NO_SHADOW : WITH_SHADOW);
-    bill.draws++; bill.gl += d.gpu?.subMeshes?.length ?? 1;   // a GL draw a submesh (the colour pass's)
-    // a caster MOVED when it cast in the frame before too and its matrix changed between them (a part that comes to rest
-    // and casts from there - a section risen home - moved before it cast)
+    bill.draws++; bill.gl += d.gpu?.subMeshes?.length ?? 1;
+    // A caster counts as moving when it cast in the previous frame too and its matrix changed between the two.
     const m = d.object.matrix, was = _was.get(d);
     if (!d.noShadow) { bill.casters++; if (was && was.cast && was.m.some((v, i) => v !== m[i])) bill.moving++; }
     if (was) { was.m.set(m); was.cast = !d.noShadow; } else _was.set(d, { m: Float32Array.from(m), cast: !d.noShadow });
@@ -217,7 +179,7 @@ function frame(now) {
   bill.halos = halo?.drawn ?? 0;
   if (knobs.gauges) {
     gauge ??= new KtGaugeRenderer(renderer.gl);
-    const up = [view[1], view[5], view[9]], R = [camRight[0], camRight[1], camRight[2]], S = 0.3, H = 0.11;   // the screen's right (the mirrored X's) and up
+    const up = [view[1], view[5], view[9]], R = [camRight[0], camRight[1], camRight[2]], S = 0.3, H = 0.11;
     let n = 0;
     Object.values(KT_GAUGE_KIND).forEach((kind, row) => _cardShares.forEach((a, col) => {
       const ox = (col - 2) * S, oy = (2 - row) * S, at = [0, 1, 2].map((i) => cam.pos[i] + fwd[i] * 2.4 + R[i] * ox + up[i] * oy);

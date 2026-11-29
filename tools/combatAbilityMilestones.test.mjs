@@ -142,7 +142,7 @@ test('weapon changes and save restore cancel an unreleased ability shot without 
     entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 2 });
     frame();
     assert.ok(requestHotbarAbility(entity, PREVIEW_DEADEYE).ok);
-    for (let i = 0; i < 11; i++) frame();
+    for (let i = 0; i < 6; i++) frame();
     assert.equal(shots.length, 0);
     if (cancel === 'swap') pw.weapon = { templateIndex: 130, group: 'Weapons' };
     else restoreAbilityProgress(entity, entity.combatAbilities, true);
@@ -424,7 +424,7 @@ test('all 30 combinations unlock and release on every eligible weapon, including
   }
 });
 
-test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging Tanto strikes', (t) => {
+test('Tanto picks its Edge Ritual rider on release and applies each rider only to damaging short-blade strikes', (t) => {
   offline(t);
   for (const crouching of [false, true]) {
     const { entity, pw, frame, tc } = fighter(114, SKILLS.ShortBlade, 50);
@@ -435,8 +435,8 @@ test('Tanto picks its Edge Ritual rider on release and applies each rider only t
     for (let i = 0; i < 10; i++) frame();
     const fatigue = entity.fatigue;
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 0), 0);
-    assert.equal(applyEdgeRitual(entity, { templateIndex: 113 }, foe, 40), 40);
-    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), crouching ? 40 : 50);
+    assert.equal(applyEdgeRitual(entity, { templateIndex: 120 }, foe, 40), 40);
+    for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, i === 1 ? { templateIndex: 113 } : pw.weapon, foe, 40), crouching ? 40 : 50);
     assert.equal(entity.fatigue - fatigue, crouching ? 384 : 0);
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), 40);
   }
@@ -514,10 +514,10 @@ test('Marked for Silence primes Nightfall on one foe and its five beats share th
   for (let i = 0; i < 5; i++) {
     const blow = nextBlow();
     assert.equal(blow.id, nightfall);
-    assert.equal(previewDamage(blow, 100, other), 123);
+    assert.equal(previewDamage(blow, 100, other), 168);
     damage.push(previewDamage(blow, 100, target));
   }
-  assert.deepEqual(damage, Array(5).fill(142));
+  assert.deepEqual(damage, Array(5).fill(187));
 });
 
 test('Veil Cut applies concealment and adds damage against an unaware target', (t) => {
@@ -702,7 +702,7 @@ test("King's Measure unlocks at 100 and gives each phase its own reach and targe
   for (let i = 0; i < 100; i++) {
     if (!frame().includes('hit')) continue;
     const blow = pw.techniqueBlow;
-    assert.ok(blow.damageMod > 0);
+    assert.ok(blow.mult > 1);
     if (!hit) {
       assert.equal(blow.lane, undefined);
       assert.deepEqual(pw.resolveHit(sweep, entity, clearSight, () => 0).map(r => r.foe), sweep.slice(0, 4));
@@ -732,9 +732,18 @@ test('Skyfall fits the barrage under cover, spends actual arrows and caps contac
   assert.equal(requestHotbarAbility(entity, PREVIEW_SKYFALL).why, 'ammo');
   entity.items[0].stackCount = 7;
   frame();
+  let marker;
+  tc.door.fx = (kind, at) => { if (kind === 'shock') marker = [...at]; };
   assert.ok(requestHotbarAbility(entity, PREVIEW_SKYFALL).ok);
+  assert.ok(marker);
+  tc.cam.pos[0] += 2;
+  tc.cam.feet[0] += 2;
   for (let i = 0; i < 100; i++) assert.ok(!frame().includes('hit'));
   assert.equal(shots.length, 7);
+  assert.equal(shots[0].from[0], marker[0]);
+  assert.equal(shots[0].from[2], marker[2]);
+  const aerial = skyfallPattern(tc.cam, { raycast: () => Infinity }, milestoneDelivery(PREVIEW_SKYFALL), [0, 11, 7]);
+  assert.ok(aerial.shots.every(shot => shot.from[1] > 11));
   assert.equal(entity.items.length, 0);
   assert.ok(shots.every(shot => shot.sky && shot.from[1] < 3 && shot.from[1] > 2));
   assert.ok(shots.every(shot => shot.direction[1] === -1));
@@ -767,9 +776,9 @@ test('Final Verdict measures swept contact distance and only executes at a dista
     foeTargets: [{ feet: target.ai.feet, ref: target }],
     onPlayerArrowHitFoe(m, foe) {
       assert.ok(m.abilityContactDistance > 32 && m.abilityContactDistance < 34);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), 660);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), 505);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), 380);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), 922);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), 767);
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), 642);
       assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 100);
     },
   });
@@ -783,7 +792,7 @@ test('Siege of Heaven braces, retains its arc, and hits the nearest eligible spl
   tc.cam.move = { grounded: true };
   frame();
   assert.ok(requestHotbarAbility(entity, PREVIEW_SIEGE_OF_HEAVEN).ok);
-  for (let i = 0; i < 29; i++) frame();
+  for (let i = 0; i < 18; i++) frame();
   assert.equal(shots.length, 0);
   tc.cam.feet[0] = 0.2;
   frame();
@@ -946,13 +955,13 @@ test('Sword-Song commits once and its temporary accuracy expires in simulation t
   const id = 'racial.redguard.sword-song';
   assert.ok(requestHotbarAbility(entity, id).ok);
   for (let i = 0; i < 10; i++) frame();
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 9);
+  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 5);
   assert.ok(abilityCooldown(entity, id) > 0);
   assert.deepEqual(swings, []);
   for (let i = 0; i < 44; i++) frame(.25);
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 9, 'still up after eleven seconds');
+  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 5, 'still up after eleven seconds');
   for (let i = 0; i < 256; i++) frame(.25);
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 4, 'gone after the racial buff length (15 rounds, 75 seconds)');
+  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 0, 'gone after the racial buff length (15 rounds, 75 seconds)');
 });
 
 test('Forest Ambush requires a bow, spends one arrow and applies concealment', (t) => {
@@ -980,6 +989,7 @@ test("Commander's Call buffs the Imperial and only nearby companions in sight", 
   t.after(() => setPlayerDoor(null));
   const { entity, pw, frame } = fighter(118, SKILLS.LongBlade, 1);
   entity.race = 'Imperial';
+  entity.stats.speed = 100;
   entity.maxHealth = entity.health;
   const companion = (feet, extra = {}) => ({ entity: { health: 100, stats: { speed: 50 } },
     ai: { feet, height: 1.8 }, ...extra });
@@ -1002,11 +1012,11 @@ test("Commander's Call buffs the Imperial and only nearby companions in sight", 
   const id = 'racial.imperial.commanders-call';
   assert.ok(requestHotbarAbility(entity, id).ok);
   for (let i = 0; i < 10; i++) frame();
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 8);
-  assert.equal(liveStat(entity, 'speed'), 56);
-  assert.equal(liveStat(near.entity, 'speed'), 56);
+  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 4);
+  assert.equal(liveStat(entity, 'speed'), 106);
+  assert.equal(liveStat(near.entity, 'speed'), 53);
   for (let round = 1; round < 15; round++) tickActiveEffects(near.entity, {}, () => 0);
-  assert.equal(liveStat(near.entity, 'speed'), 56, 'a companion keeps the buff for the whole racial length');
+  assert.equal(liveStat(near.entity, 'speed'), 53, 'a companion keeps the buff for the whole racial length');
   tickActiveEffects(near.entity, {}, () => 0);
   assert.equal(liveStat(near.entity, 'speed'), 50);
   for (const excluded of [hostileNear, blocked, far, down]) assert.equal(liveStat(excluded.entity, 'speed'), 50);
@@ -1111,7 +1121,6 @@ test('autoaim locks the foe nearest the crosshair, in sight and hostile, and not
   assert.equal(autoaimFoe(cam, open, 4, [near]), null, 'out of range');
   const wall = { raycast: (from, dir, reach) => dir[1] > -.5 && reach > 3 ? 2 : Infinity };
   assert.equal(autoaimFoe(cam, wall, 10, [near]), null, 'behind a wall');
-  // At arm's length the cone opens so a swing sticks to a foe off to the side.
   assert.equal(autoaimFoe(cam, open, 3, [hostile(1.2, 1.4)])?.ai.feet[0], 1.2);
   assert.ok(AUTOAIM.coneRad < AUTOAIM.closeConeRad);
 });
@@ -1314,7 +1323,6 @@ test('every beat of a normal weapon or combination ability lands clearly harder 
     }
   }
   assert.ok(lifted > 10, 'the floor lifts the split beats of multi-hit abilities');
-  // Capstones and racial abilities keep their own weights.
   const capstone = ABILITIES.find(entry => entry.id === DAGGER_MILESTONES[3]);
   assert.equal(meleeBeatMult(capstone, 3.25, .2), (1 + 3.25) * .2);
   const racial = ABILITIES.find(entry => entry.race === 'Nord');
@@ -1363,7 +1371,7 @@ test('utility buffs last ten rounds or more, rising with rank, and instant effec
   };
   assert.ok(rounds('utility.trailblazer')[0] < 10, 'the raw table is short');
   for (const id of ['utility.trailblazer', 'utility.unbound-will', 'utility.featherstep', 'utility.hunters-awareness',
-    'utility.deepwater-training', 'utility.riverstride', 'utility.breakaway', 'utility.skyward-ascent']) {
+    'utility.deepwater-training', 'utility.riverstride', 'utility.breakaway']) {
     const profile = utilityProfile(id);
     const ability = ABILITIES.find(entry => entry.id === id);
     for (const effect of [].concat(profile.effects ?? [profile])) {
