@@ -12,6 +12,7 @@ import { walkModeOn, bindWalkMode } from '../player/walkMode.js';   // PADWALK: 
 import { noteLocalPlayer, tacticsNow, tickTactics } from '../ai/tactics.js';   // TACT2/TACT4; AUDIT TACT: the clock's tick
 import { foeFrameDt } from '../characters/enemyMotor.js';   // AUDIT TACT: the foes' own step, for the brain's clock
 import { drawableBlows } from '../ai/foeBlows.js';   // TACT4
+import { sifritFxWatch } from '../systems/sifrit/sifritFx.js';   // SIFRIT: her blows' pixel effects
 import { techniqueMarksNow } from '../combat/techniques.js';   // TECH1: the player's own marks on the ground, after the foes'
 import { iilActive, iilDungeonLights, iilTorch, iilSyncLane } from '../render/improvedInteriorLighting.js';   // IIL1
 import { Arch3dFile } from '../formats/arch3dFile.js';
@@ -93,7 +94,7 @@ import { installConsoleProbe } from '../ui/consoleCommands.js';   // E3: the con
 import { createSwimMovement } from '../underwater/deepWatersSwimMove.js';   // DW-D: Iliac Puddle No More's swim movement - the dungeon's water too (IsAnySwimming)
 import { deepWatersOn, deepWatersSwimSettings } from '../underwater/deepWatersHost.js';
 import { loadGraceActive as dwLoadGraceActive } from '../world/deepWaterRuntime.js';
-import { autorunCancel } from '../player/autorunCancel.js';
+import { stepWalkAxes } from '../player/autorunCancel.js';
 import { registerPlace } from '../weather/placeClimate.js';
 
 // Water surface: the classic water tile (R11), drawn by the context's
@@ -935,8 +936,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
       // (PlayerSpeedChanger's half), so this reads last step's value -
       // DFU's own script-order indeterminacy between InputManager.Update
       // and PlayerMotor.Update.
-      autorunCancel(mv, player);   // BUNNYFALL: a fresh W press drops the autorun latch
-      const axes = moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });   // AUDIT 28 W8: one Update of the axes per frame the motor runs
+      const axes = stepWalkAxes(moveAxes, player, mv, dt);
       // Audit F3: the crouch toggle stays LIVE while paralyzed - DFU
       // gates movement/jump only (DecideHeightAction has no check).
       // AUDIT 39r: and so does the SPEED-ADJUSTMENT capture. DFU zeroes the
@@ -1145,7 +1145,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
     // hosts call it, so neither can forget it; 2026-08-27)
     noteLocalPlayer(player.pos, [Math.sin(cam.yaw), 0, Math.cos(cam.yaw)]);   // TACT2: where I stand and face
     tickTactics(foeFrameDt(ctx.uiOverlayActive ? 0 : dt));   // AUDIT TACT D10/A3: the brain's clock is the foes' own step; AUDIT TELL H1: held under the window that holds them (the return below, above drawFoes)
-    renderer.drawFoeTelegraphs?.(drawableBlows(tacticsNow(), player.pos));   // TACT4: a foe's wind-up on the ground
+    renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), player.pos), renderer));   // TACT4: a foe's wind-up on the ground
     renderer.drawFoeTelegraphs?.(techniqueMarksNow());   // TECH1: and the player's own marks, after the foes' (bible/05-Combat/Weapon-Techniques.md)
     ctx.bloodMarks?.draw?.(camRight, UP_Y);   // BLOOD1 AUDIT 3: the context's ring, drawn by THIS host beside the level's flats and under them - it used to ride drawFoes' gate, so a cleared level drew no blood at all
     if (ctx.uiOverlayActive) ctx.drawWindowBodies?.(canvas, { proj, view, eye: cam.pos });   // AUDIT MW-NPC C6, FB1015 LOOT-BODY: under a window drawFoes' last bodies, frozen

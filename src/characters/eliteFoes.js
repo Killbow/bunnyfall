@@ -164,7 +164,7 @@ export function withdrawEliteLoot(entity) {
 }
 
 export function eliteGlow(entity, nowSeconds, phase = 0) {
-  if (!entity?.eliteFoe) return 0;
+  if (!entity?.eliteFoe || entity.sifrit) return 0;   // SIFRIT: no purple haze on her sprite
   const k = 0.775 + 0.225 * Math.sin(nowSeconds * 3.2 + phase);
   return entity.staffBoss ? (entity.staffBoss.purple ? SIFRIT_GLOW : STAFF_BOSS_GLOW) + k : k;
 }

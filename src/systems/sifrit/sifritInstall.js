@@ -16,7 +16,7 @@ export function sifritRow(mummy = ENEMY_BASICS[SIFRIT_MUMMY]) {
     // A staff event's health multiplier reads this row; her real health is SIFRIT_HP, set by promoteStaffBoss.
     minHealth: 8400, maxHealth: 8400,
     level: 30, armorValue: 0,
-    minDamage: 20, maxDamage: 45,
+    minDamage: 0, maxDamage: 0,   // she does not melee: her blows are the script's (sifritDirector.js)
     hasIdle: false, primaryAttackAnimFrames: [0, -1, 0],
     weight: 0, canOpenDoors: true, seesThroughInvisibility: true,
     soulPts: 30000, mapChance: 0,

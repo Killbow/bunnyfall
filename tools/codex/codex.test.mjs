@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createCodex, isBunnyfallRepo, MAX_CARD_WORDS, resolveAllowedRoot, resolveRoot, validateCard } from './engine.mjs';
+import { CACHE_VERSION, cacheFilePath } from './lib/cache.mjs';
+import { createMcpDispatcher } from './mcp.mjs';
 
 const HERE = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const MODULE_ROOT = resolve(HERE, '..', '..');
@@ -333,6 +335,7 @@ test('CLI subcommands: module, routes, schema, invariants, dfu-read, and check',
   const modOut = run(['module', modTarget, '--json']);
   assert.equal(modOut.status, 0, modOut.stderr);
   assert.equal(modOut.stderr, '');
+  assert.ok(modOut.stdout.includes('\n  '));
   const modJson = JSON.parse(modOut.stdout);
   assert.equal(modJson.file, modTarget);
   assert.ok(modJson.exports.some((e) => e.name === 'registerModSaveData'));
@@ -361,6 +364,103 @@ test('CLI subcommands: module, routes, schema, invariants, dfu-read, and check',
   assert.equal(checkJson.ok, true);
   assert.ok(checkJson.wsFrames >= 51);
   assert.ok(checkJson.roomKeys >= 20);
+});
+
+test('MCP payload diet and AST symbol outlines: compact JSON, multi-term card search, module filter, and tight invariants', () => {
+  assert.ok(CACHE_VERSION >= 4);
+  assert.match(cacheFilePath(TMP_CACHE, ROOT), /index-v4-[0-9a-f]{16}\.json$/);
+
+  const warm = createCodex({ root: ROOT, cacheDir: TMP_CACHE });
+  const warmWorld = warm.queryModule('src/scenes/world.js');
+  assert.equal(warmWorld.cacheStatus, 'disk-hit');
+  assert.ok(Array.isArray(warmWorld.symbols) && warmWorld.symbols.length > 40);
+
+  const legacyHits = codex.searchCards('enemy spawn detect');
+  assert.ok(Array.isArray(legacyHits) && legacyHits.length >= 1);
+
+  const dispatcher = createMcpDispatcher({ root: ROOT, cacheDir: TMP_CACHE });
+
+  const searchRes = dispatcher.callTool('codex_card', { action: 'search', query: 'enemy spawn detect' });
+  const searchText = searchRes.content[0].text;
+  assert.equal(searchText.includes('\n'), false);
+  assert.ok(Buffer.byteLength(searchText, 'utf8') <= 4096);
+  const searchData = JSON.parse(searchText);
+  assert.equal(searchData.query, 'enemy spawn detect');
+  assert.equal(typeof searchData.totalMatches, 'number');
+  assert.equal(searchData.truncated, true);
+  assert.equal(searchData.results.length, 10);
+  assert.deepEqual(Object.keys(searchData.results[0]).sort(), ['domain', 'kind', 'score', 'slug', 'summary', 'title']);
+  assert.ok(searchData.results.slice(0, 2).some((r) => r.slug === 'enemy-lifecycle-across-modes'));
+  assert.ok(searchData.results[0].score >= 200);
+
+  const searchVerbose = JSON.parse(
+    dispatcher.callTool('codex_card', { action: 'search', query: 'enemy spawn detect', limit: 3, verbose: true }).content[0].text,
+  );
+  assert.equal(searchVerbose.results.length, 3);
+  assert.ok(Array.isArray(searchVerbose.results[0].files));
+  assert.ok(Array.isArray(searchVerbose.results[0].related));
+  assert.ok(Array.isArray(searchVerbose.results[0].tags));
+
+  const listSlim = JSON.parse(dispatcher.callTool('codex_card', { action: 'list', limit: 5 }).content[0].text);
+  assert.equal(listSlim.cards.length, 5);
+  assert.equal(listSlim.truncated, true);
+  assert.deepEqual(Object.keys(listSlim.cards[0]).sort(), ['domain', 'kind', 'slug', 'title']);
+
+  const modWorldRes = dispatcher.callTool('codex_module', { target: 'src/scenes/world.js' });
+  const modWorldText = modWorldRes.content[0].text;
+  assert.equal(modWorldText.includes('\n'), false);
+  assert.ok(Buffer.byteLength(modWorldText, 'utf8') <= 6144);
+  const modWorld = JSON.parse(modWorldText);
+  assert.equal(typeof modWorld.staticImports.totalCount, 'number');
+  assert.equal(modWorld.staticImports.sample.length, 25);
+  assert.equal(modWorld.symbols.length, 40);
+  assert.equal(modWorld.symbolsTruncated, true);
+  assert.ok(modWorld.symbols.some((s) => s.name === 'bootWorld' && s.kind === 'function'));
+
+  const modWorldFiltered = JSON.parse(
+    dispatcher.callTool('codex_module', { target: 'src/scenes/world.js', filter: 'enemy' }).content[0].text,
+  );
+  assert.equal(modWorldFiltered.filter, 'enemy');
+  assert.ok(modWorldFiltered.totalCounts.staticImports > 800);
+  assert.ok(modWorldFiltered.symbols.length >= 1);
+  const worldSrcLines = readFileSync(resolve(ROOT, 'src/scenes/world.js'), 'utf8').split('\n');
+  for (const sym of modWorldFiltered.symbols) {
+    assert.ok(sym.startLine >= 1 && sym.endLine >= sym.startLine && sym.endLine <= worldSrcLines.length);
+    const spanText = worldSrcLines.slice(sym.startLine - 1, sym.endLine).join('\n');
+    assert.ok(spanText.includes(sym.name), `Expected ${sym.name} inside lines ${sym.startLine}..${sym.endLine}`);
+  }
+
+  const modDungeon = JSON.parse(
+    dispatcher.callTool('codex_module', { target: 'src/scenes/dungeonContext.js', filter: 'buildFoeAt' }).content[0].text,
+  );
+  assert.ok(modDungeon.symbols.some((s) => s.name === 'buildFoeAt' && s.scope === 'buildDungeonContext'));
+
+  const modExtFoes = JSON.parse(
+    dispatcher.callTool('codex_module', { target: 'src/characters/exteriorFoes.js', filter: 'spawnFoe' }).content[0].text,
+  );
+  assert.ok(modExtFoes.symbols.some((s) => s.name === 'spawnFoe' && s.scope === 'createExteriorFoes'));
+
+  const modRoom = JSON.parse(
+    dispatcher.callTool('codex_module', { target: 'server/src/index.js', filter: 'Room' }).content[0].text,
+  );
+  assert.ok(modRoom.symbols.some((s) => s.name === 'Room' && s.kind === 'class'));
+  assert.ok(modRoom.symbols.some((s) => s.kind === 'method' && s.scope === 'Room'));
+
+  const invRes = dispatcher.callTool('codex_invariants', { file: 'src/scenes/world.js' });
+  const invText = invRes.content[0].text;
+  assert.equal(invText.includes('\n'), false);
+  assert.ok(Buffer.byteLength(invText, 'utf8') <= 8192);
+  const invParsed = JSON.parse(invText);
+  assert.ok(invParsed.total > 10);
+  assert.equal(invParsed.results.length, 10);
+  assert.equal(invParsed.truncated, true);
+  assert.ok(invParsed.results.every((r) => !('files' in r)));
+
+  const invFull = JSON.parse(
+    dispatcher.callTool('codex_invariants', { file: 'src/scenes/world.js', limit: 2, fields: 'full' }).content[0].text,
+  );
+  assert.equal(invFull.results.length, 2);
+  assert.ok(Array.isArray(invFull.results[0].files));
 });
 
 test('MCP stdio server: newline JSON-RPC, Content-Length framing, read-only guard, and new tools', async () => {

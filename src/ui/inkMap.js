@@ -12,7 +12,7 @@ import { EG_ARCH_MAP_INK } from './eliteGates/egArchMapMark.js';
 import { KT_MAP_INK } from './ketch/ketchMapMark.js';
 import { LODE_RING_CSS, LODE_FILL_CSS } from './lodeMapMark.js';
 import { MINE_MARK_CSS } from './mineMapMark.js';
-import { POI_RING_CSS, POI_FILL_CSS } from './poi/poiMapMark.js';
+import { POI_RING_CSS, POI_EDGE_CSS } from './poi/poiMapMark.js';
 import { BOUNTY_RING_CSS, BOUNTY_FILL_CSS, REVENANT_RING_CSS, REVENANT_FILL_CSS } from './bountyMapMark.js';
 import { RAID_MARK_CSS, FESTIVAL_MARK_CSS } from './eventMapMarks.js';
 import { QUEST_MARK_CSS, QUEST_MARK_LIFT } from './questMarks.js';
@@ -743,7 +743,7 @@ export function paintInkOverlay(ctx, view, opts) {
   for (const b of opts.bounties ?? []) if (visible(b.cx, b.cy, b.r + 2)) paintBountyRing(ctx, view, b, pulse);
   for (const b of opts.revenants ?? []) if (visible(b.cx, b.cy, b.r + 2)) paintBountyRing(ctx, view, b, pulse, REVENANT_INK);
   for (const b of opts.lodes ?? []) if (visible(b.cx, b.cy, b.r + 2)) paintBountyRing(ctx, view, b, pulse, LODE_INK);
-  for (const b of opts.pois ?? []) if (visible(b.cx, b.cy, b.r + 2)) paintBountyRing(ctx, view, b, pulse, POI_INK);
+  for (const b of opts.pois ?? []) if (visible(b.cx, b.cy, 2)) paintPoiDot(ctx, view, b);
   if (opts.mines?.length && zoomBand(view.scale) === 'near') {
     ctx.save();
     ctx.fillStyle = MINE_MARK_CSS;
@@ -841,7 +841,23 @@ export function paintGateRing(ctx, view, g, pulse = 0, ink = null) {
 const BOUNTY_INK = Object.freeze({ ring: BOUNTY_RING_CSS, fill: BOUNTY_FILL_CSS });
 const REVENANT_INK = Object.freeze({ ring: REVENANT_RING_CSS, fill: REVENANT_FILL_CSS });
 const LODE_INK = Object.freeze({ ring: LODE_RING_CSS, fill: LODE_FILL_CSS });
-const POI_INK = Object.freeze({ ring: POI_RING_CSS, fill: POI_FILL_CSS });
+/** A point of interest: a green dot on its exact spot, its name beside it. */
+export function paintPoiDot(ctx, view, b) {
+  const [x, y] = toPaper(view, b.cx, b.cy);
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.fillStyle = POI_RING_CSS; ctx.strokeStyle = POI_EDGE_CSS; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (b.label) {
+    ctx.font = `600 12px ${NAME_FACE}`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = PEN.halo; ctx.lineWidth = 2 * HALO_PEN;
+    ctx.strokeText(b.label, x + 7, y);
+    ctx.fillStyle = POI_EDGE_CSS;
+    ctx.fillText(b.label, x + 7, y);
+  }
+  ctx.restore();
+}
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ox:number, oy:number, scale:number}} view

@@ -46,8 +46,8 @@ import { foeGlint, tacticsNow, beginRoar } from '../ai/tactics.js';   // TELL2: 
 import { feudRevealWeak, feudWeakBlow } from '../revenants/feudLedger.js';   // RVN13: a peer's blow of its weakness; AUDIT FEUD: and mine on a puppet
 import { lastStandGlint, lastStandSize, pyreSpell, bandMembers, bandName, bandWord, BAND_SCATTER_S, BAND_SPACING, RALLY_KIN, ROUT, feudWire, feudFromWire, puppetBandName, puppetRevenantBlows, SIG } from '../revenants/revenantFeud.js';   // RVN4: phase two's rim and size; RVN5: the pyre's blast; RVN6: its band; RVN10: the rout's distance; FEUD WIRE: a puppet's blows and signature
 import { runTargetMachine, boutGate, isPlayerTarget, isLocalPlayerTarget, isPeerTarget, resetAllyTeamOnPlayerAttack, PLAYER_TARGET, PEER_CAST_TARGET, targetAimPoint, enemyArrowOrigin, enemyTransformPoint, arrowAimDirection, wireRecipient, bumpAtkCount, staticTeamOf } from './enemyTargets.js';   // AUDIT WATCH1: the wire's spellings, one home   // WORLD6b-ii: the local player told from a peer, the peer told from a foe   // MT-ii   // ROAD-H H1/H1b: the ONE arrow loose point and the crouch dip
-import { FALL_DAMAGE_THRESHOLD, FALL_HP_PER_METRE, CAPSULE_HEIGHT } from '../player/motor.js';   // CH3: the shared fall formula
-import { SOUND, hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';   // CH3: the FallDamage clip; WORLD6b: a peer's blow rung at the owner
+import { CAPSULE_HEIGHT } from '../player/motor.js';
+import { SOUND, hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';   // WORLD6b: a peer's blow rung at the owner
 import { EnemyCaster, castEnemySpell, hasMagickaToCast, MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyCasting.js';   // X3: the shared decision + the ONE cast executor
 import { assignEnemySpells, SPELL_CAST_SOUND } from './enemySpells.js';   // X3
 import { revenantArtFrame } from '../revenants/revenantArts.js';   // RVN-ARTS: a revenant's art
@@ -72,6 +72,7 @@ import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemy
 import { tallySkill, SKILLS } from './skills.js';
 import { liveStat } from './statMods.js';
 import { billboardSize, mobileBillboardSize } from '../world/rmbFlats.js';
+import { sifritBodyScale, sifritSpeed, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
 import { enemyControllerHeight, idleSpriteHeight, spriteOriginY } from './enemyAnchor.js';   // INCIDENT 2026-09-04 (ceiling bats)
 import { alignControllerToGround } from '../world/groundAlign.js';   // WOD3: CreateFoeGameObjects' drop
 import { rand } from '../formats/dfRandom.js';
@@ -134,6 +135,7 @@ import { SIFRIT_ID, sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } 
 import { makeSifrit } from '../systems/sifrit/sifritFight.js';   // SIFRIT: what makes a foe of her kind her   // EVENT-EXTRAS: staff's name for an event's mini boss
 import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss, STAFF_BOSS_SPELL_TAKEN, staffBossHit, STAFF_BOSS_FIGHTERS_MAX } from './eliteFoes.js';   // ELITE FOES: 5% of the wilds' foes   // HITFLASH1
 import { grantKindOf, grantElite } from '../net/grantLaw.js';   // GRANT3-GRANT4: a stand's grant - its kind, its member's elite (bible/11-Multiplayer/Spawn-Grants.md)
+import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 
 // The port's allocation-owner guards (classic self-limits through the
 // 144-minute cadence; these keep a long session bounded).
@@ -587,7 +589,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // is its sprite CENTRE (FinalizeFoe's +1.5 lifts the transform,
       // CreateFoe.cs:341-359; CreateEnemy skips the ground align for
       // Flying, GameObjectHelper.cs:1227) - the motor keeps FEET.
-      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1);
+      const idleH = idleSpriteHeight(tex) * (cromwarkProfile(mobileType)?.scale ?? 1) * sifritBodyScale(mobileType);   // SIFRIT: her capsule is her drawn size's
       // REVIEW 2026-09-05: a DELTA on the live pending array (offsetAll may have recentred it during the awaits), taking
       // the walker's +0.1 lift back with it; `feetGiven` is the restore's word that `pos` already IS feet (SerializableEnemy
       // restores the position it wrote - no FinalizeFoe, no drop).
@@ -608,7 +610,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       const facing = yaw ?? rolls() * Math.PI * 2;
       const ai = new (nav && getPref('enhancedAI') ? EnhancedEnemyAI : EnemyAI)(collider, pending.feet, facing, {   // INDOOR-WATCH: the switch chooses the motor where the room has a mesh; the bake is read per step
         nav: nav?.chf, navWorld: nav?.world, navGoal: nav?.goal, navSeed: (facing * 1000) | 0,   // the dungeon's three, its seed off the spawn's facing as its own; the room's goal for a player off its mesh (AUDIT W1)
-        liveSpeed: () => cromwarkProfile(mobileType)?.speed ?? liveStat(entity, 'speed'),   // AUDIT 39: EnemyMotor.cs:432 re-reads LiveSpeed per FixedUpdate
+        liveSpeed: () => cromwarkProfile(mobileType)?.speed ?? sifritSpeed(entity, liveStat(entity, 'speed')),   // AUDIT 39: EnemyMotor.cs:432 re-reads LiveSpeed per FixedUpdate
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         behaviour, mobileId: mobileType,
         waterSurfaceY: waterLevelY ? () => waterLevelY() : null,   // DW-E4: blockWaterLevel, one level for the scene
@@ -994,7 +996,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     // MY machine, where the weapon and the spell are, before a puppet's goes to its owner
     if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) is a kill; L5-6: each trait's rule told once, at my first blow on one
     else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
-    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * STAFF_BOSS_SPELL_TAKEN));
+    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));   // SIFRIT: half of a spell
     // BOSS-HIT-SHARE: and every hit on it - a blade's, a spell's, a round's - is held to its share of 1% of its maximum,
     // split among everyone fighting it (this striker counted first); a SetHealth is no hit
     if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
@@ -1780,16 +1782,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // (GameObjectHelper.cs:360 confirms: height * 0.52f). That is
       // `centreOffset`, which _centre() answers. The FallDamage
       // clip keeps the FEET: :1409 rings it at FindGroundPosition().
-      if (f.ai.landedFall > 0 && !f.dead) {
-        const fdmg = Math.trunc(FALL_HP_PER_METRE * (f.ai.landedFall - FALL_DAMAGE_THRESHOLD));
-        f.ai.landedFall = 0;
-        if (fdmg > 0) {
-          audio?.play3d?.(SOUND.FallDamage, [f.ai.feet[0], f.ai.feet[1], f.ai.feet[2]], 1, { maxDistance: 16 });
-          // AUDIT 62 F20: the TRANSFORM (feet + centreOffset), per the note above.
-          hitEffects?.showBloodSplash(0, f.ai._centre(), null, { ...bloodHit(fdmg, f.entity), markIndex: ENEMY_BASICS[f.mobileType]?.bloodIndex ?? 0 });   // BLOOD1b: a fall bleeds by what it cost   // BLOOD1 AUDIT 3: the splash is record 0 for everyone (EnemyMotor.cs:1403-1407), the mark is the foe's own
-          damageFoe(f, fdmg, null, null, { fromPlayer: false });   // F041: a fall is nobody's attack
-        }
-      }
+      applyFoeFallDamage(f, { audio, hitEffects, damage: damageFoe, mark: true });
       // out of relevance (fresh senses, so a just-spawned foe's
       // Infinity placeholder never culls): gone, no corpse.
       // AUDIT 24 (the seven-slice sweep): EVERY ALLOCATION HAS AN
@@ -1832,7 +1825,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       // alert state up (the source's own comment: "Any enemies
       // actively targeting player will continue to raise alert").
       if (isLocalPlayerTarget(f.ai.target) && f.ai.inSight && f.ai.detected) setEnemyAlert(playerEntity, true, currentMinute());   // WORLD6b-ii: mine, not a peer's
-      f.mobile.frameSpeedDivisor = Math.max(1, Math.trunc((f.entity.stats?.speed ?? 50) / Math.max(8, liveStat(f.entity, 'speed'))));
+      f.mobile.frameSpeedDivisor = foeFrameSpeedDivisor(f.entity);
       if (f.mobileType === WERERAT && !_fParalyzed && !_fPaused && _tgt) callWereratRats(f, {
         collider, isOccupied: entityOccupancy((g) => g.ai?.feet, () => foes, playerFeet), say, targetFeet: _tgt,
         spawn: (type, feet) => spawnFoe(type, feet, { feetGiven: true, loose: true, transient: true, grantKind: 'loose', eliteFoe: false, champion: null }),

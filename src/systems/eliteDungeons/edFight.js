@@ -1,22 +1,21 @@
 // @ts-check
 import { eliteDungeonSummon, eliteDungeonClear } from '../../net/accountClient.js';
 import {
-  edKillsNeeded, ED_FOE_RING, ED_SIFRIT_RING_EVERY_S, ED_SIFRIT_RING_WINDUP_S, ED_SIFRIT_SUMMON_EVERY_S, ED_SIFRIT_SUMMON_N,
-  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING,
+  edKillsNeeded, ED_SIFRIT_SUMMON_EVERY_S, ED_SIFRIT_SUMMON_N,
+  ED_SIFRIT_SUMMONS_MAX, ED_SIFRIT_SUMMON_RING, ED_SIFRIT_SUMMON_DAMAGE_X, ED_SIFRIT_HELPERS,
 } from '../../net/eliteDungeonLaw.js';
 import { SIFRIT_ID } from '../sifrit/sifritLaw.js';
 import { sifritBarOf } from '../sifrit/sifritFight.js';
-import { WILD_HALL_FOES } from '../../world/wildDungeons.js';
+import { sifritFxSpawn, SIFRIT_PORTAL_MS } from '../sifrit/sifritFx.js';
 import { setEliteDungeonInside } from '../../world/wild/cromwark.js';
-import { beginRoar } from '../../ai/tactics.js';
-import { bossifyBlow } from '../../ai/blowShapes.js';
 import { t } from '../../ui/textManager.js';
 
 const ASK_AGAIN_MS = 60_000;
 const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
+const PORTAL_REOPEN_MS = 200_000;
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
@@ -25,7 +24,8 @@ export function createEliteDungeonFight(deps) {
 
   function begin(loc) {
     const e = loc.eliteDungeon;
-    run = { loc, key: e.key, name: e.name, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    run = { loc, key: e.key, name: e.name, portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    if (loc.sifritArena) { run.met = true; deps.say(t('ed.arena', 'Sifrit the Forbidden One waits in her court.')); return; }   // her arena: nothing left to clear, she is the fight
     deps.say(t('ed.enter', 'An elite dungeon held by Cromwark\'s creatures. Defeat them to draw out its keeper.'));
   }
 
@@ -63,6 +63,7 @@ export function createEliteDungeonFight(deps) {
 
   function cleansed(r, argents) {
     r.claimed = true;
+    deps.won?.();   // in her arena, the rift home carries everyone out a while after
     deps.book()?.drop?.(r.key);
     if (r.loc) delete r.loc.eliteDungeon;
     setEliteDungeonInside(false);
@@ -85,24 +86,25 @@ export function createEliteDungeonFight(deps) {
     if (!f.ai?.target && !f.ai?.inSight) return;
     const hurt = (f.entity.health ?? 1) / Math.max(1, f.entity.maxHealth ?? 1) < 0.5;
     const r = run;
-    if (!r.ringAt) r.ringAt = t0 + ED_SIFRIT_RING_EVERY_S / 2;
-    if (t0 >= r.ringAt && f.ai._tac?.state !== 'windup') {
-      r.ringAt = t0 + ED_SIFRIT_RING_EVERY_S * (hurt ? 2 / 3 : 1);
-      try { if (beginRoar(f.ai, f.entity, ED_SIFRIT_RING_WINDUP_S)) { const b = f.ai._tac?.blow; if (b) { bossifyBlow(b, SIFRIT_ID, true); b.roar = false; } } } catch (e) { console.warn('[elite dungeon] ring', /** @type {any} */ (e)?.message ?? e); }
-    }
+    // Her old ring is gone: her blows are the script's now (systems/sifrit/sifritDirector.js).
     if (!r.summonAt) r.summonAt = t0 + 3;
     for (const m of [...r.summons]) if (!m || m.dead) r.summons.delete(m);
     if (t0 < r.summonAt || r.pending > 0) return;
     r.summonAt = t0 + ED_SIFRIT_SUMMON_EVERY_S * (hurt ? 0.75 : 1);
-    const pool = WILD_HALL_FOES[ED_FOE_RING];
+    const pool = ED_SIFRIT_HELPERS;
     const room = ED_SIFRIT_SUMMONS_MAX - r.summons.size;
     for (let i = 0; i < Math.min(ED_SIFRIT_SUMMON_N, room); i++) {
       const [lo, hi] = ED_SIFRIT_SUMMON_RING, a = Math.random() * Math.PI * 2, d = lo + Math.random() * (hi - lo);
       const at = [f.ai.feet[0] + Math.sin(a) * d, f.ai.feet[1], f.ai.feet[2] + Math.cos(a) * d];
       r.pending++;
-      Promise.resolve(deps.standAt(pool[Math.floor(Math.random() * pool.length)], at))
-        .then((m) => { if (m?.entity) { m.entity.edSummon = true; if (run === r) r.summons.add(m); } }, () => {})
-        .finally(() => { r.pending--; });
+      sifritFxSpawn('portal', at);   // a rift opens, and the summon steps out of it
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      setTimeout(() => {
+        if (run !== r || f.dead) { r.pending--; return; }
+        Promise.resolve(deps.standAt(kind, at))
+          .then((m) => { if (m?.entity) { m.entity.edSummon = true; m.entity.damageScale = (Number.isFinite(m.entity.damageScale) && m.entity.damageScale > 0 ? m.entity.damageScale : 1) * ED_SIFRIT_SUMMON_DAMAGE_X; if (run === r) r.summons.add(m); } }, () => {})
+          .finally(() => { r.pending--; });
+      }, SIFRIT_PORTAL_MS);
     }
   }
 
@@ -130,6 +132,9 @@ export function createEliteDungeonFight(deps) {
             if (!sifrit.puppet) hers(sifrit, t0);
           } else if (sifrit?.dead && r.seen) {
             if (r.claimTries < CLAIM_TRIES && nowMs() >= r.claimAt) void claim(r);
+          } else if (r.met && !r.loc.sifritArena && deps.portal) {
+            // In the hall the keeper is not stood: a rift opens and she waits on its other side (systems/sifrit/sifritArenaHost.js).
+            if (!r.portalAt || nowMs() - r.portalAt >= PORTAL_REOPEN_MS) { if (deps.portal(r.loc.eliteDungeon)) r.portalAt = nowMs(); }
           } else if (r.met && (!r.asked || nowMs() - r.askAt >= ASK_AGAIN_MS)) {
             void ask(r);
           }

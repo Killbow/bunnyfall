@@ -44,7 +44,7 @@ import { isEnhanced } from './uiSkin.js';
 import { isTouchDevice } from './touchDevice.js';
 import { crosshairCentreY, CROSSHAIR_ARM } from './hudCrosshair.js';
 import { hudReticle } from './hud.js';   // the reticle's own two terms, from their home
-import { pickActivatableHit } from '../player/activate.js';
+import { pickActivatableHit, liveFoeTargets, peacefulFoePass, doorDistanceOf } from '../player/activate.js';
 import { getSeed, setSeed } from '../formats/dfRandom.js';   // CAT-MEOW: the readout keeps the classic stream
 import { frameMark } from '../platform/frameClock.js';   // AUDIT-WH P3: the frame in flight, so the gate's two terms are computed once in it
 import { resolveHover, frameSignature, plaqueWindow } from '../player/worldHover.js';   // LOOT-SCROLL: the drawn window
@@ -54,6 +54,8 @@ import { setClassicLootFrame } from './classicLootFrame.js';   // DISC22-C: the 
 import { bodyStackMark, resetBodyStack } from '../player/lootStack.js';   // LOOT-STACK: the plaque counts the pile the pick noted
 import { armDrawWatchdog, disarmDraw, refreshDraw } from './drawWatchdog.js'; import { destroyPickupFeed, clearPickupFeed } from './pickupFeed.js';   // DISC29-D: the watchdog counts frames, not milliseconds; PICKUP-FEED: the take's cards, freed with this teardown
 import { PLAQUE_MINE_TAG } from '../items/roomLoot.js';   // PARTY-LOOT: a row of this player's own bonus says so
+import { raceWinner } from '../player/activationRace.js';
+import { getInteractionMode } from '../player/interactionMode.js';
 
 /** The gap in CSS pixels between the cross's lower arm tip and the
  *  plaque's top edge. Large enough that the two never read as one
@@ -617,6 +619,23 @@ function markBodyStack(f) {
   if (!f) return f;
   const m = bodyStackMark(f.key);
   return m ? { ...f, subs: [...f.subs, bodyStackText(m.count)] } : f;
+}
+/**
+ * @param {{ eye: number[] | null, dir: number[] | null, targets: () => any[], collider: any, foes: () => any[],
+ *   host: { peerHoverPick?: () => any, profHoverPick?: (ray: any) => any } }} pick
+ * @returns {any}
+ */
+export function pickIndoorHover({ eye, dir, targets, collider, foes, host }) {
+  if (!dir) return null;
+  const list = targets();
+  const ground = pickActivatableHit(eye, dir, list, collider);
+  const liveFoes = liveFoeTargets(foes(), 'mobileFoe');
+  const ray = raceWinner({
+    ground,
+    foe: peacefulFoePass(pickActivatableHit(eye, dir, liveFoes, collider), liveFoes, () => doorDistanceOf(eye, dir, list, collider), getInteractionMode()),
+    peer: host.peerHoverPick?.() ?? null,
+  });
+  return host.profHoverPick?.(ray) ?? ray;
 }
 /** The plaque's mark for a pile of `count` bodies. */
 export const bodyStackText = (count) => `${count} bodies`;

@@ -1,6 +1,7 @@
 // @ts-check
 
 import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
+import { SIFRIT_COOLDOWN_X } from '../systems/sifrit/sifritLaw.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { getItemHands, ITEM_HANDS } from '../characters/equipTable.js';
@@ -217,5 +218,5 @@ export function blowCooldown(ent = null, roll = Math.random()) {
   const C = TELL.COOLDOWN;
   const [lo, hi] = isElite(ent) ? C.elite : ent?.champion ? C.champion : C.ordinary;
   const rank = revenantRank(ent);
-  return (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);
+  return (ent?.sifrit ? SIFRIT_COOLDOWN_X : 1) * (lo + (hi - lo) * roll) * (rank > 0 ? 1 - TELL.COOLDOWN_RANK * rank : 1) * (ent?.revenant?.p2?.cooldown > 0 ? ent.revenant.p2.cooldown : 1);
 }

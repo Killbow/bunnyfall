@@ -92,3 +92,9 @@ SOFTWARE.
 The Elder Scrolls II: Daggerfall is the property of Bethesda Softworks. This
 port contains none of its data; the game's files are supplied by the player
 at runtime and never enter this repository.
+
+----------------------------------------------------------------------
+
+The sprite sheets in public/art/bunnyfall-sifrit/fx/ come from pixelfx
+(https://github.com/patch-gg/pixelfx), MIT License, Copyright (c) 2026 Patch and
+Hugo Duprez. Its license text is public/art/bunnyfall-sifrit/fx/LICENSE-pixelfx.txt (copies sit in public/art/bunnyfall-decoy/, the Decoy wisp, and public/art/bunnyfall-hits/, the melee hit effects).

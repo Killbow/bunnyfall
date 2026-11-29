@@ -555,7 +555,7 @@ export class TravelMapWindow {
     this._poisKey = bountyMarksKey(pois);
     if (pois.length) {
       const poiPx = packRGBA(POI_DOT_RGB[0], POI_DOT_RGB[1], POI_DOT_RGB[2], 255);
-      for (const [x, y] of bountyRingTexels(pois, originX, originY, width, height)) plot(x, y, poiPx);
+      for (const m of pois) plot(Math.floor(m.cx) - originX, Math.floor(m.cy) - originY, poiPx);
     }
     this._mineMarks = this.deps.mines?.();
     const minePx = packRGBA(...MINE_MARK_RGB, 255);

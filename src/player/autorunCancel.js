@@ -10,3 +10,16 @@ export function autorunCancel(mv, player) {
   prevForward = now;
   if (pressed && player?.toggleAutorun) player.toggleAutorun = false;
 }
+
+/**
+ * @param {{ vertical: number, horizontal: number, update: Function }} moveAxes
+ * @param {{ toggleAutorun?: boolean }} player
+ * @param {object} mv
+ * @param {number} dt
+ * @param {boolean} [held]
+ * @returns {{ forward: number, strafe: number }}
+ */
+export function stepWalkAxes(moveAxes, player, mv, dt, held = false) {
+  if (!held) autorunCancel(mv, player);
+  return held ? { forward: moveAxes.vertical, strafe: moveAxes.horizontal } : moveAxes.update(dt, { ...mv, autorun: player.toggleAutorun });
+}

@@ -1,6 +1,7 @@
 import { canSeeTarget, SYSTEM_TIMER_UPDATES_DIVISOR, SENSES_INTERVAL_UNITS } from './enemyMotor.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { getBool } from '../platform/settings.js';
+import { SIFRIT_PLAYER_PRIORITY } from '../systems/sifrit/sifritLaw.js';
 import { ENEMY_BASICS } from './enemyBasics.js';
 
 export const MOBILE_TEAMS = Object.freeze([
@@ -123,6 +124,7 @@ export function getTargets(self, candidates, playerFeet, {
     if (targetAi && !targetAi.wouldBeSpawned && !see) continue;
     let priority = targetPriority(targetAi && !civilian && !star ? (targetAi.target ?? null) === null : false, see, distance);
     if (star && !self.starTurned) priority += STAR_HUNT_PRIORITY;
+    if (isPlayer && self.entity?.sifrit) priority += SIFRIT_PLAYER_PRIORITY;   // SIFRIT: a player before a mummy, a companion or a townsperson
     if (goal) priority += RAID_GOAL_PRIORITY;
     if (self.companion != null && fightsOurSide(targetAi, self)) priority += COMPANION_ASSIST_PRIORITY;
     if (priority > highestPriority) {

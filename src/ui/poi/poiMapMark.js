@@ -2,14 +2,28 @@
 import { BOUNTY_RING_R } from '../bountyMapMark.js';
 import { t } from '../textManager.js';
 
-export const POI_RING_CSS = '#5a2d8c';
-export const POI_FILL_CSS = 'rgba(90, 45, 140, 0.16)';
-export const POI_DOT_RGB = Object.freeze([186, 120, 255]);
+// A green dot like the mines' orange one, with the name beside it.
+export const POI_RING_CSS = '#2f9e44';
+export const POI_EDGE_CSS = '#173d1f';
+export const POI_DOT_RGB = Object.freeze([47, 158, 68]);
 export const POI_MARKS_MAX = 256;
 export const poiLegendText = () => t('poi.map.legend', 'Point of interest');
+/** Metres across one map pixel, as poiLaw's POI_PIXEL_M. */
+const PIXEL_M = 819.2;
 
 /**
- * @param {ReadonlyArray<{ px: number, py: number, label?: string }>} marks
+ * Where a POI stands on the map, in map pixels: its cell plus the metres it sits inside it (x east, z north; a row's top is its north edge).
+ * @param {{ px: number, py: number, x?: number, z?: number }} m
+ */
+export const poiMapPoint = (m) => {
+  // A first model can stand beyond its origin's square, so the offset is not clamped to it.
+  const x = Number.isFinite(m.x) ? /** @type {number} */ (m.x) / PIXEL_M : 0.5;
+  const z = Number.isFinite(m.z) ? /** @type {number} */ (m.z) / PIXEL_M : 0.5;
+  return [m.px + x, m.py + 1 - z];
+};
+
+/**
+ * @param {ReadonlyArray<{ px: number, py: number, x?: number, z?: number, label?: string }>} marks
  * @returns {Array<{ cx: number, cy: number, r: number, label: string }>}
  */
-export const poiMapMarks = (marks) => (marks ?? []).map((m) => ({ cx: m.px + 0.5, cy: m.py + 0.5, r: BOUNTY_RING_R, label: m.label || poiLegendText() }));
+export const poiMapMarks = (marks) => (marks ?? []).map((m) => { const [cx, cy] = poiMapPoint(m); return { cx, cy, r: BOUNTY_RING_R, label: m.label || poiLegendText() }; });
