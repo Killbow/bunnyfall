@@ -4,7 +4,7 @@ import { decodePoiMeshSteps } from './poiMesh.js';
 import { POI_SHA_RE } from './poiLaw.js';
 import {
   POI_TEXTURE_ARCHIVE, materialLook, samplerOf, emits, createTextureBook, bakeAlbedoSteps, bakeEmissionSteps, poiPartModelSteps,
-  placeMatrix, partMatrix, boxThrough, lightsOf, npcsOf,
+  placeMatrix, partMatrix, firstPartAt, boxThrough, lightsOf, npcsOf,
 } from './poiRuntime.js';
 import { createPoiNpcs } from './poiNpcs.js';
 import { createPoiFlats } from './poiFlats.js';
@@ -553,7 +553,7 @@ export function createPoiHost({
       const out = [];
       for (const e of feed.all?.() ?? []) {
         const m = e.doc.marker;
-        if (m?.show) out.push({ px: e.doc.place.px, py: e.doc.place.py, x: e.doc.place.x, z: e.doc.place.z, label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
+        if (m?.show) out.push({ px: e.doc.place.px, py: e.doc.place.py, ...firstPartAt(e.doc), label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
       }
       return out;
     },
