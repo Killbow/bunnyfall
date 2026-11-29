@@ -1,0 +1,31 @@
+---
+slug: world-texture-filter-edges
+title: "Clean Edges Under Bilinear and Trilinear"
+domain: rendering
+kind: subcard
+parent: world-texture-filter
+files:
+  - src/render/alphaBleed.js
+  - src/render/renderer.js
+routes: []
+tables: []
+replacesBible: []
+related:
+  - world-texture-filter
+invariants:
+  - "Under Point every path below is unchanged: world art goes up with its own bytes."
+  - "`bleedTransparentTexels` returns a copy and never writes the caller's bytes, which stay cached."
+traps:
+  - "The bleed is chosen at upload. A texture loaded under Point keeps its black edges after a switch to Bilinear or Trilinear, and one loaded off Point keeps its bled mips after a switch to Point, until it is loaded again."
+dfu:
+  - FPSWeapon.cs
+  - ImageProcessing.cs
+tags:
+  - texture-filter
+  - alpha
+  - mipmaps
+---
+
+# Clean Edges Under Bilinear and Trilinear
+
+- **Cut-out edges:** Daggerfall stores a cut-out's transparent texels black with alpha 0. A linear filter, and every mip level built from the picture, mixes that black into the edge. Off Point, `uploadTexture` uploads world art through `bleedTransparentTexels` (`src/render/alphaBleed.js`): each transparent texel takes the colour of its nearest opaque texel and keeps alpha 0, and the mips are built from that picture. DFU dilates its weapon atlas the same way (`FPSWeapon.cs`, `ImageProcessing.DilateColors`).

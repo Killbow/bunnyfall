@@ -629,7 +629,8 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { POINT, filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture, worldFilterMode } from './worldTextureFilter.js';
+import { bleedTransparentTexels } from './alphaBleed.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
@@ -3905,21 +3906,24 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     this._tex0Bound = null;
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(
-      gl.TEXTURE_2D, 0, gl.RGBA, color32.width, color32.height, 0,
-      gl.RGBA, gl.UNSIGNED_BYTE, color32Bytes(color32, `uploadTexture(${archive}, ${record})`)
-    );
-    const { wrap, filter } = textureParams(gl, opts);
     const own = opts.sampler && !opts.smooth ? samplerParams(gl, opts.sampler, !opts.smooth && (opts.mips ?? (typeof archive === 'number'))) : null;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
     // World archives get a mip chain, as in DFU's TextureReader; UI art keeps a single NEAREST level. World art (the
     // mip-mapped archives, and the sprites that ask with `world`) takes the world texture filter, as DFU's
     // MaterialReader does.
     const mips = !opts.smooth && (opts.mips ?? (typeof archive === 'number'));
+    const world = !own && !opts.smooth && (mips || !!opts.world);
+    const bytes = color32Bytes(color32, `uploadTexture(${archive}, ${record})`);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(
+      gl.TEXTURE_2D, 0, gl.RGBA, color32.width, color32.height, 0,
+      // Off Point, world art goes up with its cut-out edges bled (render/alphaBleed.js), and its mips are built from that.
+      gl.RGBA, gl.UNSIGNED_BYTE, world && worldFilterMode() !== POINT ? bleedTransparentTexels(bytes, color32.width, color32.height) : bytes
+    );
+    const { wrap, filter } = textureParams(gl, opts);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
     if (mips) gl.generateMipmap?.(gl.TEXTURE_2D);
-    if (!own && !opts.smooth && (mips || opts.world)) filterWorldTexture(gl, tex, { mips });
+    if (world) filterWorldTexture(gl, tex, { mips });
     else {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
