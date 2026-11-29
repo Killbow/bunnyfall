@@ -301,6 +301,15 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'groundSharpness', initial: 'default', online: 'player', tiers: Object.freeze([tier('off', OFF), tier('default', () => t('features.groundSharpness.default', 'Default (4x)')), tier('max', () => t('features.groundSharpness.max', 'Maximum'))]) }),
   }),
   Object.freeze({
+    id: 'close-interior-gaps',
+    group: 'sight',
+    get title() { return t('features.closeInteriorGaps.title', 'Close interior gaps'); },
+    get note() { return t('features.closeInteriorGaps.note', 'Inside buildings, fills the thin gaps where walls, floors and ceilings meet, and closed doors fill their frames. Off shows the gaps of the original models, as in Daggerfall Unity.'); },
+    get effect() { return t('features.closeInteriorGaps.effect', 'Takes effect in the next building you enter.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'closeInteriorGaps', initial: false, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'real-windows',
     group: 'sight',
     title: 'Real windows',
