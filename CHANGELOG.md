@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Added: your melee hits throw a pixel art spark where they land, and backstabs and critical hits burst into a bigger starburst.
+- Changed: the Decoy spell now shows a blue charmed wisp, ringed by drifting charm motes, standing where you aimed it.
+- Added: Sifrit's attacks have pixel art effects now. Shadow tendrils lash up along Death's Lane, grasping hands claw across the Soul Lash, dark explosions burst on the Grave Ring, and each mummy she calls steps out of a spawn portal.
 - Changed: Sifrit the Forbidden One hits much harder and much more often. Her lanes, cones and rings are wider and wind up faster, she throws them from across the field, runs faster, and goes for players before anything else. She calls three mummies every five seconds.
 - Changed: Sifrit is a target now, not a sponge: about half the health, but spells take only half their damage off her where before they took a tenth.
 - Fixed: Sifrit's hitbox matched her giant source picture, not her real size. It now fits her body.

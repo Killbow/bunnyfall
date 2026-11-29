@@ -7,6 +7,7 @@ import { CROMWARK_ON } from '../../world/wild/cromwark.js';
 import { clearCrimeOnLocationExit } from '../../justice/court.js';
 import { discoverBuilding } from '../../maps/discovery.js';
 import { drawableBlows } from '../../ai/foeBlows.js';
+import { sifritFxWatch } from '../../systems/sifrit/sifritFx.js';   // SIFRIT: her blows' pixel effects
 import { farFlatVisibleAt } from '../../world/flatDistance.js';
 import { fieldOfView } from '../../ui/viewSettings.js';
 import { figureLook, personActor } from '../../characters/peopleBodies.js';
@@ -393,7 +394,7 @@ export function createSceneFrame(shared) {
     meterFor(renderer.gl)?.markCpu('flats');
     yards?.drawDecals(renderer);
     shared.farmingMode?.draw(proj, view, camRight, bbUp);
-    renderer.drawFoeTelegraphs?.(drawableBlows(tacticsNow(), walkMode && shared.playerSpawned ? player.pos : cam.pos));
+    renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), walkMode && shared.playerSpawned ? player.pos : cam.pos), renderer));
     renderer.drawFoeTelegraphs?.(exteriorFoes.cromwarkMarks());
     if (_mode() === 'exterior') renderer.drawFoeTelegraphs?.(reachBlight.marks());
     renderer.drawFoeTelegraphs?.(techniqueMarksNow());

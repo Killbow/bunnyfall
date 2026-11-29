@@ -1,0 +1,90 @@
+// @ts-check
+// SIFRIT'S EFFECTS: pixel art sprite sheets from pixelfx (MIT, public/art/bunnyfall-sifrit/fx/LICENSE-pixelfx.txt) played
+// where her blows land: shadow tendrils along Death's Lane, grasping hands across the Soul Lash, dark explosions on the
+// Grave Ring, and a spawn portal under each mummy she calls. Logic only; src/render/spriteFxPass.js draws them.
+import { APP_ROOT } from '../../platform/appRoot.js';
+import { tacticsNow } from '../../ai/tacticsClock.js';
+import { meleeHitFxDraw } from '../../combat/meleeHitFx.js';   // the player's melee hit effects ride the same pass
+
+/** One sheet each: cell size and pivot (the ground point) in pixels, `m` metres a pixel stands for. */
+export const SIFRIT_FX = Object.freeze({
+  tendrils: { file: 'shadow-tendrils', cell: [208, 130], cols: 7, frames: 65, fps: 20, pivot: [104, 106], m: 0.055 },
+  hands: { file: 'grasping-hands', cell: [200, 116], cols: 7, frames: 63, fps: 20, pivot: [100, 100], m: 0.05 },
+  blast: { file: 'dark-explosion', cell: [280, 248], cols: 9, frames: 77, fps: 20, pivot: [140, 206], m: 0.12 },
+  portal: { file: 'spawn-portal', cell: [208, 150], cols: 8, frames: 77, fps: 20, pivot: [104, 122], m: 0.03 },
+});
+
+/** A mummy stands this long after its portal opens (ms), when the rift spits its wisps. */
+export const SIFRIT_PORTAL_MS = 800;
+/** A blow's effects begin this many seconds before it lands, so the burst meets the hit. */
+const LEAD_S = 0.3;
+const MAX_LIVE = 80;
+
+export const sifritFxUrl = (/** @type {string} */ file, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') => new URL(`art/bunnyfall-sifrit/fx/${file}.png`, root).href;
+
+/** @type {{ kind: string, at: number[], t0: number, scale: number, flip: boolean }[]} */
+const live = [];
+const planned = new WeakSet();
+const clock = () => performance.now() / 1000;
+
+/** Play `kind` at the world point `at`, after `delay` seconds. @param {keyof typeof SIFRIT_FX} kind @param {number[]} at @param {{ delay?: number, scale?: number, flip?: boolean }} [o] */
+export function sifritFxSpawn(kind, at, { delay = 0, scale = 1, flip = false } = {}) {
+  if (!SIFRIT_FX[kind] || live.length >= MAX_LIVE) return;
+  live.push({ kind, at: [at[0], at[1], at[2]], t0: clock() + delay, scale, flip });
+}
+
+/** What her blow throws, by its shape: the effects (kind, along, across, delay, scale) over its geometry. @param {any} b */
+export function sifritFxPlan(b) {
+  const f = [Math.sin(b.yaw), Math.cos(b.yaw)], w = [-f[1], f[0]];
+  const pt = (/** @type {number} */ along, /** @type {number} */ across) => [
+    b.origin[0] + f[0] * along + w[0] * across,
+    b.origin[1] + (b.slope?.[1] ?? 0) * along + (b.slope?.[0] ?? 0) * across,
+    b.origin[2] + f[1] * along + w[1] * across,
+  ];
+  /** @type {{ kind: keyof typeof SIFRIT_FX, at: number[], delay: number, scale: number, flip: boolean }[]} */
+  const out = [];
+  if (b.kind === 'lunge') {   // tendrils lash up down the lane, nearest first
+    const len = b.dim?.len ?? 28, n = 6;
+    for (let i = 0; i < n; i++) out.push({ kind: 'tendrils', at: pt(3 + (i * (len - 4)) / (n - 1), (i % 2 ? 1 : -1) * 1.2), delay: i * 0.07, scale: 1, flip: i % 2 === 1 });
+  } else if (b.kind === 'sweep') {   // hands claw up across the cone, two rows
+    const r = b.dim?.r ?? 17, half = b.dim?.halfArc ?? Math.PI / 2;
+    [[0.5, 0], [0.9, 0.12]].forEach(([rf, delay]) => {
+      [-0.7, 0, 0.7].forEach((a, i) => { const ang = a * half, d = r * rf; out.push({ kind: 'hands', at: pt(d * Math.cos(ang), d * Math.sin(ang)), delay: delay + i * 0.05, scale: 1, flip: i === 0 }); });
+    });
+  } else if (b.kind === 'ring') {   // the dark explosion at her feet, and four more out on the ring
+    out.push({ kind: 'blast', at: pt(0, 0), delay: 0, scale: 1, flip: false });
+    const rOut = b.dim?.rOut ?? 22;
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, d = rOut * 0.6; out.push({ kind: 'blast', at: pt(d * Math.cos(a), d * Math.sin(a)), delay: 0.1 + k * 0.04, scale: 0.5, flip: k % 2 === 1 }); }
+  }
+  return out;
+}
+
+/**
+ * Watch the blows about to be drawn (foeBlows.js drawableBlows): her own (`b.sifrit`, set by bossifyBlow) start their effects
+ * as they near landing, and the live effects go to the renderer. Returns `blows` untouched, so it wraps the draw call.
+ * @param {any[]} blows @param {any} renderer
+ */
+export function sifritFxWatch(blows, renderer) {
+  meleeHitFxDraw(renderer);
+  const t = tacticsNow();
+  for (const e of blows) {
+    const b = e.blow;
+    if (!b?.sifrit || planned.has(b)) continue;
+    if (e.phase?.shatter > 0 || e.phase?.cut > 0) { planned.add(b); continue; }   // broken or feinted: it never lands
+    if (t < b.land - LEAD_S) continue;
+    planned.add(b);
+    if (t > b.land + 0.5) continue;
+    for (const p of sifritFxPlan(b) ?? []) sifritFxSpawn(p.kind, p.at, { delay: p.delay, scale: p.scale, flip: p.flip });
+  }
+  if (live.length) {
+    const now = clock(), out = [];
+    for (let i = live.length - 1; i >= 0; i--) {
+      const e = live[i], d = SIFRIT_FX[/** @type {keyof typeof SIFRIT_FX} */ (e.kind)], age = now - e.t0;
+      if (age >= d.frames / d.fps) { live.splice(i, 1); continue; }
+      if (age < 0) continue;
+      out.push({ url: sifritFxUrl(d.file), cell: d.cell, cols: d.cols, rows: Math.ceil(d.frames / d.cols), frame: Math.min(d.frames - 1, Math.floor(age * d.fps)), pivot: d.pivot, m: d.m * e.scale, at: e.at, flip: e.flip });
+    }
+    if (out.length) renderer?.drawSpriteFx?.(out);
+  }
+  return blows;
+}

@@ -54,6 +54,13 @@ export const CREDITS = Object.freeze({
       link: 'https://github.com/Lattymoy/project-raum',
     }),
     Object.freeze({
+      title: 'pixelfx',
+      author: 'Patch and Hugo Duprez',
+      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One: shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies.'); },
+      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx.'); },
+      link: 'https://github.com/patch-gg/pixelfx',
+    }),
+    Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },
       get author() { return t('credits.vorbis.author', 'The {project} authors and the {foundation} ({library})', { project: 'vgmstream', foundation: 'Xiph.org Foundation', library: 'libvorbis' }); },
       get what() { return t('credits.vorbis.what', 'Restores two Vorbis setup headers that Unity audio clips omit, so Come Sail Away’s five sounds play as the author made them.'); },
