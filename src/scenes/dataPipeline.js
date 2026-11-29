@@ -62,15 +62,15 @@ export function createDataPipeline({ renderer, arch, palette, fetch = fetchBytes
     }
     if (!texturePromises.has(archive)) {
       const asked = (async () => {
-        if (pseudoArchiveOwner(archive)?.kind === 'port') {
-          const v = vendorTextureStandIn(archive);
-          textureFiles.set(archive, v);
-          return v;
-        }
         if (isVendorArchive(archive)) {
           const epoch = textureTierEpoch();
           await preloadTextureArchive(archive).catch(() => {});
           preloadedAt.set(archive, epoch);
+          const v = vendorTextureStandIn(archive);
+          textureFiles.set(archive, v);
+          return v;
+        }
+        if (pseudoArchiveOwner(archive)?.kind === 'port') {
           const v = vendorTextureStandIn(archive);
           textureFiles.set(archive, v);
           return v;
