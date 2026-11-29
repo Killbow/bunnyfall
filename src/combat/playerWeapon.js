@@ -406,8 +406,8 @@ export class PlayerWeapon {
       let dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
         : techOn(foe) ? scaleBlowDamage(rolled, blowMult(tb, foe)) : rolled;
       if (dmg > 0 && foeUnaware(foe)) dmg *= 2; // a landed blow on an unaware enemy is the flat sneak-attack double.
-      if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, blow);
-      const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, blow);
+      if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, dmg);
+      const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, dmg);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);
       if (damage > 0) tb?.noteDamage?.(foe);
       results.push({ foe, damage });

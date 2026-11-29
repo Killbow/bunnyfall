@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Fixed: Every melee hit, and every arrow shot with a weapon technique, crashed the game with an error and froze the fight. Hits land again.
 - Fixed: In a sandstorm, the Overworld travel view camera kept tipping down at the ground. It now holds the same view as in clear weather.
 - Fixed: Sifrit's hit cap now holds whatever the attack: no single write to her health takes more than 2% of it, so no blow, from any player or any kind of attack, can take a bigger bite.
 - Added: A Close interior gaps setting under Textures & looks. Turned on, the thin lines where walls, floors and ceilings meet inside buildings are filled in, and closed doors fill their frames. It is off by default, as in Daggerfall Unity.
