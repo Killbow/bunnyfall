@@ -43,7 +43,6 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Iliac Hand, King's Gambit, and tavern text uses plainer words.
 - Changed: The launcher's rabbit now keeps the campfire company: he lights it while the launcher works, cheers as an update brings it to life, and dances beside it with the cube once you can play. On the first run he carries the cube in.
 - Changed: On the website's front page the cube stands by the Play button, and the rabbit hauls the cube past the credits.
-
 - Changed: The desktop launcher has a new look: a parchment page under a wooden shelf, with the Bunnyfall rabbit, a PLAY badge, wax seals, coins and other trinkets from the game. The rabbit and the badge come to life once you can play.
 - Added: A campfire beside the rabbit in the launcher. It smoulders while the launcher checks for updates, catches as an update downloads, and burns once you can play.
 - Changed: Patch notes in the launcher mark each line as Fixed or Changed, and the first-run screen that finds your Daggerfall files fits without scrolling.
@@ -185,6 +184,7 @@ the last release (scripts/changelogNotes.mjs).
 - The Grappling Hook can now be equipped, from the inventory and from the hotbar. It could not be held at all before.
 
 ## 2026-11-20
+
 - Every Company member can now ship the week's orders at the factor's wagon and the workshop order, not just the Captain and Officers. Buying improvements, animals and workshops is still for them.
 - New weapon: the Royal Ballista, an even heavier crossbow. Its bolt flies in a high arc and bursts where it lands, hurting every hostile foe around the spot (calm townsfolk, guards who are not after you and your companions are spared). While you hold the button to aim, a dotted arc shows the bolt's path and a ring shows where it will burst. It shakes the screen when fired, slows you down while drawn, uses arrows and Archery, and is slow to reload. Good Weapon Smiths sometimes sell one, and deep dungeon piles rarely hold one. Other players see its bolts arc too.
 - New tool: the Grappling Hook. Ready it like a weapon and click to throw it where you look (up to about 30 m). If it catches a wall, a ledge or the ground, you are pulled there: onto the top of a low wall or ledge, or hanging against a high wall. The pull never causes falling damage, and Jump lets go. It needs 6 seconds to coil after a catch (1.5 after a miss), shown as a ring around the crosshair. General Stores and Pawn Shops sell it, and dungeon piles sometimes hold one.
@@ -229,9 +229,6 @@ the last release (scripts/changelogNotes.mjs).
 - New warm gestures for roleplay: /hug, /embrace, /pat, /headpat, /kiss, /handkiss, /cuddle, /comfort, /highfive, /handshake, /fistbump, /poke, /tickle, /nuzzle, /hold, /bump, /toast and /wink. Add a name to aim one at someone ("/hug Ann"), and players nearby see it as an action line with little hearts and sparkles floating over you both. /emotes lists them all.
 - Touch gestures ask first, once: when you hug, pat or kiss someone they get a question; /accept lets you do it any time from then on, /decline says no this time, /untouch <name> takes the leave back, and /touchlist shows who has it. Blocked players are never answered.
 - An Emotes row on the player menu (hold the interact key on someone) opens a wheel of eight gestures: hug, pat, kiss, high five, handshake, comfort, wave and bow. Click one or press 1 to 8.
-
-## 2026-11-20
-
 - Sifrit the Forbidden One now stands exactly as tall as a player (she was still almost three times too tall, which made the elite dungeons feel cramped and let her clip through walls).
 
 ## 2026-11-19
@@ -288,15 +285,12 @@ the last release (scripts/changelogNotes.mjs).
 - The Bards’ Guild Favor shop now sells five Welkynd Shards for 10 Favor, and bundles of three Stamina or Restore Power potions for 5 Favor.
 - Putrid food is cleared automatically, including from older saves, and matching raw and cooked meat now stack.
 - Every Escape menu tab now uses the larger Growth tab window size.
-
 - The Bards’ Favor shop now sells five Welkynd Shards for 10 Favor and three Stamina or Restore Power potions for 5 Favor.
 - Putrid food disappears automatically, including old saved food. Matching raw and cooked meat now stack.
 - All Escape menu tabs now use the Growth tab’s larger window size.
-
 - All crop fields on each Company farm are now workable, with saved crops visible to nearby visitors outside Farming Mode. Shared field updates arrive about once per second. Existing beds keep their positions and crops.
 - Company farm doors now offer Farming Mode: work 16 shared beds with a raised camera and your visible character, planting grain, mushrooms or herbs, watering them and harvesting into Company Stores. Watered crops grow in real time; unattended crops pause instead of dying.
 - Farming uses native Daggerfall soil and vegetation textures, follows the active UI skin and theme, and replaces the ordinary hotbar with farming tools until you exit.
-
 - Legendary Bartender now also unlocks the Heart's Fire aura (formerly Beaconlight), including for players who already own the title.
 
 ## 2026-11-16
@@ -518,6 +512,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
 - Before a planned server restart you now get a warning: a countdown above the hotbar and checkpoints in chat, so you can find a safe place to stop.
+- Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
 
 ## 2026-11-07
 
@@ -531,6 +526,7 @@ the last release (scripts/changelogNotes.mjs).
 - You can keep up to 15 custom paperdolls per account now.
 - You can stop drawing other players' custom paperdolls: one switch at the top of the Social tab (also in Settings), and a Hide skin button on each friend. A hidden player is drawn as their ordinary look; they are never told. In chat, `/hideskin <name>`, `/showskin <name>` and `/hiddenskins` do the same by name, and a chat line's name menu has Hide skin.
 - Custom paperdolls: upload a front and a back picture to your account on the new skins page (`/skins.html`), choose how tall it is drawn (half to one and a fifth of a player), and send it to staff. Once approved, pick it with the new Paperdoll button on the main menu and it becomes your paperdoll in the inventory and your body in the world for everyone who sees you. Only the drawing changes: hit box, reach and eye height stay the same.
+- Crossbows are now a quarter of what they used to be worth, and they have been giving a swap cooldown.
 
 ## 2026-11-06
 
@@ -580,11 +576,3 @@ the last release (scripts/changelogNotes.mjs).
 - Stuck in the Cromwark reach? /unstuck now works there, after a short wait.
 - Respawning in the Cromwark reach takes as long as anywhere else.
 - Nyx's title shop counts your coins correctly.
-
-## 2026-11-08
-
-- Playing online, your progress is now saved to the realm when you leave - closing the window, force-exiting or pressing Exit. Nothing since your last save is lost any more on a hard exit (previously up to five minutes of play could be undone).
-
-## 2026-11-07
-
-- Crossbows are now a quarter of what they used to be worth, and they have been giving a swap cooldown.
