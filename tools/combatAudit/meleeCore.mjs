@@ -227,10 +227,12 @@ function probes() {
       rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: Math.floor(Math.fround((luck - 50) / 25)), lawful: luck <= 115 });
     }
     out.critVsLuck = rows;
+    // Since fix plan S3a.1 the luck term is clamped to -2..2 (divisor 2..6), so crit chance never falls as Luck rises.
+    out.critVsLuckMonotonic = rows.every((r, i) => i === 0 || r.critChance >= rows[i - 1].critChance - 0.02);
     const p0 = makePlayer({ statsO: { luck: 150 }, crit: 0 });
     out.critZeroSkillLuck150 = pcaaoCriticalStrike(p0, () => 0.5);
   }
-  // P3: natural damage resistance (unclamped) through daedric plate, edged weapon, 100 damage.
+  // P3: natural damage resistance through daedric plate, edged weapon, 100 damage.
   {
     const rows = [];
     for (const v of [0, 50, 100, 125, 150, 175, 200]) {
@@ -244,6 +246,8 @@ function probes() {
       rows.push({ END_STR_WIL: v, naturalResist: +nat.toFixed(4), daedricEdged100: dEdged, daedricBlunt100: dBlunt, unarmoured100: dNaked });
     }
     out.naturalResist = rows;
+    // Since fix plan S3a.1: natural resistance stays within +-0.2 and no armour row goes negative.
+    out.naturalResistClamped = rows.every((r) => Math.abs(r.naturalResist) <= 0.2 + 1e-6 && r.daedricEdged100 >= 0 && r.daedricBlunt100 >= 0);
   }
   // P4: armour identifier cliff: a crafted (hardened) plate piece above armour value 21 reads row 11, which has no row.
   {

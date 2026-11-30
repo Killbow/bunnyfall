@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: Very high Endurance, Strength and Willpower (as the Mace of Molag Bal's stolen Strength gives) no longer make armour take negative damage; the stats' own protection now tops out at 20%. Very high Luck no longer swings critical hits between always and never.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

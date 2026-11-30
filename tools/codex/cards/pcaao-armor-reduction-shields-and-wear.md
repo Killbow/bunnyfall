@@ -22,6 +22,7 @@ related:
 invariants:
   - "With `equipmentDamageEnhanced` on, `pcaaoDamageEquipment` applies wear from pre-reduction damage; when off (default), `FormulaHelper` `damageEquipment` applies wear from post-reduction damage."
   - "`leftHandShield` returns the `LeftHand` item only when `isShield` (`Armor` group and `isShieldTemplate`), preventing off-hand weapons from blocking as leather bucklers."
+  - "`pcaaoNaturalDamageResistance` (END, STR, WIL around 50) is clamped to +-`PCAAO_NATURAL_RESIST_MOST` (0.2), and a reduced blow never goes below 0."
   - "`pcaaoCompareShieldToUnderArmor` lets a shield reduce damage only when its 100-point average reduction equals or beats the armor piece underneath."
 traps:
   - "Shield base block chances (strong/weak) are Buckler `109` (`30/20`), Round `110` (`35/10`), Kite `111` (`45/5`), Tower `112` (`55/-5`), and default `40/0`, with upstream `Mathf.Clamp` results discarded."
