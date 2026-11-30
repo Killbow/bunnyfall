@@ -51,6 +51,16 @@ export function elementalResistanceChance(target, element) {
 }
 
 const RESIST_NAMES = Object.freeze([[EFFECT_FLAGS.Fire, 'fire'], [EFFECT_FLAGS.Frost, 'frost'], [EFFECT_FLAGS.Shock, 'shock'], [EFFECT_FLAGS.Poison, 'poison'], [EFFECT_FLAGS.Magic, 'magic']]);
+// Fold resist (items, sets, Firmament, vestiges) counts at most this much per element, the rolled cap of lootRarity's
+// RESIST_CAP, and lands after the immunity test: only racial and career Immune flags make a body immune.
+export const FOLD_RESIST_CAP = 45;
+// Held and cast Elemental Resistance chances sum, but never to a certain resist.
+export const ELEMENTAL_RESIST_MOST = 95;
+const foldResist = (target, effectFlags) => {
+  let total = 0;
+  for (const [flag, name] of RESIST_NAMES) if (effectFlags & flag) total += Math.min(FOLD_RESIST_CAP, entityResistMod(target, [name]));
+  return total;
+};
 
 // savingThrow and the Stats page both read this, so the chance before the roll stays in one place.
 export function savingChance(element, effectFlags, target, modifier = 0, pierce = 0) {
@@ -88,8 +98,8 @@ export function savingChance(element, effectFlags, target, modifier = 0, pierce 
   if (tolerance.LowTolerance) saving -= 25;
   if (tolerance.Resistant) saving += 25;
   saving += biographyMod + modifier;
-  saving += entityResistMod(target, RESIST_NAMES.filter(([flag]) => effectFlags & flag).map(([, name]) => name));
   if (saving >= 100) return { immune: true, chance: 100 };
+  saving += foldResist(target, effectFlags);
   saving += magicResist(liveStat(target, 'willpower'));
   // Pierce comes after the immunity check, so an immune target stays immune, and before the 5..95 clamp.
   saving -= Math.max(0, Number.isFinite(pierce) ? pierce : 0);
@@ -99,7 +109,7 @@ export function savingChance(element, effectFlags, target, modifier = 0, pierce 
 
 export function savingThrow(element, effectFlags, target, modifier = 0, rolls = Math.random, pierce = 0) {
   // As in DFU, Elemental Resistance is tested first, and a successful roll resists the effect whole.
-  const resist = elementalResistanceChance(target, element);
+  const resist = Math.min(ELEMENTAL_RESIST_MOST, elementalResistanceChance(target, element));
   if (resist > 0 && Math.floor(rolls() * 100) < resist) return 0;
   const sc = savingChance(element, effectFlags, target, modifier, pierce);
   if (sc.immune) return 0;

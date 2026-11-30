@@ -40,10 +40,10 @@
     }
   },
   "staEhp": {
-    "stdout": "1967504d1be9a8cd9ef8b57df223bcdaea2d1a98a3e1619374b6770f276dcae0",
+    "stdout": "1d69fb8519465f56e798d97f00b3eb6ebde14ea7682c556cb441212af87bd69f",
     "files": {
       "docs/combat-audit/data/sta_ehp_physical.csv": "6106b914698ab40f96f89c9f222b8163cefbf09537d711e859cccaf9f4c9b82e",
-      "docs/combat-audit/data/sta_ehp_magic.csv": "46db3007cac8d92bdb61a433723135aece8ae1190daf3e2aa167010c5bc35018"
+      "docs/combat-audit/data/sta_ehp_magic.csv": "1ad295baffce468e104c8167ad0126a5dde5198dc32c5b9b2c79af6fd18ff1f8"
     }
   },
   "bossDatasets": {
