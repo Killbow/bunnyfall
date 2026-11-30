@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-01
 
 - Fixed: Dusk Tokens, Nyx's and the Sentinel envoy's gear, Hoper's Hold imprints, necromancy corpses and Vials of Vitae no longer put a hold on your trades. A hold they caused lifts at your next save.
+- Fixed: Tempering a crafted piece no longer loses its craft bonuses to condition and weight, and a crafted piece bought on the market keeps its craft bonuses and its look.
 
 ## 2026-11-29
 

@@ -185,7 +185,12 @@ export function pieceOfRecipe(item, recipeId) {
 }
 export const isCraftedFurniture = (item) => item?.group === 'Furniture';
 
-const TEMPER_MINTED = Object.freeze(['maxCondition', 'weightInKg', 'quality', 'rarity', 'affixes', 'enchantments', 'name', 'isIdentified', 'value']);
+/** @param {any} item */
+const heldMods = (item) => {
+  const m = item?.craftMods;
+  return m && typeof m === 'object' && ['h', 't', 'l', 'a'].every((k) => Number.isInteger(m[k])) ? { h: m.h, t: m.t, l: m.l, a: m.a } : null;
+};
+const TEMPER_MINTED = Object.freeze(['maxCondition', 'weightInKg', 'quality', 'rarity', 'affixes', 'enchantments', 'name', 'isIdentified', 'value', 'craftMods']);
 // A made piece still as its record mints takes the new record's mint.
 // Any other piece takes the step's condition and weight alone.
 /**
@@ -197,8 +202,10 @@ export function temperItem(item, { quality, record = null } = {}, rolls = Math.r
   if (!item || temperRefusal(item) || quality !== from + 1) return false;
   const share = item.maxCondition > 0 ? conditionShare(item) : 1, oldMax = item.maxCondition;
   const c = typeof item.provenance === 'string' && asMinted(item) ? readProductRecord(record) : null;
+  // A record re-signed by a temper before the fix lost its mods, so the piece's own mods stand in (EQP-13).
+  const mods = modsOf(record) ?? heldMods(item);
   const fresh = c && c.p === item.provenance && c.r === item.recipe && c.q === quality
-    ? mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, lines: c.l ?? null, look: Number.isInteger(c.x) ? c.x : null, mods: Array.isArray(c.g) ? { h: c.g[0], t: c.g[1], l: c.g[2], a: c.g[3] } : null }, c.p) : null;
+    ? mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, lines: c.l ?? null, look: Number.isInteger(c.x) ? c.x : null, mods }, c.p) : null;
   if (fresh) {
     for (const k of TEMPER_MINTED) { if (fresh[k] === undefined) delete item[k]; else item[k] = fresh[k]; }
   } else {
