@@ -49,7 +49,7 @@ world. Rows a shop or reward module registers at import are invisible to it unle
 - **Templates** in `SHOP_LAW_ROWS`: Dusk Token 2100 (`nyxShop.js` adds its picture), Humanoid Corpse 6666 and Vial of
   Vitae 6680. `LAW_ONLY` in `itemLaw.js` appends them, so `lawTemplate` resolves them headless.
 - **Legendary records**: the 6 Nyx pieces (`NYX_GEAR`) and 11 Sentinel pieces (`SENTINEL_GEAR`), all `shopOnly`.
-- **Imprint records**: Hoper's Hold's Trailstep and Streamsong, which `validImprint` reads through `legendaryById`.
+- **Imprint records**: Trailstep and Streamsong from Hoper's Hold, which `validImprint` reads through `legendaryById`.
 
 ## Rule
 
