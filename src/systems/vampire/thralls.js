@@ -1,8 +1,9 @@
 // @ts-check
 import { t } from '../../ui/textManager.js';
+import { VIAL_TEMPLATE, VIAL_ROW } from '../../items/lawShopRows.js';
 import { registerModSaveData } from '../../saves/modSaveData.js';
 import { registerCompanionCount, registerCompanionRoster, companionSlotFree, COMPANION_SLOTS_FULL } from '../../characters/companionSlots.js';
-import { registerCustomTemplates, registerTemplateLore, setItemFields, mintCondition, registerItemUseHandler, ITEM_TEMPLATES } from '../../items/itemTemplates.js';
+import { registerCustomTemplates, registerTemplateLore, setItemFields, mintCondition, registerItemUseHandler } from '../../items/itemTemplates.js';
 import { addItem, addGoldPieces } from '../../items/inventory.js';
 import { goldAmount, deductGoldPieces, lowerRepForCrime, CRIMES } from '../../justice/court.js';
 import { equipTableOf } from '../../characters/equip.js';
@@ -114,9 +115,9 @@ export function tapPrisoner(entity, id, now, rolls = Math.random) {
   return [t('thrall.prisoner.tapped', 'You drink from {name}. Stale, but it holds the Beast back. Vitae {vitae}.', { name: p.name, vitae: Math.round(fed?.vitae ?? 0) }), ...(died ? [died] : [])];
 }
 
-export const VIAL_TEMPLATE = 6680;
+// The row lives in lawShopRows.js, so the account service's item law knows the template too.
+export { VIAL_TEMPLATE, VIAL_ROW };
 const VIAL_GROUP = 'UselessItems2';
-export const VIAL_ROW = Object.freeze({ ...ITEM_TEMPLATES[83], index: VIAL_TEMPLATE, name: 'Vial of Vitae', basePrice: 0, value: 0, stackable: false, rarity: 3 });
 registerCustomTemplates([VIAL_ROW]);
 registerTemplateLore(VIAL_TEMPLATE, 'Blood, bottled in a vampire\'s Haven. Stale, but it keeps the Beast quiet for a while.');
 export function mintVial(type, quality, cap = STALE_QUALITY_CAP) {

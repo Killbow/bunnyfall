@@ -1,15 +1,12 @@
-import { HOLD_X, HOLD_Y, HOLD_NAME, REWARDS } from '../../net/hopersHold.js';
+import { HOLD_X, HOLD_Y, HOLD_NAME } from '../../net/hopersHold.js';
 import { APP_ROOT } from '../../platform/appRoot.js';
 import { decodePng } from '../../render/textureReplacement.js';
 import { toColor32 } from '../../formats/color32Order.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
-import { registerLegendary } from '../../items/lootRarity.js';
+// The imprint records register in lawShopRows.js, so the account service's item law knows them too.
+import '../../items/lawShopRows.js';
 import { openHold } from '../../ui/hopersHold.js';
-
-for (const r of REWARDS.filter(r => r.kind === 'imprint')) registerLegendary({
-  ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: 'Taught by the Lungaris of Hoper\'s Hold.', hint: HOLD_NAME,
-});
 
 function retireNobleMarker() {
   const key = 'bunnyfall.hopersHold.mark';

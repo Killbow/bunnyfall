@@ -190,10 +190,12 @@ console.log('\n=== 1.3 live-obtainable templates and shop records the account wo
     for (const g of nyx.NYX_GARMENTS) items.push({ src: 'nyx garment ' + g.id, it: nyx.mintNyxGarment(g, 'male') });
     const nec = await import('./src/systems/necromancy/necromancy.js');
     items.push({ src: 'necromancy corpse', it: nec.mintCorpses(2) });
+    const thr = await import('./src/systems/vampire/thralls.js');
+    items.push({ src: 'vial of vitae', it: thr.mintVial(0, 50) });
     const sen = await import('./src/items/sentinelShop.js'); const { SENTINEL_OFFERS } = await import('./src/net/sentinelLaw.js');
     for (const o of SENTINEL_OFFERS) { const it = sen.sentinelPiece(o.id); if (it) items.push({ src: 'sentinel ' + o.id, it }); }
     const { REWARDS } = await import('./src/net/hopersHold.js'); const lr = await import('./src/items/lootRarity.js'); const { createWeapon } = await import('./src/combat/enemyEquipment.js');
-    for (const r of REWARDS.filter((x) => x.kind === 'imprint')) lr.registerLegendary({ ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: '', hint: '' });   // as src/world/wild/hopersHold.js:10-12 (that module needs the UI)
+    await import('./src/items/lawShopRows.js');   // the imprint records (S1.1; src/world/wild/hopersHold.js needs the UI)
     for (const r of REWARDS.filter((x) => x.kind === 'imprint')) { const base = { group: 'Weapons', ...createWeapon(120, 6) }; const it = lr.applyRarity(base, 'rare', Math.random); it.isIdentified = true; it.imprint = r.id; items.push({ src: 'hopers imprint ' + r.id, it }); }
     console.log(JSON.stringify({ from, failed, items }));`);
   if (client.failed.length) row('XV-1.3', 'client modules that failed to import in node', client.failed);
@@ -207,10 +209,10 @@ console.log('\n=== 1.3 live-obtainable templates and shop records the account wo
     const save = { level: 30, gold: 0, items: items.map((x) => x.it) };
     let whole = null; try { const j = judgeSave(save, null, { level: 30 }); whole = { count: j.count, codes: [...new Set(j.findings.map((f) => f.code))] }; } catch (e) { whole = { error: String(e.message).slice(0, 120) }; }
     console.log(JSON.stringify({ registered: Object.keys(from).length, unknownTemplates, judged, whole }));`, JSON.stringify(client));
-  row('XV-1.3', `custom templates registered by client modules: ${worker.registered}; unknown to the worker law`, worker.unknownTemplates);
+  row('XV-1.3', `custom templates registered by client modules: ${worker.registered}; unknown to the worker law`, worker.unknownTemplates, worker.unknownTemplates.length ? 'DEFECT (EQP-12)' : 'FIXED (S1.1)');
   for (const j of worker.judged) if (j.findings.length) row('XV-1.3', `worker itemFindings: ${j.src} (t ${j.t})`, j.findings);
   row('XV-1.3', 'pieces judged with no finding', worker.judged.filter((j) => !j.findings.length).map((j) => j.src));
-  row('XV-1.3', 'judgeSave on a save holding them all', worker.whole, 'law > 0 -> verdict.js holdOf -> held = law');
+  row('XV-1.3', 'judgeSave on a save holding them all', worker.whole, worker.whole?.count ? 'DEFECT: law > 0 -> verdict.js holdOf -> held = law' : 'FIXED (S1.1): no finding, no hold');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
