@@ -11,7 +11,7 @@ import { CROSSBOW_TEMPLATE, CROSSBOW_COOLDOWN_MULT } from '../characters/crossbo
 import { WEAPONS, weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { POSES } from '../characters/poses.js';
-import { calculateAttackDamage } from './formulas.js';
+import { calculateAttackDamage, successfulSneakAttackText } from './formulas.js';
 import { isShieldTemplate } from '../items/armorMaterials.js';
 import { equipDelayFor } from '../characters/equip.js';
 import { getBool, getFloat, getInt } from '../platform/settings.js';

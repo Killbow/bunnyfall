@@ -247,6 +247,10 @@ export function weaponAttackDamage(attacker, target, damageMod, weapon, rolls = 
 
 export const SUCCESSFUL_BACKSTAB_TEXT = 'Successful backstab!';
 export const successfulBackstabText = () => localizedText('successfulBackstab', SUCCESSFUL_BACKSTAB_TEXT);
+
+// Distinct from the backstab flash: a flat sneak-attack double on any landed unaware blow, melee or shaft.
+export const SUCCESSFUL_SNEAK_ATTACK_TEXT = 'Successful sneak attack!';
+export const successfulSneakAttackText = () => localizedText('successfulSneakAttack', SUCCESSFUL_SNEAK_ATTACK_TEXT);
 // Rolls only when backstabbingLevel is above 1, as DFU short-circuits, so other swings draw no roll.
 export function backstabDamage(damage, backstabbingLevel, rolls = Math.random, say = null) {
   if (backstabbingLevel > 1 && dice100(backstabbingLevel, rolls())) {
