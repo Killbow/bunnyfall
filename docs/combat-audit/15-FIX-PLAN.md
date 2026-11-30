@@ -500,6 +500,9 @@ Depends: R3. Targets: 13 Part A A1, A3.
 ## 8. R5 - Multiplayer hardening and remaining budgets (parallel lanes)
 
 - [ ] **R5.1 Owner-side plausibility (13 WP-30)**: Closes NET-01, NET-08, NET-13. Measure-only first, then enforce.
+  Also (moved from S2.1, 2026-12-01): tie a peer strike spell's `lv` to the striker's signed level. Needs the relay to
+  forward the signed level (`cl`, today kept only in world-cell room attachments) or to validate `lv` itself; S2.1
+  keeps today's bound (1..`CAST_LEVEL_MAX` 30).
   Adds (spec A RT-13, design input): an incrementing per-swing/per-cast sequence `q` on outgoing `hit`/`own` frames so
   cleave, volley and multi-seeker spells share one bound. Accept: `netProbe.mjs` NET-01 flips. Needed by R6.
 - [ ] **R5.2 Honor and progression budgets (13 WP-31)**: Closes STA-06, NET-07, NET-06 (partly), NET-11, NET-12.

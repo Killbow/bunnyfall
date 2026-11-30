@@ -52,12 +52,6 @@
       "docs/combat-audit/data/bosses.csv": "c1e21727fbd66596fcd95bea02714cb2a6d0d81b1fd0bc95ab8ea3d723a03cb3"
     }
   },
-  "healthWrites": {
-    "stdout": "3fdfb665f9a153e1375f782d194efc6000b40946dac0cbdc481d946b3685d8ab",
-    "files": {
-      "docs/combat-audit/data/health_writes.csv": "3fdfb665f9a153e1375f782d194efc6000b40946dac0cbdc481d946b3685d8ab"
-    }
-  },
   "maxHitChain": {
     "stdout": "f853fa1b97f00dc422bf26fd4d635cbcf775d76f7dd2d579c9985652f3bd8016",
     "files": {}

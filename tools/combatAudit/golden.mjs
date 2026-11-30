@@ -8,6 +8,7 @@
 // Run:  node tools/combatAudit/golden.mjs            write golden.json from the current tree
 //       node tools/combatAudit/golden.mjs --check    recompute and list the probes/files that differ (exit 1 if any)
 //       node tools/combatAudit/golden.mjs --only benchmarks,rangedCore [--check]
+// healthWrites is not in the set: it records file:line, so any source edit moves it without moving a number.
 // Probes rewrite their own datasets as they always do; on an unchanged tree that is a byte-identical rewrite.
 // ARENA2 comes from $ARENA2_PATH, else ../bunnyfall-data/ARENA2 (the probes resolve it the same way).
 import fs from 'node:fs';
@@ -28,7 +29,6 @@ export const PROBES = [
   { name: 'abilityDps', args: [], files: ['ability_dps.csv', 'rotation_dps.csv'] },
   { name: 'staEhp', args: [], files: ['sta_ehp_physical.csv', 'sta_ehp_magic.csv'] },
   { name: 'bossDatasets', args: [], files: ['bosses.csv'] },
-  { name: 'healthWrites', args: [], files: ['health_writes.csv'] },
   { name: 'maxHitChain', args: ['--online'], files: [] },
   { name: 'enemyDatasets', args: [], files: ['enemies.csv', 'enemy_variants.csv'] },
   { name: 'enemyDatasetsVanilla', script: 'enemyDatasets', args: ['--vanilla'], files: ['enemies_vanilla.csv', 'enemy_variants_vanilla.csv'] },

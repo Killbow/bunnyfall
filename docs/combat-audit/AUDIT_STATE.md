@@ -172,3 +172,11 @@ Lead's remaining steps after the workers report: apply T2 corrections to ENM/MEL
 - R0 DONE 2026-11-30: `tools/combatAudit/golden.mjs` + `data/golden.json` (13 probes); `--check` passed twice in a row on
   the unchanged tree (meleeCore ~5-8 min, the rest under 80 s each). R1 lanes S1, S2, S3a, S3b, S3c, S4 start as separate
   sessions from this commit.
+- R1 lane rulings (2026-12-01): S2.1 keeps lv 1..30, signed-level tie moved to R5.1 (plan edited). S3c cooldown
+  persistence: save.js seam + disciplines.js in PR A, lootPowers/sigilSetPowers/martialPowers registrations after S3a
+  merges, techniques after S3b.1. S3a.8: technique multiplier counts inside the x4 opening cap (meets maxHitChain
+  --online <= 5x). NEW EVIDENCE from S3a: maxHitChain never counted Cutthroat's Blackjack rider; live worst case is
+  23.76x a neutral swing, not 11.88x (ABL-03 / MEL-03). LEAD TODO: correct ABL-03 numbers in the note + regenerate.
+- S4.5 open as PR #235 (fix/s4.5-spell-cast-id); S2 lane told to build S2.5 on it.
+- S3a.8 open as PR #237 (maxHitChain --online 23.76x -> 4.56x; sneakStack 8.99x -> 3.49x; probe now counts the rider). S3b told to build cleaveNear on it with the plain blow for the cleave share.
+- golden.mjs: healthWrites removed from the golden set (records file:line, moves on any edit). PRs #238 (S3b.1) open; S3c told.
