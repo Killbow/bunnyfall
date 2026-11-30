@@ -1,4 +1,4 @@
-import { HOLD_NAME, SUPPLY_TARGET, REWARDS } from '../net/hopersHold.js';
+import { HOLD_NAME, REWARDS, holdPhase } from '../net/hopersHold.js';
 import { call, equipTitle, equipAura } from '../net/accountClient.js';
 import { materialLabel } from '../professions/profItems.js';
 import { characterIdOf } from '../characters/characterId.js';
@@ -55,15 +55,17 @@ export function openHold(deps) {
   win.append(heading,progress,nav,ledger,note,refresh); shell.append(win); document.body.append(shell); closeButton.focus();
   const count = n => n.toLocaleString();
   function showProgress() {
-    const meter = el('progress');
-    meter.max = SUPPLY_TARGET;
-    meter.setAttribute('aria-label','Settlement supply drive');
-    progress.replaceChildren(el('h3','Settlement supply drive'),meter);
+    const meter = el('progress'), ph = holdPhase(state?.total ?? 0);
+    const label = ph.phase === 2 ? 'Settlement supply drive, phase two' : 'Settlement supply drive';
+    meter.max = ph.target;
+    meter.setAttribute('aria-label',label);
+    progress.replaceChildren(el('h3',label),meter);
     if (!state) { progress.append(el('small','Awaiting the realm ledger')); return; }
-    meter.value = Math.min(state.total,SUPPLY_TARGET);
-    progress.append(el('strong',count(state.total)+' / '+count(SUPPLY_TARGET)+' supply points'),
+    meter.value = ph.value;
+    progress.append(el('strong',count(ph.value)+' / '+count(ph.target)+' supply points'),
       el('small',count(state.units)+' material units delivered across the realm · Your balance: '+count(state.balance)+' points'));
-    if (state.total >= SUPPLY_TARGET) progress.append(el('small','Supply target reached. Further donations still count.'));
+    if (ph.phase === 2 && !ph.done) progress.append(el('small','Phase one is complete. The settlement now raises its storehouse; every delivery still counts.'));
+    else if (ph.done) progress.append(el('small','Phase two is complete. Further donations still earn points.'));
   }
   async function request(action, extra = {}) {
     if (pending) return;
@@ -103,7 +105,7 @@ export function openHold(deps) {
       const donate = button('Donate', () => {
       const row = state.stores[select.selectedIndex], n = qty.valueAsNumber;
       if (!Number.isInteger(n) || n < 1 || n > row.qty) { note.textContent = 'Choose a quantity available in Stores.'; return; }
-      request('give',{ key: row.material, origin: row.origin, qty: n, receipt: crypto.randomUUID() });
+      request('give',{ key: row.material, origin: row.origin, qty: n, receipt: globalThis.crypto.randomUUID() });
       });
       select.onchange = () => { qty.value = '1'; update(); }; qty.oninput = update; update();
       form.append(item,amount,preview,donate); ledger.append(form);

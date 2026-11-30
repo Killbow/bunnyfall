@@ -5954,7 +5954,7 @@ export function createWorldModes(host) {
         entity: playerEntity, region: b?.regionIndex ?? host.currentRegionIndex?.() ?? -1, city: String(b?.townMapId ?? questSceneCtx?.()?.mapId ?? 0), where: `${questSceneCtx?.()?.mapId ?? 0}:${b?.buildingKey ?? 0}`, day: Math.floor(worldMinutes() / MINUTES_PER_DAY), notes: BARD_NOTES,
         perform: (onDone, hooks) => townTalk?.showOverlay?.(new BardPerformanceWindow({ title: bardPerformanceTitle(), onDone, performer: playerEntity.name, stage: host.bardStage ?? null, ...hooks })),   // BARDS' COLLEGE: a rhythm game over a MIDI the bard picks, heard by the tavern (scenes/bardStage.js)
         roomShare: () => tavernService.musicShare(), tavern: host.tavernSocial ?? null, say: (l) => townTalk?.say?.(l), festival: host.playerFestivals ?? null,
-      }), ...tavernService.innRows(pn)],
+      }), ...tavernService.innRows(pn), ...(interiorCtx?.magicTavern && host.openNyxShop ? [{ code: 'KeyN', label: t('nyx.tavernRow', "N - Nyx's wares (Dusk Tokens)"), action: () => { host.openNyxShop(); } }] : [])],
       sceneCache: () => sceneCache(),   // P1: renting HOLDS the room's interior
       // The U24 identity guard: a window that dispatches to another
       // must not be nulled by its OWN onClose.

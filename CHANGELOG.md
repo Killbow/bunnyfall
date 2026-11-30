@@ -5,6 +5,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
+- Added: Hoper's Hold has a second phase. Once the first supply drive is full, the Lungaris ask for 500,000 more supply points to raise their storehouse, and Theja's window shows the new meter.
+- Changed: Nyx has left her camp for good and now keeps the bar of every town's magical tavern. Press N in the keeper's menu to open her wares; the camp, its tents and its map mark are gone.
+- Changed: Cleansing an elite dungeon now pays 5 Imperial Argents instead of 50 Dusk Tokens, and the dungeons appear far more slowly: one or two every six hours, at most sixteen at a time.
+- Changed: The Notices of the Realm now tell of Sentinel's warriors and their envoy in place of the Purple Haze over Cromwark.
 - Fixed: Under the Bilinear and Trilinear World Texture Filter, the ground no longer shows thin lines along the edge of every tile. Point, the default, is unchanged.
 - Fixed: Under the Bilinear and Trilinear World Texture Filter, the weapon, the spell hands, flats and other cut-out pictures no longer have a thin dark outline. Point, the default, is unchanged.
 - Fixed: Every melee hit, and every arrow shot with a weapon technique, crashed the game with an error and froze the fight. Hits land again.
@@ -242,6 +247,8 @@ the last release (scripts/changelogNotes.mjs).
 - New warm gestures for roleplay: /hug, /embrace, /pat, /headpat, /kiss, /handkiss, /cuddle, /comfort, /highfive, /handshake, /fistbump, /poke, /tickle, /nuzzle, /hold, /bump, /toast and /wink. Add a name to aim one at someone ("/hug Ann"), and players nearby see it as an action line with little hearts and sparkles floating over you both. /emotes lists them all.
 - Touch gestures ask first, once: when you hug, pat or kiss someone they get a question; /accept lets you do it any time from then on, /decline says no this time, /untouch <name> takes the leave back, and /touchlist shows who has it. Blocked players are never answered.
 - An Emotes row on the player menu (hold the interact key on someone) opens a wheel of eight gestures: hug, pat, kiss, high five, handshake, comfort, wave and bow. Click one or press 1 to 8.
+- Sentinel's warriors at the edge of the reach now have an envoy, Lord Calder Vane. Give him arms and armor (anything you carry and are not wearing) and choose a side: arm the garrison to stay, or fit it for the road home. Every gift moves a shared bar, nobody is told who gave what, and the garrison's choice at the end of the month cannot be undone. Near him the bar shows at the top of the screen, and it replaces the Purple Haze on the Notices of the Realm. In the last three days the count goes secret.
+- Giving to Sentinel's envoy now pays Garrison Tokens (2 a piece) and keeps a count. Give 100 pieces and you earn the title Sentinel's Bannerbearer and the aura Sentinel's Banner, Dagon's Fire reforged in crimson and gold. The envoy also runs a shop for the tokens: Welkynd Shards, and unique gear with imprints on swords, axes, hammers, daggers, bows, crossbows, a staff, a shield and a ring.
 - Sifrit the Forbidden One now stands exactly as tall as a player (she was still almost three times too tall, which made the elite dungeons feel cramped and let her clip through walls).
 
 ## 2026-11-19

@@ -4767,7 +4767,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       wildMask: () => wildMapMask(),
       territories: () => companyTerritory?.marks() ?? [],
       charters: () => companyTerritory?.charterMarks() ?? [],
-      campPosts: () => cromwark?.campPosts?.() ?? [],
       blight: () => rodneyBlight?.shape() ?? null,
       blightSig: () => { rodneyBlight?.refresh(); return `${rodneyBlight?.sig() ?? ''}|${isOnlinePage() && garrisonBook ? (garrisonBook.all(), garrisonBook.sig()) : ''}`; },
       eliteDungeons: () => (isOnlinePage() ? eliteDungeonBook?.list() ?? [] : []),
@@ -8002,6 +8001,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     bardStage,
     tavernSocial,
     playerFestivals,
+    openNyxShop: () => cromwark?.openShop?.() ?? false,   // BUNNYFALL: Nyx keeps the magic tavern now; her wares open from the keeper's menu
     guildHall: {
       info: () => {
         const g = guildBook;

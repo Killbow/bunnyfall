@@ -1,42 +1,27 @@
 // @ts-check
 import { createHoldHost } from './hopersHold.js';
+import { createCampHost } from './hopersCamp.js';
 import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
 import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
-import { wildMaskOf, wildInside, wildNear } from '../wildZone.js';
+import { wildMaskOf } from '../wildZone.js';
 import { INSIGNIA } from '../../net/insignia.js';
 import { nyxFound, nyxTotal, buyInsignia, equipTitle, equipAura } from '../../net/accountClient.js';
 import { registerPlayerKillListener } from '../../player/playerKills.js';
 import { powerKind } from '../../items/lootPowers.js';
-import { pathsDataPoint } from '../pathData.js';
-import { ARMS } from '../roadBand.js';
-import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
-import { decodePng } from '../../render/textureReplacement.js';
-import { toColor32 } from '../../formats/color32Order.js';
-import { bunnyNpcArtUrl } from '../../characters/bunnyNpcArt.js';
 import { TITLE_TEXT, AURA_TEXT } from '../../ui/playerBadge.js';
 import { createNyxOverlay } from '../../ui/nyxWindow.js';
-import { TENT_MODEL } from '../../systems/survival/camp.js';
-import { trs } from '../mat4.js';
 import { createCannonHost } from '../../systems/naval/cannonHost.js';
+import { createSentinelHost } from './sentinelHost.js';
 import { createWorldEventsBoard } from '../../ui/worldEventsBoard.js';
-import { ENEMY_BASICS } from '../../characters/enemyBasics.js';
-import { IDLE_ANIMS } from '../../characters/mobileUnit.js';
-import { mobileBillboardSize } from '../rmbFlats.js';
-import { KNIGHT_CITY_WATCH } from '../../characters/mobileTypes.js';
-import { markEventWaypoint, setWaypointFollowed } from '../../maps/mapWaypoints.js';
+import { markEventWaypoint, listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
 import { t } from '../../ui/textManager.js';
 
-const PIXEL_M = 819.2;
-export const NYX_ARCHIVE = 9910;
-export const NYX_RECORD = '0#0';
-export const NYX_H = 2.15;
-const NYX_OFF_M = 6, TENT_OFF_M = 12, NYX_REACH = STATIC_NPC_ACTIVATION_DISTANCE;
-export const CAMP_TENTS = 12, CAMP_GUARDS = 6;
 const OWED_KEY = 'bunnyfall.nyx.owed';
 const HEART_KEY = 'bunnyfall.nyx.heartWarden';
 const CAMP_MARK_KEY = 'bunnyfall.nyx.campMark';
+const CAMP_GONE_KEY = 'bunnyfall.nyx.campGone';
 const store = {
   get(k) { try { return globalThis.localStorage?.getItem(k) ?? null; } catch { return null; } },
   set(k, v) { try { globalThis.localStorage?.setItem(k, v); } catch { } },
@@ -51,8 +36,10 @@ export function createCromwarkHost(deps) {
   setCourtMaps(maps);
   const clock = createHazeClock();
   const hold = createHoldHost(deps);
+  const camp = createCampHost(deps);   // Nareli, the Lungaris camp warden, who takes the players' votes
   const cannon = createCannonHost(deps);
-  const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), cromwark: CROMWARK_ON, ready: () => !!deps.boardReady?.() });
+  const sentinel = createSentinelHost(deps);
+  const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), sentinel: () => sentinel.progress(), askSentinel: () => sentinel.ask(), ready: () => !!deps.boardReady?.() });
   let lastT = null, heartS = 0;
   let hud = null, hudShown = false, hudText = '';
 
@@ -86,6 +73,7 @@ export function createCromwarkHost(deps) {
     hudFrame();
     campFrame();
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
+    try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); }
     try { board.frame(); } catch (e) { console.warn('[events board]', e?.message ?? e); }
     owedFrame(now);
   }
@@ -124,36 +112,6 @@ export function createCromwarkHost(deps) {
     deps.saved?.();
   });
 
-  let site = null, siteTried = 0;
-  function findSite() {
-    const m = wildMaskOf(maps), bx = m?.box;
-    if (!bx) return null;
-    let tx = -1, ty = -1;
-    const east = bx.x0 + (bx.x1 - bx.x0) * Math.min(0.9, Math.max(0.1, CROMWARK_CAMP_UV[0] - 0.2));
-    for (let y = bx.y1; y >= bx.y0 && tx < 0; y--) for (let x = bx.x1; x >= east; x--) if (wildInside(m, x, y)) { tx = x; ty = y; break; }
-    if (tx < 0) return null;
-    const net = deps.roads?.() ?? null;
-    let best = null;
-    for (let dy = -1; dy <= 4; dy++) for (let dx = -2; dx <= 4; dx++) {
-      const x = tx + dx, y = ty + dy;
-      if (wildInside(m, x, y)) continue;
-      const bits = net ? pathsDataPoint(net, x, y) : 0;
-      const d = Math.hypot(dx, dy) - (bits ? 3 : 0) - (wildNear(m, x, y) ? 1 : 0);
-      if (!best || d < best.d) best = { px: x, py: y, bits, d };
-    }
-    if (!best) return null;
-    const arm = ARMS.find(([bit, sx, sz]) => !(best.bits & bit) && (sx === 0 || sz === 0)) ?? ARMS[0];
-    const len = Math.hypot(arm[1], arm[2]) || 1, ux = arm[1] / len, uz = arm[2] / len;
-    const c = PIXEL_M / 2;
-    return { px: best.px, py: best.py, nyx: [c + ux * NYX_OFF_M, c + uz * NYX_OFF_M], tent: [c + ux * TENT_OFF_M, c + uz * TENT_OFF_M], yaw: Math.atan2(-ux, -uz) };
-  }
-  function markCamp(sp) {
-    const mx = sp.px + sp.nyx[0] / PIXEL_M, my = sp.py + 1 - sp.nyx[1] / PIXEL_M;
-    try {
-      const r = markEventWaypoint({ mx, my, name: t('nyx.campMark', 'Guild Camp (Nyx)'), color: 'purple' }, store.get(CAMP_MARK_KEY) === '1');
-      if (r?.waypoint) { setWaypointFollowed(r.waypoint.id, true); store.set(CAMP_MARK_KEY, '1'); }
-    } catch (e) { console.warn('[nyx] the camp mark', e?.message ?? e); }
-  }
   const COURT_MARK_KEY = 'bunnyfall.courts.marks';
   function markCourts() {
     const mask = wildMaskOf(maps);
@@ -164,90 +122,19 @@ export function createCromwarkHost(deps) {
       store.set(COURT_MARK_KEY, '1'); courtsReady = true;
     } catch (e) { console.warn('[courts] the posts\' marks', e?.message ?? e); }
   }
-  let at = null, batch = null, art = null, artLoading = false, tent = null, tentLoading = false, tentMat = null, box = null;
-  function loadArt() {
-    if (art || artLoading || !renderer?.createBillboardBatch || typeof fetch !== 'function') return;
-    artLoading = true;
-    fetch(bunnyNpcArtUrl('nyx')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => decodePng(new Uint8Array(b))).then((img) => {
-        renderer.uploadTexture(NYX_ARCHIVE, NYX_RECORD, toColor32(img));
-        art = { w: (NYX_H * img.width) / img.height, h: NYX_H };
-      }).catch((e) => { art = { failed: true }; console.warn('[nyx] her picture would not load', e?.message ?? e); });
+  /** Nyx lives in the magic tavern now: the camp's old map mark is taken off once. */
+  function dropOldCamp() {
+    if (store.get(CAMP_GONE_KEY) === '1') return;
+    try {
+      const name = t('nyx.campMark', 'Guild Camp (Nyx)');
+      for (const w of listWaypoints()) if (w.name === name || w.name === 'Guild Camp (Nyx)') removeWaypoint(w.id, { quiet: true });
+      store.set(CAMP_GONE_KEY, '1');
+    } catch (e) { console.warn('[nyx] the old camp mark', e?.message ?? e); }
   }
-  function loadTent() {
-    if (tent || tentLoading || !meshes?.getGpuMesh) return;
-    tentLoading = true;
-    Promise.resolve(meshes.getGpuMesh(TENT_MODEL)).then((gpu) => { tent = { gpu: gpu ?? null }; }).catch(() => { tent = { gpu: null }; });
-  }
-  let layout = null;
-  function campLayout() {
-    if (layout) return layout;
-    let seed = (site.px * 73856093) ^ (site.py * 19349663);
-    const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    const ux = site.nyx[0] - PIXEL_M / 2, uz = site.nyx[1] - PIXEL_M / 2, base = Math.atan2(ux, uz);
-    const tents = [];
-    for (let i = 0; i < CAMP_TENTS; i++) {
-      const a = base + (i / (CAMP_TENTS - 1) - 0.5) * 2.6 + (rnd() - 0.5) * 0.25, r = 18 + rnd() * 20;
-      const x = Math.sin(a) * r, z = Math.cos(a) * r;
-      tents.push({ x, z, yaw: Math.atan2(-x + ux, -z + uz) + (rnd() - 0.5) * 0.6 });
-    }
-    const guards = [];
-    for (let i = 0; i < CAMP_GUARDS; i++) {
-      const tn = tents[(i * 2 + 1) % tents.length], a = rnd() * Math.PI * 2, r = 4 + rnd() * 3;
-      guards.push(i === 0 ? { x: ux * 0.3 + (rnd() - 0.5) * 4, z: uz * 0.3 + (rnd() - 0.5) * 4 } : { x: tn.x + Math.sin(a) * r, z: tn.z + Math.cos(a) * r });
-    }
-    return (layout = { tents, guards });
-  }
-  let guardTex = null, guardLoading = false;
-  const guardBatches = [];
-  function standGuards(cx, cz) {
-    if (!guardTex && !guardLoading && deps.getTexture) {
-      guardLoading = true;
-      const archive = ENEMY_BASICS[KNIGHT_CITY_WATCH]?.maleTexture;
-      Promise.resolve(archive ? deps.getTexture(archive) : null).then((tex) => { guardTex = tex ? { tex, archive } : { failed: true }; }, () => { guardTex = { failed: true }; });
-    }
-    if (!guardTex?.tex || !renderer?.createBillboardBatch) return;
-    const rec = IDLE_ANIMS[0].record;
-    if (!renderer.textures?.has?.(`${guardTex.archive}_${rec}#0`)) deps.uploadRecordFrame?.(guardTex.archive, rec, 0);
-    const sz = mobileBillboardSize(guardTex.tex, rec);
-    const L = campLayout().guards;
-    for (let i = 0; i < L.length; i++) {
-      let b = guardBatches[i];
-      if (!b) { b = guardBatches[i] = renderer.createBillboardBatch(guardTex.archive, `${rec}#0`, { w: sz.w, h: sz.h }, [[0, 0, 0]]); b.origin = [0, 0, 0]; }
-      const x = cx + L[i].x, z = cz + L[i].z, y = deps.heightAt(x, z);
-      b.origin[0] = x; b.origin[1] = Number.isFinite(y) ? y : at.feet[1]; b.origin[2] = z;
-    }
-  }
-  const tentMats = [];
   let courtsReady = false, courtTried = 0;
   function campFrame() {
     if (!courtsReady && performance.now() > courtTried) { courtTried = performance.now() + 15000; markCourts(); }
-    if (!site && performance.now() > siteTried) { site = findSite(); siteTried = performance.now() + 10000; if (site) markCamp(site); }
-    at = null;
-    if (!site || deps.mode?.() !== 'exterior') return;
-    const tr = deps.pixelTranslation(site.px, site.py);
-    if (!tr) return;
-    const nx = tr[0] + site.nyx[0], nz = tr[2] + site.nyx[1], tx = tr[0] + site.tent[0], tz = tr[2] + site.tent[1];
-    const ny = deps.heightAt(nx, nz), ty = deps.heightAt(tx, tz);
-    if (!Number.isFinite(ny)) return;
-    const f = deps.feet?.();
-    if (f && Math.hypot(f[0] - nx, f[2] - nz) > 900) return;
-    at = { feet: [nx, ny, nz], tent: [tx, Number.isFinite(ty) ? ty : ny, tz] };
-    loadArt(); loadTent();
-    if (art?.w && !batch) {
-      batch = renderer.createBillboardBatch(NYX_ARCHIVE, NYX_RECORD, { w: art.w, h: art.h }, [[0, 0, 0]]);
-      batch.origin = [0, 0, 0];
-    }
-    if (batch) { batch.origin[0] = nx; batch.origin[1] = ny; batch.origin[2] = nz; }
-    tentMat = trs(at.tent[0], at.tent[1], at.tent[2], 0, (site.yaw * 180) / Math.PI, 0);
-    const cx = tr[0] + PIXEL_M / 2, cz = tr[2] + PIXEL_M / 2;
-    tentMats.length = 0;
-    for (const p of campLayout().tents) {
-      const x = cx + p.x, z = cz + p.z, y = deps.heightAt(x, z);
-      if (Number.isFinite(y)) tentMats.push(trs(x, y, z, 0, (p.yaw * 180) / Math.PI, 0));
-    }
-    standGuards(cx, cz);
-    box = [{ key: 'nyx:camp', aabb: { min: [nx - 0.5, ny, nz - 0.5], max: [nx + 0.5, ny + NYX_H, nz + 0.5] }, distance: RAY_DISTANCE, reach: NYX_REACH, noSurface: false }];
+    dropOldCamp();
   }
 
   let busy = false;
@@ -260,7 +147,6 @@ export function createCromwarkHost(deps) {
     }));
   };
   function buy(id) {
-    if (!at) return { ok: false, text: t('nyx.away', 'Nyx is not here.') };
     const offer = [...NYX_GEAR, ...NYX_GARMENTS].find((o) => o.id === id);
     const items = deps.items?.();
     if (!offer || !items) return { ok: false, text: t('nyx.gone', 'Nyx does not sell that.') };
@@ -337,35 +223,26 @@ export function createCromwarkHost(deps) {
     return true;
   }
 
-  let _campPt = null;
-  function campPoint() {
-    if (_campPt) return _campPt;
-    const sp = site ?? findSite();
-    if (sp) _campPt = { x: sp.px + sp.nyx[0] / PIXEL_M, y: sp.py + 1 - sp.nyx[1] / PIXEL_M };
-    return _campPt;
-  }
-
   return {
-    frame, holdFrame: hold.frame, fog, command,
-    campPosts: () => { try { const p = campPoint(); return p ? [{ court: { css: '#9b4dff', name: t('nyx.campMark', 'Guild Camp (Nyx)') }, x: p.x, y: p.y }] : []; } catch { return []; } },
-    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } },
+    frame, holdFrame: () => { hold.frame(); camp.frame(); }, fog, command,
+    /** Nyx's wares, from the keeper's tavern row in the magic hall (she has no camp any more). */
+    openShop: () => { open(); return true; },
+    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } },
     particles: () => cannon.particles(),
-    batches: () => [...hold.batches(), ...(at ? [...(batch ? [batch] : []), ...guardBatches] : []), ...(deps.poiNpcs?.()?.batches() ?? [])],
-    draw(r = renderer) { const c = cannon.draw(r); if (!at || !tent?.gpu || !tentMat || !r?.drawMesh) return c; r.drawMesh(tent.gpu, tentMat, null); for (const m of tentMats) r.drawMesh(tent.gpu, m, null); return c + 1 + tentMats.length; },
-    targets: () => [...hold.targets(), ...(at && box ? box : []), ...cannon.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
-    hoverName: (key) => hold.hoverName(key) ?? cannon.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key) ?? (key === 'nyx:camp' && at ? { title: 'Nyx', subs: [t('nyx.hover', 'Adventurers\' Guild · Trades in Dusk Tokens')] } : null),
+    batches: () => [...hold.batches(), ...camp.batches(), ...sentinel.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
+    draw(r = renderer) { return cannon.draw(r); },
+    targets: () => [...hold.targets(), ...camp.targets(), ...cannon.targets(), ...sentinel.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
+    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
     activate(key, mode = 'grab') {
       if (hold.ours(key)) return hold.activate(mode);
+      if (camp.ours(key)) return camp.activate(mode);
       if (cannon.ours(key)) return cannon.activate(key, mode);
+      if (sentinel.ours(key)) return sentinel.activate(key, mode);
       if (deps.poiNpcs?.()?.ours(key)) return deps.poiNpcs().activate(key, mode);
-      if (key !== 'nyx:camp' || !at) return false;
-      if (mode === 'info') deps.say?.(t('nyx.info', 'You see Nyx, the Adventurers\' Guild\'s quartermaster. She trades in Dusk Tokens.'));
-      else if (mode === 'steal') deps.say?.(t('nyx.steal', 'Nyx keeps a hand on her purse.'));
-      else open();
-      return true;
+      return false;
     },
-    ours: (key) => hold.ours(key) || key === 'nyx:camp' || cannon.ours(key) || !!deps.poiNpcs?.()?.ours(key),
-    state: () => ({ site, at, haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
+    ours: (key) => hold.ours(key) || camp.ours(key) || cannon.ours(key) || sentinel.ours(key) || !!deps.poiNpcs?.()?.ours(key),
+    state: () => ({ haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
     died() { clock.reset(); setHazeMult(1); },
     get hazeOn() { return clock.on; },
   };

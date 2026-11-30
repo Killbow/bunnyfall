@@ -1,9 +1,10 @@
 // @ts-check
 import { ED_SITES_TEXT } from './eliteDungeonSites.js';
 import {
-  ED_FIGHT_MIN_S, ED_RESUMMON_S, ED_REWARD_NYX, ED_BATCH_MAX, edKey, edKeyOf, edPickSites, edBatchOf, edBatchSlot0, edWantBatch, edSpreadPx,
+  ED_FIGHT_MIN_S, ED_RESUMMON_S, ED_REWARD_ARGENTS, ED_BATCH_MAX, edKey, edKeyOf, edPickSites, edBatchOf, edBatchSlot0, edWantBatch, edSpreadPx,
 } from '../../src/net/eliteDungeonLaw.js';
 import { contentOn } from '../../src/mods/contentOff.js';
+import { eventStrikeStatement, eventStrikeLine } from './marks.js';
 
 const DAY_S = 86400;
 const TOLD_S = DAY_S;
@@ -82,17 +83,36 @@ export async function eliteDungeonSummon({ db, nowS }, player, { key } = {}) {
   return { ok: true, summon: !!r?.meta?.changes };
 }
 
+/**
+ * The cleanser's Imperial Argents: one Marks line a dungeon, minted under the event-pay law (marks.js eventStrikeStatement - the line
+ * needs this claim's `event_pay` row, so a replay pays nothing). A guest, or Marks switched off, is paid nothing; the dungeon is
+ * cleansed all the same.
+ * @param {{ db: any, nowS: number }} ctx
+ */
+async function payArgents(ctx, player, env, key) {
+  const id = `ed:${key}`, nonce = `ed-${key}`;
+  const mint = eventStrikeStatement(ctx, player, env, id, nonce, ED_REWARD_ARGENTS);
+  if (!mint) return 0;
+  try {
+    await ctx.db.batch([
+      ctx.db.prepare('INSERT OR IGNORE INTO event_pay (event, account, nonce, silver, at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, player.id, nonce, ED_REWARD_ARGENTS, ctx.nowS),
+      mint,
+    ]);
+  } catch { return 0; }
+  const line = await eventStrikeLine(ctx.db, player, id).catch(() => null);
+  return line ? Number(line.amount) : 0;
+}
+
 /** @param {{ db: any, nowS: number }} ctx */
-export async function eliteDungeonClear({ db, nowS }, player, { key } = {}) {
+export async function eliteDungeonClear({ db, nowS }, player, { key } = {}, env = null) {
   if (!player?.id) return { error: 'ed-need-account' };
   const row = await openRow(db, key);
   if (!row) return { error: 'ed-unknown' };
-  if (row.cleared_at != null) return { ok: true, cleansed: true, repeat: true, nyx: 0 };
+  if (row.cleared_at != null) return { ok: true, cleansed: true, repeat: true, argents: 0 };
   const here = await db.prepare('SELECT at FROM elite_dungeon_presence WHERE key = ? AND account = ?').bind(key, player.id).first();
   if (!here) return { error: 'ed-not-present' };
   if (row.summoned_at == null || Number(row.summoned_at) > nowS - ED_FIGHT_MIN_S) return { error: 'ed-too-soon' };
   const r = await db.prepare('UPDATE elite_dungeons SET cleared_at = ?1, cleared_by = ?2 WHERE key = ?3 AND cleared_at IS NULL').bind(nowS, player.id, key).run();
-  if (!r?.meta?.changes) return { ok: true, cleansed: true, repeat: true, nyx: 0 };
-  await db.prepare('UPDATE players SET nyx_found = nyx_found + ?2 WHERE id = ?1').bind(player.id, ED_REWARD_NYX).run();
-  return { ok: true, cleansed: true, nyx: ED_REWARD_NYX, name: String(row.name ?? '') };
+  if (!r?.meta?.changes) return { ok: true, cleansed: true, repeat: true, argents: 0 };
+  return { ok: true, cleansed: true, argents: await payArgents({ db, nowS }, player, env, key), name: String(row.name ?? '') };
 }

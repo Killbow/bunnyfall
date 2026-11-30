@@ -1,5 +1,5 @@
 // @ts-check
-import { ED_CSS, ED_REWARD_NYX, edGraceLeft } from '../net/eliteDungeonLaw.js';
+import { ED_CSS, ED_REWARD_ARGENTS, edGraceLeft } from '../net/eliteDungeonLaw.js';
 import { t } from './textManager.js';
 
 const paper = (view, x, y) => [(x - view.ox) * view.scale, (y - view.oy) * view.scale];
@@ -48,7 +48,7 @@ export function eliteDungeonTipAt(list, mx, my, today) {
   for (const e of list ?? []) {
     const d = Math.hypot(mx - (e.px + 0.5), my - (e.py + 0.5));
     if (d > Math.max(0.9, e.spread || 0)) continue;
-    const lines = [t('edmap.what', 'An elite dungeon guarded by Cromwark\'s creatures, then Sifrit. Cleansing it rewards {nyx} Dusk Tokens.', { nyx: ED_REWARD_NYX })];
+    const lines = [t('edmap.what', 'An elite dungeon guarded by Cromwark\'s creatures, then Sifrit. Cleansing it rewards {argents} Imperial Argents.', { argents: ED_REWARD_ARGENTS })];
     const left = edGraceLeft(e.day, today);
     lines.push(e.spread > 0 ? t('edmap.spreads', 'Its corruption spreads every day until it is cleansed. Enemies in it are tougher.')
       : left > 1 ? t('edmap.grace', 'Its corruption begins to spread in {n} days.', { n: left }) : t('edmap.graceOne', 'Its corruption begins to spread tomorrow.'));

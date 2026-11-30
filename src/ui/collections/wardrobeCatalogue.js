@@ -6,6 +6,7 @@ import { TITLE_TEXT, AURA_TEXT } from '../playerBadge.js';
 import { ICON_TEXT } from '../profileIcons.js';
 import { GLYPH_LABEL } from '../enhancedAccount.js';
 import { insigniaById } from '../../net/insignia.js';
+import { SENTINEL_DONOR_PIECES } from '../../net/sentinelLaw.js';   // BUNNYFALL: the Sentinel event's donor honours
 import { wareById, festivalAt, HEARTHKEEPER_GIVEN, SOULCAKE_TAKEN } from '../../net/festivalLaw.js';
 import { QL_LINES } from '../../systems/questlines/qlLines.js';
 import { QL_SERVICE_LINES } from '../../net/questlineClaims.js';
@@ -128,7 +129,7 @@ export const WARDROBE = Object.freeze({
     shadowfang: E('bestowed', 'bestowed', bestowed, { with: ['aura:shadowcloak', 'glyph:shadowfang'] }),
     penitent: E('bestowed', 'bestowed', bestowed, { with: ['glyph:penitent'] }),
     gatebreaker: E('broker', 'open', broker('title:gatebreaker')),
-    cromwarksurvivor: E('broker', 'open', () => t('coll.how.cromwarksurvivor', 'Buy it from Nyx at the Adventurers’ Guild camp for {price} Dusk Tokens. Dusk Tokens drop from the monsters of the Wrothgarian Mountains.', { price: insigniaById('title:cromwarksurvivor')?.price ?? 0 })),
+    cromwarksurvivor: E('broker', 'open', () => t('coll.how.cromwarksurvivor', 'Buy it from Nyx in the magical tavern for {price} Dusk Tokens. Dusk Tokens drop from the monsters of the Wrothgarian Mountains.', { price: insigniaById('title:cromwarksurvivor')?.price ?? 0 })),
     heartwarden: E('broker', 'open', () => t('coll.how.heartwarden', 'Be in the Heart when the purple haze counter reaches ten minutes, then buy it from Nyx for {price} Dusk Tokens.', { price: insigniaById('title:heartwarden')?.price ?? 0 })),
     herald: E('patrons', 'patron', patron('herald'), { with: ['glyph:herald'] }),
     warden: E('seats', 'open', () => t('coll.how.warden', 'Lead a company that holds a town’s palace seat. Your captain character wears it as “Warden of” the town.')),
@@ -169,6 +170,7 @@ export const WARDROBE = Object.freeze({
     mastershade: E('spire', 'open', () => t('coll.how.mastershade', 'Win every feat against the lords of the Shade in the Elite Breach (a Rehearsal does not count).')),
     masterwellhead: E('spire', 'open', () => t('coll.how.masterwellhead', 'Win every feat against the lords of the Wellhead in the Elite Breach (a Rehearsal does not count).')),
     spirechampion: E('spire', 'ranked', () => t('coll.how.spirechampion', 'End a season in the top {n} companies of a Descent bracket on the Elite Breach’s boards. It must be an unwagered breach started at Hall 1, not a Rehearsal.', { n: SPIRE_CHAMPIONS_TOP }), { note: () => t('coll.availLine.spirechampion', 'Held through the whole season after the one you earned it in.') }),
+    bannerbearer: E('broker', 'open', () => t('coll.how.bannerbearer', 'Give {n} pieces of arms and armor to Sentinel’s envoy at the edge of the Cromwark reach.', { n: SENTINEL_DONOR_PIECES })),
     spirefirst: E('spire', 'retired', spireFirst, { with: ['aura:firstlight'] }),
     wikimaid: E('bestowed', 'bestowed', bestowed, { with: ['aura:lilacwarren', 'glyph:wikimaid'] }),
     doorwarden: E('questlines', 'open', questline('doorwarden')),
@@ -207,7 +209,8 @@ export const WARDROBE = Object.freeze({
     burningstair: E('society', 'open', society('aura:burningstair'), { look: () => t('coll.look.burningstair', 'Embers falling around you as if down a burning stair.') }),
     firstlight: E('world', 'open', () => t('coll.how.firstlightFarm', 'Included with the Sovereign of the Sheaf title for completing 45,000 farm work on a Company farm. Previously awarded with First of the Spire.'), { with: ['title:sheafsovereign'], look: () => t('coll.look.firstlight', 'A dawn-white ring of light.') }),
     lilacwarren: E('bestowed', 'bestowed', bestowed, { with: ['title:wikimaid', 'glyph:wikimaid'], look: () => t('coll.look.lilacwarren', 'Rabbits hopping around your feet on a ring of lilac light.') }),
-    nyxveil: E('broker', 'open', () => t('coll.how.nyxveil', 'Buy it from Nyx at the Adventurers’ Guild camp for {price} Dusk Tokens.', { price: insigniaById('aura:nyxveil')?.price ?? 0 }), { look: () => t('coll.look.nyxveil', 'A purple haze drifting around you, with stars glinting in it.') }),
+    nyxveil: E('broker', 'open', () => t('coll.how.nyxveil', 'Buy it from Nyx in the magical tavern for {price} Dusk Tokens.', { price: insigniaById('aura:nyxveil')?.price ?? 0 }), { look: () => t('coll.look.nyxveil', 'A purple haze drifting around you, with stars glinting in it.') }),
+    sentinelbanner: E('broker', 'open', () => t('coll.how.sentinelbanner', 'Comes with the Bannerbearer title: give {n} pieces of arms and armor to Sentinel’s envoy.', { n: SENTINEL_DONOR_PIECES }), { look: () => t('coll.look.sentinelbanner', 'Dagon’s fire reforged in the garrison’s crimson and gold, gold sparks circling at your feet.') }),
     witchfire: E('festival', 'seasonal', wyrd('aura:witchfire'), { look: () => t('coll.look.witchfire', 'A coven’s green fire around your feet, with tallow candles burning in its ring.') }),
     sagesmoke: E('bestowed', 'bestowed', bestowed, { with: ['title:nirnrootsage', 'glyph:nirnrootsage'], look: () => t('coll.look.sagesmoke', 'Smoke billowing around you, nirnroots circling your waist, and small green runes glowing around your feet.') }),
   }),

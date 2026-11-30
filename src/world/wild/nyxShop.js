@@ -36,7 +36,7 @@ export const giveNyxCoins = (/** @type {any[]} */ items, n = 1) => addItem(items
 export const nyxCoinsText = (/** @type {number} */ n) => t('nyx.coins', '{n, plural, one {# Dusk Token} other {# Dusk Tokens}}', { n });
 
 const W = WEAPONS_ENUM, A = ARMOR_ENUM;
-const NYX_HINT = 'Sold by Nyx at the Adventurers\' Guild camp, for Dusk Tokens';
+const NYX_HINT = 'Sold by Nyx in the magical tavern, for Dusk Tokens';
 export const NYX_GEAR = Object.freeze([
   Object.freeze({ id: 'nyxaratahs-splinter', name: 'Nyxaratah\'s Splinter', group: 'Weapons', templates: [W.Staff], shopOnly: true, price: 240,
     make: { kind: 'weapon', templateIndex: W.Staff, material: WEAPON_MATERIALS.Daedric },

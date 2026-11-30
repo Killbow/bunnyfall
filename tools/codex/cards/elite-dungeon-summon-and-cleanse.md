@@ -21,6 +21,8 @@ traps:
   - "The server names one summoner per dungeon and replaces it only after `ED_RESUMMON_S`; any client whose kill tally is met asks again every `ASK_AGAIN_MS` (60 s) while no Sifrit is alive."
   - "A cleanse claim sent before `ED_FIGHT_MIN_S` after the summon returns `ed-too-soon`. The client retries every `CLAIM_RETRY_MS` (15 s) up to `CLAIM_TRIES` (30), even after leaving the court. It registers missing presence on `ed-not-present` and stops on `ed-unknown`."
   - "`edFoeStood` scales health only on the owner's copy (`puppet` false) and scales `damageScale` on every copy."
+  - "The cleanser is paid `ED_REWARD_ARGENTS` (5) Imperial Argents through `eventStrikeStatement` in `marks.js`, which needs the claim's `event_pay` row. A guest, or `MARKS_OPEN` off, is paid nothing and the dungeon is cleansed all the same. The clear route must pass `env`."
+  - "A window opens every `ED_BATCH_S` (6 h) with `ED_BATCH_MIN` to `ED_BATCH_MAX` (1 to 2) dungeons, at most `ED_ACTIVE_MAX` (16) standing. A window whose slots an older row holds raises nothing."
 tags:
   - elite-dungeons
   - sifrit

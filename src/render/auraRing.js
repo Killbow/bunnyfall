@@ -960,6 +960,7 @@ vec3 dawnGround(vec2 p) {
   // never the angle at the middle, where atan(0, 0) is no number (the resonance's AUDIT)
   if (r > 0.05) {
     float a = atan(p.y, p.x), s = dawnRound(a / TAU);
+  sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
     // THE SUNRISE: a light circling the ring slowly, as the sun climbs round the edge of the world
     float sweep = pow(max(0.5 + 0.5 * cos(a - uTime * TAU ${hzGlsl(DAWN_HZ.sweep)}), 0.0), 10.0);
     col += SP_DAWN * sweep * exp(-dr * dr / 0.002) * 0.6;
@@ -1981,6 +1982,15 @@ out vec4 o;
 ${FOG_FACTOR_GLSL}${NOISE_GLSL}
 const float TAU = 6.283185307179586;
 ${WARD_GLSL}${RADIANCE_GLSL}${RESONANCE_GLSL}${TURNING_GLSL}${MAELSTROM_GLSL}${SPIRE_GLSL}${CLOAK_SHAPE_GLSL}${CLOAK_FS_GLSL}${WING_SHARED_GLSL}${WING_FS_GLSL}${WARREN_GLSL}${WITCH_GLSL}${SAGE_GLSL}
+// BUNNYFALL (the Sentinel event): SENTINEL'S BANNER - Dagon's Fire drawn as it is, then its light read as a heat and laid on
+// the garrison's colours: a deep crimson in the cool, crimson to gold through the flames, white-gold at the hottest. The
+// dark stays dark (the colour is weighted by the heat), so the ring keeps Dagon's shape and the embers become gold sparks.
+vec3 bannerTint(vec3 c) {
+  float l = clamp(dot(c, vec3(0.30, 0.59, 0.11)) * 1.25, 0.0, 1.0);
+  vec3 deep = vec3(0.30, 0.04, 0.10), crim = vec3(0.78, 0.12, 0.16), gold = vec3(1.0, 0.82, 0.32), pale = vec3(1.0, 0.96, 0.82);
+  vec3 r = l < 0.45 ? mix(deep, crim, l / 0.45) : (l < 0.8 ? mix(crim, gold, (l - 0.45) / 0.35) : mix(gold, pale, (l - 0.8) / 0.2));
+  return r * l * 1.15;
+}
 // BUNNYFALL: THE HALO's light - a bright gold core along the ribbon's middle, a soft glow either side, a glint running
 // round it and a slow breath; nothing on the ground
 vec3 haloRing(vec2 q) {
@@ -2081,6 +2091,7 @@ void paintAura() {
     float fade = pow(1.0 - v, 1.3);
     col = (fireRamp(0.3 + 0.45 * core) * body * 0.8 + vec3(1.0, 0.8, 0.45) * core * 0.3) * fade;
   }
+  if (uAura == 17) col = bannerTint(col);   // BUNNYFALL: Sentinel's Banner - Dagon's Fire in the garrison's colours
   o = vec4(col * uKindle * fogFactorAt(vWorld), 1.0);
 }
 void main() {

@@ -52,7 +52,7 @@ export function createNyxOverlay(deps) {
   const title = el('div', 'broker-title');
   const noteLine = el('p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
-  title.append(el('h2', null, 'Nyx'), el('p', 'broker-sub', t('nyx.sub', 'Adventurers\' Guild camp · Trades in Dusk Tokens')), noteLine);
+  title.append(el('h2', null, 'Nyx'), el('p', 'broker-sub', t('nyx.sub', 'Magical tavern · Trades in Dusk Tokens')), noteLine);
   const purse = el('span', 'broker-purse');
   const closeBtn = el('button', 'act broker-close', t('nyx.close', 'Close'));
   closeBtn.setAttribute('type', 'button');

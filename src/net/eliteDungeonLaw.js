@@ -1,15 +1,18 @@
 // @ts-check
-export const ED_BATCH_MIN = 3;
-export const ED_BATCH_MAX = 5;
-export const ED_BATCH_S = 2 * 3600;
+// BUNNYFALL (2026-11-29, the owner: "slow down their spawn rate"): a window every six hours, one or two dungeons in it, and no more
+// than sixteen standing (it was every two hours, three to five, thirty-two).
+export const ED_BATCH_MIN = 1;
+export const ED_BATCH_MAX = 2;
+export const ED_BATCH_S = 6 * 3600;
 export const ED_BATCHES_PER_DAY = 86400 / ED_BATCH_S;
-export const ED_ACTIVE_MAX = 32;
+export const ED_ACTIVE_MAX = 16;
 export const ED_GRACE_DAYS = 2;
 export const ED_SPREAD_START_PX = 1;
 export const ED_SPREAD_PX_DAY = 0.75;
 export const ED_SPREAD_MAX_PX = 6;
 export const ED_CORRUPT_FOE_MULT = 1.15;
-export const ED_REWARD_NYX = 50;
+// The cleanser is paid Imperial Argents (the Marks), once a dungeon - it paid 50 Dusk Tokens to the counter before.
+export const ED_REWARD_ARGENTS = 5;
 export const ED_FIGHT_MIN_S = 60;
 export const ED_RESUMMON_S = 600;
 export const ED_SITE_MIN_BLOCKS = 8;

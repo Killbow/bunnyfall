@@ -200,6 +200,7 @@ export const ROUTES = new Set([
   '/v1/account/title',
   '/v1/account/vault', '/v1/account/vault/put', '/v1/account/vault/take', '/v1/account/vault/gold',
   '/v1/hopers-hold', '/v1/nyx/found', '/v1/nyx/total', '/v1/cannon', '/v1/cannon/give',
+  '/v1/sentinel', '/v1/sentinel/give', '/v1/sentinel/buy',   // BUNNYFALL: the Sentinel garrison event (sentinel.js)
   '/v1/territories',
   '/v1/charters/found', '/v1/charters/invite', '/v1/charters/answer', '/v1/charters/leave',
   '/v1/blight', '/v1/blight/push',

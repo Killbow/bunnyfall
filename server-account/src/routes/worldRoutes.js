@@ -20,6 +20,7 @@ import { vanishSet, greedGive, greedMine, greedClaim } from '../staffCommands.js
 import { skinsUpload, skinsMine, skinsDelete, skinsWear, skinsGet, SKIN_ROUTES } from '../skins.js';
 import { hopersHold } from '../hopersHold.js';
 import { cannonStatus, cannonGive } from '../cannon.js';
+import { sentinelStatus, sentinelGive, sentinelBuy } from '../sentinel.js';   // BUNNYFALL: the Sentinel garrison event
 import { grantCustomsPass } from '../realm.js';
 import { reviewAct } from '../review.js';
 import {
@@ -102,6 +103,12 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
     return 'error' in r ? no(r.error, r.error === 'busy' ? 409 : 400, origin) : json(r, 200, origin);
   }
 
+  if (path === '/v1/sentinel' || path === '/v1/sentinel/give' || path === '/v1/sentinel/buy') {   // BUNNYFALL: the Sentinel garrison event and its shop (sentinel.js)
+    if (request.method !== 'POST') return no('method', 405, origin);
+    const r = path.endsWith('/give') ? await sentinelGive(ctx, who.player, body) : path.endsWith('/buy') ? await sentinelBuy(ctx, who.player, body) : await sentinelStatus(ctx, who.player);
+    return 'error' in r ? no(r.error, r.error === 'busy' ? 409 : r.error === 'sentinel-cap' || r.error === 'sentinel-over' || r.error === 'sentinel-short' ? 403 : 400, origin) : json(r, 200, origin);
+  }
+
   if (SKIN_ROUTES.includes(path)) {
     if (request.method !== 'POST') return no('method', 405, origin);
     const sctx = { ...ctx, bucket: env.SAVES };
@@ -129,7 +136,7 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
   }
   if (path === '/v1/elite-dungeons' || path === '/v1/elite-dungeons/summon' || path === '/v1/elite-dungeons/clear') {
     if (request.method !== 'POST') return no('method', 405, origin);
-    const r = path === '/v1/elite-dungeons' ? await eliteDungeonsRead(ctx) : path.endsWith('/summon') ? await eliteDungeonSummon(ctx, who.player, body ?? {}) : await eliteDungeonClear(ctx, who.player, body ?? {});
+    const r = path === '/v1/elite-dungeons' ? await eliteDungeonsRead(ctx) : path.endsWith('/summon') ? await eliteDungeonSummon(ctx, who.player, body ?? {}) : await eliteDungeonClear(ctx, who.player, body ?? {}, env);
     return 'error' in r ? no(r.error, r.error === 'ed-need-account' || r.error === 'ed-not-present' ? 403 : r.error === 'ed-unknown' ? 404 : 409, origin) : json(r, 200, origin);
   }
   if (path === '/v1/blight' || path === '/v1/blight/push') {

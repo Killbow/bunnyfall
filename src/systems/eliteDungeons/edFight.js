@@ -62,14 +62,14 @@ export function createEliteDungeonFight(deps) {
     }
   }
 
-  function cleansed(r, nyx) {
+  function cleansed(r, argents) {
     r.claimed = true;
     deps.won?.();   // in her arena, the rift home carries everyone out a while after
     deps.book()?.drop?.(r.key);
     if (r.loc) delete r.loc.eliteDungeon;
     setEliteDungeonInside(false);
-    deps.say(nyx > 0
-      ? t('ed.cleansedPaid', 'Sifrit falls and {name} is cleansed. +{nyx} Dusk Tokens.', { name: r.name || t('ed.theDungeon', 'the dungeon'), nyx })
+    deps.say(argents > 0
+      ? t('ed.cleansedArgents', 'Sifrit falls and {name} is cleansed. +{argents} Imperial Argents.', { name: r.name || t('ed.theDungeon', 'the dungeon'), argents })
       : t('ed.cleansed', 'Sifrit falls and {name} is cleansed.', { name: r.name || t('ed.theDungeon', 'the dungeon') }));
   }
 
@@ -78,7 +78,7 @@ export function createEliteDungeonFight(deps) {
     if (door) {
       const res = await eliteDungeonClear(door, r.key).catch(() => null);
       if (res?.ok && res.data?.cleansed) {
-        if (run === r) cleansed(r, Number(res.data.nyx) || 0);
+        if (run === r) cleansed(r, Number(res.data.argents) || 0);
         else deps.book()?.drop?.(r.key);
         return;
       }

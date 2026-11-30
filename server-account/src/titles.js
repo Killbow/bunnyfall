@@ -14,6 +14,7 @@ import { festivalWaresHeld, HEARTHKEEPER_GIVEN, SOULCAKE_TAKEN } from '../../src
 import { societyWaresHeld } from '../../src/net/mine/societyLaw.js';
 import { STAFF_GLYPHS } from '../../src/net/staffCommands.js';
 import { MASTERY_MARKS } from '../../src/net/huntLaw.js';
+import { SENTINEL_DONOR_PIECES, SENTINEL_DONOR_TITLE, SENTINEL_DONOR_AURA } from '../../src/net/sentinelLaw.js';   // BUNNYFALL: the Sentinel event's donor honours
 
 // 2026-09-25T12:00:00Z: the end of September 24 on the last clock to reach the 25th (UTC-12).
 // Move it only later, never earlier, so no account that holds Founder loses it.
@@ -128,6 +129,9 @@ export function titlesHeld(player, env) {
   if (typeof player?.handle === 'string' && player.handle) {
     for (const t of festivalKeys(player, 'title')) if (!held.includes(t)) held.push(t);
     if (Number(player?.fest_given) >= HEARTHKEEPER_GIVEN) held.push(HEARTHKEEPER_TITLE);
+    // BUNNYFALL (the Sentinel event): BANNERBEARER once the account has given SENTINEL_DONOR_PIECES pieces to the envoy
+    // (`sentinel_given`, sentinel.js), held for good
+    if (Number(player?.sentinel_given) >= SENTINEL_DONOR_PIECES) held.push(SENTINEL_DONOR_TITLE);
     if (Array.isArray(player?.masteryMarks)) for (const t of MASTERY_MARKS) if (player.masteryMarks.includes(t) && !held.includes(t)) held.push(t);
     for (const t of farmTitlesFor(player?.farm_work)) if (!held.includes(t)) held.push(t);
     for (const t of societyKeys(player, 'title')) if (!held.includes(t)) held.push(t);
@@ -155,6 +159,7 @@ export function aurasHeld(player, env) {
   if (typeof player?.handle === 'string' && player.handle) for (const a of festivalKeys(player, 'aura')) if (!held.includes(a)) held.push(a);
   if (typeof player?.handle === 'string' && player.handle) for (const a of societyKeys(player, 'aura')) if (!held.includes(a)) held.push(a);
   if (typeof player?.handle === 'string' && player.handle) for (const t of farmTitlesFor(player?.farm_work)) { const a = FARM_TITLE_AURA[t]; if (a && !held.includes(a)) held.push(a); }
+  if (typeof player?.handle === 'string' && player.handle && Number(player?.sentinel_given) >= SENTINEL_DONOR_PIECES) held.push(SENTINEL_DONOR_AURA);   // BUNNYFALL: Sentinel's Banner with its title
   return held;
 }
 
