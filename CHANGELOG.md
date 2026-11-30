@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: A Royal Ballista bolt no longer hits the foe it strikes a second time with its burst, its burst no longer reaches foes behind a wall, and it hits at most three foes around it. A ballista no longer takes a weapon technique.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

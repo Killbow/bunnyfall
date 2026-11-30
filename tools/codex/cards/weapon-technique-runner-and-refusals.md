@@ -6,6 +6,7 @@ kind: subcard
 parent: weapon-techniques-overview
 files:
   - src/combat/techniques.js
+  - src/characters/heavyGearIds.js
   - src/player/motor.js
   - src/player/groundRay.js
   - src/combat/weaponRig.js
@@ -25,6 +26,7 @@ related:
   - weapon-techniques-overview
   - four-hosts-and-modal-frame
   - integrity-pvp-duel-and-wild-referees
+  - royal-ballista-flight-and-burst
 invariants:
   - "Refusal order begins: beast claws (`BEAST_TEXT`), no line or Gauntlets with a weapon drawn, ladder off (`LADDER_OFF_TEXT`), duel (`DUEL_TEXT`), then fatigue."
   - "Fatigue refuses when `entity.fatigue <= techniqueFatigue(tech) + SWING_FATIGUE_COST`; `techniqueFatigue` is sheet points times `FATIGUE_MULTIPLIER` (`64`), with no drain scale."
@@ -32,6 +34,7 @@ invariants:
   - "`TECHNIQUE_MAX_SPEED` is `12` m/s (under arena `ARENA_SPEED_MAX` at `12.5`); `launchTo` raises the arc until horizontal speed fits."
   - "Landing may be at most `TECH_DROP_MAX` (`4` m) below or `TECH_RISE_MAX` (`2.5` m) above the player's feet."
   - "Leaps and dashes launch only while grounded, except roster entries marked `airborne` (Flying Kick)."
+  - "A Royal Ballista in hand has no technique (`techniqueInHand` returns null), so the key refuses with `NO_TECHNIQUE_TEXT`; every ballista shaft bursts (`royal-ballista-flight-and-burst`)."
   - "A change in `restoresSoFar()` marks a load, and the runner then clears the aim, the act in flight, every cooldown, and the technique camera and hand offsets (`resetTechniqueFx`)."
 traps:
   - "`ctx.blocked` (an open UI window) clears the aim and returns early from `stepTechnique`, pausing cooldown ticks for that frame."

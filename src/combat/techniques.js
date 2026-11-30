@@ -20,6 +20,7 @@ import { WEAPON_REACH, friendlyProtected } from './playerWeapon.js';
 import { playerBody, bodyRadius, tellTechniqueUsed } from './technique/techniqueBlow.js';
 import { madeRuleHere, madeSaysHere, madeOnTraverse } from '../characters/madeLevel.js';
 import { techniqueCue, resetTechniqueFx, TECH_FX } from './technique/techniqueFx.js';
+import { isBallistaItem } from '../characters/heavyGearIds.js';
 
 export { TECHNIQUE_ACTION };
 // Matches TECH_CHIP_COLOUR in technique/techniqueRoster.js.
@@ -75,6 +76,8 @@ let _handMemo = null;
 let _sigMemo = null;
 export function techniqueInHand(entity, pw) {
   const item = techniqueItem(entity, pw);
+  // Every Royal Ballista shaft bursts, so a Volley or Pierce from one would multiply bursts: it takes no technique.
+  if (isBallistaItem(item)) return null;
   const line = techniqueLineOf(item);
   const tech = line ? techniqueById(line.param) : null;
   if (!tech) return signatureInHand(entity, pw, item);
