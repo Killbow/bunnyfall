@@ -193,3 +193,7 @@ branch, never merge to main** (main can reach players: the live box pulls `main`
 - Nothing is merged into `main`, no PR is merged, nothing is deployed. The owner reviews and merges in the morning.
 - Work after R1 runs in this session (or its subagents), since new sessions can only be started from the owner's own
   messages.
+- Owner request (2026-12-01): after all releases, stack **R8: a visual identity for the combat abilities** on
+  `combat/integration`, made with the `pixelfx:pixelfx` skill (new pixel-art effects for the ability casts, hits and
+  procs, each family and racial line with its own look). Same rules: own branch and PR, never merged to main, browser
+  screenshots in the PR. Starts only after R7.
