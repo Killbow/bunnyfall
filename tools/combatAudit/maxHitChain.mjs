@@ -1,6 +1,6 @@
 // ABL audit: the largest single-hit multiplier a player can legitimately reach with abilities, legacy techniques and
 // martial paths, measured through PRODUCTION code (the ability rig for offline abilities; calculateAttackDamage,
-// swingBlow/blowMult, the sneak double and the martial rider listeners for the online legacy path).
+// swingBlow/blowMult, the opening pool and the martial rider listeners for the online legacy path).
 // Ratios are against a plain swing of the same hero and weapon on a neutral target (aware, facing, full health).
 // Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
 //      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, legacy techniques)
@@ -13,6 +13,7 @@ const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js')
 const { swingBlow } = await import('../../src/combat/techniques.js');
 const { blowMult, scaleBlowDamage, tellTechniqueLanded } = await import('../../src/combat/technique/techniqueBlow.js');
 const { setPlayerDoor } = await import('../../src/player/playerDoor.js');
+const { newOpening, plainOfOpening, techniqueOpening, withLanding } = await import('../../src/combat/openingPool.js');
 const { SKILLS } = await import('../../src/characters/skills.js');
 await import('../../src/characters/martialPowers.js');
 // PCAAO, RRI and RR are installed by ablRig.mjs in the game's boot order (a second installPcaao would replace RR's
@@ -66,8 +67,8 @@ if (!ONLINE) {
     ['One Perfect Stroke, neutral foe', base, neutral, null],
     ['  (variant) foe below 40% health: +lowHealthBonus .9 but loses the katana draw-cut x1.5', base, { ...neutral, foeHealthShare: 0.3 }, null],
     ['  + struck from behind (rearBonus 1.4), full health', base, { ...neutral, foeFacing: false }, null],
-    ['  + foe unaware (sneak x2, playerWeapon.resolveHit)', base, worst, null],
-    ['  + Backstabbing 120 roll (x3 in formulas.backstabDamage)', base, worst, bs(base)],
+    ['  + foe unaware (sneak x2 in the opening pool)', base, worst, null],
+    ['  + Backstabbing 120 roll (x3 in the opening pool, never with the sneak x2)', base, worst, bs(base)],
     ['  + Assassin path Opening Strike +30% (martialBlow, blowRoom martial)', assassin, worst, bs(assassin)],
   ];
   for (const [label, hero, opts, back] of steps) {
@@ -88,18 +89,23 @@ if (!ONLINE) {
   const plainHero = heroWith({ rank: 200, mastered });
   const cut = heroWith({ rank: 200, path: 'cutthroat', mastered });
   const extra = [];
-  setPlayerDoor({ player: () => cut, foes: () => [], hurtFoe: (f, n) => extra.push(n) });
+  // The door lists the struck foe, so a rider's `again` lands through hurtFoe (with no foes it is owed, not counted).
+  let struck = null;
+  setPlayerDoor({ player: () => cut, foes: () => (struck ? [struck] : []), hurtFoe: (f, n) => extra.push(n) });
   const foeOf = (aware, back, share = 1) => { const t = target(); t.health = Math.round(t.maxHealth * share); return { entity: t, ai: { feet: [0, 0, 1.8], yaw: back ? 0 : Math.PI, height: 1.7, detected: aware, isHostile: true } }; };
   const one = (hero, foe, { tech = null, backstab = false, rolls }) => {
     const opts = playerAttackOptions(mace, tech ? 'StrikeDown' : 'StrikeRight', backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
     const blow = tech ? swingBlow(tech, 0, { feet: [0, 0, 0], yaw: 0 }, { use: {} }) : null;
     if (blow) opts.toHitMod += blow.toHit;
     const unaware = foe.ai.detected === false;
-    const rolled = calculateAttackDamage(hero, foe.entity, { ...opts, unaware, dfRand: () => Math.floor(rolls() * 32768) });
-    let dmg = blow ? scaleBlowDamage(rolled, blowMult(blow, foe)) : rolled;
-    if (dmg > 0 && unaware) dmg *= 2;
+    struck = foe;
+    // As playerWeapon.resolveHit: the opening pool (sneak, backstab, unaware lines) lands inside the core (S3a.8), and
+    // the rider repeats the plain landed number.
+    const opening = newOpening(unaware);
+    const rolled = calculateAttackDamage(hero, foe.entity, { ...opts, unaware, opening, dfRand: () => Math.floor(rolls() * 32768) });
+    const dmg = blow ? scaleBlowDamage(rolled, techniqueOpening(blowMult(blow, foe), opening)) : rolled;
     extra.length = 0;
-    if (blow) tellTechniqueLanded(blow, foe, dmg);
+    if (blow) withLanding(opening, () => tellTechniqueLanded(blow, foe, plainOfOpening(dmg, opening)));
     return dmg + extra.reduce((a, b) => a + b, 0);
   };
   const avg = (fn) => { const r = mulberry(77); let s = 0; for (let i = 0; i < N; i++) s += fn(r); return s / N; };
@@ -107,7 +113,7 @@ if (!ONLINE) {
   rows.push(['mace plain swing, Blunt 200 mastered (mastery +80% at >=50% health), neutral foe', ref]);
   rows.push(['Cutthroat path, plain swing, neutral', avg(r => one(cut, foeOf(true, false), { rolls: r }))]);
   rows.push(['Cutthroat Blackjack (base 1.4), neutral', avg(r => one(cut, foeOf(true, false), { tech: 'blackjack', rolls: r }))]);
-  rows.push(['  + foe unaware: Cheap Shot +25% in rolled, sneak x2, rider "takes the blow twice"', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
+  rows.push(['  + foe unaware: Cheap Shot +25% and sneak x2 pooled, rider repeats the plain blow', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
   rows.push(['  + from behind with Backstabbing 200 (x3)', avg(r => one(cut, foeOf(false, true), { tech: 'blackjack', backstab: true, rolls: r }))]);
   rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
   console.log(`ONLINE (?online): mean damage per press, ${N} seeded draws, multiple of the first row`);

@@ -11,6 +11,7 @@ import { registerArmorPierce } from './armorPierce.js';
 import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
 import { CROSSBOW_TEMPLATE } from '../characters/crossbowIds.js';
 import { BALLISTA_TEMPLATE } from '../characters/heavyGearIds.js';
+import { poolOpening } from './openingPool.js';
 
 export const MELEE_REWORK = { on: true };
 
@@ -123,7 +124,8 @@ export function familyBlow(weapon, damage, target, info) {
   if (inFamily('hewer', weapon) && unarmoured(target)) d *= STRENGTH.HEWER;
   if (inFamily('drawCut', weapon) && target && !target.isPlayer && healthOf(target) >= 1) d *= STRENGTH.DRAW_CUT;
   if (inFamily('flow', weapon) && target && !target.isPlayer) d *= flowBlow(target, !!info?.estimate);
-  if (inFamily('short', weapon) && info?.unaware) d *= STRENGTH.UNAWARE;
+  // Inside a blow, the short blade's unaware bonus pays into the one opening pool (S3a.8) instead of multiplying.
+  if (inFamily('short', weapon) && info?.unaware && !poolOpening(info, STRENGTH.UNAWARE - 1)) d *= STRENGTH.UNAWARE;
   if (inFamily('axe', weapon) && target && healthOf(target) < STRENGTH.FINISHER_BELOW) d *= STRENGTH.FINISHER;
   if (inFamily('flail', weapon)) d *= info?.estimate ? 1 + STRENGTH.WHIP_CHANCE : (Math.random() < STRENGTH.WHIP_CHANCE ? 2 : 1);
   return d;

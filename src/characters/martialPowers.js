@@ -21,6 +21,7 @@ import { maxFatigue } from './statMods.js';
 import { showFollowUp } from '../ui/hitNumbers.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { healthShare } from '../combat/healthShare.js';
+import { openingRoom, poolOpening } from '../combat/openingPool.js';
 import { hudText } from '../ui/notify.js';
 import { t } from '../ui/textManager.js';
 
@@ -95,7 +96,7 @@ export function martialBlowPct(attacker, target, info = null) {
       if (foeGroup(target) === 'animal') pct += N.huntersInstinct.pct;
       if (now < (_s.marks.get(target) ?? 0)) pct += N.huntersMark.pct;
       break;
-    case 'cutthroat': if (info?.unaware) pct += N.cheapShot.pct; break;
+    case 'cutthroat': if (info?.unaware && !poolOpening(info, N.cheapShot.pct / 100)) pct += N.cheapShot.pct; break;
     case 'assassin': if (!_s.struck.has(target)) pct += N.openingStrike.pct; break;
     case 'berserker': if (share(attacker) < N.frenzy.below) pct += N.frenzy.pct; break;
     case 'crusader': if (undeadOrDaedra(target)) pct += N.purge.pct; break;
@@ -252,7 +253,8 @@ export function martialLanded({ blow = null, foe = null, damage = 0 } = {}) {
     case 'vanguard': { const k = foeOfUse(blow.use, target); if (k && k <= N.judgement.foes) healMine(m, (m.maxHealth * N.judgement.heal) / 100); break; }
     case 'ranger': _s.marks.set(target, now + N.huntersMark.seconds); break;
     case 'bloodletter': if (share(target) < N.guttingLunge.below) again(target, landed, name); break;
-    case 'cutthroat': if (foeUnaware(foe)) again(target, landed * (N.blackjack.times - 1), name); break;
+    // The blow twice is an unaware line: it repeats the plain blow only as far as the one opening pool has room (S3a.8).
+    case 'cutthroat': if (foeUnaware(foe)) { const k = openingRoom(N.blackjack.times - 1); if (k > 0) again(target, landed * k, name); } break;
     case 'assassin': if (foeOfUse(blow.use, target) === 1) castOnMe(name, 23, 0, N.vanishingStrike.rounds); break;
     case 'woodsman': _s.felling.set(target, now); break;
     case 'crusader': if (undeadOrDaedra(target)) again(target, landed * N.hallowedStrike.share, name); break;

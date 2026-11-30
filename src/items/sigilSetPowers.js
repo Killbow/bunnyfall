@@ -33,6 +33,7 @@ import {
   UNBROKEN_LESS,
 } from './sigilSets.js';
 import { blowRoom, guardRoom } from '../characters/powerCeiling.js';
+import { poolOpening } from '../combat/openingPool.js';
 
 // Power timers use real seconds and last only for the session, so a reload starts every power ready.
 let _now = () => performance.now() / 1000;
@@ -146,7 +147,7 @@ export function setBlow(weapon, damage, attacker, target, info) {
   if (dag?.[1]) pct += dag[1].more * (belowHalf(attacker) ? 2 : 1);
   if (dag?.[2]) pct += dag[2].stack * rampageStacks(now);
   const noc = t.get('nocturnal');
-  if (noc?.[1] && info?.unaware) pct += noc[1].more;
+  if (noc?.[1] && info?.unaware && !poolOpening(info, noc[1].more / 100)) pct += noc[1].more;
   const ruhn = t.get('ruhn');
   if (ruhn?.[0] && !fireProof(target)) flat += ruhn[0].sear;
   if (ruhn?.[2] && now < _s.wrathUntil) pct += ruhn[2].more;
