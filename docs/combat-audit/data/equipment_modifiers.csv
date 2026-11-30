@@ -1,0 +1,167 @@
+source,id,param,groups,proc,magic,rare,legendary,worth,label,note
+affix,damage,,Weapons,false,5-12,10-25,20-40,40,+40% damage,
+affix,armor,,Armor,false,3-6,6-12,12-20,60,+20 armor,
+affix,weight,,Armor|Jewellery,false,10-20,20-35,35-50,15,+50% carrying capacity,
+affix,stat,strength|intelligence|willpower|agility|endurance|personality|speed|luck,Weapons|Armor|Jewellery|MensClothing|WomensClothing,false,2-5,5-10,10-15,90,+15 Strength,
+affix,resist,fire|frost|shock|poison|magic,Armor|Jewellery,false,10-20,20-35,35-50,20,+50% Fire resistance,
+affix,skill,any skill,Weapons|Armor|Jewellery|MensClothing|WomensClothing,false,5-10,10-20,20-30,25,+30 Medical,
+affix,elemental,fire|frost|shock,Weapons,true,1-3,3-6,6-10,50,+10 Fire damage,
+affix,leech,,Weapons,true,2-4,4-7,7-10,80,10% life leech on this weapon's own blows,
+affix,thorns,,Armor,true,1-3,3-6,6-10,40,10 thorns,
+affix,focus,,Jewellery,true,2-4,4-7,7-10,60,-10% spell cost,
+affix,slayer,undead|daedra|humanoid|animal,Weapons,true,5-10,10-20,20-30,25,+30% damage vs the undead,
+affix,standing,commoners|merchants|scholars|nobility|underworld,MensClothing|WomensClothing,false,2-3,3-5,5-8,60,+8 standing with Commoners,
+affix,warmth,,MensClothing|WomensClothing,false,2-4,4-7,7-10,30,+10 warmth,
+affix,dry,,MensClothing|WomensClothing,false,10-20,20-35,35-50,8,50% weatherproof,
+affix,castSpeed,,Jewellery|Weapons,true,3-6,6-10,10-15,60,+15% casting speed,
+affix,potency,,Jewellery|Weapons,true,3-6,6-10,10-15,60,+15% spell damage,
+affix,wellspring,,Jewellery,true,2-4,4-7,7-10,60,10% magicka on a kill,
+affix,technique,technique id,Weapons|Armor,false,5-15,15-30,30-50,30,Volley +50%,
+gem:weapon,elemental,fire,Weapons,,,,,,ruby chipped=1 flawed=2 plain=3 flawless=4 perfect=6,summed gem lines per piece capped at rare max (6)
+gem:other,resist,fire,Armor|Jewellery,,,,,,ruby chipped=4 flawed=7 plain=10 flawless=15 perfect=20,summed gem lines per piece capped at rare max (35)
+gem:weapon,leech,,Weapons,,,,,,emerald chipped=1 flawed=2 plain=3 flawless=5 perfect=7,summed gem lines per piece capped at rare max (7)
+gem:other,resist,poison,Armor|Jewellery,,,,,,emerald chipped=4 flawed=7 plain=10 flawless=15 perfect=20,summed gem lines per piece capped at rare max (35)
+gem:weapon,elemental,frost,Weapons,,,,,,sapphire chipped=1 flawed=2 plain=3 flawless=4 perfect=6,summed gem lines per piece capped at rare max (6)
+gem:other,resist,frost,Armor|Jewellery,,,,,,sapphire chipped=4 flawed=7 plain=10 flawless=15 perfect=20,summed gem lines per piece capped at rare max (35)
+gem:weapon,damage,,Weapons,,,,,,diamond chipped=2 flawed=4 plain=6 flawless=9 perfect=12,summed gem lines per piece capped at rare max (25)
+gem:other,resist,magic,Armor|Jewellery,,,,,,diamond chipped=4 flawed=7 plain=10 flawless=15 perfect=20,summed gem lines per piece capped at rare max (35)
+gem:weapon,stat,willpower,Weapons,,,,,,jade chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:other,stat,willpower,Armor|Jewellery,,,,,,jade chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:weapon,stat,agility,Weapons,,,,,,turquoise chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:other,stat,personality,Armor|Jewellery,,,,,,turquoise chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:weapon,stat,strength,Weapons,,,,,,malachite chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:other,stat,endurance,Armor|Jewellery,,,,,,malachite chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:weapon,stat,speed,Weapons,,,,,,amber chipped=1 flawed=2 plain=4 flawless=6 perfect=8,summed gem lines per piece capped at rare max (10)
+gem:other,stat,luck,Armor|Jewellery,,,,,,amber chipped=1 flawed=2 plain=3 flawless=4 perfect=6,summed gem lines per piece capped at rare max (10)
+legendary:Weapons,wyrmbane,,Weapons,,,,damage=35 stat:strength=12 skill:34=20,,Dragonsbane [bane] +50% vs dragons and giants,"{""name"":""Dragonsbane"",""kind"":""bane"",""foes"":[34,40,16],""pct"":50,""brief"":""+50% vs dragons and giants"",""text"":""This weapon deals 50% more damage to dragonlings and giants""}"
+legendary:Weapons,nightwhisper,113|114|116|117,Weapons,,,,damage=25 stat:agility=12 stat:speed=10 skill:16=25,,Silent Death [unaware] +100% vs unaware foes,"{""name"":""Silent Death"",""kind"":""unaware"",""pct"":100,""brief"":""+100% vs unaware foes"",""text"":""This weapon deals double damage to enemies that have not noticed you""}"
+legendary:Weapons,graveward,124|125|126|127|128,Weapons,,,,damage=30 stat:endurance=10 skill:34=25,,"Sanctified [sanctified] Undead: +40% damage, kills heal","{""name"":""Sanctified"",""kind"":""sanctified"",""group"":""undead"",""pct"":40,""heal"":10,""brief"":""Undead: +40% damage, kills heal"",""text"":""This weapon deals 40% more damage to undead. While you wield it, each undead you kill heals you for 10% of your health""}"
+legendary:Weapons,stormcaller,129|130,Weapons,,,,damage=30 stat:agility=10 skill:33=25,,Chain Lightning [chain] Arrows jump 50% to a nearby foe,"{""name"":""Chain Lightning"",""kind"":""chain"",""metres"":6,""share"":50,""brief"":""Arrows jump 50% to a nearby foe"",""text"":""Each arrow that hits jumps to the nearest other enemy within 6 m, dealing 50% of its damage as shock""}"
+legendary:Armor,the-warden,102|103|104|105|106|107|108,Armor,,,,armor=15 stat:endurance=12 resist:magic=40,,Last Stand [laststand] -25% damage taken when low,"{""name"":""Last Stand"",""kind"":""laststand"",""below"":25,""less"":25,""brief"":""-25% damage taken when low"",""text"":""Below 25% health, you take 25% less damage""}"
+legendary:Armor,titanheart,102|103|104|105|106|107|108,Armor,,,,armor=12 stat:strength=15 weight=40,,Unyielding [unyielding] No hit takes over 25% health,"{""name"":""Unyielding"",""kind"":""unyielding"",""most"":25,""brief"":""No hit takes over 25% health"",""text"":""No single hit can take more than 25% of your health""}"
+legendary:Armor,aegis-of-dawn,109|110|111|112,Armor,,,,armor=18 resist:fire=45 stat:willpower=10,,Dawnward [dawnward] Every 6th hit on you is blocked,"{""name"":""Dawnward"",""kind"":""dawnward"",""charges"":5,""brief"":""Every 6th hit on you is blocked"",""text"":""Each enemy hit on you adds a charge. At 5 charges, the next hit is blocked completely""}"
+legendary:Jewellery,foxglove,,Jewellery,,,,stat:luck=15 stat:speed=10 resist:poison=35,,Fortune's Favour [fortune] Legendaries 50% more likely,"{""name"":""Fortune's Favour"",""kind"":""fortune"",""mult"":1.5,""brief"":""Legendaries 50% more likely"",""text"":""While you wear it, you are 50% more likely to find a Legendary""}"
+legendary:Jewellery,kings-mark,,Jewellery,,,,stat:personality=15 skill:1=25 weight=35,,Tribute [tribute] Kills pay 5 gold per level,"{""name"":""Tribute"",""kind"":""tribute"",""gold"":5,""brief"":""Kills pay 5 gold per level"",""text"":""Each kill pays you 5 gold per level of the enemy""}"
+legendary:Jewellery,archmages-loop,,Jewellery,,,,stat:intelligence=15 stat:willpower=12 resist:shock=40,,"Spell Mastery [mastery] -15% spell cost, -30% when low","{""name"":""Spell Mastery"",""kind"":""mastery"",""less"":15,""low"":30,""brief"":""-15% spell cost, -30% when low"",""text"":""Your spells cost 15% less magicka, or 30% less while your magicka is below half""}"
+legendary:Weapons,anseis-edge,118|119|120|121|122|123,Weapons,,,,damage=30 stat:agility=12 skill:29=25,,"Way of the Sword [flow] +6% per hit, up to 5 (6s)","{""name"":""Way of the Sword"",""kind"":""flow"",""pct"":6,""max"":5,""seconds"":6,""brief"":""+6% per hit, up to 5 (6s)"",""text"":""Each hit gives you Flow for 6 s, up to 5 times: +6% weapon damage each time""}"
+legendary:Weapons,tsaesci-fang,114|117|121|123,Weapons,,,,damage=28 stat:speed=12 skill:34=25,,"Serpent's Kiss [venom] +8 poison, x2 under half","{""name"":""Serpent's Kiss"",""kind"":""venom"",""flat"":8,""brief"":""+8 poison, x2 under half"",""text"":""Each hit adds 8 poison damage, doubled against enemies below half health. Enemies that resist poison take half, and immune ones take none""}"
+legendary:Weapons,orsiniums-anvil,124|125|126,Weapons,,,,damage=32 stat:strength=12 skill:32=25,,Earthshaker [quake] Hits splash 25% within 3 m,"{""name"":""Earthshaker"",""kind"":""quake"",""metres"":3,""share"":25,""brief"":""Hits splash 25% within 3 m"",""text"":""Each hit also deals 25% of its damage to every other enemy within 3 m""}"
+legendary:Weapons,glenmoril-bow,129|130,Weapons,,,,damage=28 stat:agility=10 skill:33=22,,"Hunter's Moon [moon] At night: +35%, +70% vs animals","{""name"":""Hunter's Moon"",""kind"":""moon"",""pct"":35,""beast"":35,""brief"":""At night: +35%, +70% vs animals"",""text"":""At night this weapon deals 35% more damage, or 70% more to animals""}"
+legendary:Weapons,direnni-staff,115,Weapons,,,,damage=20 stat:intelligence=15 skill:22=25 stat:willpower=10,,Arcane Conduit [conduit] -20% spell cost; hits give 3 MP,"{""name"":""Arcane Conduit"",""kind"":""conduit"",""less"":20,""mana"":3,""brief"":""-20% spell cost; hits give 3 MP"",""text"":""While you wield it, your spells cost 20% less magicka and each hit restores 3 magicka""}"
+legendary:Weapons,gortwogs-cleaver,127|128,Weapons,,,,damage=36 stat:strength=10 skill:31=25,,Orc Rage [rage] Kills heal 10%; +30% when low,"{""name"":""Orc Rage"",""kind"":""rage"",""heal"":10,""below"":33,""pct"":30,""brief"":""Kills heal 10%; +30% when low"",""text"":""While you wield it, each kill heals you for 10% of your health, and below 33% health its hits deal 30% more damage""}"
+legendary:Weapons,worms-tooth,113|114,Weapons,,,,damage=24 stat:intelligence=12 skill:27=22 skill:19=20,,Soul Siphon [siphon] Kills restore 15% magicka,"{""name"":""Soul Siphon"",""kind"":""siphon"",""pct"":15,""brief"":""Kills restore 15% magicka"",""text"":""While you wield it, each kill restores 15% of your magicka""}"
+legendary:Weapons,warp-edge,118|122|123,Weapons,,,,damage=38 stat:luck=12 skill:34=22,,Many Endings [echo] 10% chance to strike twice,"{""name"":""Many Endings"",""kind"":""echo"",""chance"":10,""brief"":""10% chance to strike twice"",""text"":""Each hit has a 10% chance to strike again for the same damage""}"
+legendary:Armor,lysandus-visor,107,Armor,,,,armor=16 stat:willpower=12 resist:magic=40 stat:personality=10,,The Ghost-King's Vigil [vigil] Heal 20% when low (60s),"{""name"":""The Ghost-King's Vigil"",""kind"":""vigil"",""below"":33,""heal"":20,""recover"":60,""brief"":""Heal 20% when low (60s)"",""text"":""When a hit drops you below 33% health, you heal 20% of your health. Recovers in 60 s""}"
+legendary:Armor,wayrest-treads,108,Armor,,,,armor=12 stat:speed=15 skill:21=25,,Courier's Haste [haste] Kills: +20 Speed (2 rounds),"{""name"":""Courier's Haste"",""kind"":""haste"",""speed"":20,""rounds"":2,""recover"":10,""brief"":""Kills: +20 Speed (2 rounds)"",""text"":""Each kill gives you +20 Speed for 2 rounds. Recovers in 10 s""}"
+legendary:Armor,gauntlets-of-the-rose,103,Armor,,,,armor=14 stat:strength=12 skill:30=25,,Open Hand [fists] Fists hit again for 50%,"{""name"":""Open Hand"",""kind"":""fists"",""share"":50,""brief"":""Fists hit again for 50%"",""text"":""Each bare-handed hit strikes again for 50% of its damage""}"
+legendary:Armor,mountains-root,104,Armor,,,,armor=16 stat:endurance=12 weight=40,,"Bedrock [bedrock] -4% per hit taken, up to 5","{""name"":""Bedrock"",""kind"":""bedrock"",""less"":4,""max"":5,""seconds"":6,""brief"":""-4% per hit taken, up to 5"",""text"":""Each enemy hit on you lowers the damage of later hits by 4% for 6 s, up to 5 times""}"
+legendary:Armor,ravens-wings,105|106,Armor,,,,armor=14 stat:agility=12 skill:20=25,,Raven's Evasion [evade] 15% chance to evade a hit,"{""name"":""Raven's Evasion"",""kind"":""evade"",""chance"":15,""brief"":""15% chance to evade a hit"",""text"":""You have a 15% chance to evade each enemy hit completely""}"
+legendary:Armor,night-mothers-embrace,102,Armor,,,,armor=14 stat:agility=10 skill:19=25 skill:16=20,,Sweet Mother's Kiss [execute] +50% to foes under 25%,"{""name"":""Sweet Mother's Kiss"",""kind"":""execute"",""below"":25,""pct"":50,""brief"":""+50% to foes under 25%"",""text"":""Your weapon deals 50% more damage to enemies below 25% health""}"
+legendary:Armor,wall-of-daggerfall,111|112,Armor,,,,armor=18 stat:endurance=12 resist:shock=40,,Bulwark [bulwark] Blows on you: -5 damage,"{""name"":""Bulwark"",""kind"":""bulwark"",""less"":5,""brief"":""Blows on you: -5 damage"",""text"":""Each enemy hit on you deals 5 less damage, to a minimum of 1""}"
+legendary:Jewellery,amulet-of-the-nine,133|139,Jewellery,,,,stat:willpower=12 skill:23=25 resist:magic=40,,"Divine Grace [grace] Cheat death, heal 25% (180s)","{""name"":""Divine Grace"",""kind"":""grace"",""heal"":25,""recover"":180,""brief"":""Cheat death, heal 25% (180s)"",""text"":""A hit that would kill you leaves you alive and heals you for 25% of your health. Recovers in 180 s""}"
+legendary:Jewellery,witch-sisters-ring,135,Jewellery,,,,stat:intelligence=12 skill:24=25 resist:frost=40,,Hex [hex] Attackers deal 25% less (8s),"{""name"":""Hex"",""kind"":""hex"",""less"":25,""seconds"":8,""brief"":""Attackers deal 25% less (8s)"",""text"":""An enemy that hits you is hexed for 8 s and deals 25% less damage to you""}"
+legendary:Jewellery,duelists-vambrace,134|136,Jewellery,,,,stat:agility=12 stat:speed=10 skill:34=25,,First Blood [firstblood] +60% on first hit per foe,"{""name"":""First Blood"",""kind"":""firstblood"",""pct"":60,""brief"":""+60% on first hit per foe"",""text"":""Your first weapon hit on each enemy deals 60% more damage""}"
+legendary:Jewellery,mark-of-the-hist,137,Jewellery,,,,stat:endurance=12 resist:poison=45 skill:17=25,,Hist-Sap [regen] Regenerate 1% health a round,"{""name"":""Hist-Sap"",""kind"":""regen"",""pct"":1,""low"":2,""brief"":""Regenerate 1% health a round"",""text"":""Each round you regain 1% of your health, or 2% while below half""}"
+legendary:Jewellery,reachmans-torc,138,Jewellery,,,,stat:strength=12 stat:willpower=10 resist:shock=40,,Hagraven's Pact [absorb] 15% chance to absorb a spell,"{""name"":""Hagraven's Pact"",""kind"":""absorb"",""chance"":15,""brief"":""15% chance to absorb a spell"",""text"":""Destruction spells that hit you have a 15% chance to be absorbed, like Spell Absorption""}"
+legendary:Clothing,alikr-robes,163|200,Clothing,,,,dry=45 skill:21=25 standing:commoners=6,,Desert-Born [climate] Feel the heat 20 degrees less,"{""name"":""Desert-Born"",""kind"":""climate"",""heat"":20,""survival"":true,""brief"":""Feel the heat 20 degrees less"",""text"":""You feel the heat 20 degrees less""}"
+legendary:Clothing,wrothgar-mantle,155|192,Clothing,,,,warmth=10 dry=40 skill:18=25,,Mountain-Born [climate] Feel the cold 20 degrees less,"{""name"":""Mountain-Born"",""kind"":""climate"",""cold"":20,""survival"":true,""brief"":""Feel the cold 20 degrees less"",""text"":""You feel the cold 20 degrees less""}"
+legendary:Clothing,stendarr-vestments,164|201,Clothing,,,,skill:23=25 standing:scholars=6 stat:personality=12,,Stendarr's Mercy [school] Restoration costs 25% less,"{""name"":""Stendarr's Mercy"",""kind"":""school"",""school"":23,""less"":25,""brief"":""Restoration costs 25% less"",""text"":""Your Restoration spells cost 25% less magicka""}"
+legendary:Clothing,pilgrims-sandals,150|189|147|186,Clothing,,,,skill:21=25 skill:3=22 stat:personality=10,,The Long Road [longroad] Tire 25% slower; falls hurt half,"{""name"":""The Long Road"",""kind"":""longroad"",""fatigue"":25,""fall"":50,""brief"":""Tire 25% slower; falls hurt half"",""text"":""You tire 25% slower when traveling, and falls deal half damage""}"
+legendary:Clothing,barenziah-silks,195|196|194|159|160|143,Clothing,,,,standing:nobility=8 stat:personality=15 skill:1=25,,Royal Bearing [bearing] +5 standing with every group,"{""name"":""Royal Bearing"",""kind"":""bearing"",""standing"":5,""brief"":""+5 standing with every group"",""text"":""+5 standing with every social group""}"
+legendary:Clothing,shades-cowl,154|191,Clothing,,,,standing:underworld=8 skill:16=25 skill:15=22,,Unseen [hood] +25 Stealth while hooded,"{""name"":""Unseen"",""kind"":""hood"",""skill"":16,""more"":25,""brief"":""+25 Stealth while hooded"",""text"":""While its hood is up, you have +25 Stealth""}"
+legendary:Jewellery,eye-of-magnus,133|139,Jewellery,,,,stat:intelligence=15 skill:22=25 resist:magic=40,,Magnus's Gaze [pierce] Spells pierce 15 resistance,"{""name"":""Magnus's Gaze"",""kind"":""pierce"",""points"":15,""brief"":""Spells pierce 15 resistance"",""text"":""Enemies' saving throws against your Destruction spells are 15 lower. Enemies immune to the element stay immune""}"
+legendary:Jewellery,ring-of-artaeum,135,Jewellery,,,,stat:willpower=12 skill:27=25 resist:fire=40,,Wellspring of Artaeum [attune] Regain 1% magicka a round,"{""name"":""Wellspring of Artaeum"",""kind"":""attune"",""pct"":1,""low"":2,""brief"":""Regain 1% magicka a round"",""text"":""Each round you regain 1% of your magicka, or 2% while below half""}"
+legendary:Weapons,shalidors-brand,118|119|120,Weapons,,,,damage=24 stat:intelligence=12 skill:22=22,,Arcane Surge [surge] +25% spell damage above 75% MP,"{""name"":""Arcane Surge"",""kind"":""surge"",""pct"":25,""above"":75,""brief"":""+25% spell damage above 75% MP"",""text"":""While you wield it and your magicka is above 75%, your Destruction spells deal 25% more damage""}"
+gilded,the-hourlock,t130 m4,Weapons,,,,damage=40 stat:agility=15 skill:33=30 elemental:shock=10,,Every 3rd hit x2; kills refund,"{""name"":""The Hour Tolls"",""kind"":""toll"",""every"":3,""pct"":100,""refund"":true,""brief"":""Every 3rd hit x2; kills refund"",""text"":""Every third shot that lands tolls the Hour and deals double damage. A kill returns the shot""}"
+gilded,the-dragonfire-oath,t123 m9,Weapons,,,,damage=40 stat:strength=15 skill:29=30 stat:endurance=15,,"Daedra burn +33%, and all in 3m","{""name"":""Dragonfire"",""kind"":""dragonfire"",""group"":""daedra"",""share"":33,""metres"":3,""brief"":""Daedra burn +33%, and all in 3m"",""text"":""Each hit on a Daedra burns it with Dragonfire for a third of the damage, and burns every other Daedra within 3 m for the same. No Daedra resists it""}"
+gilded,the-sunken-sovereign,t119 m7,Weapons,,,,damage=40 stat:agility=15 skill:29=30 leech=10,,+10%/hit on a foe; kills heal,"{""name"":""Undertow"",""kind"":""undertow"",""pct"":10,""max"":5,""seconds"":6,""heal"":10,""brief"":""+10%/hit on a foe; kills heal"",""text"":""Each hit drags the foe deeper: +10% damage to your next hits on it for 6 s, up to +50%. A kill heals you for 10% of your health""}"
+aetheric:ruhn,ruhn-horned-crown,t107 Daedric,Armor,,,,armor=20 resist:fire=10 stat:willpower=15,,Ruhn's Horned Crown,
+aetheric:ruhn,ruhn-right-pauldron,t106 Daedric,Armor,,,,armor=20 resist:fire=10 stat:strength=15,,Ruhn's Right Pauldron,
+aetheric:ruhn,ruhn-left-pauldron,t105 Daedric,Armor,,,,armor=20 resist:fire=10 stat:agility=15,,Ruhn's Left Pauldron,
+aetheric:ruhn,ruhn-warden-plate,t102 Daedric,Armor,,,,armor=20 resist:fire=10 stat:endurance=15,,Ruhn's Warden-Plate,
+aetheric:ruhn,ruhn-brand-gauntlets,t103 Daedric,Armor,,,,armor=20 resist:fire=10 skill:34=30,,Ruhn's Brand-Gauntlets,
+aetheric:ruhn,ruhn-greaves,t104 Daedric,Armor,,,,armor=20 resist:fire=10 weight=50,,Ruhn's Greaves,
+aetheric:ruhn,ruhn-cinder-boots,t108 Daedric,Armor,,,,armor=20 resist:fire=10 stat:speed=15,,Ruhn's Cinder-Boots,
+aetheric:ruhn,ruhn-gate-shield,t112 Daedric,Armor,,,,armor=20 resist:fire=10 resist:magic=50,,Ruhn's Gate-Shield,
+aetheric:ruhn,ruhn-gatecleaver,t127 Daedric,Weapons,,,,damage=40 stat:strength=15 skill:31=30,,Ruhn's Gatecleaver,sigil power 12
+aetheric:oath,oath-helm,t107 Mithril,Armor,,,,armor=12 stat:willpower=10 resist:magic=35,,The Oathkeeper's Helm,
+aetheric:oath,oath-right-pauldron,t106 Mithril,Armor,,,,armor=12 stat:strength=10 resist:shock=35,,Oathbound Right Pauldron,
+aetheric:oath,oath-left-pauldron,t105 Mithril,Armor,,,,armor=12 stat:endurance=10 resist:frost=35,,Oathbound Left Pauldron,
+aetheric:oath,oath-cuirass,t102 Mithril,Armor,,,,armor=12 stat:willpower=10 stat:endurance=10,,The Watch-Captain's Cuirass,
+aetheric:oath,oath-gauntlets,t103 Mithril,Armor,,,,armor=12 stat:strength=10 skill:29=20,,Gauntlets of the Sworn,
+aetheric:oath,oath-greaves,t104 Mithril,Armor,,,,armor=12 stat:endurance=10 weight=35,,Greaves of the Last Stand,
+aetheric:oath,oath-boots,t108 Mithril,Armor,,,,armor=12 stat:speed=10 resist:poison=35,,Boots of the Long Watch,
+aetheric:oath,oath-kite-shield,t111 Mithril,Armor,,,,armor=12 stat:willpower=10 resist:magic=35,,The Last Oath,
+aetheric:oath,oath-longsword,t120 Mithril,Weapons,,,,damage=20 stat:strength=10 skill:29=20,,Oathsunder,sigil power 7
+aetheric:thieftaker,thieftaker-helm,t107 Elven,Armor,,,,armor=12 stat:agility=10 skill:2=20,,The Thief-Taker's Helm,
+aetheric:thieftaker,thieftaker-right-pauldron,t106 Elven,Armor,,,,armor=12 stat:speed=10 skill:33=20,,Warrant-Bearer's Right Pauldron,
+aetheric:thieftaker,thieftaker-left-pauldron,t105 Elven,Armor,,,,armor=12 stat:agility=10 skill:20=20,,Warrant-Bearer's Left Pauldron,
+aetheric:thieftaker,thieftaker-cuirass,t102 Elven,Armor,,,,armor=12 stat:speed=10 resist:poison=35,,The Thief-Taker's Cuirass,
+aetheric:thieftaker,thieftaker-gauntlets,t103 Elven,Armor,,,,armor=12 stat:agility=10 skill:34=20,,Collaring Gauntlets,
+aetheric:thieftaker,thieftaker-greaves,t104 Elven,Armor,,,,armor=12 stat:speed=10 skill:21=20,,Chase-Greaves,
+aetheric:thieftaker,thieftaker-boots,t108 Elven,Armor,,,,armor=12 stat:agility=10 skill:3=20,,Boots of the Long Pursuit,
+aetheric:thieftaker,thieftaker-buckler,t109 Elven,Armor,,,,armor=12 stat:agility=10 resist:shock=35,,The Reeve's Buckler,
+aetheric:thieftaker,thieftaker-saber,t119 Elven,Weapons,,,,damage=20 stat:agility=10 skill:29=20,,The Reeve's Warrant,sigil power 7
+aetheric:orcsbane,orcsbane-helm,t107 Orcish,Armor,,,,armor=12 stat:endurance=10 resist:poison=35,,Tusk-Crest Helm,
+aetheric:orcsbane,orcsbane-right-pauldron,t106 Orcish,Armor,,,,armor=12 stat:strength=10 skill:32=20,,Orcsbane Right Pauldron,
+aetheric:orcsbane,orcsbane-left-pauldron,t105 Orcish,Armor,,,,armor=12 stat:endurance=10 resist:frost=35,,Orcsbane Left Pauldron,
+aetheric:orcsbane,orcsbane-cuirass,t102 Orcish,Armor,,,,armor=12 stat:endurance=10 stat:strength=10,,The Horde-Breaker's Cuirass,
+aetheric:orcsbane,orcsbane-gauntlets,t103 Orcish,Armor,,,,armor=12 stat:strength=10 skill:34=20,,Knuckle-Breaker Gauntlets,
+aetheric:orcsbane,orcsbane-greaves,t104 Orcish,Armor,,,,armor=12 stat:endurance=10 weight=35,,Orcsbane Greaves,
+aetheric:orcsbane,orcsbane-boots,t108 Orcish,Armor,,,,armor=12 stat:willpower=10 resist:fire=35,,Boots of the Held Gate,
+aetheric:orcsbane,orcsbane-round-shield,t110 Orcish,Armor,,,,armor=12 stat:endurance=10 resist:magic=35,,The Warlord's Last Sight,
+aetheric:orcsbane,orcsbane-mace,t124 Orcish,Weapons,,,,damage=20 stat:strength=10 skill:32=20,,The Tuskbreaker,sigil power 7
+aetheric:coilscale,coilscale-crest,t107 Ebony,Armor,,,,armor=16 stat:willpower=13 resist:shock=43,,Sethrakul's Crest,
+aetheric:coilscale,coilscale-right-pauldron,t106 Ebony,Armor,,,,armor=16 stat:strength=13 skill:17=25,,Coilscale Right Pauldron,
+aetheric:coilscale,coilscale-left-pauldron,t105 Ebony,Armor,,,,armor=16 stat:endurance=13 resist:poison=43,,Coilscale Left Pauldron,
+aetheric:coilscale,coilscale-hide,t102 Ebony,Armor,,,,armor=16 stat:endurance=13 stat:willpower=13,,The Old Coil's Hide,
+aetheric:coilscale,coilscale-grip,t103 Ebony,Armor,,,,armor=16 stat:strength=13 skill:29=25,,Constrictor's Grip,
+aetheric:coilscale,coilscale-greaves,t104 Ebony,Armor,,,,armor=16 stat:agility=13 weight=43,,Undertow Greaves,
+aetheric:coilscale,coilscale-boots,t108 Ebony,Armor,,,,armor=16 stat:speed=13 skill:21=25,,Tide-Walker Boots,
+aetheric:coilscale,coilscale-shield,t111 Ebony,Armor,,,,armor=16 stat:endurance=13 resist:magic=43,,The Maelstrom's Eye,
+aetheric:coilscale,coilscale-fang,t121 Ebony,Weapons,,,,damage=30 stat:agility=13 skill:29=25,,Sethrakul's Fang,sigil power 10
+aetheric:numidium,numidium-visage,t107 Dwarven,Armor,,,,armor=20 stat:intelligence=15 resist:fire=50,,The Brass Visage,
+aetheric:numidium,numidium-right-pauldron,t106 Dwarven,Armor,,,,armor=20 stat:strength=15 skill:29=30,,Right Pauldron of the Walking Brass,
+aetheric:numidium,numidium-left-pauldron,t105 Dwarven,Armor,,,,armor=20 stat:endurance=15 resist:frost=50,,Left Pauldron of the Walking Brass,
+aetheric:numidium,numidium-heartcage,t102 Dwarven,Armor,,,,armor=20 stat:willpower=15 skill:27=30,,The Heartcage,
+aetheric:numidium,numidium-hands,t103 Dwarven,Armor,,,,armor=20 stat:agility=15 skill:34=30,,The Tonal Architect's Hands,
+aetheric:numidium,numidium-greaves,t104 Dwarven,Armor,,,,armor=20 stat:speed=15 resist:poison=50,,Greaves of the Unmade Stride,
+aetheric:numidium,numidium-boots,t108 Dwarven,Armor,,,,armor=20 stat:luck=15 skill:3=30,,Boots of the Unmoored Step,
+aetheric:numidium,numidium-gear-face,t110 Dwarven,Armor,,,,armor=20 stat:endurance=15 weight=50,,The Gear-Face,
+aetheric:numidium,numidium-hour-hand,t120 Dwarven,Weapons,,,,damage=40 stat:strength=15 skill:29=30,,The Hour-Hand,sigil power 12
+aetheric:panoply,panoply-warhelm,t107 Mithril,Armor,,,,armor=20 stat:intelligence=15 skill:22=30,,The Battlemage's Warhelm,
+aetheric:panoply,panoply-right-pauldron,t106 Mithril,Armor,,,,armor=20 stat:strength=15 skill:29=30,,The Battlemage's Right Pauldron,
+aetheric:panoply,panoply-left-pauldron,t105 Mithril,Armor,,,,armor=20 stat:willpower=15 skill:25=30,,The Battlemage's Left Pauldron,
+aetheric:panoply,panoply-cuirass,t102 Mithril,Armor,,,,armor=20 stat:endurance=15 stat:intelligence=15,,The Battlemage's Cuirass,
+aetheric:panoply,panoply-gauntlets,t103 Mithril,Armor,,,,armor=20 stat:agility=15 skill:34=30,,The Battlemage's Gauntlets,
+aetheric:panoply,panoply-greaves,t104 Mithril,Armor,,,,armor=20 stat:speed=15 weight=50,,The Battlemage's Greaves,
+aetheric:panoply,panoply-boots,t108 Mithril,Armor,,,,armor=20 stat:luck=15 skill:20=30,,The Battlemage's Boots,
+aetheric:panoply,panoply-shield,t111 Mithril,Armor,,,,armor=20 stat:willpower=15 skill:23=30,,The Spire-Shield,
+aetheric:panoply,panoply-saber,t119 Mithril,Weapons,,,,damage=40 stat:intelligence=15 skill:29=30,,The Spire-Saber,sigil power 12
+aetheric:wyrd,wyrd-hood,t107 Leather,Armor,,,,armor=12 stat:willpower=10 skill:27=20,,The Wyrd Sister's Hood,
+aetheric:wyrd,wyrd-right-mantle,t106 Leather,Armor,,,,armor=12 stat:intelligence=10 skill:22=20,,Right Mantle of the Wyrd,
+aetheric:wyrd,wyrd-left-mantle,t105 Leather,Armor,,,,armor=12 stat:willpower=10 skill:25=20,,Left Mantle of the Wyrd,
+aetheric:wyrd,wyrd-robe,t102 Leather,Armor,,,,armor=12 stat:willpower=10 stat:endurance=10,,The Wyrdwoven Cuirass,
+aetheric:wyrd,wyrd-gloves,t103 Leather,Armor,,,,armor=12 stat:agility=10 skill:26=20,,Gloves of the Gathering,
+aetheric:wyrd,wyrd-greaves,t104 Leather,Armor,,,,armor=12 stat:speed=10 resist:poison=35,,Greaves of the Moors,
+aetheric:wyrd,wyrd-boots,t108 Leather,Armor,,,,armor=12 stat:luck=10 skill:21=20,,Boots of the Witches' Road,
+aetheric:wyrd,wyrd-hearthward,t110 Leather,Armor,,,,armor=12 stat:willpower=10 resist:fire=35,,The Hearth-Ward,
+aetheric:wyrd,wyrd-athame,t113 Elven,Weapons,,,,damage=20 stat:intelligence=10 skill:28=20,,The Witchmoon Athame,sigil power 7
+aetheric:starspun,starspun-cowl,t107 Elven,Armor,,,,armor=12 stat:personality=10 skill:24=20,,The Starspun Cowl,
+aetheric:starspun,starspun-right-pauldron,t106 Elven,Armor,,,,armor=12 stat:strength=10 skill:28=20,,Right Pauldron of the Weave,
+aetheric:starspun,starspun-left-pauldron,t105 Elven,Armor,,,,armor=12 stat:endurance=10 resist:shock=35,,Left Pauldron of the Weave,
+aetheric:starspun,starspun-cuirass,t102 Elven,Armor,,,,armor=12 stat:agility=10 stat:endurance=10,,The Starspun Cuirass,
+aetheric:starspun,starspun-hands,t103 Elven,Armor,,,,armor=12 stat:agility=10 skill:19=20,,The Spinner's Hands,
+aetheric:starspun,starspun-greaves,t104 Elven,Armor,,,,armor=12 stat:speed=10 skill:16=20,,Greaves of the Silent Strand,
+aetheric:starspun,starspun-boots,t108 Elven,Armor,,,,armor=12 stat:speed=10 skill:3=20,,Boots of the Long Fall,
+aetheric:starspun,starspun-buckler,t109 Elven,Armor,,,,armor=12 stat:willpower=10 resist:magic=35,,The Web-Buckler,
+aetheric:starspun,starspun-blade,t116 Elven,Weapons,,,,damage=20 stat:agility=10 skill:28=20,,The Spindle-Blade,sigil power 7
+aetheric:eltheric,eltheric-helm,t107 Adamantium,Armor,,,,armor=16 stat:willpower=13 resist:frost=43,,The Drowned Admiral's Helm,
+aetheric:eltheric,eltheric-right-pauldron,t106 Adamantium,Armor,,,,armor=16 stat:strength=13 skill:17=25,,Right Pauldron of the Deep,
+aetheric:eltheric,eltheric-left-pauldron,t105 Adamantium,Armor,,,,armor=16 stat:endurance=13 resist:poison=43,,Left Pauldron of the Deep,
+aetheric:eltheric,eltheric-cuirass,t102 Adamantium,Armor,,,,armor=16 stat:endurance=13 stat:strength=13,,The Tidemail Cuirass,
+aetheric:eltheric,eltheric-gauntlets,t103 Adamantium,Armor,,,,armor=16 stat:agility=13 skill:34=25,,Gauntlets of the Wheel,
+aetheric:eltheric,eltheric-greaves,t104 Adamantium,Armor,,,,armor=16 stat:speed=13 weight=43,,Greaves of the Sounding Line,
+aetheric:eltheric,eltheric-boots,t108 Adamantium,Armor,,,,armor=16 stat:speed=13 resist:fire=43,,The Hooded Pilot's Boots,
+aetheric:eltheric,eltheric-shield,t110 Adamantium,Armor,,,,armor=16 stat:willpower=13 resist:magic=43,,The Starless Shield,
+aetheric:eltheric,eltheric-saber,t119 Adamantium,Weapons,,,,damage=30 stat:agility=13 skill:29=25,,Maraveth's Mercy,sigil power 10

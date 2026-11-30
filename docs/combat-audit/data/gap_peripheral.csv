@@ -1,0 +1,108 @@
+group,item,level,value,unit,vsRefHp,note
+potion,healing,1,14,magnitude,0.35,price 50
+potion-potent,healing,1,17,magnitude @+25%,,alchemy Potent
+potion-potent,healing,1,20,magnitude @+40%,,alchemy Potent
+potion,healing,10,95,magnitude,0.83,price 50
+potion-potent,healing,10,116,magnitude @+25%,,alchemy Potent
+potion-potent,healing,10,137,magnitude @+40%,,alchemy Potent
+potion,healing,20,185,magnitude,0.88,price 50
+potion-potent,healing,20,226,magnitude @+25%,,alchemy Potent
+potion-potent,healing,20,267,magnitude @+40%,,alchemy Potent
+potion,healing,30,275,magnitude,0.89,price 50
+potion-potent,healing,30,336,magnitude @+25%,,alchemy Potent
+potion-potent,healing,30,397,magnitude @+40%,,alchemy Potent
+potion,healing,45,410,magnitude,0.89,price 50
+potion-potent,healing,45,501,magnitude @+25%,,alchemy Potent
+potion-potent,healing,45,592,magnitude @+40%,,alchemy Potent
+potion,healTrue,1,24,magnitude,0.6,price 100
+potion-potent,healTrue,1,30,magnitude @+25%,,alchemy Potent
+potion-potent,healTrue,1,34,magnitude @+40%,,alchemy Potent
+potion,healTrue,10,195,magnitude,1.7,price 100
+potion-potent,healTrue,10,246,magnitude @+25%,,alchemy Potent
+potion-potent,healTrue,10,277,magnitude @+40%,,alchemy Potent
+potion,healTrue,20,385,magnitude,1.83,price 100
+potion-potent,healTrue,20,486,magnitude @+25%,,alchemy Potent
+potion-potent,healTrue,20,547,magnitude @+40%,,alchemy Potent
+potion,healTrue,30,575,magnitude,1.85,price 100
+potion-potent,healTrue,30,726,magnitude @+25%,,alchemy Potent
+potion-potent,healTrue,30,817,magnitude @+40%,,alchemy Potent
+potion,healTrue,45,860,magnitude,1.87,price 100
+potion-potent,healTrue,45,1086,magnitude @+25%,,alchemy Potent
+potion-potent,healTrue,45,1222,magnitude @+40%,,alchemy Potent
+potion,restorePower,1,9,magnitude,,price 75
+potion-potent,restorePower,1,11,magnitude @+25%,,alchemy Potent
+potion-potent,restorePower,1,13,magnitude @+40%,,alchemy Potent
+potion,restorePower,10,45,magnitude,,price 75
+potion-potent,restorePower,10,56,magnitude @+25%,,alchemy Potent
+potion-potent,restorePower,10,67,magnitude @+40%,,alchemy Potent
+potion,restorePower,20,85,magnitude,,price 75
+potion-potent,restorePower,20,106,magnitude @+25%,,alchemy Potent
+potion-potent,restorePower,20,127,magnitude @+40%,,alchemy Potent
+potion,restorePower,30,125,magnitude,,price 75
+potion-potent,restorePower,30,156,magnitude @+25%,,alchemy Potent
+potion-potent,restorePower,30,187,magnitude @+40%,,alchemy Potent
+potion,restorePower,45,185,magnitude,,price 75
+potion-potent,restorePower,45,231,magnitude @+25%,,alchemy Potent
+potion-potent,restorePower,45,277,magnitude @+40%,,alchemy Potent
+potion,stamina,1,9,magnitude,,price 25
+potion-potent,stamina,1,11,magnitude @+25%,,alchemy Potent
+potion-potent,stamina,1,13,magnitude @+40%,,alchemy Potent
+potion,stamina,10,45,magnitude,,price 25
+potion-potent,stamina,10,56,magnitude @+25%,,alchemy Potent
+potion-potent,stamina,10,67,magnitude @+40%,,alchemy Potent
+potion,stamina,20,85,magnitude,,price 25
+potion-potent,stamina,20,106,magnitude @+25%,,alchemy Potent
+potion-potent,stamina,20,127,magnitude @+40%,,alchemy Potent
+potion,stamina,30,125,magnitude,,price 25
+potion-potent,stamina,30,156,magnitude @+25%,,alchemy Potent
+potion-potent,stamina,30,187,magnitude @+40%,,alchemy Potent
+potion,stamina,45,185,magnitude,,price 25
+potion-potent,stamina,45,231,magnitude @+25%,,alchemy Potent
+potion-potent,stamina,45,277,magnitude @+40%,,alchemy Potent
+potion,orcStrength,1,15,magnitude,,price 50
+potion-potent,orcStrength,1,19,magnitude @+25%,,alchemy Potent
+potion-potent,orcStrength,1,21,magnitude @+40%,,alchemy Potent
+potion,orcStrength,10,141,magnitude,,price 50
+potion-potent,orcStrength,10,181,magnitude @+25%,,alchemy Potent
+potion-potent,orcStrength,10,201,magnitude @+40%,,alchemy Potent
+potion,orcStrength,20,281,magnitude,,price 50
+potion-potent,orcStrength,20,361,magnitude @+25%,,alchemy Potent
+potion-potent,orcStrength,20,401,magnitude @+40%,,alchemy Potent
+potion,orcStrength,30,421,magnitude,,price 50
+potion-potent,orcStrength,30,541,magnitude @+25%,,alchemy Potent
+potion-potent,orcStrength,30,601,magnitude @+40%,,alchemy Potent
+potion,orcStrength,45,631,magnitude,,price 50
+potion-potent,orcStrength,45,811,magnitude @+25%,,alchemy Potent
+potion-potent,orcStrength,45,901,magnitude @+40%,,alchemy Potent
+prov-potion,healTrue,100,115,potent %,,traits healTrue share 1
+prov-potion,healTrue Heal True part,30,1241,HP healed,4,x2.15 of 575
+prov-potion,healTrue+restorePower,100,115,potent %,,traits healTrue|restorePower share 1
+prov-potion,healTrue+restorePower Heal True part,30,1241,HP healed,4,x2.15 of 575
+prov-potion,healTrue+orcStrength,100,72,potent %,,traits healTrue|orcStrength|resistFrost share 0.8
+prov-potion,healTrue+orcStrength Heal True part,30,999,HP healed,3.22,x1.72 of 575
+prov-dish,mighty (1 trait),100,19,Fortify STR,,"360 min, strength 1.875"
+fall,10 m,1,25,HP,0.63,threshold 5 m; wardrobe -75% -> 6
+fall,10 m,30,25,HP,0.08,threshold 5 m; wardrobe -75% -> 6
+fall,20 m,1,75,HP,1.88,threshold 5 m; wardrobe -75% -> 18
+fall,20 m,30,75,HP,0.24,threshold 5 m; wardrobe -75% -> 18
+fall,30 m,1,125,HP,3.13,threshold 5 m; wardrobe -75% -> 31
+fall,30 m,30,125,HP,0.4,threshold 5 m; wardrobe -75% -> 31
+fall,50 m,1,225,HP,5.63,threshold 5 m; wardrobe -75% -> 56
+fall,50 m,30,225,HP,0.73,threshold 5 m; wardrobe -75% -> 56
+env,"sun (career sunDamage, no hood)",1,12,HP per 4 rounds,0.3,flat
+env,holy place (vampire/career),1,12,HP per 4 rounds,0.3,flat
+env,survival heat/cold/thirst bite,1,1..,HP per 10 game min,,"floored at 5 HP only for replayed minutes, naked and sun"
+env,Rodney barrage (Cromwark),1,30-45% maxHP,per landed mark,0.30-0.45,cromwarkBlight.js:73 hurt(.3+.05*level); through playerDamageMods
+env,"sun (career sunDamage, no hood)",30,12,HP per 4 rounds,0.039,flat
+env,holy place (vampire/career),30,12,HP per 4 rounds,0.039,flat
+env,survival heat/cold/thirst bite,30,1..,HP per 10 game min,,"floored at 5 HP only for replayed minutes, naked and sun"
+env,Rodney barrage (Cromwark),30,30-45% maxHP,per landed mark,0.30-0.45,cromwarkBlight.js:73 hurt(.3+.05*level); through playerDamageMods
+necro-spell,Animate Dead,,8,sp @ skill 50,,gold 56; sp @25/50/100 11/8/5
+necro-spell,Reanimate Corpse,,130,sp @ skill 50,,gold 870; sp @25/50/100 184/130/21
+necro-spell,Roil Spirit,,44,sp @ skill 50,,gold 295; sp @25/50/100 62/44/7
+necro-spell,Raise Mummy,,69,sp @ skill 50,,gold 460; sp @25/50/100 97/69/11
+necro-spell,Vampiric Pact,,130,sp @ skill 50,,gold 870; sp @25/50/100 184/130/21
+necro-spell,Greater Vampiric Pact,,129,sp @ skill 50,,gold 860; sp @25/50/100 182/129/21
+necro-spell,Call Ascended Minion,,84,sp @ skill 50,,gold 560; sp @25/50/100 119/84/14
+necro-spell,Call Greater Ascended Minion,,204,sp @ skill 50,,gold 1360; sp @25/50/100 289/204/34
+necro-spell,Novice Recall,,5,sp @ skill 50,,gold 35; sp @25/50/100 7/5/5

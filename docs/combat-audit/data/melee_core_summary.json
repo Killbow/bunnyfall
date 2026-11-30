@@ -1,0 +1,703 @@
+{
+ "anomalies": {
+  "nonFinite": 0,
+  "negative": 0,
+  "zeroDpsCells": [],
+  "zeroDpsCount": 0
+ },
+ "rankMid": [
+  {
+   "weapon": "Warhammer",
+   "hit": 0.5915,
+   "perHit": 13.648,
+   "swing60": 1.25,
+   "dps": 6.458
+  },
+  {
+   "weapon": "Claymore",
+   "hit": 0.6115,
+   "perHit": 13.126,
+   "swing60": 1.25,
+   "dps": 6.421
+  },
+  {
+   "weapon": "Saber",
+   "hit": 0.5595,
+   "perHit": 11.886,
+   "swing60": 1.0833,
+   "dps": 6.138
+  },
+  {
+   "weapon": "Dai-katana",
+   "hit": 0.574,
+   "perHit": 12.385,
+   "swing60": 1.1667,
+   "dps": 6.093
+  },
+  {
+   "weapon": "Flail",
+   "hit": 0.589,
+   "perHit": 12.322,
+   "swing60": 1.25,
+   "dps": 5.806
+  },
+  {
+   "weapon": "Mace",
+   "hit": 0.6155,
+   "perHit": 10.539,
+   "swing60": 1.1667,
+   "dps": 5.56
+  },
+  {
+   "weapon": "Broadsword",
+   "hit": 0.586,
+   "perHit": 10.099,
+   "swing60": 1.0833,
+   "dps": 5.463
+  },
+  {
+   "weapon": "War Axe",
+   "hit": 0.5965,
+   "perHit": 11.445,
+   "swing60": 1.25,
+   "dps": 5.462
+  },
+  {
+   "weapon": "Longsword",
+   "hit": 0.603,
+   "perHit": 9.642,
+   "swing60": 1.0833,
+   "dps": 5.367
+  },
+  {
+   "weapon": "Katana",
+   "hit": 0.553,
+   "perHit": 9.645,
+   "swing60": 1.0833,
+   "dps": 4.923
+  },
+  {
+   "weapon": "Battle Axe",
+   "hit": 0.603,
+   "perHit": 9.118,
+   "swing60": 1.1667,
+   "dps": 4.713
+  },
+  {
+   "weapon": "Light Flail",
+   "hit": 0.571,
+   "perHit": 8.217,
+   "swing60": 1,
+   "dps": 4.692
+  },
+  {
+   "weapon": "Staff",
+   "hit": 0.567,
+   "perHit": 7.809,
+   "swing60": 1.0833,
+   "dps": 4.087
+  },
+  {
+   "weapon": "Archer's Axe",
+   "hit": 0.5705,
+   "perHit": 8.194,
+   "swing60": 1.1667,
+   "dps": 4.007
+  },
+  {
+   "weapon": "Wakizashi",
+   "hit": 0.5385,
+   "perHit": 7.344,
+   "swing60": 1,
+   "dps": 3.955
+  },
+  {
+   "weapon": "Tanto",
+   "hit": 0.518,
+   "perHit": 6.87,
+   "swing60": 0.9167,
+   "dps": 3.882
+  },
+  {
+   "weapon": "Shortsword",
+   "hit": 0.5405,
+   "perHit": 6.879,
+   "swing60": 1,
+   "dps": 3.718
+  },
+  {
+   "weapon": "Dagger",
+   "hit": 0.493,
+   "perHit": 5.993,
+   "swing60": 0.9167,
+   "dps": 3.223
+  }
+ ],
+ "rankEnd": [
+  {
+   "weapon": "Claymore",
+   "hit": 0.9705,
+   "perHit": 38.163,
+   "swing60": 1.1667,
+   "dps": 31.746
+  },
+  {
+   "weapon": "Staff",
+   "hit": 0.971,
+   "perHit": 35.234,
+   "swing60": 1.0833,
+   "dps": 31.58
+  },
+  {
+   "weapon": "Warhammer",
+   "hit": 0.9735,
+   "perHit": 40.24,
+   "swing60": 1.25,
+   "dps": 31.339
+  },
+  {
+   "weapon": "Flail",
+   "hit": 0.971,
+   "perHit": 38.918,
+   "swing60": 1.25,
+   "dps": 30.231
+  },
+  {
+   "weapon": "Dai-katana",
+   "hit": 0.9625,
+   "perHit": 35.642,
+   "swing60": 1.1667,
+   "dps": 29.405
+  },
+  {
+   "weapon": "Saber",
+   "hit": 0.959,
+   "perHit": 31.355,
+   "swing60": 1.0833,
+   "dps": 27.756
+  },
+  {
+   "weapon": "War Axe",
+   "hit": 0.9725,
+   "perHit": 34.779,
+   "swing60": 1.25,
+   "dps": 27.058
+  },
+  {
+   "weapon": "Tanto",
+   "hit": 0.9715,
+   "perHit": 25.177,
+   "swing60": 0.9167,
+   "dps": 26.683
+  },
+  {
+   "weapon": "Mace",
+   "hit": 0.9665,
+   "perHit": 29.536,
+   "swing60": 1.0833,
+   "dps": 26.351
+  },
+  {
+   "weapon": "Dagger",
+   "hit": 0.9685,
+   "perHit": 23.998,
+   "swing60": 0.9167,
+   "dps": 25.355
+  },
+  {
+   "weapon": "Wakizashi",
+   "hit": 0.9675,
+   "perHit": 23.514,
+   "swing60": 0.9167,
+   "dps": 24.818
+  },
+  {
+   "weapon": "Broadsword",
+   "hit": 0.973,
+   "perHit": 27.359,
+   "swing60": 1.0833,
+   "dps": 24.572
+  },
+  {
+   "weapon": "Light Flail",
+   "hit": 0.9645,
+   "perHit": 25.297,
+   "swing60": 1,
+   "dps": 24.398
+  },
+  {
+   "weapon": "Archer's Axe",
+   "hit": 0.975,
+   "perHit": 26.168,
+   "swing60": 1.0833,
+   "dps": 23.551
+  },
+  {
+   "weapon": "Shortsword",
+   "hit": 0.9725,
+   "perHit": 24.215,
+   "swing60": 1,
+   "dps": 23.549
+  },
+  {
+   "weapon": "Longsword",
+   "hit": 0.9705,
+   "perHit": 25.3,
+   "swing60": 1.0833,
+   "dps": 22.665
+  },
+  {
+   "weapon": "Katana",
+   "hit": 0.965,
+   "perHit": 24.463,
+   "swing60": 1.0833,
+   "dps": 21.791
+  },
+  {
+   "weapon": "Battle Axe",
+   "hit": 0.964,
+   "perHit": 25.719,
+   "swing60": 1.1667,
+   "dps": 21.251
+  }
+ ],
+ "rankEndPlate": [
+  {
+   "weapon": "Warhammer",
+   "hit": 0.9735,
+   "perHit": 24.129,
+   "swing60": 1.25,
+   "dps": 18.792
+  },
+  {
+   "weapon": "Mace",
+   "hit": 0.9665,
+   "perHit": 20.909,
+   "swing60": 1.0833,
+   "dps": 18.654
+  },
+  {
+   "weapon": "Flail",
+   "hit": 0.971,
+   "perHit": 23.337,
+   "swing60": 1.25,
+   "dps": 18.128
+  },
+  {
+   "weapon": "Light Flail",
+   "hit": 0.9645,
+   "perHit": 15.147,
+   "swing60": 1,
+   "dps": 14.609
+  },
+  {
+   "weapon": "Staff",
+   "hit": 0.971,
+   "perHit": 14.063,
+   "swing60": 1.0833,
+   "dps": 12.605
+  },
+  {
+   "weapon": "Claymore",
+   "hit": 0.9705,
+   "perHit": 13.005,
+   "swing60": 1.1667,
+   "dps": 10.818
+  },
+  {
+   "weapon": "Dai-katana",
+   "hit": 0.9625,
+   "perHit": 12.125,
+   "swing60": 1.1667,
+   "dps": 10.003
+  },
+  {
+   "weapon": "Saber",
+   "hit": 0.9605,
+   "perHit": 10.696,
+   "swing60": 1.0833,
+   "dps": 9.483
+  },
+  {
+   "weapon": "War Axe",
+   "hit": 0.9725,
+   "perHit": 11.812,
+   "swing60": 1.25,
+   "dps": 9.19
+  },
+  {
+   "weapon": "Tanto",
+   "hit": 0.9725,
+   "perHit": 8.293,
+   "swing60": 0.9167,
+   "dps": 8.798
+  },
+  {
+   "weapon": "Dagger",
+   "hit": 0.9685,
+   "perHit": 8.046,
+   "swing60": 0.9167,
+   "dps": 8.501
+  },
+  {
+   "weapon": "Wakizashi",
+   "hit": 0.973,
+   "perHit": 7.911,
+   "swing60": 0.9167,
+   "dps": 8.397
+  },
+  {
+   "weapon": "Archer's Axe",
+   "hit": 0.975,
+   "perHit": 8.826,
+   "swing60": 1.0833,
+   "dps": 7.944
+  },
+  {
+   "weapon": "Shortsword",
+   "hit": 0.971,
+   "perHit": 8.137,
+   "swing60": 1,
+   "dps": 7.902
+  },
+  {
+   "weapon": "Longsword",
+   "hit": 0.9675,
+   "perHit": 8.498,
+   "swing60": 1.0833,
+   "dps": 7.59
+  },
+  {
+   "weapon": "Katana",
+   "hit": 0.966,
+   "perHit": 8.293,
+   "swing60": 1.0833,
+   "dps": 7.395
+  },
+  {
+   "weapon": "Battle Axe",
+   "hit": 0.97,
+   "perHit": 8.726,
+   "swing60": 1.1667,
+   "dps": 7.255
+  },
+  {
+   "weapon": "Broadsword",
+   "hit": 0.9705,
+   "perHit": 8.008,
+   "swing60": 1.0833,
+   "dps": 7.174
+  }
+ ],
+ "handToHand": [
+  {
+   "skill": 1,
+   "hit": 0.0215,
+   "perHit": 2.628,
+   "dps": 0.062
+  },
+  {
+   "skill": 25,
+   "hit": 0.18,
+   "perHit": 4.261,
+   "dps": 0.837
+  },
+  {
+   "skill": 50,
+   "hit": 0.576,
+   "perHit": 8.779,
+   "dps": 5.516
+  },
+  {
+   "skill": 75,
+   "hit": 0.9475,
+   "perHit": 13.603,
+   "dps": 14.061
+  },
+  {
+   "skill": 100,
+   "hit": 0.965,
+   "perHit": 20.178,
+   "dps": 21.242
+  },
+  {
+   "skill": 140,
+   "hit": 0.9755,
+   "perHit": 32.814,
+   "dps": 34.92
+  }
+ ],
+ "hitBySkill": {
+  "monster_av6": [
+   [
+    1,
+    0.171
+   ],
+   [
+    25,
+    0.539
+   ],
+   [
+    50,
+    0.9
+   ],
+   [
+    75,
+    0.968
+   ],
+   [
+    100,
+    0.974
+   ],
+   [
+    140,
+    0.977
+   ]
+  ],
+  "monster_av0": [
+   [
+    1,
+    0.027
+   ],
+   [
+    25,
+    0.2445
+   ],
+   [
+    50,
+    0.603
+   ],
+   [
+    75,
+    0.9495
+   ],
+   [
+    100,
+    0.974
+   ],
+   [
+    140,
+    0.977
+   ]
+  ],
+  "monster_av-10": [
+   [
+    1,
+    0.027
+   ],
+   [
+    25,
+    0.0315
+   ],
+   [
+    50,
+    0.124
+   ],
+   [
+    75,
+    0.505
+   ],
+   [
+    100,
+    0.892
+   ],
+   [
+    140,
+    0.977
+   ]
+  ],
+  "class_chain": [
+   [
+    1,
+    0.027
+   ],
+   [
+    25,
+    0.333
+   ],
+   [
+    50,
+    0.7
+   ],
+   [
+    75,
+    0.965
+   ],
+   [
+    100,
+    0.973
+   ],
+   [
+    140,
+    0.975
+   ]
+  ],
+  "class_daedric": [
+   [
+    1,
+    0.0315
+   ],
+   [
+    25,
+    0.339
+   ],
+   [
+    50,
+    0.7055
+   ],
+   [
+    75,
+    0.969
+   ],
+   [
+    100,
+    0.972
+   ],
+   [
+    140,
+    0.9695
+   ]
+  ]
+ },
+ "materialLadder": [
+  {
+   "material": 0,
+   "hit_av0": 0.946,
+   "perHit_av0": 11.703,
+   "hit_plate": 0.965,
+   "perHit_plate": 3.872
+  },
+  {
+   "material": 1,
+   "hit_av0": 0.95,
+   "perHit_av0": 12.618,
+   "hit_plate": 0.977,
+   "perHit_plate": 4.221
+  },
+  {
+   "material": 2,
+   "hit_av0": 0.9515,
+   "perHit_av0": 12.773,
+   "hit_plate": 0.973,
+   "perHit_plate": 4.271
+  },
+  {
+   "material": 3,
+   "hit_av0": 0.959,
+   "perHit_av0": 13.767,
+   "hit_plate": 0.9705,
+   "perHit_plate": 4.557
+  },
+  {
+   "material": 4,
+   "hit_av0": 0.963,
+   "perHit_av0": 15.06,
+   "hit_plate": 0.969,
+   "perHit_plate": 5.058
+  },
+  {
+   "material": 5,
+   "hit_av0": 0.97,
+   "perHit_av0": 16.007,
+   "hit_plate": 0.9735,
+   "perHit_plate": 5.322
+  },
+  {
+   "material": 6,
+   "hit_av0": 0.967,
+   "perHit_av0": 16.278,
+   "hit_plate": 0.9725,
+   "perHit_plate": 5.414
+  },
+  {
+   "material": 7,
+   "hit_av0": 0.9615,
+   "perHit_av0": 17.601,
+   "hit_plate": 0.9685,
+   "perHit_plate": 5.864
+  },
+  {
+   "material": 8,
+   "hit_av0": 0.9665,
+   "perHit_av0": 18.39,
+   "hit_plate": 0.974,
+   "perHit_plate": 6.048
+  },
+  {
+   "material": 9,
+   "hit_av0": 0.964,
+   "perHit_av0": 19.307,
+   "hit_plate": 0.9685,
+   "perHit_plate": 6.593
+  }
+ ],
+ "strLadder": [
+  {
+   "str": 30,
+   "longsword_perHit": 8.503,
+   "longsword_swing": 1.0833,
+   "claymore_perHit": 9.933,
+   "claymore_swing": 1.25,
+   "dagger_perHit": 5.345,
+   "dagger_swing": 0.9167
+  },
+  {
+   "str": 50,
+   "longsword_perHit": 10.669,
+   "longsword_swing": 1.0833,
+   "claymore_perHit": 13.978,
+   "claymore_swing": 1.25,
+   "dagger_perHit": 6.609,
+   "dagger_swing": 0.9167
+  },
+  {
+   "str": 75,
+   "longsword_perHit": 12.618,
+   "longsword_swing": 1.0833,
+   "claymore_perHit": 19.28,
+   "claymore_swing": 1.1667,
+   "dagger_perHit": 8.788,
+   "dagger_swing": 0.9167
+  },
+  {
+   "str": 100,
+   "longsword_perHit": 16.369,
+   "longsword_swing": 1.0833,
+   "claymore_perHit": 27.048,
+   "claymore_swing": 1.1667,
+   "dagger_perHit": 12.784,
+   "dagger_swing": 0.9167
+  }
+ ],
+ "skill140": [
+  {
+   "skill": 100,
+   "hit": 0.957,
+   "perHit": 25.057,
+   "dps": 22.135
+  },
+  {
+   "skill": 140,
+   "hit": 0.972,
+   "perHit": 30.764,
+   "dps": 27.603
+  }
+ ],
+ "dpsSpreadEnd": {
+  "best": {
+   "weapon": "Claymore",
+   "hit": 0.9705,
+   "perHit": 38.163,
+   "swing60": 1.1667,
+   "dps": 31.746
+  },
+  "worst": {
+   "weapon": "Battle Axe",
+   "hit": 0.964,
+   "perHit": 25.719,
+   "swing60": 1.1667,
+   "dps": 21.251
+  },
+  "ratio": 1.49
+ }
+}

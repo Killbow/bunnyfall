@@ -1,0 +1,115 @@
+// ABL audit: the largest single-hit multiplier a player can legitimately reach with abilities, legacy techniques and
+// martial paths, measured through PRODUCTION code (the ability rig for offline abilities; calculateAttackDamage,
+// swingBlow/blowMult, the sneak double and the martial rider listeners for the online legacy path).
+// Ratios are against a plain swing of the same hero and weapon on a neutral target (aware, facing, full health).
+// Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
+//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, legacy techniques)
+const ONLINE = process.argv.includes('--online');
+globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
+const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
+const { installPcaao } = await import('../../src/combat/pcaao.js');
+const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
+const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
+const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
+const { swingBlow } = await import('../../src/combat/techniques.js');
+const { blowMult, scaleBlowDamage, tellTechniqueLanded } = await import('../../src/combat/technique/techniqueBlow.js');
+const { setPlayerDoor } = await import('../../src/player/playerDoor.js');
+const { SKILLS } = await import('../../src/characters/skills.js');
+await import('../../src/characters/martialPowers.js');
+installPcaao();
+registerFormulaOverride('damageEquipment', () => false);
+
+const N = 4000;
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const target = () => ({ level: 30, health: 1e7, maxHealth: 1e7, stats: { strength: 60, intelligence: 50, willpower: 60, agility: 55, endurance: 60, personality: 50, speed: 50, luck: 50 },
+  skills: Array(35).fill(55), armorValues: Array(7).fill(60), career: {}, items: [], activeEffects: [] });
+
+function heroWith({ rank, path = null, mastered = [] }) {
+  const h = makeHero({ rank });
+  h.career = { primarySkills: mastered.slice(0, 3), majorSkills: mastered.slice(3, 5), minorSkills: mastered.slice(5, 6) };
+  h.masterSkills = true;
+  h.masteredSkills = mastered;
+  if (path) h.martialPath = path;
+  if (ONLINE) h._online = true;
+  return h;
+}
+// Plain swings through the real machine and resolveHit, in given foe conditions.
+function plainMean(hero, weapon, foeOpts, seed = 11) {
+  const out = [];
+  for (let k = 0; k < 40; k++) {
+    const sc = scene({ hero, weapon, foeEntity: target(), ...foeOpts });
+    const rolls = mulberry(seed + k);
+    for (let i = 0; i < 240 * 12; i++) { const r = sc.step(1 / 240, rolls, { swing: true }); for (const d of r.hits) out.push(d); for (const n of sc.bleeds.splice(0)) out[out.length - 1] += n; }
+  }
+  return { mean: mean(out), n: out.length };
+}
+
+if (!ONLINE) {
+  const rows = [];
+  const katana = makeWeapon(121), dagger = makeWeapon(113);
+  const base = heroWith({ rank: 120, mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
+  const assassin = heroWith({ rank: 120, path: 'assassin', mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
+  const neutral = { foeAware: true, foeFacing: true, foeHealthShare: 1 };
+  const worst = { foeAware: false, foeFacing: false, foeHealthShare: 1 };
+  const bs = (hero) => (foe) => backstabChanceOf(hero, foe.ai.yaw === 0, foe);
+  const swing = plainMean(base, katana, neutral);
+  rows.push(['katana plain swing, neutral foe (reference)', swing.mean, 1]);
+  const ability = (id, hero, weapon, opts) => {
+    const all = [];
+    for (let s = 0; s < 400; s++) {
+      const t = timeAbility(id, { hero, weapon, seed: 500 + s, foeEntity: target(), ...opts });
+      if (t.ok) all.push(t.hits.reduce((a, h) => a + h.damage, 0));
+    }
+    return mean(all);
+  };
+  const steps = [
+    ['One Perfect Stroke, neutral foe', base, neutral, null],
+    ['  (variant) foe below 40% health: +lowHealthBonus .9 but loses the katana draw-cut x1.5', base, { ...neutral, foeHealthShare: 0.3 }, null],
+    ['  + struck from behind (rearBonus 1.4), full health', base, { ...neutral, foeFacing: false }, null],
+    ['  + foe unaware (sneak x2, playerWeapon.resolveHit)', base, worst, null],
+    ['  + Backstabbing 120 roll (x3 in formulas.backstabDamage)', base, worst, bs(base)],
+    ['  + Assassin path Opening Strike +30% (martialBlow, blowRoom martial)', assassin, worst, bs(assassin)],
+  ];
+  for (const [label, hero, opts, back] of steps) {
+    const m = ability('weapon.katana.one-perfect-stroke', hero, katana, { ...opts, backstab: back });
+    rows.push([label, m, m / swing.mean]);
+  }
+  const dSwing = plainMean(base, dagger, neutral);
+  rows.push(['dagger plain swing, neutral foe (reference)', dSwing.mean, 1]);
+  const night = ability('weapon.dagger.nightfall', assassin, dagger, { ...worst, foeHealthShare: 0.3, backstab: bs(assassin) });
+  rows.push(['Nightfall (5 beats) whole use: behind, unaware, <40% health, backstab, Assassin', night, night / dSwing.mean]);
+  console.log('OFFLINE (?abilities): mean damage per use and multiple of a neutral plain swing, 400 seeded uses each');
+  for (const [l, m, k] of rows) console.log(`${l.padEnd(78)} ${m.toFixed(1).padStart(8)}  x${k.toFixed(2)}`);
+} else {
+  // Online: abilities are off; the live burst is a legacy technique or a martial signature on the WeaponTechnique key.
+  const rows = [];
+  const mace = makeWeapon(124);
+  const mastered = [SKILLS.ShortBlade, SKILLS.BluntWeapon, SKILLS.Archery];
+  const plainHero = heroWith({ rank: 200, mastered });
+  const cut = heroWith({ rank: 200, path: 'cutthroat', mastered });
+  const extra = [];
+  setPlayerDoor({ player: () => cut, foes: () => [], hurtFoe: (f, n) => extra.push(n) });
+  const foeOf = (aware, back, share = 1) => { const t = target(); t.health = Math.round(t.maxHealth * share); return { entity: t, ai: { feet: [0, 0, 1.8], yaw: back ? 0 : Math.PI, height: 1.7, detected: aware, isHostile: true } }; };
+  const one = (hero, foe, { tech = null, backstab = false, rolls }) => {
+    const opts = playerAttackOptions(mace, tech ? 'StrikeDown' : 'StrikeRight', backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
+    const blow = tech ? swingBlow(tech, 0, { feet: [0, 0, 0], yaw: 0 }, { use: {} }) : null;
+    if (blow) opts.toHitMod += blow.toHit;
+    const unaware = foe.ai.detected === false;
+    const rolled = calculateAttackDamage(hero, foe.entity, { ...opts, unaware, dfRand: () => Math.floor(rolls() * 32768) });
+    let dmg = blow ? scaleBlowDamage(rolled, blowMult(blow, foe)) : rolled;
+    if (dmg > 0 && unaware) dmg *= 2;
+    extra.length = 0;
+    if (blow) tellTechniqueLanded(blow, foe, dmg);
+    return dmg + extra.reduce((a, b) => a + b, 0);
+  };
+  const avg = (fn) => { const r = mulberry(77); let s = 0; for (let i = 0; i < N; i++) s += fn(r); return s / N; };
+  const ref = avg(r => one(plainHero, foeOf(true, false), { rolls: r }));
+  rows.push(['mace plain swing, Blunt 200 mastered (mastery +80% at >=50% health), neutral foe', ref]);
+  rows.push(['Cutthroat path, plain swing, neutral', avg(r => one(cut, foeOf(true, false), { rolls: r }))]);
+  rows.push(['Cutthroat Blackjack (base 1.4), neutral', avg(r => one(cut, foeOf(true, false), { tech: 'blackjack', rolls: r }))]);
+  rows.push(['  + foe unaware: Cheap Shot +25% in rolled, sneak x2, rider "takes the blow twice"', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
+  rows.push(['  + from behind with Backstabbing 200 (x3)', avg(r => one(cut, foeOf(false, true), { tech: 'blackjack', backstab: true, rolls: r }))]);
+  rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
+  console.log(`ONLINE (?online): mean damage per press, ${N} seeded draws, multiple of the first row`);
+  for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.toFixed(1).padStart(8)}  x${(m / ref).toFixed(2)}`);
+}

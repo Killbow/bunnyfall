@@ -1,0 +1,140 @@
+id,area,severity,status,same_root_as,title,notes_file,notes_line
+MAG-01,MAG,critical,verified-by-script,,Per-level magnitude makes spell damage scale with character level at a skill-only price,work/MAG-magic.md,176
+MAG-04,MAG,critical,verified-by-script,,Continuous Damage is priced like one hit but deals one hit every 5 s for minutes,work/MAG-magic.md,208
+MAG-05,MAG,critical,verified-by-script,,Crafted Disintegrate kills any local non-Sifrit enemy for 24 sp,work/MAG-magic.md,218
+SIM-02,SIM,critical,verified-by-script,MAG-01,Offline L30 casters with one custom DoT out-damage every weapon build 5-11x,11-NUMERICAL-BENCHMARKS.md,196
+MEL-01,MEL,high,verified-by-script,,Hardened (crafted) armour above value 21 loses all PCAAO material reduction,work/MEL-core-melee.md,464
+MEL-02,MEL,high,verified-by-reading,,Two-handed cleave stacks per struck foe and bypasses the secondary's armour,work/MEL-core-melee.md,478
+MEL-03,MEL,high,verified-by-script,,"Backstab x3, sneak x2 and several ""unaware"" bonuses all stack on one blow",work/MEL-core-melee.md,493
+RNG-01,RNG,high,verified-by-script,,"A plain Royal Ballista bolt strikes its direct target twice, through walls, with no cap or falloff",work/RNG-ranged.md,165
+MAG-02,MAG,high,verified-by-script,,Truncation prices up to (per-1) per-level points and half a base point at 0,work/MAG-magic.md,190
+MAG-06,MAG,high,verified-by-script,,"Crafted Paralyze: 16 sp, 64.7% land, 100 s hold, renews unconditionally",work/MAG-magic.md,228
+MAG-07,MAG,high,verified-by-script,,"Self heals/regeneration/shields priced like damage, scale with level",work/MAG-magic.md,234
+MAG-08,MAG,high,verified-by-script,,Soulbinder Soul Lance + cost cuts = infinite magicka,work/MAG-magic.md,240
+MAG-09,MAG,high,verified-by-reading,,"Panoply ""Discipline"" refunds the last spell's cost on every weapon hit, forever",work/MAG-magic.md,247
+EQP-01,EQP,high,verified-by-script,,"`craftMods` is unvalidated and multiplies base damage, armour and enchant power",work/EQP-equipment.md,139
+EQP-02,EQP,high,verified-by-script,,"Item Maker Vampiric Effect ""when strikes"" is an uncapped 100% lifesteal",work/EQP-equipment.md,159
+EQP-03,EQP,high,verified-by-script,STA-01,Item resist outside the rolled cap reaches spell immunity,work/EQP-equipment.md,179
+STA-01,STA,high,verified-by-script,,Item / Firmament / set resistances make a character fully immune to an element or to magic,work/STA-stats-defense.md,166
+ENM-01,ENM,high,verified-by-script,,"Enemy attack rate scales with the player's level, up to 4.6x, with no cap.",work/ENM-enemies.md,189
+ENM-02,ENM,high,see notes,,Monsters never scale past level ~21; L20-45 content is trivial except multipliers.,work/ENM-enemies.md,202
+ENM-05,ENM,high,verified-by-script,,Multiplier stacking makes 20-40x HP / 24x damage elites in wild rings and Ether isles.,work/ENM-enemies.md,226
+ENM-06,ENM,high,verified-by-reading,,Sifrit in her court is party-scaled twice.,work/ENM-enemies.md,234
+GAP-01,GAP,high,verified-by-script,,Necromancy minions use frozen monster rows: a Lich ally out-damages the player 4-18x,work/GAP-peripheral.md,51
+SIM-01,SIM,high,verified-by-script,,Boss hit caps make every endgame build's boss time-to-kill identical within its cadence,11-NUMERICAL-BENCHMARKS.md,186
+MEL-04,MEL,medium,verified-by-script,,BLOW_MOST / GUARD_LEAST are per-registry caps only; the composite never binds,work/MEL-core-melee.md,507
+MEL-05,MEL,medium,verified-by-script,,"PCAAO crit chance is non-monotonic in Luck (100% at 125-174, 0% at 175+)",work/MEL-core-melee.md,518
+MEL-06,MEL,medium,verified-by-script,,Natural damage resistance is unclamped; high END/STR/WIL make armour rows negative,work/MEL-core-melee.md,527
+MEL-07,MEL,medium,verified-by-script,,"Class foes inherit monster career rules (Barbarian = Skeletal Warrior, Acrobat/Ranger silver x2)",work/MEL-core-melee.md,537
+MEL-08,MEL,medium,verified-by-script,,Under PCAAO an unarmed class foe deals 0 damage,work/MEL-core-melee.md,548
+MEL-09,MEL,medium,verified-by-reading,,Melee reach is a 2.5 m sphere intersected with the whole view frustum; FOV widens the arc,work/MEL-core-melee.md,556
+MEL-16,MEL,medium,verified-by-script,,Hand-to-hand keeps pace with or beats weapons at high skill and ignores material immunity,work/MEL-core-melee.md,599
+ABL-03,ABL,medium,verified-by-script,MEL-03,Cutthroat/Bloodletter riders and the sneak double multiply the same condition three times,work/ABL-abilities.md,233
+ABL-05,ABL,medium,verified-by-script,,Shield abilities refill one shield pool on every cast: up to 6.9% of max health per second,work/ABL-abilities.md,259
+RNG-02,RNG,medium,see notes,,"Crossbows and ballistas deal 0 in refereed PvP (duel, wild zone, siege)",work/RNG-ranged.md,183
+RNG-03,RNG,medium,verified-by-script,,A Volley or Pierce technique line on a ballista multiplies bursts,work/RNG-ranged.md,198
+RNG-04,RNG,medium,verified-by-script,,"An arrow's swing modifier and draw time are read at impact, not at release",work/RNG-ranged.md,211
+RNG-05,RNG,medium,verified-by-script,,"RR ""advanced archery"" does nothing by default, and the draw mode it governs is strictly worse",work/RNG-ranged.md,227
+RNG-06,RNG,medium,verified-by-script,,Autoaim makes every weak-point bonus on ability shots unreachable inside 45 m,work/RNG-ranged.md,240
+RNG-07,RNG,medium,verified-by-reading,,"Thrown-torch fire damage is a player-owned, unbounded setting online",work/RNG-ranged.md,255
+MAG-03,MAG,medium,verified-by-script,,Per-effect sp truncation + duplicate effects + floor 5 + post-floor mods to 1,work/MAG-magic.md,197
+MAG-10,MAG,medium,verified-by-reading,MEL-04,No composite ceiling on spell power,work/MAG-magic.md,255
+MAG-11,MAG,medium,verified-by-script,,Cost mods multiply and run after the floor,work/MAG-magic.md,263
+MAG-12,MAG,medium,verified-by-reading,,Kill-restore stacking reaches 51% max magicka per kill,work/MAG-magic.md,269
+MAG-15,MAG,medium,verified-by-reading,,"Online, ""Inability To Regen Spell Points"" is a free -14 class disadvantage",work/MAG-magic.md,284
+MAG-16,MAG,medium,verified-by-script,,Spell pierce stacks to 55 points,work/MAG-magic.md,291
+EQP-04,EQP,medium,verified-by-script,MEL-04,Item roll multipliers and post-ceiling procs sit outside `BLOW_MOST`,work/EQP-equipment.md,197
+EQP-05,EQP,medium,verified-by-script,,Imprint ignores the Legendary record's `templates`,work/EQP-equipment.md,212
+EQP-06,EQP,medium,verified-by-script,,A Rare out-stacks a Legendary: imprint + sockets + sigil + Item Maker + kept curse line,work/EQP-equipment.md,222
+EQP-07,EQP,medium,verified-by-reading,STA-10,Armour points from affixes/heirloom/sets are displayed as armour rating but work at 1/5,work/EQP-equipment.md,232
+EQP-09,EQP,medium,verified-by-reading,,Classic artifacts bypass every Bunnyfall cap,work/EQP-equipment.md,249
+EQP-12,EQP,medium,verified-by-script,,Shop-only Legendary records are unknown to the account worker's item law,work/EQP-equipment.md,267
+STA-02,STA,medium,verified-by-script,,"Under PCAAO (default) Dodging, Agility, Speed and worn armour do not change how often the player is hit",work/STA-stats-defense.md,175
+STA-03,STA,medium,computed,,`GUARD_LEAST` (10.71%) is not a floor: outside-ceiling reductions stack to 0.8%,work/STA-stats-defense.md,183
+STA-04,STA,medium,verified-by-script,,"The one-shot guard has no cooldown: any lethal foe blow from full health leaves 1 HP, every time",work/STA-stats-defense.md,191
+ENM-03,ENM,medium,verified-by-script,,Low-level death traps from classic tables.,work/ENM-enemies.md,212
+ENM-04,ENM,medium,verified-by-reading,,Party scaling is sub-linear for normal foes: 8 players kill a shared foe 1.78x faster than 1.,work/ENM-enemies.md,219
+ENM-07,ENM,medium,verified-by-script,SIM-01,Staff mini-boss and outdoor Sifrit ignore player power and party size.,work/ENM-enemies.md,245
+ENM-08,ENM,medium,see notes,SIM-01,World-boss HP budgets use a reference dps 1.3-5x below measured player dps.,work/ENM-enemies.md,253
+ENM-12,ENM,medium,verified-by-script,,The roster's spread is huge at every tier.,work/ENM-enemies.md,278
+NET-01,NET,medium,verified-by-script,,"Relay forwards `hit` frames unvalidated, and owners accept 10000-damage blows from any range",work/NET-multiplayer.md,106
+NET-02,NET,medium,verified-by-reading,,"Peer-asserted `z:1` (whole) is trusted, so it skips party toughness, trait wards, titanheart and the Sifrit immunity",work/NET-multiplayer.md,130
+NET-03,NET,medium,verified-by-reading,ENM-06,Dungeon foe door lacks the staff-boss cap and applies party toughness to staff bosses (Sifrit's court),work/NET-multiplayer.md,146
+NET-05,NET,medium,verified-by-script,,"Ally `cast` frames carry magnitudes far past the spellmaker, and the receiver applies them",work/NET-multiplayer.md,173
+GAP-02,GAP,medium,verified-by-script,,Companions are never party fighters: three companions = a 4-body party at solo toughness,work/GAP-peripheral.md,84
+SIM-03,SIM,medium,verified-by-script,,Beast form makes a level-1 werewolf 10x a level-1 fighter,11-NUMERICAL-BENCHMARKS.md,201
+SIM-04,SIM,medium,verified-by-script,,New characters hit 3-25% of swings; early fights are a miss lottery,11-NUMERICAL-BENCHMARKS.md,210
+SIM-05,SIM,medium,verified-by-script,,Hybrid builds collapse into their strongest half,11-NUMERICAL-BENCHMARKS.md,217
+SIM-06,SIM,medium,verified-by-script,,Party play is slower than solo against the only live boss that scales by party,11-NUMERICAL-BENCHMARKS.md,224
+MEL-10,MEL,low,verified-by-reading,,"The hit number and the melee HUD read the pre-sneak, pre-technique number",work/MEL-core-melee.md,564
+MEL-11,MEL,low,suspected,,Technique tempo divides the tick after the 0.09 s floor,work/MEL-core-melee.md,571
+MEL-13,MEL,low,verified-by-reading,,PCAAO ignores the skeletal-target registry,work/MEL-core-melee.md,584
+MEL-15,MEL,low,verified-by-reading,,Stats card (combatStats.js) disagrees with the live core in places,work/MEL-core-melee.md,594
+MEL-17,MEL,low,verified-by-reading,,Melee rework state and randomness outside the seeded rolls,work/MEL-core-melee.md,608
+MEL-18,MEL,low,verified-by-reading,,Order-dependent registries,work/MEL-core-melee.md,613
+ABL-02,ABL,low,verified-by-script,MEL-04,"Ability multipliers, sneak double, backstab and the offline +20% all sit outside the power ceiling",work/ABL-abilities.md,221
+ABL-04,ABL,low,verified-by-script,,Pressing a second ability cancels the first one's recovery,work/ABL-abilities.md,246
+ABL-06,ABL,low,verified-by-reading,STA-05,Fortify buffs stack when their percentages differ and only renew when equal,work/ABL-abilities.md,270
+ABL-07,ABL,low,verified-by-script,,Combinations (and racials) skip the /3 fatigue and +0.35 potency the weapon ladders get,work/ABL-abilities.md,279
+ABL-08,ABL,low,verified-by-script,,Capstones lose to rank-25 abilities over any fight longer than one burst,work/ABL-abilities.md,289
+ABL-09,ABL,low,verified-by-script,,Abilities that are worse than swinging,work/ABL-abilities.md,297
+ABL-10,ABL,low,verified-by-reading,,"Ability arrows never get the sneak double that plain, technique and melee ability hits get",work/ABL-abilities.md,306
+ABL-11,ABL,low,verified-by-reading,,The archer's-axe 'axe' opening multiplies the whole arrow (other openings add),work/ABL-abilities.md,315
+ABL-12,ABL,low,verified-by-reading,,Edge Ritual: crouch variant is a fatigue generator; stand variant multiplies after everything,work/ABL-abilities.md,321
+ABL-13,ABL,low,verified-by-reading,,Six utilities have no cooldown,work/ABL-abilities.md,327
+ABL-14,ABL,low,verified-by-reading,,The existing balance tool misstates capstones and ability timing,work/ABL-abilities.md,332
+ABL-15,ABL,low,verified-by-reading,,Turning abilities on also adds 20% to every player hit,work/ABL-abilities.md,340
+ABL-17,ABL,low,suspected,,Legacy technique cooldowns reset on every save restore,work/ABL-abilities.md,348
+ABL-19,ABL,low,verified-by-script,,Multi-beat abilities fire on-hit procs once per beat per target,work/ABL-abilities.md,357
+RNG-08,RNG,low,verified-by-script,,Shaft-to-body contact is point-sampled; misses grow with frame time; fixed 0.9 m radius,work/RNG-ranged.md,266
+RNG-09,RNG,low,verified-by-reading,MEL-03,The sneak-attack double is inconsistent across shaft kinds and stacks with backstab,work/RNG-ranged.md,277
+RNG-10,RNG,low,verified-by-script,,The crossbow is strictly weaker than a Long Bow of the same metal,work/RNG-ranged.md,283
+RNG-11,RNG,low,verified-by-reading,,RR hit-chance branch above 8000 ms is unreachable,work/RNG-ranged.md,289
+RNG-13,RNG,low,verified-by-reading,,Volley tallies Archery per arrow,work/RNG-ranged.md,298
+MAG-13,MAG,low,verified-by-reading,,Continuous Damage incumbent is shared by every caster and keeps its first magnitude,work/MAG-magic.md,274
+MAG-14,MAG,low,verified-by-reading,,Transfer Health skips all caster scaling,work/MAG-magic.md,279
+MAG-17,MAG,low,verified-by-reading,,"Offline, skill past 110 makes effect prices negative",work/MAG-magic.md,296
+MAG-19,MAG,low,verified-by-reading,,Discipline cooldowns are memory-only,work/MAG-magic.md,306
+EQP-08,EQP,low,see notes,,Per-wearer caps are invisible; unidentified worn lines work silently,work/EQP-equipment.md,242
+EQP-10,EQP,low,see notes,,"`REFORGES_MAX` is a counter clamp, not a limit",work/EQP-equipment.md,257
+STA-05,STA,low,verified-by-script,,Ability `combatPercent` fortifies stack by distinct percent value and bypass the attribute cap,work/STA-stats-defense.md,199
+STA-06,STA,low,verified-by-script,,Party Honor multiplies skill XP up to x4.5 with no cap,work/STA-stats-defense.md,207
+STA-07,STA,low,verified-by-reading,,Death-save and proc cooldowns reset on page reload,work/STA-stats-defense.md,213
+STA-08,STA,low,verified-by-reading,,Beneficial effects survive death and respawn,work/STA-stats-defense.md,219
+STA-10,STA,low,verified-by-reading,,"Firmament and set ""Armor Rating"" points are worth 1/5 of an item armour point and are the only armour PCAAO reads for to-hit",work/STA-stats-defense.md,228
+STA-11,STA,low,see notes,MEL-05,Luck >= 150 divides the PCAAO crit chance by zero,work/STA-stats-defense.md,232
+ENM-09,ENM,low,verified-by-reading,,Cromwark: champion marks are cosmetic; hazard damage stops scaling at 400 HP.,work/ENM-enemies.md,259
+ENM-10,ENM,low,verified-by-reading,,"Blight/corrupt damage follows the player, and enemy spells get it against anyone.",work/ENM-enemies.md,266
+ENM-11,ENM,low,see notes,,Elite rule texts and tiers:,work/ENM-enemies.md,272
+ENM-13,ENM,low,see notes,,Class enemies hit softer as you level.,work/ENM-enemies.md,283
+ENM-14,ENM,low,see notes,,Cards disagree with code.,work/ENM-enemies.md,287
+ENM-15,ENM,low,see notes,,"Telegraph cadence adds +5-10% to incoming damage, unmodelled in datasets.",work/ENM-enemies.md,295
+NET-04,NET,low,verified-by-script,,"Sifrit guard is per write, owner-copy only (pattern note for other bosses)",work/NET-multiplayer.md,160
+NET-06,NET,low,verified-by-reading,,Player-side combat state is client-authoritative and every budget is measure-only,work/NET-multiplayer.md,188
+NET-07,NET,low,verified-by-reading,STA-06,"Honor skill multiplier (new, 66b316864) is client-applied, and its points are farmable by two idle accounts",work/NET-multiplayer.md,200
+NET-08,NET,low,verified-by-reading,,Silent lost damage at the relay's per-target hit funnel,work/NET-multiplayer.md,211
+NET-11,NET,low,verified-by-reading,,"Raid cleanse can be claimed by counting, without fighting",work/NET-multiplayer.md,230
+NET-12,NET,low,suspected,,Elite-gate heal credit is reported by the healed client,work/NET-multiplayer.md,236
+NET-13,NET,low,verified-by-reading,,Boss trait immunities are enforced only on the striker,work/NET-multiplayer.md,242
+GAP-03,GAP,low,verified-by-reading,,Ally blows and spells skip boss traits,work/GAP-peripheral.md,105
+GAP-04,GAP,low,verified-by-script,,Non-foe damage passes guards and death saves; Firmament books falls and traps as spells,work/GAP-peripheral.md,119
+GAP-06,GAP,low,verified-by-reading,,Champion thorns read the pre-door blow,work/GAP-peripheral.md,149
+MEL-12,MEL,info,verified-by-reading,,Dead or shadowed switches and code under the defaults,work/MEL-core-melee.md,577
+MEL-14,MEL,info,verified-by-reading,,"Blunt weapons are halved against Skeletal Warriors too (DFU-faithful), then x0.8 in PCAAO",work/MEL-core-melee.md,589
+MEL-19,MEL,info,see notes,,Hook points owned by other investigators (where they enter the melee pipeline),work/MEL-core-melee.md,619
+ABL-01,ABL,info,verified-by-reading,,Abilities are not live for players; the live burst layer is legacy techniques + martial paths,work/ABL-abilities.md,209
+ABL-16,ABL,info,verified-by-reading,,"Offline, legacy techniques and abilities run side by side",work/ABL-abilities.md,344
+ABL-18,ABL,info,verified-by-reading,,CapstonePower's Renown term is dead,work/ABL-abilities.md,353
+ABL-20,ABL,info,verified-by-reading,,Martial blow cap only binds one path,work/ABL-abilities.md,364
+RNG-00,RNG,info,verified-by-reading,,Technique arrows crashed with a TDZ ReferenceError,work/RNG-ranged.md,159
+RNG-12,RNG,info,see notes,,Ranged costs that exist and those that do not,work/RNG-ranged.md,293
+RNG-14,RNG,info,see notes,,Stale claims,work/RNG-ranged.md,302
+MAG-18,MAG,info,verified-by-reading,,Disintegrate and DoT rounds skip `blowTaken`; rider splashes skip it too,work/MAG-magic.md,301
+EQP-11,EQP,info,see notes,,"Client-side mutations: upgrade, temper, hone, reforge, imprint, imbue",work/EQP-equipment.md,261
+STA-09,STA,info,verified-by-reading,,Mentor mode never scales the player (dead code and stale claims),work/STA-stats-defense.md,223
+STA-12,STA,info,see notes,,HP class identity is compressed online,work/STA-stats-defense.md,235
+STA-13,STA,info,see notes,,Several held Elemental Resistance items sum to certain resistance,work/STA-stats-defense.md,238
+NET-09,NET,info,verified-by-script,,"Relay boss caps hold, and party size or buffs cannot shorten their TTK",work/NET-multiplayer.md,218
+NET-10,NET,info,verified-by-script,,PvP referee,work/NET-multiplayer.md,224
+GAP-05,GAP,info,verified-by-script,,"Heal True and provisioning potions: full heals with no cooldown, +115% potency",work/GAP-peripheral.md,136
+GAP-07,GAP,info,verified-by-script,,Artifact summons bypass the companion cap,work/GAP-peripheral.md,162

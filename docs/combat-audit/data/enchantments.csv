@@ -1,0 +1,176 @@
+type,param,label,cost,sideEffect,weaponOnly,multiple,runtime
+BadReactionsFrom,0,Humanoids,-120,true,false,true,
+BadReactionsFrom,1,Animals,-80,true,false,true,
+BadReactionsFrom,2,Daedra,-120,true,false,true,
+BadRepWith,0,Commoners,-1000,true,false,true,
+BadRepWith,1,Merchants,-1000,true,false,true,
+BadRepWith,2,Scholars,-1000,true,false,true,
+BadRepWith,3,Nobility,-1000,true,false,true,
+BadRepWith,4,Underworld,-1000,true,false,true,
+BadRepWith,5,All,-5000,true,false,true,
+ExtraSpellPts,0,During Winter,500,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,1,During Spring,500,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,2,During Summer,500,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,3,During Fall,500,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,4,During Full Moon,200,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,5,During Half Moon,200,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,6,During New Moon,200,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,7,Near Undead,700,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,8,Near Daedra,800,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,9,Near Humanoids,900,false,false,true,+75 max magicka while condition holds
+ExtraSpellPts,10,Near Animals,1000,false,false,true,+75 max magicka while condition holds
+GoodRepWith,0,Commoners,1000,false,false,true,
+GoodRepWith,1,Merchants,1000,false,false,true,
+GoodRepWith,2,Scholars,1000,false,false,true,
+GoodRepWith,3,Nobility,1000,false,false,true,
+GoodRepWith,4,Underworld,1000,false,false,true,
+GoodRepWith,5,All,5000,false,false,true,
+HealthLeech,0,Whenever used,-4000,true,false,true,user takes 8 per strike (param0) or 1 per 4 rounds unless used daily/weekly
+HealthLeech,1,Unless used daily,-500,true,false,true,user takes 8 per strike (param0) or 1 per 4 rounds unless used daily/weekly
+HealthLeech,2,Unless used weekly,-200,true,false,true,user takes 8 per strike (param0) or 1 per 4 rounds unless used daily/weekly
+ImprovesTalents,0,Hearing,500,false,false,true,
+ImprovesTalents,1,Athleticism,600,false,false,true,
+ImprovesTalents,2,Adrenaline Rush,600,false,false,true,
+IncreasedWeightAllowance,0,25% additional,400,false,false,false,+25% / +50% (max-set)
+IncreasedWeightAllowance,1,50% additional,600,false,false,false,+25% / +50% (max-set)
+ItemDeteriorates,0,all the time,-3000,true,false,true,
+ItemDeteriorates,1,in sunlight,-1500,true,false,true,
+ItemDeteriorates,2,in holy places,-500,true,false,true,
+LowDamageVs,0,Undead,-800,true,true,true,-5 flat damage
+LowDamageVs,1,Daedra,-900,true,true,true,-5 flat damage
+LowDamageVs,2,Humanoid,-1000,true,true,true,-5 flat damage
+LowDamageVs,3,Animals,-1200,true,true,true,-5 flat damage
+PotentVs,0,Undead,800,false,true,true,+5 flat damage after every multiplier (Strikes payload)
+PotentVs,1,Daedra,900,false,true,true,+5 flat damage after every multiplier (Strikes payload)
+PotentVs,2,Humanoid,1000,false,true,true,+5 flat damage after every multiplier (Strikes payload)
+PotentVs,3,Animals,1200,false,true,true,+5 flat damage after every multiplier (Strikes payload)
+RegensHealth,0,all the time,4000,false,false,true,+1 health every 4 magic rounds
+RegensHealth,1,in sunlight,3000,false,false,true,+1 health every 4 magic rounds
+RegensHealth,2,in darkness,3000,false,false,true,+1 health every 4 magic rounds
+SoulBound,0,,0,false,false,false,
+SoulBound,1,,-10,true,false,false,
+SoulBound,2,,-20,true,false,false,
+SoulBound,3,,0,false,false,false,
+SoulBound,4,,0,false,false,false,
+SoulBound,5,,0,false,false,false,
+SoulBound,6,,0,false,false,false,
+SoulBound,7,,-10,true,false,false,
+SoulBound,8,,-30,true,false,false,
+SoulBound,9,,-90,true,false,false,
+SoulBound,10,,-100,true,false,false,
+SoulBound,11,,0,false,false,false,
+SoulBound,12,,-10,true,false,false,
+SoulBound,13,,-30,true,false,false,
+SoulBound,14,,-140,true,false,false,
+SoulBound,15,,0,false,false,false,
+SoulBound,16,,-30,true,false,false,
+SoulBound,17,,0,false,false,false,
+SoulBound,18,,-300,true,false,false,
+SoulBound,19,,-100,true,false,false,
+SoulBound,20,,0,false,false,false,
+SoulBound,21,,-30,true,false,false,
+SoulBound,22,,-30,true,false,false,
+SoulBound,23,,-300,true,false,false,
+SoulBound,24,,-10,true,false,false,
+SoulBound,25,,-500,true,false,false,
+SoulBound,26,,-500,true,false,false,
+SoulBound,27,,-100,true,false,false,
+SoulBound,28,,-700,true,false,false,
+SoulBound,29,,-1500,true,false,false,
+SoulBound,30,,-1000,true,false,false,
+SoulBound,31,,-8000,true,false,false,
+SoulBound,32,,-1000,true,false,false,
+SoulBound,33,,-2500,true,false,false,
+SoulBound,34,,-5000,true,false,false,
+SoulBound,35,,-300,true,false,false,
+SoulBound,36,,-300,true,false,false,
+SoulBound,37,,-300,true,false,false,
+SoulBound,38,,-300,true,false,false,
+SoulBound,39,,0,false,false,false,
+SoulBound,40,,-5000,true,false,false,
+SoulBound,41,,-100,true,false,false,
+SoulBound,42,,-100,true,false,false,
+UserTakesDamage,0,in sunlight,-6000,true,false,true,1 per 4 rounds in sunlight / holy places
+UserTakesDamage,1,in holy places,-1000,true,false,true,1 per 4 rounds in sunlight / holy places
+VampiricEffect,0,at range,2000,false,false,true,"param0 at range: 1 hp/4 rounds from each foe within 2.25; param1 when strikes: heals 100% of final damage dealt, no cap"
+VampiricEffect,1,when strikes,1000,false,false,true,"param0 at range: 1 hp/4 rounds from each foe within 2.25; param1 when strikes: heals 100% of final damage dealt, no cap"
+AbsorbsSpells,-1,,1500,false,false,true,spell absorption flag
+ExtraWeight,-1,,-100,true,false,false,
+FeatherWeight,-1,,100,false,false,false,
+RepairsObjects,-1,,900,false,false,true,
+StrengthensArmor,-1,,700,false,false,false,"-5 to enemy hit chance (min-set, never stacks)"
+WeakensArmor,-1,,-700,true,false,false,
+EnhancesSkill,0..34,any skill,900,false,false,true,"+15 skill per row, stacks across rows and items"
+CastWhenUsed,4,Levitate,330,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,5,Light,250,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,6,Invisibility,540,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,7,Wizard's Fire,480,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,8,Shock,380,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,9,Strength Leech,480,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,10,Free Action,1650,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,18,Open,900,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,11,Resist Cold,1560,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,12,Resist Fire,1560,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,13,Resist Shock,1560,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,19,Wizard Lock,1740,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,14,Fireball,470,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,15,Cure Poison,1020,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,16,Ice Bolt,990,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,17,Shield,1040,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,22,Spell Shield,1980,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,23,Silence,1530,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,24,Troll's Blood,920,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,20,Ice Storm,1420,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,25,Fire Storm,840,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,26,Resist Poison,1650,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,33,Wildfire,1020,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,27,Spell Drain,1300,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,28,Far Silence,2290,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,29,Toxic Cloud,1020,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,34,Wizard Rend,1610,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,30,Shalidor's Mirror,1930,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,31,Lightning,760,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,35,Medusa's Gaze,2140,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,36,Force Bolt,3030,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,32,Gods' Fire,1750,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,40,Stamina,130,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,64,Heal,360,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,60,Balyna's Antidote,930,false,false,true,casts on use; 10 condition per use
+CastWhenUsed,94,Recall,480,false,false,true,casts on use; 10 condition per use
+CastWhenHeld,37,Slowfalling,240,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,39,Spell Resistance,1230,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,41,Water Walking,170,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,10,Free Action,1650,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,42,Water Breathing,170,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,11,Resist Cold,1560,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,12,Resist Fire,1560,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,26,Resist Poison,1560,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,13,Resist Shock,1560,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,6,Invisibility,540,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,44,Chameleon,210,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,45,Shadow Form,150,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,46,Spell Reflection,1720,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,24,Troll's Blood,920,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,47,Spell Absorption,1720,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,4,Levitate,330,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,49,Tongues,1590,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,82,Orc Strength,1020,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,83,Wisdom,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,84,Iron Will,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,85,Nimbleness,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,86,Feet of Notorgo,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,87,Fortitude,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,88,Charisma,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenHeld,89,Jack of Trades,1200,false,false,true,spell pinned while worn; equip bill in condition unless rewear inside 6 h; Legendary pays none
+CastWhenStrikes,50,Paralysis,1620,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,53,Hand of Sleep,780,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,52,Vampiric Touch,1380,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,54,Magicka Leech,930,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,56,Hand of Decay,1830,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,33,Wildfire,1020,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,20,Ice Storm,840,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,25,Fire Storm,840,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,16,Ice Bolt,990,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,7,Wizard's Fire,480,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,55,Sphere of Negation,4230,false,true,true,casts the spell on the target; 10 condition per strike
+CastWhenStrikes,67,Energy Leech,1260,false,true,true,casts the spell on the target; 10 condition per strike

@@ -1,0 +1,2419 @@
+id,name,encL,variant,hpAvg,dmgMult,incomingDps,ttkS,ttdS,killCostPctHp,placeFullHpMult,placeFullDmgMult,blightDmgMult
+0,Rat,1,plain,25,1,0.31,6,129.1,4.6,1,1,1.25
+0,Rat,1,champion,49,1.25,0.39,11.9,103.3,11.5,1,1,1.25
+0,Rat,1,champion-mighty,49,1.88,0.58,11.9,68.9,17.3,1,1,1.25
+0,Rat,1,champion-stalwart,74,1.25,0.39,17.9,103.3,17.3,1,1,1.25
+0,Rat,1,elite-overworld,124,3,0.93,29.8,43,69.3,1,1,1.25
+0,Rat,1,elite-dungeon-foe,49,2,0.62,11.9,64.6,18.5,1,1,1.25
+0,Rat,1,elite-in-elite-dungeon,173,4,1.24,41.8,32.3,129.4,1,1,1.25
+0,Rat,1,super-dungeon-foe,99,2.5,0.77,23.9,51.6,46.2,1,1,1.25
+0,Rat,1,elite-in-super-dungeon,223,4.5,1.39,53.7,28.7,187.1,1,1,1.25
+0,Rat,1,wild-ring1,124,5,1.55,29.8,25.8,115.5,1,1,1.25
+0,Rat,1,wild-ring4,198,8,2.48,47.7,16.1,295.7,1,1,1.25
+0,Rat,1,elite-wild-ring4,990,24,7.44,238.6,5.4,4435.1,1,1,1.25
+0,Rat,1,staff-boss(x10hp),247,3,0.93,59.6,43,138.6,1,1,1.25
+0,Rat,20,plain,25,1,0.13,1.6,1625.4,0.1,1,1,1.25
+0,Rat,20,champion,50,1.25,0.16,3.3,1300.3,0.3,1,1,1.25
+0,Rat,20,champion-mighty,50,1.88,0.24,3.3,866.9,0.4,1,1,1.25
+0,Rat,20,champion-stalwart,75,1.25,0.16,4.9,1300.3,0.4,1,1,1.25
+0,Rat,20,elite-overworld,125,3,0.39,8.2,541.8,1.5,1,1,1.25
+0,Rat,20,elite-dungeon-foe,50,2,0.26,3.3,812.7,0.4,1,1,1.25
+0,Rat,20,elite-in-elite-dungeon,175,4,0.52,11.5,406.3,2.8,1,1,1.25
+0,Rat,20,super-dungeon-foe,100,2.5,0.32,6.6,650.2,1,1,1,1.25
+0,Rat,20,elite-in-super-dungeon,225,4.5,0.58,14.8,361.2,4.1,1,1,1.25
+0,Rat,20,wild-ring1,125,5,0.65,8.2,325.1,2.5,1,1,1.25
+0,Rat,20,wild-ring4,200,8,1.03,13.1,203.2,6.5,1,1,1.25
+0,Rat,20,elite-wild-ring4,1001,24,3.1,65.6,67.7,96.8,1,1,1.25
+0,Rat,20,staff-boss(x10hp),250,3,0.39,16.4,541.8,3,1,1,1.25
+0,Rat,40,plain,25,1,0.06,1.3,6679.3,0,1,1,1.25
+0,Rat,40,champion,51,1.25,0.08,2.6,5343.5,0,1,1,1.25
+0,Rat,40,champion-mighty,51,1.88,0.12,2.6,3562.3,0.1,1,1,1.25
+0,Rat,40,champion-stalwart,76,1.25,0.08,3.9,5343.5,0.1,1,1,1.25
+0,Rat,40,elite-overworld,126,3,0.18,6.5,2226.4,0.3,1,1,1.25
+0,Rat,40,elite-dungeon-foe,51,2,0.12,2.6,3339.7,0.1,1,1,1.25
+0,Rat,40,elite-in-elite-dungeon,177,4,0.25,9.1,1669.8,0.5,1,1,1.25
+0,Rat,40,super-dungeon-foe,101,2.5,0.15,5.2,2671.7,0.2,1,1,1.25
+0,Rat,40,elite-in-super-dungeon,228,4.5,0.28,11.7,1484.3,0.8,1,1,1.25
+0,Rat,40,wild-ring1,126,5,0.31,6.5,1335.9,0.5,1,1,1.25
+0,Rat,40,wild-ring4,202,8,0.49,10.4,834.9,1.2,1,1,1.25
+0,Rat,40,elite-wild-ring4,1012,24,1.47,51.9,278.3,18.6,1,1,1.25
+0,Rat,40,staff-boss(x10hp),253,3,0.18,13,2226.4,0.6,1,1,1.25
+1,Imp,1,plain,15,1,1.13,7.8,35.4,22.1,1,1,1.25
+1,Imp,1,champion,30,1.25,1.41,15.7,28.3,55.3,1,1,1.25
+1,Imp,1,champion-mighty,30,1.88,2.12,15.7,18.9,82.9,1,1,1.25
+1,Imp,1,champion-stalwart,45,1.25,1.41,23.5,28.3,82.9,1,1,1.25
+1,Imp,1,elite-overworld,75,3,3.39,39.1,11.8,331.7,1,1,1.25
+1,Imp,1,elite-dungeon-foe,30,2,2.26,15.7,17.7,88.5,1,1,1.25
+1,Imp,1,elite-in-elite-dungeon,104,4,4.52,54.8,8.9,619.2,1,1,1.25
+1,Imp,1,super-dungeon-foe,60,2.5,2.82,31.3,14.2,221.1,1,1,1.25
+1,Imp,1,elite-in-super-dungeon,134,4.5,5.08,70.5,7.9,895.6,1,1,1.25
+1,Imp,1,wild-ring1,75,5,5.65,39.1,7.1,552.9,1,1,1.25
+1,Imp,1,wild-ring4,119,8,9.04,62.6,4.4,1415.3,1,1,1.25
+1,Imp,1,elite-wild-ring4,597,24,27.12,313.2,1.5,21229.6,1,1,1.25
+1,Imp,1,staff-boss(x10hp),149,3,3.39,78.3,11.8,663.4,1,1,1.25
+1,Imp,20,plain,15,1,0.67,1,311.7,0.3,1,1,1.25
+1,Imp,20,champion,30,1.25,0.84,2,249.4,0.8,1,1,1.25
+1,Imp,20,champion-mighty,30,1.88,1.26,2,166.2,1.2,1,1,1.25
+1,Imp,20,champion-stalwart,45,1.25,0.84,3,249.4,1.2,1,1,1.25
+1,Imp,20,elite-overworld,76,3,2.02,5,103.9,4.8,1,1,1.25
+1,Imp,20,elite-dungeon-foe,30,2,1.35,2,155.8,1.3,1,1,1.25
+1,Imp,20,elite-in-elite-dungeon,106,4,2.7,7,77.9,9,1,1,1.25
+1,Imp,20,super-dungeon-foe,60,2.5,1.68,4,124.7,3.2,1,1,1.25
+1,Imp,20,elite-in-super-dungeon,136,4.5,3.03,9,69.3,13.1,1,1,1.25
+1,Imp,20,wild-ring1,76,5,3.37,5,62.3,8.1,1,1,1.25
+1,Imp,20,wild-ring4,121,8,5.39,8,39,20.6,1,1,1.25
+1,Imp,20,elite-wild-ring4,604,24,16.17,40.2,13,309.3,1,1,1.25
+1,Imp,20,staff-boss(x10hp),151,3,2.02,10,103.9,9.7,1,1,1.25
+1,Imp,40,plain,15,1,0.37,0.8,1099.6,0.1,1,1,1.25
+1,Imp,40,champion,30,1.25,0.47,1.5,879.7,0.2,1,1,1.25
+1,Imp,40,champion-mighty,30,1.88,0.7,1.5,586.4,0.3,1,1,1.25
+1,Imp,40,champion-stalwart,45,1.25,0.47,2.3,879.7,0.3,1,1,1.25
+1,Imp,40,elite-overworld,75,3,1.12,3.8,366.5,1,1,1,1.25
+1,Imp,40,elite-dungeon-foe,30,2,0.75,1.5,549.8,0.3,1,1,1.25
+1,Imp,40,elite-in-elite-dungeon,106,4,1.49,5.3,274.9,1.9,1,1,1.25
+1,Imp,40,super-dungeon-foe,60,2.5,0.93,3,439.8,0.7,1,1,1.25
+1,Imp,40,elite-in-super-dungeon,136,4.5,1.68,6.8,244.3,2.8,1,1,1.25
+1,Imp,40,wild-ring1,75,5,1.86,3.8,219.9,1.7,1,1,1.25
+1,Imp,40,wild-ring4,121,8,2.98,6.1,137.4,4.4,1,1,1.25
+1,Imp,40,elite-wild-ring4,603,24,8.95,30.4,45.8,66.3,1,1,1.25
+1,Imp,40,staff-boss(x10hp),151,3,1.12,7.6,366.5,2.1,1,1,1.25
+2,Spriggan,1,plain,33,1,1.99,24.3,20.1,120.7,1,1,1.25
+2,Spriggan,1,champion,65,1.25,2.48,48.6,16.1,301.7,1,1,1.25
+2,Spriggan,1,champion-mighty,65,1.88,3.73,48.6,10.7,452.5,1,1,1.25
+2,Spriggan,1,champion-stalwart,98,1.25,2.48,72.9,16.1,452.5,1,1,1.25
+2,Spriggan,1,elite-overworld,163,3,5.96,121.5,6.7,1810.1,1,1,1.25
+2,Spriggan,1,elite-dungeon-foe,65,2,3.97,48.6,10.1,482.7,1,1,1.25
+2,Spriggan,1,elite-in-elite-dungeon,229,4,7.95,170.1,5,3378.8,1,1,1.25
+2,Spriggan,1,super-dungeon-foe,131,2.5,4.97,97.2,8.1,1206.7,1,1,1.25
+2,Spriggan,1,elite-in-super-dungeon,294,4.5,8.94,218.6,4.5,4887.3,1,1,1.25
+2,Spriggan,1,wild-ring1,163,5,9.93,121.5,4,3016.8,1,1,1.25
+2,Spriggan,1,wild-ring4,261,8,15.9,194.3,2.5,7723.1,1,1,1.25
+2,Spriggan,1,elite-wild-ring4,1306,24,47.69,971.7,0.8,115846.1,1,1,1.25
+2,Spriggan,1,staff-boss(x10hp),326,3,5.96,242.9,6.7,3620.2,1,1,1.25
+2,Spriggan,20,plain,33,1,1.07,1.8,196.5,0.9,1,1,1.25
+2,Spriggan,20,champion,65,1.25,1.34,3.5,157.2,2.2,1,1,1.25
+2,Spriggan,20,champion-mighty,65,1.88,2,3.5,104.8,3.3,1,1,1.25
+2,Spriggan,20,champion-stalwart,98,1.25,1.34,5.3,157.2,3.3,1,1,1.25
+2,Spriggan,20,elite-overworld,164,3,3.21,8.8,65.5,13.4,1,1,1.25
+2,Spriggan,20,elite-dungeon-foe,65,2,2.14,3.5,98.3,3.6,1,1,1.25
+2,Spriggan,20,elite-in-elite-dungeon,229,4,4.27,12.3,49.1,25,1,1,1.25
+2,Spriggan,20,super-dungeon-foe,131,2.5,2.67,7,78.6,8.9,1,1,1.25
+2,Spriggan,20,elite-in-super-dungeon,295,4.5,4.81,15.8,43.7,36.1,1,1,1.25
+2,Spriggan,20,wild-ring1,164,5,5.34,8.8,39.3,22.3,1,1,1.25
+2,Spriggan,20,wild-ring4,262,8,8.55,14,24.6,57.1,1,1,1.25
+2,Spriggan,20,elite-wild-ring4,1309,24,25.65,70.1,8.2,856.7,1,1,1.25
+2,Spriggan,20,staff-boss(x10hp),327,3,3.21,17.5,65.5,26.8,1,1,1.25
+2,Spriggan,40,plain,32,1,0.5,1.4,817.7,0.2,1,1,1.25
+2,Spriggan,40,champion,65,1.25,0.63,2.7,654.2,0.4,1,1,1.25
+2,Spriggan,40,champion-mighty,65,1.88,0.94,2.7,436.1,0.6,1,1,1.25
+2,Spriggan,40,champion-stalwart,97,1.25,0.63,4.1,654.2,0.6,1,1,1.25
+2,Spriggan,40,elite-overworld,162,3,1.5,6.8,272.6,2.5,1,1,1.25
+2,Spriggan,40,elite-dungeon-foe,65,2,1,2.7,408.9,0.7,1,1,1.25
+2,Spriggan,40,elite-in-elite-dungeon,227,4,2.01,9.6,204.4,4.7,1,1,1.25
+2,Spriggan,40,super-dungeon-foe,130,2.5,1.25,5.5,327.1,1.7,1,1,1.25
+2,Spriggan,40,elite-in-super-dungeon,292,4.5,2.26,12.3,181.7,6.8,1,1,1.25
+2,Spriggan,40,wild-ring1,162,5,2.51,6.8,163.5,4.2,1,1,1.25
+2,Spriggan,40,wild-ring4,259,8,4.01,10.9,102.2,10.7,1,1,1.25
+2,Spriggan,40,elite-wild-ring4,1296,24,12.03,54.6,34.1,160.3,1,1,1.25
+2,Spriggan,40,staff-boss(x10hp),324,3,1.5,13.7,272.6,5,1,1,1.25
+3,Giant Bat,1,plain,9,1,0.36,4.5,110.8,4,1,1,1.25
+3,Giant Bat,1,champion,18,1.25,0.45,8.9,88.6,10.1,1,1,1.25
+3,Giant Bat,1,champion-mighty,18,1.88,0.68,8.9,59.1,15.1,1,1,1.25
+3,Giant Bat,1,champion-stalwart,27,1.25,0.45,13.4,88.6,15.1,1,1,1.25
+3,Giant Bat,1,elite-overworld,45,3,1.08,22.3,36.9,60.3,1,1,1.25
+3,Giant Bat,1,elite-dungeon-foe,18,2,0.72,8.9,55.4,16.1,1,1,1.25
+3,Giant Bat,1,elite-in-elite-dungeon,62,4,1.44,31.2,27.7,112.6,1,1,1.25
+3,Giant Bat,1,super-dungeon-foe,36,2.5,0.9,17.8,44.3,40.2,1,1,1.25
+3,Giant Bat,1,elite-in-super-dungeon,80,4.5,1.62,40.1,24.6,162.8,1,1,1.25
+3,Giant Bat,1,wild-ring1,45,5,1.81,22.3,22.2,100.5,1,1,1.25
+3,Giant Bat,1,wild-ring4,71,8,2.89,35.6,13.8,257.3,1,1,1.25
+3,Giant Bat,1,elite-wild-ring4,357,24,8.67,178.2,4.6,3859.5,1,1,1.25
+3,Giant Bat,1,staff-boss(x10hp),89,3,1.08,44.5,36.9,120.6,1,1,1.25
+3,Giant Bat,20,plain,9,1,0.19,0.6,1103.4,0.1,1,1,1.25
+3,Giant Bat,20,champion,18,1.25,0.24,1.1,882.7,0.1,1,1,1.25
+3,Giant Bat,20,champion-mighty,18,1.88,0.36,1.1,588.5,0.2,1,1,1.25
+3,Giant Bat,20,champion-stalwart,27,1.25,0.24,1.7,882.7,0.2,1,1,1.25
+3,Giant Bat,20,elite-overworld,45,3,0.57,2.9,367.8,0.8,1,1,1.25
+3,Giant Bat,20,elite-dungeon-foe,18,2,0.38,1.1,551.7,0.2,1,1,1.25
+3,Giant Bat,20,elite-in-elite-dungeon,63,4,0.76,4,275.8,1.5,1,1,1.25
+3,Giant Bat,20,super-dungeon-foe,36,2.5,0.48,2.3,441.4,0.5,1,1,1.25
+3,Giant Bat,20,elite-in-super-dungeon,81,4.5,0.86,5.1,245.2,2.1,1,1,1.25
+3,Giant Bat,20,wild-ring1,45,5,0.95,2.9,220.7,1.3,1,1,1.25
+3,Giant Bat,20,wild-ring4,72,8,1.52,4.6,137.9,3.3,1,1,1.25
+3,Giant Bat,20,elite-wild-ring4,361,24,4.57,22.9,46,49.7,1,1,1.25
+3,Giant Bat,20,staff-boss(x10hp),90,3,0.57,5.7,367.8,1.6,1,1,1.25
+3,Giant Bat,40,plain,9,1,0.13,0.5,3072.3,0,1,1,1.25
+3,Giant Bat,40,champion,18,1.25,0.17,0.9,2457.8,0,1,1,1.25
+3,Giant Bat,40,champion-mighty,18,1.88,0.25,0.9,1638.6,0.1,1,1,1.25
+3,Giant Bat,40,champion-stalwart,27,1.25,0.17,1.4,2457.8,0.1,1,1,1.25
+3,Giant Bat,40,elite-overworld,44,3,0.4,2.3,1024.1,0.2,1,1,1.25
+3,Giant Bat,40,elite-dungeon-foe,18,2,0.27,0.9,1536.2,0.1,1,1,1.25
+3,Giant Bat,40,elite-in-elite-dungeon,62,4,0.53,3.2,768.1,0.4,1,1,1.25
+3,Giant Bat,40,super-dungeon-foe,36,2.5,0.33,1.8,1228.9,0.1,1,1,1.25
+3,Giant Bat,40,elite-in-super-dungeon,80,4.5,0.6,4.1,682.7,0.6,1,1,1.25
+3,Giant Bat,40,wild-ring1,44,5,0.67,2.3,614.5,0.4,1,1,1.25
+3,Giant Bat,40,wild-ring4,71,8,1.07,3.6,384,1,1,1,1.25
+3,Giant Bat,40,elite-wild-ring4,355,24,3.2,18.2,128,14.3,1,1,1.25
+3,Giant Bat,40,staff-boss(x10hp),89,3,0.4,4.6,1024.1,0.4,1,1,1.25
+4,Grizzly Bear,1,plain,83,1,3.19,24.8,12.5,198,1,1,1.25
+4,Grizzly Bear,1,champion,166,1.25,3.99,49.7,10,495,1,1,1.25
+4,Grizzly Bear,1,champion-mighty,166,1.88,5.98,49.7,6.7,742.5,1,1,1.25
+4,Grizzly Bear,1,champion-stalwart,249,1.25,3.99,74.5,10,742.5,1,1,1.25
+4,Grizzly Bear,1,elite-overworld,415,3,9.57,124.1,4.2,2969.9,1,1,1.25
+4,Grizzly Bear,1,elite-dungeon-foe,166,2,6.38,49.7,6.3,792,1,1,1.25
+4,Grizzly Bear,1,elite-in-elite-dungeon,581,4,12.76,173.8,3.1,5543.8,1,1,1.25
+4,Grizzly Bear,1,super-dungeon-foe,332,2.5,7.98,99.3,5,1979.9,1,1,1.25
+4,Grizzly Bear,1,elite-in-super-dungeon,746,4.5,14.36,223.4,2.8,8018.7,1,1,1.25
+4,Grizzly Bear,1,wild-ring1,415,5,15.95,124.1,2.5,4949.8,1,1,1.25
+4,Grizzly Bear,1,wild-ring4,664,8,25.52,198.6,1.6,12671.5,1,1,1.25
+4,Grizzly Bear,1,elite-wild-ring4,3318,24,76.56,993,0.5,190072.4,1,1,1.25
+4,Grizzly Bear,1,staff-boss(x10hp),829,3,9.57,248.3,4.2,5939.8,1,1,1.25
+4,Grizzly Bear,20,plain,82,1,2.04,5.9,103.1,5.8,1,1,1.25
+4,Grizzly Bear,20,champion,165,1.25,2.55,11.9,82.5,14.4,1,1,1.25
+4,Grizzly Bear,20,champion-mighty,165,1.88,3.82,11.9,55,21.6,1,1,1.25
+4,Grizzly Bear,20,champion-stalwart,247,1.25,2.55,17.8,82.5,21.6,1,1,1.25
+4,Grizzly Bear,20,elite-overworld,412,3,6.11,29.7,34.4,86.5,1,1,1.25
+4,Grizzly Bear,20,elite-dungeon-foe,165,2,4.07,11.9,51.5,23.1,1,1,1.25
+4,Grizzly Bear,20,elite-in-elite-dungeon,576,4,8.15,41.6,25.8,161.5,1,1,1.25
+4,Grizzly Bear,20,super-dungeon-foe,329,2.5,5.09,23.8,41.2,57.7,1,1,1.25
+4,Grizzly Bear,20,elite-in-super-dungeon,741,4.5,9.17,53.5,22.9,233.6,1,1,1.25
+4,Grizzly Bear,20,wild-ring1,412,5,10.19,29.7,20.6,144.2,1,1,1.25
+4,Grizzly Bear,20,wild-ring4,659,8,16.3,47.6,12.9,369.2,1,1,1.25
+4,Grizzly Bear,20,elite-wild-ring4,3294,24,48.89,237.8,4.3,5537.6,1,1,1.25
+4,Grizzly Bear,20,staff-boss(x10hp),823,3,6.11,59.5,34.4,173,1,1,1.25
+4,Grizzly Bear,40,plain,83,1,1.21,4.6,339.7,1.4,1,1,1.25
+4,Grizzly Bear,40,champion,166,1.25,1.51,9.3,271.8,3.4,1,1,1.25
+4,Grizzly Bear,40,champion-mighty,166,1.88,2.26,9.3,181.2,5.1,1,1,1.25
+4,Grizzly Bear,40,champion-stalwart,248,1.25,1.51,13.9,271.8,5.1,1,1,1.25
+4,Grizzly Bear,40,elite-overworld,414,3,3.62,23.1,113.2,20.4,1,1,1.25
+4,Grizzly Bear,40,elite-dungeon-foe,166,2,2.41,9.3,169.8,5.5,1,1,1.25
+4,Grizzly Bear,40,elite-in-elite-dungeon,579,4,4.83,32.4,84.9,38.2,1,1,1.25
+4,Grizzly Bear,40,super-dungeon-foe,331,2.5,3.02,18.5,135.9,13.6,1,1,1.25
+4,Grizzly Bear,40,elite-in-super-dungeon,745,4.5,5.43,41.7,75.5,55.2,1,1,1.25
+4,Grizzly Bear,40,wild-ring1,414,5,6.03,23.1,67.9,34.1,1,1,1.25
+4,Grizzly Bear,40,wild-ring4,662,8,9.66,37,42.5,87.2,1,1,1.25
+4,Grizzly Bear,40,elite-wild-ring4,3311,24,28.97,185.1,14.2,1308,1,1,1.25
+4,Grizzly Bear,40,staff-boss(x10hp),828,3,3.62,46.3,113.2,40.9,1,1,1.25
+5,Sabretooth Tiger,1,plain,48,1,4.21,20.8,9.5,219.3,1,1,1.25
+5,Sabretooth Tiger,1,champion,96,1.25,5.27,41.6,7.6,548.3,1,1,1.25
+5,Sabretooth Tiger,1,champion-mighty,96,1.88,7.9,41.6,5.1,822.4,1,1,1.25
+5,Sabretooth Tiger,1,champion-stalwart,144,1.25,5.27,62.5,7.6,822.4,1,1,1.25
+5,Sabretooth Tiger,1,elite-overworld,239,3,12.64,104.1,3.2,3289.5,1,1,1.25
+5,Sabretooth Tiger,1,elite-dungeon-foe,96,2,8.43,41.6,4.7,877.2,1,1,1.25
+5,Sabretooth Tiger,1,elite-in-elite-dungeon,335,4,16.85,145.8,2.4,6140.5,1,1,1.25
+5,Sabretooth Tiger,1,super-dungeon-foe,191,2.5,10.53,83.3,3.8,2193,1,1,1.25
+5,Sabretooth Tiger,1,elite-in-super-dungeon,431,4.5,18.96,187.4,2.1,8881.7,1,1,1.25
+5,Sabretooth Tiger,1,wild-ring1,239,5,21.06,104.1,1.9,5482.5,1,1,1.25
+5,Sabretooth Tiger,1,wild-ring4,383,8,33.7,166.6,1.2,14035.3,1,1,1.25
+5,Sabretooth Tiger,1,elite-wild-ring4,1914,24,101.11,832.9,0.4,210529.9,1,1,1.25
+5,Sabretooth Tiger,1,staff-boss(x10hp),479,3,12.64,208.2,3.2,6579.1,1,1,1.25
+5,Sabretooth Tiger,20,plain,48,1,2.89,3.5,72.6,4.8,1,1,1.25
+5,Sabretooth Tiger,20,champion,96,1.25,3.61,7,58.1,12,1,1,1.25
+5,Sabretooth Tiger,20,champion-mighty,96,1.88,5.42,7,38.7,18.1,1,1,1.25
+5,Sabretooth Tiger,20,champion-stalwart,143,1.25,3.61,10.5,58.1,18.1,1,1,1.25
+5,Sabretooth Tiger,20,elite-overworld,239,3,8.67,17.5,24.2,72.3,1,1,1.25
+5,Sabretooth Tiger,20,elite-dungeon-foe,96,2,5.78,7,36.3,19.3,1,1,1.25
+5,Sabretooth Tiger,20,elite-in-elite-dungeon,335,4,11.56,24.5,18.2,135,1,1,1.25
+5,Sabretooth Tiger,20,super-dungeon-foe,191,2.5,7.23,14,29.1,48.2,1,1,1.25
+5,Sabretooth Tiger,20,elite-in-super-dungeon,430,4.5,13.01,31.5,16.1,195.2,1,1,1.25
+5,Sabretooth Tiger,20,wild-ring1,239,5,14.46,17.5,14.5,120.5,1,1,1.25
+5,Sabretooth Tiger,20,wild-ring4,383,8,23.13,28,9.1,308.5,1,1,1.25
+5,Sabretooth Tiger,20,elite-wild-ring4,1913,24,69.39,140,3,4627,1,1,1.25
+5,Sabretooth Tiger,20,staff-boss(x10hp),478,3,8.67,35,24.2,144.6,1,1,1.25
+5,Sabretooth Tiger,40,plain,47,1,1.76,2.7,233.4,1.2,1,1,1.25
+5,Sabretooth Tiger,40,champion,95,1.25,2.2,5.4,186.7,2.9,1,1,1.25
+5,Sabretooth Tiger,40,champion-mighty,95,1.88,3.29,5.4,124.5,4.4,1,1,1.25
+5,Sabretooth Tiger,40,champion-stalwart,142,1.25,2.2,8.2,186.7,4.4,1,1,1.25
+5,Sabretooth Tiger,40,elite-overworld,237,3,5.27,13.6,77.8,17.5,1,1,1.25
+5,Sabretooth Tiger,40,elite-dungeon-foe,95,2,3.51,5.4,116.7,4.7,1,1,1.25
+5,Sabretooth Tiger,40,elite-in-elite-dungeon,332,4,7.03,19,58.3,32.6,1,1,1.25
+5,Sabretooth Tiger,40,super-dungeon-foe,190,2.5,4.39,10.9,93.3,11.7,1,1,1.25
+5,Sabretooth Tiger,40,elite-in-super-dungeon,427,4.5,7.91,24.5,51.9,47.2,1,1,1.25
+5,Sabretooth Tiger,40,wild-ring1,237,5,8.78,13.6,46.7,29.1,1,1,1.25
+5,Sabretooth Tiger,40,wild-ring4,380,8,14.06,21.8,29.2,74.6,1,1,1.25
+5,Sabretooth Tiger,40,elite-wild-ring4,1900,24,42.17,108.8,9.7,1119,1,1,1.25
+5,Sabretooth Tiger,40,staff-boss(x10hp),475,3,5.27,27.2,77.8,35,1,1,1.25
+6,Spider,1,plain,20,1,0.75,8.2,53.3,15.4,1,1,1.25
+6,Spider,1,champion,41,1.25,0.94,16.5,42.6,38.6,1,1,1.25
+6,Spider,1,champion-mighty,41,1.88,1.41,16.5,28.4,57.9,1,1,1.25
+6,Spider,1,champion-stalwart,61,1.25,0.94,24.7,42.6,57.9,1,1,1.25
+6,Spider,1,elite-overworld,102,3,2.25,41.1,17.8,231.6,1,1,1.25
+6,Spider,1,elite-dungeon-foe,41,2,1.5,16.5,26.6,61.8,1,1,1.25
+6,Spider,1,elite-in-elite-dungeon,143,4,3,57.6,13.3,432.3,1,1,1.25
+6,Spider,1,super-dungeon-foe,82,2.5,1.88,32.9,21.3,154.4,1,1,1.25
+6,Spider,1,elite-in-super-dungeon,183,4.5,3.38,74,11.8,625.3,1,1,1.25
+6,Spider,1,wild-ring1,102,5,3.75,41.1,10.7,386,1,1,1.25
+6,Spider,1,wild-ring4,163,8,6.01,65.8,6.7,988.1,1,1,1.25
+6,Spider,1,elite-wild-ring4,815,24,18.02,329,2.2,14821.8,1,1,1.25
+6,Spider,1,staff-boss(x10hp),204,3,2.25,82.3,17.8,463.2,1,1,1.25
+6,Spider,20,plain,20,1,0.48,1.3,436.4,0.3,1,1,1.25
+6,Spider,20,champion,40,1.25,0.6,2.7,349.1,0.8,1,1,1.25
+6,Spider,20,champion-mighty,40,1.88,0.9,2.7,232.8,1.1,1,1,1.25
+6,Spider,20,champion-stalwart,60,1.25,0.6,4,349.1,1.1,1,1,1.25
+6,Spider,20,elite-overworld,100,3,1.44,6.7,145.5,4.6,1,1,1.25
+6,Spider,20,elite-dungeon-foe,40,2,0.96,2.7,218.2,1.2,1,1,1.25
+6,Spider,20,elite-in-elite-dungeon,141,4,1.92,9.3,109.1,8.6,1,1,1.25
+6,Spider,20,super-dungeon-foe,80,2.5,1.2,5.3,174.6,3.1,1,1,1.25
+6,Spider,20,elite-in-super-dungeon,181,4.5,2.17,12,97,12.4,1,1,1.25
+6,Spider,20,wild-ring1,100,5,2.41,6.7,87.3,7.6,1,1,1.25
+6,Spider,20,wild-ring4,161,8,3.85,10.7,54.6,19.6,1,1,1.25
+6,Spider,20,elite-wild-ring4,804,24,11.55,53.4,18.2,293.7,1,1,1.25
+6,Spider,20,staff-boss(x10hp),201,3,1.44,13.4,145.5,9.2,1,1,1.25
+6,Spider,40,plain,20,1,0.33,1.1,1232.1,0.1,1,1,1.25
+6,Spider,40,champion,40,1.25,0.42,2.2,985.7,0.2,1,1,1.25
+6,Spider,40,champion-mighty,40,1.88,0.62,2.2,657.1,0.3,1,1,1.25
+6,Spider,40,champion-stalwart,60,1.25,0.42,3.3,985.7,0.3,1,1,1.25
+6,Spider,40,elite-overworld,101,3,1,5.5,410.7,1.3,1,1,1.25
+6,Spider,40,elite-dungeon-foe,40,2,0.67,2.2,616.1,0.4,1,1,1.25
+6,Spider,40,elite-in-elite-dungeon,141,4,1.33,7.7,308,2.5,1,1,1.25
+6,Spider,40,super-dungeon-foe,81,2.5,0.83,4.4,492.8,0.9,1,1,1.25
+6,Spider,40,elite-in-super-dungeon,181,4.5,1.5,9.9,273.8,3.6,1,1,1.25
+6,Spider,40,wild-ring1,101,5,1.66,5.5,246.4,2.2,1,1,1.25
+6,Spider,40,wild-ring4,161,8,2.66,8.8,154,5.7,1,1,1.25
+6,Spider,40,elite-wild-ring4,806,24,7.99,44.1,51.3,85.9,1,1,1.25
+6,Spider,40,staff-boss(x10hp),201,3,1,11,410.7,2.7,1,1,1.25
+7,Orc,1,plain,55,1,2.5,14.6,16,91.4,1.25,1.06,1.25
+7,Orc,1,champion,111,1.25,3.12,29.3,12.8,228.4,1.25,1.06,1.25
+7,Orc,1,champion-mighty,111,1.88,4.68,29.3,8.5,342.6,1.25,1.06,1.25
+7,Orc,1,champion-stalwart,166,1.25,3.12,43.9,12.8,342.6,1.25,1.06,1.25
+7,Orc,1,elite-overworld,277,3,7.49,73.2,5.3,1370.4,1.25,1.06,1.25
+7,Orc,1,elite-dungeon-foe,111,2,4.99,29.3,8,365.4,1.25,1.06,1.25
+7,Orc,1,elite-in-elite-dungeon,388,4,9.98,102.5,4,2558.1,1.25,1.06,1.25
+7,Orc,1,super-dungeon-foe,222,2.5,6.24,58.6,6.4,913.6,1.25,1.06,1.25
+7,Orc,1,elite-in-super-dungeon,499,4.5,11.23,131.8,3.6,3700.1,1.25,1.06,1.25
+7,Orc,1,wild-ring1,277,5,12.48,73.2,3.2,2284,1.25,1.06,1.25
+7,Orc,1,wild-ring4,444,8,19.97,117.1,2,5847.1,1.25,1.06,1.25
+7,Orc,1,elite-wild-ring4,2219,24,59.9,585.7,0.7,87706,1.25,1.06,1.25
+7,Orc,1,staff-boss(x10hp),555,3,7.49,146.4,5.3,2740.8,1.25,1.06,1.25
+7,Orc,20,plain,55,1,1.73,3.9,121.3,3.2,1.25,1.06,1.25
+7,Orc,20,champion,110,1.25,2.16,7.9,97.1,8.1,1.25,1.06,1.25
+7,Orc,20,champion-mighty,110,1.88,3.25,7.9,64.7,12.2,1.25,1.06,1.25
+7,Orc,20,champion-stalwart,164,1.25,2.16,11.8,97.1,12.2,1.25,1.06,1.25
+7,Orc,20,elite-overworld,274,3,5.19,19.7,40.4,48.6,1.25,1.06,1.25
+7,Orc,20,elite-dungeon-foe,110,2,3.46,7.9,60.7,13,1.25,1.06,1.25
+7,Orc,20,elite-in-elite-dungeon,384,4,6.92,27.5,30.3,90.8,1.25,1.06,1.25
+7,Orc,20,super-dungeon-foe,219,2.5,4.33,15.7,48.5,32.4,1.25,1.06,1.25
+7,Orc,20,elite-in-super-dungeon,493,4.5,7.79,35.4,27,131.3,1.25,1.06,1.25
+7,Orc,20,wild-ring1,274,5,8.65,19.7,24.3,81.1,1.25,1.06,1.25
+7,Orc,20,wild-ring4,438,8,13.85,31.5,15.2,207.5,1.25,1.06,1.25
+7,Orc,20,elite-wild-ring4,2192,24,41.54,157.4,5.1,3112.9,1.25,1.06,1.25
+7,Orc,20,staff-boss(x10hp),548,3,5.19,39.3,40.4,97.3,1.25,1.06,1.25
+7,Orc,40,plain,55,1,1.16,3.1,353,0.9,1.25,1.06,1.25
+7,Orc,40,champion,110,1.25,1.45,6.2,282.4,2.2,1.25,1.06,1.25
+7,Orc,40,champion-mighty,110,1.88,2.18,6.2,188.3,3.3,1.25,1.06,1.25
+7,Orc,40,champion-stalwart,165,1.25,1.45,9.4,282.4,3.3,1.25,1.06,1.25
+7,Orc,40,elite-overworld,275,3,3.48,15.6,117.7,13.3,1.25,1.06,1.25
+7,Orc,40,elite-dungeon-foe,110,2,2.32,6.2,176.5,3.5,1.25,1.06,1.25
+7,Orc,40,elite-in-elite-dungeon,384,4,4.65,21.9,88.2,24.8,1.25,1.06,1.25
+7,Orc,40,super-dungeon-foe,220,2.5,2.9,12.5,141.2,8.8,1.25,1.06,1.25
+7,Orc,40,elite-in-super-dungeon,494,4.5,5.23,28.1,78.4,35.8,1.25,1.06,1.25
+7,Orc,40,wild-ring1,275,5,5.81,15.6,70.6,22.1,1.25,1.06,1.25
+7,Orc,40,wild-ring4,439,8,9.29,25,44.1,56.6,1.25,1.06,1.25
+7,Orc,40,elite-wild-ring4,2197,24,27.88,124.9,14.7,849.5,1.25,1.06,1.25
+7,Orc,40,staff-boss(x10hp),549,3,3.48,31.2,117.7,26.5,1.25,1.06,1.25
+8,Centaur,1,plain,50,1,2.55,16.5,15.7,105.2,1.13,1.03,1.25
+8,Centaur,1,champion,100,1.25,3.19,33,12.6,263,1.13,1.03,1.25
+8,Centaur,1,champion-mighty,100,1.88,4.78,33,8.4,394.5,1.13,1.03,1.25
+8,Centaur,1,champion-stalwart,151,1.25,3.19,49.5,12.6,394.5,1.13,1.03,1.25
+8,Centaur,1,elite-overworld,251,3,7.65,82.6,5.2,1577.9,1.13,1.03,1.25
+8,Centaur,1,elite-dungeon-foe,100,2,5.1,33,7.8,420.8,1.13,1.03,1.25
+8,Centaur,1,elite-in-elite-dungeon,351,4,10.19,115.6,3.9,2945.4,1.13,1.03,1.25
+8,Centaur,1,super-dungeon-foe,201,2.5,6.37,66,6.3,1051.9,1.13,1.03,1.25
+8,Centaur,1,elite-in-super-dungeon,452,4.5,11.47,148.6,3.5,4260.3,1.13,1.03,1.25
+8,Centaur,1,wild-ring1,251,5,12.74,82.6,3.1,2629.8,1.13,1.03,1.25
+8,Centaur,1,wild-ring4,401,8,20.39,132.1,2,6732.3,1.13,1.03,1.25
+8,Centaur,1,elite-wild-ring4,2007,24,61.16,660.4,0.7,100984.2,1.13,1.03,1.25
+8,Centaur,1,staff-boss(x10hp),502,3,7.65,165.1,5.2,3155.8,1.13,1.03,1.25
+8,Centaur,20,plain,50,1,2,3.6,104.8,3.4,1.13,1.03,1.25
+8,Centaur,20,champion,100,1.25,2.51,7.1,83.8,8.5,1.13,1.03,1.25
+8,Centaur,20,champion-mighty,100,1.88,3.76,7.1,55.9,12.7,1.13,1.03,1.25
+8,Centaur,20,champion-stalwart,149,1.25,2.51,10.7,83.8,12.7,1.13,1.03,1.25
+8,Centaur,20,elite-overworld,249,3,6.01,17.8,34.9,50.9,1.13,1.03,1.25
+8,Centaur,20,elite-dungeon-foe,100,2,4.01,7.1,52.4,13.6,1.13,1.03,1.25
+8,Centaur,20,elite-in-elite-dungeon,349,4,8.02,24.9,26.2,95.1,1.13,1.03,1.25
+8,Centaur,20,super-dungeon-foe,199,2.5,5.01,14.2,41.9,34,1.13,1.03,1.25
+8,Centaur,20,elite-in-super-dungeon,448,4.5,9.02,32,23.3,137.5,1.13,1.03,1.25
+8,Centaur,20,wild-ring1,249,5,10.02,17.8,21,84.9,1.13,1.03,1.25
+8,Centaur,20,wild-ring4,399,8,16.04,28.5,13.1,217.3,1.13,1.03,1.25
+8,Centaur,20,elite-wild-ring4,1993,24,48.11,142.3,4.4,3260.1,1.13,1.03,1.25
+8,Centaur,20,staff-boss(x10hp),498,3,6.01,35.6,34.9,101.9,1.13,1.03,1.25
+8,Centaur,40,plain,50,1,1.42,2.8,287.8,1,1.13,1.03,1.25
+8,Centaur,40,champion,101,1.25,1.78,5.7,230.2,2.5,1.13,1.03,1.25
+8,Centaur,40,champion-mighty,101,1.88,2.67,5.7,153.5,3.7,1.13,1.03,1.25
+8,Centaur,40,champion-stalwart,151,1.25,1.78,8.5,230.2,3.7,1.13,1.03,1.25
+8,Centaur,40,elite-overworld,252,3,4.27,14.2,95.9,14.8,1.13,1.03,1.25
+8,Centaur,40,elite-dungeon-foe,101,2,2.85,5.7,143.9,4,1.13,1.03,1.25
+8,Centaur,40,elite-in-elite-dungeon,352,4,5.7,19.9,72,27.7,1.13,1.03,1.25
+8,Centaur,40,super-dungeon-foe,201,2.5,3.56,11.4,115.1,9.9,1.13,1.03,1.25
+8,Centaur,40,elite-in-super-dungeon,453,4.5,6.41,25.6,64,40,1.13,1.03,1.25
+8,Centaur,40,wild-ring1,252,5,7.12,14.2,57.6,24.7,1.13,1.03,1.25
+8,Centaur,40,wild-ring4,403,8,11.4,22.7,36,63.2,1.13,1.03,1.25
+8,Centaur,40,elite-wild-ring4,2014,24,34.19,113.7,12,948.1,1.13,1.03,1.25
+8,Centaur,40,staff-boss(x10hp),503,3,4.27,28.4,95.9,29.6,1.13,1.03,1.25
+9,Werewolf,1,plain,42,1,3.25,81,12.3,657.8,1.5,1.13,1.25
+9,Werewolf,1,champion,85,1.25,4.06,162,9.9,1644.5,1.5,1.13,1.25
+9,Werewolf,1,champion-mighty,85,1.88,6.09,162,6.6,2466.8,1.5,1.13,1.25
+9,Werewolf,1,champion-stalwart,127,1.25,4.06,243,9.9,2466.8,1.5,1.13,1.25
+9,Werewolf,1,elite-overworld,212,3,9.74,405,4.1,9867.3,1.5,1.13,1.25
+9,Werewolf,1,elite-dungeon-foe,85,2,6.5,162,6.2,2631.3,1.5,1.13,1.25
+9,Werewolf,1,elite-in-elite-dungeon,297,4,12.99,567,3.1,18418.9,1.5,1.13,1.25
+9,Werewolf,1,super-dungeon-foe,170,2.5,8.12,324,4.9,6578.2,1.5,1.13,1.25
+9,Werewolf,1,elite-in-super-dungeon,382,4.5,14.62,729.1,2.7,26641.6,1.5,1.13,1.25
+9,Werewolf,1,wild-ring1,212,5,16.24,405,2.5,16445.4,1.5,1.13,1.25
+9,Werewolf,1,wild-ring4,340,8,25.99,648,1.5,42100.3,1.5,1.13,1.25
+9,Werewolf,1,elite-wild-ring4,1699,24,77.96,3240.2,0.5,631504.9,1.5,1.13,1.25
+9,Werewolf,1,staff-boss(x10hp),425,3,9.74,810.1,4.1,19734.5,1.5,1.13,1.25
+9,Werewolf,20,plain,43,1,2.33,3,90.3,3.3,1.5,1.13,1.25
+9,Werewolf,20,champion,85,1.25,2.91,6,72.2,8.3,1.5,1.13,1.25
+9,Werewolf,20,champion-mighty,85,1.88,4.36,6,48.2,12.5,1.5,1.13,1.25
+9,Werewolf,20,champion-stalwart,128,1.25,2.91,9,72.2,12.5,1.5,1.13,1.25
+9,Werewolf,20,elite-overworld,214,3,6.98,15.1,30.1,50,1.5,1.13,1.25
+9,Werewolf,20,elite-dungeon-foe,85,2,4.65,6,45.1,13.3,1.5,1.13,1.25
+9,Werewolf,20,elite-in-elite-dungeon,299,4,9.3,21.1,22.6,93.3,1.5,1.13,1.25
+9,Werewolf,20,super-dungeon-foe,171,2.5,5.81,12,36.1,33.3,1.5,1.13,1.25
+9,Werewolf,20,elite-in-super-dungeon,384,4.5,10.47,27.1,20.1,135,1.5,1.13,1.25
+9,Werewolf,20,wild-ring1,214,5,11.63,15.1,18.1,83.3,1.5,1.13,1.25
+9,Werewolf,20,wild-ring4,342,8,18.6,24.1,11.3,213.3,1.5,1.13,1.25
+9,Werewolf,20,elite-wild-ring4,1709,24,55.81,120.4,3.8,3200.1,1.5,1.13,1.25
+9,Werewolf,20,staff-boss(x10hp),427,3,6.98,30.1,30.1,100,1.5,1.13,1.25
+9,Werewolf,40,plain,43,1,1.87,2.4,219.6,1.1,1.5,1.13,1.25
+9,Werewolf,40,champion,85,1.25,2.33,4.8,175.7,2.7,1.5,1.13,1.25
+9,Werewolf,40,champion-mighty,85,1.88,3.5,4.8,117.1,4.1,1.5,1.13,1.25
+9,Werewolf,40,champion-stalwart,128,1.25,2.33,7.1,175.7,4.1,1.5,1.13,1.25
+9,Werewolf,40,elite-overworld,213,3,5.6,11.9,73.2,16.2,1.5,1.13,1.25
+9,Werewolf,40,elite-dungeon-foe,85,2,3.73,4.8,109.8,4.3,1.5,1.13,1.25
+9,Werewolf,40,elite-in-elite-dungeon,298,4,7.47,16.6,54.9,30.3,1.5,1.13,1.25
+9,Werewolf,40,super-dungeon-foe,170,2.5,4.67,9.5,87.8,10.8,1.5,1.13,1.25
+9,Werewolf,40,elite-in-super-dungeon,383,4.5,8.4,21.4,48.8,43.8,1.5,1.13,1.25
+9,Werewolf,40,wild-ring1,213,5,9.33,11.9,43.9,27,1.5,1.13,1.25
+9,Werewolf,40,wild-ring4,340,8,14.94,19,27.5,69.2,1.5,1.13,1.25
+9,Werewolf,40,elite-wild-ring4,1702,24,44.81,95,9.2,1038.5,1.5,1.13,1.25
+9,Werewolf,40,staff-boss(x10hp),426,3,5.6,23.8,73.2,32.5,1.5,1.13,1.25
+10,Nymph,1,plain,35,1,0.85,154.3,47.3,326.1,1.25,1.06,1.25
+10,Nymph,1,champion,71,1.25,1.06,308.7,37.9,815.2,1.25,1.06,1.25
+10,Nymph,1,champion-mighty,71,1.88,1.58,308.7,25.2,1222.8,1.25,1.06,1.25
+10,Nymph,1,champion-stalwart,106,1.25,1.06,463,37.9,1222.8,1.25,1.06,1.25
+10,Nymph,1,elite-overworld,177,3,2.54,771.7,15.8,4891.4,1.25,1.06,1.25
+10,Nymph,1,elite-dungeon-foe,71,2,1.69,308.7,23.7,1304.4,1.25,1.06,1.25
+10,Nymph,1,elite-in-elite-dungeon,247,4,3.38,1080.4,11.8,9130.5,1.25,1.06,1.25
+10,Nymph,1,super-dungeon-foe,141,2.5,2.11,617.4,18.9,3260.9,1.25,1.06,1.25
+10,Nymph,1,elite-in-super-dungeon,318,4.5,3.8,1389.1,10.5,13206.7,1.25,1.06,1.25
+10,Nymph,1,wild-ring1,177,5,4.23,771.7,9.5,8152.3,1.25,1.06,1.25
+10,Nymph,1,wild-ring4,283,8,6.76,1234.8,5.9,20869.8,1.25,1.06,1.25
+10,Nymph,1,elite-wild-ring4,1413,24,20.28,6174,2,313046.9,1.25,1.06,1.25
+10,Nymph,1,staff-boss(x10hp),353,3,2.54,1543.5,15.8,9782.7,1.25,1.06,1.25
+10,Nymph,20,plain,35,1,0.58,2.2,362.5,0.6,1.25,1.06,1.25
+10,Nymph,20,champion,70,1.25,0.72,4.4,290,1.5,1.25,1.06,1.25
+10,Nymph,20,champion-mighty,70,1.88,1.09,4.4,193.3,2.3,1.25,1.06,1.25
+10,Nymph,20,champion-stalwart,105,1.25,0.72,6.6,290,2.3,1.25,1.06,1.25
+10,Nymph,20,elite-overworld,175,3,1.74,11,120.8,9.1,1.25,1.06,1.25
+10,Nymph,20,elite-dungeon-foe,70,2,1.16,4.4,181.2,2.4,1.25,1.06,1.25
+10,Nymph,20,elite-in-elite-dungeon,245,4,2.32,15.4,90.6,17,1.25,1.06,1.25
+10,Nymph,20,super-dungeon-foe,140,2.5,1.45,8.8,145,6.1,1.25,1.06,1.25
+10,Nymph,20,elite-in-super-dungeon,315,4.5,2.61,19.8,80.6,24.6,1.25,1.06,1.25
+10,Nymph,20,wild-ring1,175,5,2.9,11,72.5,15.2,1.25,1.06,1.25
+10,Nymph,20,wild-ring4,280,8,4.63,17.6,45.3,38.8,1.25,1.06,1.25
+10,Nymph,20,elite-wild-ring4,1401,24,13.9,87.9,15.1,582.3,1.25,1.06,1.25
+10,Nymph,20,staff-boss(x10hp),350,3,1.74,22,120.8,18.2,1.25,1.06,1.25
+10,Nymph,40,plain,35,1,0.37,1.7,1116.1,0.2,1.25,1.06,1.25
+10,Nymph,40,champion,70,1.25,0.46,3.5,892.9,0.4,1.25,1.06,1.25
+10,Nymph,40,champion-mighty,70,1.88,0.69,3.5,595.2,0.6,1.25,1.06,1.25
+10,Nymph,40,champion-stalwart,105,1.25,0.46,5.2,892.9,0.6,1.25,1.06,1.25
+10,Nymph,40,elite-overworld,175,3,1.1,8.7,372,2.3,1.25,1.06,1.25
+10,Nymph,40,elite-dungeon-foe,70,2,0.73,3.5,558,0.6,1.25,1.06,1.25
+10,Nymph,40,elite-in-elite-dungeon,245,4,1.47,12.2,279,4.4,1.25,1.06,1.25
+10,Nymph,40,super-dungeon-foe,140,2.5,0.92,7,446.4,1.6,1.25,1.06,1.25
+10,Nymph,40,elite-in-super-dungeon,315,4.5,1.65,15.6,248,6.3,1.25,1.06,1.25
+10,Nymph,40,wild-ring1,175,5,1.84,8.7,223.2,3.9,1.25,1.06,1.25
+10,Nymph,40,wild-ring4,280,8,2.94,13.9,139.5,10,1.25,1.06,1.25
+10,Nymph,40,elite-wild-ring4,1402,24,8.82,69.5,46.5,149.5,1.25,1.06,1.25
+10,Nymph,40,staff-boss(x10hp),350,3,1.1,17.4,372,4.7,1.25,1.06,1.25
+11,Slaughterfish,1,plain,38,1,1.32,23.7,30.4,78,1.38,1.09,1.25
+11,Slaughterfish,1,champion,75,1.25,1.65,47.4,24.3,194.9,1.38,1.09,1.25
+11,Slaughterfish,1,champion-mighty,75,1.88,2.47,47.4,16.2,292.4,1.38,1.09,1.25
+11,Slaughterfish,1,champion-stalwart,113,1.25,1.65,71,24.3,292.4,1.38,1.09,1.25
+11,Slaughterfish,1,elite-overworld,188,3,3.95,118.4,10.1,1169.7,1.38,1.09,1.25
+11,Slaughterfish,1,elite-dungeon-foe,75,2,2.63,47.4,15.2,311.9,1.38,1.09,1.25
+11,Slaughterfish,1,elite-in-elite-dungeon,263,4,5.27,165.8,7.6,2183.4,1.38,1.09,1.25
+11,Slaughterfish,1,super-dungeon-foe,150,2.5,3.29,94.7,12.1,779.8,1.38,1.09,1.25
+11,Slaughterfish,1,elite-in-super-dungeon,338,4.5,5.93,213.1,6.7,3158.1,1.38,1.09,1.25
+11,Slaughterfish,1,wild-ring1,188,5,6.59,118.4,6.1,1949.4,1.38,1.09,1.25
+11,Slaughterfish,1,wild-ring4,301,8,10.54,189.5,3.8,4990.5,1.38,1.09,1.25
+11,Slaughterfish,1,elite-wild-ring4,1503,24,31.61,947.3,1.3,74858.2,1.38,1.09,1.25
+11,Slaughterfish,1,staff-boss(x10hp),376,3,3.95,236.8,10.1,2339.3,1.38,1.09,1.25
+11,Slaughterfish,20,plain,38,1,0.85,2.9,248.4,1.1,1.38,1.09,1.25
+11,Slaughterfish,20,champion,75,1.25,1.06,5.7,198.7,2.9,1.38,1.09,1.25
+11,Slaughterfish,20,champion-mighty,75,1.88,1.59,5.7,132.5,4.3,1.38,1.09,1.25
+11,Slaughterfish,20,champion-stalwart,113,1.25,1.06,8.6,198.7,4.3,1.38,1.09,1.25
+11,Slaughterfish,20,elite-overworld,189,3,2.54,14.3,82.8,17.2,1.38,1.09,1.25
+11,Slaughterfish,20,elite-dungeon-foe,75,2,1.69,5.7,124.2,4.6,1.38,1.09,1.25
+11,Slaughterfish,20,elite-in-elite-dungeon,264,4,3.38,20,62.1,32.1,1.38,1.09,1.25
+11,Slaughterfish,20,super-dungeon-foe,151,2.5,2.11,11.4,99.4,11.5,1.38,1.09,1.25
+11,Slaughterfish,20,elite-in-super-dungeon,339,4.5,3.8,25.7,55.2,46.5,1.38,1.09,1.25
+11,Slaughterfish,20,wild-ring1,189,5,4.23,14.3,49.7,28.7,1.38,1.09,1.25
+11,Slaughterfish,20,wild-ring4,302,8,6.76,22.8,31.1,73.4,1.38,1.09,1.25
+11,Slaughterfish,20,elite-wild-ring4,1508,24,20.29,114,10.4,1101.4,1.38,1.09,1.25
+11,Slaughterfish,20,staff-boss(x10hp),377,3,2.54,28.5,82.8,34.4,1.38,1.09,1.25
+11,Slaughterfish,40,plain,37,1,0.65,2.2,630.2,0.3,1.38,1.09,1.25
+11,Slaughterfish,40,champion,74,1.25,0.81,4.3,504.1,0.9,1.38,1.09,1.25
+11,Slaughterfish,40,champion-mighty,74,1.88,1.22,4.3,336.1,1.3,1.38,1.09,1.25
+11,Slaughterfish,40,champion-stalwart,112,1.25,0.81,6.5,504.1,1.3,1.38,1.09,1.25
+11,Slaughterfish,40,elite-overworld,186,3,1.95,10.8,210.1,5.2,1.38,1.09,1.25
+11,Slaughterfish,40,elite-dungeon-foe,74,2,1.3,4.3,315.1,1.4,1.38,1.09,1.25
+11,Slaughterfish,40,elite-in-elite-dungeon,260,4,2.6,15.2,157.5,9.6,1.38,1.09,1.25
+11,Slaughterfish,40,super-dungeon-foe,149,2.5,1.63,8.7,252.1,3.4,1.38,1.09,1.25
+11,Slaughterfish,40,elite-in-super-dungeon,335,4.5,2.93,19.5,140,13.9,1.38,1.09,1.25
+11,Slaughterfish,40,wild-ring1,186,5,3.25,10.8,126,8.6,1.38,1.09,1.25
+11,Slaughterfish,40,wild-ring4,297,8,5.2,17.3,78.8,22,1.38,1.09,1.25
+11,Slaughterfish,40,elite-wild-ring4,1487,24,15.61,86.6,26.3,329.8,1.38,1.09,1.25
+11,Slaughterfish,40,staff-boss(x10hp),372,3,1.95,21.7,210.1,10.3,1.38,1.09,1.25
+12,Orc Sergeant,1,plain,67,1,2.27,26.9,17.6,152.7,1.63,1.16,1.25
+12,Orc Sergeant,1,champion,133,1.25,2.84,53.8,14.1,381.9,1.63,1.16,1.25
+12,Orc Sergeant,1,champion-mighty,133,1.88,4.26,53.8,9.4,572.8,1.63,1.16,1.25
+12,Orc Sergeant,1,champion-stalwart,200,1.25,2.84,80.7,14.1,572.8,1.63,1.16,1.25
+12,Orc Sergeant,1,elite-overworld,333,3,6.81,134.5,5.9,2291.1,1.63,1.16,1.25
+12,Orc Sergeant,1,elite-dungeon-foe,133,2,4.54,53.8,8.8,611,1.63,1.16,1.25
+12,Orc Sergeant,1,elite-in-elite-dungeon,466,4,9.08,188.3,4.4,4276.8,1.63,1.16,1.25
+12,Orc Sergeant,1,super-dungeon-foe,266,2.5,5.68,107.6,7,1527.4,1.63,1.16,1.25
+12,Orc Sergeant,1,elite-in-super-dungeon,599,4.5,10.22,242.1,3.9,6186,1.63,1.16,1.25
+12,Orc Sergeant,1,wild-ring1,333,5,11.36,134.5,3.5,3818.5,1.63,1.16,1.25
+12,Orc Sergeant,1,wild-ring4,533,8,18.17,215.2,2.2,9775.5,1.63,1.16,1.25
+12,Orc Sergeant,1,elite-wild-ring4,2664,24,54.51,1076,0.7,146632,1.63,1.16,1.25
+12,Orc Sergeant,1,staff-boss(x10hp),666,3,6.81,269,5.9,4582.3,1.63,1.16,1.25
+12,Orc Sergeant,20,plain,68,1,1.66,4.9,126.3,3.9,1.63,1.16,1.25
+12,Orc Sergeant,20,champion,137,1.25,2.08,9.9,101,9.8,1.63,1.16,1.25
+12,Orc Sergeant,20,champion-mighty,137,1.88,3.12,9.9,67.3,14.7,1.63,1.16,1.25
+12,Orc Sergeant,20,champion-stalwart,205,1.25,2.08,14.8,101,14.7,1.63,1.16,1.25
+12,Orc Sergeant,20,elite-overworld,341,3,4.99,24.7,42.1,58.6,1.63,1.16,1.25
+12,Orc Sergeant,20,elite-dungeon-foe,137,2,3.33,9.9,63.1,15.6,1.63,1.16,1.25
+12,Orc Sergeant,20,elite-in-elite-dungeon,478,4,6.65,34.5,31.6,109.4,1.63,1.16,1.25
+12,Orc Sergeant,20,super-dungeon-foe,273,2.5,4.16,19.7,50.5,39.1,1.63,1.16,1.25
+12,Orc Sergeant,20,elite-in-super-dungeon,614,4.5,7.48,44.4,28.1,158.3,1.63,1.16,1.25
+12,Orc Sergeant,20,wild-ring1,341,5,8.32,24.7,25.3,97.7,1.63,1.16,1.25
+12,Orc Sergeant,20,wild-ring4,546,8,13.31,39.5,15.8,250.1,1.63,1.16,1.25
+12,Orc Sergeant,20,elite-wild-ring4,2730,24,39.92,197.4,5.3,3751.3,1.63,1.16,1.25
+12,Orc Sergeant,20,staff-boss(x10hp),683,3,4.99,49.3,42.1,117.2,1.63,1.16,1.25
+12,Orc Sergeant,40,plain,67,1,1.15,3.8,356.4,1.1,1.63,1.16,1.25
+12,Orc Sergeant,40,champion,134,1.25,1.44,7.7,285.1,2.7,1.63,1.16,1.25
+12,Orc Sergeant,40,champion-mighty,134,1.88,2.16,7.7,190.1,4,1.63,1.16,1.25
+12,Orc Sergeant,40,champion-stalwart,200,1.25,1.44,11.5,285.1,4,1.63,1.16,1.25
+12,Orc Sergeant,40,elite-overworld,334,3,3.45,19.1,118.8,16.1,1.63,1.16,1.25
+12,Orc Sergeant,40,elite-dungeon-foe,134,2,2.3,7.7,178.2,4.3,1.63,1.16,1.25
+12,Orc Sergeant,40,elite-in-elite-dungeon,468,4,4.6,26.8,89.1,30.1,1.63,1.16,1.25
+12,Orc Sergeant,40,super-dungeon-foe,267,2.5,2.88,15.3,142.6,10.7,1.63,1.16,1.25
+12,Orc Sergeant,40,elite-in-super-dungeon,601,4.5,5.18,34.4,79.2,43.5,1.63,1.16,1.25
+12,Orc Sergeant,40,wild-ring1,334,5,5.75,19.1,71.3,26.8,1.63,1.16,1.25
+12,Orc Sergeant,40,wild-ring4,534,8,9.2,30.6,44.6,68.7,1.63,1.16,1.25
+12,Orc Sergeant,40,elite-wild-ring4,2672,24,27.61,153.1,14.9,1030.7,1.63,1.16,1.25
+12,Orc Sergeant,40,staff-boss(x10hp),668,3,3.45,38.3,118.8,32.2,1.63,1.16,1.25
+13,Harpy,1,plain,42,1,1.51,137.9,26.4,522,1.5,1.13,1.25
+13,Harpy,1,champion,83,1.25,1.89,275.7,21.1,1305,1.5,1.13,1.25
+13,Harpy,1,champion-mighty,83,1.88,2.84,275.7,14.1,1957.6,1.5,1.13,1.25
+13,Harpy,1,champion-stalwart,125,1.25,1.89,413.6,21.1,1957.6,1.5,1.13,1.25
+13,Harpy,1,elite-overworld,208,3,4.54,689.3,8.8,7830.3,1.5,1.13,1.25
+13,Harpy,1,elite-dungeon-foe,83,2,3.03,275.7,13.2,2088.1,1.5,1.13,1.25
+13,Harpy,1,elite-in-elite-dungeon,291,4,6.06,965,6.6,14616.5,1.5,1.13,1.25
+13,Harpy,1,super-dungeon-foe,166,2.5,3.79,551.4,10.6,5220.2,1.5,1.13,1.25
+13,Harpy,1,elite-in-super-dungeon,374,4.5,6.82,1240.7,5.9,21141.8,1.5,1.13,1.25
+13,Harpy,1,wild-ring1,208,5,7.57,689.3,5.3,13050.5,1.5,1.13,1.25
+13,Harpy,1,wild-ring4,333,8,12.12,1102.9,3.3,33409.3,1.5,1.13,1.25
+13,Harpy,1,elite-wild-ring4,1663,24,36.35,5514.4,1.1,501138.8,1.5,1.13,1.25
+13,Harpy,1,staff-boss(x10hp),416,3,4.54,1378.6,8.8,15660.6,1.5,1.13,1.25
+13,Harpy,20,plain,42,1,1.08,2.7,194,1.4,1.5,1.13,1.25
+13,Harpy,20,champion,84,1.25,1.35,5.4,155.2,3.5,1.5,1.13,1.25
+13,Harpy,20,champion-mighty,84,1.88,2.03,5.4,103.4,5.3,1.5,1.13,1.25
+13,Harpy,20,champion-stalwart,126,1.25,1.35,8.2,155.2,5.3,1.5,1.13,1.25
+13,Harpy,20,elite-overworld,210,3,3.25,13.6,64.7,21,1.5,1.13,1.25
+13,Harpy,20,elite-dungeon-foe,84,2,2.17,5.4,97,5.6,1.5,1.13,1.25
+13,Harpy,20,elite-in-elite-dungeon,294,4,4.33,19,48.5,39.2,1.5,1.13,1.25
+13,Harpy,20,super-dungeon-foe,168,2.5,2.71,10.9,77.6,14,1.5,1.13,1.25
+13,Harpy,20,elite-in-super-dungeon,378,4.5,4.87,24.5,43.1,56.8,1.5,1.13,1.25
+13,Harpy,20,wild-ring1,210,5,5.41,13.6,38.8,35,1.5,1.13,1.25
+13,Harpy,20,wild-ring4,336,8,8.66,21.8,24.2,89.7,1.5,1.13,1.25
+13,Harpy,20,elite-wild-ring4,1680,24,25.98,108.8,8.1,1345.7,1.5,1.13,1.25
+13,Harpy,20,staff-boss(x10hp),420,3,3.25,27.2,64.7,42.1,1.5,1.13,1.25
+13,Harpy,40,plain,43,1,0.74,2.1,557.7,0.4,1.5,1.13,1.25
+13,Harpy,40,champion,85,1.25,0.92,4.3,446.2,1,1.5,1.13,1.25
+13,Harpy,40,champion-mighty,85,1.88,1.38,4.3,297.4,1.4,1.5,1.13,1.25
+13,Harpy,40,champion-stalwart,128,1.25,0.92,6.4,446.2,1.4,1.5,1.13,1.25
+13,Harpy,40,elite-overworld,214,3,2.21,10.7,185.9,5.7,1.5,1.13,1.25
+13,Harpy,40,elite-dungeon-foe,85,2,1.47,4.3,278.9,1.5,1.5,1.13,1.25
+13,Harpy,40,elite-in-elite-dungeon,299,4,2.94,14.9,139.4,10.7,1.5,1.13,1.25
+13,Harpy,40,super-dungeon-foe,171,2.5,1.84,8.5,223.1,3.8,1.5,1.13,1.25
+13,Harpy,40,elite-in-super-dungeon,385,4.5,3.31,19.2,123.9,15.5,1.5,1.13,1.25
+13,Harpy,40,wild-ring1,214,5,3.68,10.7,111.5,9.6,1.5,1.13,1.25
+13,Harpy,40,wild-ring4,342,8,5.88,17.1,69.7,24.5,1.5,1.13,1.25
+13,Harpy,40,elite-wild-ring4,1709,24,17.64,85.3,23.2,367.1,1.5,1.13,1.25
+13,Harpy,40,staff-boss(x10hp),427,3,2.21,21.3,185.9,11.5,1.5,1.13,1.25
+14,Wereboar,1,plain,79,1,4.3,66.8,9.3,718.2,1.5,1.13,1.25
+14,Wereboar,1,champion,159,1.25,5.38,133.6,7.4,1795.4,1.5,1.13,1.25
+14,Wereboar,1,champion-mighty,159,1.88,8.06,133.6,5,2693.2,1.5,1.13,1.25
+14,Wereboar,1,champion-stalwart,238,1.25,5.38,200.4,7.4,2693.2,1.5,1.13,1.25
+14,Wereboar,1,elite-overworld,397,3,12.9,334,3.1,10772.6,1.5,1.13,1.25
+14,Wereboar,1,elite-dungeon-foe,159,2,8.6,133.6,4.7,2872.7,1.5,1.13,1.25
+14,Wereboar,1,elite-in-elite-dungeon,556,4,17.2,467.6,2.3,20108.9,1.5,1.13,1.25
+14,Wereboar,1,super-dungeon-foe,318,2.5,10.75,267.2,3.7,7181.7,1.5,1.13,1.25
+14,Wereboar,1,elite-in-super-dungeon,715,4.5,19.35,601.2,2.1,29086.1,1.5,1.13,1.25
+14,Wereboar,1,wild-ring1,397,5,21.5,334,1.9,17954.4,1.5,1.13,1.25
+14,Wereboar,1,wild-ring4,636,8,34.41,534.4,1.2,45963.2,1.5,1.13,1.25
+14,Wereboar,1,elite-wild-ring4,3178,24,103.22,2671.8,0.4,689447.7,1.5,1.13,1.25
+14,Wereboar,1,staff-boss(x10hp),794,3,12.9,667.9,3.1,21545.2,1.5,1.13,1.25
+14,Wereboar,20,plain,81,1,3.05,5.7,68.9,8.2,1.5,1.13,1.25
+14,Wereboar,20,champion,161,1.25,3.81,11.4,55.1,20.6,1.5,1.13,1.25
+14,Wereboar,20,champion-mighty,161,1.88,5.72,11.4,36.7,30.9,1.5,1.13,1.25
+14,Wereboar,20,champion-stalwart,242,1.25,3.81,17,55.1,30.9,1.5,1.13,1.25
+14,Wereboar,20,elite-overworld,403,3,9.14,28.4,23,123.6,1.5,1.13,1.25
+14,Wereboar,20,elite-dungeon-foe,161,2,6.1,11.4,34.4,33,1.5,1.13,1.25
+14,Wereboar,20,elite-in-elite-dungeon,564,4,12.19,39.7,17.2,230.7,1.5,1.13,1.25
+14,Wereboar,20,super-dungeon-foe,322,2.5,7.62,22.7,27.6,82.4,1.5,1.13,1.25
+14,Wereboar,20,elite-in-super-dungeon,725,4.5,13.72,51.1,15.3,333.6,1.5,1.13,1.25
+14,Wereboar,20,wild-ring1,403,5,15.24,28.4,13.8,205.9,1.5,1.13,1.25
+14,Wereboar,20,wild-ring4,644,8,24.38,45.4,8.6,527.2,1.5,1.13,1.25
+14,Wereboar,20,elite-wild-ring4,3221,24,73.15,227,2.9,7908,1.5,1.13,1.25
+14,Wereboar,20,staff-boss(x10hp),805,3,9.14,56.8,23,247.1,1.5,1.13,1.25
+14,Wereboar,40,plain,80,1,2.29,4.5,178.7,2.5,1.5,1.13,1.25
+14,Wereboar,40,champion,161,1.25,2.87,8.9,143,6.2,1.5,1.13,1.25
+14,Wereboar,40,champion-mighty,161,1.88,4.3,8.9,95.3,9.3,1.5,1.13,1.25
+14,Wereboar,40,champion-stalwart,241,1.25,2.87,13.4,143,9.3,1.5,1.13,1.25
+14,Wereboar,40,elite-overworld,402,3,6.88,22.3,59.6,37.4,1.5,1.13,1.25
+14,Wereboar,40,elite-dungeon-foe,161,2,4.59,8.9,89.4,10,1.5,1.13,1.25
+14,Wereboar,40,elite-in-elite-dungeon,563,4,9.18,31.2,44.7,69.8,1.5,1.13,1.25
+14,Wereboar,40,super-dungeon-foe,322,2.5,5.74,17.8,71.5,24.9,1.5,1.13,1.25
+14,Wereboar,40,elite-in-super-dungeon,724,4.5,10.32,40.1,39.7,100.9,1.5,1.13,1.25
+14,Wereboar,40,wild-ring1,402,5,11.47,22.3,35.7,62.3,1.5,1.13,1.25
+14,Wereboar,40,wild-ring4,644,8,18.35,35.6,22.3,159.5,1.5,1.13,1.25
+14,Wereboar,40,elite-wild-ring4,3219,24,55.06,178.1,7.4,2391.9,1.5,1.13,1.25
+14,Wereboar,40,staff-boss(x10hp),805,3,6.88,44.5,59.6,74.7,1.5,1.13,1.25
+15,Skeletal Warrior,1,plain,43,1,1.87,83.1,21.4,387.4,1.63,1.16,1.25
+15,Skeletal Warrior,1,champion,86,1.25,2.33,166.1,17.2,968.4,1.63,1.16,1.25
+15,Skeletal Warrior,1,champion-mighty,86,1.88,3.5,166.1,11.4,1452.6,1.63,1.16,1.25
+15,Skeletal Warrior,1,champion-stalwart,128,1.25,2.33,249.2,17.2,1452.6,1.63,1.16,1.25
+15,Skeletal Warrior,1,elite-overworld,214,3,5.6,415.3,7.1,5810.5,1.63,1.16,1.25
+15,Skeletal Warrior,1,elite-dungeon-foe,86,2,3.73,166.1,10.7,1549.5,1.63,1.16,1.25
+15,Skeletal Warrior,1,elite-in-elite-dungeon,300,4,7.46,581.4,5.4,10846.2,1.63,1.16,1.25
+15,Skeletal Warrior,1,super-dungeon-foe,171,2.5,4.66,332.3,8.6,3873.6,1.63,1.16,1.25
+15,Skeletal Warrior,1,elite-in-super-dungeon,385,4.5,8.39,747.6,4.8,15688.2,1.63,1.16,1.25
+15,Skeletal Warrior,1,wild-ring1,214,5,9.33,415.3,4.3,9684.1,1.63,1.16,1.25
+15,Skeletal Warrior,1,wild-ring4,342,8,14.92,664.5,2.7,24791.3,1.63,1.16,1.25
+15,Skeletal Warrior,1,elite-wild-ring4,1712,24,44.77,3322.5,0.9,371869.5,1.63,1.16,1.25
+15,Skeletal Warrior,1,staff-boss(x10hp),428,3,5.6,830.6,7.1,11620.9,1.63,1.16,1.25
+15,Skeletal Warrior,20,plain,43,1,1.44,4.9,146.2,3.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,champion,85,1.25,1.8,9.7,116.9,8.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,champion-mighty,85,1.88,2.69,9.7,77.9,12.5,1.63,1.16,1.25
+15,Skeletal Warrior,20,champion-stalwart,128,1.25,1.8,14.6,116.9,12.5,1.63,1.16,1.25
+15,Skeletal Warrior,20,elite-overworld,213,3,4.31,24.3,48.7,50,1.63,1.16,1.25
+15,Skeletal Warrior,20,elite-dungeon-foe,85,2,2.87,9.7,73.1,13.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,elite-in-elite-dungeon,298,4,5.75,34.1,36.5,93.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,super-dungeon-foe,170,2.5,3.59,19.5,58.5,33.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,elite-in-super-dungeon,383,4.5,6.47,43.8,32.5,134.9,1.63,1.16,1.25
+15,Skeletal Warrior,20,wild-ring1,213,5,7.18,24.3,29.2,83.3,1.63,1.16,1.25
+15,Skeletal Warrior,20,wild-ring4,341,8,11.49,38.9,18.3,213.2,1.63,1.16,1.25
+15,Skeletal Warrior,20,elite-wild-ring4,1703,24,34.48,194.7,6.1,3197.4,1.63,1.16,1.25
+15,Skeletal Warrior,20,staff-boss(x10hp),426,3,4.31,48.7,48.7,99.9,1.63,1.16,1.25
+15,Skeletal Warrior,40,plain,43,1,1.1,3.6,373.2,1,1.63,1.16,1.25
+15,Skeletal Warrior,40,champion,86,1.25,1.37,7.2,298.5,2.4,1.63,1.16,1.25
+15,Skeletal Warrior,40,champion-mighty,86,1.88,2.06,7.2,199,3.6,1.63,1.16,1.25
+15,Skeletal Warrior,40,champion-stalwart,128,1.25,1.37,10.8,298.5,3.6,1.63,1.16,1.25
+15,Skeletal Warrior,40,elite-overworld,214,3,3.3,18,124.4,14.5,1.63,1.16,1.25
+15,Skeletal Warrior,40,elite-dungeon-foe,86,2,2.2,7.2,186.6,3.9,1.63,1.16,1.25
+15,Skeletal Warrior,40,elite-in-elite-dungeon,300,4,4.39,25.2,93.3,27,1.63,1.16,1.25
+15,Skeletal Warrior,40,super-dungeon-foe,171,2.5,2.75,14.4,149.3,9.6,1.63,1.16,1.25
+15,Skeletal Warrior,40,elite-in-super-dungeon,385,4.5,4.94,32.4,82.9,39.1,1.63,1.16,1.25
+15,Skeletal Warrior,40,wild-ring1,214,5,5.49,18,74.6,24.1,1.63,1.16,1.25
+15,Skeletal Warrior,40,wild-ring4,342,8,8.79,28.8,46.6,61.7,1.63,1.16,1.25
+15,Skeletal Warrior,40,elite-wild-ring4,1712,24,26.37,144,15.5,926,1.63,1.16,1.25
+15,Skeletal Warrior,40,staff-boss(x10hp),428,3,3.3,36,124.4,28.9,1.63,1.16,1.25
+16,Giant,1,plain,89,1,2.31,28,17.3,161.7,1.75,1.19,1.25
+16,Giant,1,champion,179,1.25,2.89,56,13.8,404.2,1.75,1.19,1.25
+16,Giant,1,champion-mighty,179,1.88,4.33,56,9.2,606.3,1.75,1.19,1.25
+16,Giant,1,champion-stalwart,268,1.25,2.89,83.9,13.8,606.3,1.75,1.19,1.25
+16,Giant,1,elite-overworld,447,3,6.93,139.9,5.8,2425.1,1.75,1.19,1.25
+16,Giant,1,elite-dungeon-foe,179,2,4.62,56,8.7,646.7,1.75,1.19,1.25
+16,Giant,1,elite-in-elite-dungeon,626,4,9.24,195.9,4.3,4526.8,1.75,1.19,1.25
+16,Giant,1,super-dungeon-foe,358,2.5,5.78,111.9,6.9,1616.7,1.75,1.19,1.25
+16,Giant,1,elite-in-super-dungeon,805,4.5,10.4,251.8,3.8,6547.7,1.75,1.19,1.25
+16,Giant,1,wild-ring1,447,5,11.56,139.9,3.5,4041.8,1.75,1.19,1.25
+16,Giant,1,wild-ring4,716,8,18.49,223.8,2.2,10346.9,1.75,1.19,1.25
+16,Giant,1,elite-wild-ring4,3580,24,55.47,1119.2,0.7,155204.1,1.75,1.19,1.25
+16,Giant,1,staff-boss(x10hp),895,3,6.93,279.8,5.8,4850.1,1.75,1.19,1.25
+16,Giant,20,plain,91,1,2.08,6.5,101,6.4,1.75,1.19,1.25
+16,Giant,20,champion,181,1.25,2.6,13,80.8,16.1,1.75,1.19,1.25
+16,Giant,20,champion-mighty,181,1.88,3.9,13,53.9,24.1,1.75,1.19,1.25
+16,Giant,20,champion-stalwart,272,1.25,2.6,19.5,80.8,24.1,1.75,1.19,1.25
+16,Giant,20,elite-overworld,453,3,6.24,32.5,33.7,96.4,1.75,1.19,1.25
+16,Giant,20,elite-dungeon-foe,181,2,4.16,13,50.5,25.7,1.75,1.19,1.25
+16,Giant,20,elite-in-elite-dungeon,634,4,8.31,45.5,25.3,180,1.75,1.19,1.25
+16,Giant,20,super-dungeon-foe,362,2.5,5.2,26,40.4,64.3,1.75,1.19,1.25
+16,Giant,20,elite-in-super-dungeon,815,4.5,9.35,58.5,22.5,260.4,1.75,1.19,1.25
+16,Giant,20,wild-ring1,453,5,10.39,32.5,20.2,160.7,1.75,1.19,1.25
+16,Giant,20,wild-ring4,724,8,16.63,52,12.6,411.5,1.75,1.19,1.25
+16,Giant,20,elite-wild-ring4,3622,24,49.88,259.8,4.2,6172.2,1.75,1.19,1.25
+16,Giant,20,staff-boss(x10hp),905,3,6.24,65,33.7,192.9,1.75,1.19,1.25
+16,Giant,40,plain,90,1,1.58,5.1,259.1,2,1.75,1.19,1.25
+16,Giant,40,champion,180,1.25,1.98,10.2,207.3,4.9,1.75,1.19,1.25
+16,Giant,40,champion-mighty,180,1.88,2.97,10.2,138.2,7.4,1.75,1.19,1.25
+16,Giant,40,champion-stalwart,270,1.25,1.98,15.3,207.3,7.4,1.75,1.19,1.25
+16,Giant,40,elite-overworld,450,3,4.75,25.6,86.4,29.6,1.75,1.19,1.25
+16,Giant,40,elite-dungeon-foe,180,2,3.16,10.2,129.5,7.9,1.75,1.19,1.25
+16,Giant,40,elite-in-elite-dungeon,631,4,6.33,35.8,64.8,55.3,1.75,1.19,1.25
+16,Giant,40,super-dungeon-foe,360,2.5,3.96,20.5,103.6,19.7,1.75,1.19,1.25
+16,Giant,40,elite-in-super-dungeon,811,4.5,7.12,46,57.6,80,1.75,1.19,1.25
+16,Giant,40,wild-ring1,450,5,7.91,25.6,51.8,49.4,1.75,1.19,1.25
+16,Giant,40,wild-ring4,721,8,12.66,40.9,32.4,126.4,1.75,1.19,1.25
+16,Giant,40,elite-wild-ring4,3604,24,37.98,204.6,10.8,1895.6,1.75,1.19,1.25
+16,Giant,40,staff-boss(x10hp),901,3,4.75,51.2,86.4,59.2,1.75,1.19,1.25
+17,Zombie,1,plain,93,1,0.89,29.5,45,65.5,1.13,1.03,1.25
+17,Zombie,1,champion,186,1.25,1.11,59,36,163.8,1.13,1.03,1.25
+17,Zombie,1,champion-mighty,186,1.88,1.67,59,24,245.7,1.13,1.03,1.25
+17,Zombie,1,champion-stalwart,280,1.25,1.11,88.5,36,245.7,1.13,1.03,1.25
+17,Zombie,1,elite-overworld,466,3,2.66,147.5,15,982.8,1.13,1.03,1.25
+17,Zombie,1,elite-dungeon-foe,186,2,1.78,59,22.5,262.1,1.13,1.03,1.25
+17,Zombie,1,elite-in-elite-dungeon,652,4,3.55,206.6,11.3,1834.5,1.13,1.03,1.25
+17,Zombie,1,super-dungeon-foe,373,2.5,2.22,118,18,655.2,1.13,1.03,1.25
+17,Zombie,1,elite-in-super-dungeon,839,4.5,4,265.6,10,2653.4,1.13,1.03,1.25
+17,Zombie,1,wild-ring1,466,5,4.44,147.5,9,1637.9,1.13,1.03,1.25
+17,Zombie,1,wild-ring4,745,8,7.1,236.1,5.6,4193.1,1.13,1.03,1.25
+17,Zombie,1,elite-wild-ring4,3727,24,21.31,1180.4,1.9,62896.5,1.13,1.03,1.25
+17,Zombie,1,staff-boss(x10hp),932,3,2.66,295.1,15,1965.5,1.13,1.03,1.25
+17,Zombie,20,plain,94,1,0.65,7.4,323.8,2.3,1.13,1.03,1.25
+17,Zombie,20,champion,189,1.25,0.81,14.7,259.1,5.7,1.13,1.03,1.25
+17,Zombie,20,champion-mighty,189,1.88,1.22,14.7,172.7,8.5,1.13,1.03,1.25
+17,Zombie,20,champion-stalwart,283,1.25,0.81,22.1,259.1,8.5,1.13,1.03,1.25
+17,Zombie,20,elite-overworld,472,3,1.95,36.9,107.9,34.2,1.13,1.03,1.25
+17,Zombie,20,elite-dungeon-foe,189,2,1.3,14.7,161.9,9.1,1.13,1.03,1.25
+17,Zombie,20,elite-in-elite-dungeon,660,4,2.59,51.6,81,63.7,1.13,1.03,1.25
+17,Zombie,20,super-dungeon-foe,377,2.5,1.62,29.5,129.5,22.8,1.13,1.03,1.25
+17,Zombie,20,elite-in-super-dungeon,849,4.5,2.92,66.4,72,92.2,1.13,1.03,1.25
+17,Zombie,20,wild-ring1,472,5,3.24,36.9,64.8,56.9,1.13,1.03,1.25
+17,Zombie,20,wild-ring4,755,8,5.19,59,40.5,145.7,1.13,1.03,1.25
+17,Zombie,20,elite-wild-ring4,3773,24,15.56,294.9,13.5,2185.6,1.13,1.03,1.25
+17,Zombie,20,staff-boss(x10hp),943,3,1.95,73.7,107.9,68.3,1.13,1.03,1.25
+17,Zombie,40,plain,95,1,0.37,5.9,1099.2,0.5,1.13,1.03,1.25
+17,Zombie,40,champion,190,1.25,0.47,11.7,879.4,1.3,1.13,1.03,1.25
+17,Zombie,40,champion-mighty,190,1.88,0.7,11.7,586.3,2,1.13,1.03,1.25
+17,Zombie,40,champion-stalwart,285,1.25,0.47,17.6,879.4,2,1.13,1.03,1.25
+17,Zombie,40,elite-overworld,475,3,1.12,29.3,366.4,8,1.13,1.03,1.25
+17,Zombie,40,elite-dungeon-foe,190,2,0.75,11.7,549.6,2.1,1.13,1.03,1.25
+17,Zombie,40,elite-in-elite-dungeon,665,4,1.49,41,274.8,14.9,1.13,1.03,1.25
+17,Zombie,40,super-dungeon-foe,380,2.5,0.93,23.4,439.7,5.3,1.13,1.03,1.25
+17,Zombie,40,elite-in-super-dungeon,855,4.5,1.68,52.8,244.3,21.6,1.13,1.03,1.25
+17,Zombie,40,wild-ring1,475,5,1.86,29.3,219.8,13.3,1.13,1.03,1.25
+17,Zombie,40,wild-ring4,760,8,2.98,46.9,137.4,34.1,1.13,1.03,1.25
+17,Zombie,40,elite-wild-ring4,3802,24,8.95,234.5,45.8,512,1.13,1.03,1.25
+17,Zombie,40,staff-boss(x10hp),950,3,1.12,58.6,366.4,16,1.13,1.03,1.25
+18,Ghost,1,plain,30,1,1.86,214.5,21.5,995.2,1.88,1.22,1.25
+18,Ghost,1,champion,60,1.25,2.32,428.9,17.2,2488,1.88,1.22,1.25
+18,Ghost,1,champion-mighty,60,1.88,3.48,428.9,11.5,3732,1.88,1.22,1.25
+18,Ghost,1,champion-stalwart,90,1.25,2.32,643.4,17.2,3732,1.88,1.22,1.25
+18,Ghost,1,elite-overworld,149,3,5.57,1072.3,7.2,14928,1.88,1.22,1.25
+18,Ghost,1,elite-dungeon-foe,60,2,3.71,428.9,10.8,3980.8,1.88,1.22,1.25
+18,Ghost,1,elite-in-elite-dungeon,209,4,7.42,1501.2,5.4,27865.7,1.88,1.22,1.25
+18,Ghost,1,super-dungeon-foe,120,2.5,4.64,857.9,8.6,9952,1.88,1.22,1.25
+18,Ghost,1,elite-in-super-dungeon,269,4.5,8.35,1930.2,4.8,40305.7,1.88,1.22,1.25
+18,Ghost,1,wild-ring1,149,5,9.28,1072.3,4.3,24880.1,1.88,1.22,1.25
+18,Ghost,1,wild-ring4,239,8,14.85,1715.7,2.7,63693,1.88,1.22,1.25
+18,Ghost,1,elite-wild-ring4,1196,24,44.55,8578.6,0.9,955394.8,1.88,1.22,1.25
+18,Ghost,1,staff-boss(x10hp),299,3,5.57,2144.6,7.2,29856.1,1.88,1.22,1.25
+18,Ghost,20,plain,30,1,1.27,2.2,165,1.3,1.88,1.22,1.25
+18,Ghost,20,champion,61,1.25,1.59,4.4,132,3.3,1.88,1.22,1.25
+18,Ghost,20,champion-mighty,61,1.88,2.39,4.4,88,5,1.88,1.22,1.25
+18,Ghost,20,champion-stalwart,91,1.25,1.59,6.6,132,5,1.88,1.22,1.25
+18,Ghost,20,elite-overworld,152,3,3.82,11,55,19.9,1.88,1.22,1.25
+18,Ghost,20,elite-dungeon-foe,61,2,2.55,4.4,82.5,5.3,1.88,1.22,1.25
+18,Ghost,20,elite-in-elite-dungeon,212,4,5.09,15.3,41.2,37.2,1.88,1.22,1.25
+18,Ghost,20,super-dungeon-foe,121,2.5,3.18,8.8,66,13.3,1.88,1.22,1.25
+18,Ghost,20,elite-in-super-dungeon,273,4.5,5.73,19.7,36.7,53.8,1.88,1.22,1.25
+18,Ghost,20,wild-ring1,152,5,6.36,11,33,33.2,1.88,1.22,1.25
+18,Ghost,20,wild-ring4,242,8,10.18,17.5,20.6,85,1.88,1.22,1.25
+18,Ghost,20,elite-wild-ring4,1212,24,30.55,87.6,6.9,1274.9,1.88,1.22,1.25
+18,Ghost,20,staff-boss(x10hp),303,3,3.82,21.9,55,39.8,1.88,1.22,1.25
+18,Ghost,40,plain,30,1,0.86,1.8,477,0.4,1.88,1.22,1.25
+18,Ghost,40,champion,60,1.25,1.07,3.5,381.6,0.9,1.88,1.22,1.25
+18,Ghost,40,champion-mighty,60,1.88,1.61,3.5,254.4,1.4,1.88,1.22,1.25
+18,Ghost,40,champion-stalwart,90,1.25,1.07,5.3,381.6,1.4,1.88,1.22,1.25
+18,Ghost,40,elite-overworld,149,3,2.58,8.9,159,5.6,1.88,1.22,1.25
+18,Ghost,40,elite-dungeon-foe,60,2,1.72,3.5,238.5,1.5,1.88,1.22,1.25
+18,Ghost,40,elite-in-elite-dungeon,209,4,3.44,12.4,119.2,10.4,1.88,1.22,1.25
+18,Ghost,40,super-dungeon-foe,119,2.5,2.15,7.1,190.8,3.7,1.88,1.22,1.25
+18,Ghost,40,elite-in-super-dungeon,269,4.5,3.87,16,106,15.1,1.88,1.22,1.25
+18,Ghost,40,wild-ring1,149,5,4.3,8.9,95.4,9.3,1.88,1.22,1.25
+18,Ghost,40,wild-ring4,239,8,6.88,14.2,59.6,23.8,1.88,1.22,1.25
+18,Ghost,40,elite-wild-ring4,1195,24,20.63,71,19.9,357.2,1.88,1.22,1.25
+18,Ghost,40,staff-boss(x10hp),299,3,2.58,17.7,159,11.2,1.88,1.22,1.25
+19,Mummy,1,plain,93,1,1.69,1142.1,23.7,4824,2,1.25,1.25
+19,Mummy,1,champion,187,1.25,2.11,2284.2,18.9,12060,2,1.25,1.25
+19,Mummy,1,champion-mighty,187,1.88,3.17,2284.2,12.6,18090,2,1.25,1.25
+19,Mummy,1,champion-stalwart,280,1.25,2.11,3426.3,18.9,18090,2,1.25,1.25
+19,Mummy,1,elite-overworld,467,3,5.07,5710.4,7.9,72360,2,1.25,1.25
+19,Mummy,1,elite-dungeon-foe,187,2,3.38,2284.2,11.8,19296,2,1.25,1.25
+19,Mummy,1,elite-in-elite-dungeon,654,4,6.76,7994.6,5.9,135072,2,1.25,1.25
+19,Mummy,1,super-dungeon-foe,374,2.5,4.22,4568.3,9.5,48240,2,1.25,1.25
+19,Mummy,1,elite-in-super-dungeon,841,4.5,7.6,10278.8,5.3,195372.1,2,1.25,1.25
+19,Mummy,1,wild-ring1,467,5,8.45,5710.4,4.7,120600,2,1.25,1.25
+19,Mummy,1,wild-ring4,748,8,13.52,9136.7,3,308736.1,2,1.25,1.25
+19,Mummy,1,elite-wild-ring4,3738,24,40.55,45683.4,1,4631041.2,2,1.25,1.25
+19,Mummy,1,staff-boss(x10hp),934,3,5.07,11420.9,7.9,144720,2,1.25,1.25
+19,Mummy,20,plain,92,1,1.19,6.8,177,3.9,2,1.25,1.25
+19,Mummy,20,champion,185,1.25,1.48,13.7,141.6,9.7,2,1.25,1.25
+19,Mummy,20,champion-mighty,185,1.88,2.22,13.7,94.4,14.5,2,1.25,1.25
+19,Mummy,20,champion-stalwart,277,1.25,1.48,20.5,141.6,14.5,2,1.25,1.25
+19,Mummy,20,elite-overworld,462,3,3.56,34.2,59,57.9,2,1.25,1.25
+19,Mummy,20,elite-dungeon-foe,185,2,2.37,13.7,88.5,15.4,2,1.25,1.25
+19,Mummy,20,elite-in-elite-dungeon,647,4,4.75,47.9,44.3,108.1,2,1.25,1.25
+19,Mummy,20,super-dungeon-foe,370,2.5,2.97,27.3,70.8,38.6,2,1.25,1.25
+19,Mummy,20,elite-in-super-dungeon,832,4.5,5.34,61.5,39.3,156.4,2,1.25,1.25
+19,Mummy,20,wild-ring1,462,5,5.93,34.2,35.4,96.5,2,1.25,1.25
+19,Mummy,20,wild-ring4,740,8,9.49,54.7,22.1,247.2,2,1.25,1.25
+19,Mummy,20,elite-wild-ring4,3698,24,28.47,273.5,7.4,3707.5,2,1.25,1.25
+19,Mummy,20,staff-boss(x10hp),924,3,3.56,68.4,59,115.9,2,1.25,1.25
+19,Mummy,40,plain,93,1,0.88,5.6,465,1.2,2,1.25,1.25
+19,Mummy,40,champion,185,1.25,1.1,11.1,372,3,2,1.25,1.25
+19,Mummy,40,champion-mighty,185,1.88,1.65,11.1,248,4.5,2,1.25,1.25
+19,Mummy,40,champion-stalwart,278,1.25,1.1,16.7,372,4.5,2,1.25,1.25
+19,Mummy,40,elite-overworld,463,3,2.64,27.8,155,18,2,1.25,1.25
+19,Mummy,40,elite-dungeon-foe,185,2,1.76,11.1,232.5,4.8,2,1.25,1.25
+19,Mummy,40,elite-in-elite-dungeon,649,4,3.53,39,116.3,33.5,2,1.25,1.25
+19,Mummy,40,super-dungeon-foe,371,2.5,2.2,22.3,186,12,2,1.25,1.25
+19,Mummy,40,elite-in-super-dungeon,834,4.5,3.97,50.1,103.3,48.5,2,1.25,1.25
+19,Mummy,40,wild-ring1,463,5,4.41,27.8,93,29.9,2,1.25,1.25
+19,Mummy,40,wild-ring4,741,8,7.05,44.5,58.1,76.6,2,1.25,1.25
+19,Mummy,40,elite-wild-ring4,3707,24,21.16,222.7,19.4,1149.5,2,1.25,1.25
+19,Mummy,40,staff-boss(x10hp),927,3,2.64,55.7,155,35.9,2,1.25,1.25
+20,Giant Scorpion,1,plain,31,1,1.83,14.3,21.9,65.1,1,1,1.25
+20,Giant Scorpion,1,champion,61,1.25,2.28,28.5,17.5,162.7,1,1,1.25
+20,Giant Scorpion,1,champion-mighty,61,1.88,3.43,28.5,11.7,244.1,1,1,1.25
+20,Giant Scorpion,1,champion-stalwart,92,1.25,2.28,42.8,17.5,244.1,1,1,1.25
+20,Giant Scorpion,1,elite-overworld,154,3,5.48,71.3,7.3,976.4,1,1,1.25
+20,Giant Scorpion,1,elite-dungeon-foe,61,2,3.65,28.5,10.9,260.4,1,1,1.25
+20,Giant Scorpion,1,elite-in-elite-dungeon,215,4,7.31,99.8,5.5,1822.6,1,1,1.25
+20,Giant Scorpion,1,super-dungeon-foe,123,2.5,4.57,57,8.8,650.9,1,1,1.25
+20,Giant Scorpion,1,elite-in-super-dungeon,276,4.5,8.22,128.3,4.9,2636.3,1,1,1.25
+20,Giant Scorpion,1,wild-ring1,154,5,9.13,71.3,4.4,1627.3,1,1,1.25
+20,Giant Scorpion,1,wild-ring4,246,8,14.62,114,2.7,4165.9,1,1,1.25
+20,Giant Scorpion,1,elite-wild-ring4,1228,24,43.85,570.1,0.9,62489,1,1,1.25
+20,Giant Scorpion,1,staff-boss(x10hp),307,3,5.48,142.5,7.3,1952.8,1,1,1.25
+20,Giant Scorpion,20,plain,31,1,1.18,2.3,178.4,1.3,1,1,1.25
+20,Giant Scorpion,20,champion,62,1.25,1.47,4.6,142.7,3.2,1,1,1.25
+20,Giant Scorpion,20,champion-mighty,62,1.88,2.21,4.6,95.1,4.8,1,1,1.25
+20,Giant Scorpion,20,champion-stalwart,93,1.25,1.47,6.8,142.7,4.8,1,1,1.25
+20,Giant Scorpion,20,elite-overworld,155,3,3.53,11.4,59.5,19.2,1,1,1.25
+20,Giant Scorpion,20,elite-dungeon-foe,62,2,2.35,4.6,89.2,5.1,1,1,1.25
+20,Giant Scorpion,20,elite-in-elite-dungeon,216,4,4.71,16,44.6,35.8,1,1,1.25
+20,Giant Scorpion,20,super-dungeon-foe,124,2.5,2.94,9.1,71.4,12.8,1,1,1.25
+20,Giant Scorpion,20,elite-in-super-dungeon,278,4.5,5.3,20.5,39.6,51.8,1,1,1.25
+20,Giant Scorpion,20,wild-ring1,155,5,5.89,11.4,35.7,32,1,1,1.25
+20,Giant Scorpion,20,wild-ring4,247,8,9.42,18.3,22.3,81.9,1,1,1.25
+20,Giant Scorpion,20,elite-wild-ring4,1236,24,28.25,91.3,7.4,1228,1,1,1.25
+20,Giant Scorpion,20,staff-boss(x10hp),309,3,3.53,22.8,59.5,38.4,1,1,1.25
+20,Giant Scorpion,40,plain,31,1,0.67,1.8,612.6,0.3,1,1,1.25
+20,Giant Scorpion,40,champion,62,1.25,0.84,3.5,490.1,0.7,1,1,1.25
+20,Giant Scorpion,40,champion-mighty,62,1.88,1.25,3.5,326.7,1.1,1,1,1.25
+20,Giant Scorpion,40,champion-stalwart,92,1.25,0.84,5.3,490.1,1.1,1,1,1.25
+20,Giant Scorpion,40,elite-overworld,154,3,2.01,8.8,204.2,4.3,1,1,1.25
+20,Giant Scorpion,40,elite-dungeon-foe,62,2,1.34,3.5,306.3,1.1,1,1,1.25
+20,Giant Scorpion,40,elite-in-elite-dungeon,215,4,2.68,12.3,153.2,8,1,1,1.25
+20,Giant Scorpion,40,super-dungeon-foe,123,2.5,1.67,7,245,2.9,1,1,1.25
+20,Giant Scorpion,40,elite-in-super-dungeon,277,4.5,3.01,15.8,136.1,11.6,1,1,1.25
+20,Giant Scorpion,40,wild-ring1,154,5,3.35,8.8,122.5,7.1,1,1,1.25
+20,Giant Scorpion,40,wild-ring4,246,8,5.35,14,76.6,18.3,1,1,1.25
+20,Giant Scorpion,40,elite-wild-ring4,1231,24,16.06,70,25.5,274.3,1,1,1.25
+20,Giant Scorpion,40,staff-boss(x10hp),308,3,2.01,17.5,204.2,8.6,1,1,1.25
+21,Orc Shaman,1,plain,58,1,2.31,57.4,17.3,331.3,2,1.25,1.25
+21,Orc Shaman,1,champion,116,1.25,2.89,114.7,13.8,828.2,2,1.25,1.25
+21,Orc Shaman,1,champion-mighty,116,1.88,4.33,114.7,9.2,1242.4,2,1.25,1.25
+21,Orc Shaman,1,champion-stalwart,173,1.25,2.89,172.1,13.8,1242.4,2,1.25,1.25
+21,Orc Shaman,1,elite-overworld,289,3,6.93,286.8,5.8,4969.4,2,1.25,1.25
+21,Orc Shaman,1,elite-dungeon-foe,116,2,4.62,114.7,8.7,1325.2,2,1.25,1.25
+21,Orc Shaman,1,elite-in-elite-dungeon,405,4,9.24,401.5,4.3,9276.3,2,1.25,1.25
+21,Orc Shaman,1,super-dungeon-foe,231,2.5,5.78,229.4,6.9,3313,2,1.25,1.25
+21,Orc Shaman,1,elite-in-super-dungeon,520,4.5,10.4,516.2,3.8,13417.5,2,1.25,1.25
+21,Orc Shaman,1,wild-ring1,289,5,11.55,286.8,3.5,8282.4,2,1.25,1.25
+21,Orc Shaman,1,wild-ring4,462,8,18.48,458.8,2.2,21202.9,2,1.25,1.25
+21,Orc Shaman,1,elite-wild-ring4,2311,24,55.45,2294.1,0.7,318043.8,2,1.25,1.25
+21,Orc Shaman,1,staff-boss(x10hp),578,3,6.93,573.5,5.8,9938.9,2,1.25,1.25
+21,Orc Shaman,20,plain,57,1,1.62,4.1,130,3.1,2,1.25,1.25
+21,Orc Shaman,20,champion,115,1.25,2.02,8.2,104,7.9,2,1.25,1.25
+21,Orc Shaman,20,champion-mighty,115,1.88,3.03,8.2,69.3,11.8,2,1.25,1.25
+21,Orc Shaman,20,champion-stalwart,172,1.25,2.02,12.3,104,11.8,2,1.25,1.25
+21,Orc Shaman,20,elite-overworld,286,3,4.85,20.4,43.3,47.2,2,1.25,1.25
+21,Orc Shaman,20,elite-dungeon-foe,115,2,3.23,8.2,65,12.6,2,1.25,1.25
+21,Orc Shaman,20,elite-in-elite-dungeon,401,4,6.46,28.6,32.5,88.1,2,1.25,1.25
+21,Orc Shaman,20,super-dungeon-foe,229,2.5,4.04,16.4,52,31.5,2,1.25,1.25
+21,Orc Shaman,20,elite-in-super-dungeon,516,4.5,7.27,36.8,28.9,127.4,2,1.25,1.25
+21,Orc Shaman,20,wild-ring1,286,5,8.08,20.4,26,78.7,2,1.25,1.25
+21,Orc Shaman,20,wild-ring4,458,8,12.92,32.7,16.2,201.4,2,1.25,1.25
+21,Orc Shaman,20,elite-wild-ring4,2292,24,38.77,163.6,5.4,3020.4,2,1.25,1.25
+21,Orc Shaman,20,staff-boss(x10hp),573,3,4.85,40.9,43.3,94.4,2,1.25,1.25
+21,Orc Shaman,40,plain,57,1,1.35,3.3,302.7,1.1,2,1.25,1.25
+21,Orc Shaman,40,champion,115,1.25,1.69,6.7,242.2,2.8,2,1.25,1.25
+21,Orc Shaman,40,champion-mighty,115,1.88,2.54,6.7,161.4,4.1,2,1.25,1.25
+21,Orc Shaman,40,champion-stalwart,172,1.25,1.69,10,242.2,4.1,2,1.25,1.25
+21,Orc Shaman,40,elite-overworld,287,3,4.06,16.7,100.9,16.5,2,1.25,1.25
+21,Orc Shaman,40,elite-dungeon-foe,115,2,2.71,6.7,151.4,4.4,2,1.25,1.25
+21,Orc Shaman,40,elite-in-elite-dungeon,402,4,5.42,23.4,75.7,30.9,2,1.25,1.25
+21,Orc Shaman,40,super-dungeon-foe,230,2.5,3.39,13.4,121.1,11,2,1.25,1.25
+21,Orc Shaman,40,elite-in-super-dungeon,517,4.5,6.1,30,67.3,44.7,2,1.25,1.25
+21,Orc Shaman,40,wild-ring1,287,5,6.77,16.7,60.5,27.6,2,1.25,1.25
+21,Orc Shaman,40,wild-ring4,460,8,10.84,26.7,37.8,70.6,2,1.25,1.25
+21,Orc Shaman,40,elite-wild-ring4,2300,24,32.51,133.5,12.6,1058.7,2,1.25,1.25
+21,Orc Shaman,40,staff-boss(x10hp),575,3,4.06,33.4,100.9,33.1,2,1.25,1.25
+22,Gargoyle,1,plain,75,1,5.4,4492.5,7.4,60635.3,2,1.25,1.25
+22,Gargoyle,1,champion,150,1.25,6.75,8985,5.9,151588.2,2,1.25,1.25
+22,Gargoyle,1,champion-mighty,150,1.88,10.12,8985,4,227382.3,2,1.25,1.25
+22,Gargoyle,1,champion-stalwart,225,1.25,6.75,13477.5,5.9,227382.3,2,1.25,1.25
+22,Gargoyle,1,elite-overworld,374,3,16.2,22462.5,2.5,909529.1,2,1.25,1.25
+22,Gargoyle,1,elite-dungeon-foe,150,2,10.8,8985,3.7,242541.1,2,1.25,1.25
+22,Gargoyle,1,elite-in-elite-dungeon,524,4,21.6,31447.5,1.9,1697787.6,2,1.25,1.25
+22,Gargoyle,1,super-dungeon-foe,300,2.5,13.5,17970,3,606352.7,2,1.25,1.25
+22,Gargoyle,1,elite-in-super-dungeon,674,4.5,24.29,40432.5,1.6,2455728.5,2,1.25,1.25
+22,Gargoyle,1,wild-ring1,374,5,26.99,22462.5,1.5,1515881.8,2,1.25,1.25
+22,Gargoyle,1,wild-ring4,599,8,43.19,35940,0.9,3880657.4,2,1.25,1.25
+22,Gargoyle,1,elite-wild-ring4,2995,24,129.57,179700,0.3,58209861.6,2,1.25,1.25
+22,Gargoyle,1,staff-boss(x10hp),749,3,16.2,44925,2.5,1819058.2,2,1.25,1.25
+22,Gargoyle,20,plain,75,1,3.91,7.9,53.8,14.6,2,1.25,1.25
+22,Gargoyle,20,champion,149,1.25,4.88,15.7,43,36.5,2,1.25,1.25
+22,Gargoyle,20,champion-mighty,149,1.88,7.32,15.7,28.7,54.8,2,1.25,1.25
+22,Gargoyle,20,champion-stalwart,224,1.25,4.88,23.6,43,54.8,2,1.25,1.25
+22,Gargoyle,20,elite-overworld,373,3,11.72,39.3,17.9,219.1,2,1.25,1.25
+22,Gargoyle,20,elite-dungeon-foe,149,2,7.81,15.7,26.9,58.4,2,1.25,1.25
+22,Gargoyle,20,elite-in-elite-dungeon,523,4,15.62,55,13.4,409,2,1.25,1.25
+22,Gargoyle,20,super-dungeon-foe,299,2.5,9.76,31.4,21.5,146.1,2,1.25,1.25
+22,Gargoyle,20,elite-in-super-dungeon,672,4.5,17.57,70.7,11.9,591.6,2,1.25,1.25
+22,Gargoyle,20,wild-ring1,373,5,19.53,39.3,10.8,365.2,2,1.25,1.25
+22,Gargoyle,20,wild-ring4,597,8,31.24,62.8,6.7,934.9,2,1.25,1.25
+22,Gargoyle,20,elite-wild-ring4,2986,24,93.73,314.2,2.2,14024.1,2,1.25,1.25
+22,Gargoyle,20,staff-boss(x10hp),747,3,11.72,78.6,17.9,438.3,2,1.25,1.25
+22,Gargoyle,40,plain,75,1,3.43,6.2,119.5,5.2,2,1.25,1.25
+22,Gargoyle,40,champion,150,1.25,4.29,12.5,95.6,13,2,1.25,1.25
+22,Gargoyle,40,champion-mighty,150,1.88,6.43,12.5,63.8,19.5,2,1.25,1.25
+22,Gargoyle,40,champion-stalwart,225,1.25,4.29,18.7,95.6,19.5,2,1.25,1.25
+22,Gargoyle,40,elite-overworld,375,3,10.29,31.1,39.8,78.1,2,1.25,1.25
+22,Gargoyle,40,elite-dungeon-foe,150,2,6.86,12.5,59.8,20.8,2,1.25,1.25
+22,Gargoyle,40,elite-in-elite-dungeon,525,4,13.72,43.6,29.9,145.8,2,1.25,1.25
+22,Gargoyle,40,super-dungeon-foe,300,2.5,8.57,24.9,47.8,52.1,2,1.25,1.25
+22,Gargoyle,40,elite-in-super-dungeon,675,4.5,15.43,56,26.6,211,2,1.25,1.25
+22,Gargoyle,40,wild-ring1,375,5,17.15,31.1,23.9,130.2,2,1.25,1.25
+22,Gargoyle,40,wild-ring4,600,8,27.44,49.8,14.9,333.4,2,1.25,1.25
+22,Gargoyle,40,elite-wild-ring4,3000,24,82.32,249.1,5,5000.4,2,1.25,1.25
+22,Gargoyle,40,staff-boss(x10hp),750,3,10.29,62.3,39.8,156.3,2,1.25,1.25
+23,Wraith,1,plain,40,1,4.51,302.6,8.9,3410,2,1.25,1.25
+23,Wraith,1,champion,80,1.25,5.63,605.3,7.1,8524.9,2,1.25,1.25
+23,Wraith,1,champion-mighty,80,1.88,8.45,605.3,4.7,12787.4,2,1.25,1.25
+23,Wraith,1,champion-stalwart,120,1.25,5.63,907.9,7.1,12787.4,2,1.25,1.25
+23,Wraith,1,elite-overworld,199,3,13.52,1513.2,3,51149.4,2,1.25,1.25
+23,Wraith,1,elite-dungeon-foe,80,2,9.01,605.3,4.4,13639.9,2,1.25,1.25
+23,Wraith,1,elite-in-elite-dungeon,279,4,18.03,2118.5,2.2,95479,2,1.25,1.25
+23,Wraith,1,super-dungeon-foe,160,2.5,11.27,1210.6,3.6,34099.6,2,1.25,1.25
+23,Wraith,1,elite-in-super-dungeon,359,4.5,20.28,2723.8,2,138103.5,2,1.25,1.25
+23,Wraith,1,wild-ring1,199,5,22.53,1513.2,1.8,85249.1,2,1.25,1.25
+23,Wraith,1,wild-ring4,319,8,36.06,2421.1,1.1,218237.6,2,1.25,1.25
+23,Wraith,1,elite-wild-ring4,1596,24,108.17,12105.6,0.4,3273564.2,2,1.25,1.25
+23,Wraith,1,staff-boss(x10hp),399,3,13.52,3026.4,3,102298.9,2,1.25,1.25
+23,Wraith,20,plain,41,1,3.32,3.2,63.3,5,2,1.25,1.25
+23,Wraith,20,champion,81,1.25,4.15,6.3,50.6,12.5,2,1.25,1.25
+23,Wraith,20,champion-mighty,81,1.88,6.22,6.3,33.7,18.8,2,1.25,1.25
+23,Wraith,20,champion-stalwart,122,1.25,4.15,9.5,50.6,18.8,2,1.25,1.25
+23,Wraith,20,elite-overworld,203,3,9.96,15.8,21.1,75,2,1.25,1.25
+23,Wraith,20,elite-dungeon-foe,81,2,6.64,6.3,31.6,20,2,1.25,1.25
+23,Wraith,20,elite-in-elite-dungeon,284,4,13.27,22.2,15.8,140,2,1.25,1.25
+23,Wraith,20,super-dungeon-foe,163,2.5,8.3,12.7,25.3,50,2,1.25,1.25
+23,Wraith,20,elite-in-super-dungeon,366,4.5,14.93,28.5,14.1,202.5,2,1.25,1.25
+23,Wraith,20,wild-ring1,203,5,16.59,15.8,12.7,125,2,1.25,1.25
+23,Wraith,20,wild-ring4,325,8,26.55,25.3,7.9,320.1,2,1.25,1.25
+23,Wraith,20,elite-wild-ring4,1625,24,79.65,126.6,2.6,4801.1,2,1.25,1.25
+23,Wraith,20,staff-boss(x10hp),406,3,9.96,31.6,21.1,150,2,1.25,1.25
+23,Wraith,40,plain,40,1,3.38,2.3,121.3,1.9,2,1.25,1.25
+23,Wraith,40,champion,79,1.25,4.22,4.5,97.1,4.7,2,1.25,1.25
+23,Wraith,40,champion-mighty,79,1.88,6.34,4.5,64.7,7,2,1.25,1.25
+23,Wraith,40,champion-stalwart,119,1.25,4.22,6.8,97.1,7,2,1.25,1.25
+23,Wraith,40,elite-overworld,198,3,10.14,11.3,40.4,28,2,1.25,1.25
+23,Wraith,40,elite-dungeon-foe,79,2,6.76,4.5,60.7,7.5,2,1.25,1.25
+23,Wraith,40,elite-in-elite-dungeon,277,4,13.52,15.9,30.3,52.4,2,1.25,1.25
+23,Wraith,40,super-dungeon-foe,158,2.5,8.45,9.1,48.5,18.7,2,1.25,1.25
+23,Wraith,40,elite-in-super-dungeon,356,4.5,15.21,20.4,27,75.7,2,1.25,1.25
+23,Wraith,40,wild-ring1,198,5,16.9,11.3,24.3,46.7,2,1.25,1.25
+23,Wraith,40,wild-ring4,317,8,27.03,18.1,15.2,119.7,2,1.25,1.25
+23,Wraith,40,elite-wild-ring4,1584,24,81.1,90.7,5.1,1795.2,2,1.25,1.25
+23,Wraith,40,staff-boss(x10hp),396,3,10.14,22.7,40.4,56.1,2,1.25,1.25
+24,Orc Warlord,1,plain,102,1,5.8,423.7,6.9,6139.6,2,1.25,1.25
+24,Orc Warlord,1,champion,204,1.25,7.24,847.5,5.5,15349,2,1.25,1.25
+24,Orc Warlord,1,champion-mighty,204,1.88,10.87,847.5,3.7,23023.4,2,1.25,1.25
+24,Orc Warlord,1,champion-stalwart,306,1.25,7.24,1271.2,5.5,23023.4,2,1.25,1.25
+24,Orc Warlord,1,elite-overworld,510,3,17.39,2118.6,2.3,92093.7,2,1.25,1.25
+24,Orc Warlord,1,elite-dungeon-foe,204,2,11.59,847.5,3.5,24558.3,2,1.25,1.25
+24,Orc Warlord,1,elite-in-elite-dungeon,715,4,23.18,2966.1,1.7,171908.3,2,1.25,1.25
+24,Orc Warlord,1,super-dungeon-foe,408,2.5,14.49,1694.9,2.8,61395.8,2,1.25,1.25
+24,Orc Warlord,1,elite-in-super-dungeon,919,4.5,26.08,3813.6,1.5,248653.1,2,1.25,1.25
+24,Orc Warlord,1,wild-ring1,510,5,28.98,2118.6,1.4,153489.5,2,1.25,1.25
+24,Orc Warlord,1,wild-ring4,817,8,46.37,3389.8,0.9,392933.2,2,1.25,1.25
+24,Orc Warlord,1,elite-wild-ring4,4083,24,139.1,16949.1,0.3,5893998.5,2,1.25,1.25
+24,Orc Warlord,1,staff-boss(x10hp),1021,3,17.39,4237.3,2.3,184187.5,2,1.25,1.25
+24,Orc Warlord,20,plain,102,1,3.79,7.7,55.4,13.8,2,1.25,1.25
+24,Orc Warlord,20,champion,204,1.25,4.74,15.3,44.3,34.6,2,1.25,1.25
+24,Orc Warlord,20,champion-mighty,204,1.88,7.11,15.3,29.5,51.9,2,1.25,1.25
+24,Orc Warlord,20,champion-stalwart,305,1.25,4.74,23,44.3,51.9,2,1.25,1.25
+24,Orc Warlord,20,elite-overworld,509,3,11.37,38.3,18.5,207.5,2,1.25,1.25
+24,Orc Warlord,20,elite-dungeon-foe,204,2,7.58,15.3,27.7,55.3,2,1.25,1.25
+24,Orc Warlord,20,elite-in-elite-dungeon,712,4,15.16,53.6,13.8,387.3,2,1.25,1.25
+24,Orc Warlord,20,super-dungeon-foe,407,2.5,9.48,30.6,22.2,138.3,2,1.25,1.25
+24,Orc Warlord,20,elite-in-super-dungeon,916,4.5,17.06,69,12.3,560.2,2,1.25,1.25
+24,Orc Warlord,20,wild-ring1,509,5,18.96,38.3,11.1,345.8,2,1.25,1.25
+24,Orc Warlord,20,wild-ring4,814,8,30.33,61.3,6.9,885.2,2,1.25,1.25
+24,Orc Warlord,20,elite-wild-ring4,4071,24,90.99,306.5,2.3,13278.3,2,1.25,1.25
+24,Orc Warlord,20,staff-boss(x10hp),1018,3,11.37,76.6,18.5,414.9,2,1.25,1.25
+24,Orc Warlord,40,plain,102,1,2.34,6,175.3,3.4,2,1.25,1.25
+24,Orc Warlord,40,champion,204,1.25,2.92,12,140.2,8.6,2,1.25,1.25
+24,Orc Warlord,40,champion-mighty,204,1.88,4.39,12,93.5,12.9,2,1.25,1.25
+24,Orc Warlord,40,champion-stalwart,305,1.25,2.92,18.1,140.2,12.9,2,1.25,1.25
+24,Orc Warlord,40,elite-overworld,509,3,7.02,30.1,58.4,51.5,2,1.25,1.25
+24,Orc Warlord,40,elite-dungeon-foe,204,2,4.68,12,87.7,13.7,2,1.25,1.25
+24,Orc Warlord,40,elite-in-elite-dungeon,712,4,9.35,42.1,43.8,96.1,2,1.25,1.25
+24,Orc Warlord,40,super-dungeon-foe,407,2.5,5.85,24.1,70.1,34.3,2,1.25,1.25
+24,Orc Warlord,40,elite-in-super-dungeon,916,4.5,10.52,54.2,39,139,2,1.25,1.25
+24,Orc Warlord,40,wild-ring1,509,5,11.69,30.1,35.1,85.8,2,1.25,1.25
+24,Orc Warlord,40,wild-ring4,814,8,18.71,48.1,21.9,219.7,2,1.25,1.25
+24,Orc Warlord,40,elite-wild-ring4,4071,24,56.13,240.7,7.3,3295.2,2,1.25,1.25
+24,Orc Warlord,40,staff-boss(x10hp),1018,3,7.02,60.2,58.4,103,2,1.25,1.25
+25,Frost Daedra,1,plain,125,1,6.12,7488.8,6.5,114659.9,2,1.25,1.25
+25,Frost Daedra,1,champion,250,1.25,7.66,14977.6,5.2,286649.8,2,1.25,1.25
+25,Frost Daedra,1,champion-mighty,250,1.88,11.48,14977.6,3.5,429974.7,2,1.25,1.25
+25,Frost Daedra,1,champion-stalwart,374,1.25,7.66,22466.4,5.2,429974.7,2,1.25,1.25
+25,Frost Daedra,1,elite-overworld,624,3,18.37,37444,2.2,1719898.9,2,1.25,1.25
+25,Frost Daedra,1,elite-dungeon-foe,250,2,12.25,14977.6,3.3,458639.7,2,1.25,1.25
+25,Frost Daedra,1,elite-in-elite-dungeon,874,4,24.5,52421.6,1.6,3210477.9,2,1.25,1.25
+25,Frost Daedra,1,super-dungeon-foe,499,2.5,15.31,29955.2,2.6,1146599.2,2,1.25,1.25
+25,Frost Daedra,1,elite-in-super-dungeon,1123,4.5,27.56,67399.2,1.5,4643726.9,2,1.25,1.25
+25,Frost Daedra,1,wild-ring1,624,5,30.62,37444,1.3,2866498.1,2,1.25,1.25
+25,Frost Daedra,1,wild-ring4,999,8,48.99,59910.4,0.8,7338235.2,2,1.25,1.25
+25,Frost Daedra,1,elite-wild-ring4,4993,24,146.98,299552,0.3,110073527.7,2,1.25,1.25
+25,Frost Daedra,1,staff-boss(x10hp),1248,3,18.37,74888,2.2,3439797.7,2,1.25,1.25
+25,Frost Daedra,20,plain,124,1,4.83,17.3,43.5,39.8,2,1.25,1.25
+25,Frost Daedra,20,champion,248,1.25,6.03,34.6,34.8,99.5,2,1.25,1.25
+25,Frost Daedra,20,champion-mighty,248,1.88,9.05,34.6,23.2,149.2,2,1.25,1.25
+25,Frost Daedra,20,champion-stalwart,372,1.25,6.03,51.9,34.8,149.2,2,1.25,1.25
+25,Frost Daedra,20,elite-overworld,620,3,14.48,86.6,14.5,596.8,2,1.25,1.25
+25,Frost Daedra,20,elite-dungeon-foe,248,2,9.65,34.6,21.8,159.1,2,1.25,1.25
+25,Frost Daedra,20,elite-in-elite-dungeon,868,4,19.3,121.2,10.9,1114,2,1.25,1.25
+25,Frost Daedra,20,super-dungeon-foe,496,2.5,12.07,69.2,17.4,397.9,2,1.25,1.25
+25,Frost Daedra,20,elite-in-super-dungeon,1117,4.5,21.72,155.8,9.7,1611.3,2,1.25,1.25
+25,Frost Daedra,20,wild-ring1,620,5,24.13,86.6,8.7,994.7,2,1.25,1.25
+25,Frost Daedra,20,wild-ring4,993,8,38.61,138.5,5.4,2546.3,2,1.25,1.25
+25,Frost Daedra,20,elite-wild-ring4,4963,24,115.83,692.5,1.8,38194.9,2,1.25,1.25
+25,Frost Daedra,20,staff-boss(x10hp),1241,3,14.48,173.1,14.5,1193.6,2,1.25,1.25
+25,Frost Daedra,40,plain,126,1,5.93,9.7,69.2,14,2,1.25,1.25
+25,Frost Daedra,40,champion,253,1.25,7.41,19.3,55.4,34.9,2,1.25,1.25
+25,Frost Daedra,40,champion-mighty,253,1.88,11.11,19.3,36.9,52.4,2,1.25,1.25
+25,Frost Daedra,40,champion-stalwart,379,1.25,7.41,29,55.4,52.4,2,1.25,1.25
+25,Frost Daedra,40,elite-overworld,632,3,17.78,48.3,23.1,209.5,2,1.25,1.25
+25,Frost Daedra,40,elite-dungeon-foe,253,2,11.85,19.3,34.6,55.9,2,1.25,1.25
+25,Frost Daedra,40,elite-in-elite-dungeon,884,4,23.7,67.6,17.3,391,2,1.25,1.25
+25,Frost Daedra,40,super-dungeon-foe,505,2.5,14.81,38.7,27.7,139.6,2,1.25,1.25
+25,Frost Daedra,40,elite-in-super-dungeon,1137,4.5,26.66,87,15.4,565.6,2,1.25,1.25
+25,Frost Daedra,40,wild-ring1,632,5,29.63,48.3,13.8,349.1,2,1.25,1.25
+25,Frost Daedra,40,wild-ring4,1011,8,47.4,77.3,8.6,893.7,2,1.25,1.25
+25,Frost Daedra,40,elite-wild-ring4,5054,24,142.21,386.5,2.9,13406.2,2,1.25,1.25
+25,Frost Daedra,40,staff-boss(x10hp),1263,3,17.78,96.6,23.1,418.9,2,1.25,1.25
+26,Fire Daedra,1,plain,79,1,9.74,4765.2,4.1,116089.5,2,1.25,1.25
+26,Fire Daedra,1,champion,159,1.25,12.18,9530.4,3.3,290223.8,2,1.25,1.25
+26,Fire Daedra,1,champion-mighty,159,1.88,18.27,9530.4,2.2,435335.8,2,1.25,1.25
+26,Fire Daedra,1,champion-stalwart,238,1.25,12.18,14295.6,3.3,435335.8,2,1.25,1.25
+26,Fire Daedra,1,elite-overworld,397,3,29.23,23826,1.4,1741343.1,2,1.25,1.25
+26,Fire Daedra,1,elite-dungeon-foe,159,2,19.49,9530.4,2.1,464358.2,2,1.25,1.25
+26,Fire Daedra,1,elite-in-elite-dungeon,556,4,38.98,33356.4,1,3250507.1,2,1.25,1.25
+26,Fire Daedra,1,super-dungeon-foe,318,2.5,24.36,19060.8,1.6,1160895.4,2,1.25,1.25
+26,Fire Daedra,1,elite-in-super-dungeon,715,4.5,43.85,42886.8,0.9,4701626.3,2,1.25,1.25
+26,Fire Daedra,1,wild-ring1,397,5,48.72,23826,0.8,2902238.4,2,1.25,1.25
+26,Fire Daedra,1,wild-ring4,635,8,77.96,38121.6,0.5,7429730.4,2,1.25,1.25
+26,Fire Daedra,1,elite-wild-ring4,3177,24,233.87,190608,0.2,111445956.2,2,1.25,1.25
+26,Fire Daedra,1,staff-boss(x10hp),794,3,29.23,47652,1.4,3482686.1,2,1.25,1.25
+26,Fire Daedra,20,plain,80,1,6.08,8.3,34.5,24,2,1.25,1.25
+26,Fire Daedra,20,champion,160,1.25,7.6,16.6,27.6,60.1,2,1.25,1.25
+26,Fire Daedra,20,champion-mighty,160,1.88,11.4,16.6,18.4,90.2,2,1.25,1.25
+26,Fire Daedra,20,champion-stalwart,240,1.25,7.6,24.9,27.6,90.2,2,1.25,1.25
+26,Fire Daedra,20,elite-overworld,399,3,18.24,41.5,11.5,360.6,2,1.25,1.25
+26,Fire Daedra,20,elite-dungeon-foe,160,2,12.16,16.6,17.3,96.2,2,1.25,1.25
+26,Fire Daedra,20,elite-in-elite-dungeon,559,4,24.32,58.1,8.6,673.2,2,1.25,1.25
+26,Fire Daedra,20,super-dungeon-foe,320,2.5,15.2,33.2,13.8,240.4,2,1.25,1.25
+26,Fire Daedra,20,elite-in-super-dungeon,719,4.5,27.36,74.7,7.7,973.7,2,1.25,1.25
+26,Fire Daedra,20,wild-ring1,399,5,30.4,41.5,6.9,601,2,1.25,1.25
+26,Fire Daedra,20,wild-ring4,639,8,48.64,66.4,4.3,1538.6,2,1.25,1.25
+26,Fire Daedra,20,elite-wild-ring4,3195,24,145.93,332.1,1.4,23079.6,2,1.25,1.25
+26,Fire Daedra,20,staff-boss(x10hp),799,3,18.24,83,11.5,721.2,2,1.25,1.25
+26,Fire Daedra,40,plain,80,1,6.52,4.8,62.9,7.7,2,1.25,1.25
+26,Fire Daedra,40,champion,160,1.25,8.15,9.6,50.3,19.2,2,1.25,1.25
+26,Fire Daedra,40,champion-mighty,160,1.88,12.23,9.6,33.5,28.7,2,1.25,1.25
+26,Fire Daedra,40,champion-stalwart,240,1.25,8.15,14.4,50.3,28.7,2,1.25,1.25
+26,Fire Daedra,40,elite-overworld,400,3,19.57,24.1,21,114.9,2,1.25,1.25
+26,Fire Daedra,40,elite-dungeon-foe,160,2,13.05,9.6,31.4,30.6,2,1.25,1.25
+26,Fire Daedra,40,elite-in-elite-dungeon,559,4,26.09,33.7,15.7,214.5,2,1.25,1.25
+26,Fire Daedra,40,super-dungeon-foe,320,2.5,16.31,19.3,25.1,76.6,2,1.25,1.25
+26,Fire Daedra,40,elite-in-super-dungeon,719,4.5,29.35,43.3,14,310.3,2,1.25,1.25
+26,Fire Daedra,40,wild-ring1,400,5,32.61,24.1,12.6,191.5,2,1.25,1.25
+26,Fire Daedra,40,wild-ring4,639,8,52.18,38.5,7.9,490.3,2,1.25,1.25
+26,Fire Daedra,40,elite-wild-ring4,3196,24,156.54,192.6,2.6,7354.3,2,1.25,1.25
+26,Fire Daedra,40,staff-boss(x10hp),799,3,19.57,48.2,21,229.8,2,1.25,1.25
+27,Daedroth,1,plain,95,1,4.99,3926.4,8,48956,2,1.25,1.25
+27,Daedroth,1,champion,190,1.25,6.23,7852.8,6.4,122389.9,2,1.25,1.25
+27,Daedroth,1,champion-mighty,190,1.88,9.35,7852.8,4.3,183584.9,2,1.25,1.25
+27,Daedroth,1,champion-stalwart,286,1.25,6.23,11779.1,6.4,183584.9,2,1.25,1.25
+27,Daedroth,1,elite-overworld,476,3,14.96,19631.9,2.7,734339.6,2,1.25,1.25
+27,Daedroth,1,elite-dungeon-foe,190,2,9.97,7852.8,4,195823.9,2,1.25,1.25
+27,Daedroth,1,elite-in-elite-dungeon,666,4,19.95,27484.7,2,1370767.3,2,1.25,1.25
+27,Daedroth,1,super-dungeon-foe,381,2.5,12.47,15705.5,3.2,489559.8,2,1.25,1.25
+27,Daedroth,1,elite-in-super-dungeon,857,4.5,22.44,35337.4,1.8,1982717,2,1.25,1.25
+27,Daedroth,1,wild-ring1,476,5,24.94,19631.9,1.6,1223899.4,2,1.25,1.25
+27,Daedroth,1,wild-ring4,761,8,39.9,31411,1,3133182.4,2,1.25,1.25
+27,Daedroth,1,elite-wild-ring4,3807,24,119.7,157055.3,0.3,46997736.5,2,1.25,1.25
+27,Daedroth,1,staff-boss(x10hp),952,3,14.96,39263.8,2.7,1468679.3,2,1.25,1.25
+27,Daedroth,20,plain,95,1,3.7,9.8,56.8,17.2,2,1.25,1.25
+27,Daedroth,20,champion,190,1.25,4.62,19.5,45.5,42.9,2,1.25,1.25
+27,Daedroth,20,champion-mighty,190,1.88,6.93,19.5,30.3,64.4,2,1.25,1.25
+27,Daedroth,20,champion-stalwart,285,1.25,4.62,29.3,45.5,64.4,2,1.25,1.25
+27,Daedroth,20,elite-overworld,475,3,11.09,48.8,18.9,257.7,2,1.25,1.25
+27,Daedroth,20,elite-dungeon-foe,190,2,7.39,19.5,28.4,68.7,2,1.25,1.25
+27,Daedroth,20,elite-in-elite-dungeon,665,4,14.78,68.3,14.2,481,2,1.25,1.25
+27,Daedroth,20,super-dungeon-foe,380,2.5,9.24,39,22.7,171.8,2,1.25,1.25
+27,Daedroth,20,elite-in-super-dungeon,854,4.5,16.63,87.8,12.6,695.7,2,1.25,1.25
+27,Daedroth,20,wild-ring1,475,5,18.48,48.8,11.4,429.4,2,1.25,1.25
+27,Daedroth,20,wild-ring4,759,8,29.57,78.1,7.1,1099.3,2,1.25,1.25
+27,Daedroth,20,elite-wild-ring4,3797,24,88.71,390.4,2.4,16489.8,2,1.25,1.25
+27,Daedroth,20,staff-boss(x10hp),949,3,11.09,97.6,18.9,515.3,2,1.25,1.25
+27,Daedroth,40,plain,95,1,4.1,6.2,99.9,6.2,2,1.25,1.25
+27,Daedroth,40,champion,190,1.25,5.13,12.3,79.9,15.4,2,1.25,1.25
+27,Daedroth,40,champion-mighty,190,1.88,7.69,12.3,53.3,23.1,2,1.25,1.25
+27,Daedroth,40,champion-stalwart,285,1.25,5.13,18.5,79.9,23.1,2,1.25,1.25
+27,Daedroth,40,elite-overworld,475,3,12.31,30.8,33.3,92.6,2,1.25,1.25
+27,Daedroth,40,elite-dungeon-foe,190,2,8.21,12.3,50,24.7,2,1.25,1.25
+27,Daedroth,40,elite-in-elite-dungeon,665,4,16.41,43.2,25,172.8,2,1.25,1.25
+27,Daedroth,40,super-dungeon-foe,380,2.5,10.26,24.7,40,61.7,2,1.25,1.25
+27,Daedroth,40,elite-in-super-dungeon,855,4.5,18.46,55.5,22.2,249.9,2,1.25,1.25
+27,Daedroth,40,wild-ring1,475,5,20.52,30.8,20,154.3,2,1.25,1.25
+27,Daedroth,40,wild-ring4,760,8,32.83,49.3,12.5,395,2,1.25,1.25
+27,Daedroth,40,elite-wild-ring4,3802,24,98.48,246.7,4.2,5924.7,2,1.25,1.25
+27,Daedroth,40,staff-boss(x10hp),951,3,12.31,61.7,33.3,185.1,2,1.25,1.25
+28,Vampire,1,plain,88,1,5.41,1017.9,7.4,13776.6,2,1.25,1.25
+28,Vampire,1,champion,176,1.25,6.77,2035.8,5.9,34441.4,2,1.25,1.25
+28,Vampire,1,champion-mighty,176,1.88,10.15,2035.8,3.9,51662.2,2,1.25,1.25
+28,Vampire,1,champion-stalwart,264,1.25,6.77,3053.7,5.9,51662.2,2,1.25,1.25
+28,Vampire,1,elite-overworld,440,3,16.24,5089.4,2.5,206648.7,2,1.25,1.25
+28,Vampire,1,elite-dungeon-foe,176,2,10.83,2035.8,3.7,55106.3,2,1.25,1.25
+28,Vampire,1,elite-in-elite-dungeon,615,4,21.66,7125.2,1.8,385744.2,2,1.25,1.25
+28,Vampire,1,super-dungeon-foe,352,2.5,13.53,4071.5,3,137765.8,2,1.25,1.25
+28,Vampire,1,elite-in-super-dungeon,791,4.5,24.36,9161,1.6,557951.4,2,1.25,1.25
+28,Vampire,1,wild-ring1,440,5,27.07,5089.4,1.5,344414.4,2,1.25,1.25
+28,Vampire,1,wild-ring4,703,8,43.31,8143.1,0.9,881701,2,1.25,1.25
+28,Vampire,1,elite-wild-ring4,3516,24,129.93,40715.4,0.3,13225514.5,2,1.25,1.25
+28,Vampire,1,staff-boss(x10hp),879,3,16.24,10178.9,2.5,413297.3,2,1.25,1.25
+28,Vampire,20,plain,87,1,3.65,9.8,57.6,16.9,2,1.25,1.25
+28,Vampire,20,champion,174,1.25,4.56,19.5,46.1,42.4,2,1.25,1.25
+28,Vampire,20,champion-mighty,174,1.88,6.84,19.5,30.7,63.5,2,1.25,1.25
+28,Vampire,20,champion-stalwart,261,1.25,4.56,29.3,46.1,63.5,2,1.25,1.25
+28,Vampire,20,elite-overworld,434,3,10.94,48.8,19.2,254.1,2,1.25,1.25
+28,Vampire,20,elite-dungeon-foe,174,2,7.29,19.5,28.8,67.8,2,1.25,1.25
+28,Vampire,20,elite-in-elite-dungeon,608,4,14.59,68.3,14.4,474.3,2,1.25,1.25
+28,Vampire,20,super-dungeon-foe,347,2.5,9.12,39,23,169.4,2,1.25,1.25
+28,Vampire,20,elite-in-super-dungeon,782,4.5,16.41,87.8,12.8,686.1,2,1.25,1.25
+28,Vampire,20,wild-ring1,434,5,18.23,48.8,11.5,423.5,2,1.25,1.25
+28,Vampire,20,wild-ring4,695,8,29.17,78.1,7.2,1084.2,2,1.25,1.25
+28,Vampire,20,elite-wild-ring4,3474,24,87.51,390.3,2.4,16263.3,2,1.25,1.25
+28,Vampire,20,staff-boss(x10hp),868,3,10.94,97.6,19.2,508.2,2,1.25,1.25
+28,Vampire,40,plain,87,1,3.48,5.2,117.7,4.4,2,1.25,1.25
+28,Vampire,40,champion,173,1.25,4.36,10.4,94.1,11.1,2,1.25,1.25
+28,Vampire,40,champion-mighty,173,1.88,6.53,10.4,62.8,16.6,2,1.25,1.25
+28,Vampire,40,champion-stalwart,260,1.25,4.36,15.6,94.1,16.6,2,1.25,1.25
+28,Vampire,40,elite-overworld,433,3,10.45,26.1,39.2,66.5,2,1.25,1.25
+28,Vampire,40,elite-dungeon-foe,173,2,6.97,10.4,58.8,17.7,2,1.25,1.25
+28,Vampire,40,elite-in-elite-dungeon,606,4,13.94,36.5,29.4,124.1,2,1.25,1.25
+28,Vampire,40,super-dungeon-foe,346,2.5,8.71,20.9,47.1,44.3,2,1.25,1.25
+28,Vampire,40,elite-in-super-dungeon,779,4.5,15.68,46.9,26.1,179.5,2,1.25,1.25
+28,Vampire,40,wild-ring1,433,5,17.42,26.1,23.5,110.8,2,1.25,1.25
+28,Vampire,40,wild-ring4,693,8,27.88,41.7,14.7,283.6,2,1.25,1.25
+28,Vampire,40,elite-wild-ring4,3464,24,83.63,208.5,4.9,4253.9,2,1.25,1.25
+28,Vampire,40,staff-boss(x10hp),866,3,10.45,52.1,39.2,132.9,2,1.25,1.25
+29,Daedra Seducer,1,plain,83,1,7.4,2278.1,5.4,42139.9,2,1.25,1.25
+29,Daedra Seducer,1,champion,166,1.25,9.25,4556.3,4.3,105349.8,2,1.25,1.25
+29,Daedra Seducer,1,champion-mighty,166,1.88,13.87,4556.3,2.9,158024.7,2,1.25,1.25
+29,Daedra Seducer,1,champion-stalwart,249,1.25,9.25,6834.4,4.3,158024.7,2,1.25,1.25
+29,Daedra Seducer,1,elite-overworld,414,3,22.2,11390.7,1.8,632098.9,2,1.25,1.25
+29,Daedra Seducer,1,elite-dungeon-foe,166,2,14.8,4556.3,2.7,168559.7,2,1.25,1.25
+29,Daedra Seducer,1,elite-in-elite-dungeon,580,4,29.6,15947,1.4,1179917.9,2,1.25,1.25
+29,Daedra Seducer,1,super-dungeon-foe,331,2.5,18.5,9112.6,2.2,421399.2,2,1.25,1.25
+29,Daedra Seducer,1,elite-in-super-dungeon,746,4.5,33.3,20503.3,1.2,1706666.9,2,1.25,1.25
+29,Daedra Seducer,1,wild-ring1,414,5,36.99,11390.7,1.1,1053498.1,2,1.25,1.25
+29,Daedra Seducer,1,wild-ring4,663,8,59.19,18225.2,0.7,2696955.1,2,1.25,1.25
+29,Daedra Seducer,1,elite-wild-ring4,3314,24,177.58,91125.8,0.2,40454326.5,2,1.25,1.25
+29,Daedra Seducer,1,staff-boss(x10hp),828,3,22.2,22781.5,1.8,1264197.7,2,1.25,1.25
+29,Daedra Seducer,20,plain,82,1,5.98,12.6,35.1,35.9,2,1.25,1.25
+29,Daedra Seducer,20,champion,165,1.25,7.47,25.2,28.1,89.7,2,1.25,1.25
+29,Daedra Seducer,20,champion-mighty,165,1.88,11.21,25.2,18.7,134.6,2,1.25,1.25
+29,Daedra Seducer,20,champion-stalwart,247,1.25,7.47,37.8,28.1,134.6,2,1.25,1.25
+29,Daedra Seducer,20,elite-overworld,412,3,17.93,63.1,11.7,538.4,2,1.25,1.25
+29,Daedra Seducer,20,elite-dungeon-foe,165,2,11.95,25.2,17.6,143.6,2,1.25,1.25
+29,Daedra Seducer,20,elite-in-elite-dungeon,577,4,23.91,88.3,8.8,1005.1,2,1.25,1.25
+29,Daedra Seducer,20,super-dungeon-foe,329,2.5,14.94,50.4,14.1,359,2,1.25,1.25
+29,Daedra Seducer,20,elite-in-super-dungeon,741,4.5,26.9,113.5,7.8,1453.8,2,1.25,1.25
+29,Daedra Seducer,20,wild-ring1,412,5,29.88,63.1,7,897.4,2,1.25,1.25
+29,Daedra Seducer,20,wild-ring4,659,8,47.81,100.9,4.4,2297.3,2,1.25,1.25
+29,Daedra Seducer,20,elite-wild-ring4,3294,24,143.44,504.5,1.5,34459.3,2,1.25,1.25
+29,Daedra Seducer,20,staff-boss(x10hp),824,3,17.93,126.1,11.7,1076.9,2,1.25,1.25
+29,Daedra Seducer,40,plain,83,1,4.01,5.9,102.1,5.8,2,1.25,1.25
+29,Daedra Seducer,40,champion,165,1.25,5.02,11.8,81.7,14.4,2,1.25,1.25
+29,Daedra Seducer,40,champion-mighty,165,1.88,7.53,11.8,54.5,21.6,2,1.25,1.25
+29,Daedra Seducer,40,champion-stalwart,248,1.25,5.02,17.7,81.7,21.6,2,1.25,1.25
+29,Daedra Seducer,40,elite-overworld,413,3,12.04,29.4,34,86.4,2,1.25,1.25
+29,Daedra Seducer,40,elite-dungeon-foe,165,2,8.03,11.8,51.1,23.1,2,1.25,1.25
+29,Daedra Seducer,40,elite-in-elite-dungeon,579,4,16.06,41.2,25.5,161.4,2,1.25,1.25
+29,Daedra Seducer,40,super-dungeon-foe,331,2.5,10.04,23.5,40.8,57.6,2,1.25,1.25
+29,Daedra Seducer,40,elite-in-super-dungeon,744,4.5,18.07,53,22.7,233.4,2,1.25,1.25
+29,Daedra Seducer,40,wild-ring1,413,5,20.07,29.4,20.4,144.1,2,1.25,1.25
+29,Daedra Seducer,40,wild-ring4,661,8,32.12,47.1,12.8,368.8,2,1.25,1.25
+29,Daedra Seducer,40,elite-wild-ring4,3306,24,96.36,235.4,4.3,5532.2,2,1.25,1.25
+29,Daedra Seducer,40,staff-boss(x10hp),827,3,12.04,58.8,34,172.9,2,1.25,1.25
+30,Ancient Vampire,1,plain,114,1,6.28,4687.9,6.4,73629.8,2,1.25,1.25
+30,Ancient Vampire,1,champion,227,1.25,7.85,9375.7,5.1,184074.5,2,1.25,1.25
+30,Ancient Vampire,1,champion-mighty,227,1.88,11.78,9375.7,3.4,276111.8,2,1.25,1.25
+30,Ancient Vampire,1,champion-stalwart,341,1.25,7.85,14063.6,5.1,276111.8,2,1.25,1.25
+30,Ancient Vampire,1,elite-overworld,568,3,18.85,23439.3,2.1,1104447.2,2,1.25,1.25
+30,Ancient Vampire,1,elite-dungeon-foe,227,2,12.57,9375.7,3.2,294519.3,2,1.25,1.25
+30,Ancient Vampire,1,elite-in-elite-dungeon,796,4,25.13,32815,1.6,2061634.8,2,1.25,1.25
+30,Ancient Vampire,1,super-dungeon-foe,455,2.5,15.71,18751.4,2.5,736298.1,2,1.25,1.25
+30,Ancient Vampire,1,elite-in-super-dungeon,1023,4.5,28.27,42190.7,1.4,2982007.5,2,1.25,1.25
+30,Ancient Vampire,1,wild-ring1,568,5,31.41,23439.3,1.3,1840745.4,2,1.25,1.25
+30,Ancient Vampire,1,wild-ring4,909,8,50.26,37502.8,0.8,4712308.1,2,1.25,1.25
+30,Ancient Vampire,1,elite-wild-ring4,4546,24,150.78,187514.3,0.3,70684621.6,2,1.25,1.25
+30,Ancient Vampire,1,staff-boss(x10hp),1136,3,18.85,46878.6,2.1,2208894.4,2,1.25,1.25
+30,Ancient Vampire,20,plain,111,1,4.54,16.4,46.3,35.4,2,1.25,1.25
+30,Ancient Vampire,20,champion,223,1.25,5.67,32.7,37,88.4,2,1.25,1.25
+30,Ancient Vampire,20,champion-mighty,223,1.88,8.51,32.7,24.7,132.6,2,1.25,1.25
+30,Ancient Vampire,20,champion-stalwart,334,1.25,5.67,49.1,37,132.6,2,1.25,1.25
+30,Ancient Vampire,20,elite-overworld,557,3,13.62,81.8,15.4,530.4,2,1.25,1.25
+30,Ancient Vampire,20,elite-dungeon-foe,223,2,9.08,32.7,23.1,141.4,2,1.25,1.25
+30,Ancient Vampire,20,elite-in-elite-dungeon,780,4,18.16,114.5,11.6,990.1,2,1.25,1.25
+30,Ancient Vampire,20,super-dungeon-foe,445,2.5,11.35,65.4,18.5,353.6,2,1.25,1.25
+30,Ancient Vampire,20,elite-in-super-dungeon,1002,4.5,20.43,147.2,10.3,1432.1,2,1.25,1.25
+30,Ancient Vampire,20,wild-ring1,557,5,22.7,81.8,9.3,884,2,1.25,1.25
+30,Ancient Vampire,20,wild-ring4,891,8,36.31,130.9,5.8,2263.1,2,1.25,1.25
+30,Ancient Vampire,20,elite-wild-ring4,4455,24,108.94,654.4,1.9,33946.8,2,1.25,1.25
+30,Ancient Vampire,20,staff-boss(x10hp),1114,3,13.62,163.6,15.4,1060.8,2,1.25,1.25
+30,Ancient Vampire,40,plain,112,1,4.47,7.4,91.7,8.1,2,1.25,1.25
+30,Ancient Vampire,40,champion,224,1.25,5.59,14.8,73.4,20.1,2,1.25,1.25
+30,Ancient Vampire,40,champion-mighty,224,1.88,8.38,14.8,48.9,30.2,2,1.25,1.25
+30,Ancient Vampire,40,champion-stalwart,336,1.25,5.59,22.2,73.4,30.2,2,1.25,1.25
+30,Ancient Vampire,40,elite-overworld,560,3,13.41,36.9,30.6,120.8,2,1.25,1.25
+30,Ancient Vampire,40,elite-dungeon-foe,224,2,8.94,14.8,45.8,32.2,2,1.25,1.25
+30,Ancient Vampire,40,elite-in-elite-dungeon,784,4,17.88,51.7,22.9,225.5,2,1.25,1.25
+30,Ancient Vampire,40,super-dungeon-foe,448,2.5,11.18,29.5,36.7,80.5,2,1.25,1.25
+30,Ancient Vampire,40,elite-in-super-dungeon,1008,4.5,20.12,66.5,20.4,326.1,2,1.25,1.25
+30,Ancient Vampire,40,wild-ring1,560,5,22.36,36.9,18.3,201.3,2,1.25,1.25
+30,Ancient Vampire,40,wild-ring4,896,8,35.77,59.1,11.5,515.4,2,1.25,1.25
+30,Ancient Vampire,40,elite-wild-ring4,4482,24,107.31,295.4,3.8,7730.4,2,1.25,1.25
+30,Ancient Vampire,40,staff-boss(x10hp),1120,3,13.41,73.8,30.6,241.6,2,1.25,1.25
+31,Daedra Lord,1,plain,226,1,7.08,8760.1,5.6,155054.5,2,1.25,1.25
+31,Daedra Lord,1,champion,451,1.25,8.85,17520.3,4.5,387636.2,2,1.25,1.25
+31,Daedra Lord,1,champion-mighty,451,1.88,13.28,17520.3,3,581454.4,2,1.25,1.25
+31,Daedra Lord,1,champion-stalwart,677,1.25,8.85,26280.4,4.5,581454.4,2,1.25,1.25
+31,Daedra Lord,1,elite-overworld,1128,3,21.24,43800.7,1.9,2325817.5,2,1.25,1.25
+31,Daedra Lord,1,elite-dungeon-foe,451,2,14.16,17520.3,2.8,620218,2,1.25,1.25
+31,Daedra Lord,1,elite-in-elite-dungeon,1579,4,28.32,61321,1.4,4341526,2,1.25,1.25
+31,Daedra Lord,1,super-dungeon-foe,903,2.5,17.7,35040.6,2.3,1550545,2,1.25,1.25
+31,Daedra Lord,1,elite-in-super-dungeon,2031,4.5,31.86,78841.3,1.3,6279707.2,2,1.25,1.25
+31,Daedra Lord,1,wild-ring1,1128,5,35.4,43800.7,1.1,3876362.5,2,1.25,1.25
+31,Daedra Lord,1,wild-ring4,1805,8,56.64,70081.1,0.7,9923487.9,2,1.25,1.25
+31,Daedra Lord,1,elite-wild-ring4,9026,24,169.92,350405.6,0.2,148852318.9,2,1.25,1.25
+31,Daedra Lord,1,staff-boss(x10hp),2256,3,21.24,87601.4,1.9,4651635,2,1.25,1.25
+31,Daedra Lord,20,plain,225,1,4.8,43.4,43.7,99.3,2,1.25,1.25
+31,Daedra Lord,20,champion,450,1.25,6,86.8,35,248.2,2,1.25,1.25
+31,Daedra Lord,20,champion-mighty,450,1.88,9.01,86.8,23.3,372.3,2,1.25,1.25
+31,Daedra Lord,20,champion-stalwart,675,1.25,6,130.2,35,372.3,2,1.25,1.25
+31,Daedra Lord,20,elite-overworld,1126,3,14.41,217,14.6,1489.3,2,1.25,1.25
+31,Daedra Lord,20,elite-dungeon-foe,450,2,9.61,86.8,21.9,397.1,2,1.25,1.25
+31,Daedra Lord,20,elite-in-elite-dungeon,1576,4,19.21,303.8,10.9,2780,2,1.25,1.25
+31,Daedra Lord,20,super-dungeon-foe,900,2.5,12.01,173.6,17.5,992.8,2,1.25,1.25
+31,Daedra Lord,20,elite-in-super-dungeon,2026,4.5,21.62,390.7,9.7,4021,2,1.25,1.25
+31,Daedra Lord,20,wild-ring1,1126,5,24.02,217,8.7,2482.1,2,1.25,1.25
+31,Daedra Lord,20,wild-ring4,1801,8,38.43,347.3,5.5,6354.2,2,1.25,1.25
+31,Daedra Lord,20,elite-wild-ring4,9005,24,115.28,1736.3,1.8,95313.2,2,1.25,1.25
+31,Daedra Lord,20,staff-boss(x10hp),2251,3,14.41,434.1,14.6,2978.5,2,1.25,1.25
+31,Daedra Lord,40,plain,229,1,6.19,19.9,66.2,30.1,2,1.25,1.25
+31,Daedra Lord,40,champion,457,1.25,7.74,39.9,53,75.2,2,1.25,1.25
+31,Daedra Lord,40,champion-mighty,457,1.88,11.6,39.9,35.3,112.9,2,1.25,1.25
+31,Daedra Lord,40,champion-stalwart,686,1.25,7.74,59.8,53,112.9,2,1.25,1.25
+31,Daedra Lord,40,elite-overworld,1143,3,18.57,99.7,22.1,451.5,2,1.25,1.25
+31,Daedra Lord,40,elite-dungeon-foe,457,2,12.38,39.9,33.1,120.4,2,1.25,1.25
+31,Daedra Lord,40,elite-in-elite-dungeon,1601,4,24.76,139.6,16.6,842.7,2,1.25,1.25
+31,Daedra Lord,40,super-dungeon-foe,915,2.5,15.47,79.8,26.5,301,2,1.25,1.25
+31,Daedra Lord,40,elite-in-super-dungeon,2058,4.5,27.85,179.4,14.7,1218.9,2,1.25,1.25
+31,Daedra Lord,40,wild-ring1,1143,5,30.95,99.7,13.2,752.4,2,1.25,1.25
+31,Daedra Lord,40,wild-ring4,1829,8,49.51,159.5,8.3,1926.2,2,1.25,1.25
+31,Daedra Lord,40,elite-wild-ring4,9146,24,148.54,797.5,2.8,28893.5,2,1.25,1.25
+31,Daedra Lord,40,staff-boss(x10hp),2287,3,18.57,199.4,22.1,902.9,2,1.25,1.25
+32,Lich,1,plain,110,1,6.95,6612.4,5.8,114950.3,2,1.25,1.25
+32,Lich,1,champion,220,1.25,8.69,13224.8,4.6,287375.8,2,1.25,1.25
+32,Lich,1,champion-mighty,220,1.88,13.04,13224.8,3.1,431063.7,2,1.25,1.25
+32,Lich,1,champion-stalwart,331,1.25,8.69,19837.2,4.6,431063.7,2,1.25,1.25
+32,Lich,1,elite-overworld,551,3,20.86,33062,1.9,1724254.9,2,1.25,1.25
+32,Lich,1,elite-dungeon-foe,220,2,13.91,13224.8,2.9,459801.3,2,1.25,1.25
+32,Lich,1,elite-in-elite-dungeon,771,4,27.81,46286.8,1.4,3218609.2,2,1.25,1.25
+32,Lich,1,super-dungeon-foe,441,2.5,17.38,26449.6,2.3,1149503.3,2,1.25,1.25
+32,Lich,1,elite-in-super-dungeon,992,4.5,31.29,59511.6,1.3,4655488.3,2,1.25,1.25
+32,Lich,1,wild-ring1,551,5,34.77,33062,1.2,2873758.2,2,1.25,1.25
+32,Lich,1,wild-ring4,882,8,55.63,52899.2,0.7,7356821.1,2,1.25,1.25
+32,Lich,1,elite-wild-ring4,4408,24,166.89,264496,0.2,110352315.8,2,1.25,1.25
+32,Lich,1,staff-boss(x10hp),1102,3,20.86,66124,1.9,3448509.9,2,1.25,1.25
+32,Lich,20,plain,110,1,5.09,10.6,41.3,25.6,2,1.25,1.25
+32,Lich,20,champion,220,1.25,6.36,21.1,33,64,2,1.25,1.25
+32,Lich,20,champion-mighty,220,1.88,9.54,21.1,22,96,2,1.25,1.25
+32,Lich,20,champion-stalwart,331,1.25,6.36,31.7,33,96,2,1.25,1.25
+32,Lich,20,elite-overworld,551,3,15.27,52.8,13.8,384.1,2,1.25,1.25
+32,Lich,20,elite-dungeon-foe,220,2,10.18,21.1,20.6,102.4,2,1.25,1.25
+32,Lich,20,elite-in-elite-dungeon,772,4,20.36,74,10.3,717,2,1.25,1.25
+32,Lich,20,super-dungeon-foe,441,2.5,12.72,42.3,16.5,256.1,2,1.25,1.25
+32,Lich,20,elite-in-super-dungeon,992,4.5,22.9,95.1,9.2,1037.1,2,1.25,1.25
+32,Lich,20,wild-ring1,551,5,25.45,52.8,8.3,640.2,2,1.25,1.25
+32,Lich,20,wild-ring4,882,8,40.71,84.5,5.2,1638.9,2,1.25,1.25
+32,Lich,20,elite-wild-ring4,4410,24,122.14,422.7,1.7,24583.1,2,1.25,1.25
+32,Lich,20,staff-boss(x10hp),1102,3,15.27,105.7,13.8,768.2,2,1.25,1.25
+32,Lich,40,plain,110,1,5.01,6.6,81.9,8,2,1.25,1.25
+32,Lich,40,champion,221,1.25,6.26,13.2,65.5,20.1,2,1.25,1.25
+32,Lich,40,champion-mighty,221,1.88,9.39,13.2,43.7,30.2,2,1.25,1.25
+32,Lich,40,champion-stalwart,331,1.25,6.26,19.8,65.5,30.2,2,1.25,1.25
+32,Lich,40,elite-overworld,551,3,15.02,33,27.3,120.7,2,1.25,1.25
+32,Lich,40,elite-dungeon-foe,221,2,10.01,13.2,41,32.2,2,1.25,1.25
+32,Lich,40,elite-in-elite-dungeon,772,4,20.02,46.1,20.5,225.3,2,1.25,1.25
+32,Lich,40,super-dungeon-foe,441,2.5,12.51,26.4,32.8,80.5,2,1.25,1.25
+32,Lich,40,elite-in-super-dungeon,992,4.5,22.53,59.3,18.2,325.9,2,1.25,1.25
+32,Lich,40,wild-ring1,551,5,25.03,33,16.4,201.2,2,1.25,1.25
+32,Lich,40,wild-ring4,882,8,40.05,52.7,10.2,515.1,2,1.25,1.25
+32,Lich,40,elite-wild-ring4,4411,24,120.14,263.7,3.4,7725.9,2,1.25,1.25
+32,Lich,40,staff-boss(x10hp),1103,3,15.02,65.9,27.3,241.4,2,1.25,1.25
+33,Ancient Lich,1,plain,156,1,9.51,6421.7,4.2,152621.8,2,1.25,1.25
+33,Ancient Lich,1,champion,311,1.25,11.88,12843.5,3.4,381554.5,2,1.25,1.25
+33,Ancient Lich,1,champion-mighty,311,1.88,17.82,12843.5,2.2,572331.8,2,1.25,1.25
+33,Ancient Lich,1,champion-stalwart,467,1.25,11.88,19265.2,3.4,572331.8,2,1.25,1.25
+33,Ancient Lich,1,elite-overworld,778,3,28.52,32108.7,1.4,2289327.1,2,1.25,1.25
+33,Ancient Lich,1,elite-dungeon-foe,311,2,19.01,12843.5,2.1,610487.2,2,1.25,1.25
+33,Ancient Lich,1,elite-in-elite-dungeon,1090,4,38.03,44952.1,1.1,4273410.6,2,1.25,1.25
+33,Ancient Lich,1,super-dungeon-foe,623,2.5,23.77,25686.9,1.7,1526218.1,2,1.25,1.25
+33,Ancient Lich,1,elite-in-super-dungeon,1401,4.5,42.78,57795.6,0.9,6181183.2,2,1.25,1.25
+33,Ancient Lich,1,wild-ring1,778,5,47.53,32108.7,0.8,3815545.2,2,1.25,1.25
+33,Ancient Lich,1,wild-ring4,1245,8,76.05,51373.9,0.5,9767795.7,2,1.25,1.25
+33,Ancient Lich,1,elite-wild-ring4,6227,24,228.16,256869.3,0.2,146516935.9,2,1.25,1.25
+33,Ancient Lich,1,staff-boss(x10hp),1557,3,28.52,64217.3,1.4,4578654.2,2,1.25,1.25
+33,Ancient Lich,20,plain,155,1,6.91,17.5,30.4,57.6,2,1.25,1.25
+33,Ancient Lich,20,champion,309,1.25,8.64,35,24.3,144,2,1.25,1.25
+33,Ancient Lich,20,champion-mighty,309,1.88,12.96,35,16.2,216,2,1.25,1.25
+33,Ancient Lich,20,champion-stalwart,464,1.25,8.64,52.5,24.3,216,2,1.25,1.25
+33,Ancient Lich,20,elite-overworld,773,3,20.74,87.5,10.1,863.9,2,1.25,1.25
+33,Ancient Lich,20,elite-dungeon-foe,309,2,13.83,35,15.2,230.4,2,1.25,1.25
+33,Ancient Lich,20,elite-in-elite-dungeon,1083,4,27.65,122.5,7.6,1612.6,2,1.25,1.25
+33,Ancient Lich,20,super-dungeon-foe,619,2.5,17.28,70,12.2,575.9,2,1.25,1.25
+33,Ancient Lich,20,elite-in-super-dungeon,1392,4.5,31.11,157.4,6.8,2332.5,2,1.25,1.25
+33,Ancient Lich,20,wild-ring1,773,5,34.57,87.5,6.1,1439.8,2,1.25,1.25
+33,Ancient Lich,20,wild-ring4,1238,8,55.31,140,3.8,3685.9,2,1.25,1.25
+33,Ancient Lich,20,elite-wild-ring4,6188,24,165.92,699.8,1.3,55288.3,2,1.25,1.25
+33,Ancient Lich,20,staff-boss(x10hp),1547,3,20.74,174.9,10.1,1727.8,2,1.25,1.25
+33,Ancient Lich,40,plain,156,1,8.51,10,48.2,20.7,2,1.25,1.25
+33,Ancient Lich,40,champion,312,1.25,10.63,20,38.6,51.8,2,1.25,1.25
+33,Ancient Lich,40,champion-mighty,312,1.88,15.95,20,25.7,77.7,2,1.25,1.25
+33,Ancient Lich,40,champion-stalwart,468,1.25,10.63,30,38.6,77.7,2,1.25,1.25
+33,Ancient Lich,40,elite-overworld,780,3,25.52,49.9,16.1,310.8,2,1.25,1.25
+33,Ancient Lich,40,elite-dungeon-foe,312,2,17.01,20,24.1,82.9,2,1.25,1.25
+33,Ancient Lich,40,elite-in-elite-dungeon,1092,4,34.02,69.9,12.1,580.1,2,1.25,1.25
+33,Ancient Lich,40,super-dungeon-foe,624,2.5,21.27,39.9,19.3,207.2,2,1.25,1.25
+33,Ancient Lich,40,elite-in-super-dungeon,1404,4.5,38.28,89.9,10.7,839.1,2,1.25,1.25
+33,Ancient Lich,40,wild-ring1,780,5,42.53,49.9,9.6,518,2,1.25,1.25
+33,Ancient Lich,40,wild-ring4,1248,8,68.05,79.9,6,1326,2,1.25,1.25
+33,Ancient Lich,40,elite-wild-ring4,6238,24,204.15,399.5,2,19890.6,2,1.25,1.25
+33,Ancient Lich,40,staff-boss(x10hp),1560,3,25.52,99.9,16.1,621.6,2,1.25,1.25
+34,Dragonling,1,plain,48,1,3.16,328.1,12.7,2588.9,2,1.25,1.25
+34,Dragonling,1,champion,95,1.25,3.95,656.1,10.1,6472.4,2,1.25,1.25
+34,Dragonling,1,champion-mighty,95,1.88,5.92,656.1,6.8,9708.5,2,1.25,1.25
+34,Dragonling,1,champion-stalwart,143,1.25,3.95,984.2,10.1,9708.5,2,1.25,1.25
+34,Dragonling,1,elite-overworld,239,3,9.47,1640.3,4.2,38834.2,2,1.25,1.25
+34,Dragonling,1,elite-dungeon-foe,95,2,6.31,656.1,6.3,10355.8,2,1.25,1.25
+34,Dragonling,1,elite-in-elite-dungeon,334,4,12.63,2296.4,3.2,72490.4,2,1.25,1.25
+34,Dragonling,1,super-dungeon-foe,191,2.5,7.89,1312.2,5.1,25889.4,2,1.25,1.25
+34,Dragonling,1,elite-in-super-dungeon,429,4.5,14.21,2952.5,2.8,104852.2,2,1.25,1.25
+34,Dragonling,1,wild-ring1,239,5,15.78,1640.3,2.5,64723.6,2,1.25,1.25
+34,Dragonling,1,wild-ring4,382,8,25.25,2624.4,1.6,165692.4,2,1.25,1.25
+34,Dragonling,1,elite-wild-ring4,1909,24,75.76,13122.1,0.5,2485386,2,1.25,1.25
+34,Dragonling,1,staff-boss(x10hp),477,3,9.47,3280.5,4.2,77668.3,2,1.25,1.25
+34,Dragonling,20,plain,48,1,2.42,4.2,86.6,4.9,2,1.25,1.25
+34,Dragonling,20,champion,95,1.25,3.03,8.5,69.3,12.2,2,1.25,1.25
+34,Dragonling,20,champion-mighty,95,1.88,4.54,8.5,46.2,18.3,2,1.25,1.25
+34,Dragonling,20,champion-stalwart,143,1.25,3.03,12.7,69.3,18.3,2,1.25,1.25
+34,Dragonling,20,elite-overworld,238,3,7.27,21.1,28.9,73.1,2,1.25,1.25
+34,Dragonling,20,elite-dungeon-foe,95,2,4.85,8.5,43.3,19.5,2,1.25,1.25
+34,Dragonling,20,elite-in-elite-dungeon,333,4,9.69,29.6,21.7,136.5,2,1.25,1.25
+34,Dragonling,20,super-dungeon-foe,190,2.5,6.06,16.9,34.7,48.8,2,1.25,1.25
+34,Dragonling,20,elite-in-super-dungeon,429,4.5,10.91,38,19.3,197.5,2,1.25,1.25
+34,Dragonling,20,wild-ring1,238,5,12.12,21.1,17.3,121.9,2,1.25,1.25
+34,Dragonling,20,wild-ring4,381,8,19.39,33.8,10.8,312.1,2,1.25,1.25
+34,Dragonling,20,elite-wild-ring4,1905,24,58.17,169,3.6,4681.5,2,1.25,1.25
+34,Dragonling,20,staff-boss(x10hp),476,3,7.27,42.3,28.9,146.3,2,1.25,1.25
+34,Dragonling,40,plain,47,1,2.05,2.9,199.7,1.4,2,1.25,1.25
+34,Dragonling,40,champion,95,1.25,2.57,5.8,159.8,3.6,2,1.25,1.25
+34,Dragonling,40,champion-mighty,95,1.88,3.85,5.8,106.5,5.4,2,1.25,1.25
+34,Dragonling,40,champion-stalwart,142,1.25,2.57,8.7,159.8,5.4,2,1.25,1.25
+34,Dragonling,40,elite-overworld,236,3,6.16,14.4,66.6,21.7,2,1.25,1.25
+34,Dragonling,40,elite-dungeon-foe,95,2,4.11,5.8,99.9,5.8,2,1.25,1.25
+34,Dragonling,40,elite-in-elite-dungeon,331,4,8.21,20.2,49.9,40.5,2,1.25,1.25
+34,Dragonling,40,super-dungeon-foe,189,2.5,5.13,11.6,79.9,14.5,2,1.25,1.25
+34,Dragonling,40,elite-in-super-dungeon,425,4.5,9.24,26,44.4,58.6,2,1.25,1.25
+34,Dragonling,40,wild-ring1,236,5,10.26,14.4,39.9,36.2,2,1.25,1.25
+34,Dragonling,40,wild-ring4,378,8,16.42,23.1,25,92.5,2,1.25,1.25
+34,Dragonling,40,elite-wild-ring4,1891,24,49.27,115.5,8.3,1388.2,2,1.25,1.25
+34,Dragonling,40,staff-boss(x10hp),473,3,6.16,28.9,66.6,43.4,2,1.25,1.25
+35,Fire Atronach,1,plain,50,1,3.47,258.1,11.5,2239,2,1.25,1.25
+35,Fire Atronach,1,champion,100,1.25,4.34,516.1,9.2,5597.5,2,1.25,1.25
+35,Fire Atronach,1,champion-mighty,100,1.88,6.51,516.1,6.1,8396.2,2,1.25,1.25
+35,Fire Atronach,1,champion-stalwart,150,1.25,4.34,774.2,9.2,8396.2,2,1.25,1.25
+35,Fire Atronach,1,elite-overworld,250,3,10.41,1290.4,3.8,33584.9,2,1.25,1.25
+35,Fire Atronach,1,elite-dungeon-foe,100,2,6.94,516.1,5.8,8956,2,1.25,1.25
+35,Fire Atronach,1,elite-in-elite-dungeon,350,4,13.88,1806.5,2.9,62691.9,2,1.25,1.25
+35,Fire Atronach,1,super-dungeon-foe,200,2.5,8.68,1032.3,4.6,22390,2,1.25,1.25
+35,Fire Atronach,1,elite-in-super-dungeon,450,4.5,15.62,2322.6,2.6,90679.4,2,1.25,1.25
+35,Fire Atronach,1,wild-ring1,250,5,17.35,1290.4,2.3,55974.9,2,1.25,1.25
+35,Fire Atronach,1,wild-ring4,400,8,27.76,2064.6,1.4,143295.8,2,1.25,1.25
+35,Fire Atronach,1,elite-wild-ring4,2002,24,83.29,10322.8,0.5,2149436.7,2,1.25,1.25
+35,Fire Atronach,1,staff-boss(x10hp),501,3,10.41,2580.7,3.8,67169.9,2,1.25,1.25
+35,Fire Atronach,20,plain,50,1,2.47,3.9,84.9,4.6,2,1.25,1.25
+35,Fire Atronach,20,champion,100,1.25,3.09,7.8,67.9,11.4,2,1.25,1.25
+35,Fire Atronach,20,champion-mighty,100,1.88,4.64,7.8,45.3,17.1,2,1.25,1.25
+35,Fire Atronach,20,champion-stalwart,150,1.25,3.09,11.6,67.9,17.1,2,1.25,1.25
+35,Fire Atronach,20,elite-overworld,249,3,7.42,19.4,28.3,68.5,2,1.25,1.25
+35,Fire Atronach,20,elite-dungeon-foe,100,2,4.94,7.8,42.5,18.3,2,1.25,1.25
+35,Fire Atronach,20,elite-in-elite-dungeon,349,4,9.89,27.2,21.2,127.9,2,1.25,1.25
+35,Fire Atronach,20,super-dungeon-foe,199,2.5,6.18,15.5,34,45.7,2,1.25,1.25
+35,Fire Atronach,20,elite-in-super-dungeon,449,4.5,11.13,34.9,18.9,185,2,1.25,1.25
+35,Fire Atronach,20,wild-ring1,249,5,12.36,19.4,17,114.2,2,1.25,1.25
+35,Fire Atronach,20,wild-ring4,399,8,19.78,31,10.6,292.4,2,1.25,1.25
+35,Fire Atronach,20,elite-wild-ring4,1994,24,59.34,155.2,3.5,4385.5,2,1.25,1.25
+35,Fire Atronach,20,staff-boss(x10hp),498,3,7.42,38.8,28.3,137,2,1.25,1.25
+35,Fire Atronach,40,plain,50,1,1.44,3,285.1,1.1,2,1.25,1.25
+35,Fire Atronach,40,champion,100,1.25,1.8,6.1,228,2.7,2,1.25,1.25
+35,Fire Atronach,40,champion-mighty,100,1.88,2.7,6.1,152,4,2,1.25,1.25
+35,Fire Atronach,40,champion-stalwart,150,1.25,1.8,9.1,228,4,2,1.25,1.25
+35,Fire Atronach,40,elite-overworld,251,3,4.32,15.2,95,16,2,1.25,1.25
+35,Fire Atronach,40,elite-dungeon-foe,100,2,2.88,6.1,142.5,4.3,2,1.25,1.25
+35,Fire Atronach,40,elite-in-elite-dungeon,351,4,5.75,21.3,71.3,29.8,2,1.25,1.25
+35,Fire Atronach,40,super-dungeon-foe,201,2.5,3.6,12.2,114,10.7,2,1.25,1.25
+35,Fire Atronach,40,elite-in-super-dungeon,451,4.5,6.47,27.3,63.3,43.2,2,1.25,1.25
+35,Fire Atronach,40,wild-ring1,251,5,7.19,15.2,57,26.6,2,1.25,1.25
+35,Fire Atronach,40,wild-ring4,401,8,11.51,24.3,35.6,68.2,2,1.25,1.25
+35,Fire Atronach,40,elite-wild-ring4,2007,24,34.52,121.5,11.9,1023.3,2,1.25,1.25
+35,Fire Atronach,40,staff-boss(x10hp),502,3,4.32,30.4,95,32,2,1.25,1.25
+36,Iron Atronach,1,plain,126,1,5.22,540,7.7,7050.1,2,1.25,1.25
+36,Iron Atronach,1,champion,252,1.25,6.53,1079.9,6.1,17625.2,2,1.25,1.25
+36,Iron Atronach,1,champion-mighty,252,1.88,9.79,1079.9,4.1,26437.9,2,1.25,1.25
+36,Iron Atronach,1,champion-stalwart,378,1.25,6.53,1619.9,6.1,26437.9,2,1.25,1.25
+36,Iron Atronach,1,elite-overworld,630,3,15.67,2699.8,2.6,105751.5,2,1.25,1.25
+36,Iron Atronach,1,elite-dungeon-foe,252,2,10.45,1079.9,3.8,28200.4,2,1.25,1.25
+36,Iron Atronach,1,elite-in-elite-dungeon,882,4,20.89,3779.8,1.9,197402.8,2,1.25,1.25
+36,Iron Atronach,1,super-dungeon-foe,504,2.5,13.06,2159.9,3.1,70501,2,1.25,1.25
+36,Iron Atronach,1,elite-in-super-dungeon,1134,4.5,23.5,4859.7,1.7,285529,2,1.25,1.25
+36,Iron Atronach,1,wild-ring1,630,5,26.11,2699.8,1.5,176252.5,2,1.25,1.25
+36,Iron Atronach,1,wild-ring4,1008,8,41.78,4319.7,1,451206.4,2,1.25,1.25
+36,Iron Atronach,1,elite-wild-ring4,5040,24,125.34,21598.6,0.3,6768095.9,2,1.25,1.25
+36,Iron Atronach,1,staff-boss(x10hp),1260,3,15.67,5399.6,2.6,211503,2,1.25,1.25
+36,Iron Atronach,20,plain,125,1,4.49,11,46.8,23.6,2,1.25,1.25
+36,Iron Atronach,20,champion,250,1.25,5.61,22.1,37.4,59,2,1.25,1.25
+36,Iron Atronach,20,champion-mighty,250,1.88,8.42,22.1,24.9,88.5,2,1.25,1.25
+36,Iron Atronach,20,champion-stalwart,375,1.25,5.61,33.1,37.4,88.5,2,1.25,1.25
+36,Iron Atronach,20,elite-overworld,625,3,13.47,55.2,15.6,354,2,1.25,1.25
+36,Iron Atronach,20,elite-dungeon-foe,250,2,8.98,22.1,23.4,94.4,2,1.25,1.25
+36,Iron Atronach,20,elite-in-elite-dungeon,875,4,17.96,77.3,11.7,660.7,2,1.25,1.25
+36,Iron Atronach,20,super-dungeon-foe,500,2.5,11.22,44.1,18.7,236,2,1.25,1.25
+36,Iron Atronach,20,elite-in-super-dungeon,1124,4.5,20.2,99.3,10.4,955.7,2,1.25,1.25
+36,Iron Atronach,20,wild-ring1,625,5,22.45,55.2,9.4,589.9,2,1.25,1.25
+36,Iron Atronach,20,wild-ring4,999,8,35.92,88.3,5.8,1510.2,2,1.25,1.25
+36,Iron Atronach,20,elite-wild-ring4,4997,24,107.76,441.5,1.9,22653.3,2,1.25,1.25
+36,Iron Atronach,20,staff-boss(x10hp),1249,3,13.47,110.4,15.6,707.9,2,1.25,1.25
+36,Iron Atronach,40,plain,125,1,2.93,8.7,140.1,6.2,2,1.25,1.25
+36,Iron Atronach,40,champion,249,1.25,3.66,17.4,112.1,15.5,2,1.25,1.25
+36,Iron Atronach,40,champion-mighty,249,1.88,5.49,17.4,74.7,23.2,2,1.25,1.25
+36,Iron Atronach,40,champion-stalwart,374,1.25,3.66,26.1,112.1,23.2,2,1.25,1.25
+36,Iron Atronach,40,elite-overworld,624,3,8.78,43.4,46.7,93,2,1.25,1.25
+36,Iron Atronach,40,elite-dungeon-foe,249,2,5.85,17.4,70.1,24.8,2,1.25,1.25
+36,Iron Atronach,40,elite-in-elite-dungeon,873,4,11.7,60.8,35,173.6,2,1.25,1.25
+36,Iron Atronach,40,super-dungeon-foe,499,2.5,7.31,34.8,56.1,62,2,1.25,1.25
+36,Iron Atronach,40,elite-in-super-dungeon,1123,4.5,13.17,78.2,31.1,251.1,2,1.25,1.25
+36,Iron Atronach,40,wild-ring1,624,5,14.63,43.4,28,155,2,1.25,1.25
+36,Iron Atronach,40,wild-ring4,998,8,23.41,69.5,17.5,396.8,2,1.25,1.25
+36,Iron Atronach,40,elite-wild-ring4,4989,24,70.22,347.5,5.8,5951.9,2,1.25,1.25
+36,Iron Atronach,40,staff-boss(x10hp),1247,3,8.78,86.9,46.7,186,2,1.25,1.25
+37,Flesh Atronach,1,plain,181,1,2.11,97.6,19,514.4,2,1.25,1.25
+37,Flesh Atronach,1,champion,362,1.25,2.64,195.1,15.2,1286,2,1.25,1.25
+37,Flesh Atronach,1,champion-mighty,362,1.88,3.95,195.1,10.1,1928.9,2,1.25,1.25
+37,Flesh Atronach,1,champion-stalwart,543,1.25,2.64,292.7,15.2,1928.9,2,1.25,1.25
+37,Flesh Atronach,1,elite-overworld,905,3,6.33,487.8,6.3,7715.8,2,1.25,1.25
+37,Flesh Atronach,1,elite-dungeon-foe,362,2,4.22,195.1,9.5,2057.5,2,1.25,1.25
+37,Flesh Atronach,1,elite-in-elite-dungeon,1268,4,8.44,683,4.7,14402.8,2,1.25,1.25
+37,Flesh Atronach,1,super-dungeon-foe,724,2.5,5.27,390.3,7.6,5143.8,2,1.25,1.25
+37,Flesh Atronach,1,elite-in-super-dungeon,1630,4.5,9.49,878.1,4.2,20832.6,2,1.25,1.25
+37,Flesh Atronach,1,wild-ring1,905,5,10.54,487.8,3.8,12859.6,2,1.25,1.25
+37,Flesh Atronach,1,wild-ring4,1449,8,16.87,780.6,2.4,32920.6,2,1.25,1.25
+37,Flesh Atronach,1,elite-wild-ring4,7244,24,50.61,3902.8,0.8,493809.3,2,1.25,1.25
+37,Flesh Atronach,1,staff-boss(x10hp),1811,3,6.33,975.7,6.3,15431.5,2,1.25,1.25
+37,Flesh Atronach,20,plain,183,1,1.45,14.2,144.9,9.8,2,1.25,1.25
+37,Flesh Atronach,20,champion,365,1.25,1.81,28.3,116,24.4,2,1.25,1.25
+37,Flesh Atronach,20,champion-mighty,365,1.88,2.72,28.3,77.3,36.7,2,1.25,1.25
+37,Flesh Atronach,20,champion-stalwart,548,1.25,1.81,42.5,116,36.7,2,1.25,1.25
+37,Flesh Atronach,20,elite-overworld,914,3,4.35,70.8,48.3,146.6,2,1.25,1.25
+37,Flesh Atronach,20,elite-dungeon-foe,365,2,2.9,28.3,72.5,39.1,2,1.25,1.25
+37,Flesh Atronach,20,elite-in-elite-dungeon,1279,4,5.8,99.2,36.2,273.7,2,1.25,1.25
+37,Flesh Atronach,20,super-dungeon-foe,731,2.5,3.62,56.7,58,97.7,2,1.25,1.25
+37,Flesh Atronach,20,elite-in-super-dungeon,1645,4.5,6.52,127.5,32.2,395.8,2,1.25,1.25
+37,Flesh Atronach,20,wild-ring1,914,5,7.24,70.8,29,244.3,2,1.25,1.25
+37,Flesh Atronach,20,wild-ring4,1462,8,11.59,113.3,18.1,625.5,2,1.25,1.25
+37,Flesh Atronach,20,elite-wild-ring4,7309,24,34.77,566.6,6,9382.6,2,1.25,1.25
+37,Flesh Atronach,20,staff-boss(x10hp),1827,3,4.35,141.7,48.3,293.2,2,1.25,1.25
+37,Flesh Atronach,40,plain,180,1,1.01,11.1,405.7,2.7,2,1.25,1.25
+37,Flesh Atronach,40,champion,359,1.25,1.26,22.2,324.5,6.8,2,1.25,1.25
+37,Flesh Atronach,40,champion-mighty,359,1.88,1.9,22.2,216.3,10.3,2,1.25,1.25
+37,Flesh Atronach,40,champion-stalwart,539,1.25,1.26,33.3,324.5,10.3,2,1.25,1.25
+37,Flesh Atronach,40,elite-overworld,898,3,3.03,55.5,135.2,41.1,2,1.25,1.25
+37,Flesh Atronach,40,elite-dungeon-foe,359,2,2.02,22.2,202.8,11,2,1.25,1.25
+37,Flesh Atronach,40,elite-in-elite-dungeon,1257,4,4.04,77.8,101.4,76.7,2,1.25,1.25
+37,Flesh Atronach,40,super-dungeon-foe,718,2.5,2.53,44.4,162.3,27.4,2,1.25,1.25
+37,Flesh Atronach,40,elite-in-super-dungeon,1616,4.5,4.55,100,90.1,110.9,2,1.25,1.25
+37,Flesh Atronach,40,wild-ring1,898,5,5.05,55.5,81.1,68.5,2,1.25,1.25
+37,Flesh Atronach,40,wild-ring4,1436,8,8.09,88.9,50.7,175.2,2,1.25,1.25
+37,Flesh Atronach,40,elite-wild-ring4,7181,24,24.26,444.3,16.9,2628.6,2,1.25,1.25
+37,Flesh Atronach,40,staff-boss(x10hp),1795,3,3.03,111.1,135.2,82.1,2,1.25,1.25
+38,Ice Atronach,1,plain,90,1,2.94,353.1,13.6,2594.4,2,1.25,1.25
+38,Ice Atronach,1,champion,181,1.25,3.67,706.1,10.9,6486.1,2,1.25,1.25
+38,Ice Atronach,1,champion-mighty,181,1.88,5.51,706.1,7.3,9729.1,2,1.25,1.25
+38,Ice Atronach,1,champion-stalwart,271,1.25,3.67,1059.2,10.9,9729.1,2,1.25,1.25
+38,Ice Atronach,1,elite-overworld,452,3,8.82,1765.3,4.5,38916.3,2,1.25,1.25
+38,Ice Atronach,1,elite-dungeon-foe,181,2,5.88,706.1,6.8,10377.7,2,1.25,1.25
+38,Ice Atronach,1,elite-in-elite-dungeon,633,4,11.76,2471.4,3.4,72643.8,2,1.25,1.25
+38,Ice Atronach,1,super-dungeon-foe,362,2.5,7.35,1412.2,5.4,25944.2,2,1.25,1.25
+38,Ice Atronach,1,elite-in-super-dungeon,814,4.5,13.23,3177.5,3,105074,2,1.25,1.25
+38,Ice Atronach,1,wild-ring1,452,5,14.7,1765.3,2.7,64860.5,2,1.25,1.25
+38,Ice Atronach,1,wild-ring4,723,8,23.52,2824.4,1.7,166042.9,2,1.25,1.25
+38,Ice Atronach,1,elite-wild-ring4,3616,24,70.55,14122.2,0.6,2490643.7,2,1.25,1.25
+38,Ice Atronach,1,staff-boss(x10hp),904,3,8.82,3530.5,4.5,77832.6,2,1.25,1.25
+38,Ice Atronach,20,plain,90,1,2.13,7.2,98.5,7.3,2,1.25,1.25
+38,Ice Atronach,20,champion,181,1.25,2.67,14.5,78.8,18.4,2,1.25,1.25
+38,Ice Atronach,20,champion-mighty,181,1.88,4,14.5,52.5,27.5,2,1.25,1.25
+38,Ice Atronach,20,champion-stalwart,271,1.25,2.67,21.7,78.8,27.5,2,1.25,1.25
+38,Ice Atronach,20,elite-overworld,452,3,6.4,36.2,32.8,110.2,2,1.25,1.25
+38,Ice Atronach,20,elite-dungeon-foe,181,2,4.26,14.5,49.2,29.4,2,1.25,1.25
+38,Ice Atronach,20,elite-in-elite-dungeon,633,4,8.53,50.6,24.6,205.7,2,1.25,1.25
+38,Ice Atronach,20,super-dungeon-foe,361,2.5,5.33,28.9,39.4,73.5,2,1.25,1.25
+38,Ice Atronach,20,elite-in-super-dungeon,813,4.5,9.6,65.1,21.9,297.5,2,1.25,1.25
+38,Ice Atronach,20,wild-ring1,452,5,10.66,36.2,19.7,183.6,2,1.25,1.25
+38,Ice Atronach,20,wild-ring4,723,8,17.06,57.9,12.3,470.1,2,1.25,1.25
+38,Ice Atronach,20,elite-wild-ring4,3615,24,51.18,289.4,4.1,7051.6,2,1.25,1.25
+38,Ice Atronach,20,staff-boss(x10hp),904,3,6.4,72.3,32.8,220.4,2,1.25,1.25
+38,Ice Atronach,40,plain,90,1,1.63,5.6,251.1,2.2,2,1.25,1.25
+38,Ice Atronach,40,champion,180,1.25,2.04,11.2,200.9,5.6,2,1.25,1.25
+38,Ice Atronach,40,champion-mighty,180,1.88,3.06,11.2,133.9,8.4,2,1.25,1.25
+38,Ice Atronach,40,champion-stalwart,270,1.25,2.04,16.8,200.9,8.4,2,1.25,1.25
+38,Ice Atronach,40,elite-overworld,451,3,4.9,28,83.7,33.4,2,1.25,1.25
+38,Ice Atronach,40,elite-dungeon-foe,180,2,3.27,11.2,125.5,8.9,2,1.25,1.25
+38,Ice Atronach,40,elite-in-elite-dungeon,631,4,6.53,39.2,62.8,62.4,2,1.25,1.25
+38,Ice Atronach,40,super-dungeon-foe,361,2.5,4.08,22.4,100.4,22.3,2,1.25,1.25
+38,Ice Atronach,40,elite-in-super-dungeon,811,4.5,7.35,50.4,55.8,90.3,2,1.25,1.25
+38,Ice Atronach,40,wild-ring1,451,5,8.16,28,50.2,55.7,2,1.25,1.25
+38,Ice Atronach,40,wild-ring4,721,8,13.06,44.8,31.4,142.7,2,1.25,1.25
+38,Ice Atronach,40,elite-wild-ring4,3606,24,39.19,223.9,10.5,2140.6,2,1.25,1.25
+38,Ice Atronach,40,staff-boss(x10hp),901,3,4.9,56,83.7,66.9,2,1.25,1.25
+39,Horse,1,plain,NaN,1,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,champion,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,champion-mighty,NaN,1.88,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,champion-stalwart,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,elite-overworld,NaN,3,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,elite-dungeon-foe,NaN,2,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,elite-in-elite-dungeon,NaN,4,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,super-dungeon-foe,NaN,2.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,elite-in-super-dungeon,NaN,4.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,wild-ring1,NaN,5,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,wild-ring4,NaN,8,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,elite-wild-ring4,NaN,24,0,inf,inf,NaN,1,1,1.25
+39,Horse,1,staff-boss(x10hp),NaN,3,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,plain,NaN,1,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,champion,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,champion-mighty,NaN,1.88,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,champion-stalwart,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,elite-overworld,NaN,3,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,elite-dungeon-foe,NaN,2,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,elite-in-elite-dungeon,NaN,4,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,super-dungeon-foe,NaN,2.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,elite-in-super-dungeon,NaN,4.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,wild-ring1,NaN,5,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,wild-ring4,NaN,8,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,elite-wild-ring4,NaN,24,0,inf,inf,NaN,1,1,1.25
+39,Horse,20,staff-boss(x10hp),NaN,3,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,plain,NaN,1,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,champion,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,champion-mighty,NaN,1.88,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,champion-stalwart,NaN,1.25,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,elite-overworld,NaN,3,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,elite-dungeon-foe,NaN,2,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,elite-in-elite-dungeon,NaN,4,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,super-dungeon-foe,NaN,2.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,elite-in-super-dungeon,NaN,4.5,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,wild-ring1,NaN,5,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,wild-ring4,NaN,8,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,elite-wild-ring4,NaN,24,0,inf,inf,NaN,1,1,1.25
+39,Horse,40,staff-boss(x10hp),NaN,3,0,inf,inf,NaN,1,1,1.25
+40,Dragonling,1,plain,178,1,12.64,987.8,3.2,31219.1,2,1.25,1.25
+40,Dragonling,1,champion,356,1.25,15.8,1975.6,2.5,78047.8,2,1.25,1.25
+40,Dragonling,1,champion-mighty,356,1.88,23.7,1975.6,1.7,117071.7,2,1.25,1.25
+40,Dragonling,1,champion-stalwart,534,1.25,15.8,2963.4,2.5,117071.7,2,1.25,1.25
+40,Dragonling,1,elite-overworld,891,3,37.93,4939,1.1,468286.9,2,1.25,1.25
+40,Dragonling,1,elite-dungeon-foe,356,2,25.28,1975.6,1.6,124876.5,2,1.25,1.25
+40,Dragonling,1,elite-in-elite-dungeon,1247,4,50.57,6914.5,0.8,874135.6,2,1.25,1.25
+40,Dragonling,1,super-dungeon-foe,712,2.5,31.6,3951.2,1.3,312191.3,2,1.25,1.25
+40,Dragonling,1,elite-in-super-dungeon,1603,4.5,56.89,8890.1,0.7,1264374.6,2,1.25,1.25
+40,Dragonling,1,wild-ring1,891,5,63.21,4939,0.6,780478.2,2,1.25,1.25
+40,Dragonling,1,wild-ring4,1425,8,101.14,7902.3,0.4,1998024.1,2,1.25,1.25
+40,Dragonling,1,elite-wild-ring4,7124,24,303.41,39511.6,0.1,29970361.8,2,1.25,1.25
+40,Dragonling,1,staff-boss(x10hp),1781,3,37.93,9877.9,1.1,936573.8,2,1.25,1.25
+40,Dragonling,20,plain,176,1,9.05,15.3,23.2,66.1,2,1.25,1.25
+40,Dragonling,20,champion,353,1.25,11.31,30.7,18.6,165.3,2,1.25,1.25
+40,Dragonling,20,champion-mighty,353,1.88,16.97,30.7,12.4,248,2,1.25,1.25
+40,Dragonling,20,champion-stalwart,529,1.25,11.31,46,18.6,248,2,1.25,1.25
+40,Dragonling,20,elite-overworld,882,3,27.15,76.7,7.7,992,2,1.25,1.25
+40,Dragonling,20,elite-dungeon-foe,353,2,18.1,30.7,11.6,264.5,2,1.25,1.25
+40,Dragonling,20,elite-in-elite-dungeon,1235,4,36.2,107.4,5.8,1851.8,2,1.25,1.25
+40,Dragonling,20,super-dungeon-foe,706,2.5,22.62,61.4,9.3,661.4,2,1.25,1.25
+40,Dragonling,20,elite-in-super-dungeon,1588,4.5,40.72,138.1,5.2,2678.5,2,1.25,1.25
+40,Dragonling,20,wild-ring1,882,5,45.25,76.7,4.6,1653.4,2,1.25,1.25
+40,Dragonling,20,wild-ring4,1412,8,72.39,122.8,2.9,4232.6,2,1.25,1.25
+40,Dragonling,20,elite-wild-ring4,7060,24,217.18,613.9,1,63489.7,2,1.25,1.25
+40,Dragonling,20,staff-boss(x10hp),1765,3,27.15,153.5,7.7,1984.1,2,1.25,1.25
+40,Dragonling,40,plain,176,1,5.99,10.6,68.4,15.4,2,1.25,1.25
+40,Dragonling,40,champion,352,1.25,7.49,21.1,54.7,38.6,2,1.25,1.25
+40,Dragonling,40,champion-mighty,352,1.88,11.23,21.1,36.5,57.9,2,1.25,1.25
+40,Dragonling,40,champion-stalwart,528,1.25,7.49,31.7,54.7,57.9,2,1.25,1.25
+40,Dragonling,40,elite-overworld,879,3,17.97,52.8,22.8,231.6,2,1.25,1.25
+40,Dragonling,40,elite-dungeon-foe,352,2,11.98,21.1,34.2,61.8,2,1.25,1.25
+40,Dragonling,40,elite-in-elite-dungeon,1231,4,23.96,74,17.1,432.4,2,1.25,1.25
+40,Dragonling,40,super-dungeon-foe,703,2.5,14.98,42.3,27.4,154.4,2,1.25,1.25
+40,Dragonling,40,elite-in-super-dungeon,1583,4.5,26.96,95.1,15.2,625.4,2,1.25,1.25
+40,Dragonling,40,wild-ring1,879,5,29.95,52.8,13.7,386,2,1.25,1.25
+40,Dragonling,40,wild-ring4,1407,8,47.93,84.5,8.6,988.3,2,1.25,1.25
+40,Dragonling,40,elite-wild-ring4,7034,24,143.78,422.7,2.9,14824.2,2,1.25,1.25
+40,Dragonling,40,staff-boss(x10hp),1758,3,17.97,105.7,22.8,463.3,2,1.25,1.25
+41,Dreugh,1,plain,68,1,3.07,407.9,13,3134.1,2,1.25,1.25
+41,Dreugh,1,champion,136,1.25,3.84,815.7,10.4,7835.3,2,1.25,1.25
+41,Dreugh,1,champion-mighty,136,1.88,5.76,815.7,6.9,11752.9,2,1.25,1.25
+41,Dreugh,1,champion-stalwart,204,1.25,3.84,1223.6,10.4,11752.9,2,1.25,1.25
+41,Dreugh,1,elite-overworld,340,3,9.22,2039.3,4.3,47011.6,2,1.25,1.25
+41,Dreugh,1,elite-dungeon-foe,136,2,6.15,815.7,6.5,12536.4,2,1.25,1.25
+41,Dreugh,1,elite-in-elite-dungeon,476,4,12.29,2855,3.3,87755,2,1.25,1.25
+41,Dreugh,1,super-dungeon-foe,272,2.5,7.68,1631.4,5.2,31341.1,2,1.25,1.25
+41,Dreugh,1,elite-in-super-dungeon,612,4.5,13.83,3670.7,2.9,126931.3,2,1.25,1.25
+41,Dreugh,1,wild-ring1,340,5,15.37,2039.3,2.6,78352.7,2,1.25,1.25
+41,Dreugh,1,wild-ring4,544,8,24.59,3262.9,1.6,200582.8,2,1.25,1.25
+41,Dreugh,1,elite-wild-ring4,2719,24,73.77,16314.4,0.5,3008742.4,2,1.25,1.25
+41,Dreugh,1,staff-boss(x10hp),680,3,9.22,4078.6,4.3,94023.2,2,1.25,1.25
+41,Dreugh,20,plain,68,1,2.21,5.1,94.8,5.4,2,1.25,1.25
+41,Dreugh,20,champion,136,1.25,2.77,10.3,75.9,13.5,2,1.25,1.25
+41,Dreugh,20,champion-mighty,136,1.88,4.15,10.3,50.6,20.3,2,1.25,1.25
+41,Dreugh,20,champion-stalwart,204,1.25,2.77,15.4,75.9,20.3,2,1.25,1.25
+41,Dreugh,20,elite-overworld,339,3,6.64,25.7,31.6,81.2,2,1.25,1.25
+41,Dreugh,20,elite-dungeon-foe,136,2,4.43,10.3,47.4,21.7,2,1.25,1.25
+41,Dreugh,20,elite-in-elite-dungeon,475,4,8.86,35.9,23.7,151.6,2,1.25,1.25
+41,Dreugh,20,super-dungeon-foe,271,2.5,5.54,20.5,37.9,54.2,2,1.25,1.25
+41,Dreugh,20,elite-in-super-dungeon,611,4.5,9.97,46.2,21.1,219.3,2,1.25,1.25
+41,Dreugh,20,wild-ring1,339,5,11.07,25.7,19,135.4,2,1.25,1.25
+41,Dreugh,20,wild-ring4,543,8,17.72,41.1,11.9,346.6,2,1.25,1.25
+41,Dreugh,20,elite-wild-ring4,2714,24,53.15,205.4,4,5198.9,2,1.25,1.25
+41,Dreugh,20,staff-boss(x10hp),678,3,6.64,51.4,31.6,162.5,2,1.25,1.25
+41,Dreugh,40,plain,68,1,1.58,3.9,258.9,1.5,2,1.25,1.25
+41,Dreugh,40,champion,136,1.25,1.98,7.8,207.2,3.8,2,1.25,1.25
+41,Dreugh,40,champion-mighty,136,1.88,2.97,7.8,138.1,5.6,2,1.25,1.25
+41,Dreugh,40,champion-stalwart,204,1.25,1.98,11.7,207.2,5.6,2,1.25,1.25
+41,Dreugh,40,elite-overworld,339,3,4.75,19.4,86.3,22.5,2,1.25,1.25
+41,Dreugh,40,elite-dungeon-foe,136,2,3.17,7.8,129.5,6,2,1.25,1.25
+41,Dreugh,40,elite-in-elite-dungeon,475,4,6.33,27.2,64.7,42,2,1.25,1.25
+41,Dreugh,40,super-dungeon-foe,272,2.5,3.96,15.5,103.6,15,2,1.25,1.25
+41,Dreugh,40,elite-in-super-dungeon,611,4.5,7.13,35,57.5,60.8,2,1.25,1.25
+41,Dreugh,40,wild-ring1,339,5,7.92,19.4,51.8,37.5,2,1.25,1.25
+41,Dreugh,40,wild-ring4,543,8,12.67,31.1,32.4,96,2,1.25,1.25
+41,Dreugh,40,elite-wild-ring4,2716,24,38,155.4,10.8,1440.5,2,1.25,1.25
+41,Dreugh,40,staff-boss(x10hp),679,3,4.75,38.9,86.3,45,2,1.25,1.25
+42,Lamia,1,plain,50,1,2.83,269.5,14.1,1905.3,2,1.25,1.25
+42,Lamia,1,champion,100,1.25,3.53,539.1,11.3,4763.2,2,1.25,1.25
+42,Lamia,1,champion-mighty,100,1.88,5.3,539.1,7.5,7144.8,2,1.25,1.25
+42,Lamia,1,champion-stalwart,149,1.25,3.53,808.6,11.3,7144.8,2,1.25,1.25
+42,Lamia,1,elite-overworld,249,3,8.48,1347.6,4.7,28579,2,1.25,1.25
+42,Lamia,1,elite-dungeon-foe,100,2,5.66,539.1,7.1,7621.1,2,1.25,1.25
+42,Lamia,1,elite-in-elite-dungeon,349,4,11.31,1886.7,3.5,53347.6,2,1.25,1.25
+42,Lamia,1,super-dungeon-foe,199,2.5,7.07,1078.1,5.7,19052.7,2,1.25,1.25
+42,Lamia,1,elite-in-super-dungeon,448,4.5,12.72,2425.7,3.1,77163.4,2,1.25,1.25
+42,Lamia,1,wild-ring1,249,5,14.14,1347.6,2.8,47631.7,2,1.25,1.25
+42,Lamia,1,wild-ring4,399,8,22.62,2156.2,1.8,121937.3,2,1.25,1.25
+42,Lamia,1,elite-wild-ring4,1993,24,67.86,10781.1,0.6,1829059.1,2,1.25,1.25
+42,Lamia,1,staff-boss(x10hp),498,3,8.48,2695.3,4.7,57158.1,2,1.25,1.25
+42,Lamia,20,plain,50,1,1.9,3.8,110.7,3.4,2,1.25,1.25
+42,Lamia,20,champion,100,1.25,2.37,7.6,88.6,8.6,2,1.25,1.25
+42,Lamia,20,champion-mighty,100,1.88,3.56,7.6,59,12.9,2,1.25,1.25
+42,Lamia,20,champion-stalwart,150,1.25,2.37,11.4,88.6,12.9,2,1.25,1.25
+42,Lamia,20,elite-overworld,249,3,5.69,19.1,36.9,51.7,2,1.25,1.25
+42,Lamia,20,elite-dungeon-foe,100,2,3.79,7.6,55.4,13.8,2,1.25,1.25
+42,Lamia,20,elite-in-elite-dungeon,349,4,7.59,26.7,27.7,96.5,2,1.25,1.25
+42,Lamia,20,super-dungeon-foe,200,2.5,4.74,15.3,44.3,34.5,2,1.25,1.25
+42,Lamia,20,elite-in-super-dungeon,449,4.5,8.54,34.3,24.6,139.5,2,1.25,1.25
+42,Lamia,20,wild-ring1,249,5,9.49,19.1,22.1,86.1,2,1.25,1.25
+42,Lamia,20,wild-ring4,399,8,15.18,30.5,13.8,220.5,2,1.25,1.25
+42,Lamia,20,elite-wild-ring4,1996,24,45.53,152.6,4.6,3307.4,2,1.25,1.25
+42,Lamia,20,staff-boss(x10hp),499,3,5.69,38.1,36.9,103.4,2,1.25,1.25
+42,Lamia,40,plain,50,1,1.35,3.1,303.5,1,2,1.25,1.25
+42,Lamia,40,champion,100,1.25,1.69,6.2,242.8,2.5,2,1.25,1.25
+42,Lamia,40,champion-mighty,100,1.88,2.53,6.2,161.9,3.8,2,1.25,1.25
+42,Lamia,40,champion-stalwart,151,1.25,1.69,9.2,242.8,3.8,2,1.25,1.25
+42,Lamia,40,elite-overworld,251,3,4.05,15.4,101.2,15.2,2,1.25,1.25
+42,Lamia,40,elite-dungeon-foe,100,2,2.7,6.2,151.8,4.1,2,1.25,1.25
+42,Lamia,40,elite-in-elite-dungeon,351,4,5.4,21.5,75.9,28.4,2,1.25,1.25
+42,Lamia,40,super-dungeon-foe,201,2.5,3.38,12.3,121.4,10.1,2,1.25,1.25
+42,Lamia,40,elite-in-super-dungeon,452,4.5,6.08,27.7,67.5,41.1,2,1.25,1.25
+42,Lamia,40,wild-ring1,251,5,6.75,15.4,60.7,25.4,2,1.25,1.25
+42,Lamia,40,wild-ring4,401,8,10.81,24.6,37.9,64.9,2,1.25,1.25
+42,Lamia,40,elite-wild-ring4,2007,24,32.42,123.1,12.6,973.6,2,1.25,1.25
+42,Lamia,40,staff-boss(x10hp),502,3,4.05,30.8,101.2,30.4,2,1.25,1.25
+128,Mage,1,plain,14,1,1.97,5.2,20.3,25.6,2,1.25,1.25
+128,Mage,1,champion,27,1.25,2.46,10.4,16.3,63.9,2,1.25,1.25
+128,Mage,1,champion-mighty,27,1.88,3.69,10.4,10.8,95.8,2,1.25,1.25
+128,Mage,1,champion-stalwart,41,1.25,2.46,15.6,16.3,95.8,2,1.25,1.25
+128,Mage,1,elite-overworld,68,3,5.9,26,6.8,383.3,2,1.25,1.25
+128,Mage,1,elite-dungeon-foe,27,2,3.94,10.4,10.2,102.2,2,1.25,1.25
+128,Mage,1,elite-in-elite-dungeon,95,4,7.87,36.4,5.1,715.6,2,1.25,1.25
+128,Mage,1,super-dungeon-foe,54,2.5,4.92,20.8,8.1,255.6,2,1.25,1.25
+128,Mage,1,elite-in-super-dungeon,122,4.5,8.86,46.7,4.5,1035,2,1.25,1.25
+128,Mage,1,wild-ring1,68,5,9.84,26,4.1,638.9,2,1.25,1.25
+128,Mage,1,wild-ring4,108,8,15.74,41.6,2.5,1635.5,2,1.25,1.25
+128,Mage,1,elite-wild-ring4,542,24,47.23,207.8,0.8,24533.2,2,1.25,1.25
+128,Mage,1,staff-boss(x10hp),136,3,5.9,51.9,6.8,766.7,2,1.25,1.25
+128,Mage,20,plain,80,1,2.03,5.1,103.3,4.9,2,1.25,1.25
+128,Mage,20,champion,160,1.25,2.54,10.2,82.6,12.3,2,1.25,1.25
+128,Mage,20,champion-mighty,160,1.88,3.81,10.2,55.1,18.5,2,1.25,1.25
+128,Mage,20,champion-stalwart,240,1.25,2.54,15.3,82.6,18.5,2,1.25,1.25
+128,Mage,20,elite-overworld,400,3,6.1,25.5,34.4,74.1,2,1.25,1.25
+128,Mage,20,elite-dungeon-foe,160,2,4.07,10.2,51.6,19.8,2,1.25,1.25
+128,Mage,20,elite-in-elite-dungeon,560,4,8.13,35.7,25.8,138.3,2,1.25,1.25
+128,Mage,20,super-dungeon-foe,320,2.5,5.08,20.4,41.3,49.4,2,1.25,1.25
+128,Mage,20,elite-in-super-dungeon,720,4.5,9.15,45.9,23,200.1,2,1.25,1.25
+128,Mage,20,wild-ring1,400,5,10.17,25.5,20.7,123.5,2,1.25,1.25
+128,Mage,20,wild-ring4,640,8,16.27,40.8,12.9,316.1,2,1.25,1.25
+128,Mage,20,elite-wild-ring4,3201,24,48.8,204.1,4.3,4742,2,1.25,1.25
+128,Mage,20,staff-boss(x10hp),800,3,6.1,51,34.4,148.2,2,1.25,1.25
+128,Mage,40,plain,150,1,1.54,7.6,265.8,2.8,2,1.25,1.25
+128,Mage,40,champion,299,1.25,1.93,15.1,212.7,7.1,2,1.25,1.25
+128,Mage,40,champion-mighty,299,1.88,2.89,15.1,141.8,10.7,2,1.25,1.25
+128,Mage,40,champion-stalwart,449,1.25,1.93,22.7,212.7,10.7,2,1.25,1.25
+128,Mage,40,elite-overworld,748,3,4.63,37.8,88.6,42.7,2,1.25,1.25
+128,Mage,40,elite-dungeon-foe,299,2,3.08,15.1,132.9,11.4,2,1.25,1.25
+128,Mage,40,elite-in-elite-dungeon,1047,4,6.17,53,66.5,79.7,2,1.25,1.25
+128,Mage,40,super-dungeon-foe,598,2.5,3.86,30.3,106.3,28.5,2,1.25,1.25
+128,Mage,40,elite-in-super-dungeon,1346,4.5,6.94,68.1,59.1,115.3,2,1.25,1.25
+128,Mage,40,wild-ring1,748,5,7.71,37.8,53.2,71.2,2,1.25,1.25
+128,Mage,40,wild-ring4,1196,8,12.34,60.5,33.2,182.2,2,1.25,1.25
+128,Mage,40,elite-wild-ring4,5980,24,37.01,302.7,11.1,2732.4,2,1.25,1.25
+128,Mage,40,staff-boss(x10hp),1495,3,4.63,75.7,88.6,85.4,2,1.25,1.25
+129,Spellsword,1,plain,17,1,2.87,6.5,14,46.8,2,1.25,1.25
+129,Spellsword,1,champion,33,1.25,3.58,13.1,11.2,117,2,1.25,1.25
+129,Spellsword,1,champion-mighty,33,1.88,5.38,13.1,7.4,175.6,2,1.25,1.25
+129,Spellsword,1,champion-stalwart,50,1.25,3.58,19.6,11.2,175.6,2,1.25,1.25
+129,Spellsword,1,elite-overworld,83,3,8.6,32.7,4.7,702.3,2,1.25,1.25
+129,Spellsword,1,elite-dungeon-foe,33,2,5.73,13.1,7,187.3,2,1.25,1.25
+129,Spellsword,1,elite-in-elite-dungeon,116,4,11.47,45.7,3.5,1310.9,2,1.25,1.25
+129,Spellsword,1,super-dungeon-foe,67,2.5,7.17,26.1,5.6,468.2,2,1.25,1.25
+129,Spellsword,1,elite-in-super-dungeon,150,4.5,12.9,58.8,3.1,1896.1,2,1.25,1.25
+129,Spellsword,1,wild-ring1,83,5,14.34,32.7,2.8,1170.5,2,1.25,1.25
+129,Spellsword,1,wild-ring4,133,8,22.94,52.3,1.7,2996.4,2,1.25,1.25
+129,Spellsword,1,elite-wild-ring4,665,24,68.82,261.3,0.6,44945.3,2,1.25,1.25
+129,Spellsword,1,staff-boss(x10hp),166,3,8.6,65.3,4.7,1404.5,2,1.25,1.25
+129,Spellsword,20,plain,139,1,2.86,8.7,73.4,11.8,2,1.25,1.25
+129,Spellsword,20,champion,278,1.25,3.58,17.3,58.7,29.5,2,1.25,1.25
+129,Spellsword,20,champion-mighty,278,1.88,5.36,17.3,39.2,44.3,2,1.25,1.25
+129,Spellsword,20,champion-stalwart,418,1.25,3.58,26,58.7,44.3,2,1.25,1.25
+129,Spellsword,20,elite-overworld,696,3,8.58,43.4,24.5,177.2,2,1.25,1.25
+129,Spellsword,20,elite-dungeon-foe,278,2,5.72,17.3,36.7,47.3,2,1.25,1.25
+129,Spellsword,20,elite-in-elite-dungeon,975,4,11.44,60.7,18.4,330.8,2,1.25,1.25
+129,Spellsword,20,super-dungeon-foe,557,2.5,7.15,34.7,29.4,118.2,2,1.25,1.25
+129,Spellsword,20,elite-in-super-dungeon,1253,4.5,12.87,78.1,16.3,478.5,2,1.25,1.25
+129,Spellsword,20,wild-ring1,696,5,14.3,43.4,14.7,295.4,2,1.25,1.25
+129,Spellsword,20,wild-ring4,1114,8,22.88,69.4,9.2,756.2,2,1.25,1.25
+129,Spellsword,20,elite-wild-ring4,5569,24,68.65,347,3.1,11342.4,2,1.25,1.25
+129,Spellsword,20,staff-boss(x10hp),1392,3,8.58,86.7,24.5,354.5,2,1.25,1.25
+129,Spellsword,40,plain,270,1,1.98,13.7,206.8,6.6,2,1.25,1.25
+129,Spellsword,40,champion,540,1.25,2.48,27.3,165.4,16.5,2,1.25,1.25
+129,Spellsword,40,champion-mighty,540,1.88,3.72,27.3,110.3,24.8,2,1.25,1.25
+129,Spellsword,40,champion-stalwart,811,1.25,2.48,41,165.4,24.8,2,1.25,1.25
+129,Spellsword,40,elite-overworld,1351,3,5.95,68.3,68.9,99,2,1.25,1.25
+129,Spellsword,40,elite-dungeon-foe,540,2,3.97,27.3,103.4,26.4,2,1.25,1.25
+129,Spellsword,40,elite-in-elite-dungeon,1891,4,7.93,95.6,51.7,184.9,2,1.25,1.25
+129,Spellsword,40,super-dungeon-foe,1081,2.5,4.96,54.6,82.7,66,2,1.25,1.25
+129,Spellsword,40,elite-in-super-dungeon,2432,4.5,8.92,122.9,46,267.4,2,1.25,1.25
+129,Spellsword,40,wild-ring1,1351,5,9.91,68.3,41.4,165.1,2,1.25,1.25
+129,Spellsword,40,wild-ring4,2161,8,15.86,109.2,25.8,422.5,2,1.25,1.25
+129,Spellsword,40,elite-wild-ring4,10807,24,47.59,546.1,8.6,6338.2,2,1.25,1.25
+129,Spellsword,40,staff-boss(x10hp),2702,3,5.95,136.5,68.9,198.1,2,1.25,1.25
+130,Battlemage,1,plain,15,1,2.49,5.6,16.1,34.9,2,1.25,1.25
+130,Battlemage,1,champion,31,1.25,3.11,11.2,12.8,87.3,2,1.25,1.25
+130,Battlemage,1,champion-mighty,31,1.88,4.67,11.2,8.6,131,2,1.25,1.25
+130,Battlemage,1,champion-stalwart,46,1.25,3.11,16.8,12.8,131,2,1.25,1.25
+130,Battlemage,1,elite-overworld,77,3,7.47,28,5.4,523.9,2,1.25,1.25
+130,Battlemage,1,elite-dungeon-foe,31,2,4.98,11.2,8,139.7,2,1.25,1.25
+130,Battlemage,1,elite-in-elite-dungeon,108,4,9.96,39.3,4,977.9,2,1.25,1.25
+130,Battlemage,1,super-dungeon-foe,61,2.5,6.23,22.4,6.4,349.3,2,1.25,1.25
+130,Battlemage,1,elite-in-super-dungeon,138,4.5,11.21,50.5,3.6,1414.5,2,1.25,1.25
+130,Battlemage,1,wild-ring1,77,5,12.45,28,3.2,873.1,2,1.25,1.25
+130,Battlemage,1,wild-ring4,123,8,19.93,44.9,2,2235.2,2,1.25,1.25
+130,Battlemage,1,elite-wild-ring4,615,24,59.78,224.4,0.7,33528.2,2,1.25,1.25
+130,Battlemage,1,staff-boss(x10hp),154,3,7.47,56.1,5.4,1047.8,2,1.25,1.25
+130,Battlemage,20,plain,120,1,2.71,7.6,77.5,9.8,2,1.25,1.25
+130,Battlemage,20,champion,240,1.25,3.39,15.1,62,24.4,2,1.25,1.25
+130,Battlemage,20,champion-mighty,240,1.88,5.08,15.1,41.3,36.6,2,1.25,1.25
+130,Battlemage,20,champion-stalwart,360,1.25,3.39,22.7,62,36.6,2,1.25,1.25
+130,Battlemage,20,elite-overworld,600,3,8.13,37.8,25.8,146.4,2,1.25,1.25
+130,Battlemage,20,elite-dungeon-foe,240,2,5.42,15.1,38.8,39,2,1.25,1.25
+130,Battlemage,20,elite-in-elite-dungeon,841,4,10.84,52.9,19.4,273.2,2,1.25,1.25
+130,Battlemage,20,super-dungeon-foe,480,2.5,6.77,30.3,31,97.6,2,1.25,1.25
+130,Battlemage,20,elite-in-super-dungeon,1081,4.5,12.19,68.1,17.2,395.2,2,1.25,1.25
+130,Battlemage,20,wild-ring1,600,5,13.55,37.8,15.5,244,2,1.25,1.25
+130,Battlemage,20,wild-ring4,961,8,21.68,60.5,9.7,624.5,2,1.25,1.25
+130,Battlemage,20,elite-wild-ring4,4803,24,65.03,302.5,3.2,9367.7,2,1.25,1.25
+130,Battlemage,20,staff-boss(x10hp),1201,3,8.13,75.6,25.8,292.7,2,1.25,1.25
+130,Battlemage,40,plain,230,1,2.06,11.4,199.2,5.7,2,1.25,1.25
+130,Battlemage,40,champion,460,1.25,2.57,22.8,159.4,14.3,2,1.25,1.25
+130,Battlemage,40,champion-mighty,460,1.88,3.86,22.8,106.3,21.4,2,1.25,1.25
+130,Battlemage,40,champion-stalwart,689,1.25,2.57,34.2,159.4,21.4,2,1.25,1.25
+130,Battlemage,40,elite-overworld,1149,3,6.17,56.9,66.4,85.7,2,1.25,1.25
+130,Battlemage,40,elite-dungeon-foe,460,2,4.12,22.8,99.6,22.9,2,1.25,1.25
+130,Battlemage,40,elite-in-elite-dungeon,1608,4,8.23,79.7,49.8,160,2,1.25,1.25
+130,Battlemage,40,super-dungeon-foe,919,2.5,5.14,45.5,79.7,57.2,2,1.25,1.25
+130,Battlemage,40,elite-in-super-dungeon,2068,4.5,9.26,102.5,44.3,231.5,2,1.25,1.25
+130,Battlemage,40,wild-ring1,1149,5,10.29,56.9,39.8,142.9,2,1.25,1.25
+130,Battlemage,40,wild-ring4,1838,8,16.46,91.1,24.9,365.8,2,1.25,1.25
+130,Battlemage,40,elite-wild-ring4,9191,24,49.39,455.5,8.3,5487.2,2,1.25,1.25
+130,Battlemage,40,staff-boss(x10hp),2298,3,6.17,113.9,66.4,171.5,2,1.25,1.25
+131,Sorcerer,1,plain,13,1,1.99,4.4,20.1,22,2,1.25,1.25
+131,Sorcerer,1,champion,27,1.25,2.49,8.8,16.1,54.9,2,1.25,1.25
+131,Sorcerer,1,champion-mighty,27,1.88,3.73,8.8,10.7,82.4,2,1.25,1.25
+131,Sorcerer,1,champion-stalwart,40,1.25,2.49,13.2,16.1,82.4,2,1.25,1.25
+131,Sorcerer,1,elite-overworld,67,3,5.97,22.1,6.7,329.5,2,1.25,1.25
+131,Sorcerer,1,elite-dungeon-foe,27,2,3.98,8.8,10.1,87.9,2,1.25,1.25
+131,Sorcerer,1,elite-in-elite-dungeon,94,4,7.96,30.9,5,615,2,1.25,1.25
+131,Sorcerer,1,super-dungeon-foe,54,2.5,4.97,17.7,8,219.6,2,1.25,1.25
+131,Sorcerer,1,elite-in-super-dungeon,121,4.5,8.95,39.7,4.5,889.5,2,1.25,1.25
+131,Sorcerer,1,wild-ring1,67,5,9.95,22.1,4,549.1,2,1.25,1.25
+131,Sorcerer,1,wild-ring4,107,8,15.91,35.3,2.5,1405.7,2,1.25,1.25
+131,Sorcerer,1,elite-wild-ring4,537,24,47.74,176.7,0.8,21085.2,2,1.25,1.25
+131,Sorcerer,1,staff-boss(x10hp),134,3,5.97,44.2,6.7,658.9,2,1.25,1.25
+131,Sorcerer,20,plain,80,1,2.14,5.2,98.1,5.3,2,1.25,1.25
+131,Sorcerer,20,champion,160,1.25,2.68,10.3,78.5,13.2,2,1.25,1.25
+131,Sorcerer,20,champion-mighty,160,1.88,4.01,10.3,52.3,19.7,2,1.25,1.25
+131,Sorcerer,20,champion-stalwart,240,1.25,2.68,15.5,78.5,19.7,2,1.25,1.25
+131,Sorcerer,20,elite-overworld,400,3,6.42,25.8,32.7,79,2,1.25,1.25
+131,Sorcerer,20,elite-dungeon-foe,160,2,4.28,10.3,49,21.1,2,1.25,1.25
+131,Sorcerer,20,elite-in-elite-dungeon,560,4,8.56,36.1,24.5,147.4,2,1.25,1.25
+131,Sorcerer,20,super-dungeon-foe,320,2.5,5.35,20.7,39.2,52.6,2,1.25,1.25
+131,Sorcerer,20,elite-in-super-dungeon,720,4.5,9.63,46.5,21.8,213.2,2,1.25,1.25
+131,Sorcerer,20,wild-ring1,400,5,10.7,25.8,19.6,131.6,2,1.25,1.25
+131,Sorcerer,20,wild-ring4,640,8,17.13,41.3,12.3,336.9,2,1.25,1.25
+131,Sorcerer,20,elite-wild-ring4,3201,24,51.38,206.5,4.1,5053.2,2,1.25,1.25
+131,Sorcerer,20,staff-boss(x10hp),800,3,6.42,51.6,32.7,157.9,2,1.25,1.25
+131,Sorcerer,40,plain,149,1,1.57,7.8,260.7,3,2,1.25,1.25
+131,Sorcerer,40,champion,299,1.25,1.97,15.6,208.5,7.5,2,1.25,1.25
+131,Sorcerer,40,champion-mighty,299,1.88,2.95,15.6,139,11.3,2,1.25,1.25
+131,Sorcerer,40,champion-stalwart,448,1.25,1.97,23.5,208.5,11.3,2,1.25,1.25
+131,Sorcerer,40,elite-overworld,747,3,4.72,39.1,86.9,45,2,1.25,1.25
+131,Sorcerer,40,elite-dungeon-foe,299,2,3.15,15.6,130.3,12,2,1.25,1.25
+131,Sorcerer,40,elite-in-elite-dungeon,1045,4,6.29,54.8,65.2,84,2,1.25,1.25
+131,Sorcerer,40,super-dungeon-foe,597,2.5,3.93,31.3,104.3,30,2,1.25,1.25
+131,Sorcerer,40,elite-in-super-dungeon,1344,4.5,7.08,70.4,57.9,121.6,2,1.25,1.25
+131,Sorcerer,40,wild-ring1,747,5,7.86,39.1,52.1,75,2,1.25,1.25
+131,Sorcerer,40,wild-ring4,1195,8,12.58,62.6,32.6,192.1,2,1.25,1.25
+131,Sorcerer,40,elite-wild-ring4,5973,24,37.75,313,10.9,2881.3,2,1.25,1.25
+131,Sorcerer,40,staff-boss(x10hp),1493,3,4.72,78.2,86.9,90,2,1.25,1.25
+132,Healer,1,plain,15,1,2.12,4.9,18.9,26.2,2,1.25,1.25
+132,Healer,1,champion,29,1.25,2.65,9.9,15.1,65.4,2,1.25,1.25
+132,Healer,1,champion-mighty,29,1.88,3.98,9.9,10.1,98.1,2,1.25,1.25
+132,Healer,1,champion-stalwart,44,1.25,2.65,14.8,15.1,98.1,2,1.25,1.25
+132,Healer,1,elite-overworld,74,3,6.36,24.7,6.3,392.3,2,1.25,1.25
+132,Healer,1,elite-dungeon-foe,29,2,4.24,9.9,9.4,104.6,2,1.25,1.25
+132,Healer,1,elite-in-elite-dungeon,103,4,8.49,34.5,4.7,732.3,2,1.25,1.25
+132,Healer,1,super-dungeon-foe,59,2.5,5.3,19.7,7.5,261.5,2,1.25,1.25
+132,Healer,1,elite-in-super-dungeon,132,4.5,9.55,44.4,4.2,1059.2,2,1.25,1.25
+132,Healer,1,wild-ring1,74,5,10.61,24.7,3.8,653.9,2,1.25,1.25
+132,Healer,1,wild-ring4,118,8,16.97,39.4,2.4,1673.9,2,1.25,1.25
+132,Healer,1,elite-wild-ring4,588,24,50.92,197.2,0.8,25107.8,2,1.25,1.25
+132,Healer,1,staff-boss(x10hp),147,3,6.36,49.3,6.3,784.6,2,1.25,1.25
+132,Healer,20,plain,100,1,2.14,6.3,98.4,6.4,2,1.25,1.25
+132,Healer,20,champion,199,1.25,2.67,12.6,78.7,16,2,1.25,1.25
+132,Healer,20,champion-mighty,199,1.88,4,12.6,52.5,24,2,1.25,1.25
+132,Healer,20,champion-stalwart,299,1.25,2.67,18.9,78.7,24,2,1.25,1.25
+132,Healer,20,elite-overworld,498,3,6.41,31.5,32.8,96,2,1.25,1.25
+132,Healer,20,elite-dungeon-foe,199,2,4.27,12.6,49.2,25.6,2,1.25,1.25
+132,Healer,20,elite-in-elite-dungeon,697,4,8.54,44,24.6,179.1,2,1.25,1.25
+132,Healer,20,super-dungeon-foe,398,2.5,5.34,25.2,39.3,64,2,1.25,1.25
+132,Healer,20,elite-in-super-dungeon,896,4.5,9.61,56.6,21.9,259.1,2,1.25,1.25
+132,Healer,20,wild-ring1,498,5,10.68,31.5,19.7,159.9,2,1.25,1.25
+132,Healer,20,wild-ring4,796,8,17.08,50.3,12.3,409.4,2,1.25,1.25
+132,Healer,20,elite-wild-ring4,3982,24,51.24,251.7,4.1,6141.4,2,1.25,1.25
+132,Healer,20,staff-boss(x10hp),996,3,6.41,62.9,32.8,191.9,2,1.25,1.25
+132,Healer,40,plain,190,1,1.62,9.7,252.9,3.8,2,1.25,1.25
+132,Healer,40,champion,379,1.25,2.03,19.4,202.3,9.6,2,1.25,1.25
+132,Healer,40,champion-mighty,379,1.88,3.04,19.4,134.9,14.4,2,1.25,1.25
+132,Healer,40,champion-stalwart,569,1.25,2.03,29,202.3,14.4,2,1.25,1.25
+132,Healer,40,elite-overworld,948,3,4.86,48.4,84.3,57.4,2,1.25,1.25
+132,Healer,40,elite-dungeon-foe,379,2,3.24,19.4,126.4,15.3,2,1.25,1.25
+132,Healer,40,elite-in-elite-dungeon,1328,4,6.49,67.7,63.2,107.2,2,1.25,1.25
+132,Healer,40,super-dungeon-foe,759,2.5,4.05,38.7,101.1,38.3,2,1.25,1.25
+132,Healer,40,elite-in-super-dungeon,1707,4.5,7.3,87.1,56.2,155,2,1.25,1.25
+132,Healer,40,wild-ring1,948,5,8.11,48.4,50.6,95.7,2,1.25,1.25
+132,Healer,40,wild-ring4,1517,8,12.97,77.4,31.6,245,2,1.25,1.25
+132,Healer,40,elite-wild-ring4,7587,24,38.91,387.1,10.5,3674.3,2,1.25,1.25
+132,Healer,40,staff-boss(x10hp),1897,3,4.86,96.8,84.3,114.8,2,1.25,1.25
+133,Nightblade,1,plain,15,1,2.03,5.9,19.7,29.9,2,1.25,1.25
+133,Nightblade,1,champion,29,1.25,2.54,11.8,15.7,74.8,2,1.25,1.25
+133,Nightblade,1,champion-mighty,29,1.88,3.81,11.8,10.5,112.1,2,1.25,1.25
+133,Nightblade,1,champion-stalwart,44,1.25,2.54,17.6,15.7,112.1,2,1.25,1.25
+133,Nightblade,1,elite-overworld,73,3,6.1,29.4,6.6,448.5,2,1.25,1.25
+133,Nightblade,1,elite-dungeon-foe,29,2,4.07,11.8,9.8,119.6,2,1.25,1.25
+133,Nightblade,1,elite-in-elite-dungeon,103,4,8.14,41.2,4.9,837.2,2,1.25,1.25
+133,Nightblade,1,super-dungeon-foe,59,2.5,5.09,23.5,7.9,299,2,1.25,1.25
+133,Nightblade,1,elite-in-super-dungeon,132,4.5,9.15,52.9,4.4,1211,2,1.25,1.25
+133,Nightblade,1,wild-ring1,73,5,10.17,29.4,3.9,747.5,2,1.25,1.25
+133,Nightblade,1,wild-ring4,117,8,16.28,47,2.5,1913.7,2,1.25,1.25
+133,Nightblade,1,elite-wild-ring4,586,24,48.83,235.2,0.8,28705.2,2,1.25,1.25
+133,Nightblade,1,staff-boss(x10hp),147,3,6.1,58.8,6.6,897,2,1.25,1.25
+133,Nightblade,20,plain,100,1,2.09,6.3,100.6,6.3,2,1.25,1.25
+133,Nightblade,20,champion,200,1.25,2.61,12.6,80.5,15.6,2,1.25,1.25
+133,Nightblade,20,champion-mighty,200,1.88,3.91,12.6,53.6,23.5,2,1.25,1.25
+133,Nightblade,20,champion-stalwart,299,1.25,2.61,18.9,80.5,23.5,2,1.25,1.25
+133,Nightblade,20,elite-overworld,499,3,6.26,31.5,33.5,93.9,2,1.25,1.25
+133,Nightblade,20,elite-dungeon-foe,200,2,4.18,12.6,50.3,25,2,1.25,1.25
+133,Nightblade,20,elite-in-elite-dungeon,699,4,8.35,44.1,25.1,175.2,2,1.25,1.25
+133,Nightblade,20,super-dungeon-foe,399,2.5,5.22,25.2,40.2,62.6,2,1.25,1.25
+133,Nightblade,20,elite-in-super-dungeon,898,4.5,9.4,56.6,22.4,253.4,2,1.25,1.25
+133,Nightblade,20,wild-ring1,499,5,10.44,31.5,20.1,156.4,2,1.25,1.25
+133,Nightblade,20,wild-ring4,799,8,16.7,50.3,12.6,400.4,2,1.25,1.25
+133,Nightblade,20,elite-wild-ring4,3993,24,50.11,251.7,4.2,6006.6,2,1.25,1.25
+133,Nightblade,20,staff-boss(x10hp),998,3,6.26,62.9,33.5,187.7,2,1.25,1.25
+133,Nightblade,40,plain,192,1,1.63,9.7,251.5,3.8,2,1.25,1.25
+133,Nightblade,40,champion,383,1.25,2.04,19.3,201.2,9.6,2,1.25,1.25
+133,Nightblade,40,champion-mighty,383,1.88,3.06,19.3,134.1,14.4,2,1.25,1.25
+133,Nightblade,40,champion-stalwart,575,1.25,2.04,29,201.2,14.4,2,1.25,1.25
+133,Nightblade,40,elite-overworld,958,3,4.89,48.3,83.8,57.6,2,1.25,1.25
+133,Nightblade,40,elite-dungeon-foe,383,2,3.26,19.3,125.7,15.4,2,1.25,1.25
+133,Nightblade,40,elite-in-elite-dungeon,1341,4,6.52,67.6,62.9,107.6,2,1.25,1.25
+133,Nightblade,40,super-dungeon-foe,767,2.5,4.08,38.7,100.6,38.4,2,1.25,1.25
+133,Nightblade,40,elite-in-super-dungeon,1725,4.5,7.34,87,55.9,155.6,2,1.25,1.25
+133,Nightblade,40,wild-ring1,958,5,8.15,48.3,50.3,96.1,2,1.25,1.25
+133,Nightblade,40,wild-ring4,1533,8,13.04,77.3,31.4,245.9,2,1.25,1.25
+133,Nightblade,40,elite-wild-ring4,7665,24,39.13,386.5,10.5,3689.2,2,1.25,1.25
+133,Nightblade,40,staff-boss(x10hp),1916,3,4.89,96.6,83.8,115.3,2,1.25,1.25
+134,Bard,1,plain,16,1,2.07,6.2,19.3,32.2,2,1.25,1.25
+134,Bard,1,champion,31,1.25,2.59,12.5,15.5,80.5,2,1.25,1.25
+134,Bard,1,champion-mighty,31,1.88,3.88,12.5,10.3,120.8,2,1.25,1.25
+134,Bard,1,champion-stalwart,47,1.25,2.59,18.7,15.5,120.8,2,1.25,1.25
+134,Bard,1,elite-overworld,78,3,6.21,31.1,6.4,483.2,2,1.25,1.25
+134,Bard,1,elite-dungeon-foe,31,2,4.14,12.5,9.7,128.9,2,1.25,1.25
+134,Bard,1,elite-in-elite-dungeon,109,4,8.28,43.6,4.8,902,2,1.25,1.25
+134,Bard,1,super-dungeon-foe,62,2.5,5.17,24.9,7.7,322.1,2,1.25,1.25
+134,Bard,1,elite-in-super-dungeon,140,4.5,9.31,56,4.3,1304.7,2,1.25,1.25
+134,Bard,1,wild-ring1,78,5,10.35,31.1,3.9,805.4,2,1.25,1.25
+134,Bard,1,wild-ring4,124,8,16.56,49.8,2.4,2061.8,2,1.25,1.25
+134,Bard,1,elite-wild-ring4,621,24,49.68,249,0.8,30926.3,2,1.25,1.25
+134,Bard,1,staff-boss(x10hp),155,3,6.21,62.3,6.4,966.4,2,1.25,1.25
+134,Bard,20,plain,120,1,2.22,7.5,94.6,7.9,2,1.25,1.25
+134,Bard,20,champion,240,1.25,2.77,15,75.7,19.8,2,1.25,1.25
+134,Bard,20,champion-mighty,240,1.88,4.16,15,50.5,29.7,2,1.25,1.25
+134,Bard,20,champion-stalwart,360,1.25,2.77,22.5,75.7,29.7,2,1.25,1.25
+134,Bard,20,elite-overworld,600,3,6.66,37.5,31.5,119,2,1.25,1.25
+134,Bard,20,elite-dungeon-foe,240,2,4.44,15,47.3,31.7,2,1.25,1.25
+134,Bard,20,elite-in-elite-dungeon,840,4,8.88,52.5,23.7,222.1,2,1.25,1.25
+134,Bard,20,super-dungeon-foe,480,2.5,5.55,30,37.8,79.3,2,1.25,1.25
+134,Bard,20,elite-in-super-dungeon,1080,4.5,9.99,67.5,21,321.2,2,1.25,1.25
+134,Bard,20,wild-ring1,600,5,11.1,37.5,18.9,198.3,2,1.25,1.25
+134,Bard,20,wild-ring4,960,8,17.76,60,11.8,507.6,2,1.25,1.25
+134,Bard,20,elite-wild-ring4,4799,24,53.27,300.2,3.9,7613.7,2,1.25,1.25
+134,Bard,20,staff-boss(x10hp),1200,3,6.66,75,31.5,237.9,2,1.25,1.25
+134,Bard,40,plain,228,1,1.68,11.2,243.5,4.6,2,1.25,1.25
+134,Bard,40,champion,457,1.25,2.1,22.3,194.8,11.5,2,1.25,1.25
+134,Bard,40,champion-mighty,457,1.88,3.16,22.3,129.9,17.2,2,1.25,1.25
+134,Bard,40,champion-stalwart,685,1.25,2.1,33.5,194.8,17.2,2,1.25,1.25
+134,Bard,40,elite-overworld,1142,3,5.05,55.8,81.2,68.8,2,1.25,1.25
+134,Bard,40,elite-dungeon-foe,457,2,3.37,22.3,121.7,18.3,2,1.25,1.25
+134,Bard,40,elite-in-elite-dungeon,1599,4,6.74,78.2,60.9,128.4,2,1.25,1.25
+134,Bard,40,super-dungeon-foe,914,2.5,4.21,44.7,97.4,45.9,2,1.25,1.25
+134,Bard,40,elite-in-super-dungeon,2056,4.5,7.58,100.5,54.1,185.7,2,1.25,1.25
+134,Bard,40,wild-ring1,1142,5,8.42,55.8,48.7,114.7,2,1.25,1.25
+134,Bard,40,wild-ring4,1827,8,13.47,89.3,30.4,293.5,2,1.25,1.25
+134,Bard,40,elite-wild-ring4,9136,24,40.42,446.6,10.1,4402.6,2,1.25,1.25
+134,Bard,40,staff-boss(x10hp),2284,3,5.05,111.7,81.2,137.6,2,1.25,1.25
+135,Burglar,1,plain,15,1,1.93,5.5,20.7,26.8,2,1.25,1.25
+135,Burglar,1,champion,29,1.25,2.41,11.1,16.6,66.9,2,1.25,1.25
+135,Burglar,1,champion-mighty,29,1.88,3.62,11.1,11,100.4,2,1.25,1.25
+135,Burglar,1,champion-stalwart,44,1.25,2.41,16.6,16.6,100.4,2,1.25,1.25
+135,Burglar,1,elite-overworld,73,3,5.8,27.7,6.9,401.6,2,1.25,1.25
+135,Burglar,1,elite-dungeon-foe,29,2,3.86,11.1,10.4,107.1,2,1.25,1.25
+135,Burglar,1,elite-in-elite-dungeon,102,4,7.73,38.8,5.2,749.6,2,1.25,1.25
+135,Burglar,1,super-dungeon-foe,58,2.5,4.83,22.2,8.3,267.7,2,1.25,1.25
+135,Burglar,1,elite-in-super-dungeon,132,4.5,8.69,49.9,4.6,1084.2,2,1.25,1.25
+135,Burglar,1,wild-ring1,73,5,9.66,27.7,4.1,669.3,2,1.25,1.25
+135,Burglar,1,wild-ring4,117,8,15.46,44.3,2.6,1713.4,2,1.25,1.25
+135,Burglar,1,elite-wild-ring4,585,24,46.37,221.7,0.9,25700.4,2,1.25,1.25
+135,Burglar,1,staff-boss(x10hp),146,3,5.8,55.4,6.9,803.1,2,1.25,1.25
+135,Burglar,20,plain,100,1,1.96,6.3,107.3,5.9,2,1.25,1.25
+135,Burglar,20,champion,199,1.25,2.45,12.6,85.9,14.7,2,1.25,1.25
+135,Burglar,20,champion-mighty,199,1.88,3.67,12.6,57.2,22,2,1.25,1.25
+135,Burglar,20,champion-stalwart,299,1.25,2.45,18.9,85.9,22,2,1.25,1.25
+135,Burglar,20,elite-overworld,499,3,5.87,31.5,35.8,88,2,1.25,1.25
+135,Burglar,20,elite-dungeon-foe,199,2,3.91,12.6,53.7,23.5,2,1.25,1.25
+135,Burglar,20,elite-in-elite-dungeon,698,4,7.83,44.1,26.8,164.3,2,1.25,1.25
+135,Burglar,20,super-dungeon-foe,399,2.5,4.89,25.2,42.9,58.7,2,1.25,1.25
+135,Burglar,20,elite-in-super-dungeon,897,4.5,8.8,56.7,23.9,237.7,2,1.25,1.25
+135,Burglar,20,wild-ring1,499,5,9.78,31.5,21.5,146.7,2,1.25,1.25
+135,Burglar,20,wild-ring4,798,8,15.65,50.4,13.4,375.6,2,1.25,1.25
+135,Burglar,20,elite-wild-ring4,3988,24,46.96,252,4.5,5634.2,2,1.25,1.25
+135,Burglar,20,staff-boss(x10hp),997,3,5.87,63,35.8,176.1,2,1.25,1.25
+135,Burglar,40,plain,190,1,1.63,9.6,251.4,3.8,2,1.25,1.25
+135,Burglar,40,champion,380,1.25,2.04,19.2,201.1,9.6,2,1.25,1.25
+135,Burglar,40,champion-mighty,380,1.88,3.06,19.2,134.1,14.3,2,1.25,1.25
+135,Burglar,40,champion-stalwart,570,1.25,2.04,28.8,201.1,14.3,2,1.25,1.25
+135,Burglar,40,elite-overworld,950,3,4.89,48.1,83.8,57.4,2,1.25,1.25
+135,Burglar,40,elite-dungeon-foe,380,2,3.26,19.2,125.7,15.3,2,1.25,1.25
+135,Burglar,40,elite-in-elite-dungeon,1329,4,6.52,67.3,62.8,107.1,2,1.25,1.25
+135,Burglar,40,super-dungeon-foe,760,2.5,4.08,38.5,100.5,38.3,2,1.25,1.25
+135,Burglar,40,elite-in-super-dungeon,1709,4.5,7.34,86.5,55.9,154.9,2,1.25,1.25
+135,Burglar,40,wild-ring1,950,5,8.16,48.1,50.3,95.6,2,1.25,1.25
+135,Burglar,40,wild-ring4,1519,8,13.05,76.9,31.4,244.8,2,1.25,1.25
+135,Burglar,40,elite-wild-ring4,7597,24,39.15,384.6,10.5,3672.6,2,1.25,1.25
+135,Burglar,40,staff-boss(x10hp),1899,3,4.89,96.2,83.8,114.8,2,1.25,1.25
+136,Rogue,1,plain,17,1,2.76,7,14.5,48.4,2,1.25,1.25
+136,Rogue,1,champion,33,1.25,3.45,14,11.6,120.9,2,1.25,1.25
+136,Rogue,1,champion-mighty,33,1.88,5.18,14,7.7,181.4,2,1.25,1.25
+136,Rogue,1,champion-stalwart,50,1.25,3.45,21,11.6,181.4,2,1.25,1.25
+136,Rogue,1,elite-overworld,83,3,8.29,35,4.8,725.6,2,1.25,1.25
+136,Rogue,1,elite-dungeon-foe,33,2,5.53,14,7.2,193.5,2,1.25,1.25
+136,Rogue,1,elite-in-elite-dungeon,117,4,11.05,49,3.6,1354.5,2,1.25,1.25
+136,Rogue,1,super-dungeon-foe,67,2.5,6.91,28,5.8,483.8,2,1.25,1.25
+136,Rogue,1,elite-in-super-dungeon,150,4.5,12.43,63,3.2,1959.2,2,1.25,1.25
+136,Rogue,1,wild-ring1,83,5,13.82,35,2.9,1209.4,2,1.25,1.25
+136,Rogue,1,wild-ring4,133,8,22.11,56,1.8,3096.1,2,1.25,1.25
+136,Rogue,1,elite-wild-ring4,666,24,66.32,280.1,0.6,46441.4,2,1.25,1.25
+136,Rogue,1,staff-boss(x10hp),166,3,8.29,70,4.8,1451.3,2,1.25,1.25
+136,Rogue,20,plain,139,1,2.59,8.9,81.2,10.9,2,1.25,1.25
+136,Rogue,20,champion,278,1.25,3.23,17.7,65,27.2,2,1.25,1.25
+136,Rogue,20,champion-mighty,278,1.88,4.85,17.7,43.3,40.9,2,1.25,1.25
+136,Rogue,20,champion-stalwart,418,1.25,3.23,26.6,65,40.9,2,1.25,1.25
+136,Rogue,20,elite-overworld,696,3,7.76,44.3,27.1,163.5,2,1.25,1.25
+136,Rogue,20,elite-dungeon-foe,278,2,5.17,17.7,40.6,43.6,2,1.25,1.25
+136,Rogue,20,elite-in-elite-dungeon,974,4,10.34,62,20.3,305.1,2,1.25,1.25
+136,Rogue,20,super-dungeon-foe,557,2.5,6.46,35.4,32.5,109,2,1.25,1.25
+136,Rogue,20,elite-in-super-dungeon,1253,4.5,11.64,79.7,18,441.4,2,1.25,1.25
+136,Rogue,20,wild-ring1,696,5,12.93,44.3,16.2,272.4,2,1.25,1.25
+136,Rogue,20,wild-ring4,1113,8,20.69,70.8,10.2,697.4,2,1.25,1.25
+136,Rogue,20,elite-wild-ring4,5567,24,62.06,354,3.4,10461.7,2,1.25,1.25
+136,Rogue,20,staff-boss(x10hp),1392,3,7.76,88.5,27.1,326.9,2,1.25,1.25
+136,Rogue,40,plain,270,1,2.09,14.1,196.1,7.2,2,1.25,1.25
+136,Rogue,40,champion,540,1.25,2.61,28.2,156.9,18,2,1.25,1.25
+136,Rogue,40,champion-mighty,540,1.88,3.92,28.2,104.6,27,2,1.25,1.25
+136,Rogue,40,champion-stalwart,810,1.25,2.61,42.3,156.9,27,2,1.25,1.25
+136,Rogue,40,elite-overworld,1350,3,6.27,70.6,65.4,108,2,1.25,1.25
+136,Rogue,40,elite-dungeon-foe,540,2,4.18,28.2,98.1,28.8,2,1.25,1.25
+136,Rogue,40,elite-in-elite-dungeon,1891,4,8.36,98.8,49,201.5,2,1.25,1.25
+136,Rogue,40,super-dungeon-foe,1080,2.5,5.23,56.5,78.5,72,2,1.25,1.25
+136,Rogue,40,elite-in-super-dungeon,2431,4.5,9.41,127,43.6,291.5,2,1.25,1.25
+136,Rogue,40,wild-ring1,1350,5,10.45,70.6,39.2,179.9,2,1.25,1.25
+136,Rogue,40,wild-ring4,2161,8,16.72,112.9,24.5,460.6,2,1.25,1.25
+136,Rogue,40,elite-wild-ring4,10804,24,50.17,564.7,8.2,6909,2,1.25,1.25
+136,Rogue,40,staff-boss(x10hp),2701,3,6.27,141.2,65.4,215.9,2,1.25,1.25
+137,Acrobat,1,plain,15,1,2.12,5.6,18.9,29.5,2,1.25,1.25
+137,Acrobat,1,champion,29,1.25,2.65,11.1,15.1,73.8,2,1.25,1.25
+137,Acrobat,1,champion-mighty,29,1.88,3.97,11.1,10.1,110.7,2,1.25,1.25
+137,Acrobat,1,champion-stalwart,44,1.25,2.65,16.7,15.1,110.7,2,1.25,1.25
+137,Acrobat,1,elite-overworld,73,3,6.36,27.9,6.3,442.9,2,1.25,1.25
+137,Acrobat,1,elite-dungeon-foe,29,2,4.24,11.1,9.4,118.1,2,1.25,1.25
+137,Acrobat,1,elite-in-elite-dungeon,103,4,8.48,39,4.7,826.7,2,1.25,1.25
+137,Acrobat,1,super-dungeon-foe,59,2.5,5.3,22.3,7.6,295.2,2,1.25,1.25
+137,Acrobat,1,elite-in-super-dungeon,132,4.5,9.54,50.2,4.2,1195.7,2,1.25,1.25
+137,Acrobat,1,wild-ring1,73,5,10.6,27.9,3.8,738.1,2,1.25,1.25
+137,Acrobat,1,wild-ring4,117,8,16.95,44.6,2.4,1889.6,2,1.25,1.25
+137,Acrobat,1,elite-wild-ring4,587,24,50.86,222.9,0.8,28343.3,2,1.25,1.25
+137,Acrobat,1,staff-boss(x10hp),147,3,6.36,55.7,6.3,885.7,2,1.25,1.25
+137,Acrobat,20,plain,100,1,2.42,6.6,86.6,7.6,2,1.25,1.25
+137,Acrobat,20,champion,200,1.25,3.03,13.1,69.3,19,2,1.25,1.25
+137,Acrobat,20,champion-mighty,200,1.88,4.55,13.1,46.2,28.5,2,1.25,1.25
+137,Acrobat,20,champion-stalwart,300,1.25,3.03,19.7,69.3,28.5,2,1.25,1.25
+137,Acrobat,20,elite-overworld,499,3,7.27,32.9,28.9,113.8,2,1.25,1.25
+137,Acrobat,20,elite-dungeon-foe,200,2,4.85,13.1,43.3,30.4,2,1.25,1.25
+137,Acrobat,20,elite-in-elite-dungeon,699,4,9.7,46,21.7,212.5,2,1.25,1.25
+137,Acrobat,20,super-dungeon-foe,399,2.5,6.06,26.3,34.6,75.9,2,1.25,1.25
+137,Acrobat,20,elite-in-super-dungeon,899,4.5,10.91,59.2,19.2,307.3,2,1.25,1.25
+137,Acrobat,20,wild-ring1,499,5,12.12,32.9,17.3,189.7,2,1.25,1.25
+137,Acrobat,20,wild-ring4,799,8,19.4,52.6,10.8,485.7,2,1.25,1.25
+137,Acrobat,20,elite-wild-ring4,3994,24,58.19,262.9,3.6,7285.2,2,1.25,1.25
+137,Acrobat,20,staff-boss(x10hp),998,3,7.27,65.7,28.9,227.7,2,1.25,1.25
+137,Acrobat,40,plain,190,1,1.88,9.6,217.8,4.4,2,1.25,1.25
+137,Acrobat,40,champion,381,1.25,2.35,19.2,174.2,11,2,1.25,1.25
+137,Acrobat,40,champion-mighty,381,1.88,3.53,19.2,116.2,16.5,2,1.25,1.25
+137,Acrobat,40,champion-stalwart,571,1.25,2.35,28.7,174.2,16.5,2,1.25,1.25
+137,Acrobat,40,elite-overworld,952,3,5.65,47.9,72.6,66,2,1.25,1.25
+137,Acrobat,40,elite-dungeon-foe,381,2,3.76,19.2,108.9,17.6,2,1.25,1.25
+137,Acrobat,40,elite-in-elite-dungeon,1333,4,7.53,67,54.4,123.1,2,1.25,1.25
+137,Acrobat,40,super-dungeon-foe,762,2.5,4.71,38.3,87.1,44,2,1.25,1.25
+137,Acrobat,40,elite-in-super-dungeon,1714,4.5,8.47,86.2,48.4,178.1,2,1.25,1.25
+137,Acrobat,40,wild-ring1,952,5,9.41,47.9,43.6,109.9,2,1.25,1.25
+137,Acrobat,40,wild-ring4,1523,8,15.06,76.6,27.2,281.5,2,1.25,1.25
+137,Acrobat,40,elite-wild-ring4,7616,24,45.18,383.1,9.1,4221.9,2,1.25,1.25
+137,Acrobat,40,staff-boss(x10hp),1904,3,5.65,95.8,72.6,131.9,2,1.25,1.25
+138,Thief,1,plain,15,1,2.16,5.7,18.6,30.6,2,1.25,1.25
+138,Thief,1,champion,31,1.25,2.69,11.4,14.8,76.5,2,1.25,1.25
+138,Thief,1,champion-mighty,31,1.88,4.04,11.4,9.9,114.8,2,1.25,1.25
+138,Thief,1,champion-stalwart,46,1.25,2.69,17,14.8,114.8,2,1.25,1.25
+138,Thief,1,elite-overworld,77,3,6.47,28.4,6.2,459.1,2,1.25,1.25
+138,Thief,1,elite-dungeon-foe,31,2,4.31,11.4,9.3,122.4,2,1.25,1.25
+138,Thief,1,elite-in-elite-dungeon,107,4,8.62,39.8,4.6,857,2,1.25,1.25
+138,Thief,1,super-dungeon-foe,61,2.5,5.39,22.7,7.4,306.1,2,1.25,1.25
+138,Thief,1,elite-in-super-dungeon,138,4.5,9.7,51.1,4.1,1239.6,2,1.25,1.25
+138,Thief,1,wild-ring1,77,5,10.78,28.4,3.7,765.2,2,1.25,1.25
+138,Thief,1,wild-ring4,123,8,17.24,45.4,2.3,1958.9,2,1.25,1.25
+138,Thief,1,elite-wild-ring4,613,24,51.73,227.2,0.8,29383.3,2,1.25,1.25
+138,Thief,1,staff-boss(x10hp),153,3,6.47,56.8,6.2,918.2,2,1.25,1.25
+138,Thief,20,plain,120,1,2.12,7.7,99.2,7.8,2,1.25,1.25
+138,Thief,20,champion,239,1.25,2.65,15.4,79.3,19.4,2,1.25,1.25
+138,Thief,20,champion-mighty,239,1.88,3.97,15.4,52.9,29.1,2,1.25,1.25
+138,Thief,20,champion-stalwart,359,1.25,2.65,23.1,79.3,29.1,2,1.25,1.25
+138,Thief,20,elite-overworld,598,3,6.35,38.5,33.1,116.4,2,1.25,1.25
+138,Thief,20,elite-dungeon-foe,239,2,4.23,15.4,49.6,31,2,1.25,1.25
+138,Thief,20,elite-in-elite-dungeon,837,4,8.47,53.9,24.8,217.2,2,1.25,1.25
+138,Thief,20,super-dungeon-foe,478,2.5,5.29,30.8,39.7,77.6,2,1.25,1.25
+138,Thief,20,elite-in-super-dungeon,1076,4.5,9.53,69.2,22,314.2,2,1.25,1.25
+138,Thief,20,wild-ring1,598,5,10.59,38.5,19.8,193.9,2,1.25,1.25
+138,Thief,20,wild-ring4,957,8,16.94,61.6,12.4,496.5,2,1.25,1.25
+138,Thief,20,elite-wild-ring4,4784,24,50.82,307.8,4.1,7447.5,2,1.25,1.25
+138,Thief,20,staff-boss(x10hp),1196,3,6.35,76.9,33.1,232.7,2,1.25,1.25
+138,Thief,40,plain,230,1,1.79,11.6,229.1,5,2,1.25,1.25
+138,Thief,40,champion,460,1.25,2.24,23.1,183.3,12.6,2,1.25,1.25
+138,Thief,40,champion-mighty,460,1.88,3.35,23.1,122.2,18.9,2,1.25,1.25
+138,Thief,40,champion-stalwart,689,1.25,2.24,34.7,183.3,18.9,2,1.25,1.25
+138,Thief,40,elite-overworld,1149,3,5.37,57.8,76.4,75.7,2,1.25,1.25
+138,Thief,40,elite-dungeon-foe,460,2,3.58,23.1,114.6,20.2,2,1.25,1.25
+138,Thief,40,elite-in-elite-dungeon,1609,4,7.16,80.9,57.3,141.2,2,1.25,1.25
+138,Thief,40,super-dungeon-foe,919,2.5,4.47,46.2,91.7,50.4,2,1.25,1.25
+138,Thief,40,elite-in-super-dungeon,2068,4.5,8.05,104,50.9,204.3,2,1.25,1.25
+138,Thief,40,wild-ring1,1149,5,8.95,57.8,45.8,126.1,2,1.25,1.25
+138,Thief,40,wild-ring4,1839,8,14.31,92.5,28.6,322.8,2,1.25,1.25
+138,Thief,40,elite-wild-ring4,9193,24,42.94,462.4,9.5,4842.5,2,1.25,1.25
+138,Thief,40,staff-boss(x10hp),2298,3,5.37,115.6,76.4,151.3,2,1.25,1.25
+139,Assassin,1,plain,16,1,2.94,6.4,13.6,47,2,1.25,1.25
+139,Assassin,1,champion,33,1.25,3.68,12.8,10.9,117.4,2,1.25,1.25
+139,Assassin,1,champion-mighty,33,1.88,5.52,12.8,7.3,176.1,2,1.25,1.25
+139,Assassin,1,champion-stalwart,49,1.25,3.68,19.2,10.9,176.1,2,1.25,1.25
+139,Assassin,1,elite-overworld,82,3,8.83,31.9,4.5,704.3,2,1.25,1.25
+139,Assassin,1,elite-dungeon-foe,33,2,5.88,12.8,6.8,187.8,2,1.25,1.25
+139,Assassin,1,elite-in-elite-dungeon,115,4,11.77,44.7,3.4,1314.8,2,1.25,1.25
+139,Assassin,1,super-dungeon-foe,66,2.5,7.36,25.5,5.4,469.6,2,1.25,1.25
+139,Assassin,1,elite-in-super-dungeon,148,4.5,13.24,57.5,3,1901.7,2,1.25,1.25
+139,Assassin,1,wild-ring1,82,5,14.71,31.9,2.7,1173.9,2,1.25,1.25
+139,Assassin,1,wild-ring4,132,8,23.54,51.1,1.7,3005.2,2,1.25,1.25
+139,Assassin,1,elite-wild-ring4,658,24,70.62,255.3,0.6,45077.8,2,1.25,1.25
+139,Assassin,1,staff-boss(x10hp),165,3,8.83,63.8,4.5,1408.7,2,1.25,1.25
+139,Assassin,20,plain,140,1,3.72,9,56.5,15.9,2,1.25,1.25
+139,Assassin,20,champion,281,1.25,4.65,17.9,45.2,39.6,2,1.25,1.25
+139,Assassin,20,champion-mighty,281,1.88,6.97,17.9,30.1,59.5,2,1.25,1.25
+139,Assassin,20,champion-stalwart,421,1.25,4.65,26.9,45.2,59.5,2,1.25,1.25
+139,Assassin,20,elite-overworld,702,3,11.16,44.8,18.8,237.8,2,1.25,1.25
+139,Assassin,20,elite-dungeon-foe,281,2,7.44,17.9,28.2,63.4,2,1.25,1.25
+139,Assassin,20,elite-in-elite-dungeon,983,4,14.88,62.7,14.1,443.9,2,1.25,1.25
+139,Assassin,20,super-dungeon-foe,562,2.5,9.3,35.8,22.6,158.5,2,1.25,1.25
+139,Assassin,20,elite-in-super-dungeon,1263,4.5,16.74,80.6,12.5,642.1,2,1.25,1.25
+139,Assassin,20,wild-ring1,702,5,18.6,44.8,11.3,396.4,2,1.25,1.25
+139,Assassin,20,wild-ring4,1123,8,29.75,71.6,7.1,1014.7,2,1.25,1.25
+139,Assassin,20,elite-wild-ring4,5615,24,89.26,358.1,2.4,15220.2,2,1.25,1.25
+139,Assassin,20,staff-boss(x10hp),1404,3,11.16,89.5,18.8,475.6,2,1.25,1.25
+139,Assassin,40,plain,270,1,3.18,14.1,128.8,11,2,1.25,1.25
+139,Assassin,40,champion,540,1.25,3.98,28.3,103,27.4,2,1.25,1.25
+139,Assassin,40,champion-mighty,540,1.88,5.97,28.3,68.7,41.2,2,1.25,1.25
+139,Assassin,40,champion-stalwart,810,1.25,3.98,42.4,103,41.2,2,1.25,1.25
+139,Assassin,40,elite-overworld,1350,3,9.55,70.7,42.9,164.7,2,1.25,1.25
+139,Assassin,40,elite-dungeon-foe,540,2,6.37,28.3,64.4,43.9,2,1.25,1.25
+139,Assassin,40,elite-in-elite-dungeon,1891,4,12.74,99,32.2,307.4,2,1.25,1.25
+139,Assassin,40,super-dungeon-foe,1080,2.5,7.96,56.6,51.5,109.8,2,1.25,1.25
+139,Assassin,40,elite-in-super-dungeon,2431,4.5,14.33,127.2,28.6,444.7,2,1.25,1.25
+139,Assassin,40,wild-ring1,1350,5,15.92,70.7,25.8,274.5,2,1.25,1.25
+139,Assassin,40,wild-ring4,2161,8,25.47,113.1,16.1,702.7,2,1.25,1.25
+139,Assassin,40,elite-wild-ring4,10803,24,76.42,565.5,5.4,10540.8,2,1.25,1.25
+139,Assassin,40,staff-boss(x10hp),2701,3,9.55,141.4,42.9,329.4,2,1.25,1.25
+140,Monk,1,plain,18,1,2.82,6.9,14.2,48.6,2,1.25,1.25
+140,Monk,1,champion,35,1.25,3.52,13.8,11.3,121.5,2,1.25,1.25
+140,Monk,1,champion-mighty,35,1.88,5.29,13.8,7.6,182.3,2,1.25,1.25
+140,Monk,1,champion-stalwart,53,1.25,3.52,20.7,11.3,182.3,2,1.25,1.25
+140,Monk,1,elite-overworld,88,3,8.46,34.5,4.7,729.2,2,1.25,1.25
+140,Monk,1,elite-dungeon-foe,35,2,5.64,13.8,7.1,194.5,2,1.25,1.25
+140,Monk,1,elite-in-elite-dungeon,123,4,11.28,48.3,3.5,1361.2,2,1.25,1.25
+140,Monk,1,super-dungeon-foe,71,2.5,7.05,27.6,5.7,486.1,2,1.25,1.25
+140,Monk,1,elite-in-super-dungeon,159,4.5,12.69,62.1,3.2,1968.8,2,1.25,1.25
+140,Monk,1,wild-ring1,88,5,14.1,34.5,2.8,1215.3,2,1.25,1.25
+140,Monk,1,wild-ring4,141,8,22.56,55.2,1.8,3111.3,2,1.25,1.25
+140,Monk,1,elite-wild-ring4,705,24,67.68,275.8,0.6,46668.9,2,1.25,1.25
+140,Monk,1,staff-boss(x10hp),176,3,8.46,69,4.7,1458.4,2,1.25,1.25
+140,Monk,20,plain,160,1,2.79,10.6,75.4,14,2,1.25,1.25
+140,Monk,20,champion,320,1.25,3.48,21.2,60.3,35.1,2,1.25,1.25
+140,Monk,20,champion-mighty,320,1.88,5.22,21.2,40.2,52.7,2,1.25,1.25
+140,Monk,20,champion-stalwart,480,1.25,3.48,31.8,60.3,52.7,2,1.25,1.25
+140,Monk,20,elite-overworld,799,3,8.36,52.9,25.1,210.7,2,1.25,1.25
+140,Monk,20,elite-dungeon-foe,320,2,5.57,21.2,37.7,56.2,2,1.25,1.25
+140,Monk,20,elite-in-elite-dungeon,1119,4,11.14,74.1,18.8,393.2,2,1.25,1.25
+140,Monk,20,super-dungeon-foe,639,2.5,6.96,42.3,30.2,140.4,2,1.25,1.25
+140,Monk,20,elite-in-super-dungeon,1439,4.5,12.53,95.3,16.8,568.8,2,1.25,1.25
+140,Monk,20,wild-ring1,799,5,13.93,52.9,15.1,351.1,2,1.25,1.25
+140,Monk,20,wild-ring4,1279,8,22.28,84.7,9.4,898.8,2,1.25,1.25
+140,Monk,20,elite-wild-ring4,6394,24,66.85,423.5,3.1,13481.6,2,1.25,1.25
+140,Monk,20,staff-boss(x10hp),1599,3,8.36,105.9,25.1,421.3,2,1.25,1.25
+140,Monk,40,plain,309,1,2.33,16.2,175.7,9.2,2,1.25,1.25
+140,Monk,40,champion,619,1.25,2.92,32.3,140.5,23,2,1.25,1.25
+140,Monk,40,champion-mighty,619,1.88,4.38,32.3,93.7,34.5,2,1.25,1.25
+140,Monk,40,champion-stalwart,928,1.25,2.92,48.5,140.5,34.5,2,1.25,1.25
+140,Monk,40,elite-overworld,1547,3,7,80.8,58.6,138,2,1.25,1.25
+140,Monk,40,elite-dungeon-foe,619,2,4.67,32.3,87.8,36.8,2,1.25,1.25
+140,Monk,40,elite-in-elite-dungeon,2166,4,9.34,113.1,43.9,257.6,2,1.25,1.25
+140,Monk,40,super-dungeon-foe,1238,2.5,5.83,64.6,70.3,92,2,1.25,1.25
+140,Monk,40,elite-in-super-dungeon,2785,4.5,10.5,145.4,39,372.5,2,1.25,1.25
+140,Monk,40,wild-ring1,1547,5,11.67,80.8,35.1,230,2,1.25,1.25
+140,Monk,40,wild-ring4,2476,8,18.67,129.3,22,588.7,2,1.25,1.25
+140,Monk,40,elite-wild-ring4,12378,24,56.01,646.4,7.3,8830.7,2,1.25,1.25
+140,Monk,40,staff-boss(x10hp),3094,3,7,161.6,58.6,276,2,1.25,1.25
+141,Archer,1,plain,19,1,2.47,7.9,16.2,49,2,1.25,1.25
+141,Archer,1,champion,38,1.25,3.09,15.9,13,122.5,2,1.25,1.25
+141,Archer,1,champion-mighty,38,1.88,4.63,15.9,8.6,183.8,2,1.25,1.25
+141,Archer,1,champion-stalwart,57,1.25,3.09,23.8,13,183.8,2,1.25,1.25
+141,Archer,1,elite-overworld,94,3,7.41,39.7,5.4,735.2,2,1.25,1.25
+141,Archer,1,elite-dungeon-foe,38,2,4.94,15.9,8.1,196.1,2,1.25,1.25
+141,Archer,1,elite-in-elite-dungeon,132,4,9.88,55.6,4,1372.4,2,1.25,1.25
+141,Archer,1,super-dungeon-foe,76,2.5,6.17,31.8,6.5,490.1,2,1.25,1.25
+141,Archer,1,elite-in-super-dungeon,170,4.5,11.11,71.4,3.6,1985.1,2,1.25,1.25
+141,Archer,1,wild-ring1,94,5,12.35,39.7,3.2,1225.4,2,1.25,1.25
+141,Archer,1,wild-ring4,151,8,19.76,63.5,2,3136.9,2,1.25,1.25
+141,Archer,1,elite-wild-ring4,756,24,59.27,317.6,0.7,47053.7,2,1.25,1.25
+141,Archer,1,staff-boss(x10hp),189,3,7.41,79.4,5.4,1470.4,2,1.25,1.25
+141,Archer,20,plain,181,1,2.5,11.8,84,14,2,1.25,1.25
+141,Archer,20,champion,361,1.25,3.12,23.5,67.2,35,2,1.25,1.25
+141,Archer,20,champion-mighty,361,1.88,4.69,23.5,44.8,52.5,2,1.25,1.25
+141,Archer,20,champion-stalwart,542,1.25,3.12,35.3,67.2,52.5,2,1.25,1.25
+141,Archer,20,elite-overworld,903,3,7.5,58.8,28,210.1,2,1.25,1.25
+141,Archer,20,elite-dungeon-foe,361,2,5,23.5,42,56,2,1.25,1.25
+141,Archer,20,elite-in-elite-dungeon,1264,4,10,82.4,21,392.2,2,1.25,1.25
+141,Archer,20,super-dungeon-foe,722,2.5,6.25,47.1,33.6,140.1,2,1.25,1.25
+141,Archer,20,elite-in-super-dungeon,1625,4.5,11.25,105.9,18.7,567.2,2,1.25,1.25
+141,Archer,20,wild-ring1,903,5,12.5,58.8,16.8,350.1,2,1.25,1.25
+141,Archer,20,wild-ring4,1445,8,19.99,94.1,10.5,896.4,2,1.25,1.25
+141,Archer,20,elite-wild-ring4,7223,24,59.98,470.7,3.5,13445.4,2,1.25,1.25
+141,Archer,20,staff-boss(x10hp),1806,3,7.5,117.7,28,420.2,2,1.25,1.25
+141,Archer,40,plain,351,1,1.95,17.5,210.6,8.3,2,1.25,1.25
+141,Archer,40,champion,702,1.25,2.43,35,168.5,20.8,2,1.25,1.25
+141,Archer,40,champion-mighty,702,1.88,3.65,35,112.3,31.2,2,1.25,1.25
+141,Archer,40,champion-stalwart,1053,1.25,2.43,52.5,168.5,31.2,2,1.25,1.25
+141,Archer,40,elite-overworld,1755,3,5.84,87.6,70.2,124.7,2,1.25,1.25
+141,Archer,40,elite-dungeon-foe,702,2,3.89,35,105.3,33.3,2,1.25,1.25
+141,Archer,40,elite-in-elite-dungeon,2457,4,7.79,122.6,52.7,232.8,2,1.25,1.25
+141,Archer,40,super-dungeon-foe,1404,2.5,4.87,70,84.2,83.2,2,1.25,1.25
+141,Archer,40,elite-in-super-dungeon,3159,4.5,8.76,157.6,46.8,336.8,2,1.25,1.25
+141,Archer,40,wild-ring1,1755,5,9.73,87.6,42.1,207.9,2,1.25,1.25
+141,Archer,40,wild-ring4,2808,8,15.57,140.1,26.3,532.2,2,1.25,1.25
+141,Archer,40,elite-wild-ring4,14042,24,46.72,700.5,8.8,7982.4,2,1.25,1.25
+141,Archer,40,staff-boss(x10hp),3510,3,5.84,175.1,70.2,249.5,2,1.25,1.25
+142,Ranger,1,plain,19,1,2.84,7.4,14.1,52.3,2,1.25,1.25
+142,Ranger,1,champion,39,1.25,3.55,14.7,11.3,130.8,2,1.25,1.25
+142,Ranger,1,champion-mighty,39,1.88,5.33,14.7,7.5,196.2,2,1.25,1.25
+142,Ranger,1,champion-stalwart,58,1.25,3.55,22.1,11.3,196.2,2,1.25,1.25
+142,Ranger,1,elite-overworld,97,3,8.53,36.8,4.7,784.8,2,1.25,1.25
+142,Ranger,1,elite-dungeon-foe,39,2,5.69,14.7,7,209.3,2,1.25,1.25
+142,Ranger,1,elite-in-elite-dungeon,136,4,11.38,51.5,3.5,1465,2,1.25,1.25
+142,Ranger,1,super-dungeon-foe,78,2.5,7.11,29.4,5.6,523.2,2,1.25,1.25
+142,Ranger,1,elite-in-super-dungeon,175,4.5,12.8,66.2,3.1,2119.1,2,1.25,1.25
+142,Ranger,1,wild-ring1,97,5,14.22,36.8,2.8,1308.1,2,1.25,1.25
+142,Ranger,1,wild-ring4,156,8,22.75,58.9,1.8,3348.7,2,1.25,1.25
+142,Ranger,1,elite-wild-ring4,780,24,68.25,294.4,0.6,50230.2,2,1.25,1.25
+142,Ranger,1,staff-boss(x10hp),195,3,8.53,73.6,4.7,1569.7,2,1.25,1.25
+142,Ranger,20,plain,200,1,2.89,12.6,72.8,17.3,2,1.25,1.25
+142,Ranger,20,champion,400,1.25,3.61,25.1,58.2,43.2,2,1.25,1.25
+142,Ranger,20,champion-mighty,400,1.88,5.41,25.1,38.8,64.8,2,1.25,1.25
+142,Ranger,20,champion-stalwart,600,1.25,3.61,37.7,58.2,64.8,2,1.25,1.25
+142,Ranger,20,elite-overworld,1001,3,8.66,62.8,24.3,259.1,2,1.25,1.25
+142,Ranger,20,elite-dungeon-foe,400,2,5.77,25.1,36.4,69.1,2,1.25,1.25
+142,Ranger,20,elite-in-elite-dungeon,1401,4,11.54,88,18.2,483.6,2,1.25,1.25
+142,Ranger,20,super-dungeon-foe,800,2.5,7.21,50.3,29.1,172.7,2,1.25,1.25
+142,Ranger,20,elite-in-super-dungeon,1801,4.5,12.98,113.1,16.2,699.5,2,1.25,1.25
+142,Ranger,20,wild-ring1,1001,5,14.43,62.8,14.6,431.8,2,1.25,1.25
+142,Ranger,20,wild-ring4,1601,8,23.08,100.6,9.1,1105.3,2,1.25,1.25
+142,Ranger,20,elite-wild-ring4,8004,24,69.25,502.8,3,16580.1,2,1.25,1.25
+142,Ranger,20,staff-boss(x10hp),2001,3,8.66,125.7,24.3,518.1,2,1.25,1.25
+142,Ranger,40,plain,391,1,2.08,19.4,197,9.8,2,1.25,1.25
+142,Ranger,40,champion,782,1.25,2.6,38.8,157.6,24.6,2,1.25,1.25
+142,Ranger,40,champion-mighty,782,1.88,3.9,38.8,105.1,36.9,2,1.25,1.25
+142,Ranger,40,champion-stalwart,1173,1.25,2.6,58.2,157.6,36.9,2,1.25,1.25
+142,Ranger,40,elite-overworld,1955,3,6.24,97,65.7,147.7,2,1.25,1.25
+142,Ranger,40,elite-dungeon-foe,782,2,4.16,38.8,98.5,39.4,2,1.25,1.25
+142,Ranger,40,elite-in-elite-dungeon,2737,4,8.32,135.8,49.3,275.7,2,1.25,1.25
+142,Ranger,40,super-dungeon-foe,1564,2.5,5.2,77.6,78.8,98.5,2,1.25,1.25
+142,Ranger,40,elite-in-super-dungeon,3519,4.5,9.36,174.6,43.8,398.8,2,1.25,1.25
+142,Ranger,40,wild-ring1,1955,5,10.4,97,39.4,246.2,2,1.25,1.25
+142,Ranger,40,wild-ring4,3128,8,16.65,155.2,24.6,630.3,2,1.25,1.25
+142,Ranger,40,elite-wild-ring4,15641,24,49.94,776.1,8.2,9453.9,2,1.25,1.25
+142,Ranger,40,staff-boss(x10hp),3910,3,6.24,194,65.7,295.4,2,1.25,1.25
+143,Barbarian,1,plain,23,1,2.84,19.7,14.1,140,2,1.25,1.25
+143,Barbarian,1,champion,46,1.25,3.55,39.5,11.3,350,2,1.25,1.25
+143,Barbarian,1,champion-mighty,46,1.88,5.32,39.5,7.5,525,2,1.25,1.25
+143,Barbarian,1,champion-stalwart,69,1.25,3.55,59.2,11.3,525,2,1.25,1.25
+143,Barbarian,1,elite-overworld,115,3,8.51,98.7,4.7,2100,2,1.25,1.25
+143,Barbarian,1,elite-dungeon-foe,46,2,5.67,39.5,7,560,2,1.25,1.25
+143,Barbarian,1,elite-in-elite-dungeon,161,4,11.35,138.2,3.5,3920,2,1.25,1.25
+143,Barbarian,1,super-dungeon-foe,92,2.5,7.09,79,5.6,1400,2,1.25,1.25
+143,Barbarian,1,elite-in-super-dungeon,208,4.5,12.77,177.6,3.1,5669.9,2,1.25,1.25
+143,Barbarian,1,wild-ring1,115,5,14.19,98.7,2.8,3500,2,1.25,1.25
+143,Barbarian,1,wild-ring4,184,8,22.7,157.9,1.8,8959.9,2,1.25,1.25
+143,Barbarian,1,elite-wild-ring4,922,24,68.09,789.5,0.6,134398.5,2,1.25,1.25
+143,Barbarian,1,staff-boss(x10hp),231,3,8.51,197.4,4.7,4200,2,1.25,1.25
+143,Barbarian,20,plain,271,1,3.03,24.9,69.4,35.9,2,1.25,1.25
+143,Barbarian,20,champion,542,1.25,3.78,49.8,55.5,89.8,2,1.25,1.25
+143,Barbarian,20,champion-mighty,542,1.88,5.68,49.8,37,134.7,2,1.25,1.25
+143,Barbarian,20,champion-stalwart,814,1.25,3.78,74.8,55.5,134.7,2,1.25,1.25
+143,Barbarian,20,elite-overworld,1356,3,9.08,124.6,23.1,538.8,2,1.25,1.25
+143,Barbarian,20,elite-dungeon-foe,542,2,6.05,49.8,34.7,143.7,2,1.25,1.25
+143,Barbarian,20,elite-in-elite-dungeon,1899,4,12.11,174.4,17.3,1005.7,2,1.25,1.25
+143,Barbarian,20,super-dungeon-foe,1085,2.5,7.57,99.7,27.8,359.2,2,1.25,1.25
+143,Barbarian,20,elite-in-super-dungeon,2441,4.5,13.62,224.3,15.4,1454.6,2,1.25,1.25
+143,Barbarian,20,wild-ring1,1356,5,15.14,124.6,13.9,897.9,2,1.25,1.25
+143,Barbarian,20,wild-ring4,2170,8,24.22,199.3,8.7,2298.7,2,1.25,1.25
+143,Barbarian,20,elite-wild-ring4,10849,24,72.65,996.7,2.9,34480.5,2,1.25,1.25
+143,Barbarian,20,staff-boss(x10hp),2712,3,9.08,249.2,23.1,1077.5,2,1.25,1.25
+143,Barbarian,40,plain,530,1,2.31,35.7,177.9,20.1,2,1.25,1.25
+143,Barbarian,40,champion,1061,1.25,2.88,71.4,142.3,50.2,2,1.25,1.25
+143,Barbarian,40,champion-mighty,1061,1.88,4.32,71.4,94.9,75.3,2,1.25,1.25
+143,Barbarian,40,champion-stalwart,1591,1.25,2.88,107.2,142.3,75.3,2,1.25,1.25
+143,Barbarian,40,elite-overworld,2652,3,6.92,178.6,59.3,301.3,2,1.25,1.25
+143,Barbarian,40,elite-dungeon-foe,1061,2,4.61,71.4,88.9,80.3,2,1.25,1.25
+143,Barbarian,40,elite-in-elite-dungeon,3713,4,9.22,250.1,44.5,562.4,2,1.25,1.25
+143,Barbarian,40,super-dungeon-foe,2122,2.5,5.76,142.9,71.1,200.8,2,1.25,1.25
+143,Barbarian,40,elite-in-super-dungeon,4774,4.5,10.37,321.5,39.5,813.4,2,1.25,1.25
+143,Barbarian,40,wild-ring1,2652,5,11.53,178.6,35.6,502.1,2,1.25,1.25
+143,Barbarian,40,wild-ring4,4243,8,18.44,285.8,22.2,1285.4,2,1.25,1.25
+143,Barbarian,40,elite-wild-ring4,21216,24,55.32,1429,7.4,19280.9,2,1.25,1.25
+143,Barbarian,40,staff-boss(x10hp),5304,3,6.92,357.2,59.3,602.5,2,1.25,1.25
+144,Warrior,1,plain,20,1,2.78,7.3,14.4,50.6,2,1.25,1.25
+144,Warrior,1,champion,41,1.25,3.48,14.6,11.5,126.6,2,1.25,1.25
+144,Warrior,1,champion-mighty,41,1.88,5.21,14.6,7.7,189.9,2,1.25,1.25
+144,Warrior,1,champion-stalwart,61,1.25,3.48,21.8,11.5,189.9,2,1.25,1.25
+144,Warrior,1,elite-overworld,101,3,8.34,36.4,4.8,759.5,2,1.25,1.25
+144,Warrior,1,elite-dungeon-foe,41,2,5.56,14.6,7.2,202.5,2,1.25,1.25
+144,Warrior,1,elite-in-elite-dungeon,142,4,11.13,51,3.6,1417.8,2,1.25,1.25
+144,Warrior,1,super-dungeon-foe,81,2.5,6.95,29.1,5.8,506.3,2,1.25,1.25
+144,Warrior,1,elite-in-super-dungeon,182,4.5,12.52,65.5,3.2,2050.7,2,1.25,1.25
+144,Warrior,1,wild-ring1,101,5,13.91,36.4,2.9,1265.9,2,1.25,1.25
+144,Warrior,1,wild-ring4,162,8,22.25,58.3,1.8,3240.6,2,1.25,1.25
+144,Warrior,1,elite-wild-ring4,811,24,66.75,291.3,0.6,48609,2,1.25,1.25
+144,Warrior,1,staff-boss(x10hp),203,3,8.34,72.8,4.8,1519,2,1.25,1.25
+144,Warrior,20,plain,220,1,2.95,14.5,71.2,20.4,2,1.25,1.25
+144,Warrior,20,champion,440,1.25,3.69,29,56.9,50.9,2,1.25,1.25
+144,Warrior,20,champion-mighty,440,1.88,5.53,29,38,76.4,2,1.25,1.25
+144,Warrior,20,champion-stalwart,661,1.25,3.69,43.5,56.9,76.4,2,1.25,1.25
+144,Warrior,20,elite-overworld,1101,3,8.85,72.5,23.7,305.7,2,1.25,1.25
+144,Warrior,20,elite-dungeon-foe,440,2,5.9,29,35.6,81.5,2,1.25,1.25
+144,Warrior,20,elite-in-elite-dungeon,1542,4,11.8,101.5,17.8,570.6,2,1.25,1.25
+144,Warrior,20,super-dungeon-foe,881,2.5,7.38,58,28.5,203.8,2,1.25,1.25
+144,Warrior,20,elite-in-super-dungeon,1982,4.5,13.28,130.5,15.8,825.3,2,1.25,1.25
+144,Warrior,20,wild-ring1,1101,5,14.75,72.5,14.2,509.4,2,1.25,1.25
+144,Warrior,20,wild-ring4,1762,8,23.6,116,8.9,1304.1,2,1.25,1.25
+144,Warrior,20,elite-wild-ring4,8809,24,70.81,580.2,3,19562,2,1.25,1.25
+144,Warrior,20,staff-boss(x10hp),2202,3,8.85,145,23.7,611.3,2,1.25,1.25
+144,Warrior,40,plain,429,1,2.16,21.6,190.2,11.4,2,1.25,1.25
+144,Warrior,40,champion,858,1.25,2.7,43.2,152.1,28.4,2,1.25,1.25
+144,Warrior,40,champion-mighty,858,1.88,4.04,43.2,101.4,42.6,2,1.25,1.25
+144,Warrior,40,champion-stalwart,1287,1.25,2.7,64.9,152.1,42.6,2,1.25,1.25
+144,Warrior,40,elite-overworld,2145,3,6.47,108.1,63.4,170.5,2,1.25,1.25
+144,Warrior,40,elite-dungeon-foe,858,2,4.31,43.2,95.1,45.5,2,1.25,1.25
+144,Warrior,40,elite-in-elite-dungeon,3003,4,8.62,151.3,47.5,318.3,2,1.25,1.25
+144,Warrior,40,super-dungeon-foe,1716,2.5,5.39,86.5,76.1,113.7,2,1.25,1.25
+144,Warrior,40,elite-in-super-dungeon,3860,4.5,9.7,194.6,42.3,460.5,2,1.25,1.25
+144,Warrior,40,wild-ring1,2145,5,10.78,108.1,38,284.2,2,1.25,1.25
+144,Warrior,40,wild-ring4,3432,8,17.25,173,23.8,727.6,2,1.25,1.25
+144,Warrior,40,elite-wild-ring4,17158,24,51.75,864.8,7.9,10914.7,2,1.25,1.25
+144,Warrior,40,staff-boss(x10hp),4289,3,6.47,216.2,63.4,341.1,2,1.25,1.25
+145,Knight,1,plain,20,1,2.75,7.4,14.5,50.8,2,1.25,1.25
+145,Knight,1,champion,39,1.25,3.44,14.8,11.6,127,2,1.25,1.25
+145,Knight,1,champion-mighty,39,1.88,5.15,14.8,7.8,190.5,2,1.25,1.25
+145,Knight,1,champion-stalwart,59,1.25,3.44,22.2,11.6,190.5,2,1.25,1.25
+145,Knight,1,elite-overworld,98,3,8.25,37,4.8,762,2,1.25,1.25
+145,Knight,1,elite-dungeon-foe,39,2,5.5,14.8,7.3,203.2,2,1.25,1.25
+145,Knight,1,elite-in-elite-dungeon,137,4,11,51.7,3.6,1422.4,2,1.25,1.25
+145,Knight,1,super-dungeon-foe,78,2.5,6.87,29.6,5.8,508,2,1.25,1.25
+145,Knight,1,elite-in-super-dungeon,176,4.5,12.37,66.5,3.2,2057.4,2,1.25,1.25
+145,Knight,1,wild-ring1,98,5,13.75,37,2.9,1270,2,1.25,1.25
+145,Knight,1,wild-ring4,156,8,21.99,59.1,1.8,3251.3,2,1.25,1.25
+145,Knight,1,elite-wild-ring4,782,24,65.98,295.6,0.6,48769.1,2,1.25,1.25
+145,Knight,1,staff-boss(x10hp),195,3,8.25,73.9,4.8,1524,2,1.25,1.25
+145,Knight,20,plain,199,1,3.03,12.8,69.4,18.4,2,1.25,1.25
+145,Knight,20,champion,399,1.25,3.78,25.6,55.5,46.1,2,1.25,1.25
+145,Knight,20,champion-mighty,399,1.88,5.67,25.6,37,69.1,2,1.25,1.25
+145,Knight,20,champion-stalwart,598,1.25,3.78,38.4,55.5,69.1,2,1.25,1.25
+145,Knight,20,elite-overworld,997,3,9.08,64,23.1,276.6,2,1.25,1.25
+145,Knight,20,elite-dungeon-foe,399,2,6.05,25.6,34.7,73.7,2,1.25,1.25
+145,Knight,20,elite-in-elite-dungeon,1395,4,12.1,89.6,17.4,516.2,2,1.25,1.25
+145,Knight,20,super-dungeon-foe,797,2.5,7.56,51.2,27.8,184.4,2,1.25,1.25
+145,Knight,20,elite-in-super-dungeon,1794,4.5,13.61,115.2,15.4,746.7,2,1.25,1.25
+145,Knight,20,wild-ring1,997,5,15.13,64,13.9,460.9,2,1.25,1.25
+145,Knight,20,wild-ring4,1594,8,24.2,102.4,8.7,1180,2,1.25,1.25
+145,Knight,20,elite-wild-ring4,7972,24,72.61,511.9,2.9,17699.5,2,1.25,1.25
+145,Knight,20,staff-boss(x10hp),1993,3,9.08,128,23.1,553.1,2,1.25,1.25
+145,Knight,40,plain,391,1,2,19.8,205.4,9.6,2,1.25,1.25
+145,Knight,40,champion,783,1.25,2.49,39.5,164.3,24.1,2,1.25,1.25
+145,Knight,40,champion-mighty,783,1.88,3.74,39.5,109.6,36.1,2,1.25,1.25
+145,Knight,40,champion-stalwart,1174,1.25,2.49,59.3,164.3,36.1,2,1.25,1.25
+145,Knight,40,elite-overworld,1957,3,5.99,98.8,68.5,144.3,2,1.25,1.25
+145,Knight,40,elite-dungeon-foe,783,2,3.99,39.5,102.7,38.5,2,1.25,1.25
+145,Knight,40,elite-in-elite-dungeon,2739,4,7.98,138.3,51.4,269.4,2,1.25,1.25
+145,Knight,40,super-dungeon-foe,1565,2.5,4.99,79,82.2,96.2,2,1.25,1.25
+145,Knight,40,elite-in-super-dungeon,3522,4.5,8.98,177.9,45.6,389.6,2,1.25,1.25
+145,Knight,40,wild-ring1,1957,5,9.98,98.8,41.1,240.5,2,1.25,1.25
+145,Knight,40,wild-ring4,3131,8,15.97,158.1,25.7,615.7,2,1.25,1.25
+145,Knight,40,elite-wild-ring4,15654,24,47.9,790.5,8.6,9235.6,2,1.25,1.25
+145,Knight,40,staff-boss(x10hp),3914,3,5.99,197.6,68.5,288.6,2,1.25,1.25
+146,City Watch,1,plain,63,1,2.99,34.2,13.4,255.6,2,1.25,1.25
+146,City Watch,1,champion,125,1.25,3.74,68.4,10.7,639.1,2,1.25,1.25
+146,City Watch,1,champion-mighty,125,1.88,5.6,68.4,7.1,958.6,2,1.25,1.25
+146,City Watch,1,champion-stalwart,188,1.25,3.74,102.6,10.7,958.6,2,1.25,1.25
+146,City Watch,1,elite-overworld,313,3,8.97,171.1,4.5,3834.5,2,1.25,1.25
+146,City Watch,1,elite-dungeon-foe,125,2,5.98,68.4,6.7,1022.5,2,1.25,1.25
+146,City Watch,1,elite-in-elite-dungeon,439,4,11.95,239.5,3.3,7157.7,2,1.25,1.25
+146,City Watch,1,super-dungeon-foe,251,2.5,7.47,136.9,5.4,2556.3,2,1.25,1.25
+146,City Watch,1,elite-in-super-dungeon,564,4.5,13.45,307.9,3,10353.1,2,1.25,1.25
+146,City Watch,1,wild-ring1,313,5,14.94,171.1,2.7,6390.8,2,1.25,1.25
+146,City Watch,1,wild-ring4,501,8,23.91,273.7,1.7,16360.5,2,1.25,1.25
+146,City Watch,1,elite-wild-ring4,2507,24,71.73,1368.6,0.6,245407,2,1.25,1.25
+146,City Watch,1,staff-boss(x10hp),627,3,8.97,342.1,4.5,7669,2,1.25,1.25
+146,City Watch,20,plain,241,1,2.47,15.6,84.9,18.3,2,1.25,1.25
+146,City Watch,20,champion,483,1.25,3.09,31.1,67.9,45.8,2,1.25,1.25
+146,City Watch,20,champion-mighty,483,1.88,4.64,31.1,45.3,68.7,2,1.25,1.25
+146,City Watch,20,champion-stalwart,724,1.25,3.09,46.7,67.9,68.7,2,1.25,1.25
+146,City Watch,20,elite-overworld,1207,3,7.42,77.8,28.3,274.8,2,1.25,1.25
+146,City Watch,20,elite-dungeon-foe,483,2,4.95,31.1,42.5,73.3,2,1.25,1.25
+146,City Watch,20,elite-in-elite-dungeon,1690,4,9.89,108.9,21.2,512.9,2,1.25,1.25
+146,City Watch,20,super-dungeon-foe,966,2.5,6.18,62.2,34,183.2,2,1.25,1.25
+146,City Watch,20,elite-in-super-dungeon,2173,4.5,11.13,140,18.9,741.9,2,1.25,1.25
+146,City Watch,20,wild-ring1,1207,5,12.37,77.8,17,458,2,1.25,1.25
+146,City Watch,20,wild-ring4,1932,8,19.79,124.4,10.6,1172.4,2,1.25,1.25
+146,City Watch,20,elite-wild-ring4,9658,24,59.36,622.2,3.5,17585.9,2,1.25,1.25
+146,City Watch,20,staff-boss(x10hp),2415,3,7.42,155.5,28.3,549.6,2,1.25,1.25
+146,City Watch,40,plain,431,1,1.6,21.9,256.9,8.5,2,1.25,1.25
+146,City Watch,40,champion,862,1.25,1.99,43.7,205.5,21.3,2,1.25,1.25
+146,City Watch,40,champion-mighty,862,1.88,2.99,43.7,137,31.9,2,1.25,1.25
+146,City Watch,40,champion-stalwart,1293,1.25,1.99,65.6,205.5,31.9,2,1.25,1.25
+146,City Watch,40,elite-overworld,2156,3,4.79,109.4,85.6,127.7,2,1.25,1.25
+146,City Watch,40,elite-dungeon-foe,862,2,3.19,43.7,128.5,34.1,2,1.25,1.25
+146,City Watch,40,elite-in-elite-dungeon,3018,4,6.38,153.1,64.2,238.4,2,1.25,1.25
+146,City Watch,40,super-dungeon-foe,1724,2.5,3.99,87.5,102.8,85.1,2,1.25,1.25
+146,City Watch,40,elite-in-super-dungeon,3880,4.5,7.18,196.8,57.1,344.8,2,1.25,1.25
+146,City Watch,40,wild-ring1,2156,5,7.98,109.4,51.4,212.8,2,1.25,1.25
+146,City Watch,40,wild-ring4,3449,8,12.77,175,32.1,544.9,2,1.25,1.25
+146,City Watch,40,elite-wild-ring4,17244,24,38.3,874.9,10.7,8173.1,2,1.25,1.25
+146,City Watch,40,staff-boss(x10hp),4311,3,4.79,218.7,85.6,255.4,2,1.25,1.25

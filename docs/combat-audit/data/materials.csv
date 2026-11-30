@@ -1,0 +1,28 @@
+family,material,code,damageMod,damageModWeapons,toHit,weightMult,valueMult,conditionMult,maxConditionWeapon,enchantMult,armorValue,armorHitPoints,longswordWeightKg,note
+weapon,Iron,0,-1,-1,-10,1,1,1,1600,-0.25,,,4.5,
+weapon,Steel,1,0,0,0,1.25,2,1.5,2400,0,,,5.5,
+weapon,Silver,2,0,0,0,1,4,1.5,2400,0.75,,,4.5,
+weapon,Elven,3,1,1,10,1,8,2,3200,0.25,,,4.5,
+weapon,Dwarven,4,2,2,20,0.75,16,3,4800,0.5,,,3.5,
+weapon,Mithril,5,3,3,30,1,32,4,6400,0.25,,,4.5,
+weapon,Adamantium,6,3,3,30,1,64,5,8000,0.75,,,4.5,
+weapon,Ebony,7,4,4,40,0.5,128,6,9600,1,,,2.25,
+weapon,Orcish,8,5,5,50,1,256,7,11200,1.5,,,4.5,
+weapon,Daedric,9,6,6,60,1.25,512,8,12800,2,,,5.5,
+armor,Leather,0x0000,,,,,,,,0,3,15,,
+armor,Chain,0x0100,,,,,,,,0,6,30,,
+armor,Chain2,0x0103,,,,,,,,0,6,30,,
+armor,Iron,0x0200,,,,,,,,-0.25,7,35,,
+armor,Steel,0x0201,,,,,,,,0,9,45,,
+armor,Silver,0x0202,,,,,,,,0.75,9,45,,
+armor,Elven,0x0203,,,,,,,,0.25,11,55,,
+armor,Dwarven,0x0204,,,,,,,,0.5,13,65,,
+armor,Mithril,0x0205,,,,,,,,0.25,15,75,,
+armor,Adamantium,0x0206,,,,,,,,0.75,15,75,,
+armor,Ebony,0x0207,,,,,,,,1,17,85,,
+armor,Orcish,0x0208,,,,,,,,1.5,19,95,,
+armor,Daedric,0x0209,,,,,,,,2,21,105,,
+shield,Buckler,109,,,,,,,,by material,1,5,,parts 2|4
+shield,Round Shield,110,,,,,,,,by material,2,10,,parts 2|4|5
+shield,Kite Shield,111,,,,,,,,by material,3,15,,parts 2|4|5
+shield,Tower Shield,112,,,,,,,,by material,4,20,,parts 0|2|4|5
