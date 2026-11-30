@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: Tempering a crafted piece no longer loses its craft bonuses to condition and weight, and a crafted piece bought on the market keeps its craft bonuses and its look.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

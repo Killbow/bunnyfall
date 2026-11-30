@@ -121,7 +121,7 @@ function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), d
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) and `x` (look) ===');
+console.log('\n=== 1.2 /v1/prof/temper re-signs the record with `g` (mods) and `x` (look); the market re-mint keeps both (S1.2, EQP-13) ===');
 {
   const { RECIPES } = await import('../../src/net/recipeLaw.js');
   const { mintProductRecord, readProductRecord, modsOf, lookOf, MINT_VERSION } = await import('../../src/net/productRecord.js');
@@ -139,8 +139,9 @@ console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) an
     let crafted = null;
     try { crafted = await mintProductRecord({ ...base, g, ...(x !== undefined ? { x } : {}) }, null, env); } catch (e) { row('XV-1.2', `${r.id} mint`, String(e.message)); continue; }
     const c = readProductRecord(crafted);
-    // server-account/src/profCraft.js:539, the claim set passed on temper (no g, no x, no l)
-    const tempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, null, env);
+    // server-account/src/profCraft.js temperPiece, the claim set passed on temper (S1.2: x and g kept; before: neither)
+    const tempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null, x: c.x ?? null, g: c.g ?? null }, null, env);
+    const oldTempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, null, env);
     row('XV-1.2', `${r.id}: record mods/look before -> after temper`, { before: [modsOf(crafted), lookOf(crafted)], after: [modsOf(tempered), lookOf(tempered)] });
     seed(11);
     const item = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
@@ -149,16 +150,28 @@ console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) an
     const ok = temperItem(item, { quality: 2, record: tempered }, rolls);
     const after = { ok, craftMods: item.craftMods, maxCondition: item.maxCondition, weight: item.weightInKg, dmg: item.group === 'Weapons' ? itemMaxDamage(item) : undefined, av: item.group === 'Armor' ? itemArmorValue(item) : undefined };
     row('XV-1.2', `${r.id}: piece before temper (q1)`, before);
-    row('XV-1.2', `${r.id}: piece after temper with today's record (q2)`, after);
+    row('XV-1.2', `${r.id}: piece after temper with the re-signed record (q2)`, after, after.maxCondition === honest.maxCondition && after.weight === honest.weightInKg ? 'FIXED (S1.2): t/l kept' : 'DEFECT (EQP-13)');
+    // a piece whose record a temper re-signed before S1.2 (no g): the piece's own craftMods stand in
+    const old = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    temperItem(old, { quality: 2, record: oldTempered }, rolls);
+    row('XV-1.2', `${r.id}: temper with a record that lost g (re-signed before S1.2)`, { craftMods: old.craftMods, maxCondition: old.maxCondition, weight: old.weightInKg });
     row('XV-1.2', `${r.id}: q2 minted with its mods (what g would give)`, { maxCondition: honest.maxCondition, weight: honest.weightInKg });
     // a future judge rule that compares item.craftMods with modsOf(row.record) (EQP-01's fix as written)
     const convicts = JSON.stringify(item.craftMods ?? null) !== JSON.stringify(modsOf(tempered));
     row('XV-1.2', `${r.id}: EQP-01-style compare(item.craftMods, modsOf(record)) after temper`, convicts ? 'MISMATCH (would convict)' : 'match');
   }
-  // the market re-mints a listed piece from server-account/src/marketShared.js:88 pieceOf, which carries neither mods nor look
-  const r = RECIPES.find((q) => q.kind === 'weapon' && q.material >= 1);
-  const sold = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION }, 'a1b2c3d4e5f60718');
-  row('XV-1.2', `${r.id}: market re-mint (pieceOf has no mods/look): craftMods`, sold.craftMods ?? null, 'any form-crafted piece, tempered or not');
+  // the market re-mints a listed piece from server-account/src/marketShared.js pieceOf (the real one, from a products row)
+  const { pieceOf } = await import('../../server-account/src/marketShared.js');
+  for (const kind of ['weapon', 'plate']) {
+    const r = RECIPES.find((q) => q.kind === kind && (kind !== 'weapon' || q.material >= 1));
+    const g = [12, 20, 15, 10], x = kind === 'plate' ? 2 : null, prov = 'a1b2c3d4e5f60718';
+    const record = await mintProductRecord({ p: prov, s: 'acct1234', h: 'char1234', r: r.id, q: 1, m: null, c: 4242, v: MINT_VERSION, g, ...(x == null ? {} : { x }) }, null, env);
+    const piece = pieceOf({ provenance: prov, recipe: r.id, quality: 1, seed: 4242, maker: null, marked: 0, template: r.templateIndex, material: r.material ?? 0, record }, 1000);
+    const sold = mintPiece(piece, prov);
+    const made = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    const same = JSON.stringify(sold.craftMods) === JSON.stringify(made.craftMods) && sold.maxCondition === made.maxCondition && sold.name === made.name;
+    row('XV-1.2', `${r.id}: market re-mint from pieceOf: mods / look / craftMods`, [piece.mods ?? null, piece.look ?? null, sold.craftMods ?? null], same ? 'FIXED (S1.2): same piece as crafted' : 'DEFECT (EQP-13): plainer than crafted');
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
