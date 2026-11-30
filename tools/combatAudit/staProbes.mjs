@@ -5,13 +5,18 @@ import { isMain } from '../lib/isMain.mjs';
 import { liveStat } from '../../src/characters/statMods.js';
 import { applySpell } from '../../src/magic/effects.js';
 import { savingChance, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
-import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod } from '../../src/characters/playerEntity.js';
+import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod, setOneShotGuardClock, ONE_SHOT_GUARD_S } from '../../src/characters/playerEntity.js';
+import { reviveForPlay } from '../../src/player/deathRespawn.js';
+import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
+import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill } from '../../src/characters/skills.js';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
+// A finding a fix closed: the probe now guards the fixed behaviour.
+const fixed = (id, ok, detail) => { out.push({ id, result: ok ? 'FIXED' : 'REGRESSED', detail }); };
 const eff = (o) => ({ type: 9, subType: 6, durationBase: 2, durationMod: 0, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1,
   magnitudeBaseLow: 10, magnitudeBaseHigh: 10, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1, ...o });
 
@@ -40,14 +45,72 @@ export function probes() {
     const b = savingChance(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t);
     check('STA-resist-immunity', !a.immune && b.immune, `resist 45 -> chance ${a.chance} (WIL 100); resist 50 -> immune=${b.immune}`);
   }
-  // 4. One-shot guard: a foe blow at full health that would kill leaves 1 HP, every time health is full again.
+  // 4. One-shot guard (STA-04, fixed by S3c.1): a lethal foe blow at full health leaves 1 HP once per 60 s, not every time.
   {
     const e = { isPlayer: true, maxHealth: 100, health: 100, activeEffects: [] };
+    let now = 1000;
+    setOneShotGuardClock(() => now);
     setFoeBlowProbe(() => true);
     let lived = 0;
     for (let i = 0; i < 50; i++) { e.health = e.maxHealth; hurtPlayer(e, 10_000); if (e.health === 1) lived++; }
+    now += ONE_SHOT_GUARD_S - 1; e.health = e.maxHealth; hurtPlayer(e, 10_000);
+    const early = e.health;
+    now += 1; e.health = e.maxHealth; hurtPlayer(e, 10_000);
+    const later = e.health;
     setFoeBlowProbe(null);
-    check('STA-oneshot-loop', lived === 50, `50 lethal blows (10000 dmg) each from full health: survived ${lived}/50 at 1 HP`);
+    setOneShotGuardClock(null);
+    fixed('STA-oneshot-loop', lived === 1 && early === 0 && later === 1,
+      `50 lethal blows (10000 dmg) each from full health: survived ${lived}/50; at +${ONE_SHOT_GUARD_S - 1} s health ${early}, at +${ONE_SHOT_GUARD_S} s health ${later}`);
+  }
+  // 4b. Death ends carried combat boons (STA-08, fixed by S3c.1); worn-item, permanent and meal entries stay.
+  {
+    const e = { isPlayer: true, maxHealth: 100, health: 0, fatigue: 0, stats: {}, activeEffects: [
+      { kind: 'shield', shieldRemaining: 80, roundsRemaining: 5 },
+      { kind: 'fortifyAttribute', stat: 'strength', magnitude: 20, roundsRemaining: 5 },
+      { kind: 'fortifyAttribute', stat: 'speed', combatPercent: 8, roundsRemaining: 5 },
+      { kind: 'regenerate', roundsRemaining: 5 },
+      { kind: 'elementalResistance', element: 0, chance: 50, roundsRemaining: 5 },
+      { kind: 'fortifyAttribute', stat: 'luck', magnitude: 5, roundsRemaining: 5, heldItem: {} },
+      { kind: 'fortifyAttribute', stat: 'endurance', magnitude: 5, roundsRemaining: 5, bundleIcon: 3 },
+      { kind: 'racialOverride', permanent: true },
+    ] };
+    const r = reviveForPlay(e);
+    const kept = e.activeEffects.map((a) => a.heldItem ? 'worn' : a.bundleIcon === 3 ? 'meal' : a.kind);
+    fixed('STA-death-boons', e.activeEffects.length === 3 && kept.join() === 'worn,meal,racialOverride',
+      `death with shield, 2 fortifies, Regenerate, resistance up -> ended [${r.boons.join(', ')}]; kept [${kept.join(', ')}]`);
+  }
+  // 4c. Cooldowns are saved as seconds left (STA-07, fixed by S3c.1): a reload keeps the guard on its cooldown.
+  {
+    const e = { isPlayer: true, maxHealth: 100, health: 100, activeEffects: [] };
+    let now = 50;
+    setOneShotGuardClock(() => now);
+    setFoeBlowProbe(() => true);
+    hurtPlayer(e, 10_000);
+    now += 20;
+    const saved = JSON.parse(JSON.stringify(takeSavedCooldowns(e)));
+    const loaded = { isPlayer: true, maxHealth: 100, health: 100, activeEffects: [] };
+    now = 5;
+    giveSavedCooldowns(loaded, saved);
+    hurtPlayer(loaded, 10_000);
+    const afterLoad = loaded.health;
+    const old = { isPlayer: true, maxHealth: 100, health: 100, activeEffects: [] };
+    giveSavedCooldowns(old, undefined);
+    hurtPlayer(old, 10_000);
+    setFoeBlowProbe(null);
+    setOneShotGuardClock(null);
+    fixed('STA-cooldown-reload', saved.guard?.oneShot === ONE_SHOT_GUARD_S - 20 && afterLoad === 0 && old.health === 1,
+      `guard held, 20 s later saved ${JSON.stringify(saved)}; after reload a lethal blow leaves ${afterLoad} HP; a save without cooldowns loads the guard ready (${old.health} HP)`);
+  }
+  // 4d. Discipline cooldowns ride the save too (MAG-19, fixed by S3c.1); a saved wait is capped at the Discipline's own.
+  {
+    const e = { isPlayer: true };
+    giveSavedCooldowns(e, { disciplines: { bloodHeal: 12, beastFury: 999, nope: 5 } });
+    const left = [cooldownLeft('bloodHeal'), cooldownLeft('beastFury')];
+    const saved = takeSavedCooldowns(e).disciplines ?? {};
+    giveSavedCooldowns(e, { disciplines: { bloodHeal: 1 } });
+    const kept = cooldownLeft('bloodHeal');
+    fixed('MAG-discipline-reload', left[0] === 12 && left[1] === 60 && Math.ceil(saved.bloodHeal) === 12 && !('nope' in saved) && kept === 12,
+      `loaded {bloodHeal: 12, beastFury: 999} -> ready in ${left.join(' / ')} s; saved again ${JSON.stringify(saved)}; a shorter saved wait leaves ${kept} s`);
   }
   // 5. Player damage mods may return 0: a registered guard can floor a blow to nothing (no minimum 1 there).
   {
@@ -67,4 +130,8 @@ export function probes() {
   return out;
 }
 
-if (isMain(import.meta.url)) console.table(probes());
+if (isMain(import.meta.url)) {
+  const rows = probes();
+  console.table(rows);
+  if (rows.some((r) => r.result === 'REGRESSED')) process.exitCode = 1;
+}

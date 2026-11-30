@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: The guard that leaves you on 1 health when a killing blow lands at full health now works once a minute. It no longer saves you from every big hit as long as you heal back to full between them.
+- Fixed: Dying now ends the spell shields, Fortify, Regenerate and resistance spells you had on. Worn enchantments, meals and tavern rounds stay.
+- Fixed: Saving and loading no longer makes the one-shot guard or a vampire's Disciplines ready again early: their wait carries over.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

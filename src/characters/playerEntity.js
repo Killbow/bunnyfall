@@ -3,6 +3,7 @@ import { SKILL_COUNT, SKILLS_RECENTLY_RAISED_WORDS } from './skills.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
+import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 export const playerEntity = {
   isPlayer: true,
@@ -132,6 +133,19 @@ function tellDoorOpen(entity) {
   for (const fn of _doorOpen.values()) { try { fn(entity); } catch { } }
 }
 export function playerBlowCameToNothing(entity) { tellDoorOpen(entity); }
+// A lethal foe blow at full health leaves 1 HP once a minute; the last time it held is saved with the character.
+export const ONE_SHOT_GUARD_S = 60;
+let _guardNow = () => performance.now() / 1000;
+export function setOneShotGuardClock(fn) { _guardNow = typeof fn === 'function' ? fn : () => performance.now() / 1000; }
+export const oneShotGuardReady = (entity) => !Number.isFinite(entity?._oneShotAt) || _guardNow() - entity._oneShotAt >= ONE_SHOT_GUARD_S;
+export const oneShotGuardLeft = (entity) => (oneShotGuardReady(entity) ? 0 : Math.max(0, ONE_SHOT_GUARD_S - (_guardNow() - entity._oneShotAt)));
+// A restored wait only lengthens the live one, so loading a save never readies the guard.
+export function restoreOneShotGuard(entity, left) {
+  if (!entity || !(left > 0)) return;
+  const at = _guardNow() - ONE_SHOT_GUARD_S + Math.min(left, ONE_SHOT_GUARD_S);
+  if (!Number.isFinite(entity._oneShotAt) || at > entity._oneShotAt) entity._oneShotAt = at;
+}
+registerSavedCooldowns('guard', { take: (e) => ({ oneShot: oneShotGuardLeft(e) }), give: (e, left) => restoreOneShotGuard(e, left.oneShot) });
 let _foeBlow = () => false;
 export function setFoeBlowProbe(fn) { _foeBlow = typeof fn === 'function' ? fn : () => false; }
 const _evasions = new Map();
@@ -199,8 +213,9 @@ export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null } =
     try { spare(entity); } catch { }
     return false;
   }
-  if (portSays && wasAlive && entity.health - dmg < 1 && entity.health >= (entity.maxHealth ?? Infinity) && _foeBlow()) {
+  if (portSays && wasAlive && entity.health - dmg < 1 && entity.health >= (entity.maxHealth ?? Infinity) && _foeBlow() && oneShotGuardReady(entity)) {
     const was = entity.health;
+    entity._oneShotAt = _guardNow();
     entity.health = 1;
     surfacePlayer();
     tellHurt(entity, was - 1, was, 1);

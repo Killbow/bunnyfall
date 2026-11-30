@@ -28,7 +28,7 @@ invariants:
   - "Human bare-fist attacks (outside beast form) apply `weaponBlowMods(null, ...)` in both `handToHandAttackDamage` and `pcaaoHandToHandAttackDamage`."
   - "Any weapon flagged `shortBlade` uses `SWING_SHORT_BLADE = SWING_HANDLING[4]` (`0.9`, the Dagger row) in `swingHandling`."
 traps:
-  - "One-shot protection in `src/characters/playerEntity.js` prevents a single enemy blow from reducing a full-health player below `1` HP, but falls, poison ticks, spells, traps, and world-boss strikes bypass that guard and can still kill outright."
+  - "One-shot protection in `src/characters/playerEntity.js` prevents a single enemy blow from reducing a full-health player below `1` HP once per `ONE_SHOT_GUARD_S` (60 s, stamped on `entity._oneShotAt`, its seconds left saved with the character), but falls, poison ticks, spells, traps, and world-boss strikes bypass that guard and can still kill outright."
   - "Wear bands below `76%` condition (damaged-gear penalties) apply regardless of `sharpEdge`; only the `76%+` bonus bands require `sharpEdge`."
 dfu:
   - Assets/Scripts/Game/Formulas/FormulaHelper.cs

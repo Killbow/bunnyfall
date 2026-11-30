@@ -5,6 +5,7 @@ import { cureAllOfKind } from '../magic/effects.js';
 import { maxFatigue, liveStat, STAT_KEYS_ORDER } from '../characters/statMods.js';
 import { sharedClockOn, worldMinutes, skipDeadMinutes } from '../world/worldTick.js';
 import { SD_REALM_TEXT } from '../world/sdRealm.js';
+import { DISH_ICON } from '../net/recipeLaw.js';
 
 const SAFE_KINDS = Object.freeze([
   { kind: 'temple', match: (e) => e.locationType === LOCATION_TYPES.ReligionTemple },
@@ -112,6 +113,18 @@ export function endDeathHolds(entity) {
   return released;
 }
 
+// Death ends the combat boons a fighter carried in: spell shields, fortifies, Regenerate, resistances, absorption and
+// reflection. Worn-item effects (recast while worn), permanent entries, infections and meal or tavern buffs stay.
+export const DEATH_BOONS = Object.freeze(['shield', 'fortifyAttribute', 'regenerate', 'elementalResistance', 'spellAbsorption', 'spellReflection', 'spellResistance']);
+const deathBoon = (a) => !!a && DEATH_BOONS.includes(a.kind) && !a.heldItem && !a.permanent && !a.infection && !a.bundleDuel && a.bundleIcon !== DISH_ICON;
+
+export function endDeathBoons(entity) {
+  const list = entity?.activeEffects ?? [];
+  const ended = [...new Set(list.filter(deathBoon).map((a) => a.kind))];
+  if (ended.length) entity.activeEffects = list.filter((a) => !deathBoon(a));
+  return ended;
+}
+
 export const REVIVED_SURVIVAL_RESET = Object.freeze({ exposure: 0, wet: 0 });
 
 export function endLethalExposure(entity) {
@@ -158,8 +171,9 @@ export function reviveForPlay(entity, { force = false } = {}) {
   if (dead || force) entity.health = respawnHealth(entity.maxHealth);
   const cleared = endLethalDrains(entity), exposure = endLethalExposure(entity);
   const released = (dead || force) ? endDeathHolds(entity) : [];
+  const boons = (dead || force) ? endDeathBoons(entity) : [];
   const lifted = liftZeroedStats(entity);
   if (dead || force) entity.fatigue = Math.max(entity.fatigue > 0 ? entity.fatigue : 0, respawnHealth(maxFatigue(entity)));
   const skipped = (dead || force) && sharedClockOn() ? skipDeadMinutes(entity, worldMinutes()) : false;
-  return { revived: dead || force, cleared, exposure, lifted, skipped, released };
+  return { revived: dead || force, cleared, exposure, lifted, skipped, released, boons };
 }

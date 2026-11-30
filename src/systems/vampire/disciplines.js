@@ -7,6 +7,7 @@ import { noteBreach } from './masquerade.js';
 import { DISCIPLINES, disciplinesFor, disciplineById } from './disciplineLaw.js';
 import { buildCustomSpell } from '../../magic/spellMaker.js';
 import { castFreeForPlayer } from '../../magic/enchantments.js';
+import { registerSavedCooldowns } from '../../saves/savedCooldowns.js';
 
 const _ready = new Map();
 const _records = new Map();
@@ -58,4 +59,15 @@ export function castDiscipline(entity, id, { now, region = -1, seenBy = () => 0 
 }
 
 export function forgetDisciplines() { _ready.clear(); _last = null; }
+// The seconds left on each Discipline go into the save, so a reload does not ready them; a load only lengthens a wait.
+registerSavedCooldowns('disciplines', {
+  take: () => Object.fromEntries([..._ready].map(([id, at]) => [id, (at - nowMs()) / 1000]).filter(([, left]) => left > 0)),
+  give: (_entity, left) => {
+    for (const [id, s] of Object.entries(left)) {
+      if (!disciplineById(id)) continue;
+      const at = nowMs() + Math.min(s, disciplineById(id).cooldownS) * 1000;
+      if (at > (_ready.get(id) ?? 0)) _ready.set(id, at);
+    }
+  },
+});
 export { DISCIPLINES };
