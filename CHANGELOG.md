@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-11-29
 
+- Fixed: Under the Bilinear and Trilinear World Texture Filter, the ground no longer shows thin lines along the edge of every tile. Point, the default, is unchanged.
+- Fixed: Under the Bilinear and Trilinear World Texture Filter, the weapon, the spell hands, flats and other cut-out pictures no longer have a thin dark outline. Point, the default, is unchanged.
 - Fixed: Every melee hit, and every arrow shot with a weapon technique, crashed the game with an error and froze the fight. Hits land again.
 - Fixed: The first town decoration shown after loading, such as a caravan rug, could appear as a plain black block in the room and the decorating panel. It now draws normally.
 - Fixed: In a sandstorm, the Overworld travel view camera kept tipping down at the ground. It now holds the same view as in clear weather.

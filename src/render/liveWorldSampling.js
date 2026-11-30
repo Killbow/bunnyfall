@@ -1,10 +1,10 @@
 // @ts-check
 // The world texture filter, the quality level's anisotropy and Ground sharpness are read when a texture is uploaded,
 // and the caches keep their textures, so the renderer checks them once a frame. When one changed, every cached world
-// texture, emission map, glass mask and ground array takes the new state before the frame draws. Settings publish
-// their changes and preferences do not, and the Quality preset writes a preference, so a key compared each frame
-// covers every way in. DFU applies the quality level at once and MainFilterMode at the next start; both apply at once
-// here.
+// texture, emission map, glass mask and ground array takes the new state before the frame draws, and every cut-out is
+// re-cleaned for the filter (render/cutoutEdges.js). Settings publish their changes and preferences do not, and the
+// Quality preset writes a preference, so a key compared each frame covers every way in. DFU applies the quality level
+// at once and MainFilterMode at the next start; both apply at once here.
 import { getString } from '../platform/settings.js';
 import { parseQualityLevel, worldFilterMode } from './worldTextureFilter.js';
 
@@ -29,6 +29,7 @@ export function refreshWorldSamplingOnChange(renderer, tier) {
   renderer._samplingKey = key;
   if (first) return;
   const unit1 = renderer.gl.TEXTURE1;
+  renderer.refreshCutoutEdges();
   for (const tex of renderer.textures.values()) renderer._worldHit(tex);
   for (const tex of renderer.emissionTextures.values()) renderer._worldHit(tex, unit1);
   for (const tex of renderer.glassMasks.values()) renderer._worldHit(tex, unit1);

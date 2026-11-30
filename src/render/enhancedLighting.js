@@ -23,6 +23,7 @@ import { pageParam } from '../platform/pageQuery.js';
 import { ecotoneGlsl } from './ecotoneGlsl.js';
 import { snowCoverGlsl } from './snowCoverGlsl.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
+import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { RING_SEA_GLSL } from './horizonHaze.js';
 import { RING_HAZE_GLSL } from './hazeGlsl.js';
 import { realWindowsGlsl, RW_MAIN_DERIVS, RW_MAIN_CUTOUT, RW_MAIN_GLASS, RW_MAIN_ROOM } from './realWindows.js';
@@ -775,7 +776,7 @@ ${EL_FOG_GLSL}
 ${EL_POINT_LIT_GLSL}
 ${ecotoneGlsl('elDecode')}
 ${snowCoverGlsl('elDecode')}
-${WATER_BED_GLSL}
+${WATER_BED_GLSL}${tileEdgeGlsl()}
 out vec4 outColor;
 const mat2 ROT[4] = mat2[4](
   mat2(1.0, 0.0, 0.0, 1.0),
@@ -791,7 +792,7 @@ void main() {
   int layer = int(data >> 2u);
   int t = int(data & 3u);
   vec2 tileUV = fract(unwrapped);
-  vec2 tuv = ROT[t] * tileUV + TRANS[t];
+  vec2 tuv = ROT[t] * tileEdgeHold(tileUV, cell, data, dFdx(unwrapped), dFdy(unwrapped)) + TRANS[t];   // a two-ground tile does not wrap into a different neighbour (render/tileEdgeGlsl.js)
   // GRAIN1 (2026-09-19, Mac: "distance terrian has a weird grain look"):
   // THE TILE ARRAY IS MIPMAPPED, AND THE GRADIENT IS THE UNWRAPPED ONE.
   //

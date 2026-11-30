@@ -136,6 +136,19 @@ export function groundMagFilter(gl) {
   return worldFilterMode() === POINT ? gl.NEAREST : gl.LINEAR;
 }
 
+/** The ground's wrap. Point keeps the clamp of DFU's terrain array (TextureReader): a rotated tile reaches u = 1 on its
+ *  edge, where a repeat would read the opposite edge's texel. A linear filter needs the repeat: a tile lies beside copies
+ *  of itself, and a clamp draws a line round every tile. @param {any} gl */
+export function groundWrap(gl) {
+  return worldFilterMode() === POINT ? gl.CLAMP_TO_EDGE : gl.REPEAT;
+}
+
+/** The terrain programs' `uGroundClamped`: 1 where the ground's wrap clamps, so a sample that must stay inside its tile
+ *  needs no margin of its own. @param {any} gl */
+export function groundClampedFlag(gl) {
+  return groundWrap(gl) === gl.CLAMP_TO_EDGE ? 1 : 0;
+}
+
 export function spriteFilterScale() {
   return worldFilterMode() === POINT ? 1 : NON_POINT_SPRITE_SCALE;
 }

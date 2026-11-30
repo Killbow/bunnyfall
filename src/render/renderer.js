@@ -629,7 +629,8 @@ import { boundsOf, spherePlanes, batchVisible, batchSphere, ZERO_ORIGIN, placeme
 import { billboardKey, sortByKey } from './billboardKey.js';
 import { cullDisabled } from './frustum.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { filterWorldTexture, freshWorldTexture, groundMagFilter, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
+import { refreshCutoutEdges, worldUploadBytes } from './cutoutEdges.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
@@ -876,7 +877,7 @@ ${FOG_GLSL}
 ${ecotoneGlsl()}
 ${snowCoverGlsl()}
 ${SCORCH_GLSL}
-${WATER_BED_GLSL}
+${WATER_BED_GLSL}${tileEdgeGlsl()}
 // DFU's HLSL float2x2 initializers are row-major; GLSL mat2 is
 // column-major, so these are the TRANSPOSES of the shader source
 // (caught in R9 build: rotated tiles sampled the wrong direction).
@@ -894,7 +895,7 @@ void main() {
   int layer = int(data >> 2u);
   int t = int(data & 3u);
   vec2 tileUV = fract(unwrapped);
-  vec2 tuv = ROT[t] * tileUV + TRANS[t];
+  vec2 tuv = ROT[t] * tileEdgeHold(tileUV, cell, data, dFdx(unwrapped), dFdy(unwrapped)) + TRANS[t];   // a two-ground tile does not wrap into a different neighbour (render/tileEdgeGlsl.js)
   // GRAIN1 (2026-09-19, Mac: "distance terrian has a weird grain look"):
   // THE TILE ARRAY IS MIPMAPPED, AND THE GRADIENT IS THE UNWRAPPED ONE.
   //
@@ -1221,6 +1222,7 @@ import { WATER_MAP_COLOR } from './underwaterFog.js';
 import { WATER_SURFACE_VS, waterSurfaceFs } from './waterSurface.js';
 import { WATER_LAYER_UNITS, WATER_SCENE_UNIT, WATER_SCENE_DEPTH_UNIT, NO_BED_DEPTH, WATER_RIPPLE_UNIT } from './waterSurface.js';
 import { WATER_BED_GLSL, waterBedMix } from './waterBedGlsl.js';
+import { tileEdgeGlsl } from './tileEdgeGlsl.js';
 import { packWaterMask, WATER_DRAW_MASK_TABLE } from '../world/waterCorners.js';
 import { pageParam } from '../platform/pageQuery.js';
 import { SKIN_PAL_ROW, SKIN_PALETTE_UNIT } from './skinPalette.js';
@@ -1780,6 +1782,7 @@ export class Renderer {
     this.tUWaterBed = gl.getUniformLocation(this.terrainProgram, 'uWaterBed');
     this.tUScorch = gl.getUniformLocation(this.terrainProgram, 'uScorch'); this._tScorch = null;
     this.tUBedMask = gl.getUniformLocation(this.terrainProgram, 'uBedMask');
+    this.tUGroundClamped = gl.getUniformLocation(this.terrainProgram, 'uGroundClamped');
     this.tEco = {
       arr: ECO_UNITS.map((_, k) => gl.getUniformLocation(this.terrainProgram, `uEcoArr${k + 1}`)),
       side: gl.getUniformLocation(this.terrainProgram, 'uEcoSide'),
@@ -2324,6 +2327,14 @@ export class Renderer {
   endUiRun() { this._close2D(); }
 
   // A cached world texture brought to a changed texture filter or quality level when a host asks for it again.
+  // Every cached cut-out brought to a changed world filter: bled off Point, as it went up under Point (render/cutoutEdges.js).
+  refreshCutoutEdges() {
+    this._activeTexture(this.gl.TEXTURE0);
+    const done = refreshCutoutEdges(this.gl, this.textures.values());
+    if (done.cleaned) { this._tex0Bound = null; this._forgetTextureShadows(); }
+    return done;
+  }
+
   _worldHit(tex, unit = this.gl.TEXTURE0) {
     if (!needsRefilter(this.gl, tex)) return tex;
     this._activeTexture(unit);
@@ -3905,21 +3916,24 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     this._tex0Bound = null;
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(
-      gl.TEXTURE_2D, 0, gl.RGBA, color32.width, color32.height, 0,
-      gl.RGBA, gl.UNSIGNED_BYTE, color32Bytes(color32, `uploadTexture(${archive}, ${record})`)
-    );
-    const { wrap, filter } = textureParams(gl, opts);
     const own = opts.sampler && !opts.smooth ? samplerParams(gl, opts.sampler, !opts.smooth && (opts.mips ?? (typeof archive === 'number'))) : null;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
     // World archives get a mip chain, as in DFU's TextureReader; UI art keeps a single NEAREST level. World art (the
     // mip-mapped archives, and the sprites that ask with `world`) takes the world texture filter, as DFU's
     // MaterialReader does.
     const mips = !opts.smooth && (opts.mips ?? (typeof archive === 'number'));
+    const world = !own && !opts.smooth && (mips || !!opts.world);
+    const bytes = color32Bytes(color32, `uploadTexture(${archive}, ${record})`);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(
+      gl.TEXTURE_2D, 0, gl.RGBA, color32.width, color32.height, 0,
+      // Off Point, world art goes up with its cut-out edges bled, and its mips are built from that (render/cutoutEdges.js).
+      gl.RGBA, gl.UNSIGNED_BYTE, world ? worldUploadBytes(tex, bytes, color32.width, color32.height, mips) : bytes
+    );
+    const { wrap, filter } = textureParams(gl, opts);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, own ? own.wrapS : wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, own ? own.wrapT : wrap);
     if (mips) gl.generateMipmap?.(gl.TEXTURE_2D);
-    if (!own && !opts.smooth && (mips || opts.world)) filterWorldTexture(gl, tex, { mips });
+    if (world) filterWorldTexture(gl, tex, { mips });
     else {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, own ? own.min : mips ? (gl.NEAREST_MIPMAP_NEAREST ?? filter) : filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, own ? own.mag : filter);
@@ -5544,13 +5558,10 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       if ((i + 1) % TILE_LAYERS_A_STEP === 0 && i + 1 < layers.length) { yield; gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); }
     }
     if (this.tileArrays.has(archive)) { gl.deleteTexture(tex); return this.tileArrays.get(archive); }
-    // Minification uses mipmaps against distant grain; magnification is the world filter's, NEAREST under Point so
-    // near texels stay square.
+    // Minification uses mipmaps against distant grain; magnification and the wrap are the world filter's, NEAREST and a
+    // clamp under Point so near texels stay square.
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     this._setGroundSampler(groundSharpnessTier());
-    // Clamp, as DFU's terrain texture array wraps (TextureReader).
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (!this._retroMips) gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 0);
     this.tileArrays.set(archive, tex);
     this._tileDims.set(archive, [w, h, layers.length]);
@@ -5597,6 +5608,9 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     const s = groundSamplerFor(tier, this._anisoMax);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl[s.minFilter]);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, groundMagFilter(gl));   // DFU's terrain array takes MainFilterMode
+    const wrap = groundWrap(gl);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, wrap);
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, s.aniso);
     this.groundTier = tier;
     return s;
@@ -5806,6 +5820,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
       gl.uniformMatrix4fv(this.tUView, false, this._view);
       gl.uniform1f(this.tUWaterBed, this.waterBed ? 1 : 0);
       gl.uniform4uiv(this.tUBedMask, BED_MASK);
+      gl.uniform1f(this.tUGroundClamped, groundClampedFlag(gl));   // the margins at a tile's edge, off where the ground clamps
       this._uploadFog(this._terrainFog);
       gl.uniform3fv(this.tULightDir, this._lightDir);
       gl.uniform3fv(this.tUAmbient, this._c3(this._ambient));
