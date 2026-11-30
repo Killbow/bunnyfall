@@ -62,10 +62,8 @@ const reasonsText = (/** @type {unknown} */ reasons) => {
   return said.length ? said.join(', ') : '-';
 };
 
-/**
- * @param {unknown} glyphs
- * @returns {string[]}
- */
+/** @param {unknown} glyphs
+ * @returns {string[]} */
 export function staffLineActs(glyphs) {
   const g = Array.isArray(glyphs) ? glyphs : [];
   const admin = g.includes('dev'), fang = g.includes('shadowfang');
@@ -86,8 +84,7 @@ const spanText = (min) => (min === 0 ? t('net.staffMenu.forGood', 'For good')
     : min % 60 === 0 ? t('net.staffMenu.hours', '{n, plural, one {# hour} other {# hours}}', { n: min / 60 })
       : t('net.staffMenu.minutes', '{n} min', { n: min }));
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {() => any} o.log
  * @param {() => any[]} o.links
  * @param {() => any} [o.social]
@@ -104,8 +101,7 @@ const spanText = (min) => (min === 0 ? t('net.staffMenu.forGood', 'For good')
  * @param {any} [o.storage]
  * @param {() => number} [o.now]
  * @param {(fn: () => void, ms: number) => any} [o.setTimer]
- * @param {(h: any) => void} [o.clearTimer]
- */
+ * @param {(h: any) => void} [o.clearTimer] */
 export function createChatSafetyHost({ log, links, social = () => null, minter = () => null, panel = () => null, glyphs = () => [], follow = () => null, teleport = null, touch = isTouchDevice(), doc = globalThis.document, win = globalThis, register = registerOverlay,
   fetch = (u, i) => globalThis.fetch(u, i), storage = null, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (h) => clearTimeout(h) }) {
   /** @type {Map<string, string>} */
@@ -150,10 +146,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
     return shown && handle && sanitizeName(shown).toLowerCase() !== sanitizeName(handle).toLowerCase() ? `${handle} (${shown})` : (handle || shown);
   };
 
-  /**
-   * @param {string} name
-   * @param {'block'|'report'|'mod'|'skin'} op
-   */
+  /** @param {string} name
+   * @param {'block'|'report'|'mod'|'skin'} op */
   const accountOf = (name, op) => {
     const want = sanitizeName(name).toLowerCase();
     /** @type {Map<string, string>} */
@@ -172,10 +166,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
     return { error: NAMED[op].none(name), why: 'none' };
   };
 
-  /**
-   * @param {string} tabId
-   * @param {any} cmd
-   */
+  /** @param {string} tabId
+   * @param {any} cmd */
   const skinCommand = (tabId, cmd) => {
     if ('error' in cmd) { say(tabId, cmd.error); return; }
     if (cmd.op === 'list') {
@@ -376,10 +368,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
       if (agreedHere && !issued.conduct) return;
       agreed = issued.conduct;
     },
-    /**
-     * @param {{ id: string, sub: string, name: string }} p
-     * @param {(sub: string) => any} [onFollow]
-     */
+    /** @param {{ id: string, sub: string, name: string }} p
+     * @param {(sub: string) => any} [onFollow] */
     playerActions(p, onFollow) {
       if (!staff() || !p) return [];
       return staffRows({ id: p.id, sub: p.sub }, String(p.name ?? ''), onFollow ?? follow(), !onFollow);
@@ -411,10 +401,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
         : { label: t('net.safety.blockLabel', 'Block'), run: () => { void block(line.sub, name); } });
       return rows;
     },
-    /**
-     * @param {string} tabId
-     * @param {string} text
-     */
+    /** @param {string} tabId
+     * @param {string} text */
     onSend(tabId, text) {
       const skin = parseSkinCommand(text);
       if (skin) { skinCommand(tabId, skin); return true; }
@@ -433,10 +421,8 @@ export function createChatSafetyHost({ log, links, social = () => null, minter =
       agreedHere = true;
       say(tabId, t('net.safety.agreed', 'Thank you. Press Enter to send your message.'));
     },
-    /**
-     * @param {string} tabId
-     * @param {any} cmd
-     */
+    /** @param {string} tabId
+     * @param {any} cmd */
     async command(tabId, cmd) {
       if ('error' in cmd) { say(tabId, cmd.error); return; }
       if (cmd.op === 'conduct') { showCard(tabId); return; }

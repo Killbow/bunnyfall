@@ -14,16 +14,14 @@ function unpack565(c) {
   return [(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2)];
 }
 
-/**
- * @param {DataView} view
+/** @param {DataView} view
  * @param {number} off
  * @param {number} fourCC
  * @param {Uint8Array} out
  * @param {number} bx
  * @param {number} by
  * @param {number} width
- * @param {number} height
- */
+ * @param {number} height */
 function decodeBlock(view, off, fourCC, out, bx, by, width, height) {
   let colorOff = off;
   if (fourCC !== FOURCC_DXT1) colorOff = off + 8;
@@ -33,8 +31,7 @@ function decodeBlock(view, off, fourCC, out, bx, by, width, height) {
   const bits = view.getUint32(colorOff + 4, true);
   const [r0, g0, b0] = unpack565(c0);
   const [r1, g1, b1] = unpack565(c1);
-  // Only DXT1 with c0 <= c1 uses the 3-color plus transparent mode. DXT3 and DXT5 always interpolate 4 colors,
-  // whatever the endpoint order.
+  // Only DXT1 with c0 <= c1 uses the 3-color mode; DXT3 and DXT5 always use 4 colors.
   const pal = [
     [r0, g0, b0, 255],
     [r1, g1, b1, 255],
@@ -106,11 +103,9 @@ function maskShift(mask) {
   return { shift, bits };
 }
 
-/**
- * @param {Uint8Array} bytes
+/** @param {Uint8Array} bytes
  * @param {{levels?:number}} [opts]
- * @returns {{width:number, height:number, mips:{width:number, height:number, rgba:Uint8Array}[]}}
- */
+ * @returns {{width:number, height:number, mips:{width:number, height:number, rgba:Uint8Array}[]}} */
 export function decodeDds(bytes, { levels = Infinity } = {}) {
   if (!(bytes instanceof Uint8Array)) throw new TypeError('decodeDds expects a Uint8Array');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -82,8 +82,7 @@ export function validRingRecord(r) {
   return { s: r.s, c: [c[0], c[1], c[2]], p: r.p };
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {(data: any) => boolean} o.send
  * @param {() => number} [o.now]
  * @param {(text: string) => void} [o.say]
@@ -102,8 +101,7 @@ export function validRingRecord(r) {
  * @param {(duel: any, end: { why: string, won: boolean, lost: boolean, by: string }) => void} [o.onEnd]
  * @param {(rc: string) => void} [o.onReceipt]
  * @param {(duel: any) => void} [o.onHeal]
- * @param {() => number} [o.rand]
- */
+ * @param {() => number} [o.rand] */
 export function createDuelManager({
   send, now = () => Date.now(), say = () => {}, peerName = () => null, selfId = () => '', near = () => true, can = () => null,
   ringFor = () => null, reaches = () => true, myPos = () => null, peerPos = () => null, onPrompt = () => {}, onStart = () => {},

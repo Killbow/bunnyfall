@@ -55,6 +55,8 @@ theNamedResidence,The %s Residence
 playerResidence,%s's house
 materialIneffective,The material of the weapon you are using is ineffective.
 successfulBackstab,Successful backstab!
+
+successfulSneakAttack,Successful sneak attack!
 languagePacified,Pacified %e using %s skill.
 lockpickingSuccess,The lock clicks open.
 lockpickingFailure,It does not unlock.

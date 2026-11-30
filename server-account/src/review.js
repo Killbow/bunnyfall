@@ -47,13 +47,11 @@ export const staffFinding = (/** @type {any} */ db, /** @type {any} */ row, /** 
 const rowOf = (/** @type {any} */ db, /** @type {unknown} */ id) => (typeof id === 'string' && REALM_ID_RE.test(id)
   ? db.prepare('SELECT * FROM realm_characters WHERE id = ?').bind(id).first() : Promise.resolve(null));
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} player
  * @param {any} env
  * @param {string} act
- * @param {any} body
- */
+ * @param {any} body */
 export async function reviewAct(ctx, player, env, act, body = {}) {
   const { db, bucket, nowS } = ctx;
   if (!isDeveloper(player, env)) return { error: 'not-developer' };
@@ -160,15 +158,13 @@ export async function reviewAct(ctx, player, env, act, body = {}) {
   return { error: 'body' };
 }
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} row
  * @param {'repair' | 'mend' | 'bank' | 'letter'} kind
  * @param {string} ticket
  * @param {(save: any) => string | null} change
  * @param {(seq: number) => any[]} steps
- * @param {(r: any, repeat: boolean) => any} answer
- */
+ * @param {(r: any, repeat: boolean) => any} answer */
 async function staffMend(ctx, row, kind, ticket, change, steps, answer) {
   const { db, bucket } = ctx;
   if (row.dead_at != null) return { error: 'dead' };
@@ -192,13 +188,11 @@ async function staffMend(ctx, row, kind, ticket, change, steps, answer) {
   return landed ? said(landed, false) : { error: 'seq' };
 }
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} row
  * @param {string} by
  * @param {string | null} note
- * @param {any} body
- */
+ * @param {any} body */
 async function repairAct(ctx, row, by, note, body) {
   const { db, nowS } = ctx;
   const repair = repairOf(body);
@@ -217,13 +211,11 @@ async function repairAct(ctx, row, by, note, body) {
   ], repairAnswer);
 }
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} row
  * @param {string} by
  * @param {string | null} note
- * @param {any} body
- */
+ * @param {any} body */
 async function mendAct(ctx, row, by, note, body) {
   const { db, nowS } = ctx;
   const mend = purseMendOf(body);
@@ -245,13 +237,11 @@ async function mendAct(ctx, row, by, note, body) {
   ], mendAnswer);
 }
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} row
  * @param {string} by
  * @param {string | null} note
- * @param {any} body
- */
+ * @param {any} body */
 async function bankAct(ctx, row, by, note, body) {
   const { db, nowS } = ctx;
   const set = bankSetOf(body);
@@ -275,13 +265,11 @@ const letterAnswer = (/** @type {any} */ r, /** @type {boolean} */ repeat) => ({
   op: r.flag === GUILD_LETTER_OPS.cancel ? 'cancel' : 'send', was: r.was, held: r.held_now ?? null, by: r.by_handle, at: r.at,
 });
 
-/**
- * @param {any} ctx
+/** @param {any} ctx
  * @param {any} row
  * @param {string} by
  * @param {string | null} note
- * @param {any} body
- */
+ * @param {any} body */
 async function letterAct(ctx, row, by, note, body) {
   const { db, nowS } = ctx;
   const fix = guildLetterOf(body);
@@ -299,21 +287,17 @@ async function letterAct(ctx, row, by, note, body) {
   ], letterAnswer);
 }
 
-/**
- * @param {number} n
- * @param {(rank: number) => Promise<any>} at
- */
+/** @param {number} n
+ * @param {(rank: number) => Promise<any>} at */
 async function ranked(n, at) {
   const quantiles = [];
   for (const q of MEASURE_QUANTILES) quantiles.push([q, n ? await at(Math.min(n - 1, Math.ceil(q * n) - 1)) : null]);
   return { quantiles, most: n ? await at(n - 1) : null };
 }
 
-/**
- * @param {any} db
+/** @param {any} db
  * @param {number} nowS
- * @param {number} days
- */
+ * @param {number} days */
 export async function measure(db, nowS, days) {
   const config = await budgetConfig(db);
   const since = nowS - days * 24 * 3600;
@@ -340,11 +324,9 @@ export async function measure(db, nowS, days) {
   return { days, config, isDefault: config === BUDGET_DEFAULT, bands, faucets };
 }
 
-/**
- * @param {any} db
+/** @param {any} db
  * @param {number} nowS
- * @param {number} days
- */
+ * @param {number} days */
 export async function progressMeasure(db, nowS, days) {
   const config = await progressConfig(db);
   const since = nowS - days * 24 * 3600;
@@ -363,11 +345,9 @@ export async function progressMeasure(db, nowS, days) {
   return { days, enforce: config.enforce, isDefault: config === PROGRESS_LINE, streams };
 }
 
-/**
- * @param {any} db
+/** @param {any} db
  * @param {number} nowS
- * @param {number} days
- */
+ * @param {number} days */
 export async function gainsMeasure(db, nowS, days) {
   const since = nowS - days * 24 * 3600;
   const { results = [] } = await db.prepare(
@@ -386,10 +366,8 @@ export const receiptOf = (/** @type {any} */ side) => {
   return { gold: Number(side?.gold) || 0, letters, pieces: items.length };
 };
 
-/**
- * @param {any} db
- * @param {any} row
- */
+/** @param {any} db
+ * @param {any} row */
 export async function tradesOf(db, row) {
   const { results = [] } = await db.prepare(
     `SELECT t.sid, t.created_at AS at, t.a_char, t.b_char, t.a_player, t.b_player, t.result,
@@ -415,11 +393,9 @@ export async function tradesOf(db, row) {
 export const BODY_TABLES = Object.freeze([['gate', 'gate_kills'], ['sd', 'sd_kills'], ['serpent', 'serpent_kills']]);
 export const BODY_MEASURE_S_MIN = 60;
 
-/**
- * @param {any} db
+/** @param {any} db
  * @param {number} nowS
- * @param {number} days
- */
+ * @param {number} days */
 export async function bodiesMeasure(db, nowS, days) {
   const since = nowS - days * 24 * 3600;
   const rate = `CAST(ROUND((json_extract(body, '$[1]') + json_extract(body, '$[2]')) * 60.0 / MAX(json_extract(body, '$[5]'), ${BODY_MEASURE_S_MIN})) AS INTEGER)`;

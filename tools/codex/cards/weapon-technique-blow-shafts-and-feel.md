@@ -28,6 +28,7 @@ related:
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
   - "`scaleBlowDamage` returns `max(1, round(damage * mult))` for `damage > 0` and passes misses and blocks unchanged."
+  - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles damage as a flat `2`; player melee applies it after the base roll while technique shafts apply `(dmg > 0 && foeUnaware(foe) ? 2 : 1)` to their own branch."
   - "`playerBody` (rival or duel bodies) is never a technique target."
   - "Piercing shafts fly on via `techniquePierces` and share one referee sequence via `shaftSequence`, keeping hit rate under `ARENA_HIT_HZ_MAX` (`4`)."
   - "Volley shafts start after `delay` `0.55` s and spread over `spread` `1.35` s (`0.27` s apart for `6` arrows)."
@@ -44,6 +45,10 @@ tags:
 ---
 
 `src/combat/technique/techniqueBlow.js` resolves melee, area, and ranged technique hits against enemies while skipping any `playerBody` target. When a strike lands with positive damage, `scaleBlowDamage` returns `Math.max(1, Math.round(damage * mult))`; zero-damage misses and blocks pass through unchanged.
+
+## The Sneak-Attack Double
+
+A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles damage as a flat `2`. Player melee applies it after the base roll; technique shafts apply `(dmg > 0 && foeUnaware(foe) ? 2 : 1)` to their own branch only.
 
 ## Volley and Piercing Shafts
 

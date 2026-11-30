@@ -1,5 +1,4 @@
 // @ts-check
-
 import { srgbToLinear } from '../weather/dynamicSkies.js';
 
 const GLB_MAGIC = 0x46546c67, CHUNK_JSON = 0x4e4f534a, CHUNK_BIN = 0x004e4942;
@@ -11,16 +10,8 @@ const ARRAY_BUFFER = 34962, ELEMENT_ARRAY_BUFFER = 34963;
 /** @param {number[]} q */
 export const mirrorQuatX = (q) => [q[0], -q[1] + 0, -q[2] + 0, q[3]];
 
-/**
- * @param {{
- *   name: string,
- *   parts: { name?: string, key: string, mesh: { positions: ArrayLike<number>, normals: ArrayLike<number>, uvs: ArrayLike<number>, indices: ArrayLike<number>, submeshes: { start: number, count: number }[] },
- *     t: number[], r: number[], s: number[], materials: any[] }[],
- *   lights?: { t: number[], color: number[], radius: number, intensity: number, flicker?: boolean }[],
- *   pictures?: Map<string, { bytes: Uint8Array, format: 'png' | 'jpeg' | 'webp' }>,
- * }} model
- * @returns {Uint8Array}
- */
+/** @param {{ name: string, parts: { name?: string, key: string, mesh: { positions: ArrayLike<number>, normals: ArrayLike<number>, uvs: ArrayLike<number>, indices: ArrayLike<number>, submeshes: { start: number, count: number }[] }, t: number[], r: number[], s: number[], materials: any[] }[], lights?: { t: number[], color: number[], radius: number, intensity: number, flicker?: boolean }[], pictures?: Map<string, { bytes: Uint8Array, format: 'png' | 'jpeg' | 'webp' }>, }} model
+ * @returns {Uint8Array} */
 export function writeGlb({ name, parts, lights = [], pictures = new Map() }) {
   /** @type {any} */
   const g = { asset: { version: '2.0', generator: 'daggerfall-js poi' }, scene: 0, scenes: [{ name, nodes: [0] }], nodes: [{ name, children: [] }], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [] };

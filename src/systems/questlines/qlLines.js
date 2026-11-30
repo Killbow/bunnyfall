@@ -4,14 +4,11 @@ import { t } from '../../ui/textManager.js';
 import { QL_SERVICE_LINES } from '../../net/questlineClaims.js';
 import { REVENANT_MIN_RENOWN } from '../../revenants/revenant.js';
 
-/**
- * @typedef {{ quest: string, title: () => string, needs?: ReadonlyArray<LineNeed> }} LineStep
+/** @typedef {{ quest: string, title: () => string, needs?: ReadonlyArray<LineNeed> }} LineStep
  * @typedef {'lootRarity'|'kingsGambit'|'naval'|'renown'|'starfall'} LineNeed
  * @typedef {{ level?: number, after?: string, online?: boolean, account?: boolean, event?: LineNeed }} LineOpens
  * @typedef {'board'|'magery'|'temple'|'tavern'} LinePost
- * @typedef {{ id: string, group: 'cycle'|'hour'|'coil'|'ketch'|'intro'|'festival', tier: number, post?: LinePost,
- *   content?: Parameters<typeof contentOn>[0], title: () => string, lead: () => string, giver: () => string, opens: LineOpens, steps: ReadonlyArray<LineStep> }} Line
- */
+ * @typedef {{ id: string, group: 'cycle'|'hour'|'coil'|'ketch'|'intro'|'festival', tier: number, post?: LinePost, content?: Parameters<typeof contentOn>[0], title: () => string, lead: () => string, giver: () => string, opens: LineOpens, steps: ReadonlyArray<LineStep> }} Line */
 
 /** @param {Line} l @returns {Readonly<Line>} */
 const line = (l) => Object.freeze({ ...l, opens: Object.freeze({ ...l.opens }), steps: Object.freeze(l.steps.map((s) => Object.freeze({ ...s, ...(s.needs ? { needs: Object.freeze([...s.needs]) } : {}) }))) });
@@ -210,20 +207,15 @@ export const lineServiceOf = (line) => QL_SERVICE_LINES[line?.id] ?? null;
 
 export const witnessOf = (line, index) => lineServiceOf(line)?.witness?.[index] ?? null;
 
-/**
- * @typedef {{ level: () => number, lineDone: (id: string) => boolean, online: () => boolean, registered?: () => boolean,
- *   need?: (need: LineNeed) => boolean }} LineProbe
- */
+/** @typedef {{ level: () => number, lineDone: (id: string) => boolean, online: () => boolean, registered?: () => boolean, need?: (need: LineNeed) => boolean }} LineProbe */
 
 export const unmetNeeds = (l, index, probe) => (l.steps[index]?.needs ?? []).filter((n) => !(probe.need?.(n) ?? true));
 
 /** @param {Readonly<Line>} l */
 export const lineContentOn = (l) => !l.content || contentOn(l.content);
 
-/**
- * @param {Readonly<Line>} l
- * @param {LineProbe} probe
- */
+/** @param {Readonly<Line>} l
+ * @param {LineProbe} probe */
 export function lineOpens(l, probe) {
   if (!lineContentOn(l)) return false;
   const o = l.opens;

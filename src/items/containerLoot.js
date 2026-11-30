@@ -3,15 +3,13 @@
 import { onShopShelfStocked } from '../mods/rriKits.js';
 import { RRI_VENDOR } from '../mods/rriItems.js';
 
-/**
- * @typedef {object} ContainerLootArgs
+/** @typedef {object} ContainerLootArgs
  * @property {number} containerType
  * @property {object[]} items
  * @property {number} [buildingType]
  * @property {number} [quality]
  * @property {number} [luck]
- * @property {() => number} [rolls]
- */
+ * @property {() => number} [rolls] */
 
 const _handlers = new Map([
   [RRI_VENDOR, (/** @type {ContainerLootArgs} */ a) => {

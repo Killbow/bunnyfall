@@ -8,8 +8,7 @@ export const FISH_CUTOFF = 0.1;
 export const fishBoxDepth = (w) => Math.max(0.35, w * 0.25);
 export const FISH_KEY_PREFIX = 'dwFish:';
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => {frequency: number, maxLive: number, waterDepth: number}} deps.settings
  * @param {() => boolean} deps.canRunHeavy
  * @param {() => boolean} deps.exteriorWaterContext
@@ -23,8 +22,7 @@ export const FISH_KEY_PREFIX = 'dwFish:';
  * @param {(species: object) => ?object} deps.makeItem
  * @param {() => void} [deps.updateInventoryState]
  * @param {() => number} [deps.roll]
- * @param {?{spawner: any, canPopulate: () => boolean, attempts: number}} [deps.enemies]
- */
+ * @param {?{spawner: any, canPopulate: () => boolean, attempts: number}} [deps.enemies] */
 export function createDeepWatersFish({ settings, canRunHeavy, exteriorWaterContext, playerPosition, loadedPixels, isWaterPixel, pixelOrigin, keyOf, climateIndexOf, pictures, makeItem, updateInventoryState = () => {}, roll = Math.random, enemies = null }) {
   /** @type {Array<{id: number, key: string, fish: PassiveFish, species: object, size: {w: number, h: number}, loot: {items: any[]}, active: boolean, gone: boolean}>} */
   const fishes = [];
@@ -87,11 +85,9 @@ export function createDeepWatersFish({ settings, canRunHeavy, exteriorWaterConte
       }
     },
 
-    /**
-     * @param {number[]} camRight
+    /** @param {number[]} camRight
      * @param {number[]} camUp
-     * @param {number[]} camBack
-     */
+     * @param {number[]} camBack */
     lootTargets(camRight, camUp, camBack) {
       const out = [];
       for (const o of fishes) {
@@ -153,13 +149,11 @@ export function createDeepWatersFish({ settings, canRunHeavy, exteriorWaterConte
   };
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {(name: string) => Promise<Uint8Array>} deps.fetchBytes
  * @param {(bytes: Uint8Array) => Promise<{width: number, height: number, data: Uint8Array}>} deps.decode
  * @param {(img: object) => boolean} deps.clean
- * @param {(frames: object[]) => ?{tex: any, frames: number}} deps.createTexture
- */
+ * @param {(frames: object[]) => ?{tex: any, frames: number}} deps.createTexture */
 export function createFishPictures({ fetchBytes, decode, clean, createTexture }) {
   const textures = new Map();
   const failed = new Set();

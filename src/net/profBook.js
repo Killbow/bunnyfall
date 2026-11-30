@@ -54,16 +54,7 @@ const dayOf = (ms) => Math.floor(ms / 86_400_000);
  *   sleep?: (ms: number) => Promise<void>,
  * }} deps
  */
-/**
- * @typedef {{ held: (key: string) => number, heldAll?: (key: string) => number, room: (key: string) => number,
- *   mint: (key: string, n: number) => { bag: number, pack: number, left: number },
- *   take: (key: string, n: number, stamp?: string|null, order?: string|null, counter?: boolean) => { taken: number, back: () => void },
- *   give?: (key: string, n: number) => { bag: number, pack: number, over: number },
- *   stamped?: (id: string) => boolean, unstamp?: (id: string) => void,
- *   stamps?: () => { id: string, material: string, qty: number, order?: string }[],
- *   flush?: () => (boolean|Promise<boolean>),
- *   embers?: { held: () => number, take: (n: number) => { taken: number, back: () => void } } }} CarryHands
- */
+/** @typedef {{ held: (key: string) => number, heldAll?: (key: string) => number, room: (key: string) => number, mint: (key: string, n: number) => { bag: number, pack: number, left: number }, take: (key: string, n: number, stamp?: string|null, order?: string|null, counter?: boolean) => { taken: number, back: () => void }, give?: (key: string, n: number) => { bag: number, pack: number, over: number }, stamped?: (id: string) => boolean, unstamp?: (id: string) => void, stamps?: () => { id: string, material: string, qty: number, order?: string }[], flush?: () => (boolean|Promise<boolean>), embers?: { held: () => number, take: (n: number) => { taken: number, back: () => void } } }} CarryHands */
 export function createProfBook({ door, storage = null, character = () => null, now = () => Date.now(), rid = () => mintProfRid(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), carry = /** @type {CarryHands|null} */ (null), turnMs = 0 }) {
   const heldDay = () => turnedDayOf(now(), turnMs);
   const state = {
@@ -534,10 +525,8 @@ export function createProfBook({ door, storage = null, character = () => null, n
     async deposit(material, qty, { order = 'all', counter = false } = {}) {
       return (await this.depositMany([{ material, qty, order, counter }]))[0];
     },
-    /**
-     * @param {{ material: string, qty: number, order?: string, counter?: boolean }[]} list
-     * @returns {Promise<{ ok: boolean, data?: any, error?: string, kept?: boolean }[]>}
-     */
+    /** @param {{ material: string, qty: number, order?: string, counter?: boolean }[]} list
+     * @returns {Promise<{ ok: boolean, data?: any, error?: string, kept?: boolean }[]>} */
     async depositMany(list) {
       const asks = Array.isArray(list) ? list : [];
       const each = (error) => asks.map(() => ({ ok: false, error }));
@@ -598,10 +587,8 @@ export function createProfBook({ door, storage = null, character = () => null, n
       } finally { _depositBusy = false; }
     },
     get pendingDeposits() { return depositsOut().length; },
-    /**
-     * @param {{ key: string, n: number }[]|null|undefined} inputs
-     * @param {{ work?: boolean }} [opts]
-     */
+    /** @param {{ key: string, n: number }[]|null|undefined} inputs
+     * @param {{ work?: boolean }} [opts] */
     async ensureInStores(inputs, { work = false } = {}) {
       if (!carry || !Array.isArray(inputs)) return { ok: true, moved: 0 };
       const need = new Map();

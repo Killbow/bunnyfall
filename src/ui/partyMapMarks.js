@@ -37,16 +37,11 @@ export function readTravellerMarks(travellers, size = BAY) {
 }
 export const travellerMarksKey = (marks) => marks.map((m) => `${m.id}:${m.x.toFixed(3)},${m.y.toFixed(3)},${m.journey ? 1 : 0},${m.ship ? 1 : 0},${m.kin ?? ''},${m.lv ?? ''},${m.name}`).join('|');
 
-/**
- * @typedef {{ acct: string|null, name: string, px: number, py: number, in: number, loc: string,
- *             online: boolean, leader: boolean }} PartyMark
- */
+/** @typedef {{ acct: string|null, name: string, px: number, py: number, in: number, loc: string, online: boolean, leader: boolean }} PartyMark */
 
-/**
- * @param {(() => any[])|null|undefined} party
+/** @param {(() => any[])|null|undefined} party
  * @param {{width: number, height: number}} [size]
- * @returns {PartyMark[]}
- */
+ * @returns {PartyMark[]} */
 export function readPartyMarks(party, size = BAY) {
   const rows = typeof party === 'function' ? party() : null;
   if (!Array.isArray(rows)) return [];
@@ -92,10 +87,8 @@ export function partyMarksKey(marks) {
   return marks.map((m) => `${m.acct ?? m.name}:${m.px},${m.py},${m.in},${m.online ? 1 : 0},${m.name},${m.loc}`).join('|');
 }
 
-/**
- * @param {(() => any[])|null|undefined} party
- * @returns {Array<{acct: string|null, name: string, feet: number[], yaw: number}>}
- */
+/** @param {(() => any[])|null|undefined} party
+ * @returns {Array<{acct: string|null, name: string, feet: number[], yaw: number}>} */
 export function readPartyBodies(party) {
   const rows = typeof party === 'function' ? party() : null;
   if (!Array.isArray(rows)) return [];
@@ -111,10 +104,8 @@ export function readPartyBodies(party) {
   return out;
 }
 
-/**
- * @param {{ bodies?: (() => any[])|null, others?: any[], here?: {x: number, y: number}|null, fromWorld?: ((wx: number, wz: number) => number[])|null, pixelCentre?: ((px: number, py: number) => number[])|null }} [o]
- * @returns {number[][]}
- */
+/** @param {{ bodies?: (() => any[])|null, others?: any[], here?: {x: number, y: number}|null, fromWorld?: ((wx: number, wz: number) => number[])|null, pixelCentre?: ((px: number, py: number) => number[])|null }} [o]
+ * @returns {number[][]} */
 export function partyCompassPoints({ bodies = null, others = [], here = null, fromWorld = null, pixelCentre = null } = {}) {
   const out = [];
   const drawn = new Set();

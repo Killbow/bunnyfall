@@ -31,9 +31,9 @@ export const STAR_ROSTERS = Object.freeze({
 // As in classic, a witches' coven's people are always female.
 export const covenFemale = (career) => STAR_MEMBERS.includes(career) || career === M.DaedraSeducer;
 const bandOk = (b) => Math.max(1, Math.min(3, b | 0));
+// Every pick is the star's own roll, so any owner spawns the same enemies.
 const pick = (roster, r) => { const c = roster[r % roster.length]; return c === MEMBER ? STAR_MEMBERS[(r >>> 8) % STAR_MEMBERS.length] : c; };
 
-// Every pick is the star's own roll, so any owner spawns the same enemies.
 /**
  * @param {number} n
  * @param {number} k

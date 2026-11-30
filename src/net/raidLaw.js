@@ -36,10 +36,8 @@ export function raidDayOfKey(key) {
   return Number(key.slice(key.lastIndexOf(':') + 1));
 }
 
-/**
- * @param {{key: string, st: number}} w
- * @param {number} g
- */
+/** @param {{key: string, st: number}} w
+ * @param {number} g */
 export function raidWordFits(w, g) {
   const day = raidDayOfKey(w?.key);
   if (day === null || !Number.isSafeInteger(w.st) || !Number.isFinite(g)) return false;
@@ -56,27 +54,19 @@ export function raidWordSane(w) {
 
 export const raidLedgerEndMinute = (led) => led.st + RAID_WINDOW_MINUTES + RAID_SLACK_MINUTES;
 
-/**
- * @typedef {{nm: string, n: number, s: 0|1, last: number}} RaidAccount
- * @typedef {{key: string, st: number, tg: number, ty: number, px: number, py: number, first: number, n: number,
- *   a: Record<string, RaidAccount>, cl: null|{at: number, top: string[], n: number}, rc: Record<string, string>, told: boolean,
- *   by?: string}} RaidLedger
- */
+/** @typedef {{nm: string, n: number, s: 0|1, last: number}} RaidAccount
+ * @typedef {{key: string, st: number, tg: number, ty: number, px: number, py: number, first: number, n: number, a: Record<string, RaidAccount>, cl: null|{at: number, top: string[], n: number}, rc: Record<string, string>, told: boolean, by?: string}} RaidLedger */
 
-/**
- * @param {{key: string, st: number, tg: number, ty: number, px: number, py: number}} w
+/** @param {{key: string, st: number, tg: number, ty: number, px: number, py: number}} w
  * @param {number} nowMs
  * @param {string} [by]
- * @returns {RaidLedger}
- */
+ * @returns {RaidLedger} */
 export function newRaidLedger(w, nowMs, by = '') {
   return { key: w.key, st: w.st, tg: w.tg, ty: w.ty, px: w.px, py: w.py, first: nowMs, n: 0, a: {}, cl: null, rc: {}, told: false, by };
 }
 export const raidLedgerLast = (led) => Object.values(led.a ?? {}).reduce((t, r) => Math.max(t, Number.isFinite(r?.last) ? r.last : 0), Number.isFinite(led.first) ? led.first : 0);
-/**
- * @param {RaidLedger[]} ledgers
- * @param {number} nowMs
- */
+/** @param {RaidLedger[]} ledgers
+ * @param {number} nowMs */
 export function raidEvictPick(ledgers, nowMs) {
   const free = ledgers.filter((led) => led && !led.cl && nowMs - raidLedgerLast(led) >= RAID_LEDGER_BUSY_MS);
   if (!free.length) return null;
@@ -87,13 +77,11 @@ export function raidEvictPick(ledgers, nowMs) {
 
 export const raidCap = (led, nowMs) => RAID_KILLS_BURST + Math.floor(Math.max(0, nowMs - led.first) / RAID_KILL_MS);
 
-/**
- * @param {RaidLedger} led
+/** @param {RaidLedger} led
  * @param {string} acct
  * @param {string} name
  * @param {{n: number, s?: number}} w
- * @param {number} nowMs
- */
+ * @param {number} nowMs */
 export function foldRaidWord(led, acct, name, w, nowMs) {
   if (led.cl) return { credited: 0, known: !!led.a[acct] };
   let rec = led.a[acct];
@@ -115,11 +103,9 @@ export function foldRaidWord(led, acct, name, w, nowMs) {
 
 export const raidCleansed = (led) => led.n >= led.tg;
 
-/**
- * @param {RaidLedger} led
+/** @param {RaidLedger} led
  * @param {number} atMs
- * @returns {Array<[string, RaidAccount]>}
- */
+ * @returns {Array<[string, RaidAccount]>} */
 export function raidEarned(led, atMs) {
   return Object.entries(led.a).filter(([, r]) => r.s === 1 && atMs - r.last <= RAID_PRESENT_MS);
 }
@@ -135,10 +121,8 @@ export const raidLedgerState = (led) => ({ k: 'st', key: led.key, n: led.n, tg: 
 // Equal to DAY_SALT.raids and SHARED_DAY_SEED in src/world/worldTick.js.
 export const RAID_DAY_SALT = 5;
 const RAID_DAY_SEED = 0x44415953;
-/**
- * @param {number} day
- * @returns {() => number}
- */
+/** @param {number} day
+ * @returns {() => number} */
 export function raidDayRandom(day) {
   let a = ((day * 7919) ^ RAID_DAY_SEED ^ Math.imul(RAID_DAY_SALT, 0x9E3779B1)) >>> 0;
   return () => {
@@ -155,14 +139,12 @@ export const raidsPerDay = (regionCount) => Math.round((Math.max(0, regionCount 
 export const RAID_REGIONS_MAX = 64;
 export const RAID_SLOTS_MAX = raidsPerDay(RAID_REGIONS_MAX);
 
-/**
- * @template {{index: number, px: number, py: number}} T
+/** @template {{index: number, px: number, py: number}} T
  * @param {number} day
  * @param {ReadonlyArray<{region: number, towns: ReadonlyArray<T>}>|null} regions
  * @param {number} count
  * @param {() => number} random
- * @returns {Array<{region: number, town: T, st: number, ty: number, tg: number}>}
- */
+ * @returns {Array<{region: number, town: T, st: number, ty: number, tg: number}>} */
 export function rollRaidTowns(day, regions, count, random) {
   const lists = (regions ?? []).map((g) => ({ region: g.region, towns: [...g.towns] }));
   const out = [];
@@ -181,10 +163,8 @@ export function rollRaidTowns(day, regions, count, random) {
   return out;
 }
 
-/**
- * @param {number} day
- * @returns {Set<string>}
- */
+/** @param {number} day
+ * @returns {Set<string>} */
 export function raidDaySlots(day) {
   const random = raidDayRandom(day), out = new Set();
   for (let l = 0; l < RAID_SLOTS_MAX; l++) {
@@ -196,10 +176,8 @@ export function raidDaySlots(day) {
   }
   return out;
 }
-/**
- * @param {{st: number, tg: number, ty: number}} w
- * @param {Set<string>} slots
- */
+/** @param {{st: number, tg: number, ty: number}} w
+ * @param {Set<string>} slots */
 export const raidOnSlot = (w, slots) => slots.has(`${w.st}.${w.tg}.${w.ty}`);
 
 /** @param {ReadonlyArray<{region: number, towns: ReadonlyArray<{index: number, px: number, py: number}>}>|null} regions */
@@ -208,10 +186,8 @@ export const RAID_TOWNS_BYTES_MAX = 256 * 1024;
 export const RAID_TOWNS_CHUNK = 12 * 1024;
 export const RAID_TOWNS_CHUNKS_MAX = Math.ceil(RAID_TOWNS_BYTES_MAX / RAID_TOWNS_CHUNK);
 export const RAID_TOWNS_SHA_RE = /^[0-9a-f]{64}$/;
-/**
- * @param {unknown} s
- * @returns {ReadonlyArray<{region: number, towns: ReadonlyArray<{index: number, px: number, py: number}>}>|null}
- */
+/** @param {unknown} s
+ * @returns {ReadonlyArray<{region: number, towns: ReadonlyArray<{index: number, px: number, py: number}>}>|null} */
 export function readRaidTowns(s) {
   if (typeof s !== 'string' || s.length > RAID_TOWNS_BYTES_MAX) return null;
   let v;
@@ -231,21 +207,17 @@ export function readRaidTowns(s) {
   }
   return Object.freeze(out);
 }
-/**
- * @param {string} s
+/** @param {string} s
  * @param {SubtleCrypto|undefined} [subtle]
- * @returns {Promise<string|null>}
- */
+ * @returns {Promise<string|null>} */
 export async function raidTownsHash(s, subtle = globalThis.crypto?.subtle) {
   if (!subtle || typeof s !== 'string') return null;
   const d = new Uint8Array(await subtle.digest('SHA-256', new TextEncoder().encode(s)));
   return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-/**
- * @param {number} day
+/** @param {number} day
  * @param {ReadonlyArray<{region: number, towns: ReadonlyArray<{index: number, px: number, py: number}>}>} regions
- * @returns {Set<string>}
- */
+ * @returns {Set<string>} */
 export function raidDayIds(day, regions) {
   const out = new Set();
   for (const r of rollRaidTowns(day, regions, raidsPerDay(regions.length), raidDayRandom(day))) {

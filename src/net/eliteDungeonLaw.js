@@ -22,7 +22,6 @@ export const ED_FOE_RING = 3;
 export const ED_FOE_HEALTH_MULT = 1.5;
 export const ED_FOE_DAMAGE_MULT = 1.25;
 export const ED_KILL_SHARE = 0.6;
-export const ED_KILLS_MIN = 8;
 export const ED_KILLS_MAX = 30;
 
 export const ED_SIFRIT_HEALTH_MULT = 1.25;
@@ -103,8 +102,7 @@ export const edGraceLeft = (/** @type {number} */ pickDay, /** @type {number} */
 
 export function edKillsNeeded(/** @type {number} */ total) {
   const n = Math.max(0, total | 0);
-  if (n <= ED_KILLS_MIN) return n;
-  return Math.max(ED_KILLS_MIN, Math.min(ED_KILLS_MAX, Math.round(n * ED_KILL_SHARE)));
+  return Math.min(ED_KILLS_MAX, Math.round(n * ED_KILL_SHARE));
 }
 
 /**

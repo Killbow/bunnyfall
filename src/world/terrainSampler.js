@@ -117,15 +117,13 @@ export function kernelTerms(woods, mapPixelX, mapPixelY, hDim = HEIGHTMAP_DIMENS
   return { base, noise };
 }
 
-/**
- * @param {object} woods
+/** @param {object} woods
  * @param {number} mapPixelX
  * @param {number} mapPixelY
  * @param {number} hDim
  * @param {?object} [landform]
  * @param {?Float32Array} [classic]
- * @returns {Float32Array}
- */
+ * @returns {Float32Array} */
 export function generateSamples(woods, mapPixelX, mapPixelY, hDim = HEIGHTMAP_DIMENSION, landform = null, classic = null) {
   const kernel = sampleKernel(woods, mapPixelX, mapPixelY, hDim, true, landform, classic);
   const data = new Float32Array(hDim * hDim);

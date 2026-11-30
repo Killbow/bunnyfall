@@ -42,20 +42,13 @@ function sample(img, wrap, u, v, out) {
   out[0] = img.data[i] / 255; out[1] = img.data[i + 1] / 255; out[2] = img.data[i + 2] / 255; out[3] = img.data[i + 3] / 255;
 }
 
-/**
- * @typedef {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} ThumbImage
- * @typedef {{ color?: number[], picture?: ThumbImage | null, alpha?: string, cutoff?: number, twoSided?: boolean,
- *   wrap?: string[], uv?: { offset: number[], scale: number[], rotation: number } }} ThumbMaterial
- * @typedef {{ mesh: { positions: ArrayLike<number>, normals: ArrayLike<number>, uvs: ArrayLike<number>,
- *   indices: ArrayLike<number>, submeshes: { start: number, count: number }[] }, t?: number[], r?: number[], s?: number[],
- *   materials: ThumbMaterial[] }} ThumbPiece
- */
+/** @typedef {{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }} ThumbImage
+ * @typedef {{ color?: number[], picture?: ThumbImage | null, alpha?: string, cutoff?: number, twoSided?: boolean, wrap?: string[], uv?: { offset: number[], scale: number[], rotation: number } }} ThumbMaterial
+ * @typedef {{ mesh: { positions: ArrayLike<number>, normals: ArrayLike<number>, uvs: ArrayLike<number>, indices: ArrayLike<number>, submeshes: { start: number, count: number }[] }, t?: number[], r?: number[], s?: number[], materials: ThumbMaterial[] }} ThumbPiece */
 
-/**
- * @param {ThumbPiece[]} pieces
+/** @param {ThumbPiece[]} pieces
  * @param {{ size?: number }} [opts]
- * @returns {{ width: number, height: number, data: Uint8Array }}
- */
+ * @returns {{ width: number, height: number, data: Uint8Array }} */
 export function renderThumb(pieces, { size = POI_THUMB_SIZE } = {}) {
   const W = size * SUPER;
   const eye = thumbEye();
@@ -101,11 +94,9 @@ export function renderThumb(pieces, { size = POI_THUMB_SIZE } = {}) {
   return downsample(rgba, W, size);
 }
 
-/**
- * @param {ThumbPiece[]} pieces
+/** @param {ThumbPiece[]} pieces
  * @param {{ size?: number }} [opts]
- * @returns {{ width: number, height: number, data: Uint8Array } | null}
- */
+ * @returns {{ width: number, height: number, data: Uint8Array } | null} */
 export function renderThumbShown(pieces, opts = {}) {
   const shows = (/** @type {{ data: Uint8Array }} */ img) => {
     for (let i = 3; i < img.data.length; i += 4) if (img.data[i]) return true;
@@ -208,10 +199,8 @@ function chunk(type, body) {
   return [...be32(body.length), ...head, ...be32(crc32(head))];
 }
 
-/**
- * @param {ThumbImage} img
- * @returns {Uint8Array}
- */
+/** @param {ThumbImage} img
+ * @returns {Uint8Array} */
 export function encodePng({ width, height, data }) {
   const raw = new Uint8Array(height * (width * 4 + 1));
   for (let y = 0; y < height; y++) {

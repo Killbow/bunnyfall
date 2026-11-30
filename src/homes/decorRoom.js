@@ -594,15 +594,13 @@ export function createDecorRoom({
   };
 }
 
-/**
- * @param {any[]} figs
+/** @param {any[]} figs
  * @param {{ offer: Function }} lane
  * @param {boolean} on
  * @param {{ flats?: any, race?: any } | null} ctx
  * @param {number[]} eye
  * @param {number} dt
- * @returns {number}
- */
+ * @returns {number} */
 export function offerDecorFigures(figs, lane, on, ctx, eye, dt) {
   let n = 0;
   for (const e of figs) {
@@ -634,11 +632,8 @@ export function primedDecorList(key) {
   return p;
 }
 
-// Only an answer that holds pieces places the room. On a refusal or no answer, a first removal would write an empty
-// list over the service's, so the list is asked again with a doubling wait.
-/**
- * @param {{ ask: () => any, live: () => boolean, stand: (r: any) => void, later?: (f: () => void, ms: number) => any, wait?: number }} _spec
- */
+// Only an answer that holds pieces places the room, so a refusal never writes an empty list.
+/** @param {{ ask: () => any, live: () => boolean, stand: (r: any) => void, later?: (f: () => void, ms: number) => any, wait?: number }} _spec */
 export function askDecorList({ ask, live, stand, later = setTimeout, wait = DECOR_LIST_RETRY_MS }) {
   const again = () => {
     if (live()) later(() => { if (live()) askDecorList({ ask, live, stand, later, wait: Math.min(2 * wait, DECOR_LIST_RETRY_MAX_MS) }); }, wait)?.unref?.();

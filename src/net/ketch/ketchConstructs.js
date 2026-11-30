@@ -84,8 +84,7 @@ export function steer(floor, x, z, tx, tz, pad) {
   return [tx, tz];
 }
 
-/**
- * @param {number} id
+/** @param {number} id
  * @param {string} kind
  * @param {string} floor
  * @param {number} x
@@ -93,16 +92,13 @@ export function steer(floor, x, z, tx, tz, pad) {
  * @param {number} yw
  * @param {number} m
  * @param {number} now
- * @param {{ wake?: boolean, upAt?: number }} [o]
- */
+ * @param {{ wake?: boolean, upAt?: number }} [o] */
 export function newConstruct(id, kind, floor, x, z, yw, m, now, { wake = true, upAt = now } = {}) {
   return { id, kind, floor, x, z, y: KT_FLOORS[floor].y, yw, h: m, m, mv: null, atk: null, until: 0, lastA: -1, runA: 0, freeAt: 0, nextAt: upAt, walkUntil: 0, tg: null, tgAt: 0, wake, born: now, upAt, downAt: 0 };
 }
-/**
- * @param {string} kind
+/** @param {string} kind
  * @param {number} lvMean
- * @param {number} crew
- */
+ * @param {number} crew */
 export function constructHp(kind, lvMean, crew) {
   const K = KT_KINDS[kind];
   const per = K.hpS * dpsRef(lvMean);
@@ -173,16 +169,14 @@ export function chooseFor(B, here, threat, rng) {
   return here[Math.floor(rng() * here.length) % here.length];
 }
 
-/**
- * @param {any} B
+/** @param {any} B
  * @param {number} now
  * @param {any[]} here
  * @param {Record<string, number>} threat
  * @param {() => number} rng
  * @param {{ seq: number }} S
  * @param {any[]} out
- * @param {any[]} blows
- */
+ * @param {any[]} blows */
 export function beatConstruct(B, now, here, threat, rng, S, out, blows) {
   if (B.h <= 0 || !B.wake) return;
   const K = KT_KINDS[B.kind], F = KT_FLOORS[B.floor];

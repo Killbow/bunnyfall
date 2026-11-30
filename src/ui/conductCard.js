@@ -20,15 +20,13 @@ export const CONDUCT_CSS = `
 .dfconduct.touch .dfconduct-btn { min-height: 44px; padding: 8px 16px; }
 `;
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {() => void} o.agree
  * @param {() => void} [o.later]
  * @param {boolean} [o.touch]
  * @param {Document} [o.doc]
  * @param {any} [o.win]
- * @param {(close: () => void) => () => void} [o.register]
- */
+ * @param {(close: () => void) => () => void} [o.register] */
 export function createConductCard({ agree, later = () => {}, touch = false, doc = document, win = globalThis, register = registerOverlay }) {
   if (doc?.getElementById && !doc.getElementById(CONDUCT_STYLE_ID)) {
     const st = doc.createElement('style');

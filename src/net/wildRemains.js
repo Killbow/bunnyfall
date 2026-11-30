@@ -9,8 +9,7 @@ import { GOLD_INT_MAX } from '../items/itemLaw.js';
 export const WILD_PILE_ICON = Object.freeze({ archive: 216, record: 0 });
 export const WILD_NO_STORE = Object.freeze({ kg: 0, name: 'These remains' });
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {(data: any, room?: string|null) => boolean} o.send
  * @param {() => any} o.pool
  * @param {(p: number[]) => number[]} o.toScene
@@ -26,8 +25,7 @@ export const WILD_NO_STORE = Object.freeze({ kg: 0, name: 'These remains' });
  * @param {() => number} [o.now]
  * @param {(item: any) => string} [o.nameOf]
  * @param {() => string|null} [o.me]
- * @param {(cr: string, at: { r: string, i: number, rec: any }) => void} [o.collect]
- */
+ * @param {(cr: string, at: { r: string, i: number, rec: any }) => void} [o.collect] */
 export function createWildRemains({ send, pool, toScene, mine, pack, mint, addItem, stacksWith, unequip = () => {}, unpurse = () => 0, canTake = () => true, say = () => {}, now = () => Date.now(), nameOf = () => 'it', me = () => null, collect = () => {} }) {
   /** @type {Map<string, any>} */
   const recs = new Map();

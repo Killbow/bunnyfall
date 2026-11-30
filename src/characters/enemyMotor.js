@@ -39,7 +39,7 @@ export const KNOCKBACK_DECAY_PER_CLASSIC = 5;
 
 export const SIGHT_RADIUS = 4096 * GLOBAL_SCALE;
 export const HEARING_RADIUS = 25;
-export const FIELD_OF_VIEW = 180;
+export const FIELD_OF_VIEW = 90; // full enemy sight cone width in degrees, halved in canSeeTarget's withinYaw gate (was 180)
 export const MELEE_DISTANCE = 2.25;
 export const CLASSIC_MELEE_DISTANCE_VS_AI = 1.5;
 export const MIN_RANGED_DISTANCE = 240 * GLOBAL_SCALE;

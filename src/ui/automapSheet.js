@@ -48,31 +48,8 @@ export const READABLE_SCALE = 4;
 
 const _frames = new WeakMap();
 
-/**
- * @typedef {{revealed?: Set<string>, visitedThisRun?: Set<string>, entranceDiscovered?: boolean,
- *            notes?: Map<number, {position: number[], note: string}>,
- *            teleporters?: Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}>,
- *            trail?: Set<string>, trailAll?: boolean}} AutomapRecord
- *
- * @param {{
- *   record?: () => AutomapRecord|null,
- *   model?: () => {rows?: Array<object>}|null,
- *   player?: () => {feet?: number[], yaw?: number}|null,
- *   startMarker?: {x:number,y:number,z:number}|null,
- *   insideBuilding?: boolean,
- *   title?: string,
- *   askText?: (initial: string, done: (text: string|null) => void) => void,
- *   party?: () => Array<{acct?: string|null, name?: string, feet?: number[], yaw?: number}>,
- *   solid?: boolean,
- *   domTools?: boolean,
- *   portals?: Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}>
- *     | (() => Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}>|null),
- *   fires?: ReadonlyArray<number[]> | (() => ReadonlyArray<number[]>|null),
- *   echoes?: ReadonlyArray<number[]> | (() => ReadonlyArray<number[]>|null),
- *   quests?: ReadonlyArray<{at: number[], name?: string, followed?: boolean}>
- *     | (() => ReadonlyArray<{at: number[], name?: string, followed?: boolean}>|null),
- * }} deps
- */
+/** @typedef {{revealed?: Set<string>, visitedThisRun?: Set<string>, entranceDiscovered?: boolean, notes?: Map<number, {position: number[], note: string}>, teleporters?: Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}>, trail?: Set<string>, trailAll?: boolean}} AutomapRecord
+ * @param {{ record?: () => AutomapRecord|null, model?: () => {rows?: Array<object>}|null, player?: () => {feet?: number[], yaw?: number}|null, startMarker?: {x:number,y:number,z:number}|null, insideBuilding?: boolean, title?: string, askText?: (initial: string, done: (text: string|null) => void) => void, party?: () => Array<{acct?: string|null, name?: string, feet?: number[], yaw?: number}>, solid?: boolean, domTools?: boolean, portals?: Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}> | (() => Map<string, {entrance?: {pos: number[]}, exit?: {pos: number[]}}>|null), fires?: ReadonlyArray<number[]> | (() => ReadonlyArray<number[]>|null), echoes?: ReadonlyArray<number[]> | (() => ReadonlyArray<number[]>|null), quests?: ReadonlyArray<{at: number[], name?: string, followed?: boolean}> | (() => ReadonlyArray<{at: number[], name?: string, followed?: boolean}>|null), }} deps */
 export function createAutomapSheet(deps = {}) {
   let frame = null;
   let cut = null;
@@ -107,7 +84,6 @@ export function createAutomapSheet(deps = {}) {
   let solidImage = null;
   let solidBlitted = false;
   let clockNow = 0, lastZoomAt = -1e9, lastScale = null;
-
 
   const rec = () => deps.record?.() ?? null;
   const idx = () => deps.model?.() ?? null;

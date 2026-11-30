@@ -1,7 +1,4 @@
 // @ts-check
-// Realm characters: the row in D1, the save in R2, and the lease that says which tab may write it.
-// A join mints a new lease and frees the account's other characters; a checkpoint needs that lease and seq + 1.
-// Each write gets a new object key before the row moves to it, so a losing write leaves the current save intact.
 // Every statement binds the resolved player; no route takes a player id from the caller.
 
 import { SAVE_MAX_BYTES } from './service.js';
@@ -199,7 +196,6 @@ export async function grantCustomsPass({ db, nowS }, actor, env, { name, account
   return { ok: true, target: target.id, name: displayName(target), open: !revoke, changed: wrote.meta.changes > 0 };
 }
 
-// Names why customsRealm's guarded write refused; that write alone decides who comes in.
 /** @param {any} ctx @param {string} playerId @param {string} originId */
 export async function customsRefusal({ db }, playerId, originId) {
   const counted = await db.prepare('SELECT spent FROM realm_census WHERE player = ? AND char_id = ?').bind(playerId, originId).first();
@@ -285,8 +281,6 @@ export async function realmSaveTextOf(/** @type {any} */ object) {
   return object ? saveTextOf(await objectBytesOf(object), REALM_TEXT_MAX_BYTES) : null;
 }
 
-// A character born online must match a fresh chargen. A customs character brings no more than the allowance
-// for the level in the row summary, which nothing writes before the first save lands.
 /** @param {string | null} text @param {{ origin_id?: string | null, summary?: string | null }} row */
 export function firstSaveRefusal(text, row) {
   let save = null;
@@ -304,7 +298,6 @@ export function firstSaveRefusal(text, row) {
 export const JUDGE_COLUMNS = 'judged_seq, held, held_at, strikes, review, wealth, witnessed, allowance, played_at, clean_obj, clean_seq,'
   + ' dupes, judge_rev, svc_seq, level_seen, level_at, law_sig, law_excused, law_v, wealth_v, held_until, law_holds, law_at';
 
-// record-unjudged means no checkpoint has been judged yet, so the record moves nothing until one is.
 /** @param {{ held?: string | null, judged_seq?: number | null } | null} row */
 export function holdRefusal(row) {
   if (!row) return null;
@@ -330,8 +323,6 @@ export async function craftHoldOf(/** @type {any} */ db, /** @type {string} */ p
   return row?.held ? { error: 'trade-held', held: row.held } : null;
 }
 
-// The object lands at a new key, and the row moves to it only while the lease and seq still hold.
-// A verdict never refuses a save: it holds the character's trade, in the same batch that moves the row.
 /**
  * @param {any} ctx
  * @param {string} playerId
@@ -444,8 +435,7 @@ export function realmAtOf(/** @type {any} */ v) {
   return { id, lease, seq };
 }
 
-// Writes the next record object and returns the steps that move the row, for the caller to batch with its act.
-// After that batch the caller drops prev when it landed, or key when it did not.
+// After the batch the caller drops prev when it landed, or key when it did not.
 /**
  * @param {any} ctx
  * @param {string} playerId
@@ -501,7 +491,6 @@ export async function prepareRealmRecord({ db, bucket, rand, nowS }, playerId, a
   return { steps, key, prev: row.prev === row.clean_obj ? null : row.prev, seq: at.seq + 1 };
 }
 
-// Changes a record on a relay-signed word with no tab lease, then clears the lease so the playing tab must rejoin.
 /**
  * @param {any} ctx
  * @param {string} playerId
@@ -637,8 +626,6 @@ const GUARD_SQL = 'INSERT INTO realm_tx_guard (moved, expected) SELECT 1, 0 WHER
 const LIVING_OWNER_SQL = `SELECT 1 FROM home_owners o JOIN realm_characters c ON c.id = o.char_id AND c.player = o.player AND c.dead_at IS NULL
   WHERE o.map_id = ?1 AND o.building_key = ?2`;
 
-// Each house passes to the earliest-added living co-owner under HOME_CAP, or goes. A house that goes is refused
-// while tenants, rent due, or a stocked trader holds it.
 /** @param {any} db @param {string} playerId @param {string} id @param {number} nowS */
 async function homesStand(db, playerId, id, nowS) {
   const houses = (await db.prepare('SELECT map_id, building_key, deed, guild_id FROM homes WHERE player = ? AND char_id = ? ORDER BY map_id, building_key').bind(playerId, id).all())?.results ?? [];
@@ -726,8 +713,6 @@ async function dropCharacterObjects(/** @type {any} */ bucket, /** @type {string
   } catch {}
 }
 
-// Undoes a customs whose first save never landed: the carry runs back and the spent census rows are unspent.
-// The row goes only while bytes = 0, so a save that lands meanwhile keeps the character.
 /** @param {any} ctx @param {string} playerId @param {string} id @param {string} originId */
 async function undoCustoms({ db, bucket }, playerId, id, originId) {
   try {

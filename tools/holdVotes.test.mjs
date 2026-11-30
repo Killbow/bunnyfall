@@ -12,7 +12,7 @@ function fixture() {
     CREATE TABLE hold_donations (player TEXT, receipt TEXT, character TEXT, material TEXT, origin TEXT, qty INTEGER, points INTEGER);
     CREATE TABLE prof_stores (player TEXT, char_id TEXT, material TEXT, origin TEXT, qty INTEGER);
     INSERT INTO players (id, handle) VALUES ('a', 'Alice'), ('b', 'Bob'), ('g', NULL)`);
-  sql.exec(readFileSync(new URL('../server-account/migrations/0229_hold_votes.sql', import.meta.url), 'utf8'));
+  sql.exec(readFileSync(new URL('../server-account/migrations/0230_hold_votes.sql', import.meta.url), 'utf8'));
   const prepare = (text, args = []) => ({
     bind: (...a) => prepare(text, a),
     run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...args).changes) } }),

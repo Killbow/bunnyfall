@@ -30,18 +30,7 @@ export function newBoutId(rand = (n) => globalThis.crypto.getRandomValues(new Ui
 }
 export const hitKindOf = (kind) => (kind === 'arrow' ? ARENA_HIT.Shaft : kind === 'spell' ? ARENA_HIT.Spell : ARENA_HIT.Melee);
 
-/**
- * @param {{
- *   now?: () => number, session: () => any, makeHall: () => any, account: any, store?: any, bouts: any,
- *   lane?: () => boolean, nowS?: () => number,
- *   enterFloor: (kind: string, o: string, side?: number) => Promise<boolean>|boolean, closeWindow?: () => void,
- *   say?: (line: string) => void, notice?: (lines: string[]) => void, names?: (seed: number) => (i: number, mobile: number) => any,
- *   level?: () => number, guest?: () => boolean, signedIn?: () => boolean, struck?: (d: number) => void, myHealth?: (hp: number, max: number) => void,
- *   inBout?: () => boolean, character?: () => (string|null), characterName?: () => (string|null), onRenown?: (data: any) => void,
- *   verdictHeard?: () => void,
- *   standOnMark?: (kind: string) => boolean, leaveFloor?: () => boolean, rand?: (n: number) => Uint8Array, heal?: () => void,
- * }} deps
- */
+/** @param {{ now?: () => number, session: () => any, makeHall: () => any, account: any, store?: any, bouts: any, lane?: () => boolean, nowS?: () => number, enterFloor: (kind: string, o: string, side?: number) => Promise<boolean>|boolean, closeWindow?: () => void, say?: (line: string) => void, notice?: (lines: string[]) => void, names?: (seed: number) => (i: number, mobile: number) => any, level?: () => number, guest?: () => boolean, signedIn?: () => boolean, struck?: (d: number) => void, myHealth?: (hp: number, max: number) => void, inBout?: () => boolean, character?: () => (string|null), characterName?: () => (string|null), onRenown?: (data: any) => void, verdictHeard?: () => void, standOnMark?: (kind: string) => boolean, leaveFloor?: () => boolean, rand?: (n: number) => Uint8Array, heal?: () => void, }} deps */
 export function createArenaOnline(deps) {
   const now = deps.now ?? (() => performance.now());
   const nowS = () => Math.floor(deps.nowS?.() ?? Date.now() / 1000);

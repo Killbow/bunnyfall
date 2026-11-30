@@ -111,6 +111,8 @@ export const VC_PROFILE = Object.freeze({
   thunder:  Object.freeze({ base: 500,  top: 4200, density: 1.00, dark: 0.70, flat: 0.50, shear: 0.50, vary: 0.40 }),
   sandstorm: Object.freeze({ base: 0,   top: 900,  density: 1.00, dark: 0.35, flat: 0.95, shear: 0.05, vary: 0.00 }),
 });
+// A sandstorm's layer starts at the ground, so it is no deck for a camera to stay under.
+export const deckBaseOf = (weather) => (weather === 'sandstorm' ? null : VC_PROFILE[weather]?.base ?? null);
 export const DECK_VARY_FULL = Math.min(...Object.values(VC_PROFILE).map((r) => r.vary).filter((v) => v > 0));
 export const CELL_TINT = Object.freeze({ sandstorm: Object.freeze([0.88, 0.72, 0.46]) });
 const PROFILE_KEYS = ['base', 'top', 'density', 'dark', 'flat', 'shear', 'vary'];

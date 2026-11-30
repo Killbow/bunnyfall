@@ -21,15 +21,13 @@ export const torchRange = (item) =>
 
 const torchStateOf = (entity) => (entity._torch ??= { tickTimeBuffer: 0, guttering: 0 });
 
-/**
- * @param entity
+/** @param entity
  * @param dtSeconds
  * @param fromItems
  * @param say
  * @param rolls
  * @param nameOf
- * @returns {{ lit: boolean, range: number, died: (object|null) }}
- */
+ * @returns {{ lit: boolean, range: number, died: (object|null) }} */
 export function tickPlayerTorch(entity, dtSeconds, { fromItems = null, say = null, rolls = Math.random, nameOf = null } = {}) {
   const enabled = fromItems ?? getBool('Enhancements', 'PlayerTorchFromItems');
   const st = torchStateOf(entity);

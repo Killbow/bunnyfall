@@ -10,6 +10,12 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Nyx has left her camp for good and now keeps the bar of every town's magical tavern. Press N in the keeper's menu to open her wares; the camp, its tents and its map mark are gone.
 - Changed: Cleansing an elite dungeon now pays 5 Imperial Argents instead of 50 Dusk Tokens, and the dungeons appear far more slowly: one or two every six hours, at most sixteen at a time.
 - Changed: The Notices of the Realm now tell of Sentinel's warriors and their envoy in place of the Purple Haze over Cromwark.
+- Fixed: Under the Bilinear and Trilinear World Texture Filter, the ground no longer shows thin lines along the edge of every tile. Point, the default, is unchanged.
+- Fixed: Under the Bilinear and Trilinear World Texture Filter, the weapon, the spell hands, flats and other cut-out pictures no longer have a thin dark outline. Point, the default, is unchanged.
+- Fixed: Every melee hit, and every arrow shot with a weapon technique, crashed the game with an error and froze the fight. Hits land again.
+- Fixed: The first town decoration shown after loading, such as a caravan rug, could appear as a plain black block in the room and the decorating panel. It now draws normally.
+- Fixed: In a sandstorm, the Overworld travel view camera kept tipping down at the ground. It now holds the same view as in clear weather.
+- Fixed: Sifrit's hit cap now holds whatever the attack: no single write to her health takes more than 2% of it, so no blow, from any player or any kind of attack, can take a bigger bite.
 - Added: A Close interior gaps setting under Textures & looks. Turned on, the thin lines where walls, floors and ceilings meet inside buildings are filled in, and closed doors fill their frames. It is off by default, as in Daggerfall Unity.
 - Added: Sifrit's fight has its own sound: a start sound when it begins, three callouts she makes through it, and a boss theme that plays over the game's music until she falls.
 - Changed: the way into Sifrit's court is now a crack in reality: a jagged rift opens in the air, glowing at its edge and swirling with void, and you walk into it. The rift home in her court is a crack too.

@@ -25,17 +25,10 @@ export const TEMPER_ROLL = 0.45;
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const share = (f) => (f.maxHealth > 0 ? clamp01(f.health / f.maxHealth) : 0);
 
-/**
- * @typedef {{ id: string, name: string, side: number, maxHealth: number, health: number, temper: number, ai: boolean,
- *   home?: string, epithet?: string, out: null|'yield'|'fall'|'ringout', outAt: number, dealt: number, hits: number,
- *   misses: number, crits: number, low: boolean, comeback: boolean, outsideAt: number, fleeing: boolean, atMark: boolean,
- *   temperAt: number, pos: number[]|null }} BoutFighter
- * @typedef {{ k: string, at: number, a?: string, b?: string, dmg?: number, n?: number, side?: number|null, how?: string }} BoutEvent
- */
+/** @typedef {{ id: string, name: string, side: number, maxHealth: number, health: number, temper: number, ai: boolean, home?: string, epithet?: string, out: null|'yield'|'fall'|'ringout', outAt: number, dealt: number, hits: number, misses: number, crits: number, low: boolean, comeback: boolean, outsideAt: number, fleeing: boolean, atMark: boolean, temperAt: number, pos: number[]|null }} BoutFighter
+ * @typedef {{ k: string, at: number, a?: string, b?: string, dmg?: number, n?: number, side?: number|null, how?: string }} BoutEvent */
 
-/**
- * @param {{ id: string, kind?: string, fighters: any[], ring: { centre: number[], radius: number }, now: number, limitMs?: number, tier?: number, label?: string, judgesFloor?: number }} o
- */
+/** @param {{ id: string, kind?: string, fighters: any[], ring: { centre: number[], radius: number }, now: number, limitMs?: number, tier?: number, label?: string, judgesFloor?: number }} o */
 export function newBout({ id, kind = 'exhibition', fighters, ring, now, limitMs = BOUT_LIMIT_MS, tier = 0, label = '', judgesFloor = 0 }) {
   if (!Array.isArray(fighters) || fighters.length < 2) throw new Error('arenaBout: a bout needs two fighters');
   const sides = new Set(fighters.map((f) => f.side));
@@ -196,10 +189,8 @@ function timeUp(b, now) {
   finish(b, side, 'judges', now, tallies);
 }
 
-/**
- * @param {any} b
- * @param {{ from: string, to: string, dmg: number, health?: number, crit?: boolean, now: number }} blow
- */
+/** @param {any} b
+ * @param {{ from: string, to: string, dmg: number, health?: number, crit?: boolean, now: number }} blow */
 export function boutHit(b, blow) {
   const { from, to, dmg, health, crit = false, now } = blow;
   if (!boutLive(b)) return false;

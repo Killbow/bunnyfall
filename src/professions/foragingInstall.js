@@ -35,16 +35,14 @@ export const foragingCustomItemsForGroup = (group) => {
 };
 registerCustomItemsForGroup(foragingCustomItemsForGroup);
 
-/**
- * @typedef {object} ForagingHost
+/** @typedef {object} ForagingHost
  * @property {() => import('./foragingLaw.js').ForagingWorld} world
  * @property {() => number} monthValue
  * @property {() => object} [entity]
  * @property {(name: string) => boolean} startQuest
  * @property {() => boolean} [professionsOpen]
  * @property {(action: string) => (string|null)} [keyLabel]
- * @property {(templateIndex: number) => (false|'started'|'taken')} [professionUse]
- */
+ * @property {(templateIndex: number) => (false|'started'|'taken')} [professionUse] */
 let _host = /** @type {ForagingHost|null} */ (null);
 export function setForagingHost(h) { const prev = _host; _host = h ?? null; return prev; }
 export const foragingHost = () => _host;

@@ -11,7 +11,7 @@ import { CROSSBOW_TEMPLATE, CROSSBOW_COOLDOWN_MULT } from '../characters/crossbo
 import { WEAPONS, weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { POSES } from '../characters/poses.js';
-import { calculateAttackDamage } from './formulas.js';
+import { calculateAttackDamage, successfulSneakAttackText } from './formulas.js';
 import { isShieldTemplate } from '../items/armorMaterials.js';
 import { equipDelayFor } from '../characters/equip.js';
 import { getBool, getFloat, getInt } from '../platform/settings.js';
@@ -403,10 +403,11 @@ export class PlayerWeapon {
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });
-      const blow = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
+      let dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
         : techOn(foe) ? scaleBlowDamage(rolled, blowMult(tb, foe)) : rolled;
-      if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, blow);
-      const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, blow);
+      if (dmg > 0 && foeUnaware(foe)) dmg *= 2; // a landed blow on an unaware enemy is the flat sneak-attack double.
+      if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, dmg);
+      const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, dmg);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);
       if (damage > 0) tb?.noteDamage?.(foe);
       results.push({ foe, damage });

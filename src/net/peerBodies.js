@@ -34,12 +34,10 @@ export const BODY_GATE_STALL_MS = 20000;
 /** @returns {{ busy: boolean, high: Array<() => Promise<any>>, low: Array<() => Promise<any>> }} */
 export function createBuildGate() { return { busy: false, high: [], low: [] }; }
 export const BODY_BUILD_GATE = createBuildGate();
-/**
- * @param {{ busy: boolean, high: Array<() => Promise<any>>, low: Array<() => Promise<any>> }} gate
+/** @param {{ busy: boolean, high: Array<() => Promise<any>>, low: Array<() => Promise<any>> }} gate
  * @param {() => any} build
  * @param {boolean} [low]
- * @returns {Promise<void>}
- */
+ * @returns {Promise<void>} */
 export function gateBuild(gate, build, low = false) {
   return new Promise((resolve) => {
     (low ? gate.low : gate.high).push(() => Promise.resolve().then(build).catch(() => null).then(() => resolve()));
@@ -205,11 +203,9 @@ const seedOf = (id) => { let h = 0; for (const c of String(id)) h = (Math.imul(h
 
 const _rows = new Float64Array(16);
 const SIDES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1]];
-/**
- * @param {ArrayLike<number>|null|undefined} proj
+/** @param {ArrayLike<number>|null|undefined} proj
  * @param {ArrayLike<number>|null|undefined} view
- * @param {Float64Array} [out]
- */
+ * @param {Float64Array} [out] */
 export function viewPlanes(proj, view, out = new Float64Array(20)) {
   if (proj?.length !== 16 || view?.length !== 16) return null;
   for (let r = 0; r < 4; r++) {
@@ -231,8 +227,7 @@ export function sphereInView(planes, x, y, z, r) {
 const bySkinRank = (a, b) => b.rank - a.rank || a.posedAt - b.posedAt || a.d2 - b.d2;
 
 export class PeerBodies {
-  /**
-   * @param {object} p
+  /** @param {object} p
    * @param {import('../render/contract.js').RendererLike} p.renderer
    * @param {() => boolean} [p.enabled]
    * @param {Function} [p.createRig]
@@ -244,8 +239,7 @@ export class PeerBodies {
    * @param {{max?: number, range?: number, skinBudget?: number, spareMax?: number, buildInRange?: boolean, hysteresis?: number}} [p.limits]
    * @param {ReturnType<typeof createBuildGate>|null} [p.gate]
    * @param {boolean} [p.casts]
-   * @param {() => any} [p.horses]
-   */
+   * @param {() => any} [p.horses] */
   constructor({ renderer, enabled = () => true, createRig = createFpArm, buildOpts = peerBuildOpts, now = () => Date.now(), generation = () => 0, warn = (m) => console.warn(m), collider = () => null, limits = null, gate = null, casts = false, horses = () => null }) {
     this.renderer = renderer;
     this._casts = !!casts;

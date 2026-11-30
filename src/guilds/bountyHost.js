@@ -38,33 +38,7 @@ export const BOUNTY_REFUSALS = Object.freeze({
   party: 'Your party has already claimed this bounty today.',
 });
 
-/**
- * @param {{
- *   now: () => number,
- *   level: () => number,
- *   entity: () => any,
- *   townName: (px:number, py:number) => string,
- *   regionAt?: (px:number, py:number) => number,
- *   siteOk: (x:number, y:number) => boolean,
- *   dungeonAt?: (x:number, y:number) => (string|null),
- *   graveyardAt?: (x:number, y:number) => (string|null),
- *   playerPixel: () => ({x:number, y:number} | null),
- *   dungeonPixel?: () => ({x:number, y:number} | null),
- *   canStand: () => boolean,
- *   canStandDungeon?: () => boolean,
- *   standPack: (o:{id:string, mobileType:number, count:number, stage:number, farm:boolean, target?:{px:number, py:number},
- *     farmKey?:string, huntKey?:string}) => ({ foes: Promise<any[]>, dx:number, dz:number } | { far:true, dx:number, dz:number } | null),
- *   standDungeonPack?: (o:{id:string, mobileType:number, count:number}) => ({ foes: Promise<any[]>, dx:number, dz:number } | null),
- *   foePool?: () => any[],
- *   say: (line:string) => void,
- *   showNotice: (n:any) => boolean,
- *   openBoardWindow: (deps:any) => void,
- *   social?: () => ({ acct:string|null, inParty:boolean, mates:Array<{acct:string, name:string, p:any, online?:boolean}> } | null),
- *   posePixel?: () => ({x:number, y:number} | null),
- *   rolls?: () => number,
- *   hunt?: { door: any, storage?: any, character: () => (string|null), saved?: () => void } | null,
- * }} deps
- */
+/** @param {{ now: () => number, level: () => number, entity: () => any, townName: (px:number, py:number) => string, regionAt?: (px:number, py:number) => number, siteOk: (x:number, y:number) => boolean, dungeonAt?: (x:number, y:number) => (string|null), graveyardAt?: (x:number, y:number) => (string|null), playerPixel: () => ({x:number, y:number} | null), dungeonPixel?: () => ({x:number, y:number} | null), canStand: () => boolean, canStandDungeon?: () => boolean, standPack: (o:{id:string, mobileType:number, count:number, stage:number, farm:boolean, target?:{px:number, py:number}, farmKey?:string, huntKey?:string}) => ({ foes: Promise<any[]>, dx:number, dz:number } | { far:true, dx:number, dz:number } | null), standDungeonPack?: (o:{id:string, mobileType:number, count:number}) => ({ foes: Promise<any[]>, dx:number, dz:number } | null), foePool?: () => any[], say: (line:string) => void, showNotice: (n:any) => boolean, openBoardWindow: (deps:any) => void, social?: () => ({ acct:string|null, inParty:boolean, mates:Array<{acct:string, name:string, p:any, online?:boolean}> } | null), posePixel?: () => ({x:number, y:number} | null), rolls?: () => number, hunt?: { door: any, storage?: any, character: () => (string|null), saved?: () => void } | null, }} deps */
 export function createBountyHost(deps) {
   const rolls = deps.rolls ?? Math.random;
   let ledger = newBountyLedger();

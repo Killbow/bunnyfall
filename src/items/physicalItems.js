@@ -92,11 +92,9 @@ export function worldHeight(item, settings = null) {
 export const showsOnCorpse = (item, settings) => !!item && settings?.enemyDrops !== false && !settings?.disabled?.has(itemCategory(item));
 
 export const PI_ALPHA_VISIBLE = 128;
-/**
- * @param {ArrayLike<number>} colors
+/** @param {ArrayLike<number>} colors
  * @param {number} width
- * @param {number} height
- */
+ * @param {number} height */
 export function visibleBox(colors, width, height) {
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
   for (let y = 0; y < height; y++) {
@@ -121,13 +119,10 @@ export function cropTo(colors, width, box) {
   }
   return out;
 }
-// Both image sources give transparent texels as black, and mipmaps blend that black into a dark outline.
-// Each unowned texel takes the color of its owned neighbors and keeps its alpha.
-/**
- * @param {Uint8ClampedArray} c
+// Transparent texels decode as black, so each unowned texel takes the color of its owned neighbors.
+/** @param {Uint8ClampedArray} c
  * @param {number} w
- * @param {number} h
- */
+ * @param {number} h */
 export function bleedEdges(c, w, h, passes = 2) {
   const owned = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) owned[i] = c[i * 4 + 3] >= PI_ALPHA_VISIBLE ? 1 : 0;
@@ -198,15 +193,13 @@ export const spiralPoint = (centre, i) => {
   const r = i ? PI_SPIRAL.ring * Math.sqrt(i) : 0, a = i * PI_SPIRAL.golden;
   return [centre[0] + Math.cos(a) * r, centre[1], centre[2] + Math.sin(a) * r];
 };
-/**
- * @param {number[]} anchor
+/** @param {number[]} anchor
  * @param {number[]} centre
  * @param {number} radius
  * @param {{ i: number }} next
  * @param {Array<{ pos: number[], r: number }>} placed
  * @param {(p: number[]) => (number|null)} floorAt
- * @param {(a: number[], b: number[]) => boolean} [clear]
- */
+ * @param {(a: number[], b: number[]) => boolean} [clear] */
 export function spiralDrop(anchor, centre, radius, next, placed, floorAt, clear = () => true) {
   for (let t = 0; t < PI_SPIRAL.tries; t++) {
     const p = spiralPoint(centre, next.i++);
@@ -235,11 +228,9 @@ export function makeBody(pos, vel = [0, 0, 0], half = [0.2, 0.2], h = 0.4) {
 }
 export function settleBody(b) { b.vel[0] = 0; b.vel[1] = 0; b.vel[2] = 0; b.settled = true; b.quietFor = 0; }
 
-/**
- * @param {ReturnType<typeof makeBody>} b
+/** @param {ReturnType<typeof makeBody>} b
  * @param {(x: number, y: number, z: number) => (number|null)} ground
- * @param {((from: number[], dir: number[], len: number) => (number|null))|null} [wall]
- */
+ * @param {((from: number[], dir: number[], len: number) => (number|null))|null} [wall] */
 export function stepBody(b, ground, wall = null) {
   if (b.settled) return 'rest';
   const B = PI_BODY, dt = B.dt;
@@ -301,11 +292,9 @@ export function flyBody(b, dt, ground, wall = null) {
   }
   return what;
 }
-// Settled bodies still push others but never move. This writes velocity only; the settle timer belongs to stepBody.
-/**
- * @param {Array<ReturnType<typeof makeBody>>} bodies
- * @param {number} dt
- */
+// Settled bodies push others but never move. This writes velocity only; stepBody times settling.
+/** @param {Array<ReturnType<typeof makeBody>>} bodies
+ * @param {number} dt */
 export function shoulder(bodies, dt) {
   const S = PI_SEPARATION;
   const cell = (v) => Math.floor(v);
@@ -395,10 +384,8 @@ export const diedRecently = (entity, at = Date.now()) => { const t = entity && t
 export const shiftDropRefusal = (item) => (item?.group === 'Transportation' ? { text: CANNOT_REMOVE_ITEM_TEXT }
   : isKeptSpellbook(item) ? { text: SPELLBOOK_KEPT_TEXT } : null);
 
-/**
- * @param {any} item
- * @param {{ items: any[], entity: any, getQuest?: any, dropRefusal?: (() => (string|null))|null, drop: (list: any[]) => any }} o
- */
+/** @param {any} item
+ * @param {{ items: any[], entity: any, getQuest?: any, dropRefusal?: (() => (string|null))|null, drop: (list: any[]) => any }} o */
 export function shiftDrop(item, { items, entity, getQuest = null, dropRefusal = null, drop }) {
   const name = () => itemLongName(item, { getQuest });
   const no = shiftDropRefusal(item);

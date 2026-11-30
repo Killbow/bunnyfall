@@ -99,7 +99,7 @@ export const studioWorn = () => _worn;
 export const studioGeneration = () => _generation;
 export function _resetStudioArt() { _install = null; _decoded = Promise.resolve(); _decode = decodePng; _worn = []; _slots.clear(); }
 
-// `topDown` is for hosts that upload row 0 as the top; others use the color32 order, row 0 at the bottom.
+// `topDown` is for hosts that upload row 0 as the top; others use color32 order, row 0 at bottom.
 /**
  * @param {number} archive
  * @param {number} record
@@ -115,7 +115,7 @@ export function paintedReplacement(archive, record, { topDown = false } = {}) {
 
 const _slots = new Map();
 
-// The renderer keeps the first picture a key is given, so a host lets the painted one go before a late one goes up.
+// The renderer keeps the first picture a key is given, so a host sends the painted one first.
 // Only the newest wear of a slot takes a late picture.
 /**
  * @template P

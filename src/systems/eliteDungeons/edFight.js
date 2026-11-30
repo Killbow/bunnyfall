@@ -15,7 +15,7 @@ const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
 const PORTAL_REOPEN_MS = 200_000;
 
-/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
+/** @param {{ io: () => any, book: () => any, loc: () => any, foes: () => any[], layoutCount: () => number | undefined, standNear: (mobileType: number) => any, standAt: (mobileType: number, at: number[]) => any, portal?: (entry: any) => boolean, inArena?: () => boolean, won?: () => void, feet: () => number[] | null, say: (text: string) => void, bar: (b: { name: string, frac: number } | null) => void, now?: () => number, nowMs?: () => number }} deps */
 export function createEliteDungeonFight(deps) {
   const now = deps.now ?? (() => performance.now() / 1000);
   const nowMs = deps.nowMs ?? Date.now;
@@ -29,9 +29,10 @@ export function createEliteDungeonFight(deps) {
     deps.say(t('ed.enter', 'An elite dungeon held by Cromwark\'s creatures. Defeat them to draw out its keeper.'));
   }
 
-  function tally(foes) {
+  function tally(foes, count) {
     let total = 0, dead = 0;
-    for (const f of foes) {
+    for (let i = 0; i < count; i++) {
+      const f = foes[i];
       if (!f?.entity?.edFoe || f.entity.edSummon || f.entity.allied) continue;
       total++;
       if (f.dead) dead++;
@@ -44,7 +45,7 @@ export function createEliteDungeonFight(deps) {
     const door = deps.io?.();
     if (!door) return;
     const res = await eliteDungeonSummon(door, r.key).catch(() => null);
-    if (run !== r) return;
+    if (run !== r || r.defeated) return;
     if (res?.ok && res.data?.summon) {
       const live = (deps.foes() ?? []).some((f) => f && !f.dead && f.entity?.edSifrit);
       if (live) return;
@@ -73,13 +74,18 @@ export function createEliteDungeonFight(deps) {
   }
 
   async function claim(r) {
-    r.claimAt = nowMs() + CLAIM_RETRY_MS; r.claimTries++;
     const door = deps.io?.();
-    if (!door) return;
-    const res = await eliteDungeonClear(door, r.key).catch(() => null);
-    if (run !== r || r.claimed) return;
-    if (res?.ok && res.data?.cleansed) cleansed(r, Number(res.data.argents) || 0);
-    else if (res && !res.ok && (res.error === 'ed-unknown' || res.error === 'ed-not-present')) r.claimTries = CLAIM_TRIES;
+    if (door) {
+      const res = await eliteDungeonClear(door, r.key).catch(() => null);
+      if (res?.ok && res.data?.cleansed) {
+        if (run === r) cleansed(r, Number(res.data.argents) || 0);
+        else deps.book()?.drop?.(r.key);
+        return;
+      }
+      if (res?.error === 'ed-unknown') return;
+      if (res?.error === 'ed-not-present') await eliteDungeonSummon(door, r.key).catch(() => null);
+    }
+    if (++r.claimTries < CLAIM_TRIES) setTimeout(() => void claim(r), CLAIM_RETRY_MS);
   }
 
   function hers(f, t0) {
@@ -120,9 +126,10 @@ export function createEliteDungeonFight(deps) {
         const foes = deps.foes() ?? [];
         const t0 = now();
         if (!r.claimed) {
-          const { total, dead } = tally(foes);
+          const count = deps.layoutCount();
+          const { total, dead } = tally(foes, count ?? 0);
           const need = edKillsNeeded(total);
-          if (!r.met && total > 0 && dead >= need) { r.met = true; deps.say(t('ed.met', 'Enough defenders have fallen. Something stirs in the dark...')); }
+          if (!r.met && count != null && dead >= need) { r.met = true; deps.say(t('ed.met', 'Enough defenders have fallen. Something stirs in the dark...')); }
           let sifrit = null;
           for (const f of foes) if (f?.entity?.edSifrit) { if (!f.dead) { sifrit = f; break; } sifrit ??= f; }
           if (sifrit && !sifrit.dead) {
@@ -130,8 +137,8 @@ export function createEliteDungeonFight(deps) {
             // The summon request records presence on the server, and the cleanse claim is refused without it.
             if (!r.asked) void ask(r);
             if (!sifrit.puppet) hers(sifrit, t0);
-          } else if (sifrit?.dead && r.seen) {
-            if (r.claimTries < CLAIM_TRIES && nowMs() >= r.claimAt) void claim(r);
+          } else if (r.defeated || sifrit?.dead) {
+            if (!r.defeated) { r.defeated = true; void claim(r); }
           } else if (r.met && !r.loc.sifritArena && deps.portal) {
             // In the hall the keeper is not stood: a rift opens and she waits on its other side (systems/sifrit/sifritArenaHost.js).
             if (!r.portalAt || nowMs() - r.portalAt >= PORTAL_REOPEN_MS) { if (deps.portal(r.loc.eliteDungeon)) r.portalAt = nowMs(); }

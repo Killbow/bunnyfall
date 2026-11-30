@@ -61,12 +61,10 @@ export function inWedges(atk, px, pz, r = ATTACKS.unmake.r) {
   return Math.abs(a - per * Math.round(a / per)) <= TAU / (2 * A.n);
 }
 
-/**
- * @param {{a: number, x: number, z: number, yw: number, tg: number[][], at?: number}} atk
+/** @param {{a: number, x: number, z: number, yw: number, tg: number[][], at?: number}} atk
  * @param {number} px
  * @param {number} pz
- * @param {ReturnType<typeof import('./gateBrain.js').fightProfile>} [P]
- */
+ * @param {ReturnType<typeof import('./gateBrain.js').fightProfile>} [P] */
 export function inAttack(atk, px, pz, P = BASE_PROFILE) {
   const A = ATTACK_BY_ID[atk?.a];
   if (!A || !Number.isFinite(px) || !Number.isFinite(pz)) return false;
@@ -85,10 +83,8 @@ export function inAttack(atk, px, pz, P = BASE_PROFILE) {
   }
 }
 
-/**
- * @param {any} atk
- * @param {ReturnType<typeof import('./gateBrain.js').fightProfile>} [P]
- */
+/** @param {any} atk
+ * @param {ReturnType<typeof import('./gateBrain.js').fightProfile>} [P] */
 export function landingPools(atk, P = BASE_PROFILE) {
   const A = ATTACK_BY_ID[atk?.a], G = A ? P.atk[A.key].pool : null;
   if (!G || !Number.isFinite(atk.at)) return [];
@@ -116,15 +112,13 @@ export function chargeStrikes(atk, px, pz, now, prev = -Infinity, P = BASE_PROFI
   return segmentDistance(px, pz, a[0], a[1], b[0], b[1]) <= Math.max(A.width / 2, P.bossR);
 }
 
-/**
- * @param {{a: number, at: number, x: number, z: number, yw: number, tg: number[][]}} atk
+/** @param {{a: number, at: number, x: number, z: number, yw: number, tg: number[][]}} atk
  * @param {number} px
  * @param {number} pz
  * @param {number} now
  * @param {number} [prev]
  * @param {ReturnType<typeof import('./gateBrain.js').fightProfile>} [P]
- * @returns {'hit'|'miss'|'wait'}
- */
+ * @returns {'hit'|'miss'|'wait'} */
 export function strikeVerdict(atk, px, pz, now, prev = -Infinity, P = BASE_PROFILE) {
   const A = ATTACK_BY_ID[atk?.a];
   if (!A || !Number.isFinite(atk.at) || isMarkedBlow(A)) return 'miss';
@@ -201,11 +195,9 @@ export const strikeDamage = (pct, maxHealth, base = 0) => Math.max(1, Math.round
 
 export const savedShare = (dmg, savePct) => Math.trunc((dmg * Math.max(0, Math.min(100, savePct))) / 100);
 
-/**
- * @param {{a: number, at: number}} atk
+/** @param {{a: number, at: number}} atk
  * @param {number} phase
- * @param {number} now
- */
+ * @param {number} now */
 export function telegraphAt(atk, phase, now) {
   const A = ATTACK_BY_ID[atk?.a];
   if (!A || !Number.isFinite(atk.at)) return null;
@@ -214,14 +206,12 @@ export function telegraphAt(atk, phase, now) {
   return { t, landing: now >= atk.at && now < atk.at + span, over: now >= atk.at + span, key: A.key, since: now - atk.at };
 }
 
-/**
- * @param {{at: number, x: number, z: number}|null} atk
+/** @param {{at: number, x: number, z: number}|null} atk
  * @param {number} k
  * @param {number} px
  * @param {number} pz
  * @param {number} now
- * @returns {'hit'|'miss'|'wait'}
- */
+ * @returns {'hit'|'miss'|'wait'} */
 export function hostVerdict(atk, k, px, pz, now) {
   const B = HOST_BLOWS[k];
   if (!B || !atk || !Number.isFinite(atk.at)) return 'miss';

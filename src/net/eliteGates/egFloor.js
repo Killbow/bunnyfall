@@ -9,15 +9,13 @@ export const EG_UNION_CELL = 1;
 export const EG_UNION_R = 30;
 export const EG_PLACE_STEP_MS = 100;
 
-/**
- * @param {any[]} pending
+/** @param {any[]} pending
  * @param {any} next
  * @param {number} px
  * @param {number} pz
  * @param {number} now
  * @param {(x: number, z: number) => boolean} onFloor
- * @param {any[]} [burns]
- */
+ * @param {any[]} [burns] */
 export function egUnionHolds(pending, next, px, pz, now, onFloor, burns = [], nextBurns = []) {
   if (!next || next.ch || !emptied([...pending, next], px, pz, now, onFloor, nextBurns.length ? [...burns, ...nextBurns] : burns)) return false;
   return !emptied(burns.length ? [...pending, { s: [], at: next.at }] : pending, px, pz, now, onFloor, burns);
@@ -65,40 +63,32 @@ function emptied(list, px, pz, now, onFloor, burns = []) {
 }
 
 const onZoneFloor = (z, y) => !Number.isFinite(z.y) || egBears(z.y, y);
-/**
- * @param {any[]|undefined} zones
+/** @param {any[]|undefined} zones
  * @param {number} now
- * @param {number} until
- */
+ * @param {number} until */
 export const egZoneLandings = (zones, now, until) => (zones ?? []).filter((z) => (z.kind === 'burn' || z.kind === 'void') && z.from > now && z.from <= until && z.until > z.from)
   .map((z) => ({ s: [z.s], at: z.from, sp: z.until - z.from, ch: 0, o: 0, i: 0, ...(Number.isFinite(z.y) ? { y: z.y } : {}) }));
-/**
- * @param {(x: number, z: number) => boolean} onFloor
+/** @param {(x: number, z: number) => boolean} onFloor
  * @param {any[]|undefined} zones
  * @param {number} now
  * @param {number} until
- * @param {number} [y]
- */
+ * @param {number} [y] */
 export function egFloorLess(onFloor, zones, now, until, y = NaN) {
   const gone = (zones ?? []).filter((z) => z.kind === 'void' && z.from <= until && z.until > now && onZoneFloor(z, y));
   return gone.length ? (x, z) => onFloor(x, z) && !gone.some((q) => egInShape(q.s, x, z)) : onFloor;
 }
 
-/**
- * @param {any[]|undefined} zones
+/** @param {any[]|undefined} zones
  * @param {number} now
  * @param {number} until
- * @param {number} [y]
- */
+ * @param {number} [y] */
 export const egBurnsIn = (zones, now, until, y = NaN) => (zones ?? []).filter((z) => z.kind === 'burn' && z.from <= until && z.until > now && onZoneFloor(z, y));
 
 const ventStamp = (v) => ['l', v.x - v.halfW, v.z, v.x + v.halfW, v.z, v.d];
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} wokeAt
  * @param {number} now
- * @param {number} until
- */
+ * @param {number} until */
 export function egPlaceLandings(spec, wokeAt, now, until) {
   const out = [];
   if (!spec || !(until > now)) return out;

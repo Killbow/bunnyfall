@@ -1,8 +1,8 @@
 // @ts-check
-// Animated static flats after DaggerfallBillboard.cs AnimateBillboard. The fixed-step clock runs on the host's dt
-// and holds the remainder, so every frame rate shows the same speed and a stall catches up.
+// The fixed-step clock runs on the host's dt and holds the remainder, so every frame rate shows
+// the same speed and a stall catches up.
 
-// DaggerfallBillboard.cs rates: 5 by default and for Animals, 12 for Lights.
+// Classic rates: 5 by default and for animals, 12 for lights.
 export const GENERAL_FPS = 5;
 export const ANIMAL_FPS = 5;
 export const LIGHT_FPS = 12;
@@ -23,11 +23,9 @@ export function flatFps(archive, framesPerSecond = GENERAL_FPS) {
 export const isAnimatedFlat = (frameCount) => frameCount > 1;
 
 export class FlatAnim {
-  /**
-   * @param {number} archive
+  /** @param {number} archive
    * @param {number} frameCount
-   * @param {boolean} [oneShot]
-   */
+   * @param {boolean} [oneShot] */
   constructor(archive, frameCount, oneShot = false, framesPerSecond = GENERAL_FPS) {
     this.archive = archive;
     this.frameCount = frameCount;
@@ -96,15 +94,13 @@ export class FlatAnimator {
   }
 }
 
-/**
- * @param {import('./contract.js').BillboardBatch} batch
+/** @param {import('./contract.js').BillboardBatch} batch
  * @param {{ getFrameCount?: (record: number) => number }|null|undefined} textureFile
  * @param {number} archive
  * @param {number} record
  * @param {FlatAnimator|null} animator
  * @param {((archive: number, record: number, frame: number) => void)|null} uploadRecordFrame
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function armFlatAnim(batch, textureFile, archive, record, animator, uploadRecordFrame, opts = {}) {
   const frameCount = textureFile?.getFrameCount?.(record) ?? 1;
   if (!isAnimatedFlat(frameCount) || !animator || !uploadRecordFrame) return false;

@@ -22,15 +22,13 @@ export function postNoticeText(event) {
 }
 
 export class PostBox {
-  /**
-   * @param {object} o
+  /** @param {object} o
    * @param {() => ({ fetch: any, base?: string, secret: string, storage?: any } | null)} o.ioOf
    * @param {() => number} [o.now]
    * @param {((event: any) => void) | null} [o.onPost]
    * @param {() => (string|null)} [o.character]
    * @param {{ act: (o: any) => Promise<any>, abandon?: (why: string) => void } | null} [o.realm]
-   * @param {{ add: (rec: any) => void, changed: () => void } | null} [o.pack]
-   */
+   * @param {{ add: (rec: any) => void, changed: () => void } | null} [o.pack] */
   constructor({ ioOf, now = () => Date.now(), onPost = null, character = () => null, realm = null, pack = null }) {
     this.ioOf = ioOf;
     this.now = now;
@@ -139,9 +137,7 @@ export class PostBox {
     return { ok: true, fresh };
   }
 
-  /**
-   * @returns {import('./heartbeat.js').HeartbeatPart}
-   */
+  /** @returns {import('./heartbeat.js').HeartbeatPart} */
   heartbeatPart() {
     const ready = (/** @type {number} */ nowMs, /** @type {number} */ early) => !this._looking && (this.at === 0 || nowMs - this.at >= POST_POLL_MS - early);
     /** @type {((v: any) => void)|null} */
@@ -188,9 +184,7 @@ export class PostBox {
     return { ok: true, post: whole };
   }
 
-  /**
-   * @param {string} id
-   */
+  /** @param {string} id */
   async claim(id) {
     const head = this.post.find((p) => p.id === id);
     if (!head?.item) return { ok: false, error: 'post-no-item' };

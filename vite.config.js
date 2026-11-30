@@ -220,6 +220,7 @@ export default defineConfig({
         // TERMS1: the Terms of Service and the Privacy Policy - documents,
         // as the landing page is one, and the pages the Create account form
         // links to (src/net/legalLaw.js TERMS_URL and PRIVACY_URL).
+        guide: 'guide/index.html',
         terms: 'terms/index.html',
         privacy: 'privacy/index.html',
         viewer: 'viewer.html',

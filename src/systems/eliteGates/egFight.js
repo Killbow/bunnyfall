@@ -129,10 +129,8 @@ export const EG_SAY = Object.freeze({
   hcache: (n) => `${n || 'Someone'} takes a Reliquary from the High Road's cache.`, lowroad: () => 'Something stirs on the Low Road.',
 });
 
-/**
- * @param {any} spec
- * @param {any} q
- */
+/** @param {any} spec
+ * @param {any} q */
 export function egPlateY(spec, q) {
   const [x, z] = q.plate;
   const top = (spec.discs ?? []).find((d) => d.role === 'pillar' && Math.hypot(x - d.x, z - d.z) <= d.r);
@@ -213,12 +211,10 @@ export function egPresenceOf(key) {
 export const EG_LORD_HOVER_M = 6;
 const HOVER_BOB_M = 0.15;
 export const EG_GIVEN_OVER_HEAD_M = 0.6;
-/**
- * @param {any} b
+/** @param {any} b
  * @param {number[]} centre
  * @param {number} t
- * @param {number} [top]
- */
+ * @param {number} [top] */
 export function egGivenAt(b, centre, t, top = NaN) {
   const [x, z] = egBodyPlace(b, t);
   const y = Number.isFinite(top) ? top + EG_GIVEN_OVER_HEAD_M : centre[1] + egBodyHeight(b, t) + (b.role === EG_ROLE.lord ? EG_GIVEN_UP_LORD_M : EG_GIVEN_UP_M);
@@ -235,12 +231,10 @@ export function egLookOf(b, band) {
   return null;
 }
 
-/**
- * @param {any} E
+/** @param {any} E
  * @param {string|null} me
  * @param {number[][]} ll
- * @param {any[]|null} [hy]
- */
+ * @param {any[]|null} [hy] */
 export function egShieldBreach(E, me, ll, hy = null) {
   /** @type {Record<string, any>} */
   const mem = {};
@@ -250,8 +244,7 @@ export function egShieldBreach(E, me, ll, hy = null) {
   }
   return { h: E?.h ?? 0, mem, ...(hy ? { hy } : {}) };
 }
-/**
- * @param {any} E
+/** @param {any} E
  * @param {any} F
  * @param {any} spec
  * @param {{at: number, o?: number}} bl
@@ -259,8 +252,7 @@ export function egShieldBreach(E, me, ll, hy = null) {
  * @param {number[][]} tr
  * @param {(sub: string) => (number[]|null)} at
  * @param {number[][]} ll
- * @param {any[]|null} [hy]
- */
+ * @param {any[]|null} [hy] */
 export function egShieldDr(E, F, spec, bl, me, tr, at, ll, hy = null) {
   // This client's trail goes first, since the census reads only a member's first trail.
   const B = egShieldBreach(E, me, ll, hy), bodies = [{ sub: me ?? '', tr }];
@@ -270,21 +262,17 @@ export function egShieldDr(E, F, spec, bl, me, tr, at, ll, hy = null) {
   }
   return egCensusDr(B, F, egFightView(spec), { sub: me ?? '', at: bl.at, o: bl.o ?? 0 }, bodies);
 }
-/**
- * This mirrors the census's Lifeline window in `egHeal` and must change with it.
- * @param {number[][]} ll
+// This mirrors the census's Lifeline window in `egHeal` and must change with it.
+/** @param {number[][]} ll
  * @param {number} v
- * @param {number} at
- */
+ * @param {number} at */
 export const egLifelineOpen = (ll, v, at) => [...ll.filter((w) => w[1] >= at - EG_TRAIL_MS), [at - EG_HEAL_WORD_MS, at + EG_LIFELINE_MS, v]].slice(-4);
 
-/**
- * This is the taken half of Touched only; the relay weighs the dealt half in `egLordHitX`.
- * @param {any} F
+// This is the taken half of Touched only; the relay weighs the dealt half in `egLordHitX`.
+/** @param {any} F
  * @param {{ o?: number }} bl
  * @param {string|null} me
- * @param {number} t
- */
+ * @param {number} t */
 export function egTouchedX(F, bl, me, t) {
   if (!me || !Number.isInteger(bl?.o)) return 1;
   const L = (F?.bodies ?? []).find((b) => b.i === bl.o);
@@ -292,10 +280,8 @@ export function egTouchedX(F, bl, me, t) {
   const mark = L.pt === 1 ? EG_MARK_FROST : EG_MARK_FIRE;
   return (F.mk ?? []).some((m) => m[0] === me && m[1] === mark && m[2] > t) ? EG_TOUCH_X : 1;
 }
-/**
- * @param {any[]} tx
- * @param {string|null} me
- */
+/** @param {any[]} tx
+ * @param {string|null} me */
 export function egChainMates(tx, me) {
   const out = [];
   if (!me || !tx?.length) return out;
@@ -311,11 +297,9 @@ export function egChainMates(tx, me) {
   return out;
 }
 
-/**
- * @param {string} key
+/** @param {string} key
  * @param {number} ph
- * @param {number} c
- */
+ * @param {number} c */
 export function egPhaseCard(key, ph, c) {
   const P = egLordPhase(key, ph, c);
   return P ? { kicker: PHASE_NUMERALS[ph - 1], main: P.name, sub: P.order } : null;
@@ -471,8 +455,7 @@ export function createEgFight({ renderer = null, gl = null, getTexture = null, u
     floor = spec.fight ? { r: spec.fight.r + 6, courts: [[spec.fight.x, spec.fight.z]] } : { r: 40, courts: [[0, spec.len / 2]] };
     floors = egFightFloors(spec);
   }
-  // Pass `foe` only for a body's blow, since `setSpireStruck` drives Shed Skin and the Reprieve; hazards, zones,
-  // and drains pass none.
+  // Pass `foe` only for a body's blow, since `setSpireStruck` drives Shed Skin and the Reprieve.
   function landShare(pct, base, el, name, dr = 0, x = 1, foe = false) {
     const e = player();
     if (!e || !(e.health > 0) || !(pct > 0)) return;
@@ -1084,10 +1067,8 @@ export function createEgFight({ renderer = null, gl = null, getTexture = null, u
       const hy = egHymnOf(companyHere());
       if (hy.length) hymn = [at, at + EG_HYMN_MS, hy];
     },
-    /**
-     * @param {string} key
-     * @param {'a'|'b'} [as]
-     */
+    /** @param {string} key
+     * @param {'a'|'b'} [as] */
     accordMates(key, as = 'a') { return centre ? egAccordMates(companyHere(), me() ?? '', key, as) : []; },
     hymn: () => (hymn ? [hymn[0], hymn[1], [...hymn[2]]] : null),
     immovable() {

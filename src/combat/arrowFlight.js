@@ -8,7 +8,7 @@ import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { trs } from '../world/mat4.js';
 import { SWING_MODS, foeUnaware } from './playerWeapon.js';
 import { bloodHit } from './bloodDecals.js';
-import { calculateAttackDamage } from './formulas.js';
+import { calculateAttackDamage, successfulSneakAttackText } from './formulas.js';
 import { offHandToHit, OFF_HAND_BLOW } from './twoHands/handsLaw.js';
 import { liveStat } from '../characters/statMods.js';
 import { segmentBoxEntry } from '../systems/naval/navalBallistics.js';
@@ -335,7 +335,10 @@ export function playerArrowHitFoe(m, foe, {
   let dmg = ability ? previewDamage(ability, rolled, foe, {
     pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware,
   })
-    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, blowMult(m.technique, foe)) : rolled;
+    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, blowMult(m.technique, foe)) * (rolled > 0 && foeUnaware(foe) ? 2 : 1)
+    : rolled;
+  // A landed unaware base bow doubles like melee and shaft do; flash it on the same channel so every sink confirms the sneak-attack double.
+  if (!m.technique && dmg > 0 && foeUnaware(foe)) { dmg *= 2; say?.(successfulSneakAttackText()); }
   if (!ability && m.technique && !playerBody(foe)) tellTechniqueLanded(m.technique, foe, dmg);
   const at = foe.ai?.feet ?? [m.pos[0], m.pos[1], m.pos[2]];
   // As in classic Daggerfall, the splash sits at the enemy's transform origin (feet plus centreOffset), while the

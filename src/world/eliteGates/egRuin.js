@@ -141,14 +141,12 @@ function floorDist(F, x, z) {
   const ds = Math.max(-s, s - F.len), dt = Math.abs(t) - F.hw;
   return ds > 0 || dt > 0 ? Math.hypot(Math.max(ds, 0), Math.max(dt, 0)) : Math.max(ds, dt);
 }
-/**
- * @param {any} L
+/** @param {any} L
  * @param {number} x
  * @param {number} z
  * @param {number} rad
  * @param {number} [floorPad]
- * @param {number} [ringPad]
- */
+ * @param {number} [ringPad] */
 function clearTall(L, x, z, rad, floorPad = EG_RUIN.floorPad, ringPad = 0.3) {
   for (const [wx, wz, hw] of L.ways) if (Math.hypot(x - wx, z - wz) - hw < EG_RUIN.wayPad + rad) return false;
   for (const F of L.floors) if (floorDist(F, x, z) < floorPad + rad) return false;
@@ -343,8 +341,7 @@ function tube(W, rec, a, b, r0, r1, sides, { v0 = 0, vS = 0.5, v1 = null, caps =
     if (caps) { W.T(rec, a, R(a, r0, k), R(a, r0, k + 1), 0.5, v0, 0, v0, 1, v0, -d[0], -d[1], -d[2]); W.T(rec, b, R(b, r1, k), R(b, r1, k + 1), 0.5, v0, 0, v0, 1, v0, d[0], d[1], d[2]); }
   }
 }
-/**
- * @param {any} W
+/** @param {any} W
  * @param {number} rec
  * @param {any} f
  * @param {number} x0
@@ -353,8 +350,7 @@ function tube(W, rec, a, b, r0, r1, sides, { v0 = 0, vS = 0.5, v1 = null, caps =
  * @param {number} x1
  * @param {number} y1
  * @param {number} z1
- * @param {{ skip?: string, uS?: number, v?: string | number[] }} [o]
- */
+ * @param {{ skip?: string, uS?: number, v?: string | number[] }} [o] */
 function fbox(W, rec, f, x0, y0, z0, x1, y1, z1, { skip = '', uS = 0.5, v = 'down' } = {}) {
   const P = (x, y, z) => at(f, x, y, z), c = at(f, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), k = f.k;
   const wy0 = f.y + y0 * k, wy1 = f.y + y1 * k;
@@ -696,10 +692,8 @@ function flameAt(kind, x, z, top, cx, cz, rDisc, k) {
   return [x - ((z - cz) / d) * GALLOWS * k, y, z + ((x - cx) / d) * GALLOWS * k];
 }
 const _plans = new Map();
-/**
- * @param {any} spec
- * @param {{ lite?: boolean }} [o]
- */
+/** @param {any} spec
+ * @param {{ lite?: boolean }} [o] */
 export function egRuinColumns(spec, { lite = false } = {}) {
   const key = `${spec.seed >>> 0}:${spec.h}:${spec.geo ?? 0}:${spec.laid ?? 0}:${spec.v ?? 0}:${lite ? 1 : 0}`;
   const had = _plans.get(key);
@@ -1212,13 +1206,11 @@ function sphereOf(P) {
   return [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2];
 }
 
-/**
- * @param {number} seed
+/** @param {number} seed
  * @param {number} c
  * @param {number} [geo]
  * @param {{ lite?: boolean }} [opts]
- * @returns {Array<{ h: number, x0: number, model: any, sphere: number[] }>}
- */
+ * @returns {Array<{ h: number, x0: number, model: any, sphere: number[] }>} */
 export function buildEgRuinParts(seed, c, geo = 0, { lite = false } = {}) {
   const out = [];
   for (const spec of egCircleSpecs(seed, c, geo)) {
@@ -1231,12 +1223,10 @@ export function buildEgRuinParts(seed, c, geo = 0, { lite = false } = {}) {
   }
   return out;
 }
-/**
- * @param {number} seed
+/** @param {number} seed
  * @param {number} c
  * @param {number} [geo]
- * @param {{ lite?: boolean }} [opts]
- */
+ * @param {{ lite?: boolean }} [opts] */
 export function egRuinBudget(seed, c, geo = 0, { lite = false } = {}) {
   return egCircleSpecs(seed, c, geo).map((spec) => {
     const W = ruinWriter(), kinds = {};

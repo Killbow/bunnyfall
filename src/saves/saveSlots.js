@@ -9,16 +9,14 @@ export const QUICK_SAVE_NAME = 'QuickSave';
 
 const store = () => appStorage();
 
- // gameTime is classic minutes and realTime is Date.now() milliseconds, so compare them but do no arithmetic.
-/**
- * @typedef {object} SaveInfo
+// gameTime is classic minutes and realTime is Date.now() milliseconds: compare, no arithmetic.
+/** @typedef {object} SaveInfo
  * @property {number} [saveVersion]
  * @property {string} [saveName]
  * @property {string} [characterName]
  * @property {{gameTime?: number, realTime?: number}} [dateAndTime]
  * @property {string} [dfuVersion]
- * @property {string} [characterId]
- */
+ * @property {string} [characterId] */
 
 /** @returns {SaveInfo|null} */
 const parseInfo = (raw) => { try { return JSON.parse(raw); } catch { return null; } };
@@ -201,10 +199,8 @@ export function restorableSaves(storage = store()) {
   return out;
 }
 
-/**
- * @param {(entry: { key: number, info: SaveInfo, snap: any }) => boolean} [accept]
- * @returns {{ key: number, info: SaveInfo, snap: any }|null}
- */
+/** @param {(entry: { key: number, info: SaveInfo, snap: any }) => boolean} [accept]
+ * @returns {{ key: number, info: SaveInfo, snap: any }|null} */
 export function firstRestorable(accept = () => true, storage = store()) {
   for (const [key, info] of slotsByRecency(storage)) {
     const snap = restorableSlot(key, storage);

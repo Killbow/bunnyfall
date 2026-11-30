@@ -184,11 +184,8 @@ export function canPlaceDecoration(localPos, spacingGrid) {
   return true;
 }
 
-/**
- * @param {{archive: number, record: number}} rec
- * @param {{scaledSize: (rec: {archive: number, record: number}) => ?{w: number, h: number},
- *          replacementSize?: (rec: {archive: number, record: number}) => ?{w: number, h: number}}} source
- */
+/** @param {{archive: number, record: number}} rec
+ * @param {{scaledSize: (rec: {archive: number, record: number}) => ?{w: number, h: number}, replacementSize?: (rec: {archive: number, record: number}) => ?{w: number, h: number}}} source */
 export function authoredVisualHeight(rec, source) {
   let h = 0;
   try {
@@ -203,16 +200,14 @@ export function authoredVisualHeight(rec, source) {
   return h;
 }
 
-/**
- * @param {object} a
+/** @param {object} a
  * @param {{samples: Float32Array}} a.mapData
  * @param {?object} a.floor
  * @param {number} a.climateIndex
  * @param {Array<{archive: number, record: number, local: number[]}>} a.positions
  * @param {Map<number, number[][]>} a.spacingGrid
  * @param {ReturnType<typeof seededUnityRandom>} a.rng
- * @param {(rec: {archive: number, record: number}) => number} a.visualHeight
- */
+ * @param {(rec: {archive: number, record: number}) => number} a.visualHeight */
 export function generateBillboardPositions({ mapData, floor, climateIndex, positions, spacingGrid, rng, visualHeight }) {
   const oceanLocalY = DW_OCEAN_LOCAL_Y;
   const length = HEIGHTMAP_DIMENSION, length2 = HEIGHTMAP_DIMENSION;
@@ -276,9 +271,7 @@ export function isTransparentPadding(data, i) {
   return data[i] <= 12 && data[i + 1] <= 12 && data[i + 2] <= 12;
 }
 
-/**
- * @param {{width: number, height: number, data: Uint8Array | Uint8ClampedArray}} img
- */
+/** @param {{width: number, height: number, data: Uint8Array | Uint8ClampedArray}} img */
 export function clearEdgeBlackPixels(img) {
   const { width, height, data } = img;
   if (!(width > 0) || !(height > 0)) return false;

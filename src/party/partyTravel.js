@@ -11,10 +11,10 @@ import {
 export const PARTY_TRIP_TICK_MS = 250;
 export const PARTY_TRIP_GO_MS = 3000;
 export const LEADER_MAP_QUIET_MS = 60_000;
-/** Poses of a walked journey jump pixels every second, so an offer waits until the leader pixel holds still. */
+// Walked journey poses jump pixels every second, so an offer waits until the leader pixel is still.
 export const LEADER_SETTLE_MS = 5000;
 
-/** My index among non-leader members in hub seat order, the same on every client, so followers start apart. */
+// Index among non-leader members in hub seat order, the same on every client, so followers spread.
 export function followerSeatOf(party, me) {
   let seat = 0;
   for (const m of party?.members ?? []) {

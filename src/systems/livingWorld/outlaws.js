@@ -194,18 +194,16 @@ export function bandPeople(h, key, bankOf = getNameBankOfRegion) {
   return out;
 }
 
-/**
- * Draws the band share from the trip seed, not the trouble random stream, so the other trouble rolls stay
- * independent of it.
- * @param {any} trip
+// The band share is drawn from the trip seed, not the trouble random stream, so the other trouble
+// rolls stay independent of it.
+/** @param {any} trip
  * @param {number} px
  * @param {number} py
  * @param {number} t
  * @param {Hideout[]} hideouts
  * @param {Map<string, { t: number }> | null} [routs]
  * @param {number} [max]
- * @returns {{ band: Band, foes: number[], level: number } | null}
- */
+ * @returns {{ band: Band, foes: number[], level: number } | null} */
 export function bandTrouble(trip, px, py, t, hideouts, routs = null, max = 6) {
   const near = hideouts.filter((h) => Math.max(Math.abs(h.px - px), Math.abs(h.py - py)) <= OUTLAW_REACH_PX)
     .sort((a, b) => Math.max(Math.abs(a.px - px), Math.abs(a.py - py)) - Math.max(Math.abs(b.px - px), Math.abs(b.py - py)) || (a.key < b.key ? -1 : 1));

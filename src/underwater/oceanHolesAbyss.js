@@ -42,8 +42,7 @@ export function matchesRecallAnchor(binding, anchor) {
   return f32(f32(f32(dx * dx) + f32(dy * dy)) + f32(dz * dz)) < f32(0.01);
 }
 
-/**
- * @param {object} deps
+/** @param {object} deps
  * @param {() => {dungeonVisualIntensity: number, dungeonVisualDarkness: number}} deps.settings
  * @param {object} deps.maps
  * @param {(siteType: number, mapId: number) => object[]} deps.siteLinks
@@ -59,8 +58,7 @@ export function matchesRecallAnchor(binding, anchor) {
  * @param {() => boolean} deps.terrainReady
  * @param {(text: string, seconds: number) => void} deps.hud
  * @param {() => number[]} deps.roster
- * @param {() => number} deps.nowSeconds
- */
+ * @param {() => number} deps.nowSeconds */
 export function createOceanHolesAbyss(deps) {
   const { settings, maps, siteLinks, isMainStoryDungeon, gps, teleportToWorld, renameGps, player, modes, pitEntrance, oceanSurfaceY,
     pitPlacement, terrainReady, hud, roster, nowSeconds, waitFrame = () => new Promise((r) => requestAnimationFrame(() => r())) } = deps;
@@ -323,10 +321,8 @@ export function createOceanHolesAbyss(deps) {
         }
       }
     },
-    /**
-     * @param {{fogColor: number[], dungeonAmbient: number[]}} saved
-     * @param {number} dungeonAmbientLightScale
-     */
+    /** @param {{fogColor: number[], dungeonAmbient: number[]}} saved
+     * @param {number} dungeonAmbientLightScale */
     presentation(saved, dungeonAmbientLightScale) {
       if (!data.Active || !isBoundAbyssDungeon()) return null;
       const s = settings();

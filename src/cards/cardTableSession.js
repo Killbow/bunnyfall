@@ -31,12 +31,10 @@ export function buyInRange(gold, { bb }) {
   return max >= min ? { min, max } : null;
 }
 
-/**
- * @param {string[]} names
+/** @param {string[]} names
  * @param {{bb: number}} stakes
  * @param {() => number} rand32
- * @param {number} [seats]
- */
+ * @param {number} [seats] */
 export function seatPatrons(names, { bb }, rand32, seats = HOLDEM_SEATS_MAX) {
   const tempers = Object.keys(PATRON_TEMPERS);
   return names.slice(0, Math.max(0, seats - 1)).map((name, i) => ({
@@ -49,15 +47,13 @@ export function seatPatrons(names, { bb }, rand32, seats = HOLDEM_SEATS_MAX) {
 // The regulars' book is saved with the character, so standing up and sitting down again seats the same purses.
 export const REGULARS_BOOK_MAX = 24;
 
-/**
- * @param {any} book
+/** @param {any} book
  * @param {string} key
  * @param {number} day
  * @param {string[]} names
  * @param {{bb: number}} stakes
  * @param {() => number} rand32
- * @param {number} [seats]
- */
+ * @param {number} [seats] */
 export function regularsFor(book, key, day, names, stakes, rand32, seats = HOLDEM_SEATS_MAX) {
   const fresh = seatPatrons(names, stakes, rand32, seats);
   const kept = book?.[key];
@@ -69,14 +65,12 @@ export function regularsFor(book, key, day, names, stakes, rand32, seats = HOLDE
   });
 }
 
-/**
- * @param {any} book
+/** @param {any} book
  * @param {string} key
  * @param {number} day
  * @param {string[]} names
  * @param {{bb: number}} stakes
- * @param {{name: string, stack: number, temper?: string, kind: string}[]} seats
- */
+ * @param {{name: string, stack: number, temper?: string, kind: string}[]} seats */
 export function regularsAfter(book, key, day, names, stakes, seats) {
   const by = new Map(seats.filter((s) => s.kind === 'patron').map((s) => [s.name, s]));
   const kept = book?.[key]?.day === day && book[key].bb === stakes.bb ? book[key] : null;

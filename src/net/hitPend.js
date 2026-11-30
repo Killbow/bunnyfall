@@ -1,17 +1,15 @@
 // @ts-check
-// A refused blow is held and sent oldest first, then dropped after `ms` or when the room changes.
-// The returned boolean only hints at the queue. A caller that needs the outcome of its own frame passes
-// fate.sent and fate.dropped, and exactly one of them runs, once.
+// A refused blow is held and sent oldest first, then dropped after ms or when the room changes.
+// The returned boolean only hints at the queue: fate.sent or fate.dropped, never both, runs once
+// per blow.
 
-/**
- * @param {object} io
+/** @param {object} io
  * @param {(hit:object) => boolean} io.send
  * @param {() => string|null} io.room
  * @param {() => number} io.now
  * @param {number} [io.max]
  * @param {number} [io.ms]
- * @param {(line:string) => void} [io.warn]
- */
+ * @param {(line:string) => void} [io.warn] */
 export function makeHitPend({ send, room, now, max = 64, ms = 2000, warn = (l) => console.warn(l) }) {
   const pend = [];
   let dropSaid = false;

@@ -1,13 +1,11 @@
 import { ActionTextBox } from './actionText.js';
 
-/**
- * @typedef {object} Presenter
+/** @typedef {object} Presenter
  * @property {(win: object, opts: { push: boolean }) => boolean} [mount]
  * @property {(text: string, delay?: number) => boolean} [hudText]
  * @property {(win: object) => boolean} [holds]
  * @property {() => boolean} [active]
- * @property {number} [priority]
- */
+ * @property {number} [priority] */
 
 /** @type {Array<Presenter>} */
 const presenters = [];
@@ -47,10 +45,8 @@ export function toRows(text) {
   return String(text).split('\n');
 }
 
-/**
- * @param {object} win
- * @param {{ push?: boolean }} [opts]
- */
+/** @param {object} win
+ * @param {{ push?: boolean }} [opts] */
 export function mountWindow(win, { push = true } = {}) {
   if (!win) return false;
   for (const p of order()) {
@@ -60,22 +56,18 @@ export function mountWindow(win, { push = true } = {}) {
   return false;
 }
 
-/**
- * @typedef {object} MessageBoxHandle
+/** @typedef {object} MessageBoxHandle
  * @property {(rows: any) => MessageBoxHandle} addNext
  * @property {boolean} done
  * @property {boolean} mounted
- * @property {object|null} window
- */
+ * @property {object|null} window */
 
-/**
- * @param {string|any[]} text
+/** @param {string|any[]} text
  * @param {object} [opts]
  * @param {number[]} [opts.highlightColor]
  * @param {boolean} [opts.previousWindow]
  * @param {boolean} [opts.push]
- * @returns {MessageBoxHandle}
- */
+ * @returns {MessageBoxHandle} */
 export function messageBox(text, { highlightColor = undefined, previousWindow = true, push = true } = {}) {
   const rows = toRows(text);
   const win = new ActionTextBox(rows, { highlightColor, previousWindow });
@@ -97,10 +89,8 @@ function rowText(r) {
   return r?.text ?? '';
 }
 
-/**
- * @param {string} text
- * @param {number} [delay]
- */
+/** @param {string} text
+ * @param {number} [delay] */
 export function hudText(text, delay = undefined) {
   flushWaiting();
   return speak(text, delay);

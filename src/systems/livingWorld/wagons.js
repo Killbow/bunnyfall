@@ -13,16 +13,12 @@ export const CARGO_FULL = 90, CARGO_SOLD = 50, CARGO_BOUGHT = 75, CARGO_ROBBED =
 export const CAMP_PARK_N = 120;
 export const CAMP_HORSE_SIDE_N = 70;
 
-/**
- * @typedef {{ wagons: number, packs: number }} Team
+/** @typedef {{ wagons: number, packs: number }} Team
  * @typedef {{ key: string, x: number, z: number, yaw: number, moving: boolean }} HorsePlace
- * @typedef {{ key: string, x: number, z: number, yaw: number, moving: boolean, tier: number, s: number, hitched: boolean }} WagonPlace
- */
+ * @typedef {{ key: string, x: number, z: number, yaw: number, moving: boolean, tier: number, s: number, hitched: boolean }} WagonPlace */
 
-/**
- * @param {any} trip
- * @returns {Team}
- */
+/** @param {any} trip
+ * @returns {Team} */
 export function teamOf(trip) {
   if (trip.kind === 'merchant') return { wagons: (trip.from?.blocks | 0) >= GREAT_HOUSE_BLOCKS ? 2 : 1, packs: 0 };
   if (trip.kind === 'noble') return { wagons: 1, packs: 0 };
@@ -30,10 +26,8 @@ export function teamOf(trip) {
   return { wagons: 0, packs: 0 };
 }
 
-/**
- * @param {any} trip
- * @param {number} t
- */
+/** @param {any} trip
+ * @param {number} t */
 export function cargoOf(trip, t) {
   if (trip.robbed && t >= trip.robbed.t) return CARGO_ROBBED;
   if (t < trip.backT0) return CARGO_FULL;
@@ -42,12 +36,10 @@ export function cargoOf(trip, t) {
 
 export const LANE_N = 80;
 
-/**
- * @param {(s: number) => { x: number, z: number }} at
+/** @param {(s: number) => { x: number, z: number }} at
  * @param {number} s0
  * @param {number} dir
- * @param {number} dist
- */
+ * @param {number} dist */
 export function chordBehind(at, s0, dir, dist) {
   const p0 = at(s0);
   const far = (/** @type {number} */ k) => { const q = at(s0 - dir * k); return Math.hypot(q.x - p0.x, q.z - p0.z); };
@@ -61,15 +53,13 @@ export function chordBehind(at, s0, dir, dist) {
   return s0 - dir * hi;
 }
 
-/**
- * @param {any} trip
+/** @param {any} trip
  * @param {any} at
  * @param {any[]} members
  * @param {number} t
  * @param {number} [hitchN]
  * @param {number} [lane]
- * @returns {{ people: { res: any, x: number, z: number, yaw: number, moving: boolean }[], horses: HorsePlace[], wagons: WagonPlace[] }}
- */
+ * @returns {{ people: { res: any, x: number, z: number, yaw: number, moving: boolean }[], horses: HorsePlace[], wagons: WagonPlace[] }} */
 export function trainOf(trip, at, members, t, hitchN = HITCH_N, lane = 0) {
   const team = teamOf(trip);
   const back = at.phase === 'back';
@@ -113,12 +103,10 @@ export function trainOf(trip, at, members, t, hitchN = HITCH_N, lane = 0) {
   return { people, horses, wagons };
 }
 
-/**
- * @param {any} trip
+/** @param {any} trip
  * @param {number} n
  * @param {number} [hitchN]
- * @param {number} [gap]
- */
+ * @param {number} [gap] */
 export function fileSpan(trip, n, hitchN = HITCH_N, gap = WALK_GAP_N) {
   const team = teamOf(trip);
   if (team.wagons + team.packs === 0) return { ahead: 0, behind: Math.max(0, n - 1) * gap };
@@ -130,15 +118,13 @@ export function fileSpan(trip, n, hitchN = HITCH_N, gap = WALK_GAP_N) {
 
 export const CAMP_TEAM_ARC_N = 200;
 
-/**
- * @param {any} trip
+/** @param {any} trip
  * @param {number} cx
  * @param {number} cz
  * @param {number} r
  * @param {number} t
  * @param {{ k0: number, n: number, turn: number } | null} [slots]
- * @returns {{ horses: HorsePlace[], wagons: WagonPlace[] }}
- */
+ * @returns {{ horses: HorsePlace[], wagons: WagonPlace[] }} */
 export function campTeam(trip, cx, cz, r, t, slots = null) {
   const team = teamOf(trip);
   const turn = slots ? slots.turn : campTurn(trip);
@@ -170,12 +156,10 @@ export const CART_FOOT_N = Object.freeze({
 export const HORSE_FOOT_N = Object.freeze({ half: (HORSE_BOX_SIZE[2] / 2) * NATIVE_PER_M, side: (HORSE_BOX_SIZE[0] / 2) * NATIVE_PER_M });
 export const BODY_CLEAR_N = 14;
 
-/**
- * @param {number} x
+/** @param {number} x
  * @param {number} z
  * @param {{ wagons: { x: number, z: number, yaw: number }[], horses: { x: number, z: number, yaw: number }[] }} team
- * @param {{ back: number, front: number, half: number }} [foot]
- */
+ * @param {{ back: number, front: number, half: number }} [foot] */
 export function clearOfTeam(x, z, team, foot = CART_FOOT_N) {
   const boxes = [
     ...team.wagons.map((w) => ({ c: w, back: foot.back, front: foot.front, half: foot.half })),
@@ -200,8 +184,6 @@ export function clearOfTeam(x, z, team, foot = CART_FOOT_N) {
   return { x, z };
 }
 
-/**
- * @param {number} s
- * @param {number} wheelRadius
- */
+/** @param {number} s
+ * @param {number} wheelRadius */
 export const wheelAngleAt = (s, wheelRadius) => wrapWheelAngle(wheelRotationDegrees(s / NATIVE_PER_M, wheelRadius));

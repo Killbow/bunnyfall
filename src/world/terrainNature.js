@@ -30,15 +30,13 @@ export const TREE_RECORDS = Object.freeze({
 });
 export const isTreeRecord = (baseArchive, record) => !!TREE_RECORDS[baseArchive]?.includes(record);
 
-/**
- * @param {Float32Array} heightmapData
+/** @param {Float32Array} heightmapData
  * @param {Uint8Array} tilemapData
  * @param {{xMin:number,xMax:number,yMin:number,yMax:number}|null} locationRect
  * @param {number} x
  * @param {number} y
  * @param {((x: number, z: number) => boolean)|null} [clear]
- * @param {?Float32Array} [beach]
- */
+ * @param {?Float32Array} [beach] */
 export function natureStandsAt(heightmapData, tilemapData, locationRect, x, y, clear = null, beach = null) {
   const hDim = HEIGHTMAP_DIMENSION;
   const tDim = WORLD_MAP_TILE_DIM;
@@ -64,12 +62,10 @@ export function natureStandsAt(heightmapData, tilemapData, locationRect, x, y, c
 
 export const insideRocks = (rocks, x, z) => (rocks ?? []).some((b) => x > b[0] && x < b[3] && z > b[2] && z < b[5]);
 
-/**
- * @param {ArrayLike<number>} positions
+/** @param {ArrayLike<number>} positions
  * @param {ArrayLike<number>} indices
  * @param {ArrayLike<number>} m
- * @param {Float32Array} heightmapData
- */
+ * @param {Float32Array} heightmapData */
 export function rockFootprint(positions, indices, m, heightmapData) {
   const n = Math.floor(positions.length / 3);
   const w = new Float64Array(n * 3), above = new Float64Array(n);
@@ -95,11 +91,9 @@ export function rockFootprint(positions, indices, m, heightmapData) {
   return x0 <= x1 ? [x0, y0, z0, x1, y1, z1] : null;
 }
 
-/**
- * @param {Float32Array} heightmapData
+/** @param {Float32Array} heightmapData
  * @param {number} mx
- * @param {number} mz
- */
+ * @param {number} mz */
 export function groundAt(heightmapData, mx, mz) {
   const hDim = HEIGHTMAP_DIMENSION;
   const cell = TERRAIN_SIZE / WORLD_MAP_TILE_DIM;
@@ -116,8 +110,7 @@ export function makeTerrainKey(mapPixelX, mapPixelY) {
   return (((mapPixelY << 16) >> 16) << 16) + ((mapPixelX << 16) >> 16);
 }
 
-/**
- * @param {Float32Array} heightmapData
+/** @param {Float32Array} heightmapData
  * @param {Uint8Array} tilemapData
  * @param {object} opts
  * @param {number} opts.mapPixelX
@@ -128,8 +121,7 @@ export function makeTerrainKey(mapPixelX, mapPixelY) {
  * @param {?{archive:number, pois?:Array<{xMin:number,xMax:number,yMin:number,yMax:number,hide:boolean}>}} [opts.forests]
  * @param {?Float32Array} [opts.beach]
  * @param {?{nature:ArrayLike<number>, type:ArrayLike<number>}} [opts.ecotone]
- * @returns {Array<{record:number,x:number,y:number,z:number,archive?:number}>}
- */
+ * @returns {Array<{record:number,x:number,y:number,z:number,archive?:number}>} */
 export function layoutNature(heightmapData, tilemapData, opts) {
   const own = forestsFor(opts.forests, opts.forests?.archive, opts.climateType)
     ? layoutForests(heightmapData, tilemapData, opts)
@@ -316,10 +308,8 @@ const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-/**
- * @param {number} tx
- * @param {number} tz
- */
+/** @param {number} tx
+ * @param {number} tz */
 export function forestCover(tx, tz) {
   const w = FOREST.warpWave, k = 2 * FOREST.warp;
   const wx = tx + (perlinNoise(tx / w + 211.3, tz / w + 7.9) - 0.5) * k;
@@ -331,10 +321,8 @@ export function forestCover(tx, tz) {
 
 export const forestAt = (tx, tz) => smoothstep(FOREST.edge[0], FOREST.edge[1], forestCover(tx, tz));
 
-/**
- * @param {number} mapPixelX
- * @param {number} mapPixelY
- */
+/** @param {number} mapPixelX
+ * @param {number} mapPixelY */
 export function forestField(mapPixelX, mapPixelY) {
   const L = FOREST.lattice, n = WORLD_MAP_TILE_DIM / L + 1;
   const ox = mapPixelX * WORLD_MAP_TILE_DIM, oz = -mapPixelY * WORLD_MAP_TILE_DIM;

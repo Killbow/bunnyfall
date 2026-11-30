@@ -40,8 +40,7 @@ export function guildBadgeKey(guild) {
 }
 
 export class GuildBook {
-  /**
-   * @param {object} opts
+  /** @param {object} opts
    * @param {any} opts.door
    * @param {() => (string|null)} opts.character
    * @param {() => ({ gold: () => number, pay: (n: number) => ((() => void) | void), credit: (n: number, o?: { letter?: boolean }) => void, paper?: (n: number) => boolean, region?: () => number })} opts.wallet
@@ -52,8 +51,7 @@ export class GuildBook {
    * @param {{ act: (o: any) => Promise<any>, abandon?: (why: string) => void } | null} [opts.realm]
    * @param {((mapId: number) => void)|null} [opts.onHall]
    * @param {(() => void)|null} [opts.onRank]
-   * @param {{ items: () => any[], add: (rec: any) => void, changed: () => void, reach?: () => boolean, refuses?: (item: any) => string|null }|null} [opts.pack]
-   */
+   * @param {{ items: () => any[], add: (rec: any) => void, changed: () => void, reach?: () => boolean, refuses?: (item: any) => string|null }|null} [opts.pack] */
   constructor({ door, character, wallet, now = () => Date.now(), onOrders = null, marks = null, profStores = null, realm = null, onHall = null, onRank = null, pack = null }) {
     this.door = door;
     this.pack = pack;

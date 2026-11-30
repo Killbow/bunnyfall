@@ -219,15 +219,13 @@ export function egBuy(m, i, rng = Math.random) {
   return kind;
 }
 
-/**
- * @param {any} B
+/** @param {any} B
  * @param {string} sub
  * @param {{ x: number, z: number }} pose
  * @param {any} body
  * @param {number} r
  * @param {number} now
- * @param {{ sub: string, x: number, z: number }[]} here
- */
+ * @param {{ sub: string, x: number, z: number }[]} here */
 export function egVestigeX(B, sub, pose, body, r, now, here) {
   const m = B.mem[sub];
   if (!m) return { x: 1, bx: 1 };

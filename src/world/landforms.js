@@ -58,12 +58,10 @@ const CLIFF_FADE = (() => {
 // farRing.js pads its byte window by this reach so the far ring fades the lift as the kernel does.
 export const CLIFF_REACH = Math.ceil(LANDFORM_DIALS.cliff.full);
 
-/**
- * @param {(x: number, y: number) => number} byteAt
+/** @param {(x: number, y: number) => number} byteAt
  * @param {number} qx
  * @param {number} qy
- * @returns {number}
- */
+ * @returns {number} */
 export function cliffFadeAt(byteAt, qx, qy) {
   let best = CLIFF_FADE.length;
   for (let dy = -CLIFF_REACH; dy <= CLIFF_REACH; dy++) {
@@ -75,13 +73,11 @@ export function cliffFadeAt(byteAt, qx, qy) {
   return best < CLIFF_FADE.length ? CLIFF_FADE[best] : 1;
 }
 
-/**
- * @param {object} woods
+/** @param {object} woods
  * @param {number} px
  * @param {number} py
  * @param {number} hDim
- * @returns {?(x: number, y: number) => number}
- */
+ * @returns {?(x: number, y: number) => number} */
 function cliffFade(woods, px, py, hDim) {
   const x0 = px - 2 - CLIFF_REACH, y0 = py - 2 - CLIFF_REACH, side = 4 + 2 * CLIFF_REACH;
   const win = woods.getHeightMapValuesRange1Dim(x0, y0, side);
@@ -108,19 +104,15 @@ function cliffFade(woods, px, py, hDim) {
   };
 }
 
-/**
- * @param {{bank: number}} dial
- * @param {number} span
- */
+/** @param {{bank: number}} dial
+ * @param {number} span */
 const bankHold = (dial, span) => (LANDFORM_DIALS.bankGrade * (TERRAIN_SIZE / span / STREAMING_TERRAIN_SCALE) * dial.bank) / 1.5;
 
 // WOODS.WLD small-heightmap bytes are 7-bit, and DFU's MAX_TERRAIN_HEIGHT is built on 127.
 const LOW_TOP = 127 * BASE_HEIGHT_SCALE;
 
-/**
- * @param {number} low
- * @returns {number}
- */
+/** @param {number} low
+ * @returns {number} */
 export function reliefLift(low) {
   const { from, full, gain } = LANDFORM_DIALS.relief;
   const e = (low < LOW_TOP ? low : LOW_TOP) - LANDFORM_KNEE;
@@ -160,11 +152,9 @@ function hillNode(nx, ny, out, o) {
   out[o + 3] = signed(gx / ROCK_SCALE + 61.3, gy / ROCK_SCALE + 23.9);
 }
 
-/**
- * @param {number} x0
+/** @param {number} x0
  * @param {number} y0
- * @param {number} size
- */
+ * @param {number} size */
 function hillLattice(x0, y0, size) {
   const nx0 = Math.floor(x0 / HILL_NODE), ny0 = Math.floor(y0 / HILL_NODE);
   const side = Math.ceil(size / HILL_NODE) + 2;
@@ -401,8 +391,7 @@ function landShares(gx, gy, climates, span) {
   return (1 << l00) | (1 << l10) | (1 << l01) | (1 << l11);
 }
 
-/**
- * @param {number} gx
+/** @param {number} gx
  * @param {number} gy
  * @param {number} macro
  * @param {number} low
@@ -410,8 +399,7 @@ function landShares(gx, gy, climates, span) {
  * @param {?Uint8Array} [climates]
  * @param {?Float64Array} [out]
  * @param {number} [span]
- * @returns {number}
- */
+ * @returns {number} */
 export function hillsAt(gx, gy, macro, low, lattice = null, climates = null, out = null, span = HEIGHTMAP_DIMENSION - 1) {
   const H = LANDFORM_DIALS.hills;
   const e = macro - LANDFORM_KNEE;
@@ -454,10 +442,8 @@ export function hillsAt(gx, gy, macro, low, lattice = null, climates = null, out
   return sum * ease;
 }
 
-/**
- * @param {(x: number, y: number) => number} climateAt
- * @returns {Uint8Array}
- */
+/** @param {(x: number, y: number) => number} climateAt
+ * @returns {Uint8Array} */
 export function landformClimates(climateAt) {
   const out = new Uint8Array(MAP_W * MAP_H);
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) out[y * MAP_W + x] = climateAt(x, y) & 255;
@@ -468,12 +454,9 @@ const NO_HILLS = () => 0;
 
 const SITE_BIAS = 16;
 
-/**
- * Built once on the main thread from the map rows of the game itself, never a mod addition or a spawn, so every
- * kernel reads the same sites.
- * @param {Iterable<{px: number, py: number, loc: object}>} rows
- * @returns {Uint8Array}
- */
+// Built once on the main thread from the game's own map rows, so every kernel reads the same sites.
+/** @param {Iterable<{px: number, py: number, loc: object}>} rows
+ * @returns {Uint8Array} */
 export function landformSites(rows) {
   const out = new Uint8Array(4 * MAP_W * MAP_H);
   const b = (v) => Math.max(1, Math.min(255, v + SITE_BIAS));
@@ -490,14 +473,12 @@ const _siteLevels = new WeakMap();
 const NO_CLIMATES = Object.freeze({});
 const SITE_LEVELS_KEPT = 4096;
 
-/**
- * @param {object} woods
+/** @param {object} woods
  * @param {number} sx
  * @param {number} sy
  * @param {number} hDim
  * @param {{hills: boolean, climates: ?Uint8Array}} ground
- * @returns {number}
- */
+ * @returns {number} */
 function siteLevel(woods, sx, sy, hDim, ground) {
   let byWorld = _siteLevels.get(woods);
   if (!byWorld) _siteLevels.set(woods, byWorld = new WeakMap());
@@ -529,11 +510,8 @@ function siteLevel(woods, sx, sy, hDim, ground) {
   return level;
 }
 
-/**
- * Sites are listed in one global order, pixel row then column, so two pixels sharing a sample fold them in the same
- * order and get the same float.
- * @returns {Array<{x0: number, x1: number, y0: number, y1: number, reach: number, level: () => number}>}
- */
+// Sites are listed in one global order, pixel row then column, so shared samples fold them alike.
+/** @returns {Array<{x0: number, x1: number, y0: number, y1: number, reach: number, level: () => number}>} */
 function sitesAbout(woods, sites, px, py, span, hDim, ground) {
   const out = [];
   if (!sites) return out;
@@ -555,14 +533,12 @@ function sitesAbout(woods, sites, px, py, span, hDim, ground) {
   return out;
 }
 
-/**
- * @param {ReturnType<typeof sitesAbout>} list
+/** @param {ReturnType<typeof sitesAbout>} list
  * @param {number} gx
  * @param {number} gy
  * @param {number} land
  * @param {Float64Array} out
- * @returns {number}
- */
+ * @returns {number} */
 function pullTo(list, gx, gy, land, out) {
   let keep = 1, ws = 0, wt = 0;
   for (let i = 0; i < list.length; i++) {
@@ -616,11 +592,8 @@ function bicubicNet(at, x0, x1, y0, y1, k, into) {
   }
 }
 const _sum = new Float64Array(16), _low = new Float64Array(16);
-/**
- * An upper bound on the pixel's own ground, never a sample. Sites and paths reach into neighbor pixels, so bounding
- * one sample needs the 3x3 maximum.
- * @returns {number}
- */
+// An upper bound on the pixel's own ground, never a sample; sites reach into neighbor pixels.
+/** @returns {number} */
 export function groundTopOf(woods, px, py, landforms, climates = null, hDim = HEIGHTMAP_DIMENSION) {
   const { shmAt, lhmAt } = kernelWindows(woods, px, py);
   // Matches kernelTerms' `base`, whose rows run in reverse as the fraction runs north.
@@ -644,8 +617,7 @@ export function groundTopOf(woods, px, py, landforms, climates = null, hDim = HE
   return h + reliefLift(lowTop) + hill;
 }
 
-/**
- * @param {object} woods
+/** @param {object} woods
  * @param {number} px
  * @param {number} py
  * @param {number} sx
@@ -653,8 +625,7 @@ export function groundTopOf(woods, px, py, landforms, climates = null, hDim = HE
  * @param {?{xMin: number, xMax: number, yMin: number, yMax: number}} [locationRect]
  * @param {number} [hDim]
  * @param {?object} [landforms]
- * @returns {number}
- */
+ * @returns {number} */
 export function landformLift(woods, px, py, sx, sy, locationRect = null, hDim = HEIGHTMAP_DIMENSION, landforms = null) {
   return landformLiftField(woods, px, py, locationRect, hDim, landforms)(sx, sy);
 }
@@ -691,16 +662,14 @@ export function landformLiftField(woods, px, py, locationRect = null, hDim = HEI
   };
 }
 
-/**
- * @param {object} o
+/** @param {object} o
  * @param {object} o.woods
  * @param {?{roads: Uint8Array, tracks: Uint8Array, rivers?: ?Uint8Array, streams?: ?Uint8Array, water?: boolean}} [o.roads]
  * @param {?Uint8Array} [o.sites]
  * @param {boolean} [o.hills]
  * @param {?Uint8Array} [o.climates]
  * @param {number} [o.hDim]
- * @returns {{ pixel: (px: number, py: number) => (x: number, y: number, h: number, low: number, g: number) => number, rivers: boolean }}
- */
+ * @returns {{ pixel: (px: number, py: number) => (x: number, y: number, h: number, low: number, g: number) => number, rivers: boolean }} */
 export function createLandforms({ woods, roads = null, sites = null, hills = true, climates = null, hDim = HEIGHTMAP_DIMENSION } = {}) {
   const span = hDim - 1;
   const half = span / 2;
@@ -860,14 +829,12 @@ function pixelShaper(woods, nets, hill, ground, sites, px, py, span, half, hDim)
   const weights = new Float64Array(LAYERS.length);
   const dmins = new Float64Array(LAYERS.length);
 
-  /**
-   * @param {number} x
+  /** @param {number} x
    * @param {number} y
    * @param {number} h
    * @param {number} low
    * @param {number} g
-   * @returns {number}
-   */
+   * @returns {number} */
   return (x, y, h, low, g) => {
     if (!(h > LANDFORM_KNEE)) return h;
     const gx = ox + x, gy = oy + y;

@@ -614,7 +614,7 @@ import { isStaff, STAFF_HELP_LINES, findPlace } from '../net/staffCommands.js';
 import { RELAY_CFG_KEYS, mayRelayCfg } from '../net/relayCfg.js';
 import { shardOf, isChannelBus } from '../net/hubShards.js';
 import { fieldOfPixelLocal } from '../weather/weatherField.js';
-import { VC_PROFILE } from '../render/volumetricClouds.js';
+import { deckBaseOf } from '../render/volumetricClouds.js';
 import { peekPendingClassicSave } from '../saves/classicSave.js';
 import { lookScale, lookInvert } from '../ui/lookSettings.js';
 import { LookFilter } from '../player/lookFilter.js';
@@ -7171,6 +7171,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   eliteDungeonFight = createEliteDungeonFight({
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
+    layoutCount: () => _dungeonPool()?.layoutFoeCount,
     standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
     portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),
@@ -8530,7 +8531,7 @@ const _pixelOrder = [];
     yaw: () => cam.yaw,
     setYaw: (y) => { cam.yaw = y; },
     heightAt: (x, z) => heightAt(x, z),
-    cloudBase: () => VC_PROFILE[weather]?.base ?? null,
+    cloudBase: () => deckBaseOf(weather),
     allowed: travelViewAllowed,
     openMap: () => toggleTravelMap(),
     onLower: (why) => { if ((why === 'button' || why === 'escape' || why === 'key') && travelOptions?.isTravelActive && tvOwnsJourneys()) travelOptions.messages.pauseTravel(); },

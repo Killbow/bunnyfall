@@ -73,8 +73,7 @@ export const CHECK_ORDER = Object.freeze({
   [FT.Basket]: Object.freeze(['inside', 'town', 'daylight', 'sea', 'enemies', 'encumbered']),
 });
 
-/**
- * @typedef {object} ForagingWorld
+/** @typedef {object} ForagingWorld
  * @property {boolean} inside
  * @property {boolean} insideDungeon
  * @property {boolean} insideCastle
@@ -87,8 +86,7 @@ export const CHECK_ORDER = Object.freeze({
  * @property {number} carriedWeight
  * @property {number} maxEncumbrance
  * @property {boolean} swimming
- * @property {string} exteriorWater
- */
+ * @property {string} exteriorWater */
 
 export { SEA_REGION };
 

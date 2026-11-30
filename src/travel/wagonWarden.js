@@ -20,15 +20,13 @@ export const WARDEN_TEXT = Object.freeze({
   fetch: 'It lies past the edge of town. Walk out to it, or summon it.',
 });
 
-/**
- * @param {(gx: number, gy: number) => number} weightAt
+/** @param {(gx: number, gy: number) => number} weightAt
  * @param {number} width
  * @param {number} height
  * @param {number} cell
  * @param {number[]} at
  * @param {number[]} forward
- * @param {number[]} half
- */
+ * @param {number[]} half */
 export function footprintRoadShare(weightAt, width, height, cell, at, forward, half) {
   const fl = Math.sqrt(forward[0] * forward[0] + forward[1] * forward[1]) || 1;
   const fx = forward[0] / fl, fz = forward[1] / fl;
@@ -45,11 +43,9 @@ export function footprintRoadShare(weightAt, width, height, cell, at, forward, h
   return road / (n * n);
 }
 
-/**
- * @param {number[]} rect
+/** @param {number[]} rect
  * @param {number[]} at
- * @param {number} [stray]
- */
+ * @param {number} [stray] */
 export function landingsOf(rect, at, stray = 0) {
   const [x0, z0, x1, z1] = rect;
   const d = [at[0] - x0, x1 - at[0], at[1] - z0, z1 - at[1]];
@@ -66,13 +62,11 @@ export function strayOf(/** @type {number[]} */ anchor) {
   return (h / 0xffffffff) * 2 - 1;
 }
 
-/**
- * @param {number[]} a
+/** @param {number[]} a
  * @param {number} at
  * @param {number|null} [tw]
  * @param {boolean} [rd]
- * @param {number[]|null} [ly]
- */
+ * @param {number[]|null} [ly] */
 export function wardenStamp(a, at, tw = null, rd = false, ly = null) {
   const town = tw !== null && Number.isInteger(tw) && tw >= 0 && tw <= WARDEN_TOWN_MAX && Array.isArray(ly);
   return { a: [a[0], a[1]], at, tw: town ? tw : null, rd: town && rd === true, ly: town && ly ? [ly[0], ly[1]] : null };
@@ -84,10 +78,8 @@ export function validWardenStamp(/** @type {any} */ s) {
 }
 // Compares exactly, since a parked anchor never drifts.
 export const stampFits = (/** @type {any} */ stamp, /** @type {number[]|null} */ anchor) => !!stamp && !!anchor && stamp.a[0] === anchor[0] && stamp.a[1] === anchor[1];
-/**
- * @param {any} stamp
- * @param {number[]} anchor
- */
+/** @param {any} stamp
+ * @param {number[]} anchor */
 export function wardenWordOf(stamp, anchor) {
   if (!stampFits(stamp, anchor) || stamp.tw === null || !stamp.ly) return null;
   if (Math.abs(stamp.ly[0] - anchor[0]) > WARDEN_LAND_REACH || Math.abs(stamp.ly[1] - anchor[1]) > WARDEN_LAND_REACH) return null;

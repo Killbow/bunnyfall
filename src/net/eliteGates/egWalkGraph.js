@@ -3,24 +3,20 @@ import { segDist, egPolyIn, egPolyDist, egPolyKeep } from './egShape.js';
 
 export const EG_RING_WALL_SIDES = 32;
 const RING_ALCOVE_LAW = 10;
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {any} d
  * @param {number} k
- * @param {number} [n]
- */
+ * @param {number} [n] */
 export function egRingSideOpen(spec, d, k, n = EG_RING_WALL_SIDES) {
   const w = egRingSideWalls(spec, d, k, n);
   return !(w.length === 1 && w[0][0] === 0 && w[0][1] === 1);
 }
 export const EG_RING_DOOR = Object.freeze({ w: 2.2, h: 2.8 });
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {any} d
  * @param {number} k
  * @param {number} [n]
- * @returns {number[][]}
- */
+ * @returns {number[][]} */
 export function egRingSideWalls(spec, d, k, n = EG_RING_WALL_SIDES) {
   const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2, mid = (a0 + a1) / 2;
   if (Math.abs(Math.sin(mid)) < 0.2) return [];
@@ -96,13 +92,11 @@ function polyPortal(a, b) {
   for (const p of both) { const d = Math.hypot(p[0] - mx, p[1] - mz); if (d < bd - 1e-9) { bd = d; best = p; } }
   return [best[0], best[1]];
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {number} x
  * @param {number} y
  * @param {number} z
- * @param {number} [pad]
- */
+ * @param {number} [pad] */
 export function egGroundAt(view, x, y, z, pad = 0) {
   let best = null;
   const high = Number.isFinite(y);
@@ -115,13 +109,11 @@ export function egGroundAt(view, x, y, z, pad = 0) {
   return best;
 }
 const cm = (v) => Math.round(v * 100) / 100;
-/**
- * @param {any} view
+/** @param {any} view
  * @param {number} x
  * @param {number} z
  * @param {number} [y0]
- * @param {number} [none]
- */
+ * @param {number} [none] */
 export function egFeetAt(view, x, z, y0 = NaN, none = 0) {
   const f = (Number.isFinite(y0) ? egGroundAt(view, x, y0, z, EG_PIECE_TOUCH_M) : null) ?? egGroundAt(view, x, NaN, z, EG_PIECE_TOUCH_M);
   return cm(f ? f.y ?? 0 : Number.isFinite(y0) ? y0 : none);
@@ -280,13 +272,11 @@ export function egFloorBetween(view, x, z, y0, y1) {
   return false;
 }
 export const egStacked = (view, ax, ay, az, bx, by, bz) => (ay <= by ? egFloorBetween(view, ax, az, ay, by) : egFloorBetween(view, bx, bz, by, ay));
-/**
- * @param {any} view
+/** @param {any} view
  * @param {number} hi
  * @param {number} lo
  * @param {number[]} P
- * @returns {number[] | null}
- */
+ * @returns {number[] | null} */
 export function egDropAt(view, hi, lo, P) {
   const A = view.fl[hi], B = view.fl[lo], yA = A.y ?? 0, yB = B.y ?? 0, air = egAirOf(view);
   let best = null, bd = Infinity;
@@ -306,14 +296,12 @@ function inRegion(view, G, k, x, z, pad = 0) {
   if (!f || !holds(f, x, z, pad)) return false;
   return R.side === 0 || (R.side < 0 ? z <= G.archOf[R.f].z + pad : z >= G.archOf[R.f].z - pad);
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} G
  * @param {number} x
  * @param {number} z
  * @param {number} [y]
- * @param {number} [hint]
- */
+ * @param {number} [hint] */
 export function egRegionAt(view, G, x, z, y = NaN, hint = -1) {
   if (hint >= 0 && hint < G.rg.length && inRegion(view, G, hint, x, z, EG_NODE_REACH_M)) return [hint, true];
   let best = -1, bestY = 0;
@@ -348,26 +336,22 @@ export function egKeepInRegion(view, G, k, x, z, inset = 0) {
   if (R.side !== 0) { const az = G.archOf[R.f].z, m = 0.4 + inset; pz = R.side < 0 ? Math.min(pz, az - m) : Math.max(pz, az + m); }
   return [px, pz];
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} b
- * @param {any} [G]
- */
+ * @param {any} [G] */
 export function egWayOn(view, b, G = egWalkGraph(view)) {
   const wn = Number.isInteger(b.wn) && b.wn >= 0 ? G.nodes[b.wn] ?? null : null;
   if (!wn || (b.mv && Math.abs(b.mv.tx - wn.x) <= 0.011 && Math.abs(b.mv.tz - wn.z) <= 0.011)) return;
   if (Math.hypot(wn.x - b.x, wn.z - b.z) <= EG_NODE_REACH_M) { b.fr = wn.rg; b.y = cm(view.fl[G.rg[wn.rg].f]?.y ?? 0); }
   b.wn = -1;
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} b
  * @param {number} gx
  * @param {number} gz
  * @param {number} [gy]
  * @param {number} [inset]
- * @returns {[number, number, boolean]}
- */
+ * @returns {[number, number, boolean]} */
 export function egWalkNext(view, b, gx, gz, gy = NaN, inset = 0) {
   if (!view?.fl?.length) return [gx, gz, true];
   const G = egWalkGraph(view);
@@ -403,11 +387,9 @@ export function egWalkNext(view, b, gx, gz, gy = NaN, inset = 0) {
   }
   return [goal[0], goal[1], true];
 }
-/**
- * @param {any} view
+/** @param {any} view
  * @param {any} b
- * @returns {[number, number] | null}
- */
+ * @returns {[number, number] | null} */
 export function egWalkFeet(view, b) {
   if (!view?.fl?.length || !Number.isInteger(b?.fr) || b.fr < 0) return null;
   const G = egWalkGraph(view), at = (k) => cm(view.fl[G.rg[k]?.f]?.y ?? 0), n = Number.isInteger(b.wn) && b.wn >= 0 ? G.nodes[b.wn] ?? null : null;
@@ -488,15 +470,13 @@ export function egAirClear(air, ax, az, bx, bz, y = NaN) {
   for (const w of air.walls) if ((w.length < 6 || !Number.isFinite(y) || (y + EG_AIR_BODY_M > w[4] && y < w[5])) && crosses(ax, az, bx, bz, w[0], w[1], w[2], w[3])) return false;
   return true;
 }
-/**
- * @param {any} spec
+/** @param {any} spec
  * @param {number} fx
  * @param {number} fz
  * @param {number} tx
  * @param {number} tz
  * @param {number} [y]
- * @returns {[number, number]}
- */
+ * @returns {[number, number]} */
 export function egAirNext(spec, fx, fz, tx, tz, y = NaN) {
   const A = egAirOf(spec), H = egFeetY(spec, y), sees = seesAt(A, H);
   if (!A.walls.length || egAirClear(A, fx, fz, tx, tz, H)) return [tx, tz];

@@ -1,7 +1,6 @@
 // @ts-check
-// Stops are the random enemy (record 15) and random treasure (record 19) editor markers only; placed enemies, quest
-// markers, and placed treasure are never stops. Routes are pure, so every reader sees a company at the same stops
-// at the same minutes.
+// Stops are only the random enemy and random treasure editor markers.
+// Routes are pure, so every client sees the same stops.
 import { lwSeed, lwRng, textSeed, rollInt } from './seed.js';
 import { DAY_MIN } from './dayPlan.js';
 import { RANDOM_RECORD } from '../../characters/dungeonEnemies.js';
@@ -19,18 +18,14 @@ export const DEEP_FIGHT_MIN = 20;
 export const DIVE_CLEAR_MIN = DAY_MIN;
 const DEEP = 0x64656570;
 
-/**
- * @typedef {{ key: string, kind: 'foe'|'treasure', x: number, y: number, z: number, block: number, loadID: number }} Stop
+/** @typedef {{ key: string, kind: 'foe'|'treasure', x: number, y: number, z: number, block: number, loadID: number }} Stop
  * @typedef {{ stop: Stop, tIn: number, tOut: number, fight: boolean }} Leg
- * @typedef {{ legs: Leg[], entry: { x: number, z: number }, out: { t0: number, t1: number, path: { x: number, z: number, y?: number }[] }, t0: number }} Route
- */
+ * @typedef {{ legs: Leg[], entry: { x: number, z: number }, out: { t0: number, t1: number, path: { x: number, z: number, y?: number }[] }, t0: number }} Route */
 
-/**
- * @param {{ originX: number, originZ: number, isStartingBlock?: boolean, layout: { markers: any[] } }[]} blocks
+/** @param {{ originX: number, originZ: number, isStartingBlock?: boolean, layout: { markers: any[] } }[]} blocks
  * @param {number} side
  * @param {{ x: number, z: number } | null} [entry]
- * @returns {Stop[]}
- */
+ * @returns {Stop[]} */
 export function stopsOf(blocks, side, entry = null) {
   const grid = blocks.map((b) => ({ gx: Math.round(b.originX / side), gz: Math.round(b.originZ / side) }));
   const inBlock = blocks.map((b, bi) => (b.layout?.markers ?? [])
@@ -85,12 +80,10 @@ export function deepFightOf(trip) {
 export const stopDwellOf = (s) => (s.kind === 'foe' ? rollInt(lwRng(textSeed(s.key), DEEP), DEEP_FOE_MIN[0], DEEP_FOE_MIN[1]) : DEEP_TREASURE_MIN);
 const walkMin = (a, b) => (Math.hypot(a.x - b.x, a.z - b.z) * DEEP_DETOUR) / DEEP_WALK_M;
 
-/**
- * @param {Stop[]} stops
+/** @param {Stop[]} stops
  * @param {{ x: number, z: number }} entry
  * @param {any} trip
- * @returns {Route | null}
- */
+ * @returns {Route | null} */
 export function routeOf(stops, entry, trip) {
   const dive = trip?.dive;
   if (!dive) return null;
@@ -124,10 +117,8 @@ export function routeOf(stops, entry, trip) {
   return { legs, entry: { x: entry.x, z: entry.z }, out: { t0: outT0, t1: dive.t1, path }, t0: dive.t0 };
 }
 
-/**
- * @param {Route | null} route
- * @param {number} t
- */
+/** @param {Route | null} route
+ * @param {number} t */
 export function stopAt(route, t) {
   if (!route || t < route.t0 || t >= route.out.t1) return null;
   let prev = /** @type {{ x: number, z: number }} */ (route.entry), prevT = route.t0;
@@ -150,10 +141,8 @@ export function stopAt(route, t) {
   return { out: { x: last.x, z: last.z, ...(last.y != null ? { y: last.y } : {}) } };
 }
 
-/**
- * @param {Route | null} route
- * @param {number} t
- */
+/** @param {Route | null} route
+ * @param {number} t */
 export function pointAt(route, t) {
   const s = stopAt(route, t);
   if (!s) return null;
@@ -162,22 +151,18 @@ export function pointAt(route, t) {
   return s.out ? { x: s.out.x, z: s.out.z, y: s.out.y } : null;
 }
 
-/**
- * @param {(Route | null)[]} routes
+/** @param {(Route | null)[]} routes
  * @param {number} t
- * @returns {Set<string>}
- */
+ * @returns {Set<string>} */
 export function clearedOf(routes, t) {
   const out = new Set();
   for (const r of routes) for (const l of r?.legs ?? []) if (l.tOut <= t && t - l.tOut < DIVE_CLEAR_MIN) out.add(l.stop.key);
   return out;
 }
 
-/**
- * @param {Route | null} route
+/** @param {Route | null} route
  * @param {number} t
- * @returns {Stop | null}
- */
+ * @returns {Stop | null} */
 export function stopOfMinute(route, t) {
   const s = stopAt(route, t);
   if (!s) return route?.legs.length ? route.legs[route.legs.length - 1].stop : null;

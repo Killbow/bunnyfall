@@ -69,11 +69,9 @@ export function wardenAllows(gap, lastA = -1, run = 1) {
   return fresh.length ? fresh : run >= REPEAT_MAX ? [] : out;
 }
 
-/**
- * @param {string} room
+/** @param {string} room
  * @param {number} fi
- * @param {number} now
- */
+ * @param {number} now */
 export function newWardenFight(room, fi, now) {
   const op = now + KW_OPENING_MS;
   return {
@@ -128,15 +126,13 @@ export function joinWarden(f, sub, name, lv, now, present = null) {
 const poseIn = (pose) => !!pose && onBridge(pose.x, pose.z, 1.5) && (!Number.isFinite(pose.y) || Math.abs(pose.y - KT_BRIDGE.y) <= 4);
 // A blow counts as a sighting: the striker's share is restored before the blow is spent and judged.
 function sighted(f, p, now) { p.seenAt = now; restoreShare(f, p); }
-/**
- * @param {any} f
+/** @param {any} f
  * @param {string} sub
  * @param {number} d
  * @param {number} r
  * @param {{x: number, y?: number, z: number}|null} pose
  * @param {number} now
- * @param {(d: number, left: number) => number} spend
- */
+ * @param {(d: number, left: number) => number} spend */
 export function applyWardenHit(f, sub, d, r, pose, now, spend) {
   const p = f.players[sub];
   if (!p || !wardenOpen(f, now) || !Number.isFinite(d) || !(d > 0) || !poseIn(pose)) return 0;
@@ -409,11 +405,9 @@ export function wardenStateOf(f) {
   };
 }
 
-/**
- * @param {any} f
+/** @param {any} f
  * @param {Array<{sub: string, x: number, z: number, dead: boolean, tr?: number[][]}>} bodies
- * @param {number} now
- */
+ * @param {number} now */
 export function judgeWarden(f, bodies, now) {
   if (f.fell || f.lost) return [];
   const out = [], live = bodies.filter((b) => !b.dead && f.players?.[b.sub]);

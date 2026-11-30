@@ -12,8 +12,7 @@ export class PartyArrivalUnavailable extends Error {
   constructor() { super('No supported party arrival'); this.name = 'PartyArrivalUnavailable'; }
 }
 
-/** Probes a copy with the real player capsule: a ray alone can miss a deck seam or reject a supported stair.
- * Never accepts an unresolved body, a ceiling hit, a sideways shove, or an unrelated level below the leader. */
+// Probes with the full player capsule: a ray alone can miss a deck seam or reject a stair.
 export function supportedPartyPosition(collider, at, minimumY = -Infinity) {
   if (!at?.every(Number.isFinite)) return null;
   const pos = new Float32Array(at);
@@ -39,8 +38,7 @@ export function partyArrivalBeside(at, collider, seat = 0, minimumY = -Infinity)
   return own ? { ...own, yaw: null } : null;
 }
 
-/** Bounded retries, including when a background tab's clock stalls; nothing is placed by a retry. `probe(last)`
- * returns a landing or null, and on the last attempt a caller waiting for a better landing takes its fallback. */
+// Retries are bounded by count as well as by clock, so a stalled background tab still ends.
 export async function waitForPartyArrival(probe, {
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = () => performance.now(), onWait = () => {},
@@ -57,8 +55,7 @@ export async function waitForPartyArrival(probe, {
   throw new PartyArrivalUnavailable();
 }
 
-/**
- * @typedef {{ pos: number[], yaw?: number|null, groundKey?: string|null }} PartyLanding
+/** @typedef {{ pos: number[], yaw?: number|null, groundKey?: string|null }} PartyLanding
  * @typedef {{ x: number, y: number, z: number }} LeaderFeet
  * @typedef {{ besideAt: () => LeaderFeet|null, besideSeat?: number, besideText?: string, besideMissedText?: string }} PartyPick
  * @typedef {object} PartyArrivalSeams
@@ -66,8 +63,7 @@ export async function waitForPartyArrival(probe, {
  * @property {(at: number[]) => PartyLanding|null} supportedLanding
  * @property {() => void} sync
  * @property {(line: string) => void} waiting
- * @property {{ wait?: (ms: number) => Promise<void>, now?: () => number }} [clock]
- */
+ * @property {{ wait?: (ms: number) => Promise<void>, now?: () => number }} [clock] */
 
 export function createPartyArrival(/** @type {PartyArrivalSeams} */ seams) {
   async function land(/** @type {PartyPick} */ pick, /** @type {number[]} */ fallback) {

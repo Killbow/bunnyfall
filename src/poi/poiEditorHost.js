@@ -43,16 +43,7 @@ export function boxLines(b, color) {
   return out;
 }
 
-/** @param {{
- *   edit: any, feed: any, host: any,
- *   view: () => ({ proj: Float32Array, view: Float32Array, eye: number[], fovY: number, w: number, h: number, rect?: any, canvasRect?: any } | null),
- *   translation: (px: number, py: number, out?: number[]) => number[],
- *   sceneToPixel: (p: number[]) => ({ px: number, py: number, x: number, z: number } | null),
- *   groundHit: (o: number[], d: number[]) => ({ point: number[] | null, dist: number }),
- *   surfaceAt: (x: number, z: number) => number, groundEpoch?: () => number, snowRise?: () => number,
- *   onChange?: () => void, pass?: any, actionOf?: (e: any) => (string | null),
- *   viewport?: () => (ArrayLike<number> | null), gone?: () => boolean, onGone?: () => void,
- * }} deps */
+/** @param {{ edit: any, feed: any, host: any, view: () => ({ proj: Float32Array, view: Float32Array, eye: number[], fovY: number, w: number, h: number, rect?: any, canvasRect?: any } | null), translation: (px: number, py: number, out?: number[]) => number[], sceneToPixel: (p: number[]) => ({ px: number, py: number, x: number, z: number } | null), groundHit: (o: number[], d: number[]) => ({ point: number[] | null, dist: number }), surfaceAt: (x: number, z: number) => number, groundEpoch?: () => number, snowRise?: () => number, onChange?: () => void, pass?: any, actionOf?: (e: any) => (string | null), viewport?: () => (ArrayLike<number> | null), gone?: () => boolean, onGone?: () => void, }} deps */
 export function createPoiEditorHost({ edit, feed, host, view, translation, sceneToPixel, groundHit, surfaceAt, groundEpoch = () => 0, snowRise = () => 0, onChange = () => {}, pass = null, actionOf = () => null, viewport = () => null, gone = () => false, onGone = () => {} }) {
   let on = false;
   /** @type {'select' | 'move' | 'turn' | 'size'} */
@@ -357,10 +348,8 @@ export function createPoiEditorHost({ edit, feed, host, view, translation, scene
     /** @param {any} fn */
     setOverlay(fn) { overlay = fn ?? null; },
 
-    /**
-     * @param {number} dt
-     * @param {{ pos: number[], yaw: number, pitch: number }} cam
-     */
+    /** @param {number} dt
+     * @param {{ pos: number[], yaw: number, pitch: number }} cam */
     cameraFrame(dt, cam) {
       if (!on || !eye.look) return;
       const k = eye.keys;
@@ -441,10 +430,8 @@ export function createPoiEditorHost({ edit, feed, host, view, translation, scene
       press = { x: e.clientX, y: e.clientY, moved: false, button: 0, shift: !!e.shiftKey };
       return true;
     },
-    /**
-     * @param {{ clientX: number, clientY: number, ctrlKey?: boolean }} e
-     * @param {any} cam
-     */
+    /** @param {{ clientX: number, clientY: number, ctrlKey?: boolean }} e
+     * @param {any} cam */
     pointerMove(e, cam) {
       if (!on) return false;
       const dx = e.clientX - eye.lastX, dy = e.clientY - eye.lastY;
@@ -485,11 +472,9 @@ export function createPoiEditorHost({ edit, feed, host, view, translation, scene
       for (let a = 0; a < 3; a++) cam.pos[a] += f[a] * step;
       return true;
     },
-    /**
-     * @param {{ code: string, key?: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, shiftKey?: boolean, repeat?: boolean }} e
+    /** @param {{ code: string, key?: string, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, shiftKey?: boolean, repeat?: boolean }} e
      * @param {any} cam
-     * @param {{ save?: () => void, del?: () => void, duplicate?: () => void, copy?: () => void, cut?: () => void, paste?: () => void, group?: () => void, ungroup?: () => void }} [acts]
-     */
+     * @param {{ save?: () => void, del?: () => void, duplicate?: () => void, copy?: () => void, cut?: () => void, paste?: () => void, group?: () => void, ungroup?: () => void }} [acts] */
     keyDown(e, cam, acts = {}) {
       if (!on) return false;
       const mod = e.ctrlKey || e.metaKey;
@@ -598,8 +583,7 @@ export function createPoiEditorHost({ edit, feed, host, view, translation, scene
 
 export const POI_EDITOR_EVENTS = Object.freeze(['pointerdown', 'pointermove', 'pointerup', 'wheel', 'contextmenu', 'keydown', 'keyup', 'lostpointercapture', 'blur']);
 
-/** @param {{ editor: any, canvas: any, cam: any, acts: () => any, owns: (t: any) => boolean, overlayUp: () => boolean,
- *   textEntry: (t: any) => boolean, win?: any }} deps */
+/** @param {{ editor: any, canvas: any, cam: any, acts: () => any, owns: (t: any) => boolean, overlayUp: () => boolean, textEntry: (t: any) => boolean, win?: any }} deps */
 export function createPoiEditorRouter({ editor, canvas, cam, acts, owns, overlayUp, textEntry, win = globalThis }) {
   const pickerOpen = (/** @type {any} */ t) => { try { return (t?.tagName === 'SELECT' || t?.type === 'color') && t.matches(':open'); } catch { return false; } };
   function onEvent(e) {
