@@ -1,6 +1,7 @@
 // @ts-check
 // Online home decor lives here, so every visitor sees the room its owner furnished. Every write checks the
 // home's owner in its own WHERE clause, so a piece in another home reads as missing.
+import { honorDecorAllowed } from './honorDecor.js';
 import { accountKind, displayName, overRate } from './accounts.js';
 import { CHAR_ID_RE, DB_ROOT, replicaDb, bookmarkOf } from './service.js';
 import { homeMapIdOk, homeBuildingKeyOk } from '../../src/net/homeLaw.js';
@@ -304,7 +305,7 @@ export async function provenOf(db, player, p, mapId, buildingKey) {
 }
 
 /** @param {{db: any, nowS: number}} ctx */
-export async function placeDecor(ctx, player, { mapId, buildingKey, character, piece, realm = null, yard = false, seat = false } = {}) {
+export async function placeDecor(ctx, player, { mapId, buildingKey, character, piece, realm = null, yard = false, seat = false, honorProofs = null } = {}) {
   const { db, nowS } = ctx;
   const S = storeOf(seat);
   if (realm != null) {
@@ -315,7 +316,7 @@ export async function placeDecor(ctx, player, { mapId, buildingKey, character, p
   if (shut) return { error: shut };
   const sent = yard === true ? decorYardPieceOf(piece) : decorPieceOf(piece);
   if (yard === true && sent && !decorYardHighOk(sent)) return { error: 'yard-high' };
-  if (!sent || !decorScaleOk(sent)) return { error: 'bad-decor' };
+  if (!sent || !decorScaleOk(sent) || !await honorDecorAllowed(ctx, player, sent, honorProofs, { yard })) return { error: 'bad-decor' };
   const guildHall = !S.seat && !!(await hallGuildOf(db, mapId, buildingKey));
   if (S.seat || guildHall) {
     if (yard === true && S.seat) return { error: 'hall-yard' };
@@ -381,7 +382,7 @@ export async function moveDecor(ctx, player, { mapId, buildingKey, character, id
     .bind(mapId, buildingKey, id, mapId, buildingKey, player.id, character).first();
   if (!row) return { error: 'no-decor' };
   const was = pieceOfRow(row);
-  if (!was || !decorPieceOf({ ...was, ...pl })) return { error: 'bad-decor' };
+  if (!was || !decorPieceOf({ ...was, ...pl }) || !await honorDecorAllowed(ctx, player, { ...was, ...pl }, null, { existing: true, yard: row.yard === 1 })) return { error: 'bad-decor' };
   if (!decorScaleOk({ ...was, ...pl }) && pl.scale !== was.scale) return { error: 'decor-figure' };
   if (was.station === 'vendor' && (pl.station ?? null) !== 'vendor' && await vendorStocked(db, mapId, id)) return { error: 'vendor-stocked' };
   if (row.yard === 1 && !decorYardPlaceOf(pl)) return { error: 'bad-decor' };

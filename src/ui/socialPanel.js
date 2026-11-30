@@ -788,6 +788,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
   const partyBody = () => {
     const out = [];
     const p = social.party;
+    if (social.acct) out.push(el('div', 'dfsocial-sec', t('social.honorBalance', 'Honor: {points}', { points: social.honorBalance ?? 0 })));
     if (!p) out.push(el('div', 'dfsocial-empty', NO_PARTY_TEXT));
     else {
       out.push(el('div', 'dfsocial-sec', `Your party (${p.members.length}/${PARTY_MAX})`));

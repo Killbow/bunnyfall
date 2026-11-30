@@ -86,6 +86,7 @@ import { setPaintFile } from '../items/itemInfo.js';
 import { music } from '../audio/music.js';
 import { setMusicReplacements } from '../audio/musicReplacement.js';
 import { setSoundReplacements } from '../audio/soundReplacer.js';
+import { registerHonorShopArt } from '../homes/honorShopArt.js';
 import { installEmperorMemorial } from '../world/emperorMemorial.js';
 import { installBunnyNpcArt } from '../characters/bunnyNpcArt.js';
 import { installDiverseWeaponsIcons } from '../combat/diverseWeaponsIcons.js';
@@ -726,6 +727,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installForaging();
   installWarmAshesShips();
   installEmperorMemorial();
+  registerHonorShopArt();
   installBunnyNpcArt();
   installDiverseWeaponsIcons();
   installRoleplayRealismItems();

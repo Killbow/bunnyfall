@@ -1,6 +1,8 @@
 import {
   accountKind, accountWardrobe, equipTitle, equipAura, equipIcon, equipGlyph, buyInsignia, chooseNameAs
 } from '../accounts.js';
+import { gatePublicKey } from '../signing.js';
+import { verifyHonorProof } from '../../../src/net/honorShopProof.js';
 import { settleBrokerSale } from '../brokerSales.js';
 import {
   festivalOf, findFestival, buyFestival, festivalTown, setOffering, fillOffering, takeInOffering, takeFromOffering,
@@ -165,6 +167,13 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
   }
 
   if (path === '/v1/account/insignia' && request.method === 'POST') {
+    if (body.item === 'aura:hearthfire') {
+      if (!who.player.handle || !await verifyHonorProof(await gatePublicKey(env, ctx.subtle), who.player.id, 'hearthfire', body.honorProof)) return no('no-insignia', 403, origin);
+      const row = await ctx.db.prepare(`UPDATE players SET insignia = CASE
+        WHEN (' ' || COALESCE(insignia, '') || ' ') LIKE '% aura:hearthfire %' THEN insignia
+        ELSE trim(COALESCE(insignia, '') || ' aura:hearthfire') END WHERE id = ? RETURNING *`).bind(who.player.id).first();
+      return row ? json({ ok: true, ...accountWardrobe(await withSeatTitles(ctx, row, env), env, nowS) }, 200, origin) : no('guest', 403, origin);
+    }
     const r = await buyInsignia(ctx, await withSeatTitles(ctx, who.player, env), env, body.item, body.rid ?? null);
     if (r.error) return r.error === 'short' ? json({ error: 'short', purse: r.purse, price: r.price }, 409, origin) : no(r.error, r.error === 'guest' ? 403 : r.error === 'owned' || r.error === 'fenced' ? 409 : 400, origin);
     return json(r, 200, origin);

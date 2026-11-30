@@ -117,6 +117,7 @@ export const AURA_TEXT = Object.freeze({
   lilacwarren: 'Lilac Warren',
   witchfire: 'Witchfire',
   nyxveil: "Nyx's Veil",
+  hearthfire: 'Hearthfire',
   sentinelbanner: "Sentinel's Banner",   // BUNNYFALL (the Sentinel event): Dagon's Fire reworked in the garrison's crimson and gold
   sagesmoke: "Sage's Smoke",
 });

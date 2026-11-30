@@ -3282,7 +3282,7 @@ export class OnlineSession {
     // the pose is my WHERE NOTE, which the hub keeps for staff alone - a changed one WHERE_NOTE_MOVING_MS after the last,
     // the same one again WHERE_NOTE_STILL_MS after it (net/staffFollow.js whereNoteDue), and none to a relay before the
     // follow (it would write each one at once for nobody)
-    if (this.solo) { if (!this.followOk || !whereNoteDue(now, this._lastPartyAt, this._lastParty !== s)) return false; }
+    if (this.solo) { if (!this.followOk || (!(force && pose.fm) && !whereNoteDue(now, this._lastPartyAt, this._lastParty !== s))) return false; }
     // PARTY-PING: a ping skips the floor (the marker is a moment) and still spends partyGate. `force` does not.
     else if (!urgent && now - this._lastPartyAt < PARTY_SEND_MS) return false;
     else if (!urgent && !force && this._lastParty === s) return false;

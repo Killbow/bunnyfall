@@ -551,6 +551,8 @@ export function createOnlineWorld(shared) {
     shared.social = new SocialState({ acct: [storedSession(appStorage())?.id, link.acct].filter(Boolean) });
     chatSafety.adoptSocial();
     link.onSocial = (f) => { shared.social.apply(f); };
+    shared.social.askHonorFriends = () => !!shared.social?.honorShop && !!socialLink()?.sendSocial({ k: 'honor.friends' });
+    shared.social.buyHonor = (reward) => !!shared.social?.honorShop && !!socialLink()?.sendSocial({ k: 'honor.buy', reward });
     link.onParty = (acct, p) => {
       shared.social.applyParty(acct, p);
       shared.partyPing?.hear(acct, p);
@@ -1210,12 +1212,14 @@ export function createOnlineWorld(shared) {
   };
   const travellerFrame = (now) => {
     const link = shared.chatLinks?.get('region');
+    shared.honorFriendsVisible = false;
     if (!link?.travOk || seatOut()) return;
     if (link.room !== travellerSent.room) { travellerSent.room = link.room; travellerSent.last = null; travellerSent.at = 0; travellerBook.clear(); }
     const outdoors = (shared.modes?.mode ?? 'exterior') === 'exterior' && walkMode && shared.playerSpawned && (playerEntity.health ?? 0) > 0;
     const wildHidden = outdoors && !myGuildTag() && shared.wildAtWire(campToWire(player.feetAt()), true);
     const shown = outdoors && isEnhanced() && getPref('showToTravellers') !== false && channelOf(link.room) === chatRegionRoom(_questRegionIndex()) && !concealBits(playerEntity);
-    const n = shown && !wildHidden ? state.worldCoords(player.pos) : null;
+    shared.honorFriendsVisible = shown && !wildHidden;
+    const n = shared.honorFriendsVisible ? state.worldCoords(player.pos) : null;
     const ship = n ? csaBoatUnderMe() : null;
     const mark = n ? travellerMarkOf({ x: n.x, z: n.z, yaw: ship ? csaBoatYaw(ship) : cam.yaw, mode: ship ? TRANSPORT_MODES.Ship : player.transportMode, journey: !!travelControlUI?.isShowing }) : null;
     if (mark) Object.assign(mark, regionChaseWords(bandWordOf(_bandChase, _bandSpentAt), raiderWordOf(seaRaidHeld(), tvRaid.spentAt), Math.floor(bandNowMs() / BAND_LIFE_MS), Math.floor(raidNowMs() / RAIDER_LIFE_MS)));

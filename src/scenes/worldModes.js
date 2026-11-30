@@ -439,6 +439,8 @@ import { stepWalkAxes } from '../player/autorunCancel.js';
 const DECOR_STATION_REFUSED = 'You cannot use the station right now.';
 import { createDecorRoom, decorIdOfKey, askDecorList, offerDecorFigures, primeDecorList, primedDecorList, decorListKey } from '../homes/decorRoom.js';   // MWNPC18: a placed figure in its body; the door's list starts when the player goes in
 // DECOR1d: the decorator itself - the button, the panel, the free camera - and what its catalogue scan reads
+import { hasWayfarerLantern } from '../homes/honorShopWorld.js';
+import { honorRewardForPiece, HONOR_MAP_TABLE_MODEL } from '../homes/honorShopLaw.js';
 import { createDecorTool } from '../homes/decorTool.js';
 import { createDecoratorHome } from '../homes/decoratorHome.js';
 import { decorScanDeps } from '../homes/decorScan.js';   // DECOR-DUNGEON: the scan's deps, one constructor for both hosts
@@ -1863,6 +1865,7 @@ export function createWorldModes(host) {
   const decorBuiltInDoors = () => [...(interiorCtx?.actions?.objects?.values?.() ?? [])]
     .filter((o) => o.kind === 'door' && !String(o.key).startsWith('act:decor:') && o.base)
     .map((o) => [o.base[12], o.base[13], o.base[14]]);
+  let honorDecorAt = 0;
   const interiorDecor = createDecorRoom({
     meshes: { getGpuMesh, cpuModels }, renderer, getTexture, uploadRecord, uploadRecordFrame, flatAnims: () => interiorCtx?.flatAnims ?? null,
     collider: () => interiorCtx?.collider ?? null, origin: () => buildingOrigin(), roomLights: () => interiorCtx?.lights ?? null,
@@ -1922,6 +1925,7 @@ export function createWorldModes(host) {
     actionOf: (e) => actionOf(e, keys),
     locked: () => typeof document !== 'undefined' && document.pointerLockElement === canvas, cursorOff: () => host.grabLook?.(),
     wallet: () => decorWallet(), homeDecor: decorDoor(), character: () => host.decorCharacter?.() ?? null,
+    honorAura: host.honorAura, honorMap: host.honorMap,
     social: () => host.social?.() ?? null,   // DECOR-ACCESS: Friends and Party, the lists the row sends
     charterClear: (pt) => charterClear(pt),   // SEAT-HALL: two metres from the court
     realm: () => host.realmAct ?? null,   // REALM P2.2b: a realm character's piece and its gold, one write on the service
@@ -5192,6 +5196,22 @@ export function createWorldModes(host) {
    *  Any other piece is furniture and does nothing when pressed. */
   function activateDecor(id) {
     const piece = interiorDecor.pieceOf(id);
+    const reward = honorRewardForPiece(piece);
+    if (reward?.drink) {
+      interiorDecor.honorReaction(id);
+      say(reward.drink === 'tea' ? t('honor.maid.tea', 'Welcome in. Your tea is ready.') : t('honor.maid.coffee', 'Here is your coffee. Take your time and stay awhile.'));
+      return;
+    }
+    if (reward?.model === HONOR_MAP_TABLE_MODEL) {
+      host.honorMap?.();
+      say(t('honor.map.friends', 'The lit markers show your friends on the map.'));
+      return;
+    }
+    if (reward?.id === 'wayfarer-lantern') {
+      const room = decorRoomHere();
+      if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room, true);
+      return;
+    }
     if (piece?.station === VENDOR_STATION) { openHomeVendor(piece, id); return; }   // HOME-VENDOR: anyone may trade with it
     if (useDecorPiece(piece, interiorCamps, getInteractionMode, restFromInteriorBed, () => forgeOffered() && (interiorKeyCtx.togglePause({ at: stationDoorAt('fire') }), true))) return;   // DECOR-USE (systems/decor/decorUse.js): a placed fire or the cooking station opens what a brazier opens (a fire is nobody's), a placed bed is slept in as the room's own are (the rest window says who may)
     if (piece?.station) { useDecorStation(piece); return; }   // HOME-STATIONS
@@ -11524,6 +11544,15 @@ export function createWorldModes(host) {
     });
     host.drawModeMeshes?.();   // CSA-C: a boat UpdateBoatVisibility keeps active indoors (placed inside this pixel - kept bug for bug: a building shows its dungeon's boat)
     interiorArrows.draw(renderer, interiorCtx.texRemap);
+    if (performance.now() >= honorDecorAt) {
+      honorDecorAt = performance.now() + 1_000;
+      const pieces = interiorDecor.list();
+      if (pieces.some((piece) => piece.model === HONOR_MAP_TABLE_MODEL)) host.honorMap?.();
+      if (hasWayfarerLantern(pieces)) {
+        const room = decorRoomHere();
+        if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room);
+      }
+    }
     interiorDecor.draw(renderer, interiorCtx.texRemap);   // DECOR1c: the placed models, in the room's own climate
     decorTool.draw(renderer, interiorCtx.texRemap);   // DECOR1d: and the one being placed, where it will stand
     const mwStamp = fpArm.mountPictureStamp();   // MW-MOUNT: a build landed or went - the mounts ask for their pictures again

@@ -100,20 +100,21 @@ export function skillValueText(entity, skillId) {
 
 export function tallySkill(entity, skillId, amount = 1, movement = false) {
   if (!entity.skillUses) return;
+  const multiplier = entity._honorSkillMultiplier?.() ?? 1;
   const real = Array.isArray(entity.skills) ? (entity.skills[skillId] ?? 0) : 0;
   if (real >= SKILL_SOFT_CAP && skillCanPassCap(entity, skillId)) {
     if (real >= SKILL_HARD_CAP) return;
     const w = movement ? movementTallyWeight(entity, skillId, amount, real) : overcapTallyWeight(entity, skillId, amount, real);
     if (!(w > 0)) return;
     const frac = (entity.skillUseFrac ??= new Array(SKILL_COUNT).fill(0));
-    const total = (frac[skillId] ?? 0) + w;
+    const total = (frac[skillId] ?? 0) + w * multiplier;
     const whole = Math.floor(total);
     frac[skillId] = total - whole;
     if (!whole) return;
     entity.skillUses[skillId] += whole;
     return;
   }
-  entity.skillUses[skillId] += amount;
+  entity.skillUses[skillId] += amount > 0 ? amount * multiplier : amount;
   if (entity.skillUses[skillId] > 20000) entity.skillUses[skillId] = 20000;
 }
 

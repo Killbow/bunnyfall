@@ -41,7 +41,7 @@ export class PartiesPart {
     this._markParty(acct, null);
     return [null, next];
   }
-  _markParty(acct, pid) { for (const ws of this._socketsOf(acct)) { const b = this._attach(ws); if ((b.party ?? null) !== pid) this._setAttach(ws, { ...b, party: pid }); } }
+  _markParty(acct, pid) { for (const ws of this._socketsOf(acct)) { const b = this._attach(ws); if ((b.party ?? null) !== pid) this._setAttach(ws, { ...b, party: pid, honor: null }); } }
   _partyView(party, recs, now, except = null) {
     const members = party.members.map((id) => {
       let pm = null;

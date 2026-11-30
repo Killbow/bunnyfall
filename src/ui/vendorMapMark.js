@@ -38,7 +38,7 @@ export function vendorRingTexels(m, originX, originY, width, height) {
  * @param {any} view
  * @param {any} m
  * @param {(view: any, x: number, y: number) => number[]} toPaper
- * @param {{ halo?: string, name?: string }} [pen]
+ * @param {{ halo?: string, name?: string, lantern?: boolean }} [pen]
  */
 export function paintVendorMark(ctx, view, m, toPaper, pen = {}) {
   const [x, y] = toPaper(view, m.x, m.y);
@@ -63,13 +63,18 @@ export function paintVendorMark(ctx, view, m, toPaper, pen = {}) {
   ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
   ctx.beginPath(); ctx.arc(x - 3.4, cy - 3.4, 1.8, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = VENDOR_RIM_CSS; ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.moveTo(x, cy - 4); ctx.lineTo(x, cy + 4);
-  ctx.moveTo(x - 4.5, cy - 2.5); ctx.lineTo(x + 4.5, cy - 2.5);
-  ctx.moveTo(x - 4.5, cy - 2.5); ctx.lineTo(x - 5.5, cy + 1); ctx.lineTo(x - 3.5, cy + 1); ctx.closePath();
-  ctx.moveTo(x + 4.5, cy - 2.5); ctx.lineTo(x + 3.5, cy + 1); ctx.lineTo(x + 5.5, cy + 1); ctx.closePath();
-  ctx.moveTo(x - 2.5, cy + 4); ctx.lineTo(x + 2.5, cy + 4);
-  ctx.stroke();
+  if (pen.lantern) {
+    ctx.strokeRect(x - 3, cy - 2, 6, 7);
+    ctx.beginPath(); ctx.arc(x, cy - 2, 2, Math.PI, 2 * Math.PI); ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x, cy - 4); ctx.lineTo(x, cy + 4);
+    ctx.moveTo(x - 4.5, cy - 2.5); ctx.lineTo(x + 4.5, cy - 2.5);
+    ctx.moveTo(x - 4.5, cy - 2.5); ctx.lineTo(x - 5.5, cy + 1); ctx.lineTo(x - 3.5, cy + 1); ctx.closePath();
+    ctx.moveTo(x + 4.5, cy - 2.5); ctx.lineTo(x + 3.5, cy + 1); ctx.lineTo(x + 5.5, cy + 1); ctx.closePath();
+    ctx.moveTo(x - 2.5, cy + 4); ctx.lineTo(x + 2.5, cy + 4);
+    ctx.stroke();
+  }
   const lines = [m.label].filter(Boolean);
   if (lines.length) {
     ctx.font = 'bold 11px Georgia, "Times New Roman", serif';

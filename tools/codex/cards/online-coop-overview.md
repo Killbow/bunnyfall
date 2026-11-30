@@ -21,6 +21,7 @@ related:
   - online-coop-shared-dungeon-and-interior-rooms
   - online-coop-cell-enemies-halo-and-hits
   - online-coop-party-quest-trade-and-ally-cast
+  - online-party-honor
   - online-coop-death-rest-and-room-lanes
   - wire-protocol-and-frame-dispatch
   - room-engine-and-hub-sharding
@@ -63,4 +64,5 @@ Online co-op layers shared presence, chat, room memory, and enemy streams over e
 - `online-coop-shared-dungeon-and-interior-rooms`
 - `online-coop-cell-enemies-halo-and-hits`
 - `online-coop-party-quest-trade-and-ally-cast`
+- `online-party-honor`
 - `online-coop-death-rest-and-room-lanes`

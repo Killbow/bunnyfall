@@ -23,6 +23,7 @@ import {
 import { locationWorldRect, mapPixelToWorldCoords } from '../world/streamingWorld.js';
 import { mentorStatusText, refreshMentor } from '../characters/mentorMode.js';
 import { ownMinutes, sharedClockOn } from '../world/worldTick.js';
+import { HONOR_BEAT_MS, HONOR_FRESH_MS, HONOR_RADIUS, honorSkillMultiplier } from './honorLaw.js';
 import { PARTY_SEND_MS } from '../net/wire.js';
 import { partyCompassPoints } from '../ui/partyMapMarks.js';
 import { partySizeOf } from './partyScale.js';
@@ -61,11 +62,21 @@ export function createPartyWorld(shared) {
 
   const partyRestModeCode = (mode) => (mode === 'timed' ? 1 : mode === 'full' ? 2 : 0);
 
+  let lastHonorBeat = -Infinity;
+  const honorPose = () => {
+    const online = shared.online;
+    if (!shared.social?.party || online?.status !== 'open' || online.room !== shared._onlineKey
+      || document.hidden || worldMoveBusy() || playerEntity.isResting || !(playerEntity.health > 0)) return null;
+    const p = online._pose;
+    return p ? [p.x, p.y, p.z, p.yaw, p.pitch, p.an ?? 0, p.cn ?? 0, p.ar ?? 0] : null;
+  };
+
   const composePartyPose = () => {
     const mode = shared.modes?.mode ?? 'exterior';
     const px = playerTravelPixel();
     const ident = mode === 'dungeon' ? shared.modes?.roomIdentity?.() : null;
     const loc = locationIndex.get(`${px.x},${px.y}`) ?? null;
+    const ho = honorPose();
     const restWin = mode === 'interior' ? shared.modes?.restState
       : mode === 'dungeon' ? shared.modes?.dungeonCtx?.restState
         // Only a window in the `resting` state counts; a session stays set on its end screen until OK is clicked.
@@ -77,6 +88,8 @@ export function createPartyWorld(shared) {
       in: mode === 'dungeon' ? 1 : mode === 'interior' ? 2 : 0,
       ...(shared.online?.layer ? { ly: shared.online.layer } : {}),
       ...(shared.online?.room ? { rk: shared.online.room } : {}),
+      ...(ho ? { hr: shared.online.room, ho } : {}),
+      ...(shared.honorFriendsVisible ? { fm: 1 } : {}),
       loc: ident?.kind === 'dungeon' ? (ident.name ?? '') : (loc?.name ?? ''),
       // Fatigue goes out in the units the character sheet shows; the stored pool is times FATIGUE_MULTIPLIER.
       h: playerEntity.health ?? 0, hm: playerEntity.maxHealth ?? 0, f: Math.trunc((playerEntity.fatigue ?? 0) / FATIGUE_MULTIPLIER), fm: Math.trunc(maxFatigue(playerEntity) / FATIGUE_MULTIPLIER), m: playerEntity.magicka ?? 0, mm: playerEntity.maxMagicka ?? 0,
@@ -189,6 +202,16 @@ export function createPartyWorld(shared) {
     }
     return out;
   };
+  playerEntity._honorSkillMultiplier = () => {
+    const social = shared.social;
+    const status = social?.honorStatus;
+    if (!status?.nearby.length || status.party !== social.party?.id || Date.now() - status.at > HONOR_FRESH_MS
+      || socialLink()?.status !== 'open' || !honorPose()) return 1;
+    const nearby = partyNear().filter((m) => status.nearby.includes(m.acct) && !_hiddenPeers.has(m.id)
+      && distanceToPartyAccount(m.acct) <= HONOR_RADIUS);
+    return honorSkillMultiplier(nearby.length);
+  };
+
   const partyOnMaps = () => partyNear().filter((m) => !_hiddenPeers.has(m.id));
 
   const partyCompass = () => (shared.social?.party ? partyCompassPoints({
@@ -575,7 +598,10 @@ export function createPartyWorld(shared) {
     shared._partyPose = composePartyPose();
     // The leader sets out only once the link sent the set-out pose; sendParty refuses poses inside PARTY_SEND_MS.
     // `urgent` skips that floor for the one pose that carries a new ping.
-    if (socialLink()?.sendParty(shared._partyPose, { urgent: pingNow })) {
+    const cadence = shared.social.party ? HONOR_BEAT_MS : 10_000;
+    const force = (!!shared.social.party || !!shared.honorFriendsVisible) && nowMs - lastHonorBeat >= cadence;
+    if (hub?.sendParty(shared._partyPose, { force, urgent: pingNow })) {
+      lastHonorBeat = nowMs;
       shared.partyTravel?.sent(shared._partyPose);
       if (pingNow) shared.partyPing.sent();
     }

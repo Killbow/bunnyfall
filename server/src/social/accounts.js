@@ -1,4 +1,5 @@
 import { acctSecretKey, acctKey, newAcct } from '../room/keys.js';
+import { withHonorCredit } from './honor.js';
 import { isHidden } from '../staffHidden.js';
 import { ACCOUNT_SWEEP_MS, FRIENDS_MAX, PENDING_MAX, INVITE_TTL_MS } from '../relay.js';
 import { ACCT_SEEN_WRITE_MS } from '../relayScale.js';
@@ -25,8 +26,17 @@ export class AccountsPart {
     // Runs before `_keepRec` on every account write, since `had` must be the record before it;
     // `partyWas` feeds the party truce in server/src/world/wdun.js.
     const had = this._recs.get(id);
-    if (!rec || !had?.party || had.party === rec.party) return rec;
-    return { ...rec, partyWas: { id: had.party, at: Date.now() } };
+    if (!rec || !had) return rec;
+    if ((had.honor ?? 0) > (rec.honor ?? 0)
+      || ((had.honor ?? 0) === (rec.honor ?? 0) && (had.honorMs ?? 0) > (rec.honorMs ?? 0))) {
+      rec = { ...rec, honor: had.honor, honorMs: had.honorMs };
+    }
+    if (had.honorUnlocks) rec = { ...rec, honorUnlocks: { ...had.honorUnlocks, ...rec.honorUnlocks } };
+    if (!had.party || had.party === rec.party) return rec;
+    const ws = this._speaker(id);
+    const honor = ws && this._attach(ws).honor;
+    const next = honor?.party === had.party ? withHonorCredit(rec, honor.pending) : rec;
+    return { ...next, partyWas: { id: had.party, at: Date.now() } };
   }
   async _putAcct(id, rec) { rec = this._truced(id, rec); this._keepRec(id, rec); await this.state.storage.put(acctKey(id), rec); }
   // One batched put, so both sides of a friendship are written together or not at all.
@@ -74,7 +84,7 @@ export class AccountsPart {
     if (!had || had.name !== rec.name || had.party !== rec.party || !(now - (had.seen ?? 0) < ACCT_SEEN_WRITE_MS)) await this._putAcct(me, rec);
     else this._keepRec(me, { ...rec, seen: had.seen });
     a = this._attach(ws);
-    if (a.id !== m.id || !this._setAttach(ws, { ...a, acct: me, party: rec.party })) return;
+    if (a.id !== m.id || !this._setAttach(ws, { ...a, acct: me, party: rec.party, honor: a.acct === me && a.party === rec.party ? a.honor : null })) return;
     await this._sayState(me, rec, now, ws);
     if (me !== m.acct && !m.ps) this._sayError(ws, 'update the game to see your friends and party');
     this._sayPresence(me, rec, now);
@@ -93,7 +103,10 @@ export class AccountsPart {
       const mine = (await this._acct(me)) ?? newAcct(name, now);
       const friends = ids([...mine.friends, ...legacy.friends], me).slice(0, FRIENDS_MAX);
       const fr = new Set(friends);
-      puts[me] = { ...mine, friends,
+      const legacyAhead = (legacy.honor ?? 0) > (mine.honor ?? 0)
+        || ((legacy.honor ?? 0) === (mine.honor ?? 0) && (legacy.honorMs ?? 0) > (mine.honorMs ?? 0));
+      const progress = legacyAhead ? { honor: legacy.honor, honorMs: legacy.honorMs } : {};
+      puts[me] = { ...mine, ...progress, friends,
         in: rows([...mine.in, ...legacy.in], me, PENDING_MAX).filter((e) => !fr.has(e.acct)),
         out: rows([...mine.out, ...legacy.out], me, PENDING_MAX).filter((e) => !fr.has(e.acct)) };
       const named = await this._accts([...legacy.friends, ...legacy.in.map((e) => e.acct), ...legacy.out.map((e) => e.acct)]);
@@ -126,11 +139,12 @@ export class AccountsPart {
     const rec = await this._acct(a.acct);
     if (!rec) return;
     const gone = this._socketsOf(a.acct, ws).length === 0;
-    let next = gone ? { ...rec, seen: now } : rec;
+    const credit = a.honor?.party === rec.party ? a.honor?.pending : 0;
+    let next = withHonorCredit(gone ? { ...rec, seen: now } : rec, credit);
     let party = next.party ? await this._livingParty(next.party, now) : null;
     if (party && !party.members.includes(a.acct)) party = null;
     if (gone && party && party.members.length === 1 && !(party.invites ?? []).some((i) => now - i.at < INVITE_TTL_MS)) { await this._delParty(party.id); party = null; next = { ...next, party: null }; }
-    if (gone) await this._putAcct(a.acct, next);
+    if (gone || credit) await this._putAcct(a.acct, next);
     this._sayPresence(a.acct, next, now, ws);
     if (!party) return;
     if (gone) { party = { ...party, away: { ...(party.away ?? {}), [a.acct]: now } }; await this._putParty(party); }

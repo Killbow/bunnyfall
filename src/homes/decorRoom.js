@@ -1,5 +1,6 @@
 // @ts-check
 
+import { HONOR_MAID_ARCHIVE } from './honorShopLaw.js';
 import { decorFlameLift } from './decorFlame.js';
 import { trs } from '../world/mat4.js';
 import { localAabb, transformedAabb, aabbOutside } from '../render/frustum.js';
@@ -150,7 +151,7 @@ export function createDecorRoom({
   mwPicture = null, later = setTimeout, doors = null, prepareModel = null, standFlat = null, lampOf = null, merge = null, body = undefined,
 }) {
   const late = () => lateSolidsOf(collider?.());
-  /** @type {Map<string, {piece: any, o: number[], gpu: any, box: any, wbox?: number[] | null, cpu: any, mesh?: any, merged?: boolean, matrix: Float32Array, batch: any, anims: any, size: any, light: any, mount: any, door: any, release?: any, quiet?: boolean}>} */
+  /** @type {Map<string, {piece: any, o: number[], gpu: any, box: any, wbox?: number[] | null, cpu: any, mesh?: any, merged?: boolean, matrix: Float32Array, batch: any, anims: any, size: any, light: any, mount: any, door: any, release?: any, quiet?: boolean, honorUntil?: number}>} */
   const standing = new Map();
   /** @type {{gpu: any, matrix: Float32Array, box: number[], wbox: number[] | null, n: number} | null} */
   let merged = null;
@@ -374,6 +375,18 @@ export function createDecorRoom({
     return entry;
   }
 
+  async function honorReaction(id) {
+    const entry = standing.get(id);
+    const batch = entry?.batch;
+    if (!batch || entry.piece.flat?.[0] !== HONOR_MAID_ARCHIVE) return;
+    const normal = entry.piece.flat[1];
+    if (!await flatOf(HONOR_MAID_ARCHIVE, normal + 2) || standing.get(id) !== entry) return;
+    batch.record = normal + 2;
+    const until = performance.now() + 3_000;
+    entry.honorUntil = until;
+    setTimeout(() => { if (entry.honorUntil === until) batch.record = normal; }, 3_000);
+  }
+
   function remove(id) {
     const e = standing.get(id);
     unmount(e);
@@ -588,7 +601,7 @@ export function createDecorRoom({
   }
 
   return {
-    put, remove, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, list, live, showSaved, hearths, size: () => standing.size,
+    put, remove, honorReaction, hold, set, restand, destroyAll, draw, batches, batchesSeen, figures, drawMounts, lights, pushLights, targets, pieceOf, list, live, showSaved, hearths, size: () => standing.size,
     itemsOf, holdsAny, itemsSnapshot, setItems, takeUnserved, keep, kept: () => kept,
     ownOf, keepOwn, takeOwn, ownSnapshot, setOwn, ownIds, refreshMounts, mountPicture, standPicture, onRefresh,
   };

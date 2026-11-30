@@ -290,7 +290,7 @@ export async function insigniaPurse({ db }, player) {
 /** @param {{ db: any, nowS: number }} ctx */
 export async function buyInsignia({ db, nowS }, player, env, id, rid = null) {
   const offer = insigniaById(id);
-  if (!offer || offer.currency === 'favor') return { error: 'no-insignia' };
+  if (!offer || offer.currency === 'favor' || offer.currency === 'honor') return { error: 'no-insignia' };
   if (!player?.handle) return { error: 'guest' };
   // The request id is checked before `owned`, because a repeated press must answer with its own sale.
   if (rid !== null && !brokerRidOk(rid)) return { error: 'rid' };

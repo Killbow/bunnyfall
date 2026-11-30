@@ -443,6 +443,8 @@ import { ArrowFlight } from '../combat/arrowFlight.js';
 import { addItem, addGoldPieces, isGoldPieces, carriedWeight } from '../items/inventory.js';
 import { weaponTypeForItem } from '../combat/fpsWeapon.js';
 import { onFloatingFrame } from '../player/collider.js';
+import { createHonorLantern, wearHonorAura } from '../homes/honorShopWorld.js';
+import { createHonorMapSurface } from '../homes/honorShopArt.js';
 import { call as accountCall } from '../net/accountClient.js';
 import { createMineMapMarks } from '../ui/mineMapMark.js';
 import { poiMapMarks } from '../ui/poi/poiMapMark.js';
@@ -4270,7 +4272,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
                 else csaRuntime.OnPreFastTravel();
               });
               return resolved;
-            } : null });
+            } : (opts.honorArrival ?? null) });
       } catch (error) {
         if (!partyArrival) throw error;
         await _teleportToPixel(departure.pixel.x, departure.pixel.y, null, {
@@ -4806,6 +4808,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
+      honorLantern: () => honorLantern.mark(),
+      onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
       vendor: () => { const wp = vendorWaypoint(); const t = wp ? _townOfMapId.get(wp.map) : null; return t ? { px: t.px, py: t.py, label: `Trader: ${wp.owner || 'a'}'s house`, town: t.name } : null; },
       hubAt: params.has('online') ? (summary) => hubAtMapId(regionHubs, summary?.mapID ?? summary?.mapId) : null,
       tierAt: params.has('online') ? (summary) => {
@@ -7628,7 +7632,42 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get witches() { return witches; }, set witches(v) { witches = v; },
   });
   // `var`, not `const`: code above this line reads `modes?.` and sees undefined until it is assigned.
+  const honorMapSurface = createHonorMapSurface(renderer, () => woods);
+  let honorFriendsAt = -Infinity;
+  const honorLantern = createHonorLantern({
+    storage: appStorage, account: () => social?.acct, town: (id) => _townOfMapId.get(id),
+    list: async ({ mapId, buildingKey, seat }) => {
+      if (!seat && await onlineHomes?.ensure(mapId, { force: true })) {
+        const home = onlineHomes.homeAt(mapId, buildingKey);
+        if (!home?.own && !(home?.hall && home.member)) return { ok: true, data: { pieces: [] } };
+      }
+      return homeDecor?.list(mapId, buildingKey, seat);
+    },
+    refuse: partyTravelRefusal,
+    say: (line) => townTalk.say(line),
+    ask: (rows, onYes) => townTalk.showOverlay(new YesNoBoxWindow({ rows, onYes })),
+    travel: ({ buildingKey }, { px, py }) => fastTravelTo({ pixel: { x: px, y: py } }, { honorArrival: (fallback) => {
+      const frame = built.get(`${px},${py}`)?.homeFrames?.get(buildingKey);
+      if (!frame?.at) return { pos: fallback };
+      const base = state.pixelTranslation(px, py);
+      const door = frame.door;
+      const centre = door ? door.a.map((value, i) => (value + door.b[i]) / 2) : [frame.at[0], fallback[1] - base[1], frame.at[2]];
+      const n = frame.normal ?? [0, 0, 0];
+      const raw = centre.map((value, i) => base[i] + value + 2 * n[i]);
+      const pos = floorLanding(collider, raw, ARRIVAL_REACH, ARRIVAL_LIFT);
+      return { pos: heldInSolid(collider, pos) ? (openGroundNear(collider, pos[0], pos[2]) ?? fallback) : pos };
+    } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
+  });
   var modes = createWorldModes({
+    honorLantern,
+    honorAura: (proof) => wearHonorAura(proof, { io: insigniaIo(), adopt: insigniaAdopt, refresh: insigniaSelf, say: (line) => townTalk.say(line) }).catch(() => townTalk.say(t('honor.aura.unavailable', 'Hearthfire could not be added to your wardrobe.'))),
+    honorMap: () => {
+      if (performance.now() - honorFriendsAt >= 9_000 && social?.askHonorFriends?.()) honorFriendsAt = performance.now();
+      const dots = partyMarkers().filter((m) => m.online !== false && social?.friends.has(m.acct));
+      for (const mark of Date.now() - (social?.honorFriendsAt ?? 0) < 20_000 ? social.honorFriends : []) if (social.friends.has(mark.acct)) dots.push(mark);
+      for (const mark of travellerBook.live(Date.now())) if (social?.isFriendPeer(mark.id) && !wildHidesPlayer({ kin: 'friend', pixel: mark.p })) dots.push(mark.p);
+      honorMapSurface(dots);
+    },
     mine: mineDoors,
     climbFeel: staffFollow.indoors(climbFeel, player, cam),
     outsideView,

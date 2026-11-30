@@ -1,4 +1,5 @@
 // @ts-check
+import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { validMineIn } from './mine/mineWire.js';
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
@@ -296,11 +297,11 @@ export const MAP_PIXELS_Y = 500;
 export const SOCIAL_ACTS = Object.freeze({
   'friend.request': 'target', 'friend.accept': 'acct', 'friend.decline': 'acct', 'friend.cancel': 'acct', 'friend.remove': 'acct',
   'party.invite': 'target', 'party.accept': 'party', 'party.decline': 'party', 'party.leave': '', 'party.kick': 'acct',
-  'party.lead': 'acct',
+  'party.lead': 'acct', 'honor.buy': 'reward', 'honor.friends': '',
 });
 // Every note is a code the client puts words to (net/social.js noteText); the relay writes no chat line.
 export const NOTE_CODES = Object.freeze(['friend.requested', 'friend.accepted', 'party.invited', 'party.declined', 'party.joined', 'party.left', 'party.kicked', 'party.leader', 'party.lapsed']);
-export const SOCIAL_KINDS = Object.freeze(['state', 'presence', 'party', 'invite', 'note', 'error']);
+export const SOCIAL_KINDS = Object.freeze(['state', 'presence', 'party', 'invite', 'note', 'error', 'honor', 'honor-shop', 'honor-friends']);
 
 export const SOCIAL_REPEAT_MS = 60_000;
 export const ACCOUNT_IDLE_MS = 30 * 24 * 3600 * 1000;
@@ -405,6 +406,7 @@ export const isCellRoom = (key) => CELL_ROOM.test(String(key ?? ''));
 export const streamsFoes = (key) => isWorldRoom(key) || isCellRoom(key);
 // Poses in these rooms are in MapsFile's frame (40 units to the meter); other rooms use scene meters, and
 // heights always do.
+export const POSE_NATIVES_PER_M = 40;
 export const nativePoseRoom = (key) => isCellRoom(key) || isBattleRoom(key) || !!privateInteriorOf(key);
 // A hello in a ground room says its ground number (gl), and the relay refuses less or none while groundGate is on.
 // A change to the ground moves this number, and RELAY_VERSION with it.
@@ -1463,6 +1465,10 @@ export function validSocialAct(m) {
   const acct = m.acct === undefined ? undefined : idOf(m.acct), peer = m.peer === undefined ? undefined : idOf(m.peer), party = m.party === undefined ? undefined : idOf(m.party);
   if (acct === null || peer === null || party === null) return null;
   const out = { k: m.k };
+  if (needs === 'reward') {
+    if (!honorRewardOf(m.reward)) return null;
+    out.reward = m.reward;
+  }
   if (needs === 'acct' && !acct) return null;
   if (needs === 'party' && !party) return null;
   if (needs === 'target' && (!!acct === !!peer)) return null;
@@ -1540,6 +1546,7 @@ export function validPartyPose(p) {
   } else {
     out.restPending = null;
   }
+  if (p.fm === 1) out.fm = 1;
   out.ready = p.ready === true;
   out.readyAt = finite(p.readyAt) ? Math.max(0, Math.round(p.readyAt)) : null;
   const rzTo = p.rz && typeof p.rz === 'object' && !Array.isArray(p.rz) ? idOf(p.rz.to) : null;
@@ -1615,6 +1622,12 @@ export function validPartyPose(p) {
   }
   if (Number.isInteger(p.ly) && p.ly >= 1 && p.ly < LAYERS_MAX) out.ly = p.ly;
   if (isWorldRoom(p.rk) || isCellRoom(p.rk) || privateInteriorOf(p.rk)) out.rk = p.rk;
+  if (typeof p.hr === 'string' && /^(?:world|dungeon|interior|gate|sd|eg|kt|arena|siege|royal|owned|caravan):[A-Za-z0-9_.,:-]{1,112}$/.test(p.hr)
+    && Array.isArray(p.ho) && p.ho.length === 8 && p.ho.every(finite)
+    && [POSE_BOUND, POSE_Y_BOUND, POSE_BOUND, 100, 100, 0xffffffff, 0xffffffff, 0xffffffff].every((max, i) => Math.abs(p.ho[i]) <= max)) {
+    out.hr = p.hr;
+    out.ho = p.ho.map((n, i) => i < 5 ? Math.round(n * 100) / 100 : Math.round(n));
+  }
   if (p.pg && typeof p.pg === 'object' && !Array.isArray(p.pg)
     && typeof p.pg.k === 'string' && /^[\w:.,-]{1,96}$/.test(p.pg.k)
     && [p.pg.x, p.pg.y, p.pg.z].every(finite)
@@ -1681,7 +1694,24 @@ export function validSocialFrame(m) {
     if (!friends || !inbox || !outbox || !invites) return null;
     const party = m.party == null ? null : validPartyView(m.party);
     if (m.party != null && !party) return null;
-    return { t: 'social', k: 'state', acct, name: sanitizeName(m.name), peers: validSocialRow(m).peers, friends, in: inbox, out: outbox, party, invites };
+    return { t: 'social', k: 'state', acct, name: sanitizeName(m.name), honor: uint(m.honor, Number.MAX_SAFE_INTEGER) ?? 0, ...(m.honorShop ? { honorShop: honorUnlocksOf(m.honorShop) } : {}), peers: validSocialRow(m).peers, friends, in: inbox, out: outbox, party, invites };
+  }
+  if (m.k === 'honor-friends') {
+    if (!Array.isArray(m.dots)) return null;
+    const dots = m.dots.slice(0, FRIENDS_MAX).flatMap((row) => {
+      const acct = idOf(row?.acct), px = worldPixelIn(row?.px), py = worldPixelIn(row?.py);
+      return acct && px != null && py != null && px < MAP_PIXELS_X && py < MAP_PIXELS_Y ? [{ acct, px, py }] : [];
+    });
+    return { t: 'social', k: 'honor-friends', dots };
+  }
+  if (m.k === 'honor-shop') {
+    const honor = uint(m.honor, Number.MAX_SAFE_INTEGER);
+    return honor == null ? null : { t: 'social', k: 'honor-shop', honor, unlocks: honorUnlocksOf(m.unlocks) };
+  }
+  if (m.k === 'honor') {
+    const party = idOf(m.party), honor = uint(m.honor, Number.MAX_SAFE_INTEGER);
+    const nearby = Array.isArray(m.nearby) && m.nearby.length < PARTY_MAX ? m.nearby.map(idOf) : null;
+    return party && nearby && nearby.every(Boolean) && honor != null ? { t: 'social', k: 'honor', party, nearby, honor } : null;
   }
   if (m.k === 'presence') { const row = validSocialRow(m); return row ? { t: 'social', k: 'presence', ...row } : null; }
   if (m.k === 'party') { if (m.party == null) return { t: 'social', k: 'party', party: null }; const party = validPartyView(m.party); return party ? { t: 'social', k: 'party', party } : null; }
@@ -2115,7 +2145,7 @@ export const WARDEN_TOWN_CAP = 4;
 export const WARDEN_LAND_REACH = PIXEL_UNITS;
 export const WARDEN_TOWN_MAX = 0xffffffff;
 export const WARDEN_RELAY_MIN = 191;
-export const WARDEN_SPOT_NATIVES = 40;
+export const WARDEN_SPOT_NATIVES = POSE_NATIVES_PER_M;
 export const parkSpotOf = (r) => (Array.isArray(r?.w) ? [r.w[1], r.w[3]] : Array.isArray(r?.h) ? [r.h[0], r.h[2]] : null);
 export function parkSameSpot(a, b) {
   const p = parkSpotOf(a), q = parkSpotOf(b);

@@ -31,7 +31,7 @@ export const CARD_TABLE_BOX = Object.freeze({
   max: Object.freeze([CARD_TABLE_W / 2, CARD_TABLE_TOP + CARD_TABLE_FELT_LIFT, CARD_TABLE_D / 2]),
 });
 
-export function cardTablePropModel({ felt: feltRecord = FELT_RECORD } = {}) {
+export function cardTablePropModel({ felt: feltRecord = FELT_RECORD, stools = true } = {}) {
   const positions = [], normals = [], uvs = [];
   const wood = [], felt = [];
   const quad = (out, corners, n, uv) => {
@@ -62,7 +62,7 @@ export function cardTablePropModel({ felt: feltRecord = FELT_RECORD } = {}) {
   box(-w, w, under, CARD_TABLE_TOP, -d, d);
   legs(w, d, CARD_TABLE_LEG_IN, CARD_TABLE_LEG, under);
   const sw = STOOL_W / 2, sUnder = STOOL_TOP - STOOL_SEAT;
-  for (const s of seatSpots(CARD_TABLE_BOX)) {
+  for (const s of stools ? seatSpots(CARD_TABLE_BOX) : []) {
     box(s.lx - sw, s.lx + sw, sUnder, STOOL_TOP, s.lz - sw, s.lz + sw);
     legs(sw, sw, STOOL_LEG_IN, STOOL_LEG, sUnder, s.lx, s.lz);
   }

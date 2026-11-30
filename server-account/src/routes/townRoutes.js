@@ -123,7 +123,7 @@ export async function townRoutes({ request, env, subtle, nowS, origin, path, ctx
       const r = await campRoute(ctx, who.player, path, body);
       return 'error' in r ? no(r.error, r.error === 'no-camp' || r.error === 'no-decor' ? 404 : r.error === 'rate-limited' ? 429 : 400, origin) : json(r, 200, origin);
     }
-    const hctx = { ...ctx, bucket: env.SAVES };
+    const hctx = { ...ctx, bucket: env.SAVES, honorKey: () => gatePublicKey(env, subtle) };
     const realmNo = (r) => (r.error === 'seq' ? json({ error: 'seq', seq: r.seq }, 409, origin) : r.error === 'lease' || r.error === 'realm-gold' ? no(r.error, 409, origin) : null);
     if (path.startsWith('/v1/homes/decor/')) {
       const r = path === '/v1/homes/decor/place' ? await placeDecor(hctx, who.player, body)

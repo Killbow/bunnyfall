@@ -1,4 +1,5 @@
 import { isSocialRoom } from '../../relay.js';
+import { updatePartyHonor } from '../../social/honor.js';
 import { followNoted } from '../../staffFollow.js';
 
 export async function partyFrame(ws, a, m) {
@@ -14,5 +15,5 @@ export async function partyFrame(ws, a, m) {
   if (!party || !party.members.includes(a.acct)) { this._markParty(a.acct, null); return; }
   const out = JSON.stringify({ t: 'party', acct: a.acct, p: fan });
   for (const member of party.members) if (member !== a.acct) for (const other of this._socketsOf(member)) this._send(other, out);
-  return;
+  try { await updatePartyHonor(this, ws, party, m.p, now); } catch (e) { console.warn('[hub] honor update failed', e?.message ?? e); }
 }

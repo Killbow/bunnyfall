@@ -1,4 +1,5 @@
 // @ts-check
+import { honorAvailable } from '../homes/honorShopLaw.js';
 import { NOTE_CODES, INVITE_TTL_MS, PARTY_MAX, PENDING_MAX } from './wire.js';
 import { keptToken } from './online.js';
 import { appStorage } from '../platform/appStorage.js';
@@ -38,6 +39,13 @@ export class SocialState {
     this.peers = [];
     this._colors = null;
     this.expect = acct;
+    this.honor = 0;
+    this.honorShop = null;
+    this.buyHonor = null;
+    this.honorFriends = [];
+    this.honorFriendsAt = 0;
+    this.askHonorFriends = null;
+    this.honorStatus = null;
     /** @type {string|null} */
     this.name = null;
     /** @type {Map<string, SocialRow>} */
@@ -66,6 +74,8 @@ export class SocialState {
     this._offset = 0;
   }
 
+  get honorBalance() { return honorAvailable(this.honor, this.honorShop); }
+
   setClockOffset(ms) { this._offset = Number.isFinite(ms) ? ms : 0; }
   now() { return this._now() + this._offset; }
 
@@ -77,6 +87,10 @@ export class SocialState {
       case 'state': {
         if (this.expect && !(Array.isArray(this.expect) ? this.expect.includes(f.acct) : f.acct === this.expect)) return null;
         const got = this.now();
+        if (this.acct !== f.acct) this.honorFriends = [];
+        if (this.acct !== f.acct || this.party?.id !== f.party?.id) this.honorStatus = null;
+        this.honor = this.acct === f.acct ? Math.max(this.honor, f.honor ?? 0) : (f.honor ?? 0);
+        this.honorShop = f.honorShop ? { ...(this.acct === f.acct ? this.honorShop : null), ...f.honorShop } : null;
         this.acct = f.acct; this.name = f.name; this.peers = Array.isArray(f.peers) ? f.peers.slice() : [];
         this.friends = new Map(f.friends.map((r) => [r.acct, r]));
         this.in = f.in.filter((r) => this._hears(r.acct)); this.out = f.out.slice();
@@ -85,6 +99,23 @@ export class SocialState {
         this.lastError = null;
         this._changed('state');
         return 'state';
+      }
+      case 'honor-friends':
+        this.honorFriendsAt = Date.now();
+        this.honorFriends = f.dots.filter((dot) => this.friends.has(dot.acct) && this._hears(dot.acct));
+        return 'honor-friends';
+      case 'honor-shop':
+        this.honor = Math.max(this.honor, f.honor);
+        this.honorShop = { ...this.honorShop, ...f.unlocks };
+        this._changed('honor-shop');
+        return 'honor-shop';
+      case 'honor': {
+        if (!this.party || this.party.id !== f.party) return null;
+        this.honorStatus = { ...f, at: this._now() };
+        if (f.honor <= this.honor) return null;
+        this.honor = f.honor;
+        this._changed('honor');
+        return 'honor';
       }
       case 'presence': {
         const { t, k, ...row } = f;
@@ -99,6 +130,7 @@ export class SocialState {
         if (f.party && this.party && f.party.id === this.party.id) {
           for (const m of f.party.members) { const was = this.party.members.find((x) => x.acct === m.acct); if (was?.p && !m.p && m.online !== false) m.p = was.p; }
         }
+        if (this.party?.id !== f.party?.id) this.honorStatus = null;
         const same = JSON.stringify(f.party) === JSON.stringify(this.party);
         this.party = f.party;
         const spent = !!f.party && this.invites.delete(f.party.id);
