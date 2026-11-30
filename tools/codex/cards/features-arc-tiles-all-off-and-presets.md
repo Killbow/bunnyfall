@@ -23,6 +23,7 @@ related:
 invariants:
   - "tileStates(f) turns a resolved control into segments with set(i) through the owning store; online-forced prefs come back locked; a control it cannot segment returns null and falls back to its own row builder."
   - "All off presses the classic or Off segment on each unlocked tile and keeps the values from the first press in pref featuresRestore (FEATURES_RESTORE_PREF); featuresRestore() brings them back."
+  - "A row may declare inactive(), its reason it has no effect now (Retro Mip Bias while Retro Mip Maps is off); featureTile draws its bar refusing a press with that reason. Only the drawing changes: All off, Restore and Reset test `locked` alone, as for any other row."
   - "featuresDefaults uses defaultSegment and defaultOf(section, key) = PORT_DEFAULTS over DEFAULTS, so Defaults returns to how the port ships, not the raw DFU ini."
   - "Settings keys owned by a feature row are filtered out of the settings pane (paneKeys uses featureForControl); movedRow returns null."
 traps:

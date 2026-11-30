@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-11-30
 
 - Added: A Sharp choice for the World Texture Filter. Textures near you keep crisp square pixels, and distant walls, roofs and ground stay clear without shimmering as you move. Point stays the default.
+- Added: With the Sharp World Texture Filter in Retro Rendering Mode, textures near you are as crisp as with Point. A new Retro Mip Bias setting under Retro look makes distant textures clearer when Retro Mip Maps is on. It starts at -0.75, as in Daggerfall Unity.
 
 ## 2026-11-29
 

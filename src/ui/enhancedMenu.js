@@ -2681,19 +2681,24 @@ export function barReading(st) {
   return { off, switch: off >= 0, on: off < 0 || st.at !== off };
 }
 
-function segBar(st, label) {
+// What a row's name says when its bar refuses a press: online for an online lock, else the row's own reason it has no
+// effect now (its `inactive()`), or null when the bar takes a press.
+const lockWords = (st, f) => (st?.locked ? t('menu.features.onlineLock', 'online') : (f.inactive?.() ?? null));
+
+// With `lockText` (lockWords) the bar is drawn but refuses a press.
+function segBar(st, label, lockText = null) {
   const r = barReading(st);
-  const seg = el('div', `ft-seg${r.switch ? ' ft-seg-switch' : ''}${st.locked ? ' locked' : ''}`);
+  const seg = el('div', `ft-seg${r.switch ? ' ft-seg-switch' : ''}${st.locked || lockText ? ' locked' : ''}`);
   seg.setAttribute('role', 'group');
   seg.setAttribute('aria-label', label);
   st.labels.forEach((L, i) => {
     const b = el('button', `ft-segb${i === r.off ? ' off' : ''}`, st.shown?.[i] ?? L);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(i === st.at));
-    if (st.locked) {
+    if (st.locked || lockText) {
       b.disabled = true;
       b.setAttribute('aria-disabled', 'true');
-      b.title = noteText(ONLINE_LOCK_NOTE);
+      b.title = st.locked ? noteText(ONLINE_LOCK_NOTE) : lockText;
     } else {
       b.onclick = (e) => { e.stopPropagation(); st.set(i); render(); };
     }
@@ -2707,6 +2712,7 @@ let featureOpen = null;
 export function featureTile(f) {
   const c = resolveControl(f);
   const st = tileStates(f);
+  const lockText = lockWords(st, f);
   const tile = el('div', `ft-tile${pickedFeature === f.id ? ' sel' : ''}`);
   tile.id = `opt-${f.id}`;
   tile.dataset.fid = f.id;
@@ -2718,13 +2724,13 @@ export function featureTile(f) {
   main.append(el('div', 'ft-tile-name', f.title));
   const meta = el('div', 'ft-tile-meta');
   for (const k of KIND_ORDER) if (f.kinds.includes(k)) meta.append(el('span', `kind ${k}`, KINDS[k].label));
-  if (st?.locked) meta.append(el('span', 'ft-tile-lock', t('menu.features.onlineLock', 'online')));
+  if (lockText) meta.append(el('span', 'ft-tile-lock', lockText));
   main.append(meta);
   main.onclick = () => { pickedFeature = f.id; pickedKey = null; sheetOpen = true; render(); };
   tile.append(main);
 
   const ctl = el('div', 'ft-tile-ctl');
-  if (st) ctl.append(segBar(st, f.title));
+  if (st) ctl.append(segBar(st, f.title, lockText));
   else ctl.append(featureRow(f));
   tile.append(ctl);
 

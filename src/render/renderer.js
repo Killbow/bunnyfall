@@ -634,6 +634,7 @@ import { filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilt
 import { refreshCutoutEdges, worldUploadBytes } from './cutoutEdges.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
 import { setFragment, sharpWanted } from './sharpWorldSets.js';
+import { applyRetroSharp } from './retroSharp.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
   const cap = Math.max(1, driverMax || 1);
@@ -1313,6 +1314,7 @@ export class Renderer {
     this._retroFrame = null;
     this._retroOwed = false;
     this._retroMips = true;
+    this._sharpRetro = new Float32Array(2);   // Sharp's retro values, set at each frame's start (render/retroSharp.js)
     this._scaleSource = null;
     this.gpuName = gpuNameOf(gl);
     this._replacements = new WeakSet();
@@ -1698,6 +1700,7 @@ export class Renderer {
       camPos: gl.getUniformLocation(program, 'uCamPos'),
       focus: gl.getUniformLocation(program, 'uFocus'),
       dwFog: gl.getUniformLocation(program, 'uDwFog'),
+      sharpRetro: gl.getUniformLocation(program, 'uSharpRetro'),
       haze: gl.getUniformLocation(program, 'uJungleHaze'),
     };
   }
@@ -2107,6 +2110,7 @@ export class Renderer {
     if (this._air?.pending && !this._panelSaved) this._compositeAir();
     this._deckOwed = null;
     const retro = world && !this._panelSaved ? this._retroBegin() : null;
+    applyRetroSharp(this, retro);   // in a retro frame Sharp drops its edge blend and biases its mips
     if (world && this._perf) { this._perf.begin(); this._perf.mark('shadow'); this.stats.draws = 0; this._perfOpen = true; }
     if (this._shadows && world) this._renderPasses(proj, view, lightDir);
     this._frameFbo = this._air && !this._panelSaved ? this._air.beginFrameTarget(retro ? retro.width : this.canvas.width, retro ? retro.height : this.canvas.height, retro ? 'retro' : 'canvas') : null;
@@ -4938,6 +4942,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform3fv(prog.camPos, this._camPos);
     if (prog.focus) gl.uniform4fv(prog.focus, this._focus);
     if (prog.dwFog) gl.uniform4fv(prog.dwFog, this._dwFog);
+    if (prog.sharpRetro) gl.uniform2fv(prog.sharpRetro, this._sharpRetro);
     // Haze state is keyed by GL program, because a set re-install makes new location tables for the same program.
     const bound = this._lastProgram, keyed = bound !== null && typeof bound === 'object';
     if (prog.haze && (this._haze[4] !== 0 || (keyed && this._hazeOn.get(bound)))) { gl.uniform4fv(prog.haze, this._haze); if (keyed) this._hazeOn.set(bound, this._haze[4] !== 0); }

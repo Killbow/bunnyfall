@@ -5,6 +5,7 @@ import { ALL_KEYS } from '../platform/settings.js';
 import { MOD_SETTINGS } from './modSettings.js';
 import { declareOnlinePrefs } from '../platform/onlineLane.js';
 import { t, localizedText } from '../ui/textManager.js';
+import { retroUseMipMaps } from '../render/retroMode.js';
 
 export const KINDS = Object.freeze({
   enhanced: Object.freeze({
@@ -63,6 +64,12 @@ const modFeature = (vendor, effect, group) => {
 
 const tier = (value, label) => Object.freeze(Object.defineProperty([value], 1, { enumerable: true, get: label }));
 const OFF = () => localizedText('off', 'Off');
+
+// The Retro Mip Bias row (render/retroSharp.js reads it). DFU fixes -0.75 in TextureReader; the row starts there.
+export const RETRO_MIP_BIAS_PREF = 'retroMipBias';
+export const RETRO_MIP_BIAS_DEFAULT = -0.75;
+export const RETRO_MIP_BIAS_MIN = -2;
+const RETRO_MIP_BIAS_TIERS = Object.freeze(Array.from({ length: 9 }, (_, i) => (i === 0 ? 0 : -i / 4)).map((v) => tier(v, () => String(v))));
 
 export const MOD_CURATED = Object.freeze({
   'dynamic-skies': Object.freeze(['ActivatePixelSnow', 'densitySetting', 'MinParticleSize',
@@ -299,6 +306,17 @@ export const FEATURES = Object.freeze([
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced', 'classic']),
     control: Object.freeze({ store: 'prefs', key: 'groundSharpness', initial: 'default', online: 'player', tiers: Object.freeze([tier('off', OFF), tier('default', () => t('features.groundSharpness.default', 'Default (4x)')), tier('max', () => t('features.groundSharpness.max', 'Maximum'))]) }),
+  }),
+  Object.freeze({
+    id: 'retro-mip-bias',
+    group: 'sight',
+    get title() { return t('features.retroMipBias.title', 'Retro Mip Bias'); },
+    get note() { return t('features.retroMipBias.note', 'How clear distant textures are in Retro Rendering Mode with the Sharp texture filter. Lower is clearer. Daggerfall Unity uses -0.75 and does not let you change it. It has an effect only when Retro Mip Maps is on.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced', 'classic']),
+    // Why the row has no effect now, or null: the settings screen draws the row disabled with this reason.
+    inactive: () => (retroUseMipMaps() ? null : t('features.retroMipBias.inactive', 'Needs Retro Mip Maps on')),
+    control: Object.freeze({ store: 'prefs', key: RETRO_MIP_BIAS_PREF, initial: RETRO_MIP_BIAS_DEFAULT, online: 'player', tiers: RETRO_MIP_BIAS_TIERS }),
   }),
   Object.freeze({
     id: 'close-interior-gaps',
