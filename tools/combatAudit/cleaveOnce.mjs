@@ -16,7 +16,7 @@ let failed = 0;
 const expect = (label, ok) => { console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}`); if (!ok) failed++; };
 const body = (name, kind, feet) => ({ name, entity: makeFoe(kind), ai: { feet, isHostile: true }, dead: false });
 
-function run(label, { struck, bodies, seed = 11 }) {
+function run(label, { struck, bodies, seed = 11, unaware = false }) {
   const rng = mulberry32(seed);
   Math.random = rng;
   const axe = makeWeapon(WEAPONS.War_Axe, 0x0206);
@@ -31,7 +31,7 @@ function run(label, { struck, bodies, seed = 11 }) {
     let first = 0;
     const hit = new Set();
     for (const b of struck) {
-      const d = calculateAttackDamage(player, b.entity, { weapon: axe, rolls: rng });
+      const d = calculateAttackDamage(player, b.entity, { weapon: axe, rolls: rng, unaware });
       stat.get(b).direct += d;
       if (d > 0) hit.add(b);
       if (d > 0 && !first) first = d;
@@ -96,6 +96,15 @@ function directOn(b, seed = 23) {
   console.log(`  direct blow per landed hit: D ${d.toFixed(2)}, M ${m.toFixed(2)}; cleave D ${perD.toFixed(2)} (share x direct ${(share * d).toFixed(2)}), M ${perM.toFixed(2)} (${(share * m).toFixed(2)})`);
   expect('each secondary takes its share of what a blow on it would do (within 15%)',
     Math.abs(perD / (share * d) - 1) < 0.15 && Math.abs(perM / (share * m) - 1) < 0.15);
+}
+
+// 4. A sneak attack on an unaware A: A takes the opening, the bodies beside it take the plain share.
+{
+  const A = body('A', 'class_chain', [0, 0, 2]), B = body('B', 'class_chain', [2, 0, 2]), C = body('C', 'class_chain', [-2, 0, 2]);
+  const { stat, landed, share } = run('4. sneak attack on an unaware A; B and C beside it', { struck: [A], bodies: [A, B, C], unaware: true });
+  const a = directOn(A), perB = stat.get(B).cleave / landed;
+  console.log(`  A direct per swing ${(stat.get(A).direct / N).toFixed(2)} (opened); plain share ${(share * a).toFixed(2)}, cleave on B ${perB.toFixed(2)}`);
+  expect('the opening stays on A: B takes the plain share (within 10%)', Math.abs(perB / (share * a) - 1) < 0.1);
 }
 
 console.log(failed ? `${failed} case(s) FAIL` : 'all cases PASS');

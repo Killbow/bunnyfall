@@ -52,7 +52,13 @@ export function armourKeep(attacker, target, weapon, modules = pcaaoModules()) {
 
 // A primary's keep below this is read as this, so a cleave off a nearly immune body stays bounded.
 const KEEP_FLOOR = 0.05;
+// formulas.js hands the strike listeners the blow's opening pool (openingPool.js) when it carries one; without it a
+// flagged backstab is the pool's x3 lead.
 const BACKSTAB_MULT = 3;
+const openingOf = (info) => {
+  const f = info?.opening?.factor;
+  return Number.isFinite(f) && f >= 1 ? f : info?.backstab ? BACKSTAB_MULT : 1;
+};
 
 // One cleave per swing (audit MEL-02, fix plan S3b.2). resolveHit strikes every foe in reach synchronously and then
 // calls the swing listeners, so a swing is the run of strikes before that call (or before the next microtask, for a
@@ -95,6 +101,6 @@ registerPlayerStrikeListener('melee-cleave', (attacker, target, damage, weapon, 
   const s = _swing ?? openSwing();
   s.struck.add(target);
   if (s.first || !cleaves(weapon) || target.warded || target.isPlayer) return;
-  // A backstab's x3 belongs to the body struck from behind, not to the bodies beside it.
-  s.first = { attacker, target, weapon, damage: info?.backstab ? damage / BACKSTAB_MULT : damage };
+  // The opening (backstab, sneak attack, unaware lines) belongs to the body caught off guard, not to the bodies beside it.
+  s.first = { attacker, target, weapon, damage: damage / openingOf(info) };
 });

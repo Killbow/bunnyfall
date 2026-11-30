@@ -242,7 +242,9 @@ const rise = (a, b) => Math.abs((a[1] ?? 0) - (b[1] ?? 0));
 const spared = (f) => friendlyProtected(f, { protection: true });
 const fireProof = (entity) => careerTolerance(entity?.career ?? {}, EFFECT_FLAGS.Fire) === 'Immune';
 function cleave(targetEntity, amount, weapon) { cleaveNear(targetEntity, amount, weapon); }
-export function cleaveNear(targetEntity, amount, weapon, { count = 1, metres = CLEAVE_METRES } = {}) {
+// `skip` holds bodies that must not take this cleave (a swing's struck bodies); `amountFor(entity)` gives each body
+// its own amount (a two-hander's cleave through that body's armour), else every body takes `amount`.
+export function cleaveNear(targetEntity, amount, weapon, { count = 1, metres = CLEAVE_METRES, skip = null, amountFor = null } = {}) {
   const door = playerDoor();
   if (!door || !(amount > 0)) return;
   const foes = door.foes();
@@ -250,7 +252,7 @@ export function cleaveNear(targetEntity, amount, weapon, { count = 1, metres = C
   if (!struck?.ai?.feet) return;
   const near = [];
   for (const f of foes) {
-    if (f === struck || f.dead || !f.ai?.feet || spared(f)) continue;
+    if (f === struck || f.dead || !f.ai?.feet || spared(f) || skip?.has(f.entity)) continue;
     if (rise(f.ai.feet, struck.ai.feet) > REACH_RISE_M) continue;
     if ((f.entity?.minMetalToHit ?? -1) > (weapon?.material ?? 0)) continue;
     const d = flat2(f.ai.feet, struck.ai.feet);
@@ -262,7 +264,7 @@ export function cleaveNear(targetEntity, amount, weapon, { count = 1, metres = C
   for (const [, f] of near) {
     if (hit >= count) break;
     if (door.clear && !door.clear(struck.ai.feet, f.ai.feet)) continue;
-    door.hurtFoe(f, Math.max(1, Math.round(amount)));
+    door.hurtFoe(f, Math.max(1, Math.round(amountFor ? amountFor(f.entity) : amount)));
     hit++;
   }
 }
