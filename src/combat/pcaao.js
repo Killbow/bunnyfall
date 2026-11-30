@@ -214,7 +214,9 @@ export function pcaaoArmorToHit(target, struckBodyPart) {
   let result = 0;
   const values = target.armorValues ?? [];
   if (struckBodyPart <= values.length) result = values[struckBodyPart] ?? 0;
-  if (isPlayer(target)) result = 100 - entityEnchantArmorMod(target) - entityArmorPoints(target, struckBodyPart);
+  // The enchant armour mod keeps the stock core's sign (formulas.js calculateSuccessfulHit): StrengthensArmor's -5 makes
+  // the wearer harder to hit, not easier (fix plan S3a.5, EQP-14).
+  if (isPlayer(target)) result = 100 + entityEnchantArmorMod(target) - entityArmorPoints(target, struckBodyPart);
   else if (isClassEnemy(target)) result = 60;
   return result;
 }
