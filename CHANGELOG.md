@@ -8,6 +8,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: The guard that leaves you on 1 health when a killing blow lands at full health now works once a minute. It no longer saves you from every big hit as long as you heal back to full between them.
 - Fixed: Dying now ends the spell shields, Fortify, Regenerate and resistance spells you had on. Worn enchantments, meals and tavern rounds stay.
 - Fixed: Saving and loading no longer makes the one-shot guard or a vampire's Disciplines ready again early: their wait carries over.
+- Fixed: Saving and loading no longer makes Divine Grace, the Ghost-King's Vigil, Haste, the set powers (such as Unbroken, Iron Hide and The Hour Turns) or Stand Firm ready again early: each keeps the wait it had when you saved.
 - Changed: Sneak attacks and backstabs no longer stack on one blow. A backstab triples the hit and a sneak attack doubles it, but never both; short blades, Silent Death, Cheap Shot, Nocturnal's set and Firmament's bonuses against unaware foes now add together, and the whole bonus tops out at four times the normal hit. Arrows with weapon abilities now get the sneak attack too, and the number shown on a hit is the damage that lands.
 
 ## 2026-11-29

@@ -33,9 +33,10 @@ import {
   UNBROKEN_LESS,
 } from './sigilSets.js';
 import { blowRoom, guardRoom } from '../characters/powerCeiling.js';
+import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 import { poolOpening } from '../combat/openingPool.js';
 
-// Power timers use real seconds and last only for the session, so a reload starts every power ready.
+// Power timers use real seconds; the recoveries in SAVED_READY ride the save (savedCooldowns.js), the rest last a session.
 let _now = () => performance.now() / 1000;
 const fresh = () => ({
   unbrokenReady: 0, halvedUntil: 0,
@@ -637,6 +638,24 @@ const READY = Object.freeze({
   reprieve: { at: () => _s.reprieveReady, line: 'Battlemage\'s Reprieve is ready again.', set: 'panoply', tier: 2 },
   harvest: { at: () => _s.harvestReady, get line() { return HARVEST_TEXT.ready(); }, set: 'wyrd', tier: 2 },
   veil: { at: () => _s.veilReady, get line() { return VEIL_TEXT.ready(); }, set: 'starspun', tier: 2 },
+});
+// Seconds left on each recovery go into the save, so a reload does not ready them; a load only lengthens a wait.
+const SAVED_READY = Object.freeze({ unbroken: 'unbrokenReady', wrath: 'wrathReady', eventide: 'eventideReady', ward: 'wardReady', shed: 'shedReady', gear: 'gearReady', hour: 'hourReady', reprieve: 'reprieveReady', harvest: 'harvestReady', veil: 'veilReady' });
+registerSavedCooldowns('sigilSets', {
+  take: () => {
+    const now = _now(), left = {};
+    for (const [k, f] of Object.entries(SAVED_READY)) if (_s[f] > now) left[k] = _s[f] - now;
+    return left;
+  },
+  give: (_entity, left) => {
+    const now = _now();
+    for (const [k, s] of Object.entries(left)) {
+      const f = SAVED_READY[k];
+      if (!f || !(now + s > _s[f])) continue;
+      _s[f] = now + s;
+      if (READY[k]) _s.recovering.add(k);
+    }
+  },
 });
 export function setRound(entity) {
   if (!entity?.isPlayer || entity.peer || !_s.recovering.size) return;

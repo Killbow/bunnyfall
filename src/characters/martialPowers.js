@@ -24,6 +24,7 @@ import { healthShare } from '../combat/healthShare.js';
 import { openingRoom, poolOpening } from '../combat/openingPool.js';
 import { hudText } from '../ui/notify.js';
 import { t } from '../ui/textManager.js';
+import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 const N = MARTIAL_NUMBERS;
 export const MARTIAL_BLOW_MOST = 40;
@@ -46,6 +47,23 @@ const fresh = () => ({
   felling: new WeakMap(),
 });
 let _s = fresh();
+// Seconds left on each recovery go into the save, so a reload does not ready them; a load only lengthens a wait.
+const SAVED_READY = Object.freeze({ standFirm: 'standReady' });
+registerSavedCooldowns('martialPowers', {
+  take: () => {
+    const now = _now(), left = {};
+    for (const [k, f] of Object.entries(SAVED_READY)) if (_s[f] > now) left[k] = _s[f] - now;
+    return left;
+  },
+  give: (_entity, left) => {
+    const now = _now();
+    for (const [k, s] of Object.entries(left)) {
+      const f = SAVED_READY[k];
+      if (!f || !(now + s > _s[f])) continue;
+      _s[f] = now + s;
+    }
+  },
+});
 let _carry = new WeakMap();
 let _say = (line) => { hudText(line); };
 export function setMartialPowersVoice({ say = null } = {}) { if (typeof say === 'function') _say = say; }
