@@ -245,7 +245,7 @@ function probes() {
     }
     out.naturalResist = rows;
   }
-  // P4: armour identifier cliff: a crafted (hardened) plate piece above armour value 21 reads row 11, which has no row.
+  // P4: armour identifier cliff: before S3a.3 a crafted (hardened) plate piece above armour value 21 read row 11 (no row).
   {
     const rows = [];
     for (const [mat, name] of [[0x0207, 'ebony'], [0x0208, 'orcish'], [0x0209, 'daedric']]) {
@@ -258,6 +258,9 @@ function probes() {
       }
     }
     out.hardenedArmourCliff = rows;
+    // Since fix plan S3a.3 the row comes from the unhardened value and hardness is its own factor: per material,
+    // harder never lets more damage through.
+    out.hardenedArmourMonotonic = ['ebony', 'orcish', 'daedric'].every((m) => rows.filter((r) => r.armour === m).every((r, i, a) => i === 0 || r.damageOf100 <= a[i - 1].damageOf100));
   }
   // P5: class enemies sharing a monster career index (Barbarian 15 = Skeletal Warrior, Acrobat 9 = Werewolf,
   // Ranger 14 = Wereboar): same stats, same mail, only careerIndex differs.
