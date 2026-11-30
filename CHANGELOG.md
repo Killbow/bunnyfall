@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

@@ -21,6 +21,8 @@ export const SUMMON_ENEMY_RANGE = 12;
 export const SUMMON_DURABILITY_LOSS = 100;
 export const OGHMA_BONUS_POOL = 30;
 export const MACE_MAX_INCREASE_ROUNDS = 12;
+// The Mace's Strength gain: only what the strike really drained, and at most +30 in all (fix plan S3a.2, D11a, STA-15).
+export const MACE_STRENGTH_MOST = 30;
 export const NO_MONSTERS_NEARBY_TEXT = 'There are no monsters nearby.';
 const noMonstersNearbyText = () => localizedText('noMonstersNearby', NO_MONSTERS_NEARBY_TEXT);
 
@@ -121,9 +123,12 @@ const HANDLERS = new Map([
         entity.magicka = (entity.magicka ?? 0) + drained;
       } else {
         const strengthDrained = 1 + Math.min(5, Math.floor(rolls() * 6));
-        drainStrength(target, strengthDrained);
-        (st.statMaxMods ??= {}).strength = (st.statMaxMods.strength ?? 0) + strengthDrained;
-        st.statMods.strength = (st.statMods.strength ?? 0) + strengthDrained;
+        const had = st.statMods.strength ?? 0;
+        const gain = Math.min(drainStrength(target, strengthDrained), Math.max(0, MACE_STRENGTH_MOST - had));
+        if (gain > 0) {
+          (st.statMaxMods ??= {}).strength = (st.statMaxMods.strength ?? 0) + gain;
+          st.statMods.strength = had + gain;
+        }
       }
       st.lastStrikeTime = nowMinutes;
       return { durabilityLoss: damage };
@@ -192,6 +197,7 @@ const HANDLERS = new Map([
   }],
 ]);
 
+/** Drains the target's Strength and returns how much it really lost (the drain stops the stat at 1). */
 function drainStrength(target, amount) {
   let entry = (target.activeEffects ?? []).find((a) => a.kind === 'drainAttribute' && a.stat === 'strength' && !a.ended);
   if (!entry) {
@@ -199,7 +205,9 @@ function drainStrength(target, amount) {
     (target.activeEffects ??= []).push(entry);
   }
   // A real drain entry: the stat stops at 1 instead of killing, and Heal Strength repairs it.
+  const before = entry.magnitude;
   increaseDrainMagnitude(target, entry, amount);
+  return Math.max(0, entry.magnitude - before);
 }
 
 export const SPECIAL_ARTIFACT_HANDLERS = HANDLERS;

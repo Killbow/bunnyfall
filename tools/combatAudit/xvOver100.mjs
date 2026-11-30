@@ -310,7 +310,9 @@ summary.bow.CLASSIC_UPDATE_INTERVAL = CLASSIC_UPDATE_INTERVAL;
   const nat = pcaaoNaturalDamageResistance(plate);
   const through = pcaaoArmorDamageReductionWithWeapon(makePlayer({}), plate, 100, makeWeapon(120, 9), 3, nat, MODULES);
   summary.molagBal = { trace, decayWindowGameMinutes: MACE_MAX_INCREASE_ROUNDS, finalNaturalResist: +nat.toFixed(3), daedricEdged100Taken: through,
-    playerDamageModifier: Math.floor((liveStat(p, 'strength') - 50) / 10) };
+    playerDamageModifier: Math.floor((liveStat(p, 'strength') - 50) / 10),
+    // Since fix plan S3a.2 the gain is what was really drained, at most +30 (D11a): STR 100 ends at <= 130.
+    strengthCapHolds: liveStat(p, 'strength') <= 100 + 30 };
 }
 
 // Offline / online cast cost with a mixed-school spell (the negative Destruction term cancels the Restoration term).
