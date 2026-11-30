@@ -127,6 +127,9 @@ export const isDispelCreature = (e) => e.type === 6 && DISPEL_GROUP[classicSub(e
 export const isDispelMagic = (e) => e.type === 6 && classicSub(e) === 0;
 let _bundleSeq = 0;
 export const seedBundleSeq = (n) => { _bundleSeq = Math.max(_bundleSeq, n | 0); };
+// One id per applySpell call and per DoT round, passed as `cast` in sinks.hurt's options so a damage door can sum a
+// cast's writes (a 3-effect spell is three writes of one cast). Local to this client; nothing stores it.
+let _castSeq = 0;
 export const PACIFY_GROUP = Object.freeze({
   0: NEARBY.Animal,
   1: NEARBY.Undead,
@@ -322,7 +325,7 @@ function runEffectRound(a, target, sinks, rolls) {
   if (a.kind === 'continuousDamage') {
     const n = casterDamageScaled(effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls, a.caster), a.caster, target, a.school);
     if (n > 0 && target?.isPlayer && a.caster && !a.caster.isPlayer) markPlayerHarm(a.caster);
-    if (n > 0 && sinks.hurt) sinks.hurt(n, { fromPlayer: !a.caster || !!a.caster.isPlayer, bundleDuel: !!a.bundleDuel, round: true, element: a.element ?? null });
+    if (n > 0 && sinks.hurt) sinks.hurt(n, { fromPlayer: !a.caster || !!a.caster.isPlayer, bundleDuel: !!a.bundleDuel, round: true, element: a.element ?? null, cast: ++_castSeq });
     if (n > 0 && target && !target.isPlayer && (!a.caster || (a.caster.isPlayer && !a.caster.peer))) noteFeudHarm(target, elementFeudClass(a.element), n);
     handleAttackFromSource(a.caster);
   } else if (a.kind === 'continuousDamageSpellPoints') {
@@ -407,6 +410,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     return k !== 1 ? Math.min(100, Math.round(ch * k)) : ch;
   };
   const out = { damage: 0, healed: 0, continuous: 0, skipped: 0 };
+  const castId = ++_castSeq;
   const heldItem = ctx.heldItem ?? null;
   // Track this cast's entries by identity, since a Cure in the same spell rebuilds the list.
   const prior = new Set(target.activeEffects ?? []);
@@ -472,7 +476,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isDamageHealth(e)) {
       const n = casterDamageScaled(magnitude(e), caster?.entity, target, schoolOf(e));
       out.damage += n;
-      if (n > 0 && sinks.hurt) sinks.hurt(n, { element: spell.element ?? null });
+      if (n > 0 && sinks.hurt) sinks.hurt(n, { element: spell.element ?? null, cast: castId });
       handleAttackFromSource(caster?.entity ?? null);
       pushInstantMarker(target, 'damageHealth', e);
       continue;
@@ -495,7 +499,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       }
       const left = target?.health ?? 0;
       out.disintegrated = (out.disintegrated ?? 0) + 1;
-      if (left > 0 && sinks.hurt) { out.damage += left; sinks.hurt(left, { whole: true }); }
+      if (left > 0 && sinks.hurt) { out.damage += left; sinks.hurt(left, { whole: true, cast: castId }); }
       continue;
     }
     if (isFortifyAttribute(e)) {
@@ -547,7 +551,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         const n = magnitude(e);
         out.damage += n;
         if (n > 0) {
-          if (sinks.hurt) sinks.hurt(n);
+          if (sinks.hurt) sinks.hurt(n, { cast: castId });
           if (caster.sinks?.heal) caster.sinks.heal(n);
         }
       }

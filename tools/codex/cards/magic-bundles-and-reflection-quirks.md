@@ -16,6 +16,7 @@ invariants:
   - "bestLiveChance and spellAbsorptionChance pick the highest active chance so weak ally buffs never shadow stronger personal wards."
   - "`applySpellToPlayer` (`src/magic/hostMagic.js`) reads the absorption context (`inside`, `day`) from the host `absorbCtx` on every landing, so exterior hosts report day or night live."
   - "A Shield whose pool is used up is ended (`damageShieldPool` sets `ended`), so it is no longer an incumbent, and a recast starts a new pool instead of merging into the ended one."
+  - "Every `sinks.hurt` call from `applySpell` carries `cast`: one id per `applySpell` call (all its Damage Health, Disintegrate and Transfer Health writes), and each DoT round (`runEffectRound`) its own, so a damage door can cap a cast's writes together."
 traps:
   - "reflectedCount lives on the bundle and increments inside the per-effect loop: reflecting effect 1 rebounds the whole bundle once, while effects 2..n still resolve on the target."
   - "tryAbsorption caps self-cast drink at Math.min(cost, paid) because a discounted cast frees less magicka headroom than the undiscounted spell cost."
