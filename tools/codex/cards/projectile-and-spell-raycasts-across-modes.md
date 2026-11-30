@@ -23,11 +23,12 @@ related:
   - arrow-supply-stuck-and-lodged-arrows
   - damage-and-hit-resolution-across-modes
   - spell-cost-skill-scaling-and-callers
+  - royal-ballista-flight-and-burst
 invariants:
   - "Wilds (`src/scenes/world.js`, `src/scenes/exterior.js`) and building interiors (`src/scenes/worldModes.js`) step shafts with `ArrowFlight` (`src/combat/arrowFlight.js`), while dungeons (`src/scenes/dungeonContext.js`) step arrows and spell bolts together in `updateMissiles`."
   - "`createPlayerMagic` (`src/magic/hostMagic.js`) shares one `fpsSpellCasting` (`SpellCastAnim` in `src/combat/fpsSpellCasting.js`) singleton and switches between street and building meshes via `liveCollider`."
   - "All three modes price player arrow hits through `playerArrowHitFoe` and lodge recoverable misses into dropped loot via `stickArrow` (`src/combat/arrowFlight.js`)."
-  - "Ballista shots attach `boltMeta`, arc downward per frame in `bendBolt`, and detonate on expiry or impact via `ballistaBurst` (`src/combat/ballista/ballistaFlight.js`)."
+  - "Ballista shots attach `boltMeta`, arc downward per frame in `bendBolt`, and detonate on expiry or impact via `ballistaBurst` (`src/combat/ballista/ballistaFlight.js`), which skips the struck body, stops at walls and strikes at most `BURST_CAP` others."
 traps:
   - "Clear `interiorArrows` whenever `interiorCtx` changes in `src/scenes/worldModes.js` so in-flight billboards do not leak into the next building."
   - "Bare exterior terrain is a heightfield outside mesh raycasts, so `ArrowFlight.update` and `flightStop` must test `heightAt` or `groundHit` alongside `collider.raycast`."

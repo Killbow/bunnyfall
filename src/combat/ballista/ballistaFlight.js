@@ -2,7 +2,7 @@ import { abilityArrowAllowed } from '../abilities/previewHits.js';
 import { coverDistance } from '../../ai/cover.js';
 import { rayHit } from '../../player/groundRay.js';
 import { techniqueMotion } from '../technique/techniqueFx.js';
-import { ARROW_FLIGHT_SPEED, MISSILE_LIFESPAN_S, playerShotOrigin } from '../../magic/spellcast.js';
+import { ARROW_FLIGHT_SPEED, BODY_CAPSULE_RADIUS, MISSILE_LIFESPAN_S, missileHitsCapsule, playerShotOrigin } from '../../magic/spellcast.js';
 import { sparedByPlayer } from '../friendlyFire.js';
 import {
   isBallistaItem, BOLT_SPEED, BOLT_GRAVITY, BURST_RADIUS, BURST_FLASH_ARCHIVE, BURST_FLASH_SCALE,
@@ -34,6 +34,16 @@ function reachTo(at, feet, height = 1.8, radius = 0.4) {
   return Math.hypot(at[0] - feet[0], at[1] - y, at[2] - feet[2]) - radius;
 }
 
+// A plain bolt's burst strikes at most this many bodies besides the one it hit, nearest first (the Siege Bolt's cap).
+export const BURST_CAP = 3;
+
+// Both flight lanes stop a bolt on the first body whose capsule it enters and strike that body, so the body around
+// the burst point already took the direct blow. Either lane's body radius counts.
+function struckDirectly(at, feet, ref) {
+  const h = ref?.ai?.height ?? 1.8;
+  return missileHitsCapsule(at, feet, h, BODY_CAPSULE_RADIUS) || missileHitsCapsule(at, feet, h, ref?.ai?.radius ?? BODY_CAPSULE_RADIUS);
+}
+
 export const burstMayStrike = (ref) => !!ref && !ref.dead && !sparedByPlayer(ref) && ref.companion == null && ref.ai?.isHostile !== false;
 
 export function ballistaBurst(m, { targets = [], hit = null, effects = null, collider = null } = {}) {
@@ -56,20 +66,23 @@ export function ballistaBurst(m, { targets = [], hit = null, effects = null, col
     const ref = t?.ref ?? t;
     const feet = t?.feet ?? ref?.ai?.feet;
     if (!feet) continue;
+    // An ability burst skips its struck body through `targets`; a plain bolt skips the body it hit here.
+    if (!ability && struckDirectly(at, feet, ref)) continue;
     const reach = reachTo(at, feet, ref.ai?.height ?? 1.8, ref.ai?.radius ?? 0.4);
     if (reach <= radius) candidates.push({ ref, feet, reach });
   }
-  if (ability?.burstRadius) candidates.sort((a, b) => a.reach - b.reach);
-  const limit = ability ? Math.max(0, ability.burstCap - ability.targets.size) : Infinity;
+  if (!ability || ability.burstRadius) candidates.sort((a, b) => a.reach - b.reach);
+  const limit = ability ? Math.max(0, ability.burstCap - ability.targets.size) : BURST_CAP;
   let n = 0;
   for (const { ref, feet, reach } of candidates) {
     if (n >= limit) break;
     if (!burstMayStrike(ref) || !abilityArrowAllowed(m, ref)) continue;
-    if (ability && collider) {
+    // Walls stop every burst; a wide ability burst also stops at the ground and at cover.
+    if (collider) {
       const to = [feet[0] - at[0], feet[1] + (ref.ai?.height ?? 1.8) / 2 - at[1], feet[2] - at[2]];
       const distance = Math.hypot(...to);
       const dir = unit(to);
-      const wall = ability.burstRadius
+      const wall = ability?.burstRadius
         ? Math.min(rayHit(at, dir, distance, collider), coverDistance(collider, at, dir, distance))
         : collider.raycast(at, dir, distance);
       if (Number.isFinite(wall) && wall < distance - 0.05) continue;
