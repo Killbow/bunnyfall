@@ -1,0 +1,61 @@
+ranged.csv: 2400 rows, N=4000 rolls a cell -> docs\combat-audit\data\ranged.csv
+
+DPS vs the AV0 "tough" reference monster, default lane (BowDrawback off, hit while Idle):
+weapon       mat      A25    A50    A75    A100   A140   | dmg/shot@A100  hit@A100  cycle@A100
+ShortBow     Iron       1.63   4.46  11.93  20.09  28.07 |  29.29        0.971    1.458s
+ShortBow     Elven      2.33   5.60  14.52  22.10  31.37 |  32.22        0.970    1.458s
+ShortBow     Daedric    4.76   9.29  20.83  27.84  39.30 |  40.59        0.971    1.458s
+LongBow      Iron       1.64   4.33  12.25  19.93  27.98 |  29.06        0.974    1.458s
+LongBow      Elven      2.42   5.58  14.60  21.82  30.73 |  31.82        0.971    1.458s
+LongBow      Daedric    4.67   9.32  20.31  27.14  38.36 |  39.56        0.968    1.458s
+Crossbow     Iron       1.94   4.46  12.08  19.08  26.88 |  47.28        0.969    2.478s
+Crossbow     Elven      2.53   5.54  13.41  20.34  28.80 |  50.41        0.973    2.478s
+Crossbow     Daedric    4.38   8.32  18.04  24.32  33.75 |  60.26        0.969    2.478s
+RoyalBallista Iron       1.04   2.47   6.73  10.97  15.51 |  38.37        0.967    3.499s
+RoyalBallista Elven      1.39   3.04   7.76  11.93  16.65 |  41.73        0.970    3.499s
+RoyalBallista Daedric    2.41   4.61  10.53  14.11  19.82 |  49.36        0.975    3.499s
+
+RR draw time (BowDrawback on), Long Bow Elven A100 tough: draw_ms -> hit / dmg per shot / dps
+      0 ms: hit 0.971  dmg 31.82  dps 21.82  cycle 1.458s
+    187 ms: hit 0.810  dmg 6.03  dps 4.13  cycle 1.457s
+    500 ms: hit 0.971  dmg 19.31  dps 10.91  cycle 1.770s
+   1500 ms: hit 0.971  dmg 31.28  dps 11.29  cycle 2.770s
+
+RR curves (pure functions): hitMod delta / damage factor by weaponAnimTime for a Long Bow
+      0 ms: hit +0  dmg x1.000
+    100 ms: hit -40  dmg x0.125
+    187 ms: hit -40  dmg x0.233
+    300 ms: hit -10  dmg x0.375
+    600 ms: hit +0  dmg x0.750
+    800 ms: hit +0  dmg x1.000
+   1500 ms: hit +10  dmg x1.000
+   3000 ms: hit +0  dmg x1.000
+   5500 ms: hit -10  dmg x0.850
+   7000 ms: hit -10  dmg x0.750
+   8500 ms: hit -10  dmg x0.500
+   9500 ms: hit -10  dmg x0.250
+  crossbow at 300 ms: 0 1
+
+Flight: arrow 33.75 m/s straight (no gravity), lifespan 8s -> max range 270 m; spells 25 m/s
+Ballista bolt: 28 m/s, gravity 14 m/s^2, burst radius 3.5 m (flat ground, launched 1.6 m up):
+  pitch  0 deg: lands at 13.5 m after 0.47 s
+  pitch  5 deg: lands at 19.1 m after 0.67 s
+  pitch 10 deg: lands at 25.7 m after 0.92 s
+  pitch 20 deg: lands at 39.9 m after 1.50 s
+  pitch 30 deg: lands at 50.9 m after 2.08 s
+  pitch 45 deg: lands at 57.4 m after 2.88 s
+  level shot drop: 10 m 0.89 m, 20 m 3.57 m, 30 m 8.04 m (eye 1.6 m high -> ground at ~13.4 m)
+
+Body contact is a point test per step (radius 0.45 + body 0.45 = 0.9 m); share of true passes never detected:
+  arrow                                  60fps 1.6%  30fps 7.0%  20fps 17.7%  10fps 58.1%
+  arrow x1.3 (aimed/ability speedScale)  60fps 2.8%  30fps 12.7%  20fps 35.5%  10fps 68.0%
+  ballista bolt ~falling 35 m/s          60fps 1.9%  30fps 7.5%  20fps 19.9%  10fps 59.7%
+
+Kiting: player run (Running skill 50) vs enemy chase speed, m/s
+  speed 30: player walk 3.67 run 7.29 (ballista drawn x0.6 = 4.37) | enemy at speed 30: 4.50
+  speed 50: player walk 4.43 run 8.10 (ballista drawn x0.6 = 4.86) | enemy at speed 50: 5.00
+  speed 70: player walk 5.19 run 8.91 (ballista drawn x0.6 = 5.35) | enemy at speed 70: 5.50
+  speed 100: player walk 6.33 run 10.13 (ballista drawn x0.6 = 6.08) | enemy at speed 100: 6.25
+  arrow 33.75 m/s vs fastest enemy 6.25 m/s
+
+Melee reference A100/L30 vs tough: Elven Longsword sideways 16.63/blow, hit 0.967, swing 0.536s -> 31.04 dps (no pace mods); Elven Long Bow 31.91/shot -> 21.89 dps

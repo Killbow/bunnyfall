@@ -1,0 +1,71 @@
+set,name,aetheric,tier,pieces,power,value,faint,ascendant,text
+malacath,Malacath's Bulwark,false,0,2,orc-hide,armor,2,5,"+5 armor on every part, +6 Endurance"
+malacath,Malacath's Bulwark,false,0,2,orc-hide,endurance,2,6,"+5 armor on every part, +6 Endurance"
+malacath,Malacath's Bulwark,false,1,4,spite,back,10,30,Enemies that hit you take 30% of the damage back. This never kills them
+malacath,Malacath's Bulwark,false,2,6,unbroken,halved,4,8,"A hit that would kill you leaves you at 1 health, and you take half damage for 8 s. Recovers in 150 s"
+malacath,Malacath's Bulwark,false,2,6,unbroken,recover,300,150,"A hit that would kill you leaves you at 1 health, and you take half damage for 8 s. Recovers in 150 s"
+dagon,Dagon's Brand,false,0,2,ravager,strength,2,6,"+6 Strength, +12 Critical Strike"
+dagon,Dagon's Brand,false,0,2,ravager,critical,4,12,"+6 Strength, +12 Critical Strike"
+dagon,Dagon's Brand,false,1,4,bloodfury,more,4,12,"Your weapon deals 12% more damage, or 24% more while you are below half health"
+dagon,Dagon's Brand,false,2,6,rampage,stack,4,10,"Each kill adds 10% weapon damage for 12 s, up to 3 times"
+nocturnal,Nocturnal's Shroud,false,0,2,shadows-grace,stealth,4,12,"+12 Stealth, +6 Agility"
+nocturnal,Nocturnal's Shroud,false,0,2,shadows-grace,agility,2,6,"+12 Stealth, +6 Agility"
+nocturnal,Nocturnal's Shroud,false,1,4,nightfall,more,25,60,Your weapon and arrows deal 60% more damage to enemies that have not noticed you
+nocturnal,Nocturnal's Shroud,false,2,6,eventide,rounds,1,3,A kill gives you Chameleon for 15 s. Recovers in 15 s
+nocturnal,Nocturnal's Shroud,false,2,6,eventide,recover,30,15,A kill gives you Chameleon for 15 s. Recovers in 15 s
+mora,Mora's Mantle,false,0,2,forbidden-lore,intelligence,2,6,"+6 Intelligence, +6 to every school of magic"
+mora,Mora's Mantle,false,0,2,forbidden-lore,schools,2,6,"+6 Intelligence, +6 to every school of magic"
+mora,Mora's Mantle,false,1,4,waters,less,5,15,Your spells cost 15% less magicka
+mora,Mora's Mantle,false,2,6,eye,absorb,10,30,"Destruction spells that hit you have a 30% chance to be absorbed, giving you their magicka if you have room"
+ruhn,Ruhn's Regalia,true,0,2,burning-gate,fire,15,45,"+45 fire resistance, and your weapon hits deal 6 extra fire damage"
+ruhn,Ruhn's Regalia,true,0,2,burning-gate,sear,2,6,"+45 fire resistance, and your weapon hits deal 6 extra fire damage"
+ruhn,Ruhn's Regalia,true,1,4,cleave,share,25,60,Your melee hits also strike the nearest other enemy within 3 m of your target for 60% of the damage
+ruhn,Ruhn's Regalia,true,2,6,wrath,nova,10,40,"When a hit drops you below 30% health, a Flame Nova deals 40 damage to every enemy within 6 m, and your weapon deals 25% more damage for 10 s. Recovers in 90 s"
+ruhn,Ruhn's Regalia,true,2,6,wrath,more,10,25,"When a hit drops you below 30% health, a Flame Nova deals 40 damage to every enemy within 6 m, and your weapon deals 25% more damage for 10 s. Recovers in 90 s"
+ruhn,Ruhn's Regalia,true,2,6,wrath,recover,180,90,"When a hit drops you below 30% health, a Flame Nova deals 40 damage to every enemy within 6 m, and your weapon deals 25% more damage for 10 s. Recovers in 90 s"
+oath,The Broken Oath,true,0,2,watch-oath,armor,1,4,"+4 armor on every part, +6 Willpower"
+oath,The Broken Oath,true,0,2,watch-oath,willpower,2,6,"+4 armor on every part, +6 Willpower"
+oath,The Broken Oath,true,1,4,riposte,more,15,40,"When an enemy hits you, your next weapon hit within 4 s deals 40% more damage"
+oath,The Broken Oath,true,2,6,hold-the-line,less,10,25,"While you are below half health, you take 25% less damage"
+thieftaker,The Thief-Taker's Garb,true,0,2,keen-eyed,agility,2,6,"+6 Agility, +12 Archery"
+thieftaker,The Thief-Taker's Garb,true,0,2,keen-eyed,archery,4,12,"+6 Agility, +12 Archery"
+thieftaker,The Thief-Taker's Garb,true,1,4,run-them-down,more,8,20,Your weapon and arrows deal 20% more damage to enemies below half health
+thieftaker,The Thief-Taker's Garb,true,2,6,no-escape,more,15,40,A kill marks the nearest other enemy within 12 m for 10 s. Your weapon deals 40% more damage to it
+orcsbane,Orcsbane Harness,true,0,2,thick-skinned,endurance,2,6,"+6 Endurance, +12 Blunt Weapon"
+orcsbane,Orcsbane Harness,true,0,2,thick-skinned,blunt,4,12,"+6 Endurance, +12 Blunt Weapon"
+orcsbane,Orcsbane Harness,true,1,4,blood-for-blood,stack,3,8,"Each enemy hit on you adds 8% weapon damage for 8 s, up to 5 times"
+orcsbane,Orcsbane Harness,true,2,6,iron-hide,ward,10,40,A kill gives you a ward that blocks the next 40 damage you take. Recovers in 30 s
+orcsbane,Orcsbane Harness,true,2,6,iron-hide,recover,60,30,A kill gives you a ward that blocks the next 40 damage you take. Recovers in 30 s
+coilscale,Sethrakul's Coilscale,true,0,2,sea-scale,frost,10,30,"+30 frost resistance, +6 Endurance"
+coilscale,Sethrakul's Coilscale,true,0,2,sea-scale,endurance,2,6,"+30 frost resistance, +6 Endurance"
+coilscale,Sethrakul's Coilscale,true,1,4,constrict,stack,3,8,"Each weapon hit on an enemy adds 8% weapon damage against it, up to 5 times, lasting 6 s after your last hit. Each enemy keeps its own count"
+coilscale,Sethrakul's Coilscale,true,2,6,shed-skin,heal,10,30,"When a hit drops you below 35% health, you shed your skin and heal 30% of your health. Recovers in 120 s"
+coilscale,Sethrakul's Coilscale,true,2,6,shed-skin,recover,240,120,"When a hit drops you below 35% health, you shed your skin and heal 30% of your health. Recovers in 120 s"
+numidium,The Brass of Numidium,true,0,2,dwemer-brass,magic,4,10,"+10 magic resistance, +10 shock resistance"
+numidium,The Brass of Numidium,true,0,2,dwemer-brass,shock,4,10,"+10 magic resistance, +10 shock resistance"
+numidium,The Brass of Numidium,true,1,4,gearward,lighter,15,30,The next enemy hit on you deals 30% less damage. Recovers in 12 s
+numidium,The Brass of Numidium,true,1,4,gearward,recover,18,12,The next enemy hit on you deals 30% less damage. Recovers in 12 s
+numidium,The Brass of Numidium,true,2,6,hour-turns,heal,15,25,A hit that would kill you leaves you alive and heals 25% of your health. Recovers in 60 s
+numidium,The Brass of Numidium,true,2,6,hour-turns,recover,90,60,A hit that would kill you leaves you alive and heals 25% of your health. Recovers in 60 s
+panoply,The Battlemage's Panoply,true,0,2,battlemages-bearing,resist,5,15,"+15 to every resistance, +30 magicka"
+panoply,The Battlemage's Panoply,true,0,2,battlemages-bearing,magicka,10,30,"+15 to every resistance, +30 magicka"
+panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,armed,20,50,Casting a spell adds its element to your next weapon hit for 50% more damage. Each weapon hit restores 15% of your last spell's cost as magicka
+panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,refund,5,15,Casting a spell adds its element to your next weapon hit for 50% more damage. Each weapon hit restores 15% of your last spell's cost as magicka
+panoply,The Battlemage's Panoply,true,2,6,battlemages-reprieve,shield,15,40,"When a hit drops you below 20% health, you gain a shield worth 40% of your max health for 6 s, and allies within 8 m get half of it. Recovers in 120 s"
+panoply,The Battlemage's Panoply,true,2,6,battlemages-reprieve,recover,240,120,"When a hit drops you below 20% health, you gain a shield worth 40% of your max health for 6 s, and allies within 8 m get half of it. Recovers in 120 s"
+wyrd,The Wyrd's Raiment,true,0,2,wyrd-sight,willpower,2,6,"+6 Willpower, +15 magic resistance"
+wyrd,The Wyrd's Raiment,true,0,2,wyrd-sight,magic,5,15,"+6 Willpower, +15 magic resistance"
+wyrd,The Wyrd's Raiment,true,1,4,tallow-ward,more,10,30,"Your weapon deals 30% more damage to the undead, the Daedra and the atronachs"
+wyrd,The Wyrd's Raiment,true,2,6,soul-harvest,heal,8,20,A kill restores 20% of your health and magicka. Recovers in 20 s
+wyrd,The Wyrd's Raiment,true,2,6,soul-harvest,recover,40,20,A kill restores 20% of your health and magicka. Recovers in 20 s
+starspun,The Starspun Weave,true,0,2,spinners-thread,poison,10,30,"+30 poison resistance, +6 Agility"
+starspun,The Starspun Weave,true,0,2,spinners-thread,agility,2,6,"+30 poison resistance, +6 Agility"
+starspun,The Starspun Weave,true,1,4,bound-in-silk,more,60,140,Every 4th weapon hit on the same enemy deals 140% more damage. The count falls away 8 s after your last hit on it
+starspun,The Starspun Weave,true,2,6,mephalas-veil,rounds,2,4,"When a hit drops you below 30% health, the web hides you. Chameleon for 20 s. Recovers in 120 s"
+starspun,The Starspun Weave,true,2,6,mephalas-veil,recover,240,120,"When a hit drops you below 30% health, the web hides you. Chameleon for 20 s. Recovers in 120 s"
+eltheric,The Eltheric Tidemail,true,0,2,stormwrack,shock,10,30,"+30 shock resistance, +6 Speed"
+eltheric,The Eltheric Tidemail,true,0,2,stormwrack,speed,2,6,"+30 shock resistance, +6 Speed"
+eltheric,The Eltheric Tidemail,true,1,4,undertow,more,15,40,"Your weapon deals 40% more damage in the open Eltheric Ocean, and half of that anywhere else"
+eltheric,The Eltheric Tidemail,true,2,6,captains-due,guns,10,30,"Your ship's guns deal 30% more damage, and your ship takes 25% less from guns and rams"
+eltheric,The Eltheric Tidemail,true,2,6,captains-due,hull,10,25,"Your ship's guns deal 30% more damage, and your ship takes 25% less from guns and rams"
+sigil-weapon,weapon sigil blow,,,,,power,2-5,7-12,blow % = power * stage share (20/40/60/80/100) / 100; stages 5

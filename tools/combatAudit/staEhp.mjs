@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Combat audit (STA): effective health against physical blows (PCAAO core, real enemies) and against each magic element
+// (the production saving throw), for light / heavy / mage / hybrid builds early, mid and late. Diagnostic only.
+// Run: node tools/combatAudit/staEhp.mjs [--arena2 ../bunnyfall-data/ARENA2] [--n 3000]
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { isMain } from '../lib/isMain.mjs';
+import { pcaaoAttackDamage } from '../../src/combat/pcaao.js';
+import { makeEnemyEntity } from '../../src/characters/enemyEntity.js';
+import { ENEMY_BASICS } from '../../src/characters/enemyBasics.js';
+import { assignEnemyEquipment } from '../../src/combat/enemyEquipment.js';
+import { savingChance, savingThrow, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
+import { GUARD_TOPS, GUARD_LEAST, guardRoom, openGuardCeiling, closeGuardCeiling } from '../../src/characters/powerCeiling.js';
+import { buildArchetype, MODS } from './characterScaling.mjs';
+import { mulberry } from '../heroMeasure.mjs';
+
+const TIERS = [{ tier: 'early', L: 5, monster: 6 }, { tier: 'mid', L: 20, monster: 23 }, { tier: 'end', L: 40, monster: 33 }];
+const BUILDS = [
+  { build: 'light', arch: 'thief', armor: 'leather' },
+  { build: 'heavy', arch: 'warrior', armor: 'plate' },
+  { build: 'mage', arch: 'mage', armor: 'none' },
+  { build: 'hybrid', arch: 'warrior', armor: 'chain' },
+];
+const CLASS_FOE = 145;
+const career = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0 };
+
+export function meanTaken(p, id, L, n, seed) {
+  let taken = 0, hits = 0;
+  for (let s = 0; s < n; s++) {
+    const r = mulberry(seed * 100003 + id * 7919 + s);
+    const e = makeEnemyEntity(id, ENEMY_BASICS[id], id >= 128 ? { ...career, hitPointsPerLevel: 12, name: 'foe' } : career, L, r);
+    let weapon = null;
+    if (id >= 128) { const eq = assignEnemyEquipment(e, 0, L, r); weapon = eq.rightHand ? { ...eq.rightHand, maxCondition: 1e9, currentCondition: 1e9 } : null; }
+    p.health = p.maxHealth;
+    const t = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 });
+    const d = t > 0 && Number.isFinite(e.damageScale) && e.damageScale !== 1 ? Math.max(1, Math.round(t * e.damageScale)) : t;
+    taken += d; if (d > 0) hits++;
+  }
+  return { mean: taken / n, hitRate: hits / n };
+}
+
+// Every percentage guard registry at its top (GUARD_TOPS), through the production guardRoom, inside one ceiling.
+export function guardStackKeep() {
+  const was = openGuardCeiling();
+  try {
+    let keep = 1;
+    for (const [reg, top] of Object.entries(GUARD_TOPS)) keep *= 1 - guardRoom(top + 50, reg) / 100; // ask for more than the top
+    return keep;
+  } finally { closeGuardCeiling(was); }
+}
+
+const ELEMENT_ROWS = [['fire', ELEMENTS.Fire, EFFECT_FLAGS.Fire], ['frost', ELEMENTS.Frost, EFFECT_FLAGS.Frost], ['shock', ELEMENTS.Shock, EFFECT_FLAGS.Shock], ['poison', ELEMENTS.DiseaseOrPoison, EFFECT_FLAGS.Poison], ['magic', ELEMENTS.Magic, EFFECT_FLAGS.Magic]];
+// Expected share of a harmful effect that lands, from the production savingThrow (exact over its 100 rolls).
+export function expectedLand(target, element, flag) {
+  let sum = 0;
+  for (let roll = 0; roll < 100; roll++) {
+    const seq = [roll / 100 + 1e-9]; let i = 0;
+    sum += savingThrow(element, flag, target, 0, () => seq[i++] ?? 0.5);
+  }
+  return sum / 100 / 100;
+}
+
+const RESIST_STACKS = [
+  { name: 'none', resist: 0 },
+  { name: 'firmament20', resist: 20 },
+  { name: 'rolled45', resist: 45 },
+  { name: 'rolled45+firmament20', resist: 65 },
+  { name: 'rolled45+panoply15+firm20', resist: 80 },
+];
+const RACES = [['Breton', 1], ['Nord', 3], ['HighElf', 5], ['Redguard', 2]];
+
+export function run(arena2, n) {
+  const phys = [];
+  for (const T of TIERS) {
+    const naked = buildArchetype(arena2, 'mage', T.L, { armor: 'none' });
+    naked.stats = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50 };
+    naked.skills = new Array(35).fill(0);
+    const ref = { mon: meanTaken(naked, T.monster, T.L, n, 1), cls: meanTaken(naked, CLASS_FOE, T.L + 2, n, 2) };
+    for (const B of BUILDS) {
+      const p = buildArchetype(arena2, B.arch, T.L, { armor: B.armor });
+      const mon = meanTaken(p, T.monster, T.L, n, 1), cls = meanTaken(p, CLASS_FOE, T.L + 2, n, 2);
+      const hp = p.rawMaxHealth;
+      phys.push({
+        tier: T.tier, level: T.L, build: B.build, hp, monsterId: T.monster,
+        monHitRate: +mon.hitRate.toFixed(3), monMeanPerSwing: +mon.mean.toFixed(2), monSwingsToKill: +(hp / Math.max(0.01, mon.mean)).toFixed(1), monEhpVsNaked: +(hp * ref.mon.mean / Math.max(0.01, mon.mean)).toFixed(0),
+        clsHitRate: +cls.hitRate.toFixed(3), clsMeanPerSwing: +cls.mean.toFixed(2), clsSwingsToKill: +(hp / Math.max(0.01, cls.mean)).toFixed(1), clsEhpVsNaked: +(hp * ref.cls.mean / Math.max(0.01, cls.mean)).toFixed(0),
+      });
+    }
+  }
+  const magic = [];
+  for (const T of TIERS) for (const [race, raceId] of RACES) for (const st of RESIST_STACKS) {
+    const p = buildArchetype(arena2, 'mage', T.L);
+    p.raceId = raceId; p.race = race; p.raceTemplate = null;
+    p._mods = { resist: Object.fromEntries(['fire', 'frost', 'shock', 'poison', 'magic'].map((e) => [e, st.resist])) };
+    const row = { tier: T.tier, level: T.L, race, WIL: p.stats.willpower, stack: st.name, resistMod: st.resist };
+    for (const [name, el, flag] of ELEMENT_ROWS) {
+      const sc = savingChance(el, flag, p);
+      row[`${name}_save`] = sc.immune ? 'IMMUNE' : sc.chance;
+      row[`${name}_landShare`] = +expectedLand(p, el, flag).toFixed(3);
+    }
+    magic.push(row);
+  }
+  return { phys, magic, guardKeep: guardStackKeep(), GUARD_LEAST };
+}
+
+const csv = (list) => [Object.keys(list[0]).join(','), ...list.map((r) => Object.values(r).join(','))].join('\n') + '\n';
+
+if (isMain(import.meta.url)) {
+  const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+  const { phys, magic, guardKeep } = run(arg('arena2', '../bunnyfall-data/ARENA2'), Number(arg('n', 3000)));
+  mkdirSync('docs/combat-audit/data', { recursive: true });
+  writeFileSync('docs/combat-audit/data/sta_ehp_physical.csv', csv(phys));
+  writeFileSync('docs/combat-audit/data/sta_ehp_magic.csv', csv(magic));
+  console.table(phys);
+  console.table(magic.filter((r) => r.tier === 'mid').map((r) => ({ race: r.race, stack: r.stack, fire: r.fire_save, fireLand: r.fire_landShare, frost: r.frost_save, magic: r.magic_save, magicLand: r.magic_landShare, poison: r.poison_save })));
+  console.log(`all percentage guard registries at their tops keep ${(guardKeep * 100).toFixed(2)}% (GUARD_LEAST ${(GUARD_LEAST * 100).toFixed(2)}%)`);
+}

@@ -1,0 +1,183 @@
+// ABL audit: damage per second and per fatigue of every weapon ability against a plain swing of the same weapon,
+// and the best sustained rotation (abilities + swings filling gaps) over 5 s, 15 s and 60 s, at ranks 25/50/75/100/130.
+// Timings and per-beat multipliers come from the PRODUCTION rig (ablRig.mjs drives rig.js + PlayerWeapon); rolled
+// hit damage comes from the PRODUCTION calculateAttackDamage (PCAAO installed with its defaults, the melee rework and
+// swing law loaded). The final hit is round(rolled * mult) as previewHits.js previewDamage does with no bonus.
+// Neutral target: aware, facing the player, full health, no wind-up (so counter/rear/unaware/low-health = 0).
+// Seeded: rolled damage is drawn from 4000 production samples per (strike, armorPierce, toHit) key; 1000 fights per cell.
+// Writes docs/combat-audit/data/ability_dps.csv and docs/combat-audit/data/rotation_dps.csv.
+// Run: node tools/combatAudit/abilityDps.mjs [--iter=1000]
+import fs from 'node:fs';
+import { makeHero, makeWeapon, timeAbility, swingPeriod, mulberry } from './ablRig.mjs';
+
+const { ABILITIES } = await import('../../src/combat/abilities/registry.js');
+const { milestoneDelivery } = await import('../../src/combat/abilities/milestones.js');
+const { combinationDelivery } = await import('../../src/combat/abilities/combinations.js');
+const { CAPSTONE_RECOVERY_MS } = await import('../../src/combat/abilities/engine.js');
+const { calculateAttackDamage, registerFormulaOverride } = await import('../../src/combat/formulas.js');
+const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
+const { installPcaao } = await import('../../src/combat/pcaao.js');
+const { FATIGUE_MULTIPLIER, maxFatigue } = await import('../../src/characters/statMods.js');
+const { SWING_FATIGUE_COST } = await import('../../src/combat/hostCombat.js');
+const { ARROW_TEMPLATE } = await import('../../src/items/inventory.js');
+const { buildAt } = await import('../heroMeasure.mjs');
+
+installPcaao();
+registerFormulaOverride('damageEquipment', () => false);
+
+// --no-fatigue-limit drops the engine refusal at low fatigue (rig.js deliveryFor: spend + 8 per beat + 1). Fatigue regen is not modelled.
+const LIMIT_FATIGUE = !process.argv.includes('--no-fatigue-limit');
+const ITER = Number(process.argv.find(a => a.startsWith('--iter='))?.slice(7) ?? 1000);
+const RANKS = [25, 50, 75, 100, 130];
+const WINDOWS = [5, 15, 60];
+const OUT = 'docs/combat-audit/data';
+
+function heroAt(rank) {
+  const level = { 25: 1, 50: 12, 75: 20, 100: 30, 130: 30 }[rank];
+  const b = buildAt(level);
+  const stats = rank >= 100 ? {} : { strength: b.STR, intelligence: b.STR, agility: b.AGI, endurance: b.END, speed: b.SPD, luck: b.LUC, willpower: b.WIL };
+  const hero = makeHero({ rank, stats, level });
+  hero.masterSkills = rank > 100;
+  hero.masteredSkills = rank > 100 ? [...Array(35).keys()] : [];
+  hero.items = [{ group: 'Weapons', templateIndex: ARROW_TEMPLATE, stackCount: 9999, name: 'Arrows' }];
+  return { hero, material: rank >= 100 ? 9 : b.wmat, level };
+}
+const targetAt = (level) => ({ level, health: 1e9, maxHealth: 1e9, stats: { strength: 60, intelligence: 50, willpower: 60, agility: 55, endurance: 60, personality: 50, speed: 50, luck: 50 },
+  skills: Array(35).fill(Math.min(60, 10 + level * 1.5)), armorValues: Array(7).fill(60), career: {}, items: [], activeEffects: [] });
+
+// Draws rolled damage from production samples, keyed by what changes the roll.
+function sampler(hero, target, weapon) {
+  const cache = new Map();
+  const base = mulberry(99);
+  return (strike, armorPierce = 0, toHit = 0) => {
+    const key = `${strike}|${armorPierce ?? 0}|${toHit ?? 0}`;
+    let list = cache.get(key);
+    if (!list) {
+      list = new Float64Array(4000);
+      for (let i = 0; i < list.length; i++) {
+        const strikeNow = strike === 'click' ? ['StrikeUp', 'StrikeLeft', 'StrikeRight', 'StrikeDownLeft', 'StrikeDown', 'StrikeDownRight'][Math.floor(base() * 6)] : strike;
+        const opts = playerAttackOptions(weapon, strikeNow, 0, base);
+        opts.toHitMod += toHit ?? 0;
+        list[i] = calculateAttackDamage(hero, target, { ...opts, armorPierce: armorPierce || undefined, dfRand: () => Math.floor(base() * 32768) });
+      }
+      cache.set(key, list);
+    }
+    return (rolls) => list[Math.floor(rolls() * list.length)];
+  };
+}
+
+const styles = Map.groupBy(ABILITIES.filter(a => a.category === 'weapon'), a => a.id.split('.')[1]);
+const abilityRows = [], rotationRows = [];
+
+for (const rank of RANKS) {
+  const { hero, material, level } = heroAt(rank);
+  for (const [style, ladder] of styles) {
+    const template = ladder[0].templates[0];
+    const weapon = makeWeapon(template, material);
+    const target = targetAt(level);
+    const draw = sampler(hero, target, weapon);
+    const plain = draw('click');
+    const period = swingPeriod({ hero, weapon });
+    const ranged = ladder[0].skills.includes(ABILITIES.find(a => a.id === 'weapon.long-bow.power-draw').skills[0]);
+    // Abilities this hero can use with this weapon: its ladder and the melee combinations that list the template.
+    const pool = [
+      ...ladder.filter(a => a.rank <= rank).map(a => ({ a, d: milestoneDelivery(a.id) })),
+      ...ABILITIES.filter(a => a.category === 'combination' && a.rank <= rank && a.templates.includes(template))
+        .map(a => ({ a, d: combinationDelivery(a.id, weapon) })).filter(x => x.d && !x.d.requiresLink),
+    ].filter(x => x.d && x.d.kind !== 'self');
+    const actions = [];
+    for (const { a, d } of pool) {
+      const adv = d.advance || d.stages?.[0]?.advance;
+      const t = timeAbility(a.id, { hero, weapon, foeDist: adv ? 3.2 : ranged ? 12 : 1.8 });
+      if (!t.ok || t.lockS == null) { abilityRows.push({ rank, style, id: a.id, note: 'not timed: ' + (t.why ?? 'no lock') }); continue; }
+      const perTarget = d.rain?.perTarget ?? Infinity;
+      const beats = [
+        ...t.hits.map(h => ({ at: h.at, mult: h.blow.mult ?? 1, strike: h.blow.strike, ap: h.blow.armorPierce, toHit: h.blow.toHit })),
+        ...t.shots.slice(0, perTarget).map(s => ({ at: s.at, mult: s.technique?.mult ?? 1, strike: 'StrikeDown', ap: s.technique?.armorPierce, toHit: 0 })),
+      ];
+      const lastHit = Math.max(...beats.map(b => b.at));
+      const fatigue = d.spend * FATIGUE_MULTIPLIER * (d.capstone ? 1 : 1) ;
+      actions.push({ id: a.id, rank: a.rank, capstone: !!d.capstone && a.rank === 100, cooldown: d.cooldownMs / 1000,
+        lock: t.lockS, chain: Math.min(t.lockS, t.readyS), lastHit, beats: beats.map(b => ({ ...b, roll: draw(b.strike, b.ap, b.toHit) })),
+        fatigue: (milestoneDelivery(a.id) ?? combinationDelivery(a.id, weapon)).spend * FATIGUE_MULTIPLIER * (a.rank === 100 || a.category === 'combination' && !milestoneDelivery(a.id) ? 1 : 1),
+        multSum: beats.reduce((s, b) => s + b.mult, 0) });
+    }
+    // Fatigue per use, from the delivery the rig used (non-capstones already divided by 3 in milestones.js; combinations are not).
+    for (const x of actions) {
+      const d = milestoneDelivery(x.id) ?? combinationDelivery(x.id, weapon);
+      x.fatigue = d.spend * FATIGUE_MULTIPLIER + SWING_FATIGUE_COST * x.beats.length;
+    }
+    // Expected damage of one use and of one swing (mean of 2000 seeded draws).
+    const mean = (fn, n = 2000) => { const r = mulberry(5); let s = 0; for (let i = 0; i < n; i++) s += fn(r); return s / n; };
+    const swingMean = mean(r => plain(r));
+    const hit = (b, r) => { const rolled = b.roll(r); return rolled > 0 ? Math.max(1, Math.round(rolled * b.mult)) : rolled; };
+    for (const x of actions) {
+      x.mean = mean(r => x.beats.reduce((s, b) => s + hit(b, r), 0));
+      x.value = x.mean / x.lock;
+      abilityRows.push({ rank, style, id: x.id, unlockRank: x.rank, capstone: x.capstone, multSum: +x.multSum.toFixed(2), beatsOnTarget: x.beats.length,
+        lockS: +x.lock.toFixed(3), lastHitS: +x.lastHit.toFixed(3), chainReadyS: +x.chain.toFixed(3), cooldownS: x.cooldown, fatiguePerUse: x.fatigue,
+        dmgPerUse: +x.mean.toFixed(1), swingDmg: +swingMean.toFixed(1), swingPeriodS: +period.toFixed(3),
+        useDps: +(x.mean / x.lock).toFixed(1), swingDps: +(swingMean / period).toFixed(1), useDpsVsSwing: +((x.mean / x.lock) / (swingMean / period)).toFixed(2),
+        dmgPerFatigue: +(x.mean / x.fatigue).toFixed(3), swingDmgPerFatigue: +(swingMean / SWING_FATIGUE_COST).toFixed(3),
+        gainPerUseOverSwings: +(x.mean - swingMean * x.lock / period).toFixed(1),
+        sustainedGainDps: +((x.mean - swingMean * x.lock / period) / Math.max(x.cooldown, x.lock)).toFixed(2) });
+    }
+    // Rotation: at each free moment use the ready ability with the best damage per locked second if it beats a swing.
+    const maxFat = maxFatigue(hero);
+    function fight(seed, set, cancel) {
+      const r = mulberry(seed);
+      const ready = new Map();
+      let capReady = 0, t = 0, fat = 0, chained = false;
+      const dmg = WINDOWS.map(() => 0);
+      const add = (at, n) => WINDOWS.forEach((w, i) => { if (at <= w) dmg[i] += n; });
+      const swingValue = swingMean / period;
+      while (t < 60) {
+        const pick = set.filter(x => (ready.get(x.id) ?? 0) <= t + 1e-9 && (!x.capstone || capReady <= t + 1e-9) && x.value > swingValue
+          && (!LIMIT_FATIGUE || maxFat - fat >= x.fatigue + 1))
+          .sort((a, b) => b.value - a.value)[0];
+        if (!pick) {
+          if (chained) { chained = false; t = pendingLock; continue; }
+          add(t + period * 0.4, plain(r)); fat += SWING_FATIGUE_COST; t += period; continue;
+        }
+        chained = false;
+        ready.set(pick.id, t + pick.cooldown);
+        if (pick.capstone) capReady = t + CAPSTONE_RECOVERY_MS / 1000;
+        for (const b of pick.beats) add(t + b.at, hit(b, r));
+        fat += pick.fatigue;
+        if (cancel) { pendingLock = t + pick.lock; t += pick.chain; chained = true; } else t += pick.lock;
+      }
+      return { dmg, fat };
+    }
+    let pendingLock = 0;
+    const sets = {
+      swing: [],
+      ladder: actions.filter(x => !x.id.startsWith('combination.')),
+      ladderNoCap: actions.filter(x => !x.id.startsWith('combination.') && !x.capstone),
+      capOnly: actions.filter(x => x.capstone && !x.id.startsWith('combination.')),
+      all: actions,
+      allCancel: actions,
+    };
+    for (const [name, set] of Object.entries(sets)) {
+      const tot = WINDOWS.map(() => 0); let fat = 0;
+      for (let s = 0; s < ITER; s++) { const f = fight(1000 + s, set, name === 'allCancel'); f.dmg.forEach((v, i) => { tot[i] += v; }); fat += f.fat; }
+      const row = { rank, style, policy: name, abilities: set.map(x => x.id.split('.').at(-1)).join(' ') };
+      WINDOWS.forEach((w, i) => { row[`dps${w}s`] = +(tot[i] / ITER / w).toFixed(3); });
+      row.fatigue60s = Math.round(fat / ITER);
+      row.maxFatigue = maxFatigue(hero);
+      row.dmgPerFatigue60s = +(tot[2] / fat).toFixed(3);
+      rotationRows.push(row);
+    }
+    const swingRow = rotationRows.find(r => r.rank === rank && r.style === style && r.policy === 'swing');
+    for (const r of rotationRows.filter(x => x.rank === rank && x.style === style)) WINDOWS.forEach(w => { r[`vsSwing${w}s`] = +(r[`dps${w}s`] / swingRow[`dps${w}s`]).toFixed(2); });
+    process.stderr.write(`rank ${rank} ${style} done\n`);
+  }
+}
+
+const csvCell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const writeCsv = (file, rows) => {
+  const cols = [...new Set(rows.flatMap(Object.keys))];
+  fs.writeFileSync(file, [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n');
+};
+writeCsv(`${OUT}/ability_dps.csv`, abilityRows);
+writeCsv(`${OUT}/rotation_dps.csv`, rotationRows);
+console.log(`ability_dps.csv ${abilityRows.length} rows, rotation_dps.csv ${rotationRows.length} rows, ${ITER} fights per cell`);

@@ -1,0 +1,15 @@
+kind,id,rank,label,affixCount,bandDamagePct,bandArmor,bandStat,bandSkill,bandResist,socketPerMille,weaponSocketPerMille,moreSocketPerMille,exaltedPerMille,sigilPowerBand,salvageShards,reforgePrice,imbuePrice,conditionMult,weightMult,note
+rarity,common,0,Common,0,,,,,,,,,,,,,,,,
+rarity,magic,1,Magic,1-2,5-12,3-6,2-5,5-10,10-20,,120,,,2-5,1,12sh+3000g,10sh+10000g,,,
+rarity,rare,2,Rare,3-4,10-25,6-12,5-10,10-20,20-35,150,250,300,,4-8,3,25sh+10000g,30sh+50000g,,,
+rarity,legendary,3,Legendary,record lines (+1 exalted),20-40,12-20,10-15,20-30,35-50,300,400,450,100,7-12,8,,,,,
+rarity,aetheric,4,Aetheric,record lines,,,,,,,,,,,,,,,,
+rarity,artifact,5,Artifact,classic,,,,,,,,,,,,,,,,
+rarity,gilded,6,Gilded,record lines,,,,,,,,,,,,,,,,
+constant,exalted,,,,,,,,,,,,,,,,,,,"REFORGE 50sh+30000g; salvage 15; extra line in [mid,max] of legendary band"
+constant,misc,,,,,,,,,,,,,,,,,,,"CURSE_IN=12 PROC_PER_MILLE={""magic"":200,""rare"":350} REFORGES_MAX=31 RESIST_CAP(rolled)=45"
+craftQuality,Crude,0,,0,,,,,,,,,,,,,,0.75,1,craftMods h/t/l/a each within +-20 (craftwork +-40); h scales base weapon damage and armor value
+craftQuality,Standard,1,,0,,,,,,,,,,,,,,1,1,craftMods h/t/l/a each within +-20 (craftwork +-40); h scales base weapon damage and armor value
+craftQuality,Fine,2,,0,,,,,,,,,,,,,,1.15,0.95,craftMods h/t/l/a each within +-20 (craftwork +-40); h scales base weapon damage and armor value
+craftQuality,Superior,3,,as magic,,,,,,,,,,,,,,1.3,0.9,craftMods h/t/l/a each within +-20 (craftwork +-40); h scales base weapon damage and armor value
+craftQuality,Masterwork,4,,as rare (or Masterwork: 3 chosen lines in the legendary band),,,,,,,,,,,,,,1.3,0.9,craftMods h/t/l/a each within +-20 (craftwork +-40); h scales base weapon damage and armor value

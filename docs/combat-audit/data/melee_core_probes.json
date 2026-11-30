@@ -1,0 +1,623 @@
+{
+ "defaults": {
+  "pcaaoModules": {
+   "enabled": true,
+   "equipmentDamageEnhanced": false,
+   "fadingEnchantedItems": false,
+   "fixedStrengthDamageModifier": true,
+   "armorHitFormulaRedone": true,
+   "criticalStrikesIncreaseDamage": true,
+   "conditionBasedEffectiveness": true,
+   "softMaterialRequirements": true,
+   "rolePlayRealismArchery": true,
+   "meanerMonsters": true
+  },
+  "rr": {
+   "Enabled": true,
+   "advancedArchery": true,
+   "weaponSpeed": true,
+   "weaponMaterials": true,
+   "classicStrengthDamageBonus": false,
+   "equipDamage": false
+  },
+  "rri": {
+   "weaponBalance": true
+  },
+  "activeCore": "pcaao"
+ },
+ "blowCeiling": {
+  "BLOW_TOPS": {
+   "sigil": 12,
+   "sets": 200,
+   "loot": 240,
+   "firmament": 50,
+   "mastery": 80,
+   "martial": 40
+  },
+  "BLOW_MOST": 43.1827,
+  "taken": {
+   "sigil": 12.00000000000001,
+   "sets": 200,
+   "loot": 240,
+   "firmament": 50,
+   "mastery": 80,
+   "martial": 39.99999999999999
+  },
+  "productOfTakes": 43.1827,
+  "compositeEverBinds": false,
+  "extraAfterTops": 0,
+  "anonymousAfterTops": 0,
+  "outsideCeilingTwoLootCalls": [
+   240,
+   240
+  ]
+ },
+ "guardCeiling": {
+  "GUARD_TOPS": {
+   "loot": 55,
+   "sets": 50,
+   "firmament": 15,
+   "martial": 30,
+   "arcane": 20
+  },
+  "GUARD_LEAST": 0.1071,
+  "taken": {
+   "loot": 55.00000000000001,
+   "sets": 50,
+   "firmament": 15.000000000000002,
+   "martial": 30.000000000000004,
+   "arcane": 19.999999999999996
+  },
+  "productOfTakes": 0.1071,
+  "negativeTake": -50,
+  "lootAfterNegative": 0
+ },
+ "uncappedReworkMult": {
+  "daiKatana_fullHealth": 1.68,
+  "dagger_unaware": 1.995,
+  "dagger_aware": 1.33,
+  "flail_estimate": 1.177142857142857
+ },
+ "critVsLuck": [
+  {
+   "luck": 0,
+   "critChance": 0.1599,
+   "luckTerm": -2
+  },
+  {
+   "luck": 25,
+   "critChance": 0.2001,
+   "luckTerm": -1
+  },
+  {
+   "luck": 50,
+   "critChance": 0.248,
+   "luckTerm": 0
+  },
+  {
+   "luck": 75,
+   "critChance": 0.3386,
+   "luckTerm": 1
+  },
+  {
+   "luck": 100,
+   "critChance": 0.5006,
+   "luckTerm": 2
+  },
+  {
+   "luck": 124,
+   "critChance": 0.5048,
+   "luckTerm": 2
+  },
+  {
+   "luck": 125,
+   "critChance": 1,
+   "luckTerm": 3
+  },
+  {
+   "luck": 149,
+   "critChance": 1,
+   "luckTerm": 3
+  },
+  {
+   "luck": 150,
+   "critChance": 1,
+   "luckTerm": 4
+  },
+  {
+   "luck": 174,
+   "critChance": 1,
+   "luckTerm": 4
+  },
+  {
+   "luck": 175,
+   "critChance": 0,
+   "luckTerm": 5
+  },
+  {
+   "luck": 200,
+   "critChance": 0,
+   "luckTerm": 6
+  }
+ ],
+ "critZeroSkillLuck150": false,
+ "naturalResist": [
+  {
+   "END_STR_WIL": 0,
+   "naturalResist": -0.2,
+   "daedricEdged100": 54,
+   "daedricBlunt100": 60,
+   "unarmoured100": 120
+  },
+  {
+   "END_STR_WIL": 50,
+   "naturalResist": 0,
+   "daedricEdged100": 34,
+   "daedricBlunt100": 40,
+   "unarmoured100": 100
+  },
+  {
+   "END_STR_WIL": 100,
+   "naturalResist": 0.2,
+   "daedricEdged100": 14,
+   "daedricBlunt100": 20,
+   "unarmoured100": 80
+  },
+  {
+   "END_STR_WIL": 125,
+   "naturalResist": 0.3,
+   "daedricEdged100": 4,
+   "daedricBlunt100": 10,
+   "unarmoured100": 70
+  },
+  {
+   "END_STR_WIL": 150,
+   "naturalResist": 0.4,
+   "daedricEdged100": -6,
+   "daedricBlunt100": 0,
+   "unarmoured100": 60
+  },
+  {
+   "END_STR_WIL": 175,
+   "naturalResist": 0.5,
+   "daedricEdged100": -16,
+   "daedricBlunt100": -10,
+   "unarmoured100": 50
+  },
+  {
+   "END_STR_WIL": 200,
+   "naturalResist": 0.6,
+   "daedricEdged100": -26,
+   "daedricBlunt100": -20,
+   "unarmoured100": 40
+  }
+ ],
+ "hardenedArmourCliff": [
+  {
+   "armour": "ebony",
+   "craftH": 0,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 50
+  },
+  {
+   "armour": "ebony",
+   "craftH": 2,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 50
+  },
+  {
+   "armour": "ebony",
+   "craftH": 3,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "ebony",
+   "craftH": 10,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "ebony",
+   "craftH": 16,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "ebony",
+   "craftH": 20,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "ebony",
+   "craftH": 40,
+   "identifier": 12,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "orcish",
+   "craftH": 0,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "orcish",
+   "craftH": 2,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "orcish",
+   "craftH": 3,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "orcish",
+   "craftH": 10,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "orcish",
+   "craftH": 16,
+   "identifier": 11,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "orcish",
+   "craftH": 20,
+   "identifier": 11,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "orcish",
+   "craftH": 40,
+   "identifier": 13,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "daedric",
+   "craftH": 0,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "daedric",
+   "craftH": 2,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 34
+  },
+  {
+   "armour": "daedric",
+   "craftH": 3,
+   "identifier": 11,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "daedric",
+   "craftH": 10,
+   "identifier": 11,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "daedric",
+   "craftH": 16,
+   "identifier": 12,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "daedric",
+   "craftH": 20,
+   "identifier": 12,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  },
+  {
+   "armour": "daedric",
+   "craftH": 40,
+   "identifier": 14,
+   "edgedRowExists": false,
+   "damageOf100": 100
+  }
+ ],
+ "classCareerCollision": [
+  {
+   "career": "Warrior (control)",
+   "careerIndex": 16,
+   "material": "steel",
+   "group": 2,
+   "meanPerSwing": 11.614
+  },
+  {
+   "career": "Warrior (control)",
+   "careerIndex": 16,
+   "material": "silver",
+   "group": 2,
+   "meanPerSwing": 11.757
+  },
+  {
+   "career": "Barbarian",
+   "careerIndex": 15,
+   "material": "steel",
+   "group": 0,
+   "meanPerSwing": 6.519
+  },
+  {
+   "career": "Barbarian",
+   "careerIndex": 15,
+   "material": "silver",
+   "group": 0,
+   "meanPerSwing": 11.495
+  },
+  {
+   "career": "Acrobat",
+   "careerIndex": 9,
+   "material": "steel",
+   "group": 2,
+   "meanPerSwing": 11.72
+  },
+  {
+   "career": "Acrobat",
+   "careerIndex": 9,
+   "material": "silver",
+   "group": 2,
+   "meanPerSwing": 21.39
+  },
+  {
+   "career": "Ranger",
+   "careerIndex": 14,
+   "material": "steel",
+   "group": 2,
+   "meanPerSwing": 11.716
+  },
+  {
+   "career": "Ranger",
+   "careerIndex": 14,
+   "material": "silver",
+   "group": 2,
+   "meanPerSwing": 21.338
+  }
+ ],
+ "barbarianEntity": {
+  "mobileType": 143,
+  "careerIndex": 15,
+  "isClass": true,
+  "groupByCareer": 0,
+  "undeadGroup": 0
+ },
+ "sneakStack": {
+  "meanPerHit_front": 24.066,
+  "backstab100": 72.168,
+  "unaware": 72.202,
+  "backstab100_unaware": 216.424,
+  "ratio_backstab_unaware": 8.993
+ },
+ "swingPace": [
+  {
+   "weapon": 113,
+   "speed": 50,
+   "tickS": 0.1805,
+   "floorS": 0.09,
+   "swingNominalS": 0.9026,
+   "swing60fpsS": 0.9167,
+   "pacePct": 0
+  },
+  {
+   "weapon": 113,
+   "speed": 100,
+   "tickS": 0.1132,
+   "floorS": 0.09,
+   "swingNominalS": 0.5659,
+   "swing60fpsS": 0.5833,
+   "pacePct": 0
+  },
+  {
+   "weapon": 122,
+   "speed": 30,
+   "tickS": 0.2599,
+   "floorS": 0.09,
+   "swingNominalS": 1.2993,
+   "swing60fpsS": 1.3333,
+   "pacePct": 0
+  },
+  {
+   "weapon": 122,
+   "speed": 100,
+   "tickS": 0.1772,
+   "floorS": 0.09,
+   "swingNominalS": 0.8859,
+   "swing60fpsS": 0.9167,
+   "pacePct": 0
+  },
+  {
+   "weapon": "HandToHand",
+   "speed": 100,
+   "tickS": 0.1074,
+   "floorS": 0.09,
+   "swingNominalS": 0.5372,
+   "swing60fpsS": 0.5833,
+   "pacePct": 0
+  }
+ ],
+ "coreCompare": [
+  {
+   "weapon": 120,
+   "material": 1,
+   "skill": 50,
+   "str": 50,
+   "foe": "monster_av0",
+   "pcaao_hit": 0.603,
+   "pcaao_perSwing": 5.814,
+   "classic_hit": 0.347,
+   "classic_perSwing": 3.099
+  },
+  {
+   "weapon": 120,
+   "material": 9,
+   "skill": 100,
+   "str": 100,
+   "foe": "monster_av0",
+   "pcaao_hit": 0.9705,
+   "pcaao_perSwing": 24.554,
+   "classic_hit": 0.9655,
+   "classic_perSwing": 24.225
+  },
+  {
+   "weapon": 122,
+   "material": 9,
+   "skill": 100,
+   "str": 100,
+   "foe": "class_daedric",
+   "pcaao_hit": 0.9705,
+   "pcaao_perSwing": 12.621,
+   "classic_hit": 0.973,
+   "classic_perSwing": 29.292
+  },
+  {
+   "weapon": 113,
+   "material": 1,
+   "skill": 25,
+   "str": 50,
+   "foe": "monster_av6",
+   "pcaao_hit": 0.4355,
+   "pcaao_perSwing": 2.506,
+   "classic_hit": 0.293,
+   "classic_perSwing": 1.644
+  },
+  {
+   "weapon": 126,
+   "material": 4,
+   "skill": 75,
+   "str": 75,
+   "foe": "class_chain",
+   "pcaao_hit": 0.9745,
+   "pcaao_perSwing": 21.26,
+   "classic_hit": 0.9635,
+   "classic_perSwing": 20.814
+  }
+ ],
+ "classEnemyUnarmed": {
+  "mobileType": 144,
+  "pcaao": {
+   "meanPerAttack": 0,
+   "hitRate": 0
+  },
+  "classic": {
+   "meanPerAttack": 3.23,
+   "hitRate": 0.247
+  }
+ },
+ "twoHandedStr": [
+  {
+   "weapon": 113,
+   "hands": "one",
+   "skill": 28
+  },
+  {
+   "weapon": 114,
+   "hands": "one",
+   "skill": 28
+  },
+  {
+   "weapon": 116,
+   "hands": "one",
+   "skill": 28
+  },
+  {
+   "weapon": 117,
+   "hands": "one",
+   "skill": 28
+  },
+  {
+   "weapon": 118,
+   "hands": "one",
+   "skill": 29
+  },
+  {
+   "weapon": 119,
+   "hands": "one",
+   "skill": 29
+  },
+  {
+   "weapon": 120,
+   "hands": "one",
+   "skill": 29
+  },
+  {
+   "weapon": 121,
+   "hands": "one",
+   "skill": 29
+  },
+  {
+   "weapon": 122,
+   "hands": "both",
+   "skill": 29
+  },
+  {
+   "weapon": 123,
+   "hands": "both",
+   "skill": 29
+  },
+  {
+   "weapon": 115,
+   "hands": "both",
+   "skill": 32
+  },
+  {
+   "weapon": 124,
+   "hands": "one",
+   "skill": 32
+  },
+  {
+   "weapon": 125,
+   "hands": "both",
+   "skill": 32
+  },
+  {
+   "weapon": 126,
+   "hands": "both",
+   "skill": 32
+  },
+  {
+   "weapon": 127,
+   "hands": "one",
+   "skill": 31
+  },
+  {
+   "weapon": 128,
+   "hands": "both",
+   "skill": 31
+  },
+  {
+   "weapon": 513,
+   "hands": "one",
+   "skill": 31
+  },
+  {
+   "weapon": 514,
+   "hands": "one",
+   "skill": 32
+  }
+ ]
+}

@@ -1,0 +1,492 @@
+file,line,kind,field_or_call,code
+src/afflictions/lycanthropy.js,153,write,health=,if ((entity.health ?? 0) > ceiling) entity.health = ceiling;
+src/afflictions/lycanthropy.js,196,write,health=,entity.health = currentMaxHealth(entity);
+src/afflictions/lycanthropy.js,288,write,health=,entity.health = (entity.rawMaxHealth ?? entity.maxHealth ?? entity.health) + renownHpOf(entity);
+src/arena/arenaBout.js,202,write,health=,"t.health = Number.isFinite(health) ? Math.max(0, Math.min(t.maxHealth, Math.round(/** @type {number} */ (health)))) : Math.max(0, t.health - d);"
+src/arena/arenaBout.js,227,write,health=,"f.health = Math.min(f.health, 1);"
+src/arena/arenaBout.js,250,write,health=,"f.health = Math.max(0, Math.min(f.maxHealth, Math.round(Number(health) || 0)));"
+src/arena/arenaBouts.js,146,write,health=,"f.health = Math.max(1, foe.entity?.health ?? f.maxHealth);"
+src/arena/arenaBouts.js,278,write,health=,"if (fromPlayer && C && !C.ladder && foe?.entity) { foe.entity.health = Math.min(foe.entity.maxHealth ?? foe.entity.health, foe.entity.health + dmg); return; }"
+src/arena/arenaBouts.js,282,write,health=,"if (foe?.entity) foe.entity.health = Math.min(foe.entity.maxHealth ?? foe.entity.health, foe.entity.health + dmg);"
+src/arena/arenaBouts.js,288,write,health=,"if (boutFighter(C.b, from)?.out) { if (foe?.entity) foe.entity.health = Math.min(foe.entity.maxHealth ?? foe.entity.health, foe.entity.health + dmg); return; }"
+src/arena/arenaBouts.js,345,write,health=,"if (!boutLive(C.b)) { if (foe?.entity) foe.entity.health = Math.max(foe.entity.health, 1); return; }"
+src/arena/arenaBouts.js,569,write,health=,for (const foe of C.fighters.values()) if (foe.entity) foe.entity.health = foe.entity.maxHealth ?? foe.entity.health;
+src/arena/arenaReplay.js,43,write,health=,"export function recordTick(R, t, poses, health = []) {"
+src/arena/arenaReplay.js,46,write,hp=,if (!R.hp.length) R.hp = [...R.hp0];
+src/arena/arenaReplay.js,205,write,hp=,const hp = [...rec.hp0];
+src/arena/arenaSound.js,124,write,hp=,const hp = 900 + rng() * 1400;
+src/audio/songPlayer.js,278,write,hp=,const hp = this._songVoices && typeof this.ctx.createBiquadFilter === 'function' ? (this._floor ??= this._makeFloor()) : null;
+src/characters/advancement.js,204,write,health=,"entity.health = Math.min(entity.health, entity.maxHealth);"
+src/characters/champions.js,76,write,hp=,const hp = CHAMPION_HEALTH * (t.health ?? 1);
+src/characters/champions.js,78,write,health=,entity.health = entity.maxHealth;
+src/characters/champions.js,89,write,health=,"attacker.health = Math.min(attacker.maxHealth ?? attacker.health, attacker.health + Math.max(1, Math.round((damage * t.drink) / 100)));"
+src/characters/champions.js,94,call,hurtPlayer,"hurtPlayer(attacker, Math.max(1, Math.round(damage / t.thorns)));"
+src/characters/characterRespec.js,288,write,hp=,const hp = Math.trunc(Number(spec?.hp) || 0);
+src/characters/characterRespec.js,1015,write,health=,"entity.health = keepFraction(oldHp, oldHpMax, nextHpMax);"
+src/characters/characterRespec.js,1017,write,magicka=,entity.magicka = oldMpMax > 0
+src/characters/characterRespec.js,1021,write,fatigue=,"entity.fatigue = Math.max(1, Math.min(nextMaxFatigue, Number(entity.fatigue) || nextMaxFatigue));"
+src/characters/characterRespec.js,1296,write,health=,"entity.health = keepFraction(oldHp, oldHpMax, nextHpMax);"
+src/characters/characterRespec.js,1298,write,magicka=,entity.magicka = oldMpMax > 0
+src/characters/characterRespec.js,1302,write,fatigue=,"entity.fatigue = Math.max(1, Math.min(nextMaxFatigue, Number(entity.fatigue) || nextMaxFatigue));"
+src/characters/cityGuards.js,177,write,health=,"{ const k = Number(guardScale?.() ?? 1); if (k > 1) { entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * k)); entity.health = entity.maxHealth;"
+src/characters/cityGuards.js,498,write,health-=,g.entity.health -= healthDamage;
+src/characters/cityGuards.js,941,write,health=,"g.entity.health = Math.min(sg.health ?? g.entity.health, g.entity.maxHealth);"
+src/characters/cityGuards.js,942,write,magicka=,if (sg.magicka != null) g.entity.magicka = sg.magicka;
+src/characters/cityGuards.js,943,write,fatigue=,if (sg.fatigue != null) g.entity.fatigue = sg.fatigue;
+src/characters/customClass.js,182,write,hp=,const hp = doc.hitPointsPerLevel;
+src/characters/eliteFoes.js,60,write,health=,entity.health = entity.maxHealth;
+src/characters/eliteFoes.js,216,write,hp=,"export function promoteStaffBoss(entity, { own = true, sizePct = 200, healthX = STAFF_BOSS_HEALTH_MULT, hp = 0, level, name = '', purple = false } = {}) {"
+src/characters/eliteFoes.js,225,write,health=,entity.health = entity.maxHealth;
+src/characters/enemyCasting.js,116,write,magicka=,"f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - cost);"
+src/characters/enemyEntity.js,84,write,health=,entity.health = entity.maxHealth;
+src/characters/enemySpells.js,45,write,magicka=,entity.magicka = entity.maxMagicka;
+src/characters/entityMods.js,54,write,magicka+=,out.magicka += m.magicka | 0;
+src/characters/exteriorFoes.js,215,write,hp=,const hp = playerEntity.health;
+src/characters/exteriorFoes.js,321,write,health=,"entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * WILD_GIANT_HEALTH_MULT)); entity.health = entity.maxHealth;"
+src/characters/exteriorFoes.js,328,write,health=,entity.health = entity.maxHealth = CROMWARK_WARD_HP;
+src/characters/exteriorFoes.js,472,write,magicka=,"drainMagicka: (n) => { if (n > 0) f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - n); },"
+src/characters/exteriorFoes.js,473,write,magicka=,"restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },"
+src/characters/exteriorFoes.js,474,write,fatigue=,"drainFatigue: (n) => { if (n > 0) f.entity.fatigue = Math.max(0, (f.entity.fatigue ?? 0) - n); },"
+src/characters/exteriorFoes.js,475,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) f.entity.fatigue = Math.min(maxFatigue(f.entity), (f.entity.fatigue ?? 0) + n); },"
+src/characters/exteriorFoes.js,541,write,health=,"f.entity.health = Math.min(f.entity.maxHealth ?? Infinity, f.entity.health + h);"
+src/characters/exteriorFoes.js,614,write,health-=,"f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : (!_whole && !bypassShield ? sifritTitan"
+src/characters/exteriorFoes.js,617,write,health=,"if (bout) { f.entity.health = 1; if (!bout.out) { bout.out = true; bout.hooks?.floor?.(f, { fromPlayer: fromPlayer && !peer, striker }); } return; }"
+src/characters/exteriorFoes.js,618,write,health=,if (f.companion != null) { f.entity.health = 1; if (!f._knockedOut) f._knockedBy = striker; f._knockedOut = true; return; }
+src/characters/exteriorFoes.js,627,write,health=,if (!trap.allowDeath && !peer) { f.entity.health = 1; return; }
+src/characters/exteriorFoes.js,707,write,health=,if (!list) { for (const c of _peerCands.values()) c.health = 0; _peerCands.clear(); return []; }
+src/characters/exteriorFoes.js,717,write,health=,c.health = 1;
+src/characters/exteriorFoes.js,720,write,health=,"for (const [id, c] of _peerCands) if (!seen.has(id)) { c.health = 0; _peerCands.delete(id); }"
+src/characters/exteriorFoes.js,1467,write,health=,"f.entity.health = Math.min(sf.health ?? f.entity.health, f.entity.maxHealth);"
+src/characters/exteriorFoes.js,1469,write,magicka=,if (sf.magicka != null) f.entity.magicka = sf.magicka;
+src/characters/exteriorFoes.js,1470,write,fatigue=,if (sf.fatigue != null) f.entity.fatigue = sf.fatigue;
+src/characters/exteriorFoes.js,1869,write,health=,if (r.h !== undefined) { if (p.h != null && r.h < p.h && !f.entity.staffBoss) p.hurt = true; p.h = r.h; f.entity.health = r.h; }
+src/characters/foesWorld.js,99,write,health=,"heal: (n) => { if (!(n > 0)) return; if (g._encounter) exteriorFoes.healFoe(g, n); else g.entity.health = Math.min(g.entity.maxHealth ?? Infinity, g.entity.heal"
+src/characters/foesWorld.js,100,write,magicka=,"drainMagicka: (n) => { if (n > 0) g.entity.magicka = Math.max(0, (g.entity.magicka ?? 0) - n); },"
+src/characters/foesWorld.js,101,write,magicka=,"restoreMagicka: (n) => { if (n > 0) g.entity.magicka = Math.min(g.entity.maxMagicka ?? Infinity, (g.entity.magicka ?? 0) + n); },"
+src/characters/foesWorld.js,102,write,fatigue=,"drainFatigue: (n) => { if (n > 0) g.entity.fatigue = Math.max(0, (g.entity.fatigue ?? 0) - n); },"
+src/characters/foesWorld.js,103,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) g.entity.fatigue = Math.min(maxFatigue(g.entity), (g.entity.fatigue ?? 0) + n); },"
+src/characters/foesWorld.js,133,write,health-=,nf.entity.health -= missing;
+src/characters/martialPowers.js,67,write,fatigue=,"if (most > 0) entity.fatigue = Math.min(most, entity.fatigue + Math.round((most * pct) / 100));"
+src/characters/oblivionLeveling.js,216,write,health=,"entity.health = Math.min(entity.health, entity.maxHealth);"
+src/characters/passiveSpecials.js,84,write,magicka=,if ((entity.magicka ?? 0) > (entity.maxMagicka ?? 0)) entity.magicka = entity.maxMagicka;
+src/characters/playerEntity.js,165,write,health=,entity.health = 0;
+src/characters/playerEntity.js,175,write,health=,entity.health = 0;
+src/characters/playerEntity.js,197,write,health=,entity.health = 1;
+src/characters/playerEntity.js,204,write,health=,entity.health = 1;
+src/characters/playerEntity.js,211,write,health=,entity.health = 1;
+src/characters/playerEntity.js,217,write,health=,"entity.health = Math.max(0, entity.health - dmg);"
+src/characters/playerEntity.js,222,write,health=,entity.health = Math.trunc((entity.maxHealth ?? 0) * 0.1);
+src/characters/renownLayer.js,36,write,health=,"if (Number.isFinite(entity.health)) entity.health = keepFraction(entity.health, hpFrom, entity.maxHealth);"
+src/characters/renownLayer.js,37,write,magicka=,"if (Number.isFinite(entity.magicka)) entity.magicka = keepFraction(entity.magicka, mpFrom, entity.maxMagicka);"
+src/characters/renownLayer.js,49,write,hp=,"const hp = Math.max(0, Math.trunc(Number(extra?.hp) || 0)), mp = Math.max(0, Math.trunc(Number(extra?.mp) || 0));"
+src/characters/renownLayer.js,59,write,health=,const health = entity.health;
+src/characters/renownLayer.js,61,write,health=,"if (keepHealth && Number.isFinite(health)) entity.health = Math.min(health, entity.maxHealth);"
+src/characters/renownLayer.js,74,write,health=,"if (Number.isFinite(entity.health)) entity.health = keepFraction(entity.health, from, entity.maxHealth);"
+src/characters/renownLayer.js,80,write,hp=,"const hp = renownHpOf(entity), mp = onlineMpOf(entity);"
+src/characters/renownLayer.js,86,write,health=,"out.health = keepFraction(entity.health, entity.maxHealth, off);"
+src/characters/renownLayer.js,90,write,magicka=,"out.magicka = keepFraction(entity.magicka, entity.maxMagicka, off);"
+src/characters/statMods.js,89,write,health=,entity.health = entity.maxHealth ?? entity.health;
+src/characters/statMods.js,90,write,fatigue=,entity.fatigue = maxFatigue(entity);
+src/characters/statMods.js,91,write,magicka=,entity.magicka = entity.maxMagicka ?? entity.magicka;
+src/combat/abilities/previewHits.js,86,write,fatigue=,"entity.fatigue = clampFatigue(entity, entity.fatigue + Math.round(maxFatigue(entity) * .02));"
+src/combat/abilities/rig.js,338,write,fatigue-=,entity.fatigue -= spend;
+src/combat/abilities/rig.js,339,write,fatigue+=,return () => { entity.fatigue += spend; };
+src/combat/blowEffects.js,77,write,health=,b.health = entity.health;
+src/combat/hitEffects.js,98,write,health=,"const health = entity.health ?? 0, maxHealth = entity.maxHealth ?? 0;"
+src/combat/hitFlash.js,16,write,hp=,const hp = f.entity?.health;
+src/combat/techniques.js,373,write,fatigue=,"else ctx.entity.fatigue = Math.max(0, (ctx.entity.fatigue ?? 0) - n);"
+src/formats/characterRecord.js,109,write,currentHealth=,"d.currentHealth = v.getInt16(0x7c, true);"
+src/formats/characterRecord.js,129,write,currentFatigue=,"d.currentFatigue = v.getUint16(0x9b, true);"
+src/guilds/guildServiceFlow.js,151,write,health=,entity.health = entity.maxHealth;
+src/guilds/guildServiceFlow.js,161,write,magicka=,entity.magicka = entity.maxMagicka;
+src/items/artifactEffects.js,114,write,magicka-=,target.magicka -= drained;
+src/items/artifactEffects.js,121,write,magicka=,entity.magicka = (entity.magicka ?? 0) + drained;
+src/items/artifactEffects.js,229,write,health=,else attacker.health = (attacker.health ?? 0) - reflected;
+src/items/ayleidStones.js,45,write,magicka=,entity.magicka = max;
+src/items/droppedTorches.js,214,write,health=,"const sinks = foeSinks?.(f) ?? { hurt: (n) => { f.entity.health = Math.max(0, (f.entity.health ?? 0) - n); } };"
+src/items/sigilSetPowers.js,108,write,magicka+=,"if (bearing) { for (const el of RESIST_ELEMENTS) add(m().resist, el, bearing.resist); m().magicka += bearing.magicka; }"
+src/justice/arrestFlow.js,128,call,applyDamage,if (isTransformedLycanthrope(playerEntity)) { applyDamage(); return; }
+src/justice/arrestFlow.js,129,write,health=,"if (surrenderToCityGuards(playerEntity, region(), true, { setHealth1: () => { playerEntity.health = 1; } })) startCourtFlow();"
+src/justice/arrestFlow.js,131,call,applyDamage,"{ code: 'KeyN', label: 'N: fight on', action: () => { if (surrenderBox !== box) return; awaitingSurrenderAnswer = false; if (crimeId() !== 0) applyDamage(); } }"
+src/justice/arrestFlow.js,140,write,health=,"const accepted = surrenderToCityGuards(playerEntity, region(), false, { setHealth1: () => { playerEntity.health = 1; } });"
+src/justice/arrestFlow.js,151,call,applyDamage,"{ code: 'KeyN', label: 'N: fight on', action: () => { if (surrenderBox !== boxOf()) return; awaitingSurrenderAnswer = false; if (crimeId() !== 0) applyDamage();"
+src/justice/arrestFlow.js,157,call,applyDamage,if (!isTransformedLycanthrope(playerEntity)) { applyDamage(); return false; }
+src/justice/arrestFlow.js,168,call,applyDamage,applyDamage();
+src/justice/arrestFlow.js,316,write,health=,"playerEntity.health = Math.max(1, playerEntity.health);"
+src/justice/arrestFlow.js,352,write,health=,"if (!surrenderToCityGuards(playerEntity, region(), true, { setHealth1: () => { playerEntity.health = 1; } })) return false;"
+src/justice/court.js,217,write,health=,"export function surrenderToCityGuards(player, regionIndex, voluntary, { setHealth1 = () => { player.health = Math.max(1, Math.min(player.health, 1)); } } = {}) "
+src/magic/effects.js,866,write,magicka=,"target.magicka = Math.min(target.maxMagicka, (target.magicka ?? 0) + absorbRefund(totalAbsorbed));"
+src/magic/enchantments.js,267,write,health=,"if (regen && entity.health < entity.maxHealth) entity.health = Math.min(entity.maxHealth, entity.health + regenShare(1, 'item', entity));"
+src/magic/enchantments.js,278,write,health=,"entity.health = Math.min(entity.maxHealth, entity.health + 1);"
+src/magic/enchantments.js,283,write,health=,"entity.health = Math.min(entity.maxHealth, entity.health + damage);"
+src/magic/enchantments.js,498,write,magicka=,if (clampMagicka && (entity.magicka ?? 0) > (entity.maxMagicka ?? 0) && typeof entity.maxMagicka === 'number') entity.magicka = entity.maxMagicka;
+src/magic/hostMagic.js,653,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity,"
+src/magic/hostMagic.js,895,write,magicka=,"playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - cost);"
+src/mods/enemyExpansion/dexTroll.js,85,write,health=,"const sinks = { hurt: (n) => { if (n > 0) entity.health = Math.max(0, entity.health - n); } };"
+src/mods/rriKits.js,261,write,health=,"entity.health = Math.min(entity.maxHealth ?? entity.health ?? 0, (entity.health ?? 0) + heal);"
+src/mods/rrInstall.js,67,write,fatigue=,"else entity.fatigue = Math.min(maxFatigue(entity), Math.max(0, (entity.fatigue ?? 0) - cost));"
+src/mods/rrRealism.js,91,write,currentFatigue=,"export function rrEncumbranceEffect({ carriedWeight = 0, maxEncumbrance = 1, liveSpeed = 50, permanentSpeed = 50, currentFatigue = 0 } = {}) {"
+src/mods/rrRidingHost.js,35,write,fatigue=,"playerEntity.fatigue = Math.max(0, (playerEntity.fatigue ?? 0) - Math.trunc(FATIGUE_LOSS.Default * RR_RIDING.chargeFatigueMultiplier * FATIGUE_DRAIN_SCALE));"
+src/net/arenaBrain.js,192,write,health=,const health = t.health - dmg;
+src/net/arenaBrain.js,214,write,health=,if (e.some((x) => x.k === 'heal')) for (const f of st.b.fighters) f.health = f.maxHealth;
+src/net/arenaLink.js,43,write,health=,m.name = f.name; m.home = f.home; m.epithet = f.epithet; m.maxHealth = f.maxHealth; m.health = f.health; m.out = f.out; m.ai = f.ai;
+src/net/arenaLink.js,90,write,health=,if (f) { f.health = hp; f.maxHealth = max; }
+src/net/eliteGates/egBodies.js,336,write,hp-=,b.hp -= got;
+src/net/eliteGates/egBrain.js,469,write,hp=,"if (s) { s.hp = s.max = egHpTeam(F, EG_STANDARD_S); }"
+src/net/eliteGates/egBrain.js,533,write,hp=,if (b) { for (const a of egLordsOf(F)) if (!a.champ) { a.hp = a.max = Math.round(a.max * EG_PAIR_HP); } }
+src/net/eliteGates/egBrain.js,647,write,hp-=,a.hp -= a.max * E.pct;
+src/net/eliteGates/egBrain.js,648,write,hp=,"if (a.hp <= 0) { a.hp = 0; egGone(F, [a], EG_GONE.slain, E.name, now, out); }"
+src/net/eliteGates/egBrain.js,1094,write,hp-=,"ghostHit: (g, t) => { t.hp -= Math.max(1, F.mean * 1.5); if (t.hp <= 0) { egGone(F, [t], EG_GONE.slain, ""A Battlemage's Ghost"", now, out); egAddSlain(F, spec, t"
+src/net/eliteGates/egBrain.js,1097,write,hp-=,"deserterHit: () => { const r = egObjsOf(F, 'rift').filter((o) => o.hp > 0 && !egHas(o, EG_FL.ward))[0]; if (r) { r.hp -= F.mean * 2; if (r.hp <= 0) { r.hp = 0; "
+src/net/eliteGates/egBrain.js,1354,write,hp=,"for (const a of egBodiesOf(F, EG_ROLE.add)) if (holds(a.x, a.z)) a.hp = Math.min(a.max, a.hp + a.max * 0.0075);"
+src/net/eliteGates/egBrain.js,1372,write,hp=,"if (a.lordGoal) { if (feeds) { F.mem.fed = (F.mem.fed ?? 0) + 1; L.hp = Math.min(L.max, L.hp + L.max * SAP_HEAL); out.push({ k: 'esay', w: 'sapperfed' }); } ret"
+src/net/eliteGates/egBrain.js,1470,write,hp-=,"if (a.role === EG_ROLE.add) { got = Math.min(n, a.hp); a.hp -= n; egShieldSoak(F, a, got, out); }"
+src/net/eliteGates/egLegion.js,131,write,hp=,"const hp = Math.round(egKindHp(F, k, counts[k]) * hpX);"
+src/net/eliteGates/egLegion.js,433,write,hp+=,"for (const b of egBodiesOf(F, EG_ROLE.add)) if (b.wv === a.wv && b !== a && (b.rally ?? 0) < 3) { b.rally = (b.rally ?? 0) + 1; const add = Math.round(b.h0 * x)"
+src/net/eliteGates/egLegion.js,449,write,hp+=,b.shield -= soak; b.hp += soak;
+src/net/eliteGates/egLords.js,349,write,hp=,const hp = (champ ? EG_PROVE_HP_S : egTtkRef(F.c)) * F.team * (champ ? F.X : 1) * law.hpX;
+src/net/eliteGates/egLords.js,545,write,hp=,"if (dead && !(dead.hp > 0)) { dead.hp = Math.round(dead.max / 2); egSetFl(F, dead, EG_FL.fell, false, out); F.mem.twinFellAt = 0; say(out, 'twinraised', { n: eg"
+src/net/eliteGates/egLords.js,566,write,hp=,if (L.hpFloor != null && L.hp < L.hpFloor) { got -= L.hpFloor - L.hp; L.hp = L.hpFloor; }
+src/net/eliteGates/egLords.js,570,write,hp=,L.hp = 0;
+src/net/eliteGates/egLords.js,990,write,hp=,"else { if (F.mem.apart) delete F.mem.apart[key]; L.hp = Math.min(L.max, L.hp + L.max * 0.000375); }"
+src/net/gateBrain.js,345,write,hp=,f.hp = f.max * frac;
+src/net/gateBrain.js,359,write,hp+=,f.hp += share * frac;
+src/net/gateBrain.js,378,write,hp+=,f.hp += p.share * frac;
+src/net/gateBrain.js,423,write,hp-=,f.hp -= got;
+src/net/gateBrain.js,427,write,hp=,f.hp = 0;
+src/net/gateBrain.js,563,write,hp=,"else f.hp = Math.min(f.max, f.hp + P.feed * f.max);"
+src/net/gateBrain.js,1005,write,hp=,"f.hp = Math.min(f.max, f.hp + SAP_HEAL * f.max);"
+src/net/gateBrain.js,1384,write,hp=,f.hp = f.max * SUNDER_LAST;
+src/net/gateBrain.js,1396,write,hp+=,if (f.max > 0) f.hp += add * f.max;
+src/net/gateBrain.js,1402,write,hp=,"if (S.rj) { f.hp = Math.min(f.max, f.hp + feed * f.max); return; }"
+src/net/iliacHand.js,494,write,magicka=,"for (const pl of state.players) { pl.magicka = Math.min(ILIAC_MAGICKA_MAX, state.turn + pl.bonus); pl.bonus = 0; }"
+src/net/ketch/ketchWarden.js,117,write,hp+=,f.hp += share * frac;
+src/net/ketch/ketchWarden.js,145,write,hp-=,f.hp -= got;
+src/net/ketch/ketchWarden.js,151,write,hp=,f.hp = 0;
+src/net/ketch/ketchWarden.js,358,write,hp=,"f.fk = null; f.hp = Math.min(f.max, f.hp + KW_SONG_HEAL * f.max); f.songAt = now + KW_SONG_EVERY_MS;"
+src/net/kingsGambit.js,75,write,hp=,"const hp = king ? KG_KING_HP : calling ? KG_CLASS_HP : Math.max(1, Math.trunc((row.minHealth + row.maxHealth) / 2));"
+src/net/kingsGambit.js,558,write,hp-=,t.hp -= damage;
+src/net/kingsGambit.js,566,write,hp+=,p.hp += healed;
+src/net/kingsGambit.js,590,write,hp-=,p.hp -= damage;
+src/net/online.js,395,write,hp=,if (to.hk) { p.hk = to.hk; p.hp = to.hp; p.hb = to.hb ?? 0; p.hq = to.hq ?? 0; }
+src/net/onlineWorld.js,892,write,health=,if (shared._duelFoe && theirs) { shared._duelFoe.entity.health = theirs[1]; shared._duelFoe.entity.maxHealth = theirs[2]; }
+src/net/peerFx.js,28,write,hp=,"mine.hp = [w[0], w[1], w[2]];"
+src/net/peerFx.js,41,write,hp=,if (mine.hk && mine.hp) { out.hk = mine.hk; out.hp = mine.hp.slice(); out.hb = mine.hb; out.hq = mine.hq; }
+src/net/peerFx.js,45,write,hp=,export function _resetPeerFxForTests() { mine.hk = 0; mine.hp = null; mine.hb = 0; mine.hq = 0; mine.hu = 0; mine.uq = 0; }
+src/net/peerFx.js,64,write,hp=,const hp = Array.isArray(pose.hp) && pose.hp.length === 3 && pose.hp.every(Number.isFinite) ? pose.hp : null;
+src/net/sdRemnant.js,247,write,hp+=,f.hp += share * frac;
+src/net/sdRemnant.js,277,write,hp-=,f.hp -= got;
+src/net/sdRemnant.js,283,write,hp=,f.hp = 0;
+src/net/sdRemnant.js,301,write,hp-=,f.hp -= got;
+src/net/sdRemnant.js,538,write,hp=,"f.hp = Math.min(f.hp, SD_PHASE_AT[1] * f.max);"
+src/net/sdRemnant.js,547,write,hp+=,f.hp += X.h;
+src/net/sdRemnant.js,565,write,hp=,"f.hp = Math.min(f.max, f.hp + SD_RESET_HEAL * f.max);"
+src/net/sea/seaRef.js,53,write,hp=,s.hl = hl; s.u = uid; s.max = max; s.sailMax = sailMax; s.hp = max * was;
+src/net/sea/seaRef.js,57,write,hp=,if (c) { x.seaCarry = null; if (now - c.at < SEA_REF.mendMs && c.at > s.struckAt) { s.hp = s.max * c.h; s.struckAt = c.at; } }
+src/net/sea/seaRef.js,58,write,hp=,if (now - s.struckAt >= SEA_REF.mendMs) s.hp = s.max;
+src/net/sea/seaRef.js,59,write,hp=,"s.hp = Math.min(s.hp, share(h) * s.max);"
+src/net/sea/seaRef.js,61,write,hp=,s.hp = 0;
+src/net/sea/seaRef.js,68,write,hp=,s.wrecked = true; s.wreckAt = now; s.hp = 0;
+src/net/sea/seaRef.js,115,write,hp-=,if (got > 0) { her.hp -= got; her.by = by; her.byAt = now; }
+src/net/serpentBrain.js,237,write,hp=,f.hp = f.max * frac;
+src/net/serpentBrain.js,244,write,hp+=,f.max += p.share; f.hp += p.share * frac; p.retired = false;
+src/net/serpentBrain.js,260,write,hp+=,if (!known.wreck) { f.max += share; f.hp += share * frac; }
+src/net/serpentBrain.js,272,write,hp+=,if (near) { f.max += share; f.hp += share * frac; }
+src/net/serpentBrain.js,355,write,hp-=,"f.hp -= Math.min(f.hp, got * SERPENT_COIL_PASS);"
+src/net/serpentBrain.js,363,write,hp-=,f.hp -= got;
+src/net/serpentBrain.js,369,write,hp=,f.hp = 0;
+src/net/siegeRef.js,124,write,hp-=,to.hp -= got;
+src/net/siegeRef.js,146,write,hp+=,to.hp += got;
+src/net/siegeRef.js,158,write,hp-=,to.hp -= got;
+src/net/siegeRef.js,180,write,hp=,f.down = false; f.hp = f.max; f.safeTo = now + SIEGE_PROTECT_MS; f.casts = []; f.heals = [];
+src/net/siegeRef.js,299,write,hp-=,work.hp -= dealt;
+src/net/siegeRef.js,324,write,hp=,"b.gate.hp = Math.max(0, b.gate.hp - SIEGE_RAM.damage);"
+src/net/siegeRef.js,335,write,hp=,if (b.gate) b.gate.hp = 0;
+src/net/siegeRef.js,388,write,hp=,n.hp = 0; n.down = true; n.atk = null; n.tg = null;
+src/net/siegeRef.js,421,write,hp-=,"f.hp -= Math.min(K.damage, f.hp);"
+src/net/wildRef.js,33,write,hp=,if (now - x.outAt >= WILD_REF.riseMs && !x.down) { x.f.hp = x.f.max; x.struckAt = -Infinity; }
+src/net/wildRef.js,44,write,hp=,if (carry.down && now - carry.downAt < WILD_REF.riseMs) { x.down = true; x.downAt = carry.downAt; x.f.down = true; x.f.hp = 0; return; }
+src/net/wildRef.js,45,write,hp=,"if (Number.isFinite(carry.hp) && carry.hp < x.f.max) { x.f.hp = Math.max(1, Math.min(x.f.max, Math.trunc(carry.hp))); x.struckAt = carry.at; }"
+src/net/wildRef.js,78,write,hp=,"const mend = (x, now) => { if (!x.down && now - x.struckAt >= WILD_REF.mendMs && now - x.zoneAt >= WILD_REF.mendMs) x.f.hp = x.f.max; };"
+src/net/wire.js,866,write,hp=,"if (k && pt) { out.hk = k; out.hp = pt; out.hb = uint(hb, 63) ?? 0; out.hq = uint(hq, 100) ?? 0; }"
+src/player/deathRespawn.js,158,write,health=,if (dead || force) entity.health = respawnHealth(entity.maxHealth);
+src/player/deathRespawn.js,162,write,fatigue=,"if (dead || force) entity.fatigue = Math.max(entity.fatigue > 0 ? entity.fatigue : 0, respawnHealth(maxFatigue(entity)));"
+src/player/headBobber.js,51,write,health=,"health = 1, paused = false, climbing = false, grounded = true,"
+src/player/parkour.js,107,write,fatigue=,"export function gripSeconds(skill, fatigue = 1) {"
+src/player/playerHeal.js,12,write,health=,"entity.health = Math.min(max, entity.health + whole);"
+src/player/playerHeal.js,22,write,magicka=,"if (whole > 0) entity.magicka = Math.min(Number.isFinite(entity.maxMagicka) ? entity.maxMagicka : entity.magicka + whole, entity.magicka + whole);"
+src/professions/foragingInstall.js,168,write,fatigue=,"entity.fatigue = Math.min(maxFatigue(entity), (entity.fatigue ?? 0) + f.fatigue * FATIGUE_MULTIPLIER);"
+src/professions/foragingInstall.js,169,write,health=,"if (f.health) entity.health = Math.min(entity.maxHealth ?? Infinity, (entity.health ?? 0) + f.health);"
+src/professions/foragingInstall.js,170,write,magicka=,"if (f.magicka) entity.magicka = Math.min(entity.maxMagicka ?? Infinity, (entity.magicka ?? 0) + f.magicka);"
+src/revenants/revenant.js,177,write,hp=,"const hp = Number(c?.health), max = Number(c?.maxHealth);"
+src/revenants/revenant.js,552,write,health=,"export function revenantSpared(player, entity, { now = nowMinutes(), state = 'with', health = null, maxHealth = null } = {}) {"
+src/revenants/revenant.js,699,write,health=,entity.health = entity.maxHealth;
+src/revenants/revenant.js,706,write,health=,entity.health = entity.maxHealth;
+src/revenants/revenant.js,715,write,health=,entity.health = entity.maxHealth;
+src/revenants/revenant.js,727,write,health=,"if (trailWarm(r, now)) entity.health = Math.max(1, Math.round(entity.maxHealth * HUNT.HEALTH));"
+src/revenants/revenantArts.js,149,write,hp=,"const d = flat(at, feet), hp = e.health / Math.max(1, e.maxHealth || 1);"
+src/revenants/revenantArts.js,220,write,hp=,L.hp = f.entity.health;
+src/revenants/revenantArts.js,245,write,health=,"if (st.art === 'siphon' && took > 0) e.health = Math.min(e.maxHealth || e.health, e.health + Math.min(took, Math.round(artMagnitude(lvl, ART_LAW.SIPHON.MULT))))"
+src/revenants/revenantArts.js,249,write,health=,"if (st.art === 'mending') e.health = Math.min(e.maxHealth || e.health, e.health + Math.round((e.maxHealth || 0) * ART_LAW.MEND.HEAL));"
+src/revenants/revenantCompanions.js,191,write,health=,"} else { c.state = 'resting'; c.until = now + rvnRestMinutes(r, REVENANT_REST_MIN); c.health = null; c.worn = true; }"
+src/revenants/revenantCompanions.js,333,write,health=,"if (c.health > 0) c.health = Math.min(c.maxHealth, Math.max(1, c.health * k));"
+src/revenants/revenantCompanions.js,345,write,health=,"e.health = Math.min(max, Math.max(e.health > 0 ? 1 : 0, (e.health || 0) * k));"
+src/revenants/revenantCompanions.js,368,write,health=,entity.health = entity.maxHealth;
+src/revenants/revenantCompanions.js,384,write,health=,m.health = r.companion?.health ?? null;
+src/revenants/revenantCompanions.js,402,write,health=,"revenantCompanionUpdate(_player, r.id, (c) => { c.state = 'away'; c.until = null; c.health = null; c.rested = !c.worn; c.worn = false; });"
+src/revenants/revenantCompanions.js,411,write,health=,"revenantCompanionUpdate(_player, id, (c) => { c.state = 'resting'; c.until = now + rvnRestMinutes(r, REVENANT_REST_MIN); c.health = null; c.loyalty = movedLoyal"
+src/revenants/revenantCompanions.js,420,write,health=,"c.health = Number.isFinite(health) && health > 0 ? Math.min(health, maxHealth || health) : null;"
+src/revenants/revenantFate.js,50,write,health=,"e.health = Math.max(1, Math.round((e.maxHealth || 1) * (r?.dread ? dreadStandHealth(f._stands, lastStandHealth(r.rank)) : lastStandHealth(r?.rank))));"
+src/revenants/revenantFate.js,78,write,health=,if (f.entity) f.entity.health = 1;
+src/revenants/revenantFate.js,88,write,health=,if (f.entity) f.entity.health = 1;
+src/revenants/revenantUnquiet.js,80,write,hp=,c.fired = c.t; c.hp = e.health;
+src/revenants/revenantUnquiet.js,120,write,health=,"let health = 1, blows = 1, poise = 1, speed = 0;"
+src/revenants/revenantUnquiet.js,125,write,health*=,if (d.health) health *= d.health;
+src/saves/save.js,399,write,fatigue=,if (entity.fatigue == null) entity.fatigue = ((snap.stats?.strength ?? 0) + (snap.stats?.endurance ?? 0)) * 64;
+src/scenes/dungeon.js,948,call,hurtPlayer,"playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage"
+src/scenes/dungeonContext.js,577,call,hurtPlayer,hurtPlayer(dmg);
+src/scenes/dungeonContext.js,582,write,magicka=,"playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - n);"
+src/scenes/dungeonContext.js,1480,write,health=,entity.health = entity.maxHealth;
+src/scenes/dungeonContext.js,3243,write,health=,"playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n);"
+src/scenes/dungeonContext.js,3299,write,magicka=,"playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - n);"
+src/scenes/dungeonContext.js,3323,write,fatigue=,"playerEntity.fatigue = clampFatigue(playerEntity, (playerEntity.fatigue ?? 0) - n);   // AUDIT C&C N5: SetFatigue's clamp, the ceiling too"
+src/scenes/dungeonContext.js,3352,write,fatigue=,"if (sandSpare) { hurtEntity(playerEntity, playerEntity.health, { bypassShield: true, ...sandSpare }); playerEntity.fatigue = Math.max(playerEntity.fatigue ?? 0,"
+src/scenes/dungeonContext.js,3363,write,health=,"playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + out.health);"
+src/scenes/dungeonContext.js,3364,write,fatigue=,"playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + out.fatigue);"
+src/scenes/dungeonContext.js,3365,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + out.magicka);"
+src/scenes/dungeonContext.js,3372,write,fatigue=,"playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + n);"
+src/scenes/dungeonContext.js,3375,write,magicka=,"const foeDrainMagicka = (ent) => (n) => { if (n > 0) ent.magicka = Math.max(0, (ent.magicka ?? 0) - n); };"
+src/scenes/dungeonContext.js,3380,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + n);"
+src/scenes/dungeonContext.js,3388,write,magicka=,"restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },"
+src/scenes/dungeonContext.js,3389,write,fatigue=,"drainFatigue: (n) => { if (n > 0) f.entity.fatigue = Math.max(0, (f.entity.fatigue ?? 0) - n); },"
+src/scenes/dungeonContext.js,3390,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) f.entity.fatigue = Math.min(maxFatigue(f.entity), (f.entity.fatigue ?? 0) + n); },"
+src/scenes/dungeonContext.js,3511,write,magicka=,"playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - cost);"
+src/scenes/dungeonContext.js,3724,write,health-=,nf.entity.health -= missing;        // carry over damage (:94)
+src/scenes/dungeonContext.js,3743,call,hurtPlayer,"hurt: (n) => { if (n > 0) hurtPlayer(n); },"
+src/scenes/dungeonContext.js,3744,call,healPlayer,"heal: (n) => { if (n > 0) healPlayer(n); },"
+src/scenes/dungeonContext.js,4468,call,hurtPlayer,"const landOnHost = (hb, damage, r, tick = false) => { damage = (r === HIT_KINDS.Melee || r === HIT_KINDS.Shaft ? bossStrikeAt(hb.entity, damage, r === HIT_KINDS"
+src/scenes/dungeonContext.js,4551,call,hurtPlayer,"landOnBoss(boss, bossStrikeAt(boss.entity, damage, 'melee', playerWeapon.strikingWeapon, null, false, (n) => hurtPlayer(n)), HIT_KINDS.Melee);   // BOSS-TRAITS:"
+src/scenes/dungeonContext.js,4805,call,hurtPlayer,"if (t.boss) return landOnBoss(t, bossStrikeAt(t.entity, d, 'arrow', null, null, false, (n) => hurtPlayer(n)), HIT_KINDS.Shaft);"
+src/scenes/dungeonContext.js,4905,call,hurtPlayer,"else playerArrowHitFoe(m, boss, { playerEntity, playerWeapon, playerFeet, audio, hitEffects, say: (l) => hudText.add(l), dealDamage: (t, d) => landOnBoss(boss, "
+src/scenes/dungeonContext.js,5018,call,hurtPlayer,hurtPlayer(dmg);
+src/scenes/dungeonContext.js,5858,write,health=,if (Number.isFinite(r.h)) { if (r.h < f.entity.health) p.hurt = true; f.entity.health = r.h; }
+src/scenes/dungeonContext.js,6113,write,health=,if (!list) { for (const c of _peerCands.values()) c.health = 0; _peerCands.clear(); return []; }
+src/scenes/dungeonContext.js,6123,write,health=,c.health = 1;
+src/scenes/dungeonContext.js,6126,write,health=,"for (const [id, c] of _peerCands) if (!seen.has(id)) { c.health = 0; _peerCands.delete(id); }"
+src/scenes/dungeonContext.js,6532,write,health=,f.entity.health = sf.health;
+src/scenes/dungeonContext.js,6553,write,magicka=,if (sf.magicka != null) f.entity.magicka = sf.magicka;
+src/scenes/dungeonContext.js,6557,write,health=,"if (sf.maxHealth != null) { f.entity.maxHealth = sf.maxHealth; f.entity.health = Math.min(f.entity.health, sf.maxHealth); }"
+src/scenes/dungeonContext.js,6558,write,fatigue=,if (sf.fatigue != null) f.entity.fatigue = sf.fatigue;
+src/scenes/dungeonContext.js,6820,write,health=,"f.entity.health = Math.min(f.entity.maxHealth ?? Infinity, f.entity.health + h);"
+src/scenes/dungeonContext.js,6850,call,hurtPlayer,"if (fromPlayer && !peer) damage = strikeTraits(foe.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => hurtPlayer(n), (l) => hudText.add(l)); "
+src/scenes/dungeonContext.js,6983,write,health-=,"foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage); "
+src/scenes/dungeonContext.js,6988,write,health=,"if (bout) { foe.entity.health = 1; if (!bout.out) { bout.out = true; bout.hooks?.floor?.(foe, { fromPlayer: fromPlayer && !peer, striker }); } return; }"
+src/scenes/dungeonContext.js,6992,write,health=,if (foe.companion != null) { foe.entity.health = 1; if (!foe._knockedOut) foe._knockedBy = striker; foe._knockedOut = true; return; }
+src/scenes/dungeonContext.js,7018,write,health=,if (!trap.allowDeath && !peer) { foe.entity.health = 1; return; }
+src/scenes/dungeonContext.js,7202,call,hurtPlayer,hurtPlayer(dmg);
+src/scenes/dungeonContext.js,9668,call,hurtPlayer,hurtPlayer(_fallDmg);
+src/scenes/dungeonContext.js,9994,call,hurtPlayer,hurtPlayer(dmg);
+src/scenes/exterior.js,1340,call,hurtPlayer,"if (out.kind === 'drown') { townTalk.say(out.line); hurtPlayer(playerEntity, out.damage, { bypassShield: true }); return; }"
+src/scenes/exterior.js,1342,call,hurtPlayer,"if (out.kind === 'spent') { townTalk.say(out.line); hurtPlayer(playerEntity, out.damage, { bypassShield: true }); return; }"
+src/scenes/exterior.js,1361,write,health=,"playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + out.health);"
+src/scenes/exterior.js,1362,write,fatigue=,"playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + out.fatigue);"
+src/scenes/exterior.js,1363,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + out.magicka);"
+src/scenes/exterior.js,1372,write,fatigue=,"playerEntity.fatigue = clampFatigue(playerEntity, (playerEntity.fatigue ?? 0) - n);   // AUDIT C&C N5: SetFatigue's clamp, the ceiling too"
+src/scenes/exterior.js,2041,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);   // AUDIT 21 hosts F6: the one damage door - this used to write health raw and never check for death"
+src/scenes/exterior.js,2096,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/exterior.js,2128,write,health=,playerEntity.health = playerEntity.maxHealth;
+src/scenes/exterior.js,2129,write,fatigue=,playerEntity.fatigue = maxFatigue(playerEntity);
+src/scenes/exterior.js,2130,write,magicka=,playerEntity.magicka = playerEntity.maxMagicka ?? playerEntity.magicka;
+src/scenes/exterior.js,2693,write,health=,"heal: (n) => { if (n > 0) g.entity.health = Math.min(g.entity.maxHealth ?? Infinity, g.entity.health + n); },"
+src/scenes/exterior.js,2694,write,magicka=,"drainMagicka: (n) => { if (n > 0) g.entity.magicka = Math.max(0, (g.entity.magicka ?? 0) - n); },"
+src/scenes/exterior.js,2695,write,magicka=,"restoreMagicka: (n) => { if (n > 0) g.entity.magicka = Math.min(g.entity.maxMagicka ?? Infinity, (g.entity.magicka ?? 0) + n); },"
+src/scenes/exterior.js,2696,write,fatigue=,"drainFatigue: (n) => { if (n > 0) g.entity.fatigue = Math.max(0, (g.entity.fatigue ?? 0) - n); },"
+src/scenes/exterior.js,2697,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) g.entity.fatigue = Math.min(maxFatigue(g.entity), (g.entity.fatigue ?? 0) + n); },"
+src/scenes/exterior.js,2892,call,hurtPlayer,"hurt: (n) => { if (n > 0) hurtPlayer(playerEntity, n); },"
+src/scenes/exterior.js,2893,write,health=,"heal: (n) => { if (n > 0) { playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n); surfacePlayer(); } },"
+src/scenes/exterior.js,2894,write,magicka=,"drainMagicka: (n) => { if (n > 0) { playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - n); surfacePlayer(); } },"
+src/scenes/exterior.js,2895,write,magicka=,"restoreMagicka: (n) => { if (n > 0) { playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + n); surfacePlayer(); } "
+src/scenes/exterior.js,2897,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) { playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + n); surfacePlayer(); } },"
+src/scenes/exterior.js,4817,write,health-=,nf.entity.health -= missing;        // carry over damage (:94)
+src/scenes/exterior.js,4839,call,hurtPlayer,"hurt: (n) => { if (n > 0) hurtPlayer(playerEntity, n, arenaBouts.playerSpare() ?? {}); },"
+src/scenes/exterior.js,4840,write,health=,"heal: (n) => { if (n > 0) { playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n); surfacePlayer(); } },"
+src/scenes/exterior.js,5402,call,hurtPlayer,"playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage"
+src/scenes/exterior.js,6053,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/frame/combatFrame.js,46,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/frame/motorFrame.js,364,call,hurtPlayer,"playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage"
+src/scenes/frame/motorFrame.js,482,call,hurtPlayer,"if (breathStep(playerEntity, dwPlayer.submerged, _dwBreathState) === 'drowned') hurtPlayer(playerEntity, playerEntity.health, { bypassShield: true });   // SetH"
+src/scenes/shared.js,707,call,hurtPlayer,"else hurtPlayer(entity, dmg);"
+src/scenes/shared.js,844,call,hurtPlayer,"hurt: (n, a = null) => hurtPlayer(entity, n, a?.bundleDuel ? { spare: duelSpare } : undefined),"
+src/scenes/shared.js,845,write,health=,"heal: (n) => { if (n > 0) entity.health = Math.min(entity.maxHealth ?? Infinity, (entity.health ?? 0) + n); },"
+src/scenes/shared.js,846,write,magicka=,"drainMagicka: (n) => { if (n > 0) entity.magicka = Math.max(0, (entity.magicka ?? 0) - n); },"
+src/scenes/shared.js,847,write,magicka=,"restoreMagicka: (n) => { if (n > 0) entity.magicka = Math.min(entity.maxMagicka ?? Infinity, (entity.magicka ?? 0) + n); },"
+src/scenes/shared.js,851,write,fatigue=,"entity.fatigue = clampFatigue(entity, (entity.fatigue ?? 0) - n);"
+src/scenes/shared.js,854,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) entity.fatigue = Math.min(maxFatigue(entity), (entity.fatigue ?? 0) + n); },"
+src/scenes/shared.js,1105,write,health=,"entity.health = Math.min(entity.maxHealth, entity.health + healthRecoveryRate(entity, { day, inside }));"
+src/scenes/shared.js,1106,write,fatigue=,"entity.fatigue = Math.min(maxFatigue(entity), (entity.fatigue ?? 0) + fatigueRecoveryRate(maxFatigue(entity)));"
+src/scenes/shared.js,1107,write,magicka=,"entity.magicka = Math.min(entity.maxMagicka ?? Infinity, (entity.magicka ?? 0) + spellPointRecoveryRate(entity));"
+src/scenes/vampire/thrallCapture.js,38,write,health=,f.entity.health = 1;
+src/scenes/vampire/thrallHost.js,23,write,health=,"e.health = sv.health != null ? Math.max(1, Math.min(whole, sv.health)) : whole;"
+src/scenes/world.js,2505,call,hurtPlayer,"if (out.kind === 'drown') { townTalk.say(out.line); hurtPlayer(playerEntity, out.damage, { bypassShield: true }); return; }"
+src/scenes/world.js,2506,call,hurtPlayer,"if (out.kind === 'spent') { townTalk.say(out.line); hurtPlayer(playerEntity, out.damage, { bypassShield: true }); return; }"
+src/scenes/world.js,2515,write,health=,"playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + out.health);"
+src/scenes/world.js,2516,write,fatigue=,"playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + out.fatigue);"
+src/scenes/world.js,2517,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + out.magicka);"
+src/scenes/world.js,2525,write,fatigue=,"playerEntity.fatigue = clampFatigue(playerEntity, (playerEntity.fatigue ?? 0) - n);"
+src/scenes/world.js,3398,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/world.js,3416,call,hurtPlayer,"hurtPlayer(playerEntity, damage);"
+src/scenes/world.js,3445,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/world.js,3711,call,hurtPlayer,"hurt: (n) => { if (n > 0) hurtPlayer(playerEntity, n); },"
+src/scenes/world.js,3712,write,health=,"heal: (n) => { if (n > 0) { playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n); surfacePlayer(); } },"
+src/scenes/world.js,3713,write,magicka=,"drainMagicka: (n) => { if (n > 0) { playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - n); surfacePlayer(); } },"
+src/scenes/world.js,3714,write,magicka=,"restoreMagicka: (n) => { if (n > 0) { playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + n); surfacePlayer(); } "
+src/scenes/world.js,3716,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) { playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + n); surfacePlayer(); } },"
+src/scenes/world.js,3848,call,hurtPlayer,"hurt: (n) => { if (n > 0) hurtPlayer(playerEntity, n, arenaBouts.playerSpare() ?? {}); },"
+src/scenes/world.js,3849,write,health=,"heal: (n) => { if (n > 0) { playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n); surfacePlayer(); } },"
+src/scenes/world.js,4302,write,health=,playerEntity.health = playerEntity.maxHealth;
+src/scenes/world.js,4303,write,fatigue=,playerEntity.fatigue = maxFatigue(playerEntity);
+src/scenes/world.js,4305,write,magicka=,playerEntity.magicka = playerEntity.maxMagicka;
+src/scenes/world.js,5859,write,health=,playerEntity.health = playerEntity.maxHealth;
+src/scenes/world.js,5860,write,fatigue=,playerEntity.fatigue = maxFatigue(playerEntity);
+src/scenes/world.js,5861,write,magicka=,playerEntity.magicka = playerEntity.maxMagicka ?? playerEntity.magicka;
+src/scenes/world.js,6503,write,health=,"myHealth: (hp) => { if (playerEntity.health > 0) { playerEntity.health = Math.max(1, hp); surfacePlayer(); } },"
+src/scenes/world.js,6717,call,hurtPlayer,"hurt: (n) => { if (playerEntity.health > 0) { hurtPlayer(playerEntity, n, { bypassShield: true, spare: () => {} }); flashPlayerDamage(n); } },"
+src/scenes/world.js,6858,call,hurtPlayer,"hurtPlayer(playerEntity, n);"
+src/scenes/worldModes.js,1282,write,hp=,const hp = g.handPress;
+src/scenes/worldModes.js,1516,call,hurtPlayer,"if (out.kind === 'spent') { say(out.line); hurtPlayer(playerEntity, out.damage, { bypassShield: true }); return; }"
+src/scenes/worldModes.js,1532,write,health=,"playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + out.health);"
+src/scenes/worldModes.js,1533,write,fatigue=,"playerEntity.fatigue = Math.min(maxFatigue(playerEntity), (playerEntity.fatigue ?? 0) + out.fatigue);"
+src/scenes/worldModes.js,1534,write,magicka=,"playerEntity.magicka = Math.min(playerEntity.maxMagicka ?? Infinity, (playerEntity.magicka ?? 0) + out.magicka);"
+src/scenes/worldModes.js,1541,write,fatigue=,"playerEntity.fatigue = clampFatigue(playerEntity, (playerEntity.fatigue ?? 0) - n);   // AUDIT C&C N5: SetFatigue's clamp, the ceiling too"
+src/scenes/worldModes.js,2381,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/worldModes.js,2492,write,health=,"heal: (n) => { if (n > 0) foe.entity.health = Math.min(foe.entity.maxHealth ?? Infinity, foe.entity.health + n); },"
+src/scenes/worldModes.js,2493,write,magicka=,"drainMagicka: (n) => { if (n > 0) foe.entity.magicka = Math.max(0, (foe.entity.magicka ?? 0) - n); },"
+src/scenes/worldModes.js,2494,write,magicka=,"restoreMagicka: (n) => { if (n > 0) foe.entity.magicka = Math.min(foe.entity.maxMagicka ?? Infinity, (foe.entity.magicka ?? 0) + n); },"
+src/scenes/worldModes.js,2495,write,fatigue=,"drainFatigue: (n) => { if (n > 0) foe.entity.fatigue = Math.max(0, (foe.entity.fatigue ?? 0) - n); },"
+src/scenes/worldModes.js,2496,write,fatigue=,"restoreFatigue: (n) => { if (n > 0) foe.entity.fatigue = Math.min(maxFatigue(foe.entity), (foe.entity.fatigue ?? 0) + n); },"
+src/scenes/worldModes.js,2562,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/scenes/worldModes.js,4136,write,magicka=,"playerEntity.magicka = Math.max(0, (playerEntity.magicka ?? 0) - identifySpell.cost);"
+src/scenes/worldModes.js,5962,write,health=,"heal: (n) => { playerEntity.health = Math.min(playerEntity.maxHealth, playerEntity.health + n); },"
+src/scenes/worldModes.js,7013,write,fatigue=,"playerEntity.fatigue = Math.max(0, (playerEntity.fatigue ?? 0) - result.fatigueLoss);"
+src/scenes/worldModes.js,9782,call,hurtPlayer,"const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.healt"
+src/scenes/worldModes.js,10864,call,hurtPlayer,"playerBlowFrame({ motor: player, entity: playerEntity, shake: (k) => betterAmbience.weaponKick(k), hurt: (n) => { hurtPlayer(playerEntity, n); flashPlayerDamage"
+src/scenes/worldModes.js,11496,call,hurtPlayer,"hurtPlayer(playerEntity, dmg);"
+src/systems/eliteDungeons/edFoes.js,32,write,health=,entity.health = entity.maxHealth;
+src/systems/eliteDungeons/edFoes.js,43,write,health=,entity.health = entity.maxHealth;
+src/systems/eliteGates/egClient.js,182,write,magicka=,"if (entity.maxMagicka > 0) entity.magicka = Math.min(entity.maxMagicka, (entity.magicka ?? 0) + Math.round(p * entity.maxMagicka));"
+src/systems/eliteGates/egClient.js,184,write,fatigue=,"if (fm > 0) entity.fatigue = Math.min(fm, (entity.fatigue ?? 0) + Math.round(p * fm));"
+src/systems/eliteGates/egClient.js,789,write,health=,"if (witness) { witness = null; entity.health = Math.max(1, entity.health); }"
+src/systems/eliteGates/egClient.js,841,write,health=,"if (t - endAt >= EG_END_WALK_MS) { if (witness) { witness = null; entity.health = Math.max(1, entity.health); } walkOut(null); }"
+src/systems/eliteGates/egClient.js,970,write,health=,"entity.health = Math.max(1, entity.maxHealth ?? 1);"
+src/systems/eliteGates/egClient.js,1020,write,health=,"entity.health = Math.max(1, Math.round((entity.maxHealth ?? 1) * w.p));"
+src/systems/eliteGates/egClient.js,1027,write,magicka=,"if (why === 'tonic' && p > 0 && entity.maxMagicka > 0) entity.magicka = Math.min(entity.maxMagicka, (entity.magicka ?? 0) + Math.round(p * entity.maxMagicka));"
+src/systems/eliteGates/egClient.js,1033,write,health=,"entity.health = Math.max(1, Math.min(max, Math.round(entity.health + p * max)));"
+src/systems/eliteGates/egFight.js,509,write,hp=,"d.target.height = (look.lord ? 2.2 : EG_LEGION_KINDS[b.k]?.h ?? 2) * (look.lord ? look.drawn / 1.2 : 1); d.target.radius = look.lord ? Math.max(0.8, (1.8 * look"
+src/systems/eliteGates/egFight.js,521,write,hp=,"c.yaw = c.seed * Math.PI * 2; c.hp = b.max > 0 ? Math.max(0, b.hp / b.max) : 0; c.color = color; c.broke = b.goneAt ? Math.max(0, (t - b.goneAt) / 1000) : -1;"
+src/systems/ketch/ketchClient.js,197,write,health=,"entity.health = Math.max(1, Math.min(entity.health, 1));"
+src/systems/ketch/ketchClient.js,335,write,health=,"if (w.k === 'rez' && w.s === me() && down) { down = null; entity.health = Math.max(1, Math.round((entity.maxHealth ?? 1) * KT_REZ_PCT)); mid(t('kt.raised', '{na"
+src/systems/ketch/ketchClient.js,359,write,health=,"if (entity.maxHealth > 0) entity.health = Math.max(entity.health, Math.max(1, Math.round(entity.maxHealth * KT_FALL_WAKE)));"
+src/systems/ketch/ketchClient.js,368,call,hurtPlayer,"if (entity.health > 0) { const n = Math.max(1, Math.round((entity.maxHealth ?? 0) * KT_CAST_BACK_LOSS)); hurtPlayer(entity, n, { bypassShield: true, spare: () ="
+src/systems/ketch/ketchFight.js,190,write,hp=,b.hp = B.h;
+src/systems/ketch/ketchFight.js,217,write,hp=,warden.hp = ws.h;
+src/systems/legacy/legacyWorld.js,106,write,health=,"playerEntity.health = Math.max(1, Math.round((playerEntity.maxHealth ?? playerEntity.health) * RESURRECT_HEALTH_PCT / 100));"
+src/systems/livingWorld/dungeonDivers.js,45,write,hp=,const hp = new Map();
+src/systems/livingWorld/dungeonDivers.js,110,write,hp=,const hp = was?.hp.get(m.id);
+src/systems/livingWorld/dungeonDivers.js,111,write,health=,"if (hp != null && rec.entity?.maxHealth > 0) rec.entity.health = Math.max(1, Math.round(rec.entity.maxHealth * hp));"
+src/systems/livingWorld/quarry.js,18,write,health=,q.entity.health = 0;
+src/systems/naval/crewAshore.js,159,write,health=,"if (c.maxHealth > 0) { rec.entity.maxHealth = c.maxHealth; rec.entity.health = Math.max(1, Math.min(c.maxHealth, c.health ?? c.maxHealth)); }"
+src/systems/naval/crewCompanions.js,47,write,hp=,"const hp = Number(c.health), max = Number(c.maxHealth);"
+src/systems/naval/crewCompanions.js,118,write,health=,"c.health = health >= maxHealth ? null : Math.max(1, health);"
+src/systems/necromancy/necroHost.js,32,write,health=,"e.health = m.health != null ? Math.max(1, Math.min(whole, m.health)) : whole;"
+src/systems/necromancy/necromancy.js,63,write,health=,c.health = m.health;
+src/systems/necromancy/necromancy.js,91,write,health=,"m.health = Number.isFinite(health) && health > 0 ? Math.min(health, maxHealth || health) : null;"
+src/systems/quest/actions.js,2675,write,fatigue=,"e.fatigue = Math.max(0, (e.fatigue ?? 0) - FATIGUE_LOSS.Default * 180);"
+src/systems/quest/questActionsExtension.js,131,write,fatigue=,let fatigue = 0;
+src/systems/quest/questActionsExtension.js,132,write,fatigue=,"if (this.percent > 0) fatigue = reduceFatigueBy(current, maxFatigue(e), this.percent);"
+src/systems/quest/questActionsExtension.js,133,write,fatigue=,if (this.amount > 0) fatigue = current - this.amount;
+src/systems/quest/questActionsExtension.js,134,write,fatigue=,"e.fatigue = Math.min(maxFatigue(e), Math.max(1, fatigue));"
+src/systems/quest/questFoeHost.js,33,write,health=,"setCurrentHealth: (n) => { if (n <= 0) pool.zeroFoeHealth(f); else f.entity.health = n; },"
+src/systems/sifrit/sifritDirector.js,133,write,health=,if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.sifritFree = true; boss.entity.maxHealth =
+src/systems/sifrit/sifritLaw.js,51,write,hp=,let hp = Number(entity.health) || 0;
+src/systems/sifrit/sifritLaw.js,60,write,hp=,"hp = Math.max(next, hp - cap);"
+src/systems/sifrit/sifritLaw.js,61,write,hp=,} else hp = next;
+src/systems/starfall/starfallHost.js,335,write,health=,"e.maxHealth = Math.max(1, Math.round((e.maxHealth ?? 1) * STAR_FOE_HEALTH)); e.health = e.maxHealth;"
+src/systems/survival/items.js,127,write,fatigue=,entity.fatigue = (entity.fatigue ?? 0) + gave;
+src/systems/survival/rest.js,38,write,health=,carry.health = rawH - gainH; carry.fatigue = rawF - gainF; carry.magicka = rawM - gainM;
+src/systems/survival/rest.js,39,write,health=,entity.health = h0 + gainH;
+src/systems/survival/rest.js,40,write,fatigue=,entity.fatigue = f0 + gainF;
+src/systems/survival/rest.js,41,write,magicka=,entity.magicka = m0 + gainM;
+src/systems/survival/restAct.js,108,write,health=,"entity.health = fill(entity.health, entity.maxHealth ?? 0, frac);"
+src/systems/survival/restAct.js,109,write,fatigue=,"entity.fatigue = fill(entity.fatigue, maxFatigueOf(entity), frac);"
+src/systems/survival/restAct.js,110,write,magicka=,"if (Number.isFinite(entity.maxMagicka)) entity.magicka = fill(entity.magicka, entity.maxMagicka, frac);"
+src/systems/survival/restAct.js,140,write,hp=,"const hp = deps.restChannelHeal(Math.max(0, Math.min(1, t / (opened.channelSeconds || 1))));"
+src/systems/survival/restItems.js,102,write,fatigue=,"entity.fatigue = Math.min(max, (entity.fatigue ?? 0) + Math.round(max * TONIC_FATIGUE));"
+src/systems/survival/restItems.js,146,write,magicka=,"entity.magicka = Math.min(max, (entity.magicka ?? 0) + Math.round(max * CANDLE_MAGICKA));"
+src/systems/survival/tavernMenu.js,179,write,fatigue=,"if (r?.fatigue > 0) entity.fatigue = Math.min(maxFatigue(entity), (entity.fatigue ?? 0) + r.fatigue * FATIGUE_MULTIPLIER);"
+src/systems/survival/tavernMenu.js,180,write,magicka=,"if (r?.magicka > 0) entity.magicka = Math.min(entity.maxMagicka ?? Infinity, (entity.magicka ?? 0) + r.magicka);"
+src/systems/vampire/thralls.js,111,write,health=,p.health = clamp(p.health - TAP.health);
+src/systems/vampire/thralls.js,143,write,health=,p.health = clamp(p.health - BOTTLE.health);
+src/systems/vampire/thralls.js,156,write,health=,p.health = clamp(p.health + TEND.health * kind);
+src/systems/vampire/thralls.js,353,write,health=,p.health = clamp(p.health + PRISONER_DAY.health);
+src/systems/vampire/thralls.js,384,write,health=,c.health = sv.health;
+src/systems/vampire/thralls.js,397,write,health=,sv.health = null;
+src/systems/vampire/thralls.js,404,write,health=,"sv.health = Number.isFinite(health) && health > 0 ? Math.min(health, maxHealth || health) : null;"
+src/tools/ketchLabLink.js,46,write,hp=,f.hp = f.max * (late ? 0.25 : mid ? 0.5 : 1);
+src/tools/ketchLabLink.js,75,write,hp=,"case 'fell': f.hp = 0; f.fell = { at: now - age, top: ['Lab 0', 'Lab 1', 'Lab 2'], n: KT_LAB_CREW }; break;"
+src/tools/staffPanel.js,649,write,health=,"const health = h('input', { type: 'number', value: '10', min: '1', max: '100' });"
+src/travel/horseCart.js,1023,write,hp=,"const hp = stationaryHorseVisual?.tryGetGroundedPose(), wp = deployedVisual?.tryGetGroundedPose();"
+src/ui/chargen.js,419,write,hp=,"c.hp = Math.max(HP_MIN, Math.min(HP_MAX, c.hp + delta));"
+src/ui/chargen.js,536,write,hp=,c.hp = v.hp;
+src/ui/companionRoster.js,267,write,hp=,"const hp = el('div', 'cmp-hp');"
+src/ui/companionRoster.js,347,write,hp=,"const hp = el('div', 'cmp-hp');"
+src/ui/companionRoster.js,385,write,hp=,"const hp = el('div', 'cmp-hp');"
+src/ui/enhancedChargen.js,354,write,hp=,"const hp = el('p', 'cprof-skills');"
+src/ui/enhancedChargen.js,615,write,hp=,"const hp = el('div', 'row');"
+src/ui/enhancedHud.js,525,write,magicka=,"const magicka = vital('magicka', 'Magicka');"
+src/ui/enhancedHud.js,526,write,health=,"const health = vital('health', 'Health');"
+src/ui/enhancedHud.js,527,write,fatigue=,"const fatigue = vital('fatigue', 'Fatigue');"
+src/ui/enhancedHud.js,795,write,hp=,const hp = opts.health ?? hudHealth(vitals);
+src/ui/enhancedSpellbook.js,110,write,magicka=,const magicka = deps.entity?.magicka;
+src/ui/gateVeil.js,196,write,hp=,"const m = hourMode(), hp = m !== undefined ? hourPassOf() : null;"
+src/ui/hud.js,268,write,health=,"const health = hudHealth(vitals, healthBar);"
+src/ui/navalHud.js,873,write,hp=,"const name = el(doc, 'span', 'dfnaval-crew-name'), word = el(doc, 'span'), hp = el(doc, 'span', 'dfnaval-crew-hp'), fx = el(doc, 'div', 'dfnaval-crew-fx');"
+src/ui/partyPanel.js,337,write,hp=,"const hp = el('span', 'dfparty-hp off', VITALS_BLANK);"
+src/ui/partyPanel.js,431,write,hp=,const hp = herePose();
+src/ui/reforgeWindow.js,337,write,hp=,"const hp = onlinePrice(honePrice(it, i), 'hone', tier);"
+src/ui/socialPanel.js,538,write,hp=,const hp = `${Math.round(p.h ?? 0)}/${Math.round(p.hm ?? 0)} HP`;
+src/underwater/deepWatersSwimMove.js,43,write,fatigue=,"f.entity.fatigue = Math.min(maxFatigue(f.entity), Math.max(0, (f.entity.fatigue ?? 0) - cost));"
+src/world/arenaGrantsWorld.js,22,write,health=,playerEntity.health = playerEntity.maxHealth;
+src/world/arenaGrantsWorld.js,23,write,fatigue=,playerEntity.fatigue = maxFatigue(playerEntity);
+src/world/arenaGrantsWorld.js,24,write,magicka=,playerEntity.magicka = playerEntity.maxMagicka ?? playerEntity.magicka;
+src/world/eliteGates/egGround.js,325,write,hp=,"const W = EG_WALL, hp = W.pil / 2, out = [t0 + hp];"
+src/world/eliteGates/egGround.js,338,write,hp=,"const E = EG_WALL, { t0, t1, yFoot, ybAt, yTop, style, pil, vault } = o, ys = yTop + E.corniceH, hp = E.pil / 2, D = E.thick;"
+src/world/eliteGates/egGround.js,418,write,hp=,"const V = EG_VAULT, E = EG_WALL, hp = E.pil / 2, yTop = Math.max(q.y, q.yB ?? q.y) + q.height, ys = yTop + E.corniceH, rv = q.halfW + E.cornice[E.cornice.length"
+src/world/eliteGates/egGround.js,463,write,hp=,"const hp = EG_WALL.pil / 2, n = Math.max(1, Math.round((q.z1 - q.z0) / pitch)), step = (q.z1 - q.z0) / n;"
+src/world/eliteGates/egGround.js,931,write,hp=,"const O = EG_DOORWAY, y = d.y, hp = door.post / 2, P = (x, yy, z) => DG(spec, d.x + x, yy, d.z + z), yc = y + door.h;"
+src/world/eliteGates/egRuin.js,930,write,hp=,"const hp = hood.map(([r, y]) => [r, y]), base = [0, 2.2, 0.06];"
+src/world/gateBoss.js,54,write,health=,e.maxHealth = e.health = STAND_IN_WHOLE;
+src/world/realmWorld.js,253,call,hurtPlayer,"hurtPlayer(playerEntity, dmg, { bypassShield: true, spare: () => {} });"
+src/world/realmWorld.js,261,call,hurtPlayer,"hurtPlayer(playerEntity, dmg, { bypassShield: true, spare: () => {} });"
+src/world/sdDungeon.js,29,write,health=,e.health = e.maxHealth;
+src/world/wild/cromwarkRoster.js,49,write,health=,"if (own) entity.health = entity.maxHealth = cromwarkHealth(id, entity.eliteFoe);"
+src/world/wild/wildDropLaw.js,144,write,hp=,const hp = packs.map((p) => aside(p.items));
+src/world/wildWorld.js,264,write,health=,if (d < 12 || now > r.until) { f.ai.fleeLeft = 0; s.retreat = null; if (f.entity && f.entity.maxHealth > 0) f.entity.health = f.entity.maxHealth; continue; }
+src/world/wildWorld.js,584,write,hp=,const hp = playerEntity.health;
+src/world/wildWorld.js,585,write,health=,if (!(hp > 0)) playerEntity.health = 1;
+src/world/wildWorld.js,593,write,health=,"} catch (e) { console.error('[wild] the death checkpoint failed', e); return false; } finally { playerEntity.health = hp; }"
+src/world/wildZone.js,406,write,health=,entity.health = entity.maxHealth;
+src/worldEvents/gateCourt.js,722,write,hp=,d.hp = rk.hp[k];
+src/worldEvents/gateHost.js,183,write,hp=,b.hp = a.h;
+src/worldEvents/raidingParties.js,390,write,health=,"if (kind === 'bearer' && foe.entity && objOf(raid).share < 1) foe.entity.health = Math.max(1, Math.round(foe.entity.maxHealth * objOf(raid).share));"
+src/worldEvents/raidSitesHost.js,155,write,health=,g.entity.health = g.entity.maxHealth;
+src/worldEvents/raidSitesHost.js,170,write,health=,f.entity.health = f.entity.maxHealth;
+src/worldEvents/riteHost.js,176,write,health=,"if (fresh && summoner && f.entity) { f.entity.maxHealth = Math.max(1, Math.round((f.entity.maxHealth ?? 1) * RITE_SUMMONER_HEALTH)); f.entity.health = f.entity."
+src/worldEvents/sdRemnantVoice.js,115,write,hp=,"const hp = frac(s.h, s.m);"
+src/worldEvents/sdRemnantVoice.js,122,write,hp=,k.hp = hp;
+src/worldEvents/sdRemnantVoice.js,131,write,hp=,"if (up && !m.up) { play(SD_VOICE_CUES.echoRise[i] ?? SD_VOICE_CUES.echoRise[0], at(2)); m.hp = frac(E.h, E.m); }"
+src/worldEvents/sdRemnantVoice.js,136,write,hp=,"if (m.hp - f >= SD_HURT_FRAC * 4 && t - m.hurtAt >= SD_HURT_GAP_MS) { play(SD_VOICE_CUES.echoHurt[i] ?? SD_VOICE_CUES.echoHurt[0], at(2)); m.hurtAt = t; m.hp = "
+src/worldEvents/sdRemnantVoice.js,137,write,hp=,if (f > m.hp) m.hp = f;
+server-account/src/staffStatus.js,114,write,health=,"let health = null, limits = {};"
+server-account/src/staffStatus.js,121,write,health=,health = h?.results?.[0] ?? null;
+server-account/src/staffStatus.js,123,write,health=,"} catch (e) { console.warn('[staff-status] the database\'s read', /** @type {any} */ (e)?.message ?? e); health = null; }"
+server-account/src/staffStatus.js,228,write,health=,"const health = { id: 'health', label: 'Health', level: /** @type {TileLevel} */ (sick.length ? 'red' : 'grey'), why: sick.map((c) => c.why), checks, asOf: Math."

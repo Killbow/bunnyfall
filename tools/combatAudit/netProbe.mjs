@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Combat audit NET probe (diagnostic only; changes nothing at runtime).
+// Feeds out-of-range values to the relay's own validators and referees, imported from production modules,
+// and prints what each one accepts or clips. Run: node tools/combatAudit/netProbe.mjs
+import { parseClient, validCastData, hitOwnerOf, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX } from '../../src/net/wire.js';
+import { spendPurse, spendBlow, dpsRef, HIT_CAP_X, BUCKET_DEPTH_X, BUCKET_RATE_X, GATE_HIT_HZ_MAX } from '../../src/net/gateBrain.js';
+import { newFighter, refereeBlow, refereeCast, siegeBlowMax, SIEGE_HIT, SIEGE_HARM } from '../../src/net/siegeRef.js';
+import { partyFoeLoses, partyToughness, partyDamageFactor, _resetPartyScaleForTests } from '../../src/party/partyScale.js';
+import { allyCastSpell, ALLY_CAST_TYPES, STRANGER_CAST_TYPES } from '../../src/magic/allyCast.js';
+import { SPINNER_RANGES } from '../../src/magic/spellMaker.js';
+import { guardSifritHealth, sifritTitanDamage, sifritHpFor } from '../../src/systems/sifrit/sifritLaw.js';
+import { staffBossHit } from '../../src/characters/eliteFoes.js';
+import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
+
+let fails = 0;
+const row = (id, what, got, note = '') => console.log(`${id.padEnd(8)} ${what.padEnd(58)} ${JSON.stringify(got)}${note ? `  # ${note}` : ''}`);
+const expect = (id, cond, msg) => { if (!cond) { fails++; console.log(`  !! ${id}: ${msg}`); } };
+
+console.log('--- 1. relay `hit` frame: what parseClient checks (relay forwards it to the owner as-is) ---');
+const evil = { to: 'peerA1234', i: 3, dmg: 1e308, z: 1, kind: 'spell', p: [1e9, 0, 0] };
+const parsed = parseClient(JSON.stringify({ t: 'hit', data: evil }), { hasHello: true });
+row('NET-01', 'parseClient(hit, dmg=1e308, z=1, p=1e9)', parsed.error ?? 'ACCEPTED', 'no field validation on the relay');
+row('NET-01', 'hitOwnerOf(...) routes to', hitOwnerOf(evil));
+row('NET-01', 'rate: client HIT_HZ_MAX / relay sender meter (pose) / per-target funnel', [HIT_HZ_MAX, POSE_HZ_MAX, HIT_ROOM_HZ_MAX]);
+expect('NET-01', !parsed.error, 'expected the relay to accept any hit body (documents absence of a validator)');
+row('NET-01', 'owner clamp PEER_HIT_DMG_MAX (exteriorFoes.js:126, dungeonContext.js:404)', 10000, 'one-shots any non-staff foe; z:1 skips party toughness/titan caps');
+
+console.log('\n--- 2. relay boss purse (gateBrain spendPurse/spendBlow, used by gate, sd, eg, ketch) ---');
+for (const lv of [1, 30, 60, 9999]) {
+  const now = 1_000_000;
+  const p = { lv, bucket: BUCKET_DEPTH_X * dpsRef(lv), bucketAt: now, clipped: 0, dealt: 0, rate: GATE_HIT_HZ_MAX, rateAt: now };
+  const got = spendPurse(p, 1e12, 1e12, now);
+  row('NET-RB', `lv=${lv} single blow of 1e12`, Math.round(got), `cap HIT_CAP_X*dpsRef=${HIT_CAP_X * dpsRef(lv)}`);
+  expect('NET-RB', got <= HIT_CAP_X * dpsRef(lv) + 1e-9, 'purse let a blow past HIT_CAP_X');
+  // sustained: 4 Hz for 60 s
+  let total = 0, t = now; for (let k = 0; k < 240; k++) { t += 250; if (spendBlow(p, t, null, 'b')) total += spendPurse(p, 1e12, 1e12, t); }
+  row('NET-RB', `lv=${lv} 60 s at 4 Hz with 1e12 claims: dealt`, Math.round(total), `ceiling ~ depth+60*rate*ref = ${Math.round((BUCKET_DEPTH_X + 60 * BUCKET_RATE_X) * dpsRef(lv))}`);
+}
+{ // seq reuse: same seq lets up to 8 distinct bodies per rate token, never the same body twice
+  const now = 2_000_000, p = { lv: 60, bucket: 0, bucketAt: now, rate: 0, rateAt: now, clipped: 0, dealt: 0 };
+  p.rate = 1; const a = spendBlow(p, now, 7, 'b'), b = spendBlow(p, now + 10, 7, 'b'), c = spendBlow(p, now + 10, 7, 'e1');
+  row('NET-RB', 'spendBlow same seq: first, same body again, other body', [a, b, c], 'cleave grouping; no double-hit on one body');
+  expect('NET-RB', a && !b && c, 'seq grouping changed');
+}
+
+console.log('\n--- 3. PvP referee (siegeRef: duel, wild zone, siege) ---');
+{
+  const now = 5_000_000, A = newFighter(60, now), B = newFighter(60, now);
+  const held = { w: 123, m: 9 };   // Dai-Katana, Daedric: the most a claimed look can name
+  const r1 = refereeBlow(A, B, { from: { x: 0, y: 0, z: 0 }, at: { x: 1, y: 0, z: 0 }, held, d: 1e9, r: SIEGE_HIT.Melee }, now);
+  row('NET-PVP', 'melee claim 1e9 with Daedric Dai-Katana', r1.dealt, `siegeBlowMax=${siegeBlowMax(123, 9)}, harm window ${SIEGE_HARM.max}/${SIEGE_HARM.windowMs}ms`);
+  expect('NET-PVP', r1.dealt <= siegeBlowMax(123, 9), 'blow max exceeded');
+  let tot = r1.dealt; for (let k = 1; k <= 19; k++) tot += refereeBlow(A, B, { from: { x: 0, y: 0, z: 0 }, at: { x: 1, y: 0, z: 0 }, held, d: 1e9, r: SIEGE_HIT.Melee }, now + k * 250).dealt;
+  row('NET-PVP', '20 claims of 1e9 at 4 Hz inside one 5 s window', tot, `B.max=${B.max}`);
+  expect('NET-PVP', tot <= SIEGE_HARM.max, 'harm ceiling exceeded');
+  const C = newFighter(1, now), D = newFighter(1, now);
+  const heal = refereeCast(C, C, { from: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 }, d: 1e9, heal: true }, now);
+  row('NET-PVP', 'self-heal claim 1e9 (at full hp)', heal.dealt);
+  void D;
+}
+
+console.log('\n--- 4. ally `cast` frame: wire bound vs spellmaker bound ---');
+const fx = { type: 35, subType: -1, durationBase: 255, durationMod: 255, durationPerLevel: 255, chanceBase: 255, chanceMod: 255, chancePerLevel: 255, magnitudeBaseLow: 255, magnitudeBaseHigh: 255, magnitudeLevelBase: 255, magnitudeLevelHigh: 255, magnitudePerLevel: 255 };
+const cast = validCastData({ to: 'peerB1234', level: CAST_LEVEL_MAX, spell: { element: 4, rangeType: 1, icon: 0, effects: [fx, { ...fx, type: 9, subType: 0 }, { ...fx, type: 10 }] } });
+row('NET-CAST', `validCastData(Shield/Fortify/Heal all fields ${CAST_SETTING_MAX}, level ${CAST_LEVEL_MAX})`, cast ? 'ACCEPTED' : 'refused');
+const gift = cast && allyCastSpell(cast.spell, { stranger: false });
+row('NET-CAST', 'allyCastSpell keeps effects (party mate)', gift ? gift.effects.map((e) => [e.type, e.magnitudeBaseHigh, e.magnitudePerLevel]) : null);
+row('NET-CAST', 'spellmaker SPINNER_RANGES magnitude/duration', { mb: SPINNER_RANGES.magnitudeBaseHigh, mpl: SPINNER_RANGES.magnitudePerLevel, db: SPINNER_RANGES.durationBase, dpl: SPINNER_RANGES.durationPerLevel });
+row('NET-CAST', 'ally types / stranger types', { ally: [...ALLY_CAST_TYPES], stranger: [...STRANGER_CAST_TYPES] });
+expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver no longer accepts over-spellmaker magnitudes (good: update NET finding)');
+
+console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');
+_resetPartyScaleForTests();
+for (const n of [1, 2, 4, 8]) row('NET-PS', `n=${n}: toughness / foe damage factor / honest 1000 lands`, [partyToughness(n), partyDamageFactor(n), partyFoeLoses({}, 1000, n)], 'z:1 (whole) lands 1000 regardless');
+
+console.log('\n--- 6. Sifrit and staff boss caps ---');
+{
+  const e = { sifrit: true, maxHealth: sifritHpFor(4), health: sifritHpFor(4) };
+  guardSifritHealth(e);
+  e.health = 0;
+  row('NET-SIF', `guarded Sifrit (max ${e.maxHealth}) health=0 write`, e.health, 'one write takes at most 2%');
+  expect('NET-SIF', e.health >= e.maxHealth * 0.98 - 1, 'guard did not cap');
+  for (let k = 0; k < 60; k++) e.health -= 1e9;
+  row('NET-SIF', '60 more writes of -1e9 (e.g. 60 peer hits at 20 Hz = 3 s)', e.health, 'per-WRITE cap, not per-time: 50 writes kill her');
+  row('NET-SIF', 'sifritTitanDamage(1e9) vs staffBossHit(1e9, max, 4 fighters)', [sifritTitanDamage(e, 1e9), staffBossHit(1e9, e.maxHealth, 4)], 'dungeon court applies only the first (dungeonContext.js:6983)');
+}
+
+console.log('\n--- 7. Honor skill multiplier (party, over the hub) ---');
+row('NET-HON', `honorSkillMultiplier(0..${PARTY_MAX - 1} nearby)`, Array.from({ length: PARTY_MAX }, (_, k) => honorSkillMultiplier(k)));
+
+console.log(fails ? `\n${fails} expectation(s) changed - re-read the NET findings` : '\nall probe expectations hold (findings reproduce)');
+process.exitCode = fails ? 1 : 0;
