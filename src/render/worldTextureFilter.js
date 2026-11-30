@@ -1,9 +1,11 @@
 // @ts-check
-// The world texture filter, DFU's Video/MainFilterMode: Point (0, the default), Bilinear (1) or Trilinear (2).
+// The world texture filter, DFU's Video/MainFilterMode: Point (0, the default), Bilinear (1) or Trilinear (2), and
+// Sharp (3, render/sharpTexels.js), which DFU does not have.
 // DFU's MaterialReader puts it on every model, flat and terrain texture, and FPSWeapon and FPSSpellCasting on the weapon
 // and the spell hands. UI art, the sky, smoothed pictures and data textures keep their own filters.
 // Off Point, Video/QualityLevel adds anisotropy as Unity's quality levels do.
 import { getString } from '../platform/settings.js';
+import { SHARP } from './sharpTexels.js';
 
 export const POINT = 0;
 export const BILINEAR = 1;
@@ -23,8 +25,14 @@ export function parseFilterMode(stored) {
   return mode === BILINEAR || mode === TRILINEAR ? mode : POINT;
 }
 
+/** Video/MainFilterMode as stored: DFU's three, or Sharp; anything else Point. The GUI keys have DFU's three alone.
+ *  @param {unknown} stored */
+export function parseMainFilterMode(stored) {
+  return Number.parseInt(String(stored ?? ''), 10) === SHARP ? SHARP : parseFilterMode(stored);
+}
+
 export function worldFilterMode() {
-  return parseFilterMode(getString('Video', 'MainFilterMode'));
+  return parseMainFilterMode(getString('Video', 'MainFilterMode'));
 }
 
 /** A stored quality level: 0 to 5, anything else Fantastic (DFU's default). @param {unknown} stored */
@@ -35,11 +43,14 @@ export function parseQualityLevel(stored) {
 
 /**
  * Unity's three modes on a texture with or without mip maps. Bilinear blends within a level and picks the nearest
- * level; Trilinear also blends between levels.
+ * level; Trilinear also blends between levels. Sharp samples a mip-mapped texture as Trilinear does, and its shaders
+ * keep the texels square; a sprite without mip maps (the weapon, the spell hands) is drawn by a screen quad that no
+ * Sharp shader reaches, so it stays nearest.
  * @param {any} gl @param {number} mode @param {boolean} mips
  * @returns {{ min: number, mag: number }}
  */
 export function worldFilterFor(gl, mode, mips) {
+  if (mode === SHARP) return mips ? { min: gl.LINEAR_MIPMAP_LINEAR, mag: gl.LINEAR } : { min: gl.NEAREST, mag: gl.NEAREST };
   if (mode === TRILINEAR) return { min: mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR, mag: gl.LINEAR };
   if (mode === BILINEAR) return { min: mips ? gl.LINEAR_MIPMAP_NEAREST : gl.LINEAR, mag: gl.LINEAR };
   return { min: mips ? gl.NEAREST_MIPMAP_NEAREST : gl.NEAREST, mag: gl.NEAREST };
@@ -85,15 +96,22 @@ function currentSampling(gl) {
  */
 const worldTextures = new WeakMap();
 
+/** The texture's own anisotropy: none on a nearest sprite under Sharp, which anisotropy would smear on ANGLE.
+ *  @param {WorldTextureState} state @param {{ mode: number, aniso: number }} now */
+function textureAnisotropy(state, now) {
+  return now.mode === SHARP && !state.mips ? 1 : now.aniso;
+}
+
 /** @param {any} gl @param {WorldTextureState} state @param {{ mode: number, aniso: number }} now */
 function applySampling(gl, state, now) {
   const filter = now.mode === POINT && state.point ? state.point : worldFilterFor(gl, now.mode, state.mips);
   gl.texParameteri(state.target, gl.TEXTURE_MIN_FILTER, filter.min);
   gl.texParameteri(state.target, gl.TEXTURE_MAG_FILTER, filter.mag);
   const { ext } = anisotropyExtension(gl);
-  if (ext && now.aniso !== state.aniso) gl.texParameterf(state.target, ext.TEXTURE_MAX_ANISOTROPY_EXT, now.aniso);
+  const aniso = textureAnisotropy(state, now);
+  if (ext && aniso !== state.aniso) gl.texParameterf(state.target, ext.TEXTURE_MAX_ANISOTROPY_EXT, aniso);
   state.mode = now.mode;
-  state.aniso = now.aniso;
+  state.aniso = aniso;
 }
 
 /**
@@ -114,7 +132,7 @@ export function needsRefilter(gl, texture) {
   const state = texture ? worldTextures.get(texture) : undefined;
   if (!state) return false;
   const current = currentSampling(gl);
-  return state.mode !== current.mode || state.aniso !== current.aniso;
+  return state.mode !== current.mode || state.aniso !== textureAnisotropy(state, current);
 }
 
 /** Binds the recorded texture on the active unit and brings it to the current settings. @param {any} gl @param {object} texture */
@@ -149,8 +167,10 @@ export function groundClampedFlag(gl) {
   return groundWrap(gl) === gl.CLAMP_TO_EDGE ? 1 : 0;
 }
 
+/** 1 under Point and Sharp, which both draw the sprites nearest. */
 export function spriteFilterScale() {
-  return worldFilterMode() === POINT ? 1 : NON_POINT_SPRITE_SCALE;
+  const mode = worldFilterMode();
+  return mode === POINT || mode === SHARP ? 1 : NON_POINT_SPRITE_SCALE;
 }
 
 /** Upload options for a picture that a GUI filter key samples (a video frame, the compass): none under Point, so the

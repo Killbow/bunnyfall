@@ -1,11 +1,13 @@
 ---
 slug: world-texture-filter
-title: "World Texture Filter: Point, Bilinear, Trilinear, and Quality Anisotropy"
+title: "World Texture Filter: Point, Bilinear, Trilinear, Sharp, and Quality Anisotropy"
 domain: rendering
 kind: overview
 parent: null
 files:
   - src/render/worldTextureFilter.js
+  - src/render/sharpTexels.js
+  - src/render/sharpWorldSets.js
   - src/render/liveWorldSampling.js
   - src/render/renderer.js
   - src/platform/settings.js
@@ -24,6 +26,7 @@ replacesBible: []
 related:
   - port-ledger-settings-layers-and-tiers
   - world-texture-filter-edges
+  - world-texture-filter-sharp
 invariants:
   - "Under Point (`Video/MainFilterMode` 0, the default) every path keeps the filter it had before the setting was read: NEAREST, and NEAREST_MIPMAP_NEAREST over a mip chain."
   - "World art is a mip-mapped upload without its own `sampler` and not `smooth`, or an upload with `world: true`. Emission maps follow their albedo."

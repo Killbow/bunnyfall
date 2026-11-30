@@ -1,8 +1,8 @@
 // @ts-check
 // Cut-out world art under the world filter. Off Point a cut-out goes up bled (render/alphaBleed.js); under Point it goes
-// up as it is. A change of filter brings the loaded ones along: to Bilinear or Trilinear, each picture that went up
-// unbled is read back, kept, bled and put up again; back to Point, each bled one is put up again from the kept bytes,
-// so Point draws exactly what it drew before. The mip chain is rebuilt from the new picture each time.
+// up as it is. A change of filter brings the loaded ones along: off Point (Bilinear, Trilinear or Sharp), each picture
+// that went up unbled is read back, kept, bled and put up again; back to Point, each bled one is put up again from the
+// kept bytes, so Point draws exactly what it drew before. The mip chain is rebuilt from the new picture each time.
 import { bleedTransparentTexels, isCutout } from './alphaBleed.js';
 import { POINT, worldFilterMode } from './worldTextureFilter.js';
 
