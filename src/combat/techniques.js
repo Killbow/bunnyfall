@@ -14,6 +14,7 @@ import { playerDoor } from '../player/playerDoor.js';
 import { GRAVITY } from '../player/motor.js';
 import { rayHit } from '../player/groundRay.js';
 import { restoresSoFar } from '../saves/save.js';
+import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 import { blowSchedule } from '../characters/weaponStates.js';
 import { ARROW_FLIGHT_SPEED } from '../magic/spellcast.js';
 import { WEAPON_REACH, friendlyProtected } from './playerWeapon.js';
@@ -64,6 +65,27 @@ const fresh = () => ({
   restores: null,
 });
 let _s = fresh();
+// Seconds left per cooldown slot go into the save; a restored wait is capped at the slot's longest cooldown and only
+// lengthens a live one, so a load never readies a technique.
+const slotCap = (id) => (id.startsWith('sig:')
+  ? Math.max(0, ...SIGNATURE_IDS.filter((s) => `sig:${SIGNATURE_TECHNIQUES[s].path}` === id).map((s) => techOf(s)?.cooldown ?? 0))
+  : techOf(id)?.cooldown ?? 0);
+registerSavedCooldowns('techniques', {
+  take: () => {
+    /** @type {Record<string, number>} */
+    const left = {};
+    TECH_IDS.forEach((id, i) => { if (_s.wait[i] > 0) left[id] = _s.wait[i]; });
+    return left;
+  },
+  give: (_entity, left) => {
+    for (const [id, s] of Object.entries(left)) {
+      const i = TECH_IDS.indexOf(id);
+      if (i < 0) continue;
+      const w = Math.min(s, slotCap(id));
+      if (w > _s.wait[i]) _s.wait[i] = w;
+    }
+  },
+});
 
 // With both hands armed, a technique uses the lead hand, so off-hand blows never swap the chip or cancel an aim.
 export function techniqueItem(entity, pw) {
@@ -295,10 +317,11 @@ function aimAt(tech, cam, collider, foes) {
 export function stepTechnique(dt, ctx) {
   if (!ctx || !ctx.entity || !ctx.pw) return;
   if (_s.owner !== ctx.rig) { _s.owner = ctx.rig; _s.aim = null; endAct(ctx.pw); }
-  // The player entity is refilled in place on load, so the restore count is what marks a new load.
+  // The player entity is refilled in place on load, so the restore count is what marks a new load. A load drops any aim
+  // or flight but keeps the cooldowns: they are the player's, and the save carries them over a reload.
   const loads = restoresSoFar();
   if (_s.restores !== loads) {
-    if (_s.restores != null) { _s.aim = null; endAct(ctx.pw); _s.wait.fill(0); }
+    if (_s.restores != null) { _s.aim = null; endAct(ctx.pw); }
     if (_s.restores != null) resetTechniqueFx();
     _s.restores = loads;
   }

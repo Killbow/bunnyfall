@@ -9,6 +9,8 @@ import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod, setOneShotGuardCl
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
+import { techniqueWait, stepTechnique } from '../../src/combat/techniques.js';
+import { snapshotPlayer, restorePlayer } from '../../src/saves/save.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill } from '../../src/characters/skills.js';
@@ -111,6 +113,21 @@ export function probes() {
     const kept = cooldownLeft('bloodHeal');
     fixed('MAG-discipline-reload', left[0] === 12 && left[1] === 60 && Math.ceil(saved.bloodHeal) === 12 && !('nope' in saved) && kept === 12,
       `loaded {bloodHeal: 12, beastFury: 999} -> ready in ${left.join(' / ')} s; saved again ${JSON.stringify(saved)}; a shorter saved wait leaves ${kept} s`);
+  }
+  // 4e. Technique cooldowns survive a load (ABL-17, fixed by S3c.1): a restore no longer zeroes them, and a reload brings
+  //     the seconds left back from the save, capped at the slot's own cooldown.
+  {
+    const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [] });
+    const e = mk(), ctx = { entity: e, pw: {}, rig: 'probe', held: false };
+    giveSavedCooldowns(e, { techniques: { volley: 9, pierce: 999, nope: 4 } });
+    stepTechnique(0, ctx);
+    const snap = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    restorePlayer(e, snap);
+    stepTechnique(0, ctx);
+    const kept = [techniqueWait('volley'), techniqueWait('pierce')];
+    const saved = snap.cooldowns?.techniques ?? {};
+    fixed('ABL-technique-reload', kept[0] === 9 && kept[1] === 10 && saved.volley === 9 && !('nope' in saved),
+      `waits volley 9 s, pierce 999 s (cap 10) -> saved ${JSON.stringify(saved)}; after a load the runner still waits ${kept.join(' / ')} s`);
   }
   // 5. Player damage mods may return 0: a registered guard can floor a blow to nothing (no minimum 1 there).
   {
