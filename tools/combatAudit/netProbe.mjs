@@ -2,7 +2,7 @@
 // Combat audit NET probe (diagnostic only; changes nothing at runtime).
 // Feeds out-of-range values to the relay's own validators and referees, imported from production modules,
 // and prints what each one accepts or clips. Run: node tools/combatAudit/netProbe.mjs
-import { parseClient, validCastData, hitOwnerOf, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX } from '../../src/net/wire.js';
+import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HIT_SPELL_SETTING_TOPS, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX } from '../../src/net/wire.js';
 import { spendPurse, spendBlow, dpsRef, HIT_CAP_X, BUCKET_DEPTH_X, BUCKET_RATE_X, GATE_HIT_HZ_MAX } from '../../src/net/gateBrain.js';
 import { newFighter, refereeBlow, refereeCast, siegeBlowMax, SIEGE_HIT, SIEGE_HARM } from '../../src/net/siegeRef.js';
 import { partyFoeLoses, partyToughness, partyDamageFactor, _resetPartyScaleForTests } from '../../src/party/partyScale.js';
@@ -23,7 +23,26 @@ row('NET-01', 'parseClient(hit, dmg=1e308, z=1, p=1e9)', parsed.error ?? 'ACCEPT
 row('NET-01', 'hitOwnerOf(...) routes to', hitOwnerOf(evil));
 row('NET-01', 'rate: client HIT_HZ_MAX / relay sender meter (pose) / per-target funnel', [HIT_HZ_MAX, POSE_HZ_MAX, HIT_ROOM_HZ_MAX]);
 expect('NET-01', !parsed.error, 'expected the relay to accept any hit body (documents absence of a validator)');
-row('NET-01', 'owner clamp PEER_HIT_DMG_MAX (exteriorFoes.js:126, dungeonContext.js:404)', 10000, 'one-shots any non-staff foe; z:1 skips party toughness/titan caps');
+row('NET-01', 'owner clamp PEER_HIT_DMG_MAX (exteriorFoes.js:126, dungeonContext.js:404)', 10000, 'one-shots any non-staff foe (the owner ignores a peer z:1 since S2.1)');
+
+console.log('\n--- 1b. strike spell on a hit frame (`sp`, `lv`): the owner hitSpellOf (S2.1, NET-14) ---');
+{
+  const tops = Object.fromEntries(Object.keys(HIT_SPELL_SETTING_TOPS).map((k) => [k, SPINNER_RANGES[k][1]]));
+  row('NET-14', 'HIT_SPELL_SETTING_TOPS = SPINNER_RANGES tops', JSON.stringify(tops) === JSON.stringify(HIT_SPELL_SETTING_TOPS));
+  expect('NET-14', JSON.stringify(tops) === JSON.stringify(HIT_SPELL_SETTING_TOPS), 'wire.js strike-spell tops drifted from the spellmaker');
+  const sfx = (v, s = {}) => ({ type: 4, subType: 0, magnitudeBaseLow: v, magnitudeBaseHigh: v, magnitudeLevelBase: v, magnitudeLevelHigh: v, magnitudePerLevel: 1, ...s });
+  const hit = (effects) => ({ to: 'peerA1234', i: 3, dmg: 0, kind: 'spell', lv: 30, sp: { name: 'x', element: 4, rangeType: 0, icon: 0, effects } });
+  const forged = hitSpellOf(hit([sfx(255), sfx(255), sfx(255)]));
+  const legal = hitSpellOf(hit([sfx(100), sfx(100), sfx(100)]));
+  const jam = hitSpellOf(hit([sfx(10, { durationBase: 1, durationMod: 1, durationPerLevel: 25 })]));
+  const dis = hitSpellOf(hit([{ type: 5, subType: 255, chanceBase: 100 }]));
+  row('NET-14', 'forged 3x Damage Health 255 / legal top 100 / perLevel 25 (Door Jam) / Disintegrate chance 100', [forged ? 'ACCEPTED' : 'dropped', legal ? 'accepted' : 'DROPPED', jam ? 'accepted' : 'DROPPED', dis ? 'accepted' : 'DROPPED']);
+  expect('NET-14', !forged && !!legal && !!jam && !!dis, 'strike-spell bound changed');
+  const cap = peerFrameBudget(500, 10000);
+  const writes = [cap(4000), cap(4000), cap(4000), cap(9000, { round: true }), cap(50000, { round: true }), cap(70000)];
+  row('NET-14', 'peerFrameBudget(blow 500, 10000): 3 writes of 4000, rounds 9000/50000, a Disintegrate', writes, 'blow + spell <= 10000; a round alone; a peer kill is a blow');
+  expect('NET-14', writes.join() === '4000,4000,1500,9000,10000,0', 'per-frame budget changed');
+}
 
 console.log('\n--- 2. relay boss purse (gateBrain spendPurse/spendBlow, used by gate, sd, eg, ketch) ---');
 for (const lv of [1, 30, 60, 9999]) {
@@ -71,7 +90,7 @@ expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver no l
 
 console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');
 _resetPartyScaleForTests();
-for (const n of [1, 2, 4, 8]) row('NET-PS', `n=${n}: toughness / foe damage factor / honest 1000 lands`, [partyToughness(n), partyDamageFactor(n), partyFoeLoses({}, 1000, n)], 'z:1 (whole) lands 1000 regardless');
+for (const n of [1, 2, 4, 8]) row('NET-PS', `n=${n}: toughness / foe damage factor / honest 1000 lands`, [partyToughness(n), partyDamageFactor(n), partyFoeLoses({}, 1000, n)], 'a peer z:1 is ignored at the owner (S2.1); only its own roll is whole');
 
 console.log('\n--- 6. Sifrit and staff boss caps ---');
 {

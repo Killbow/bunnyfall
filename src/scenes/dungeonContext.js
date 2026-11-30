@@ -183,7 +183,7 @@ import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedChe
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
-import { mintSharedStamp, hitPoisonOf, hitSpellOf, hitSpellFields, HIT_ARROWS_MAX, wallMsForClassicMinutes, validFoeRecord, validSharedFoe, FOE_HEALTH_MAX, FOES_FRAME_MAX, CELL_FRAME_RECORDS_MAX } from '../net/wire.js';   // AUDIT ONCRASH1 B4a/A3: the stream's door and the memory's, which this host had neither of   // WORLD8: the hour's respawn - DUNGEON-RESPAWN: the dungeon's own pace now (its respawnDue below), the wire's hour not imported (MAC-L1b: nothing shadowed)   // AUDIT WORLD6a B7: the memory's stamp, from the wire's one mint
+import { mintSharedStamp, hitPoisonOf, hitSpellOf, hitSpellFields, peerFrameBudget, HIT_ARROWS_MAX, wallMsForClassicMinutes, validFoeRecord, validSharedFoe, FOE_HEALTH_MAX, FOES_FRAME_MAX, CELL_FRAME_RECORDS_MAX } from '../net/wire.js';   // AUDIT ONCRASH1 B4a/A3: the stream's door and the memory's, which this host had neither of   // WORLD8: the hour's respawn - DUNGEON-RESPAWN: the dungeon's own pace now (its respawnDue below), the wire's hour not imported (MAC-L1b: nothing shadowed)   // AUDIT WORLD6a B7: the memory's stamp, from the wire's one mint
 import { spendPoolLowest } from '../characters/chargen.js';
 import { doorSpellFor, consumeDoorSpell } from './shared.js';
 import { dungeonRespawnMs, dungeonRespawnDue } from '../world/dungeonRespawn.js';   // DUNGEON-RESPAWN: 20 minutes, an elite's 40   // PVPFIX: the armed Open spell on a crate's lock
@@ -5973,7 +5973,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (pain && pain.clip >= 0) audio.play3d(pain.clip, [f.ai.feet[0], f.ai.feet[1] + 0.9, f.ai.feet[2]], monsterVolume(), { maxDistance: 16, pitch: 1 + pain.pitchLift });
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { currentMinute: Math.floor(classicMinutesRef.value) });   // WORLD6b-iii(e): the dose lands on the host's foe as FormulaHelper lands it - inside the blow, before the health moves, the foe's own saving throw rolled here; AUDIT WORLD6b-iii(e) A3: on the striker's word, whatever the number
-    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, whole: data.z === 1, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // AUDIT PSCALE1 DOORS-1: a joiner's kill is a kill; TELL8: its blow's class
+    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
     if (data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);   // RVN13 (Feud-Arc.md 25): a joiner's blow of my revenant's weakness reveals it to me
     if (data.ar === 1 && kind === 'arrow' && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());   // WORLD3: the shaft, where BowDamage puts it (MAC-N1: minted) (:145-147) - the corpse's items are the record's; AUDIT WORLD6b-iii(e) A1: HIT_ARROWS_MAX a body from peers' shafts
     // STRIKE-SHARED (2026-09-29, Mac: "Do #1"): the striker's strike spell, landed on MY foe - the real one - through the
@@ -5983,9 +5983,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // has no body here to go back to.
     const hs = f.dead ? null : hitSpellOf(data);
     if (hs) {
+      const cap = peerFrameBudget(dmg, HIT_DMG_MAX);   // NET-14: the blow and its spell share the frame's one bound
       magic.applySpellToFoe(hs.spell, hs.level, f, { entity: { level: hs.level } }, { peerCaster: id }, {
         ...foeSinks(f),
-        hurt: (n, o) => damageFoe(f, bossStrikeAt(f.entity, n, 'spell', null, o?.element ?? null, !!o?.whole, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', whole: !!o?.whole, element: o?.element ?? null }),   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too
+        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
       });
     }
     return true;
@@ -6846,7 +6847,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // AUDIT PSCALE1 DOORS-1: a KILL is not a blow - a Disintegrate, a stat drained to zero (the sinks' `whole`), the
     // Razor's whole-health strike (its mark on the foe) - and no fighters' toughness divides it, here or at the host
     const _whole = whole || takeWholeBlow(foe.entity);
-    if (fromPlayer && !peer && sifritImmuneToKill(foe.entity, _whole)) { hudText.add(SIFRIT_IMMUNE_TEXT); return; }   // SIFRIT: a Disintegrate does nothing to her
+    if (fromPlayer && sifritImmuneToKill(foe.entity, _whole)) { if (!peer) hudText.add(SIFRIT_IMMUNE_TEXT); return; }   // SIFRIT: a Disintegrate does nothing to her - a peer's either (NET-14), only its striker is told
     if (fromPlayer && !peer) damage = strikeTraits(foe.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => hurtPlayer(n), (l) => hudText.add(l));   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) a kill; L5-6: each trait's rule told once   // BOSS-TRAITS: MY blow - resisted, its thorns at me - before a puppet's goes to the host
     else if (!fromPlayer && kind === 'spell' && foe.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(foe.entity, damage, kind, null, element, _whole || bypassShield, null);
     // TELL8 (10.4): MY blow on a puppet winding up rides to its owner with its class - its K, my feet against its facing;
