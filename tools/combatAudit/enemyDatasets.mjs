@@ -1,10 +1,18 @@
 #!/usr/bin/env node
 // COMBAT AUDIT (ENM): every enemy type's stats as the live game builds them, and what a reference player meets at each
 // encounter level. Diagnostic only: imports production modules, changes nothing at runtime.
-// Run: node tools/combatAudit/enemyDatasets.mjs [--arena2 ../bunnyfall-data/ARENA2] [--n 600] [--vanilla]
+// Run: node tools/combatAudit/enemyDatasets.mjs [--arena2 <dir>] [--n 600] [--vanilla]
+// ARENA2: --arena2, else $ARENA2_PATH, else ../bunnyfall-data/ARENA2. A missing ARENA2 or career is an error (monster
+// and class careers hold Speed, resistances and tolerances; a silent fallback wrote Speed 50 and no resistances).
+// Enemy swing rate is fed liveStat(e, 'speed') as the four live hosts do (cityGuards.js, exteriorFoes.js,
+// dungeonContext.js x2), so a career Speed of 120 swings at a live 100. Native encounter levels scan the tables the
+// live encounter door serves (DEX/MUDEX tables when DEX is on, the classic ones with --vanilla).
+// The reference player swings a Longsword with the melee rework loaded (straight-blade steady floor), at the swing
+// period the production PlayerWeapon machine measures with RRI's anim time (playerSwingPeriod.mjs).
 // Writes docs/combat-audit/data/enemies.csv and enemy_variants.csv.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { installEnemyExpansion } from '../../src/mods/enemyExpansion/dexInstall.js';
 import { ENEMY_BASICS, enemyDisplayName, enemyEntityType } from '../../src/characters/enemyBasics.js';
 import { makeEnemyEntity, loadEnemyCareer } from '../../src/characters/enemyEntity.js';
@@ -18,6 +26,11 @@ import { mintCondition } from '../../src/items/itemTemplates.js';
 import { EQUIP_SLOTS, equipTableOf } from '../../src/characters/equip.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { ENCOUNTER_TABLES } from '../../src/characters/encounterTables.js';
+import { encounterTableChoices } from '../../src/characters/encounterTableDoor.js';
+import { liveStat } from '../../src/characters/statMods.js';
+import '../../src/combat/meleeRework.js';
+import { installRoleplayRealismItems } from '../../src/mods/rriInstall.js';
+import { installRoleplayRealism } from '../../src/mods/rrInstall.js';
 import { buildAt, mulberry } from '../heroMeasure.mjs';
 import { CHAMPION_HEALTH, CHAMPION_DAMAGE } from '../../src/characters/champions.js';
 import * as EF from '../../src/characters/eliteFoes.js';
@@ -28,13 +41,21 @@ import { WILD_FOE_HEALTH_MULT, WILD_FOE_DAMAGE_MULT, WILD_RING_LOOT } from '../.
 import { BLIGHT_FOE_MULT } from '../../src/world/wild/cromwark.js';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
-const ARENA2 = arg('arena2', '../bunnyfall-data/ARENA2');
+const ARENA2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
+if (!fs.existsSync(ARENA2) || !fs.statSync(ARENA2).isDirectory()) {
+  throw new Error(`enemyDatasets: ARENA2 not found at '${path.resolve(ARENA2)}'. Run sh tools/fetch-data.sh and set ARENA2_PATH or pass --arena2.`);
+}
 const N = Number(arg('n', 600));
 const VANILLA = process.argv.includes('--vanilla');
 const OUT = 'docs/combat-audit/data';
 const LEVELS = [1, 10, 20, 30, 40];
-const PLAYER_SWING_S = 1.1; // matchedCombat cadence (ms 1100)
+// The reference player's plain Longsword swing period by level, from the production weapon machine (own process).
+const PLAYER_SWING_S = JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'playerSwingPeriod.mjs'), ...LEVELS.map(String)], { encoding: 'utf8' }));
 
+// The boot's installs before DEX (scenes/shared.js:733-739): RRI (template patches, weapon damage override, enemy
+// equipment assigner) and RR; DEX then wraps RRI's enemy equipment with its own kits.
+installRoleplayRealismItems();
+installRoleplayRealism();
 const dex = VANILLA ? { loaded: false, mudex: false, enemies: 0 } : installEnemyExpansion({ log: () => {} });
 const fetchBytes = async (name) => new Uint8Array(fs.readFileSync(path.join(ARENA2, name)));
 
@@ -73,17 +94,24 @@ function swingsPerMin(liveSpeed, playerLevel, seed = 1) {
 const TOL = ['Paralysis', 'Magic', 'Poison', 'Fire', 'Frost', 'Shock', 'Disease'];
 const flags = (v) => TOL.filter((_, i) => (v ?? 0) & (1 << i)).join('|');
 
-// Where an enemy can come up in the classic encounter tables: slot i is in the main band at levels i-3..i+3, and
-// slots 14-19 are the whole band from level 17 up.
+// Where an enemy can come up in the encounter tables the live door serves (encounterTableDoor.js
+// encounterTableChoices: every DEX/MUDEX alternative for an index when DEX is on, else the classic table): slot i is in
+// the main band at levels i-3..i+3, and slots 14-19 are the whole band from level 17 up.
+const TABLE_COUNT = Math.max(ENCOUNTER_TABLES.length, 64);
+const LIVE_TABLES = Array.from({ length: TABLE_COUNT }, (_, i) => encounterTableChoices(i)).flat();
 function nativeLevels(id) {
   let lo = Infinity, hi = -Infinity, n = 0;
-  for (const t of ENCOUNTER_TABLES) t.forEach((x, i) => { if (x === id) { n++; lo = Math.min(lo, Math.max(1, i - 3)); hi = Math.max(hi, i >= 14 ? 45 : i + 3); } });
+  for (const t of LIVE_TABLES) t.forEach((x, i) => { if (x === id) { n++; lo = Math.min(lo, Math.max(1, i - 3)); hi = Math.max(hi, i >= 14 ? 45 : i + 3); } });
   return n ? { lo, hi, n } : { lo: '', hi: '', n: 0 };
 }
 
 const ids = Object.keys(ENEMY_BASICS).map(Number).filter((id) => enemyEntityType(id) && ENEMY_BASICS[id]?.maleTexture != null).sort((a, b) => a - b);
 const rows = [];
 const variantRows = [];
+const equipFailures = new Map();
+// Production code below that rolls with Math.random (none known on this path) draws from a seeded source instead.
+const realRandom = Math.random;
+Math.random = mulberry(4242);
 const VARIANTS = [
   ['plain', 1, 1],
   ['champion', CHAMPION_HEALTH, CHAMPION_DAMAGE],
@@ -103,19 +131,20 @@ const VARIANTS = [
 for (const id of ids) {
   const basics = ENEMY_BASICS[id];
   const kind = enemyEntityType(id);
-  let career = null;
-  try { career = await loadEnemyCareer(id, fetchBytes); } catch { career = null; }
+  const career = await loadEnemyCareer(id, fetchBytes);
+  if (!career) throw new Error(`enemyDatasets: no career for enemy #${id} (ARENA2 at '${path.resolve(ARENA2)}' incomplete?)`);
   const name = enemyDisplayName(id) ?? `#${id}`;
   const src = id >= 256 ? 'DEX' : 'classic';
   const nat = nativeLevels(id);
   for (const L of LEVELS) {
     const B = refBuild(L);
     let hpSum = 0, hpMin = Infinity, hpMax = 0, taken = 0, dealt = 0, hits = 0, maxTaken = 0, level = 0, armorAvg = 0, wName = '';
-    let spells = '';
+    let spells = '', liveSpeed = 0;
     for (let s = 0; s < N; s++) {
       const r = mulberry(id * 7919 + L * 104729 + s);
       const e = makeEnemyEntity(id, basics, career, L, r);
       level = e.level;
+      if (s === 0) liveSpeed = liveStat(e, 'speed');
       if (s === 0) spells = enemySpellIndices(e).map((x) => `0x${x.toString(16)}`).join(' ');
       hpSum += e.maxHealth; hpMin = Math.min(hpMin, e.maxHealth); hpMax = Math.max(hpMax, e.maxHealth);
       let weapon = null;
@@ -127,7 +156,7 @@ for (const id of ids) {
           weapon = eq?.rightHand ? { ...eq.rightHand, maxCondition: 1e9, currentCondition: 1e9 } : null;
           if (weapon && !e.isClass) weapon = chooseEnemyWeapon(weapon, e.basics);
           if (s === 0 && weapon) wName = String(weapon.templateIndex);
-        } catch { weapon = null; }
+        } catch (err) { weapon = null; equipFailures.set(id, String(err?.message ?? err)); }
       }
       armorAvg += e.armorValues.reduce((a, v) => a + v, 0) / 7;
       const { p, w } = mkPlayer(B);
@@ -136,7 +165,7 @@ for (const id of ids) {
       const t = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 });
       taken += t; if (t > 0) hits++; maxTaken = Math.max(maxTaken, t);
     }
-    const speed = career?.speed ?? 50;
+    const speed = liveSpeed;
     const spm = swingsPerMin(speed, L, id + L);
     const hp = hpSum / N, perAttack = taken / N, dealtPer = dealt / N;
     const spans = [[basics.minDamage, basics.maxDamage], [basics.minDamage2, basics.maxDamage2], [basics.minDamage3, basics.maxDamage3]]
@@ -145,7 +174,7 @@ for (const id of ids) {
     const mint = makeEnemyEntity(id, basics, career, L, () => 0.5).basics;
     const mSpans = [[mint.minDamage, mint.maxDamage], [mint.minDamage2, mint.maxDamage2], [mint.minDamage3, mint.maxDamage3]].map(([a, b]) => [a ?? 0, b ?? 0]).filter(([a]) => a > 0);
     const dps = (perAttack * spm) / 60;
-    const playerDps = dealtPer / PLAYER_SWING_S;
+    const playerDps = dealtPer / PLAYER_SWING_S[L];
     const ttk = playerDps > 0 ? hp / playerDps : Infinity;
     const ttd = dps > 0 ? B.hp / dps : Infinity;
     const row = {
@@ -155,11 +184,11 @@ for (const id of ids) {
       rawPerCycle: kind === 'class' ? '' : +(mSpans.reduce((a, [x, y]) => a + 0.5 * (x + y) / 2, 0)).toFixed(1),
       rawMaxPerCycle: kind === 'class' ? '' : mSpans.reduce((a, [, y]) => a + y, 0),
       armorValue: mint.armorValue ?? '', armorAvg: +(armorAvg / N).toFixed(1), minMetalToHit: mint.minMetalToHit ?? -1,
-      speed, swingsPerMin: +spm.toFixed(1),
+      careerSpeed: career.speed, speed, swingsPerMin: +spm.toFixed(1),
       resist: flags(career?.resistanceFlags), immune: flags(career?.immunityFlags), lowTol: flags(career?.lowToleranceFlags), critWeak: flags(career?.criticalWeaknessFlags),
       spells, weaponTpl: wName,
       nativeLo: nat.lo, nativeHi: nat.hi, tableSlots: nat.n,
-      playerHp: B.hp, takenPerAttack: +perAttack.toFixed(2), hitRate: +(hits / N).toFixed(2), maxTakenSeen: maxTaken,
+      playerHp: B.hp, playerSwingS: PLAYER_SWING_S[L], takenPerAttack: +perAttack.toFixed(2), hitRate: +(hits / N).toFixed(2), maxTakenSeen: maxTaken,
       incomingDps: +dps.toFixed(2), playerDealtPerSwing: +dealtPer.toFixed(2), ttkS: +ttk.toFixed(1), ttdS: +ttd.toFixed(1),
       killCostPctHp: +(100 * (ttk * dps) / B.hp).toFixed(1),
     };
@@ -173,6 +202,8 @@ for (const id of ids) {
   }
 }
 
+Math.random = realRandom;
+if (equipFailures.size) console.warn(`equipment assignment threw for ${equipFailures.size} enemy types: ${[...equipFailures].map(([k, v]) => `#${k} ${v}`).join('; ')}`);
 const csv = (list) => { const k = Object.keys(list[0]); return [k.join(','), ...list.map((r) => k.map((c) => { const v = r[c]; const s = v === Infinity ? 'inf' : String(v ?? ''); return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(','))].join('\n') + '\n'; };
 fs.mkdirSync(OUT, { recursive: true });
 const suffix = VANILLA ? '_vanilla' : '';

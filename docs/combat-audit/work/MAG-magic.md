@@ -166,7 +166,7 @@ casts in 300 s). Missile travel time is ignored (25 m/s).
 
 Infinite-sustain loops found: Soul Lance + cost cuts (verified, sim), Panoply per-hit refund (code + arithmetic),
 kill-restore chains in AoE (arithmetic), see MAG-08/09/12. Not loops: Spell Absorption self-feeding (`tryAbsorption`
-caps self-cast drink at `min(cost, paid)` and refunds 50%, net loss), enchant Cast When Used (10 condition per use,
+caps self-cast drink at `min(cost, paid)` and refunds 50%, net loss; but a free cast has `paid` 0, see MAG-20), enchant Cast When Used (10 condition per use,
 `enchantments.js:207-218`), Disciplines (Vitae + 20-120 s cooldowns; Blood Fire 92.5 dmg at L30 every 20 s).
 
 ---
@@ -215,7 +215,7 @@ from a porting error.
 - Fix: price duration multiplicatively with per-round magnitude (cost ~ magnitude x rounds), cap rounds for damage
   effects, or cap per-round damage. Risk: medium (poison spells `!Arsenic` etc. use the same law). Verified: script.
 
-### MAG-05 Crafted Disintegrate kills any local non-Sifrit enemy for 24 sp (Critical)
+### MAG-05 Crafted Disintegrate kills any local non-Sifrit enemy for 24 sp (High)
 - Files: `effects.js:applySpell:490-500` (hurt `left` with `{ whole: true }`), `hostMagic.js:577` (whole skips
   `blowTaken`), `bossTraits.js:bossStrike:103 / bossTake:119` (whole bypasses traits and wards),
   `exteriorFoes.js:damageFoe:551-553` (only Sifrit immune), `spellEffects.js:24` (craftable).
@@ -224,6 +224,11 @@ from a porting error.
   Champions and local bosses with traits die outright; relay bosses get only `STAND_IN_WHOLE`-capped claims (NET).
 - Fix: make Disintegrate not craftable (as Morph Self/Resurrect, `spellEffects.js:56-57`) or make it destroy
   equipment as DFU's name suggests / cap to a % of max health and exclude bosses/champions. Risk: low. Verified: script.
+- Reclassified 2026-11-30 (cross-validation): critical -> high, because outdoor staff bosses are not killed:
+  `exteriorFoes.js:556-560` applies the spell share (x0.1) and `staffBossHit` before the whole-kill test at `:614`, so
+  a Disintegrate takes 1% of a staff boss (1660 -> 166 -> 17, `tools/combatAudit/xvMagicBosses.mjs` s4); Sifrit is
+  immune in both doors and relay bosses are capped. Elites (wild 40x HP), champions, trait raid leaders and Hunter's
+  Mark targets still die at 64.7% a cast. See `work/XV-magic-bosses.md` row A4.
 
 ### MAG-06 Crafted Paralyze: 16 sp, 64.7% land, 100 s hold, renews unconditionally (High)
 - Files: `effects.js:632-650` (recast renews before chance and save), `isEntityImmuneToParalysis:150` (only Free
@@ -306,6 +311,44 @@ from a porting error.
 ### MAG-19 Discipline cooldowns are memory-only (Low)
 - File: `src/systems/vampire/disciplines.js:96,108,137` (`_ready` Map, not saved): a reload resets every cooldown
   (Vitae still paid). Fix: store ready times with the vampirism state. Verified: code read.
+
+### MAG-20 A free (Cast When Used) area spell that lands on its caster refills magicka through absorption (Medium)
+- Systems: Spell Absorption (career flag, active effect, absorbing enchantment), Cast When Used items, free readies.
+  Files: `src/magic/absorption.js:tryAbsorption:43`, `src/magic/effects.js:applySpell:430,861-866`,
+  `src/magic/hostMagic.js:readySpell:906-924`, `castInput:886`, `releaseFrame:805,857`, `explodeAt:695-698`,
+  `src/magic/hostEnchant.js:86`, `src/magic/enchantments.js:CastWhenUsed:207-218`.
+- Root cause: the self-cast guard reads what the cast spent. A Cast When Used spell is readied `free`, so `cast.cost`
+  is 0 and `lastCastCost` is set to 0 at release; when its area-at-range missile explodes within 4 m of the caster,
+  `tryAbsorption` gets `paid: 0`, and `paid > 0 ? min(cost, paid) : cost` drinks the full price at the caster's own
+  Destruction; the bundle cap at `effects.js:863` needs `selfCastCost > 0` and is skipped. Half is refunded.
+- Expected: a free spell refunds nothing (as `hostMagic.js:651` already does for Identify: "a free cast gets none").
+  Actual: each use of the item adds `floor(price / 2)` magicka and the absorbed effect deals no damage.
+- Numbers (production `applySpell`, career Always, L30): Fireball +35 / +23 / +13 / +3 sp per use at Destruction
+  25 / 50 / 75 / 100; Ice Storm up to +101 (Destruction 25) and +11 (100). Paid casts of the same spell still lose
+  (spend 70, regain 35). Bounded by magicka room (`absorption.js:44`) and 10 condition per use
+  (`enchantments.js:38 DURABILITY_LOSS_ON_USE`), so a renewable battery fed by repairs, strongest for low-Destruction
+  absorbers. Section 4's "not loops" line holds for absorption and Cast When Used alone, not combined.
+- Reproduction: `node tools/combatAudit/xvMagicBosses.mjs` section 3. In game: an absorbing character uses a
+  Cast When Used Fireball item at a wall at their feet with magicka below max.
+- Fix: treat a self-hit from a free cast as paid 0 (`drink = paid > 0 ? min(cost, paid) : 0` when
+  `caster.entity === target`), or carry an explicit free flag on `newCast`. Regression risk: low (absorbing an enemy's
+  spell keeps `paid` unset and is unchanged).
+- Verified: script (absorption arithmetic and bundle refund) + code read (the free-ready path); not run in the browser.
+- Source: cross-validation of external spec B (bug 5) and spec A (s3.3.2), 2026-11-30.
+
+### MAG-21 ExtraSpellPts "near Undead/Daedra/Humanoids/Animals" counts the player's own allies (Low)
+- Systems: classic enchantment ExtraSpellPts params 7-10 (and BadReactionsFrom, same helper); summons, necromancy
+  minions, companions. Files: `src/magic/enchantments.js:ExtraSpellPts:242-251`, `anyNearbyOfAffinity:421-425`,
+  `src/magic/hostEnchant.js:nearbyFoes:105-115`.
+- Root cause: `nearbyFoes` lists every live foe record within range, `team: 'PlayerAlly'` included, and
+  `anyNearbyOfAffinity` tests only the affinity. The artifact hooks filter allies themselves (`artifactEffects.js:135,167`).
+- Expected: the bonus when enemies of that kind are near. Actual: +75 max magicka (`EXTRA_SPELL_PTS_MAX_INCREASE`, `:42`)
+  as long as a matching ally stands within 18 m, i.e. always on for a necromancer with an undead minion. The flip side:
+  an allied Daedra or companion triggers BadReactionsFrom (`:396`).
+- DFU parity: `ExtraSpellPts.cs` uses `PlayerGPS.GetNearbyObjects` with no team filter; Bunnyfall's permanent allies
+  make it matter. Reproduction: code read. Fix: skip `team === 'PlayerAlly'` and spared foes in `anyNearbyOfAffinity`.
+  Regression risk: low. Verified: code read (production and DFU sources).
+- Source: cross-validation of external spec B (bug 12), 2026-11-30.
 
 ## 6. Hook points for other areas (not audited here)
 

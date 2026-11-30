@@ -39,21 +39,27 @@ End build (Daedric, skill 100, STR 100), DPS vs an unarmoured monster and vs a D
 - Material iron -> daedric = +65% per hit (flat +7 on a small roll); to-hit +2/tier is lost under the clamp (MEL 4.4).
 - Short blades are the weakest sustained weapons and the strongest openers (x1.5 unaware row, backstab, sneak).
 
-## 3. Ranged (measured, corrected for the melee rework rows)
+## 3. Ranged (measured, corrected for the melee rework rows and RRI swing timing)
 
-Archery 100, L30, AV0 monster (`data/ranged-summary.txt`, regenerated with the rework loaded):
+Corrected 2026-11-30 (cross-validation, `work/XV-tools-bench.md` R2): the Longsword reference had used the classic
+0.536 s swing; the game installs RRI swing timing at boot (`rriInstall.js:46`), which gives the player's Longsword
+0.828 s. Bows are therefore level with melee, not at 0.71x.
 
-| Weapon | Daedric DPS | Daedric per shot | cycle | Elven DPS / Elven Longsword (31.0 DPS) |
+Archery 100, L30, AV0 monster (`data/ranged-summary.txt`):
+
+| Weapon | Daedric DPS | Daedric per shot | cycle | Elven DPS / Elven Longsword (19.5 DPS, RRI) |
 |---|---|---|---|---|
-| Short Bow | 27.8 | 40.6 | 1.458 s | 22.1 -> 0.71x |
-| Long Bow | 27.1 | 39.6 | 1.458 s | 21.8 -> 0.70x |
-| Crossbow | 24.3 | 60.3 | 2.478 s | 20.3 -> 0.66x |
-| Royal Ballista, direct | 14.1 | 49.4 | 3.499 s | 11.9 -> 0.38x; with its own burst ~0.77x, +0.38x per extra body |
+| Short Bow | 27.8 | 40.6 | 1.458 s | 22.1 -> 1.13x |
+| Long Bow | 27.1 | 39.6 | 1.458 s | 21.8 -> 1.12x (Daedric vs Daedric Longsword 26.4: 1.03x) |
+| Crossbow | 24.3 | 60.3 | 2.478 s | 20.3 -> 1.04x |
+| Royal Ballista, direct | 14.1 | 49.4 | 3.499 s | 11.9 -> 0.61x; plus its own burst and one more hit per extra body |
 
-What ranged pays for its safety: ~30% of melee DPS, ammo (~2.3 arrows lost per 100 HP at Archery 100, 2 gold each,
+Across all ranks and foes bows sit at 0.85-1.23x a Longsword; the crossbow is 0.80-1.24x a Long Bow (RNG-10 retracted).
+
+What ranged pays for its safety: nothing in damage (1.03-1.12x melee), ammo (~2.3 arrows lost per 100 HP at Archery 100, 2 gold each,
 not a constraint past A75), nothing else. No draw time by default (RNG-05), no movement penalty while drawn, no range
 falloff to 270 m, and a running archer outpaces every chaser by 1.5-3.9 m/s. The ballista cannot kite (x0.6 foot
-speed). Verdict: on open ground a bow is ~70% of melee damage at zero risk, which is the main reason ranged feels strong
+speed). Verdict: on open ground a bow matches melee damage at zero risk, which is the main reason ranged feels strong
 despite lower numbers (RNG 4).
 
 Defects: RNG-01 (ballista hits its direct target twice, through walls, no cap), RNG-02 (crossbow and ballista deal 0 in
@@ -133,14 +139,15 @@ order dependence, no error isolation).
 
 ## 8. Is melee, ranged and magic comparable?
 
-| L30 offline, 60 s DPS (measured) | Value |
-|---|---|
-| Claymore | 35.1 |
-| Long Bow | 31.6 |
-| Fireball | 31.6 (pool-limited: 6.3 over 300 s) |
-| Custom efficient spell | 64.7 (12.9 over 300 s) |
-| Custom DoT + efficient | **393.6** (176 over 300 s) |
+| 60 s DPS (measured, corrected 2026-11-30) | L30 offline | L30 online (opt) |
+|---|---|---|
+| Claymore | 31.8 | 245.1 |
+| Long Bow | 30.8 | 227.5 |
+| Fireball | 31.6 (pool-limited: 6.3 over 300 s) | 408.1 |
+| Custom efficient spell | 99.1 (19.8 over 300 s) | 1,202.0 |
+| Custom DoT + efficient | **409.8** (183.4 over 300 s) | **2,025.6** |
 
-Melee and ranged are within 0.7-1.1x of each other (ranged trades ~30% for safety). Standard spells are comparable to
-weapons in a burst and far below over a long fight. **Custom spells are 2-11x every weapon** (MAG-01, MAG-04): the
+Melee and ranged are level with each other (bows 0.85-1.23x a Longsword; ranged pays nothing for safety). Standard
+spells are comparable to weapons offline in a burst and far below over a long fight, but online (spell potency x1.40,
+online pricing) Fireball is 1.7x a Claymore. **Custom spells are 3-13x every weapon** (MAG-01, MAG-04): the
 problem with magic is spellmaking, not the base spell list (see 05).

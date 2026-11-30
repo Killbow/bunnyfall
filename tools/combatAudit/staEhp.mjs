@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Combat audit (STA): effective health against physical blows (PCAAO core, real enemies) and against each magic element
 // (the production saving throw), for light / heavy / mage / hybrid builds early, mid and late. Diagnostic only.
-// Run: node tools/combatAudit/staEhp.mjs [--arena2 ../bunnyfall-data/ARENA2] [--n 3000]
-import { writeFileSync, mkdirSync } from 'node:fs';
+// Run: node tools/combatAudit/staEhp.mjs [--arena2 <dir>] [--n 2000]
+//      ARENA2: --arena2, else $ARENA2_PATH, else ../bunnyfall-data/ARENA2 (class careers); missing data is an error.
+//      --n 2000 is the default and what the committed sta_ehp_*.csv were written with.
+import { writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { isMain } from '../lib/isMain.mjs';
 import { pcaaoAttackDamage } from '../../src/combat/pcaao.js';
 import { makeEnemyEntity } from '../../src/characters/enemyEntity.js';
@@ -106,7 +109,9 @@ const csv = (list) => [Object.keys(list[0]).join(','), ...list.map((r) => Object
 
 if (isMain(import.meta.url)) {
   const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-  const { phys, magic, guardKeep } = run(arg('arena2', '../bunnyfall-data/ARENA2'), Number(arg('n', 3000)));
+  const arena2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
+  if (!existsSync(arena2) || !statSync(arena2).isDirectory()) throw new Error(`staEhp: ARENA2 not found at '${resolve(arena2)}'. Run sh tools/fetch-data.sh and set ARENA2_PATH or pass --arena2.`);
+  const { phys, magic, guardKeep } = run(arena2, Number(arg('n', 2000)));
   mkdirSync('docs/combat-audit/data', { recursive: true });
   writeFileSync('docs/combat-audit/data/sta_ehp_physical.csv', csv(phys));
   writeFileSync('docs/combat-audit/data/sta_ehp_magic.csv', csv(magic));

@@ -70,8 +70,9 @@ cadence 1.1 s (ENM). Ally cadence = ENM's `swingsPerMin` of the ally's own row (
   | Skeleton (Animate Dead, 56 g, 8 sp) | 5.6 | 5.4 | 4.7 | 5.1 | 42-56 |
 
   Per landed hit a Lich deals ~118 (56.8 / 0.482) against a Barbarian of 23 HP at L1, 140 at L10, 401 at L30.
-  DPS at L30: Ancient Lich 68.3 x 45.4/60 = **51.6** vs the player's 14.7 (3.5x); three minions (3 slots) 155 DPS
-  (10.5x). Raise chance is 25 + floor(L/5)% (25% at L1, 31% at L30); reagents (lich dust) are spent only on success.
+  DPS at L30: Ancient Lich 68.8 x 45.4/60 = **52.0** vs the player's 19.6 (2.7x); three minions (3 slots) ~156 DPS
+  (8.0x). Corrected 2026-11-30 (cross-validation): the player reference now swings at the measured 0.833 s (RRI),
+  not 1.1 s, so the earlier 14.7 DPS / 3.5x overstated the gap (`work/XV-tools-bench.md`). Raise chance is 25 + floor(L/5)% (25% at L1, 31% at L30); reagents (lich dust) are spent only on success.
 - Reproduction: `node tools/combatAudit/gapAllies.mjs --n 1000`; in game, buy "Call Ascended Minion", carry Lich
   Dust (grave robbing: 1 of 11 success texts, `necroLaw.js:93-118`), cast until it rises, fight anything.
 - Fix: scale minion damage and HP from the caster (e.g. `damageScale = f(magnitude, Mysticism) / row mean`, cap at the
@@ -91,9 +92,9 @@ cadence 1.1 s (ENM). Ally cadence = ENM's `swingsPerMin` of the ally's own row (
 - Root cause: an ally blow enters `damageFoe` with `fromPlayer:false, striker` (`exteriorFoes.js:389,1137`), so it is
   never noted as a fighter. Encounter size, foe toughness and foe damage are computed from players only.
 - Expected: either companions count toward `foeFighters` (as a fraction of a player) or the slot budget is priced in.
-- Actual (L30, `gap_allies.csv`): solo player 14.7 DPS. Plus 3 plain crew/thralls: +3 x 8.67 x 33.5/60 = +14.5 DPS
-  (2.0x) and +973-1,460 HP of bodies. Plus 3 rank-5 sworn revenants: +33.5 DPS (3.3x) and +3,284 HP (10.6x the
-  player's 310); with Daedric longswords given: +50.5 DPS (4.4x). Foes stay at toughness 1.0, damage 1.0, no extra foe;
+- Actual (L30, `gap_allies.csv`): solo player 19.6 DPS (was 14.7 before the 0.833 s swing correction). Plus 3 plain crew/thralls: +3 x 8.67 x 33.5/60 = +14.5 DPS
+  (1.74x) and +973-1,460 HP of bodies. Plus 3 rank-5 sworn revenants: +33.5 DPS (2.7x) and +3,284 HP (10.6x the
+  player's 310); with Daedric longswords given: +50.5 DPS (3.6x). Foes stay at toughness 1.0, damage 1.0, no extra foe;
   a real 4-player party would face toughness 2.5, damage 1.3 and one more foe per group.
 - Reproduction: `node tools/combatAudit/gapAllies.mjs`; in game, any companion's kill leaves `foeFighters` at 1.
 - Fix: note an ally striker as a fighter keyed by its owner with weight (e.g. 0.5 player each) in both doors, or

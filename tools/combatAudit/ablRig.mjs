@@ -5,11 +5,18 @@
 //   node tools/combatAudit/ablRig.mjs
 globalThis.location = { search: '?abilities' };
 
-const { registerCustomTemplates } = await import('../../src/items/itemTemplates.js');
-const { RRI_TEMPLATES } = await import('../../src/mods/rriItems.js');
+// The game's installs, in boot order: PCAAO (worldTick.js, evaluated first), then scenes/shared.js:733-734
+// installRoleplayRealismItems() (RRI templates and template patches, weapon damage override, melee anim time) and
+// installRoleplayRealism() (RR hooks and its melee anim-time wrapper, which defers to RRI's while weaponBalance is on).
+// Before 2026-11-30 the rig registered only RRI's templates, so swings ran on the classic anim time.
+const { installPcaao } = await import('../../src/combat/pcaao.js');
+const { installRoleplayRealismItems } = await import('../../src/mods/rriInstall.js');
+const { installRoleplayRealism } = await import('../../src/mods/rrInstall.js');
 const { installHeavyGear } = await import('../../src/systems/heavyGear.js');
 const { installCrossbowLoot } = await import('../../src/items/crossbow.js');
-registerCustomTemplates(RRI_TEMPLATES);
+installPcaao();
+installRoleplayRealismItems();
+installRoleplayRealism();
 installHeavyGear();
 installCrossbowLoot();
 

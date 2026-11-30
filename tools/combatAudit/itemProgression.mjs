@@ -4,6 +4,9 @@
 // Offense: average damage of one swing (every roll of the weapon range enumerated), Strength 50 unless a step says
 // otherwise, no backstab, no swing-direction modifier, neutral target. Defense: hit-chance points one body part
 // takes off an enemy's swing, and the share of a hurt kept after the percentage guards.
+// Crafted steps use the largest craftMods.h a lawful Daedric craft can roll (craftCeiling.mjs over the production craft
+// law: Craftwork swing 40 gives h +18 on a Daedric weapon and +15 on a Daedric cuirass, the plain swing 20 gives +9 / +8),
+// not the swing itself (+40 / +20 are reachable only with steel-like leans).
 // Reads only.
 
 import { writeFileSync } from 'node:fs';
@@ -16,6 +19,7 @@ import { WEAPON_POWER } from '../../src/combat/meleeRework.js';
 import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, GUARD_LEAST } from '../../src/characters/powerCeiling.js';
 import { itemArmorValue, ARMOR_MATERIAL } from '../../src/items/armorMaterials.js';
 import { CRAFT_SWING, CRAFTWORK_SWING } from '../../src/net/craft/craftLaw.js';
+import { craftStatMax } from './craftCeiling.mjs';
 import { POTENT_VS_DAMAGE } from '../../src/magic/enchantments.js';
 import { SIGIL_SETS, stageValue, SET_STAGE_MAX } from '../../src/items/sigilSets.js';
 import { readLines } from '../../src/items/lootRarity.js';
@@ -38,8 +42,10 @@ const avgSwing = (weapon, { str = 50, flat = 0, layerMult = 1 } = {}) => {
 };
 
 // Offense ladder on the Dai-katana (123), the top two-hander, and the Longsword (120).
+const FORM_OF = { 120: 'longsword', 123: 'daikatana' };
 function ladder(t) {
   const rework = WEAPON_POWER[t]?.[0] ?? 1;
+  const hTop = craftStatMax({ ingot: 'ingot:daedric', forms: [FORM_OF[t]], swing: CRAFTWORK_SWING }).value;
   const base = { group: 'Weapons', templateIndex: t, material: 0 };
   const steps = [];
   const push = (step, item, opt = {}, layer = '') => {
@@ -66,11 +72,11 @@ function ladder(t) {
   push('5 + Heirloom gen 5', heir, { str: 100 }, `x${1 + (HEIRLOOM_DAMAGE_PER_GEN * HEIRLOOM_GEN_MAX) / 100} roll`);
   const v6 = push('6 + melee-rework weapon row', heir, { str: 100, layerMult: rework }, `x${rework}`);
   // Crafted path for comparison: Masterwork Daedric with craftwork craftMods h at its top (no sockets, no sigil, no heirloom ban).
-  const master = { ...daedric, rarity: 'legendary', provenance: '0123456789abcdef', craftMods: { h: CRAFTWORK_SWING, t: 0, l: 0, a: 0 }, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.legendary[1] }] };
-  push(`6c Crafted Masterwork alt: h +${CRAFTWORK_SWING}%, damage 40, Str 100, rework`, master, { str: 100, layerMult: rework }, 'craftMods.h scales template min/max');
+  const master = { ...daedric, rarity: 'legendary', provenance: '0123456789abcdef', craftMods: { h: hTop, t: 0, l: 0, a: 0 }, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.legendary[1] }] };
+  push(`6c Crafted Masterwork alt: h +${hTop}% (lawful Daedric top), damage 40, Str 100, rework`, master, { str: 100, layerMult: rework }, 'craftMods.h scales template min/max');
   push('6d Crafted Masterwork alt + heirloom gen 5', { ...master, heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } }, { str: 100, layerMult: rework }, 'best legit pre-blow');
-  const craftedRare = { ...daedric, rarity: 'rare', provenance: '0123456789abcdef', craftMods: { h: CRAFTWORK_SWING, t: 0, l: 0, a: 0 }, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.rare[1] }], heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } };
-  push('6e Crafted Rare alt: h +40, damage 25, heirloom (then imprint + Item Maker, EQP-06)', craftedRare, { str: 100, layerMult: rework }, 'Rare path');
+  const craftedRare = { ...daedric, rarity: 'rare', provenance: '0123456789abcdef', craftMods: { h: hTop, t: 0, l: 0, a: 0 }, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.rare[1] }], heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } };
+  push(`6e Crafted Rare alt: h +${hTop}, damage 25, heirloom (then imprint + Item Maker, EQP-06)`, craftedRare, { str: 100, layerMult: rework }, 'Rare path');
   // A sigil piece can never be an heirloom (heirloomEligible), so the sigil path drops step 5.
   const sigil = 1 + BLOW_TOPS.sigil / 100;
   const noHeir = avgSwing(legGems, { str: 100, layerMult: rework }) * sigil;
@@ -91,12 +97,14 @@ rows.push(...ladder(123), ...ladder(120));
 
 // Defense ladder: one body part (chest), hit-chance points removed from an enemy swing.
 const piece = (material, extra = {}) => ({ group: 'Armor', templateIndex: 102, material, ...extra });
+const chestTop = (swing) => craftStatMax({ ingot: 'ingot:daedric', forms: ['cuirass'], swing }).value;
+const H_PLAIN = chestTop(CRAFT_SWING), H_WORK = chestTop(CRAFTWORK_SWING);
 const defSteps = [
   ['0 Leather', itemArmorValue(piece(ARMOR_MATERIAL.Leather)) * 5, 'AV 3 x5'],
   ['1 Iron plate', itemArmorValue(piece(ARMOR_MATERIAL.Iron)) * 5, 'AV 7 x5'],
   ['2 Daedric plate', itemArmorValue(piece(ARMOR_MATERIAL.Daedric)) * 5, 'AV 21 x5'],
-  [`3 Crafted Daedric, craftMods.h +${CRAFT_SWING}`, itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: CRAFT_SWING } })) * 5, 'AV x1.2'],
-  [`3b Crafted Daedric, craftwork h +${CRAFTWORK_SWING}`, itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: CRAFTWORK_SWING } })) * 5, 'AV x1.4'],
+  [`3 Crafted Daedric, craftMods.h +${H_PLAIN} (lawful top, swing ${CRAFT_SWING})`, itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: H_PLAIN } })) * 5, `AV x${1 + H_PLAIN / 100}`],
+  [`3b Crafted Daedric, craftwork h +${H_WORK} (lawful top, swing ${CRAFTWORK_SWING})`, itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: H_WORK } })) * 5, `AV x${1 + H_WORK / 100}`],
 ];
 let pts = defSteps[4][1];
 const addDef = (step, add, layer) => { pts += add; defSteps.push([step, pts, layer]); };

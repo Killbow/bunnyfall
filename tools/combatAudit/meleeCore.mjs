@@ -1,27 +1,31 @@
 #!/usr/bin/env node
 // Combat audit (diagnostic only, changes nothing at runtime): the core melee pipeline measured through the
-// PRODUCTION functions, installed the way the game installs them (installPcaao from worldTick.js, the RRI weapon
-// damage override and swing-time override from rriInstall.js, the melee rework and swing law by import).
+// PRODUCTION functions, installed the way the game installs them: installPcaao (worldTick.js), then the boot's
+// installRoleplayRealismItems() and installRoleplayRealism() (scenes/shared.js:733-734: RRI templates AND template
+// patches, custom armour values, weapon damage override, enemy equipment assigner, melee anim time, then RR's hooks
+// and its anim-time wrapper), the melee rework and swing law by import. DEX (installed after them at boot) is not
+// installed: it only swaps enemy rows and the enemy equipment assigner, which the player-side grid does not read.
 //
 // Run:  node tools/combatAudit/meleeCore.mjs [--n 2000] [--quick]
-// Out:  docs/combat-audit/data/melee_core.csv            player -> monster/class grid (weapon x material x skill x STR x target)
+// Out:  docs/combat-audit/data/melee_core.csv            player -> monster/class grid (weapon x material x skill x STR x target), SPD 50
+//       docs/combat-audit/data/melee_core_speed.csv      the Speed axis (50/80/100/115) at steel and daedric, skill 50/100, STR 50/100
 //       docs/combat-audit/data/melee_enemy_to_player.csv enemy -> player by armour set
 //       docs/combat-audit/data/melee_core_probes.json    targeted probes (caps, crit/luck, natural resist, cliffs ...)
 // Every random draw (Math.random included, which the melee rework's flail whip reads) is a seeded mulberry32.
 import fs from 'node:fs';
-import { registerCustomTemplates } from '../../src/items/itemTemplates.js';
-import { RRI_TEMPLATES } from '../../src/mods/rriItems.js';
 import { mintCondition } from '../../src/items/itemTemplates.js';
-import { registerWeaponDamageOverride, WEAPONS, weaponSkillUsed } from '../../src/characters/weapons.js';
-import { rriWeaponMinDamage, rriWeaponMaxDamage } from '../../src/mods/rriRealism.js';
-import { rriAnimTimeOverride } from '../../src/mods/rriKits.js';
-import { registerMeleeWeaponAnimTime, getMeleeWeaponAnimTime, swingPacePct, SWING_FRAME_MIN, MELEE_NUM_FRAMES, HIT_FRAME_MELEE } from '../../src/characters/weaponStates.js';
+import { WEAPONS, weaponSkillUsed } from '../../src/characters/weapons.js';
+import { installRoleplayRealismItems } from '../../src/mods/rriInstall.js';
+import { installRoleplayRealism } from '../../src/mods/rrInstall.js';
+import { getMeleeWeaponAnimTime, swingPacePct, SWING_FRAME_MIN, MELEE_NUM_FRAMES, HIT_FRAME_MELEE } from '../../src/characters/weaponStates.js';
 import '../../src/combat/swingLaw.js';
 import '../../src/combat/meleeCleave.js'; // registers the whole melee rework (weapon rows, families, pierce, shield block, burden)
 import { installPcaao, uninstallPcaao, pcaaoModules, pcaaoCriticalStrike, pcaaoNaturalDamageResistance, pcaaoArmorDamageReductionWithWeapon, pcaaoArmorMaterialIdentifier, PCAAO_REDUCTION_ROWS } from '../../src/combat/pcaao.js';
 import { calculateAttackDamage, formulaOverride } from '../../src/combat/formulas.js';
 import { weaponBlowMods, newMods } from '../../src/characters/entityMods.js';
 import { equipEnemy } from '../../src/combat/hostCombat.js';
+import { enemyArmorValues } from '../../src/combat/enemyEquipment.js';
+import { liveStat } from '../../src/characters/statMods.js';
 import { chooseEnemyWeapon } from '../../src/combat/formulas.js';
 import { BLOW_TOPS, BLOW_MOST, GUARD_TOPS, GUARD_LEAST, blowRoom, guardRoom, openBlowCeiling, closeBlowCeiling, openGuardCeiling, closeGuardCeiling } from '../../src/characters/powerCeiling.js';
 import { SWING_MODS, playerAttackOptions } from '../../src/combat/playerWeapon.js';
@@ -48,25 +52,30 @@ Math.random = () => _rng();
 const seed = (s) => { _rng = mulberry32(s); };
 
 // --- the game's installs ---------------------------------------------------------------------------------------
-registerCustomTemplates(RRI_TEMPLATES);
-registerWeaponDamageOverride({ min: rriWeaponMinDamage, max: rriWeaponMaxDamage }); // rriInstall.js:45
-registerMeleeWeaponAnimTime(rriAnimTimeOverride); // rriInstall.js:46 (RR's wrapper defers to it while weaponBalance is on)
-installPcaao(); // world/worldTick.js:49, reads the live (default) switches
+installPcaao(); // world/worldTick.js:49, reads the live (default) switches; evaluated before the scene boot
+installRoleplayRealismItems(); // scenes/shared.js:733
+installRoleplayRealism(); // scenes/shared.js:734 (its anim-time wrapper defers to RRI's while weaponBalance is on)
 const MODULES = pcaaoModules();
 
 // --- entities ----------------------------------------------------------------------------------------------------
 const STAT_KEYS = ['strength', 'intelligence', 'willpower', 'agility', 'endurance', 'personality', 'speed', 'luck'];
 const stats = (o = {}) => ({ ...Object.fromEntries(STAT_KEYS.map((k) => [k, 50])), ...o });
 const skillsAll = (v) => Object.fromEntries(Array.from({ length: 35 }, (_, i) => [i, v]));
+// `skill` is the EFFECTIVE skill: skillOverrides short-circuit skills.js skillValue (no masterCappedSkill, no
+// effectiveSkill soft cap), so 140 is the effective ceiling (skillSoftcap.js effectiveSkill(200) = 140, raw 140 -> 112).
+// The same values are mirrored into `skills` for the readers that take raw skills (climbedSkill / weaponClimb,
+// martial and master-skill checks); offline those add nothing to the grid.
 export function makePlayer({ str = 50, skill = 50, level = 10, weapon = null, statsO = {}, crit = null }) {
+  const overrides = { ...skillsAll(skill), ...(crit != null ? { [SKILLS.CriticalStrike]: crit } : {}) };
   const p = {
     isPlayer: true, level, raceId: RACES.Breton, race: 'Breton', stats: stats({ strength: str, ...statsO }),
-    skillOverrides: { ...skillsAll(skill), ...(crit != null ? { [SKILLS.CriticalStrike]: crit } : {}) },
+    skillOverrides: overrides, skills: Array.from({ length: 35 }, (_, i) => overrides[i]),
     career: { weaponArmorShieldsBitfield: 0, abilityFlagsAndSpellPointsBitfield: 0, attackModifierFlags: 0 },
     health: 1e6, maxHealth: 1e6, items: [], activeEffects: [], reflexes: 2, biographyAvoidHitMod: 0,
   };
-  // A stat above 100 needs a raised maximum (statMods.js liveStat caps at 100 + statMax), as fortify-max effects give.
-  const over = Object.entries(statsO).filter(([, v]) => v > 100);
+  // A stat above 100 needs a raised maximum (statMods.js liveStat caps at 100 + statMax), as Firmament gives
+  // (firmamentPowers.js firmamentFold: stats + statMax, lawful +15 per attribute, firmamentLaw.js statDef).
+  const over = Object.entries(p.stats).filter(([, v]) => v > 100);
   if (over.length) { p._mods = newMods(); for (const [k, v] of over) p._mods.statMax[k] = v - 100; }
   if (weapon) { equipTableOf(p)[EQUIP_SLOTS.RightHand] = weapon; p.items.push(weapon); }
   return p;
@@ -78,13 +87,18 @@ export function makeWeapon(templateIndex, material, conditionPct = 100) {
 }
 const ARMOR_TEMPLATES = [102, 103, 104, 105, 106, 107, 108];
 function dressArmor(e, material, h = 0) {
+  const pieces = [];
   for (const ti of ARMOR_TEMPLATES) {
     const it = mintCondition({ group: 'Armor', templateIndex: ti, material, name: `a${ti}` });
     it.currentCondition = it.maxCondition;
     if (h) it.craftMods = { h, t: 0, l: 0, a: 0 };
     const slot = { 102: 'ChestArmor', 103: 'Gloves', 104: 'LegsArmor', 105: 'LeftArm', 106: 'RightArm', 107: 'Head', 108: 'Feet' }[ti];
     equipTableOf(e)[EQUIP_SLOTS[slot]] = it; e.items.push(it);
+    pieces.push({ piece: ti, material, item: it });
   }
+  // A class foe's armour values as the live equip path sets them (enemyEquipment.js enemyArmorValues: 100 - 5 x value
+  // per part, capped at 60, boots skipped). The classic core reads them; PCAAO uses a flat 60 for class foes.
+  if (e.isClass) e.armorValues = enemyArmorValues(e, pieces);
   return e;
 }
 // Reference foes as the stats card (combatStats.js REFERENCE_FOES) and the bestiary bands define them.
@@ -114,10 +128,10 @@ export function swingPeriod(entity, weapon, speed = 50, fps = 60) {
 
 // --- one cell ----------------------------------------------------------------------------------------------------
 const STRIKES = ['StrikeLeft', 'StrikeRight', 'StrikeUp', 'StrikeDown', 'StrikeDownLeft', 'StrikeDownRight']; // the 6 click directions, equal odds
-export function measure({ templateIndex, material, skill, str, foeKind, n = N, s = 7, core = 'pcaao' }) {
-  seed(s * 7919 + (templateIndex ?? 0) * 131 + material * 17 + skill * 3 + str);
+export function measure({ templateIndex, material, skill, str, foeKind, n = N, s = 7, core = 'pcaao', speed = 50 }) {
+  seed(s * 7919 + (templateIndex ?? 0) * 131 + material * 17 + skill * 3 + str + (speed === 50 ? 0 : speed * 100003));
   const weapon = templateIndex == null ? null : makeWeapon(templateIndex, material);
-  const player = makePlayer({ str, skill, weapon });
+  const player = makePlayer({ str, skill, weapon, statsO: speed === 50 ? {} : { speed } });
   const foe = makeFoe(foeKind);
   let hits = 0, total = 0, crits = 0, max = 0, zeroHits = 0;
   for (let i = 0; i < n; i++) {
@@ -133,10 +147,11 @@ export function measure({ templateIndex, material, skill, str, foeKind, n = N, s
     if (d > 0) { hits++; total += d; if (d > max) max = d; }
     void notes;
   }
-  const per = swingPeriod(player, weapon, 50);
+  // PlayerWeapon feeds the swing machine liveStat(entity, 'speed') (rig and playerWeapon.js liveSpeed).
+  const per = swingPeriod(player, weapon, liveStat(player, 'speed'));
   const meanSwing = total / n;
   return {
-    core, weapon: templateIndex == null ? 'HandToHand' : templateIndex, material: weapon ? material : '', skill, str, foe: foeKind,
+    core, weapon: templateIndex == null ? 'HandToHand' : templateIndex, material: weapon ? material : '', skill, str, ...(speed === 50 ? {} : { speed }), foe: foeKind,
     hitRate: +(hits / n).toFixed(4), meanPerHit: hits ? +(total / hits).toFixed(3) : 0, meanPerSwing: +meanSwing.toFixed(3), maxHit: max,
     tickS: +per.tick.toFixed(4), swingS_nominal: +per.nominal.toFixed(4), swingS_60fps: +per.framed.toFixed(4),
     dps_nominal: +(meanSwing / per.nominal).toFixed(3), dps_60fps: +(meanSwing / per.framed).toFixed(3),
@@ -208,7 +223,8 @@ function probes() {
       seed(luck + 11);
       const p = makePlayer({ statsO: { luck }, crit: 100 });
       let c = 0; for (let i = 0; i < 20000; i++) if (pcaaoCriticalStrike(p, Math.random)) c++;
-      rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: Math.floor(Math.fround((luck - 50) / 25)) });
+      // lawful: within the Firmament cap (luck 100 + 15); higher values probe the formula only.
+      rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: Math.floor(Math.fround((luck - 50) / 25)), lawful: luck <= 115 });
     }
     out.critVsLuck = rows;
     const p0 = makePlayer({ statsO: { luck: 150 }, crit: 0 });
@@ -358,4 +374,13 @@ if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || proce
   }
   fs.writeFileSync(`${OUT}/melee_core.csv`, toCsv(rows));
   console.error(`grid ${rows.length} rows x ${N} swings done ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  // Speed axis: SPD 50 / 80 / 100 / 115 (115 = the Firmament +15 cap; RRI's anim time stops at 100, to-hit does not).
+  const speedRows = [];
+  for (const foe of ['monster_av0', 'class_daedric']) for (const str of [50, 100]) for (const skill of [50, 100]) for (const mat of [1, 9]) for (const speed of [50, 80, 100, 115]) {
+    if (mat === 1) speedRows.push(measure({ templateIndex: null, material: 0, skill, str, foeKind: foe, speed }));
+    for (const ti of MELEE) speedRows.push(measure({ templateIndex: ti, material: mat, skill, str, foeKind: foe, speed }));
+  }
+  for (const r of speedRows) if (r.speed == null) r.speed = 50;
+  fs.writeFileSync(`${OUT}/melee_core_speed.csv`, toCsv(speedRows.map(({ speed, ...r }) => ({ ...r, speed }))));
+  console.error(`speed axis ${speedRows.length} rows done ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }

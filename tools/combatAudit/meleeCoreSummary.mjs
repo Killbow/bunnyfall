@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // Combat audit (diagnostic only): summarises docs/combat-audit/data/melee_core.csv (written by meleeCore.mjs) into
-// docs/combat-audit/data/melee_core_summary.json and prints markdown tables for the MEL notes.
+// docs/combat-audit/data/melee_core_summary.json and prints markdown tables for the MEL notes. The main grid is SPD 50;
+// melee_core_speed.csv (same script) adds the Speed axis, summarised under `speedAxis`.
 // Run: node tools/combatAudit/meleeCoreSummary.mjs
 import fs from 'node:fs';
 
 const DATA = 'docs/combat-audit/data';
-const [head, ...lines] = fs.readFileSync(`${DATA}/melee_core.csv`, 'utf8').trim().split('\n');
-const keys = head.split(',');
-const rows = lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [keys[i], /^-?[\d.]+$/.test(v) ? Number(v) : v])));
+const readCsv = (file) => {
+  const [head, ...lines] = fs.readFileSync(`${DATA}/${file}`, 'utf8').trim().split(/\r?\n/);
+  const keys = head.split(',');
+  return lines.map((l) => Object.fromEntries(l.split(',').map((v, i) => [keys[i], /^-?[\d.]+$/.test(v) ? Number(v) : v])));
+};
+const rows = readCsv('melee_core.csv');
 const NAME = { 113: 'Dagger', 114: 'Tanto', 115: 'Staff', 116: 'Shortsword', 117: 'Wakizashi', 118: 'Broadsword', 119: 'Saber', 120: 'Longsword', 121: 'Katana', 122: 'Claymore', 123: 'Dai-katana', 124: 'Mace', 125: 'Flail', 126: 'Warhammer', 127: 'Battle Axe', 128: 'War Axe', 513: "Archer's Axe", 514: 'Light Flail', HandToHand: 'Hand-to-hand' };
 const pick = (q) => rows.filter((r) => Object.entries(q).every(([k, v]) => r[k] === v));
 const out = {};
@@ -50,6 +54,22 @@ out.skill140 = pick({ weapon: 120, material: 9, str: 100, foe: 'monster_av-10' }
 const end = out.rankEnd;
 out.dpsSpreadEnd = { best: end[0], worst: end.at(-1), ratio: +(end[0].dps / end.at(-1).dps).toFixed(2) };
 
+// Speed axis: DPS at SPD 50 / 80 / 100 / 115 (115 = Firmament +15), armour-0 monster, and the 50 -> 100 ratio over
+// every cell of melee_core_speed.csv.
+if (fs.existsSync(`${DATA}/melee_core_speed.csv`)) {
+  const sp = readCsv('melee_core_speed.csv');
+  const at = (q) => sp.find((r) => Object.entries(q).every(([k, v]) => r[k] === v));
+  const SPEEDS = [50, 80, 100, 115];
+  out.speedAxis = { builds: [] };
+  for (const [weapon, material] of [[120, 9], [113, 9], [122, 9], [126, 9], ['HandToHand', '']]) for (const [skill, str] of [[50, 50], [100, 100]]) {
+    const cells = SPEEDS.map((speed) => at({ weapon, material, skill, str, foe: 'monster_av0', speed }));
+    out.speedAxis.builds.push({ weapon: NAME[weapon] ?? weapon, material, skill, str, ...Object.fromEntries(cells.map((c, i) => [`dps${SPEEDS[i]}`, c.dps_60fps])),
+      swing50: cells[0].swingS_60fps, swing100: cells[2].swingS_60fps, gain50to100: +(cells[2].dps_60fps / cells[0].dps_60fps).toFixed(3) });
+  }
+  const ratios = sp.filter((r) => r.speed === 100).map((r) => r.dps_60fps / at({ weapon: r.weapon, material: r.material, skill: r.skill, str: r.str, foe: r.foe, speed: 50 }).dps_60fps).sort((a, b) => a - b);
+  out.speedAxis.ratio50to100 = { cells: ratios.length, min: +ratios[0].toFixed(3), median: +ratios[ratios.length >> 1].toFixed(3), max: +ratios.at(-1).toFixed(3) };
+}
+
 fs.writeFileSync(`${DATA}/melee_core_summary.json`, JSON.stringify(out, null, 1));
 const md = (arr) => { const k = Object.keys(arr[0]); return [`| ${k.join(' | ')} |`, `|${k.map(() => '---').join('|')}|`, ...arr.map((r) => `| ${k.map((x) => r[x]).join(' | ')} |`)].join('\n'); };
 console.log('### rankMid (steel, skill 50, STR 50, monster av0)\n' + md(out.rankMid));
@@ -61,3 +81,4 @@ console.log('\n### strLadder\n' + md(out.strLadder));
 console.log('\n### skill140\n' + md(out.skill140));
 console.log('\n### hitBySkill\n' + JSON.stringify(out.hitBySkill));
 console.log('\n### anomalies\n' + JSON.stringify(out.anomalies));
+if (out.speedAxis) console.log('\n### speedAxis (monster av0, 60 fps)\n' + md(out.speedAxis.builds) + '\n' + JSON.stringify(out.speedAxis.ratio50to100));

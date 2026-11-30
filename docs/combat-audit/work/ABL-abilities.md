@@ -92,31 +92,46 @@ Rotation DPS divided by swing-only DPS, 21 melee styles, min / median / max, bes
 
 | Rank | 5 s | 15 s | 60 s | 60 s with recovery cancel (ABL-04) | 60 s capstone only | dmg/fatigue: swing vs best rotation |
 |---|---|---|---|---|---|---|
-| 25 | 1.00 / 1.27 / 1.60 | 1.00 / 1.25 / 1.43 | 1.00 / 1.22 / 1.36 | same | - | 0.40 vs 0.23 |
-| 50 | 1.25 / 1.42 / 1.92 | 1.17 / 1.35 / 1.66 | 1.15 / 1.28 / 1.46 | same | - | 1.63 vs 0.53 |
-| 75 | 1.38 / 1.82 / 2.56 | 1.31 / 1.63 / 2.07 | 1.28 / 1.55 / 1.96 | 1.31 / 1.57 / 1.97 | - | 2.61 vs 0.26 |
-| 100 | 1.71 / 2.00 / 2.46 | 1.25 / 1.48 / 1.82 | 1.19 / 1.42 / 1.70 | 1.25 / 1.48 / 1.76 | 1.06 / 1.08 / 1.14 | 3.88 vs 0.41 |
-| 130 | 1.73 / 1.99 / 2.48 | 1.26 / 1.48 / 1.83 | 1.19 / 1.43 / 1.71 | 1.25 / 1.49 / 1.76 | 1.06 / 1.09 / 1.15 | 4.10 vs 0.42 |
+| 25 | 1.00 / 1.29 / 1.60 | 1.00 / 1.18 / 1.43 | 1.00 / 1.21 / 1.36 | same | - | 0.48 vs 0.26 |
+| 50 | 1.25 / 1.46 / 1.91 | 1.12 / 1.37 / 1.62 | 1.14 / 1.30 / 1.47 | same | - | 1.68 vs 0.59 |
+| 75 | 1.41 / 1.98 / 2.70 | 1.38 / 1.67 / 2.17 | 1.30 / 1.58 / 2.02 | 1.33 / 1.58 / 2.02 | - | 2.70 vs 0.26 |
+| 100 | 1.71 / 2.20 / 2.63 | 1.36 / 1.54 / 1.96 | 1.23 / 1.50 / 1.86 | 1.28 / 1.55 / 1.91 | 1.07 / 1.10 / 1.18 | 4.04 vs 0.41 |
+| 130 | 1.73 / 2.22 / 2.66 | 1.37 / 1.57 / 1.97 | 1.24 / 1.51 / 1.87 | 1.28 / 1.55 / 1.92 | 1.07 / 1.10 / 1.19 | 4.17 vs 0.42 |
 
-Ranged, 60 s best vs plain shot at rank 100: short bow 2.18, long bow 2.25, crossbow 2.49, ballista 3.04 (plain
+Corrected 2026-11-30 (cross-validation): two tool fixes. (1) `abilityDps.mjs` left `Math.random` unseeded and the flail whip
+(`meleeRework.js:128`) reads it, so flail rows drifted run to run (up to 13% on one cell); it is now seeded and two
+runs are byte-identical. (2) `ablRig.mjs` never installed RRI/RR, so swings and abilities ran on the classic anim time
+and without RRI's template patches and weapon damage override; it now installs PCAAO, `installRoleplayRealismItems()`
+and `installRoleplayRealism()` in the boot order (`scenes/shared.js:733-734`). The rank-100 Longsword swing goes
+0.604 -> 0.687 s. Old table (seeded, pre-RRI): 25: 1.00/1.27/1.60, 1.00/1.25/1.43, 1.00/1.22/1.36, 0.40 vs 0.23;
+50: 1.25/1.42/1.92 (1.91 seeded), 1.17/1.35/1.66 (1.55), 1.15/1.28/1.46, 1.63 vs 0.53; 75: 1.38/1.82/2.56,
+1.31/1.63/2.07 (2.03), 1.28/1.55/1.96, 1.31/1.57/1.97, 2.61 vs 0.26; 100: 1.71/2.00/2.46 (2.43), 1.25/1.48/1.82 (1.81),
+1.19/1.42/1.70 (1.69), 1.25/1.48/1.76 (1.73), 1.06/1.08/1.14, 3.88 vs 0.41; 130: 1.73/1.99/2.48 (2.45),
+1.26/1.48/1.83 (1.82), 1.19/1.43/1.71 (1.70), 1.25/1.49/1.76 (1.73), 1.06/1.09/1.15, 4.10 vs 0.42 (values in
+brackets: after the seeding fix alone).
+
+Ranged, 60 s best vs plain shot at rank 100: short bow 2.18, long bow 2.25, crossbow 2.49, ballista 3.04 (unchanged by
+the 2026-11-30 RRI fix) (plain
 crossbow/ballista shots carry long reload cooldowns; RNG owns the plain-shot side).
 
-Per ability while in use (rank-100 hero, melee ladders): useDps/swing 25-unlock 1.10 / 1.91 / 2.29; 50-unlock
-1.01 / 1.67 / 2.27; 75-unlock 0.82 / 1.63 / 2.50; capstones 1.73 / 2.04 / 2.53. **Sustained DPS gain per cooldown**
-(damage over the swings it replaced / cooldown): 25-unlock median **6.05**, 50: 2.96, 75: 3.65, capstones **3.66**.
+Per ability while in use (rank-100 hero, melee ladders): useDps/swing 25-unlock 1.14 / 1.94 / 2.42; 50-unlock
+1.14 / 1.78 / 2.66; 75-unlock 0.87 / 1.78 / 2.60; capstones 1.80 / 2.36 / 2.83. **Sustained DPS gain per cooldown**
+(damage over the swings it replaced / cooldown): 25-unlock median **6.01**, 50: 3.25, 75: 4.54, capstones **3.93**.
+Corrected 2026-11-30 (cross-validation): was 1.10/1.91/2.29, 1.01/1.67/2.27, 0.82/1.63/2.50, 1.73/2.04/2.53; gains 6.05 / 2.96 / 3.65 /
+3.66 (rig without RRI's anim time).
 Damage per fatigue vs a swing: 25-unlock 0.23x, 75-unlock 0.11x, capstones 0.07x; combinations 0.04-0.07x.
 
 Answers:
-- Regular abilities beat swings meaningfully: +22% (rank 25) to +43% (rank 100) sustained single target, 2.0x for 5 s
-  bursts at rank 100. Rank 130 adds nothing over 100 offline (mastery past 100 is online-only; capstone proficiency
+- Regular abilities beat swings meaningfully: +21% (rank 25) to +50% (rank 100) sustained single target, 2.2x for 5 s
+  bursts at rank 100 (Corrected 2026-11-30 (cross-validation): was +22% to +43% and 2.0x). Rank 130 adds nothing over 100 offline (mastery past 100 is online-only; capstone proficiency
   clamps at 120 -> +0.5% power).
-- Capstones are burst only: a capstone-only rotation is +6..+15% over 60 s, below the rank-25 ability of the same weapon
-  in most styles (ABL-08). Iai Cut (rank 25) sustains +11.3 DPS vs One Perfect Stroke +8.5; Silent Draw +6.1 vs
-  Moonlit Torrent +3.8.
-- Three weapon abilities are at or below a swing even while in use: Vault Strike 0.82, Dancing Route 0.92, Falling
-  Moon 1.01 (long flights); at rank 25 Staff Jab is 0.52 (ABL-09). Combinations Warlord's Breach and Reversal Step are
+- Capstones are burst only: a capstone-only rotation is +7..+19% over 60 s, below the rank-25 ability of the same weapon
+  in most styles (ABL-08). Iai Cut (rank 25) sustains +12.2 DPS vs One Perfect Stroke +8.9; Silent Draw +6.0 vs
+  Moonlit Torrent +4.0 (Corrected 2026-11-30 (cross-validation): was +6..+15%, 11.3 vs 8.5, 6.1 vs 3.8).
+- Two weapon abilities are below a swing even while in use: Vault Strike 0.87, Dancing Route 0.95 (long flights);
+  Falling Moon is now 1.14; at rank 25 Staff Jab is 0.66 (ABL-09) (Corrected 2026-11-30 (cross-validation): was 0.82 / 0.92 / 1.01 / 0.52). Combinations Warlord's Breach and Reversal Step are
   0.92-0.97 (ABL-07).
-- Fatigue binds only when combinations are used: 'all' at rank 130 spends 12 040-12 792 of 12 800 max in 60 s.
+- Fatigue binds only when combinations are used: 'all' at rank 130 spends 12 040-12 808 of 12 800 max in 60 s.
 
 ## 3. Martial paths, mastery and stacking
 
@@ -165,26 +180,33 @@ Offline, katana, rank 120, One Perfect Stroke:
 
 | Step | Mean damage | x neutral swing |
 |---|---|---|
-| plain swing, neutral foe (reference) | 47.7 | 1.00 |
-| One Perfect Stroke, neutral (mult 4.65 x power 2.10 = 9.77, draw cut x1.5) | 557.0 | 11.68 |
-| + from behind (rear +1.4) | 636.4 | 13.34 |
-| + unaware (sneak x2) | 1272.8 | 26.69 |
-| + Backstabbing 120 (x3) | 3817.9 | 80.05 |
-| + Assassin Opening Strike +30% | **4963.4** | **104.07** |
-| (variant) foe below 40%: +0.9 but loses the draw cut x1.5 | 403.0 | 8.45 |
+| plain swing, neutral foe (reference) | 45.6 | 1.00 |
+| One Perfect Stroke, neutral (mult 4.65 x power 2.10 = 9.77, draw cut x1.5) | 534.4 | 11.73 |
+| + from behind (rear +1.4) | 610.7 | 13.40 |
+| + unaware (sneak x2) | 1221.4 | 26.80 |
+| + Backstabbing 120 (x3) | 3665.4 | 80.42 |
+| + Assassin Opening Strike +30% | **4766.8** | **104.59** |
+| (variant) foe below 40%: +0.9 but loses the draw cut x1.5 | 386.6 | 8.48 |
+
+Corrected 2026-11-30 (cross-validation): the rig now installs RRI/RR as the game does (RRI's katana patch and weapon damage override lower the
+rolled hit): was 47.7 / 557.0 / 636.4 / 1272.8 / 3817.9 / 4963.4 (104.07x) / 403.0. The multiple barely moves.
 
 Computation: `rolled x 1.5 (draw cut) x 1.3 (assassin) x 3 (backstab) x 1.2 (offline)` then `x (9.77 + 1.4)` then `x 2`
--> 104x. Dagger Nightfall whole use (behind, unaware, <40%, backstab, Assassin) = 93.5x a dagger swing.
+-> 104x (104.6x measured). Dagger Nightfall whole use (behind, unaware, <40%, backstab, Assassin) = 93.7x a dagger
+swing (was 93.5x).
 
 Online (live), mace, Blunt 200, Cutthroat Blackjack (base 1.4):
 
 | Step | Mean | x |
 |---|---|---|
-| plain swing, mastery +80% at full health (reference) | 40.2 | 1.00 |
-| Blackjack, neutral | 64.8 | 1.61 |
-| + unaware (Cheap Shot +25%, sneak x2, rider doubles) | 161.2 | 4.01 |
-| + behind with Backstabbing 200 (x3) | **480.8** | **11.95** |
-| plain swing unaware + behind + backstab, no path | 237.7 | 5.91 |
+| plain swing, mastery +80% at full health (reference) | 42.5 | 1.00 |
+| Blackjack, neutral | 67.9 | 1.60 |
+| + unaware (Cheap Shot +25%, sneak x2, rider doubles) | 168.8 | 3.97 |
+| + behind with Backstabbing 200 (x3) | **504.9** | **11.88** |
+| plain swing unaware + behind + backstab, no path | 251.5 | 5.92 |
+
+Corrected 2026-11-30 (cross-validation): with RRI/RR installed (RRI's mace patch and weapon damage override): was 40.2 / 64.8 (1.61x) /
+161.2 (4.01x) / 480.8 (11.95x) / 237.7 (5.91x).
 
 Ranged ceiling (verified-by-reading, not simulated; RNG owns flight): Final Verdict `3.8 x 2.06 = 7.83` + weak point
 1.25 + execution 1.55 = 10.63x rolled, then x1.85 if an archer's-axe Split Pursuit mark is consumed
@@ -223,8 +245,8 @@ the sneak x2.
 - Where: `previewHits.js:159-185 previewDamage`, `playerWeapon.js:406-410`, `formulas.js:388`, `rig.js:292-295`.
 - Root cause: `blowRoom` only wraps `weaponBlowMods`; ability `mult` (up to 9.94), additive conditional bonuses, sneak
   x2, backstab x3 and capstone power multiply after it.
-- Evidence (script): One Perfect Stroke single hit = **104x** a neutral swing of the same katana (table in section 3);
-  Nightfall whole use 93x.
+- Evidence (script): One Perfect Stroke single hit = **104.6x** a neutral swing of the same katana (table in section 3);
+  Nightfall whole use 94x. (Corrected 2026-11-30 (cross-validation): was 104.07x / 93.5x before the rig installed RRI/RR.)
 - Expected: a stated ceiling (powerCeiling card) bounds the biggest hit; actual: 104x one swing.
 - Fix: route ability mult and conditional bonuses through `blowRoom(.., 'ability')` or cap `mult + bonus`; make sneak
   x2 and ability `unawareBonus`/`rearBonus` exclusive with backstab x3.
@@ -237,8 +259,9 @@ the sneak x2.
   `martialPowers.js:98` Cheap Shot +25% on the same `unaware` flag.
 - Root cause: the rider repeats `landed`, which already includes the x2 sneak double (added in this fork; see the
   "flat sneak-attack double" comment) and is outside every cap; the passive keys on the same condition.
-- Evidence (script, `maxHitChain.mjs --online`): Blackjack neutral 1.61x -> unaware 4.01x (1.4 x 1.25 x 2 x 2 = 7.0x
-  rolled, measured 4.01x vs a mastery-boosted swing) -> +backstab **11.95x** a plain swing; a plain unaware backstab is 5.91x.
+- Evidence (script, `maxHitChain.mjs --online`): Blackjack neutral 1.60x -> unaware 3.97x (1.4 x 1.25 x 2 x 2 = 7.0x
+  rolled, measured 3.97x vs a mastery-boosted swing) -> +backstab **11.88x** a plain swing; a plain unaware backstab is 5.92x.
+  (Corrected 2026-11-30 (cross-validation): was 1.61 / 4.01 / 11.95 / 5.91x before the rig installed RRI/RR.)
 - Expected: "takes the blow twice" = 2x the technique; actual: 2x of an already doubled blow plus +25%.
 - Fix: compute rider damage from the pre-sneak blow (pass `rolled x blowMult` to the listener) or exclude the sneak
   double on rider-bearing signatures. Regression risk: low. Status: verified-by-script.
@@ -249,10 +272,12 @@ the sneak x2.
   `ready: true`, calls `interruptCombatAbility` and queues `rig.pending`, which starts as soon as the weapon machine is
   idle - the engine's `activeMs + recoveryMs` is skipped. Plain swings cannot do this (`weaponRig.js:702` blocks the
   gesture while `abilityBusy`).
-- Evidence (script, `ablChainCancel.mjs`, real rig): King's Measure then Extended Thrust: second hit at 1.733 s vs
-  2.450 s waiting out the recovery (-0.72 s); Hundred-Fist then Jab Chain 2.375 vs 2.808 s (-0.43 s); Piercing Line
-  -0.01 s. Rotation effect at rank 100 (1000 fights): 60 s median 1.42 -> 1.48x swing, max 1.70 -> 1.76x; katana 5 s
-  burst 2.25 -> 2.94x.
+- Evidence (script, `ablChainCancel.mjs`, real rig): King's Measure then Extended Thrust: second hit at 1.933 s vs
+  2.483 s waiting out the recovery (-0.55 s); Hundred-Fist then Jab Chain 2.375 vs 2.808 s (-0.43 s); Piercing Line
+  -0.01 s. Rotation effect at rank 100 (1000 fights): 60 s median 1.50 -> 1.55x swing, max 1.86 -> 1.91x; katana 5 s
+  burst 2.59 -> 3.19x.
+  Corrected 2026-11-30 (cross-validation): was 1.733 vs 2.450 s (-0.72 s), median 1.42 -> 1.48, max 1.70 -> 1.76, katana 2.25 -> 2.94 (rig without
+  RRI's anim time; flail rows unseeded).
 - Fix: let the queued press wait for `cast.phase === 'done'` (or for the engine to leave recovery) instead of interrupting.
 - Regression risk: low (feel: chaining becomes slower). Status: verified-by-script.
 
@@ -288,9 +313,10 @@ the sneak x2.
 
 ### ABL-08 Capstones lose to rank-25 abilities over any fight longer than one burst
 - Severity: Low (design). Systems: capstones, engine.
-- Evidence (script, rank 100): capstone-only rotation 1.06 / 1.08 / 1.14x swing over 60 s; capstone sustained gain
-  median 3.66 DPS vs 6.05 for 25-unlock abilities; damage per fatigue 0.05-0.10x a swing (896-1288 fatigue each); the
-  shared 28 s `CAPSTONE_RECOVERY_MS` plus 30-45 s cooldowns. Burst (5 s) is where they matter: 1.5-2.0x.
+- Evidence (script, rank 100): capstone-only rotation 1.07 / 1.10 / 1.18x swing over 60 s; capstone sustained gain
+  median 3.93 DPS vs 6.01 for 25-unlock abilities; damage per fatigue 0.05-0.10x a swing (896-1288 fatigue each); the
+  shared 28 s `CAPSTONE_RECOVERY_MS` plus 30-45 s cooldowns. Burst (5 s) is where they matter: 1.35-2.12x.
+  Corrected 2026-11-30 (cross-validation): was 1.06 / 1.08 / 1.14, 3.66 vs 6.05, burst 1.36-1.97x (rig without RRI's anim time). The finding holds.
 - Fix: decide intent; if capstones should be the peak, lower their cooldown/fatigue or raise their share, or drop the
   1.4 floor on rank-25 multi-beat abilities. Status: verified-by-script.
 
@@ -299,9 +325,10 @@ the sneak x2.
 - Where: `playerWeapon.js:29` `StrikeUp: { damage: -4 }` applies to the rolled hit before the ability multiplier;
   thrust abilities use `StrikeUp` (Staff Jab, Extended Thrust, Keep Away, Piercing Line, Vault Strike, Circle of the
   Master jabs, every combination `thrust()` stage). Long flights: `dash`/`leap` time counts against the ability.
-- Evidence (script): rank 25 Staff Jab 0.52x a swing while in use; rank 100 Vault Strike 0.82x, Dancing Route 0.92x,
-  Falling Moon 1.01x.
-- Fix: give ability strikes a neutral swing mod, or raise these three abilities' potency. Status: verified-by-script.
+- Evidence (script): rank 25 Staff Jab 0.66x a swing while in use; rank 100 Vault Strike 0.87x, Dancing Route 0.95x;
+  Falling Moon 1.14x (no longer at or below 1.1x).
+  Corrected 2026-11-30 (cross-validation): was 0.52 / 0.82 / 0.92 / 1.01x before the rig installed RRI/RR.
+- Fix: give ability strikes a neutral swing mod, or raise these abilities' potency. Status: verified-by-script.
 
 ### ABL-10 Ability arrows never get the sneak double that plain, technique and melee ability hits get
 - Severity: Low. Systems: ranged abilities, arrow flight.

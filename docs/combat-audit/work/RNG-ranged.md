@@ -11,6 +11,28 @@ Investigator: RNG. No production file was modified.
 > (section 4 said 0.55x); Daedric Long Bow 27.14, Daedric crossbow 24.32 (0.90x the bow; at A25 Iron 1.18x), Daedric
 > ballista direct 14.11. RNG-10 becomes "crossbow 0.88-1.18x a Long Bow" (not strictly weaker). Tables in sections 2 and 4
 > below are the pre-correction numbers; the regenerated files are authoritative. No finding changes severity.
+>
+> **Correction (cross-validation, 2026-11-30, `work/XV-tools-bench.md`).** The 0.71x above is wrong: the Longsword
+> reference was timed with `getMeleeWeaponAnimTime(SPD)` called without a context, i.e. the classic tick
+> `3 x (115 - SPD) / 980` (0.536 s per swing at SPD 80). The game installs the RRI swing-time override at boot
+> (`rriInstall.js:46`, wrapped by `rrInstall.js:96`; `weaponBalance` defaults on, `modSettings.js:416`), and the weapon
+> rig always passes a context, so a Longsword swings at the RRI pace: **0.828 s** (0.833 s framed at 60 fps). The script
+> also lacked the RRI damage spans (`rriInstall.js:45`; Longsword 2-15, bows unchanged). With both installed as the game
+> installs them (`node tools/combatAudit/rangedCore.mjs --n 4000`, `data/ranged-summary.txt` "Bow vs melee reference"):
+> Archery/Long Blade 100, L30, tough foe: **Elven Long Bow 21.89 DPS vs Elven Longsword 19.47 = 1.12x**; Daedric 27.13 vs
+> 26.43 = **1.03x**; Iron 1.18x; at 60 fps 1.00-1.15x. Across every rank (A25 L1 .. A140 L30), tough and armoured foes, Iron /
+> Elven / Daedric: **0.85-1.23x** (classic timing gave 0.66-1.13x). The Elven-31.0-vs-Daedric-22.7 inversion disappears:
+> under RRI the Daedric Longsword (26.4 DPS) out-damages the Elven one (19.5). Bottom line: the Long Bow is at parity with,
+> or slightly ahead of, a Longsword of the same metal, not 0.71x of it. The A140 rows were also fixed: Archery is now raw 200
+> mastered on the online lane (effective 140 to-hit; it was clamped at 100), and `weaponMastery.js` applies its +40 %
+> inside the roll; vs the armoured foe the A140 Elven Long Bow hit share rises 0.726 -> 0.969 (DPS 23.94 -> 30.76).
+>
+> **Retraction (cross-validation, 2026-11-30): RNG-10 is withdrawn and its entry deleted.** "The crossbow is strictly
+> weaker than a Long Bow of the same metal" does not hold in the corrected `data/ranged.csv`: the crossbow / Long Bow DPS
+> ratio is 0.80-1.24x across ranks, metals and foes (43 of 150 cells at or above 1.00); at Archery 100 / 140 it is
+> 0.87-1.02x (above 1 only through the mail-clad human foe). Per shot the crossbow is +63 % (Iron A100 47.28 vs 29.06). The register and plan entries that
+> cite RNG-10 are the lead's to update. The `human` reference foe is now dressed in chain mail (it had no armour
+> equipped, so it matched `tough` once to-hit capped); human rows in `data/ranged.csv` changed, no other row did.
 
 Artifacts (all diagnostic, import production modules, change nothing at runtime):
 
@@ -27,8 +49,9 @@ Run all: `node tools/combatAudit/rangedCore.mjs --n 4000 && node tools/combatAud
 Model assumptions for the numbers (state them when quoting): online defaults (`src/platform/onlineLane.js:121-129`): PCAAO core
 (`armorHitFormulaRedone`, crit damage, condition, soft material) and RR `advancedArchery` on; BowDrawback = False
 (`src/platform/settingsDefaults.js:159`); hero builds from `tools/heroMeasure.mjs buildAt` (A25->L1, A50->L12, A75->L20,
-A100/A140->L30, Archery skill clamped at 100 and the past-100 climb applied as x(1 + 0.01 x (A-100)), the
-`weaponMastery.js:38` rule); reference foes from `combatStats.referenceFoe` (tough = monster AV0, armoured = AV-10, human =
+A100/A140->L30; since the 2026-11-30 cross-validation A140 is Archery raw 200 mastered on the online lane, so the to-hit
+reads effective 140 and `weaponMastery.js:38` adds its +40 % inside the roll; the first run clamped Archery at 100 and
+multiplied x1.40 outside); reference foes from `combatStats.referenceFoe` (tough = monster AV0, armoured = AV-10, human =
 class in mail); weapon condition full; no affixes, sigils, firmament, martial or ability blow mods (those ride
 `weaponBlowMods`, see MEL/ABL/EQP); arrow lands while the bow machine is Idle (see RNG-04).
 
@@ -279,12 +302,6 @@ charges for it. That is a design call, not a defect; RNG-05 and RNG-12 list the 
   only `unawareBonus x beatShare` (`previewHits.js:126`), while ability **melee** blows are doubled (`playerWeapon.js:406-408`).
   Backstab x3 (`backstabChanceOf`, from the player's feet at impact) stacks with it: x6 on an unaware back.
 - Fix: one rule for melee and shafts (MEL owns the number). Verification: code read.
-
-### RNG-10 Low: the crossbow is strictly weaker than a Long Bow of the same metal
-- `crossbowIds.js:5-7` (x1.6 span, x2 cooldown). DPS ratio 0.74-0.99 at every rank and metal (CSV); per shot +26 % (Iron A100
-  29.55 vs 21.70) because the flat STR x2 / material / crit terms do not scale with the span. Its only edge is under BowDrawback,
-  where RR does not apply to it (RNG-05). Lore "hits far harder than a bowman's" is true per shot only.
-- Fix: cooldown x1.6 or span x2 for parity; decide whether RR applies. Verification: simulation.
 
 ### RNG-11 Low: RR hit-chance branch above 8000 ms is unreachable
 - `rrRealism.js:26-27`: `> 5000` is tested before `> 8000`, so the -20 band never applies (damage keeps its x0.5/x0.25 bands).

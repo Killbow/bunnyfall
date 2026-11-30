@@ -34,7 +34,7 @@ Every target below is anchored on a measured number (source in brackets). They a
 
 | Relation | Target | Today |
 |---|---|---|
-| Best ranged / best melee sustained (60 s) | 0.70-0.85x, plus a real cost (draw time or slowed movement) | 0.71x, no cost (RNG 4, corrected) |
+| Best ranged / best melee sustained (60 s) | 0.70-0.85x, plus a real cost (draw time or slowed movement) | 1.03-1.12x at A100 L30 (0.85-1.23x across ranks), no cost (`work/XV-tools-bench.md`) |
 | Best spell rotation / best melee, 60 s, same tier | 0.8-1.3x; magic's edge is range, AoE, utility | 11x at L30 offline (SIM-02) |
 | AoE spell per target / single-target spell | <= 0.6x | Fireball 121 per target vs Gods' Fire 325 (0.37x) - OK |
 | Any 5 s burst / own 60 s sustain | <= 2.0x | ability ladder 2.0x OK; assassin opener 1.7x OK; mage pool 2.3x |
@@ -259,7 +259,7 @@ honour the record's weapon list, artifacts routed through categories, `REFORGES_
 registered on the worker, caps shown in the item card. Accept: `itemProgression.mjs` item-side ladder <= x2.0 over the
 material base.
 
-**C8. Ranged costs** [C1] - closes RNG-04, RNG-05, RNG-06, RNG-07, RNG-08, RNG-10, RNG-02. Price the arrow at release;
+**C8. Ranged costs** [C1] - closes RNG-04, RNG-05, RNG-06, RNG-07, RNG-08, RNG-02 (RNG-10 retracted by cross-validation). Price the arrow at release;
 choose one ranged cost (draw time on by default with a fair curve, or a movement slow while drawn); aim ability shots at
 the weak point line; clamp torch damage server-side; swept body test; crossbow niche (armour pierce is already its
 edge); referee knows 563/564. Accept: `rangedCore.mjs` bow/melee 0.70-0.85 with the cost on; `pvpRangedRef.mjs`

@@ -17,7 +17,9 @@ import { buildCustomSpell } from '../../src/magic/spellMaker.js';
 import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const stdPath = process.argv.slice(2).find((a) => !a.startsWith('--') && /SPELLS\.STD$/i.test(a)) ?? path.resolve(ROOT, '../bunnyfall-data/ARENA2/SPELLS.STD');
+// ARENA2: $ARENA2_PATH (tools/fetch-data.sh puts it at /home/claude/dfdata/arena2), else ../bunnyfall-data/ARENA2 by the repo.
+export const ARENA2 = process.env.ARENA2_PATH ? path.resolve(process.env.ARENA2_PATH) : path.resolve(ROOT, '../bunnyfall-data/ARENA2');
+const stdPath = process.argv.slice(2).find((a) => !a.startsWith('--') && /SPELLS\.STD$/i.test(a)) ?? path.join(ARENA2, 'SPELLS.STD');
 const OUT = path.join(ROOT, 'docs/combat-audit/data');
 fs.mkdirSync(OUT, { recursive: true });
 

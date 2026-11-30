@@ -20,7 +20,7 @@ Status: DONE (investigation complete; numbers reproducible with `node tools/comb
 | MEL-03 | high | Backstab x3, sneak x2, rework x1.5 and capped "unaware" lines stack: x8.96 measured | verified-by-script |
 | MEL-04 | medium | BLOW_MOST 43.18 / GUARD_LEAST 0.107 never bind as composites; uncapped multipliers reach ~1,290x | verified-by-script |
 | MEL-05 | medium | PCAAO crit chance vs Luck: 100% at 125-174, 0% at 175+ | verified-by-script |
-| MEL-06 | medium | Natural resist unclamped: stats 150 -> negative damage through daedric; 100/100/100 already 86% reduction | verified-by-script |
+| MEL-06 | high | Natural resist unclamped: stats 150 -> negative damage through daedric; 100/100/100 already 86% reduction; live via Mace of Molag Bal (STA-15) | verified-by-script |
 | MEL-07 | medium | Class foes inherit monster career rules (Barbarian halves all non-silver, Acrobat/Ranger silver x1.7-1.9) | verified-by-script |
 | MEL-08 | medium | Unarmed class foe deals 0 under PCAAO (stock core 3.09) | verified-by-script |
 | MEL-09 | medium | Melee "cone" is the whole view frustum within 2.5 m; FOV 60-120 setting widens it | verified-by-reading |
@@ -34,6 +34,7 @@ Status: DONE (investigation complete; numbers reproducible with `node tools/comb
 | MEL-17 | low | Flail whip on unseeded Math.random; Saber flow is one global, not per attacker | verified-by-reading |
 | MEL-18 | low | Registry order dependence (blow mods, formula overrides), weaponDamageMods has no try/catch | verified-by-reading |
 | MEL-19 | info | Hook points into the melee pipeline owned by ABL/EQP/MAG/STA/ENM/NET | - |
+| MEL-20 | low | Vampire Ancient (30) takes no silver x2 while Vampire (28) does (cross-validation 2026-11-30) | verified-by-script |
 
 No NaN or negative values in the 21,720-cell grid; the only negative / NaN paths found are MEL-05 (0/0 crit chance)
 and MEL-06 (negative reduction). No direct health write that skips armour was found in the core melee path other than
@@ -315,6 +316,12 @@ Script: `node tools/combatAudit/meleeCore.mjs [--n 2000] [--quick]` (258 s for t
 (`installPcaao()` with the live default switches, RRI weapon damage and swing-time overrides, the melee rework and
 swing law by import, RRI custom templates for 513/514) and calls `calculateAttackDamage` (formulas.js:299) and
 `getMeleeWeaponAnimTime` (weaponStates.js:7). `Math.random` is replaced by a seeded mulberry32; 2000 swings per cell.
+Corrected 2026-11-30 (cross-validation): the script now installs RRI and RR exactly as the boot does (`installRoleplayRealismItems()` and
+`installRoleplayRealism()`, `scenes/shared.js:733-734`, after PCAAO). That adds what the hand-picked installs missed:
+RRI's template patches (`rriItems.js:38-59`: weights of Shortsword 116, Wakizashi 117, Katana 121, Dai-katana 123,
+Mace 124, Warhammer 126), RRI's enemy equipment assigner (class foes' kit) and RR's hooks. Only swing periods (through
+the patched weights) and the class foe's kit move; per-hit damage is unchanged. Moved rows are marked below. It also
+writes `melee_core_speed.csv` (the Speed axis, s.4.9).
 
 - `docs/combat-audit/data/melee_core.csv` - **21,720 rows**: 18 melee templates x 10 materials (iron..daedric) + hand to
   hand, x skill {1,25,50,75,100,140} x STR {30,50,75,100} x 5 targets. Columns: hit rate, mean per hit, mean per swing,
@@ -324,8 +331,9 @@ swing law by import, RRI custom templates for 513/514) and calls `calculateAttac
   `melee_core_summary.json` - the tables below.
 
 Model notes (what the numbers are and are not): player Breton level 10, no expert proficiency, all skills set through
-`skillOverrides` to the listed value (so 140 is an effective 140, what an online climb past 100 gives), other stats 50,
-SPD 50, weapon at 100% condition (held there), click attacks (6 directions at equal odds, so the swing mods average
+`skillOverrides` to the listed value (effective skill: overrides skip `masterCappedSkill` and the `effectiveSkill` soft
+cap, so 140 is the effective ceiling = raw 200; a raw 140 is effective 112), other stats 50,
+**SPD 50** (s.4.9 has the Speed axis), weapon at 100% condition (held there), click attacks (6 directions at equal odds, so the swing mods average
 to 0 damage and 0 to-hit). Targets level 10, Dodging `5+3*level`, stats 50, health held at 75% (so the Katana /
 Dai-katana full-health draw cut and the axe finisher are off; first-hit x1.5 / last-half x1.25 are on top). Monster
 targets: careerIndex -1 (career row x1.0), `armorValues` 30 / 0 / -50 on every part (the stats card's "soft / tough /
@@ -336,10 +344,10 @@ non-finite, 0 negative, 0 zero-damage cells.
 ### 4.1 Weapons at a mid build (steel, skill 50, STR 50) vs the armour-0 monster
 | weapon | hit | perHit | swing s (60fps) | dps |
 |---|---|---|---|---|
-| Warhammer | 0.592 | 13.65 | 1.250 | 6.46 |
 | Claymore | 0.612 | 13.13 | 1.250 | 6.42 |
 | Saber | 0.560 | 11.89 | 1.083 | 6.14 |
 | Dai-katana | 0.574 | 12.39 | 1.167 | 6.09 |
+| Warhammer | 0.592 | 13.65 | 1.333 | 6.06 |
 | Flail | 0.589 | 12.32 | 1.250 | 5.81 |
 | Mace | 0.616 | 10.54 | 1.167 | 5.56 |
 | Broadsword | 0.586 | 10.10 | 1.083 | 5.46 |
@@ -356,6 +364,8 @@ non-finite, 0 negative, 0 zero-damage cells.
 | Dagger | 0.493 | 5.99 | 0.917 | 3.22 |
 | *Hand-to-hand* | 0.576 | 8.78 | 0.917 | 5.52 |
 
+Corrected 2026-11-30 (cross-validation): Warhammer was first at 6.46 dps (1.250 s); RRI's weight patch (7 -> 8.5) slows its steel swing to 1.333 s.
+
 ### 4.2 End build (daedric, skill 100, STR 100): armour-0 monster vs a daedric-plated class foe
 | weapon | dps vs monster | perHit | dps vs daedric plate | perHit | plate/monster |
 |---|---|---|---|---|---|
@@ -368,16 +378,19 @@ non-finite, 0 negative, 0 zero-damage cells.
 | War Axe | 27.06 | 34.78 | 9.19 | 11.81 | 0.34 |
 | Tanto | 26.68 | 25.18 | 8.80 | 8.29 | 0.33 |
 | Mace | 26.35 | 29.54 | **18.65** | 20.91 | 0.71 |
+| Shortsword | 25.69 | 24.22 | 8.62 | 8.14 | 0.34 |
 | Dagger | 25.36 | 24.00 | 8.50 | 8.05 | 0.34 |
-| Wakizashi | 24.82 | 23.51 | 8.40 | 7.91 | 0.34 |
 | Broadsword | 24.57 | 27.36 | 7.17 | 8.01 | 0.29 |
 | Light Flail | 24.40 | 25.30 | 14.61 | 15.15 | 0.60 |
 | Archer's Axe | 23.55 | 26.17 | 7.94 | 8.83 | 0.34 |
-| Shortsword | 23.55 | 24.22 | 7.90 | 8.14 | 0.34 |
+| Wakizashi | 22.75 | 23.51 | 7.70 | 7.91 | 0.34 |
 | Longsword | 22.67 | 25.30 | 7.59 | 8.50 | 0.34 |
 | Katana | 21.79 | 24.46 | 7.40 | 8.29 | 0.34 |
 | Battle Axe | 21.25 | 25.72 | 7.26 | 8.73 | 0.34 |
 | *Hand-to-hand* (STR 100) | 27.55 | 26.13 | - | - | - |
+
+Corrected 2026-11-30 (cross-validation): Shortsword was 23.55 / 7.90 (1.000 s swing, now 0.917 s: RRI weight 2.5 -> 2), Wakizashi 24.82 / 8.40
+(0.917 s, now 1.000 s: weight 2 -> 2.25). Per-hit columns are unchanged.
 
 Spread: best/worst weapon 1.49x vs monsters, 2.62x vs plate. Blunt with armour pierce (mace 1/2, flail family 1/3)
 keeps 60-71% of its monster DPS against daedric plate; everything else keeps ~34% (edged row 10 = 0.34). Staff
@@ -450,11 +463,31 @@ and the Longsword's skill-140 row by 53%, and they need no metal against `minMet
 | Orc Warlord (24) | 14.60 | 13.58 | 16.71 | 14.11 | 10.81 | 6.30 |
 | Daedroth (27) | 14.16 | 12.57 | 13.91 | 11.63 | 9.52 | 5.09 |
 | Vampire Ancient (30) | 14.13 | 16.21 | 13.54 | 11.86 | 9.07 | 4.40 |
-| class foe 145, armed (hit 96%) | 10.20 | 8.76 | 8.76 | 7.92 | 6.83 | 3.60 |
+| class foe 145, armed (hit 90-92%) | 9.91 | 8.05 | 8.41 | 7.69 | 6.63 | 3.58 |
+
+Corrected 2026-11-30 (cross-validation): the class foe row now carries RRI's enemy kit (the boot installs `assignRriEnemyEquipment`): was
+10.20 / 8.76 / 8.76 / 7.92 / 6.83 / 3.60 per attack at 95-97% hit (csv before: 10.32 / 8.80 / 8.88 / 7.89 / 6.90 / 3.59).
+Monster rows are unchanged. The class foes' "96% in every armour" below now reads 90-92%.
 
 Per-attack noise is about +-1 at n=2000 (chain/leather sometimes read above "none"). Leather to dwarven changes little
 (rows 1-6 sit at 0.72-0.92 base); daedric (row 10) halves the hit. Class foes hit the player 96% of the time in every
 armour (player armour-to-hit term is a flat 100, pcaao.js:217); monsters 30-55% (the 50% reflexes gate per span).
+
+### 4.9 Speed axis (added 2026-11-30, cross-validation; `melee_core_speed.csv`, `melee_core_summary.json speedAxis`)
+Every table above is SPD 50. Same model, armour-0 monster, 60 fps, DPS at SPD 50 / 80 / 100 / 115 (115 = Firmament +15):
+
+| weapon (daedric) | skill / STR | 50 | 80 | 100 | 115 | swing s 50 -> 100 | x 50 -> 100 |
+|---|---|---|---|---|---|---|---|
+| Longsword | 50 / 50 | 11.08 | 13.63 | 16.73 | 17.89 | 1.083 -> 0.750 | 1.51 |
+| Longsword | 100 / 100 | 22.67 | 29.57 | 32.73 | 33.17 | 1.083 -> 0.750 | 1.44 |
+| Dagger | 100 / 100 | 25.36 | 30.80 | 40.00 | 40.59 | 0.917 -> 0.583 | 1.58 |
+| Claymore | 100 / 100 | 31.75 | 39.62 | 44.26 | 43.60 | 1.167 -> 0.833 | 1.39 |
+| Warhammer | 100 / 100 | 31.34 | 38.73 | 46.01 | 46.47 | 1.250 -> 0.833 | 1.47 |
+| Hand-to-hand | 100 / 100 | 27.55 | 33.65 | 43.19 | 43.44 | 0.917 -> 0.583 | 1.57 |
+
+Over all 296 cells SPD 50 -> 100 multiplies DPS by 1.19 / **1.53** / 1.81 (min / median / max); 100 -> 115 adds ~1%
+(RRI's anim time stops at Speed 100, only the to-hit term `(speed diff)/8` keeps growing). Fast weapons gain most, so
+MEL-16's hand-to-hand lead widens at SPD 100 (43.19 vs daedric Longsword 32.73).
 
 ## 5. Findings (deliverable 5)
 
@@ -524,7 +557,7 @@ narrow reach) - low - info. "Probe" = `docs/combat-audit/data/melee_core_probes.
   `statMax` at firmamentPowers.js:61, fortify-max effects) - STA to confirm how high Luck can go.
 - Fix: clamp the luck term to [-2, 2] (the C#'s intent). Regression risk: low. Status: **verified-by-script**.
 
-### MEL-06 - medium - Natural damage resistance is unclamped; high END/STR/WIL make armour rows negative
+### MEL-06 - high - Natural damage resistance is unclamped; high END/STR/WIL make armour rows negative
 - Where: `pcaao.js:743-748` (C# clamp -0.2..0.2 discarded), used in every reduction (:611, :654, :664, :668).
 - Evidence (probe `naturalResist`, 100 damage on a daedric-plated part): stats 50 -> 34 (edged) / 40 (blunt);
   100 -> 14 / 20; 125 -> 4 / 10; **150 -> -6 / 0**; 200 -> -26 / -20; unarmoured 100 -> 80, 150 -> 60. Stats below 50
@@ -533,6 +566,11 @@ narrow reach) - low - info. "Probe" = `docs/combat-audit/data/melee_core_probes.
 - Reach: player stats above 100 need statMax (same as MEL-05); at the cap of 100 the effect is already large: a
   100/100/100 player in daedric takes 14% of an edged blow (86% reduction) before any guard registrant.
 - Fix: clamp to [-0.2, 0.2] and clamp the reduced damage at 0. Regression risk: low. Status: **verified-by-script**.
+- Reclassified 2026-11-30 (cross-validation): medium -> high, because the Mace of Molag Bal makes the reach real: its
+  uncapped Strength gain (STA-15, `artifactEffects.js:120-127`) takes live STR 100 -> 216 in 50 strikes and 530 in 200
+  on 0-magicka foes (`tools/combatAudit/xvOver100.mjs`), natural resistance 0.316 -> 0.63 with END/WIL 100, and a
+  daedric-plated part then takes 2 -> **-29** of 100 edged damage for the rest of the fight. Luck and the other stats
+  stay at <= 115 (STA-11), so this is the one live path above the cap besides combatPercent (STA-05: STR 127, END 124).
 
 ### MEL-07 - medium - Class foes inherit monster career rules (Barbarian = Skeletal Warrior, Acrobat/Ranger silver x2)
 - Where: `pcaao.js:335-341` (careerIndex 15 halving, `SILVER_DOUBLED_CAREERS` :329 with no `isClass` check),
@@ -615,6 +653,22 @@ narrow reach) - low - info. "Probe" = `docs/combat-audit/data/melee_core_probes.
   on whether `melee-rework` (unfloored multiply) runs before or after them. `registerFormulaOverride` is a plain set:
   RR chains PCAAO only because `worldTick.js` evaluates first (s.0). `weaponDamageMods` has no try/catch
   (entityMods.js:75-79) while blow mods do. Status: verified-by-reading.
+
+### MEL-20 - low - Vampire Ancient (30) takes no silver double while Vampire (28) does
+- Systems: PCAAO weapon damage, silver weapons, undead/lycanthrope careers.
+- Where: `pcaao.js:329 SILVER_DOUBLED_CAREERS` (`[9, 18, 23, 28, 19, 14]`), applied at `:339` in
+  `pcaaoWeaponAttackDamage`.
+- Root cause: the list names Werewolf, Ghost, Wraith, Vampire, Mummy, Wereboar; the stronger Vampire Ancient (30) is
+  absent, so the lesser vampire is the more silver-vulnerable one.
+- Expected: Vampire Ancient at least as silver-vulnerable as Vampire. Actual (probe `silver` in
+  `tools/combatAudit/xvOver100.mjs`, longsword, skill 100, STR 50, same seed): Vampire silver 18.45 vs steel 9.23;
+  Vampire Ancient silver 9.23 vs steel 9.23.
+- Parity: `vendor/pcaao` ships no C# source, so whether the original mod omits 30 too cannot be checked here; DFU stock
+  doubles silver only against Skeletal Warriors (`FormulaHelper.cs:740-750`). Liches (32, 33) are not doubled by any
+  reference; adding them would be a design choice.
+- Fix: append 30 (and gate the list on `isMonster(target)` with MEL-07). Regression risk: low (Vampire Ancients die
+  faster to silver). Status: **verified-by-script**.
+- Source: cross-validation of external spec B (bug 10) and spec A (3.2), 2026-11-30.
 
 ### MEL-19 - info - Hook points owned by other investigators (where they enter the melee pipeline)
 - ABL: technique `toHit`/`damageMod`/`armorPierce` (playerWeapon.js:396-401), `previewDamage`/`scaleBlowDamage`

@@ -4,6 +4,10 @@
 // Model (see docs/combat-audit/work/RNG-ranged.md): online defaults, so PCAAO's armorHitFormulaRedone core with RR
 // advancedArchery on; the hit lands while the bow machine is Idle (SWING_MODS 0/0) unless a row says StrikeDown;
 // weaponAnimTime 0 is the default BowDrawback=False lane (every shot), the other draws need BowDrawback=True.
+// Cross-validation 2026-11-30 (work/XV-tools-bench.md): the run is on the online lane; Archery 140 is raw 200 mastered,
+// so weaponMastery.js applies its +40 % inside the roll (no outside multiplier); the RRI damage spans and swing-time
+// override are installed as rriInstall.js installs them, so the Longsword reference swings at the game's RRI pace.
+globalThis.location = { search: '?online' };
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,15 +20,21 @@ import { BALLISTA_COOLDOWN_MULT, BOLT_SPEED, BOLT_GRAVITY, BURST_RADIUS } from '
 import { pcaaoModules, pcaaoAttackDamage } from '../../src/combat/pcaao.js';
 import { referenceFoe, REFERENCE_FOES } from '../../src/combat/combatStats.js';
 import { SWING_MODS } from '../../src/combat/playerWeapon.js';
-import { getMeleeWeaponAnimTime, getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, BOW_NUM_FRAMES, HIT_FRAME_BOW, BOW_DRAWN_HOLD_FRAME } from '../../src/characters/weaponStates.js';
-import { itemMinDamage, itemMaxDamage, weaponSkillUsed, WEAPONS } from '../../src/characters/weapons.js';
+import { getMeleeWeaponAnimTime, getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, BOW_NUM_FRAMES, HIT_FRAME_BOW, BOW_DRAWN_HOLD_FRAME, MELEE_NUM_FRAMES, HIT_FRAME_MELEE, registerMeleeWeaponAnimTime } from '../../src/characters/weaponStates.js';
+import { itemMinDamage, itemMaxDamage, weaponSkillUsed, WEAPONS, registerWeaponDamageOverride } from '../../src/characters/weapons.js';
+import { rriWeaponMinDamage, rriWeaponMaxDamage } from '../../src/mods/rriRealism.js';
+import { rriAnimTimeOverride } from '../../src/mods/rriKits.js';
+import { EQUIP_SLOTS, equipTableOf } from '../../src/characters/equip.js';
+import { weaponTypeForItem } from '../../src/combat/fpsWeapon.js';
+import { rawSkillForEffective } from '../../src/characters/skillSoftcap.js';
 import { rrAdjustWeaponHitChanceMod, rrAdjustWeaponAttackDamage } from '../../src/mods/rrRealism.js';
 import { ARROW_FLIGHT_SPEED, MISSILE_SPEED, MISSILE_COLLIDER_RADIUS, BODY_CAPSULE_RADIUS, sphereOverlapsCapsule, MISSILE_LIFESPAN_S } from '../../src/magic/spellcast.js';
 import { boltMeta, bendBolt } from '../../src/combat/ballista/ballistaFlight.js';
 import { enemyMoveSpeed } from '../../src/characters/enemyMotor.js';
 import { runSpeed, walkSpeed } from '../../src/player/motor.js';
 import { ARROW_LODGE_CHANCE } from '../../src/combat/arrowFlight.js';
-import { WEAPON_POTENCY_PER_POINT } from '../../src/characters/weaponMastery.js';
+// Importing weaponMastery.js registers its blow mod, as weaponRig.js -> martialPowers.js does in the game.
+import { weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { buildAt, mulberry } from '../heroMeasure.mjs';
 // Reconciliation 2026-11-30: the game always loads the melee rework (sigilSetPowers.js -> meleeCleave.js ->
@@ -32,6 +42,8 @@ import { buildAt, mulberry } from '../heroMeasure.mjs';
 import '../../src/combat/meleeCleave.js';
 
 registerCustomTemplates(RRI_TEMPLATES);
+registerWeaponDamageOverride({ min: rriWeaponMinDamage, max: rriWeaponMaxDamage }); // rriInstall.js:45 (bows unchanged, Longsword 2-15)
+registerMeleeWeaponAnimTime(rriAnimTimeOverride); // rriInstall.js:46 (rrInstall.js:96 wraps it and defers to it while weaponBalance is on)
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const N = arg('n', 4000);
 
@@ -47,20 +59,40 @@ const WEAPON_ROWS = [
   { key: 'RoyalBallista', template: BALLISTA_TEMPLATE, cdMult: BALLISTA_COOLDOWN_MULT },
 ];
 const MATERIALS = ['Iron', 'Steel', 'Silver', 'Elven', 'Dwarven', 'Mithril', 'Adamantium', 'Ebony', 'Orcish', 'Daedric'];
-// Archery rank -> the heroMeasure anchor level; 140 is a level-30 build at 100 plus the online past-100 climb.
+// Archery rank -> the heroMeasure anchor level; 140 is a level-30 build with Archery raw 200 mastered (effective 140).
 const RANKS = [[25, 1], [50, 12], [75, 20], [100, 30], [140, 30]];
 
+const rawOf = (rank) => (rank > 100 ? rawSkillForEffective(rank) : rank);
 function hero(rank, level) {
   const B = buildAt(level);
-  const skills = Object.fromEntries(Array.from({ length: 35 }, (_, i) => [i, B.other]));
-  skills[SKILLS.Archery] = Math.min(100, rank);
+  const skills = Array.from({ length: 35 }, () => B.other);
+  skills[SKILLS.Archery] = rawOf(rank);
   skills[SKILLS.CriticalStrike] = B.crit;
   skills[SKILLS.Dodging] = B.dodge;
   return {
     B,
     p: { isPlayer: true, level, raceId: 1, stats: { strength: B.STR, agility: B.AGI, endurance: B.END, speed: B.SPD, luck: B.LUC, willpower: B.WIL, intelligence: 50, personality: 50 },
-      skills, career: { weaponArmorShieldsBitfield: 0, abilityFlagsAndSpellPointsBitfield: 0 }, health: 1e6, maxHealth: 1e6, items: [], armorValues: new Array(7).fill(100), reflexes: 2, biographyAvoidHitMod: 0 },
+      skills, masterSkills: rank > 100, masteredSkills: rank > 100 ? [SKILLS.Archery] : [],
+      career: { weaponArmorShieldsBitfield: 0, abilityFlagsAndSpellPointsBitfield: 0 }, health: 1e6, maxHealth: 1e6, items: [], armorValues: new Array(7).fill(100), reflexes: 2, biographyAvoidHitMod: 0 },
   };
+}
+// The weapon in the right hand, so the swing-time override and the mastery reader see it as the game does.
+function hold(p, w) { equipTableOf(p)[EQUIP_SLOTS.RightHand] = w; p.items = [w]; return w; }
+// combatStats.referenceFoe('human') is a class foe with the flat to-hit armour 60 but nothing equipped, so PCAAO's
+// per-slot material reduction (pcaao.js:652-654 struckSlotItem) never fires and, once to-hit sits at the 97 cap
+// (A100+), every roll matched the AV0 'tough' monster. "A warrior in mail": dress it in chain (0x0100), as meleeCore's
+// class_chain foe is dressed.
+const ARMOR_SLOTS = { 102: 'ChestArmor', 103: 'Gloves', 104: 'LegsArmor', 105: 'LeftArm', 106: 'RightArm', 107: 'Head', 108: 'Feet' };
+function foeOf(level, def) {
+  const foe = referenceFoe(level, def);
+  if (def.id !== 'human') return foe;
+  foe.items = [];
+  for (const [ti, slot] of Object.entries(ARMOR_SLOTS)) {
+    const it = mintCondition({ group: 'Armor', templateIndex: Number(ti), material: 0x0100, name: `a${ti}` });
+    it.currentCondition = it.maxCondition;
+    equipTableOf(foe)[EQUIP_SLOTS[slot]] = it; foe.items.push(it);
+  }
+  return foe;
 }
 function weaponOf(template, material) {
   const w = mintCondition({ group: 'Weapons', templateIndex: template, material, flags: 0, variant: 0, stackCount: 1 });
@@ -108,25 +140,26 @@ function shotsToKill(p, target, weapon, hp, { animMs = 0, seed = 7, trials = 400
 }
 
 const rows = [];
-const header = ['weapon', 'material', 'archery', 'level', 'STR', 'SPD', 'foe', 'draw_ms', 'base_min', 'base_max', 'hit_share', 'dmg_per_shot', 'mastery_mult', 'dmg_per_shot_final',
+const header = ['weapon', 'material', 'archery', 'level', 'STR', 'SPD', 'foe', 'draw_ms', 'base_min', 'base_max', 'hit_share', 'dmg_per_shot', 'mastery_in_roll', 'dmg_per_shot_final',
   'cooldown_s', 'cycle_s', 'dps', 'ballista_direct_plus_burst_dps', 'shots_to_kill_100hp', 'arrows_lost_per_kill_100hp'];
 const FOES = REFERENCE_FOES.filter((f) => ['tough', 'armoured', 'human'].includes(f.id));
 for (const [rank, level] of RANKS) {
   const { p, B } = hero(rank, level);
-  const mastery = rank > 100 ? 1 + (rank - 100) * WEAPON_POTENCY_PER_POINT : 1;
   for (const w of WEAPON_ROWS) {
     for (let mat = 0; mat < MATERIALS.length; mat++) {
-      const weapon = weaponOf(w.template, mat);
+      const weapon = hold(p, weaponOf(w.template, mat));
       for (const def of FOES) {
-        const foe = referenceFoe(level, def);
+        const foe = foeOf(level, def);
+        // weaponMastery.js applies inside pcaaoAttackDamage (pcaao.js:350); shown for reference, not multiplied again.
+        const mastery = 1 + weaponPastPct(weapon, p, foe) / 100;
         for (const drawMs of [0, 187, 500, 1500]) {
           const anim = drawMs;
           const { mean, hit } = perShot(p, foe, weapon, { animMs: anim, seed: 1000 * rank + 37 * mat + w.template });
           const c = cycle(B.SPD, w.cdMult, drawMs === 0 ? null : drawMs);
-          const fin = mean * mastery;
+          const fin = mean;
           const dps = fin / c.cycle;
           const isB = w.template === BALLISTA_TEMPLATE;
-          const stk = (def.id === 'tough' && (mat === 0 || mat === 3 || mat === 9) && (drawMs === 0)) ? shotsToKill(p, foe, weapon, 100, { animMs: anim, mult: mastery, blows: isB ? 2 : 1 }) : '';
+          const stk = (def.id === 'tough' && (mat === 0 || mat === 3 || mat === 9) && (drawMs === 0)) ? shotsToKill(p, foe, weapon, 100, { animMs: anim, blows: isB ? 2 : 1 }) : '';
           rows.push([w.key, MATERIALS[mat], rank, level, B.STR, B.SPD, def.id, drawMs, itemMinDamage(weapon), itemMaxDamage(weapon), hit.toFixed(3), mean.toFixed(2), mastery.toFixed(2), fin.toFixed(2),
             c.cd.toFixed(3), c.cycle.toFixed(3), dps.toFixed(2), isB ? (2 * dps).toFixed(2) : '', stk === '' ? '' : stk.toFixed(2), stk === '' ? '' : (stk * (1 - ARROW_LODGE_CHANCE)).toFixed(2)]);
         }
@@ -202,15 +235,30 @@ console.log('\nKiting: player run (Running skill 50) vs enemy chase speed, m/s')
 for (const spd of [30, 50, 70, 100]) console.log(`  speed ${spd}: player walk ${walkSpeed(spd).toFixed(2)} run ${runSpeed(spd, 50).toFixed(2)} (ballista drawn x0.6 = ${(0.6 * runSpeed(spd, 50)).toFixed(2)}) | enemy at speed ${spd}: ${enemyMoveSpeed(spd).toFixed(2)}`);
 console.log(`  arrow ${ARROW_FLIGHT_SPEED} m/s vs fastest enemy ${enemyMoveSpeed(100).toFixed(2)} m/s`);
 void weaponSkillUsed;
-// ---- melee reference (same core, same build): a Longsword's mean blow and the classic 5-frame swing ---------------
+// ---- melee reference (same core, same build): Longsword vs Long Bow, the swing timed as the game times it -------------
+// The game swings through getMeleeWeaponAnimTime(liveSpeed, ctx) with the RRI override installed (rriInstall.js:46,
+// rrInstall.js:96); the first run called it without ctx, which is the classic 3 x (115 - SPD) / 980 tick.
+// Nominal = the formula; 60 fps = each tick waits for whole frames (weaponStates.js:185-188), the bow's 0.0625 s too.
 {
-  const { p, B } = hero(100, 30);
-  p.skills[SKILLS.LongBlade] = 100;
-  const ls = weaponOf(WEAPONS.Longsword, 3);
-  const foe = referenceFoe(30, REFERENCE_FOES.find((f) => f.id === 'tough'));
-  const { mean, hit } = perShot(p, foe, ls, { swing: 'StrikeLeft', seed: 99 });
-  const swing = 5 * getMeleeWeaponAnimTime(B.SPD);
-  const bow = perShot(p, foe, weaponOf(WEAPONS.Long_Bow, 3), { seed: 98 });
-  const bowDps = bow.mean / cycle(B.SPD, 1).cycle;
-  console.log(`\nMelee reference A100/L30 vs tough: Elven Longsword sideways ${mean.toFixed(2)}/blow, hit ${hit.toFixed(3)}, swing ${swing.toFixed(3)}s -> ${(mean / swing).toFixed(2)} dps (no pace mods); Elven Long Bow ${bow.mean.toFixed(2)}/shot -> ${bowDps.toFixed(2)} dps`);
+  const fr = (s) => Math.max(1, Math.ceil(s * 60 - 1e-9)) / 60;
+  console.log('\nBow vs melee reference (same build and skill rank on both weapons, same PCAAO core, sideways swing, bow hit while Idle), DPS:');
+  console.log('rank lvl  foe       metal    LS dmg/blow  swing classic/RRI/RRI@60fps   LS dps RRI (60fps)  Bow dmg/shot  cycle (60fps)  Bow dps (60fps)  bow/LS RRI (60fps)  bow/LS classic');
+  for (const [rank, level] of RANKS) for (const foeId of ['tough', 'armoured']) for (const mat of [0, 3, 9]) {
+    const { p, B } = hero(rank, level);
+    p.skills[SKILLS.LongBlade] = rawOf(rank);
+    if (rank > 100) p.masteredSkills = [SKILLS.Archery, SKILLS.LongBlade];
+    const foe = referenceFoe(level, REFERENCE_FOES.find((f) => f.id === foeId));
+    const ls = hold(p, weaponOf(WEAPONS.Longsword, mat));
+    const melee = perShot(p, foe, ls, { swing: 'StrikeLeft', seed: 99 });
+    const ctx = { entity: p, weaponType: weaponTypeForItem(ls), usingRightHand: true };
+    const classic = MELEE_NUM_FRAMES.StrikeLeft * getMeleeWeaponAnimTime(B.SPD);
+    const tick = getMeleeWeaponAnimTime(B.SPD, ctx);
+    const rri = MELEE_NUM_FRAMES.StrikeLeft * tick, rriF = MELEE_NUM_FRAMES.StrikeLeft * fr(tick);
+    const bowW = hold(p, weaponOf(WEAPONS.Long_Bow, mat));
+    const bow = perShot(p, foe, bowW, { seed: 98 });
+    const c = cycle(B.SPD, 1), cF = BOW_NUM_FRAMES.StrikeDown * fr(CLASSIC_UPDATE_INTERVAL) + fr(c.cd);
+    const lsD = melee.mean / rri, lsDF = melee.mean / rriF, bD = bow.mean / c.cycle, bDF = bow.mean / cF;
+    console.log(`A${String(rank).padEnd(3)} L${String(level).padEnd(2)}  ${foeId.padEnd(9)} ${MATERIALS[mat].padEnd(8)} ${melee.mean.toFixed(2).padStart(8)}     ${classic.toFixed(3)} / ${rri.toFixed(3)} / ${rriF.toFixed(3)}      ${lsD.toFixed(2).padStart(6)} (${lsDF.toFixed(2)})    ${bow.mean.toFixed(2).padStart(8)}     ${c.cycle.toFixed(3)} (${cF.toFixed(3)})   ${bD.toFixed(2).padStart(6)} (${bDF.toFixed(2)})    ${(bD / lsD).toFixed(2)}x (${(bDF / lsDF).toFixed(2)}x)        ${(bD / (melee.mean / classic)).toFixed(2)}x`);
+  }
+  void HIT_FRAME_MELEE;
 }

@@ -62,6 +62,8 @@ Combat skills (raw 0..100, overcap raw to 200 only for mastered skills with Mast
 | Overcap (any) | `skillSoftcap.js:effectiveSkill:39` | 100 + (raw-100)/4 + milestones (125:+2, 150:+3, 175:+4, 200:+6) | raw 125 -> 108, 150 -> 117, 175 -> 127, 200 -> 140 | | | | | |
 
 Skill-modifier order (`skills.js:skillValue:62`): `effectiveSkill(mentored(masterCapped(raw)))` **then** + enchant + racialOverride (lycanthrope +30) + entity folds (Firmament +15, sets, martial). So live skill can exceed 140 (e.g. 140 + 30 + 15 = 185 to-hit 278 in PCAAO).
+Cross-validation 2026-11-30: the enchant and affix layers stack per equipped piece, so lawful gear reaches 975-1,011 in
+any skill (STA-14); the Combat skills table above stops at 140 and understates crit, Dodging and hand-to-hand there.
 
 Progression facts (verified in code):
 - Classic level = floor((skillSum - start + 28) / 15), clamped to 45 (`advancement.js:169`). Skill-use cost x1.04^level (`skillUsesForAdvancement:42`); past 100 the level factor is frozen at 20 (`OVERCAP_LEVEL_CAP`) and cost x2/x3/x4 per tier (`softcapCostMultiplier`).
@@ -231,12 +233,111 @@ Immortality / infinite-sustain combos found:
 
 ### STA-11 (latent) Luck >= 150 divides the PCAAO crit chance by zero
 - Severity: **Low / latent**. Where: `src/combat/pcaao.js:pcaaoCriticalStrike:281-284` (C# clamp -2..2 discarded). Live Luck tops at 115 today (100 + Firmament 15); 150 -> `crit/0` = always crit, > 175 -> negative (never). Applies to enemies too. Fix: clamp the luck term to -2..2 as the C# intended. Hook for MEL.
+- Cross-validation 2026-11-30 (spec B bug 6): ceiling re-measured by script at 115 (no combatPercent ability targets
+  Luck; Firmament is the only Luck statMax source), so this stays latent. Crit already reaches 100% through the skill
+  (STA-14: crit 200 at Luck 100).
 
 ### STA-12 (info) HP class identity is compressed online
 - Severity: **Info / design**. Data: warrior:mage HP L45 offline 2.57x, online with Renown 50 and full Firmament 1.74x (`character_scaling.csv`). Flat Renown (+3/Renown) and Firmament (+75) layers are class-blind; even-HP floor lifts low rollers by up to +283 (mage). Decision for design.
 
 ### STA-13 (info) Several held Elemental Resistance items sum to certain resistance
 - Severity: **Info** (classic parity). Where: `effects.js:417` (held items never merge), `spellcast.js:elementalResistanceChance:44`, `savingThrow:102`. Two 60% held items -> 120 -> every effect of that element resisted before the saving throw. Keep or cap at 95.
+
+Findings STA-14..STA-19 below were added by the 2026-11-30 cross-validation (worker XV-B, tree `f7bff1fac`, verdicts in
+`work/XV-stats-skills.md`, probe `tools/combatAudit/xvOver100.mjs`, data `docs/combat-audit/data/xv_skill_ceiling.csv`).
+
+### STA-14 Gear skill bonuses stack per piece with no cap: lawful effective skill reaches 975-1,011
+- Severity: **Critical**. Systems: every skill consumer, in particular PCAAO crit (chance and multiplier), Dodging
+  (enemy to-hit), hand-to-hand damage, language pacification, run speed, online cast cost; Item Maker, Rare affixes,
+  entity folds.
+- Where: `src/characters/skills.js:skillValue:62-74` (adds `_enchantMods.skillMods`, racialOverride `skillMods` and
+  `_mods.skills` after `effectiveSkill`, no clamp); `src/magic/enchantments.js:307-310` (EnhancesSkill +15 per row, no
+  per-item or per-skill dedup) and `:482-496 computeEnchantmentMods`; `src/items/lootRarity.js:1627` (Rare / Masterwork
+  `skill` lines, up to 20 / 30 per piece); `src/characters/entityMods.js:49` (folds summed). Consumers:
+  `src/combat/pcaao.js:280-285, 796-801` (crit), `:238` (Dodging), `src/combat/formulas.js:66-67` (h2h), `:476-488`
+  (pacify), `src/player/motor.js:179-184` (run).
+- Root cause: the 100/200 skill caps and the 140 softcap apply to the earned skill only; every additive layer on top is
+  uncapped and stacks across the 25 equipment slots. The Item Maker sells one EnhancesSkill per param per piece (the
+  picker hides a second, `enchantmentCatalogue.js:357`), so 25 pieces = +375; a Rare `skill` line at its band top adds
+  20 more on the 23 tier-group pieces.
+- Expected: gear lifts a skill by a bounded amount (the audit and the cards modelled crit at x2-x2.4 and STA s.1 at
+  "e.g. 185"). Actual (script, every piece passes `itemFindings`, 25 worn through `equipItem`): 140 bare, 175 with one
+  piece, **515** with Item Maker rows only, **975** with Rare lines too, 999-1,011 with the Firmament / heirloom / Dagon
+  caps. Same for every skill.
+- Numbers (`xv_skill_ceiling.csv`): CriticalStrike 200 (four Item Maker rows on a mastered skill) = **100% crits at
+  x3.0**; at 1,011 every hit crits at **x11.1** (applied after the blow registries, outside BLOW_MOST): daedric katana
+  mean per hit 29.4 -> 217.8. Dodging 999: a level-30 class foe hits **3%** (the floor) instead of 97%. Hand-to-hand
+  999: 194 per hit (26 at 100). Orcish 200: 100% pacify sheathed; Daedric 984: 100% unsheathed. Running 999: 40 m/s
+  at Speed 100. Weapon to-hit is not affected (the 97% clamp already binds at 100).
+- Repro: `node tools/combatAudit/xvOver100.mjs` (`ceilings`, `ceilingSteps`, CSV).
+- Fix: clamp the summed modifier in `skillValue` (e.g. gear + folds <= +30, or `min(skill, EFFECTIVE_SKILL_MAX + 20)`),
+  and make the item law refuse a second EnhancesSkill of the same param (`itemLaw.js:406` counts by kind; XV-A bug 4).
+  Clamping in `skillValue` covers every consumer at once; per-consumer curves (spec B s.3) are a second step. Keep
+  `climbedSkill` gear-free until this lands.
+- Regression risk: High for players who already stacked skill gear (pieces stay lawful but lose effect); migration note
+  needed. Verification: **confirmed by script**.
+- Source: cross-validation of external spec B (s.1.1, 2.1) and spec A (3.1), 2026-11-30.
+
+### STA-15 Mace of Molag Bal: the Strength gain is uncapped and not tied to the real drain
+- Severity: **High**. Systems: artifact effects, liveStat, PCAAO natural resistance (MEL-06), strength damage term.
+- Where: `src/items/artifactEffects.js:120-127` (strikes on a 0-magicka target: `strengthDrained` 1..6 added to both
+  `statMaxMods.strength` and `statMods.strength`), decay `:97-101` (only 12 game minutes after the last strike,
+  `MACE_MAX_INCREASE_ROUNDS`), `src/characters/statMods.js:22,30,46` (raises the cap and the value together).
+- Root cause: the player gains the rolled amount even when `drainStrength` can no longer drain (target held at 1 by
+  `increaseDrainMagnitude`), and no total cap exists; the cap rises with the value, so `liveStat` never clamps it.
+- Expected: a bounded, temporary drain (classic transfers what it drains). Actual (script, 200 strikes on one 0-MP foe
+  inside the window): live STR 105 -> 216 (50 strikes) -> 306 (100) -> **530** (200); the target sits at 1 from strike
+  ~50 on. With END/WIL 100: natural resistance 0.63, a daedric-plated part takes **-29 of 100** edged damage (negative,
+  read as absorbed), and the player's PCAAO damage term is +48 per hit (x2 two-handed).
+- Repro: `node tools/combatAudit/xvOver100.mjs` (`molagBal`).
+- Fix: add only what was actually drained, cap the total bonus (e.g. +30), and clamp natural resistance (MEL-06).
+- Regression risk: Low (one artifact). Verification: **confirmed by script**. Reach: needs the artifact and 0-magicka
+  foes (most monsters); online availability of the artifact not checked.
+- Source: cross-validation of external spec B (bug 9) and spec A (3.2), 2026-11-30.
+
+### STA-16 Bow, crossbow and ballista cooldown has no floor (zero at Speed 180)
+- Severity: **Low** (reach depends on STA-05). Systems: ranged cadence.
+- Where: `src/characters/weaponStates.js:getBowCooldownTime:89-91` (`(10*(100-S)+800)/980`), used at `:147, :209`,
+  `src/combat/playerWeapon.js:352-356` (crossbow x2, ballista x3).
+- Root cause: linear in live Speed with no lower bound; live Speed passes 100 through Firmament (115) and the
+  combatPercent stack after the clamp (STA-05).
+- Numbers (script, weapon state machine at 60 fps): cooldown 0.816 s @100, 0.663 @115, 0.071 @173, 0 @180, negative
+  @193; shots/s bow 0.78 / 0.88 / 1.82 / 2.13 / 2.13 (bounded by the draw and release frames, so it saturates rather
+  than diverging); crossbow 0.48 -> 1.62 @173 -> 2.13 @180: its x2 penalty disappears. Speed 173 = the STA-05 set
+  {8,12,14,10,6}% at once; 180 needs >= 57% of distinct speed percents (all six distinct values give 193).
+- Fix: floor the cooldown (e.g. `max(0.35, ...)` before the crossbow / ballista multipliers) and fix STA-05.
+- Regression risk: Low. Verification: **confirmed by script**.
+- Source: cross-validation of external spec B (bug 7) and spec A (3.2), 2026-11-30.
+
+### STA-17 The skill sheet shows the raw overcap, up to +60 over the value the formulas use
+- Severity: **Low** (display). Where: `src/characters/skills.js:displaySkillValue:83-87` (no `effectiveSkill`),
+  `skillValueText:95-99`.
+- Numbers (script): raw 200 + gear 835 is shown as **1,035** while `skillValue` uses 975; at raw 200 with no gear the
+  sheet says 200, the formulas 140.
+- Fix: show `skillValue` (or "permanent / effective"). Regression risk: none. Verification: **confirmed by script**.
+- Source: cross-validation of external spec B (bug 8) and spec A (3.1), 2026-11-30.
+
+### STA-18 Offline Mercantile past ~233 makes buy prices zero, then negative; sell prices keep rising
+- Severity: **Low** (offline only; online clamps Mercantile and Personality at 100, `shopStock.js:502-503`).
+- Where: `src/trade/shopStock.js:calculateTradePrice:500-522` (`100 - mercantile` goes negative); floors only in
+  `src/trade/tradeModes.js:226` (1 gp per piece) and `src/cards/cardSources.js:120`; guild cure
+  (`guildServiceActions.js:136`), spellbook (`spellbookWindow.js:273`) and travel (`travelPopUp.js:99`) take the raw
+  price (the gold write was not traced).
+- Numbers (script, 1,000 gp item, quality 10, PER 100): buy 375 @100, 93 @200, **0 @233**, **-2,168 @1,004**; sell 671
+  -> 3,039. With STA-14 gear, offline buy-at-1-gp / sell-at-3x arbitrage is open.
+- Fix: clamp mercantile / personality at 100 offline too (or floor the price at a share of base cost).
+- Regression risk: Low. Verification: **confirmed by script** (price), reading (callers).
+- Source: cross-validation of external spec B (bug 12), 2026-11-30.
+
+### STA-19 Offline cast cost: a negative per-effect cost cancels the spell's other effects
+- Severity: **Low** (offline only). Where: `src/magic/spellcost.js:skillScaledCost:13-17` (offline `(110 - skill)`),
+  `effectCost:145`, floor after the sum `calculateCastCost:169`; raw negative also read by `absorption.js:17` (MAG).
+- Numbers (script, Destruction row 1,0, magnitude 20-40 + 5-10/level): single effect offline 52 SP @100, then the floor
+  5 from 110 on (raw effect -3 @111, -322 @200); a Destruction + Restoration (skill 50) spell costs **5 SP offline at
+  Destruction 200** against 339 online. A cast never costs below 5 (spec's "below 0" holds only for the raw term).
+- Fix: use the online reference curve offline as well, or floor each effect at 0 before summing.
+- Regression risk: Low. Verification: **confirmed by script**.
+- Source: cross-validation of external spec B (bug 12), 2026-11-30.
 
 ## 6. Hook points for other investigators
 - MEL: PCAAO 1.5 x skill to-hit and the 97 clamp (STA-02), Luck crit divisor (STA-11), offhand AGI to-hit.

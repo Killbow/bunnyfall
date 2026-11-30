@@ -5,6 +5,9 @@
 // swing law loaded). The final hit is round(rolled * mult) as previewHits.js previewDamage does with no bonus.
 // Neutral target: aware, facing the player, full health, no wind-up (so counter/rear/unaware/low-health = 0).
 // Seeded: rolled damage is drawn from 4000 production samples per (strike, armorPierce, toHit) key; 1000 fights per cell.
+// Math.random is swapped for a seeded mulberry32 while production code runs (the flail whip proc uses it), so two runs
+// write byte-identical CSVs. The saber's flow stack (meleeRework.js flowBlow) is wall-clock keyed: samples are drawn
+// within milliseconds, so they sit at the full 1.25x sustained-flow value.
 // Writes docs/combat-audit/data/ability_dps.csv and docs/combat-audit/data/rotation_dps.csv.
 // Run: node tools/combatAudit/abilityDps.mjs [--iter=1000]
 import fs from 'node:fs';
@@ -16,14 +19,18 @@ const { combinationDelivery } = await import('../../src/combat/abilities/combina
 const { CAPSTONE_RECOVERY_MS } = await import('../../src/combat/abilities/engine.js');
 const { calculateAttackDamage, registerFormulaOverride } = await import('../../src/combat/formulas.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
-const { installPcaao } = await import('../../src/combat/pcaao.js');
 const { FATIGUE_MULTIPLIER, maxFatigue } = await import('../../src/characters/statMods.js');
 const { SWING_FATIGUE_COST } = await import('../../src/combat/hostCombat.js');
 const { ARROW_TEMPLATE } = await import('../../src/items/inventory.js');
 const { buildAt } = await import('../heroMeasure.mjs');
 
-installPcaao();
+// PCAAO, RRI and RR are installed by ablRig.mjs in the game's boot order (a second installPcaao would replace RR's
+// archery hooks with PCAAO's).
 registerFormulaOverride('damageEquipment', () => false);
+// Any other Math.random reached by production code (rig timing, resolveHit in the rig) draws from a seeded source too;
+// the sampler below swaps in its own stream around calculateAttackDamage. Restored at the end of the run.
+const realRandom = Math.random;
+Math.random = mulberry(2024);
 
 // --no-fatigue-limit drops the engine refusal at low fatigue (rig.js deliveryFor: spend + 8 per beat + 1). Fatigue regen is not modelled.
 const LIMIT_FATIGUE = !process.argv.includes('--no-fatigue-limit');
@@ -58,7 +65,14 @@ function sampler(hero, target, weapon) {
         const strikeNow = strike === 'click' ? ['StrikeUp', 'StrikeLeft', 'StrikeRight', 'StrikeDownLeft', 'StrikeDown', 'StrikeDownRight'][Math.floor(base() * 6)] : strike;
         const opts = playerAttackOptions(weapon, strikeNow, 0, base);
         opts.toHitMod += toHit ?? 0;
-        list[i] = calculateAttackDamage(hero, target, { ...opts, armorPierce: armorPierce || undefined, dfRand: () => Math.floor(base() * 32768) });
+        // meleeRework.js familyBlow rolls the flail whip (1/7 for 2x) with Math.random: draw it from the seeded stream.
+        const prevRandom = Math.random;
+        Math.random = base;
+        try {
+          list[i] = calculateAttackDamage(hero, target, { ...opts, armorPierce: armorPierce || undefined, dfRand: () => Math.floor(base() * 32768) });
+        } finally {
+          Math.random = prevRandom;
+        }
       }
       cache.set(key, list);
     }
@@ -178,6 +192,7 @@ const writeCsv = (file, rows) => {
   const cols = [...new Set(rows.flatMap(Object.keys))];
   fs.writeFileSync(file, [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n');
 };
+Math.random = realRandom;
 writeCsv(`${OUT}/ability_dps.csv`, abilityRows);
 writeCsv(`${OUT}/rotation_dps.csv`, rotationRows);
 console.log(`ability_dps.csv ${abilityRows.length} rows, rotation_dps.csv ${rotationRows.length} rows, ${ITER} fights per cell`);

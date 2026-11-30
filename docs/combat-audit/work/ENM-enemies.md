@@ -96,17 +96,32 @@ the foe (`exteriorFoes.js:370`). Swings/min measured on the real `EnemyAttack`:
 | 50 | 21.2 | 25.6 | 32.0 | 36.3 | 40.6 | 43.0 | 2.0x |
 | 85 | 21.7 | 25.3 | 32.4 | 46.1 | 56.5 | 63.2 | 2.9x |
 | 100 | 21.6 | 26.1 | 32.6 | 44.6 | 67.1 | 75.3 | 3.5x |
-| 120 | 21.2 | 25.6 | 32.4 | 45.0 | 73.5 | 98.3 | 4.6x |
 
-### 2.2 The native encounter pool by level (classic tables; DEX swaps its own tables in at runtime)
+Corrected 2026-11-30 (cross-validation): the Speed-120 row (73.5 / 98.3 swings/min, 4.6x) is removed: every host feeds `EnemyAttack`
+`liveStat(e, 'speed')` (`cityGuards.js:201`, `exteriorFoes.js:370`, `dungeonContext.js:1605,1691`), which clamps at
+100 + statMax (`statMods.js:47`), and enemies get no statMax, so career Speed 120 (Daedra Lord, Ancient Vampire)
+swings at 100. Speed 100 is the live ceiling: 75.3 swings/min at L45, 3.5x (`enemyAnalysis.mjs` no longer prints it).
+
+### 2.2 The native encounter pool by level (the tables the live encounter door serves: DEX/MUDEX, on by default)
 
 | encL | n types | median HP | median incoming dps | median TTK s (plain kit) | median TTD s | median kill cost | ref HP |
 |---|---|---|---|---|---|---|---|
-| 1 | 34 | 19.5 | 1.6 | 7.5 | 23.5 | 43.0% | 40 |
-| 10 | 50 | 64.9 | 2.8 | 11.3 | 38.8 | 27.2% | 115 |
-| 20 | 44 | 99.6 | 2.7 | 7.7 | 76.7 | 10.3% | 210 |
-| 30 | 44 | 115.4 | 1.7 | 6.7 | 181.7 | 3.4% | 310 |
-| 40 | 44 | 139.0 | 2.0 | 7.7 | 208.0 | 3.7% | 410 |
+| 1 | 89 | 39.7 | 2.6 | 27.2 | 15.5 | 113.8% | 40 |
+| 10 | 103 | 57.7 | 3.0 | 9.7 | 38.7 | 25.0% | 115 |
+| 20 | 99 | 76.1 | 2.0 | 4.4 | 104.5 | 3.9% | 210 |
+| 30 | 99 | 76.6 | 1.3 | 3.4 | 242.6 | 1.5% | 310 |
+| 40 | 99 | 77.0 | 1.5 | 3.4 | 275.2 | 1.5% | 410 |
+
+Classic tables only (`enemyDatasets.mjs --vanilla`, DEX off): n 34 / 50 / 44 / 44 / 44, median TTK 7.5 / 9.2 / 6.2 /
+4.7 / 5.6 s, kill cost 54.7% / 21.1% / 4.5% / 1.7% / 2.0%.
+
+Corrected 2026-11-30 (cross-validation): the old table (n 34 / 50 / 44 / 44 / 44; TTK 7.5 / 11.3 / 7.7 / 6.7 / 7.7 s; kill cost 43.0% /
+27.2% / 10.3% / 3.4% / 3.7%) scanned the classic tables only, while DEX (`modSettings.js:1142-1147`, `Enabled: true`)
+serves its 90 tables for indices 0..37 through `encounterTableDoor.js`; and it timed the reference player at a fixed
+1.1 s swing without the melee rework or RRI. The reference player now swings at the period the production
+PlayerWeapon machine measures with RRI's anim time (1.104 / 1.021 / 0.917 / 0.833 / 0.833 s at L1/10/20/30/40,
+`playerSwingPeriod.mjs`), with the melee rework and RRI/RR installed as at boot. Pooled union of every dungeon type:
+each dungeon draws one table, so per-dungeon exposure is lower than the pool suggests.
 
 Class enemies (mean of the 19 classic classes): HP 19 / 80 / 148 / 216 / 284 at L1/10/20/30/40; taken per attack
 5.9 / 6.2 / 3.9 / 2.4 / 2.5; kill cost 50% / 35% / 11% / 5.5% / 6.6%. Their HP keeps pace with the player's (~0.7x
@@ -116,42 +131,56 @@ player HP) but their blows fall behind the player's armour (their gear material 
 
 | Monster | lvl | HP | spans | speed | swings/min | taken/attack | dps | TTD s | cost |
 |---|---|---|---|---|---|---|---|---|---|
-| Ancient Lich #33 | 21 | 147 | 100-130 | 100 | 66.7 | 18.5 | 20.5 | 20 | 72% |
-| Daedra Lord #31 | 21 | 171 | 40-100 | 120 | 75.4 | 9.9 | 12.5 | 33 | 49% |
-| Lich #32 | 20 | 131 | 80-110 | 80 | 52.1 | 16.2 | 14.1 | 29 | 31% |
-| Ancient Vampire #30 | 20 | 139 | 25-60 | 120 | 73.6 | 5.3 | 6.5 | 63 | 16% |
+| Ancient Lich #33 | 21 | 147 | 100-130 | 100 | 66.7 | 18.5 | 20.5 | 20 | 54% |
+| Daedra Lord #31 | 21 | 171 | 40-100 | 100 (career 120) | 67.6 | 9.9 | 11.2 | 37 | 33% |
+| Lich #32 | 20 | 131 | 80-110 | 80 | 52.1 | 16.2 | 14.1 | 29 | 24% |
+| Ancient Vampire #30 | 20 | 139 | 25-60 | 100 (career 120) | 65.3 | 5.3 | 5.8 | 71 | 10% |
 | ... Goblin #256 | 2 | 15 | 4-15 | 30 | 31.9 | 0.44 | 0.23 | 1746 | 0.0% |
 | Mudcrab #281, Scamp #288, Bat #260, Dog #267 | 1-5 | 11-18 | | | | 0.1-0.3 | 0.1-0.2 | >2000 | 0.0% |
+
+Corrected 2026-11-30 (cross-validation): speed is the live (clamped) value; Daedra Lord 75.4 -> 67.6 swings/min, dps 12.5 -> 11.2, TTD 33 -> 37 s;
+Ancient Vampire 73.6 -> 65.3, dps 6.5 -> 5.8, TTD 63 -> 71 s. Costs fall with the measured player swing (0.833 s, not
+1.1 s): Ancient Lich 72% -> 54%, Daedra Lord 49% -> 33%, Lich 31% -> 24%, Ancient Vampire 16% -> 10%.
 
 ### 2.4 Variant multipliers (from `enemy_variants.csv`, Daedra Lord #31 at L40, plain kit)
 
 | variant | HP | dmg x | dps | TTD s |
 |---|---|---|---|---|
-| plain | 171 | 1 | 12.5 | 32.8 |
-| champion / mighty / stalwart | 343 / 343 / 514 | 1.25 / 1.88 / 1.25 | 15.6 / 23.4 / 15.6 | 26 / 18 / 26 |
-| elite overworld | 857 | 3 | 37.5 | 10.9 |
-| elite-dungeon foe / elite in elite dungeon | 343 / 1200 | 2 / 4 | 25 / 50 | 16 / 8.2 |
-| super foe / elite in super dungeon | 686 / 1543 | 2.5 / 4.5 | 31 / 56 | 13 / 7.3 |
-| wild ring 1 / ring 4 | 857 / 1371 | 5 / 8 | 62 / 100 | 6.6 / 4.1 |
-| **elite in wild ring 4** | **6856** | **24** | **300** | **1.4** |
-| staff mini-boss (x10) | 1714 | 3 | 37.5 | 10.9 |
+| plain | 171 | 1 | 11.2 | 36.6 |
+| champion / mighty / stalwart | 343 / 343 / 514 | 1.25 / 1.88 / 1.25 | 14.0 / 21.0 / 14.0 | 29 / 20 / 29 |
+| elite overworld | 857 | 3 | 33.6 | 12.2 |
+| elite-dungeon foe / elite in elite dungeon | 343 / 1200 | 2 / 4 | 22.4 / 44.8 | 18 / 9.1 |
+| super foe / elite in super dungeon | 686 / 1543 | 2.5 / 4.5 | 28.0 / 50.4 | 15 / 8.1 |
+| wild ring 1 / ring 4 | 857 / 1371 | 5 / 8 | 56 / 90 | 7.3 / 4.6 |
+| **elite in wild ring 4** | **6856** | **24** | **269** | **1.5** |
+| staff mini-boss (x10) | 1714 | 3 | 33.6 | 12.2 |
+
+Corrected 2026-11-30 (cross-validation): dps x0.896 and TTD x1.116 on every row (the Daedra Lord's live Speed is 100, not its career 120);
+old plain 12.5 dps / 32.8 s, elite in wild ring 4 300 dps / 1.4 s. HP unchanged.
 
 ---
 
 ## 3. Player / enemy progression
 
-- **Monsters stop at level ~21.** The highest classic monster is level 21 (Daedra Lord, Ancient Lich); from encounter
+- Corrected 2026-11-30 (cross-validation): the live cap is level **22** (Fire Daemon #276 in four MUDEX tables: DesTemple Medium/Hard, Coven Daedra,
+  VolcanicCaves Fire). Vengeful King Lysandus #275 (level 26) is in no encounter table, only DEX's quest-foe list.
+- **Monsters stop at level ~21-22.** The highest classic monster is level 21 (Daedra Lord, Ancient Lich); from encounter
   level 17 the band is pinned to slots 14-19 (`encounters.js:72`), and the place offset reaches that from party level
   13 in a tier-18 dungeon. From L17 to the cap (45) the only enemy-side growth is (a) class-enemy level/HP,
   (b) the melee-timer speed-up of 2.1 (half of it driven by player level only), (c) multipliers by place
   (elite/wild/blight), none of which follow the player.
 - **Player HP and power keep growing**: reference HP 210 -> 410 from L20 to L40 (plus Renown +3/level online and
-  `matchedCombat`'s 44-128 dps at L30). Median kill cost of the native pool falls 43% (L1) -> 27% (L10) -> 10% (L20)
-  -> 3.4% (L30) -> 3.7% (L40). With a rank-100 kit (x3-5 player dps) L30+ kill costs are ~1%.
+  `matchedCombat`'s 44-128 dps at L30). Median kill cost of the native pool falls 114% (L1) -> 25% (L10) -> 3.9% (L20)
+  -> 1.5% (L30) -> 1.5% (L40) (DEX tables; classic only 55% -> 21% -> 4.5% -> 1.7% -> 2.0%). With a rank-100 kit
+  (x3-5 player dps) L30+ kill costs are well under 1%.
+  Corrected 2026-11-30 (cross-validation): was 43% -> 27% -> 10% -> 3.4% -> 3.7% (classic tables, fixed 1.1 s player swing; see s.2.2).
 - **Only four monsters stay dangerous past L20** (Ancient Lich, Daedra Lord, Lich, Ancient Vampire), and they do so
-  mostly *because of* ENM-01: at L40 they attack 2-3.5x as often as at L1 (66-75 swings/min).
-- **Low end is the hard end**: at L1, 18 of 34 native types cost >50% HP 1v1 (Giant lv10 174 HP 1756%, Werewolf
-  1742%, Harpy 1217% - classic tables put level 8-10 monsters in slots 0-5, which levels 1-3 always draw from).
+  mostly *because of* ENM-01: at L40 they attack 2.4-3.1x as often as at L1 (52-68 swings/min).
+  Corrected 2026-11-30 (cross-validation): was "66-75 swings/min"; Daedra Lord and Ancient Vampire swing at a live Speed of 100 (67.6 / 65.3).
+- **Low end is the hard end**: at L1, 60 of 89 native types cost >50% HP 1v1 (live DEX tables; Lich 3398x the
+  reference HP, Ancient Lich 3066x, Daedra Lord 2019x; classic Giant lv10 1806%, Werewolf 1711%, Harpy 1232%). DEX/MUDEX
+  tables put 22 monsters of level 15-22 in slots 0-5, which levels 1-3 always draw from (ENM-03).
+  Corrected 2026-11-30 (cross-validation): was "18 of 34" (classic tables only).
 - **Party level** pulls a strong player down (lower median), never up: [5,40,40,40] -> 38, [3,20] -> 5.
 
 ---
@@ -160,10 +189,10 @@ player HP) but their blows fall behind the player's armour (their gear material 
 
 | Boss | Status | HP | Damage | Phases / mechanics | Party scaling | TTK (per player dps 14 / 35 / 55 / 110), solo |
 |---|---|---|---|---|---|---|
-| Sifrit, open world | on (staff, /spawn) | 4300 x players within 60 m (`sifritLaw.js:16`, `sifritDirector.js:131-134`) | x3 (staff) blows x4 (`SIFRIT_BLOW_X`) | scripted court moves, iron gate <35%, 1 summon / 22 s (max 3), spells x0.5 | HP x n; per-hit cap 1% max / fighters = **43 per hit** at any n | 307 / 123 / **110 / 110** s (cap = 39 dps) |
-| Sifrit, her court | on (elite dungeons) | 4300 x n | same | same | HP x n **and** toughness 1+0.5(n-1) | n=1: 307/123/78/55; n=4: 768/307/195/98; n=8: 1382/553/352/176 |
-| Sifrit, elite dungeon hall | on | 5375 | x4.8 | summons | toughness only | n=1: 384/154/98/55; n=4: 240/96/61/31 |
-| Staff mini-boss (Daedra Lord x10) | on | 1700 (or exact hp up to 1e6) | x3, silver to hit, armour 10, spells x0.1 | 1 trait; no knockback | hit cap 1% / fighters | **104-121 s at every dps and every party size** |
+| Sifrit, open world | on (staff, /spawn) | 4300 x players within 60 m (`sifritLaw.js:16`, `sifritDirector.js:131-134`) | x3 (staff) blows x4 (`SIFRIT_BLOW_X`) | scripted court moves, iron gate <35%, 1 summon / 22 s (max 3), spells x0.5 | HP x n; per-hit cap 1% max / fighters = **43 per hit** at any n | 307 / 123 / **83 / 83** s (cap = 52 dps at a 0.833 s swing; was 110 / 110 s, 39 dps at a fixed 1.1 s) |
+| Sifrit, her court | on (elite dungeons) | 4300 x n | same | same | HP x n **and** toughness 1+0.5(n-1) | n=1: 307/123/78/42 (was 55); n=4: 768/307/195/98; n=8: 1382/553/352/176 |
+| Sifrit, elite dungeon hall (dead in normal play: the hall opens a rift to her court, `edFight.js:142-145`; row removed from bosses.csv) | staff spawn only | 5375 | x4.8 | summons | toughness only | n=1: 384/154/98/55; n=4: 240/96/61/31 |
+| Staff mini-boss (Daedra Lord x10) | on | 1700 (or exact hp up to 1e6) | x3, silver to hit, armour 10, spells x0.1 | 1 trait; no knockback | hit cap 1% / fighters | **79-89 s at every dps >= 35 and every party size** (121 s only at 14 dps solo, under the cap; was 104-121 s at a fixed 1.1 s swing) |
 | Raid leader | on | x5 | x3 | none | toughness | - |
 | Gate boss (Dagon's Breach) | **OFF** | 240 s x (5+lv) x hpX per joiner | relay table | relay phases | share per joiner, bucket 3x dpsRef | L30: 240 / 240 / 80 / 80 s |
 | Sea serpent | **OFF** | 150 s x ship ref (hand fighter 1500) | hull/crew shares | 3 phases at 66/33% | share per fighter | hand: 107 / 43 / 27 / 14 s |
@@ -175,6 +204,9 @@ Notes:
   so a strong solo player beats those budgets by 1.3-5x, and only the hit caps (Sifrit 43/hit, staff boss 1%/fighters,
   gate bucket 3x dpsRef) keep the fights at their intended length: the caps, not the HP, set TTK for good players.
 - The staff boss cap flattens all player power: any build, any party, ~100 swings per fighter (ENM-07).
+- Corrected 2026-11-30 (cross-validation): capped TTKs use the reference player's measured swing (0.833 s at L30, production PlayerWeapon + RRI,
+  `playerSwingPeriod.mjs`) instead of a fixed 1.1 s: every capped row is x0.76 (Sifrit outdoors 110 -> 83 s, staff
+  Daedra Lord 104-117 -> 79-89 s). The "elite dungeon hall" Sifrit row is unreachable in normal play.
 
 ---
 
@@ -186,22 +218,27 @@ not run in the game.
 
 ### Combat balance
 
-**ENM-01 (High) - Enemy attack rate scales with the player's level, up to 4.6x, with no cap.**
+**ENM-01 (High) - Enemy attack rate scales with the player's level, up to 3.5x, with no cap.**
 - Systems: every classic-motor enemy (melee), all hosts. `src/characters/enemyAttack.js:23-29 resetMeleeTimer`;
   fed `effectiveLevel(playerEntity)` at `exteriorFoes.js:370` (dungeon twin likewise).
 - Root cause: DFU's `meleeTimer -= 50 x (level-10)` was tuned for DFU's level range; Bunnyfall's cap is 45 and the
   timer reaches 0 for low rolls from L40, so swing animation (3(115-speed)/980 s a frame) becomes the only limit.
-- Expected: monster threat set by the monster. Actual: Daedra Lord 21.6 swings/min at L1 vs 75.4 at L40 (98 at L45 for
-  Speed 120). The same monster's dps at L40 is 2-3.5x what its row says. This is the hidden reason the four
-  Speed-100+ casters stay "hard" at L40 while everything else is trivial.
+- Expected: monster threat set by the monster. Actual: a Speed-100 enemy 21.6 swings/min at L1 vs 67.1 at L40 and
+  75.3 at L45 (3.5x); Daedra Lord 67.6 at L40. The same monster's dps at L40 is 2-3.1x what its row says. This is the
+  hidden reason the four Speed-80+ casters stay "hard" at L40 while everything else is trivial.
+- Corrected 2026-11-30 (cross-validation): was "up to 4.6x", "75.4 at L40 (98 at L45 for Speed 120)". No live enemy swings at Speed 120:
+  every host feeds `liveStat(e, 'speed')`, clamped at 100 (`statMods.js:47`; enemies have no statMax). The 98.3 came
+  from a hypothetical Speed-120 row of the cadence grid, now removed. Severity unchanged.
 - Also: it reads the foe-runner's level, not the target's; a peer fighting my foe gets my cadence.
 - Repro: `node tools/combatAudit/enemyAnalysis.mjs` (cadence grid). Verified (production `EnemyAttack`).
 - Fix: clamp the level term, e.g. `min(playerLevel, 30)` (keeps DFU's curve inside 1-30), or drive it from the
   encounter/foe level; regression risk low (one function, shared DFRandom draw count unchanged).
 
-**ENM-02 (High, progression) - Monsters never scale past level ~21; L20-45 content is trivial except multipliers.**
+**ENM-02 (High, progression) - Monsters never scale past level ~22; L20-45 content is trivial except multipliers.**
 - `enemyEntity.js:117-121` (monster level/HP fixed), `encounters.js:72` (band pinned at slots 14-19 from L17).
-- Evidence: native-pool kill cost 10.3% (L20) -> 3.4% (L30) -> 3.7% (L40) with a plain kit; L40 bottom of the roster
+- Corrected 2026-11-30 (cross-validation): the cap is level 22 (Fire Daemon #276, MUDEX tables), not 21; Lysandus #275 (26) is quest-only.
+  Kill costs below use the live DEX tables and the measured player swing (was 10.3% / 3.4% / 3.7%).
+- Evidence: native-pool kill cost 3.9% (L20) -> 1.5% (L30) -> 1.5% (L40) with a plain kit; L40 bottom of the roster
   costs 0.0% (Goblin 15 HP, Bat 11 HP still spawn: DEX monsters 256-290 are low-level). With matched rank-100 dps
   (44-128) every non-caster monster dies in 1-3 s.
 - The only remaining difficulty knobs are discrete place multipliers (elite 5x, wild 5-8x) - see ENM-05 cliff.
@@ -209,12 +246,24 @@ not run in the game.
   damage via `damageScale`) applied in `applyProgressionScaling`, or reinstate the dormant `heroThreat`
   (`heroThreat.js`, still exported, unused at spawn). Risk: medium (net bounds `foeBounds.js` must widen).
 
-**ENM-03 (Medium) - Low-level death traps from classic tables.** At encounter level 1-3, slots 0-5 are always drawn
+**ENM-03 (High) - Low-level death traps from the encounter tables (classic and, far worse, DEX/MUDEX).**
+Reclassified 2026-11-30 (cross-validation): medium -> high, because DEX (on by default, `modSettings.js:1142-1147`)
+serves its own 90 tables for indices 0..37 (`dexInstall.js:146-148`, `encounterTableDoor.js:14-34`), and they put 22
+monsters of level 15-22 in slots 0-5: e.g. `MUDEX_Laboratory_Undead` slot 1 Ancient Lich (lv 21), `DefaultVampireHaunt`
+slots 0-1 Vampire / Ancient Vampire, `MUDEX_DesTemple_Hard` slot 4 Daedra Lord, `MUDEX_Crypt_Lich` slot 5 Lich,
+`MUDEX_Coven_MagicCreatures` slot 4 Ice Atronach, `MUDEX_VolcanicCaves_Fire` slot 4 Fire Daemon (lv 22). Levels 1-3
+always draw slots 0-5 (`encounters.js:71`), so in those dungeons a level-1 party draws a level 20-21 caster about one
+time in six. Native pool at encounter level 1: 34 -> 89 types, median kill cost 43% -> 114% (pooled over dungeon types),
+60 of 89 types cost >50% of the reference HP; Lich 3398x the reference HP (TTD 2.1 s), Ancient Lich 3066x (TTD 1.7 s).
+Evidence: `enemyDatasets.mjs` (now scans `encounterTableChoices`) + `enemyAnalysis.mjs`; verified-by-script.
+Source: cross-validation of external spec A (s2.4), 2026-11-30.
+Classic tables: at encounter level 1-3, slots 0-5 are always drawn
 (`encounters.js:71`), and several tables put level 8-10 monsters there (Giant #16, Werewolf #9, Harpy #13, Skeletal
-Warrior #15, Orc Sergeant #12). Kill cost 1v1 at L1: 1756% / 1742% / 1217% / 803% / 521% (TTD 11.6-26 s). DFU
+Warrior #15, Orc Sergeant #12). Kill cost 1v1 at L1: 1806% / 1711% / 1232% / 728% / 540% (TTD 11.5-26 s;
+Corrected 2026-11-30 (cross-validation): was 1756 / 1742 / 1217 / 803 / 521% at the fixed 1.1 s swing). DFU
 behaviour, but with no `markerTooStrong`-style guard for random draws (it guards placed markers only,
-`dungeonEnemies.js:92,155-176`). DEX replaces the tables at runtime, so verify against DEX tables. Fix: apply
-`markerTooStrong(level, encL)` to random draws too. Verified for classic tables; DEX tables not checked.
+`dungeonEnemies.js:92,155-176`). Fix: apply `markerTooStrong(level, encL)` to random draws too, and audit the DEX/MUDEX
+tables' slots 0-5 (or clamp a draw's monster level to encL + k). Verified for classic and DEX tables.
 
 **ENM-04 (Medium) - Party scaling is sub-linear for normal foes: 8 players kill a shared foe 1.78x faster than 1.**
 `partyScale.js:18-20`: toughness 1+0.5(n-1) divides every blow (4 -> 2.5, 8 -> 4.5); damage x(1+0.1(n-1)) (8 ->
@@ -241,12 +290,24 @@ for 8 than for 1). Also the dungeon door applies neither `staffBossHit` nor the 
 time-to-kill with solo. Status: code-read; that her court spawn counts as `isRoomFoe` is likely (a layout/loose
 room foe) but not run. Fix: exclude `entity.staffBoss` from `_sharedFoe` toughness in the dungeon door (mirror
 `_toughFoe`), and route staff-boss spell/hit caps through one shared helper.
+Corrected 2026-11-30 (cross-validation, severity kept high): the "party is slower" result holds only while a blow,
+divided by toughness, stays under her 2% cap. The cap is 2% of her party-scaled maximum, so once a blow reaches
+86 n (1 + 0.5 (n-1)) (860 at n = 4, 3,096 at n = 8) each player needs 50 / n capped writes: a geared party of 4 kills
+her 4x faster than one player in the court and 8x faster than outdoors (43 per write at any n). Every melee build
+(44-128 per blow) is in the slow regime; spell nukes (MAG-01, thousands per effect) are in the fast one, and get three
+writes a cast (ENM-16). Probe: `node tools/combatAudit/xvMagicBosses.mjs` s4b. Source: spec A s2.6; see
+`work/XV-magic-bosses.md` row A6.
 
 **ENM-07 (Medium, design) - Staff mini-boss and outdoor Sifrit ignore player power and party size.**
 `staffBossHit = min(dmg, max(1, round(maxHP x 0.01 / fighters)))` (`eliteFoes.js:209-210`): every fighter needs
->=100 landed hits whatever their damage; TTK 104-121 s for 1-8 players at 14-110 dps (bosses.csv). With 8 fighters on
-a x10 Orc Warlord (1140 HP) the cap is `round(1.4)=1` damage per hit. Sifrit outdoors: cap 43/hit -> max 39 dps per
-fighter at 1.1 s swings; dps above that is wasted. Fix (design): cap per fighter-second (a bucket like the gate's
+>=100 landed hits whatever their damage; TTK 76-89 s for 1-8 players at 35-110 dps (119 s for 8 fighters on the x10
+Orc Warlord, whose cap rounds to 1) (bosses.csv). With 8 fighters on a x10 Orc Warlord (1140 HP) the cap is
+`round(1.4)=1` damage per hit. Sifrit outdoors: cap 43/hit -> max 52 dps per fighter at 0.833 s swings; dps above
+that is wasted.
+Corrected 2026-11-30 (cross-validation): TTKs were 100-157 s (cited as 104-121) and the Sifrit ceiling 39 dps, from a fixed 1.1 s swing;
+`bossDatasets.mjs` now converts the caps with the reference player's measured swing (0.833 s at L30, production
+PlayerWeapon + RRI). The finding (caps flatten player power) is unchanged. SIM-01's numbers come from
+`benchmarks.mjs`, which already uses production swing periods, so they do not move with this. Fix (design): cap per fighter-second (a bucket like the gate's
 `BUCKET_RATE_X`) instead of per hit, so attack speed and party size still matter. Verified (bosses.csv arithmetic on
 production constants).
 
@@ -295,6 +356,71 @@ linearly (284 at L40) so late class fights are long and harmless (kill cost 5.5-
 **ENM-15 (Low) - Telegraph cadence adds +5-10% to incoming damage, unmodelled in datasets.** `tells.js:77`
 `COOLDOWN` ordinary 8-15 s, champion 7-13, elite 6-11; shapes x1.25-1.75 (`blowShapes.js`). Not a defect; note for
 SIM.
+
+### Cross-validation additions (2026-11-30)
+
+**ENM-16 (High) - Boss hit caps are per health write, so a three-effect spell takes three caps a cast.**
+- Systems: Sifrit (court and open world), staff mini-bosses, any cap enforced at a damage door. Files:
+  `src/magic/effects.js:applySpell:472-475` (one `sinks.hurt` per Damage Health effect), `src/systems/sifrit/sifritLaw.js:sifritTitanDamage:41`
+  and `guardSifritHealth:49-65` (2% of max per write), `src/characters/eliteFoes.js:staffBossHit:209-210`
+  (1% / fighters per write), doors `src/scenes/dungeonContext.js:damageFoe:6983`, `src/characters/exteriorFoes.js:damageFoe:556-560,614`.
+- Root cause: every cap limits one call of the door, and the Spell Maker allows three (duplicate) Damage Health effects,
+  each delivered as its own call. Guarding her `health` property does not help: each effect is a separate write.
+- Expected: a cap bounds what one blow or one cast can take. Actual: a three-effect spell takes three caps per cast;
+  at castRate 2.0 (0.35 s repeat) that is 8.57 capped writes a second.
+- Numbers (`tools/combatAudit/xvMagicBosses.mjs` s4, L30, WIL-50 saves, solo): court Sifrit (cap 86) with a
+  13-sp triple (1-2 + 99-100 per 20 lv, 101 per effect) 31 casts = 10.5 s, single-effect 93 casts = 32.2 s; no-save
+  best case 17 casts = 5.60 s. Open-world Sifrit (cap 43 after x0.5) triple 22.4 s vs single 67.9 s. Staff boss
+  Daedra Lord x10 (1660 HP, cap 17 after x0.1) triple 1-2 + 99-100 per 10 lv (27 sp) 19.6 s vs single 58.8 s. The
+  melee reference (ENM-07, SIM-01) is 60-129 s; a 13-27 sp spell cuts every capped boss to a third of a single-effect
+  caster's time.
+- Reproduction: `node tools/combatAudit/xvMagicBosses.mjs`; in game, a three-effect Damage Health spell on Sifrit.
+- Fix: cap per cast instance (sum a bundle's damage on one target before the door, or key the cap by a cast id that
+  `applySpell` passes in its `hurt` options), or move the bosses to the per-fighter-second budget SIM-01 proposes,
+  which is immune to how the damage is split. Regression risk: medium (every damage door; DoT rounds and riders must
+  keep their own ids).
+- Verified: script (production `applySpell` + the caps; the door arithmetic is restated from the cited lines, not
+  run inside the hosts); not run in the browser. Same family as SIM-01/ENM-07; independent of ENM-06.
+- Source: cross-validation of external spec B (bug 11) and spec A (s3.4 item 1), 2026-11-30.
+
+**ENM-17 (Info) - Sifrit's "magic" zones lose their flag on the way to the player, and nothing would read it.**
+- Systems: Sifrit court script (Void, Twist, Twisted Iron). Files: `src/systems/sifrit/sifritDirector.js:158`
+  (`deps.hurt(l.z.dmg, !!l.z.magic)`), `src/scenes/worldModes.js:9782` (`hurt: (share) => hurtPlayer(...)`),
+  `src/characters/playerEntity.js:hurtPlayer:181` (options `bypassShield`, `spare` only), zones `sifritScript.js:54,116,150-151`.
+- Root cause: the director's typedef promises a magic flag; the host drops it and `hurtPlayer` has no magic arm.
+- Expected: magic zones honour spell resistance/reflection or at least a magic-damage rule. Actual: every zone is a
+  raw share of max health through the physical door (dodge evasion only on foe blows, damage mods, shield pool).
+- Fix: decide the rule first (for example a resist roll via `savingThrow` with the Magic element) and pass the flag;
+  passing `{ magic }` alone changes nothing. Regression risk: low. Verified: code read. Numbers: none (no effect today).
+- Source: cross-validation of external spec B (bug 11), 2026-11-30.
+
+**ENM-18 (Low) - Staff bosses and wild/elite foes can be pacified (language or Pacify/Charm spells).**
+- Systems: staff events, raids, wild elites. Files: `src/characters/eliteFoes.js:promoteStaffBoss:216-238`,
+  `promoteEliteFoe:51`; sway gates `src/magic/effects.js:754`, `src/magic/hostMagic.js:602`,
+  `src/combat/hostCombat.js:tryLanguagePacification:459`.
+- Root cause: only the relay gate stand-in (`gateBoss.js:61-63`, "every sway path ... must refuse a target with
+  `pacifyImmune`"), arena bout fighters and flagged POI foes set `pacifyImmune`.
+- Expected: a boss cannot be talked or charmed out of its fight. Actual: a staff boss over Daedra Lord, Ancient Lich or
+  Orc Warlord has a language skill (9 / 1 / 4) and a pacify group, so a sheathed approach with the right language or a
+  Calm spell makes it idle until struck; Enchanter Beguile refunds its cost on a pacify. Sifrit has neither (language
+  -1, group 0) and is unaffected.
+- Reproduction: code read plus a node check of `enemyLanguageSkill` / `enemyGroupOf` for ids 31, 33, 24, 3072.
+- Fix: set `entity.pacifyImmune = true` in `promoteStaffBoss` (and in `promoteEliteFoe` if elites should not be swayed).
+  Regression risk: low. Verified: code read + node check; not run in the browser.
+- Source: cross-validation of external spec B (bug 12), 2026-11-30.
+
+**ENM-19 (Low, DFU parity) - Enemy spells are priced with the local player's magic skills.**
+- Systems: every casting enemy. File: `src/characters/enemyCasting.js:castEnemySpell:115`
+  (`calculateCastCost(spell, playerEntity, { portMods: false })`); casting gate `magicka > 0` (`:20,33`).
+- Root cause: DFU's default (`EntityEffectManager.cs:322-324`, `UsePlayerCharacterSkillsForEnemyMagicCost`), kept.
+- Expected: an enemy's magicka lasts a set number of casts. Actual: it scales inversely with the player's skill: an
+  enemy Fireball costs 70 / 47 / 27 / 7 sp against a player with Destruction 25 / 50 / 75 / 100, so a Destruction-100
+  player faces up to 10x the casts of a novice; offline past 110 every enemy spell costs the 5-sp floor (MAG-17). Online
+  it is the foe runner's skills, so the same foe casts more or less depending on who hosts it.
+- Reproduction: `node tools/combatAudit/xvMagicBosses.mjs` s3 (price column). Fix: price with the caster's skills
+  (spec A's `calculateCastCost(spell, f.entity, ...)`), after checking monsters carry sane skill rows, or with a fixed
+  reference skill. Regression risk: low-medium (enemy casting frequency changes everywhere).
+- Verified: script (price) + code read (DFU default). Source: cross-validation of external spec A (s3.3 item 1), 2026-11-30.
 
 ## 6. Hook points for other investigators
 - Enemy -> player blow tail (MEL/STA): `formulas.js:388-410` (`damageScale`, `foeDamageMult`, mentor taken mult,

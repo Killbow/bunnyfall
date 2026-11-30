@@ -6,16 +6,30 @@
 // Layers that need a fully dressed character (item rolls, blow registries) are COMPOSED as multipliers taken from the
 // production constants and the EQP ladder (stated per row in LAYERS below): those rows are theoretical, not measured.
 // Run: node tools/combatAudit/benchmarks.mjs [--n 100]  -> docs/combat-audit/data/benchmarks.csv + markdown on stdout.
+// SPELLS.STD comes from $ARENA2_PATH (default ../bunnyfall-data/ARENA2) through magicCatalogue.mjs.
+// Cross-validation 2026-11-30 (work/XV-tools-bench.md): the online tiers run on the online lane (location ?online)
+// with raw skills (weapon skill 200 mastered), so production weaponMastery / schoolPotency / online pricing apply per
+// weapon family; stats past 100 keep their raised maximum; the cast cadence is fpsSpellCasting's 0.7 s / rate; the bow
+// cycle is getBowCooldownTime(live Speed); werewolves get their +30 Critical Strike; the Claymore is template 122
+// (it was 115, the Staff).
 import fs from 'node:fs';
 import path from 'node:path';
 import { makePlayer, makeWeapon, makeFoe, swingPeriod, mulberry32 } from './meleeCore.mjs';
 import { calculateAttackDamage } from '../../src/combat/formulas.js';
+import { registerTemplateOverrides } from '../../src/items/itemTemplates.js';
+import { RRI_TEMPLATE_PATCHES } from '../../src/mods/rriItems.js';
+import { WEAPONS } from '../../src/characters/weapons.js';
+import { getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, BOW_NUM_FRAMES, HIT_FRAME_BOW } from '../../src/characters/weaponStates.js';
+import { liveStat } from '../../src/characters/statMods.js';
+import { newMods } from '../../src/characters/entityMods.js';
+// Registers the mastery blow and pace mods, as weaponRig.js -> martialPowers.js -> weaponMastery.js does in the game.
+import { blowSkillOf } from '../../src/characters/weaponMastery.js';
 import { playerAttackOptions } from '../../src/combat/playerWeapon.js';
 import { buildAt } from '../heroMeasure.mjs';
 import { calculateCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
 import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
 import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
-import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
+import { CAST_RECOVER_S, castReleaseS } from '../../src/combat/fpsSpellCasting.js';
 import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
 import { staffBossHit, STAFF_BOSS_SPELL_TAKEN } from '../../src/characters/eliteFoes.js';
 import { sifritTitanDamage, SIFRIT_HP_PER_PLAYER, SIFRIT_SPELL_TAKEN } from '../../src/systems/sifrit/sifritLaw.js';
@@ -30,35 +44,46 @@ const N = Number(process.argv[process.argv.indexOf('--n') + 1]) || 100;
 const T = 300;                    // seconds simulated per fight
 const WINDOWS = [5, 15, 60, 300];
 const ROUND_S = 5;                // one magic round (DoT tick, regen) = 5 real seconds online and offline
+const FPS = 60;                   // every cadence is framed like meleeCore.swingPeriod: a step waits for a whole frame
+const framed = (s) => Math.max(1, Math.ceil(s * FPS - 1e-9)) / FPS;
+// The game installs Roleplay & Realism: Items' template patches at boot (rriInstall.js:27: Mace 6 kg, Dai-katana 5.5 kg).
+registerTemplateOverrides(RRI_TEMPLATE_PATCHES);
+// The online lane is a page read (onlineLane.js:5); every tier sets it before production code runs.
+const setLane = (t) => { globalThis.location = { search: t.online ? '?online' : '' }; };
 
 // --- tiers -----------------------------------------------------------------------------------------------------
 // new/early/mid/end: heroMeasure.buildAt stats, weapon metal and skills for that level, no item layers (production only).
 // opt: L30 online, effective skill 140 (raw 200 mastered), all stats 100, Daedric, realistic item + registry layers.
-// extreme: L45 online, stats 115 (Firmament statMax), crit 140, every blow registry at its BLOW_TOPS ceiling.
+// extreme: L45 online, all stats 115 (Firmament statMax 15 each), crit 140, every blow registry at its BLOW_TOPS ceiling.
 // Representative foe HP = the native encounter pool median (ENM 2.2: 19.5 / 64.9 / 99.6 / 115.4 / 139 at L1/10/20/30/40).
 const TIERS = [
   { id: 'new', L: 1, repHp: 20 }, { id: 'early', L: 5, repHp: 40 }, { id: 'mid', L: 15, repHp: 82 },
   { id: 'end', L: 30, repHp: 115 }, { id: 'opt', L: 30, repHp: 115, online: true }, { id: 'extreme', L: 45, repHp: 139, online: true, all: true },
 ];
 function tierStats(t) {
-  if (!t.online) { const B = buildAt(t.L); return { B, str: B.STR, skill: B.LB, crit: B.crit, mat: B.wmat, s: { agility: B.AGI, endurance: B.END, speed: B.SPD, luck: B.LUC, willpower: B.WIL, intelligence: Math.max(50, B.STR) } }; }
+  if (!t.online) { const B = buildAt(t.L); return { B, str: B.STR, skill: B.LB, crit: B.crit, mat: B.wmat, s: { strength: B.STR, agility: B.AGI, endurance: B.END, speed: B.SPD, luck: B.LUC, willpower: B.WIL, intelligence: Math.max(50, B.STR) } }; }
   const v = t.all ? 115 : 100;
-  return { B: buildAt(30), str: v, skill: 140, crit: t.all ? 140 : 100, mat: 9, s: { agility: v, endurance: v, speed: v, luck: t.all ? 100 : 75, willpower: v, intelligence: v } };
+  // Strength rides in statsO so makePlayer raises its maximum past 100 too (meleeCore.mjs:69-70).
+  return { B: buildAt(30), str: v, skill: 140, crit: t.all ? 140 : 100, mat: 9, s: { strength: v, agility: v, endurance: v, speed: v, luck: v, willpower: v, intelligence: v } };
 }
 
 // --- composed layers (theoretical rows) ----------------------------------------------------------------------------
 // items: EQP ladder step 2 -> step 5 (legendary damage 38% + 3 perfect gems 25% + heirloom gen 5) = 39.47 / 28 = x1.41 on
 //        the whole blow (the melee-rework row is already in the production roll).
-// opt registries (sustained, realistic): sigil 12 (always on), sets +30, loot lines +25, firmament +30, mastery +40
-//        (Long Blade / Archery past 100: unconditional, weaponMastery.js), martial +15 (Blademaster 5 stacks).
-// extreme: every registry at BLOW_TOPS (needs every conditional line live at once: unaware, first hit, execute ...).
+// opt registries (sustained, realistic): sigil 12 (always on), sets +30, loot lines +25, firmament +30, martial +15
+//        (Blademaster 5 stacks). Weapon mastery is NOT composed: the online lane runs weaponMastery.js inside the roll,
+//        per family (Long Blade / Archery +40 %, Axe below half / Blunt at or above half health +80 %, Short Blade
+//        +0 % blow but +40 % swing pace).
+// extreme: every other registry at BLOW_TOPS (needs every conditional line live at once: unaware, first hit, execute ...).
 const top = (k) => 1 + BLOW_TOPS[k] / 100;
+const OPT = 1.41 * 1.12 * 1.30 * 1.25 * 1.30;
+const CEIL = ['sigil', 'sets', 'loot', 'firmament', 'martial'].reduce((a, k) => a * top(k), 1);
 const LAYERS = {
   none: { mult: 1, note: 'production roll only' },
   items: { mult: 1.41, note: 'EQP item roll stack x1.41' },
-  opt: { mult: 1.41 * 1.12 * 1.30 * 1.25 * 1.30 * 1.40, note: 'items x1.41, sigil 12, sets 30, loot 25, firmament 30, mastery 40' },
-  optMartial: { mult: 1.41 * 1.12 * 1.30 * 1.25 * 1.30 * 1.40 * 1.15, note: 'opt + martial Blademaster 15' },
-  ceiling: { mult: 1.41 * ['sigil', 'sets', 'loot', 'firmament', 'mastery', 'martial'].reduce((a, k) => a * top(k), 1), note: 'items x1.41 x BLOW_MOST 43.18 (every registry at its top)' },
+  opt: { mult: OPT, note: 'items x1.41, sigil 12, sets 30, loot 25, firmament 30; mastery in the production roll' },
+  optMartial: { mult: OPT * 1.15, note: 'opt + martial Blademaster 15' },
+  ceiling: { mult: 1.41 * CEIL, note: `items x1.41 x every registry top but mastery (x${CEIL.toFixed(2)}); mastery in the production roll` },
 };
 
 // --- spell kit (opt / extreme casters), the documented caps, registered like the game's mods ---------------------
@@ -85,13 +110,18 @@ function caster(t, st, kit) {
   const mult = t.online ? 3 : 2;
   const base = Math.floor(st.s.intelligence * mult);
   const max = kit ? base + 75 : base;
-  return { isPlayer: true, _online: !!t.online, masterSkills: !!t.online, masteredSkills: t.online ? [SKILLS.Destruction] : [], level: t.L,
-    stats: { intelligence: st.s.intelligence, willpower: st.s.willpower, speed: st.s.speed }, skills, career: {}, activeEffects: [],
-    health: 500, maxHealth: 500, magicka: max, maxMagicka: max };
+  const stats = { intelligence: st.s.intelligence, willpower: st.s.willpower, speed: st.s.speed };
+  const me = { isPlayer: true, _online: !!t.online, masterSkills: !!t.online, masteredSkills: t.online ? [SKILLS.Destruction] : [], level: t.L,
+    stats, skills, career: {}, activeEffects: [], health: 500, maxHealth: 500, magicka: max, maxMagicka: max };
+  // A stat past 100 needs its raised maximum (statMods.js:46), as the Firmament fold gives (firmamentPowers.js:58-62).
+  const over = Object.entries(stats).filter(([, v]) => v > 100);
+  if (over.length) { me._mods = newMods(); for (const [k, v] of over) me._mods.statMax[k] = v - 100; }
+  return me;
 }
 function stream(build, t, seed) {
   const rng = mulberry32(seed);
   Math.random = rng;
+  setLane(t);
   const st = tierStats(t);
   const ev = [];
   const foe = makeFoe('monster_av0', t.L);
@@ -101,9 +131,16 @@ function stream(build, t, seed) {
   if (build.beast) { for (const k of ['strength', 'agility', 'endurance', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + 40); skill = Math.min(t.online ? 140 : 100, skill) + 30; }
   if (build.vampire) for (const k of ['strength', 'willpower', 'agility', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + 20);
   if (build.weapon != null) weapon = makeWeapon(build.weapon, st.mat);
-  const str = build.beast ? statsO.strength : (build.vampire ? statsO.strength : st.str);
-  const player = makePlayer({ str, skill, level: t.L, weapon, statsO, crit: st.crit });
+  const str = statsO.strength;
+  // Beast form adds +30 Critical Strike with the other lycanthrope skills (lycanthropy.js:36-41, 162-169).
+  const crit = build.beast ? Math.min(t.online ? 140 : 100, st.crit) + 30 : st.crit;
+  const player = makePlayer({ str, skill, level: t.L, weapon, statsO, crit });
   if (build.beast) player.isInBeastForm = true;
+  // Raw skills for the climb readers (weaponClimb / schoolPotency read entity.skills, not skillOverrides). Online, the
+  // build's weapon skill is raw 200 mastered (effective 140, the value the overrides already hold).
+  const weaponSkill = weapon ? blowSkillOf(weapon) : SKILLS.HandToHand;
+  player.skills = Array(35).fill(Math.min(100, st.skill));
+  if (t.online) { player.skills[weaponSkill] = 200; player.masterSkills = true; player.masteredSkills = [weaponSkill]; }
   const blow = (at, opener) => {
     if (weapon) weapon.currentCondition = weapon.maxCondition;
     foe.health = foe.maxHealth * 0.75;
@@ -117,19 +154,24 @@ function stream(build, t, seed) {
   KIT = kit;
   const me = build.spells ? caster(t, st, kit) : null;
   const rot = build.spells ? build.spells(t, st) : null;
-  const castGap = me ? 0.2 + CAST_RECOVER_S / castRate(me) : 0;
+  // fpsSpellCasting.js:98-110: the next cast waits CAST_RECOVER_S / rate from the click; the spell releases on frame 5.
+  const rate = me ? castRate(me) : 1;
+  const castGap = me ? framed(CAST_RECOVER_S / rate) : 0;
+  const release = me ? castReleaseS(rate) : 0;
   const target = { ...REF_TARGET, health: 1e9, maxHealth: 1e9, activeEffects: [] };
   const sinks = { hurt: (n) => { if (n > 0) ev.push([now, n, 'spell']); } };
   let now = 0, casts = 0, nextRound = ROUND_S, n = 0;
-  const period = build.ranged ? ((10 * (100 - Math.min(100, statsO.speed)) + 800) / 980 + 7 * 0.0625) : (weapon !== undefined ? swingPeriod(player, weapon, statsO.speed).framed : 1);
-  const hitAt = build.ranged ? 5 * 0.0625 : swingPeriod(player, weapon, statsO.speed).hitAt;
+  // Bow: 7 StrikeDown ticks (each waits for whole frames, weaponStates.js:185-188) + the unclamped cooldown (:89-91).
+  const speed = liveStat(player, 'speed');
+  const period = build.ranged ? BOW_NUM_FRAMES.StrikeDown * framed(CLASSIC_UPDATE_INTERVAL) + framed(getBowCooldownTime(speed)) : (weapon !== undefined ? swingPeriod(player, weapon, speed, FPS).framed : 1);
+  const hitAt = build.ranged ? HIT_FRAME_BOW * framed(CLASSIC_UPDATE_INTERVAL) : swingPeriod(player, weapon, speed, FPS).hitAt;
   while (now < T) {
     if (now >= nextRound) { tickActiveEffects(target, sinks, rng); if (me && kit) me.magicka = Math.min(me.maxMagicka, me.magicka + me.maxMagicka * 0.01); nextRound += ROUND_S; continue; }
     const sp = me ? rot(casts, me) : null;
     const cost = sp ? calculateCastCost(sp, me).sp : Infinity;
     if (sp && me.magicka >= cost) {
       me.magicka -= cost; casts++;
-      const at = now + 0.2;
+      const at = now + release;
       const save = now; now = at;
       applySpell(sp, t.L, target, sinks, rng, { entity: me, cast: { cost } });
       now = save + castGap;
@@ -159,8 +201,8 @@ function ttk(ev, hp, cap = null, fighters = 1, toughness = 1) {
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
 // --- builds ------------------------------------------------------------------------------------------------------
-const LONGSWORD = 120, CLAYMORE = 115, DAGGER = 113, MACE = 124, DAI = 123, LONGBOW = 130;
-const effSpell = (t) => best(2, t.L, t.online ? 140 : mageAt(t.L).destr, !!t.online)?.spell;
+const { Longsword: LONGSWORD, Claymore: CLAYMORE, Dagger: DAGGER, Mace: MACE, Dai_Katana: DAI, Long_Bow: LONGBOW } = WEAPONS;
+const effSpell = (t) => { setLane(t); return best(2, t.L, t.online ? 140 : mageAt(t.L).destr, !!t.online)?.spell; };
 const BUILDS = [
   { id: 'Pure melee (Claymore)', weapon: CLAYMORE, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },
   { id: 'Pure ranged (Long Bow)', weapon: LONGBOW, ranged: true, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },
@@ -195,7 +237,7 @@ for (const t of TIERS) for (const b of BUILDS) {
   const f = (v) => (Number.isFinite(v) ? +v.toFixed(2) : '>300');
   const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
     ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, 1714, SIFRIT_HP_PER_PLAYER,
-    lay === 'none' ? (b.spells && t.online ? 'measured; online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
+    lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
   process.stderr.write(`${t.id} ${b.id} done\n`);
 }

@@ -11,7 +11,7 @@ import { mulberry } from '../heroMeasure.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const file = arg('csv', 'docs/combat-audit/data/enemies.csv');
-const text = fs.readFileSync(file, 'utf8').trim().split('\n');
+const text = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
 const head = text[0].split(',');
 const split = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
 const rows = text.slice(1).map((l) => Object.fromEntries(split(l).map((v, i) => [head[i], v])));
@@ -30,7 +30,10 @@ function spm(speed, L) {
 const LS = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45];
 console.log('### Enemy melee cadence (swings/min), real EnemyAttack, by enemy Speed x player effective level\n');
 console.log(`| Speed | ${LS.map((l) => `L${l}`).join(' | ')} |`); console.log(`|---|${LS.map(() => '---').join('|')}|`);
-for (const s of [30, 50, 70, 85, 100, 120]) console.log(`| ${s} | ${LS.map((l) => spm(s, l).toFixed(1)).join(' | ')} |`);
+// Live Speed stops at 100: every host feeds EnemyAttack liveStat(e, 'speed'), clamped at 100 + statMax, and enemies
+// get no statMax (statMods.js:47), so a career Speed of 120 (Daedra Lord, Ancient Vampire) swings at 100. The old
+// Speed-120 row was unreachable and is dropped.
+for (const s of [30, 50, 70, 85, 100]) console.log(`| ${s} | ${LS.map((l) => spm(s, l).toFixed(1)).join(' | ')} |`);
 console.log('\nresetMeleeTimer mean seconds (reflexes 2): ' + LS.map((l) => { let a = 0; for (let i = 0; i < 1000; i++) a += resetMeleeTimer(l, 2, (i + 0.5) / 1000); return `L${l} ${(a / 1000).toFixed(2)}s`; }).join(', '));
 
 // 2. Encounter band: what table slots a level draws (80% band) after the place offset.

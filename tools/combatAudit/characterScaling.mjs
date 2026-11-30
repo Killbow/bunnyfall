@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Combat audit (STA): HP / MP / fatigue / regen / armour / to-hit-against for warrior, mage and thief archetypes at
 // levels 1..50, through the production functions. Diagnostic only: it changes nothing at runtime.
-// Run: node tools/combatAudit/characterScaling.mjs [--arena2 ../bunnyfall-data/ARENA2] [--out docs/combat-audit/data/character_scaling.csv]
+// Run: node tools/combatAudit/characterScaling.mjs [--arena2 <dir>] [--out docs/combat-audit/data/character_scaling.csv]
+//      ARENA2: --arena2, else $ARENA2_PATH, else ../bunnyfall-data/ARENA2.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isMain } from '../lib/isMain.mjs';
@@ -152,7 +153,7 @@ export function toCsv(list) {
 
 if (isMain(import.meta.url)) {
   const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
-  const arena2 = arg('arena2', '../bunnyfall-data/ARENA2');
+  const arena2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
   const outPath = arg('out', 'docs/combat-audit/data/character_scaling.csv');
   const list = rows(arena2);
   mkdirSync(dirname(outPath), { recursive: true });

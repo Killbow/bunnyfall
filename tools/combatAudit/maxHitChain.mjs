@@ -7,7 +7,6 @@
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
-const { installPcaao } = await import('../../src/combat/pcaao.js');
 const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
 const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
@@ -16,7 +15,8 @@ const { blowMult, scaleBlowDamage, tellTechniqueLanded } = await import('../../s
 const { setPlayerDoor } = await import('../../src/player/playerDoor.js');
 const { SKILLS } = await import('../../src/characters/skills.js');
 await import('../../src/characters/martialPowers.js');
-installPcaao();
+// PCAAO, RRI and RR are installed by ablRig.mjs in the game's boot order (a second installPcaao would replace RR's
+// archery hooks with PCAAO's).
 registerFormulaOverride('damageEquipment', () => false);
 
 const N = 4000;

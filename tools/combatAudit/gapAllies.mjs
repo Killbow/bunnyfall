@@ -12,7 +12,8 @@
 //   Sanguine Rose        Daedroth 27 (artifactEffects.js:133-139), no companion slot
 // Targets: Barbarian 143 (equipped) at the same level, Orc 7 (monster), Orc Warlord 24.
 //
-// Run:  node tools/combatAudit/gapAllies.mjs [--arena2 ../bunnyfall-data/ARENA2] [--n 2000]
+// Run:  node tools/combatAudit/gapAllies.mjs [--arena2 <dir>] [--n 2000]   (ARENA2: --arena2, else $ARENA2_PATH,
+//       else ../bunnyfall-data/ARENA2; a missing directory stops the run instead of silently dropping enemy careers)
 // Out:  docs/combat-audit/data/gap_allies.csv
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,7 +41,8 @@ import { COMPANION_SLOTS } from '../../src/characters/companionSlots.js';
 import { mintCondition } from '../../src/items/itemTemplates.js';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
-const ARENA2 = arg('arena2', '../bunnyfall-data/ARENA2');
+const ARENA2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
+if (!fs.existsSync(ARENA2)) throw Error(`gapAllies: ARENA2 not found at ${path.resolve(ARENA2)} (set ARENA2_PATH or --arena2)`);
 const N = Number(arg('n', 2000));
 const OUT = 'docs/combat-audit/data';
 const LEVELS = [1, 5, 10, 20, 30, 45];

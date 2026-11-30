@@ -1,0 +1,330 @@
+#!/usr/bin/env node
+// Cross-validation XV-A (items and network), 2026-11-30. Diagnostic only: imports production modules, changes nothing.
+// Checks the external spec claims recorded in docs/combat-audit/work/XV-items-net.md.
+// Run: node tools/combatAudit/xvItemsNet.mjs
+// Deterministic: Math.random is a seeded mulberry32 while production code runs.
+
+const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+let _rng = mulberry32(1);
+Math.random = () => _rng();
+const seed = (s) => { _rng = mulberry32(s); };
+const rolls = () => _rng();
+
+const row = (id, what, got, note = '') => console.log(`${id.padEnd(9)} ${what.padEnd(66)} ${JSON.stringify(got)}${note ? `  # ${note}` : ''}`);
+
+const { parseClient, hitSpellOf, CAST_LEVEL_MAX, CAST_SETTING_MAX, CAST_EFFECTS_MAX } = await import('../../src/net/wire.js');
+const { applySpell } = await import('../../src/magic/effects.js');
+const { SPINNER_RANGES } = await import('../../src/magic/spellMaker.js');
+const { guardSifritHealth, sifritTitanDamage, sifritImmuneToKill, sifritHpFor } = await import('../../src/systems/sifrit/sifritLaw.js');
+const { staffBossHit, STAFF_BOSS_SPELL_TAKEN } = await import('../../src/characters/eliteFoes.js');
+const { cromwarkTitanDamage } = await import('../../src/world/wild/cromwarkRoster.js');
+const { PEER_HIT_DMG_MAX } = await import('../../src/characters/exteriorFoes.js');
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('=== 1.1 strike-spell payload (`sp`, `lv`) on hit / own frames ===');
+const fx = (type, subType, s = {}) => ({ type, subType, durationBase: 0, durationMod: 0, durationPerLevel: 0, chanceBase: 0, chanceMod: 0, chancePerLevel: 0,
+  magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 0, ...s });
+const dmgFx = (v, per = 1) => fx(4, 0, { magnitudeBaseLow: v, magnitudeBaseHigh: v, magnitudeLevelBase: v, magnitudeLevelHigh: v, magnitudePerLevel: per });
+const disFx = () => fx(5, 255, { chanceBase: 100 });
+const forgedHit = (effects, lv, rangeType = 0) => ({ to: 'peerA1234', k: 'cell:1:1', i: 3, dmg: 0, kind: 'spell', lv, sp: { name: 'x', element: 4, rangeType, icon: 0, effects } });
+
+// a. the relay: parseClient forwards a hit body without looking at it
+{
+  const parsed = parseClient(JSON.stringify({ t: 'hit', data: forgedHit([dmgFx(255), dmgFx(255), dmgFx(255)], 99) }), { hasHello: true });
+  row('XV-1.1a', 'relay parseClient(hit with sp, lv 99, settings 255)', parsed.error ?? 'ACCEPTED');
+  const own = parseClient(JSON.stringify({ t: 'own', data: forgedHit([disFx()], 30) }), { hasHello: true });
+  row('XV-1.1a', 'relay parseClient(own with sp Disintegrate)', own.error ?? 'ACCEPTED');
+}
+// b. the owner's validator: hitSpellOf (wire.js) bounds
+{
+  const lv99 = hitSpellOf(forgedHit([dmgFx(255)], 99));
+  const lv30 = hitSpellOf(forgedHit([dmgFx(255), dmgFx(255), dmgFx(255)], 30));
+  const four = hitSpellOf(forgedHit([dmgFx(255), dmgFx(255), dmgFx(255), dmgFx(255)], 30));
+  const s256 = hitSpellOf(forgedHit([dmgFx(256)], 30));
+  const dis = hitSpellOf(forgedHit([disFx(), disFx(), disFx()], 30));
+  row('XV-1.1b', `hitSpellOf lv 99 (CAST_LEVEL_MAX=${CAST_LEVEL_MAX})`, lv99 === null ? 'REJECTED' : 'accepted', 'spec says lv 99 lands; it does not');
+  row('XV-1.1b', 'hitSpellOf lv 30, 3x Damage Health settings 255', lv30 ? 'ACCEPTED' : 'rejected', `CAST_SETTING_MAX=${CAST_SETTING_MAX}, spellmaker max ${SPINNER_RANGES.magnitudeLevelHigh[1]}`);
+  row('XV-1.1b', `hitSpellOf 4 effects (CAST_EFFECTS_MAX=${CAST_EFFECTS_MAX})`, four === null ? 'REJECTED' : 'accepted');
+  row('XV-1.1b', 'hitSpellOf setting 256', s256 === null ? 'REJECTED' : 'accepted');
+  row('XV-1.1b', 'hitSpellOf 3x Disintegrate (type 5, sub 255, chance 100)', dis ? 'ACCEPTED' : 'rejected');
+}
+// c. the real spell engine (effects.js applySpell), with the peer stand-in caster the owner uses
+//    (onlineSessionWorld.js:160 and dungeonContext.js:5986: caster = { entity: { level } }).
+const foeEntity = (hp) => ({ health: hp, maxHealth: hp, level: 20, activeEffects: [], stats: {}, items: [], mobileType: 1000 });
+function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), door = (n) => n) {
+  seed(s);
+  const sp = hitSpellOf(forgedHit(effects, lv, rangeType));
+  if (!sp) return { rejected: true };
+  const writes = [];
+  const sinks = { hurt: (n, o) => { writes.push({ n, whole: !!o?.whole }); target.health -= door(n, o); }, heal: () => {}, drainMagicka: () => {}, drainFatigue: () => {} };
+  const r = applySpell(sp.spell, sp.level, target, sinks, rolls, { entity: { level: sp.level } }, { peerCaster: 'peerA1234' });
+  return { writes, total: writes.reduce((a, w) => a + w.n, 0), r };
+}
+{
+  const forged = land([dmgFx(255), dmgFx(255), dmgFx(255)], 30, 0);
+  const legal = land([dmgFx(100, 1), dmgFx(100, 1), dmgFx(100, 1)], 30, 0);
+  const forgedSave = land([dmgFx(255), dmgFx(255), dmgFx(255)], 30, 2);
+  row('XV-1.1c', 'forged dmg:0 frame, 3x DH 255/255 per 1, lv 30, range 0 (no save)', { total: forged.total, writes: forged.writes.map((w) => w.n) }, `PEER_HIT_DMG_MAX=${PEER_HIT_DMG_MAX}`);
+  row('XV-1.1c', 'same, rangeType 2 (save and resist roll on a plain foe)', { total: forgedSave.total });
+  row('XV-1.1c', 'legal spellmaker max, 3x DH 100/100 per 1, lv 30, range 0', { total: legal.total }, 'SPINNER_RANGES top, before cost');
+  row('XV-1.1c', 'spec number: lv 99, 3 x (255 + 255*99)', 3 * (255 + 255 * 99), 'not reachable: lv > 30 is rejected');
+  const dot = land([fx(1, 0, { magnitudeBaseLow: 255, magnitudeBaseHigh: 255, magnitudeLevelBase: 255, magnitudeLevelHigh: 255, magnitudePerLevel: 1, durationBase: 255, durationMod: 0, durationPerLevel: 1 })], 30, 0);
+  row('XV-1.1c', 'forged Continuous Damage 255, duration 255: entries pushed', { continuous: dot.r?.continuous ?? 0, firstRound: dot.total }, 'each round re-rolls 7905 through the same sink');
+}
+// d. Disintegrate: the sink is called with whole:true, then the door's caps decide
+{
+  const d = land([disFx(), disFx(), disFx()], 30, 0, 50_000);
+  row('XV-1.1d', 'forged 3x Disintegrate on a 50000 hp foe: sink writes', d.writes.map((w) => `${w.n}${w.whole ? ' whole' : ''}`));
+  // Door model (exteriorFoes.js damageFoe :545-616 and dungeonContext.js damageFoe :6839-6983 are closures; their cap
+  // helpers are imported and applied in the order those lines apply them, for a peer (fromPlayer, peer) whole write).
+  const sifHp = sifritHpFor(4);
+  const sif = { sifrit: true, health: sifHp, maxHealth: sifHp, staffBoss: { purple: true }, activeEffects: [] };
+  guardSifritHealth(sif);
+  const fromPlayer = true, peer = true, whole = true;
+  const immuneChecked = fromPlayer && !peer && sifritImmuneToKill(sif, whole);
+  // the real applySpell drives the sink; the door applies sifritTitanDamage even to whole writes (dungeonContext.js:6983),
+  // and her guarded health property caps each write again (sifritLaw.js guardSifritHealth).
+  land([disFx(), disFx(), disFx()], 30, 0, sifHp, 7, sif, (n) => sifritTitanDamage(sif, n));
+  row('XV-1.1d', `dungeon door, Sifrit (4p, ${sifHp} hp): immunity checked for peer?`, immuneChecked, 'fromPlayer && !peer gate (exteriorFoes.js:553, dungeonContext.js:6849)');
+  row('XV-1.1d', 'dungeon door, Sifrit after one 3x Disintegrate frame', { hp: sif.health, lostPct: Math.round(1000 * (sifHp - sif.health) / sifHp) / 10 });
+  const own = { sifrit: true, health: sifHp, maxHealth: sifHp };
+  row('XV-1.1d', 'same Disintegrate cast by the owner herself', sifritImmuneToKill(own, true) ? 'IMMUNE (no damage)' : 'lands');
+  // non-Sifrit staff boss, 2000 hp: exterior applies STAFF_BOSS_SPELL_TAKEN and staffBossHit even to whole; dungeon neither.
+  const bossHp = 2000;
+  const ext = staffBossHit(Math.max(1, Math.round(bossHp * STAFF_BOSS_SPELL_TAKEN)), bossHp, 1);
+  row('XV-1.1d', `exterior door, staff boss ${bossHp} hp, one whole write`, { lost: ext }, 'spell share 0.1 then staffBossHit 1% / fighters');
+  row('XV-1.1d', `dungeon door, staff boss ${bossHp} hp, one whole write`, { lost: bossHp }, 'no staffBossHit, whole skips partyFoeLoses and bossTakeAt (NET-03)');
+  const titan = { maxHealth: 8000, health: 8000 };
+  row('XV-1.1d', 'exterior door, Cromwark titanheart 8000 hp, whole write', { lost: titan.health, capIfNotWhole: cromwarkTitanDamage(titan, titan.health) }, 'whole skips the 25% cap (exteriorFoes.js:614)');
+}
+// e. regression check for the NET-14 fix: does any classic SPELLS.STD record carry a setting above the spinner top?
+{
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { readSpellsStd } = await import('../../src/formats/spellsStd.js');
+  const arena2 = process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2';
+  const stdPath = path.resolve(arena2, 'SPELLS.STD');
+  if (!fs.existsSync(stdPath)) row('XV-1.1e', 'SPELLS.STD', 'not found', stdPath);
+  else {
+    const { bunnySpells } = await import('../../src/magic/bunnySpells.js');
+    const { signatureSpell } = await import('../../src/magic/signatureSpells.js');
+    const { PATHS } = await import('../../src/characters/arcanePaths.js');
+    const book = [...readSpellsStd(fs.readFileSync(stdPath)), ...bunnySpells(), ...PATHS.map((q) => signatureSpell(q.id))];
+    const over = [];
+    for (const s of book) {
+      for (const e of s.effects ?? []) {
+        for (const [k, [, hi]] of Object.entries(SPINNER_RANGES)) if ((e[k] ?? 0) > hi) over.push(`${s.name}:${e.type},${e.subType}:${k}=${e[k]}`);
+      }
+    }
+    row('XV-1.1e', `SPELLS.STD + Bunnyfall + signature records (${book.length}) with a setting above SPINNER_RANGES`, over.length, over.slice(0, 6).join(' | '));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) and `x` (look) ===');
+{
+  const { RECIPES } = await import('../../src/net/recipeLaw.js');
+  const { mintProductRecord, readProductRecord, modsOf, lookOf, MINT_VERSION } = await import('../../src/net/productRecord.js');
+  const { mintPiece, temperItem, asMinted } = await import('../../src/professions/smithItems.js');
+  const { itemMaxDamage } = await import('../../src/characters/weapons.js');
+  const { itemArmorValue } = await import('../../src/items/armorMaterials.js');
+  const env = { subtle: null, nowS: 1_800_000_000 };   // unsigned records (privateKey null): same claims, no signature
+  const cases = [['weapon', RECIPES.find((r) => r.kind === 'weapon' && r.material >= 1)], ['plate', RECIPES.find((r) => r.kind === 'plate')]];
+  for (const [kind, r] of cases) {
+    if (!r) { row('XV-1.2', `${kind} recipe`, 'none found'); continue; }
+    const prov = 'a1b2c3d4e5f60718';
+    const g = [12, 20, 15, 10];   // h, t, l, a inside CRAFTWORK_SWING 40
+    const x = kind === 'plate' ? 2 : undefined;
+    const base = { p: prov, s: 'acct1234', h: 'char1234', r: r.id, q: 1, m: null, c: 4242, v: MINT_VERSION };
+    let crafted = null;
+    try { crafted = await mintProductRecord({ ...base, g, ...(x !== undefined ? { x } : {}) }, null, env); } catch (e) { row('XV-1.2', `${r.id} mint`, String(e.message)); continue; }
+    const c = readProductRecord(crafted);
+    // server-account/src/profCraft.js:539, the claim set passed on temper (no g, no x, no l)
+    const tempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, null, env);
+    row('XV-1.2', `${r.id}: record mods/look before -> after temper`, { before: [modsOf(crafted), lookOf(crafted)], after: [modsOf(tempered), lookOf(tempered)] });
+    seed(11);
+    const item = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    const before = { craftMods: item.craftMods, maxCondition: item.maxCondition, weight: item.weightInKg, dmg: item.group === 'Weapons' ? itemMaxDamage(item) : undefined, av: item.group === 'Armor' ? itemArmorValue(item) : undefined, asMinted: asMinted(item) };
+    const honest = mintPiece({ recipe: r.id, quality: 2, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    const ok = temperItem(item, { quality: 2, record: tempered }, rolls);
+    const after = { ok, craftMods: item.craftMods, maxCondition: item.maxCondition, weight: item.weightInKg, dmg: item.group === 'Weapons' ? itemMaxDamage(item) : undefined, av: item.group === 'Armor' ? itemArmorValue(item) : undefined };
+    row('XV-1.2', `${r.id}: piece before temper (q1)`, before);
+    row('XV-1.2', `${r.id}: piece after temper with today's record (q2)`, after);
+    row('XV-1.2', `${r.id}: q2 minted with its mods (what g would give)`, { maxCondition: honest.maxCondition, weight: honest.weightInKg });
+    // a future judge rule that compares item.craftMods with modsOf(row.record) (EQP-01's fix as written)
+    const convicts = JSON.stringify(item.craftMods ?? null) !== JSON.stringify(modsOf(tempered));
+    row('XV-1.2', `${r.id}: EQP-01-style compare(item.craftMods, modsOf(record)) after temper`, convicts ? 'MISMATCH (would convict)' : 'match');
+  }
+  // the market re-mints a listed piece from server-account/src/marketShared.js:88 pieceOf, which carries neither mods nor look
+  const r = RECIPES.find((q) => q.kind === 'weapon' && q.material >= 1);
+  const sold = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION }, 'a1b2c3d4e5f60718');
+  row('XV-1.2', `${r.id}: market re-mint (pieceOf has no mods/look): craftMods`, sold.craftMods ?? null, 'any form-crafted piece, tempered or not');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n=== 1.3 live-obtainable templates and shop records the account worker\'s item law does not know ===');
+{
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const pathMod = await import('node:path');
+  const ROOT = pathMod.resolve(pathMod.dirname(fileURLToPath(import.meta.url)), '../..');
+  const runChild = (code, input = '') => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, input, encoding: 'utf8', maxBuffer: 64 << 20 }).trim().split('\n').pop());
+  // Client side, in its own process: every module that registers a custom template, plus the shop pieces as players get them.
+  const client = runChild(`
+    const mods = ['src/cards/iliacItems.js','src/items/ayleidStones.js','src/items/crossbow.js','src/items/gems.js','src/items/walletItem.js','src/mods/rriInstall.js',
+      'src/professions/foragingInstall.js','src/professions/profTemplates.js','src/systems/eliteGates/weirKey.js','src/systems/festival/soulCake.js','src/systems/heavyGear.js',
+      'src/systems/legacy/heirloom.js','src/systems/livingWorld/keepsake.js','src/systems/lockpick/lockpickItem.js','src/systems/naval/comeSailAwayItems.js',
+      'src/systems/naval/navalStores.js','src/systems/naval/tradeGoods.js','src/systems/naval/treasureCharts.js','src/systems/necromancy/necromancy.js',
+      'src/systems/scrolls/spellScrolls.js','src/systems/starfall/starglass.js','src/systems/survival/items.js','src/systems/survival/restItems.js',
+      'src/systems/upkeep/upkeepItemRows.js','src/systems/vampire/thralls.js','src/underwater/deepWatersFishItems.js','src/world/wild/nyxShop.js','src/worldEvents/gateSpoils.js',
+      'src/items/sentinelShop.js'];
+    let s = 1; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const { customTemplateRows } = await import('./src/items/itemTemplates.js');
+    const from = {}; const failed = [];
+    for (const m of mods) { const before = new Set(customTemplateRows().map((t) => t.index)); try { await import('./' + m); } catch (e) { failed.push(m + ': ' + String(e.message).slice(0, 80)); }
+      for (const t of customTemplateRows()) if (!before.has(t.index)) from[t.index] = t.name + ', first registered while importing ' + m; }
+    const items = [];
+    const nyx = await import('./src/world/wild/nyxShop.js');
+    items.push({ src: 'nyx coin', it: nyx.nyxCoins(5) });
+    for (const g of nyx.NYX_GEAR) items.push({ src: 'nyx gear ' + g.id, it: nyx.mintNyxGear(g) });
+    for (const g of nyx.NYX_GARMENTS) items.push({ src: 'nyx garment ' + g.id, it: nyx.mintNyxGarment(g, 'male') });
+    const nec = await import('./src/systems/necromancy/necromancy.js');
+    items.push({ src: 'necromancy corpse', it: nec.mintCorpses(2) });
+    const sen = await import('./src/items/sentinelShop.js'); const { SENTINEL_OFFERS } = await import('./src/net/sentinelLaw.js');
+    for (const o of SENTINEL_OFFERS) { const it = sen.sentinelPiece(o.id); if (it) items.push({ src: 'sentinel ' + o.id, it }); }
+    const { REWARDS } = await import('./src/net/hopersHold.js'); const lr = await import('./src/items/lootRarity.js'); const { createWeapon } = await import('./src/combat/enemyEquipment.js');
+    for (const r of REWARDS.filter((x) => x.kind === 'imprint')) lr.registerLegendary({ ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: '', hint: '' });   // as src/world/wild/hopersHold.js:10-12 (that module needs the UI)
+    for (const r of REWARDS.filter((x) => x.kind === 'imprint')) { const base = { group: 'Weapons', ...createWeapon(120, 6) }; const it = lr.applyRarity(base, 'rare', Math.random); it.isIdentified = true; it.imprint = r.id; items.push({ src: 'hopers imprint ' + r.id, it }); }
+    console.log(JSON.stringify({ from, failed, items }));`);
+  if (client.failed.length) row('XV-1.3', 'client modules that failed to import in node', client.failed);
+  // Worker side, in a clean process: the account service's whole import graph, then its own law and judge.
+  const worker = runChild(`
+    let buf = ''; for await (const c of process.stdin) buf += c; const { from, items } = JSON.parse(buf);
+    await import('./server-account/src/index.js');
+    const law = await import('./src/items/itemLaw.js'); const { judgeSave } = await import('./server-account/src/judge.js');
+    const unknownTemplates = Object.entries(from).filter(([i]) => !law.lawTemplate(Number(i))).map(([i, m]) => i + ' (' + m + ')');
+    const judged = items.map(({ src, it }) => ({ src, t: it.templateIndex, findings: law.itemFindings(it) }));
+    const save = { level: 30, gold: 0, items: items.map((x) => x.it) };
+    let whole = null; try { const j = judgeSave(save, null, { level: 30 }); whole = { count: j.count, codes: [...new Set(j.findings.map((f) => f.code))] }; } catch (e) { whole = { error: String(e.message).slice(0, 120) }; }
+    console.log(JSON.stringify({ registered: Object.keys(from).length, unknownTemplates, judged, whole }));`, JSON.stringify(client));
+  row('XV-1.3', `custom templates registered by client modules: ${worker.registered}; unknown to the worker law`, worker.unknownTemplates);
+  for (const j of worker.judged) if (j.findings.length) row('XV-1.3', `worker itemFindings: ${j.src} (t ${j.t})`, j.findings);
+  row('XV-1.3', 'pieces judged with no finding', worker.judged.filter((j) => !j.findings.length).map((j) => j.src));
+  row('XV-1.3', 'judgeSave on a save holding them all', worker.whole, 'law > 0 -> verdict.js holdOf -> held = law');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0), SoulBound, RepairsObjects ===');
+{
+  const ench = await import('../../src/magic/enchantments.js');
+  const cat = await import('../../src/magic/enchantmentCatalogue.js');
+  const { applyEnchantments, enchantDecision, itemEnchantmentPower } = await import('../../src/magic/enchanting.js');
+  const { itemFindings } = await import('../../src/items/itemLaw.js');
+  const { entityArmorMod } = await import('../../src/characters/entityMods.js');
+  const { pcaaoArmorToHit } = await import('../../src/combat/pcaao.js');
+  const { setItemFields, mintCondition } = await import('../../src/items/itemTemplates.js');
+  const { ARMOR_MATERIAL } = await import('../../src/items/armorMaterials.js');
+  const { createWeapon } = await import('../../src/combat/enemyEquipment.js');
+  const T = (await import('../../src/formats/magicDef.js')).ENCHANTMENT_TYPES;
+  const S = (k, p = -1, o) => cat.enchantmentSettings(k, p, o);
+  const cuirass = () => mintCondition(setItemFields({ group: 'Armor', templateIndex: 102, material: ARMOR_MATERIAL.Daedric }));
+  const humanoidNear = { nearbyFoes: () => [{ mobileType: 128 }] };
+  const wearer = (rows, ctx = humanoidNear) => {
+    const it = cuirass();
+    if (rows.length) it.enchantments = rows.map((r) => ({ type: T[r[0]], param: r[1] ?? -1 }));
+    it.equipSlot = 0;
+    const e = { isPlayer: true, items: [it], armorValues: new Array(7).fill(60), stats: {}, skills: [], career: {}, activeEffects: [] };
+    const m = ench.computeEnchantmentMods(e, ctx);
+    return { e, m };
+  };
+  // DFU DaggerfallEntity.cs:400-418: Increased is a min-set, Decreased a MAX-set (`amount > DecreasedArmorValueModifier`).
+  const dfuDecreased = (v) => Math.max(0, v);
+  for (const [label, rows, dfu] of [['none', [], 0], ['StrengthensArmor', [['StrengthensArmor']], -5], ['WeakensArmor', [['WeakensArmor']], dfuDecreased(ench.WEAKENS_ARMOR_VALUE)],
+    ['BadReactionsFrom(Humanoid), humanoid near', [['BadReactionsFrom', 0]], dfuDecreased(ench.BAD_REACTIONS_ARMOR)]]) {
+    const { e, m } = wearer(rows);
+    const stock = entityArmorMod(e, 2);   // formulas.js:186 adds armorValues + entityArmorMod to the ATTACKER's chance
+    const pc = pcaaoArmorToHit(e, 2) - 100;   // pcaao.js:217: 100 - enchantArmorMod - points, added to the attacker's chance
+    row('B1-3', `${label}: fold inc/dec/hitMod`, [m.increasedArmorMod, m.decreasedArmorMod, m.chanceToHitMod]);
+    row('B1-3', `${label}: attacker to-hit delta stock / PCAAO / DFU`, [stock, pc, dfu], 'negative = harder to hit the wearer');
+  }
+  // How much the PCAAO +5 moves real hit chance: averaged over struck parts, raw and clamped 3..97 (characterScaling.toHitAgainst).
+  const arena2 = process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2';
+  try {
+    const { buildArchetype, toHitAgainst } = await import('./characterScaling.mjs');
+    for (const [arch, armor] of [['warrior', undefined], ['mage', 'none']]) {
+      for (const foe of [{ level: 5, isClass: false, stat: 45, material: 0 }, { level: 20, isClass: true, stat: 60, material: 5 }]) {
+        const p = buildArchetype(arena2, arch, 20, { armor });
+        const base = toHitAgainst(p, 20, foe);
+        p._enchantMods = { ...(p._enchantMods ?? {}), increasedArmorMod: ench.STRENGTHENS_ARMOR_VALUE, decreasedArmorMod: 0 };
+        const str = toHitAgainst(p, 20, foe);
+        const r1 = (v) => Math.round(v * 10) / 10;
+        row('B3', `PCAAO to-hit, L20 ${arch} vs L${foe.level} ${foe.isClass ? 'class' : 'monster'}: raw/clamped none -> Strengthens`, [r1(base.pcaao), r1(base.pcaaoClamped), r1(str.pcaao), r1(str.pcaaoClamped)]);
+      }
+    }
+  } catch (err) { row('B3', 'characterScaling archetypes (need ARENA2)', 'skipped', String(err.message).slice(0, 80)); }
+
+  // Bug 2b: HealthLeech(0) "Whenever used" on a piece that is never used or swung.
+  {
+    const it = cuirass();
+    const power = itemEnchantmentPower(it);
+    const powers = [22, 18, 16, 33, 28].map((p) => S('EnhancesSkill', p));
+    const without = enchantDecision(it, powers, [], { gold: 1e9 });
+    const withLeech = enchantDecision(it, powers, [S('HealthLeech', 0)], { gold: 1e9 });
+    row('B2', `Daedric cuirass power ${power}: 5x EnhancesSkill without / with HealthLeech(0)`, [without.kind, without.cost, withLeech.kind, withLeech.cost]);
+    const made = applyEnchantments(cuirass(), [...powers, S('HealthLeech', 0)]);
+    row('B2', 'law on that cuirass (itemFindings)', itemFindings(made));
+    const wornFor = (item) => {
+      item.equipSlot = 0;
+      let hurt = 0;
+      const e = { isPlayer: true, items: [item], activeEffects: [] };
+      for (let r = 1; r <= 8000; r++) ench.enchantmentMagicRound(e, r, { nowMinutes: 60 * 24 * 30 + r, ctx: { hurtSelf: (n) => { hurt += n; }, nearbyFoes: () => [] } });
+      return { hurt, skills: e._enchantMods?.skillMods ?? null };
+    };
+    const a = wornFor(made);
+    const b = wornFor(applyEnchantments(cuirass(), [powers[0], S('HealthLeech', 1)]));
+    row('B2', 'HP lost over 8000 worn magic rounds: HealthLeech(0) / HealthLeech(1 daily)', [a.hurt, b.hurt], 'param 0 bites only on Used/Strikes (enchantments.js:374-383)');
+    row('B2', 'skill mods from the HealthLeech(0) cuirass', a.skills);
+  }
+  // Bug 4a: SoulBound (Lich) forces EnhancesSkill(22) on top of a chosen EnhancesSkill(22).
+  {
+    const es22 = S('EnhancesSkill', 22);
+    const pick = cat.pickEnchantment('SoulBound', 32, { powers: [es22] });
+    row('B4', 'pickEnchantment(SoulBound Lich) with EnhancesSkill(22) already chosen', { kind: pick?.kind, forcedPowers: pick?.powers?.map((p) => p.key) });
+    const forced = cat.forcedEnchantments('SoulBound', 32);
+    const offered = cat.primaryPick('EnhancesSkill', { powers: [S('SoulBound', 32), ...forced.powers] });
+    row('B4', 'reverse order: EnhancesSkill picker after SoulBound Lich offers 22?', offered?.options?.some((o) => o.param === 22) ?? null);
+    const w = createWeapon(120, 9);
+    const dec = enchantDecision(w, [es22, S('SoulBound', 32), ...forced.powers], forced.sideEffects, { gold: 1e9 });
+    const made = applyEnchantments(w, [es22, S('SoulBound', 32), ...forced.powers, ...forced.sideEffects]);
+    made.equipSlot = 0;
+    const e = { isPlayer: true, items: [made], activeEffects: [] };
+    row('B4', 'decision / law / skillMods[22] on that Daedric longsword', [dec.kind, itemFindings(made), ench.computeEnchantmentMods(e, { nearbyFoes: () => [] }).skillMods[22]], `ENHANCE_SKILL_MOD=${ench.ENHANCE_SKILL_MOD}`);
+  }
+  // Bug 4b: RepairsObjects stacks (one setting, so primaryPick adds it before the secondary-duplicate filter).
+  {
+    const it = cuirass();
+    const ro = S('RepairsObjects');
+    const list = cat.primaryPickerList(true, { item: it, powers: [ro] });
+    const again = cat.primaryPick('RepairsObjects', { powers: [ro] });
+    row('B4', 'RepairsObjects offered again with one chosen / pick kind', [list.includes('RepairsObjects'), again?.kind], 'DFU parity: DaggerfallItemMakerWindow.cs:834 returns before :851');
+    const two = applyEnchantments(createWeapon(120, 9), [ro, ro]);
+    const eight = applyEnchantments(createWeapon(120, 9), [...Array.from({ length: 8 }, () => ro), S('HealthLeech', 0)]);
+    row('B4', 'Daedric longsword: power / 2x RO law / 8x RO + HealthLeech(0) cost and law', [itemEnchantmentPower(createWeapon(120, 9)), itemFindings(two), 8 * ro.enchantCost - 4000, itemFindings(eight)]);
+    const mend = (n) => {
+      const worn = applyEnchantments(cuirass(), Array.from({ length: n }, () => S('RepairsObjects')));
+      worn.equipSlot = 0;
+      const sword = { ...createWeapon(120, 9), currentCondition: 100 };
+      const e = { isPlayer: true, items: [worn, sword], activeEffects: [] };
+      const before = sword.currentCondition;
+      for (let r = 1; r <= 4; r++) ench.enchantmentMagicRound(e, r, { nowMinutes: r, ctx: { nearbyFoes: () => [] } });
+      return sword.currentCondition - before;
+    };
+    row('B4', 'sword condition mended in one 4-round tick with 1 / 8 RepairsObjects', [mend(1), mend(8)]);
+  }
+}
+
+console.log('\n=== 1.3c siegeRef parity for the crossbow (563) and Royal Ballista (564), reference only (RNG-02) ===');
+{
+  const { siegeBlowMax, SIEGE_WEAPON_MAX } = await import('../../src/net/siegeRef.js');
+  for (const w of [130, 563, 564]) row('XV-1.3c', `siegeBlowMax(${w}, Daedric) / in SIEGE_WEAPON_MAX`, [siegeBlowMax(w, 9), w in SIEGE_WEAPON_MAX]);
+}

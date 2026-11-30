@@ -1,17 +1,24 @@
 // Combat audit (MAG): which custom spells the Spell Maker legitimately allows that are cheap for their damage.
 // Every price is production calculateCastCost; every damage number is checked against production applySpell.
-//   node tools/combatAudit/magicSpellmaker.mjs [--n=2000]
+//   node tools/combatAudit/magicSpellmaker.mjs [--n=1000 | --n 1000]
 // Writes docs/combat-audit/data/spellmaker_best.csv.
+// Cross-validation 2026-11-30 (work/XV-tools-bench.md): best() searches 1..3 effect slots (the Spell Maker allows the same
+// effect three times, spellMakerWindow.js:397-445, MAX_EFFECTS_PER_SPELL 3), and the measured column casts as a PLAYER
+// on the row's lane, so online rows carry schoolPotency (1.40x at effective 140). Default --n is 1000 (the committed CSV).
 import fs from 'node:fs';
 import path from 'node:path';
-import { calculateCastCost } from '../../src/magic/spellcost.js';
+import { calculateCastCost, effectCost, TARGET_COST_MULT, CAST_COST_FLOOR } from '../../src/magic/spellcost.js';
 import { buildCustomSpell, SPINNER_RANGES } from '../../src/magic/spellMaker.js';
 import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
+import { schoolPotency } from '../../src/magic/spellPower.js';
+import { rawSkillForEffective } from '../../src/characters/skillSoftcap.js';
+import { SKILLS } from '../../src/characters/skills.js';
 import { casterAt, expectedMagnitude, durationRounds, chanceAt, refSaveShare, REF_TARGET } from './magicCatalogue.mjs';
 import { mulberry } from '../heroMeasure.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const N = Number(process.argv.find((a) => a.startsWith('--n='))?.slice(4) ?? 2000);
+const nArg = process.argv.find((a) => a.startsWith('--n='))?.slice(4) ?? (process.argv.includes('--n') ? process.argv[process.argv.indexOf('--n') + 1] : null);
+const N = Number(nArg ?? 1000) || 1000;
 const RANGE = { touch: 1, range: 2, areaCaster: 3, areaRange: 4 };
 
 const spellOf = (slots, rangeType, element = 4) => buildCustomSpell({ slots, rangeType, element, name: 'audit', index: -999 });
@@ -24,17 +31,37 @@ const ch = (b, m, p) => ({ chanceBase: b, chanceMod: m, chancePerLevel: p });
 export const spellOfSlots = (slots, rt, el = 4) => spellOf(slots, rt, el);
 export const sp = (spell, skill, online) => calculateCastCost(spell, casterAt(skill), { portMods: false, online }).sp;
 
-// Production check: mean health damage of `casts` casts through applySpell (and `rounds` DoT rounds) on the reference target.
-export function measured(spell, level, { rounds = 0, n = N, seed = 7 } = {}) {
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const rolls = mulberry(seed * 7919 + i);
-    const t = { ...REF_TARGET, health: 1e9, maxHealth: 1e9, activeEffects: [] };
-    const sinks = { hurt: (k) => { total += k; } };
-    applySpell(spell, level, t, sinks, rolls, { entity: casterAt(100, level) });
-    for (let r = 0; r < rounds; r++) tickActiveEffects(t, sinks, rolls);
-  }
-  return total / n;
+// A player caster at effective `skill` (raw for the climb readers, mastered when online), as the game's player is.
+export function playerCaster(skill, level, online) {
+  const raw = skill > 100 ? rawSkillForEffective(skill) : skill;
+  const skills = Array(35).fill(Math.min(100, skill));
+  const schools = [SKILLS.Destruction, SKILLS.Mysticism, SKILLS.Thaumaturgy, SKILLS.Restoration, SKILLS.Alteration, SKILLS.Illusion];
+  for (const id of schools) skills[id] = raw;
+  return { isPlayer: true, level, skills, masterSkills: !!online, masteredSkills: online ? schools : [], career: {}, activeEffects: [],
+    stats: { intelligence: 100, willpower: 50, speed: 50 }, health: 500, maxHealth: 500, magicka: 1e9, maxMagicka: 1e9 };
+}
+// Runs fn on the given lane (onlineLane.js:5 reads location.search) and restores the importer's lane.
+export function onLane(online, fn) {
+  const had = Object.prototype.hasOwnProperty.call(globalThis, 'location'), was = globalThis.location;
+  globalThis.location = { search: online ? '?online' : '' };
+  try { return fn(); } finally { if (had) globalThis.location = was; else delete globalThis.location; }
+}
+export const potencyAt = (skill, level, online) => onLane(online, () => schoolPotency(playerCaster(skill, level, online)));
+
+// Production check: mean health damage of `casts` casts through applySpell (and `rounds` DoT rounds) on the reference
+// target, cast by a player at `skill` on the given lane (school potency applies online past 100).
+export function measured(spell, level, { rounds = 0, n = N, seed = 7, skill = 100, online = false } = {}) {
+  return onLane(online, () => {
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+      const rolls = mulberry(seed * 7919 + i);
+      const t = { ...REF_TARGET, health: 1e9, maxHealth: 1e9, activeEffects: [] };
+      const sinks = { hurt: (k) => { total += k; } };
+      applySpell(spell, level, t, sinks, rolls, { entity: playerCaster(skill, level, online) });
+      for (let r = 0; r < rounds; r++) tickActiveEffects(t, sinks, rolls);
+    }
+    return total / n;
+  });
 }
 
 function* dhGrid() {
@@ -44,21 +71,62 @@ function* dhGrid() {
   }
 }
 
-export function best(rangeType, level, skill, online, { budget = Infinity, metric = 'perSp' } = {}) {
-  let top = null;
+// Every single Damage Health setting reduced to its (raw effect sp, expected damage) Pareto frontier: a multi-effect
+// spell built from dominated settings is never better, because calculateCastCost sums the effects' sp before the range
+// multiplier and the 5 sp floor (spellcost.js:155-170), both monotone.
+const _frontiers = new Map();
+function frontier(level, skill, online) {
+  const key = `${level}|${skill}|${online}`;
+  if (_frontiers.has(key)) return _frontiers.get(key);
+  const by = new Map();
   for (const s of dhGrid()) {
-    const spell = spellOf([DH(s)], rangeType);
-    const cost = sp(spell, skill, online);
-    if (cost > budget) continue;
-    const dmg = expectedMagnitude(spell.effects[0], level);
-    const score = metric === 'perSp' ? dmg / cost : dmg;
-    if (!top || score > top.score || (score === top.score && cost < top.cost)) top = { score, spell, cost, dmg, s };
+    const e = buildCustomSpell({ slots: [DH(s)], rangeType: 0, name: 'audit', index: -999 }).effects[0];
+    const raw = effectCost(e, () => skill, { online }).sp;
+    const dmg = expectedMagnitude(e, level);
+    const had = by.get(raw);
+    if (!had || dmg > had.dmg) by.set(raw, { raw, dmg, s });
   }
-  return top;
+  const out = [];
+  for (const x of [...by.keys()].sort((a, b) => a - b)) { const f = by.get(x); if (!out.length || f.dmg > out.at(-1).dmg) out.push(f); }
+  _frontiers.set(key, out);
+  return out;
+}
+
+// The best custom Damage Health spell of 1..maxSlots effects: by damage per sp, or by damage under an sp budget.
+export function best(rangeType, level, skill, online, { budget = Infinity, metric = 'perSp', maxSlots = 3 } = {}) {
+  const F = frontier(level, skill, online);
+  const m = TARGET_COST_MULT[rangeType] ?? 1;
+  const costOf = (raw) => Math.max(CAST_COST_FLOOR, Math.trunc(raw * m));
+  let top = null;
+  // layer: raw sum -> { dmg, parts } (the most damage for exactly that raw sp with k effects; ties keep the first).
+  let layer = new Map(F.map((f, i) => [f.raw, { dmg: f.dmg, parts: [i] }]));
+  for (let k = 1; k <= maxSlots; k++) {
+    for (const [raw, v] of [...layer].sort((a, b) => a[0] - b[0])) {
+      const cost = costOf(raw);
+      if (cost > budget) continue;
+      const score = metric === 'perSp' ? v.dmg / cost : v.dmg;
+      if (!top || score > top.score || (score === top.score && cost < top.cost)) top = { score, cost, dmg: v.dmg, parts: v.parts, slots: k };
+    }
+    if (k === maxSlots) break;
+    const next = new Map();
+    for (const [raw, v] of [...layer].sort((a, b) => a[0] - b[0])) {
+      for (let i = 0; i < F.length; i++) {
+        const r = raw + F[i].raw, d = v.dmg + F[i].dmg, had = next.get(r);
+        if (!had || d > had.dmg) next.set(r, { dmg: d, parts: [...v.parts, i] });
+      }
+    }
+    layer = next;
+  }
+  if (!top) return null;
+  const settings = top.parts.map((i) => F[i].s);
+  const spell = spellOf(settings.map((s) => DH(s)), rangeType);
+  const check = sp(spell, skill, online);
+  if (check !== top.cost) throw Error(`best(): frontier cost ${top.cost} != calculateCastCost ${check}`);
+  return { score: top.score, spell, cost: top.cost, dmg: top.dmg, s: settings[0], settings, slots: top.slots };
 }
 
 export function main() {
-const rows = [['case', 'level', 'skill', 'online', 'rangeType', 'settings', 'sp', 'expected_dmg_nosave', 'dmg_per_sp', 'measured_applySpell_vsWil50', 'note']];
+const rows = [['case', 'level', 'skill', 'online', 'rangeType', 'settings', 'sp', 'expected_dmg_nosave', 'dmg_per_sp', 'measured_applySpell_vsWil50', 'note', 'school_potency']];
 const fmt = (s) => JSON.stringify(s).replace(/"/g, '');
 function push(name, level, skill, online, rangeType, spell, note = '', rounds = 0) {
   const cost = sp(spell, skill, online);
@@ -68,9 +136,9 @@ function push(name, level, skill, online, rangeType, spell, note = '', rounds = 
     if (x.type === 4) dmg += expectedMagnitude(x, level);
     if (x.type === 1) dmg += expectedMagnitude(x, level) * Math.min(rounds + 1, durationRounds(x, level));
   }
-  const m = measured(spell, level, { rounds, n: Math.min(N, 1000) });
+  const m = measured(spell, level, { rounds, n: Math.min(N, 1000), skill, online });
   rows.push([name, level, skill, online, rangeType, e.map((x) => `${x.type},${x.subType & 0xff}:${fmt({ d: [x.durationBase, x.durationMod, x.durationPerLevel], c: [x.chanceBase, x.chanceMod, x.chancePerLevel], m: [x.magnitudeBaseLow, x.magnitudeBaseHigh, x.magnitudeLevelBase, x.magnitudeLevelHigh, x.magnitudePerLevel] })}`).join(' | '),
-    cost, dmg.toFixed(1), (dmg / cost).toFixed(2), m.toFixed(1), note]);
+    cost, dmg.toFixed(1), (dmg / cost).toFixed(2), m.toFixed(1), note, potencyAt(skill, level, online).toFixed(2)]);
   return { cost, dmg, m };
 }
 
@@ -79,10 +147,14 @@ const SK = [[50, false], [75, false], [100, false], [140, true]];
 const out = [];
 for (const L of LV) for (const [S, on] of SK) {
   for (const [rn, rt] of Object.entries(RANGE)) {
-    const a = best(rt, L, S, on);
+    const a = best(rt, L, S, on, { maxSlots: 1 });
     push(`DH best dmg/sp (${rn})`, L, S, on, rt, a.spell, 'single Damage Health, any settings');
-    const b = best(rt, L, S, on, { budget: 300, metric: 'dmg' });
+    const b = best(rt, L, S, on, { budget: 300, metric: 'dmg', maxSlots: 1 });
     if (b) push(`DH biggest cast <=300sp (${rn})`, L, S, on, rt, b.spell, 'single Damage Health, cost <= 300 (INT 100 x3)');
+    const a3 = best(rt, L, S, on, { maxSlots: 3 });
+    push(`DH best dmg/sp, 1-3 effects (${rn})`, L, S, on, rt, a3.spell, `${a3.slots} Damage Health effect(s), any settings`);
+    const b3 = best(rt, L, S, on, { budget: 300, metric: 'dmg', maxSlots: 3 });
+    if (b3) push(`DH biggest cast <=300sp, 1-3 effects (${rn})`, L, S, on, rt, b3.spell, `${b3.slots} Damage Health effect(s), cost <= 300 (INT 100 x3)`);
   }
 }
 
@@ -145,6 +217,7 @@ for (const L of [10, 20, 30, 45]) for (const [S, on] of [[100, false], [140, tru
   rows.push(['self Shield 99.5/lv pool, 1+1/lv rounds', L, S, on, 0, fmt(sh.effects[0]), sp(sh, S, on), `pool ${heal(sh).toFixed(0)} x ${durationRounds(sh.effects[0], L)} rounds`, '', '', 'Alteration; pool scales with potency past 100']);
 }
 
+for (const r of rows) while (r.length < rows[0].length) r.push('');
 fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/spellmaker_best.csv'), rows.map((r) => r.join(';')).join('\n') + '\n');
 console.log(rows.map((r) => r.join(' ; ')).join('\n'));
 }

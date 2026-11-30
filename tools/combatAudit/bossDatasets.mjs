@@ -3,9 +3,10 @@
 // production constants, with time-to-kill at stated per-player DPS and party sizes. Diagnostic only.
 // Run: node tools/combatAudit/bossDatasets.mjs   -> docs/combat-audit/data/bosses.csv
 import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
 import * as EF from '../../src/characters/eliteFoes.js';
-import * as ED from '../../src/net/eliteDungeonLaw.js';
 import { partyToughness, partyDamageFactor } from '../../src/party/partyScale.js';
 import { dpsRef, BOSS_TTK_S, HIT_CAP_X, BUCKET_RATE_X } from '../../src/net/gateBrain.js';
 import { SERPENT_TTK_S, SHIP_REF, SERPENT_HIT_CAP_X, SERPENT_PHASE_AT } from '../../src/net/serpentBrain.js';
@@ -17,7 +18,11 @@ import { WILD_GIANT_HEALTH_MULT, WILD_GIANT_DAMAGE_MULT, WILD_FOE_HEALTH_MULT, W
 import { CROMWARK_ROSTER, cromwarkHealth } from '../../src/world/wild/cromwarkRoster.js';
 import { CONTENT } from '../../src/mods/contentOff.js';
 
-const SWING_S = 1.1;           // matchedCombat cadence
+// A fighter's swing period turns a per-hit cap into a dps ceiling. It is the reference player's plain Longsword swing at
+// level 30 (heroMeasure anchors, also used past 30), measured on the production PlayerWeapon machine with RRI's anim
+// time (playerSwingPeriod.mjs, own process): 0.833 s. Until 2026-11-30 this was a fixed 1.1 s (matchedCombat cadence).
+const SWING_REF_LEVEL = 30;
+const SWING_S = JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'playerSwingPeriod.mjs'), String(SWING_REF_LEVEL)], { encoding: 'utf8' }))[SWING_REF_LEVEL];
 const DPS = [14, 35, 55, 110];  // Sifrit's measured fighter, dpsRef(30), matched sustained, matched burst/strong
 const PARTY = [1, 2, 4, 8];
 const rows = [];
@@ -45,12 +50,10 @@ for (const n of PARTY) {
     push({ boss: 'Sifrit (her court, dungeon door)', status: `${on('eliteDungeons')} (elite dungeons)`, party: n, playerDps: d, maxHp: hp, effHpPerPlayer: +(hp * t / n).toFixed(0), perHitCap: cap, effDpsPerPlayer: +eff.toFixed(1), ttkS: +(hp / (n * eff)).toFixed(0), dmgMult: `${EF.STAFF_BOSS_DAMAGE_MULT} x blows x${SL.SIFRIT_BLOW_X}`, phases: 'script; iron gate <35%', scaling: `hp x players AND toughness ${t}`, file: 'src/systems/sifrit/sifritDirector.js:131-134; src/scenes/dungeonContext.js:6983' });
   }
 }
-// Sifrit in a daily elite dungeon hall (not her court): x1.25 health, x1.6 damage; no court scaling.
-for (const n of PARTY) for (const d of DPS) {
-  const hp = Math.round(SL.SIFRIT_HP * ED.ED_SIFRIT_HEALTH_MULT), t = partyToughness(n), cap = Math.ceil(hp * SL.SIFRIT_HIT_CAP);
-  const eff = Math.min(d / t, capDps(cap));
-  push({ boss: 'Sifrit (elite dungeon hall)', status: on('eliteDungeons'), party: n, playerDps: d, maxHp: hp, effHpPerPlayer: +(hp * t / n).toFixed(0), perHitCap: cap, effDpsPerPlayer: +eff.toFixed(1), ttkS: +(hp / (n * eff)).toFixed(0), dmgMult: `${EF.STAFF_BOSS_DAMAGE_MULT}x${ED.ED_SIFRIT_DAMAGE_MULT}=${(EF.STAFF_BOSS_DAMAGE_MULT * ED.ED_SIFRIT_DAMAGE_MULT).toFixed(1)}`, phases: 'summons every 22 s (max 3)', scaling: `toughness ${t}`, file: 'src/systems/eliteDungeons/edFoes.js edFoeStood' });
-}
+// No "Sifrit in an elite dungeon hall" row: edFoes.js edFoeStood would give a hall Sifrit x1.25 health / x1.6 damage
+// (ED_SIFRIT_*), but the hall never stands her. Once enough defenders fall, edFight.js:142-145 opens a rift to her court
+// (the only live caller, world.js createEliteDungeonFight, always passes `portal`), and the court skips the hall
+// multipliers. Only a staff spawn inside a hall reaches that branch.
 // Staff mini boss over a base monster (x10 health), outdoors: per-hit cap 1% of max / fighters, spells x0.1.
 for (const [name, base] of [['Orc Warlord', 114], ['Daedra Lord', 170], ['Ancient Lich', 145]]) for (const n of PARTY) for (const d of DPS) {
   const hp = base * EF.STAFF_BOSS_HEALTH_MULT, cap = Math.max(1, Math.round((hp * EF.STAFF_BOSS_HIT_SHARE) / n));
@@ -82,4 +85,4 @@ for (const p of CROMWARK_ROSTER) push({ boss: `Cromwark ${p.name} (elite/titanhe
 const keys = Object.keys(rows[0]);
 const esc = (v) => { const s = String(v ?? ''); return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 fs.writeFileSync('docs/combat-audit/data/bosses.csv', [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n') + '\n');
-console.log(`bosses.csv: ${rows.length} rows; partyToughness ${PARTY.map((n) => `${n}:${partyToughness(n)}`).join(' ')}; partyDamageFactor ${PARTY.map((n) => `${n}:${partyDamageFactor(n)}`).join(' ')}`);
+console.log(`bosses.csv: ${rows.length} rows; swing ${SWING_S} s (L${SWING_REF_LEVEL} reference); partyToughness ${PARTY.map((n) => `${n}:${partyToughness(n)}`).join(' ')}; partyDamageFactor ${PARTY.map((n) => `${n}:${partyDamageFactor(n)}`).join(' ')}`);

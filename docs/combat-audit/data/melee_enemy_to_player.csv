@@ -41,9 +41,9 @@ enemyId,isClass,playerArmour,hitRate,meanPerHit,meanPerAttack
 30,false,steel,0.503,23.524,11.832
 30,false,dwarven,0.4885,19.051,9.306
 30,false,daedric,0.469,9.832,4.611
-145,true,none,0.963,10.715,10.319
-145,true,leather,0.9715,9.061,8.803
-145,true,chain,0.968,9.172,8.879
-145,true,steel,0.9685,8.149,7.892
-145,true,dwarven,0.965,7.155,6.904
-145,true,daedric,0.95,3.774,3.585
+145,true,none,0.9185,10.789,9.909
+145,true,leather,0.9115,8.833,8.051
+145,true,chain,0.908,9.256,8.405
+145,true,steel,0.901,8.537,7.691
+145,true,dwarven,0.9005,7.363,6.63
+145,true,daedric,0.9095,3.932,3.576

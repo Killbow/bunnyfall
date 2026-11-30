@@ -124,3 +124,51 @@ STA stats/progression/buffs/defense · ENM enemies/encounters · NET multiplayer
   `gapPeripheral.mjs`. GAP-01 (High) necromancy allies frozen monster rows (Ancient Lich ally 51.6 DPS vs owner 14.7 at
   L30); GAP-02 companions not party fighters. Integrated: register (139 findings), 00 counts, 13 C10/C11, 14 GAP row.
 - AUDIT COMPLETE 2026-11-30. To continue: implement 13 Part B; re-measure with benchmarks.mjs; regenerate 12.
+
+## Cross-validation phase (started 2026-11-30, branch `audit/cross-validation` off `main` @ f7bff1fac)
+
+Two external specs (spec A: security/tool bugs/reconstruction; spec B: over-100 skills, enchant stacking, bug table)
+are being checked claim by claim. Rules, ownership and file names: `work/XV-BRIEF.md`. Five workers, one file set each:
+XV-A items/net, XV-B stats/skills, XV-C magic/bosses (verdicts + new findings in area notes), XV-T1 benchmark tools,
+XV-T2 probe tools (script fixes + regenerated data). Verdict files: `work/XV-*.md`.
+Lead's remaining steps after the workers report: apply T2 corrections to ENM/MEL/ABL/EQP notes, rerun
+`buildRegister.mjs`, update 00/11/13/14 (and 02-08 where numbers changed), lint, determinism check (run twice, diff).
+- XV-C done: `work/XV-magic-bosses.md`, `tools/combatAudit/xvMagicBosses.mjs`. New ENM-16 (high, boss caps per health
+  write so a 3-effect spell takes 3 caps per cast), MAG-20 (medium), MAG-21 (low), ENM-17 (info), ENM-18 (low), ENM-19
+  (low). MAG-05 critical -> high. ENM-06 text corrected (party above the cap kills 4x faster). LEAD TODO: carry the
+  ENM-06 correction into NET-03 once XV-A finishes (NET note is XV-A's).
+- XV-B done: `work/XV-stats-skills.md`, `tools/combatAudit/xvOver100.mjs`, `data/xv_skill_ceiling.csv`. Skill is
+  unbounded on legal gear (515 from one EnhancesSkill per piece, 999-1,011 with Rare lines + Firmament/heirloom/sigil).
+  New STA-14 (critical, gear skill bonuses uncapped: crit x11.1 every hit, Dodging pins foes at 3%, H2H 194/hit,
+  pacify 100% at 200), STA-15 (high, Molag Bal STR uncapped), STA-16..19 (low), MEL-20 (low). MEL-06 medium -> high.
+  Luck caps at 115 (Luck divisor cliff not live); Speed reaches 173 via STA-05.
+- XV-A done: `work/XV-items-net.md`, `tools/combatAudit/xvItemsNet.mjs`. New NET-14 (medium, peer spell on hit/own
+  frames bypasses the 10,000 cap: 23,715 per dmg:0 frame; spec A's lv 99 claim wrong, >30 rejected), EQP-13 (low,
+  temper drops craft mods/look), EQP-14 (medium, armour enchant signs), EQP-15 (medium, HealthLeech(0) free points),
+  EQP-16 (low, SoulBound dup / RepairsObjects). EQP-12 medium -> high (Dusk Token, Corpse, Vial of Vitae unknown to the
+  judge too). ENM-06 correction carried into NET-03 by the lead.
+- XV-T2 done (first pass): `work/XV-tools-probes.md`. abilityDps flail drift fixed (seeded Math.random); ARENA2 silent
+  fallback, raw Speed 120, staEhp --n, dead Sifrit hall row fixed. ENM-01 4.6x/98.3 -> 3.5x/75.3. Monster cap 22, and
+  DEX (on by default) puts L15-22 monsters in slots 0-5: ENM-03 medium -> high proposed (L1 pool 34 -> 89, kill cost
+  43% -> 108%). Reference player swing 1.1 s -> 0.83 s (RRI). Lawful daedric craftMods.h = 18 weapons / 15 plate.
+  maxHitChain claim refuted. Follow-up sent: ablRig RRI, bossDatasets cadence, enemyAnalysis row, and apply corrections
+  to ENM/ABL/EQP notes. gapAllies regen waits for XV-T1.
+- XV-T1 done: `work/XV-tools-bench.md`. benchmarks online lane, STR 115, player.skills, phantom +0.2 s cast, bow
+  cooldown, mastery families, werewolf crit fixed; CLAYMORE=115 was the Staff. Bow/longsword 0.71x -> 1.12x Elven /
+  1.03x Daedric (RRI 0.828 s swing). Online opt Fireball 200 -> 408, custom 578 -> 1202, DoT 1191 -> 2026; party 1093 ->
+  1764. RNG-10 deleted (crossbow 0.80-1.24x Long Bow). Follow-ups sent: rangedCore human==tough (T1), meleeCore RRI
+  template patches (T2). LEAD TODO: 00/04/11/13(:262 RNG-10)/14 numbers, gapAllies regen after T2, buildRegister.
+- XV-T2 follow-up done: ablRig/enemyDatasets/meleeCore with full RRI/RR install; ENM-03 medium -> high (L1 pool 34 -> 89,
+  kill cost 43% -> 114%); ENM-07 staff boss 79-89 s; corrections applied to ENM/ABL/EQP/MEL notes.
+- XV-T1 rerun: benchmarks unchanged by final meleeCore. gapAllies regenerated: Ancient Lich ally 52.0 vs player 19.6 DPS
+  (2.7x, was 3.5x). LEAD TODO: GAP-peripheral.md lines 73/94 still say 14.7.
+- Owner decisions on 15-FIX-PLAN section 11 recorded in `DECISIONS.md` (D1-D17 so far).
+- CROSS-VALIDATION COMPLETE 2026-11-30. Lead integrated: GAP-01 numbers, register regenerated (156: 4 critical, 25 high,
+  45 medium, 62 low, 20 info; deterministic), 00 (six-sentence state, corrected table, new problem rows), 04 (ranged
+  1.03-1.12x, comparison table), 11 (section 1/2 tables regenerated from benchmarks.csv, SIM-01/02/03/04/06 corrected),
+  13 (RNG-10, bow ratio), 14 (section 6 cross-validation), README (15, DECISIONS). All 22 owner decisions in
+  `DECISIONS.md`; the fix-plan session is folding them into `15-FIX-PLAN.md`. Lint clean; new probes deterministic;
+  netProbe passes. Nothing committed yet on `audit/cross-validation`.
+- R0 DONE 2026-11-30: `tools/combatAudit/golden.mjs` + `data/golden.json` (13 probes); `--check` passed twice in a row on
+  the unchanged tree (meleeCore ~5-8 min, the rest under 80 s each). R1 lanes S1, S2, S3a, S3b, S3c, S4 start as separate
+  sessions from this commit.

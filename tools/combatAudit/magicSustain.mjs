@@ -1,9 +1,12 @@
 // Combat audit (MAG): sustained mage damage over 5/15/60/300 s, seeded, through production code: calculateCastCost
 // (with registered cost mods), castRate, applySpell (spell power, school potency, saves), tickActiveEffects for DoT
 // rounds (one magic round = 5 s, worldTick CLASSIC_MINUTES_PER_SECOND), and pathLanded for the Soulbinder refund.
-//   node tools/combatAudit/magicSustain.mjs [--n=1000]
+//   node tools/combatAudit/magicSustain.mjs [--n=1000 | --n 1000]   (SPELLS.STD from $ARENA2_PATH via magicCatalogue.mjs)
 // Writes docs/combat-audit/data/mage_sustain.csv. Changes nothing at runtime.
-globalThis.location = { search: '?online' };
+// Cross-validation 2026-11-30 (work/XV-tools-bench.md): each profile runs on its own lane (offline profiles offline);
+// custom spells come from best() over 1..3 effect slots; one extra profile adds the online magicka sources the kit
+// left out (Renown 50 and one ExtraSpellPts item), labelled as an assumption. The Firmament mp + mpPct pair keeps
+// one combined +75 cap, as production does (firmamentPowers.js:142, capAt :50).
 import fs from 'node:fs';
 import path from 'node:path';
 import { calculateCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
@@ -15,12 +18,16 @@ import { SKILLS } from '../../src/characters/skills.js';
 import { CLASSIC_MINUTES_PER_SECOND } from '../../src/world/worldTick.js';
 import { pathLanded } from '../../src/characters/arcanePowers.js';
 import { signatureSpell } from '../../src/magic/signatureSpells.js';
+import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
+import { EXTRA_SPELL_PTS_MAX_INCREASE } from '../../src/magic/enchantments.js';
 import { allRecords, refSaveShare, REF_TARGET, damagePerCast } from './magicCatalogue.mjs';
 import { best, spellOfSlots } from './magicSpellmaker.mjs';
 import { mulberry } from '../heroMeasure.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const N = Number(process.argv.find((a) => a.startsWith('--n='))?.slice(4) ?? 1000);
+const nArg = process.argv.find((a) => a.startsWith('--n='))?.slice(4) ?? (process.argv.includes('--n') ? process.argv[process.argv.indexOf('--n') + 1] : null);
+const N = Number(nArg ?? 1000) || 1000;
+const setLane = (p) => { globalThis.location = { search: p.online ? '?online' : '' }; };
 const ROUND_S = 1 / CLASSIC_MINUTES_PER_SECOND;   // 5 s
 const WINDOWS = [5, 15, 60, 300];
 
@@ -38,6 +45,10 @@ const PROFILES = [
   { id: 'L30 online no gear + Soulbinder (Destr raw 200, x3 INT)', level: 30, int: 100, mult: 3, destr: 200, speed: 75, online: true, path: 'soulbinder' },
   { id: 'L30 online kit + Soulbinder (Soul Lance refund)', level: 30, int: 100, mult: 3, destr: 200, speed: 100, online: true, path: 'soulbinder',
     kit: { power: 80, cut: [50, 25], castSpeed: 45, mp: 75, mpPct: 15, regenPctPerRound: 1 } },
+  // ASSUMPTION (code-legal, not observed): the kit plus Renown 50 (renown.js renownBonus: +2 mp a level past 1) and one
+  // held ExtraSpellPts item whose condition holds (enchantments.js:242-251, +75 max magicka; e.g. "Near Undead").
+  { id: 'L30 online kit + Renown 50 + one ExtraSpellPts item (assumption)', level: 30, int: 100, mult: 3, destr: 200, speed: 100, online: true,
+    kit: { power: 80, cut: [50, 25], castSpeed: 45, mp: 75, mpPct: 15, regenPctPerRound: 1 }, extraMp: renownBonus(RENOWN_MAX).mp + EXTRA_SPELL_PTS_MAX_INCREASE },
 ];
 
 let KIT = null;
@@ -50,7 +61,8 @@ function player(p) {
   const skills = Array(35).fill(50);
   for (const id of [SKILLS.Destruction, SKILLS.Mysticism, SKILLS.Thaumaturgy]) skills[id] = p.destr;
   const base = Math.floor(p.int * p.mult);
-  const max = p.kit ? base + Math.min(75, p.kit.mp + Math.round((base * p.kit.mpPct) / 100)) : base;
+  // Firmament: mp and mpPct share one cap of 75 (firmamentPowers.js:142); renown / ExtraSpellPts sit outside it.
+  const max = (p.kit ? base + Math.min(75, p.kit.mp + Math.round((base * p.kit.mpPct) / 100)) : base) + (p.extraMp ?? 0);
   return { isPlayer: true, _online: p.online, masterSkills: p.online, masteredSkills: p.online ? [SKILLS.Destruction, SKILLS.Mysticism, SKILLS.Thaumaturgy] : [],
     arcanePath: p.path ?? null, level: p.level, stats: { intelligence: p.int, willpower: 60, speed: p.speed }, skills, career: {}, activeEffects: [],
     health: 500, maxHealth: 500, magicka: max, maxMagicka: max };
@@ -91,6 +103,7 @@ function fight(p, rotation, seed) {
 }
 
 function run(p, name, rotation) {
+  setLane(p);
   KIT = p.kit ?? null;
   const acc = WINDOWS.map(() => 0);
   let casts = 0, spent = 0, refunded = 0, interval = 0, max = 0;
@@ -107,6 +120,7 @@ const book = allRecords().filter((s) => s.source === 'SPELLS.STD' && !s.name.sta
   && s.effects.some((e) => (e.type === 4 || e.type === 1) && e.subType === 0));
 const rows = [['profile', 'rotation', 'max_magicka', 'cast_interval_s', ...WINDOWS.map((w) => `dmg_${w}s`), 'casts_300s', 'sp_spent_300s', 'sp_refunded_300s']];
 for (const p of PROFILES) {
+  setLane(p);
   const me = player(p);
   KIT = p.kit ?? null;
   const pool = me.maxMagicka;

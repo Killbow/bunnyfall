@@ -7,13 +7,6 @@
  },
  "rankMid": [
   {
-   "weapon": "Warhammer",
-   "hit": 0.5915,
-   "perHit": 13.648,
-   "swing60": 1.25,
-   "dps": 6.458
-  },
-  {
    "weapon": "Claymore",
    "hit": 0.6115,
    "perHit": 13.126,
@@ -33,6 +26,13 @@
    "perHit": 12.385,
    "swing60": 1.1667,
    "dps": 6.093
+  },
+  {
+   "weapon": "Warhammer",
+   "hit": 0.5915,
+   "perHit": 13.648,
+   "swing60": 1.3333,
+   "dps": 6.055
   },
   {
    "weapon": "Flail",
@@ -198,18 +198,18 @@
    "dps": 26.351
   },
   {
+   "weapon": "Shortsword",
+   "hit": 0.9725,
+   "perHit": 24.215,
+   "swing60": 0.9167,
+   "dps": 25.69
+  },
+  {
    "weapon": "Dagger",
    "hit": 0.9685,
    "perHit": 23.998,
    "swing60": 0.9167,
    "dps": 25.355
-  },
-  {
-   "weapon": "Wakizashi",
-   "hit": 0.9675,
-   "perHit": 23.514,
-   "swing60": 0.9167,
-   "dps": 24.818
   },
   {
    "weapon": "Broadsword",
@@ -233,11 +233,11 @@
    "dps": 23.551
   },
   {
-   "weapon": "Shortsword",
-   "hit": 0.9725,
-   "perHit": 24.215,
+   "weapon": "Wakizashi",
+   "hit": 0.9675,
+   "perHit": 23.514,
    "swing60": 1,
-   "dps": 23.549
+   "dps": 22.75
   },
   {
    "weapon": "Longsword",
@@ -333,18 +333,18 @@
    "dps": 8.798
   },
   {
+   "weapon": "Shortsword",
+   "hit": 0.971,
+   "perHit": 8.137,
+   "swing60": 0.9167,
+   "dps": 8.62
+  },
+  {
    "weapon": "Dagger",
    "hit": 0.9685,
    "perHit": 8.046,
    "swing60": 0.9167,
    "dps": 8.501
-  },
-  {
-   "weapon": "Wakizashi",
-   "hit": 0.973,
-   "perHit": 7.911,
-   "swing60": 0.9167,
-   "dps": 8.397
   },
   {
    "weapon": "Archer's Axe",
@@ -354,11 +354,11 @@
    "dps": 7.944
   },
   {
-   "weapon": "Shortsword",
-   "hit": 0.971,
-   "perHit": 8.137,
+   "weapon": "Wakizashi",
+   "hit": 0.973,
+   "perHit": 7.911,
    "swing60": 1,
-   "dps": 7.902
+   "dps": 7.697
   },
   {
    "weapon": "Longsword",
@@ -699,5 +699,145 @@
    "dps": 21.251
   },
   "ratio": 1.49
+ },
+ "speedAxis": {
+  "builds": [
+   {
+    "weapon": "Longsword",
+    "material": 9,
+    "skill": 50,
+    "str": 50,
+    "dps50": 11.079,
+    "dps80": 13.631,
+    "dps100": 16.732,
+    "dps115": 17.89,
+    "swing50": 1.0833,
+    "swing100": 0.75,
+    "gain50to100": 1.51
+   },
+   {
+    "weapon": "Longsword",
+    "material": 9,
+    "skill": 100,
+    "str": 100,
+    "dps50": 22.665,
+    "dps80": 29.569,
+    "dps100": 32.731,
+    "dps115": 33.172,
+    "swing50": 1.0833,
+    "swing100": 0.75,
+    "gain50to100": 1.444
+   },
+   {
+    "weapon": "Dagger",
+    "material": 9,
+    "skill": 50,
+    "str": 50,
+    "dps50": 10.589,
+    "dps80": 13.427,
+    "dps100": 18.291,
+    "dps115": 18.521,
+    "swing50": 0.9167,
+    "swing100": 0.5833,
+    "gain50to100": 1.727
+   },
+   {
+    "weapon": "Dagger",
+    "material": 9,
+    "skill": 100,
+    "str": 100,
+    "dps50": 25.355,
+    "dps80": 30.795,
+    "dps100": 40.002,
+    "dps115": 40.588,
+    "swing50": 0.9167,
+    "swing100": 0.5833,
+    "gain50to100": 1.578
+   },
+   {
+    "weapon": "Claymore",
+    "material": 9,
+    "skill": 50,
+    "str": 50,
+    "dps50": 11.824,
+    "dps80": 15.558,
+    "dps100": 17.289,
+    "dps115": 17.679,
+    "swing50": 1.25,
+    "swing100": 0.9167,
+    "gain50to100": 1.462
+   },
+   {
+    "weapon": "Claymore",
+    "material": 9,
+    "skill": 100,
+    "str": 100,
+    "dps50": 31.746,
+    "dps80": 39.618,
+    "dps100": 44.258,
+    "dps115": 43.603,
+    "swing50": 1.1667,
+    "swing100": 0.8333,
+    "gain50to100": 1.394
+   },
+   {
+    "weapon": "Warhammer",
+    "material": 9,
+    "skill": 50,
+    "str": 50,
+    "dps50": 11.588,
+    "dps80": 15.025,
+    "dps100": 16.958,
+    "dps115": 16.886,
+    "swing50": 1.3333,
+    "swing100": 1,
+    "gain50to100": 1.463
+   },
+   {
+    "weapon": "Warhammer",
+    "material": 9,
+    "skill": 100,
+    "str": 100,
+    "dps50": 31.339,
+    "dps80": 38.73,
+    "dps100": 46.013,
+    "dps115": 46.472,
+    "swing50": 1.25,
+    "swing100": 0.8333,
+    "gain50to100": 1.468
+   },
+   {
+    "weapon": "Hand-to-hand",
+    "material": "",
+    "skill": 50,
+    "str": 50,
+    "dps50": 5.516,
+    "dps80": 7.189,
+    "dps100": 9.753,
+    "dps115": 9.891,
+    "swing50": 0.9167,
+    "swing100": 0.5833,
+    "gain50to100": 1.768
+   },
+   {
+    "weapon": "Hand-to-hand",
+    "material": "",
+    "skill": 100,
+    "str": 100,
+    "dps50": 27.549,
+    "dps80": 33.65,
+    "dps100": 43.185,
+    "dps115": 43.439,
+    "swing50": 0.9167,
+    "swing100": 0.5833,
+    "gain50to100": 1.568
+   }
+  ],
+  "ratio50to100": {
+   "cells": 296,
+   "min": 1.187,
+   "median": 1.525,
+   "max": 1.813
+  }
  }
 }

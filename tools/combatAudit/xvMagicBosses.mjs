@@ -1,0 +1,222 @@
+#!/usr/bin/env node
+// COMBAT AUDIT cross-validation (XV-C, 2026-11-30): magic and boss claims of the two external specs, checked with
+// production code. Diagnostic only: imports production modules, changes nothing at runtime, writes nothing.
+// Run: node tools/combatAudit/xvMagicBosses.mjs   (ARENA2 from $ARENA2_PATH, else ../bunnyfall-data/ARENA2)
+// Deterministic: Math.random is a seeded mulberry32 while production code runs.
+import fs from 'node:fs';
+import path from 'node:path';
+import { mulberry } from '../heroMeasure.mjs';
+import { casterAt, expectedMagnitude } from './magicCatalogue.mjs';
+import { readSpellsStd } from '../../src/formats/spellsStd.js';
+import { calculateCastCost, CAST_COST_FLOOR, registerSpellCostMod, registerSpellFreeCast, TARGET_COST_MULT, effectCost } from '../../src/magic/spellcost.js';
+import { buildCustomSpell } from '../../src/magic/spellMaker.js';
+import { applySpell } from '../../src/magic/effects.js';
+import { tryAbsorption, effectCastingCost, absorbRefund, SPELL_ABSORPTION } from '../../src/magic/absorption.js';
+import * as SL from '../../src/systems/sifrit/sifritLaw.js';
+import * as EF from '../../src/characters/eliteFoes.js';
+import { partyFoeLoses, partyToughness } from '../../src/party/partyScale.js';
+import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
+import { installEnemyExpansion } from '../../src/mods/enemyExpansion/dexInstall.js';
+import { ENEMY_BASICS, enemyDisplayName } from '../../src/characters/enemyBasics.js';
+import { makeEnemyEntity, loadEnemyCareer } from '../../src/characters/enemyEntity.js';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
+const ARENA2 = process.env.ARENA2_PATH ?? path.resolve(ROOT, '../bunnyfall-data/ARENA2');
+let seeded = mulberry(20261130);
+Math.random = () => seeded();
+const reseed = (s) => { seeded = mulberry(s); };
+const out = (s = '') => console.log(s);
+const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : String(n));
+
+const DH = (lo, hi, llo, lhi, per) => ({ type: 4, subType: 0, settings: { magnitudeBaseLow: lo, magnitudeBaseHigh: hi, magnitudeLevelBase: llo, magnitudeLevelHigh: lhi, magnitudePerLevel: per } });
+const custom = (slots, rangeType = 2) => buildCustomSpell({ slots, rangeType, element: 4, name: 'xv', index: -999 });
+const sp = (spell, skill, online) => calculateCastCost(spell, casterAt(skill), { portMods: false, online }).sp;
+const playerAt = (skill, level) => ({ ...casterAt(skill, level), isPlayer: true });
+
+// ---------------------------------------------------------------------------------------------------------------
+out('## 1. Cast floor and cost mods (spec B s1.1)');
+{
+  const cheap = custom([DH(1, 2, 1, 2, 20)], 1);
+  const p = playerAt(100, 30);
+  const base = calculateCastCost(cheap, p, { online: false }).sp;
+  registerSpellCostMod('xv-cut', (_e, n) => n * 0.255);
+  const cut = calculateCastCost(cheap, p, { online: false }).sp;
+  registerSpellCostMod('xv-cut', null);
+  registerSpellFreeCast('xv-free', () => true);
+  const free = calculateCastCost(cheap, p, { online: false }).sp;
+  registerSpellFreeCast('xv-free', null);
+  out(`floor ${CAST_COST_FLOOR}; cheap touch spell: ${base} sp; after a x0.255 cost mod: ${cut} sp; free-cast hook: ${free} sp`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+out('\n## 2. Three-slot max Damage Health (spec B s1.1, 13,800 raw)');
+const MAX3 = custom([DH(100, 100, 100, 100, 1), DH(100, 100, 100, 100, 1), DH(100, 100, 100, 100, 1)], 2);
+for (const L of [30, 45]) {
+  const raw = MAX3.effects.reduce((s, e) => s + expectedMagnitude(e, L), 0);
+  out(`L${L}: raw ${raw}; price at range: skill 100 offline ${sp(MAX3, 100, false)} sp, skill 140 online ${sp(MAX3, 140, true)} sp`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+out('\n## 3. Absorption of a free (Cast When Used) self-hit Fireball (spec B bug 5, spec A s3.3.2)');
+const book = readSpellsStd(fs.readFileSync(path.join(ARENA2, 'SPELLS.STD')));
+const fireball = book.find((s) => /^fireball$/i.test(s.name ?? ''));
+out(`SPELLS.STD Fireball: index ${fireball?.index}, rangeType ${fireball?.rangeType}, effects ${fireball?.effects?.filter((e) => e.type > -1).length}`);
+out('| Destruction | Fireball price (paid cast) | drink if paid | drink if free (paid 0) | refund per free use (applySpell, career Always) | refund per paid use |');
+out('|---|---|---|---|---|---|');
+for (const skill of [25, 50, 75, 85, 100]) {
+  const me = { ...playerAt(skill, 30), maxMagicka: 400, magicka: 0, career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } };
+  const price = calculateCastCost(fireball, me, { portMods: false, online: false }).sp;
+  const e = fireball.effects.find((x) => x.type === 4);
+  const drinkPaid = tryAbsorption(e, fireball.rangeType, me, { paid: price, rolls: () => 0.99 });
+  const drinkFree = tryAbsorption(e, fireball.rangeType, me, { paid: 0, rolls: () => 0.99 });
+  // Full production bundle loop: hostMagic's free cast passes cast.cost 0 and no selfCastCost (lastCastCost 0).
+  const run = (cost, ctx) => { const t = { ...me, magicka: 0, health: 1000, maxHealth: 1000, activeEffects: [] }; reseed(skill); applySpell(fireball, 30, t, { hurt: () => {} }, seeded, { entity: t, cast: { cost } }, ctx); return t.magicka; };
+  out(`| ${skill} | ${price} | ${drinkPaid} | ${drinkFree} | +${run(0, {})} | +${run(price, { selfCastCost: price })} (spent ${price}) |`);
+}
+{
+  // Every SPELLS.STD spell whose missile explodes (area at range, the one shape that lands on its caster), free use.
+  const rows = [];
+  for (const s of book.filter((x) => x.rangeType === 4)) for (const skill of [25, 100]) {
+    const me = { ...playerAt(skill, 30), maxMagicka: 1000, magicka: 0, health: 1e6, maxHealth: 1e6, activeEffects: [], career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } };
+    reseed(skill);
+    applySpell(s, 30, me, { hurt: () => {} }, seeded, { entity: me, cast: { cost: 0 } }, {});
+    rows.push({ name: s.name, skill, gain: me.magicka });
+  }
+  const hi = rows.filter((r) => r.skill === 25).sort((a, b) => b.gain - a.gain);
+  const lo = rows.filter((r) => r.skill === 100).sort((a, b) => b.gain - a.gain);
+  out(`area-at-range STD spells (${hi.length}), magicka gained per free use: Destruction 25 max ${hi[0]?.gain} (${hi[0]?.name}), min ${hi[hi.length - 1]?.gain}; Destruction 100 max ${lo[0]?.gain} (${lo[0]?.name}), min ${lo[lo.length - 1]?.gain}; each use costs ${10} condition`);
+}
+{
+  // Defender Destruction prices an absorbed enemy spell (DFU parity, FormulaHelper.cs:1786-1788). Online lane forced.
+  const gods = book.find((s) => /gods/i.test(s.name ?? ''));
+  for (const s of [fireball, gods]) {
+    const e = s.effects.find((x) => x.type === 4);
+    const at = (skill) => Math.max(CAST_COST_FLOOR, Math.trunc(effectCost(e, () => skill, { online: true }).sp * (TARGET_COST_MULT[s.rangeType] ?? 1)));
+    out(`enemy ${s.name} absorbed by a player, online, priced at the player's Destruction: ${[50, 100, 140, 200, 300].map((k) => `${k}: ${at(k)} (refund ${absorbRefund(at(k))})`).join('; ')}`);
+  }
+  const e = fireball.effects.find((x) => x.type === 4);
+  out(`production effectCastingCost offline at Destruction 100/140/300: ${[100, 140, 300].map((k) => effectCastingCost(e, fireball.rangeType, playerAt(k, 30))).join(' / ')}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+out('\n## 4. Sifrit: per-write caps and a three-effect spell (spec B bug 11, spec A s3.4 item 1)');
+// Door arithmetic as written today (re-stated with the production helpers):
+//  court  = dungeonContext.js:6983  health -= sifritTitanDamage(partyFoeLoses(dmg, n))  (no spell share, no staffBossHit)
+//  open   = exteriorFoes.js:556-560,614  spell x SIFRIT_SPELL_TAKEN, staffBossHit(1%/fighters), sifritTitanDamage(2%)
+// plus guardSifritHealth (sifritLaw.js:49-65) on her own copy: any write lowers health by at most 2% of max.
+function sifritEntity(n) {
+  const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 1, health: 1, level: 30 };
+  EF.promoteStaffBoss(e, { hp: SL.sifritHpFor(n), sizePct: SL.SIFRIT_SIZE_PCT, name: SL.SIFRIT_NAME });
+  e.sifrit = true;
+  SL.guardSifritHealth(e);
+  return e;
+}
+const door = (where, e, foeKey, dmg, n, spell) => {
+  if (where === 'court') return SL.sifritTitanDamage(e, n > 1 ? partyFoeLoses(foeKey, dmg, n) : dmg);
+  let d = spell ? Math.max(1, Math.round(dmg * SL.SIFRIT_SPELL_TAKEN)) : dmg;
+  d = EF.staffBossHit(d, e.maxHealth, n);
+  return SL.sifritTitanDamage(e, d);
+};
+// Kill by one player's casts (other players' shares are their own writes): returns writes, casts.
+function killBySpell(where, spell, level, n, { seed = 1, fighters = n } = {}) {
+  reseed(seed);
+  const e = sifritEntity(n), key = {};
+  let casts = 0, writes = 0;
+  const share = 1 / fighters;   // this player's share of her health when `fighters` do the same
+  const stopAt = e.maxHealth * (1 - share);
+  while (e.health > stopAt && casts < 10000) {
+    casts++;
+    applySpell(spell, level, e, { hurt: (k) => { writes++; e.health -= door(where, e, key, k, n, true); } }, seeded, { entity: casterAt(100, level) });
+  }
+  return { casts, writes, hp: e.maxHealth };
+}
+const TRIPLE = custom([DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20)], 2);
+const SINGLE = custom([DH(1, 2, 99, 100, 20)], 2);
+for (const L of [30, 45]) out(`cheap effect 1-2 + 99-100 per 20 lv: ${expectedMagnitude(TRIPLE.effects[0], L)} at L${L}; triple price s100 off ${sp(TRIPLE, 100, false)} sp, s140 on ${sp(TRIPLE, 140, true)} sp; single ${sp(SINGLE, 100, false)} / ${sp(SINGLE, 140, true)} sp; 3x max DH ${sp(MAX3, 100, false)} / ${sp(MAX3, 140, true)} sp`);
+const FASTEST = CAST_RECOVER_S / 2.0, PLAIN = CAST_RECOVER_S / 1.0;
+out(`cast repeat: ${fmt(FASTEST, 2)} s at castRate 2.0 (clamp), ${fmt(PLAIN, 2)} s at 1.0; cap per write court n=1: ${Math.ceil(SL.sifritHpFor(1) * SL.SIFRIT_HIT_CAP)}, open n=1: ${EF.staffBossHit(1e9, SL.sifritHpFor(1), 1)}`);
+out('| where | spell | L | casts to kill (solo, WIL-50 saves) | writes | writes/cast | TTK at 0.35 s (casts-1) | TTK at 0.70 s | spec |');
+out('|---|---|---|---|---|---|---|---|---|');
+for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-100/20', TRIPLE], ['single 1-2+99-100/20', SINGLE], ['3x max DH', MAX3]]) {
+  const L = 30;
+  const r = killBySpell(where, s, L, 1);
+  out(`| ${where} | ${name} | ${L} | ${r.casts} | ${r.writes} | ${fmt(r.writes / r.casts, 2)} | ${fmt((r.casts - 1) * FASTEST)} s | ${fmt((r.casts - 1) * PLAIN)} s | ${where === 'court' && name === '3x max DH' ? 'B: 5.60 s; A: 8.57 writes/s' : ''} |`);
+}
+{
+  // No saves at all (55 pierce clamps saving at 5: MAG-16), court, 3 writes every cast: spec's best case.
+  const hp = SL.sifritHpFor(1), cap = Math.ceil(hp * SL.SIFRIT_HIT_CAP), writes = Math.ceil(hp / cap), casts = Math.ceil(writes / 3);
+  out(`no-save best case, court solo: ${writes} capped writes, ${casts} casts, ${fmt((casts - 1) * FASTEST, 2)} s; writes per second ${fmt(3 / FASTEST, 2)}`);
+}
+
+{
+  // Staff mini-boss outdoors (Daedra Lord x10): spell x0.1, then staffBossHit 1% of max per write (exteriorFoes.js:556-560).
+  const TRIPLE10 = custom([DH(1, 2, 99, 100, 10), DH(1, 2, 99, 100, 10), DH(1, 2, 99, 100, 10)], 2);
+  const SINGLE10 = custom([DH(1, 2, 99, 100, 10)], 2);
+  for (const [name, s] of [['triple 1-2+99-100/10', TRIPLE10], ['single 1-2+99-100/10', SINGLE10]]) {
+    reseed(3);
+    const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 166, health: 166, level: 30 };
+    EF.promoteStaffBoss(e, {});
+    let casts = 0, writes = 0;
+    while (e.health > 0 && casts < 10000) {
+      casts++;
+      applySpell(s, 30, e, { hurt: (k) => { writes++; e.health -= EF.staffBossHit(Math.max(1, Math.round(k * EF.STAFF_BOSS_SPELL_TAKEN)), e.maxHealth, 1); } }, seeded, { entity: casterAt(100, 30) });
+    }
+    out(`staff boss Daedra Lord x10 (${e.maxHealth} HP, cap ${EF.staffBossHit(1e9, e.maxHealth, 1)}/write), ${name} (${sp(s, 100, false)} sp s100): ${casts} casts, ${writes} writes, ${fmt((casts - 1) * FASTEST)} s at 0.35 s, ${fmt((casts - 1) * PLAIN)} s at 0.70 s`);
+  }
+}
+
+{
+  // MAG-05 scope: a Disintegrate kill (`whole`) on an outdoor staff boss still meets the spell share and staffBossHit
+  // (exteriorFoes.js:556-560 run before the whole test at :614).
+  const e = { isPlayer: false, maxHealth: 166, health: 166 };
+  EF.promoteStaffBoss(e, {});
+  const left = e.health, taken = EF.staffBossHit(Math.max(1, Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)), e.maxHealth, 1);
+  out(`Disintegrate on an outdoor staff boss (${e.maxHealth} HP): whole ${left} -> spell share ${Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)} -> staffBossHit ${taken} (${fmt((100 * taken) / e.maxHealth)}% of max)`);
+}
+
+out('\n### 4b. Party size, geared players (every blow above the cap), per-player capped writes to kill');
+out('| n | HP | court cap/write (after toughness) | court writes per player | open cap/write | open writes per player | court vs solo court | open vs court |');
+out('|---|---|---|---|---|---|---|---|');
+let soloCourt = 0;
+for (const n of [1, 2, 4, 8]) {
+  const e = sifritEntity(n), hp = e.maxHealth;
+  const courtCap = door('court', e, {}, 1e7, n, false), openCap = door('open', e, {}, 1e7, n, false);
+  const cw = Math.ceil(hp / courtCap) / n, ow = Math.ceil(hp / openCap) / n;
+  if (n === 1) soloCourt = cw;
+  out(`| ${n} | ${hp} | ${courtCap} (toughness ${partyToughness(n)}) | ${fmt(cw)} | ${openCap} | ${fmt(ow)} | ${fmt(soloCourt / cw, 2)}x faster | court ${fmt(ow / cw, 2)}x faster |`);
+}
+out('Threshold: in the court a blow binds the cap only when blow / toughness >= 2% of 4300 n, i.e. blow >= 86 n (1 + 0.5 (n-1)).');
+for (const n of [1, 2, 4, 8]) out(`  n=${n}: blow >= ${Math.ceil(Math.ceil(SL.sifritHpFor(n) * SL.SIFRIT_HIT_CAP) * partyToughness(n))}`);
+
+// ---------------------------------------------------------------------------------------------------------------
+out('\n## 5. Spec B s3.4: 0.25 s TTK on Ancient Lich / Daedra Lord / King Lysandus');
+installEnemyExpansion({ log: () => {} });
+const fetchBytes = async (name) => new Uint8Array(fs.readFileSync(path.join(ARENA2, name)));
+out('| enemy (id) | L28 max HP (median of 21 mints) | P(one cast kills): triple 1-2+99-100/20 | P: 3x max DH | P: STD Gods\' Fire | casts of triple: mean |');
+out('|---|---|---|---|---|---|');
+const gods = book.find((s) => /^god'?s'? fire$/i.test(s.name ?? '')) ?? book.find((s) => /gods/i.test(s.name ?? ''));
+for (const id of [33, 31, 275]) {
+  const basics = ENEMY_BASICS[id];
+  if (!basics) { out(`| ${id} | no ENEMY_BASICS row |`); continue; }
+  let career = null;
+  try { career = await loadEnemyCareer(id, fetchBytes); } catch { career = null; }
+  const hps = [];
+  for (let i = 0; i < 21; i++) { reseed(900 + i); hps.push(makeEnemyEntity(id, basics, career, 28, seeded).maxHealth); }
+  hps.sort((a, b) => a - b);
+  const oneShot = (spell, trials = 400) => {
+    let k = 0, casts = 0;
+    for (let i = 0; i < trials; i++) {
+      reseed(5000 + i);
+      const e = makeEnemyEntity(id, basics, career, 28, seeded);
+      e.health = e.maxHealth;
+      let c = 0;
+      while (e.health > 0 && c < 50) { c++; applySpell(spell, 28, e, { hurt: (n) => { e.health -= n; } }, seeded, { entity: casterAt(100, 28) }); }
+      if (c === 1) k++;
+      casts += c;
+    }
+    return { p: k / trials, mean: casts / trials };
+  };
+  const t = oneShot(TRIPLE), m = oneShot(MAX3), g = gods ? oneShot(gods) : { p: NaN };
+  out(`| ${enemyDisplayName(id) ?? id} (${id}) | ${hps[10]} | ${fmt(t.p * 100, 0)}% | ${fmt(m.p * 100, 0)}% | ${fmt(g.p * 100, 0)}% | ${fmt(t.mean, 2)} |`);
+}
+out(`TARGET_COST_MULT range ${TARGET_COST_MULT[2]}; cast release at frame 5 = ${fmt(5 * 0.04, 2)} s at castRate 1.0 (fpsSpellCasting playOneShot), missile 25 m/s`);

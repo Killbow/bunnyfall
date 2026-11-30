@@ -68,7 +68,8 @@ All are generated; regenerate them with the commands in `11-NUMERICAL-BENCHMARKS
 - **Live service**: account-worker and relay validators were exercised as modules in node, not over the network.
 - **Composed layers**: the opt and extreme tiers of `benchmarks.mjs` multiply measured rolls by layer values; no
   character was dressed in real legendary items end to end.
-- **Enemy Expansion tables**: encounter pools use the classic tables; DEX swaps its own at runtime.
+- **Enemy Expansion tables**: analysed in the cross-validation (XV-T2): DEX/MUDEX tables are on by default and put
+  level 15-22 monsters in encounter slots 0-5 (ENM-03 now high).
 - **Switched-off content** (sea serpent, Dagon's Breach, Elite Breach): formulas audited, not simulated in play.
 - **Reconciliation**: one cross-investigator inconsistency was found and fixed (ranged tables omitted the melee rework
   rows; corrected, `work/RNG-ranged.md` note). Other cross-checks (benchmarks vs MEL, MAG, ENM) agreed within the
@@ -76,3 +77,26 @@ All are generated; regenerate them with the commands in `11-NUMERICAL-BENCHMARKS
 - **Checks run at the end**: `npx eslint tools/combatAudit/` clean; every probe still reproduces its findings;
   `git status` shows only the audit folders. `npm run codex:check` fails on this Windows checkout for 370 cards, all with
   `CRLF_LINE_ENDINGS` (the clone has `core.autocrlf=true`); no card was edited, so it is unrelated to the audit.
+
+## 6. Cross-validation (2026-11-30, `main` @ f7bff1fac)
+
+Two external audit specs (spec A: security, tool bugs, reconstruction formulas; spec B: over-100 skills, enchantment
+stacking, bug table) were checked claim by claim by five workers with no shared files (`work/XV-BRIEF.md`). The specs
+were written against `345d284e85`, 32 commits older than the audited tree; every claim was re-located in today's code.
+Their "realm corpus" of exported live saves was not available, so corpus-only numbers are marked UNVERIFIABLE-HERE.
+
+| Worker | Verdict file | Claims | Outcome |
+|---|---|---|---|
+| XV-A items/net | `work/XV-items-net.md`, probe `xvItemsNet.mjs` | 24 | 11 confirmed, 5 partial, 2 refuted, 4 already known, 2 unverifiable; NET-14, EQP-13..16 new; EQP-12 -> high |
+| XV-B stats/skills | `work/XV-stats-skills.md`, probe `xvOver100.mjs`, `data/xv_skill_ceiling.csv` | 44 | 22 confirmed, 9 partial, 2 refuted, 10 already known, 1 unverifiable; STA-14 (critical), STA-15..19, MEL-20 new; MEL-06 -> high |
+| XV-C magic/bosses | `work/XV-magic-bosses.md`, probe `xvMagicBosses.mjs` | 17 | 7 confirmed, 7 partial, 3 already known; ENM-16..19, MAG-20..21 new; MAG-05 -> high; ENM-06/NET-03 corrected |
+| XV-T1 bench tools | `work/XV-tools-bench.md` | 15 | benchmarks online lane, stat clamps, cast windup, bow cooldown, mastery families, Staff-as-Claymore fixed; bow/melee 0.71x -> 1.03-1.12x; RNG-10 retracted |
+| XV-T2 probe tools | `work/XV-tools-probes.md` | 14 | seeded Math.random in abilityDps, RRI/RR install in ablRig/meleeCore/enemyDatasets, Speed clamp, DEX tables, lawful craftMods; ENM-01 4.6x -> 3.5x; ENM-03 -> high; ENM-07 79-89 s |
+
+Refuted spec claims worth knowing before acting on the specs: a peer frame with `lv 99` (levels above 30 are already
+rejected, and the spec's 1..45 clamp would loosen today's bound); Luck reaching the crit-divisor cliff (Luck tops out at
+115); a Riftwalker free-cast path (its 20% is cast speed); 0.25 s staff-boss kills (as staff bosses they need >= 34
+casts); `maxHitChain.mjs` using illegal craftMods (it uses none); Firmament +75 flat and +15% being separate (one cap).
+
+Every regenerated dataset was produced twice with byte-identical output; `npx eslint tools/combatAudit/` is clean.
+Register after cross-validation: 156 findings (4 critical, 25 high, 45 medium, 62 low, 20 info).

@@ -82,62 +82,74 @@
   {
    "luck": 0,
    "critChance": 0.1599,
-   "luckTerm": -2
+   "luckTerm": -2,
+   "lawful": true
   },
   {
    "luck": 25,
    "critChance": 0.2001,
-   "luckTerm": -1
+   "luckTerm": -1,
+   "lawful": true
   },
   {
    "luck": 50,
    "critChance": 0.248,
-   "luckTerm": 0
+   "luckTerm": 0,
+   "lawful": true
   },
   {
    "luck": 75,
    "critChance": 0.3386,
-   "luckTerm": 1
+   "luckTerm": 1,
+   "lawful": true
   },
   {
    "luck": 100,
    "critChance": 0.5006,
-   "luckTerm": 2
+   "luckTerm": 2,
+   "lawful": true
   },
   {
    "luck": 124,
    "critChance": 0.5048,
-   "luckTerm": 2
+   "luckTerm": 2,
+   "lawful": false
   },
   {
    "luck": 125,
    "critChance": 1,
-   "luckTerm": 3
+   "luckTerm": 3,
+   "lawful": false
   },
   {
    "luck": 149,
    "critChance": 1,
-   "luckTerm": 3
+   "luckTerm": 3,
+   "lawful": false
   },
   {
    "luck": 150,
    "critChance": 1,
-   "luckTerm": 4
+   "luckTerm": 4,
+   "lawful": false
   },
   {
    "luck": 174,
    "critChance": 1,
-   "luckTerm": 4
+   "luckTerm": 4,
+   "lawful": false
   },
   {
    "luck": 175,
    "critChance": 0,
-   "luckTerm": 5
+   "luckTerm": 5,
+   "lawful": false
   },
   {
    "luck": 200,
    "critChance": 0,
-   "luckTerm": 6
+   "luckTerm": 6,
+   "lawful": false
   }
  ],
  "critZeroSkillLuck150": false,
@@ -491,8 +503,8 @@
    "foe": "class_daedric",
    "pcaao_hit": 0.9705,
    "pcaao_perSwing": 12.621,
-   "classic_hit": 0.973,
-   "classic_perSwing": 29.292
+   "classic_hit": 0.6825,
+   "classic_perSwing": 20.381
   },
   {
    "weapon": 113,
@@ -513,8 +525,8 @@
    "foe": "class_chain",
    "pcaao_hit": 0.9745,
    "pcaao_perSwing": 21.26,
-   "classic_hit": 0.9635,
-   "classic_perSwing": 20.814
+   "classic_hit": 0.883,
+   "classic_perSwing": 18.494
   }
  ],
  "classEnemyUnarmed": {

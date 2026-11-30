@@ -37,6 +37,11 @@ world) = 4300 HP per player with `staffBossHit` then `sifritTitanDamage` (2% of 
 
 ## 1. Build x tier: sustained damage (DPS over 60 s)
 
+Corrected 2026-11-30 (cross-validation, `work/XV-tools-bench.md`): the online lane is now really on for opt/extreme,
+stats 115 and Luck are no longer clamped, mastery is applied per weapon family by the production roll, the phantom
++0.2 s cast windup is gone, and the "Claymore" rows are a real Claymore (they had measured a Staff). Composed layers are
+now x3.34 (opt) and x33.8 (extreme Claymore; Axe/Blunt still reach x60.9).
+
 Source: `benchmarks.mjs`, 100 seeds a cell. Tiers: **new** L1, **early** L5, **mid** L15, **end** L30 (`heroMeasure.buildAt`
 stats, weapon metal and skills for the level; no item layers: measured). **opt** L30 online: effective skill 140, stats
 100, Daedric, *composed* realistic layers (items x1.41, sigil 12%, sets 30%, loot lines 25%, Firmament 30%, mastery 40%;
@@ -45,20 +50,20 @@ casters get the documented online spell kit: power +80, cost cuts 50% and 25%, c
 
 | Build | new | early | mid | end | opt | extreme |
 |---|---|---|---|---|---|---|
-| Pure melee (Claymore) | 2.0 | 5.0 | 15.7 | 35.1 | 253.7 | 4934.9 |
-| Pure ranged (Long Bow) | 3.8 | 6.5 | 16.7 | 31.6 | 207.1 | 4006.4 |
-| Destruction mage, standard Fireball | 0.1 | 0.5 | 3.3 | 31.6 | 200.3 | 294.4 |
-| Destruction mage, custom efficient spell | 0.3 | 1.5 | 9.4 | 64.7 | 578.3 | 883.4 |
-| Destruction mage, custom DoT then efficient | 0.3 | 1.5 | 9.4 | **393.6** | **1191.0** | 1758.8 |
-| Battlemage (Longsword + custom spells) | 2.0 | 4.5 | 16.8 | 78.8 | 578.3 | 883.4 |
-| Tank (Longsword; items only at opt+) | 2.8 | 5.3 | 13.6 | 26.3 | 49.0 | 72.9 |
-| Assassin (Dagger, opener backstab + sneak) | 1.6 | 4.2 | 14.0 | 28.9 | 211.2 | 4037.9 |
-| Healer (Mace, no layers) | 2.9 | 5.5 | 15.4 | 27.9 | 40.2 | 59.6 |
-| Weapon master (Longsword, martial path) | 2.8 | 5.3 | 13.6 | 26.3 | 186.8 | 3148.9 |
-| Heavily enchanted (Dai-katana, items only) | 3.3 | 6.3 | 17.7 | 33.1 | 69.3 | 102.5 |
-| **Werewolf** (beast form, hand-to-hand) | **20.0** | **22.9** | **33.4** | 48.0 | 67.2 | 99.8 |
-| Vampire (Longsword + Blood Fire every 20 s) | 7.0 | 10.0 | 20.3 | 31.0 | 143.3 | 211.9 |
-| Party of 4 (melee, ranged, mage, tank) | | | | | 1093.3 | |
+| Pure melee (Claymore) | 3.6 | 7.2 | 17.8 | 31.8 | 245.1 | 3901.9 |
+| Pure ranged (Long Bow) | 3.8 | 6.5 | 16.3 | 30.8 | 227.5 | 3657.8 |
+| Destruction mage (Fireball) | 0.1 | 0.5 | 3.3 | 31.6 | 408.1 | 600.8 |
+| Destruction mage (custom efficient) | 0.4 | 1.8 | 14.4 | 99.1 | 1202.0 | 1820.4 |
+| Destruction mage (custom DoT + efficient) | 0.4 | 1.8 | 14.4 | 409.8 | 2025.6 | 3058.2 |
+| Battlemage (Longsword + custom spells) | 2.9 | 6.4 | 23.3 | 115.3 | 1202.0 | 1820.4 |
+| Tank (Longsword, plate, shield) | 2.8 | 5.3 | 13.6 | 26.3 | 77.2 | 120.2 |
+| Assassin (Dagger, opener backstab + sneak) | 1.6 | 4.2 | 14.0 | 28.9 | 194.9 | 2781.1 |
+| Healer (Mace) | 2.9 | 5.5 | 14.1 | 27.9 | 81.5 | 113.2 |
+| Weapon master (Longsword, martial path) | 2.8 | 5.3 | 13.6 | 26.3 | 210.0 | 2883.1 |
+| Heavily enchanted (Dai-katana, items only) | 3.0 | 6.3 | 16.4 | 33.1 | 109.3 | 154.8 |
+| Werewolf (beast form, hand-to-hand) | 20.8 | 25.7 | 38.0 | 56.1 | 99.7 | 131.7 |
+| Vampire (Longsword + Blood Fire) | 7.0 | 10.8 | 22.8 | 35.6 | 220.8 | 292.5 |
+| Party of 4 (melee, ranged, mage, tank) |  |  |  |  | 1763.6 |  |
 
 Burst (DPS over the first 5 s) differs from the table above only for the assassin (opener: 48.2 at end, 323 at opt,
 6223 extreme), the casters (pool front-loaded: end-tier Fireball 72.8 over 5 s vs 31.6 over 60 s and 6.3 over 300 s) and
@@ -66,46 +71,47 @@ the vampire (Blood Fire at t = 0). Full 5/15/60/300 s columns: `data/benchmarks.
 
 ### What the table says
 
-1. **Offline at L30, a caster with one custom damage-over-time spell does 11x a Claymore** (393.6 vs 35.1 DPS over 60 s;
-   176 vs 35 over 300 s, pool-limited). Standard spells are not the problem (Fireball 31.6); spellmaking is (MAG-01,
+1. **Offline at L30, a caster with one custom damage-over-time spell does 13x a Claymore** (409.8 vs 31.8 DPS over 60 s;
+   pool-limited over 300 s). Online the gap is 8x (2,026 vs 245) and a plain custom spell alone is 4.9x (1,202). Standard spells are not the problem (Fireball 31.6); spellmaking is (MAG-01,
    MAG-04). Online with the spell kit the pool limit disappears (MAG section 4: 300 Fireball casts in 300 s).
-2. **Below L15 every caster is pool-bound and nearly useless** (0.1-9.4 DPS), while a level-1 werewolf does **20 DPS,
-   10x a level-1 swordsman**. Beast form adds +40 STR/AGI/END/SPD and +30 Hand-to-Hand (`lycanthropy.js:35-38`) on top
+2. **Below L15 every caster is pool-bound and nearly useless** (0.1-9.4 DPS), while a level-1 werewolf does **20.8 DPS,
+   about 6x a level-1 Claymore**. Beast form adds +40 STR/AGI/END/SPD and +30 Hand-to-Hand (`lycanthropy.js:35-38`) on top
    of MEL-16 (hand-to-hand already out-scales weapons).
 3. **New characters miss almost everything.** Weapon skill 25-30 against an AV0 monster lands 24-25% (MEL 4.3); a
    level-1 Claymore needs 11 s for a 20 HP rat, 52 s for an elite rat-equivalent.
 4. **The "battlemage" collapses into a mage.** Whenever magicka allows, the custom spell out-damages the sword, so the
-   best rotation is cast-until-empty then swing (end tier: 130.6 DPS for 5 s, 78.8 over 60 s, 36.1 over 300 s).
-5. **Tank and healer offence is flat** (26-28 DPS at end, 49-60 at opt/extreme) because they carry no blow layers: every
-   multiplicative offence layer is a damage-dealer layer, so the gap opt/extreme is 5-80x.
-6. **The opt and extreme columns are dominated by the composed layers**: opt = x3.31 registries x x1.41 items = x4.67 on top of
-   skill 140; extreme = x43.18 x x1.41 = x60.9. These numbers are what the caps *allow*, not what a typical player
+   best rotation is cast-until-empty then swing (end tier: 246.6 DPS for 5 s, 115.3 over 60 s, 44.2 over 300 s).
+5. **Tank and healer offence is flat** (26-28 DPS at end, 77-120 at opt/extreme, from weapon mastery alone) because they
+   carry no composed blow layers: every multiplicative offence layer is a damage-dealer layer, so the gap opt/extreme is 3-30x.
+6. **The opt and extreme columns are dominated by the composed layers**: opt = x3.34 on top of skill 140 (mastery now
+   inside the production roll); extreme = x33.8 for a Claymore and x60.9 for Axe/Blunt (43.18 x 1.41). These numbers are what the caps *allow*, not what a typical player
    has. They show the ceiling is two orders of magnitude above end-game base damage.
 
 ## 2. Time to kill
 
 | TTK (s), median of 100 | new | early | mid | end | opt | extreme |
 |---|---|---|---|---|---|---|
-| Claymore vs representative | 11.0 | 6.9 | 5.4 | 3.7 | 0.27 | 0.27 |
-| Claymore vs elite (x5 HP) | 51.8 | 39.4 | 25.4 | 16.2 | 2.3 | 0.27 |
-| Mage (DoT + efficient) vs elite | >300 | >300 | 19.9 | **0.2** | 0.2 | 0.2 |
-| Werewolf vs elite | **4.9** | 8.3 | 12.5 | 11.9 | 8.4 | 6.7 |
-| Claymore vs staff boss (1714 HP, cap 17/blow) | >300 | >300 | 123.4 | 86.2 | **68.9** | **68.9** |
-| Long Bow vs staff boss | >300 | >300 | 193.2 | 150.5 | 129.5 | 129.5 |
-| Mage (DoT + efficient) vs staff boss | >300 | >300 | >300 | >300 | 87.7 | 85.9 |
-| Assassin vs staff boss | >300 | >300 | 135.3 | 82.8 | 60.3 | 60.3 |
-| Claymore vs Sifrit open world (4300, caps 43 and 86) | >300 | >300 | 273.4 | 127.8 | 68.3 | 68.3 |
-| Party of 4 vs shared elite (toughness 2.5) | | | | | 1.42 | |
-| Party of 4 vs Sifrit (17,200 HP, cap 43/blow/fighter) | | | | | 93.2 | |
+| Claymore vs representative | 5.5 | 5.1 | 4.8 | 3.4 | 0.3 | 0.3 |
+| Claymore vs elite (x5 HP) | 26.8 | 27.3 | 22.1 | 18.4 | 2 | 0.3 |
+| Mage (DoT + efficient) vs elite | >300 | >300 | 10.2 | 0.2 | 0.1 | 0.1 |
+| Werewolf vs elite | 4.9 | 7.6 | 10.7 | 10.2 | 5.5 | 5.5 |
+| Claymore vs staff boss | >300 | 268.8 | 126.1 | 103.4 | 86.2 | 77.6 |
+| Long Bow vs staff boss | >300 | >300 | 198.7 | 154.8 | 132.5 | 117.1 |
+| Mage (DoT + efficient) vs staff boss | >300 | >300 | >300 | >300 | 24.3 | 22.6 |
+| Assassin vs staff boss | >300 | >300 | 135.3 | 82.8 | 51.7 | 51.7 |
+| Claymore vs Sifrit open world | >300 | >300 | 239.9 | 143.4 | 85.3 | 76.8 |
+| Mage (DoT + efficient) vs Sifrit open world | >300 | >300 | >300 | >300 | 22.2 | 21.8 |
+| Party of 4 vs shared elite (toughness 2.5) | | | | | 0.53 | |
+| Party of 4 vs Sifrit (17,200 HP, cap 43/blow/fighter) | | | | | 52.8 | |
 
-- **Bosses are timed by their hit caps, not by player power.** From the opt tier on, every build's boss TTK equals
-  `HP / cap x attack period`: a x60 extreme Claymore takes exactly as long as the x4.67 opt Claymore (68.9 s). The
-  ranking among builds is attack cadence (dagger 60 s, Claymore 69 s, Long Bow 129 s), so slow weapons and casters are
-  punished and nothing else matters (ENM-07, ENM-08).
-- **A full party is slower against Sifrit than a strong solo player** (93.2 s for four vs 68.3 s solo): her HP grows x4
-  while each fighter's cap stays 43.
-- **Elites (x5 HP) die in 0.2-3.3 s at the opt tier**, so the elite multiplier has no meaning against a geared player;
-  at the new tier a Claymore needs 52 s.
+- **Bosses are timed by their hit caps, not by player power.** From the opt tier on, a weapon build's boss TTK is
+  `HP / cap x attack period`: the x33.8 extreme Claymore needs 78 s, the x3.34 opt Claymore 86 s. The ranking among
+  weapons is attack cadence (dagger 52 s, Claymore 86 s, Long Bow 133 s). Casters with a 3-effect custom spell take
+  three capped writes per cast (ENM-16), so they finish in 22-24 s, 3.5x faster than any weapon (ENM-07, ENM-08).
+- **A full party is slower against Sifrit than its fastest member alone** (52.8 s for four vs 22.2 s for the solo
+  caster), though faster than a solo Claymore (85.3 s): her HP grows x4 while each fighter's cap stays 43 per write.
+- **Elites (x5 HP) die in 0.1-5.5 s at the opt tier**, so the elite multiplier has no meaning against a geared player;
+  at the new tier a Claymore needs 27 s.
 
 ## 3. Largest single hit
 
@@ -186,22 +192,23 @@ These are findings that only appear when systems are combined. They feed the reg
 ### SIM-01 Boss hit caps make every endgame build's boss time-to-kill identical within its cadence (High)
 - Systems: staff mini-boss cap (`eliteFoes.js:207 staffBossHit`), Sifrit caps (`sifritLaw.js:41`), every offence layer.
 - Root cause: per-blow caps of 1% (staff) and 1%/2% (Sifrit) of max HP, per fighter, bind for any player above ~40 DPS.
-- Expected: boss length tracks player power within a band, with mechanics deciding the rest. Actual: opt (x4.67 layers)
-  and extreme (x60.9) Claymores both need 68.9 s for the staff boss; the ranking is blows per second (dagger 60 s,
-  Claymore 69 s, Long Bow 129 s, casters 86-126 s because spells take x0.1/x0.5).
+- Expected: boss length tracks player power within a band, with mechanics deciding the rest. Actual: opt (x3.34 layers)
+  and extreme (x33.8) Claymores need 86 s and 78 s for the staff boss; the ranking is blows per second (dagger 52 s,
+  Claymore 86 s, Long Bow 133 s), and 3-effect spell casters 22-24 s because each effect is its own capped write
+  (ENM-16). Corrected 2026-11-30 (cross-validation): earlier figures used the 1.1 s swing, offline casters, and a Staff.
 - Evidence: `benchmarks.mjs` section 2 table. Verified: script.
 - Fix: replace per-blow caps with a per-fighter damage budget over time (the relay bosses' purse, `gateBrain.js:1468`),
   sized from a DPS reference per tier. Regression risk: medium (boss lengths change). Same root as ENM-07/ENM-08.
 
-### SIM-02 Offline L30 casters with one custom DoT out-damage every weapon build 5-11x (Critical, root MAG-01/MAG-04)
-- Evidence: 393.6 vs 35.1 DPS (60 s), 176 vs 35 (300 s), elite TTK 0.2 s vs 16.2 s. Verified: script.
+### SIM-02 Offline L30 casters with one custom DoT out-damage every weapon build 4-13x (Critical, root MAG-01/MAG-04)
+- Evidence (corrected 2026-11-30): 409.8 vs 31.8 DPS (60 s) offline; online 2,026 vs 245; elite TTK 0.2 s vs 18.4 s. Verified: script.
 - Fix: see MAG-01/MAG-04 (price per-level magnitude by level; price DoT by total ticks). This entry only records the
   cross-build consequence.
 
-### SIM-03 Beast form makes a level-1 werewolf 10x a level-1 fighter (Medium)
+### SIM-03 Beast form makes a level-1 werewolf about 6x a level-1 fighter (Medium)
 - Systems: `lycanthropy.js:35-38` (+40 STR/AGI/END/SPD, +30 Hand-to-Hand and Critical Strike), PCAAO hand-to-hand
   (MEL-16), weapon-skill hit chance at low skill.
-- Evidence: new tier 20.0 vs 2.0 DPS; elite TTK 4.9 s vs 51.8 s; still 1.4x at end tier. Verified: script.
+- Evidence (corrected 2026-11-30): new tier 20.8 vs 3.6 DPS; elite TTK 4.9 s vs 26.8 s; still 1.8x at end tier. Verified: script.
 - Expected: beast form trades gear and spells for raw power, roughly at parity with a geared fighter of the level.
   Actual: flat +40/+30 bonuses dominate low levels where base values are 30-55.
 - Fix: scale the beast bonuses with level (e.g. +10 + level) or cap live stats at the character's own maximum.
@@ -209,8 +216,8 @@ These are findings that only appear when systems are combined. They feed the reg
 
 ### SIM-04 New characters hit 3-25% of swings; early fights are a miss lottery (Medium)
 - Systems: PCAAO to-hit `ceil(1.5 x skill)` with the `-50` adjustment (`pcaao.js:793`, `:255-266`), starting skills.
-- Evidence: Longsword skill 25 vs AV0 monster 24.5%, vs AV6 53.9%, vs armoured 3.2% (MEL 4.3); level-1 Claymore 2.0 DPS,
-  11 s per rat. Together with ENM-03 (classic tables put level 8-10 monsters in level-1 slots) and ENM-02, the game is
+- Evidence: Longsword skill 25 vs AV0 monster 24.5%, vs AV6 53.9%, vs armoured 3.2% (MEL 4.3); level-1 Claymore 3.6 DPS,
+  5.5 s per rat. Together with ENM-03 (classic and Enemy Expansion tables put level 8-22 monsters in level-1 slots) and ENM-02, the game is
   hardest at level 1 and trivial at level 30. Verified: script.
 - Fix: raise the low end of the to-hit curve (for example a skill floor term), not monster HP.
 
@@ -222,7 +229,8 @@ These are findings that only appear when systems are combined. They feed the reg
   only after MAG-01 brings spell damage into the same budget as weapons.
 
 ### SIM-06 Party play is slower than solo against the only live boss that scales by party (Medium)
-- Evidence: party of 4 at opt kills Sifrit (open world) in 93.2 s; the best solo opt build does it in 59.7-68.3 s.
+- Evidence (corrected 2026-11-30): party of 4 at opt kills Sifrit (open world) in 52.8 s; the solo opt caster does it
+  in 22.2 s (ENM-16: three capped writes per cast), the solo Claymore in 85.3 s. A party is slower than its fastest member.
   `sifritHpFor(n)` multiplies HP by n while each fighter's cap stays 43 per blow, and each extra fighter adds slower
   cadences (bow 129 s, caster 96 s alone). Verified: script (composed layers).
 - Fix: with SIM-01's budget model, scale boss HP by party size times the budget, so a party is never slower than its

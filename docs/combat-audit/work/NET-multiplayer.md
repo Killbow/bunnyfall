@@ -144,6 +144,10 @@ HP scaling and party toughness (NET-03).
 - **Regression risk:** low. **Status:** verified-by-reading.
 
 ### NET-03: Dungeon foe door lacks the staff-boss cap and applies party toughness to staff bosses (Sifrit's court)
+Corrected 2026-11-30 (cross-validation, carried from ENM-06): party toughness makes the court slower than solo only
+while each blow stays under her 2% cap of the party-scaled maximum. Spell nukes (MAG-01) exceed it, so a geared party of
+4 kills her 4x faster than solo and 8x faster than outdoors, with three capped writes per 3-effect cast (ENM-16). See
+`work/ENM-enemies.md` ENM-06 and `work/XV-magic-bosses.md` row A6.
 - **Severity:** Medium (balance and consistency). **Systems:** staff bosses and Sifrit in dungeon rooms (her court is
   room `dungeon:m<mapId>`, card `sifrit-arena-rift-and-court`), group scaling.
 - **Where:** exterior `damageFoe` applies `staffBossHit(damage, max, fighters)` (`exteriorFoes.js:557-561`) and
@@ -246,6 +250,44 @@ HP scaling and party toughness (NET-03).
   flameproof/bladeturning on peer-owned elites and staff bosses. **Fix:** run `bossStrikeAt` at the owner for peer
   blows (the hit already carries `kind`, `wc` and the spell record; the element would need a field).
   **Status:** verified-by-reading.
+
+### NET-14: A peer's strike-spell record (`sp`, `lv`) lands outside the hit bound, at 2.5x the spellmaker, and carries its own whole kill
+- **Severity:** Medium (same trust model as NET-01/NET-02: needs a modified client; practical impact on a friends server
+  Low-Medium). **Systems:** shared foes in cells, world rooms and dungeons, quest foes, titanhearts, staff bosses in
+  dungeon rooms, Sifrit.
+- **Where:** `src/net/wire.js:462-467` `hitSpellOf` -> `:1905-1929` `castSpellOf` (settings `0..CAST_SETTING_MAX` 255,
+  `lv` `1..CAST_LEVEL_MAX` 30); landed by `src/characters/exteriorFoes.js:2015-2016` (`spellOnFoe`,
+  `src/net/onlineSessionWorld.js:160`) with the peer sink `exteriorFoes.js:467`, and by
+  `src/scenes/dungeonContext.js:5984-5990` (`landPeerBlow`); spell engine `src/magic/effects.js:472-475` (Damage
+  Health), `:490-498` (Disintegrate -> `sinks.hurt(left, { whole: true })`).
+- **Root cause:** the owner re-rolls the striker's spell (STRIKE-SHARED) but takes its *record* on the striker's word.
+  The record passes the same 255 bound as ally casts (NET-05), not `SPINNER_RANGES` (100, `src/magic/spellMaker.js:91-96`),
+  and `lv` is not tied to the striker's level. The spell's damage is not counted against `PEER_HIT_DMG_MAX`/`HIT_DMG_MAX`
+  (`exteriorFoes.js:126`, `dungeonContext.js:404`), which only bound `data.dmg`; honest strike spells also arrive as
+  `dmg:0`. A Disintegrate in the record reaches the door as a whole write, so it skips party toughness, `bossTakeAt`,
+  the circle ward and the titanheart cap (`exteriorFoes.js:598-614`) without any `z:1` flag.
+- **Expected:** a peer's spell is at most what the spellmaker and the striker's level allow, and only the owner decides a
+  whole kill. **Actual:** 3 x Damage Health 255/255 per level 1 at lv 30 lands 23,715 in one `dmg:0` frame (legal
+  spinner top 9,300). 3 x Disintegrate (type 5, sub 255, chance 100, range 0 so no save) empties any non-staff foe or
+  titanheart (8000/8000), a dungeon staff boss (2000/2000, no `staffBossHit` there, NET-03) and 6% of Sifrit per frame
+  (17,200 -> 16,168; NET-02/NET-04). Exterior staff bosses hold (spell share 0.1 and `staffBossHit` at `:556`, `:560`:
+  20 of 2000). Relay bosses (`spendPurse`) are not reachable this way.
+- **Repro:** `node tools/combatAudit/xvItemsNet.mjs`, section 1.1 (real `hitSpellOf` and `applySpell`; door caps applied
+  in the order the closures apply them). Modified client: `online.sendHit({to, k, i, dmg:0, kind:'spell', lv:30,
+  sp:{element:4, rangeType:0, effects:[3 x {type:5, subType:255, chanceBase:100}]}})`.
+- **Numbers:** spec A's "76,500 per frame" needs `lv 99`, which `hitSpellOf` rejects (the whole spell is dropped); the
+  reachable ceiling is 23,715 (range 0) / 20,157 (range 2 on a plain foe). Continuous Damage with duration 255 re-rolls
+  7,905 per round through the same sink.
+- **Fix:** in `hitSpellOf`, clamp each setting with `SPINNER_RANGES` (as NET-05 does for `allyCastSpell`) and `lv` to the
+  striker's relay `cl`; at the owner, force `whole = false` for every peer write unless the owner itself rolled the
+  whole-kind effect, and run `sifritImmuneToKill` for peers (NET-02). Optionally count `sp` damage into the NET-01 purse.
+  Keep `CAST_LEVEL_MAX` 30: spec A's "clamp to 1..45" would loosen today's bound.
+- **Regression risk:** low for the clamp: of 112 classic, Bunnyfall and signature records only Fenrik's Door Jam
+  (`durationPerLevel` 25 > 20, a Lock spell, not a strike) passes the spinner top (probe 1.1e); vampire Discipline records
+  were not checked. Medium for the whole rule (an honest peer's Disintegrate on my
+  foe must still kill it: re-roll it at the owner, which `applySpell` already does).
+- **Status:** verified-by-script (validator, spell engine, cap helpers), verified-by-reading (door order).
+- Source: cross-validation of external spec A, 2026-11-30.
 
 ## 5. Recommended order
 
