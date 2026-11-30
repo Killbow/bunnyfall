@@ -17,12 +17,14 @@ export const MELEE_TIMER_MIN_MS = 1500;
 export const MELEE_TIMER_MAX_MS = 3000;
 export const MELEE_TIMER_LEVEL_MS = 50;
 export const MELEE_TIMER_REFLEX_MS = 450;
+// DFU's level term was tuned for its level range; past this the timer stops shrinking with the player's level (ENM-01).
+export const MELEE_TIMER_LEVEL_CAP = 30;
 export { MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyMotor.js';
 export const BOW_SHOT_CHANCE = 1 / 32;
 
 export function resetMeleeTimer(playerLevel = 10, reflexes = 2, roll = Math.random()) {
   let t = MELEE_TIMER_MIN_MS + Math.floor(roll * (MELEE_TIMER_MAX_MS + 1 - MELEE_TIMER_MIN_MS));
-  t -= MELEE_TIMER_LEVEL_MS * (playerLevel - 10);
+  t -= MELEE_TIMER_LEVEL_MS * (Math.min(playerLevel, MELEE_TIMER_LEVEL_CAP) - 10);
   t += MELEE_TIMER_REFLEX_MS * (reflexes - 2);
   if (t < 0) t = 0;
   return t / 980;
