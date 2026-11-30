@@ -317,6 +317,10 @@ export function pcaaoHandToHandAttackDamage(attacker, target, damageModifier, pl
     damage += damageModifier;
     damage += pcaaoDamageModifier(stat(attacker, 'strength'));
     damage += clawMetalDamage(attacker);
+  } else if (isClassEnemy(attacker)) {
+    // An unarmed class foe throws the same fist roll as the stock core, from its own Hand-to-Hand (S3a.4, MEL-08).
+    const h2h = skill(attacker, SKILLS.HandToHand);
+    damage = range(handToHandMinDamage(h2h), handToHandMaxDamage(h2h), rolls) + damageModifier;
   } else {
     damage += damageModifier;
   }
@@ -326,13 +330,15 @@ export function pcaaoHandToHandAttackDamage(attacker, target, damageModifier, pl
   return damage;
 }
 
-export const SILVER_DOUBLED_CAREERS = Object.freeze([9, 18, 23, 28, 19, 14]);
+// Vampire Ancient (30) doubles as the Vampire (28) does (S3a.4, MEL-20). Career rules are monster rules: a class foe
+// sharing a career index (Barbarian 15, Acrobat 9, Ranger 14) takes neither (S3a.4, MEL-07).
+export const SILVER_DOUBLED_CAREERS = Object.freeze([9, 18, 23, 28, 19, 14, 30]);
 const SKELETAL_WARRIOR = 15;
 
 export function pcaaoWeaponAttackDamage(attacker, target, damageModifier, weaponAnimTime, weapon, rolls, modules, info = undefined) {
   // The game's weapon and blow modifiers apply under this core too, at the same two places as in the stock formula.
   let damage = weaponDamageMods(weapon, range(itemMinDamage(weapon), itemMaxDamage(weapon), rolls), attacker) + damageModifier;
-  if (!isPlayer(target)) {
+  if (isMonster(target)) {
     if (target.careerIndex === SKELETAL_WARRIOR) {
       if (((weapon.flags ?? 0) & 0x10) === 0) damage = int(damage / 2);
       if (weapon.material === 2 && silverDoubles(target)) damage *= 2;

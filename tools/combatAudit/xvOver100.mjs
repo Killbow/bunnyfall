@@ -339,7 +339,9 @@ summary.hitFloor = PCAAO_HIT_CHANCE_MIN;
     for (let i = 0; i < 4000; i++) t += pcaaoWeaponAttackDamage(p, foe, 0, 0, w, r, MODULES);
     return +(t / 4000).toFixed(2);
   };
-  summary.silver = { SILVER_DOUBLED_CAREERS, vampire28: { silver: mean(silver, 28), steel: mean(steel, 28) }, vampireAncient30: { silver: mean(silver, 30), steel: mean(steel, 30) } };
+  summary.silver = { SILVER_DOUBLED_CAREERS, vampire28: { silver: mean(silver, 28), steel: mean(steel, 28) }, vampireAncient30: { silver: mean(silver, 30), steel: mean(steel, 30) },
+    // Since fix plan S3a.4 the Vampire Ancient takes the silver double as the Vampire does.
+    ancientDoubles: mean(silver, 30) > 1.8 * mean(steel, 30) };
 }
 
 // --- write ----------------------------------------------------------------------------------------------------------

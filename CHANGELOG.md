@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: Silver weapons now deal double damage to Vampire Ancients, as they do to Vampires.
+- Fixed: Barbarians, Acrobats and Rangers no longer take the Skeletal Warrior's and the werecreatures' damage rules: weapons are no longer halved against Barbarians, and silver no longer doubles against Acrobats and Rangers.
+- Fixed: A disarmed class enemy now punches for real damage instead of none.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
