@@ -4,7 +4,7 @@
 // and prints what each one accepts or clips. Run: node tools/combatAudit/netProbe.mjs
 import { parseClient, validCastData, hitOwnerOf, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX } from '../../src/net/wire.js';
 import { spendPurse, spendBlow, dpsRef, HIT_CAP_X, BUCKET_DEPTH_X, BUCKET_RATE_X, GATE_HIT_HZ_MAX } from '../../src/net/gateBrain.js';
-import { newFighter, refereeBlow, refereeCast, siegeBlowMax, SIEGE_HIT, SIEGE_HARM } from '../../src/net/siegeRef.js';
+import { newFighter, refereeBlow, refereeCast, siegeBlowMax, armsOf, armsOk, SIEGE_HIT, SIEGE_HARM } from '../../src/net/siegeRef.js';
 import { partyFoeLoses, partyToughness, partyDamageFactor, _resetPartyScaleForTests } from '../../src/party/partyScale.js';
 import { allyCastSpell, ALLY_CAST_TYPES, STRANGER_CAST_TYPES } from '../../src/magic/allyCast.js';
 import { SPINNER_RANGES } from '../../src/magic/spellMaker.js';
@@ -56,6 +56,17 @@ console.log('\n--- 3. PvP referee (siegeRef: duel, wild zone, siege) ---');
   const C = newFighter(1, now), D = newFighter(1, now);
   const heal = refereeCast(C, C, { from: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 }, d: 1e9, heal: true }, now);
   row('NET-PVP', 'self-heal claim 1e9 (at full hp)', heal.dealt);
+  // S2.3 (RNG-02): the crossbow (563) and Royal Ballista (564) loose refereed shafts with a blow top of their own
+  for (const w of [563, 564]) {
+    const E = newFighter(60, now + 10_000), F = newFighter(60, now + 10_000);
+    const shot = refereeBlow(E, F, { from: { x: 0, y: 0, z: 0 }, at: { x: 20, y: 0, z: 0 }, held: { w, m: 9 }, d: 1e9, r: SIEGE_HIT.Shaft }, now + 10_000);
+    const swing = refereeBlow(E, F, { from: { x: 0, y: 0, z: 0 }, at: { x: 1, y: 0, z: 0 }, held: { w, m: 9 }, d: 1e9, r: SIEGE_HIT.Melee }, now + 10_500);
+    row('NET-PVP', `template ${w} Daedric: siegeBlowMax / shaft dealt / swing`, [siegeBlowMax(w, 9), shot.dealt, swing.why ?? swing.dealt]);
+    expect('NET-PVP', siegeBlowMax(w, 9) > 0 && shot.dealt > 0 && swing.why === 'weapon', `${w} no longer refereed as a shaft weapon`);
+  }
+  const arms = armsOf([{ group: 'Weapons', templateIndex: 563, material: 9 }], () => true);
+  row('NET-PVP', 'armsOf(Daedric crossbow) -> token arms claim', arms, 'reach 36 capped at ARMS_TOP_MAX 32, bow flag 1');
+  expect('NET-PVP', armsOk(arms) && arms[1] === 1, 'a crossbow arms claim the token would refuse');
   void D;
 }
 
