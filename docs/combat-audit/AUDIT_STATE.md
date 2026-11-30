@@ -180,3 +180,16 @@ Lead's remaining steps after the workers report: apply T2 corrections to ENM/MEL
 - S4.5 open as PR #235 (fix/s4.5-spell-cast-id); S2 lane told to build S2.5 on it.
 - S3a.8 open as PR #237 (maxHitChain --online 23.76x -> 4.56x; sneakStack 8.99x -> 3.49x; probe now counts the rider). S3b told to build cleaveNear on it with the plain blow for the cleave share.
 - golden.mjs: healthWrites removed from the golden set (records file:line, moves on any edit). PRs #238 (S3b.1) open; S3c told.
+
+## Overnight protocol (owner's instruction, 2026-12-01)
+
+The owner asked the lead session to carry the plan forward R1 -> R2 -> R3 ... without input, and chose: **stack on a
+branch, never merge to main** (main can reach players: the live box pulls `main`). Mechanics:
+- Integration branch `combat/integration` (cut from `audit/cross-validation`, pushed). Each lane still opens its PRs
+  against `main` for review; when a lane PR is complete (checks run, browser gate done or stated as not run), the lead
+  merges its branch into `combat/integration` (no fast-forward, conflicts resolved there) and pushes the branch.
+- R2 starts when every R1 lane is in `combat/integration`; R2, R3, R4 build on that branch, one release at a time,
+  each verified by its gate (section 13 of the plan) and `golden.mjs` before the next starts. R5 lanes and R6 follow.
+- Nothing is merged into `main`, no PR is merged, nothing is deployed. The owner reviews and merges in the morning.
+- Work after R1 runs in this session (or its subagents), since new sessions can only be started from the owner's own
+  messages.
