@@ -594,6 +594,8 @@ export function createPlayerMagic({
     // A new trap from another player's strike is marked with their id, so its soul goes to their pack.
     const peerCaster = typeof ctx?.peerCaster === 'string' ? ctx.peerCaster : null;
     if (r.trapAlert && !peerCaster) say(SOUL_TRAP_TEXT[r.trapAlert]);
+    // Disintegrate refuses a marked foe or one above the caster's level (effects.js disintegrateRefuses).
+    if (r.disintegrateRefused && mine && !peerCaster) say("That won't work.");
     if (peerCaster && r.trapAlert === 'trapActive') {
       const trap = (foe.entity.activeEffects ?? []).find((a) => a.kind === 'soulTrap' && !a.ended);
       if (trap) trap.by = peerCaster;

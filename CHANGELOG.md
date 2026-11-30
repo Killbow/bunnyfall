@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Changed: Disintegrate no longer works on bosses, elites, champions, raid leaders, Hunter's Mark targets or anything above your level: "That won't work."
+- Changed: Paralyze holds an elite, champion or raid leader for at most 10 seconds, and casting it again on anyone already held no longer restarts the hold.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
