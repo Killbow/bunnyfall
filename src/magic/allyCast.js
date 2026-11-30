@@ -1,7 +1,7 @@
 // @ts-check
 // Beneficial spells cast on party members and, by switch, on strangers. A player's vitals belong to their own
 // client, so a cast on an ally is a `cast` frame the receiver applies itself, keeping only the effects it allows.
-import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL } from './spellMaker.js';
+import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL, spinnerRange } from './spellMaker.js';
 import { TOUCH_RANGE, TOUCH_SPHERE_CAST_RADIUS } from './spellcast.js';
 import { CAST_LEVEL_MAX } from '../net/wire.js';
 
@@ -59,9 +59,23 @@ export function strangerCastable(spell) {
 
 // The gift always lands as a self-cast (rangeType 0), because DFU save-scales every external bundle, and the
 // receiver, not the sender, decides that.
+// A gift is at most what the spellmaker makes (NET-05): each power setting is held to its spinner's top (Spell
+// Absorption's chance to 50). The *PerLevel fields divide, so a larger one only weakens the gift and is left as sent.
+export const GIFT_CLAMPED_SETTINGS = Object.freeze(['durationBase', 'durationMod', 'chanceBase', 'chanceMod',
+  'magnitudeBaseLow', 'magnitudeBaseHigh', 'magnitudeLevelBase', 'magnitudeLevelHigh']);
+/** @param {any} e */
+export function giftEffectWithinSpellmaker(e) {
+  const out = { ...e };
+  for (const k of GIFT_CLAMPED_SETTINGS) {
+    const r = spinnerRange(k, `${e.type},${e.subType}`);
+    if (r && Number.isFinite(out[k]) && out[k] > r[1]) out[k] = r[1];
+  }
+  return out;
+}
+
 export function allyCastSpell(d, { stranger = false, companion = false } = {}) {
   if (!d || !Array.isArray(d.effects)) return null;
-  const effects = d.effects.filter(stranger ? strangerEffect : companion ? companionEffect : allyEffect).slice(0, MAX_EFFECTS_PER_SPELL);
+  const effects = d.effects.filter(stranger ? strangerEffect : companion ? companionEffect : allyEffect).slice(0, MAX_EFFECTS_PER_SPELL).map(giftEffectWithinSpellmaker);
   if (!effects.length) return null;
   const icon = Number.isInteger(d.icon) && d.icon >= 0 && d.icon < SPELL_ICON_TOTAL ? d.icon : 0;
   return { name: typeof d.name === 'string' ? d.name : '', element: d.element ?? 4, rangeType: 0, effects, icon, index: -1, custom: true };

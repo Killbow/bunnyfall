@@ -55,7 +55,7 @@ Co-op parties coordinate quest envelopes, direct trades, beneficial spell casts,
 
 - **Quest sharing (`src/systems/quest/questShare.js`, `server/src/message/frames/quest.js`):** Quests stay per-player. `receiveSharedQuest` verifies `questName`, rejects main quests, and dry-runs on a scratch `Quest` instance before mutating live state.
 - **Player trade (`src/net/tradeSession.js`, `server/src/message/frames/trade.js`):** Peers within `TRADE_RANGE_M` (`5` meters) reserve offered items locally before committing. Setting `myConfirm` locks the offer, and any canceled or unsent trade frame returns reserved goods to the sender (`LOOT-DUP` law in `src/net/hitPend.js`).
-- **Ally and stranger casts (`src/magic/allyCast.js`, `server/src/message/frames/cast.js`):** Friendly spells arm within `ALLY_ARM_RADIUS` (`10`), admit only `ALLY_CAST_TYPES`, and apply locally as self-cast `rangeType` `0` while `findInc` ignores duplicate effect tags within one cast. Stranger gifts require `acceptStrangerSpells` and restrict effects to `STRANGER_CAST_TYPES` (`{3, 8, 9, 10, 18, 20, 27, 30, 35}`).
+- **Ally and stranger casts (`src/magic/allyCast.js`, `server/src/message/frames/cast.js`):** Friendly spells arm within `ALLY_ARM_RADIUS` (`10`), admit only `ALLY_CAST_TYPES`, and apply locally as self-cast `rangeType` `0` while `findInc` ignores duplicate effect tags within one cast. Stranger gifts require `acceptStrangerSpells` and restrict effects to `STRANGER_CAST_TYPES` (`{3, 8, 9, 10, 18, 20, 27, 30, 35}`). `allyCastSpell` clamps each power setting to its spellmaker spinner top (`giftEffectWithinSpellmaker`).
 
 ## Rest Synchronization, Travel, and Parked Carts
 
