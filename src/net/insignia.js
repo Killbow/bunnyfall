@@ -8,6 +8,7 @@ export const INSIGNIA = Object.freeze([
   Object.freeze({ id: 'aura:dagonfire', kind: 'aura', key: 'dagonfire', price: 50 }),
   Object.freeze({ id: 'title:cromwarksurvivor', kind: 'title', key: 'cromwarksurvivor', price: 15, currency: 'nyx' }),
   Object.freeze({ id: 'title:heartwarden', kind: 'title', key: 'heartwarden', price: 30, currency: 'nyx' }),
+  Object.freeze({ id: 'aura:hearthfire', kind: 'aura', key: 'hearthfire', price: 25, currency: 'honor' }),
   Object.freeze({ id: 'aura:nyxveil', kind: 'aura', key: 'nyxveil', price: 60, currency: 'nyx' }),
 ]);
 export const insigniaById = (id) => INSIGNIA.find((r) => r.id === id) ?? null;

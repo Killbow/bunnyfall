@@ -1013,6 +1013,7 @@ export const sentinelStatus = (io) => call(io, '/v1/sentinel', {});
 export const sentinelGive = (io, side, n) => call(io, '/v1/sentinel/give', { side, n });
 /** BUNNYFALL: a buy in the Sentinel event shop: `offer` a net/sentinelLaw.js SENTINEL_OFFERS id - answers `{ ok, offer, mine }` once the tokens are taken. */
 export const sentinelBuy = (io, offer) => call(io, '/v1/sentinel/buy', { offer });
+export const redeemHonorAura = (io, honorProof) => call(io, '/v1/account/insignia', { item: 'aura:hearthfire', honorProof });
 export const buyInsignia = (io, item, rid = null) => call(io, '/v1/account/insignia', rid ? { item, rid } : { item });
 export const settleBrokerSale = (io, body) => (io ? call(io, '/v1/broker/settle', body) : Promise.resolve({ ok: false, error: 'no-session' }));
 export const unlinkPatreon = (io) => call(io, '/v1/patreon/unlink', {});
@@ -1452,11 +1453,11 @@ export function accountDecor({ fetch, storage, listWaitMs = DECOR_LIST_WAIT_MS }
   return {
     list: (mapId, buildingKey, seat = false, yard = false) => waited('/v1/homes/decor', { mapId, buildingKey, ...(seat ? { seat: true } : {}), ...(yard && !seat ? { yard: true } : {}) }),
     rev: (mapId, buildingKey, seat = false, yard = false) => waited('/v1/homes/decor', { mapId, buildingKey, revOnly: true, ...(seat ? { seat: true } : {}), ...(yard && !seat ? { yard: true } : {}) }),
-    place: ({ mapId, buildingKey, character, piece, realm = null, yard = false, seat = false }) => post('/v1/homes/decor/place', { mapId, buildingKey, character, piece, ...(realm ? { realm } : {}), ...(yard ? { yard: true } : {}), ...(seat ? { seat: true } : {}) }),
+    place: ({ mapId, buildingKey, character, piece, realm = null, yard = false, seat = false, honorProofs }) => post('/v1/homes/decor/place', { mapId, buildingKey, character, piece, ...(honorProofs ? { honorProofs } : {}), ...(realm ? { realm } : {}), ...(yard ? { yard: true } : {}), ...(seat ? { seat: true } : {}) }),
     yards: (mapId) => waited('/v1/homes/yards', { mapId }),
     move: ({ mapId, buildingKey, character, id, place, realm = null, seat = false }) => post('/v1/homes/decor/move', { mapId, buildingKey, character, id, place, ...(realm ? { realm } : {}), ...(seat ? { seat: true } : {}) }),
     remove: ({ mapId, buildingKey, character, id, realm = null, seat = false }) => post('/v1/homes/decor/remove', { mapId, buildingKey, character, id, ...(realm ? { realm } : {}), ...(seat ? { seat: true } : {}) }),
-    batch: ({ mapId, buildingKey, character, rev, txn, put, drop, realm = null, yard = false }) => post('/v1/homes/decor/batch', { mapId, buildingKey, character, rev, txn, put, drop, ...(realm ? { realm } : {}), ...(yard ? { yard: true } : {}) }),
+    batch: ({ mapId, buildingKey, character, rev, txn, put, drop, realm = null, yard = false, honorProofs }) => post('/v1/homes/decor/batch', { mapId, buildingKey, character, rev, txn, put, drop, ...(honorProofs ? { honorProofs } : {}), ...(realm ? { realm } : {}), ...(yard ? { yard: true } : {}) }),
     use: (body) => post('/v1/homes/decor/use', body),
     draft: ({ mapId, buildingKey, character, draftRev, put, drop, yard = false }) => post('/v1/homes/decor/draft', { mapId, buildingKey, character, draftRev, put, drop, ...(yard ? { yard: true } : {}) }),
     accept: ({ mapId, buildingKey, character, name, draftRev, txn, paid, realm = null }) => post('/v1/homes/decor/accept', { mapId, buildingKey, character, name, draftRev, txn, paid, ...(realm ? { realm } : {}) }),

@@ -1,3 +1,4 @@
+import { buyHonorReward } from './honorShop.js';
 import { ACCOUNT_TABS_MAX, INVITE_TTL_MS, FRIENDS_MAX, PENDING_MAX } from '../relay.js';
 import { hasEntry, without } from '../room/keys.js';
 
@@ -23,7 +24,7 @@ export class FriendsPart {
     const row = (id) => this._rowOf(id, recs.get(id), now);
     const blank = (id) => this._blankRow(id, recs.get(id));
     const frame = {
-      t: 'social', k: 'state', acct, name: mine.name,
+      t: 'social', k: 'state', acct, name: mine.name, honor: mine.honor ?? 0, honorShop: mine.honorUnlocks ?? {},
       peers: socks.map((ws) => this._attach(ws).id),
       friends: mine.friends.map(row),
       in: mine.in.map((e) => ({ ...blank(e.acct), at: e.at })),
@@ -53,6 +54,18 @@ export class FriendsPart {
       case 'friend.decline': return this._friendUnlist(me, rec, m.acct, now, 'in', 'out');
       case 'friend.cancel': return this._friendUnlist(me, rec, m.acct, now, 'out', 'in');
       case 'friend.remove': return this._friendRemove(me, rec, m.acct, now);
+      case 'honor.friends': {
+        if (now - (a.honorFriendsAt ?? -Infinity) < 8_000) return null;
+        this._setAttach(ws, { ...this._attach(ws), honorFriendsAt: now });
+        const dots = rec.friends.flatMap((acct) => {
+          const peer = this._speaker(acct);
+          const pm = peer && this._attach(peer).pm;
+          return pm?.fm && now - pm.at <= 20_000 ? [{ acct, px: pm.px, py: pm.py }] : [];
+        });
+        this._send(ws, JSON.stringify({ t: 'social', k: 'honor-friends', dots }));
+        return null;
+      }
+      case 'honor.buy': return a.sub === me ? buyHonorReward(this, me, m.reward) : 'sign in to use the Honor Shop';
       case 'party.invite': return this._partyInvite(me, rec, m, now);
       case 'party.accept': return this._partyAccept(me, rec, m.party, now);
       case 'party.decline': return this._partyDecline(me, rec, m.party, now);

@@ -566,6 +566,12 @@ export class TravelMapWindow {
       const edPx = packRGBA(ED_TRAVEL_RGB[0], ED_TRAVEL_RGB[1], ED_TRAVEL_RGB[2], 255);
       for (const [x, y] of bountyRingTexels(eds, originX, originY, width, height)) plot(x, y, edPx);
     }
+    const honor = readVendorMark(this.deps.honorLantern, { width: MAP_WIDTH, height: MAP_HEIGHT });
+    this._honorKey = vendorMarkKey(honor);
+    if (honor) {
+      const amber = packRGBA(255, 178, 57, 255);
+      for (const [x, y] of vendorRingTexels(honor, originX, originY, width, height)) plot(x, y, amber);
+    }
     const vendor = readVendorMark(this.deps.vendor, { width: MAP_WIDTH, height: MAP_HEIGHT });
     this._vendorKey = vendorMarkKey(vendor);
     if (vendor) {
@@ -643,6 +649,7 @@ export class TravelMapWindow {
       && bountyMarksKey(readBountyMarks(this.deps.pois, { width: MAP_WIDTH, height: MAP_HEIGHT }, poiLegendText(), POI_MARKS_MAX)) === (this._poisKey ?? '')
       && bountyMarksKey(readBountyMarks(() => eliteDungeonRings(this.deps.eliteDungeons?.() ?? []), { width: MAP_WIDTH, height: MAP_HEIGHT }, t('travel.legend.eliteDungeon', 'Elite dungeon'), 64)) === (this._edKey ?? '')
       && bountyMarksKey(readBountyMarks(this.deps.revenants, { width: MAP_WIDTH, height: MAP_HEIGHT }, REVENANT_LEGEND_TEXT)) === (this._revenantsKey ?? '')
+      && vendorMarkKey(readVendorMark(this.deps.honorLantern, { width: MAP_WIDTH, height: MAP_HEIGHT })) === (this._honorKey ?? '')
       && vendorMarkKey(readVendorMark(this.deps.vendor, { width: MAP_WIDTH, height: MAP_HEIGHT })) === (this._vendorKey ?? '')) return false;
     this._updateMapLocationDotsTexture();
     return true;
@@ -1236,6 +1243,7 @@ export class TravelMapWindow {
     }
     if (this.top === 'teleportpoor') { this.top = null; this.closeTravelWindows(true); return; }
     if (this.infoBox) { this.infoBox = null; return; }
+    if (code === 'KeyL' && this.deps.honorLantern?.() && this.deps.onHonorTravel) { this.closeTravelWindows(); this.deps.onHonorTravel(); return; }
     if (this._to) {
       if (code === 'KeyI' && this.locationSelected) { this._displayLocationInfo(); return; }
     if (code === 'KeyH') {
@@ -1517,6 +1525,7 @@ export class TravelMapWindow {
     if (!font) return;
     const label = this.regionLabelText();
     if (label) shadowText(renderer, font, label, m, 0, 2, { align: 'center', w: NATIVE_W });
+    if (!this.popUp && !this.top && this.deps.honorLantern?.()) shadowText(renderer, font, t('honor.lantern.key', 'L: Wayfarer Lantern'), m, 4, 14);
     if (this.regionSelected && this.selectedRegion === WILD_REGION && this._wildAny && !this.popUp && !this.picker && !this.top && !this.infoBox) this._drawWildKey(renderer, m, font);
 
     if (this.telePopUp) { this.telePopUp.draw(renderer, canvas, font); return; }

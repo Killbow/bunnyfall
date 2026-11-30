@@ -960,6 +960,7 @@ vec3 dawnGround(vec2 p) {
   // never the angle at the middle, where atan(0, 0) is no number (the resonance's AUDIT)
   if (r > 0.05) {
     float a = atan(p.y, p.x), s = dawnRound(a / TAU);
+  hearthfire: Object.freeze({ kind: 17, ringR: 0.45, flameH: 0.11, glyphs: 0 }),
   sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
     // THE SUNRISE: a light circling the ring slowly, as the sun climbs round the edge of the world
     float sweep = pow(max(0.5 + 0.5 * cos(a - uTime * TAU ${hzGlsl(DAWN_HZ.sweep)}), 0.0), 10.0);

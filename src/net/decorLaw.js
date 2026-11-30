@@ -1,5 +1,6 @@
 // @ts-check
 // The client and server-account/src/decor.js read these shapes and bounds.
+import { HONOR_MAID_ARCHIVE } from '../homes/honorShopLaw.js';
 import { PROVENANCE_RE, makerName } from './recipeLaw.js';
 import { TEMPLATES } from '../items/itemKinds.js';
 import { isNpcFlat } from '../world/npcFlatArchives.js';
@@ -69,7 +70,7 @@ export function decorFlatMirrored(piece) {
 }
 
 export function decorIsFigure(piece) {
-  return !!piece && piece.model == null && !piece.item && Array.isArray(piece.flat) && isNpcFlat(piece.flat[0]);
+  return !!piece && piece.model == null && !piece.item && Array.isArray(piece.flat) && (isNpcFlat(piece.flat[0]) || piece.flat[0] === HONOR_MAID_ARCHIVE);
 }
 export const decorDrawnScale = (piece) => (decorIsFigure(piece) ? 1 : piece?.scale ?? 1);
 export const decorScaleOk = (piece) => !decorIsFigure(piece) || piece.scale === 1;

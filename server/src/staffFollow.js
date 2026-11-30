@@ -44,14 +44,15 @@ function tell(room, sub, frame) {
 export function followNoted(room, a, p) {
   const was = a.pm;
   if (a.sub && room._follows?.has(a.sub) && noteWhere(was) !== noteWhere(p)) tell(room, a.sub, { k: 'note', sub: a.sub, p, ag: 0 });
-  const { rk, ...fan } = p;
+  const { rk, hr, ho, ...fan } = p;
+  void hr; void ho;
   void rk;
   return fan;
 }
 
 // The room `rk` is for staff alone, so the copy a party receives never carries it.
 /** @param {any} p */
-export const withoutRoom = (p) => { const { rk, ...rest } = p; void rk; return rest; };
+export const withoutRoom = (p) => { const { rk, hr, ho, ...rest } = p; void rk; void hr; void ho; return rest; };
 
 /** @param {FollowRoom} room @param {any} ws @param {number} now */
 export function followHello(room, ws, now) {

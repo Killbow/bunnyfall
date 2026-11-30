@@ -8,6 +8,7 @@ import { writeDecalQuad, clearDecalQuad, DECAL_FLOATS } from '../combat/bloodDec
 import { rentRoomsView, rentAnchorOfRoom } from './homeRent.js';
 import { goldSum, EMPIRE_ACCOUNT_WORDS } from './homeWords.js';
 import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn, DECOR_WALL_CLIP } from './decorPlacer.js';
+import { HONOR_REWARDS, honorRewardForPiece } from './honorShopLaw.js';
 import { createDecorButton, createDecorPanel, createDecorBar, createDecorHotbar, decorWhyNot } from '../ui/decorPanel.js';
 import { DecisionBoxWindow } from '../ui/decisionBox.js';
 import { InputMessageBoxWindow } from '../ui/inputMessageBox.js';
@@ -94,7 +95,7 @@ export const DECOR_LOT_MARKS = 192;
 export const DECOR_DEFAULT_LIGHT = Object.freeze({ color: Object.freeze([1, 0.85, 0.6]), range: 6, intensity: 1 });
 
 export function decorEditPrice(radius, was, scale) {
-  if (was?.item) return { pay: 0, refund: 0, paid: 0 };
+  if (was?.item || honorRewardForPiece(was)) return { pay: 0, refund: 0, paid: 0 };
   const priced = decorRescale(radius, was.paid, scale);
   // A figure grown back to its own size by a move pays nothing, because nobody can change a figure's size.
   return decorIsFigure(was) && priced.pay > 0 ? { pay: 0, refund: 0, paid: was.paid } : priced;
@@ -372,6 +373,18 @@ export function createDecorTool(deps) {
     panel = createDecorPanel({
       doc, win,
       onPlace: (entry) => beginPlacing(entry),
+      onHonor: (offer) => {
+        const social = deps.social?.();
+        const proof = social?.honorShop?.[offer.id];
+        if (!proof) {
+          if (!social?.buyHonor?.(offer.id)) deps.say?.(t('decor.honor.unavailable', 'The Honor Shop could not be reached.'));
+        } else if (offer.aura) {
+          deps.honorAura?.(proof);
+        } else {
+          if (offer.model != null) deps.honorMap?.();
+          beginPlacing(honorEntry(offer));
+        }
+      },
       onHot: (key) => toggleHot(key),
       onPlaceLook: (furn, look) => beginPlacing(decorLookEntry(furn, look)),
       thumbOf: (entry) => {
@@ -555,7 +568,8 @@ export function createDecorTool(deps) {
     const kept = pool.ownOf?.(piece.id) ?? null;
     return (kept ? itemLongName(kept) : null) || decorItemName(piece.item) || DECOR_KINDS.decor;
   };
-  const catalogued = (piece) => (piece.item ? null : scan?.entries()?.find((x) => x.key === decorKey(piece)) ?? null);
+  const honorEntry = (reward) => ({ ...reward, key: `honor:${reward.id}`, kind: 'decor', model: reward.model ?? null, flat: reward.flat ?? null, storage: false, fixedName: reward.name });
+  const catalogued = (piece) => (piece.item ? null : honorRewardForPiece(piece) ? honorEntry(honorRewardForPiece(piece)) : scan?.entries()?.find((x) => x.key === decorKey(piece)) ?? null);
   function entryOf(piece, known = catalogued(piece)) {
     if (piece.item) {
       return {
@@ -605,7 +619,13 @@ export function createDecorTool(deps) {
     const r = deps.room?.();
     const s = ensureScan();
     const list = roomList();
+    const social = deps.social?.();
+    const honor = r?.kind === 'home' && !r.yard && !r.template && social?.honorShop ? {
+      balance: social.honorBalance, version: social.version,
+      rewards: HONOR_REWARDS.map((reward) => ({ ...reward, owned: !!social.honorShop[reward.id] })),
+    } : null;
     return {
+      honor,
       placed: roomPieces().filter(mayEdit).map((piece) => {
         const known = catalogued(piece);
         return { piece, entry: known, name: entryOf(piece, known).name, holds: !!pool.holdsAny?.(piece.id), own: !!piece.item, room: list ? rooms.roomOf(piecePoint(piece))?.id ?? null : null };
@@ -788,7 +808,7 @@ export function createDecorTool(deps) {
     const yard = !!deps.room?.()?.yard;
     const entry0 = editing ? { ...catalogueEntry, light: editing.light ?? null, storage: !!editing.storage, station: editing.station ?? null } : catalogueEntry;
     const entry = yard ? { ...entry0, storage: false, light: null, station: null } : deps.room?.()?.template ? { ...entry0, storage: false, station: null } : entry0;
-    const free = entry.kind === 'own';
+    const free = entry.kind === 'own' || !!honorRewardForPiece(entry);
     const gratis = free || !!deps.room?.()?.free;
     const priced = editing ?? (Number.isSafeInteger(pose?.paid) && pose.paid > 0 && pose.scale > 0 ? pose : null);
     // A move or a copy already paid for its size, so its radius comes from the price until the scan reaches it.
@@ -983,6 +1003,8 @@ export function createDecorTool(deps) {
 
   function beginDuplicate(piece, at = null) {
     if (!piece || piece.item) return false;
+    const honor = honorRewardForPiece(piece);
+    if (honor && !deps.social?.()?.honorShop?.[honor.id]) return false;
     const known = entryOf(piece);
     const light = piece.light ? { color: [...piece.light.color], range: piece.light.range, intensity: piece.light.intensity } : null;
     const eye = at ?? (placing?.fly ? [...placing.fly] : null);
@@ -1226,7 +1248,7 @@ export function createDecorTool(deps) {
       }
       const share = r.hall ? draftParts().back : 0;
       if ((deps.wallet?.().gold ?? 0) + Math.min(gold, 0) < 0) { deps.say?.(t('decor.tool.short', 'Not enough gold.')); return false; }
-      const body = { mapId: r.mapId, buildingKey: r.buildingKey, character: deps.character?.(), rev: d.rev, txn: d.txn, put: delta.put, drop: delta.drop, yard: !!r.yard };
+      const body = { mapId: r.mapId, buildingKey: r.buildingKey, character: deps.character?.(), rev: d.rev, txn: d.txn, put: delta.put, drop: delta.drop, yard: !!r.yard, honorProofs: delta.put.some(honorRewardForPiece) ? deps.social?.()?.honorShop : undefined };
       let res;
       const act = gold !== 0 ? deps.realm?.() : null;
       if (act) {
@@ -1371,6 +1393,8 @@ export function createDecorTool(deps) {
     if (!r) { endPlacing(); return false; }
     if (p.editing) return commitMove(p, r);
     if (p.entry.kind === 'own') return commitOwn(p, r);
+    const honor = honorRewardForPiece(p.piece);
+    if (honor && !deps.social?.()?.honorShop?.[honor.id]) return false;
     const price = p.piece.paid;
     const batching = stages(r);
     if (decorWhyNot({ price, ready: true, gold: deps.wallet().gold + (batching ? draftGoldNow() : 0), count: pool.size(), cap: capHere(r), yard: !!r?.yard, hall: !!r?.hall })) return false;
@@ -1404,7 +1428,7 @@ export function createDecorTool(deps) {
         // An online home writes first and pays once the service has the piece; short of gold by then, the piece is
         // taken back out.
         const visit = deps.visit?.();
-        const res = await deps.homeDecor?.place?.({ mapId: r.mapId, buildingKey: r.buildingKey, character: deps.character?.(), piece });
+        const res = await deps.homeDecor?.place?.({ mapId: r.mapId, buildingKey: r.buildingKey, character: deps.character?.(), piece, honorProofs: honor ? deps.social?.()?.honorShop : undefined });
         if (!res?.ok) { p.refused = { text: deps.refusal?.(res?.error) ?? 'The piece could not be placed.', at: now() }; return false; }
         const wallet = deps.wallet();
         if (wallet.gold < price) {

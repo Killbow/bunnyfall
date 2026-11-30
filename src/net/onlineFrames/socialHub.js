@@ -33,7 +33,7 @@ export function socialFrame(m, room, now) {
     this._questSent = null;
     this._deliver('quest', () => this.onQuestBusy?.(quest));
   }
-  if (f) this._deliver('social', () => this.onSocial?.(f));
+  if (f && (!['honor', 'honor-shop', 'honor-friends'].includes(f.k) || isSocialRoom(room))) this._deliver('social', () => this.onSocial?.(f));
 }
 
 export function stpFrame(m, room, now, primary) {

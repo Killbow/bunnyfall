@@ -1,4 +1,5 @@
 // @ts-check
+import { honorArtUrl } from '../homes/honorShopArt.js';
 import { PIXELIFY_FIVE_FACE, PIXEL_FONT_CSS } from './pixelifyFive.js';
 import { isTextEntryTarget } from './input.js';
 import { registerOverlay } from './enhancedOverlays.js';
@@ -379,11 +380,11 @@ export function createDecorButton({ onPress, touch = false, doc = document }) {
   };
 }
 
-/** @param {{ onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
+/** @param {{ onHonor?: (offer: any) => void, onPlace: (entry: any) => void, onClose?: () => void, onPoint?: (entry: any) => void, thumbOf?: (entry: any) => Promise<string|null>|null, onMove?: (piece: any) => void, onDuplicate?: (piece: any) => void, onRemove?: (piece: any) => void, onToggle?: (piece: any, what: string) => void, onTurn?: (piece: any, dir: number) => void, onRename?: (piece: any) => void, onAccess?: (piece: any) => void, onPlaceLook?: (furniture: any, look: any) => void, onBase?: (keys: string[], out: boolean) => void, onRoom?: (id: number) => void, onRent?: (what: string, row: any, price: number|null) => void, onPaint?: (what: string, look: any) => void, onHot?: (key: string) => void, useLabel?: (piece: any) => string, doc?: any, win?: any, thumbKeyOf?: (entry: any) => string, onDecorators?: () => void }} opts */
 export function createDecorPanel({
   onPlace, onClose = () => {}, onPoint = () => {}, thumbOf = () => null, onMove = () => {}, onDuplicate = () => {}, onRemove = () => {}, onToggle = () => {},
   onTurn = () => {}, onRename = () => {}, onAccess = () => {}, useLabel = () => t('decor.panel.useMe', 'Who may use: Me'), onPlaceLook = () => {}, onBase = () => {}, onRoom = () => {}, onRent = () => {}, onPaint = () => {}, onHot = () => {}, doc = document, win = globalThis,
-  thumbKeyOf = (e) => e.key, onDecorators = () => {},
+  thumbKeyOf = (e) => e.key, onDecorators = () => {}, onHonor = () => {},
 }) {
   injectStyle(doc);
   const el = maker(doc);
@@ -675,6 +676,7 @@ export function createDecorPanel({
     tabs.replaceChildren(chip('Catalog', mode === 'catalogue', () => setMode('catalogue'), 'all'), chip(`In this room (${n})`, mode === 'room', () => setMode('room'), 'room'),
       ...(view?.template ? [] : [chip(`Your things (${m})`, mode === 'own' || mode === 'look', () => setMode('own'), 'own'),
         chip(`Built in (${k})`, mode === 'base', () => setMode('base'), 'furniture')]),
+      ...(view?.honor ? [chip(t('decor.honor.shop', 'Honor Shop'), mode === 'honor', () => setMode('honor'), 'treasure')] : []),
       ...(view?.rent ? [chip(`Rooms to rent (${(view.rent.rows ?? []).filter((r) => r.offer).length})`, mode === 'rent', () => setMode('rent'), 'rent')] : []),
       ...(view?.paint?.caravan ? [chip('Paint', mode === 'paint', () => setMode('paint'), 'paint')] : []),
       ...(view?.decorators ? [chip(view.decorators, false, () => onDecorators(), 'list')] : []));
@@ -940,7 +942,34 @@ export function createDecorPanel({
   function redraw() {
     hideKindTip();
     if (!view) return;
+    if (mode === 'honor' && !view.honor) { mode = 'catalogue'; card.dataset.mode = mode; }
     drawTabs();
+    if (mode === 'honor') {
+      layoutChips.replaceChildren();
+      filters.hidden = true;
+      side.hidden = true;
+      card.dataset.view = 'list';
+      list.replaceChildren(el('div', 'dfdecor-empty', t('decor.honor.balance', '{points} Honor available', { points: view.honor.balance })), ...view.honor.rewards.map((offer) => {
+        const row = el('div', 'dfdecor-row');
+        if (offer.flat) {
+          const image = el('img', 'dfdecor-thumb');
+          image.alt = '';
+          image.src = honorArtUrl(offer.portrait ? `${offer.portrait}-0` : 'wayfarer-lantern');
+          image.style.objectFit = 'contain';
+          row.append(image);
+        }
+        row.append(el('span', 'dfdecor-row-name', offer.name));
+        const label = offer.owned ? (offer.aura ? t('decor.honor.equip', 'Equip') : t('decor.panel.place', 'Place')) : t('decor.honor.unlock', 'Unlock for {cost} Honor', { cost: offer.cost });
+        const button = act(label, () => { if (offer.owned && !offer.aura) hide(); onHonor(offer); });
+        button.disabled = !offer.owned && view.honor.balance < offer.cost;
+        row.append(button);
+        return row;
+      }));
+      listSig = signature();
+      return;
+    }
+    filters.hidden = false;
+    side.hidden = false;
     layoutChips.replaceChildren(chip(DECOR_LAYOUT_WORDS.grid, layout === 'grid', () => { layout = 'grid'; redraw(); }, 'all'),
       chip(DECOR_LAYOUT_WORDS.list, layout === 'list', () => { layout = 'list'; redraw(); }, 'list'));
     const shape = layout === 'grid' && DECOR_GRID_MODES.includes(mode) ? 'grid' : 'list';
@@ -998,7 +1027,7 @@ export function createDecorPanel({
     listSig = signature();
     paintSide();
   }
-  const signature = () => [view?.entries ? view.entries.length : -1, view?.ready ? 1 : 0, view?.sized ?? 0, view?.gold ?? 0, view?.count ?? 0,
+  const signature = () => [view?.honor?.version ?? '', view?.entries ? view.entries.length : -1, view?.ready ? 1 : 0, view?.sized ?? 0, view?.gold ?? 0, view?.count ?? 0,
     (view?.placed ?? []).map((it) => `${it.piece.id}:${it.piece.paid}:${it.piece.light ? 1 : 0}:${it.piece.storage ? 1 : 0}:${it.holds ? 1 : 0}:${it.piece.station ?? ''}:${it.piece.item ? 1 : 0}:${it.piece.name ?? ''}:${it.room ?? ''}`).join(','),
     (view?.own ?? []).map((e) => `${e.key}:${e.name}:${e.count ?? 1}`).join(','),
     (view?.base ?? []).map((it) => `${it.key}:${it.name}:${it.hidden ? 1 : 0}:${it.holds ? 1 : 0}:${it.room ?? ''}`).join(','),
@@ -1032,6 +1061,7 @@ export function createDecorPanel({
   }
 
   function paintSide() {
+    if (mode === 'honor') return;
     const e = shown();
     const sel = selected();
     if (!e) {

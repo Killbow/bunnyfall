@@ -761,6 +761,7 @@ export function paintInkOverlay(ctx, view, opts) {
   for (const m of opts.festivals ?? []) if (visible(m.x, m.y)) paintFestivalMark(ctx, view, m, pulse);
   for (const m of opts.quests ?? []) if (visible(m.x, m.y)) paintQuestMark(ctx, view, m);
   if (opts.vendor && visible(opts.vendor.x, opts.vendor.y)) paintVendorMark(ctx, view, opts.vendor, toPaper, { halo: PEN.halo, name: PEN.name });
+  if (opts.honorLantern && visible(opts.honorLantern.x, opts.honorLantern.y)) paintVendorMark(ctx, view, opts.honorLantern, toPaper, { halo: PEN.halo, name: PEN.name, lantern: true });
   for (const t of opts.travellers ?? []) {
     if (!visible(t.x, t.y)) continue;
     const [x, y] = toPaper(view, t.x, t.y);

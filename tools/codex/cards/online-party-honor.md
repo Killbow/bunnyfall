@@ -1,0 +1,51 @@
+---
+slug: online-party-honor
+title: "Party Honor, Skill XP, and the Honor Shop"
+domain: multiplayer
+kind: subcard
+parent: online-coop-overview
+files:
+  - src/party/honorLaw.js
+  - src/party/partyWorld.js
+  - src/characters/skills.js
+  - src/net/wire.js
+  - src/net/social.js
+  - src/ui/socialPanel.js
+  - server/src/message/frames/party.js
+  - server/src/social/honor.js
+  - server/src/social/accounts.js
+  - server/src/social/honorShop.js
+  - server-account/src/honorDecor.js
+  - src/homes/honorShopLaw.js
+  - src/homes/honorShopArt.js
+  - src/homes/honorShopWorld.js
+  - src/net/honorShopProof.js
+  - src/ui/decorPanel.js
+routes: []
+tables: []
+replacesBible: []
+related:
+  - online-coop-party-quest-trade-and-ally-cast
+  - classic-skill-advancement-and-leveling-order
+invariants:
+  - "The hub credits one account-wide Honor point per ten accumulated eligible minutes."
+  - "Both members must be within 30 meters, share a scene and layer, and have moved, looked, or acted within two minutes."
+  - "Honor Shop purchases are permanent account unlocks. The relay signs them, and the account service verifies new online placements and aura redemptions."
+  - "Each eligible teammate adds 50% of the original skill tally after existing skill rules determine eligible credit."
+traps:
+  - "Outdoor room poses use 40 native horizontal units per meter. Heights and regular interiors use meters."
+  - "Honor coordinates and activity samples are private to the relay. The client expires eligibility when hub updates stop."
+dfu: []
+tags:
+  - party
+  - honor
+  - skill
+---
+
+# Party Honor, Skill XP, and the Honor Shop
+
+The party socket sends a periodic pose sample even while standing still. The hub measures active time from its own clock and saves the Honor balance and partial progress on the social account. The latest party socket speaks for the account. The Party panel shows the balance.
+
+The client also checks the nearby party bodies before applying the hub's skill XP bonus. The boost applies to skill tallies, including eligible tallies above the skill soft cap.
+
+The Honor Shop is part of the Decorate panel for online homes and halls. The Wayfarer Lantern marks one selected building per client account and verifies its presence before free travel. The Party Map Table renders the world with friends whose party or traveller location is visible. The Hearthfire Aura joins the player wardrobe when redeemed through the shop.
