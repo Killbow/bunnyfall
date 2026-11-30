@@ -24,11 +24,12 @@ import { clawMetalDamage } from './clawMetal.js';
 import {
   registerFormulaOverride, handToHandMinDamage, handToHandMaxDamage,
   WEAPON_MATERIAL_MODIFIER, enemyEntityGroup, careerAttackModifier, ENEMY_GROUPS, dice100,
-  materialIneffectiveText, successfulBackstabText,
+  materialIneffectiveText, successfulBackstabText, OPENING_TEXTS,
   damageEquipment,
   silverDoubles,
 } from './formulas.js';
 import { meanerMonstersOn } from './pcaaoMeanerMonsters.js';
+import { newOpening, openingBlow } from './openingPool.js';
 import { RR_VENDOR, rrAdjustWeaponHitChanceMod, rrAdjustWeaponAttackDamage } from '../mods/rrRealism.js';
 
 export { MEANER_MONSTERS, meanerMonstersRow, meanerMonstersOn } from './pcaaoMeanerMonsters.js';
@@ -751,9 +752,10 @@ export function pcaaoAttackDamage(attacker, target, {
   weapon: weaponIn = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0,
   rolls = Math.random, dfRand = () => Math.floor(Math.random() * 32768), onMonsterHit = null, onInflictPoison = null,
   say = null, playerReflexes = null, notes = null, modules = pcaaoModules(), unaware = false, onStruck = null,
-  blowShare = null, armorPierce = 0,
+  blowShare = null, armorPierce = 0, opening = null,
 } = {}) {
   if (!attacker || !target) return 0;
+  const pool = opening ?? newOpening(unaware);
   let weapon = weaponIn;
   let damageModifiers = 0, damage = 0, chanceToHitMod = 0, backstab = 0;
   let skillID = 0;
@@ -813,16 +815,16 @@ export function pcaaoAttackDamage(attacker, target, {
   }
   const struckBodyPart = pcaaoStruckBodyPart(rolls());
   onStruck?.(struckBodyPart);
-  const backstabbed = (before, after) => { if (notes && before > 0 && after === before * 3) notes.backstab = true; };
+  // The backstab x3, the sneak x2 and the unaware lines land as one opening pool (openingPool.js), capped at x4.
+  const backstabbed = (after) => { if (notes && after > 0 && pool.backstab) notes.backstab = true; };
   if (skillID === SKILLS.HandToHand) {
     unarmedAttack = true;
     if (isPlayer(attacker) || isClassEnemy(AIAttacker)) {
       if (pcaaoSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls, modules, notes)) {
         if (notes) notes.hit = true;
-        damage = pcaaoHandToHandAttackDamage(attacker, target, damageModifiers, isPlayer(attacker), rolls, { unaware: !!unaware });
-        const before = damage;
-        damage = pcaaoBackstabDamage(damage, backstab, rolls, say);
-        backstabbed(before, damage);
+        damage = pcaaoHandToHandAttackDamage(attacker, target, damageModifiers, isPlayer(attacker), rolls, { unaware: !!unaware, opening: pool });
+        damage = openingBlow(damage, backstab, rolls, say, pool, OPENING_TEXTS);
+        backstabbed(damage);
       }
     } else if (AIAttacker) {
       if (pcaaoSpecialWeaponCheckForMonsters(attacker)) {
@@ -852,10 +854,9 @@ export function pcaaoAttackDamage(attacker, target, {
     if (modules.rolePlayRealismArchery) chanceToHitMod = rrAdjustWeaponHitChanceMod(chanceToHitMod, weaponAnimTime, weapon);
     if (pcaaoSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls, modules, notes)) {
       if (notes) notes.hit = true;
-      damage = pcaaoWeaponAttackDamage(attacker, target, damageModifiers, weaponAnimTime, weapon, rolls, modules, { unaware: !!unaware });
-      const before = damage;
-      damage = pcaaoBackstabDamage(damage, backstab, rolls, say);
-      backstabbed(before, damage);
+      damage = pcaaoWeaponAttackDamage(attacker, target, damageModifiers, weaponAnimTime, weapon, rolls, modules, { unaware: !!unaware, opening: pool });
+      damage = openingBlow(damage, backstab, rolls, say, pool, OPENING_TEXTS);
+      backstabbed(damage);
     }
     if (damage > 0 && (weapon.poisonType ?? -1) !== -1) {
       if (onInflictPoison) onInflictPoison(attacker, target, weapon.poisonType);

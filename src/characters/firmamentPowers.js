@@ -20,6 +20,7 @@ import { setOnlineLayerExtra, renownHpOf, renownMpOf } from './renownLayer.js';
 import { evenHpOf } from './levelEven.js';
 import { weaponSkillUsed } from './weapons.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
+import { poolOpening } from '../combat/openingPool.js';
 import { regenShare } from '../worldEvents/courtRules.js';
 
 /** @type {Readonly<Record<string, number>>} */
@@ -82,7 +83,10 @@ export function firmamentBlow(weapon, damage, attacker, target, info) {
   if (c === NONE) return damage;
   const skill = weapon ? SKILL_KEYS[weaponSkillUsed(weapon.templateIndex)] ?? null : 'HandToHand';
   const wounded = Number.isFinite(attacker.health) && attacker.maxHealth > 0 && attacker.health < attacker.maxHealth / 2;
-  const pct = blowRoom(blowPct(c, { skill, group: foeGroup(target), unaware: !!info?.unaware, wounded }), 'firmament');
+  const blow = { skill, group: foeGroup(target), unaware: !!info?.unaware, wounded };
+  // The unaware share pays into the one opening pool (S3a.8) when the blow carries one.
+  const pooled = blow.unaware && poolOpening(info, (blowPct(c, blow) - blowPct(c, { ...blow, unaware: false })) / 100);
+  const pct = blowRoom(blowPct(c, pooled ? { ...blow, unaware: false } : blow), 'firmament');
   if (!pct) return damage;
   return Math.max(1, damage + shareOf(weapon ?? attacker, damage, pct, !info?.estimate));
 }

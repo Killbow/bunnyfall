@@ -8,7 +8,9 @@ import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { trs } from '../world/mat4.js';
 import { SWING_MODS, foeUnaware } from './playerWeapon.js';
 import { bloodHit } from './bloodDecals.js';
-import { calculateAttackDamage, successfulSneakAttackText } from './formulas.js';
+import { calculateAttackDamage } from './formulas.js';
+import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+import { retellHit } from '../ui/hitNumbers.js';
 import { offHandToHit, OFF_HAND_BLOW } from './twoHands/handsLaw.js';
 import { liveStat } from '../characters/statMods.js';
 import { segmentBoxEntry } from '../systems/naval/navalBallistics.js';
@@ -322,6 +324,9 @@ export function playerArrowHitFoe(m, foe, {
   const back = foe.ai && playerFeet ? isBackFacing(foe.ai.yaw, foe.ai.feet, playerFeet) : false;
   const off = !!playerWeapon?.isOffHandItem?.(m.weapon);
   const unaware = foeUnaware(foe);
+  // The sneak double, the backstab and the unaware lines land inside the core as one opening pool (S3a.8), for every
+  // shaft kind alike (RNG-09).
+  const opening = newOpening(unaware);
   const rolled = calculateAttackDamage(playerEntity, foe.entity, {
     weapon: m.weapon ?? null,
     damageMod: swing.damage + (ability?.damageMod ?? 0), toHitMod: swing.toHit + (off ? offHandToHit(liveStat(playerEntity, 'agility')) : 0),
@@ -330,16 +335,14 @@ export function playerArrowHitFoe(m, foe, {
     backstabChance: backstabChanceOf(playerEntity, back, foe),
     weaponAnimTime: playerWeapon?.lastDrawMs ?? 0,
     rolls, onInflictPoison, say,
-    unaware,
+    unaware, opening,
   });
   let dmg = ability ? previewDamage(ability, rolled, foe, {
     pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware,
   })
-    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, blowMult(m.technique, foe)) * (rolled > 0 && foeUnaware(foe) ? 2 : 1)
+    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, techniqueOpening(blowMult(m.technique, foe), opening))
     : rolled;
-  // A landed unaware base bow doubles like melee and shaft do; flash it on the same channel so every sink confirms the sneak-attack double.
-  if (!m.technique && dmg > 0 && foeUnaware(foe)) { dmg *= 2; say?.(successfulSneakAttackText()); }
-  if (!ability && m.technique && !playerBody(foe)) tellTechniqueLanded(m.technique, foe, dmg);
+  if (!ability && m.technique && !playerBody(foe)) withLanding(opening, () => tellTechniqueLanded(m.technique, foe, plainOfOpening(dmg, opening)));
   const at = foe.ai?.feet ?? [m.pos[0], m.pos[1], m.pos[2]];
   // As in classic Daggerfall, the splash sits at the enemy's transform origin (feet plus centreOffset), while the
   // hit sound and the pain voice stay at the feet.
@@ -349,6 +352,7 @@ export function playerArrowHitFoe(m, foe, {
   if (dmg > 0) {
     const axeBonus = weaponOpening(playerEntity, foe, { exploit: 'axe', opening: { channel: 'arrow', seconds: 7, share: .65 } });
     if (axeBonus) dmg = Math.round(dmg * (1 + axeBonus));
+    if (dmg !== rolled) retellHit(foe.entity, dmg); // the hit number shows what lands (MEL-10)
     if (!m.technique && !playerBody(foe)) playBasicImpact(m.weapon, true);
     audio?.play3d?.(hitSoundFor(m.weapon ?? null), at, ENEMY_HIT_VOLUME, { maxDistance: 16 });
     hitEffects?.showBloodSplash?.(foe.entity?.basics?.bloodIndex ?? 0, bloodAt, null, bloodHit(dmg, foe.bloodOf ?? foe.entity, { fromPlayer: true, weapon: m.weapon ?? null }));

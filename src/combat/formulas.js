@@ -24,6 +24,7 @@ import { liveVampirism } from '../afflictions/racialLive.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
 import { blowTaken } from './blowTaken.js';
+import { newOpening, openingBlow } from './openingPool.js';
 import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups.js';
 
 export const dice100 = (chance, roll01 = Math.random()) => Math.floor(roll01 * 100) < chance;
@@ -251,7 +252,9 @@ export const successfulBackstabText = () => localizedText('successfulBackstab', 
 // Distinct from the backstab flash: a flat sneak-attack double on any landed unaware blow, melee or shaft.
 export const SUCCESSFUL_SNEAK_ATTACK_TEXT = 'Successful sneak attack!';
 export const successfulSneakAttackText = () => localizedText('successfulSneakAttack', SUCCESSFUL_SNEAK_ATTACK_TEXT);
-// Rolls only when backstabbingLevel is above 1, as DFU short-circuits, so other swings draw no roll.
+export const OPENING_TEXTS = Object.freeze({ backstab: successfulBackstabText, sneak: successfulSneakAttackText });
+// Rolls only when backstabbingLevel is above 1, as DFU short-circuits, so other swings draw no roll. The cores now take
+// the pooled step (openingPool.js openingBlow); this plain x3 stays for callers outside a core.
 export function backstabDamage(damage, backstabbingLevel, rolls = Math.random, say = null) {
   if (backstabbingLevel > 1 && dice100(backstabbingLevel, rolls())) {
     say?.(successfulBackstabText());
@@ -296,8 +299,10 @@ export function damageEquipment(attacker, target, damage, weapon, struckBodyPart
   }
 }
 
-export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0 } = {}) {
+export function calculateAttackDamage(attacker, target, { weapon = null, damageMod = 0, toHitMod = 0, backstabChance = 0, weaponAnimTime = 0, rolls = Math.random, dfRand = rand, onMonsterHit = null, onInflictPoison = null, say = null, enchantCtx = null, playerReflexes = null, unaware = false, blowInfo = null, blowShare = null, blowWeight = 1, armorPierce = 0, opening = null } = {}) {
   if (!attacker || !target) return 0;
+  // One opening pool per blow (S3a.8): a caller that passes `opening` reads back which opener landed and its factor.
+  const pool = opening ? Object.assign(opening, newOpening(unaware)) : newOpening(unaware);
   if (attacker.isPlayer && !attacker.peer) noteSkillChallenge(attacker, target);
   if (target.isPlayer && !target.peer) noteSkillChallenge(target, attacker);
   const notes = { critical: false, backstab: false, hit: false, ineffective: false };
@@ -311,7 +316,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   };
   // A registered core replaces the stock core below; the tail is work DFU does in its callers, so it runs for both.
   const core = _overrides.get('calculateAttackDamage');
-  const overridden = core ? core(attacker, target, { weapon, damageMod, toHitMod, backstabChance, weaponAnimTime, rolls, dfRand, onMonsterHit, onInflictPoison, say, playerReflexes, notes, onStruck: (part) => (struckPart = part), unaware, blowShare, armorPierce }) : undefined;
+  const overridden = core ? core(attacker, target, { weapon, damageMod, toHitMod, backstabChance, weaponAnimTime, rolls, dfRand, onMonsterHit, onInflictPoison, say, playerReflexes, notes, onStruck: (part) => (struckPart = part), unaware, blowShare, armorPierce, opening: pool }) : undefined;
   let damage = 0;
   // An off-hand blow's share applies before anything reads the damage; a core that applied it sets notes.shared.
   const shared = (d) => (blowShare && d > 0 ? blowShare(d) : d);
@@ -363,19 +368,17 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
       }
     } else if (calculateSuccessfulHit(attacker, target, chanceToHitMod, struck, rolls, notes)) {
       notes.hit = true;
-      damage = handToHandAttackDamage(attacker, target, damageModifiers, !!attacker.isPlayer, rolls, { unaware: !!unaware });
+      damage = handToHandAttackDamage(attacker, target, damageModifiers, !!attacker.isPlayer, rolls, { unaware: !!unaware, opening: pool });
       // The backstab roll stays inside the hit, as in DFU, so a miss draws no roll.
-      const before = damage;
-      damage = backstabDamage(damage, backstabChance, rolls, say);
-      if (before > 0 && damage === before * 3) notes.backstab = true;
+      damage = openingBlow(damage, backstabChance, rolls, say, pool, OPENING_TEXTS);
+      if (damage > 0 && pool.backstab) notes.backstab = true;
     }
   } else {
     if (calculateSuccessfulHit(attacker, target, chanceToHitMod, struck, rolls, notes, armorPierce)) {
       notes.hit = true;
-      damage = weaponAttackDamage(attacker, target, damageModifiers, weapon, rolls, weaponAnimTime, { unaware: !!unaware });
-      const before = damage;
-      damage = backstabDamage(damage, backstabChance, rolls, say);
-      if (before > 0 && damage === before * 3) notes.backstab = true;
+      damage = weaponAttackDamage(attacker, target, damageModifiers, weapon, rolls, weaponAnimTime, { unaware: !!unaware, opening: pool });
+      damage = openingBlow(damage, backstabChance, rolls, say, pool, OPENING_TEXTS);
+      if (damage > 0 && pool.backstab) notes.backstab = true;
     }
   }
   if (weapon && damage > 0 && (weapon.poisonType ?? -1) !== -1) {

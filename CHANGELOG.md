@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Changed: Sneak attacks and backstabs no longer stack on one blow. A backstab triples the hit and a sneak attack doubles it, but never both; short blades, Silent Death, Cheap Shot, Nocturnal's set and Firmament's bonuses against unaware foes now add together, and the whole bonus tops out at four times the normal hit. Arrows with weapon abilities now get the sneak attack too, and the number shown on a hit is the damage that lands.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

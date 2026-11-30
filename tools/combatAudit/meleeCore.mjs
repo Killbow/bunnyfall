@@ -278,7 +278,8 @@ function probes() {
     const real = makeEnemyEntity(143, ENEMY_BASICS[143], { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0, hitPointsPerLevel: 8 }, 10, mulberry32(3));
     out.barbarianEntity = { mobileType: 143, careerIndex: real.careerIndex, isClass: real.isClass, groupByCareer: enemyEntityGroup(real.careerIndex), undeadGroup: ENEMY_GROUPS.Undead };
   }
-  // P6: unaware / backstab / crit stacking on one dagger blow (calculateAttackDamage, then resolveHit's x2).
+  // P6: unaware / backstab / crit stacking on one dagger blow. Since fix plan S3a.8 the sneak double, the backstab and
+  // the unaware lines land inside calculateAttackDamage as one opening pool (openingPool.js), capped at x4.
   {
     const w = makeWeapon(113, 9);
     const p = makePlayer({ skill: 100, str: 100, weapon: w, crit: 100 });
@@ -289,7 +290,6 @@ function probes() {
         w.currentCondition = w.maxCondition;
         const foe = makeFoe('monster_av0');
         let d = calculateAttackDamage(p, foe, { ...playerAttackOptions(w, 'StrikeLeft', backstab, Math.random), unaware, dfRand: () => Math.floor(Math.random() * 32768) });
-        if (d > 0 && unaware) d *= 2; // playerWeapon.js:408 resolveHit
         if (d > 0) { tot += d; n++; }
       }
       return +(tot / Math.max(1, n)).toFixed(3);
@@ -297,6 +297,8 @@ function probes() {
     const base = run(0, false);
     out.sneakStack = { meanPerHit_front: base, backstab100: run(100, false), unaware: run(0, true), backstab100_unaware: run(100, true) };
     out.sneakStack.ratio_backstab_unaware = +(out.sneakStack.backstab100_unaware / base).toFixed(3);
+    out.sneakStack.ratio_max = +(Math.max(out.sneakStack.backstab100, out.sneakStack.unaware, out.sneakStack.backstab100_unaware) / base).toFixed(3);
+    out.sneakStack.withinOpeningCap = out.sneakStack.ratio_max <= 4 + 0.05; // crit and rounding move single blows a little
   }
   // P7: swing period floor and pace: SPD 100, a dagger, every pace registrant at its 50% ceiling.
   {

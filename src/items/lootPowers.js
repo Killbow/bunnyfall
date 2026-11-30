@@ -35,6 +35,7 @@ import { SKILLS } from '../characters/skills.js';
 import { friendlyProtected } from '../combat/playerWeapon.js';
 import { KNIGHT_CITY_WATCH } from '../characters/mobileTypes.js';
 import { healthShare } from '../combat/healthShare.js';
+import { poolOpening } from '../combat/openingPool.js';
 import { regenShare } from '../worldEvents/courtRules.js';
 
 export const THORNS_CAP = 10;
@@ -144,7 +145,7 @@ export function lootBlow(weapon, damage, attacker, target, info) {
     switch (p.kind) {
       case 'bane': if (target.affinity !== 'Human' && p.foes.includes(target.careerIndex)) pct += p.pct; break;
       case 'cromwark': if (target.wildFoe) pct += p.pct; break;
-      case 'unaware': if (info?.unaware) pct += p.pct; break;
+      case 'unaware': if (info?.unaware && !poolOpening(info, p.pct / 100)) pct += p.pct; break;
       case 'sanctified': if (group === p.group) pct += p.pct; break;
       case 'flow': pct += p.pct * flowStacks(now); break;
       case 'venom': flat += Math.floor(p.flat * (share(target) < 0.5 ? 2 : 1) * elementShare(target, 'poison')); break;

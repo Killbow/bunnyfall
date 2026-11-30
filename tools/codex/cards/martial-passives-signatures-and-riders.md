@@ -9,6 +9,7 @@ files:
   - src/characters/martialPaths.js
   - src/combat/techniques.js
   - src/combat/technique/techniqueBlow.js
+  - src/combat/openingPool.js
   - src/combat/technique/techniqueRoster.js
   - src/combat/technique/techniqueFx.js
   - src/player/playerHeal.js
@@ -35,7 +36,7 @@ traps:
   - "Stand Firm (juggernaut): `martialHurt` fires only when a single hurt drops health from at or above `standFirm.below` (0.3) to below it, and never when `saved` is set by a death save. It heals 20% and recovers after 180 s."
   - "Flowing Steel (blademaster): +3% per stack, up to 5 stacks, with a 4 s window that each landed blow refreshes. `martialHudChips` shows the stack count on the HUD."
   - "`neverCounts` (City Watch, PlayerAlly) blocks kill and landed riders."
-  - "Cheap Shot (`info.unaware`) and Blackjack's second hit (`foeUnaware`) require an unaware enemy."
+  - "Cheap Shot (`info.unaware`) and Blackjack's second hit (`foeUnaware`) require an unaware enemy. Both pay into the one opening pool (`opening-pool-sneak-backstab-unaware`): Cheap Shot adds +0.25, and the second hit repeats the plain blow only as far as `openingRoom` allows. Riders read the plain landed number (`plainOfOpening`)."
   - "Rider windows open in `registerTechniqueUsedListener` when the press is paid. All other riders fire in `registerTechniqueLandedListener`."
 dfu: []
 tags:
