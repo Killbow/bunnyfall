@@ -7172,6 +7172,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   eliteDungeonFight = createEliteDungeonFight({
     io: () => (isOnlinePage() ? insigniaIo() : null), book: () => eliteDungeonBook,
     loc: () => (_mode() === 'dungeon' ? modes?.dungeonLocation ?? null : null), foes: () => _dungeonPool()?.foes ?? [],
+    layoutCount: () => _dungeonPool()?.layoutFoeCount,
     standNear: (mt) => (modes?.sifritArenaHere?.() ? _dungeonPool()?.spawnLooseFoe?.(mt, modes.sifritArenaCentre()) ?? null : _standLooseFoe(mt)), standAt: (mt, at) => _dungeonPool()?.spawnLooseFoe?.(mt, at) ?? null,   // SIFRIT-ARENA: in her court she stands at its north, not by a player
     portal: (entry) => modes?.sifritPortalOpen?.(entry) === true, won: () => { modes?.sifritArenaWon?.(); },
     feet: () => (walkMode && playerSpawned && playerEntity.health > 0 ? player.pos : null), say: (text) => chatNotice(text),

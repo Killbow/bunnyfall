@@ -76,3 +76,65 @@ test('they stay until cleansed; at the cap nothing rises; a cleansing lets an em
   for (const e of full.list) if (e.key !== key) assert.ok(standing.has(e.key), `${e.key} still stands`);
   f.sql.close();
 });
+
+test('small halls open the rift using only defenders from the layout', async () => {
+  const { createEliteDungeonFight } = await import('../src/systems/eliteDungeons/edFight.js');
+  const loc = { eliteDungeon: { key: '1:1' } };
+  const foes = Array.from({ length: 12 }, (_, i) => ({ entity: { edFoe: true }, dead: i < 2 }));
+  let count, portals = 0;
+  const fight = createEliteDungeonFight({
+    loc: () => loc, foes: () => foes, layoutCount: () => count, say() {}, feet: () => null,
+    portal() { portals++; return true; },
+  });
+  fight.frame();
+  assert.equal(portals, 0);
+  count = 5;
+  fight.frame();
+  assert.equal(portals, 0);
+  foes[2].dead = true;
+  fight.frame();
+  assert.equal(portals, 1);
+});
+
+test('reset retires standing keys and preserves completed runs and rewards', async () => {
+  const f = fixture();
+  const { list } = await read(f, T0);
+  const key = list[0].key;
+  await eliteDungeonSummon({ db: f.db, nowS: T0 }, { id: 'p1' }, { key });
+  await eliteDungeonClear({ db: f.db, nowS: T0 + 100 }, { id: 'p1' }, { key });
+  f.sql.exec(readFileSync(new URL('../server-account/migrations/0227_reset_active_crystal_dungeons.sql', import.meta.url), 'utf8'));
+  const after = await read(f, T0 + 200);
+  assert.equal(after.list.length, 0);
+  assert.deepEqual(after.cleansed.map(e => e.key), [key]);
+  assert.equal(f.sql.prepare('SELECT nyx_found FROM players').get().nyx_found, 50);
+  assert.ok((await read(f, T0 + ED_BATCH_S)).list.length >= ED_BATCH_MIN);
+  f.sql.close();
+});
+
+test('a replicated Sifrit death can finish after missing presence and leaving the court', async (t) => {
+  const { createEliteDungeonFight } = await import('../src/systems/eliteDungeons/edFight.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let loc = { eliteDungeon: { key: '1:2' }, sifritArena: true };
+  let present = false;
+  const dropped = [];
+  const io = { base: 'https://test.invalid', fetch: async (url) => {
+    if (url.endsWith('/summon')) {
+      present = true;
+      return Response.json({ summon: true });
+    }
+    return present ? Response.json({ cleansed: true, nyx: 50 }) : Response.json({ error: 'ed-not-present' }, { status: 409 });
+  } };
+  const fight = createEliteDungeonFight({
+    loc: () => loc, io: () => io, book: () => ({ drop: (key) => dropped.push(key) }),
+    foes: () => [{ dead: true, entity: { edSifrit: true } }], layoutCount: () => 0,
+    feet: () => null, say() {},
+  });
+  fight.frame();
+  loc = null;
+  fight.frame();
+  await new Promise(setImmediate);
+  assert.equal(present, true);
+  t.mock.timers.tick(15000);
+  await new Promise(setImmediate);
+  assert.deepEqual(dropped, ['1:2']);
+});
