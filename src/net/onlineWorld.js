@@ -316,7 +316,7 @@ export function createOnlineWorld(shared) {
   const dungeonAuthority = (now = performance.now()) => !(shared.online?.room && isWorldRoom(shared.online.room) && shared.online.status === 'open' && shared.online.host && !shared.online.isHost() && seatClock.live(now));
 
   const ROOM_HOLD_MS = 500;
-  const ONLINE_LOOK_CHECK_MS = 1000;
+  const ONLINE_LOOK_CHECK_MS = 250;
 
   // One shared minter caches no token, so each socket mints a fresh one, as the relay's spend-once rule needs.
   // Each mint's answer names this device's player, and every live session adopts it.
