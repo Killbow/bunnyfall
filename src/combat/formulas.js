@@ -425,7 +425,9 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
     _attackOnPlayerHook?.(attacker, target, damage, struckPart);
   }
   if (attacker.isPlayer && !attacker.peer && !target.isPlayer && damage > 0) {
-    const info = { backstab: notes.backstab, blow: whole };
+    // `opening` is the blow's pool (openingPool.js): `opening.factor` is the opener multiplier already in `damage`, so a
+    // listener that spreads the blow to others (cleave) can divide it out.
+    const info = { backstab: notes.backstab, blow: whole, opening: pool };
     for (const fn of _playerStrikeListeners.values()) { try { fn(attacker, target, damage, weapon, info); } catch { } }
   }
   return report(damage);
