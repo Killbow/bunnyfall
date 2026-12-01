@@ -1,4 +1,4 @@
-import { showAbilityArt } from './abilityArt.js';
+import { showAbilityArt, showAbilityProc } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
 import { newBlowSeq } from '../../net/peerBlowLaw.js';
@@ -71,7 +71,14 @@ function deliveryFor(id, ctx) {
 // `seq`: the use's one blow sequence (R6.4): every beat and arrow of this cast leaves online under the same `q`.
 function markers(cast, entity) {
   cast.seq ??= newBlowSeq();
-  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon, seq: cast.seq };
+  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon, seq: cast.seq,
+    noteProc: (foe, kind) => procAt(cast.ability.id, kind, foe) };
+}
+
+// R8: an opening paid off or a rider taking hold shows over the struck foe (abilityArt.js showAbilityProc, local only).
+function procAt(id, kind, foe) {
+  const feet = foe?.ai?.feet;
+  if (feet) showAbilityProc(id, kind, [feet[0], feet[1] + (foe.ai.height ?? 1.6) * .55, feet[2]]);
 }
 
 function canPlant(tc) {
@@ -137,6 +144,7 @@ function startMelee(chain, { rig, tc, entity }) {
       rig.daggerMark = { target: foe.entity, remaining: profile.targetMark.seconds, bonus: profile.targetMark.bonus };
       const at = foe.ai?.feet;
       if (at) cue('markTarget', 'hit', tc.door, { at, ground: at[1] });
+      procAt(cast.ability.id, 'rider', foe);
       return 0;
     };
   } else if (DAGGER_MILESTONES.includes(cast.ability.id)) {
@@ -301,6 +309,10 @@ function release(cast, ctx) {
     const icon = effects.some(effect => effect.type === 35) ? 12 : effects.some(effect => effect.type === 23) ? 23 : 0;
     door.castOnPlayer({ icon, name: cast.ability.name, element: 4, rangeType: 0, effects: payload },
       { placement, companionRange: effects[0].companionRange });
+    if (cam?.feet) {   // R8: the shield or buff it grants (a self cast already shows its buff at release)
+      const kind = effects.some(effect => effect.type === 35) ? 'shield' : delivery.kind === 'self' ? null : 'buff';
+      if (kind) showAbilityProc(cast.ability.id, kind, [cam.feet[0], cam.feet[1] + 1.1, cam.feet[2]], { yaw: cam.yaw });
+    }
   };
   if (delivery.kind === 'self') {
     if (delivery.accuracy) setRacialAccuracy(ctx.entity, delivery.accuracy);
@@ -376,7 +388,7 @@ function stateFor(entity) {
       if (moment === 'wind-up' || (moment === 'release' && cast.delivery.kind === 'self')) {
         const { cam, door } = state.ctx.tc;
         if (cam?.feet) showAbilityArt(door, cast.ability.id, moment === 'release' ? 'self' : 'wind-up',
-          [cam.feet[0],cam.feet[1]+1.1,cam.feet[2]], { yaw: cam.yaw });
+          [cam.feet[0],cam.feet[1]+1.1,cam.feet[2]], { yaw: cam.yaw, windUpMs: cast.delivery.windUpMs });
       }
       if (moment === 'release' && cast.delivery.capstone) {
         const { cam, door } = state.ctx.tc;
@@ -577,6 +589,7 @@ export function claimAbilityEvents(events, tc) {
       }
       if (profile.slow && abilityMayStrike(foe) && !hasActiveEffect(foe.entity, 'slowed')) {
         assignModBundle(foe.entity, { name: cast.ability.name, kind: 'slowed', rounds: profile.slow });
+        procAt(cast.ability.id, 'rider', foe);
       }
       if (foe.ai?.feet) cue(profile.impactFx ?? 'markTarget', 'hit', door, { at: [...foe.ai.feet], ground: foe.ai.feet[1] });
     } : null;

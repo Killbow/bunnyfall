@@ -639,6 +639,15 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'mwSteelHelm', initial: 'closed', online: 'player', tiers: Object.freeze([['closed', 'Closed'], ['open', 'Open']]) }),
   }),
   Object.freeze({
+    id: 'ability-pixel-look',   // R8: render/abilityPixelFx.js, ui/abilityPixelIcon.js, combat/abilities/abilityLook.js
+    group: 'combat',
+    get title() { return t('features.abilityPixelLook.title', 'Pixel ability effects'); },
+    get note() { return t('features.abilityPixelLook.note', 'Gives each family of combat abilities its own pixel-art look: wind-ups, hits, shields, buffs and openings, and matching hotbar and spellbook icons. Off brings back the earlier light trails and line icons.'); },
+    get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
+    kinds: Object.freeze(['enhanced', 'classic']),
+    control: Object.freeze({ store: 'prefs', key: 'abilityPixelFx', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'beast-footwear',
     group: 'combat',
     get title() { return t('features.beastFeet.title', 'Beast Footwear'); },

@@ -36,8 +36,14 @@ registerAttackResolutionListener('melee-hit-fx', (r) => {
   meleeHitFxSpawn(r.critical || r.backstab ? 'crit' : 'spark', [feet[0], feet[1] + BODY_M, feet[2]]);
 });
 
+/** @type {((renderer: any) => void)[]} */
+const layers = [];
+/** Another sheet effect that rides this pass each frame (R8: render/abilityPixelFx.js, loaded on the first ability). @param {(renderer: any) => void} draw */
+export function registerSpriteFxLayer(draw) { if (!layers.includes(draw)) layers.push(draw); }
+
 /** Draw the live hit effects. @param {any} renderer */
 export function meleeHitFxDraw(renderer) {
+  for (const draw of layers) draw(renderer);
   if (!live.length) return;
   const now = performance.now() / 1000, out = [];
   for (let i = live.length - 1; i >= 0; i--) {

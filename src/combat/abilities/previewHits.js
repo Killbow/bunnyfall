@@ -154,6 +154,8 @@ export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, sec
   if (blow.opening || blow.exploit) bonus += weaponOpening(blow.actor, foe, {
     opening: blow.opening, exploit: blow.exploit, woundDamage: rolled * blow.mult,
   });
+  if (bonus > 0) blow.noteProc?.(foe, 'opening');   // R8 look only: the numbers above are untouched
+  if (blow.opening) blow.noteProc?.(foe, 'rider');
   const share = splashShare ?? (secondary ? 0.55 : 1);
   return Math.max(1, Math.round(rolled * abilityOpening(blow.mult + extra, bonus, opening) * share));
 }

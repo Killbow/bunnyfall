@@ -1,3 +1,5 @@
+import { GROUP_MATERIAL, abilityLookGroup, abilityPixelOn } from './abilityLook.js';
+
 const looks = new Map();
 function family(material, entries) {
   for (const [action, form] of Object.entries(entries)) looks.set(action, { material, form });
@@ -56,12 +58,38 @@ for (const [action, finish] of Object.entries(finishes)) looks.get(action).finis
 
 export const abilityArt = id => looks.get(id?.split('.').at(-1));
 
+// R8: with the pixel look on (abilityLook.js), the wind-up, self and impact moments and the procs play the family's
+// pixel sheets (render/abilityPixelFx.js, imported on the first event); the swing and arrow trails stay ribbons, in
+// the family's colour. With it off, everything is the particle art above, as before.
+const PIXEL_MOMENTS = new Set(['wind-up', 'self', 'impact']);
+let pixelFx = null, pixelLoad = null;
+const pixelQueue = [];
+function playPixel(look, phase, at, options) {
+  if (typeof document === 'undefined') return;   // node tools and tests: nothing to draw
+  if (pixelFx) { pixelFx.abilityPixelEvent(look, phase, at, options); return; }
+  if (pixelQueue.length < 8) pixelQueue.push([look, phase, [...at], options]);
+  pixelLoad ??= import('../../render/abilityPixelFx.js').then((m) => {
+    pixelFx = m;
+    for (const args of pixelQueue.splice(0)) m.abilityPixelEvent(...args);
+  }).catch((e) => { pixelLoad = null; pixelQueue.length = 0; console.warn('[ability] pixel effects failed to load:', e?.message ?? e); });
+}
+
 export function showAbilityArt(door, id, phase, at, options = {}) {
   if (!door?.fx || !at) return;
   const art = abilityArt(id);
   if (!art) return;
-  door.fx('ability-art', at, { ...options, phase, form: art.form, material: art.material });
+  const look = abilityPixelOn() ? abilityLookGroup(id) : null;
+  if (look && PIXEL_MOMENTS.has(phase)) { playPixel(look, phase, at, options); return; }
+  const material = (look && GROUP_MATERIAL[look.group]) || art.material;
+  door.fx('ability-art', at, { ...options, phase, form: art.form, material });
   if (art.finish && (phase === 'impact' || phase === 'self')) {
-    door.fx('ability-art', at, { ...options, phase: 'finish', form: art.finish, material: art.material });
+    door.fx('ability-art', at, { ...options, phase: 'finish', form: art.finish, material });
   }
+}
+
+/** R8 procs (pixel look only; the particle look never had them): 'opening', 'rider', 'shield' or 'buff' at `at`. */
+export function showAbilityProc(id, kind, at, options = {}) {
+  if (!at || !abilityPixelOn()) return;
+  const look = abilityLookGroup(id);
+  if (look) playPixel(look, kind, at, options);
 }
