@@ -404,6 +404,7 @@ import { createLairDoor } from '../world/lairHost.js';
 import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
+import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -2554,6 +2555,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   setDeathPresenter(() => {
     poiEditorLeave?.('back');
     if (csaRuntime) csaCall(() => csaRuntime.OnPlayerDeath());
+    try { holdUpDied(); } catch (e) { console.error('[holdUp] the death take failed:', e?.message ?? e); }   // BUNNYFALL: a hold-up's band takes its share
     if (!(townTalk.overlay instanceof DeathScreen)) {
       _deathWasOnline = _onlineWorldSession();
       townTalk.showOverlay(new DeathScreen({ eyeHeight: player.eye[1] - player.pos[1], capsuleHeight: player.height, onReset: () => (legacyDeathReset() || (_deathWasOnline ? respawnOnlinePlayer() : endRunToTitleMenu(renderer))), rises: () => legacyHost?.willRise() ?? false }));
@@ -7292,6 +7294,13 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiTest() { return poiTest; },
   });
   const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntime, prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w) });   // BUNNYFALL: the Trade window at the Wagon Yard
+  worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
+    entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
+    driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,
+    hideoutsNear: (x, z) => livingHideoutsHostOf().hideoutsNear(x, z), bandAt: (h, t) => livingHideoutsHostOf().bandAt(h, t), peers: () => peersNear(), scenePos: () => player.pos, forward: hccForward,
+    feetAt: (x, z) => { const n = state.worldCoords([x, 0, z]); return tvSceneOf(n.x, n.z, 0); }, spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, allied: false, loose: true, transient: true, managed: true }), remove: (f) => exteriorFoes.removeFoe(f), inPool: (f) => exteriorFoes.foes.includes(f),
+    busy: () => townTalk.overlayActive, ask: (lines, options) => townTalk.showOverlay(new ChoiceWindow({ lines, options })), say: (text) => townTalk.say(text), stopTravel: () => { if (travelOptions?.isTravelActive) travelOptions.messages.pauseTravel(); },
+  }));
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,

@@ -145,6 +145,7 @@ export function splitStack(list, stack, numberToPick, { rolls = Math.random } = 
     if (w > 0) picked.value = w;
   }
   if (stack.bound === true) picked.bound = true;
+  if (stack.tradeFrom != null) picked.tradeFrom = stack.tradeFrom;   // BUNNYFALL: part of a trade-crate stack keeps where it was bought
   if (stack[PATRON_COUNTER_MARK] === true) picked[PATRON_COUNTER_MARK] = true;
   if (Number.isInteger(stack[COUNTER_PAID_MARK])) picked[COUNTER_PAID_MARK] = stack[COUNTER_PAID_MARK];
   if (Number.isInteger(stack[COUNTER_VALUE_MARK])) picked[COUNTER_VALUE_MARK] = stack[COUNTER_VALUE_MARK];
