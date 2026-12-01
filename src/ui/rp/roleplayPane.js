@@ -93,7 +93,10 @@ export function drawRoleplayPane(body, render, kit) {
   ({ me: drawMe, gestures: drawGestures, dice: drawDice, writing: drawWriting, scenes: drawScenes, social: drawSocial, storyteller: drawStoryteller })[section](detail, ui);
   wrap.append(detail);
   body.append(wrap);
+  // A new section starts at its top; the menu keeps the old scroll across a redraw otherwise.
+  if (drawn !== section) { drawn = section; const top = () => { detail.scrollTop = 0; }; top(); globalThis.requestAnimationFrame?.(top); }
 }
+let drawn = '';
 
 /** The small builders every section uses. */
 function makeUi(kit, online) {
