@@ -115,7 +115,15 @@ export class MusicService {
     return this.player;
   }
 
+  /** BUNNYFALL RP: a storyteller's scene music (src/rp/storyteller/storytellerHost.js) holds one track; while held, every
+   *  ask plays it (the director's next pick at its end replays it) and stop and fade wait. Null lets go. */
+  hold(name) {
+    this._held = name || null;
+    return this._held ? this.playSong(this._held) : (this.fadeOut(), true);
+  }
+
   playSong(name) {
+    if (this._held) name = this._held;
     const player = this._ensurePlayer(this._made.has(name));
     // With no context yet the request is kept for the first gesture, not dropped.
     if (!player) {
@@ -157,6 +165,7 @@ export class MusicService {
   }
 
   fadeOut(seconds = MUSIC_FADE_OUT_S) {
+    if (this._held) return;
     this._pending = null;
     if (this._switch) { this._switch.to = null; this._current = null; return; }
     if (!this.playing || this._current === null) { this.stop(); return; }
@@ -247,6 +256,7 @@ export class MusicService {
   get playing() { return Boolean(this.player?.playing || this._audio?.playing); }
 
   stop() {
+    if (this._held) return;
     this._current = null;
     // The pending request is cleared too, or the next gesture restarts the song this stop ended.
     this._pending = null;

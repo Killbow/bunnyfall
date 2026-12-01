@@ -208,6 +208,7 @@ export const ROUTES = new Set([
   '/v1/garrisons', '/v1/garrisons/recruit', '/v1/garrisons/orders', '/v1/garrisons/dismiss',
   '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market',
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
+  '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service',
   '/v1/bards/service',

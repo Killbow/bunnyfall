@@ -11,6 +11,7 @@ import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, froz
 import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
 import { partyFrame, amapFrame, questFrame } from './party.js';
 import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
+import { storyFrame } from './story.js';   // BUNNYFALL RP: the storyteller's word
 
 export const ONLINE_FRAME_HANDLERS = new Map([
   ['welcome', welcomeFrame],
@@ -67,6 +68,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['event', eventFrame],
   ['home', homeFrame],
   ['dm', dmFrame],
+  ['story', storyFrame],
   ['frozen', frozenFrame],
   ['muted', mutedFrame],
   ['law', lawFrame],

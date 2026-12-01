@@ -57,6 +57,9 @@ export const CONTENT = Object.freeze({
   // Off: no blank journals in shops, journals and players' books stay shut, no /note, and NPCs repeat no players' deeds
   // (src/written/, src/net/writtenLaw.js). Books, notes and rumours stay on the account service.
   writtenWorld: true,
+  // Off: the RP suite's storyteller tools stand down: /npc, /scene, /sound, /music, /handout and /beacon answer that they
+  // are switched off, and the game draws no beacon and plays no scene music (src/rp/storyteller/storytellerHost.js).
+  storyteller: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

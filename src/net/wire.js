@@ -4,6 +4,7 @@ import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
+import { storyIn } from './storytellerLaw.js';   // BUNNYFALL RP: the storyteller's tools
 import { FACE_INDEX_MAX } from '../characters/roxArgonians.js';
 import { validStaffEventIn } from './staffEvent/staffEventLaw.js';
 import { validRprIn } from '../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
@@ -1354,6 +1355,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.c != null && !c) return { error: 'bad narrate' };
     return text ? { t: 'narrate', text, ...(c ? { c } : {}) } : { error: 'bad narrate' };
   }
+  if (m.t === 'story') return hasHello ? (storyIn(m) ?? { error: 'bad story' }) : { error: 'story before hello' };   // BUNNYFALL RP (net/storytellerLaw.js)
   if (m.t === 'stage') {
     if (!hasHello) return { error: 'stage before hello' };
     return m.kind === '' || LIVE_EVENTS.includes(m.kind) ? { t: 'stage', kind: m.kind } : { error: 'bad stage' };

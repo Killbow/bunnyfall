@@ -44,7 +44,7 @@ export class EntryPart {
     const house = c.hn ? { hn: c.hn, ...(c.hc ? { hc: c.hc } : {}), ...(c.hb ? { hb: c.hb } : {}), ...(c.hg ? { hg: c.hg } : {}) } : {};
     if (c.fo) house.fo = c.fo;
     if (c.hd === 1) this._hidHellos.add(m);
-    return { name: c.n, kind: c.k, subject: c.s, title: c.t, ts: c.ts, glyphs: c.g, gx: c.gx, au: c.au, pi: c.pi, rb: c.rb, mu, lt, lv: c.lv, ...guild, gio: c.i, ar: c.ar, cl: c.cl, ...house, ci: c.ci, wa: c.wa, ...(c.vn === 1 ? { vn: 1 } : {}) };
+    return { name: c.n, kind: c.k, subject: c.s, title: c.t, ts: c.ts, glyphs: c.g, gx: c.gx, au: c.au, pi: c.pi, rb: c.rb, mu, lt, lv: c.lv, ...guild, gio: c.i, ar: c.ar, cl: c.cl, ...house, ci: c.ci, wa: c.wa, ...(c.vn === 1 ? { vn: 1 } : {}), ...(c.sy ? { sy: c.sy } : {}) };
   }
   async _loadKey() {
     if (this._verifyKey === undefined) {
