@@ -17,6 +17,7 @@ import { calculateCastCost, rawCastCost, castSchool, EFFECT_COST_TABLE } from '.
 import { tellSpellLanded } from './spellPower.js';
 import '../characters/arcanePowers.js';
 import '../characters/firmamentPowers.js';
+import './offlineManaRegen.js';   // F2 (M16): offline, the Firmament's in-fight magicka regen ceiling every round
 import { createBunnySpellEngine } from './bunnySpellEngine.js';
 import { peerHeard } from '../net/peerFx.js';
 import { RESCUE_TYPE, spellHas } from './bunnySpellLaw.js';

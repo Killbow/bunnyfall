@@ -6,6 +6,7 @@ kind: "overview"
 parent: null
 files:
   - "src/magic/manaIncome.js"
+  - "src/magic/offlineManaRegen.js"
   - "src/combat/balance/spells.js"
   - "src/characters/arcanePowers.js"
   - "src/characters/firmamentPowers.js"
@@ -24,8 +25,9 @@ invariants:
   - "Soul Lance refunds `min(damage x 1/4, paid x SOUL_LANCE_PAID_MOST)`; the Panoply refunds once per cast (its `lastCost` clears); Unravel, Beguile and Conduit use the same budget."
   - "Kill restores go through `killMana(entity, foe, pct)`: all restores for one foe together at most `KILL_RESTORE_MOST` (15) percent of max magicka."
   - "Online, Inability To Regen Spell Points is worth 0 class points (`advDisAdjustment`), because resting ignores it there."
+  - "In-fight regeneration is one rule in both lanes (F2, M16): online the Firmament `mpRegen` gives up to `STAT_DEFS.mpRegen.max` per mille of max magicka a magic round; offline (no Firmament) `offlineManaRound` gives that ceiling every round, except to a class with Inability To Regen Spell Points."
 traps:
-  - "Regeneration (Firmament `mpRegen`, Wellspring attune) is not a refund and stays outside the budget."
+  - "Regeneration (Firmament `mpRegen`, offline `offlineManaRound`, Wellspring attune) is not a refund and stays outside the budget, but counts in `income_share_60s`."
   - "The budget's clock is `performance.now()`; probes set it with `_setManaIncomeClockForTests`."
 dfu: []
 tags:
@@ -43,3 +45,5 @@ Fix plan R3.6 (13 C3, A7): sustained magicka income stays under a quarter of wha
 - **Kill restores** (`killMana`): Wellspring, Soul Siphon, Firmament, Death's Due, Soul Well and the Wyrd harvest share
   one cap per kill.
 - **Inability To Regen** online: no class points (MAG-15).
+- **Offline regen** (F2, M16): `offlineManaRegen.js`, a magic-round hook wired by `hostMagic.js`: 1% of max magicka a
+  round offline, the online Firmament ceiling. Offline pure casters still miss the 120-240 s boss band with it.
