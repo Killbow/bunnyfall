@@ -24,8 +24,21 @@ import { liveVampirism } from '../afflictions/racialLive.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
 import { blowTaken } from './blowTaken.js';
+import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
+import { registerModifier } from './core/modifiers.js';
 import { newOpening, openingBlow } from './openingPool.js';
 import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups.js';
+
+// R2.4: the attack tail's terms (calculateAttackDamage), in the order they run
+const TAIL = Object.freeze({
+  preview: registerModifier('formulas.preview-physical', 'ability', 'calculateAttackDamage: the ability preview factor on a physical actor'),
+  foeScale: registerModifier('formulas.foe-damage-scale', 'tail', 'calculateAttackDamage: an enemy entity damageScale (elite, boss, wild giant)'),
+  blight: registerModifier('formulas.cromwark-blight', 'tail', 'calculateAttackDamage: Cromwark haze and blight on a foe blow at the player'),
+  mentorGear: registerModifier('formulas.mentor-gear', 'gear', 'calculateAttackDamage: mentor mode scales a mentored player gear down'),
+  mentorTaken: registerModifier('formulas.mentor-taken', 'tail', 'calculateAttackDamage: mentor mode damage taken'),
+  registries: registerModifier('blowTaken.registries', 'guards', 'blowTaken.js: weaponBlowMods (offence registries) then the target guard registries'),
+  racialGuard: registerModifier('formulas.racial-guard', 'guards', 'calculateAttackDamage: racialGuardDamage'),
+});
 
 export const dice100 = (chance, roll01 = Math.random()) => Math.floor(roll01 * 100) < chance;
 
@@ -388,24 +401,30 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   damage = shared(Math.max(0, damage));
   damageEquipment(attacker, target, damage, weapon, struck, { rolls, say });
   }
-  if (damage > 0 && !target.isPlayer && !target.peer && previewPhysicalActor(attacker)) {
-    damage = Math.round(damage * 1.20);
-  }
-  if (!attacker.isPlayer && damage > 0 && Number.isFinite(attacker.damageScale) && attacker.damageScale !== 1) {
-    damage = Math.max(1, Math.round(damage * attacker.damageScale));
-  }
-  if (!attacker.isPlayer && target?.isPlayer && damage > 0 && foeDamageMult() > 1) damage = Math.max(1, Math.round(damage * foeDamageMult()));
-  if (damage > 0 && attacker.isPlayer && !attacker.peer) {
-    const k = mentorGearScale(attacker);
-    if (k < 1) damage = Math.max(1, Math.round(damage * k));
-  }
-  if (damage > 0 && target?.isPlayer && !target.peer && !attacker.isPlayer) {
-    const m = mentorDamageTakenMult(target);
-    if (m > 1) damage = Math.max(1, Math.round(damage * m));
-  }
+  // R2.4 (13 WP-20): the tail as a damage packet (src/combat/core/damagePacket.js), each step a registered term in
+  // today's order and rounding; nothing is capped (balanceConfig.js `enforce` is off)
   const takenInfo = { kind: weapon && weaponSkillUsed(weapon.templateIndex) === SKILLS.Archery ? 'arrow' : 'melee', ...(blowInfo ?? {}) };
-  damage = blowTaken(damage, attacker, target, weapon, takenInfo);
-  damage = racialGuardDamage(damage, attacker, target, takenInfo.kind);
+  const tail = makePacket(damage, { kind: takenInfo.kind });
+  addTerm(tail, { id: TAIL.preview, op: 'scale', k: 1.20, when: (d) => d > 0 && !target.isPlayer && !target.peer && previewPhysicalActor(attacker) });
+  addTerm(tail, { id: TAIL.foeScale, op: 'scale', floor1: true, k: () => attacker.damageScale, when: (d) => !attacker.isPlayer && d > 0 && Number.isFinite(attacker.damageScale) && attacker.damageScale !== 1 });
+  addTerm(tail, { id: TAIL.blight, op: 'scale', floor1: true, k: () => foeDamageMult(), when: (d) => !attacker.isPlayer && target?.isPlayer && d > 0 && foeDamageMult() > 1 });
+  addTerm(tail, { id: TAIL.mentorGear, op: 'fn', fn: (d) => {
+    if (d > 0 && attacker.isPlayer && !attacker.peer) {
+      const k = mentorGearScale(attacker);
+      if (k < 1) d = Math.max(1, Math.round(d * k));
+    }
+    return d;
+  } });
+  addTerm(tail, { id: TAIL.mentorTaken, op: 'fn', fn: (d) => {
+    if (d > 0 && target?.isPlayer && !target.peer && !attacker.isPlayer) {
+      const m = mentorDamageTakenMult(target);
+      if (m > 1) d = Math.max(1, Math.round(d * m));
+    }
+    return d;
+  } });
+  addTerm(tail, { id: TAIL.registries, op: 'fn', fn: (d) => blowTaken(d, attacker, target, weapon, takenInfo) });
+  addTerm(tail, { id: TAIL.racialGuard, op: 'fn', fn: (d) => racialGuardDamage(d, attacker, target, takenInfo.kind) });
+  damage = resolveDamage(tail);
   if (damage > 0) breakNormalPowerConcealment(attacker);
   const whole = !(blowWeight < 1) || rolls() < blowWeight;
   // As in DFU, a player strike runs Strikes payloads even at 0 damage, and an enemy strike only above 0.

@@ -15,6 +15,8 @@ import {
   pcaaoPercentageReductionCalculationWithWeapon, pcaaoPercentageReductionCalculationForMonsters,
 } from './pcaao.js';
 import { armorPierceShare } from './armorPierce.js';
+import { secondaryPacket, addTerm, resolveDamage } from './core/damagePacket.js';
+import { registerModifier } from './core/modifiers.js';
 // This import registers the whole melee rework; formulas.js cannot import it while entityMods.js is mid-load.
 import { MELEE_REWORK, cleaveOf } from './meleeRework.js';
 
@@ -65,6 +67,11 @@ const openingOf = (info) => {
 // strike that did not come from resolveHit). The cleave starts at the swing's first cleaving primary, skips every body
 // the swing struck, and gives each other body its share of the blow through that body's own armour.
 let _swing = null;
+const CLEAVE = Object.freeze({
+  bare: registerModifier('meleeCleave.primary-armour-off', 'armour', 'closeSwing: the primary blow before its target armour'),
+  share: registerModifier('meleeCleave.share', 'secondary', 'closeSwing: the cleave share of the weapon (meleeRework cleaveOf)'),
+  armour: registerModifier('meleeCleave.body-armour', 'armour', 'closeSwing: each cleaved body own armour'),
+});
 function openSwing() {
   const s = { struck: new Set(), first: null };
   _swing = s;
@@ -78,11 +85,15 @@ export function closeSwing() {
   if (!p || !playerDoor()) return;
   const c = cleaveOf(p.weapon);
   const modules = pcaaoModules();
-  const raw = p.damage / Math.max(KEEP_FLOOR, armourKeep(p.attacker, p.target, p.weapon, modules));
-  const share = (raw * c.share) / 100;
+  // R2.4 (13 WP-20): the cleave is a secondary packet of the first primary's blow - its armour taken off, its share -
+  // and each body's packet puts that body's own armour back on (cleaveNear rounds at the landing, as before)
+  const parent = secondaryPacket(p.damage, 'cleave');
+  addTerm(parent, { id: CLEAVE.bare, op: 'div', k: Math.max(KEEP_FLOOR, armourKeep(p.attacker, p.target, p.weapon, modules)) });
+  addTerm(parent, { id: CLEAVE.share, op: 'ratio', k: c.share, den: 100 });
+  const share = resolveDamage(parent);
   cleaveNear(p.target, (p.damage * c.share) / 100, p.weapon, {
     count: c.count, metres: c.metres, skip: s.struck,
-    amountFor: (entity) => share * armourKeep(p.attacker, entity, p.weapon, modules),
+    amountFor: (entity) => resolveDamage(addTerm(secondaryPacket(share, 'cleave'), { id: CLEAVE.armour, op: 'mul', k: armourKeep(p.attacker, entity, p.weapon, modules) })),
   });
 }
 

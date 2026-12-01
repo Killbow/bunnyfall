@@ -14,6 +14,8 @@ files:
   - src/net/firmament/firmamentLaw.js
   - tools/powerCeiling.mjs
   - selfhost/upstream-ci/workflows/account-deploy.yml
+  - src/combat/balance/balanceConfig.js
+  - src/combat/core/modifiers.js
 routes: []
 tables: []
 replacesBible:
@@ -28,6 +30,7 @@ invariants:
   - "`RARITY_ORDER` (`src/items/lootRarity.js`) fixes seven rungs (`common`, `magic`, `rare`, `legendary`, `aetheric`, `artifact`, `gilded`), and `validAffix` rejects rolled affix values above the `legendary` band ceiling in `AFFIX_RANGES`."
   - "`BLOW_TOPS = { sigil: 12, sets: 200, loot: 240, firmament: 50, mastery: 80, martial: 40 }` caps composite damage at `BLOW_MOST` (`43.18x`), while `GUARD_TOPS = { loot: 55, sets: 50, firmament: 15, martial: 30, arcane: 20 }` floors kept damage at `GUARD_LEAST` (`10.71%`)."
   - "`blowRoom` and `guardRoom` (`src/characters/powerCeiling.js`) clamp each registry strictly at its own cap without borrowing room from sibling registries."
+  - "`BALANCE` (`src/combat/balance/balanceConfig.js`) is a frozen read of today's tops, caps and door shares with `enforce: false`; `CEILING_CATEGORY` (`src/combat/core/modifiers.js`) maps each `blowRoom` and `guardRoom` registry to its A6 category. Neither changes a number in R2."
 traps:
   - "Inspect `item.rarity` directly on minted items rather than `rarityOf` so an unrecognized rung cannot masquerade as a lower rung."
   - "Registry keys absent from `BLOW_TOPS` receive zero room, and flat reductions, ward pools, health caps, and full dodges sit outside `GUARD_LEAST`."

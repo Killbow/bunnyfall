@@ -3,6 +3,7 @@ import { SKILL_COUNT, SKILLS_RECENTLY_RAISED_WORDS } from './skills.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
+import { applyPlayerDamage } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 export const playerEntity = {
@@ -192,20 +193,16 @@ export function presentHeardDeath(entity) {
   return true;
 }
 
+// R2.4 (13 WP-20): the evasion, guard registries and Shield pool are the player door's (src/combat/core/playerDoor.js)
+const _playerDoorDeps = { foeBlow: () => _foeBlow(), evaded: playerBlowEvaded, mods: playerDamageMods, shield: damageShieldPool };
 export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null } = {}) {
   tellDoorOpen(entity);
   if (playerDamageWithheld()) return false;
   if (!(dmg > 0)) return false;
-  const portSays = !bypassShield && !spare;
-  if (portSays) {
-    if (_foeBlow() && playerBlowEvaded(entity)) return false;
-    dmg = playerDamageMods(entity, dmg);
-    if (!(dmg > 0)) return false;
-  }
-  if (!bypassShield) {
-    dmg = damageShieldPool(entity, dmg);
-    if (!(dmg > 0)) return false;
-  }
+  const door = applyPlayerDamage(entity, dmg, { bypassShield, spare }, _playerDoorDeps);
+  if (!door) return false;
+  dmg = door.dmg;
+  const portSays = door.portSays;
   const wasAlive = (entity.health ?? 0) > 0;
   if (spare && wasAlive && entity.health - dmg < 1) {
     entity.health = 1;

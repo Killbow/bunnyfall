@@ -30,4 +30,32 @@ Results (PR A, commit f6af79127 + cards):
 
 ## PR B - R2.3 + R2.4 (branch `combat/r2-damage-packet`, base `combat/r2-damage-path`)
 
-Not started yet.
+PR A is https://github.com/Killbow/bunnyfall/pull/270.
+
+Done:
+- R2.3 modules: `src/combat/core/damagePacket.js` (makePacket, addTerm, resolveDamage; terms scale / ratio / mul / div /
+  fn with today's rounding), `src/combat/core/modifiers.js` (A6 categories, registerModifier in registration order,
+  CEILING_CATEGORY), `src/combat/balance/balanceConfig.js` (BALANCE: frozen read of today's caps, `enforce: false`).
+  damagePacket imports only modifiers (import cycle: formulas.js -> damagePacket; balanceConfig reads modules that
+  import formulas.js). foeDoorCases checks the two Cromwark literals in BALANCE against the code.
+- R2.4 routed (identical by construction, held by golden + probes):
+  - calculateAttackDamage tail (formulas.js): preview, foe damageScale, blight, mentor gear, mentor taken, blowTaken,
+    racialGuardDamage as packet terms (also the enemy-to-player tail).
+  - playerWeapon.js resolveHit: ability/technique step and edge ritual as terms; arrowFlight.js: same technique term
+    and the axe opening.
+  - duelCombat.js resolveDuelStrike: the referee's whole number.
+  - lootPowers.js riders (chain, quake, echo, fists, dragonfire): secondary packets, share term `(d * share) / 100`.
+  - sigilSetPowers.js: Ruhn set cleave share and Malacath spite as secondary packets.
+  - meleeCleave.js closeSwing: secondary packet (primary armour off, share, each body's armour on).
+  - cityGuards.js damageGuard: through applyFoeDamage, new FOE_DOOR_GUARD mode (between + shield + write). Probe guard
+    baseline committed (76fbfb2ff) before the change.
+  - playerEntity.js hurtPlayer: evasion, playerDamageMods, shield via `src/combat/core/playerDoor.js applyPlayerDamage`.
+- Not routed (reason in the PR B body): pcaao.js / formulas.js core composition (float32 per step, rolls interleaved),
+  effects.js spell sinks and DoT rounds (already reach the door with cast/round flags; magnitude composition
+  interleaves saving throws, absorption, reflection), bossBody.js (health-share bookkeeping, no damage arithmetic), set nova (flat amount), the registrants inside
+  blowTaken / playerDamageMods (one term each is R3 work).
+- Cards: damage-packet-and-foe-door (extended), combat-formulas-and-power-ceiling, power-ceiling-overview,
+  damage-and-hit-resolution-across-modes.
+
+Results (PR B): golden.mjs --check every probe identical; foeDoorCases --check identical; R1 probes identical to the base
+outputs; lint, types, worldBudgetCheck, routesCheck, codex:check pass; vite build EMFILE (known). PR B opened: see below.

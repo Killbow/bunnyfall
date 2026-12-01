@@ -15,6 +15,8 @@ import { registerPlayerBlowLanded, pendingPlayerBlow, REACH_RISE_M, registerSpir
 import { registerRollerLevel } from './lootLevelGate.js';
 import { effectiveLevel } from '../characters/mentorMode.js';
 import { playerDoor, paidBack, oweFoe } from '../player/playerDoor.js';
+import { secondaryPacket, addTerm, resolveDamage } from '../combat/core/damagePacket.js';
+import { registerModifier } from '../combat/core/modifiers.js';
 import { showFollowUp } from '../ui/hitNumbers.js';
 import { careerTolerance, EFFECT_FLAGS } from '../magic/spellcast.js';
 import { lootRarityOn, validAffix, powerOf, registerLegendaryFind, readLines } from './lootRarity.js';
@@ -164,6 +166,17 @@ export function lootBlow(weapon, damage, attacker, target, info) {
   return out + flat;
 }
 
+// R2.4 (13 WP-20): a Legendary rider (chain, quake, echo, fists, dragonfire) is a secondary damage packet of its parent
+// blow; its share is the packet's one term, `(damage * share) / 100` as before (an echo repeats the blow whole), and the
+// landing below rounds it as it always did.
+const RIDER_SHARE = registerModifier('lootPowers.rider-share', 'secondary', 'lootStrike: a Legendary rider share of the landed blow');
+/** @param {number} damage @param {string} kind @param {number|null} [share] */
+function rider(damage, kind, share = null) {
+  const packet = secondaryPacket(damage, kind);
+  if (share != null) addTerm(packet, { id: RIDER_SHARE, op: 'ratio', k: share, den: 100 });
+  return resolveDamage(packet);
+}
+
 export function lootStrike(attacker, target, damage, weapon, info = null) {
   // A melee strike is reported before the ward turns it, so a warded target is refused here too.
   if (!mine(attacker) || !(damage > 0) || !target || target.isPlayer || target.warded) return;
@@ -176,14 +189,14 @@ export function lootStrike(attacker, target, damage, weapon, info = null) {
   const whole = info?.blow !== false;
   for (const { power: p } of blowPowers(attacker, weapon)) {
     switch (p.kind) {
-      case 'chain': if (ranged(weapon)) arc(target, (damage * p.share) / 100, p.metres, p.name); break;
-      case 'quake': if (weapon && !ranged(weapon)) quake(target, (damage * p.share) / 100, p.metres, p.name); break;
-      case 'echo': if (_rand() * 100 < p.chance) again(target, damage, p.name); break;
-      case 'fists': if (!weapon) again(target, (damage * p.share) / 100, p.name); break;
+      case 'chain': if (ranged(weapon)) arc(target, rider(damage, 'chain', p.share), p.metres, p.name); break;
+      case 'quake': if (weapon && !ranged(weapon)) quake(target, rider(damage, 'quake', p.share), p.metres, p.name); break;
+      case 'echo': if (_rand() * 100 < p.chance) again(target, rider(damage, 'echo'), p.name); break;
+      case 'fists': if (!weapon) again(target, rider(damage, 'fists', p.share), p.name); break;
       case 'conduit': if (whole) gainMana(attacker, p.mana); break;
       case 'flow': if (whole) { _s.flow = Math.min(p.max, flowStacks(now) + 1); _s.flowUntil = now + p.seconds; } break;
       case 'toll': if (weapon) { _tolls.set(weapon, ((_tolls.get(weapon) ?? 0) + 1) % p.every); _lastToll = { foe: target, at: now, weapon }; } break;
-      case 'dragonfire': if (weapon && foeGroup(target) === p.group) dragonfire(target, (damage * p.share) / 100, p.metres, p.group, p.name); break;
+      case 'dragonfire': if (weapon && foeGroup(target) === p.group) dragonfire(target, rider(damage, 'dragonfire', p.share), p.metres, p.group, p.name); break;
       case 'undertow': if (weapon && whole) _undertow.set(target, { n: Math.min(p.max, undertowStacks(target, now) + 1), until: now + p.seconds, at: now }); break;
       default: break;
     }

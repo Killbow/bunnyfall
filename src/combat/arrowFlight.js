@@ -9,6 +9,13 @@ import { trs } from '../world/mat4.js';
 import { SWING_MODS, foeUnaware } from './playerWeapon.js';
 import { bloodHit } from './bloodDecals.js';
 import { calculateAttackDamage } from './formulas.js';
+import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
+import { registerModifier } from './core/modifiers.js';
+// R2.4: a shaft's terms after calculateAttackDamage (playerWeapon.js registers the same technique term for a swing)
+const SHAFT = Object.freeze({
+  technique: registerModifier('strike.ability-or-technique', 'ability', 'resolveHit / arrow hit: previewDamage (an ability) or scaleBlowDamage (a technique)'),
+  axeOpening: registerModifier('arrow.axe-opening', 'situational', 'arrow hit: weaponOpening axe exploit on a shaft'),
+});
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
 import { retellHit } from '../ui/hitNumbers.js';
 import { offHandToHit, OFF_HAND_BLOW } from './twoHands/handsLaw.js';
@@ -337,11 +344,13 @@ export function playerArrowHitFoe(m, foe, {
     rolls, onInflictPoison, say,
     unaware, opening,
   });
-  let dmg = ability ? previewDamage(ability, rolled, foe, {
+  // R2.4 (13 WP-20): the shaft after the core is a packet of the rolled blow: its ability or technique, then (inside
+  // the landing, after the technique's landing is told) the axe opening - each a registered term, in today's order
+  let dmg = resolveDamage(addTerm(makePacket(rolled, { kind: 'arrow' }), { id: SHAFT.technique, op: 'fn', fn: (d) => (ability ? previewDamage(ability, d, foe, {
     pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware,
   })
-    : m.technique && !playerBody(foe) ? scaleBlowDamage(rolled, techniqueOpening(blowMult(m.technique, foe), opening))
-    : rolled;
+    : m.technique && !playerBody(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(m.technique, foe), opening))
+    : d) }));
   if (!ability && m.technique && !playerBody(foe)) withLanding(opening, () => tellTechniqueLanded(m.technique, foe, plainOfOpening(dmg, opening)));
   const at = foe.ai?.feet ?? [m.pos[0], m.pos[1], m.pos[2]];
   // As in classic Daggerfall, the splash sits at the enemy's transform origin (feet plus centreOffset), while the
@@ -351,7 +360,7 @@ export function playerArrowHitFoe(m, foe, {
     : at;
   if (dmg > 0) {
     const axeBonus = weaponOpening(playerEntity, foe, { exploit: 'axe', opening: { channel: 'arrow', seconds: 7, share: .65 } });
-    if (axeBonus) dmg = Math.round(dmg * (1 + axeBonus));
+    dmg = resolveDamage(addTerm(makePacket(dmg, { kind: 'arrow' }), { id: SHAFT.axeOpening, op: 'scale', k: 1 + axeBonus, when: () => !!axeBonus }));
     if (dmg !== rolled) retellHit(foe.entity, dmg); // the hit number shows what lands (MEL-10)
     if (!m.technique && !playerBody(foe)) playBasicImpact(m.weapon, true);
     audio?.play3d?.(hitSoundFor(m.weapon ?? null), at, ENEMY_HIT_VOLUME, { maxDistance: 16 });

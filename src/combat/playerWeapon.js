@@ -12,7 +12,14 @@ import { WEAPONS, weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { POSES } from '../characters/poses.js';
 import { calculateAttackDamage } from './formulas.js';
+import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
+import { registerModifier } from './core/modifiers.js';
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+// R2.4: a swing's terms after calculateAttackDamage (arrowFlight.js registers the same technique term for a shaft)
+const STRIKE = Object.freeze({
+  technique: registerModifier('strike.ability-or-technique', 'ability', 'resolveHit / arrow hit: previewDamage (an ability) or scaleBlowDamage (a technique)'),
+  edgeRitual: registerModifier('strike.edge-ritual', 'situational', 'resolveHit: applyEdgeRitual'),
+});
 import { retellHit } from '../ui/hitNumbers.js';
 import { isShieldTemplate } from '../items/armorMaterials.js';
 import { equipDelayFor } from '../characters/equip.js';
@@ -407,11 +414,13 @@ export class PlayerWeapon {
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });
-      let dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
-        : techOn(foe) ? scaleBlowDamage(rolled, techniqueOpening(blowMult(tb, foe), opening)) : rolled;
+      // R2.4 (13 WP-20): the swing after the core is a packet of the rolled blow - its ability or technique, then
+      // (after the technique's landing is told) the edge ritual - each a registered term, in today's order
+      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware })
+        : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));
-      const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, dmg);
+      const damage = resolveDamage(addTerm(makePacket(dmg), { id: STRIKE.edgeRitual, op: 'fn', fn: (d) => applyEdgeRitual(playerCombat, this.strikingWeapon, foe, d) }));
       // The hit number shows what lands, after the technique and the ritual (MEL-10).
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);

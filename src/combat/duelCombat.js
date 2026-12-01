@@ -11,6 +11,8 @@ import { offHandToHit, OFF_HAND_BLOW } from './twoHands/handsLaw.js';
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
 import { RACES, raceById, raceByKey } from '../characters/races.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
+import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
+import { registerModifier } from './core/modifiers.js';
 import { armorValuesOf } from '../characters/equip.js';
 import { clawMetalDamage, CLAW_METAL_MAX } from './clawMetal.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
@@ -28,6 +30,7 @@ export const DUEL_WEAR_MULT = 6;
 export const DUEL_SPELL_TYPES = Object.freeze(new Set([0, 1, 4, 5, 7, 19]));
 
 const int = (v) => Math.trunc(Number(v) || 0);
+const DUEL_WHOLE = registerModifier('duel.whole-number', 'tail', 'resolveDuelStrike: the referee keeps a whole, non-negative blow');
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, int(v)));
 const u32 = (v) => { const n = Number(v); return Number.isFinite(n) ? (n >>> 0) : 0; };
 
@@ -111,7 +114,8 @@ export function resolveDuelStrike(d, target, { rolls = Math.random, backFacing =
     backstabChance: backFacing ? stub.skillOverrides[SKILLS.Backstabbing] : 0,
     weaponAnimTime: d.at ?? 0, rolls, say: null, onInflictPoison: null,
   });
-  const n = Math.max(0, int(dmg));
+  // R2.4 (13 WP-20): the referee's whole number is the duel packet's one term after the attack tail
+  const n = resolveDamage(addTerm(makePacket(dmg), { id: DUEL_WHOLE, op: 'fn', fn: (d) => Math.max(0, int(d)) }));
   // The formula breaks concealment on the stub, so the real striker loses it here.
   if (n > 0 && target?.struckBy) breakNormalPowerConcealment(target.struckBy);
   return { hit: n > 0, dmg: n };

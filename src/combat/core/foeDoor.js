@@ -25,6 +25,8 @@ export const FOE_DOOR_EXTERIOR = 'exterior';
 /** The dungeon pool (dungeonContext.js): Sifrit's court spell share after the divert, no party toughness on her,
  *  her cap on every write. */
 export const FOE_DOOR_DUNGEON = 'dungeon';
+/** The city watch (cityGuards.js, R2.4): the shield pool and the write, no boss, party or ward arm. */
+export const FOE_DOOR_GUARD = 'guard';
 
 /**
  * @typedef {object} FoeDoorOpts  one blow, as the host's `damageFoe` received it (its defaults already applied)
@@ -41,12 +43,12 @@ export const FOE_DOOR_DUNGEON = 'dungeon';
  */
 /**
  * @typedef {object} FoeDoorDeps  what the host lends the door (built once per pool)
- * @property {string} mode  FOE_DOOR_EXTERIOR | FOE_DOOR_DUNGEON
- * @property {((line: string) => void) | null} say  the host's notice line
- * @property {(n: number) => void} thorns  a boss's thorns back at this player
- * @property {() => number} now  the pool's fighter clock (ms)
- * @property {(foe: any) => boolean} tough  whether party toughness weighs this foe (exterior `_toughFoe`, dungeon `_sharedFoe`)
- * @property {(foe: any) => number} fightN  how many players fight it
+ * @property {string} mode  FOE_DOOR_EXTERIOR | FOE_DOOR_DUNGEON | FOE_DOOR_GUARD
+ * @property {((line: string) => void) | null} [say]  the host's notice line
+ * @property {(n: number) => void} [thorns]  a boss's thorns back at this player
+ * @property {() => number} [now]  the pool's fighter clock (ms)
+ * @property {(foe: any) => boolean} [tough]  whether party toughness weighs this foe (exterior `_toughFoe`, dungeon `_sharedFoe`)
+ * @property {(foe: any) => number} [fightN]  how many players fight it
  * @property {() => any[]} [foes]  the pool's foes (exterior: Cromwark's wardkeepers)
  * @property {(foe: any, healthDamage: number) => void} [shieldWords]  exterior: "Shielded!" / "Shield broken!"
  * @property {(foe: any, damage: number, whole: boolean, o: any) => boolean} between  the host's step between the
@@ -65,6 +67,12 @@ export const FOE_DOOR_DUNGEON = 'dungeon';
  */
 export function applyFoeDamage(f, damage, o, deps) {
   const { fromPlayer, bypassShield, kind, peer, peerId, whole, weapon, element, striker, cast } = o;
+  if (deps.mode === FOE_DOOR_GUARD) {
+    if (deps.between(f, damage, false, o)) return null;
+    const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
+    f.entity.health -= healthDamage;
+    return { damage, healthDamage, whole: false };
+  }
   const street = deps.mode === FOE_DOOR_EXTERIOR;
   const _bossSpell = street && kind === 'spell' && !f.puppet && !!f.entity?.staffBoss;
   // A kill (whole) is not a blow: no fighters' toughness divides it, here or at the owner.

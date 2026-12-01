@@ -14,6 +14,14 @@ import { CAST_SETTING_MAX } from '../net/wire.js';
 import { registerAbsorptionChance } from '../magic/absorption.js';
 import { registerMagicRoundHook } from '../world/worldTick.js';
 import { playerDoor, paidBack } from '../player/playerDoor.js';
+import { secondaryPacket, addTerm, resolveDamage } from '../combat/core/damagePacket.js';
+import { registerModifier } from '../combat/core/modifiers.js';
+// R2.4 (13 WP-20): the set powers that strike foes are secondary damage packets of the blow they ride
+const SET_TERMS = Object.freeze({
+  cleave: registerModifier('sigilSets.ruhn-cleave-share', 'secondary', 'Ruhn set: a share of the landed blow cleaves the nearest foe'),
+  spite: registerModifier('sigilSets.malacath-spite-share', 'secondary', 'Malacath set: a share of the blow taken goes back at its striker'),
+  landing: registerModifier('sigilSets.whole-landing', 'secondary', 'a set rider lands whole and at least 1'),
+});
 import { hudText } from '../ui/notify.js';
 import { t } from '../ui/textManager.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
@@ -191,7 +199,7 @@ export function setStrike(attacker, target, damage, weapon, info = null) {
   if (info?.blow !== false) returned(attacker);
   if (ranged(weapon)) return;
   const v = tierOf(attacker, 'ruhn', 1);
-  if (v) cleave(target, (damage * v.share) / 100, weapon);
+  if (v) cleave(target, resolveDamage(addTerm(secondaryPacket(damage, 'cleave'), { id: SET_TERMS.cleave, op: 'ratio', k: v.share, den: 100 })), weapon);
 }
 function coiled(attacker, target) {
   if (!target || target.isPlayer || !tierOf(attacker, 'coilscale', 1)) return;
@@ -291,7 +299,8 @@ function spite(entity, blow, took) {
   if (!v || !(took > 0)) return;
   const door = playerDoor();
   const f = door?.foes().find((x) => x.entity === blow.attacker);
-  const back = f ? paidBack(f, Math.max(1, Math.round((took * v.back) / 100))) : 0;
+  const back = f ? paidBack(f, resolveDamage(addTerm(addTerm(secondaryPacket(took, 'spite'), { id: SET_TERMS.spite, op: 'ratio', k: v.back, den: 100 }),
+    { id: SET_TERMS.landing, op: 'fn', fn: (d) => Math.max(1, Math.round(d)) }))) : 0;
   if (back > 0) door.hurtFoe(f, back);
 }
 

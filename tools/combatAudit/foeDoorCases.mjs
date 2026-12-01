@@ -225,7 +225,18 @@ for (const [k, v] of lostBy) {
   console.log(`${source.padEnd(7)} ${target.padEnd(11)} ${n}  ${String(v.exterior).padStart(13)}  ${String(v.dungeon).padStart(12)}  ${String(v.guard ?? '-').padStart(10)}`);
 }
 
+// R2.3: balanceConfig.js copies two Cromwark shares the code writes inline; hold the table to the code.
+let tableOff = 0;
+try {
+  const { BALANCE } = await mod('src/combat/balance/balanceConfig.js');
+  const ward = CW.cromwarkWardDamage(1000) === Math.max(1, Math.round(1000 * BALANCE.CROMWARK_WARD_SHARE));
+  const titan = CR.cromwarkTitanDamage({ maxHealth: 1000 }, 1e9) === Math.max(1, Math.ceil(1000 * BALANCE.CROMWARK_TITAN_HIT_SHARE));
+  console.log(`balanceConfig: enforce ${BALANCE.enforce}, Cromwark ward share ${ward ? 'matches' : 'DIFFERS'}, titan share ${titan ? 'matches' : 'DIFFERS'}`);
+  if (!ward || !titan || BALANCE.enforce !== false) tableOff = 1;
+} catch (e) { if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+
 if (check) {
+  if (tableOff) { console.log('balanceConfig.js disagrees with the code'); process.exit(1); }
   const was = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
   if (was !== csv) {
     const a = was.split('\n'), b = csv.split('\n');

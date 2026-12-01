@@ -3,7 +3,7 @@
 
 import { liveStat } from './statMods.js';
 import { effectiveLevel } from './mentorMode.js';
-import { damageShieldPool } from './playerEntity.js';
+import { applyFoeDamage, FOE_DOOR_GUARD } from '../combat/core/foeDoor.js';
 import { lycanthropeAttackVoice, isTransformedLycanthrope } from '../afflictions/lycanthropy.js';
 import { playerWeaponHitEntity } from '../world/worldTick.js';
 import { setCrimeCommitted } from '../justice/court.js';
@@ -488,14 +488,18 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
     resetAllyTeamOnPlayerAttack(g.ai, g.entity, GUARD_MOBILE_TYPE);
   }
 
+  // R2.4 (13 WP-20): the watch's health write is the foe door's (src/combat/core/foeDoor.js, the guard mode: the shield
+  // pool and the write, nothing else); the reveal and the hostility a blow raises run as the door's `between`.
+  const _foeDoorDeps = { mode: FOE_DOOR_GUARD, between: (g, damage, _whole, { fromPlayer, peer, playerFeet }) => {
+    if (damage > 0 && !peer) markConcealedHit(g, _ecvT);
+    if (fromPlayer) handleAttackFromPlayer(g, playerFeet);
+    return false;
+  } };
   function damageGuard(g, damage, playerFeet, knockDir, { fromPlayer = true, bypassShield = false, peer = false, kind = 'melee', weapon = null, round = false, striker = null, wc = null, abilityControl = null } = {}) {
     if (g.dead) return;
     if (fromPlayer && !peer && g.defender && raidHere()) return;
-    if (damage > 0 && !peer) markConcealedHit(g, _ecvT);
-    if (fromPlayer) handleAttackFromPlayer(g, playerFeet);
-    // Shield absorbs here only; the knockback below reads raw damage, so an absorbed blow shoves.
-    const healthDamage = bypassShield ? damage : damageShieldPool(g.entity, damage);
-    g.entity.health -= healthDamage;
+    // Shield absorbs in the door only; the knockback below reads raw damage, so an absorbed blow shoves.
+    applyFoeDamage(g, damage, { fromPlayer, bypassShield, kind, peer, weapon, round, striker, playerFeet, knockDir }, _foeDoorDeps);
     if (g.entity.health <= 0) {
       g.dead = true;
       if (fromPlayer && !peer) reportPlayerKill(g.entity, { kind: 'melee' });

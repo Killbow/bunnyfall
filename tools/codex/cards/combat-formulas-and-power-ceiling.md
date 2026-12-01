@@ -12,6 +12,8 @@ files:
   - src/ui/armourCard.js
   - src/ui/chargen.js
   - src/magic/enchantments.js
+  - src/combat/core/damagePacket.js
+  - src/combat/balance/balanceConfig.js
 invariants:
   - "calculateAttackDamage evaluates target.minMetalToHit first and clamps final hit chance from calculateSuccessfulHit between 3 and 97."
   - "weaponAttackDamage derives baseDamageMin and baseDamageMax from templateIndex per swing and halves non-0x10 weapons against skeletal targets."
@@ -23,6 +25,7 @@ invariants:
   - "`handToHandMaxDamage` is `skill / 5 + 1` at every skill, as in DFU and the classic character sheet, not the `+ 2` that the Daggerfall Chronicles table lists for skills of 80 and above."
   - "Callers that hold a live entity read `entityMaxEncumbrance`, which adds `Math.trunc(amount * multiplier)` for a positive IncreasedWeightAllowance multiplier. The chargen bonus-stats screen (`src/ui/chargen.js`) reads raw `maxEncumbrance` off working stats, because no entity exists yet."
   - "The tail of `calculateAttackDamage` runs after both the stock core and a registered core, because DFU does that work in every caller. Only the stock core's ineffective-material return skips it. The tail ends normal-power concealment on the attacker (`breakNormalPowerConcealment`) whenever the attack deals damage."
+  - "After the core, `calculateAttackDamage` resolves one damage packet (`src/combat/core/damagePacket.js`) whose terms run in this order: preview factor, enemy `damageScale`, Cromwark blight, mentor gear, mentor damage taken, `blowTaken`, `racialGuardDamage`. Each term keeps its own rounding; nothing is capped while `BALANCE.enforce` is false."
 traps:
   - "Enemy-vs-enemy combat must call dropWeaponIfTargetImmune before swinging against material-immune targets so attackers fall back to hand-to-hand."
   - "Flat-point wards, Bulwark, and Shield pools sit outside GUARD_LEAST and do not scale with percentage guard caps."
