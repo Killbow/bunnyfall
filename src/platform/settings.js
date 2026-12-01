@@ -140,7 +140,8 @@ export function tierOf(key) {
 // DEFAULTS is generated from the vendored ini, so the port's departures are layered over it in PORT_DEFAULTS.
 export const PORT_DEFAULTS = Object.freeze({
   Enhancements: Object.freeze({ PlayerTorchFromItems: 'True' }),
-  Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True' }),
+  // BowDrawback: DFU ships it off; R5.4 (D22) draws and releases bows by default (Roleplay & Realism prices the draw).
+  Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True', BowDrawback: 'True' }),
   // Videos have always drawn Point here; DFU ships Bilinear (1).
   GUI: Object.freeze({ VideoFilterMode: '0' }),
 });

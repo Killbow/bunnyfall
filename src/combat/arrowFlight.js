@@ -6,7 +6,7 @@ import { rayUprightCapsule } from '../world/passiveFish.js';
 import { MISSILE_SPEED, ARROW_FLIGHT_SPEED, MISSILE_COLLIDER_RADIUS, MISSILE_LIFESPAN_S, playerShotOrigin, missileHitsCapsule, missileReach, PLAYER_BODY_RADIUS, BODY_CAPSULE_RADIUS, sphereOverlapsCapsule } from '../magic/spellcast.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
 import { trs } from '../world/mat4.js';
-import { SWING_MODS, foeUnaware } from './playerWeapon.js';
+import { foeUnaware } from './playerWeapon.js';
 import { bloodHit } from './bloodDecals.js';
 import { calculateAttackDamage } from './formulas.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
@@ -35,6 +35,7 @@ import { blowMult, scaleBlowDamage, playerBody, tellTechniqueLanded } from './te
 import { takeOwed } from '../player/playerDoor.js';
 import { boltMeta, bendBolt, ballistaBurst } from './ballista/ballistaFlight.js';
 import { monsterVolume } from '../audio/monsterVolume.js';
+import { takeRelease } from './bowDraw.js';
 
 export const ARROW_MODEL_ID = 99800;
 
@@ -117,6 +118,43 @@ export function techniquePierces(m, ref) {
   return t.struck.length < t.pierce;
 }
 
+// R5.4 (RNG-04): a loosed shaft carries no swing modifier (the bow machine's state at impact was the next draw's, or
+// Idle); its to-hit and damage ride the draw it was loosed with (rrRealism.js), stamped on the shaft at release.
+export const SHAFT_SWING = Object.freeze({ damage: 0, toHit: 0 });
+// The release a player's shaft carries: a plain shot takes the draw its release noted (bowDraw.js); a technique or
+// ability shaft keeps reading the bow at impact, as before (techniques retire in R6.2).
+export function shaftRelease(weapon, technique = null) {
+  return technique ? null : takeRelease(weapon);
+}
+
+// R5.4 (RNG-08): where a shaft moving from `a` to `b` first meets a body (the missile sphere against the upright
+// capsule), as a share of the step (0 when it starts inside), or null. The point test after the step missed passes
+// that crossed a body inside one step (58% at the 0.1 s frame clamp).
+export function shaftMeetsBody(a, b, feet, height = 1.8, body = BODY_CAPSULE_RADIUS) {
+  if (!a || !b || !feet) return null;
+  if (sphereOverlapsCapsule(a, MISSILE_COLLIDER_RADIUS, feet, height, body)) return 0;
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(d[0], d[1], d[2]);
+  if (!(len > 1e-9)) return null;
+  const unit = [d[0] / len, d[1] / len, d[2] / len], radius = MISSILE_COLLIDER_RADIUS;
+  const cap = Math.min(body, height * 0.5);
+  const hit = rayUprightCapsule(a, unit, len, [feet[0], feet[1] + cap - body - radius, feet[2]], body + radius,
+    height - 2 * cap + 2 * (body + radius))?.dist;
+  return hit != null ? hit / len : null;
+}
+
+// Where a shaft that met a body on its step from `a` to `b` stands when it strikes, or null when it met none: the
+// step's end when that is inside the body (what the point test saw before R5.4, so a ballista bolt bursts where it
+// did), else the middle of its path through the body (a pass the point test missed).
+export function shaftStrikePoint(a, b, feet, height = 1.8, body = BODY_CAPSULE_RADIUS) {
+  if (!b || !feet) return null;
+  if (sphereOverlapsCapsule(b, MISSILE_COLLIDER_RADIUS, feet, height, body)) return b;
+  const enter = shaftMeetsBody(a, b, feet, height, body);
+  if (enter == null) return null;
+  const back = shaftMeetsBody(b, a, feet, height, body);
+  const s = (enter + (back == null ? enter : 1 - back)) / 2;
+  return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
+}
+
 export function sweepLinearAbility(m, unit, distance, targets, impact, wall = Infinity) {
   const radius = m.technique.linearRadius;
   if (!(distance > 0 && wall > 0) || !impact) return false;
@@ -180,7 +218,8 @@ export class ArrowFlight {
       ? playerShotOrigin(from, dir, meta.muzzle)
       : [...from];
     const arc = meta.technique?.linearRadius ? null : boltMeta(meta.weapon, dir, !!meta.peerBolt);
-    this.arrows.push({ pos: origin, dir: [...dir], age: 0, gpu: null, dead: false, ...meta, ...arc });
+    const release = meta.fromPlayer ? shaftRelease(meta.weapon, meta.technique) : null;
+    this.arrows.push({ pos: origin, dir: [...dir], age: 0, gpu: null, dead: false, ...release, ...meta, ...arc });
   }
 
   tick(dt, ctxOf) {
@@ -243,11 +282,14 @@ export class ArrowFlight {
       }
       const foeImpact = m.enemy ? onFoeHit : (m.fromPlayer ? onPlayerArrowHitFoe : null);
       if (foeImpact && foeTargets && !m.technique?.linearRadius) {
-        for (const t of foeTargets) {
+        // R5.4 (RNG-08): a player's shaft meets bodies along its step, nearest first; others keep the point test.
+        const order = from ? sweptOrder(from, m.pos, foeTargets) : foeTargets;
+        for (const t of order) {
           if (!t?.feet || t.ref === m.shooterFoe || t.ref?.dead || !abilityArrowAllowed(m, t.ref)) continue;
           if (m.fromPlayer && sparedByPlayer(t.ref)) continue;
           if (m.technique && (playerBody(t.ref) || m.technique.struck?.includes(t.ref))) continue;
-          if (missileHitsCapsule(m.pos, t.feet, t.ref?.ai?.height)) {
+          if (from ? t.at != null : missileHitsCapsule(m.pos, t.feet, t.ref?.ai?.height)) {
+            if (from) m.pos = shaftStrikePoint(from, m.pos, t.feet, t.ref?.ai?.height ?? 1.8, t.ref?.ai?.radius ?? BODY_CAPSULE_RADIUS) ?? m.pos;
             if (!m.enemy || t.ref === m.aimFoe) foeImpact(m, t.ref);
             if (techniquePierces(m, t.ref)) continue;
             m.dead = true;
@@ -305,6 +347,17 @@ export class ArrowFlight {
   }
 }
 
+// The bodies a step from `a` to `b` meets, nearest first, each with its contact share `at` (RNG-08).
+function sweptOrder(a, b, targets) {
+  const out = [];
+  for (const t of targets) {
+    if (!t?.feet) continue;
+    const at = shaftMeetsBody(a, b, t.feet, t.ref?.ai?.height ?? 1.8, t.ref?.ai?.radius ?? BODY_CAPSULE_RADIUS);
+    if (at != null) out.push({ ...t, at });
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+
 export function shaftOnRelayBody(m, entity, rolled) {
   if (m?.technique?.ability) return 0;
   const body = { name: entity?.name ?? '', entity };
@@ -327,7 +380,7 @@ export function playerArrowHitFoe(m, foe, {
   ability?.targets.add(foe.entity);
   if (ability?.rainTargets) ability.rainTargets.set(foe.entity, (ability.rainTargets.get(foe.entity) ?? 0) + 1);
   if (foe.yielded || foe.executing || foe.sparing || foe.leaving || foe.roaring) return 0;
-  const swing = SWING_MODS[playerWeapon?.machine?.state] ?? { damage: 0, toHit: 0 };
+  const swing = SHAFT_SWING;
   const back = foe.ai && playerFeet ? isBackFacing(foe.ai.yaw, foe.ai.feet, playerFeet) : false;
   const off = !!playerWeapon?.isOffHandItem?.(m.weapon);
   const unaware = foeUnaware(foe);
@@ -340,7 +393,7 @@ export function playerArrowHitFoe(m, foe, {
     armorPierce: ability?.armorPierce,
     ...(off ? OFF_HAND_BLOW : {}),
     backstabChance: backstabChanceOf(playerEntity, back, foe),
-    weaponAnimTime: playerWeapon?.lastDrawMs ?? 0,
+    weaponAnimTime: m.drawMs ?? playerWeapon?.lastDrawMs ?? 0,
     rolls, onInflictPoison, say,
     unaware, opening,
   });

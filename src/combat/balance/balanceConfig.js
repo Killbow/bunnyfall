@@ -66,3 +66,5 @@ export { DEFENCE, GUARD_FLOOR, guardComposite } from './defence.js';
 export { FOES } from './foes.js';
 /** R5.5 (fix plan R5.5, 13 C11): the restoring draughts' wait per kind (./consumables.js). */
 export { CONSUMABLES } from './consumables.js';
+/** R5.4 (13 C8, D22): the ranged numbers (./ranged.js: the draw cost, the bow recovery, the crossbow reload). */
+export { RANGED } from './ranged.js';

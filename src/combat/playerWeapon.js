@@ -29,6 +29,7 @@ import { HANDS_MODE, handsModeOf, strikeHandOf, twoHanded, offHandToHit, OFF_HAN
 import { getItemHands } from '../characters/equip.js';
 import { readSwing } from './swingLaw.js';
 import { liveStat } from '../characters/statMods.js';
+import { bowRecovery, drawPriced, noteRelease, restedDrawFull, restedDrawMs } from './bowDraw.js';
 
 export const DEFAULT_WEAPON_REACH = 2.25;
 export const SPHERE_CAST_RADIUS = 0.25;
@@ -249,10 +250,11 @@ export class PlayerWeapon {
       this._bowHeld = held;
       const m = this.machine;
       if (bowDrawback) {
+        this._bowQueued = false;
         if (m.state === 'StrikeUp' && m.frame === BOW_DRAWN_HOLD_FRAME) {
           if (cancelHeld) { machineCancelBowDraw(m, this.liveSpeed); return null; }
           if (!held && machineAttack(m, 'StrikeDown')) {
-            this.lastDrawMs = this._bowAnimTimeMs();
+            this._release(this._bowAnimTimeMs());
             return 'StrikeDown';
           }
           return null;
@@ -260,11 +262,20 @@ export class PlayerWeapon {
         if (rise && m.state !== 'StrikeUp' && machineAttack(m, 'StrikeUp')) return 'StrikeUp';
         return null;
       }
-      // A departure from DFU: with BowDrawback off, a held button repeats the instant shot at the machine's rate.
-      if (held && machineAttack(m, 'StrikeDown')) { this.lastDrawMs = this._bowAnimTimeMs(); return 'StrikeDown'; }
-      return null;
+      // A departure from DFU: with BowDrawback off, a held button repeats the shot at the machine's rate. R5.4 (RNG-05):
+      // a draw-priced bow rests drawn after its recovery and that rest is its draw (bowDraw.js), so the shot waits for a
+      // full draw, and a press made while the bow recovers is kept until then.
+      const priced = drawPriced(this.weapon);
+      if (rise && priced) this._bowQueued = true;
+      if (!(held || this._bowQueued) || (priced && !restedDrawFull(m))) return null;
+      const drawn = priced ? restedDrawMs(m) : this._bowAnimTimeMs();
+      if (!machineAttack(m, 'StrikeDown')) return null;
+      this._bowQueued = false;
+      this._release(drawn);
+      return 'StrikeDown';
     }
     this._bowHeld = false;
+    this._bowQueued = false;
     if (swingMode !== 0) {
       const rise = held && !this._clickHeld;
       this._clickHeld = held;
@@ -296,8 +307,15 @@ export class PlayerWeapon {
     return Math.trunc(m.ticks * (m.tick ?? CLASSIC_UPDATE_INTERVAL) * 1000);
   }
 
+  // R5.4 (RNG-04): the release's draw rides the shaft it looses (bowDraw.js), so the shot is priced at release.
+  _release(drawMs) {
+    this.lastDrawMs = drawMs;
+    noteRelease(this.weapon, drawMs);
+  }
+
   cancelHold() {
     this._bowHeld = false;
+    this._bowQueued = false;
     this._clickHeld = false;
     this._tracking = false;
     this._gestureClear();
@@ -337,8 +355,9 @@ export class PlayerWeapon {
 
   clickAttack(rolls = Math.random) {
     if (this.machine.isBow) {
+      const drawn = drawPriced(this.weapon) ? restedDrawMs(this.machine) : this._bowAnimTimeMs();
       if (!machineAttack(this.machine, 'StrikeDown')) return null;
-      this.lastDrawMs = this._bowAnimTimeMs();
+      this._release(drawn);
       return 'StrikeDown';
     }
     const strike = this._rollClickStrike(rolls);
@@ -359,10 +378,11 @@ export class PlayerWeapon {
 
   _tuneClassic(t, held = null) {
     this.machine.ranged = t === WEAPON_TYPES.Bow;
-    this.machine.cooldown = t === WEAPON_TYPES.Bow && held?.templateIndex === BALLISTA_TEMPLATE
-      ? getBowCooldownTime(this.liveSpeed) * BALLISTA_COOLDOWN_MULT
-      : t === WEAPON_TYPES.Bow && held?.templateIndex === CROSSBOW_TEMPLATE ? getBowCooldownTime(this.liveSpeed) * CROSSBOW_COOLDOWN_MULT
-      : null;
+    // R5.4: a draw-priced bow keeps RANGED.DRAW.recovery of the classic recovery (bowDraw.js bowRecovery).
+    this.machine.cooldown = t !== WEAPON_TYPES.Bow ? null
+      : held?.templateIndex === BALLISTA_TEMPLATE ? getBowCooldownTime(this.liveSpeed) * BALLISTA_COOLDOWN_MULT
+      : held?.templateIndex === CROSSBOW_TEMPLATE ? getBowCooldownTime(this.liveSpeed) * CROSSBOW_COOLDOWN_MULT
+      : bowRecovery(this.liveSpeed, held);
   }
 
   strikeSchedule(dt = 0) {

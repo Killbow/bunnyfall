@@ -116,6 +116,9 @@ export const ONLINE_ROOM_MOD_KEYS = Object.freeze({
     'General.SwimSpeedMultiplier': 1.0, 'General.EnableSwimStroke': true, 'General.ArgonianInfiniteBreath': true,
   }),
   'ocean-holes': Object.freeze({ Enabled: true, 'General.PitSpawnRate': 0.5, 'General.SeafloorHoleSize': 0.5 }),
+  // R5.4 (RNG-07): a thrown torch's fire lands on shared foes through the thrower's client, so its numbers are the room's;
+  // the rest of Handheld Torches stays each player's own (ONLINE_PLAYERS_OWN_MODS).
+  'handheld-torches': Object.freeze({ 'Throwing.Accuracy': 50, 'Throwing.Duration': 3, 'Throwing.Magnitude': Object.freeze([1, 2]) }),
   // The host streams the dungeon's monsters to everyone and loot changes hands, so these mods are the room's.
   meanerMonsters: Object.freeze({ Enabled: true }),
   pcaao: Object.freeze({ Enabled: true }),

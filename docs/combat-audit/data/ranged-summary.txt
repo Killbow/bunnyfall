@@ -1,32 +1,33 @@
 ranged.csv: 2400 rows, N=4000 rolls a cell -> docs\combat-audit\data\ranged.csv
 
-DPS vs the AV0 "tough" reference monster, default lane (BowDrawback off, hit while Idle):
-weapon       mat      A25    A50    A75    A100   A140   | dmg/shot@A100  hit@A100  cycle@A100
-ShortBow     Iron       1.63   4.46  11.93  20.09  28.10 |  29.29        0.971    1.458s
-ShortBow     Elven      2.33   5.60  14.52  22.10  31.36 |  32.22        0.970    1.458s
-ShortBow     Daedric    4.76   9.29  20.83  27.84  39.27 |  40.59        0.971    1.458s
-LongBow      Iron       1.64   4.33  12.25  19.93  28.04 |  29.06        0.974    1.458s
-LongBow      Elven      2.42   5.58  14.60  21.82  30.76 |  31.82        0.971    1.458s
-LongBow      Daedric    4.67   9.32  20.31  27.14  38.40 |  39.56        0.968    1.458s
-Crossbow     Iron       1.94   4.46  12.08  19.08  26.87 |  47.28        0.969    2.478s
-Crossbow     Elven      2.53   5.54  13.41  20.34  28.80 |  50.41        0.973    2.478s
-Crossbow     Daedric    4.38   8.32  18.04  24.32  33.76 |  60.26        0.969    2.478s
-RoyalBallista Iron       1.04   2.47   6.73  10.97  15.50 |  38.37        0.967    3.499s
-RoyalBallista Elven      1.39   3.04   7.76  11.93  16.66 |  41.73        0.970    3.499s
-RoyalBallista Daedric    2.41   4.61  10.53  14.11  19.84 |  49.36        0.975    3.499s
+DPS vs the AV0 "tough" reference monster, default lane (R5.4: draw cost on, a full draw of 500 ms in either draw mode, no swing modifier):
+weapon       mat      A25    A50    A75    A100   A140   | dmg/shot@A100  hit@A100  cycle@A100 | A100 cost off (before R5.4)
+ShortBow     Iron       1.97   3.90  10.58  17.82  25.22 |  29.73        0.971    1.668s     | 20.79 dps, cycle 1.458s
+ShortBow     Elven      2.74   4.92  12.81  19.61  28.06 |  32.71        0.970    1.668s     | 22.91 dps, cycle 1.458s
+ShortBow     Daedric    5.21   8.18  18.47  24.89  35.17 |  41.53        0.971    1.668s     | 28.92 dps, cycle 1.458s
+LongBow      Iron       2.11   3.82  10.92  17.69  25.02 |  29.52        0.974    1.668s     | 20.60 dps, cycle 1.458s
+LongBow      Elven      2.85   4.93  12.91  19.41  27.40 |  32.38        0.971    1.668s     | 22.59 dps, cycle 1.458s
+LongBow      Daedric    5.05   8.24  18.00  24.19  34.25 |  40.36        0.968    1.668s     | 28.10 dps, cycle 1.458s
+Crossbow     Iron       2.19   3.82  10.49  16.98  23.90 |  49.00        0.969    2.886s     | 16.98 dps, cycle 2.886s
+Crossbow     Elven      2.87   4.74  11.66  18.15  25.66 |  52.40        0.973    2.886s     | 18.15 dps, cycle 2.886s
+Crossbow     Daedric    4.68   7.11  15.70  21.57  30.02 |  62.25        0.969    2.886s     | 21.57 dps, cycle 2.886s
+RoyalBallista Iron       1.45   2.47   6.83  11.36  16.02 |  39.74        0.967    3.499s     | 11.36 dps, cycle 3.499s
+RoyalBallista Elven      1.79   3.04   7.87  12.32  17.29 |  43.12        0.970    3.499s     | 12.32 dps, cycle 3.499s
+RoyalBallista Daedric    3.00   4.61  10.71  14.69  20.59 |  51.39        0.975    3.499s     | 14.69 dps, cycle 3.499s
 
-RR draw time (BowDrawback on), Long Bow Elven A100 tough: draw_ms -> hit / dmg per shot / dps
-      0 ms: hit 0.971  dmg 31.82  dps 21.82  cycle 1.458s
-    187 ms: hit 0.810  dmg 6.03  dps 4.13  cycle 1.457s
-    500 ms: hit 0.971  dmg 19.31  dps 10.91  cycle 1.770s
-   1500 ms: hit 0.971  dmg 31.28  dps 11.29  cycle 2.770s
+RR draw time, Long Bow Elven A100 tough: draw_ms -> hit / dmg per shot / dps (0 = cost off, the lane before R5.4; full draw 8 ticks)
+      0 ms: hit 0.971  dmg 32.93  dps 22.59  cycle 1.458s
+    187 ms: hit 0.822  dmg 10.67  dps 7.87  cycle 1.356s
+    500 ms: hit 0.971  dmg 32.38  dps 19.41  cycle 1.668s
+   1000 ms: hit 0.971  dmg 32.38  dps 14.93  cycle 2.168s
 
 RR curves (pure functions): hitMod delta / damage factor by weaponAnimTime for a Long Bow
       0 ms: hit +0  dmg x1.000
-    100 ms: hit -40  dmg x0.125
-    187 ms: hit -40  dmg x0.233
-    300 ms: hit -10  dmg x0.375
-    600 ms: hit +0  dmg x0.750
+    100 ms: hit -40  dmg x0.200
+    187 ms: hit -40  dmg x0.374
+    300 ms: hit -10  dmg x0.600
+    500 ms: hit +0  dmg x1.000
+    600 ms: hit +0  dmg x1.000
     800 ms: hit +0  dmg x1.000
    1500 ms: hit +10  dmg x1.000
    3000 ms: hit +0  dmg x1.000
@@ -46,10 +47,10 @@ Ballista bolt: 28 m/s, gravity 14 m/s^2, burst radius 3.5 m (flat ground, launch
   pitch 45 deg: lands at 57.4 m after 2.88 s
   level shot drop: 10 m 0.89 m, 20 m 3.57 m, 30 m 8.04 m (eye 1.6 m high -> ground at ~13.4 m)
 
-Body contact is a point test per step (radius 0.45 + body 0.45 = 0.9 m); share of true passes never detected:
-  arrow                                  60fps 1.6%  30fps 7.0%  20fps 17.7%  10fps 58.1%
-  arrow x1.3 (aimed/ability speedScale)  60fps 2.8%  30fps 12.7%  20fps 35.5%  10fps 68.0%
-  ballista bolt ~falling 35 m/s          60fps 1.9%  30fps 7.5%  20fps 19.9%  10fps 59.7%
+Body contact (radius 0.45 + body 0.45 = 0.9 m); share of true passes never detected, point test per step | swept step (the player's shafts since R5.4):
+  arrow                                  60fps 1.6%  30fps 7.0%  20fps 17.7%  10fps 58.1% | 60fps 0.0%  30fps 0.0%  20fps 0.0%  10fps 0.0%
+  arrow x1.3 (aimed/ability speedScale)  60fps 2.8%  30fps 12.7%  20fps 35.5%  10fps 68.0% | 60fps 0.0%  30fps 0.0%  20fps 0.0%  10fps 0.0%
+  ballista bolt ~falling 35 m/s          60fps 1.9%  30fps 7.5%  20fps 19.9%  10fps 59.7% | 60fps 0.0%  30fps 0.0%  20fps 0.0%  10fps 0.0%
 
 Kiting: player run (Running skill 50) vs enemy chase speed, m/s
   speed 30: player walk 3.67 run 7.29 (ballista drawn x0.6 = 4.37) | enemy at speed 30: 4.50
@@ -58,35 +59,39 @@ Kiting: player run (Running skill 50) vs enemy chase speed, m/s
   speed 100: player walk 6.33 run 10.13 (ballista drawn x0.6 = 6.08) | enemy at speed 100: 6.25
   arrow 33.75 m/s vs fastest enemy 6.25 m/s
 
-Bow vs melee reference (same build and skill rank on both weapons, same PCAAO core, sideways swing, bow hit while Idle), DPS:
-rank lvl  foe       metal    LS dmg/blow  swing classic/RRI/RRI@60fps   LS dps RRI (60fps)  Bow dmg/shot  cycle (60fps)  Bow dps (60fps)  bow/LS RRI (60fps)  bow/LS classic
-A25  L1   tough     Iron         1.66     1.071 / 1.098 / 1.167        1.51 (1.42)        3.17     1.815 (1.850)     1.75 (1.72)    1.16x (1.21x)        1.13x
-A25  L1   tough     Elven        2.60     1.071 / 1.098 / 1.167        2.37 (2.23)        4.56     1.815 (1.850)     2.51 (2.47)    1.06x (1.11x)        1.03x
-A25  L1   tough     Daedric      5.35     1.071 / 1.098 / 1.167        4.87 (4.58)        8.56     1.815 (1.850)     4.72 (4.63)    0.97x (1.01x)        0.95x
-A25  L1   armoured  Iron         0.27     1.071 / 1.098 / 1.167        0.24 (0.23)        0.43     1.815 (1.850)     0.23 (0.23)    0.97x (1.01x)        0.94x
-A25  L1   armoured  Elven        0.33     1.071 / 1.098 / 1.167        0.30 (0.29)        0.51     1.815 (1.850)     0.28 (0.27)    0.92x (0.96x)        0.90x
-A25  L1   armoured  Daedric      0.50     1.071 / 1.098 / 1.167        0.46 (0.43)        0.71     1.815 (1.850)     0.39 (0.38)    0.85x (0.88x)        0.83x
-A50  L12  tough     Iron         3.78     0.842 / 0.987 / 1.000        3.83 (3.78)        7.44     1.662 (1.700)     4.48 (4.38)    1.17x (1.16x)        1.00x
-A50  L12  tough     Elven        4.96     0.842 / 0.987 / 1.000        5.03 (4.96)        9.58     1.662 (1.700)     5.76 (5.64)    1.15x (1.14x)        0.98x
-A50  L12  tough     Daedric      8.75     0.842 / 0.987 / 1.000        8.87 (8.75)       15.57     1.662 (1.700)     9.37 (9.16)    1.06x (1.05x)        0.90x
-A50  L12  armoured  Iron         0.35     0.842 / 0.987 / 1.000        0.35 (0.35)        0.62     1.662 (1.700)     0.37 (0.36)    1.05x (1.04x)        0.90x
-A50  L12  armoured  Elven        0.42     0.842 / 0.987 / 1.000        0.42 (0.42)        0.70     1.662 (1.700)     0.42 (0.41)    0.99x (0.98x)        0.85x
-A50  L12  armoured  Daedric      0.71     0.842 / 0.987 / 1.000        0.72 (0.71)        1.10     1.662 (1.700)     0.66 (0.65)    0.92x (0.91x)        0.79x
-A75  L20  tough     Iron         9.39     0.689 / 0.907 / 0.917       10.34 (10.24)       19.29     1.560 (1.600)    12.37 (12.06)    1.20x (1.18x)        0.91x
-A75  L20  tough     Elven       11.85     0.689 / 0.907 / 0.917       13.07 (12.93)       22.58     1.560 (1.600)    14.47 (14.11)    1.11x (1.09x)        0.84x
-A75  L20  tough     Daedric     17.87     0.689 / 0.907 / 0.917       19.70 (19.50)       31.91     1.560 (1.600)    20.46 (19.95)    1.04x (1.02x)        0.79x
-A75  L20  armoured  Iron         3.16     0.689 / 0.907 / 0.917        3.48 (3.45)        6.69     1.560 (1.600)     4.29 (4.18)    1.23x (1.21x)        0.93x
-A75  L20  armoured  Elven        4.35     0.689 / 0.907 / 0.917        4.79 (4.74)        8.61     1.560 (1.600)     5.52 (5.38)    1.15x (1.13x)        0.87x
-A75  L20  armoured  Daedric      7.88     0.689 / 0.907 / 0.917        8.68 (8.59)       14.33     1.560 (1.600)     9.19 (8.96)    1.06x (1.04x)        0.80x
-A100 L30  tough     Iron        13.88     0.536 / 0.828 / 0.833       16.77 (16.66)       28.81     1.458 (1.500)    19.76 (19.21)    1.18x (1.15x)        0.76x
-A100 L30  tough     Elven       16.12     0.536 / 0.828 / 0.833       19.47 (19.34)       31.91     1.458 (1.500)    21.89 (21.27)    1.12x (1.10x)        0.73x
-A100 L30  tough     Daedric     21.88     0.536 / 0.828 / 0.833       26.43 (26.25)       39.56     1.458 (1.500)    27.13 (26.37)    1.03x (1.00x)        0.66x
-A100 L30  armoured  Iron        10.29     0.536 / 0.828 / 0.833       12.43 (12.34)       20.87     1.458 (1.500)    14.32 (13.92)    1.15x (1.13x)        0.75x
-A100 L30  armoured  Elven       12.44     0.536 / 0.828 / 0.833       15.02 (14.92)       24.76     1.458 (1.500)    16.99 (16.51)    1.13x (1.11x)        0.73x
-A100 L30  armoured  Daedric     19.06     0.536 / 0.828 / 0.833       23.03 (22.87)       34.34     1.458 (1.500)    23.55 (22.89)    1.02x (1.00x)        0.66x
-A140 L30  tough     Iron        19.41     0.536 / 0.828 / 0.833       23.45 (23.29)       40.43     1.458 (1.500)    27.73 (26.95)    1.18x (1.16x)        0.77x
-A140 L30  tough     Elven       22.63     0.536 / 0.828 / 0.833       27.34 (27.16)       44.72     1.458 (1.500)    30.68 (29.82)    1.12x (1.10x)        0.73x
-A140 L30  tough     Daedric     30.62     0.536 / 0.828 / 0.833       37.00 (36.75)       55.44     1.458 (1.500)    38.03 (36.96)    1.03x (1.01x)        0.67x
-A140 L30  armoured  Iron        19.41     0.536 / 0.828 / 0.833       23.45 (23.29)       40.43     1.458 (1.500)    27.73 (26.95)    1.18x (1.16x)        0.77x
-A140 L30  armoured  Elven       22.63     0.536 / 0.828 / 0.833       27.34 (27.16)       44.72     1.458 (1.500)    30.68 (29.82)    1.12x (1.10x)        0.73x
-A140 L30  armoured  Daedric     30.62     0.536 / 0.828 / 0.833       37.00 (36.75)       55.44     1.458 (1.500)    38.03 (36.96)    1.03x (1.01x)        0.67x
+Bow vs melee reference (same build and skill rank on both weapons, same PCAAO core, sideways swing, shaft priced with no swing modifier), DPS.
+Bow = cost on (R5.4: draw priced, best of 500 / 1000 ms); "off" = the lane before R5.4 (no draw, classic recovery).
+rank lvl  foe       metal    LS dmg/blow  swing classic/RRI/RRI@60fps   LS dps RRI (60fps)  Bow dmg/shot draw  cycle (60fps)  Bow dps (60fps)  bow/LS RRI (60fps)  off: bow/LS RRI (60fps)
+A25  L1   tough     Iron         2.47     1.071 / 1.098 / 1.167        2.25 (2.12)        5.77 1000   2.490 (2.583)     2.32 (2.23)    1.03x (1.05x)        1.08x (1.13x)
+A25  L1   tough     Elven        3.44     1.071 / 1.098 / 1.167        3.13 (2.94)        7.63 1000   2.490 (2.583)     3.07 (2.95)    0.98x (1.00x)        1.02x (1.06x)
+A25  L1   tough     Daedric      6.56     1.071 / 1.098 / 1.167        5.97 (5.62)       10.64  500   1.990 (2.050)     5.35 (5.19)    0.89x (0.92x)        1.00x (1.04x)
+A25  L1   armoured  Iron         0.27     1.071 / 1.098 / 1.167        0.24 (0.23)        0.42  500   1.990 (2.050)     0.21 (0.20)    0.86x (0.89x)        0.97x (1.01x)
+A25  L1   armoured  Elven        0.33     1.071 / 1.098 / 1.167        0.30 (0.29)        0.50  500   1.990 (2.050)     0.25 (0.24)    0.82x (0.85x)        0.92x (0.96x)
+A25  L1   armoured  Daedric      0.50     1.071 / 1.098 / 1.167        0.46 (0.43)        0.69  500   1.990 (2.050)     0.35 (0.34)    0.76x (0.78x)        0.85x (0.88x)
+A50  L12  tough     Iron         3.78     0.842 / 0.987 / 1.000        3.83 (3.78)        9.54 1000   2.352 (2.450)     4.06 (3.89)    1.06x (1.03x)        1.17x (1.16x)
+A50  L12  tough     Elven        4.96     0.842 / 0.987 / 1.000        5.03 (4.96)        9.43  500   1.852 (1.917)     5.09 (4.92)    1.01x (0.99x)        1.15x (1.14x)
+A50  L12  tough     Daedric      8.75     0.842 / 0.987 / 1.000        8.87 (8.75)       15.32  500   1.852 (1.917)     8.27 (8.00)    0.93x (0.91x)        1.06x (1.05x)
+A50  L12  armoured  Iron         0.35     0.842 / 0.987 / 1.000        0.35 (0.35)        0.60  500   1.852 (1.917)     0.33 (0.32)    0.92x (0.90x)        1.05x (1.04x)
+A50  L12  armoured  Elven        0.42     0.842 / 0.987 / 1.000        0.42 (0.42)        0.69  500   1.852 (1.917)     0.37 (0.36)    0.88x (0.86x)        0.99x (0.98x)
+A50  L12  armoured  Daedric      0.71     0.842 / 0.987 / 1.000        0.72 (0.71)        3.00 1000   2.352 (2.450)     1.28 (1.22)    1.78x (1.73x)        0.92x (0.91x)
+A75  L20  tough     Iron         9.58     0.689 / 0.907 / 0.917       10.55 (10.45)       19.28  500   1.760 (1.817)    10.95 (10.61)    1.04x (1.02x)        1.19x (1.17x)
+A75  L20  tough     Elven       12.04     0.689 / 0.907 / 0.917       13.27 (13.14)       22.55  500   1.760 (1.817)    12.81 (12.41)    0.97x (0.94x)        1.11x (1.09x)
+A75  L20  tough     Daedric     18.11     0.689 / 0.907 / 0.917       19.96 (19.76)       31.78  500   1.760 (1.817)    18.06 (17.49)    0.90x (0.89x)        1.04x (1.02x)
+A75  L20  armoured  Iron         3.27     0.689 / 0.907 / 0.917        3.61 (3.57)        9.00 1000   2.260 (2.350)     3.98 (3.83)    1.10x (1.07x)        1.22x (1.20x)
+A75  L20  armoured  Elven        4.47     0.689 / 0.907 / 0.917        4.93 (4.88)       11.28 1000   2.260 (2.350)     4.99 (4.80)    1.01x (0.98x)        1.15x (1.13x)
+A75  L20  armoured  Daedric      8.06     0.689 / 0.907 / 0.917        8.88 (8.79)       14.31  500   1.760 (1.817)     8.13 (7.88)    0.91x (0.90x)        1.05x (1.03x)
+A100 L30  tough     Iron        14.30     0.536 / 0.828 / 0.833       17.27 (17.16)       29.44  500   1.668 (1.733)    17.65 (16.99)    1.02x (0.99x)        1.19x (1.16x)
+A100 L30  tough     Elven       16.59     0.536 / 0.828 / 0.833       20.05 (19.91)       32.60  500   1.668 (1.733)    19.54 (18.81)    0.97x (0.94x)        1.13x (1.11x)
+A100 L30  tough     Daedric     22.54     0.536 / 0.828 / 0.833       27.23 (27.05)       40.49  500   1.668 (1.733)    24.27 (23.36)    0.89x (0.86x)        1.04x (1.01x)
+A100 L30  armoured  Iron        10.76     0.536 / 0.828 / 0.833       12.99 (12.91)       21.56  500   1.668 (1.733)    12.92 (12.44)    0.99x (0.96x)        1.16x (1.13x)
+A100 L30  armoured  Elven       13.03     0.536 / 0.828 / 0.833       15.74 (15.63)       25.40  500   1.668 (1.733)    15.22 (14.65)    0.97x (0.94x)        1.13x (1.10x)
+A100 L30  armoured  Daedric     20.18     0.536 / 0.828 / 0.833       24.38 (24.22)       35.68  500   1.668 (1.733)    21.39 (20.59)    0.88x (0.85x)        1.02x (1.00x)
+A140 L30  tough     Iron        19.98     0.536 / 0.828 / 0.833       24.14 (23.98)       41.38  500   1.668 (1.733)    24.80 (23.87)    1.03x (1.00x)        1.19x (1.17x)
+A140 L30  tough     Elven       23.31     0.536 / 0.828 / 0.833       28.16 (27.97)       45.79  500   1.668 (1.733)    27.45 (26.42)    0.97x (0.94x)        1.13x (1.11x)
+A140 L30  tough     Daedric     31.55     0.536 / 0.828 / 0.833       38.12 (37.86)       56.83  500   1.668 (1.733)    34.06 (32.79)    0.89x (0.87x)        1.04x (1.01x)
+A140 L30  armoured  Iron        19.98     0.536 / 0.828 / 0.833       24.14 (23.98)       41.38  500   1.668 (1.733)    24.80 (23.87)    1.03x (1.00x)        1.19x (1.17x)
+A140 L30  armoured  Elven       23.31     0.536 / 0.828 / 0.833       28.16 (27.97)       45.79  500   1.668 (1.733)    27.45 (26.42)    0.97x (0.94x)        1.13x (1.11x)
+A140 L30  armoured  Daedric     31.55     0.536 / 0.828 / 0.833       38.12 (37.86)       56.83  500   1.668 (1.733)    34.06 (32.79)    0.89x (0.87x)        1.04x (1.01x)
+
+D22 band (cost on, A100 and A140, L30, tough and armoured, Iron / Elven / Daedric): nominal 0.877-1.027x NOT in 0.85-1.0; 60 fps 0.850-0.995x in 0.85-1.0; every rank A25-A140 0.760-1.775x
+Against the cost-on Long Bow of the same metal (A100 and A140, nominal and 60 fps): crossbow 0.890-1.023x (x2.4 recovery, no draw); Royal Ballista direct 0.604-0.682x (x3, one body; its burst adds a full blow on each other body inside 3.5 m)

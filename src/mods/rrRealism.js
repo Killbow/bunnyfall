@@ -5,6 +5,7 @@ import { modSetting } from './modSettings.js';
 import { WEAPONS, weaponMaterialModifier } from '../characters/weapons.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { swingFrameSeconds, swingHandling, swingHeft } from '../characters/weaponStates.js';
+import { RANGED } from '../combat/balance/ranged.js';
 
 export const RR_VENDOR = 'roleplay-realism';
 export const RR_MOD = Object.freeze({ title: 'RoleplayRealism', version: '1.8', guid: 'd828b782-46e9-40e7-8ae6-19cde308032e' });
@@ -16,7 +17,11 @@ export const ENC_EFFECT_SCALE_FACTOR = 2;
 export const LOAN_VALUES = Object.freeze([2000, 4000, 6000, 8000, 10000, 20000, 30000, 40000, 50000]);
 export const BED_MODELS = Object.freeze([41000, 41001, 41002]);
 
-const isBow = (weapon) => weapon?.templateIndex === WEAPONS.Short_Bow || weapon?.templateIndex === WEAPONS.Long_Bow;
+export const rrIsBow = (weapon) => weapon?.templateIndex === WEAPONS.Short_Bow || weapon?.templateIndex === WEAPONS.Long_Bow;
+const isBow = rrIsBow;
+// Bunnyfall (R5.4, D22): the mod ramps a shot's damage to full at 800 ms of draw; here at RANGED.DRAW.fullDrawMs
+// (500 ms), where the mod's own -10 accuracy band ends. The accuracy bands are the mod's.
+export const RR_FULL_DRAW_MS = RANGED.DRAW.fullDrawMs;
 export function rrAdjustWeaponHitChanceMod(hitChanceMod, weaponAnimTime, weapon) {
   if (!(weaponAnimTime > 0 && isBow(weapon))) return hitChanceMod;
   let adjusted = hitChanceMod;
@@ -31,7 +36,7 @@ export function rrAdjustWeaponHitChanceMod(hitChanceMod, weaponAnimTime, weapon)
 export function rrAdjustWeaponAttackDamage(damage, weaponAnimTime, weapon) {
   if (!(weaponAnimTime > 0 && isBow(weapon))) return damage;
   let adjusted = damage;
-  if (weaponAnimTime < 800) adjusted *= weaponAnimTime / 800;
+  if (weaponAnimTime < RR_FULL_DRAW_MS) adjusted *= weaponAnimTime / RR_FULL_DRAW_MS;
   else if (weaponAnimTime < 5000) adjusted = damage;
   else if (weaponAnimTime < 6000) adjusted *= 0.85;
   else if (weaponAnimTime < 8000) adjusted *= 0.75;
