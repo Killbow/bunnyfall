@@ -1,10 +1,10 @@
-// ABL audit: the largest single-hit multiplier a player can legitimately reach with abilities, legacy techniques and
-// martial paths, measured through PRODUCTION code (the ability rig for offline abilities; calculateAttackDamage,
-// swingBlow/blowMult, the opening pool and the martial rider listeners for the online legacy path).
+// ABL audit: the largest single-hit multiplier a player can legitimately reach with abilities, measured through
+// PRODUCTION code (the ability rig for offline abilities; calculateAttackDamage and the opening pool online).
 // Ratios are against a plain swing of the same hero and weapon on a neutral target (aware, facing, full health).
+// R6.2 retired the item techniques (their lines are passives) and R6.2b (M15) the martial paths: no path passive, rider
+// or signature remains, so a hero that still names a path in its save hits exactly as one without.
 // Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
-//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, martial signatures;
-//                                                         R6.2 retired the item techniques: their lines are passives)
+//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off here, mastery past 100 on)
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
@@ -14,13 +14,12 @@ globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
 const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
-const { swingBlow, techniqueInHand } = await import('../../src/combat/techniques.js');
 await import('../../src/items/lootPowers.js');
-const { blowMult, scaleBlowDamage, tellTechniqueLanded } = await import('../../src/combat/technique/techniqueBlow.js');
+// Registers the weapon mastery blow mod, as weaponRig.js does in the game.
+await import('../../src/characters/weaponMastery.js');
 const { setPlayerDoor } = await import('../../src/player/playerDoor.js');
-const { newOpening, plainOfOpening, techniqueOpening, withLanding } = await import('../../src/combat/openingPool.js');
+const { newOpening } = await import('../../src/combat/openingPool.js');
 const { SKILLS } = await import('../../src/characters/skills.js');
-await import('../../src/characters/martialPowers.js');
 // PCAAO, RRI and RR are installed by ablRig.mjs in the game's boot order (a second installPcaao would replace RR's
 // archery hooks with PCAAO's).
 registerFormulaOverride('damageEquipment', () => false);
@@ -54,6 +53,7 @@ if (!ONLINE) {
   const rows = [];
   const katana = makeWeapon(121), dagger = makeWeapon(113);
   const base = heroWith({ rank: 120, mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
+  // A save from before R6.2b that still names the Assassin path: the path is retired, its Opening Strike gone.
   const assassin = heroWith({ rank: 120, path: 'assassin', mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
   const neutral = { foeAware: true, foeFacing: true, foeHealthShare: 1 };
   const worst = { foeAware: false, foeFacing: false, foeHealthShare: 1 };
@@ -74,7 +74,7 @@ if (!ONLINE) {
     ['  + struck from behind (rearBonus 1.4), full health', base, { ...neutral, foeFacing: false }, null],
     ['  + foe unaware (sneak x2 in the opening pool)', base, worst, null],
     ['  + Backstabbing 120 roll (x3 in the opening pool, never with the sneak x2)', base, worst, bs(base)],
-    ['  + Assassin path Opening Strike +30% (martialBlow, blowRoom martial)', assassin, worst, bs(assassin)],
+    ['  + an old save naming the Assassin path (retired: must equal the row above)', assassin, worst, bs(assassin)],
   ];
   for (const [label, hero, opts, back] of steps) {
     const m = ability('weapon.katana.one-perfect-stroke', hero, katana, { ...opts, backstab: back });
@@ -83,58 +83,51 @@ if (!ONLINE) {
   const dSwing = plainMean(base, dagger, neutral);
   rows.push(['dagger plain swing, neutral foe (reference)', dSwing.mean, 1]);
   const night = ability('weapon.dagger.nightfall', assassin, dagger, { ...worst, foeHealthShare: 0.3, backstab: bs(assassin) });
-  rows.push(['Nightfall (5 beats) whole use: behind, unaware, <40% health, backstab, Assassin', night, night / dSwing.mean]);
+  rows.push(['Nightfall (5 beats) whole use: behind, unaware, <40% health, backstab', night, night / dSwing.mean]);
+  const [withPath, without] = [rows.find((r) => r[0].includes('Assassin path')), rows.find((r) => r[0].includes('Backstabbing 120'))];
+  if (Math.abs(withPath[1] - without[1]) > 0.002 * without[1]) { console.log(`retired Assassin path still moves the hit: ${withPath[1]} vs ${without[1]}`); process.exitCode = 1; }
   console.log('OFFLINE (?abilities): mean damage per use and multiple of a neutral plain swing, 400 seeded uses each');
   for (const [l, m, k] of rows) console.log(`${l.padEnd(78)} ${m.toFixed(1).padStart(8)}  x${k.toFixed(2)}`);
 } else {
-  // Online: abilities are off; the live burst is a martial signature on the WeaponTechnique key. R6.2 (D14a): an item's
-  // technique line no longer answers the key (no technique path); it is a passive on the item's own blows.
+  // Online (abilities off in this run; R6.4 turns them on): plain swings only. R6.2 (D14a) made an item's technique
+  // line a passive on the item's own blows, and R6.2b (M15) retired the martial paths with their signatures and riders,
+  // so no key runs a technique any more.
   const rows = [];
   const mace = makeWeapon(124);
   const mastered = [SKILLS.ShortBlade, SKILLS.BluntWeapon, SKILLS.Archery];
   const plainHero = heroWith({ rank: 200, mastered });
+  // A save from before R6.2b that still names the Cutthroat path (Cheap Shot +25%, Blackjack's blow twice).
   const cut = heroWith({ rank: 200, path: 'cutthroat', mastered });
-  const extra = [];
-  // The door lists the struck foe, so a rider's `again` lands through hurtFoe (with no foes it is owed, not counted).
-  let struck = null;
-  setPlayerDoor({ player: () => cut, foes: () => (struck ? [struck] : []), hurtFoe: (f, n) => extra.push(n) });
+  setPlayerDoor({ player: () => plainHero, foes: () => [], hurtFoe: () => {} });
   const foeOf = (aware, back, share = 1) => { const t = target(); t.health = Math.round(t.maxHealth * share); return { entity: t, ai: { feet: [0, 0, 1.8], yaw: back ? 0 : Math.PI, height: 1.7, detected: aware, isHostile: true } }; };
-  const one = (hero, foe, { tech = null, backstab = false, rolls, strike = null, weapon = mace }) => {
-    const opts = playerAttackOptions(weapon, strike ?? (tech ? 'StrikeDown' : 'StrikeRight'), backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
-    const blow = tech ? swingBlow(tech, 0, { feet: [0, 0, 0], yaw: 0 }, { use: {} }) : null;
-    if (blow) opts.toHitMod += blow.toHit;
+  const one = (hero, foe, { backstab = false, rolls, strike = null, weapon = mace }) => {
+    const opts = playerAttackOptions(weapon, strike ?? 'StrikeRight', backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
     const unaware = foe.ai.detected === false;
-    struck = foe;
-    // As playerWeapon.resolveHit: the opening pool (sneak, backstab, unaware lines) lands inside the core (S3a.8), and
-    // the rider repeats the plain landed number.
-    const opening = newOpening(unaware);
-    const rolled = calculateAttackDamage(hero, foe.entity, { ...opts, unaware, opening, dfRand: () => Math.floor(rolls() * 32768) });
-    const dmg = blow ? scaleBlowDamage(rolled, techniqueOpening(blowMult(blow, foe), opening)) : rolled;
-    extra.length = 0;
-    if (blow) withLanding(opening, () => tellTechniqueLanded(blow, foe, plainOfOpening(dmg, opening)));
-    return dmg + extra.reduce((a, b) => a + b, 0);
+    // As playerWeapon.resolveHit: the opening pool (sneak, backstab, unaware lines) lands inside the core (S3a.8).
+    return calculateAttackDamage(hero, foe.entity, { ...opts, unaware, opening: newOpening(unaware), dfRand: () => Math.floor(rolls() * 32768) });
   };
-  // Mean per press (misses count 0) and mean per landed press: a technique's to-hit bonus lands more presses, so the
-  // per-hit column is the size of the hit (13 A2 "largest single opening hit"), the per-press one its expected value.
+  // Mean per press (misses count 0) and mean per landed press: the per-hit column is the size of the hit (13 A2
+  // "largest single opening hit"), the per-press one its expected value.
   const avg = (fn) => { const r = mulberry(77); let s = 0, n = 0; for (let i = 0; i < N; i++) { const d = fn(r); s += d; if (d > 0) n++; } return { press: s / N, hit: n ? s / n : 0 }; };
   const ref = avg(r => one(plainHero, foeOf(true, false), { rolls: r }));
   rows.push(['mace plain swing, Blunt 200 mastered (mastery +80% at >=50% health), neutral foe', ref]);
-  // The techniques swing StrikeDown, which rolls higher than StrikeRight: the last column compares with a plain
-  // StrikeDown swing, so it measures the opening and the technique only.
   const refDown = avg(r => one(plainHero, foeOf(true, false), { rolls: r, strike: 'StrikeDown' }));
-  rows.push(['mace plain swing StrikeDown (the strike the techniques use), neutral foe', refDown]);
-  rows.push(['Cutthroat path, plain swing, neutral', avg(r => one(cut, foeOf(true, false), { rolls: r }))]);
-  rows.push(['Cutthroat Blackjack (base 1.4), neutral', avg(r => one(cut, foeOf(true, false), { tech: 'blackjack', rolls: r }))]);
-  rows.push(['  + foe unaware: Cheap Shot +25% and sneak x2 pooled, rider repeats the plain blow', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
-  rows.push(['  + from behind with Backstabbing 200 (x3)', avg(r => one(cut, foeOf(false, true), { tech: 'blackjack', backstab: true, rolls: r }))]);
-  // The retired item technique: a legendary Skull Crack 50 line on the mace finds no technique on the key, and adds its
-  // passive to every plain swing (lootPowers.js lootBlow, gear category).
+  rows.push(['mace plain swing StrikeDown, neutral foe', refDown]);
+  const worst = avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }));
+  const cutWorst = avg(r => one(cut, foeOf(false, true), { backstab: true, rolls: r }));
+  const cutNeutral = avg(r => one(cut, foeOf(true, false), { rolls: r }));
+  rows.push(['an old save naming the Cutthroat path, plain swing, neutral (retired: equals row 1)', cutNeutral]);
+  // The retired item technique: a legendary Skull Crack 50 line adds its passive to every plain swing (lootPowers.js
+  // lootBlow, gear category).
   const crushMace = { ...mace, rarity: 'legendary', isIdentified: true, affixes: [{ id: 'technique', param: 'crush', value: 50 }] };
-  const keyed = techniqueInHand(plainHero, { weapon: crushMace });
-  console.log(`item technique path: the WeaponTechnique key with a Skull Crack 50 mace and no martial path finds ${keyed ? keyed.id : 'no technique'}`);
-  if (keyed) process.exitCode = 1;
   rows.push(['mace with a retired Skull Crack 50 line (passive), plain swing, neutral', avg(r => one(plainHero, foeOf(true, false), { rolls: r, weapon: crushMace }))]);
-  rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
+  rows.push(['plain swing, unaware + behind + Backstabbing 200, no path (the largest online hit)', worst]);
+  rows.push(['  the same with an old save naming the Cutthroat path (retired: equals the row above)', cutWorst]);
+  // Loot and mastery carry their fractions between blows of one weapon, so two runs differ only by that carry.
+  const near = (a, b) => Math.abs(a - b) <= 0.002 * b;
+  const moved = !near(cutNeutral.press, ref.press) || !near(cutWorst.press, worst.press);
+  console.log(`retired martial path: ${moved ? 'STILL MOVES THE HIT' : 'no effect (a Cutthroat save hits as no path, neutral and unaware)'}`);
+  if (moved) process.exitCode = 1;
   console.log(`ONLINE (?online): mean damage per press and per landed press, ${N} seeded draws, multiples of the first row`);
   for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.press.toFixed(1).padStart(8)}  x${(m.press / ref.press).toFixed(2)}   per hit ${m.hit.toFixed(1).padStart(7)}  x${(m.hit / ref.hit).toFixed(2)}   vs StrikeDown x${(m.hit / refDown.hit).toFixed(2)}`);
 }

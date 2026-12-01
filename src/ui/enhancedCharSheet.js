@@ -4,7 +4,6 @@ import { SKILLS, SKILL_NAMES, skillValue, displaySkillValue, realSkillValue, ski
 import { mentorStatusText } from '../characters/mentorMode.js';
 import { masterSkillsActive, masterSkillsSwitchable, masterSkillsBlockReason, setMasterSkills, MASTER_SKILLS_ABOUT, MASTERY_GROUP_NAMES, masterySlots, masteryCandidates, masteryChoiceRows, masterSkill, isMasteredSkill } from '../characters/masterSkills.js';
 import { pathOf, pathPossible } from '../characters/arcanePaths.js';
-import { martialPathOf, martialPossible } from '../characters/martialPaths.js';
 import { liveStat, maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
 import { entityMaxEncumbrance, handToHandMinDamage, handToHandMaxDamage } from '../combat/formulas.js';
 import { carriedWeight } from './charsheet.js';
@@ -76,8 +75,8 @@ export function sheetModel(entity) {
       isMastered: (id) => isMasteredSkill(e, id),
       master: (id) => masterSkill(e, id, SKILL_NAMES),
       paths: {
-        open: [[pathOf, pathPossible], [martialPathOf, martialPossible]].filter(([held, can]) => !held(e) && can(e)).length,
-        held: (pathOf(e) ? 1 : 0) + (martialPathOf(e) ? 1 : 0),
+        open: !pathOf(e) && pathPossible(e) ? 1 : 0,
+        held: pathOf(e) ? 1 : 0,
       },
       groups: ['primary', 'major', 'minor'].map((g) => {
         const ids = g === 'primary' ? e.career?.primarySkills : g === 'major' ? e.career?.majorSkills : e.career?.minorSkills;

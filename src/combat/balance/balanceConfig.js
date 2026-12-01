@@ -16,7 +16,6 @@ import { ITEMS } from './items.js';
 import { LEECH_CAP } from '../../items/lootPowers.js';
 import { RESIST_CAP } from '../../items/lootRarity.js';
 import { FOLD_RESIST_CAP } from '../../magic/spellcast.js';
-import { MARTIAL_BLOW_MOST } from '../../characters/martialPowers.js';
 import { BLOW_TOTAL_CAP } from '../../net/firmament/firmamentLaw.js';
 import { OPENING } from '../openingPool.js';
 import { STAFF_BOSS_SPELL_TAKEN, STAFF_BOSS_HIT_SHARE, STAFF_BOSS_FIGHTERS_MAX } from '../../characters/eliteFoes.js';
@@ -46,8 +45,7 @@ export const BALANCE = Object.freeze({
   /** Folded item resist per element, percent (lootRarity.js) and the spell fold (spellcast.js). */
   RESIST_CAP,
   FOLD_RESIST_CAP,
-  /** Martial path and Firmament blow caps (percent), each inside its own registry top. */
-  MARTIAL_BLOW_MOST,
+  /** Firmament blow cap (percent), inside its own registry top. The martial path cap went with the paths (R6.2b, M15). */
   FIRMAMENT_BLOW_TOTAL: BLOW_TOTAL_CAP,
   /** Opening pool (openingPool.js): backstab and sneak bonuses and the curve's asymptote, as multipliers above one. */
   OPENING,

@@ -13,7 +13,6 @@ files:
   - src/combat/meleeRework.js
   - src/items/lootPowers.js
   - src/items/sigilSetPowers.js
-  - src/characters/martialPowers.js
   - src/characters/firmamentPowers.js
 routes: []
 tables: []
@@ -21,14 +20,13 @@ replacesBible: []
 related:
   - pcaao-hit-damage-and-condition-bands
   - combat-formulas-and-power-ceiling
-  - martial-passives-signatures-and-riders
 invariants:
   - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
   - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row (a critical on an opened blow adds its bonus into the pool through `criticalOpening`, R3.2); `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
   - "Unaware lines call `poolOpening(info, share)`; without `info.opening` (estimates) they multiply on their own as before."
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
-  - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; Blackjack's second hit takes only what `openingRoom(1)` says the curve still gives inside `withLanding`."
+  - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; a repeat of the blow takes only what `openingRoom` says the curve still gives inside `withLanding` (the martial Cheap Shot and Blackjack were its first users, retired in R6.2b)."
   - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
   - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage`, `info.opening.crit` the multiplier a pooled critical would have had on a plain blow (cleave divides out `factor / crit`)."
 dfu:

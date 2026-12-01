@@ -1,59 +1,51 @@
 ---
 slug: martial-specializations-overview
-title: "Martial Specializations: Fifteen Weapon-Pair Paths"
+title: "Martial Specializations: Overview (retired in R6.2b)"
 domain: combat
 kind: overview
 parent: null
 files:
   - src/characters/martialPaths.js
-  - src/characters/martialPowers.js
-  - src/characters/weaponMastery.js
-  - src/characters/masterSkills.js
-  - src/characters/specReset.js
-  - src/characters/skillSwap.js
-  - src/characters/arcanePaths.js
-  - src/scenes/shared.js
   - src/saves/save.js
+  - src/scenes/shared.js
+  - src/systems/psijicSealsLaw.js
+  - src/characters/characterRespec.js
+  - src/characters/specReset.js
   - src/ui/growth/specGuide.js
-  - src/ui/charsheet.js
+  - src/ui/inputActions.js
 routes: []
 tables: []
 replacesBible:
   - "05-Combat/Martial-Specialisations.md"
 related:
+  - martial-passives-signatures-and-riders
   - martial-weapon-scaling-past-100
   - martial-swing-pace-and-frame-floor
-  - martial-passives-signatures-and-riders
-  - growth-specialization-guide-and-reset
-  - growth-class-skill-swap
-  - arcane-specializations-overview
   - weapon-techniques-overview
+  - psijic-seals-and-character-respec
+  - growth-specialization-guide-and-reset
 invariants:
-  - "`MARTIAL_SKILLS` holds the six weapon skills (Long Blade, Short Blade, Axe, Blunt Weapon, Archery, Hand-to-Hand). `PATH_ROWS` defines one path per pair, 15 in total."
-  - "`martialChoices` requires Master Skills active, no `entity.martialPath` yet, and both skills of the pair mastered. Each character holds at most one martial path."
-  - "`martialHeld` returns a path only for the local player entity (`isPlayer`, no `peer`) with Master Skills active and both skills mastered. Mastery is re-read on every call, and the account service runs no judge check."
-  - "`martialAwake` is `martialHeld` minus mentoring (`entity._mentor`). `awakeMartialId` also returns null during `sigilDueling()` or while `isInBeastForm` is set."
-  - "An arcane path and a martial path can be held together. Both draw on the shared `MASTERY_SLOTS` (3 primary, 2 major, 1 minor)."
-  - "The reset costs `SPEC_RESET_GOLD` (200000, defined in arcanePaths.js) per family through specReset.js. Mastered skills are never undone."
+  - "RETIRED (fix plan R6.2b, owner decision M15): no martial path runs for anyone, online or offline: no choice, passive, signature technique or Weapon Technique key. Weapon abilities replace them."
+  - "`martialPaths.js` keeps only the 15 path ids (save data; `bladedancer` showed as Skirmisher, `windrunner` as Strider), their names, `retiredMartialOf` and `martialRetiredRows`."
+  - "On load, `retiredMartialOf(snap)` reads `martialRetired`, `martialPath` or the career `martialMirror` (only when `martialPath` is absent) into `entity.martialRetired`; the entity gets no `martialPath`. A save writes `martialRetired` only while the notice is owed, never `martialPath` or the mirror, so a reload converts nothing."
+  - "The refund: mastered weapon skills stay mastered; choosing a path was free and the 200000 reset gold was never recorded; every account and offline character gets one Psijic Seal (free respec) through `PSIJIC_SEAL_EPOCH` 2."
 traps:
-  - "Path ids are save data and never change: `bladedancer` is displayed as Skirmisher and `windrunner` as Strider, so the names do not collide with Firmament nodes."
-  - "`nextMartialChoice` returns null once `martialPrompted` is set. The shared.js prompt sets it before asking. With several paths open, it shows `martialOpenRows` and points the player to the skill screen or the Growth tab."
-  - "save.js writes `career.martialMirror` ({ path, of: characterId }). On load, the mirror is read back only when the save has no `martialPath` key at all (an older build dropped it), and it also sets `martialPrompted`."
-  - "`martialPossible` uses `masterableCount(entity, MARTIAL_SKILLS) >= 2`, which accounts for remaining slots. A class can pay `SKILL_SWAP_GOLD` (100000, in skillSwap.js) to swap a class skill and become eligible."
+  - "The notice shows once through the skill-raise prompt chain in shared.js (`raisePlayerSkills`), after any mastery or arcane prompt, then clears `martialRetired`."
+  - "The account service never judged martial paths, so old and new online saves are accepted unchanged; only the Seal epoch needs the account-service redeploy."
+  - "The `martial` blow and guard registry tops stay in powerCeiling.js unfed, so `GUARD_LEAST` and the balance table do not move."
 dfu: []
 tags:
   - martial-paths
   - specializations
-  - master-skills
-  - save-mirror
+  - retired
+  - save-migration
 ---
 
-# Martial Specializations: Fifteen Weapon-Pair Paths
+Martial specializations paired two mastered weapon skills into one of fifteen paths, each with a passive and a signature technique on the Weapon Technique key. Fix plan R6.2b (owner decision M15) retired them in favour of the weapon abilities.
 
-`src/characters/martialPaths.js` pairs the six `MARTIAL_SKILLS` (Long Blade, Short Blade, Axe, Blunt Weapon, Archery, and Hand-to-Hand) into 15 martial specialization paths in `PATH_ROWS`. `MARTIAL_NUMBERS` in `src/characters/martialPowers.js` defines all passive and rider values, while `martialWords` resolves localized display names through `t()`.
+## What remains
 
-## Path Pairs and Eligibility
-
-- **Weapon pairs:** `blademaster` (LB+SB), `warblade` (LB+AX), `vanguard` (LB+BL), `ranger` (LB+AR), `bladedancer` (LB+HH, displayed as Skirmisher), `bloodletter` (SB+AX), `cutthroat` (SB+BL), `assassin` (SB+AR), `shadowdancer` (SB+HH), `juggernaut` (AX+BL), `woodsman` (AX+AR), `berserker` (AX+HH), `crusader` (BL+AR), `brawler` (BL+HH), and `windrunner` (AR+HH, displayed as Strider).
-- **Claiming and active checks:** `martialChoices` opens a path once Master Skills is active, both pair skills are mastered within the shared `MASTERY_SLOTS` budget (3 primary, 2 major, and 1 minor), and `entity.martialPath` is unset. `martialHeld` verifies the local player (`isPlayer`, no `peer`) and re-reads mastery on every call without an account-service judge. `martialAwake` disables the path while mentoring (`entity._mentor`), and `awakeMartialId` also returns `null` during `sigilDueling()` or while `isInBeastForm` is active.
-- **Prompts, swaps, and persistence:** `nextMartialChoice` (`src/scenes/shared.js`) sets `martialPrompted` before prompting and lists `martialOpenRows` when multiple paths are open. Ineligible classes can pay `SKILL_SWAP_GOLD` (`100000` in `src/characters/skillSwap.js`) to reach `masterableCount(entity, MARTIAL_SKILLS) >= 2`. `src/saves/save.js` persists `career.martialMirror` (`{ path, of: characterId }`), restoring `martialPath` only when the key is absent, and `src/characters/specReset.js` resets the family for `SPEC_RESET_GOLD` (`200000`).
+- **Old saves**: the path converts once on load (`save.js`) into a notice owed (`martialRetired`), shown once by `shared.js` with `martialRetiredRows`; online and offline load the same snapshot.
+- **What came back**: the weapon skills stay mastered, so their abilities carry what the path gave; the Psijic Seal of epoch 2 pays for one respec at Master Celarus.
+- **Gone**: `martialPowers.js` (passives, riders, Stand Firm cooldown book), the Growth tab's martial family and the character sheet's W row, the `sig:<path>` cooldown slots and the key (`HIDDEN_ACTIONS`, keybinds v4).
+- **Checks**: `staProbes.mjs` `MARTIAL-retired-load`, `maxHitChain.mjs` (a path in a save moves no hit), `bazaarRespecProbe.mjs` (epoch 2).

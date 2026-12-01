@@ -35,7 +35,6 @@ import {
 } from './specialAdvantages.js';
 import { MASTERY_SLOTS, normalPracticeHeld } from './masterSkills.js';
 import { isPathId, pathFindings } from './arcanePaths.js';
-import { isMartialPathId } from './martialPaths.js';
 import { evenHpFloor } from './levelEven.js';
 import { releaseCapLatch } from './levelCap.js';
 import { keepFraction, refreshOnlineLayer, renownHpOf, spireHpOf } from './renownLayer.js';
@@ -473,7 +472,6 @@ export function previewCharacterRespec(entity, newCareer, newStats, skillPlan) {
       pending: !!entity?.racialOverridePending,
     },
     hadArcanePath: !!entity?.arcanePath,
-    hadMartialPath: !!entity?.martialPath,
   };
 }
 
@@ -536,7 +534,6 @@ export function sanitizeParkedRespec(raw) {
   const arcanePath = isPathId(st.arcanePath) && !pathFindings({ arcanePath: st.arcanePath, masteredSkills }).length
     ? st.arcanePath
     : null;
-  const martialPath = isMartialPathId(st.martialPath) ? st.martialPath : null;
   const maxLawfulHp = 125 + level * (HP_MAX + 25);
   const rawMaxHealth = Math.max(1, Math.min(maxLawfulHp, Math.trunc(Number(st.rawMaxHealth) || 25)));
 
@@ -608,8 +605,6 @@ export function sanitizeParkedRespec(raw) {
       masterPracticeHeld: normalPracticeHeld(st.masterPracticeHeld),
       arcanePath,
       pathPrompted: st.pathPrompted === true,
-      martialPath,
-      martialPrompted: st.martialPrompted === true,
       rawMaxHealth,
       hadSpellbook: st.hadSpellbook === true,
       knownSpellKeys: Array.isArray(st.knownSpellKeys)
@@ -710,8 +705,6 @@ export function snapshotPreRespecState(entity, { rid, nowMinutes = 0 }) {
       masterPracticeHeld: normalPracticeHeld(entity?.masterPracticeHeld),
       arcanePath: entity?.arcanePath ?? null,
       pathPrompted: entity?.pathPrompted === true,
-      martialPath: entity?.martialPath ?? null,
-      martialPrompted: entity?.martialPrompted === true,
       rawMaxHealth: Math.max(1, rawHp),
       hadSpellbook: Boolean((entity?.items ?? []).some((it) => it?.group === 'MiscItems' && it?.templateIndex === SPELLBOOK_TEMPLATE)),
       knownSpellKeys,
@@ -782,7 +775,6 @@ export function parkedRespecSummary(entity) {
     skills: [...state.skills],
     masteredSkills: [...state.masteredSkills],
     arcanePath: state.arcanePath,
-    martialPath: state.martialPath,
     rawMaxHealth: state.rawMaxHealth,
     rawMaxMagicka,
     hadOghmaPending: state.hadOghmaPending,
@@ -885,11 +877,9 @@ export function applyCharacterRespec(entity, spec, deps = {}) {
     }
   }
 
-  // 3. Clear Arcane/Martial specializations and open non-overcap mastery slots.
+  // 3. Clear the Arcane specialization and open non-overcap mastery slots (martial paths are retired, R6.2b).
   entity.arcanePath = null;
   entity.pathPrompted = true;
-  entity.martialPath = null;
-  entity.martialPrompted = true;
   entity.masteredSkills = nextMastered;
   entity.masteryPrompted = [...nextMastered];
   entity.masterPracticeHeld = normalPracticeHeld(remappedHeld);
@@ -1190,8 +1180,6 @@ export function revertCharacterRespec(entity, deps = {}) {
     ? s.arcanePath
     : null;
   entity.pathPrompted = s.pathPrompted === true;
-  entity.martialPath = isMartialPathId(s.martialPath) ? s.martialPath : null;
-  entity.martialPrompted = s.martialPrompted === true;
 
   // 3. Drop respec starter spells not originally known, restore missing stock spells, and tidy free Spellbook.
   const origKnownSet = new Set(s.knownSpellKeys);

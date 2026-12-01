@@ -93,7 +93,6 @@ export const TUTORIALS = Object.freeze([
     ],
     points: [
       '{SwitchHand} changes hands, or which hand leads when both are armed.',
-      'A martial path gives a signature technique on {WeaponTechnique}. It costs fatigue and needs time to recover.',
     ],
   }),
   page({

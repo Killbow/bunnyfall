@@ -64,7 +64,7 @@ const skillsAll = (v) => Object.fromEntries(Array.from({ length: 35 }, (_, i) =>
 // `skill` is the EFFECTIVE skill: skillOverrides short-circuit skills.js skillValue (no masterCappedSkill, no
 // effectiveSkill soft cap), so 140 is the effective ceiling (skillSoftcap.js effectiveSkill(200) = 140, raw 140 -> 112).
 // The same values are mirrored into `skills` for the readers that take raw skills (climbedSkill / weaponClimb,
-// martial and master-skill checks); offline those add nothing to the grid.
+// master-skill checks); offline those add nothing to the grid.
 export function makePlayer({ str = 50, skill = 50, level = 10, weapon = null, statsO = {}, crit = null }) {
   const overrides = { ...skillsAll(skill), ...(crit != null ? { [SKILLS.CriticalStrike]: crit } : {}) };
   const p = {
