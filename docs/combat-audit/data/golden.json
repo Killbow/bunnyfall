@@ -4,8 +4,8 @@
     "files": {
       "docs/combat-audit/data/melee_core.csv": "af3b281e901812cb359d1afac64de9372ff8bdd25b16d3dff367234c13322270",
       "docs/combat-audit/data/melee_core_speed.csv": "c32de576869d3bb8899ebab32d89e38b702ba7c748d9529e741c246fbcbd4964",
-      "docs/combat-audit/data/melee_enemy_to_player.csv": "bf378217834ba8369429ed7255c6550a409ce839dfa869da34515411d6e0be5c",
-      "docs/combat-audit/data/melee_core_probes.json": "2a999739c8e195141a5d677769daff20d3f18cff7730a58cd59a8de7c630229c"
+      "docs/combat-audit/data/melee_enemy_to_player.csv": "afd1152ab7d0bd4dbe0eda18817e5bd3cf754794ed7a5447db1ad4b3eb1c9b9d",
+      "docs/combat-audit/data/melee_core_probes.json": "d7ed415d358a7c18098e1a6faec06cd0e23445f4d7b594445325c0a271a57ae7"
     }
   },
   "rangedCore": {
@@ -27,9 +27,9 @@
     }
   },
   "benchmarks": {
-    "stdout": "bf024dcb82c7807655d9982add9ef855312c504b69fd60619a473216a13d7d36",
+    "stdout": "9f8830ada8c27fc7c514f7f6c97a70f005a3b05f37781855a00c2677a551700d",
     "files": {
-      "docs/combat-audit/data/benchmarks.csv": "7f0e2ce056c2dd3d3dc1738193e4ad68dc0d6f9aa12b8a7f1c1f07fbfb3b5bcf"
+      "docs/combat-audit/data/benchmarks.csv": "841e86b8dd512ddc40b13f51410ab84d9d54ed6f112e43c54d43821a57614613"
     }
   },
   "abilityDps": {
@@ -40,16 +40,16 @@
     }
   },
   "staEhp": {
-    "stdout": "1d69fb8519465f56e798d97f00b3eb6ebde14ea7682c556cb441212af87bd69f",
+    "stdout": "0ff463b5a12887c52e4ef796d8409340b8b7c9f5260c8c488befea686cda1b2e",
     "files": {
-      "docs/combat-audit/data/sta_ehp_physical.csv": "6106b914698ab40f96f89c9f222b8163cefbf09537d711e859cccaf9f4c9b82e",
+      "docs/combat-audit/data/sta_ehp_physical.csv": "0877e005104b8834ac02bca3d5bfe850ee3108bc658a90e6f6c56dda457c6301",
       "docs/combat-audit/data/sta_ehp_magic.csv": "1ad295baffce468e104c8167ad0126a5dde5198dc32c5b9b2c79af6fd18ff1f8"
     }
   },
   "bossDatasets": {
     "stdout": "ca1e6c0790e2a342bada7abe25bd53dfb522ed81bbc57578081865edfa71b6f7",
     "files": {
-      "docs/combat-audit/data/bosses.csv": "c1e21727fbd66596fcd95bea02714cb2a6d0d81b1fd0bc95ab8ea3d723a03cb3"
+      "docs/combat-audit/data/bosses.csv": "8ef98069ce35719b94b61ee9be720e262150e2820b8fecd5f79b287fcc233b2e"
     }
   },
   "maxHitChain": {
@@ -59,21 +59,21 @@
   "enemyDatasets": {
     "stdout": "668d03a4a4df7dab0f54a246c93bebe18fdd9dc65f386227fc6cc7134dccfd16",
     "files": {
-      "docs/combat-audit/data/enemies.csv": "6cccc7896e8607973d24a99d93ce598154148cb9a27bb1c750e00b733a04ab83",
-      "docs/combat-audit/data/enemy_variants.csv": "8539242147aa5ede1e9a34776253b01e36c7a52ce4614e286cd62d121926826c"
+      "docs/combat-audit/data/enemies.csv": "259dc8e66dcd3dc940660c21dd73113bc4a2b6a1cf4f36a33fee8b981016dc8e",
+      "docs/combat-audit/data/enemy_variants.csv": "f83571ad06fb88c3d84fbfd4f841a89ab2893d614ea7e631dbe5495220d94931"
     }
   },
   "enemyDatasetsVanilla": {
     "stdout": "5946395dd6151fc3a5218e733211f42a5e11d3567e1ae8d2e19a9afc513283aa",
     "files": {
-      "docs/combat-audit/data/enemies_vanilla.csv": "40ab1a26d7283ceca241b80b2276de900ed03e7cc1cf643c8ac365b898188db6",
-      "docs/combat-audit/data/enemy_variants_vanilla.csv": "1789865965aeb848b491c844abb84dd8b80d3bc110ddf33a874f9739aa5a3f7e"
+      "docs/combat-audit/data/enemies_vanilla.csv": "11ad46b49da96438343db5efc8416facaa17817aeda605a54de7088d4db66cbd",
+      "docs/combat-audit/data/enemy_variants_vanilla.csv": "121ef4da2bd3c02ceca39e3e79d78461c35b514213612d38c6c5293ccc55cc57"
     }
   },
   "gapAllies": {
-    "stdout": "d146fb0d7dcc1fa72b9b9860dfb4dbdf5e9a1bec9458fa821e1ec4614ad7a1ba",
+    "stdout": "57522047d81e96124a12a171b492c7ca9764127b11be92988ae39ec68ff9a90d",
     "files": {
-      "docs/combat-audit/data/gap_allies.csv": "161c32314e94bb9cbba5c569c1d1b4b48f65dea988af938ec0c1634907d09b3f"
+      "docs/combat-audit/data/gap_allies.csv": "e9a7d794e301a77177f5ba0ca46b3f24bf40a06d592bd78a5f81408f59a9a9ba"
     }
   }
 }

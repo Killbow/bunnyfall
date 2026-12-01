@@ -10,9 +10,9 @@ Climbing,140,195,29,196,overcap climb speed mult (skillSoftcap.js:47),1,1.4,1.4,
 Backstabbing,140,195,24,196,backstab x3 chance (pcaao.js:272),1,1,1,1,1,higher,false,true
 Dodging,140,195,24,196,"level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)",0.969,0.969,0.88,0.87,0.754,lower,true,true
 Running,140,195,24,196,run speed m/s at SPD 100 (motor.js:179),11.71,12.97,14.75,14.87,40.16,higher,true,true
-Destruction,140,195,24,196,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,37,27,25,5,lower,false,true
-Destruction,140,195,24,196,offline cast SP (floored),52,5,5,5,5,lower,false,true
-Destruction,140,195,24,196,offline raw effect SP (effectCost),35,0,0,0,0,lower,false,true
+Destruction,140,195,24,196,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,52,52,52,52,lower,false,true
+Destruction,140,195,24,196,offline cast SP (floored),52,52,52,52,52,lower,false,true
+Destruction,140,195,24,196,offline raw effect SP (effectCost),35,35,35,35,35,lower,false,true
 LongBlade,140,195,24,196,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97,0.97,higher,false,true
 LongBlade,140,195,24,196,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97,0.97,higher,false,true
 HandToHand,140,195,24,196,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,32.57,32.57,32.57,32.57,higher,true,true
