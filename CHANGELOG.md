@@ -12,6 +12,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Barbarians, Acrobats and Rangers no longer take the Skeletal Warrior's and the werecreatures' damage rules: weapons are no longer halved against Barbarians, and silver no longer doubles against Acrobats and Rangers.
 - Fixed: A disarmed class enemy now punches for real damage instead of none.
 - Fixed: The Strengthens Armor enchantment made you easier to hit instead of harder. It now protects you as it should.
+- Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
 
 ## 2026-11-29
 
