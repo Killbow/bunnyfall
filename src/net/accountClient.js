@@ -1003,6 +1003,8 @@ export const skinsMine = (io) => call(io, '/v1/skins/mine', {});
 export const skinsUpload = (io, body) => call(io, '/v1/skins/upload', body);
 export const skinsDelete = (io, id) => call(io, '/v1/skins/delete', { id });
 export const skinsWear = (io, id) => call(io, '/v1/skins/wear', { id: id ?? null });
+export const skinLooksGet = (io, character) => call(io, '/v1/skins/looks/get', { character });
+export const skinLooksSet = (io, { character, default: def, rules }) => call(io, '/v1/skins/looks/set', { character, default: def ?? null, rules });
 export const skinsGet = (io, id) => call(io, '/v1/skins/get', { id });
 export const nyxTotal = (io) => call(io, '/v1/nyx/total', {});
 export const cannonStatus = (io) => call(io, '/v1/cannon', {});
