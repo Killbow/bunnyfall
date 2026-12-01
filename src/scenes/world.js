@@ -7143,6 +7143,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     canCarry: (item) => planTake(item, { bag: playerEntity.items ?? [], entity: playerEntity, dryRun: true }).ok,
     saved: () => surfacePlayer(), clink: () => audio.playOneShot(SOUND.GoldPieces, 1),
     say: (text) => townTalk.say(text), mid: (text) => setMidScreenText(text), show: (w) => townTalk.showOverlay(w),
+    ship: () => openImmersiveMap(IT_POPUP.seafarer),
     io: insigniaIo, wardrobe: () => _insignia, adopt: insigniaAdopt, self: insigniaSelf, loadWardrobe: insigniaLoad,
     boardReady: () => walkMode && playerSpawned && !gamePaused(),
     audio, shake: (k) => betterAmbience.weaponKick(k),

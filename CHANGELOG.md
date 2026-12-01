@@ -3,6 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: Found crossbows can be salvaged for components and crafting experience, and so can Dwarven, Orcish and Daedric staves and bows.
+- Fixed: On a farm, the wheat bundles you clear while working the field no longer leave invisible posts that stop you walking.
+- Added: Hoper's Hold has a star on the world map and on the overworld, like the special places around Cromwark.
+- Added: Ilvaso, a Lungaris ferry captain at Hoper's Hold, sails you back to the mainland, like the ship captains on the docks.
+- Changed: Theja and Nareli have moved to new spots at Hoper's Hold.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

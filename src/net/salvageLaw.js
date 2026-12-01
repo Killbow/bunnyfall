@@ -1,5 +1,6 @@
 // @ts-check
-import { CARPENTRY_RECIPES } from './recipeLaw.js';
+import { CARPENTRY_RECIPES, WOOD_MATERIAL, STAFF_TEMPLATE, SHORT_BOW_TEMPLATE, LONG_BOW_TEMPLATE } from './recipeLaw.js';
+import { CROSSBOW_TEMPLATE } from '../characters/crossbowIds.js';
 import { temperRecipeOf } from './temperLaw.js';
 import { trackOf } from './professionLaw.js';
 
@@ -9,7 +10,9 @@ export const SALVAGE_XP_PER_TIER = 3;
 export const SALVAGE_BATCH_MAX = 40;
 
 const WEAPONS = 'Weapons', ARMOR = 'Armor';
-const WOOD_TEMPLATES = Object.freeze([115, 129, 130]);
+const WOOD_TEMPLATES = Object.freeze([STAFF_TEMPLATE, SHORT_BOW_TEMPLATE, LONG_BOW_TEMPLATE, CROSSBOW_TEMPLATE]);
+// Found wood weapons can be Dwarven, Orcish or Daedric, which no wood is: they break as the best wood below them.
+const woodRecipeMaterial = (m) => Math.max(0, ...Object.values(WOOD_MATERIAL).filter((w) => w <= m));
 
 /**
  * @param {{ templateIndex?: number, material?: number, group?: string, recipe?: string } | null | undefined} item
@@ -19,7 +22,7 @@ export function salvageRecipeOf(item) {
   const r = temperRecipeOf(item);
   if (r) return r;
   if (item.group === WEAPONS && WOOD_TEMPLATES.includes(item.templateIndex)) {
-    const m = item.material ?? 0;
+    const m = woodRecipeMaterial(item.material ?? 0);
     return CARPENTRY_RECIPES.find((c) => c.templateIndex === item.templateIndex && c.material === m) ?? null;
   }
   return null;

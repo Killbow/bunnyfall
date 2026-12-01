@@ -31,7 +31,9 @@ export function farmGardenSite(farm, { farms, built, state, heightAt, renderer }
   for(const f of fields)for(let z=2;z<f.depth;z+=FARM_BED_SPACING)for(let x=2;x<f.width;x+=FARM_BED_SPACING)add(f,f.x+x,f.z+z);
   if(!beds.every(b=>Number.isFinite(b[1])))return null;
   let masked=[],signature='',groupsSeen=null;
-  function restore(){for(const g of masked)if(!g.batch._dead)renderer?.moveBillboardBatch(g.batch,g.centers);masked=[];signature='';}
+  // A hidden sheaf is noCover too, so its body stops blocking the player (cover.js near) as well as the eye.
+  let cleared=[];
+  function restore(){for(const g of masked)if(!g.batch._dead)renderer?.moveBillboardBatch(g.batch,g.centers);for(const c of cleared)delete c.noCover;masked=[];cleared=[];signature='';}
   const rects=fields.map(f=>{const x0=origin[0]+f.block.originX+f.x,z0=origin[1]+f.block.originZ+f.z;return[x0,z0,x0+f.width,z0+f.depth];});
   const site={beds,pixel,rects,mapId:farm.mapId,fields:fields.length,center:[...beds[0]],restore,
     rebase(delta){tr[0]+=delta[0];tr[2]+=delta[2];site.center=site.center.map((v,i)=>v+delta[i]);for(const b of site.beds)for(let i=0;i<3;i++)b[i]+=delta[i];site.rects=site.rects.map(r=>[r[0]+delta[0],r[1]+delta[2],r[2]+delta[0],r[3]+delta[2]]);site.farmstead?.rebase(delta);},
@@ -54,7 +56,7 @@ export function farmGardenSite(farm, { farms, built, state, heightAt, renderer }
       for(const [key,g]of groups){
         if(!key.startsWith('301_')&&key!=='511_22')continue;
         let changed=false;
-        const centers=g.centers.map(c=>{if(!occupied(c))return c;changed=true;return[c[0],c[1]-10000,c[2]];});
+        const centers=g.centers.map(c=>{if(!occupied(c))return c;changed=true;if(!c.noCover){c.noCover=true;cleared.push(c);}return[c[0],c[1]-10000,c[2]];});
         if(changed){renderer.moveBillboardBatch(g.batch,centers);masked.push(g);}
       }
     },
