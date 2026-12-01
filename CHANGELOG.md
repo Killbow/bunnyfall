@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Continuous Damage spells from different casters now each run their own course on a target, so a weak one from someone else no longer blocks yours, and the kill goes to whoever's spell does it. Recasting a stronger one of your own replaces your weaker one instead of only renewing it.
+- Changed: Transfer Health (Vampiric Touch and the like) now grows with spell power and potency and with an enemy caster's strength, as Damage Health does, and heals the caster only for the health the target actually had left.
 - Fixed: Enemy Expansion's skeletons (and any other skeletal monster it adds) now take half damage from weapons and double from silver, as the Skeletal Warrior does; before, they took full damage under the default combat rules.
 - Fixed: A Vampire Ancient revenant can now learn to shrug off silver after being hurt by it, as a Vampire revenant can, since silver hurts both double.
 - Changed: "+N Armor Rating" from the Firmament, item lines, sets and heirlooms now counts as N points of armour on each piece you wear, as the paper doll shows it: leather with +20 stops blows like Daedric plate. Before, it only made you a little harder to hit and almost never mattered. On a body part with no armour worn it still makes you a little harder to hit.

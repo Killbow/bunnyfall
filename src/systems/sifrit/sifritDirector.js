@@ -156,6 +156,7 @@ export function createSifritDirector(deps) {
         if (!l.done && t >= l.land) {
           l.done = true;
           const inside = inZone(l.z, me[0], me[2]);
+          // `magic` is advisory: the host deals every zone as a raw share of maximum health (owner decision D19, ENM-17).
           if (l.z.dmg > 0 && inside) deps.hurt(l.z.dmg, !!l.z.magic);
           if (l.z.knock && inside) { const ax = me[0] - l.z.at[0], az = me[2] - l.z.at[1], al = Math.hypot(ax, az) || 1; deps.push?.((ax / al) * l.z.knock, (az / al) * l.z.knock); }
           if (l.z.dmg > 0) for (const [kind, at, o] of zoneFx(l.z, l.y)) sifritFxSpawn(/** @type {any} */ (kind), at, o);

@@ -20,6 +20,8 @@ invariants:
   - "Disintegrate refuses (`disintegrateRefuses`, `out.disintegrateRefused`) a marked foe (`isMarkedFoe`: staff boss, Sifrit, elite, champion, raid leader or Hunter's Mark, boss traits) and any target above the caster's level."
   - "Paralyze holds a marked foe at most `MARKED_PARALYZE_ROUNDS = 2` rounds, and unlike classic a recast never renews a live hold; one on its last round renews only through the chance and save gates."
   - "A free cast (a Cast When Used ready, `castByItemSelf`) carries `cast.free`; its self-hit drinks 0 in `tryAbsorption`, so it is not absorbed and refunds no magicka."
+  - "Continuous Damage keeps one incumbent per caster on a target (R7, MAG-13; DFU keeps one per host): another caster's DoT runs beside it with its own kill credit, and the same caster's DoT with a larger mean magnitude (`meanMagnitude` x cast efficiency) takes the incumbent over before its rounds renew."
+  - "Transfer Health scales as Damage Health does (`casterDamageScaled`: foe `damageScale`, blight, spell power and potency; MAG-14), and the caster heals at most the health the target had left."
 traps:
   - "reflectedCount lives on the bundle and increments inside the per-effect loop: reflecting effect 1 rebounds the whole bundle once, while effects 2..n still resolve on the target."
   - "tryAbsorption caps self-cast drink at Math.min(cost, paid) because a discounted cast frees less magicka headroom than the undiscounted spell cost."

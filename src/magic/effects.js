@@ -353,6 +353,10 @@ function runEffectRound(a, target, sinks, rolls) {
   }
 }
 
+// The mean of rollMagnitude's two uniform draws at a caster level: what a DoT is worth a round, before saves.
+const meanMagnitude = (e, level) => (e ? ((e.magnitudeBaseLow ?? 0) + (e.magnitudeBaseHigh ?? 0)) / 2
+  + (((e.magnitudeLevelBase ?? 0) + (e.magnitudeLevelHigh ?? 0)) / 2) * Math.floor((level ?? 1) / Math.max(1, e.magnitudePerLevel ?? 1)) : 0);
+
 // An incumbent renewed on its last round runs that round here, so renewing never gives fewer ticks than recasting.
 function renewActing(inc, rounds, target, sinks, rolls) {
   if (inc.roundsRemaining <= 0) runEffectRound(inc, target, sinks, rolls);
@@ -497,9 +501,15 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isContinuousDamage(e)) {
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
-        const inc = findInc((a) => a.kind === 'continuousDamage');
+        // One Continuous Damage per caster on a target (MAG-13, a departure from DFU's one per host): another caster's
+        // DoT runs beside it and keeps its own kill credit; the same caster's stronger DoT takes the incumbent over.
+        const by = caster?.entity ?? null;
+        const inc = findInc((a) => a.kind === 'continuousDamage' && (a.caster ?? null) === by);
+        if (inc && meanMagnitude(e, casterLevel) * castEff > meanMagnitude(inc.effect, inc.casterLevel) * (inc.castEff ?? 1)) {
+          Object.assign(inc, { effect: e, casterLevel, element: spell.element, flag, saveScaled, school: schoolOf(e), castEff: castEff > 1 ? castEff : undefined });
+        }
         if (inc) renewActing(inc, rounds, target, sinks, rolls);
-        else pushActive(target, { kind: 'continuousDamage', effect: e, casterLevel, caster: caster?.entity ?? null, element: spell.element, flag, saveScaled, school: schoolOf(e), ...(castEff > 1 ? { castEff } : {}), roundsRemaining: rounds }, sinks, rolls);
+        else pushActive(target, { kind: 'continuousDamage', effect: e, casterLevel, caster: by, element: spell.element, flag, saveScaled, school: schoolOf(e), ...(castEff > 1 ? { castEff } : {}), roundsRemaining: rounds }, sinks, rolls);
         out.continuous++;
       }
       continue;
@@ -564,11 +574,14 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isTransferHealth(e)) {
       handleAttackFromSource(caster?.entity ?? null);
       if (caster?.entity) {
-        const n = magnitude(e);
+        // Scaled as Damage Health is (foe damageScale, blight, spell power and potency; MAG-14); the caster drinks only
+        // what the target had left.
+        const n = casterDamageScaled(magnitude(e), caster.entity, target, schoolOf(e), castEff);
+        const left = Number.isFinite(target?.health) ? Math.max(0, target.health) : n;
         out.damage += n;
         if (n > 0) {
           if (sinks.hurt) sinks.hurt(n, { cast: castId });
-          if (caster.sinks?.heal) caster.sinks.heal(n);
+          if (caster.sinks?.heal && Math.min(n, left) > 0) caster.sinks.heal(Math.min(n, left));
         }
       }
       pushInstantMarker(target, 'transferHealth', e);

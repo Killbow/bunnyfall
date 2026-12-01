@@ -27,6 +27,7 @@ invariants:
   - "The court's location copies the hall's `eliteDungeon` record, so the summon, kill tally and cleanse claim treat it as that hall, and `edFoeStood` adds no elite scaling there."
   - "Her blows are `sifritScript.js` mechanics played by `sifritDirector.js` in the court (`'court'`) and round where she stood in the open world (`'open'`); she does not melee, holds her ground (`sifritStill`), and since R4.4 every blow on her meets her per-fighter budget (`bossBudgetTake`); `guardSifritHealth` still limits any other drop of her own copy's health to `SIFRIT_HIT_CAP` (2% of her health). Her health is `sifritHpFor(players)`."
 traps:
+  - "A zone's `magic: true` (Void, Twist, Twisted Iron) reaches `deps.hurt(share, magic)` but the host's `hurt` reads only the share: every zone lands as a raw share of maximum health through `hurtPlayer` (no resistance, reflection or absorption). Owner decision D19 keeps it so (ENM-17); passing `{ magic }` to `hurtPlayer` alone would change nothing, a magic rule needs its own arm there."
   - "Each client plays its own copy of the script from when it first sees her and judges only its own player, so peers' timelines can drift."
   - "The relay room is `dungeon:m<mapId>` from `sifritArenaMapId(px, py)`; leaving or winning lands players at the hall's door outside."
 dfu: []
