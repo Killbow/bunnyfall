@@ -133,3 +133,40 @@ test('registered save hooks round-trip the live book', () => {
   assert.equal(tradeBook().xp(), 77);
   assert.deepEqual([...tradeBook().invested()], [4]);
 });
+
+test('invest refuses invalid regions and non-finite numbers', () => {
+  const b = createTradeBook();
+  for (const r of [0, 31, 62, 1.5, NaN, '3']) {
+    assert.deepEqual(b.invest(/** @type {any} */ (r), { earned: 99, costOf: cost2 }), { ok: false, reason: 'region' });
+  }
+  assert.deepEqual(b.invest(1, { earned: NaN, costOf: cost2 }), { ok: false, reason: 'points' });
+  assert.deepEqual(b.invest(1, { earned: 99, costOf: () => NaN }), { ok: false, reason: 'points' });
+  assert.equal(b.invested().size, 0);
+});
+
+test('pointsEarned falls back on bad renown and level', () => {
+  assert.equal(pointsEarned(NaN, 4), 9);
+  assert.equal(pointsEarned(0, 4), 9);
+  assert.equal(pointsEarned(null, NaN), 6);
+  assert.equal(pointsEarned(null, 0), 6);
+  assert.equal(pointsEarned(2.7, 4), 7);
+  assert.equal(pointsEarned(-3, -3), 6);
+});
+
+test('noteBought floors n and ignores bad keys', () => {
+  const b = createTradeBook();
+  b.noteBought(1, 'salt', 5, 0.5);
+  b.noteBought(1.5, 'salt', 5, 1);
+  b.noteBought(1, /** @type {any} */ (7), 5, 1);
+  b.noteBought(1, 'salt', 5.5, 1);
+  assert.equal(b.toSave().bought.length, 0);
+  b.noteBought(1, 'salt', 5, 2.9);
+  assert.equal(b.boughtToday(1, 'salt', 5), 2);
+});
+
+test('noteStolen ignores a bad hideout', () => {
+  const b = createTradeBook();
+  b.noteStolen('', [{ id: 1 }], 3);
+  b.noteStolen(/** @type {any} */ (null), [{ id: 1 }], 3);
+  assert.equal(b.stolen().length, 0);
+});

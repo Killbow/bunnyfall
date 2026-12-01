@@ -16,7 +16,11 @@ const STOLEN_DAYS = 14;
  * Commerce points a merchant has earned.
  * @param {number|null} renown @param {number} charLevel
  */
-export const pointsEarned = (renown, charLevel) => CP_START + CP_PER_LEVEL * (renown ?? charLevel);
+export function pointsEarned(renown, charLevel) {
+  const level = Number.isFinite(charLevel) && charLevel >= 1 ? Math.floor(charLevel) : 1;
+  const standing = typeof renown === 'number' && Number.isFinite(renown) && renown >= 1 ? Math.floor(renown) : level;
+  return CP_START + CP_PER_LEVEL * standing;
+}
 
 /** @typedef {{ city: number, goodId: string, demand: number, day: number }} Rumor */
 /** @typedef {{ hideout: string, item: object, day: number }} StolenRow */
@@ -68,13 +72,14 @@ export function createTradeBook(rec) {
     /**
      * @param {number} region
      * @param {{ earned: number, costOf: (r: number) => number }} o
-     * @returns {{ ok: true } | { ok: false, reason: 'points'|'held' }}
+     * @returns {{ ok: true } | { ok: false, reason: 'points'|'held'|'region' }}
      */
     invest(region, { earned, costOf }) {
+      if (!isRegion(region)) return { ok: false, reason: 'region' };
       if (inv.has(region)) return { ok: false, reason: 'held' };
       let t = costOf(region);
       for (const r of inv) t += costOf(r);
-      if (t > earned) return { ok: false, reason: 'points' };
+      if (!Number.isFinite(earned) || !Number.isFinite(t) || t > earned) return { ok: false, reason: 'points' };
       inv.add(region);
       return { ok: true };
     },
@@ -88,11 +93,12 @@ export function createTradeBook(rec) {
     boughtToday: (mapId, goodId, day) => bought.find((r) => r[0] === mapId && r[1] === goodId && r[2] === day)?.[3] ?? 0,
     /** @param {number} mapId @param {string} goodId @param {number} day @param {number} n */
     noteBought(mapId, goodId, day, n) {
-      if (!Number.isFinite(n) || n <= 0) return;
+      const k = Math.floor(n);
+      if (!Number.isSafeInteger(k) || k <= 0 || !Number.isSafeInteger(mapId) || typeof goodId !== 'string' || !goodId || !Number.isSafeInteger(day)) return;
       bought = bought.filter((r) => r[2] === day);
       const row = bought.find((r) => r[0] === mapId && r[1] === goodId);
-      if (row) row[3] += Math.floor(n);
-      else bought.push([mapId, goodId, day, Math.floor(n)]);
+      if (row) row[3] += k;
+      else bought.push([mapId, goodId, day, k]);
     },
     /** @returns {Rumor[]} */
     heardRumors: () => rumors.map((r) => ({ ...r })),
@@ -112,7 +118,7 @@ export function createTradeBook(rec) {
     stolen: () => stolen.map((s) => ({ hideout: s.hideout, item: clone(s.item), day: s.day })),
     /** @param {string} hideout @param {object[]} items @param {number} day */
     noteStolen(hideout, items, day) {
-      if (!isNat(day)) return;
+      if (!isNat(day) || typeof hideout !== 'string' || !hideout) return;
       for (const item of items) if (isPlain(item)) stolen.push({ hideout, item: clone(item), day });
       stolen = trimStolen(stolen);
     },
