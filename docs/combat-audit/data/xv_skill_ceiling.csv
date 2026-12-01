@@ -1,21 +1,21 @@
 skill,effective_base,gear_measured,other_fold_caps,legal_max,consumer,at_100,at_140,at_200,at_max
-Etiquette,140,975,29,1004,humanoid pacify chance sheathed PER 100,0.2,0.22,0.25,0.65
-Orcish,140,975,9,984,orc pacify chance sheathed PER 100 (formulas.js:476),0.6,0.8,1,1
-Daedric,140,975,9,984,daedra pacify chance unsheathed PER 100,0.425,0.625,0.925,1
-Lockpicking,140,975,29,1004,interior lock chance L20 lock 15 (actionSystem.js:147),95,95,95,95
-Mercantile,140,975,29,1004,"online buy price of a 1000 gp item, quality 10 (shopStock.js:500)",375,375,375,375
-Mercantile,140,975,29,1004,"offline buy price, same item",375,257,93,-2168
-Mercantile,140,975,29,1004,"offline sell price, same item",671,773,933,3039
-Climbing,140,975,29,1004,overcap climb speed mult (skillSoftcap.js:47),1,1.4,1.4,1.4
-Backstabbing,140,975,24,999,backstab x3 chance (pcaao.js:272),1,1,1,1
-Dodging,140,975,24,999,"level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)",0.969,0.949,0.643,0.03
-Running,140,975,24,999,run speed m/s at SPD 100 (motor.js:179),11.71,12.97,14.87,40.16
-Destruction,140,975,24,999,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,37,25,5
-Destruction,140,975,24,999,offline cast SP (floored),52,5,5,5
-Destruction,140,975,24,999,offline raw effect SP (effectCost),35,-107,-322,-3182
-LongBlade,140,975,24,999,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97
-LongBlade,140,975,24,999,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97
-HandToHand,140,975,24,999,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,33.83,45.09,194.04
-CriticalStrike,140,975,36,1011,crit chance LUC 100 (pcaao.js:280),0.503,0.702,1,1
-CriticalStrike,140,975,36,1011,crit multiplier (pcaao.js:798),2,2.4,3,11.1
-CriticalStrike,140,975,36,1011,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,39.1,58.97,217.82
+Etiquette,140,180,29,180,humanoid pacify chance sheathed PER 100,0.2,0.22,0.25,0.24
+Orcish,140,180,9,180,orc pacify chance sheathed PER 100 (formulas.js:476),0.6,0.8,1,1
+Daedric,140,180,9,180,daedra pacify chance unsheathed PER 100,0.425,0.625,0.925,0.825
+Lockpicking,140,180,29,180,interior lock chance L20 lock 15 (actionSystem.js:147),95,95,95,95
+Mercantile,140,180,29,180,"online buy price of a 1000 gp item, quality 10 (shopStock.js:500)",375,375,375,375
+Mercantile,140,180,29,180,"offline buy price, same item",375,375,375,375
+Mercantile,140,180,29,180,"offline sell price, same item",671,671,671,671
+Climbing,140,180,29,180,overcap climb speed mult (skillSoftcap.js:47),1,1.4,1.4,1.4
+Backstabbing,140,180,24,180,backstab x3 chance (pcaao.js:272),1,1,1,1
+Dodging,140,180,24,180,"level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)",0.969,0.949,0.643,0.743
+Running,140,180,24,180,run speed m/s at SPD 100 (motor.js:179),11.71,12.97,14.87,14.24
+Destruction,140,180,24,180,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,37,25,28
+Destruction,140,180,24,180,offline cast SP (floored),52,5,5,5
+Destruction,140,180,24,180,offline raw effect SP (effectCost),35,0,0,0
+LongBlade,140,180,24,180,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97
+LongBlade,140,180,24,180,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97
+HandToHand,140,180,24,180,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,33.83,45.09,41.32
+CriticalStrike,140,180,36,180,crit chance LUC 100 (pcaao.js:280),0.503,0.702,1,0.901
+CriticalStrike,140,180,36,180,crit multiplier (pcaao.js:798),2,2.4,3,2.8
+CriticalStrike,140,180,36,180,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,39.1,58.97,51.83

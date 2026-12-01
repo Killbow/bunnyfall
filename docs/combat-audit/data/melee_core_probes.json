@@ -117,41 +117,42 @@
   },
   {
    "luck": 125,
-   "critChance": 1,
+   "critChance": 0.5061,
    "luckTerm": 3,
    "lawful": false
   },
   {
    "luck": 149,
-   "critChance": 1,
+   "critChance": 0.503,
    "luckTerm": 3,
    "lawful": false
   },
   {
    "luck": 150,
-   "critChance": 1,
+   "critChance": 0.5041,
    "luckTerm": 4,
    "lawful": false
   },
   {
    "luck": 174,
-   "critChance": 1,
+   "critChance": 0.5026,
    "luckTerm": 4,
    "lawful": false
   },
   {
    "luck": 175,
-   "critChance": 0,
+   "critChance": 0.4986,
    "luckTerm": 5,
    "lawful": false
   },
   {
    "luck": 200,
-   "critChance": 0,
+   "critChance": 0.4965,
    "luckTerm": 6,
    "lawful": false
   }
  ],
+ "critVsLuckMonotonic": true,
  "critZeroSkillLuck150": false,
  "naturalResist": [
   {
@@ -177,33 +178,34 @@
   },
   {
    "END_STR_WIL": 125,
-   "naturalResist": 0.3,
-   "daedricEdged100": 4,
-   "daedricBlunt100": 10,
-   "unarmoured100": 70
+   "naturalResist": 0.2,
+   "daedricEdged100": 14,
+   "daedricBlunt100": 20,
+   "unarmoured100": 80
   },
   {
    "END_STR_WIL": 150,
-   "naturalResist": 0.4,
-   "daedricEdged100": -6,
-   "daedricBlunt100": 0,
-   "unarmoured100": 60
+   "naturalResist": 0.2,
+   "daedricEdged100": 14,
+   "daedricBlunt100": 20,
+   "unarmoured100": 80
   },
   {
    "END_STR_WIL": 175,
-   "naturalResist": 0.5,
-   "daedricEdged100": -16,
-   "daedricBlunt100": -10,
-   "unarmoured100": 50
+   "naturalResist": 0.2,
+   "daedricEdged100": 14,
+   "daedricBlunt100": 20,
+   "unarmoured100": 80
   },
   {
    "END_STR_WIL": 200,
-   "naturalResist": 0.6,
-   "daedricEdged100": -26,
-   "daedricBlunt100": -20,
-   "unarmoured100": 40
+   "naturalResist": 0.2,
+   "daedricEdged100": 14,
+   "daedricBlunt100": 20,
+   "unarmoured100": 80
   }
  ],
+ "naturalResistClamped": true,
  "hardenedArmourCliff": [
   {
    "armour": "ebony",
@@ -217,42 +219,42 @@
    "craftH": 2,
    "identifier": 8,
    "edgedRowExists": true,
-   "damageOf100": 50
+   "damageOf100": 49
   },
   {
    "armour": "ebony",
    "craftH": 3,
-   "identifier": 9,
+   "identifier": 8,
    "edgedRowExists": true,
-   "damageOf100": 42
+   "damageOf100": 49
   },
   {
    "armour": "ebony",
    "craftH": 10,
-   "identifier": 9,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 45
+  },
+  {
+   "armour": "ebony",
+   "craftH": 16,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 43
+  },
+  {
+   "armour": "ebony",
+   "craftH": 20,
+   "identifier": 8,
    "edgedRowExists": true,
    "damageOf100": 42
   },
   {
    "armour": "ebony",
-   "craftH": 16,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 34
-  },
-  {
-   "armour": "ebony",
-   "craftH": 20,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 34
-  },
-  {
-   "armour": "ebony",
    "craftH": 40,
-   "identifier": 12,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 36
   },
   {
    "armour": "orcish",
@@ -266,42 +268,42 @@
    "craftH": 2,
    "identifier": 9,
    "edgedRowExists": true,
-   "damageOf100": 42
+   "damageOf100": 41
   },
   {
    "armour": "orcish",
    "craftH": 3,
-   "identifier": 10,
+   "identifier": 9,
    "edgedRowExists": true,
-   "damageOf100": 34
+   "damageOf100": 41
   },
   {
    "armour": "orcish",
    "craftH": 10,
-   "identifier": 10,
+   "identifier": 9,
    "edgedRowExists": true,
-   "damageOf100": 34
+   "damageOf100": 38
   },
   {
    "armour": "orcish",
    "craftH": 16,
-   "identifier": 11,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 36
   },
   {
    "armour": "orcish",
    "craftH": 20,
-   "identifier": 11,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 35
   },
   {
    "armour": "orcish",
    "craftH": 40,
-   "identifier": 13,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 30
   },
   {
    "armour": "daedric",
@@ -315,44 +317,45 @@
    "craftH": 2,
    "identifier": 10,
    "edgedRowExists": true,
-   "damageOf100": 34
+   "damageOf100": 33
   },
   {
    "armour": "daedric",
    "craftH": 3,
-   "identifier": 11,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 33
   },
   {
    "armour": "daedric",
    "craftH": 10,
-   "identifier": 11,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 31
   },
   {
    "armour": "daedric",
    "craftH": 16,
-   "identifier": 12,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 29
   },
   {
    "armour": "daedric",
    "craftH": 20,
-   "identifier": 12,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 28
   },
   {
    "armour": "daedric",
    "craftH": 40,
-   "identifier": 14,
-   "edgedRowExists": false,
-   "damageOf100": 100
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 24
   }
  ],
+ "hardenedArmourMonotonic": true,
  "classCareerCollision": [
   {
    "career": "Warrior (control)",
@@ -373,14 +376,14 @@
    "careerIndex": 15,
    "material": "steel",
    "group": 0,
-   "meanPerSwing": 6.519
+   "meanPerSwing": 11.729
   },
   {
    "career": "Barbarian",
    "careerIndex": 15,
    "material": "silver",
    "group": 0,
-   "meanPerSwing": 11.495
+   "meanPerSwing": 11.832
   },
   {
    "career": "Acrobat",
@@ -394,7 +397,7 @@
    "careerIndex": 9,
    "material": "silver",
    "group": 2,
-   "meanPerSwing": 21.39
+   "meanPerSwing": 11.808
   },
   {
    "career": "Ranger",
@@ -408,9 +411,10 @@
    "careerIndex": 14,
    "material": "silver",
    "group": 2,
-   "meanPerSwing": 21.338
+   "meanPerSwing": 11.781
   }
  ],
+ "classCareerRulesOff": true,
  "barbarianEntity": {
   "mobileType": 143,
   "careerIndex": 15,
@@ -421,9 +425,11 @@
  "sneakStack": {
   "meanPerHit_front": 24.066,
   "backstab100": 72.168,
-  "unaware": 72.202,
-  "backstab100_unaware": 216.424,
-  "ratio_backstab_unaware": 8.993
+  "unaware": 60.087,
+  "backstab100_unaware": 83.984,
+  "ratio_backstab_unaware": 3.49,
+  "ratio_max": 3.49,
+  "withinOpeningCap": true
  },
  "swingPace": [
   {
@@ -532,13 +538,14 @@
  "classEnemyUnarmed": {
   "mobileType": 144,
   "pcaao": {
-   "meanPerAttack": 0,
-   "hitRate": 0
+   "meanPerAttack": 14.705,
+   "hitRate": 0.972
   },
   "classic": {
    "meanPerAttack": 3.23,
    "hitRate": 0.247
-  }
+  },
+  "pcaaoDealsDamage": true
  },
  "twoHandedStr": [
   {

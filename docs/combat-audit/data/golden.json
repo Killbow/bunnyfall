@@ -4,8 +4,8 @@
     "files": {
       "docs/combat-audit/data/melee_core.csv": "0983852d1c90882939801d50c20be15a9331ec059ac81116ddb7554fc1d75c33",
       "docs/combat-audit/data/melee_core_speed.csv": "c32de576869d3bb8899ebab32d89e38b702ba7c748d9529e741c246fbcbd4964",
-      "docs/combat-audit/data/melee_enemy_to_player.csv": "f55d11e23bf51ec60b49f56b69c7887dff8203a84bfe865cb5431f382d7acd83",
-      "docs/combat-audit/data/melee_core_probes.json": "dc132d07d675815616cb7b89826b064d95fa8fb54ccba3f6f9fbacfafdfdfcff"
+      "docs/combat-audit/data/melee_enemy_to_player.csv": "bf378217834ba8369429ed7255c6550a409ce839dfa869da34515411d6e0be5c",
+      "docs/combat-audit/data/melee_core_probes.json": "4eaaac425718d3c422b436cc61219ba4732a745fc7663e72697e1542d3a0459b"
     }
   },
   "rangedCore": {
@@ -53,27 +53,27 @@
     }
   },
   "maxHitChain": {
-    "stdout": "f853fa1b97f00dc422bf26fd4d635cbcf775d76f7dd2d579c9985652f3bd8016",
+    "stdout": "eecd44b44868364e67d3d13977860fdde349954125b228e9e5971fc485b26f7b",
     "files": {}
   },
   "enemyDatasets": {
     "stdout": "668d03a4a4df7dab0f54a246c93bebe18fdd9dc65f386227fc6cc7134dccfd16",
     "files": {
-      "docs/combat-audit/data/enemies.csv": "9fbfbdf6bc079141fe09b1c2916ec3497199b7790786dc87cda30edafdf7508a",
-      "docs/combat-audit/data/enemy_variants.csv": "a93b16b2ca3698d5afc61ab90aa46048e3f90dccca2f2aab7d4fb80becb67e9e"
+      "docs/combat-audit/data/enemies.csv": "57addfba0db51a35ef324ab6d74cd7a70ba351b8a7f0d0e4c534a9bcac4ed82e",
+      "docs/combat-audit/data/enemy_variants.csv": "ebb3c67daf08fc258633e403298a10667d0de572675df377a2488b526f8f7317"
     }
   },
   "enemyDatasetsVanilla": {
     "stdout": "5946395dd6151fc3a5218e733211f42a5e11d3567e1ae8d2e19a9afc513283aa",
     "files": {
-      "docs/combat-audit/data/enemies_vanilla.csv": "bcce58ccc427008d0026a9cb73427d16f7e9bbca986ace28fcec6513543e1534",
-      "docs/combat-audit/data/enemy_variants_vanilla.csv": "050b576774415b45ff431aea625b0cfe7724d179a386ee3a718964b379097831"
+      "docs/combat-audit/data/enemies_vanilla.csv": "efa0c8c88832c80e11850842d1ec584ea2e65a0874af05faa4e94a750f48b246",
+      "docs/combat-audit/data/enemy_variants_vanilla.csv": "5b0914602f991e3ea2cfc30f7913c4af0c263a316f3e5fb1bd7366bf79957b42"
     }
   },
   "gapAllies": {
-    "stdout": "a185cb8e23e26ab7d57749c6abe0b9aeccbb01f787c8be0f8f7f218e9536ee13",
+    "stdout": "11766551b69595bf5b6215952f0d141995b7855dc3337dc98af2a506b403fab3",
     "files": {
-      "docs/combat-audit/data/gap_allies.csv": "96e55da9dca298677eed804ac66defb3936fd2627dfb9921e99bf61c37b88fb7"
+      "docs/combat-audit/data/gap_allies.csv": "87b9d39ab828655d1773d7f24b2ba7aa44d01edc2ab38b50de992a8d36d80c3a"
     }
   }
 }
