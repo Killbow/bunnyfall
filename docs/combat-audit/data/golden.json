@@ -33,10 +33,10 @@
     }
   },
   "abilityDps": {
-    "stdout": "932f9e171be109b4b176ce32004d643c2cf32134ada2966cfab5dd016ea99736",
+    "stdout": "797bbd87a25958b176466b10cdaf4651c255d5bcaef78a0bd78c0cc0267e6f65",
     "files": {
-      "docs/combat-audit/data/ability_dps.csv": "269b26bd9131412dedce69a9fbeb06251691a509b84bd4cae9df0efb02f18857",
-      "docs/combat-audit/data/rotation_dps.csv": "051c2bf398258391926e85d46df4f92e119198cdf13e12036dbd1e794b58ac12"
+      "docs/combat-audit/data/ability_dps.csv": "326f4892bd96b01e85de61aa46998802757d24aa342b2e784e3395f50363898f",
+      "docs/combat-audit/data/rotation_dps.csv": "d0cb1057d355b2be68e66c1f246eede509782173a90592de3f3eed112613b71c"
     }
   },
   "staEhp": {
@@ -53,7 +53,7 @@
     }
   },
   "maxHitChain": {
-    "stdout": "24a25078e1447d49973ac28ab51764341873aecc71d6fd154c5a8902771ca809",
+    "stdout": "a9ffabaaf8c89137060da5a879e75a852b9b142a6d17fafdae60c81d38ba77db",
     "files": {}
   },
   "enemyDatasets": {

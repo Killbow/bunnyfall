@@ -1,576 +1,576 @@
 rank,style,policy,abilities,dps5s,dps15s,dps60s,fatigue60s,maxFatigue,dmgPerFatigue60s,vsSwing5s,vsSwing15s,vsSwing60s
-25,dagger,swing,,2.118,2.33,2.259,504,6720,0.269,1,1,1
-25,dagger,ladder,veil-cut,2.303,2.475,2.396,1152,6720,0.125,1.09,1.06,1.06
-25,dagger,ladderNoCap,veil-cut,2.303,2.475,2.396,1152,6720,0.125,1.09,1.06,1.06
-25,dagger,capOnly,,2.118,2.33,2.259,504,6720,0.269,1,1,1
-25,dagger,all,veil-cut,2.303,2.475,2.396,1152,6720,0.125,1.09,1.06,1.06
-25,tanto,swing,,2.488,2.652,2.612,504,6720,0.311,1,1,1
-25,tanto,ladder,battle-prayer,2.791,2.849,2.769,1016,6720,0.164,1.12,1.07,1.06
-25,tanto,ladderNoCap,battle-prayer,2.791,2.849,2.769,1016,6720,0.164,1.12,1.07,1.06
-25,tanto,capOnly,,2.488,2.652,2.612,504,6720,0.311,1,1,1
-25,tanto,all,battle-prayer,2.791,2.849,2.769,1016,6720,0.164,1.12,1.07,1.06
-25,shortsword,swing,,2.844,2.817,2.894,496,6720,0.35,1,1,1
-25,shortsword,ladder,quickstep-slash,3.618,3.154,3.363,1040,6720,0.194,1.27,1.12,1.16
-25,shortsword,ladderNoCap,quickstep-slash,3.618,3.154,3.363,1040,6720,0.194,1.27,1.12,1.16
-25,shortsword,capOnly,,2.844,2.817,2.894,496,6720,0.35,1,1,1
-25,shortsword,all,quickstep-slash,3.618,3.154,3.363,1040,6720,0.194,1.27,1.12,1.16
-25,wakizashi,swing,,3.037,3.06,3.108,496,6720,0.376,1,1,1
-25,wakizashi,ladder,crosscut,3.822,3.378,3.453,1104,6720,0.188,1.26,1.1,1.11
-25,wakizashi,ladderNoCap,crosscut,3.822,3.378,3.453,1104,6720,0.188,1.26,1.1,1.11
-25,wakizashi,capOnly,,3.037,3.06,3.108,496,6720,0.376,1,1,1
-25,wakizashi,all,crosscut,3.822,3.378,3.453,1104,6720,0.188,1.26,1.1,1.11
-25,broadsword,swing,,4.694,4.045,4.106,432,6720,0.57,1,1,1
-25,broadsword,ladder,measured-cut,5.281,4.67,4.613,1008,6720,0.275,1.13,1.15,1.12
-25,broadsword,ladderNoCap,measured-cut,5.281,4.67,4.613,1008,6720,0.275,1.13,1.15,1.12
-25,broadsword,capOnly,,4.694,4.045,4.106,432,6720,0.57,1,1,1
-25,broadsword,all,measured-cut,5.281,4.67,4.613,1008,6720,0.275,1.13,1.15,1.12
-25,saber,swing,,5.384,4.983,4.759,440,6720,0.649,1,1,1
-25,saber,ladder,silent-draw,5.516,5.266,5.095,1088,6720,0.281,1.02,1.06,1.07
-25,saber,ladderNoCap,silent-draw,5.516,5.266,5.095,1088,6720,0.281,1.02,1.06,1.07
-25,saber,capOnly,,5.384,4.983,4.759,440,6720,0.649,1,1,1
-25,saber,all,silent-draw,5.516,5.266,5.095,1088,6720,0.281,1.02,1.06,1.07
-25,longsword,swing,,4.807,4.403,4.258,440,6720,0.581,1,1,1
-25,longsword,ladder,extended-thrust,5.185,4.797,4.646,1080,6720,0.258,1.08,1.09,1.09
-25,longsword,ladderNoCap,extended-thrust,5.185,4.797,4.646,1080,6720,0.258,1.08,1.09,1.09
-25,longsword,capOnly,,4.807,4.403,4.258,440,6720,0.581,1,1,1
-25,longsword,all,extended-thrust,5.185,4.797,4.646,1080,6720,0.258,1.08,1.09,1.09
-25,katana,swing,,6.793,6.261,6.114,448,6720,0.819,1,1,1
-25,katana,ladder,iai-cut,8.012,7.056,6.895,1008,6720,0.41,1.18,1.13,1.13
-25,katana,ladderNoCap,iai-cut,8.012,7.056,6.895,1008,6720,0.41,1.18,1.13,1.13
-25,katana,capOnly,,6.793,6.261,6.114,448,6720,0.819,1,1,1
-25,katana,all,iai-cut,8.012,7.056,6.895,1008,6720,0.41,1.18,1.13,1.13
-25,claymore,swing,,5.327,5.619,5.412,400,6720,0.812,1,1,1
-25,claymore,ladder,wide-arc,5.825,5.552,5.777,976,6720,0.355,1.09,0.99,1.07
-25,claymore,ladderNoCap,wide-arc,5.825,5.552,5.777,976,6720,0.355,1.09,0.99,1.07
-25,claymore,capOnly,,5.327,5.619,5.412,400,6720,0.812,1,1,1
-25,claymore,all,wide-arc,5.825,5.552,5.777,976,6720,0.355,1.09,0.99,1.07
-25,dai-katana,swing,,6.51,6.973,6.919,408,6720,1.017,1,1,1
-25,dai-katana,ladder,iron-draw,7.967,7.544,7.775,976,6720,0.478,1.22,1.08,1.12
-25,dai-katana,ladderNoCap,iron-draw,7.967,7.544,7.775,976,6720,0.478,1.22,1.08,1.12
-25,dai-katana,capOnly,,6.51,6.973,6.919,408,6720,1.017,1,1,1
-25,dai-katana,all,iron-draw,7.967,7.544,7.775,976,6720,0.478,1.22,1.08,1.12
-25,battle-axe,swing,,3.435,3.8,3.691,408,6720,0.543,1,1,1
-25,battle-axe,ladder,hunters-hook,4.42,4.179,4.12,968,6720,0.255,1.29,1.1,1.12
-25,battle-axe,ladderNoCap,hunters-hook,4.42,4.179,4.12,968,6720,0.255,1.29,1.1,1.12
-25,battle-axe,capOnly,,3.435,3.8,3.691,408,6720,0.543,1,1,1
-25,battle-axe,all,hunters-hook,4.42,4.179,4.12,968,6720,0.255,1.29,1.1,1.12
-25,archers-axe,swing,,2.835,3.114,3.134,424,6720,0.443,1,1,1
-25,archers-axe,ladder,quick-draw-cleave,3.864,3.364,3.375,1000,6720,0.203,1.36,1.08,1.08
-25,archers-axe,ladderNoCap,quick-draw-cleave,3.864,3.364,3.375,1000,6720,0.203,1.36,1.08,1.08
-25,archers-axe,capOnly,,2.835,3.114,3.134,424,6720,0.443,1,1,1
-25,archers-axe,all,quick-draw-cleave,3.864,3.364,3.375,1000,6720,0.203,1.36,1.08,1.08
-25,war-axe,swing,,4.675,4.559,4.431,384,6720,0.692,1,1,1
-25,war-axe,ladder,brace-and-hew,5.141,4.879,4.841,896,6720,0.324,1.1,1.07,1.09
-25,war-axe,ladderNoCap,brace-and-hew,5.141,4.879,4.841,896,6720,0.324,1.1,1.07,1.09
-25,war-axe,capOnly,,4.675,4.559,4.431,384,6720,0.692,1,1,1
-25,war-axe,all,brace-and-hew,5.141,4.879,4.841,896,6720,0.324,1.1,1.07,1.09
-25,mace,swing,,4.131,4.378,4.348,416,6720,0.627,1,1,1
-25,mace,ladder,crack-plate,4.48,4.733,4.637,992,6720,0.28,1.08,1.08,1.07
-25,mace,ladderNoCap,crack-plate,4.48,4.733,4.637,992,6720,0.28,1.08,1.08,1.07
-25,mace,capOnly,,4.131,4.378,4.348,416,6720,0.627,1,1,1
-25,mace,all,crack-plate,4.48,4.733,4.637,992,6720,0.28,1.08,1.08,1.07
-25,light-flail,swing,,3.866,3.816,3.724,488,6720,0.458,1,1,1
-25,light-flail,ladder,double-lash,4.537,4.033,4.002,1104,6720,0.217,1.17,1.06,1.07
-25,light-flail,ladderNoCap,double-lash,4.537,4.033,4.002,1104,6720,0.217,1.17,1.06,1.07
-25,light-flail,capOnly,,3.866,3.816,3.724,488,6720,0.458,1,1,1
-25,light-flail,all,double-lash,4.537,4.033,4.002,1104,6720,0.217,1.17,1.06,1.07
-25,staff,swing,,3.631,3.248,3.144,440,6720,0.429,1,1,1
-25,staff,ladder,staff-jab,3.897,3.558,3.443,1088,6720,0.19,1.07,1.1,1.1
-25,staff,ladderNoCap,staff-jab,3.897,3.558,3.443,1088,6720,0.19,1.07,1.1,1.1
-25,staff,capOnly,,3.631,3.248,3.144,440,6720,0.429,1,1,1
-25,staff,all,staff-jab,3.897,3.558,3.443,1088,6720,0.19,1.07,1.1,1.1
-25,flail,swing,,4.583,4.596,4.431,384,6720,0.692,1,1,1
-25,flail,ladder,raking-chain,4.978,4.867,4.837,896,6720,0.324,1.09,1.06,1.09
-25,flail,ladderNoCap,raking-chain,4.978,4.867,4.837,896,6720,0.324,1.09,1.06,1.09
-25,flail,capOnly,,4.583,4.596,4.431,384,6720,0.692,1,1,1
-25,flail,all,raking-chain,4.978,4.867,4.837,896,6720,0.324,1.09,1.06,1.09
-25,warhammer,swing,,5.341,5.333,5.233,376,6720,0.835,1,1,1
-25,warhammer,ladder,hammer-drop,6.594,6.184,5.923,936,6720,0.38,1.23,1.16,1.13
-25,warhammer,ladderNoCap,hammer-drop,6.594,6.184,5.923,936,6720,0.38,1.23,1.16,1.13
-25,warhammer,capOnly,,5.341,5.333,5.233,376,6720,0.835,1,1,1
-25,warhammer,all,hammer-drop,6.594,6.184,5.923,936,6720,0.38,1.23,1.16,1.13
-25,short-bow,swing,,4.595,4.736,4.661,288,6720,0.971,1,1,1
-25,short-bow,ladder,quiet-shot,5.397,5.525,5.057,856,6720,0.354,1.17,1.17,1.08
-25,short-bow,ladderNoCap,quiet-shot,5.397,5.525,5.057,856,6720,0.354,1.17,1.17,1.08
-25,short-bow,capOnly,,4.595,4.736,4.661,288,6720,0.971,1,1,1
-25,short-bow,all,quiet-shot,5.397,5.525,5.057,856,6720,0.354,1.17,1.17,1.08
-25,long-bow,swing,,4.9,4.929,4.852,288,6720,1.011,1,1,1
-25,long-bow,ladder,power-draw,5.793,5.86,5.364,848,6720,0.38,1.18,1.19,1.11
-25,long-bow,ladderNoCap,power-draw,5.793,5.86,5.364,848,6720,0.38,1.18,1.19,1.11
-25,long-bow,capOnly,,4.9,4.929,4.852,288,6720,1.011,1,1,1
-25,long-bow,all,power-draw,5.793,5.86,5.364,848,6720,0.38,1.18,1.19,1.11
-25,crossbow,swing,,3.448,4.57,4.464,128,6720,2.092,1,1,1
-25,crossbow,ladder,deadeye-bolt,4.465,5.147,4.945,512,6720,0.58,1.29,1.13,1.11
-25,crossbow,ladderNoCap,deadeye-bolt,4.465,5.147,4.945,512,6720,0.58,1.29,1.13,1.11
-25,crossbow,capOnly,,3.448,4.57,4.464,128,6720,2.092,1,1,1
-25,crossbow,all,deadeye-bolt,4.465,5.147,4.945,512,6720,0.58,1.29,1.13,1.11
-25,ballista,swing,,2.669,2.652,2.802,112,6720,1.501,1,1,1
-25,ballista,ladder,siege-bolt,3.512,3.2,3.304,1000,6720,0.198,1.32,1.21,1.18
-25,ballista,ladderNoCap,siege-bolt,3.512,3.2,3.304,1000,6720,0.198,1.32,1.21,1.18
-25,ballista,capOnly,,2.669,2.652,2.802,112,6720,1.501,1,1,1
-25,ballista,all,siege-bolt,3.512,3.2,3.304,1000,6720,0.198,1.32,1.21,1.18
-25,hand-to-hand,swing,,2.684,2.811,2.827,520,6720,0.326,1,1,1
-25,hand-to-hand,ladder,jab-chain,3.5,3.397,3.314,1184,6720,0.168,1.3,1.21,1.17
-25,hand-to-hand,ladderNoCap,jab-chain,3.5,3.397,3.314,1184,6720,0.168,1.3,1.21,1.17
-25,hand-to-hand,capOnly,,2.684,2.811,2.827,520,6720,0.326,1,1,1
-25,hand-to-hand,all,jab-chain,3.5,3.397,3.314,1184,6720,0.168,1.3,1.21,1.17
-50,dagger,swing,,11.981,11.955,11.895,584,8640,1.222,1,1,1
-50,dagger,ladder,veil-cut kidney-step,16.273,14.153,14.002,2024,8640,0.415,1.36,1.18,1.18
-50,dagger,ladderNoCap,veil-cut kidney-step,16.273,14.153,14.002,2024,8640,0.415,1.36,1.18,1.18
-50,dagger,capOnly,,11.981,11.955,11.895,584,8640,1.222,1,1,1
-50,dagger,all,veil-cut kidney-step,16.273,14.153,14.002,2024,8640,0.415,1.36,1.18,1.18
-50,tanto,swing,,12.804,12.769,12.349,568,8640,1.304,1,1,1
-50,tanto,ladder,battle-prayer,13.801,13.459,13.024,1080,8640,0.724,1.08,1.05,1.05
-50,tanto,ladderNoCap,battle-prayer,13.801,13.459,13.024,1080,8640,0.724,1.08,1.05,1.05
-50,tanto,capOnly,,12.804,12.769,12.349,568,8640,1.304,1,1,1
-50,tanto,all,battle-prayer,13.801,13.459,13.024,1080,8640,0.724,1.08,1.05,1.05
-50,shortsword,swing,,12.913,12.887,12.466,568,8640,1.317,1,1,1
-50,shortsword,ladder,quickstep-slash vaulting-riposte,18.146,15.604,15.297,1968,8640,0.466,1.41,1.21,1.23
-50,shortsword,ladderNoCap,quickstep-slash vaulting-riposte,18.146,15.604,15.297,1968,8640,0.466,1.41,1.21,1.23
-50,shortsword,capOnly,,12.913,12.887,12.466,568,8640,1.317,1,1,1
-50,shortsword,all,quickstep-slash vaulting-riposte,18.146,15.604,15.297,1968,8640,0.466,1.41,1.21,1.23
-50,wakizashi,swing,,13.032,12.26,12.388,552,8640,1.347,1,1,1
-50,wakizashi,ladder,crosscut twin-guard,15.551,14.754,14.543,2056,8640,0.424,1.19,1.2,1.17
-50,wakizashi,ladderNoCap,crosscut twin-guard,15.551,14.754,14.543,2056,8640,0.424,1.19,1.2,1.17
-50,wakizashi,capOnly,,13.032,12.26,12.388,552,8640,1.347,1,1,1
-50,wakizashi,all,crosscut twin-guard,15.551,14.754,14.543,2056,8640,0.424,1.19,1.2,1.17
-50,broadsword,swing,,13.812,13.728,13.685,488,8640,1.683,1,1,1
-50,broadsword,ladder,measured-cut adaptive-guard,16.593,15.625,15.667,1952,8640,0.482,1.2,1.14,1.14
-50,broadsword,ladderNoCap,measured-cut adaptive-guard,16.593,15.625,15.667,1952,8640,0.482,1.2,1.14,1.14
-50,broadsword,capOnly,,13.812,13.728,13.685,488,8640,1.683,1,1,1
-50,broadsword,all,measured-cut adaptive-guard,16.593,15.625,15.667,1952,8640,0.482,1.2,1.14,1.14
-50,saber,swing,,15.833,15.74,15.951,496,8640,1.93,1,1,1
-50,saber,ladder,silent-draw flowing-pursuit,21.602,19.572,18.525,1944,8640,0.572,1.36,1.24,1.16
-50,saber,ladderNoCap,silent-draw flowing-pursuit,21.602,19.572,18.525,1944,8640,0.572,1.36,1.24,1.16
-50,saber,capOnly,,15.833,15.74,15.951,496,8640,1.93,1,1,1
-50,saber,all,silent-draw flowing-pursuit,21.602,19.572,18.525,1944,8640,0.572,1.36,1.24,1.16
-50,longsword,swing,,13.237,13.162,13.123,488,8640,1.614,1,1,1
-50,longsword,ladder,extended-thrust keep-away,15.577,15.085,14.929,2088,8640,0.429,1.18,1.15,1.14
-50,longsword,ladderNoCap,extended-thrust keep-away,15.577,15.085,14.929,2088,8640,0.429,1.18,1.15,1.14
-50,longsword,capOnly,,13.237,13.162,13.123,488,8640,1.614,1,1,1
-50,longsword,all,extended-thrust keep-away,15.577,15.085,14.929,2088,8640,0.429,1.18,1.15,1.14
-50,katana,swing,,19.071,18.944,19.201,496,8640,2.323,1,1,1
-50,katana,ladder,iai-cut vanishing-sheath,27.999,23.617,23.121,1928,8640,0.72,1.47,1.25,1.2
-50,katana,ladderNoCap,iai-cut vanishing-sheath,27.999,23.617,23.121,1928,8640,0.72,1.47,1.25,1.2
-50,katana,capOnly,,19.071,18.944,19.201,496,8640,2.323,1,1,1
-50,katana,all,iai-cut vanishing-sheath,27.999,23.617,23.121,1928,8640,0.72,1.47,1.25,1.2
-50,claymore,swing,,19.075,17.687,17.007,440,8640,2.319,1,1,1
-50,claymore,ladder,wide-arc earthwheel,22.767,20.686,19.606,1912,8640,0.615,1.19,1.17,1.15
-50,claymore,ladderNoCap,wide-arc earthwheel,22.767,20.686,19.606,1912,8640,0.615,1.19,1.17,1.15
-50,claymore,capOnly,,19.075,17.687,17.007,440,8640,2.319,1,1,1
-50,claymore,all,wide-arc earthwheel,22.767,20.686,19.606,1912,8640,0.615,1.19,1.17,1.15
-50,dai-katana,swing,,26.222,24.32,24.706,456,8640,3.251,1,1,1
-50,dai-katana,ladder,iron-draw falling-moon,38.429,32.58,30.764,1864,8640,0.99,1.47,1.34,1.25
-50,dai-katana,ladderNoCap,iron-draw falling-moon,38.429,32.58,30.764,1864,8640,0.99,1.47,1.34,1.25
-50,dai-katana,capOnly,,26.222,24.32,24.706,456,8640,3.251,1,1,1
-50,dai-katana,all,iron-draw falling-moon,38.429,32.58,30.764,1864,8640,0.99,1.47,1.34,1.25
-50,battle-axe,swing,,13.09,12.158,12.341,456,8640,1.624,1,1,1
-50,battle-axe,ladder,hunters-hook blood-trail,14.76,14.124,14.194,1768,8640,0.482,1.13,1.16,1.15
-50,battle-axe,ladderNoCap,hunters-hook blood-trail,14.76,14.124,14.194,1768,8640,0.482,1.13,1.16,1.15
-50,battle-axe,capOnly,,13.09,12.158,12.341,456,8640,1.624,1,1,1
-50,battle-axe,all,hunters-hook blood-trail,14.76,14.124,14.194,1768,8640,0.482,1.13,1.16,1.15
-50,archers-axe,swing,,12.29,12.235,11.999,472,8640,1.525,1,1,1
-50,archers-axe,ladder,quick-draw-cleave arrow-to-axe,16.59,14.261,13.884,1920,8640,0.434,1.35,1.17,1.16
-50,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe,16.59,14.261,13.884,1920,8640,0.434,1.35,1.17,1.16
-50,archers-axe,capOnly,,12.29,12.235,11.999,472,8640,1.525,1,1,1
-50,archers-axe,all,quick-draw-cleave arrow-to-axe,16.59,14.261,13.884,1920,8640,0.434,1.35,1.17,1.16
-50,war-axe,swing,,13.92,14.961,14.91,424,8640,2.11,1,1,1
-50,war-axe,ladder,brace-and-hew iron-root,17.38,17.263,17.353,1896,8640,0.549,1.25,1.15,1.16
-50,war-axe,ladderNoCap,brace-and-hew iron-root,17.38,17.263,17.353,1896,8640,0.549,1.25,1.15,1.16
-50,war-axe,capOnly,,13.92,14.961,14.91,424,8640,2.11,1,1,1
-50,war-axe,all,brace-and-hew iron-root,17.38,17.263,17.353,1896,8640,0.549,1.25,1.15,1.16
-50,mace,swing,,15.356,15.289,14.726,464,8640,1.904,1,1,1
-50,mace,ladder,crack-plate hammer-the-gap,18.143,16.187,16.495,1872,8640,0.529,1.18,1.06,1.12
-50,mace,ladderNoCap,crack-plate hammer-the-gap,18.143,16.187,16.495,1872,8640,0.529,1.18,1.06,1.12
-50,mace,capOnly,,15.356,15.289,14.726,464,8640,1.904,1,1,1
-50,mace,all,crack-plate hammer-the-gap,18.143,16.187,16.495,1872,8640,0.529,1.18,1.06,1.12
-50,light-flail,swing,,14.501,13.645,13.393,536,8640,1.499,1,1,1
-50,light-flail,ladder,double-lash chain-flicker,19.652,17.033,16.003,2072,8640,0.463,1.36,1.25,1.19
-50,light-flail,ladderNoCap,double-lash chain-flicker,19.652,17.033,16.003,2072,8640,0.463,1.36,1.25,1.19
-50,light-flail,capOnly,,14.501,13.645,13.393,536,8640,1.499,1,1,1
-50,light-flail,all,double-lash chain-flicker,19.652,17.033,16.003,2072,8640,0.463,1.36,1.25,1.19
-50,staff,swing,,14.885,14.83,15.028,496,8640,1.818,1,1,1
-50,staff,ladder,staff-jab sweeping-ward,18.162,16.958,17.036,1968,8640,0.519,1.22,1.14,1.13
-50,staff,ladderNoCap,staff-jab sweeping-ward,18.162,16.958,17.036,1968,8640,0.519,1.22,1.14,1.13
-50,staff,capOnly,,14.885,14.83,15.028,496,8640,1.818,1,1,1
-50,staff,all,staff-jab sweeping-ward,18.162,16.958,17.036,1968,8640,0.519,1.22,1.14,1.13
-50,flail,swing,,15.22,16.433,16.422,424,8640,2.324,1,1,1
-50,flail,ladder,raking-chain rolling-links,20.482,19.79,19.443,1816,8640,0.642,1.35,1.2,1.18
-50,flail,ladderNoCap,raking-chain rolling-links,20.482,19.79,19.443,1816,8640,0.642,1.35,1.2,1.18
-50,flail,capOnly,,15.22,16.433,16.422,424,8640,2.324,1,1,1
-50,flail,all,raking-chain rolling-links,20.482,19.79,19.443,1816,8640,0.642,1.35,1.2,1.18
-50,warhammer,swing,,16.145,17.385,16.993,408,8640,2.499,1,1,1
-50,warhammer,ladder,hammer-drop faultline,23.648,21.014,20.186,1664,8640,0.728,1.46,1.21,1.19
-50,warhammer,ladderNoCap,hammer-drop faultline,23.648,21.014,20.186,1664,8640,0.728,1.46,1.21,1.19
-50,warhammer,capOnly,,16.145,17.385,16.993,408,8640,2.499,1,1,1
-50,warhammer,all,hammer-drop faultline,23.648,21.014,20.186,1664,8640,0.728,1.46,1.21,1.19
-50,short-bow,swing,,14.552,16.099,15.191,312,8640,2.921,1,1,1
-50,short-bow,ladder,quiet-shot ghost-volley,19.446,17.729,17.461,1632,8640,0.642,1.34,1.1,1.15
-50,short-bow,ladderNoCap,quiet-shot ghost-volley,19.446,17.729,17.461,1632,8640,0.642,1.34,1.1,1.15
-50,short-bow,capOnly,,14.552,16.099,15.191,312,8640,2.921,1,1,1
-50,short-bow,all,quiet-shot ghost-volley,19.446,17.729,17.461,1632,8640,0.642,1.34,1.1,1.15
-50,long-bow,swing,,14.547,16.088,15.187,312,8640,2.92,1,1,1
-50,long-bow,ladder,power-draw broadhead-barrage,20.239,18.449,17.326,1536,8640,0.677,1.39,1.15,1.14
-50,long-bow,ladderNoCap,power-draw broadhead-barrage,20.239,18.449,17.326,1536,8640,0.677,1.39,1.15,1.14
-50,long-bow,capOnly,,14.547,16.088,15.187,312,8640,2.92,1,1,1
-50,long-bow,all,power-draw broadhead-barrage,20.239,18.449,17.326,1536,8640,0.677,1.39,1.15,1.14
-50,crossbow,swing,,16.51,13.676,12.251,144,8640,5.104,1,1,1
-50,crossbow,ladder,deadeye-bolt anchored-sight,25.278,15.375,14.802,1216,8640,0.73,1.53,1.12,1.21
-50,crossbow,ladderNoCap,deadeye-bolt anchored-sight,25.278,15.375,14.802,1216,8640,0.73,1.53,1.12,1.21
-50,crossbow,capOnly,,16.51,13.676,12.251,144,8640,5.104,1,1,1
-50,crossbow,all,deadeye-bolt anchored-sight,25.278,15.375,14.802,1216,8640,0.73,1.53,1.12,1.21
-50,ballista,swing,,6.765,8.782,8.177,120,8640,4.088,1,1,1
-50,ballista,ladder,siege-bolt anchor-and-fire,10.896,12.471,9.773,1712,8640,0.342,1.61,1.42,1.2
-50,ballista,ladderNoCap,siege-bolt anchor-and-fire,10.896,12.471,9.773,1712,8640,0.342,1.61,1.42,1.2
-50,ballista,capOnly,,6.765,8.782,8.177,120,8640,4.088,1,1,1
-50,ballista,all,siege-bolt anchor-and-fire,10.896,12.471,9.773,1712,8640,0.342,1.61,1.42,1.2
-50,hand-to-hand,swing,,11.554,11.72,11.663,584,8640,1.198,1,1,1
-50,hand-to-hand,ladder,jab-chain shoulder-break,14.503,14.606,14.104,2144,8640,0.395,1.26,1.25,1.21
-50,hand-to-hand,ladderNoCap,jab-chain shoulder-break,14.503,14.606,14.104,2144,8640,0.395,1.26,1.25,1.21
-50,hand-to-hand,capOnly,,11.554,11.72,11.663,584,8640,1.198,1,1,1
-50,hand-to-hand,all,jab-chain shoulder-break,14.503,14.606,14.104,2144,8640,0.395,1.26,1.25,1.21
-75,dagger,swing,,24.967,23.813,23.245,624,9920,2.235,1,1,1
-75,dagger,ladder,veil-cut kidney-step marked-for-silence,31.642,28.106,27.593,2704,9920,0.612,1.27,1.18,1.19
-75,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,31.642,28.106,27.593,2704,9920,0.612,1.27,1.18,1.19
-75,dagger,capOnly,,24.967,23.813,23.245,624,9920,2.235,1,1,1
-75,dagger,all,veil-cut kidney-step marked-for-silence blade-weave open-vein blackjack phantom-grip,36.881,36.018,34.485,5256,9920,0.394,1.48,1.51,1.48
-75,tanto,swing,,26.129,24.918,24.33,624,9920,2.339,1,1,1
-75,tanto,ladder,battle-prayer,27.801,24.816,25.43,1136,9920,1.343,1.06,1,1.05
-75,tanto,ladderNoCap,battle-prayer,27.801,24.816,25.43,1136,9920,1.343,1.06,1,1.05
-75,tanto,capOnly,,26.129,24.918,24.33,624,9920,2.339,1,1,1
-75,tanto,all,battle-prayer blade-weave open-vein blackjack phantom-grip,40.425,34.3,33.289,4000,9920,0.499,1.55,1.38,1.37
-75,shortsword,swing,,21.969,23.222,23.216,608,9920,2.291,1,1,1
-75,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route,40.29,34.094,30.723,2760,9920,0.668,1.83,1.47,1.32
-75,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,40.29,34.094,30.723,2760,9920,0.668,1.83,1.47,1.32
-75,shortsword,capOnly,,21.969,23.222,23.216,608,9920,2.291,1,1,1
-75,shortsword,all,quickstep-slash vaulting-riposte dancing-route blade-weave open-vein blackjack phantom-grip,37.186,36.146,36.428,5144,9920,0.425,1.69,1.56,1.57
-75,wakizashi,swing,,21.852,23.085,23.076,608,9920,2.277,1,1,1
-75,wakizashi,ladder,crosscut twin-guard mirrored-tempo,33.735,28.484,28.011,3104,9920,0.541,1.54,1.23,1.21
-75,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,33.735,28.484,28.011,3104,9920,0.541,1.54,1.23,1.21
-75,wakizashi,capOnly,,21.852,23.085,23.076,608,9920,2.277,1,1,1
-75,wakizashi,all,crosscut twin-guard mirrored-tempo blade-weave open-vein blackjack phantom-grip,38.127,35.06,33.926,5576,9920,0.365,1.74,1.52,1.47
-75,broadsword,swing,,26.34,23.43,24.138,528,9920,2.743,1,1,1
-75,broadsword,ladder,measured-cut adaptive-guard champions-answer,32.089,30.131,28.58,2944,9920,0.582,1.22,1.29,1.18
-75,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,32.089,30.131,28.58,2944,9920,0.582,1.22,1.29,1.18
-75,broadsword,capOnly,,26.34,23.43,24.138,528,9920,2.743,1,1,1
-75,broadsword,all,measured-cut adaptive-guard champions-answer blade-weave warlords-breach iron-verdict reversal-step,42.755,34.51,35.46,5112,9920,0.416,1.62,1.47,1.47
-75,saber,swing,,30.629,28.936,28.488,536,9920,3.189,1,1,1
-75,saber,ladder,silent-draw flowing-pursuit crescent-current,42.184,36.652,34.209,2776,9920,0.739,1.38,1.27,1.2
-75,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,42.184,36.652,34.209,2776,9920,0.739,1.38,1.27,1.2
-75,saber,capOnly,,30.629,28.936,28.488,536,9920,3.189,1,1,1
-75,saber,all,silent-draw flowing-pursuit crescent-current blade-weave warlords-breach iron-verdict reversal-step,41.127,43.35,43.486,4952,9920,0.527,1.34,1.5,1.53
-75,longsword,swing,,24.709,21.976,22.649,528,9920,2.574,1,1,1
-75,longsword,ladder,extended-thrust keep-away piercing-line,30.575,27.254,26.899,3256,9920,0.496,1.24,1.24,1.19
-75,longsword,ladderNoCap,extended-thrust keep-away piercing-line,30.575,27.254,26.899,3256,9920,0.496,1.24,1.24,1.19
-75,longsword,capOnly,,24.709,21.976,22.649,528,9920,2.574,1,1,1
-75,longsword,all,extended-thrust keep-away piercing-line blade-weave warlords-breach iron-verdict reversal-step,33.684,35.151,33.871,5304,9920,0.383,1.36,1.6,1.5
-75,katana,swing,,36.193,34.189,33.654,536,9920,3.767,1,1,1
-75,katana,ladder,iai-cut vanishing-sheath fatal-opening,52.998,45.088,41.89,2728,9920,0.921,1.46,1.32,1.24
-75,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,52.998,45.088,41.89,2728,9920,0.921,1.46,1.32,1.24
-75,katana,capOnly,,36.193,34.189,33.654,536,9920,3.767,1,1,1
-75,katana,all,iai-cut vanishing-sheath fatal-opening blade-weave warlords-breach iron-verdict reversal-step,60.871,52.346,52.584,4984,9920,0.633,1.68,1.53,1.56
-75,claymore,swing,,30.089,30.106,29.58,472,9920,3.76,1,1,1
-75,claymore,ladder,wide-arc earthwheel reaping-circle,47.177,39.488,36.796,2824,9920,0.782,1.57,1.31,1.24
-75,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,47.177,39.488,36.796,2824,9920,0.782,1.57,1.31,1.24
-75,claymore,capOnly,,30.089,30.106,29.58,472,9920,3.76,1,1,1
-75,claymore,all,wide-arc earthwheel reaping-circle blade-weave warlords-breach iron-verdict reversal-step,50.749,48.652,46.688,4744,9920,0.59,1.69,1.62,1.58
-75,dai-katana,swing,,41.955,42.044,42.683,496,9920,5.163,1,1,1
-75,dai-katana,ladder,iron-draw falling-moon execution-stance,70.032,63.475,58.252,2704,9920,1.293,1.67,1.51,1.36
-75,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,70.032,63.475,58.252,2704,9920,1.293,1.67,1.51,1.36
-75,dai-katana,capOnly,,41.955,42.044,42.683,496,9920,5.163,1,1,1
-75,dai-katana,all,iron-draw falling-moon execution-stance blade-weave warlords-breach iron-verdict reversal-step,68.427,72.369,70.451,4696,9920,0.9,1.63,1.72,1.65
-75,battle-axe,swing,,20.818,20.868,21.203,496,9920,2.565,1,1,1
-75,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit,29.775,26.882,25.813,2816,9920,0.55,1.43,1.29,1.22
-75,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,29.775,26.882,25.813,2816,9920,0.55,1.43,1.29,1.22
-75,battle-axe,capOnly,,20.818,20.868,21.203,496,9920,2.565,1,1,1
-75,battle-axe,all,hunters-hook blood-trail relentless-pursuit warlords-breach open-vein siege-stance savage-entry,36.714,33.85,33.398,4968,9920,0.403,1.76,1.62,1.58
-75,archers-axe,swing,,20.347,21.774,21.74,520,9920,2.509,1,1,1
-75,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit,33.015,28.63,26.418,2920,9920,0.543,1.62,1.31,1.22
-75,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,33.015,28.63,26.418,2920,9920,0.543,1.62,1.31,1.22
-75,archers-axe,capOnly,,20.347,21.774,21.74,520,9920,2.509,1,1,1
-75,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit warlords-breach open-vein siege-stance savage-entry,36.39,35.088,34.514,4864,9920,0.426,1.79,1.61,1.59
-75,war-axe,swing,,27.458,25.69,26.075,456,9920,3.431,1,1,1
-75,war-axe,ladder,brace-and-hew iron-root guardians-break,38.764,33.196,31.323,2816,9920,0.667,1.41,1.29,1.2
-75,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,38.764,33.196,31.323,2816,9920,0.667,1.41,1.29,1.2
-75,war-axe,capOnly,,27.458,25.69,26.075,456,9920,3.431,1,1,1
-75,war-axe,all,brace-and-hew iron-root guardians-break warlords-breach open-vein siege-stance savage-entry,44.026,41.485,41.219,4968,9920,0.498,1.6,1.61,1.58
-75,mace,swing,,24.518,24.55,24.947,496,9920,3.018,1,1,1
-75,mace,ladder,crack-plate hammer-the-gap crushing-verdict,35.015,31.505,29.549,2792,9920,0.635,1.43,1.28,1.18
-75,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,35.015,31.505,29.549,2792,9920,0.635,1.43,1.28,1.18
-75,mace,capOnly,,24.518,24.55,24.947,496,9920,3.018,1,1,1
-75,mace,all,crack-plate hammer-the-gap crushing-verdict iron-verdict blackjack siege-stance knockout-chain,40.782,37.7,37.111,5112,9920,0.436,1.66,1.54,1.49
-75,light-flail,swing,,23.74,23.728,23.737,584,9920,2.439,1,1,1
-75,light-flail,ladder,double-lash chain-flicker storm-of-links,34.543,31.104,30.119,3056,9920,0.591,1.46,1.31,1.27
-75,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,34.543,31.104,30.119,3056,9920,0.591,1.46,1.31,1.27
-75,light-flail,capOnly,,23.74,23.728,23.737,584,9920,2.439,1,1,1
-75,light-flail,all,double-lash chain-flicker storm-of-links iron-verdict blackjack siege-stance knockout-chain,41.339,37.796,36.344,5080,9920,0.429,1.74,1.59,1.53
-75,staff,swing,,31.145,29.455,29.004,536,9920,3.247,1,1,1
-75,staff,ladder,staff-jab sweeping-ward vault-strike,46.919,39.823,36.041,2864,9920,0.755,1.51,1.35,1.24
-75,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,46.919,39.823,36.041,2864,9920,0.755,1.51,1.35,1.24
-75,staff,capOnly,,31.145,29.455,29.004,536,9920,3.247,1,1,1
-75,staff,all,staff-jab sweeping-ward vault-strike iron-verdict blackjack siege-stance knockout-chain,48.447,44.519,44.747,5056,9920,0.531,1.56,1.51,1.54
-75,flail,swing,,31.079,28.811,29.333,456,9920,3.86,1,1,1
-75,flail,ladder,raking-chain rolling-links blood-spiral,45.116,38.107,34.804,2752,9920,0.759,1.45,1.32,1.19
-75,flail,ladderNoCap,raking-chain rolling-links blood-spiral,45.116,38.107,34.804,2752,9920,0.759,1.45,1.32,1.19
-75,flail,capOnly,,31.079,28.811,29.333,456,9920,3.86,1,1,1
-75,flail,all,raking-chain rolling-links blood-spiral iron-verdict blackjack siege-stance knockout-chain,48.787,44.156,44.55,5192,9920,0.515,1.57,1.53,1.52
-75,warhammer,swing,,31.927,29.884,29.262,448,9920,3.919,1,1,1
-75,warhammer,ladder,hammer-drop faultline bonebreaker,43.723,38.417,37.643,2856,9920,0.791,1.37,1.29,1.29
-75,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,43.723,38.417,37.643,2856,9920,0.791,1.37,1.29,1.29
-75,warhammer,capOnly,,31.927,29.884,29.262,448,9920,3.919,1,1,1
-75,warhammer,all,hammer-drop faultline bonebreaker iron-verdict blackjack siege-stance knockout-chain,45.906,47.799,46.24,5000,9920,0.555,1.44,1.6,1.58
-75,short-bow,swing,,22.976,25.588,26.174,328,9920,4.788,1,1,1
-75,short-bow,ladder,quiet-shot ghost-volley shadow-pin,39.212,36.386,32.849,2608,9920,0.756,1.71,1.42,1.26
-75,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,39.212,36.386,32.849,2608,9920,0.756,1.71,1.42,1.26
-75,short-bow,capOnly,,22.976,25.588,26.174,328,9920,4.788,1,1,1
-75,short-bow,all,quiet-shot ghost-volley shadow-pin hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,42.503,40.954,40.71,4992,9920,0.489,1.85,1.6,1.56
-75,long-bow,swing,,22.679,25.258,25.827,328,9920,4.724,1,1,1
-75,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm,40.031,32.38,32.557,1936,9920,1.009,1.77,1.28,1.26
-75,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,40.031,32.38,32.557,1936,9920,1.009,1.77,1.28,1.26
-75,long-bow,capOnly,,22.679,25.258,25.827,328,9920,4.724,1,1,1
-75,long-bow,all,power-draw broadhead-barrage eagles-rhythm hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,41.629,40.925,40.309,4320,9920,0.56,1.84,1.62,1.56
-75,crossbow,swing,,24.245,20.114,19.144,152,9920,7.557,1,1,1
-75,crossbow,ladder,deadeye-bolt anchored-sight armor-needle,44.325,32.418,26.817,1864,9920,0.863,1.83,1.61,1.4
-75,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,44.325,32.418,26.817,1864,9920,0.863,1.83,1.61,1.4
-75,crossbow,capOnly,,24.245,20.114,19.144,152,9920,7.557,1,1,1
-75,crossbow,all,deadeye-bolt anchored-sight armor-needle hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,43.086,35.595,31.615,2768,9920,0.685,1.78,1.77,1.65
-75,ballista,swing,,9.886,13.018,13.126,128,9920,6.153,1,1,1
-75,ballista,ladder,siege-bolt anchor-and-fire linebreaker,19.118,17.658,18.648,2032,9920,0.551,1.93,1.36,1.42
-75,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,19.118,17.658,18.648,2032,9920,0.551,1.93,1.36,1.42
-75,ballista,capOnly,,9.886,13.018,13.126,128,9920,6.153,1,1,1
-75,ballista,all,siege-bolt anchor-and-fire linebreaker hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,19.118,24.225,21.09,2160,9920,0.586,1.93,1.86,1.61
-75,hand-to-hand,swing,,26.666,25.4,24.81,624,9920,2.386,1,1,1
-75,hand-to-hand,ladder,jab-chain shoulder-break flow-state,36.431,33.804,31.694,3088,9920,0.616,1.37,1.33,1.28
-75,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,36.431,33.804,31.694,3088,9920,0.616,1.37,1.33,1.28
-75,hand-to-hand,capOnly,,26.666,25.4,24.81,624,9920,2.386,1,1,1
-75,hand-to-hand,all,jab-chain shoulder-break flow-state reversal-step phantom-grip savage-entry knockout-chain,41.132,37.596,39.041,5264,9920,0.445,1.54,1.48,1.57
-100,dagger,swing,,51.302,51.468,51.054,856,12800,3.579,1,1,1
-100,dagger,ladder,veil-cut kidney-step marked-for-silence nightfall,83.011,65.518,60.203,4728,12800,0.764,1.62,1.27,1.18
-100,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,62.091,58.649,56.33,2912,12800,1.161,1.21,1.14,1.1
-100,dagger,capOnly,nightfall,78.312,58.542,55.002,2672,12800,1.235,1.53,1.14,1.08
-100,dagger,all,veil-cut kidney-step marked-for-silence nightfall blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,90.796,71.047,70.173,7824,12800,0.538,1.77,1.38,1.37
-100,tanto,swing,,53.173,51.34,50.938,824,12800,3.709,1,1,1
-100,tanto,ladder,battle-prayer hundredfold-blessing,77.04,60.151,56.159,3120,12800,1.08,1.45,1.17,1.1
-100,tanto,ladderNoCap,battle-prayer,55.854,53.046,52.168,1336,12800,2.343,1.05,1.03,1.02
-100,tanto,capOnly,hundredfold-blessing,74.158,58.346,54.877,2616,12800,1.259,1.39,1.14,1.08
-100,tanto,all,battle-prayer hundredfold-blessing blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,96.588,67.354,68,6832,12800,0.597,1.82,1.31,1.33
-100,shortsword,swing,,50.852,49.099,48.713,824,12800,3.547,1,1,1
-100,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route untouchable-waltz,83.715,67.066,62.429,4688,12800,0.799,1.65,1.37,1.28
-100,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,68.197,60.691,57.616,3040,12800,1.137,1.34,1.24,1.18
-100,shortsword,capOnly,untouchable-waltz,80.24,58.912,54.055,2592,12800,1.251,1.58,1.2,1.11
-100,shortsword,all,quickstep-slash vaulting-riposte dancing-route untouchable-waltz blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,89.848,71.648,69.299,7752,12800,0.536,1.77,1.46,1.42
-100,wakizashi,swing,,44.192,46.187,45.792,800,12800,3.434,1,1,1
-100,wakizashi,ladder,crosscut twin-guard mirrored-tempo two-moon-dance,83.491,59.37,56.176,4960,12800,0.68,1.89,1.29,1.23
-100,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,57.431,55.029,52.186,3272,12800,0.957,1.3,1.19,1.14
-100,wakizashi,capOnly,two-moon-dance,70.657,53.134,49.681,2616,12800,1.139,1.6,1.15,1.08
-100,wakizashi,all,crosscut twin-guard mirrored-tempo two-moon-dance blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,86.524,67.465,65.095,8152,12800,0.479,1.96,1.46,1.42
-100,broadsword,swing,,44.926,45.076,45.756,680,12800,4.037,1,1,1
-100,broadsword,ladder,measured-cut adaptive-guard champions-answer perfect-form,83.204,57.911,54.976,4808,12800,0.686,1.85,1.28,1.2
-100,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,53.554,53.135,51.217,3080,12800,0.998,1.19,1.18,1.12
-100,broadsword,capOnly,perfect-form,68.163,52.822,49.585,2472,12800,1.204,1.52,1.17,1.08
-100,broadsword,all,measured-cut adaptive-guard champions-answer perfect-form blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,89.871,66.174,64.093,7456,12800,0.516,2,1.47,1.4
-100,saber,swing,,52.442,55.2,54.64,704,12800,4.657,1,1,1
-100,saber,ladder,silent-draw flowing-pursuit crescent-current moonlit-torrent,102.51,73.876,66.709,4808,12800,0.832,1.95,1.34,1.22
-100,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,69.666,64.106,62.372,3112,12800,1.203,1.33,1.16,1.14
-100,saber,capOnly,moonlit-torrent,86.137,66.369,60.172,2520,12800,1.433,1.64,1.2,1.1
-100,saber,all,silent-draw flowing-pursuit crescent-current moonlit-torrent blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,100.084,83.371,81,7712,12800,0.63,1.91,1.51,1.48
-100,longsword,swing,,41.502,43.687,43.268,704,12800,3.688,1,1,1
-100,longsword,ladder,extended-thrust keep-away piercing-line kings-measure,79.786,57.398,52.76,5000,12800,0.633,1.92,1.31,1.22
-100,longsword,ladderNoCap,extended-thrust keep-away piercing-line,56.444,50.338,49.276,3472,12800,0.852,1.36,1.15,1.14
-100,longsword,capOnly,kings-measure,65.228,51.534,47.168,2480,12800,1.141,1.57,1.18,1.09
-100,longsword,all,extended-thrust keep-away piercing-line kings-measure blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,83.178,66.061,63.813,8056,12800,0.475,2,1.51,1.47
-100,katana,swing,,60.852,64.057,63.4,704,12800,5.403,1,1,1
-100,katana,ladder,iai-cut vanishing-sheath fatal-opening one-perfect-stroke,126.498,89.389,79.85,4600,12800,1.042,2.08,1.4,1.26
-100,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,85.404,74.289,73.571,3040,12800,1.452,1.4,1.16,1.16
-100,katana,capOnly,one-perfect-stroke,109.097,80.179,71.665,2440,12800,1.762,1.79,1.25,1.13
-100,katana,all,iai-cut vanishing-sheath fatal-opening one-perfect-stroke blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,115.568,96.842,94.023,7448,12800,0.757,1.9,1.51,1.48
-100,claymore,swing,,62.196,59.379,58.118,624,12800,5.588,1,1,1
-100,claymore,ladder,wide-arc earthwheel reaping-circle greatstorm,105.747,76.926,71.096,4744,12800,0.899,1.7,1.3,1.22
-100,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,78.355,66.856,65.813,3016,12800,1.309,1.26,1.13,1.13
-100,claymore,capOnly,greatstorm,89.978,68.64,63.479,2424,12800,1.571,1.45,1.16,1.09
-100,claymore,all,wide-arc earthwheel reaping-circle greatstorm blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,104.085,89.893,84.558,7400,12800,0.686,1.67,1.51,1.45
-100,dai-katana,swing,,88.405,84.445,84.741,648,12800,7.846,1,1,1
-100,dai-katana,ladder,iron-draw falling-moon execution-stance heaven-splitting-draw,156.203,117.082,111.877,4488,12800,1.496,1.77,1.39,1.32
-100,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,117.57,104.116,100.052,2744,12800,2.188,1.33,1.23,1.18
-100,dai-katana,capOnly,heaven-splitting-draw,156.188,107.336,96.288,2384,12800,2.423,1.77,1.27,1.14
-100,dai-katana,all,iron-draw falling-moon execution-stance heaven-splitting-draw blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,157.693,130.07,131.626,7544,12800,1.047,1.78,1.54,1.55
-100,battle-axe,swing,,42.551,40.651,40.794,648,12800,3.777,1,1,1
-100,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit no-escape,66.919,54.465,50.597,4608,12800,0.659,1.57,1.34,1.24
-100,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,49.695,47.515,46.793,2944,12800,0.954,1.17,1.17,1.15
-100,battle-axe,capOnly,no-escape,66.513,48.638,44.811,2432,12800,1.106,1.56,1.2,1.1
-100,battle-axe,all,hunters-hook blood-trail relentless-pursuit no-escape warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,76.202,60.663,59.004,7672,12800,0.461,1.79,1.49,1.45
-100,archers-axe,swing,,42.87,43.025,43.664,680,12800,3.853,1,1,1
-100,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay,78.277,56.343,52.701,4632,12800,0.683,1.83,1.31,1.21
-100,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,55.762,51.704,49.297,3056,12800,0.968,1.3,1.2,1.13
-100,archers-axe,capOnly,huntsmans-relay,65.288,50.576,47.491,2440,12800,1.168,1.52,1.18,1.09
-100,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,79.175,63.316,64.285,7712,12800,0.5,1.85,1.47,1.47
-100,war-axe,swing,,49.173,52.188,50.897,592,12800,5.158,1,1,1
-100,war-axe,ladder,brace-and-hew iron-root guardians-break mountainfall,91.798,69.95,62.472,4632,12800,0.809,1.87,1.34,1.23
-100,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,66.2,60.833,57.609,3000,12800,1.152,1.35,1.17,1.13
-100,war-axe,capOnly,mountainfall,85.961,61.8,56.331,2352,12800,1.437,1.75,1.18,1.11
-100,war-axe,all,brace-and-hew iron-root guardians-break mountainfall warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,95.959,80.47,77.625,7512,12800,0.62,1.95,1.54,1.53
-100,mace,swing,,49.805,47.59,47.75,648,12800,4.421,1,1,1
-100,mace,ladder,crack-plate hammer-the-gap crushing-verdict shatter-dominion,80.422,60.088,56.912,4688,12800,0.728,1.61,1.26,1.19
-100,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,57.747,55.163,53.592,3048,12800,1.055,1.16,1.16,1.12
-100,mace,capOnly,shatter-dominion,72.245,55.177,52.07,2408,12800,1.297,1.45,1.16,1.09
-100,mace,all,crack-plate hammer-the-gap crushing-verdict shatter-dominion iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,94.691,71.305,69.367,7952,12800,0.523,1.9,1.5,1.45
-100,light-flail,swing,,47.663,47.835,47.921,776,12800,3.705,1,1,1
-100,light-flail,ladder,double-lash chain-flicker storm-of-links silver-tempest,83.357,66.485,60.205,4928,12800,0.733,1.75,1.39,1.26
-100,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,64.696,59.119,56.334,3224,12800,1.048,1.36,1.24,1.18
-100,light-flail,capOnly,silver-tempest,75.524,57.099,52.461,2600,12800,1.211,1.58,1.19,1.09
-100,light-flail,all,double-lash chain-flicker storm-of-links silver-tempest iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,86.384,69.774,68.045,7440,12800,0.549,1.81,1.46,1.42
-100,staff,swing,,66.904,64.339,63.063,728,12800,5.197,1,1,1
-100,staff,ladder,staff-jab sweeping-ward vault-strike circle-of-the-master,118.257,81.648,77.106,4680,12800,0.989,1.77,1.27,1.22
-100,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,84.254,76.007,72.192,3072,12800,1.41,1.26,1.18,1.14
-100,staff,capOnly,circle-of-the-master,100.963,75.692,68.679,2512,12800,1.64,1.51,1.18,1.09
-100,staff,all,staff-jab sweeping-ward vault-strike circle-of-the-master iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,111.992,95.386,92.046,7584,12800,0.728,1.67,1.48,1.46
-100,flail,swing,,55.933,58.65,57.272,592,12800,5.805,1,1,1
-100,flail,ladder,raking-chain rolling-links blood-spiral crimson-cyclone,102.583,79.223,70.737,4664,12800,0.91,1.83,1.35,1.24
-100,flail,ladderNoCap,raking-chain rolling-links blood-spiral,77.786,66.976,65.438,3056,12800,1.285,1.39,1.14,1.14
-100,flail,capOnly,crimson-cyclone,92.639,67.856,63.472,2400,12800,1.587,1.66,1.16,1.11
-100,flail,all,raking-chain rolling-links blood-spiral crimson-cyclone iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,105.714,86.96,83.469,7712,12800,0.649,1.89,1.48,1.46
-100,warhammer,swing,,57.056,57.4,57.468,584,12800,5.904,1,1,1
-100,warhammer,ladder,hammer-drop faultline bonebreaker worldbreaker,116.797,79.531,74.933,4520,12800,0.995,2.05,1.39,1.3
-100,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,74.801,69.009,68.084,2960,12800,1.38,1.31,1.2,1.18
-100,warhammer,capOnly,worldbreaker,106.961,73.947,65.781,2320,12800,1.701,1.87,1.29,1.14
-100,warhammer,all,hammer-drop faultline bonebreaker worldbreaker iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,101.521,86.085,85.583,7640,12800,0.672,1.78,1.5,1.49
-100,short-bow,swing,,44.898,49.222,47.324,400,12800,7.099,1,1,1
-100,short-bow,ladder,quiet-shot ghost-volley shadow-pin midnight-rain,84.031,64.345,60.195,4464,12800,0.809,1.87,1.31,1.27
-100,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,67.747,60.243,56.179,2800,12800,1.204,1.51,1.22,1.19
-100,short-bow,capOnly,midnight-rain,78.633,56.655,50.975,2200,12800,1.39,1.75,1.15,1.08
-100,short-bow,all,quiet-shot ghost-volley shadow-pin midnight-rain hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,82.309,73.346,69.812,7552,12800,0.555,1.83,1.49,1.48
-100,long-bow,swing,,43.911,48.14,46.275,400,12800,6.941,1,1,1
-100,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm skyfall,85.742,65.673,57.649,4072,12800,0.849,1.95,1.36,1.25
-100,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,68.086,53.78,54.872,2064,12800,1.595,1.55,1.12,1.19
-100,long-bow,capOnly,skyfall,68.046,56.18,50.208,2472,12800,1.219,1.55,1.17,1.08
-100,long-bow,all,power-draw broadhead-barrage eagles-rhythm skyfall hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,84.693,70.581,71.368,7408,12800,0.578,1.93,1.47,1.54
-100,crossbow,swing,,33.633,33.459,35.057,200,12800,10.517,1,1,1
-100,crossbow,ladder,deadeye-bolt anchored-sight armor-needle final-verdict,82.088,51.504,47.934,3952,12800,0.728,2.44,1.54,1.37
-100,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,60.682,50.027,44.587,2032,12800,1.317,1.8,1.5,1.27
-100,crossbow,capOnly,final-verdict,68.96,45.235,39.494,2112,12800,1.122,2.05,1.35,1.13
-100,crossbow,all,deadeye-bolt anchored-sight armor-needle final-verdict hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,76.647,63.882,55.839,4944,12800,0.678,2.28,1.91,1.59
-100,ballista,swing,,27.746,22.962,24.258,168,12800,8.664,1,1,1
-100,ballista,ladder,siege-bolt anchor-and-fire linebreaker siege-of-heaven,45.155,39.353,34.613,4752,12800,0.437,1.63,1.71,1.43
-100,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,51.837,33.441,31.069,2192,12800,0.85,1.87,1.46,1.28
-100,ballista,capOnly,siege-of-heaven,45.155,33.391,28.394,2720,12800,0.626,1.63,1.45,1.17
-100,ballista,all,siege-bolt anchor-and-fire linebreaker siege-of-heaven hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,67.928,38.981,39.455,5200,12800,0.455,2.45,1.7,1.63
-100,hand-to-hand,swing,,55.635,57.831,57.374,888,12800,3.877,1,1,1
-100,hand-to-hand,ladder,jab-chain shoulder-break flow-state hundred-fist-ascension,107.938,81.074,73.251,5176,12800,0.849,1.94,1.4,1.28
-100,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,79.463,71.85,68.042,3552,12800,1.149,1.43,1.24,1.19
-100,hand-to-hand,capOnly,hundred-fist-ascension,95.222,68.956,63.361,2848,12800,1.335,1.71,1.19,1.1
-100,hand-to-hand,all,jab-chain shoulder-break flow-state hundred-fist-ascension reversal-step cyclone-form phantom-grip dance-of-shadows savage-entry bloodstorm knockout-chain titans-hands,106.699,87.126,84.931,7984,12800,0.638,1.92,1.51,1.48
-130,dagger,swing,,52.628,52.927,52.496,856,12800,3.68,1,1,1
-130,dagger,ladder,veil-cut kidney-step marked-for-silence nightfall,85.892,67.597,62.001,4728,12800,0.787,1.63,1.28,1.18
-130,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,63.778,60.321,57.923,2912,12800,1.193,1.21,1.14,1.1
-130,dagger,capOnly,nightfall,80.907,60.38,56.64,2672,12800,1.272,1.54,1.14,1.08
-130,dagger,all,veil-cut kidney-step marked-for-silence nightfall blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,94.041,73.419,73.568,8080,12800,0.546,1.79,1.39,1.4
-130,tanto,swing,,54.645,52.891,52.469,824,12800,3.821,1,1,1
-130,tanto,ladder,battle-prayer hundredfold-blessing,80.06,62.218,58.001,3120,12800,1.115,1.47,1.18,1.11
-130,tanto,ladderNoCap,battle-prayer,57.398,54.646,53.747,1336,12800,2.414,1.05,1.03,1.02
-130,tanto,capOnly,hundredfold-blessing,77.109,60.373,56.672,2616,12800,1.3,1.41,1.14,1.08
-130,tanto,all,battle-prayer hundredfold-blessing blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,99.363,72.25,70.19,6832,12800,0.616,1.82,1.37,1.34
-130,shortsword,swing,,52.278,50.597,50.189,824,12800,3.655,1,1,1
-130,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route untouchable-waltz,87.03,69.442,64.507,4688,12800,0.826,1.66,1.37,1.29
-130,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,70.17,62.65,59.456,3040,12800,1.173,1.34,1.24,1.18
-130,shortsword,capOnly,untouchable-waltz,83.203,60.901,55.819,2592,12800,1.292,1.59,1.2,1.11
-130,shortsword,all,quickstep-slash vaulting-riposte dancing-route untouchable-waltz blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,90.019,72.286,71.138,7432,12800,0.574,1.72,1.43,1.42
-130,wakizashi,swing,,45.513,47.661,47.25,800,12800,3.544,1,1,1
-130,wakizashi,ladder,crosscut twin-guard mirrored-tempo two-moon-dance,87.104,61.633,58.148,4960,12800,0.703,1.91,1.29,1.23
-130,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,59.335,56.864,53.881,3272,12800,0.988,1.3,1.19,1.14
-130,wakizashi,capOnly,two-moon-dance,73.628,55.116,51.389,2616,12800,1.179,1.62,1.16,1.09
-130,wakizashi,all,crosscut twin-guard mirrored-tempo two-moon-dance blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,89.874,69.611,67.79,8192,12800,0.497,1.97,1.46,1.43
-130,broadsword,swing,,46.169,46.446,47.148,680,12800,4.16,1,1,1
-130,broadsword,ladder,measured-cut adaptive-guard champions-answer perfect-form,86.71,60.075,56.887,4808,12800,0.71,1.88,1.29,1.21
-130,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,55.235,54.806,52.866,3080,12800,1.03,1.2,1.18,1.12
-130,broadsword,capOnly,perfect-form,70.86,54.677,51.209,2472,12800,1.243,1.53,1.18,1.09
-130,broadsword,all,measured-cut adaptive-guard champions-answer perfect-form blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,93.573,68.64,66.491,7456,12800,0.535,2.03,1.48,1.41
-130,saber,swing,,53.909,56.909,56.325,704,12800,4.8,1,1,1
-130,saber,ladder,silent-draw flowing-pursuit crescent-current moonlit-torrent,106.815,76.656,69.009,4808,12800,0.861,1.98,1.35,1.23
-130,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,71.774,66.201,64.418,3112,12800,1.242,1.33,1.16,1.14
-130,saber,capOnly,moonlit-torrent,89.556,68.712,62.176,2520,12800,1.48,1.66,1.21,1.1
-130,saber,all,silent-draw flowing-pursuit crescent-current moonlit-torrent blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,108.737,87.128,82.513,7648,12800,0.647,2.02,1.53,1.46
-130,longsword,swing,,42.715,45.094,44.652,704,12800,3.806,1,1,1
-130,longsword,ladder,extended-thrust keep-away piercing-line kings-measure,82.677,59.387,54.552,5000,12800,0.655,1.94,1.32,1.22
-130,longsword,ladderNoCap,extended-thrust keep-away piercing-line,58.149,51.936,50.883,3472,12800,0.879,1.36,1.15,1.14
-130,longsword,capOnly,kings-measure,67.45,53.265,48.716,2480,12800,1.179,1.58,1.18,1.09
-130,longsword,all,extended-thrust keep-away piercing-line kings-measure blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,82.891,65.769,66.967,7912,12800,0.508,1.94,1.46,1.5
-130,katana,swing,,62.603,66.078,65.398,704,12800,5.574,1,1,1
-130,katana,ladder,iai-cut vanishing-sheath fatal-opening one-perfect-stroke,131.017,92.409,82.517,4600,12800,1.076,2.09,1.4,1.26
-130,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,87.979,76.615,75.966,3040,12800,1.499,1.41,1.16,1.16
-130,katana,capOnly,one-perfect-stroke,112.983,82.848,74.067,2440,12800,1.821,1.8,1.25,1.13
-130,katana,all,iai-cut vanishing-sheath fatal-opening one-perfect-stroke blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,119.947,101.32,96.863,7520,12800,0.773,1.92,1.53,1.48
-130,claymore,swing,,63.991,61.254,59.949,624,12800,5.764,1,1,1
-130,claymore,ladder,wide-arc earthwheel reaping-circle greatstorm,109.705,79.594,73.453,4744,12800,0.929,1.71,1.3,1.23
-130,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,80.627,68.93,67.863,3016,12800,1.35,1.26,1.13,1.13
-130,claymore,capOnly,greatstorm,93.205,70.992,65.574,2424,12800,1.623,1.46,1.16,1.09
-130,claymore,all,wide-arc earthwheel reaping-circle greatstorm blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,118.332,93.441,91.235,7728,12800,0.708,1.85,1.53,1.52
-130,dai-katana,swing,,90.89,87.039,87.348,648,12800,8.088,1,1,1
-130,dai-katana,ladder,iron-draw falling-moon execution-stance heaven-splitting-draw,164.328,121.738,116.047,4488,12800,1.551,1.81,1.4,1.33
-130,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,121.398,107.456,103.362,2744,12800,2.26,1.34,1.23,1.18
-130,dai-katana,capOnly,heaven-splitting-draw,164.234,111.733,99.71,2384,12800,2.509,1.81,1.28,1.14
-130,dai-katana,all,iron-draw falling-moon execution-stance heaven-splitting-draw blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,179.98,143.75,137.271,7328,12800,1.124,1.98,1.65,1.57
-130,battle-axe,swing,,43.776,41.93,42.081,648,12800,3.896,1,1,1
-130,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit no-escape,69.647,56.462,52.338,4608,12800,0.681,1.59,1.35,1.24
-130,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,51.176,49.07,48.297,2944,12800,0.984,1.17,1.17,1.15
-130,battle-axe,capOnly,no-escape,69.047,50.354,46.319,2432,12800,1.143,1.58,1.2,1.1
-130,battle-axe,all,hunters-hook blood-trail relentless-pursuit no-escape warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,79.145,62.905,61.117,7672,12800,0.478,1.81,1.5,1.45
-130,archers-axe,swing,,44.113,44.395,45.055,680,12800,3.975,1,1,1
-130,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay,80.967,58.282,54.516,4632,12800,0.706,1.84,1.31,1.21
-130,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,57.488,53.384,50.931,3056,12800,1,1.3,1.2,1.13
-130,archers-axe,capOnly,huntsmans-relay,67.411,52.223,49.058,2440,12800,1.206,1.53,1.18,1.09
-130,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,83.859,65.954,66.888,7768,12800,0.517,1.9,1.49,1.48
-130,war-axe,swing,,50.555,53.812,52.491,592,12800,5.32,1,1,1
-130,war-axe,ladder,brace-and-hew iron-root guardians-break mountainfall,95.244,72.347,64.647,4632,12800,0.837,1.88,1.34,1.23
-130,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,68.219,62.864,59.521,3000,12800,1.19,1.35,1.17,1.13
-130,war-axe,capOnly,mountainfall,89.127,63.886,58.191,2352,12800,1.484,1.76,1.19,1.11
-130,war-axe,all,brace-and-hew iron-root guardians-break mountainfall warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,103.839,79.875,79.212,7656,12800,0.621,2.05,1.48,1.51
-130,mace,swing,,51.067,48.916,49.08,648,12800,4.544,1,1,1
-130,mace,ladder,crack-plate hammer-the-gap crushing-verdict shatter-dominion,83.864,62.15,58.699,4688,12800,0.751,1.64,1.27,1.2
-130,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,59.249,56.657,55.109,3048,12800,1.085,1.16,1.16,1.12
-130,mace,capOnly,shatter-dominion,75.438,57.128,53.747,2408,12800,1.339,1.48,1.17,1.1
-130,mace,all,crack-plate hammer-the-gap crushing-verdict shatter-dominion iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,87.403,73.009,70.508,7824,12800,0.541,1.71,1.49,1.44
-130,light-flail,swing,,49.144,49.399,49.501,776,12800,3.827,1,1,1
-130,light-flail,ladder,double-lash chain-flicker storm-of-links silver-tempest,86.577,68.919,62.315,4928,12800,0.759,1.76,1.4,1.26
-130,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,66.972,61.245,58.294,3224,12800,1.085,1.36,1.24,1.18
-130,light-flail,capOnly,silver-tempest,78.267,59.121,54.249,2600,12800,1.252,1.59,1.2,1.1
-130,light-flail,all,double-lash chain-flicker storm-of-links silver-tempest iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,89.694,72.351,70.55,7440,12800,0.569,1.83,1.46,1.43
-130,staff,swing,,68.799,66.29,64.954,728,12800,5.353,1,1,1
-130,staff,ladder,staff-jab sweeping-ward vault-strike circle-of-the-master,122.666,84.493,79.651,4680,12800,1.021,1.78,1.27,1.23
-130,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,86.611,78.389,74.421,3072,12800,1.454,1.26,1.18,1.15
-130,staff,capOnly,circle-of-the-master,104.585,78.219,70.869,2512,12800,1.693,1.52,1.18,1.09
-130,staff,all,staff-jab sweeping-ward vault-strike circle-of-the-master iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,120.073,98.877,94.097,7904,12800,0.714,1.75,1.49,1.45
-130,flail,swing,,57.581,60.375,58.958,592,12800,5.975,1,1,1
-130,flail,ladder,raking-chain rolling-links blood-spiral crimson-cyclone,106.668,81.951,73.029,4664,12800,0.939,1.85,1.36,1.24
-130,flail,ladderNoCap,raking-chain rolling-links blood-spiral,80.205,68.914,67.383,3056,12800,1.323,1.39,1.14,1.14
-130,flail,capOnly,crimson-cyclone,96.215,70.145,65.46,2400,12800,1.636,1.67,1.16,1.11
-130,flail,all,raking-chain rolling-links blood-spiral crimson-cyclone iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,108.639,90.778,86.582,7776,12800,0.668,1.89,1.5,1.47
-130,warhammer,swing,,58.614,59.145,59.229,584,12800,6.085,1,1,1
-130,warhammer,ladder,hammer-drop faultline bonebreaker worldbreaker,121.367,82.405,77.603,4520,12800,1.03,2.07,1.39,1.31
-130,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,77.112,71.212,70.306,2960,12800,1.425,1.32,1.2,1.19
-130,warhammer,capOnly,worldbreaker,111.15,76.525,68.078,2320,12800,1.761,1.9,1.29,1.15
-130,warhammer,all,hammer-drop faultline bonebreaker worldbreaker iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,105.314,91.589,88.525,7384,12800,0.719,1.8,1.55,1.49
-130,short-bow,swing,,46.262,50.722,48.821,400,12800,7.323,1,1,1
-130,short-bow,ladder,quiet-shot ghost-volley shadow-pin midnight-rain,87.405,66.647,62.353,4464,12800,0.838,1.89,1.31,1.28
-130,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,69.827,62.19,58.068,2800,12800,1.244,1.51,1.23,1.19
-130,short-bow,capOnly,midnight-rain,81.529,58.58,52.696,2200,12800,1.437,1.76,1.15,1.08
-130,short-bow,all,quiet-shot ghost-volley shadow-pin midnight-rain hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,88.268,76.886,72.666,7248,12800,0.602,1.91,1.52,1.49
-130,long-bow,swing,,45.252,49.625,47.758,400,12800,7.164,1,1,1
-130,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm skyfall,89.115,68.09,59.697,4072,12800,0.88,1.97,1.37,1.25
-130,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,70.424,55.626,56.777,2064,12800,1.65,1.56,1.12,1.19
-130,long-bow,capOnly,skyfall,70.626,58.114,51.929,2472,12800,1.26,1.56,1.17,1.09
-130,long-bow,all,power-draw broadhead-barrage eagles-rhythm skyfall hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,87.713,73.245,74.009,7416,12800,0.599,1.94,1.48,1.55
-130,crossbow,swing,,34.567,34.385,36.155,200,12800,10.846,1,1,1
-130,crossbow,ladder,deadeye-bolt anchored-sight armor-needle final-verdict,85.2,53.276,49.674,3952,12800,0.754,2.46,1.55,1.37
-130,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,62.708,51.707,46.157,2032,12800,1.363,1.81,1.5,1.28
-130,crossbow,capOnly,final-verdict,71.493,46.694,40.841,2112,12800,1.16,2.07,1.36,1.13
-130,crossbow,all,deadeye-bolt anchored-sight armor-needle final-verdict hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,79.446,66.268,57.883,4944,12800,0.702,2.3,1.93,1.6
-130,ballista,swing,,28.535,23.613,25.018,168,12800,8.935,1,1,1
-130,ballista,ladder,siege-bolt anchor-and-fire linebreaker siege-of-heaven,47.059,40.788,35.902,4752,12800,0.453,1.65,1.73,1.44
-130,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,53.4,34.463,32.131,2192,12800,0.88,1.87,1.46,1.28
-130,ballista,capOnly,siege-of-heaven,47.059,34.547,29.432,2720,12800,0.649,1.65,1.46,1.18
-130,ballista,all,siege-bolt anchor-and-fire linebreaker siege-of-heaven hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,67.486,39.99,39.442,5200,12800,0.455,2.37,1.69,1.58
-130,hand-to-hand,swing,,58.69,61.16,60.671,888,12800,4.099,1,1,1
-130,hand-to-hand,ladder,jab-chain shoulder-break flow-state hundred-fist-ascension,115.486,86.276,77.741,5176,12800,0.901,1.97,1.41,1.28
-130,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,84.278,76.197,72.097,3552,12800,1.218,1.44,1.25,1.19
-130,hand-to-hand,capOnly,hundred-fist-ascension,101.776,73.327,67.188,2848,12800,1.415,1.73,1.2,1.11
-130,hand-to-hand,all,jab-chain shoulder-break flow-state hundred-fist-ascension reversal-step cyclone-form phantom-grip dance-of-shadows savage-entry bloodstorm knockout-chain titans-hands,109.375,93.384,89.434,7976,12800,0.673,1.86,1.53,1.47
+25,dagger,swing,,1.766,1.939,1.881,504,6720,0.224,1,1,1
+25,dagger,ladder,veil-cut,1.918,2.057,1.991,1152,6720,0.104,1.09,1.06,1.06
+25,dagger,ladderNoCap,veil-cut,1.918,2.057,1.991,1152,6720,0.104,1.09,1.06,1.06
+25,dagger,capOnly,,1.766,1.939,1.881,504,6720,0.224,1,1,1
+25,dagger,all,veil-cut,1.918,2.057,1.991,1152,6720,0.104,1.09,1.06,1.06
+25,tanto,swing,,2.064,2.199,2.166,504,6720,0.258,1,1,1
+25,tanto,ladder,battle-prayer,2.311,2.358,2.292,1016,6720,0.135,1.12,1.07,1.06
+25,tanto,ladderNoCap,battle-prayer,2.311,2.358,2.292,1016,6720,0.135,1.12,1.07,1.06
+25,tanto,capOnly,,2.064,2.199,2.166,504,6720,0.258,1,1,1
+25,tanto,all,battle-prayer,2.311,2.358,2.292,1016,6720,0.135,1.12,1.07,1.06
+25,shortsword,swing,,2.398,2.375,2.44,496,6720,0.295,1,1,1
+25,shortsword,ladder,quickstep-slash,3.04,2.653,2.829,1040,6720,0.163,1.27,1.12,1.16
+25,shortsword,ladderNoCap,quickstep-slash,3.04,2.653,2.829,1040,6720,0.163,1.27,1.12,1.16
+25,shortsword,capOnly,,2.398,2.375,2.44,496,6720,0.295,1,1,1
+25,shortsword,all,quickstep-slash,3.04,2.653,2.829,1040,6720,0.163,1.27,1.12,1.16
+25,wakizashi,swing,,2.547,2.564,2.602,496,6720,0.315,1,1,1
+25,wakizashi,ladder,crosscut,3.194,2.822,2.885,1104,6720,0.157,1.25,1.1,1.11
+25,wakizashi,ladderNoCap,crosscut,3.194,2.822,2.885,1104,6720,0.157,1.25,1.1,1.11
+25,wakizashi,capOnly,,2.547,2.564,2.602,496,6720,0.315,1,1,1
+25,wakizashi,all,crosscut,3.194,2.822,2.885,1104,6720,0.157,1.25,1.1,1.11
+25,broadsword,swing,,3.925,3.385,3.436,432,6720,0.477,1,1,1
+25,broadsword,ladder,measured-cut,4.421,3.909,3.861,1008,6720,0.23,1.13,1.15,1.12
+25,broadsword,ladderNoCap,measured-cut,4.421,3.909,3.861,1008,6720,0.23,1.13,1.15,1.12
+25,broadsword,capOnly,,3.925,3.385,3.436,432,6720,0.477,1,1,1
+25,broadsword,all,measured-cut,4.421,3.909,3.861,1008,6720,0.23,1.13,1.15,1.12
+25,saber,swing,,4.491,4.155,3.968,440,6720,0.541,1,1,1
+25,saber,ladder,silent-draw,4.601,4.395,4.25,1088,6720,0.234,1.02,1.06,1.07
+25,saber,ladderNoCap,silent-draw,4.601,4.395,4.25,1088,6720,0.234,1.02,1.06,1.07
+25,saber,capOnly,,4.491,4.155,3.968,440,6720,0.541,1,1,1
+25,saber,all,silent-draw,4.601,4.395,4.25,1088,6720,0.234,1.02,1.06,1.07
+25,longsword,swing,,4.015,3.68,3.557,440,6720,0.485,1,1,1
+25,longsword,ladder,extended-thrust,4.335,4.013,3.886,1080,6720,0.216,1.08,1.09,1.09
+25,longsword,ladderNoCap,extended-thrust,4.335,4.013,3.886,1080,6720,0.216,1.08,1.09,1.09
+25,longsword,capOnly,,4.015,3.68,3.557,440,6720,0.485,1,1,1
+25,longsword,all,extended-thrust,4.335,4.013,3.886,1080,6720,0.216,1.08,1.09,1.09
+25,katana,swing,,5.66,5.218,5.095,448,6720,0.682,1,1,1
+25,katana,ladder,iai-cut,6.686,5.892,5.754,1008,6720,0.343,1.18,1.13,1.13
+25,katana,ladderNoCap,iai-cut,6.686,5.892,5.754,1008,6720,0.343,1.18,1.13,1.13
+25,katana,capOnly,,5.66,5.218,5.095,448,6720,0.682,1,1,1
+25,katana,all,iai-cut,6.686,5.892,5.754,1008,6720,0.343,1.18,1.13,1.13
+25,claymore,swing,,4.465,4.708,4.534,400,6720,0.68,1,1,1
+25,claymore,ladder,wide-arc,4.889,4.659,4.85,976,6720,0.298,1.09,0.99,1.07
+25,claymore,ladderNoCap,wide-arc,4.889,4.659,4.85,976,6720,0.298,1.09,0.99,1.07
+25,claymore,capOnly,,4.465,4.708,4.534,400,6720,0.68,1,1,1
+25,claymore,all,wide-arc,4.889,4.659,4.85,976,6720,0.298,1.09,0.99,1.07
+25,dai-katana,swing,,5.431,5.82,5.775,408,6720,0.849,1,1,1
+25,dai-katana,ladder,iron-draw,6.649,6.295,6.49,976,6720,0.399,1.22,1.08,1.12
+25,dai-katana,ladderNoCap,iron-draw,6.649,6.295,6.49,976,6720,0.399,1.22,1.08,1.12
+25,dai-katana,capOnly,,5.431,5.82,5.775,408,6720,0.849,1,1,1
+25,dai-katana,all,iron-draw,6.649,6.295,6.49,976,6720,0.399,1.22,1.08,1.12
+25,battle-axe,swing,,2.863,3.168,3.08,408,6720,0.453,1,1,1
+25,battle-axe,ladder,hunters-hook,3.693,3.491,3.442,968,6720,0.213,1.29,1.1,1.12
+25,battle-axe,ladderNoCap,hunters-hook,3.693,3.491,3.442,968,6720,0.213,1.29,1.1,1.12
+25,battle-axe,capOnly,,2.863,3.168,3.08,408,6720,0.453,1,1,1
+25,battle-axe,all,hunters-hook,3.693,3.491,3.442,968,6720,0.213,1.29,1.1,1.12
+25,archers-axe,swing,,2.387,2.621,2.636,424,6720,0.373,1,1,1
+25,archers-axe,ladder,quick-draw-cleave,3.254,2.833,2.842,1000,6720,0.17,1.36,1.08,1.08
+25,archers-axe,ladderNoCap,quick-draw-cleave,3.254,2.833,2.842,1000,6720,0.17,1.36,1.08,1.08
+25,archers-axe,capOnly,,2.387,2.621,2.636,424,6720,0.373,1,1,1
+25,archers-axe,all,quick-draw-cleave,3.254,2.833,2.842,1000,6720,0.17,1.36,1.08,1.08
+25,war-axe,swing,,3.904,3.808,3.703,384,6720,0.579,1,1,1
+25,war-axe,ladder,brace-and-hew,4.297,4.08,4.05,896,6720,0.271,1.1,1.07,1.09
+25,war-axe,ladderNoCap,brace-and-hew,4.297,4.08,4.05,896,6720,0.271,1.1,1.07,1.09
+25,war-axe,capOnly,,3.904,3.808,3.703,384,6720,0.579,1,1,1
+25,war-axe,all,brace-and-hew,4.297,4.08,4.05,896,6720,0.271,1.1,1.07,1.09
+25,mace,swing,,3.469,3.678,3.654,416,6720,0.527,1,1,1
+25,mace,ladder,crack-plate,3.754,3.967,3.89,992,6720,0.235,1.08,1.08,1.06
+25,mace,ladderNoCap,crack-plate,3.754,3.967,3.89,992,6720,0.235,1.08,1.08,1.06
+25,mace,capOnly,,3.469,3.678,3.654,416,6720,0.527,1,1,1
+25,mace,all,crack-plate,3.754,3.967,3.89,992,6720,0.235,1.08,1.08,1.06
+25,light-flail,swing,,3.234,3.191,3.115,488,6720,0.383,1,1,1
+25,light-flail,ladder,double-lash,3.832,3.397,3.372,1104,6720,0.183,1.18,1.06,1.08
+25,light-flail,ladderNoCap,double-lash,3.832,3.397,3.372,1104,6720,0.183,1.18,1.06,1.08
+25,light-flail,capOnly,,3.234,3.191,3.115,488,6720,0.383,1,1,1
+25,light-flail,all,double-lash,3.832,3.397,3.372,1104,6720,0.183,1.18,1.06,1.08
+25,staff,swing,,3,2.684,2.598,440,6720,0.354,1,1,1
+25,staff,ladder,staff-jab,3.211,2.93,2.836,1088,6720,0.156,1.07,1.09,1.09
+25,staff,ladderNoCap,staff-jab,3.211,2.93,2.836,1088,6720,0.156,1.07,1.09,1.09
+25,staff,capOnly,,3,2.684,2.598,440,6720,0.354,1,1,1
+25,staff,all,staff-jab,3.211,2.93,2.836,1088,6720,0.156,1.07,1.09,1.09
+25,flail,swing,,3.825,3.834,3.698,384,6720,0.578,1,1,1
+25,flail,ladder,raking-chain,4.149,4.058,4.034,896,6720,0.27,1.08,1.06,1.09
+25,flail,ladderNoCap,raking-chain,4.149,4.058,4.034,896,6720,0.27,1.08,1.06,1.09
+25,flail,capOnly,,3.825,3.834,3.698,384,6720,0.578,1,1,1
+25,flail,all,raking-chain,4.149,4.058,4.034,896,6720,0.27,1.08,1.06,1.09
+25,warhammer,swing,,4.457,4.452,4.37,376,6720,0.697,1,1,1
+25,warhammer,ladder,hammer-drop,5.49,5.152,4.938,936,6720,0.317,1.23,1.16,1.13
+25,warhammer,ladderNoCap,hammer-drop,5.49,5.152,4.938,936,6720,0.317,1.23,1.16,1.13
+25,warhammer,capOnly,,4.457,4.452,4.37,376,6720,0.697,1,1,1
+25,warhammer,all,hammer-drop,5.49,5.152,4.938,936,6720,0.317,1.23,1.16,1.13
+25,short-bow,swing,,3.847,3.962,3.9,288,6720,0.812,1,1,1
+25,short-bow,ladder,quiet-shot,4.515,4.619,4.227,856,6720,0.296,1.17,1.17,1.08
+25,short-bow,ladderNoCap,quiet-shot,4.515,4.619,4.227,856,6720,0.296,1.17,1.17,1.08
+25,short-bow,capOnly,,3.847,3.962,3.9,288,6720,0.812,1,1,1
+25,short-bow,all,quiet-shot,4.515,4.619,4.227,856,6720,0.296,1.17,1.17,1.08
+25,long-bow,swing,,4.084,4.108,4.043,288,6720,0.842,1,1,1
+25,long-bow,ladder,power-draw,4.834,4.887,4.473,848,6720,0.316,1.18,1.19,1.11
+25,long-bow,ladderNoCap,power-draw,4.834,4.887,4.473,848,6720,0.316,1.18,1.19,1.11
+25,long-bow,capOnly,,4.084,4.108,4.043,288,6720,0.842,1,1,1
+25,long-bow,all,power-draw,4.834,4.887,4.473,848,6720,0.316,1.18,1.19,1.11
+25,crossbow,swing,,2.873,3.809,3.721,128,6720,1.744,1,1,1
+25,crossbow,ladder,deadeye-bolt,3.719,4.289,4.122,512,6720,0.483,1.29,1.13,1.11
+25,crossbow,ladderNoCap,deadeye-bolt,3.719,4.289,4.122,512,6720,0.483,1.29,1.13,1.11
+25,crossbow,capOnly,,2.873,3.809,3.721,128,6720,1.744,1,1,1
+25,crossbow,all,deadeye-bolt,3.719,4.289,4.122,512,6720,0.483,1.29,1.13,1.11
+25,ballista,swing,,2.221,2.208,2.332,112,6720,1.25,1,1,1
+25,ballista,ladder,siege-bolt,2.92,2.661,2.749,1000,6720,0.165,1.31,1.21,1.18
+25,ballista,ladderNoCap,siege-bolt,2.92,2.661,2.749,1000,6720,0.165,1.31,1.21,1.18
+25,ballista,capOnly,,2.221,2.208,2.332,112,6720,1.25,1,1,1
+25,ballista,all,siege-bolt,2.92,2.661,2.749,1000,6720,0.165,1.31,1.21,1.18
+25,hand-to-hand,swing,,2.234,2.34,2.353,520,6720,0.271,1,1,1
+25,hand-to-hand,ladder,jab-chain,2.885,2.795,2.73,1184,6720,0.138,1.29,1.19,1.16
+25,hand-to-hand,ladderNoCap,jab-chain,2.885,2.795,2.73,1184,6720,0.138,1.29,1.19,1.16
+25,hand-to-hand,capOnly,,2.234,2.34,2.353,520,6720,0.271,1,1,1
+25,hand-to-hand,all,jab-chain,2.885,2.795,2.73,1184,6720,0.138,1.29,1.19,1.16
+50,dagger,swing,,10.024,10.001,9.951,584,8640,1.022,1,1,1
+50,dagger,ladder,veil-cut kidney-step,13.641,11.856,11.734,2024,8640,0.348,1.36,1.19,1.18
+50,dagger,ladderNoCap,veil-cut kidney-step,13.641,11.856,11.734,2024,8640,0.348,1.36,1.19,1.18
+50,dagger,capOnly,,10.024,10.001,9.951,584,8640,1.022,1,1,1
+50,dagger,all,veil-cut kidney-step,13.641,11.856,11.734,2024,8640,0.348,1.36,1.19,1.18
+50,tanto,swing,,10.694,10.664,10.316,568,8640,1.09,1,1,1
+50,tanto,ladder,battle-prayer,11.52,11.237,10.877,1080,8640,0.604,1.08,1.05,1.05
+50,tanto,ladderNoCap,battle-prayer,11.52,11.237,10.877,1080,8640,0.604,1.08,1.05,1.05
+50,tanto,capOnly,,10.694,10.664,10.316,568,8640,1.09,1,1,1
+50,tanto,all,battle-prayer,11.52,11.237,10.877,1080,8640,0.604,1.08,1.05,1.05
+50,shortsword,swing,,10.824,10.802,10.452,568,8640,1.104,1,1,1
+50,shortsword,ladder,quickstep-slash vaulting-riposte,15.218,13.086,12.828,1968,8640,0.391,1.41,1.21,1.23
+50,shortsword,ladderNoCap,quickstep-slash vaulting-riposte,15.218,13.086,12.828,1968,8640,0.391,1.41,1.21,1.23
+50,shortsword,capOnly,,10.824,10.802,10.452,568,8640,1.104,1,1,1
+50,shortsword,all,quickstep-slash vaulting-riposte,15.218,13.086,12.828,1968,8640,0.391,1.41,1.21,1.23
+50,wakizashi,swing,,10.856,10.213,10.319,552,8640,1.122,1,1,1
+50,wakizashi,ladder,crosscut twin-guard,12.959,12.299,12.121,2056,8640,0.354,1.19,1.2,1.17
+50,wakizashi,ladderNoCap,crosscut twin-guard,12.959,12.299,12.121,2056,8640,0.354,1.19,1.2,1.17
+50,wakizashi,capOnly,,10.856,10.213,10.319,552,8640,1.122,1,1,1
+50,wakizashi,all,crosscut twin-guard,12.959,12.299,12.121,2056,8640,0.354,1.19,1.2,1.17
+50,broadsword,swing,,11.516,11.452,11.417,488,8640,1.404,1,1,1
+50,broadsword,ladder,measured-cut adaptive-guard,13.83,13.029,13.066,1952,8640,0.402,1.2,1.14,1.14
+50,broadsword,ladderNoCap,measured-cut adaptive-guard,13.83,13.029,13.066,1952,8640,0.402,1.2,1.14,1.14
+50,broadsword,capOnly,,11.516,11.452,11.417,488,8640,1.404,1,1,1
+50,broadsword,all,measured-cut adaptive-guard,13.83,13.029,13.066,1952,8640,0.402,1.2,1.14,1.14
+50,saber,swing,,13.208,13.132,13.309,496,8640,1.61,1,1,1
+50,saber,ladder,silent-draw flowing-pursuit,18.034,16.337,15.465,1944,8640,0.477,1.37,1.24,1.16
+50,saber,ladderNoCap,silent-draw flowing-pursuit,18.034,16.337,15.465,1944,8640,0.477,1.37,1.24,1.16
+50,saber,capOnly,,13.208,13.132,13.309,496,8640,1.61,1,1,1
+50,saber,all,silent-draw flowing-pursuit,18.034,16.337,15.465,1944,8640,0.477,1.37,1.24,1.16
+50,longsword,swing,,11.044,10.98,10.949,488,8640,1.346,1,1,1
+50,longsword,ladder,extended-thrust keep-away,12.995,12.583,12.454,2088,8640,0.358,1.18,1.15,1.14
+50,longsword,ladderNoCap,extended-thrust keep-away,12.995,12.583,12.454,2088,8640,0.358,1.18,1.15,1.14
+50,longsword,capOnly,,11.044,10.98,10.949,488,8640,1.346,1,1,1
+50,longsword,all,extended-thrust keep-away,12.995,12.583,12.454,2088,8640,0.358,1.18,1.15,1.14
+50,katana,swing,,15.886,15.778,15.991,496,8640,1.934,1,1,1
+50,katana,ladder,iai-cut vanishing-sheath,23.323,19.669,19.256,1928,8640,0.599,1.47,1.25,1.2
+50,katana,ladderNoCap,iai-cut vanishing-sheath,23.323,19.669,19.256,1928,8640,0.599,1.47,1.25,1.2
+50,katana,capOnly,,15.886,15.778,15.991,496,8640,1.934,1,1,1
+50,katana,all,iai-cut vanishing-sheath,23.323,19.669,19.256,1928,8640,0.599,1.47,1.25,1.2
+50,claymore,swing,,15.874,14.718,14.149,440,8640,1.929,1,1,1
+50,claymore,ladder,wide-arc earthwheel,18.898,17.179,16.284,1912,8640,0.511,1.19,1.17,1.15
+50,claymore,ladderNoCap,wide-arc earthwheel,18.898,17.179,16.284,1912,8640,0.511,1.19,1.17,1.15
+50,claymore,capOnly,,15.874,14.718,14.149,440,8640,1.929,1,1,1
+50,claymore,all,wide-arc earthwheel,18.898,17.179,16.284,1912,8640,0.511,1.19,1.17,1.15
+50,dai-katana,swing,,21.839,20.258,20.578,456,8640,2.708,1,1,1
+50,dai-katana,ladder,iron-draw falling-moon,32.007,27.137,25.625,1864,8640,0.825,1.47,1.34,1.25
+50,dai-katana,ladderNoCap,iron-draw falling-moon,32.007,27.137,25.625,1864,8640,0.825,1.47,1.34,1.25
+50,dai-katana,capOnly,,21.839,20.258,20.578,456,8640,2.708,1,1,1
+50,dai-katana,all,iron-draw falling-moon,32.007,27.137,25.625,1864,8640,0.825,1.47,1.34,1.25
+50,battle-axe,swing,,10.915,10.138,10.289,456,8640,1.354,1,1,1
+50,battle-axe,ladder,hunters-hook blood-trail,12.261,11.748,11.806,1768,8640,0.401,1.12,1.16,1.15
+50,battle-axe,ladderNoCap,hunters-hook blood-trail,12.261,11.748,11.806,1768,8640,0.401,1.12,1.16,1.15
+50,battle-axe,capOnly,,10.915,10.138,10.289,456,8640,1.354,1,1,1
+50,battle-axe,all,hunters-hook blood-trail,12.261,11.748,11.806,1768,8640,0.401,1.12,1.16,1.15
+50,archers-axe,swing,,10.288,10.241,10.039,472,8640,1.276,1,1,1
+50,archers-axe,ladder,quick-draw-cleave arrow-to-axe,13.886,11.936,11.622,1920,8640,0.363,1.35,1.17,1.16
+50,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe,13.886,11.936,11.622,1920,8640,0.363,1.35,1.17,1.16
+50,archers-axe,capOnly,,10.288,10.241,10.039,472,8640,1.276,1,1,1
+50,archers-axe,all,quick-draw-cleave arrow-to-axe,13.886,11.936,11.622,1920,8640,0.363,1.35,1.17,1.16
+50,war-axe,swing,,11.604,12.474,12.431,424,8640,1.759,1,1,1
+50,war-axe,ladder,brace-and-hew iron-root,14.482,14.388,14.465,1896,8640,0.458,1.25,1.15,1.16
+50,war-axe,ladderNoCap,brace-and-hew iron-root,14.482,14.388,14.465,1896,8640,0.458,1.25,1.15,1.16
+50,war-axe,capOnly,,11.604,12.474,12.431,424,8640,1.759,1,1,1
+50,war-axe,all,brace-and-hew iron-root,14.482,14.388,14.465,1896,8640,0.458,1.25,1.15,1.16
+50,mace,swing,,12.849,12.793,12.323,464,8640,1.593,1,1,1
+50,mace,ladder,crack-plate hammer-the-gap,15.169,13.537,13.796,1872,8640,0.442,1.18,1.06,1.12
+50,mace,ladderNoCap,crack-plate hammer-the-gap,15.169,13.537,13.796,1872,8640,0.442,1.18,1.06,1.12
+50,mace,capOnly,,12.849,12.793,12.323,464,8640,1.593,1,1,1
+50,mace,all,crack-plate hammer-the-gap,15.169,13.537,13.796,1872,8640,0.442,1.18,1.06,1.12
+50,light-flail,swing,,12.082,11.37,11.16,536,8640,1.249,1,1,1
+50,light-flail,ladder,double-lash chain-flicker,16.293,14.137,13.288,2072,8640,0.385,1.35,1.24,1.19
+50,light-flail,ladderNoCap,double-lash chain-flicker,16.293,14.137,13.288,2072,8640,0.385,1.35,1.24,1.19
+50,light-flail,capOnly,,12.082,11.37,11.16,536,8640,1.249,1,1,1
+50,light-flail,all,double-lash chain-flicker,16.293,14.137,13.288,2072,8640,0.385,1.35,1.24,1.19
+50,staff,swing,,12.468,12.423,12.587,496,8640,1.523,1,1,1
+50,staff,ladder,staff-jab sweeping-ward,15.19,14.191,14.251,1968,8640,0.434,1.22,1.14,1.13
+50,staff,ladderNoCap,staff-jab sweeping-ward,15.19,14.191,14.251,1968,8640,0.434,1.22,1.14,1.13
+50,staff,capOnly,,12.468,12.423,12.587,496,8640,1.523,1,1,1
+50,staff,all,staff-jab sweeping-ward,15.19,14.191,14.251,1968,8640,0.434,1.22,1.14,1.13
+50,flail,swing,,12.69,13.699,13.687,424,8640,1.937,1,1,1
+50,flail,ladder,raking-chain rolling-links,16.973,16.431,16.149,1816,8640,0.534,1.34,1.2,1.18
+50,flail,ladderNoCap,raking-chain rolling-links,16.973,16.431,16.149,1816,8640,0.534,1.34,1.2,1.18
+50,flail,capOnly,,12.69,13.699,13.687,424,8640,1.937,1,1,1
+50,flail,all,raking-chain rolling-links,16.973,16.431,16.149,1816,8640,0.534,1.34,1.2,1.18
+50,warhammer,swing,,13.455,14.488,14.162,408,8640,2.083,1,1,1
+50,warhammer,ladder,hammer-drop faultline,19.732,17.53,16.838,1664,8640,0.607,1.47,1.21,1.19
+50,warhammer,ladderNoCap,hammer-drop faultline,19.732,17.53,16.838,1664,8640,0.607,1.47,1.21,1.19
+50,warhammer,capOnly,,13.455,14.488,14.162,408,8640,2.083,1,1,1
+50,warhammer,all,hammer-drop faultline,19.732,17.53,16.838,1664,8640,0.607,1.47,1.21,1.19
+50,short-bow,swing,,12.149,13.442,12.682,312,8640,2.439,1,1,1
+50,short-bow,ladder,quiet-shot ghost-volley,16.223,14.794,14.572,1632,8640,0.536,1.34,1.1,1.15
+50,short-bow,ladderNoCap,quiet-shot ghost-volley,16.223,14.794,14.572,1632,8640,0.536,1.34,1.1,1.15
+50,short-bow,capOnly,,12.149,13.442,12.682,312,8640,2.439,1,1,1
+50,short-bow,all,quiet-shot ghost-volley,16.223,14.794,14.572,1632,8640,0.536,1.34,1.1,1.15
+50,long-bow,swing,,12.11,13.396,12.644,312,8640,2.432,1,1,1
+50,long-bow,ladder,power-draw broadhead-barrage,16.927,15.414,14.462,1536,8640,0.565,1.4,1.15,1.14
+50,long-bow,ladderNoCap,power-draw broadhead-barrage,16.927,15.414,14.462,1536,8640,0.565,1.4,1.15,1.14
+50,long-bow,capOnly,,12.11,13.396,12.644,312,8640,2.432,1,1,1
+50,long-bow,all,power-draw broadhead-barrage,16.927,15.414,14.462,1536,8640,0.565,1.4,1.15,1.14
+50,crossbow,swing,,13.766,11.4,10.211,144,8640,4.255,1,1,1
+50,crossbow,ladder,deadeye-bolt anchored-sight,21.08,12.822,12.345,1216,8640,0.609,1.53,1.12,1.21
+50,crossbow,ladderNoCap,deadeye-bolt anchored-sight,21.08,12.822,12.345,1216,8640,0.609,1.53,1.12,1.21
+50,crossbow,capOnly,,13.766,11.4,10.211,144,8640,4.255,1,1,1
+50,crossbow,all,deadeye-bolt anchored-sight,21.08,12.822,12.345,1216,8640,0.609,1.53,1.12,1.21
+50,ballista,swing,,5.637,7.316,6.813,120,8640,3.406,1,1,1
+50,ballista,ladder,siege-bolt anchor-and-fire,9.088,10.391,8.14,1712,8640,0.285,1.61,1.42,1.19
+50,ballista,ladderNoCap,siege-bolt anchor-and-fire,9.088,10.391,8.14,1712,8640,0.285,1.61,1.42,1.19
+50,ballista,capOnly,,5.637,7.316,6.813,120,8640,3.406,1,1,1
+50,ballista,all,siege-bolt anchor-and-fire,9.088,10.391,8.14,1712,8640,0.285,1.61,1.42,1.19
+50,hand-to-hand,swing,,9.648,9.789,9.741,584,8640,1.001,1,1,1
+50,hand-to-hand,ladder,jab-chain shoulder-break,12.19,12.271,11.842,2144,8640,0.331,1.26,1.25,1.22
+50,hand-to-hand,ladderNoCap,jab-chain shoulder-break,12.19,12.271,11.842,2144,8640,0.331,1.26,1.25,1.22
+50,hand-to-hand,capOnly,,9.648,9.789,9.741,584,8640,1.001,1,1,1
+50,hand-to-hand,all,jab-chain shoulder-break,12.19,12.271,11.842,2144,8640,0.331,1.26,1.25,1.22
+75,dagger,swing,,20.863,19.901,19.428,624,9920,1.868,1,1,1
+75,dagger,ladder,veil-cut kidney-step marked-for-silence,26.502,23.528,23.101,2704,9920,0.513,1.27,1.18,1.19
+75,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,26.502,23.528,23.101,2704,9920,0.513,1.27,1.18,1.19
+75,dagger,capOnly,,20.863,19.901,19.428,624,9920,1.868,1,1,1
+75,dagger,all,veil-cut kidney-step marked-for-silence blade-weave open-vein blackjack phantom-grip,31,30.23,28.958,5256,9920,0.331,1.49,1.52,1.49
+75,tanto,swing,,21.825,20.812,20.321,624,9920,1.954,1,1,1
+75,tanto,ladder,battle-prayer,23.215,20.721,21.235,1136,9920,1.122,1.06,1,1.04
+75,tanto,ladderNoCap,battle-prayer,23.215,20.721,21.235,1136,9920,1.122,1.06,1,1.04
+75,tanto,capOnly,,21.825,20.812,20.321,624,9920,1.954,1,1,1
+75,tanto,all,battle-prayer blade-weave open-vein blackjack phantom-grip,33.764,28.655,27.795,4000,9920,0.417,1.55,1.38,1.37
+75,shortsword,swing,,18.386,19.434,19.429,608,9920,1.917,1,1,1
+75,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route,33.757,28.563,25.734,2760,9920,0.559,1.84,1.47,1.32
+75,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,33.757,28.563,25.734,2760,9920,0.559,1.84,1.47,1.32
+75,shortsword,capOnly,,18.386,19.434,19.429,608,9920,1.917,1,1,1
+75,shortsword,all,quickstep-slash vaulting-riposte dancing-route blade-weave open-vein blackjack phantom-grip,31.178,30.303,30.527,5144,9920,0.356,1.7,1.56,1.57
+75,wakizashi,swing,,18.21,19.239,19.229,608,9920,1.898,1,1,1
+75,wakizashi,ladder,crosscut twin-guard mirrored-tempo,28.13,23.749,23.362,3104,9920,0.452,1.54,1.23,1.21
+75,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,28.13,23.749,23.362,3104,9920,0.452,1.54,1.23,1.21
+75,wakizashi,capOnly,,18.21,19.239,19.229,608,9920,1.898,1,1,1
+75,wakizashi,all,crosscut twin-guard mirrored-tempo blade-weave open-vein blackjack phantom-grip,31.707,29.223,28.279,5576,9920,0.304,1.74,1.52,1.47
+75,broadsword,swing,,21.987,19.556,20.144,528,9920,2.289,1,1,1
+75,broadsword,ladder,measured-cut adaptive-guard champions-answer,26.783,25.151,23.852,2944,9920,0.486,1.22,1.29,1.18
+75,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,26.783,25.151,23.852,2944,9920,0.486,1.22,1.29,1.18
+75,broadsword,capOnly,,21.987,19.556,20.144,528,9920,2.289,1,1,1
+75,broadsword,all,measured-cut adaptive-guard champions-answer blade-weave warlords-breach iron-verdict reversal-step,35.68,28.765,29.598,5112,9920,0.347,1.62,1.47,1.47
+75,saber,swing,,25.525,24.113,23.739,536,9920,2.657,1,1,1
+75,saber,ladder,silent-draw flowing-pursuit crescent-current,35.154,30.545,28.515,2776,9920,0.616,1.38,1.27,1.2
+75,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,35.154,30.545,28.515,2776,9920,0.616,1.38,1.27,1.2
+75,saber,capOnly,,25.525,24.113,23.739,536,9920,2.657,1,1,1
+75,saber,all,silent-draw flowing-pursuit crescent-current blade-weave warlords-breach iron-verdict reversal-step,34.255,36.118,36.242,4952,9920,0.439,1.34,1.5,1.53
+75,longsword,swing,,20.637,18.353,18.919,528,9920,2.15,1,1,1
+75,longsword,ladder,extended-thrust keep-away piercing-line,25.613,22.815,22.513,3256,9920,0.415,1.24,1.24,1.19
+75,longsword,ladderNoCap,extended-thrust keep-away piercing-line,25.613,22.815,22.513,3256,9920,0.415,1.24,1.24,1.19
+75,longsword,capOnly,,20.637,18.353,18.919,528,9920,2.15,1,1,1
+75,longsword,all,extended-thrust keep-away piercing-line blade-weave warlords-breach iron-verdict reversal-step,28.279,29.487,28.408,5304,9920,0.321,1.37,1.61,1.5
+75,katana,swing,,30.147,28.477,28.032,536,9920,3.138,1,1,1
+75,katana,ladder,iai-cut vanishing-sheath fatal-opening,44.143,37.554,34.896,2728,9920,0.768,1.46,1.32,1.24
+75,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,44.143,37.554,34.896,2728,9920,0.768,1.46,1.32,1.24
+75,katana,capOnly,,30.147,28.477,28.032,536,9920,3.138,1,1,1
+75,katana,all,iai-cut vanishing-sheath fatal-opening blade-weave warlords-breach iron-verdict reversal-step,50.689,43.591,43.791,4984,9920,0.527,1.68,1.53,1.56
+75,claymore,swing,,25.039,25.056,24.614,472,9920,3.129,1,1,1
+75,claymore,ladder,wide-arc earthwheel reaping-circle,39.174,32.806,30.575,2824,9920,0.65,1.56,1.31,1.24
+75,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,39.174,32.806,30.575,2824,9920,0.65,1.56,1.31,1.24
+75,claymore,capOnly,,25.039,25.056,24.614,472,9920,3.129,1,1,1
+75,claymore,all,wide-arc earthwheel reaping-circle blade-weave warlords-breach iron-verdict reversal-step,42.145,40.406,38.775,4744,9920,0.49,1.68,1.61,1.58
+75,dai-katana,swing,,34.942,35.015,35.548,496,9920,4.3,1,1,1
+75,dai-katana,ladder,iron-draw falling-moon execution-stance,58.266,52.827,48.484,2704,9920,1.076,1.67,1.51,1.36
+75,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,58.266,52.827,48.484,2704,9920,1.076,1.67,1.51,1.36
+75,dai-katana,capOnly,,34.942,35.015,35.548,496,9920,4.3,1,1,1
+75,dai-katana,all,iron-draw falling-moon execution-stance blade-weave warlords-breach iron-verdict reversal-step,56.932,60.244,58.652,4696,9920,0.749,1.63,1.72,1.65
+75,battle-axe,swing,,17.343,17.381,17.662,496,9920,2.137,1,1,1
+75,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit,24.796,22.391,21.5,2816,9920,0.458,1.43,1.29,1.22
+75,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,24.796,22.391,21.5,2816,9920,0.458,1.43,1.29,1.22
+75,battle-axe,capOnly,,17.343,17.381,17.662,496,9920,2.137,1,1,1
+75,battle-axe,all,hunters-hook blood-trail relentless-pursuit warlords-breach open-vein siege-stance savage-entry,30.493,28.213,27.832,4968,9920,0.336,1.76,1.62,1.58
+75,archers-axe,swing,,16.991,18.18,18.153,520,9920,2.095,1,1,1
+75,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit,27.553,23.898,22.055,2920,9920,0.453,1.62,1.31,1.21
+75,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,27.553,23.898,22.055,2920,9920,0.453,1.62,1.31,1.21
+75,archers-axe,capOnly,,16.991,18.18,18.153,520,9920,2.095,1,1,1
+75,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit warlords-breach open-vein siege-stance savage-entry,30.462,29.19,28.777,5000,9920,0.345,1.79,1.61,1.59
+75,war-axe,swing,,22.887,21.415,21.735,456,9920,2.86,1,1,1
+75,war-axe,ladder,brace-and-hew iron-root guardians-break,32.267,27.644,26.088,2816,9920,0.556,1.41,1.29,1.2
+75,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,32.267,27.644,26.088,2816,9920,0.556,1.41,1.29,1.2
+75,war-axe,capOnly,,22.887,21.415,21.735,456,9920,2.86,1,1,1
+75,war-axe,all,brace-and-hew iron-root guardians-break warlords-breach open-vein siege-stance savage-entry,36.645,34.546,34.327,4968,9920,0.415,1.6,1.61,1.58
+75,mace,swing,,20.452,20.484,20.815,496,9920,2.518,1,1,1
+75,mace,ladder,crack-plate hammer-the-gap crushing-verdict,29.204,26.281,24.65,2792,9920,0.53,1.43,1.28,1.18
+75,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,29.204,26.281,24.65,2792,9920,0.53,1.43,1.28,1.18
+75,mace,capOnly,,20.452,20.484,20.815,496,9920,2.518,1,1,1
+75,mace,all,crack-plate hammer-the-gap crushing-verdict iron-verdict blackjack siege-stance knockout-chain,33.984,31.427,30.933,5112,9920,0.363,1.66,1.53,1.49
+75,light-flail,swing,,19.807,19.801,19.806,584,9920,2.035,1,1,1
+75,light-flail,ladder,double-lash chain-flicker storm-of-links,28.673,25.862,25.05,3056,9920,0.492,1.45,1.31,1.26
+75,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,28.673,25.862,25.05,3056,9920,0.492,1.45,1.31,1.26
+75,light-flail,capOnly,,19.807,19.801,19.806,584,9920,2.035,1,1,1
+75,light-flail,all,double-lash chain-flicker storm-of-links iron-verdict blackjack siege-stance knockout-chain,34.341,31.51,30.301,5080,9920,0.358,1.73,1.59,1.53
+75,staff,swing,,25.968,24.558,24.183,536,9920,2.707,1,1,1
+75,staff,ladder,staff-jab sweeping-ward vault-strike,39.085,33.178,30.031,2864,9920,0.629,1.51,1.35,1.24
+75,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,39.085,33.178,30.031,2864,9920,0.629,1.51,1.35,1.24
+75,staff,capOnly,,25.968,24.558,24.183,536,9920,2.707,1,1,1
+75,staff,all,staff-jab sweeping-ward vault-strike iron-verdict blackjack siege-stance knockout-chain,40.42,37.113,37.312,5056,9920,0.443,1.56,1.51,1.54
+75,flail,swing,,25.897,24.009,24.441,456,9920,3.216,1,1,1
+75,flail,ladder,raking-chain rolling-links blood-spiral,37.496,31.686,28.952,2752,9920,0.631,1.45,1.32,1.18
+75,flail,ladderNoCap,raking-chain rolling-links blood-spiral,37.496,31.686,28.952,2752,9920,0.631,1.45,1.32,1.18
+75,flail,capOnly,,25.897,24.009,24.441,456,9920,3.216,1,1,1
+75,flail,all,raking-chain rolling-links blood-spiral iron-verdict blackjack siege-stance knockout-chain,40.643,36.75,37.07,5192,9920,0.428,1.57,1.53,1.52
+75,warhammer,swing,,26.617,24.912,24.395,448,9920,3.267,1,1,1
+75,warhammer,ladder,hammer-drop faultline bonebreaker,36.493,32.051,31.406,2856,9920,0.66,1.37,1.29,1.29
+75,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,36.493,32.051,31.406,2856,9920,0.66,1.37,1.29,1.29
+75,warhammer,capOnly,,26.617,24.912,24.395,448,9920,3.267,1,1,1
+75,warhammer,all,hammer-drop faultline bonebreaker iron-verdict blackjack siege-stance knockout-chain,38.296,39.877,38.581,5000,9920,0.463,1.44,1.6,1.58
+75,short-bow,swing,,19.151,21.328,21.818,328,9920,3.991,1,1,1
+75,short-bow,ladder,quiet-shot ghost-volley shadow-pin,32.686,30.329,27.379,2608,9920,0.63,1.71,1.42,1.25
+75,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,32.686,30.329,27.379,2608,9920,0.63,1.71,1.42,1.25
+75,short-bow,capOnly,,19.151,21.328,21.818,328,9920,3.991,1,1,1
+75,short-bow,all,quiet-shot ghost-volley shadow-pin hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,35.477,34.167,33.965,4992,9920,0.408,1.85,1.6,1.56
+75,long-bow,swing,,18.895,21.042,21.517,328,9920,3.936,1,1,1
+75,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm,33.363,26.992,27.132,1936,9920,0.841,1.77,1.28,1.26
+75,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,33.363,26.992,27.132,1936,9920,0.841,1.77,1.28,1.26
+75,long-bow,capOnly,,18.895,21.042,21.517,328,9920,3.936,1,1,1
+75,long-bow,all,power-draw broadhead-barrage eagles-rhythm hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,34.667,34.154,33.583,4384,9920,0.46,1.83,1.62,1.56
+75,crossbow,swing,,20.213,16.769,15.96,152,9920,6.3,1,1,1
+75,crossbow,ladder,deadeye-bolt anchored-sight armor-needle,36.923,27.009,22.352,1864,9920,0.719,1.83,1.61,1.4
+75,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,36.923,27.009,22.352,1864,9920,0.719,1.83,1.61,1.4
+75,crossbow,capOnly,,20.213,16.769,15.96,152,9920,6.3,1,1,1
+75,crossbow,all,deadeye-bolt anchored-sight armor-needle hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,35.901,29.672,26.371,2768,9920,0.572,1.78,1.77,1.65
+75,ballista,swing,,8.239,10.847,10.936,128,9920,5.126,1,1,1
+75,ballista,ladder,siege-bolt anchor-and-fire linebreaker,15.941,14.715,15.54,2032,9920,0.459,1.93,1.36,1.42
+75,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,15.941,14.715,15.54,2032,9920,0.459,1.93,1.36,1.42
+75,ballista,capOnly,,8.239,10.847,10.936,128,9920,5.126,1,1,1
+75,ballista,all,siege-bolt anchor-and-fire linebreaker hunting-line hidden-relay hunters-exchange consecrated-break windstep-shot,15.941,20.215,17.598,2160,9920,0.489,1.93,1.86,1.61
+75,hand-to-hand,swing,,22.259,21.209,20.714,624,9920,1.992,1,1,1
+75,hand-to-hand,ladder,jab-chain shoulder-break flow-state,30.391,28.209,26.462,3088,9920,0.514,1.37,1.33,1.28
+75,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,30.391,28.209,26.462,3088,9920,0.514,1.37,1.33,1.28
+75,hand-to-hand,capOnly,,22.259,21.209,20.714,624,9920,1.992,1,1,1
+75,hand-to-hand,all,jab-chain shoulder-break flow-state reversal-step phantom-grip savage-entry knockout-chain,34.395,31.398,32.6,5264,9920,0.372,1.55,1.48,1.57
+100,dagger,swing,,42.727,42.866,42.522,856,12800,2.981,1,1,1
+100,dagger,ladder,veil-cut kidney-step marked-for-silence nightfall,68.983,54.498,50.087,4728,12800,0.636,1.61,1.27,1.18
+100,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,51.634,48.798,46.876,2912,12800,0.966,1.21,1.14,1.1
+100,dagger,capOnly,nightfall,65.132,48.728,45.796,2672,12800,1.028,1.52,1.14,1.08
+100,dagger,all,veil-cut kidney-step marked-for-silence nightfall blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,75.591,59.158,58.421,7824,12800,0.448,1.77,1.38,1.37
+100,tanto,swing,,44.292,42.765,42.431,824,12800,3.09,1,1,1
+100,tanto,ladder,battle-prayer hundredfold-blessing,64.132,50.089,46.768,3120,12800,0.899,1.45,1.17,1.1
+100,tanto,ladderNoCap,battle-prayer,46.515,44.181,43.451,1336,12800,1.951,1.05,1.03,1.02
+100,tanto,capOnly,hundredfold-blessing,61.738,48.59,45.706,2616,12800,1.048,1.39,1.14,1.08
+100,tanto,all,battle-prayer hundredfold-blessing blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,80.538,58.389,56.428,6760,12800,0.501,1.82,1.37,1.33
+100,shortsword,swing,,42.384,40.924,40.603,824,12800,2.957,1,1,1
+100,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route untouchable-waltz,69.805,55.925,52.061,4688,12800,0.666,1.65,1.37,1.28
+100,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,56.844,50.596,48.038,3040,12800,0.948,1.34,1.24,1.18
+100,shortsword,capOnly,untouchable-waltz,66.925,49.119,45.063,2592,12800,1.043,1.58,1.2,1.11
+100,shortsword,all,quickstep-slash vaulting-riposte dancing-route untouchable-waltz blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,77.291,59.679,59.218,7936,12800,0.448,1.82,1.46,1.46
+100,wakizashi,swing,,36.843,38.511,38.179,800,12800,2.863,1,1,1
+100,wakizashi,ladder,crosscut twin-guard mirrored-tempo two-moon-dance,69.437,49.428,46.767,4960,12800,0.566,1.88,1.28,1.22
+100,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,47.808,45.828,43.455,3272,12800,0.797,1.3,1.19,1.14
+100,wakizashi,capOnly,two-moon-dance,58.844,44.279,41.412,2616,12800,0.95,1.6,1.15,1.08
+100,wakizashi,all,crosscut twin-guard mirrored-tempo two-moon-dance blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,72.076,56.135,54.188,8288,12800,0.392,1.96,1.46,1.42
+100,broadsword,swing,,37.468,37.593,38.159,680,12800,3.367,1,1,1
+100,broadsword,ladder,measured-cut adaptive-guard champions-answer perfect-form,69.347,48.272,45.827,4808,12800,0.572,1.85,1.28,1.2
+100,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,44.628,44.287,42.691,3080,12800,0.832,1.19,1.18,1.12
+100,broadsword,capOnly,perfect-form,56.844,44.052,41.352,2472,12800,1.004,1.52,1.17,1.08
+100,broadsword,all,measured-cut adaptive-guard champions-answer perfect-form blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,74.916,55.273,54.892,7656,12800,0.43,2,1.47,1.44
+100,saber,swing,,43.719,46.016,45.55,704,12800,3.882,1,1,1
+100,saber,ladder,silent-draw flowing-pursuit crescent-current moonlit-torrent,85.448,61.583,55.605,4808,12800,0.694,1.95,1.34,1.22
+100,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,58.052,53.425,51.986,3112,12800,1.002,1.33,1.16,1.14
+100,saber,capOnly,moonlit-torrent,71.821,55.331,50.164,2520,12800,1.194,1.64,1.2,1.1
+100,saber,all,silent-draw flowing-pursuit crescent-current moonlit-torrent blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,83.407,69.495,67.516,7712,12800,0.525,1.91,1.51,1.48
+100,longsword,swing,,34.573,36.387,36.039,704,12800,3.072,1,1,1
+100,longsword,ladder,extended-thrust keep-away piercing-line kings-measure,66.513,47.836,43.977,5000,12800,0.528,1.92,1.31,1.22
+100,longsword,ladderNoCap,extended-thrust keep-away piercing-line,47.047,41.957,41.074,3472,12800,0.71,1.36,1.15,1.14
+100,longsword,capOnly,kings-measure,54.359,42.932,39.293,2480,12800,0.951,1.57,1.18,1.09
+100,longsword,all,extended-thrust keep-away piercing-line kings-measure blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,69.322,55.083,53.221,8056,12800,0.396,2.01,1.51,1.48
+100,katana,swing,,50.733,53.404,52.857,704,12800,4.505,1,1,1
+100,katana,ladder,iai-cut vanishing-sheath fatal-opening one-perfect-stroke,105.479,74.531,66.579,4600,12800,0.868,2.08,1.4,1.26
+100,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,71.229,61.954,61.348,3040,12800,1.211,1.4,1.16,1.16
+100,katana,capOnly,one-perfect-stroke,90.952,66.844,59.747,2440,12800,1.469,1.79,1.25,1.13
+100,katana,all,iai-cut vanishing-sheath fatal-opening one-perfect-stroke blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,96.359,80.723,78.372,7448,12800,0.631,1.9,1.51,1.48
+100,claymore,swing,,51.82,49.481,48.432,624,12800,4.657,1,1,1
+100,claymore,ladder,wide-arc earthwheel reaping-circle greatstorm,87.939,64.026,59.188,4744,12800,0.749,1.7,1.29,1.22
+100,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,65.228,55.668,54.803,3016,12800,1.09,1.26,1.13,1.13
+100,claymore,capOnly,greatstorm,74.859,57.16,52.879,2424,12800,1.309,1.44,1.16,1.09
+100,claymore,all,wide-arc earthwheel reaping-circle greatstorm blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,98.682,76.595,72.66,7400,12800,0.589,1.9,1.55,1.5
+100,dai-katana,swing,,73.634,70.332,70.581,648,12800,6.535,1,1,1
+100,dai-katana,ladder,iron-draw falling-moon execution-stance heaven-splitting-draw,130.066,97.486,93.144,4488,12800,1.245,1.77,1.39,1.32
+100,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,97.849,86.665,83.288,2744,12800,1.821,1.33,1.23,1.18
+100,dai-katana,capOnly,heaven-splitting-draw,130.095,89.399,80.199,2384,12800,2.018,1.77,1.27,1.14
+100,dai-katana,all,iron-draw falling-moon execution-stance heaven-splitting-draw blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,131.353,108.088,109.653,7544,12800,0.872,1.78,1.54,1.55
+100,battle-axe,swing,,35.48,33.897,34.016,648,12800,3.15,1,1,1
+100,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit no-escape,55.78,45.396,42.175,4608,12800,0.549,1.57,1.34,1.24
+100,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,41.428,39.612,39.006,2944,12800,0.795,1.17,1.17,1.15
+100,battle-axe,capOnly,no-escape,55.425,40.545,37.36,2432,12800,0.922,1.56,1.2,1.1
+100,battle-axe,all,hunters-hook blood-trail relentless-pursuit no-escape warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,63.479,50.542,49.164,7672,12800,0.384,1.79,1.49,1.45
+100,archers-axe,swing,,35.841,35.971,36.503,680,12800,3.221,1,1,1
+100,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay,65.447,47.117,44.067,4632,12800,0.571,1.83,1.31,1.21
+100,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,46.618,43.225,41.223,3056,12800,0.809,1.3,1.2,1.13
+100,archers-axe,capOnly,huntsmans-relay,54.587,42.284,39.705,2440,12800,0.976,1.52,1.18,1.09
+100,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,63.154,53.008,53.08,7768,12800,0.41,1.76,1.47,1.45
+100,war-axe,swing,,40.968,43.48,42.403,592,12800,4.298,1,1,1
+100,war-axe,ladder,brace-and-hew iron-root guardians-break mountainfall,76.481,58.276,52.038,4632,12800,0.674,1.87,1.34,1.23
+100,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,55.143,50.67,47.987,3000,12800,0.96,1.35,1.17,1.13
+100,war-axe,capOnly,mountainfall,71.623,51.49,46.931,2352,12800,1.197,1.75,1.18,1.11
+100,war-axe,all,brace-and-hew iron-root guardians-break mountainfall warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,79.96,67.032,64.657,7512,12800,0.516,1.95,1.54,1.52
+100,mace,swing,,41.508,39.667,39.798,648,12800,3.685,1,1,1
+100,mace,ladder,crack-plate hammer-the-gap crushing-verdict shatter-dominion,67.038,50.08,47.423,4688,12800,0.607,1.62,1.26,1.19
+100,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,48.092,45.954,44.645,3048,12800,0.879,1.16,1.16,1.12
+100,mace,capOnly,shatter-dominion,60.251,46.004,43.406,2408,12800,1.082,1.45,1.16,1.09
+100,mace,all,crack-plate hammer-the-gap crushing-verdict shatter-dominion iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,78.842,58.586,57.997,7872,12800,0.442,1.9,1.48,1.46
+100,light-flail,swing,,39.743,39.89,39.962,776,12800,3.09,1,1,1
+100,light-flail,ladder,double-lash chain-flicker storm-of-links silver-tempest,69.258,55.326,50.113,4928,12800,0.61,1.74,1.39,1.25
+100,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,53.811,49.21,46.91,3224,12800,0.873,1.35,1.23,1.17
+100,light-flail,capOnly,silver-tempest,62.802,47.558,43.72,2600,12800,1.009,1.58,1.19,1.09
+100,light-flail,all,double-lash chain-flicker storm-of-links silver-tempest iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,71.992,58.163,56.727,7440,12800,0.457,1.81,1.46,1.42
+100,staff,swing,,55.631,53.498,52.436,728,12800,4.322,1,1,1
+100,staff,ladder,staff-jab sweeping-ward vault-strike circle-of-the-master,98.259,67.866,64.094,4680,12800,0.822,1.77,1.27,1.22
+100,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,70.032,63.181,60.018,3072,12800,1.172,1.26,1.18,1.14
+100,staff,capOnly,circle-of-the-master,83.897,62.919,57.096,2512,12800,1.364,1.51,1.18,1.09
+100,staff,all,staff-jab sweeping-ward vault-strike circle-of-the-master iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,93.136,79.093,76.336,7968,12800,0.575,1.67,1.48,1.46
+100,flail,swing,,46.617,48.882,47.735,592,12800,4.838,1,1,1
+100,flail,ladder,raking-chain rolling-links blood-spiral crimson-cyclone,85.534,66.036,58.963,4664,12800,0.759,1.83,1.35,1.24
+100,flail,ladderNoCap,raking-chain rolling-links blood-spiral,64.833,55.822,54.535,3056,12800,1.071,1.39,1.14,1.14
+100,flail,capOnly,crimson-cyclone,77.258,56.571,52.91,2400,12800,1.323,1.66,1.16,1.11
+100,flail,all,raking-chain rolling-links blood-spiral crimson-cyclone iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,88.113,72.475,69.565,7712,12800,0.541,1.89,1.48,1.46
+100,warhammer,swing,,47.536,47.825,47.879,584,12800,4.919,1,1,1
+100,warhammer,ladder,hammer-drop faultline bonebreaker worldbreaker,97.295,66.267,62.434,4520,12800,0.829,2.05,1.39,1.3
+100,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,62.325,57.5,56.733,2960,12800,1.15,1.31,1.2,1.18
+100,warhammer,capOnly,worldbreaker,89.11,61.609,54.802,2320,12800,1.417,1.87,1.29,1.14
+100,warhammer,all,hammer-drop faultline bonebreaker worldbreaker iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,84.618,71.738,71.313,7640,12800,0.56,1.78,1.5,1.49
+100,short-bow,swing,,37.42,41.026,39.441,400,12800,5.916,1,1,1
+100,short-bow,ladder,quiet-shot ghost-volley shadow-pin midnight-rain,69.988,53.592,50.14,4464,12800,0.674,1.87,1.31,1.27
+100,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,56.402,50.167,46.785,2800,12800,1.003,1.51,1.22,1.19
+100,short-bow,capOnly,midnight-rain,65.549,47.226,42.486,2200,12800,1.159,1.75,1.15,1.08
+100,short-bow,all,quiet-shot ghost-volley shadow-pin midnight-rain hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,68.594,61.099,58.148,7552,12800,0.462,1.83,1.49,1.47
+100,long-bow,swing,,36.605,40.134,38.578,400,12800,5.787,1,1,1
+100,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm skyfall,71.487,54.764,48.07,4072,12800,0.708,1.95,1.36,1.25
+100,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,56.774,44.849,45.755,2064,12800,1.33,1.55,1.12,1.19
+100,long-bow,capOnly,skyfall,56.731,46.837,41.857,2472,12800,1.016,1.55,1.17,1.08
+100,long-bow,all,power-draw broadhead-barrage eagles-rhythm skyfall hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,70.6,58.975,59.535,7408,12800,0.482,1.93,1.47,1.54
+100,crossbow,swing,,28.029,27.889,29.221,200,12800,8.766,1,1,1
+100,crossbow,ladder,deadeye-bolt anchored-sight armor-needle final-verdict,68.375,42.917,39.941,3952,12800,0.606,2.44,1.54,1.37
+100,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,50.542,41.68,37.152,2032,12800,1.097,1.8,1.49,1.27
+100,crossbow,capOnly,final-verdict,57.463,37.701,32.917,2112,12800,0.935,2.05,1.35,1.13
+100,crossbow,all,deadeye-bolt anchored-sight armor-needle final-verdict hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,63.868,53.25,46.547,4944,12800,0.565,2.28,1.91,1.59
+100,ballista,swing,,23.129,19.141,20.221,168,12800,7.222,1,1,1
+100,ballista,ladder,siege-bolt anchor-and-fire linebreaker siege-of-heaven,37.639,32.803,28.854,4752,12800,0.364,1.63,1.71,1.43
+100,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,43.216,27.875,25.898,2192,12800,0.709,1.87,1.46,1.28
+100,ballista,capOnly,siege-of-heaven,37.639,27.834,23.669,2720,12800,0.522,1.63,1.45,1.17
+100,ballista,all,siege-bolt anchor-and-fire linebreaker siege-of-heaven hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,56.638,32.512,32.909,5200,12800,0.38,2.45,1.7,1.63
+100,hand-to-hand,swing,,46.351,48.183,47.804,888,12800,3.23,1,1,1
+100,hand-to-hand,ladder,jab-chain shoulder-break flow-state hundred-fist-ascension,90.077,67.592,61.058,5176,12800,0.708,1.94,1.4,1.28
+100,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,66.25,59.888,56.702,3552,12800,0.958,1.43,1.24,1.19
+100,hand-to-hand,capOnly,hundred-fist-ascension,79.41,57.48,52.807,2848,12800,1.113,1.71,1.19,1.1
+100,hand-to-hand,all,jab-chain shoulder-break flow-state hundred-fist-ascension reversal-step cyclone-form phantom-grip dance-of-shadows savage-entry bloodstorm knockout-chain titans-hands,89.018,72.643,70.805,7984,12800,0.532,1.92,1.51,1.48
+130,dagger,swing,,43.901,44.152,43.794,856,12800,3.07,1,1,1
+130,dagger,ladder,veil-cut kidney-step marked-for-silence nightfall,71.619,56.37,51.699,4728,12800,0.656,1.63,1.28,1.18
+130,dagger,ladderNoCap,veil-cut kidney-step marked-for-silence,53.155,50.289,48.296,2912,12800,0.995,1.21,1.14,1.1
+130,dagger,capOnly,nightfall,67.5,50.372,47.253,2672,12800,1.061,1.54,1.14,1.08
+130,dagger,all,veil-cut kidney-step marked-for-silence nightfall blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,78.466,61.267,60.373,7824,12800,0.463,1.79,1.39,1.38
+130,tanto,swing,,45.574,44.111,43.761,824,12800,3.186,1,1,1
+130,tanto,ladder,battle-prayer hundredfold-blessing,66.785,51.894,48.375,3120,12800,0.93,1.47,1.18,1.11
+130,tanto,ladderNoCap,battle-prayer,47.867,45.574,44.826,1336,12800,2.013,1.05,1.03,1.02
+130,tanto,capOnly,hundredfold-blessing,64.324,50.356,47.268,2616,12800,1.084,1.41,1.14,1.08
+130,tanto,all,battle-prayer hundredfold-blessing blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,82.769,60.225,58.519,6832,12800,0.514,1.82,1.37,1.34
+130,shortsword,swing,,43.656,42.254,41.914,824,12800,3.052,1,1,1
+130,shortsword,ladder,quickstep-slash vaulting-riposte dancing-route untouchable-waltz,72.67,57.997,53.885,4688,12800,0.69,1.66,1.37,1.29
+130,shortsword,ladderNoCap,quickstep-slash vaulting-riposte dancing-route,58.59,52.325,49.66,3040,12800,0.98,1.34,1.24,1.18
+130,shortsword,capOnly,untouchable-waltz,69.482,50.861,46.617,2592,12800,1.079,1.59,1.2,1.11
+130,shortsword,all,quickstep-slash vaulting-riposte dancing-route untouchable-waltz blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,75.196,60.949,59.039,7568,12800,0.468,1.72,1.44,1.41
+130,wakizashi,swing,,37.975,39.772,39.427,800,12800,2.957,1,1,1
+130,wakizashi,ladder,crosscut twin-guard mirrored-tempo two-moon-dance,72.556,51.376,48.464,4960,12800,0.586,1.91,1.29,1.23
+130,wakizashi,ladderNoCap,crosscut twin-guard mirrored-tempo,49.443,47.403,44.915,3272,12800,0.824,1.3,1.19,1.14
+130,wakizashi,capOnly,two-moon-dance,61.404,45.98,42.876,2616,12800,0.983,1.62,1.16,1.09
+130,wakizashi,all,crosscut twin-guard mirrored-tempo two-moon-dance blade-weave thousand-cuts open-vein gutting-pursuit blackjack silent-verdict phantom-grip dance-of-shadows,74.857,58.002,56.114,8336,12800,0.404,1.97,1.46,1.42
+130,broadsword,swing,,38.507,38.734,39.317,680,12800,3.469,1,1,1
+130,broadsword,ladder,measured-cut adaptive-guard champions-answer perfect-form,72.298,50.089,47.427,4808,12800,0.592,1.88,1.29,1.21
+130,broadsword,ladderNoCap,measured-cut adaptive-guard champions-answer,46.038,45.685,44.069,3080,12800,0.858,1.2,1.18,1.12
+130,broadsword,capOnly,perfect-form,59.113,45.603,42.706,2472,12800,1.037,1.54,1.18,1.09
+130,broadsword,all,measured-cut adaptive-guard champions-answer perfect-form blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,78.005,57.254,56.949,7656,12800,0.446,2.03,1.48,1.45
+130,saber,swing,,44.974,47.473,46.985,704,12800,4.004,1,1,1
+130,saber,ladder,silent-draw flowing-pursuit crescent-current moonlit-torrent,88.939,63.895,57.542,4808,12800,0.718,1.98,1.35,1.22
+130,saber,ladderNoCap,silent-draw flowing-pursuit crescent-current,59.861,55.214,53.737,3112,12800,1.036,1.33,1.16,1.14
+130,saber,capOnly,moonlit-torrent,74.551,57.265,51.84,2520,12800,1.234,1.66,1.21,1.1
+130,saber,all,silent-draw flowing-pursuit crescent-current moonlit-torrent blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,86.904,72.193,70.009,7712,12800,0.545,1.93,1.52,1.49
+130,longsword,swing,,35.624,37.601,37.232,704,12800,3.173,1,1,1
+130,longsword,ladder,extended-thrust keep-away piercing-line kings-measure,68.948,49.526,45.502,5000,12800,0.546,1.94,1.32,1.22
+130,longsword,ladderNoCap,extended-thrust keep-away piercing-line,48.503,43.321,42.445,3472,12800,0.733,1.36,1.15,1.14
+130,longsword,capOnly,kings-measure,56.242,44.413,40.621,2480,12800,0.983,1.58,1.18,1.09
+130,longsword,all,extended-thrust keep-away piercing-line kings-measure blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,68.67,58.201,56.008,7912,12800,0.425,1.93,1.55,1.5
+130,katana,swing,,52.183,55.081,54.513,704,12800,4.646,1,1,1
+130,katana,ladder,iai-cut vanishing-sheath fatal-opening one-perfect-stroke,109.247,77.045,68.795,4600,12800,0.897,2.09,1.4,1.26
+130,katana,ladderNoCap,iai-cut vanishing-sheath fatal-opening,73.353,63.881,63.333,3040,12800,1.25,1.41,1.16,1.16
+130,katana,capOnly,one-perfect-stroke,94.207,69.069,61.743,2440,12800,1.518,1.81,1.25,1.13
+130,katana,all,iai-cut vanishing-sheath fatal-opening one-perfect-stroke blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,100.133,83.716,80.866,7520,12800,0.645,1.92,1.52,1.48
+130,claymore,swing,,53.332,51.055,49.971,624,12800,4.805,1,1,1
+130,claymore,ladder,wide-arc earthwheel reaping-circle greatstorm,91.472,66.341,61.213,4744,12800,0.774,1.72,1.3,1.22
+130,claymore,ladderNoCap,wide-arc earthwheel reaping-circle,67.165,57.427,56.54,3016,12800,1.125,1.26,1.12,1.13
+130,claymore,capOnly,greatstorm,77.758,59.197,54.67,2424,12800,1.353,1.46,1.16,1.09
+130,claymore,all,wide-arc earthwheel reaping-circle greatstorm blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,102.637,79.485,74.184,7656,12800,0.581,1.92,1.56,1.48
+130,dai-katana,swing,,75.727,72.512,72.771,648,12800,6.738,1,1,1
+130,dai-katana,ladder,iron-draw falling-moon execution-stance heaven-splitting-draw,136.835,101.387,96.641,4488,12800,1.292,1.81,1.4,1.33
+130,dai-katana,ladderNoCap,iron-draw falling-moon execution-stance,101.055,89.471,86.073,2744,12800,1.882,1.33,1.23,1.18
+130,dai-katana,capOnly,heaven-splitting-draw,136.806,93.076,83.065,2384,12800,2.091,1.81,1.28,1.14
+130,dai-katana,all,iron-draw falling-moon execution-stance heaven-splitting-draw blade-weave thousand-cuts warlords-breach rallying-ruin iron-verdict judgement-bastion reversal-step cyclone-form,149.917,119.735,114.338,7328,12800,0.936,1.98,1.65,1.57
+130,battle-axe,swing,,36.478,34.936,35.064,648,12800,3.247,1,1,1
+130,battle-axe,ladder,hunters-hook blood-trail relentless-pursuit no-escape,57.977,47.006,43.578,4608,12800,0.567,1.59,1.35,1.24
+130,battle-axe,ladderNoCap,hunters-hook blood-trail relentless-pursuit,42.601,40.854,40.214,2944,12800,0.82,1.17,1.17,1.15
+130,battle-axe,capOnly,no-escape,57.496,41.942,38.588,2432,12800,0.952,1.58,1.2,1.1
+130,battle-axe,all,hunters-hook blood-trail relentless-pursuit no-escape warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,65.907,52.38,50.891,7672,12800,0.398,1.81,1.5,1.45
+130,archers-axe,swing,,36.822,37.055,37.603,680,12800,3.318,1,1,1
+130,archers-axe,ladder,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay,67.604,48.659,45.512,4632,12800,0.59,1.84,1.31,1.21
+130,archers-axe,ladderNoCap,quick-draw-cleave arrow-to-axe split-pursuit,47.991,44.56,42.517,3056,12800,0.835,1.3,1.2,1.13
+130,archers-axe,capOnly,huntsmans-relay,56.278,43.591,40.947,2440,12800,1.007,1.53,1.18,1.09
+130,archers-axe,all,quick-draw-cleave arrow-to-axe split-pursuit huntsmans-relay warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,69.676,56.125,56.146,7760,12800,0.434,1.89,1.51,1.49
+130,war-axe,swing,,42.144,44.858,43.756,592,12800,4.435,1,1,1
+130,war-axe,ladder,brace-and-hew iron-root guardians-break mountainfall,79.345,60.282,53.867,4632,12800,0.698,1.88,1.34,1.23
+130,war-axe,ladderNoCap,brace-and-hew iron-root guardians-break,56.822,52.374,49.596,3000,12800,0.992,1.35,1.17,1.13
+130,war-axe,capOnly,mountainfall,74.275,53.247,48.504,2352,12800,1.237,1.76,1.19,1.11
+130,war-axe,all,brace-and-hew iron-root guardians-break mountainfall warlords-breach rallying-ruin open-vein gutting-pursuit siege-stance earthsplitter savage-entry bloodstorm,86.517,66.543,65.987,7656,12800,0.517,2.05,1.48,1.51
+130,mace,swing,,42.61,40.82,40.952,648,12800,3.792,1,1,1
+130,mace,ladder,crack-plate hammer-the-gap crushing-verdict shatter-dominion,69.884,51.84,48.976,4688,12800,0.627,1.64,1.27,1.2
+130,mace,ladderNoCap,crack-plate hammer-the-gap crushing-verdict,49.477,47.302,46.004,3048,12800,0.906,1.16,1.16,1.12
+130,mace,capOnly,shatter-dominion,62.81,47.629,44.826,2408,12800,1.117,1.47,1.17,1.09
+130,mace,all,crack-plate hammer-the-gap crushing-verdict shatter-dominion iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,72.79,60.881,58.815,7824,12800,0.451,1.71,1.49,1.44
+130,light-flail,swing,,40.986,41.204,41.288,776,12800,3.192,1,1,1
+130,light-flail,ladder,double-lash chain-flicker storm-of-links silver-tempest,72.27,57.478,51.939,4928,12800,0.632,1.76,1.39,1.26
+130,light-flail,ladderNoCap,double-lash chain-flicker storm-of-links,55.736,51.003,48.559,3224,12800,0.904,1.36,1.24,1.18
+130,light-flail,capOnly,silver-tempest,65.41,49.357,45.269,2600,12800,1.045,1.6,1.2,1.1
+130,light-flail,all,double-lash chain-flicker storm-of-links silver-tempest iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,74.759,60.316,58.799,7440,12800,0.474,1.82,1.46,1.42
+130,staff,swing,,57.308,55.221,54.108,728,12800,4.459,1,1,1
+130,staff,ladder,staff-jab sweeping-ward vault-strike circle-of-the-master,102.282,70.428,66.382,4680,12800,0.851,1.78,1.28,1.23
+130,staff,ladderNoCap,staff-jab sweeping-ward vault-strike,72.162,65.31,62.014,3072,12800,1.211,1.26,1.18,1.15
+130,staff,capOnly,circle-of-the-master,87.181,65.178,59.044,2512,12800,1.41,1.52,1.18,1.09
+130,staff,all,staff-jab sweeping-ward vault-strike circle-of-the-master iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,99.991,82.363,78.388,7904,12800,0.595,1.74,1.49,1.45
+130,flail,swing,,47.987,50.318,49.138,592,12800,4.98,1,1,1
+130,flail,ladder,raking-chain rolling-links blood-spiral crimson-cyclone,88.936,68.3,60.864,4664,12800,0.783,1.85,1.36,1.24
+130,flail,ladderNoCap,raking-chain rolling-links blood-spiral,66.826,57.422,56.144,3056,12800,1.102,1.39,1.14,1.14
+130,flail,capOnly,crimson-cyclone,80.242,58.479,54.566,2400,12800,1.364,1.67,1.16,1.11
+130,flail,all,raking-chain rolling-links blood-spiral crimson-cyclone iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,90.583,75.661,72.158,7776,12800,0.557,1.89,1.5,1.47
+130,warhammer,swing,,48.841,49.282,49.352,584,12800,5.07,1,1,1
+130,warhammer,ladder,hammer-drop faultline bonebreaker worldbreaker,101.118,68.664,64.668,4520,12800,0.858,2.07,1.39,1.31
+130,warhammer,ladderNoCap,hammer-drop faultline bonebreaker,64.282,59.355,58.594,2960,12800,1.188,1.32,1.2,1.19
+130,warhammer,capOnly,worldbreaker,92.602,63.759,56.72,2320,12800,1.467,1.9,1.29,1.15
+130,warhammer,all,hammer-drop faultline bonebreaker worldbreaker iron-verdict judgement-bastion blackjack silent-verdict siege-stance earthsplitter knockout-chain titans-hands,87.822,76.381,74.592,7768,12800,0.576,1.8,1.55,1.51
+130,short-bow,swing,,38.544,42.259,40.676,400,12800,6.101,1,1,1
+130,short-bow,ladder,quiet-shot ghost-volley shadow-pin midnight-rain,72.701,55.464,51.905,4464,12800,0.698,1.89,1.31,1.28
+130,short-bow,ladderNoCap,quiet-shot ghost-volley shadow-pin,58.107,51.769,48.343,2800,12800,1.036,1.51,1.23,1.19
+130,short-bow,capOnly,midnight-rain,67.849,48.78,43.893,2200,12800,1.197,1.76,1.15,1.08
+130,short-bow,all,quiet-shot ghost-volley shadow-pin midnight-rain hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,73.695,66.59,61.942,7568,12800,0.491,1.91,1.58,1.52
+130,long-bow,swing,,37.713,41.358,39.802,400,12800,5.97,1,1,1
+130,long-bow,ladder,power-draw broadhead-barrage eagles-rhythm skyfall,74.274,56.754,49.759,4072,12800,0.733,1.97,1.37,1.25
+130,long-bow,ladderNoCap,power-draw broadhead-barrage eagles-rhythm,58.707,46.373,47.327,2064,12800,1.376,1.56,1.12,1.19
+130,long-bow,capOnly,skyfall,58.86,48.433,43.279,2472,12800,1.05,1.56,1.17,1.09
+130,long-bow,all,power-draw broadhead-barrage eagles-rhythm skyfall hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,73.129,61.061,61.703,7416,12800,0.499,1.94,1.48,1.55
+130,crossbow,swing,,28.813,28.664,30.137,200,12800,9.041,1,1,1
+130,crossbow,ladder,deadeye-bolt anchored-sight armor-needle final-verdict,70.964,44.389,41.392,3952,12800,0.628,2.46,1.55,1.37
+130,crossbow,ladderNoCap,deadeye-bolt anchored-sight armor-needle,52.235,43.08,38.462,2032,12800,1.136,1.81,1.5,1.28
+130,crossbow,capOnly,final-verdict,59.575,38.918,34.039,2112,12800,0.967,2.07,1.36,1.13
+130,crossbow,all,deadeye-bolt anchored-sight armor-needle final-verdict hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,66.214,55.249,48.257,4944,12800,0.586,2.3,1.93,1.6
+130,ballista,swing,,23.783,19.68,20.851,168,12800,7.447,1,1,1
+130,ballista,ladder,siege-bolt anchor-and-fire linebreaker siege-of-heaven,39.233,34.001,29.928,4752,12800,0.378,1.65,1.73,1.44
+130,ballista,ladderNoCap,siege-bolt anchor-and-fire linebreaker,44.526,28.725,26.782,2192,12800,0.733,1.87,1.46,1.28
+130,ballista,capOnly,siege-of-heaven,39.233,28.796,24.532,2720,12800,0.541,1.65,1.46,1.18
+130,ballista,all,siege-bolt anchor-and-fire linebreaker siege-of-heaven hunting-line predators-crossing hidden-relay vanishing-execution hunters-exchange felling-volley consecrated-break hallowed-barrage windstep-shot stormrunner,56.255,33.349,32.898,5200,12800,0.38,2.37,1.69,1.58
+130,hand-to-hand,swing,,48.919,50.978,50.57,888,12800,3.417,1,1,1
+130,hand-to-hand,ladder,jab-chain shoulder-break flow-state hundred-fist-ascension,96.305,71.939,64.818,5176,12800,0.751,1.97,1.41,1.28
+130,hand-to-hand,ladderNoCap,jab-chain shoulder-break flow-state,70.262,63.528,60.108,3552,12800,1.015,1.44,1.25,1.19
+130,hand-to-hand,capOnly,hundred-fist-ascension,84.869,61.132,56.01,2848,12800,1.18,1.73,1.2,1.11
+130,hand-to-hand,all,jab-chain shoulder-break flow-state hundred-fist-ascension reversal-step cyclone-form phantom-grip dance-of-shadows savage-entry bloodstorm knockout-chain titans-hands,91.154,77.861,74.575,7976,12800,0.561,1.86,1.53,1.47
