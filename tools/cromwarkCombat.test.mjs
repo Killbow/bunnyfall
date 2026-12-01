@@ -1,7 +1,7 @@
 import { cromwarkWardRole, cromwarkWardSource, cromwarkWardDamage } from '../src/world/wild/cromwarkWards.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CROMWARK_ROSTER, cromwarkHealth, cromwarkSpecies, cromwarkPack, cromwarkTitanheart, cromwarkTitanDamage } from '../src/world/wild/cromwarkRoster.js';
+import { CROMWARK_ROSTER, cromwarkHealth, cromwarkSpecies, cromwarkPack, cromwarkTitanheart, cromwarkTitanDamage, makeCromwarkEntity } from '../src/world/wild/cromwarkRoster.js';
 import { cromwarkPattern, inCromwarkMark, shotHits } from '../src/world/wild/cromwarkPatterns.js';
 import { createCromwarkCombat } from '../src/world/wild/cromwarkCombat.js';
 import { validFoeRecord } from '../src/net/wire.js';
@@ -144,6 +144,16 @@ test('wire health bounds accept new elites and reject forged inflated health', (
   for (const p of CROMWARK_ROSTER) {
     const r = { t: p.id, z: 1, k: cromwarkHealth(p.id, true) };
     assert.equal(foeStatsRefusal(r), null); assert.ok(foeStatsRefusal({ ...r, k: r.k + 1 }));
+  }
+});
+test('a Cromwark champion keeps its mark, and the wire bound allows exactly that (ENM-09)', () => {
+  for (const p of CROMWARK_ROSTER) {
+    const e = { stats: { speed: 50 } };
+    makeCromwarkEntity(e, p.id, true, { health: 3, damage: 1.25, speed: 30 });
+    assert.equal(e.maxHealth, Math.round(cromwarkHealth(p.id, false) * 3)); assert.equal(e.damageScale, 1.25);
+    const r = { t: p.id, cp: 1, k: e.maxHealth };
+    assert.equal(foeStatsRefusal(r), null); assert.ok(foeStatsRefusal({ ...r, k: r.k + 1 }));
+    assert.ok(foeStatsRefusal({ t: p.id, k: e.maxHealth }));
   }
 });
 test('Hulk impacts push, Frozen impacts slow, and Mite advances through collision moves', () => {
