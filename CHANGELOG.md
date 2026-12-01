@@ -14,6 +14,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: The Strengthens Armor enchantment made you easier to hit instead of harder. It now protects you as it should.
 - Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
 - Changed: Skill bonuses from gear, enchantments, Firmament stars, heirlooms and sets now top out at +40 for each skill. The character sheet shows a skill's permanent value and, above 100, the value fights actually use.
+- Fixed: Very high Speed no longer removes the pause between bow, crossbow and ballista shots; it now stops shortening at a third of a second.
 
 ## 2026-11-29
 

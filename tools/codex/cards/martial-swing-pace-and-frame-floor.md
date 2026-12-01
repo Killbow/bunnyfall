@@ -20,6 +20,7 @@ related:
   - martial-passives-signatures-and-riders
   - weapon-technique-runner-and-refusals
 invariants:
+  - "`getBowCooldownTime(speed)` = `(10 * (100 - speed) + 800) / 980`, floored at `BOW_COOLDOWN_MIN` (0.35 s) before the crossbow (x2) and ballista (x3) multipliers in playerWeapon.js."
   - "`registerSwingPaceMod(name, fn)` registers a named `fn(ctx, w) -> percent` modifier. Passing a non-function removes the name."
   - "`swingPacePct` sums only finite positive results and ignores modifiers that throw. The sum is capped at `SWING_PACE_MOST` (50)."
   - "A paced frame takes `max(SWING_FRAME_MIN, t / (1 + pct/100))`, with `SWING_FRAME_MIN = 0.09` s per frame (0.45 s for a 5-frame swing) and `SWING_FRAME_MAX = 0.4`."

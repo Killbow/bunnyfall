@@ -287,6 +287,8 @@ function bowShotsPerSecond(liveSpeed, mult = 1, fps = 60) {
 summary.bow = Object.fromEntries([50, 100, 115, 150, summary.speed.sta05Set, 180, summary.speed.allDistinct].map((s) => [s, {
   cooldownS: +getBowCooldownTime(s).toFixed(3), bowShotsPerS: bowShotsPerSecond(s), crossbowShotsPerS: bowShotsPerSecond(s, 2) }]));
 summary.bow.CLASSIC_UPDATE_INTERVAL = CLASSIC_UPDATE_INTERVAL;
+// Since fix plan S3a.7 the cooldown is floored at 0.35 s before the crossbow / ballista multipliers.
+summary.bow.cooldownFloorHolds = Object.entries(summary.bow).every(([k, v]) => !Number.isFinite(Number(k)) || v.cooldownS >= 0.35);
 
 // Mace of Molag Bal: strike a 0-magicka target N times within the decay window and read live Strength.
 {
