@@ -25,6 +25,7 @@ import { vendorWaypoint } from '../maps/vendorWaypoint.js';
 import { warmAshesOn } from '../systems/naval/warmAshesShips.js';
 import { WILD_MARK } from '../ai/wildAlert.js';
 import { WILD_TEXT } from '../world/wildZone.js';
+import { HOLD_X, HOLD_Y, HOLD_NAME, HOLD_MARK_KEY, HOLD_MARK_CSS } from '../net/hopersHold.js';
 
 export const QUEST_OW_TITLE_MAX = 40;
 export function questMarkWords(q, distance) {
@@ -50,6 +51,7 @@ export function createTravelViewMarks(host) {
   const TV_PEER_HEAD_M = 1.8;
   const mineTranslation = [0, 0, 0];
   const _tvQuestHold = new Map();
+  const _tvHopersHold = {};
   const placeTip = (econ, name, x, z) => () => {
     const base = econ?.() ?? null;
     const sky = owForecast?.placeLine({ x, z }) ?? '';
@@ -185,6 +187,11 @@ export function createTravelViewMarks(host) {
           kind: `waypoint ${w.kind}`, color: w.color, wpKind: w.kind, eventStar: w.eventStar, followed, edge: followed, pick: true });
       }
       for (const id of [..._tvWaypointHold.keys()]) if (!keep.has(id)) _tvWaypointHold.delete(id);
+    }
+    {
+      const n = mapPointToNative(HOLD_X, HOLD_Y);
+      const km = (Math.hypot(n.x - here.x, n.z - here.z) / 32768) * PIXEL_KM;
+      marks.push({ key: HOLD_MARK_KEY, at: tvSceneKept(_tvHopersHold, n.x, n.z, 0), label: HOLD_NAME, sub: farDistanceText(km), kind: 'waypoint personal', color: HOLD_MARK_CSS, wpKind: 'personal', eventStar: true, pick: true });
     }
     if (live && tvTrip.end) {
       const e = tvTrip.end, place = e.kind === 'dest';

@@ -60,6 +60,7 @@ import {
 import { LANE_PATH_PX, laneWay, packetsAt } from '../systems/naval/seaLanes.js';
 import { locationRectsOf, ringPassPoints, spotOffTownFor, TRAVEL_OPTIONS_VENDOR } from './travelOptions.js';
 import { locationWorldRect, mapPixelToWorldCoords, worldCoordToMapPixel } from '../world/streamingWorld.js';
+import { HOLD_X, HOLD_Y, HOLD_MARK_KEY } from '../net/hopersHold.js';
 import { markShown } from './travelViewFilters.js';
 import { modSetting } from '../mods/modSettings.js';
 import { openWaypointMenu } from '../ui/waypointMenu.js';
@@ -663,6 +664,7 @@ export function createTravelViewWorld(shared) {
     shared._tvAttack = null;
     if (key.startsWith('bounty:')) { travelViewBountyWalk(key.slice(7)); return; }
     if (key.startsWith('wp:')) { travelViewWaypointWalk(key.slice(3)); return; }
+    if (key === HOLD_MARK_KEY) { const n = mapPointToNative(HOLD_X, HOLD_Y); if (shared.travelView?.active && travelViewCanGo()) travelViewWalkTo(tvSceneOf(n.x, n.z, 0), worldCoordToMapPixel(n.x, n.z)); return; }
     if (key === 'dest') { const summary = tvTripLive() ? tvTrip.plan?.summary : null; if (summary && travelViewCanGo()) travelViewRouteTo(summary); return; }
     if (key.startsWith('spawn:')) { travelViewSpawnWalk(key); return; }
     const qp = /^quest:(\d+),(\d+)$/.exec(key);

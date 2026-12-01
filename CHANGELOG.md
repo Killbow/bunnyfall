@@ -118,6 +118,11 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Enemies no longer swing faster once your character is past level 30. Before, a fast monster attacked up to 70% more often at level 45 than at level 30.
 - Changed: Elite enemies and event bosses can no longer be talked down with a language skill or calmed with Pacify or Charm spells. They fight until beaten.
 - Changed: With Enemy Expansion on, low-level characters no longer meet level 15-22 monsters (Ancient Liches, Daedra Lords, Ancient Vampires) in random encounters. Below encounter level 15, a monster far above your level is swapped for a weaker one from the same table, until the full enemy rework.
+- Fixed: Found crossbows can be salvaged for components and crafting experience, and so can Dwarven, Orcish and Daedric staves and bows.
+- Fixed: On a farm, the wheat bundles you clear while working the field no longer leave invisible posts that stop you walking.
+- Added: Hoper's Hold has a star on the world map and on the overworld, like the special places around Cromwark.
+- Added: Ilvaso, a Lungaris ferry captain at Hoper's Hold, sails you back to the mainland, like the ship captains on the docks.
+- Changed: Theja and Nareli have moved to new spots at Hoper's Hold.
 
 ## 2026-11-29
 

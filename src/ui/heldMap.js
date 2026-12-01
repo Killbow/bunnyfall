@@ -88,6 +88,7 @@ import {
 } from '../maps/mapWaypoints.js';
 import { openWaypointMenu, closeWaypointMenu } from './waypointMenu.js';
 import { courtPosts } from '../world/wild/cromwarkCourts.js';
+import { holdMapPost } from '../net/hopersHold.js';
 import { wildInk, paintWildZone, paintWildRemains, paintWildKeyChip, paintWildCrows, paintWildFlames, paintWildLocks, paintWildGiants, paintCourtPosts } from './wildMapInk.js';
 import { WILD_TEXT, wildInside, wildRingAt } from '../world/wildZone.js';
 import { zoneMapInk, paintWildRings, paintZoneMapStatic, zoneMapView, zoneMapLimits, buildZoneLegend } from './wildZoneMap.js';
@@ -732,7 +733,7 @@ export class HeldMapWindow {
         this._paintWaypoints(ctx, env);
         const remains = this.deps.wildRemains?.() ?? [];
         if (remains.length) paintWildRemains(ctx, env.view, remains, { pulse: env.pulse, label: WILD_TEXT.mine });
-        { const cm = this.deps.wildMask?.(); const posts = cm ? courtPosts(cm) : []; if (posts.length) paintCourtPosts(ctx, env.view, posts, { paperW: env.paperW, paperH: env.paperH }); }
+        { const cm = this.deps.wildMask?.(); const posts = [...(cm ? courtPosts(cm) : []), holdMapPost()]; if (posts.length) paintCourtPosts(ctx, env.view, posts, { paperW: env.paperW, paperH: env.paperH }); }
         const crows = this.deps.wildCrows?.();
         if (crows?.size) paintWildCrows(ctx, env.view, (this.deps.wildDungeons?.() ?? []).filter((h) => crows.has(h.key)), { t: this._clock, paperW: env.paperW, paperH: env.paperH });
         const locked = this.deps.wildLocks?.();
