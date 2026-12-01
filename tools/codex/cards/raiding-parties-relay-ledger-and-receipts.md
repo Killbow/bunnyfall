@@ -10,6 +10,7 @@ files:
   - src/net/raidReceipt.js
   - src/net/wire.js
   - server/src/world/raid.js
+  - server/src/message/frames/foes.js
   - server/src/message/frames/raid.js
   - server/src/message/frames/raidtowns.js
   - server-account/src/raids.js
@@ -31,12 +32,13 @@ replacesBible:
   - "03-World/Raiding-Parties.md"
 related:
   - raiding-parties-overview
+  - honor-and-progression-budgets
   - world-events-and-signed-receipts
   - room-engine-and-hub-sharding
   - loot-arc-drop-rates-renown-and-loot-lines
 invariants:
   - "A ledger is opened only by a word from a socket whose pose is on the raid's pixel and whose st/tg/ty sits on raidDaySlots(day); with a pinned towns table its raidLedgerId must also be in raidDayIds."
-  - "Kill credit is capped at RAID_KILLS_BURST 3 plus one per RAID_KILL_MS 1000 from the ledger's first word."
+  - "Kill credit is capped at RAID_KILLS_BURST 3 plus one per RAID_KILL_MS 1000 from the ledger's first word, and at the raider corpses the relay saw in the room's foes frames (`sk`, R5.2 NET-11; a ledger saved without `sk` keeps the rate cap alone)."
   - "Receipts are minted once at the cleanse, only for accounts that struck a raider and spoke within RAID_PRESENT_MS 15000; `id:` guests get none."
   - "One db.batch per claim: the raid_cleanses row (PK raid, account) is inserted with a fresh nonce under RAID_CLAIMS_DAY_MAX 6 per game day, and Renown credits only where that nonce's row exists."
   - "A raid receipt is `w1.<base64url claims>.<base64url Ed25519 signature>` with claims `w`, `s`, `c`, `y`, `i`, and `e`, and it refuses another signed shape's letters."

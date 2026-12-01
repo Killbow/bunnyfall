@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tallySkill } from '../src/characters/skills.js';
 import { validPartyPose, validSocialFrame } from '../src/net/wire.js';
-import { HONOR_AFK_MS, HONOR_BEAT_MS, HONOR_POINT_MS, honorSkillMultiplier } from '../src/party/honorLaw.js';
+import { HONOR_AFK_MS, HONOR_BEAT_MS, HONOR_POINT_MS, HONOR_POINTS_DAY_MAX, HONOR_DAY_MS, honorSkillMultiplier } from '../src/party/honorLaw.js';
 import { updatePartyHonor, withHonorCredit } from '../server/src/social/honor.js';
 
 const party = { id: 'party1', members: ['first', 'second', 'third'] };
@@ -73,18 +73,43 @@ test('ignores AFK and stale teammates and carries forward earned time', async ()
   attachments.delete('second');
   await beat('first', HONOR_AFK_MS + 4 * HONOR_BEAT_MS, { active: false });
   assert.equal(room._recs.get('first').honorMs, saved);
-  assert.deepEqual(withHonorCredit(room._recs.get('first'), HONOR_POINT_MS - saved), { party: party.id, honor: 1, honorMs: 0 });
+  assert.deepEqual(withHonorCredit(room._recs.get('first'), HONOR_POINT_MS - saved), { party: party.id, honor: 1, honorMs: 0, honorDay: 0, honorDayN: 1 });
 });
 
-test('adds 50% base skill XP for each eligible teammate', () => {
+test('credits at most HONOR_POINTS_DAY_MAX points a day and never lowers the balance (WP-31)', () => {
+  const day = 19_000 * HONOR_DAY_MS;
+  let rec = { honor: 7, honorMs: 1_000 };
+  for (let k = 0; k < HONOR_POINTS_DAY_MAX + 10; k++) rec = withHonorCredit(rec, HONOR_POINT_MS, day + k * 1_000);
+  assert.equal(rec.honor, 7 + HONOR_POINTS_DAY_MAX);
+  assert.equal(rec.honorMs, 1_000);
+  rec = withHonorCredit(rec, HONOR_POINT_MS, day + HONOR_DAY_MS);
+  assert.equal(rec.honor, 8 + HONOR_POINTS_DAY_MAX);
+  assert.equal(rec.honorDayN, 1);
+});
+
+test('the hub sends its own capped skill multiplier (WP-31)', async () => {
+  const { beat, frames } = fixture();
+  await beat('second', 0, { x: 10 });
+  await beat('third', 0, { x: 20 });
+  await beat('first', 0);
+  assert.deepEqual(frames.get('first').nearby, ['second', 'third']);
+  assert.equal(frames.get('first').m, 2);
+});
+
+test('adds 50% base skill XP for each eligible teammate, two at most, in whole uses', () => {
   const entity = { skillUses: [0] };
   tallySkill(entity, 0);
   entity._honorSkillMultiplier = () => honorSkillMultiplier(1);
   tallySkill(entity, 0);
-  assert.equal(entity.skillUses[0], 2.5);
+  assert.equal(entity.skillUses[0], 2);
+  assert.equal(entity.skillUseFrac[0], 0.5);
   entity._honorSkillMultiplier = () => honorSkillMultiplier(2);
   tallySkill(entity, 0, 3);
-  assert.equal(entity.skillUses[0], 8.5);
+  assert.equal(entity.skillUses[0], 8);
+  entity._honorSkillMultiplier = () => honorSkillMultiplier(7);
+  tallySkill(entity, 0, 10);
+  assert.equal(honorSkillMultiplier(7), 2);
+  assert.equal(entity.skillUses[0], 28);
 });
 
 test('Honor Shop purchases deduct the listed price once and bind the proof to the buyer', async () => {

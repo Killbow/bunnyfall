@@ -119,7 +119,15 @@ export function tallySkill(entity, skillId, amount = 1, movement = false) {
     entity.skillUses[skillId] += whole;
     return;
   }
-  entity.skillUses[skillId] += amount > 0 ? amount * multiplier : amount;
+  // The party Honor bonus (WP-31, at most x2.0) adds whole uses and carries its fraction in skillUseFrac (NET-07).
+  let bonus = 0;
+  if (amount > 0 && multiplier > 1) {
+    const frac = (entity.skillUseFrac ??= new Array(SKILL_COUNT).fill(0));
+    const total = (frac[skillId] ?? 0) + amount * (multiplier - 1);
+    bonus = Math.floor(total);
+    frac[skillId] = total - bonus;
+  }
+  entity.skillUses[skillId] += amount + bonus;
   if (entity.skillUses[skillId] > 20000) entity.skillUses[skillId] = 20000;
 }
 

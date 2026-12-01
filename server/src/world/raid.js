@@ -1,5 +1,5 @@
 import { raidLedgerKey, wallMsForClassicMinutes, RAID_TELL_RETRY_MS, RAID_LEDGER_PREFIX, worldRoom, sharedClassicMinutes, mapPixelOfWire, SOCIAL_ROOM, RAID_INTERNAL_CLEAN, RAID_DAY_ASK_MS, RAID_INTERNAL_DAY, validRaidOut, RAID_CLEANS_MAX, raidReceiptKeyOf, RAID_RC_KEEP_MS, RAID_RC_KEEP } from '../relay.js';
-import { raidLedgerId, raidLedgerEndMinute, RAID_KEEP_MS, RAID_LEDGERS_BY_MAX, RAID_LEDGERS_MAX, raidEvictPick, raidWordSane, raidWordFits, raidDayOfKey, raidOnSlot, newRaidLedger, foldRaidWord, raidCleansed, RAID_SAVE_MS, raidLedgerState, raidEarned, raidTop, raidSig, raidDaySlots, RAID_TOWNS_SHA_RE, raidTownsHash, readRaidTowns, raidDayIds, RAID_DAY_MINUTES, RAID_ACCOUNTS_MAX } from '../../../src/net/raidLaw.js';
+import { raidLedgerId, raidLedgerEndMinute, RAID_KEEP_MS, RAID_LEDGERS_BY_MAX, RAID_LEDGERS_MAX, raidEvictPick, raidWordSane, raidWordFits, raidDayOfKey, raidOnSlot, newRaidLedger, foldRaidWord, raidCleansed, RAID_SAVE_MS, raidLedgerState, raidEarned, raidTop, raidSig, raidDaySlots, RAID_TOWNS_SHA_RE, raidTownsHash, readRaidTowns, raidDayIds, RAID_DAY_MINUTES, RAID_ACCOUNTS_MAX, raidSeenKill, raidCorpsesOf, RAID_SEEN_MAX } from '../../../src/net/raidLaw.js';
 import { junkOutsideCover } from '../cellNodes.js';
 import { mintRaidReceipt, readRaidReceipt } from '../../../src/net/raidReceipt.js';
 import { rand32 } from '../room/dice.js';
@@ -65,9 +65,10 @@ export class RaidPart {
     if (!led) {
       if (!here) return;
       if (!(await this._raidMakeRoom(now, acct))) return;
-      led = newRaidLedger(m, now, acct);
+      led = newRaidLedger(m, now, acct, this._raidEarly?.get(m.key) ?? []);
       this._raidKeep(id, led);
-    }
+    } else for (const c of this._raidEarly?.get(led.key) ?? []) raidSeenKill(led, c);
+    this._raidEarly?.delete(led.key);
     const struckBefore = led.a[acct]?.s === 1;
     const { credited, known } = here ? foldRaidWord(led, acct, a.name ?? '', m, now) : { credited: 0, known: false };
     if (raidCleansed(led) && !led.cl) { await this._raidClean(led, now); return; }
@@ -77,6 +78,22 @@ export class RaidPart {
     else this._send(ws, JSON.stringify({ t: 'raid', ...raidLedgerState(led) }));
     const r = led.cl && typeof a.sub === 'string' ? led.rc?.[a.sub] : null;
     if (r) this._send(ws, JSON.stringify({ t: 'raid', k: 'rc', r }));
+  }
+  // WP-31 (NET-11): a raider corpse (a raid-tagged `d: 1` record) in a foes frame of this room is a relay-seen
+  // kill; a ledger credits kills only up to these. Corpses seen before any ledger here is loaded wait in `_raidEarly`.
+  _raidCorpses(a, data, now) {
+    if (a.ly || !Array.isArray(data?.rz)) return;
+    let dirty = null;
+    for (const [key, c] of raidCorpsesOf(a.id, data)) {
+      const led = [...this._raids.values()].find((l) => l && l.key === key && !l.cl);
+      if (led) { if (raidSeenKill(led, c)) (dirty ??= new Set()).add(led); continue; }
+      const early = (this._raidEarly ??= new Map());
+      if (!early.has(key) && early.size >= RAID_LEDGERS_MAX) early.delete(early.keys().next().value);
+      const set = early.get(key) ?? new Set();
+      if (set.size < RAID_SEEN_MAX) set.add(c);
+      early.set(key, set);
+    }
+    for (const led of dirty ?? []) void this._raidSave(led, now).catch((e) => console.warn('[raid] save', e?.message ?? e));
   }
   _raidFan(o) {
     const s = JSON.stringify({ t: 'raid', ...o });

@@ -17,7 +17,10 @@ import { allyCastSpell, ALLY_CAST_TYPES, STRANGER_CAST_TYPES } from '../../src/m
 import { SPINNER_RANGES } from '../../src/magic/spellMaker.js';
 import { guardSifritHealth, sifritTitanDamage, sifritHpFor, sifritBudget } from '../../src/systems/sifrit/sifritLaw.js';
 import { staffBossHit } from '../../src/characters/eliteFoes.js';
-import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
+import { honorSkillMultiplier, HONOR_SKILL_MULT_MAX, HONOR_POINT_MS, HONOR_POINTS_DAY_MAX } from '../../src/party/honorLaw.js';
+import { withHonorCredit } from '../../server/src/social/honor.js';
+import { newRaidLedger, foldRaidWord, raidSeenKill, raidCorpsesOf } from '../../src/net/raidLaw.js';
+import { egTallyHeal } from '../../src/net/eliteGates/egTally.js';
 import { foeHealthBound, FOE_BOUND_ROWS, foeCurveHealthMost } from '../../src/net/foeBounds.js';
 import { installEnemyExpansion, dexRead } from '../../src/mods/enemyExpansion/dexInstall.js';
 import { ENEMY_BASICS, enemyEntityType } from '../../src/characters/enemyBasics.js';
@@ -234,8 +237,46 @@ console.log('\n--- 6. Sifrit and staff boss caps (R4.4: the per-fighter budget) 
   expect('NET-SIF', one <= ceiling + 1 && two <= 2 * ceiling + 1 && one > 0, 'the boss budget let a peer past its purse');
 }
 
-console.log('\n--- 7. Honor skill multiplier (party, over the hub) ---');
-row('NET-HON', `honorSkillMultiplier(0..${PARTY_MAX - 1} nearby)`, Array.from({ length: PARTY_MAX }, (_, k) => honorSkillMultiplier(k)));
+console.log('\n--- 7. Honor skill multiplier and points (party, over the hub; R5.2 / WP-31: STA-06, NET-07) ---');
+{
+  const mults = Array.from({ length: PARTY_MAX }, (_, k) => honorSkillMultiplier(k));
+  row('NET-07', `honorSkillMultiplier(0..${PARTY_MAX - 1} nearby)`, mults, `top x${HONOR_SKILL_MULT_MAX} (was 1 + 0.5 n, x4.5 at 7)`);
+  expect('NET-07', Math.max(...mults) === 2 && HONOR_SKILL_MULT_MAX === 2, 'the Honor skill multiplier passed x2.0');
+  // Two idle alts farming all day: 144 eligible ten-minute spans credit HONOR_POINTS_DAY_MAX; nothing earned is taken.
+  const day = 20_000 * 86_400_000;
+  let rec = { honor: 100, honorMs: 300_000 };
+  for (let k = 0; k < 144; k++) rec = withHonorCredit(rec, HONOR_POINT_MS, day + k * HONOR_POINT_MS);
+  const next = withHonorCredit(rec, HONOR_POINT_MS, day + 86_400_000);
+  row('NET-07', '24 h of eligible party time (144 points) from Honor 100', [rec.honor, rec.honorMs, next.honor], `day budget ${HONOR_POINTS_DAY_MAX}; the next day credits again`);
+  expect('NET-07', rec.honor === 100 + HONOR_POINTS_DAY_MAX && rec.honorMs === 300_000 && next.honor === rec.honor + 1, 'the Honor day budget did not hold or took earned Honor');
+}
+
+console.log('\n--- 7b. raid cleanse needs relay-seen kills (R5.2 / WP-31: NET-11) ---');
+{
+  const w = { key: '3:41:120', st: 120 * 1440 + 60, tg: 20, ty: 0, px: 10, py: 20 };
+  const led = newRaidLedger(w, 0, 'acctA');
+  const counted = foldRaidWord(led, 'acctA', 'A', { n: 20, s: 1 }, 30_000).credited;
+  row('NET-11', 'one client claims 20 kills after 30 s, the relay saw no corpse', counted, 'was 20 (rate bound only)');
+  const frame = { f: Array.from({ length: 20 }, (_, i) => ({ i: i + 1, d: 1 })).concat([{ i: 99, d: 0 }]), rz: Array.from({ length: 21 }, (_, i) => [i < 20 ? i + 1 : 99, w.key]) };
+  for (const [, c] of raidCorpsesOf('peerA', frame)) raidSeenKill(led, c);
+  for (const [, c] of raidCorpsesOf('peerA', frame)) raidSeenKill(led, c);
+  const later = foldRaidWord(led, 'acctA', 'A', { n: 20, s: 1 }, 31_000).credited;
+  row('NET-11', 'the runner\'s foes frame (sent twice) shows 20 raider corpses and one live raider', [led.sk.length, later, led.n], 'corpses counted once; the word credits up to them');
+  const legacy = { ...newRaidLedger(w, 0, 'acctA') }; delete legacy.sk;
+  const old = foldRaidWord(legacy, 'acctA', 'A', { n: 20, s: 1 }, 30_000).credited;
+  row('NET-11', 'a ledger saved before R5.2 (no sk)', old, 'keeps the old rule, so a raid open at deploy still closes');
+  expect('NET-11', counted === 0 && led.sk.length === 20 && later === 20 && old === 20, 'raid kill credit no longer follows relay-seen corpses');
+}
+
+console.log('\n--- 7c. elite-gate mender credit from the relay\'s view (R5.2 / WP-31: NET-12) ---');
+{
+  const B = () => ({ end: false, F: null, mem: { hurt: { in: true, lv: 20 }, mate: { in: true, lv: 20 } } });
+  const unseen = B(), seen = B();
+  const a = egTallyHeal(unseen, 'hurt', [['mate', 300]], 1_000, () => false);
+  const b = egTallyHeal(seen, 'hurt', [['mate', 300]], 1_000, () => true);
+  row('NET-12', 'healed client credits its mate 300 with no relay-seen cast / with one', [a, unseen.mem.mate.ht ?? 0, b, seen.mem.mate.ht ?? 0], 'was credited either way');
+  expect('NET-12', a === 0 && !(unseen.mem.mate.ht > 0) && b > 0, 'mender credit without a relay-seen cast');
+}
 
 console.log('\n--- 8. relay foe health bounds vs the enemy curve (R4.3, 13 C5; foeBounds.js) ---');
 {

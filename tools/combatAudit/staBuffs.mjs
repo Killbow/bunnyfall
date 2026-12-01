@@ -17,7 +17,7 @@ import { BLIGHT_FOE_MULT, CORRUPT_FOE_MULT } from '../../src/world/wild/cromwark
 import { SHIELD_BLOCK } from '../../src/combat/meleeRework.js';
 import { REGENERATE_AMOUNT, REGENERATE_PER_ROUNDS } from '../../src/characters/passiveSpecials.js';
 import { RENOWN_HP_PER_LEVEL, RENOWN_MP_PER_LEVEL } from '../../src/net/renown.js';
-import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
+import { honorSkillMultiplier, HONOR_MATES_COUNTED } from '../../src/party/honorLaw.js';
 import { PARTY_MAX } from '../../src/net/wire.js';
 import { SKILL_MILESTONES, OVERCAP_POINT_WEIGHT } from '../../src/characters/skillSoftcap.js';
 import { REGEN_HELD_SHARE } from '../../src/worldEvents/courtRules.js';
@@ -59,7 +59,7 @@ export function catalogue() {
     S({ source: 'Shield block share (melee rework)', file: 'src/combat/meleeRework.js:83,145', magnitude: JSON.stringify(SHIELD_BLOCK).replace(/,/g, ';') + ' % (staff 10)', duration: 'shield held', category: 'blowTaken', stacking: 'multiplies in blowTaken (a guard registrant: counted in the R4.1 guard floor)', refresh: '-', maxStacks: 1, cap: 'R4.1 guard floor', removal: '-', persistence: '-' }),
     S({ source: 'Racial guard traits', file: 'src/combat/abilities/racialIdentity.js:55', magnitude: '15% (conditional: wounded/concealed/running/amphibious)', duration: 'conditional', category: 'racialGuard', stacking: 'multiplies after blowTaken', refresh: '-', maxStacks: 1, cap: 'R4.1 guard floor', removal: '-', persistence: '-' }),
     S({ source: 'Blight / corruption (Cromwark)', file: 'src/world/wild/cromwark.js:56; src/combat/formulas.js:394; src/magic/effects.js:306', magnitude: `foe damage x${BLIGHT_FOE_MULT} blight, x${CORRUPT_FOE_MULT} corrupt (multiply)`, duration: 'while in zone', category: 'foeDamage', stacking: 'multiplies, before player guards', refresh: 'probe every BLIGHT_PROBE_MS', maxStacks: '-', cap: 'none', removal: 'leave', persistence: '-' }),
-    S({ source: 'Party Honor skill XP', file: 'src/party/honorLaw.js:7; src/characters/skills.js:103', magnitude: `x${honorSkillMultiplier(1)} per nearby teammate, x${honorSkillMultiplier(PARTY_MAX - 1)} at ${PARTY_MAX}`, duration: 'while near (30 m)', category: 'progression', stacking: 'linear in teammates', refresh: 'hub status', maxStacks: PARTY_MAX - 1, cap: 'none', removal: '-', persistence: '-' }),
+    S({ source: 'Party Honor skill XP', file: 'src/party/honorLaw.js; src/characters/skills.js:tallySkill; server/src/social/honor.js', magnitude: `x${honorSkillMultiplier(1)} with one nearby teammate, x${honorSkillMultiplier(PARTY_MAX - 1)} at ${PARTY_MAX}`, duration: 'while near (30 m)', category: 'progression', stacking: `linear in teammates up to ${HONOR_MATES_COUNTED}`, refresh: 'hub status (hub sends its own capped figure)', maxStacks: HONOR_MATES_COUNTED, cap: `x${honorSkillMultiplier(PARTY_MAX - 1)} (R5.2, WP-31)`, removal: '-', persistence: '-' }),
     S({ source: 'Skill overcap milestones', file: 'src/characters/skillSoftcap.js:16-43', magnitude: SKILL_MILESTONES.map((m) => `${m.at}:+${m.bonus}`).join(' '), duration: 'permanent', category: 'skill', stacking: `effective = 100 + (raw-100)*${OVERCAP_POINT_WEIGHT} + milestones`, refresh: '-', maxStacks: '-', cap: 'effective 140 at raw 200', removal: '-', persistence: 'character' }),
   ];
 }

@@ -23,7 +23,7 @@ import {
 import { locationWorldRect, mapPixelToWorldCoords } from '../world/streamingWorld.js';
 import { mentorStatusText, refreshMentor } from '../characters/mentorMode.js';
 import { ownMinutes, sharedClockOn } from '../world/worldTick.js';
-import { HONOR_BEAT_MS, HONOR_FRESH_MS, HONOR_RADIUS, honorSkillMultiplier } from './honorLaw.js';
+import { HONOR_BEAT_MS, HONOR_FRESH_MS, HONOR_RADIUS, HONOR_SKILL_MULT_MAX, honorSkillMultiplier } from './honorLaw.js';
 import { PARTY_SEND_MS } from '../net/wire.js';
 import { partyCompassPoints } from '../ui/partyMapMarks.js';
 import { partySizeOf } from './partyScale.js';
@@ -209,7 +209,8 @@ export function createPartyWorld(shared) {
       || socialLink()?.status !== 'open' || !honorPose()) return 1;
     const nearby = partyNear().filter((m) => status.nearby.includes(m.acct) && !_hiddenPeers.has(m.id)
       && distanceToPartyAccount(m.acct) <= HONOR_RADIUS);
-    return honorSkillMultiplier(nearby.length);
+    // WP-31: never above the hub's own figure (capped at x2.0 there and here).
+    return Math.min(honorSkillMultiplier(nearby.length), status.m ?? HONOR_SKILL_MULT_MAX);
   };
 
   const partyOnMaps = () => partyNear().filter((m) => !_hiddenPeers.has(m.id));

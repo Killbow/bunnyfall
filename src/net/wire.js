@@ -1,5 +1,6 @@
 // @ts-check
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
+import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
@@ -1752,7 +1753,9 @@ export function validSocialFrame(m) {
   if (m.k === 'honor') {
     const party = idOf(m.party), honor = uint(m.honor, Number.MAX_SAFE_INTEGER);
     const nearby = Array.isArray(m.nearby) && m.nearby.length < PARTY_MAX ? m.nearby.map(idOf) : null;
-    return party && nearby && nearby.every(Boolean) && honor != null ? { t: 'social', k: 'honor', party, nearby, honor } : null;
+    // WP-31: the hub's skill XP multiplier (optional: an older hub sends none and the client uses its own count).
+    const mult = typeof m.m === 'number' && m.m >= 1 && m.m <= HONOR_SKILL_MULT_MAX ? m.m : null;
+    return party && nearby && nearby.every(Boolean) && honor != null ? { t: 'social', k: 'honor', party, nearby, honor, ...(mult != null ? { m: mult } : {}) } : null;
   }
   if (m.k === 'presence') { const row = validSocialRow(m); return row ? { t: 'social', k: 'presence', ...row } : null; }
   if (m.k === 'party') { if (m.party == null) return { t: 'social', k: 'party', party: null }; const party = validPartyView(m.party); return party ? { t: 'social', k: 'party', party } : null; }
