@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
 - Fixed: Foxfire Feint's decoy now holds foes' attention for 10 seconds, not 75.
 - New: Combat abilities have a new pixel-art look for each family: short blades flick violet nicks, long blades sweep a steel-blue crescent, axes bite in ember red, blunt weapons thud out a stone shockwave, fists burst in storm grey, bows pierce in moss and gold, combinations close a rose-and-silver cross, racial abilities flare a coral rune ring, utilities rise in mint motes and capstones add a gold crown. Wind-ups gather in the family's colour, and shields, buffs, openings paid off and marks taking hold now show too. The hotbar and spellbook icons are pixel art in the same colours. Settings > Combat > Pixel ability effects turns it back to the old look.
