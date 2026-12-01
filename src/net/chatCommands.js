@@ -131,7 +131,7 @@ export const SHORTCODE_LIST = Object.freeze([
 ].map((p) => Object.freeze(p)));
 export const SHORTCODES = Object.freeze(Object.fromEntries(SHORTCODE_LIST));
 export const expandShortcodes = (text) => String(text ?? '').replace(/:([a-z0-9_+-]{1,20}):/gi, (all, code) => SHORTCODES[code.toLowerCase()] ?? all);
-export const HOST_COMMANDS = Object.freeze(['unstuck', 'red', 'dm', 'mute', 'unmute', 'ready', 'leader', 'travel', 'event', 'note', 'mentor', 'mail', 'mailbox', 'bug', 'season', 'seasons', 'breach', 'block', 'unblock', 'blocked', 'hideskin', 'showskin', 'hiddenskins', 'report', 'conduct', 'rules', 'ban', 'unban', 'strikes', 'cases', 'case', 'dismiss', 'modhelp']);
+export const HOST_COMMANDS = Object.freeze(['unstuck', 'red', 'dm', 'mute', 'unmute', 'ready', 'leader', 'travel', 'event', 'note', 'mentor', 'mail', 'mailbox', 'bug', 'season', 'seasons', 'breach', 'block', 'unblock', 'blocked', 'skin', 'hideskin', 'showskin', 'hiddenskins', 'report', 'conduct', 'rules', 'ban', 'unban', 'strikes', 'cases', 'case', 'dismiss', 'modhelp']);
 export function mailboxCommandOf(text) {
   const m = /^\/(mail|mailbox|bug)$/i.exec(String(text ?? '').trim());
   return m ? (m[1].toLowerCase() === 'bug' ? 'report' : 'mailbox') : null;
@@ -178,6 +178,7 @@ export const HELP_LINES = lazyLines([
   '/find or /who <name>: find who is online by that name',
   '/search <name>: show a player\'s lines on every tab and who is online by that name (/search on its own clears it)',
   () => t('net.chat.blockHelp', '/block <name>, /unblock <name>, /blocked: hide a player\'s messages, invites, and requests, or show them again'),
+  '/skin <name>, /skin off, /skin auto, /skin: wear a skin, the usual paperdoll, follow your rules, or list your skins',
   '/hideskin <name>, /showskin <name>, /hiddenskins: stop drawing a player\'s custom paperdoll, or draw it again',
   () => t('net.chat.reportHelp', '/report <name> [harassment|hate|sexual|threat|spam][: note]: send their recent messages and your note to the moderators. You can also click a name in chat'),
   () => t('net.chat.rulesHelp', '/rules: the Code of Conduct every player agreed to'),
