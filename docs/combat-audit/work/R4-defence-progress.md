@@ -112,3 +112,28 @@ player). `golden.mjs --check --only staEhp,meleeCore`: both differ (staEhp: glan
 Checks: lint (changed files), `npm run types`, `worldBudgetCheck`, `routesCheck`, `codex:check` pass;
 `combatAbilities` + `combatAbilityMilestones` tests 72/72; `eqpProbes`, `xvItemsNet`, `netProbe`, `xvOver100`,
 `cleaveOnce`, `foeDoorCases --check` clean. Browser testing was not possible in this session.
+
+## Follow-up on `combat/r4-2-glance`: `BALANCE.enforce.defence` on
+
+- `balanceConfig.js` `enforce: { offence: true, defence: true }` (both R4 halves merge as one release). As with
+  `enforce.offence`, nothing reads the flag to switch: the guard floor (`playerDoor.js`), the armour curve (`pcaao.js`)
+  and the glance (`glance.js`, the formula tail's first term) always apply. `foeDoorCases.mjs` now requires both flags
+  on (it required `defence === false`); `foe_door_cases.csv` identical.
+- New `staProbes.mjs` `STA-glance-production`: monster 23's blows at an unarmoured Dodging 100 / AGI 100 player
+  through the production `calculateAttackDamage`: 831 / 1,882 landed blows glanced (0.442, chance 0.440).
+- Rerun: `staEhp.mjs` and `characterScaling.mjs` byte-identical to the R4.2 commit; `staProbes.mjs` no REGRESSED.
+  No acceptance number was measured with the flag forced on in a probe: every probe calls the production functions
+  (`guardFloor`, `hurtPlayer`, `pcaaoArmorDamageReductionWith*`, `glanceBlow`, `calculateAttackDamage`).
+
+## STA-10 / EQP-07 and STA-12: need owner decisions (no third PR)
+
+- STA-10 / EQP-07: plan 13 C4 says "armour points from folds at item value", but under PCAAO an item's armour point
+  has no to-hit value (the player's armour term is a flat 100) and reduces damage only through the material row. The
+  owner has to choose what a fold point is worth: (a) x5 to-hit points (classic item value; a Firmament 10 + legendary
+  20 on one part is -150 to-hit, so foes land ~3% and the 15% guard floor and A5's "Dodging does not move the to-hit
+  sum" no longer hold), (b) added to the piece's armour value for the PCAAO row (leather +20 reads as Daedric), or
+  (c) display and wording only (EQP-07's no-risk option). EQP-07 itself says scaling needs STA/ENM sign-off.
+- STA-12: the audit marks it "Decision for design". Reaching warrior:mage >= 2.0 at L45 online means changing which
+  online HP layers are class-blind (Renown +3 HP per Renown, Firmament +75, the even-HP floor), and that changes every
+  online character's max HP. The owner has to pick the layer(s) and the shape (scale by class HP per level, or trim
+  the flat layers).

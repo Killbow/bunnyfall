@@ -12,6 +12,11 @@ import { GUARD_TOPS, guardRoom } from '../../src/characters/powerCeiling.js';
 import { noteTailGuard } from '../../src/combat/core/playerDoor.js';
 import { guardComposite, GUARD_FLOOR, glanceChance, GLANCE_MOST, armourKeepCurve, ARMOUR_LEAST } from '../../src/combat/balance/defence.js';
 import { mulberry } from '../heroMeasure.mjs';
+import { BALANCE } from '../../src/combat/balance/balanceConfig.js';
+import { calculateAttackDamage } from '../../src/combat/formulas.js';
+import { makeEnemyEntity } from '../../src/characters/enemyEntity.js';
+import { ENEMY_BASICS } from '../../src/characters/enemyBasics.js';
+import { playerGlanceChance } from '../../src/combat/glance.js';
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
@@ -22,7 +27,7 @@ import { _setSetPowersClockForTests, setPowerStates } from '../../src/items/sigi
 import { _setMartialPowersClockForTests } from '../../src/characters/martialPowers.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
-import { tallySkill } from '../../src/characters/skills.js';
+import { tallySkill, SKILLS } from '../../src/characters/skills.js';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
@@ -224,6 +229,25 @@ export function probes() {
     const monotone = grid.every((c, i) => i === 0 || c >= grid[i - 1]);
     fixed('STA-glance', Math.abs(leather - 0.25) < 0.01 && plate === 0 && monotone && grid.at(-1) < GLANCE_MOST && bare > leather,
       `Dodging 100 / AGI 100: leather 12.25 kg ${leather.toFixed(3)}, unarmoured ${bare.toFixed(3)}, plate 30.5 kg ${plate}; AGI 115 unarmoured at Dodging 0/50/100/140/196/200/999: ${grid.map((c) => c.toFixed(3)).join('/')} (most ${GLANCE_MOST.toFixed(3)})`);
+  }
+  // 5d'. R4.2 on the production path: a monster's blows at an unarmoured Dodging 100 / AGI 100 player through
+  //      calculateAttackDamage (the formula tail rolls the glance); the share of landed blows the host is told glanced
+  //      matches the chance. BALANCE.enforce.defence is on (R4).
+  {
+    const r = mulberry(4402);
+    const career = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0 };
+    const p = { isPlayer: true, level: 20, stats: { strength: 50, intelligence: 50, willpower: 50, agility: 100, endurance: 50, personality: 50, speed: 50, luck: 50 },
+      skills: Object.assign(new Array(35).fill(50), { [SKILLS.Dodging]: 100 }), items: [], armorValues: new Array(7).fill(100), maxHealth: 1e6, health: 1e6, activeEffects: [] };
+    let hits = 0, glances = 0;
+    for (let i = 0; i < 4000; i++) {
+      const foe = makeEnemyEntity(23, ENEMY_BASICS[23], career, 20, r);
+      let said = false;
+      const d = calculateAttackDamage(foe, p, { rolls: r, dfRand: () => Math.floor(r() * 32768), playerReflexes: 2, say: (m) => { if (/glances/.test(m)) said = true; } });
+      if (d > 0) { hits++; if (said) glances++; }
+    }
+    const want = playerGlanceChance(p), got = hits ? glances / hits : 0;
+    fixed('STA-glance-production', BALANCE.enforce.defence === true && hits > 500 && Math.abs(got - want) < 0.03,
+      `enforce.defence ${BALANCE.enforce.defence}; monster 23 at an unarmoured Dodging 100 / AGI 100 player: ${glances}/${hits} landed blows glanced (${got.toFixed(3)}, chance ${want.toFixed(3)})`);
   }
   // 5e. R4.2 armour curve: a player's PCAAO armour keep bends from 0.55 towards 0.25 (end-game plate 0.19 -> ~0.35).
   {

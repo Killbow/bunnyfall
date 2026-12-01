@@ -411,7 +411,8 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   damageEquipment(attacker, target, damage, weapon, struck, { rolls, say });
   }
   // R2.4 (13 WP-20): the tail as a damage packet (src/combat/core/damagePacket.js), each step a registered term in
-  // today's order and rounding; nothing is capped (balanceConfig.js `enforce` is off)
+  // today's order and rounding; the terms are recorded, and the R3/R4 bounds live in their own modules (the glance
+  // term is R4.2's, balance/defence.js)
   const takenInfo = { kind: weapon && weaponSkillUsed(weapon.templateIndex) === SKILLS.Archery ? 'arrow' : 'melee', ...(blowInfo ?? {}) };
   const tail = makePacket(damage, { kind: takenInfo.kind });
   addTerm(tail, { id: TAIL.glance, op: 'fn', fn: (d) => { const g = glanceBlow(attacker, target, d, rolls, notes); if (g < d) say?.(localizedText('combat.glance', 'The blow glances off.')); return g; } });

@@ -232,8 +232,9 @@ try {
   const ward = CW.cromwarkWardDamage(1000) === Math.max(1, Math.round(1000 * BALANCE.CROMWARK_WARD_SHARE));
   const titan = CR.cromwarkTitanDamage({ maxHealth: 1000 }, 1e9) === Math.max(1, Math.ceil(1000 * BALANCE.CROMWARK_TITAN_HIT_SHARE));
   console.log(`balanceConfig: enforce offence ${BALANCE.enforce.offence} defence ${BALANCE.enforce.defence}, Cromwark ward share ${ward ? 'matches' : 'DIFFERS'}, titan share ${titan ? 'matches' : 'DIFFERS'}`);
-  // R3 switches the offence side on; the door shares this probe holds are defence (R4).
-  if (!ward || !titan || BALANCE.enforce.defence !== false) tableOff = 1;
+  // R3 switched the offence side on, R4 the defence side (player guard floor, armour curve, glance); the door shares
+  // this probe holds stay held to the code by foe_door_cases.csv.
+  if (!ward || !titan || BALANCE.enforce.offence !== true || BALANCE.enforce.defence !== true) tableOff = 1;
 } catch (e) { if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
 
 if (check) {

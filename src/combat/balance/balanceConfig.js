@@ -5,8 +5,10 @@
 // sustained composite x2.0, the opening pool x3.0, the critical channel, the low-skill to-hit floor, beast form by
 // level, Hand-to-Hand past 100, the skill curve, Dodging past 100, the pacify bound) are `OFFENCE` below; they are
 // written in the leaf ./offence.js, because pcaao.js, skills.js, openingPool.js and powerCeiling.js read them and sit
-// under modules this table imports (an import here would be a cycle). `enforce.defence` stays off until R4: the guard
-// side and the door shares below are still a record.
+// under modules this table imports (an import here would be a cycle).
+// R4 (fix plan R4.1-R4.2, D2): `enforce.defence` is on. The player's guard floor (src/combat/core/playerDoor.js), the
+// armour curve (pcaao.js) and the glance (src/combat/glance.js) read `DEFENCE` from the leaf ./defence.js and always
+// apply; like `enforce.offence`, the flag records that the side is a rule, not a switch the code reads.
 import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_LEAST } from '../../characters/powerCeiling.js';
 import { OFFENCE, SUSTAINED_MOST, OPENING_MOST } from './offence.js';
 import { SPELL_ECONOMY } from './spells.js';
@@ -21,8 +23,8 @@ import { SIFRIT_HIT_CAP, SIFRIT_SPELL_TAKEN } from '../../systems/sifrit/sifritL
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 
 export const BALANCE = Object.freeze({
-  /** R3: the offence side is a rule (OFFENCE, read by the code); the defence side is still a record (R4). */
-  enforce: Object.freeze({ offence: true, defence: false }),
+  /** R3 / R4: both sides are rules (OFFENCE and DEFENCE, read by the code from their leaves). */
+  enforce: Object.freeze({ offence: true, defence: true }),
   /** The R3 offence numbers and curves (./offence.js), with the two asymptotes. */
   OFFENCE,
   SUSTAINED_MOST,
