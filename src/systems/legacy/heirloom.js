@@ -106,14 +106,14 @@ export function legacyFold(entity) {
   }
   return mods;
 }
+export const heirloomDamagePct = (weapon) => (isHeirloom(weapon) ? HEIRLOOM_DAMAGE_PER_GEN * Math.min(HEIRLOOM_GEN_MAX, weapon.heirloom.gen | 0) : 0);
 export function heirloomWeaponDamage(weapon, damage) {
-  if (!isHeirloom(weapon)) return damage;
-  const pct = HEIRLOOM_DAMAGE_PER_GEN * Math.min(HEIRLOOM_GEN_MAX, weapon.heirloom.gen | 0);
+  const pct = heirloomDamagePct(weapon);
   return pct ? Math.trunc(damage * (1 + pct / 100)) : damage;
 }
 export const LEGACY_FOLD = 'projectLegacy';
 registerEntityFold(LEGACY_FOLD, legacyFold);
-registerWeaponDamageMod(LEGACY_FOLD, heirloomWeaponDamage);
+registerWeaponDamageMod(LEGACY_FOLD, heirloomWeaponDamage, heirloomDamagePct);
 
 export function heirloomLine(it) {
   if (!isHeirloom(it)) return null;

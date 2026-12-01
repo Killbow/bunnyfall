@@ -1,9 +1,14 @@
 // @ts-check
-// R2 (fix plan R2.3, 13 A8): THE BALANCE TABLE - today's combat caps and shares in one frozen place, read from the
-// modules that hold them, so the table cannot drift from the code. `enforce` is false: nothing reads this table to
-// change a number yet. R3 (13 WP-21) moves the caps here as the source and switches `enforce` on, at which point
-// damagePacket.js resolveDamage applies the category caps (13 A6) instead of only recording the categories.
-import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, GUARD_LEAST } from '../../characters/powerCeiling.js';
+// R2 (fix plan R2.3, 13 A8): THE BALANCE TABLE - the combat caps and shares in one frozen place, read from the
+// modules that hold them, so the table cannot drift from the code.
+// R3 (fix plan R3.1-R3.4, 13 WP-21, owner decisions D1-D4, D11): `enforce.offence` is on. The offence numbers (the
+// sustained composite x2.0, the opening pool x3.0, the critical channel, the low-skill to-hit floor, beast form by
+// level, Hand-to-Hand past 100, the skill curve, Dodging past 100, the pacify bound) are `OFFENCE` below; they are
+// written in the leaf ./offence.js, because pcaao.js, skills.js, openingPool.js and powerCeiling.js read them and sit
+// under modules this table imports (an import here would be a cycle). `enforce.defence` stays off until R4: the guard
+// side and the door shares below are still a record.
+import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_LEAST } from '../../characters/powerCeiling.js';
+import { OFFENCE, SUSTAINED_MOST, OPENING_MOST } from './offence.js';
 import { LEECH_CAP } from '../../items/lootPowers.js';
 import { RESIST_CAP } from '../../items/lootRarity.js';
 import { FOLD_RESIST_CAP } from '../../magic/spellcast.js';
@@ -15,10 +20,15 @@ import { SIFRIT_HIT_CAP, SIFRIT_SPELL_TAKEN } from '../../systems/sifrit/sifritL
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 
 export const BALANCE = Object.freeze({
-  /** false through R2: the table is a record, not a rule. */
-  enforce: false,
-  /** Per-registry blow tops (percent) and their product (powerCeiling.js blowRoom). */
+  /** R3: the offence side is a rule (OFFENCE, read by the code); the defence side is still a record (R4). */
+  enforce: Object.freeze({ offence: true, defence: false }),
+  /** The R3 offence numbers and curves (./offence.js), with the two asymptotes. */
+  OFFENCE,
+  SUSTAINED_MOST,
+  OPENING_MOST,
+  /** Per-registry blow tops (percent), their product (no longer reachable) and the composite's asymptote (powerCeiling.js blowRoom). */
   BLOW_TOPS,
+  BLOW_TOPS_PRODUCT,
   BLOW_MOST,
   /** Per-registry guard tops (percent less) and their product (powerCeiling.js guardRoom). */
   GUARD_TOPS,
@@ -31,7 +41,7 @@ export const BALANCE = Object.freeze({
   /** Martial path and Firmament blow caps (percent), each inside its own registry top. */
   MARTIAL_BLOW_MOST,
   FIRMAMENT_BLOW_TOTAL: BLOW_TOTAL_CAP,
-  /** Opening pool (openingPool.js): backstab, sneak and their combined most, as multipliers above one. */
+  /** Opening pool (openingPool.js): backstab and sneak bonuses and the curve's asymptote, as multipliers above one. */
   OPENING,
   /** Foe door shares and caps (src/combat/core/foeDoor.js). */
   STAFF_BOSS_SPELL_TAKEN,

@@ -27,7 +27,7 @@ import { equipEnemy } from '../../src/combat/hostCombat.js';
 import { enemyArmorValues } from '../../src/combat/enemyEquipment.js';
 import { liveStat } from '../../src/characters/statMods.js';
 import { chooseEnemyWeapon } from '../../src/combat/formulas.js';
-import { BLOW_TOPS, BLOW_MOST, GUARD_TOPS, GUARD_LEAST, blowRoom, guardRoom, openBlowCeiling, closeBlowCeiling, openGuardCeiling, closeGuardCeiling } from '../../src/characters/powerCeiling.js';
+import { BLOW_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_TOPS, GUARD_LEAST, blowRoom, guardRoom, openBlowCeiling, closeBlowCeiling, openGuardCeiling, closeGuardCeiling } from '../../src/characters/powerCeiling.js';
 import { SWING_MODS, playerAttackOptions } from '../../src/combat/playerWeapon.js';
 import { weaponTypeForItem } from '../../src/combat/fpsWeapon.js';
 import { EQUIP_SLOTS, equipTableOf } from '../../src/characters/equip.js';
@@ -180,7 +180,9 @@ function probes() {
     rri: { weaponBalance: modSetting('roleplay-realism-items', 'weaponBalance') },
     activeCore: formulaOverride('calculateAttackDamage') && MODULES.armorHitFormulaRedone ? 'pcaao' : 'classic',
   };
-  // P1: BLOW_MOST composite. Take every registry's whole top inside one open ceiling, then try more.
+  // P1: the blow composite. Take every registry's whole top inside one open ceiling, then try more. Since fix plan
+  // R3.1 the takes add within a category and pass the sustained curve, so their product stays under BLOW_MOST (x2.0)
+  // and the composite binds (it did not before: the product was exactly the tops' 43.18).
   {
     const was = openBlowCeiling();
     const taken = {};
@@ -191,7 +193,7 @@ function probes() {
     closeBlowCeiling(was);
     // Outside any ceiling (no weaponBlowMods frame) each call is capped by its own top only and nothing accumulates.
     const loose = [blowRoom(1000, 'loot'), blowRoom(1000, 'loot')];
-    out.blowCeiling = { BLOW_TOPS, BLOW_MOST: +BLOW_MOST.toFixed(4), taken, productOfTakes: +product.toFixed(4), compositeEverBinds: product < BLOW_MOST - 1e-9, extraAfterTops: extra, anonymousAfterTops: anon, outsideCeilingTwoLootCalls: loose };
+    out.blowCeiling = { BLOW_TOPS, BLOW_TOPS_PRODUCT: +BLOW_TOPS_PRODUCT.toFixed(4), BLOW_MOST: +BLOW_MOST.toFixed(4), taken, productOfTakes: +product.toFixed(4), compositeEverBinds: product < BLOW_TOPS_PRODUCT - 1e-9, compositeUnderMost: product < BLOW_MOST, extraAfterTops: extra, anonymousAfterTops: anon, outsideCeilingTwoLootCalls: loose };
   }
   {
     const was = openGuardCeiling();
@@ -289,7 +291,8 @@ function probes() {
     out.barbarianEntity = { mobileType: 143, careerIndex: real.careerIndex, isClass: real.isClass, groupByCareer: enemyEntityGroup(real.careerIndex), undeadGroup: ENEMY_GROUPS.Undead };
   }
   // P6: unaware / backstab / crit stacking on one dagger blow. Since fix plan S3a.8 the sneak double, the backstab and
-  // the unaware lines land inside calculateAttackDamage as one opening pool (openingPool.js), capped at x4.
+  // the unaware lines land inside calculateAttackDamage as one opening pool (openingPool.js); since R3.1 the pool's
+  // sum passes a curve bending towards x3.0 (it was a hard x4).
   {
     const w = makeWeapon(113, 9);
     const p = makePlayer({ skill: 100, str: 100, weapon: w, crit: 100 });
@@ -308,7 +311,7 @@ function probes() {
     out.sneakStack = { meanPerHit_front: base, backstab100: run(100, false), unaware: run(0, true), backstab100_unaware: run(100, true) };
     out.sneakStack.ratio_backstab_unaware = +(out.sneakStack.backstab100_unaware / base).toFixed(3);
     out.sneakStack.ratio_max = +(Math.max(out.sneakStack.backstab100, out.sneakStack.unaware, out.sneakStack.backstab100_unaware) / base).toFixed(3);
-    out.sneakStack.withinOpeningCap = out.sneakStack.ratio_max <= 4 + 0.05; // crit and rounding move single blows a little
+    out.sneakStack.withinOpeningCap = out.sneakStack.ratio_max <= 3 + 0.05; // crit and rounding move single blows a little
   }
   // P7: swing period floor and pace: SPD 100, a dagger, every pace registrant at its 50% ceiling.
   {

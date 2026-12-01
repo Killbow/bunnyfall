@@ -12,6 +12,12 @@
 // weapon family; stats past 100 keep their raised maximum; the cast cadence is fpsSpellCasting's 0.7 s / rate; the bow
 // cycle is getBowCooldownTime(live Speed); werewolves get their +30 Critical Strike; the Claymore is template 122
 // (it was 115, the Staff).
+// Fix plan R3.1 (2026-12-01): the composed layers no longer multiply the finished blow. Each layer is a list of registry
+// takes asked of the production blowRoom inside the blow's own frame (a bench blow mod, registered like the game's), so
+// they and the production mastery pass the one offence composite (balance/offence.js, x2.0 asymptote) exactly as live
+// registries do. layer_mult stays the raw composed product (the ask); layer_eff is what the composite let through,
+// with the build's production mastery, measured in a frame. The opener passes `unaware` to the core, whose opening pool
+// holds the sneak and the backstab since R1 S3a.8 (the bench used to double after the core as well).
 import fs from 'node:fs';
 import path from 'node:path';
 import { makePlayer, makeWeapon, makeFoe, swingPeriod, mulberry32 } from './meleeCore.mjs';
@@ -23,7 +29,7 @@ import { getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, BOW_NUM_FRAMES, HIT_FRAME_
 import { liveStat } from '../../src/characters/statMods.js';
 import { newMods } from '../../src/characters/entityMods.js';
 // Registers the mastery blow and pace mods, as weaponRig.js -> martialPowers.js -> weaponMastery.js does in the game.
-import { blowSkillOf } from '../../src/characters/weaponMastery.js';
+import { blowSkillOf, weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { playerAttackOptions } from '../../src/combat/playerWeapon.js';
 import { buildAt } from '../heroMeasure.mjs';
 import { calculateCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
@@ -34,7 +40,8 @@ import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
 import { staffBossHit, STAFF_BOSS_SPELL_TAKEN } from '../../src/characters/eliteFoes.js';
 import { sifritTitanDamage, SIFRIT_HP_PER_PLAYER, SIFRIT_SPELL_TAKEN } from '../../src/systems/sifrit/sifritLaw.js';
 import { partyToughness } from '../../src/party/partyScale.js';
-import { BLOW_TOPS } from '../../src/characters/powerCeiling.js';
+import { BLOW_TOPS, blowRoom, openBlowCeiling, closeBlowCeiling } from '../../src/characters/powerCeiling.js';
+import { registerWeaponBlowMod } from '../../src/characters/entityMods.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { allRecords, REF_TARGET } from './magicCatalogue.mjs';
 import { best, spellOfSlots } from './magicSpellmaker.mjs';
@@ -75,16 +82,35 @@ function tierStats(t) {
 //        per family (Long Blade / Archery +40 %, Axe below half / Blunt at or above half health +80 %, Short Blade
 //        +0 % blow but +40 % swing pace).
 // extreme: every other registry at BLOW_TOPS (needs every conditional line live at once: unaware, first hit, execute ...).
-const top = (k) => 1 + BLOW_TOPS[k] / 100;
-const OPT = 1.41 * 1.12 * 1.30 * 1.25 * 1.30;
-const CEIL = ['sigil', 'sets', 'loot', 'firmament', 'martial'].reduce((a, k) => a * top(k), 1);
+// Items are a gear take (the roll pool sits in the gear category, as lootRarity / heirloom seed it in production).
+const ITEMS = [['loot', 41]];
+const OPT_TAKES = [...ITEMS, ['sigil', 12], ['sets', 30], ['loot', 25], ['firmament', 30]];
+const CEIL_TAKES = [...ITEMS, ...['sigil', 'sets', 'loot', 'firmament', 'martial'].map((k) => [k, BLOW_TOPS[k]])];
+const rawOf = (takes) => takes.reduce((a, [, p]) => a * (1 + p / 100), 1);
 const LAYERS = {
-  none: { mult: 1, note: 'production roll only' },
-  items: { mult: 1.41, note: 'EQP item roll stack x1.41' },
-  opt: { mult: OPT, note: 'items x1.41, sigil 12, sets 30, loot 25, firmament 30; mastery in the production roll' },
-  optMartial: { mult: OPT * 1.15, note: 'opt + martial Blademaster 15' },
-  ceiling: { mult: 1.41 * CEIL, note: `items x1.41 x every registry top but mastery (x${CEIL.toFixed(2)}); mastery in the production roll` },
+  none: { takes: [], note: 'production roll only' },
+  items: { takes: ITEMS, note: 'EQP item roll stack +41% (gear)' },
+  opt: { takes: OPT_TAKES, note: 'items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll' },
+  optMartial: { takes: [...OPT_TAKES, ['martial', 15]], note: 'opt + martial Blademaster 15' },
+  ceiling: { takes: CEIL_TAKES, note: 'items 41 + every registry top but mastery through the composite; mastery in the production roll' },
 };
+for (const l of Object.values(LAYERS)) l.mult = rawOf(l.takes);
+// The bench layer, asked of blowRoom inside the production frame (weaponBlowMods), after the game's own registrants.
+let LAYER = null;
+registerWeaponBlowMod('bench-layers', (weapon, d) => {
+  if (!LAYER || !(d > 0)) return d;
+  for (const [reg, pct] of LAYER.takes) d *= 1 + blowRoom(pct, reg) / 100;
+  return d;
+});
+// What the composite lets through for a layer plus the build's production mastery percent (a frame of its own).
+function layerEff(lay, masteryPct) {
+  const was = openBlowCeiling();
+  try {
+    let k = 1 + blowRoom(masteryPct, 'mastery') / 100;
+    for (const [reg, pct] of LAYERS[lay].takes) k *= 1 + blowRoom(pct, reg) / 100;
+    return k;
+  } finally { closeBlowCeiling(was); }
+}
 
 // --- spell kit (opt / extreme casters), the documented caps, registered like the game's mods ---------------------
 let KIT = null;
@@ -125,7 +151,7 @@ function stream(build, t, seed) {
   const st = tierStats(t);
   const ev = [];
   const foe = makeFoe('monster_av0', t.L);
-  const mult = LAYERS[build.layers?.(t) ?? 'none'].mult;
+  const layer = LAYERS[build.layers?.(t) ?? 'none'];
   const statsO = { ...st.s };
   let weapon = null, skill = st.skill;
   if (build.beast) { for (const k of ['strength', 'agility', 'endurance', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + 40); skill = Math.min(t.online ? 140 : 100, skill) + 30; }
@@ -145,9 +171,11 @@ function stream(build, t, seed) {
     if (weapon) weapon.currentCondition = weapon.maxCondition;
     foe.health = foe.maxHealth * 0.75;
     const opts = playerAttackOptions(weapon, build.ranged ? 'StrikeDown' : STRIKES[Math.floor(rng() * 6)], opener ? 100 : 0, rng);
-    let d = calculateAttackDamage(player, foe, { ...opts, weaponAnimTime: 0, dfRand: () => Math.floor(rng() * 32768) });
-    if (d > 0 && opener) d *= 2;    // playerWeapon.js:408 sneak double on an unaware foe (the x3 backstab is in the core)
-    ev.push([at, d * mult, 'blow']);
+    LAYER = layer.takes.length ? layer : null;
+    // The opener lands on an unaware foe from behind: backstab and sneak are the core's opening pool (S3a.8, R3.1).
+    const d = calculateAttackDamage(player, foe, { ...opts, unaware: !!opener, weaponAnimTime: 0, dfRand: () => Math.floor(rng() * 32768) });
+    LAYER = null;
+    ev.push([at, d, 'blow']);
   };
   // magic side
   const kit = t.online && build.spells ? { power: 80, castSpeed: 45 } : null;
@@ -183,7 +211,11 @@ function stream(build, t, seed) {
     n++; now += period;
   }
   KIT = null;
-  return { ev: ev.sort((a, b) => a[0] - b[0]), casts, period };
+  // The layer's composite with this build's production mastery (foe at 75% health, as every blow above).
+  foe.health = foe.maxHealth * 0.75;
+  const mastery = weapon ? weaponPastPct(weapon, player, foe) : 0;
+  const eff = layerEff(build.layers?.(t) ?? 'none', mastery);
+  return { ev: ev.sort((a, b) => a[0] - b[0]), casts, period, eff, mastery };
 }
 
 // --- metrics from a stream -----------------------------------------------------------------------------------------
@@ -219,23 +251,23 @@ const BUILDS = [
   { id: 'Vampire (Longsword + Blood Fire)', weapon: LONGSWORD, vampire: true, discipline: true, layers: (t) => (t.online ? 'opt' : 'none') },
 ];
 
-const rows = [['tier', 'level', 'build', 'layers', 'layer_mult', 'period_s', 'mean_hit', 'max_hit', ...WINDOWS.map((w) => `dps_${w}s`), 'casts_300s',
+const rows = [['tier', 'level', 'build', 'layers', 'layer_mult', 'mastery_pct', 'layer_eff', 'period_s', 'mean_hit', 'max_hit', ...WINDOWS.map((w) => `dps_${w}s`), 'casts_300s',
   'ttk_rep_s', 'ttk_elite_s', 'ttk_staffboss_s', 'ttk_sifrit_open_s', 'rep_hp', 'elite_hp', 'staff_hp', 'sifrit_hp', 'verification']];
 const table = [];
 for (const t of TIERS) for (const b of BUILDS) {
   const lay = b.layers?.(t) ?? 'none';
   const dps = WINDOWS.map(() => []), ttks = [[], [], [], []];
-  let maxHit = 0, hits = 0, sum = 0, casts = 0, period = 0;
+  let maxHit = 0, hits = 0, sum = 0, casts = 0, period = 0, eff = 1, mastery = 0;
   for (let s = 0; s < N; s++) {
     const r = stream(b, t, 90001 + s * 7919 + t.L * 31);
-    period = r.period; casts += r.casts;
+    period = r.period; casts += r.casts; eff = r.eff; mastery = r.mastery;
     WINDOWS.forEach((w, i) => dps[i].push(r.ev.filter(([at]) => at <= w).reduce((a, [, d]) => a + d, 0) / w));
     for (const [, d, k] of r.ev) if (k === 'blow' && d > 0) { hits++; sum += d; if (d > maxHit) maxHit = d; } else if (d > maxHit) maxHit = d;
     ttks[0].push(ttk(r.ev, t.repHp)); ttks[1].push(ttk(r.ev, t.repHp * 5));
     ttks[2].push(ttk(r.ev, 1714, 'staff')); ttks[3].push(ttk(r.ev, SIFRIT_HP_PER_PLAYER, 'sifrit'));
   }
   const f = (v) => (Number.isFinite(v) ? +v.toFixed(2) : '>300');
-  const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
+  const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +mastery.toFixed(1), +eff.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
     ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, 1714, SIFRIT_HP_PER_PLAYER,
     lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
@@ -253,12 +285,12 @@ for (let s = 0; s < N; s++) {
   pr.elite.push(ttk(ev, pt.repHp * 5, null, 4, partyToughness(4)));
   pr.sifrit.push(ttk(ev, SIFRIT_HP_PER_PLAYER * 4, 'sifrit', 4));
 }
-const partyRow = ['opt', 30, 'Party of 4 (melee, ranged, mage, tank)', 'opt', '', '', '', '', '', '', +median(pr.dps).toFixed(1), '', '', '', +median(pr.elite).toFixed(2), '', Number.isFinite(median(pr.sifrit)) ? +median(pr.sifrit).toFixed(1) : '>300',
+const partyRow = ['opt', 30, 'Party of 4 (melee, ranged, mage, tank)', 'opt', '', '', '', '', '', '', '', '', +median(pr.dps).toFixed(1), '', '', '', +median(pr.elite).toFixed(2), '', Number.isFinite(median(pr.sifrit)) ? +median(pr.sifrit).toFixed(1) : '>300',
   pt.repHp, pt.repHp * 5, '', SIFRIT_HP_PER_PLAYER * 4, `composed; toughness ${partyToughness(4)}`];
 rows.push(partyRow);
 
 const q = (v) => { const x = String(v); return /[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
 fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/benchmarks.csv'), rows.map((r) => r.map(q).join(',')).join('\n') + '\n');
-console.log(`| tier | build | layers | mean hit | max hit | dps 5s | dps 15s | dps 60s | dps 300s | TTK rep | TTK elite | TTK staff boss | TTK Sifrit |`);
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
-for (const r of [...table, partyRow]) console.log(`| ${r[0]} | ${r[2]} | ${r[3]} | ${r[6]} | ${r[7]} | ${r[8]} | ${r[9]} | ${r[10]} | ${r[11]} | ${r[13]} | ${r[14]} | ${r[15]} | ${r[16]} |`);
+console.log(`| tier | build | layers | layers x mastery, raw -> composite | mean hit | max hit | dps 5s | dps 15s | dps 60s | dps 300s | TTK rep | TTK elite | TTK staff boss | TTK Sifrit |`);
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+for (const r of [...table, partyRow]) console.log(`| ${r[0]} | ${r[2]} | ${r[3]} | ${r[4] === '' ? '' : `x${(r[4] * (1 + r[5] / 100)).toFixed(2)} -> x${r[6]}`} | ${r[8]} | ${r[9]} | ${r[10]} | ${r[11]} | ${r[12]} | ${r[13]} | ${r[15]} | ${r[16]} | ${r[17]} | ${r[18]} |`);

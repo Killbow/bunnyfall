@@ -7,6 +7,9 @@
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
+// ablRig.mjs sets the ?abilities lane on import; set the lane this run asked for again (R3: before this, --online ran
+// without the online lane, so weapon mastery past 100 never reached the reference swing its label names).
+globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
 const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
@@ -93,8 +96,8 @@ if (!ONLINE) {
   let struck = null;
   setPlayerDoor({ player: () => cut, foes: () => (struck ? [struck] : []), hurtFoe: (f, n) => extra.push(n) });
   const foeOf = (aware, back, share = 1) => { const t = target(); t.health = Math.round(t.maxHealth * share); return { entity: t, ai: { feet: [0, 0, 1.8], yaw: back ? 0 : Math.PI, height: 1.7, detected: aware, isHostile: true } }; };
-  const one = (hero, foe, { tech = null, backstab = false, rolls }) => {
-    const opts = playerAttackOptions(mace, tech ? 'StrikeDown' : 'StrikeRight', backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
+  const one = (hero, foe, { tech = null, backstab = false, rolls, strike = null }) => {
+    const opts = playerAttackOptions(mace, strike ?? (tech ? 'StrikeDown' : 'StrikeRight'), backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
     const blow = tech ? swingBlow(tech, 0, { feet: [0, 0, 0], yaw: 0 }, { use: {} }) : null;
     if (blow) opts.toHitMod += blow.toHit;
     const unaware = foe.ai.detected === false;
@@ -108,14 +111,20 @@ if (!ONLINE) {
     if (blow) withLanding(opening, () => tellTechniqueLanded(blow, foe, plainOfOpening(dmg, opening)));
     return dmg + extra.reduce((a, b) => a + b, 0);
   };
-  const avg = (fn) => { const r = mulberry(77); let s = 0; for (let i = 0; i < N; i++) s += fn(r); return s / N; };
+  // Mean per press (misses count 0) and mean per landed press: a technique's to-hit bonus lands more presses, so the
+  // per-hit column is the size of the hit (13 A2 "largest single opening hit"), the per-press one its expected value.
+  const avg = (fn) => { const r = mulberry(77); let s = 0, n = 0; for (let i = 0; i < N; i++) { const d = fn(r); s += d; if (d > 0) n++; } return { press: s / N, hit: n ? s / n : 0 }; };
   const ref = avg(r => one(plainHero, foeOf(true, false), { rolls: r }));
   rows.push(['mace plain swing, Blunt 200 mastered (mastery +80% at >=50% health), neutral foe', ref]);
+  // The techniques swing StrikeDown, which rolls higher than StrikeRight: the last column compares with a plain
+  // StrikeDown swing, so it measures the opening and the technique only.
+  const refDown = avg(r => one(plainHero, foeOf(true, false), { rolls: r, strike: 'StrikeDown' }));
+  rows.push(['mace plain swing StrikeDown (the strike the techniques use), neutral foe', refDown]);
   rows.push(['Cutthroat path, plain swing, neutral', avg(r => one(cut, foeOf(true, false), { rolls: r }))]);
   rows.push(['Cutthroat Blackjack (base 1.4), neutral', avg(r => one(cut, foeOf(true, false), { tech: 'blackjack', rolls: r }))]);
   rows.push(['  + foe unaware: Cheap Shot +25% and sneak x2 pooled, rider repeats the plain blow', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
   rows.push(['  + from behind with Backstabbing 200 (x3)', avg(r => one(cut, foeOf(false, true), { tech: 'blackjack', backstab: true, rolls: r }))]);
   rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
-  console.log(`ONLINE (?online): mean damage per press, ${N} seeded draws, multiple of the first row`);
-  for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.toFixed(1).padStart(8)}  x${(m / ref).toFixed(2)}`);
+  console.log(`ONLINE (?online): mean damage per press and per landed press, ${N} seeded draws, multiples of the first row`);
+  for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.press.toFixed(1).padStart(8)}  x${(m.press / ref.press).toFixed(2)}   per hit ${m.hit.toFixed(1).padStart(7)}  x${(m.hit / ref.hit).toFixed(2)}   vs StrikeDown x${(m.hit / refDown.hit).toFixed(2)}`);
 }

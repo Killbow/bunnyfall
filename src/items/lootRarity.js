@@ -1683,14 +1683,17 @@ export function lineComparison(entity, item, replaces = []) {
   });
   return { rows, lost };
 }
+export function affixDamagePct(weapon) {
+  if (!lootRarityOn() || !Array.isArray(weapon?.affixes)) return 0;
+  return readLines(weapon).reduce((n, a) => n + (a.id === 'damage' ? (a.value | 0) : 0), 0);
+}
 export function affixWeaponDamage(weapon, damage) {
-  if (!lootRarityOn() || !Array.isArray(weapon?.affixes)) return damage;
-  const pct = readLines(weapon).reduce((n, a) => n + (a.id === 'damage' ? (a.value | 0) : 0), 0);
+  const pct = affixDamagePct(weapon);
   return pct ? Math.trunc(damage * (1 + pct / 100)) : damage;
 }
 export const LOOT_RARITY_FOLD = 'lootRarity';
 registerEntityFold(LOOT_RARITY_FOLD, affixFold);
-registerWeaponDamageMod(LOOT_RARITY_FOLD, affixWeaponDamage);
+registerWeaponDamageMod(LOOT_RARITY_FOLD, affixWeaponDamage, affixDamagePct);
 
 // A local copy of the classic identified rule, since tradeModes.js imports this file.
 const identified = (item) => !enchanted(item) || item?.isIdentified === true;

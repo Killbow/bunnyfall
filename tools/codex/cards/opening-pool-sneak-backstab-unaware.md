@@ -23,12 +23,12 @@ related:
   - combat-formulas-and-power-ceiling
   - martial-passives-signatures-and-riders
 invariants:
-  - "A landed blow's opening factor is `1 + min(3, lead + lines)`: lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. The ceiling is x4 over the plain landed hit."
+  - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
   - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row; `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
   - "Unaware lines call `poolOpening(info, share)`; without `info.opening` (estimates) they multiply on their own as before."
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
-  - "A weapon technique's multiplier counts inside the x4 when an opener landed (`techniqueOpening`), but never drops below its own value. Riders get `plainOfOpening(dmg)`; Blackjack's second hit takes only `openingRoom(1)` inside `withLanding`."
+  - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; Blackjack's second hit takes only what `openingRoom(1)` says the curve still gives inside `withLanding`."
   - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
   - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage` (cleave divides it out)."
 dfu:

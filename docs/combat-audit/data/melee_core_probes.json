@@ -34,22 +34,24 @@
    "mastery": 80,
    "martial": 40
   },
-  "BLOW_MOST": 43.1827,
+  "BLOW_TOPS_PRODUCT": 43.1827,
+  "BLOW_MOST": 2,
   "taken": {
    "sigil": 12.00000000000001,
-   "sets": 200,
-   "loot": 240,
-   "firmament": 50,
-   "mastery": 80,
-   "martial": 39.99999999999999
+   "sets": 71.95767195767195,
+   "loot": 2.9585798816567976,
+   "firmament": 0.3109101187111385,
+   "mastery": 0.2549296046659766,
+   "martial": 0.08653636873001691
   },
-  "productOfTakes": 43.1827,
-  "compositeEverBinds": false,
+  "productOfTakes": 1.9959,
+  "compositeEverBinds": true,
+  "compositeUnderMost": true,
   "extraAfterTops": 0,
-  "anonymousAfterTops": 0,
+  "anonymousAfterTops": 0.18874901117398313,
   "outsideCeilingTwoLootCalls": [
-   240,
-   240
+   92.72727272727272,
+   92.72727272727272
   ]
  },
  "guardCeiling": {
@@ -424,11 +426,11 @@
  },
  "sneakStack": {
   "meanPerHit_front": 24.066,
-  "backstab100": 72.168,
-  "unaware": 60.087,
-  "backstab100_unaware": 83.984,
-  "ratio_backstab_unaware": 3.49,
-  "ratio_max": 3.49,
+  "backstab100": 60.056,
+  "unaware": 56.018,
+  "backstab100_unaware": 62.33,
+  "ratio_backstab_unaware": 2.59,
+  "ratio_max": 2.59,
   "withinOpeningCap": true
  },
  "swingPace": [

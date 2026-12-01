@@ -1,6 +1,6 @@
 import { enchantArmorMod, enchantArmorDisplayMod, enchantSkillMod, enchantWeightAllowanceMult } from '../magic/enchantments.js';
 import { addEquipChangeListener } from './equip.js';
-import { openBlowCeiling, closeBlowCeiling } from './powerCeiling.js';
+import { openBlowCeiling, closeBlowCeiling, seedBlowRoom } from './powerCeiling.js';
 import { NUMBER_BODY_PARTS } from '../items/armorMaterials.js';
 export { NUMBER_BODY_PARTS };
 export const STANDING_CHANNELS = 5;
@@ -19,7 +19,18 @@ export function registerEntityFold(name, fn) { if (typeof fn === 'function') _fo
 export const entityFoldNames = () => [...(_folds.keys())];
 
 const _weaponMods = new Map();
-export function registerWeaponDamageMod(name, fn) { if (typeof fn === 'function') _weaponMods.set(name, fn); else _weaponMods.delete(name); }
+// A roll mod that adds a percent (affix damage, heirloom) names it with `pctOf`, so the blow's composite counts it
+// (fix plan R3.1: the roll pool sits in the gear category of the one offence composite).
+const _rollPcts = new Map();
+export function registerWeaponDamageMod(name, fn, pctOf = null) {
+  if (typeof fn === 'function') _weaponMods.set(name, fn); else _weaponMods.delete(name);
+  if (typeof fn === 'function' && typeof pctOf === 'function') _rollPcts.set(name, pctOf); else _rollPcts.delete(name);
+}
+export function weaponRollPct(weapon) {
+  let pct = 0;
+  for (const fn of _rollPcts.values()) pct += Number(fn(weapon)) || 0;
+  return pct;
+}
 const _blowMods = new Map();
 export function registerWeaponBlowMod(name, fn) { if (typeof fn === 'function') _blowMods.set(name, fn); else _blowMods.delete(name); }
 const NO_BLOW_INFO = Object.freeze({ unaware: false });
@@ -27,6 +38,7 @@ export function weaponBlowMods(weapon, damage, attacker, target, info = NO_BLOW_
   let d = damage;
   const was = openBlowCeiling();
   try {
+    if (weapon) seedBlowRoom(weaponRollPct(weapon));
     for (const fn of _blowMods.values()) {
       try { const next = fn(weapon, d, attacker, target, info ?? NO_BLOW_INFO); if (Number.isFinite(next)) d = next; } catch (e) { console.warn('[entityMods] a blow modifier threw', e?.message ?? e); }
     }
