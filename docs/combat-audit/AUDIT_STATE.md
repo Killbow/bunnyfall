@@ -286,3 +286,9 @@ branch, never merge to main** (main can reach players: the live box pulls `main`
   +20% preview factor removed; 72 technique pieces 0 law findings. MORNING DECISION (n): martial path signatures still
   use the technique runner/key (kept, as plan leaves martial unchanged); retire too? (o) Volley passive largest.
   Disk: C: hit full once; lead removed merged worktrees (50 GB free).
+- R6.1 DONE: #292 timing, #294 buffs, #295 budgets (abilityBudget.js + abilityBudget.mjs), #296 procs, #297 tools (R6.3
+  builds on it). Ladder 1.3-1.5x swing, capstones 2.25x, 0 out of band (was 194). Open questions (R6.1 report): damage
+  per fatigue 0.05-0.33x a swing vs 13 A7 0.5-1.0x; shield durations 50-100 s; budget set at rank 100 (lower heroes
+  1.21-2.06x); linked follow-ups unmeasured; One Perfect Stroke 9.4x / 26.6x with full opening chain -> R6.3.
+- Morning decisions recorded (DECISIONS.md M1-M16) and plan section 15 added (F1-F4, R6.2b). R6.1 + R6.2 merged into
+  combat/integration; gate + golden regen running. Next: R6.3-R6.6, R6.2b, F1, F2, F3 in parallel worktrees.

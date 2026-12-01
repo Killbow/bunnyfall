@@ -47,3 +47,6 @@ Recorded as the owner answers them, 2026-11-30.
 | M14 | RR +10 accuracy for long draws | Keep. |
 | M15 | Martial paths | **Retire martial paths in favour of the ability system** (not only the signatures). Follow-up R6.2b, same pattern as techniques: nothing a player owns is lost (conversion/refund to be designed). |
 | M16 | Offline pure casters vs bosses | Give offline the online in-fight magicka regen. |
+| M17 | Ability fatigue efficiency (R6.1) | Cheapen ability fatigue so damage per fatigue is 0.5-1.0x a swing (13 A7). |
+| M18 | Ability shield durations (R6.1) | Keep 50-100 s (one pool per duration). |
+| M19 | Ability budget per rank (R6.1) | Set the budget per rank: every rank sees ladder abilities at 1.3-1.5x a swing. |
