@@ -47,5 +47,15 @@ export function activateFrame(gate, {
     gate.castPending = false;
     return { cast, activate: false };
   }
+  if (complete && claimed()) return { cast, activate: false };   // WRITTEN WORLD: a note under the crosshair takes the press
   return { cast, activate: complete, pressCast: complete && !!gate.pressCast };
+}
+
+// Claimers are asked, in turn, when an activation completes in any mode; the first to answer true takes the press
+// (src/written/writtenWorld.js reads a note left in the world). Returns the unclaim.
+const _claims = new Set();
+export function claimActivation(/** @type {() => boolean} */ fn) { _claims.add(fn); return () => { _claims.delete(fn); }; }
+function claimed() {
+  for (const fn of _claims) { try { if (fn()) return true; } catch (e) { console.warn('[activate] a claimer threw', e?.message ?? e); } }
+  return false;
 }

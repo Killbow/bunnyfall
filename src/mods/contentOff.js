@@ -54,6 +54,9 @@ export const CONTENT = Object.freeze({
   rpRolls: true,
   // Off: no "Have your fortune read" row at temples and taverns, and /fortune says so (rp/rolls/fortunes.js).
   fortunes: true,
+  // Off: no blank journals in shops, journals and players' books stay shut, no /note, and NPCs repeat no players' deeds
+  // (src/written/, src/net/writtenLaw.js). Books, notes and rumours stay on the account service.
+  writtenWorld: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

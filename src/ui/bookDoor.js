@@ -8,6 +8,7 @@ import { getBookFileName } from '../items/books.js';
 import { openPortBook } from '../items/portBooks.js';
 import { setBookAuthor } from '../items/itemInfo.js';
 import { openLocalizedBookFile } from './localizedBook.js';
+import { openWrittenItem } from '../written/writtenBooks.js';   // WRITTEN WORLD: journals and players' books
 
 export function createBookReaderWindow(bookFile) {
   const model = new BookReaderWindow(bookFile);
@@ -17,6 +18,7 @@ export function createBookReaderWindow(bookFile) {
 
 export function makeOpenBookHook({ fetchBytes, showReader }) {
   return async (item, onFail) => {
+    if (openWrittenItem(item, showReader, onFail, createBookReaderWindow)) return;   // WRITTEN WORLD
     const port = openPortBook(item?.message ?? -1);
     const name = port ? null : getBookFileName(item?.message ?? -1);
     if (!port && !name) { onFail?.(); return; }

@@ -75,6 +75,7 @@ import { createSiegeHerald } from './siegeHerald.js';
 import { BATTLE_NONE_TEXT, createSiegeSession, isBattleLeaveCommand } from './siegeSession.js';
 import { accountId, accountSecret } from './social.js';
 import { parseStaffCommand } from './staffCommands.js';
+import { createWrittenWorld } from '../written/writtenWorld.js';   // WRITTEN WORLD
 import { createStaffMessages } from './staffMessages.js';
 import { createStaffTeleportClient } from './staffTeleport.js';
 import { parseSeatCommand, parseSiegeCommand } from './townSeatBook.js';
@@ -286,6 +287,7 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onClock = (offsetMs) => { const was = shared._sharedOffsetMs; shared._sharedOffsetMs = offsetMs; shared._sharedClockHeard = true; if (Math.abs(offsetMs - was) > 1000) onlineArrival(); hearSharedClock(); };
     shared.online.onOverworld = (msg) => (msg?.k === 'gr' ? searchPartyHeard(msg) : overworldLedgerHeard(msg));
     shared.remotePlayers = new RemotePlayers({ renderer, deps: { fetchBytes, palette, getTexture, uploadRecordFrame, audio } });
+    shared.written = createWrittenWorld({ shared, renderer, getTexture, uploadRecordFrame });   // WRITTEN WORLD: notes, gossip, /note
     const enhanced = isEnhanced();
     shared.peerBodies = new PeerBodies({ renderer, enabled: () => enhanced && morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => collider, gate: BODY_BUILD_GATE, horses: () => horseRigFor(renderer), buildOpts: playerBuildOpts });
     const eotbArt = createEotbArt({ renderer });
@@ -394,6 +396,7 @@ export function createOnlineSessionWorld(shared) {
         if (shared.cromwark.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffCommands?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (shared.written?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;   // WRITTEN WORLD
         if (shared.staffHost?.claims(tabId)) return shared.staffHost.send(tabId, text);
         { const arg = breachCommandOf(text); if (arg != null) { if (!shared.egClient) shared.chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else shared.egClient.command(arg); return true; } }
         if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {

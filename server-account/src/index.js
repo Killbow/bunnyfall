@@ -67,6 +67,7 @@ import { mailRoutes } from './routes/mailRoutes.js';
 import { storageRoutes } from './routes/storageRoutes.js';
 import { rpRoutes, RP_SAVE_PATH } from './routes/rpRoutes.js';   // BUNNYFALL RP suite: who you are
 import { RP_BODY_BYTES } from '../../src/net/rpProfileLaw.js';
+import { writtenRoutes } from './routes/writtenRoutes.js';   // WRITTEN WORLD
 
 const service = {
   async fetch(request, env, said = { parts: '' }, exec = null) {
@@ -352,6 +353,7 @@ const service = {
       { const res = await worldRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await mailRoutes({ request, env, held, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await rpRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
+      { const res = await writtenRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }   // WRITTEN WORLD
       { const res = await storageRoutes({ request, env, subtle, nowS, origin, url, path, slot, realmSlot, poiPath, ctx, body, who }); if (res !== NEXT) return res; }
 
       return no('method', 405, origin);
