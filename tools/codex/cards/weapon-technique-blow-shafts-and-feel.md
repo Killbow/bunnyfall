@@ -1,6 +1,6 @@
 ---
 slug: weapon-technique-blow-shafts-and-feel
-title: "Technique Blow, Shafts, Marks, and Feel"
+title: "Technique Blow, Shafts, Marks, and Feel (now for signatures and abilities)"
 domain: combat
 kind: subcard
 parent: weapon-techniques-overview
@@ -13,7 +13,6 @@ files:
   - src/render/spellImpactFx.js
   - src/ui/enhancedHud.js
   - src/ui/enhancedPlusStyle.js
-  - src/ui/techniqueCard.js
   - src/ui/techniqueGlyph.js
   - src/ui/quickslotTags.js
   - src/combat/playerWeapon.js
@@ -28,6 +27,7 @@ related:
   - enemy-telegraphs-poise-and-punish
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
+  - "The loot techniques are retired (R6.2, D14a); these blows, shafts, marks and springs now serve martial signatures and the ability rig. The item card's technique box is gone: a technique line shows as a passive line."
   - "`scaleBlowDamage` returns `max(1, round(damage * mult))` for `damage > 0` and passes misses and blocks unchanged."
   - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) gets the sneak-attack double inside the core's one opening pool (`opening-pool-sneak-backstab-unaware`), for melee and every shaft kind; a technique's bonus joins the pool through `techniqueOpening`, so blow and opening bend towards x3.0 (R3.1)."
   - "`playerBody` (rival or duel bodies) is never a technique target."
@@ -59,4 +59,4 @@ Ranged techniques integrate with `src/combat/arrowFlight.js`. Piercing Shot sets
 
 Aiming and impact visuals share the blue technique palette (`TECH_COLOR = [0.35, 0.78, 1]` and `TECH_CHIP_COLOUR = '#59c7ff'`). Ground aim decals render through `techniqueUniform` and `techniqueQuadHalf` in `src/render/foeTelegraph.js`, while impact bursts use `TECH_FX_LOOK` in `src/render/spellImpactFx.js`.
 
-`src/combat/technique/techniqueFx.js` drives `TechView` and `TechHands` springs (`techniqueView()` and `techniqueHands()`), keeping camera roll within `3` degrees (negated for X-mirrored host lenses) and kicking `TechHands` only on positive `y` (downward dip) alongside `PlayerWeapon.techniqueStrike` (`src/combat/playerWeapon.js`). On the HUD, `setHudTechniqueChips` (`src/ui/enhancedHud.js`, `src/ui/enhancedPlusStyle.js`, `src/ui/techniqueCard.js`, `src/ui/techniqueGlyph.js`, and `src/ui/quickslotTags.js`) renders key labels via `actionKeyWord` and hides chips during duels (`sigilDueling()`).
+`src/combat/technique/techniqueFx.js` drives `TechView` and `TechHands` springs (`techniqueView()` and `techniqueHands()`), keeping camera roll within `3` degrees (negated for X-mirrored host lenses) and kicking `TechHands` only on positive `y` (downward dip) alongside `PlayerWeapon.techniqueStrike` (`src/combat/playerWeapon.js`). On the HUD, `setHudTechniqueChips` (`src/ui/enhancedHud.js`, `src/ui/enhancedPlusStyle.js`, `src/ui/techniqueGlyph.js`, and `src/ui/quickslotTags.js`) renders key labels via `actionKeyWord` and hides chips during duels (`sigilDueling()`).

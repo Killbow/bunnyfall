@@ -46,7 +46,7 @@ The Royal Ballista fires an arcing bolt that bursts where it lands.
 - **Burst:** when the bolt dies (body, wall, ground or age), `ballistaBurst` shows the flash and shake, then strikes
   the other bodies within 3.5 m that `burstMayStrike` allows and the walls do not hide, nearest first, at most 3 for a
   plain bolt. The struck body takes the direct blow only (fix plan S3b.1, audit RNG-01).
-- **Techniques:** a ballista has no technique, whatever line it carries (audit RNG-03); abilities with a ballista use
+- **Techniques:** a ballista has no technique, whatever line it carries (audit RNG-03; since R6.2 its line converts to no passive); abilities with a ballista use
   their own `burstCap` and `burstRadius`.
 
 Probe: `node tools/combatAudit/ballistaBurst.mjs` asserts all of the above and exits 1 on a failure.

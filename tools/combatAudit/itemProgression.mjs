@@ -139,6 +139,42 @@ for (const [step, value, layer] of defSteps) rows.push({ side: 'defense-armor', 
 rows.push({ side: 'defense-guard', template: '', step: 'percentage guards at every registry cap', layer: Object.entries(GUARD_TOPS).map(([k, v]) => `${k} ${v}`).join(' '), value: +GUARD_LEAST.toFixed(4) });
 rows.push({ side: 'defense-forged', template: 102, step: 'forged craftMods.h 1000 Daedric chest', layer: 'AV x11', value: itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: 1000 } })) * 5 });
 
+// R6.2 (D14a), case techniqueLegacy: a retired technique line reads as a passive (src/items/techniqueLegacy.js). Every
+// lawful value of every technique is measured afresh (techniquePeriods.mjs: the production attack period of the
+// family's weapon, in its own process; techniqueGain.mjs: the sustained gain) and the passive must sit within 5% of it,
+// through the table and through the live blow registry (lootPowers.js techniquePassivePctOf).
+{
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const { TECHNIQUES, TECHNIQUE_BANDS } = await import('../../src/combat/technique/techniqueRoster.js');
+  const { techniquePassivePct, techniqueLinePct } = await import('../../src/items/techniqueLegacy.js');
+  const { techniquePassivePctOf } = await import('../../src/items/lootPowers.js');
+  const { EQUIP_SLOTS } = await import('../../src/characters/equip.js');
+  const { sustainedGainPct } = await import('./techniqueGain.mjs');
+  const periods = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('./techniquePeriods.mjs', import.meta.url))], { encoding: 'utf8' }).trim().split('\n').pop());
+  let worstAll = 0;
+  for (const [id, t] of Object.entries(TECHNIQUES)) {
+    const T = periods[t.families[0]];
+    for (const [band, [lo, hi]] of Object.entries(TECHNIQUE_BANDS)) {
+      let worst = 0, at = lo;
+      for (let v = lo; v <= hi; v++) {
+        const measured = sustainedGainPct(t, v, T);
+        const piece = { group: t.families[0] === 'handToHand' ? 'Armor' : 'Weapons', templateIndex: t.families[0] === 'handToHand' ? 103 : 120, affixes: [{ id: 'technique', param: id, value: v }] };
+        const hero = { isPlayer: true, equip: { slots: [] } };
+        if (piece.group === 'Armor') hero.equip.slots[EQUIP_SLOTS.Gloves] = piece;
+        const live = techniquePassivePctOf(hero, piece.group === 'Weapons' ? piece : null);
+        const err = Math.max(...[techniquePassivePct(id, v), techniqueLinePct(piece.affixes[0], piece), live].map((p) => Math.abs(p / measured - 1)));
+        if (err > worst) { worst = err; at = v; }
+      }
+      worstAll = Math.max(worstAll, worst);
+      rows.push({ side: 'technique-legacy', template: '', step: `${id} ${band} ${lo}-${hi}: passive +${techniquePassivePct(id, lo).toFixed(2)}% .. +${techniquePassivePct(id, hi).toFixed(2)}% damage (T ${T} s, cooldown ${t.cooldown} s)`,
+        layer: `worst ${(worst * 100).toFixed(2)}% off the measured gain (value ${at})`, value: +(worst * 100).toFixed(3) });
+    }
+  }
+  rows.push({ side: 'technique-check', template: '', step: 'every converted technique line against its measured sustained gain (table, card and blow registry)',
+    layer: worstAll <= 0.05 ? 'within 5%' : 'OVER 5%', value: +(worstAll * 100).toFixed(3) });
+}
+
 const budget = rows.filter((r) => r.side === 'budget');
 const most = Math.max(...budget.map((r) => r.value));
 rows.push({ side: 'budget-check', template: '', step: 'largest item-side multiple of any lawful new mint', layer: most <= ITEMS.ROLL_MOST + 1e-9 ? `within x${ITEMS.ROLL_MOST}` : `OVER x${ITEMS.ROLL_MOST}`, value: +most.toFixed(3) });

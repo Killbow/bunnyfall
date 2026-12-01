@@ -3,7 +3,8 @@
 // swingBlow/blowMult, the opening pool and the martial rider listeners for the online legacy path).
 // Ratios are against a plain swing of the same hero and weapon on a neutral target (aware, facing, full health).
 // Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
-//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, legacy techniques)
+//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, martial signatures;
+//                                                         R6.2 retired the item techniques: their lines are passives)
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
@@ -13,7 +14,8 @@ globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { registerFormulaOverride, calculateAttackDamage } = await import('../../src/combat/formulas.js');
 const { backstabChanceOf } = await import('../../src/combat/hostCombat.js');
 const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
-const { swingBlow } = await import('../../src/combat/techniques.js');
+const { swingBlow, techniqueInHand } = await import('../../src/combat/techniques.js');
+await import('../../src/items/lootPowers.js');
 const { blowMult, scaleBlowDamage, tellTechniqueLanded } = await import('../../src/combat/technique/techniqueBlow.js');
 const { setPlayerDoor } = await import('../../src/player/playerDoor.js');
 const { newOpening, plainOfOpening, techniqueOpening, withLanding } = await import('../../src/combat/openingPool.js');
@@ -85,7 +87,8 @@ if (!ONLINE) {
   console.log('OFFLINE (?abilities): mean damage per use and multiple of a neutral plain swing, 400 seeded uses each');
   for (const [l, m, k] of rows) console.log(`${l.padEnd(78)} ${m.toFixed(1).padStart(8)}  x${k.toFixed(2)}`);
 } else {
-  // Online: abilities are off; the live burst is a legacy technique or a martial signature on the WeaponTechnique key.
+  // Online: abilities are off; the live burst is a martial signature on the WeaponTechnique key. R6.2 (D14a): an item's
+  // technique line no longer answers the key (no technique path); it is a passive on the item's own blows.
   const rows = [];
   const mace = makeWeapon(124);
   const mastered = [SKILLS.ShortBlade, SKILLS.BluntWeapon, SKILLS.Archery];
@@ -96,8 +99,8 @@ if (!ONLINE) {
   let struck = null;
   setPlayerDoor({ player: () => cut, foes: () => (struck ? [struck] : []), hurtFoe: (f, n) => extra.push(n) });
   const foeOf = (aware, back, share = 1) => { const t = target(); t.health = Math.round(t.maxHealth * share); return { entity: t, ai: { feet: [0, 0, 1.8], yaw: back ? 0 : Math.PI, height: 1.7, detected: aware, isHostile: true } }; };
-  const one = (hero, foe, { tech = null, backstab = false, rolls, strike = null }) => {
-    const opts = playerAttackOptions(mace, strike ?? (tech ? 'StrikeDown' : 'StrikeRight'), backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
+  const one = (hero, foe, { tech = null, backstab = false, rolls, strike = null, weapon = mace }) => {
+    const opts = playerAttackOptions(weapon, strike ?? (tech ? 'StrikeDown' : 'StrikeRight'), backstab ? backstabChanceOf(hero, true, foe) : 0, rolls);
     const blow = tech ? swingBlow(tech, 0, { feet: [0, 0, 0], yaw: 0 }, { use: {} }) : null;
     if (blow) opts.toHitMod += blow.toHit;
     const unaware = foe.ai.detected === false;
@@ -124,6 +127,13 @@ if (!ONLINE) {
   rows.push(['Cutthroat Blackjack (base 1.4), neutral', avg(r => one(cut, foeOf(true, false), { tech: 'blackjack', rolls: r }))]);
   rows.push(['  + foe unaware: Cheap Shot +25% and sneak x2 pooled, rider repeats the plain blow', avg(r => one(cut, foeOf(false, false), { tech: 'blackjack', rolls: r }))]);
   rows.push(['  + from behind with Backstabbing 200 (x3)', avg(r => one(cut, foeOf(false, true), { tech: 'blackjack', backstab: true, rolls: r }))]);
+  // The retired item technique: a legendary Skull Crack 50 line on the mace finds no technique on the key, and adds its
+  // passive to every plain swing (lootPowers.js lootBlow, gear category).
+  const crushMace = { ...mace, rarity: 'legendary', isIdentified: true, affixes: [{ id: 'technique', param: 'crush', value: 50 }] };
+  const keyed = techniqueInHand(plainHero, { weapon: crushMace });
+  console.log(`item technique path: the WeaponTechnique key with a Skull Crack 50 mace and no martial path finds ${keyed ? keyed.id : 'no technique'}`);
+  if (keyed) process.exitCode = 1;
+  rows.push(['mace with a retired Skull Crack 50 line (passive), plain swing, neutral', avg(r => one(plainHero, foeOf(true, false), { rolls: r, weapon: crushMace }))]);
   rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
   console.log(`ONLINE (?online): mean damage per press and per landed press, ${N} seeded draws, multiples of the first row`);
   for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.press.toFixed(1).padStart(8)}  x${(m.press / ref.press).toFixed(2)}   per hit ${m.hit.toFixed(1).padStart(7)}  x${(m.hit / ref.hit).toFixed(2)}   vs StrikeDown x${(m.hit / refDown.hit).toFixed(2)}`);

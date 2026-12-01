@@ -82,8 +82,6 @@ import { rarityAttr, rarityLines, lootRarityOn, techniqueDetail, techniqueLineOf
 import { pieceLines } from '../net/recipeLaw.js';
 import { craftedJewelPoints } from '../magic/enchanting.js';
 import { sigilCard } from './sigilCard.js';
-import { techniqueCard } from './techniqueCard.js';
-import { TECHNIQUE_ACTION } from '../combat/technique/techniqueRoster.js';
 import { actionKeyWord } from './quickslotTags.js';
 import { validSigil } from '../items/sigil.js';
 import { setCard, setStrip, markSetFrame } from './setCard.js';
@@ -1921,8 +1919,8 @@ function quickslotActs(item) {
   return [];
 }
 
-export function itemPowerLines(item, d = deps, { set = true, lore = true, technique = true } = {}) {
-  const lines = rarityLines(item, { sigil: false, set, lore, technique });
+export function itemPowerLines(item, d = deps, { set = true, lore = true } = {}) {
+  const lines = rarityLines(item, { sigil: false, set, lore });
   lines.unshift(...pieceLines(item, craftedJewelPoints(item)));
   { const h = heirloomLine(item); if (h) lines.unshift(h); }
   if (item && !(item.rarity && lootRarityOn()) && isEnchanted(item)) {
@@ -2008,7 +2006,6 @@ function socketBlock(item, live, ready) {
 }
 const gemHomes = () => (deps.items?.() ?? []).filter((it) => emptySockets(it) > 0 && itemIsIdentified(it));
 
-const techniqueKeyWord = () => actionKeyWord(TECHNIQUE_ACTION);
 function infoCard(picked, side, ready = render, { body = false, own = true } = {}) {
   if (body && picked !== wellPick) { wellOpen = null; wellAsk = null; gemTargets = null; wellPick = picked; }
   const line = itemLine(picked, deps.entity);
@@ -2032,8 +2029,7 @@ function infoCard(picked, side, ready = render, { body = false, own = true } = {
   const meta = [line.material, line.stack ? `${line.stack} of them` : null].filter(Boolean).join(' · ');
   if (meta) into.append(el('p', 'meta', meta));
   const effects = illustrated ? el('div', 'card-item-effects') : into;
-  { const lines = itemPowerLines(picked, deps, { set: false, lore: false, technique: false }); if (lines.length) { const ul = el('ul', 'rarity'); for (const l of lines) ul.append(el('li', null, l)); effects.append(ul); } }
-  { const tb = techniqueCard(picked, { keyWord: techniqueKeyWord() }); if (tb) into.append(tb); }
+  { const lines = itemPowerLines(picked, deps, { set: false, lore: false }); if (lines.length) { const ul = el('ul', 'rarity'); for (const l of lines) ul.append(el('li', null, l)); effects.append(ul); } }
   { const sb = sigilCard(picked); if (sb) effects.append(sb); }
   { const set = setCard(picked, deps.entity, itemLongName); if (set) effects.append(set); }
   if (isLocked(picked)) into.append(el('p', 'lockline', LOCKED_LINE));
@@ -2501,7 +2497,7 @@ function openInfo(item) {
   hideTip(); closeMenu(); closeInfo();
   const boxes = itemInfoBoxes(item);
   { const said = new Set(boxes.flat().map((r) => String(r?.text ?? r ?? '').trim()));
-    const tier = rarityLines(item, { sigil: false, set: false, technique: false }).filter((t) => t && !said.has(t));
+    const tier = rarityLines(item, { sigil: false, set: false }).filter((t) => t && !said.has(t));
     if (tier.length) boxes.splice(1, 0, tier.map((text) => ({ text, center: true }))); }
   infoEl = el('div', 'inv-info');
   infoEl.setAttribute('role', 'dialog');
@@ -2517,7 +2513,6 @@ function openInfo(item) {
     }
     body.append(sec);
   });
-  { const tb = techniqueCard(item, { full: true, keyWord: techniqueKeyWord() }); if (tb) body.append(tb); }
   { const sb = sigilCard(item, { full: true }); if (sb) body.append(sb); }
   { const set = setCard(item, deps.entity, itemLongName, { full: true }); if (set) body.append(set); }
   markItemFrame(card, item);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RNG audit probe: drives the production ArrowFlight lane with a Royal Ballista bolt and counts the blows each body
 // takes (diagnostic only). Asserts the fixed law (fix plan S3b.1, RNG-01/RNG-03): the struck body takes the direct
-// blow only, a wall stops the burst, a burst strikes at most BURST_CAP bodies, and a ballista takes no technique.
+// blow only, a wall stops the burst, a burst strikes at most BURST_CAP bodies, and a ballista takes no technique (none does since R6.2).
 // Exits 1 when a case fails. Run: node tools/combatAudit/ballistaBurst.mjs
 import { ArrowFlight } from '../../src/combat/arrowFlight.js';
 import { createBallista } from '../../src/systems/heavyGear.js';
@@ -9,6 +9,7 @@ import { createWeapon } from '../../src/combat/enemyEquipment.js';
 import { WEAPONS } from '../../src/characters/weapons.js';
 import { ballistaBurst, BURST_CAP } from '../../src/combat/ballista/ballistaFlight.js';
 import { techniqueInHand } from '../../src/combat/techniques.js';
+import { techniqueLinePct } from '../../src/items/techniqueLegacy.js';
 
 let failed = 0;
 const expect = (label, ok) => { console.log(`  ${ok ? 'PASS' : 'FAIL'} ${label}`); if (!ok) failed++; };
@@ -69,15 +70,19 @@ const A = foe('A', [0, 0, 10]), B = foe('B', [2, 0, 10]), C = foe('C', [0, 0, 13
   expect(`the burst stops at BURST_CAP (${BURST_CAP})`, n === BURST_CAP);
 }
 
-// 6. A Volley technique line on a ballista: the key finds no technique, so no Volley is fired. Then, for an old
-// shaft already in flight: six sky shafts fall in a 3.5 m disc, each a ballista bolt (boltMeta keys on the weapon), so
-// each bursts on landing, now one blow per body per bolt (direct or burst).
+// 6. A Volley technique line on a ballista or a bow. R6.2 (D14a): techniques are retired, so the key finds no technique
+// on either (no Volley is fired, no technique path); the line is a passive, worth nothing on a ballista (it never took a
+// technique) and its measured gain on the bow. Then, for an old shaft already in flight: six sky shafts fall in a
+// 3.5 m disc, each a ballista bolt (boltMeta keys on the weapon), so each bursts on landing, one blow per body per bolt.
 {
   const lined = { ...ballista, rarity: 'rare', affixes: [{ id: 'technique', param: 'volley', value: 20 }] };
   const lineBow = { ...bow, rarity: 'rare', affixes: [{ id: 'technique', param: 'volley', value: 20 }] };
   const hand = (w) => techniqueInHand({ equip: { slots: [] } }, { weapon: w });
-  console.log(`technique in hand: ballista with a Volley line -> ${hand(lined)?.id ?? 'none'}, long bow with it -> ${hand(lineBow)?.id ?? 'none'}`);
-  expect('a ballista takes no technique; the bow keeps its Volley', hand(lined) === null && hand(lineBow)?.id === 'volley');
+  const passive = (w) => techniqueLinePct(w.affixes[0], w);
+  console.log(`technique in hand: ballista with a Volley line -> ${hand(lined)?.id ?? 'none'}, long bow with it -> ${hand(lineBow)?.id ?? 'none'}; `
+    + `the line as a passive: ballista +${passive(lined)}%, long bow +${passive(lineBow).toFixed(2)}% damage`);
+  expect('no technique path: neither a ballista nor a bow takes a technique from its line', hand(lined) === null && hand(lineBow) === null);
+  expect('the ballista line converts to nothing, the bow line to its passive', passive(lined) === 0 && passive(lineBow) > 0);
 }
 {
   const foes = [foe('V1', [0, 0, 20]), foe('V2', [1.5, 0, 21]), foe('V3', [-1, 0, 19])];

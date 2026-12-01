@@ -44,8 +44,8 @@ Combat audit fix S3c.1 (STA-04, STA-07, STA-08, MAG-19, ABL-17). The anti-one-sh
 instead of after every heal to full. Dying (online respawn, in-place resurrection, Legacy rise, loading a save that
 died online) ends spell boons the fighter had stacked before the fight; worn enchantments recast themselves and meals
 stay. Cooldowns that must outlive a reload register a book in `src/saves/savedCooldowns.js`: the one-shot guard
-(`guard.oneShot`), vampire Disciplines (`disciplines.<id>`, capped at `cooldownS`), weapon techniques
-(`techniques.<slot>`; a load no longer zeroes them), legendary powers (`lootPowers`: grace, vigil, haste), Aetheric set
+(`guard.oneShot`), vampire Disciplines (`disciplines.<id>`, capped at `cooldownS`), martial signatures
+(`techniques.sig:<path>`; a retired technique slot in an old save is passed over), legendary powers (`lootPowers`: grace, vigil, haste), Aetheric set
 powers (`sigilSets`: unbroken, wrath, eventide, ward, shed, gear, hour, reprieve, harvest, veil) and Stand Firm
 (`martialPowers.standFirm`), and since R5.5 the restoring draughts' waits (`restore.health`, `restore.magicka`). A restored recovery also re-arms its "ready again" line. Probes:
 `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`, `STA-death-boons`, `STA-cooldown-reload`,

@@ -5634,7 +5634,7 @@ martial.shadowdancer.techniqueText,"Dash behind an enemy up to {metres} meters a
 martial.sheet.choose,"Martial specialization  (W)"
 martial.sheet.chosen,"{name}  (W)"
 martial.sheet.guide,"Martial paths  (W)"
-martial.sheet.key,"Use your Weapon Technique key while holding one of its weapons. A weapon with its own technique uses that instead."
+martial.sheet.key,"Use your Weapon Technique key while holding one of its weapons."
 martial.sheet.next,"{n, plural, one {# martial specialization is open. Choose No, then press W to see the next.} other {# martial specializations are open. Choose No, then press W to see the next.}}"
 martial.vanguard.name,"Vanguard"
 martial.vanguard.passive,"Iron Discipline"
