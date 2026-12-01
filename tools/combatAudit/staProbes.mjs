@@ -13,6 +13,9 @@ import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCoo
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
 import { techniqueWait, stepTechnique } from '../../src/combat/techniques.js';
 import { snapshotPlayer, restorePlayer } from '../../src/saves/save.js';
+import { _setLootPowersClockForTests } from '../../src/items/lootPowers.js';
+import { _setSetPowersClockForTests, setPowerStates } from '../../src/items/sigilSetPowers.js';
+import { _setMartialPowersClockForTests } from '../../src/characters/martialPowers.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill } from '../../src/characters/skills.js';
@@ -143,6 +146,24 @@ export function probes() {
     const saved = snap.cooldowns?.techniques ?? {};
     fixed('ABL-technique-reload', kept[0] === 9 && kept[1] === 10 && saved.volley === 9 && !('nope' in saved),
       `waits volley 9 s, pierce 999 s (cap 10) -> saved ${JSON.stringify(saved)}; after a load the runner still waits ${kept.join(' / ')} s`);
+  }
+  // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary, set and martial timers.
+  {
+    let now = 500;
+    _setLootPowersClockForTests(() => now);
+    _setSetPowersClockForTests(() => now);
+    _setMartialPowersClockForTests(() => now);
+    const e = { isPlayer: true };
+    giveSavedCooldowns(e, { lootPowers: { grace: 120, vigil: 30, nope: 9 }, sigilSets: { unbroken: 50, gear: 20 }, martialPowers: { standFirm: 40 } });
+    now += 10;
+    const saved = takeSavedCooldowns(e);
+    const unbrokenLeft = setPowerStates(now).unbrokenLeft;
+    _setLootPowersClockForTests(null);
+    _setSetPowersClockForTests(null);
+    _setMartialPowersClockForTests(null);
+    const ok = saved.lootPowers?.grace === 110 && saved.lootPowers?.vigil === 20 && !('nope' in (saved.lootPowers ?? {}))
+      && saved.sigilSets?.unbroken === 40 && saved.sigilSets?.gear === 10 && saved.martialPowers?.standFirm === 30 && unbrokenLeft > 39;
+    fixed('STA-power-reload', ok, `loaded grace 120, vigil 30, unbroken 50, gear 20, Stand Firm 40; 10 s later saved ${JSON.stringify(saved)}, set state reads Unbroken ${Math.round(unbrokenLeft)} s`);
   }
   // 5. Player damage mods may return 0: a registered guard can floor a blow to nothing (no minimum 1 there).
   {

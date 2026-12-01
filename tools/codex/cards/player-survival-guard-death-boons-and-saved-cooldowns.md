@@ -11,6 +11,9 @@ files:
   - src/saves/savedCooldowns.js
   - src/systems/vampire/disciplines.js
   - src/combat/techniques.js
+  - src/items/lootPowers.js
+  - src/items/sigilSetPowers.js
+  - src/characters/martialPowers.js
   - tools/combatAudit/staProbes.mjs
 routes: []
 tables: []
@@ -44,3 +47,9 @@ the first (`guard.oneShot`), vampire Disciplines the second (`disciplines.<id>`,
 `cooldownS`), and weapon techniques (`techniques.<slot>`; a load no longer zeroes them). Item, set and martial power
 timers join in a follow-up PR. Probes: `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`,
 `STA-death-boons`, `STA-cooldown-reload`, `MAG-discipline-reload`, `ABL-technique-reload` print FIXED.
+stay. Cooldowns that must outlive a reload register a book in `src/saves/savedCooldowns.js`: the one-shot guard
+(`guard.oneShot`), vampire Disciplines (`disciplines.<id>`, capped at `cooldownS`), legendary powers (`lootPowers`:
+grace, vigil, haste), Aetheric set powers (`sigilSets`: unbroken, wrath, eventide, ward, shed, gear, hour, reprieve,
+harvest, veil) and Stand Firm (`martialPowers.standFirm`). A restored recovery also re-arms its "ready again" line.
+Probes: `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`,
+`STA-death-boons`, `STA-cooldown-reload`, `MAG-discipline-reload`, `STA-power-reload` print FIXED.

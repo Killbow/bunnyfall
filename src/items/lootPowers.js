@@ -37,6 +37,7 @@ import { KNIGHT_CITY_WATCH } from '../characters/mobileTypes.js';
 import { healthShare } from '../combat/healthShare.js';
 import { poolOpening } from '../combat/openingPool.js';
 import { regenShare } from '../worldEvents/courtRules.js';
+import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 export const THORNS_CAP = 10;
 export const FOCUS_CAP = 30;
@@ -383,6 +384,24 @@ const READY = Object.freeze({
   vigil: { at: () => _s.vigilReady, line: "The Ghost-King's Vigil is ready again.", kind: 'vigil' },
   grace: { at: () => _s.graceReady, line: 'Divine Grace is ready again.', kind: 'grace' },
   haste: { at: () => _s.hasteReady, line: null, kind: 'haste' },
+});
+// Seconds left on each recovery go into the save, so a reload does not ready them; a load only lengthens a wait.
+const SAVED_READY = Object.freeze({ vigil: 'vigilReady', grace: 'graceReady', haste: 'hasteReady' });
+registerSavedCooldowns('lootPowers', {
+  take: () => {
+    const now = _now(), left = {};
+    for (const [k, f] of Object.entries(SAVED_READY)) if (_s[f] > now) left[k] = _s[f] - now;
+    return left;
+  },
+  give: (_entity, left) => {
+    const now = _now();
+    for (const [k, s] of Object.entries(left)) {
+      const f = SAVED_READY[k];
+      if (!f || !(now + s > _s[f])) continue;
+      _s[f] = now + s;
+      if (READY[k]) _s.recovering.add(k);
+    }
+  },
 });
 export function lootRound(entity) {
   if (!mine(entity)) return;

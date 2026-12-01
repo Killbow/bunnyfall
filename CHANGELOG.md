@@ -28,6 +28,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
 - Changed: Skill bonuses from gear, enchantments, Firmament stars, heirlooms and sets now top out at +40 for each skill. The character sheet shows a skill's permanent value and, above 100, the value fights actually use.
 - Fixed: Very high Speed no longer removes the pause between bow, crossbow and ballista shots; it now stops shortening at a third of a second.
+- Fixed: Saving and loading no longer makes Divine Grace, the Ghost-King's Vigil, Haste, the set powers (such as Unbroken, Iron Hide and The Hour Turns) or Stand Firm ready again early: each keeps the wait it had when you saved.
 
 ## 2026-11-29
 
