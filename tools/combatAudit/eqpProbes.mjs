@@ -23,6 +23,7 @@ const { REFORGES_MAX } = await import('../../src/items/lootRarity.js');
 const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 'FIXED'}  ${detail}`);
 
 // EQP-01: craftMods is no declared field and no law reads it, yet it scales weapon damage, armour and enchant power.
+// S1.3: the law refuses mods outside the recipe's lawful range (and a piece with no provenance); xvItemsNet.mjs S1.3 runs the judge.
 {
   const w = createWeapon(123, 9);
   const forged = { ...w, craftMods: { h: 1000, t: 0, l: 0, a: 1000 } };
@@ -32,7 +33,12 @@ const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 
     + `Daedric chest AV ${itemArmorValue({ ...armour, craftMods: undefined })} -> ${itemArmorValue(armour)}; enchant power ${itemEnchantmentPower(w)} -> ${itemEnchantmentPower(forged)}; `
     + `armour findings=${JSON.stringify(itemFindings(armour))}`);
   const heir = { ...w, heirloom: { line: 'forged', gen: 99 } };
-  say('EQP-01b', itemFindings(heir).length === 0, `heirloom field undeclared, findings=${JSON.stringify(itemFindings(heir))}`);
+  // S1.3 declares the field with gen 0..HEIRLOOM_GEN_TOP, which must equal heirloom.js HEIRLOOM_GEN_MAX or honest heirlooms are held.
+  const { HEIRLOOM_GEN_TOP } = await import('../../src/items/itemFields.js');
+  const { HEIRLOOM_GEN_MAX } = await import('../../src/systems/legacy/heirloom.js');
+  const honest = { ...w, heirloom: { line: 'L1', house: 'Vos', of: 2, from: 'Ana', gen: HEIRLOOM_GEN_MAX, base: 'Longsword' } };
+  say('EQP-01b', itemFindings(heir).length === 0, `forged gen 99 findings=${JSON.stringify(itemFindings(heir))}; honest gen ${HEIRLOOM_GEN_MAX} findings=${JSON.stringify(itemFindings(honest))}; `
+    + `HEIRLOOM_GEN_TOP ${HEIRLOOM_GEN_TOP} === HEIRLOOM_GEN_MAX ${HEIRLOOM_GEN_MAX}: ${HEIRLOOM_GEN_TOP === HEIRLOOM_GEN_MAX}`);
 }
 
 // EQP-02: the Item Maker still sells Vampiric Effect (when strikes), retired from Rare flavours; it heals the whole blow.

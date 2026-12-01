@@ -343,3 +343,42 @@ console.log('\n=== 1.3c siegeRef parity for the crossbow (563) and Royal Ballist
   const { siegeBlowMax, SIEGE_WEAPON_MAX } = await import('../../src/net/siegeRef.js');
   for (const w of [130, 563, 564]) row('XV-1.3c', `siegeBlowMax(${w}, Daedric) / in SIEGE_WEAPON_MAX`, [siegeBlowMax(w, 9), w in SIEGE_WEAPON_MAX]);
 }
+
+console.log('\n=== S1.3 craft mods inside the recipe\'s lawful range: item law and judgeProducts (EQP-01) ===');
+{
+  const { RECIPES } = await import('../../src/net/recipeLaw.js');
+  const { mintProductRecord, readProductRecord, MINT_VERSION } = await import('../../src/net/productRecord.js');
+  const { mintPiece, temperItem } = await import('../../src/professions/smithItems.js');
+  const { craftModBounds } = await import('../../src/net/craft/craftLaw.js');
+  const { itemFindings, ITEM_LAW_VERSION } = await import('../../src/items/itemLaw.js');
+  const { judgeProducts, JUDGE_VERSION } = await import('../../server-account/src/judge.js');
+  const env = { subtle: null, nowS: 1_800_000_000 };
+  row('S1.3', 'ITEM_LAW_VERSION / JUDGE_VERSION', [ITEM_LAW_VERSION, JUDGE_VERSION]);
+  // A one-row products table, as D1 answers judgeProducts' SELECT.
+  const dbOf = (row_) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [row_] }) }) }) });
+  const judged = async (it, rec, r) => (await judgeProducts(dbOf({ provenance: it.provenance, recipe: r.id, template: it.templateIndex, material: it.material ?? null, quality: it.quality, owner: 'acct1234', credited: 1, record: rec }),
+    [{ provenance: it.provenance, t: it.templateIndex, m: it.material, q: it.quality, w: 0, ...(it.craftMods ? { g: it.craftMods } : {}) }])).findings.map((f) => f.code);
+  for (const id of ['longsword:daedric', 'cuirass:daedric', 'dagger:steel', 'cuirass:iron']) {
+    const r = RECIPES.find((q) => q.id === id);
+    const b = craftModBounds(id);
+    const top = { h: b.h[1], t: b.t[1], l: b.l[0], a: b.a[0] };   // the honest extremes
+    const prov = 'a1b2c3d4e5f60718', g = [top.h, top.t, top.l, top.a];
+    const signed = await mintProductRecord({ p: prov, s: 'acct1234', h: 'char1234', r: id, q: 1, m: null, c: 4242, v: MINT_VERSION, g }, null, env);
+    const piece = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov);
+    const over = { ...piece, craftMods: { ...top, h: top.h + 1 } };
+    const forged = { ...piece, craftMods: { h: 1000, t: 0, l: 0, a: 1000 } };
+    row('S1.3', `${id}: lawful range h/t/l/a`, b);
+    row('S1.3', `${id}: law on the honest top / h one over / h 1000`, [itemFindings(piece), itemFindings(over), itemFindings(forged)], 'expect [], [crafted], [crafted, shape]');
+    // tempered with the S1.2 record (g kept) and with a record a temper re-signed before S1.2 (g lost)
+    const c = readProductRecord(signed);
+    const kept = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, v: c.v, g: c.g }, null, env);
+    const lost = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, v: c.v }, null, env);
+    const t1 = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov); temperItem(t1, { quality: 2, record: kept }, rolls);
+    const t2 = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov); temperItem(t2, { quality: 2, record: lost }, rolls);
+    const sold = { ...t1 }; delete sold.craftMods;   // resold before S1.2: mods dropped
+    row('S1.3', `${id}: judgeProducts crafted / tempered (g kept) / tempered (g lost) / resold without mods`,
+      [await judged(piece, signed, r), await judged(t1, kept, r), await judged(t2, lost, r), await judged(sold, kept, r)], 'expect all []');
+    row('S1.3', `${id}: judgeProducts h one over (g lost) / mods not as signed / h 1000`,
+      [await judged(over, lost, r), await judged({ ...piece, craftMods: { ...top, t: top.t - 1 } }, signed, r), await judged(forged, lost, r)], 'expect all [provenance]');
+  }
+}

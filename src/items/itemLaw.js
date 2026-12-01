@@ -27,6 +27,7 @@ import { CREATE_ITEM_ROWS, MENS_PLAIN_ROBES, WOMENS_PLAIN_ROBES } from './create
 import { cardById } from '../net/iliacCards.js';
 import { PROVENANCE_RE, REPAIR_KIT_TEMPLATE, MASTERWORK } from '../net/recipeLaw.js';
 import { isMasterWork, MASTER_LINES, MASTER_PROCS_MAX } from '../net/masterLaw.js';
+import { craftModsLawful } from '../net/craft/craftLaw.js';
 import { ILIAC_CARD_TEMPLATE, CARD_BINDER_TEMPLATE, BINDER_DECKS_MAX } from '../cards/iliacItems.js';
 import { POTENT } from '../net/alchemyLaw.js';
 import { RRI_TEMPLATES } from '../mods/rriItems.js';
@@ -61,7 +62,8 @@ import '../systems/naval/tradeGoods.js';
 import '../systems/naval/treasureCharts.js';
 
 // A finding names the law version that made it. Bump this on any rule change, so older findings can be asked again.
-export const ITEM_LAW_VERSION = 16;
+// 17: craft mods must lie in their recipe's lawful range (EQP-01); `craftMods` and `heirloom` are declared fields.
+export const ITEM_LAW_VERSION = 17;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
@@ -155,6 +157,8 @@ export function itemFindings(v, opts = {}) {
   if ((has(item, 'kitMetal') || item.fieldKit === true) && item.templateIndex !== REPAIR_KIT_TEMPLATE) out.add('crafted');
   if (has(item, 'hand') && !(item.group === 'Jewellery' && has(item, 'provenance'))) out.add('crafted');
   if (has(item, 'potent') && !(item.templateIndex === GLASS_BOTTLE_TEMPLATE && POTENT_SHARES.includes(item.potent))) out.add('crafted');
+  // Only a form-crafted piece carries mods, each inside what its recipe's materials can roll (craftLaw.js).
+  if (has(item, 'craftMods') && !(has(item, 'provenance') && craftModsLawful(item.recipe, item.craftMods))) out.add('crafted');
   if (has(item, 'card') && !(item.templateIndex === ILIAC_CARD_TEMPLATE && cardById(item.card))) out.add('card');
   if (has(item, 'decks') && !(item.templateIndex === CARD_BINDER_TEMPLATE && Array.isArray(item.decks) && item.decks.length <= BINDER_DECKS_MAX
     && item.decks.every((/** @type {any} */ d) => Array.isArray(d?.cards) && d.cards.every((/** @type {string} */ c) => cardById(c))))) out.add('card');

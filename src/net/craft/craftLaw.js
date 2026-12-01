@@ -1,7 +1,7 @@
 // @ts-check
 // A craft by form and picks resolves to one legacy recipe; pieces are minted, signed, and salvaged
 // under that recipe's id. The client and server read this file.
-import { RECIPES, recipeInputs, rollQuality, qualityOdds, qualitySteps, craftQuality, masterworkSpec } from '../recipeLaw.js';
+import { RECIPES, recipeById, recipeInputs, rollQuality, qualityOdds, qualitySteps, craftQuality, masterworkSpec } from '../recipeLaw.js';
 import { materialOf, topTierOf, PROFESSIONS } from '../professionLaw.js';
 import { formById, buildSuitability, potentialOf, slotMix } from './forms.js';
 import { statsOf, statBudget, STAT_IDS } from './materialStats.js';
@@ -156,4 +156,48 @@ export function craftModsOf(/** @type {Plan} */ plan, /** @type {number} */ u, /
 export function craftModRange(/** @type {Plan} */ plan, /** @type {number} */ swing = CRAFT_SWING) {
   const lo = craftModsOf(plan, 0, 0, swing), hi = craftModsOf(plan, 1, 0, swing);
   return Object.fromEntries(STAT_IDS.map((k) => [k, [Math.min(lo[k], hi[k]), Math.max(lo[k], hi[k])]]));
+}
+
+// The lawful craft mods of a recipe: every pick set whose plan resolves to it, rolled at the lowest and highest
+// roll under both swings (Craftwork or not), so an honest piece made either way lies inside (EQP-01, fix plan S1.3).
+// Every bound since mods went live (2026-11-12) lies inside today's; widen, never narrow, or honest pieces are held.
+/** @type {Map<string, Map<string, Record<string, [number, number]>>>} */
+const MOD_BOUNDS = new Map();
+function modBoundsOfForm(/** @type {Form} */ form) {
+  /** @type {Map<string, Record<string, [number, number]>>} */
+  const out = new Map();
+  const slots = form.slots.filter((s) => s.options?.length);
+  const walk = (/** @type {number} */ i, /** @type {Record<string, string>} */ picks) => {
+    if (i === slots.length) {
+      const plan = planOf(form.id, picks);
+      if (!plan.ok) return;
+      const b = out.get(plan.legacy.id) ?? Object.fromEntries(STAT_IDS.map((k) => [k, /** @type {[number, number]} */ ([Infinity, -Infinity])]));
+      for (const swing of [CRAFT_SWING, CRAFTWORK_SWING]) {
+        for (const u of [0, 1]) {
+          const m = /** @type {Record<string, number>} */ (craftModsOf(plan, u, 0, swing));
+          for (const k of STAT_IDS) b[k] = [Math.min(b[k][0], m[k]), Math.max(b[k][1], m[k])];
+        }
+      }
+      out.set(plan.legacy.id, b);
+      return;
+    }
+    const s = slots[i];
+    for (const o of s.optional || s.extra ? [undefined, ...s.options] : s.options) walk(i + 1, o === undefined ? picks : { ...picks, [s.id]: o });
+  };
+  walk(0, {});
+  return out;
+}
+/** @returns {Record<string, [number, number]> | null} */
+export function craftModBounds(/** @type {unknown} */ recipeId) {
+  const r = recipeById(recipeId);
+  if (!r || !MOD_KINDS.includes(r.kind)) return null;
+  const form = formById(r.product ?? r.id);
+  if (!form) return null;
+  if (!MOD_BOUNDS.has(form.id)) MOD_BOUNDS.set(form.id, modBoundsOfForm(form));
+  return MOD_BOUNDS.get(form.id)?.get(r.id) ?? null;
+}
+/** Whether a piece of `recipeId` could carry `mods` ({h, t, l, a}) honestly. */
+export function craftModsLawful(/** @type {unknown} */ recipeId, /** @type {any} */ mods) {
+  const b = craftModBounds(recipeId);
+  return !!b && !!mods && typeof mods === 'object' && STAT_IDS.every((k) => Number.isInteger(mods[k]) && mods[k] >= b[k][0] && mods[k] <= b[k][1]);
 }
