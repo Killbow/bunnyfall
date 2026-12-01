@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- New: /check <skill or attribute> [+/-modifier] rolls a d100 against your character's real value and tells everyone nearby how it went (1-5 always succeeds, 96-100 always fails). The server rolls the die, so nobody can fake it.
+- New: /contest <player> <skill> [their skill] asks someone nearby for an opposed roll. They get a small card to accept or decline (or type /contest accept or /contest decline); if they accept, both dice are rolled and the bigger margin wins.
+- New: Have your fortune read by any temple priest or tavern keeper for 10 gold, once a day: three cards from a deck of 22 Tamrielic arcana for your past, present and future, laid out on parchment. /fortune shows today's cards again and /fortune share tells those nearby.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
