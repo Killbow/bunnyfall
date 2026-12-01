@@ -475,6 +475,8 @@ export const AURA_LOOK = Object.freeze({
   lilacwarren: Object.freeze({ kind: 12, ringR: WARREN_R, flameH: WARREN_H, glyphs: WARREN_BUNNIES, shade: true }),
   witchfire: Object.freeze({ kind: 13, ringR: WITCHFIRE_R, flameH: WITCHFIRE_H, glyphs: 0 }),
   nyxveil: Object.freeze({ kind: 16, ringR: NYX_VEIL_R, flameH: NYX_VEIL_H, glyphs: 0 }),
+  sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
+  hearthfire: Object.freeze({ kind: 17, ringR: 0.45, flameH: 0.11, glyphs: 0 }),
   sagesmoke: Object.freeze({ kind: 14, ringR: SAGE_RUNE_R, flameH: SAGE_WALL_H, glyphs: SAGE_CARDS, shade: true }),
 });
 export const SERAPH_WINGS_LOOK = Object.freeze({ kind: 4, ringR: WING_POOL_R, flameH: WING_REACH[1], glyphs: WING_CARDS, mesh: 'wings' });
@@ -960,8 +962,6 @@ vec3 dawnGround(vec2 p) {
   // never the angle at the middle, where atan(0, 0) is no number (the resonance's AUDIT)
   if (r > 0.05) {
     float a = atan(p.y, p.x), s = dawnRound(a / TAU);
-  hearthfire: Object.freeze({ kind: 17, ringR: 0.45, flameH: 0.11, glyphs: 0 }),
-  sentinelbanner: Object.freeze({ kind: 17, ringR: AURA_RING_R, flameH: AURA_FLAME_H, glyphs: 0 }),   // BUNNYFALL (the Sentinel event): Dagon's Fire's own ring and wall, tinted crimson and gold (bannerTint)
     // THE SUNRISE: a light circling the ring slowly, as the sun climbs round the edge of the world
     float sweep = pow(max(0.5 + 0.5 * cos(a - uTime * TAU ${hzGlsl(DAWN_HZ.sweep)}), 0.0), 10.0);
     col += SP_DAWN * sweep * exp(-dr * dr / 0.002) * 0.6;
