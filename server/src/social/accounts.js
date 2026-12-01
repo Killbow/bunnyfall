@@ -29,13 +29,13 @@ export class AccountsPart {
     if (!rec || !had) return rec;
     if ((had.honor ?? 0) > (rec.honor ?? 0)
       || ((had.honor ?? 0) === (rec.honor ?? 0) && (had.honorMs ?? 0) > (rec.honorMs ?? 0))) {
-      rec = { ...rec, honor: had.honor, honorMs: had.honorMs };
+      rec = { ...rec, honor: had.honor, honorMs: had.honorMs, honorDay: had.honorDay, honorDayN: had.honorDayN };
     }
     if (had.honorUnlocks) rec = { ...rec, honorUnlocks: { ...had.honorUnlocks, ...rec.honorUnlocks } };
     if (!had.party || had.party === rec.party) return rec;
     const ws = this._speaker(id);
     const honor = ws && this._attach(ws).honor;
-    const next = honor?.party === had.party ? withHonorCredit(rec, honor.pending) : rec;
+    const next = honor?.party === had.party ? withHonorCredit(rec, honor.pending, Date.now()) : rec;
     return { ...next, partyWas: { id: had.party, at: Date.now() } };
   }
   async _putAcct(id, rec) { rec = this._truced(id, rec); this._keepRec(id, rec); await this.state.storage.put(acctKey(id), rec); }

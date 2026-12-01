@@ -1,12 +1,19 @@
-import { HONOR_BEAT_MS, HONOR_FRESH_MS, HONOR_POINT_MS, honorActive, honorNear } from '../../../src/party/honorLaw.js';
+import { HONOR_BEAT_MS, HONOR_FRESH_MS, HONOR_POINT_MS, HONOR_POINTS_DAY_MAX, HONOR_DAY_MS, honorActive, honorNear, honorSkillMultiplier } from '../../../src/party/honorLaw.js';
 import { isCellRoom, nativePoseRoom, POSE_NATIVES_PER_M } from '../../../src/net/wire.js';
 
 const CHECKPOINT_MS = 60_000;
 
-export function withHonorCredit(rec, pending) {
+// WP-31 (NET-07): whole points beyond HONOR_POINTS_DAY_MAX in one UTC day are not credited; the balance and the
+// partial minutes are never lowered.
+export function withHonorCredit(rec, pending, now = 0) {
   if (!pending) return rec;
   const total = pending + (rec.honorMs ?? 0);
-  return { ...rec, honor: (rec.honor ?? 0) + Math.floor(total / HONOR_POINT_MS), honorMs: total % HONOR_POINT_MS };
+  const points = Math.floor(total / HONOR_POINT_MS);
+  if (!points) return { ...rec, honorMs: total };
+  const day = Math.floor(now / HONOR_DAY_MS);
+  const had = rec.honorDay === day ? Math.max(0, rec.honorDayN ?? 0) : 0;
+  const got = Math.max(0, Math.min(points, HONOR_POINTS_DAY_MAX - had));
+  return { ...rec, honor: (rec.honor ?? 0) + got, honorMs: total % HONOR_POINT_MS, honorDay: day, honorDayN: had + got };
 }
 
 export async function updatePartyHonor(room, ws, party, pose, now) {
@@ -42,9 +49,10 @@ export async function updatePartyHonor(room, ws, party, pose, now) {
   const send = award || nearby.join() !== prev?.nearby.join() || now - lastSent >= HONOR_BEAT_MS;
   const save = award || pending >= CHECKPOINT_MS || (pending > 0 && !nearby.length);
   if (!room._setAttach(ws, { ...a, honor: { ...sample, nearby, pending: save ? 0 : pending, sent: send ? now : lastSent } })) return;
-  const next = save ? withHonorCredit(rec, pending) : rec;
+  const next = save ? withHonorCredit(rec, pending, now) : rec;
   if (next !== rec) await room._putAcct(a.acct, next);
   if (send && room._attach(ws).honor?.at === now) {
-    room._send(ws, JSON.stringify({ t: 'social', k: 'honor', party: party.id, nearby, honor: next.honor ?? 0 }));
+    // WP-31: the skill XP bonus comes from the hub's own count of nearby teammates, capped in honorSkillMultiplier.
+    room._send(ws, JSON.stringify({ t: 'social', k: 'honor', party: party.id, nearby, honor: next.honor ?? 0, m: honorSkillMultiplier(nearby.length) }));
   }
 }

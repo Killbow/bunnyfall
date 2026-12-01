@@ -25,6 +25,9 @@ export const RAID_LEDGERS_MAX = 8;
 export const RAID_LEDGER_BUSY_MS = 60 * 1000;
 export const RAID_LEDGERS_BY_MAX = 2;
 export const RAID_TOP_MAX = 3;
+// WP-31 (NET-11): a ledger counts kills only up to the raider corpses the relay saw in the room's foes frames
+// (`sk`, one `<sender>:<seq>` per corpse). A ledger saved before this rule has no `sk` and keeps the rate bound alone.
+export const RAID_SEEN_MAX = 64;
 
 /** @param {{st: number, tg: number, ty: number, px: number, py: number}} w */
 export const raidSig = (w) => `${w.st}.${w.tg}.${w.ty}.${w.px}.${w.py}`;
@@ -55,14 +58,36 @@ export function raidWordSane(w) {
 export const raidLedgerEndMinute = (led) => led.st + RAID_WINDOW_MINUTES + RAID_SLACK_MINUTES;
 
 /** @typedef {{nm: string, n: number, s: 0|1, last: number}} RaidAccount
- * @typedef {{key: string, st: number, tg: number, ty: number, px: number, py: number, first: number, n: number, a: Record<string, RaidAccount>, cl: null|{at: number, top: string[], n: number}, rc: Record<string, string>, told: boolean, by?: string}} RaidLedger */
+ * @typedef {{key: string, st: number, tg: number, ty: number, px: number, py: number, first: number, n: number, a: Record<string, RaidAccount>, cl: null|{at: number, top: string[], n: number}, rc: Record<string, string>, told: boolean, by?: string, sk?: string[]}} RaidLedger */
 
 /** @param {{key: string, st: number, tg: number, ty: number, px: number, py: number}} w
  * @param {number} nowMs
  * @param {string} [by]
+ * @param {Iterable<string>} [seen] corpses the relay saw before the ledger opened
  * @returns {RaidLedger} */
-export function newRaidLedger(w, nowMs, by = '') {
-  return { key: w.key, st: w.st, tg: w.tg, ty: w.ty, px: w.px, py: w.py, first: nowMs, n: 0, a: {}, cl: null, rc: {}, told: false, by };
+export function newRaidLedger(w, nowMs, by = '', seen = []) {
+  return { key: w.key, st: w.st, tg: w.tg, ty: w.ty, px: w.px, py: w.py, first: nowMs, n: 0, a: {}, cl: null, rc: {}, told: false, by, sk: [...seen].slice(0, RAID_SEEN_MAX) };
+}
+/** Notes one raider corpse the relay saw; true when it is new to the ledger.
+ * @param {RaidLedger} led
+ * @param {string} id */
+export function raidSeenKill(led, id) {
+  if (!Array.isArray(led?.sk) || led.cl || typeof id !== 'string' || led.sk.includes(id) || led.sk.length >= RAID_SEEN_MAX) return false;
+  led.sk.push(id);
+  return true;
+}
+/** The raid-tagged corpse records (`d: 1`) of one foes frame, as `[raid key, "<sender>:<seq>"]` pairs.
+ * @param {string} sender
+ * @param {any} data */
+export function raidCorpsesOf(sender, data) {
+  /** @type {Array<[string, string]>} */
+  const out = [];
+  if (!Array.isArray(data?.rz) || !Array.isArray(data?.f)) return out;
+  const tags = new Map();
+  for (const e of data.rz.slice(0, RAID_SEEN_MAX)) if (Array.isArray(e) && Number.isSafeInteger(e[0]) && typeof e[1] === 'string' && RAID_KEY_RE.test(e[1])) tags.set(e[0], e[1]);
+  if (!tags.size) return out;
+  for (const r of data.f) if (r && r.d === 1 && tags.has(r.i)) out.push([tags.get(r.i), `${sender}:${r.i}`]);
+  return out;
 }
 export const raidLedgerLast = (led) => Object.values(led.a ?? {}).reduce((t, r) => Math.max(t, Number.isFinite(r?.last) ? r.last : 0), Number.isFinite(led.first) ? led.first : 0);
 /** @param {RaidLedger[]} ledgers
@@ -94,7 +119,8 @@ export function foldRaidWord(led, acct, name, w, nowMs) {
   if (w.s === 1) rec.s = 1;
   let credited = 0;
   if (w.n > rec.n) {
-    credited = Math.max(0, Math.min(w.n - rec.n, raidCap(led, nowMs) - led.n, led.tg - led.n));
+    const seen = Array.isArray(led.sk) ? led.sk.length : Infinity;
+    credited = Math.max(0, Math.min(w.n - rec.n, raidCap(led, nowMs) - led.n, led.tg - led.n, seen - led.n));
     rec.n += credited;
     led.n += credited;
   }

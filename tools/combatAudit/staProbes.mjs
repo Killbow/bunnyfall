@@ -260,7 +260,9 @@ export function probes() {
   {
     const e = { skillUses: new Array(35).fill(0), skills: new Array(35).fill(50), _honorSkillMultiplier: () => honorSkillMultiplier(7) };
     tallySkill(e, 29, 10);
-    check('STA-honor-xp', e.skillUses[29] === 45, `10 Long Blade uses with 7 teammates near -> ${e.skillUses[29]} counted (x${honorSkillMultiplier(7)})`);
+    // R5.2 (WP-31): the Honor bonus counts two teammates at most (x2.0) and adds whole uses.
+    fixed('STA-honor-xp', e.skillUses[29] === 20 && honorSkillMultiplier(7) === 2 && Number.isInteger(e.skillUses[29]),
+      `10 Long Blade uses with 7 teammates near -> ${e.skillUses[29]} counted (x${honorSkillMultiplier(7)}; was 45 at x4.5)`);
   }
   return out;
 }

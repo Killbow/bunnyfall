@@ -34,8 +34,10 @@ export function egTallyFall(F, sub) {
  * @param {string} sub
  * @param {Array<[string, number]>} pairs
  * @param {number} now
+ * @param {(by: string) => boolean} [cast] WP-31 (NET-12): mender credit only for a healer whose cast at `sub` the
+ *   relay saw (`_egCastSaw`); the healed client's word alone credits nobody and drains nothing.
  */
-export function egTallyHeal(B, sub, pairs, now) {
+export function egTallyHeal(B, sub, pairs, now, cast = () => true) {
   const m = B?.mem?.[sub];
   if (!m || !m.in || m.forsaken || B.end || !Array.isArray(pairs)) return 0;
   const ref = healRef(m.lv), depth = HEAL_DEPTH_X * ref;
@@ -44,7 +46,7 @@ export function egTallyHeal(B, sub, pairs, now) {
   let all = 0;
   for (const [by, n] of pairs) {
     const q = B.mem[by];
-    if (!q || !q.in || by === sub || !Number.isFinite(n) || !(n > 0)) continue;
+    if (!q || !q.in || by === sub || !Number.isFinite(n) || !(n > 0) || !cast(by)) continue;
     const got = Math.max(0, Math.min(n, m.hb));
     if (!(got > 0)) continue;
     m.hb -= got;

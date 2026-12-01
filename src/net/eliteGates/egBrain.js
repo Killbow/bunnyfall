@@ -1796,7 +1796,7 @@ export function egHeal(B, sub, pairs, now, line, enforce = EG_BODY_ENFORCE, cast
   const m = B.mem[sub], list = Array.isArray(pairs) ? pairs : [];
   const under = !!m && ((m.bd?.v ?? 1) < EG_LIFELINE_UNDER || now - (m.lowAt ?? -Infinity) <= EG_LIFELINE_LOOK_MS);
   const had = list.map(([by]) => B.mem[by]?.ht ?? 0);
-  const got = egTallyHeal(B, sub, pairs, now);
+  const got = egTallyHeal(B, sub, pairs, now, cast);
   const seen = new Set(), backed = list.reduce((a, [by], i) => { const d = (B.mem[by]?.ht ?? 0) - had[i]; if (seen.has(by) || !(d > 0) || !cast(by)) return a; seen.add(by); return a + d; }, 0);
   if (backed > 0) bodyHealed(B.mem[sub], backed / healRef(B.mem[sub].lv) / egCountWhole(B.mem[sub].vs), now, line, { enforce });
   if (got > 0) list.forEach(([by], i) => { const q = B.mem[by], d = (q?.ht ?? 0) - had[i]; if (d > 0 && cast(by)) q.hh = (q.hh ?? 0) + d / healRef(B.mem[sub].lv); });
