@@ -22,6 +22,8 @@ let _listeners = /** @type {Set<() => void>} */ (new Set());
 
 export const wornSkinId = () => _worn;
 export const lookSkinId = () => (_look !== undefined ? _look : _worn);
+/** True once the looks runtime has applied a value (setLookSkin(undefined) on teardown makes it false again). */
+export const lookSkinKnown = () => _look !== undefined;
 export const approvedSkins = () => _approved;
 export const onSkinsChange = (/** @type {() => void} */ f) => { _listeners.add(f); return () => { _listeners.delete(f); }; };
 const changed = () => { for (const f of _listeners) { try { f(); } catch { } } };

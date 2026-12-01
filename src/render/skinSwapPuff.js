@@ -37,3 +37,21 @@ export function createSkinSwapPuff({ effects }) {
     },
   };
 }
+
+/** Decides when your own skin change earns a puff: the first settled value is the baseline, never a puff. */
+export function createOwnPuffGate() {
+  let taken = false;
+  /** @type {string|null} */
+  let last = null;
+  return {
+    /** @param {string|null} id @param {boolean} known @param {boolean} ready @returns {boolean} */
+    step(id, known, ready) {
+      if (!known) { taken = false; return false; }
+      if (id !== null && !ready) return false;
+      if (!taken) { taken = true; last = id; return false; }
+      if (id === last) return false;
+      last = id;
+      return true;
+    },
+  };
+}
