@@ -211,6 +211,8 @@ export const ROUTES = new Set([
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service',
   '/v1/bards/service',
+  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',   // WRITTEN WORLD (written.js)
+  '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove', '/v1/rumours', '/v1/rumours/optout',
   '/v1/account/insignia', '/v1/account/aura',
   '/v1/broker/settle',
   '/v1/account/icon',
