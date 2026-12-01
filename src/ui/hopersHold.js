@@ -1,4 +1,4 @@
-import { HOLD_NAME, REWARDS, holdPhase } from '../net/hopersHold.js';
+import { HOLD_NAME, REWARDS, holdPhase, HOLD_DAILY_CAP, HOLD_POOL_TEXT } from '../net/hopersHold.js';
 import { call, equipTitle, equipAura } from '../net/accountClient.js';
 import { materialLabel } from '../professions/profItems.js';
 import { characterIdOf } from '../characters/characterId.js';
@@ -55,18 +55,23 @@ export function openHold(deps) {
   const refresh = button('Refresh ledger',() => request('status'));
   win.append(heading,progress,nav,ledger,note,refresh); shell.append(win); document.body.append(shell); closeButton.focus();
   const count = n => n.toLocaleString();
+  const dailyCap = () => state?.dailyCap ?? HOLD_DAILY_CAP;
+  const left = () => Math.max(0, dailyCap() - (state?.today ?? 0));
+  const refusals = { 'hold-daily-cap': 'Your account has given all it can for today. Come back tomorrow.',
+    'hold-not-accepted': 'The Lungaris no longer accept that material.', 'short-stores': 'Your Stores no longer hold that many.' };
   function showProgress() {
     const meter = el('progress'), ph = holdPhase(state?.total ?? 0);
-    const label = ph.phase === 2 ? 'Settlement supply drive, phase two' : 'Settlement supply drive';
+    const label = 'Settlement supply drive, phase three';
     meter.max = ph.target;
     meter.setAttribute('aria-label',label);
     progress.replaceChildren(el('h3',label),meter);
     if (!state) { progress.append(el('small','Awaiting the realm ledger')); return; }
     meter.value = ph.value;
     progress.append(el('strong',count(ph.value)+' / '+count(ph.target)+' supply points'),
-      el('small',count(state.units)+' material units delivered across the realm · Your balance: '+count(state.balance)+' points'));
-    if (ph.phase === 2 && !ph.done) progress.append(el('small','Phase one is complete. The settlement now raises its storehouse; every delivery still counts.'));
-    else if (ph.done) progress.append(el('small','Phase two is complete. Further donations still earn points.'));
+      el('small',count(state.units)+' material units delivered across the realm · Your balance: '+count(state.balance)+' points'),
+      el('small','Given today: '+count(state.today ?? 0)+' / '+count(dailyCap())+' points'));
+    if (ph.done) progress.append(el('small','Phase three is complete. Further donations still earn points.'));
+    else progress.append(el('small','Phases one and two are complete. Phase three starts again from zero.'));
   }
   async function request(action, extra = {}) {
     if (pending) return;
@@ -75,7 +80,7 @@ export function openHold(deps) {
     pending = true; refresh.disabled = true; ledger.inert = page !== 'Conversation';
     try {
       const r = await call(io,'/v1/hopers-hold',{ action, character: characterIdOf(deps.entity), ...extra });
-      if (!r.ok) throw Error(r.error);
+      if (!r.ok) { if (refusals[r.error]) { note.textContent = refusals[r.error]; return; } throw Error(r.error); }
       state = r.data;
       note.textContent = action === 'give' ? 'Delivery recorded.' : action === 'buy' ? 'Reward unlocked.' : '';
       render();
@@ -90,7 +95,8 @@ export function openHold(deps) {
     if (page === 'Conversation') { ledger.append(story); return; }
     if (!state) { ledger.append(el('p','The ledger is needed to view '+page.toLowerCase()+'.')); return; }
     if (page === 'Rewards') { rewards(); return; }
-    ledger.append(el('h3','Donate from Stores'),el('p','Help us build Hoper’s Hold. Every delivery adds to the settlement total and earns points for your account.'));
+    ledger.append(el('h3','Donate from Stores'),el('p','Help us build Hoper’s Hold. Every delivery adds to the settlement total and earns points for your account.'),
+      el('p','We now take only '+HOLD_POOL_TEXT+' that you gathered or made yourself. Each account can give up to '+count(dailyCap())+' points a day.'));
     const select = el('select'), qty = el('input');
     select.setAttribute('aria-label','Material from Stores'); qty.setAttribute('aria-label','Quantity to donate');
     qty.type = 'number'; qty.min = '1'; qty.value = '1';
@@ -99,18 +105,18 @@ export function openHold(deps) {
       const form = el('div',null,'hold-donation'), item = el('label','Material'), amount = el('label','Quantity'), preview = el('strong');
       item.append(select); amount.append(qty);
       const update = () => {
-        const row = state.stores[select.selectedIndex], n = qty.valueAsNumber;
-        qty.max = String(row.qty); donate.disabled = !Number.isInteger(n) || n < 1 || n > row.qty;
-        preview.textContent = donate.disabled ? 'Choose 1 to '+count(row.qty)+' units.' : '+'+count(n*row.value)+' supply points';
+        const row = state.stores[select.selectedIndex], n = qty.valueAsNumber, most = Math.min(row.qty, Math.floor(left() / row.value));
+        qty.max = String(most); donate.disabled = !Number.isInteger(n) || n < 1 || n > most;
+        preview.textContent = most < 1 ? 'Your account has given all it can for today.' : donate.disabled ? 'Choose 1 to '+count(most)+' units.' : '+'+count(n*row.value)+' supply points';
       };
       const donate = button('Donate', () => {
       const row = state.stores[select.selectedIndex], n = qty.valueAsNumber;
-      if (!Number.isInteger(n) || n < 1 || n > row.qty) { note.textContent = 'Choose a quantity available in Stores.'; return; }
+      if (!Number.isInteger(n) || n < 1 || n > row.qty || n * row.value > left()) { note.textContent = 'Choose a quantity available in Stores and within today’s limit.'; return; }
       request('give',{ key: row.material, origin: row.origin, qty: n, receipt: globalThis.crypto.randomUUID() });
       });
       select.onchange = () => { qty.value = '1'; update(); }; qty.oninput = update; update();
       form.append(item,amount,preview,donate); ledger.append(form);
-    } else ledger.append(el('p','Your character has no materials in Stores.'));
+    } else ledger.append(el('p','Your character has no materials in Stores that the Lungaris accept.'));
   }
   function rewards() {
     ledger.append(el('h3','Supply rewards'));
