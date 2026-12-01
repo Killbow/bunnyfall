@@ -92,7 +92,7 @@ function mintPiece(p, skillId, { rare }) {
   applyEnchantments(it, [...power, ...side], { owner });
   return { it, maker: true };
 }
-function measureCeiling(skillId, { rare = true, count = PIECES.length } = {}) {
+function measureCeiling(skillId, { rare = true, count = PIECES.length, folds = 0 } = {}) {
   const e = ceilingPlayer(skillId);
   const law = [];
   let makers = 0;
@@ -106,6 +106,8 @@ function measureCeiling(skillId, { rare = true, count = PIECES.length } = {}) {
   }
   computeEnchantmentMods(e);
   computeEntityMods(e);
+  // The folds not equipped here (Firmament, heirloom, Dagon set) added on the fold channel, read back through skillValue.
+  if (folds) { e._mods.skills ??= {}; e._mods.skills[skillId] = (e._mods.skills[skillId] ?? 0) + folds; }
   const worn = equipTableOf(e).filter(Boolean).length;
   return { skill: skillValue(e, skillId), shown: displaySkillValue(e, skillId), worn, makers, unlawful: law,
     enchantPart: e._enchantMods?.skillMods?.[skillId] ?? 0, foldPart: e._mods?.skills?.[skillId] ?? 0 };
@@ -237,7 +239,9 @@ const ceilings = {};
 for (const id of Object.keys(CONSUMERS).map(Number)) {
   const c = measureCeiling(id);
   const folds = foldCaps(id);
-  const max = c.skill + folds.total;
+  // Since fix plan S3a.6 the bonus on top of the earned skill counts for at most +40: read the legal max through
+  // skillValue with the folds added, not as a sum.
+  const max = measureCeiling(id, { folds: folds.total }).skill;
   ceilings[SKILL_KEYS[id]] = { ...c, folds, legalMax: max };
   for (const [consumer, fn] of CONSUMERS[id]) {
     rows.push({ skill: SKILL_KEYS[id], effective_base: effectiveSkill(200), gear_measured: c.skill, other_fold_caps: folds.total, legal_max: max,
