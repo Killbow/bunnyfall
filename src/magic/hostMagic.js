@@ -203,7 +203,8 @@ export function createPlayerMagic({
   // A cast token is minted at the release and carried by every landing, so passives count one cast once.
   const playerCaster = (cast = null) => ({ entity: playerEntity, sinks: playerSinks, cast });
   const tookOf = (r, before) => { const d = Number.isFinite(r?.damage) ? r.damage : 0; return Number.isFinite(before) ? Math.max(0, Math.min(d, before)) : d; };
-  const newCast = (cost) => ({ cost: Number.isFinite(cost) && cost > 0 ? cost : 0 });
+  // A free ready (Cast When Used item, trap payload) is marked, so its self-hit cannot feed absorption (absorption.js).
+  const newCast = (cost, free = false) => ({ cost: Number.isFinite(cost) && cost > 0 ? cost : 0, ...(free ? { free: true } : {}) });
   const giftGate = createGiftLineGate(giftClockMs);
   function sayGift(line, fresh = false) { if (line && giftGate(line, fresh)) say(line); }
   let _lastArm = null;
@@ -802,7 +803,7 @@ export function createPlayerMagic({
       giftFx(sp, bodyMid(mine));
       return done(true);
     }
-    const cast = newCast(cost);
+    const cast = newCast(cost, readiedFree);
     if (sp.rangeType === 0) {
       tallyCastSkills(sp);
       const r = applySpellToPlayer(sp, effectiveLevel(playerEntity), playerCaster(cast));
@@ -1129,7 +1130,7 @@ export function createPlayerMagic({
     if (barredHere()) return null;
     if (wardedHere(spell)) return null;
     // castByItem carries the source item, which Open reads for the Skeleton's Key.
-    const r = applySpellToPlayer(spell, effectiveLevel(playerEntity), playerCaster(), { bypassSavingThrows: true, bypassChance: true, castByItem: item });
+    const r = applySpellToPlayer(spell, effectiveLevel(playerEntity), playerCaster(newCast(0, true)), { bypassSavingThrows: true, bypassChance: true, castByItem: item });
     if (r.healed > 0) say(`You are healed ${r.healed} points.`);
     surfacePlayer();
     return r;

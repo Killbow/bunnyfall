@@ -61,17 +61,18 @@ out('\n## 3. Absorption of a free (Cast When Used) self-hit Fireball (spec B bug
 const book = readSpellsStd(fs.readFileSync(path.join(ARENA2, 'SPELLS.STD')));
 const fireball = book.find((s) => /^fireball$/i.test(s.name ?? ''));
 out(`SPELLS.STD Fireball: index ${fireball?.index}, rangeType ${fireball?.rangeType}, effects ${fireball?.effects?.filter((e) => e.type > -1).length}`);
-out('| Destruction | Fireball price (paid cast) | drink if paid | drink if free (paid 0) | refund per free use (applySpell, career Always) | refund per paid use |');
+// S4.3: hostMagic marks a free ready's cast `free: true`; a free self-hit drinks 0, so it refunds nothing.
+out('| Destruction | Fireball price (paid cast) | drink if paid | drink if free | refund per free use (applySpell, career Always) | refund per paid use |');
 out('|---|---|---|---|---|---|');
 for (const skill of [25, 50, 75, 85, 100]) {
   const me = { ...playerAt(skill, 30), maxMagicka: 400, magicka: 0, career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } };
   const price = calculateCastCost(fireball, me, { portMods: false, online: false }).sp;
   const e = fireball.effects.find((x) => x.type === 4);
   const drinkPaid = tryAbsorption(e, fireball.rangeType, me, { paid: price, rolls: () => 0.99 });
-  const drinkFree = tryAbsorption(e, fireball.rangeType, me, { paid: 0, rolls: () => 0.99 });
-  // Full production bundle loop: hostMagic's free cast passes cast.cost 0 and no selfCastCost (lastCastCost 0).
-  const run = (cost, ctx) => { const t = { ...me, magicka: 0, health: 1000, maxHealth: 1000, activeEffects: [] }; reseed(skill); applySpell(fireball, 30, t, { hurt: () => {} }, seeded, { entity: t, cast: { cost } }, ctx); return t.magicka; };
-  out(`| ${skill} | ${price} | ${drinkPaid} | ${drinkFree} | +${run(0, {})} | +${run(price, { selfCastCost: price })} (spent ${price}) |`);
+  const drinkFree = tryAbsorption(e, fireball.rangeType, me, { paid: 0, free: true, rolls: () => 0.99 });
+  // Full production bundle loop: hostMagic's free cast passes cast { cost 0, free } and no selfCastCost (lastCastCost 0).
+  const run = (cost, ctx, free = false) => { const t = { ...me, magicka: 0, health: 1000, maxHealth: 1000, activeEffects: [] }; reseed(skill); applySpell(fireball, 30, t, { hurt: () => {} }, seeded, { entity: t, cast: { cost, ...(free ? { free } : {}) } }, ctx); return t.magicka; };
+  out(`| ${skill} | ${price} | ${drinkPaid} | ${drinkFree} | +${run(0, {}, true)} | +${run(price, { selfCastCost: price })} (spent ${price}) |`);
 }
 {
   // Every SPELLS.STD spell whose missile explodes (area at range, the one shape that lands on its caster), free use.
@@ -79,7 +80,7 @@ for (const skill of [25, 50, 75, 85, 100]) {
   for (const s of book.filter((x) => x.rangeType === 4)) for (const skill of [25, 100]) {
     const me = { ...playerAt(skill, 30), maxMagicka: 1000, magicka: 0, health: 1e6, maxHealth: 1e6, activeEffects: [], career: { spellAbsorptionFlags: SPELL_ABSORPTION.Always } };
     reseed(skill);
-    applySpell(s, 30, me, { hurt: () => {} }, seeded, { entity: me, cast: { cost: 0 } }, {});
+    applySpell(s, 30, me, { hurt: () => {} }, seeded, { entity: me, cast: { cost: 0, free: true } }, {});
     rows.push({ name: s.name, skill, gain: me.magicka });
   }
   const hi = rows.filter((r) => r.skill === 25).sort((a, b) => b.gain - a.gain);
