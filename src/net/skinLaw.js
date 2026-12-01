@@ -17,7 +17,7 @@ export const skinIdOk = (/** @type {unknown} */ v) => typeof v === 'string' && S
 
 /** @typedef {'swim'|'ride'|'drawn'|'rest'|'inside'|'dungeon'|'town'|'night'} SkinSituation */
 /** Situations a character may name a skin for. Underwater counts as `swim`. */
-export const SKIN_SITUATIONS = Object.freeze(['swim', 'ride', 'drawn', 'rest', 'inside', 'dungeon', 'town', 'night']);
+export const SKIN_SITUATIONS = /** @type {readonly SkinSituation[]} */ (Object.freeze(['swim', 'ride', 'drawn', 'rest', 'inside', 'dungeon', 'town', 'night']));
 
 /** Keeps only known situations whose value is a skin id. @param {unknown} v @returns {Record<string, string>} */
 export function skinRules(v) {
