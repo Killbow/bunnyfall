@@ -1510,7 +1510,9 @@ test('every ability buff lasts at least ten rounds, and longer at a higher rank,
     const rounds = buffRounds(ability);
     assert.ok(rounds >= 10 && rounds <= 20, ability.id);
     for (const effect of [].concat(delivery.selfEffect ?? [], delivery.crouchEffect ?? [])) {
-      assert.ok(effect.rounds >= rounds, ability.id + ' effect ' + effect.type);
+      // A placed effect, Foxfire Feint's decoy, keeps its own short length.
+      if (effect.placed) assert.equal(effect.rounds, 2, ability.id + ' decoy stays at its own ten seconds');
+      else assert.ok(effect.rounds >= rounds, ability.id + ' effect ' + effect.type);
     }
     if (delivery.accuracy) assert.equal(delivery.accuracy.seconds, rounds * ROUND_SECONDS, ability.id);
   }

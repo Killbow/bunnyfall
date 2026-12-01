@@ -78,8 +78,8 @@ const pilots = new Map([
     description: `Gain 4 percentage points of weapon accuracy and grant 6% Speed to yourself and nearby companions in sight for ${RACIAL_BUFF_ROUNDS} magic rounds.` }],
   ['racial.lilmothit.foxfire-feint', melee({
     advance: launch(3.1, .46), rangeM: 3.1, potency: .8, windUpMs: 155, fx: 'ashRush',
-    selfEffect: { type: 53, subType: 255, rounds: 1, placed: true },
-    description: 'Leave a decoy and dash into a quick melee strike.',
+    selfEffect: { type: 53, subType: 255, rounds: 2, placed: true },
+    description: `Leave a decoy that holds foes' attention for ${2 * ROUND_SECONDS} seconds and dash into a quick melee strike.`,
   })],
   ['racial.lungaris.harebound', melee({
     advance: { ...launch(6.6, .45), mech: 'leap', apex: 2.6 }, rangeM: 4.3, potency: 1.2, windUpMs: 175, fx: 'lunge',

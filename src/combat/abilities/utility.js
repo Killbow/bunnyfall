@@ -74,7 +74,11 @@ function startCooldown(entity, id, duration) {
   return state;
 }
 
-function effectOf({ effect, subType = 255, rounds, combatPercent }, fixed, minRounds = 0) {
+function effectOf({ effect, subType = 255, rounds, combatPercent, perLevel }, fixed, minRounds = 0) {
+  // A buff that grows with the caster (Unbound Will): `perLevel` rounds per `every` levels, with no base to lift it.
+  if (perLevel) {
+    return { type: effect, subType, durationBase: 0, durationMod: perLevel.rounds, durationPerLevel: perLevel.every, chanceBase: 100, chanceMod: 0, chancePerLevel: 1 };
+  }
   return {
     // A profile that names its rounds is a timed buff, lifted to the rank's length; an instant effect keeps its one round.
     type: effect, subType, durationBase: rounds == null ? 1 : Math.max(rounds, minRounds), durationMod: fixed ? 0 : 1, durationPerLevel: 5,

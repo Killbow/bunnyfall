@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
+- Fixed: Foxfire Feint's decoy now holds foes' attention for 10 seconds, not 75.
 - New: Combat abilities have a new pixel-art look for each family: short blades flick violet nicks, long blades sweep a steel-blue crescent, axes bite in ember red, blunt weapons thud out a stone shockwave, fists burst in storm grey, bows pierce in moss and gold, combinations close a rose-and-silver cross, racial abilities flare a coral rune ring, utilities rise in mint motes and capstones add a gold crown. Wind-ups gather in the family's colour, and shields, buffs, openings paid off and marks taking hold now show too. The hotbar and spellbook icons are pixel art in the same colours. Settings > Combat > Pixel ability effects turns it back to the old look.
 - Fixed: A Cromwark champion now really has its champion's extra health, harder blows and speed (a Stalwart one three times the health); before, only its name and its vampiric or thorned touch changed.
 - Changed: Continuous Damage spells from different casters now each run their own course on a target, so a weak one from someone else no longer blocks yours, and the kill goes to whoever's spell does it. Recasting a stronger one of your own replaces your weaker one instead of only renewing it.
