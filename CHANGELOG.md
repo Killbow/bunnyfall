@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Changed: Enemy spellcasters now pay for their spells with their own skill, not yours. How often an enemy can cast no longer depends on your Destruction: strong casters cast cheaply against everyone, weak ones (such as Imps) less often.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.

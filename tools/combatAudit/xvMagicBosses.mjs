@@ -19,6 +19,7 @@ import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
 import { installEnemyExpansion } from '../../src/mods/enemyExpansion/dexInstall.js';
 import { ENEMY_BASICS, enemyDisplayName } from '../../src/characters/enemyBasics.js';
 import { makeEnemyEntity, loadEnemyCareer } from '../../src/characters/enemyEntity.js';
+import { castEnemySpell } from '../../src/characters/enemyCasting.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
 const ARENA2 = process.env.ARENA2_PATH ?? path.resolve(ROOT, '../bunnyfall-data/ARENA2');
@@ -220,3 +221,34 @@ for (const id of [33, 31, 275]) {
   out(`| ${enemyDisplayName(id) ?? id} (${id}) | ${hps[10]} | ${fmt(t.p * 100, 0)}% | ${fmt(m.p * 100, 0)}% | ${fmt(g.p * 100, 0)}% | ${fmt(t.mean, 2)} |`);
 }
 out(`TARGET_COST_MULT range ${TARGET_COST_MULT[2]}; cast release at frame 5 = ${fmt(5 * 0.04, 2)} s at castRate 1.0 (fpsSpellCasting playOneShot), missile 25 m/s`);
+
+// ---------------------------------------------------------------------------------------------------------------
+// S4.4 (ENM-19, decision D12): production castEnemySpell's magicka spend for an enemy Fireball, by the local player's
+// Destruction, both lanes. Fixed: the enemy's own skills set the price, so each row is flat across the columns.
+out("\n## 6. Enemy spell price vs the local player's Destruction (S4.4, ENM-19)");
+out('| caster | lane | Destruction 25 | 50 | 75 | 100 |');
+out('|---|---|---|---|---|---|');
+{
+  const casters = [];
+  for (const [id, L] of [[1, 2], [21, 13], [33, 28]]) {
+    const basics = ENEMY_BASICS[id];
+    let career = null;
+    try { career = await loadEnemyCareer(id, fetchBytes); } catch { career = null; }
+    reseed(77);
+    casters.push({ name: `${enemyDisplayName(id) ?? id} L${L} (skills ${makeEnemyEntity(id, basics, career, L, seeded).skills})`, make: () => { reseed(77); return makeEnemyEntity(id, basics, career, L, seeded); } });
+  }
+  casters.push({ name: 'no skill row (fallback 50)', make: () => ({ isPlayer: false, level: 20, activeEffects: [] }) });
+  const prevLoc = globalThis.location;
+  for (const c of casters) for (const online of [false, true]) {
+    globalThis.location = online ? { search: '?online' } : undefined;
+    const spent = [25, 50, 75, 100].map((D) => {
+      const e = c.make();
+      e.magicka = 10000;
+      const f = { entity: e, ai: { feet: [0, 0, 0], height: 1.8 } };
+      castEnemySpell(f, fireball, { playerEntity: playerAt(D, 30), calculateCastCost, silenceBlocksCast: () => false, applySpell: () => ({}), foeSinks: () => ({}) });
+      return 10000 - e.magicka;
+    });
+    out(`| ${c.name} | ${online ? 'online' : 'offline'} | ${spent.join(' | ')} |`);
+  }
+  globalThis.location = prevLoc;
+}
