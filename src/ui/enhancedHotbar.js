@@ -1,4 +1,4 @@
-import { abilityIcon } from './abilityIcon.js';
+import { abilityIcon, abilityIconsPixel } from './abilityIcon.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_STACK } from './pixelifyFive.js';
 import { getPref } from './uiPrefs.js';
@@ -402,11 +402,11 @@ function paintSlot(s, v, entity) {
     return;
   }
   if (v.type === 'ability') {
-    const key = v.id ?? 'weapon-rank';
+    const pixel = abilityIconsPixel(), key = (v.id ?? 'weapon-rank') + (pixel ? ':px' : '');
     if (iconKeys[v.slot] !== key) {
       iconKeys[v.slot] = key;
       const size = slotFit(true).box;
-      if (v.id) showFitted(s.icon, { src: abilityIcon(v.id), w: size, h: size, smooth: true });
+      if (v.id) showFitted(s.icon, { src: abilityIcon(v.id), w: size, h: size, smooth: !pixel });
       s.icon.style.display = v.id ? '' : 'none';
     }
     s.glyph.textContent = v.id ? '' : '–';

@@ -1,6 +1,9 @@
 // Small engraved ability silhouettes drawn by the hotbar and the ability codex.
 import { abilityById } from '../combat/abilities/registry.js';
 import { abilityArt } from '../combat/abilities/abilityArt.js';
+import { abilityLookGroup, abilityPixelOn } from '../combat/abilities/abilityLook.js';
+import { ABILITY_RAMPS } from '../combat/abilities/abilityRamps.js';
+import { abilityPixelIconUrl } from './abilityPixelIcon.js';
 
 const actionMarks = {
   helix:'M2 11q10-3 2-9M2 3q10 3 2 9',
@@ -83,10 +86,39 @@ Object.assign(marks, {
 });
 const weapons = { longsword:'blade', 'long-bow':'bow', warhammer:'hammer', 'hand-to-hand':'fist' };
 const cache = new Map();
+
+// R8: the pixel look draws the same parts as pixel art in the family's ramp (ui/abilityPixelIcon.js).
+export function abilityIconParts(id) {
+  const ability = abilityById(id);
+  const look = ability && abilityLookGroup(id);
+  if (!look) return null;
+  const [, style, second] = id.split('.');
+  const kind = ability.category;
+  const mark = kind === 'utility' ? utilities[style] : kind === 'racial' ? races[style] : weapons[style] ?? style;
+  const emblems = kind === 'combination'
+    ? [{ d: marks[families[style]], m: [.75, 0, 0, .75, -1, 3] }, { d: marks[families[second]], m: [-.75, 0, 0, .75, 31, 3] }]
+    : [{ d: marks[mark] }];
+  const accent = style.endsWith('recall') ? 'M5 12l-3 3 3 3m-3-3h7'
+    : style === 'riverstride' || style === 'breakaway' ? 'M3 10l4-4m-1 7 4-4' : '';
+  const art = abilityArt(id);
+  const action = (kind === 'weapon' || kind === 'combination') ? actionMarks[art?.form] ?? '' : '';
+  const pips = kind === 'weapon' ? Math.floor(ability.rank / 25) : kind === 'combination' ? (look.capstone ? 2 : 1) : 0;
+  return { ramp: ABILITY_RAMPS[look.group], frame: look.capstone ? ABILITY_RAMPS.capstone : undefined,
+    emblems: emblems.filter(e => e.d), accent, action, pips };
+}
+
+/** Whether ability icons are pixel art just now (the hotbar shows them unsmoothed). */
+export const abilityIconsPixel = () => abilityPixelOn() && !!globalThis.document?.createElement;
+
 export function abilityIcon(id) {
-  if (cache.has(id)) return cache.get(id);
   const ability = abilityById(id);
   if (!ability) return '';
+  if (abilityIconsPixel()) {
+    const parts = abilityIconParts(id);
+    const url = parts ? abilityPixelIconUrl(id, parts) : '';
+    if (url) return url;
+  }
+  if (cache.has(id)) return cache.get(id);
   const [, style, second] = id.split('.');
   const kind = ability.category;
   const mark = kind === 'utility' ? utilities[style] : kind === 'racial' ? races[style] : weapons[style] ?? style;

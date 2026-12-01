@@ -3218,7 +3218,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
 .sb-arow.sb-capstone .sb-arow-name { letter-spacing: .02em; }
 .sb-ability-detail { padding: .4rem .4rem .6rem 1.1rem; }
 .sb-adetail-head { display: flex; align-items: center; gap: .7rem; margin: 0 0 .55rem; }
-.sb-adetail-icon { width: 52px; height: 52px; flex: none; }
+.sb-adetail-icon { width: 52px; height: 52px; flex: none; image-rendering: pixelated; }
 .sb-adetail-words h3 { margin: 0; font-size: 21px; line-height: 1.15; }
 .sb-adetail-kind { margin: .15rem 0 0; font-size: 14px; opacity: .8; }
 .sb-adetail-lock { margin: 0 0 .5rem; font-size: 14px; font-style: italic; }
@@ -3239,7 +3239,7 @@ html.plus-pad-prompts-visible .px-over > .px-stage.px-timersstage > .px-win { ma
   min-height: 0 !important; min-width: 0; padding: 0 !important; font-size: 14px; line-height: 1; text-align: center; }
 .sb-slotnum { position: absolute; top: 2px; left: 4px; font-size: 11px; opacity: .8; font-variant-numeric: tabular-nums; }
 .sb-slotkey:not(.full):not(.on) .sb-slotnum { position: static; font-size: 15px; opacity: .55; }
-.sb-slotimg { width: 62%; height: 62%; margin-top: 18%; }
+.sb-slotimg { width: 62%; height: 62%; margin-top: 18%; image-rendering: pixelated; }
 .sb-slotmark { margin-top: 14%; font-size: 12px; font-weight: bold; text-transform: uppercase; opacity: .7; }
 .sb-abilities .sb-slotkey.on { background: rgba(160,110,50,.4); outline: 2px solid currentColor; opacity: 1; }
 /* The skins strip a plain .act down to its word; these are pressable boxes, so they keep a frame. */
