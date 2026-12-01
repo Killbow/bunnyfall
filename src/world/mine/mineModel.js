@@ -19,6 +19,12 @@ const WALL_ROW_M = 0.6, DOOR_HEAD_M = 0.3;
 const WALL_LEAN = 0.025;
 const UV = 0.5;
 
+// A clipped polygon can fan into a zero-area triangle; the collider still stops a walker on it.
+const solid = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-4;
+};
+
 const unit = (/** @type {number[]} */ ...k) => gateHash(0x6d1e, ...k) / 4294967296;
 
 const rimAt = (/** @type {any} */ ch, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ s, /** @type {number} */ y) =>
@@ -105,7 +111,7 @@ function chamberInto(kit, rec, tubes) {
       const facing = [centre[0] - m[0], 0, centre[2] - m[2]];
       for (const [a, ...rest] of polygons) for (let k = 0; k + 1 < rest.length; k++) {
         const b = rest[k], c = rest[k + 1];
-        kit.tri(WALL, a, b, c, facing, true, a.slice(3), b.slice(3), c.slice(3));
+        if (solid(a, b, c)) kit.tri(WALL, a, b, c, facing, true, a.slice(3), b.slice(3), c.slice(3));
       }
     }
   }
@@ -240,7 +246,7 @@ function tubeInto(kit, { t, pts, mouth, rings, centres, portalVolumes }) {
   const emit = (polygons, record, facing) => {
     for (const [a, ...rest] of polygons) for (let j = 0; j + 1 < rest.length; j++) {
       const b = rest[j], c = rest[j + 1];
-      kit.tri(record, a, b, c, facing, true, a.slice(3), b.slice(3), c.slice(3));
+      if (solid(a, b, c)) kit.tri(record, a, b, c, facing, true, a.slice(3), b.slice(3), c.slice(3));
     }
   };
   let along = 0;
