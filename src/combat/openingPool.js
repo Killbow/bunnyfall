@@ -98,14 +98,11 @@ export function techniqueOpening(mult, o) {
 }
 
 /**
- * R6.3 (13 A6 category 6): the multiplier an ability blow applies to the core's (already opened) number. `mult` is the
- * ability's one multiplier (its per-ability budget, R6.1, capstone power and a standing Edge Ritual included);
- * `situational` its conditional bonuses in plain-blow units (rear, unaware, weak point, execution, counter, low health,
- * marks, the weapon openings and exploits, the archer's-axe opening). Those join the opening pool with the core's opening
- * (backstab, sneak, unaware lines, a pooled critical), and ability and opening are bounded jointly as a technique's are:
- * the pool's sum plus the ability's own `mult - 1` passes the opening curve (x3.0 asymptote), never below the ability's
- * own multiplier (times a critical pooled into the opening: never below the unopened hit) and never above the old
- * product. A capstone already past x3 on its own gains nothing from an opening.
+ * R6.3 (13 A6 category 6): the multiplier an ability blow applies to the core's opened number. `mult` is the ability's
+ * one multiplier (budget, capstone power, a standing Edge Ritual); `situational` its conditional bonuses in plain-blow
+ * units (rear, unaware, weak point, execution, counter, low health, marks, weapon and axe openings). They join the
+ * core's pool, and pool + `mult - 1` passes the opening curve: never below `mult` (times a critical the core pooled),
+ * never above the old product. A capstone past x3 alone gains nothing from an opening.
  * @param {number} mult @param {number} situational @param {Opening | null | undefined} o
  */
 export function abilityOpening(mult, situational, o) {
