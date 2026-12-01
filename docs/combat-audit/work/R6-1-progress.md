@@ -62,7 +62,7 @@ what moved. Browser testing was not possible in these sessions (no browser).
   before). Datasets: `ability_dps.csv` and `rotation_dps.csv` committed (the budget table is generated from them).
 - Golden: abilityDps moved (stdout, both CSVs); meleeCore and maxHitChain --online identical.
 
-## R6.1d Procs and openings (branch `combat/r6-1d-procs`)
+## R6.1d Procs and openings (branch `combat/r6-1d-procs`, PR #296)
 
 - **ABL-19.** On-strike procs once per ability use per foe: `playerWeapon.js` keeps `chain.procked` per melee use and
   `rig.js` one `procked` Set per arrow use (shared by its arrows); a later beat or arrow on the same foe passes
@@ -78,7 +78,7 @@ what moved. Browser testing was not possible in these sessions (no browser).
 - Golden (`--only abilityDps,maxHitChain,rangedCore,meleeCore`): nothing new moved (abilityDps CSVs identical to
   R6.1c's; rangedCore, meleeCore, maxHitChain --online identical).
 
-## R6.1e Tools (branch `combat/r6-1e-tools`)
+## R6.1e Tools (branch `combat/r6-1e-tools`, PR #297; R6.3 builds on this branch)
 
 - **ABL-14.** `tools/matchedCombat.mjs` takes every ability's beats, multipliers and lock from the production rig
   (`ablRig.mjs timeAbility`, which installs the game's mods in boot order), plain swings at the measured swing period
