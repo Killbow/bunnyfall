@@ -86,7 +86,18 @@ const gift = cast && allyCastSpell(cast.spell, { stranger: false });
 row('NET-CAST', 'allyCastSpell keeps effects (party mate)', gift ? gift.effects.map((e) => [e.type, e.magnitudeBaseHigh, e.magnitudePerLevel]) : null);
 row('NET-CAST', 'spellmaker SPINNER_RANGES magnitude/duration', { mb: SPINNER_RANGES.magnitudeBaseHigh, mpl: SPINNER_RANGES.magnitudePerLevel, db: SPINNER_RANGES.durationBase, dpl: SPINNER_RANGES.durationPerLevel });
 row('NET-CAST', 'ally types / stranger types', { ally: [...ALLY_CAST_TYPES], stranger: [...STRANGER_CAST_TYPES] });
-expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver no longer accepts over-spellmaker magnitudes (good: update NET finding)');
+expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver stopped accepting the gift (it should clamp, not refuse)');
+{ // S2.2 (NET-05): the receiver clamps each power setting to the spellmaker's top; the per-level divisors stay as sent
+  const topMag = (e, lv) => e.magnitudeBaseHigh + e.magnitudeLevelHigh * Math.floor(lv / Math.max(1, e.magnitudePerLevel));
+  const per1 = validCastData({ to: 'peerB1234', level: CAST_LEVEL_MAX, spell: { element: 4, rangeType: 1, icon: 0, effects: [{ ...fx, magnitudePerLevel: 1, durationPerLevel: 1 }] } });
+  const g1 = per1 && allyCastSpell(per1.spell, { stranger: false });
+  const absorb = allyCastSpell({ effects: [{ ...fx, type: 20, subType: 255 }] }, { stranger: false });
+  const within = gift && gift.effects.every((e) => ['magnitudeBaseHigh', 'magnitudeLevelHigh', 'durationBase', 'chanceBase'].every((k) => e[k] <= SPINNER_RANGES[k][1]));
+  row('NET-CAST', 'gift settings after allyCastSpell: within SPINNER_RANGES tops', !!within);
+  row('NET-CAST', 'Shield 255/255 per 1 at lv 30: top magnitude landed', g1 ? topMag(g1.effects[0], CAST_LEVEL_MAX) : null, 'was 7905; spellmaker top 100 + 100 x 30 = 3100');
+  row('NET-CAST', 'Spell Absorption chanceBase 255 -> ', absorb?.effects[0]?.chanceBase, 'its own spinner top 50');
+  expect('NET-CAST', !!within && g1 && topMag(g1.effects[0], CAST_LEVEL_MAX) === 3100 && absorb?.effects[0]?.chanceBase === 50, 'gift clamp changed');
+}
 
 console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');
 _resetPartyScaleForTests();
