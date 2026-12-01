@@ -136,7 +136,7 @@ import { setDefaultEnchantCtx } from '../magic/enchantments.js';   // FS1 (wave 
 import { createEnchantCtx, standLooseFoe } from '../magic/hostEnchant.js';   // FS1 (wave D): the ONE ctx body + SD1's loose-foe placement
 import { boltMeta, bendBolt, ballistaBurst } from '../combat/ballista/ballistaFlight.js';   // BUNNYFALL: the Royal Ballista's arc and burst - one hook each below
 import { playerArrowHitFoe } from '../combat/arrowFlight.js';   // AUDIT 39 (#64) wave D: the FOURTH host calls the shared player-arrow law rather than carrying a fourth body of it
-import { techniquePierces, shaftSequence, stickable, stickArrow, syncStuckArrowDraws, sweepLinearAbility, arrowMatrix as projectileArrowMatrix, ARROW_MODEL_ID } from '../combat/arrowFlight.js';
+import { techniquePierces, shaftSequence, stickable, stickArrow, syncStuckArrowDraws, sweepLinearAbility, arrowMatrix as projectileArrowMatrix, ARROW_MODEL_ID, shaftRelease, shaftStrikePoint } from '../combat/arrowFlight.js';
 import {
   hasBowAttack, isBowWeapon, backstabChanceOf,
   tallySwingSkills, zeroDamageHitSound, SWING_FATIGUE_COST,
@@ -3939,7 +3939,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       ? playerShotOrigin(from, dir, muzzle)   // AUDIT FIELD-GUN-MW F2: the one fork, so a world muzzle lands here too
       : [...from];
     const arc = fromPlayer && !extra?.technique?.linearRadius ? boltMeta(weapon, dir) : null;
-    missiles.push({ arrow: true, weapon, fromPlayer, shooterFoe, aimFoe, pos, dir: [...dir], age: 0, batch: null, draw: null, ...extra, ...arc });
+    const release = fromPlayer ? shaftRelease(weapon, extra?.technique) : null;   // R5.4 (RNG-04): the draw it was loosed with
+    missiles.push({ arrow: true, weapon, fromPlayer, shooterFoe, aimFoe, pos, dir: [...dir], age: 0, batch: null, draw: null, ...release, ...extra, ...arc });
   }
   // S16: the enemy cast - "enemies always cast ready spell instantly
   // once queued" (EntityEffectManager.Update): spend the S10 cost
@@ -4877,6 +4878,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         continue;
       }
       const _adv = step * _cs.advance;   // AUDIT TACT B5: no further than cover's touch
+      const _from = m.arrow && m.fromPlayer ? [m.pos[0], m.pos[1], m.pos[2]] : null;   // R5.4 (RNG-08): the step a player's shaft sweeps
       m.pos[0] += m.dir[0] * _adv; m.pos[1] += m.dir[1] * _adv; m.pos[2] += m.dir[2] * _adv;
       // The batch was built ONCE at the fire position; flight rides
       // the batch's origin uniform (zero GL churn - the same thrash
@@ -4900,8 +4902,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           // TECH1 (bible/05-Combat/Weapon-Techniques.md): a technique's shaft - a Volley's, a Piercing Shot's - strikes each body
           // once (`struck`), a piercing one flying on through (combat/arrowFlight.js techniquePierces, the street's own law)
           const struckBy = (b) => !abilityArrowAllowed(m, b) || !!m.technique?.struck?.includes(b);
+          // R5.4 (RNG-08): a body met anywhere along the step, not only where the step ends; the shaft stops at the contact
+          const meets = (feet, h, r) => { const at = shaftStrikePoint(_from, m.pos, feet, h, r); if (!at) return false; m.pos = at; return true; };
           const boss = struckBy(gateBossBody()) ? null : gateBossBody();
-          if (boss && missileHitsCapsule(m.pos, boss.ai.feet, boss.ai.height, boss.ai.radius)) {
+          if (boss && meets(boss.ai.feet, boss.ai.height, boss.ai.radius)) {
             if (boss.warded) { wardTurns(boss); reportPlayerAttack({ hit: true, damage: 0, target: boss.entity }); }   // AUDIT FB1018f L3-7: a shaft his ward turns says "Warded", as a swing's formula does on his stand-in (WB13d)
             else playerArrowHitFoe(m, boss, { playerEntity, playerWeapon, playerFeet, audio, hitEffects, say: (l) => hudText.add(l), dealDamage: (t, d) => landOnBoss(boss, bossStrikeAt(boss.entity, d, 'arrow', null, null, false, (n) => hurtPlayer(n)), HIT_KINDS.Shaft) });   // BOSS-TRAITS: resisted, its thorns at me
             if (!boss.warded && techniquePierces(m, boss)) continue;
@@ -4910,14 +4914,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           }
           // ARENA4: a shaft meets my opponent on a relay's sand by their whole body - the number to the referee
           const rv = m.technique ? null : arenaRivalBody();   // TECH1: a technique's shaft passes a player's body by (TECH law 3)
-          if (rv && missileHitsCapsule(m.pos, rv.ai.feet, rv.ai.height, rv.ai.radius)) {
+          if (rv && meets(rv.ai.feet, rv.ai.height, rv.ai.radius)) {
             nextArenaQ();   // ARENA4b: each shaft its own blow
             playerArrowHitFoe(m, rv, { playerEntity, playerWeapon, playerFeet: null, audio, hitEffects, say: (l) => hudText.add(l), dealDamage: (t, d) => landOnRival(rv, d, 'arrow') });   // BAL8: no backstab at a player (the stand-in's yaw is no one's)
             retireMissile(m);
             continue;
           }
           // WB9c: a shaft meets a crystal by its whole body - the one player-arrow law against its stand-in (no blood)
-          const cr = gateCrystalBodies().find((q) => !struckBy(q) && missileHitsCapsule(m.pos, q.ai.feet, q.ai.height, q.ai.radius));   // TECH1: a piercing shot flies on through a crystal it has struck (AUDIT TECH1: and meets the next one under it, overlapping)
+          const cr = gateCrystalBodies().find((q) => !struckBy(q) && meets(q.ai.feet, q.ai.height, q.ai.radius));   // TECH1: a piercing shot flies on through a crystal it has struck (AUDIT TECH1: and meets the next one under it, overlapping)
           if (cr) {
             // AUDIT WB11 W2: no backstab - a crystal faces nowhere (its `yaw` 0 made every shaft from its -z side one)
             playerArrowHitFoe(m, cr, { playerEntity, playerWeapon, playerFeet: null, audio, hitEffects: null, say: (l) => hudText.add(l), dealDamage: (t, d) => landOnCrystal(cr, d, HIT_KINDS.Shaft) });
@@ -4926,7 +4930,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
             continue;
           }
           // WB11c: a shaft meets one of his host by its whole body - the one player-arrow law against its stand-in
-          const hb = gateHostBodies().find((q) => !struckBy(q) && missileHitsCapsule(m.pos, q.ai.feet, q.ai.height, q.ai.radius));   // TECH1: and one of his host it has struck (AUDIT TECH1: the next one under it met)
+          const hb = gateHostBodies().find((q) => !struckBy(q) && meets(q.ai.feet, q.ai.height, q.ai.radius));   // TECH1: and one of his host it has struck (AUDIT TECH1: the next one under it met)
           if (hb) {
             // AUDIT WB11 W2: no backstab, as no swing on one has (its `yaw` 0 is no facing - every shaft from its -z side was
             // a backstab, x3 and a Backstabbing use); W5: its blood laddered against its own whole (`bloodOf`)
@@ -4939,7 +4943,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           for (const f of foes) {
             if (f.dead || f.companion != null) continue;   // AUDIT CC-B1: the player's shaft flies past a companion (the street's and a building's spare him already)
             if (!abilityArrowAllowed(m, f) || struckBy(f)) continue;   // TECH1: a piercing shot flies past a foe it has struck
-            if (missileHitsFoe(m.pos, f)) {   // ROAD-H tail: DaggerfallMissile.cs:339's SphereCast meets the foe's CAPSULE (REVIEW 2026-09-05 had its centre as a point)
+            if (meets(f.ai?.feet, f.ai?.height, f.ai?.radius)) {   // R5.4 (RNG-08) swept   // ROAD-H tail: DaggerfallMissile.cs:339's SphereCast meets the foe's CAPSULE (REVIEW 2026-09-05 had its centre as a point)
               nextArenaQ();   // ARENA4b: each shaft its own blow to the referee (a relay's fighter's puppet - damageFoe's lane)
               _arenaQ = shaftSequence(m, _arenaQ);   // AUDIT TECH1: a piercing shaft's later bodies ride its first one's sequence while it is the newest - one shaft, one blow
               hitDungeonArrowFoe(m, f, playerFeet);

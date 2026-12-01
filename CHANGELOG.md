@@ -5,6 +5,13 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Bows now take a draw. Hold the attack button to draw and let go to loose: a shot needs half a second of draw for full damage (a quick snap shot hits weaker and less often), and holding one to two seconds steadies your aim. If you turned "Draw and release bows" off, the bow draws itself and looses each arrow at full draw. Bows recover a little faster after a shot to make up for it, and land a little below a melee weapon of the same metal; range stays the archer's edge.
+- Changed: Crossbows reload a little slower (2.4 times a bow's recovery instead of 2), so they hit as hard as a bow over a fight, with bigger bolts and no draw to hold.
+- Fixed: An arrow's damage no longer depends on what your bow is doing when it lands: it is set when you loose it.
+- Fixed: Arrows no longer fly through enemies at low frame rates.
+- Fixed: Ability shots that reward aiming at the upper body now strike where you aim, so their bonus can be earned.
+- Changed: Online, a thrown torch's fire damage, duration and accuracy are the same for everyone. Offline, the fire damage you can set goes up to 10 a round.
+
 - New: Dodging and Agility now let enemy blows glance off you: a glancing blow does a quarter of its damage. With Dodging 100 and Agility 100 about a quarter of the blows that hit you glance in leather, more with no armour; the heavier your armour, the less you glance, and in plate you do not glance at all. You see "The blow glances off." when it happens.
 - Changed: Heavy armour protects less at the top: end-game plate now stops about two thirds of a blow instead of four fifths. Leather and chain are unchanged, and mid-level plate barely changes.
 - Changed: Damage reductions you take now add up to a limit. Your guards (gear and set powers, Firmament stars, paths, a shield's block, racial guards, Bulwark and every chance to evade a blow) still stack, but together they flatten out: the first 60% counts in full, more counts less and less, and at least 15% of every blow that gets past your armour still reaches you. The best-guarded tanks take noticeably more damage (about a fifth of a blow instead of almost nothing); most characters will not notice. Unyielding and Shield spells now work after this limit.

@@ -20,6 +20,8 @@ function modKeyLabel(vendor, key) {
   return `${title} - ${words}`;
 }
 const sameSetting = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+// A tuple mod key (Handheld Torches' fire magnitude, R5.4) is the same when its values are.
+const sameModValue = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => x === b[i]) : a === b);
 
 /** @typedef {{ id: string, store: 'prefs'|'settings'|'mods', key: string, section?: string, vendor?: string, label: string, online: unknown, offline: unknown, same: boolean }} SyncRow */
 
@@ -44,7 +46,7 @@ export function onlineSyncPlan({ search } = /** @type {{ search?: string }} */ (
   for (const [vendor, keys] of Object.entries(ONLINE_ROOM_MOD_KEYS)) {
     for (const [key, online] of Object.entries(keys)) {
       const offline = modSetting(vendor, key);
-      rows.push({ id: `mods:${vendor}/${key}`, store: 'mods', vendor, key, label: modKeyLabel(vendor, key), online, offline, same: offline === online });
+      rows.push({ id: `mods:${vendor}/${key}`, store: 'mods', vendor, key, label: modKeyLabel(vendor, key), online, offline, same: sameModValue(offline, online) });
     }
   }
   for (const vendor of Object.keys(ONLINE_WHOLE_MODS)) {

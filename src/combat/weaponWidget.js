@@ -15,8 +15,9 @@ export {
 import { getBool, getInt } from '../platform/settings.js';
 import { liveStat } from '../characters/statMods.js';
 import {
-  getMeleeWeaponAnimTime, getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, HIT_FRAME_MELEE, HIT_FRAME_BOW, MELEE_NUM_FRAMES, BOW_NUM_FRAMES,
+  getMeleeWeaponAnimTime, CLASSIC_UPDATE_INTERVAL, HIT_FRAME_MELEE, HIT_FRAME_BOW, MELEE_NUM_FRAMES, BOW_NUM_FRAMES,
 } from '../characters/weaponStates.js';
+import { bowRecovery } from './bowDraw.js';
 import { WEAPON_TYPES, STATE_INDEX, ALIGN, NATIVE_W, NATIVE_H, WEAPON_FILE, weaponTypeForItem } from './fpsWeapon.js';
 import { weaponOffsetHeight } from '../ui/hudLarge.js';
 import { swingSoundFor } from '../audio/soundClips.js';
@@ -370,7 +371,7 @@ export function createWeaponWidget({
         yield tick;
         while (machineStateIndex() === S.StrikeDown && w.currentFrame < BOW_NUM_FRAMES.StrikeDown - 1) {
           w.offsetTarget = [0, 0]; w.offsetCurrent = [0, 0];
-          if (w.currentFrame === hitFrame()) cooldownTime = w.time + getBowCooldownTime(liveSpeed());
+          if (w.currentFrame === hitFrame()) cooldownTime = w.time + bowRecovery(liveSpeed(), { templateIndex: w.currentTemplateIndex });
           w.currentFrame += 1; updateWeapon();
           yield tick;
         }
@@ -383,7 +384,7 @@ export function createWeaponWidget({
       w.currentFrame = 3; changeWeaponState(S.StrikeDown); updateWeapon();
       yield tick;
       // The mod plays a swing sound here; it is skipped because the machine's `bowSound` already plays.
-      cooldownTime = w.time + getBowCooldownTime(liveSpeed());
+      cooldownTime = w.time + bowRecovery(liveSpeed(), { templateIndex: w.currentTemplateIndex });
       yield tick;
       while (w.currentFrame < BOW_NUM_FRAMES.StrikeDown - 1) { w.offsetTarget = [0, 0]; w.offsetCurrent = [0, 0]; w.currentFrame += 1; updateWeapon(); yield tick; }
       do { w.offsetTarget = [0, 1]; yield FRAME; } while (w.time < cooldownTime);

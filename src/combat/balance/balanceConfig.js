@@ -61,3 +61,5 @@ export const BALANCE = Object.freeze({
 /** R4 (fix plan R4.1-R4.2, D2): the defence numbers and curves (./defence.js: guard floor, armour curve, glance). */
 export { DEFENCE, GUARD_FLOOR, guardComposite } from './defence.js';
 export { FOES } from './foes.js';
+/** R5.4 (13 C8, D22): the ranged numbers (./ranged.js: the draw cost, the bow recovery, the crossbow reload). */
+export { RANGED } from './ranged.js';

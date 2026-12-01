@@ -22,7 +22,7 @@ import { clearRacialAccuracy, noteRacialReadiness, setRacialAccuracy, stepRacial
 import { playerDoor } from '../../player/playerDoor.js';
 import { assignModBundle, hasActiveEffect } from '../../magic/effects.js';
 import { bodyRadius } from '../technique/techniqueBlow.js';
-import { AUTOAIM, advanceReach, autoaimFoe, camToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
+import { AUTOAIM, advanceReach, autoaimFoe, camToward, shotAimToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
   yawToward } from './autoaim.js';
 import { meleeBeatMult, shotMult } from './damage.js';
 import { withBuffDuration } from './buffDuration.js';
@@ -569,7 +569,7 @@ export function claimAbilityEvents(events, tc) {
       && ammoCountFor(entity.items, weapon, { usableOnly: true }) >= count) {
     // Autoaim: the shot bends toward the enemy nearest the crosshair, in sight and in range.
     const lock = shot.rain ? null : autoaimFoe(cam, tc.collider, Math.min(profile.rangeM, AUTOAIM.rangedM));
-    const aim = lock ? camToward(cam, lock) : cam;
+    const aim = lock ? shotAimToward(cam, lock, !!profile.weakPointBonus) : cam;
     const look = abilityLook(aim);
     showAbilityArt(door, cast.ability.id, 'stroke', cam.pos, { dir: look, yaw: aim.yaw, len: 2.4 });
     const trail = pos => showAbilityArt(door, cast.ability.id, 'flight', pos);

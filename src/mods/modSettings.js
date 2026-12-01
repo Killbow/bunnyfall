@@ -595,7 +595,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       'Throwing.Accuracy': Object.freeze({ default: 50, min: 0, max: 100, get description() { return t('mods.handheldTorches.Throwing.Accuracy.description', 'The to-hit modifier of the thrown torch.'); } }),
       'Throwing.Duration': Object.freeze({ default: 3, min: 0, max: 60, get description() { return t('mods.handheldTorches.Throwing.Duration.description', 'Number of rounds an enemy burns after being set on fire.'); } }),
       'Throwing.Chance': Object.freeze({ default: 50, min: 0, max: 100, get description() { return t('mods.handheldTorches.Throwing.Chance.description', 'Percentage chance that a hit sets an enemy on fire.'); } }),
-      'Throwing.Magnitude': Object.freeze({ default: Object.freeze([1, 2]), tuple: 'int', get description() { return t('mods.handheldTorches.Throwing.Magnitude.description', 'Minimum and maximum fire damage dealt per round.'); } }),
+      'Throwing.Magnitude': Object.freeze({ default: Object.freeze([1, 2]), tuple: 'int', min: 0, max: 10, range: true, get description() { return t('mods.handheldTorches.Throwing.Magnitude.description', 'Minimum and maximum fire damage dealt per round.'); } }),
       'Throwing.Emission': Object.freeze({ default: true, get description() { return t('mods.handheldTorches.Throwing.Emission.description', 'A burning enemy gives off light.'); } }),
       'Throwing.EmissionShadows': Object.freeze({ default: false, get description() { return t('mods.handheldTorches.Throwing.EmissionShadows.description', 'Has no effect in this game: light from a burning enemy does not cast shadows.'); } }),
       // On, though the mod ships it off: off, a lit torch shows nothing in first person.
@@ -1279,7 +1279,11 @@ function coerce(def, v) {
   if (isTupleKey(def)) {
     if (!Array.isArray(v) || v.length !== 2) return def.default;
     const pair = v.map((x) => (def.tuple === 'int' ? Math.trunc(Number(x)) : Math.round(Number(x) * 1000) / 1000));
-    return pair.every(Number.isFinite) ? Object.freeze(pair) : def.default;
+    if (!pair.every(Number.isFinite)) return def.default;
+    // R5.4 (RNG-07): a tuple with bounds keeps both values inside them; a range keeps its high end at or above its low.
+    const bounded = pair.map((x) => Math.max(def.min ?? -Infinity, Math.min(def.max ?? Infinity, x)));
+    if (def.range && bounded[1] < bounded[0]) bounded[1] = bounded[0];
+    return Object.freeze(bounded);
   }
   if (isChoiceKey(def)) {
     const n = Math.trunc(Number(v));

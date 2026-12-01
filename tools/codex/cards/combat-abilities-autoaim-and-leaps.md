@@ -21,6 +21,7 @@ invariants:
   - "A locked dash or leap strikes the enemy on landing wherever it moved, while it is within the stage reach plus AUTOAIM.landReachM (1.6 m)."
   - "Lane advances never reuse the chain's struck enemy: each lane dash locks from the crosshair, and a locked landing under AUTOAIM.minTravelM falls back to the plain aim."
 traps:
+  - "A shot whose ability pays a weak-point bonus aims through shotAimToward: the lock bends it onto the body but keeps the crosshair's height (plus the shaft's 0.11 m drop), so a head shot can reach previewDamage's weak point (top 22%). Other shots lock to the chest (chestShare 0.62)."
   - "Side hops (aim 'side') alternate right then left by chain beat unless the advance sets side; a wall on one side tries the other. A chain keeps the first hop's approach (chain.hop), so the second hop lands on the far side, and a hop strikes from where it lands, with no lane."
   - "A locked lane ability rebuilds its lane from the take-off point through the enemy's position at landing, so enemies passed on the way are still struck."
   - "offsetAbilities(offset, entity) (rig.js, called from streamFrame.js beside offsetTechniques for the player) moves that player's flight, lanes, swing, stance, arrow rain, and Wayfarer lantern with the floating origin."

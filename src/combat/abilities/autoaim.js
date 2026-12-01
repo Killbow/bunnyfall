@@ -6,6 +6,7 @@ import { bodyRadius } from '../technique/techniqueBlow.js';
 import { CANNOT_LEAP_TEXT, DASH_APEX, NO_ROOM_TEXT, OUT_OF_REACH_TEXT, TECH_DROP_MAX, TECH_RISE_MAX,
   flightApex, floorUnder } from '../techniques.js';
 import { abilityMayStrike } from './previewHits.js';
+import { PLAYER_ARROW_DOWN } from '../../magic/spellcast.js';
 
 export const AUTOAIM = Object.freeze({
   coneRad: 0.34,
@@ -68,6 +69,16 @@ export function camToward(cam, foe, share = AUTOAIM.chestShare) {
   const p = pointOn(foe, share);
   const dx = p[0] - cam.pos[0], dy = p[1] - cam.pos[1], dz = p[2] - cam.pos[2];
   return { ...cam, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) };
+}
+
+// R5.4 (RNG-06): a shot whose ability pays a weak-point bonus keeps the crosshair's height on the locked body (the lock
+// only bends it onto the body), raised by the shaft's drop under the eye, so a shot aimed at the head can strike it.
+// Every other shot aims at the chest, as before.
+export function shotAimToward(cam, foe, keepHeight = false) {
+  if (!keepHeight || !cam?.pos || !foe?.ai?.feet) return camToward(cam, foe);
+  const at = nearLook(cam.pos, lookOf(cam), foe);
+  const share = Math.min(1, (at[1] - foe.ai.feet[1] + PLAYER_ARROW_DOWN) / heightOf(foe));
+  return camToward(cam, foe, share);
 }
 
 export const advanceReach = advance => advance.length ?? advance.range?.[1] ?? 4;

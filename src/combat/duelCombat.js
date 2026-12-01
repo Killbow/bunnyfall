@@ -106,7 +106,8 @@ export function duelStandIn(striker = null) {
 
 export function resolveDuelStrike(d, target, { rolls = Math.random, backFacing = false } = {}) {
   const { stub, weapon } = duelStub(d.a, d.w ?? null);
-  const swing = SWING_MODS[d.sw ?? (d.by === 'arrow' ? 'StrikeDown' : '')] ?? { damage: 0, toHit: 0 };
+  // R5.4 (RNG-04): a shaft carries no swing modifier unless the striker names one (a client before R5.4 sends StrikeDown).
+  const swing = SWING_MODS[d.sw ?? ''] ?? { damage: 0, toHit: 0 };
   const off = (d.by === 'melee' || d.by === 'arrow') && d.off === true;
   const dmg = calculateAttackDamage(stub, target, {
     weapon, damageMod: swing.damage, toHitMod: swing.toHit + (off ? offHandToHit(stub.stats.agility) : 0),

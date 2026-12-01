@@ -32,6 +32,9 @@ import { newMods } from '../../src/characters/entityMods.js';
 // Registers the mastery blow and pace mods, as weaponRig.js -> martialPowers.js -> weaponMastery.js does in the game.
 import { blowSkillOf, weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { playerAttackOptions } from '../../src/combat/playerWeapon.js';
+import { bowRecovery, drawPriced, BOW_FULL_DRAW_TICKS } from '../../src/combat/bowDraw.js';
+import { BOW_DRAWN_HOLD_FRAME } from '../../src/characters/weaponStates.js';
+import { RANGED } from '../../src/combat/balance/ranged.js';
 import { buildAt } from '../heroMeasure.mjs';
 import { calculateCastCost, rawCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
 import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
@@ -176,13 +179,15 @@ function stream(build, t, seed) {
   const weaponSkill = weapon ? blowSkillOf(weapon) : SKILLS.HandToHand;
   player.skills = Array(35).fill(Math.min(100, st.skill));
   if (t.online) { player.skills[weaponSkill] = 200; player.masterSkills = true; player.masteredSkills = [weaponSkill]; }
+  const drawMs = build.ranged && drawPriced(weapon) ? RANGED.DRAW.fullDrawMs : 0;
   const blow = (at, opener) => {
     if (weapon) weapon.currentCondition = weapon.maxCondition;
     foe.health = foe.maxHealth * 0.75;
-    const opts = playerAttackOptions(weapon, build.ranged ? 'StrikeDown' : STRIKES[Math.floor(rng() * 6)], opener ? 100 : 0, rng);
+    // R5.4 (RNG-04): a shaft carries no swing modifier (Idle prices 0/0) and is priced with its release's draw.
+    const opts = playerAttackOptions(weapon, build.ranged ? 'Idle' : STRIKES[Math.floor(rng() * 6)], opener ? 100 : 0, rng);
     LAYER = layer.takes.length ? layer : null;
     // The opener lands on an unaware foe from behind: backstab and sneak are the core's opening pool (S3a.8, R3.1).
-    const d = calculateAttackDamage(player, foe, { ...opts, unaware: !!opener, weaponAnimTime: 0, dfRand: () => Math.floor(rng() * 32768) });
+    const d = calculateAttackDamage(player, foe, { ...opts, unaware: !!opener, weaponAnimTime: build.ranged ? drawMs : 0, dfRand: () => Math.floor(rng() * 32768) });
     LAYER = null;
     ev.push([at, d, 'blow']);
   };
@@ -198,10 +203,13 @@ function stream(build, t, seed) {
   const target = { ...REF_TARGET, health: 1e9, maxHealth: 1e9, activeEffects: [] };
   const sinks = { hurt: (n) => { if (n > 0) ev.push([now, n, 'spell']); } };
   let now = 0, casts = 0, nextRound = ROUND_S, n = 0;
-  // Bow: 7 StrikeDown ticks (each waits for whole frames, weaponStates.js:185-188) + the unclamped cooldown (:89-91).
+  // Bow (R5.4, bowDraw.js): a full draw (BOW_FULL_DRAW_TICKS) + the 4 StrikeDown ticks after the hold frame (each tick
+  // waits for whole frames, weaponStates.js:185-188) + RANGED.DRAW.recovery of the unclamped classic cooldown (:89-91);
+  // the arrow leaves at the hit frame, 2 ticks after the release. Without RR advanced archery: 7 ticks + the cooldown.
   const speed = liveStat(player, 'speed');
-  const period = build.ranged ? BOW_NUM_FRAMES.StrikeDown * framed(CLASSIC_UPDATE_INTERVAL) + framed(getBowCooldownTime(speed)) : (weapon !== undefined ? swingPeriod(player, weapon, speed, FPS).framed : 1);
-  const hitAt = build.ranged ? HIT_FRAME_BOW * framed(CLASSIC_UPDATE_INTERVAL) : swingPeriod(player, weapon, speed, FPS).hitAt;
+  const drawn = build.ranged && drawPriced(weapon), bowTicks = drawn ? BOW_FULL_DRAW_TICKS + BOW_NUM_FRAMES.StrikeDown - BOW_DRAWN_HOLD_FRAME : BOW_NUM_FRAMES.StrikeDown;
+  const period = build.ranged ? bowTicks * framed(CLASSIC_UPDATE_INTERVAL) + framed(drawn ? bowRecovery(speed, weapon) : getBowCooldownTime(speed)) : (weapon !== undefined ? swingPeriod(player, weapon, speed, FPS).framed : 1);
+  const hitAt = build.ranged ? (drawn ? BOW_FULL_DRAW_TICKS + HIT_FRAME_BOW - BOW_DRAWN_HOLD_FRAME : HIT_FRAME_BOW) * framed(CLASSIC_UPDATE_INTERVAL) : swingPeriod(player, weapon, speed, FPS).hitAt;
   while (now < T) {
     if (now >= nextRound) { tickActiveEffects(target, sinks, rng); if (me && kit) me.magicka = Math.min(me.maxMagicka, me.magicka + me.maxMagicka * 0.01); nextRound += ROUND_S; continue; }
     const sp = me ? rot(casts, me) : null;

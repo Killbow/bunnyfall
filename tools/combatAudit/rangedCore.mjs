@@ -7,6 +7,12 @@
 // Cross-validation 2026-11-30 (work/XV-tools-bench.md): the run is on the online lane; Archery 140 is raw 200 mastered,
 // so weaponMastery.js applies its +40 % inside the roll (no outside multiplier); the RRI damage spans and swing-time
 // override are installed as rriInstall.js installs them, so the Longsword reference swings at the game's RRI pace.
+// R5.4 (fix plan R5.4, 13 C8, D22): the draw is the bow's price in both draw modes (src/combat/bowDraw.js). draw_ms 0 is
+// the lane before R5.4 ("cost off": no draw priced, the classic recovery); draw_ms > 0 is a release after that draw:
+// a draw-priced bow keeps RANGED.DRAW.recovery of the classic recovery, and RR's damage ramp ends at
+// RANGED.DRAW.fullDrawMs (500). The default lane is the full draw, 500 ms, which BowDrawback off also looses at. A shaft
+// carries no swing modifier (arrowFlight.js SHAFT_SWING), so every row is priced with swing 0/0. The crossbow and the
+// ballista pay no draw: their rows only change cadence (crossbow x2.4 the recovery since R5.4, ballista x3).
 globalThis.location = { search: '?online' };
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +38,7 @@ import { ARROW_FLIGHT_SPEED, MISSILE_SPEED, MISSILE_COLLIDER_RADIUS, BODY_CAPSUL
 import { boltMeta, bendBolt } from '../../src/combat/ballista/ballistaFlight.js';
 import { enemyMoveSpeed } from '../../src/characters/enemyMotor.js';
 import { runSpeed, walkSpeed } from '../../src/player/motor.js';
-import { ARROW_LODGE_CHANCE } from '../../src/combat/arrowFlight.js';
+import { ARROW_LODGE_CHANCE, shaftMeetsBody } from '../../src/combat/arrowFlight.js';
 // Importing weaponMastery.js registers its blow mod, as weaponRig.js -> martialPowers.js does in the game.
 import { weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { SKILLS } from '../../src/characters/skills.js';
@@ -40,6 +46,8 @@ import { buildAt, mulberry } from '../heroMeasure.mjs';
 // Reconciliation 2026-11-30: the game always loads the melee rework (sigilSetPowers.js -> meleeCleave.js ->
 // meleeRework.js), whose WEAPON_POWER rows also multiply bows (x1.34-1.42), the crossbow (x1.60) and the ballista (x1.40).
 import '../../src/combat/meleeCleave.js';
+import { bowRecovery, drawPriced, BOW_FULL_DRAW_TICKS } from '../../src/combat/bowDraw.js';
+import { RANGED } from '../../src/combat/balance/ranged.js';
 
 registerCustomTemplates(RRI_TEMPLATES);
 registerWeaponDamageOverride({ min: rriWeaponMinDamage, max: rriWeaponMaxDamage }); // rriInstall.js:45 (bows unchanged, Longsword 2-15)
@@ -113,15 +121,25 @@ function perShot(p, target, weapon, { animMs = 0, swing = 'Idle', seed = 1 } = {
   return { mean: sum / N, hit: hits / N };
 }
 
-// Shot cycle in seconds. BowDrawback=False with the button held: StrikeDown runs all 7 frames from frame 0
-// (the Idle rest frame only returns one tick after the cooldown), then the cooldown. BowDrawback=True: draw + 4
-// frames from the hold frame + cooldown.
-function cycle(speed, cdMult, drawMs = null) {
-  const cd = getBowCooldownTime(speed) * cdMult;
-  if (drawMs == null) return { cycle: cd + BOW_NUM_FRAMES.StrikeDown * CLASSIC_UPDATE_INTERVAL, release: HIT_FRAME_BOW * CLASSIC_UPDATE_INTERVAL, cd };
-  const tail = (BOW_NUM_FRAMES.StrikeDown - BOW_DRAWN_HOLD_FRAME) * CLASSIC_UPDATE_INTERVAL;
-  return { cycle: drawMs / 1000 + tail + cd, release: drawMs / 1000 + (HIT_FRAME_BOW - BOW_DRAWN_HOLD_FRAME) * CLASSIC_UPDATE_INTERVAL, cd };
+// Shot cycle in seconds. Cost off (draw 0, before R5.4) or a weapon the draw does not price (crossbow, ballista):
+// StrikeDown runs all 7 frames from frame 0 (the Idle rest frame only returns one tick after the recovery), then the
+// recovery (crossbow and ballista x their multiplier). A draw-priced bow (R5.4): the draw (at least the 3 hold ticks) +
+// 4 frames from the hold frame + RANGED.DRAW.recovery of the classic recovery (bowDraw.js bowRecovery). BowDrawback off
+// rests drawn from the end of the recovery, so its full-draw shot has the same cycle. `fps` frames each tick and the
+// recovery as weaponStates.js steps them (0 = nominal).
+function cycle(speed, cdMult, weapon, drawMs = 0, fps = 0) {
+  const fr = (s) => (fps > 0 ? Math.max(1, Math.ceil(s * fps - 1e-9)) / fps : s);
+  const T = fr(CLASSIC_UPDATE_INTERVAL);
+  if (!(drawMs > 0) || !drawPriced(weapon)) {
+    const cd = getBowCooldownTime(speed) * cdMult;
+    return { cycle: fr(cd) + BOW_NUM_FRAMES.StrikeDown * T, release: HIT_FRAME_BOW * T, cd };
+  }
+  const cd = bowRecovery(speed, weapon);
+  const ticks = Math.max(BOW_DRAWN_HOLD_FRAME, Math.ceil(drawMs / (CLASSIC_UPDATE_INTERVAL * 1000) - 1e-9));
+  return { cycle: fr(cd) + (ticks + BOW_NUM_FRAMES.StrikeDown - BOW_DRAWN_HOLD_FRAME) * T, release: (ticks + HIT_FRAME_BOW - BOW_DRAWN_HOLD_FRAME) * T, cd };
 }
+const DRAWS = [0, 187, RANGED.DRAW.fullDrawMs, 1000];
+const FULL = RANGED.DRAW.fullDrawMs;
 
 // Shots to kill a pool of `hp` with the per-shot distribution (seeded walk through the same core).
 function shotsToKill(p, target, weapon, hp, { animMs = 0, seed = 7, trials = 400, mult = 1, blows = 1 } = {}) {
@@ -152,14 +170,14 @@ for (const [rank, level] of RANKS) {
         const foe = foeOf(level, def);
         // weaponMastery.js applies inside pcaaoAttackDamage (pcaao.js:350); shown for reference, not multiplied again.
         const mastery = 1 + weaponPastPct(weapon, p, foe) / 100;
-        for (const drawMs of [0, 187, 500, 1500]) {
+        for (const drawMs of DRAWS) {
           const anim = drawMs;
           const { mean, hit } = perShot(p, foe, weapon, { animMs: anim, seed: 1000 * rank + 37 * mat + w.template });
-          const c = cycle(B.SPD, w.cdMult, drawMs === 0 ? null : drawMs);
+          const c = cycle(B.SPD, w.cdMult, weapon, drawMs);
           const fin = mean;
           const dps = fin / c.cycle;
           const isB = w.template === BALLISTA_TEMPLATE;
-          const stk = (def.id === 'tough' && (mat === 0 || mat === 3 || mat === 9) && (drawMs === 0)) ? shotsToKill(p, foe, weapon, 100, { animMs: anim, blows: isB ? 2 : 1 }) : '';
+          const stk = (def.id === 'tough' && (mat === 0 || mat === 3 || mat === 9) && (drawMs === FULL)) ? shotsToKill(p, foe, weapon, 100, { animMs: anim, blows: isB ? 2 : 1 }) : '';
           rows.push([w.key, MATERIALS[mat], rank, level, B.STR, B.SPD, def.id, drawMs, itemMinDamage(weapon), itemMaxDamage(weapon), hit.toFixed(3), mean.toFixed(2), mastery.toFixed(2), fin.toFixed(2),
             c.cd.toFixed(3), c.cycle.toFixed(3), dps.toFixed(2), isB ? (2 * dps).toFixed(2) : '', stk === '' ? '' : stk.toFixed(2), stk === '' ? '' : (stk * (1 - ARROW_LODGE_CHANCE)).toFixed(2)]);
         }
@@ -173,20 +191,20 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, [header.join(','), ...rows.map((r) => r.join(','))].join('\n') + '\n');
 
 // ---- stdout summary -------------------------------------------------------------------------------------------
-const pick = (w, mat, rank, foe = 'tough', draw = 0) => rows.find((r) => r[0] === w && r[1] === mat && r[2] === rank && r[6] === foe && r[7] === draw);
+const pick = (w, mat, rank, foe = 'tough', draw = FULL) => rows.find((r) => r[0] === w && r[1] === mat && r[2] === rank && r[6] === foe && r[7] === draw);
 console.log(`ranged.csv: ${rows.length} rows, N=${N} rolls a cell -> ${path.relative(process.cwd(), out)}`);
-console.log('\nDPS vs the AV0 "tough" reference monster, default lane (BowDrawback off, hit while Idle):');
-console.log('weapon       mat      A25    A50    A75    A100   A140   | dmg/shot@A100  hit@A100  cycle@A100');
+console.log(`\nDPS vs the AV0 "tough" reference monster, default lane (R5.4: draw cost on, a full draw of ${FULL} ms in either draw mode, no swing modifier):`);
+console.log('weapon       mat      A25    A50    A75    A100   A140   | dmg/shot@A100  hit@A100  cycle@A100 | A100 cost off (before R5.4)');
 for (const w of WEAPON_ROWS) for (const m of ['Iron', 'Elven', 'Daedric']) {
   const c = RANKS.map(([r]) => pick(w.key, m, r));
-  const a = pick(w.key, m, 100);
-  console.log(`${w.key.padEnd(12)} ${m.padEnd(8)} ${c.map((r) => String(r[16]).padStart(6)).join(' ')} | ${String(a[11]).padStart(6)}        ${a[10]}    ${a[15]}s`);
+  const a = pick(w.key, m, 100), o = pick(w.key, m, 100, 'tough', 0);
+  console.log(`${w.key.padEnd(12)} ${m.padEnd(8)} ${c.map((r) => String(r[16]).padStart(6)).join(' ')} | ${String(a[11]).padStart(6)}        ${a[10]}    ${a[15]}s     | ${o[16]} dps, cycle ${o[15]}s`);
 }
-console.log('\nRR draw time (BowDrawback on), Long Bow Elven A100 tough: draw_ms -> hit / dmg per shot / dps');
-for (const d of [0, 187, 500, 1500]) { const r = pick('LongBow', 'Elven', 100, 'tough', d); console.log(`  ${String(d).padStart(5)} ms: hit ${r[10]}  dmg ${r[11]}  dps ${r[16]}  cycle ${r[15]}s`); }
+console.log(`\nRR draw time, Long Bow Elven A100 tough: draw_ms -> hit / dmg per shot / dps (0 = cost off, the lane before R5.4; full draw ${BOW_FULL_DRAW_TICKS} ticks)`);
+for (const d of DRAWS) { const r = pick('LongBow', 'Elven', 100, 'tough', d); console.log(`  ${String(d).padStart(5)} ms: hit ${r[10]}  dmg ${r[11]}  dps ${r[16]}  cycle ${r[15]}s`); }
 console.log('\nRR curves (pure functions): hitMod delta / damage factor by weaponAnimTime for a Long Bow');
 const lb = { templateIndex: WEAPONS.Long_Bow };
-for (const ms of [0, 100, 187, 300, 600, 800, 1500, 3000, 5500, 7000, 8500, 9500]) console.log(`  ${String(ms).padStart(5)} ms: hit ${rrAdjustWeaponHitChanceMod(0, ms, lb) >= 0 ? '+' : ''}${rrAdjustWeaponHitChanceMod(0, ms, lb)}  dmg x${(rrAdjustWeaponAttackDamage(1000, ms, lb) / 1000).toFixed(3)}`);
+for (const ms of [0, 100, 187, 300, 500, 600, 800, 1500, 3000, 5500, 7000, 8500, 9500]) console.log(`  ${String(ms).padStart(5)} ms: hit ${rrAdjustWeaponHitChanceMod(0, ms, lb) >= 0 ? '+' : ''}${rrAdjustWeaponHitChanceMod(0, ms, lb)}  dmg x${(rrAdjustWeaponAttackDamage(1000, ms, lb) / 1000).toFixed(3)}`);
 console.log('  crossbow at 300 ms:', rrAdjustWeaponHitChanceMod(0, 300, { templateIndex: CROSSBOW_TEMPLATE }), rrAdjustWeaponAttackDamage(1000, 300, { templateIndex: CROSSBOW_TEMPLATE }) / 1000);
 
 // ---- flight: speed, range, time to target ------------------------------------------------------------------------
@@ -208,8 +226,10 @@ console.log(`Ballista bolt: ${BOLT_SPEED} m/s, gravity ${BOLT_GRAVITY} m/s^2, bu
 for (const a of [0, 5, 10, 20, 30, 45]) { const r = ballistaRange(a); console.log(`  pitch ${String(a).padStart(2)} deg: lands at ${r.range.toFixed(1)} m after ${r.t.toFixed(2)} s`); }
 { const r = ballistaRange(0); const drop = (d) => 0.5 * BOLT_GRAVITY * (d / BOLT_SPEED) ** 2; console.log(`  level shot drop: 10 m ${drop(10).toFixed(2)} m, 20 m ${drop(20).toFixed(2)} m, 30 m ${drop(30).toFixed(2)} m (eye 1.6 m high -> ground at ~${(BOLT_SPEED * Math.sqrt(2 * 1.6 / BOLT_GRAVITY)).toFixed(1)} m)`); void r; }
 
-// ---- point-sampled body test: how often a shaft that passes through a body is never seen inside it ----------------
-function tunnel(speed, fps, trials = 20000, seed = 3) {
+// ---- body test: how often a shaft that passes through a body is never seen inside it ----------------------------
+// R5.4 (RNG-08): the player's shafts sweep each step (arrowFlight.js shaftMeetsBody); the point test after the step is
+// what they used before and what enemy shafts still use.
+function tunnel(speed, fps, trials = 20000, seed = 3, swept = false) {
   const r = mulberry(seed);
   const dt = Math.min(0.1, 1 / fps);
   const step = speed * dt;
@@ -220,14 +240,18 @@ function tunnel(speed, fps, trials = 20000, seed = 3) {
     const phase = r() * step;
     passes++;
     let seen = false;
-    for (let z = -5 + phase; z < 5; z += step) if (sphereOverlapsCapsule([off, 1.0, z], MISSILE_COLLIDER_RADIUS, [0, 0, 0], 1.8, BODY_CAPSULE_RADIUS)) { seen = true; break; }
+    for (let z = -5 + phase; z < 5; z += step) {
+      if (swept ? shaftMeetsBody([off, 1.0, z - step], [off, 1.0, z], [0, 0, 0], 1.8, BODY_CAPSULE_RADIUS) != null
+        : sphereOverlapsCapsule([off, 1.0, z], MISSILE_COLLIDER_RADIUS, [0, 0, 0], 1.8, BODY_CAPSULE_RADIUS)) { seen = true; break; }
+    }
     if (!seen) miss++;
   }
   return miss / passes;
 }
-console.log(`\nBody contact is a point test per step (radius ${MISSILE_COLLIDER_RADIUS} + body ${BODY_CAPSULE_RADIUS} = ${MISSILE_COLLIDER_RADIUS + BODY_CAPSULE_RADIUS} m); share of true passes never detected:`);
+console.log(`\nBody contact (radius ${MISSILE_COLLIDER_RADIUS} + body ${BODY_CAPSULE_RADIUS} = ${MISSILE_COLLIDER_RADIUS + BODY_CAPSULE_RADIUS} m); share of true passes never detected, point test per step | swept step (the player's shafts since R5.4):`);
 for (const [label, v] of [['arrow', ARROW_FLIGHT_SPEED], ['arrow x1.3 (aimed/ability speedScale)', ARROW_FLIGHT_SPEED * 1.3], ['ballista bolt ~falling 35 m/s', 35]]) {
-  console.log(`  ${label.padEnd(38)} ${[60, 30, 20, 10].map((f) => `${f}fps ${(100 * tunnel(v, f)).toFixed(1)}%`).join('  ')}`);
+  const row = (swept) => [60, 30, 20, 10].map((f) => `${f}fps ${(100 * tunnel(v, f, 20000, 3, swept)).toFixed(1)}%`).join('  ');
+  console.log(`  ${label.padEnd(38)} ${row(false)} | ${row(true)}`);
 }
 
 // ---- kiting ----------------------------------------------------------------------------------------------------
@@ -239,10 +263,15 @@ void weaponSkillUsed;
 // The game swings through getMeleeWeaponAnimTime(liveSpeed, ctx) with the RRI override installed (rriInstall.js:46,
 // rrInstall.js:96); the first run called it without ctx, which is the classic 3 x (115 - SPD) / 980 tick.
 // Nominal = the formula; 60 fps = each tick waits for whole frames (weaponStates.js:185-188), the bow's 0.0625 s too.
+// R5.4 (D22): "cost on" is the bow with the draw priced, released at the DPS-best of the full draw (500 ms) and the
+// +10 accuracy band (1000 ms), as a player picks; "cost off" is the lane before R5.4 (draw 0, classic recovery).
+// Acceptance: cost-on bow / Longsword 0.85-1.0 at A100 and A140 (L30); the crossbow and ballista against the bow below.
 {
   const fr = (s) => Math.max(1, Math.ceil(s * 60 - 1e-9)) / 60;
-  console.log('\nBow vs melee reference (same build and skill rank on both weapons, same PCAAO core, sideways swing, bow hit while Idle), DPS:');
-  console.log('rank lvl  foe       metal    LS dmg/blow  swing classic/RRI/RRI@60fps   LS dps RRI (60fps)  Bow dmg/shot  cycle (60fps)  Bow dps (60fps)  bow/LS RRI (60fps)  bow/LS classic');
+  const band = { nominal: [], fps60: [], all: [] }, vsBow = { Crossbow: [], RoyalBallista: [] };
+  console.log('\nBow vs melee reference (same build and skill rank on both weapons, same PCAAO core, sideways swing, shaft priced with no swing modifier), DPS.');
+  console.log('Bow = cost on (R5.4: draw priced, best of 500 / 1000 ms); "off" = the lane before R5.4 (no draw, classic recovery).');
+  console.log('rank lvl  foe       metal    LS dmg/blow  swing classic/RRI/RRI@60fps   LS dps RRI (60fps)  Bow dmg/shot draw  cycle (60fps)  Bow dps (60fps)  bow/LS RRI (60fps)  off: bow/LS RRI (60fps)');
   for (const [rank, level] of RANKS) for (const foeId of ['tough', 'armoured']) for (const mat of [0, 3, 9]) {
     const { p, B } = hero(rank, level);
     p.skills[SKILLS.LongBlade] = rawOf(rank);
@@ -254,11 +283,29 @@ void weaponSkillUsed;
     const classic = MELEE_NUM_FRAMES.StrikeLeft * getMeleeWeaponAnimTime(B.SPD);
     const tick = getMeleeWeaponAnimTime(B.SPD, ctx);
     const rri = MELEE_NUM_FRAMES.StrikeLeft * tick, rriF = MELEE_NUM_FRAMES.StrikeLeft * fr(tick);
+    const lsD = melee.mean / rri, lsDF = melee.mean / rriF;
     const bowW = hold(p, weaponOf(WEAPONS.Long_Bow, mat));
-    const bow = perShot(p, foe, bowW, { seed: 98 });
-    const c = cycle(B.SPD, 1), cF = BOW_NUM_FRAMES.StrikeDown * fr(CLASSIC_UPDATE_INTERVAL) + fr(c.cd);
-    const lsD = melee.mean / rri, lsDF = melee.mean / rriF, bD = bow.mean / c.cycle, bDF = bow.mean / cF;
-    console.log(`A${String(rank).padEnd(3)} L${String(level).padEnd(2)}  ${foeId.padEnd(9)} ${MATERIALS[mat].padEnd(8)} ${melee.mean.toFixed(2).padStart(8)}     ${classic.toFixed(3)} / ${rri.toFixed(3)} / ${rriF.toFixed(3)}      ${lsD.toFixed(2).padStart(6)} (${lsDF.toFixed(2)})    ${bow.mean.toFixed(2).padStart(8)}     ${c.cycle.toFixed(3)} (${cF.toFixed(3)})   ${bD.toFixed(2).padStart(6)} (${bDF.toFixed(2)})    ${(bD / lsD).toFixed(2)}x (${(bDF / lsDF).toFixed(2)}x)        ${(bD / (melee.mean / classic)).toFixed(2)}x`);
+    const off = perShot(p, foe, bowW, { seed: 98 });
+    const oc = cycle(B.SPD, 1, bowW, 0), ocF = cycle(B.SPD, 1, bowW, 0, 60);
+    let on = null;
+    for (const draw of [FULL, 1000]) {
+      const s = perShot(p, foe, bowW, { seed: 98, animMs: draw });
+      const c = cycle(B.SPD, 1, bowW, draw), cF = cycle(B.SPD, 1, bowW, draw, 60);
+      if (!on || s.mean / c.cycle > on.d) on = { draw, mean: s.mean, c: c.cycle, cF: cF.cycle, d: s.mean / c.cycle, dF: s.mean / cF.cycle };
+    }
+    const r = on.d / lsD, rF = on.dF / lsDF;
+    if (rank >= 100) { band.nominal.push(r); band.fps60.push(rF); }
+    band.all.push(r, rF);
+    for (const [key, template, mult] of [['Crossbow', CROSSBOW_TEMPLATE, CROSSBOW_COOLDOWN_MULT], ['RoyalBallista', BALLISTA_TEMPLATE, BALLISTA_COOLDOWN_MULT]]) {
+      const xw = hold(p, weaponOf(template, mat));
+      const xs = perShot(p, foe, xw, { seed: 97 });
+      if (rank >= 100) vsBow[key].push((xs.mean / cycle(B.SPD, mult, xw, FULL).cycle) / on.d, (xs.mean / cycle(B.SPD, mult, xw, FULL, 60).cycle) / on.dF);
+    }
+    console.log(`A${String(rank).padEnd(3)} L${String(level).padEnd(2)}  ${foeId.padEnd(9)} ${MATERIALS[mat].padEnd(8)} ${melee.mean.toFixed(2).padStart(8)}     ${classic.toFixed(3)} / ${rri.toFixed(3)} / ${rriF.toFixed(3)}      ${lsD.toFixed(2).padStart(6)} (${lsDF.toFixed(2)})    ${on.mean.toFixed(2).padStart(8)} ${String(on.draw).padStart(4)}   ${on.c.toFixed(3)} (${on.cF.toFixed(3)})   ${on.d.toFixed(2).padStart(6)} (${on.dF.toFixed(2)})    ${r.toFixed(2)}x (${rF.toFixed(2)}x)        ${(off.mean / oc.cycle / lsD).toFixed(2)}x (${(off.mean / ocF.cycle / lsDF).toFixed(2)}x)`);
   }
+  const span = (a) => `${Math.min(...a).toFixed(3)}-${Math.max(...a).toFixed(3)}x`;
+  const inBand = (a) => a.every((x) => +x.toFixed(2) >= 0.85 && +x.toFixed(2) <= 1.0); // to the band's two decimals
+  console.log(`\nD22 band (cost on, A100 and A140, L30, tough and armoured, Iron / Elven / Daedric): nominal ${span(band.nominal)} ${inBand(band.nominal) ? 'in' : 'NOT in'} 0.85-1.0; 60 fps ${span(band.fps60)} ${inBand(band.fps60) ? 'in' : 'NOT in'} 0.85-1.0; every rank A25-A140 ${span(band.all)}`);
+  console.log(`Against the cost-on Long Bow of the same metal (A100 and A140, nominal and 60 fps): crossbow ${span(vsBow.Crossbow)} (x${CROSSBOW_COOLDOWN_MULT} recovery, no draw); Royal Ballista direct ${span(vsBow.RoyalBallista)} (x${BALLISTA_COOLDOWN_MULT}, one body; its burst adds a full blow on each other body inside ${BURST_RADIUS} m)`);
   void HIT_FRAME_MELEE;
 }
