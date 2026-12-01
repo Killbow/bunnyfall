@@ -39,6 +39,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Online, a strike spell another player lands on an enemy you run is now held to what the spellmaker can make and to the hit's damage limit. A Disintegrate from another player now counts as a heavy blow, not an instant kill, so it no longer deletes titanhearts or chips at Sifrit.
 - Fixed: A spell another player casts on you (a heal, a shield, a fortify) is now held to what the spellmaker can make.
 - Fixed: In duels, wild zones and sieges, crossbow bolts and Royal Ballista shots now deal damage to other players. Before, the referee counted every one as 0.
+- Fixed: In Sifrit's court, a group now takes about as long to beat her as one player does. Before, groups were slowed twice over for ordinary blows, and big spells beat her several times faster than alone. Her per-hit cap no longer grows with the group, and spells take half, as they do outside her court.
 
 ## 2026-11-29
 
