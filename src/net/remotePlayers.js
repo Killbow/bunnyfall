@@ -46,6 +46,7 @@ import { RACES, artRaceOf } from '../characters/races.js'; import { PeerClimbSou
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { peerHeard } from './peerFx.js';
 import { PeerGatherSounds, peerGatherSwing, peerKneeling } from './peerGather.js';
+import { skinSeatOrigin } from './skinRiders.js';
 
 export const CORPSE_MS = 60_000;
 export const CORPSES_MAX = 32;
@@ -340,6 +341,7 @@ export class RemotePlayers {
     this._told = new Map();
     this._lastEye = null;
     this._lastToScene = null;
+    /** @type {((id: any) => number[]|null)|null} */ this._seatOf = null;
   }
 
   addCorpse(peer, pose, room = null, { until = null, quiet = false } = {}) {
@@ -576,11 +578,12 @@ export class RemotePlayers {
 
   /** @param {Iterable<any>} peers
    * @param {(p: any) => number[]} [toScene]
-   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null}} [opts] */
-  sync(peers, toScene = (p) => [p.x, p.y, p.z], { bodyHeight = () => 0, dt = 0, eye = null, poseAgeMs = null, conceal = () => null, hidden = () => false, grow = null, room = null } = {}) {
+   * @param {{bodyHeight?: (id: any) => number, dt?: number, eye?: number[]|null, poseAgeMs?: ((peer: any) => number)|null, conceal?: (id: any) => object|null, hidden?: (id: any) => boolean, grow?: ((feet: number[]) => number)|null, room?: Iterable<any>|null, seat?: ((id: any) => number[]|null)|null}} [opts] */
+  sync(peers, toScene = (p) => [p.x, p.y, p.z], { bodyHeight = () => 0, dt = 0, eye = null, poseAgeMs = null, conceal = () => null, hidden = () => false, grow = null, room = null, seat = null } = {}) {
     const live = this._live;
     live.clear();
     this._grow = grow;
+    this._seatOf = seat;
     if (eye && eye.length === 3) this._lastEye = [eye[0], eye[1], eye[2]];
     this._lastToScene = toScene;
     this._syncCorpses(toScene);
@@ -767,13 +770,15 @@ export class RemotePlayers {
       entry = { kind: 'doll', batch, key, doll, peer, backSide };
       this._batches.set(peer.id, entry);
     }
-    const sink = seatedSink(peer.shown);
-    entry.batch.origin[0] = f[0]; entry.batch.origin[1] = f[1] - sink; entry.batch.origin[2] = f[2];
+    const g = this._growAt(f);
+    // A skinned rider's doll is lifted onto its horse's seat (src/net/skinRiders.js).
+    const seat = this._seatOf?.(peer.id) ?? null;
+    const at = seat ? skinSeatOrigin(seat, entry.doll.h, g) : [f[0], f[1] - seatedSink(peer.shown), f[2]];
+    entry.batch.origin[0] = at[0]; entry.batch.origin[1] = at[1]; entry.batch.origin[2] = at[2];
     entry.batch.conceal = veil;
     entry.peer = peer;
-    const g = this._growAt(f);
     if (entry.g !== g) { entry.g = g; this._sizeBatch(entry.batch, { w: entry.doll.w * g, h: entry.doll.h * g }, g); }
-    if (!veil || veil.named) this._shown.push({ peer, height: entry.doll.h * g - sink });
+    if (!veil || veil.named) this._shown.push({ peer, height: entry.doll.h * g + at[1] - f[1] });
   }
 
   _syncMobilePeer(peer, bundle, toScene, dt, eye, veil = null) {

@@ -47,6 +47,7 @@ import { checkpointWhenDue } from '../saves/onlineCheckpoint.js';
 import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
+import { skinRidersFor } from './skinRiders.js';
 import { createSkinSwapPuff, createOwnPuffGate } from '../render/skinSwapPuff.js';
 import { lookSkinId, lookSkinKnown, skinArtState } from '../characters/customSkins.js';
 import { computeEntityMods } from '../characters/entityMods.js';
@@ -1666,7 +1667,7 @@ export function createOnlineWorld(shared) {
       // Out of the seat a realm character still saves as it plays: the service's lease, not the seat,
       // decides whose save lands.
       checkpointWhenDue(now, shared._checkpointAt, realmSession, () => onlineCheckpoint());
-      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
+      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); skinRidersFor(renderer).destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
     }
     if (townTalk.overlay instanceof DeathScreen || shared.modes?.deathUp?.()) {
       if (shared._deathWasOnline == null) shared._deathWasOnline = _onlineWorldSession();
@@ -1691,7 +1692,7 @@ export function createOnlineWorld(shared) {
         const rez = shared.social?.acct && madeRuleHere('resurrect') !== 'refused' && hourRezOpen() ? rezFor(shared.social.others(), shared.social.acct, shared._rezSeen) ?? shared.legacyHost?.raised() ?? null : null;
         if (rez && shared.legacyHost?.raise(rez) !== false) { resurrectInPlace(rez); return; }
       }
-      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
+      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); skinRidersFor(renderer).destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
     }
     shared._rezSeen = null;
     tavernSocial.frame();
@@ -1858,6 +1859,7 @@ export function createOnlineWorld(shared) {
     // The rider layer draws mounted and beast-form peers first, so bodies and dolls below draw nothing for them.
     const skinnedPeer = (d) => !(d.shown?.wb | 0) && peerWearsSkin(d);
     const bare = seen.filter((d) => !skinnedPeer(d));
+    skinRidersFor(renderer).sync(tvGrow ? [] : seen.filter(skinnedPeer), shared.onlineToScene, dt, { conceal: veilOf });
     shared.peerRiders.sync(bare, shared.onlineToScene, { eye: peerEye, right: peerRight, dt, defer: (d) => peerIsWolf(d.shown), yields: peerRidesIn3d, conceal: veilOf, grow: tvGrow });
     const afoot = bare.filter((d) => (peerRidesIn3d(d) || !shared.peerRiders.isRiding(d.id)) && !d.shown?.wb || (peerIsWolf(d.shown) && !d.shown.rd));
     shared.peerBodies.sync(afoot, shared.onlineToScene, dt, player.pos, { priority: (id) => !!shared.social?.isPartyPeer(id), conceal: veilOf });
@@ -1877,7 +1879,7 @@ export function createOnlineWorld(shared) {
       for (const acct of [..._partyBodies]) if (!others.some((m) => m.acct === acct)) { _partyBodies.delete(acct); shared.remotePlayers.partyForget(acct); }
     }
     if (shared.online.room) shared.remotePlayers.keepCorpses((r) => r === shared.online.room || ((isWorldRoom(r) || isCellRoom(r)) && (isWorldRoom(shared.online.room) || isCellRoom(shared.online.room))));
-    shared.remotePlayers.sync(visiblePeers, shared.onlineToScene, { bodyHeight: (id) => shared.peerRiders.heightOf(id) || shared.peerBodies.heightOf(id) || shared.peerWalkers.heightOf(id), dt, eye: shared.travelView?.eye ?? player.pos, poseAgeMs: (p) => shared.online.poseAgeMs(p), conceal: veilOf, hidden: (id) => _hiddenPeers.has(id), grow: tvGrow, room: drawable });
+    shared.remotePlayers.sync(visiblePeers, shared.onlineToScene, { bodyHeight: (id) => shared.peerRiders.heightOf(id) || shared.peerBodies.heightOf(id) || shared.peerWalkers.heightOf(id), dt, eye: shared.travelView?.eye ?? player.pos, poseAgeMs: (p) => shared.online.poseAgeMs(p), conceal: veilOf, hidden: (id) => _hiddenPeers.has(id), grow: tvGrow, room: drawable, seat: (id) => skinRidersFor(renderer).seatOf(id) });
     skinPuffFrame(visiblePeers, dt);
     peerFlashFrame();
   };
