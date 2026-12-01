@@ -5,6 +5,7 @@ import { selfAccountUrl } from '../net/selfHost.js';
 import { STAFF_TABS, showAnswer, buildActs } from './staffPanelActions.js';
 import { reportsView } from './staffReports.js';
 import { STAFF_ENEMY_ROSTER, STAFF_ENEMY_FAMILIES, staffEnemyName } from '../net/staffEvent/staffEnemyRoster.js';
+import { staffBossWords } from './staffEventWords.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 const KEY_STORE = 'bunnyfall-staff-key';
@@ -592,7 +593,7 @@ function eventRow(/** @type {any} */ e) {
   const live = e.live || e.state === 'live' || e.state === 'starting';
   return h('div', { class: 'li' },
     h('span', { class: `chip ${live ? 'on' : ''}` }, e.state ?? (live ? 'live' : 'ended')),
-    h('span', { class: 'grow' }, h('b', null, ev.nm ?? '?'), ' ', h('span', { class: 'dim' }, `${e.kills ?? 0}/${ev.n ?? '?'} kills · boss ${e.boss ?? '-'} · ${e.fighters ?? 0} fighting · ${ago(e.at)}`)),
+    h('span', { class: 'grow' }, h('b', null, ev.nm ?? '?'), ' ', h('span', { class: 'dim' }, `${e.kills ?? 0}/${ev.n ?? '?'} kills · ${staffBossWords({ boss: e.boss ?? 'none', bossAt: e.bossAt ?? null, runner: e.runner ?? null, swapped: !!e.swapped, ev })} · ${e.fighters ?? 0} fighting · ${ago(e.at)}`)),
     live ? h('button', { onclick: () => eventOp('boss', e.id, 'Boss called.') }, 'Bring the boss') : null,
     live ? h('button', { class: 'danger', onclick: () => { if (confirm(`End ${ev.nm}?`)) eventOp('end', e.id, 'Event ended.'); } }, 'End') : h('button', { class: 'ghost', onclick: () => eventOp('clear', e.id, 'Cleared.') }, 'Clear'));
 }

@@ -51,7 +51,7 @@ export function stagedFault(ev, id, nowS, by) {
 const topOf = (s) => { try { return (typeof s === 'string' && validStaffBoard(JSON.parse(s))) || []; } catch { return []; } };
 
 /** @param {any} r @param {any} live */
-const shown = (r, live) => {
+export const shownStaffEvent = (r, live) => {
   const ev = JSON.parse(r.ev);
   const on = live?.live ?? null;
   return {
@@ -60,8 +60,12 @@ const shown = (r, live) => {
     kills: on ? on.n : r.kills, boss: on ? (on.bk ? 'fallen' : on.bu ? 'up' : on.bd ? 'due' : 'none') : (r.boss ?? 'none'),
     fighters: on ? on.f : 0, live: !!live,
     top: on?.top ?? topOf(r.top),
+    // BOSS-WHERE (the relay's tell, validStaffEventTell): east/north metres from the pillar, who stands it, and whether
+    // it stood as the event's first raider kind because its own kind could not stand.
+    bossAt: Array.isArray(on?.bo) ? on.bo : null, runner: typeof on?.rn === 'string' && on.rn ? on.rn : null, swapped: on?.sw === 1,
   };
 };
+const shown = shownStaffEvent;
 
 /** @param {any} l */
 const bookOf = (l) => new Map((Array.isArray(l) ? l.slice(0, STAFF_EVENTS_MAX) : []).filter((e) => e && typeof e.id === 'string').map((e) => [e.id, e]));
