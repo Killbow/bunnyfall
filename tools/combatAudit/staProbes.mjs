@@ -4,7 +4,9 @@
 import { isMain } from '../lib/isMain.mjs';
 import { liveStat } from '../../src/characters/statMods.js';
 import { applySpell } from '../../src/magic/effects.js';
-import { savingChance, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
+import { savingChance, savingThrow, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
+// S4.1 block: a fire saving throw whose first roll decides the ward and the rest the save (fixed 0.0 = always lands).
+const savingThrowProbe = (t, wardRoll) => { let first = true; return savingThrow(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t, 0, () => (first ? ((first = false), wardRoll()) : 0.99)); };
 import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod } from '../../src/characters/playerEntity.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
@@ -32,13 +34,26 @@ export function probes() {
     applySpell({ name: 'f2', rangeType: 0, effects: [eff({ subType: 0, magnitudeBaseLow: 31, magnitudeBaseHigh: 31 })] }, 10, e, {}, () => 0.5, { entity: e });
     check('STA-fortify-stack-cap', liveStat(e, 'strength') === 100, `60 + 30 + 31 -> live ${liveStat(e, 'strength')} (two entries: ${e.activeEffects.length})`);
   }
-  // 3. Resist folds reach the >=100 immunity test before Willpower and the 5..95 clamp.
+  // 3. (S4.1, magic lane) Fold resist lands after the immunity test, capped at 45 per element; only racial and career
+  // Immune flags make a body immune. Reports FIXED when the fixed behaviour holds, REGRESSED otherwise.
   {
-    const t = { isPlayer: true, raceId: 2, race: 'Redguard', career: {}, stats: { willpower: 100 }, activeEffects: [], _mods: { resist: { fire: 45 } } };
+    const fixed = (id, ok, detail) => { out.push({ id, result: ok ? 'FIXED' : 'REGRESSED', detail }); };
+    // A fire-intolerant career (-25) keeps the sum under the 95 clamp, so the 45 cap shows in the chance.
+    const t = { isPlayer: true, raceId: 2, race: 'Redguard', career: { lowToleranceFlags: EFFECT_FLAGS.Fire }, stats: { willpower: 50 }, activeEffects: [], _mods: { resist: { fire: 45 } } };
     const a = savingChance(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t);
     t._mods.resist.fire = 50;
     const b = savingChance(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t);
-    check('STA-resist-immunity', !a.immune && b.immune, `resist 45 -> chance ${a.chance} (WIL 100); resist 50 -> immune=${b.immune}`);
+    t._mods.resist.fire = 200;
+    const c = savingChance(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t);
+    fixed('STA-resist-immunity', !b.immune && !c.immune && b.chance === a.chance && c.chance === a.chance,
+      `WIL 50, fire-intolerant career: resist 45 -> chance ${a.chance}; resist 50 -> immune=${b.immune} chance ${b.chance}; resist 200 -> immune=${c.immune} chance ${c.chance}`);
+    const career = { immunityFlags: EFFECT_FLAGS.Fire };
+    const d = savingChance(ELEMENTS.Fire, EFFECT_FLAGS.Fire, { ...t, career, _mods: { resist: {} } });
+    const ward = { kind: 'elementalResistance', element: ELEMENTS.Fire, chance: 60 };
+    const held = { ...t, career: {}, _mods: { resist: {} }, stats: { willpower: 50 }, activeEffects: [ward, { ...ward }] };
+    let landed = 0;
+    for (let i = 0; i < 100; i++) { const r = i / 100; if (savingThrowProbe(held, () => r) > 0) landed++; }
+    fixed('STA-resist-flags-and-wards', d.immune && landed > 0, `career Immune fire flag -> immune=${d.immune}; two held 60% fire wards -> ${landed}/100 rolls get past the ward (cap 95)`);
   }
   // 4. One-shot guard: a foe blow at full health that would kill leaves 1 HP, every time health is full again.
   {

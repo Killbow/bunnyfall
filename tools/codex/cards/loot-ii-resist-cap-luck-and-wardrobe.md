@@ -22,6 +22,8 @@ related:
   - npc-populations-wardrobe-and-creatures
 invariants:
   - "Rolled-tier (`ROLLED_TIERS`) resistance lines cap at `RESIST_CAP = 45` per element net of Aetheric pieces' own lines (`rolledCounts`), while body, racial, and spell resistances still clamp at 95 in saving throws."
+  - "`savingChance` (`src/magic/spellcast.js`) tests immunity before any fold resist: only racial and career Immune flags make a body immune. The summed fold resist (items, sets, Firmament, vestiges) then counts at most `FOLD_RESIST_CAP = 45` per element and lands in the 5..95 clamp."
+  - "`savingThrow` caps the summed held and cast Elemental Resistance chance at `ELEMENTAL_RESIST_MOST = 95`, so no stack of wards resists every effect."
   - "`luckMult(luck)` clamps `1 + (luck - 50) * LUCK_PCT_PER_POINT / 100` to `[LUCK_MULT_MIN, LUCK_MULT_MAX]` (`[0.5, 1.5]`) and multiplies each source threshold before its cap."
   - "Garment lines and Rare enchantments carry `GARMENT_WORTH_SHARE = 0.5`, and a garment `stat` line rolls Personality only (`GARMENT_STATS`)."
   - "Gear standing caps at `GEAR_STANDING_CAP = 10` per faction group alongside `DRESS_CAP`, and weatherproofing caps at `GEAR_DRY_MOST = 75`% (ignored when wading or submerged)."
@@ -41,7 +43,7 @@ Elemental resistance caps, Luck rarity scaling, and clothing affixes are coordin
 
 ## Rolled Resistance Cap and Luck Scaling
 
-Resistance lines rolled on `ROLLED_TIERS` gear count toward `RESIST_CAP = 45` per element (`rolledCounts`), excluding innate lines on Aetheric items. Unidentified worn pieces are skipped by `rolledResistOf` and `lineComparison`. Innate body, racial, and active spell resistances remain separate, and `src/magic/spellcast.js` still clamps total saving throws at `95`.
+Resistance lines rolled on `ROLLED_TIERS` gear count toward `RESIST_CAP = 45` per element (`rolledCounts`), excluding innate lines on Aetheric items. Unidentified worn pieces are skipped by `rolledResistOf` and `lineComparison`. In `src/magic/spellcast.js` the whole fold resist of an element counts at most `FOLD_RESIST_CAP = 45` and is added after the immunity test, so gear never makes a body immune (only racial and career Immune flags do) and saving throws clamp at `95`.
 
 During loot generation, `luckMult(luck)` scales each source threshold by `1 + (luck - 50) * LUCK_PCT_PER_POINT / 100` (with `LUCK_PCT_PER_POINT = 1`), clamped between `LUCK_MULT_MIN` (`0.5`) and `LUCK_MULT_MAX` (`1.5`) before applying the source cap.
 

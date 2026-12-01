@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Changed: Resistance from gear, sets and powers no longer makes you immune to an element or to magic. It now counts up to 45 per element, and the best it gives is a 95% saving throw. Only a race or class that is immune stays immune. Stacked Elemental Resistance spells and items now stop at 95% too.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
