@@ -390,6 +390,9 @@ const REGISTRY = new Map([
     magicRound({ param, round, item, ctx, nowMinutes }) {
       if (syntheticTimeIncrease()) return;
       if (param !== 1 && param !== 2) return;
+      // Bunnyfall: a worn piece whose power is Cast When Held is never "used", so classic drained it forever. Its held
+      // spell runs while it is worn, and that counts as the use (the round tick walks worn pieces only).
+      if (item && itemEnchantments(item)?.some((e) => e.type === T.CastWhenHeld)) { item.timeHealthLeechLastUsed = nowMinutes ?? 0; return; }
       const since = (nowMinutes ?? 0) - (item?.timeHealthLeechLastUsed ?? 0);
       const active = param === 1 ? since > MINUTES_PER_DAY : since > MINUTES_PER_DAY * 7;
       if (active && round % TIME_LEECH_PER_ROUNDS === 0) ctx?.hurtSelf?.(1);

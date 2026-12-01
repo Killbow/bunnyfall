@@ -31,6 +31,7 @@ invariants:
   - "The day-change block runs after the fatigue band and before the per-minute calendar loop. Swim, price, and loan rolls share one generator, and the loan default's reputation hit must land before the reputation normalization."
   - "`worldRegionPricesOn` draws the day's roll for every region in order and spends it only where the walk applies. Skipping the draw for a region shifts every later region's roll."
   - "Books compare a day they hold with the turned day (`src/net/dayTurn.js`) by `>=`, never by strict inequality, so a fresh answer stamped today is never treated as another day during a page's turn."
+  - "Health Leech unless used daily or weekly drains a worn piece once the use stamp is a day or a week old. A worn piece with a Cast When Held row counts as used every round (`src/magic/enchantments.js` HealthLeech `magicRound`), because its held spell is its use; Bunnyfall departs from classic here."
 traps:
   - "Calling setSyntheticTimeIncrease re-arms the flag even when a previous raise was never claimed. Skipping the raise on a clock jump causes held-item degrade and health-leech charges for the skipped time."
   - "Treating months as variable length breaks the calendar: gameDate uses DAYS_PER_MONTH = 30 and DAYS_PER_YEAR = 360."
