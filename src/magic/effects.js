@@ -4,7 +4,7 @@
 import { foeDamageMult } from '../world/wild/cromwark.js';
 import { savingThrow, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
 import { spellPowerMult, spellPierce, schoolMult, castEfficiency } from './spellPower.js';
-import { castSchool } from './spellcost.js';
+import { castSchool, effectiveSpellLevel } from './spellcost.js';
 import { duplicateWeights } from '../combat/balance/spells.js';
 import { noteFeudHarm, elementFeudClass } from '../revenants/feudLedger.js';
 import { raceById, raceByKey } from '../characters/races.js';
@@ -127,8 +127,7 @@ export const isDispelCreature = (e) => e.type === 6 && DISPEL_GROUP[classicSub(e
 export const isDispelMagic = (e) => e.type === 6 && classicSub(e) === 0;
 let _bundleSeq = 0;
 export const seedBundleSeq = (n) => { _bundleSeq = Math.max(_bundleSeq, n | 0); };
-// One id per applySpell call and per DoT round, passed as `cast` in sinks.hurt's options so a damage door can sum a
-// cast's writes (a 3-effect spell is three writes of one cast). Local to this client; nothing stores it.
+// Passed as `cast` in sinks.hurt so damage doors group writes from one applySpell call or DoT round.
 let _castSeq = 0;
 export const PACIFY_GROUP = Object.freeze({
   0: NEARBY.Animal,
@@ -150,13 +149,11 @@ export const effectKindLoaded = (kind) => !_modEffectKinds.has(kind) || !!_modEf
 
 export const isImmuneToParalysis = (entity) => hasActiveEffect(entity, 'freeAction') || !!entity?.staffBoss;
 
-// A boss, an elite, a champion, a raid leader or a Hunter's Mark target (marks are raid leaders) is a marked foe.
+// Bosses, elites, champions, raid leaders, and Hunter's Mark targets resist instant kills and long holds.
 export const isMarkedFoe = (t) => !!t && !t.isPlayer &&
   !!(t.staffBoss || t.sifrit || t.eliteFoe || t.elite === true || (typeof t.champion === 'string' && t.champion) || t.raidLeader || t.bossTraits?.length);
-// Disintegrate kills outright, so it refuses a marked foe and any target above the caster's level.
 export const disintegrateRefuses = (target, casterLevel) =>
   isMarkedFoe(target) || (Number.isFinite(target?.level) && Number.isFinite(casterLevel) && target.level > casterLevel);
-// A Paralyze holds a marked foe at most this many rounds.
 export const MARKED_PARALYZE_ROUNDS = 2;
 
 export function isEntityImmuneToParalysis(entity) {
@@ -347,6 +344,7 @@ function runEffectRound(a, target, sinks, rolls) {
     handleAttackFromSource(a.caster);
   } else if (a.kind === 'regenerate') {
     let n = effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? false, a.element, a.flag, target, rolls);
+    if (n > 0 && a.dupWeight != null && a.dupWeight !== 1) n = Math.round(n * a.dupWeight);
     if (n > 0 && a.school != null && !a.heldItem) {
       const k = schoolMult(a.caster, target, a.school, { self: true });
       if (k !== 1) n = Math.max(1, Math.round(n * k));
@@ -390,29 +388,25 @@ function pushPermanent(target, entry) {
   target.activeEffects.push(entry);
 }
 
-// Classic keeps an instant effect on the target until the next magic round, which enemy spell picks read, so a
-// 0-round marker stands in for it.
+// Classic keeps an instant effect until the next magic round for enemy spell picks, modeled as a 0-round marker.
 function pushInstantMarker(target, kind, effect = null, stat = null) {
   target.activeEffects = target.activeEffects || [];
   const entry = { kind, instant: true, roundsRemaining: 0 };
   if (stat) entry.stat = stat;
-  // Non-enumerable, so copies, saves, and deep-equal checks see the same entry fields.
   if (effect) Object.defineProperty(entry, 'effect', { value: effect, enumerable: false, writable: true, configurable: true });
   target.activeEffects.push(entry);
 }
 
 export function applySpell(spell, casterLevel, target, sinks, rolls = Math.random, caster = null, ctx = {}) {
+  if (Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1) casterLevel = effectiveSpellLevel(spell, casterLevel);
   const flag = ELEMENT_EFFECT_FLAG[spell.element] ?? EFFECT_FLAGS.Magic;
   const saveScaled = spell.rangeType !== 0;
-  // bypassSavingThrows skips only the assign-time checks (reflection, resistance, and the no-magnitude save).
   const assignSave = saveScaled && ctx.bypassSavingThrows !== true;
   const savesAsMagic = (e) => MAGIC_ONLY_KEYS.has(`${e.type},${classicSub(e)}`);
   const saveElement = (e) => (savesAsMagic(e) ? 4 : spell.element);
-  // Magic-only effects save as the Magic element, but the flag still follows the spell's element, as in classic.
   const saveFlag = () => flag;
   const isDirectDamage = (e) => isDamageHealth(e) || isDamageFatigue(e) || isDamageSpellPoints(e);
   const saveFeedback = { saved: 0 };
-  // R3.5 (D6): a repeated effect (same type and subtype) lands its magnitude and chance at 0.5^i (balance/spells.js).
   const dupWeights = duplicateWeights(spell.effects);
   const dupW = new Map((spell.effects ?? []).map((e, i) => [e, dupWeights[i]]));
   const weighed = (n, e) => { const w = dupW.get(e) ?? 1; return w === 1 || !(n > 0) ? n : Math.round(n * w); };
@@ -444,11 +438,9 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
   let totalAbsorbed = 0;
   let reflectedCount = ctx.reflectedCount ?? 0;
   for (const e of spell.effects) {
-    // A string-keyed entry has type -1; any other -1 is an empty classic slot.
     if (e.type <= -1 && !e.key) continue;
-    // Paralysis immunity drops the effect before absorption, reflection, and resistance, as in classic.
     if (isParalyze(e) && isEntityImmuneToParalysis(target)) continue;
-    // A worn item's bundle is not a spell bundle, so it skips absorption, reflection, and resistance.
+    // Worn-item bundles skip absorption, reflection, and spell resistance.
     if (caster && !heldItem) {
       const sp = tryAbsorption(e, spell.rangeType ?? 0, target, { ...ctx, absorbing: ctx?.absorbing ?? entityAbsorbsSpells(target), rolls, paid: caster.entity === target ? (caster.cast?.cost ?? 0) : 0, free: caster.entity === target && caster.cast?.free === true });
       if (sp > 0) {
@@ -503,11 +495,10 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isContinuousDamage(e)) {
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
-        // One Continuous Damage per caster on a target (MAG-13, a departure from DFU's one per host): another caster's
-        // DoT runs beside it and keeps its own kill credit; the same caster's stronger DoT takes the incumbent over.
+        // One Continuous Damage entry per caster on a target; a stronger cast from the same caster takes over.
         const by = caster?.entity ?? null;
         const inc = findInc((a) => a.kind === 'continuousDamage' && (a.caster ?? null) === by);
-        if (inc && meanMagnitude(e, casterLevel) * castEff > meanMagnitude(inc.effect, inc.casterLevel) * (inc.castEff ?? 1)) {
+        if (inc && meanMagnitude(e, casterLevel) / castEff > meanMagnitude(inc.effect, inc.casterLevel) / (inc.castEff ?? 1)) {
           Object.assign(inc, { effect: e, casterLevel, element: spell.element, flag, saveScaled, school: schoolOf(e), castEff: castEff > 1 ? castEff : undefined });
         }
         if (inc) renewActing(inc, rounds, target, sinks, rolls);
@@ -532,8 +523,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
         const stat = STAT_KEYS_ORDER[e.subType];
-        // An ability's percent fortify keeps one entry per value, so each keeps its own rounds; liveStat applies only
-        // the strongest live one per stat (ABL-06 / STA-05), so different values no longer add.
+        // Percent fortifies keep separate entries per value while liveStat reads only the strongest active one.
         const sKey = e.combatPercent == null ? settingsKeyOf(e) : 'combatPercent:' + e.combatPercent;
         const inc = findInc((a) => a.kind === 'fortifyAttribute' && a.stat === stat && a.settingsKey === sKey);
         if (inc) renewRounds(inc, rounds - 1);
@@ -576,8 +566,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isTransferHealth(e)) {
       handleAttackFromSource(caster?.entity ?? null);
       if (caster?.entity) {
-        // Scaled as Damage Health is (foe damageScale, blight, spell power and potency; MAG-14); the caster drinks only
-        // what the target had left.
+        // Scales like Damage Health, and heals the caster for at most the health the target had left.
         const n = casterDamageScaled(magnitude(e), caster.entity, target, schoolOf(e), castEff);
         const left = Number.isFinite(target?.health) ? Math.max(0, target.health) : n;
         out.damage += n;
@@ -655,11 +644,14 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     if (isRegenerate(e)) {
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
-        const sKey = settingsKeyOf(e);
+        let slot = 0;
+        for (const x of spell.effects) { if (x === e) break; if (x && isRegenerate(x)) slot++; }
+        const w = dupW.get(e) ?? 1;
+        const sKey = slot > 0 ? `${settingsKeyOf(e)}#${slot}` : settingsKeyOf(e);
         const inc = findInc((a) => a.kind === 'regenerate' && a.settingsKey === sKey);
-        if (inc) renewActing(inc, rounds, target, sinks, rolls);
-        else pushActive(target, { kind: 'regenerate', effect: e, casterLevel, element: saveElement(e), flag: saveFlag(e), saveScaled, settingsKey: sKey, caster: selfSchoolCaster(), school: schoolOf(e), roundsRemaining: rounds }, sinks, rolls);
-        sinks?.say?.(localizedText('youAreRegenerating', REGENERATING_TEXT));
+        if (inc) { inc.dupWeight = w !== 1 ? w : undefined; renewActing(inc, rounds, target, sinks, rolls); }
+        else pushActive(target, { kind: 'regenerate', effect: e, casterLevel, element: saveElement(e), flag: saveFlag(e), saveScaled, settingsKey: sKey, ...(w !== 1 ? { dupWeight: w } : {}), caster: selfSchoolCaster(), school: schoolOf(e), roundsRemaining: rounds }, sinks, rolls);
+        if (slot === 0) sinks?.say?.(localizedText('youAreRegenerating', REGENERATING_TEXT));
         out.continuous++;
       }
       continue;
@@ -707,10 +699,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       if (rounds > 0 && pool > 0) {
         const inc = findInc((a) => a.kind === 'shield' && !a.ended);
         if (inc && e.combatPercent != null) {
-          // ABL-05 (fix plan R6.1): an ability's shield on a live shield refreshes its duration and adds only what its
-          // pool exceeds the largest ability pool this shield already took, so a shield holds at most one ability pool
-          // per duration however often it is recast. A spent ability shield stays (empty) until its rounds run out
-          // (damageShieldPool) and a recast does not lengthen it: the next full pool comes when it has expired.
+          // Ability shields add only the excess above prior ability pools, and an empty pool waits out its rounds.
           const had = inc.abilityPool ?? 0;
           if (pool > inc.startingShield) inc.startingShield = pool;
           inc.abilityPool = Math.max(had, pool);
@@ -750,7 +739,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
         else {
           // Absorption keeps its chance settings, since classic rolls it from the target's level at absorb time.
           const entry = k === 'spellAbsorption'
-            ? { kind: k, chanceBase: e.chanceBase, chanceMod: e.chanceMod, chancePerLevel: e.chancePerLevel, roundsRemaining: rounds }
+            ? { kind: k, chanceBase: e.chanceBase, chanceMod: e.chanceMod, chancePerLevel: e.chancePerLevel, ...(Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1 ? { maxScalingLevel: spell.maxScalingLevel } : {}), roundsRemaining: rounds }
             : { kind: k, chance: k === 'comprehendLanguages' ? chanceValue(e, casterLevel) : chanceOf(e, true), roundsRemaining: rounds };
           pushActive(target, entry, sinks, rolls);
         }

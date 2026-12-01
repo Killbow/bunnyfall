@@ -1,7 +1,7 @@
 // Spell absorption, ported from Daggerfall Unity's EntityEffectManager.TryAbsorption. Only Destruction effects
 // absorb, the target needs magicka room for the cost, and the sources are tried in DFU's order.
 import { SKILLS, skillValue } from '../characters/skills.js';
-import { effectCost, effectSchool, TARGET_COST_MULT, CAST_COST_FLOOR } from './spellcost.js';
+import { effectCost, effectSchool, effectiveSpellLevel, TARGET_COST_MULT, CAST_COST_FLOOR } from './spellcost.js';
 
 // specialAdvantages.js keeps its own copy of these values as ABSORPTION_FLAGS, so the two must stay identical.
 export const SPELL_ABSORPTION = Object.freeze({ None: 0, InLight: 1, InDarkness: 2, Always: 4 });
@@ -41,9 +41,11 @@ export function tryAbsorption(effect, targetType, target, { day = false, inside 
   if (free) return 0;
   const cost = effectCastingCost(effect, targetType, target);
   const available = (target?.maxMagicka ?? 0) - (target?.magicka ?? 0);
-  // A self-cast drinks no more than it spent, because the game prices casts with modifiers this cost leaves out.
-  const drink = paid > 0 ? Math.min(cost, paid) : cost;
-  if (drink > available) return 0;
+  if (!(available > 0)) return 0;
+  // A self-cast drinks no more than it spent; partial headroom clamps the absorbed credit to missing magicka.
+  const rawDrink = paid > 0 ? Math.min(cost, paid) : cost;
+  if (!(absorbRefund(rawDrink) > 0)) return 0;
+  const drink = absorbRefund(rawDrink) > available ? Math.max(1, Math.floor(available / ABSORB_REFUND_SCALE)) : rawDrink;
   // A failed effect roll falls through to the other sources, in DFU's order.
   const chance = spellAbsorptionChance(target);
   if (chance > 0 && Math.floor(rolls() * 100) < chance) return drink;
@@ -65,7 +67,8 @@ export function spellAbsorptionChance(target) {
   for (const a of target?.activeEffects ?? []) {
     if (a.kind !== 'spellAbsorption' || a.ended) continue;
     const per = Math.max(1, a.chancePerLevel ?? 1);
-    const chance = a.chanceBase == null ? (a.chance ?? 0) : (a.chanceBase ?? 0) + (a.chanceMod ?? 0) * Math.floor((target?.level ?? 1) / per);
+    const lv = effectiveSpellLevel(a, target?.level ?? 1);
+    const chance = a.chanceBase == null ? (a.chance ?? 0) : (a.chanceBase ?? 0) + (a.chanceMod ?? 0) * Math.floor(lv / per);
     if (chance > best) best = chance;
   }
   return Math.min(SPELL_ABSORPTION_CHANCE_CAP, best);

@@ -6,12 +6,11 @@ import { isOnlinePage } from '../platform/onlineLane.js';
 import { pathCastSchool } from '../characters/arcanePaths.js';
 import { SPELL_ECONOMY, duplicateWeights } from '../combat/balance/spells.js';
 
-// R3.5: the floor applies after the cost modifiers (balance/spells.js).
+// The floor applies after cost modifiers (balance/spells.js).
 export const CAST_COST_FLOOR = SPELL_ECONOMY.CAST_COST_FLOOR;
 
-// Online, a skill past 100 prices as 100 scaled by 100 / skill, so bonuses past 110 never make a cost negative.
-// Offline, and up to 100, DFU's (110 - skill) term applies, floored at 0 so a skill past 110 prices its own effect at
-// nothing instead of cancelling the spell's other effects (identical to DFU up to 110).
+// Online, skills past 100 scale by 100 / skill so bonuses past 110 never turn a cost negative.
+// Offline and up to 100, DFU's (110 - skill) term applies, floored at 0 past 110.
 export const SPELL_COST_SKILL_REFERENCE = 100;
 export function skillScaledCost(value, skill, divisor, { online = isOnlinePage() } = {}) {
   const R = SPELL_COST_SKILL_REFERENCE;
@@ -127,8 +126,7 @@ export function effectCost(e, casterSkillOf, { online = isOnlinePage() } = {}) {
   const entry = EFFECT_COST_TABLE[`${e.type},${e.subType & 0xff}`];
   // DFU drops an effect with no effect class from the bundle, so it costs nothing.
   if (!entry) return { gold: 0, sp: 0 };
-  // R3.5 (A4, MAG-17): a spell prices as at skill 100 past 100 on both lanes; skill past 100 pays as school potency
-  // (spellPower.js), inside the composite, and not twice as a cheaper cast as well.
+  // Cast cost clamps skill at 100 on both lanes; skill past 100 feeds schoolPotency instead of a second discount.
   const skill = Math.min(SPELL_COST_SKILL_REFERENCE, casterSkillOf(entry.skill));
   let gold = 0;
   let activeComponents = false;
@@ -150,73 +148,198 @@ export function effectCost(e, casterSkillOf, { online = isOnlinePage() } = {}) {
   return { gold, sp: skillScaledCost(gold, skill, 400, { online }) };
 }
 
-// R3.5 (D5, D6, MAG-01..04, MAG-07): a custom spell (Spell Maker, ready-made, signature) cast by a player is priced at
-// the caster's current level, recomputed every cast. Each per-level part costs `B * plus * floor(level / per) /
-// LEVEL_PRICE_REF` gold and never less than DFU's `B * plus / per`, now unrounded; base parts are unrounded too; an
-// effect that lands every magic round pays its magnitude once per round its duration gives; a repeated effect pays its
-// duplicate weight; the spell's sp is the real sum, rounded up once. SPELLS.STD records keep DFU's price (effectCost).
+// Player casts of custom spells price per-level terms against LEVEL_PRICE_REF (30) at effectiveSpellLevel, shape
+// direct gold monotonically, ramp DoT / Regenerate / long-buff durations, and price scribe gold from skill-100 SP.
+export function effectiveSpellLevel(spell, level) {
+  const lv = Math.max(1, Math.trunc(Number(level) || 1));
+  return Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1 ? Math.min(lv, spell.maxScalingLevel) : lv;
+}
+
 const levelSteps = (level, per, atLeastOne) => {
   const m = Math.floor(Math.max(1, Math.trunc(Number(level) || 1)) / Math.max(1, per));
   return atLeastOne ? Math.max(1, m) : m;
 };
-function customComponent(c, start, increase, per, level, atLeastOne = false) {
+function customComponent(c, start, increase, per, level, atLeastOne = false, startScale = 1) {
   const classic = (c.B * increase) / Math.max(1, per);
   const atLevel = (c.B * increase * levelSteps(level, per, atLeastOne)) / SPELL_ECONOMY.LEVEL_PRICE_REF;
-  return c.offset + c.A * start + Math.max(classic, atLevel);
+  return c.offset + c.A * start * startScale + Math.max(classic, atLevel);
 }
 /** The sp one gold costs at `skill` (real): DFU's `(110 - skill) / 400`, as at 100 past 100 on both lanes (A4). */
 export function castSkillFactor(skill) {
   return Math.max(0, 110 - Math.min(SPELL_COST_SKILL_REFERENCE, skill)) / 400;
 }
-const PER_ROUND = new Set(SPELL_ECONOMY.PER_ROUND_KEYS);
-/** R3.5: a custom effect's real gold and sp at the caster's level (weight: its duplicate weight). */
-export function customEffectCost(e, casterSkillOf, level, { weight = 1 } = {}) {
+
+const DOT_SET = new Set(SPELL_ECONOMY.DOT_KEYS);
+const HOT_SET = new Set(SPELL_ECONOMY.HOT_KEYS);
+const BUFF_DUR_SET = new Set(SPELL_ECONOMY.BUFF_DURATION_KEYS);
+
+export function shapeDirectGold(g) {
+  if (!(g > 0)) return 0;
+  const k1 = SPELL_ECONOMY.DIRECT_KNOT_LOW;
+  const k2 = SPELL_ECONOMY.DIRECT_KNOT_HIGH;
+  const s1 = SPELL_ECONOMY.DIRECT_SLOPE_LOW;
+  const s2 = SPELL_ECONOMY.DIRECT_SLOPE_MID;
+  const s3 = SPELL_ECONOMY.DIRECT_SLOPE_HIGH;
+  if (g <= k1) return s1 * g;
+  if (g <= k2) return s1 * k1 + s2 * (g - k1);
+  return s1 * k1 + s2 * (k2 - k1) + s3 * (g - k2);
+}
+
+export function dotRoundFactor(rounds) {
+  const r = Math.max(1, rounds);
+  if (r <= 1) return 1;
+  const k = SPELL_ECONOMY.DOT_TACTICAL_ROUNDS;
+  const atK = 1 + SPELL_ECONOMY.DOT_TACTICAL_WEIGHT * Math.pow(Math.min(r, k) - 1, SPELL_ECONOMY.DOT_TACTICAL_EXP);
+  if (r <= k) return atK;
+  return atK + SPELL_ECONOMY.DOT_TAIL_WEIGHT * Math.pow(r - k, SPELL_ECONOMY.DOT_TAIL_EXP);
+}
+
+export function regenRoundFactor(rounds) {
+  const r = Math.max(1, rounds);
+  if (r <= 1) return 1;
+  const r1 = SPELL_ECONOMY.HOT_SHORT_ROUNDS;
+  const at1 = 1 + SPELL_ECONOMY.HOT_SHORT_SLOPE * (Math.min(r, r1) - 1);
+  if (r <= r1) return at1;
+  const r2 = SPELL_ECONOMY.HOT_MID_ROUNDS;
+  const at2 = at1 + SPELL_ECONOMY.HOT_MID_WEIGHT * Math.pow(Math.min(r, r2) - r1, SPELL_ECONOMY.HOT_MID_EXP);
+  if (r <= r2) return at2;
+  const r3 = SPELL_ECONOMY.HOT_LONG_ROUNDS;
+  const at3 = at2 + SPELL_ECONOMY.HOT_LONG_WEIGHT * Math.pow(Math.min(r, r3) - r2, SPELL_ECONOMY.HOT_LONG_EXP);
+  if (r <= r3) return at3;
+  return at3 + SPELL_ECONOMY.HOT_LOG_WEIGHT * Math.log2(1 + (r - r3) / SPELL_ECONOMY.HOT_LOG_SPAN_ROUNDS);
+}
+
+export function buffDurationSurcharge(rounds, baseEffectGold) {
+  if (!(rounds > SPELL_ECONOMY.BUFF_SWEET_SPOT_ROUNDS)) return 0;
+  const baseG = Math.max(SPELL_ECONOMY.BUFF_BASE_GOLD_FLOOR, baseEffectGold);
+  const k1 = SPELL_ECONOMY.BUFF_SWEET_SPOT_ROUNDS;
+  const k2 = SPELL_ECONOMY.BUFF_RAMP_END_ROUNDS;
+  const span = SPELL_ECONOMY.BUFF_RAMP_SPAN_ROUNDS;
+  if (rounds <= k2) {
+    return baseG * SPELL_ECONOMY.BUFF_RAMP_WEIGHT * Math.pow((rounds - k1) / span, SPELL_ECONOMY.BUFF_RAMP_EXP);
+  }
+  const atK2 = baseG * SPELL_ECONOMY.BUFF_RAMP_WEIGHT * Math.pow((k2 - k1) / span, SPELL_ECONOMY.BUFF_RAMP_EXP);
+  return atK2 + baseG * SPELL_ECONOMY.BUFF_LOG_WEIGHT * Math.log2(1 + (rounds - k2) / SPELL_ECONOMY.BUFF_LOG_SPAN_ROUNDS);
+}
+
+export function scribeGoldFromRefSp(refSp) {
+  const sp = Math.max(CAST_COST_FLOOR, refSp);
+  const ramp = Math.min(1, Math.pow(Math.max(0, sp - SPELL_ECONOMY.SCRIBE_REF_OFFSET) / SPELL_ECONOMY.SCRIBE_REF_SPAN, SPELL_ECONOMY.SCRIBE_RAMP_EXP));
+  const rate = SPELL_ECONOMY.SCRIBE_BASE_RATE + SPELL_ECONOMY.SCRIBE_RAMP_SPAN * ramp;
+  return Math.max(SPELL_ECONOMY.SCRIBE_GOLD_FLOOR, Math.round((sp * rate) / 10) * 10);
+}
+
+/** Evaluates gold and mana cost for one custom effect at the given level and duplicate weight. */
+export function customEffectCost(e, casterSkillOf, level, { weight = 1, shapeDirect = true } = {}) {
   const key = `${e.type},${e.subType & 0xff}`;
   const entry = EFFECT_COST_TABLE[key];
-  if (!entry) return { gold: 0, sp: 0 };
-  let gold = 0;
+  if (!entry) return { gold: 0, sp: 0, refSp: 0, castGold: 0, direct: false };
+  const isDot = DOT_SET.has(key);
+  const isHot = HOT_SET.has(key);
+  const isBuff = BUFF_DUR_SET.has(key);
+  const isShield = key === SPELL_ECONOMY.SHIELD_KEY;
+  const direct = !isDot && !isHot && !isBuff;
+  let durGold = 0;
+  let nonDurGold = 0;
   let active = false;
-  if (entry.duration) { active = true; gold += customComponent(entry.duration, e.durationBase, e.durationMod, e.durationPerLevel, level, true); }
-  if (entry.chance) { active = true; gold += customComponent(entry.chance, e.chanceBase, e.chanceMod, e.chancePerLevel, level); }
+  const rounds = entry.duration
+    ? Math.max(1, e.durationBase + e.durationMod * levelSteps(level, e.durationPerLevel, true))
+    : 1;
+  if (entry.duration) {
+    active = true;
+    if (isHot) {
+      const d = customComponent(entry.duration, e.durationBase, e.durationMod, e.durationPerLevel, level, true);
+      durGold = e.durationMod === 0 ? SPELL_ECONOMY.HOT_FLAT_DUR_SCALE * d : d;
+    } else if (isShield) {
+      const comp = customComponent(entry.duration, e.durationBase, e.durationMod, e.durationPerLevel, level, true, SPELL_ECONOMY.SHIELD_DUR_SCALE);
+      const roundFloor = entry.duration.A * (
+        SPELL_ECONOMY.SHIELD_ROUND_FLOOR_SCALE * Math.min(rounds, SPELL_ECONOMY.BUFF_RAMP_END_ROUNDS)
+        + SPELL_ECONOMY.SHIELD_LONG_DUR_SCALE * Math.max(0, rounds - SPELL_ECONOMY.BUFF_RAMP_END_ROUNDS)
+      );
+      durGold = Math.max(comp, roundFloor);
+    } else {
+      durGold = customComponent(entry.duration, e.durationBase, e.durationMod, e.durationPerLevel, level, true);
+    }
+  }
+  if (entry.chance) {
+    active = true;
+    nonDurGold += customComponent(entry.chance, e.chanceBase, e.chanceMod, e.chancePerLevel, level);
+  }
   if (entry.magnitude) {
     active = true;
     const base = (e.magnitudeBaseLow + e.magnitudeBaseHigh) / 2;
     const plus = (e.magnitudeLevelBase + e.magnitudeLevelHigh) / 2;
     let mag = customComponent(entry.magnitude, base, plus, e.magnitudePerLevel, level);
-    if (PER_ROUND.has(key)) mag *= Math.max(1, e.durationBase + e.durationMod * levelSteps(level, e.durationPerLevel, true));
-    gold += mag;
+    if (isDot) {
+      mag *= SPELL_ECONOMY.DOT_MAG_SCALE * dotRoundFactor(rounds);
+    } else if (isHot) {
+      const rolledMag = base + plus * levelSteps(level, e.magnitudePerLevel, false);
+      if (rolledMag > SPELL_ECONOMY.HOT_HEAVY_TICK_THRESHOLD) mag *= SPELL_ECONOMY.HOT_HEAVY_TICK_SCALE;
+      mag *= regenRoundFactor(rounds);
+    } else if (isShield) {
+      mag *= SPELL_ECONOMY.SHIELD_MAG_SCALE;
+    }
+    nonDurGold += mag;
   }
-  if (!active) gold += component(FUDGE, 1, 1, 1);
-  gold *= weight;
-  return { gold, sp: gold * castSkillFactor(casterSkillOf(entry.skill)) };
+  if (!active) nonDurGold += component(FUDGE, 1, 1, 1);
+  let castGold = durGold + nonDurGold;
+  if (isBuff && rounds > SPELL_ECONOMY.BUFF_SWEET_SPOT_ROUNDS) {
+    castGold += buffDurationSurcharge(rounds, nonDurGold > 0 ? nonDurGold : castGold);
+  }
+  castGold *= weight;
+  const effGold = direct && shapeDirect ? shapeDirectGold(castGold) : castGold;
+  const sp = effGold * castSkillFactor(casterSkillOf(entry.skill));
+  const refSp = effGold * castSkillFactor(SPELL_COST_SKILL_REFERENCE);
+  const gold = scribeGoldFromRefSp(Math.max(CAST_COST_FLOOR, Math.ceil(refSp - 1e-9)));
+  return { gold, sp, refSp, castGold: effGold, direct };
 }
-/** R3.5: which records take the custom price: a player's cast of a made record (never SPELLS.STD, never a power). */
-export const pricedAtLevel = (spell, casterEntity) => !!casterEntity?.isPlayer && spell?.custom === true && !spell.minimumCastingCost;
+/** True when a player casts a custom record rather than a stock SPELLS.STD, RRI, or minimum-cost power record. */
+export const pricedAtLevel = (spell, casterEntity) =>
+  !!casterEntity?.isPlayer && spell?.custom === true && !spell.minimumCastingCost
+  && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri;
 
-// Cost modifiers apply only to a player's cast. R3.5 (MAG-11): they run before the floor, together they take at most
-// COST_CUT_MOST percent off, and the floor CAST_COST_FLOOR comes after them (enemy casts skip them).
+// Cost modifiers run on player casts before CAST_COST_FLOOR and together cut at most COST_CUT_MOST percent.
 const _costMods = new Map();
 export function registerSpellCostMod(name, fn) { if (typeof fn === 'function') _costMods.set(name, fn); else _costMods.delete(name); }
-// A free cast that returns true prices the player's cast at 0, the only cost under the floor.
+// A free-cast hook returning true sets the player's cast cost to 0.
 const _freeCasts = new Map();
 export function registerSpellFreeCast(name, fn) { if (typeof fn === 'function') _freeCasts.set(name, fn); else _freeCasts.delete(name); }
 
-/** The cast's sp and gold before the cost modifiers and the floor (gold is the Spell Maker's price). */
+/** Computes mana and Spell Maker gold before cost modifiers and the 5-point floor. */
 export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {}) {
   const skillOf = (id) => skillValue(casterEntity, pathCastSchool(casterEntity, spell, id));
   const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
   let gold = 0, sp = 0;
   if (pricedAtLevel(spell, casterEntity)) {
-    const level = casterEntity.level ?? 1;
+    const level = effectiveSpellLevel(spell, casterEntity.level ?? 1);
     const w = duplicateWeights(spell.effects);
+    let nonDirectSp = 0, nonDirectRefSp = 0, directRawGold = 0, anyActive = false;
+    const directParts = [];
     spell.effects.forEach((e, i) => {
-      if (e.type <= -1) return;
-      const c = customEffectCost(e, skillOf, level, { weight: w[i] });
-      gold += c.gold;
-      sp += c.sp;
+      if (!e || e.type <= -1) return;
+      const c = customEffectCost(e, skillOf, level, { weight: w[i], shapeDirect: false });
+      if (!(c.castGold > 0)) return;
+      anyActive = true;
+      if (c.direct) {
+        directRawGold += c.castGold;
+        directParts.push(c);
+      } else {
+        nonDirectSp += c.sp;
+        nonDirectRefSp += c.refSp;
+      }
     });
-    // Rounded up once (a tiny epsilon keeps a whole product from rounding up on float noise).
-    return { gold: Math.ceil(gold * m - 1e-9), sp: Math.ceil(sp * m - 1e-9) };
+    if (!anyActive) return { gold: 0, sp: 0 };
+    let directSp = 0, directRefSp = 0;
+    if (directRawGold > 0) {
+      const scale = shapeDirectGold(directRawGold) / directRawGold;
+      for (const c of directParts) {
+        directSp += c.sp * scale;
+        directRefSp += c.refSp * scale;
+      }
+    }
+    const castSp = Math.ceil((nonDirectSp + directSp) * m - 1e-9);
+    const refSp = Math.max(CAST_COST_FLOOR, Math.ceil((nonDirectRefSp + directRefSp) * m - 1e-9));
+    return { gold: scribeGoldFromRefSp(refSp), sp: castSp };
   }
   for (const e of spell.effects) {
     if (e.type <= -1) continue;

@@ -14,11 +14,11 @@ import {
 import { corpsePrefabStruck } from '../characters/corpseMarker.js';
 import { toBoxLocal } from '../systems/naval/navalBallistics.js';
 import { silenceBlocksCast, silencedText, pressButtonToFireSpellText, DOOR_SPELL_TEXT, SOUL_TRAP_TEXT } from './mysticism.js';
-import { calculateCastCost, rawCastCost, castSchool, EFFECT_COST_TABLE } from './spellcost.js';
+import { calculateCastCost, rawCastCost, castSchool, effectiveSpellLevel, EFFECT_COST_TABLE } from './spellcost.js';
 import { tellSpellLanded } from './spellPower.js';
 import '../characters/arcanePowers.js';
 import '../characters/firmamentPowers.js';
-import './offlineManaRegen.js';   // F2 (M16): offline, the Firmament's in-fight magicka regen ceiling every round
+import './offlineManaRegen.js';   // Offline per-round magicka regeneration hook.
 import { createBunnySpellEngine } from './bunnySpellEngine.js';
 import { peerHeard } from '../net/peerFx.js';
 import { RESCUE_TYPE, spellHas } from './bunnySpellLaw.js';
@@ -204,6 +204,7 @@ export function createPlayerMagic({
   const mwFx = mwMagicFx ?? createMwMagicFx({ renderer });
   // A cast token is minted at the release and carried by every landing, so passives count one cast once.
   const playerCaster = (cast = null) => ({ entity: playerEntity, sinks: playerSinks, cast });
+  const playerSpellLevel = (sp) => effectiveSpellLevel(sp, effectiveLevel(playerEntity));
   const tookOf = (r, before) => { const d = Number.isFinite(r?.damage) ? r.damage : 0; return Number.isFinite(before) ? Math.max(0, Math.min(d, before)) : d; };
   // A free ready (Cast When Used item, trap payload) is marked, so its self-hit cannot feed absorption (absorption.js).
   // R3.5: `raw` is the cast's price before the cost modifiers (spellcost.js rawCastCost), so the damage path can count
@@ -296,9 +297,9 @@ export function createPlayerMagic({
   function giveToCompanion(mark, sp, { quiet = false } = {}) {
     const rec = mark?.rec;
     if (!rec || rec.dead || rec._knockedOut || !rec.entity) return false;
-    const gift = allyCastSpell({ name: sp?.name, element: sp?.element, effects: sp?.effects, icon: sp?.icon }, { companion: true });
+    const gift = allyCastSpell({ name: sp?.name, element: sp?.element, effects: sp?.effects, icon: sp?.icon, maxScalingLevel: sp?.maxScalingLevel }, { companion: true });
     if (!gift) return false;
-    applySpellToFoe(gift, effectiveLevel(playerEntity), rec, null, { allyCast: true }, foeSinks(rec, false));
+    applySpellToFoe(gift, playerSpellLevel(sp), rec, null, { allyCast: true }, foeSinks(rec, false));
     if (!quiet) sayGift(allyCastCasterLine(sp.name, mark.name));
     return true;
   }
@@ -599,7 +600,7 @@ export function createPlayerMagic({
     // A new trap from another player's strike is marked with their id, so its soul goes to their pack.
     const peerCaster = typeof ctx?.peerCaster === 'string' ? ctx.peerCaster : null;
     if (r.trapAlert && !peerCaster) say(SOUL_TRAP_TEXT[r.trapAlert]);
-    // Disintegrate refuses a marked foe or one above the caster's level (effects.js disintegrateRefuses).
+    // Disintegrate refuses a marked enemy or one above the caster's level (effects.js disintegrateRefuses).
     if (r.disintegrateRefused && mine && !peerCaster) say("That won't work.");
     if (peerCaster && r.trapAlert === 'trapActive') {
       const trap = (foe.entity.activeEffects ?? []).find((a) => a.kind === 'soulTrap' && !a.ended);
@@ -680,7 +681,7 @@ export function createPlayerMagic({
   const playerTargets = () => foes().filter((t) => !sparedFromPlayer(t));
   function giveAreaToCaster(sp, cast = null) {
     if (!allyCastable(sp)) return;
-    const r = applySpellToPlayer({ ...sp, rangeType: 0 }, effectiveLevel(playerEntity), playerCaster(cast));
+    const r = applySpellToPlayer({ ...sp, rangeType: 0 }, playerSpellLevel(sp), playerCaster(cast));
     if (r.healed > 0) say(`You are healed ${r.healed} points.`);
   }
   function explodeAt(pos, spell, casterLevel, playerFeet, caster = null, { excludeFoe = null, playerHeight = CAPSULE_HEIGHT, allies = false, duel = false, boss = duel, friendly = false } = {}) {
@@ -813,7 +814,7 @@ export function createPlayerMagic({
     const cast = newCast(cost, readiedFree, readiedFree || !(cost > 0) ? 0 : rawCastCost(sp, playerEntity).sp);
     if (sp.rangeType === 0) {
       tallyCastSkills(sp);
-      const r = applySpellToPlayer(sp, effectiveLevel(playerEntity), playerCaster(cast));
+      const r = applySpellToPlayer(sp, playerSpellLevel(sp), playerCaster(cast));
       bunny.cast(sp, eye, dir);
       // As in DFU, lastCastCost is set after the self-cast lands, so the absorption cap reads the previous cost.
       lastCastCost = cost;
@@ -831,7 +832,7 @@ export function createPlayerMagic({
       else if (t?.companion) giveToCompanion(t, sp);
       else if (t?.duel) giveToDuel(t, sp);
       else if (t?.boss) giveToBoss(t, sp, playerCaster(cast));
-      else if (t) { const r = applySpellToFoe(sp, effectiveLevel(playerEntity), t, playerCaster(cast)); if (r?.dispel) onDispel?.({ ...r.dispel, targets: [t] }); }
+      else if (t) { const r = applySpellToFoe(sp, playerSpellLevel(sp), t, playerCaster(cast)); if (r?.dispel) onDispel?.({ ...r.dispel, targets: [t] }); }
       if (t) {
         const mid = bodyMid(t) ?? alongAim(eye, dir, 1.5), kind = fxKindOf(sp);
         if (kind === 'heal') landFx('heal', mid, { radius: 0.75, heard: 24 });
@@ -846,7 +847,7 @@ export function createPlayerMagic({
       const areaCaster = playerCaster(cast);
       let dispel = null;
       for (const t of sweepFoes(eye, EXPLOSION_RADIUS, playerTargets())) {
-        const r = applySpellToFoe(sp, effectiveLevel(playerEntity), t, areaCaster);
+        const r = applySpellToFoe(sp, playerSpellLevel(sp), t, areaCaster);
         if (r?.dispel) dispel = { ...r.dispel, targets: [...(dispel?.targets ?? []), t] };
       }
       if (dispel) onDispel?.(dispel);
@@ -1022,7 +1023,7 @@ export function createPlayerMagic({
         // The collider answers in units of `_unit`, so the impact point uses it instead of `m.dir`.
         const impact = [m.pos[0] + _unit[0] * hitWall, m.pos[1] + _unit[1] * hitWall, m.pos[2] + _unit[2] * hitWall];
         if (m.spell.rangeType === 4 && !m.visual) {
-          explodeAt(impact, m.spell, m.fromPlayer === false ? (m.casterLevel ?? 1) : effectiveLevel(playerEntity), playerFeet, missileCaster(m), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel, friendly: !!m.friendly });
+          explodeAt(impact, m.spell, m.fromPlayer === false ? (m.casterLevel ?? 1) : playerSpellLevel(m.spell), playerFeet, missileCaster(m), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel, friendly: !!m.friendly });
         }
         showImpactFlash(m, impact);
         retireMissile(m);
@@ -1072,7 +1073,7 @@ export function createPlayerMagic({
         const hitMate = [...allyMarksFor(m.spell, false), ...companionMarksFor(m.spell, false)].find((p) => missileHitsCapsule(m.pos, p.ai.feet, p.ai.height, PLAYER_BODY_RADIUS));
         if (hitMate) {
           const at = [m.pos[0], m.pos[1], m.pos[2]];
-          if (m.spell.rangeType === 4) explodeAt(at, m.spell, effectiveLevel(playerEntity), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: true, duel: !!m.duel, boss: m.boss ?? !!m.duel });
+          if (m.spell.rangeType === 4) explodeAt(at, m.spell, playerSpellLevel(m.spell), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: true, duel: !!m.duel, boss: m.boss ?? !!m.duel });
           else if (hitMate.companion) giveToCompanion(hitMate, m.spell);
           else giveToAlly(hitMate, m.spell);
           showImpactFlash(m, at);
@@ -1084,7 +1085,7 @@ export function createPlayerMagic({
         const hitFoe = duelMarksFor(m.spell).find((p) => missileHitsCapsule(m.pos, p.ai.feet, p.ai.height, PLAYER_BODY_RADIUS));
         if (hitFoe) {
           const at = [m.pos[0], m.pos[1], m.pos[2]];
-          if (m.spell.rangeType === 4) explodeAt(at, m.spell, effectiveLevel(playerEntity), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: true, boss: m.boss ?? true });
+          if (m.spell.rangeType === 4) explodeAt(at, m.spell, playerSpellLevel(m.spell), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: true, boss: m.boss ?? true });
           else giveToDuel(hitFoe, m.spell);
           showImpactFlash(m, at);
           retireMissile(m);
@@ -1095,7 +1096,7 @@ export function createPlayerMagic({
         const hitBoss = bossMarksFor(m.spell).find((p) => missileHitsCapsule(m.pos, p.ai.feet, p.ai.height, p.ai.radius));
         if (hitBoss) {
           const at = [m.pos[0], m.pos[1], m.pos[2]];
-          if (m.spell.rangeType === 4) explodeAt(at, m.spell, effectiveLevel(playerEntity), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: true });
+          if (m.spell.rangeType === 4) explodeAt(at, m.spell, playerSpellLevel(m.spell), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: true });
           else giveToBoss(hitBoss, m.spell, playerCaster(m.cast ?? null));
           showImpactFlash(m, at);
           retireMissile(m);
@@ -1114,8 +1115,8 @@ export function createPlayerMagic({
       for (const f of playerTargets()) {
         if (f.dead) continue;
         if (missileHitsFoe(m.pos, f)) {
-          if (m.spell.rangeType === 4) explodeAt(m.pos, m.spell, effectiveLevel(playerEntity), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel });
-          else applySpellToFoe(m.spell, effectiveLevel(playerEntity), f, playerCaster(m.cast ?? null));
+          if (m.spell.rangeType === 4) explodeAt(m.pos, m.spell, playerSpellLevel(m.spell), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel });
+          else applySpellToFoe(m.spell, playerSpellLevel(m.spell), f, playerCaster(m.cast ?? null));
           showImpactFlash(m, [m.pos[0], m.pos[1], m.pos[2]]);
           retireMissile(m);
           break;
@@ -1123,8 +1124,8 @@ export function createPlayerMagic({
       }
       const hitBody = m.dead ? null : corpsePrefabStruck(m.pos, foes(), MISSILE_COLLIDER_RADIUS);
       if (hitBody) {
-        hitBody.corpsePrefab.struck(m.spell, effectiveLevel(playerEntity), playerCaster(m.cast ?? null));
-        if (m.spell.rangeType === 4) explodeAt(m.pos, m.spell, effectiveLevel(playerEntity), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel });
+        hitBody.corpsePrefab.struck(m.spell, playerSpellLevel(m.spell), playerCaster(m.cast ?? null));
+        if (m.spell.rangeType === 4) explodeAt(m.pos, m.spell, playerSpellLevel(m.spell), playerFeet, playerCaster(m.cast ?? null), { playerHeight, allies: !!m.ally, duel: !!m.duel, boss: m.boss ?? !!m.duel });
         showImpactFlash(m, [m.pos[0], m.pos[1], m.pos[2]]);
         retireMissile(m);
       }
