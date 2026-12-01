@@ -374,6 +374,7 @@ export const ROUTES = new Set([
   '/v1/mine/haul',   // BUNNYFALL (2026-11-26, caverns): a drill's signed haul, paid into the Stores (mineHaul.js)
   '/v1/society', '/v1/society/take', '/v1/society/turnin', '/v1/society/buy', '/v1/society/kit', '/v1/society/use', '/v1/society/sell-ore',   // and the Cartographers' Society: contracts, Seals, its shop (society.js)
   '/v1/arena/attempt',
+  '/v1/rp/profile/save', '/v1/rp/profile/read', '/v1/rp/status', '/v1/rp/relation', '/v1/rp/report', '/v1/rp/looking', '/v1/rp/staff',   // BUNNYFALL RP suite: who you are (rpProfile.js)
 ]);
 
 export function realmPathOf(path) {
