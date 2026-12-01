@@ -16,6 +16,7 @@ import { partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
 import { alignSurvival } from '../systems/survival/needs.js';
 import { REST_ACT_TEXT } from '../systems/survival/restAct.js';
 import { createStaffFreezeHost } from '../tools/staffFreezeHost.js';
+import { installRpRolls } from '../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 import { CARAVAN_VISIT_TEXT } from '../travel/caravanVisit.js';
 import { createChatPanel } from '../ui/chatPanel.js';
 import { createDmBanner } from '../ui/dmBanner.js';
@@ -323,6 +324,7 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onBard = (m) => bardStage.heard(m);
     shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
     shared.online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) shared.chatLog.push('local', line); };
+    shared.rpRolls = installRpRolls(shared);   // BUNNYFALL RP-ROLLS: /check, /contest, /fortune
     shared.online.onIliac = (f) => shared.modes?.iliacOnlineFrame?.(f);
     shared.online.onGambit = (f) => shared.modes?.gambitOnlineFrame?.(f);
     shared.online.onHoldem = (f) => shared.modes?.cardOnlineFrame?.({ ...f, at: performance.now() });
@@ -488,6 +490,7 @@ export function createOnlineSessionWorld(shared) {
             .then(say, () => say(accountRefusalText('server')));
           return true;
         }
+        { const r = shared.rpRolls?.onSend(tabId, text); if (r !== undefined) return r; }   // BUNNYFALL RP-ROLLS
         { const w = whispers.onSend(tabId, text); if (w !== undefined) return w; }
         { const safe = chatSafety.onSend(tabId, text); if (safe != null) return safe; }
         if (/^\/mentor$/i.test(text.trim())) {
