@@ -97,6 +97,9 @@ const SOURCES = {
   // Beyond the plan's five: a blow that is not the player's (a foe's, a fall) and a SetHealth-style write (bypassShield).
   foe: () => [{ fromPlayer: false, kind: 'melee' }, { fromPlayer: false, kind: 'spell' }, { fromPlayer: false, kind: 'arrow' }],
   bypass: () => [{ fromPlayer: false, bypassShield: true }, { fromPlayer: false, bypassShield: true }, { fromPlayer: false, bypassShield: true }],
+  // R4.5 (13 C10, D17): a companion's blows - its own budget (balance/foes.js allyBudgetTake, raised at level 20), the
+  // target's traits, half a fighter in the target's toughness and in a boss's purse.
+  ally: () => { const s = { companion: 1, entity: { team: 'PlayerAlly', level: 20, metLevel: 20 }, hurtFromFoe: () => {} }; return [{ fromPlayer: false, kind: 'melee', striker: s }, { fromPlayer: false, kind: 'melee', striker: s }, { fromPlayer: false, kind: 'arrow', striker: s }]; },
 };
 
 const player = () => ({ isPlayer: true, health: 100, maxHealth: 100, items: [], level: 20, activeEffects: [], skills: {},

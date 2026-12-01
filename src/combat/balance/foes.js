@@ -40,6 +40,17 @@ export const FOES = Object.freeze({
       online: Object.freeze([[1, 2.3], [5, 5.5], [15, 18], [30, 38], [45, 40]]),
     }),
   }),
+  // R4.5 (13 C10, D17; GAP-01/02/03/07): an ally (necromancy minion, thrall, crew, sworn revenant, summon) counts
+  // `weight` of a fighter in a foe's party toughness and in a boss's budget, and deals at most `most` of what a
+  // reference owner of the level it was raised at deals a second: a purse refilling that much a second, holding
+  // `depthS` seconds of it, a blow past it banked up to `bankS` seconds and landed as the purse refills (a slow, heavy
+  // hitter is not cut below the budget), the rest lost. `most` sits under 0.6 so a fresh purse's first seconds keep a
+  // minute's average under 0.6. `ownerRef` is the reference player's damage a second (enemyDatasets.mjs
+  // playerDealtPerSwing / playerSwingS against the armoured Barbarian, levels 1-40).
+  ALLY: Object.freeze({
+    weight: 0.5, most: 0.57, depthS: 3, bankS: 6,
+    ownerRef: Object.freeze([[1, 3.1], [10, 6.9], [20, 18.5], [30, 26.8], [45, 26.8]]),
+  }),
 });
 
 /**
@@ -164,5 +175,50 @@ export function bossBudgetTake(entity, who, damage, nowMs, weight = 1) {
   const exact = take * (bossPartyFactor(b.n) / bossPartyFactor(n)) + (b.carry ?? 0);
   const whole = Math.floor(exact + 1e-9);
   b.carry = exact - whole;
+  return whole;
+}
+
+// ---- R4.5: allies on the same budget -------------------------------------------------------------------------
+
+/** The reference owner's damage a second at a level (linear between the table's levels). @param {number} level */
+export function allyOwnerRef(level) {
+  const t = FOES.ALLY.ownerRef;
+  const L = Number.isFinite(level) ? level : t[0][0];
+  if (L <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (L <= t[i][0]) { const [a, x] = t[i - 1], [b, y] = t[i]; return x + ((y - x) * (L - a)) / (b - a); }
+  return t[t.length - 1][1];
+}
+
+/** Whether a striking foe record is an ally of the players (a companion, or on the players' team). @param {any} striker */
+export const isAllyStriker = (striker) => !!striker && !striker.isPlayer && (striker.companion != null || striker.entity?.team === 'PlayerAlly' || striker.team === 'PlayerAlly');
+
+/**
+ * R4.5: what an ally's blow of `damage` may deal now. The ally's purse refills FOES.ALLY.most of the reference owner
+ * at the level it was raised at (`metLevel`, the owner's encounter level, never the row's) and holds `depthS` seconds;
+ * the rest of the blow is lost. Whole points, the fraction carried.
+ * @param {any} ally the ally's entity @param {number} damage @param {number} nowMs
+ */
+export function allyBudgetTake(ally, damage, nowMs) {
+  if (!ally || typeof ally !== 'object' || !(damage > 0)) return damage;
+  const rate = FOES.ALLY.most * allyOwnerRef(ally.metLevel ?? ally.level);
+  let p = ally._allyPurse;
+  if (!p) {
+    p = { bucket: FOES.ALLY.depthS * rate, bank: 0, at: nowMs, weight: 1, rate: 0, carry: 0 };
+    Object.defineProperty(ally, '_allyPurse', { value: p, enumerable: false, configurable: true, writable: true });
+  }
+  // The boss purse's arithmetic (settle) with the ally's own depth and bank.
+  const dt = Math.max(0, nowMs - p.at) / 1000;
+  p.at = Math.max(p.at, nowMs);
+  let accrue = dt * rate;
+  const fromBank = Math.min(p.bank, accrue);
+  p.bank -= fromBank;
+  accrue -= fromBank;
+  p.bucket = Math.min(FOES.ALLY.depthS * rate, p.bucket + accrue);
+  const fresh = Math.min(damage, p.bucket);
+  p.bucket -= fresh;
+  p.bank = Math.min(FOES.ALLY.bankS * rate, p.bank + damage - fresh);
+  const exact = fromBank + fresh + p.carry;
+  const whole = Math.floor(exact + 1e-9);
+  p.carry = exact - whole;
   return whole;
 }

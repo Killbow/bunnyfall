@@ -15,7 +15,8 @@ export const PARTY_ME = Symbol('me');
 
 export const partySizeOf = (n) => (Number.isFinite(n) ? Math.max(1, Math.min(PARTY_MAX, Math.floor(n))) : 1);
 
-export const partyToughness = (n) => 1 + (PARTY_SCALE_HP_PCT * (partySizeOf(n) - 1)) / 100;
+// R4.5 (D17): a fighter count may be fractional (an ally counts FOES.ALLY.weight), so toughness clamps without flooring.
+export const partyToughness = (n) => 1 + (PARTY_SCALE_HP_PCT * ((Number.isFinite(n) ? Math.max(1, Math.min(PARTY_MAX, n)) : 1) - 1)) / 100;
 
 export const partyDamageFactor = (n) => 1 + (PARTY_SCALE_DAMAGE_PCT * (partySizeOf(n) - 1)) / 100;
 
@@ -52,6 +53,29 @@ export function foeFighters(foe, now) {
     else m.delete(who);
   }
   return partySizeOf(n);
+}
+
+/** @type {WeakMap<object, Map<any, number>>} */
+let _allyFighters = new WeakMap();
+/** R4.5 (13 C10, D17; GAP-02): an ally that struck this foe; it counts `weight` of a fighter in the foe's toughness. */
+export function noteAllyFighter(foe, ally, now) {
+  const key = _obj(foe);
+  if (!key || !ally || !Number.isFinite(now)) return;
+  let m = _allyFighters.get(key);
+  if (!m) _allyFighters.set(key, (m = new Map()));
+  m.set(ally, now);
+}
+/** R4.5: the allies that struck this foe within the fight window, each `weight` of a fighter. */
+export function foeAllyWeight(foe, now, weight) {
+  const key = _obj(foe);
+  const m = key ? _allyFighters.get(key) : null;
+  if (!m || !Number.isFinite(now)) return 0;
+  let n = 0;
+  for (const [who, at] of m) {
+    if (now - at <= PARTY_FIGHT_WINDOW_MS && !who?.dead) n++;
+    else m.delete(who);
+  }
+  return n * weight;
 }
 
 export function foeFightersUpTo(foe, now, max) {
@@ -116,6 +140,7 @@ export function takeWholeBlow(entity) {
 
 export function _resetPartyScaleForTests() {
   _fighters = new WeakMap();
+  _allyFighters = new WeakMap();
   _carry = new WeakMap();
   _healCarry = new WeakMap();
   _hitCarry = new WeakMap();

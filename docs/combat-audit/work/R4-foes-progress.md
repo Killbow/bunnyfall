@@ -110,3 +110,55 @@ Review focus 4 (Sifrit sized for n / staff boss fixed; weak = end Claymore, stro
 | 4 | 136 / 135 | 175 / 175 | 134 (175) / 133 (175) |
 | 8 | 129 / 128 | 125 / 125 | 128 (175) / 126 (175) |
 Never slower than the fastest member alone at any n (`xvMagicBosses.mjs` 4b: 0.87 / 0.79 / 0.75 of solo at n 2/4/8).
+
+## R4.5 allies on the same budget (branch `combat/r4-5-allies`, base `combat/r4-4-bosses`)
+
+Done:
+- `foes.js` `allyBudgetTake(ally, damage, nowMs)`: a blow by an ally (`isAllyStriker`: a companion record, or a striker
+  on the players' team) on a foe of the players meets its own purse first: 0.57 of the reference owner a second
+  (`allyOwnerRef`, the plain-kit player of `enemyDatasets.mjs` by level: 3.1 / 6.9 / 18.5 / 26.8 at 1 / 10 / 20 / 30+),
+  3 s deep, 6 s of bank (a slow heavy hitter is not cut under the budget), the rest lost. 0.57 so a fresh purse's
+  first seconds keep a minute's average under 0.6. The owner reference reads `metLevel` (new on every entity from
+  `makeEnemyEntity`: the level it was built at, an ally's owner's encounter level), never the monster row's level.
+- D17: an ally that struck a foe counts 0.5 of a fighter in its toughness (`partyScale.js noteAllyFighter` /
+  `foeAllyWeight`, the door's `toughLoss`), on shared foes and offline alike; on a boss it spends the boss purse at
+  half weight. `partyToughness` takes a fractional count (whole counts unchanged); the wire's `r.n` stays whole.
+- GAP-03: the door runs the target's `strikeTraits` on an ally's blow (bladeturning, elemental proof, thorns back to
+  the ally). GAP-07: Sanguine Rose and Skull of Corruption need a free companion slot (`companionSlotFree`); the
+  summons still do not take a slot themselves (they are not in the companion counts).
+- Comment runs trimmed so `plainText` adds no OVER line (the R4.4 commit alone had castCap.js 4 and foeDoor.js +4).
+- Probes: `gapAllies.mjs` runs a minute of each ally's swings (production `EnemyAttack` cadence by its own level)
+  through the purse against the Barbarian and prints `budget_over_owner`; `foeDoorCases.mjs` gains an `ally` source
+  (re-recorded).
+
+Acceptance (`gapAllies.mjs`, ally damage a second over the reference owner's; before = raw, after = through the budget):
+
+| ally | L1 | L5 | L10 | L20 | L30 | L45 |
+|---|---|---|---|---|---|---|
+| crew / thrall Warrior | 0.59 -> 0.46 | 0.61 -> 0.55 | 0.70 -> 0.58 | 0.60 -> 0.58 | 0.76 -> 0.59 | 1.27 -> 0.58 |
+| sworn revenant r5 + Daedric longsword | 2.52 -> 0.48 | 2.54 -> 0.58 | 2.40 -> 0.59 | 1.23 -> 0.58 | 0.88 -> 0.59 | 0.89 -> 0.58 |
+| necro Skeleton | 0.76 -> 0.48 | 0.49 -> 0.49 | 0.37 -> 0.40 | 0.35 -> 0.35 | 0.45 -> 0.48 | 0.72 -> 0.49 |
+| necro Zombie | 0.17 -> 0.20 | 0.10 -> 0.12 | 0.16 -> 0.15 | 0.14 -> 0.14 | 0.17 -> 0.21 | 0.24 -> 0.26 |
+| necro Ancient Vampire | 4.49 -> 0.53 | 2.98 -> 0.52 | 1.93 -> 0.59 | 0.78 -> 0.56 | 1.42 -> 0.58 | 2.38 -> 0.56 |
+| necro Lich | 9.95 -> 0.49 | 6.68 -> 0.47 | 4.32 -> 0.59 | 1.72 -> 0.54 | 3.08 -> 0.59 | 5.49 -> 0.60 |
+| necro Ancient Lich | 12.94 -> 0.55 | 8.14 -> 0.56 | 5.80 -> 0.59 | 2.03 -> 0.48 | 3.67 -> 0.45 | 6.44 -> 0.55 |
+| Sanguine Rose Daedroth | 3.25 -> 0.53 | 2.05 -> 0.53 | 1.42 -> 0.51 | 0.67 -> 0.56 | 1.24 -> 0.56 | 1.99 -> 0.56 |
+
+Every ally kind sits in 0.3-0.6 at every level except the Zombie (0.12-0.26): the budget is a ceiling, and the
+Zombie's own blows are that weak (a slow tank minion). The "before" column includes R4.3's growth past the row level;
+the audit's figure (Ancient Lich 52.0 vs owner 19.6 DPS, 2.7x at L30) is the R3-era measure.
+Not done: ally spells (an allied Lich's casts reach the doors through `foeSinks` with no striker, so they meet neither
+the budget nor the traits), ally health (a Lich minion keeps its row's health at level 1), the summons' own slot.
+
+## Checks (every branch)
+
+`npm run lint`, `npm run types`, `node tools/worldBudgetCheck.mjs`, `node tools/routesCheck.mjs`, `npm run codex:check`
+pass. `npx vite build` not run to completion here (EMFILE on this machine, also on the base). `node --test
+tools/*.test.mjs`: 770 / 778, the 8 failures in plainText (R2/R3 and Sentinel files), essenceReforgePools,
+l10nExtract, poiItemChoices, poiSceneTools and tavernChores, none in a file this lane touches (the base fails the same
+files; its l10nExtract fails at load). `golden.mjs --check` (not rewritten): moves meleeCore
+(`melee_enemy_to_player.csv`: class foes' blows grow past level 14), benchmarks, staEhp (`sta_ehp_physical.csv`: its
+monsters grow), enemyDatasets (both), bossDatasets, gapAllies. The lead rewrites golden.json after both halves merge;
+`melee_enemy_to_player.csv` and `sta_ehp_physical.csv` are left for that run (other lanes own those probes).
+Not run in the browser (this lane has no browser): a wild ring elite, Sifrit with 1 and 3 players, companions.
+Relay: R4.3's `foeBounds.js` change needs a relay redeploy (`server/src/world/grant.js` imports it).

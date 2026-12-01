@@ -5,6 +5,10 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Allies now fight beside you instead of for you. A necromancy minion, thrall, crew member, sworn revenant or summoned creature deals at most a little over half of what a typical character of your level deals, at every level. A summoned Ancient Lich used to hit more than twice as hard as its caster; a weak minion such as a zombie stays as weak as it was.
+- Changed: Enemies count your companions: each ally fighting an enemy makes it as tough as half an extra player would, alone or in a party, offline too. A boss counts each ally as half a fighter.
+- Changed: Enemy traits such as blade-turning, flame-proof skin and thorns now work against your allies' blows as they do against yours.
+- Changed: The Sanguine Rose and the Skull of Corruption now need a free companion slot to summon, like any other companion.
 - Changed: Bosses (Sifrit and the staff's event bosses) now take about two and a half to four minutes for any build. Each fighter can take only so much from a boss each second: a huge spell burst still counts in full, but it lands over the following seconds instead of at once. Stronger builds reach the limit and finish in about 2 minutes 45 seconds; weaker ones take longer, up to about 4 minutes.
 - Changed: A boss fight with friends is never slower than the strongest of you alone. Sifrit's health grows with the players in her court (one and three-quarter times for two, three and a quarter times for four), and each friend counts for as much as they actually hit, so bringing a low-level friend along never makes the fight longer.
 - Changed: Spells now hit Sifrit and event bosses at full strength (they used to take only half, or a tenth), and casting a spell with three copies of one effect no longer gets around the boss limits.

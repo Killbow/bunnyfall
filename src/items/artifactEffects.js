@@ -6,6 +6,7 @@ import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { liveStat as liveStatOf, increaseDrainMagnitude } from '../characters/statMods.js';
 import { markWholeBlow } from '../party/partyScale.js';
+import { companionSlotFree, COMPANION_SLOTS_FULL } from '../characters/companionSlots.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { localizedText } from '../ui/textManager.js';
 
@@ -139,6 +140,8 @@ const HANDLERS = new Map([
     used({ ctx }) {
       const nearby = (ctx?.nearbyFoes?.(SUMMON_ENEMY_RANGE) ?? []).filter((n) => n.team !== 'PlayerAlly');
       if (!nearby.length) { ctx?.say?.(noMonstersNearbyText()); return null; }
+      // R4.5 (13 C10, GAP-07): a summons needs a free companion slot, as a hired or sworn companion does.
+      if (!companionSlotFree()) { ctx?.say?.(COMPANION_SLOTS_FULL); return null; }
       ctx?.spawnAlliedFoe?.(MT.Daedroth);
       return { durabilityLoss: SUMMON_DURABILITY_LOSS };
     },
@@ -178,6 +181,7 @@ const HANDLERS = new Map([
       // Unreachable after the filter above; classic Daggerfall checks twice and both checks are kept.
       if (nearest.team === 'PlayerAlly') { ctx?.say?.(noMonstersNearbyText()); return null; }
       if (nearest.mobileType == null) { ctx?.say?.(noMonstersNearbyText()); return null; }
+      if (!companionSlotFree()) { ctx?.say?.(COMPANION_SLOTS_FULL); return null; }   // R4.5 (GAP-07)
       ctx?.spawnAlliedFoe?.(nearest.mobileType);
       return { durabilityLoss: SUMMON_DURABILITY_LOSS };
     },

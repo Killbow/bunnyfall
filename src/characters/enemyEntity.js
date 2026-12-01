@@ -131,6 +131,8 @@ export function makeEnemyEntity(mobileType, basicsIn, career, playerLevel, rollF
     isPlayer: false,
     careerIndex: enemyCareerIndex(mobileType),
     level,
+    // R4.5: the encounter level it was built at (an ally's: its owner's); an ally's budget reads it (balance/foes.js).
+    metLevel: Number.isFinite(playerLevel) ? playerLevel : level,
     maxHealth,
     health: maxHealth,
     liveSpeed,
