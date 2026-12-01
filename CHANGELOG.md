@@ -35,6 +35,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The Item Maker no longer puts the same enchantment on an item twice, such as a second Repairs Objects, or a soul's Enhances Skill on top of the same skill you chose. Items that already have a copy keep it, but it now counts once.
 - Changed: The Item Maker side effect Health Leech "whenever used" can now go only on a weapon or on an item that casts a spell when used, where it actually costs you health. Items that already have it keep it.
 - Fixed: The Item Maker side effect Weakens Armor now makes the wearer easier to hit, as in Daggerfall, and Bad Reactions From no longer makes the wearer harder to hit; it still lowers the wearer's own chance to hit when those creatures are near.
+- Fixed: Extra Spell Points "near" undead, Daedra, humanoids or animals no longer counts your own minions, summons and allies, or foes you have spared, and neither does Bad Reactions From.
 
 ## 2026-11-29
 

@@ -396,3 +396,21 @@ console.log('\n=== S1.3 craft mods inside the recipe\'s lawful range: item law a
       [await judged(over, lost, r), await judged({ ...piece, craftMods: { ...top, t: top.t - 1 } }, signed, r), await judged(forged, lost, r)], 'expect all [provenance]');
   }
 }
+
+console.log('\n=== MAG-21 (S1.8): Extra Spell Points "near" and Bad Reactions From count only real foes, not the player\'s allies ===');
+{
+  const ench = await import('../../src/magic/enchantments.js');
+  const cat = await import('../../src/magic/enchantmentCatalogue.js');
+  const { applyEnchantments } = await import('../../src/magic/enchanting.js');
+  const { setItemFields, mintCondition } = await import('../../src/items/itemTemplates.js');
+  const { ARMOR_MATERIAL } = await import('../../src/items/armorMaterials.js');
+  const UNDEAD = 15, HUMAN = 128;   // Skeletal Warrior (affinity Undead), a class foe (Human)
+  const worn = (rows) => { const it = applyEnchantments(mintCondition(setItemFields({ group: 'Armor', templateIndex: 102, material: ARMOR_MATERIAL.Daedric })), rows); it.equipSlot = 0; return it; };
+  const fold = (rows, near) => ench.computeEnchantmentMods({ isPlayer: true, items: [worn(rows)], activeEffects: [] }, { nearbyFoes: () => near });
+  const esp = [cat.enchantmentSettings('ExtraSpellPts', 7)];   // near undead, within 18 m
+  const bad = [cat.enchantmentSettings('BadReactionsFrom', 0)];   // humanoids, within 8 m
+  for (const [label, near] of [['hostile', { team: 'PlayerEnemy', spared: false }], ['necromancy minion / summon (PlayerAlly)', { team: 'PlayerAlly', spared: false }], ['spared foe', { team: 'PlayerEnemy', spared: true }]]) {
+    row('MAG-21', `${label} undead near: ExtraSpellPts magicka / humanoid near: BadReactions hitMod`,
+      [fold(esp, [{ mobileType: UNDEAD, ...near }]).maxMagicka, fold(bad, [{ mobileType: HUMAN, ...near }]).chanceToHitMod], label === 'hostile' ? 'expect [75, -5]' : 'S1.8: expect [0, 0]');
+  }
+}
