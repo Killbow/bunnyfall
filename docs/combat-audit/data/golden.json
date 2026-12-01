@@ -9,9 +9,9 @@
     }
   },
   "rangedCore": {
-    "stdout": "573815186eb27d5cbcda38232cb7ee48e8c834326a50f28d49af9ab7d884ebdb",
+    "stdout": "18b62800b2ba3691d737b88ad612f493e504e6624b57b8542f0ed3f8c409fa40",
     "files": {
-      "docs/combat-audit/data/ranged.csv": "4841b616c8ba7d5108e4ec904728832c1f46043cea13068ce5a53a6cafdd55ad"
+      "docs/combat-audit/data/ranged.csv": "54bde4ee82866a1ae5fbc6f041cc334602c0ec0726dd70413907804c70a4edde"
     }
   },
   "magicSustain": {
@@ -27,16 +27,16 @@
     }
   },
   "benchmarks": {
-    "stdout": "9f8830ada8c27fc7c514f7f6c97a70f005a3b05f37781855a00c2677a551700d",
+    "stdout": "b5962b3a433733efdc07cefaa5f9bd0086aa2a7166ed86cf5ee408afbb91bc1e",
     "files": {
-      "docs/combat-audit/data/benchmarks.csv": "841e86b8dd512ddc40b13f51410ab84d9d54ed6f112e43c54d43821a57614613"
+      "docs/combat-audit/data/benchmarks.csv": "003979f502c7c08155531649db7426bc77490c6084a23a24e2344ee10f71a3a1"
     }
   },
   "abilityDps": {
     "stdout": "932f9e171be109b4b176ce32004d643c2cf32134ada2966cfab5dd016ea99736",
     "files": {
-      "docs/combat-audit/data/ability_dps.csv": "f948fdb650b1c53c94ce28df53a5aeb56343b1cce1308d2f85fc8c125246ae2c",
-      "docs/combat-audit/data/rotation_dps.csv": "ab2ef89bfa3cc0b9e7259f8700e4ea825116c31488bcc3502bfde6adc9c17e36"
+      "docs/combat-audit/data/ability_dps.csv": "269b26bd9131412dedce69a9fbeb06251691a509b84bd4cae9df0efb02f18857",
+      "docs/combat-audit/data/rotation_dps.csv": "051c2bf398258391926e85d46df4f92e119198cdf13e12036dbd1e794b58ac12"
     }
   },
   "staEhp": {
