@@ -1,0 +1,43 @@
+---
+slug: rp-talk
+title: "RP Talk: Speech Bubbles, Typing Dots, Voices, and Spoken Languages"
+domain: multiplayer
+kind: overview
+parent: null
+files:
+  - src/net/talk/talkLaw.js
+  - src/net/talk/talkBabble.js
+  - src/net/talk/talkHost.js
+  - src/net/talk/talkBook.js
+  - src/net/talk/talkWords.js
+  - src/audio/talkBlips.js
+  - src/ui/talk/talkBubbles.js
+  - src/ui/talk/talkChip.js
+  - src/ui/talk/voicePicker.js
+  - src/ui/talk/talkFeatures.js
+  - src/ui/nameLayer.js
+  - server/src/message/frames/chat.js
+routes: []
+tables: []
+replacesBible: []
+related:
+  - chat-safety-overview
+invariants:
+  - "A Local chat line carries `vo` (voice code, `< VOICE_CODES`) and `lg` (language 1..9) only through `talkChatOf`, in `parseClient`, the relay's chat frame and `onlineFrames/chat.js`; `CONTENT.rpTalk` off drops both everywhere."
+  - "Typing is the pose's `ty: 1` (`talkPoseOf` in `validPose`, `talkPoseChanged` in `poseChanged`), set by `talkHost.poseField` while a nearby draft changed within `TALK_TYPING_MS`."
+  - "Scrambling happens on the listener: a word is kept when `talkHash(lang:word) % 1000 / 1000 < skill / 100`; *actions* and ((asides)) are never scrambled. Speaking needs `TALK_SPEAK_MIN` (10)."
+traps:
+  - "Not secret against a modified client: the plain words travel to everyone in range; reports keep the stamped original (`raw`)."
+  - "With talk on, `nameLayer` stops pumping bubbles from the chat log; `talkHost.heard` feeds them, Local lines only."
+dfu: []
+tags:
+  - chat
+  - roleplay
+  - audio
+---
+
+Talk makes Local chat feel spoken. `talkHost.startTalk` (wired in `onlineSessionWorld.js` chatStart) hears each Local line before the chat log keeps it: a line in a Daggerfall language (`TALK_LANGS`, the nine language skills) is scrambled by the listener's own skill and named "Kael, in Orcish"; a bubble over the speaker types out (`talkBubbles`, painted into the name layer's bubble via `setTalk`), stacked three deep, *actions* italic, faded by depth, with dots while their pose says `ty`.
+
+The voice is a timbre, pitch and speed in one integer, kept per character in the save (`talkBook`, vendor `BunnyfallTalk`), picked with `/voice`, defaulting by race and gender. `talkBabble.babbleScore` times the letters and blips; `audio/talkBlips.playBabble` synthesizes them through the master bus (Sound volume), scaled by the `talkVoiceVolume` pref and distance.
+
+Commands: `/orcish text`, `/say [orcish] text`, `[orcish] text` on Local, `/speak <language|common>` (sticky, also the chat box button), `/voice`. Speaking a language with someone in earshot ticks its skill once a minute.

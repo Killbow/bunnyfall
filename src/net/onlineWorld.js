@@ -1761,6 +1761,7 @@ export function createOnlineWorld(shared) {
       ...poseHandsOf(rig.playerWeapon.usingRightHand, rig.swing.hand),
       wb: (() => { const l = liveLycanthropy(playerEntity); return l?.isTransformed ? (l.infectionType | 0) || undefined : undefined; })(),
       ...tavernSocial.poseField(),
+      ...(shared.talk?.poseField() ?? {}),   // BUNNYFALL RP-TALK: typing dots
       ef: effectVfxBits(playerEntity) || undefined,
       cv: lookConcealBits(playerEntity) || undefined,
       hl: waistLanternPoseBit(playerEntity.lightSource),
