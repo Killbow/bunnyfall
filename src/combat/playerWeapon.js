@@ -445,7 +445,7 @@ export class PlayerWeapon {
       // (after the technique's landing is told) the edge ritual - each a registered term, in today's order
       // An ability blow takes a standing Edge Ritual inside its weight (ABL-12); a plain swing takes it after, as x1.25.
       const ritual = tb?.ability ? edgeRitualStand(playerCombat, this.strikingWeapon, foe) : 0;
-      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, extra: ritual })
+      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, extra: ritual, opening })
         : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));

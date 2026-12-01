@@ -407,7 +407,7 @@ export function playerArrowHitFoe(m, foe, {
   // of the rolled arrow like every other opening: inside an ability arrow's weight, rolled x share on any other shaft.
   const axeOpening = () => weaponOpening(playerEntity, foe, { exploit: 'axe', opening: { channel: 'arrow', seconds: 7, share: .65 } });
   let dmg = resolveDamage(addTerm(makePacket(rolled, { kind: 'arrow' }), { id: SHAFT.technique, op: 'fn', fn: (d) => (ability ? previewDamage(ability, d, foe, {
-    pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware, extra: d > 0 ? axeOpening() : 0,
+    pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware, situational: d > 0 ? axeOpening() : 0, opening,
   })
     : m.technique && !playerBody(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(m.technique, foe), opening))
     : d) }));

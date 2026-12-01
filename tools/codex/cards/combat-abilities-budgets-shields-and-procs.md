@@ -25,7 +25,8 @@ invariants:
   - "damageShieldPool leaves a spent shield that carries abilityPool in place, empty, until its rounds run out; a recast neither refills nor lengthens it. A spell shield still refills it as before."
   - "Ability percent fortifies (fortifyAttribute with combatPercent) keep one entry per value, each with its own rounds, and liveStat applies only the largest live one per stat (ABL-06, STA-05)."
   - "On-strike procs fire once per ability use per foe (ABL-19): a later beat (chain.procked) or arrow (technique.procked, one Set per use) on the same foe passes blowWeight 0, so Strikes payloads skip and listeners see info.blow false."
-  - "The archer's-axe opening adds: inside an ability arrow's weight (previewDamage extra), rolled x share on any other shaft (ABL-11). Ability arrows take the unaware opening in the core like plain ones (ABL-10, closed by S3a.8)."
+  - "The archer's-axe opening adds: on an ability arrow it is a situational bonus in the opening pool (previewDamage situational), rolled x share on any other shaft (ABL-11). Ability arrows take the unaware opening in the core like plain ones (ABL-10, closed by S3a.8)."
+  - "previewDamage takes the blow's opening pool (`opening`): every conditional bonus joins it and ability x opening passes the opening curve jointly (openingPool.abilityOpening, R6.3). `extra` (a standing Edge Ritual) adds to the ability's own weight. maxHitChain.mjs: every opened hit <= x3 a neutral swing, or no more than the ability's own neutral hit when that is already past x3."
 traps:
   - "A blow-counting strike listener must skip a blow whose info.blow is false, or it counts every beat of a multi-hit ability."
   - "Do not key combatPercent fortifies by stat alone: a weak buff recast would then renew a strong one forever."
@@ -46,3 +47,5 @@ Fix plan R6.1 bounds abilities before they go online.
 **Fortifies.** Ability percent buffs no longer add; the strongest live one counts (Speed 144 -> 118).
 
 **Procs.** Hundred-Fist lands seven beats in under two seconds; its weapon's Cast When Strikes now fires once for the use, not seven times.
+
+**Openings (R6.3).** Rear, unaware and the other conditional bonuses now share the opening pool's x3 curve with the ability: One Perfect Stroke from behind on an unaware foe with a backstab was x21 a swing, it is now its neutral x9.7.

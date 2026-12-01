@@ -97,6 +97,30 @@ export function techniqueOpening(mult, o) {
   return o.total / o.factor;
 }
 
+/**
+ * R6.3 (13 A6 category 6): the multiplier an ability blow applies to the core's (already opened) number. `mult` is the
+ * ability's one multiplier (its per-ability budget, R6.1, capstone power and a standing Edge Ritual included);
+ * `situational` its conditional bonuses in plain-blow units (rear, unaware, weak point, execution, counter, low health,
+ * marks, the weapon openings and exploits, the archer's-axe opening). Those join the opening pool with the core's opening
+ * (backstab, sneak, unaware lines, a pooled critical), and ability and opening are bounded jointly as a technique's are:
+ * the pool's sum plus the ability's own `mult - 1` passes the opening curve (x3.0 asymptote), never below the ability's
+ * own multiplier (times a critical pooled into the opening: never below the unopened hit) and never above the old
+ * product. A capstone already past x3 on its own gains nothing from an opening.
+ * @param {number} mult @param {number} situational @param {Opening | null | undefined} o
+ */
+export function abilityOpening(mult, situational, o) {
+  const factor = o && o.factor > 1 ? o.factor : 1;
+  const core = factor > 1 && o ? o.bonus : 0;
+  const s = Number.isFinite(situational) && situational > 0 ? situational : 0;
+  const raw = factor * (mult + s);
+  const pooled = core + s;
+  // A critical the core pooled into this opening keeps its own channel here (D3): the floor is the unopened hit.
+  const floor = mult * (factor > 1 && o && o.crit > 1 ? o.crit : 1);
+  const total = pooled > 0 ? Math.max(floor, Math.min(raw, openingComposite(pooled + Math.max(0, mult - 1)))) : raw;
+  if (o) { o.mult = mult; o.total = total; }
+  return total / factor;
+}
+
 // The blow whose riders are being told. A rider that repeats the blow on the same unaware condition (Cutthroat's
 // Blackjack, "takes the blow twice") is an unaware line too: it pays only what room the pool has left.
 /** @type {Opening | null} */
