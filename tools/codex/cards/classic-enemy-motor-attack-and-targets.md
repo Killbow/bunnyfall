@@ -29,6 +29,7 @@ invariants:
 traps:
   - "`EnemyAttack` draws one `DFRandom` byte on every classic tick, including mid-swing and for bow enemies, as the left operand of the melee check. Gating the draw shifts the shared stream for every later consumer."
   - "While `paused` (a transforming Seducer), the attack component steps its swing machine but skips the melee timer and the `DFRandom` draw. Drawing there desyncs the shared stream."
+  - "`resetMeleeTimer` takes DFU's `50 ms x (playerLevel - 10)` off the timer only up to `MELEE_TIMER_LEVEL_CAP` (30): past it, enemies swing no faster (ENM-01)."
   - "`resetMeleeTimer` runs after every melee decision, even when the state change did nothing. A decision landing mid-swing only re-arms the timer, and one landing mid-bow-release cuts the release short and starts the strike."
   - "A silenced enemy still draws the touch spell pick before `SetReadySpell` refuses. The shared melee timer is then left alone for the ordinary swing, since the reset runs only after a successful ready."
   - "`_fallCheck` skips the fall test when `_obstacleCheck` has found an obstacle, an upward slope, or a door, so `_obstacleCheck` must run first."
