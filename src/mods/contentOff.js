@@ -44,6 +44,9 @@ export const CONTENT = Object.freeze({
   // On for the playtest week (fix plan R6.4, D14e). Weapon techniques are retired either way (R6.2), so off leaves plain
   // swings (and martial paths while they last).
   combatAbilities: true,
+  // Off: no blank journals in shops, journals and players' books stay shut, no /note, and NPCs repeat no players' deeds
+  // (src/written/, src/net/writtenLaw.js). Books, notes and rumours stay on the account service.
+  writtenWorld: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
