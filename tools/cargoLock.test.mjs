@@ -5,6 +5,8 @@ import { packTradeRefusal } from '../src/trade/tradePack.js';
 import { wagonHasTradeGoods, CARGO_TEXT } from '../src/trade/overland/cargoLock.js';
 import { mintLandGood } from '../src/trade/overland/landGoods.js';
 import { createHorseCartRuntime } from '../src/travel/horseCart.js';
+import { WAGON_MODE, TRANSPORT } from '../src/travel/horseCartLaw.js';
+import { wildCanLose, takeWildDrop, takeWildDeath } from '../src/world/wild/wildDropLaw.js';
 
 const crate = () => mintLandGood('salt', 3, 'Daggerfall');
 const plain = () => ({ templateIndex: 1, group: 'UselessItems2', stackCount: 1, name: 'Rope' });
@@ -67,6 +69,44 @@ test('an empty wagon is not locked: summon is answered by the ordinary rules', (
   const { rt } = runtime({ locked: false });
   assert.notEqual(rt.summonTransport().text, CARGO_TEXT.summon);
   assert.notEqual(rt.sendTransportAway().text, CARGO_TEXT.sendAway);
+});
+
+test('a Wild death leaves land goods in the wagon', () => {
+  const c = crate();
+  const save = { items: [], goldPieces: 0, stats: { strength: 50 }, wagonItems: [c, { ...plain(), group: 'Weapons', templateIndex: 3, stackCount: 1, value: 50 }] };
+  assert.equal(wildCanLose(c), false);
+  assert.equal(takeWildDrop([], save.wagonItems).includes(c), false);
+  takeWildDeath(save, 0);
+  assert.ok(save.wagonItems.includes(c));
+});
+
+test('a driven loaded wagon is parked at departure, and the merchant goes on foot', () => {
+  const said = []; const modes = []; let mode = TRANSPORT.Cart;
+  const rt = createHorseCartRuntime({
+    say: (s) => said.push(s), cargoLocked: () => true, settings: () => ({}), phys: {}, ready: () => true,
+    transport: { hasCart: () => true, hasHorse: () => true, isOnShip: () => false, get: () => mode, set: (m) => { mode = m; modes.push(m); } },
+    enterExit: { isPlayerInside: () => false },
+    now: () => 0, gps: { scenePosition: () => [0, 0, 0], worldX: () => 1000, worldZ: () => 1000 },
+    player: { position: () => [0, 0, 0], forward: () => [0, 0, 1] }, streaming: { ratio: () => 1, isReady: () => true, isInit: () => false },
+  });
+  rt.restoreSaveData({ ...rt.newSaveData(), Mode: WAGON_MODE.WithPlayer });
+  assert.equal(rt.wagonGoesOnJourney(), false);
+  assert.equal(rt.parkCargoWagon(), true);
+  assert.deepEqual(modes, [TRANSPORT.Foot]);
+  assert.deepEqual(said, [CARGO_TEXT.journey]);
+  assert.equal(rt.getSaveData().Mode, WAGON_MODE.Deployed);
+});
+
+test('wagonGoesOnJourney: an unlocked driven wagon goes, a locked one stays', () => {
+  for (const [locked, goes] of [[false, true], [true, false]]) {
+    const rt = createHorseCartRuntime({
+      say: () => {}, cargoLocked: () => locked, settings: () => ({}), phys: {}, streaming: { ratio: () => 1 },
+      transport: { hasCart: () => true, hasHorse: () => false, isOnShip: () => false, get: () => TRANSPORT.Cart },
+      enterExit: { isPlayerInside: () => false },
+    });
+    rt.restoreSaveData({ ...rt.newSaveData(), Mode: WAGON_MODE.WithPlayer });
+    assert.equal(rt.wagonGoesOnJourney(), goes);
+  }
 });
 
 test('cargo keeps the wagon physical with persistence switched off, and says so', () => {

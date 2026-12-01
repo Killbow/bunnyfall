@@ -1055,9 +1055,21 @@ export function createHorseCartRuntime(deps) {
   }
   let forceNextJourney = false;
   function forceNextFastTravel() { forceNextJourney = true; }
+  // BUNNYFALL: a wagon with trade goods stays where it was left, driven or following; the merchant goes on foot.
+  function parkCargoWagon() {
+    if (!cargoLocked()) return false;
+    if (wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled && tm().get() === TRANSPORT.Cart && !pee().isPlayerInside()) {
+      deployFromBestAvailablePose(tm().hasHorse() ? HORSE_MODE.HitchedToWagon : HORSE_MODE.None);
+      setTransportMode(TRANSPORT.Foot); say(CARGO_TEXT.journey);
+      return true;
+    }
+    if (!horseTravelsWithFastTravel(wagonState.Mode, wagonState.HorseMode, true)) return false;
+    convertFollowingTransportToWaitAtDeparture(); say(CARGO_TEXT.journey);
+    return true;
+  }
   function handlePreFastTravel({ force = forceNextJourney } = {}) {
+    if (parkCargoWagon()) { fastTravelFollowingSuspended = false; pendingFastTravelHorseRelocation = false; return; }   // BUNNYFALL
     if (!physicalPersistenceEnabled) { fastTravelFollowingSuspended = false; pendingFastTravelHorseRelocation = false; return; }
-    if (cargoLocked() && horseTravelsWithFastTravel(wagonState.Mode, wagonState.HorseMode, true)) { convertFollowingTransportToWaitAtDeparture(); say(CARGO_TEXT.journey); return; }   // BUNNYFALL: the wagon stays where it was left
     if (force) callTeamToFollow();
     if (!horseTravelsWithFastTravel(wagonState.Mode, wagonState.HorseMode, true)) return;
     if (!followingTransportFastTravels && !force) { convertFollowingTransportToWaitAtDeparture(); return; }
@@ -1351,7 +1363,7 @@ export function createHorseCartRuntime(deps) {
     lateUpdate, rebase, regroundStanding, handleSettingsChanged,
     handleStartLoad, handleNewGame, getSaveData, restoreSaveData, newSaveData, suspend,
     handlePreTransition, handleSuccessfulInteriorTransition, handleFailedTransition, handleExteriorTransition,
-    handlePreFastTravel, handlePostFastTravel, forceNextFastTravel, wagonGoesOnJourney,
+    handlePreFastTravel, handlePostFastTravel, forceNextFastTravel, wagonGoesOnJourney, parkCargoWagon,
     canUseTransport, tryUseTransport, canMountHorseFromTransportWindow, canUseCartFromTransportWindow,
     handleHorseTransportButton: () => { tryUseTransport(TRANSPORT.Horse); }, handleCartTransportButton: () => { tryUseTransport(TRANSPORT.Cart); },
     handleQuickMountOrDismount, handleSummonTransport,
