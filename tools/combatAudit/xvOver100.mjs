@@ -29,7 +29,7 @@ const { enchantmentSettings, primaryPick } = await import('../../src/magic/encha
 const { computeEnchantmentMods } = await import('../../src/magic/enchantments.js');
 const { equipItem, equipTableOf, EQUIP_SLOTS } = await import('../../src/characters/equip.js');
 const { computeEntityMods, newMods } = await import('../../src/characters/entityMods.js');
-const { skillValue, displaySkillValue, SKILLS, SKILL_KEYS } = await import('../../src/characters/skills.js');
+const { skillValue, displaySkillValue, skillCurve, SKILLS, SKILL_KEYS } = await import('../../src/characters/skills.js');
 const { EFFECTIVE_SKILL_MAX, effectiveSkill, overcapClimbSpeed } = await import('../../src/characters/skillSoftcap.js');
 const { RARE_FLAVOURS, AFFIX_RANGES } = await import('../../src/items/lootRarity.js');
 const { statDef } = await import('../../src/net/firmament/firmamentLaw.js');
@@ -165,12 +165,13 @@ function h2hBuild(h2h) {
   player.skillOverrides[SKILLS.HandToHand] = h2h;
   return { player, weapon: null };
 }
-function enemyHitChance(dodging, n = 20000) {
-  const foe = makeFoe('class_chain', 30); // skill min(100, 5 + 3L) = 95
+function enemyHitChance(dodging, n = 20000, { level = 30, elite = false } = {}) {
+  const foe = makeFoe('class_chain', level); // skill min(100, 5 + 3L) = 95 at level 30
+  if (elite) foe.eliteFoe = true;
   const target = makePlayer({ statsO: { agility: 100, speed: 100, luck: 100 } });
   target.skillOverrides[SKILLS.Dodging] = dodging;
   const r = rng(13);
-  const toHit = Math.ceil(95 * 1.5);
+  const toHit = Math.ceil(Math.min(100, 5 + 3 * level) * 1.5);
   let h = 0;
   for (let i = 0; i < n; i++) if (pcaaoSuccessfulHit(foe, target, toHit, 3, r, MODULES)) h++;
   return h / n;
@@ -235,21 +236,53 @@ const CONSUMERS = {
   [SKILLS.Climbing]: [['overcap climb speed mult (skillSoftcap.js:47)', (v) => overcapClimbSpeed(v)]],
 };
 
+// Fix plan R3.4 (owner decision D1 Option A): skillValue passes the earned skill plus every bonus through one curve
+// (whole to 140, bending towards 200), so the legal max is read through skillValue with the folds added. Columns run
+// in skill order: 100, 140, the legal max, 200 (the curve's asymptote: no gear reaches it), and 999 fed straight to the
+// consumer (what a skill override, as foes carry, would see: the per-consumer bounds). `better` is the direction a
+// player gains in; `monotone` checks 100 -> 140 -> max -> 200 -> 999 never loses (sampling noise 0.01 allowed).
+// RUNAWAY rows are spec B s.2's (XV-B rows 17-21): crit, Dodging, Hand-to-Hand, languages, Running, offline Mercantile.
+const RUNAWAY = new Set(['CriticalStrike', 'Dodging', 'HandToHand', 'Orcish', 'Daedric', 'Etiquette', 'Running', 'Mercantile']);
+const LOWER_IS_BETTER = /hit chance on player|cast SP|raw effect SP|buy price/;
 const rows = [];
 const ceilings = {};
 for (const id of Object.keys(CONSUMERS).map(Number)) {
   const c = measureCeiling(id);
   const folds = foldCaps(id);
-  // Since fix plan S3a.6 the bonus on top of the earned skill counts for at most +40: read the legal max through
-  // skillValue with the folds added, not as a sum.
   const max = measureCeiling(id, { folds: folds.total }).skill;
   ceilings[SKILL_KEYS[id]] = { ...c, folds, legalMax: max };
   for (const [consumer, fn] of CONSUMERS[id]) {
+    const at = { at_100: fn(100), at_140: fn(140), at_max: fn(max), at_200: fn(200), at_999: fn(999) };
+    const better = LOWER_IS_BETTER.test(consumer) ? -1 : 1;
+    const seq = [at.at_100, at.at_140, at.at_max, at.at_200, at.at_999].map((v) => better * v);
+    const tol = (v) => Math.max(0.01, Math.abs(v) * 0.01);
+    const monotone = seq.every((v, i) => i === 0 || v >= seq[i - 1] - tol(seq[i - 1]));
     rows.push({ skill: SKILL_KEYS[id], effective_base: effectiveSkill(200), gear_measured: c.skill, other_fold_caps: folds.total, legal_max: max,
-      consumer, at_100: fn(100), at_140: fn(140), at_200: fn(200), at_max: fn(max) });
+      consumer, ...at, better: better > 0 ? 'higher' : 'lower', runaway: RUNAWAY.has(SKILL_KEYS[id]), monotone });
   }
 }
 summary.ceilings = ceilings;
+// R3.4 acceptance: every RUNAWAY row bounded (the legal max sits under the curve's asymptote, and the per-consumer
+// bounds hold even at 999), no row decreasing with skill.
+{
+  const run = rows.filter((r) => r.runaway);
+  const get = (skill, re) => rows.find((r) => r.skill === skill && re.test(r.consumer));
+  const crit = get('CriticalStrike', /multiplier/), dodge = get('Dodging', /hit chance/), orc = get('Orcish', /pacify/), dae = get('Daedric', /pacify/);
+  const checks = {
+    legalMaxUnderAsymptote: Object.values(ceilings).every((c) => c.legalMax < 200 && c.legalMax <= skillCurve(1e9)),
+    critMultiplierAtMost28: Math.max(crit.at_max, crit.at_200, crit.at_999) <= 2.8,
+    critChanceAtMost60: get('CriticalStrike', /chance/).at_999 <= 0.62,
+    dodgingFoeHitAtLeast70AtMax: dodge.at_max >= 0.7,
+    dodgingNeverPinsToFloor: dodge.at_999 > 0.03 + 0.01,
+    pacifyAtMost65: Math.max(orc.at_999, dae.at_999) <= 0.65 + 0.005,
+    handToHandPast100AtMost40pct: get('HandToHand', /mean per hit/).at_999 <= get('HandToHand', /mean per hit/).at_100 * 1.4 + 0.5,
+  };
+  // The boss floor: Dodging cannot push an elite under 50% (a level-8 class foe, weak enough for Dodging to matter).
+  const bossFloor = { plainL8: [0, 100, 196].map((d) => +enemyHitChance(d, 20000, { level: 8 }).toFixed(3)), eliteL8: [0, 100, 196].map((d) => +enemyHitChance(d, 20000, { level: 8, elite: true }).toFixed(3)) };
+  checks.eliteKeepsHalfAgainstDodging = bossFloor.eliteL8[2] >= Math.min(bossFloor.eliteL8[0], 0.5) - 0.02;
+  summary.r34 = { checks, bossFloor, everyRunawayBounded: Object.values(checks).every(Boolean), noRowDecreasing: rows.every((r) => r.monotone),
+    decreasing: rows.filter((r) => !r.monotone).map((r) => `${r.skill}: ${r.consumer}`), runawayRows: run.length };
+}
 summary.ceilingSteps = Object.fromEntries([0, 1, 5, 10, 25].map((n) => [n, measureCeiling(SKILLS.CriticalStrike, { count: n }).skill]));
 summary.ceilingNoRare = measureCeiling(SKILLS.CriticalStrike, { rare: false }).skill;
 summary.EFFECTIVE_SKILL_MAX = EFFECTIVE_SKILL_MAX;

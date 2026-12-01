@@ -5,6 +5,7 @@ import { localizedStrings, localizedText, getLocalizedTextWithReversion, TextCol
 import { effectiveSkill, overcapTallyWeight, movementTallyWeight, SKILL_SOFT_CAP, SKILL_HARD_CAP } from './skillSoftcap.js';
 import { mentoredSkill } from './mentorMode.js';
 import { masterCappedSkill, skillCanPassCap } from './masterSkills.js';
+import { OFFENCE, hyperbolicAboveKnee } from '../combat/balance/offence.js';
 export { SKILL_SOFT_CAP, SKILL_HARD_CAP, effectiveSkill } from './skillSoftcap.js';
 
 export const SKILLS = Object.freeze({
@@ -59,23 +60,26 @@ export function permanentSkillValue(entity, skillId) {
   return s?.[skillId] ?? 0;
 }
 
-// Interim bound (fix plan R1 S3a.6, owner decision D1, STA-14): everything added on top of the earned skill (enchant
-// EnhancesSkill rows, Rare skill lines, racial overrides, Firmament, heirloom and set folds) counts for at most +40,
-// so the effective ceiling is 140 + 40 = 180. Penalties are not bounded. R3 replaces this with one curve.
-export const SKILL_BONUS_MAX = 40;
+// One curve over the whole skill (fix plan R3.4, owner decision D1 Option A, STA-14; it replaces R1's +40 bound on the
+// bonus): the earned effective skill plus everything added on top of it (enchant EnhancesSkill rows, Rare skill lines,
+// racial overrides, Firmament, heirloom and set folds) counts whole up to 140, the most an earned skill reaches, and
+// past it bends towards 200 (balance/offence.js OFFENCE.SKILL; C1-continuous, never decreasing). Penalties are not
+// bounded. Consumers that need more (Dodging, pacification) bound themselves; Running has no bound of its own (D11b).
+/** @param {number} v */
+export const skillCurve = (v) => Math.floor(hyperbolicAboveKnee(v, OFFENCE.SKILL.knee, OFFENCE.SKILL.span));
 
 export function skillValue(entity, skillId) {
   const o = entity.skillOverrides;
   if (o && o[skillId] != null) return o[skillId];
-  return effectiveSkill(mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId))) + skillModOf(entity, skillId);
+  return skillCurve(effectiveSkill(mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId))) + skillModOf(entity, skillId));
 }
 
-/** The gear and fold bonus on a skill, bounded at SKILL_BONUS_MAX; every reader (formulas and sheets) uses this one. */
+/** The gear and fold bonus on a skill (unbounded; skillValue's curve bounds the sum); every reader uses this one. */
 export function skillModOf(entity, skillId) {
   let mod = entity._enchantMods?.skillMods?.[skillId] ?? 0;
   const list = entity.activeEffects;
   if (list) for (const a of list) if (a.kind === 'racialOverride' && !a.ended) mod += a.skillMods?.[skillId] ?? 0;
-  return Math.min(SKILL_BONUS_MAX, mod + (entity._mods?.skills?.[skillId] ?? 0));
+  return mod + (entity._mods?.skills?.[skillId] ?? 0);
 }
 
 export function displaySkillValue(entity, skillId) {

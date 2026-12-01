@@ -40,9 +40,10 @@ export const OFFENCE = Object.freeze({
   // R3.4 (D1 Option A): one curve in skillValue on (earned effective skill + gear and fold bonus): whole up to 140
   // (the effective maximum of an earned skill), then bending towards 200. Replaces R1's +40 bound (S3a.6).
   SKILL: Object.freeze({ knee: 140, span: 60 }),
-  // R3.4: Dodging. `-trunc(s / 2)` up to 100 as before; past 100 each point counts `slopePast`. A boss or elite keeps
-  // at least `bossHitFloor` percent to hit a player.
-  DODGE: Object.freeze({ slopePast: 0.28, bossHitFloor: 50 }),
+  // R3.4: Dodging. `-trunc(s / 2)` up to 100 as before; past 100 each point counts `slopePast`, and that part bends
+  // from `pastKnee` towards `pastKnee + pastSpan` (-50 at 100, -78 at 200, never past -90). Dodging cannot push a boss or
+  // elite under `bossHitFloor` percent to hit a player.
+  DODGE: Object.freeze({ slopePast: 0.28, pastKnee: 28, pastSpan: 12, bossHitFloor: 50 }),
   // R3.4 (D11d): language pacification against a foe that is not a boss, at most 65%.
   PACIFY_MOST: 0.65,
 });

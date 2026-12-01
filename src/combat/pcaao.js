@@ -238,8 +238,17 @@ export function pcaaoStatDiffsToHit(attacker, target) {
     - unityRound(F((stat(target, 'luck') - 50) / 10));
 }
 
+// Dodging (R3.4, STA-14): half a point of to-hit per point up to 100 as before; past 100 each point counts
+// OFFENCE.DODGE.slopePast and the sum bends towards +40, so no Dodging pins a foe to the 3% floor.
+export const pcaaoDodgeToHit = (dodging) => (dodging > 100
+  ? 50 + Math.round(hyperbolicAboveKnee((dodging - 100) * OFFENCE.DODGE.slopePast, OFFENCE.DODGE.pastKnee, OFFENCE.DODGE.pastSpan))
+  : int(dodging / 2));
+// A boss or elite (a staff boss, Sifrit, a relay stand-in) is never pushed under OFFENCE.DODGE.bossHitFloor by Dodging.
+// (eliteFoes.js isEliteFoe reads the same flag; importing it here would pull the loot tables into the core.)
+const bossLike = (e) => !!(e && (e.eliteFoe || e.staffBoss || e.sifrit || e.relayHealth));
+
 export function pcaaoSkillsToHit(attacker, target, rolls, modules, notes = null) {
-  let mod = -int(skill(target, SKILLS.Dodging) / 2);
+  let mod = -pcaaoDodgeToHit(skill(target, SKILLS.Dodging));
   if (!modules.criticalStrikesIncreaseDamage) {
     const crit = skill(attacker, SKILLS.CriticalStrike);
     // A departure: every striker rolls the crit chance the player rolls.
@@ -260,13 +269,17 @@ export const PCAAO_HIT_CHANCE_MIN = 3;
 export const PCAAO_HIT_CHANCE_MAX = 97;
 export function pcaaoSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls, modules, notes = null) {
   if (!attacker || !target) return false;
-  const chance = chanceToHitMod
+  let chance = chanceToHitMod
     + pcaaoArmorToHit(target, struckBodyPart)
     + pcaaoAdrenalineRushToHit(attacker, target)
     + enchantChanceToHitMod(attacker)
     + pcaaoStatDiffsToHit(attacker, target)
     + pcaaoSkillsToHit(attacker, target, rolls, modules, notes)
     + pcaaoAdjustmentsToHit(target);
+  if (isPlayer(target) && bossLike(attacker)) {
+    const dodge = pcaaoDodgeToHit(skill(target, SKILLS.Dodging));
+    chance = Math.max(chance, Math.min(chance + dodge, OFFENCE.DODGE.bossHitFloor));
+  }
   return dice100(Math.max(PCAAO_HIT_CHANCE_MIN, Math.min(PCAAO_HIT_CHANCE_MAX, chance)), rolls());
 }
 

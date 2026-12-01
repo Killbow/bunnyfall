@@ -84,3 +84,50 @@ Acceptance (benchmarks.mjs --n 100):
   werewolf is below the fighter there, not above.
 - Hand-to-Hand (xv_skill_ceiling.csv, mean per hit STR 100): 26.3 / 33.8 / 45.1 / 41.3 at 100 / 140 / 200 / max ->
   26.3 / **32.6 / 32.6 / 32.6** (+24% per hit, dice +35%; was +71% at 200).
+
+## R3.4 skill curves past 100 (branch `combat/r3-4-skills`, base `combat/r3-3-curve`)
+
+Done:
+- `skills.js`: `skillValue` = `skillCurve(effective + skillModOf)`, `skillCurve(v)` = `floor(hyperbolicAboveKnee(v, 140,
+  60))` (whole to 140, the most an earned skill reaches; asymptote 200, the raw hard cap). `skillModOf` is the unbounded
+  sum (R1's `SKILL_BONUS_MAX` +40 is gone). Earned skills are unchanged; gear on top of 140 bends.
+- Per-consumer bounds: `pcaaoDodgeToHit` (`trunc(s / 2)` to 100, then 0.28 a point bending from 28 towards 40 more:
+  -78 at 200, never past -90), used by `pcaaoSkillsToHit` and `combatStats.hitModel`; a boss-like attacker (eliteFoe,
+  staffBoss, Sifrit, relay stand-in) keeps `min(chance without Dodging, 50%)` against a player's Dodging; language
+  pacification `<= 65%` (`calculateEnemyPacification`; bosses and elites are `pacifyImmune` since R1 S2.7, D11c).
+- Running: no bound of its own (D11b); it sees the curve through `skillValue` (14.75 m/s at the legal max 196, SPD 100).
+- "Dead above 100" rows untouched (Backstabbing, Lockpicking, online Mercantile; offline Mercantile is held at 100 by
+  R1 S4.6).
+- Probe: `xvOver100.mjs` columns now run in skill order (100, 140, legal max, 200, 999 fed straight to the consumer),
+  with `better` / `runaway` / `monotone`; `summary.r34` checks every runaway row bounded and none decreasing, and the
+  elite floor against Dodging.
+
+Acceptance (`xvOver100.mjs`, `summary.r34`): **everyRunawayBounded true, noRowDecreasing true**.
+- Legal max (25 lawful pieces + fold caps): 180 (R1 interim) -> **196** for every skill (975-1,011 before R1);
+  1 piece 175 -> 162, 5 pieces 180 -> 184.
+- Crit multiplier at max 2.4, at 999 2.73 (<= 2.8); crit chance 60%.
+- Dodging, level-30 class foe hit chance at 100 / 140 / max / 200 / 999: 0.969 / 0.969 / **0.88** / 0.87 / 0.754
+  (R1 interim: 0.969 / 0.949 / 0.743 / 0.643; pre-R1 0.03 at 999). Elite level 8: 0.653 -> 0.494 at Dodging 100 and
+  196 (plain foe 0.159 / 0.03).
+- Pacify: Orcish 0.6 / 0.65 / 0.65 / 0.65 / 0.65 (was 1.0 at 200); Daedric unsheathed max 0.65 (was 0.925 at 200);
+  Etiquette 0.245 at max, 0.645 at 999.
+- Hand-to-Hand mean per hit 26.3 at 100, 32.6 at every value past ~140 (+24%).
+- Running 11.7 / 13.0 / 14.75 / 14.9 m/s (40.2 at 999, reachable only by a skill override: D11b).
+
+## Golden baseline (written on `combat/r3-4-skills`, `golden.mjs` without `--check`)
+
+Moved, and why:
+- meleeCore (melee_core.csv, probes json): composite blowCeiling (R3.1), opening curve (sneakStack), continuous Luck and
+  crit cap/curve (R3.2), player low-skill to-hit floor and Hand-to-Hand past 100 (R3.3).
+- rangedCore (stdout, ranged.csv): player to-hit floor at low Archery, crit channel.
+- benchmarks (stdout, csv): composite layers through blowRoom, opener no longer double-counted, crit, floor, beast form
+  by level; new columns mastery_pct, layer_eff.
+- abilityDps (ability_dps, rotation_dps): opening curve and crit pooling inside ability hits; to-hit floor.
+- maxHitChain --online (stdout): runs on the online lane now, per-hit and StrikeDown columns, composite/opening/crit.
+- enemyDatasets, enemyDatasetsVanilla (enemies, enemy_variants): the player-side columns (dealt per swing, TTK, kill
+  cost) and foes' crit (continuous Luck, crit curve).
+- gapAllies (stdout, csv): allies' and the reference player's crit (continuous Luck).
+- Unchanged: magicSustain, magicSpellmaker, staEhp, bossDatasets.
+
+Not in this half: `PSIJIC_SEAL_EPOCH` 0 -> 1 (D16) and the D7 spell refund ship with R3b. Browser testing was not
+possible in this session (no browser); `npx vite build` fails with EMFILE on this machine, as on the base.

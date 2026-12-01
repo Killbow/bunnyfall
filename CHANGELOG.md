@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Skills past 100 now grow more slowly when gear pushes them high: everything up to 140 (the most you can earn) counts in full, more counts less and less, and no skill goes past 200. This replaces the flat +40 limit on skill bonuses from gear; a single +15 piece on a maxed skill now adds +12.
+- Changed: Dodging above 100 still makes you harder to hit, but more slowly, and it can no longer make a boss or elite miss more than half its blows. Talking a creature down with a language skill now works at most 65% of the time.
 - Changed: New characters miss less: a weapon skill below 50 now gets a small bonus to hit (+6 at skill 30), so your first fights are less of a coin toss. Enemies do not get it.
 - Changed: Beast form now grows with your level: +6 to Strength, Agility, Endurance and Speed and to the beast skills at level 1, +12 at level 30 and +15 at level 45, instead of +40 and +30 from the first day. A low-level werewolf no longer out-hits a fighter several times over.
 - Changed: Hand-to-Hand above 100 still makes your fists hit harder, but more slowly: up to about +30% at 130 and never more than +40%, the same reward weapons get from their skills past 100.

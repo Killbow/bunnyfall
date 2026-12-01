@@ -27,7 +27,8 @@ import { blowTaken } from './blowTaken.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, openingBlow } from './openingPool.js';
-import { lowSkillToHit, handToHandDiceSkill } from './balance/offence.js';
+import { lowSkillToHit, handToHandDiceSkill, OFFENCE } from './balance/offence.js';
+const PACIFY_MOST = OFFENCE.PACIFY_MOST;
 import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups.js';
 
 // R2.4: the attack tail's terms (calculateAttackDamage), in the order they run
@@ -513,6 +514,8 @@ export function calculateEnemyPacification(player, languageSkill, sheathed, roll
   }
   chance += sheathed ? 10 : -25;
   chance += comprehendBonus;
+  // At most 65% (R3.4, owner decision D11d); bosses and elites never reach this roll (`pacifyImmune`, D11c).
+  chance = Math.min(chance, Math.round(PACIFY_MOST * 200));
   return Math.floor(roll01 * 200) < chance;
 }
 

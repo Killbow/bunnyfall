@@ -1,15 +1,15 @@
 level,ally,allyId,allyName,allyHpAvg,vsBarbarian143_perAttack,vsBarbarian143_hit,vsOrc7_perAttack,vsOrcWarlord24_perAttack,playerRef_vsBarbarian_perSwing,playerRef_hp,allySwingsPerMin,allyDps_vsBarbarian,allyPerAttack_over_playerPerSwing
-1,crew/thrall Warrior,144,Warrior,20.6,5.11,0.497,4.48,0.26,2.94,40,21,1.79,1.74
-1,thrall q100 Warrior,144,Warrior,30.9,5.11,0.497,4.48,0.26,2.94,40,21,1.79,1.74
-1,sworn revenant r5 Warrior,144,Warrior,69.5,11.79,0.497,10.32,0.6,2.94,40,21,4.13,4.01
-1,thrall + given Daedric longsword,144,Warrior,30.5,9.47,0.607,8.79,0.4,2.94,40,21,3.31,3.22
-1,sworn r5 + given Daedric longsword,144,Warrior,68.6,21.91,0.607,20.29,0.92,2.94,40,21,7.67,7.45
-1,necro Skeleton,15,Skeletal Warrior,41.9,5.57,0.495,4.76,2.58,2.94,40,21.6,2.01,1.89
-1,necro Zombie,17,Zombie,79.9,1.38,0.435,1.29,0.27,2.94,40,21.4,0.49,0.47
-1,necro Ancient Vampire,30,Ancient Vampire,140.4,25.47,0.49,26.15,25.62,2.94,40,21.6,9.17,8.66
-1,necro Lich,32,Lich,131.1,56.4,0.485,48.55,48.13,2.94,40,21.1,19.83,19.18
-1,necro Ancient Lich,33,Ancient Lich,146.5,71.22,0.502,60.88,57.93,2.94,40,21.5,25.52,24.22
-1,Sanguine Rose Daedroth,27,Daedroth,85.2,19.44,0.494,17,16.82,2.94,40,21.4,6.93,6.61
+1,crew/thrall Warrior,144,Warrior,20.6,5.11,0.497,4.48,0.26,3.39,40,21,1.79,1.51
+1,thrall q100 Warrior,144,Warrior,30.9,5.11,0.497,4.48,0.26,3.39,40,21,1.79,1.51
+1,sworn revenant r5 Warrior,144,Warrior,69.5,11.79,0.497,10.32,0.6,3.39,40,21,4.13,3.48
+1,thrall + given Daedric longsword,144,Warrior,30.5,9.47,0.607,8.79,0.4,3.39,40,21,3.31,2.79
+1,sworn r5 + given Daedric longsword,144,Warrior,68.6,21.91,0.607,20.29,0.92,3.39,40,21,7.67,6.46
+1,necro Skeleton,15,Skeletal Warrior,41.9,5.57,0.495,4.76,2.58,3.39,40,21.6,2.01,1.64
+1,necro Zombie,17,Zombie,79.9,1.38,0.435,1.29,0.27,3.39,40,21.4,0.49,0.41
+1,necro Ancient Vampire,30,Ancient Vampire,140.4,25.47,0.49,26.15,25.62,3.39,40,21.6,9.17,7.51
+1,necro Lich,32,Lich,131.1,56.4,0.485,48.55,48.13,3.39,40,21.1,19.83,16.64
+1,necro Ancient Lich,33,Ancient Lich,146.5,71.22,0.502,60.88,57.93,3.39,40,21.5,25.52,21.01
+1,Sanguine Rose Daedroth,27,Daedroth,85.2,19.44,0.494,17,16.82,3.39,40,21.4,6.93,5.73
 5,crew/thrall Warrior,144,Warrior,62.4,7.54,0.685,8.11,1.23,,,,,
 5,thrall q100 Warrior,144,Warrior,93.6,7.54,0.685,8.11,1.23,,,,,
 5,sworn revenant r5 Warrior,144,Warrior,210.7,17.4,0.685,18.69,2.84,,,,,
@@ -32,28 +32,28 @@ level,ally,allyId,allyName,allyHpAvg,vsBarbarian143_perAttack,vsBarbarian143_hit
 10,necro Lich,32,Lich,130.6,55.05,0.486,50.32,47.95,7.05,115,25.4,23.3,7.81
 10,necro Ancient Lich,33,Ancient Lich,146,71.71,0.517,58.71,57.77,7.05,115,25.3,30.24,10.17
 10,Sanguine Rose Daedroth,27,Daedroth,85.8,19,0.482,17.67,16.82,7.05,115,25.4,8.04,2.7
-20,crew/thrall Warrior,144,Warrior,220.6,12.98,0.971,11.83,10.37,16.67,210,32.5,7.03,0.78
-20,thrall q100 Warrior,144,Warrior,330.8,12.98,0.971,11.83,10.37,16.67,210,32.5,7.03,0.78
-20,sworn revenant r5 Warrior,144,Warrior,744.4,29.98,0.971,27.31,23.93,16.67,210,32.5,16.24,1.8
-20,thrall + given Daedric longsword,144,Warrior,330.4,18.44,0.971,16.49,15.79,16.67,210,32.5,9.99,1.11
-20,sworn r5 + given Daedric longsword,144,Warrior,743.4,42.65,0.971,38.08,36.44,16.67,210,32.5,23.1,2.56
-20,necro Skeleton,15,Skeletal Warrior,44.9,4.63,0.406,4.58,2.61,16.67,210,32.8,2.53,0.28
-20,necro Zombie,17,Zombie,79.8,0.84,0.263,1.36,0.29,16.67,210,32.2,0.45,0.05
-20,necro Ancient Vampire,30,Ancient Vampire,141.1,26.01,0.492,25.88,25.2,16.67,210,33.2,14.39,1.56
-20,necro Lich,32,Lich,130.3,57.75,0.498,51.8,49.3,16.67,210,33.1,31.86,3.46
-20,necro Ancient Lich,33,Ancient Lich,146.1,66.31,0.477,60.43,56.47,16.67,210,33.3,36.8,3.98
-20,Sanguine Rose Daedroth,27,Daedroth,86.1,18.76,0.467,17.29,16.53,16.67,210,33.5,10.47,1.13
-30,crew/thrall Warrior,144,Warrior,325.1,14.03,0.971,12.49,11.3,21.59,310,33.5,7.83,0.65
-30,thrall q100 Warrior,144,Warrior,487.6,14.03,0.971,12.49,11.3,21.59,310,33.5,7.83,0.65
-30,sworn revenant r5 Warrior,144,Warrior,1097.1,32.41,0.971,28.83,26.07,21.59,310,33.5,18.1,1.5
-30,thrall + given Daedric longsword,144,Warrior,488,18.34,0.97,16.37,15.81,21.59,310,33.5,10.24,0.85
-30,sworn r5 + given Daedric longsword,144,Warrior,1097.9,42.41,0.97,37.81,36.49,21.59,310,33.5,23.68,1.96
-30,necro Skeleton,15,Skeletal Warrior,49.1,4.65,0.411,4.85,2.44,21.59,310,40.9,3.17,0.22
-30,necro Zombie,17,Zombie,80,0.85,0.261,1.25,0.29,21.59,310,41,0.58,0.04
-30,necro Ancient Vampire,30,Ancient Vampire,140.1,25.25,0.483,26.41,24.57,21.59,310,45.4,19.11,1.17
-30,necro Lich,32,Lich,131,56.36,0.478,49.66,47.1,21.59,310,45.6,42.83,2.61
-30,necro Ancient Lich,33,Ancient Lich,144.5,68.77,0.486,61.06,59.21,21.59,310,45.4,52.04,3.19
-30,Sanguine Rose Daedroth,27,Daedroth,85.9,20.07,0.503,17.79,16.96,21.59,310,45.3,15.15,0.93
+20,crew/thrall Warrior,144,Warrior,220.6,12.98,0.971,11.83,10.37,16.93,210,32.5,7.03,0.77
+20,thrall q100 Warrior,144,Warrior,330.8,12.98,0.971,11.83,10.37,16.93,210,32.5,7.03,0.77
+20,sworn revenant r5 Warrior,144,Warrior,744.4,29.98,0.971,27.31,23.93,16.93,210,32.5,16.24,1.77
+20,thrall + given Daedric longsword,144,Warrior,330.4,18.44,0.971,16.49,15.79,16.93,210,32.5,9.99,1.09
+20,sworn r5 + given Daedric longsword,144,Warrior,743.4,42.65,0.971,38.08,36.44,16.93,210,32.5,23.1,2.52
+20,necro Skeleton,15,Skeletal Warrior,44.9,4.63,0.406,4.58,2.61,16.93,210,32.8,2.53,0.27
+20,necro Zombie,17,Zombie,79.8,0.84,0.263,1.36,0.29,16.93,210,32.2,0.45,0.05
+20,necro Ancient Vampire,30,Ancient Vampire,141.1,26.01,0.492,25.88,25.2,16.93,210,33.2,14.39,1.54
+20,necro Lich,32,Lich,130.3,57.75,0.498,51.8,49.3,16.93,210,33.1,31.86,3.41
+20,necro Ancient Lich,33,Ancient Lich,146.1,66.31,0.477,60.43,56.47,16.93,210,33.3,36.8,3.92
+20,Sanguine Rose Daedroth,27,Daedroth,86.1,18.76,0.467,17.29,16.53,16.93,210,33.5,10.47,1.11
+30,crew/thrall Warrior,144,Warrior,325.1,14.03,0.971,12.49,11.3,22.29,310,33.5,7.83,0.63
+30,thrall q100 Warrior,144,Warrior,487.6,14.03,0.971,12.49,11.3,22.29,310,33.5,7.83,0.63
+30,sworn revenant r5 Warrior,144,Warrior,1097.1,32.41,0.971,28.83,26.07,22.29,310,33.5,18.1,1.45
+30,thrall + given Daedric longsword,144,Warrior,488,18.34,0.97,16.37,15.81,22.29,310,33.5,10.24,0.82
+30,sworn r5 + given Daedric longsword,144,Warrior,1097.9,42.41,0.97,37.81,36.49,22.29,310,33.5,23.68,1.9
+30,necro Skeleton,15,Skeletal Warrior,49.1,4.65,0.411,4.85,2.44,22.29,310,40.9,3.17,0.21
+30,necro Zombie,17,Zombie,80,0.85,0.261,1.25,0.29,22.29,310,41,0.58,0.04
+30,necro Ancient Vampire,30,Ancient Vampire,140.1,25.25,0.483,26.41,24.57,22.29,310,45.4,19.11,1.13
+30,necro Lich,32,Lich,131,56.36,0.478,49.66,47.1,22.29,310,45.6,42.83,2.53
+30,necro Ancient Lich,33,Ancient Lich,144.5,68.77,0.486,61.06,59.21,22.29,310,45.4,52.04,3.09
+30,Sanguine Rose Daedroth,27,Daedroth,85.9,20.07,0.503,17.79,16.96,22.29,310,45.3,15.15,0.9
 45,crew/thrall Warrior,144,Warrior,484,14.76,0.976,13.16,12.05,,,,,
 45,thrall q100 Warrior,144,Warrior,726,14.76,0.976,13.16,12.05,,,,,
 45,sworn revenant r5 Warrior,144,Warrior,1633.5,34.12,0.976,30.38,27.82,,,,,

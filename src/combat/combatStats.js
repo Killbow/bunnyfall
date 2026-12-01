@@ -11,7 +11,7 @@ import {
 import {
   pcaaoModules, pcaaoDamageModifier, pcaaoProficiencyModifiers, pcaaoRacialModifiers, pcaaoWeaponToHit,
   pcaaoAdrenalineRushToHit, pcaaoStatDiffsToHit, pcaaoAdjustmentsToHit, pcaaoAlterDamageBasedOnWepCondition,
-  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoCritChance, pcaaoCritMultiplier,
+  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoCritChance, pcaaoCritMultiplier, pcaaoDodgeToHit,
 } from './pcaao.js';
 import { SWING_MODS } from './playerWeapon.js';
 import { enchantChanceToHitMod } from '../magic/enchantments.js';
@@ -98,7 +98,7 @@ function hitModel(ctx, swing, foe) {
     base = Math.ceil(Math.fround(skill * 1.5)) + swing.toHit + prof.toHitMod + racial.toHitMod + (weapon ? pcaaoWeaponToHit(weapon) : 0)
       + (entity?.isPlayer ? lowSkillToHit(skill) : 0);
     other = pcaaoAdrenalineRushToHit(entity, foe) + enchantChanceToHitMod(entity) + pcaaoStatDiffsToHit(entity, foe)
-      - int(dodge / 2) + pcaaoAdjustmentsToHit(foe);
+      - pcaaoDodgeToHit(dodge) + pcaaoAdjustmentsToHit(foe);
   } else {
     base = skill + swing.toHit + prof.toHitMod + racial.toHitMod + (entity?.isPlayer ? lowSkillToHit(skill) : 0);
     if (weapon) {
@@ -118,7 +118,7 @@ function hitModel(ctx, swing, foe) {
   });
   return {
     hit: (1 - crit.chance) * plain + crit.chance * crit1, hitPlain: plain, hitCrit: crit1,
-    terms: { base, armour: armourAvg, other, dodge: core.overhaul ? int(dodge / 2) : Math.floor(dodge / 4) },
+    terms: { base, armour: armourAvg, other, dodge: core.overhaul ? pcaaoDodgeToHit(dodge) : Math.floor(dodge / 4) },
   };
 }
 

@@ -1,21 +1,21 @@
-skill,effective_base,gear_measured,other_fold_caps,legal_max,consumer,at_100,at_140,at_200,at_max
-Etiquette,140,180,29,180,humanoid pacify chance sheathed PER 100,0.2,0.22,0.25,0.24
-Orcish,140,180,9,180,orc pacify chance sheathed PER 100 (formulas.js:476),0.6,0.8,1,1
-Daedric,140,180,9,180,daedra pacify chance unsheathed PER 100,0.425,0.625,0.925,0.825
-Lockpicking,140,180,29,180,interior lock chance L20 lock 15 (actionSystem.js:147),95,95,95,95
-Mercantile,140,180,29,180,"online buy price of a 1000 gp item, quality 10 (shopStock.js:500)",375,375,375,375
-Mercantile,140,180,29,180,"offline buy price, same item",375,375,375,375
-Mercantile,140,180,29,180,"offline sell price, same item",671,671,671,671
-Climbing,140,180,29,180,overcap climb speed mult (skillSoftcap.js:47),1,1.4,1.4,1.4
-Backstabbing,140,180,24,180,backstab x3 chance (pcaao.js:272),1,1,1,1
-Dodging,140,180,24,180,"level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)",0.969,0.949,0.643,0.743
-Running,140,180,24,180,run speed m/s at SPD 100 (motor.js:179),11.71,12.97,14.87,14.24
-Destruction,140,180,24,180,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,37,25,28
-Destruction,140,180,24,180,offline cast SP (floored),52,5,5,5
-Destruction,140,180,24,180,offline raw effect SP (effectCost),35,0,0,0
-LongBlade,140,180,24,180,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97
-LongBlade,140,180,24,180,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97
-HandToHand,140,180,24,180,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,32.57,32.57,32.57
-CriticalStrike,140,180,36,180,crit chance LUC 100 (pcaao.js:280),0.503,0.606,0.606,0.606
-CriticalStrike,140,180,36,180,crit multiplier (pcaao.js pcaaoCritMultiplier),2,2.27,2.44,2.4
-CriticalStrike,140,180,36,180,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,34.72,36.88,36.31
+skill,effective_base,gear_measured,other_fold_caps,legal_max,consumer,at_100,at_140,at_max,at_200,at_999,better,runaway,monotone
+Etiquette,140,195,29,196,humanoid pacify chance sheathed PER 100,0.2,0.22,0.245,0.25,0.645,higher,true,true
+Orcish,140,195,9,196,orc pacify chance sheathed PER 100 (formulas.js:476),0.6,0.65,0.65,0.65,0.65,higher,true,true
+Daedric,140,195,9,196,daedra pacify chance unsheathed PER 100,0.425,0.625,0.65,0.65,0.65,higher,true,true
+Lockpicking,140,195,29,196,interior lock chance L20 lock 15 (actionSystem.js:147),95,95,95,95,95,higher,false,true
+Mercantile,140,195,29,196,"online buy price of a 1000 gp item, quality 10 (shopStock.js:500)",375,375,375,375,375,lower,true,true
+Mercantile,140,195,29,196,"offline buy price, same item",375,375,375,375,375,lower,true,true
+Mercantile,140,195,29,196,"offline sell price, same item",671,671,671,671,671,higher,true,true
+Climbing,140,195,29,196,overcap climb speed mult (skillSoftcap.js:47),1,1.4,1.4,1.4,1.4,higher,false,true
+Backstabbing,140,195,24,196,backstab x3 chance (pcaao.js:272),1,1,1,1,1,higher,false,true
+Dodging,140,195,24,196,"level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)",0.969,0.969,0.88,0.87,0.754,lower,true,true
+Running,140,195,24,196,run speed m/s at SPD 100 (motor.js:179),11.71,12.97,14.75,14.87,40.16,higher,true,true
+Destruction,140,195,24,196,"online cast SP, Destruction row 1,0 (spellcost.js:13)",52,37,27,25,5,lower,false,true
+Destruction,140,195,24,196,offline cast SP (floored),52,5,5,5,5,lower,false,true
+Destruction,140,195,24,196,offline raw effect SP (effectCost),35,0,0,0,0,lower,false,true
+LongBlade,140,195,24,196,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97,0.97,higher,false,true
+LongBlade,140,195,24,196,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97,0.97,higher,false,true
+HandToHand,140,195,24,196,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,32.57,32.57,32.57,32.57,higher,true,true
+CriticalStrike,140,195,36,196,crit chance LUC 100 (pcaao.js:280),0.503,0.606,0.606,0.606,0.606,higher,true,true
+CriticalStrike,140,195,36,196,crit multiplier (pcaao.js pcaaoCritMultiplier),2,2.27,2.43,2.44,2.73,higher,true,true
+CriticalStrike,140,195,36,196,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,34.72,36.73,36.88,40.35,higher,true,true

@@ -520,10 +520,10 @@
    "skill": 25,
    "str": 50,
    "foe": "monster_av6",
-   "pcaao_hit": 0.4355,
-   "pcaao_perSwing": 2.506,
-   "classic_hit": 0.293,
-   "classic_perSwing": 1.644
+   "pcaao_hit": 0.511,
+   "pcaao_perSwing": 2.951,
+   "classic_hit": 0.3555,
+   "classic_perSwing": 2.028
   },
   {
    "weapon": 126,
