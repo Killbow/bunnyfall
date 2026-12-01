@@ -16,6 +16,7 @@ import { setHotbarDropMode, hotbarSlotNode, hotbarTakesItem, hotbarDropItem, hot
   hotbarShownSlotOf, setHotbarPick } from './enhancedHotbar.js';
 import { registerQuickAct } from './plusPad.js';
 import { EQUIP_SLOTS } from '../characters/paperdoll.js';
+import { openSkinLooks } from './skinLooksPanel.js';
 import { lookHideable, lookHiddenOf, toggleLookHidden } from '../characters/lookHidden.js';
 import { dfWornEquipment } from '../formats/mwItemMap.js';
 import { hasDaggerfallArrows } from '../combat/fpArm.js';
@@ -1216,6 +1217,12 @@ function equippedList() {
   } else {
     dollFrame.append(el('span', 'worntile', '\u25c7'), el('span', 'wornslot', t('inventory.doll.avatar', 'Avatar')));
   }
+  const looksBtn = el('button', 'looksbtn', t('skins.looks.button', 'Looks'));
+  looksBtn.type = 'button';
+  looksBtn.style.cssText = 'position:absolute;bottom:4px;left:4px;z-index:2;cursor:pointer;font:12px monospace;color:#d9b45a;background:rgba(10,12,17,.7);border:1px solid #7d7460;padding:3px 6px';
+  looksBtn.addEventListener('click', (e) => { e.stopPropagation(); openSkinLooks(); });
+  dollFrame.style.position = 'relative';
+  dollFrame.append(looksBtn);
   map.append(dollFrame);
   const plaques = el('div', 'wornplaques');
   plaques.style.gridArea = '1 / 2 / 2 / 3';
