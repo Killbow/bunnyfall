@@ -99,3 +99,16 @@ every probe identical.
   unknown ID) -> none learned, the reachable rank-25 ability learned; skill lowered -> relocked; offline the forged
   list stands; 612 IDs -> 512 kept, judge unchanged; an ability's and a utility's cooldown survive save -> restore ->
   give, a shorter saved wait does not shorten a live one.
+
+## R6.6 Cards, UI, changelog (branch `combat/r6-6-cards`)
+
+- Cards: `combat-abilities-overview` (the trap "abilities never reach players" now says online since R6.4, the switch,
+  PvP off, shared foes and one `q`; conditional bonuses pool, R6.3), `combat-abilities-unlocks-combinations-and-racial-
+  traits` (the gate, racial passives online), `spellbook-abilities-page` (page and tiles follow the switch, online too).
+  `weapon-techniques-overview` and the `weapon-technique-*` cards were marked retired by R6.2; `martial-*` cards are
+  the r6-2b-martial worker's (not edited).
+- UI: the tutorial's Fighting page says how abilities are learned and where to find them (`tutorialCatalogue.js`). No
+  other UI text named abilities as offline-only (the hotbar, spellbook page and sounds read `abilitiesEnabled`).
+- `rig.js` no longer reads `tc.legacyBusy` (coordinator, from r6-2b-martial PR #302: always false once martial
+  signatures are retired; `weaponRig.js` still sets it on this base, which is that worker's file).
+- CHANGELOG: one line announcing abilities online (techniques' retirement is already announced by R6.2).

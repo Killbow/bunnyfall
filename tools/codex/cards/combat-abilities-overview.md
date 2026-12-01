@@ -16,6 +16,7 @@ files:
   - "src/combat/abilities/previewHits.js"
   - "src/combat/abilities/capstones.js"
   - "src/combat/abilities/utilityProfiles.js"
+  - "src/mods/contentOff.js"
 routes: []
 tables: []
 related:
@@ -35,7 +36,9 @@ invariants:
   - "A released cast is never replaced: engine.request refuses 'busy' past wind-up, and rig.js requestHotbarAbility queues a press on an occupied rig until the cast is done (active time and recovery spent, ABL-04). Only a cast still winding up is replaced."
   - "Every utility has a cooldownMs in utilityProfiles.js (ABL-13); Field Antidote waits 45 s and Lockbreaker 30 s."
 traps:
-  - "Abilities never reach players: blockedActor refuses online, duel and peer actors, and abilityMayStrike excludes players, so ability tuning cannot change PvP."
+  - "Abilities run online since R6.4, behind the `combatAbilities` switch in src/mods/contentOff.js (on for the playtest week, D14e; off greys the hotbar and hides the spellbook page, saves keep the learned list). Offline they are still the ?abilities / Combat Preview preview."
+  - "Abilities never reach players: blockedActor refuses duel, peer, mentor and beast-form actors, and abilityMayStrike excludes players, peers and arena bouts (PvP off, D14b), so ability tuning cannot change PvP. Shared foes another client owns and relay-held bosses take ability hits as ordinary hit/own frames, one `q` per use (rig.js markers)."
+  - "Conditional bonuses are openings: previewDamage pools them with the core's opening and passes ability x opening through the opening curve (openingPool.abilityOpening, R6.3); a capstone past x3 alone gains nothing from them."
   - "A fast multi-hit ability can weigh less than a plain swing per hit: the budget is per second of use, not per hit."
 tags:
   - "abilities"
@@ -52,7 +55,7 @@ Ability IDs and unlock ranks live in `src/combat/abilities/registry.js`. Deliver
 
 ## Damage
 
-`previewHits.js` `previewDamage` multiplies the rolled weapon damage by the blow's `mult` plus conditional bonuses (counter, rear, unaware, low health, and openings). `damage.js` sets `mult`:
+`previewHits.js` `previewDamage` multiplies the rolled weapon damage by the blow's `mult`; its conditional bonuses (counter, rear, unaware, low health, weak point, marks, and openings) join the blow's opening pool and pass the opening curve with the ability (R6.3). `damage.js` sets `mult`:
 
 - **Normal abilities:** `max(1.4, (1 + potency) * share)` per melee hit and `max(1.3, (1 + potency) / arrows)` per arrow.
 - **Racial abilities and capstones:** the raw split; capstones then multiply by `1 + capstonePower / 100`.

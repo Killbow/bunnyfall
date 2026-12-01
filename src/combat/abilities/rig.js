@@ -496,7 +496,7 @@ export function stepAbilityRig(dt, tc) {
       rig.shot = null;
     }
   }
-  const canStart = tc.ready && !tc.blocked && !tc.legacyBusy && pw.machine.state === 'Idle'
+  const canStart = tc.ready && !tc.blocked && pw.machine.state === 'Idle'
     && pw.machine.now >= pw.machine.cooldownUntil && !pw.techniqueBlow && !rig.shot;
   const ctx = {
     enabled: true, entity, owner: rig, rig, tc, ready: canStart && !rig.follow && !rig.advance, interrupted,
