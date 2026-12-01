@@ -32,13 +32,20 @@ export const sifritSpeed = (entity, base) => (entity?.sifrit ? (entity.sifritSti
 // Her picture is 214 px tall, 5.35 m drawn whole, so 56% stands her 3 m tall.
 export const SIFRIT_SIZE_PCT = 56;   // 3 m tall: her court has the room
 
-// No single hit takes more than this share of her health, so no burst skips her mechanics.
+// No single hit takes more than this share of her health, so no burst skips her mechanics. The share is of her SOLO
+// health (one fighter's 4300), so the cap stays one size while her health grows with the players (ENM-06): each
+// fighter then needs the same number of capped hits whatever the crowd.
 export const SIFRIT_HIT_CAP = 0.02;
+/** @param {any} entity @param {number} [fallback] */
+export const sifritHitCapOf = (entity, fallback = 0) => {
+  const max = entity?.maxHealth > 0 ? entity.maxHealth : fallback;
+  return Math.max(1, Math.ceil(Math.min(max > 0 ? max : SIFRIT_HP_PER_PLAYER, SIFRIT_HP_PER_PLAYER) * SIFRIT_HIT_CAP));
+};
 /**
  * @param {any} entity
  * @param {number} damage
  */
-export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, Math.max(1, Math.ceil(entity.maxHealth * SIFRIT_HIT_CAP))) : damage;
+export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, sifritHitCapOf(entity)) : damage;
 
 /**
  * THE CAP, IN HER HEALTH ITSELF. `sifritTitanDamage` caps a blow where the damage doors subtract it, but any path that writes her health
@@ -56,7 +63,7 @@ export function guardSifritHealth(entity) {
       const next = Number(v);
       if (!Number.isFinite(next)) return;
       if (next < hp && !entity.sifritFree) {
-        const cap = Math.max(1, Math.ceil((entity.maxHealth > 0 ? entity.maxHealth : hp) * SIFRIT_HIT_CAP));
+        const cap = sifritHitCapOf(entity, hp);
         hp = Math.max(next, hp - cap);
       } else hp = next;
     },

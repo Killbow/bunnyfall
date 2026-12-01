@@ -100,10 +100,11 @@ for (const skill of [25, 50, 75, 85, 100]) {
 
 // ---------------------------------------------------------------------------------------------------------------
 out('\n## 4. Sifrit: per-write caps and a three-effect spell (spec B bug 11, spec A s3.4 item 1)');
-// Door arithmetic as written today (re-stated with the production helpers):
-//  court  = dungeonContext.js:6983  health -= sifritTitanDamage(partyFoeLoses(dmg, n))  (no spell share, no staffBossHit)
-//  open   = exteriorFoes.js:556-560,614  spell x SIFRIT_SPELL_TAKEN, staffBossHit(1%/fighters), sifritTitanDamage(2%)
-// plus guardSifritHealth (sifritLaw.js:49-65) on her own copy: any write lowers health by at most 2% of max.
+// Door arithmetic (re-stated with the production helpers), since fix plan S2.4 (ENM-06):
+//  court  = dungeonContext.js damageFoe  spell x SIFRIT_SPELL_TAKEN, no party toughness, sifritTitanDamage
+//  open   = exteriorFoes.js damageFoe  spell x SIFRIT_SPELL_TAKEN, staffBossHit(1%/fighters), sifritTitanDamage
+// plus guardSifritHealth (sifritLaw.js) on her own copy. Her cap is 2% of her SOLO health (sifritHitCapOf, 86) at
+// any party size; before S2.4 it was 2% of her party-scaled maximum and the court divided each blow by toughness.
 function sifritEntity(n) {
   const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 1, health: 1, level: 30 };
   EF.promoteStaffBoss(e, { hp: SL.sifritHpFor(n), sizePct: SL.SIFRIT_SIZE_PCT, name: SL.SIFRIT_NAME });
@@ -112,8 +113,8 @@ function sifritEntity(n) {
   return e;
 }
 const door = (where, e, foeKey, dmg, n, spell) => {
-  if (where === 'court') return SL.sifritTitanDamage(e, n > 1 ? partyFoeLoses(foeKey, dmg, n) : dmg);
   let d = spell ? Math.max(1, Math.round(dmg * SL.SIFRIT_SPELL_TAKEN)) : dmg;
+  if (where === 'court') return SL.sifritTitanDamage(e, d);
   d = EF.staffBossHit(d, e.maxHealth, n);
   return SL.sifritTitanDamage(e, d);
 };
@@ -174,19 +175,22 @@ for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-
   out(`Disintegrate on an outdoor staff boss (${e.maxHealth} HP): whole ${left} -> spell share ${Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)} -> staffBossHit ${taken} (${fmt((100 * taken) / e.maxHealth)}% of max)`);
 }
 
-out('\n### 4b. Party size, geared players (every blow above the cap), per-player capped writes to kill');
-out('| n | HP | court cap/write (after toughness) | court writes per player | open cap/write | open writes per player | court vs solo court | open vs court |');
-out('|---|---|---|---|---|---|---|---|');
-let soloCourt = 0;
-for (const n of [1, 2, 4, 8]) {
-  const e = sifritEntity(n), hp = e.maxHealth;
-  const courtCap = door('court', e, {}, 1e7, n, false), openCap = door('open', e, {}, 1e7, n, false);
-  const cw = Math.ceil(hp / courtCap) / n, ow = Math.ceil(hp / openCap) / n;
-  if (n === 1) soloCourt = cw;
-  out(`| ${n} | ${hp} | ${courtCap} (toughness ${partyToughness(n)}) | ${fmt(cw)} | ${openCap} | ${fmt(ow)} | ${fmt(soloCourt / cw, 2)}x faster | court ${fmt(ow / cw, 2)}x faster |`);
+out('\n### 4b. Party size vs solo (fix plan S2.4 accept and review focus 4): weak = 100 a blow every 0.833 s, strong = 3x max Damage Health at 0.35 s');
+const SWING = 0.833;
+const timeWeak = (where, n) => { const e = sifritEntity(n), w = door(where, e, {}, 100, n, false); return (Math.ceil(e.maxHealth / w) / n) * SWING; };
+const timeStrong = (where, n) => { const r = killBySpell(where, MAX3, 30, n, { fighters: n, seed: 11 }); return r.casts * FASTEST; };
+out('| where | n | HP | weak: party / solo time | strong: party / solo time | 1 strong + (n-1) weak: time / strong solo |');
+out('|---|---|---|---|---|---|');
+for (const where of ['court', 'open']) {
+  const w1 = timeWeak(where, 1), s1 = timeStrong(where, 1), hp1 = SL.sifritHpFor(1);
+  for (const n of [1, 2, 4, 8]) {
+    const hp = SL.sifritHpFor(n), wn = timeWeak(where, n), sn = timeStrong(where, n);
+    const mixed = hp / (hp1 / s1 + (n - 1) * (hp1 / w1));   // one strong fighter's rate plus n-1 weak fighters' rates
+    out(`| ${where} | ${n} | ${hp} | ${fmt(wn, 1)} s / ${fmt(w1, 1)} s = ${fmt(wn / w1, 2)} | ${fmt(sn, 1)} s / ${fmt(s1, 1)} s = ${fmt(sn / s1, 2)} | ${fmt(mixed, 1)} s / ${fmt(s1, 1)} s = ${fmt(mixed / s1, 2)} |`);
+  }
 }
-out('Threshold: in the court a blow binds the cap only when blow / toughness >= 2% of 4300 n, i.e. blow >= 86 n (1 + 0.5 (n-1)).');
-for (const n of [1, 2, 4, 8]) out(`  n=${n}: blow >= ${Math.ceil(Math.ceil(SL.sifritHpFor(n) * SL.SIFRIT_HIT_CAP) * partyToughness(n))}`);
+out(`cap per write: court ${SL.sifritTitanDamage(sifritEntity(4), 1e9)} at n=4 (2% of her solo ${SL.sifritHpFor(1)}), open staffBossHit ${EF.staffBossHit(1e9, SL.sifritHpFor(4), 4)} at n=4`);
+out('Her health is 4300 n, so a party whose members are weaker than its strongest is slower than that one alone; C6 (R4, D13) replaces the scaling.');
 
 // ---------------------------------------------------------------------------------------------------------------
 out('\n## 5. Spec B s3.4: 0.25 s TTK on Ancient Lich / Daedra Lord / King Lysandus');
