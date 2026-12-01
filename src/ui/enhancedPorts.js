@@ -29,6 +29,7 @@ import { SPELLBOOK_RECTS, spellPointCost, spellEffects } from './spellbookWindow
 import { effectWords, spellFrame } from './enhancedSpellbook.js';
 import { totalGoldAmount } from '../justice/court.js';
 import { SPELL_ICON_TOTAL } from './spellIcons.js';
+import { fortuneTempleLabel } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 
 const at = (win, rect, ox = 0, oy = 0) => () => { const [x, y] = centreOf(rect, ox, oy); win.click(x, y); };
 const serviceArtEnabled = () => !isOnlinePage() && pageHas('bankart');
@@ -51,6 +52,7 @@ const guild = {
         { label: 'Talk', act: press(GUILD_RECTS.talk) },
         { label: serviceLabel(w.hooks.service?.()) || t('enhancedPorts.guild.service', 'Service'), act: press(GUILD_RECTS.service), primary: member },
         ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),
+        ...(w.hooks.fortune ? [{ label: fortuneTempleLabel(), act: () => w._fortune() }] : []),   // BUNNYFALL RP-ROLLS
         ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
         ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
         ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),
