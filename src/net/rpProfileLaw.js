@@ -6,6 +6,7 @@ import { maskText } from './nameFilter.js';
 import { contentOn } from '../mods/contentOff.js';
 
 // The profile's fields: [key, the most code points it keeps, one line?]. Order is the editor's and the Story tab's.
+/** @type {ReadonlyArray<readonly [string, number, boolean]>} */
 export const RP_FIELDS = Object.freeze([
   ['tagline', 90, true],
   ['age', 40, true],

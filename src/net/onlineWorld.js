@@ -126,6 +126,7 @@ import { peerIsWolf } from './peerBodies.js';
 import { peerRangeOf } from './peerRange.js';
 import { peerTorchLight, torchPoseByte, waistLanternPoseBit } from '../player/playerTorch.js';
 import { performingTag } from '../trade/tavernSocial.js';
+import { rpPoseField, rpNameTag } from '../rp/rpProfileHost.js';   // BUNNYFALL RP suite
 import { plaqueActionSelection, plaqueLightFirst } from '../items/quickLoot.js';
 import { PLAY_HERE_LABEL, SEAT_MID_TEXT, SEAT_NOTICE } from './oneSeat.js';
 import { playerEntity } from '../characters/playerEntity.js';
@@ -1761,6 +1762,7 @@ export function createOnlineWorld(shared) {
       ...poseHandsOf(rig.playerWeapon.usingRightHand, rig.swing.hand),
       wb: (() => { const l = liveLycanthropy(playerEntity); return l?.isTransformed ? (l.infectionType | 0) || undefined : undefined; })(),
       ...tavernSocial.poseField(),
+      ...rpPoseField(),
       ef: effectVfxBits(playerEntity) || undefined,
       cv: lookConcealBits(playerEntity) || undefined,
       hl: waistLanternPoseBit(playerEntity.lightSource),
@@ -1961,7 +1963,7 @@ export function createOnlineWorld(shared) {
       layer: shared.nameLayer, log: shared.chatLog, colorOf: (id) => shared.social?.colorOf(id) ?? null, blocked,
       renderer, font: townTalk.font, scale, hudScale: enhancedHudScale(),
       extra: noticeCountPoints,
-      mask: (p) => { const q = shared.wildNameMask(p); return q ? performingTag(q, (id) => shared.online?.peers?.get(id)?.shown ?? null) : q; },
+      mask: (p) => { const q = shared.wildNameMask(p); return q ? rpNameTag(performingTag(q, (id) => shared.online?.peers?.get(id)?.shown ?? null)) : q; },
     });
     if (covered) { sayNetStatus(null); return; }
     sayNetStatus(shared.online?.statusLine());

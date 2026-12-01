@@ -21,6 +21,7 @@ import { createChatPanel } from '../ui/chatPanel.js';
 import { createDmBanner } from '../ui/dmBanner.js';
 import { createNameLayer, nameLayerWanted } from '../ui/nameLayer.js';
 import { profileView } from '../ui/profileWindow.js';
+import { installRpProfile, rpCommand, rpRowActions } from '../rp/rpProfileHost.js';   // BUNNYFALL RP suite
 import { hearRestart } from '../ui/restartCountdown.js';
 import { createSiegeHud } from '../ui/siegeHud.js';
 import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
@@ -116,6 +117,7 @@ export function createOnlineSessionWorld(shared) {
   });
   const grants = createGrantHost({ session: () => shared.online, climateAt: (x, y) => maps.getClimateIndex(x, y) });
   const onlineStart = () => {
+    installRpProfile(shared);
     shared.online = new OnlineSession({
       url: trustedServerParam(params.get('server'), getPref('onlineServer'), DEFAULT_SERVER) || getPref('onlineServer') || DEFAULT_SERVER,
       name: storedSession(appStorage())?.name || playerEntity.name || 'Traveller',
@@ -387,6 +389,7 @@ export function createOnlineSessionWorld(shared) {
         } }
         if (shared.cromwark.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffCommands?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffHost?.claims(tabId)) return shared.staffHost.send(tabId, text);
         { const arg = breachCommandOf(text); if (arg != null) { if (!shared.egClient) shared.chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else shared.egClient.command(arg); return true; } }
         if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {
@@ -555,7 +558,7 @@ export function createOnlineSessionWorld(shared) {
       // called.
       social: { onToggle: () => shared.socialPanel?.toggle(), pending: () => shared.social?.pendingCount() ?? 0 },
       nameColor: (id) => shared.social?.cssColorOf(id) ?? null,
-      rowActions: (peerId) => [...socialRowActions(peerId), ...chatSafety.rosterActions(peerId)],
+      rowActions: (peerId, row) => [...(row?.me ? [] : [...socialRowActions(peerId), ...chatSafety.rosterActions(peerId)]), ...rpRowActions(peerId, row)],
       lineActions: (line) => chatSafety.lineActions(line),
       voice: chatSafety.voice,
       bagItems: () => playerEntity.items ?? [],
