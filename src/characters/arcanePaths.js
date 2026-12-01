@@ -169,7 +169,7 @@ const WORDS = Object.freeze({
     spell: t('schools.soulbinder.spell', SOUL_LANCE),
     passiveName: t('schools.soulbinder.passive', 'Soul Well'),
     passive: t('schools.soulbinder.passiveText', 'Each kill restores {pct}% of your magicka ({trapped}% if your Soul Trap was on the target).', { pct: N.soulWell.magicka, trapped: N.soulWell.trapped }),
-    rider: t('schools.soulbinder.rider', 'Restores magicka equal to {pct}% of the damage dealt.', { pct: pc(N.soulLance.share) }),
+    rider: t('schools.soulbinder.rider', 'Restores magicka equal to {pct}% of the damage dealt, at most a quarter of its cost.', { pct: pc(N.soulLance.share) }),
   }),
   hierophant: () => ({
     name: t('schools.hierophant.name', 'Hierophant'),

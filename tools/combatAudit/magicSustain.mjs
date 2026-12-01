@@ -17,6 +17,7 @@ import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { CLASSIC_MINUTES_PER_SECOND } from '../../src/world/worldTick.js';
 import { pathLanded } from '../../src/characters/arcanePowers.js';
+import { _setManaIncomeClockForTests, _resetManaIncomeForTests } from '../../src/magic/manaIncome.js';
 import { signatureSpell } from '../../src/magic/signatureSpells.js';
 import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
 import { EXTRA_SPELL_PTS_MAX_INCREASE } from '../../src/magic/enchantments.js';
@@ -74,7 +75,10 @@ function fight(p, rotation, seed) {
   const me = player(p);
   const target = { ...REF_TARGET, health: 1e9, maxHealth: 1e9, activeEffects: [] };
   const out = WINDOWS.map(() => 0);
-  let now = 0, casts = 0, spent = 0, refunded = 0;
+  let now = 0, casts = 0, spent = 0, refunded = 0, spent60 = 0, income60 = 0;
+  // R3.6: the refund budget (manaIncome.js) runs on the fight's own clock.
+  _resetManaIncomeForTests();
+  _setManaIncomeClockForTests(() => now);
   const hurt = (n) => { if (n > 0) WINDOWS.forEach((w, i) => { if (now <= w) out[i] += n; }); };
   const sinks = { hurt };
   const interval = CAST_RECOVER_S / castRate(me);
@@ -86,39 +90,47 @@ function fight(p, rotation, seed) {
       const cost = calculateCastCost(sp, me).sp;
       if (me.magicka >= cost) {
         me.magicka -= cost; spent += cost; casts++;
+        if (now <= 60) spent60 += cost;
         const before = me.magicka;
         const r = applySpell(sp, me.level, target, sinks, rolls, { entity: me, cast: { cost, raw: rawCastCost(sp, me).sp } });
         if (p.path) pathLanded({ caster: me, target, foe: null, spell: sp, r, took: r.damage, cast: { cost } });
         refunded += me.magicka - before;
+        if (now <= 60) income60 += me.magicka - before;
         nextCast = now + interval;
       } else nextCast = nextRound;   // magicka only returns on a round
     } else {
       now = nextRound;
       tickActiveEffects(target, sinks, rolls);
+      const had = me.magicka;
       if (p.kit?.regenPctPerRound) me.magicka = Math.min(me.maxMagicka, me.magicka + (me.maxMagicka * p.kit.regenPctPerRound) / 100);
+      if (now <= 60) income60 += me.magicka - had;
       nextRound += ROUND_S;
     }
   }
-  return { out, casts, spent, refunded, interval, max: me.maxMagicka };
+  _setManaIncomeClockForTests(null);
+  return { out, casts, spent, refunded, interval, max: me.maxMagicka, spent60, income60 };
 }
 
 function run(p, name, rotation) {
   setLane(p);
   KIT = p.kit ?? null;
   const acc = WINDOWS.map(() => 0);
-  let casts = 0, spent = 0, refunded = 0, interval = 0, max = 0;
+  let casts = 0, spent = 0, refunded = 0, interval = 0, max = 0, spent60 = 0, income60 = 0;
   for (let s = 0; s < N; s++) {
     const r = fight(p, rotation, 1000003 * (s + 1));
     r.out.forEach((v, i) => { acc[i] += v; });
-    casts += r.casts; spent += r.spent; refunded += r.refunded; interval = r.interval; max = r.max;
+    casts += r.casts; spent += r.spent; refunded += r.refunded; interval = r.interval; max = r.max; spent60 += r.spent60; income60 += r.income60;
   }
   KIT = null;
-  return [p.id, name, max, interval.toFixed(3), ...acc.map((v) => (v / N).toFixed(0)), (casts / N).toFixed(1), (spent / N).toFixed(0), (refunded / N).toFixed(0)];
+  // R3.6 (A7): income (regen + refunds) as a share of what the caster spent in the first 60 s, and refunds as a share
+  // of everything spent in 300 s.
+  return [p.id, name, max, interval.toFixed(3), ...acc.map((v) => (v / N).toFixed(0)), (casts / N).toFixed(1), (spent / N).toFixed(0), (refunded / N).toFixed(0),
+    (spent60 / N).toFixed(0), (income60 / N).toFixed(0), (spent60 ? income60 / spent60 : 0).toFixed(3), (spent ? refunded / spent : 0).toFixed(3)];
 }
 
 const book = allRecords().filter((s) => s.source === 'SPELLS.STD' && !s.name.startsWith('!') && s.rangeType !== 0
   && s.effects.some((e) => (e.type === 4 || e.type === 1) && e.subType === 0));
-const rows = [['profile', 'rotation', 'max_magicka', 'cast_interval_s', ...WINDOWS.map((w) => `dmg_${w}s`), 'casts_300s', 'sp_spent_300s', 'sp_refunded_300s']];
+const rows = [['profile', 'rotation', 'max_magicka', 'cast_interval_s', ...WINDOWS.map((w) => `dmg_${w}s`), 'casts_300s', 'sp_spent_300s', 'sp_refunded_300s', 'sp_spent_60s', 'sp_income_60s', 'income_share_60s', 'refund_share_300s']];
 for (const p of PROFILES) {
   setLane(p);
   const me = player(p);

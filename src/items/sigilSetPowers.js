@@ -8,6 +8,7 @@ import { registerPlayerDamageMod, registerPlayerDeathSave, registerPlayerHurtLis
 import { registerPlayerKillListener } from '../player/playerKills.js';
 import { registerSpellCostMod } from '../magic/spellcost.js';
 import { healMine, manaMine } from '../player/playerHeal.js';
+import { refundMana, killMana } from '../magic/manaIncome.js';
 import { registerPlayerCastListener } from '../magic/playerCasts.js';
 import { RESIST_ELEMENTS } from './lootRarity.js';
 import { CAST_SETTING_MAX } from '../net/wire.js';
@@ -239,9 +240,10 @@ export function setCast(entity, spell, cost) {
   if (Number.isInteger(el) && el >= 0 && el < ELEMENT_FLAGS.length) _s.armed = el;
   _s.lastCost = Number.isFinite(cost) && cost > 0 ? cost : 0;
 }
+// R3.6 (MAG-09): the first weapon hit after a spell hands back a share of its cost, once, through the refund budget.
 function returned(attacker) {
   const v = _s.lastCost > 0 ? tierOf(attacker, 'panoply', 1) : null;
-  if (v) manaMine(attacker, (_s.lastCost * v.refund) / 100);
+  if (v) { refundMana(attacker, (_s.lastCost * v.refund) / 100); _s.lastCost = 0; }
 }
 
 const flat2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -601,7 +603,7 @@ export function setKill(entity = null) {
     _s.harvestReady = now + harvest.recover;
     _s.recovering.add('harvest');
     healMine(me, ((me.maxHealth ?? 0) * harvest.heal) / 100);
-    manaMine(me, ((me.maxMagicka ?? 0) * harvest.heal) / 100);
+    killMana(me, entity, harvest.heal);
     say(HARVEST_TEXT.proc(harvest.heal));
     sound('harvest');
   }

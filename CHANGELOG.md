@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Magicka you get back from hits and spells (Soul Lance, Unravel, Beguile, the Battlemage's Panoply, Arcane Conduit) now comes from one small pool that refills over time, so it tops you up but can no longer keep you casting forever. Soul Lance gives back at most a quarter of what it cost, and the Panoply refunds once per spell, on your first hit after it.
+- Changed: Magicka from a kill (Wellspring, Soul Siphon, Firmament stars, Death's Due, Soul Well, the Wyrd harvest) adds up to at most 15% of your magicka per kill.
+- Changed: Online, the "Inability To Regen Spell Points" disadvantage no longer gives class points when you make a class, because resting restores magicka online anyway.
 - Changed: Spells you make at the Spell Maker now cost magicka (and gold) for what they do at your current level: the "per level" part of a spell is priced at the level you cast it, so the same spell costs more as you level. Spells you already made keep working at their new price.
 - Changed: Putting the same effect in a spell two or three times still works, but each copy counts half as much as the one before (three copies hit about 1.75 times as hard as one) and is priced the same way. Damage and healing over time now cost what they deal over their whole duration.
 - Changed: Spell cost cuts from gear and Firmament stars together take at most half off a spell, and no spell costs less than 5 magicka after them. Skill past 100 makes your spells stronger, not cheaper: a spell costs what it costs at 100. Spell power, school mastery past 100 and cost cuts now flatten out together the way weapon bonuses do.

@@ -15,6 +15,7 @@ import { registerAbsorptionChance } from '../magic/absorption.js';
 import { pendingPlayerBlow } from '../items/sigilSetPowers.js';
 import { foeGroup } from '../items/lootPowers.js';
 import { healMine, manaMine } from '../player/playerHeal.js';
+import { killMana } from '../magic/manaIncome.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { setOnlineLayerExtra, renownHpOf, renownMpOf } from './renownLayer.js';
 import { evenHpOf } from './levelEven.js';
@@ -127,7 +128,7 @@ export function firmamentKill(foe) {
   const m = me();
   const c = fight(m);
   if (c.killHeal) healMine(m, (m.maxHealth * c.killHeal) / 100);
-  if (c.killMana) manaMine(m, (m.maxMagicka * c.killMana) / 100);
+  if (c.killMana) killMana(m, foe, c.killMana);
 }
 export function firmamentRound(entity) {
   if (!mine(entity)) return;

@@ -20,6 +20,15 @@ export const SPELL_ECONOMY = Object.freeze({
   // R3.5 (D6): the i-th repeat of an effect (same type and subtype) in one spell counts 0.5^i, in its magnitude and
   // chance when it lands and in its price (three copies: 1 + 0.5 + 0.25 = 1.75x one).
   DUPLICATE_WEIGHT: 0.5,
+  // R3.6 (13 C3, A7): magicka handed back by hits and casts (Soul Lance, Unravel, Beguile, the Panoply, Conduit) passes
+  // one budget per caster: it refills `perSecondPct` of max magicka a second and holds at most `burstPct` (15% a minute
+  // and a 5% start; with Firmament's 1% a round, a caster's income stays under 25% of what it spends in 60 s).
+  REFUND: Object.freeze({ perSecondPct: 0.25, burstPct: 5 }),
+  // R3.6 (MAG-08): Soul Lance hands back a share of the damage, never more than this share of what the cast cost.
+  SOUL_LANCE_PAID_MOST: 0.25,
+  // R3.6 (MAG-12): every kill restore together (loot Wellspring and Soul Siphon, Firmament, Death's Due, Soul Well,
+  // the Wyrd harvest) gives at most this percent of max magicka for one kill.
+  KILL_RESTORE_MOST: 15,
 });
 
 /** R3.5 (D6): the weight of each of a spell's effects (1 for the first of its kind, then 0.5, 0.25 ...). */

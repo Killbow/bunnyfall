@@ -172,3 +172,23 @@ Acceptance (benchmarks.mjs --n 100, DPS over 60 s; before -> after):
 - extreme L45: Fireball 600.8 -> 210.3, custom 1,820.4 -> 116 (Claymore 147.4).
 - magicSpellmaker L30 best made damage/sp (1-3 effects, any range) / Fireball's at the same skill and lane: 1.38 / 1.36
   / 1.23 / 1.23 at skill 50 / 75 / 100 / 140 online (**<= 2x**; was 35 vs 17.3 at s100, 72.3 at s140 online).
+
+## R3.6 magicka sustain (branch `combat/r3-6-sustain`, base `combat/r3-5-spells`)
+
+Done:
+- `src/magic/manaIncome.js` (new leaf): `refundMana` (one budget per caster: refills 0.25% of max magicka a second,
+  holds at most 5%) and `killMana` (all restores for one foe together at most 15% of max). Numbers in
+  `balance/spells.js` (`REFUND`, `SOUL_LANCE_PAID_MOST` 0.25, `KILL_RESTORE_MOST` 15).
+- Refunds through the budget: Soul Lance `min(damage / 4, paid / 4)` (MAG-08), Unravel, Beguile, Conduit, the Panoply
+  (now once per cast: `lastCost` clears on the refund, MAG-09; its text says so). Kill restores through the cap: loot
+  Wellspring and Soul Siphon, Firmament `killMana`, Death's Due, Soul Well, the Wyrd harvest (MAG-12).
+- MAG-15: online, Inability To Regen Spell Points is worth 0 class points (`advDisAdjustment`; resting ignores it
+  online). Classes already made keep their numbers until a respec.
+- `magicSustain.mjs`: the budget runs on the fight's clock; new columns `sp_spent_60s`, `sp_income_60s`,
+  `income_share_60s` (regen + refunds / spend in the first 60 s) and `refund_share_300s`.
+
+Acceptance (`magicSustain.mjs`, 1000 seeds):
+- Soul Lance, kit + Soulbinder: refunded / spent in 300 s 16,525 / 16,721 (**98.8%**, R3.4 base) -> 183 / 756 (24%,
+  R3.5 pricing alone) -> 59 / 630 (**9.4%**); online no gear 97 / 361 (27%, pre-R3) -> 15 / 282 (5.3%).
+- Income share of the first 60 s spend: every kit profile 0.107-0.173, Renown 50 + one ExtraSpellPts item (XV-T1 S2)
+  0.108-0.132: **inside the 25% budget** (A7).

@@ -32,7 +32,7 @@ related:
 invariants:
   - "`brewedLeftSql` (`server-account/src/craftWrits.js`) sums all `prof_brews` rows plus single-trait cauldron `prov_makes` minus filled writ quantities without checking `witnessed`, and `pieceOkSql` accepts crafts where `bought_with` is not `'gold'` or `loose = 1`."
   - "`CRAFT_WRITS_PER_DAY` equals `MARKS_FAUCETS.craftWrit.perDay` (`3` per account per UTC day, enforced as `craft-writ-cap`), and `CRAFT_WRIT_PAY_MAX = 200` caps payout by trimming count first."
-  - "All Firmament and jewelry magicka gains route through `manaMine` (`src/player/playerHeal.js`): Font of Magnus and Clarity (`{ mpRegen: 2, mp: 8 }`) restore `0.2%` per round via `firmamentRound`, and Soul Siphon (`{ killMana: 3 }`) restores `3%` per kill via `firmamentKill` while `firmamentAwake` is true."
+  - "Firmament and jewelry regen route through `manaMine` (`src/player/playerHeal.js`): Font of Magnus and Clarity (`{ mpRegen: 2, mp: 8 }`) restore `0.2%` per round via `firmamentRound`; Soul Siphon (`{ killMana: 3 }`) restores `3%` per kill via `firmamentKill` -> `killMana` (`src/magic/manaIncome.js`, all of one kill's restores together at most `KILL_RESTORE_MOST` 15%) while `firmamentAwake` is true."
 traps:
   - "Court writs, Stores spending, and Masterwork eligibility still enforce `WRIT_ORIGINS = ['own', 'bought']`, and client-only temple or Dark Brotherhood potions never register in `prof_brews`."
   - "Unlike Firmament stars (which sleep offline, during `sigilDueling()`, or with `_mentor` set), `lootKill` (Wellspring) checks only `mine(me)`."

@@ -32,6 +32,7 @@ import { isNight } from '../world/worldClock.js';
 import { hudText } from '../ui/notify.js';
 // Heals live in playerHeal.js so sigilSetPowers.js, which this file imports, can share them.
 import { healMine, manaMine, _resetPlayerHealForTests } from '../player/playerHeal.js';
+import { refundMana, killMana } from '../magic/manaIncome.js';
 import { weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { friendlyProtected } from '../combat/playerWeapon.js';
@@ -193,7 +194,7 @@ export function lootStrike(attacker, target, damage, weapon, info = null) {
       case 'quake': if (weapon && !ranged(weapon)) quake(target, rider(damage, 'quake', p.share), p.metres, p.name); break;
       case 'echo': if (_rand() * 100 < p.chance) again(target, rider(damage, 'echo'), p.name); break;
       case 'fists': if (!weapon) again(target, rider(damage, 'fists', p.share), p.name); break;
-      case 'conduit': if (whole) gainMana(attacker, p.mana); break;
+      case 'conduit': if (whole) refundMana(attacker, p.mana); break;
       case 'flow': if (whole) { _s.flow = Math.min(p.max, flowStacks(now) + 1); _s.flowUntil = now + p.seconds; } break;
       case 'toll': if (weapon) { _tolls.set(weapon, ((_tolls.get(weapon) ?? 0) + 1) % p.every); _lastToll = { foe: target, at: now, weapon }; } break;
       case 'dragonfire': if (weapon && foeGroup(target) === p.group) dragonfire(target, rider(damage, 'dragonfire', p.share), p.metres, p.group, p.name); break;
@@ -342,7 +343,7 @@ export function lootKill(foe) {
   const door = playerDoor();
   const me = door?.player?.() ?? playerEntity;
   const well = mine(me) ? Math.min(WELLSPRING_CAP, wornSum(me, 'wellspring')) : 0;
-  if (well > 0 && me.maxMagicka > 0) gainMana(me, (me.maxMagicka * well) / 100);
+  if (well > 0 && me.maxMagicka > 0) killMana(me, foe, well);
   const powers = wornPowers(me);
   if (!powers.length) return;
   const now = _now();
@@ -350,7 +351,7 @@ export function lootKill(foe) {
     switch (p.kind) {
       case 'sanctified': if (foeGroup(foe) === p.group) healMine(me, (me.maxHealth * p.heal) / 100); break;
       case 'rage': healMine(me, (me.maxHealth * p.heal) / 100); break;
-      case 'siphon': gainMana(me, (me.maxMagicka * p.pct) / 100); break;
+      case 'siphon': killMana(me, foe, p.pct); break;
       case 'tribute': { const g = p.gold * Math.max(1, foe.level | 0); addGoldPieces(me, g); say(`Tribute: ${g} gold.`); break; }
       case 'toll': if (p.refund && _lastToll?.foe === foe && now - _lastToll.at <= TOLL_REFUND_S && Array.isArray(me?.items)) { addItem(me.items, bowDamageArrow()); _lastToll = null; } break;
       case 'undertow': { const u = _undertow.get(foe); if (u && now - u.at <= TOLL_REFUND_S) { healMine(me, (me.maxHealth * p.heal) / 100); _undertow.delete(foe); } break; }

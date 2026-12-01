@@ -1,6 +1,7 @@
 // The special advantages and disadvantages rules from DFU's CreateCharSpecialAdvantageWindow
 // (MIT, Daggerfall Workshop): the pick lists, limits, incompatible pairs, and difficulty table.
 import { localizedStrings } from '../ui/textManager.js';
+import { isOnlinePage } from '../platform/onlineLane.js';
 
 export const ADVANTAGE_KEYS = Object.freeze([
   'acuteHearing', 'adrenalineRush', 'athleticism', 'bonusToHit',
@@ -113,7 +114,11 @@ const SECONDARY_BLIND = Object.freeze(new Set([
   'expertiseIn', 'immunity', 'resistance', 'criticalWeakness',
   'forbiddenShieldTypes', 'forbiddenWeaponry', 'lowTolerance', 'phobia',
 ]));
-export function advDisAdjustment(primary, secondary = '') {
+// R3.6 (MAG-15): online, resting restores magicka whatever the class (rest.js restIgnoresNoRegen), so Inability To
+// Regen Spell Points costs nothing there and gives no class points back.
+export const ONLINE_FREE_DISADVANTAGES = Object.freeze(new Set(['inabilityToRegen']));
+export function advDisAdjustment(primary, secondary = '', { online = isOnlinePage() } = {}) {
+  if (online && ONLINE_FREE_DISADVANTAGES.has(primary)) return 0;
   return DIFFICULTY[SECONDARY_BLIND.has(primary) ? primary : primary + secondary] ?? 0;
 }
 

@@ -14,6 +14,8 @@ import { registerMagicRoundHook } from '../world/worldTick.js';
 import { registerAbsorptionChance } from '../magic/absorption.js';
 import { pendingPlayerBlow } from '../items/sigilSetPowers.js';
 import { healMine, manaMine } from '../player/playerHeal.js';
+import { refundMana, killMana } from '../magic/manaIncome.js';
+import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 import { playerDoor } from '../player/playerDoor.js';
 import { isMagicallyConcealed } from '../magic/effects.js';
 import { near, foeGroup, elementShare } from '../items/lootPowers.js';
@@ -150,10 +152,10 @@ export function pathKill(foe) {
   const id = awakePathId(m);
   if (id === 'necromancer') {
     healMine(m, (m.maxHealth * N.deathsDue.health) / 100);
-    manaMine(m, (m.maxMagicka * N.deathsDue.magicka) / 100);
+    killMana(m, foe, N.deathsDue.magicka);
   } else if (id === 'soulbinder') {
     const trapped = (foe.activeEffects ?? []).some((a) => a.kind === 'soulTrap' && !a.ended && !a.by);
-    manaMine(m, (m.maxMagicka * (trapped ? N.soulWell.trapped : N.soulWell.magicka)) / 100);
+    killMana(m, foe, trapped ? N.soulWell.trapped : N.soulWell.magicka);
   }
 }
 export const pathAbsorbChance = (target) => (awakePathId(target) === 'wardwright' && _now() < _s.wardUntil ? N.prismaticWard.chance : 0);
@@ -187,7 +189,7 @@ export function pathLanded({ caster = null, target = null, foe = null, spell = n
       if (landed > 0) castOnMe(selfBundle(spellName('shadowcaster'), 24, 0, N.shadowBolt.rounds));
       break;
     case 'spellbreaker':
-      if (landed > 0) manaMine(caster, paid * N.unravel.back);
+      if (landed > 0) refundMana(caster, paid * N.unravel.back);
       break;
     case 'bloodmage':
       if (landed > 0 && target.health > 0 && share(target) < N.bloodBoil.below) hurt(foe, landed);
@@ -205,13 +207,14 @@ export function pathLanded({ caster = null, target = null, foe = null, spell = n
       }
       break;
     case 'enchanter':
-      if (r.pacify && foe?.ai && foe.ai.isHostile !== false) manaMine(caster, paid);
+      if (r.pacify && foe?.ai && foe.ai.isHostile !== false) refundMana(caster, paid);
       break;
     case 'necromancer':
       if (landed > 0) healMine(caster, landed * N.siphonLife.share);
       break;
     case 'soulbinder':
-      if (landed > 0) manaMine(caster, landed * N.soulLance.share);
+      // R3.6 (MAG-08): a share of the damage, at most a quarter of what the cast cost, through the refund budget.
+      if (landed > 0) refundMana(caster, Math.min(landed * N.soulLance.share, paid * SPELL_ECONOMY.SOUL_LANCE_PAID_MOST));
       break;
     default: break;
   }

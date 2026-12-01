@@ -210,7 +210,7 @@ export const SIGIL_SETS = Object.freeze({
         (v) => `+${v.resist} to every resistance, +${v.magicka} magicka`,
         (v) => `+${v.resist} all resists, +${v.magicka} magicka`),
       tier(4, 'battlemages-discipline', "Battlemage's Discipline", { armed: [20, 50], refund: [5, 15] },
-        (v) => `Casting a spell adds its element to your next weapon hit for ${v.armed}% more damage. Each weapon hit restores ${v.refund}% of your last spell's cost as magicka`,
+        (v) => `Casting a spell adds its element to your next weapon hit for ${v.armed}% more damage. Your first weapon hit after a spell restores ${v.refund}% of its cost as magicka`,
         (v) => `Cast arms blow +${v.armed}%, ${v.refund}% MP back`),
       tier(6, 'battlemages-reprieve', "Battlemage's Reprieve", { shield: [15, 40], recover: [240, 120] },
         (v) => `When a hit drops you below ${Math.round(REPRIEVE_BELOW * 100)}% health, you gain a shield worth ${v.shield}% of your max health for ${REPRIEVE_SECONDS} s, and allies within ${REPRIEVE_METRES} m get half of it. Recovers in ${v.recover} s`,
