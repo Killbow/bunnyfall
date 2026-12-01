@@ -86,8 +86,11 @@ let _swingReader = null;
 export function registerSwingReader(fn) { _swingReader = typeof fn === 'function' ? fn : null; }
 let _animTimeOverride = null;
 export function registerMeleeWeaponAnimTime(fn) { _animTimeOverride = typeof fn === 'function' ? fn : null; }
+// The classic recovery after a shot, floored at BOW_COOLDOWN_MIN so raised Speed can no longer bring it to zero; the
+// crossbow (x2) and ballista (x3) multiply the floored time (fix plan S3a.7, STA-16).
+export const BOW_COOLDOWN_MIN = 0.35;
 export function getBowCooldownTime(liveSpeed) {
-  return (10 * (100 - liveSpeed) + 800) / CLASSIC_FRAME_UPDATE;
+  return Math.max(BOW_COOLDOWN_MIN, (10 * (100 - liveSpeed) + 800) / CLASSIC_FRAME_UPDATE);
 }
 
 export const MAX_GESTURE_SECONDS = 1.0;
