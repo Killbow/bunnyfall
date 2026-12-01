@@ -24,7 +24,7 @@ related:
   - martial-passives-signatures-and-riders
 invariants:
   - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
-  - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row; `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
+  - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row (a critical on an opened blow adds its bonus into the pool through `criticalOpening`, R3.2); `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
   - "Unaware lines call `poolOpening(info, share)`; without `info.opening` (estimates) they multiply on their own as before."
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."

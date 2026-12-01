@@ -20,7 +20,7 @@ import { installRoleplayRealism } from '../../src/mods/rrInstall.js';
 import { getMeleeWeaponAnimTime, swingPacePct, SWING_FRAME_MIN, MELEE_NUM_FRAMES, HIT_FRAME_MELEE } from '../../src/characters/weaponStates.js';
 import '../../src/combat/swingLaw.js';
 import '../../src/combat/meleeCleave.js'; // registers the whole melee rework (weapon rows, families, pierce, shield block, burden)
-import { installPcaao, uninstallPcaao, pcaaoModules, pcaaoCriticalStrike, pcaaoNaturalDamageResistance, pcaaoArmorDamageReductionWithWeapon, pcaaoArmorMaterialIdentifier, PCAAO_REDUCTION_ROWS } from '../../src/combat/pcaao.js';
+import { installPcaao, uninstallPcaao, pcaaoModules, pcaaoCriticalStrike, pcaaoLuckTerm, pcaaoNaturalDamageResistance, pcaaoArmorDamageReductionWithWeapon, pcaaoArmorMaterialIdentifier, PCAAO_REDUCTION_ROWS } from '../../src/combat/pcaao.js';
 import { calculateAttackDamage, formulaOverride } from '../../src/combat/formulas.js';
 import { weaponBlowMods, newMods } from '../../src/characters/entityMods.js';
 import { equipEnemy } from '../../src/combat/hostCombat.js';
@@ -226,10 +226,11 @@ function probes() {
       const p = makePlayer({ statsO: { luck }, crit: 100 });
       let c = 0; for (let i = 0; i < 20000; i++) if (pcaaoCriticalStrike(p, Math.random)) c++;
       // lawful: within the Firmament cap (luck 100 + 15); higher values probe the formula only.
-      rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: Math.floor(Math.fround((luck - 50) / 25)), lawful: luck <= 115 });
+      rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: +pcaaoLuckTerm(luck).toFixed(3), lawful: luck <= 115 });
     }
     out.critVsLuck = rows;
-    // Since fix plan S3a.1 the luck term is clamped to -2..2 (divisor 2..6), so crit chance never falls as Luck rises.
+    // Since fix plan S3a.1 the luck term is clamped to -2..2 (divisor 2..6), so crit chance never falls as Luck rises;
+    // since R3.2 it is continuous and the chance stops at 60% (D3).
     out.critVsLuckMonotonic = rows.every((r, i) => i === 0 || r.critChance >= rows[i - 1].critChance - 0.02);
     const p0 = makePlayer({ statsO: { luck: 150 }, crit: 0 });
     out.critZeroSkillLuck150 = pcaaoCriticalStrike(p0, () => 0.5);

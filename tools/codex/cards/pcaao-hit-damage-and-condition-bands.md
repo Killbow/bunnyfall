@@ -9,6 +9,7 @@ files:
   - src/combat/clawMetal.js
   - src/combat/playerWeapon.js
   - src/mods/rrRealism.js
+  - src/combat/balance/offence.js
 routes: []
 tables: []
 replacesBible:
@@ -21,7 +22,7 @@ related:
 invariants:
   - "`pcaaoSuccessfulHit` clamps final hit chance to `PCAAO_HIT_CHANCE_MIN = 3` through `PCAAO_HIT_CHANCE_MAX = 97` in both directions."
   - "`pcaaoDamageModifier` equals `floor((STR - 50) / 10)`, and `pcaaoWeaponToHit` equals `materialModifier * 2 + 2` (giving Daedric `+14` rather than stock `+60`)."
-  - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `crit / (4 - luckTerm)`, with `pcaaoLuckTerm` clamped to -2..2 (divisor 2..6); `combatStats.criticalModel` reads the same term."
+  - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `pcaaoCritChance` = `crit / (4 - luckTerm)`, `pcaaoLuckTerm` continuous and clamped to -2..2 (divisor 2..6), at most `OFFENCE.CRIT.chanceMost` 60% (R3.2, D3); the multiplier is `pcaaoCritMultiplier` (x2.0 at 100, bending towards x2.8), and a critical on an opened blow adds its bonus into the opening pool (`criticalOpening`). `combatStats.criticalModel` reads the same two functions."
 traps:
   - "In `pcaaoArmorToHit`, players use `100 + entityEnchantArmorMod - entityArmorPoints` (the stock core's enchant sign), class enemies use flat `60`, and monsters read the struck slot in `armorValues`."
   - "Unarmed class enemies throw the fist roll from their own Hand-to-Hand plus `damageModifier`; monsters keep their attack spans."

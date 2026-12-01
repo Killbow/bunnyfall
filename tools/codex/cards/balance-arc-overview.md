@@ -22,7 +22,7 @@ related:
   - vampire-vitae-blood-and-feeding
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
-  - "Every attacker (player or enemy) computes `chanceToHitMod = Math.ceil(skill * 1.5)` in `pcaaoAttackDamage` and rolls critical hits through `pcaaoCriticalStrike` as `crit / (4 - Math.floor((luck - 50) / 25))`."
+  - "Every attacker (player or enemy) computes `chanceToHitMod = Math.ceil(skill * 1.5)` in `pcaaoAttackDamage` and rolls critical hits through `pcaaoCriticalStrike` at `pcaaoCritChance`: `crit / (4 - luckTerm)`, the Luck term continuous in -2..2, at most 60% (R3.2)."
   - "`pcaaoArmorToHit` preserves asymmetric armor evaluation: a player uses `100` plus the enchant armour mod (stock sign) minus armour points, a class enemy uses a flat `60`, and a monster uses its struck body-part value."
   - "`pcaaoAlterDamageBasedOnWepCondition` bonus bands at `76%+` condition (blade `1.3x` and `1.1x`, blunt `1.1x`) apply only when `sharpEdge` (the gear wear option) is active; `pcaaoAlterArmorReducBasedOnItemCondition` checks the same switch."
   - "Human bare-fist attacks (outside beast form) apply `weaponBlowMods(null, ...)` in both `handToHandAttackDamage` and `pcaaoHandToHandAttackDamage`."
@@ -46,7 +46,7 @@ The Balance Arc unifies player and enemy strike math in `src/combat/pcaao.js`, g
 
 ## Symmetric Strike and Critical Rolls
 
-In `pcaaoAttackDamage` (`src/combat/pcaao.js`), both player and enemy attackers derive `chanceToHitMod = Math.ceil(skill * 1.5)` and roll critical hits via `pcaaoCriticalStrike` using `crit / (4 - Math.floor((luck - 50) / 25))`. Landing a critical hit scales damage by `critDamMulti = 1 + Math.trunc(crit / 5) * 0.05` and adds `critHitAddi = Math.trunc(crit / 4)`. Target armor resolution in `pcaaoArmorToHit` stays asymmetric: players subtract armor modifiers and points from `100`, class enemies use a flat `60`, and monsters read their body-part armor table.
+In `pcaaoAttackDamage` (`src/combat/pcaao.js`), both player and enemy attackers derive `chanceToHitMod = Math.ceil(skill * 1.5)` and roll critical hits via `pcaaoCriticalStrike` (at most 60%). A critical scales damage by `pcaaoCritMultiplier` (x2.0 at 100, bending towards x2.8) and adds `critHitAddi = Math.trunc(crit / 4)`. Target armor resolution in `pcaaoArmorToHit` stays asymmetric: players subtract armor modifiers and points from `100`, class enemies use a flat `60`, and monsters read their body-part armor table.
 
 ## Condition Bonuses, Bare Fists, and Short Blades
 

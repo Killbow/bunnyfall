@@ -120,37 +120,37 @@
   {
    "luck": 125,
    "critChance": 0.5061,
-   "luckTerm": 3,
+   "luckTerm": 2,
    "lawful": false
   },
   {
    "luck": 149,
    "critChance": 0.503,
-   "luckTerm": 3,
+   "luckTerm": 2,
    "lawful": false
   },
   {
    "luck": 150,
    "critChance": 0.5041,
-   "luckTerm": 4,
+   "luckTerm": 2,
    "lawful": false
   },
   {
    "luck": 174,
    "critChance": 0.5026,
-   "luckTerm": 4,
+   "luckTerm": 2,
    "lawful": false
   },
   {
    "luck": 175,
    "critChance": 0.4986,
-   "luckTerm": 5,
+   "luckTerm": 2,
    "lawful": false
   },
   {
    "luck": 200,
    "critChance": 0.4965,
-   "luckTerm": 6,
+   "luckTerm": 2,
    "lawful": false
   }
  ],
@@ -426,11 +426,11 @@
  },
  "sneakStack": {
   "meanPerHit_front": 24.066,
-  "backstab100": 60.056,
-  "unaware": 56.018,
-  "backstab100_unaware": 62.33,
-  "ratio_backstab_unaware": 2.59,
-  "ratio_max": 2.59,
+  "backstab100": 49.024,
+  "unaware": 46.215,
+  "backstab100_unaware": 50.476,
+  "ratio_backstab_unaware": 2.097,
+  "ratio_max": 2.097,
   "withinOpeningCap": true
  },
  "swingPace": [

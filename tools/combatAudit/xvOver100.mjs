@@ -34,7 +34,7 @@ const { EFFECTIVE_SKILL_MAX, effectiveSkill, overcapClimbSpeed } = await import(
 const { RARE_FLAVOURS, AFFIX_RANGES } = await import('../../src/items/lootRarity.js');
 const { statDef } = await import('../../src/net/firmament/firmamentLaw.js');
 const { BLESSING_SKILL_MAX } = await import('../../src/systems/legacy/heirloom.js');
-const { pcaaoCriticalStrike, pcaaoSuccessfulHit, pcaaoModules, pcaaoNaturalDamageResistance, pcaaoArmorDamageReductionWithWeapon, PCAAO_HIT_CHANCE_MIN, pcaaoWeaponAttackDamage, SILVER_DOUBLED_CAREERS } = await import('../../src/combat/pcaao.js');
+const { pcaaoCriticalStrike, pcaaoCritMultiplier, pcaaoSuccessfulHit, pcaaoModules, pcaaoNaturalDamageResistance, pcaaoArmorDamageReductionWithWeapon, PCAAO_HIT_CHANCE_MIN, pcaaoWeaponAttackDamage, SILVER_DOUBLED_CAREERS } = await import('../../src/combat/pcaao.js');
 const { calculateAttackDamage, calculateEnemyPacification } = await import('../../src/combat/formulas.js');
 const { runSpeed } = await import('../../src/player/motor.js');
 const { calculateCastCost, effectCost, CAST_COST_FLOOR } = await import('../../src/magic/spellcost.js');
@@ -141,7 +141,8 @@ function critRate(crit, luck, n = 20000) {
   for (let i = 0; i < n; i++) if (pcaaoCriticalStrike(p, r)) c++;
   return c / n;
 }
-const critMult = (crit) => 1 + Math.trunc(crit / 5) * 0.05; // pcaao.js:798 (critDamMulti, local)
+// Since fix plan R3.2 the multiplier is exported: x2.0 at 100, then the curve towards x2.8 (D3).
+const critMult = (crit) => pcaaoCritMultiplier(crit);
 function meanPerHit(build, n = 4000) {
   const r = rng(7);
   const foe = makeFoe('monster_av0');
@@ -206,7 +207,7 @@ function castCost(skill, { online, mixed = false } = {}) {
 const CONSUMERS = {
   [SKILLS.CriticalStrike]: [
     ['crit chance LUC 100 (pcaao.js:280)', (v) => +critRate(v, 100).toFixed(3)],
-    ['crit multiplier (pcaao.js:798)', (v) => +critMult(v).toFixed(2)],
+    ['crit multiplier (pcaao.js pcaaoCritMultiplier)', (v) => +critMult(v).toFixed(2)],
     ['mean per hit, daedric katana STR 100 vs armour-0 monster', (v) => meanPerHit(critBuild(v)).perHit],
   ],
   [SKILLS.Dodging]: [['level-30 class foe (skill 95) hit chance on player (pcaao.js:238, clamp 3..97)', (v) => +enemyHitChance(v).toFixed(3)]],

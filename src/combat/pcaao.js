@@ -29,7 +29,8 @@ import {
   silverDoubles,
 } from './formulas.js';
 import { meanerMonstersOn } from './pcaaoMeanerMonsters.js';
-import { newOpening, openingBlow } from './openingPool.js';
+import { newOpening, openingBlow, criticalOpening } from './openingPool.js';
+import { OFFENCE, hyperbolicAboveKnee } from './balance/offence.js';
 import { RR_VENDOR, rrAdjustWeaponHitChanceMod, rrAdjustWeaponAttackDamage } from '../mods/rrRealism.js';
 
 export { MEANER_MONSTERS, meanerMonstersRow, meanerMonstersOn } from './pcaaoMeanerMonsters.js';
@@ -281,13 +282,23 @@ export function pcaaoBackstabDamage(damage, backstabbingLevel, rolls, say) {
 }
 
 // The luck term clamped to -2..2 as the C# intends (it computes the clamp and discards it), so the crit divisor stays
-// 2..6: Luck 125+ no longer means a certain critical, nor 175+ never one (fix plan S3a.1, MEL-05 / STA-11).
-export const pcaaoLuckTerm = (luck) => Math.max(-2, Math.min(2, Math.floor(F((luck - 50) / 25))));
+// 2..6: Luck 125+ no longer means a certain critical, nor 175+ never one (fix plan S3a.1, MEL-05 / STA-11). Since R3.2
+// (owner decision D3) the term is continuous: each point of Luck moves the chance, not each 25.
+export const pcaaoLuckTerm = (luck) => Math.max(-2, Math.min(2, F((luck - 50) / 25)));
+/** The critical chance in percent: crit / (4 - luckTerm), at most OFFENCE.CRIT.chanceMost (60, R3.2). */
+export const pcaaoCritChance = (crit, luck) => Math.max(0, Math.min(OFFENCE.CRIT.chanceMost, int(crit / (4 - pcaaoLuckTerm(luck)))));
+/**
+ * The critical multiplier (R3.2, D3: its own channel): +5% per 5 points as before up to x2.0 at 100, then the curve
+ * bends towards x2.8 (OFFENCE.CRIT knee 1.0, span 0.8). On a blow an opener raised, its bonus joins the opening pool.
+ * @param {number} crit
+ */
+export function pcaaoCritMultiplier(crit) {
+  const b = F(int(crit / 5) * F(0.05));
+  return F(hyperbolicAboveKnee(b, OFFENCE.CRIT.knee, OFFENCE.CRIT.span) + 1);
+}
 export function pcaaoCriticalStrike(attacker, rolls) {
-  const luckTerm = pcaaoLuckTerm(stat(attacker, 'luck'));
-  const crit = skill(attacker, SKILLS.CriticalStrike);
   // A departure: every striker rolls crit / (4 - luckTerm).
-  return dice100(int(crit / (4 - luckTerm)), rolls());
+  return dice100(pcaaoCritChance(skill(attacker, SKILLS.CriticalStrike), stat(attacker, 'luck')), rolls());
 }
 
 export function pcaaoBonusOrPenaltyByEnemyType(attacker, target, rolls) {
@@ -821,7 +832,7 @@ export function pcaaoAttackDamage(attacker, target, {
     critSuccess = pcaaoCriticalStrike(attacker, rolls);
     if (critSuccess) {
       const crit = skill(attacker, SKILLS.CriticalStrike);
-      critDamMulti = F(F(int(crit / 5) * F(0.05)) + 1);
+      critDamMulti = pcaaoCritMultiplier(crit);
       critHitAddi = int(crit / 4);
       chanceToHitMod += critHitAddi;
       if (notes) notes.critical = true;
@@ -888,7 +899,8 @@ export function pcaaoAttackDamage(attacker, target, {
     }
   }
   damage = Math.max(0, damage);
-  if (critSuccess) damage = unityRound(F(damage * critDamMulti));
+  // A critical on an opened blow adds into the opening pool (R3.2): the pool's curve bounds the two together.
+  if (critSuccess) damage = unityRound(F(damage * criticalOpening(critDamMulti, pool)));
   const preMatReq = F(damage);
   damage = unityRound(F(damage * matReqDamMulti));
   const postMatReq = F(damage);

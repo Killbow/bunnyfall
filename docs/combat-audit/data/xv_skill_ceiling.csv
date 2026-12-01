@@ -16,6 +16,6 @@ Destruction,140,180,24,180,offline raw effect SP (effectCost),35,0,0,0
 LongBlade,140,180,24,180,player hit chance vs class foe Dodging 0 (pcaao.js:793),0.97,0.97,0.97,0.97
 LongBlade,140,180,24,180,player hit chance vs class foe Dodging 100,0.97,0.97,0.97,0.97
 HandToHand,140,180,24,180,"h2h mean per hit STR 100, crit 100 LUC 50 (formulas.js:66-67)",26.31,33.83,45.09,41.32
-CriticalStrike,140,180,36,180,crit chance LUC 100 (pcaao.js:280),0.503,0.702,1,0.901
-CriticalStrike,140,180,36,180,crit multiplier (pcaao.js:798),2,2.4,3,2.8
-CriticalStrike,140,180,36,180,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,39.1,58.97,51.83
+CriticalStrike,140,180,36,180,crit chance LUC 100 (pcaao.js:280),0.503,0.606,0.606,0.606
+CriticalStrike,140,180,36,180,crit multiplier (pcaao.js pcaaoCritMultiplier),2,2.27,2.44,2.4
+CriticalStrike,140,180,36,180,"mean per hit, daedric katana STR 100 vs armour-0 monster",29.39,34.72,36.88,36.31

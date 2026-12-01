@@ -11,7 +11,7 @@ import {
 import {
   pcaaoModules, pcaaoDamageModifier, pcaaoProficiencyModifiers, pcaaoRacialModifiers, pcaaoWeaponToHit,
   pcaaoAdrenalineRushToHit, pcaaoStatDiffsToHit, pcaaoAdjustmentsToHit, pcaaoAlterDamageBasedOnWepCondition,
-  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoLuckTerm,
+  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoCritChance, pcaaoCritMultiplier,
 } from './pcaao.js';
 import { SWING_MODS } from './playerWeapon.js';
 import { enchantChanceToHitMod } from '../magic/enchantments.js';
@@ -74,10 +74,9 @@ export function criticalModel(entity, core) {
   const pct = (n) => Math.max(0, Math.min(100, n)) / 100;
   if (!core.overhaul) return { chance: pct(crit), hitBonus: int(crit / 10), damageMult: 1, kind: 'hit' };
   if (!core.modules.criticalStrikesIncreaseDamage) return { chance: pct(int(crit / 3)), hitBonus: int(crit / 3), damageMult: 1, kind: 'hit' };
-  const luckTerm = pcaaoLuckTerm(liveStat(entity, 'luck'));
   return {
-    chance: pct(int(crit / (4 - luckTerm))), hitBonus: int(crit / 4),
-    damageMult: Math.fround(Math.fround(int(crit / 5) * Math.fround(0.05)) + 1), kind: 'damage',
+    chance: pct(pcaaoCritChance(crit, liveStat(entity, 'luck'))), hitBonus: int(crit / 4),
+    damageMult: pcaaoCritMultiplier(crit), kind: 'damage',
   };
 }
 

@@ -38,3 +38,20 @@ Acceptance (before = base + the same probe fixes):
   multiple stays above 3 because StrikeDown rolls 15% over StrikeRight; the opening and technique alone are <= x3.
 - benchmarks online endgame layers (opt Claymore, Long Blade mastery 40%): raw x4.67 -> composite **x1.95**; extreme
   (every top) x47.4 -> x1.99. opt Claymore DPS 245 -> 102, extreme 3,902 -> 164.
+
+## R3.2 critical as its own channel (branch `combat/r3-2-crit`, base `combat/r3-1-composite`)
+
+Done:
+- `pcaao.js`: `pcaaoLuckTerm` continuous (clamp -2..2 kept); `pcaaoCritChance(crit, luck)` = `min(60, int(crit / (4 -
+  luckTerm)))`; `pcaaoCritMultiplier(crit)` = `1 + hyperbolicAboveKnee(0.05 trunc(crit / 5), 1.0, 0.8)` (identical up
+  to crit 100, x2.8 asymptote). A critical on a blow an opener raised adds its bonus into the opening pool
+  (`openingPool.criticalOpening`, never lowering the blow), so crit and opening are bounded together by the x3.0 curve.
+  `combatStats.criticalModel` reads the same two functions.
+- Probes: `xvOver100.mjs` reads the exported multiplier; `meleeCore.mjs` critVsLuck prints the continuous term.
+
+Acceptance (`xv_skill_ceiling.csv`, at 100 / 140 / 200 / legal max 180):
+- crit multiplier 2 / 2.4 / 3 / 2.8 -> **2 / 2.27 / 2.44 / 2.4** (<= 2.8 at any input; 11.1 before R1's interim bound).
+- crit chance at LUC 100: 0.503 / 0.702 / 1.0 / 0.901 -> 0.503 / **0.606** / 0.606 / 0.606 (the 60% stop).
+- meleeCore critVsLuck stays monotonic (LUC 0 -> 200: 16% -> 50% at crit 100); sneakStack max 2.59 -> 2.10.
+- maxHitChain --online (crits now pooled on opened blows): Blackjack + backstab x3.13 -> **x2.38** of the first row,
+  x2.07 vs StrikeDown.
