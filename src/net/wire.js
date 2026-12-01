@@ -38,6 +38,7 @@ import { KT_WATCH_WAVES } from './ketch/ketchLaw.js';
 import { validWireAppearance } from './appearanceLaw.js';
 import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
+import { talkPoseOf, talkPoseChanged, talkChatOf } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
 export { validIliacIn, validIliacOut };
@@ -834,6 +835,7 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.st | 0) !== (b.st | 0)
     || (a.tq | 0) !== (b.tq | 0) || (a.bp | 0) !== (b.bp | 0) || (a.tn | 0) !== (b.tn | 0)
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
+    || talkPoseChanged(a, b)
     || conjuredChanged(a, b);
 }
 
@@ -909,6 +911,7 @@ export function validPose(p) {
     ...gatherOf(ga, gb, gm),
     ...tavernOf(tq, bp, tt, tn, tg),
     ...conjuredOf(mt, ew, POSE_BOUND, POSE_Y_BOUND),
+    ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
@@ -1297,6 +1300,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     const me = m.me === true ? { me: true } : {};
     if (m.vol !== undefined && m.vol !== 'shout' && m.vol !== 'low') return { error: 'bad chat' };
     if (m.vol !== undefined) me.vol = m.vol;
+    Object.assign(me, talkChatOf(m));   // BUNNYFALL RP-TALK: the speaker's voice and language
     const linked = items ? { items, item: items[0] } : {};
     if (m.ch === undefined) return { t: 'chat', text, ...me, ...linked };
     if (m.ch === 'whisper') {

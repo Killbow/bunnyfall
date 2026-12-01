@@ -44,6 +44,9 @@ export const CONTENT = Object.freeze({
   // On for the playtest week (fix plan R6.4, D14e). Weapon techniques are retired either way (R6.2), so off leaves plain
   // swings (and martial paths while they last).
   combatAbilities: true,
+  // Off: no typing dots, voices, or spoken languages; bubbles go back to plain ones and the relay drops the talk fields
+  // (net/talk/talkLaw.js talkOn).
+  rpTalk: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
