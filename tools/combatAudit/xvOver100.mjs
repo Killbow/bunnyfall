@@ -92,7 +92,7 @@ function mintPiece(p, skillId, { rare }) {
   applyEnchantments(it, [...power, ...side], { owner });
   return { it, maker: true };
 }
-function measureCeiling(skillId, { rare = true, count = PIECES.length } = {}) {
+function measureCeiling(skillId, { rare = true, count = PIECES.length, folds = 0 } = {}) {
   const e = ceilingPlayer(skillId);
   const law = [];
   let makers = 0;
@@ -106,6 +106,8 @@ function measureCeiling(skillId, { rare = true, count = PIECES.length } = {}) {
   }
   computeEnchantmentMods(e);
   computeEntityMods(e);
+  // The folds not equipped here (Firmament, heirloom, Dagon set) added on the fold channel, read back through skillValue.
+  if (folds) { e._mods.skills ??= {}; e._mods.skills[skillId] = (e._mods.skills[skillId] ?? 0) + folds; }
   const worn = equipTableOf(e).filter(Boolean).length;
   return { skill: skillValue(e, skillId), shown: displaySkillValue(e, skillId), worn, makers, unlawful: law,
     enchantPart: e._enchantMods?.skillMods?.[skillId] ?? 0, foldPart: e._mods?.skills?.[skillId] ?? 0 };
@@ -237,7 +239,9 @@ const ceilings = {};
 for (const id of Object.keys(CONSUMERS).map(Number)) {
   const c = measureCeiling(id);
   const folds = foldCaps(id);
-  const max = c.skill + folds.total;
+  // Since fix plan S3a.6 the bonus on top of the earned skill counts for at most +40: read the legal max through
+  // skillValue with the folds added, not as a sum.
+  const max = measureCeiling(id, { folds: folds.total }).skill;
   ceilings[SKILL_KEYS[id]] = { ...c, folds, legalMax: max };
   for (const [consumer, fn] of CONSUMERS[id]) {
     rows.push({ skill: SKILL_KEYS[id], effective_base: effectiveSkill(200), gear_measured: c.skill, other_fold_caps: folds.total, legal_max: max,
@@ -283,6 +287,8 @@ function bowShotsPerSecond(liveSpeed, mult = 1, fps = 60) {
 summary.bow = Object.fromEntries([50, 100, 115, 150, summary.speed.sta05Set, 180, summary.speed.allDistinct].map((s) => [s, {
   cooldownS: +getBowCooldownTime(s).toFixed(3), bowShotsPerS: bowShotsPerSecond(s), crossbowShotsPerS: bowShotsPerSecond(s, 2) }]));
 summary.bow.CLASSIC_UPDATE_INTERVAL = CLASSIC_UPDATE_INTERVAL;
+// Since fix plan S3a.7 the cooldown is floored at 0.35 s before the crossbow / ballista multipliers.
+summary.bow.cooldownFloorHolds = Object.entries(summary.bow).every(([k, v]) => !Number.isFinite(Number(k)) || v.cooldownS >= 0.35);
 
 // Mace of Molag Bal: strike a 0-magicka target N times within the decay window and read live Strength.
 {
@@ -310,7 +316,9 @@ summary.bow.CLASSIC_UPDATE_INTERVAL = CLASSIC_UPDATE_INTERVAL;
   const nat = pcaaoNaturalDamageResistance(plate);
   const through = pcaaoArmorDamageReductionWithWeapon(makePlayer({}), plate, 100, makeWeapon(120, 9), 3, nat, MODULES);
   summary.molagBal = { trace, decayWindowGameMinutes: MACE_MAX_INCREASE_ROUNDS, finalNaturalResist: +nat.toFixed(3), daedricEdged100Taken: through,
-    playerDamageModifier: Math.floor((liveStat(p, 'strength') - 50) / 10) };
+    playerDamageModifier: Math.floor((liveStat(p, 'strength') - 50) / 10),
+    // Since fix plan S3a.2 the gain is what was really drained, at most +30 (D11a): STR 100 ends at <= 130.
+    strengthCapHolds: liveStat(p, 'strength') <= 100 + 30 };
 }
 
 // Offline / online cast cost with a mixed-school spell (the negative Destruction term cancels the Restoration term).
@@ -347,7 +355,9 @@ summary.hitFloor = PCAAO_HIT_CHANCE_MIN;
     for (let i = 0; i < 4000; i++) t += pcaaoWeaponAttackDamage(p, foe, 0, 0, w, r, MODULES);
     return +(t / 4000).toFixed(2);
   };
-  summary.silver = { SILVER_DOUBLED_CAREERS, vampire28: { silver: mean(silver, 28), steel: mean(steel, 28) }, vampireAncient30: { silver: mean(silver, 30), steel: mean(steel, 30) } };
+  summary.silver = { SILVER_DOUBLED_CAREERS, vampire28: { silver: mean(silver, 28), steel: mean(steel, 28) }, vampireAncient30: { silver: mean(silver, 30), steel: mean(steel, 30) },
+    // Since fix plan S3a.4 the Vampire Ancient takes the silver double as the Vampire does.
+    ancientDoubles: mean(silver, 30) > 1.8 * mean(steel, 30) };
 }
 
 // --- write ----------------------------------------------------------------------------------------------------------

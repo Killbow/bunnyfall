@@ -227,10 +227,12 @@ function probes() {
       rows.push({ luck, critChance: +(c / 20000).toFixed(4), luckTerm: Math.floor(Math.fround((luck - 50) / 25)), lawful: luck <= 115 });
     }
     out.critVsLuck = rows;
+    // Since fix plan S3a.1 the luck term is clamped to -2..2 (divisor 2..6), so crit chance never falls as Luck rises.
+    out.critVsLuckMonotonic = rows.every((r, i) => i === 0 || r.critChance >= rows[i - 1].critChance - 0.02);
     const p0 = makePlayer({ statsO: { luck: 150 }, crit: 0 });
     out.critZeroSkillLuck150 = pcaaoCriticalStrike(p0, () => 0.5);
   }
-  // P3: natural damage resistance (unclamped) through daedric plate, edged weapon, 100 damage.
+  // P3: natural damage resistance through daedric plate, edged weapon, 100 damage.
   {
     const rows = [];
     for (const v of [0, 50, 100, 125, 150, 175, 200]) {
@@ -244,8 +246,10 @@ function probes() {
       rows.push({ END_STR_WIL: v, naturalResist: +nat.toFixed(4), daedricEdged100: dEdged, daedricBlunt100: dBlunt, unarmoured100: dNaked });
     }
     out.naturalResist = rows;
+    // Since fix plan S3a.1: natural resistance stays within +-0.2 and no armour row goes negative.
+    out.naturalResistClamped = rows.every((r) => Math.abs(r.naturalResist) <= 0.2 + 1e-6 && r.daedricEdged100 >= 0 && r.daedricBlunt100 >= 0);
   }
-  // P4: armour identifier cliff: a crafted (hardened) plate piece above armour value 21 reads row 11, which has no row.
+  // P4: armour identifier cliff: before S3a.3 a crafted (hardened) plate piece above armour value 21 read row 11 (no row).
   {
     const rows = [];
     for (const [mat, name] of [[0x0207, 'ebony'], [0x0208, 'orcish'], [0x0209, 'daedric']]) {
@@ -258,6 +262,9 @@ function probes() {
       }
     }
     out.hardenedArmourCliff = rows;
+    // Since fix plan S3a.3 the row comes from the unhardened value and hardness is its own factor: per material,
+    // harder never lets more damage through.
+    out.hardenedArmourMonotonic = ['ebony', 'orcish', 'daedric'].every((m) => rows.filter((r) => r.armour === m).every((r, i, a) => i === 0 || r.damageOf100 <= a[i - 1].damageOf100));
   }
   // P5: class enemies sharing a monster career index (Barbarian 15 = Skeletal Warrior, Acrobat 9 = Werewolf,
   // Ranger 14 = Wereboar): same stats, same mail, only careerIndex differs.
@@ -275,10 +282,14 @@ function probes() {
       }
     }
     out.classCareerCollision = rows;
+    // Since fix plan S3a.4 career rules are monster rules: a class foe's mean stays within 10% of the Warrior control.
+    const ctl = (m) => rows.find((r) => r.careerIndex === 16 && r.material === m).meanPerSwing;
+    out.classCareerRulesOff = rows.every((r) => Math.abs(r.meanPerSwing / ctl(r.material) - 1) <= 0.1);
     const real = makeEnemyEntity(143, ENEMY_BASICS[143], { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0, hitPointsPerLevel: 8 }, 10, mulberry32(3));
     out.barbarianEntity = { mobileType: 143, careerIndex: real.careerIndex, isClass: real.isClass, groupByCareer: enemyEntityGroup(real.careerIndex), undeadGroup: ENEMY_GROUPS.Undead };
   }
-  // P6: unaware / backstab / crit stacking on one dagger blow (calculateAttackDamage, then resolveHit's x2).
+  // P6: unaware / backstab / crit stacking on one dagger blow. Since fix plan S3a.8 the sneak double, the backstab and
+  // the unaware lines land inside calculateAttackDamage as one opening pool (openingPool.js), capped at x4.
   {
     const w = makeWeapon(113, 9);
     const p = makePlayer({ skill: 100, str: 100, weapon: w, crit: 100 });
@@ -289,7 +300,6 @@ function probes() {
         w.currentCondition = w.maxCondition;
         const foe = makeFoe('monster_av0');
         let d = calculateAttackDamage(p, foe, { ...playerAttackOptions(w, 'StrikeLeft', backstab, Math.random), unaware, dfRand: () => Math.floor(Math.random() * 32768) });
-        if (d > 0 && unaware) d *= 2; // playerWeapon.js:408 resolveHit
         if (d > 0) { tot += d; n++; }
       }
       return +(tot / Math.max(1, n)).toFixed(3);
@@ -297,6 +307,8 @@ function probes() {
     const base = run(0, false);
     out.sneakStack = { meanPerHit_front: base, backstab100: run(100, false), unaware: run(0, true), backstab100_unaware: run(100, true) };
     out.sneakStack.ratio_backstab_unaware = +(out.sneakStack.backstab100_unaware / base).toFixed(3);
+    out.sneakStack.ratio_max = +(Math.max(out.sneakStack.backstab100, out.sneakStack.unaware, out.sneakStack.backstab100_unaware) / base).toFixed(3);
+    out.sneakStack.withinOpeningCap = out.sneakStack.ratio_max <= 4 + 0.05; // crit and rounding move single blows a little
   }
   // P7: swing period floor and pace: SPD 100, a dagger, every pace registrant at its 50% ceiling.
   {
@@ -326,7 +338,7 @@ function probes() {
     const career = { strength: 80, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0, hitPointsPerLevel: 8, name: 'x' };
     const run = () => { seed(77); let tot = 0, hits = 0; for (let i = 0; i < N; i++) { const foe = makeEnemyEntity(144, ENEMY_BASICS[144], career, 10, Math.random); const d = calculateAttackDamage(foe, makePlayer({}), { weapon: null, rolls: Math.random, dfRand: () => Math.floor(Math.random() * 32768) }); tot += d; if (d > 0) hits++; } return { meanPerAttack: +(tot / N).toFixed(3), hitRate: +(hits / N).toFixed(3) }; };
     const pc = run(); uninstallPcaao(); const cl = run(); installPcaao();
-    out.classEnemyUnarmed = { mobileType: 144, pcaao: pc, classic: cl };
+    out.classEnemyUnarmed = { mobileType: 144, pcaao: pc, classic: cl, pcaaoDealsDamage: pc.meanPerAttack > 0 };
   }
   // P9: two-handed strength and the stats card's damage line (STR 100, PCAAO): twoHanded doubles the STR term.
   out.twoHandedStr = MELEE.map((ti) => ({ weapon: ti, hands: getItemHands(makeWeapon(ti, 1)) === ITEM_HANDS.Both ? 'both' : 'one', skill: weaponSkillUsed(ti) }));

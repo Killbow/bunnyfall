@@ -17,6 +17,16 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Dying now ends the spell shields, Fortify, Regenerate and resistance spells you had on. Worn enchantments, meals and tavern rounds stay.
 - Fixed: Saving and loading no longer makes the one-shot guard or a vampire's Disciplines ready again early: their wait carries over.
 - Fixed: Loading a save no longer makes every weapon technique ready at once: each keeps the wait it had when you saved.
+- Changed: Sneak attacks and backstabs no longer stack on one blow. A backstab triples the hit and a sneak attack doubles it, but never both; short blades, Silent Death, Cheap Shot, Nocturnal's set and Firmament's bonuses against unaware foes now add together, and the whole bonus tops out at four times the normal hit. Arrows with weapon abilities now get the sneak attack too, and the number shown on a hit is the damage that lands.
+- Fixed: Very high Endurance, Strength and Willpower (as the Mace of Molag Bal's stolen Strength gives) no longer make armour take negative damage; the stats' own protection now tops out at 20%. Very high Luck no longer swings critical hits between always and never.
+- Fixed: Crafted armour hardened past a certain point (Daedric +3% and up, Orcish +16% and up) protected nothing at all. Every hardened piece now protects at least as well as the plain piece, and more the harder it is.
+- Fixed: Silver weapons now deal double damage to Vampire Ancients, as they do to Vampires.
+- Fixed: Barbarians, Acrobats and Rangers no longer take the Skeletal Warrior's and the werecreatures' damage rules: weapons are no longer halved against Barbarians, and silver no longer doubles against Acrobats and Rangers.
+- Fixed: A disarmed class enemy now punches for real damage instead of none.
+- Fixed: The Strengthens Armor enchantment made you easier to hit instead of harder. It now protects you as it should.
+- Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
+- Changed: Skill bonuses from gear, enchantments, Firmament stars, heirlooms and sets now top out at +40 for each skill. The character sheet shows a skill's permanent value and, above 100, the value fights actually use.
+- Fixed: Very high Speed no longer removes the pause between bow, crossbow and ballista shots; it now stops shortening at a third of a second.
 
 ## 2026-11-29
 

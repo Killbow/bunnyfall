@@ -28,7 +28,7 @@ related:
   - naval-and-come-sail-away
 invariants:
   - "`STAT_DEFS` caps: each attribute +15, combat skill +15, `spellPower` +30, `castCost` 25, `castSpeed` +15, `blowTaken` min -15, `hp`/`mp` +75, `evade` 10."
-  - "`blowPct`: weapon/melee/family/enemy-kind channels capped at `BLOW_CAP` 30 (floor `BLOW_FLOOR` -20), then unaware/wounded added, total capped at `BLOW_TOTAL_CAP` 50."
+  - "`blowPct`: weapon/melee/family/enemy-kind channels capped at `BLOW_CAP` 30 (floor `BLOW_FLOOR` -20), then unaware/wounded added, total capped at `BLOW_TOTAL_CAP` 50. Inside a blow the unaware share pays into the one opening pool (`opening-pool-sneak-backstab-unaware`) instead."
   - "`castCostPct` caps gains at `CAST_COST_CAP` 25 and only counts a school channel when every effect is that school."
   - "`treeStats` caps gains first, then pays keystone prices (stored under the `PRICES` symbol) so prices always bite."
   - "`firmamentFold` caps raw + percent share together via `capAt`; positive attribute gains also lift `mods.statMax` (FIRM-MAX), read in `statMods.js`."

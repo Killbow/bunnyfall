@@ -11,7 +11,9 @@ import { CROSSBOW_TEMPLATE, CROSSBOW_COOLDOWN_MULT } from '../characters/crossbo
 import { WEAPONS, weaponSkillUsed } from '../characters/weapons.js';
 import { SKILLS } from '../characters/skills.js';
 import { POSES } from '../characters/poses.js';
-import { calculateAttackDamage, successfulSneakAttackText } from './formulas.js';
+import { calculateAttackDamage } from './formulas.js';
+import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+import { retellHit } from '../ui/hitNumbers.js';
 import { isShieldTemplate } from '../items/armorMaterials.js';
 import { equipDelayFor } from '../characters/equip.js';
 import { getBool, getFloat, getInt } from '../platform/settings.js';
@@ -396,18 +398,22 @@ export class PlayerWeapon {
       if (techOn(foe) && Number.isFinite(tb.toHit)) opts.toHitMod += tb.toHit;
       if (tb?.ability && tb.damageMod) opts.damageMod += tb.damageMod;
       const unaware = foeUnaware(foe);
+      // The sneak double, the backstab and the unaware lines land inside the core as one opening pool (S3a.8).
+      const opening = newOpening(unaware);
       const rolled = calculateAttackDamage(playerCombat, foe.entity, {
         ...opts, say,
         armorPierce: tb?.ability ? tb.armorPierce : undefined,
-        unaware,
+        unaware, opening,
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
         onInflictPoison: onPoison ? (att, tgt, pt) => onPoison(foe, pt) : null,
       });
       let dmg = tb?.ability ? previewDamage(tb, rolled, foe, { distance, secondary, unaware })
-        : techOn(foe) ? scaleBlowDamage(rolled, blowMult(tb, foe)) : rolled;
-      if (dmg > 0 && foeUnaware(foe)) dmg *= 2; // a landed blow on an unaware enemy is the flat sneak-attack double.
-      if (!tb?.ability && techOn(foe)) tellTechniqueLanded(tb, foe, dmg);
+        : techOn(foe) ? scaleBlowDamage(rolled, techniqueOpening(blowMult(tb, foe), opening)) : rolled;
+      // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
+      if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));
       const damage = applyEdgeRitual(playerCombat, this.strikingWeapon, foe, dmg);
+      // The hit number shows what lands, after the technique and the ritual (MEL-10).
+      if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);
       if (damage > 0) tb?.noteDamage?.(foe);
       results.push({ foe, damage });

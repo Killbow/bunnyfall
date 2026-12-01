@@ -7,6 +7,7 @@ parent: weapon-techniques-overview
 files:
   - src/combat/technique/techniqueBlow.js
   - src/combat/arrowFlight.js
+  - src/combat/openingPool.js
   - src/combat/technique/techniqueFx.js
   - src/render/foeTelegraph.js
   - src/render/spellImpactFx.js
@@ -28,7 +29,7 @@ related:
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
   - "`scaleBlowDamage` returns `max(1, round(damage * mult))` for `damage > 0` and passes misses and blocks unchanged."
-  - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles damage as a flat `2`; player melee applies it after the base roll while technique shafts apply `(dmg > 0 && foeUnaware(foe) ? 2 : 1)` to their own branch."
+  - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) gets the sneak-attack double inside the core's one opening pool (`opening-pool-sneak-backstab-unaware`), for melee and every shaft kind; a technique's `mult` is cut by `techniqueOpening` so blow and opening stay within x4."
   - "`playerBody` (rival or duel bodies) is never a technique target."
   - "Piercing shafts fly on via `techniquePierces` and share one referee sequence via `shaftSequence`, keeping hit rate under `ARENA_HIT_HZ_MAX` (`4`)."
   - "Volley shafts start after `delay` `0.55` s and spread over `spread` `1.35` s (`0.27` s apart for `6` arrows)."
@@ -48,7 +49,7 @@ tags:
 
 ## The Sneak-Attack Double
 
-A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles damage as a flat `2`. Player melee applies it after the base roll; technique shafts apply `(dmg > 0 && foeUnaware(foe) ? 2 : 1)` to their own branch only.
+A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles inside the core's opening pool, never on top of a backstab (`src/combat/openingPool.js`). Melee and every shaft kind share the rule; `techniqueOpening` keeps a technique and the opening within x4.
 
 ## Volley and Piercing Shafts
 
