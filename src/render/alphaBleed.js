@@ -1,7 +1,7 @@
 // @ts-check
 // Daggerfall stores a cut-out's transparent texels (palette index 0) black with alpha 0. A linear filter at the cut-out's
 // edge, and each mip level built from the picture, mixes that black into the opaque texels beside it: a dark outline
-// under Bilinear and Trilinear. DFU dilates its weapon sprites "into a transparent coloured border to remove dark edges
+// off Point. DFU dilates its weapon sprites "into a transparent coloured border to remove dark edges
 // when filtered" (FPSWeapon.cs, ImageProcessing.DilateColors); world art here does the same before it goes up.
 
 /** True when the picture has both transparent and opaque texels. @param {Uint8Array | Uint8ClampedArray} rgba

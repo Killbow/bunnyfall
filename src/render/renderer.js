@@ -613,7 +613,8 @@ void main() {
 
 /** @param {any} src @returns {[string, string][]} */
 function worldSetPrograms(src) {
-  return [[VS, src.meshFs], [CHAR_SKIN_VS, skinFaceFs(src.charFs)], [bbVertexShader(src.bbVs), src.bbFs], [TERRAIN_VS, src.terrainFs], [DECAL_VS, src.decalFs ?? DECAL_FS]];
+  const fs = (/** @type {string} */ source) => setFragment(src, source);
+  return [[VS, fs(src.meshFs)], [CHAR_SKIN_VS, skinFaceFs(fs(src.charFs))], [bbVertexShader(src.bbVs), fs(src.bbFs)], [TERRAIN_VS, fs(src.terrainFs)], [DECAL_VS, fs(src.decalFs ?? DECAL_FS)]];
 }
 
 /** @param {{ head: string, main: string }|null} [ext] */
@@ -632,6 +633,8 @@ import { getPref } from '../ui/uiPrefs.js';
 import { filterWorldTexture, freshWorldTexture, groundClampedFlag, groundMagFilter, groundWrap, needsRefilter, refilterWorldTexture } from './worldTextureFilter.js';
 import { refreshCutoutEdges, worldUploadBytes } from './cutoutEdges.js';
 import { refreshWorldSamplingOnChange } from './liveWorldSampling.js';
+import { setFragment, sharpWanted } from './sharpWorldSets.js';
+import { applyRetroSharp } from './retroSharp.js';
 
 export function anisotropyFor(tier, driverMax = 1) {
   const cap = Math.max(1, driverMax || 1);
@@ -1311,6 +1314,7 @@ export class Renderer {
     this._retroFrame = null;
     this._retroOwed = false;
     this._retroMips = true;
+    this._sharpRetro = new Float32Array(2);   // Sharp's retro values, set at each frame's start (render/retroSharp.js)
     this._scaleSource = null;
     this.gpuName = gpuNameOf(gl);
     this._replacements = new WeakSet();
@@ -1337,7 +1341,7 @@ export class Renderer {
     this._csMost = 0;
     /** @type {WebGLTexture|null} */ this._skinIdentity = null;
     /** @type {WebGLTexture|null} */ this._skinUnitHolds = null;
-    this._classicSet = this._buildWorldSet({ key: 'classic', meshFs: FS, bbFs: BB_FS, terrainFs: TERRAIN_FS, charFs: CHAR_FS, decalFs: DECAL_FS });
+    this._classicSet = this._buildWorldSet({ key: 'classic', meshFs: FS, bbFs: BB_FS, terrainFs: TERRAIN_FS, charFs: CHAR_FS, decalFs: DECAL_FS, sharp: sharpWanted() });
     this._installWorldSet(this._classicSet);
     this._ambientTri = null;
 
@@ -1636,16 +1640,19 @@ export class Renderer {
   _buildWorldSet(src) {
     // Every program is handed to the driver before the first status read, so the compiles run in parallel.
     startPrograms(this.gl, worldSetPrograms(src));
+    const fs = (/** @type {string} */ source) => setFragment(src, source);   // a Sharp set's world-art samples rewritten
     return {
       key: src.key,
-      mesh: this._buildProgram(VS, src.meshFs),
-      char: this._charSkinProgram(src.charFs),
-      bb: this._buildProgram(bbVertexShader(src.bbVs), src.bbFs),
-      terrain: this._buildProgram(TERRAIN_VS, src.terrainFs),
-      terrainFs: src.terrainFs,
+      sharp: !!src.sharp,
+      source: src,
+      mesh: this._buildProgram(VS, fs(src.meshFs)),
+      char: this._charSkinProgram(fs(src.charFs)),
+      bb: this._buildProgram(bbVertexShader(src.bbVs), fs(src.bbFs)),
+      terrain: this._buildProgram(TERRAIN_VS, fs(src.terrainFs)),
+      terrainFs: src.terrainFs,   // plain: the clip and snow variants are cut from it, then rewritten (setFragment)
       terrainClip: null,
       terrainSnow: null,
-      decal: this._buildProgram(DECAL_VS, src.decalFs ?? DECAL_FS),
+      decal: this._buildProgram(DECAL_VS, fs(src.decalFs ?? DECAL_FS)),
       decalLights: src.decalFs ? (src.maxLights ?? CLASSIC_MAX_LIGHTS) : CLASSIC_MAX_LIGHTS,
       locate: null,
     };
@@ -1693,6 +1700,7 @@ export class Renderer {
       camPos: gl.getUniformLocation(program, 'uCamPos'),
       focus: gl.getUniformLocation(program, 'uFocus'),
       dwFog: gl.getUniformLocation(program, 'uDwFog'),
+      sharpRetro: gl.getUniformLocation(program, 'uSharpRetro'),
       haze: gl.getUniformLocation(program, 'uJungleHaze'),
     };
   }
@@ -1869,9 +1877,10 @@ export class Renderer {
     if (!parallelCompile(this.gl)) return;
     const set = !lane ? this._classicSet : this._laneSet?.key === lane.key ? this._laneSet : null;
     const terrainFs = set ? set.terrainFs : lane.terrainFs;
-    const pairs = set ? [] : worldSetPrograms(lane);
-    if (clip && !set?.terrainClip) pairs.push([TERRAIN_VS, terrainClipFs(terrainFs)]);
-    if (snow && !set?.terrainSnow) pairs.push([SNOW_VS, snowTerrainFs(terrainFs)]);
+    const built = set ?? { ...lane, sharp: this._classicSet.sharp };   // setLightingLane builds a lane at the classic set's sharpness
+    const pairs = set ? [] : worldSetPrograms(built);
+    if (clip && !set?.terrainClip) pairs.push([TERRAIN_VS, setFragment(built, terrainClipFs(terrainFs))]);
+    if (snow && !set?.terrainSnow) pairs.push([SNOW_VS, setFragment(built, snowTerrainFs(terrainFs))]);
     if (lane?.shadows) {
       if (!this._shadowPass) pairs.push(...ShadowPass.bootPrograms(this._shadowVs()));
       if (!this.waterSurfaceProgramLane) pairs.push([WATER_SURFACE_VS, waterSurfaceFs(CLOUD_SHADOW_GLSL, SHADOW_GLSL)]);
@@ -1888,7 +1897,7 @@ export class Renderer {
     lane = lane ?? null;
     if (lane === this._lane) return;
     if (lane) {
-      if (!this._laneSet || this._laneSet.key !== lane.key) this._laneSet = this._buildWorldSet(lane);
+      if (!this._laneSet || this._laneSet.key !== lane.key) this._laneSet = this._buildWorldSet({ ...lane, sharp: this._classicSet.sharp });
       this._installWorldSet(this._laneSet);
     } else {
       this._installWorldSet(this._classicSet);
@@ -2101,6 +2110,7 @@ export class Renderer {
     if (this._air?.pending && !this._panelSaved) this._compositeAir();
     this._deckOwed = null;
     const retro = world && !this._panelSaved ? this._retroBegin() : null;
+    applyRetroSharp(this, retro);   // in a retro frame Sharp drops its edge blend and biases its mips
     if (world && this._perf) { this._perf.begin(); this._perf.mark('shadow'); this.stats.draws = 0; this._perfOpen = true; }
     if (this._shadows && world) this._renderPasses(proj, view, lightDir);
     this._frameFbo = this._air && !this._panelSaved ? this._air.beginFrameTarget(retro ? retro.width : this.canvas.width, retro ? retro.height : this.canvas.height, retro ? 'retro' : 'canvas') : null;
@@ -4932,6 +4942,7 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
     gl.uniform3fv(prog.camPos, this._camPos);
     if (prog.focus) gl.uniform4fv(prog.focus, this._focus);
     if (prog.dwFog) gl.uniform4fv(prog.dwFog, this._dwFog);
+    if (prog.sharpRetro) gl.uniform2fv(prog.sharpRetro, this._sharpRetro);
     // Haze state is keyed by GL program, because a set re-install makes new location tables for the same program.
     const bound = this._lastProgram, keyed = bound !== null && typeof bound === 'object';
     if (prog.haze && (this._haze[4] !== 0 || (keyed && this._hazeOn.get(bound)))) { gl.uniform4fv(prog.haze, this._haze); if (keyed) this._hazeOn.set(bound, this._haze[4] !== 0); }
@@ -5657,17 +5668,17 @@ void main() { vec4 t = texture(uTex, vUV); if (t.a < 0.5) discard; outColor = ve
   }
 
   _ensureTerrainClip(set = this._worldSet) {
-    return (set.terrainClip ??= this._buildProgram(TERRAIN_VS, terrainClipFs(set.terrainFs)));
+    return (set.terrainClip ??= this._buildProgram(TERRAIN_VS, setFragment(set, terrainClipFs(set.terrainFs))));
   }
 
   prepareTerrainClip() { this._ensureTerrainClip(); }
   get ambientLight() { return this._ambient; }
   prepareTerrainSnow() { this._ensureTerrainSnow(); }
-  startTerrainSnow(set = this._worldSet) { return set.terrainSnow ? () => true : startPrograms(this.gl, [[SNOW_VS, snowTerrainFs(set.terrainFs)]]); }
+  startTerrainSnow(set = this._worldSet) { return set.terrainSnow ? () => true : startPrograms(this.gl, [[SNOW_VS, setFragment(set, snowTerrainFs(set.terrainFs))]]); }
 
   _ensureTerrainSnow(set = this._worldSet) {
     if (set.terrainSnow) return set.terrainSnow;
-    const program = this._buildProgram(SNOW_VS, snowTerrainFs(set.terrainFs));
+    const program = this._buildProgram(SNOW_VS, setFragment(set, snowTerrainFs(set.terrainFs)));
     const gl = this._locations(set);
     const loc = Object.fromEntries(['uProj', 'uView', 'uModel', 'uLightDir', 'uAmbient', 'uSunScale', 'uSunColor', 'uMoonDir', 'uMoonScale', 'uMoonColor',
       'uPointCount', 'uPointLights', 'uPointColors', 'uIndirect', 'uIndirectColor', 'uSnowDepths', 'uSnowLimits', 'uSnowDynMap', 'uSnowDynTexel',

@@ -123,6 +123,10 @@ the last release (scripts/changelogNotes.mjs).
 - Added: Hoper's Hold has a star on the world map and on the overworld, like the special places around Cromwark.
 - Added: Ilvaso, a Lungaris ferry captain at Hoper's Hold, sails you back to the mainland, like the ship captains on the docks.
 - Changed: Theja and Nareli have moved to new spots at Hoper's Hold.
+## 2026-11-30
+
+- Added: A Sharp choice for the World Texture Filter. Textures near you keep crisp square pixels, and distant walls, roofs and ground stay clear without shimmering as you move. Point stays the default.
+- Added: With the Sharp World Texture Filter in Retro Rendering Mode, textures near you are as crisp as with Point. A new Retro Mip Bias setting under Retro look makes distant textures clearer when Retro Mip Maps is on. It starts at -0.75, as in Daggerfall Unity.
 
 ## 2026-11-29
 
