@@ -93,3 +93,24 @@ test('your own horse is keyed self and let go when you stop riding', () => {
   assert.equal(ownSkinSeat(sr, { feet: [1, 0, 1], yaw: 0, horse: null, dt: 0.016 }), null);
   assert.equal(rig.released, 1);
 });
+
+test('horses not synced in the last 250 ms are not drawn, and destroy releases them all', () => {
+  const rig = fakeRig();
+  let t = 1000;
+  const sr = createSkinRiders({ renderer: {}, rig: () => rig, now: () => t });
+  sr.sync([riding('a'), riding('b', 3)], toScene, 0.016);
+  t += 100;
+  assert.equal(sr.draw({}, { proj: [], view: [], eye: [0, 0, 0] }), 2);
+  t += 200;
+  assert.equal(sr.draw({}, { proj: [], view: [], eye: [0, 0, 0] }), 0, 'a world that stopped syncing leaves no horses');
+  sr.destroy();
+  assert.equal(rig.released, 2);
+});
+
+test('your own horse reports the heading it was stepped with', () => {
+  const rig = fakeRig();
+  const sr = createSkinRiders({ renderer: {}, rig: () => rig });
+  ownSkinSeat(sr, { feet: [0, 0, 0], yaw: 1.2, horse: { look: 0 }, dt: 0.016 });
+  close(/** @type {number} */ (sr.yawOf('self')), 1.2);
+  assert.equal(rig.steps[0].yaw, 1.2);
+});

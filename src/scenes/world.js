@@ -312,6 +312,7 @@ import { setWalletSilver } from '../items/walletItem.js';
 import { mobilePersonName } from '../ui/worldTooltips.js';
 import { mwViewFirstPerson, mwViewWheel, mwViewNewGame, mwViewAttachWagon, setEotbCartYields, mwViewHoldThird, mwViewTogglePerspective, mwViewCanTogglePerspective } from '../player/mwView.js';
 import { mwViewAttachHorse, mwViewSaddle } from '../player/mwView.js';
+import { skinRidersFor } from '../net/skinRiders.js';   // a world boot lets go of the last world's skinned riders' horses
 import { tooFarAwayText } from '../player/activate.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
@@ -1668,7 +1669,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const snowCover = createSnowCoverHost({ renderer, climateAt, mapHeight: MAP_H, stateOf: () => state, builtOf: () => built, owns: precipLawOn, markReskin: (key) => _reskin.skin(key), markRebuild: (key) => _reskin.mark(key), now: () => (_snowArrival !== null && worldMinutes() < _snowArrival ? _snowArrival : ((_snowArrival = null), worldMinutes())), place: () => ({ px: state.current.x, py: state.current.y }), arriving: () => !playerSpawned });
   const trees = createTreesHost({ renderer, getTexture, seasons, seasonsActive: () => seasonsActive, lowPolyTreesOn: modSetting('low-poly-trees', 'Enabled') && params.get('trees') !== 'off', jungle, breathe: () => breather.breathe(), yards: () => yards });
   const { lowPolyTrees, lptSway: _lptSway, lptWindfall: _lptWindfall } = trees;
-  mwViewAttachHorse(renderer);
+  mwViewAttachHorse(renderer); skinRidersFor(renderer).destroy();
   mwViewAttachWagon({ getGpuMesh, cpuModels }); const EOTB_WAGON_PACK = Object.freeze({ dungeon: Object.freeze({ wagonPrompt: true }) });
   let _surfPath = false;
   let millParts = null;

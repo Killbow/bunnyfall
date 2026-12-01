@@ -17,6 +17,7 @@ import { plainLines } from '../shared.js';
 import { playerEntity, presentPlayerDeath } from '../../characters/playerEntity.js';
 import { PORTAL_TEXT } from '../../travel/portalStone.js';
 import { rayDirFromScreen } from '../../player/tapRay.js';
+import { skinRidersFor } from '../../net/skinRiders.js';
 import { resetTimeScale, timeScale as worldTimeScale } from '../../world/timeScale.js';
 import { restoresSoFar } from '../../saves/save.js';
 import { setCourtRules } from '../../worldEvents/courtRules.js';
@@ -102,7 +103,7 @@ export function createInputFrame(shared) {
     csaDrawHelmPanel();
     // A boss's spoils no save holds return to their character before it can save, online or not.
     spoilsRecoverFrame();
-    if (onlineOn && shared.playerSpawned) { if (!shared.online) onlineStart(); onlineFrame(now, dt); } else { if (shared._peerCandleLights.length) peerCandlesFrame([], dt); serpentAway(!onlineOn); sdFightAway(); if (!onlineOn && modes?.gateArenaDay?.() != null) { ejectFromCourt(COURT_TEXT.collapse); gateCourt?.leave(); } if (player.arena) player.arena = modes?.gateArenaDay?.() != null ? courtRing() : null; if (!player.arena) player.arena = arenaBouts.ring(); shared.siegeHud?.hide(); }
+    if (onlineOn && shared.playerSpawned) { if (!shared.online) onlineStart(); onlineFrame(now, dt); } else { skinRidersFor(renderer).destroy(); if (shared._peerCandleLights.length) peerCandlesFrame([], dt); serpentAway(!onlineOn); sdFightAway(); if (!onlineOn && modes?.gateArenaDay?.() != null) { ejectFromCourt(COURT_TEXT.collapse); gateCourt?.leave(); } if (player.arena) player.arena = modes?.gateArenaDay?.() != null ? courtRing() : null; if (!player.arena) player.arena = arenaBouts.ring(); shared.siegeHud?.hide(); }
     cromwark.holdFrame();
     if (!(onlineOn && shared.playerSpawned)) cromwark.cannonFrame();
     // The Deadlands air runs after the court's ways out, online or not, so it falls silent that frame.

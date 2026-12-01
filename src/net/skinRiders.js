@@ -11,6 +11,8 @@ import { wrapAngle } from '../world/mat4.js';
 export const SKIN_HIP_SHARE = 0.45;
 export const SKIN_RIDER_YAW_EASE = 12;
 export const SELF_RIDER = 'self';
+// A horse not synced this recently is not drawn: the world that synced it may have stopped (offline, teardown).
+export const SKIN_RIDER_STALE_MS = 250;
 
 /** The doll's feet origin so its hips, at SKIN_HIP_SHARE of its height, sit on `seat`.
  * @param {number[]} seat @param {number} dollH @param {number} grow @returns {number[]} */
@@ -32,11 +34,11 @@ export function skinRidersFor(renderer) {
   return r;
 }
 
-/** @param {{ renderer: any, rig?: () => any }} deps */
-export function createSkinRiders({ renderer, rig: rigOf = () => horseRigFor(renderer) }) {
+/** @param {{ renderer: any, rig?: () => any, now?: () => number }} deps */
+export function createSkinRiders({ renderer, rig: rigOf = () => horseRigFor(renderer), now = () => performance.now() }) {
   /** @type {Map<any, { horse: any, rig: any, yaw: number, speed: number, at: number[]|null, seat: number[]|null, frame: number, veil: any }>} */
   const riders = new Map();
-  let frameNo = 0;
+  let frameNo = 0, syncedAt = -Infinity;
   function letGo(id, e) { e.rig?.release(e.horse); riders.delete(id); }
 
   return {
@@ -44,6 +46,7 @@ export function createSkinRiders({ renderer, rig: rigOf = () => horseRigFor(rend
      * @param {{ conceal?: (id: any) => any }} [opts] */
     sync(peers, toScene, dt = 0, { conceal = () => null } = {}) {
       frameNo++;
+      syncedAt = now();
       const rig = rigOf();
       if (rig && !rig.ready()) rig.load?.();
       for (const p of peers ?? []) {
@@ -76,9 +79,15 @@ export function createSkinRiders({ renderer, rig: rigOf = () => horseRigFor(rend
       const e = riders.get(id);
       return e && e.frame === frameNo ? e.seat : null;
     },
+    /** The horse's eased heading, which the rider's picture faces with. @returns {number|null} */
+    yawOf(id) {
+      const e = riders.get(id);
+      return e && e.frame === frameNo && Number.isFinite(e.yaw) ? e.yaw : null;
+    },
     /** @param {any} canvas @param {{ proj: any, view: any, eye: number[], up?: number[]|null }} cam */
     draw(canvas, { proj, view, eye, up = null }) {
       let drawn = 0, open = false;
+      if (now() - syncedAt > SKIN_RIDER_STALE_MS) return 0;
       try {
         for (const e of riders.values()) {
           if (e.frame !== frameNo || !e.seat) continue;

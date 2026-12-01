@@ -16,7 +16,7 @@ import { equipTableOf } from '../characters/equip.js';
 import { shownEquipTable } from '../characters/lookHidden.js';
 import { horseLookCode, horseLookOfCode, lookSuffix } from '../travel/horseCoats.js';
 import { createOwnDoll } from './eotbDoll.js';
-import { createSkinRiders, ownSkinSeat, skinSeatOrigin } from '../net/skinRiders.js';
+import { createSkinRiders, ownSkinSeat, skinSeatOrigin, SELF_RIDER } from '../net/skinRiders.js';
 import { getMeleeWeaponAnimTime } from '../characters/weaponStates.js';
 import { setPlayerTorchOffsetOverride, setPlayerWaistLightOverride } from './playerTorch.js';
 import {
@@ -644,9 +644,12 @@ export function createEotbBody({ count = spriteCount, urlFor = eotbSpriteUrl, de
       const onHorse = last.riding && !!rideHorse && grow === 1 && !!proj && !!view;
       const pick = cfg.paperdoll && !FP && (!last.riding || onHorse) && !last.transformed && !last.died ? ownDoll.pick(shown.orientation, Date.now()) : null;
       const mwSeat = pick?.skin && onHorse && mwViewHorseRig() ? mwViewSaddle()?.seat ?? null : null;
-      const seat = pick?.skin && onHorse ? mwSeat ?? ownSkinSeat(ownRiders ??= createSkinRiders({ renderer }), { feet: cam.feet, yaw: cam.yaw, horse: rideHorse, dt: tickDt }) : null;
+      // The horse heads with the body's facing, and the picture's front or back is picked from the horse's own yaw.
+      const seat = pick?.skin && onHorse ? mwSeat ?? ownSkinSeat(ownRiders ??= createSkinRiders({ renderer }), { feet: cam.feet, yaw: turnYaw() ?? cam.yaw, horse: rideHorse, dt: tickDt }) : null;
       if (!seat || mwSeat) ownRiders?.destroy();
-      const doll = pick && (!last.riding || seat) ? pick : null;
+      const rideYaw = seat ? (mwSeat ? mwViewSaddle()?.yaw : ownRiders?.yawOf(SELF_RIDER)) : null;
+      const seated = Number.isFinite(rideYaw) ? ownDoll.pick(orientationFor([Math.sin(rideYaw), 0, Math.cos(rideYaw)], norm2([cam.pos[0] - cam.feet[0], 0, cam.pos[2] - cam.feet[2]])), Date.now()) : pick;
+      const doll = seated && (!last.riding || seat) ? seated : null;
       const s = doll ?? spriteFor(shown.table, shown.orientation, shown.frame, lk, { flip: shown.flip !== flipView });
       const up = doll ? { w: doll.w, h: doll.h } : ensure(s);
       if (up) {
