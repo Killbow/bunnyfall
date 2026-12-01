@@ -3,7 +3,6 @@
 // recast renews the incumbent's rounds instead of stacking them, unlike classic.
 import { foeDamageMult } from '../world/wild/cromwark.js';
 import { savingThrow, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
-import { mentorDamageTakenMult } from '../characters/mentorMode.js';
 import { spellPowerMult, spellPierce, schoolMult, castEfficiency } from './spellPower.js';
 import { castSchool } from './spellcost.js';
 import { duplicateWeights } from '../combat/balance/spells.js';
@@ -322,10 +321,6 @@ const casterScaledOnly = (n, ent) => {
 // R3.5: `eff` is the cast's cost efficiency (spellPower.js castEfficiency), counted inside the spell composite.
 export const casterDamageScaled = (n, ent, target = null, school = null, eff = 1) => {
   let v = casterScaledOnly(n, ent);
-  if (v > 0 && target?.isPlayer && !target.peer && !ent?.isPlayer) {
-    const m = mentorDamageTakenMult(target);
-    if (m > 1) v = Math.max(1, Math.round(v * m));
-  }
   if (v > 0) {
     const p = spellPowerMult(ent, target, school == null ? { eff } : { school, eff });
     if (p !== 1) v = Math.max(1, Math.round(v * p));

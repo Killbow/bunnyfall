@@ -378,8 +378,9 @@ const TEACHES = Object.freeze({
   fire: 'fireproof', frost: 'rimebound', shock: 'grounded', poison: 'venomBlooded', magic: 'spellScarred',
   silver: 'silverScarred', staggered: 'steadfast', dodged: 'patient', back: 'watchful', routed: 'relentless',
 });
-// Daggerfall Unity's Skeletal Warrior plus the six of SILVER_DOUBLED_CAREERS in pcaao.js; keep the two in step.
-export const SILVER_DOUBLED_KINDS = Object.freeze(new Set([M.SkeletalWarrior, M.Werewolf, M.Ghost, M.Wraith, M.Vampire, M.Mummy, M.Wereboar]));
+// Daggerfall Unity's Skeletal Warrior plus SILVER_DOUBLED_CAREERS in pcaao.js, the Vampire Ancient included (fix plan
+// S3a.4, MEL-20); keep the two in step. Monster kinds only: a class foe never takes the silver double (MEL-07).
+export const SILVER_DOUBLED_KINDS = Object.freeze(new Set([M.SkeletalWarrior, M.Werewolf, M.Ghost, M.Wraith, M.Vampire, M.Mummy, M.Wereboar, M.VampireAncient]));
 // Being run from teaches first, and a scar whose lesson is held passes to the next. An element the career already
 // resists teaches nothing, because stacked it would be immunity.
 export function lessonOf(kinds, learned, mobileType, career = null) {

@@ -24,7 +24,7 @@ const SKILL_OF_FAMILY = Object.freeze({
 export const blowSkillOf = (weapon) => (weapon ? SKILL_OF_FAMILY[techniqueFamily(weapon) ?? ''] ?? null : SKILLS.HandToHand);
 
 export function weaponClimb(entity, skill, { online = isOnlinePage() } = {}) {
-  if (!online || !entity?.isPlayer || entity.peer || entity._mentor || entity.isInBeastForm || !Number.isInteger(skill)) return 0;
+  if (!online || !entity?.isPlayer || entity.peer || entity.isInBeastForm || !Number.isInteger(skill)) return 0;
   const c = climbedSkill(entity, skill);
   return c > SKILL_SOFT_CAP ? c - SKILL_SOFT_CAP : 0;
 }

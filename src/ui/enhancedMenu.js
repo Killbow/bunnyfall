@@ -4007,7 +4007,6 @@ export function skillTickText(p) {
   return t('pause.skills.tick', '{have} / {need} uses to the next point', { have: p.have, need: p.need });
 }
 function statsSkills(detail, m) {
-  if (m.mentor) detail.append(el('div', 'px-qrow', m.mentor));
   for (const group of m.groups) {
     if (!group.career && !statsAllSkills) continue;
     if (!group.ids.length) continue;

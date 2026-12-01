@@ -80,7 +80,6 @@ function pathState(entity, law, p, held, open, on) {
 
 function pathAsleep(entity, id, on) {
   if (!on) return 'off';
-  if (entity?._mentor) return 'mentor';
   if (sigilDueling()) return 'duel';
   return null;
 }
@@ -190,7 +189,6 @@ export function stateLine(fam, p, on) {
 function chosenLine(asleep) {
   switch (asleep) {
     case 'off': return t('growth.spec.why.chosenOff', 'Your specialization. Its powers are off while Master Skills is off.');
-    case 'mentor': return t('growth.spec.why.chosenMentor', 'Your specialization. Its powers are off while you mentor a lower-level party.');
     case 'duel': return t('growth.spec.why.chosenDuel', 'Your specialization. Its powers are off during a duel.');
     default: return t('growth.spec.why.chosen', 'Your specialization.');
   }

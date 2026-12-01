@@ -14,7 +14,7 @@ export const ownSpellOnSelf = (caster, target) => !!caster?.isPlayer && !caster.
 
 // Uses the climbed skill, which enemy scaling also reads, so the climb that strengthens enemies also pays.
 export function schoolPotency(caster, { online = isOnlinePage(), school = SKILLS.Destruction } = {}) {
-  if (!online || !caster?.isPlayer || caster._mentor) return 1;
+  if (!online || !caster?.isPlayer) return 1;
   const climbed = climbedSkill(caster, school);
   return climbed > SKILL_SOFT_CAP ? 1 + (climbed - SKILL_SOFT_CAP) * SCHOOL_POTENCY_PER_POINT : 1;
 }

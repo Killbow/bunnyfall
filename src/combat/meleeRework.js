@@ -108,32 +108,40 @@ function unarmoured(e) {
   for (const it of slots) if (it && it.group === 'Armor') return false;
   return true;
 }
-const _flow = { target: null, n: 0, at: -Infinity };
+// The Saber's flow is each attacker's own (MEL-17): one striker's run never feeds or breaks another's.
+/** @type {WeakMap<object, { target: any, n: number, at: number }>} */
+let _flows = new WeakMap();
+const NO_ATTACKER = {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-function flowBlow(target, estimate) {
+function flowBlow(attacker, target, estimate) {
+  const key = attacker ?? NO_ATTACKER;
+  let f = _flows.get(key);
+  if (!f) { f = { target: null, n: 0, at: -Infinity }; if (!estimate) _flows.set(key, f); }
   const t = now();
-  if (_flow.target !== target || t - _flow.at > STRENGTH.FLOW_SECONDS) { if (estimate) return 1; _flow.target = target; _flow.n = 0; }
-  const k = 1 + Math.min(STRENGTH.FLOW_MOST, _flow.n * STRENGTH.FLOW_STEP);
-  if (!estimate) { _flow.n++; _flow.at = t; }
+  if (f.target !== target || t - f.at > STRENGTH.FLOW_SECONDS) { if (estimate) return 1; f.target = target; f.n = 0; }
+  const k = 1 + Math.min(STRENGTH.FLOW_MOST, f.n * STRENGTH.FLOW_STEP);
+  if (!estimate) { f.n++; f.at = t; }
   return k;
 }
-export function resetFlow() { _flow.target = null; _flow.n = 0; _flow.at = -Infinity; }
+export function resetFlow() { _flows = new WeakMap(); }
 
-export function familyBlow(weapon, damage, target, info) {
+// `info.rolls` is the attack's own stream (formulas.js / pcaao.js pass it), so the flail's whip is seeded with the rest
+// of the blow (MEL-17); a caller without one falls back to Math.random.
+export function familyBlow(weapon, damage, target, info, attacker = null) {
   let d = damage;
   if (inFamily('hewer', weapon) && unarmoured(target)) d *= STRENGTH.HEWER;
   if (inFamily('drawCut', weapon) && target && !target.isPlayer && healthOf(target) >= 1) d *= STRENGTH.DRAW_CUT;
-  if (inFamily('flow', weapon) && target && !target.isPlayer) d *= flowBlow(target, !!info?.estimate);
+  if (inFamily('flow', weapon) && target && !target.isPlayer) d *= flowBlow(attacker, target, !!info?.estimate);
   // Inside a blow, the short blade's unaware bonus pays into the one opening pool (S3a.8) instead of multiplying.
   if (inFamily('short', weapon) && info?.unaware && !poolOpening(info, STRENGTH.UNAWARE - 1)) d *= STRENGTH.UNAWARE;
   if (inFamily('axe', weapon) && target && healthOf(target) < STRENGTH.FINISHER_BELOW) d *= STRENGTH.FINISHER;
-  if (inFamily('flail', weapon)) d *= info?.estimate ? 1 + STRENGTH.WHIP_CHANCE : (Math.random() < STRENGTH.WHIP_CHANCE ? 2 : 1);
+  if (inFamily('flail', weapon)) d *= info?.estimate ? 1 + STRENGTH.WHIP_CHANCE : ((info?.rolls ?? Math.random)() < STRENGTH.WHIP_CHANCE ? 2 : 1);
   return d;
 }
 
 registerWeaponBlowMod('melee-rework', (weapon, damage, attacker, target, info) => {
   if (!MELEE_REWORK.on || !attacker?.isPlayer || !weapon) return damage;
-  return familyBlow(weapon, damage * weaponPower(weapon), target, info);
+  return familyBlow(weapon, damage * weaponPower(weapon), target, info, attacker);
 });
 registerWeaponDamageMod('melee-steady', (weapon, roll, attacker) => {
   if (!MELEE_REWORK.on || !attacker?.isPlayer || !inFamily('straight', weapon)) return roll;

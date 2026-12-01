@@ -1,7 +1,6 @@
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
 import { skillAdvanceProgress } from '../characters/advancement.js';
 import { SKILLS, SKILL_NAMES, skillValue, displaySkillValue, realSkillValue, skillValueText, skillModOf } from '../characters/skills.js';
-import { mentorStatusText } from '../characters/mentorMode.js';
 import { masterSkillsActive, masterSkillsSwitchable, masterSkillsBlockReason, setMasterSkills, MASTER_SKILLS_ABOUT, MASTERY_GROUP_NAMES, masterySlots, masteryCandidates, masteryChoiceRows, masterSkill, isMasteredSkill } from '../characters/masterSkills.js';
 import { pathOf, pathPossible } from '../characters/arcanePaths.js';
 import { liveStat, maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
@@ -62,7 +61,6 @@ export function sheetModel(entity) {
     skillReal: (id) => realSkillValue(e, id),
     skillText: (id) => skillValueText(e, id),
     progress: (id, now = null) => skillAdvanceProgress(e, id, { now }),
-    mentor: e._mentor ? mentorStatusText(e) : null,
     arena: arenaSheetLine(e.arenaLadder, e.arenaLeague),
     master: {
       on: masterSkillsActive(e),

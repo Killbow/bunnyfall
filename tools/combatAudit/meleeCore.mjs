@@ -11,7 +11,7 @@
 //       docs/combat-audit/data/melee_core_speed.csv      the Speed axis (50/80/100/115) at steel and daedric, skill 50/100, STR 50/100
 //       docs/combat-audit/data/melee_enemy_to_player.csv enemy -> player by armour set
 //       docs/combat-audit/data/melee_core_probes.json    targeted probes (caps, crit/luck, natural resist, cliffs ...)
-// Every random draw (Math.random included, which the melee rework's flail whip reads) is a seeded mulberry32.
+// Every random draw (Math.random included; the flail whip takes the attack's rolls since MEL-17) is a seeded mulberry32.
 import fs from 'node:fs';
 import { mintCondition } from '../../src/items/itemTemplates.js';
 import { WEAPONS, weaponSkillUsed } from '../../src/characters/weapons.js';

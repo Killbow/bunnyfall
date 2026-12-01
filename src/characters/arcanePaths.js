@@ -293,7 +293,7 @@ export function pathAboutRows(p) {
 }
 
 export function pathAwake(entity) {
-  return entity?._mentor ? null : pathHeld(entity);
+  return pathHeld(entity);
 }
 export function pathHeld(entity) {
   if (!entity?.isPlayer || entity.peer) return null;

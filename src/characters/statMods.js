@@ -1,6 +1,5 @@
 // Attribute stat-mod layer with drains. Standalone, so effects and combat formulas read a live stat cycle-free.
 
-import { mentoredStat } from './mentorMode.js';
 export const STAT_KEYS_ORDER = Object.freeze([
   'strength', 'intelligence', 'willpower', 'agility',
   'endurance', 'personality', 'speed', 'luck',
@@ -9,7 +8,7 @@ export const STAT_KEYS_ORDER = Object.freeze([
 export const MAX_STAT_VALUE = 100;
 
 export function liveStat(entity, statName, skipKind = null, skipFold = null) {
-  const base = mentoredStat(entity, statName, entity.stats?.[statName] ?? 0);
+  const base = entity.stats?.[statName] ?? 0;
   let mod = 0;
   let maxMod = 0;
   let combatPercent = 0;

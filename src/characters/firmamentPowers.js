@@ -28,9 +28,9 @@ import { regenShare } from '../worldEvents/courtRules.js';
 /** @type {Readonly<Record<string, number>>} */
 const NONE = Object.freeze({});
 const mine = (e) => !!e?.isPlayer && !e.peer;
-export const firmamentAwake = (e) => mine(e) && firmamentInForce() && !sigilDueling() && !e?._mentor;
+export const firmamentAwake = (e) => mine(e) && firmamentInForce() && !sigilDueling();
 const fight = (e) => (!_quiet && firmamentAwake(e) ? firmamentStats() : NONE);
-const life = (e) => (!_quiet && mine(e) && !e?._mentor ? firmamentStats() : NONE);
+const life = (e) => (!_quiet && mine(e) ? firmamentStats() : NONE);
 let _quiet = false;
 export function withoutFirmament(entity, fn) {
   if (!entity || !firmamentInForce()) return fn();

@@ -172,7 +172,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 export const climbedSkill = (entity, id) => effectiveSkill(masterCappedSkill(entity, entity?.skills?.[id] ?? 0, id));
 
 export function combatEdge(entity) {
-  if (!Array.isArray(entity?.skills) || entity._mentor || !masterSkillsActive(entity)) return 0;
+  if (!Array.isArray(entity?.skills) || !masterSkillsActive(entity)) return 0;
   const gains = EDGE_SKILL_IDS.map((id) => Math.max(0, climbedSkill(entity, id) - SKILL_SOFT_CAP))
     .sort((a, b) => b - a).slice(0, EDGE_TOP_N);
   return gains.reduce((a, g) => a + g, 0) / EDGE_TOP_N;
@@ -191,7 +191,7 @@ export function rawSkillForEffective(target) {
 }
 
 export function veteranProgress(entity) {
-  if (!Array.isArray(entity?.skills) || entity._mentor || !masterSkillsActive(entity)) return 0;
+  if (!Array.isArray(entity?.skills) || !masterSkillsActive(entity)) return 0;
   const from = ENEMY_SCALING.veteranFrom, span = SKILL_SOFT_CAP - from;
   const parts = EDGE_SKILL_IDS.map((id) => clamp01((Math.min(SKILL_SOFT_CAP, entity.skills[id] ?? 0) - from) / span))
     .sort((a, b) => b - a).slice(0, EDGE_TOP_N);

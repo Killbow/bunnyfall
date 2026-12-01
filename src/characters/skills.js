@@ -3,7 +3,6 @@
 import { SPECIAL_ABILITY_BITS } from './specialAdvantages.js';
 import { localizedStrings, localizedText, getLocalizedTextWithReversion, TextCollections } from '../ui/textManager.js';
 import { effectiveSkill, overcapTallyWeight, movementTallyWeight, SKILL_SOFT_CAP, SKILL_HARD_CAP } from './skillSoftcap.js';
-import { mentoredSkill } from './mentorMode.js';
 import { masterCappedSkill, skillCanPassCap } from './masterSkills.js';
 import { OFFENCE, hyperbolicAboveKnee } from '../combat/balance/offence.js';
 export { SKILL_SOFT_CAP, SKILL_HARD_CAP, effectiveSkill } from './skillSoftcap.js';
@@ -71,7 +70,7 @@ export const skillCurve = (v) => Math.floor(hyperbolicAboveKnee(v, OFFENCE.SKILL
 export function skillValue(entity, skillId) {
   const o = entity.skillOverrides;
   if (o && o[skillId] != null) return o[skillId];
-  return skillCurve(effectiveSkill(mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId))) + skillModOf(entity, skillId));
+  return skillCurve(effectiveSkill(masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId)) + skillModOf(entity, skillId));
 }
 
 /** The gear and fold bonus on a skill (unbounded; skillValue's curve bounds the sum); every reader uses this one. */
@@ -85,7 +84,7 @@ export function skillModOf(entity, skillId) {
 export function displaySkillValue(entity, skillId) {
   const o = entity.skillOverrides;
   if (o && o[skillId] != null) return o[skillId];
-  return mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId)) + skillModOf(entity, skillId);
+  return masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId) + skillModOf(entity, skillId);
 }
 
 export function realSkillValue(entity, skillId) {

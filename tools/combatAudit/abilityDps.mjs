@@ -5,7 +5,7 @@
 // swing law loaded). The final hit is round(rolled * mult) as previewHits.js previewDamage does with no bonus.
 // Neutral target: aware, facing the player, full health, no wind-up (so counter/rear/unaware/low-health = 0).
 // Seeded: rolled damage is drawn from 4000 production samples per (strike, armorPierce, toHit) key; 1000 fights per cell.
-// Math.random is swapped for a seeded mulberry32 while production code runs (the flail whip proc uses it), so two runs
+// Math.random is swapped for a seeded mulberry32 while production code runs (any reader left), so two runs
 // write byte-identical CSVs. The saber's flow stack (meleeRework.js flowBlow) is wall-clock keyed: samples are drawn
 // within milliseconds, so they sit at the full 1.25x sustained-flow value.
 // Writes docs/combat-audit/data/ability_dps.csv and docs/combat-audit/data/rotation_dps.csv.
@@ -67,7 +67,7 @@ function sampler(hero, target, weapon) {
         const strikeNow = strike === 'click' ? ['StrikeUp', 'StrikeLeft', 'StrikeRight', 'StrikeDownLeft', 'StrikeDown', 'StrikeDownRight'][Math.floor(base() * 6)] : strike;
         const opts = playerAttackOptions(weapon, strikeNow, 0, base);
         opts.toHitMod += toHit ?? 0;
-        // meleeRework.js familyBlow rolls the flail whip (1/7 for 2x) with Math.random: draw it from the seeded stream.
+        // The flail whip now draws from the attack's own rolls (MEL-17); Math.random stays seeded for any other reader.
         const prevRandom = Math.random;
         Math.random = base;
         try {

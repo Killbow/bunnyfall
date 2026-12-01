@@ -11,7 +11,7 @@ import {
 import {
   pcaaoModules, pcaaoDamageModifier, pcaaoProficiencyModifiers, pcaaoRacialModifiers, pcaaoWeaponToHit,
   pcaaoAdrenalineRushToHit, pcaaoStatDiffsToHit, pcaaoAdjustmentsToHit, pcaaoAlterDamageBasedOnWepCondition,
-  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoCritChance, pcaaoCritMultiplier, pcaaoDodgeToHit,
+  PCAAO_BODY_PARTS, unityRound, pcaaoArmorToHit, pcaaoCritChance, pcaaoCritMultiplier, pcaaoDodgeToHit, pcaaoEnemyTypeMean,
 } from './pcaao.js';
 import { SWING_MODS } from './playerWeapon.js';
 import { enchantChanceToHitMod } from '../magic/enchantments.js';
@@ -138,15 +138,18 @@ function damageModel(ctx, swing, foe) {
     matMod = WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0;
     strMod = core.overhaul ? pcaaoDamageModifier(str) * (twoHanded ? 2 : 1) : damageModifier(str);
   }
+  // Each core's own enemy-type term (MEL-15): the overhaul draws its bonus and adds it only to a blow that landed
+  // (pcaao.js), so the card adds its mean there; the classic core adds its fixed term to any blow.
+  const enemyType = (d) => (core.overhaul ? (d >= 1 ? d + pcaaoEnemyTypeMean(entity, foe) : d) : d + bonusOrPenaltyByEnemyType(entity, foe));
   const one = (roll) => {
     let d = roll + dmgMods + strMod + matMod;
     if (!weapon) {
       if (core.overhaul && d < 1) d = 0;
-      d += bonusOrPenaltyByEnemyType(entity, foe);
+      d = enemyType(d);
       return entity.isInBeastForm ? d : weaponBlowMods(null, d, entity, foe, ESTIMATE);
     }
     if (d < 1) d = 0;
-    d += bonusOrPenaltyByEnemyType(entity, foe);
+    d = enemyType(d);
     d = weaponBlowMods(weapon, d, entity, foe, ESTIMATE);
     return core.overhaul ? d : adjustWeaponAttackDamage(entity, foe, d, 0, weapon);
   };

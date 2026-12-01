@@ -26,7 +26,7 @@ import {
   WEAPON_MATERIAL_MODIFIER, enemyEntityGroup, careerAttackModifier, ENEMY_GROUPS, dice100,
   materialIneffectiveText, successfulBackstabText, OPENING_TEXTS,
   damageEquipment,
-  silverDoubles,
+  silverDoubles, isSkeletalTarget,
 } from './formulas.js';
 import { meanerMonstersOn } from './pcaaoMeanerMonsters.js';
 import { newOpening, openingBlow, criticalOpening } from './openingPool.js';
@@ -216,7 +216,7 @@ export const pcaaoWeaponToHit = (weapon) => materialModifier(weapon) * 2 + 2;
 export function pcaaoArmorToHit(target, struckBodyPart) {
   let result = 0;
   const values = target.armorValues ?? [];
-  if (struckBodyPart <= values.length) result = values[struckBodyPart] ?? 0;
+  if (struckBodyPart < values.length) result = values[struckBodyPart] ?? 0;
   // The enchant armour mod keeps the stock core's sign (formulas.js calculateSuccessfulHit): StrengthensArmor's -5 makes
   // the wearer harder to hit, not easier (fix plan S3a.5, EQP-14). Fold armour points count here only on a part with no
   // piece worn; on a covered part they raise the piece's row instead (F1, pcaaoFoldArmourPoints).
@@ -316,29 +316,33 @@ export function pcaaoCriticalStrike(attacker, rolls) {
   return dice100(pcaaoCritChance(skill(attacker, SKILLS.CriticalStrike), stat(attacker, 'luck')), rolls());
 }
 
-export function pcaaoBonusOrPenaltyByEnemyType(attacker, target, rolls) {
-  if (!attacker || !target) return 0;
-  const flags = attacker.attackModifierFlags ?? attacker.career?.attackModifierFlags ?? null;
-  let bonus = 0, penalty = 0;
+function enemyTypeSpan(attacker, target) {
   const will = int((stat(attacker, 'willpower') - 50) / 5);
   const aLevel = attacker.level ?? 1, tLevel = target.level ?? 1;
-  if (isPlayer(attacker)) {
-    bonus = Math.max(10 + will - int(tLevel / 2), 0);
-    penalty = Math.max(int(tLevel / 2) - will, 0);
-  } else {
-    bonus = Math.max(5 + will + int(aLevel / 4), 0);
-    penalty = Math.max(tLevel - (aLevel + will), 0);
-  }
-  bonus = rangeExclusive(bonus, rolls);
-  let group = ENEMY_GROUPS.None;
-  if (isPlayer(target)) group = ENEMY_GROUPS.Humanoid;
-  else group = enemyEntityGroup(target.careerIndex);
-  if (flags == null || group === ENEMY_GROUPS.None) return 0;
-  const decoded = careerAttackModifier(flags, group);
-  let result = 0;
-  if (decoded === 1) result += bonus;
-  if (decoded === -1) result -= penalty;
-  return result;
+  if (isPlayer(attacker)) return { bonus: Math.max(10 + will - int(tLevel / 2), 0), penalty: Math.max(int(tLevel / 2) - will, 0) };
+  return { bonus: Math.max(5 + will + int(aLevel / 4), 0), penalty: Math.max(tLevel - (aLevel + will), 0) };
+}
+function enemyTypeDecoded(attacker, target) {
+  const flags = attacker.attackModifierFlags ?? attacker.career?.attackModifierFlags ?? null;
+  const group = isPlayer(target) ? ENEMY_GROUPS.Humanoid : enemyEntityGroup(target.careerIndex);
+  return flags == null || group === ENEMY_GROUPS.None ? 0 : careerAttackModifier(flags, group);
+}
+
+export function pcaaoBonusOrPenaltyByEnemyType(attacker, target, rolls) {
+  if (!attacker || !target) return 0;
+  const { bonus, penalty } = enemyTypeSpan(attacker, target);
+  // The bonus is drawn whether or not the career uses it, so seeded streams keep their order.
+  const drawn = rangeExclusive(bonus, rolls);
+  const decoded = enemyTypeDecoded(attacker, target);
+  return decoded === 1 ? drawn : decoded === -1 ? -penalty : 0;
+}
+
+// The stats card's reading of the term above (MEL-15): the mean of the draw, which is uniform over 0 .. bonus - 1.
+export function pcaaoEnemyTypeMean(attacker, target) {
+  if (!attacker || !target) return 0;
+  const { bonus, penalty } = enemyTypeSpan(attacker, target);
+  const decoded = enemyTypeDecoded(attacker, target);
+  return decoded === 1 ? Math.max(0, bonus - 1) / 2 : decoded === -1 ? -penalty : 0;
 }
 
 export function pcaaoHandToHandAttackDamage(attacker, target, damageModifier, player, rolls, info = undefined) {
@@ -363,15 +367,17 @@ export function pcaaoHandToHandAttackDamage(attacker, target, damageModifier, pl
 }
 
 // Vampire Ancient (30) doubles as the Vampire (28) does (S3a.4, MEL-20). Career rules are monster rules: a class foe
-// sharing a career index (Barbarian 15, Acrobat 9, Ranger 14) takes neither (S3a.4, MEL-07).
+// sharing a career index (Barbarian 15, Acrobat 9, Ranger 14) takes neither (S3a.4, MEL-07). revenantFeud.js
+// SILVER_DOUBLED_KINDS mirrors this list (plus the Skeletal Warrior); keep the two in step.
 export const SILVER_DOUBLED_CAREERS = Object.freeze([9, 18, 23, 28, 19, 14, 30]);
-const SKELETAL_WARRIOR = 15;
 
 export function pcaaoWeaponAttackDamage(attacker, target, damageModifier, weaponAnimTime, weapon, rolls, modules, info = undefined) {
   // The game's weapon and blow modifiers apply under this core too, at the same two places as in the stock formula.
   let damage = weaponDamageMods(weapon, range(itemMinDamage(weapon), itemMaxDamage(weapon), rolls), attacker) + damageModifier;
   if (isMonster(target)) {
-    if (target.careerIndex === SKELETAL_WARRIOR) {
+    // The skeletal registry decides, as in the stock core: Enemy Expansion's skeletal monsters count (MEL-13). Every
+    // weapon is halved, blunt ones too: DFU tests flag 0x10, which no weapon carries (MEL-14, kept on purpose).
+    if (isSkeletalTarget(target)) {
       if (((weapon.flags ?? 0) & 0x10) === 0) damage = int(damage / 2);
       if (weapon.material === 2 && silverDoubles(target)) damage *= 2;
     } else if (SILVER_DOUBLED_CAREERS.includes(target.careerIndex) && weapon.material === 2 && silverDoubles(target)) {
@@ -402,7 +408,6 @@ export function pcaaoAlterDamageBasedOnWepCondition(damage, bluntWep, weapon, sh
     if (pct >= 41) return r(0.9);
     if (pct >= 16) return r(0.8);
     if (pct >= 6) return r(0.65);
-    if (pct > 5) return damage;
     return r(0.5);
   }
   if (pct >= 92) return r(1.3);
@@ -411,7 +416,6 @@ export function pcaaoAlterDamageBasedOnWepCondition(damage, bluntWep, weapon, sh
   if (pct >= 41) return r(0.85);
   if (pct >= 16) return r(0.7);
   if (pct >= 6) return r(0.45);
-  if (pct > 5) return damage;
   return r(0.25);
 }
 export function pcaaoAlterArmorReducBasedOnItemCondition(armor, sharpEdge = true) {
@@ -890,7 +894,7 @@ export function pcaaoAttackDamage(attacker, target, {
     if (isPlayer(attacker) || isClassEnemy(AIAttacker)) {
       if (pcaaoSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls, modules, notes)) {
         if (notes) notes.hit = true;
-        damage = pcaaoHandToHandAttackDamage(attacker, target, damageModifiers, isPlayer(attacker), rolls, { unaware: !!unaware, opening: pool });
+        damage = pcaaoHandToHandAttackDamage(attacker, target, damageModifiers, isPlayer(attacker), rolls, { unaware: !!unaware, opening: pool, rolls });
         damage = openingBlow(damage, backstab, rolls, say, pool, OPENING_TEXTS);
         backstabbed(damage);
       }
@@ -922,7 +926,7 @@ export function pcaaoAttackDamage(attacker, target, {
     if (modules.rolePlayRealismArchery) chanceToHitMod = rrAdjustWeaponHitChanceMod(chanceToHitMod, weaponAnimTime, weapon);
     if (pcaaoSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls, modules, notes)) {
       if (notes) notes.hit = true;
-      damage = pcaaoWeaponAttackDamage(attacker, target, damageModifiers, weaponAnimTime, weapon, rolls, modules, { unaware: !!unaware, opening: pool });
+      damage = pcaaoWeaponAttackDamage(attacker, target, damageModifiers, weaponAnimTime, weapon, rolls, modules, { unaware: !!unaware, opening: pool, rolls });
       damage = openingBlow(damage, backstab, rolls, say, pool, OPENING_TEXTS);
       backstabbed(damage);
     }

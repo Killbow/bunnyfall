@@ -31,7 +31,7 @@ export function heroThreat(level, renown = null) {
  */
 export function heroThreatOf(player, { puppet = false } = {}) {
   if (!player || !lootRarityOn()) return null;
-  const t = heroThreat(effectiveLevel(player), player._mentor ? null : sigilRenown());
+  const t = heroThreat(effectiveLevel(player), sigilRenown());
   if (!(t.damage > 1 || t.health > 1)) return null;
   return puppet ? { ...t, health: 1 } : t;
 }

@@ -1443,7 +1443,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
    *  place's share (skillSoftcap.js DUNGEON_SHARE - 11% in a mine or a cave,
    *  100% in a vampire haunt or a Daedra's temple); the foe's own base level gives its share (a
    *  class foe counts in full); the player's standing - veteran (75..100) and
-   *  edge (past 100), both 0 while mentoring - gives the size. skillSoftcap.js has the whole law and its numbers. */
+   *  edge (past 100) - gives the size. skillSoftcap.js has the whole law and its numbers. */
   /** WILD1 (systems/wild/wildZone.js): a dungeon of the open zone, online - its foes four times as strong, their loot and
    *  its piles twice as rich. Read once, at the build: the dungeon's own region, never where the player stood before. */
   const _wildRingRaw = isOnlinePage() && (isWildRegion(dfLocation?.regionIndex ?? -1) || !!dfLocation?.ether) ? wildRingAtPlace(dfLocation) : 0;   // ETHER-WILD: an isle's ruin too

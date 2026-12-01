@@ -652,7 +652,6 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     if (status === 'seat') return t('firmament.status.seat', 'Your stars are off: another tab or device is playing online, so this one is offline.');
     if (status === 'unread') return t('firmament.status.unread', 'Your stars are off until they load from the server.');
     if (status === 'no-sign') return t('firmament.status.noSign', 'Your stars are off until you choose a birthsign and press {accept}.', { accept: t('firmament.accept', 'Accept') });
-    if (status === 'mentoring') return t('firmament.status.mentoring', 'Your stars are off while you mentor a lower-level party. They return when you leave the party.');
     if (status === 'duel') return t('firmament.status.duel', 'Your combat stars are off during this duel or Arena fight. Your crafting and trade stars still work.');
     return t('firmament.status.active', 'Your accepted stars are active.');
   }

@@ -29,7 +29,6 @@ import { partyCompassPoints } from '../ui/partyMapMarks.js';
 import { partySizeOf } from './partyScale.js';
 import { playerEntity } from '../characters/playerEntity.js';
 import { racialRestBlock } from '../afflictions/vampirism.js';
-import { setFirmamentMentoring } from '../characters/firmamentLive.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
 import { startRestGroundedCheck } from '../player/motor.js';
 import { TERRAIN_SIZE } from '../world/terrainSampler.js';
@@ -575,10 +574,9 @@ export function createPartyWorld(shared) {
 
   const partyFrame = (nowMs) => {
     playerEntity._online = isOnlinePage();
-    // Mentor mode follows the party every frame, so leaving the group restores the real character that frame.
+    // The party level follows the party every frame; it builds enemies and loot, never scales the player (STA-09).
     const mentorLevels = partyMateLevels();
     const mentorWord = refreshMentor(playerEntity, mentorLevels);
-    setFirmamentMentoring(!!playerEntity._mentor);
     if (mentorWord) {
       const text = mentorWord === 'on' ? mentorStatusText(playerEntity) : 'Party level ended. Enemies and loot are built for your own level again.';
       try { shared.chatLog.push(shared.chatLog.active, { text, system: true }); } catch { }

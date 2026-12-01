@@ -171,7 +171,7 @@ export const HELP_LINES = lazyLines([
   '/leader: travel to your party leader',
   '/travel: get ready for the leader\'s journey (as leader, call it off)',
   '/unstuck: leave by the door you came in, or outdoors go to the nearest town (/unstuck cancel stops it)',
-  '/mentor: shows whether you’re mentoring your party (it turns on when they’re well below your level)',
+  '/mentor: shows the party level that enemies and loot are built for',
   '/mail: your mailbox, with messages from the developers and items to claim',
   () => t('net.chat.bugHelp', '/bug: tell the developers privately about an exploit, a bug, or a security hole'),
   () => t('net.chat.seasonHelp', '/season: this season, your standings, and the time left'),

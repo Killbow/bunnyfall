@@ -9,7 +9,6 @@ import { entityArmorMod, entityWeightMult, weaponDamageMods, weaponBlowMods } fr
 import { liveStat } from '../characters/statMods.js';
 import { skillValue, SKILLS } from '../characters/skills.js';
 import { noteSkillChallenge } from '../characters/skillSoftcap.js';
-import { mentorArmorValue, mentorGearScale, mentorDamageTakenMult } from '../characters/mentorMode.js';
 import { RACES } from '../characters/races.js';
 import { previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
 // specialAdvantages.js, not rest.js: rest.js imports this file, and the cycle would leave the binding undefined.
@@ -38,8 +37,6 @@ const TAIL = Object.freeze({
   glance: registerModifier('formulas.glance', 'armour', 'calculateAttackDamage: a foe blow at the player glances off (Dodging, Agility, armour weight; R4.2)'),
   foeScale: registerModifier('formulas.foe-damage-scale', 'tail', 'calculateAttackDamage: an enemy entity damageScale (elite, boss, wild giant)'),
   blight: registerModifier('formulas.cromwark-blight', 'tail', 'calculateAttackDamage: Cromwark haze and blight on a foe blow at the player'),
-  mentorGear: registerModifier('formulas.mentor-gear', 'gear', 'calculateAttackDamage: mentor mode scales a mentored player gear down'),
-  mentorTaken: registerModifier('formulas.mentor-taken', 'tail', 'calculateAttackDamage: mentor mode damage taken'),
   registries: registerModifier('blowTaken.registries', 'guards', 'blowTaken.js: weaponBlowMods (offence registries) then the target guard registries'),
   racialGuard: registerModifier('formulas.racial-guard', 'guards', 'calculateAttackDamage: racialGuardDamage'),
 });
@@ -85,20 +82,6 @@ export const healingRateModifier = (endurance) => Math.floor(endurance / 10) - 5
 // mastery bounds them (R3.3, owner decision D4, MEL-16). Up to 100 nothing changes.
 export const handToHandMinDamage = (skill) => Math.floor(handToHandDiceSkill(skill) / 10) + 1;
 export const handToHandMaxDamage = (skill) => Math.floor(handToHandDiceSkill(skill) / 5) + 1;
-
-export const WEAPON_MIN_DAMAGE = Object.freeze({
-  Dagger: 1, Tanto: 1, Wakazashi: 1, Shortsword: 1, Broadsword: 1, Staff: 1, Mace: 1,
-  Longsword: 2, Claymore: 2, 'Battle Axe': 2, 'War Axe': 2, Flail: 2,
-  Saber: 3, Katana: 3, 'Dai-Katana': 3, Warhammer: 3,
-  // Bows deal 1 more minimum damage than DFU's table, a Bunnyfall balance change.
-  'Short Bow': 5, 'Long Bow': 5,
-});
-export const WEAPON_MAX_DAMAGE = Object.freeze({
-  Dagger: 6, Tanto: 8, Shortsword: 8, Staff: 8, Wakazashi: 10,
-  Broadsword: 12, Saber: 12, 'Battle Axe': 12, Mace: 12, Flail: 14,
-  Longsword: 16, Katana: 16, 'War Axe': 16, 'Short Bow': 17,
-  Claymore: 18, Warhammer: 18, 'Long Bow': 19, 'Dai-Katana': 21,
-});
 
 export const baseDamageMin = (weapon) => itemMinDamage(weapon);
 export const baseDamageMax = (weapon) => itemMaxDamage(weapon);
@@ -203,7 +186,7 @@ export function adrenalineRushToHit(attacker, target) {
 
 export function calculateSuccessfulHit(attacker, target, chanceToHitMod, struckBodyPart, rolls = Math.random, notes = null, armorPierce = 0) {
   let chance = chanceToHitMod;
-  const armor = mentorArmorValue(target, target.armorValues?.[struckBodyPart] ?? 0) + entityArmorMod(target, struckBodyPart);
+  const armor = (target.armorValues?.[struckBodyPart] ?? 0) + entityArmorMod(target, struckBodyPart);
   chance += armor + (armorPierce > 0 ? Math.max(0, 100 - armor) * armorPierce : 0);
   chance += adrenalineRushToHit(attacker, target);
   chance += enchantChanceToHitMod(attacker);
@@ -389,7 +372,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
       }
     } else if (calculateSuccessfulHit(attacker, target, chanceToHitMod, struck, rolls, notes)) {
       notes.hit = true;
-      damage = handToHandAttackDamage(attacker, target, damageModifiers, !!attacker.isPlayer, rolls, { unaware: !!unaware, opening: pool });
+      damage = handToHandAttackDamage(attacker, target, damageModifiers, !!attacker.isPlayer, rolls, { unaware: !!unaware, opening: pool, rolls });
       // The backstab roll stays inside the hit, as in DFU, so a miss draws no roll.
       damage = openingBlow(damage, backstabChance, rolls, say, pool, OPENING_TEXTS);
       if (damage > 0 && pool.backstab) notes.backstab = true;
@@ -397,7 +380,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   } else {
     if (calculateSuccessfulHit(attacker, target, chanceToHitMod, struck, rolls, notes, armorPierce)) {
       notes.hit = true;
-      damage = weaponAttackDamage(attacker, target, damageModifiers, weapon, rolls, weaponAnimTime, { unaware: !!unaware, opening: pool });
+      damage = weaponAttackDamage(attacker, target, damageModifiers, weapon, rolls, weaponAnimTime, { unaware: !!unaware, opening: pool, rolls });
       damage = openingBlow(damage, backstabChance, rolls, say, pool, OPENING_TEXTS);
       if (damage > 0 && pool.backstab) notes.backstab = true;
     }
@@ -419,20 +402,6 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   // their own guard and pace (abilities/racialIdentity.js).
   addTerm(tail, { id: TAIL.foeScale, op: 'scale', floor1: true, k: () => attacker.damageScale, when: (d) => !attacker.isPlayer && d > 0 && Number.isFinite(attacker.damageScale) && attacker.damageScale !== 1 });
   addTerm(tail, { id: TAIL.blight, op: 'scale', floor1: true, k: () => foeDamageMult(), when: (d) => !attacker.isPlayer && target?.isPlayer && d > 0 && foeDamageMult() > 1 });
-  addTerm(tail, { id: TAIL.mentorGear, op: 'fn', fn: (d) => {
-    if (d > 0 && attacker.isPlayer && !attacker.peer) {
-      const k = mentorGearScale(attacker);
-      if (k < 1) d = Math.max(1, Math.round(d * k));
-    }
-    return d;
-  } });
-  addTerm(tail, { id: TAIL.mentorTaken, op: 'fn', fn: (d) => {
-    if (d > 0 && target?.isPlayer && !target.peer && !attacker.isPlayer) {
-      const m = mentorDamageTakenMult(target);
-      if (m > 1) d = Math.max(1, Math.round(d * m));
-    }
-    return d;
-  } });
   addTerm(tail, { id: TAIL.registries, op: 'fn', fn: (d) => blowTaken(d, attacker, target, weapon, takenInfo) });
   addTerm(tail, { id: TAIL.racialGuard, op: 'fn', fn: (d) => racialGuardDamage(d, attacker, target, takenInfo.kind) });
   damage = resolveDamage(tail);
