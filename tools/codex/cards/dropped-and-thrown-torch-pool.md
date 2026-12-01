@@ -27,6 +27,7 @@ invariants:
   - "Save data (HandheldTorchesSaveData) is the list of { position, time, itemTemplateIndex } built by snapshot and respawned by restore."
 traps:
   - "Upstream `ContinuousDamageHealth` omits `SupportChance`, so `Throwing.Chance` is ignored and every landed combustion hit ignites."
+  - "Online the room sets Throwing.Accuracy 50, Duration 3 and Magnitude [1, 2] (ONLINE_ROOM_MOD_KEYS, R5.4); offline Magnitude stays inside 0-10, high end at or above the low (coerce)."
   - "Torch template record index is `0`; `restore` must test for `null`/`undefined` rather than truthiness, and online burn follows the shared world clock."
 dfu:
   - "Assets/Scripts/Game/MagicAndEffects/Effects/Destruction/ContinuousDamageHealth.cs"

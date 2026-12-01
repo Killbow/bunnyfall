@@ -12,6 +12,7 @@ files:
   - src/mods/rrRealism.js
   - src/characters/crossbowIds.js
   - src/platform/settings.js
+  - src/platform/onlineSync.js
 related:
   - arrow-flight-and-conjured-arrows
   - royal-ballista-flight-and-burst
