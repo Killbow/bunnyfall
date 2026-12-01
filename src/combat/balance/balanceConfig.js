@@ -7,7 +7,6 @@
 // written in the leaf ./offence.js, because pcaao.js, skills.js, openingPool.js and powerCeiling.js read them and sit
 // under modules this table imports (an import here would be a cycle). `enforce.defence` stays off until R4: the guard
 // side and the door shares below are still a record.
-// R3.5-R3.7 (13 C2/C3, D5/D6): the spell economy (`SPELLS`) lives in the leaf ./spells.js for the same reason.
 import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_LEAST } from '../../characters/powerCeiling.js';
 import { OFFENCE, SUSTAINED_MOST, OPENING_MOST } from './offence.js';
 import { SPELL_ECONOMY } from './spells.js';
