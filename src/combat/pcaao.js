@@ -394,9 +394,12 @@ export function pcaaoAlterArmorReducBasedOnItemCondition(armor, sharpEdge = true
   return 1;
 }
 
+// A worn piece's row comes from its unhardened material value, clamped to the table's 1..10; a crafted piece's
+// hardness then scales the damage it lets through on its own (pcaaoHardnessFactor), so harder never means a missing
+// row and no reduction (fix plan S3a.3, MEL-01).
 export function pcaaoArmorMaterialIdentifier(armor) {
   if (!armor) return 1;
-  if (!isShield(armor)) return int(itemArmorValue(armor) / 2);
+  if (!isShield(armor)) return Math.max(1, Math.min(10, int(itemArmorValue(unhardened(armor)) / 2)));
   switch (nativeMaterial(armor)) {
     case 0: return 1;
     case 256: case 259: return 2;
@@ -410,6 +413,13 @@ export function pcaaoArmorMaterialIdentifier(armor) {
     case 521: return 10;
     default: return 1;
   }
+}
+const unhardened = (armor) => (armor?.craftMods?.h ? { ...armor, craftMods: { ...armor.craftMods, h: 0 } } : armor);
+/** The share of a blow a hardened (crafted) piece still lets through relative to its row: 1 / (1 + h / 100). */
+export function pcaaoHardnessFactor(armor) {
+  const h = armor?.craftMods?.h;
+  if (!Number.isInteger(h) || h === 0 || isShield(armor)) return 1;
+  return F(1 / (1 + Math.max(-50, h) / 100));
 }
 export function pcaaoArmorMaterialModifierFinder(armor) {
   switch (nativeMaterial(armor)) {
@@ -613,9 +623,10 @@ export function pcaaoDamageEquipment(attacker, target, damage, weapon, struckBod
 }
 
 const reduce = (damage, base, cap, cond, nat) => Math.max(0, unityRound(F(damage * F(F(Math.min(F(base * cond), F(cap))) - nat))));
-const table = (rows, material, damage, cond, nat) => {
+const table = (rows, material, damage, cond, nat, hard = 1) => {
   const row = rows[material];
-  return row ? reduce(damage, row[0], row[1], cond, nat) : reduce(damage, 1, 1, cond, nat);
+  if (!row) return reduce(damage, 1, 1, cond, nat);
+  return hard === 1 ? reduce(damage, row[0], row[1], cond, nat) : reduce(damage, F(row[0] * hard), F(row[1] * hard), cond, nat);
 };
 const UNARMED_ROWS = { 1: [0.9, 0.95], 2: [0.84, 0.95], 3: [0.8, 0.92], 4: [0.72, 0.89], 5: [0.66, 0.86], 6: [0.58, 0.83], 7: [0.52, 0.8], 8: [0.46, 0.76], 9: [0.36, 0.7], 10: [0.3, 0.65] };
 const BLUNT_ROWS = { 1: [0.72, 0.89], 2: [0.88, 0.95], 3: [0.92, 0.95], 4: [0.84, 0.93], 5: [0.8, 0.9], 6: [0.72, 0.87], 7: [0.64, 0.84], 8: [0.56, 0.78], 9: [0.48, 0.7], 10: [0.4, 0.58] };
@@ -636,14 +647,14 @@ export function pcaaoShieldDamageReductionCalculation(shield, shieldMaterial, at
 }
 export function pcaaoPercentageReductionCalculationWithUnarmed(item, armorMaterial, atkStrength, damage, shieldCheck, naturalDamResist, modules) {
   if (shieldCheck) return pcaaoShieldDamageReductionCalculation(item, armorMaterial, atkStrength, damage, false, 1, true, naturalDamResist, modules);
-  return table(UNARMED_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist);
+  return table(UNARMED_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist, pcaaoHardnessFactor(item));
 }
 export function pcaaoPercentageReductionCalculationWithWeapon(item, armorMaterial, atkStrength, damage, bluntWep, wepWeight, shieldCheck, naturalDamResist, modules) {
   if (shieldCheck) return pcaaoShieldDamageReductionCalculation(item, armorMaterial, atkStrength, damage, bluntWep, wepWeight, false, naturalDamResist, modules);
-  return table(bluntWep ? BLUNT_ROWS : EDGED_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist);
+  return table(bluntWep ? BLUNT_ROWS : EDGED_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist, pcaaoHardnessFactor(item));
 }
 export function pcaaoPercentageReductionAverage(item, armorMaterial, damage, naturalDamResist, shieldQuickCheck, modules) {
-  return table(shieldQuickCheck ? AVERAGE_SHIELD_ROWS : AVERAGE_ARMOR_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist);
+  return table(shieldQuickCheck ? AVERAGE_SHIELD_ROWS : AVERAGE_ARMOR_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist, pcaaoHardnessFactor(item));
 }
 export function pcaaoArmorDamageReductionWithWeapon(attacker, target, damage, weapon, struckBodyPart, naturalDamResist, modules) {
   const liveStrength = stat(attacker, 'strength');

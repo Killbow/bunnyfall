@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Changed: Sneak attacks and backstabs no longer stack on one blow. A backstab triples the hit and a sneak attack doubles it, but never both; short blades, Silent Death, Cheap Shot, Nocturnal's set and Firmament's bonuses against unaware foes now add together, and the whole bonus tops out at four times the normal hit. Arrows with weapon abilities now get the sneak attack too, and the number shown on a hit is the damage that lands.
 - Fixed: Very high Endurance, Strength and Willpower (as the Mace of Molag Bal's stolen Strength gives) no longer make armour take negative damage; the stats' own protection now tops out at 20%. Very high Luck no longer swings critical hits between always and never.
+- Fixed: Crafted armour hardened past a certain point (Daedric +3% and up, Orcish +16% and up) protected nothing at all. Every hardened piece now protects at least as well as the plain piece, and more the harder it is.
 
 ## 2026-11-29
 
