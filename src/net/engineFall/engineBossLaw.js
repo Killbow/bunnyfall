@@ -15,7 +15,7 @@ export const EF_HOP_MS = 6_000; // ground teleport gap
  * `at` is when the phase began; `hopAt` is when the boss last settled on `spot` (ground only).
  * @typedef {{
  *   ph: string, at: number, hp: number, max: number, sky: number, rose: boolean[], casts: any[],
- *   spot: number, seed: number, hopAt: number,
+ *   spot: number, seed: number, hopAt: number, due: number,
  * }} EngineBoss
  */
 
@@ -37,7 +37,7 @@ function mix(/** @type {number} */ a, /** @type {number} */ b) {
  */
 export function newEngineBoss({ lv, n, seed }, nowMs) {
   const max = engineBossHp(lv, n);
-  return { ph: 'arrive', at: nowMs, hp: max, max, sky: 0, rose: EF_RISE_AT.map(() => false), casts: [], spot: mix(seed, 0) % 4, seed, hopAt: nowMs };
+  return { ph: 'arrive', at: nowMs, hp: max, max, sky: 0, rose: EF_RISE_AT.map(() => false), casts: [], spot: mix(seed, 0) % 4, seed, hopAt: nowMs, due: 0 };
 }
 
 /** @param {EngineBoss} b */
@@ -45,6 +45,8 @@ export const engineBossHurts = (b) => b.ph === 'crash' || b.ph === 'ground';
 
 /** The first unrisen mark health has reached, or -1. */
 const dueMark = (/** @type {EngineBoss} */ b) => EF_RISE_AT.findIndex((m, i) => !b.rose[i] && b.hp <= m * b.max);
+/** How many unrisen marks health has reached. */
+const dueCount = (/** @type {EngineBoss} */ b) => EF_RISE_AT.filter((m, i) => !b.rose[i] && b.hp <= m * b.max).length;
 
 /** @param {EngineBoss} b @param {number} at @param {(sky: number, seed: number, nowMs: number) => any[]} castsFor */
 function skyStarts(b, at, castsFor) {
@@ -69,12 +71,12 @@ export function stepEngineBoss(b, nowMs, castsFor = () => []) {
       skyStarts(b, b.at + EF_ARRIVE_MS, castsFor);
     } else if (b.ph === 'sky') {
       if (nowMs < b.at + EF_SKY_MS) return;
-      b.ph = 'crash'; b.at += EF_SKY_MS; b.casts = [];
+      b.ph = 'crash'; b.at += EF_SKY_MS; b.casts = []; b.due = dueCount(b); // marks already waiting for ground
     } else if (b.ph === 'crash') {
       if (nowMs < b.at + EF_CRASH_MS) return;
       const t = b.at + EF_CRASH_MS;
-      if (dueMark(b) >= 0) skyStarts(b, t, castsFor);
-      else { b.ph = 'ground'; b.at = t; b.hopAt = t; b.spot = mix(b.seed, b.sky * 31 + 1) % 4; }
+      if (dueCount(b) > b.due) skyStarts(b, t, castsFor); // only a mark newly crossed in the crash
+      else { b.ph = 'ground'; b.at = t; b.hopAt = t; b.spot = mix(b.seed, b.sky * 31 + 1) % 4; return; } // the ground check runs on the next step
     } else {
       if (dueMark(b) >= 0) { skyStarts(b, Math.max(nowMs, b.at), castsFor); continue; }
       while (nowMs >= b.hopAt + EF_HOP_MS) {

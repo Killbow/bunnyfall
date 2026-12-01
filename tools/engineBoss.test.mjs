@@ -101,6 +101,8 @@ test('both marks at once rise one sky at a time', () => {
   assert.equal(b.sky, 2);
   stepEngineBoss(b, b.at + EF_SKY_MS);
   stepEngineBoss(b, b.at + EF_CRASH_MS);
+  assert.equal(b.ph, 'ground'); assert.equal(b.sky, 2); // the second mark was not crossed in the crash
+  stepEngineBoss(b, b.at + 1);
   assert.equal(b.ph, 'sky'); assert.equal(b.sky, 3);
 });
 test('damage is clamped, ignores junk, and zero is fallen for good', () => {
