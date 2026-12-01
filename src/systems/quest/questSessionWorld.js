@@ -19,6 +19,7 @@ import { discoverBuilding, discoveredBuildings, discoverLocation } from '../../m
 import { isWorldRoom } from '../../net/wire.js';
 import { getBool } from '../../platform/settings.js';
 import { revenantRumor } from '../../revenants/revenant.js';
+import { playerRumour } from '../../written/writtenRumours.js';   // WRITTEN WORLD: gossip about players
 import { plainLines } from '../../scenes/shared.js';
 import { AnswerPipeline, specialDungeonName, TALK_STRINGS } from '../../talk/answerPipeline.js';
 import { NPCSession } from '../../talk/npcSession.js';
@@ -341,7 +342,7 @@ export function createQuestSessionWorld(shared) {
     localizedText: (key) => TALK_STRINGS[key] ?? '',
     expandRandomTextRecord: (id) => expandTalkRecord(id, talkMcp()),
     expandQuestTokens,
-    getNewsOrRumors: (session) => shared.sdHost?.rumor(rumorHere(), session) ?? revenantRumor(rumorHere(), session) ?? rumorMill.getNewsOrRumors(session),
+    getNewsOrRumors: (session) => shared.sdHost?.rumor(rumorHere(), session) ?? revenantRumor(rumorHere(), session) ?? playerRumour(rumorHere(), session) ?? rumorMill.getNewsOrRumors(session),
     isPlayerInside: () => (shared.modes?.mode ?? 'exterior') !== 'exterior',
     isPlayerInsideCastle: () => shared.modes?.insideDungeonCastle ?? false,
     isPlayerInsideDungeon: () => (shared.modes?.mode ?? 'exterior') === 'dungeon',

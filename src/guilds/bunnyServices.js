@@ -1,4 +1,5 @@
 // @ts-check
+import { gossipRows } from '../written/writtenRumours.js';
 import { BARD_RANK_SHARE, bardGoldMultiplier, songFavor, tavernReputation } from '../net/tavernFavorLaw.js';
 import { tavernProgress } from './bunnyMembership.js';
 import { addGoldPieces, goldPiecesOf } from '../items/inventory.js';
@@ -151,6 +152,7 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
     });
   }
   if (fest) rows.push({ code: 'KeyH', label: fest.rowLabel(), action: later(() => fest.startHosting()) });
+  rows.push(...gossipRows({ region, say }));   // WRITTEN WORLD: the innkeeper repeats what players did
   return rows;
 }
 
