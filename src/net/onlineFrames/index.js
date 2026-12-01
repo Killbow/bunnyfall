@@ -10,6 +10,7 @@ import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './ta
 import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, frozenFrame, mutedFrame, lawFrame, leaseFrame } from './staff.js';
 import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
 import { partyFrame, amapFrame, questFrame } from './party.js';
+import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 
 export const ONLINE_FRAME_HANDLERS = new Map([
   ['welcome', welcomeFrame],
@@ -85,4 +86,5 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['amap', amapFrame],
   ['quest', questFrame],
   ['error', errorFrame],
+  ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest
 ]);

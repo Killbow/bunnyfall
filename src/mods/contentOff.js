@@ -50,6 +50,10 @@ export const CONTENT = Object.freeze({
   // Off: no RP profile, Story tab, RP status or relationships; the account service refuses their routes and the wire
   // drops the pose's status (net/rpProfileLaw.js, rp/rpProfileHost.js).
   rpProfile: true,
+  // Off: /check and /contest say so and the relay rolls neither (rp/rolls/rpRolls.js, server/src/message/frames/rpr.js).
+  rpRolls: true,
+  // Off: no "Have your fortune read" row at temples and taverns, and /fortune says so (rp/rolls/fortunes.js).
+  fortunes: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

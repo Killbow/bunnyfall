@@ -32,6 +32,9 @@ import { noteFirstUse } from './tutorials.js';
 const healCurseRect = (reforge) => Object.freeze([REFORGE_RECT[0], REFORGE_RECT[1] + (reforge ? REFORGE_RECT[3] + 2 : 0), REFORGE_RECT[2], REFORGE_RECT[3]]);
 export { LEAVE_ROW, LEAVE_KEY } from '../guilds/guildLeave.js';
 import { LEAVE_ROW, LEAVE_KEY } from '../guilds/guildLeave.js';
+// BUNNYFALL RP-ROLLS: a temple's fortune row (rp/rolls/fortunes.js), below the curse rows and above Leave
+import { fortuneTempleLabel, FORTUNE_ROW_CODE } from '../rp/rolls/fortunes.js';
+const fortuneAbove = (w) => (w.hooks.reforge || w.hooks.lift ? 1 : 0) + (w.hooks.healCurse ? 1 : 0);
 const leaveRect = (above) => Object.freeze([REFORGE_RECT[0], REFORGE_RECT[1] + above * (REFORGE_RECT[3] + 2), REFORGE_RECT[2], REFORGE_RECT[3]]);
 
 let _art = null;
@@ -81,13 +84,18 @@ export class GuildServiceWindow {
     if (isServiceBox(r)) this._push({ ...r, closesWindow: !!r.closesWindow });
   }
 
-  _leaveAbove() { return (this.hooks.reforge || this.hooks.lift ? 1 : 0) + (this.hooks.healCurse ? 1 : 0); }
+  _leaveAbove() { return fortuneAbove(this) + (this.hooks.fortune ? 1 : 0); }
 
   _leaves() { return !!this.hooks.leave && !!this.hooks.member(); }
 
   _healCurse() {
     const r = this.hooks.healCurse?.();
     if (isServiceBox(r)) this._push({ ...r, closesWindow: !!r.closesWindow });
+  }
+
+  _fortune() {
+    const r = this.hooks.fortune?.();
+    if (r?.dispatched) this._close();
   }
 
   _reforge() {
@@ -136,6 +144,7 @@ export class GuildServiceWindow {
     const healKey = !!this.hooks.healCurse && code === HEAL_CURSE_KEY;
     const reforgeKey = !!this.hooks.reforge && code === REFORGE_KEY;
     const liftKey = !this.hooks.reforge && !!this.hooks.lift && code === LIFT_KEY;
+    if (this.hooks.fortune && code === FORTUNE_ROW_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._fortune(); return; }
     if (this._leaves() && code === LEAVE_KEY) { audio.playOneShot(SOUND.ButtonClick, 1); this._leave(); return; }
     const hit = healKey ? 'HealCurse' : reforgeKey ? 'Reforge' : firstHotkey(buttons, code, e) ?? (liftKey ? 'Lift' : null);
     if (hit === null) return;
@@ -168,6 +177,7 @@ export class GuildServiceWindow {
     if (this.hooks.reforge && inRect(REFORGE_RECT, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._reforge(); return true; }
     if (this.hooks.healCurse && inRect(healCurseRect(!!this.hooks.reforge || !!this.hooks.lift), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._healCurse(); return true; }
     if (!this.hooks.reforge && this.hooks.lift && inRect(REFORGE_RECT, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._lift(); return true; }
+    if (this.hooks.fortune && inRect(leaveRect(fortuneAbove(this)), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._fortune(); return true; }
     if (this._leaves() && inRect(leaveRect(this._leaveAbove()), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._leave(); return true; }
     return false;
   }
@@ -197,6 +207,11 @@ export class GuildServiceWindow {
       const [hx, hy, hw, hh] = healCurseRect(!!this.hooks.reforge || !!this.hooks.lift);
       drawRect(renderer, m, PANEL_X + hx, PANEL_Y + hy, hw, hh, REFORGE_ROW_BG);
       shadowText(renderer, font, HEAL_CURSE_ROW, m, PANEL_X + hx, PANEL_Y + hy + 2, { align: 'center', w: hw });
+    }
+    if (this.hooks.fortune) {
+      const [fx, fy, fw, fh] = leaveRect(fortuneAbove(this));
+      drawRect(renderer, m, PANEL_X + fx, PANEL_Y + fy, fw, fh, REFORGE_ROW_BG);
+      shadowText(renderer, font, fortuneTempleLabel(), m, PANEL_X + fx, PANEL_Y + fy + 2, { align: 'center', w: fw });
     }
     if (this._leaves()) {
       const [lx, ly, lw, lh] = leaveRect(this._leaveAbove());

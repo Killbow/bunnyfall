@@ -1,5 +1,6 @@
 // @ts-check
 import { parseRollSpec, ROLL_DICE_MAX, ROLL_SIDES_MAX } from './dice.js';
+import { RP_ROLL_HELP_LINES } from '../rp/rolls/rollHelp.js';   // BUNNYFALL RP-ROLLS
 import { LIVE_EVENTS, CHAT_LANGS } from './wire.js';
 import { HUB_FIND_MAX } from './hubShards.js';
 import { rpText } from './chat.js';
@@ -163,6 +164,7 @@ export const HELP_LINES = lazyLines([
   ...CHANNEL_COMMANDS.map((c) => () => c.help),
   '/lang de, /lang en ...: join a language channel (/lang off leaves it, /lang lists them)',
   '/roll or /dice [NdM+K]: roll dice on this tab, like /roll 2d6+3, /roll d20 or /roll 100',
+  ...RP_ROLL_HELP_LINES,   // BUNNYFALL RP-ROLLS
   () => t('net.chat.joinHelp', '/join trade, /join lfg: add a channel tab (/leave trade or /leave lfg removes it)'),
   '/me <action>: an action on this tab, like /me looks around',
   () => t('net.chat.rpHelp', '/rp <text>: a roleplay line on this tab, in green italics, like /rp draws her blade'),

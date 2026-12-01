@@ -6,6 +6,7 @@ import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
 import { FACE_INDEX_MAX } from '../characters/roxArgonians.js';
 import { validStaffEventIn } from './staffEvent/staffEventLaw.js';
+import { validRprIn } from '../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
 import { validStaffTeleportIn } from './staffTeleport.js';
 import { validRelayCfgIn } from './relayCfg.js';
 import { HUB_SHARD_ROOMS, isHubShard, HUB_FIND_Q_MAX, REGION_SHARD_ROOMS } from './hubShards.js';
@@ -752,7 +753,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
-export const RELAY_VERSION = 'world281';
+export const RELAY_VERSION = 'world282';   // world282: RP-ROLLS' rpr frame
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1340,6 +1341,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.ch === undefined) return { t: 'roll', ...spec };
     return CHAT_LINE_CHANNELS.includes(m.ch) ? { t: 'roll', ...spec, ch: m.ch } : { error: 'bad roll' };
   }
+  if (m.t === 'rpr') { if (!hasHello) return { error: 'rpr before hello' }; const r = validRprIn(m); return r ? { t: 'rpr', ...r } : { error: 'bad rpr' }; }   // BUNNYFALL RP-ROLLS
   if (m.t === 'say') {
     if (!hasHello) return { error: 'say before hello' };
     const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
