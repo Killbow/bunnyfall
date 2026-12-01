@@ -5,7 +5,7 @@ import { packTradeRefusal } from '../src/trade/tradePack.js';
 import { wagonHasTradeGoods, CARGO_TEXT } from '../src/trade/overland/cargoLock.js';
 import { mintLandGood } from '../src/trade/overland/landGoods.js';
 import { createHorseCartRuntime } from '../src/travel/horseCart.js';
-import { WAGON_MODE, TRANSPORT } from '../src/travel/horseCartLaw.js';
+import { WAGON_MODE, HORSE_MODE, TRANSPORT } from '../src/travel/horseCartLaw.js';
 import { wildCanLose, takeWildDrop, takeWildDeath } from '../src/world/wild/wildDropLaw.js';
 
 const crate = () => mintLandGood('salt', 3, 'Daggerfall');
@@ -95,6 +95,23 @@ test('a driven loaded wagon is parked at departure, and the merchant goes on foo
   assert.deepEqual(modes, [TRANSPORT.Foot]);
   assert.deepEqual(said, [CARGO_TEXT.journey]);
   assert.equal(rt.getSaveData().Mode, WAGON_MODE.Deployed);
+});
+
+test('a locked following team is converted to wait at departure; an unlocked one is left alone', () => {
+  for (const [locked, parked] of [[true, true], [false, false]]) {
+    const said = [];
+    const rt = createHorseCartRuntime({
+      say: (s) => said.push(s), cargoLocked: () => locked, settings: () => ({}), phys: {}, now: () => 0,
+      gps: { scenePosition: () => [0, 0, 0], worldX: () => 1000, worldZ: () => 1000 },
+      player: { position: () => [0, 0, 0], forward: () => [0, 0, 1] }, streaming: { ratio: () => 1 },
+      transport: { hasCart: () => true, hasHorse: () => true, isOnShip: () => false, get: () => TRANSPORT.Foot },
+      enterExit: { isPlayerInside: () => false },
+    });
+    rt.restoreSaveData({ ...rt.newSaveData(), Mode: WAGON_MODE.FollowingPlayer, HorseMode: HORSE_MODE.HitchedToWagon });
+    assert.equal(rt.parkCargoWagon(), parked);
+    assert.equal(rt.getSaveData().Mode, parked ? WAGON_MODE.Deployed : WAGON_MODE.FollowingPlayer);
+    assert.deepEqual(said, parked ? [CARGO_TEXT.journey] : []);
+  }
 });
 
 test('wagonGoesOnJourney: an unlocked driven wagon goes, a locked one stays', () => {

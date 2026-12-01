@@ -2009,6 +2009,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get state() { return state; },
   });
   async function ohTeleportToWorld(wx, wz) {
+    hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: a wagon with trade goods stays where it was left
     const p = worldCoordToMapPixel(wx, wz);
     const c = mapPixelToWorldCoords(p.x, p.y);
     const y = state.compensation[1] + (deepWaters?.oceanLocalY ?? 0) + 1;
