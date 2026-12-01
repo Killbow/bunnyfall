@@ -27,6 +27,8 @@ HIDDEN_SEEN_URL = "https://accounts.internal/v1/mod/hidden-seen"
 STAFF_NET_FEED_URL = "https://accounts.internal/v1/staff/net-feed"
 REACTION_FEED_URL = "https://accounts.internal/v1/mod/reaction-feed"
 BOSS_BODY = ""
+# R5.1: owners only measure peers' blows until `/relay peerBlows enforce` (or "enforce" here).
+PEER_BLOWS = "measure"
 [observability]
 enabled = true
 [[analytics_engine_datasets]]

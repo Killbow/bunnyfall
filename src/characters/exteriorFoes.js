@@ -14,7 +14,7 @@ import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { foeTitle } from './foeTitle.js';
 import { traitWireKey } from './foeTraitsHost.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR } from '../combat/core/foeDoor.js';
-import { bossStrikeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
+import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
 import { markFoeStruck } from '../ui/hudFoeTarget.js';
 import { playerBlowCameToNothing } from './playerEntity.js';
@@ -70,7 +70,7 @@ import { wildHere, wildRing, wildZoneKind, applyWildFoe, wildLootOpts, wildGiant
 import { WILD_GIANT_CULL_M } from '../world/wildGiants.js';
 import { lootCrown } from '../items/lootLines.js';
 import { allySpellHit } from '../magic/allySpellHit.js';
-import { validFoeRecord, LIVING_ID_RE, REVENANT_NAME_MAX, CELL_PUPPETS_MAX, CELL_WATCH_PUPPETS_MAX, CELL_FRAME_RECORDS_MAX, FOE_SEQ_MAX, POSE_BOUND, POSE_Y_BOUND, tokenGate, FOE_HEALTH_MAX, hitPoisonOf, hitSpellOf, hitSpellFields, peerFrameBudget, HIT_ARROWS_MAX, hitClassField, hitClassOf, wallMsForClassicMinutes } from '../net/wire.js';
+import { validFoeRecord, LIVING_ID_RE, REVENANT_NAME_MAX, CELL_PUPPETS_MAX, CELL_WATCH_PUPPETS_MAX, CELL_FRAME_RECORDS_MAX, FOE_SEQ_MAX, POSE_BOUND, POSE_Y_BOUND, tokenGate, FOE_HEALTH_MAX, hitPoisonOf, hitSpellOf, hitSpellFields, HIT_ARROWS_MAX, hitClassField, hitClassOf, wallMsForClassicMinutes } from '../net/wire.js';
 import { blowWire, blowWireKey, applyBlowRecord, puppetBlowTurn, puppetGapLanded, blowClassOf } from '../ai/puppetBlows.js';
 const NO_PUPPET_BLOW = Object.freeze({ hold: false, staggered: false });
 import { CORPSE_ACTIVATION_DISTANCE, liveFoeTargets, liveFoeFor } from '../player/activate.js';
@@ -117,6 +117,7 @@ import { SIFRIT_ID, sifritImmuneToKill } from '../systems/sifrit/sifritLaw.js';
 import { makeSifrit } from '../systems/sifrit/sifritFight.js';
 import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss } from './eliteFoes.js';
 import { peerCastOf } from './castCap.js';
+import { createPeerBlowJudge, peerSpellLevel, blowSeqNow } from '../net/peerBlowLaw.js';   // R5.1 (13 WP-30): the owner's judge of a peer's blow, the blow sequence on mine
 import { grantKindOf, grantElite } from '../net/grantLaw.js';
 import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 
@@ -588,7 +589,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
             ...(_wc ? { wc: hitClassField(_wc) } : {}),
             ...(kind === 'arrow' ? { ar: 1 } : {}),
             ...(spell ?? {}),
-            ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: the cast it belongs to, so the owner caps a boss per cast
+            q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: the cast it belongs to; R5.1: else the swing's (one action, every body it meets)
             ...(_whole ? { z: 1 } : {}) });
         }
         return true;
@@ -719,6 +720,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     return [..._peerCands.values()];
   }
   const peerCandidate = (id) => { peerCandidates(); return (typeof id === 'string' && _peerCands.get(id)) || null; };
+  const _peerBlows = createPeerBlowJudge({ log: (l) => console.info(l) });   // R5.1: one judge for this pool's foes
   function _targetFeet(f, playerFeet) {
     const t = f.ai.target;
     if (t == null) return f.ai._armedTargeting ? null : playerFeet;
@@ -1952,7 +1954,9 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     body.forgetPuppet(f);
   }
   function arrowsIn(items) { let n = 0; for (const it of items) if (it && it.templateIndex === 131 && it.name === 'Arrow') n += it.stackCount ?? 1; return n; }
-  function applyHit(from, data) {
+  /** WORLD2: a peer's blow on a foe I own. R5.1 (13 WP-30): `via` is the relay's stamps (wire.js hitViaOf) - the striker's
+   *  signed level and whether to enforce - and every blow meets the owner's plausibility judge (net/peerBlowLaw.js). */
+  function applyHit(from, data, via = null) {
     if (!data || typeof data !== 'object') return false;
     if (data.k != null && _net?.room && data.k !== _net.room() && !_net.inRoom?.(data.k)) return false;
     const bodyWord = body.applyHit(from, data);
@@ -1969,7 +1973,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const f = foes.find((x) => !x.puppet && x.seq === (data.i | 0)) ?? watchOf(data.i | 0);
     if (_questLike(f) && !_peerMayHit(from, f)) return false;
     const dmg = Number(data.dmg);
-    if (f?.dead && data.cs === 1 && foes.includes(f)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, s.level, null); }
+    if (f?.dead && data.cs === 1 && foes.includes(f)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }
     if (!f || f.dead || !Number.isFinite(dmg) || dmg < 0 || (dmg > PEER_HIT_DMG_MAX && !f.entity?.staffBoss)) return false;
     const blow = Math.min(PEER_HIT_DMG_MAX, dmg);
     if (data.fb === 1) {
@@ -1996,6 +2000,10 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const pw = v3(data.p);
     const at = pw && Math.abs(pw[0]) <= POSE_BOUND && Math.abs(pw[2]) <= POSE_BOUND && Math.abs(pw[1]) <= POSE_Y_BOUND && _net?.toScene ? _net.toScene(pw) : null;
     const dir = kind === 'spell' ? null : unit(data.d);
+    // R5.1 (NET-01, NET-13): reach, rate, the frame's top and the striker's purse on this foe, from its signed level
+    const allyBy = data.al === 1 ? _pupIndex.get(pupKey(from, data.ac | 0)) : null;
+    const judged = _peerBlows.judge({ from, foe: f, kind, dmg: blow, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: _now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(from)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind) });
+    if (!judged.ok) return false;
     const pt = hitPoisonOf(data);
     if (dmg > 0) {
       audio?.play3d?.(hitSoundFor(null), f.ai.feet, ENEMY_HIT_VOLUME, { maxDistance: 16 });
@@ -2004,15 +2012,15 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       if (pain && pain.clip >= 0) audio?.play3d?.(pain.clip, [f.ai.feet[0], f.ai.feet[1] + 0.9, f.ai.feet[2]], 1, { maxDistance: 16, pitch: 1 + pain.pitchLift });
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { rolls, currentMinute: Math.floor(currentMinute()) });
-    if (onWatch) _net.watch.hurt(f, dmg, at, dir, data.wc != null ? hitClassOf(data) : null, kind);
+    if (onWatch) _net.watch.hurt(f, Math.min(dmg, judged.blow), at, dir, data.wc != null ? hitClassOf(data) : null, kind);
     // A peer's `z` (whole) is not read (NET-02/NET-14): a kill is only ever the owner's own roll, of the spell below.
-    else damageFoe(f, blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, cast: kind === 'spell' ? peerCastOf(from, data) : null, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
+    else damageFoe(f, judged.blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, cast: kind === 'spell' ? peerCastOf(from, data) : null, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
     if (!onWatch && data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);
     // No arrow goes into a watch body a peer's shaft just felled; that body carries nothing.
     if (data.ar === 1 && kind === 'arrow' && !(onWatch && f.dead) && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());
     if (data.al === 1 && !onWatch && !f.dead && f.ai) { const by = _pupIndex.get(pupKey(from, data.ac | 0)); if (by && !by.dead && by.companion != null) f.ai.target = by; }
     const hs = onWatch || f.dead ? null : hitSpellOf(data);
-    if (hs) _net?.spellOnFoe?.(f, hs.spell, hs.level, peerSpellSinks(f, from, peerFrameBudget(blow, PEER_HIT_DMG_MAX)), from);
+    if (hs) _net?.spellOnFoe?.(f, hs.spell, judged.level(hs.level), peerSpellSinks(f, from, judged.budget), from);   // NET-14: the frame's one bound (R5.1: the judge's, from the signed level)
     if (f.dead) _net?.onPeerHit?.({ to: from, k: data.k ?? _net?.room?.() ?? null, i: data.i | 0, slain: 1 });
     return true;
   }

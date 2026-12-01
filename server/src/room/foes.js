@@ -1,8 +1,8 @@
-import { foesFrameFull, foesFrameHandsOn, FOES_FULL_RESERVE, FOES_ROOM_BYTES_PER_S, isRoomKey, floorGate, isCellRoom, inRangeOf, FOES_STALE_MS, FOES_UNHEARD_MS, FOES_FULL_MS, FOES_FIRST_MS, tokenGate, HIT_ROOM_HZ_MAX, byteGate, HIT_ROOM_BYTES_PER_S } from '../relay.js';
+import { foesFrameFull, foesFrameHandsOn, FOES_FULL_RESERVE, FOES_ROOM_BYTES_PER_S, isRoomKey, floorGate, isCellRoom, inRangeOf, FOES_STALE_MS, FOES_UNHEARD_MS, FOES_FULL_MS, FOES_FIRST_MS, tokenGate, HIT_ROOM_HZ_MAX, byteGate, HIT_ROOM_BYTES_PER_S, hitPairGate, hitLevelOver } from '../relay.js';
 import { heldOf, holdFrame, createFoesHold, heldHead, unhold, served, FOES_BEAT_SCAN_MS, FOES_LEFT_FLOOR } from '../foesHold.js';
 import { relayCfgValue } from '../../../src/net/relayCfg.js';
 import { staffFoesSeen } from '../staffFeeds.js';
-import { fanOut } from './frameShapes.js';
+import { fanOut, hitFanOut } from './frameShapes.js';
 
 export class FoesPart {
   _foesFan(ws, a, kind, data, text, ranged, bucket, now) {
@@ -129,10 +129,21 @@ export class FoesPart {
   }
   _hitFunnel(ws, a, data, length, tws, now) {
     const tm = this._meterOf(tws);
+    // NET-08 (R5.1): each striker its own bucket to this owner, then the owner's room-wide guard
+    const pairs = (tm.hpairs ??= new Map());
+    const pair = hitPairGate(pairs.get(a.id) ?? null, now);
+    pairs.set(a.id, pair.bucket);
+    if (pairs.size > 64) for (const [id, b] of pairs) { if (now - b.at > 60_000) pairs.delete(id); }
+    if (!pair.pass) { this._metrics.c.hitDrops++; return; }
     const funnel = tokenGate(tm.hbucket ?? null, now, HIT_ROOM_HZ_MAX);
     tm.hbucket = funnel.bucket;
     if (!funnel.pass) { this._metrics.c.hitDrops++; return; }
-    const out = fanOut('hit', a.id, data, length);
+    // R5.1 (13 WP-30, NET-01): the striker's signed level rides to the owner, and the setting that has the owner enforce
+    const cl = Number.isSafeInteger(a.cl) ? a.cl : Number.isSafeInteger(a.hl) ? a.hl : null;
+    void this._relayCfgFresh(now);   // the hub's settings, one ask a RELAY_CFG_TTL_MS
+    const pb = relayCfgValue(this._relayCfg, this.env, 'peerBlows') === 'enforce';
+    if (cl != null && hitLevelOver(data, cl) && now - (this._hitLvSaid ?? -Infinity) > 60_000) { this._hitLvSaid = now; console.info(`[peer blows] ${a.sub ?? a.id} sent a strike spell at level ${data.lv}, signed ${cl}${pb ? '' : ' (measure)'}`); }
+    const out = hitFanOut(a.id, data, length, cl, pb);
     if (out == null) { this._junk(ws); return; }
     const bytes = byteGate(tm.hbytes ?? null, now, out.length, HIT_ROOM_BYTES_PER_S);
     tm.hbytes = bytes.bucket;

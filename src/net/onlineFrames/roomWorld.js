@@ -1,7 +1,7 @@
 // @ts-check
 // Room frames: the host, the world memory, blows, roster joins and leaves, and poses.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
-import { isCellRoom, hitOwnerOf, validPose, isWorldRoom, isRegionRoom, validTravellerFrame, travInGate } from '../wire.js';
+import { isCellRoom, hitOwnerOf, validPose, isWorldRoom, isRegionRoom, validTravellerFrame, travInGate, hitViaOf } from '../wire.js';
 import { applyingOwnerTm } from '../ownerClock.js';
 import { t } from '../../ui/textManager.js';
 
@@ -32,9 +32,10 @@ export function ownFrame(m) {
 }
 
 export function hitFrame(m, room, now) {
+  // R5.1 (13 WP-30): the relay's stamps beside the blow - its striker's signed level, and whether this owner enforces
   // WORLD2: a blow on my foe - mine to apply only while I host
   // WORLD6b: in a cell a blow is mine when it names me (the relay routed it, and the frame says so); in a world room while I host
-  if ((isCellRoom(this.room) || m.data?.own === 1 ? hitOwnerOf(m.data) === this.id : this.isHost()) && typeof m.id === 'string' && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) { this._deliver('hit', () => this.onHit?.(m.id, m.data)); if (isCellRoom(this.room)) this._askWho(room, m.id, now); }   // WORLD6b-iii(e): a stranger's blow lands (the relay routed it to me) and the striker is asked for, so my foe finds its candidate
+  if ((isCellRoom(this.room) || m.data?.own === 1 ? hitOwnerOf(m.data) === this.id : this.isHost()) && typeof m.id === 'string' && m.id !== this.id && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) { this._deliver('hit', () => this.onHit?.(m.id, m.data, hitViaOf(m))); if (isCellRoom(this.room)) this._askWho(room, m.id, now); }   // WORLD6b-iii(e): a stranger's blow lands (the relay routed it to me) and the striker is asked for, so my foe finds its candidate
 }
 
 export function actFrame(m, room, now, primary) {

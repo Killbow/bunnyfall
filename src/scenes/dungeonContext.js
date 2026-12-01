@@ -182,7 +182,7 @@ import { FALL_DAMAGE_THRESHOLD, CAPSULE_HEIGHT, EYE_HEIGHT, startRestGroundedChe
 import { applyLevelUp } from '../characters/advancement.js';
 import { initVirtueLeveling, LEVELING_CLASSIC } from '../characters/oblivionLeveling.js';   // ORL1: the font-less creation path answers the question it could not ask
 import { tickPlayerMinutes, claimMagicRounds, runMagicRoundsFor, playerWeaponHitEntity, blowFeedDamage } from '../world/worldTick.js';   // AUDIT 18: the player tick every host shares; DISC10-D H1: OnWeaponHitEntity's one dispatcher
-import { mintSharedStamp, hitPoisonOf, hitSpellOf, hitSpellFields, peerFrameBudget, HIT_ARROWS_MAX, wallMsForClassicMinutes, validFoeRecord, validSharedFoe, FOE_HEALTH_MAX, FOES_FRAME_MAX, CELL_FRAME_RECORDS_MAX } from '../net/wire.js';   // AUDIT ONCRASH1 B4a/A3: the stream's door and the memory's, which this host had neither of   // WORLD8: the hour's respawn - DUNGEON-RESPAWN: the dungeon's own pace now (its respawnDue below), the wire's hour not imported (MAC-L1b: nothing shadowed)   // AUDIT WORLD6a B7: the memory's stamp, from the wire's one mint
+import { mintSharedStamp, hitPoisonOf, hitSpellOf, hitSpellFields, HIT_ARROWS_MAX, wallMsForClassicMinutes, validFoeRecord, validSharedFoe, FOE_HEALTH_MAX, FOES_FRAME_MAX, CELL_FRAME_RECORDS_MAX } from '../net/wire.js';   // AUDIT ONCRASH1 B4a/A3: the stream's door and the memory's, which this host had neither of   // WORLD8: the hour's respawn - DUNGEON-RESPAWN: the dungeon's own pace now (its respawnDue below), the wire's hour not imported (MAC-L1b: nothing shadowed)   // AUDIT WORLD6a B7: the memory's stamp, from the wire's one mint
 import { spendPoolLowest } from '../characters/chargen.js';
 import { doorSpellFor, consumeDoorSpell } from './shared.js';
 import { dungeonRespawnMs, dungeonRespawnDue } from '../world/dungeonRespawn.js';   // DUNGEON-RESPAWN: 20 minutes, an elite's 40   // PVPFIX: the armed Open spell on a crate's lock
@@ -264,6 +264,7 @@ import { collectDungeonEnemies, dungeonPlace, expandEliteEnemies, enemyHierarchy
 import { isOnlinePage } from '../platform/onlineLane.js';   // ELITE FOES: online play only
 import { wildHallFoes } from '../world/wildDungeons.js';   // PVPDUNGEONS: a hall's high tiers
 import { sifritImmuneToKill } from '../systems/sifrit/sifritLaw.js';
+import { createPeerBlowJudge, peerSpellLevel, blowSeqNow } from '../net/peerBlowLaw.js';   // R5.1 (13 WP-30): the owner's judge of a peer's blow, the blow sequence on mine
 import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
@@ -292,7 +293,7 @@ import { dungeonTier } from '../world/dungeonTier.js';   // SD4a: the location's
 import { ENEMY_BASICS, enemyDisplayName, enemyEntityType, isClassEnemyId } from '../characters/enemyBasics.js';
 import { setupFoeLook } from '../characters/foeLook.js';   // DEX2: SetupDemoEnemy.cs:129-151, the mobile's renderer
 import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
-import { bossStrikeAt, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
+import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
 import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
 import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
@@ -5814,11 +5815,11 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
    *  a partner's word for, that word's party (no quest of mine to ask). AUDIT DISC28 QS-J: the party's own word
    *  (partyPeer) - accepts is DISC28-J's linked-copy law, which a kept foe is kept exactly for lacking. */
   const ownPeerMayHit = (id, f) => (f._keptTag ? f.entity?.team !== 'PlayerAlly' : !!ownShare()?.peerMayHit?.(id, f));   // DESYNC-ZERO: anyone's blow lands on a quest foe everyone in the room sees
-  function applyOwnHit(id, data) {
+  function applyOwnHit(id, data, via = null) {   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     if (!data || typeof data !== 'object' || (data.k != null && data.k !== _locationKey)) return false;
     const i = data.i | 0, dmg = Number(data.dmg);
     const f = foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null;
-    if (f?.dead && data.cs === 1) { if (f.entity?.team === 'PlayerAlly' || !(ownLoose(f) || (!!ownQuestTag(f) && ownPeerMayHit(id, f)))) return false; const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, s.level, null); }   // DEX5b: a copy's missile on my loose foe's prefab body; AUDIT DEX D7: through the gate a living blow on it passes (the street's quest gate's twin)
+    if (f?.dead && data.cs === 1) { if (f.entity?.team === 'PlayerAlly' || !(ownLoose(f) || (!!ownQuestTag(f) && ownPeerMayHit(id, f)))) return false; const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on my loose foe's prefab body; AUDIT DEX D7: through the gate a living blow on it passes (the street's quest gate's twin)
     // AUDIT CC-E1: a foe on another client mauled MY companion - the blow lands here, where he is real: the foe's, not a
     // player's (the knock-out arm his death); he turns on the striker when the striker rides the lane to me
     if (data.fb === 1) {
@@ -5831,7 +5832,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       return true;
     }
     if (!f || f.dead || f.entity?.team === 'PlayerAlly' || !(ownLoose(f) || (!!ownQuestTag(f) && ownPeerMayHit(id, f))) || !Number.isFinite(dmg) || dmg < 0 || dmg > HIT_DMG_MAX) return false;   // AUDIT (pre-merge) D6: my summoned ally rides the loose lane with no side - the others stand it as a foe, and their blows landed on it
-    const landed = landPeerBlow(f, id, data, dmg);
+    const landed = landPeerBlow(f, id, data, dmg, via);
     if (data.al === 1) allyTurn(f, id, data);
     return landed;
   }
@@ -5935,17 +5936,17 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if ((!_authority && isRoomFoe(foe, pi)) || foe._ownFrom != null) { if (!(landed > 0)) damageFoe(foe, 0, playerFeet, null, { kind }); else foe._divertPt = null; return; }   // REST-SYNC: a shared encounter's puppet too; QUEST-PARTY phase 3c: and a party member's quest foe
     handleAttackFromPlayer(foe, playerFeet);
   }
-  function applyHit(id, data) {
+  function applyHit(id, data, via = null) {   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     if (!_authority || !data || typeof data !== 'object') return false;
     const i = data.i | 0, dmg = Number(data.dmg);
     const xs = data.xs === 1;   // REST-SYNC: a shared encounter, by the room's number - not a layout index
     const f = xs ? (_sharedById.get(i) ?? null) : foes[i];
-    if (f?.dead && data.cs === 1 && (xs || i < _layoutFoes)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, s.level, null); }   // DEX5b: a copy's missile on a prefab's body (its bundle, the body's own entity)
+    if (f?.dead && data.cs === 1 && (xs || i < _layoutFoes)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on a prefab's body (its bundle, the body's own entity)
     // AUDIT FOES FOE5: BOUNDED, as the exterior twin's applyHit is (exteriorFoes.js:"_owners.delete(from)"). The number is a peer's
     // word and the host trusts it without recomputing, so an unbounded one let any joiner one-shot every foe in the
     // room - and, through the kill door, empty it. 10000 is past anything a legal swing, shaft or blast can roll.
     if (!f || (!xs && i >= _layoutFoes) || f.dead || !Number.isFinite(dmg) || dmg < 0 || dmg > HIT_DMG_MAX) return false;
-    const landed = landPeerBlow(f, id, data, dmg);
+    const landed = landPeerBlow(f, id, data, dmg, via);
     if (data.al === 1) allyTurn(f, id, data);
     return landed;
   }
@@ -5958,7 +5959,11 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   /** WORLD2's door for a peer's blow, one home - the host's on a layout foe (applyHit) and, QUEST-PARTY phase 3c, a
    *  party member's on my own shared quest foe (applyOwnHit): the striker's feet and the blow's direction, bounded; the
    *  ring, the blood and the pain; the dose; the damage door as a PEER's blow; the shaft. */
-  function landPeerBlow(f, id, data, dmg) {
+  /** R5.1 (13 WP-30; NET-01, NET-13): every peer blow meets the owner's judge first (net/peerBlowLaw.js) - reach from the
+   *  striker's feet and streamed body, its actions a second, the frame's top and its purse on this foe from its signed
+   *  level (`via.cl`); refused or clipped only while the relay says enforce (`via.pb`), else counted. */
+  const _peerBlows = createPeerBlowJudge({ log: (l) => console.info(l) });
+  function landPeerBlow(f, id, data, dmg, via = null) {
     const kind = data.kind === 'arrow' || data.kind === 'spell' ? data.kind : 'melee';
     // WORLD3: the striker's feet and the blow's direction (a spell knocks nothing, verbatim), the shaft.
     // AUDIT WORLD3 F2: BOUNDED. The direction is multiplied by the knockback SPEED and handed to collider.move, whose
@@ -5969,6 +5974,10 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const unit = (v) => { const u = v3(v); if (!u) return null; const L = Math.hypot(u[0], u[1], u[2]); return L > 1e-6 && L < 1e6 ? [u[0] / L, u[1] / L, u[2] / L] : null; };
     const inReach = (v) => { const q = v3(v); return q && q.every((c) => Math.abs(c) <= HIT_POS_MAX) ? q : null; };
     const at = inReach(data.p), dir = kind === 'spell' ? null : unit(data.d);
+    const allyBy = data.al === 1 && data.ac != null ? _ownPups.get(ownPupKey(id, data.ac | 0)) : null;
+    const judged = _peerBlows.judge({ from: id, foe: f, kind, dmg, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: performance.now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(id)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind) });
+    if (!judged.ok) return false;
+    dmg = judged.blow;
     const pt = hitPoisonOf(data);   // WORLD6b-iii(e): the striker's poison (the wire's bound)
     // AUDIT WORLD2 B8/C4: the blow is seen and heard on the host too - the hit's ring, the blood, the pain (the
     // striker's callers play these before their own door; here the door is all there is)
@@ -5989,8 +5998,9 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // has no body here to go back to.
     const hs = f.dead ? null : hitSpellOf(data);
     if (hs) {
-      const cap = peerFrameBudget(dmg, HIT_DMG_MAX);   // NET-14: the blow and its spell share the frame's one bound
-      magic.applySpellToFoe(hs.spell, hs.level, f, { entity: { level: hs.level } }, { peerCaster: id }, {
+      const cap = judged.budget;   // NET-14: the blow and its spell share the frame's one bound (R5.1: the judge's, from the signed level)
+      const lv = judged.level(hs.level);   // R5.1: tied to the striker's signed level while enforcing
+      magic.applySpellToFoe(hs.spell, lv, f, { entity: { level: lv } }, { peerCaster: id }, {
         ...foeSinks(f),
         hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
       });
@@ -6886,7 +6896,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
               ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
               ...(kind === 'arrow' ? { ar: 1 } : {}),
               ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the owner lands the whole spell
-              ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the owner caps a boss per cast
+              q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
               ...(_whole ? { z: 1 } : {}) });
           } else {
             // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
@@ -6943,7 +6953,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
               ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
               ...(kind === 'arrow' ? { ar: 1 } : {}),
               ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
-              ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the host caps a boss per cast
+              q: cast != null && Number.isSafeInteger(cast) ? cast : blowSeqNow(),   // ENM-16: its cast; R5.1: else the swing's (one action, every body it meets)
               ...(_whole ? { z: 1 } : {}) });
             else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
             return true;
