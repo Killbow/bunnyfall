@@ -27,7 +27,7 @@ related:
   - integrity-pvp-duel-and-wild-referees
   - naval-and-come-sail-away
 invariants:
-  - "`STAT_DEFS` caps: each attribute +15, combat skill +15, `spellPower` +30, `castCost` 25, `castSpeed` +15, `blowTaken` min -15, `hp`/`mp` +75, `evade` 10."
+  - "`STAT_DEFS` caps: each attribute +15, combat skill +15, `spellPower` +30, `castCost` 25, `castSpeed` +15, `blowTaken` min -15, `hp`/`mp` +75, `evade` 10. The health layer's flat `hp` and its +75 cap then scale with the class's health per level (F1, `online-health-layers-class-scale`)."
   - "`blowPct`: weapon/melee/family/enemy-kind channels capped at `BLOW_CAP` 30 (floor `BLOW_FLOOR` -20), then unaware/wounded added, total capped at `BLOW_TOTAL_CAP` 50. Inside a blow the unaware share pays into the one opening pool (`opening-pool-sneak-backstab-unaware`) instead."
   - "`castCostPct` caps gains at `CAST_COST_CAP` 25 and only counts a school channel when every effect is that school."
   - "`treeStats` caps gains first, then pays keystone prices (stored under the `PRICES` symbol) so prices always bite."

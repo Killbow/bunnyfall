@@ -169,7 +169,7 @@ test('registry keeps every planned action, with no firearm delivery', () => {
   assert.ok(ABILITIES.every(a => !a.templates?.some(template => [560, 561, 562].includes(template))));
 });
 
-test('a veteran can gain all eligible pairs and reload with the historical path and over-cap skills intact', (t) => {
+test('a veteran can gain all eligible pairs and reload with over-cap skills intact and the retired martial path converted', (t) => {
   const previous = globalThis.location;
   globalThis.location = { search: '?abilities' };
   t.after(() => { if (previous) globalThis.location = previous; else delete globalThis.location; });
@@ -183,11 +183,15 @@ test('a veteran can gain all eligible pairs and reload with the historical path 
   restorePlayer(restored, oldSave);
   assert.equal(restored.combatAbilities.learned.filter(id => id.startsWith('combination.')).length, 30);
   assert.equal(restored.skills[SKILLS.ShortBlade], 160);
-  assert.equal(restored.martialPath, 'brawler');
+  // R6.2b (M15): the path is retired; the save owes its holder one notice until it is shown.
+  assert.equal(restored.martialPath, undefined);
+  assert.equal(restored.martialRetired, 'brawler');
   const snapshot = snapshotPlayer(restored);
+  assert.equal(snapshot.martialPath, undefined);
   globalThis.location = { search: '' };
   restorePlayer(restored, snapshot);
-  assert.equal(restored.martialPath, 'brawler');
+  assert.equal(restored.martialPath, undefined);
+  assert.equal(restored.martialRetired, 'brawler');
   assert.equal(restored.combatAbilities.learned.filter(id => id.startsWith('combination.')).length, 30);
   assert.equal(restored.skills[SKILLS.ShortBlade], 160);
 });

@@ -23,7 +23,7 @@ related:
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
   - "Every attacker (player or enemy) computes `chanceToHitMod = Math.ceil(skill * 1.5)` in `pcaaoAttackDamage` and rolls critical hits through `pcaaoCriticalStrike` at `pcaaoCritChance`: `crit / (4 - luckTerm)`, the Luck term continuous in -2..2, at most 60% (R3.2)."
-  - "`pcaaoArmorToHit` preserves asymmetric armor evaluation: a player uses `100` plus the enchant armour mod (stock sign) minus armour points, a class enemy uses a flat `60`, and a monster uses its struck body-part value."
+  - "`pcaaoArmorToHit` preserves asymmetric armor evaluation: a player uses `100` plus the enchant armour mod (stock sign) minus the fold armour points of a bare part (on a covered part they add to the piece's row instead, F1), a class enemy uses a flat `60`, and a monster uses its struck body-part value."
   - "`pcaaoAlterDamageBasedOnWepCondition` bonus bands at `76%+` condition (blade `1.3x` and `1.1x`, blunt `1.1x`) apply only when `sharpEdge` (the gear wear option) is active; `pcaaoAlterArmorReducBasedOnItemCondition` checks the same switch."
   - "Human bare-fist attacks (outside beast form) apply `weaponBlowMods(null, ...)` in both `handToHandAttackDamage` and `pcaaoHandToHandAttackDamage`."
   - "Any weapon flagged `shortBlade` uses `SWING_SHORT_BLADE = SWING_HANDLING[4]` (`0.9`, the Dagger row) in `swingHandling`."

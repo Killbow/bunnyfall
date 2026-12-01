@@ -1,8 +1,7 @@
 // @ts-check
-// Specialization reset: a chosen arcane or martial path given up for gold.
+// Specialization reset: a chosen arcane path given up for gold. Martial paths are retired (R6.2b, M15).
 
 import { pathOf, SPEC_RESET_GOLD } from './arcanePaths.js';
-import { martialPathOf } from './martialPaths.js';
 import { totalGoldAmount, payUndoable } from '../justice/court.js';
 import { accountOfSave, REALM_EMPIRE_ACCOUNT } from '../net/realmGoldLaw.js';
 import { computeEntityMods } from './entityMods.js';
@@ -10,7 +9,6 @@ import { t } from '../ui/textManager.js';
 
 const LAW = Object.freeze({
   arcane: { held: pathOf, field: 'arcanePath', prompted: 'pathPrompted' },
-  martial: { held: martialPathOf, field: 'martialPath', prompted: 'martialPrompted' },
 });
 
 export const resetHeld = (entity, family) => (Object.hasOwn(LAW, family) ? LAW[family].held(entity) : null);

@@ -1,6 +1,5 @@
 // @ts-check
 import { PATHS, pathOf, pathChoices, pathPossible, pathSchoolsText, choosePath, pathChoiceRows, isSignatureSpell, SPEC_RESET_GOLD } from '../../characters/arcanePaths.js';
-import { MARTIAL_PATHS, MARTIAL_SKILLS, MARTIAL_FAMILY, martialPathOf, martialChoices, martialPossible, martialSkillsText, chooseMartialPath, martialChoiceRows, signatureById } from '../../characters/martialPaths.js';
 import { MAGIC_SKILLS, SKILL_NAMES } from '../../characters/skills.js';
 import { masterSkillsActive, masterSkillsSwitchable, isMasteredSkill, careerGroupOf, masterySlots, masterableCount, masterCappedSkill } from '../../characters/masterSkills.js';
 import { signatureSpell } from '../../magic/signatureSpells.js';
@@ -10,11 +9,11 @@ import { alreadyMasteredASkill } from '../../characters/advancement.js';
 import { usesVirtueLeveling } from '../../characters/oblivionLeveling.js';
 import { computeEntityMods } from '../../characters/entityMods.js';
 import { sigilDueling } from '../../items/sigil.js';
-import { lootRarityOn } from '../../items/lootRarity.js';
 import { effectWords, spellFrame } from '../enhancedSpellbook.js';
 import { t } from '../textManager.js';
 
-export const SPEC_FAMILIES = Object.freeze(['arcane', 'martial']);
+// R6.2b (M15): martial paths are retired in favour of the weapon abilities; arcane is the one family left.
+export const SPEC_FAMILIES = Object.freeze(['arcane']);
 export const SPEC_STATES = Object.freeze(['chosen', 'open', 'ready', 'reach', 'closed', 'slots', 'never']);
 
 export function skillStand(entity, id) {
@@ -53,33 +52,11 @@ export function spellLines(pathId) {
   return out;
 }
 
-const weaponWord = (family, skill) => (({
-  longBlade: () => t('growth.spec.weapon.longBlade', 'Long blade'), shortBlade: () => t('growth.spec.weapon.shortBlade', 'Short blade'),
-  axe: () => t('growth.spec.weapon.axe', 'Axe'), blunt: () => t('growth.spec.weapon.blunt', 'Blunt weapon'),
-  archery: () => t('growth.spec.weapon.archery', 'Bow'), handToHand: () => t('growth.spec.weapon.handToHand', 'Bare hands'),
-})[family]?.() ?? SKILL_NAMES[skill]);
-
-export function techniqueLines(path) {
-  const out = [];
-  for (const [family, formId] of Object.entries(path.forms ?? {})) {
-    const f = signatureById(formId);
-    if (!f) continue;
-    const skill = Number(Object.keys(MARTIAL_FAMILY).find((k) => MARTIAL_FAMILY[k] === family));
-    out.push(t('growth.spec.form', '{weapon}: {seconds}-second cooldown, {fatigue} fatigue.', { weapon: weaponWord(family, skill), seconds: f.cooldown, fatigue: f.fatigue }));
-  }
-  return out;
-}
-
 const FAMILY_LAW = Object.freeze({
   arcane: {
     skills: MAGIC_SKILLS, paths: () => PATHS, held: pathOf, choices: pathChoices, possible: pathPossible,
     pair: (p) => p.schools, pairText: pathSchoolsText, ask: (e, id) => pathChoiceRows(e, id), choose: choosePath,
     signature: (p) => ({ kind: 'spell', name: p.spell.name, text: p.rider, lines: spellLines(p.id) }),
-  },
-  martial: {
-    skills: MARTIAL_SKILLS, paths: () => MARTIAL_PATHS, held: martialPathOf, choices: martialChoices, possible: martialPossible,
-    pair: (p) => p.skills, pairText: martialSkillsText, ask: (e, id) => martialChoiceRows(e, id), choose: chooseMartialPath,
-    signature: (p) => ({ kind: 'technique', name: p.technique.name, text: `${p.technique.text} ${p.rider}`, lines: techniqueLines(p) }),
   },
 });
 
@@ -105,7 +82,6 @@ function pathAsleep(entity, id, on) {
   if (!on) return 'off';
   if (entity?._mentor) return 'mentor';
   if (sigilDueling()) return 'duel';
-  if (id === 'martial' && entity?.isInBeastForm) return 'beast';
   return null;
 }
 
@@ -130,8 +106,7 @@ function resetModel(entity, id, law, held, on) {
   const rows = () => [
     t('growth.spec.reset.ask', 'Reset {name} for {gold, number} gold?', { name: held.name, gold: SPEC_RESET_GOLD }),
     '',
-    id !== 'arcane' ? t('growth.spec.reset.loseTechnique', 'You lose its passive and its signature technique.')
-      : (entity?.spells ?? []).some((sp) => isSignatureSpell(sp) && sp.path === held.id) ? t('growth.spec.reset.loseSpell', 'You lose its passive. Its signature spell stays in your spellbook as an ordinary spell.')
+    (entity?.spells ?? []).some((sp) => isSignatureSpell(sp) && sp.path === held.id) ? t('growth.spec.reset.loseSpell', 'You lose its passive. Its signature spell stays in your spellbook as an ordinary spell.')
         : t('growth.spec.reset.loseUnbought', 'You lose its passive, and you can no longer buy its signature spell.'),
     t('growth.spec.reset.keep', 'Your mastered skills stay mastered.'),
     '',
@@ -217,7 +192,6 @@ function chosenLine(asleep) {
     case 'off': return t('growth.spec.why.chosenOff', 'Your specialization. Its powers are off while Master Skills is off.');
     case 'mentor': return t('growth.spec.why.chosenMentor', 'Your specialization. Its powers are off while you mentor a lower-level party.');
     case 'duel': return t('growth.spec.why.chosenDuel', 'Your specialization. Its powers are off during a duel.');
-    case 'beast': return t('growth.spec.why.chosenBeast', 'Your specialization. Its powers are off in beast form.');
     default: return t('growth.spec.why.chosen', 'Your specialization.');
   }
 }
@@ -229,12 +203,12 @@ let _note = /** @type {string|null} */ (null);
 let _noteFresh = false;
 let _swapOut = /** @type {number|null} */ (null);
 let _swapIn = /** @type {number|null} */ (null);
-export function resetSpecGuide(fam = null) { _fam = fam === 'arcane' || fam === 'martial' ? fam : null; _open = null; _all = false; _note = null; _noteFresh = false; _swapOut = null; _swapIn = null; }
+export function resetSpecGuide(fam = null) { _fam = fam === 'arcane' ? fam : null; _open = null; _all = false; _note = null; _noteFresh = false; _swapOut = null; _swapIn = null; }
 
 export function drawSpecGuide(detail, rerender, { el, divider, skillMeter = null, askCard, entity, openMaster = null }) {
   const m = specGuideModel(entity);
   detail.append(divider(t('growth.spec.title', 'Specializations')));
-  detail.append(el('p', 'gr-lead', t('growth.spec.lead', 'Master two schools of magic or two weapon skills to unlock a specialization: a passive bonus plus a signature spell or technique. You can have one arcane and one martial specialization. Resetting one costs {gold, number} gold.', { gold: SPEC_RESET_GOLD })));
+  detail.append(el('p', 'gr-lead', t('growth.spec.lead', 'Master two schools of magic to unlock an arcane specialization: a passive bonus plus a signature spell. Resetting it costs {gold, number} gold. Martial paths are retired: your weapon skills give abilities instead.', { gold: SPEC_RESET_GOLD })));
   if (!m.masterOn) {
     const off = el('div', 'gr-warn');
     off.append(el('span', null, m.switchable ? t('growth.spec.masterOff', 'Master Skills is turned off, so no specialization can be unlocked. Turn it on in Master Skills.') : t('growth.spec.masterOffLocked', 'Master Skills is off.')));
@@ -257,7 +231,7 @@ export function drawSpecGuide(detail, rerender, { el, divider, skillMeter = null
     const b = el('button', `gr-fam${f.id === _fam ? ' on' : ''}`);
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', f.id === _fam ? 'true' : 'false');
-    b.append(document.createTextNode(f.id === 'arcane' ? t('growth.spec.arcane', 'Arcane') : t('growth.spec.martial', 'Martial')));
+    b.append(document.createTextNode(t('growth.spec.arcane', 'Arcane')));
     if (f.open) b.append(el('span', 'gr-count', String(f.open)));
     b.onclick = () => { _fam = f.id; _open = null; rerender(); };
     sw.append(b);
@@ -266,7 +240,7 @@ export function drawSpecGuide(detail, rerender, { el, divider, skillMeter = null
   const fam = m.families.find((f) => f.id === _fam) ?? m.families[0];
   const head = el('section', 'px-mgroup gr-head');
   head.append(el('div', 'gr-headline', familyLine(fam)));
-  if (fam.swapOpens) head.append(el('p', 'gr-fine', fam.id === 'arcane' ? t('growth.swap.hintArcane', 'You can swap one of your class skills for a school of magic below.') : t('growth.swap.hintMartial', 'You can swap one of your class skills for a weapon skill below.')));
+  if (fam.swapOpens) head.append(el('p', 'gr-fine', t('growth.swap.hintArcane', 'You can swap one of your class skills for a school of magic below.')));
   const grid = el('div', 'gr-skills');
   for (const s of fam.skills) {
     const cell = el('div', 'gr-skill');
@@ -367,15 +341,14 @@ export function firstFamily(m) {
 }
 
 export function familyLine(fam) {
-  const arc = fam.id === 'arcane';
   if (fam.held) return t('growth.spec.heldLine', 'Your {family} specialization: {name}.', { family: famWord(fam.id), name: fam.held.name });
   if (fam.open) return t('growth.spec.openLine', '{n, plural, one {# path is available. Choose it below.} other {# paths are available. Choose one below.}}', { n: fam.open });
-  if (!fam.possible && !fam.classPossible) return arc ? t('growth.spec.arcaneNever', 'Your class can\'t master two schools of magic, so no arcane path is available.') : t('growth.spec.martialNever', 'Your class can\'t master two weapon skills, so no martial path is available.');
-  if (!fam.possible) return arc ? t('growth.spec.arcaneSpent', 'You don\'t have enough mastery slots left for two schools of magic, so no arcane path is available.') : t('growth.spec.martialSpent', 'You don\'t have enough mastery slots left for two weapon skills, so no martial path is available.');
-  return arc ? t('growth.spec.arcaneHow', 'Master any two schools of magic to unlock the path for that pair.') : t('growth.spec.martialHow', 'Master any two weapon skills to unlock the path for that pair.');
+  if (!fam.possible && !fam.classPossible) return t('growth.spec.arcaneNever', 'Your class can\'t master two schools of magic, so no arcane path is available.');
+  if (!fam.possible) return t('growth.spec.arcaneSpent', 'You don\'t have enough mastery slots left for two schools of magic, so no arcane path is available.');
+  return t('growth.spec.arcaneHow', 'Master any two schools of magic to unlock the path for that pair.');
 }
 
-const famWord = (id) => (id === 'arcane' ? t('growth.spec.arcaneWord', 'arcane') : t('growth.spec.martialWord', 'martial'));
+const famWord = (_id) => t('growth.spec.arcaneWord', 'arcane');
 function skillWord(s) {
   return ({
     mastered: t('growth.spec.cell.mastered', 'Mastered'),
@@ -395,10 +368,8 @@ export function pathSteps(p) {
   return out;
 }
 
-export function useLine(kind) {
-  if (kind === 'spell') return t('growth.spec.useSpell', 'Once chosen, buy it wherever spells are sold and cast it like any other spell.');
-  return lootRarityOn() ? t('growth.spec.useTechniqueOwn', 'Once chosen, press your Weapon Technique key while fighting with one of its two skills. A weapon with a technique of its own uses that instead.')
-    : t('growth.spec.useTechnique', 'Once chosen, press your Weapon Technique key while fighting with one of its two skills.');
+export function useLine() {
+  return t('growth.spec.useSpell', 'Once chosen, buy it wherever spells are sold and cast it like any other spell.');
 }
 
 function pathDetail(el, fam, p, rerender, askCard, on) {
@@ -415,10 +386,10 @@ function pathDetail(el, fam, p, rerender, askCard, on) {
   box.append(el('div', 'gr-sub', t('growth.spec.passive', 'Passive: {name}', { name: p.passive.name })));
   box.append(el('p', 'gr-text', p.passive.text));
   const sig = p.signature;
-  box.append(el('div', 'gr-sub', sig.kind === 'spell' ? t('growth.spec.spell', 'Signature spell: {name}', { name: sig.name }) : t('growth.spec.technique', 'Signature technique: {name}', { name: sig.name })));
+  box.append(el('div', 'gr-sub', t('growth.spec.spell', 'Signature spell: {name}', { name: sig.name })));
   box.append(el('p', 'gr-text', sig.text));
   for (const line of sig.lines) box.append(el('p', 'gr-fine', line));
-  box.append(el('p', 'gr-fine gr-use', useLine(sig.kind)));
+  box.append(el('p', 'gr-fine gr-use', useLine()));
   if (p.state === 'open') {
     const acts = el('div', 'gr-acts');
     const b = el('button', 'act primary', t('growth.spec.choose', 'Choose {name}', { name: p.name }));

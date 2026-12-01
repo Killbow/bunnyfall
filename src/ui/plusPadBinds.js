@@ -29,7 +29,6 @@ export const PLUS_BIND_ROWS = Object.freeze([
   { id: 'walk', label: 'Walk mode on / off', sec: 'WalkMode' },
   { id: 'quickdial', label: 'Quick dial', sec: 'QuickDial' },
   { id: 'overworld', label: 'Overworld', sec: 'TravelView' },
-  { id: 'technique', label: 'Weapon technique (hold to aim)', sec: 'WeaponTechnique' },
   { id: 'spyglass', label: 'Spyglass (aboard)', sec: 'Spyglass' },
   { id: 'shot', label: 'Shot (aboard)', sec: 'ShotCycle' },
   { id: 'hold', label: 'Ship\'s hold', sec: 'ShipHold' },

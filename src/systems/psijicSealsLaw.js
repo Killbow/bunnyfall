@@ -2,7 +2,9 @@
 
 // Raising this grants every linked account and offline character one Seal per step, once.
 // 1 (fix plan R3 migration, owner decision D16): the free Firmament and path reset that ships with the R3 rebalance.
-export const PSIJIC_SEAL_EPOCH = 1;
+// 2 (fix plan R6.2b, owner decision M15): martial paths are retired in favour of abilities; the free respec is what a
+//   path holder gets back (src/characters/martialPaths.js). Ships with abilities online (R6.4).
+export const PSIJIC_SEAL_EPOCH = 2;
 export const PSIJIC_SEAL_RID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 export const PSIJIC_SEAL_GRANT_MAX = 100;
 

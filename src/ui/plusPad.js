@@ -117,7 +117,6 @@ export const DPAD_CHOICES = Object.freeze([
   ['Jump', 'Jump'], ['Crouch', 'Crouch'], ['ReadyWeapon', 'Draw / sheathe'],
   ['FreeMouse', 'Mouselook on / off'], ['WalkMode', 'Walk mode on / off'],
   ['QuickDial', 'Quick dial'], ['TravelView', 'Overworld'],
-  ['WeaponTechnique', 'Weapon technique'],
   ['Spyglass', 'Spyglass (aboard)'],
 ]);
 export const dpadChoiceWord = (a) => DPAD_CHOICES.find(([v]) => v === (a ?? null))?.[1] ?? String(a);

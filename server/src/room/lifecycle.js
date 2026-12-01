@@ -33,6 +33,7 @@ export class LifecyclePart {
     followLeft(this, ws, a);
     if (a.sub && this._wildRef && ![...this._all()].some(([w, b]) => w !== ws && b.id && b.sub === a.sub)) { wildGone(this._wildRef, a.sub, Date.now()); seaGone(this._wildRef, a.sub, Date.now()); }
     this._looks.delete(a.id);
+    this._castsSeen?.delete(a.id);
     if (!last) this._secrets.set(a.id, null);
     this._raidTownsUp.delete(ws);
     if (!last && !isChatRoom(a.key)) { try { await this.state.storage.delete(lookKey(a.id)); } catch {  } }

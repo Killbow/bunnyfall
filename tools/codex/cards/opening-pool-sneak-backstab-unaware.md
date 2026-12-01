@@ -13,7 +13,6 @@ files:
   - src/combat/meleeRework.js
   - src/items/lootPowers.js
   - src/items/sigilSetPowers.js
-  - src/characters/martialPowers.js
   - src/characters/firmamentPowers.js
 routes: []
 tables: []
@@ -21,7 +20,6 @@ replacesBible: []
 related:
   - pcaao-hit-damage-and-condition-bands
   - combat-formulas-and-power-ceiling
-  - martial-passives-signatures-and-riders
 invariants:
   - "A landed blow's opening factor is `openingComposite(lead + lines)` = `1 + hyperbolicAboveKnee(sum, 1.0, 1.0)` (R3.1, D2; `src/combat/balance/offence.js`): lead is `+2` for a backstab, else `+1` for an unaware foe (never both); lines are the unaware bonuses as fractions. A sneak attack stays x2, a backstab lands x2.5, and the pool bends towards x3.0 (it was a hard x4)."
   - "Both cores apply the pool once, at the classic backstab step (`openingBlow`), before the critical and the armour row (a critical on an opened blow adds its bonus into the pool through `criticalOpening`, R3.2); `calculateAttackDamage` creates it from `unaware` or fills the caller's `opening`."
@@ -29,7 +27,7 @@ invariants:
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
   - "An ability blow (R6.3, 13 A6 category 6) is one multiplier; its conditional bonuses (rear, unaware, weak point, execution, counter, low health, marks, weapon openings and exploits, the archer's-axe opening) join the pool, and `abilityOpening` passes pool + `mult - 1` through the curve: never below the ability's own `mult` (times a critical pooled into the opening), never above the old product. A capstone already past x3 alone gains nothing from an opening (ABL-02)."
-  - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; Blackjack's second hit takes only what `openingRoom(1)` says the curve still gives inside `withLanding`."
+  - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; a repeat of the blow takes only what `openingRoom` says the curve still gives inside `withLanding` (the martial Cheap Shot and Blackjack were its first users, retired in R6.2b)."
   - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
   - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage`, `info.opening.crit` the multiplier a pooled critical would have had on a plain blow (cleave divides out `factor / crit`)."
 dfu:

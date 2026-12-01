@@ -49,7 +49,7 @@ import { expandRowValues } from '../systems/quest/questMacros.js';
 import { announceSkillRaise, announceMastery, announceSkillMilestone } from '../ui/levelNotice.js';
 import { masterSkillsBoxDue, setMasterSkills, MASTER_SKILLS_OFFER_ROWS, MASTER_SKILLS_INFO_ROWS, MASTER_SKILLS_DECLINED_TEXT, MASTER_SKILLS_INTRO_ROWS, nextMasteryChoice, masteryChoiceRows, masterSkill } from '../characters/masterSkills.js';
 import { nextPathChoice, pathChoices, pathChoiceRows, pathsOpenRows, choosePath, pathDeclinedText, pathDeclinedGrowthText } from '../characters/arcanePaths.js';
-import { nextMartialChoice, martialChoices, martialChoiceRows, martialOpenRows, chooseMartialPath, martialDeclinedText, martialDeclinedGrowthText } from '../characters/martialPaths.js';
+import { isMartialPathId, martialRetiredRows } from '../characters/martialPaths.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { DOOR_SPELL_TEXT, castBySkeletonKey } from '../magic/mysticism.js';
 import { raiseSkills } from '../characters/advancement.js';
@@ -815,16 +815,11 @@ export function raisePlayerSkills(entity, { say = () => {}, onLevelUp = null, ro
           () => say(isEnhanced() ? pathDeclinedGrowthText() : pathDeclinedText()));
       }
     } else {
-      const martial = ask && !windowed ? nextMartialChoice(entity) : null;
-      if (martial) {
-        entity.martialPrompted = true;
-        const open = martialChoices(entity);
-        if (open.length > 1) ask(martialOpenRows(open, { growth: isEnhanced() }), null, null, { okOnly: true });
-        else {
-          ask(martialChoiceRows(entity, martial.id),
-            () => { const r = chooseMartialPath(entity, martial.id); say(r.text); if (r.ok) { computeEntityMods(entity); audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1); } },
-            () => say(isEnhanced() ? martialDeclinedGrowthText() : martialDeclinedText()));
-        }
+      // R6.2b (M15): a former martial path holder is told once that the path is retired and what came back.
+      const retired = ask && !windowed && isMartialPathId(entity.martialRetired) ? entity.martialRetired : null;
+      if (retired) {
+        entity.martialRetired = null;
+        ask(martialRetiredRows(retired), null, null, { okOnly: true });
       }
     }
   }

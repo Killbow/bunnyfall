@@ -23,7 +23,7 @@ import { snapshotAutomap, restoreAutomap } from '../maps/automap.js';
 import { createSceneCache, snapshotSceneCache, restoreSceneCache } from '../world/sceneCache.js';
 import { seedCustomSpellIndex } from '../magic/spellMaker.js';
 import { isPathId, pathWitnessed, pathFindings } from '../characters/arcanePaths.js';
-import { isMartialPathId } from '../characters/martialPaths.js';
+import { retiredMartialOf } from '../characters/martialPaths.js';
 import { seedBundleSeq, effectKindLoaded } from '../magic/effects.js';
 import { repairLostCurses } from '../afflictions/curseRepair.js';
 import { normalizeFedToday } from '../systems/vampire/fedToday.js';
@@ -171,12 +171,12 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   snap.masteryPrompted = Array.isArray(entity.masteryPrompted) ? [...entity.masteryPrompted] : [];
   snap.arcanePath = isPathId(entity.arcanePath) ? entity.arcanePath : null;
   snap.pathPrompted = entity.pathPrompted === true;
-  snap.martialPath = isMartialPathId(entity.martialPath) ? entity.martialPath : null;
-  snap.martialPrompted = entity.martialPrompted === true;
+  // R6.2b (M15): martial paths are retired. A save keeps only the notice still owed to a former holder (martialPaths.js).
+  const martialRetired = retiredMartialOf(entity);
+  if (martialRetired) snap.martialRetired = martialRetired;
   snap.career = entity.career ? { ...entity.career } : null;
   if (snap.career) {
     delete snap.career.martialMirror;
-    if (snap.martialPath) snap.career.martialMirror = { path: snap.martialPath, of: snap.characterId };
     snap.career.arcaneMirror = { path: snap.arcanePath, prompted: snap.pathPrompted, of: snap.characterId };
   }
   snap.items = [...(entity.items ?? []), ...heldOutOf(entity)].map((it) => ({ ...it }));
@@ -418,10 +418,11 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   entity.masteryPrompted = Array.isArray(snap.masteryPrompted) ? snap.masteryPrompted.filter(Number.isInteger) : [];
   entity.arcanePath = isPathId(snap.arcanePath) ? snap.arcanePath : null;
   entity.pathPrompted = snap.pathPrompted === true;
-  entity.martialPath = isMartialPathId(snap.martialPath) ? snap.martialPath : null;
-  entity.martialPrompted = snap.martialPrompted === true;
-  const mirror = snap.career?.martialMirror;
-  if (snap.martialPath === undefined && isMartialPathId(mirror?.path) && mirror.of === snap.characterId) { entity.martialPath = mirror.path; entity.martialPrompted = true; }
+  // R6.2b (M15): an old save's martial path (its field or the career mirror) converts here, once: the path is not
+  // restored, and the notice is owed until shown (src/scenes/shared.js). The free respec is the Psijic Seal epoch.
+  entity.martialRetired = retiredMartialOf(snap);
+  delete entity.martialPath;
+  delete entity.martialPrompted;
   const arcMirror = snap.career?.arcaneMirror;
   const arcMirrored = snap.arcanePath === undefined && arcMirror?.of === snap.characterId
     && (arcMirror.path === null || (isPathId(arcMirror.path) && !pathFindings({ arcanePath: arcMirror.path, masteredSkills: snap.masteredSkills }).length));

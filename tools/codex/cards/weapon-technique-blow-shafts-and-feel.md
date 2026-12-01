@@ -27,7 +27,7 @@ related:
   - enemy-telegraphs-poise-and-punish
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
-  - "The loot techniques are retired (R6.2, D14a); these blows, shafts, marks and springs now serve martial signatures and the ability rig. The item card's technique box is gone: a technique line shows as a passive line."
+  - "The loot techniques are retired (R6.2, D14a); these blows, shafts and springs now serve the ability rig (the martial signatures went in R6.2b). The item card's technique box is gone: a technique line shows as a passive line."
   - "`scaleBlowDamage` returns `max(1, round(damage * mult))` for `damage > 0` and passes misses and blocks unchanged."
   - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) gets the sneak-attack double inside the core's one opening pool (`opening-pool-sneak-backstab-unaware`), for melee and every shaft kind; a technique's bonus joins the pool through `techniqueOpening`, so blow and opening bend towards x3.0 (R3.1)."
   - "`playerBody` (rival or duel bodies) is never a technique target."

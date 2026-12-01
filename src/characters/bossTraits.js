@@ -204,13 +204,21 @@ export const bossWrathLine = (name) => t('bossTraits.say.wrath', '{name} flies i
  * @param {number|null} element
  * @param {boolean} whole
  * @param {((n: number) => void) | null} thorns */
-/** NET-13 (R5.1): the share of a blow of `kind` a foe's traits let land, as far as the kind alone decides it - a shaft on
- *  a blade-turning foe, any spell on the Magebreaker Sentinel. A swing's weapon and a spell's element are the striker's
- *  word, so they set no share here; the owner bounds a peer's blow by this share (net/peerBlowLaw.js).
- * @param {any} entity @param {string} kind */
-export function traitShareOf(entity, kind) {
-  if (kind === 'melee' || !entity) return 1;
-  return bossStrike(entity, 1e6, { kind }).damage / 1e6;
+/** NET-13 (R5.1, F3): the share of a peer's blow of `kind` a foe's traits let land, the owner's bound on it
+ *  (net/peerBlowLaw.js). By the kind alone (R5.1): a shaft on a blade-turning foe, any spell on the Magebreaker
+ *  Sentinel. F3 (M9): with the relay's stamps (wire.js hitViaOf) a swing's share is the most any weapon in the
+ *  striker's hands lands (`hw`, -1 a fist or claws: blunt), a spell's the most any element it cast lately lands (`ce`);
+ *  without a stamp (an older relay, a room that has not seen the striker's look or poses) the kind's share as before.
+ * @param {any} entity @param {string} kind @param {{ hw?: number[]|null, ce?: number|null }|null} [via] */
+export function traitShareOf(entity, kind, via = null) {
+  if (!entity) return 1;
+  const share = (o) => bossStrike(entity, 1e6, { kind, ...o }).damage / 1e6;
+  if (kind === 'melee') return Array.isArray(via?.hw) && via.hw.length ? Math.max(...via.hw.map((t) => share({ weapon: t >= 0 ? { templateIndex: t } : null }))) : 1;
+  const ce = kind === 'spell' && Number.isInteger(via?.ce) && /** @type {number} */ (via?.ce) > 0 ? /** @type {number} */ (via?.ce) : 0;
+  if (!ce) return share({});
+  let most = 0;
+  for (let e = 0; e < ELEMENT_TRAITS.length; e++) if (ce & (1 << e)) most = Math.max(most, share({ element: e }));
+  return most;
 }
 export function bossStrikeAt(entity, damage, kind, weapon, element, whole, thorns) {
   const s = bossStrike(entity, damage, { kind, weapon, element, whole });

@@ -3,7 +3,6 @@
 import { poseStrikeRect, strikePose } from './abilities/strikeMotion.js';
 
 import { abilityRigBusy, claimAbilityEvents, stepAbilityRig } from './abilities/rig.js';
-import { abilitiesEnabled } from './abilities/progress.js';
 import { artRaceOf } from '../characters/races.js';
 import { PlayerWeapon, WEAPON_REACH, setWeaponPoseProbe, weaponPoseOf, USING_RIGHT_HAND_TEXT, handDesc } from './playerWeapon.js';
 import { eotbBody } from '../player/eotbBody.js';
@@ -68,9 +67,9 @@ import { localizedText, t } from '../ui/textManager.js';
 import { HANDS_MODE, twoHanded, runHandsWanted, runHandsKept, runPhaseOfBob, guardStep } from './twoHands/handsLaw.js';
 import { spellVisualIntensity } from '../magic/spellVisualSettings.js';
 import { spellHandOf, tellSpellHand, castPending, drawSpellHand, guardDrop } from './twoHands/spellHand.js';
-import { stepTechnique, claimShot, techniqueFlying, techniqueState, TECHNIQUE_ACTION } from './techniques.js';
-// Registers the martial powers on import, so every host's rig has them.
-import '../characters/martialPowers.js';
+// Registers the weapon mastery blow and pace mods on import, so every host's rig has them (martialPowers.js did this
+// until the martial paths were retired, R6.2b).
+import '../characters/weaponMastery.js';
 import { techniqueHands, techniqueMotion } from './technique/techniqueFx.js';
 import { drawnPiece } from '../net/appearanceLaw.js';
 
@@ -245,7 +244,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
   let _castOneHand = false;
   const spellHandNow = () => spellHandFits() && (castPlaying() ? _castOneHand : spellArmed());
   let _spellHand = false;
-  const handsBusy = () => playerWeapon.machine.state !== 'Idle' || _heldHit || ((fpArm.active() || fpArm.thirdActive()) && !!fpArm.shotBusy()) || techniqueFlying();
+  const handsBusy = () => playerWeapon.machine.state !== 'Idle' || _heldHit || ((fpArm.active() || fpArm.thirdActive()) && !!fpArm.shotBusy());
   const _spellGuard = { weapon: 0, hand: 0 };
   const spellHandSide = () => {
     const weaponLeft = widgetOn() && widget.applies() ? !!widget.flipHorizontal : handedFlip();
@@ -605,7 +604,6 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       if (playerWeapon.sheathed || (entity?.equipCountdown ?? 0) > 0 || _climbing) return;
       if (armCannotDraw()) return;
       if (castPlaying() || (_spellHand && castPending())) return;
-      if (techniqueFlying()) return;
       const strike = playerWeapon.clickAttack();
       if (strike) fpAttack(strike);
     },
@@ -674,10 +672,11 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       const gear = stepHeavyGear(_gearToken, { dt, weapon: playerWeapon.weapon, sheathed: playerWeapon.sheathed, held: _held, canAttack, paralyzed, hookDown: !!actionDown?.('GrapplingHook'), canHook: hookReady, hasHook, camera, collider, canvas: c, renderer, flip: handedFlip(), audio, say });
       _hookFrame = gear.hookFrame;
       _hooking = gear.grappling;
-      // The technique key steps ahead of the gesture: both start the one machine, and the first holds it.
+      // The ability rig steps ahead of the gesture: both start the one machine, and the first holds it. The Weapon
+      // Technique key and its runner are retired (R6.2b, M15): this context is the ability rig's.
       _techDt = dt;
       _techCtx ??= {
-        rig: _techRig, entity, pw: playerWeapon, cam: null, collider: null, held: false, ready: false, cancel: false, paralyzed: false, blocked: false, holding: false,
+        rig: _techRig, entity, pw: playerWeapon, cam: null, collider: null, ready: false, cancel: false, paralyzed: false, blocked: false, holding: false,
         startSwing: (s, offhand) => { if (!playerWeapon.techniqueStrike(s, offhand)) return false; fpAttack(s, _techDt); return true; },
         door: technique, say, noteShot: noteShotHere,
       };
@@ -687,19 +686,15 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         _techCam.feet = camNow.feet; _techCam.move = camNow.move; tc.cam = _techCam;
       } else tc.cam = null;
       tc.collider = collider?.() ?? null;
-      tc.held = !!actionDown?.(TECHNIQUE_ACTION);
       tc.ready = !paralyzed && !!c && canAttack && !armLoosing && !_heldHit && !!camNow?.pos && !!camNow?.feet && !gear.grappling;
       tc.cancel = !!activateHeld();
       tc.paralyzed = !!paralyzed;
       tc.blocked = !!technique?.blocked?.();
       tc.holding = !!_heldHit;
       tc.spellReadied = spellArmed();
-      const legacy = abilitiesEnabled() ? techniqueState() : null;
-      tc.legacyBusy = !!(legacy?.aiming || legacy?.act);
       const abilityBusy = stepAbilityRig(dt, tc);
       if (abilityBusy) tc.ready = false;
-      stepTechnique(dt, tc);
-      const strike = !abilityBusy && !gear.grappling && !paralyzed && c && canAttack && !armLoosing && !techniqueFlying()
+      const strike = !abilityBusy && !gear.grappling && !paralyzed && c && canAttack && !armLoosing
         ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), { cancelHeld: activateHeld() })
         : null;
       if (strike) fpAttack(strike, dt);
@@ -795,7 +790,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         });
         if (widgetOn() && (pair || !twoHands.offWidget.settledHidden)) twoHands.offWidget.lateUpdate(dt, { ...cloneFrame(playerWeapon.handItem('L'), 'L', cf), sheathed: false, shown: pair && spriteShown(), clockOf: widget });
       }
-      return claimShot(claimAbilityEvents(held.evs, tc), tc);
+      return claimAbilityEvents(held.evs, tc);
     },
     armsDrawn() { return _armDrewLast && fpArm.drewLast(); },
     climbLower() { return _climbLower; },

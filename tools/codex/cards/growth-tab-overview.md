@@ -42,14 +42,14 @@ tags:
 
 # Growth Tab: Level, Specializations, Firmament, and Captain's Stars
 
-The `growth` pause-menu tab (`PAUSE_TABS` in `src/ui/enhancedMenu.js` and `src/ui/growth/growthTab.js`) consolidates character advancement, Arcane and Martial specializations, the Firmament sky, and Captain's Stars into a single fixed-frame pane (`px-win-growth`, shared with the Crafting tab). Revenant stars remain on the Companions page (`openRevenantStars` and `revenantStarsOver` in `src/ui/pauseDoor.js`) rather than inside Growth.
+The `growth` pause-menu tab (`PAUSE_TABS` in `src/ui/enhancedMenu.js` and `src/ui/growth/growthTab.js`) consolidates character advancement, Arcane specializations (the Martial ones were retired in R6.2b), the Firmament sky, and Captain's Stars into a single fixed-frame pane (`px-win-growth`, shared with the Crafting tab). Revenant stars remain on the Companions page (`openRevenantStars` and `revenantStarsOver` in `src/ui/pauseDoor.js`) rather than inside Growth.
 
 ## Rail Pages and Due Badges
 
 `growthSections` (`src/ui/growth/growthTab.js`) builds the left rail from `GROWTH_PAGE_SECTIONS` (`src/ui/growth/growthPages.js`):
 
 - `level`: pending level-up attribute distribution or a read-only character summary (`growth-level-page-and-bonus-pool`).
-- `specs`: Arcane and Martial path checklists, path resets, and paid class skill swaps (`growth-specialization-guide-and-reset`, `growth-class-skill-swap`).
+- `specs`: Arcane path checklists, path resets, and paid class skill swaps (`growth-specialization-guide-and-reset`, `growth-class-skill-swap`).
 - `firmament`: embedded Firmament star sky (`growth-stage-and-embedded-skies`).
 - `captain`: embedded Captain's Stars sky, shown only when `ctx.captain.stars` is a function.
 
@@ -57,4 +57,4 @@ The `growth` pause-menu tab (`PAUSE_TABS` in `src/ui/enhancedMenu.js` and `src/u
 
 ## Landings and Lifecycle
 
-`pauseDoor.js` routes `'growth'` or any section id (`growthPageAt(hooks.at)`) into the enhanced pause window on both enhanced and classic skins, while `SPEC_LANDINGS` maps `'specs:arcane'` and `'specs:martial'` from the classic character sheet's `S` and `W` rows (`src/ui/charsheet.js`). Mounting runs `resetGrowthTab(at)` and leaving runs `releaseGrowthTab()`, gated by `growthAsks()`.
+`pauseDoor.js` routes `'growth'` or any section id (`growthPageAt(hooks.at)`) into the enhanced pause window on both enhanced and classic skins, while `SPEC_LANDINGS` maps `'specs:arcane'` from the classic character sheet's `S` row (`src/ui/charsheet.js`). Mounting runs `resetGrowthTab(at)` and leaving runs `releaseGrowthTab()`, gated by `growthAsks()`.

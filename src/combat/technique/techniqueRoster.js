@@ -28,9 +28,8 @@ export const TECHNIQUE_BANDS = Object.freeze({ magic: Object.freeze([5, 15]), ra
 
 export const TECHNIQUE_PER_MILLE = Object.freeze({ magic: 120, rare: 300, legendary: 450 });
 
-// Matches TECH_COLOR in combat/techniques.js; it lives in this leaf so the HUD never imports the technique runtime.
+// The HUD's weapon chip colour.
 export const TECH_CHIP_COLOUR = '#59c7ff';
-export const TECHNIQUE_ACTION = 'WeaponTechnique';
 
 export const techniqueMult = (base, value) => base * (1 + Math.max(0, value | 0) / 100);
 

@@ -150,7 +150,6 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['ArrowDown', 'BoatSailDown'],
   ['NumpadDivide', 'LegacyFamily'],
   ['AltLeft', 'ModeWheel'],
-  ['Mouse3', 'WeaponTechnique'],
   // DFU binds AutoRun to the middle button; the port gives it to the ping and moves auto-run to F3.
   ['Mouse2', 'PartyPing'],
   ['F3', 'AutoRun'],
@@ -165,7 +164,8 @@ export const DEFAULT_SHARES = Object.freeze([
 
 export const HELM_RUDDER_ACTIONS = Object.freeze({ MoveLeft: 'TurnLeft', MoveRight: 'TurnRight' });
 
-export const HIDDEN_ACTIONS = Object.freeze(['ToggleConsole', 'Slide']);
+// WeaponTechnique: the Weapon Technique key, retired with the martial paths (fix plan R6.2b, M15); v4 lets its key go.
+export const HIDDEN_ACTIONS = Object.freeze(['ToggleConsole', 'Slide', 'WeaponTechnique']);
 
 // Slots 1-4 reuse the quickslot actions: the diamond reads them unless hotbarInForce(), then the hotbar.
 export const HOTBAR_SLOT_ACTIONS = Object.freeze(['QuickUse1', 'QuickUse2', 'QuickSpell', 'QuickOffHand',
@@ -226,7 +226,6 @@ export const ACTION_GROUPS = Object.freeze([
   ]),
   g('Combat', [
     ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'],
-    ['WeaponTechnique', 'Weapon technique (hold to aim)'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),
@@ -785,7 +784,7 @@ export function repairUnloseableBindings(store) {
   return fixed;
 }
 
-export const KEYBINDS_VERSION = 3;
+export const KEYBINDS_VERSION = 4;
 
 const LET_GO = Object.freeze([
   ['KeyE', 'AbortSpell', 2], ['Backquote', 'ToggleConsole', 2], ['ControlLeft', 'Slide', 2],

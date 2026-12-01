@@ -12,7 +12,6 @@ import { isNight } from '../../world/worldClock.js';
 import { meterFor } from '../../render/perfMeter.js';
 import { mwViewRebase } from '../../player/mwView.js';
 import { offsetTactics } from '../../ai/tactics.js';
-import { offsetTechniques } from '../../combat/techniques.js';
 import { offsetAbilities } from '../../combat/abilities/rig.js';
 import { playerEntity } from '../../characters/playerEntity.js';
 import { raidOffsetAll } from '../../worldEvents/raidingParties.js';
@@ -76,7 +75,6 @@ export function createStreamFrame(shared) {
       exteriorFoes.offsetAll(r.offset); reachBlight.offset(r.offset); raidOffsetAll(r.offset);
       shared.labGrassField?.shiftOrigin(r.offset);
       offsetTactics(r.offset);
-      offsetTechniques(r.offset);
       offsetAbilities(r.offset, playerEntity);
       hazeGl?.offsetOrigin(r.offset);
       heatHaze.offsetOrigin(r.offset);

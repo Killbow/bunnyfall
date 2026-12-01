@@ -15,9 +15,9 @@
     }
   },
   "magicSustain": {
-    "stdout": "161ad3d517c51bc1a813d98116e1f77ffc248252bbd2f17d1a9b296beb74a4f5",
+    "stdout": "e4f7cb81efb553a7f03d751e864b76ed6f1fa9c3b54d5698e3018666cf4f0c67",
     "files": {
-      "docs/combat-audit/data/mage_sustain.csv": "51479bfb0e623d4c615efea1b147119dcb06c8d93abadfd137cbeebda1257033"
+      "docs/combat-audit/data/mage_sustain.csv": "3fa2ffe854e4b573ec0a4ad6086e2f29fa63d81aa55b238566e616cedface80f"
     }
   },
   "magicSpellmaker": {
@@ -27,9 +27,9 @@
     }
   },
   "benchmarks": {
-    "stdout": "b5962b3a433733efdc07cefaa5f9bd0086aa2a7166ed86cf5ee408afbb91bc1e",
+    "stdout": "90d6d5f40b826590af1f9dd7d60a1621d48887b632c3bf4228b6459ff02a2695",
     "files": {
-      "docs/combat-audit/data/benchmarks.csv": "003979f502c7c08155531649db7426bc77490c6084a23a24e2344ee10f71a3a1"
+      "docs/combat-audit/data/benchmarks.csv": "2e6a668b1ec61cc8e88baba78da0ddb24a429cd45cbfb30cc56614cd423d1f52"
     }
   },
   "abilityDps": {
@@ -40,9 +40,9 @@
     }
   },
   "staEhp": {
-    "stdout": "0ff463b5a12887c52e4ef796d8409340b8b7c9f5260c8c488befea686cda1b2e",
+    "stdout": "ec04a18066f6b6362953de95b0edb17421bb55b1dcf96d6204094b735491ebb7",
     "files": {
-      "docs/combat-audit/data/sta_ehp_physical.csv": "0877e005104b8834ac02bca3d5bfe850ee3108bc658a90e6f6c56dda457c6301",
+      "docs/combat-audit/data/sta_ehp_physical.csv": "83fad027a22763e7bc69b2200c1007b02aec2be38c6117ffd5e484893d68586d",
       "docs/combat-audit/data/sta_ehp_magic.csv": "1ad295baffce468e104c8167ad0126a5dde5198dc32c5b9b2c79af6fd18ff1f8"
     }
   },
@@ -53,7 +53,7 @@
     }
   },
   "maxHitChain": {
-    "stdout": "a9ffabaaf8c89137060da5a879e75a852b9b142a6d17fafdae60c81d38ba77db",
+    "stdout": "555c6c7d198f58da6c6f015633a9f30ed8ba978562837a5c4905ad81c64d0dbe",
     "files": {}
   },
   "enemyDatasets": {

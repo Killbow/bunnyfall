@@ -4,6 +4,7 @@
 // R4.1: each build's composite guard keep (every percentage guard registry at its top, the build's shield-block share,
 // the largest racial guard, every evasion as expected value) before (`guardKeepRaw`) and after the production guard
 // floor (`guardKeep`, src/combat/core/playerDoor.js guardFloor), and the class-foe EHP with those guards on.
+// F1: build `light+fold20` wears +20 fold armour points on every part (src/combat/pcaao.js pcaaoFoldArmourPoints).
 // R4.2: every blow passes the production glance (src/combat/glance.js, as the formula tail rolls it) after PCAAO, whose
 // armour now bends for a player; `wornKg`, `glanceChance`, `monGlanceRate` / `clsGlanceRate` (share of landed blows
 // that glanced) and `monAvoided` / `clsAvoided` (share of the landed damage the glances took off).
@@ -26,7 +27,6 @@ import { shieldBlockShare } from '../../src/combat/meleeRework.js';
 import { RACIAL_TRAITS } from '../../src/combat/abilities/racialProfiles.js';
 import { LEGENDARY_POWERS } from '../../src/items/lootRarity.js';
 import { STAT_DEFS } from '../../src/net/firmament/firmamentLaw.js';
-import { MARTIAL_NUMBERS } from '../../src/characters/martialPaths.js';
 import { PATH_NUMBERS } from '../../src/characters/arcanePaths.js';
 import { buildArchetype, MODS } from './characterScaling.mjs';
 import { mulberry } from '../heroMeasure.mjs';
@@ -37,6 +37,9 @@ const BUILDS = [
   { build: 'heavy', arch: 'warrior', armor: 'plate' },
   { build: 'mage', arch: 'mage', armor: 'none' },
   { build: 'hybrid', arch: 'warrior', armor: 'chain' },
+  // F1 (M4): the light build with +20 fold armour points on every part (Firmament "armor" 10 and a 10-point affix line),
+  // which now add to each leather piece's own value (3 + 20 -> the Daedric row) instead of 20 to-hit points.
+  { build: 'light+fold20', arch: 'thief', armor: 'leather', foldArmour: 20 },
 ];
 const CLASS_FOE = 145;
 const career = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0 };
@@ -64,19 +67,19 @@ export function guardStackKeep() {
   const was = openGuardCeiling();
   try {
     let keep = 1;
-    for (const [reg, top] of Object.entries(GUARD_TOPS)) keep *= 1 - guardRoom(top + 50, reg) / 100; // ask for more than the top
+    // The martial registry has no feeder since R6.2b (M15): its top stays in powerCeiling.js but no guard reaches it.
+    for (const [reg, top] of Object.entries(GUARD_TOPS)) if (reg !== 'martial') keep *= 1 - guardRoom(top + 50, reg) / 100; // ask for more than the top
     return keep;
   } finally { closeGuardCeiling(was); }
 }
 
-// Every evasion at its top, as independent chances (lootPowers lootEvadeChance, firmamentEvadeChance, martialEvadeChance,
-// pathEvadeChance): the Raven, Dawnward (one blow in charges + 1), Firmament evade, the better martial evasion (Phantom
-// Strike's window or Dancer's Step) and the Seer's Foresight.
+// Every evasion at its top, as independent chances (lootPowers lootEvadeChance, firmamentEvadeChance, pathEvadeChance):
+// the Raven, Dawnward (one blow in charges + 1), Firmament evade and the Seer's Foresight. The martial evasions (Dancer's
+// Step, Phantom Strike) went with the martial paths (R6.2b, M15).
 export const EVASION_TOPS = Object.freeze({
   raven: LEGENDARY_POWERS['ravens-wings'].chance / 100,
   dawnward: 1 / (LEGENDARY_POWERS['aegis-of-dawn'].charges + 1),
   firmament: STAT_DEFS.evade.max / 100,
-  martial: 1 / Math.min(MARTIAL_NUMBERS.dancersStep.oneIn, MARTIAL_NUMBERS.phantomStrike.oneIn),
   seer: 1 / PATH_NUMBERS.foresight.oneIn,
 });
 export const evadeTop = () => 1 - Object.values(EVASION_TOPS).reduce((k, c) => k * (1 - c), 1);
@@ -123,6 +126,7 @@ export function run(arena2, n) {
     const ref = { mon: meanTaken(naked, T.monster, T.L, n, 1), cls: meanTaken(naked, CLASS_FOE, T.L + 2, n, 2) };
     for (const B of BUILDS) {
       const p = buildArchetype(arena2, B.arch, T.L, { armor: B.armor });
+      if (B.foldArmour) p._mods = { ...(p._mods ?? {}), armorParts: new Array(7).fill(B.foldArmour) };
       const mon = meanTaken(p, T.monster, T.L, n, 1), cls = meanTaken(p, CLASS_FOE, T.L + 2, n, 2);
       const hp = p.rawMaxHealth;
       const guard = compositeKeep(p);

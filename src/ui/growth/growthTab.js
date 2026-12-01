@@ -1,7 +1,6 @@
 // @ts-check
 import { drawSpecGuide, resetSpecGuide, SPEC_GUIDE_CSS } from './specGuide.js';
 import { pathChoices } from '../../characters/arcanePaths.js';
-import { martialChoices } from '../../characters/martialPaths.js';
 import { drawStage, dropStage, stageBack, stageAsks, stageLive, STAGE_CSS } from './growthStage.js';
 import { firmamentBook } from '../../net/firmament/firmamentBook.js';
 import { pointsLeft } from '../../net/firmament/firmamentLaw.js';
@@ -46,7 +45,7 @@ export function growthSections(ctx) {
 export function growthDue(ctx) {
   const e = ctx?.entity;
   const due = { level: e?.readyToLevelUp ? 1 : 0, specs: 0, firmament: 0, captain: 0 };
-  if (e) due.specs = (pathChoices(e).length ? 1 : 0) + (martialChoices(e).length ? 1 : 0);
+  if (e) due.specs = pathChoices(e).length ? 1 : 0;
   const fb = firmamentBook()?.state;
   if (fb?.open === true) { const left = pointsLeft(fb.sending?.keys ?? fb.tree?.keys ?? [], Number(fb.stars) || 0, Number(fb.craft) || 0); due.firmament = Math.max(0, left.stars | 0) + Math.max(0, left.craft | 0); }
   const s = ctx?.captain?.model?.()?.stars;

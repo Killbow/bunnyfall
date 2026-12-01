@@ -221,8 +221,57 @@ export const hitPairGate = (bucket, nowMs) => tokenGate(bucket, nowMs, HIT_HZ_MA
 // (net/peerBlowLaw.js). HIT_LEVEL_SLACK is the levels a character may have gained since its room's hello.
 export const HIT_LEVEL_SLACK = 5;
 export const HIT_LEVEL_WIRE_MAX = 1000;
+// F3 (M9, NET-13 closed): beside `cl` the relay stamps what the striker's blow could have been struck with, from what the
+// room already holds of it - never from the frame: a swing (`hw`) the weapons in its look's hands (RightHand 19,
+// LeftHand 21; -1 a bare hand, a beast's claws), a spell (`ce`) a mask of the elements its poses' `ce` (the element of
+// its last cast) said within HIT_CAST_WINDOW_MS, and for a cast id (`q`) the mask its first frame had (a DoT's later
+// rounds). The owner bounds the blow by the share the foe's traits let the most favoured of them land (bossTraits.js
+// traitShareOf); a frame without a stamp (an older relay, a room that holds no look or pose of the striker yet) keeps
+// R5.1's share, by kind alone.
+export const HIT_HAND_SLOTS = Object.freeze([19, 21]);
+export const HIT_HANDS_MAX = 3;
+export const HIT_CAST_WINDOW_MS = 60_000;
+export const HIT_CAST_IDS_MAX = 32;
+const HIT_ELEMENTS_MASK = (1 << POSE_CAST_ELEMENTS) - 1;
+const handsOk = (hw) => Array.isArray(hw) && hw.length >= 1 && hw.length <= HIT_HANDS_MAX && hw.every((t) => Number.isInteger(t) && t >= -1 && t <= 65535);
 /** The relay's stamps on a forwarded `hit` (never the striker's own `data`). @param {any} m */
-export const hitViaOf = (m) => ({ cl: Number.isSafeInteger(m?.cl) && m.cl >= 1 && m.cl <= HIT_LEVEL_WIRE_MAX ? m.cl : null, pb: m?.pb === 1 });
+export const hitViaOf = (m) => ({ cl: Number.isSafeInteger(m?.cl) && m.cl >= 1 && m.cl <= HIT_LEVEL_WIRE_MAX ? m.cl : null, pb: m?.pb === 1,
+  hw: handsOk(m?.hw) ? /** @type {number[]} */ ([...m.hw]) : null, ce: Number.isInteger(m?.ce) && m.ce >= 1 && m.ce <= HIT_ELEMENTS_MASK ? m.ce : null });
+/** F3: the weapons a swing could be struck with, from the striker's look in the room and its pose (`wb`, a beast form):
+ *  the template of each hand's weapon (the first item a hand slot lists), -1 when no hand holds one (a fist) or the
+ *  striker is in a beast's shape; null without a look. @param {any} look @param {any} pose @returns {number[]|null} */
+export function hitHandsOf(look, pose) {
+  if (!look || typeof look !== 'object' || !Array.isArray(look.items)) return null;
+  const out = [], slots = new Set();
+  for (const it of look.items) {
+    if (it?.group !== 'Weapons' || !HIT_HAND_SLOTS.includes(it.equipSlot) || slots.has(it.equipSlot) || !Number.isInteger(it.templateIndex) || it.templateIndex < 0 || it.templateIndex > 65535) continue;
+    slots.add(it.equipSlot);
+    out.push(it.templateIndex);
+  }
+  if (!out.length || (pose?.wb | 0) > 0) out.push(-1);
+  return out;
+}
+/** F3: the relay's record of a striker's casts in one room: when each element was last its pose's `ce`, and the masks
+ *  of its recent cast ids. @param {any} rec @param {unknown} ce @param {number} now */
+export function castSeen(rec, ce, now) {
+  const r = rec ?? { seen: Array(POSE_CAST_ELEMENTS).fill(-Infinity), qs: new Map() };
+  if (Number.isInteger(ce) && /** @type {number} */ (ce) >= 0 && /** @type {number} */ (ce) < POSE_CAST_ELEMENTS) r.seen[/** @type {number} */ (ce)] = now;
+  return r;
+}
+/** F3: the elements a spell frame could carry: those the record saw within HIT_CAST_WINDOW_MS, the pose's own `ce`, and
+ *  what its cast id's first frame was stamped; null without a record. @param {any} rec @param {unknown} ce @param {unknown} q @param {number} now */
+export function hitCastMask(rec, ce, q, now) {
+  if (!rec) return null;
+  let mask = 0;
+  for (let e = 0; e < POSE_CAST_ELEMENTS; e++) if (now - rec.seen[e] <= HIT_CAST_WINDOW_MS) mask |= 1 << e;
+  if (Number.isInteger(ce) && /** @type {number} */ (ce) >= 0 && /** @type {number} */ (ce) < POSE_CAST_ELEMENTS) mask |= 1 << /** @type {number} */ (ce);
+  if (Number.isSafeInteger(q) && /** @type {number} */ (q) > 0) {
+    const had = rec.qs.get(q);
+    if (had != null) mask |= had;
+    else { rec.qs.set(q, mask); if (rec.qs.size > HIT_CAST_IDS_MAX) rec.qs.delete(rec.qs.keys().next().value); }
+  }
+  return mask || null;
+}
 /** A strike spell level past the striker's signed level and its slack (the relay's measure). @param {any} data @param {unknown} cl */
 export const hitLevelOver = (data, cl) => Number.isSafeInteger(cl) && Number.isInteger(data?.lv) && data.lv > /** @type {number} */ (cl) + HIT_LEVEL_SLACK;
 export const ACT_ROOM_HZ_MAX = 30;
@@ -701,7 +750,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
-export const RELAY_VERSION = 'world280';
+export const RELAY_VERSION = 'world281';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

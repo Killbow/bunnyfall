@@ -29,7 +29,7 @@ import { WEAPONS } from '../../src/characters/weapons.js';
 import { getBowCooldownTime, CLASSIC_UPDATE_INTERVAL, BOW_NUM_FRAMES, HIT_FRAME_BOW } from '../../src/characters/weaponStates.js';
 import { liveStat } from '../../src/characters/statMods.js';
 import { newMods } from '../../src/characters/entityMods.js';
-// Registers the mastery blow and pace mods, as weaponRig.js -> martialPowers.js -> weaponMastery.js does in the game.
+// Registers the mastery blow and pace mods, as weaponRig.js does in the game.
 import { blowSkillOf, weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { playerAttackOptions } from '../../src/combat/playerWeapon.js';
 import { bowRecovery, drawPriced, BOW_FULL_DRAW_TICKS } from '../../src/combat/bowDraw.js';
@@ -41,6 +41,9 @@ import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
 import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
 import { CAST_RECOVER_S, castReleaseS } from '../../src/combat/fpsSpellCasting.js';
 import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
+import { offlineManaRound } from '../../src/magic/offlineManaRegen.js';
+import { SPELL_ECONOMY } from '../../src/combat/balance/spells.js';
+import { _resetPlayerHealForTests } from '../../src/player/playerHeal.js';
 import { promoteStaffBoss } from '../../src/characters/eliteFoes.js';
 import { sifritHpFor, SIFRIT_REF_LEVEL, sifritBudget } from '../../src/systems/sifrit/sifritLaw.js';
 import { partyToughness } from '../../src/party/partyScale.js';
@@ -100,22 +103,21 @@ function tierStats(t) {
 // --- composed layers (theoretical rows) ----------------------------------------------------------------------------
 // items: EQP ladder step 2 -> step 5 (legendary damage 38% + 3 perfect gems 25% + heirloom gen 5) = 39.47 / 28 = x1.41 on
 //        the whole blow (the melee-rework row is already in the production roll).
-// opt registries (sustained, realistic): sigil 12 (always on), sets +30, loot lines +25, firmament +30, martial +15
-//        (Blademaster 5 stacks). Weapon mastery is NOT composed: the online lane runs weaponMastery.js inside the roll,
+// opt registries (sustained, realistic): sigil 12 (always on), sets +30, loot lines +25, firmament +30 (the martial
+//        registry has no feeder since R6.2b retired the paths, M15). Weapon mastery is NOT composed: the online lane runs weaponMastery.js inside the roll,
 //        per family (Long Blade / Archery +40 %, Axe below half / Blunt at or above half health +80 %, Short Blade
 //        +0 % blow but +40 % swing pace).
 // extreme: every other registry at BLOW_TOPS (needs every conditional line live at once: unaware, first hit, execute ...).
 // Items are a gear take (the roll pool sits in the gear category, as lootRarity / heirloom seed it in production).
 const ITEMS = [['loot', 41]];
 const OPT_TAKES = [...ITEMS, ['sigil', 12], ['sets', 30], ['loot', 25], ['firmament', 30]];
-const CEIL_TAKES = [...ITEMS, ...['sigil', 'sets', 'loot', 'firmament', 'martial'].map((k) => [k, BLOW_TOPS[k]])];
+const CEIL_TAKES = [...ITEMS, ...['sigil', 'sets', 'loot', 'firmament'].map((k) => [k, BLOW_TOPS[k]])];
 const rawOf = (takes) => takes.reduce((a, [, p]) => a * (1 + p / 100), 1);
 const LAYERS = {
   none: { takes: [], note: 'production roll only' },
   items: { takes: ITEMS, note: 'EQP item roll stack +41% (gear)' },
   opt: { takes: OPT_TAKES, note: 'items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll' },
-  optMartial: { takes: [...OPT_TAKES, ['martial', 15]], note: 'opt + martial Blademaster 15' },
-  ceiling: { takes: CEIL_TAKES, note: 'items 41 + every registry top but mastery through the composite; mastery in the production roll' },
+  ceiling: { takes: CEIL_TAKES, note: 'items 41 + every fed registry top but mastery through the composite; mastery in the production roll' },
 };
 for (const l of Object.values(LAYERS)) l.mult = rawOf(l.takes);
 // The bench layer, asked of blowRoom inside the production frame (weaponBlowMods), after the game's own registrants.
@@ -236,6 +238,7 @@ function stream(build, t, seed) {
   const kit = t.online && build.spells ? { power: 80, castSpeed: 45 } : null;
   KIT = kit;
   const me = build.spells ? caster(t, st, kit) : null;
+  _resetPlayerHealForTests();
   const rot = build.spells ? build.spells(t, st) : null;
   // fpsSpellCasting.js:98-110: the next cast waits CAST_RECOVER_S / rate from the click; the spell releases on frame 5.
   const rate = me ? castRate(me) : 1;
@@ -252,7 +255,8 @@ function stream(build, t, seed) {
   const period = build.ranged ? bowTicks * framed(CLASSIC_UPDATE_INTERVAL) + framed(drawn ? bowRecovery(speed, weapon) : getBowCooldownTime(speed)) : (weapon !== undefined ? swingPeriod(player, weapon, speed, FPS).framed : 1);
   const hitAt = build.ranged ? (drawn ? BOW_FULL_DRAW_TICKS + HIT_FRAME_BOW - BOW_DRAWN_HOLD_FRAME : HIT_FRAME_BOW) * framed(CLASSIC_UPDATE_INTERVAL) : swingPeriod(player, weapon, speed, FPS).hitAt;
   while (now < T) {
-    if (now >= nextRound) { tickActiveEffects(target, sinks, rng); if (me && kit) me.magicka = Math.min(me.maxMagicka, me.magicka + me.maxMagicka * 0.01); nextRound += ROUND_S; continue; }
+    // F2 (M16): online the kit's Firmament gives 1% a round; offline the production rule gives SPELL_ECONOMY.OFFLINE_REGEN_PCT (M20).
+    if (now >= nextRound) { tickActiveEffects(target, sinks, rng); if (me && kit) me.magicka = Math.min(me.maxMagicka, me.magicka + me.maxMagicka * 0.01); else if (me && !t.online) offlineManaRound(me); nextRound += ROUND_S; continue; }
     const sp = me ? rot(casts, me) : null;
     const cost = sp ? calculateCastCost(sp, me).sp : Infinity;
     if (sp && me.magicka >= cost) {
@@ -337,7 +341,7 @@ const BUILDS = [
   { id: 'Tank (Longsword, plate, shield)', weapon: LONGSWORD, layers: (t) => (t.online ? 'items' : 'none') },
   { id: 'Assassin (Dagger, opener backstab + sneak)', weapon: DAGGER, opener: true, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },
   { id: 'Healer (Mace)', weapon: MACE, layers: () => 'none' },
-  { id: 'Weapon master (Longsword, martial path)', weapon: LONGSWORD, layers: (t) => (t.all ? 'ceiling' : t.online ? 'optMartial' : 'none') },
+  { id: 'Weapon master (Longsword, mastered)', weapon: LONGSWORD, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },
   { id: 'Heavily enchanted (Dai-katana, items only)', weapon: DAI, layers: (t) => (t.online ? 'items' : 'none') },
   { id: 'Werewolf (beast form, hand-to-hand)', weapon: null, beast: true, layers: () => 'none' },
   { id: 'Vampire (Longsword + Blood Fire)', weapon: LONGSWORD, vampire: true, discipline: true, layers: (t) => (t.online ? 'opt' : 'none') },
@@ -364,7 +368,7 @@ for (const t of TIERS) for (const b of BUILDS) {
   const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +mastery.toFixed(1), +eff.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
     ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, B.staff.hp, B.sifrit.hp,
     t.abilities ? `${lay === 'none' ? 'measured (production code, online lane)' : `composed: ${LAYERS[lay].note}`}; abilities composed from production deliveries and beat multipliers (no fatigue)`
-      : lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
+      : lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : b.spells ? `measured (production code); offline regen ${SPELL_ECONOMY.OFFLINE_REGEN_PCT}% mp per round (offlineManaRegen.js)` : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
   process.stderr.write(`${t.id} ${b.id} done\n`);
 }

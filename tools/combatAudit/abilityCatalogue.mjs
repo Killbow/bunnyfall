@@ -1,4 +1,5 @@
-// ABL audit: catalogue of every combat ability, legacy technique and martial signature, built from PRODUCTION data
+// ABL audit: catalogue of every combat ability and legacy technique, built from PRODUCTION data (the martial path
+// signatures went with the paths, R6.2b / M15)
 // and functions, with per-beat multipliers and timings measured through the real rig (ablRig.mjs).
 // Writes docs/combat-audit/data/weapon_abilities.csv and docs/combat-audit/data/mastery_abilities.csv.
 // Run: node tools/combatAudit/abilityCatalogue.mjs
@@ -19,7 +20,6 @@ const { SWING_FATIGUE_COST } = await import('../../src/combat/hostCombat.js');
 const { weaponSkillUsed } = await import('../../src/characters/weapons.js');
 const { SKILLS } = await import('../../src/characters/skills.js');
 const { TECHNIQUES, techniqueMult, TECHNIQUE_BANDS } = await import('../../src/combat/technique/techniqueRoster.js');
-const { SIGNATURE_TECHNIQUES, MARTIAL_NUMBERS } = await import('../../src/characters/martialPaths.js');
 const { RACIAL_TRAITS } = await import('../../src/combat/abilities/racialProfiles.js');
 const { ARROW_TEMPLATE } = await import('../../src/items/inventory.js');
 
@@ -161,8 +161,8 @@ for (const ability of ABILITIES) {
   }
 }
 
-// Legacy weapon techniques (loot-rarity item lines) and martial-path signature forms: src/combat/technique/techniqueRoster.js,
-// src/characters/martialPaths.js. Their multiplier is techniqueMult(base, value) on the rolled hit (blowMult).
+// Legacy weapon techniques (loot-rarity item lines): src/combat/technique/techniqueRoster.js. Their multiplier was
+// techniqueMult(base, value) on the rolled hit (blowMult).
 // R6.2 (D14a): the techniques are retired and each line is a passive of the technique's sustained gain
 // (techniqueGain.mjs over the attack periods techniquePeriods.mjs measures in its own process; the passive is
 // src/items/techniqueLegacy.js, checked within 5% by itemProgression.mjs case techniqueLegacy).
@@ -181,12 +181,6 @@ for (const [id, t] of Object.entries(TECHNIQUES)) {
       retired: 'R6.2', attackPeriodS: T, sustainedGainPct: `${r2(sustainedGainPct(t, lo, T))}-${r2(sustainedGainPct(t, hi, T))}`,
       passivePct: `${r2(techniquePassivePct(id, lo))}-${r2(techniquePassivePct(id, hi))}` });
   }
-}
-for (const [id, t] of Object.entries(SIGNATURE_TECHNIQUES)) {
-  rowsMastery.push({ group: 'martial-signature', id, name: t.en, category: 'signature', unlock: `martial path ${t.path} (two mastered weapon skills)`, families: t.families.join('+'),
-    mech: t.mech, baseMult: t.base, multLo: t.base, multHi: t.base, perArrowOrTarget: t.arrows ? `${t.arrows} arrows` : t.through ? `pierce ${t.through}` : t.arc === 'all' ? 'all in reach' : t.single ? 'single' : t.mech,
-    fatigueReserved: Math.round(t.fatigue * FATIGUE_MULTIPLIER), cooldownMs: t.cooldown * 1000, sharedCooldown: `sig:${t.path}`, toHit: t.toHit ?? '', reach: t.reach ?? t.radius ?? t.length ?? '',
-    rider: JSON.stringify(MARTIAL_NUMBERS[id] ?? MARTIAL_NUMBERS[{ huntersPounce: 'huntersMark', vanishingShot: 'vanishingStrike', fellingVolley: 'fellingStrike', hallowedShot: 'hallowedStrike', windVolley: 'windstrike', windKick: 'windstrike' }[id]] ?? null) });
 }
 for (const [race, trait] of Object.entries(RACIAL_TRAITS)) {
   rowsMastery.push({ group: 'racial-passive', id: 'racial-trait.' + race, name: race, category: 'racial', guard: trait.guard ?? '', guardShare: trait.guard ? (trait.guardShare ?? 0.15) : '',

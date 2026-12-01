@@ -138,3 +138,18 @@ every probe identical.
 - Tests: `combatAbilities.test.mjs` (thrust cost from the delivery), `combatAbilityMilestones.test.mjs` (Jab Chain and
   Eagle's Rhythm weights with the caster; the axe/unaware arrow check at a rank-50 hero; the ABL-07 cost test reads the
   fatigue budget; new M19 test of the rank factor). `matchedCombat.mjs` and the `benchmarks.mjs` kit pass the hero.
+
+## Merge of `origin/combat/integration` (R6.2b, F1, F2, F3) into `combat/r6-1f-budget`
+
+- Conflicts: CHANGELOG (both sides kept), `opening-pool-sneak-backstab-unaware` and `peer-blow-plausibility-and-hit-funnel`
+  cards (both invariants kept), `benchmarks.mjs` verification text (theirs plus the abilities tier), `maxHitChain.mjs`
+  header comments (martial rows are theirs; the ability rows are mine).
+- After the merge: `maxHitChain.mjs` offline and `--online` PASS (x1.002 / x1.001), `abilityBeats.mjs` PASS,
+  `abilityBudget.mjs --check` exit 0 (ability_dps.csv / rotation_dps.csv byte-identical to the pre-merge run), tests
+  pass, lint, types, world budget, routes, codex pass. `weapon_abilities.csv` and `mastery_abilities.csv` regenerated
+  (`abilityCatalogue.mjs`, now without martial signatures; Adaptive Guard's rig beat differs from the computed one as
+  before).
+- F3 FYI: ability damage leaves only as melee or arrow frames (beats through `resolveHit`, arrows through
+  `playerArrowHitFoe`); no ability casts an elemental spell at a foe (the only `castOnPlayer` calls are self buffs,
+  `rangeType 0`). A rake bleed tick goes through `playerDoor.hurtFoe` like every rider. So no pose cast element is
+  needed; `netProbe.mjs` not rerun for abilities.

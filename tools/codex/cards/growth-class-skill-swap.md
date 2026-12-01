@@ -37,7 +37,7 @@ tags:
 
 # Paid Class Skill Swap and the Level-Sum Guard
 
-`src/characters/skillSwap.js` and `drawSkillSwap` (`src/ui/growth/specGuide.js`) let a player replace an unmastered Primary, Major, or Minor class skill with a non-class skill so characters whose original class layout locked them out of an Arcane or Martial specialization can unlock a path without restarting.
+`src/characters/skillSwap.js` and `drawSkillSwap` (`src/ui/growth/specGuide.js`) let a player replace an unmastered Primary, Major, or Minor class skill with a non-class skill so characters whose original class layout locked them out of an Arcane specialization (or of mastering a weapon skill for its abilities) can unlock a path without restarting.
 
 ## Eligibility, Cost, and Career Persistence
 

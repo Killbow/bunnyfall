@@ -218,8 +218,9 @@ export function pcaaoArmorToHit(target, struckBodyPart) {
   const values = target.armorValues ?? [];
   if (struckBodyPart <= values.length) result = values[struckBodyPart] ?? 0;
   // The enchant armour mod keeps the stock core's sign (formulas.js calculateSuccessfulHit): StrengthensArmor's -5 makes
-  // the wearer harder to hit, not easier (fix plan S3a.5, EQP-14).
-  if (isPlayer(target)) result = 100 + entityEnchantArmorMod(target) - entityArmorPoints(target, struckBodyPart);
+  // the wearer harder to hit, not easier (fix plan S3a.5, EQP-14). Fold armour points count here only on a part with no
+  // piece worn; on a covered part they raise the piece's row instead (F1, pcaaoFoldArmourPoints).
+  if (isPlayer(target)) result = 100 + entityEnchantArmorMod(target) - (struckSlotItem(target, struckBodyPart) ? 0 : entityArmorPoints(target, struckBodyPart));
   else if (isClassEnemy(target)) result = 60;
   return result;
 }
@@ -429,10 +430,11 @@ export function pcaaoAlterArmorReducBasedOnItemCondition(armor, sharpEdge = true
 
 // A worn piece's row comes from its unhardened material value, clamped to the table's 1..10; a crafted piece's
 // hardness then scales the damage it lets through on its own (pcaaoHardnessFactor), so harder never means a missing
-// row and no reduction (fix plan S3a.3, MEL-01).
-export function pcaaoArmorMaterialIdentifier(armor) {
+// row and no reduction (fix plan S3a.3, MEL-01). `points` (F1) are the wearer's fold armour points on the struck part,
+// added to the piece's own value before the row is read; a shield's row stays its material's.
+export function pcaaoArmorMaterialIdentifier(armor, points = 0) {
   if (!armor) return 1;
-  if (!isShield(armor)) return Math.max(1, Math.min(10, int(itemArmorValue(unhardened(armor)) / 2)));
+  if (!isShield(armor)) return Math.max(1, Math.min(10, int((itemArmorValue(unhardened(armor)) + (points | 0)) / 2)));
   switch (nativeMaterial(armor)) {
     case 0: return 1;
     case 256: case 259: return 2;
@@ -447,6 +449,11 @@ export function pcaaoArmorMaterialIdentifier(armor) {
     default: return 1;
   }
 }
+// F1 (owner decision M4, STA-10 / EQP-07): a player's fold armour points (Firmament "armor", set, affix and heirloom
+// lines: entityMods armorParts) add to the struck piece's own armour value, so "+N armour" is worth N points of the
+// piece's material, as the paper doll shows it, not N to-hit points (1/5 of that). The row's keep then passes the armour
+// curve (playerArmour) and the R4.1 guard floor as any piece's does. Foes have no folds.
+export const pcaaoFoldArmourPoints = (target, struckBodyPart) => (isPlayer(target) ? entityArmorPoints(target, struckBodyPart) : 0);
 const unhardened = (armor) => (armor?.craftMods?.h ? { ...armor, craftMods: { ...armor.craftMods, h: 0 } } : armor);
 /** The share of a blow a hardened (crafted) piece still lets through relative to its row: 1 / (1 + h / 100). */
 export function pcaaoHardnessFactor(armor) {
@@ -705,7 +712,7 @@ function armorReductionWithWeapon(attacker, target, damage, weapon, struckBodyPa
     return pcaaoPercentageReductionCalculationWithWeapon(shield, pcaaoArmorMaterialIdentifier(shield), liveStrength, damage, bluntWep, wepWeight, true, naturalDamResist, modules);
   }
   const armor = struckSlotItem(target, struckBodyPart);
-  if (armor) return pcaaoPercentageReductionCalculationWithWeapon(armor, pcaaoArmorMaterialIdentifier(armor), liveStrength, damage, bluntWep, wepWeight, false, naturalDamResist, modules);
+  if (armor) return pcaaoPercentageReductionCalculationWithWeapon(armor, pcaaoArmorMaterialIdentifier(armor, pcaaoFoldArmourPoints(target, struckBodyPart)), liveStrength, damage, bluntWep, wepWeight, false, naturalDamResist, modules);
   return unityRound(F(damage * F(1 - naturalDamResist)));
 }
 export function pcaaoArmorDamageReductionWithUnarmed(attacker, target, damage, struckBodyPart, naturalDamResist, modules) {
@@ -718,7 +725,7 @@ function armorReductionWithUnarmed(attacker, target, damage, struckBodyPart, nat
     return pcaaoPercentageReductionCalculationWithUnarmed(shield, pcaaoArmorMaterialIdentifier(shield), liveStrength, damage, true, naturalDamResist, modules);
   }
   const armor = struckSlotItem(target, struckBodyPart);
-  if (armor) return pcaaoPercentageReductionCalculationWithUnarmed(armor, pcaaoArmorMaterialIdentifier(armor), liveStrength, damage, false, naturalDamResist, modules);
+  if (armor) return pcaaoPercentageReductionCalculationWithUnarmed(armor, pcaaoArmorMaterialIdentifier(armor, pcaaoFoldArmourPoints(target, struckBodyPart)), liveStrength, damage, false, naturalDamResist, modules);
   return unityRound(F(damage * F(1 - naturalDamResist)));
 }
 
@@ -792,7 +799,7 @@ export function pcaaoCompareShieldToUnderArmor(target, struckBodyPart, naturalDa
   const shieldReduced = pcaaoPercentageReductionAverage(shield, pcaaoArmorMaterialIdentifier(shield), 100, naturalDamResist, true, modules);
   const under = struckSlotItem(target, struckBodyPart);
   const underReduced = under
-    ? pcaaoPercentageReductionAverage(under, pcaaoArmorMaterialIdentifier(under), 100, naturalDamResist, false, modules)
+    ? pcaaoPercentageReductionAverage(under, pcaaoArmorMaterialIdentifier(under, pcaaoFoldArmourPoints(target, struckBodyPart)), 100, naturalDamResist, false, modules)
     : unityRound(F(100 * F(1 - naturalDamResist)));
   return shieldReduced <= underReduced;
 }

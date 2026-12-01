@@ -20,14 +20,18 @@ import { playerGlanceChance } from '../../src/combat/glance.js';
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
-import { techniqueWait, stepTechnique } from '../../src/combat/techniques.js';
 import { snapshotPlayer, restorePlayer } from '../../src/saves/save.js';
 import { _setLootPowersClockForTests } from '../../src/items/lootPowers.js';
 import { _setSetPowersClockForTests, setPowerStates } from '../../src/items/sigilSetPowers.js';
-import { _setMartialPowersClockForTests } from '../../src/characters/martialPowers.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill, SKILLS } from '../../src/characters/skills.js';
+import { pcaaoArmorMaterialIdentifier, pcaaoFoldArmourPoints, pcaaoArmorToHit, pcaaoArmorDamageReductionWithWeapon } from '../../src/combat/pcaao.js';
+import { mintCondition } from '../../src/items/itemTemplates.js';
+import { equipItem, BODY_PARTS } from '../../src/characters/equip.js';
+import { MODS } from './characterScaling.mjs';
+import { setRenownLayer, onlineFirmHp } from '../../src/characters/renownLayer.js';
+import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
@@ -142,31 +146,54 @@ export function probes() {
     fixed('MAG-discipline-reload', left[0] === 12 && left[1] === 60 && Math.ceil(saved.bloodHeal) === 12 && !('nope' in saved) && kept === 12,
       `loaded {bloodHeal: 12, beastFury: 999} -> ready in ${left.join(' / ')} s; saved again ${JSON.stringify(saved)}; a shorter saved wait leaves ${kept} s`);
   }
-  // 4e. Technique cooldowns (ABL-17, fixed by S3c.1; R6.2 retired the item techniques, D14a). A save from before R6.2
-  //     holding a retired technique's wait (volley, pierce) loads without error and the wait names no slot any more; a
-  //     martial signature's shared slot still survives a load, capped at the path's longest cooldown (woodsman 14 s).
+  // 4e. Technique cooldowns (ABL-17, fixed by S3c.1). R6.2 retired the item techniques (D14a) and R6.2b the martial
+  //     paths (M15), so no technique has a cooldown: a save from before holding technique and martial waits (item
+  //     techniques, `sig:<path>` slots, Stand Firm) loads without error, and none of them is saved again.
   {
     const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [] });
-    const e = mk(), ctx = { entity: e, pw: {}, rig: 'probe', held: false };
-    giveSavedCooldowns(e, { techniques: { volley: 9, pierce: 999, 'sig:woodsman': 999, 'sig:brawler': 6, nope: 4 } });
-    stepTechnique(0, ctx);
+    const e = mk();
+    const old = { techniques: { volley: 9, pierce: 999, 'sig:woodsman': 999, 'sig:brawler': 6, nope: 4 }, martialPowers: { standFirm: 40 } };
+    giveSavedCooldowns(e, old);
     const snap = JSON.parse(JSON.stringify(snapshotPlayer(e)));
-    restorePlayer(e, snap);
-    stepTechnique(0, ctx);
-    const retired = [techniqueWait('volley'), techniqueWait('pierce')];
-    const kept = [techniqueWait('fellingStrike'), techniqueWait('knockout')];
-    const saved = snap.cooldowns?.techniques ?? {};
-    fixed('ABL-technique-reload', retired.every((w) => w === 0) && !('volley' in saved) && !('pierce' in saved) && !('nope' in saved)
-      && kept[0] === 14 && kept[1] === 6 && saved['sig:woodsman'] === 14 && saved['sig:brawler'] === 6,
-      `old save {volley 9, pierce 999, sig:woodsman 999, sig:brawler 6}: retired techniques wait ${retired.join(' / ')} s and are not saved again; `
-      + `signatures wait ${kept.join(' / ')} s (woodsman cap 14) -> saved ${JSON.stringify(saved)}`);
+    restorePlayer(e, { ...snap, cooldowns: old });
+    const again = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const books = Object.keys(again.cooldowns ?? {});
+    fixed('ABL-technique-reload', !books.includes('techniques') && !books.includes('martialPowers'),
+      `old save {techniques: volley 9, pierce 999, sig:woodsman 999, sig:brawler 6; martialPowers: standFirm 40} loads; saved again: ${JSON.stringify(again.cooldowns ?? {})}`);
   }
-  // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary, set and martial timers.
+  // 4e'. R6.2b (M15): martial paths are retired. An old save's path (its field, or an older online build's career
+  //      mirror) loads as no path and a notice owed once; the save written after carries no path and no mirror, so a
+  //      second load converts nothing (idempotent). Offline, the free respec is the Psijic Seal of epoch 2: a character
+  //      that took the R3 Seal (epoch 1) gets exactly one more, once.
+  {
+    const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [], career: { name: 'Probe' } });
+    const base = JSON.parse(JSON.stringify(snapshotPlayer(mk())));
+    const e = mk();
+    restorePlayer(e, { ...base, martialPath: 'woodsman', martialPrompted: true, psijicSeals: 0, psijicSealEpoch: 1 });
+    const owed = e.martialRetired, path = e.martialPath, seals = e.psijicSeals;
+    const s1 = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const m = mk();
+    restorePlayer(m, { ...base, martialPath: undefined, career: { ...(base.career ?? {}), martialMirror: { path: 'brawler', of: base.characterId } } });
+    const mirrored = m.martialRetired;
+    const s1m = JSON.parse(JSON.stringify(snapshotPlayer(m)));
+    e.martialRetired = null;   // the notice shown (src/scenes/shared.js)
+    const s2 = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const e2 = mk();
+    restorePlayer(e2, s2);
+    const s3 = JSON.parse(JSON.stringify(snapshotPlayer(e2)));
+    const clean = (x) => !('martialPath' in x) && !x.career?.martialMirror;
+    fixed('MARTIAL-retired-load', owed === 'woodsman' && path === undefined && seals === 1 && s1.martialRetired === 'woodsman' && clean(s1)
+      && mirrored === 'brawler' && s1m.martialRetired === 'brawler' && clean(s1m)
+      && !('martialRetired' in s2) && clean(s2) && e2.martialRetired == null && e2.psijicSeals === 1 && !('martialRetired' in s3) && clean(s3),
+      `old save {martialPath: woodsman, seals 0 at epoch 1} -> path ${path}, notice owed ${owed}, seals ${seals}; mirror-only save -> notice ${mirrored}; `
+      + `after the notice the save names no path (${JSON.stringify({ martialPath: s2.martialPath, martialRetired: s2.martialRetired })}) and a reload converts nothing (seals ${e2.psijicSeals})`);
+  }
+  // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary and set timers (the martial
+  //     Stand Firm timer went with the martial paths, R6.2b).
   {
     let now = 500;
     _setLootPowersClockForTests(() => now);
     _setSetPowersClockForTests(() => now);
-    _setMartialPowersClockForTests(() => now);
     const e = { isPlayer: true };
     giveSavedCooldowns(e, { lootPowers: { grace: 120, vigil: 30, nope: 9 }, sigilSets: { unbroken: 50, gear: 20 }, martialPowers: { standFirm: 40 } });
     now += 10;
@@ -174,10 +201,9 @@ export function probes() {
     const unbrokenLeft = setPowerStates(now).unbrokenLeft;
     _setLootPowersClockForTests(null);
     _setSetPowersClockForTests(null);
-    _setMartialPowersClockForTests(null);
     const ok = saved.lootPowers?.grace === 110 && saved.lootPowers?.vigil === 20 && !('nope' in (saved.lootPowers ?? {}))
-      && saved.sigilSets?.unbroken === 40 && saved.sigilSets?.gear === 10 && saved.martialPowers?.standFirm === 30 && unbrokenLeft > 39;
-    fixed('STA-power-reload', ok, `loaded grace 120, vigil 30, unbroken 50, gear 20, Stand Firm 40; 10 s later saved ${JSON.stringify(saved)}, set state reads Unbroken ${Math.round(unbrokenLeft)} s`);
+      && saved.sigilSets?.unbroken === 40 && saved.sigilSets?.gear === 10 && !('martialPowers' in saved) && unbrokenLeft > 39;
+    fixed('STA-power-reload', ok, `loaded grace 120, vigil 30, unbroken 50, gear 20, Stand Firm 40 (retired); 10 s later saved ${JSON.stringify(saved)}, set state reads Unbroken ${Math.round(unbrokenLeft)} s`);
   }
   // 5. Player damage mods may return 0: a registered guard can floor a blow to nothing (no minimum 1 there).
   {
@@ -259,6 +285,41 @@ export function probes() {
     const rows = [1, 0.74, 0.55, 0.42, 0.19, 0.05, 0].map((k) => [k, armourKeepCurve(k)]);
     fixed('STA-armour-curve', rows.every(([k, c], i) => c >= k - 1e-9 && c >= ARMOUR_LEAST - 1e-9 && (i === 0 || c <= rows[i - 1][1] + 1e-9)) && Math.abs(armourKeepCurve(0.19) - 0.35) < 0.02,
       `keep ${rows.map(([k, c]) => `${k} -> ${c.toFixed(3)}`).join(', ')}`);
+  }
+  // 5f. F1 (owner decision M4, STA-10 / EQP-07): fold armour points add to the struck piece's own armour value. A
+  //     leather cuirass (value 3) with +20 fold points reads the Daedric row (23 -> 10) and keeps what a Daedric cuirass
+  //     keeps through the production reduction and the armour curve; on that part the points leave the to-hit sum
+  //     (a piece's value never moves it under PCAAO); on a bare part they stay on it, as before.
+  {
+    const STATS = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50 };
+    const wearer = (material, points) => {
+      const p = { isPlayer: true, level: 20, stats: { ...STATS }, skills: new Array(35).fill(50), items: [], armorValues: new Array(7).fill(100), activeEffects: [] };
+      const it = mintCondition({ group: 'Armor', templateIndex: 102, material, name: 'cuirass' });
+      it.currentCondition = it.maxCondition; p.items.push(it); equipItem(p, it);
+      p._mods = { ...(p._mods ?? {}), armorParts: new Array(7).fill(points) };
+      return { p, it };
+    };
+    const foe = { isPlayer: false, isClass: true, level: 20, stats: { ...STATS }, skills: new Array(35).fill(60), activeEffects: [] };
+    const sword = mintCondition({ group: 'Weapons', templateIndex: 120, material: 0, name: 'Longsword' });
+    const keep = ({ p }) => pcaaoArmorDamageReductionWithWeapon(foe, p, 1000, sword, BODY_PARTS.Chest, 0, MODS) / 1000;
+    const folded = wearer(0x0000, 20), bare = wearer(0x0000, 0), daedric = wearer(0x0209, 0);
+    const row = pcaaoArmorMaterialIdentifier(folded.it, pcaaoFoldArmourPoints(folded.p, BODY_PARTS.Chest));
+    const kF = keep(folded), kB = keep(bare), kD = keep(daedric);
+    const hitChest = pcaaoArmorToHit(folded.p, BODY_PARTS.Chest), hitHead = pcaaoArmorToHit(folded.p, BODY_PARTS.Head);
+    fixed('STA-fold-armour', row === 10 && Math.abs(kF - kD) < 1e-9 && kF < kB && kF >= ARMOUR_LEAST - 1e-9 && hitChest === 100 && hitHead === 80,
+      `leather cuirass +20 fold points: row ${row} (bare leather ${pcaaoArmorMaterialIdentifier(bare.it)}), keep vs an iron longsword ${kF.toFixed(3)} (bare leather ${kB.toFixed(3)}, Daedric ${kD.toFixed(3)}, armour least ${ARMOUR_LEAST}); armour to-hit term chest ${hitChest} (was 80), bare head ${hitHead}`);
+  }
+  // 5g. F1 (owner decision M5, STA-12): online Renown health and the Firmament's flat +75 scale with the class's health
+  //     per level / 13, clamped 0.5..1.5 (a custom class by its own pick); offline there is no layer.
+  {
+    const at = (h, level) => { const e = { isPlayer: true, level: 50, career: h == null ? null : { hitPointsPerLevel: h }, maxHealth: 1e6, health: 1e6, stats: { endurance: 50 } }; setRenownLayer(e, level); return e.renownHp ?? 0; };
+    const top = renownBonus(RENOWN_MAX).hp;
+    const ren = [20, 6, 13, 30, 4, null].map((h) => at(h, RENOWN_MAX));
+    const firm = [20, 6, 13].map((h) => onlineFirmHp({ career: { hitPointsPerLevel: h } }, 75, 0, 75));
+    const pctKept = onlineFirmHp({ career: { hitPointsPerLevel: 6 } }, 0, 20, 75);
+    const offline = at(20, null);
+    fixed('STA-online-hp-class', ren.join() === [220, 73, 147, 220, 73, 147].join() && firm.join() === '112,37,75' && pctKept === 20 && offline === 0,
+      `Renown ${RENOWN_MAX} (+${top} for a class of 13): warrior 20 / mage 6 / 13 / custom 30 / custom 4 / no career -> ${ren.join(' / ')}; Firmament +75 -> ${firm.join(' / ')} (warrior / mage / 13); a mage's +20 from the % line ${pctKept}; offline ${offline}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);
