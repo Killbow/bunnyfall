@@ -2,6 +2,7 @@ import { showAbilityArt } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
 import { newBlowSeq } from '../../net/peerBlowLaw.js';
+import { registerSavedCooldowns } from '../../saves/savedCooldowns.js';
 import { abilitiesEnabled, abilityLoad, syncAbilityUnlocks } from './progress.js';
 import { abilityMayStrike, beginEdgeRitual, clearEdgeRitual, clearWeaponOpenings, localAbilityActor,
   stepEdgeRitual, stepWeaponOpenings } from './previewHits.js';
@@ -35,6 +36,21 @@ export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPla
 
 const rigs = new WeakMap();
 const sessions = new WeakMap();
+// R6.5: ability cooldowns outlive a reload (savedCooldowns.js, seconds left). A restore bumps the ability load, so the
+// waits wait here until the new session's engine exists; a restored wait only lengthens a live one.
+const restoredWaits = new WeakMap();
+registerSavedCooldowns('abilities', {
+  take: (entity) => {
+    const state = sessions.get(entity);
+    if (!state || state.load !== abilityLoad(entity)) return restoredWaits.get(entity) ?? null;
+    return Object.fromEntries(Object.entries(state.engine.waits()).map(([id, ms]) => [id, ms / 1000]));
+  },
+  give: (entity, left) => {
+    const state = sessions.get(entity);
+    if (state && state.load === abilityLoad(entity)) for (const [id, s] of Object.entries(left)) state.engine.holdWait(id, s * 1000);
+    else restoredWaits.set(entity, { ...left });
+  },
+});
 
 function cue(recipe, moment, door, place) {
   try { techniqueCue(recipe, moment, door, place); }
@@ -379,6 +395,9 @@ function stateFor(entity) {
     },
   }) };
   sessions.set(entity, state);
+  const waits = restoredWaits.get(entity);
+  restoredWaits.delete(entity);
+  if (waits) for (const [id, s] of Object.entries(waits)) state.engine.holdWait(id, s * 1000);
   return state;
 }
 

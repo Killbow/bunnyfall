@@ -630,3 +630,77 @@ test('an ability shield holds one pool per duration and percent fortifies take t
   removeBundleNamed(hero, 'Speed 18');
   assert.equal(liveStat(hero, 'speed'), 112);
 });
+
+test('online saves: the learned set is recomputed from skills, a forged list unlocks nothing, the block stays small (R6.5)', async (t) => {
+  const previous = globalThis.location;
+  t.after(() => { if (previous === undefined) delete globalThis.location; else globalThis.location = previous; });
+  const { judgeSave } = await import('../server-account/src/judge.js');
+  const { SAVE_MAX_BYTES } = await import('../server-account/src/service.js');
+  const { MAX_LEARNED } = await import('../src/combat/abilities/progress.js');
+  const capstone = ABILITIES.find(a => a.category === 'weapon' && a.rank === 100 && a.skills.includes(SKILLS.LongBlade)).id;
+  const otherRace = ABILITIES.find(a => a.race && a.race !== 'Nord').id;
+  const reachable = ABILITIES.find(a => a.category === 'weapon' && a.rank === 25 && a.skills.length === 1 && a.skills[0] === SKILLS.LongBlade).id;
+  const forged = { version: 1, learned: [capstone, otherRace, 'weapon.longsword.not-an-ability'] };
+  const fresh = () => { const e = makeEntity(); e.skills[SKILLS.LongBlade] = 25; return e; };
+  // Online: only what the skills (and the race) reach, whatever the save says.
+  globalThis.location = { search: '?online' };
+  const online = fresh();
+  restoreAbilityProgress(online, forged);
+  assert.ok(!learnedAbility(online, capstone), 'a forged capstone stays locked');
+  assert.ok(!learnedAbility(online, otherRace), "another race's ability stays locked");
+  assert.ok(!learnedAbility(online, 'weapon.longsword.not-an-ability'));
+  assert.ok(learnedAbility(online, reachable), 'what the skills reach is learned');
+  assert.ok(!saveAbilityProgress(online).learned.includes(capstone));
+  // A skill lowered (Skill Swap, a reset) relocks on the next load.
+  online.skills[SKILLS.LongBlade] = 10;
+  restoreAbilityProgress(online, saveAbilityProgress(online));
+  assert.ok(!learnedAbility(online, reachable));
+  // Offline the preview keeps its saved list (both lanes, Review focus 2).
+  globalThis.location = { search: '?abilities' };
+  const offline = fresh();
+  restoreAbilityProgress(offline, forged);
+  assert.ok(learnedAbility(offline, capstone));
+  // The size bound: MAX_LEARNED ids of at most 128 characters, far inside the account service's save limit, and the
+  // save judge finds nothing in the block.
+  const huge = { version: 1, learned: Array.from({ length: MAX_LEARNED + 100 }, (_, i) => `weapon.longsword.x${String(i).padStart(4, '0')}`) };
+  const kept = saveAbilityProgress({ ...fresh(), combatAbilities: huge });
+  assert.equal(kept.learned.length, MAX_LEARNED);
+  assert.ok(JSON.stringify(kept).length < SAVE_MAX_BYTES / 100);
+  const base = { level: 5, goldPieces: 10, stats: {}, skills: [], items: [] };
+  assert.deepEqual(judgeSave({ ...base, combatAbilities: huge }).findings, judgeSave(base).findings);
+});
+
+test('ability cooldowns outlive a reload and a load never readies one (R6.5)', async (t) => {
+  const previous = globalThis.location;
+  globalThis.location = { search: '?online' };
+  t.after(() => { if (previous === undefined) delete globalThis.location; else globalThis.location = previous; });
+  const { takeSavedCooldowns, giveSavedCooldowns } = await import('../src/saves/savedCooldowns.js');
+  const entity = makeEntity();
+  entity._online = true;
+  entity.skills[SKILLS.LongBlade] = 25;
+  const pw = new PlayerWeapon({});
+  pw.weapon = longsword;
+  pw.sheathed = false;
+  const tc = { entity, pw, rig: {}, ready: true, cam: { feet: [0, 0, 0], yaw: 0 }, startSwing: strike => pw.techniqueStrike(strike) };
+  stepAbilityRig(0, tc);
+  assert.ok(requestHotbarAbility(entity, PREVIEW_THRUST).ok);
+  stepAbilityRig(0.25, tc);
+  const wait = abilityCooldown(entity, PREVIEW_THRUST);
+  assert.ok(wait > 0);
+  const saved = takeSavedCooldowns(entity);
+  assert.ok(saved.abilities?.[PREVIEW_THRUST] > 0, 'the save holds the wait');
+  // A reload: the restore bumps the load (a new engine), then the saved waits come back.
+  restoreAbilityProgress(entity, saveAbilityProgress(entity), true);
+  giveSavedCooldowns(entity, saved);
+  stepAbilityRig(0, tc);
+  const back = abilityCooldown(entity, PREVIEW_THRUST);
+  assert.ok(Math.abs(back - wait) < 0.06 * Math.max(1, wait), `restored ${back} vs ${wait}`);
+  // A shorter saved wait never shortens a live one; a forged id is ignored.
+  giveSavedCooldowns(entity, { abilities: { [PREVIEW_THRUST]: 0.1, 'weapon.longsword.not-an-ability': 50 } });
+  assert.ok(abilityCooldown(entity, PREVIEW_THRUST) >= back - 1e-6);
+  // Utilities keep theirs too, never above their own cooldown.
+  giveSavedCooldowns(entity, { utilities: { 'utility.lockbreaker': 12, 'utility.field-antidote': 9999 } });
+  assert.equal(utilityCooldown(entity, 'utility.lockbreaker'), 12000);
+  assert.equal(utilityCooldown(entity, 'utility.field-antidote'), utilityProfile('utility.field-antidote').cooldownMs);
+  assert.equal(takeSavedCooldowns(entity).utilities['utility.lockbreaker'], 12);
+});

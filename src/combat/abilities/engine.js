@@ -7,6 +7,8 @@ import { racialKey } from './racialProfiles.js';
 const blockedActor = (ctx) => !ctx?.enabled || ctx.duel || ctx.entity?.peer || ctx.entity?._mentor || ctx.entity?.isInBeastForm;
 
 export const CAPSTONE_RECOVERY_MS = 28000;
+/** The saved-cooldown key of the recovery every capstone shares (not an ability id). */
+export const CAPSTONE_KEY = '*capstone';
 const isCapstone = ability => ability?.rank === 100 && (ability.category === 'weapon' || ability.category === 'combination');
 
 function refusal(ability, delivery, ctx) {
@@ -127,5 +129,20 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     }
   }
 
-  return { request, check, step, cancel, cooldown, shortenCooldown, busy: () => !!cast, committed, windingUp: () => cast?.phase === 'wind-up' };
+  // R6.5: the waits a save keeps (ms left per ability id, CAPSTONE_KEY for the shared capstone recovery) and a restore
+  // that only lengthens a live one, so a reload never readies an ability.
+  const waits = () => {
+    /** @type {Record<string, number>} */
+    const left = {};
+    for (const [id, until] of cooldowns) if (until > time) left[id] = until - time;
+    if (capstoneReady > time) left[CAPSTONE_KEY] = capstoneReady - time;
+    return left;
+  };
+  const holdWait = (id, ms) => {
+    if (!(ms > 0)) return;
+    if (id === CAPSTONE_KEY) capstoneReady = Math.max(capstoneReady, time + Math.min(ms, CAPSTONE_RECOVERY_MS));
+    else if (abilityById(id)) cooldowns.set(id, Math.max(cooldowns.get(id) ?? 0, time + ms));
+  };
+
+  return { request, check, step, cancel, cooldown, shortenCooldown, busy: () => !!cast, committed, windingUp: () => cast?.phase === 'wind-up', waits, holdWait };
 }

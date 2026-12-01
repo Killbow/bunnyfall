@@ -8,8 +8,23 @@ import { removeBundleNamed } from '../../magic/effects.js';
 import { placeWayfarerLantern, stepWayfarerLantern } from './wayfarerLantern.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { utilityBuffRounds } from './buffDuration.js';
+import { registerSavedCooldowns } from '../../saves/savedCooldowns.js';
 
 const timers = new WeakMap();
+// R6.5: utility cooldowns outlive a reload (savedCooldowns.js, seconds left); a restored wait only lengthens a live one.
+registerSavedCooldowns('utilities', {
+  take: (entity) => {
+    const state = timers.get(entity);
+    return state?.load === abilityLoad(entity) ? Object.fromEntries([...state.left].map(([id, ms]) => [id, ms / 1000])) : null;
+  },
+  give: (entity, left) => {
+    for (const [id, s] of Object.entries(left)) {
+      const most = utilityProfile(id)?.cooldownMs ?? 0;
+      const ms = Math.min(s * 1000, most);
+      if (ms > utilityCooldown(entity, id)) startCooldown(entity, id, ms);
+    }
+  },
+});
 const trailName = abilityById('utility.trailblazer').name;
 
 function showUtilityCast(door, id) {

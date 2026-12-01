@@ -82,3 +82,20 @@ every probe identical.
   switch); `staEhp.mjs` does not model them and is identical.
 - Redeploy: the relay bundle imports `contentOff.js` and `peerBlowLaw.js`, but its behaviour does not change (the relay
   does not read `combatAbilities`, and the owner's judge runs in the clients). A client deploy turns abilities on.
+
+## R6.5 Ability progress in online saves (branch `combat/r6-5-saves`)
+
+- `progress.js`: online, `restoreAbilityProgress` and `saveAbilityProgress` keep only the saved IDs the character's
+  skills and race reach today (`trainedFor`; unknown IDs dropped), then sync: a forged list unlocks nothing, a lowered
+  skill (Skill Swap, a reset) relocks on the next load. Offline the saved list stands as before (preview). The restore
+  runs after `restorePlayer` sets race and skills (`save.js:393`, `:407-408`). `MAX_LEARNED` (512) is exported.
+- Size bound: 512 IDs of at most 128 characters is about 66 KB, inside `SAVE_MAX_BYTES` (4 MB); `judgeSave` reads
+  nothing in the block (test: findings equal with and without a 612-ID block). No D1 migration, no route.
+- Cooldowns (the R6 acceptance "a reload keeps the learned set and cooldowns"): `savedCooldowns.js` books `abilities`
+  (engine `waits()` / `holdWait()`, `*capstone` for the shared 28 s capstone recovery; a restore bumps the ability load,
+  so `rig.js` keeps the waits until the new session's engine exists) and `utilities` (never past the utility's own
+  `cooldownMs`). A restored wait only lengthens a live one; an unknown ID is ignored.
+- Tests (`combatAbilities.test.mjs`): online forged list (a Long Blade capstone at skill 25, another race's ability, an
+  unknown ID) -> none learned, the reachable rank-25 ability learned; skill lowered -> relocked; offline the forged
+  list stands; 612 IDs -> 512 kept, judge unchanged; an ability's and a utility's cooldown survive save -> restore ->
+  give, a shorter saved wait does not shorten a live one.
