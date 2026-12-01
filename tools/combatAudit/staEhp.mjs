@@ -4,6 +4,7 @@
 // R4.1: each build's composite guard keep (every percentage guard registry at its top, the build's shield-block share,
 // the largest racial guard, every evasion as expected value) before (`guardKeepRaw`) and after the production guard
 // floor (`guardKeep`, src/combat/core/playerDoor.js guardFloor), and the class-foe EHP with those guards on.
+// F1: build `light+fold20` wears +20 fold armour points on every part (src/combat/pcaao.js pcaaoFoldArmourPoints).
 // R4.2: every blow passes the production glance (src/combat/glance.js, as the formula tail rolls it) after PCAAO, whose
 // armour now bends for a player; `wornKg`, `glanceChance`, `monGlanceRate` / `clsGlanceRate` (share of landed blows
 // that glanced) and `monAvoided` / `clsAvoided` (share of the landed damage the glances took off).
@@ -37,6 +38,9 @@ const BUILDS = [
   { build: 'heavy', arch: 'warrior', armor: 'plate' },
   { build: 'mage', arch: 'mage', armor: 'none' },
   { build: 'hybrid', arch: 'warrior', armor: 'chain' },
+  // F1 (M4): the light build with +20 fold armour points on every part (Firmament "armor" 10 and a 10-point affix line),
+  // which now add to each leather piece's own value (3 + 20 -> the Daedric row) instead of 20 to-hit points.
+  { build: 'light+fold20', arch: 'thief', armor: 'leather', foldArmour: 20 },
 ];
 const CLASS_FOE = 145;
 const career = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0 };
@@ -123,6 +127,7 @@ export function run(arena2, n) {
     const ref = { mon: meanTaken(naked, T.monster, T.L, n, 1), cls: meanTaken(naked, CLASS_FOE, T.L + 2, n, 2) };
     for (const B of BUILDS) {
       const p = buildArchetype(arena2, B.arch, T.L, { armor: B.armor });
+      if (B.foldArmour) p._mods = { ...(p._mods ?? {}), armorParts: new Array(7).fill(B.foldArmour) };
       const mon = meanTaken(p, T.monster, T.L, n, 1), cls = meanTaken(p, CLASS_FOE, T.L + 2, n, 2);
       const hp = p.rawMaxHealth;
       const guard = compositeKeep(p);

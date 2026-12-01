@@ -28,6 +28,10 @@ import { _setMartialPowersClockForTests } from '../../src/characters/martialPowe
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill, SKILLS } from '../../src/characters/skills.js';
+import { pcaaoArmorMaterialIdentifier, pcaaoFoldArmourPoints, pcaaoArmorToHit, pcaaoArmorDamageReductionWithWeapon } from '../../src/combat/pcaao.js';
+import { mintCondition } from '../../src/items/itemTemplates.js';
+import { equipItem, BODY_PARTS } from '../../src/characters/equip.js';
+import { MODS } from './characterScaling.mjs';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
@@ -259,6 +263,29 @@ export function probes() {
     const rows = [1, 0.74, 0.55, 0.42, 0.19, 0.05, 0].map((k) => [k, armourKeepCurve(k)]);
     fixed('STA-armour-curve', rows.every(([k, c], i) => c >= k - 1e-9 && c >= ARMOUR_LEAST - 1e-9 && (i === 0 || c <= rows[i - 1][1] + 1e-9)) && Math.abs(armourKeepCurve(0.19) - 0.35) < 0.02,
       `keep ${rows.map(([k, c]) => `${k} -> ${c.toFixed(3)}`).join(', ')}`);
+  }
+  // 5f. F1 (owner decision M4, STA-10 / EQP-07): fold armour points add to the struck piece's own armour value. A
+  //     leather cuirass (value 3) with +20 fold points reads the Daedric row (23 -> 10) and keeps what a Daedric cuirass
+  //     keeps through the production reduction and the armour curve; on that part the points leave the to-hit sum
+  //     (a piece's value never moves it under PCAAO); on a bare part they stay on it, as before.
+  {
+    const STATS = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50 };
+    const wearer = (material, points) => {
+      const p = { isPlayer: true, level: 20, stats: { ...STATS }, skills: new Array(35).fill(50), items: [], armorValues: new Array(7).fill(100), activeEffects: [] };
+      const it = mintCondition({ group: 'Armor', templateIndex: 102, material, name: 'cuirass' });
+      it.currentCondition = it.maxCondition; p.items.push(it); equipItem(p, it);
+      p._mods = { ...(p._mods ?? {}), armorParts: new Array(7).fill(points) };
+      return { p, it };
+    };
+    const foe = { isPlayer: false, isClass: true, level: 20, stats: { ...STATS }, skills: new Array(35).fill(60), activeEffects: [] };
+    const sword = mintCondition({ group: 'Weapons', templateIndex: 120, material: 0, name: 'Longsword' });
+    const keep = ({ p }) => pcaaoArmorDamageReductionWithWeapon(foe, p, 1000, sword, BODY_PARTS.Chest, 0, MODS) / 1000;
+    const folded = wearer(0x0000, 20), bare = wearer(0x0000, 0), daedric = wearer(0x0209, 0);
+    const row = pcaaoArmorMaterialIdentifier(folded.it, pcaaoFoldArmourPoints(folded.p, BODY_PARTS.Chest));
+    const kF = keep(folded), kB = keep(bare), kD = keep(daedric);
+    const hitChest = pcaaoArmorToHit(folded.p, BODY_PARTS.Chest), hitHead = pcaaoArmorToHit(folded.p, BODY_PARTS.Head);
+    fixed('STA-fold-armour', row === 10 && Math.abs(kF - kD) < 1e-9 && kF < kB && kF >= ARMOUR_LEAST - 1e-9 && hitChest === 100 && hitHead === 80,
+      `leather cuirass +20 fold points: row ${row} (bare leather ${pcaaoArmorMaterialIdentifier(bare.it)}), keep vs an iron longsword ${kF.toFixed(3)} (bare leather ${kB.toFixed(3)}, Daedric ${kD.toFixed(3)}, armour least ${ARMOUR_LEAST}); armour to-hit term chest ${hitChest} (was 80), bare head ${hitHead}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);

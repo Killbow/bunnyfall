@@ -24,7 +24,7 @@ invariants:
   - "With `equipmentDamageEnhanced` on, `pcaaoDamageEquipment` applies wear from pre-reduction damage; when off (default), `FormulaHelper` `damageEquipment` applies wear from post-reduction damage."
   - "`leftHandShield` returns the `LeftHand` item only when `isShield` (`Armor` group and `isShieldTemplate`), preventing off-hand weapons from blocking as leather bucklers."
   - "`pcaaoNaturalDamageResistance` (END, STR, WIL around 50) is clamped to +-`PCAAO_NATURAL_RESIST_MOST` (0.2), and a reduced blow never goes below 0."
-  - "A worn piece's row is `int(unhardened armour value / 2)` clamped to 1..10 (`pcaaoArmorMaterialIdentifier`); a crafted piece's hardness `h` then scales what the row lets through by `1 / (1 + h / 100)` (`pcaaoHardnessFactor`, h floored at -50; shields keep their material row)."
+  - "A worn piece's row is `int((unhardened armour value + the wearer's fold armour points on that part) / 2)` clamped to 1..10 (`pcaaoArmorMaterialIdentifier(armor, points)`, points from `pcaaoFoldArmourPoints`, players only; F1, owner decision M4); a crafted piece's hardness `h` then scales what the row lets through by `1 / (1 + h / 100)` (`pcaaoHardnessFactor`, h floored at -50; shields keep their material row)."
   - "Against a player (R4.2), the reduced blow passes `armourKeepCurve` (`src/combat/balance/defence.js`): keeps down to 0.55 are whole, lower ones bend towards 0.25; foes keep the rows."
   - "`pcaaoCompareShieldToUnderArmor` lets a shield reduce damage only when its 100-point average reduction equals or beats the armor piece underneath."
 traps:
