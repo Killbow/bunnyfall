@@ -204,6 +204,14 @@ export const bossWrathLine = (name) => t('bossTraits.say.wrath', '{name} flies i
  * @param {number|null} element
  * @param {boolean} whole
  * @param {((n: number) => void) | null} thorns */
+/** NET-13 (R5.1): the share of a blow of `kind` a foe's traits let land, as far as the kind alone decides it - a shaft on
+ *  a blade-turning foe, any spell on the Magebreaker Sentinel. A swing's weapon and a spell's element are the striker's
+ *  word, so they set no share here; the owner bounds a peer's blow by this share (net/peerBlowLaw.js).
+ * @param {any} entity @param {string} kind */
+export function traitShareOf(entity, kind) {
+  if (kind === 'melee' || !entity) return 1;
+  return bossStrike(entity, 1e6, { kind }).damage / 1e6;
+}
 export function bossStrikeAt(entity, damage, kind, weapon, element, whole, thorns) {
   const s = bossStrike(entity, damage, { kind, weapon, element, whole });
   if (s.thorns > 0) thorns?.(s.thorns);

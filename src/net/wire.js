@@ -206,8 +206,24 @@ export const QUEST_PREFIX = '{"t":"quest"';
 export const QUEST_HZ_MAX = 0.1;
 export const QUEST_ROOM_HZ_MAX = 8;
 export const QUEST_NAME_MAX = 80;
-export const HIT_ROOM_HZ_MAX = 60;
 export const HIT_HZ_MAX = 10;
+// NET-08 (R5.1): the relay meters blows per (striker, owner) pair, so an owner's strikers never share one funnel. An
+// honest striker sends at most HIT_HZ_MAX a second (its own hitGate, HIT_HZ_MAX deep), so a pair bucket that rate and
+// HIT_PAIR_DEPTH_S seconds deep (the line's jitter) never drops one of its blows; one striker's flood stays its own.
+// HIT_ROOM_HZ_MAX is all of an owner's strikers together: HIT_HZ_MAX x PARTY_MAX x 2 (it was 60, which a party of 8 at
+// full rate passed by a quarter, every drop silent).
+export const HIT_PAIR_DEPTH_S = 3;
+export const HIT_ROOM_HZ_MAX = 160;
+export const hitPairGate = (bucket, nowMs) => tokenGate(bucket, nowMs, HIT_HZ_MAX, HIT_HZ_MAX * HIT_PAIR_DEPTH_S);
+// R5.1 (13 WP-30, NET-01): the relay stamps a forwarded blow with its striker's SIGNED level (`cl`, the hello token's
+// character level) and, while its `peerBlows` setting is 'enforce', with `pb: 1`; the owner bounds the blow by them
+// (net/peerBlowLaw.js). HIT_LEVEL_SLACK is the levels a character may have gained since its room's hello.
+export const HIT_LEVEL_SLACK = 5;
+export const HIT_LEVEL_WIRE_MAX = 1000;
+/** The relay's stamps on a forwarded `hit` (never the striker's own `data`). @param {any} m */
+export const hitViaOf = (m) => ({ cl: Number.isSafeInteger(m?.cl) && m.cl >= 1 && m.cl <= HIT_LEVEL_WIRE_MAX ? m.cl : null, pb: m?.pb === 1 });
+/** A strike spell level past the striker's signed level and its slack (the relay's measure). @param {any} data @param {unknown} cl */
+export const hitLevelOver = (data, cl) => Number.isSafeInteger(cl) && Number.isInteger(data?.lv) && data.lv > /** @type {number} */ (cl) + HIT_LEVEL_SLACK;
 export const ACT_ROOM_HZ_MAX = 30;
 export const ACT_ROOM_BYTES_PER_S = 1024 * 1024;
 // Each sender is charged to its own borrowing bucket before the room bucket, so one sender cannot put the room
@@ -684,7 +700,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
-export const RELAY_VERSION = 'world279';
+export const RELAY_VERSION = 'world280';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;

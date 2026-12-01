@@ -2,7 +2,14 @@
 // Combat audit NET probe (diagnostic only; changes nothing at runtime).
 // Feeds out-of-range values to the relay's own validators and referees, imported from production modules,
 // and prints what each one accepts or clips. Run: node tools/combatAudit/netProbe.mjs
-import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HIT_SPELL_SETTING_TOPS, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX } from '../../src/net/wire.js';
+import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HIT_SPELL_SETTING_TOPS, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX, tokenGate, hitPairGate, hitViaOf, hitLevelOver, HIT_LEVEL_SLACK } from '../../src/net/wire.js';
+import { createPeerBlowJudge, peerFrameTop, peerSpellLevel, peerReachM, blowSeqNow, spellTopAt, PEER_BLOW, PEER_HIT_TOP } from '../../src/net/peerBlowLaw.js';
+import { hitFanOut } from '../../server/src/room/frameShapes.js';
+import { traitShareOf, giveBossTraits } from '../../src/characters/bossTraits.js';
+import { MAGEBREAKER_SENTINEL } from '../../src/characters/magebreakerSentinel.js';
+import { WEAPON_REACH } from '../../src/combat/playerWeapon.js';
+import { ARROW_FLIGHT_SPEED, MISSILE_LIFESPAN_S } from '../../src/magic/spellcast.js';
+import { PEER_HIT_DMG_MAX } from '../../src/characters/exteriorFoes.js';
 import { spendPurse, spendBlow, dpsRef, HIT_CAP_X, BUCKET_DEPTH_X, BUCKET_RATE_X, GATE_HIT_HZ_MAX } from '../../src/net/gateBrain.js';
 import { newFighter, refereeBlow, refereeCast, siegeBlowMax, armsOf, armsOk, SIEGE_HIT, SIEGE_HARM } from '../../src/net/siegeRef.js';
 import { partyFoeLoses, partyToughness, partyDamageFactor, _resetPartyScaleForTests } from '../../src/party/partyScale.js';
@@ -24,11 +31,96 @@ const expect = (id, cond, msg) => { if (!cond) { fails++; console.log(`  !! ${id
 console.log('--- 1. relay `hit` frame: what parseClient checks (relay forwards it to the owner as-is) ---');
 const evil = { to: 'peerA1234', i: 3, dmg: 1e308, z: 1, kind: 'spell', p: [1e9, 0, 0] };
 const parsed = parseClient(JSON.stringify({ t: 'hit', data: evil }), { hasHello: true });
-row('NET-01', 'parseClient(hit, dmg=1e308, z=1, p=1e9)', parsed.error ?? 'ACCEPTED', 'no field validation on the relay');
+row('NET-01', 'parseClient(hit, dmg=1e308, z=1, p=1e9)', parsed.error ?? 'ACCEPTED', 'the relay forwards the body; the owner judges it (1c)');
 row('NET-01', 'hitOwnerOf(...) routes to', hitOwnerOf(evil));
-row('NET-01', 'rate: client HIT_HZ_MAX / relay sender meter (pose) / per-target funnel', [HIT_HZ_MAX, POSE_HZ_MAX, HIT_ROOM_HZ_MAX]);
-expect('NET-01', !parsed.error, 'expected the relay to accept any hit body (documents absence of a validator)');
-row('NET-01', 'owner clamp PEER_HIT_DMG_MAX (exteriorFoes.js:126, dungeonContext.js:404)', 10000, 'one-shots any non-staff foe (the owner ignores a peer z:1 since S2.1)');
+row('NET-01', 'rate: client HIT_HZ_MAX / relay sender meter (pose) / owner room funnel', [HIT_HZ_MAX, POSE_HZ_MAX, HIT_ROOM_HZ_MAX]);
+expect('NET-01', !parsed.error, 'expected the relay to forward any hit body (the owner validates)');
+{ // R5.1: the relay stamps the striker's signed level and the enforce word beside the body, never inside it
+  const body = { to: 'peerA1234', i: 3, dmg: 40, kind: 'melee', lv: 30 }, sent = JSON.stringify({ t: 'hit', data: body });
+  const out = hitFanOut('peerB1234', body, sent.length, 3, true), via = hitViaOf(JSON.parse(out));
+  const forged = hitViaOf({ t: 'hit', id: 'peerB1234', data: { ...body, cl: 999, pb: 1 } });
+  row('NET-01', 'relay fan of a blow from a level-3 striker, enforcing: owner reads', via, `body untouched; a cl/pb inside the body reads as ${JSON.stringify(forged)}`);
+  row('NET-01', `relay measure: strike spell lv 30 from signed 3 (slack ${HIT_LEVEL_SLACK}) / lv 8`, [hitLevelOver({ lv: 30 }, 3), hitLevelOver({ lv: 8 }, 3)]);
+  expect('NET-01', via.cl === 3 && via.pb === true && forged.cl === null && forged.pb === false && hitLevelOver({ lv: 30 }, 3) && !hitLevelOver({ lv: 8 }, 3), 'relay stamps changed');
+  expect('NET-01', PEER_HIT_TOP === PEER_HIT_DMG_MAX, 'peerBlowLaw PEER_HIT_TOP drifted from exteriorFoes PEER_HIT_DMG_MAX');
+}
+
+console.log('\n--- 1a. NET-08: the relay funnel to one owner (8 strikers at the client gate, HIT_HZ_MAX each, and one flooding at 50 Hz, 10 s) ---');
+{
+  const run = (pairs) => {
+    let room = null, dropped = 0, landed = 0, flood = 0;
+    const pb = new Map();
+    for (let t = 0; t < 10_000; t += 5) {
+      for (let s = 0; s < 9; s++) {
+        const hz = s === 8 ? 50 : HIT_HZ_MAX;
+        if (Math.floor(t * hz / 1000) === Math.floor((t - 5) * hz / 1000)) continue;
+        if (pairs) { const g = hitPairGate(pb.get(s) ?? null, t); pb.set(s, g.bucket); if (!g.pass) { if (s < 8) dropped++; continue; } }
+        const g = tokenGate(room, t, pairs ? HIT_ROOM_HZ_MAX : 60); room = g.bucket;
+        if (!g.pass) { if (s < 8) dropped++; continue; }
+        if (s < 8) landed++; else flood++;
+      }
+    }
+    return { landed, dropped, flood };
+  };
+  const before = run(false), after = run(true);
+  row('NET-08', 'before (one 60 Hz funnel per owner): honest landed / dropped / flood landed', [before.landed, before.dropped, before.flood]);
+  row('NET-08', `after (${HIT_HZ_MAX} Hz pair buckets, ${HIT_ROOM_HZ_MAX} Hz room): honest landed / dropped / flood landed`, [after.landed, after.dropped, after.flood]);
+  expect('NET-08', before.dropped > 0 && after.dropped === 0 && after.flood <= HIT_HZ_MAX * 10 + HIT_HZ_MAX * 3, 'the per-striker funnel changed');
+}
+
+console.log('\n--- 1c. NET-01: the owner judges a peer blow (peerBlowLaw.js) - before = measure (lands as it did), after = enforce ---');
+{
+  expect('NET-01', PEER_BLOW.meleeM === WEAPON_REACH && PEER_BLOW.rangedM >= ARROW_FLIGHT_SPEED * MISSILE_LIFESPAN_S, 'reach constants drifted from playerWeapon/spellcast');
+  const foe = () => ({ ai: { feet: [0, 0, 0], speed: 0 } });
+  const blow = (j, f, o) => j.judge({ from: 'peerA1234', foe: f, kind: 'melee', dmg: 0, now: 1_000_000, foeAt: f.ai.feet, foeMps: f.ai.speed, ...o });
+  const both = (fn) => [false, true].map((enforce) => fn(createPeerBlowJudge(), enforce));
+  const [a0, a1] = both((j, enforce) => { const f = foe(); const v = blow(j, f, { dmg: 10000, cl: 1, enforce, at: [50, 0, 0], pose: [50, 0, 0] }); return v.ok ? v.blow : 'refused'; });
+  row('NET-01', `(a) level-1 striker, 10000 melee from 50 m (reach ${peerReachM('melee')} m + lag): measure / enforce`, [a0, a1], 'was: 10000 lands from anywhere');
+  const [b0, b1] = both((j, enforce) => { const f = foe(); return blow(j, f, { dmg: 10000, cl: 1, enforce, at: [2, 0, 0], pose: [2, 0, 0] }).blow; });
+  row('NET-01', `(b) level-1 striker, 10000 at 2 m: measure / enforce (frame top ${peerFrameTop(1)})`, [b0, b1]);
+  const [c0, c1] = both((j, enforce) => { const f = foe(); let sum = 0; for (let k = 0; k < 200; k++) { const v = j.judge({ from: 'peerA1234', foe: f, kind: 'melee', dmg: 10000, cl: 30, enforce, now: 1_000_000 + k * 50, foeAt: f.ai.feet, at: [1, 0, 0], pose: [1, 0, 0] }); if (v.ok) sum += v.blow; } return sum; });
+  const lv30 = spellTopAt(30 + HIT_LEVEL_SLACK);
+  row('NET-01', '(c) level-30 striker, 10000 at 20 Hz for 10 s on one foe: measure / enforce', [c0, c1], `purse ${PEER_BLOW.depthX * lv30} + ${PEER_BLOW.rateX * lv30}/s, ${PEER_BLOW.hz} actions/s`);
+  const [d0, d1] = both((j, enforce) => { const f = foe(); return blow(j, f, { dmg: 10000, cl: null, enforce, at: [2, 0, 0] }).blow; });
+  row('NET-01', '(d) unsigned striker (an older relay), 10000 at 2 m: measure / enforce', [d0, d1], `levelUnknown ${PEER_BLOW.levelUnknown}`);
+  expect('NET-01', a0 === 10000 && a1 === 'refused' && b0 === 10000 && b1 === peerFrameTop(1) && c0 === 2_000_000 && c1 <= PEER_BLOW.depthX * lv30 + 10 * PEER_BLOW.rateX * lv30 && d1 === PEER_HIT_TOP, 'NET-01 owner judge changed');
+  // (e) honest, enforced: the post-R4 extreme tier (L45 online, max write 1,144, 1,370 dps over 5 s) for 60 s from an
+  // older client (no q) at its full 10 Hz gate arriving in 3 s bursts; a 16-body cleave under one q; each second at
+  // level 30 from 200 m a top 3-effect cast (3 writes of 2 x a spellmaker top: the online composite's x2.0, past any
+  // magicka an honest mage holds) and a top strike spell re-rolled here (3 x 3,100)
+  const honest = createPeerBlowJudge(), f1 = foe(), f2 = foe(), f3 = foe();
+  let refusedH = 0, clippedH = 0;
+  const put = (o) => { const v = honest.judge({ from: 'peerH1234', kind: 'melee', now: 0, enforce: true, at: [1.5, 0, 0], pose: [1.5, 0, 0], ...o, foeAt: o.foe.ai.feet }); if (!v.ok) refusedH++; else if (v.blow < o.dmg) clippedH++; return v; };
+  for (let k = 0; k < 600; k++) put({ foe: f1, dmg: 1144, cl: 45, now: 2_000_000 + Math.floor(k / 30) * 3000 + (k % 30) });
+  for (let k = 0; k < 16; k++) { const fk = { ai: { feet: [k % 4, 0, Math.floor(k / 4)] } }; put({ foe: fk, dmg: 900, cl: 45, q: 12345, now: 2_100_000, at: [0, 0, 0], pose: [0, 0, 0] }); }
+  for (let k = 0; k < 60; k++) {
+    for (let e = 0; e < 3; e++) put({ foe: f2, kind: 'spell', dmg: 2 * spellTopAt(30), cl: 30, q: 1000 + k, now: 3_000_000 + k * 1000 + e, at: [200, 0, 0], pose: [200, 0, 0] });
+    const v = put({ foe: f3, kind: 'spell', dmg: 0, cl: 30, q: 5000 + k, now: 3_000_000 + k * 1000 + 500, at: [200, 0, 0], pose: [200, 0, 0] });
+    for (let e = 0; e < 3; e++) { const w = spellTopAt(30); if (v.budget(w) < w) clippedH++; }
+  }
+  row('NET-01', '(e) honest: extreme tier 60 s bursty old client; 16-body cleave; each second at L30 a top 3-effect cast on one foe and a top strike spell on another: refused / clipped', [refusedH, clippedH]);
+  expect('NET-01', refusedH === 0 && clippedH === 0, 'an honest blow is refused or clipped');
+  // (f) the strike spell level tied to the signed level (moved from S2.1), and the blow sequence on outgoing frames
+  const j = createPeerBlowJudge(), lvs = [false, true].map((enforce) => blow(j, foe(), { dmg: 0, cl: 3, enforce }).level(30));
+  const s1 = blowSeqNow(), s2 = blowSeqNow();
+  await Promise.resolve();
+  const s3 = blowSeqNow();
+  row('NET-01', '(f) strike spell lv 30 from signed 3: measure / enforce; unsigned', [...lvs, peerSpellLevel(30, null)]);
+  row('NET-01', '(f) blow sequence: same run / next run / above the cast ids', [s1 === s2, s3 !== s1, s1 > 0x1fffffff]);
+  expect('NET-01', lvs[0] === 30 && lvs[1] === 3 + HIT_LEVEL_SLACK && peerSpellLevel(30, null) === 30 && s1 === s2 && s3 !== s1, 'level tie or blow sequence changed');
+}
+
+console.log('\n--- 1d. NET-13: boss traits the owner can judge (a shaft on blade-turning, a spell on the Magebreaker Sentinel) ---');
+{
+  const blade = { maxHealth: 2000 }; giveBossTraits(blade, ['bladeturning'], { own: false });
+  const sentinel = { mobileType: MAGEBREAKER_SENTINEL, maxHealth: 2000 };
+  const shares = [traitShareOf(blade, 'arrow'), traitShareOf(blade, 'melee'), traitShareOf(sentinel, 'spell'), traitShareOf({}, 'arrow')];
+  row('NET-13', 'trait share: shaft on blade-turning / swing (weapon unknown) / spell on Sentinel / plain foe', shares);
+  const j = createPeerBlowJudge(), f = { ai: { feet: [0, 0, 0] } };
+  const v = j.judge({ from: 'peerA1234', foe: f, kind: 'arrow', dmg: 10000, cl: 30, enforce: true, now: 0, foeAt: f.ai.feet, share: shares[0] });
+  row('NET-13', 'level-30 striker skipping blade-turning, a 10000 shaft: lands', v.blow, `frame top x share = ${peerFrameTop(30, shares[0])}; a swing's weapon and a spell's element stay the striker's word`);
+  expect('NET-13', shares[0] === 0.5 && shares[1] === 1 && shares[2] < 1 && shares[3] === 1 && v.blow === peerFrameTop(30, 0.5), 'owner trait share changed');
+}
 
 console.log('\n--- 1b. strike spell on a hit frame (`sp`, `lv`): the owner hitSpellOf (S2.1, NET-14) ---');
 {

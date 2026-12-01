@@ -22,6 +22,9 @@ export const RELAY_CFG_VARS = Object.freeze({
   cellSeed: 'CELL_SEED',
   leaseDoor: 'LEASE_DOOR',
   lootDoor: 'LOOT_DOOR',
+  // R5.1 (13 WP-30): 'enforce' has the owners refuse and clip peers' blows past reach, rate and level (net/peerBlowLaw.js);
+  // anything else (the default) has them only count and log what they would.
+  peerBlows: 'PEER_BLOWS',
 });
 export const RELAY_CFG_KEYS = Object.freeze(Object.keys(RELAY_CFG_VARS));
 export const RELAY_CFG_VALUE_MAX = 512;
@@ -31,7 +34,7 @@ export const RELAY_INTERNAL_CFG = '/internal/relay/cfg';
 export const RELAY_CFG_RELAY_MIN = 192;
 // An older relay closes the hub link on a setting it does not know,
 // so the client sends each setting only to a relay at these versions or later.
-export const RELAY_CFG_KEY_MIN = Object.freeze({ gateThread: 250, serpentThread: 250, sdThread: 250, egThread: 250, ktRole: 255, ktThread: 255, cellSeed: 260, lootDoor: 273 });
+export const RELAY_CFG_KEY_MIN = Object.freeze({ gateThread: 250, serpentThread: 250, sdThread: 250, egThread: 250, ktRole: 255, ktThread: 255, cellSeed: 260, lootDoor: 273, peerBlows: 280 });
 export const relayCfgSupported = (v, k = null) => Number(/^world(\d+)$/.exec(String(v ?? ''))?.[1]) >= Math.max(RELAY_CFG_RELAY_MIN, RELAY_CFG_KEY_MIN[k] ?? 0);
 export const mayRelayCfg = (glyphs) => Array.isArray(glyphs) && glyphs.includes('dev');
 

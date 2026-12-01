@@ -31,6 +31,7 @@ related:
   - community-duels-ring-and-relay-receipts
   - projectile-and-spell-raycasts-across-modes
   - damage-packet-and-foe-door
+  - peer-blow-plausibility-and-hit-funnel
 invariants:
   - "`calculateAttackDamage` (`src/combat/formulas.js`) gates material immunity, rolls `calculateSuccessfulHit`, and scales outgoing hits through `blowTaken` (`src/combat/blowTaken.js`)."
   - "`hurtPlayer` (`src/characters/playerEntity.js`) runs evasion, `playerDamageMods`, the R4.1 guard floor, hit caps and `damageShieldPool` through `applyPlayerDamage` (`src/combat/core/playerDoor.js`) (`shieldSoakOf` via `registerShieldSoakMod`) before subtracting health."
@@ -65,7 +66,7 @@ Melee, ranged, and spell hits share core formulas and shield soak while routing 
 ## Invariants
 
 - All hosts route player health loss through `hurtPlayer` so `damageShieldPool`, death saves, and `spare` floors stay uniform.
-- Puppet hits apply only on the owner: blow plus strike spell within `PEER_HIT_DMG_MAX`/`HIT_DMG_MAX` (`peerFrameBudget`), spells within spellmaker tops (`hitSpellOf`), never whole.
+- Puppet hits apply only on the owner, past its judge (`peer-blow-plausibility-and-hit-funnel`): blow plus strike spell within its frame budget, spells within spellmaker tops (`hitSpellOf`), never whole.
 
 ## Traps
 

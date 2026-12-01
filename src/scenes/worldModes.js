@@ -13664,14 +13664,14 @@ export function createWorldModes(host) {
     /** WORLD2: a peer's blow on my foe, applied through the dungeon's own damage door while I host. */
     /** PEERFX1: the live mode's blood pool - the building's, the dungeon's; null outdoors (the street's is world.js's). */
     liveHitEffects() { return mode === 'dungeon' ? (dungeonCtx?.hitEffects ?? null) : mode === 'interior' ? interiorHitEffects : null; },
-    applyDungeonHit(id, data) { return mode === 'dungeon' && dungeonCtx ? !!dungeonCtx.applyHit?.(id, data) : false; },
+    applyDungeonHit(id, data, via) { return mode === 'dungeon' && dungeonCtx ? !!dungeonCtx.applyHit?.(id, data, via) : false; },
     /** QUEST-PARTY phase 3b/3c: my own foes out on the room's own lane (OWN1) - a building's (every changed one, or every
      *  one when full), or a dungeon's shared quest's - or null anywhere else. */
     ownFoesFrame(full = false) { return mode === 'interior' && interiorFoes ? interiorFoes.foesFrame(full) : mode === 'dungeon' && dungeonCtx ? (dungeonCtx.ownFrame?.(full) ?? null) : null; },
     /** QUEST-PARTY phase 3b/3c: a peer's own foes in, onto their puppets - a building's pool, or the dungeon's own lane. */
     applyOwnFoes(id, data) { return mode === 'interior' && interiorFoes ? interiorFoes.applyFoes(id, data) : mode === 'dungeon' && dungeonCtx ? !!dungeonCtx.applyOwnFrame?.(id, data) : false; },
     /** QUEST-PARTY phase 3b/3c: a peer's blow on one of MY own foes in a world room (the hit marked `own`). */
-    applyOwnHit(id, data) { return mode === 'interior' && interiorFoes ? interiorFoes.applyHit(id, data) : mode === 'dungeon' && dungeonCtx ? !!dungeonCtx.applyOwnHit?.(id, data) : false; },
+    applyOwnHit(id, data, via) { return mode === 'interior' && interiorFoes ? interiorFoes.applyHit(id, data, via) : mode === 'dungeon' && dungeonCtx ? !!dungeonCtx.applyOwnHit?.(id, data, via) : false; },
     /** QUEST-PARTY phase 3b/3c: the owners gone from the room take their puppets (an orphaned quest foe to the party). */
     pruneOwnOwners(ids, now, staleMs = 0) { if (mode === 'interior') interiorFoes?.pruneOwners(ids, now); else if (mode === 'dungeon') dungeonCtx?.pruneOwnOwners?.(ids, now, staleMs); },
     /** QUEST-PARTY phase 3b/3c: a room change or a leave takes every puppet of the own lane down, wherever it stands. */

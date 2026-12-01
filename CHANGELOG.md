@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Fixed: In a party, your blows on a monster that another player's game runs no longer go missing when several of you fight at once: the server used to drop some of them when a whole party struck together.
+- Changed: Online, the game that runs a monster now checks each blow other players land on it: a blow from too far away, faster than anyone can swing, or far stronger than the striker's level allows is counted and, once the server is told to enforce it, refused or cut down. Honest blows always pass; for now it only counts.
 - New: Dodging and Agility now let enemy blows glance off you: a glancing blow does a quarter of its damage. With Dodging 100 and Agility 100 about a quarter of the blows that hit you glance in leather, more with no armour; the heavier your armour, the less you glance, and in plate you do not glance at all. You see "The blow glances off." when it happens.
 - Changed: Heavy armour protects less at the top: end-game plate now stops about two thirds of a blow instead of four fifths. Leather and chain are unchanged, and mid-level plate barely changes.
 - Changed: Damage reductions you take now add up to a limit. Your guards (gear and set powers, Firmament stars, paths, a shield's block, racial guards, Bulwark and every chance to evade a blow) still stack, but together they flatten out: the first 60% counts in full, more counts less and less, and at least 15% of every blow that gets past your armour still reaches you. The best-guarded tanks take noticeably more damage (about a fifth of a blow instead of almost nothing); most characters will not notice. Unyielding and Shield spells now work after this limit.

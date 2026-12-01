@@ -146,7 +146,7 @@ export function createOnlineSessionWorld(shared) {
     };
     setSplashObserver((bloodIndex, pos, hit) => { shared.peerFxPlayer.splashed(pos); if (hit?.fromPlayer) noteMyBlow(pos, bloodIndex, hit, (q) => shared.sceneToOnline(q)); });
     setOneShotObserver((clip, volume) => { if (isHurtClip(clip, volume, PLAYER_HIT_VOLUME)) noteMyHurt(peerFxHurtShare()); });
-    shared.online.onHit = (id, data) => { if (isCellRoom(shared.online.room) && data?.nv) { shared.naval?.applyPeerHit(id, data); return; } if (isCellRoom(shared.online.room)) exteriorFoes.applyHit(id, data); else if (data?.own === 1) shared.modes?.applyOwnHit?.(id, data); else shared.modes?.applyDungeonHit?.(id, data); };
+    shared.online.onHit = (id, data, via) => { if (isCellRoom(shared.online.room) && data?.nv) { shared.naval?.applyPeerHit(id, data); return; } if (isCellRoom(shared.online.room)) exteriorFoes.applyHit(id, data, via); else if (data?.own === 1) shared.modes?.applyOwnHit?.(id, data, via); else shared.modes?.applyDungeonHit?.(id, data, via); };   // R5.1: `via`, the relay's stamps (wire.js hitViaOf)
     shared.online.onOwnFoes = (id, data) => { shared.modes?.applyOwnFoes?.(id, data); };
     exteriorFoes.setNet({
       room: () => shared.online?.room ?? null,
