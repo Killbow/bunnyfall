@@ -13,6 +13,7 @@ export function createFarmLedger(host) {
 .farm-ledger dl{margin:0;display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:3px 12px}.farm-ledger dt{opacity:.8}.farm-ledger dd{margin:0}
 .farm-ledger .note{font-size:12px;opacity:.75;margin:10px 0 0}.farm-ledger .close{float:right;pointer-events:auto;cursor:pointer;font:inherit;color:inherit;border:2px solid;padding:4px 10px;background:transparent}
 .farm-ledger .ready{font-weight:bold}
+.farm-ledger .act{pointer-events:auto;cursor:pointer;font:inherit;font-size:12px;color:inherit;border:1px solid;padding:0 8px;margin-left:6px;background:transparent}
 @media(max-width:600px){.farming-hud .farm-ledger{font-size:13px;padding:10px 12px}.farm-ledger dl{grid-template-columns:1fr}}
 </style>`;
   const body = document.createElement('div');
@@ -34,6 +35,11 @@ export function createFarmLedger(host) {
       for (const row of section.rows) {
         const dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = row.label; dd.textContent = row.text; if (row.ready) dd.className = 'ready';
+        if (row.action) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = row.action.label;
+          b.addEventListener('click', () => { box.hidden = true; row.action.run(); });
+          dd.append(' ', b);
+        }
         dl.append(dt, dd);
       }
       body.append(dl);

@@ -102,13 +102,14 @@ export function stepFarmGardenAction(garden, body, nowS) {
   if (harvests.length) { next = next === garden ? structuredClone(garden) : next; laySacks(next, harvests, nowS); }
   if (!worked.length) return { error: climateRefused || 'farm-bed-action' };
   const played = body.game !== undefined ? { kind, full: recordPlay(next, who, kind, day) } : null;
-  let strain = null;
+  let strain = null, crossLost = false;
   const partner = Number.isInteger(body.partner) ? garden.beds[body.partner] : null, first = garden.beds[ids[0]];
   if (body.op === 'harvest' && partner && first && body.partner !== ids[0] && partner.crop === first.crop && gardenStage(partner, nowS) === 'ripe' && harvests.length
     && crossRoll(body.mapId ?? 0, ids[0], nowS) < crossChance(harvests[0].care, partner.care ?? 0)) {
     strain = addStrain(next, first.crop, [...(first.traits ?? []), ...(partner.traits ?? [])]);
+    crossLost = !strain;
   }
-  return { garden:next, harvests, worked, played, strain };
+  return { garden:next, harvests, worked, played, strain, crossLost };
 }
 
 export function stepFarmBirds(garden, { mapId = 0, who = 'local', game }, nowS) {
