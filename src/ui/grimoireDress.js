@@ -563,6 +563,8 @@ ${q('.px-fill.thin')} { background: linear-gradient(180deg, #fff0a0 0 ${px(1, 'g
 ${q('.px-meter.px-over')} { height: ${px(3, 'gq')} !important; background: rgba(40,22,8,0.55) !important; box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline} !important; }
 ${q('.px-fill.px-overfill')} { background: linear-gradient(180deg, #e8705c 0 ${px(1, 'gq')}, ${T.redHi} ${px(1, 'gq')} ${px(2, 'gq')}, ${T.redDeep} ${px(2, 'gq')}) !important; }
 ${q('.px-meter.px-over .px-tick')} { display: none; }
+${q('.px-fill.px-skillmod.px-boost')} { background: linear-gradient(180deg, #ffffff 0 ${px(1, 'gq')}, #c4cad4 ${px(1, 'gq')} ${px(2, 'gq')}, #737a85 ${px(2, 'gq')}) !important; }
+${q('.px-fill.px-skillmod.px-drain')} { background: rgba(120,30,22,0.6) !important; }
 ${q('.px-skillmeter')} { gap: ${px(2, 'gq')} !important; }
 /* GRIM4 (Dudey: "the bars in the ascend and status screen also do not look like the player health/stam/mana bars"): a
    vital's row is the HUD's own vial; GRIM5 ("the vial bars are toooshort in the stat screen"): drawn out to the row's

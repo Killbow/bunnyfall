@@ -3742,14 +3742,28 @@ function pxMeter(now, max, tone) {
   return wrap;
 }
 
-function skillMeter(v, mastered = false) {
-  const wrap = pxMeter(Math.min(v, 100), 100, 'thin');
+// The trained skill fills the bar; what gear, folds or a racial override add runs on in silver (px-boost), and what a
+// penalty takes is the trained bar's end in dim red (px-drain).
+function skillMeter(trained, mastered = false, total = trained) {
+  const lo = Math.min(trained, total), hi = Math.max(trained, total);
+  const pct = (n) => Math.max(0, Math.min(100, n));
+  const mod = (meter, from, to) => {
+    if (!(pct(to) > pct(from))) return;
+    const s = el('div', `px-fill px-skillmod ${total > trained ? 'px-boost' : 'px-drain'}`);
+    s.style.left = `${pct(from)}%`;
+    s.style.width = `${pct(to) - pct(from)}%`;
+    meter.append(s);
+  };
+  const wrap = pxMeter(Math.min(lo, 100), 100, 'thin');
+  wrap.classList.add('px-skillbar');
+  mod(wrap, lo, hi);
   if (!mastered) return wrap;
   const box = el('div', 'px-skillmeter');
   const over = el('div', 'px-meter px-over');
   const fill = el('div', 'px-fill px-overfill');
-  fill.style.width = `${Math.max(0, Math.min(100, v - 100))}%`;
+  fill.style.width = `${pct(lo - 100)}%`;
   over.append(fill);
+  mod(over, lo - 100, hi - 100);
   for (const at of [25, 50, 75]) { const t = el('div', 'px-tick'); t.style.left = `${at}%`; over.append(t); }
   box.append(wrap, over);
   return box;
@@ -4023,7 +4037,7 @@ function statsSkills(detail, m) {
       const top = el('div', 'px-mtop');
       const mastered = !!m.master?.isMastered?.(id);
       top.append(el('span', mastered ? 'k px-mastered' : 'k', `${mastered ? '\u25c6 ' : ''}${SKILL_NAMES[id] ?? t('pause.skills.unknown', 'Skill {id}', { id })}`), el('span', 'v', m.skillText ? m.skillText(id) : String(m.skill(id))));
-      r.append(top, skillMeter(m.skillBase ? m.skillBase(id) : m.skill(id), mastered));
+      r.append(top, skillMeter(m.skillBase ? m.skillBase(id) : m.skill(id), mastered, m.skill(id)));
       const tick = m.progress ? skillTickText(m.progress(id, ownMinutes())) : '';
       if (tick) r.append(el('div', 'px-skilltick', tick));
       grid.append(r);

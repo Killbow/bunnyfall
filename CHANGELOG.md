@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Changed: The Skills page now shows a skill's trained level next to its total when gear or a blessing changes it, as "92 (55)". The bar fills in gold to the trained level and runs on in silver for the boost; a penalty shows as the end of the gold bar dimmed red.
 - Fixed: A town raid you fight alone ends again once its raiders are beaten. It kept sending raiders for its whole two hours, leaving hundreds of bodies on the field and slowing the game down.
 - Fixed: Auras show again. None were drawing at all, and Sentinel's Banner and Hearthfire now wear their own look instead of falling back to Dagon's Fire.
 - Fixed: Leaving a mine with a wagon now asks whether to access your wagon and stay in the mine, not in the region outside. Dungeon exits name the dungeon again, and townspeople's lines that use your full name or an oath fill them in properly.
