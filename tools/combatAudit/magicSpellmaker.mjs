@@ -200,6 +200,15 @@ for (const L of [10, 20, 30, 45]) {
     applySpell(d, L, t, { hurt: (n, o) => { if (o?.whole) kills++; } }, mulberry(31 * i + 5), { entity: casterAt(100, L) });
   }
   rows.push(['Disintegrate 1+99/20lv measured kill rate', L, 100, false, 2, fmt(d.effects[0]), sp(d, 100, false), '', '', `${((100 * kills) / N).toFixed(1)}% of ${N} casts kill`, 'production applySpell, Wil 50 target']);
+  // S4.2: Disintegrate refuses marked foes (boss, elite, champion, raid leader, Hunter's Mark) and targets above the caster's level.
+  for (const [name, extra] of [['elite', { eliteFoe: true }], ['champion', { champion: 'stalwart' }], [`level ${L + 1}`, { level: L + 1 }]]) {
+    let k = 0;
+    for (let i = 0; i < N; i++) {
+      const t = { ...REF_TARGET, health: 300, maxHealth: 300, activeEffects: [], ...extra };
+      applySpell(d, L, t, { hurt: (n, o) => { if (o?.whole) k++; } }, mulberry(31 * i + 5), { entity: casterAt(100, L) });
+    }
+    rows.push([`Disintegrate 1+99/20lv kill rate vs ${name}`, L, 100, false, 2, fmt(d.effects[0]), sp(d, 100, false), '', '', `${((100 * k) / N).toFixed(1)}% of ${N} casts kill`, 'production applySpell, Wil 50 target']);
+  }
 }
 // Defensive self spells priced the same way (Restoration, Alteration): heal, regenerate, shield.
 const HEAL = (s) => ({ type: 10, subType: 8, settings: s });

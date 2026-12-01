@@ -6,6 +6,8 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-01
 
 - Changed: Resistance from gear, sets and powers no longer makes you immune to an element or to magic. It now counts up to 45 per element, and the best it gives is a 95% saving throw. Only a race or class that is immune stays immune. Stacked Elemental Resistance spells and items now stop at 95% too.
+- Changed: Disintegrate no longer works on bosses, elites, champions, raid leaders, Hunter's Mark targets or anything above your level: "That won't work."
+- Changed: Paralyze holds an elite, champion or raid leader for at most 10 seconds, and casting it again on anyone already held no longer restarts the hold.
 
 ## 2026-11-29
 

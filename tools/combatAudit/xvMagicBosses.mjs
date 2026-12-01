@@ -10,7 +10,7 @@ import { casterAt, expectedMagnitude } from './magicCatalogue.mjs';
 import { readSpellsStd } from '../../src/formats/spellsStd.js';
 import { calculateCastCost, CAST_COST_FLOOR, registerSpellCostMod, registerSpellFreeCast, TARGET_COST_MULT, effectCost } from '../../src/magic/spellcost.js';
 import { buildCustomSpell } from '../../src/magic/spellMaker.js';
-import { applySpell } from '../../src/magic/effects.js';
+import { applySpell, disintegrateRefuses } from '../../src/magic/effects.js';
 import { tryAbsorption, effectCastingCost, absorbRefund, SPELL_ABSORPTION } from '../../src/magic/absorption.js';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
 import * as EF from '../../src/characters/eliteFoes.js';
@@ -172,6 +172,8 @@ for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-
   EF.promoteStaffBoss(e, {});
   const left = e.health, taken = EF.staffBossHit(Math.max(1, Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)), e.maxHealth, 1);
   out(`Disintegrate on an outdoor staff boss (${e.maxHealth} HP): whole ${left} -> spell share ${Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)} -> staffBossHit ${taken} (${fmt((100 * taken) / e.maxHealth)}% of max)`);
+  // S4.2: applySpell now refuses a Disintegrate on any marked foe (staff boss, elite, champion, raid leader) first.
+  out(`S4.2 Disintegrate refused (L30 caster): staff boss ${disintegrateRefuses(e, 30)}, wild elite ${disintegrateRefuses({ eliteFoe: true, level: 10 }, 30)}, plain foe L31 ${disintegrateRefuses({ level: 31 }, 30)}, plain foe L30 ${disintegrateRefuses({ level: 30 }, 30)}`);
 }
 
 out('\n### 4b. Party size, geared players (every blow above the cap), per-player capped writes to kill');

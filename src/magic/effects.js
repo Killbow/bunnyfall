@@ -150,6 +150,15 @@ export const effectKindLoaded = (kind) => !_modEffectKinds.has(kind) || !!_modEf
 
 export const isImmuneToParalysis = (entity) => hasActiveEffect(entity, 'freeAction') || !!entity?.staffBoss;
 
+// A boss, an elite, a champion, a raid leader or a Hunter's Mark target (marks are raid leaders) is a marked foe.
+export const isMarkedFoe = (t) => !!t && !t.isPlayer &&
+  !!(t.staffBoss || t.sifrit || t.eliteFoe || t.elite === true || (typeof t.champion === 'string' && t.champion) || t.raidLeader || t.bossTraits?.length);
+// Disintegrate kills outright, so it refuses a marked foe and any target above the caster's level.
+export const disintegrateRefuses = (target, casterLevel) =>
+  isMarkedFoe(target) || (Number.isFinite(target?.level) && Number.isFinite(casterLevel) && target.level > casterLevel);
+// A Paralyze holds a marked foe at most this many rounds.
+export const MARKED_PARALYZE_ROUNDS = 2;
+
 export function isEntityImmuneToParalysis(entity) {
   if (careerTolerance(entity.career ?? {}, EFFECT_FLAGS.Paralysis) === 'Immune' || isImmuneToParalysis(entity)) return true;
   if (entity.racialOverride?.immuneParalysis && !entity.racialOverride.ended) return true;
@@ -492,6 +501,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       continue;
     }
     if (isDisintegrate(e)) {
+      if (disintegrateRefuses(target, casterLevel)) { out.disintegrateRefused = (out.disintegrateRefused ?? 0) + 1; continue; }
       if (!dice100(chanceValue(e, casterLevel), rolls())) { out.chanceFailed = (out.chanceFailed ?? 0) + 1; continue; }
       if (assignSave && savingThrow(saveElement(e), saveFlag(e), target, 0, rolls) === 0) {
         out.saved = (out.saved ?? 0) + 1;
@@ -635,16 +645,18 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
     }
     if (isParalyze(e)) {
       handleAttackFromSource(caster?.entity ?? null);
-      const rounds = rollDuration(e, casterLevel);
+      const rolled = rollDuration(e, casterLevel);
+      const rounds = isMarkedFoe(target) ? Math.min(MARKED_PARALYZE_ROUNDS, rolled) : rolled;
       const chanceOk = ctx.bypassChance === true || dice100(chanceValue(e, casterLevel), rolls());
       if (!chanceOk) out.chanceFailed = (out.chanceFailed ?? 0) + 1;
       if (rounds > 0) {
-        // As in classic, a recast renews an incumbent before the chance and save gates, so it always renews.
+        // Unlike classic, a hold is not renewed inside its own duration; one on its last round renews only through
+        // the chance and save gates, as a fresh cast would land.
         const inc = findInc((a) => a.kind === 'paralyze');
-        if (inc) renewRounds(inc, rounds - 1);
+        if (inc && !inc.ended && inc.roundsRemaining > 0) out.paralyzeHeld = (out.paralyzeHeld ?? 0) + 1;
         else if (chanceOk) {
           if (!assignSave || savingThrow(spell.element, EFFECT_FLAGS.Paralysis | flag, target, 0, rolls) !== 0) {
-            pushActive(target, { kind: 'paralyze', roundsRemaining: rounds }, sinks, rolls);
+            if (inc) { inc.ended = false; renewRounds(inc, rounds - 1); } else pushActive(target, { kind: 'paralyze', roundsRemaining: rounds }, sinks, rolls);
             out.paralyzed = (out.paralyzed ?? 0) + 1;
           } else {
             out.saved = (out.saved ?? 0) + 1;

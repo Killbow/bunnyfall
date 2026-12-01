@@ -15,15 +15,15 @@
     }
   },
   "magicSustain": {
-    "stdout": "378c2b6984b66aac356be8c580c3871d98990e8aacbcee0bd721ab5a496bafbd",
+    "stdout": "dfe78b34afa6b13d8addc84c68f54308cad20b187bce58517e5180b1204aa278",
     "files": {
-      "docs/combat-audit/data/mage_sustain.csv": "18f66870e46da4cd33135468a15177fc3aa40e003555ab64e5ed3fdd7e491d03"
+      "docs/combat-audit/data/mage_sustain.csv": "98038b75e4a07b1e3041ba63faefbd752de1ab0cf56b8b601683487dad20ba3a"
     }
   },
   "magicSpellmaker": {
-    "stdout": "78aa8f80fc8be85c0208ea3825fc402e891c1673ca463cd2d9010fa64966f74b",
+    "stdout": "ee0677dcbb58643ef69e1e19dc4d89214a0e01661b05787dbd6e960fd59a7c36",
     "files": {
-      "docs/combat-audit/data/spellmaker_best.csv": "5af9307e8cd8504e17c160be655d09fa24faa0c6541b79645db05cdc85ffa0d1"
+      "docs/combat-audit/data/spellmaker_best.csv": "d4252c41f4dfc5359584fd7851476ac4d7137ed8ea708f92cdda28d8ac57bbb0"
     }
   },
   "benchmarks": {
