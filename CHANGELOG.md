@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- New (online): Blank journals at general stores and booksellers. Use one to write a book page by page (your draft is kept between sittings), then bind it: it becomes a book with your title and your name as author, read in the usual book window, and can be given, sold, or placed as decor. A blank journal can instead become a copy of a player's book you carry. /books lists them; /book report <number> reports one.
+- New (online): /note <words> leaves a parchment note on the ground where you stand, signed with your name (/anonnote leaves it unsigned). Anyone there can read it with the activate key; it stays two weeks, you can take it back, and others can report it.
+- New (online): Folk gossip about what players do: books bound, festivals thrown, houses bought, raids driven off, the sea serpent faced, duels won, weddings and charters. NPCs sometimes answer "any news?" with it, and innkeepers have a G - Local gossip row. /rumours off keeps your character out of it.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
