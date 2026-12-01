@@ -18,6 +18,8 @@ import { SKILLS } from '../../src/characters/skills.js';
 import { CLASSIC_MINUTES_PER_SECOND } from '../../src/world/worldTick.js';
 import { pathLanded } from '../../src/characters/arcanePowers.js';
 import { _setManaIncomeClockForTests, _resetManaIncomeForTests } from '../../src/magic/manaIncome.js';
+import { offlineManaRound } from '../../src/magic/offlineManaRegen.js';
+import { _resetPlayerHealForTests } from '../../src/player/playerHeal.js';
 import { signatureSpell } from '../../src/magic/signatureSpells.js';
 import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
 import { EXTRA_SPELL_PTS_MAX_INCREASE } from '../../src/magic/enchantments.js';
@@ -78,6 +80,7 @@ function fight(p, rotation, seed) {
   let now = 0, casts = 0, spent = 0, refunded = 0, spent60 = 0, income60 = 0;
   // R3.6: the refund budget (manaIncome.js) runs on the fight's own clock.
   _resetManaIncomeForTests();
+  if (!p.online) _resetPlayerHealForTests();   // F2: the offline regen carry starts clean each fight (online rows keep their R3.6 numbers)
   _setManaIncomeClockForTests(() => now);
   const hurt = (n) => { if (n > 0) WINDOWS.forEach((w, i) => { if (now <= w) out[i] += n; }); };
   const sinks = { hurt };
@@ -103,6 +106,7 @@ function fight(p, rotation, seed) {
       tickActiveEffects(target, sinks, rolls);
       const had = me.magicka;
       if (p.kit?.regenPctPerRound) me.magicka = Math.min(me.maxMagicka, me.magicka + (me.maxMagicka * p.kit.regenPctPerRound) / 100);
+      else if (!p.online) offlineManaRound(me);   // F2 (M16, M20): offline, SPELL_ECONOMY.OFFLINE_REGEN_PCT a round
       if (now <= 60) income60 += me.magicka - had;
       nextRound += ROUND_S;
     }
