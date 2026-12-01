@@ -717,6 +717,30 @@ test("King's Measure unlocks at 100 and gives each phase its own reach and targe
   assert.deepEqual(swings, ['StrikeRight', 'StrikeUp']);
 });
 
+test('a second ability pressed during another waits out its active time and recovery (ABL-04)', (t) => {
+  offline(t);
+  const { entity, frame, swings } = fighter(120, SKILLS.LongBlade, 100);
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_KINGS_MEASURE).ok);
+  const king = milestoneDelivery(PREVIEW_KINGS_MEASURE), thrust = milestoneDelivery(PREVIEW_THRUST);
+  // Engine time: wind-up and recovery run at 0.75 (rig.js deliveryFor); the queued thrust winds up after `done`.
+  const earliest = (king.windUpMs * .75 + king.activeMs + king.recoveryMs * .75 + thrust.windUpMs * .75) / 1000;
+  let time = 0, queued = null, started = null;
+  for (let i = 0; i < 500 && started == null; i++) {
+    const before = swings.length;
+    frame(0.01);
+    time += 0.01;
+    if (queued == null && swings.length === 1) {
+      queued = requestHotbarAbility(entity, PREVIEW_THRUST);
+      assert.deepEqual(queued, { ok: true, queued: true });
+      assert.equal(requestHotbarAbility(entity, PREVIEW_KINGS_MEASURE).ok, false);
+    }
+    if (swings.length === 3 && before === 2) started = time;
+  }
+  assert.deepEqual(swings, ['StrikeRight', 'StrikeUp', 'StrikeUp'], 'King\'s Measure keeps both beats, then the thrust');
+  assert.ok(started >= earliest - 0.011, `thrust swung at ${started.toFixed(3)} s, recovery ends ${earliest.toFixed(3)} s`);
+});
+
 test('Skyfall fits the barrage under cover, spends actual arrows and caps contacts per target', (t) => {
   offline(t);
   const { entity, tc, frame, shots } = fighter(130, SKILLS.Archery, 100);

@@ -118,7 +118,7 @@ export function scene({ hero, weapon, foeDist = 1.8, foeEntity = null, castLog =
       const tb = pw.techniqueBlow;
       const left = rigMod.claimAbilityEvents(evs, tc);
       if (left.includes('hit')) {
-        const snapBlow = tb ? { mult: tb.mult, armorPierce: tb.armorPierce, toHit: tb.toHit, beatShare: tb.beatShare,
+        const snapBlow = tb ? { id: tb.id, mult: tb.mult, armorPierce: tb.armorPierce, toHit: tb.toHit, beatShare: tb.beatShare,
           counterBonus: tb.counterBonus, rearBonus: tb.rearBonus, unawareBonus: tb.unawareBonus, lowHealthBonus: tb.lowHealthBonus,
           targetCap: tb.targetCap, single: tb.single, arc: tb.arc, reach: tb.reach, opening: tb.opening, exploit: tb.exploit,
           tempo: tb.tempo, cancelled: !!tb.cancelled } : { mult: 1 };
@@ -162,9 +162,9 @@ export function timeAbility(id, { hero, weapon, foeDist = 1.8, dt = 1 / 120, see
 
 /**
  * Presses `first`, then presses `second` on every frame from the moment `first` has landed `beats` beats (hits or
- * shots). requestHotbarAbility interrupts an occupied rig and queues the new press (rig.js requestHotbarAbility), so
- * this measures how much of `first`'s recovery a second ability skips. Returns when `second` was accepted and its
- * first beat landed, against `first`'s own lockS.
+ * shots). requestHotbarAbility queues a press on an occupied rig until the first cast is done (ABL-04; before R6.1 it
+ * interrupted the first and skipped its recovery). Returns when `second` was accepted, when its first beat landed,
+ * and how many beats of `first` landed in all (a queued press must not cut them short).
  */
 export function timeChain(first, second, beats, { hero, weapon, foeDist = 1.8, dt = 1 / 120, seed = 7, maxS = 8 } = {}) {
   const sc = scene({ hero, weapon, foeDist });
@@ -172,13 +172,14 @@ export function timeChain(first, second, beats, { hero, weapon, foeDist = 1.8, d
   sc.step(0, rolls); sc.step(0, rolls);
   if (!sc.request(first).ok) return { ok: false };
   const startT = sc.t;
-  let landed = 0, pressedAt = null, secondHitAt = null, lastFirstHitAt = null, firstHitsAfterPress = 0;
+  let landed = 0, pressedAt = null, secondHitAt = null, lastFirstHitAt = null, firstBeats = 0;
   while (sc.t - startT < maxS) {
     const r = sc.step(dt, rolls);
     for (const b of r.blows) {
-      if (pressedAt == null) { landed++; lastFirstHitAt = sc.t - startT; }
-      else if (secondHitAt == null) secondHitAt = sc.t - startT;
-      else firstHitsAfterPress++;
+      if (b.id === second && pressedAt != null) { secondHitAt ??= sc.t - startT; continue; }
+      firstBeats++;
+      lastFirstHitAt = sc.t - startT;
+      if (pressedAt == null) landed++;
     }
     if (pressedAt == null && landed >= beats) {
       const res = sc.request(second);
@@ -186,7 +187,7 @@ export function timeChain(first, second, beats, { hero, weapon, foeDist = 1.8, d
     }
     if (secondHitAt != null) break;
   }
-  return { ok: true, lastFirstHitAt, pressedAt, secondHitAt, landed };
+  return { ok: true, lastFirstHitAt, pressedAt, secondHitAt, landed, firstBeats };
 }
 
 /** Plain swing period through the real machine (s per swing) at the hero's live speed. */

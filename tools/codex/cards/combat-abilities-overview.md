@@ -29,6 +29,8 @@ invariants:
   - "Normal weapon and combination abilities (rank below 100) never weigh less than ABILITY_DAMAGE.meleeBeatFloor (1.4) per melee hit or shotFloor (1.3) per arrow. Racial abilities and capstones keep (1 + potency) * share."
   - "milestones.js already gives normal melee abilities a third of the fatigue cost and +0.35 potency, so ABILITY_DAMAGE.potencyScale stays 1."
   - "Every timed self buff an ability grants lasts the rounds in buffDuration.js: 10, 13, 16, and 20 by unlock rank 25, 50, 75, and 100, 15 for racial abilities, and 10 to 16 for utilities. A round is ROUND_SECONDS (5). withBuffDuration lengthens the delivery in rig.js deliveryFor and the spellbook chips, never the source tables."
+  - "A released cast is never replaced: engine.request refuses 'busy' past wind-up, and rig.js requestHotbarAbility queues a press on an occupied rig until the cast is done (active time and recovery spent, ABL-04). Only a cast still winding up is replaced."
+  - "Every utility has a cooldownMs in utilityProfiles.js (ABL-13); Field Antidote waits 45 s and Lockbreaker 30 s."
 traps:
   - "Abilities never reach players: blockedActor refuses online, duel and peer actors, and abilityMayStrike excludes players, so ability tuning cannot change PvP."
   - "A multi-hit ability splits its weight by share; without the floor its single hits fall below a plain swing."
@@ -43,7 +45,7 @@ tags:
 
 Ability IDs and unlock ranks live in `src/combat/abilities/registry.js`. Deliveries come from `milestones.js` (weapon ladders from `weaponLadders.js`), `combinationLadders.js`, and `racialProfiles.js`.
 
-`engine.js` owns one cast per character: wind-up, release, impact cues, recovery, and per-ability cooldowns, plus the shared 28-second capstone recovery. `rig.js` is the stepping host's seam: it reserves fatigue, starts swings through the weapon machine, runs advances (dashes, leaps, and side hops), and fires ability arrows.
+`engine.js` owns one cast per character: wind-up, release, impact cues, recovery, and per-ability cooldowns, plus the shared 28-second capstone recovery. `rig.js` is the stepping host's seam: it reserves fatigue, starts swings through the weapon machine, runs advances (dashes, leaps, and side hops), and fires ability arrows. A second press while an ability is under way waits in `rig.pending` and starts when the engine is free, so a recovery cannot be skipped by chaining (`ablChainCancel.mjs`).
 
 ## Damage
 

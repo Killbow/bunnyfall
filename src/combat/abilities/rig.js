@@ -485,7 +485,7 @@ export function stepAbilityRig(dt, tc) {
   state.rig = rig;
   state.ctx = ctx;
   if (rig.pending && rig.pending.weapon !== weapon) rig.pending = null;
-  if (rig.pending && ctx.ready) {
+  if (rig.pending && ctx.ready && !state.engine.busy()) {
     const id = rig.pending.id;
     rig.pending = null;
     const result = state.engine.request(id, ctx);
@@ -643,12 +643,14 @@ export function requestHotbarAbility(entity, id) {
   const state = sessions.get(entity);
   if (!state?.ctx || state.load !== abilityLoad(entity)) return { ok: false, why: 'busy' };
   const { ctx, rig } = state;
-  if (!ctx.ready && occupied(state) && !ctx.interrupted) {
+  // A press while an ability is under way waits for it: the queued ability starts once the cast is done (its active
+  // time and recovery spent, ABL-04). Only a cast still winding up, with nothing delivered, is replaced at once.
+  const delivering = !!(rig.pending || rig.blow || rig.shot || rig.follow || rig.advance);
+  if (occupied(state) && (delivering || state.engine.committed()) && !ctx.interrupted) {
     const why = state.engine.check(id, { ...ctx, ready: true });
     if (why) return { ok: false, why };
-    interruptCombatAbility(entity);
     rig.pending = { id, weapon: ctx.weapon };
-    return { ok: true };
+    return { ok: true, queued: true };
   }
   const result = state.engine.request(id, ctx);
   if (result.ok && state.rig.rhythm?.id !== id) state.rig.rhythm = null;

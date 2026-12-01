@@ -138,10 +138,11 @@ for (const rank of RANKS) {
     }
     // Rotation: at each free moment use the ready ability with the best damage per locked second if it beats a swing.
     const maxFat = maxFatigue(hero);
-    function fight(seed, set, cancel) {
+    // An ability press waits out the previous ability's recovery (ABL-04, R6.1), so a use holds the player for its lock.
+    function fight(seed, set) {
       const r = mulberry(seed);
       const ready = new Map();
-      let capReady = 0, t = 0, fat = 0, chained = false;
+      let capReady = 0, t = 0, fat = 0;
       const dmg = WINDOWS.map(() => 0);
       const add = (at, n) => WINDOWS.forEach((w, i) => { if (at <= w) dmg[i] += n; });
       const swingValue = swingMean / period;
@@ -149,31 +150,25 @@ for (const rank of RANKS) {
         const pick = set.filter(x => (ready.get(x.id) ?? 0) <= t + 1e-9 && (!x.capstone || capReady <= t + 1e-9) && x.value > swingValue
           && (!LIMIT_FATIGUE || maxFat - fat >= x.fatigue + 1))
           .sort((a, b) => b.value - a.value)[0];
-        if (!pick) {
-          if (chained) { chained = false; t = pendingLock; continue; }
-          add(t + period * 0.4, plain(r)); fat += SWING_FATIGUE_COST; t += period; continue;
-        }
-        chained = false;
+        if (!pick) { add(t + period * 0.4, plain(r)); fat += SWING_FATIGUE_COST; t += period; continue; }
         ready.set(pick.id, t + pick.cooldown);
         if (pick.capstone) capReady = t + CAPSTONE_RECOVERY_MS / 1000;
         for (const b of pick.beats) add(t + b.at, hit(b, r));
         fat += pick.fatigue;
-        if (cancel) { pendingLock = t + pick.lock; t += pick.chain; chained = true; } else t += pick.lock;
+        t += pick.lock;
       }
       return { dmg, fat };
     }
-    let pendingLock = 0;
     const sets = {
       swing: [],
       ladder: actions.filter(x => !x.id.startsWith('combination.')),
       ladderNoCap: actions.filter(x => !x.id.startsWith('combination.') && !x.capstone),
       capOnly: actions.filter(x => x.capstone && !x.id.startsWith('combination.')),
       all: actions,
-      allCancel: actions,
     };
     for (const [name, set] of Object.entries(sets)) {
       const tot = WINDOWS.map(() => 0); let fat = 0;
-      for (let s = 0; s < ITER; s++) { const f = fight(1000 + s, set, name === 'allCancel'); f.dmg.forEach((v, i) => { tot[i] += v; }); fat += f.fat; }
+      for (let s = 0; s < ITER; s++) { const f = fight(1000 + s, set); f.dmg.forEach((v, i) => { tot[i] += v; }); fat += f.fat; }
       const row = { rank, style, policy: name, abilities: set.map(x => x.id.split('.').at(-1)).join(' ') };
       WINDOWS.forEach((w, i) => { row[`dps${w}s`] = +(tot[i] / ITER / w).toFixed(3); });
       row.fatigue60s = Math.round(fat / ITER);

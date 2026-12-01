@@ -287,6 +287,10 @@ test('all universal utilities use trained ranks and the nine new actions produce
   nearby.push(foe);
   stepUtilityTimers(entity, .05);
   assert.equal(liveStat(entity, 'speed'), 50);
+  // ABL-13: every utility recovers; the trail's 30 s wait is checked before the "no enemy near" rule.
+  assert.equal(cast('trailblazer').why, 'cooldown');
+  assert.ok(utilityCooldown(entity, 'utility.trailblazer') > 29000);
+  for (let i = 0; i < 120; i++) stepUtilityTimers(entity, .25);
   assert.equal(cast('trailblazer').why, 'combat');
   assert.ok(cast('breakaway').ok);
   assert.equal(liveStat(entity, 'speed'), 59);
@@ -310,6 +314,13 @@ test('all universal utilities use trained ranks and the nine new actions produce
   assert.deepEqual(doorSpellFor(entity), { kind: 'open', holderLevel: 10, skeletonKey: false });
   consumeDoorSpell(entity, 'open');
   assert.equal(doorSpellFor(entity), null);
+  // No free repeat: Cure Poison and Open wait at least 30 s (ABL-13), and every utility names a cooldown.
+  entity.activeEffects.push({ kind: 'poison', roundsRemaining: 9 });
+  assert.equal(cast('field-antidote').why, 'cooldown');
+  assert.equal(cast('lockbreaker').why, 'cooldown');
+  assert.ok(utilityCooldown(entity, 'utility.field-antidote') >= 30000);
+  assert.ok(utilityCooldown(entity, 'utility.lockbreaker') >= 30000);
+  for (const ability of utilities) assert.ok(utilityProfile(ability.id).cooldownMs >= 22000, ability.id);
   door.previewUtilityRefusal = () => 'This area blocks levitation';
   assert.deepEqual(cast('skyward-ascent'), { ok: false, why: 'unavailable' });
   assert.equal(entity.magicka, 0);
@@ -376,6 +387,21 @@ test('casts own their cue order, cooldown, and one resource commit', () => {
   engine.step(150, ctx);
   assert.deepEqual(events.map(e => e[0]), ['wind-up', 'release', 'impact-cue', 'impact-cue', 'recovery', 'done']);
   assert.equal(engine.request(PREVIEW_THRUST, ctx).why, 'cooldown');
+});
+
+test('a released cast is never replaced: its active time and recovery run out first (ABL-04)', () => {
+  const { engine, ctx, events } = fixture();
+  const next = 'weapon.longsword.kings-measure';
+  assert.ok(engine.request(PREVIEW_THRUST, ctx).ok);
+  engine.step(120, ctx);
+  assert.equal(engine.committed(), true);
+  assert.equal(engine.request(next, ctx).why, 'busy');
+  engine.step(80, ctx);
+  assert.equal(engine.request(next, ctx).why, 'busy');
+  engine.step(150, ctx);
+  assert.equal(engine.busy(), false);
+  assert.ok(engine.request(next, ctx).ok);
+  assert.ok(!events.some(([moment]) => moment === 'cancel'));
 });
 
 test('online and untrusted actors cannot cast, and release rechecks its own context', () => {

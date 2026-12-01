@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed (offline abilities preview): pressing a second ability while one is under way now waits for the first to finish its recovery, instead of cutting it short. Trailblazer, Hunter's Awareness, Deepwater Training, Riverstride and Lockbreaker recover in 30 seconds and Field Antidote in 45; they had no wait before.
 - Changed: A Rare piece now takes one power: either a Legendary's imprint or Item Maker enchantments, not both. A Legendary's power can be imprinted only on the kinds of piece that Legendary comes in (Nightwhisper's on daggers and short blades, not on a Dai-katana). Pieces you already have keep everything they carry.
 - Changed: A weapon's own damage bonuses (its damage lines, gems, craft hardness and heirloom generations) now add up to at most double its base damage. Only a gemmed or masterwork heirloom at four or five generations notices, and it loses a few percent.
 - Changed: The Ring of Namira now sends back at most half of a blow (it sent back all of it, and double against the undead), and never kills the attacker. Mehrunes' Razor no longer kills a boss, an elite or a player outright.

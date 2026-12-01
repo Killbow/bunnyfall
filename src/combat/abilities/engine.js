@@ -62,10 +62,14 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     return refusal(ability, delivery, ctx) ?? (cooldown(id) > 0 && !canRepeat(id, ctx) ? 'cooldown' : cast?.ability.id === id ? 'busy' : null);
   }
 
+  // A new cast may replace one still winding up (nothing is spent before release), never one that has released: its
+  // active time and recovery run out first (ABL-04). The rig queues such a press until the cast is done.
+  const committed = () => !!cast && cast.phase !== 'wind-up';
+
   function request(id, ctx) {
     const ability = abilityById(id);
     const delivery = ability && deliveryFor(id, ctx);
-    const why = check(id, ctx, ability, delivery);
+    const why = check(id, ctx, ability, delivery) ?? (committed() ? 'busy' : null);
     if (why) return { ok: false, why };
     if (cast) cancel();
     cast = {
@@ -121,5 +125,5 @@ export function createAbilityEngine({ deliveryFor, reserve, release, canRepeat =
     }
   }
 
-  return { request, check, step, cancel, cooldown, shortenCooldown, busy: () => !!cast, windingUp: () => cast?.phase === 'wind-up' };
+  return { request, check, step, cancel, cooldown, shortenCooldown, busy: () => !!cast, committed, windingUp: () => cast?.phase === 'wind-up' };
 }
