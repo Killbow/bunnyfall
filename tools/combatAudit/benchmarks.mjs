@@ -2,7 +2,8 @@
 // Combat audit (diagnostic only): representative builds x progression tiers, seeded, through production code.
 // Every blow is rolled by the game's own calculateAttackDamage (PCAAO + RRI + melee rework installed as the game
 // installs them, via meleeCore.mjs); every spell is priced by calculateCastCost and landed by applySpell /
-// tickActiveEffects; boss hit caps are the game's staffBossHit / sifritTitanDamage; party toughness is partyToughness.
+// tickActiveEffects; bosses take blows through the game's per-fighter budget (balance/foes.js bossBudgetTake, R4.4);
+// party toughness is partyToughness.
 // Layers that need a fully dressed character (item rolls, blow registries) are COMPOSED as multipliers taken from the
 // production constants and the EQP ladder (stated per row in LAYERS below): those rows are theoretical, not measured.
 // Run: node tools/combatAudit/benchmarks.mjs [--n 100]  -> docs/combat-audit/data/benchmarks.csv + markdown on stdout.
@@ -37,9 +38,12 @@ import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
 import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
 import { CAST_RECOVER_S, castReleaseS } from '../../src/combat/fpsSpellCasting.js';
 import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
-import { staffBossHit, STAFF_BOSS_SPELL_TAKEN } from '../../src/characters/eliteFoes.js';
-import { sifritTitanDamage, SIFRIT_HP_PER_PLAYER, SIFRIT_SPELL_TAKEN } from '../../src/systems/sifrit/sifritLaw.js';
+import { promoteStaffBoss } from '../../src/characters/eliteFoes.js';
+import { sifritHpFor, SIFRIT_REF_LEVEL, sifritBudget } from '../../src/systems/sifrit/sifritLaw.js';
 import { partyToughness } from '../../src/party/partyScale.js';
+import { bossBudgetTake, bossDpsRef, FOES } from '../../src/combat/balance/foes.js';
+import { makeEnemyEntity } from '../../src/characters/enemyEntity.js';
+import { ENEMY_BASICS } from '../../src/characters/enemyBasics.js';
 import { BLOW_TOPS, blowRoom, openBlowCeiling, closeBlowCeiling } from '../../src/characters/powerCeiling.js';
 import { registerWeaponBlowMod } from '../../src/characters/entityMods.js';
 import { beastStatBonus, beastSkillBonus } from '../../src/combat/balance/offence.js';
@@ -224,16 +228,35 @@ function stream(build, t, seed) {
 }
 
 // --- metrics from a stream -----------------------------------------------------------------------------------------
-function ttk(ev, hp, cap = null, fighters = 1, toughness = 1) {
+function ttk(ev, hp, toughness = 1) {
   let left = hp;
-  for (const [at, amt, kind] of ev) {
-    let d = amt / toughness;
-    if (cap === 'staff') d = staffBossHit((kind === 'spell' ? STAFF_BOSS_SPELL_TAKEN : 1) * d, hp, fighters);
-    if (cap === 'sifrit') d = sifritTitanDamage({ sifrit: true, maxHealth: hp }, staffBossHit((kind === 'spell' ? SIFRIT_SPELL_TAKEN : 1) * d, hp, fighters));
-    left -= d;
+  for (const [at, amt] of ev) {
+    left -= amt / toughness;
     if (left <= 0) return at;
   }
   return Infinity;
+}
+// R4.4 (13 C6): a client boss, as promoteStaffBoss / makeSifrit leave it: `hp` health, the budget `dps` per fighter,
+// its health scaled for `n` fighters. Each event is one fighter's blow (`who`, the 4th field; one fighter if absent),
+// through the production purse. Past the stream's 300 s the boss stands (Infinity).
+const bossOf = (hp, budget) => ({ maxHealth: hp, health: hp, bossBudget: { ...budget } });
+function ttkBoss(ev, boss) {
+  const e = bossOf(boss.hp, boss.budget);
+  let left = boss.hp;
+  for (const [at, amt, , who] of ev) {
+    left -= bossBudgetTake(e, who ?? 0, amt, at * 1000);
+    if (left <= 0) return at;
+  }
+  return Infinity;
+}
+// The tier's two bosses, as the game promotes them on the tier's lane: a staff mini-boss over a Daedra Lord grown to
+// the tier's level (promoteStaffBoss: x10, at most ttkS seconds of the reference budget), and Sifrit at her reference
+// level (health and budget from bossDpsRef).
+function bossesAt(t) {
+  setLane(t);
+  const dl = makeEnemyEntity(31, ENEMY_BASICS[31], null, t.L, () => 0.5);
+  promoteStaffBoss(dl, { own: true });
+  return { staff: { hp: dl.maxHealth, budget: { ...dl.bossBudget } }, sifrit: { hp: sifritHpFor(1), budget: sifritBudget(1) } };
 }
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
@@ -268,6 +291,7 @@ const rows = [['tier', 'level', 'build', 'layers', 'layer_mult', 'mastery_pct', 
 const table = [];
 for (const t of TIERS) for (const b of BUILDS) {
   const lay = b.layers?.(t) ?? 'none';
+  const B = bossesAt(t);
   const dps = WINDOWS.map(() => []), ttks = [[], [], [], []];
   let maxHit = 0, hits = 0, sum = 0, casts = 0, period = 0, eff = 1, mastery = 0;
   for (let s = 0; s < N; s++) {
@@ -276,33 +300,70 @@ for (const t of TIERS) for (const b of BUILDS) {
     WINDOWS.forEach((w, i) => dps[i].push(r.ev.filter(([at]) => at <= w).reduce((a, [, d]) => a + d, 0) / w));
     for (const [, d, k] of r.ev) if (k === 'blow' && d > 0) { hits++; sum += d; if (d > maxHit) maxHit = d; } else if (d > maxHit) maxHit = d;
     ttks[0].push(ttk(r.ev, t.repHp)); ttks[1].push(ttk(r.ev, t.repHp * 5));
-    ttks[2].push(ttk(r.ev, 1714, 'staff')); ttks[3].push(ttk(r.ev, SIFRIT_HP_PER_PLAYER, 'sifrit'));
+    ttks[2].push(ttkBoss(r.ev, B.staff)); ttks[3].push(ttkBoss(r.ev, B.sifrit));
   }
   const f = (v) => (Number.isFinite(v) ? +v.toFixed(2) : '>300');
   const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +mastery.toFixed(1), +eff.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
-    ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, 1714, SIFRIT_HP_PER_PLAYER,
+    ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, B.staff.hp, B.sifrit.hp,
     lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
   process.stderr.write(`${t.id} ${b.id} done\n`);
 }
 
 // Party of four (Claymore melee, Long Bow, custom-efficient mage, tank) on shared foes at opt tier: blows divided by
-// partyToughness(4); Sifrit open world HP x4 with the per-hit cap 1% of max / fighters (production staffBossHit).
+// partyToughness(4); Sifrit in her court with four (health x(1 + 0.75 x 3), D13) and each blow through its fighter's purse.
 const pt = TIERS.find((x) => x.id === 'opt');
 const party = [BUILDS[0], BUILDS[1], BUILDS[3], BUILDS[6]];
-const pr = { elite: [], sifrit: [], dps: [] };
+const pr = { elite: [], sifrit: [], staff: [], dps: [] };
+const tagged = (ev, who) => ev.map(([at, d, k]) => [at, d, k, who]);
+const PB = bossesAt(pt);
+const sifritN = (n) => ({ hp: sifritHpFor(n), budget: sifritBudget(n) });
 for (let s = 0; s < N; s++) {
-  const ev = party.flatMap((b, i) => stream(b, pt, 51001 + s * 97 + i).ev).sort((a, b) => a[0] - b[0]);
+  const ev = party.flatMap((b, i) => tagged(stream(b, pt, 51001 + s * 97 + i).ev, i)).sort((a, b) => a[0] - b[0]);
   pr.dps.push(ev.filter(([at]) => at <= 60).reduce((a, [, d]) => a + d, 0) / 60);
-  pr.elite.push(ttk(ev, pt.repHp * 5, null, 4, partyToughness(4)));
-  pr.sifrit.push(ttk(ev, SIFRIT_HP_PER_PLAYER * 4, 'sifrit', 4));
+  pr.elite.push(ttk(ev, pt.repHp * 5, partyToughness(4)));
+  pr.sifrit.push(ttkBoss(ev, sifritN(4)));
+  pr.staff.push(ttkBoss(ev, PB.staff));
 }
-const partyRow = ['opt', 30, 'Party of 4 (melee, ranged, mage, tank)', 'opt', '', '', '', '', '', '', '', '', +median(pr.dps).toFixed(1), '', '', '', +median(pr.elite).toFixed(2), '', Number.isFinite(median(pr.sifrit)) ? +median(pr.sifrit).toFixed(1) : '>300',
-  pt.repHp, pt.repHp * 5, '', SIFRIT_HP_PER_PLAYER * 4, `composed; toughness ${partyToughness(4)}`];
+const fm = (v) => (Number.isFinite(v) ? +v.toFixed(1) : '>300');
+const partyRow = ['opt', 30, 'Party of 4 (melee, ranged, mage, tank)', 'opt', '', '', '', '', '', '', '', '', +median(pr.dps).toFixed(1), '', '', '', +median(pr.elite).toFixed(2), fm(median(pr.staff)), fm(median(pr.sifrit)),
+  pt.repHp, pt.repHp * 5, PB.staff.hp, sifritHpFor(4), `composed; toughness ${partyToughness(4)}; Sifrit health x${(sifritHpFor(4) / sifritHpFor(1)).toFixed(2)}`];
 rows.push(partyRow);
+
+// Review focus 4 (fix plan R4.4, D13): parties of n = 1, 2, 4, 8 of a weak fighter (end-tier Claymore, plain, 44-128 a
+// blow) and a strong one (opt-tier custom-efficient mage, a three-slot spell burst), all weak, all strong, and one
+// strong with n - 1 weak, against Sifrit sized for n (health x(1 + 0.75 (n - 1))) and the opt staff boss (health
+// fixed). A party must never be slower than its fastest member alone.
+const WEAK = { b: BUILDS[0], t: TIERS.find((x) => x.id === 'end') }, STRONG = { b: BUILDS[3], t: pt };
+const matrix = [];
+const partyTtk = (members, boss, s) => median(Array.from({ length: Math.min(N, 40) }, (_, k) => {
+  const ev = members.flatMap((m, i) => tagged(stream(m.b, m.t, 70001 + (s + k) * 131 + i * 7).ev, i)).sort((a, b) => a[0] - b[0]);
+  return ttkBoss(ev, boss);
+}));
+for (const [bossName, bossFor] of [['Sifrit (court, health for n)', sifritN], ['staff boss (opt, health fixed)', () => PB.staff]]) {
+  const weak1 = partyTtk([WEAK], bossFor(1), 1), strong1 = partyTtk([STRONG], bossFor(1), 2);
+  for (const n of [1, 2, 4, 8]) {
+    const allWeak = partyTtk(Array(n).fill(WEAK), bossFor(n), 3), allStrong = partyTtk(Array(n).fill(STRONG), bossFor(n), 4);
+    const mixed = partyTtk([STRONG, ...Array(n - 1).fill(WEAK)], bossFor(n), 5);
+    const fastest = Math.min(weak1, strong1);
+    matrix.push({ boss: bossName, n, allWeak, weak1, allStrong, strong1, mixed, fastest, ok: allWeak <= weak1 * 1.02 && allStrong <= strong1 * 1.02 && (n === 1 || mixed <= fastest * 1.02) });
+  }
+}
+for (const m of matrix) rows.push(['party', 30, `${m.boss}: n=${m.n} all weak / all strong / 1 strong + weak`, '', '', '', '', '', '', '', '', '', '', '', '', '', '', fm(m.allWeak), fm(m.allStrong), '', '', '', '', `mixed ${fm(m.mixed)} s; fastest alone ${fm(m.fastest)} s; never slower: ${m.ok}`]);
 
 const q = (v) => { const x = String(v); return /[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
 fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/benchmarks.csv'), rows.map((r) => r.map(q).join(',')).join('\n') + '\n');
 console.log(`| tier | build | layers | layers x mastery, raw -> composite | mean hit | max hit | dps 5s | dps 15s | dps 60s | dps 300s | TTK rep | TTK elite | TTK staff boss | TTK Sifrit |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const r of [...table, partyRow]) console.log(`| ${r[0]} | ${r[2]} | ${r[3]} | ${r[4] === '' ? '' : `x${(r[4] * (1 + r[5] / 100)).toFixed(2)} -> x${r[6]}`} | ${r[8]} | ${r[9]} | ${r[10]} | ${r[11]} | ${r[12]} | ${r[13]} | ${r[15]} | ${r[16]} | ${r[17]} | ${r[18]} |`);
+// R4.4 acceptance: every endgame build's boss time against the 120-240 s band, and the Review focus 4 matrix.
+const ENDGAME = new Set(['end', 'opt', 'extreme']);
+const band = (v) => (typeof v === 'number' && v >= 120 && v <= 240);
+console.log(`\n### Bosses on budgets (R4.4): budget per fighter (dpsRef) ${['end', 'opt', 'extreme'].map((id) => { const t = TIERS.find((x) => x.id === id); return `${id} ${bossDpsRef(SIFRIT_REF_LEVEL, !!t.online).toFixed(0)}`; }).join(', ')}; Sifrit solo health ${['end', 'opt'].map((id) => `${id} ${bossesAt(TIERS.find((x) => x.id === id)).sifrit.hp}`).join(', ')}; ttkS ${FOES.BOSS.ttkS}`);
+console.log('| tier | build | TTK staff boss | in band | TTK Sifrit | in band |');
+console.log('|---|---|---|---|---|---|');
+for (const r of table.filter((x) => ENDGAME.has(x[0]))) console.log(`| ${r[0]} | ${r[2]} | ${r[17]} | ${band(r[17])} | ${r[18]} | ${band(r[18])} |`);
+console.log('\n### Review focus 4: party of n, weak (end Claymore) and strong (opt custom mage), seconds');
+console.log('| boss | n | all weak (one weak alone) | all strong (one strong alone) | 1 strong + n-1 weak (fastest alone) | never slower |');
+console.log('|---|---|---|---|---|---|');
+for (const m of matrix) console.log(`| ${m.boss} | ${m.n} | ${fm(m.allWeak)} (${fm(m.weak1)}) | ${fm(m.allStrong)} (${fm(m.strong1)}) | ${fm(m.mixed)} (${fm(m.fastest)}) | ${m.ok} |`);

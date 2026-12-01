@@ -17,7 +17,7 @@ import { savingChance, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
 import { tryAbsorption, effectCastingCost, absorbRefund, SPELL_ABSORPTION } from '../../src/magic/absorption.js';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
 import * as EF from '../../src/characters/eliteFoes.js';
-import { partyFoeLoses, partyToughness } from '../../src/party/partyScale.js';
+import { bossBudgetTake, setBossBudget, FOES } from '../../src/combat/balance/foes.js';
 import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
 import { installEnemyExpansion } from '../../src/mods/enemyExpansion/dexInstall.js';
 import { ENEMY_BASICS, enemyDisplayName } from '../../src/characters/enemyBasics.js';
@@ -124,105 +124,105 @@ for (const skill of [25, 50, 75, 85, 100]) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-out('\n## 4. Sifrit: per-write caps and a three-effect spell (spec B bug 11, spec A s3.4 item 1)');
-// Door arithmetic (re-stated with the production helpers), since fix plan S2.4 (ENM-06):
-//  court  = dungeonContext.js damageFoe  spell x SIFRIT_SPELL_TAKEN, no party toughness, sifritTitanDamage
-//  open   = exteriorFoes.js damageFoe  spell x SIFRIT_SPELL_TAKEN, staffBossHit(1%/fighters), sifritTitanDamage
-// plus guardSifritHealth (sifritLaw.js) on her own copy. Her cap is 2% of her SOLO health (sifritHitCapOf, 86) at
-// any party size; before S2.4 it was 2% of her party-scaled maximum and the court divided each blow by toughness.
+out('\n## 4. Sifrit and staff bosses on budgets: a three-effect spell (spec B bug 11, spec A s3.4 item 1; ENM-16, R4.4)');
+// Door arithmetic since R4.4 (13 C6, D13): both doors take a boss's blows through the production purse (balance/foes.js
+// bossBudgetTake) - at most the budget a second per fighter, a burst banked and landed as the budget refills - in
+// place of the spell shares (Sifrit x0.5, staff boss x0.1), the 1%/fighters per-hit cap and S2.5's per-cast caps.
+// guardSifritHealth (sifritLaw.js) still caps any single write at 2% of her health. Her health: sifritHpFor (ttkS
+// seconds of her reference budget, x(1 + 0.75 (n-1)) for her court), on the offline lane here.
+const lane = (online) => { globalThis.location = online ? { search: '?online' } : undefined; };
+lane(false);
 function sifritEntity(n) {
   const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 1, health: 1, level: 30 };
   EF.promoteStaffBoss(e, { hp: SL.sifritHpFor(n), sizePct: SL.SIFRIT_SIZE_PCT, name: SL.SIFRIT_NAME });
   e.sifrit = true;
+  const b = SL.sifritBudget(n);
+  setBossBudget(e, b.dps, b.n);
   SL.guardSifritHealth(e);
   return e;
 }
-// `cast` (fix plan S2.5, ENM-16): the id applySpell passes with each write; the caps hold per cast, not per write.
-const door = (where, e, foeKey, dmg, n, spell, cast = null) => {
-  let d = spell ? Math.max(1, Math.round(dmg * SL.SIFRIT_SPELL_TAKEN)) : dmg;
-  if (where === 'court') return SL.sifritTitanDamage(e, d, cast);
-  d = EF.staffBossCastHit(e, d, n, cast);
-  return SL.sifritTitanDamage(e, d, cast);
-};
-// Kill by one player's casts (other players' shares are their own writes): returns writes, casts.
-function killBySpell(where, spell, level, n, { seed = 1, fighters = n } = {}) {
+// One player's casts every `gap` seconds until the boss loses this player's share of its health; every write meets
+// the purse at the cast's time (the court and the open world run the same budget since R4.4).
+function killBySpell(spell, level, n, { seed = 1, fighters = n, gap = FASTEST, staff = null } = {}) {
   reseed(seed);
-  const e = sifritEntity(n), key = {};
-  let casts = 0, writes = 0;
-  const share = 1 / fighters;   // this player's share of her health when `fighters` do the same
-  const stopAt = e.maxHealth * (1 - share);
+  const e = staff ? staff() : sifritEntity(n);
+  let casts = 0, writes = 0, t = 0;
+  const stopAt = e.maxHealth * (1 - 1 / fighters);
   while (e.health > stopAt && casts < 10000) {
     casts++;
-    applySpell(spell, level, e, { hurt: (k, o) => { writes++; e.health -= door(where, e, key, k, n, true, o?.cast ?? null); } }, seeded, { entity: casterAt(100, level) });
+    t = (casts - 1) * gap;
+    applySpell(spell, level, e, { hurt: (k) => { writes++; e.health -= bossBudgetTake(e, 'me', k, t * 1000); } }, seeded, { entity: casterAt(100, level) });
   }
-  return { casts, writes, hp: e.maxHealth };
+  // A blow past the purse waits in the bank: the kill lands when the budget has paid it out.
+  while (e.health > stopAt && t < 3600) { t += 0.1; e.health -= bossBudgetTake(e, 'me', 0.0001, t * 1000); }
+  return { casts, writes, hp: e.maxHealth, t };
 }
 const TRIPLE = custom([DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20)], 2);
 const SINGLE = custom([DH(1, 2, 99, 100, 20)], 2);
-for (const L of [30, 45]) out(`cheap effect 1-2 + 99-100 per 20 lv: ${expectedMagnitude(TRIPLE.effects[0], L)} at L${L}; triple price s100 off ${sp(TRIPLE, 100, false, L)} sp, s140 on ${sp(TRIPLE, 140, true, L)} sp; single ${sp(SINGLE, 100, false, L)} / ${sp(SINGLE, 140, true, L)} sp; 3x max DH ${sp(MAX3, 100, false, L)} / ${sp(MAX3, 140, true, L)} sp`);
 const FASTEST = CAST_RECOVER_S / 2.0, PLAIN = CAST_RECOVER_S / 1.0;
-out(`cast repeat: ${fmt(FASTEST, 2)} s at castRate 2.0 (clamp), ${fmt(PLAIN, 2)} s at 1.0; cap per write court n=1: ${Math.ceil(SL.sifritHpFor(1) * SL.SIFRIT_HIT_CAP)}, open n=1: ${EF.staffBossHit(1e9, SL.sifritHpFor(1), 1)}`);
-out('| where | spell | L | casts to kill (solo, WIL-50 saves) | writes | writes/cast | TTK at 0.35 s (casts-1) | TTK at 0.70 s | spec |');
+for (const L of [30, 45]) out(`cheap effect 1-2 + 99-100 per 20 lv: ${expectedMagnitude(TRIPLE.effects[0], L)} at L${L}; triple price s100 off ${sp(TRIPLE, 100, false, L)} sp, s140 on ${sp(TRIPLE, 140, true, L)} sp; single ${sp(SINGLE, 100, false, L)} / ${sp(SINGLE, 140, true, L)} sp; 3x max DH ${sp(MAX3, 100, false, L)} / ${sp(MAX3, 140, true, L)} sp`);
+{
+  const e = sifritEntity(1);
+  out(`cast repeat: ${fmt(FASTEST, 2)} s at castRate 2.0 (clamp), ${fmt(PLAIN, 2)} s at 1.0; Sifrit solo ${e.maxHealth} HP, budget ${fmt(e.bossBudget.dps, 1)} a second per fighter (${FOES.BOSS.depthS} s in the purse, ttkS ${FOES.BOSS.ttkS}); guard per write ${SL.sifritHitCapOf(e)}`);
+}
+out('| boss | spell | L | casts | writes | writes/cast | TTK at 0.35 s casts | TTK at 0.70 s casts | spec |');
 out('|---|---|---|---|---|---|---|---|---|');
-for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-100/20', TRIPLE], ['single 1-2+99-100/20', SINGLE], ['3x max DH', MAX3]]) {
-  const L = 30;
-  const r = killBySpell(where, s, L, 1);
-  out(`| ${where} | ${name} | ${L} | ${r.casts} | ${r.writes} | ${fmt(r.writes / r.casts, 2)} | ${fmt((r.casts - 1) * FASTEST)} s | ${fmt((r.casts - 1) * PLAIN)} s | ${where === 'court' && name === '3x max DH' ? 'B: 5.60 s; A: 8.57 writes/s' : ''} |`);
+for (const [name, s] of [['triple 1-2+99-100/20', TRIPLE], ['single 1-2+99-100/20', SINGLE], ['3x max DH', MAX3]]) {
+  const r = killBySpell(s, 30, 1), p = killBySpell(s, 30, 1, { gap: PLAIN });
+  out(`| Sifrit solo | ${name} | 30 | ${r.casts} | ${r.writes} | ${fmt(r.writes / r.casts, 2)} | ${fmt(r.t)} s | ${fmt(p.t)} s | ${name === '3x max DH' ? 'B: 5.60 s; A: 8.57 writes/s (before S2.5)' : ''} |`);
 }
 {
-  // No saves at all (55 pierce clamps saving at 5: MAG-16), court, 3 writes every cast: spec's best case.
-  const hp = SL.sifritHpFor(1), cap = Math.ceil(hp * SL.SIFRIT_HIT_CAP), writes = Math.ceil(hp / cap), casts = Math.ceil(writes / 3);
-  out(`no-save best case, court solo (per write, before S2.5): ${writes} capped writes, ${casts} casts, ${fmt((casts - 1) * FASTEST, 2)} s; writes per second ${fmt(3 / FASTEST, 2)}`);
-  // S2.5: what ONE cast takes, no saves - three writes of one cast id against one write.
-  const take = (where, writes1, mag, id) => { const e = sifritEntity(1); let t = 0; for (let k = 0; k < writes1; k++) t += door(where, e, {}, mag, 1, true, id); return t; };
-  const sb = (writes1, mag, id) => { const e = { maxHealth: 166, health: 166 }; EF.promoteStaffBoss(e, {}); let t = 0; for (let k = 0; k < writes1; k++) t += EF.staffBossCastHit(e, Math.max(1, Math.round(mag * EF.STAFF_BOSS_SPELL_TAKEN)), 1, id); return t; };
-  out(`one cast, no saves, effect ${expectedMagnitude(TRIPLE.effects[0], 30)} at L30 -> taken: court triple ${take('court', 3, 101, 1)} / single ${take('court', 1, 101, 2)}; open triple ${take('open', 3, 101, 3)} / single ${take('open', 1, 101, 4)}; staff boss (/10 spell) triple ${sb(3, 202, 5)} / single ${sb(1, 202, 6)}; 3x max DH court ${take('court', 3, 3100, 7)} (per write before S2.5: ${3 * Math.min(cap, Math.round(3100 * SL.SIFRIT_SPELL_TAKEN))})`);
+  // What ONE cast takes at once, no saves: a triple and a single both land at most the purse (3 s of the budget).
+  const take = (writes1, mag) => { const e = sifritEntity(1); let t = 0; for (let k = 0; k < writes1; k++) t += bossBudgetTake(e, 'me', mag, 0); return Math.round(t); };
+  out(`one cast at the fight's start, no saves, effect ${expectedMagnitude(TRIPLE.effects[0], 30)} at L30 -> taken now: triple ${take(3, 101)} / single ${take(1, 101)}; 3x max DH ${take(3, 3100)} (the rest is banked and lands at the budget's pace)`);
 }
-
 {
-  // Staff mini-boss outdoors (Daedra Lord x10): spell x0.1, then staffBossHit 1% of max per write (exteriorFoes.js:556-560).
+  // Staff mini-boss over a Daedra Lord row of 166 HP x10 at level 30: its budget is its health over ttkS when smaller
+  // than the reference fighter's (staffBossBudget); spells land whole since R4.4.
   const TRIPLE10 = custom([DH(1, 2, 99, 100, 10), DH(1, 2, 99, 100, 10), DH(1, 2, 99, 100, 10)], 2);
   const SINGLE10 = custom([DH(1, 2, 99, 100, 10)], 2);
+  const staff = () => { const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 166, health: 166, level: 30 }; EF.promoteStaffBoss(e, {}); return e; };
   for (const [name, s] of [['triple 1-2+99-100/10', TRIPLE10], ['single 1-2+99-100/10', SINGLE10]]) {
-    reseed(3);
-    const e = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [], maxHealth: 166, health: 166, level: 30 };
-    EF.promoteStaffBoss(e, {});
-    let casts = 0, writes = 0;
-    while (e.health > 0 && casts < 10000) {
-      casts++;
-      applySpell(s, 30, e, { hurt: (k, o) => { writes++; e.health -= EF.staffBossCastHit(e, Math.max(1, Math.round(k * EF.STAFF_BOSS_SPELL_TAKEN)), 1, o?.cast ?? null); } }, seeded, { entity: casterAt(100, 30) });
-    }
-    out(`staff boss Daedra Lord x10 (${e.maxHealth} HP, cap ${EF.staffBossHit(1e9, e.maxHealth, 1)}/write), ${name} (${sp(s, 100, false)} sp s100): ${casts} casts, ${writes} writes, ${fmt((casts - 1) * FASTEST)} s at 0.35 s, ${fmt((casts - 1) * PLAIN)} s at 0.70 s`);
+    const r = killBySpell(s, 30, 1, { seed: 3, staff });
+    out(`staff boss Daedra Lord x10 (${staff().maxHealth} HP, budget ${fmt(staff().bossBudget.dps, 1)}/s), ${name} (${sp(s, 100, false)} sp s100): ${r.casts} casts, ${r.writes} writes, ${fmt(r.t)} s at 0.35 s casts`);
   }
 }
 
 {
-  // MAG-05 scope: a Disintegrate kill (`whole`) on an outdoor staff boss still meets the spell share and staffBossHit
-  // (exteriorFoes.js:556-560 run before the whole test at :614).
+  // S4.2: applySpell refuses a Disintegrate on any marked foe (staff boss, elite, champion, raid leader) first.
   const e = { isPlayer: false, maxHealth: 166, health: 166 };
   EF.promoteStaffBoss(e, {});
-  const left = e.health, taken = EF.staffBossHit(Math.max(1, Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)), e.maxHealth, 1);
-  out(`Disintegrate on an outdoor staff boss (${e.maxHealth} HP): whole ${left} -> spell share ${Math.round(left * EF.STAFF_BOSS_SPELL_TAKEN)} -> staffBossHit ${taken} (${fmt((100 * taken) / e.maxHealth)}% of max)`);
-  // S4.2: applySpell now refuses a Disintegrate on any marked foe (staff boss, elite, champion, raid leader) first.
   out(`S4.2 Disintegrate refused (L30 caster): staff boss ${disintegrateRefuses(e, 30)}, wild elite ${disintegrateRefuses({ eliteFoe: true, level: 10 }, 30)}, plain foe L31 ${disintegrateRefuses({ level: 31 }, 30)}, plain foe L30 ${disintegrateRefuses({ level: 30 }, 30)}`);
 }
 
-out('\n### 4b. Party size vs solo (fix plan S2.4 accept and review focus 4): weak = 100 a blow every 0.833 s, strong = 3x max Damage Health at 0.35 s');
+out('\n### 4b. Party size vs solo (R4.4 accept, review focus 4): weak = 100 a blow every 0.833 s, strong = 3x max Damage Health at 0.35 s');
 const SWING = 0.833;
-const timeWeak = (where, n) => { const e = sifritEntity(n), w = door(where, e, {}, 100, n, false); return (Math.ceil(e.maxHealth / w) / n) * SWING; };
-const timeStrong = (where, n) => { const r = killBySpell(where, MAX3, 30, n, { fighters: n, seed: 11 }); return r.casts * FASTEST; };
-out('| where | n | HP | weak: party / solo time | strong: party / solo time | 1 strong + (n-1) weak: time / strong solo |');
-out('|---|---|---|---|---|---|');
-for (const where of ['court', 'open']) {
-  const w1 = timeWeak(where, 1), s1 = timeStrong(where, 1), hp1 = SL.sifritHpFor(1);
+// n fighters of one kind on Sifrit sized for n; each blow through its own fighter's purse.
+function partyTime(n, kind, seed = 11) {
+  const e = sifritEntity(n);
+  reseed(seed);
+  const next = Array(n).fill(0);
+  let t = 0;
+  while (e.health > 0 && t < 3600) {
+    const i = next.indexOf(Math.min(...next));
+    t = next[i];
+    if (kind[i] === 'weak') { e.health -= bossBudgetTake(e, i, 100, t * 1000); next[i] += SWING; }
+    else { applySpell(MAX3, 30, e, { hurt: (k) => { e.health -= bossBudgetTake(e, i, k, t * 1000); } }, seeded, { entity: casterAt(100, 30) }); next[i] += FASTEST; }
+  }
+  return t;
+}
+out('| n | HP | weak: party / solo time | strong: party / solo time | 1 strong + (n-1) weak: time / fastest alone |');
+out('|---|---|---|---|---|');
+{
+  const w1 = partyTime(1, ['weak']), s1 = partyTime(1, ['strong']);
   for (const n of [1, 2, 4, 8]) {
-    const hp = SL.sifritHpFor(n), wn = timeWeak(where, n), sn = timeStrong(where, n);
-    const mixed = hp / (hp1 / s1 + (n - 1) * (hp1 / w1));   // one strong fighter's rate plus n-1 weak fighters' rates
-    out(`| ${where} | ${n} | ${hp} | ${fmt(wn, 1)} s / ${fmt(w1, 1)} s = ${fmt(wn / w1, 2)} | ${fmt(sn, 1)} s / ${fmt(s1, 1)} s = ${fmt(sn / s1, 2)} | ${fmt(mixed, 1)} s / ${fmt(s1, 1)} s = ${fmt(mixed / s1, 2)} |`);
+    const wn = partyTime(n, Array(n).fill('weak')), sn = partyTime(n, Array(n).fill('strong'));
+    const mixed = partyTime(n, ['strong', ...Array(n - 1).fill('weak')]);
+    out(`| ${n} | ${SL.sifritHpFor(n)} | ${fmt(wn, 1)} s / ${fmt(w1, 1)} s = ${fmt(wn / w1, 2)} | ${fmt(sn, 1)} s / ${fmt(s1, 1)} s = ${fmt(sn / s1, 2)} | ${fmt(mixed, 1)} s / ${fmt(Math.min(w1, s1), 1)} s = ${fmt(mixed / Math.min(w1, s1), 2)} |`);
   }
 }
-out(`cap per write: court ${SL.sifritTitanDamage(sifritEntity(4), 1e9)} at n=4 (2% of her solo ${SL.sifritHpFor(1)}), open staffBossHit ${EF.staffBossHit(1e9, SL.sifritHpFor(4), 4)} at n=4`);
-out('Her health is 4300 n, so a party whose members are weaker than its strongest is slower than that one alone; C6 (R4, D13) replaces the scaling.');
+out(`guard per write at n=4: ${SL.sifritTitanDamage(sifritEntity(4), 1e9)} (2% of her health ${SL.sifritHpFor(4)}); the retired per-hit cap staffBossHit would have been ${EF.staffBossHit(1e9, SL.sifritHpFor(4), 4)}`);
+out('Her health is sized x(1 + 0.75 (n-1)) and each fighter counts by the share of the budget it uses, so a weaker member never makes a party slower than its fastest member alone (D13, R4.4).');
 
 // ---------------------------------------------------------------------------------------------------------------
 out('\n## 5. Spec B s3.4: 0.25 s TTK on Ancient Lich / Daedra Lord / King Lysandus');

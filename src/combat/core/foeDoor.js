@@ -3,15 +3,27 @@
 // striker's number and the foe's health, lifted verbatim out of the two hosts' `damageFoe` closures
 // (src/characters/exteriorFoes.js, the street/wilds pool; src/scenes/dungeonContext.js, the dungeon pool).
 // The hosts keep what is theirs: the gates before (dead, spared, yielded), the divert of a puppet's blow to its owner
-// (`deps.between`), and the events after (bout, death, wind-up, knockback). Nothing here changes a number: the two
-// modes are the two doors as they stood after R1 (S2.1 peer bound, S2.4 Sifrit court, S2.5 caps per cast), and
-// tools/combatAudit/foeDoorCases.mjs holds both to the baseline it recorded before the move.
-import { partyFoeLoses, noteFighter, foeFightersUpTo, takeWholeBlow, PARTY_ME } from '../../party/partyScale.js';
-import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT, SIFRIT_SPELL_TAKEN } from '../../systems/sifrit/sifritLaw.js';
+// (`deps.between`), and the events after (bout, death, wind-up, knockback). R2 changed no number: the two modes were
+// the two doors as they stood after R1 (S2.1 peer bound, S2.4 Sifrit court), held by tools/combatAudit/foeDoorCases.mjs.
+// R4.4 (13 C6, D13): a boss (staff boss, Sifrit) takes every blow through its per-fighter budget (balance/foes.js
+// bossBudgetTake), which replaced the spell shares, the 1% per-hit cap and R1's per-cast caps (S2.5).
+
+/** R4.4: the door's write on a budgeted boss. The purse has paid it, so Sifrit's per-write guard (guardSifritHealth,
+ *  a backstop for paths past the door) lets it through: a banked burst may land more than 2% at once.
+ *  @param {any} e @param {number} loss */
+function budgetedWrite(e, loss) {
+  const was = e.sifritFree;
+  e.sifritFree = true;
+  try { e.health -= loss; } finally { e.sifritFree = was; }
+}
+/** R4.4: whose purse a blow on a budgeted boss spends: this player, a peer by id, or the striking foe (an ally). */
+const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `p:${peerId}` : PARTY_ME) : striker ?? null);
+import { partyFoeLoses, noteFighter, takeWholeBlow, PARTY_ME } from '../../party/partyScale.js';
+import { sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../../systems/sifrit/sifritLaw.js';
+import { bossBudgetTake } from '../balance/foes.js';
 import { strikeTraits } from '../../characters/foeTraitsHost.js';
 import { bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
 import { MAGEBREAKER_SENTINEL } from '../../characters/magebreakerSentinel.js';
-import { STAFF_BOSS_SPELL_TAKEN, STAFF_BOSS_FIGHTERS_MAX, staffBossCastHit } from '../../characters/eliteFoes.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
 import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
@@ -19,11 +31,10 @@ import { cromwarkTitanheart, cromwarkTitanDamage } from '../../world/wild/cromwa
 import { foeTitle } from '../../characters/foeTitle.js';
 import { enemyDisplayName } from '../../characters/enemyBasics.js';
 
-/** The street/wilds pool (exteriorFoes.js): staff bosses' spell share and per-cast cap, the starfall circle ward,
- *  Cromwark's wardkeepers and titanhearts; Sifrit's cap skipped by a kill or a SetHealth. */
+/** The street/wilds pool (exteriorFoes.js): staff bosses' budget, the starfall circle ward, Cromwark's wardkeepers and
+ *  titanhearts. */
 export const FOE_DOOR_EXTERIOR = 'exterior';
-/** The dungeon pool (dungeonContext.js): Sifrit's court spell share after the divert, no party toughness on her,
- *  her cap on every write. */
+/** The dungeon pool (dungeonContext.js): no party toughness on Sifrit, her budget on every write. */
 export const FOE_DOOR_DUNGEON = 'dungeon';
 /** The city watch (cityGuards.js, R2.4): the shield pool and the write, no boss, party or ward arm. */
 export const FOE_DOOR_GUARD = 'guard';
@@ -39,7 +50,7 @@ export const FOE_DOOR_GUARD = 'guard';
  * @property {any} weapon  the player's striking item
  * @property {any} element  a spell landing's element
  * @property {any} striker  the foe whose blow it is
- * @property {number|null} cast  the cast id (ENM-16: caps per cast)
+ * @property {number|null} cast  the cast id (S2.5 capped per cast; R4.4's budget is per fighter and second, so the door reads none)
  */
 /**
  * @typedef {object} FoeDoorDeps  what the host lends the door (built once per pool)
@@ -66,7 +77,7 @@ export const FOE_DOOR_GUARD = 'guard';
  * @returns {{ damage: number, healthDamage: number, whole: boolean } | null}
  */
 export function applyFoeDamage(f, damage, o, deps) {
-  const { fromPlayer, bypassShield, kind, peer, peerId, whole, weapon, element, striker, cast } = o;
+  const { fromPlayer, bypassShield, kind, peer, peerId, whole, weapon, element, striker } = o;
   if (deps.mode === FOE_DOOR_GUARD) {
     if (deps.between(f, damage, false, o)) return null;
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
@@ -74,30 +85,27 @@ export function applyFoeDamage(f, damage, o, deps) {
     return { damage, healthDamage, whole: false };
   }
   const street = deps.mode === FOE_DOOR_EXTERIOR;
-  const _bossSpell = street && kind === 'spell' && !f.puppet && !!f.entity?.staffBoss;
   // A kill (whole) is not a blow: no fighters' toughness divides it, here or at the owner.
   const _whole = whole || takeWholeBlow(f.entity);
   // A peer's kill does nothing to her either (NET-14): only the striker is told.
   if (fromPlayer && sifritImmuneToKill(f.entity, _whole)) { if (!peer) deps.say?.(SIFRIT_IMMUNE_TEXT); return null; }
   if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, deps.thorns, deps.say);
   else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
-  if (street) {
-    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));
-    if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
-      const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
-      if (hitter != null) noteFighter(f, hitter, deps.now());
-      damage = staffBossCastHit(f.entity, damage, foeFightersUpTo(f, deps.now(), STAFF_BOSS_FIGHTERS_MAX), cast);   // ENM-16: per cast, not per write
-    }
+  if (street && !f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
+    const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
+    if (hitter != null) noteFighter(f, hitter, deps.now());
+    damage = bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), damage, deps.now());   // R4.4: per fighter and second
   }
   if (deps.between(f, damage, _whole, o)) return null;
-  // ENM-06: her court takes a spell's share as the open world does (the street's _bossSpell above)
-  if (!street && kind === 'spell' && f.entity?.sifrit && damage > 0) damage = Math.max(1, Math.round(damage * SIFRIT_SPELL_TAKEN));
   damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());
-    // ENM-06: no toughness on Sifrit - her health already grows with the players in her court (sifritHpFor)
-    f.entity.health -= sifritTitanDamage(f.entity, !bypassShield && !_whole && deps.tough(f) && !f.entity?.sifrit ? partyFoeLoses(f, healthDamage, deps.fightN(f)) : healthDamage, cast);
+    // ENM-06: no toughness on Sifrit - her health already grows with the players in her court (sifritHpFor); R4.4: her
+    // budget per fighter (the owner's copy: a puppet's blows left at `between`)
+    const boss = !bypassShield && !_whole && (f.entity?.sifrit || f.entity?.staffBoss);
+    if (boss) budgetedWrite(f.entity, bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), healthDamage, deps.now()));
+    else f.entity.health -= !bypassShield && !_whole && deps.tough(f) ? partyFoeLoses(f, healthDamage, deps.fightN(f)) : healthDamage;
     return { damage, healthDamage, whole: _whole };
   }
   const warded = !_whole && damage > 0 && f.circleWard?.() ? Math.max(1, Math.round(damage * STAR_CIRCLE_SHARE)) : damage;
@@ -109,6 +117,7 @@ export function applyFoeDamage(f, damage, o, deps) {
   const ward = !_whole && !bypassShield && loss > 0 ? cromwarkWardSource(f, deps.foes()) : null;
   const afterWard = ward ? cromwarkWardDamage(loss) : loss;
   if (ward) f.wardFlashUntil = performance.now() + 360;
-  f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : (!_whole && !bypassShield ? sifritTitanDamage(f.entity, afterWard, cast) : afterWard);
+  if (f.entity?.bossBudget && !_whole && !bypassShield) budgetedWrite(f.entity, afterWard);
+  else f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : afterWard;
   return { damage, healthDamage, whole: _whole };
 }

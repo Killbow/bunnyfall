@@ -10,7 +10,7 @@ import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { ENEMY_BASICS, isClassEnemyId } from './enemyBasics.js';
 import { WEAPON_MATERIALS } from './weapons.js';
 import { renownOpens } from '../items/sigil.js';
-import { capPerCast } from './castCap.js';
+import { setBossBudget, bossDpsRef, bossSoloHealth, FOES } from '../combat/balance/foes.js';
 import { markUnquiet } from '../revenants/unquietMark.js';
 
 export const ELITE_FOE_HEALTH_MULT = 5;
@@ -206,14 +206,22 @@ export const STAFF_BOSS_HEALTH_MULT = 10;
 export const STAFF_BOSS_DAMAGE_MULT = ELITE_FOE_DAMAGE_MULT;
 export const STAFF_BOSS_MIN_METAL = WEAPON_MATERIALS.Silver;
 export const STAFF_BOSS_ARMOR = 10;
-export const STAFF_BOSS_SPELL_TAKEN = 0.1;
+// R4.4 (13 C6, ENM-07/16): a staff boss takes blows through the per-fighter budget (balance/foes.js bossBudgetTake),
+// which replaced its spell share (x0.1), its 1% per-hit cap and R1's per-cast hold (S2.5). The three numbers below are
+// that retired rule, kept as a record for the balance table and the probes that print the before: the door reads none.
+export const STAFF_BOSS_SPELL_TAKEN = 1;
 export const STAFF_BOSS_HIT_SHARE = 0.01;
 export const STAFF_BOSS_FIGHTERS_MAX = 100;
+/** The retired per-hit cap (1% of max over the fighters), for the probes' before columns. */
 export const staffBossHit = (damage, maxHealth, fighters) =>
   Math.min(damage, Math.max(1, Math.round(((maxHealth > 0 ? maxHealth : 1) * STAFF_BOSS_HIT_SHARE) / Math.max(1, fighters))));
-// The same cap held per cast (S2.5, ENM-16): the writes of one cast (`cast`) share it; a write with no id is its own.
-export const staffBossCastHit = (entity, damage, fighters, cast = null) =>
-  capPerCast(entity, 'staff', cast, staffBossHit(Number.MAX_SAFE_INTEGER, entity?.maxHealth, fighters), damage);
+/**
+ * R4.4 (13 C6): a staff boss's budget per fighter: the reference fighter's at its level and lane (balance/foes.js
+ * bossDpsRef), or less when its health is smaller than ttkS seconds of that, so alone at the budget it never falls in
+ * under FOES.BOSS.ttkS whatever the staff made it. Its health is not sized for a party (D13 toughness comes from the
+ * fighters that hit it). @param {number} hp @param {number} [level] @param {boolean} [online]
+ */
+export const staffBossBudget = (hp, level = 30, online = undefined) => ({ dps: Math.min(bossDpsRef(level, online), Math.max(1, hp) / FOES.BOSS.ttkS), n: 1 });
 export const isStaffBoss = (entity) => !!entity?.staffBoss;
 /**
  * @param {any} entity
@@ -226,11 +234,18 @@ export function promoteStaffBoss(entity, { own = true, sizePct = 200, healthX = 
   entity.pacifyImmune = true;   // ENM-18, D11c: nor a staff boss
   if (own) {
     const base = entity.maxHealth || 1;
-    const hx = Number.isSafeInteger(hp) && hp >= 1 ? Math.min(1000000, hp) / base
+    const exact = Number.isSafeInteger(hp) && hp >= 1;
+    let hx = exact ? Math.min(1000000, hp) / base
       : Number.isFinite(healthX) && healthX >= 1 ? Math.min(100, healthX) : STAFF_BOSS_HEALTH_MULT;
+    // R4.4 (13 C6): x10 a kind's health was the whole rule; now a boss of that multiplier holds ttkS seconds of the
+    // reference fighter's budget at its level (bossSoloHealth, scaled by healthX / 10), never more than the kind's own
+    // x healthX (what peers' staffBossBound already accepts).
+    if (!exact) hx = Math.min(hx, (bossSoloHealth(entity.level) * hx) / STAFF_BOSS_HEALTH_MULT / base);
     entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * hx));
     entity.health = entity.maxHealth;
     entity.healthMult = (entity.healthMult ?? 1) * hx;
+    const b = staffBossBudget(entity.maxHealth, entity.level);
+    setBossBudget(entity, b.dps, b.n);   // R4.4: the owner's copy is the one the door budgets
   }
   const prior = Number.isFinite(entity.damageScale) && entity.damageScale > 0 ? entity.damageScale : 1;
   entity.damageScale = prior * STAFF_BOSS_DAMAGE_MULT;

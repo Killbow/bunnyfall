@@ -16,7 +16,9 @@
 // Cases: source (melee / spell / whole / peer / round, plus foe / bypass) x target (plain / staff boss / Sifrit /
 // titanheart / ward, plus traitBoss / shielded / starCircle)
 // x fighters (n = 1, 4), each three writes of the same amount (a whole write takes what health is left). Spell writes
-// carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps); a DoT round is one cast per round.
+// carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps until R4.4); a DoT round is one cast
+// per round. Since R4.4 (13 C6) a staff boss or Sifrit takes each write through its per-fighter budget
+// (balance/foes.js bossBudgetTake) at the fixed clock, so the rows show the purse (3 s of the budget, then the bank).
 // Math.random, performance.now and Date.now are fixed, so a run is byte-identical on an unchanged tree.
 //
 // guard     (R2.4) createCityGuards is built the same way and its `hurtGuard` called, on a plain and a shielded watchman.
