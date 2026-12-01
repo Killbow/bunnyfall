@@ -48,7 +48,7 @@ invariants:
 traps:
   - "Re-adding a load-time base repair makes the realm ledger (ledgerStep) flag honest characters as forged."
   - "claimBounty and claimOrcCamp must read camp form and pixel, not site ID."
-  - "Headsman Chop reads `healthShare` in `techniqueBlow.js` rather than a fixed multiplier."
+  - "`techniqueBlow.js` scales a blow's `wounded` bonus by `healthShare` rather than a fixed multiplier (Headsman's Chop, its first user, retired with the techniques in R6.2)."
   - "Turned or warded shafts must show the same 'Warded' / 'No footing' floaters as melee."
 dfu: []
 tags:
@@ -64,7 +64,7 @@ Combat ward refusals, Elite Breach lord phase wakeups, relayed body radii, town 
 
 ## Warded Blows, Wake Phase, and Relayed Radii
 
-- **Warded target refusal:** `pathLanded` (`src/characters/arcanePowers.js`), `setStrike` (`src/items/sigilSetPowers.js`), `src/scenes/dungeonContext.js` spell doors, and the `src/items/artifactEffects.js` drain guard all refuse warded targets. Turned or warded ranged shafts display the same `Warded` and `No footing` floaters as melee strikes. In `src/combat/technique/techniqueBlow.js`, Headsman Chop scales by `healthShare` instead of a fixed multiplier.
+- **Warded target refusal:** `pathLanded` (`src/characters/arcanePowers.js`), `setStrike` (`src/items/sigilSetPowers.js`), `src/scenes/dungeonContext.js` spell doors, and the `src/items/artifactEffects.js` drain guard all refuse warded targets. Turned or warded ranged shafts display the same `Warded` and `No footing` floaters as melee strikes. In `src/combat/technique/techniqueBlow.js`, a blow's `wounded` bonus scales by `healthShare` instead of a fixed multiplier.
 - **Breach wake, radii, and storeys:** `egLordsWake` (`src/net/eliteGates/egLords.js`) dispatches the initial phase immediately upon wake so a newly woken lord never turns blows for up to two seconds. Relayed body radius (`0.6` to `2.2`) travels per body via `egRadiusWire` and `egRadii` (`src/net/wire.js`, `src/net/eliteGates/egBodies.js`, and `src/net/eliteGates/egLink.js`), while `egStoreyApart` enforces storey separation in both `egHitBody` and `egStrikeTurned`. `src/net/online.js` runs pose ticks at `POSE_HZ = 10`.
 
 ## World Footprints, Claims, and Hotbar Guards

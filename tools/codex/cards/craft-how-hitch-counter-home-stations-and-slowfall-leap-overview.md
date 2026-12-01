@@ -33,7 +33,7 @@ invariants:
   - "`CRAFT_HOW` (`src/ui/profPages.js`) renders how-to notes for Smithing, Building, Outfitting, and Provisioning (`GATHER_HOW` covers gathering), while `journalKeyLabel` formats `Chronicle: <page> (Enhanced Plus) / <classic> (Classic)`."
   - "`src/ui/fpsCounter.js` flags frames taking `HITCH_MS = 50` ms or longer, retains hitch seconds for `HITCH_KEEP_MS = 60_000` ms alongside `frameSampleAt(stamp)` (`src/platform/frameClock.js`), and listens to `visibilitychange` so hidden tabs never report `0` FPS."
   - "`homeStationsServe(home)` checks `home?.mine === true`, and `stationOwnerHere` grants crafting-station access to every character on the owning account outside private visits while keeping storage, bed (`homeBedIsMine`), and decorator gated on `decorOwnerHere()`."
-  - "`motor.techniqueLaunch` and `src/combat/techniques.js` refuse leaps under Slowfall only while airborne, allowing grounded Leap Strike and Flying Kick launches under normal gravity (`techFlight`) before resuming Slowfall glide."
+  - "`motor.techniqueLaunch` refuses a leap under Slowfall only while airborne, so a grounded leap (today one from the ability rig, `src/combat/abilities/rig.js`; the Leap Strike and Flying Kick techniques retired in R6.2) flies under normal gravity (`techFlight`) before Slowfall glide resumes."
 traps:
   - "`homeStationsServe` applies to online service homes (`home.mine`), not offline deed-house furniture stored inside per-character saves."
   - "`ONLINE_CHECKPOINT_MS` in `src/saves/onlineCheckpoint.js` is `300_000` ms (`5` min), and `LIFT_FIELDS_KEPT` in `src/world/landformLiftWorld.js` is `32`."
@@ -49,7 +49,7 @@ tags:
 
 # Craft How-To Notes, Hitch Counter, Account Home Stations, and Slowfall Leaps
 
-Profession how-to notes, hitch tracking, account-wide home crafting stations, and grounded Slowfall leaps span `src/ui/profPages.js`, `src/ui/fpsCounter.js`, `src/homes/onlineHomes.js`, `src/player/motor.js`, and `src/combat/techniques.js`.
+Profession how-to notes, hitch tracking, account-wide home crafting stations, and grounded Slowfall leaps span `src/ui/profPages.js`, `src/ui/fpsCounter.js`, `src/homes/onlineHomes.js`, `src/player/motor.js`, and `src/combat/techniques.js` (its aim and flight geometry).
 
 ## Profession Notes and Frame Hitch Counter
 
@@ -59,4 +59,4 @@ Profession how-to notes, hitch tracking, account-wide home crafting stations, an
 ## Account Home Stations and Slowfall Leaps
 
 - **Account-shared stations (`/v1/homes/town`, `homes`):** `homeStationsServe(home)` (`src/homes/onlineHomes.js` and `src/homes/homeRent.js`) checks `home?.mine === true` on online service homes (not offline per-character save houses), and `stationOwnerHere` (`src/scenes/worldModes.js`) grants station use to any character on the owning account outside private visits while storage, bed (`homeBedIsMine`), and decorator stay gated on `decorOwnerHere()`.
-- **Grounded Slowfall launches:** `motor.techniqueLaunch` (`src/player/motor.js`) and `src/combat/techniques.js` refuse leaps under Slowfall only while airborne, running grounded Leap Strike and Flying Kick arcs under normal gravity (`techFlight`) before resuming Slowfall glide.
+- **Grounded Slowfall launches:** `motor.techniqueLaunch` (`src/player/motor.js`) refuses leaps under Slowfall only while airborne, so a grounded ability leap flies under normal gravity (`techFlight`) before Slowfall glide resumes. The Leap Strike and Flying Kick techniques that first used it are retired (R6.2).
