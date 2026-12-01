@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: Auras show again. None were drawing at all, and Sentinel's Banner and Hearthfire now wear their own look instead of falling back to Dagon's Fire.
 - Fixed: Leaving a mine with a wagon now asks whether to access your wagon and stay in the mine, not in the region outside. Dungeon exits name the dungeon again, and townspeople's lines that use your full name or an oath fill them in properly.
 
 ## 2026-12-01
