@@ -31,6 +31,7 @@ import {
 import { meanerMonstersOn } from './pcaaoMeanerMonsters.js';
 import { newOpening, openingBlow, criticalOpening } from './openingPool.js';
 import { OFFENCE, hyperbolicAboveKnee, lowSkillToHit } from './balance/offence.js';
+import { armourKeepCurve } from './balance/defence.js';
 import { RR_VENDOR, rrAdjustWeaponHitChanceMod, rrAdjustWeaponAttackDamage } from '../mods/rrRealism.js';
 
 export { MEANER_MONSTERS, meanerMonstersRow, meanerMonstersOn } from './pcaaoMeanerMonsters.js';
@@ -688,7 +689,14 @@ export function pcaaoPercentageReductionCalculationWithWeapon(item, armorMateria
 export function pcaaoPercentageReductionAverage(item, armorMaterial, damage, naturalDamResist, shieldQuickCheck, modules) {
   return table(shieldQuickCheck ? AVERAGE_SHIELD_ROWS : AVERAGE_ARMOR_ROWS, armorMaterial, damage, condOf(item, modules), naturalDamResist, pcaaoHardnessFactor(item));
 }
+// R4.2 (13 A3, C4): against a player the rows' keep passes the armour curve (src/combat/balance/defence.js
+// armourKeepCurve): leather and chain unchanged, end-game plate keeps ~35% of a blow instead of ~19%. Foes keep the rows.
+const playerArmour = (target, damage, reduced) => (isPlayer(target) && damage > 0 && reduced < damage
+  ? Math.max(reduced, unityRound(F(damage * F(armourKeepCurve(Math.max(0, reduced) / damage))))) : reduced);
 export function pcaaoArmorDamageReductionWithWeapon(attacker, target, damage, weapon, struckBodyPart, naturalDamResist, modules) {
+  return playerArmour(target, damage, armorReductionWithWeapon(attacker, target, damage, weapon, struckBodyPart, naturalDamResist, modules));
+}
+function armorReductionWithWeapon(attacker, target, damage, weapon, struckBodyPart, naturalDamResist, modules) {
   const liveStrength = stat(attacker, 'strength');
   let bluntWep = false, wepWeight = 1;
   if (weaponSkillOf(weapon) === SKILLS.BluntWeapon) { bluntWep = true; wepWeight = Math.ceil(effectiveUnitWeightInKg(weapon)); }
@@ -701,6 +709,9 @@ export function pcaaoArmorDamageReductionWithWeapon(attacker, target, damage, we
   return unityRound(F(damage * F(1 - naturalDamResist)));
 }
 export function pcaaoArmorDamageReductionWithUnarmed(attacker, target, damage, struckBodyPart, naturalDamResist, modules) {
+  return playerArmour(target, damage, armorReductionWithUnarmed(attacker, target, damage, struckBodyPart, naturalDamResist, modules));
+}
+function armorReductionWithUnarmed(attacker, target, damage, struckBodyPart, naturalDamResist, modules) {
   const liveStrength = stat(attacker, 'strength');
   if (shieldBlockSuccess) {
     const shield = leftHandShield(target);

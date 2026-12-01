@@ -1,6 +1,6 @@
 ---
 slug: defence-guard-floor-and-glance
-title: "Defence: Guard Floor (R4.1)"
+title: "Defence: Guard Floor, Armour Curve and Glance (R4.1-R4.2)"
 domain: combat
 kind: subcard
 parent: combat-formulas-and-power-ceiling
@@ -11,6 +11,9 @@ files:
   - src/combat/blowTaken.js
   - src/combat/abilities/racialIdentity.js
   - src/combat/formulas.js
+  - src/combat/glance.js
+  - src/combat/pcaao.js
+  - tools/combatAudit/characterScaling.mjs
   - src/items/lootPowers.js
   - tools/combatAudit/staEhp.mjs
   - tools/combatAudit/staProbes.mjs
@@ -25,6 +28,8 @@ invariants:
   - "`guardComposite` (`src/combat/balance/defence.js`) bends the product of a player's guards on -ln(keep) with `hyperbolicAboveKnee`: whole down to a keep of 0.40, never under `GUARD_FLOOR` 0.15 (owner decision D2: 15% of the mitigated blow)."
   - "`applyPlayerDamage` (`src/combat/core/playerDoor.js`) floors the composite of the formula tail's guards (shield-block share, racial guard: noted by `formulas.js` through `noteTailGuard`), what `playerDamageMods` let through (guard registries, Bulwark) and the evasions' chance (`registerPlayerBlowEvasion(name, fn, chanceOf)`), as expected value."
   - "Order: evasion roll, `playerDamageMods`, `guardFloor`, hit caps (`registerPlayerBlowCap`: Unyielding), Shield pool. `guardFloor` only raises a blow; a mod returning 0 is a veto the floor does not lift."
+  - "R4.2: against a player, `pcaaoArmorDamageReductionWithWeapon` / `WithUnarmed` pass the rows' keep through `armourKeepCurve` (whole to 0.55, bending towards 0.25: end-game plate 0.19 -> 0.35). Foes keep the rows."
+  - "R4.2: the formula tail's first term (`glanceBlow`, `src/combat/glance.js`) turns a non-player's landed blow on a player into a glance (25% lands) with `glanceChance(Dodging, AGI, wornArmourKg)`: `0.44 x reflex x (1 - kg / 28)`, reflex whole to Dodging 100 + AGI 100 and bent past it (at most 0.55)."
   - "Dawnward and the Raven's evasion are a loot evasion (`lootEvade`, chance `lootEvadeChance`: Dawnward one blow in `charges + 1`); `registerBlowTakenMod(name, fn, { guard: true })` marks the tail guards (`blowTakenGuardScale`)."
 traps:
   - "A new evasion that registers without `chanceOf` is not counted by the floor: its blows land as if it did not exist, so the expected keep can drop under 15%."
@@ -37,10 +42,10 @@ tags:
   - r4
 ---
 
-# Defence: Guard Floor (R4.1)
+# Defence: Guard Floor, Armour Curve and Glance
 
-Fix plan R4.1 (13 WP-21 defence half, STA-03): every guard multiplies and the composite passes one smooth floor.
+Fix plan R4.1 (STA-03): every guard multiplies and the composite passes one smooth floor. R4.2 (13 C4, STA-02): heavy armour keeps ~35%, and Dodging/Agility glance, gated by armour weight.
 
-- **Numbers:** `DEFENCE.GUARD` in `defence.js`, shown by `balanceConfig.js`.
+- **Numbers:** `DEFENCE` in `defence.js`, shown by `balanceConfig.js`.
 - **Door:** `guardFloor(dmg, guarded, tail, evade)` raises a blow so that tail x guards x (1 - evade) reads `guardComposite` of itself; a blow that is not evaded carries the floor's share of the evaded ones.
-- **Proof:** `staEhp.mjs` writes `guardKeepRaw` / `guardKeep` per build with every guard and evasion at its top (raw 3.0-3.4%, floored ~19.6-19.8%, PASS line); `staProbes.mjs` `STA-guard-floor` runs the stack through `hurtPlayer`, `STA-cap-after-floor` the order.
+- **Proof:** `staEhp.mjs` writes `guardKeepRaw` / `guardKeep` per build (raw 3.0-3.4%, floored ~19.7%) and the glance columns (end light glances ~25% of landed blows); `characterScaling.mjs` `pcaaoKeepVsIronSword` (plate L40 0.35) and `glanceChance`; `staProbes.mjs` `STA-guard-floor`, `STA-cap-after-floor`, `STA-glance`, `STA-armour-curve`.

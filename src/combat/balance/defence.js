@@ -1,7 +1,7 @@
 // @ts-check
-// R4 (fix plan R4.1, 13 WP-21 defence half, owner decision D2): THE DEFENCE NUMBERS - every bound R4 puts on the
+// R4 (fix plan R4.1-R4.2, 13 WP-21 defence half and C4, owner decision D2): THE DEFENCE NUMBERS - every bound R4 puts on the
 // defending side, as one frozen table and the curves they use. A leaf like ./offence.js: its readers
-// (src/combat/core/playerDoor.js) sit under modules balanceConfig.js imports.
+// (src/combat/core/playerDoor.js, src/combat/pcaao.js, src/combat/glance.js) sit under modules balanceConfig.js imports.
 import { hyperbolicAboveKnee } from './offence.js';
 
 export const DEFENCE = Object.freeze({
@@ -10,10 +10,21 @@ export const DEFENCE = Object.freeze({
   // stays whole; below it the curve bends towards `floor` and reaches it only when nothing would get through.
   // The curve works on -ln(keep), where multiplying guards add, with the same hyperbola as the offence composite.
   GUARD: Object.freeze({ floor: 0.15, kneeKeep: 0.40 }),
+  // R4.2 (13 A3, C4): PCAAO armour against a player. Today's rows keep 18-19% of a blow on end-game plate; the target is
+  // ~35%. A keep down to `kneeKeep` (leather, chain, low plate) is whole; below it the keep bends towards `leastKeep`.
+  ARMOUR: Object.freeze({ kneeKeep: 0.55, leastKeep: 0.25 }),
+  // R4.2 (13 A5, C4, spec A RT-05; STA-02): Dodging and Agility turn a foe's landed blow into a glance (`share` of it
+  // lands) instead of moving PCAAO's to-hit sum. Reflex = `dodgeWeight * Dodging / 100 + agilityWeight * (AGI - 50) / 50`,
+  // whole up to 1 (Dodging 100, AGI 100) and bending towards 1 + `reflexSpan` past it (R3 already bounds Dodging's
+  // to-hit part). Chance = `atFull * reflex * (1 - wornArmourKg / weightKg)`: 44% unarmoured, ~25% in a leather suit
+  // (12.25 kg), ~5% in chain (24.75 kg), none in plate from 28 kg.
+  GLANCE: Object.freeze({ share: 0.25, atFull: 0.44, dodgeWeight: 0.75, agilityWeight: 0.25, reflexSpan: 0.25, weightKg: 28 }),
 });
 
 const GUARD_KNEE_X = -Math.log(DEFENCE.GUARD.kneeKeep);
 const GUARD_SPAN_X = Math.log(DEFENCE.GUARD.kneeKeep / DEFENCE.GUARD.floor);
+const ARMOUR_KNEE_X = -Math.log(DEFENCE.ARMOUR.kneeKeep);
+const ARMOUR_SPAN_X = Math.log(DEFENCE.ARMOUR.kneeKeep / DEFENCE.ARMOUR.leastKeep);
 
 /** A keep through the log-space curve: whole down to the knee, then bending towards the knee's keep x e^-span. */
 const bentKeep = (/** @type {number} */ keep, /** @type {number} */ kneeX, /** @type {number} */ spanX) => {
@@ -29,5 +40,28 @@ const bentKeep = (/** @type {number} */ keep, /** @type {number} */ kneeX, /** @
  */
 export const guardComposite = (rawKeep) => bentKeep(rawKeep, GUARD_KNEE_X, GUARD_SPAN_X);
 
-/** The asymptote, for readers that show or check it. */
+/**
+ * R4.2: the share of a blow PCAAO armour lets through to a player, after the curve: whole down to 0.55, then bending
+ * towards 0.25 (end-game plate 0.19 -> ~0.35).
+ * @param {number} keep  reduced / unreduced from the PCAAO rows (natural resistance included)
+ */
+export const armourKeepCurve = (keep) => bentKeep(keep, ARMOUR_KNEE_X, ARMOUR_SPAN_X);
+
+/**
+ * R4.2: the chance a landed blow glances off a player, from effective Dodging, live Agility and worn armour weight.
+ * @param {number} dodging @param {number} agility @param {number} wornKg
+ */
+export function glanceChance(dodging, agility, wornKg) {
+  const G = DEFENCE.GLANCE;
+  const gate = 1 - Math.max(0, Number(wornKg) || 0) / G.weightKg;
+  if (!(gate > 0)) return 0;
+  const reflex = (G.dodgeWeight * Math.max(0, Number(dodging) || 0)) / 100 + (G.agilityWeight * ((Number(agility) || 0) - 50)) / 50;
+  if (!(reflex > 0)) return 0;
+  return G.atFull * hyperbolicAboveKnee(reflex, 1, G.reflexSpan) * Math.min(1, gate);
+}
+
+/** The asymptotes, for readers that show or check them. */
 export const GUARD_FLOOR = DEFENCE.GUARD.floor;
+export const ARMOUR_LEAST = DEFENCE.ARMOUR.leastKeep;
+/** The most a glance chance can be (unarmoured, every reflex past the bend). */
+export const GLANCE_MOST = DEFENCE.GLANCE.atFull * (1 + DEFENCE.GLANCE.reflexSpan);

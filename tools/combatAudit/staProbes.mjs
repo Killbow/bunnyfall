@@ -10,7 +10,7 @@ const savingThrowProbe = (t, wardRoll) => { let first = true; return savingThrow
 import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod, registerPlayerBlowEvasion, registerPlayerBlowCap, setOneShotGuardClock, ONE_SHOT_GUARD_S } from '../../src/characters/playerEntity.js';
 import { GUARD_TOPS, guardRoom } from '../../src/characters/powerCeiling.js';
 import { noteTailGuard } from '../../src/combat/core/playerDoor.js';
-import { guardComposite, GUARD_FLOOR } from '../../src/combat/balance/defence.js';
+import { guardComposite, GUARD_FLOOR, glanceChance, GLANCE_MOST, armourKeepCurve, ARMOUR_LEAST } from '../../src/combat/balance/defence.js';
 import { mulberry } from '../heroMeasure.mjs';
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
@@ -215,6 +215,21 @@ export function probes() {
     registerPlayerDamageMod('audit-guard99', null);
     const took = e.maxHealth - e.health;
     fixed('STA-cap-after-floor', took === 100, `1000 through a 99% guard (floor ${(guardComposite(0.01) * 100).toFixed(1)}%) and a cap of 100 -> ${took}`);
+  }
+  // 5d. R4.2 glance (STA-02, fixed by R4.2): Dodging and Agility make a foe's landed blow glance, gated by worn armour
+  //     weight; bounded past 100 (R3 already bounds Dodging's to-hit part), never above GLANCE_MOST, none in plate.
+  {
+    const leather = glanceChance(100, 100, 12.25), bare = glanceChance(100, 100, 0), plate = glanceChance(100, 100, 30.5);
+    const grid = [0, 50, 100, 140, 196, 200, 999].map((d) => glanceChance(d, 115, 0));
+    const monotone = grid.every((c, i) => i === 0 || c >= grid[i - 1]);
+    fixed('STA-glance', Math.abs(leather - 0.25) < 0.01 && plate === 0 && monotone && grid.at(-1) < GLANCE_MOST && bare > leather,
+      `Dodging 100 / AGI 100: leather 12.25 kg ${leather.toFixed(3)}, unarmoured ${bare.toFixed(3)}, plate 30.5 kg ${plate}; AGI 115 unarmoured at Dodging 0/50/100/140/196/200/999: ${grid.map((c) => c.toFixed(3)).join('/')} (most ${GLANCE_MOST.toFixed(3)})`);
+  }
+  // 5e. R4.2 armour curve: a player's PCAAO armour keep bends from 0.55 towards 0.25 (end-game plate 0.19 -> ~0.35).
+  {
+    const rows = [1, 0.74, 0.55, 0.42, 0.19, 0.05, 0].map((k) => [k, armourKeepCurve(k)]);
+    fixed('STA-armour-curve', rows.every(([k, c], i) => c >= k - 1e-9 && c >= ARMOUR_LEAST - 1e-9 && (i === 0 || c <= rows[i - 1][1] + 1e-9)) && Math.abs(armourKeepCurve(0.19) - 0.35) < 0.02,
+      `keep ${rows.map(([k, c]) => `${k} -> ${c.toFixed(3)}`).join(', ')}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);

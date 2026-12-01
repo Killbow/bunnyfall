@@ -25,6 +25,7 @@ import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
 import { blowTaken, blowTakenGuardScale } from './blowTaken.js';
 import { noteTailGuard } from './core/playerDoor.js';
+import { glanceBlow } from './glance.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, openingBlow } from './openingPool.js';
@@ -34,6 +35,7 @@ import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups
 
 // R2.4: the attack tail's terms (calculateAttackDamage), in the order they run
 const TAIL = Object.freeze({
+  glance: registerModifier('formulas.glance', 'armour', 'calculateAttackDamage: a foe blow at the player glances off (Dodging, Agility, armour weight; R4.2)'),
   preview: registerModifier('formulas.preview-physical', 'ability', 'calculateAttackDamage: the ability preview factor on a physical actor'),
   foeScale: registerModifier('formulas.foe-damage-scale', 'tail', 'calculateAttackDamage: an enemy entity damageScale (elite, boss, wild giant)'),
   blight: registerModifier('formulas.cromwark-blight', 'tail', 'calculateAttackDamage: Cromwark haze and blight on a foe blow at the player'),
@@ -323,7 +325,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   const pool = opening ? Object.assign(opening, newOpening(unaware)) : newOpening(unaware);
   if (attacker.isPlayer && !attacker.peer) noteSkillChallenge(attacker, target);
   if (target.isPlayer && !target.peer) noteSkillChallenge(target, attacker);
-  const notes = { critical: false, backstab: false, hit: false, ineffective: false };
+  const notes = { critical: false, backstab: false, hit: false, ineffective: false, glanced: false };
   let struckPart = -1;
   const report = (damage) => {
     if (_playerAttackHook && attacker.isPlayer && !attacker.peer) {
@@ -412,6 +414,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   // today's order and rounding; nothing is capped (balanceConfig.js `enforce` is off)
   const takenInfo = { kind: weapon && weaponSkillUsed(weapon.templateIndex) === SKILLS.Archery ? 'arrow' : 'melee', ...(blowInfo ?? {}) };
   const tail = makePacket(damage, { kind: takenInfo.kind });
+  addTerm(tail, { id: TAIL.glance, op: 'fn', fn: (d) => { const g = glanceBlow(attacker, target, d, rolls, notes); if (g < d) say?.(localizedText('combat.glance', 'The blow glances off.')); return g; } });
   addTerm(tail, { id: TAIL.preview, op: 'scale', k: 1.20, when: (d) => d > 0 && !target.isPlayer && !target.peer && previewPhysicalActor(attacker) });
   addTerm(tail, { id: TAIL.foeScale, op: 'scale', floor1: true, k: () => attacker.damageScale, when: (d) => !attacker.isPlayer && d > 0 && Number.isFinite(attacker.damageScale) && attacker.damageScale !== 1 });
   addTerm(tail, { id: TAIL.blight, op: 'scale', floor1: true, k: () => foeDamageMult(), when: (d) => !attacker.isPlayer && target?.isPlayer && d > 0 && foeDamageMult() > 1 });

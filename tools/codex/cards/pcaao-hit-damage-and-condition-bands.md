@@ -22,7 +22,7 @@ related:
 invariants:
   - "`pcaaoSuccessfulHit` clamps final hit chance to `PCAAO_HIT_CHANCE_MIN = 3` through `PCAAO_HIT_CHANCE_MAX = 97` in both directions."
   - "`pcaaoDamageModifier` equals `floor((STR - 50) / 10)`, and `pcaaoWeaponToHit` equals `materialModifier * 2 + 2` (giving Daedric `+14` rather than stock `+60`)."
-  - "The defender's Dodging subtracts `pcaaoDodgeToHit` (`trunc(s / 2)` to 100, then `0.28` a point bending towards 90 in all, R3.4); against a player, Dodging cannot push an elite, staff boss, Sifrit or relay stand-in under 50%."
+  - "The defender's Dodging subtracts `pcaaoDodgeToHit` (`trunc(s / 2)` to 100, then `0.28` a point bending towards 90 in all, R3.4); since R4.2 Dodging and Agility also make a landed foe blow glance (`src/combat/glance.js`, weight-gated); against a player, Dodging cannot push an elite, staff boss, Sifrit or relay stand-in under 50%."
   - "A player striker adds `lowSkillToHit(skill)` (`src/combat/balance/offence.js`, R3.3) after `ceil(skill * 1.5)`; foes do not."
   - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `pcaaoCritChance` = `crit / (4 - luckTerm)`, `pcaaoLuckTerm` continuous and clamped to -2..2 (divisor 2..6), at most `OFFENCE.CRIT.chanceMost` 60% (R3.2, D3); the multiplier is `pcaaoCritMultiplier` (x2.0 at 100, bending towards x2.8), and a critical on an opened blow adds its bonus into the opening pool (`criticalOpening`). `combatStats.criticalModel` reads the same two functions."
 traps:

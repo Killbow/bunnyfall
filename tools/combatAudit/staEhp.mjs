@@ -4,6 +4,9 @@
 // R4.1: each build's composite guard keep (every percentage guard registry at its top, the build's shield-block share,
 // the largest racial guard, every evasion as expected value) before (`guardKeepRaw`) and after the production guard
 // floor (`guardKeep`, src/combat/core/playerDoor.js guardFloor), and the class-foe EHP with those guards on.
+// R4.2: every blow passes the production glance (src/combat/glance.js, as the formula tail rolls it) after PCAAO, whose
+// armour now bends for a player; `wornKg`, `glanceChance`, `monGlanceRate` / `clsGlanceRate` (share of landed blows
+// that glanced) and `monAvoided` / `clsAvoided` (share of the landed damage the glances took off).
 // Run: node tools/combatAudit/staEhp.mjs [--arena2 <dir>] [--n 2000]
 //      ARENA2: --arena2, else $ARENA2_PATH, else ../bunnyfall-data/ARENA2 (class careers); missing data is an error.
 //      --n 2000 is the default and what the committed sta_ehp_*.csv were written with.
@@ -17,6 +20,7 @@ import { assignEnemyEquipment } from '../../src/combat/enemyEquipment.js';
 import { savingChance, savingThrow, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
 import { GUARD_TOPS, GUARD_LEAST, guardRoom, openGuardCeiling, closeGuardCeiling } from '../../src/characters/powerCeiling.js';
 import { guardFloor } from '../../src/combat/core/playerDoor.js';
+import { glanceBlow, playerGlanceChance, wornArmourKg } from '../../src/combat/glance.js';
 import { GUARD_FLOOR } from '../../src/combat/balance/defence.js';
 import { shieldBlockShare } from '../../src/combat/meleeRework.js';
 import { RACIAL_TRAITS } from '../../src/combat/abilities/racialProfiles.js';
@@ -38,18 +42,21 @@ const CLASS_FOE = 145;
 const career = { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0 };
 
 export function meanTaken(p, id, L, n, seed) {
-  let taken = 0, hits = 0;
+  let taken = 0, hits = 0, glanced = 0, unglanced = 0;
   for (let s = 0; s < n; s++) {
     const r = mulberry(seed * 100003 + id * 7919 + s);
     const e = makeEnemyEntity(id, ENEMY_BASICS[id], id >= 128 ? { ...career, hitPointsPerLevel: 12, name: 'foe' } : career, L, r);
     let weapon = null;
     if (id >= 128) { const eq = assignEnemyEquipment(e, 0, L, r); weapon = eq.rightHand ? { ...eq.rightHand, maxCondition: 1e9, currentCondition: 1e9 } : null; }
     p.health = p.maxHealth;
-    const t = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 });
-    const d = t > 0 && Number.isFinite(e.damageScale) && e.damageScale !== 1 ? Math.max(1, Math.round(t * e.damageScale)) : t;
-    taken += d; if (d > 0) hits++;
+    const t0 = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 });
+    const notes = { glanced: false };
+    const t = glanceBlow(e, p, t0, r, notes);
+    const scale = (x) => (x > 0 && Number.isFinite(e.damageScale) && e.damageScale !== 1 ? Math.max(1, Math.round(x * e.damageScale)) : x);
+    const d = scale(t);
+    taken += d; unglanced += scale(t0); if (d > 0) hits++; if (notes.glanced) glanced++;
   }
-  return { mean: taken / n, hitRate: hits / n };
+  return { mean: taken / n, hitRate: hits / n, glanceRate: hits ? glanced / hits : 0, avoided: unglanced > 0 ? 1 - taken / unglanced : 0 };
 }
 
 // Every percentage guard registry at its top (GUARD_TOPS), through the production guardRoom, inside one ceiling.
@@ -123,6 +130,8 @@ export function run(arena2, n) {
         tier: T.tier, level: T.L, build: B.build, hp, monsterId: T.monster,
         monHitRate: +mon.hitRate.toFixed(3), monMeanPerSwing: +mon.mean.toFixed(2), monSwingsToKill: +(hp / Math.max(0.01, mon.mean)).toFixed(1), monEhpVsNaked: +(hp * ref.mon.mean / Math.max(0.01, mon.mean)).toFixed(0),
         clsHitRate: +cls.hitRate.toFixed(3), clsMeanPerSwing: +cls.mean.toFixed(2), clsSwingsToKill: +(hp / Math.max(0.01, cls.mean)).toFixed(1), clsEhpVsNaked: +(hp * ref.cls.mean / Math.max(0.01, cls.mean)).toFixed(0),
+        wornKg: +wornArmourKg(p).toFixed(2), glanceChance: +playerGlanceChance(p).toFixed(3),
+        monGlanceRate: +mon.glanceRate.toFixed(3), monAvoided: +mon.avoided.toFixed(3), clsGlanceRate: +cls.glanceRate.toFixed(3), clsAvoided: +cls.avoided.toFixed(3),
         guardKeepRaw: +guard.raw.toFixed(4), guardKeep: +guard.kept.toFixed(4),
         clsEhpAllGuardsRaw: +(hp * ref.cls.mean / Math.max(0.01, cls.mean * guard.raw)).toFixed(0),
         clsEhpAllGuards: +(hp * ref.cls.mean / Math.max(0.01, cls.mean * guard.kept)).toFixed(0),

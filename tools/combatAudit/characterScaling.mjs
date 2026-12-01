@@ -24,6 +24,7 @@ import {
 } from '../../src/combat/pcaao.js';
 import { skillsLevel } from '../../src/characters/enemyEntity.js';
 import { STRUCK_BODY_PARTS } from '../../src/combat/formulas.js';
+import { playerGlanceChance, wornArmourKg } from '../../src/combat/glance.js';
 
 const OVERHAUL = { Enabled: true, equipmentDamageEnhanced: false, fadingEnchantedItems: false, fixedStrengthDamageModifier: true, armorHitFormulaRedone: true, criticalStrikesIncreaseDamage: true, conditionBasedEffectiveness: true, softMaterialRequirements: true };
 export const MODS = pcaaoModules((k) => OVERHAUL[k], () => undefined);
@@ -100,6 +101,7 @@ export function toHitAgainst(p, L, foe) {
 const liveSkill = (p, id) => p.skills[id];
 
 // Share of a 100-point iron-longsword blow kept after PCAAO armour (averaged over struck parts), no shield block.
+// R4.2: through the production reduction, so the player's armour curve is in it.
 export function armourKeep(p) {
   const attacker = { isPlayer: false, isClass: true, level: p.level, stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 50])), skills: skillsLevel(p.level), activeEffects: [] };
   const weapon = mintCondition({ group: 'Weapons', templateIndex: 120, material: 0, name: 'Longsword' });
@@ -138,6 +140,7 @@ export function rows(arena2) {
         armorLabelAvg: +(avg(p.armorValues.map((v) => Math.trunc((100 - v) / 5)))).toFixed(1),
         pcaaoKeepVsIronSword: +armourKeep(p).toFixed(3), pcaaoNaturalResist: +pcaaoNaturalDamageResistance(p).toFixed(3),
         shieldBlockChance: +shieldBlockChance(p).toFixed(3),
+        wornKg: +wornArmourKg(p).toFixed(2), glanceChance: +playerGlanceChance(p).toFixed(3),
         toHitLow_pcaao: +low.pcaao.toFixed(1), toHitLow_pcaaoClamped: +low.pcaaoClamped.toFixed(1), toHitLow_classic: +low.classicClamped.toFixed(1),
         toHitHigh_pcaao: +high.pcaao.toFixed(1), toHitHigh_pcaaoClamped: +high.pcaaoClamped.toFixed(1), toHitHigh_classic: +high.classicClamped.toFixed(1),
       });
@@ -158,6 +161,6 @@ if (isMain(import.meta.url)) {
   const list = rows(arena2);
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, toCsv(list));
-  console.table(list.map((r) => ({ a: r.archetype, L: r.level, hp: r.hpOffline, hpOn: r.hpOnlineRenownL, hpFirm: r.hpOnlineMaxFirm, mp: r.mp, fat: r.fatigue, restHp: r.restHpPerHour, keep: r.pcaaoKeepVsIronSword, blk: r.shieldBlockChance, lowP: r.toHitLow_pcaaoClamped, lowC: r.toHitLow_classic, hiP: r.toHitHigh_pcaaoClamped, hiC: r.toHitHigh_classic })));
+  console.table(list.map((r) => ({ a: r.archetype, L: r.level, hp: r.hpOffline, hpOn: r.hpOnlineRenownL, hpFirm: r.hpOnlineMaxFirm, mp: r.mp, fat: r.fatigue, restHp: r.restHpPerHour, keep: r.pcaaoKeepVsIronSword, glance: r.glanceChance, blk: r.shieldBlockChance, lowP: r.toHitLow_pcaaoClamped, lowC: r.toHitLow_classic, hiP: r.toHitHigh_pcaaoClamped, hiC: r.toHitHigh_classic })));
   console.log(`wrote ${outPath} (${list.length} rows)`);
 }

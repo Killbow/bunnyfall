@@ -46,3 +46,69 @@ The armour-only columns of `sta_ehp_physical.csv` do not move in R4.1 (no guard 
 draws no roll), staEhp differs (the new columns). Checks: `npm run lint` (changed files), `npm run types`,
 `worldBudgetCheck`, `routesCheck`, `codex:check` pass; `tools/combatAbilities.test.mjs` 21/21; `eqpProbes`,
 `xvItemsNet`, `netProbe`, `gapPeripheral`, `staBuffs` run clean.
+
+## R4.2 glance and armour curve (branch `combat/r4-2-glance`, base `combat/r4-1-floor`)
+
+Reading of the acceptance: 13 A3 sets "heavy / light / unarmoured kept (armour only) ~35% / ~60% / ~85%" (today 18% /
+72% / 85%) and "Dodging 100 + AGI 100 avoid ~25% of blows". The fix plan's "heavy keeps 35% from armour" is read as
+A3's *kept* share (heavy plate lets ~35% of a blow through), not as a 35% reduction (plate already reduces ~81%).
+If the lead meant the other reading, the armour curve is one function (`armourKeepCurve`), one call site
+(`pcaao.js playerArmour`) and `DEFENCE.ARMOUR`: drop those and the glance stands alone.
+
+Done:
+- `defence.js`: `DEFENCE.ARMOUR` `{ kneeKeep: 0.55, leastKeep: 0.25 }` and `armourKeepCurve` (same log-space bend as
+  the guard floor); `DEFENCE.GLANCE` `{ share: 0.25, atFull: 0.44, dodgeWeight: 0.75, agilityWeight: 0.25,
+  reflexSpan: 0.25, weightKg: 28 }` and `glanceChance(dodging, agility, wornKg)` = `0.44 x bend(0.75 D/100 +
+  0.25 (AGI-50)/50) x (1 - kg/28)` (spec A RT-05 gate; reflex whole to 1, bent towards 1.25: at most 55%).
+- `pcaao.js`: `pcaaoArmorDamageReductionWithWeapon` / `WithUnarmed` pass the player's reduced blow through the curve
+  (foes keep the rows), so `characterScaling.mjs`' keep column and every host see it; armour pierce acts after it.
+- `src/combat/glance.js` (new leaf): `wornArmourKg` (every worn Armor piece, shield included), `playerGlanceChance`,
+  `glanceBlow`; the first term of the `calculateAttackDamage` tail (`formulas.glance`, A6 category `armour`), so both
+  cores and every host (dungeon, street, guards, archers) roll it; "The blow glances off." through the host's `say`;
+  `notes.glanced`. Only a non-player's blow at a non-peer player; PvP unchanged.
+- Probes: `staEhp.mjs` applies the production glance after PCAAO (columns `wornKg`, `glanceChance`, `*GlanceRate`,
+  `*Avoided`); `characterScaling.mjs` columns `wornKg`, `glanceChance`; `staProbes.mjs` `STA-glance`,
+  `STA-armour-curve`. `meleeCore.mjs` needs no edit: its enemy-to-player rows and the natural-resist probe move.
+
+Acceptance (`sta_ehp_physical.csv`, before = R4.1 branch; `character_scaling.csv`):
+
+| tier | build | kg | glance chance | landed blows glanced (monster / class foe) | damage avoided | EHP vs naked, monster | class foe |
+|---|---|---|---|---|---|---|---|
+| early L5 | light | 12.25 | 0.086 | 0.080 / 0.081 | 6% | 86 -> 91 | 76 -> 81 |
+| early L5 | heavy / hybrid | 32.25 | 0 | 0 | 0 | 178 -> 178 | 146 -> 146 |
+| early L5 | mage | 0 | 0.127 | 0.122 / 0.119 | 9% | 52 -> 57 | 50 -> 55 |
+| mid L20 | light | 12.25 | 0.225 | 0.240 / 0.224 | 17-18% | 243 -> 295 | 244 -> 293 |
+| mid L20 | heavy (ebony plate + kite) | 16 | 0.171 | 0.161 / 0.178 | 12% | 1006 -> 955 | 1006 -> 979 |
+| mid L20 | mage | 0 | 0.374 | 0.401 / 0.380 | 28-30% | 138 -> 197 | 138 -> 192 |
+| mid L20 | hybrid (chain) | 28.5 | 0 | 0 | 0 | 697 -> 630 | 677 -> 618 |
+| end L40 | light | 12.25 | **0.247** | **0.236 / 0.262** | 18-19% | 692 -> 839 | 548 -> 675 |
+| end L40 | heavy | 40 | 0 | 0 | 0 | 3381 -> **1980** | 4271 -> **2061** |
+| end L40 | mage | 0 | 0.418 | 0.389 / 0.425 | 29-31% | 313 -> 441 | 314 -> 456 |
+| end L40 | hybrid | 34.25 | 0 | 0 | 0 | 2022 -> 1520 | 2299 -> 1600 |
+
+- Light build avoids ~25% of landed blows at end (0.236-0.262): **met**. Light total keep (armour 0.74 x glance
+  0.81) ~0.60, A3's light ~60%.
+- Heavy armour keep vs an iron longsword (`pcaaoKeepVsIronSword`, warrior plate): L20 0.42 -> 0.45, L30 0.22 -> 0.36,
+  L40 0.19 -> **0.35**, L50 0.18 -> **0.35**: **met** (A3 ~35%). Thief leather 0.74 and mage 0.86 unchanged.
+- Daggerfall's weights make ebony plate as light as leather (12.25 kg for the seven pieces), so the mid-tier "heavy"
+  archetype (ebony plate + kite shield, 16 kg) glances 17%. That is the weight gate working as specified (spec A gates
+  on kilograms, not on the armour's class); flagged for the owner.
+- The guard floor of R4.1 is unchanged (the glance and armour are mitigation, before the guards, as 13 A5).
+
+Not done in this half (R4.2 lists them as closed by 13 C4; left for the lead with a recommendation):
+- STA-10 / EQP-07 (fold "Armor Rating" points worth 1/5 of an item point; under PCAAO they only move the to-hit sum,
+  which sits clamped at 97 for raw 105-226): scaling x5 would make "+N armour" lines the dominant defence against
+  the 97 clamp; relabelling them as "-N to be hit" would still overstate them. Recommendation: relabel the display
+  (`entityArmorDisplayMod`, the Firmament `armor` words) in a UI PR, or fold the points into the armour curve's keep.
+- STA-12 (online HP layers compress warrior:mage HP to 1.74x at L45): an HP-layer change (Renown, Firmament, the
+  even-HP floor) outside the defence files; not touched.
+
+Other datasets that read enemy-to-player damage will move with R4.2 (not regenerated here; other lane / the lead):
+`enemyDatasets.mjs` (kill cost), `benchmarks.mjs` if a row takes foe damage, `bossDatasets.mjs` (boss blows at the
+player). `golden.mjs --check --only staEhp,meleeCore`: both differ (staEhp: glance and armour columns; meleeCore:
+`melee_enemy_to_player.csv` and the natural-resist probe's player-on-daedric rows in `melee_core_probes.json`);
+`melee_core.csv` and `melee_core_speed.csv` (player -> foe) identical.
+
+Checks: lint (changed files), `npm run types`, `worldBudgetCheck`, `routesCheck`, `codex:check` pass;
+`combatAbilities` + `combatAbilityMilestones` tests 72/72; `eqpProbes`, `xvItemsNet`, `netProbe`, `xvOver100`,
+`cleaveOnce`, `foeDoorCases --check` clean. Browser testing was not possible in this session.

@@ -167,43 +167,43 @@
   {
    "END_STR_WIL": 50,
    "naturalResist": 0,
-   "daedricEdged100": 34,
-   "daedricBlunt100": 40,
+   "daedricEdged100": 41,
+   "daedricBlunt100": 44,
    "unarmoured100": 100
   },
   {
    "END_STR_WIL": 100,
    "naturalResist": 0.2,
-   "daedricEdged100": 14,
-   "daedricBlunt100": 20,
+   "daedricEdged100": 33,
+   "daedricBlunt100": 35,
    "unarmoured100": 80
   },
   {
    "END_STR_WIL": 125,
    "naturalResist": 0.2,
-   "daedricEdged100": 14,
-   "daedricBlunt100": 20,
+   "daedricEdged100": 33,
+   "daedricBlunt100": 35,
    "unarmoured100": 80
   },
   {
    "END_STR_WIL": 150,
    "naturalResist": 0.2,
-   "daedricEdged100": 14,
-   "daedricBlunt100": 20,
+   "daedricEdged100": 33,
+   "daedricBlunt100": 35,
    "unarmoured100": 80
   },
   {
    "END_STR_WIL": 175,
    "naturalResist": 0.2,
-   "daedricEdged100": 14,
-   "daedricBlunt100": 20,
+   "daedricEdged100": 33,
+   "daedricBlunt100": 35,
    "unarmoured100": 80
   },
   {
    "END_STR_WIL": 200,
    "naturalResist": 0.2,
-   "daedricEdged100": 14,
-   "daedricBlunt100": 20,
+   "daedricEdged100": 33,
+   "daedricBlunt100": 35,
    "unarmoured100": 80
   }
  ],
@@ -214,147 +214,147 @@
    "craftH": 0,
    "identifier": 8,
    "edgedRowExists": true,
-   "damageOf100": 50
+   "damageOf100": 51
   },
   {
    "armour": "ebony",
    "craftH": 2,
    "identifier": 8,
    "edgedRowExists": true,
-   "damageOf100": 49
+   "damageOf100": 50
   },
   {
    "armour": "ebony",
    "craftH": 3,
    "identifier": 8,
    "edgedRowExists": true,
-   "damageOf100": 49
+   "damageOf100": 50
   },
   {
    "armour": "ebony",
    "craftH": 10,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 47
+  },
+  {
+   "armour": "ebony",
+   "craftH": 16,
+   "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 46
+  },
+  {
+   "armour": "ebony",
+   "craftH": 20,
    "identifier": 8,
    "edgedRowExists": true,
    "damageOf100": 45
   },
   {
    "armour": "ebony",
-   "craftH": 16,
+   "craftH": 40,
    "identifier": 8,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "orcish",
+   "craftH": 0,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 45
+  },
+  {
+   "armour": "orcish",
+   "craftH": 2,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 44
+  },
+  {
+   "armour": "orcish",
+   "craftH": 3,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 44
+  },
+  {
+   "armour": "orcish",
+   "craftH": 10,
+   "identifier": 9,
    "edgedRowExists": true,
    "damageOf100": 43
   },
   {
-   "armour": "ebony",
+   "armour": "orcish",
+   "craftH": 16,
+   "identifier": 9,
+   "edgedRowExists": true,
+   "damageOf100": 42
+  },
+  {
+   "armour": "orcish",
    "craftH": 20,
-   "identifier": 8,
+   "identifier": 9,
    "edgedRowExists": true,
-   "damageOf100": 42
+   "damageOf100": 41
   },
   {
-   "armour": "ebony",
+   "armour": "orcish",
    "craftH": 40,
-   "identifier": 8,
+   "identifier": 9,
    "edgedRowExists": true,
-   "damageOf100": 36
+   "damageOf100": 39
   },
   {
-   "armour": "orcish",
+   "armour": "daedric",
    "craftH": 0,
-   "identifier": 9,
+   "identifier": 10,
    "edgedRowExists": true,
-   "damageOf100": 42
+   "damageOf100": 41
   },
   {
-   "armour": "orcish",
+   "armour": "daedric",
    "craftH": 2,
-   "identifier": 9,
+   "identifier": 10,
    "edgedRowExists": true,
-   "damageOf100": 41
+   "damageOf100": 40
   },
   {
-   "armour": "orcish",
+   "armour": "daedric",
    "craftH": 3,
-   "identifier": 9,
+   "identifier": 10,
    "edgedRowExists": true,
-   "damageOf100": 41
+   "damageOf100": 40
   },
   {
-   "armour": "orcish",
+   "armour": "daedric",
    "craftH": 10,
-   "identifier": 9,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 39
+  },
+  {
+   "armour": "daedric",
+   "craftH": 16,
+   "identifier": 10,
+   "edgedRowExists": true,
+   "damageOf100": 39
+  },
+  {
+   "armour": "daedric",
+   "craftH": 20,
+   "identifier": 10,
    "edgedRowExists": true,
    "damageOf100": 38
   },
   {
-   "armour": "orcish",
-   "craftH": 16,
-   "identifier": 9,
-   "edgedRowExists": true,
-   "damageOf100": 36
-  },
-  {
-   "armour": "orcish",
-   "craftH": 20,
-   "identifier": 9,
-   "edgedRowExists": true,
-   "damageOf100": 35
-  },
-  {
-   "armour": "orcish",
-   "craftH": 40,
-   "identifier": 9,
-   "edgedRowExists": true,
-   "damageOf100": 30
-  },
-  {
-   "armour": "daedric",
-   "craftH": 0,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 34
-  },
-  {
-   "armour": "daedric",
-   "craftH": 2,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 33
-  },
-  {
-   "armour": "daedric",
-   "craftH": 3,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 33
-  },
-  {
-   "armour": "daedric",
-   "craftH": 10,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 31
-  },
-  {
-   "armour": "daedric",
-   "craftH": 16,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 29
-  },
-  {
-   "armour": "daedric",
-   "craftH": 20,
-   "identifier": 10,
-   "edgedRowExists": true,
-   "damageOf100": 28
-  },
-  {
    "armour": "daedric",
    "craftH": 40,
    "identifier": 10,
    "edgedRowExists": true,
-   "damageOf100": 24
+   "damageOf100": 37
   }
  ],
  "hardenedArmourMonotonic": true,
@@ -540,12 +540,12 @@
  "classEnemyUnarmed": {
   "mobileType": 144,
   "pcaao": {
-   "meanPerAttack": 14.705,
-   "hitRate": 0.972
+   "meanPerAttack": 12.864,
+   "hitRate": 0.964
   },
   "classic": {
-   "meanPerAttack": 3.23,
-   "hitRate": 0.247
+   "meanPerAttack": 2.84,
+   "hitRate": 0.255
   },
   "pcaaoDealsDamage": true
  },
