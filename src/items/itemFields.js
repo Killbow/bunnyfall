@@ -22,6 +22,18 @@ export const validRepairData = (r) => !!r && typeof r === 'object' && !Array.isA
   && (typeof r.buildingKey === 'string' || Number.isInteger(r.buildingKey))
   && Number.isInteger(r.timeStarted) && Number.isInteger(r.repairTime);
 
+// A crafted piece's material mods (smithItems.js mintPiece): all four axes, each within the widest swing. Whether the
+// recipe allows the values is the item law's question (craftLaw.js craftModsLawful).
+export const CRAFT_MOD_MAX = 40;
+export const validCraftMods = (m) => !!m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length === 4
+  && ['h', 't', 'l', 'a'].every((k) => Number.isInteger(m[k]) && Math.abs(m[k]) <= CRAFT_MOD_MAX);
+// Must equal HEIRLOOM_GEN_MAX in systems/legacy/heirloom.js (markHeirloom, attuneHeirloom clamp to it).
+export const HEIRLOOM_GEN_TOP = 5;
+const optStr = (v) => v === undefined || typeof v === 'string';
+export const validHeirloom = (h) => !!h && typeof h === 'object' && !Array.isArray(h)
+  && typeof h.line === 'string' && Number.isInteger(h.gen) && h.gen >= 0 && h.gen <= HEIRLOOM_GEN_TOP
+  && optStr(h.house) && optStr(h.from) && optStr(h.base) && (h.of === undefined || Number.isInteger(h.of));
+
 export const BINDER_DECK_NAME_MAX = 40;
 export const validBinderDeck = (d) => !!d && typeof d === 'object' && !Array.isArray(d)
   && typeof d.name === 'string' && d.name.length <= BINDER_DECK_NAME_MAX && Array.isArray(d.cards) && d.cards.length <= 40
@@ -131,6 +143,8 @@ export const ITEM_FIELDS = Object.freeze({
   horseBond: int({ min: 1, max: 1000 }),
   horseFed: int({ min: 1 }),
   appearance: rec(validAppearanceField),
+  craftMods: rec(validCraftMods),
+  heirloom: rec(validHeirloom),
 });
 
 export const ITEM_FIELD_NAMES = Object.freeze(Object.keys(ITEM_FIELDS));

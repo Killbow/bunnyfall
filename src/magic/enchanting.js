@@ -7,7 +7,7 @@ import { customItemClass } from '../mods/rriItems.js';
 import { localizedText, t } from '../ui/textManager.js';
 import { enchantGold } from '../net/alchemyLaw.js';
 import { recipeById, jewelPoints } from '../net/recipeLaw.js';
-import { enchantmentSettings } from './enchantmentCatalogue.js';
+import { enchantmentSettings, isUsedLeech, usedLeechFits, USED_LEECH_NEEDS_USE } from './enchantmentCatalogue.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
@@ -69,6 +69,9 @@ export function enchantmentRowCost(e) {
 }
 // itemLaw.js isMakerRow tests the same field, so the two must change together.
 export const makerLaid = (e) => e?.enchantCost !== undefined;
+// The item law version a row is laid under. The law judges a stamped row by the rules of its version and leaves
+// unstamped rows (laid before law 17) as they were. Raise it with ITEM_LAW_VERSION when the law adds a maker rule.
+export const MAKER_ROW_LAW = 17;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
@@ -148,6 +151,10 @@ export function enchantDecision(item, powers = [], sideEffects = [], { gold = 0,
   if (powers.length === 0 && sideEffects.length === 0) {
     return { kind: 'noEnchantments', text: localizedText('noEnchantments', NO_ENCHANTMENTS_PREPARED) };
   }
+  // Checked at the end too, since Cast When Used may be removed after the leech was picked (EQP-15). Only a newly picked
+  // leech is judged: a crafted jewel keeps the rows it was made with.
+  const fresh = [...powers, ...sideEffects];
+  if (fresh.some(isUsedLeech) && !usedLeechFits(item.group, [...(keptEnchantments(item) ?? []), ...fresh])) return { kind: 'needsUse', text: USED_LEECH_NEEDS_USE };
   if (souls !== null) {
     const held = new Set(souls);
     if ([...powers, ...sideEffects].some((e) => e?.type === 'SoulBound' && !held.has(e.param))) return { kind: 'soulGone', text: t('enchant.soulGone', 'That soul is no longer in your pack.') };
@@ -183,7 +190,7 @@ export function applyEnchantments(item, enchantments, { owner = null, ctx = null
   // The owner must equip the item again, so its on-equip payloads run.
   unequipItem(owner, item);
   // Runtime readers look an enchantment up by its classic type number, so stored rows must not keep their keys.
-  item.enchantments = [...kept, ...applied.map((e) => ({ ...e, type: classicEnchantmentType(e.type) }))];
+  item.enchantments = [...kept, ...applied.map((e) => ({ ...e, type: classicEnchantmentType(e.type), law: MAKER_ROW_LAW }))];
   item.isIdentified = true;
   return item;
 }

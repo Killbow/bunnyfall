@@ -11,7 +11,8 @@ import { SKILL_HARD_CAP } from '../../src/characters/skillSoftcap.js';
 import { STAT_KEYS_ORDER } from '../../src/characters/statMods.js';
 import { pathFindings } from '../../src/characters/arcanePaths.js';
 import { isMasterWork, masterSignature, masterLinesOfRecord } from '../../src/net/masterLaw.js';
-import { readProductRecord } from '../../src/net/productRecord.js';
+import { readProductRecord, modsOf } from '../../src/net/productRecord.js';
+import { craftModsLawful } from '../../src/net/craft/craftLaw.js';
 
 export const JUDGE_VERSION = ITEM_LAW_VERSION;
 // Must equal realm.js REALM_LEVEL_CLAIM_MAX.
@@ -123,14 +124,14 @@ export function judgeSave(save, summary = null, o = {}) {
   if (!save || typeof save !== 'object' || Array.isArray(save)) return { findings: [{ code: 'save' }], count: 1, wealth: 0, items: 0, provenances: [], pieces: [], arms: [0, 0] };
   for (const f of characterFindings(save, summary)) keep(f);
   let items = 0;
-  /** @type {{ provenance: string, t: number, m: unknown, q: unknown, w: number, l?: string }[]} */
+  /** @type {{ provenance: string, t: number, m: unknown, q: unknown, w: number, l?: string, g?: any }[]} */
   const provenances = [];
   possessedItemLists(save).forEach((list, li) => {
     list.forEach((/** @type {any} */ it, /** @type {number} */ i) => {
       if (isRetiredItem(it)) return;
       items++;
       for (const code of findingsOf(it)) keep({ code, list: li, at: i, t: it?.templateIndex ?? null });
-      if (typeof it?.provenance === 'string' && PROVENANCE_RE.test(it.provenance)) provenances.push({ provenance: it.provenance, t: it.templateIndex, m: it.material, q: it.quality, w: worthless(it) ? 0 : itemWorth(it), ...(isMasterWork(it) ? { l: masterSignature(it.affixes) } : {}) });
+      if (typeof it?.provenance === 'string' && PROVENANCE_RE.test(it.provenance)) provenances.push({ provenance: it.provenance, t: it.templateIndex, m: it.material, q: it.quality, w: worthless(it) ? 0 : itemWorth(it), ...(isMasterWork(it) ? { l: masterSignature(it.affixes) } : {}), ...(it.craftMods ? { g: it.craftMods } : {}) });
     });
   });
   const arms = armsOf(save.items, (it) => findingsOf(it).length === 0);
@@ -160,11 +161,19 @@ const recordLines = (record) => {
   const c = readProductRecord(record);
   return c?.l ? masterSignature(masterLinesOfRecord(c.l) ?? []) : '';
 };
+// A piece's craft mods against its signed record (EQP-01). A record with `g` must match exactly. A record without it
+// (every piece a temper re-signed before S1.2) passes when each axis lies in the recipe's lawful range. A piece with no
+// mods passes: the market dropped them on resale before S1.2.
+const modsMatch = (/** @type {any} */ g, /** @type {any} */ row) => {
+  if (g == null) return true;
+  const signed = modsOf(row.record);
+  return signed ? ['h', 't', 'l', 'a'].every((k) => g[k] === signed[k]) : craftModsLawful(row.recipe, g);
+};
 // D1 binds at most 100 parameters per statement.
 const PROVENANCE_CHUNK = 90;
 
 /** @param {any} db
- *  @param {{ provenance: string, t: number, m?: unknown, q?: unknown, w?: number, l?: string }[]} provenances
+ *  @param {{ provenance: string, t: number, m?: unknown, q?: unknown, w?: number, l?: string, g?: any }[]} provenances
  *  @param {string | null} [player]
  *  @returns {Promise<{ findings: any[], arrived: { provenance: string, w: number }[] }>} */
 export async function judgeProducts(db, provenances, player = null) {
@@ -177,7 +186,7 @@ export async function judgeProducts(db, provenances, player = null) {
   const have = new Map();
   for (let i = 0; i < ids.length; i += PROVENANCE_CHUNK) {
     const chunk = ids.slice(i, i + PROVENANCE_CHUNK);
-    const rows = await db.prepare(`SELECT provenance, template, material, quality, owner, credited, record FROM products WHERE provenance IN (${chunk.map(() => '?').join(', ')})`).bind(...chunk).all();
+    const rows = await db.prepare(`SELECT provenance, recipe, template, material, quality, owner, credited, record FROM products WHERE provenance IN (${chunk.map(() => '?').join(', ')})`).bind(...chunk).all();
     for (const r of rows?.results ?? []) have.set(r.provenance, r);
   }
   for (const [p, piece] of want) {
@@ -185,7 +194,8 @@ export async function judgeProducts(db, provenances, player = null) {
     const lawful = !!row && row.template === piece.t
       && (piece.m == null || row.material == null || Number(row.material) === piece.m)
       && (piece.q == null || (Number.isInteger(piece.q) && /** @type {number} */ (piece.q) <= Number(row.quality)))
-      && (piece.l === undefined || piece.l === recordLines(row.record));
+      && (piece.l === undefined || piece.l === recordLines(row.record))
+      && modsMatch(piece.g, row);
     if (!lawful) out.push({ code: 'provenance', at: p, t: piece.t });
     else if (player != null && row.owner === player && Number(row.credited) === 0) arrived.push({ provenance: p, w: Number.isSafeInteger(piece.w) ? /** @type {number} */ (piece.w) : 0 });
   }

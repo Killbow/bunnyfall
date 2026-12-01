@@ -19,7 +19,7 @@ import { SIGIL_BANDS, sigilFloor, validSigil } from './sigil.js';
 import { setPieceKind, setById, WORLD_SET_IDS } from './sigilSets.js';
 import { BROKER_PRICES } from '../worldEvents/sigilBroker.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
-import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT } from '../magic/enchantmentCatalogue.js';
+import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick, isUsedLeech, usedLeechFits } from '../magic/enchantmentCatalogue.js';
 import { itemEnchantmentPower, craftedJewelRecipe, MAX_ENCHANTMENTS } from '../magic/enchanting.js';
 import { isStackable, ARROW_TEMPLATE, GOLD_TEMPLATE, GLASS_BOTTLE_TEMPLATE, LETTER_OF_CREDIT_TEMPLATE } from './inventory.js';
 import { setItemLaw, LOOT_STACK_MAX, ITEM_GROUP_NAME_BY_CLASS } from './loot.js';
@@ -27,6 +27,7 @@ import { CREATE_ITEM_ROWS, MENS_PLAIN_ROBES, WOMENS_PLAIN_ROBES } from './create
 import { cardById } from '../net/iliacCards.js';
 import { PROVENANCE_RE, REPAIR_KIT_TEMPLATE, MASTERWORK } from '../net/recipeLaw.js';
 import { isMasterWork, MASTER_LINES, MASTER_PROCS_MAX } from '../net/masterLaw.js';
+import { craftModsLawful } from '../net/craft/craftLaw.js';
 import { ILIAC_CARD_TEMPLATE, CARD_BINDER_TEMPLATE, BINDER_DECKS_MAX } from '../cards/iliacItems.js';
 import { POTENT } from '../net/alchemyLaw.js';
 import { RRI_TEMPLATES } from '../mods/rriItems.js';
@@ -40,6 +41,8 @@ import { WEIR_KEY_LAW_ROW } from '../systems/eliteGates/weirKeyRow.js';
 import { SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW } from '../systems/festival/festivalRows.js';
 import { STARGLASS_LAW_ROW } from '../systems/starfall/starglassRow.js';
 import { LOCKPICK_LAW_ROW } from '../systems/lockpick/lockpickRow.js';
+// Shop and reward templates, and the shop Legendary and imprint records, whose homes need the UI (EQP-12).
+import { SHOP_LAW_ROWS } from './lawShopRows.js';
 import { DEX_ENEMY_IDS } from '../mods/enemyExpansion/dexIds.js';
 import '../professions/profTemplates.js';
 import '../systems/survival/items.js';
@@ -59,11 +62,12 @@ import '../systems/naval/tradeGoods.js';
 import '../systems/naval/treasureCharts.js';
 
 // A finding names the law version that made it. Bump this on any rule change, so older findings can be asked again.
-export const ITEM_LAW_VERSION = 16;
+// 17: craft mods must lie in their recipe's lawful range (EQP-01); `craftMods` and `heirloom` are declared fields.
+export const ITEM_LAW_VERSION = 17;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
-const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, LOCKPICK_LAW_ROW]).map((t) => [t.index, t]));
+const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
 export const lawTemplate = (/** @type {unknown} */ i) => (Number.isInteger(i) ? templateByIndex(i) ?? LAW_ONLY.get(/** @type {number} */ (i)) ?? null : null);
 
 const CLASSIC_GROUPS = (() => {
@@ -153,6 +157,8 @@ export function itemFindings(v, opts = {}) {
   if ((has(item, 'kitMetal') || item.fieldKit === true) && item.templateIndex !== REPAIR_KIT_TEMPLATE) out.add('crafted');
   if (has(item, 'hand') && !(item.group === 'Jewellery' && has(item, 'provenance'))) out.add('crafted');
   if (has(item, 'potent') && !(item.templateIndex === GLASS_BOTTLE_TEMPLATE && POTENT_SHARES.includes(item.potent))) out.add('crafted');
+  // Only a form-crafted piece carries mods, each inside what its recipe's materials can roll (craftLaw.js).
+  if (has(item, 'craftMods') && !(has(item, 'provenance') && craftModsLawful(item.recipe, item.craftMods))) out.add('crafted');
   if (has(item, 'card') && !(item.templateIndex === ILIAC_CARD_TEMPLATE && cardById(item.card))) out.add('card');
   if (has(item, 'decks') && !(item.templateIndex === CARD_BINDER_TEMPLATE && Array.isArray(item.decks) && item.decks.length <= BINDER_DECKS_MAX
     && item.decks.every((/** @type {any} */ d) => Array.isArray(d?.cards) && d.cards.every((/** @type {string} */ c) => cardById(c))))) out.add('card');
@@ -275,6 +281,15 @@ const firstOwnRow = (/** @type {any} */ item) => (Array.isArray(item.enchantment
 
 // Frozen: only the Aetheric records the item maker took before it refused them keep the rows laid on them then.
 const MAKER_ERA_AETHERIC = new Set([...REGALIA, ...RAID_SET_PIECES].map((r) => r.id));
+// Rows the Item Maker lays carry the law version they were laid under (enchanting.js MAKER_ROW_LAW). From law 17 it
+// sells no retired setting (Vampiric Effect "when strikes", D8); an unstamped row was laid before and keeps it.
+export const MAKER_ERA_LEECH = 17;
+// From law 17 no (type, param) sits on a piece twice (EQP-16, D9); a duplicate of rows all laid before keeps its copies.
+export const MAKER_ERA_DUPES = 17;
+// From law 17 Health Leech whenever used goes only on a weapon or a piece that casts when used (EQP-15, D9a).
+export const MAKER_ERA_USED_LEECH = 17;
+const rowLaw = (/** @type {any} */ e) => (isInt(e?.law) ? e.law : 0);
+const rowLawOk = (/** @type {any} */ e) => e?.law === undefined || (isInt(e.law) && e.law >= MAKER_ERA_LEECH && e.law <= ITEM_LAW_VERSION);
 function aethericFindings(/** @type {any} */ item) {
   if (!validSetMarks(copyOf(item))) return ['aetheric'];
   const rows = Array.isArray(item.enchantments) ? item.enchantments : [];
@@ -384,7 +399,8 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const key = TYPE_KEY[e.type];
     const parent = typeof e.parentEnchantment === 'string' ? e.parentEnchantment : 0;
     const row = key ? enchantmentSettings(key, e.param, { parent }) : null;
-    if (!row) return ['enchantments'];
+    if (!row || !rowLawOk(e)) return ['enchantments'];
+    if (rowLaw(e) >= MAKER_ERA_LEECH && !parent && retiredMakerPick(key, e.param)) return ['enchantments'];
     if (parent) forcedBy.set(parent, [...(forcedBy.get(parent) ?? []), { key, param: e.param }]);
     else chosen.push({ key, param: e.param, cost: row.enchantCost });
   }
@@ -397,6 +413,11 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const all = want ? [...want.powers, ...want.sideEffects].map((w) => `${w.type}:${w.param}`).sort() : [];
     if (all.join('|') !== got.map((g) => `${g.key}:${g.param}`).sort().join('|')) return ['enchantments'];
   }
+  /** @type {Map<string, any[]>} */
+  const same = new Map();
+  for (const e of rows) if (e.type !== T.None) same.set(`${e.type}:${e.param}`, [...(same.get(`${e.type}:${e.param}`) ?? []), e]);
+  for (const group of same.values()) if (group.length > 1 && group.some((e) => isMakerRow(e) && rowLaw(e) >= MAKER_ERA_DUPES)) return ['enchantments'];
+  if (maker.some((e) => isUsedLeech(e) && rowLaw(e) >= MAKER_ERA_USED_LEECH) && !usedLeechFits(item.group, rows)) return ['enchantments'];
   // Counting by kind is deliberate: a piece made before the side effect was limited to one pick keeps its copies.
   const counts = new Map();
   for (const c of chosen) {

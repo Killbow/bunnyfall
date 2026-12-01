@@ -536,7 +536,8 @@ export async function temperPiece(ctx, player, env, { character, recipe: id, qua
     if (Number(p.quality) !== quality) return { error: 'prof-temper-stale' };
     const c = readProductRecord(p.record);
     if (!c) return { error: 'prof-temper' };
-    record = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: quality + 1, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, await signingKey(env, subtle), { subtle, nowS });
+    // The look (`x`) and the craft mods (`g`) travel with the piece, or the market re-mints it plainer (EQP-13).
+    record = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: quality + 1, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null, x: c.x ?? null, g: c.g ?? null }, await signingKey(env, subtle), { subtle, nowS });
   }
   const cost = temperCost(r, quality);
   const cap = String(PROF_XP_MAX);

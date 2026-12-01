@@ -121,7 +121,7 @@ function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), d
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) and `x` (look) ===');
+console.log('\n=== 1.2 /v1/prof/temper re-signs the record with `g` (mods) and `x` (look); the market re-mint keeps both (S1.2, EQP-13) ===');
 {
   const { RECIPES } = await import('../../src/net/recipeLaw.js');
   const { mintProductRecord, readProductRecord, modsOf, lookOf, MINT_VERSION } = await import('../../src/net/productRecord.js');
@@ -139,8 +139,9 @@ console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) an
     let crafted = null;
     try { crafted = await mintProductRecord({ ...base, g, ...(x !== undefined ? { x } : {}) }, null, env); } catch (e) { row('XV-1.2', `${r.id} mint`, String(e.message)); continue; }
     const c = readProductRecord(crafted);
-    // server-account/src/profCraft.js:539, the claim set passed on temper (no g, no x, no l)
-    const tempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, null, env);
+    // server-account/src/profCraft.js temperPiece, the claim set passed on temper (S1.2: x and g kept; before: neither)
+    const tempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null, x: c.x ?? null, g: c.g ?? null }, null, env);
+    const oldTempered = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null }, null, env);
     row('XV-1.2', `${r.id}: record mods/look before -> after temper`, { before: [modsOf(crafted), lookOf(crafted)], after: [modsOf(tempered), lookOf(tempered)] });
     seed(11);
     const item = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
@@ -149,16 +150,28 @@ console.log('\n=== 1.2 /v1/prof/temper re-signs the record without `g` (mods) an
     const ok = temperItem(item, { quality: 2, record: tempered }, rolls);
     const after = { ok, craftMods: item.craftMods, maxCondition: item.maxCondition, weight: item.weightInKg, dmg: item.group === 'Weapons' ? itemMaxDamage(item) : undefined, av: item.group === 'Armor' ? itemArmorValue(item) : undefined };
     row('XV-1.2', `${r.id}: piece before temper (q1)`, before);
-    row('XV-1.2', `${r.id}: piece after temper with today's record (q2)`, after);
+    row('XV-1.2', `${r.id}: piece after temper with the re-signed record (q2)`, after, after.maxCondition === honest.maxCondition && after.weight === honest.weightInKg ? 'FIXED (S1.2): t/l kept' : 'DEFECT (EQP-13)');
+    // a piece whose record a temper re-signed before S1.2 (no g): the piece's own craftMods stand in
+    const old = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x ?? null, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    temperItem(old, { quality: 2, record: oldTempered }, rolls);
+    row('XV-1.2', `${r.id}: temper with a record that lost g (re-signed before S1.2)`, { craftMods: old.craftMods, maxCondition: old.maxCondition, weight: old.weightInKg });
     row('XV-1.2', `${r.id}: q2 minted with its mods (what g would give)`, { maxCondition: honest.maxCondition, weight: honest.weightInKg });
     // a future judge rule that compares item.craftMods with modsOf(row.record) (EQP-01's fix as written)
     const convicts = JSON.stringify(item.craftMods ?? null) !== JSON.stringify(modsOf(tempered));
     row('XV-1.2', `${r.id}: EQP-01-style compare(item.craftMods, modsOf(record)) after temper`, convicts ? 'MISMATCH (would convict)' : 'match');
   }
-  // the market re-mints a listed piece from server-account/src/marketShared.js:88 pieceOf, which carries neither mods nor look
-  const r = RECIPES.find((q) => q.kind === 'weapon' && q.material >= 1);
-  const sold = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION }, 'a1b2c3d4e5f60718');
-  row('XV-1.2', `${r.id}: market re-mint (pieceOf has no mods/look): craftMods`, sold.craftMods ?? null, 'any form-crafted piece, tempered or not');
+  // the market re-mints a listed piece from server-account/src/marketShared.js pieceOf (the real one, from a products row)
+  const { pieceOf } = await import('../../server-account/src/marketShared.js');
+  for (const kind of ['weapon', 'plate']) {
+    const r = RECIPES.find((q) => q.kind === kind && (kind !== 'weapon' || q.material >= 1));
+    const g = [12, 20, 15, 10], x = kind === 'plate' ? 2 : null, prov = 'a1b2c3d4e5f60718';
+    const record = await mintProductRecord({ p: prov, s: 'acct1234', h: 'char1234', r: r.id, q: 1, m: null, c: 4242, v: MINT_VERSION, g, ...(x == null ? {} : { x }) }, null, env);
+    const piece = pieceOf({ provenance: prov, recipe: r.id, quality: 1, seed: 4242, maker: null, marked: 0, template: r.templateIndex, material: r.material ?? 0, record }, 1000);
+    const sold = mintPiece(piece, prov);
+    const made = mintPiece({ recipe: r.id, quality: 1, seed: 4242, version: MINT_VERSION, look: x, mods: { h: g[0], t: g[1], l: g[2], a: g[3] } }, prov);
+    const same = JSON.stringify(sold.craftMods) === JSON.stringify(made.craftMods) && sold.maxCondition === made.maxCondition && sold.name === made.name;
+    row('XV-1.2', `${r.id}: market re-mint from pieceOf: mods / look / craftMods`, [piece.mods ?? null, piece.look ?? null, sold.craftMods ?? null], same ? 'FIXED (S1.2): same piece as crafted' : 'DEFECT (EQP-13): plainer than crafted');
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -190,10 +203,12 @@ console.log('\n=== 1.3 live-obtainable templates and shop records the account wo
     for (const g of nyx.NYX_GARMENTS) items.push({ src: 'nyx garment ' + g.id, it: nyx.mintNyxGarment(g, 'male') });
     const nec = await import('./src/systems/necromancy/necromancy.js');
     items.push({ src: 'necromancy corpse', it: nec.mintCorpses(2) });
+    const thr = await import('./src/systems/vampire/thralls.js');
+    items.push({ src: 'vial of vitae', it: thr.mintVial(0, 50) });
     const sen = await import('./src/items/sentinelShop.js'); const { SENTINEL_OFFERS } = await import('./src/net/sentinelLaw.js');
     for (const o of SENTINEL_OFFERS) { const it = sen.sentinelPiece(o.id); if (it) items.push({ src: 'sentinel ' + o.id, it }); }
     const { REWARDS } = await import('./src/net/hopersHold.js'); const lr = await import('./src/items/lootRarity.js'); const { createWeapon } = await import('./src/combat/enemyEquipment.js');
-    for (const r of REWARDS.filter((x) => x.kind === 'imprint')) lr.registerLegendary({ ...r, group: 'Weapons', shopOnly: true, affixes: [], lore: '', hint: '' });   // as src/world/wild/hopersHold.js:10-12 (that module needs the UI)
+    await import('./src/items/lawShopRows.js');   // the imprint records (S1.1; src/world/wild/hopersHold.js needs the UI)
     for (const r of REWARDS.filter((x) => x.kind === 'imprint')) { const base = { group: 'Weapons', ...createWeapon(120, 6) }; const it = lr.applyRarity(base, 'rare', Math.random); it.isIdentified = true; it.imprint = r.id; items.push({ src: 'hopers imprint ' + r.id, it }); }
     console.log(JSON.stringify({ from, failed, items }));`);
   if (client.failed.length) row('XV-1.3', 'client modules that failed to import in node', client.failed);
@@ -207,10 +222,10 @@ console.log('\n=== 1.3 live-obtainable templates and shop records the account wo
     const save = { level: 30, gold: 0, items: items.map((x) => x.it) };
     let whole = null; try { const j = judgeSave(save, null, { level: 30 }); whole = { count: j.count, codes: [...new Set(j.findings.map((f) => f.code))] }; } catch (e) { whole = { error: String(e.message).slice(0, 120) }; }
     console.log(JSON.stringify({ registered: Object.keys(from).length, unknownTemplates, judged, whole }));`, JSON.stringify(client));
-  row('XV-1.3', `custom templates registered by client modules: ${worker.registered}; unknown to the worker law`, worker.unknownTemplates);
+  row('XV-1.3', `custom templates registered by client modules: ${worker.registered}; unknown to the worker law`, worker.unknownTemplates, worker.unknownTemplates.length ? 'DEFECT (EQP-12)' : 'FIXED (S1.1)');
   for (const j of worker.judged) if (j.findings.length) row('XV-1.3', `worker itemFindings: ${j.src} (t ${j.t})`, j.findings);
   row('XV-1.3', 'pieces judged with no finding', worker.judged.filter((j) => !j.findings.length).map((j) => j.src));
-  row('XV-1.3', 'judgeSave on a save holding them all', worker.whole, 'law > 0 -> verdict.js holdOf -> held = law');
+  row('XV-1.3', 'judgeSave on a save holding them all', worker.whole, worker.whole?.count ? 'DEFECT: law > 0 -> verdict.js holdOf -> held = law' : 'FIXED (S1.1): no finding, no hold');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -284,6 +299,14 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const b = wornFor(applyEnchantments(cuirass(), [powers[0], S('HealthLeech', 1)]));
     row('B2', 'HP lost over 8000 worn magic rounds: HealthLeech(0) / HealthLeech(1 daily)', [a.hurt, b.hurt], 'param 0 bites only on Used/Strikes (enchantments.js:374-383)');
     row('B2', 'skill mods from the HealthLeech(0) cuirass', a.skills);
+    // S1.7 (D9a): offered and lawful only on a weapon or beside Cast When Used; a cuirass laid before law 17 keeps it
+    const opts = (item, powers = []) => cat.primaryPick('HealthLeech', { item, powers, selectingPowers: false })?.options?.map((o) => o.param);
+    const cwu = S('CastWhenUsed', 64);
+    row('B2', 'HealthLeech params offered: cuirass / cuirass with Cast When Used / Daedric longsword', [opts(cuirass()), opts(cuirass(), [cwu]), opts(createWeapon(120, 9))], 'S1.7: 0 = whenever used');
+    const withCwu = applyEnchantments(cuirass(), [...powers.slice(0, 3), cwu, S('HealthLeech', 0)]);
+    const sword = applyEnchantments(createWeapon(120, 9), [S('EnhancesSkill', 22), S('HealthLeech', 0)]);
+    const oldCuirass = { ...made, enchantments: made.enchantments.map(({ law, ...r }) => r) };
+    row('B2', 'law: cuirass + Cast When Used / Daedric longsword / the cuirass laid before law 17', [itemFindings(withCwu), itemFindings(sword), itemFindings(oldCuirass)], 'expect all []');
   }
   // Bug 4a: SoulBound (Lich) forces EnhancesSkill(22) on top of a chosen EnhancesSkill(22).
   {
@@ -298,7 +321,11 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const made = applyEnchantments(w, [es22, S('SoulBound', 32), ...forced.powers, ...forced.sideEffects]);
     made.equipSlot = 0;
     const e = { isPlayer: true, items: [made], activeEffects: [] };
-    row('B4', 'decision / law / skillMods[22] on that Daedric longsword', [dec.kind, itemFindings(made), ench.computeEnchantmentMods(e, { nearbyFoes: () => [] }).skillMods[22]], `ENHANCE_SKILL_MOD=${ench.ENHANCE_SKILL_MOD}`);
+    row('B4', 'decision / law / skillMods[22] on that Daedric longsword', [dec.kind, itemFindings(made), ench.computeEnchantmentMods(e, { nearbyFoes: () => [] }).skillMods[22]], `ENHANCE_SKILL_MOD=${ench.ENHANCE_SKILL_MOD}; S1.6: law finding on a row laid now, folds once`);
+    // the same piece made before item law 17 (rows unstamped): the law keeps its copies, the runtime folds one (D9)
+    const old = { ...made, enchantments: made.enchantments.map(({ law, ...r }) => r) };
+    const eo = { isPlayer: true, items: [old], activeEffects: [] };
+    row('B4', 'same piece laid before law 17: law / skillMods[22]', [itemFindings(old), ench.computeEnchantmentMods(eo, { nearbyFoes: () => [] }).skillMods[22]], 'expect [] and 15 (was 30)');
   }
   // Bug 4b: RepairsObjects stacks (one setting, so primaryPick adds it before the secondary-duplicate filter).
   {
@@ -306,12 +333,13 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const ro = S('RepairsObjects');
     const list = cat.primaryPickerList(true, { item: it, powers: [ro] });
     const again = cat.primaryPick('RepairsObjects', { powers: [ro] });
-    row('B4', 'RepairsObjects offered again with one chosen / pick kind', [list.includes('RepairsObjects'), again?.kind], 'DFU parity: DaggerfallItemMakerWindow.cs:834 returns before :851');
+    row('B4', 'RepairsObjects offered again with one chosen / pick kind', [list.includes('RepairsObjects'), again?.kind, again?.options?.length ?? null], 'S1.6: not offered twice (DFU DaggerfallItemMakerWindow.cs:834 returns before :851)');
     const two = applyEnchantments(createWeapon(120, 9), [ro, ro]);
     const eight = applyEnchantments(createWeapon(120, 9), [...Array.from({ length: 8 }, () => ro), S('HealthLeech', 0)]);
     row('B4', 'Daedric longsword: power / 2x RO law / 8x RO + HealthLeech(0) cost and law', [itemEnchantmentPower(createWeapon(120, 9)), itemFindings(two), 8 * ro.enchantCost - 4000, itemFindings(eight)]);
     const mend = (n) => {
       const worn = applyEnchantments(cuirass(), Array.from({ length: n }, () => S('RepairsObjects')));
+      worn.enchantments = worn.enchantments.map(({ law, ...r }) => r);   // as a piece laid before law 17 holds them
       worn.equipSlot = 0;
       const sword = { ...createWeapon(120, 9), currentCondition: 100 };
       const e = { isPlayer: true, items: [worn, sword], activeEffects: [] };
@@ -319,7 +347,7 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
       for (let r = 1; r <= 4; r++) ench.enchantmentMagicRound(e, r, { nowMinutes: r, ctx: { nearbyFoes: () => [] } });
       return sword.currentCondition - before;
     };
-    row('B4', 'sword condition mended in one 4-round tick with 1 / 8 RepairsObjects', [mend(1), mend(8)]);
+    row('B4', 'sword condition mended in one 4-round tick with 1 / 8 RepairsObjects', [mend(1), mend(8)], 'S1.6: 8 old copies mend as one');
   }
 }
 
@@ -327,4 +355,43 @@ console.log('\n=== 1.3c siegeRef parity for the crossbow (563) and Royal Ballist
 {
   const { siegeBlowMax, SIEGE_WEAPON_MAX } = await import('../../src/net/siegeRef.js');
   for (const w of [130, 563, 564]) row('XV-1.3c', `siegeBlowMax(${w}, Daedric) / in SIEGE_WEAPON_MAX`, [siegeBlowMax(w, 9), w in SIEGE_WEAPON_MAX]);
+}
+
+console.log('\n=== S1.3 craft mods inside the recipe\'s lawful range: item law and judgeProducts (EQP-01) ===');
+{
+  const { RECIPES } = await import('../../src/net/recipeLaw.js');
+  const { mintProductRecord, readProductRecord, MINT_VERSION } = await import('../../src/net/productRecord.js');
+  const { mintPiece, temperItem } = await import('../../src/professions/smithItems.js');
+  const { craftModBounds } = await import('../../src/net/craft/craftLaw.js');
+  const { itemFindings, ITEM_LAW_VERSION } = await import('../../src/items/itemLaw.js');
+  const { judgeProducts, JUDGE_VERSION } = await import('../../server-account/src/judge.js');
+  const env = { subtle: null, nowS: 1_800_000_000 };
+  row('S1.3', 'ITEM_LAW_VERSION / JUDGE_VERSION', [ITEM_LAW_VERSION, JUDGE_VERSION]);
+  // A one-row products table, as D1 answers judgeProducts' SELECT.
+  const dbOf = (row_) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [row_] }) }) }) });
+  const judged = async (it, rec, r) => (await judgeProducts(dbOf({ provenance: it.provenance, recipe: r.id, template: it.templateIndex, material: it.material ?? null, quality: it.quality, owner: 'acct1234', credited: 1, record: rec }),
+    [{ provenance: it.provenance, t: it.templateIndex, m: it.material, q: it.quality, w: 0, ...(it.craftMods ? { g: it.craftMods } : {}) }])).findings.map((f) => f.code);
+  for (const id of ['longsword:daedric', 'cuirass:daedric', 'dagger:steel', 'cuirass:iron']) {
+    const r = RECIPES.find((q) => q.id === id);
+    const b = craftModBounds(id);
+    const top = { h: b.h[1], t: b.t[1], l: b.l[0], a: b.a[0] };   // the honest extremes
+    const prov = 'a1b2c3d4e5f60718', g = [top.h, top.t, top.l, top.a];
+    const signed = await mintProductRecord({ p: prov, s: 'acct1234', h: 'char1234', r: id, q: 1, m: null, c: 4242, v: MINT_VERSION, g }, null, env);
+    const piece = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov);
+    const over = { ...piece, craftMods: { ...top, h: top.h + 1 } };
+    const forged = { ...piece, craftMods: { h: 1000, t: 0, l: 0, a: 1000 } };
+    row('S1.3', `${id}: lawful range h/t/l/a`, b);
+    row('S1.3', `${id}: law on the honest top / h one over / h 1000`, [itemFindings(piece), itemFindings(over), itemFindings(forged)], 'expect [], [crafted], [crafted, shape]');
+    // tempered with the S1.2 record (g kept) and with a record a temper re-signed before S1.2 (g lost)
+    const c = readProductRecord(signed);
+    const kept = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, v: c.v, g: c.g }, null, env);
+    const lost = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: 2, m: c.m, c: c.c, v: c.v }, null, env);
+    const t1 = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov); temperItem(t1, { quality: 2, record: kept }, rolls);
+    const t2 = mintPiece({ recipe: id, quality: 1, seed: 4242, version: MINT_VERSION, mods: top }, prov); temperItem(t2, { quality: 2, record: lost }, rolls);
+    const sold = { ...t1 }; delete sold.craftMods;   // resold before S1.2: mods dropped
+    row('S1.3', `${id}: judgeProducts crafted / tempered (g kept) / tempered (g lost) / resold without mods`,
+      [await judged(piece, signed, r), await judged(t1, kept, r), await judged(t2, lost, r), await judged(sold, kept, r)], 'expect all []');
+    row('S1.3', `${id}: judgeProducts h one over (g lost) / mods not as signed / h 1000`,
+      [await judged(over, lost, r), await judged({ ...piece, craftMods: { ...top, t: top.t - 1 } }, signed, r), await judged(forged, lost, r)], 'expect all [provenance]');
+  }
 }

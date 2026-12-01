@@ -224,7 +224,7 @@ export class ItemMakerWindow {
     const all = this._lists();
     const pick = primaryPick(type, {
       powers: all.powers, sideEffects: all.sideEffects, selectingPowers: this.selectingPowers,
-      souls: this._souls,
+      souls: this._souls, item: this.selected,
     });
     if (!pick) return;
     if (pick.kind === 'add') { this._add(pick.settings); return; }
@@ -240,9 +240,9 @@ export class ItemMakerWindow {
 
   _pickSecondary(type, param) {
     const all = this._lists();
-    const result = pickEnchantment(type, param, { powers: all.powers, sideEffects: all.sideEffects });
+    const result = pickEnchantment(type, param, { powers: all.powers, sideEffects: all.sideEffects, item: this.selected });
     if (!result) return;
-    if (result.kind === 'noRoom') { this._say(result.text); return; }
+    if (result.kind !== 'add') { this._say(result.text); return; }
     this._add(result.settings);
     this.powers.push(...result.powers);
     this.sideEffects.push(...result.sideEffects);

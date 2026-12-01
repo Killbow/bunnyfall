@@ -29,6 +29,11 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Skill bonuses from gear, enchantments, Firmament stars, heirlooms and sets now top out at +40 for each skill. The character sheet shows a skill's permanent value and, above 100, the value fights actually use.
 - Fixed: Very high Speed no longer removes the pause between bow, crossbow and ballista shots; it now stops shortening at a third of a second.
 - Fixed: Saving and loading no longer makes Divine Grace, the Ghost-King's Vigil, Haste, the set powers (such as Unbroken, Iron Hide and The Hour Turns) or Stand Firm ready again early: each keeps the wait it had when you saved.
+- Fixed: Dusk Tokens, Nyx's and the Sentinel envoy's gear, Hoper's Hold imprints, necromancy corpses and Vials of Vitae no longer put a hold on your trades. A hold they caused lifts at your next save.
+- Fixed: Tempering a crafted piece no longer loses its craft bonuses to condition and weight, and a crafted piece bought on the market keeps its craft bonuses and its look.
+- Changed: The Item Maker no longer sells Vampiric Effect "when strikes". Weapons that already have it keep it, but each hit now heals you 10% of the damage instead of all of it, and never heals you from a hit on another player. "At range" is unchanged.
+- Changed: The Item Maker no longer puts the same enchantment on an item twice, such as a second Repairs Objects, or a soul's Enhances Skill on top of the same skill you chose. Items that already have a copy keep it, but it now counts once.
+- Changed: The Item Maker side effect Health Leech "whenever used" can now go only on a weapon or on an item that casts a spell when used, where it actually costs you health. Items that already have it keep it.
 
 ## 2026-11-29
 

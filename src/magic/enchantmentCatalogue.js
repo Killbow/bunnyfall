@@ -3,6 +3,7 @@ import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { ENEMY_NAMES } from '../characters/enemyBasics.js';
 import { localizedStrings } from '../ui/textManager.js';
 import { getLocalizedSpellName, getLocalizedEnemyName } from '../ui/textManager.js';
+import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 
 // Single-cost effects store param -1 on the saved item, as classic does, so it must round-trip.
 export const PARAM_NONE = -1;
@@ -229,12 +230,36 @@ export function forcedEnchantments(type, param) {
   return { powers, sideEffects };
 }
 
-export const NO_ROOM_IN_ITEM = 'There is no room in the item for these enchantments.';
+// Settings the Item Maker no longer sells. Pieces that carry one keep it (the law grandfathers rows laid before item law
+// 17, itemLaw.js MAKER_ERA_LEECH), so enchantmentSettings still prices them. Vampiric Effect "when strikes": D8, EQP-02.
+export const RETIRED_MAKER_PICKS = Object.freeze({ VampiricEffect: Object.freeze([1]) });
+export const retiredMakerPick = (type, param) => RETIRED_MAKER_PICKS[type]?.includes(param) === true;
 
-export function pickEnchantment(type, param, { powers = [], sideEffects = [] } = {}) {
+export const NO_ROOM_IN_ITEM = 'There is no room in the item for these enchantments.';
+export const ALREADY_ON_ITEM = 'This item already carries that enchantment.';
+// Health Leech "whenever used" (param 0) bites only when the piece is used or strikes, so it buys points only on a
+// weapon or a piece that casts when used; anywhere else it was 4000 free points (EQP-15, D9a). Rows are compared by key
+// while picking and by classic type number once laid.
+export const USED_LEECH = Object.freeze({ type: 'HealthLeech', param: 0 });
+export const USED_LEECH_NEEDS_USE = 'Health Leech whenever used goes only on a weapon or a piece that casts when used.';
+const castsWhenUsed = (rows) => rows.some((e) => e?.type === 'CastWhenUsed' || e?.type === ENCHANTMENT_TYPES.CastWhenUsed);
+export const isUsedLeech = (e) => (e?.type === USED_LEECH.type || e?.type === ENCHANTMENT_TYPES.HealthLeech) && e?.param === USED_LEECH.param;
+/** Whether a piece of `group` holding `rows` may take Health Leech whenever used. */
+export const usedLeechFits = (group, rows = []) => group === 'Weapons' || castsWhenUsed(rows);
+// No setting goes on a piece twice, a Soul Bound soul's forced rows included (EQP-16, D9). Classic and Daggerfall Unity
+// let Repairs Objects and a soul's Enhances Skill stack; Bunnyfall does not.
+const carries = (rows, type, param) => rows.some((e) => e?.type === type && e?.param === param);
+
+export function pickEnchantment(type, param, { powers = [], sideEffects = [], item = null } = {}) {
+  if (retiredMakerPick(type, param === undefined ? defaultParam(type) : param)) return null;
   const settings = enchantmentSettings(type, param);
   if (!settings) return null;
+  if (item && isUsedLeech(settings) && !usedLeechFits(item.group, [...powers, ...sideEffects])) return { kind: 'needsUse', text: USED_LEECH_NEEDS_USE };
   const forced = forcedEnchantments(type, param);
+  const rows = [...powers, ...sideEffects];
+  if ([settings, ...(forced ? [...forced.powers, ...forced.sideEffects] : [])].some((a) => carries(rows, a.type, a.param))) {
+    return { kind: 'duplicate', text: ALREADY_ON_ITEM };
+  }
   // Classic checks room only for an enchantment with forced children, so plain enchantments can pass ten here.
   if (forced) {
     const after = powers.length + sideEffects.length
@@ -328,36 +353,37 @@ export function primaryPickerList(selectingPowers, { item = null, powers = [], s
     if (hasItemMakerFlag(type, ITEM_MAKER_FLAGS.WeaponOnly) && item?.group !== 'Weapons') return false;
     if (isExclusiveTo(type, powers) || isExclusiveTo(type, sideEffects)) return false;
     // An effect with no setting left to offer is left out, where classic opens an empty chooser.
-    const pick = primaryPick(type, { powers, sideEffects, selectingPowers, souls });
+    const pick = primaryPick(type, { powers, sideEffects, selectingPowers, souls, item });
     return !(pick?.kind === 'choose' && pick.options.length === 0);
   });
 }
 
-export function primaryPick(type, { powers = [], sideEffects = [], selectingPowers = true, souls = null } = {}) {
+export function primaryPick(type, { powers = [], sideEffects = [], selectingPowers = true, souls = null, item = null } = {}) {
   const labels = enchantmentParams(type);
   // Labels are positional over the full param list, so they pair up before the soul filter runs.
-  let params = enchantmentParamValues(type).map((param, i) => ({ param, label: labels[i] ?? String(param) }));
+  let params = enchantmentParamValues(type).map((param, i) => ({ param, label: labels[i] ?? String(param) }))
+    .filter((p) => !retiredMakerPick(type, p.param));
   if (type === 'SoulBound' && souls !== null) {
     const soulSet = new Set(souls);
     params = params.filter((p) => soulSet.has(p.param));
   }
   if (params.length === 0) return null;
+  const own = selectingPowers ? powers : sideEffects;
+  // The duplicate filter runs before the one-setting shortcut, so a single-setting effect is not offered twice.
+  const open = (/** @type {number} */ param) => !(!hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AllowMultipleSecondaryInstances) && carries(own, type, param))
+    && !(isExclusiveTo(type, powers, param) || isExclusiveTo(type, sideEffects, param))
+    && !(item && isUsedLeech({ type, param }) && !usedLeechFits(item.group, [...powers, ...sideEffects]));
   // Soul Bound always opens the chooser, even with one soul, so its forced side effects attach.
   if (params.length === 1 && type !== 'SoulBound') {
-    return { kind: 'add', settings: enchantmentSettings(type, params[0].param) };
+    return open(params[0].param) ? { kind: 'add', settings: enchantmentSettings(type, params[0].param) } : { kind: 'choose', options: [] };
   }
-  const own = selectingPowers ? powers : sideEffects;
   let options = params.map(({ param, label }) => ({
     param, label, settings: enchantmentSettings(type, param),
   }));
   if (hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AlphaSortSecondaryList)) {
     options = options.slice().sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   }
-  options = options.filter((o) => {
-    if (!hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AllowMultipleSecondaryInstances)
-      && own.some((e) => e.type === type && e.param === o.param)) return false;
-    return !(isExclusiveTo(type, powers, o.param) || isExclusiveTo(type, sideEffects, o.param));
-  });
+  options = options.filter((o) => open(o.param));
   return { kind: 'choose', options };
 }
 

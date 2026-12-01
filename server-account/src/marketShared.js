@@ -13,7 +13,7 @@ import { MARKS_MAX } from '../../src/net/marksLaw.js';
 import { regionOk, WITNESS } from '../../src/net/nodeLaw.js';
 import { RECIPES, recipeById } from '../../src/net/recipeLaw.js';
 import { MARKET_SHOWN, MARKET_RID_RE, MARKET_ID_RE, CRAFTED_FAMILIES, hubReport, hubPixelOk, MARKET_TAX_PCT, MARKET_TITHE_PCT, hubPixel, roadPixels, courierFee, courierSeconds, auctionNext, GOOD_GROUP_FAMILIES, marketPageOf, recipesNamed } from '../../src/net/marketLaw.js';
-import { mintVersionOf, masterLinesOf } from '../../src/net/productRecord.js';
+import { mintVersionOf, masterLinesOf, modsOf, lookOf } from '../../src/net/productRecord.js';
 import { VENDOR_STATION } from '../../src/net/vendorLaw.js';
 import { recordCount } from '../../src/net/realmTradeLaw.js';
 
@@ -92,6 +92,9 @@ export const pieceOf = (p, wear) => (p ? {
   ...(p.hand == null ? {} : { hand: Number(p.hand) }),
   ...mintVersionView(p.record),
   ...(masterLinesOf(p.record) ? { lines: masterLinesOf(p.record) } : {}),
+  // A form-crafted piece keeps its craft mods and look when the buyer's client mints it again (EQP-13).
+  ...(modsOf(p.record) ? { mods: modsOf(p.record) } : {}),
+  ...(lookOf(p.record) == null ? {} : { look: lookOf(p.record) }),
 } : null);
 export const GONE_RECIPE_SQL = 'COALESCE(p.recipe, (SELECT recipe FROM prof_disenchants WHERE provenance = a.provenance)) AS recipe';
 export const stackedListing = (l) => {

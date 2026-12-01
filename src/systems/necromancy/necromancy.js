@@ -1,9 +1,10 @@
 // @ts-check
 import {
   NECRO_TYPES, MINIONS, isNecroType, minionHealth, minionMace, METAL_NAMES, CORPSE_TEMPLATE, CORPSE_GROUP, CORPSE_NAME,
-  CORPSE_WEIGHT_KG, REAGENT, dropsCorpse, robGrave, NECRO_SPELLS, NECRO_SPELL_INDEX_BASE, NECRO_SPELL_SETTINGS, NECRO_SPELL_ICON,
+  REAGENT, dropsCorpse, robGrave, NECRO_SPELLS, NECRO_SPELL_INDEX_BASE, NECRO_SPELL_SETTINGS, NECRO_SPELL_ICON,
   NECROMANCER_NAME,
 } from './necroLaw.js';
+import { CORPSE_ROW } from '../../items/lawShopRows.js';
 import { ITEM_TEMPLATES, registerCustomTemplates, registerTemplateLore, setItemFields, mintCondition } from '../../items/itemTemplates.js';
 import { addItem, getItem, removeOne } from '../../items/inventory.js';
 import { registerModSaveData } from '../../saves/modSaveData.js';
@@ -19,11 +20,8 @@ import { buildCustomSpell } from '../../magic/spellMaker.js';
 // Saves store the minions under this vendor name, so renaming it drops saved minions.
 export const NECRO_SAVE_VENDOR = "Cheb's Necromancy";
 
-const DEAD_BODY = 281;
-export const CORPSE_ROW = Object.freeze({
-  ...ITEM_TEMPLATES[DEAD_BODY], index: CORPSE_TEMPLATE, name: CORPSE_NAME, baseWeight: CORPSE_WEIGHT_KG, basePrice: 0, value: 0,
-  stackable: true, rarity: 1,
-});
+// The row lives in lawShopRows.js, so the account service's item law knows the template too.
+export { CORPSE_ROW };
 registerCustomTemplates([CORPSE_ROW]);
 registerTemplateLore(CORPSE_TEMPLATE, 'What is left of someone. A necromancer has a use for it.');
 export function mintCorpses(n = 1) {
