@@ -1686,6 +1686,7 @@ export function createOnlineWorld(shared) {
     shared._rezSeen = null;
     tavernSocial.frame();
     playerFestivals.frame();
+    shared.written?.frame();   // WRITTEN WORLD: notes in the room, the region's gossip
     rescueLink.frame();
     checkpointWhenDue(now, shared._checkpointAt, realmSession, () => onlineCheckpoint());
     const mode = shared.modes?.mode ?? 'exterior';
