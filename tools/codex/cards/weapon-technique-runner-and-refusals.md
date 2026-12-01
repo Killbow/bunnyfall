@@ -35,7 +35,7 @@ invariants:
   - "Landing may be at most `TECH_DROP_MAX` (`4` m) below or `TECH_RISE_MAX` (`2.5` m) above the player's feet."
   - "Leaps and dashes launch only while grounded, except roster entries marked `airborne` (Flying Kick)."
   - "A Royal Ballista in hand has no technique (`techniqueInHand` returns null), so the key refuses with `NO_TECHNIQUE_TEXT`; every ballista shaft bursts (`royal-ballista-flight-and-burst`)."
-  - "A change in `restoresSoFar()` marks a load, and the runner then clears the aim, the act in flight, every cooldown, and the technique camera and hand offsets (`resetTechniqueFx`)."
+  - "A change in `restoresSoFar()` marks a load, and the runner then clears the aim, the act in flight, and the technique camera and hand offsets (`resetTechniqueFx`); cooldowns stay, and their seconds left ride the save as the `techniques` book of `src/saves/savedCooldowns.js` (capped at each slot's cooldown)."
 traps:
   - "`ctx.blocked` (an open UI window) clears the aim and returns early from `stepTechnique`, pausing cooldown ticks for that frame."
   - "`flightApex` lowers the arc apex under low ceilings or returns `null` (`NO_ROOM_TEXT`)."

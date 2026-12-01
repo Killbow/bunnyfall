@@ -10,6 +10,7 @@ files:
   - src/saves/save.js
   - src/saves/savedCooldowns.js
   - src/systems/vampire/disciplines.js
+  - src/combat/techniques.js
   - tools/combatAudit/staProbes.mjs
 routes: []
 tables: []
@@ -35,10 +36,11 @@ tags:
 
 # One-Shot Guard Cooldown, Death Ends Boons, and Saved Cooldowns
 
-Combat audit fix S3c.1 (STA-04, STA-07, STA-08, MAG-19). The anti-one-shot guard in `hurtPlayer` holds once a minute
+Combat audit fix S3c.1 (STA-04, STA-07, STA-08, MAG-19, ABL-17). The anti-one-shot guard in `hurtPlayer` holds once a minute
 instead of after every heal to full. Dying (online respawn, in-place resurrection, Legacy rise, loading a save that
 died online) ends spell boons the fighter had stacked before the fight; worn enchantments recast themselves and meals
 stay. Cooldowns that must outlive a reload register a book in `src/saves/savedCooldowns.js`; the one-shot guard is
 the first (`guard.oneShot`), vampire Disciplines the second (`disciplines.<id>`, capped at the Discipline's own
-`cooldownS`). Item, set and martial power timers and technique cooldowns join in follow-up PRs. Probes: `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`,
-`STA-death-boons`, `STA-cooldown-reload`, `MAG-discipline-reload` print FIXED.
+`cooldownS`), and weapon techniques (`techniques.<slot>`; a load no longer zeroes them). Item, set and martial power
+timers join in a follow-up PR. Probes: `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`,
+`STA-death-boons`, `STA-cooldown-reload`, `MAG-discipline-reload`, `ABL-technique-reload` print FIXED.

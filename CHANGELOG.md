@@ -16,6 +16,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: The guard that leaves you on 1 health when a killing blow lands at full health now works once a minute. It no longer saves you from every big hit as long as you heal back to full between them.
 - Fixed: Dying now ends the spell shields, Fortify, Regenerate and resistance spells you had on. Worn enchantments, meals and tavern rounds stay.
 - Fixed: Saving and loading no longer makes the one-shot guard or a vampire's Disciplines ready again early: their wait carries over.
+- Fixed: Loading a save no longer makes every weapon technique ready at once: each keeps the wait it had when you saved.
 
 ## 2026-11-29
 
