@@ -91,7 +91,7 @@ export function createCombatFrame(shared) {
       for (const ev of weaponRig.frame(dt, { paralyzed: paralyzed || knockedDown() })) {
         if (ev === 'bowSound') { audio.playOneShot(SOUND.ArrowShoot, 1.1); continue; }
         if (ev !== 'hit') continue;
-        // Every ranged weapon counts as a bow here: isBowWeapon is scored on Archery, as the Thunderlock is.
+        // Every ranged weapon counts as a bow here: isBowWeapon is scored on Archery, as the crossbow and the Royal Ballista are.
         if (isBowWeapon(weaponRig.playerWeapon.weapon)) {
           const shot = { summoned: false };
           if (spendAmmoFor(playerEntity.items, weaponRig.playerWeapon.weapon, shot)) {

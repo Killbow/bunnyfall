@@ -6314,7 +6314,7 @@ export async function bootExterior(canvas, renderer, params, status) {
         if (ev === 'bowSound') { audio.playOneShot(SOUND.ArrowShoot, 1.1); continue; }
         if (ev !== 'hit') continue;
         // EVERY RANGED WEAPON, not only the bow: `isBowWeapon` is
-        // "scored on Archery", which is what the Thunderlock is too.
+        // "scored on Archery", as the crossbow and the Royal Ballista are.
         if (isBowWeapon(weaponRig.playerWeapon.weapon)) {
           const shot = { summoned: false };   // STUCK-ARROWS: DFU's isArrowSummoned, carried by the shaft
           if (spendAmmoFor(playerEntity.items, weaponRig.playerWeapon.weapon, shot)) {

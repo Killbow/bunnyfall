@@ -11706,7 +11706,7 @@ export function createWorldModes(host) {
       if (ev === 'bowSound') { audio.playOneShot(SOUND.ArrowShoot, 1.1); continue; }
       if (ev !== 'hit') continue;
       // EVERY RANGED WEAPON, not only the bow: `isBowWeapon` is
-      // "scored on Archery", which is what the Thunderlock is too.
+      // "scored on Archery", as the crossbow and the Royal Ballista are.
       if (isBowWeapon(interiorWeapon.playerWeapon.weapon)) {
         const shot = { summoned: false };   // STUCK-ARROWS: DFU's isArrowSummoned, carried by the shaft
         if (spendAmmoFor(playerEntity.items, interiorWeapon.playerWeapon.weapon, shot)) {

@@ -23,7 +23,7 @@ invariants:
   - "`siegeBlowMax` evaluates `(SIEGE_WEAPON_MAX[top] + materialMod + SIEGE_BONUS_MAX) * SIEGE_CRIT_MAX` and never exceeds the attacker's signed weapon loadout."
   - "Refereed PvP rolls zero backstab damage against player targets."
   - "Short Bow deals `5-17` base damage and Long Bow deals `5-19` (`1` point above `FormulaHelper` maxima), with template IDs `129: 17` and `130: 19` pinned identically in `src/characters/weapons.js`, `SIEGE_WEAPON_MAX`, and `ARENA_WEAPON_MAX`."
-  - "`ARROW_FLIGHT_SPEED` (`src/combat/arrowFlight.js`) equals `MISSILE_SPEED * 1.35` (`25.0 * 1.35`), whereas spell projectiles in `src/magic/spellcast.js` keep base `MISSILE_SPEED`."
+  - "`ARROW_FLIGHT_SPEED` (`src/magic/spellcast.js`, imported by `arrowFlight.js` and `ballistaFlight.js`) equals `MISSILE_SPEED * 1.35` (`25.0 * 1.35`), whereas spell projectiles in `src/magic/spellcast.js` keep base `MISSILE_SPEED`."
 traps:
   - "The gate arena (`src/net/arenaLaw.js`) does not use `SIEGE_HARM`; it enforces its own leaky bucket (`ARENA_BUCKET_RATE = 40` per second, `ARENA_BUCKET_DEPTH = 120`, and `ARENA_HIT_HZ_MAX = 4`)."
   - "`SIEGE_WEAPON_MAX` holds the crossbow (`563: 30`) and Royal Ballista (`564: 27`), the Long Bow's `19` times `CROSSBOW_DAMAGE_MULT`/`BALLISTA_DAMAGE_MULT`, and `siegeIsBow` takes both as shafts; `armsOf` caps reach at `ARMS_TOP_MAX`. `ARENA_WEAPON_MAX` does not list them yet (hand cap)."
@@ -49,4 +49,4 @@ Gate arena matches (`src/net/arenaLaw.js`) use a separate token bucket (`ARENA_B
 
 ## Bow Damage and Arrow Speed
 
-`src/characters/weapons.js` raises Short Bow (`129`) to `5-17` damage and Long Bow (`130`) to `5-19` (`+1` max damage over `FormulaHelper.cs`), mirrored in `SIEGE_WEAPON_MAX` and `ARENA_WEAPON_MAX`. In `src/combat/arrowFlight.js`, arrows fly at `ARROW_FLIGHT_SPEED = MISSILE_SPEED * 1.35` (`25.0 * 1.35`), while magic missiles (`src/magic/spellcast.js`) retain `MISSILE_SPEED`.
+`src/characters/weapons.js` raises Short Bow (`129`) to `5-17` damage and Long Bow (`130`) to `5-19` (`+1` max damage over `FormulaHelper.cs`), mirrored in `SIEGE_WEAPON_MAX` and `ARENA_WEAPON_MAX`. Arrows (`src/combat/arrowFlight.js`) fly at `ARROW_FLIGHT_SPEED = MISSILE_SPEED * 1.35` (`25.0 * 1.35`, defined in `src/magic/spellcast.js`), while magic missiles (`src/magic/spellcast.js`) retain `MISSILE_SPEED`.
