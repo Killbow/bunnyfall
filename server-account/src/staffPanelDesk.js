@@ -3,9 +3,9 @@ import { displayName } from './accounts.js';
 import { REALM_PLAYING_S } from './realm.js';
 import { onlineNow } from './staffPlayers.js';
 import { greedGive } from './staffCommands.js';
-import { grantPsijicSeals } from './psijicSeals.js';
+import { grantPsijicSeals, grantPsijicSealsAll } from './psijicSeals.js';
 
-export const PANEL_ROUTES = Object.freeze(['/v1/staff/chars', '/v1/staff/greed', '/v1/staff/seals/grant']);
+export const PANEL_ROUTES = Object.freeze(['/v1/staff/chars', '/v1/staff/greed', '/v1/staff/seals/grant', '/v1/staff/seals/grant-all']);
 export const CHARS_LIST_MAX = 5000;
 
 const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -48,6 +48,16 @@ export async function staffPanelDesk(ctx, env, path, body, who, audit) {
       delta: body.delta ?? 0,
       note: typeof body.note === 'string' ? body.note.slice(0, 120) : null,
       ...('error' in r ? { error: r.error } : {}),
+    }, 'error' in r ? { outcome: r.error === 'staff-admin' ? 'denied' : 'failed' } : {}).run();
+    return r;
+  }
+  if (path === '/v1/staff/seals/grant-all') {
+    const r = await grantPsijicSealsAll(ctx, who.player, env, body);
+    await audit('seals-grant-all', null, {
+      batch: String(body.batch ?? '').slice(0, 40),
+      delta: body.delta ?? 0,
+      note: typeof body.note === 'string' ? body.note.slice(0, 120) : null,
+      ...('error' in r ? { error: r.error } : { granted: r.granted }),
     }, 'error' in r ? { outcome: r.error === 'staff-admin' ? 'denied' : 'failed' } : {}).run();
     return r;
   }

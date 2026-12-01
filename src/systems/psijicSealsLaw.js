@@ -6,6 +6,7 @@
 //   path holder gets back (src/characters/martialPaths.js). Ships with abilities online (R6.4).
 export const PSIJIC_SEAL_EPOCH = 2;
 export const PSIJIC_SEAL_RID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+export const PSIJIC_SEAL_BATCH_RE = /^[a-zA-Z0-9_-]{4,40}$/;
 export const PSIJIC_SEAL_GRANT_MAX = 100;
 
 /**
