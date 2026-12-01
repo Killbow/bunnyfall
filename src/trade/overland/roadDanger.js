@@ -87,12 +87,10 @@ export function takeShare(wagonItems, share = HOLDUP_TAKE, rand = Math.random) {
   return out;
 }
 
-// The same rule as hideouts.js `killed`: only a death by a blow counts, not a body culled or taken out.
-const beaten = (/** @type {any} */ rec) => !!rec?.dead && (!!rec.corpse || !!rec.executed);
-
 /**
- * One step of a hold-up's fight. 'won' once every foe is down by a blow (or none came); 'fled' when foes left unbeaten
- * or after FLEE_S seconds with the owner away (more than FLEE_M from the hold-up); otherwise null and the away timer.
+ * One step of a hold-up's fight. 'won' once every foe that came is dead in any way (struck down, escaped, its corpse
+ * gone) or none came; 'fled' only after FLEE_S seconds with the owner away (more than FLEE_M from the hold-up, indoors,
+ * teleported or fast travelling); otherwise null and the away timer.
  * @param {{ foes: any[], spawning: number, away: boolean, awayS: number, dt: number }} o
  * @returns {{ end: null | 'won' | 'fled', awayS: number }}
  */
@@ -100,5 +98,5 @@ export function fightStep({ foes, spawning, away, awayS, dt }) {
   const s = away ? awayS + Math.max(0, dt) : 0;
   if (s >= FLEE_S) return { end: 'fled', awayS: s };
   if (spawning > 0 || foes.some((f) => !f?.dead)) return { end: null, awayS: s };
-  return { end: foes.every(beaten) ? 'won' : 'fled', awayS: s };
+  return { end: 'won', awayS: s };
 }

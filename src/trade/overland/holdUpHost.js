@@ -25,10 +25,16 @@ export const HOLDUP_TEXT = Object.freeze({
   ask: (/** @type {string} */ band) => t('trade.holdup.ask', '{band} block the road. Hand over a share of your crates, or fight?', { band: capital(band) }),
   get handOver() { return t('trade.holdup.handOver', 'H: Hand over the crates'); },
   get fight() { return t('trade.holdup.fight', 'F: Fight'); },
-  handedOver: (/** @type {string} */ band, /** @type {number} */ n) => t('trade.holdup.handedOver', 'You hand over {n} crates. {band} make off with them.', { n, band: capital(band) }),
+  handedOver: (/** @type {string} */ band, /** @type {number} */ n) => (n === 1
+    ? t('trade.holdup.handedOverOne', 'You hand over 1 crate. {band} make off with it.', { band: capital(band) })
+    : t('trade.holdup.handedOver', 'You hand over {n} crates. {band} make off with them.', { n, band: capital(band) })),
   won: (/** @type {string} */ band) => t('trade.holdup.won', 'You have beaten off {band}. Your cargo is safe.', { band }),
-  fled: (/** @type {string} */ band, /** @type {number} */ n) => t('trade.holdup.fled', 'You left your wagon to {band}. They took {n} crates.', { band, n }),
-  died: (/** @type {string} */ band, /** @type {number} */ n) => t('trade.holdup.died', 'While you lay dead, {band} took {n} crates from your wagon.', { band, n }),
+  fled: (/** @type {string} */ band, /** @type {number} */ n) => (n === 1
+    ? t('trade.holdup.fledOne', 'You left your wagon to {band}. They took 1 crate.', { band })
+    : t('trade.holdup.fled', 'You left your wagon to {band}. They took {n} crates.', { band, n })),
+  died: (/** @type {string} */ band, /** @type {number} */ n) => (n === 1
+    ? t('trade.holdup.diedOne', 'While you lay dead, {band} took 1 crate from your wagon.', { band })
+    : t('trade.holdup.died', 'While you lay dead, {band} took {n} crates from your wagon.', { band, n })),
 });
 function capital(/** @type {string} */ s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
@@ -45,6 +51,9 @@ export const holdUpDied = () => { live?.died(); };
  * @param {{
  *   entity: () => any,
  *   ready: () => boolean,
+ *   living: () => boolean,
+ *   view: () => string,
+ *   lowerView: () => void,
  *   driving: () => boolean,
  *   pixel: () => { x: number, y: number },
  *   here: () => (Native | null),
@@ -85,6 +94,8 @@ export function createHoldUpHost(deps) {
   /** @type {number | null} */
   let lastPixel = null;
   let lastAt = -Infinity;
+  /** The book the gap belongs to: a load or a new character starts the gap afresh. */
+  let lastBook = /** @type {any} */ (null);
   /** @type {number | null} */
   let lastMs = null;
   /** @type {any} */
@@ -138,8 +149,10 @@ export function createHoldUpHost(deps) {
 
   function start(/** @type {any} */ h, /** @type {any} */ band, /** @type {Native} */ here) {
     lastAt = minutes();
+    lastBook = book();
     phase = { step: 'ask', hideout: String(h.key), band, spot: { x: here.x, z: here.z }, book: book(), answered: false, foes: [], spawning: 0, awayS: 0 };
     try { deps.stopTravel(); } catch (e) { console.warn('[holdUp] the journey did not stop', /** @type {any} */ (e)?.message ?? e); }
+    lowerView();
     deps.say(HOLDUP_TEXT.stop(band.name));
   }
 
@@ -202,6 +215,8 @@ export function createHoldUpHost(deps) {
     const ph = phase;
     // A load or a new game replaced the book (and the wagon with it): this hold-up belongs to the old game.
     if (book() !== ph.book) { phase = null; for (const rec of ph.foes) takeOut(rec); return; }
+    // The band is not met at the Overworld view's pace: the view comes down first, and the box waits for it.
+    if (!lowerView()) return;
     if (ph.step === 'ask') {
       if (!ph.answered && !deps.busy()) askNow(ph);
       return;
@@ -214,6 +229,16 @@ export function createHoldUpHost(deps) {
     else if (r.end === 'won') { phase = null; deps.say(HOLDUP_TEXT.won(ph.band.name)); }
   }
 
+  /** Lowers the Overworld travel view if it is up; true once it is down. */
+  function lowerView() {
+    const v = deps.view();
+    if (v === 'up' || v === 'rising') {
+      try { deps.lowerView(); } catch (e) { console.warn('[holdUp] the travel view did not lower', /** @type {any} */ (e)?.message ?? e); }
+      return false;
+    }
+    return !v || v === 'off';
+  }
+
   const host = {
     /** Runs every frame, outdoors (postMotor) and indoors (indoorFrame); indoors counts as away from the wagon. */
     tick() {
@@ -221,7 +246,9 @@ export function createHoldUpHost(deps) {
       const dt = lastMs == null ? 0 : Math.max(0, (ms - lastMs) / 1000);
       lastMs = ms;
       if (phase) { step(dt); return; }
-      if (!deps.ready()) { lastPixel = null; return; }
+      if (book() !== lastBook) { lastBook = book(); lastAt = -Infinity; }
+      // Hold-ups belong to the Living World: with it off no camp stands to win crates back from.
+      if (!deps.ready() || !deps.living()) { lastPixel = null; return; }
       const p = deps.pixel();
       const key = p.y * 1000 + p.x;
       const prev = lastPixel;

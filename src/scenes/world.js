@@ -7300,6 +7300,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     hideoutsNear: (x, z) => livingHideoutsHostOf().hideoutsNear(x, z), bandAt: (h, t) => livingHideoutsHostOf().bandAt(h, t), peers: () => peersNear(), scenePos: () => player.pos, forward: hccForward,
     feetAt: (x, z) => { const n = state.worldCoords([x, 0, z]); return tvSceneOf(n.x, n.z, 0); }, spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, allied: false, loose: true, transient: true, managed: true }), remove: (f) => exteriorFoes.removeFoe(f), inPool: (f) => exteriorFoes.foes.includes(f),
     busy: () => townTalk.overlayActive, ask: (lines, options) => townTalk.showOverlay(new ChoiceWindow({ lines, options })), say: (text) => townTalk.say(text), stopTravel: () => { if (travelOptions?.isTravelActive) travelOptions.messages.pauseTravel(); },
+    living: livingWorldOn, view: () => travelView?.state ?? 'off', lowerView: () => { travelView?.exit('key'); },
   }));
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,

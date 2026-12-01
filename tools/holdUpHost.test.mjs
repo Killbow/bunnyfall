@@ -19,12 +19,13 @@ const hideout = { key: 'O7.0', px: 101, py: 100 };
 
 function rig(over = {}) {
   const st = {
-    ready: true, driving: true, busy: false, here: { x: 0, z: 0 }, pixel: { x: 100, y: 100 }, minutes: 10000, ms: 0,
+    ready: true, living: true, view: 'off', lowered: 0, driving: true, busy: false, here: { x: 0, z: 0 }, pixel: { x: 100, y: 100 }, minutes: 10000, ms: 0,
     said: [], asked: [], spawned: [], removed: [], stopped: 0, book: createTradeBook(),
     entity: { wagonItems: [mintLandGood('salt', 10, FROM), { templateIndex: 1, group: 'UselessItems2', stackCount: 2, name: 'Rope' }] },
   };
   const host = createHoldUpHost({
-    entity: () => st.entity, ready: () => st.ready, driving: () => st.driving, pixel: () => st.pixel, here: () => st.here,
+    entity: () => st.entity, ready: () => st.ready, living: () => st.living, view: () => st.view, lowerView: () => { st.lowered++; st.view = 'falling'; },
+    driving: () => st.driving, pixel: () => st.pixel, here: () => st.here,
     roads: () => null, towns: () => new Map(), hideoutsNear: () => [hideout], bandAt: () => band, peers: () => null,
     scenePos: () => [0, 0, 0], forward: () => [0, 0, 1], feetAt: (x, z) => [x, 0, z],
     spawn: (type, feet, o) => { const rec = { dead: false, entity: {}, type, feet, o }; st.spawned.push(rec); return Promise.resolve(rec); },
@@ -252,4 +253,77 @@ test('a camp lays stolen crates even once its chest was looted, and reports them
   host.frame(0.01);
   assert.deepEqual(claims.at(-1), ['O7.0', 1, 1]);
   assert.equal(host.hideoutsNear(0, 0)[0], h);
+});
+
+test('no hold-up while the Living World is off', () => {
+  const r = rig();
+  r.st.living = false;
+  r.host.tick();
+  for (let i = 0; i < 5; i++) r.move();
+  assert.equal(r.host.active, null);
+});
+
+test('a hold-up in the Overworld view lowers it first; the box waits until it is down', () => {
+  const r = rig();
+  r.st.view = 'up';
+  r.host.tick(); r.move();
+  assert.equal(r.host.active, 'ask');
+  assert.equal(r.st.stopped, 1);
+  assert.equal(r.st.lowered, 1);
+  r.host.tick();
+  assert.equal(r.st.asked.length, 0);
+  r.st.view = 'off';
+  r.host.tick();
+  assert.equal(r.st.asked.length, 1);
+});
+
+test('the view raised again mid-fight comes down again', async () => {
+  const r = start();
+  r.choose('KeyF');
+  await flush();
+  r.st.view = 'rising';
+  r.host.tick();
+  assert.equal(r.st.lowered, 1);
+});
+
+test('a load starts the gap afresh, even with an earlier clock', () => {
+  const r = start();
+  r.choose('KeyH');
+  r.st.book = createTradeBook();
+  r.st.minutes -= 5000;
+  r.st.entity.wagonItems = [mintLandGood('salt', 10, FROM)];
+  r.host.tick();
+  r.move();
+  assert.equal(r.host.active, 'ask');
+});
+
+test('one crate is said as one crate', () => {
+  const r = rig();
+  r.st.entity.wagonItems = [mintLandGood('salt', 1, FROM)];
+  r.host.tick(); r.move(); r.host.tick();
+  r.choose('KeyH');
+  assert.match(r.st.said.at(-1), /You hand over 1 crate\. The Black Hand make off with it\./);
+});
+
+test("taking only the stolen crates leaves the band's own chest unlooted", () => {
+  const turns = [];
+  const rel = { turns: () => ({ looted: new Set(), heard: new Set() }), turn: (k, key) => { turns.push([k, key]); return true; } };
+  const h = { key: 'O7.0', x: 0, z: 0, px: 0, py: 499, a: 1, b: 2 };
+  const crate = mintLandGood('salt', 2, FROM), gold = { name: 'gold' };
+  const piles = [];
+  const host = createHideouts({
+    hideoutsNear: () => [h], bandAt: () => ({ ...band, hideout: h, people: [] }), clock: () => 0, here: () => ({ x: 0, z: 0 }),
+    ready: () => true, owner: () => false, sceneOf: (x, z) => [x, 0, z], spawn: () => Promise.resolve(null), remove: () => {},
+    inPool: () => false, relations: () => rel, say: () => {},
+    chest: () => (function* () { return { items: [gold], robbed: [], crates: [crate] }; })(),
+    dropPile: (items) => { const p = { items: [...items] }; piles.push(p); return p; }, removePile: () => {},
+  });
+  host.frame(1); host.frame(0.01); host.frame(0.01);
+  assert.deepEqual(piles[0].items, [gold, crate]);
+  piles[0].items.splice(piles[0].items.indexOf(crate), 1);
+  host.frame(0.01);
+  assert.deepEqual(turns, []);
+  piles[0].items.splice(0, 1);
+  host.frame(0.01);
+  assert.deepEqual(turns.map((x) => x[0]), ['looted']);
 });

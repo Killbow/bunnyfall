@@ -178,10 +178,10 @@ export function createHideouts(deps) {
     s.robbed = c.robbed;
     // BUNNYFALL: stolen trade crates lie in the chest even after the band's own take was looted.
     s.crates = c.crates ?? [];
-    const items = [...(rel()?.turns?.()?.looted?.has(s.band.key) ? [] : c.items), ...s.crates];
-    if (items.length) {
-      s.pile = deps.dropPile(items, s.centre);
-      s.minted = items.map((it) => [it, it?.stackCount]);
+    const own = rel()?.turns?.()?.looted?.has(s.band.key) ? [] : c.items;
+    if (own.length || s.crates.length) {
+      s.pile = deps.dropPile([...own, ...s.crates], s.centre);
+      s.minted = own.map((it) => [it, it?.stackCount]);
     }
   }
 
@@ -251,7 +251,8 @@ export function createHideouts(deps) {
   /** @param {any} s */
   function lootedYet(s) {
     if (s.pile && s.crates?.length) deps.claimed?.(s.h.key, s.crates, s.pile.items ?? []);   // BUNNYFALL: crates won back leave the book
-    if (!s.pile || s.looted || asMinted(s.pile, s.minted)) return;
+    // BUNNYFALL: the crates are kept out of the looted bookkeeping, so taking only them leaves the band's own goods.
+    if (!s.pile || s.looted || asMinted(s.crates?.length ? { items: (s.pile.items ?? []).filter((/** @type {any} */ it) => !s.crates.includes(it)) } : s.pile, s.minted)) return;
     s.looted = true;
     if (rel() === s.rel) rel()?.turn?.('looted', s.band.key);
   }

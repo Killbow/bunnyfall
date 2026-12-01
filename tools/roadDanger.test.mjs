@@ -115,6 +115,9 @@ test('a fight ends fled after FLEE_S seconds away from the wagon', () => {
   assert.equal(FLEE_M, 150);
 });
 
-test('foes taken away unbeaten count as fled, not won', () => {
-  assert.equal(fightStep({ foes: [{ dead: true }, { dead: true, corpse: {} }], spawning: 0, away: false, awayS: 0, dt: 0.1 }).end, 'fled');
+test('every foe dead in any way is a win: struck down, escaped, or its corpse gone', () => {
+  const struck = { dead: true, corpse: {} }, escaped = { dead: true, escaped: true }, vanished = { dead: true, corpse: null };
+  assert.equal(fightStep({ foes: [struck, escaped], spawning: 0, away: false, awayS: 0, dt: 0.1 }).end, 'won');
+  assert.equal(fightStep({ foes: [vanished, struck], spawning: 0, away: false, awayS: 0, dt: 0.1 }).end, 'won');
+  assert.equal(fightStep({ foes: [escaped, { dead: false }], spawning: 0, away: false, awayS: 0, dt: 0.1 }).end, null);
 });
