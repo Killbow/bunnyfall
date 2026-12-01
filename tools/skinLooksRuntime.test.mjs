@@ -19,7 +19,7 @@ function door(looks, o = {}) {
         const body = init?.body ? JSON.parse(init.body) : {};
         const u = String(url);
         if (u.endsWith('/v1/skins/mine')) return { ok: true, status: 200, json: async () => ({ worn: null, skins: [H, D, I].map((id) => ({ id, name: id, status: 'approved' })) }) };
-        if (u.includes('/looks/get')) { if (o.fail) throw new Error('down'); return { ok: true, status: 200, json: async () => looks[body.character] ?? { default: null, rules: {} } }; }
+        if (u.includes('/looks/get')) { if (o.fail) throw new Error('down'); if (o.delay) await new Promise((r) => setTimeout(r, o.delay)); return { ok: true, status: 200, json: async () => looks[body.character] ?? { default: null, rules: {} } }; }
         if (u.includes('/looks/set')) { looks[body.character] = { default: body.default, rules: body.rules }; return { ok: true, status: 200, json: async () => ({ ok: true, default: body.default, rules: body.rules }) }; }
         if (u.endsWith('/v1/skins/get')) { skinGets.push(body.id); return { ok: false, status: 404, json: async () => ({ error: 'skin-gone' }) }; }
         return { ok: false, status: 404, json: async () => ({ error: 'not-found' }) };
@@ -28,8 +28,8 @@ function door(looks, o = {}) {
   };
 }
 const flush = () => new Promise((r) => setTimeout(r, 5));
-async function make(looks, { sit = {}, char = 'c1', storage = mem(), fail = false } = {}) {
-  const d = door(looks, { fail });
+async function make(looks, { sit = {}, char = 'c1', storage = mem(), fail = false, delay = 0 } = {}) {
+  const d = door(looks, { fail, delay });
   await cs.connectSkins(d.io);
   const s = { ...NONE, ...sit }, c = { id: char }, t = { ms: 0 };
   const lk = createSkinLooks({ io: d.io, character: () => c.id, situation: () => s, now: () => t.ms, storage });
@@ -113,4 +113,26 @@ test('the current slot holds the runtime', async () => {
   assert.equal(currentSkinLooks(), null);
   setCurrentSkinLooks(lk);
   assert.equal(currentSkinLooks(), lk);
+});
+
+test('a cached copy gives the right look on the first tick, with one change', async () => {
+  const storage = mem();
+  storage.setItem('bunnyfall.skinLooks.c1', JSON.stringify({ default: null, rules: { town: D } }));
+  const { lk } = await make({ c1: { default: null, rules: { town: D } } }, { storage, sit: { town: true } });
+  let n = 0, last = cs.lookSkinId(); cs.onSkinsChange(() => { if (cs.lookSkinId() !== last) { last = cs.lookSkinId(); n++; } });
+  lk.tick();
+  assert.equal(cs.lookSkinId(), D);
+  await flush(); lk.tick();
+  assert.equal(n, 1);
+});
+
+test('with no cache the first apply waits for the load, then changes once', async () => {
+  const { lk, t } = await make({ c1: { default: null, rules: { town: D } } }, { sit: { town: true }, delay: 30 });
+  let n = 0, last = cs.lookSkinId(); cs.onSkinsChange(() => { if (cs.lookSkinId() !== last) { last = cs.lookSkinId(); n++; } });
+  lk.tick(); t.ms = 10; lk.tick();
+  assert.equal(n, 0);
+  await new Promise((r) => setTimeout(r, 60));
+  lk.tick();
+  assert.equal(n, 1);
+  assert.equal(cs.lookSkinId(), D);
 });

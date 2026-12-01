@@ -21,6 +21,8 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
   /** @type {string|null} */ let handAt = null;
   /** @type {string|null|undefined} */ let applied;
   let appliedAt = -Infinity;
+  /** False until the first look for this character is known (cache or network), so login shows one change. */
+  let loaded = true;
 
   const prefetch = () => { for (const id of new Set([...(defaultSkin ? [defaultSkin] : []), ...Object.values(rules)])) skinArtOf(id); };
   /** @param {any} d */
@@ -30,19 +32,19 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
     prefetch();
   }
   const cache = () => { try { storage?.setItem?.(cacheKey(/** @type {string} */ (charId)), JSON.stringify({ default: defaultSkin, rules })); } catch { } };
-  /** @param {string} id */
+  /** @param {string} id @returns {boolean} */
   function fromCache(id) {
-    try { const raw = storage?.getItem?.(cacheKey(id)); if (raw) take(JSON.parse(raw)); } catch { }
+    try { const raw = storage?.getItem?.(cacheKey(id)); if (raw) { take(JSON.parse(raw)); return true; } } catch { }
+    return false;
   }
   /** @param {string} id */
   async function load(id) {
-    let ok = false;
     try {
       const door = io();
       const r = door ? await skinLooksGet(door, id) : null;
-      if (r?.ok && charId === id) { take(r.data); cache(); ok = true; }
+      if (r?.ok && charId === id) { take(r.data); cache(); }
     } catch { }
-    if (!ok && charId === id) fromCache(id);
+    if (charId === id) loaded = true;
   }
 
   function resolve() {
@@ -59,8 +61,10 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
       const id = character();
       if (id !== charId) {
         charId = id; defaultSkin = null; rules = {}; hand = undefined; handAt = null;
+        loaded = !id || fromCache(id);
         if (id) void load(id);
       }
+      if (!loaded) return;
       const { id: want } = resolve();
       if (want === applied) return;
       const t = now();
