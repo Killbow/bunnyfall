@@ -71,6 +71,6 @@ mage 559 (-112), thief (10 a level) 755 (-52). Moves toward the offline 2.57x: *
 ## Not verified / for the owner
 
 - Browser testing was not possible in this session.
-- The Firmament's words still read "+N maximum Health" for the flat line; the class scale is applied when the layer is
-  set. A UI pass could show the scaled number.
+- Follow-up commit: the Firmament's flat line now reads "+N maximum Health, more for hardy classes and less for frail
+  ones" (`firmamentLaw.js` words; N stays the unscaled pick). Renown health shows no number in the UI.
 - No relay or account-service change: no redeploy needed.

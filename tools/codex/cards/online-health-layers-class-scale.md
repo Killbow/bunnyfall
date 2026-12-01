@@ -26,7 +26,7 @@ invariants:
   - "The even-health floor (`levelEven.js` `evenHpFloor`) already reads the class's health per level and is not scaled again."
 traps:
   - "A new flat online health layer that is not passed through `classScaledHp` compresses the warrior:mage health ratio again (STA-12)."
-  - "The Firmament's words still say `+N maximum Health`; the class scale is applied when the layer is set, not in `STAT_DEFS`."
+  - "The class scale is applied when the layer is set, not in `STAT_DEFS`: the `hp` words (`firmamentLaw.js`) say `+N maximum Health, more for hardy classes and less for frail ones` and show the unscaled N. Renown health shows no number in the UI."
 dfu: []
 tags:
   - combat
