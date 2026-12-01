@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 await import('../src/items/itemLaw.js');
-const { LAND_GOODS, landGoodTemplate, landGoodOfTemplate, climateKeyOf, mintLandGood, isLandGood, TIER_LEVEL, TIER_STOCK } = await import('../src/trade/overland/landGoods.js');
+const { LAND_GOODS, landGoodTemplate, landGoodOfTemplate, climateKeyOf, mintLandGood, isLandGood, packFrom, unpackFrom, TIER_LEVEL, TIER_STOCK } = await import('../src/trade/overland/landGoods.js');
 const { templateByIndex, customTemplateRows } = await import('../src/items/itemTemplates.js');
+const { validItemField } = await import('../src/items/itemFields.js');
+const { addItem } = await import('../src/items/inventory.js');
 const { shopBuysItem } = await import('../src/trade/shopStock.js');
 const { BUILDING_TYPES } = await import('../src/world/buildingNames.js');
 
@@ -59,4 +61,36 @@ test('shops refuse land goods', () => {
   const salt = mintLandGood('salt', 1, 0);
   assert.equal(shopBuysItem(BUILDING_TYPES.GeneralStore, salt), false);
   assert.equal(shopBuysItem(BUILDING_TYPES.PawnShop, salt), false);
+});
+
+test('packFrom round-trips', () => {
+  assert.deepEqual(unpackFrom(packFrom(17, 412, 203)), { region: 17, px: 412, py: 203 });
+  assert.equal(packFrom(17, 412, 203), 17_203_412);
+  assert.equal(unpackFrom(-1), null);
+  assert.equal(unpackFrom(1.5), null);
+  assert.equal(unpackFrom(0), null);
+  assert.equal(unpackFrom(62_000_000), null);
+  assert.equal(unpackFrom('5'), null);
+});
+
+test('bad tradeFrom is rejected', () => {
+  assert.equal(validItemField('tradeFrom', -1), undefined);
+  assert.equal(validItemField('tradeFrom', 1.5), undefined);
+  assert.equal(validItemField('tradeFrom', 62_000_000), undefined);
+  assert.equal(validItemField('tradeFrom', 5_000_000), 5_000_000);
+});
+
+test('crates from two regions never merge', () => {
+  const list = [];
+  addItem(list, mintLandGood('timber', 5, packFrom(17, 1, 1)));
+  addItem(list, mintLandGood('timber', 5, packFrom(18, 1, 1)));
+  assert.deepEqual(list.map((i) => i.stackCount), [5, 5]);
+  const same = [];
+  addItem(same, mintLandGood('timber', 5, packFrom(17, 1, 1)));
+  addItem(same, mintLandGood('timber', 5, packFrom(17, 1, 1)));
+  assert.deepEqual(same.map((i) => i.stackCount), [10]);
+});
+
+test('mintLandGood throws on an unknown good', () => {
+  assert.throws(() => mintLandGood('nope', 1, 0), /unknown land good/);
 });

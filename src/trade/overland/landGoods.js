@@ -67,12 +67,32 @@ export const LAND_GOODS_ROWS = Object.freeze(LAND_GOODS.map((g, i) => Object.fre
 registerCustomTemplates(LAND_GOODS_ROWS);
 
 /**
- * Mints a stack of a land good bought at town `from`. tradeFrom is a plain property here; a later task makes it a
- * validated item field.
+ * Packs where a crate was bought into one item-field integer: region 1..61, then the town's pixel position.
+ * @param {number} region @param {number} px @param {number} py
+ */
+export const packFrom = (region, px, py) => region * 1_000_000 + py * 1000 + px;
+
+/**
+ * @param {any} n
+ * @returns {{ region: number, px: number, py: number } | null} null unless n is a safe non-negative integer from region 1..61
+ */
+export function unpackFrom(n) {
+  if (!Number.isSafeInteger(n) || n < 0) return null;
+  const region = Math.floor(n / 1_000_000);
+  if (region < 1 || region > 61) return null;
+  const rest = n % 1_000_000;
+  return { region, px: rest % 1000, py: Math.floor(rest / 1000) };
+}
+
+/**
+ * Mints a stack of a land good bought at `from` (a packFrom value; the validated item field tradeFrom). Crates from
+ * different origins never merge (stacksWith in inventory.js). Throws on an unknown good id.
  * @param {string} id @param {number} n @param {number} from
  */
 export function mintLandGood(id, n, from) {
-  const item = mintCondition(setItemFields({ group: LAND_GOODS_GROUP, templateIndex: landGoodTemplate(id), material: 0, flags: 0, variant: 0, message: 0, stackCount: Math.max(1, n | 0) }));
+  const templateIndex = landGoodTemplate(id);
+  if (templateIndex == null) throw new Error(`unknown land good: ${id}`);
+  const item = mintCondition(setItemFields({ group: LAND_GOODS_GROUP, templateIndex, material: 0, flags: 0, variant: 0, message: 0, stackCount: Math.max(1, n | 0) }));
   item.tradeFrom = from;
   return item;
 }

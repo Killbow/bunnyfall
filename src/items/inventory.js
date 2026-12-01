@@ -77,6 +77,8 @@ export function stacksWith(a, b) {
     (a.timeForItemToDisappear ?? 0) === (b.timeForItemToDisappear ?? 0) &&
     (a.locked === true) === (b.locked === true) &&
     (a.card ?? null) === (b.card ?? null) &&
+    // BUNNYFALL: overland trade crates bought in different places never merge.
+    (a.tradeFrom ?? null) === (b.tradeFrom ?? null) &&
     isStolen(a) === isStolen(b) &&
     sameFoundMark(a, b);
 }
