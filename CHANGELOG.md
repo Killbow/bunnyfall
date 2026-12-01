@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Fixed: A Cromwark champion now really has its champion's extra health, harder blows and speed (a Stalwart one three times the health); before, only its name and its vampiric or thorned touch changed.
 - Changed: Continuous Damage spells from different casters now each run their own course on a target, so a weak one from someone else no longer blocks yours, and the kill goes to whoever's spell does it. Recasting a stronger one of your own replaces your weaker one instead of only renewing it.
 - Changed: Transfer Health (Vampiric Touch and the like) now grows with spell power and potency and with an enemy caster's strength, as Damage Health does, and heals the caster only for the health the target actually had left.
 - Fixed: Enemy Expansion's skeletons (and any other skeletal monster it adds) now take half damage from weapons and double from silver, as the Skeletal Warrior does; before, they took full damage under the default combat rules.

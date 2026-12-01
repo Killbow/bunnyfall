@@ -33,6 +33,7 @@ invariants:
   - "`applyChampion` runs before the loot roll, because the loot roll reads the champion mark."
   - "The order of `CHAMPION_TRAITS` is the wire index sent as `cp`. Insert new traits only at the end, and keep `CHAMPION_TRAIT_MAX` in `src/net/wire.js` in step."
   - "`rollStreetChampion` picks from a hash of position, type, and pool count and never draws a random number, so the pool's loot and kit stream is unchanged and seeded tests stay identical."
+  - "A Cromwark body (`makeCromwarkEntity`, `src/world/wild/cromwarkRoster.js`) resets health, blows and speed to its profile after every street layer, then keeps a champion mark's factors (`championFactors`, ENM-09); the relay's `foeHealthBound` stages the same mark on `cromwarkHealth`. Its hazards still deal `ceil(maxHP x share)` capped at 32, outside armour, blight and party factors (left for tuning)."
 traps:
   - "`mintCorpseMarker` reads the floor position after the texture await, from the pool's live `feet` array. A floating-origin recenter during the read shifts feet in place, so an earlier copy strands the body."
   - "Taking a corpse's items leaves it enabled. `corpsePrelude` disables the body only on the next activation that finds it empty, so the player hears 'The body has no treasure.' first, as in classic."
@@ -51,6 +52,6 @@ tags:
 
 Enemies enter the world through the dungeon layout (`src/characters/dungeonEnemies.js`, a port of DFU RDBLayout placement), random and camp encounters (`src/characters/encounters.js`, `src/characters/campEncounters.js`), and the street pools. Every online client must build the same list in the same order, so placement draws use seeds or fixed offsets.
 
-- **Build order:** `makeEnemyEntity`, then elite promotion, then progression scaling, then champion traits, then the loot roll.
+- **Build order:** `makeEnemyEntity`, then elite promotion, then the loot roll. The dungeon host applies the champion inside `applyEliteScaling`, before progression scaling; the exterior pools apply progression scaling, then the champion. Both are multiplications, so only rounding differs (ENM-14).
 - **Anchors:** `src/characters/enemyAnchor.js` places the sprite and capsule relative to the DFU position.
 - **Corpses:** `src/characters/corpseMarker.js` mints lootable corpse markers for the exterior pools and the dungeon host.

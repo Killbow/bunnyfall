@@ -85,6 +85,12 @@ export function applyChampion(entity, traitIndex, { own = true } = {}) {
   return true;
 }
 
+// What a champion mark multiplies (applyChampion's factors), for a body whose own rules reset its scaling (Cromwark).
+export function championFactors(entity) {
+  const t = championOf(entity);
+  return t ? { health: CHAMPION_HEALTH * (t.health ?? 1), damage: CHAMPION_DAMAGE * (t.damage ?? 1), speed: t.speed ?? 0 } : null;
+}
+
 export function championStruck(attacker, target, damage) {
   const t = championOf(attacker);
   if (!t?.drink || !(damage > 0) || !target?.isPlayer || !(attacker.health > 0)) return;

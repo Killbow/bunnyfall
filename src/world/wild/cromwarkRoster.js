@@ -42,14 +42,17 @@ export function cromwarkSpecies(normal, ring, die = Math.random) {
   return pool[Math.min(pool.length - 1, Math.floor(die() * pool.length))];
 }
 
-export function makeCromwarkEntity(entity, id, own = true) {
+// A Cromwark body's health, blows and speed are its profile's; a champion mark on it keeps its own factors on top
+// (`champion` from champions.js championFactors; ENM-09), as the relay's foeBounds allows.
+export function makeCromwarkEntity(entity, id, own = true, champion = null) {
   const p = cromwarkProfile(id);
   if (!p) return;
+  const hp = champion?.health ?? 1;
   entity.name = p.name;
-  if (own) entity.health = entity.maxHealth = cromwarkHealth(id, entity.eliteFoe);
-  entity.healthMult = 1;
-  entity.damageScale = 1;
+  if (own) entity.health = entity.maxHealth = Math.max(1, Math.round(cromwarkHealth(id, entity.eliteFoe) * hp));
+  entity.healthMult = hp;
+  entity.damageScale = champion?.damage ?? 1;
   entity.minMetalToHit = -1;
   entity.spells = [];
-  if (entity.stats?.speed != null) entity.stats.speed = p.speed;
+  if (entity.stats?.speed != null) entity.stats.speed = champion?.speed ? Math.min(100, p.speed + champion.speed) : p.speed;
 }

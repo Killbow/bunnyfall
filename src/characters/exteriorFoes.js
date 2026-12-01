@@ -65,7 +65,7 @@ import { inflictPoison } from '../afflictions/poisons.js';
 import { onMonsterHit } from '../afflictions/diseases.js';
 import { MINUTES_PER_DAY, playerWeaponHitEntity, playerWeaponKillReported, worldMinutes } from '../world/worldTick.js';
 import { FOES_MS } from '../net/online.js';
-import { applyChampion, rollStreetChampion, championIndex, championName, properName } from './champions.js';
+import { applyChampion, rollStreetChampion, championIndex, championName, properName, championFactors } from './champions.js';
 import { wildHere, wildRing, wildZoneKind, applyWildFoe, wildLootOpts, wildGiantSize, WILD_GIANT, WILD_GIANT_HEALTH_MULT, WILD_GIANT_DAMAGE_MULT } from '../world/wildZone.js';
 import { WILD_GIANT_CULL_M } from '../world/wildGiants.js';
 import { lootCrown } from '../items/lootLines.js';
@@ -322,7 +322,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         entity.healthMult = (entity.healthMult ?? 1) * WILD_GIANT_HEALTH_MULT;
         entity.damageScale = (Number.isFinite(entity.damageScale) && entity.damageScale > 0 ? entity.damageScale : 1) * WILD_GIANT_DAMAGE_MULT;
       }
-      makeCromwarkEntity(entity, mobileType, !puppet);
+      makeCromwarkEntity(entity, mobileType, !puppet, championFactors(entity));
       if (wardkeeper) entity.cromwarkWardkeeper = true;
       if (wardkeeper && !puppet) {
         entity.health = entity.maxHealth = CROMWARK_WARD_HP;

@@ -100,7 +100,8 @@ function dungeonBound(r, base, wild) {
  */
 export function foeHealthBound(r, { lane = 'street', wild = true, camp = true } = {}) {
   if (!r || !Number.isInteger(r.t)) return null;
-  if (cromwarkProfile(r.t)) return cromwarkHealth(r.t, r.z === 1);
+  // A Cromwark champion keeps its mark's health on its profile's (ENM-09); an elite takes no champion.
+  if (cromwarkProfile(r.t)) { const v = cromwarkHealth(r.t, r.z === 1); return r.z !== 1 && Number.isInteger(r.cp) ? stage(v, FOE_BOUND.champion * (FOE_BOUND.championTraits[r.cp] ?? 1)) : v; }
   const base = baseOf(r);
   if (base == null) return null;
   if (lane === 'dungeon') return dungeonBound(r, base, wild);
