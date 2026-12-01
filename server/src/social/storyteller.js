@@ -5,6 +5,7 @@
 // into the token as `sy`) may speak; anyone may ask what the room holds.
 import { inRange, isChatRoom, tokenGate } from '../relay.js';
 import { foldFind } from '../../../src/net/hubShards.js';
+import { contentOn } from '../../../src/mods/contentOff.js';
 import { storyRight, STORY_HZ_MAX, STORY_BURST, STORY_KEEP_MS } from '../../../src/net/storytellerLaw.js';
 
 export const STORY_KEY = 'story:here';
@@ -54,7 +55,7 @@ function namedIn(room, ws, raw) {
 
 export async function storyFrame(ws, a, m) {
   const now = Date.now(), nowS = Math.floor(now / 1000);
-  if (isChatRoom(a.key)) { this._junk(ws); return; }
+  if (isChatRoom(a.key) || !contentOn('storyteller')) { this._junk(ws); return; }
   const meters = this._meterOf(ws);
   const gate = tokenGate(meters.story, now, STORY_HZ_MAX, STORY_BURST);
   meters.story = gate.bucket;

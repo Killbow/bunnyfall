@@ -27,6 +27,7 @@ import { MINE_MARK_CSS, mineLegendText } from './mineMapMark.js';
 import { t } from './textManager.js';
 import { POI_RING_CSS, POI_MARKS_MAX, poiLegendText } from './poi/poiMapMark.js';
 import { readBountyMarks, bountyMarksKey, BOUNTY_RING_CSS, BOUNTY_LEGEND_TEXT, BOUNTY_LEGEND_RIM_CSS, REVENANT_RING_CSS, REVENANT_LEGEND_TEXT } from './bountyMapMark.js';
+import { BEACON_MARK_CSS, isBeaconMark, beaconLegendText } from '../rp/storyteller/storyBeacons.js';   // BUNNYFALL RP
 import { readRaidMarks, raidMarksKey, placeTip, tipKey, readTip, RAID_MARK_CSS, RAID_LEGEND_TEXT, FESTIVAL_MARK_CSS, FESTIVAL_LEGEND_TEXT, RAID_HIT_PX, SEAT_TIP_TEXT_MAX, TOWN_TIP_LINES_MAX } from './eventMapMarks.js';
 import { readVendorMark, vendorMarkKey, VENDOR_MARK_CSS, VENDOR_RIM_CSS, VENDOR_LEGEND_TEXT, VENDOR_MARK_LIFT, VENDOR_COIN_R } from './vendorMapMark.js';
 import { readQuestMarks, questMarksKey, QUEST_MARK_CSS, QUEST_LEGEND_TEXT, QUEST_HIT_PX, QUEST_MARK_LIFT, QUEST_RAID_LIFT, QUEST_FOLLOWED_TEXT } from './questMarks.js';
@@ -1344,11 +1345,12 @@ export class HeldMapWindow {
       dot.style.background = RAID_MARK_CSS;
       leg.append(dot, el('span', 'hmlegtext', RAID_LEGEND_TEXT));
     }
-    if (this._festivals.length) {
+    if (this._festivals.some((m) => !isBeaconMark(m))) {
       const dot = el('span', 'hmlegdot');
       dot.style.background = FESTIVAL_MARK_CSS;
       leg.append(dot, el('span', 'hmlegtext', FESTIVAL_LEGEND_TEXT));
     }
+    if (this._festivals.some(isBeaconMark)) { const dot = el('span', 'hmlegdot'); dot.style.background = BEACON_MARK_CSS; leg.append(dot, el('span', 'hmlegtext', beaconLegendText())); }
     if (this._stars.length) {
       const dot = el('span', 'hmlegdot');
       dot.style.background = STAR_VIOLET_CSS;

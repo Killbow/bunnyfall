@@ -44,6 +44,9 @@ export const CONTENT = Object.freeze({
   // On for the playtest week (fix plan R6.4, D14e). Weapon techniques are retired either way (R6.2), so off leaves plain
   // swings (and martial paths while they last).
   combatAbilities: true,
+  // Off: the RP suite's storyteller tools stand down: /npc, /scene, /sound, /music, /handout and /beacon answer that they
+  // are switched off, and the game draws no beacon and plays no scene music (src/rp/storyteller/storytellerHost.js).
+  storyteller: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

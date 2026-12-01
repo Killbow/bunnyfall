@@ -3074,6 +3074,9 @@ export class OnlineSession {
     return true;
   }
 
+  /** BUNNYFALL RP: a storyteller's frame (net/storytellerLaw.js storyIn); the relay says no to anyone else. */
+  sendStory(m) { return this._send({ t: 'story', ...m }); }
+
   /** TITLE-N: THE DUNGEON MASTER'S LINE, asked of the relay - sendRed's law exactly. Not guarded by who I am: whether
    *  this player may is their TOKEN's `dm` glyph, which only the relay can verify, and it ignores anybody else in
    *  silence. Sent only to a relay that carries it (an older one closes the socket on the frame); a line refused here
