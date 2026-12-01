@@ -9,6 +9,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Disintegrate no longer works on bosses, elites, champions, raid leaders, Hunter's Mark targets or anything above your level: "That won't work."
 - Changed: Paralyze holds an elite, champion or raid leader for at most 10 seconds, and casting it again on anyone already held no longer restarts the hold.
 - Fixed: A Cast When Used item's spell that lands on you no longer refills your magicka through Spell Absorption. It hits you as cast.
+- Changed: Enemy spellcasters now pay for their spells with their own skill, not yours. How often an enemy can cast no longer depends on your Destruction: strong casters cast cheaply against everyone, weak ones (such as Imps) less often.
 
 ## 2026-11-29
 

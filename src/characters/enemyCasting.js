@@ -102,6 +102,13 @@ export class EnemyCaster {
   }
 }
 
+// An enemy prices its spell with its own skills (enemy entities carry one skill value, enemyEntity.js skillsLevel),
+// not the local player's as DFU's default does; one with no skill row prices at this reference skill (decision D12).
+export const ENEMY_CAST_REFERENCE_SKILL = 50;
+const REFERENCE_PRICER = Object.freeze({ isPlayer: false, skills: ENEMY_CAST_REFERENCE_SKILL, activeEffects: [] });
+export const enemyCastPricer = (entity) =>
+  entity && (typeof entity.skills === 'number' || Array.isArray(entity.skills) || entity.skillOverrides) ? entity : REFERENCE_PRICER;
+
 export function castEnemySpell(f, spell, {
   noSpellPointCost = false, playerEntity, playerFeet = null, playerHeight = 1.8,
   applySpell, foeSinks, calculateCastCost, silenceBlocksCast,
@@ -112,7 +119,7 @@ export function castEnemySpell(f, spell, {
 } = {}) {
   if (!noSpellPointCost && silenceBlocksCast(f.entity)) return false;
   if (!noSpellPointCost) {
-    const cost = calculateCastCost(spell, playerEntity, { portMods: false }).sp;
+    const cost = calculateCastCost(spell, enemyCastPricer(f.entity), { portMods: false }).sp;
     f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - cost);
   }
   const casterTransformY = f.ai.feet[1] + (f.ai.centreOffset ?? (f.ai.height ?? 1.8) / 2);
