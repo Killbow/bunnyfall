@@ -96,7 +96,7 @@ function safeBandedPick(table, playerLevel, seed) {
 export function collectDungeonEnemies(blockLayouts, { locationId, dungeonType, dungeon = null, playerLevel = 1,
   alternate = getBool('Enhancements', 'AlternateRandomEnemySelection') } = {}) {
   const slotRng = makeSlotRng(locationId);
-  const place = { dungeon, local: true };
+  const place = { dungeon, local: true, playerLevel };   // R4.3: the layout reads the table with the early-slot rule at its level
   const dungeonTable = encounterTable(dungeonType, place), underwaterTable = encounterTable(UNDERWATER_TABLE, place);
   const nonWater = new Array(256);
   const water = new Array(256);

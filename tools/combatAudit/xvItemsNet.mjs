@@ -16,7 +16,8 @@ const { parseClient, hitSpellOf, peerFrameBudget, CAST_LEVEL_MAX, CAST_SETTING_M
 const { applySpell } = await import('../../src/magic/effects.js');
 const { SPINNER_RANGES } = await import('../../src/magic/spellMaker.js');
 const { guardSifritHealth, sifritTitanDamage, sifritImmuneToKill, sifritHpFor } = await import('../../src/systems/sifrit/sifritLaw.js');
-const { staffBossHit, STAFF_BOSS_SPELL_TAKEN } = await import('../../src/characters/eliteFoes.js');
+const { staffBossBudget } = await import('../../src/characters/eliteFoes.js');
+const { bossBudgetTake } = await import('../../src/combat/balance/foes.js');
 const { cromwarkTitanDamage } = await import('../../src/world/wild/cromwarkRoster.js');
 const { PEER_HIT_DMG_MAX } = await import('../../src/characters/exteriorFoes.js');
 
@@ -90,9 +91,11 @@ function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), d
   const own = { sifrit: true, health: sifHp, maxHealth: sifHp };
   row('XV-1.1d', 'same Disintegrate cast by the owner herself', sifritImmuneToKill(own, true) ? 'IMMUNE (no damage)' : 'lands');
   const bossHp = 2000;
-  const ext = staffBossHit(Math.max(1, Math.round(Math.min(bossHp, PEER_HIT_DMG_MAX) * STAFF_BOSS_SPELL_TAKEN)), bossHp, 1);
-  row('XV-1.1d', `exterior door, staff boss ${bossHp} hp, one peer Disintegrate write`, { lost: ext }, 'spell share 0.1 then staffBossHit 1% / fighters');
-  row('XV-1.1d', `dungeon door, staff boss ${bossHp} hp, one peer Disintegrate write`, { lost: Math.min(bossHp, PEER_HIT_DMG_MAX) }, 'a blow now, but still no staffBossHit underground (NET-03, R2/C6)');
+  // R4.4 (13 C6): both doors take a staff boss's blow through its per-fighter budget (bossBudgetTake): a fresh peer's
+  // purse holds 3 s of the budget, the rest waits in its bank. Before: spell x0.1 then staffBossHit 1% / fighters (20).
+  const sb = { maxHealth: bossHp, health: bossHp, bossBudget: { ...staffBossBudget(bossHp, 30) } };
+  const ext = bossBudgetTake(sb, 'peerA', Math.min(bossHp, PEER_HIT_DMG_MAX), 0);
+  row('XV-1.1d', `staff boss ${bossHp} hp (either door), one peer Disintegrate-sized write`, { lost: ext, budget: +sb.bossBudget.dps.toFixed(1) }, 'R4.4: the purse (was 20 outdoors, 2000 underground)');
   const titan = { maxHealth: 8000, health: 8000 };
   row('XV-1.1d', 'exterior door, Cromwark titanheart 8000 hp, peer Disintegrate write', { lost: cromwarkTitanDamage(titan, Math.min(titan.health, PEER_HIT_DMG_MAX)) }, 'was 8000 (whole skipped the 25% cap)');
 }

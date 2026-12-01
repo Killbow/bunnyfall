@@ -12,6 +12,10 @@
 //   Sanguine Rose        Daedroth 27 (artifactEffects.js:133-139), no companion slot
 // Targets: Barbarian 143 (equipped) at the same level, Orc 7 (monster), Orc Warlord 24.
 //
+// R4.5 (13 C10, D17): every ally blow now meets its own budget in the foe door (balance/foes.js allyBudgetTake: at most
+// FOES.ALLY.most of the reference owner of its level a second). `budget_*` columns run one minute of the ally's swings
+// (the production EnemyAttack cadence, timed by the ally's own level) through that purse against the Barbarian, and
+// compare with the reference owner (allyOwnerRef: enemies.csv playerDealtPerSwing / playerSwingS).
 // Run:  node tools/combatAudit/gapAllies.mjs [--arena2 <dir>] [--n 2000]   (ARENA2: --arena2, else $ARENA2_PATH,
 //       else ../bunnyfall-data/ARENA2; a missing directory stops the run instead of silently dropping enemy careers)
 // Out:  docs/combat-audit/data/gap_allies.csv
@@ -39,6 +43,10 @@ import { DEVOTED } from '../../src/revenants/revenantFeud.js';
 import { RVN_STAR_MOST } from '../../src/revenants/revenantStars.js';
 import { COMPANION_SLOTS } from '../../src/characters/companionSlots.js';
 import { mintCondition } from '../../src/items/itemTemplates.js';
+import { allyBudgetTake, allyOwnerRef, FOES } from '../../src/combat/balance/foes.js';
+import { EnemyAttack } from '../../src/characters/enemyAttack.js';
+import { withinYaw } from '../../src/characters/enemyMotor.js';
+import { liveStat } from '../../src/characters/statMods.js';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const ARENA2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
@@ -95,11 +103,28 @@ const TARGETS = [143, 7, 24];
 // The necro caster: Mysticism 50 + 1.5/level up to 100, INT/WIL 60 + 1/level up to 100.
 const caster = (L) => ({ my: Math.min(100, 50 + Math.round(1.5 * L)), int: Math.min(100, 60 + L), wil: Math.min(100, 60 + L) });
 
+// The ally's swing cadence: the production EnemyAttack, target in reach, the timer read by the ally's own level.
+const YAW = [0, Math.PI, Math.PI / 2, -Math.PI / 2].find((y) => withinYaw(y, 0, 1.5, 22.5)) ?? 0;
+function swingsPerMin(entity, L) {
+  const atk = new EnemyAttack({ liveSpeed: liveStat(entity, 'speed'), foe: entity, reflexes: 2, rolls: mulberry32(L * 7 + 1) });
+  const ai = { _dist: 1.5, feet: [0, 0, 0], yaw: YAW, inSight: true, detected: true, canAct: true, giveUpTimer: 5, lastKnownTargetPos: [0, 0, 1.5], target: { isPlayer: false } };
+  for (let t = 0; t < 600; t += 1 / 60) atk.update(1 / 60, ai, [0, 0, 1.5]);
+  return (atk.swingSeq / 600) * 60;
+}
+// 60 s of blows (drawn in order from the sampled ones) at `spm`, through a fresh ally purse raised at level L.
+function budgetMinute(blows, spm, L) {
+  const ally = { level: L, metLevel: L };
+  const gap = 60 / Math.max(1e-9, spm);
+  let dealt = 0, k = 0;
+  for (let t = 0; t < 60; t += gap) dealt += allyBudgetTake(ally, blows[k++ % blows.length], t * 1000);
+  return dealt / 60;
+}
+
 const rows = [];
 for (const L of LEVELS) {
   for (const A of ALLIES) {
-    let hp = 0;
-    const perTarget = {};
+    let hp = 0, spm = 0, sample = null;
+    const perTarget = {}, blows = [];
     for (const T of TARGETS) {
       seed(L * 1009 + A.id * 31 + T);
       let tot = 0, hits = 0;
@@ -113,6 +138,7 @@ for (const L of LEVELS) {
         tgt.health = tgt.maxHealth = 1e6;
         const d = calculateAttackDamage(ally, tgt, { weapon, rolls: Math.random, dfRand: () => Math.floor(Math.random() * 32768) });
         if (d > 0) { tot += d; hits++; }
+        if (T === TARGETS[0]) { blows.push(d); sample ??= ally; }
         if (T === TARGETS[0]) {
           let h = ally.maxHealth * (A.hp ?? 1);
           if (A.necro) { const c = caster(L); h = Math.max(h, minionHealth(A.necro, rollMagnitude({ ...NECRO_SPELL_SETTINGS }, L, Math.random), c.my, c.int, c.wil)); }
@@ -121,9 +147,15 @@ for (const L of LEVELS) {
       }
       perTarget[T] = { mean: tot / N, hit: hits / N };
     }
+    // One minute of this ally's swings on the Barbarian, through the ally's budget (fresh purse, raised at level L).
+    spm = swingsPerMin(sample, L);
+    const budgetDps = budgetMinute(blows, spm, L);
+    const owner = allyOwnerRef(L);
     rows.push({ level: L, ally: A.key, allyId: A.id, allyName: enemyDisplayName(A.id), allyHpAvg: +(hp / N).toFixed(1),
       vsBarbarian143_perAttack: +perTarget[143].mean.toFixed(2), vsBarbarian143_hit: +perTarget[143].hit.toFixed(3),
-      vsOrc7_perAttack: +perTarget[7].mean.toFixed(2), vsOrcWarlord24_perAttack: +perTarget[24].mean.toFixed(2) });
+      vsOrc7_perAttack: +perTarget[7].mean.toFixed(2), vsOrcWarlord24_perAttack: +perTarget[24].mean.toFixed(2),
+      allySpm: +spm.toFixed(1), rawDps_vsBarbarian: +((perTarget[143].mean * spm) / 60).toFixed(2), ownerRefDps: +owner.toFixed(2),
+      budgetDps_vsBarbarian: +budgetDps.toFixed(2), budget_over_owner: +(budgetDps / owner).toFixed(2) });
   }
 }
 
@@ -152,4 +184,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const cols = Object.keys(rows[0]);
 fs.writeFileSync(path.join(OUT, 'gap_allies.csv'), [cols.join(','), ...rows.map((r) => cols.map((k) => r[k]).join(','))].join('\n') + '\n');
 console.log(`companion slots ${COMPANION_SLOTS}; sworn r5 damage x${RANK5.dmg.toFixed(3)} hp x${RANK5.hp.toFixed(3)}; necro raise chance ${necroChance}; minion rows ${Object.keys(MINIONS).length}`);
-console.table(rows.filter((r) => [1, 10, 30, 45].includes(r.level)).map((r) => ({ L: r.level, ally: r.ally, hp: r.allyHpAvg, vs143: r.vsBarbarian143_perAttack, hit: r.vsBarbarian143_hit, vsOrc: r.vsOrc7_perAttack, vsWarlord: r.vsOrcWarlord24_perAttack, player: r.playerRef_vsBarbarian_perSwing, ratio: r.allyPerAttack_over_playerPerSwing, spm: r.allySwingsPerMin })));
+console.table(rows.filter((r) => [1, 10, 30, 45].includes(r.level)).map((r) => ({ L: r.level, ally: r.ally, hp: r.allyHpAvg, vs143: r.vsBarbarian143_perAttack, hit: r.vsBarbarian143_hit, spm: r.allySpm, rawDps: r.rawDps_vsBarbarian, owner: r.ownerRefDps, budgetDps: r.budgetDps_vsBarbarian, xOwner: r.budget_over_owner })));
+// R4.5 acceptance: one ally deals 0.3-0.6x its owner at every level (budget_over_owner).
+const band = rows.filter((r) => r.budget_over_owner > 0.6 || r.budget_over_owner < 0.3);
+console.log(`ally / owner (budget, purse at ${FOES.ALLY.most}) over 0.6 or under 0.3: ${band.length ? band.map((r) => `L${r.level} ${r.ally} ${r.budget_over_owner}`).join('; ') : 'none'}`);

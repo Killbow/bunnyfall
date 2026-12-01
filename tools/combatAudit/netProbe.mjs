@@ -8,9 +8,14 @@ import { newFighter, refereeBlow, refereeCast, siegeBlowMax, armsOf, armsOk, SIE
 import { partyFoeLoses, partyToughness, partyDamageFactor, _resetPartyScaleForTests } from '../../src/party/partyScale.js';
 import { allyCastSpell, ALLY_CAST_TYPES, STRANGER_CAST_TYPES } from '../../src/magic/allyCast.js';
 import { SPINNER_RANGES } from '../../src/magic/spellMaker.js';
-import { guardSifritHealth, sifritTitanDamage, sifritHpFor } from '../../src/systems/sifrit/sifritLaw.js';
+import { guardSifritHealth, sifritTitanDamage, sifritHpFor, sifritBudget } from '../../src/systems/sifrit/sifritLaw.js';
 import { staffBossHit } from '../../src/characters/eliteFoes.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
+import { foeHealthBound, FOE_BOUND_ROWS, foeCurveHealthMost } from '../../src/net/foeBounds.js';
+import { installEnemyExpansion, dexRead } from '../../src/mods/enemyExpansion/dexInstall.js';
+import { ENEMY_BASICS, enemyEntityType } from '../../src/characters/enemyBasics.js';
+import { makeEnemyEntity } from '../../src/characters/enemyEntity.js';
+import { FOES, bossBudgetTake, bossPartyFactor } from '../../src/combat/balance/foes.js';
 
 let fails = 0;
 const row = (id, what, got, note = '') => console.log(`${id.padEnd(8)} ${what.padEnd(58)} ${JSON.stringify(got)}${note ? `  # ${note}` : ''}`);
@@ -114,7 +119,7 @@ console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');
 _resetPartyScaleForTests();
 for (const n of [1, 2, 4, 8]) row('NET-PS', `n=${n}: toughness / foe damage factor / honest 1000 lands`, [partyToughness(n), partyDamageFactor(n), partyFoeLoses({}, 1000, n)], 'a peer z:1 is ignored at the owner (S2.1); only its own roll is whole');
 
-console.log('\n--- 6. Sifrit and staff boss caps ---');
+console.log('\n--- 6. Sifrit and staff boss caps (R4.4: the per-fighter budget) ---');
 {
   const e = { sifrit: true, maxHealth: sifritHpFor(4), health: sifritHpFor(4) };
   guardSifritHealth(e);
@@ -123,11 +128,54 @@ console.log('\n--- 6. Sifrit and staff boss caps ---');
   expect('NET-SIF', e.health >= e.maxHealth * 0.98 - 1, 'guard did not cap');
   for (let k = 0; k < 60; k++) e.health -= 1e9;
   row('NET-SIF', '60 more writes of -1e9 (e.g. 60 peer hits at 20 Hz = 3 s)', e.health, 'per-WRITE cap, not per-time: 50 writes kill her');
-  row('NET-SIF', 'sifritTitanDamage(1e9) vs staffBossHit(1e9, max, 4 fighters)', [sifritTitanDamage(e, 1e9), staffBossHit(1e9, e.maxHealth, 4)], 'dungeon court applies only the first (dungeonContext.js:6983)');
+  row('NET-SIF', 'guard rule sifritTitanDamage(1e9) vs retired staffBossHit(1e9, max, 4 fighters)', [sifritTitanDamage(e, 1e9), staffBossHit(1e9, e.maxHealth, 4)], 'R4.4: the doors budget per fighter; the guard only meets writes past the door');
+}
+{ // R4.4 (13 C6, NET-04): the door's per-fighter budget, as the relay purse does it - per fighter and second, not per write.
+  const b = sifritBudget(4), e = { sifrit: true, maxHealth: sifritHpFor(4), health: sifritHpFor(4), bossBudget: { ...b } };
+  let one = 0, two = 0;
+  for (let k = 0; k < 1200; k++) { one += bossBudgetTake(e, 'peerA', 1e9, 1_000_000 + k * 50); }
+  const f = { sifrit: true, maxHealth: sifritHpFor(4), health: sifritHpFor(4), bossBudget: { ...b } };
+  for (let k = 0; k < 1200; k++) for (const who of ['peerA', 'peerB']) two += bossBudgetTake(f, who, 1e9, 1_000_000 + k * 50);
+  const ceiling = (FOES.BOSS.depthS + 60) * b.dps * (bossPartyFactor(4) / bossPartyFactor(1));
+  row('NET-SIF', `one peer claiming 1e9 at 20 Hz for 60 s on Sifrit sized for 4 (budget ${b.dps.toFixed(1)}/s)`, Math.round(one), `ceiling (depth + 60 s) x budget x her party size over 1 = ${Math.round(ceiling)}`);
+  row('NET-SIF', 'two peers doing the same', Math.round(two), 'each its own purse; toughness counts both');
+  expect('NET-SIF', one <= ceiling + 1 && two <= 2 * ceiling + 1 && one > 0, 'the boss budget let a peer past its purse');
 }
 
 console.log('\n--- 7. Honor skill multiplier (party, over the hub) ---');
 row('NET-HON', `honorSkillMultiplier(0..${PARTY_MAX - 1} nearby)`, Array.from({ length: PARTY_MAX }, (_, k) => honorSkillMultiplier(k)));
+
+console.log('\n--- 8. relay foe health bounds vs the enemy curve (R4.3, 13 C5; foeBounds.js) ---');
+{
+  installEnemyExpansion({ log: () => {} });
+  // Every Enemy Expansion monster row, both profiles (DEX, MUDEX), inside its bound row (health, level span).
+  const rowMiss = [];
+  for (const mudex of [false, true]) {
+    const read = dexRead({ log: () => {}, mudex });
+    const rows = [...[...read.enemies].map(([id, e]) => [id, e.row]), ...[...read.classic].filter(([, c]) => c.row).map(([id, c]) => [id, c.row])];
+    for (const [id, r] of rows) {
+      if (enemyEntityType(id) !== 'monster') continue;
+      const b = FOE_BOUND_ROWS.get(id);
+      if (!b || r.maxHealth > b[0] || r.level > b[1] || r.level < (b[3] ?? b[2])) rowMiss.push(`${id}${mudex ? 'm' : ''}`);
+    }
+  }
+  row('NET-FB', 'DEX/MUDEX monster rows (new and edited classic) inside FOE_BOUND_ROWS', rowMiss.length ? rowMiss : 'all');
+  expect('NET-FB', !rowMiss.length, 'a DEX monster row escapes its relay bound');
+  // An honest plain foe of every monster kind at the level cap, highest roll: under its street bound.
+  const over = [];
+  for (const id of Object.keys(ENEMY_BASICS).map(Number)) {
+    if (enemyEntityType(id) !== 'monster' || !FOE_BOUND_ROWS.has(id) || !ENEMY_BASICS[id]?.maleTexture) continue;
+    const e = makeEnemyEntity(id, ENEMY_BASICS[id], null, FOES.CURVE.levelMost, () => 0.999999);
+    const mx = foeHealthBound({ t: id, k: e.maxHealth }, { lane: 'street', wild: false, camp: false });
+    if (!(mx >= e.maxHealth)) over.push(`${id}:${e.maxHealth}>${mx}`);
+  }
+  row('NET-FB', `honest plain monsters at encounter level ${FOES.CURVE.levelMost} over their street bound`, over.length ? over : 'none');
+  expect('NET-FB', !over.length, 'the curve grows a monster past what the relay accepts');
+  const rat = makeEnemyEntity(0, ENEMY_BASICS[0], null, FOES.CURVE.levelMost, () => 0.999999);
+  const ratBound = foeHealthBound({ t: 0, k: 1 }, { lane: 'street', wild: false, camp: false });
+  row('NET-FB', 'Rat (0) at level 45: honest max health / street bound / curve factor', [rat.maxHealth, ratBound, +foeCurveHealthMost(FOE_BOUND_ROWS.get(0)[2]).toFixed(2)], 'spec A asked for a bound >= 175 at level 45');
+  expect('NET-FB', ratBound >= 175 && ratBound >= rat.maxHealth, 'Rat bound under the spec A figure');
+}
 
 console.log(fails ? `\n${fails} expectation(s) changed - re-read the NET findings` : '\nall probe expectations hold (findings reproduce)');
 process.exitCode = fails ? 1 : 0;

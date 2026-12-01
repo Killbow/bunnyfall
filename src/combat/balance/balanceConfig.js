@@ -60,3 +60,4 @@ export const BALANCE = Object.freeze({
 });
 /** R4 (fix plan R4.1-R4.2, D2): the defence numbers and curves (./defence.js: guard floor, armour curve, glance). */
 export { DEFENCE, GUARD_FLOOR, guardComposite } from './defence.js';
+export { FOES } from './foes.js';

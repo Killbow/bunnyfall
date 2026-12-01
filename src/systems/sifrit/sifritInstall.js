@@ -13,7 +13,7 @@ export function sifritRow(mummy = ENEMY_BASICS[SIFRIT_MUMMY]) {
   delete /** @type {any} */ (row).id;
   return Object.assign(row, {
     maleTexture: SIFRIT_ARCHIVE, femaleTexture: SIFRIT_ARCHIVE,
-    // A staff event's health multiplier reads this row; her real health is SIFRIT_HP, set by promoteStaffBoss.
+    // A staff event's health multiplier reads this row; her real health is sifritHpFor(1), set by promoteStaffBoss.
     minHealth: 8400, maxHealth: 8400,
     level: 30, armorValue: 0,
     minDamage: 0, maxDamage: 0,   // she does not melee: her blows are the script's (sifritDirector.js)

@@ -15,7 +15,6 @@ import { foeTitle } from './foeTitle.js';
 import { traitWireKey } from './foeTraitsHost.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR } from '../combat/core/foeDoor.js';
 import { bossStrikeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
-import { effectiveLevel } from './mentorMode.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
 import { markFoeStruck } from '../ui/hudFoeTarget.js';
 import { playerBlowCameToNothing } from './playerEntity.js';
@@ -367,7 +366,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         hasMagickaToCast: () => hasMagickaToCast(entity), vitals: () => entity,
       });
       pending.feet = ai.feet;
-      const attack = new EnemyAttack({ liveSpeed: () => liveStat(entity, 'speed'), playerLevel: () => effectiveLevel(playerEntity), reflexes: playerEntity.reflexes, rolls });
+      const attack = new EnemyAttack({ liveSpeed: () => liveStat(entity, 'speed'), foe: entity, reflexes: playerEntity.reflexes, rolls });
       attack.rangedAttack = hasBowAttack(basics);
       const sbi = spellsByIndex?.();
       // A puppet gets the spell list too, with no dice; a streamed cast resolves only from it.

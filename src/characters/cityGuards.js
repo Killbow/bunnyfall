@@ -198,7 +198,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
         entity.team = 'PlayerAlly'; entity.mobileTeam = 'PlayerAlly';
         if (threat?.ai) ai.makeEnemyHostileToAttacker(threat, threat.ai.feet, 600);
       } else ai.makeEnemyHostileToAttacker(PLAYER_TARGET, attackerFeet, 600);
-      const attack = new EnemyAttack({ liveSpeed: () => liveStat(entity, 'speed'), playerLevel: () => effectiveLevel(playerEntity), reflexes: playerEntity.reflexes });
+      const attack = new EnemyAttack({ liveSpeed: () => liveStat(entity, 'speed'), foe: entity, reflexes: playerEntity.reflexes });
       attack.rangedAttack = false;
       const mobile = new MobileUnit(GUARD_MOBILE_TYPE, basics, (rec) => tex.getFrameCount(rec), Math.random, 'male');
       const batch = renderer.createBillboardBatch(archive, 0, { w: 1, h: 1 }, [[0, 0, 0]]);

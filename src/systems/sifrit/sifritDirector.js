@@ -131,6 +131,7 @@ export function createSifritDirector(deps) {
       if (!boss.puppet && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
         const n = 1 + (deps.peers?.() ?? []).filter((f) => f && Math.hypot(f[0] - boss.ai.feet[0], f[2] - boss.ai.feet[2]) <= SIFRIT_COURT_REACH_M).length, want = sifritHpFor(n);
         if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.sifritFree = true; boss.entity.maxHealth = want; boss.entity.health = Math.max(1, Math.round(want * share)); boss.entity.sifritFree = false; }
+        if (boss.entity.bossBudget) boss.entity.bossBudget.n = n;   // R4.4: the players her health is sized for (bossBudgetTake)
       }
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;

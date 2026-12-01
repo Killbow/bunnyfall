@@ -6,6 +6,7 @@ import { meanerMonstersRow as pcaaoMeanerMonstersRow } from '../combat/pcaaoMean
 import { applyMeanerMonsters } from './meanerMonsters.js';
 import { enemyEntityType, enemyCareerIndex } from './enemyBasics.js';
 import { customCareerTemplate } from './customEnemies.js';
+import { foeCurve } from '../combat/balance/foes.js';
 
 export { KNIGHT_CITY_WATCH as KNIGHT_CITYWATCH_ID } from './mobileTypes.js';
 
@@ -120,12 +121,18 @@ export function makeEnemyEntity(mobileType, basicsIn, career, playerLevel, rollF
     liveSpeed = career ? career.speed : 50;
     armor = (basics.armorValue ?? 0) * 5;
   }
+  // R4.3 (13 C5, ENM-02/13): a monster met above its row's level grows to the encounter level; a class enemy's blows
+  // grow past the level its skills stop at. The row level stays on `basics`.
+  const curve = foeCurve(level, playerLevel, isClass);
+  if (!isClass) { level = curve.level; maxHealth = Math.max(1, Math.round(maxHealth * curve.health)); }
   return {
     mobileType,
     isClass,
     isPlayer: false,
     careerIndex: enemyCareerIndex(mobileType),
     level,
+    // R4.5: the encounter level it was built at (an ally's: its owner's); an ally's budget reads it (balance/foes.js).
+    metLevel: Number.isFinite(playerLevel) ? playerLevel : level,
     maxHealth,
     health: maxHealth,
     liveSpeed,
@@ -144,6 +151,10 @@ export function makeEnemyEntity(mobileType, basicsIn, career, playerLevel, rollF
     mobileTeam: basics.team ?? 'PlayerEnemy',
     affinity: basics.affinity,
     name: isClass ? career.name : undefined,
+    // R4.3: the blow factor of the growth, read at the blow's tail; `curve` keeps both factors apart from the place
+    // multipliers (wildZone.js placeStep bounds those alone).
+    damageScale: curve.damage > 1 ? curve.damage : undefined,
+    curve: curve.health > 1 || curve.damage > 1 ? { health: curve.health, damage: curve.damage } : undefined,
   };
 }
 

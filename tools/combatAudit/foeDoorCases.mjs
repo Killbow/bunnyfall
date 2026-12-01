@@ -16,7 +16,9 @@
 // Cases: source (melee / spell / whole / peer / round, plus foe / bypass) x target (plain / staff boss / Sifrit /
 // titanheart / ward, plus traitBoss / shielded / starCircle)
 // x fighters (n = 1, 4), each three writes of the same amount (a whole write takes what health is left). Spell writes
-// carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps); a DoT round is one cast per round.
+// carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps until R4.4); a DoT round is one cast
+// per round. Since R4.4 (13 C6) a staff boss or Sifrit takes each write through its per-fighter budget
+// (balance/foes.js bossBudgetTake) at the fixed clock, so the rows show the purse (3 s of the budget, then the bank).
 // Math.random, performance.now and Date.now are fixed, so a run is byte-identical on an unchanged tree.
 //
 // guard     (R2.4) createCityGuards is built the same way and its `hurtGuard` called, on a plain and a shielded watchman.
@@ -95,6 +97,9 @@ const SOURCES = {
   // Beyond the plan's five: a blow that is not the player's (a foe's, a fall) and a SetHealth-style write (bypassShield).
   foe: () => [{ fromPlayer: false, kind: 'melee' }, { fromPlayer: false, kind: 'spell' }, { fromPlayer: false, kind: 'arrow' }],
   bypass: () => [{ fromPlayer: false, bypassShield: true }, { fromPlayer: false, bypassShield: true }, { fromPlayer: false, bypassShield: true }],
+  // R4.5 (13 C10, D17): a companion's blows - its own budget (balance/foes.js allyBudgetTake, raised at level 20), the
+  // target's traits, half a fighter in the target's toughness and in a boss's purse.
+  ally: () => { const s = { companion: 1, entity: { team: 'PlayerAlly', level: 20, metLevel: 20 }, hurtFromFoe: () => {} }; return [{ fromPlayer: false, kind: 'melee', striker: s }, { fromPlayer: false, kind: 'melee', striker: s }, { fromPlayer: false, kind: 'arrow', striker: s }]; },
 };
 
 const player = () => ({ isPlayer: true, health: 100, maxHealth: 100, items: [], level: 20, activeEffects: [], skills: {},

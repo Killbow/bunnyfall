@@ -2,6 +2,7 @@
 // The Wrothgarian Mountains open zone: the region test, the map mask, the zone's numbers, and the live
 // flag the spawn pools read.
 
+import { placeStep } from '../combat/balance/foes.js';
 import { t } from '../ui/textManager.js';
 import { isLetterOfCredit } from '../net/peerWord.js';
 import { cromwarkPeace, nyxCoinChance, setCromwarkCombatHere } from './wild/cromwark.js';
@@ -401,13 +402,17 @@ export function applyWildFoe(entity, { own = true, ring = WILD_RINGS } = {}) {
   if (cromwarkPeace(_kind)) { entity.wildTierMult = 1; return true; }
   const tier = wildRingTier(entity.wildRing);
   entity.wildTierMult = tier;
+  // R4.3 (13 C5, ENM-05): the ring stacks on the place multipliers already there (elite, champion, revenant) only as
+  // far as the bound lets it (balance/foes.js PLACE: health bends x8 -> x10, blows x5 -> x8); the growth past the row's
+  // level (entity.curve) is not a place multiplier and is kept whole.
   if (own) {
-    entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * WILD_FOE_HEALTH_MULT * tier));
+    const hx = placeStep(entity.healthMult ?? 1, WILD_FOE_HEALTH_MULT * tier, 'health');
+    entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * hx));
     entity.health = entity.maxHealth;
-    entity.healthMult = (entity.healthMult ?? 1) * WILD_FOE_HEALTH_MULT * tier;
+    entity.healthMult = (entity.healthMult ?? 1) * hx;
   }
   const prior = Number.isFinite(entity.damageScale) && entity.damageScale > 0 ? entity.damageScale : 1;
-  entity.damageScale = prior * WILD_FOE_DAMAGE_MULT * tier;
+  entity.damageScale = prior * placeStep(prior / (entity.curve?.damage ?? 1), WILD_FOE_DAMAGE_MULT * tier, 'damage');
   return true;
 }
 

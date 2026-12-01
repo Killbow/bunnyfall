@@ -1,6 +1,6 @@
 // @ts-check
-// A leaf: the blow shapes, the ground pass, and the relay bundle read it. Its one import is the castCap leaf.
-import { capPerCast } from '../../characters/castCap.js';
+// A leaf: the blow shapes, the ground pass, and the relay bundle read it. Its one import is the foe numbers' leaf.
+import { bossSoloHealth, bossPartyFactor, bossDpsRef } from '../../combat/balance/foes.js';
 
 // A monster id (trunc(id / 128) is even), past the Enemy Expansion's ids and within STAFF_EVENT_KIND_MAX.
 export const SIFRIT_ID = 3072;
@@ -11,14 +11,18 @@ export const SIFRIT_FIGHTERS = 1;   // one fighter's five minutes; the elite dun
 export const SIFRIT_REF_LEVEL = 30;
 // The Tonal Warden's 600-second time to kill at a fighter's reference damage (5 + level), for four fighters.
 export const SIFRIT_TTK_S = 300;   // half the Warden's seconds: she is a target, not a sponge
-// Measured at the court: one fighter does about 14 damage a second against her, so five minutes alone is about this much health. Her
-// health grows with the players in her court (sifritHpFor), so a crowd takes as long as one fighter.
-export const SIFRIT_HP_PER_PLAYER = 4300;
-export const sifritHpFor = (/** @type {number} */ players) => SIFRIT_HP_PER_PLAYER * Math.max(1, Math.floor(players) || 1);
-export const SIFRIT_HP = SIFRIT_HP_PER_PLAYER;
+// R4.4 (13 C6, D13, ENM-08): her solo health is FOES.BOSS.ttkS seconds of a fighter's budget at her reference level
+// on this page's lane (balance/foes.js bossSoloHealth: the weakest endgame build's sustained damage, benchmarks.mjs),
+// no longer 4300 from "14 damage a second". With the players in her court it grows x(1 + 0.75 (n - 1)) (D13); each
+// fighter takes at most the budget a second from her (bossBudgetTake), so a crowd is faster than one, never slower.
+/** @param {number} [players] @param {boolean} [online] */
+export const sifritHpFor = (players = 1, online = undefined) => Math.round(bossSoloHealth(SIFRIT_REF_LEVEL, online) * bossPartyFactor(Math.max(1, Math.floor(players) || 1)));
+/** Her per-fighter budget and the players her health is sized for. @param {number} [players] @param {boolean} [online] */
+export const sifritBudget = (players = 1, online = undefined) => ({ dps: bossDpsRef(SIFRIT_REF_LEVEL, online), n: Math.max(1, Math.floor(players) || 1) });
 export const SIFRIT_COURT_REACH_M = 60;
-// What a spell leaves of its damage on her; a plain staff boss takes a tenth.
-export const SIFRIT_SPELL_TAKEN = 0.5;
+// What a spell left of its damage on her before R4.4 (0.5); the budget does that job now, so a spell lands whole. Kept
+// as a record for the balance table.
+export const SIFRIT_SPELL_TAKEN = 1;
 export const SIFRIT_SPEED_X = 1.6;
 // Her blows: the roll per tick in reach (a foe's is 1/10), the share of an elite's cooldown she waits, and how far off she may begin one in sight.
 export const SIFRIT_BLOW_CHANCE = 0.4;
@@ -33,25 +37,22 @@ export const sifritSpeed = (entity, base) => (entity?.sifrit ? (entity.sifritSti
 // Her picture is 214 px tall, 5.35 m drawn whole, so 56% stands her 3 m tall.
 export const SIFRIT_SIZE_PCT = 56;   // 3 m tall: her court has the room
 
-// No single hit takes more than this share of her health, so no burst skips her mechanics. The share is of her SOLO
-// health (one fighter's 4300), so the cap stays one size while her health grows with the players (ENM-06): each
-// fighter then needs the same number of capped hits whatever the crowd.
+// No single write to her health takes more than this share of her health (guardSifritHealth), a backstop for any path
+// that writes it past the door (NET-04): 50 writes at the least, whatever their size. R4.4: the budget, not this cap,
+// sets how fast a fighter may hurt her; the door's own write has paid the purse and passes the guard (foeDoor.js
+// budgetedWrite), so the guard only meets writes the door never made. The share is of her health as sized for her
+// court.
 export const SIFRIT_HIT_CAP = 0.02;
 /** @param {any} entity @param {number} [fallback] */
 export const sifritHitCapOf = (entity, fallback = 0) => {
   const max = entity?.maxHealth > 0 ? entity.maxHealth : fallback;
-  return Math.max(1, Math.ceil(Math.min(max > 0 ? max : SIFRIT_HP_PER_PLAYER, SIFRIT_HP_PER_PLAYER) * SIFRIT_HIT_CAP));
+  return Math.max(1, Math.ceil((max > 0 ? max : sifritHpFor(1)) * SIFRIT_HIT_CAP));
 };
-/**
- * Her cap holds per cast (S2.5, ENM-16): the writes of one cast (`cast`, the id applySpell passes) share it.
- * @param {any} entity
- * @param {number} damage
- * @param {string|number|null} [cast]
- */
-export const sifritTitanDamage = (entity, damage, cast = null) => entity?.sifrit && entity.maxHealth > 0 ? capPerCast(entity, 'sifrit', cast, sifritHitCapOf(entity), damage) : damage;
+/** The guard's rule for one write (what guardSifritHealth lets through), for the probes. @param {any} entity @param {number} damage */
+export const sifritTitanDamage = (entity, damage) => (entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, sifritHitCapOf(entity)) : damage);
 
 /**
- * THE CAP, IN HER HEALTH ITSELF. `sifritTitanDamage` caps a blow where the damage doors subtract it, but any path that writes her health
+ * THE CAP, IN HER HEALTH ITSELF. The door budgets a blow where it subtracts it, but any path that writes her health
  * some other way would skip that. So her own copy's `health` is a property whose every write may lower it by at most the cap: whatever
  * the door, a blow takes no more than SIFRIT_HIT_CAP of her health. A rise, and a change of her maximum (`entity.sifritFree`), pass.
  * @param {any} entity

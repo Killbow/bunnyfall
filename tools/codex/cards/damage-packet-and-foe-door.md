@@ -23,7 +23,7 @@ related:
   - combat-formulas-and-power-ceiling
   - power-ceiling-overview
 invariants:
-  - "`applyFoeDamage(foe, amount, opts, deps)` in `src/combat/core/foeDoor.js` holds the arithmetic between a striker and foe health: kill check, Sifrit immunity, `strikeTraits`, staff boss spell share and cap per cast, `bossTakeAt`, starfall circle, shield pool, fighters, party toughness, Cromwark ward and titanheart, Sifrit cap."
+  - "`applyFoeDamage(foe, amount, opts, deps)` in `src/combat/core/foeDoor.js` holds the arithmetic between a striker and foe health: kill check, Sifrit immunity, `strikeTraits`, the boss budget per fighter (R4.4, `boss-budget-per-fighter`), `bossTakeAt`, starfall circle, shield pool, fighters, party toughness, Cromwark ward and titanheart."
   - "Both `damageFoe` closures and `cityGuards.js damageGuard` are wrappers: gates before, `applyFoeDamage`, then bout, death, wind-up and knockback after. `deps.mode` picks the arms (`FOE_DOOR_EXTERIOR`, `FOE_DOOR_DUNGEON`, `FOE_DOOR_GUARD`); `deps.between` is the host step between striker side and health side, and true stops the blow."
   - "A damage packet (`damagePacket.js`) is a base plus ordered terms; each term id is registered in `modifiers.js` with one A6 category, and `resolveDamage` applies the terms with the rounding of the code they replaced."
   - "`BALANCE.enforce.offence` (`balanceConfig.js`) is on since R3: the blow composite (`blowRoom`), the opening pool and the critical channel are capped in their own modules; packet terms are still recorded, not capped; the R4 defence bounds (guard floor) live in `playerDoor.js` and `src/combat/balance/defence.js`."
@@ -44,6 +44,6 @@ tags:
 
 Fix plan R2 (13 WP-20) puts every foe health write behind one door and the steps after the attack core into packets, without changing a number.
 
-- **One door, three modes:** the street mode applies the staff boss share and per-cast cap before the divert, the circle and Cromwark wards after it, and skips the Sifrit cap on a kill or SetHealth write. The dungeon mode applies the court spell share after the divert, no toughness on Sifrit, and her cap on every write. The watch mode runs only the shield pool.
+- **One door, three modes:** the street mode budgets a staff boss before the divert, and applies the circle and Cromwark wards after it. The dungeon mode budgets Sifrit (no toughness on her) at the health write. The watch mode runs only the shield pool.
 - **Packets:** the `calculateAttackDamage` tail, the swing and shaft steps after it, the duel whole number, Legendary riders and the cleave share. The player side is `applyPlayerDamage` (`playerDoor.js`), called by `hurtPlayer`.
 - **Proof:** `foeDoorCases.mjs` compares with `foe_door_cases.csv`, recorded before each move; `golden.mjs --check` holds the packets.

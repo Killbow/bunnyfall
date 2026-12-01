@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
 import * as EF from '../../src/characters/eliteFoes.js';
+import { bossBudgetTake, bossDpsRef, FOES } from '../../src/combat/balance/foes.js';
 import { partyToughness, partyDamageFactor } from '../../src/party/partyScale.js';
 import { dpsRef, BOSS_TTK_S, HIT_CAP_X, BUCKET_RATE_X } from '../../src/net/gateBrain.js';
 import { SERPENT_TTK_S, SHIP_REF, SERPENT_HIT_CAP_X, SERPENT_PHASE_AT } from '../../src/net/serpentBrain.js';
@@ -23,7 +24,7 @@ import { CONTENT } from '../../src/mods/contentOff.js';
 // time (playerSwingPeriod.mjs, own process): 0.833 s. Until 2026-11-30 this was a fixed 1.1 s (matchedCombat cadence).
 const SWING_REF_LEVEL = 30;
 const SWING_S = JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'playerSwingPeriod.mjs'), String(SWING_REF_LEVEL)], { encoding: 'utf8' }))[SWING_REF_LEVEL];
-const DPS = [14, 35, 55, 110];  // Sifrit's measured fighter, dpsRef(30), matched sustained, matched burst/strong
+const DPS = [14, 35, 55, 110];  // Sifrit's old measured fighter, gate dpsRef(30), matched sustained, matched burst/strong
 const PARTY = [1, 2, 4, 8];
 const rows = [];
 const on = (k) => (CONTENT[k] === false ? 'OFF' : 'on');
@@ -31,34 +32,40 @@ const on = (k) => (CONTENT[k] === false ? 'OFF' : 'on');
 const capDps = (cap) => cap / SWING_S;
 function push(o) { rows.push(o); }
 
-// Sifrit, open world (staff event / summons): health 4300 x players in court reach; staffBossHit caps one hit at
-// 1% of max / fighters, SIFRIT_HIT_CAP 2% of max on every write; no party toughness (_toughFoe excludes staff bosses).
-for (const n of PARTY) {
-  const hp = SL.sifritHpFor(n);
-  const cap = Math.min(Math.max(1, Math.round((hp * EF.STAFF_BOSS_HIT_SHARE) / n)), Math.ceil(hp * SL.SIFRIT_HIT_CAP));
-  for (const d of DPS) {
-    const eff = Math.min(d, capDps(cap));
-    push({ boss: 'Sifrit (open world/staff event)', status: 'on (staff /spawn, events)', party: n, playerDps: d, maxHp: hp, effHpPerPlayer: hp / n, perHitCap: cap, effDpsPerPlayer: +eff.toFixed(1), ttkS: +(hp / (n * eff)).toFixed(0), dmgMult: `${EF.STAFF_BOSS_DAMAGE_MULT} x blows x${SL.SIFRIT_BLOW_X}`, phases: 'script; iron gate <35%; hurt <50%', scaling: 'hp x players in 60 m; hit cap 1%/fighters', file: 'src/systems/sifrit/sifritLaw.js sifritHpFor; src/characters/eliteFoes.js staffBossHit' });
+// R4.4 (13 C6, D13): a client boss takes each fighter's blows through the production purse (balance/foes.js
+// bossBudgetTake): at most the budget a second per fighter, a burst banked, the party's toughness 1 + 0.75 (n-1) with
+// each fighter weighted by the share of the budget it uses. `fightBoss` runs n fighters of `d` damage a second, each
+// swinging every SWING_S, on a boss of `hp` and `budget`, and returns the seconds to kill (Infinity past an hour).
+function fightBoss(hp, budget, n, d) {
+  const e = { maxHealth: hp, health: hp, bossBudget: { ...budget } };
+  let left = hp;
+  for (let k = 1; k < 1e6; k++) {
+    const at = k * SWING_S;
+    for (let i = 0; i < n; i++) left -= bossBudgetTake(e, i, d * SWING_S, at * 1000);
+    if (left <= 0) return at;
+    if (at > 3600) return Infinity;
   }
+  return Infinity;
 }
-// Sifrit in her court (a dungeon): health 4300 x players AND the dungeon door's party toughness (_sharedFoe) divides
-// every blow by 1 + 0.5 (n-1); her own 2% cap; no staffBossHit and no spell share in the dungeon door.
-for (const n of PARTY) {
-  const hp = SL.sifritHpFor(n), t = partyToughness(n), cap = Math.ceil(hp * SL.SIFRIT_HIT_CAP);
+// Sifrit, open world and her court alike since R4.4: health sized for the players in her court (sifritHpFor), the
+// budget at her reference level on each lane; the court's party toughness (_sharedFoe) and her spell share are gone.
+for (const online of [false, true]) for (const n of PARTY) {
+  const hp = SL.sifritHpFor(n, online), budget = SL.sifritBudget(n, online);
   for (const d of DPS) {
-    const eff = Math.min(d / t, capDps(cap));
-    push({ boss: 'Sifrit (her court, dungeon door)', status: `${on('eliteDungeons')} (elite dungeons)`, party: n, playerDps: d, maxHp: hp, effHpPerPlayer: +(hp * t / n).toFixed(0), perHitCap: cap, effDpsPerPlayer: +eff.toFixed(1), ttkS: +(hp / (n * eff)).toFixed(0), dmgMult: `${EF.STAFF_BOSS_DAMAGE_MULT} x blows x${SL.SIFRIT_BLOW_X}`, phases: 'script; iron gate <35%', scaling: `hp x players AND toughness ${t}`, file: 'src/systems/sifrit/sifritDirector.js:131-134; src/scenes/dungeonContext.js:6983' });
+    const ttk = fightBoss(hp, budget, n, d);
+    push({ boss: `Sifrit (court or open world, ${online ? 'online' : 'offline'})`, status: `${on('eliteDungeons')} (elite dungeons, staff events)`, party: n, playerDps: d, maxHp: hp, effHpPerPlayer: +(hp / n).toFixed(0), perHitCap: `budget ${budget.dps.toFixed(1)}/s per fighter`, effDpsPerPlayer: +(hp / n / ttk).toFixed(1), ttkS: +ttk.toFixed(0), dmgMult: `${EF.STAFF_BOSS_DAMAGE_MULT} x blows x${SL.SIFRIT_BLOW_X}`, phases: 'script; iron gate <35%; hurt <50%', scaling: `hp x(1 + ${FOES.BOSS.partyStep} (n-1)); budget per fighter (R4.4)`, file: 'src/systems/sifrit/sifritLaw.js sifritHpFor/sifritBudget; src/combat/balance/foes.js bossBudgetTake' });
   }
 }
 // No "Sifrit in an elite dungeon hall" row: edFoes.js edFoeStood would give a hall Sifrit x1.25 health / x1.6 damage
 // (ED_SIFRIT_*), but the hall never stands her. Once enough defenders fall, edFight.js:142-145 opens a rift to her court
 // (the only live caller, world.js createEliteDungeonFight, always passes `portal`), and the court skips the hall
 // multipliers. Only a staff spawn inside a hall reaches that branch.
-// Staff mini boss over a base monster (x10 health), outdoors: per-hit cap 1% of max / fighters, spells x0.1.
+// Staff mini boss over a base monster (x10 health, at most ttkS seconds of the reference budget at its level),
+// online at level 30: health fixed (not sized for a party), budget per fighter (staffBossBudget); spells land whole.
 for (const [name, base] of [['Orc Warlord', 114], ['Daedra Lord', 170], ['Ancient Lich', 145]]) for (const n of PARTY) for (const d of DPS) {
-  const hp = base * EF.STAFF_BOSS_HEALTH_MULT, cap = Math.max(1, Math.round((hp * EF.STAFF_BOSS_HIT_SHARE) / n));
-  const eff = Math.min(d, capDps(cap));
-  push({ boss: `Staff mini-boss (${name} x10)`, status: 'on (staff events)', party: n, playerDps: d, maxHp: hp, effHpPerPlayer: hp / n, perHitCap: cap, effDpsPerPlayer: +eff.toFixed(1), ttkS: +(hp / (n * eff)).toFixed(0), dmgMult: EF.STAFF_BOSS_DAMAGE_MULT, phases: 'none (elite + 1 trait)', scaling: 'hit cap 1%/fighters (>=100 hits per fighter)', file: 'src/characters/eliteFoes.js promoteStaffBoss/staffBossHit' });
+  const hp = Math.round(Math.min(base * EF.STAFF_BOSS_HEALTH_MULT, FOES.BOSS.ttkS * bossDpsRef(30, true))), budget = EF.staffBossBudget(hp, 30, true);
+  const ttk = fightBoss(hp, budget, n, d);
+  push({ boss: `Staff mini-boss (${name} x10, L30 online)`, status: 'on (staff events)', party: n, playerDps: d, maxHp: hp, effHpPerPlayer: +(hp / n).toFixed(0), perHitCap: `budget ${budget.dps.toFixed(1)}/s per fighter`, effDpsPerPlayer: +(hp / n / ttk).toFixed(1), ttkS: +ttk.toFixed(0), dmgMult: EF.STAFF_BOSS_DAMAGE_MULT, phases: 'none (elite + 1 trait)', scaling: `toughness 1 + ${FOES.BOSS.partyStep} (n-1), fighters weighted by budget used`, file: 'src/characters/eliteFoes.js promoteStaffBoss/staffBossBudget' });
 }
 // Gate boss (Dagon's Breach): each joiner adds 240 s x dpsRef(level) x hpX; bucket caps a fighter at 3 x dpsRef.
 for (const L of [20, 30, 45]) for (const d of DPS) {
