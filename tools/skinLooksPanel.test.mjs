@@ -8,3 +8,40 @@ test('reasonLabel words every reason', () => {
   assert.equal(reasonLabel('usual'), 'The usual paperdoll');
   assert.equal(reasonLabel('dungeon'), 'In a dungeon');
 });
+
+import { createSaveQueue } from '../src/ui/skinLooksPanel.js';
+
+const gate = () => { let go; const p = new Promise((r) => { go = r; }); return { p, go }; };
+
+test('queue runs saves one at a time and the second carries both changes', async () => {
+  const sent = []; const gates = [];
+  const q = createSaveQueue(async (p) => { sent.push(p); const g = gate(); gates.push(g); await g.p; return { ok: true }; });
+  const a = q.push({ rules: { swim: 'a' } });
+  const b = q.push({ rules: { swim: 'a', ride: 'b' } });
+  await Promise.resolve();
+  assert.equal(sent.length, 1);
+  gates[0].go();
+  await a;
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1], { rules: { swim: 'a', ride: 'b' } });
+  gates[1].go();
+  assert.equal((await b).ok, true);
+});
+
+test('queue sends only the last of several pushes made during one save', async () => {
+  const sent = []; const gates = [];
+  const q = createSaveQueue(async (p) => { sent.push(p); const g = gate(); gates.push(g); await g.p; return { ok: true }; });
+  const first = q.push(1);
+  const rest = [q.push(2), q.push(3), q.push(4)];
+  gates[0].go(); await first;
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(sent, [1, 4]);
+  gates[1].go();
+  await Promise.all(rest);
+});
+
+test('queue turns a thrown save into a refusal', async () => {
+  const q = createSaveQueue(async () => { throw new Error('x'); });
+  assert.deepEqual(await q.push(1), { ok: false, error: 'network' });
+});

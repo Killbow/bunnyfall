@@ -38,6 +38,35 @@ export function reasonLabel(why) {
 }
 
 /**
+ * Runs saves one at a time, in order. Pushes that arrive while one is in flight collapse to the latest;
+ * every waiting push gets the result of the save that carried it.
+ * @template P, R
+ * @param {(payload: P) => Promise<R>} send
+ */
+export function createSaveQueue(send) {
+  let running = false;
+  /** @type {{ p: P, waiters: Array<(r: any) => void> }|null} */ let pending = null;
+  /** @param {P} p @param {Array<(r: any) => void>} waiters */
+  async function run(p, waiters) {
+    running = true;
+    /** @type {any} */ let r;
+    try { r = await send(p); } catch { r = { ok: false, error: 'network' }; }
+    for (const w of waiters) w(r);
+    running = false;
+    if (pending) { const n = pending; pending = null; void run(n.p, n.waiters); }
+  }
+  return {
+    /** @param {P} p @returns {Promise<any>} */
+    push(p) {
+      return new Promise((resolve) => {
+        if (!running) { void run(p, [resolve]); return; }
+        if (pending) { pending.p = p; pending.waiters.push(resolve); } else pending = { p, waiters: [resolve] };
+      });
+    },
+  };
+}
+
+/**
  * @param {{ looks?: ReturnType<typeof currentSkinLooks>, doc?: Document }} [deps]
  */
 export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {}) {
@@ -75,23 +104,39 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     return sel;
   }
 
-  async function save(/** @type {string|null} */ def, /** @type {Record<string, string>} */ rules) {
+  /** The window's own copy of what is being edited; the selects change it, saves send all of it. */
+  const work = { defaultSkin: live.state().defaultSkin, rules: { ...live.state().rules } };
+  /** @type {HTMLElement|null} */ let nowRow = null;
+  const queue = createSaveQueue((p) => live.save(p.defaultSkin, p.rules));
+
+  function drawNow() {
+    if (!nowRow) return;
+    const st = live.state();
+    const skinName = approvedSkins().find((k) => k.id === st.id)?.name ?? reasonLabel('usual');
+    nowRow.replaceChildren(el('b', `${t('skins.looks.now', 'Now')}: ${skinName}`), el('span', reasonLabel(st.why), 'dim'));
+  }
+
+  async function save() {
     msg.className = 'dim'; msg.textContent = '';
-    try {
-      const r = await live.save(def, rules);
-      if (!r?.ok) { msg.className = 'bad'; msg.textContent = accountRefusalText(/** @type {any} */ (r)?.error ?? 'server'); } else { msg.className = 'ok'; msg.textContent = t('skins.looks.saved', 'Saved.'); }
-    } catch { msg.className = 'bad'; msg.textContent = accountRefusalText('network'); }
-    draw();
+    const r = /** @type {any} */ (await queue.push({ defaultSkin: work.defaultSkin, rules: { ...work.rules } }));
+    if (!r?.ok) {
+      const st = live.state();
+      work.defaultSkin = st.defaultSkin; work.rules = { ...st.rules };
+      draw();
+      msg.className = 'bad'; msg.textContent = accountRefusalText(r?.error ?? 'server');
+      return;
+    }
+    msg.className = 'ok'; msg.textContent = t('skins.looks.saved', 'Saved.');
+    drawNow();
   }
 
   function draw() {
     const st = live.state();
     const keep = msg.textContent;
     body.replaceChildren();
-    const skinName = (/** @type {string|null} */ id) => approvedSkins().find((k) => k.id === id)?.name ?? reasonLabel('usual');
-    const now = el('div', '', 'row');
-    now.append(el('b', `${t('skins.looks.now', 'Now')}: ${skinName(st.id)}`), el('span', reasonLabel(st.why), 'dim'));
-    body.append(now);
+    nowRow = el('div', '', 'row');
+    body.append(nowRow);
+    drawNow();
     if (st.why === 'hand') {
       const f = /** @type {HTMLButtonElement} */ (el('button', t('skins.looks.follow', 'Follow my rules again'))); f.type = 'button';
       f.onclick = () => { live.followRules(); draw(); };
@@ -99,18 +144,17 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     }
     body.append(el('h3', t('skins.looks.defaultHead', 'This character')));
     const drow = el('div', '', 'row');
-    const dsel = select(st.defaultSkin, reasonLabel('usual'));
-    dsel.onchange = () => save(dsel.value || null, { ...st.rules });
+    const dsel = select(work.defaultSkin, reasonLabel('usual'));
+    dsel.onchange = () => { work.defaultSkin = dsel.value || null; void save(); };
     drow.append(el('span', reasonLabel('default')), dsel);
     body.append(drow);
     body.append(el('h3', t('skins.looks.rulesHead', 'By situation')));
     for (const sit of SKIN_SITUATIONS) {
       const row = el('div', '', 'row');
-      const sel = select(st.rules[sit] ?? null, t('skins.looks.none', 'None'));
+      const sel = select(work.rules[sit] ?? null, t('skins.looks.none', 'None'));
       sel.onchange = () => {
-        const rules = { ...st.rules };
-        if (sel.value) rules[sit] = sel.value; else delete rules[sit];
-        save(st.defaultSkin, rules);
+        if (sel.value) work.rules[sit] = sel.value; else delete work.rules[sit];
+        void save();
       };
       row.append(el('span', reasonLabel(sit)), sel);
       body.append(row);
