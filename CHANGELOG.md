@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- New: Storyteller tools for RP nights. Developers, Dungeon Masters and players staff lend them to (for a few hours) can speak as an NPC to players nearby (/npc Name: words, or /npc words while facing a townsperson), pin a scene note that everyone entering reads once on a parchment (/scene), play Daggerfall's own sounds and songs for the players around them (/sound, /music), and hand a letter to one player or everyone near (/handout), which you can keep in your journal. /storyteller lists them.
+- New: Anyone can mark an open scene on everyone's held map with /beacon <words>: a red pennant that stands 4 hours or until /beacon close. /beacon list shows the open ones, /beacon hide <id> hides one from your map.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
