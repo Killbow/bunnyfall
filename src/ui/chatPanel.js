@@ -25,6 +25,7 @@ import { createChatPopout } from './chatPopout.js';
 import { mountChatLook, unmountChatLook, chatLookKey, chatScale, chatTextSize, stepChatTextSize, canStepChatTextSize } from './chatLook.js';
 import { pointerDrag, savedChatPlace, shownPlace, isBarGap, chatPopFeatures, createPopMemory } from './chatPlace.js';
 import { createChatDrawer, drawerSide, drawerWidth, DRAWER_SPLIT_MIN, CHAT_DRAWER_CSS, setChatDock, clearChatDock } from './chatDrawer.js';
+import { bindRpChat } from '../rp/rpChat.js';   // BUNNYFALL RP tab
 
 export const CHAT_OPEN_ACTION = 'ActivateCursor';
 
@@ -1693,8 +1694,10 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   };
   setChatDock(dockApi);
 
-  return {
+  return bindRpChat({   // BUNNYFALL RP tab (rp/rpChat.js)
     root, input,
+    run: (line) => onSend?.(log.active, String(line ?? ''), {}),
+    showDrawer: (tab) => { if (tab === 'letters') { if (!log.open) open(); setView('letters'); return; } setView('chat'); drawer.setTab(tab); if (!(log.open && drawer.isOpen())) toggleDrawer(); else layoutDrawer(); },
     open, close: closePanel, toggle: () => (log.open ? closePanel() : open()),
     isOpen: () => log.open,
     linkItem: (item) => {
@@ -1775,5 +1778,5 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       docEl?.removeAttribute?.('data-dfchat-fit');
       root.remove?.();
     },
-  };
+  });
 }

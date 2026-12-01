@@ -10,6 +10,7 @@ import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
 import { questTracker, followOn, trackButton } from './questTracker.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
+import { drawRoleplayPane } from './rp/roleplayPane.js';   // BUNNYFALL RP tab
 import { drawShotsPane, releaseShotsPane } from './shotsPane.js';
 import { COMBAT_PREVIEW_PRESET } from '../combat/abilities/progress.js';
 import { PLAYABLE_RACE_TEMPLATES } from '../characters/races.js';
@@ -3585,7 +3586,7 @@ function appendPxFoot(home) {
 }
 let footObs = /** @type {ResizeObserver|null} */ (null);
 
-const PAUSE_TABS = Object.freeze([['quests', 'Quests'], ['stats', 'Stats'], ['growth', 'Growth'], ['craft', 'Crafting'], ['holdings', 'Holdings'], ['family', 'Family'], ['tutorials', 'Tutorials'], ['system', 'System']]);
+const PAUSE_TABS = Object.freeze([['quests', 'Quests'], ['stats', 'Stats'], ['growth', 'Growth'], ['craft', 'Crafting'], ['holdings', 'Holdings'], ['family', 'Family'], ['roleplay', 'Roleplay'], ['tutorials', 'Tutorials'], ['system', 'System']]);
 export const PAUSE_TAB_IDS = Object.freeze(PAUSE_TABS.map(([id]) => id));
 const pauseTabShown = (id) => (id !== 'family' || familyTabShown()) && (id !== 'craft' || craftTabShown());
 const PAUSE_TEXT = Object.freeze({
@@ -3595,6 +3596,7 @@ const PAUSE_TEXT = Object.freeze({
   craft: () => t('pause.tab.craft', 'Crafting'),
   holdings: () => t('pause.tab.holdings', 'Holdings'),
   family: () => t('pause.tab.family', 'Family'),
+  roleplay: () => t('pause.tab.roleplay', 'Roleplay'),
   tutorials: () => t('pause.tab.tutorials', 'Tutorials'),
   system: () => t('pause.tab.system', 'System'),
   character: () => t('pause.stats.character', 'Character'),
@@ -3621,7 +3623,7 @@ function pauseWindow() {
   win.append(tabs);
 
   const body = el('div', 'px-body');
-  ({ quests: pauseQuests, stats: pauseStats, growth: pauseGrowth, craft: pauseCraft, holdings: pauseHoldings, family: pauseFamily, tutorials: drawTutorialsPane, system: pauseSystem })[pauseTab](body);
+  ({ quests: pauseQuests, stats: pauseStats, growth: pauseGrowth, craft: pauseCraft, holdings: pauseHoldings, family: pauseFamily, roleplay: pauseRoleplay, tutorials: drawTutorialsPane, system: pauseSystem })[pauseTab](body);
   if (pauseTab === 'growth' || pauseTab === 'craft') win.classList.add('px-win-growth');
   win.append(body);
   return win;
@@ -3665,6 +3667,9 @@ function pauseHoldings(body) {
   wrap.append(detail);
   body.append(wrap);
 }
+
+// BUNNYFALL RP tab: every social and roleplay feature in one place (ui/rp/roleplayPane.js).
+const pauseRoleplay = (body) => drawRoleplayPane(body, render, { el, divider: pxDivider, door: (fn) => handoff(fn, (r) => r !== false) });
 
 function pauseFamily(body) {
   const wrap = el('div', 'px-journal');

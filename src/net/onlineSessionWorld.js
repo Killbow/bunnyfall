@@ -396,6 +396,7 @@ export function createOnlineSessionWorld(shared) {
         } }
         if (shared.cromwark.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffCommands?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (/^\/roleplay$/i.test(text.trim())) { if (!shared.modes?.openPauseAt?.('roleplay')) hudCtx.togglePause({ at: 'roleplay' }); return true; }   // BUNNYFALL RP tab
         if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.written?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;   // WRITTEN WORLD
         if (storytellerCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;

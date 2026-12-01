@@ -76,7 +76,7 @@ function openPauseFlowNow(show, hooks) {
   }
   if ((hooks.at === 'mailbox' || hooks.at === 'report' || hooks.at === 'season') && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   if (growthPageAt(hooks.at) && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
-  if (hooks.at === 'quests' && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
+  if ((hooks.at === 'quests' || hooks.at === 'roleplay') && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   if (isEnhanced() && typeof document !== 'undefined') return enhancedPauseOverlay(show, hooks);
   return classicPauseWithSettings(show, hooks);
 }

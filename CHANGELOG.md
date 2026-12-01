@@ -8,9 +8,6 @@ the last release (scripts/changelogNotes.mjs).
 - New: Write your character's story. Type /story (or click your own name in the Online list) to fill in a tagline, age, homeland, faith, appearance, background, personality, likes and dislikes, hooks for starting a scene, and out-of-character notes. Other players read it on the new Story tab of your profile, or with /story <your name>. You can hide a story or report it to the moderators.
 - New: RP status. /status ic, ooc, looking, busy or afk (or the RP status row on your own name) shows it under your name to players near you; Looking for RP also shows in the Online list.
 - New: Relationships. On another player's Story tab, add them as friend, rival, sworn, kin, lover, enemy, mentor, student or other, with a short note, shown on your Story tab or kept private. When you both list each other publicly it says mutual.
-
-## 2026-12-01
-
 - New: Talk comes alive on Local. What players nearby say floats over their heads in a bubble that types out as they speak (a few lines stacked, *actions* in italics, fainter further away), three dots show while someone types a line you will see, and everyone babbles in a voice of their own. Choose yours with /voice: a tone (soft, reedy, bright, gruff, hollow, chirpy, breathy or plucky), a pitch and a speed. In Features, Speech bubbles (Interface) turns bubbles and dots off, and Talking voices (Sound) sets their volume or mutes others or yourself.
 - New: Daggerfall's language skills are spoken languages now. /orcish, /dragonish, /daedric (and the rest) or /say [orcish] speak one you know (skill 10 or more) to players nearby, and each hears as many words as their own skill understands, the rest as gibberish. /speak orcish, or the button by the chat box, makes it your Local language until /speak common. Speaking a language to someone now and then trains it a little.
 - New: /check <skill or attribute> [+/-modifier] rolls a d100 against your character's real value and tells everyone nearby how it went (1-5 always succeeds, 96-100 always fails). The server rolls the die, so nobody can fake it.
@@ -21,6 +18,10 @@ the last release (scripts/changelogNotes.mjs).
 - New (online): Folk gossip about what players do: books bound, festivals thrown, houses bought, raids driven off, the sea serpent faced, duels won, weddings and charters. NPCs sometimes answer "any news?" with it, and innkeepers have a G - Local gossip row. /rumours off keeps your character out of it.
 - New: Storyteller tools for RP nights. Developers, Dungeon Masters and players staff lend them to (for a few hours) can speak as an NPC to players nearby (/npc Name: words, or /npc words while facing a townsperson), pin a scene note that everyone entering reads once on a parchment (/scene), play Daggerfall's own sounds and songs for the players around them (/sound, /music), and hand a letter to one player or everyone near (/handout), which you can keep in your journal. /storyteller lists them.
 - New: Anyone can mark an open scene on everyone's held map with /beacon <words>: a red pennant that stands 4 hours or until /beacon close. /beacon list shows the open ones, /beacon hide <id> hides one from your map.
+- New: A Roleplay tab in the Escape menu (or type /roleplay) gathers every social and roleplay feature in one place, with buttons instead of commands: your story and RP status, voice and language, gestures, checks, dice and fortunes, notes and books, scene beacons, friends, party, letters and the mailbox, and the storyteller's tools.
+
+## 2026-12-01
+
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
