@@ -19,6 +19,8 @@ import {
 } from './roadDanger.js';
 
 const BAND_RING_M = 3;
+/** A band rides out this far from its hideout (map pixels, Chebyshev) to stop a wagon; farther, no hold-up. */
+export const BAND_REACH_PX = 2 * OUTLAW_REACH_PX;
 
 export const HOLDUP_TEXT = Object.freeze({
   stop: (/** @type {string} */ band) => t('trade.holdup.stop', '{band} block the road and want your crates.', { band: capital(band) }),
@@ -115,9 +117,9 @@ export function createHoldUpHost(deps) {
     return (deps.peers() ?? []).some((q) => !(/** @type {any} */ (q).vn) && Math.hypot(q.feet[0] - me[0], q.feet[2] - me[2]) <= RIDERS_M);
   }
 
-  /** The nearest hideout to `p` whose band is about now, or null. */
+  /** The nearest hideout to `p`, within BAND_REACH_PX, whose band is about now, or null. */
   function bandNear(/** @type {any[]} */ hs, /** @type {{ x: number, y: number }} */ p, /** @type {number} */ tSky) {
-    for (const h of [...hs].sort((a, b) => cheb(a, p) - cheb(b, p))) {
+    for (const h of hs.filter((x) => cheb(x, p) <= BAND_REACH_PX).sort((a, b) => cheb(a, p) - cheb(b, p))) {
       const band = deps.bandAt(h, tSky);
       if (band) return { h, band };
     }

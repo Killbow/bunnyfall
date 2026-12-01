@@ -327,3 +327,14 @@ test("taking only the stolen crates leaves the band's own chest unlooted", () =>
   host.frame(0.01);
   assert.deepEqual(turns.map((x) => x[0]), ['looted']);
 });
+
+test('only a band within twice the outlaw reach holds up a wagon', async () => {
+  const { OUTLAW_REACH_PX } = await import('../src/systems/livingWorld/outlaws.js');
+  const at = (dx) => ({ key: `O7.${dx}`, px: 100 + dx, py: 100 });
+  for (const [dx, stops] of [[2 * OUTLAW_REACH_PX + 2, false], [2 * OUTLAW_REACH_PX + 1, true]]) {
+    // The wagon moves one pixel east (to x = 101) before the roll.
+    const r = rig({ hideoutsNear: () => [at(dx)] });
+    r.host.tick(); r.move();
+    assert.equal(r.host.active, stops ? 'ask' : null, `a hideout ${dx - 1} px away`);
+  }
+});

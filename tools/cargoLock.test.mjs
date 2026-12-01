@@ -184,3 +184,58 @@ test('the mod switch is held on while the wagon holds trade goods, with one noti
   st.enabled = false; st.loaded = false;
   assert.equal(on(), false);
 });
+
+const merchant = (wagonItems = []) => ({ items: [], stats: { strength: 50 }, wagonItems });
+
+test('a crate taken from a camp pile goes straight into the wagon when it is in reach', async () => {
+  const { setWagonReach } = await import('../src/trade/overland/cargoLock.js');
+  const { applyTransfer } = await import('../src/items/itemTransfer.js');
+  setWagonReach(() => true);
+  const c = crate();
+  const pile = [c, plain()];
+  const entity = merchant([plain()]);
+  const plan = planTake(c, { entity, bag: entity.items });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.amount, 3);
+  assert.equal(plan.wagon, true);
+  applyTransfer(c, plan, pile, entity.items, { entity, toPlayer: true });
+  assert.equal(entity.items.length, 0, 'never in the pack');
+  assert.ok(entity.wagonItems.some((it) => it.templateIndex === c.templateIndex && it.stackCount === 3));
+  assert.equal(pile.includes(c), false);
+});
+
+test('a crate in a pile is refused while the wagon is out of reach, dry run included', async () => {
+  const { setWagonReach } = await import('../src/trade/overland/cargoLock.js');
+  setWagonReach(() => false);
+  const c = crate();
+  const entity = merchant();
+  for (const dryRun of [false, true]) {
+    const r = planTake(c, { entity, bag: entity.items, dryRun });
+    assert.equal(r.ok, false);
+    assert.equal(r.refusal.reason, 'tradeGoodsReach');
+    assert.equal(r.refusal.text, CARGO_TEXT.bringWagon);
+  }
+});
+
+test('a crate from a pile fills only the room the wagon has', async () => {
+  const { setWagonReach } = await import('../src/trade/overland/cargoLock.js');
+  setWagonReach(() => true);
+  const c = mintLandGood('salt', 3, packFrom(17, 200, 150));
+  const full = merchant([{ templateIndex: 1, group: 'UselessItems2', stackCount: 1, name: 'Anvil', weightInKg: 750 }]);
+  const r = planTake(c, { entity: full, bag: full.items });
+  assert.equal(r.ok, false);
+  assert.equal(r.refusal, REFUSAL.wagonFull);
+});
+
+test('a land good in the pack (an old save) can go only into the wagon', async () => {
+  const { planStore } = await import('../src/items/itemTransfer.js');
+  const { shiftDrop } = await import('../src/items/physicalItems.js');
+  const c = crate();
+  assert.equal(planStore(c, { remote: [] }).refusal, REFUSAL.tradeGoods);
+  assert.equal(planStore(c, { remote: [], dryRun: true }).refusal, REFUSAL.tradeGoods);
+  assert.equal(planStore(c, { remote: [], usingWagon: true }).ok, true);
+  const items = [c];
+  const r = shiftDrop(c, { items, entity: merchant(), drop: () => assert.fail('dropped') });
+  assert.equal(r.refusal, REFUSAL.tradeGoods);
+  assert.deepEqual(items, [c]);
+});
