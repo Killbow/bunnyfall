@@ -1,11 +1,10 @@
-import { MAGEBREAKER_SENTINEL } from './magebreakerSentinel.js';
 import { subdueFoe } from '../scenes/vampire/thrallCapture.js';
 import { MOBILE_TYPES } from './mobileTypes.js';
 import { WERERAT } from './wererat.js';
 import { callWereratRats } from './wereratSummon.js';
-import { cromwarkProfile, cromwarkSpecies, makeCromwarkEntity, cromwarkTitanheart, cromwarkTitanDamage, CROMWARK_TITAN_SIZE, CROMWARK_TITAN_GLOW } from '../world/wild/cromwarkRoster.js';
+import { cromwarkProfile, cromwarkSpecies, makeCromwarkEntity, cromwarkTitanheart, CROMWARK_TITAN_SIZE, CROMWARK_TITAN_GLOW } from '../world/wild/cromwarkRoster.js';
 import { cromwarkBlightEliteChance, cromwarkBlightLoot } from '../world/wild/cromwarkBlight.js';
-import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource, cromwarkWardDamage } from '../world/wild/cromwarkWards.js';
+import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource } from '../world/wild/cromwarkWards.js';
 import { createCromwarkCombat } from '../world/wild/cromwarkCombat.js';
 import { cromwarkPeace } from '../world/wild/cromwark.js';
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';
@@ -13,12 +12,13 @@ import { ENEMY_BASICS, enemyEntityType, isClassEnemyId } from './enemyBasics.js'
 import { setupFoeLook } from './foeLook.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { foeTitle } from './foeTitle.js';
-import { strikeTraits, traitWireKey } from './foeTraitsHost.js';
-import { bossStrikeAt, bossTakeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
+import { traitWireKey } from './foeTraitsHost.js';
+import { applyFoeDamage, FOE_DOOR_EXTERIOR } from '../combat/core/foeDoor.js';
+import { bossStrikeAt, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasBossTrait, standBossWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
 import { effectiveLevel } from './mentorMode.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
 import { markFoeStruck } from '../ui/hudFoeTarget.js';
-import { damageShieldPool, playerBlowCameToNothing } from './playerEntity.js';
+import { playerBlowCameToNothing } from './playerEntity.js';
 import { showFoeWord } from '../ui/spellFeedbackIndicators.js';
 import { lycanthropeAttackVoice } from '../afflictions/lycanthropy.js';
 import { copyEffectEntry } from '../saves/save.js';
@@ -57,7 +57,7 @@ import { calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemy
 import { tallySkill, SKILLS } from './skills.js';
 import { liveStat } from './statMods.js';
 import { billboardSize, mobileBillboardSize } from '../world/rmbFlats.js';
-import { sifritBodyScale, sifritSpeed, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
+import { sifritBodyScale, sifritSpeed } from '../systems/sifrit/sifritLaw.js';
 import { enemyControllerHeight, idleSpriteHeight, spriteOriginY } from './enemyAnchor.js';
 import { alignControllerToGround } from '../world/groundAlign.js';
 import { rand } from '../formats/dfRandom.js';
@@ -83,7 +83,7 @@ import { rollCorpseKit, savedSummon, restoredSummon, markSummoned } from '../ite
 import { floorLanding } from '../player/enterExit.js';
 import { renownFoeStruck, renownFoeDied } from '../net/renownTracker.js';
 import { reportPlayerKill } from '../player/playerKills.js';
-import { partyFoeLoses, partyFoeHits, partyFoeHeals, noteFighter, foeFighters, foeFightersUpTo, takeWholeBlow, PARTY_ME } from '../party/partyScale.js';
+import { partyFoeHits, partyFoeHeals, foeFighters } from '../party/partyScale.js';
 import { stampWonWeapons, lootRarityOn } from '../items/lootRarity.js';
 import { corpseName, mobileEntityName, liveEntityName } from '../ui/worldTooltips.js'; import { questFoeSubs } from '../systems/quest/questFoeLine.js';
 import { enemyDisplayName } from './enemyBasics.js';
@@ -109,15 +109,14 @@ import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExe
 import { setBatchDissolve } from '../render/dissolve.js';
 import { createPortalSet } from '../travel/portalFx.js';
 import { QUARRY_BLOW } from '../systems/livingWorld/quarry.js';
-import { STAR_CIRCLE_SHARE } from '../net/starfall/starfallLaw.js';
 import { createHostNpcBodies, npcBodiesOn } from './npcBodies.js';
 import { isBodyFoe, foeActor, foeFx, foeWireLook, applyWireLook, kitWire } from './foeBodies.js';
 import { raidLeaderNameOf } from '../worldEvents/raidKinds.js';
 import { huntMarkSeen } from '../systems/hunt/namedMark.js';
 import { staffBossNameOf } from '../worldEvents/staffEvents.js';
-import { SIFRIT_ID, sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../systems/sifrit/sifritLaw.js';
+import { SIFRIT_ID, sifritImmuneToKill } from '../systems/sifrit/sifritLaw.js';
 import { makeSifrit } from '../systems/sifrit/sifritFight.js';
-import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss, STAFF_BOSS_SPELL_TAKEN, staffBossCastHit, STAFF_BOSS_FIGHTERS_MAX } from './eliteFoes.js';
+import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss } from './eliteFoes.js';
 import { peerCastOf } from './castCap.js';
 import { grantKindOf, grantElite } from '../net/grantLaw.js';
 import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
@@ -547,79 +546,71 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     f.entity.health = Math.min(f.entity.maxHealth ?? Infinity, f.entity.health + h);
   }
 
-  // fromPlayer marks a blow by the player; only those turn hostility, not a fall or another enemy.
-  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {
-    if (f.dead || (fromPlayer && !peer && sparedBySwing(f))) return;
-    const bout = f.entity?.bout ?? null;
-    if (fromPlayer && !peer && !bout) renownFoeStruck(f);
-    if (f.yielded || f.executing || f.sparing || f.leaving || f.roaring) return;
-    const _bossSpell = kind === 'spell' && !f.puppet && !!f.entity?.staffBoss;
-    // A kill (whole) is not a blow: no fighters' toughness divides it, here or at the owner.
-    const _whole = whole || takeWholeBlow(f.entity);
-    // A peer's kill does nothing to her either (NET-14): only the striker is told.
-    if (fromPlayer && sifritImmuneToKill(f.entity, _whole)) { if (!peer) say?.(SIFRIT_IMMUNE_TEXT); return; }
-    if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);
-    else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
-    if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));
-    if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
-      const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
-      if (hitter != null) noteFighter(f, hitter, _now());
-      damage = staffBossCastHit(f.entity, damage, foeFightersUpTo(f, _now(), STAFF_BOSS_FIGHTERS_MAX), cast);   // ENM-16: per cast, not per write
-    }
-    if (!peer) {
-      markFoeStruck(f, { fromPlayer });
-      if (damage > 0) markConcealedHit(f, _ecvT);
-    }
-    // A puppet takes no damage here: the blow goes to its owner as a hit, and the owner applies it.
-    if (f.puppet) {
-      const allyBlow = !!striker && (striker.companion != null || (striker.entity?.team === 'PlayerAlly' && striker.entity !== playerEntity && f.entity?.team !== 'PlayerAlly'));
-      if (!fromPlayer && striker && !striker.puppet && !striker.dead && (allyBlow || f.companion != null)) {
-        const hit = { to: f.puppet, k: _owners.get(f.puppet)?.k ?? _net?.room?.() ?? null, i: f.seq, dmg: Math.max(0, Math.round(Number(damage) || 0)), kind,
-          ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}) };
-        if (f.companion != null) _net?.onPeerHit?.({ ...hit, fb: 1, ...(striker.seq != null ? { sf: striker.seq } : {}) });
-        else if (allyBlow) _net?.onPeerHit?.({ ...hit, al: 1, ...(striker.seq != null ? { ac: striker.seq } : {}) });
-        return;
-      }
-      const _pAt = playerFeet && _net?.toWire ? _net.toWire(playerFeet) : null;
-      // Only this player's own blow goes to the owner; falls, enemy blows, and relayed hits do not.
-      if (fromPlayer && !peer) {
-        const _pt = f._divertPt ?? null; f._divertPt = null;
-        // A blow on a winding-up puppet sends its blow class, so the owner's meter counts it.
-        const _wc = blowClassOf(f.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(f.entity, { kind, weapon, element, attacker: playerEntity }));
-        f._divertFrame = _peerFrame;
-        f._struckAt = _now();
-        _net?.onPeerHit?.({ to: f.puppet, k: _owners.get(f.puppet)?.k ?? _net.room?.() ?? null, i: f.seq, dmg: Math.max(0, Math.round(Number(damage) || 0)), kind,
-          ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
-          ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
-          ...(_pt != null ? { pt: _pt } : {}),
-          ...(_wc ? { wc: hitClassField(_wc) } : {}),
-          ...(kind === 'arrow' ? { ar: 1 } : {}),
-          ...(spell ?? {}),
-          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: the cast it belongs to, so the owner caps a boss per cast
-          ...(_whole ? { z: 1 } : {}) });
-      }
-      return;
-    }
-    if (fromPlayer && f.ai) {
-      handleAttackFromPlayer(f, playerFeet, peer, peerId);
-    }
-    damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), say, () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });
-    const warded = !_whole && damage > 0 && f.circleWard?.() ? Math.max(1, Math.round(damage * STAR_CIRCLE_SHARE)) : damage;
-    const healthDamage = bypassShield ? warded : damageShieldPool(f.entity, warded);
-    if (kind === 'melee' && !_whole && !bypassShield && warded > 0) {
+  // R2 (13 WP-20): the door's arithmetic is src/combat/core/foeDoor.js applyFoeDamage; what is the street pool's own
+  // (its puppets' divert, the hostility it raises, the shield's words) it lends the door here, once.
+  const _foeDoorDeps = {
+    mode: FOE_DOOR_EXTERIOR, say, now: () => _now(), tough: _toughFoe, fightN, foes: () => foes,
+    thorns: (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); },
+    shieldWords: (f, healthDamage) => {
       const _shield = f.entity?.activeEffects?.find((a) => a.kind === 'shield' && !a.ended);
       if (_shield) {
         const _pos = f.ai?.feet ? [f.ai.feet[0], f.ai.feet[1] + 0.9, f.ai.feet[2]] : null;
         if (_shield.ended) showFoeWord('broken', 'Shield broken!', { position: _pos });
         else if (healthDamage === 0) showFoeWord('shielded', 'Shielded!', { position: _pos });
       }
-    }
-    if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, _now());
-    const loss = !bypassShield && !_whole && _toughFoe(f) ? partyFoeLoses(f, healthDamage, fightN(f)) : healthDamage;
-    const ward = !_whole && !bypassShield && loss > 0 ? cromwarkWardSource(f, foes) : null;
-    const afterWard = ward ? cromwarkWardDamage(loss) : loss;
-    if (ward) f.wardFlashUntil = performance.now() + 360;
-    f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : (!_whole && !bypassShield ? sifritTitanDamage(f.entity, afterWard, cast) : afterWard);
+    },
+    between: (f, damage, _whole, { fromPlayer, kind, peer, peerId, spell, striker, weapon, round, element, cast, playerFeet, knockDir }) => {
+      if (!peer) {
+        markFoeStruck(f, { fromPlayer });
+        if (damage > 0) markConcealedHit(f, _ecvT);
+      }
+      // A puppet takes no damage here: the blow goes to its owner as a hit, and the owner applies it.
+      if (f.puppet) {
+        const allyBlow = !!striker && (striker.companion != null || (striker.entity?.team === 'PlayerAlly' && striker.entity !== playerEntity && f.entity?.team !== 'PlayerAlly'));
+        if (!fromPlayer && striker && !striker.puppet && !striker.dead && (allyBlow || f.companion != null)) {
+          const hit = { to: f.puppet, k: _owners.get(f.puppet)?.k ?? _net?.room?.() ?? null, i: f.seq, dmg: Math.max(0, Math.round(Number(damage) || 0)), kind,
+            ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}) };
+          if (f.companion != null) _net?.onPeerHit?.({ ...hit, fb: 1, ...(striker.seq != null ? { sf: striker.seq } : {}) });
+          else if (allyBlow) _net?.onPeerHit?.({ ...hit, al: 1, ...(striker.seq != null ? { ac: striker.seq } : {}) });
+          return true;
+        }
+        const _pAt = playerFeet && _net?.toWire ? _net.toWire(playerFeet) : null;
+        // Only this player's own blow goes to the owner; falls, enemy blows, and relayed hits do not.
+        if (fromPlayer && !peer) {
+          const _pt = f._divertPt ?? null; f._divertPt = null;
+          // A blow on a winding-up puppet sends its blow class, so the owner's meter counts it.
+          const _wc = blowClassOf(f.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(f.entity, { kind, weapon, element, attacker: playerEntity }));
+          f._divertFrame = _peerFrame;
+          f._struckAt = _now();
+          _net?.onPeerHit?.({ to: f.puppet, k: _owners.get(f.puppet)?.k ?? _net.room?.() ?? null, i: f.seq, dmg: Math.max(0, Math.round(Number(damage) || 0)), kind,
+            ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
+            ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
+            ...(_pt != null ? { pt: _pt } : {}),
+            ...(_wc ? { wc: hitClassField(_wc) } : {}),
+            ...(kind === 'arrow' ? { ar: 1 } : {}),
+            ...(spell ?? {}),
+            ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: the cast it belongs to, so the owner caps a boss per cast
+            ...(_whole ? { z: 1 } : {}) });
+        }
+        return true;
+      }
+      if (fromPlayer && f.ai) {
+        handleAttackFromPlayer(f, playerFeet, peer, peerId);
+      }
+      return false;
+    },
+  };
+
+  // fromPlayer marks a blow by the player; only those turn hostility, not a fall or another enemy.
+  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {
+    if (f.dead || (fromPlayer && !peer && sparedBySwing(f))) return;
+    const bout = f.entity?.bout ?? null;
+    if (fromPlayer && !peer && !bout) renownFoeStruck(f);
+    if (f.yielded || f.executing || f.sparing || f.leaving || f.roaring) return;
+    const door = applyFoeDamage(f, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, playerFeet, knockDir }, _foeDoorDeps);
+    if (!door) return;
+    damage = door.damage;
+    const { healthDamage, whole: _whole } = door;
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(f, healthDamage, { fromPlayer: fromPlayer && !peer, striker });
     if (f.entity.health <= 0) {
       if (bout) { f.entity.health = 1; if (!bout.out) { bout.out = true; bout.hooks?.floor?.(f, { fromPlayer: fromPlayer && !peer, striker }); } return; }

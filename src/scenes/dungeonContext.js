@@ -8,7 +8,6 @@
 // original-archive sizes while pixels come from the table archive,
 // which is exactly the dungeon convention already on record.
 
-import { MAGEBREAKER_SENTINEL } from '../characters/magebreakerSentinel.js';
 import { abilityArrowAllowed, abilityFlightStep, settleAbilityArrow } from '../combat/abilities/previewHits.js';
 import { subdueFoe } from './vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';   // BUNNYFALL: the purple monsters
@@ -84,7 +83,7 @@ import { registerPreventRestCondition, unregisterPreventRestCondition } from '..
 import { runSurvivalMinutes, markOutCold } from '../systems/survival/needs.js';   // AUDIT SURV B: the dungeon's rest pays its night asleep; AUDIT C&C N2: the collapse's hour a night on the ground
 import { addCorpseFood } from '../systems/survival/loot.js';   // CORPSE-FOOD: a joiner's copy of a body rolls its own food
 import { dateFromClassicMinutes } from '../world/gameDate.js';   // SURV7: the env's month
-import { playerEntity, surfacePlayer, hurtPlayer as hurtEntity, damageShieldPool, setDeathPresenter, setAvoidDeathHook, staffFly, levitateWarded } from '../characters/playerEntity.js';   // AUDIT 58: DecreaseHealth's shield hook is the BASE class's, so every entity's door owes it
+import { playerEntity, surfacePlayer, hurtPlayer as hurtEntity, setDeathPresenter, setAvoidDeathHook, staffFly, levitateWarded } from '../characters/playerEntity.js';   // AUDIT 58: DecreaseHealth's shield hook is the BASE class's, so every entity's door owes it
 import { withoutCarried } from '../world/interiorShared.js';   // AUDIT AUTO-HOLD: the room's word never lands a piece I carry
 import { carriedPieces } from '../items/itemIds.js';   // AUDIT AUTO-HOLD: what I carry, keyed as the ledger keys it
 import { addItem, spendAmmoFor, isEnchanted } from '../items/inventory.js';   // PARTY-LOOT: a claim's piece out of the pack and back on its grant
@@ -264,7 +263,7 @@ import { ActionSystem } from '../world/actionSystem.js';
 import { collectDungeonEnemies, dungeonPlace, expandEliteEnemies, enemyHierarchyOrder } from '../characters/dungeonEnemies.js'; import { markDungeonChampions, applyChampion, championName } from '../characters/champions.js'; import { lootCrown } from '../items/lootLines.js';   // LOOT7: the layout's champions; LOOT11: a find's line of light
 import { isOnlinePage } from '../platform/onlineLane.js';   // ELITE FOES: online play only
 import { wildHallFoes } from '../world/wildDungeons.js';   // PVPDUNGEONS: a hall's high tiers
-import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
+import { sifritImmuneToKill } from '../systems/sifrit/sifritLaw.js';
 import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
@@ -293,8 +292,9 @@ import { dungeonTier } from '../world/dungeonTier.js';   // SD4a: the location's
 import { ENEMY_BASICS, enemyDisplayName, enemyEntityType, isClassEnemyId } from '../characters/enemyBasics.js';
 import { setupFoeLook } from '../characters/foeLook.js';   // DEX2: SetupDemoEnemy.cs:129-151, the mobile's renderer
 import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a revenant, a champion or an elite is called
-import { bossStrikeAt, bossTakeAt, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine, bossClockS } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
-import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, strikeTraits, traitsFrame } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
+import { bossStrikeAt, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
+import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
+import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSlain, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantSlainEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, revenantWillHolds, beginTearAway, revenantLastStandDue, beginLastStand, roarStep, ownersWholeKill } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
 import { setBatchDissolve } from '../render/dissolve.js';   // DISSOLVE
@@ -340,7 +340,7 @@ import { grantKindOf } from '../net/grantLaw.js';   // GRANT4: the own lane's st
 const LOOSE_PUPPETS_MAX = Math.max(24, CELL_LOOSE_PUPPETS);
 /** DESYNC-ZERO: what a player whose dungeon the host builds otherwise is told (once a dungeon). */
 export const LAYOUT_MISMATCH_TEXT = 'Another player here has this dungeon laid out differently, maybe from an older version of the game. Reload the page so you all see the same monsters.';
-import { partyFoeLoses, partyFoeHits, partyFoeHeals, noteFighter, foeFighters, takeWholeBlow, PARTY_ME } from '../party/partyScale.js';   // PSCALE1: a shared foe weighs whoever fights it
+import { partyFoeHits, partyFoeHeals, foeFighters } from '../party/partyScale.js';   // PSCALE1: a shared foe weighs whoever fights it
 import { renownFoeStruck, renownFoeDied, renownFoeCarry, renownFoeRevived } from '../net/renownTracker.js';   // RENOWN1: a foe the player fought pays its Renown XP when it dies, by any hand   // AUDIT RENOWN1 GAME-10: a rebuilt foe keeps my blows, a revived one forgets them
 import { reportPlayerKill } from '../player/playerKills.js';   // SET2: my own kills, told
 import { hearEliteFoesIn } from '../systems/questlines/qlEliteFoe.js';   // QL11: an elite foe of an Elite dungeon, slain - the act's own module (AUDIT QUESTLINES ACTS-8)
@@ -6838,6 +6838,131 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const coop = coopHit(foe, damage, knockDir, kind, striker);
     if (coop?.al === 1) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), ...coop });
   }
+  /** R2 (13 WP-20): what this pool lends the foe door (src/combat/core/foeDoor.js applyFoeDamage, the dungeon mode) -
+   *  its notices, the thorns at me, its fighters' clock and toughness, and `between`: the striker's HUD marks, the
+   *  diverts of a blow on a puppet (the arena's referee, an own-lane owner, the room's host) and the hostility a blow
+   *  raises, in the order the door ran them. A function, built on the first blow, so no blow meets it unmade. */
+  function _foeDoorDeps() {
+    return (_foeDoorDeps.made ??= {
+      mode: FOE_DOOR_DUNGEON, say: (l) => hudText.add(l), thorns: (n) => hurtPlayer(n), now: () => performance.now(), tough: _sharedFoe, fightN,
+      between: (foe, damage, _whole, { fromPlayer, kind, peer, peerId, spell, striker, weapon, round, element, cast, playerFeet, knockDir }) => {
+        // TELL8 (10.4): MY blow on a puppet winding up rides to its owner with its class - its K, my feet against its facing;
+        // AUDIT FEUD: a blow of its weakness rides winding up or not (RVN13: the host's reveal)
+        const _wc = fromPlayer && !peer && foe._ownFrom !== ARENA_PUPPET_OWNER ? blowClassOf(foe.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(foe.entity, { kind, weapon, element, attacker: playerEntity })) : null;   // AUDIT TELL: from behind judged from the blow's own feet, as the local door judges it (windupDoor's `from`) - a round with none is never from behind
+        // the STRIKER's own HUD - the target frame (PX30) and the concealed reveal (ECV1) - before the divert (AUDIT
+        // WORLD2 B6: a joiner's blow never marked) and never for a peer's blow applied here (C4: a peer's poke across the
+        // room hijacked the host's target frame)
+        if (!peer) { markFoeStruck(foe, { fromPlayer }); if (damage > 0) markConcealedHit(foe, _ecvT); }
+        // WORLD2: a PUPPET's blow is the host's to apply - the number is this client's (computed before this door, the
+        // sounds already played) and goes out as a hit; the next stream frame carries the health. A blow from anything
+        // but the player (a fall, a foe) is the host's simulation, not this client's: dropped. A connecting swing of no
+        // damage goes too (B13: it wakes the foe, DFU's own rule); a puppet whose species the stream disagreed with
+        // sends nothing (B5: its index is another foe's on the host).
+        // QUEST-PARTY phase 3c: a party member's quest foe stood here (the room's own lane) - the blow is its OWNER's to
+        // apply, whoever hosts the room: out as a hit marked `own`, named by the owner's number, the relay routing it to `to`
+        // ARENA4: one of the relay's fighters on its sand (scenes/arena/arenaBouts.js stands it as a puppet of the relay) - my
+        // blow's number goes to the bout's referee, which holds its health and decides what lands
+        if (foe._ownFrom === ARENA_PUPPET_OWNER) {
+          // ARENA4b: a swing's or a shaft's sequence (a cleave through two of them is one blow); a spell's - its damage comes
+          // through the sinks as kind 'spell' with no record (foeSinks), which ARENA4 claimed as a swing and the referee then
+          // held to a sword's reach - claimed as a spell, under its cast's one number (arenaSpellQ)
+          const cast = kind === 'spell' || !!spell;
+          if (fromPlayer && damage >= 0) opts.onArenaHit?.({ i: `a${foe._ownI}`, d: damage, kind: kind === 'arrow' ? 'arrow' : cast ? 'spell' : 'melee', w: playerWeapon?.strikingWeapon?.templateIndex ?? -1, m: playerWeapon?.strikingWeapon?.material ?? 0, q: cast ? arenaSpellQ() : _arenaQ });
+          return true;
+        }
+        if (foe._ownFrom != null) {
+          if (fromPlayer && damage >= 0) {
+            const _pAt = playerFeet ?? lastPlayerFeet;
+            const _pt = foe._divertPt ?? null; foe._divertPt = null;
+            opts.onFoeHit?.({ own: 1, to: foe._ownFrom, k: _locationKey, i: foe._ownI, dmg: damage, kind,
+              ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
+              ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
+              ...(_pt != null ? { pt: _pt } : {}),
+              ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
+              ...(kind === 'arrow' ? { ar: 1 } : {}),
+              ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the owner lands the whole spell
+              ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the owner caps a boss per cast
+              ...(_whole ? { z: 1 } : {}) });
+          } else {
+            // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
+            // or my companion's blow on another's loose stand (`al`) - goes to the puppet's owner, where it is real
+            const coop = striker ? coopHit(foe, damage, knockDir, kind, striker) : null;
+            if (coop) opts.onFoeHit?.({ own: 1, to: foe._ownFrom, k: _locationKey, i: foe._ownI, ...coop });
+          }
+          return true;
+        }
+        if (!_authority) {
+          const pi = foes.indexOf(foe);
+          // AUDIT FOES FOE9: a record the pool NO LONGER HOLDS takes no blow. retypeFoe
+          // swaps foes[i] for a fresh record and marks the old one dead, but anything that
+          // closed over the old one - an arrow already in flight (its dealDamage holds the
+          // record), a lock-on, a melee pick resolved a frame earlier - still points at it.
+          // indexOf then answers -1, the divert below was skipped, and the blow fell
+          // through to the LOCAL damage path and landed on a ghost nothing draws and
+          // nothing streams. With a joiner's roster retyping at nearly every index on
+          // arrival (the species bands on the striker's own level) and again on every
+          // un-death, that is not rare. The blow is dropped instead of being spent on a
+          // body that is not there.
+          if (pi < 0) return true;
+          if (isRoomFoe(foe, pi)) {   // REST-SYNC: the layout's run, or a shared encounter's puppet (named by the room's number, `xs`)
+            // WORLD3: the striker's feet (p) and the blow's direction (d) ride the hit - the aggro turns toward the striker
+            // and the shove goes the way the blow went; an arrow's shaft lands in the host's copy (ar)
+            // AUDIT WORLD3 F1: the striker's feet ride EVERY kind, not only the ones that carry a knock ray - the spell
+            // sink hands playerFeet null (a spell knocks nothing, verbatim), so a joiner's spell turned the host's foe
+            // toward the HOST, at the host's feet, while naming the joiner as its attacker.
+            const _pAt = playerFeet ?? lastPlayerFeet;
+            // WORLD6b-iii(e): the blade's or the shaft's dose (poisonFoe, inside this blow's calc) - spent by this door, once;
+            // AUDIT WORLD6b-iii(e) A5: by this player's own blow (a fall's or a foe's door leaves it)
+            const _pt = fromPlayer ? (foe._divertPt ?? null) : null; if (fromPlayer) foe._divertPt = null;
+            // AUDIT FOES FOE4 (2026-09-15, Mac relaying players: "certain enemies cant be
+            // damaged"): THE BLOW GOES WHILE MY BODY IS WRONG. This was gated on
+            // `!foe._pupMismatch` under B5's reading - "its index is another foe's on the
+            // host" - and WORLD3 retired that premise: the roster is the ROOM'S, and the
+            // index names the same marker on every client (driven: the layout's foe COUNT
+            // never varies with level; only the SPECIES the level bands does). What stands
+            // at `i` here is the host's foe at `i`, posed by its stream and carrying its
+            // health - wearing the wrong body until the rebuild lands. A blow at it is a
+            // blow at that foe, and the host applies it to its own.
+            //
+            // Held home, it was not a late blow, it was no blow: this arm applies nothing
+            // locally. And the mismatch is the NORM on join, not an edge - two players'
+            // random flats band on their own level, so a level-3 and a level-14 character
+            // disagree at 758 of 760 markers - so every index depended on an async,
+            // fallible rebuild clearing the flag, and any rebuild that refused left that
+            // foe invulnerable to that client for the life of the context.
+            // DESYNC-ZERO: a host foe past my own layout run (a surplus puppet) is struck by the host's number for it
+            if (fromPlayer && damage >= 0) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
+              ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
+              ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
+              ...(_pt != null ? { pt: _pt } : {}),   // WORLD6b-iii(e): the striker's poison rides to the host's foe; AUDIT WORLD6b-iii(e) A3: the calc's word, whatever the number (the Strikes payload can zero it after the dose)
+              ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
+              ...(kind === 'arrow' ? { ar: 1 } : {}),
+              ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
+              ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the host caps a boss per cast
+              ...(_whole ? { z: 1 } : {}) });
+            else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
+            return true;
+          }
+        }
+        // C-slice: MakeEnemyHostileToAttacker - damaging a PACIFIED foe
+        // re-hostiles it (and pre-loads the pursuit, the G1 shape). F041:
+        // inside DFU's player-source gate, so a FALL cannot do it.
+        // MT-iv: and INSIDE that gate the whole of
+        // MakeEnemyHostileToAttacker (EnemyMotor.cs:186-214), as the
+        // exterior pool now runs it - the target-reassign guard fires on
+        // EVERY player hit (a no-op before targeting existed), and the
+        // player arm reverts a struck former ally to its species. The
+        // revert reads the STATIC row by mobile id, never the instance's
+        // own copy. foeDeps guards it: everything below the lazy block
+        // must, and a foe hurt before the subsystem loaded still stands
+        // up through the legacy arm.
+        if (fromPlayer && foe.ai) {
+          handleAttackFromPlayer(foe, playerFeet, peer, peerId);
+        }
+        return false;
+      },
+    });
+  }
   function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
     // AUDIT 68 S19-damagefoe-dead-reentry: a corpse takes no blow. EnemyDeath runs once; the round sinks tick on
     // after the killing tick inside one window, and each re-ran the whole death arm (trap, chime, OnEnemyDeath).
@@ -6847,146 +6972,12 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (foe.yielded || foe.executing || foe.sparing || foe.leaving || foe.roaring) return;   // REVENANT-FATE: a beaten revenant takes no blow - its fate is the player's choice (RVN3: nor one tearing away; RVN4: nor one roaring)
     // AUDIT PSCALE1 DOORS-1: a KILL is not a blow - a Disintegrate, a stat drained to zero (the sinks' `whole`), the
     // Razor's whole-health strike (its mark on the foe) - and no fighters' toughness divides it, here or at the host
-    const _whole = whole || takeWholeBlow(foe.entity);
-    if (fromPlayer && sifritImmuneToKill(foe.entity, _whole)) { if (!peer) hudText.add(SIFRIT_IMMUNE_TEXT); return; }   // SIFRIT: a Disintegrate does nothing to her - a peer's either (NET-14), only its striker is told
-    if (fromPlayer && !peer) damage = strikeTraits(foe.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => hurtPlayer(n), (l) => hudText.add(l));   // AUDIT WORLD-EVENTS L2-10: a SetHealth(0) a kill; L5-6: each trait's rule told once   // BOSS-TRAITS: MY blow - resisted, its thorns at me - before a puppet's goes to the host
-    else if (!fromPlayer && kind === 'spell' && foe.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(foe.entity, damage, kind, null, element, _whole || bypassShield, null);
-    // TELL8 (10.4): MY blow on a puppet winding up rides to its owner with its class - its K, my feet against its facing;
-    // AUDIT FEUD: a blow of its weakness rides winding up or not (RVN13: the host's reveal)
-    const _wc = fromPlayer && !peer && foe._ownFrom !== ARENA_PUPPET_OWNER ? blowClassOf(foe.ai, { kind, weapon, claws: !weapon && !!playerEntity?.isInBeastForm, round }, playerFeet, !round && damage > 0 && feudWeakBlow(foe.entity, { kind, weapon, element, attacker: playerEntity })) : null;   // AUDIT TELL: from behind judged from the blow's own feet, as the local door judges it (windupDoor's `from`) - a round with none is never from behind
-    // the STRIKER's own HUD - the target frame (PX30) and the concealed reveal (ECV1) - before the divert (AUDIT
-    // WORLD2 B6: a joiner's blow never marked) and never for a peer's blow applied here (C4: a peer's poke across the
-    // room hijacked the host's target frame)
-    if (!peer) { markFoeStruck(foe, { fromPlayer }); if (damage > 0) markConcealedHit(foe, _ecvT); }
-    // WORLD2: a PUPPET's blow is the host's to apply - the number is this client's (computed before this door, the
-    // sounds already played) and goes out as a hit; the next stream frame carries the health. A blow from anything
-    // but the player (a fall, a foe) is the host's simulation, not this client's: dropped. A connecting swing of no
-    // damage goes too (B13: it wakes the foe, DFU's own rule); a puppet whose species the stream disagreed with
-    // sends nothing (B5: its index is another foe's on the host).
-    // QUEST-PARTY phase 3c: a party member's quest foe stood here (the room's own lane) - the blow is its OWNER's to
-    // apply, whoever hosts the room: out as a hit marked `own`, named by the owner's number, the relay routing it to `to`
-    // ARENA4: one of the relay's fighters on its sand (scenes/arena/arenaBouts.js stands it as a puppet of the relay) - my
-    // blow's number goes to the bout's referee, which holds its health and decides what lands
-    if (foe._ownFrom === ARENA_PUPPET_OWNER) {
-      // ARENA4b: a swing's or a shaft's sequence (a cleave through two of them is one blow); a spell's - its damage comes
-      // through the sinks as kind 'spell' with no record (foeSinks), which ARENA4 claimed as a swing and the referee then
-      // held to a sword's reach - claimed as a spell, under its cast's one number (arenaSpellQ)
-      const cast = kind === 'spell' || !!spell;
-      if (fromPlayer && damage >= 0) opts.onArenaHit?.({ i: `a${foe._ownI}`, d: damage, kind: kind === 'arrow' ? 'arrow' : cast ? 'spell' : 'melee', w: playerWeapon?.strikingWeapon?.templateIndex ?? -1, m: playerWeapon?.strikingWeapon?.material ?? 0, q: cast ? arenaSpellQ() : _arenaQ });
-      return;
-    }
-    if (foe._ownFrom != null) {
-      if (fromPlayer && damage >= 0) {
-        const _pAt = playerFeet ?? lastPlayerFeet;
-        const _pt = foe._divertPt ?? null; foe._divertPt = null;
-        opts.onFoeHit?.({ own: 1, to: foe._ownFrom, k: _locationKey, i: foe._ownI, dmg: damage, kind,
-          ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
-          ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
-          ...(_pt != null ? { pt: _pt } : {}),
-          ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
-          ...(kind === 'arrow' ? { ar: 1 } : {}),
-          ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the owner lands the whole spell
-          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the owner caps a boss per cast
-          ...(_whole ? { z: 1 } : {}) });
-      } else {
-        // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
-        // or my companion's blow on another's loose stand (`al`) - goes to the puppet's owner, where it is real
-        const coop = striker ? coopHit(foe, damage, knockDir, kind, striker) : null;
-        if (coop) opts.onFoeHit?.({ own: 1, to: foe._ownFrom, k: _locationKey, i: foe._ownI, ...coop });
-      }
-      return;
-    }
-    if (!_authority) {
-      const pi = foes.indexOf(foe);
-      // AUDIT FOES FOE9: a record the pool NO LONGER HOLDS takes no blow. retypeFoe
-      // swaps foes[i] for a fresh record and marks the old one dead, but anything that
-      // closed over the old one - an arrow already in flight (its dealDamage holds the
-      // record), a lock-on, a melee pick resolved a frame earlier - still points at it.
-      // indexOf then answers -1, the divert below was skipped, and the blow fell
-      // through to the LOCAL damage path and landed on a ghost nothing draws and
-      // nothing streams. With a joiner's roster retyping at nearly every index on
-      // arrival (the species bands on the striker's own level) and again on every
-      // un-death, that is not rare. The blow is dropped instead of being spent on a
-      // body that is not there.
-      if (pi < 0) return;
-      if (isRoomFoe(foe, pi)) {   // REST-SYNC: the layout's run, or a shared encounter's puppet (named by the room's number, `xs`)
-        // WORLD3: the striker's feet (p) and the blow's direction (d) ride the hit - the aggro turns toward the striker
-        // and the shove goes the way the blow went; an arrow's shaft lands in the host's copy (ar)
-        // AUDIT WORLD3 F1: the striker's feet ride EVERY kind, not only the ones that carry a knock ray - the spell
-        // sink hands playerFeet null (a spell knocks nothing, verbatim), so a joiner's spell turned the host's foe
-        // toward the HOST, at the host's feet, while naming the joiner as its attacker.
-        const _pAt = playerFeet ?? lastPlayerFeet;
-        // WORLD6b-iii(e): the blade's or the shaft's dose (poisonFoe, inside this blow's calc) - spent by this door, once;
-        // AUDIT WORLD6b-iii(e) A5: by this player's own blow (a fall's or a foe's door leaves it)
-        const _pt = fromPlayer ? (foe._divertPt ?? null) : null; if (fromPlayer) foe._divertPt = null;
-        // AUDIT FOES FOE4 (2026-09-15, Mac relaying players: "certain enemies cant be
-        // damaged"): THE BLOW GOES WHILE MY BODY IS WRONG. This was gated on
-        // `!foe._pupMismatch` under B5's reading - "its index is another foe's on the
-        // host" - and WORLD3 retired that premise: the roster is the ROOM'S, and the
-        // index names the same marker on every client (driven: the layout's foe COUNT
-        // never varies with level; only the SPECIES the level bands does). What stands
-        // at `i` here is the host's foe at `i`, posed by its stream and carrying its
-        // health - wearing the wrong body until the rebuild lands. A blow at it is a
-        // blow at that foe, and the host applies it to its own.
-        //
-        // Held home, it was not a late blow, it was no blow: this arm applies nothing
-        // locally. And the mismatch is the NORM on join, not an edge - two players'
-        // random flats band on their own level, so a level-3 and a level-14 character
-        // disagree at 758 of 760 markers - so every index depended on an async,
-        // fallible rebuild clearing the flag, and any rebuild that refused left that
-        // foe invulnerable to that client for the life of the context.
-        // DESYNC-ZERO: a host foe past my own layout run (a surplus puppet) is struck by the host's number for it
-        if (fromPlayer && damage >= 0) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), dmg: damage, kind,
-          ...(_pAt ? { p: [q2(_pAt[0]), q2(_pAt[1]), q2(_pAt[2])] } : {}),
-          ...(knockDir ? { d: [q3(knockDir[0]), q3(knockDir[1]), q3(knockDir[2])] } : {}),
-          ...(_pt != null ? { pt: _pt } : {}),   // WORLD6b-iii(e): the striker's poison rides to the host's foe; AUDIT WORLD6b-iii(e) A3: the calc's word, whatever the number (the Strikes payload can zero it after the dose)
-          ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
-          ...(kind === 'arrow' ? { ar: 1 } : {}),
-          ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
-          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the host caps a boss per cast
-          ...(_whole ? { z: 1 } : {}) });
-        else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
-        return;
-      }
-    }
-    // C-slice: MakeEnemyHostileToAttacker - damaging a PACIFIED foe
-    // re-hostiles it (and pre-loads the pursuit, the G1 shape). F041:
-    // inside DFU's player-source gate, so a FALL cannot do it.
-    // MT-iv: and INSIDE that gate the whole of
-    // MakeEnemyHostileToAttacker (EnemyMotor.cs:186-214), as the
-    // exterior pool now runs it - the target-reassign guard fires on
-    // EVERY player hit (a no-op before targeting existed), and the
-    // player arm reverts a struck former ally to its species. The
-    // revert reads the STATIC row by mobile id, never the instance's
-    // own copy. foeDeps guards it: everything below the lazy block
-    // must, and a foe hurt before the subsystem loaded still stands
-    // up through the legacy arm.
-    if (fromPlayer && foe.ai) {
-      handleAttackFromPlayer(foe, playerFeet, peer, peerId);
-    }
-    // AUDIT 58: THE SHIELD POOL, on the FOE door as well as the
-    // player's. DFU's hook is inside the ABSTRACT BASE's
-    // DecreaseHealth (DaggerfallEntity.cs:313-328 - "Allow an active
-    // shield effect to mitigate incoming damage from all sources"), so
-    // every entity absorbs alike; Shield's AllowedTargets is
-    // TargetFlags_All (Shield.cs:35), and the port's own applySpell
-    // really does push the pool onto a foe (systems/effects.js, kind
-    // 'shield'). Only the player's door consumed it, so a Shield cast
-    // on a foe was carried and never read. The pool is consulted at
-    // the SUBTRACTION only: DFU's knockback reads the RAW damage and
-    // runs BEFORE DecreaseHealth (WeaponManager.cs:576-596, :627), and
-    // HandleAttackFromSource runs after it unconditionally (:630), so
-    // a fully absorbed blow still knocks back and still turns the foe.
-    if (kind === 'spell' && foe.entity?.sifrit && damage > 0) damage = Math.max(1, Math.round(damage * SIFRIT_SPELL_TAKEN));   // ENM-06: her court takes a spell's share as the open world does (exteriorFoes' _bossSpell)
-    damage = bossTakeAt(foe.entity, damage, _whole || bypassShield, bossClockS(), (l) => hudText.add(l), () => foeTitle(foe.entity, enemyDisplayName(foe.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });   // AUDIT WORLD-EVENTS L2-5 / L2-10   // BOSS-TRAITS: its curb, its ward, its wrath - where its health is
-    const healthDamage = bypassShield ? damage : damageShieldPool(foe.entity, damage);
-    // AUDIT PSCALE1 (Mac: "Whoever fights it"): every player's blow names a fighter - mine, and a joiner's through
-    // applyHit - here where the host hears them all
-    if (fromPlayer) noteFighter(foe, peer ? peerId : PARTY_ME, performance.now());
-    // PSCALE1: a shared foe fights its fighters with more health - its damage over their toughness, here where the
-    // host applies every blow (a SetHealth(0) and a kill are no blows, and stand as they were)
-    // ENM-06: no toughness on Sifrit - her health already grows with the players in her court (sifritHpFor)
-    foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) && !foe.entity?.sifrit ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage, cast);   // SIFRIT: her per-hit cap, per cast (ENM-16) (2% of her solo health)
+    // R2: the door (src/combat/core/foeDoor.js) - BOSS-TRAITS' resisted blow and thorns, the divert below (`between`), her
+    // court's spell share, the boss's take, AUDIT 58's shield pool, PSCALE1's fighters and toughness, SIFRIT's cap per cast
+    const door = applyFoeDamage(foe, damage, { fromPlayer, bypassShield, kind, peer, peerId, whole, spell, striker, weapon, round, element, cast, playerFeet, knockDir }, _foeDoorDeps());
+    if (!door) return;
+    damage = door.damage;
+    const { healthDamage, whole: _whole } = door;
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(foe, healthDamage, { fromPlayer: fromPlayer && !peer, striker });   // ARENA2: the blow, to the bout's law
     if (foe.entity.health <= 0) {
       // ARENA2: THE FOE YIELD FLOOR (exteriorFoes' twin) - a bout fighter at the floor is held at 1 and is out of the bout:

@@ -14,7 +14,7 @@
 //            after R2.2, so the text it lifts is whatever the host holds at that commit.
 //
 // Cases: source (melee / spell / whole / peer / round, plus foe / bypass) x target (plain / staff boss / Sifrit /
-// titanheart / ward, plus traitBoss / shielded)
+// titanheart / ward, plus traitBoss / shielded / starCircle)
 // x fighters (n = 1, 4), each three writes of the same amount (a whole write takes what health is left). Spell writes
 // carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps); a DoT round is one cast per round.
 // Math.random, performance.now and Date.now are fixed, so a run is byte-identical on an unchanged tree.
@@ -79,6 +79,8 @@ const TARGETS = {
   // Beyond the plan's five: a trait boss (strikeTraits, bossTakeAt's ward bar, curb, thorns) and a Shield pool.
   traitBoss: () => { const e = baseEntity(1000); e.eliteFoe = true; BT.giveBossTraits(e, ['warded', 'stoneskin', 'thorned']); return { foe: foeRecord(e) }; },
   shielded: () => { const e = baseEntity(3000); e.activeEffects.push({ kind: 'shield', shieldRemaining: 300, roundsRemaining: 5 }); return { foe: foeRecord(e) }; },
+  // and a foe inside a starfall circle (its ward, STAR_CIRCLE_SHARE)
+  starCircle: () => ({ foe: foeRecord(baseEntity(3000), { circleWard: () => true }) }),
 };
 
 const AMOUNT = 240;
@@ -121,12 +123,17 @@ for (const node of ast.body) {
 }
 const builder = ast.body.find((n) => n.type === 'ExportNamedDeclaration' && n.declaration?.id?.name === 'buildDungeonContext').declaration;
 const fnText = [], constText = [];
+let lifted = 0, liftedDoor = 0;
 for (const st of builder.body.body) {
-  if (st.type === 'FunctionDeclaration' && LIFT.includes(st.id.name)) fnText.push(dungeonSrc.slice(st.start, st.end));
-  if (st.type === 'VariableDeclaration' && st.declarations.some((d) => d.id.type === 'Identifier' && /^_foeDoor/.test(d.id.name))) constText.push(dungeonSrc.slice(st.start, st.end));
+  const doorDeps = (name) => /^_foeDoor/.test(name);   // R2.2: the deps the host lends foeDoor.js (none before the move)
+  if (st.type === 'FunctionDeclaration' && (LIFT.includes(st.id.name) || doorDeps(st.id.name))) {
+    fnText.push(dungeonSrc.slice(st.start, st.end));
+    if (LIFT.includes(st.id.name)) lifted++; else liftedDoor++;
+  }
+  if (st.type === 'VariableDeclaration' && st.declarations.some((d) => d.id.type === 'Identifier' && doorDeps(d.id.name))) { constText.push(dungeonSrc.slice(st.start, st.end)); liftedDoor++; }
 }
-const lifted = fnText.length;
 if (lifted !== LIFT.length) throw new Error(`dungeon lift found ${lifted} of ${LIFT.length} closures`);
+if (liftedDoor) console.error(`dungeon lift: ${liftedDoor} foe door deps declaration(s)`);
 // eslint-disable-next-line no-new-func
 const liftDungeon = new Function('scope', `with (scope) { return (function () {\n${fnText.join('\n')}\n${constText.join('\n')}\nreturn { damageFoe };\n})(); }`);
 const autoStubbed = new Set();
