@@ -15,8 +15,6 @@ import {
 import { FIRM_NODES } from '../src/net/firmament/firmamentTree.js';
 import { WEAPON_POTENCY_PER_POINT, WEAPON_HALF_PER_POINT } from '../src/characters/weaponMastery.js';
 import { EFFECTIVE_SKILL_MAX, SKILL_SOFT_CAP } from '../src/characters/skillSoftcap.js';
-import { MARTIAL_BLOW_MOST } from '../src/characters/martialPowers.js';
-import { MARTIAL_NUMBERS } from '../src/characters/martialPaths.js';
 import { PATH_NUMBERS } from '../src/characters/arcanePaths.js';
 import { WEAPON_HANDS } from '../src/characters/equipRules.js';
 
@@ -143,7 +141,8 @@ export function measureBlowTops() {
     loot: lootBlowTop().pct,
     firmament: firmamentBlowTop(),
     mastery: masteryBlowTop(),
-    martial: MARTIAL_BLOW_MOST,
+    // R6.2b (M15): martial paths are retired, so the registry has no feeder (its top in powerCeiling.js is unused).
+    martial: 0,
   };
 }
 export function measureGuardKeeps() {
@@ -151,7 +150,7 @@ export function measureGuardKeeps() {
     loot: lootGuardKeep().keep,
     sets: setsGuardKeep().keep,
     firmament: 1 + Math.min(STAT_DEFS.blowTaken.min, STAT_DEFS.spellTaken.min) / 100,
-    martial: 1 - lighterTop(MARTIAL_NUMBERS) / 100,
+    martial: 1,
     arcane: 1 - lighterTop(PATH_NUMBERS) / 100,
   };
 }
@@ -213,7 +212,7 @@ export const PATH_FIELD_ROLES = Object.freeze({
 export const PATH_LOWER_IS_STRONGER = Object.freeze(['recover', 'oneIn', 'perMissing']);
 export function pathNumbers() {
   const out = [];
-  for (const [table, numbers] of [['martial', MARTIAL_NUMBERS], ['arcane', PATH_NUMBERS]]) {
+  for (const [table, numbers] of [['arcane', PATH_NUMBERS]]) {
     for (const [id, p] of Object.entries(numbers)) {
       for (const [field, value] of Object.entries(p)) out.push({ where: `${table} ${id}`, field, value, role: PATH_FIELD_ROLES[`${id}.${field}`] ?? PATH_FIELD_ROLES[field] ?? null });
     }

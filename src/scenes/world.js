@@ -381,7 +381,6 @@ import { createCourtDoor } from '../systems/vampire/courtDoor.js';
 import { openCourtWindow } from '../ui/vampire/courtWindow.js';
 import { disciplineWheelOpen } from '../ui/vampire/disciplineWheel.js';
 import { sparedByPlayer } from '../combat/friendlyFire.js';
-import { padFamily } from '../ui/padGlyphs.js';
 import { crownOf as navalCrownOf } from '../systems/naval/navalShips.js';
 import { quatRotate as csaQuatRotate } from '../world/quat.js';
 import { warmAshesOn, onPreFastTravel as warmAshesPreTravel, onPostFastTravel as warmAshesPostTravel, WA_SEA_REGION } from '../systems/naval/warmAshesShips.js';
@@ -417,8 +416,6 @@ import { locationArrivalLanding, locationStartMarkers } from '../world/locationE
 import { preloadPrisonScreenArt, preloadCourtScreenArt } from '../ui/prisonScreen.js';
 import { TerrainGenClient } from '../world/terrainGenClient.js';
 import { getPref } from '../ui/uiPrefs.js';
-import { techniqueHudChips, TECHNIQUE_ACTION } from '../combat/techniques.js';
-import { setHudTechniqueChips } from '../ui/enhancedHud.js';
 import { registerBlowDodgedListener } from '../ai/foeBlows.js';
 import { landViewRead } from '../world/landView.js';
 import { CityLightAnimator, isCityLightsOn, isNight, parseTimeOfDay } from '../world/worldClock.js';
@@ -477,7 +474,6 @@ import { clearVendorWaypoint, vendorWaypoint, vendorWaypointKey } from '../maps/
 import { setVendorPage } from '../ui/vendorPage.js';
 import { setSigilOnline } from '../items/sigil.js';
 import { setSetsWearer } from '../items/sigilSets.js';
-import { martialHudChips } from '../characters/martialPowers.js';
 import { lootHudChips, powerKind } from '../items/lootPowers.js'; import { setSetPowersVoice, setHudChips, heldPlayerBlow, remarkPlayerBlow } from '../items/sigilSetPowers.js'; import '../items/lootDrought.js'; import '../items/lootCodex.js'; import { createLootLines } from '../items/lootLines.js'; import { createNpcMarks } from '../characters/npcMarksHost.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { SPELL_CAST_SOUND } from '../characters/enemySpells.js';
@@ -568,7 +564,6 @@ import { BannerRenderer, BANNER_TEX_W } from '../render/bannerPass.js';
 import { drawBanner } from '../ui/heraldryArt.js';
 import { AuraRingRenderer } from '../render/auraRing.js';  import { compiledPass } from '../render/glProgram.js';
 import { PageOffers } from '../net/journalPage.js';
-import { actionKeyWord } from '../ui/quickslotTags.js';
 import { isTouchDevice } from '../ui/touchDevice.js';
 import { createCardAnswerGate } from '../net/profileCard.js';
 import { startBootPrograms, warmMenuChunks, startBootReads, bootReads, bootFrameDrawn } from './bootReads.js';
@@ -620,7 +615,6 @@ import { deckBaseOf } from '../render/volumetricClouds.js';
 import { peekPendingClassicSave } from '../saves/classicSave.js';
 import { lookScale, lookInvert } from '../ui/lookSettings.js';
 import { LookFilter } from '../player/lookFilter.js';
-import { controllerLook } from '../player/lookFilter.js';
 import { MoveAxes } from '../player/moveAxes.js';
 import { CameraRecoiler } from '../player/cameraRecoiler.js';
 import { createDoorToken } from '../player/doorTokenHost.js';
@@ -931,14 +925,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   setSigilOnline(params.has('online'));
   setFirmamentOnline(params.has('online'));
   setSetsWearer(() => playerEntity);
-  setHudSetChips((e) => [...setHudChips(e), ...lootHudChips(e), ...martialHudChips(e)]);
-  let _techKey = null, _techKeyStore = null, _techKeyRev = -1, _techKeyPad = null;
-  const techniqueKeyWord = () => {
-    const b = bindings(), rev = b?.rev ?? 0, pad = controllerLook() ? (padFamily() ?? 'xbox') : null;
-    if (_techKey === null || _techKeyStore !== b || _techKeyRev !== rev || _techKeyPad !== pad) { _techKeyStore = b; _techKeyRev = rev; _techKeyPad = pad; _techKey = actionKeyWord(TECHNIQUE_ACTION, { bindings: b, controller: pad !== null, family: pad ?? 'xbox' }); }
-    return _techKey;
-  };
-  setHudTechniqueChips((e) => techniqueHudChips(e, (modes?.liveArm?.()?.rig ?? weaponRig)?.playerWeapon, techniqueKeyWord));
+  setHudSetChips((e) => [...setHudChips(e), ...lootHudChips(e)]);
   setSetPowersVoice({ sound: (name) => {
     if (name === 'unbroken') audio.playOneShot(SOUND.Parry6, 1);
     else if (name === 'wrath') audio.playOneShotId(SPELL_CAST_SOUND[0], 1);

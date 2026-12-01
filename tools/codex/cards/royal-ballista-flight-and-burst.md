@@ -23,7 +23,7 @@ invariants:
   - "A plain bolt's burst skips the body it struck: both lanes stop a bolt on the first capsule it enters, so `ballistaBurst` skips any body whose capsule holds the burst point."
   - "Every burst blow needs a clear `collider.raycast` from the burst point to the body's centre; a wide ability burst (`burstRadius`) also stops at the ground and cover."
   - "A plain burst strikes at most `BURST_CAP` (3) bodies inside `BURST_RADIUS` 3.5 m, nearest first; an ability burst uses its own `burstCap` minus the bodies it already struck."
-  - "A ballista in hand takes no weapon technique: `techniqueInHand` returns null for it, so neither a Volley/Pierce line nor an archery signature fires bursting shafts."
+  - "A ballista takes no weapon technique: none runs since R6.2b (no item line, no martial signature), and a Volley line on one converts to a 0% passive."
 traps:
   - "A plain burst blow is priced at the full roll by `playerArrowHitFoe` (`splashShare` is read only for abilities); there is no falloff with distance yet."
   - "Peer bolts (`m.visual`) and non-player bolts show the flash and shake but strike nothing."

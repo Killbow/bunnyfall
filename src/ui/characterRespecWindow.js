@@ -483,7 +483,7 @@ export function createCharacterRespecWindow(deps) {
       t('respec.resetClass', 'Character class: pick any premade class (including Necromancer) or build a custom class with new skills, traits, and HP per level.'),
       t('respec.resetSkills', 'Skill slots: earned skill scores move 1-to-1 within Primary, Major, Minor, and Other tiers. Unchanged Other skills keep their scores, and scores above 100 keep Mastery.'),
       t('respec.resetStats', 'Attributes and derived maximums: reallocate all of your earned attribute points (including chargen rolls, level-ups, and any +30 bonus from Hermaeus Mora\'s Oghma Infinium). Max HP and Max Magicka recalculate for your new class and attributes.'),
-      t('respec.resetSpecs', 'Specializations: Arcane and Martial specializations clear so your new build can choose fresh paths, and unspent or non-overcap mastery slots open again.'),
+      t('respec.resetSpecs', 'Specializations: your Arcane specialization clears so your new build can choose a fresh path, and unspent or non-overcap mastery slots open again.'),
       t('respec.resetCurses', 'Vampirism and Lycanthropy: active Vampirism or Lycanthropy curses and incubating blood infections reset to zero.'),
     ].forEach((line) => rList.append(el('li', null, line)));
     resetsCard.append(rList);

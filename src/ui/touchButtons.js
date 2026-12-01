@@ -20,7 +20,6 @@ export const TOUCH_BUTTON_ACTIONS = Object.freeze([
   { id: 'TravelMap', label: 'Travel map', glyph: 'Travel', kind: 'tap', w: 68 },
   { id: 'LogBook', label: 'Journal', glyph: 'Log', kind: 'tap', w: 60 },
   { id: 'Transport', label: 'Transport', glyph: 'Ride', kind: 'tap', w: 60 },
-  { id: 'WeaponTechnique', label: 'Weapon technique (hold to aim)', glyph: 'Tech', kind: 'hold', w: 60 },
   { id: 'Spyglass', label: 'Spyglass (aboard)', glyph: 'Glass', kind: 'tap', w: 64 },
   { id: 'GrapplingHook', label: 'Grappling hook', glyph: 'Hook', kind: 'hold', liftLate: true, w: 60 },
 ]);

@@ -12,7 +12,6 @@ files:
   - src/items/rarityTier.js
   - src/items/itemLaw.js
   - src/characters/testRoom.js
-  - src/characters/martialPaths.js
   - tools/combatAudit/techniqueGain.mjs
   - tools/combatAudit/techniquePeriods.mjs
 routes: []
@@ -28,7 +27,6 @@ invariants:
   - "The law still knows the line: `TECHNIQUE_BANDS` `[5, 15]`, `[15, 30]`, `[30, 50]`; at most one per piece, last of its own lines, before gem lines; `AFFIX_WORTH.technique` 30. No `ITEM_LAW_VERSION` bump."
   - "`TECHNIQUE_PASSIVE` holds each id's gain at both ends of each band; a value reads on the straight line between them. `techniqueLinePct` is 0 on a Royal Ballista."
   - "The card shows `<Name>: +N% damage` with no band (`affixLine`); `techniqueDetail` is the retired note."
-  - "`MARTIAL_FAMILY` must stay equal to the family words in `TECHNIQUE_FAMILIES`."
 traps:
   - "Changing a technique's base, cooldown or band changes nothing now; the passive table is fixed. Regenerate it with `techniquePeriods.mjs --table` only on purpose."
   - "`techniqueFamily` resolves RRI weapon classes even when RRI is off, so old lines are not flagged."

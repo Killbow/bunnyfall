@@ -8,7 +8,7 @@ import { createBallista } from '../../src/systems/heavyGear.js';
 import { createWeapon } from '../../src/combat/enemyEquipment.js';
 import { WEAPONS } from '../../src/characters/weapons.js';
 import { ballistaBurst, BURST_CAP } from '../../src/combat/ballista/ballistaFlight.js';
-import { techniqueInHand } from '../../src/combat/techniques.js';
+import * as techniqueRunner from '../../src/combat/techniques.js';
 import { techniqueLinePct } from '../../src/items/techniqueLegacy.js';
 
 let failed = 0;
@@ -70,18 +70,18 @@ const A = foe('A', [0, 0, 10]), B = foe('B', [2, 0, 10]), C = foe('C', [0, 0, 13
   expect(`the burst stops at BURST_CAP (${BURST_CAP})`, n === BURST_CAP);
 }
 
-// 6. A Volley technique line on a ballista or a bow. R6.2 (D14a): techniques are retired, so the key finds no technique
-// on either (no Volley is fired, no technique path); the line is a passive, worth nothing on a ballista (it never took a
+// 6. A Volley technique line on a ballista or a bow. R6.2 (D14a): techniques are retired, and R6.2b (M15) retired the
+// Weapon Technique key with the martial paths, so no runner fires a Volley from either (no technique path); the line is a passive, worth nothing on a ballista (it never took a
 // technique) and its measured gain on the bow. Then, for an old shaft already in flight: six sky shafts fall in a
 // 3.5 m disc, each a ballista bolt (boltMeta keys on the weapon), so each bursts on landing, one blow per body per bolt.
 {
   const lined = { ...ballista, rarity: 'rare', affixes: [{ id: 'technique', param: 'volley', value: 20 }] };
   const lineBow = { ...bow, rarity: 'rare', affixes: [{ id: 'technique', param: 'volley', value: 20 }] };
-  const hand = (w) => techniqueInHand({ equip: { slots: [] } }, { weapon: w });
   const passive = (w) => techniqueLinePct(w.affixes[0], w);
-  console.log(`technique in hand: ballista with a Volley line -> ${hand(lined)?.id ?? 'none'}, long bow with it -> ${hand(lineBow)?.id ?? 'none'}; `
+  const runner = ['techniqueInHand', 'stepTechnique'].filter((k) => k in techniqueRunner);
+  console.log(`technique runner: ${runner.length ? runner.join(', ') : 'none (the key is retired)'}; `
     + `the line as a passive: ballista +${passive(lined)}%, long bow +${passive(lineBow).toFixed(2)}% damage`);
-  expect('no technique path: neither a ballista nor a bow takes a technique from its line', hand(lined) === null && hand(lineBow) === null);
+  expect('no technique path: no runner can fire a technique from a ballista or a bow line', runner.length === 0);
   expect('the ballista line converts to nothing, the bow line to its passive', passive(lined) === 0 && passive(lineBow) > 0);
 }
 {

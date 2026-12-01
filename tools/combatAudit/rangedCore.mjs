@@ -39,7 +39,7 @@ import { boltMeta, bendBolt } from '../../src/combat/ballista/ballistaFlight.js'
 import { enemyMoveSpeed } from '../../src/characters/enemyMotor.js';
 import { runSpeed, walkSpeed } from '../../src/player/motor.js';
 import { ARROW_LODGE_CHANCE, shaftMeetsBody } from '../../src/combat/arrowFlight.js';
-// Importing weaponMastery.js registers its blow mod, as weaponRig.js -> martialPowers.js does in the game.
+// Importing weaponMastery.js registers its blow mod, as weaponRig.js does in the game.
 import { weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { buildAt, mulberry } from '../heroMeasure.mjs';

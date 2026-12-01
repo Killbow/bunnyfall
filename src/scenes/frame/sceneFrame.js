@@ -37,7 +37,6 @@ import { SKY_CLEAR, WORLD_FRAME } from '../../render/renderer.js';
 import { spherePlanes } from '../../render/bounds.js';
 import { sunDirection } from '../../world/worldClock.js';
 import { tacticsNow } from '../../ai/tactics.js';
-import { techniqueMarksNow } from '../../combat/techniques.js';
 import { frame as warmAshesFrame } from '../../systems/naval/warmAshesShips.js';
 import { waterUniforms } from '../../render/waterSurface.js';
 import { wildZoneKind } from '../../world/wildZone.js';
@@ -399,7 +398,6 @@ export function createSceneFrame(shared) {
     renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), walkMode && shared.playerSpawned ? player.pos : cam.pos), renderer));
     renderer.drawFoeTelegraphs?.(exteriorFoes.cromwarkMarks());
     if (_mode() === 'exterior') renderer.drawFoeTelegraphs?.(reachBlight.marks());
-    renderer.drawFoeTelegraphs?.(techniqueMarksNow());
     // Blood marks go down before the billboards, so a body standing in its own blood draws over it.
     bloodMarks.draw(camRight, UP_Y);
     // trees.frame gathers the near 3D trees of both doors for the billboard draw below.

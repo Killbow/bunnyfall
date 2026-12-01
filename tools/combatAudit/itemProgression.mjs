@@ -83,8 +83,9 @@ function ladder(t) {
   const noHeir = avgSwing(legGems, { str: 100, layerMult: rework }) * sigil;
   steps.push({ side: 'offense', template: t, step: '7 alt: step 4 + rework + weapon sigil Ascendant 12 (no heirloom)', layer: 'x' + sigil, value: +noHeir.toFixed(2) });
   const best = Math.max(v6, noHeir);
-  const always = best * (1 + BLOW_TOPS.firmament / 100) * (1 + BLOW_TOPS.mastery / 100) * (1 + BLOW_TOPS.martial / 100);
-  steps.push({ side: 'offense', template: t, step: '8 + firmament 50, mastery 80, martial 40 (caps)', layer: 'x1.5 x1.8 x1.4', value: +always.toFixed(2) });
+  // R6.2b (M15): the martial registry has no feeder since the martial paths were retired.
+  const always = best * (1 + BLOW_TOPS.firmament / 100) * (1 + BLOW_TOPS.mastery / 100);
+  steps.push({ side: 'offense', template: t, step: '8 + firmament 50, mastery 80 (caps; martial paths retired)', layer: 'x1.5 x1.8', value: +always.toFixed(2) });
   // BLOW_MOST holds the sigil top once; the heirloom path has no sigil and the sigil path already counted it.
   const all = (best * BLOW_MOST) / sigil;
   steps.push({ side: 'offense', template: t, step: '9 + sets 200 and loot 240 at their caps (conditional)', layer: `x${BLOW_MOST.toFixed(2)} total blow`, value: +all.toFixed(2) });

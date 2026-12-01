@@ -26,7 +26,6 @@ import { shieldBlockShare } from '../../src/combat/meleeRework.js';
 import { RACIAL_TRAITS } from '../../src/combat/abilities/racialProfiles.js';
 import { LEGENDARY_POWERS } from '../../src/items/lootRarity.js';
 import { STAT_DEFS } from '../../src/net/firmament/firmamentLaw.js';
-import { MARTIAL_NUMBERS } from '../../src/characters/martialPaths.js';
 import { PATH_NUMBERS } from '../../src/characters/arcanePaths.js';
 import { buildArchetype, MODS } from './characterScaling.mjs';
 import { mulberry } from '../heroMeasure.mjs';
@@ -64,19 +63,19 @@ export function guardStackKeep() {
   const was = openGuardCeiling();
   try {
     let keep = 1;
-    for (const [reg, top] of Object.entries(GUARD_TOPS)) keep *= 1 - guardRoom(top + 50, reg) / 100; // ask for more than the top
+    // The martial registry has no feeder since R6.2b (M15): its top stays in powerCeiling.js but no guard reaches it.
+    for (const [reg, top] of Object.entries(GUARD_TOPS)) if (reg !== 'martial') keep *= 1 - guardRoom(top + 50, reg) / 100; // ask for more than the top
     return keep;
   } finally { closeGuardCeiling(was); }
 }
 
-// Every evasion at its top, as independent chances (lootPowers lootEvadeChance, firmamentEvadeChance, martialEvadeChance,
-// pathEvadeChance): the Raven, Dawnward (one blow in charges + 1), Firmament evade, the better martial evasion (Phantom
-// Strike's window or Dancer's Step) and the Seer's Foresight.
+// Every evasion at its top, as independent chances (lootPowers lootEvadeChance, firmamentEvadeChance, pathEvadeChance):
+// the Raven, Dawnward (one blow in charges + 1), Firmament evade and the Seer's Foresight. The martial evasions (Dancer's
+// Step, Phantom Strike) went with the martial paths (R6.2b, M15).
 export const EVASION_TOPS = Object.freeze({
   raven: LEGENDARY_POWERS['ravens-wings'].chance / 100,
   dawnward: 1 / (LEGENDARY_POWERS['aegis-of-dawn'].charges + 1),
   firmament: STAT_DEFS.evade.max / 100,
-  martial: 1 / Math.min(MARTIAL_NUMBERS.dancersStep.oneIn, MARTIAL_NUMBERS.phantomStrike.oneIn),
   seer: 1 / PATH_NUMBERS.foresight.oneIn,
 });
 export const evadeTop = () => 1 - Object.values(EVASION_TOPS).reduce((k, c) => k * (1 - c), 1);

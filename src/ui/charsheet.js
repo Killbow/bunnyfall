@@ -33,7 +33,6 @@ import { firstHotkey } from './dialogShortcuts.js';
 import { YesNoBoxWindow } from './yesNoBox.js';
 import { masterSkillsActive, masterSkillsSwitchable, masterSkillsBlockReason, masterSkillsStatusText, setMasterSkills, MASTER_SKILLS_OFFER_ROWS, MASTER_SKILLS_INFO_ROWS, MASTERY_GROUP_NAMES, masterySlots, masteryCandidates, masteryChoiceRows, masterSkill, isMasteredSkill, careerGroupOf } from '../characters/masterSkills.js';
 import { pathOf, pathChoices, pathChoiceRows, pathAboutRows, choosePath, pathPossible } from '../characters/arcanePaths.js';
-import { martialPathOf, martialChoices, martialChoiceRows, martialAboutRows, chooseMartialPath, martialPossible } from '../characters/martialPaths.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { liveRaceTemplate, liveRaceName } from '../afflictions/vampirism.js';
 const loanDueShort = (due) => { const s = ownTimeLeftShort(due); return s == null ? null : s === 'now' ? t('charsheet.dueNow', 'due now') : t('charsheet.dueIn', 'in {s}', { s }); };
@@ -296,7 +295,6 @@ export class CharSheet {
     if (p) { this.page = this.page === p ? 0 : p; return; }
     if (this.page && (action === 'KeyM' || action === 'm')) { this._masterSkillsPrompt(); return; }
     if (this.page && this._pathRow && (action === 'KeyS' || action === 's')) { this._pathPrompt(); return; }
-    if (this.page && this._martialRow && (action === 'KeyW' || action === 'w')) { this._martialPrompt(); return; }
     if (this.page && (action === 'back' || action === 'Escape')) { this.page = 0; return; }
     const bound = (a) => codeMeans(bindings(), action, a);
     if (bound('Inventory') && this.hooks?.inventory) {
@@ -320,7 +318,6 @@ export class CharSheet {
     }
     if (this.page && this._masterRow && inRect(this._masterRow, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._masterSkillsPrompt(); return true; }
     if (this.page && this._pathRow && inRect(this._pathRow, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._pathPrompt(); return true; }
-    if (this.page && this._martialRow && inRect(this._martialRow, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._martialPrompt(); return true; }
     // The skills plate closes on any click and consumes it, so the click never reaches the stat rects below.
     if (this.page) { this.page = 0; return true; }
     const R = CHARSHEET_RECTS;
@@ -431,10 +428,7 @@ export class CharSheet {
     const pathText = pathOf(e) && masterSkillsActive(e) ? t('schools.sheet.chosen', '{name}  (S)', { name: pathOf(e).name })
       : masterSkillsActive(e) && pathChoices(e).length ? t('schools.sheet.choose', 'Specialise  (S)')
         : guide && pathPossible(e) ? t('schools.sheet.guide', 'Arcane paths  (S)') : null;
-    const martialText = martialPathOf(e) && masterSkillsActive(e) ? t('martial.sheet.chosen', '{name}  (W)', { name: martialPathOf(e).name })
-      : masterSkillsActive(e) && martialChoices(e).length ? t('martial.sheet.choose', 'Martial specialization  (W)')
-        : guide && martialPossible(e) ? t('martial.sheet.guide', 'Martial paths  (W)') : null;
-    const h = (lines + 1 + (pathText ? 1 : 0) + (martialText ? 1 : 0)) * 9 + 14;
+    const h = (lines + 1 + (pathText ? 1 : 0)) * 9 + 14;
     const w = twoColumn ? 246 : 130;
     const x = twoColumn ? Math.floor((320 - w) / 2) : 8;
     const y = twoColumn ? Math.floor((200 - h) / 2) : Math.min(100, 198 - h);
@@ -460,12 +454,6 @@ export class CharSheet {
       shadowText(renderer, font, pathText, m, x + 4, my + 9, { color: [0.86, 0.73, 0.35, 1] });
       this._pathRow = [x, my + 8, w, 9];
     }
-    this._martialRow = null;
-    if (martialText) {
-      const ry = my + (pathText ? 18 : 9);
-      shadowText(renderer, font, martialText, m, x + 4, ry, { color: [0.86, 0.73, 0.35, 1] });
-      this._martialRow = [x, ry - 1, w, 9];
-    }
   }
 
   _growth(at) {
@@ -473,22 +461,6 @@ export class CharSheet {
     if (!w) return false;
     this.child = w;
     return true;
-  }
-
-  _martialPrompt() {
-    if (this._growth('specs:martial')) return;
-    const e = this.entity;
-    const chosen = martialPathOf(e);
-    if (chosen) { this.page = 0; this.child = new YesNoBoxWindow({ okOnly: true, rows: [...martialAboutRows(chosen), '', t('martial.sheet.key', 'Use your Weapon Technique key while holding one of its weapons.')] }); return; }
-    const pool = martialChoices(e);
-    if (!pool.length) return;
-    // The page stays open behind a choosing box so pressing W after No reaches the next path.
-    const p = pool[(this._martialPick = ((this._martialPick ?? -1) + 1)) % pool.length];
-    const more = pool.length > 1 ? ['', t('martial.sheet.next', '{n, plural, one {# martial specialization is open. Choose No, then press W to see the next.} other {# martial specializations are open. Choose No, then press W to see the next.}}', { n: pool.length })] : [];
-    this.child = new YesNoBoxWindow({
-      rows: [...martialChoiceRows(e, p.id, { others: false }), ...more],
-      onYes: () => { const r = chooseMartialPath(e, p.id); if (r.ok) computeEntityMods(e); this.notice = r.text; this.noticeOk = r.ok; },
-    });
   }
 
   _pathPrompt() {

@@ -20,11 +20,9 @@ import { playerGlanceChance } from '../../src/combat/glance.js';
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
-import { techniqueWait, stepTechnique } from '../../src/combat/techniques.js';
 import { snapshotPlayer, restorePlayer } from '../../src/saves/save.js';
 import { _setLootPowersClockForTests } from '../../src/items/lootPowers.js';
 import { _setSetPowersClockForTests, setPowerStates } from '../../src/items/sigilSetPowers.js';
-import { _setMartialPowersClockForTests } from '../../src/characters/martialPowers.js';
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill, SKILLS } from '../../src/characters/skills.js';
@@ -142,31 +140,54 @@ export function probes() {
     fixed('MAG-discipline-reload', left[0] === 12 && left[1] === 60 && Math.ceil(saved.bloodHeal) === 12 && !('nope' in saved) && kept === 12,
       `loaded {bloodHeal: 12, beastFury: 999} -> ready in ${left.join(' / ')} s; saved again ${JSON.stringify(saved)}; a shorter saved wait leaves ${kept} s`);
   }
-  // 4e. Technique cooldowns (ABL-17, fixed by S3c.1; R6.2 retired the item techniques, D14a). A save from before R6.2
-  //     holding a retired technique's wait (volley, pierce) loads without error and the wait names no slot any more; a
-  //     martial signature's shared slot still survives a load, capped at the path's longest cooldown (woodsman 14 s).
+  // 4e. Technique cooldowns (ABL-17, fixed by S3c.1). R6.2 retired the item techniques (D14a) and R6.2b the martial
+  //     paths (M15), so no technique has a cooldown: a save from before holding technique and martial waits (item
+  //     techniques, `sig:<path>` slots, Stand Firm) loads without error, and none of them is saved again.
   {
     const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [] });
-    const e = mk(), ctx = { entity: e, pw: {}, rig: 'probe', held: false };
-    giveSavedCooldowns(e, { techniques: { volley: 9, pierce: 999, 'sig:woodsman': 999, 'sig:brawler': 6, nope: 4 } });
-    stepTechnique(0, ctx);
+    const e = mk();
+    const old = { techniques: { volley: 9, pierce: 999, 'sig:woodsman': 999, 'sig:brawler': 6, nope: 4 }, martialPowers: { standFirm: 40 } };
+    giveSavedCooldowns(e, old);
     const snap = JSON.parse(JSON.stringify(snapshotPlayer(e)));
-    restorePlayer(e, snap);
-    stepTechnique(0, ctx);
-    const retired = [techniqueWait('volley'), techniqueWait('pierce')];
-    const kept = [techniqueWait('fellingStrike'), techniqueWait('knockout')];
-    const saved = snap.cooldowns?.techniques ?? {};
-    fixed('ABL-technique-reload', retired.every((w) => w === 0) && !('volley' in saved) && !('pierce' in saved) && !('nope' in saved)
-      && kept[0] === 14 && kept[1] === 6 && saved['sig:woodsman'] === 14 && saved['sig:brawler'] === 6,
-      `old save {volley 9, pierce 999, sig:woodsman 999, sig:brawler 6}: retired techniques wait ${retired.join(' / ')} s and are not saved again; `
-      + `signatures wait ${kept.join(' / ')} s (woodsman cap 14) -> saved ${JSON.stringify(saved)}`);
+    restorePlayer(e, { ...snap, cooldowns: old });
+    const again = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const books = Object.keys(again.cooldowns ?? {});
+    fixed('ABL-technique-reload', !books.includes('techniques') && !books.includes('martialPowers'),
+      `old save {techniques: volley 9, pierce 999, sig:woodsman 999, sig:brawler 6; martialPowers: standFirm 40} loads; saved again: ${JSON.stringify(again.cooldowns ?? {})}`);
   }
-  // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary, set and martial timers.
+  // 4e'. R6.2b (M15): martial paths are retired. An old save's path (its field, or an older online build's career
+  //      mirror) loads as no path and a notice owed once; the save written after carries no path and no mirror, so a
+  //      second load converts nothing (idempotent). Offline, the free respec is the Psijic Seal of epoch 2: a character
+  //      that took the R3 Seal (epoch 1) gets exactly one more, once.
+  {
+    const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [], career: { name: 'Probe' } });
+    const base = JSON.parse(JSON.stringify(snapshotPlayer(mk())));
+    const e = mk();
+    restorePlayer(e, { ...base, martialPath: 'woodsman', martialPrompted: true, psijicSeals: 0, psijicSealEpoch: 1 });
+    const owed = e.martialRetired, path = e.martialPath, seals = e.psijicSeals;
+    const s1 = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const m = mk();
+    restorePlayer(m, { ...base, martialPath: undefined, career: { ...(base.career ?? {}), martialMirror: { path: 'brawler', of: base.characterId } } });
+    const mirrored = m.martialRetired;
+    const s1m = JSON.parse(JSON.stringify(snapshotPlayer(m)));
+    e.martialRetired = null;   // the notice shown (src/scenes/shared.js)
+    const s2 = JSON.parse(JSON.stringify(snapshotPlayer(e)));
+    const e2 = mk();
+    restorePlayer(e2, s2);
+    const s3 = JSON.parse(JSON.stringify(snapshotPlayer(e2)));
+    const clean = (x) => !('martialPath' in x) && !x.career?.martialMirror;
+    fixed('MARTIAL-retired-load', owed === 'woodsman' && path === undefined && seals === 1 && s1.martialRetired === 'woodsman' && clean(s1)
+      && mirrored === 'brawler' && s1m.martialRetired === 'brawler' && clean(s1m)
+      && !('martialRetired' in s2) && clean(s2) && e2.martialRetired == null && e2.psijicSeals === 1 && !('martialRetired' in s3) && clean(s3),
+      `old save {martialPath: woodsman, seals 0 at epoch 1} -> path ${path}, notice owed ${owed}, seals ${seals}; mirror-only save -> notice ${mirrored}; `
+      + `after the notice the save names no path (${JSON.stringify({ martialPath: s2.martialPath, martialRetired: s2.martialRetired })}) and a reload converts nothing (seals ${e2.psijicSeals})`);
+  }
+  // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary and set timers (the martial
+  //     Stand Firm timer went with the martial paths, R6.2b).
   {
     let now = 500;
     _setLootPowersClockForTests(() => now);
     _setSetPowersClockForTests(() => now);
-    _setMartialPowersClockForTests(() => now);
     const e = { isPlayer: true };
     giveSavedCooldowns(e, { lootPowers: { grace: 120, vigil: 30, nope: 9 }, sigilSets: { unbroken: 50, gear: 20 }, martialPowers: { standFirm: 40 } });
     now += 10;
@@ -174,10 +195,9 @@ export function probes() {
     const unbrokenLeft = setPowerStates(now).unbrokenLeft;
     _setLootPowersClockForTests(null);
     _setSetPowersClockForTests(null);
-    _setMartialPowersClockForTests(null);
     const ok = saved.lootPowers?.grace === 110 && saved.lootPowers?.vigil === 20 && !('nope' in (saved.lootPowers ?? {}))
-      && saved.sigilSets?.unbroken === 40 && saved.sigilSets?.gear === 10 && saved.martialPowers?.standFirm === 30 && unbrokenLeft > 39;
-    fixed('STA-power-reload', ok, `loaded grace 120, vigil 30, unbroken 50, gear 20, Stand Firm 40; 10 s later saved ${JSON.stringify(saved)}, set state reads Unbroken ${Math.round(unbrokenLeft)} s`);
+      && saved.sigilSets?.unbroken === 40 && saved.sigilSets?.gear === 10 && !('martialPowers' in saved) && unbrokenLeft > 39;
+    fixed('STA-power-reload', ok, `loaded grace 120, vigil 30, unbroken 50, gear 20, Stand Firm 40 (retired); 10 s later saved ${JSON.stringify(saved)}, set state reads Unbroken ${Math.round(unbrokenLeft)} s`);
   }
   // 5. Player damage mods may return 0: a registered guard can floor a blow to nothing (no minimum 1 there).
   {
