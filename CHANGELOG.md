@@ -43,6 +43,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: A spell with several damage effects no longer gets around a boss's per-hit limit. Sifrit and event bosses now cap a whole spell once, not each effect, so multi-effect spells no longer kill them two to three times faster.
 - Changed: Enemies no longer swing faster once your character is past level 30. Before, a fast monster attacked up to 70% more often at level 45 than at level 30.
 - Changed: Elite enemies and event bosses can no longer be talked down with a language skill or calmed with Pacify or Charm spells. They fight until beaten.
+- Changed: With Enemy Expansion on, low-level characters no longer meet level 15-22 monsters (Ancient Liches, Daedra Lords, Ancient Vampires) in random encounters. Below encounter level 15, a monster far above your level is swapped for a weaker one from the same table, until the full enemy rework.
 
 ## 2026-11-29
 
