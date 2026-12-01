@@ -21,7 +21,7 @@ related:
 invariants:
   - "`pcaaoSuccessfulHit` clamps final hit chance to `PCAAO_HIT_CHANCE_MIN = 3` through `PCAAO_HIT_CHANCE_MAX = 97` in both directions."
   - "`pcaaoDamageModifier` equals `floor((STR - 50) / 10)`, and `pcaaoWeaponToHit` equals `materialModifier * 2 + 2` (giving Daedric `+14` rather than stock `+60`)."
-  - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `crit / (4 - luckTerm)`."
+  - "Every striker computes skill to-hit as `ceil(skill * 1.5)` and rolls critical strike at `crit / (4 - luckTerm)`, with `pcaaoLuckTerm` clamped to -2..2 (divisor 2..6); `combatStats.criticalModel` reads the same term."
 traps:
   - "In `pcaaoArmorToHit`, players use `100 - entityEnchantArmorMod - entityArmorPoints`, class enemies use flat `60`, and monsters read the struck slot in `armorValues`."
   - "Unarmed class enemies deal only `damageModifier` (the min-to-max fist roll applies to players only)."

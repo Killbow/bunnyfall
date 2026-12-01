@@ -278,10 +278,13 @@ export function pcaaoBackstabDamage(damage, backstabbingLevel, rolls, say) {
   return damage;
 }
 
+// The luck term clamped to -2..2 as the C# intends (it computes the clamp and discards it), so the crit divisor stays
+// 2..6: Luck 125+ no longer means a certain critical, nor 175+ never one (fix plan S3a.1, MEL-05 / STA-11).
+export const pcaaoLuckTerm = (luck) => Math.max(-2, Math.min(2, Math.floor(F((luck - 50) / 25))));
 export function pcaaoCriticalStrike(attacker, rolls) {
-  const luckTerm = Math.floor(F((stat(attacker, 'luck') - 50) / 25));
+  const luckTerm = pcaaoLuckTerm(stat(attacker, 'luck'));
   const crit = skill(attacker, SKILLS.CriticalStrike);
-  // The C# clamps the luck term to -2..2 and discards it. A departure: every striker rolls crit / (4 - luckTerm).
+  // A departure: every striker rolls crit / (4 - luckTerm).
   return dice100(int(crit / (4 - luckTerm)), rolls());
 }
 
@@ -609,7 +612,7 @@ export function pcaaoDamageEquipment(attacker, target, damage, weapon, struckBod
   return false;
 }
 
-const reduce = (damage, base, cap, cond, nat) => unityRound(F(damage * F(F(Math.min(F(base * cond), F(cap))) - nat)));
+const reduce = (damage, base, cap, cond, nat) => Math.max(0, unityRound(F(damage * F(F(Math.min(F(base * cond), F(cap))) - nat))));
 const table = (rows, material, damage, cond, nat) => {
   const row = rows[material];
   return row ? reduce(damage, row[0], row[1], cond, nat) : reduce(damage, 1, 1, cond, nat);
@@ -740,12 +743,14 @@ export function pcaaoCompareShieldToUnderArmor(target, struckBodyPart, naturalDa
   return shieldReduced <= underReduced;
 }
 
-// The C# computes a -0.2..0.2 clamp here and discards it.
+// Clamped to -0.2..0.2 as the C# intends (it computes the clamp and discards it), so raised stats can no longer turn an
+// armour row negative (fix plan S3a.1, MEL-06).
+export const PCAAO_NATURAL_RESIST_MOST = 0.2;
 export function pcaaoNaturalDamageResistance(target) {
   let n = F((stat(target, 'endurance') - 50) * F(0.002));
   n = F(n + F((stat(target, 'strength') - 50) * F(0.001)));
   n = F(n + F((stat(target, 'willpower') - 50) * F(0.001)));
-  return n;
+  return Math.max(-F(PCAAO_NATURAL_RESIST_MOST), Math.min(F(PCAAO_NATURAL_RESIST_MOST), n));
 }
 
 export function pcaaoAttackDamage(attacker, target, {
