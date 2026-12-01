@@ -54,6 +54,8 @@ export function promoteEliteFoe(entity, { own = true, eliteDungeon = false, supe
   if (entity.eliteFoe) return true;
   if (own && !eliteEligible(entity, { checkLevel })) return false;
   entity.eliteFoe = true;
+  // No language or Pacify/Charm talks an elite out of its fight (ENM-18, D11c); every sway path reads the flag.
+  entity.pacifyImmune = true;
   // Hosts promote before other scaling and in place of the doubling in Elite Dungeons, so this scales the enemy's roll.
   if (own) {
     const hm = superDungeon ? ELITE_FOE_SUPER_DUNGEON_HEALTH_MULT : eliteDungeon ? ELITE_FOE_ELITE_DUNGEON_HEALTH_MULT : ELITE_FOE_HEALTH_MULT;
@@ -221,6 +223,7 @@ export function promoteStaffBoss(entity, { own = true, sizePct = 200, healthX = 
   if (!entity || entity.staffBoss) return !!entity;
   entity.staffBoss = { size: Math.max(1.5, Math.min(3, sizePct / 100)), ...(typeof name === 'string' && name ? { name: name.slice(0, 32) } : {}), ...(purple ? { purple: true } : {}) };
   entity.eliteFoe = true;
+  entity.pacifyImmune = true;   // ENM-18, D11c: nor a staff boss
   if (own) {
     const base = entity.maxHealth || 1;
     const hx = Number.isSafeInteger(hp) && hp >= 1 ? Math.min(1000000, hp) / base

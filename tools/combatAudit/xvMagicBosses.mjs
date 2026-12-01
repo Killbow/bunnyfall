@@ -264,3 +264,27 @@ out('|---|---|---|---|---|---|');
   }
   globalThis.location = prevLoc;
 }
+
+out('\n## 7. ENM-18 (fix plan S2.7, D11c): can a staff boss or an elite be swayed out of its fight?');
+{
+  const { tryLanguagePacification } = await import('../../src/combat/hostCombat.js');
+  const sway = (sub, type = 33) => ({ name: 'xv sway', element: 4, rangeType: 2, effects: [{ type, subType: sub, chanceBase: 100, chanceMod: 0, chancePerLevel: 1, durationBase: 0, durationMod: 0, durationPerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 }] });
+  const spells = [0, 1, 2, 3, 4, 5].map((s) => sway(s)).concat([sway(255, 34)]);
+  out('| enemy (id) | as | pacifyImmune | spell sway lands (Pacify 0-5, Charm) | refused | language pacify |');
+  out('|---|---|---|---|---|---|');
+  for (const id of [31, 33, 24]) {
+    const basics = ENEMY_BASICS[id];
+    const career = await loadEnemyCareer(id, fetchBytes).catch(() => null);
+    for (const [as, promote] of [['plain', () => {}], ['staff boss', (e) => EF.promoteStaffBoss(e, { own: true })], ['elite', (e) => EF.promoteEliteFoe(e, { own: true, checkLevel: false })]]) {
+      reseed(77);
+      const e = makeEnemyEntity(id, basics, career, 28, seeded);
+      e.mobileType = e.mobileType ?? id;
+      promote(e);
+      let landed = 0, refused = 0;
+      for (const s of spells) { const r = applySpell(s, 30, e, { hurt: () => {} }, () => 0.99, { entity: casterAt(100, 30) }); if (r?.pacify) landed++; refused += r?.swayRefused ?? 0; }
+      const ai = { justEncountered: true, isHostile: true };
+      const lang = tryLanguagePacification(ai, e, id, casterAt(100, 30), { sheathed: true, enemyLanguageSkill: () => 9, calculateEnemyPacification: () => true });
+      out(`| ${enemyDisplayName(id) ?? id} (${id}) | ${as} | ${!!e.pacifyImmune} | ${landed} | ${refused} | ${lang == null && ai.isHostile ? 'refused' : 'PACIFIED'} |`);
+    }
+  }
+}
