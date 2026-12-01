@@ -24,7 +24,7 @@ related:
 invariants:
   - "`AFFIX_COUNTS` magic [1, 2], rare [3, 4]; Legendary lines come from its record; no kind (or kind:param) repeats."
   - "AFFIX-LINES: `pickByLines` weighs each kind by `kindLines` (free params), times `ARMOR_LEAN` kind weight via `drawWeight`; Rare names follow whatever lines fell (`nameAround`)."
-  - "Non-weapon affixes fold onto entity mods via `affixFold` under `LOOT_RARITY_FOLD`; armor points land only on `armorBodyParts` the piece covers; weapon `damage` goes through `affixWeaponDamage` via `registerWeaponDamageMod`."
+  - "Non-weapon affixes fold onto entity mods via `affixFold` under `LOOT_RARITY_FOLD`; armor points land only on `armorBodyParts` the piece covers; weapon `damage` goes through `affixWeaponDamage` via `registerWeaponDamageMod`, which also names `affixDamagePct`, so the blow composite counts the line in its gear category (R3.1)."
   - "`validAffix` requires an own `AFFIX_KINDS` row, a legal param, and an integer value in [1, Legendary max]."
 traps:
   - "Never renumber `MINT_V_LINES` (2) or `MINT_V_ARMOR_LEAN` (3) in `src/net/productRecord.js`; older records re-mint with `byLines`/`lean` false."

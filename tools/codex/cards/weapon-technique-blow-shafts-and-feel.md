@@ -29,7 +29,7 @@ related:
   - balance-arc-pvp-harm-ceiling-and-archery
 invariants:
   - "`scaleBlowDamage` returns `max(1, round(damage * mult))` for `damage > 0` and passes misses and blocks unchanged."
-  - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) gets the sneak-attack double inside the core's one opening pool (`opening-pool-sneak-backstab-unaware`), for melee and every shaft kind; a technique's `mult` is cut by `techniqueOpening` so blow and opening stay within x4."
+  - "A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) gets the sneak-attack double inside the core's one opening pool (`opening-pool-sneak-backstab-unaware`), for melee and every shaft kind; a technique's bonus joins the pool through `techniqueOpening`, so blow and opening bend towards x3.0 (R3.1)."
   - "`playerBody` (rival or duel bodies) is never a technique target."
   - "Piercing shafts fly on via `techniquePierces` and share one referee sequence via `shaftSequence`, keeping hit rate under `ARENA_HIT_HZ_MAX` (`4`)."
   - "Volley shafts start after `delay` `0.55` s and spread over `spread` `1.35` s (`0.27` s apart for `6` arrows)."
@@ -49,7 +49,7 @@ tags:
 
 ## The Sneak-Attack Double
 
-A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles inside the core's opening pool, never on top of a backstab (`src/combat/openingPool.js`). Melee and every shaft kind share the rule; `techniqueOpening` keeps a technique and the opening within x4.
+A landed blow on an unaware enemy (not detected, not puppet-driven, no watchful edge ritual) doubles inside the core's opening pool, never on top of a backstab (`src/combat/openingPool.js`). Melee and every shaft kind share the rule; `techniqueOpening` pools a technique with the opening, which bends towards x3.0.
 
 ## Volley and Piercing Shafts
 

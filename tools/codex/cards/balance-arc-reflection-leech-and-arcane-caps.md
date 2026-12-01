@@ -28,7 +28,7 @@ invariants:
   - "`UNCHALLENGED_MAGIC_WEIGHT = 0.25` sets the floor for uncontested spell training, whereas landing a spell on a non-allied enemy calls `noteSkillChallenge` (`src/magic/hostMagic.js`) to raise the training weight against stronger targets."
 traps:
   - "Never delete `retired` entries from `RARE_FLAVOURS`; persisted player inventories and account items still resolve their flavor definitions from that array."
-  - "Per-stat arcane caps (`POTENCY_CAP`, `SPELL_POWER_MOST`, `THORNS_CAP`, `LEECH_CAP`, and `WELLSPRING_CAP`) clamp wearer totals before the composite `BLOW_MOST` and `GUARD_LEAST` ceilings in `src/characters/powerCeiling.js` run."
+  - "Per-stat arcane caps (`POTENCY_CAP`, `SPELL_POWER_MOST`, `THORNS_CAP`, `LEECH_CAP`, and `WELLSPRING_CAP`) clamp wearer totals before the blow composite (bending towards `BLOW_MOST` x2.0) and the `GUARD_LEAST` floor in `src/characters/powerCeiling.js` run."
 tags:
   - balance
   - thorns

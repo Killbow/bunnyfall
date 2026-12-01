@@ -42,7 +42,7 @@ tags:
   - short-blade
 ---
 
-The Balance Arc unifies player and enemy strike math in `src/combat/pcaao.js`, gates pristine-condition gear bonuses behind the wear toggle, routes bare-fist attacks through weapon blow modifiers, and speeds up short-blade swings. For base `FormulaHelper` rolls and composite power caps (`43.18x` damage ceiling and `10.71%` minimum damage taken), see `combat-formulas-and-power-ceiling`.
+The Balance Arc unifies player and enemy strike math in `src/combat/pcaao.js`, gates pristine-condition gear bonuses behind the wear toggle, routes bare-fist attacks through weapon blow modifiers, and speeds up short-blade swings. For base `FormulaHelper` rolls and composite power caps (blow bending towards `x2.0`, `10.71%` minimum taken), see `combat-formulas-and-power-ceiling`.
 
 ## Symmetric Strike and Critical Rolls
 
