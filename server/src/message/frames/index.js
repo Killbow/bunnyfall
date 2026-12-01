@@ -53,6 +53,7 @@ import { renownFrame } from './renown.js';
 import { guildFrame } from './guild.js';
 import { guildoutFrame } from './guildout.js';
 import { homeFrame } from './home.js';
+import { rprFrame } from './rpr.js';   // BUNNYFALL RP-ROLLS
 
 export const FRAMES = new Map([
   ['world', worldFrame],
@@ -110,4 +111,5 @@ export const FRAMES = new Map([
   ['guild', guildFrame],
   ['guildout', guildoutFrame],
   ['home', homeFrame],
+  ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest
 ]);
