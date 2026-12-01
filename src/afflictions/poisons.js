@@ -4,6 +4,7 @@ import { dice100 } from '../combat/formulas.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
 import { youFeelSomewhatBadText } from './diseases.js';
 import { isClassEnemyId } from '../characters/enemyBasics.js';
+import { withPlayerDamageKind } from '../combat/core/playerDoor.js';
 
 export const POISONS = Object.freeze({
   None: -1,
@@ -124,7 +125,7 @@ export function updatePoisonEntry(entry, currentMinute, sinks, rolls = Math.rand
   if (entry.state !== 'complete') {
     let minutesPassed = currentMinute - entry.lastMinute;
     while (minutesPassed-- > 0 && entry.minutesRemaining > 0 && entry.state !== 'complete') {
-      incrementPoisonEffects(entry, sinks, rolls, onAlert);
+      withPlayerDamageKind('env', () => incrementPoisonEffects(entry, sinks, rolls, onAlert));   // R5.5 (GAP-04): a poison's tick is the world's harm
     }
     entry.lastMinute = currentMinute;
   } else {

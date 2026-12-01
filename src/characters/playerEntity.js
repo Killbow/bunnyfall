@@ -3,7 +3,7 @@ import { SKILL_COUNT, SKILLS_RECENTLY_RAISED_WORDS } from './skills.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { pageHas } from '../platform/pageQuery.js';
 import { openGuardCeiling, closeGuardCeiling } from './powerCeiling.js';
-import { applyPlayerDamage } from '../combat/core/playerDoor.js';
+import { applyPlayerDamage, resolvePlayerDamageKind, enterPlayerDamageKind, kindMeetsOneShot } from '../combat/core/playerDoor.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
 
 export const playerEntity = {
@@ -217,11 +217,19 @@ export function presentHeardDeath(entity) {
 // R2.4 (13 WP-20): the evasion, guard registries and Shield pool are the player door's (src/combat/core/playerDoor.js);
 // R4.1: the door floors the guard composite (evasion chances count) and applies the hit caps after the floor
 const _playerDoorDeps = { foeBlow: () => _foeBlow(), evaded: playerBlowEvaded, evadeChance: playerEvadeChance, mods: playerDamageMods, cap: playerBlowCaps, shield: damageShieldPool };
-export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null } = {}) {
+// R5.5 (13 C11, GAP-04): `kind` ('blow' | 'spell' | 'env', DEFENCE.KINDS) books the hurt; absent, the source's
+// withPlayerDamageKind scope or the blow mark decides. The kind stays open for the guard registries, the death saves
+// and the hurt listeners, and decides the hit caps and the one-shot guard.
+export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null, kind = null } = {}) {
   tellDoorOpen(entity);
   if (playerDamageWithheld()) return false;
   if (!(dmg > 0)) return false;
-  const door = applyPlayerDamage(entity, dmg, { bypassShield, spare }, _playerDoorDeps);
+  const k = resolvePlayerDamageKind(kind, _foeBlow());
+  const was = enterPlayerDamageKind(k);
+  try { return hurtThroughDoor(entity, dmg, bypassShield, spare, k); } finally { enterPlayerDamageKind(was); }
+}
+function hurtThroughDoor(entity, dmg, bypassShield, spare, kind) {
+  const door = applyPlayerDamage(entity, dmg, { bypassShield, spare, kind }, _playerDoorDeps);
   if (!door) return false;
   dmg = door.dmg;
   const portSays = door.portSays;
@@ -232,7 +240,7 @@ export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null } =
     try { spare(entity); } catch { }
     return false;
   }
-  if (portSays && wasAlive && entity.health - dmg < 1 && entity.health >= (entity.maxHealth ?? Infinity) && _foeBlow() && oneShotGuardReady(entity)) {
+  if (portSays && wasAlive && entity.health - dmg < 1 && entity.health >= (entity.maxHealth ?? Infinity) && kindMeetsOneShot(kind) && oneShotGuardReady(entity)) {
     const was = entity.health;
     entity._oneShotAt = _guardNow();
     entity.health = 1;

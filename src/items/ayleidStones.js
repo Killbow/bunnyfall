@@ -5,6 +5,7 @@ import { registerUniqueFind } from './lootRarity.js';
 import { isEnchanted } from './inventory.js';
 import { equipTableOf } from '../characters/equip.js';
 import { creditOwnMend } from './foundMark.js';
+import { restoreRefusal, restoreTaken } from './restoreCooldown.js';
 
 export const WELKYND_STONE_TEMPLATE = 573;
 export const VARLA_STONE_TEMPLATE = 574;
@@ -42,7 +43,11 @@ export function useWelkyndStone(item, list, entity) {
   if (!entity) return { kind: 'text', text: STONE_TEXT.nobody };
   const max = Number(entity.maxMagicka) || 0;
   if (!(max > 0) || (Number(entity.magicka) || 0) >= max) return { kind: 'text', text: STONE_TEXT.welkyndFull };
+  // R5.5 (13 C11, GAP-05): the stone shares the magicka draughts' wait (restoreCooldown.js); a refused stone is kept
+  const wait = restoreRefusal(['magicka']);
+  if (wait) return { kind: 'text', text: wait };
   entity.magicka = max;
+  restoreTaken(['magicka']);
   spend(item, list);
   return { kind: 'text', text: STONE_TEXT.welkynd };
 }

@@ -4,6 +4,7 @@ import { validAffix, RARITY_ORDER, SOCKET_VALUES, REFORGES_MAX } from './lootRar
 import { validSigil } from './sigil.js';
 import { validBardBuffField, BARD_ITEM_NAME_MAX } from '../net/bardServiceLaw.js';
 import { validAppearanceField } from '../net/appearanceLaw.js';
+import { provMarkOk } from '../net/provision/provisionLaw.js';
 
 export const ITEM_STR_MAX = 128;
 export const ITEM_EQUIP_SLOTS = 27;
@@ -124,6 +125,8 @@ export const ITEM_FIELDS = Object.freeze({
   chef: bool(),
   hand: int({ min: 1, max: 2 }),
   potent: int({ min: 25, max: 40 }),
+  // R5.5 (13 C11, GAP-05): a provisioning make's mark (provItems.js), within the provisioning law's bounds
+  prov: rec(provMarkOk),
   // Counter, stolen, and uid marks travel with the piece. RECEIVER_MARKS in realmTradeLaw.js lists stripped ones.
   counterBought: bool(),
   counterPaid: int({ min: 0 }),

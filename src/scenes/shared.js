@@ -8,6 +8,7 @@ import { installSifrit } from '../systems/sifrit/sifritInstall.js';
 import { stepAsideLoading, syncLoading } from '../ui/loadingScreen.js';
 import { DFPalette } from '../formats/dfPalette.js';
 import '../items/itemLaw.js';
+import { withPlayerDamageKind } from '../combat/core/playerDoor.js';
 import { NetRandom } from '../formats/netRuntime.js';
 import { swingHeld } from '../ui/input.js';
 import { ImgFile } from '../formats/imgFile.js';
@@ -703,8 +704,8 @@ export function applyFallLanding(entity, distance, { hurt = null, sound = null, 
   if (inOutdoorWater) return;
   if (distance > FALL_DAMAGE_THRESHOLD) {
     const dmg = playerFallDamage(entity, distance);
-    if (hurt) hurt(dmg);
-    else hurtPlayer(entity, dmg);
+    // R5.5 (13 C11, GAP-04): a fall is the world's harm, not a spell (DEFENCE.KINDS env)
+    withPlayerDamageKind('env', () => (hurt ? hurt(dmg) : hurtPlayer(entity, dmg)));
     flashPlayerDamage(dmg);
     sound?.(SOUND.FallDamage, FOOTSTEP_VOLUME);
   } else if (distance > FALL_DAMAGE_THRESHOLD / 2) {

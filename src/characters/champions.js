@@ -8,6 +8,7 @@ import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { enemyDisplayName } from './enemyBasics.js';
 import { popupMessage } from '../ui/notify.js';
 import { markUnquiet } from '../revenants/unquietMark.js';
+import { registerFoeHealthTaken } from '../combat/core/foeTaken.js';
 
 export const CHAMPION_PER_MILLE = 70;
 export const CHAMPION_MIN_LEVEL = 3;
@@ -89,14 +90,31 @@ export function championStruck(attacker, target, damage) {
   if (!t?.drink || !(damage > 0) || !target?.isPlayer || !(attacker.health > 0)) return;
   attacker.health = Math.min(attacker.maxHealth ?? attacker.health, attacker.health + Math.max(1, Math.round((damage * t.drink) / 100)));
 }
+// R5.5 (13 C11, GAP-06): a thorned champion's rebound is a seventh of the health the blow actually took, after the foe
+// door (sneak, ability, staff-boss budget, party toughness, ward and the champion's own health all counted), not of the
+// formula's number. The strike arms it; the door's notice (src/combat/core/foeTaken.js) pays it, as a foe blow (the
+// one-shot guard holds a full-health striker).
+/** @type {WeakMap<object, any>} */
+let _thornsArmed = new WeakMap();
 export function championStrike(attacker, target, damage) {
   const t = championOf(target);
   if (!t?.thorns || !(damage > 0) || !attacker?.isPlayer || attacker.peer) return;
-  hurtPlayer(attacker, Math.max(1, Math.round(damage / t.thorns)));
+  _thornsArmed.set(target, attacker);
 }
+/** @param {any} entity @param {number} taken */
+export function championTaken(entity, taken) {
+  const attacker = entity ? _thornsArmed.get(entity) : null;
+  if (!attacker) return;
+  _thornsArmed.delete(entity);
+  const t = championOf(entity);
+  if (!t?.thorns || !(taken > 0)) return;
+  hurtPlayer(attacker, Math.max(1, Math.round(taken / t.thorns)), { kind: 'blow' });
+}
+export function _resetChampionThornsForTests() { _thornsArmed = new WeakMap(); }
 export const CHAMPIONS = 'champions';
 registerPlayerStruckListener(CHAMPIONS, championStruck);
 registerPlayerStrikeListener(CHAMPIONS, championStrike);
+registerFoeHealthTaken(CHAMPIONS, championTaken);
 
 export function championLines(entity) {
   const t = championOf(entity);

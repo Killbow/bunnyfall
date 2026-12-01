@@ -24,10 +24,11 @@ related:
   - power-ceiling-overview
   - damage-packet-and-foe-door
   - player-survival-guard-death-boons-and-saved-cooldowns
+  - consumables-and-world-harm
 invariants:
   - "`guardComposite` (`src/combat/balance/defence.js`) bends the product of a player's guards on -ln(keep) with `hyperbolicAboveKnee`: whole down to a keep of 0.40, never under `GUARD_FLOOR` 0.15 (owner decision D2: 15% of the mitigated blow)."
   - "`applyPlayerDamage` (`src/combat/core/playerDoor.js`) floors the composite of the formula tail's guards (shield-block share, racial guard: noted by `formulas.js` through `noteTailGuard`), what `playerDamageMods` let through (guard registries, Bulwark) and the evasions' chance (`registerPlayerBlowEvasion(name, fn, chanceOf)`), as expected value."
-  - "Order: evasion roll, `playerDamageMods`, `guardFloor`, hit caps (`registerPlayerBlowCap`: Unyielding), Shield pool. `guardFloor` only raises a blow; a mod returning 0 is a veto the floor does not lift."
+  - "Order: evasion roll, `playerDamageMods`, `guardFloor`, hit caps (`registerPlayerBlowCap`: Unyielding), Shield pool. `guardFloor` only raises a blow; a mod returning 0 is a veto the floor does not lift. R5.5: hit caps meet only `blow` and `spell` hurts, not the world's harm (`DEFENCE.KINDS`, `consumables-and-world-harm`)."
   - "R4.2: against a player, `pcaaoArmorDamageReductionWithWeapon` / `WithUnarmed` pass the rows' keep through `armourKeepCurve` (whole to 0.55, bending towards 0.25: end-game plate 0.19 -> 0.35). Foes keep the rows."
   - "R4.2: the formula tail's first term (`glanceBlow`, `src/combat/glance.js`) turns a non-player's landed blow on a player into a glance (25% lands) with `glanceChance(Dodging, AGI, wornArmourKg)`: `0.44 x reflex x (1 - kg / 28)`, reflex whole to Dodging 100 + AGI 100 and bent past it (at most 0.55)."
   - "Dawnward and the Raven's evasion are a loot evasion (`lootEvade`, chance `lootEvadeChance`: Dawnward one blow in `charges + 1`); `registerBlowTakenMod(name, fn, { guard: true })` marks the tail guards (`blowTakenGuardScale`)."

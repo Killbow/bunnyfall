@@ -1,7 +1,7 @@
 // @ts-check
 // Provisioning law shared by the account service and the pages: pure, with no DOM and no service.
 
-import { FOOD_KEYS, INGREDIENT_KEYS, keyTemplate, PLANT_GROUP_TEMPLATES, PANTRY_KEYS } from '../professionLaw.js';
+import { FOOD_KEYS, INGREDIENT_KEYS, keyTemplate, PLANT_GROUP_TEMPLATES, PANTRY_KEYS, PROF_RANK_MAX } from '../professionLaw.js';
 import { POTION_RECIPES } from '../../items/potionRecipes.js';
 
 export { PANTRY, PANTRY_KEYS, pantryOf, GROCER_STOCK } from '../professionLaw.js';
@@ -165,3 +165,37 @@ export const dishTemplateOf = (/** @type {any} */ plan) => (plan.party ? 688 : p
 
 export const provXp = (/** @type {any} */ plan) => Math.round((20 + 15 * plan.keys.length + 20 * plan.traits.length) * (1 + plan.rank / 100));
 export const provSig = (/** @type {any} */ plan) => `${plan.kind}|${plan.base ?? ''}|${plan.keys.join(',')}`;
+
+// R5.5 (fix plan R5.5, 13 C11, GAP-05): the bounds of a made item's `prov` mark (provItems.js), read off provPlan above
+// at its corners (rank 0 to PROF_RANK_MAX, simmer 0 to 1, every base, one trait to a full pot), so the mark is an item
+// field with bounds (itemFields.js ITEM_FIELDS.prov) and a hand-made brew past the law is refused on the wire and by
+// the item law. A cauldron brew: `t` its traits (1 or more, each a potion), `p` its potency percent. A dish: `t` (0 or
+// more food traits), `m` its stat magnitude, `r` its resist percent, `min` its minutes, `party`, `drink`.
+const TRAITS_PER_KEY_MOST = Math.max(...CAULDRON_KEYS.map((k) => traitsOf(k, 'cauldron').length), ...POT_KEYS.map((k) => traitsOf(k, 'pot').length));
+const shareLeast = Math.min(...[1, 2, 3, 4].map(shareOf));
+const strengthAt = (/** @type {number} */ rank, /** @type {number} */ s, /** @type {number} */ share) => (0.4 + 0.011 * rank) * (1 + 0.25 * s) * share;
+const basePct = BASES.map((b) => b.pct);
+export const PROV_MARK = Object.freeze({
+  traitsMost: Math.floor((slotsAt(PROF_RANK_MAX) * TRAITS_PER_KEY_MOST) / 2),
+  potent: Object.freeze([Math.round((100 + Math.min(...basePct)) * shareLeast - 100), Math.round(100 + 0.6 * PROF_RANK_MAX + Math.max(...basePct) + 25 - 100)]),
+  magnitude: Object.freeze([1, Math.max(1, Math.round(10 * strengthAt(PROF_RANK_MAX, 1, 1)))]),
+  resist: Object.freeze([Math.round(100 * strengthAt(0, 0, shareLeast)) - 100, Math.round(100 * strengthAt(PROF_RANK_MAX, 1, 1)) - 100]),
+  // provItems' own default (60) when the plan carried none; a plan's least is 90
+  minutes: Object.freeze([60, Math.round((90 + 1.5 * PROF_RANK_MAX) * 1.5 * 4)]),
+});
+const intIn = (/** @type {unknown} */ v, /** @type {readonly number[]} */ [lo, hi]) => Number.isInteger(v) && /** @type {number} */ (v) >= lo && /** @type {number} */ (v) <= hi;
+const traitsIn = (/** @type {unknown} */ t, /** @type {Record<string, unknown>} */ known, /** @type {number} */ least) => Array.isArray(t)
+  && t.length >= least && t.length <= PROV_MARK.traitsMost && new Set(t).size === t.length && t.every((x) => typeof x === 'string' && Object.hasOwn(known, x));
+/** Whether a `prov` mark is one provPlan can make. @param {unknown} v */
+export function provMarkOk(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const m = /** @type {any} */ (v);
+  if (m.k === 'c') return traitsIn(m.t, ALCHEMY_TRAITS, 1) && intIn(m.p, PROV_MARK.potent);
+  if (m.k === 'd') {
+    return traitsIn(m.t, FOOD_TRAITS, 0) && intIn(m.m, PROV_MARK.magnitude) && intIn(m.r, PROV_MARK.resist) && intIn(m.min, PROV_MARK.minutes)
+      && typeof m.party === 'boolean' && typeof m.drink === 'boolean';
+  }
+  return false;
+}
+/** A brew's potency for drinking, inside the law's bounds (a mark from before the field had bounds, or a local edit). */
+export const provPotency = (/** @type {unknown} */ p) => Math.max(PROV_MARK.potent[0], Math.min(PROV_MARK.potent[1], Math.round(Number(p) || 0)));

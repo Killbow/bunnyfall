@@ -11,7 +11,43 @@
 // registries and Bulwark (what playerDamageMods let through) and the evasions as expected value (their chance, so a
 // blow that is not evaded carries the floor's share for the ones that are). The hit cap (Unyielding) and the Shield
 // pool apply after the floor.
-import { guardComposite } from '../balance/defence.js';
+import { guardComposite, DEFENCE } from '../balance/defence.js';
+
+// R5.5 (13 C11, GAP-04): every hurt carries a kind (DEFENCE.KINDS: blow, spell, env). A caller names it
+// (`hurtPlayer(..., { kind })`) or a source wraps its sink in withPlayerDamageKind; else a marked foe blow is `blow` and
+// anything else `spell`, as before. The guard registries read playerDamageKind() while the hurt is in the door.
+
+/** @typedef {'blow' | 'spell' | 'env'} PlayerDamageKind */
+/** @type {PlayerDamageKind | null} */
+let _scopedKind = null;
+/** @type {PlayerDamageKind | null} */
+let _doorKind = null;
+const knownKind = (/** @type {unknown} */ k) => typeof k === 'string' && Object.hasOwn(DEFENCE.KINDS, k);
+/**
+ * Runs `fn` with every player hurt inside it booked as `kind` (a source whose sink the host lends: traps, poison,
+ * survival, sun). An unknown kind leaves the booking as it was.
+ * @template T @param {PlayerDamageKind} kind @param {() => T} fn @returns {T}
+ */
+export function withPlayerDamageKind(kind, fn) {
+  const was = _scopedKind;
+  if (knownKind(kind)) _scopedKind = kind;
+  try { return fn(); } finally { _scopedKind = was; }
+}
+/**
+ * The kind of a hurt: the caller's, else the source's scope, else `blow` for a marked foe blow and `spell` otherwise.
+ * @param {unknown} kind @param {boolean} foeBlow @returns {PlayerDamageKind}
+ */
+export function resolvePlayerDamageKind(kind, foeBlow) {
+  if (knownKind(kind)) return /** @type {PlayerDamageKind} */ (kind);
+  return _scopedKind ?? (foeBlow ? 'blow' : 'spell');
+}
+/** The kind of the hurt in the door now (null outside one): the guard registries and death saves read it. */
+export const playerDamageKind = () => _doorKind;
+/** hurtPlayer opens a hurt's kind for its whole run and puts the previous one back (a hurt inside a hurt). */
+export function enterPlayerDamageKind(/** @type {PlayerDamageKind | null} */ kind) { const was = _doorKind; _doorKind = kind; return was; }
+const kindRule = (/** @type {unknown} */ kind) => DEFENCE.KINDS[knownKind(kind) ? /** @type {PlayerDamageKind} */ (kind) : 'spell'];
+/** Whether a hurt of this kind meets the full-health one-shot guard. */
+export const kindMeetsOneShot = (/** @type {unknown} */ kind) => kindRule(kind).oneShot;
 
 /**
  * @typedef {object} PlayerDoorDeps
@@ -60,20 +96,22 @@ export function guardFloor(dmg, guarded, tail = 1, evade = 0) {
  * spared fall, so the death saves and the hurt listeners hear it).
  * @param {any} entity
  * @param {number} dmg  above 0 (hurtPlayer has already refused anything else)
- * @param {{ bypassShield?: boolean, spare?: any }} o
+ * @param {{ bypassShield?: boolean, spare?: any, kind?: PlayerDamageKind | null }} o  `kind`: R5.5 (absent: blow or spell)
  * @param {PlayerDoorDeps} deps
  * @returns {{ dmg: number, portSays: boolean } | null}
  */
-export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = null }, deps) {
+export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = null, kind = null }, deps) {
   const portSays = !bypassShield && !spare;
   if (portSays) {
-    const foe = deps.foeBlow();
+    const k = knownKind(kind) ? kind : resolvePlayerDamageKind(null, deps.foeBlow());
+    // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
+    const foe = k === 'blow' && deps.foeBlow();
     const tail = foe ? takeTailGuard(entity) : 1;
     if (foe && deps.evaded(entity)) return null;
     const guarded = deps.mods(entity, dmg);
     if (!(guarded > 0)) return null;
     dmg = guardFloor(dmg, guarded, tail, foe ? (deps.evadeChance?.(entity) ?? 0) : 0);
-    if (deps.cap) dmg = deps.cap(entity, dmg);
+    if (deps.cap && kindRule(k).cap) dmg = deps.cap(entity, dmg);
     if (!(dmg > 0)) return null;
   }
   if (!bypassShield) {

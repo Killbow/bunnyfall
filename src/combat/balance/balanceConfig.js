@@ -64,3 +64,5 @@ export const BALANCE = Object.freeze({
 /** R4 (fix plan R4.1-R4.2, D2): the defence numbers and curves (./defence.js: guard floor, armour curve, glance). */
 export { DEFENCE, GUARD_FLOOR, guardComposite } from './defence.js';
 export { FOES } from './foes.js';
+/** R5.5 (fix plan R5.5, 13 C11): the restoring draughts' wait per kind (./consumables.js). */
+export { CONSUMABLES } from './consumables.js';
