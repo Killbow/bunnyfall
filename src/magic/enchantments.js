@@ -54,6 +54,10 @@ const setIncreasedArmorValueModifier = (mods, amount) => {
 const setDecreasedArmorValueModifier = (mods, amount) => {
   if (amount < mods.decreasedArmorMod) mods.decreasedArmorMod = amount;
 };
+// Vampiric Effect "when strikes" heals at most this share of a blow, the cap of every other weapon leech
+// (lootPowers.js LEECH_CAP; eqpProbes.mjs EQP-02 checks they match), and never from a player (D8, EQP-02).
+export const VAMPIRIC_LEECH_PCT = 10;
+export const vampiricStrikeHeal = (damage) => (damage > 0 ? Math.floor((damage * VAMPIRIC_LEECH_PCT) / 100) : 0);
 export const BAD_REACTIONS_RANGE = 8;
 export const BAD_REACTIONS_ARMOR = -5;
 export const BAD_REACTIONS_HIT = -5;
@@ -279,8 +283,8 @@ const REGISTRY = new Map([
       }
     },
     strikes({ param, entity, damage, target }) {
-      if (param !== 1 || target?.warded) return null;
-      entity.health = Math.min(entity.maxHealth, entity.health + damage);
+      if (param !== 1 || target?.warded || target?.isPlayer) return null;
+      entity.health = Math.min(entity.maxHealth, entity.health + vampiricStrikeHeal(damage));
       return null;
     },
   }],

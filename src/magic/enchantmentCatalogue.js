@@ -229,9 +229,15 @@ export function forcedEnchantments(type, param) {
   return { powers, sideEffects };
 }
 
+// Settings the Item Maker no longer sells. Pieces that carry one keep it (the law grandfathers rows laid before item law
+// 17, itemLaw.js MAKER_ERA_LEECH), so enchantmentSettings still prices them. Vampiric Effect "when strikes": D8, EQP-02.
+export const RETIRED_MAKER_PICKS = Object.freeze({ VampiricEffect: Object.freeze([1]) });
+export const retiredMakerPick = (type, param) => RETIRED_MAKER_PICKS[type]?.includes(param) === true;
+
 export const NO_ROOM_IN_ITEM = 'There is no room in the item for these enchantments.';
 
 export function pickEnchantment(type, param, { powers = [], sideEffects = [] } = {}) {
+  if (retiredMakerPick(type, param === undefined ? defaultParam(type) : param)) return null;
   const settings = enchantmentSettings(type, param);
   if (!settings) return null;
   const forced = forcedEnchantments(type, param);
@@ -336,7 +342,8 @@ export function primaryPickerList(selectingPowers, { item = null, powers = [], s
 export function primaryPick(type, { powers = [], sideEffects = [], selectingPowers = true, souls = null } = {}) {
   const labels = enchantmentParams(type);
   // Labels are positional over the full param list, so they pair up before the soul filter runs.
-  let params = enchantmentParamValues(type).map((param, i) => ({ param, label: labels[i] ?? String(param) }));
+  let params = enchantmentParamValues(type).map((param, i) => ({ param, label: labels[i] ?? String(param) }))
+    .filter((p) => !retiredMakerPick(type, p.param));
   if (type === 'SoulBound' && souls !== null) {
     const soulSet = new Set(souls);
     params = params.filter((p) => soulSet.has(p.param));

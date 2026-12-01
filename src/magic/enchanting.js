@@ -69,6 +69,9 @@ export function enchantmentRowCost(e) {
 }
 // itemLaw.js isMakerRow tests the same field, so the two must change together.
 export const makerLaid = (e) => e?.enchantCost !== undefined;
+// The item law version a row is laid under. The law judges a stamped row by the rules of its version and leaves
+// unstamped rows (laid before law 17) as they were. Raise it with ITEM_LAW_VERSION when the law adds a maker rule.
+export const MAKER_ROW_LAW = 17;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
@@ -183,7 +186,7 @@ export function applyEnchantments(item, enchantments, { owner = null, ctx = null
   // The owner must equip the item again, so its on-equip payloads run.
   unequipItem(owner, item);
   // Runtime readers look an enchantment up by its classic type number, so stored rows must not keep their keys.
-  item.enchantments = [...kept, ...applied.map((e) => ({ ...e, type: classicEnchantmentType(e.type) }))];
+  item.enchantments = [...kept, ...applied.map((e) => ({ ...e, type: classicEnchantmentType(e.type), law: MAKER_ROW_LAW }))];
   item.isIdentified = true;
   return item;
 }

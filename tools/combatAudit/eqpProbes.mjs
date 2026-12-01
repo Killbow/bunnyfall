@@ -42,12 +42,31 @@ const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 
 }
 
 // EQP-02: the Item Maker still sells Vampiric Effect (when strikes), retired from Rare flavours; it heals the whole blow.
+// S1.4 (D8): the picker no longer offers it, the law refuses a row laid at law 17+, and every strike heals <= LEECH_CAP %.
 {
+  const { primaryPick, pickEnchantment } = await import('../../src/magic/enchantmentCatalogue.js');
+  const { applyEnchantments } = await import('../../src/magic/enchanting.js');
+  const ench = await import('../../src/magic/enchantments.js');
+  const { LEECH_CAP } = await import('../../src/items/lootPowers.js');
   const v = enchantmentSettings('VampiricEffect', 1);
   const w = createWeapon(123, 9);
   const d = enchantDecision(w, [v], [], { gold: 1e9 });
   const retired = RARE_FLAVOURS.Weapons.find((f) => f.type === 6 && f.param === 1)?.retired === true;
-  say('EQP-02', d.kind === 'enchant' && retired, `item maker on Daedric Dai-katana: ${d.kind} cost ${v?.enchantCost}/${itemEnchantmentPower(w)}; Rare flavour retired=${retired}`);
+  const pick = primaryPick('VampiricEffect', {});
+  const offered = pick?.options?.map((o) => o.param) ?? (pick?.settings ? [pick.settings.param] : []);
+  const picked = pickEnchantment('VampiricEffect', 1)?.kind ?? null;
+  const made = applyEnchantments(createWeapon(123, 9), [v]);   // as the Item Maker lays it today (stamped)
+  const old = { ...made, enchantments: made.enchantments.map(({ law, ...e }) => e) };   // laid before law 17
+  const strike = (target, damage = 200) => {
+    const e = { health: 100, maxHealth: 10_000, items: [] };
+    ench.doItemEnchantmentPayloads(ench.PAYLOAD.Strikes, made, { entity: e, target, damage, ctx: {} });
+    return e.health - 100;
+  };
+  const healFoe = strike({ mobileType: 1 }), healPlayer = strike({ isPlayer: true });
+  say('EQP-02', offered.includes(1) || picked != null || healFoe > 200 * LEECH_CAP / 100 || healPlayer > 0,
+    `picker offers params ${JSON.stringify(offered)} (1 = when strikes), pickEnchantment(1)=${picked}; decision on Daedric Dai-katana if forced ${d.kind} cost ${v?.enchantCost}/${itemEnchantmentPower(w)}; `
+    + `heal on a 200 blow: monster ${healFoe}, player ${healPlayer} (cap ${ench.VAMPIRIC_LEECH_PCT}% = LEECH_CAP ${LEECH_CAP}: ${ench.VAMPIRIC_LEECH_PCT === LEECH_CAP}); `
+    + `law: new row ${JSON.stringify(itemFindings(made))}, row laid before law 17 ${JSON.stringify(itemFindings(old))}; Rare flavour retired=${retired}`);
 }
 
 // EQP-03: an Aetheric line of 50 in one element reaches the saving-throw immunity the rolled cap (45) is meant to prevent.

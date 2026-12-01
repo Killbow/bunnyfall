@@ -19,7 +19,7 @@ import { SIGIL_BANDS, sigilFloor, validSigil } from './sigil.js';
 import { setPieceKind, setById, WORLD_SET_IDS } from './sigilSets.js';
 import { BROKER_PRICES } from '../worldEvents/sigilBroker.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
-import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT } from '../magic/enchantmentCatalogue.js';
+import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick } from '../magic/enchantmentCatalogue.js';
 import { itemEnchantmentPower, craftedJewelRecipe, MAX_ENCHANTMENTS } from '../magic/enchanting.js';
 import { isStackable, ARROW_TEMPLATE, GOLD_TEMPLATE, GLASS_BOTTLE_TEMPLATE, LETTER_OF_CREDIT_TEMPLATE } from './inventory.js';
 import { setItemLaw, LOOT_STACK_MAX, ITEM_GROUP_NAME_BY_CLASS } from './loot.js';
@@ -281,6 +281,11 @@ const firstOwnRow = (/** @type {any} */ item) => (Array.isArray(item.enchantment
 
 // Frozen: only the Aetheric records the item maker took before it refused them keep the rows laid on them then.
 const MAKER_ERA_AETHERIC = new Set([...REGALIA, ...RAID_SET_PIECES].map((r) => r.id));
+// Rows the Item Maker lays carry the law version they were laid under (enchanting.js MAKER_ROW_LAW). From law 17 it
+// sells no retired setting (Vampiric Effect "when strikes", D8); an unstamped row was laid before and keeps it.
+export const MAKER_ERA_LEECH = 17;
+const rowLaw = (/** @type {any} */ e) => (isInt(e?.law) ? e.law : 0);
+const rowLawOk = (/** @type {any} */ e) => e?.law === undefined || (isInt(e.law) && e.law >= MAKER_ERA_LEECH && e.law <= ITEM_LAW_VERSION);
 function aethericFindings(/** @type {any} */ item) {
   if (!validSetMarks(copyOf(item))) return ['aetheric'];
   const rows = Array.isArray(item.enchantments) ? item.enchantments : [];
@@ -390,7 +395,8 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const key = TYPE_KEY[e.type];
     const parent = typeof e.parentEnchantment === 'string' ? e.parentEnchantment : 0;
     const row = key ? enchantmentSettings(key, e.param, { parent }) : null;
-    if (!row) return ['enchantments'];
+    if (!row || !rowLawOk(e)) return ['enchantments'];
+    if (rowLaw(e) >= MAKER_ERA_LEECH && !parent && retiredMakerPick(key, e.param)) return ['enchantments'];
     if (parent) forcedBy.set(parent, [...(forcedBy.get(parent) ?? []), { key, param: e.param }]);
     else chosen.push({ key, param: e.param, cost: row.enchantCost });
   }
