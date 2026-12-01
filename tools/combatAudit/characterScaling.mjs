@@ -13,6 +13,8 @@ import { hitPointsModifier, magicResist, spellPointsFor, statsToHit } from '../.
 import { healthRecoveryRate, fatigueRecoveryRate, spellPointRecoveryRate } from '../../src/player/rest.js';
 import { evenHpFloor } from '../../src/characters/levelEven.js';
 import { renownBonus } from '../../src/net/renown.js';
+import { classHpScale, classScaledHp, onlineFirmHp } from '../../src/characters/renownLayer.js';
+import { STAT_DEFS } from '../../src/net/firmament/firmamentLaw.js';
 import { LEVEL_CAP } from '../../src/characters/levelCap.js';
 import { ONLINE_BONUS_POOL } from '../../src/characters/levelEven.js';
 import { SKILLS } from '../../src/characters/skills.js';
@@ -125,14 +127,19 @@ export function rows(arena2) {
       const online = evenHpFloor(p, p.stats.endurance);
       const R = Math.min(50, L);
       const ren = renownBonus(R);
-      const firmHp = 75 + Math.floor((Math.max(p.rawMaxHealth, online)) * 15 / 100);
+      // F1 (M5): online health layers through the production class scale (renownLayer.js): Renown health and the
+      // Firmament's flat +75 line and shared +75 cap scale by hitPointsPerLevel / 13 (0.5..1.5); the +15% line does not.
+      // Before F1 this column modelled 75 + 15% uncapped; production caps the two lines together at the scaled 75.
+      const renHp = classScaledHp(p, ren.hp);
+      const floored = Math.max(p.rawMaxHealth, online);
+      const firmHp = onlineFirmHp(p, STAT_DEFS.hp.max, Math.floor(floored * STAT_DEFS.hpPct.max / 100), STAT_DEFS.hp.max);
       const low = toHitAgainst(p, L, { level: lv, isClass: false, stat: 40, material: 0 });
       const high = toHitAgainst(p, L, { level: Math.min(lv + 3, 50), isClass: true, stat: 70, material: Math.min(9, Math.floor(lv / 4)) });
       out.push({
         archetype: name, level: L, levelApplied: lv, class: p.career.name, hpPerLevel: p.career.hitPointsPerLevel,
         STR: p.stats.strength, INT: p.stats.intelligence, WIL: p.stats.willpower, AGI: p.stats.agility, END: p.stats.endurance, SPD: p.stats.speed, LUC: p.stats.luck,
-        hpOffline: p.rawMaxHealth, hpOnlineFloor: Math.max(p.rawMaxHealth, online), renownHp_R: ren.hp, hpOnlineRenownL: Math.max(p.rawMaxHealth, online) + ren.hp,
-        hpOnlineMaxFirm: Math.max(p.rawMaxHealth, online) + ren.hp + firmHp,
+        hpOffline: p.rawMaxHealth, hpOnlineFloor: floored, hpClassScale: +classHpScale(p).toFixed(3), renownHp_R: renHp, hpOnlineRenownL: floored + renHp,
+        hpOnlineMaxFirm: floored + renHp + firmHp,
         mp: p.maxMagicka, mpOnlineRenownL: p.maxMagicka + ren.mp, fatigue: maxFatigue(p),
         restHpPerHour: healthRecoveryRate(p), restMpPerHour: spellPointRecoveryRate(p), restFatPerHour: fatigueRecoveryRate(maxFatigue(p)),
         restHoursFullHp: +(p.rawMaxHealth / healthRecoveryRate(p)).toFixed(1),

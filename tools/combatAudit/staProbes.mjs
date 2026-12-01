@@ -28,6 +28,8 @@ import { _setMartialPowersClockForTests } from '../../src/characters/martialPowe
 import { effectiveSkill } from '../../src/characters/skillSoftcap.js';
 import { honorSkillMultiplier } from '../../src/party/honorLaw.js';
 import { tallySkill, SKILLS } from '../../src/characters/skills.js';
+import { setRenownLayer, onlineFirmHp } from '../../src/characters/renownLayer.js';
+import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
@@ -259,6 +261,18 @@ export function probes() {
     const rows = [1, 0.74, 0.55, 0.42, 0.19, 0.05, 0].map((k) => [k, armourKeepCurve(k)]);
     fixed('STA-armour-curve', rows.every(([k, c], i) => c >= k - 1e-9 && c >= ARMOUR_LEAST - 1e-9 && (i === 0 || c <= rows[i - 1][1] + 1e-9)) && Math.abs(armourKeepCurve(0.19) - 0.35) < 0.02,
       `keep ${rows.map(([k, c]) => `${k} -> ${c.toFixed(3)}`).join(', ')}`);
+  }
+  // 5g. F1 (owner decision M5, STA-12): online Renown health and the Firmament's flat +75 scale with the class's health
+  //     per level / 13, clamped 0.5..1.5 (a custom class by its own pick); offline there is no layer.
+  {
+    const at = (h, level) => { const e = { isPlayer: true, level: 50, career: h == null ? null : { hitPointsPerLevel: h }, maxHealth: 1e6, health: 1e6, stats: { endurance: 50 } }; setRenownLayer(e, level); return e.renownHp ?? 0; };
+    const top = renownBonus(RENOWN_MAX).hp;
+    const ren = [20, 6, 13, 30, 4, null].map((h) => at(h, RENOWN_MAX));
+    const firm = [20, 6, 13].map((h) => onlineFirmHp({ career: { hitPointsPerLevel: h } }, 75, 0, 75));
+    const pctKept = onlineFirmHp({ career: { hitPointsPerLevel: 6 } }, 0, 20, 75);
+    const offline = at(20, null);
+    fixed('STA-online-hp-class', ren.join() === [220, 73, 147, 220, 73, 147].join() && firm.join() === '112,37,75' && pctKept === 20 && offline === 0,
+      `Renown ${RENOWN_MAX} (+${top} for a class of 13): warrior 20 / mage 6 / 13 / custom 30 / custom 4 / no career -> ${ren.join(' / ')}; Firmament +75 -> ${firm.join(' / ')} (warrior / mage / 13); a mage's +20 from the % line ${pctKept}; offline ${offline}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);

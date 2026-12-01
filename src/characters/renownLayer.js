@@ -11,6 +11,34 @@ export const renownMpOf = (e) => (Number.isFinite(e?.renownMp) && e.renownMp > 0
 export const foldMpOf = (e) => { const v = e?._mods?.magicka; return Number.isFinite(v) && v > 0 ? Math.trunc(v) : 0; };
 export const onlineMpOf = (e) => renownMpOf(e) + foldMpOf(e);
 
+// F1 (owner decision M5, STA-12): the online flat health layers (Renown's health and the Firmament's flat health and its
+// +75 cap) scale with the class's health per level, career.hitPointsPerLevel / 13 clamped to 0.5..1.5 (a custom class
+// by its own 4..30 pick), so a warrior gains more than a mage, as offline. The even-health floor (levelEven.js) already
+// reads the class value and is not scaled again; magicka is not scaled.
+export const CLASS_HP_REFERENCE = 13;
+export const CLASS_HP_SCALE_LEAST = 0.5;
+export const CLASS_HP_SCALE_MOST = 1.5;
+const classHpPerLevel = (e) => {
+  const h = Number(e?.career?.hitPointsPerLevel);
+  return h > 0 ? Math.max(CLASS_HP_SCALE_LEAST * CLASS_HP_REFERENCE, Math.min(CLASS_HP_SCALE_MOST * CLASS_HP_REFERENCE, h)) : CLASS_HP_REFERENCE;
+};
+/** @param {any} e */
+export const classHpScale = (e) => classHpPerLevel(e) / CLASS_HP_REFERENCE;
+/**
+ * @param {any} e
+ * @param {number} hp
+ */
+export const classScaledHp = (e, hp) => (Number.isFinite(hp) && hp > 0 ? Math.floor((hp * classHpPerLevel(e)) / CLASS_HP_REFERENCE) : 0);
+/**
+ * The Firmament's health extra: the flat line and the shared cap scale with the class; the percentage line (of the
+ * class's own floored health) does not.
+ * @param {any} e
+ * @param {number} flat
+ * @param {number} pct
+ * @param {number} most
+ */
+export const onlineFirmHp = (e, flat, pct, most) => Math.max(0, Math.min(classScaledHp(e, most), classScaledHp(e, flat) + Math.max(0, Math.trunc(pct) || 0)));
+
 export function keepFraction(v, from, to) {
   if (!(v > 0) || !(from > 0) || !(to >= 0) || from === to) return v;
   return Math.min(to, Math.max(1, Math.round((v * to) / from)));
@@ -21,7 +49,8 @@ export function keepFraction(v, from, to) {
  * @param {number|null} level
  */
 export function setRenownLayer(entity, level) {
-  const r = Number.isSafeInteger(level) && level > 1 ? renownBonus(level) : { hp: 0, mp: 0 };
+  const r0 = Number.isSafeInteger(level) && level > 1 ? renownBonus(level) : { hp: 0, mp: 0 };
+  const r = { hp: classScaledHp(entity, r0.hp), mp: r0.mp };
   if (!entity) return r;
   const online = Number.isSafeInteger(level) && level >= 1;
   _levels.set(entity, online ? level : null);

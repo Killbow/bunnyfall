@@ -1,6 +1,6 @@
 "category","combines","cap","sources"
 "statAdd","add","liveStat ordinary clamp 0..100+statMax","fortify spells, drains, artifact, folds (loot/sets/firmament/festive)"
-"statPct","multiply ordinary stat once (sum of pcts)","NONE (after the clamp)","ability combatPercent"
+"statPct","multiply ordinary stat once (the largest pct)","largest single pct (after the clamp)","ability combatPercent"
 "statAddSurvival","add","penalty floored at live 5","survival"
 "statAddUnfloored","add","none (can kill)","disease, poison"
 "racialOverride","add (+) / curse (-) floored at live 1","100+statMax","lycanthropy, vampirism"

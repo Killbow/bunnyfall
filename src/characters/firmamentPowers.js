@@ -18,7 +18,7 @@ import { foeGroup } from '../items/lootPowers.js';
 import { healMine, manaMine } from '../player/playerHeal.js';
 import { killMana } from '../magic/manaIncome.js';
 import { playerDoor } from '../player/playerDoor.js';
-import { setOnlineLayerExtra, renownHpOf, renownMpOf } from './renownLayer.js';
+import { setOnlineLayerExtra, renownHpOf, renownMpOf, onlineFirmHp } from './renownLayer.js';
 import { evenHpOf } from './levelEven.js';
 import { weaponSkillUsed } from './weapons.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
@@ -152,7 +152,9 @@ export function firmamentLayer(entity = me()) {
   const baseMp = (entity.maxMagicka ?? 0) - renownMpOf(entity);
   const end = attributeGain(entity, 'endurance', (key) => c[key] ?? 0);
   const floored = baseHp + (Number.isFinite(entity.rawMaxHealth) ? evenHpOf(entity, (entity.stats?.endurance ?? NaN) + end) : 0);
-  setOnlineLayerExtra(entity, { hp: capAt('hp', (c.hp ?? 0) + pctOf(floored, c.hpPct ?? 0)), mp: capAt('mp', (c.mp ?? 0) + pctOf(baseMp, c.mpPct ?? 0)), end });
+  // F1 (M5): the flat health line and the +75 cap scale with the class's health per level (renownLayer.js onlineFirmHp).
+  const hp = onlineFirmHp(entity, capAt('hp', c.hp ?? 0), pctOf(floored, c.hpPct ?? 0), statDef('hp')?.max ?? 0);
+  setOnlineLayerExtra(entity, { hp, mp: capAt('mp', (c.mp ?? 0) + pctOf(baseMp, c.mpPct ?? 0)), end });
 }
 
 export const FIRMAMENT_POWERS = 'firmament';
