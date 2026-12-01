@@ -15,6 +15,11 @@ files:
   - src/items/itemFields.js
   - src/combat/core/foeTaken.js
   - src/characters/champions.js
+  - src/characters/firmamentPowers.js
+  - src/afflictions/poisons.js
+  - src/characters/passiveSpecials.js
+  - src/systems/survival/needs.js
+  - src/scenes/shared.js
   - tools/combatAudit/gapPeripheral.mjs
 routes: []
 tables: []
