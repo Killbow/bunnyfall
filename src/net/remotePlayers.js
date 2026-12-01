@@ -1,7 +1,7 @@
 // @ts-check
 import { composePaperDollPixels } from '../ui/paperDoll.js';
 import { skinShownFor } from '../characters/skinHide.js';
-import { skinArtOf, lookSkinId } from '../characters/customSkins.js';
+import { skinArtOf, skinArtState, lookSkinId } from '../characters/customSkins.js';
 import { equipTableOf } from '../characters/equip.js';
 import { createEquipTable } from '../characters/equipTable.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
@@ -232,12 +232,20 @@ export function peerLook(peer) {
   const look = peer?.look;
   if (!look?.sk) return look;
   const art = skinArtOf(look.sk);
-  const ok = !!art && !!peer.sub && art.owner === peer.sub && skinShownFor(peer.sub);
+  const shown = !!peer.sub && skinShownFor(peer.sub);
+  const ok = !!art && shown && art.owner === peer.sub;
   const c = peer._skinLook;
-  if (c && c.from === look && c.ok === ok) return c.out;
+  // While new art loads the peer keeps the skin it already wore, so a swap never shows the plain body.
+  const held = !ok && shown && !art && skinArtState(look.sk) === 'loading' && !!c?.out?.sk && skinArtState(c.out.sk) === 'ready';
+  const mode = ok ? 1 : held ? 2 : 0;
+  if (c && c.from === look && c.mode === mode) return c.out;
   let out = look;
-  if (!ok) { const { sk, ...rest } = look; out = rest; }  
-  peer._skinLook = { from: look, ok, out };
+  if (held) out = { ...look, sk: c.out.sk };
+  else if (!ok) { const { sk, ...rest } = look; out = rest; }
+  const pending = !!c && (c.pending || c.from.sk !== look.sk);
+  let swapped = false;
+  if (c && pending && c.out?.sk !== out.sk) { peer._skinSwapAt = Date.now(); swapped = true; }
+  peer._skinLook = { from: look, mode, out, pending: pending && !swapped };
   return out;
 }
 export const peerWearsSkin = (peer) => !!peerLook(peer)?.sk;

@@ -106,3 +106,6 @@ export function _resetSkinsForTests() { _skins.clear(); _worn = null; _look = un
 
 /** @param {SkinArt} art */
 export function _seedSkinForTests(art) { _skins.set(art.id, { art, at: Date.now() }); }
+
+/** @param {string} id */
+export function _markGoneForTests(id) { _skins.set(id, { gone: true, failedUntil: Date.now() + RETRY_MS }); }

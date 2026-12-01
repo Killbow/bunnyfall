@@ -47,6 +47,8 @@ import { checkpointWhenDue } from '../saves/onlineCheckpoint.js';
 import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
+import { createSkinSwapPuff } from '../render/skinSwapPuff.js';
+import { lookSkinId } from '../characters/customSkins.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { concealBits, hasActiveEffect, lookConcealBits } from '../magic/effects.js';
 import { COURT_TEXT, courtArenaAt } from '../world/gateArena.js';
@@ -1473,6 +1475,15 @@ export function createOnlineWorld(shared) {
   const PEER_FLINCH_S = 0.25;
   const peerHurtAge = (id) => { const t = shared.peerHurtAt.get(id); return t == null ? Infinity : performance.now() / 1000 - t; };
   const peerFlashOf = (id) => hitFlashStrength(peerHurtAge(id));
+  const skinPuff = createSkinSwapPuff({ renderer, effects: () => shared.modes?.liveHitEffects?.() ?? hitEffects });
+  let _puffSkin;
+  const skinPuffFrame = (list, dt) => {
+    for (const d of list) if (d._skinSwapAt > (d._skinPuffAt ?? 0) && d.shown) { d._skinPuffAt = d._skinSwapAt; skinPuff.at(shared.onlineToScene(d.shown), CAPSULE_HEIGHT); }
+    const mine = lookSkinId();
+    if (_puffSkin !== undefined && mine !== _puffSkin) skinPuff.at(player.pos, CAPSULE_HEIGHT);
+    _puffSkin = mine;
+    skinPuff.frame(dt);
+  };
   const peerFlashFrame = () => {
     for (const id of [...shared.peerHurtAt.keys()]) {
       const age = peerHurtAge(id);
@@ -1868,6 +1879,7 @@ export function createOnlineWorld(shared) {
     }
     if (shared.online.room) shared.remotePlayers.keepCorpses((r) => r === shared.online.room || ((isWorldRoom(r) || isCellRoom(r)) && (isWorldRoom(shared.online.room) || isCellRoom(shared.online.room))));
     shared.remotePlayers.sync(visiblePeers, shared.onlineToScene, { bodyHeight: (id) => shared.peerRiders.heightOf(id) || shared.peerBodies.heightOf(id) || shared.peerWalkers.heightOf(id), dt, eye: shared.travelView?.eye ?? player.pos, poseAgeMs: (p) => shared.online.poseAgeMs(p), conceal: veilOf, hidden: (id) => _hiddenPeers.has(id), grow: tvGrow, room: drawable });
+    skinPuffFrame(visiblePeers, dt);
     peerFlashFrame();
   };
   // A cast count that moves on a peer seen last frame is one cast; a peer not seen then is re-read silently,
