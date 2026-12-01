@@ -4,6 +4,7 @@ import { LIVE_EVENTS, CHAT_LANGS } from './wire.js';
 import { HUB_FIND_MAX } from './hubShards.js';
 import { rpText } from './chat.js';
 import { t } from '../ui/textManager.js';
+import { talkHelpLines } from './talk/talkWords.js';   // BUNNYFALL RP-TALK
 
 export const CHANNEL_COMMANDS = Object.freeze([
   Object.freeze({ names: Object.freeze(['world', 'g']), tab: 'world', wrap: null, help: '/world or /g <text>: to everyone online' }),
@@ -185,7 +186,7 @@ export const HELP_LINES = lazyLines([
 ]);
 
 export const breachHelpLine = () => t('chat.help.breach', '/breach answers your company’s call for the Elite Breach or opens its start window (/breach help lists its commands)');
-export const helpLines = () => [...HELP_LINES.slice(0, -1), breachHelpLine(), ...WHISPER_HELP_LINES, HELP_LINES[HELP_LINES.length - 1]];
+export const helpLines = () => [...HELP_LINES.slice(0, -1), breachHelpLine(), ...WHISPER_HELP_LINES, ...talkHelpLines(), HELP_LINES[HELP_LINES.length - 1]];
 export const WHISPER_HELP_LINES = Object.freeze(['/y, /yell or /shout <text>: Local, heard three times as far', '/low or /mutter <text>: Local, heard only close by', '/w, /whisper, /tell or /msg <name> <text>: a private line to one player ("quotes" around a full name)', '/reply or /re <text>: answer the last private line']);
 /** @param {string} text */
 export function breachCommandOf(text) {

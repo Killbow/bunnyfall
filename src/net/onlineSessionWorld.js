@@ -20,6 +20,7 @@ import { CARAVAN_VISIT_TEXT } from '../travel/caravanVisit.js';
 import { createChatPanel } from '../ui/chatPanel.js';
 import { createDmBanner } from '../ui/dmBanner.js';
 import { createNameLayer, nameLayerWanted } from '../ui/nameLayer.js';
+import { startTalk } from './talk/talkHost.js';   // BUNNYFALL RP-TALK
 import { profileView } from '../ui/profileWindow.js';
 import { hearRestart } from '../ui/restartCountdown.js';
 import { createSiegeHud } from '../ui/siegeHud.js';
@@ -309,6 +310,7 @@ export function createOnlineSessionWorld(shared) {
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
+    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt() });   // BUNNYFALL RP-TALK: bubbles, voices, languages, typing dots
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
@@ -321,7 +323,7 @@ export function createOnlineSessionWorld(shared) {
     };
     shared.online.onMuted = onMuted;
     shared.online.onBard = (m) => bardStage.heard(m);
-    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
+    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
     shared.online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) shared.chatLog.push('local', line); };
     shared.online.onIliac = (f) => shared.modes?.iliacOnlineFrame?.(f);
     shared.online.onGambit = (f) => shared.modes?.gambitOnlineFrame?.(f);
@@ -490,6 +492,7 @@ export function createOnlineSessionWorld(shared) {
         }
         { const w = whispers.onSend(tabId, text); if (w !== undefined) return w; }
         { const safe = chatSafety.onSend(tabId, text); if (safe != null) return safe; }
+        { const k = shared.talk?.onSend(tabId, text, chatSend, opts); if (k !== undefined) return k; }   // BUNNYFALL RP-TALK: /orcish, /say [lang], /speak, /voice
         if (/^\/mentor$/i.test(text.trim())) {
           shared.chatLog.push(tabId, { text: mentorStatusText(playerEntity), system: true });
           return true;
