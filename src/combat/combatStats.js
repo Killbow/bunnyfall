@@ -21,6 +21,7 @@ import { skillsLevel } from '../characters/enemyEntity.js';
 import { equipTableOf, EQUIP_SLOTS } from '../characters/equip.js';
 import { getItemHands, ITEM_HANDS } from '../characters/equipTable.js';
 import { clawMetalDamage } from './clawMetal.js';
+import { lowSkillToHit } from './balance/offence.js';
 
 const int = Math.trunc;
 const clamp = (x) => Math.max(3, Math.min(97, x));
@@ -94,11 +95,12 @@ function hitModel(ctx, swing, foe) {
   let base; let other;
   const dodge = skillValue(foe, SKILLS.Dodging);
   if (core.overhaul) {
-    base = Math.ceil(Math.fround(skill * 1.5)) + swing.toHit + prof.toHitMod + racial.toHitMod + (weapon ? pcaaoWeaponToHit(weapon) : 0);
+    base = Math.ceil(Math.fround(skill * 1.5)) + swing.toHit + prof.toHitMod + racial.toHitMod + (weapon ? pcaaoWeaponToHit(weapon) : 0)
+      + (entity?.isPlayer ? lowSkillToHit(skill) : 0);
     other = pcaaoAdrenalineRushToHit(entity, foe) + enchantChanceToHitMod(entity) + pcaaoStatDiffsToHit(entity, foe)
       - int(dodge / 2) + pcaaoAdjustmentsToHit(foe);
   } else {
-    base = skill + swing.toHit + prof.toHitMod + racial.toHitMod;
+    base = skill + swing.toHit + prof.toHitMod + racial.toHitMod + (entity?.isPlayer ? lowSkillToHit(skill) : 0);
     if (weapon) {
       base += formulaOverride('calculateWeaponToHit')?.(weapon) ?? (WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0) * 10;
       base = adjustWeaponHitChanceMod(entity, foe, base, 0, weapon);

@@ -23,7 +23,7 @@ related:
   - characters-paperdoll-and-bodies
   - vampire-vitae-blood-and-feeding
 invariants:
-  - "`lycanthropeAdvantages` (`src/afflictions/lycanthropy.js`) clears `statMods` and `skillMods` every round and on `morphSelf`, applying `LYCANTHROPE_STAT_MOD` (`+40`) and `LYCANTHROPE_SKILL_MOD` (`+30`) only while `isTransformed` is true."
+  - "`lycanthropeAdvantages` (`src/afflictions/lycanthropy.js`) clears `statMods` and `skillMods` every round and on `morphSelf`, applying `beastStatBonus(level)` and `beastSkillBonus(level)` (`src/combat/balance/offence.js` `OFFENCE.BEAST`: `+6` at level 1, `+12` at 30, `+15` at 45, never above `LYCANTHROPE_STAT_MOD` 40 / `LYCANTHROPE_SKILL_MOD` 30) only while `isTransformed` is true (R3.3, SIM-03).
   - "`morphHeals` grants transformation healing only when `nowMinutes - lastMorphHeal > MINUTES_PER_DAY`; equipping the Hircine Ring removes the transformation requirement without bypassing the daily heal cooldown."
   - "`clawMetalDamage` (`src/combat/clawMetal.js`) returns `Math.max(0, weaponMaterialModifier(plateMetal(metal)))` for an unbroken plate item equipped in the Gloves slot during beast form (otherwise `0`), adding flat damage without altering to-hit rolls, material gates, or silver doubling."
   - "Beast-form claw attacks count as bare hands and skip `weaponBlowMods` whenever `isInBeastForm` is true."
@@ -50,7 +50,7 @@ Lycanthropy restricts supernatural attribute and skill bonuses to active beast f
 
 ## Beast-Form Modifiers and Daily Morph Heal
 
-Unlike classic Daggerfall (`LycanthropyEffect.cs`), which granted `+40` attributes and `+30` skills in human form as well, `lycanthropeAdvantages` (`src/afflictions/lycanthropy.js`) zeroes `statMods` and `skillMods` each tick and on `morphSelf` (`src/magic/hostMagic.js`), applying `LYCANTHROPE_STAT_MOD` and `LYCANTHROPE_SKILL_MOD` only when `isTransformed` is true.
+Unlike classic Daggerfall (`LycanthropyEffect.cs`), which granted `+40` attributes and `+30` skills in human form as well, `lycanthropeAdvantages` (`src/afflictions/lycanthropy.js`) zeroes `statMods` and `skillMods` each tick and on `morphSelf` (`src/magic/hostMagic.js`), applying the level-scaled `beastStatBonus` / `beastSkillBonus` (R3.3) only when `isTransformed` is true.
 
 Transforming restores health only when `morphHeals` confirms `nowMinutes - lastMorphHeal > MINUTES_PER_DAY`. The Hircine Ring permits at-will transformation without resetting `lastMorphHeal`. `src/saves/save.js` bounds `lastMorphHeal` against clock rollback and treats an unset timestamp as `-Infinity` so a newly infected character heals on first morph.
 

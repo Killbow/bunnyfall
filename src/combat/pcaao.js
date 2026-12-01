@@ -30,7 +30,7 @@ import {
 } from './formulas.js';
 import { meanerMonstersOn } from './pcaaoMeanerMonsters.js';
 import { newOpening, openingBlow, criticalOpening } from './openingPool.js';
-import { OFFENCE, hyperbolicAboveKnee } from './balance/offence.js';
+import { OFFENCE, hyperbolicAboveKnee, lowSkillToHit } from './balance/offence.js';
 import { RR_VENDOR, rrAdjustWeaponHitChanceMod, rrAdjustWeaponAttackDamage } from '../mods/rrRealism.js';
 
 export { MEANER_MONSTERS, meanerMonstersRow, meanerMonstersOn } from './pcaaoMeanerMonsters.js';
@@ -828,6 +828,8 @@ export function pcaaoAttackDamage(attacker, target, {
   }
   // A departure: one skill-to-hit rule for every striker. The player's flat armor term of 100 stays, as in the mod.
   chanceToHitMod = Math.ceil(F(skill(attacker, skillID) * F(1.5)));
+  // A player's low weapon skill gets a floor term (R3.3, 13 C1, SIM-04): new characters stop missing most swings.
+  if (isPlayer(attacker)) chanceToHitMod += lowSkillToHit(skill(attacker, skillID));
   if (modules.criticalStrikesIncreaseDamage) {
     critSuccess = pcaaoCriticalStrike(attacker, rolls);
     if (critSuccess) {

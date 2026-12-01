@@ -42,6 +42,7 @@ import { sifritTitanDamage, SIFRIT_HP_PER_PLAYER, SIFRIT_SPELL_TAKEN } from '../
 import { partyToughness } from '../../src/party/partyScale.js';
 import { BLOW_TOPS, blowRoom, openBlowCeiling, closeBlowCeiling } from '../../src/characters/powerCeiling.js';
 import { registerWeaponBlowMod } from '../../src/characters/entityMods.js';
+import { beastStatBonus, beastSkillBonus } from '../../src/combat/balance/offence.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { allRecords, REF_TARGET } from './magicCatalogue.mjs';
 import { best, spellOfSlots } from './magicSpellmaker.mjs';
@@ -154,12 +155,14 @@ function stream(build, t, seed) {
   const layer = LAYERS[build.layers?.(t) ?? 'none'];
   const statsO = { ...st.s };
   let weapon = null, skill = st.skill;
-  if (build.beast) { for (const k of ['strength', 'agility', 'endurance', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + 40); skill = Math.min(t.online ? 140 : 100, skill) + 30; }
+  // Beast form's bonuses are the production ones for the tier's level (lycanthropy.js, R3.3: they grow with level).
+  const beastStat = beastStatBonus(t.L), beastSkill = beastSkillBonus(t.L);
+  if (build.beast) { for (const k of ['strength', 'agility', 'endurance', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + beastStat); skill = Math.min(t.online ? 140 : 100, skill) + beastSkill; }
   if (build.vampire) for (const k of ['strength', 'willpower', 'agility', 'speed']) statsO[k] = Math.min(t.online ? 115 : 100, (statsO[k] ?? 50) + 20);
   if (build.weapon != null) weapon = makeWeapon(build.weapon, st.mat);
   const str = statsO.strength;
-  // Beast form adds +30 Critical Strike with the other lycanthrope skills (lycanthropy.js:36-41, 162-169).
-  const crit = build.beast ? Math.min(t.online ? 140 : 100, st.crit) + 30 : st.crit;
+  // Beast form adds its skill bonus to Critical Strike with the other lycanthrope skills (lycanthropy.js).
+  const crit = build.beast ? Math.min(t.online ? 140 : 100, st.crit) + beastSkill : st.crit;
   const player = makePlayer({ str, skill, level: t.L, weapon, statsO, crit });
   if (build.beast) player.isInBeastForm = true;
   // Raw skills for the climb readers (weaponClimb / schoolPotency read entity.skills, not skillOverrides). Online, the

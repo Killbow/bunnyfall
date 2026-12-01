@@ -22,6 +22,7 @@ import { SOUND } from '../audio/soundClips.js';
 import { renownHpOf } from '../characters/renownLayer.js';
 import { endLycanthropyQuests } from './racialQuests.js';
 import { localizedText } from '../ui/textManager.js';
+import { OFFENCE, beastStatBonus, beastSkillBonus } from '../combat/balance/offence.js';
 
 export const LYCANTHROPY_CURSE_KEY = 'Lycanthropy-Curse';
 export const LYCANTHROPY_SPELL_TAG = 'lycanthrope';
@@ -32,8 +33,10 @@ export const NEED_TO_KILL_PERIOD = MINUTES_PER_DAY * DAYS_PER_MONTH;
 export const NEED_TO_KILL_HEALTH_LOSS_PER_MINUTE = 24.0 / MINUTES_PER_DAY;
 // Daggerfall Unity nags every 120 real seconds; this nags every 30 magic rounds instead.
 export const NEED_TO_KILL_NOTIFY_ROUNDS = 30;
-export const LYCANTHROPE_STAT_MOD = 40;
-export const LYCANTHROPE_SKILL_MOD = 30;
+// The most beast form may add. The bonus itself grows with level (R3.3, SIM-03: balance/offence.js OFFENCE.BEAST,
+// beastStatBonus / beastSkillBonus: +6 at level 1, +12 at 30, +15 at 45).
+export const LYCANTHROPE_STAT_MOD = OFFENCE.BEAST.statMost;
+export const LYCANTHROPE_SKILL_MOD = OFFENCE.BEAST.skillMost;
 export const LYCANTHROPE_STATS = Object.freeze(['strength', 'agility', 'endurance', 'speed']);
 export const LYCANTHROPE_SKILLS = Object.freeze([
   SKILLS.Swimming, SKILLS.Running, SKILLS.Stealth, SKILLS.CriticalStrike,
@@ -132,7 +135,7 @@ export function lycanthropyMagicRound(entity, { nowMinutes = 0, clockMinutes = n
     morphSelf(entity, { force: true, nowMinutes: clockMinutes, refreshHead });
   }
 
-  lycanthropeAdvantages(entry);
+  lycanthropeAdvantages(entry, entity.level);
 
   entity.minMetalToHit = entry.isTransformed ? WEAPON_MATERIALS.Silver : WEAPON_MATERIALS.Iron;
   entity.isInBeastForm = entry.isTransformed;
@@ -159,13 +162,15 @@ export function lycanthropyMagicRound(entity, { nowMinutes = 0, clockMinutes = n
 export const currentMaxHealth = (entity) =>
   Math.min(entity?.maxHealth ?? 0, (entity?.maxHealthLimiter ?? Infinity) + renownHpOf(entity));
 
-// Unlike Daggerfall Unity, the stat and skill advantages apply only in beast form.
-export function lycanthropeAdvantages(entry) {
+// Unlike Daggerfall Unity, the stat and skill advantages apply only in beast form, and they grow with the
+// lycanthrope's level (R3.3): a level-1 werewolf no longer out-hits a level-1 fighter six times over.
+export function lycanthropeAdvantages(entry, level = 45) {
   entry.statMods = {};
   entry.skillMods = {};
   if (!entry.isTransformed) return;
-  for (const stat of LYCANTHROPE_STATS) entry.statMods[stat] = LYCANTHROPE_STAT_MOD;
-  for (const skill of LYCANTHROPE_SKILLS) entry.skillMods[skill] = LYCANTHROPE_SKILL_MOD;
+  const stat = beastStatBonus(level), skill = beastSkillBonus(level);
+  for (const k of LYCANTHROPE_STATS) entry.statMods[k] = stat;
+  for (const k of LYCANTHROPE_SKILLS) entry.skillMods[k] = skill;
 }
 
 // Only one change a day heals, whichever way it goes; the Hircine Ring lifts the change limit, not this one.
@@ -191,7 +196,7 @@ export function morphSelf(entity, { force = false, nowMinutes = 0, refreshHead =
     entry.raceNameOverride = null;
   }
   entity.isInBeastForm = entry.isTransformed;
-  lycanthropeAdvantages(entry);
+  lycanthropeAdvantages(entry, entity.level);
   if (morphHeals(entry, nowMinutes)) {
     entity.health = currentMaxHealth(entity);
     entry.lastMorphHeal = nowMinutes;

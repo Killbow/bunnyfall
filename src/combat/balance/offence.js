@@ -26,11 +26,14 @@ export const OFFENCE = Object.freeze({
   // (-2..2), at most 60%; multiplier `1 + curve(0.05 * trunc(crit / 5))`: x2.0 at 100 as before, at most x2.8.
   CRIT: Object.freeze({ chanceMost: 60, knee: 1.0, span: 0.8 }),
   // R3.3 (13 C1, SIM-04): a player's low weapon skill gets a to-hit floor term, `slope * (knee - skill)` points below
-  // the knee. Players only (spec A RT-04).
-  TO_HIT_FLOOR: Object.freeze({ knee: 60, slope: 0.6 }),
-  // R3.3 (SIM-03): beast form's stat and skill bonuses grow with level, `base + perLevel * level`, up to the old flat
-  // +40 / +30.
-  BEAST: Object.freeze({ statBase: 5, statPerLevel: 1, statMost: 40, skillBase: 4, skillPerLevel: 0.75, skillMost: 30 }),
+  // the knee (skill 30: +6). Players only (spec A RT-04). Kept mild: benchmarks.mjs new-tier fights already take 4-8 s,
+  // and a steeper floor pushes the Claymore and the bow under 4 s.
+  TO_HIT_FLOOR: Object.freeze({ knee: 50, slope: 0.3 }),
+  // R3.3 (SIM-03): beast form's stat and skill bonuses grow with level, `base + perLevel * level` (+6 at level 1, +12
+  // at 30, +15 at 45), never above the old flat +40 / +30. Tuned on benchmarks.mjs: werewolf / Claymore fighter
+  // 1.00 / 0.84 / 1.17 / 1.27 at levels 1 / 5 / 15 / 30 (5.8 / 3.6 / 2.1 / 1.8 before). Every point of Speed past
+  // ~80 shortens the claw swing a frame, so a larger bonus at 30 breaks the 1.3x parity.
+  BEAST: Object.freeze({ statBase: 6, statPerLevel: 0.2, statMost: 40, skillBase: 6, skillPerLevel: 0.2, skillMost: 30 }),
   // R3.3 (D4, MEL-16): Hand-to-Hand's dice read the skill up to 100 as before; past 100 the dice grow as the weapon
   // families' mastery does (+1% per effective point), bending from +30% towards +40%.
   HAND_TO_HAND_PAST: Object.freeze({ knee: 30, span: 10 }),
@@ -51,3 +54,14 @@ export const openingComposite = (bonus) => 1 + hyperbolicAboveKnee(bonus, OFFENC
 /** The asymptotes, for readers that show or check them. */
 export const SUSTAINED_MOST = 1 + OFFENCE.SUSTAINED.knee + OFFENCE.SUSTAINED.span;
 export const OPENING_MOST = 1 + OFFENCE.OPENING.knee + OFFENCE.OPENING.span;
+
+/** R3.3: the to-hit points a player's low weapon skill gains (0 at and above the knee). @param {number} skill */
+export const lowSkillToHit = (skill) => (Number.isFinite(skill) && skill < OFFENCE.TO_HIT_FLOOR.knee
+  ? Math.round(OFFENCE.TO_HIT_FLOOR.slope * (OFFENCE.TO_HIT_FLOOR.knee - Math.max(0, skill))) : 0);
+/** R3.3 (D4): the skill Hand-to-Hand's dice read: itself up to 100, then +1 per point bending from +30 towards +40. */
+export const handToHandDiceSkill = (skill) => (skill > 100
+  ? 100 + hyperbolicAboveKnee(skill - 100, OFFENCE.HAND_TO_HAND_PAST.knee, OFFENCE.HAND_TO_HAND_PAST.span) : skill);
+/** R3.3 (SIM-03): beast form's stat bonus at a level. @param {number} level */
+export const beastStatBonus = (level) => Math.min(OFFENCE.BEAST.statMost, Math.round(OFFENCE.BEAST.statBase + OFFENCE.BEAST.statPerLevel * Math.max(1, level | 0)));
+/** R3.3 (SIM-03): beast form's skill bonus at a level. @param {number} level */
+export const beastSkillBonus = (level) => Math.min(OFFENCE.BEAST.skillMost, Math.round(OFFENCE.BEAST.skillBase + OFFENCE.BEAST.skillPerLevel * Math.max(1, level | 0)));

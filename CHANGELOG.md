@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: New characters miss less: a weapon skill below 50 now gets a small bonus to hit (+6 at skill 30), so your first fights are less of a coin toss. Enemies do not get it.
+- Changed: Beast form now grows with your level: +6 to Strength, Agility, Endurance and Speed and to the beast skills at level 1, +12 at level 30 and +15 at level 45, instead of +40 and +30 from the first day. A low-level werewolf no longer out-hits a fighter several times over.
+- Changed: Hand-to-Hand above 100 still makes your fists hit harder, but more slowly: up to about +30% at 130 and never more than +40%, the same reward weapons get from their skills past 100.
 - Changed: Critical hits now land at most 60% of the time, and every point of Luck now moves your chance a little (it used to change only every 25 points). A critical still doubles the hit at Critical Strike 100; above that it grows more slowly and never passes 2.8 times. A critical on a sneak attack or backstab adds into the same bonus pool instead of multiplying it.
 - Changed: Damage bonuses from gear, sigils, sets, Firmament stars, weapon mastery and martial paths now add together and then flatten out: the first +60% counts in full, more counts less and less, and all of them together stay under twice your normal hit. Endgame characters will hit noticeably softer; everyone else barely changes.
 - Changed: Backstabs, sneak attacks and the bonuses against unaware foes still add into one pool, but the pool now flattens out towards three times the normal hit instead of stopping at four. A sneak attack still doubles the hit; a backstab now deals two and a half times the hit instead of three.

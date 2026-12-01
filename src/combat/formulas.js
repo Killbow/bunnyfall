@@ -27,6 +27,7 @@ import { blowTaken } from './blowTaken.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, openingBlow } from './openingPool.js';
+import { lowSkillToHit, handToHandDiceSkill } from './balance/offence.js';
 import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups.js';
 
 // R2.4: the attack tail's terms (calculateAttackDamage), in the order they run
@@ -77,8 +78,10 @@ export const hitPointsModifier = (endurance) => Math.floor(endurance / 10) - 5;
 // Follows DFU, which drops classic's +1 on a negative modifier.
 export const healingRateModifier = (endurance) => Math.floor(endurance / 10) - 5;
 
-export const handToHandMinDamage = (skill) => Math.floor(skill / 10) + 1;
-export const handToHandMaxDamage = (skill) => Math.floor(skill / 5) + 1;
+// Past 100 the dice read handToHandDiceSkill: +1 per point bending from +30 towards +40, as the weapon families'
+// mastery bounds them (R3.3, owner decision D4, MEL-16). Up to 100 nothing changes.
+export const handToHandMinDamage = (skill) => Math.floor(handToHandDiceSkill(skill) / 10) + 1;
+export const handToHandMaxDamage = (skill) => Math.floor(handToHandDiceSkill(skill) / 5) + 1;
 
 export const WEAPON_MIN_DAMAGE = Object.freeze({
   Dagger: 1, Tanto: 1, Wakazashi: 1, Shortsword: 1, Broadsword: 1, Staff: 1, Mace: 1,
@@ -343,6 +346,8 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   }
   const attackSkill = weapon ? (weaponSkillUsed(weapon.templateIndex) ?? SKILLS.HandToHand) : SKILLS.HandToHand;
   let chanceToHitMod = skillValue(attacker, attackSkill) + toHitMod;
+  // The player's low-skill floor term, as the overhaul core (R3.3).
+  if (attacker.isPlayer) chanceToHitMod += lowSkillToHit(skillValue(attacker, attackSkill));
   let damageModifiers = damageMod;
   if (attacker.isPlayer) {
     const prof = proficiencyModifiers(attacker, weapon);
