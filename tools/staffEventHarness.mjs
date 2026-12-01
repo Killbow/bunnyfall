@@ -12,9 +12,9 @@ export const T0 = 1_000_000;
 export const eventOf = (over = {}) => ({ id: 'abc123', rg: 17, loc: 5, px: PX, py: PY, nm: 'Testburg', ct: 1, mt: [24], n: 60, m: 40, b: 20, bs: 200, bh: 10, hp: 0, at: T0, ue: 0, eb: 1, fb: 0, by: 'me', an: 1, ...over });
 
 /**
- * @param {{ ev?: any, players?: any[], foot?: number[]|null, failKinds?: number[], seconds?: number, killEvery?: number, bossDies?: boolean, onFrame?: (t: number, run: any) => void, host?: any }} o
+ * @param {{ ev?: any, players?: any[], foot?: number[]|null, failKinds?: number[], seconds?: number, killEvery?: number, bossDies?: boolean, onFrame?: (t: number, run: any) => void, host?: any, cellWord?: (w: any) => any }} o
  */
-export async function runEvent({ ev = eventOf(), players = [['me', [0, 0, 0], 5]], foot = [0, 0, 0], failKinds = [], seconds = 200, killEvery = 0.5, bossDies = false, onFrame, host = {} } = {}) {
+export async function runEvent({ ev = eventOf(), players = [['me', [0, 0, 0], 5]], foot = [0, 0, 0], failKinds = [], seconds = 200, killEvery = 0.5, bossDies = false, onFrame, host = {}, cellWord = (w) => w } = {}) {
   rp._resetRaidingParties();
   _resetStaffEvents();
   const e = validStaffEvent(ev);
@@ -51,7 +51,7 @@ export async function runEvent({ ev = eventOf(), players = [['me', [0, 0, 0], 5]
       if (room !== cell) return false;
       run.words.push(w);
       const called = staffBossCall(run.led, e);
-      const r = foldStaffWord(run.led, e, 'acct1', 'Rae', w, run.ms);
+      const r = foldStaffWord(run.led, e, 'acct1', 'Rae', cellWord(w), run.ms);
       if ((called || r.boss || r.credited) && staffEventDone(run.led, e)) run.led.ended = 1;
       queueMicrotask(() => rp.raidRelayWord({ k: 'sev', sev: staffLedgerState(run.led) }, cell));
       return true;

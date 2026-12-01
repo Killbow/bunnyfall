@@ -30,6 +30,21 @@ test('failing boss kind swaps after six tries', async () => {
   assert.ok(run.words.some((w) => w.bu === 1), 'the cell heard the boss is up');
 });
 
+test('spent event calls its boss', async () => {
+  // The cell credits at most 5 kills (credit lost on the way); every monster still stands and falls.
+  const run = await runEvent({ ev: eventOf({ n: 30, m: 30 }), cellWord: (w) => ({ ...w, n: Math.min(w.n, 5) }), seconds: 300 });
+  assert.ok(run.led.n <= 5, 'the meter never filled');
+  assert.equal(run.led.xc, 1, 'the spent event called its boss');
+  assert.ok(run.foes.some((f) => f.entity.staffBoss && !f.entity.staffBoss.mid), 'the boss stood');
+});
+
+test('runner reports where its boss stands', async () => {
+  const run = await runEvent({ foot: [0, 0, 0], players: [['me', [100, 0, 0], 5]], host: { eventOffset: (_raid, feet) => [Math.round(feet[0]), Math.round(feet[2])] } });
+  assert.ok(run.words.some((w) => w.bu === 1 && Array.isArray(w.bo)), 'a word carried the boss offset');
+  assert.ok(Array.isArray(run.led.bo), 'the cell kept it');
+  assert.equal(run.led.rn, 'Rae');
+});
+
 test('one boss per call across failures and swap', async () => {
   const run = await runEvent({ ev: eventOf({ b: 20, mt: [24] }), failKinds: [20], seconds: 260 });
   assert.equal(run.maxBosses, 1);

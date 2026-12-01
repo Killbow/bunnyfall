@@ -19,7 +19,7 @@ import { readRaidReceipt } from '../net/raidReceipt.js';
 import { worldRoom, isCellRoom } from '../net/wire.js';
 import { isWildRegion } from '../world/wildZone.js';
 import { noteAct } from '../systems/questlines/qlActs.js';
-import { staffRaids, staffRaidsEnded, staffRaidHere, staffRaider, staffRaidRoom, staffBossWanted, staffMidWanted, staffBossLost, staffBossByHand, staffBossToSay, staffEventBook, staffEventEnd, staffEventLedger, staffRaidOfKey } from './staffEvents.js';
+import { staffRaids, staffLedgerOf, staffRaidsEnded, staffRaidHere, staffRaider, staffRaidRoom, staffBossWanted, staffMidWanted, staffBossLost, staffBossByHand, staffBossToSay, staffEventBook, staffEventEnd, staffEventLedger, staffRaidOfKey } from './staffEvents.js';
 import { validStaffEventIn, staffEventKey } from '../net/staffEvent/staffEventLaw.js';
 import { readStaffReceipt } from '../net/staffEvent/staffEventReceipt.js';
 import { staffBossSpawnAt, staffBossKind } from './staffBossPlace.js';
@@ -1046,9 +1046,17 @@ export function staffEndLine(r) {
   return city ? t('staffEvent.overCity', 'The attack on the city of {place} is over.', args) : t('staffEvent.overArea', 'The attack on the area of {place} is over.', args);
 }
 function sayToCell(raid, t = localNow()) {
-  const w = validStaffEventIn({ k: 'w', id: raid.staff.id, px: raid.px, py: raid.py, n: Math.min(raid.killed, 9999), s: raid.struck ? 1 : 0, bu: raid.bossUp, bk: raid.bossDown, fb: Math.max(0, raid.bossFc), h: Math.min(raid.mine ?? 0, 9999), mu: raid.midStood ?? 0 });
+  const key = raidKey(raid);
+  // EXHAUSTED: every monster stood and fell, none stands, and the cell never called the boss.
+  const led = staffLedgerOf(raid.staff.id);
+  const ex = !!led && !led.bd && !staffRaidRoom(raid, 0, Infinity) && liveRaiders(key).length === 0 && !_live.some((e) => e.key === key && e.boss && !e.foe.dead);
+  // BOSS-WHERE: my own standing boss's offset from the pillar, for the staff panel.
+  const mine = _live.find((e) => e.key === key && e.boss && !e.foe.dead && Array.isArray(e.foe.ai?.feet));
+  const off = mine ? host().eventOffset?.(raid, mine.foe.ai.feet) ?? null : null;
+  const w = validStaffEventIn({ k: 'w', id: raid.staff.id, px: raid.px, py: raid.py, n: Math.min(raid.killed, 9999), s: raid.struck ? 1 : 0, bu: raid.bossUp, bk: raid.bossDown, fb: Math.max(0, raid.bossFc), h: Math.min(raid.mine ?? 0, 9999), mu: raid.midStood ?? 0,
+    ...(ex ? { ex: 1 } : {}), ...(Array.isArray(off) ? { bo: off.map((v) => Math.round(v)) } : {}), ...(mine && raid.bossSwapped ? { sw: 1 } : {}) });
   if (!w) return false;
-  const sig = `${w.n}.${w.s}.${w.bu}.${w.bk}.${w.fb}.${w.h}.${w.mu}`;
+  const sig = `${w.n}.${w.s}.${w.bu}.${w.bk}.${w.fb}.${w.h}.${w.mu}.${w.ex ?? 0}.${w.bo ? w.bo.map((v) => Math.round(v / 10)).join(',') : ''}.${w.sw ?? 0}`;
   if (_lastStaffWord && _lastStaffWord.id === w.id && _lastStaffWord.sig === sig && t - _lastStaffWord.at < RAID_WORD_MS) return false;
   if (!host().sendRaid?.(w, worldRoom(raid.px, raid.py))) return false;
   _lastStaffWord = { id: w.id, sig, at: t };
