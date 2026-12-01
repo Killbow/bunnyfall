@@ -10,6 +10,8 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Paralyze holds an elite, champion or raid leader for at most 10 seconds, and casting it again on anyone already held no longer restarts the hold.
 - Fixed: A Cast When Used item's spell that lands on you no longer refills your magicka through Spell Absorption. It hits you as cast.
 - Changed: Enemy spellcasters now pay for their spells with their own skill, not yours. How often an enemy can cast no longer depends on your Destruction: strong casters cast cheaply against everyone, weak ones (such as Imps) less often.
+- Fixed: Offline, Mercantile or Personality above 100 no longer drops shop prices to nothing (or below). Prices stop improving at 100, as online.
+- Fixed: Offline, a school skill above 110 no longer makes a mixed spell cheap by cancelling its other effects' cost. That effect costs nothing; the others cost what they should.
 
 ## 2026-11-29
 

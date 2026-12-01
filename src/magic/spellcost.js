@@ -8,12 +8,13 @@ import { pathCastSchool } from '../characters/arcanePaths.js';
 export const CAST_COST_FLOOR = 5;
 
 // Online, a skill past 100 prices as 100 scaled by 100 / skill, so bonuses past 110 never make a cost negative.
-// Offline, and up to 100, DFU's (110 - skill) term applies.
+// Offline, and up to 100, DFU's (110 - skill) term applies, floored at 0 so a skill past 110 prices its own effect at
+// nothing instead of cancelling the spell's other effects (identical to DFU up to 110).
 export const SPELL_COST_SKILL_REFERENCE = 100;
 export function skillScaledCost(value, skill, divisor, { online = isOnlinePage() } = {}) {
   const R = SPELL_COST_SKILL_REFERENCE;
   if (online && skill > R) return Math.trunc((value * (110 - R) * R) / (skill * divisor));
-  return Math.trunc(value * (110 - skill) / divisor);
+  return Math.max(0, Math.trunc(value * (110 - skill) / divisor));
 }
 
 const FUDGE = { A: 60, B: 100, offset: 160 };

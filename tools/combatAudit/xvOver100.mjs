@@ -326,6 +326,14 @@ summary.castCost.CAST_COST_FLOOR = CAST_COST_FLOOR;
     sellThere: first && calculateTradePrice(1000, 10, { mercantile: first, personality: 100 }, true, { online: false }),
     buyAt1000: calculateTradePrice(1000, 10, { mercantile: 1000, personality: 100 }, false, { online: false }) };
 }
+// S4.6 (magic/economy lane): both lanes haggle at Mercantile/Personality <= 100, so the legal max 1,004 buys and sells
+// at the 100 price; offline cast cost floors each effect at 0, so a Destruction 200 term no longer cancels Restoration.
+{
+  const at = (m, selling, online) => calculateTradePrice(1000, 10, { mercantile: m, personality: 100 }, selling, { online });
+  summary.s46Haggle = Object.fromEntries([false, true].map((online) => [online ? 'online' : 'offline',
+    { buyAt100: at(100, false, online), buyAt1004: at(1004, false, online), sellAt100: at(100, true, online), sellAt1004: at(1004, true, online) }]));
+  summary.s46CastCost = { offlineMixedDestr200: castCost(200, { online: false, mixed: true }).sp, offlineMixedDestr110: castCost(110, { online: false, mixed: true }).sp };
+}
 summary.hitFloor = PCAAO_HIT_CHANCE_MIN;
 
 // Silver vs Vampire (28) and Vampire Ancient (30): the same silver longsword roll against both careers.

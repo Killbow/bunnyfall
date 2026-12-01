@@ -32,7 +32,7 @@ invariants:
   - "PARTS_HULLS = [0]: only the Rowboat is sold as parts (mintParts) into the pack; every other hull is a deed (mintDeed) laid up at this port."
   - "Prices: shipBuyPrice / shipSalePrice use calculateCost + getTradePrice at SHIPYARD_QUALITY / SHIPYARD_PRICE_INDEX with live Mercantile and Personality."
   - "shipWorth = (value capped at new hull price + refitGold * REFIT_RESALE 0.5) * k, where k runs from SALE_FLOOR (0.6) for a wreck to 1 for a whole hull; never below 1."
-  - "Online sales are capped at half the counter's least ask (calculateTradePrice, ONLINE_SALE_SHARE) and haggle skills are clamped to ONLINE_HAGGLE_MAX; offline keeps DFU haggling."
+  - "Online sales are capped at half the counter's least ask (calculateTradePrice, ONLINE_SALE_SHARE) and haggle skills are clamped to ONLINE_HAGGLE_MAX in both lanes; offline keeps DFU haggling up to 100."
   - "saleRefusal order: not at port, crossed via customs (fleetCrossed), sailing, away, not here/laidup/packed, fighting, another player aboard, hands ashore, cargo in hold."
   - "shopBuysItem excludes BOAT_PARTS_TEMPLATE and BOAT_DEED_TEMPLATE: General Stores and Pawn Shops neither stock nor buy ships."
 traps:
