@@ -10,6 +10,7 @@ import { casterAt, expectedMagnitude } from './magicCatalogue.mjs';
 import { readSpellsStd } from '../../src/formats/spellsStd.js';
 import { calculateCastCost, CAST_COST_FLOOR, registerSpellCostMod, registerSpellFreeCast, TARGET_COST_MULT, effectCost } from '../../src/magic/spellcost.js';
 import { buildCustomSpell } from '../../src/magic/spellMaker.js';
+import { duplicateWeights } from '../../src/combat/balance/spells.js';
 import { applySpell, disintegrateRefuses } from '../../src/magic/effects.js';
 import { tryAbsorption, effectCastingCost, absorbRefund, SPELL_ABSORPTION } from '../../src/magic/absorption.js';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
@@ -31,8 +32,10 @@ const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : String(n));
 
 const DH = (lo, hi, llo, lhi, per) => ({ type: 4, subType: 0, settings: { magnitudeBaseLow: lo, magnitudeBaseHigh: hi, magnitudeLevelBase: llo, magnitudeLevelHigh: lhi, magnitudePerLevel: per } });
 const custom = (slots, rangeType = 2) => buildCustomSpell({ slots, rangeType, element: 4, name: 'xv', index: -999 });
-const sp = (spell, skill, online) => calculateCastCost(spell, casterAt(skill), { portMods: false, online }).sp;
 const playerAt = (skill, level) => ({ ...casterAt(skill, level), isPlayer: true });
+// Fix plan R3.5 (D5/D6): a made spell is priced as the PLAYER casting it, at the player's level (spellcost.js
+// customEffectCost); past skill 100 a spell prices as at 100 on both lanes, and three copies pay their duplicate weights.
+const sp = (spell, skill, online, level = 30) => calculateCastCost(spell, playerAt(skill, level), { portMods: false, online }).sp;
 
 // ---------------------------------------------------------------------------------------------------------------
 out('## 1. Cast floor and cost mods (spec B s1.1)');
@@ -46,7 +49,9 @@ out('## 1. Cast floor and cost mods (spec B s1.1)');
   registerSpellFreeCast('xv-free', () => true);
   const free = calculateCastCost(cheap, p, { online: false }).sp;
   registerSpellFreeCast('xv-free', null);
-  out(`floor ${CAST_COST_FLOOR}; cheap touch spell: ${base} sp; after a x0.255 cost mod: ${cut} sp; free-cast hook: ${free} sp`);
+  // R3.5 (MAG-11): the cost mods run before the floor and together take at most COST_CUT_MOST percent off.
+  out(`floor ${CAST_COST_FLOOR} (after the mods); cheap touch spell: ${base} sp; after a x0.255 cost mod: ${cut} sp; free-cast hook: ${free} sp`);
+  if (cut < CAST_COST_FLOOR) throw Error(`R3.5: a cost mod took a cast under the floor (${cut} sp)`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -54,7 +59,9 @@ out('\n## 2. Three-slot max Damage Health (spec B s1.1, 13,800 raw)');
 const MAX3 = custom([DH(100, 100, 100, 100, 1), DH(100, 100, 100, 100, 1), DH(100, 100, 100, 100, 1)], 2);
 for (const L of [30, 45]) {
   const raw = MAX3.effects.reduce((s, e) => s + expectedMagnitude(e, L), 0);
-  out(`L${L}: raw ${raw}; price at range: skill 100 offline ${sp(MAX3, 100, false)} sp, skill 140 online ${sp(MAX3, 140, true)} sp`);
+  const w = duplicateWeights(MAX3.effects);
+  const landed = MAX3.effects.reduce((s, e, i) => s + w[i] * expectedMagnitude(e, L), 0);
+  out(`L${L}: raw ${raw}, landed at the duplicate weights (R3.5, D6) ${landed}; price at range: skill 100 offline ${sp(MAX3, 100, false, L)} sp, skill 140 online ${sp(MAX3, 140, true, L)} sp`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -136,7 +143,7 @@ function killBySpell(where, spell, level, n, { seed = 1, fighters = n } = {}) {
 }
 const TRIPLE = custom([DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20), DH(1, 2, 99, 100, 20)], 2);
 const SINGLE = custom([DH(1, 2, 99, 100, 20)], 2);
-for (const L of [30, 45]) out(`cheap effect 1-2 + 99-100 per 20 lv: ${expectedMagnitude(TRIPLE.effects[0], L)} at L${L}; triple price s100 off ${sp(TRIPLE, 100, false)} sp, s140 on ${sp(TRIPLE, 140, true)} sp; single ${sp(SINGLE, 100, false)} / ${sp(SINGLE, 140, true)} sp; 3x max DH ${sp(MAX3, 100, false)} / ${sp(MAX3, 140, true)} sp`);
+for (const L of [30, 45]) out(`cheap effect 1-2 + 99-100 per 20 lv: ${expectedMagnitude(TRIPLE.effects[0], L)} at L${L}; triple price s100 off ${sp(TRIPLE, 100, false, L)} sp, s140 on ${sp(TRIPLE, 140, true, L)} sp; single ${sp(SINGLE, 100, false, L)} / ${sp(SINGLE, 140, true, L)} sp; 3x max DH ${sp(MAX3, 100, false, L)} / ${sp(MAX3, 140, true, L)} sp`);
 const FASTEST = CAST_RECOVER_S / 2.0, PLAIN = CAST_RECOVER_S / 1.0;
 out(`cast repeat: ${fmt(FASTEST, 2)} s at castRate 2.0 (clamp), ${fmt(PLAIN, 2)} s at 1.0; cap per write court n=1: ${Math.ceil(SL.sifritHpFor(1) * SL.SIFRIT_HIT_CAP)}, open n=1: ${EF.staffBossHit(1e9, SL.sifritHpFor(1), 1)}`);
 out('| where | spell | L | casts to kill (solo, WIL-50 saves) | writes | writes/cast | TTK at 0.35 s (casts-1) | TTK at 0.70 s | spec |');

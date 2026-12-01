@@ -13,7 +13,7 @@ import {
 import { corpsePrefabStruck } from '../characters/corpseMarker.js';
 import { toBoxLocal } from '../systems/naval/navalBallistics.js';
 import { silenceBlocksCast, silencedText, pressButtonToFireSpellText, DOOR_SPELL_TEXT, SOUL_TRAP_TEXT } from './mysticism.js';
-import { calculateCastCost, castSchool, EFFECT_COST_TABLE } from './spellcost.js';
+import { calculateCastCost, rawCastCost, castSchool, EFFECT_COST_TABLE } from './spellcost.js';
 import { tellSpellLanded } from './spellPower.js';
 import '../characters/arcanePowers.js';
 import '../characters/firmamentPowers.js';
@@ -204,7 +204,9 @@ export function createPlayerMagic({
   const playerCaster = (cast = null) => ({ entity: playerEntity, sinks: playerSinks, cast });
   const tookOf = (r, before) => { const d = Number.isFinite(r?.damage) ? r.damage : 0; return Number.isFinite(before) ? Math.max(0, Math.min(d, before)) : d; };
   // A free ready (Cast When Used item, trap payload) is marked, so its self-hit cannot feed absorption (absorption.js).
-  const newCast = (cost, free = false) => ({ cost: Number.isFinite(cost) && cost > 0 ? cost : 0, ...(free ? { free: true } : {}) });
+  // R3.5: `raw` is the cast's price before the cost modifiers (spellcost.js rawCastCost), so the damage path can count
+  // what the modifiers saved inside the spell composite (spellPower.js castEfficiency).
+  const newCast = (cost, free = false, raw = 0) => ({ cost: Number.isFinite(cost) && cost > 0 ? cost : 0, ...(raw > 0 ? { raw } : {}), ...(free ? { free: true } : {}) });
   const giftGate = createGiftLineGate(giftClockMs);
   function sayGift(line, fresh = false) { if (line && giftGate(line, fresh)) say(line); }
   let _lastArm = null;
@@ -805,7 +807,7 @@ export function createPlayerMagic({
       giftFx(sp, bodyMid(mine));
       return done(true);
     }
-    const cast = newCast(cost, readiedFree);
+    const cast = newCast(cost, readiedFree, readiedFree || !(cost > 0) ? 0 : rawCastCost(sp, playerEntity).sp);
     if (sp.rangeType === 0) {
       tallyCastSkills(sp);
       const r = applySpellToPlayer(sp, effectiveLevel(playerEntity), playerCaster(cast));

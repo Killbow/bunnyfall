@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Spells you make at the Spell Maker now cost magicka (and gold) for what they do at your current level: the "per level" part of a spell is priced at the level you cast it, so the same spell costs more as you level. Spells you already made keep working at their new price.
+- Changed: Putting the same effect in a spell two or three times still works, but each copy counts half as much as the one before (three copies hit about 1.75 times as hard as one) and is priced the same way. Damage and healing over time now cost what they deal over their whole duration.
+- Changed: Spell cost cuts from gear and Firmament stars together take at most half off a spell, and no spell costs less than 5 magicka after them. Skill past 100 makes your spells stronger, not cheaper: a spell costs what it costs at 100. Spell power, school mastery past 100 and cost cuts now flatten out together the way weapon bonuses do.
 - Changed: Skills past 100 now grow more slowly when gear pushes them high: everything up to 140 (the most you can earn) counts in full, more counts less and less, and no skill goes past 200. This replaces the flat +40 limit on skill bonuses from gear; a single +15 piece on a maxed skill now adds +12.
 - Changed: Dodging above 100 still makes you harder to hit, but more slowly, and it can no longer make a boss or elite miss more than half its blows. Talking a creature down with a language skill now works at most 65% of the time.
 - Changed: New characters miss less: a weapon skill below 50 now gets a small bonus to hit (+6 at skill 30), so your first fights are less of a coin toss. Enemies do not get it.

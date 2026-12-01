@@ -131,3 +131,44 @@ Moved, and why:
 
 Not in this half: `PSIJIC_SEAL_EPOCH` 0 -> 1 (D16) and the D7 spell refund ship with R3b. Browser testing was not
 possible in this session (no browser); `npx vite build` fails with EMFILE on this machine, as on the base.
+
+# R3 progress, second half (R3.5-R3.7 and the R3 migration)
+
+Same worktree. Before-numbers come from a detached worktree of `origin/combat/r3-4-skills` (`.claude/worktrees/r3b-base`).
+
+## R3.5 spell economy (branch `combat/r3-5-spells`, base `combat/r3-4-skills`)
+
+Done:
+- `src/combat/balance/spells.js` (new leaf, `BALANCE.SPELLS`): `CAST_COST_FLOOR` 5, `COST_CUT_MOST` 50,
+  `LEVEL_PRICE_REF` 15, `PER_ROUND_KEYS`, `DUPLICATE_WEIGHT` 0.5 and `duplicateWeights`.
+- `spellcost.js`: a player's cast of a `custom` record (Spell Maker, ready-made, signature; never SPELLS.STD, never a
+  `minimumCastingCost` power) is priced by `customEffectCost` at the caster's level every cast (D5): each per-level
+  part costs `max(B plus / per, B plus floor(L / per) / 15)` gold, base parts unrounded, per-round effects (Continuous
+  Damage, Regenerate) pay their magnitude per round of duration (MAG-04, MAG-07), repeats pay 0.5^i (D6), the sp sum is
+  rounded up once (MAG-02, MAG-03). Cost mods run first, together at most -50% (MAG-11), then the floor 5. Every spell
+  prices as at skill 100 past 100 on both lanes (A4: skill past 100 pays as potency; MAG-17). SPELLS.STD keeps DFU's
+  coefficients and truncation. `rawCastCost` is exported; `editedEffectCost` reads the same price.
+- `effects.js`: a repeated effect's magnitude and chance land at its duplicate weight (no SPELLS.STD, Bunnyfall or
+  signature record repeats an effect: checked over all 133 catalogue records).
+- `spellPower.js` (MAG-10, the spell half R3.1 left): potency x spell power x the cast's cost efficiency (`raw / paid`,
+  carried by hostMagic's `newCast`) pass the sustained composite (x2.0); the efficiency is divided back out, so a cost
+  cut is offence for a magicka-bound caster and is bounded with the rest.
+- Probes: `magicSpellmaker.mjs` prices as a player at the row's level, searches the real-valued frontier with duplicate
+  weights (combinations thinned to 600 points a layer: best found, not proven best) and prints the R3.5 check;
+  `benchmarks.mjs` / `magicSustain.mjs` pass `raw` in the cast and pick "efficient" under a fifth of the pool (a bigger
+  made spell is never cheaper per point now); `magicParalyze.mjs` and `xvMagicBosses.mjs` price at the row's level
+  (xvMagicBosses throws if a cost mod takes a cast under the floor).
+
+Tuning: `LEVEL_PRICE_REF` 10 / 15 / 20 gave end custom 0.56 / 0.82 / 1.02x the Claymore and opt custom 0.99 / 1.16 /
+1.59x (with the efficiency composite); 15 is the one in band on both. Without the efficiency term, opt Fireball (5 sp
+at the floor) stayed at 1.7x and opt custom at 2-4x whatever the level price: the 5-sp floor, the x3 INT + 75 pool and
+the cost cuts were outside every bound.
+
+Acceptance (benchmarks.mjs --n 100, DPS over 60 s; before -> after):
+- end L30 (offline lane): Claymore 32.8; Fireball 31.6 -> 31.6 (**0.96x**); custom efficient 99.1 -> 26.4 (**0.80x**);
+  custom DoT + efficient 409.8 -> 26.4 (the DoT is priced by its rounds and no longer fits the pool).
+- opt L30 (online lane): Claymore 102.2; Fireball 408.1 -> 126.8 (**1.24x**); custom efficient 1,202 -> 101.2
+  (**0.99x**); DoT + efficient 2,025.6 -> 101.2.
+- extreme L45: Fireball 600.8 -> 210.3, custom 1,820.4 -> 116 (Claymore 147.4).
+- magicSpellmaker L30 best made damage/sp (1-3 effects, any range) / Fireball's at the same skill and lane: 1.38 / 1.36
+  / 1.23 / 1.23 at skill 50 / 75 / 100 / 140 online (**<= 2x**; was 35 vs 17.3 at s100, 72.3 at s140 online).

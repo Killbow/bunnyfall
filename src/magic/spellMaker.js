@@ -1,7 +1,7 @@
 // Spell maker rules, ported from Daggerfall Unity (MIT, Daggerfall Workshop). A made spell is a classic SPELLS.STD
 // record with a negative index, so it casts like a stock spell; saves store the whole record (saves/save.js).
 
-import { calculateCastCost, effectCost } from './spellcost.js';
+import { calculateCastCost, customEffectCost } from './spellcost.js';
 import { skillValue } from '../characters/skills.js';
 import { MAGIC_ONLY_KEYS } from './effects.js';
 import { totalGoldAmount, deductGold } from '../justice/court.js';
@@ -190,10 +190,12 @@ export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '',
 export function spellMakerCost(spell, entity) { return calculateCastCost(spell, entity); }
 
 // DFU's per-effect label has no target multiplier or 5-point floor, so it can read lower than the spell's total.
+// R3.5: the label prices the effect as the cast will, at the caster's current level (customEffectCost), rounded up.
 export function editedEffectCost(slot, entity) {
   if (!slot || slot.type == null || slot.type < 0) return { gold: 0, sp: 0 };
   const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
-  return effectCost({ type: slot.type, subType: slot.subType ?? -1, ...st }, (id) => skillValue(entity, id));
+  const c = customEffectCost({ type: slot.type, subType: slot.subType ?? -1, ...st }, (id) => skillValue(entity, id), entity?.level ?? 1);
+  return { gold: Math.ceil(c.gold - 1e-9), sp: Math.ceil(c.sp - 1e-9) };
 }
 
 export const SPELLBOOK_TEMPLATE_INDEX = 132;

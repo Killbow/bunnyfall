@@ -4,8 +4,9 @@
 import { foeDamageMult } from '../world/wild/cromwark.js';
 import { savingThrow, rollMagnitude, EFFECT_FLAGS, careerTolerance, isDamageHealthEffect } from './spellcast.js';
 import { mentorDamageTakenMult } from '../characters/mentorMode.js';
-import { spellPowerMult, spellPierce, schoolMult } from './spellPower.js';
+import { spellPowerMult, spellPierce, schoolMult, castEfficiency } from './spellPower.js';
 import { castSchool } from './spellcost.js';
+import { duplicateWeights } from '../combat/balance/spells.js';
 import { noteFeudHarm, elementFeudClass } from '../revenants/feudLedger.js';
 import { raceById, raceByKey } from '../characters/races.js';
 import { STAT_KEYS_ORDER, FATIGUE_MULTIPLIER, maxFatigue, increaseDrainMagnitude, liveStat } from '../characters/statMods.js';
@@ -240,6 +241,7 @@ export const isParalyze = (e) => e.type === 0 && classicSub(e) === 255;
 // Unlike duration, the chance has no minimum level multiplier of 1, as in classic.
 export const chanceValue = (e, casterLevel) =>
   e.chanceBase + e.chanceMod * Math.floor(casterLevel / Math.max(1, e.chancePerLevel));
+const plainChanceValue = chanceValue;
 
 export const isCureDisease = (e) => e.type === 3 && e.subType === 0;
 export const isCurePoison = (e) => e.type === 3 && e.subType === 1;
@@ -317,14 +319,15 @@ const casterScaledOnly = (n, ent) => {
   const v = n > 0 && ent && !ent.isPlayer && Number.isFinite(ent.damageScale) && ent.damageScale !== 1 ? Math.max(1, Math.round(n * ent.damageScale)) : n;
   return v > 0 && ent && !ent.isPlayer && foeDamageMult() > 1 ? Math.max(1, Math.round(v * foeDamageMult())) : v;
 };
-export const casterDamageScaled = (n, ent, target = null, school = null) => {
+// R3.5: `eff` is the cast's cost efficiency (spellPower.js castEfficiency), counted inside the spell composite.
+export const casterDamageScaled = (n, ent, target = null, school = null, eff = 1) => {
   let v = casterScaledOnly(n, ent);
   if (v > 0 && target?.isPlayer && !target.peer && !ent?.isPlayer) {
     const m = mentorDamageTakenMult(target);
     if (m > 1) v = Math.max(1, Math.round(v * m));
   }
   if (v > 0) {
-    const p = spellPowerMult(ent, target, school == null ? {} : { school });
+    const p = spellPowerMult(ent, target, school == null ? { eff } : { school, eff });
     if (p !== 1) v = Math.max(1, Math.round(v * p));
   }
   return v;
@@ -332,7 +335,7 @@ export const casterDamageScaled = (n, ent, target = null, school = null) => {
 
 function runEffectRound(a, target, sinks, rolls) {
   if (a.kind === 'continuousDamage') {
-    const n = casterDamageScaled(effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls, a.caster), a.caster, target, a.school);
+    const n = casterDamageScaled(effectMagnitude(a.effect, a.casterLevel, a.saveScaled ?? true, a.element, a.flag, target, rolls, a.caster), a.caster, target, a.school, a.castEff ?? 1);
     if (n > 0 && target?.isPlayer && a.caster && !a.caster.isPlayer) markPlayerHarm(a.caster);
     if (n > 0 && sinks.hurt) sinks.hurt(n, { fromPlayer: !a.caster || !!a.caster.isPlayer, bundleDuel: !!a.bundleDuel, round: true, element: a.element ?? null, cast: ++_castSeq });
     if (n > 0 && target && !target.isPlayer && (!a.caster || (a.caster.isPlayer && !a.caster.peer))) noteFeudHarm(target, elementFeudClass(a.element), n);
@@ -408,8 +411,14 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
   const saveFlag = () => flag;
   const isDirectDamage = (e) => isDamageHealth(e) || isDamageFatigue(e) || isDamageSpellPoints(e);
   const saveFeedback = { saved: 0 };
-  const magnitude = (e) => effectMagnitude(e, casterLevel, saveScaled, saveElement(e), saveFlag(e), target, rolls, caster?.entity ?? null, isDirectDamage(e) ? (p) => { if (p <= 0) saveFeedback.saved++; } : null);
+  // R3.5 (D6): a repeated effect (same type and subtype) lands its magnitude and chance at 0.5^i (balance/spells.js).
+  const dupWeights = duplicateWeights(spell.effects);
+  const dupW = new Map((spell.effects ?? []).map((e, i) => [e, dupWeights[i]]));
+  const weighed = (n, e) => { const w = dupW.get(e) ?? 1; return w === 1 || !(n > 0) ? n : Math.round(n * w); };
+  const chanceValue = (e, lvl) => weighed(plainChanceValue(e, lvl), e);
+  const magnitude = (e) => weighed(effectMagnitude(e, casterLevel, saveScaled, saveElement(e), saveFlag(e), target, rolls, caster?.entity ?? null, isDirectDamage(e) ? (p) => { if (p <= 0) saveFeedback.saved++; } : null), e);
   const schoolOf = (e) => castSchool(caster?.entity ?? null, spell, e);
+  const castEff = castEfficiency(caster?.cast);
   const noSchool = ctx.heldItem != null || (ctx.reflectedCount ?? 0) > 0;
   const potencyOf = (e, self) => (noSchool ? 1 : schoolMult(caster?.entity ?? null, target, schoolOf(e), { self }));
   const selfSchoolCaster = () => (noSchool ? null : caster?.entity ?? null);
@@ -483,7 +492,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       continue;
     }
     if (isDamageHealth(e)) {
-      const n = casterDamageScaled(magnitude(e), caster?.entity, target, schoolOf(e));
+      const n = casterDamageScaled(magnitude(e), caster?.entity, target, schoolOf(e), castEff);
       out.damage += n;
       if (n > 0 && sinks.hurt) sinks.hurt(n, { element: spell.element ?? null, cast: castId });
       handleAttackFromSource(caster?.entity ?? null);
@@ -495,7 +504,7 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       if (rounds > 0) {
         const inc = findInc((a) => a.kind === 'continuousDamage');
         if (inc) renewActing(inc, rounds, target, sinks, rolls);
-        else pushActive(target, { kind: 'continuousDamage', effect: e, casterLevel, caster: caster?.entity ?? null, element: spell.element, flag, saveScaled, school: schoolOf(e), roundsRemaining: rounds }, sinks, rolls);
+        else pushActive(target, { kind: 'continuousDamage', effect: e, casterLevel, caster: caster?.entity ?? null, element: spell.element, flag, saveScaled, school: schoolOf(e), ...(castEff > 1 ? { castEff } : {}), roundsRemaining: rounds }, sinks, rolls);
         out.continuous++;
       }
       continue;

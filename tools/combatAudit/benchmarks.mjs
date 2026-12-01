@@ -32,7 +32,7 @@ import { newMods } from '../../src/characters/entityMods.js';
 import { blowSkillOf, weaponPastPct } from '../../src/characters/weaponMastery.js';
 import { playerAttackOptions } from '../../src/combat/playerWeapon.js';
 import { buildAt } from '../heroMeasure.mjs';
-import { calculateCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
+import { calculateCastCost, rawCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
 import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
 import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
 import { CAST_RECOVER_S, castReleaseS } from '../../src/combat/fpsSpellCasting.js';
@@ -204,7 +204,7 @@ function stream(build, t, seed) {
       me.magicka -= cost; casts++;
       const at = now + release;
       const save = now; now = at;
-      applySpell(sp, t.L, target, sinks, rng, { entity: me, cast: { cost } });
+      applySpell(sp, t.L, target, sinks, rng, { entity: me, cast: { cost, raw: rawCastCost(sp, me).sp } });
       now = save + castGap;
       continue;
     }
@@ -237,7 +237,14 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.fl
 
 // --- builds ------------------------------------------------------------------------------------------------------
 const { Longsword: LONGSWORD, Claymore: CLAYMORE, Dagger: DAGGER, Mace: MACE, Dai_Katana: DAI, Long_Bow: LONGBOW } = WEAPONS;
-const effSpell = (t) => { setLane(t); return best(2, t.L, t.online ? 140 : mageAt(t.L).destr, !!t.online)?.spell; };
+// R3.5: a made spell's per-level part is priced at the caster's level, so a bigger spell is never cheaper per point and
+// the most efficient one can outgrow the pool: "efficient" is the best damage per sp among spells of at most a fifth
+// of the caster's pool (five casts or more per pool).
+const effSpell = (t, st) => {
+  setLane(t);
+  const pool = caster(t, st, t.online ? { power: 0 } : null).maxMagicka;
+  return best(2, t.L, t.online ? 140 : mageAt(t.L).destr, !!t.online, { budget: Math.floor(pool / 5) })?.spell;
+};
 const BUILDS = [
   { id: 'Pure melee (Claymore)', weapon: CLAYMORE, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },
   { id: 'Pure ranged (Long Bow)', weapon: LONGBOW, ranged: true, layers: (t) => (t.all ? 'ceiling' : t.online ? 'opt' : 'none') },

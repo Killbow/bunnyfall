@@ -9,7 +9,7 @@
 // one combined +75 cap, as production does (firmamentPowers.js:142, capAt :50).
 import fs from 'node:fs';
 import path from 'node:path';
-import { calculateCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
+import { calculateCastCost, rawCastCost, registerSpellCostMod } from '../../src/magic/spellcost.js';
 import { registerSpellPowerMod } from '../../src/magic/spellPower.js';
 import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
 import { CAST_RECOVER_S } from '../../src/combat/fpsSpellCasting.js';
@@ -87,7 +87,7 @@ function fight(p, rotation, seed) {
       if (me.magicka >= cost) {
         me.magicka -= cost; spent += cost; casts++;
         const before = me.magicka;
-        const r = applySpell(sp, me.level, target, sinks, rolls, { entity: me, cast: { cost } });
+        const r = applySpell(sp, me.level, target, sinks, rolls, { entity: me, cast: { cost, raw: rawCastCost(sp, me).sp } });
         if (p.path) pathLanded({ caster: me, target, foe: null, spell: sp, r, took: r.damage, cast: { cost } });
         refunded += me.magicka - before;
         nextCast = now + interval;
@@ -132,7 +132,9 @@ for (const p of PROFILES) {
   for (const x of picks) rows.push(run(p, `STD ${x.s.name.replace(/,/g, "")} (${x.c} sp)`, () => x.s));
   const skillForBest = p.online ? 140 : p.destr;
   const nuke = best(2, p.level, Math.round(skillForBest), p.online, { budget: pool, metric: 'dmg' })?.spell;
-  const eff = best(2, p.level, Math.round(skillForBest), p.online)?.spell;
+  // R3.5: the most efficient made spell can outgrow the pool (per-level parts priced at the level), so efficient is the
+  // best damage per sp among spells of at most a fifth of the pool.
+  const eff = best(2, p.level, Math.round(skillForBest), p.online, { budget: Math.floor(pool / 5) })?.spell;
   if (nuke) rows.push(run(p, 'custom nuke: biggest Damage Health at range that fits the pool', () => nuke));
   if (eff) rows.push(run(p, 'custom efficient: best Damage Health per sp at range', () => eff));
   const dot = spellOfSlots([{ type: 1, subType: 0, settings: { magnitudeBaseLow: 1, magnitudeBaseHigh: 2, magnitudeLevelBase: 99, magnitudeLevelHigh: 100, magnitudePerLevel: 1, durationBase: 1, durationMod: 1, durationPerLevel: 1 } }], 2);

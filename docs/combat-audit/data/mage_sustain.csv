@@ -3,53 +3,46 @@ L1 mage,STD Gods' Fire (204 sp),140,0.700,0,0,0,0,0.0,0,0
 L1 mage,STD Ice Bolt (115 sp),140,0.700,12,12,12,12,1.0,115,0
 L1 mage,STD Shock (44 sp),140,0.700,21,21,21,21,3.0,132,0
 L1 mage,STD Frostbite (22 sp),140,0.700,16,16,16,16,6.0,132,0
-L1 mage,custom nuke: biggest Damage Health at range that fits the pool,140,0.700,15,15,15,15,1.0,139,0
-L1 mage,custom efficient: best Damage Health per sp at range,140,0.700,18,22,22,22,10.0,130,0
+L1 mage,custom nuke: biggest Damage Health at range that fits the pool,140,0.700,15,15,15,15,1.0,140,0
+L1 mage,custom efficient: best Damage Health per sp at range,140,0.700,13,13,13,13,5.0,125,0
 L10 mage,STD Gods' Fire (130 sp),150,0.683,69,69,69,69,1.0,130,0
 L10 mage,STD Force Bolt (277 sp),150,0.683,0,0,0,0,0.0,0,0
 L10 mage,STD Shock (28 sp),150,0.683,97,97,97,97,5.0,140,0
 L10 mage,STD Fireball (35 sp),150,0.683,89,89,89,89,4.0,140,0
-L10 mage,custom nuke: biggest Damage Health at range that fits the pool,150,0.683,184,184,184,184,1.0,148,0
-L10 mage,custom efficient: best Damage Health per sp at range,150,0.683,96,266,302,302,25.0,150,0
+L10 mage,custom nuke: biggest Damage Health at range that fits the pool,150,0.683,168,168,168,168,1.0,150,0
+L10 mage,custom efficient: best Damage Health per sp at range,150,0.683,148,148,148,148,5.0,150,0
 L20 mage,STD Gods' Fire (58 sp),170,0.651,253,253,253,253,2.0,116,0
 L20 mage,STD Force Bolt (237 sp),170,0.651,0,0,0,0,0.0,0,0
 L20 mage,STD Fireball (15 sp),170,0.651,358,494,494,494,11.0,165,0
 L20 mage,STD Shock (12 sp),170,0.651,267,469,469,469,14.0,168,0
-L20 mage,custom nuke: biggest Damage Health at range that fits the pool,170,0.651,918,918,918,918,1.0,169,0
-L20 mage,custom efficient: best Damage Health per sp at range,170,0.651,451,1368,1368,1368,24.0,168,0
+L20 mage,custom nuke: biggest Damage Health at range that fits the pool,170,0.651,675,675,675,675,1.0,170,0
+L20 mage,custom efficient: best Damage Health per sp at range,170,0.651,628,628,628,628,5.0,170,0
 L30 mage,STD Gods' Fire (28 sp),200,0.622,1255,1255,1255,1255,7.0,196,0
 L30 mage,STD Force Bolt (220 sp),200,0.622,0,0,0,0,0.0,0,0
 L30 mage,STD Fireball (7 sp),200,0.622,600,1671,1871,1871,28.0,196,0
 L30 mage,STD Shock (6 sp),200,0.622,425,1180,1564,1564,33.0,198,0
-L30 mage,custom nuke: biggest Damage Health at range that fits the pool,200,0.622,3208,3208,3208,3208,1.0,199,0
-L30 mage,custom efficient: best Damage Health per sp at range,200,0.622,1354,3769,6035,6035,40.0,200,0
-L30 mage,"custom DoT (99.5/lv per round) once, then efficient spam",200,0.622,4526,9386,24255,54026,19.0,196,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Gods' Fire (8 sp),375,0.412,5915,16905,23739,34191,75.0,600,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Force Bolt (80 sp),375,0.412,981,981,1231,1750,7.0,560,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Fireball (2 sp),375,0.412,2195,6279,24696,50658,300.0,600,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Shock (2 sp),375,0.412,1551,4427,17431,35747,300.0,600,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",custom nuke: biggest Damage Health at range that fits the pool,375,0.412,25559,25559,38519,51452,4.0,528,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",custom efficient: best Damage Health per sp at range,375,0.412,6578,18735,73746,150984,300.0,600,0
-"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)","custom DoT (99.5/lv per round) once, then efficient spam",375,0.412,14472,34829,127215,272454,286.0,599,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Gods' Fire (19 sp),300,0.622,2269,3783,3783,3783,15.0,285,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Force Bolt (214 sp),300,0.622,138,138,138,138,1.0,214,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Fireball (5 sp),300,0.622,839,2335,5635,5635,60.0,300,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",custom nuke: biggest Damage Health at range that fits the pool,300,0.622,7092,7092,7092,7092,1.0,300,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",custom efficient: best Damage Health per sp at range,300,0.622,2516,7023,16854,16854,60.0,300,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)","custom DoT (99.5/lv per round) once, then efficient spam",300,0.622,6895,16052,42992,84815,46.0,300,0
-"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)","Soul Lance spam (signature, 25% of damage back as magicka)",300,0.622,389,389,389,389,6.0,361,97
-L30 online kit + Soulbinder (Soul Lance refund),STD Gods' Fire (8 sp),375,0.412,5915,16905,23739,34191,75.0,600,0
-L30 online kit + Soulbinder (Soul Lance refund),STD Force Bolt (80 sp),375,0.412,981,981,1231,1750,7.0,560,0
-L30 online kit + Soulbinder (Soul Lance refund),STD Fireball (2 sp),375,0.412,2195,6279,24696,50658,300.0,600,0
-L30 online kit + Soulbinder (Soul Lance refund),STD Shock (2 sp),375,0.412,1551,4427,17431,35747,300.0,600,0
-L30 online kit + Soulbinder (Soul Lance refund),custom nuke: biggest Damage Health at range that fits the pool,375,0.412,25559,25559,38519,51452,4.0,528,0
-L30 online kit + Soulbinder (Soul Lance refund),custom efficient: best Damage Health per sp at range,375,0.412,6578,18735,73746,150984,300.0,600,0
-L30 online kit + Soulbinder (Soul Lance refund),"custom DoT (99.5/lv per round) once, then efficient spam",375,0.412,14472,34829,127215,272454,286.0,599,0
-L30 online kit + Soulbinder (Soul Lance refund),"Soul Lance spam (signature, 25% of damage back as magicka)",375,0.412,1523,4353,17105,85104,727.0,16721,16525
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Gods' Fire (8 sp),548,0.412,5915,16905,34648,49725,109.0,872,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Force Bolt (80 sp),548,0.412,1492,1750,1750,2510,10.0,800,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Fireball (2 sp),548,0.412,2195,6279,24696,73702,437.0,874,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Shock (2 sp),548,0.412,1551,4427,17431,52040,437.0,874,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),custom nuke: biggest Damage Health at range that fits the pool,548,0.412,38722,38722,51725,77475,6.0,852,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),custom efficient: best Damage Health per sp at range,548,0.412,6578,18735,73746,220222,437.0,874,0
-L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),"custom DoT (99.5/lv per round) once, then efficient spam",548,0.412,14472,34829,127215,342022,424.0,875,0
+L30 mage,custom nuke: biggest Damage Health at range that fits the pool,200,0.622,1559,1559,1559,1559,1.0,200,0
+L30 mage,custom efficient: best Damage Health per sp at range,200,0.622,1532,1532,1532,1532,5.0,200,0
+"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Gods' Fire (14 sp),375,0.412,2299,4774,5309,7461,42.0,588,0
+"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Force Bolt (110 sp),375,0.412,284,284,284,478,5.0,550,0
+"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",STD Fireball (5 sp),375,0.412,1202,3438,7780,11122,120.0,600,0
+"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",custom nuke: biggest Damage Health at range that fits the pool,375,0.412,5662,5662,5662,8524,3.0,561,0
+"L30 online kit (Destr raw 200, x3 INT, capped gear+stars)",custom efficient: best Damage Health per sp at range,375,0.412,5508,5508,6060,8796,16.0,576,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Gods' Fire (28 sp),300,0.622,2269,2527,2527,2527,10.0,280,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Force Bolt (220 sp),300,0.622,138,138,138,138,1.0,220,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Fireball (7 sp),300,0.622,839,2335,3948,3948,42.0,294,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",STD Shock (6 sp),300,0.622,595,1652,3318,3318,50.0,300,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",custom nuke: biggest Damage Health at range that fits the pool,300,0.622,3326,3326,3326,3326,1.0,300,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)",custom efficient: best Damage Health per sp at range,300,0.622,2917,2917,2917,2917,5.0,270,0
+"L30 online no gear + Soulbinder (Destr raw 200, x3 INT)","Soul Lance spam (signature, 25% of damage back as magicka)",300,0.622,204,204,204,204,3.1,295,51
+L30 online kit + Soulbinder (Soul Lance refund),STD Gods' Fire (14 sp),375,0.412,2299,4774,5309,7461,42.0,588,0
+L30 online kit + Soulbinder (Soul Lance refund),STD Force Bolt (110 sp),375,0.412,284,284,284,478,5.0,550,0
+L30 online kit + Soulbinder (Soul Lance refund),STD Fireball (5 sp),375,0.412,1202,3438,7780,11122,120.0,600,0
+L30 online kit + Soulbinder (Soul Lance refund),custom nuke: biggest Damage Health at range that fits the pool,375,0.412,5662,5662,5662,8524,3.0,561,0
+L30 online kit + Soulbinder (Soul Lance refund),custom efficient: best Damage Health per sp at range,375,0.412,5508,5508,6060,8796,16.0,576,0
+L30 online kit + Soulbinder (Soul Lance refund),"Soul Lance spam (signature, 25% of damage back as magicka)",375,0.412,450,460,503,732,16.1,756,183
+L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Gods' Fire (14 sp),548,0.412,2299,6569,7638,11011,62.0,868,0
+L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Force Bolt (110 sp),548,0.412,478,478,478,680,7.0,770,0
+L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),STD Fireball (5 sp),548,0.412,1202,3438,11308,16222,175.0,875,0
+L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),custom nuke: biggest Damage Health at range that fits the pool,548,0.412,5836,5836,5836,8786,3.0,747,0
+L30 online kit + Renown 50 + one ExtraSpellPts item (assumption),custom efficient: best Damage Health per sp at range,548,0.412,7986,7986,8786,12752,16.0,832,0

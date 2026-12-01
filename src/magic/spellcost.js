@@ -4,8 +4,10 @@
 import { skillValue, SKILLS } from '../characters/skills.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { pathCastSchool } from '../characters/arcanePaths.js';
+import { SPELL_ECONOMY, duplicateWeights } from '../combat/balance/spells.js';
 
-export const CAST_COST_FLOOR = 5;
+// R3.5: the floor applies after the cost modifiers (balance/spells.js).
+export const CAST_COST_FLOOR = SPELL_ECONOMY.CAST_COST_FLOOR;
 
 // Online, a skill past 100 prices as 100 scaled by 100 / skill, so bonuses past 110 never make a cost negative.
 // Offline, and up to 100, DFU's (110 - skill) term applies, floored at 0 so a skill past 110 prices its own effect at
@@ -125,7 +127,9 @@ export function effectCost(e, casterSkillOf, { online = isOnlinePage() } = {}) {
   const entry = EFFECT_COST_TABLE[`${e.type},${e.subType & 0xff}`];
   // DFU drops an effect with no effect class from the bundle, so it costs nothing.
   if (!entry) return { gold: 0, sp: 0 };
-  const skill = casterSkillOf(entry.skill);
+  // R3.5 (A4, MAG-17): a spell prices as at skill 100 past 100 on both lanes; skill past 100 pays as school potency
+  // (spellPower.js), inside the composite, and not twice as a cheaper cast as well.
+  const skill = Math.min(SPELL_COST_SKILL_REFERENCE, casterSkillOf(entry.skill));
   let gold = 0;
   let activeComponents = false;
   if (entry.duration) {
@@ -146,33 +150,96 @@ export function effectCost(e, casterSkillOf, { online = isOnlinePage() } = {}) {
   return { gold, sp: skillScaledCost(gold, skill, 400, { online }) };
 }
 
-// Cost modifiers apply only to a player's cast, after DFU's floor, and never go under 1 (enemy casts skip them).
+// R3.5 (D5, D6, MAG-01..04, MAG-07): a custom spell (Spell Maker, ready-made, signature) cast by a player is priced at
+// the caster's current level, recomputed every cast. Each per-level part costs `B * plus * floor(level / per) /
+// LEVEL_PRICE_REF` gold and never less than DFU's `B * plus / per`, now unrounded; base parts are unrounded too; an
+// effect that lands every magic round pays its magnitude once per round its duration gives; a repeated effect pays its
+// duplicate weight; the spell's sp is the real sum, rounded up once. SPELLS.STD records keep DFU's price (effectCost).
+const levelSteps = (level, per, atLeastOne) => {
+  const m = Math.floor(Math.max(1, Math.trunc(Number(level) || 1)) / Math.max(1, per));
+  return atLeastOne ? Math.max(1, m) : m;
+};
+function customComponent(c, start, increase, per, level, atLeastOne = false) {
+  const classic = (c.B * increase) / Math.max(1, per);
+  const atLevel = (c.B * increase * levelSteps(level, per, atLeastOne)) / SPELL_ECONOMY.LEVEL_PRICE_REF;
+  return c.offset + c.A * start + Math.max(classic, atLevel);
+}
+/** The sp one gold costs at `skill` (real): DFU's `(110 - skill) / 400`, as at 100 past 100 on both lanes (A4). */
+export function castSkillFactor(skill) {
+  return Math.max(0, 110 - Math.min(SPELL_COST_SKILL_REFERENCE, skill)) / 400;
+}
+const PER_ROUND = new Set(SPELL_ECONOMY.PER_ROUND_KEYS);
+/** R3.5: a custom effect's real gold and sp at the caster's level (weight: its duplicate weight). */
+export function customEffectCost(e, casterSkillOf, level, { weight = 1 } = {}) {
+  const key = `${e.type},${e.subType & 0xff}`;
+  const entry = EFFECT_COST_TABLE[key];
+  if (!entry) return { gold: 0, sp: 0 };
+  let gold = 0;
+  let active = false;
+  if (entry.duration) { active = true; gold += customComponent(entry.duration, e.durationBase, e.durationMod, e.durationPerLevel, level, true); }
+  if (entry.chance) { active = true; gold += customComponent(entry.chance, e.chanceBase, e.chanceMod, e.chancePerLevel, level); }
+  if (entry.magnitude) {
+    active = true;
+    const base = (e.magnitudeBaseLow + e.magnitudeBaseHigh) / 2;
+    const plus = (e.magnitudeLevelBase + e.magnitudeLevelHigh) / 2;
+    let mag = customComponent(entry.magnitude, base, plus, e.magnitudePerLevel, level);
+    if (PER_ROUND.has(key)) mag *= Math.max(1, e.durationBase + e.durationMod * levelSteps(level, e.durationPerLevel, true));
+    gold += mag;
+  }
+  if (!active) gold += component(FUDGE, 1, 1, 1);
+  gold *= weight;
+  return { gold, sp: gold * castSkillFactor(casterSkillOf(entry.skill)) };
+}
+/** R3.5: which records take the custom price: a player's cast of a made record (never SPELLS.STD, never a power). */
+export const pricedAtLevel = (spell, casterEntity) => !!casterEntity?.isPlayer && spell?.custom === true && !spell.minimumCastingCost;
+
+// Cost modifiers apply only to a player's cast. R3.5 (MAG-11): they run before the floor, together they take at most
+// COST_CUT_MOST percent off, and the floor CAST_COST_FLOOR comes after them (enemy casts skip them).
 const _costMods = new Map();
 export function registerSpellCostMod(name, fn) { if (typeof fn === 'function') _costMods.set(name, fn); else _costMods.delete(name); }
-// A free cast that returns true prices the player's cast at 0, the only cost under the modifiers' floor of 1.
+// A free cast that returns true prices the player's cast at 0, the only cost under the floor.
 const _freeCasts = new Map();
 export function registerSpellFreeCast(name, fn) { if (typeof fn === 'function') _freeCasts.set(name, fn); else _freeCasts.delete(name); }
 
-export function calculateCastCost(spell, casterEntity, { portMods = true, online = isOnlinePage() } = {}) {
+/** The cast's sp and gold before the cost modifiers and the floor (gold is the Spell Maker's price). */
+export function rawCastCost(spell, casterEntity, { online = isOnlinePage() } = {}) {
   const skillOf = (id) => skillValue(casterEntity, pathCastSchool(casterEntity, spell, id));
+  const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
   let gold = 0, sp = 0;
+  if (pricedAtLevel(spell, casterEntity)) {
+    const level = casterEntity.level ?? 1;
+    const w = duplicateWeights(spell.effects);
+    spell.effects.forEach((e, i) => {
+      if (e.type <= -1) return;
+      const c = customEffectCost(e, skillOf, level, { weight: w[i] });
+      gold += c.gold;
+      sp += c.sp;
+    });
+    // Rounded up once (a tiny epsilon keeps a whole product from rounding up on float noise).
+    return { gold: Math.ceil(gold * m - 1e-9), sp: Math.ceil(sp * m - 1e-9) };
+  }
   for (const e of spell.effects) {
     if (e.type <= -1) continue;
     const c = effectCost(e, skillOf, { online });
     gold += c.gold;
     sp += c.sp;
   }
-  const m = TARGET_COST_MULT[spell.rangeType] ?? 1.0;
-  gold = Math.trunc(gold * m);
-  sp = Math.trunc(sp * m);
-  // As in DFU, MinimumCastingCost sets the cost to exactly 5 however much the effects price.
+  return { gold: Math.trunc(gold * m), sp: Math.trunc(sp * m) };
+}
+
+export function calculateCastCost(spell, casterEntity, { portMods = true, online = isOnlinePage() } = {}) {
+  let { gold, sp } = rawCastCost(spell, casterEntity, { online });
+  // As in DFU, MinimumCastingCost sets the cost to exactly the floor however much the effects price.
   if (spell.minimumCastingCost) sp = CAST_COST_FLOOR;
-  if (sp < CAST_COST_FLOOR) sp = CAST_COST_FLOOR;
-  if (portMods && casterEntity?.isPlayer && _costMods.size) {
+  else if (portMods && casterEntity?.isPlayer && _costMods.size) {
+    let n = sp;
     for (const fn of _costMods.values()) {
-      try { const n = fn(casterEntity, sp, spell); if (Number.isFinite(n)) sp = Math.max(1, Math.round(n)); } catch {}
+      try { const v = fn(casterEntity, n, spell); if (Number.isFinite(v) && v >= 0) n = v; } catch {}
     }
+    const least = (sp * (100 - SPELL_ECONOMY.COST_CUT_MOST)) / 100;
+    sp = Math.ceil(Math.max(least, n) - 1e-9);
   }
+  if (sp < CAST_COST_FLOOR) sp = CAST_COST_FLOOR;
   if (portMods && casterEntity?.isPlayer) for (const fn of _freeCasts.values()) { try { if (fn(casterEntity, spell) === true) { sp = 0; break; } } catch {} }
   return { gold, sp };
 }
