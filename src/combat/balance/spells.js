@@ -32,10 +32,10 @@ export const SPELL_ECONOMY = Object.freeze({
   // R3.7 (MAG-16): spell pierce from every source together (loot Magnus's Gaze 15, Firmament 10, the paths' Sunder and
   // Psychic Lance) lowers a target's saving throw by at most this many points (it reached 55, saving 5, before).
   PIERCE_MOST: 25,
-  // F2 (owner decisions M16, M20): offline only (single player, no Firmament, refunds or kill-restore stacking), the
+  // F2 (owner decisions M16, M20, then 8%): offline only (single player, no Firmament, refunds or kill-restore stacking), the
   // local player regains this percent of max magicka every magic round (5 s). Online stays at the Firmament's 1%. The
   // R3.6 25% income budget is relaxed offline: an offline pure caster must finish a staff boss or Sifrit in 120-240 s.
-  OFFLINE_REGEN_PCT: 6,
+  OFFLINE_REGEN_PCT: 8,
 });
 
 /** R3.5 (D6): the weight of each of a spell's effects (1 for the first of its kind, then 0.5, 0.25 ...). */

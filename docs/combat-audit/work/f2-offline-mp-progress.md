@@ -85,3 +85,10 @@ offline (single player). Online stays at the Firmament's 1%.
   Made spells sit lower than Fireball offline because the probe's "efficient" pick (best damage per sp at most a fifth
   of the pool) is less efficient than Fireball at L30 offline. Owner: keep 6% (Fireball-users in band) or 8% (every
   offline caster build in band).
+
+## Owner follow-up: 8% a round
+
+The owner chose 8% (`OFFLINE_REGEN_PCT` 8). `benchmarks.mjs --n 100`, end (offline L30), staff boss / Sifrit: Fireball
+**165.8 / 165.8 s**, custom efficient and DoT + efficient **200.2 / 215.2 s**, Battlemage 162.5 / 162.5: **every offline
+caster in 120-240 s**. Online rows byte-identical. `magicSustain.mjs` offline `income_share_60s` 0.49-0.96 (relaxed
+offline); online 0.052-0.173 unchanged.

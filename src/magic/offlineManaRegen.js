@@ -2,7 +2,7 @@
 // F2 (fix plan section 15, owner decisions M16 and M20): offline in-fight magicka regeneration. Online, a caster's
 // magicka comes back each magic round through the Firmament's `mpRegen` (firmamentPowers.js firmamentRound), at most
 // 1% of max magicka a round. Offline there is no Firmament, refund stacking or kill restores worth counting, so the
-// local player regains `SPELL_ECONOMY.OFFLINE_REGEN_PCT` (6%, balance/spells.js) of max magicka every round, enough
+// local player regains `SPELL_ECONOMY.OFFLINE_REGEN_PCT` (8%, balance/spells.js) of max magicka every round, enough
 // for a pure caster to finish a staff boss or Sifrit; the R3.6 25% income budget is relaxed offline (M20). Online
 // nothing changes. Inability To Regen Spell Points still holds offline, where it is worth class points (MAG-15).
 import { SPELL_ECONOMY } from '../combat/balance/spells.js';
