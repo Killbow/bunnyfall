@@ -25,8 +25,11 @@ invariants:
   - "Land goods are 17 items (ids 2200..2216) minted by mintLandGood and stamped tradeFrom (a packed town pixel, region 0..61 except 31); stacks merge only with the same origin."
   - "The Wagonwright at each Wagon Yard doubles as Trade Manager (cities and towns), and in cities also Trade Administrator. The window row is 'Trade goods'."
   - "Regions are graph nodes built from the RAW political map, before the Eltheric wrap. Land borders only; islands trade within themselves. Region 0 is the Alik'r Desert."
-  - "Goods leave a wagon only by sale, hold-up or destruction. A loaded wagon is parked on every instant-travel route: fast travel, portal stones, teleportTo and the abyss pit. It cannot be summoned or stabled and stays physical with Physical Persistence off."
-  - "Hold-ups roll only with the Living World on. Won means every spawned foe is dead; fled means 150 m from the spot for 30 s. The take is about 30 percent, at least 1; stolen crates sit in the band's camp chest and stay in the book until picked up."
+  - "Goods leave a wagon only by sale, hold-up or destruction. A loaded wagon is parked by one call at the top of world.js _teleportToPixel (every jump but a load: fast travel, Recall, the Anchor, portals, realms, respawns). It cannot be summoned or stabled, stays physical with Physical Persistence off, and keeps Horse Cart and Cargo on while loaded (createModSwitchHold); buying refuses with the mod off."
+  - "A land good never enters the pack: taken from any pile it loads straight into wagonItems while canAccessWagonStorage allows, else 'Bring your wagon closer' (planTake/applyTransfer); planStore refuses one in the pack except into the wagon."
+  - "A sale under MIN_HAUL_PX (10 px) from where a crate was bought pays at most its buy price (parts.local). A good among yesterday's rumors is wanted at least as much today."
+  - "Buying another wagon moves no crates: wagonItems is one list per character and the wagon's place is HCC's wagonState; the active wagon item only sets kind and capacity."
+  - "Hold-ups roll only with the Living World on, from a band within 2 x OUTLAW_REACH_PX. Won means every spawned foe is dead; fled means 150 m from the spot for 30 s. The take is about 30 percent, at least 1; stolen crates sit in the band's camp chest and stay in the book until picked up."
   - "Rumors are heard at the Trade Manager for cities within 60 px, and overheard from townsfolk once per rumor per town."
 traps:
   - "A Wild-zone (Cromwark) death does NOT drop trade goods (wildCanLose keeps them in the wagon)."

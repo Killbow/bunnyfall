@@ -5,7 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
-- New: Overland trade: buy goods at a Wagon Yard, haul them by wagon, and sell them in a city. Invest contribution points in regions to link your routes; dangerous roads can cost you crates.
+- New: Overland trade: buy goods at a Wagon Yard, haul them by wagon, and sell them in a city. Invest contribution points in regions to link your routes; dangerous roads can cost you crates. A loaded wagon stays where you leave it when you travel in an instant, and goods sold close to where they were bought make no profit.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
