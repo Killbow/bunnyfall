@@ -47,12 +47,14 @@ export const LOW_DAMAGE_VS = -5;
 export const STRENGTHENS_ARMOR_VALUE = -5;
 export const WEAKENS_ARMOR_VALUE = 5;
 
-// Both armor channels are classic min-sets, so repeats never stack and WeakensArmor (+5) never applies.
+// As DaggerfallEntity.cs:400-418: the increased channel is a min-set (the strongest bonus, -5) and the decreased channel
+// a max-set (the largest penalty, +5), so repeats never stack, WeakensArmor applies, and BadReactionsFrom's -5 armour
+// part is ignored, leaving only its -5 to-hit for the wearer (EQP-14).
 const setIncreasedArmorValueModifier = (mods, amount) => {
   if (amount < mods.increasedArmorMod) mods.increasedArmorMod = amount;
 };
 const setDecreasedArmorValueModifier = (mods, amount) => {
-  if (amount < mods.decreasedArmorMod) mods.decreasedArmorMod = amount;
+  if (amount > mods.decreasedArmorMod) mods.decreasedArmorMod = amount;
 };
 export const BAD_REACTIONS_RANGE = 8;
 export const BAD_REACTIONS_ARMOR = -5;

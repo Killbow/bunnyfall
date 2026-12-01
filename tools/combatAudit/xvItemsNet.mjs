@@ -245,7 +245,8 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const stock = entityArmorMod(e, 2);   // formulas.js:186 adds armorValues + entityArmorMod to the ATTACKER's chance
     const pc = pcaaoArmorToHit(e, 2) - 100;   // pcaao.js:217: 100 - enchantArmorMod - points, added to the attacker's chance
     row('B1-3', `${label}: fold inc/dec/hitMod`, [m.increasedArmorMod, m.decreasedArmorMod, m.chanceToHitMod]);
-    row('B1-3', `${label}: attacker to-hit delta stock / PCAAO / DFU`, [stock, pc, dfu], 'negative = harder to hit the wearer');
+    // S1.5 (lane S1) fixes the fold (stock = DFU); S3a.5 (lane S3a) fixes the PCAAO sign (pcaao.js pcaaoArmorToHit).
+    row('B1-3', `${label}: attacker to-hit delta stock / PCAAO / DFU`, [stock, pc, dfu], `negative = harder to hit the wearer; stock ${stock === dfu ? 'FIXED (S1.5)' : 'DEFECT'}, PCAAO ${pc === dfu ? 'FIXED (S3a.5)' : 'DEFECT (EQP-14, S3a.5)'}`);
   }
   // How much the PCAAO +5 moves real hit chance: averaged over struck parts, raw and clamped 3..97 (characterScaling.toHitAgainst).
   const arena2 = process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2';
