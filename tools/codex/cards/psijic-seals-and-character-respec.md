@@ -25,6 +25,7 @@ routes:
   - /v1/seals/balance
   - /v1/seals/spend
   - /v1/staff/seals/grant
+  - /v1/staff/seals/grant-all
 tables:
   - psijic_seals
   - psijic_seal_ledger
@@ -34,6 +35,7 @@ related:
   - wallet-sheet-ledger-and-silver
   - realm-arc-customs-migration-and-passes
   - staff-panel-desk-and-feeds
+  - staff-granting-psijic-seals
 invariants:
   - "Permute earned skill scores strictly 1-to-1 within Primary (3), Major (3), Minor (6), and Other (23) tiers so levelUpSkillSum stays unchanged (delta = 0), carrying > 100 tier mastery slots onto their new skills and clearing arcanePath and martialPath for judgeSave."
   - "Include OGHMA_BONUS_POOL (+30) in attributeBudgetOf(entity) when entity.oghmaLevelUp is true, and fold owed +30 points directly into entity.stats (capped at 100) with oghmaLevelUp = false on revertCharacterRespec."

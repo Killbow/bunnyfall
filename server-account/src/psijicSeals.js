@@ -5,6 +5,7 @@ import {
   PSIJIC_SEAL_EPOCH,
   PSIJIC_SEAL_RID_RE,
   PSIJIC_SEAL_GRANT_MAX,
+  PSIJIC_SEAL_BATCH_RE,
   epochSealsDue,
 } from '../../src/systems/psijicSealsLaw.js';
 
@@ -14,6 +15,7 @@ export const SEALS_STATUS = Object.freeze({
   'seals-short': 409,
   'seals-amount': 400,
   'seals-no-player': 404,
+  'seals-confirm': 400,
   'staff-admin': 403,
 });
 
@@ -162,4 +164,32 @@ export async function grantPsijicSeals({ db, nowS }, staffPlayer, env, body = {}
     balance: Math.max(0, Number(row?.balance ?? 0)),
     epoch: PSIJIC_SEAL_EPOCH,
   };
+}
+
+/**
+ * @param {{ db: any, nowS: number }} ctx
+ * @param {any} staffPlayer
+ * @param {any} env
+ * @param {{ delta?: unknown, batch?: unknown, note?: unknown, confirm?: unknown }} [body]
+ */
+export async function grantPsijicSealsAll({ db, nowS }, staffPlayer, env, body = {}) {
+  if (!staffOf(staffPlayer, env).admin) return { error: 'staff-admin' };
+  const delta = Number.isSafeInteger(body?.delta) ? /** @type {number} */ (body.delta) : 0;
+  if (delta < 1 || delta > PSIJIC_SEAL_GRANT_MAX) return { error: 'seals-amount' };
+  const batch = typeof body?.batch === 'string' ? body.batch.trim() : '';
+  if (!PSIJIC_SEAL_BATCH_RE.test(batch)) return { error: 'seals-rid' };
+  if (body?.confirm !== true) return { error: 'seals-confirm' };
+  const cleanNote = typeof body?.note === 'string' && body.note.trim() ? body.note.trim().slice(0, 160) : null;
+  const linked = "p.handle IS NOT NULL AND p.handle != ''";
+  const fresh = "NOT EXISTS (SELECT 1 FROM psijic_seal_ledger l WHERE l.rid = 'all:' || ?1 || ':' || p.id)";
+  const [up] = await db.batch([
+    db.prepare(`INSERT INTO psijic_seals (account_id, balance, epoch_granted, updated_at)
+      SELECT p.id, ?2, 0, ?3 FROM players p WHERE ${linked} AND ${fresh}
+      ON CONFLICT(account_id) DO UPDATE SET balance = psijic_seals.balance + ?2, updated_at = ?3`).bind(batch, delta, nowS),
+    db.prepare(`INSERT INTO psijic_seal_ledger (account_id, delta, reason, rid, actor_id, note, created_at)
+      SELECT p.id, ?2, 'staff-grant-all', 'all:' || ?1 || ':' || p.id, ?4, ?5, ?3 FROM players p WHERE ${linked} AND ${fresh}`)
+      .bind(batch, delta, nowS, String(staffPlayer.id), cleanNote),
+  ]);
+  const granted = Number(up?.meta?.changes ?? 0);
+  return { ok: true, batch, delta, granted, ...(granted === 0 ? { repeat: true } : {}) };
 }

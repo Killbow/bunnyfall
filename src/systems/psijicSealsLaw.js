@@ -3,6 +3,7 @@
 // No Seal is handed out yet. Raising this grants every account and offline character one Seal per step, once.
 export const PSIJIC_SEAL_EPOCH = 0;
 export const PSIJIC_SEAL_RID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+export const PSIJIC_SEAL_BATCH_RE = /^[a-zA-Z0-9_-]{4,40}$/;
 export const PSIJIC_SEAL_GRANT_MAX = 100;
 
 /**

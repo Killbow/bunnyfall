@@ -26,6 +26,9 @@ export const STAFF_TABS = {
       { t: 'Sign them out everywhere', p: '/v1/staff/player/signout', f: [['who']], danger: 'Sign this player out of every device?' },
       { t: 'Rename', p: '/v1/staff/player/rename', f: [['who'], ['name', 't', 'new name']], danger: 'Rename this account?' },
       { t: 'Grant Psijic Seals', p: '/v1/staff/seals/grant', f: [['who'], ['delta', 'n', 'seals (+/-)'], ['note', 't', 'reason (optional)']], click: true },
+      { t: 'Grant Psijic Seals to everyone', p: '/v1/staff/seals/grant-all', f: [['delta', 'n', 'seals each (1 to 100)'], ['batch', 't', 'grant name, 4 to 40 letters, digits, - or _'], ['note', 't', 'reason (optional)']], fixed: { confirm: true },
+        danger: 'Grant these Psijic Seals to every account with a handle? Using the same grant name again grants nothing twice.',
+        note: 'Every account with a handle gets the seals once per grant name. Pressing Go again with the same name only reaches accounts it missed.' },
     ] },
     { h: 'Notes, watch list, messages', acts: [
       { t: 'Notes', p: '/v1/staff/notes', f: [['who']] },
