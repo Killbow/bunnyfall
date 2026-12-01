@@ -2,18 +2,18 @@ import { effectiveLevel } from '../../characters/mentorMode.js';
 import { skillValue } from '../../characters/skills.js';
 import { liveStat } from '../../characters/statMods.js';
 import { weaponMaterialModifier } from '../../characters/weapons.js';
-import { sigilRenown } from '../../items/sigil.js';
 import { rayHit } from '../../player/groundRay.js';
 import { coverDistance } from '../../ai/cover.js';
 import { floorUnder, groundAim, volleyPoints } from '../techniques.js';
 
+// A capstone's power grows with its skill, level, style attribute and weapon material. Renown is not a term (ABL-18):
+// it was read only online, where capstones never ran, and online it would sit outside the capstone budget.
 export function capstonePower({ base, stat }, entity, skill, weapon) {
   const proficiency = Math.max(0, Math.min(120, skillValue(entity, skill)));
   const level = Math.max(1, Math.min(30, effectiveLevel(entity)));
-  const renown = Math.max(0, Math.min(50, sigilRenown() ?? 0));
   const attribute = Math.max(0, liveStat(entity, stat));
   const material = Math.max(0, weaponMaterialModifier(weapon?.material));
-  return Math.round(base * (0.65 + proficiency / 200 + level / 65 + renown / 250 + attribute / 250 + material / 60));
+  return Math.round(base * (0.65 + proficiency / 200 + level / 65 + attribute / 250 + material / 60));
 }
 
 export function abilityLook(cam, yaw = cam.yaw) {

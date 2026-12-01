@@ -4,6 +4,7 @@ import { CROSSBOW_TEMPLATE } from '../../characters/crossbowIds.js';
 import { BALLISTA_TEMPLATE } from '../../characters/heavyGearIds.js';
 import { abilityById } from './registry.js';
 import { meleeCombinations, rangedCombinations } from './combinationLadders.js';
+import { tunedDelivery } from './damage.js';
 
 export const BLADE_WEAVE = 'combination.long-blade.short-blade.blade-weave';
 export const THOUSAND_CUTS = 'combination.long-blade.short-blade.thousand-cuts';
@@ -76,7 +77,10 @@ function huntingDelivery(finisher, skill, template, variant = null) {
   });
 }
 
-export function combinationDelivery(id, weapon) {
+// Combinations below rank 100 get the weapon ladders' fatigue and potency post-pass (ABL-07).
+export const combinationDelivery = (id, weapon) => tunedDelivery(rawCombinationDelivery(id, weapon));
+
+function rawCombinationDelivery(id, weapon) {
   if (!combinationPlayable(id)) return null;
   const template = weapon?.templateIndex;
   const skill = template == null ? SKILLS.HandToHand : weaponSkillUsed(template);

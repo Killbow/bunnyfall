@@ -43,13 +43,14 @@ const writeCsv = (file, rows) => {
   fs.writeFileSync(file, [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n');
 };
 
-function beatMults(ability, d, powerMult) {
+// The budget scale is per weapon for combinations and racial abilities (damage.js abilityScale): pass the weapon held.
+function beatMults(ability, d, powerMult, weapon = undefined) {
   if (d.kind === 'self') return [];
   if (d.kind === 'ranged') {
     const n = d.rain ? d.ammo : d.ammo ?? 1;
-    return Array.from({ length: n }, () => shotMult(ability, d.potency, d.ammo ?? 1) * powerMult);
+    return Array.from({ length: n }, () => shotMult(ability, d.potency, d.ammo ?? 1, weapon) * powerMult);
   }
-  return Array.from({ length: d.beats ?? 1 }, (_, i) => meleeBeatMult(ability, d.potency, d.stages?.[i]?.share ?? 1 / (d.beats ?? 1), 0) * powerMult);
+  return Array.from({ length: d.beats ?? 1 }, (_, i) => meleeBeatMult(ability, d.potency, d.stages?.[i]?.share ?? 1 / (d.beats ?? 1), 0, weapon) * powerMult);
 }
 const selfEffects = (d) => [d.selfEffect, d.crouchEffect].flat().filter(Boolean)
   .map(e => `${e.type === 35 ? 'shield' : e.type === 9 ? 'fortify:' + ['STR', 'INT', 'WIL', 'AGI', 'END', 'PER', 'SPD', 'LUC'][e.subType] : e.type === 23 ? 'chameleon' : 'effect' + e.type}${e.combatPercent != null ? ' ' + e.combatPercent + '%' : ''} ${e.rounds}r=${e.rounds * ROUND_SECONDS}s${e.companionRange ? ' +companions' : ''}${d.crouchEffect === e ? ' (crouch)' : ''}`).join('; ');
@@ -116,7 +117,7 @@ for (const ability of ABILITIES) {
     const skill = template === 'bare' ? SKILLS.HandToHand : weaponSkillUsed(template);
     const power = (hero) => (d.capstone ? 1 + capstonePower(d.capstone, hero, skill, weapon) / 100 : 1);
     const pA = power(refA), pB = power(refB);
-    const mults = beatMults(ability, d, pA);
+    const mults = beatMults(ability, d, pA, weapon);
     const hero = makeHero({ rank: 100, race: ability.race ?? 'Nord' });
     if (ability.race) hero.raceId = RACE_IDS[ability.race];
     let timing = { ok: false };
@@ -134,7 +135,7 @@ for (const ability of ABILITIES) {
       shares: (d.stages ?? []).map(s => s.share).join('|'),
       powerMult_ref100: r2(pA), powerMult_ref120: r2(pB),
       beatMults_ref100: mults.map(r2).join('|'), totalMult_ref100: r2(mults.reduce((a, b) => a + b, 0)),
-      totalMult_ref120: r2(beatMults(ability, d, pB).reduce((a, b) => a + b, 0)),
+      totalMult_ref120: r2(beatMults(ability, d, pB, weapon).reduce((a, b) => a + b, 0)),
       measuredMults: measuredMults.map(r2).join('|'),
       spendRaw: d.spend / FATIGUE_MULTIPLIER, fatigueReserved: d.spend, fatigueRequired: d.fatigue, fatiguePerUse: d.spend + SWING_FATIGUE_COST * (d.kind === 'self' ? 0 : (d.beats ?? 1)),
       ammo: d.ammo ?? '', cooldownMs: d.cooldownMs, sharedCapstoneRecoveryMs: d.capstone && !d.requiresLink ? CAPSTONE_RECOVERY_MS : '',
@@ -153,7 +154,7 @@ for (const ability of ABILITIES) {
       const pA = d.capstone ? 1 + capstonePower(d.capstone, refA, SKILLS.Archery, bow) / 100 : 1;
       rowsMastery.push({ group: 'combination-opener', id: ability.id, name: ability.name, category: 'combination', unlockRank: ability.rank, template: 130, kind: d.kind,
         capstone: d.capstone ? `${d.capstone.base}/${d.capstone.stat}` : '', potencyEffective: r2(d.potency), beats: d.ammo, powerMult_ref100: r2(pA),
-        beatMults_ref100: beatMults(ability, d, pA).map(r2).join('|'), totalMult_ref100: r2(beatMults(ability, d, pA).reduce((a, b) => a + b, 0)),
+        beatMults_ref100: beatMults(ability, d, pA, bow).map(r2).join('|'), totalMult_ref100: r2(beatMults(ability, d, pA, bow).reduce((a, b) => a + b, 0)),
         spendRaw: d.spend / FATIGUE_MULTIPLIER, fatigueReserved: d.spend, cooldownMs: d.cooldownMs, sharedCapstoneRecoveryMs: d.capstone ? CAPSTONE_RECOVERY_MS : '',
         windUpMs: r2(d.windUpMs), activeMs: d.activeMs, recoveryMs: r2(d.recoveryMs), linkMs: d.linkMs, buffs: selfEffects(d), conditionals: conditionals(d), description: d.description ?? '' });
     }

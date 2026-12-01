@@ -64,8 +64,14 @@ export function weaponOpening(actor, foe, { opening, exploit, woundDamage = 0 } 
   return bonus;
 }
 
-export function beginEdgeRitual(entity, crouching, seconds = 8) {
-  edgeRituals.set(entity, { load: abilityLoad(entity), remaining: seconds, strikes: 3, crouching });
+// Edge Ritual (ABL-12): standing, each of the next three short-blade hits gains +0.25 inside its multiplier (an ability
+// blow adds it to its weight in previewDamage, a plain swing lands x1.25); crouching, each hit gives back a third of the
+// ritual's fatigue cost (never more than 2% of maximum fatigue), so the ritual never makes fatigue.
+export const EDGE_RITUAL = Object.freeze({ strikes: 3, standBonus: .25, refundShareMost: .02 });
+
+export function beginEdgeRitual(entity, crouching, seconds = 8, cost = 0) {
+  edgeRituals.set(entity, { load: abilityLoad(entity), remaining: seconds, strikes: EDGE_RITUAL.strikes, crouching,
+    refund: Math.floor(Math.max(0, cost) / EDGE_RITUAL.strikes) });
 }
 
 export const clearEdgeRitual = entity => edgeRituals.delete(entity);
@@ -77,13 +83,22 @@ export function stepEdgeRitual(entity, dt) {
   if (ritual.remaining <= 0 || !localAbilityActor(entity, ritual.load)) clearEdgeRitual(entity);
 }
 
-export function applyEdgeRitual(entity, weapon, foe, damage) {
+/** The stand bonus an ability blow adds to its weight for this hit (0 if no standing ritual applies). Spends nothing. */
+export function edgeRitualStand(entity, weapon, foe) {
+  if (weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return 0;
+  const ritual = edgeRituals.get(entity);
+  return ritual && !ritual.crouching && localAbilityActor(entity, ritual.load) && abilityMayStrike(foe) ? EDGE_RITUAL.standBonus : 0;
+}
+
+/** Spends one ritual strike on a damaging short-blade hit. `folded`: the stand bonus already sits in the blow's weight. */
+export function applyEdgeRitual(entity, weapon, foe, damage, { folded = false } = {}) {
   if (!(damage > 0) || weaponSkillUsed(weapon?.templateIndex) !== SKILLS.ShortBlade) return damage;
   const ritual = edgeRituals.get(entity);
   if (!ritual || !localAbilityActor(entity, ritual.load) || !abilityMayStrike(foe)) return damage;
   if (--ritual.strikes === 0) clearEdgeRitual(entity);
-  if (!ritual.crouching) return Math.round(damage * 1.25);
-  entity.fatigue = clampFatigue(entity, entity.fatigue + Math.round(maxFatigue(entity) * .02));
+  if (!ritual.crouching) return folded ? damage : Math.round(damage * (1 + EDGE_RITUAL.standBonus));
+  const refund = Math.min(ritual.refund ?? 0, Math.round(maxFatigue(entity) * EDGE_RITUAL.refundShareMost));
+  entity.fatigue = clampFatigue(entity, entity.fatigue + refund);
   return damage;
 }
 
@@ -100,9 +115,9 @@ export function abilityMayStrike(foe) {
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }
 
-export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false } = {}) {
+export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, ritual = 0 } = {}) {
   if (rolled <= 0) return rolled;
-  let bonus = 0;
+  let bonus = ritual;
   if (blow.id === PREVIEW_THRUST && distance > 2.8) bonus = 0.15;
   if (blow.weakPointBonus && pos && foe.ai?.feet && Number.isFinite(foe.ai.height)
     && pos[1] - foe.ai.feet[1] >= foe.ai.height * 0.78) {

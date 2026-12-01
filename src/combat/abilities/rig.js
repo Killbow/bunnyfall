@@ -93,7 +93,7 @@ function startMelee(chain, { rig, tc, entity }) {
   }
   const blow = {
     ...markers(cast, entity), weapon: offhand ?? cast.weapon, chain,
-    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0) * (cast.powerMultiplier ?? 1),
+    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
     reach: Math.max(reach, chain.reach ?? 0), arc: stage.arcRad ?? 'view', single: !stage.targetCap, feet, yaw,
     control: (final && stage.finishControl) || stage.control, counterBonus: stage.counterBonus,
     targetCap: stage.targetCap, redirect: profile.redirect || !!stage.targetCap, tempo: (stage.tempo ?? profile.tempo ?? 1) * 1.2,
@@ -282,7 +282,7 @@ function release(cast, ctx) {
   };
   if (delivery.kind === 'self') {
     if (delivery.accuracy) setRacialAccuracy(ctx.entity, delivery.accuracy);
-    if (delivery.edgeRitual) beginEdgeRitual(ctx.entity, crouching, delivery.edgeRitualSeconds);
+    if (delivery.edgeRitual) beginEdgeRitual(ctx.entity, crouching, delivery.edgeRitualSeconds, delivery.spend);
     applyEffect();
     const feet = ctx.tc.cam?.feet;
     if (feet) cue(delivery.fx === 'rally' ? 'rally' : 'markTarget', 'hit', ctx.tc.door, { at: [...feet], ground: feet[1] });
@@ -581,7 +581,7 @@ export function claimAbilityEvents(events, tc) {
       door.fireArrow(shaft?.from ?? cam.pos, shaft?.dir ?? (spread ? abilityLook(aim, aim.yaw + spread) : look), {
         sky: !!shaft, weapon, summoned: shot.summoned, speedScale: milestoneShotSpeedScale(profile),
         technique: {
-          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo) * (cast.powerMultiplier ?? 1),
+          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
           rangeM: shaft?.rangeM ?? profile.rangeM, weakPointBonus: profile.weakPointBonus, armorPierce: profile.armorPierce,
           linearRadius: profile.linearRadius, control: profile.control, onResolve, trail,
           execution: profile.execution, projectileScale: profile.projectileScale,

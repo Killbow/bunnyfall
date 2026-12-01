@@ -1,7 +1,7 @@
 // Player melee, ported from DFU WeaponManager.cs and FormulaHelper.cs: reach, the hit rule, swing modifiers,
 // the two hands, and the drag gesture.
 import { playBasicImpact } from '../audio/abilitySfx.js';
-import { abilityMayStrike, applyEdgeRitual, localAbilityActor, previewDamage } from './abilities/previewHits.js';
+import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, localAbilityActor, previewDamage } from './abilities/previewHits.js';
 import { createWeaponMachine, machineAttack, machineStep, gestureDirection, strikeTicks, getMeleeWeaponAnimTime, MAX_GESTURE_SECONDS, BOW_DRAWN_HOLD_FRAME, machineCancelBowDraw, CLASSIC_UPDATE_INTERVAL, blowSchedule } from '../characters/weaponStates.js';
 import { DIRECTION_TO_STRIKE, ATTACKS_FP, sampleClip } from '../characters/anims.js';
 import { combinePose } from '../characters/animate.js';
@@ -35,6 +35,8 @@ export const DEFAULT_WEAPON_REACH = 2.25;
 export const SPHERE_CAST_RADIUS = 0.25;
 export const WEAPON_REACH = DEFAULT_WEAPON_REACH + SPHERE_CAST_RADIUS;
 
+// An ability's strike swings with neutral mods (ABL-09): its multiplier, not the swing direction, sets its damage.
+export const ABILITY_SWING = 'Ability';
 export const SWING_MODS = Object.freeze({
   StrikeUp: { damage: -4, toHit: 10 },
   StrikeDownRight: { damage: -2, toHit: 5 },
@@ -420,7 +422,7 @@ export class PlayerWeapon {
           if (!tb.redirect) tb.chain.target = foe.entity;
         }
       }
-      const opts = playerAttackOptions(this.strikingWeapon, this.machine.state, backstabOf(foe), rolls);
+      const opts = playerAttackOptions(this.strikingWeapon, tb?.ability ? ABILITY_SWING : this.machine.state, backstabOf(foe), rolls);
       if (off) { opts.toHitMod += offToHit; Object.assign(opts, OFF_HAND_BLOW); }
       if (techOn(foe) && Number.isFinite(tb.toHit)) opts.toHitMod += tb.toHit;
       if (tb?.ability && tb.damageMod) opts.damageMod += tb.damageMod;
@@ -436,11 +438,13 @@ export class PlayerWeapon {
       });
       // R2.4 (13 WP-20): the swing after the core is a packet of the rolled blow - its ability or technique, then
       // (after the technique's landing is told) the edge ritual - each a registered term, in today's order
-      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware })
+      // An ability blow takes a standing Edge Ritual inside its weight (ABL-12); a plain swing takes it after, as x1.25.
+      const ritual = tb?.ability ? edgeRitualStand(playerCombat, this.strikingWeapon, foe) : 0;
+      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, ritual })
         : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));
-      const damage = resolveDamage(addTerm(makePacket(dmg), { id: STRIKE.edgeRitual, op: 'fn', fn: (d) => applyEdgeRitual(playerCombat, this.strikingWeapon, foe, d) }));
+      const damage = resolveDamage(addTerm(makePacket(dmg), { id: STRIKE.edgeRitual, op: 'fn', fn: (d) => applyEdgeRitual(playerCombat, this.strikingWeapon, foe, d, { folded: ritual > 0 }) }));
       // The hit number shows what lands, after the technique and the ritual (MEL-10).
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);

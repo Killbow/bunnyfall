@@ -16,9 +16,11 @@ import { makeHero, makeWeapon, timeAbility, swingPeriod, mulberry } from './ablR
 const { ABILITIES } = await import('../../src/combat/abilities/registry.js');
 const { milestoneDelivery } = await import('../../src/combat/abilities/milestones.js');
 const { combinationDelivery } = await import('../../src/combat/abilities/combinations.js');
+const { racialDelivery } = await import('../../src/combat/abilities/racialProfiles.js');
+const { raceByKey } = await import('../../src/characters/races.js');
 const { CAPSTONE_RECOVERY_MS } = await import('../../src/combat/abilities/engine.js');
 const { calculateAttackDamage, registerFormulaOverride } = await import('../../src/combat/formulas.js');
-const { playerAttackOptions } = await import('../../src/combat/playerWeapon.js');
+const { playerAttackOptions, ABILITY_SWING } = await import('../../src/combat/playerWeapon.js');
 const { FATIGUE_MULTIPLIER, maxFatigue } = await import('../../src/characters/statMods.js');
 const { SWING_FATIGUE_COST } = await import('../../src/combat/hostCombat.js');
 const { ARROW_TEMPLATE } = await import('../../src/items/inventory.js');
@@ -82,6 +84,47 @@ function sampler(hero, target, weapon) {
 
 const styles = Map.groupBy(ABILITIES.filter(a => a.category === 'weapon'), a => a.id.split('.')[1]);
 const abilityRows = [], rotationRows = [];
+const RANGED_SKILL = ABILITIES.find(a => a.id === 'weapon.long-bow.power-draw').skills[0];
+const deliveryOf = (id, weapon) => milestoneDelivery(id) ?? combinationDelivery(id, weapon) ?? racialDelivery(id);
+
+// Times every ability of `pool` through the production rig and returns the actions with their sampled beats. A melee
+// ability strike swings with neutral mods (playerWeapon.js ABILITY_SWING, ABL-09); an ability arrow is a StrikeDown shaft.
+function timeActions({ hero, weapon, pool, draw, ranged, rank, style }) {
+  const actions = [];
+  for (const { a, d } of pool) {
+    const adv = d.advance || d.stages?.[0]?.advance;
+    const t = timeAbility(a.id, { hero, weapon, foeDist: adv ? 3.2 : ranged ? 12 : 1.8 });
+    if (!t.ok || t.lockS == null) { abilityRows.push({ rank, style, id: a.id, note: 'not timed: ' + (t.why ?? 'no lock') }); continue; }
+    const perTarget = d.rain?.perTarget ?? Infinity;
+    const beats = [
+      ...t.hits.map(h => ({ at: h.at, mult: h.blow.mult ?? 1, strike: ABILITY_SWING, ap: h.blow.armorPierce, toHit: h.blow.toHit })),
+      ...t.shots.slice(0, perTarget).map(s => ({ at: s.at, mult: s.technique?.mult ?? 1, strike: 'StrikeDown', ap: s.technique?.armorPierce, toHit: 0 })),
+    ];
+    const lastHit = Math.max(...beats.map(b => b.at));
+    actions.push({ id: a.id, rank: a.rank, capstone: !!d.capstone && a.rank === 100, cooldown: d.cooldownMs / 1000,
+      lock: t.lockS, chain: Math.min(t.lockS, t.readyS), lastHit, beats: beats.map(b => ({ ...b, roll: draw(b.strike, b.ap, b.toHit) })),
+      multSum: beats.reduce((s, b) => s + b.mult, 0) });
+  }
+  // Fatigue per use, from the delivery the rig used (every non-capstone already divided by 3: damage.js tunedDelivery).
+  for (const x of actions) x.fatigue = deliveryOf(x.id, weapon).spend * FATIGUE_MULTIPLIER + SWING_FATIGUE_COST * x.beats.length;
+  return actions;
+}
+// Expected damage of one use and of one swing (mean of 2000 seeded draws).
+const mean = (fn, n = 2000) => { const r = mulberry(5); let s = 0; for (let i = 0; i < n; i++) s += fn(r); return s / n; };
+const hit = (b, r) => { const rolled = b.roll(r); return rolled > 0 ? Math.max(1, Math.round(rolled * b.mult)) : rolled; };
+function pushRows({ actions, rank, style, swingMean, period }) {
+  for (const x of actions) {
+    x.mean = mean(r => x.beats.reduce((s, b) => s + hit(b, r), 0));
+    x.value = x.mean / x.lock;
+    abilityRows.push({ rank, style, id: x.id, unlockRank: x.rank, capstone: x.capstone, multSum: +x.multSum.toFixed(2), beatsOnTarget: x.beats.length,
+      lockS: +x.lock.toFixed(3), lastHitS: +x.lastHit.toFixed(3), chainReadyS: +x.chain.toFixed(3), cooldownS: x.cooldown, fatiguePerUse: x.fatigue,
+      dmgPerUse: +x.mean.toFixed(1), swingDmg: +swingMean.toFixed(1), swingPeriodS: +period.toFixed(3),
+      useDps: +(x.mean / x.lock).toFixed(1), swingDps: +(swingMean / period).toFixed(1), useDpsVsSwing: +((x.mean / x.lock) / (swingMean / period)).toFixed(2),
+      dmgPerFatigue: +(x.mean / x.fatigue).toFixed(3), swingDmgPerFatigue: +(swingMean / SWING_FATIGUE_COST).toFixed(3),
+      gainPerUseOverSwings: +(x.mean - swingMean * x.lock / period).toFixed(1),
+      sustainedGainDps: +((x.mean - swingMean * x.lock / period) / Math.max(x.cooldown, x.lock)).toFixed(2) });
+  }
+}
 
 for (const rank of RANKS) {
   const { hero, material, level } = heroAt(rank);
@@ -92,50 +135,16 @@ for (const rank of RANKS) {
     const draw = sampler(hero, target, weapon);
     const plain = draw('click');
     const period = swingPeriod({ hero, weapon });
-    const ranged = ladder[0].skills.includes(ABILITIES.find(a => a.id === 'weapon.long-bow.power-draw').skills[0]);
+    const ranged = ladder[0].skills.includes(RANGED_SKILL);
     // Abilities this hero can use with this weapon: its ladder and the melee combinations that list the template.
     const pool = [
       ...ladder.filter(a => a.rank <= rank).map(a => ({ a, d: milestoneDelivery(a.id) })),
       ...ABILITIES.filter(a => a.category === 'combination' && a.rank <= rank && a.templates.includes(template))
         .map(a => ({ a, d: combinationDelivery(a.id, weapon) })).filter(x => x.d && !x.d.requiresLink),
     ].filter(x => x.d && x.d.kind !== 'self');
-    const actions = [];
-    for (const { a, d } of pool) {
-      const adv = d.advance || d.stages?.[0]?.advance;
-      const t = timeAbility(a.id, { hero, weapon, foeDist: adv ? 3.2 : ranged ? 12 : 1.8 });
-      if (!t.ok || t.lockS == null) { abilityRows.push({ rank, style, id: a.id, note: 'not timed: ' + (t.why ?? 'no lock') }); continue; }
-      const perTarget = d.rain?.perTarget ?? Infinity;
-      const beats = [
-        ...t.hits.map(h => ({ at: h.at, mult: h.blow.mult ?? 1, strike: h.blow.strike, ap: h.blow.armorPierce, toHit: h.blow.toHit })),
-        ...t.shots.slice(0, perTarget).map(s => ({ at: s.at, mult: s.technique?.mult ?? 1, strike: 'StrikeDown', ap: s.technique?.armorPierce, toHit: 0 })),
-      ];
-      const lastHit = Math.max(...beats.map(b => b.at));
-      const fatigue = d.spend * FATIGUE_MULTIPLIER * (d.capstone ? 1 : 1) ;
-      actions.push({ id: a.id, rank: a.rank, capstone: !!d.capstone && a.rank === 100, cooldown: d.cooldownMs / 1000,
-        lock: t.lockS, chain: Math.min(t.lockS, t.readyS), lastHit, beats: beats.map(b => ({ ...b, roll: draw(b.strike, b.ap, b.toHit) })),
-        fatigue: (milestoneDelivery(a.id) ?? combinationDelivery(a.id, weapon)).spend * FATIGUE_MULTIPLIER * (a.rank === 100 || a.category === 'combination' && !milestoneDelivery(a.id) ? 1 : 1),
-        multSum: beats.reduce((s, b) => s + b.mult, 0) });
-    }
-    // Fatigue per use, from the delivery the rig used (non-capstones already divided by 3 in milestones.js; combinations are not).
-    for (const x of actions) {
-      const d = milestoneDelivery(x.id) ?? combinationDelivery(x.id, weapon);
-      x.fatigue = d.spend * FATIGUE_MULTIPLIER + SWING_FATIGUE_COST * x.beats.length;
-    }
-    // Expected damage of one use and of one swing (mean of 2000 seeded draws).
-    const mean = (fn, n = 2000) => { const r = mulberry(5); let s = 0; for (let i = 0; i < n; i++) s += fn(r); return s / n; };
+    const actions = timeActions({ hero, weapon, pool, draw, ranged, rank, style });
     const swingMean = mean(r => plain(r));
-    const hit = (b, r) => { const rolled = b.roll(r); return rolled > 0 ? Math.max(1, Math.round(rolled * b.mult)) : rolled; };
-    for (const x of actions) {
-      x.mean = mean(r => x.beats.reduce((s, b) => s + hit(b, r), 0));
-      x.value = x.mean / x.lock;
-      abilityRows.push({ rank, style, id: x.id, unlockRank: x.rank, capstone: x.capstone, multSum: +x.multSum.toFixed(2), beatsOnTarget: x.beats.length,
-        lockS: +x.lock.toFixed(3), lastHitS: +x.lastHit.toFixed(3), chainReadyS: +x.chain.toFixed(3), cooldownS: x.cooldown, fatiguePerUse: x.fatigue,
-        dmgPerUse: +x.mean.toFixed(1), swingDmg: +swingMean.toFixed(1), swingPeriodS: +period.toFixed(3),
-        useDps: +(x.mean / x.lock).toFixed(1), swingDps: +(swingMean / period).toFixed(1), useDpsVsSwing: +((x.mean / x.lock) / (swingMean / period)).toFixed(2),
-        dmgPerFatigue: +(x.mean / x.fatigue).toFixed(3), swingDmgPerFatigue: +(swingMean / SWING_FATIGUE_COST).toFixed(3),
-        gainPerUseOverSwings: +(x.mean - swingMean * x.lock / period).toFixed(1),
-        sustainedGainDps: +((x.mean - swingMean * x.lock / period) / Math.max(x.cooldown, x.lock)).toFixed(2) });
-    }
+    pushRows({ actions, rank, style, swingMean, period });
     // Rotation: at each free moment use the ready ability with the best damage per locked second if it beats a swing.
     const maxFat = maxFatigue(hero);
     // An ability press waits out the previous ability's recovery (ABL-04, R6.1), so a use holds the player for its lock.
@@ -179,6 +188,26 @@ for (const rank of RANKS) {
     const swingRow = rotationRows.find(r => r.rank === rank && r.style === style && r.policy === 'swing');
     for (const r of rotationRows.filter(x => x.rank === rank && x.style === style)) WINDOWS.forEach(w => { r[`vsSwing${w}s`] = +(r[`dps${w}s`] / swingRow[`dps${w}s`]).toFixed(2); });
     process.stderr.write(`rank ${rank} ${style} done\n`);
+  }
+  // Racial abilities (rank-100 reference hero only, not in the rotations): each on every weapon style it fits, with a
+  // hero of its own race, against that hero's plain swing with the same weapon.
+  if (rank !== 100) continue;
+  for (const a of ABILITIES.filter(x => x.category === 'racial')) {
+    const d = racialDelivery(a.id);
+    if (!d || d.kind === 'self') continue;
+    const { hero: own } = heroAt(rank);
+    own.race = a.race;
+    own.raceId = raceByKey(a.race)?.id ?? own.raceId;
+    for (const [style, ladder] of styles) {
+      const ranged = ladder[0].skills.includes(RANGED_SKILL);
+      if ((d.equipment === 'ranged') !== ranged) continue;
+      const weapon = makeWeapon(ladder[0].templates[0], material);
+      const draw = sampler(own, targetAt(level), weapon);
+      const plain = draw('click');
+      const actions = timeActions({ hero: own, weapon, pool: [{ a, d }], draw, ranged, rank, style });
+      pushRows({ actions, rank, style, swingMean: mean(r => plain(r)), period: swingPeriod({ hero: own, weapon }) });
+    }
+    process.stderr.write(`rank ${rank} ${a.id} done\n`);
   }
 }
 

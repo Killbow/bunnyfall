@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SKILLS } from '../src/characters/skills.js';
 import { ABILITIES } from '../src/combat/abilities/registry.js';
-import { PlayerWeapon } from '../src/combat/playerWeapon.js';
+import { ABILITY_SWING, PlayerWeapon, playerAttackOptions } from '../src/combat/playerWeapon.js';
 import { abilityCooldown, claimAbilityEvents, offsetAbilities, requestHotbarAbility, stepAbilityRig } from '../src/combat/abilities/rig.js';
 import {
   abilityPlayable, DAGGER_MILESTONES, TANTO_MILESTONES, milestoneDelivery, PREVIEW_THRUST, PREVIEW_JAB, PREVIEW_POWER_DRAW, PREVIEW_DEADEYE, PREVIEW_SIEGE_BOLT,
@@ -10,7 +10,7 @@ import {
   PREVIEW_PIERCING_LINE, PREVIEW_EAGLES_RHYTHM, PREVIEW_ARMOR_NEEDLE, PREVIEW_LINEBREAKER, PREVIEW_FLOW_STATE,
   PREVIEW_KINGS_MEASURE, PREVIEW_SKYFALL, PREVIEW_FINAL_VERDICT, PREVIEW_SIEGE_OF_HEAVEN, PREVIEW_HUNDRED_FIST,
 } from '../src/combat/abilities/milestones.js';
-import { abilityArrowAllowed, abilityFlightStep, abilityMayStrike, applyEdgeRitual, previewDamage, stepWeaponOpenings, weaponOpening } from '../src/combat/abilities/previewHits.js';
+import { abilityArrowAllowed, abilityFlightStep, abilityMayStrike, applyEdgeRitual, edgeRitualStand, previewDamage, stepWeaponOpenings, weaponOpening } from '../src/combat/abilities/previewHits.js';
 import { GRAVITY } from '../src/player/motor.js';
 import { ArrowFlight, playerArrowHitFoe, techniquePierces } from '../src/combat/arrowFlight.js';
 import { ballistaBurst } from '../src/combat/ballista/ballistaFlight.js';
@@ -21,13 +21,14 @@ import { calculateSuccessfulHit, racialModifiers } from '../src/combat/formulas.
 import { applySpell, hasActiveEffect, tickActiveEffects } from '../src/magic/effects.js';
 import { playerDoor, setPlayerDoor } from '../src/player/playerDoor.js';
 import { createPlayerMagic } from '../src/magic/hostMagic.js';
-import { liveStat } from '../src/characters/statMods.js';
+import { FATIGUE_MULTIPLIER, liveStat } from '../src/characters/statMods.js';
 import { pcaaoAttackDamage, pcaaoModules } from '../src/combat/pcaao.js';
 import { createWeapon } from '../src/combat/enemyEquipment.js';
 import { capstonePower, skyfallPattern } from '../src/combat/abilities/capstones.js';
 import { blowSchedule } from '../src/characters/weaponStates.js';
 import { AUTOAIM, autoaimFoe } from '../src/combat/abilities/autoaim.js';
-import { ABILITY_DAMAGE, meleeBeatMult, shotMult, tunedAbility } from '../src/combat/abilities/damage.js';
+import { ABILITY_DAMAGE, abilityScale, meleeBeatMult, shotMult, tunedAbility, tunedDelivery } from '../src/combat/abilities/damage.js';
+import { ABILITY_BUDGET } from '../src/combat/abilities/abilityBudget.js';
 import { blowReaches } from '../src/combat/technique/techniqueBlow.js';
 import { buffRounds, buffRoundsForRank, ROUND_SECONDS, utilityBuffRounds, withBuffDuration } from '../src/combat/abilities/buffDuration.js';
 import { racialDelivery } from '../src/combat/abilities/racialProfiles.js';
@@ -101,7 +102,9 @@ test('Jab Chain uses three ordinary animation hit frames and keeps the first tar
     assert.equal(blow.chain, chain);
     if (beats > 0) assert.equal(blow.chain.target, primary.entity);
     else blow.chain.target = primary.entity;
-    assert.equal(previewDamage(blow, 100, primary), 140);
+    const jab = ABILITIES.find(ability => ability.id === PREVIEW_JAB);
+    assert.equal(blow.mult, meleeBeatMult(jab, milestoneDelivery(PREVIEW_JAB).potency, 1 / 3, 0, null));
+    assert.equal(previewDamage(blow, 100, primary), Math.round(100 * blow.mult));
     beats++;
   }
   assert.equal(beats, 3);
@@ -437,9 +440,32 @@ test('Tanto picks its Edge Ritual rider on release and applies each rider only t
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 0), 0);
     assert.equal(applyEdgeRitual(entity, { templateIndex: 120 }, foe, 40), 40);
     for (let i = 0; i < 3; i++) assert.equal(applyEdgeRitual(entity, i === 1 ? { templateIndex: 113 } : pw.weapon, foe, 40), crouching ? 40 : 50);
-    assert.equal(entity.fatigue - fatigue, crouching ? 384 : 0);
+    // ABL-12: crouching gives back a third of the ritual's cost per hit, never more than it cost.
+    const cost = milestoneDelivery('weapon.tanto.edge-ritual').spend * FATIGUE_MULTIPLIER;
+    assert.equal(entity.fatigue - fatigue, crouching ? 3 * Math.floor(cost / 3) : 0);
+    assert.ok(entity.fatigue - fatigue <= cost);
     assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 40), 40);
   }
+});
+
+test('a standing Edge Ritual adds inside an ability blow\'s weight, and ability strikes swing with neutral mods (ABL-12, ABL-09)', (t) => {
+  offline(t);
+  const { entity, pw, frame } = fighter(114, SKILLS.ShortBlade, 50);
+  const foe = hostile(0, 1);
+  frame();
+  assert.ok(requestHotbarAbility(entity, 'weapon.tanto.edge-ritual').ok);
+  for (let i = 0; i < 10; i++) frame();
+  assert.equal(edgeRitualStand(entity, pw.weapon, foe), .25);
+  assert.equal(edgeRitualStand(entity, { templateIndex: 120 }, foe), 0);
+  const blow = { id: 'weapon.tanto.battle-prayer', mult: 1.2, beatShare: 1 };
+  // (mult + 0.25) x rolled, not (mult x rolled) x 1.25; the folded spend then leaves the number alone.
+  assert.equal(previewDamage(blow, 100, foe, { ritual: .25 }), 145);
+  assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 145, { folded: true }), 145);
+  assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 100), 125, 'a plain swing still lands x1.25');
+  assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 100, { folded: true }), 100);
+  assert.equal(edgeRitualStand(entity, pw.weapon, foe), 0, 'three strikes spent');
+  assert.deepEqual([playerAttackOptions(pw.weapon, ABILITY_SWING).damageMod, playerAttackOptions(pw.weapon, ABILITY_SWING).toHitMod], [0, 0]);
+  assert.equal(playerAttackOptions(pw.weapon, 'StrikeUp').damageMod, -4);
 });
 
 test('weapon openings attach to the actor and foe and clear on reload', (t) => {
@@ -507,17 +533,18 @@ test('Marked for Silence primes Nightfall on one foe and its five beats share th
   assert.ok(requestHotbarAbility(entity, mark).ok);
   const opening = nextBlow();
   assert.equal(previewDamage(opening, 0, other), 0);
-  assert.equal(previewDamage(opening, 100, target), 245);
+  assert.equal(previewDamage(opening, 100, target), Math.round(100 * opening.mult));
   for (let i = 0; i < 28; i++) frame();
   assert.ok(requestHotbarAbility(entity, nightfall).ok);
   const damage = [];
   for (let i = 0; i < 5; i++) {
     const blow = nextBlow();
     assert.equal(blow.id, nightfall);
-    assert.equal(previewDamage(blow, 100, other), 168);
-    damage.push(previewDamage(blow, 100, target));
+    // Both foes are under 40% health (+0.75 a beat share) and struck from behind (+1.15); only the marked one adds the mark's 0.95 a beat share.
+    assert.equal(previewDamage(blow, 100, other), Math.round(100 * (blow.mult + .75 * .2 + 1.15 * .2)));
+    damage.push(previewDamage(blow, 100, target) - Math.round(100 * (blow.mult + .75 * .2 + 1.15 * .2)));
   }
-  assert.deepEqual(damage, Array(5).fill(187));
+  assert.deepEqual(damage, Array(5).fill(19));
 });
 
 test('Veil Cut applies concealment and adds damage against an unaware target', (t) => {
@@ -532,8 +559,8 @@ test('Veil Cut applies concealment and adds damage against an unaware target', (
   assert.ok(hit);
   assert.ok(hasActiveEffect(entity, 'chameleonNormal'));
   const foe = hostile(0, 1);
-  assert.equal(previewDamage(hit, 100, foe), 200);
-  assert.equal(previewDamage(hit, 100, foe, { unaware: true }), 280);
+  assert.equal(previewDamage(hit, 100, foe), Math.round(100 * hit.mult));
+  assert.equal(previewDamage(hit, 100, foe, { unaware: true }), Math.round(100 * (hit.mult + .8)));
 });
 
 test('Kidney Step aims at a hostile foe and uses its rear landing for the strike', (t) => {
@@ -556,7 +583,7 @@ test('Kidney Step aims at a hostile foe and uses its rear landing for the strike
   let hit;
   for (let i = 0; i < 60 && !hit; i++) if (frame().includes('hit')) hit = pw.techniqueBlow;
   assert.equal(hit?.chain.target, target.entity);
-  assert.equal(previewDamage(hit, 100, target), 280);
+  assert.equal(previewDamage(hit, 100, target), Math.round(100 * (hit.mult + .55)));
 });
 
 test('Piercing Line strikes only the traveled lane in order, with a shared target cap', (t) => {
@@ -635,7 +662,9 @@ test("Eagle's Rhythm rewards consecutive hits and resets on a cover impact", (t)
       for (let j = 0; j < 61; j++) frame();
       if (i < 2) assert.equal(abilityCooldown(entity, PREVIEW_EAGLES_RHYTHM), 0);
     }
-    assert.deepEqual(shots.map(s => Math.round(100 * s.technique.mult)), [135, 180, middleHit ? 225 : 135]);
+    const rhythm = ABILITIES.find(ability => ability.id === PREVIEW_EAGLES_RHYTHM), { potency } = milestoneDelivery(PREVIEW_EAGLES_RHYTHM);
+    const streak = (n) => Math.round(100 * shotMult(rhythm, potency + n * .45, 1));
+    assert.deepEqual(shots.map(s => Math.round(100 * s.technique.mult)), [streak(0), streak(1), middleHit ? streak(2) : streak(0)]);
     assert.equal(entity.items[0].stackCount, 1);
     assert.equal(requestHotbarAbility(entity, PREVIEW_EAGLES_RHYTHM).why, 'cooldown');
   }
@@ -800,10 +829,11 @@ test('Final Verdict measures swept contact distance and only executes at a dista
     foeTargets: [{ feet: target.ai.feet, ref: target }],
     onPlayerArrowHitFoe(m, foe) {
       assert.ok(m.abilityContactDistance > 32 && m.abilityContactDistance < 34);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), 922);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), 767);
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), 642);
-      assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 100);
+      const base = m.technique.mult;
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), Math.round(100 * (base + 1.25 + 1.55)));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), Math.round(100 * (base + 1.25)));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), Math.round(100 * base));
+      assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 0);
     },
   });
   assert.ok(flight.arrows[0].dead);
@@ -1326,31 +1356,51 @@ test('a re-centre moves a braced stance and a chosen arrow rain with the world',
   assert.ok(shots.every(shot => Math.abs(shot.from[0] - shift[0]) < 10), 'every shaft falls in the moved frame');
 });
 
-test('every beat of a normal weapon or combination ability lands clearly harder than a plain swing', () => {
-  const plain = 1;
+test('every ability beat weighs its floor-shaped split times its damage budget scale (R6.1)', () => {
   assert.equal(ABILITY_DAMAGE.meleeBeatFloor, 1.4);
   assert.equal(ABILITY_DAMAGE.shotFloor, 1.3);
   let lifted = 0;
   for (const ability of ABILITIES.filter(entry => tunedAbility(entry))) {
     const profile = milestoneDelivery(ability.id) ?? combinationDelivery(ability.id, null);
     if (!profile || profile.kind === 'self') continue;
+    const scale = abilityScale(ability, null);
+    if (!profile.requiresLink) assert.ok(ABILITY_BUDGET[ability.id] != null, ability.id + ' has a damage budget');
     if (profile.kind === 'ranged') {
-      assert.ok(shotMult(ability, profile.potency, profile.ammo) >= ABILITY_DAMAGE.shotFloor, ability.id);
+      const shaped = Math.max(ABILITY_DAMAGE.shotFloor, (1 + profile.potency) / profile.ammo);
+      assert.ok(Math.abs(shotMult(ability, profile.potency, profile.ammo, null) - shaped * scale) < 1e-9, ability.id);
       continue;
     }
     for (let beat = 0; beat < profile.beats; beat++) {
       const share = profile.stages?.[beat]?.share ?? 1 / profile.beats;
-      const raw = (1 + profile.potency) * share, weight = meleeBeatMult(ability, profile.potency, share);
-      assert.ok(weight >= 1.4 && weight > plain * 1.3, ability.id);
+      const raw = (1 + profile.potency) * share, weight = meleeBeatMult(ability, profile.potency, share, 0, null);
       if (raw < 1.4) lifted++;
-      else assert.ok(Math.abs(weight - raw) < 1e-9, ability.id + ' keeps its own weight above the floor');
+      assert.ok(Math.abs(weight - Math.max(1.4, raw) * scale) < 1e-9, ability.id);
     }
   }
-  assert.ok(lifted > 10, 'the floor lifts the split beats of multi-hit abilities');
+  assert.ok(lifted > 10, 'the floor still shapes the split beats of multi-hit abilities');
+  // An ability on several weapons is budgeted per weapon; '*' answers for any other weapon and for the spellbook.
+  const weave = ABILITIES.find(entry => entry.id === BLADE_WEAVE);
+  assert.equal(typeof ABILITY_BUDGET[BLADE_WEAVE], 'object');
+  assert.equal(abilityScale(weave, { templateIndex: 120 }), ABILITY_BUDGET[BLADE_WEAVE][120]);
+  assert.equal(abilityScale(weave), ABILITY_BUDGET[BLADE_WEAVE]['*']);
+  assert.equal(abilityScale(weave, { templateIndex: 9999 }), ABILITY_BUDGET[BLADE_WEAVE]['*']);
   const capstone = ABILITIES.find(entry => entry.id === DAGGER_MILESTONES[3]);
-  assert.equal(meleeBeatMult(capstone, 3.25, .2), (1 + 3.25) * .2);
+  assert.equal(meleeBeatMult(capstone, 3.25, .2), (1 + 3.25) * .2 * abilityScale(capstone));
   const racial = ABILITIES.find(entry => entry.race === 'Nord');
-  assert.equal(meleeBeatMult(racial, 1.05, 1), 2.05);
+  assert.ok(Math.abs(meleeBeatMult(racial, 1.05, 1, 0, null) - 2.05 * abilityScale(racial, null)) < 1e-9);
+});
+
+test("combinations and racial abilities get the weapon ladders' fatigue and potency post-pass (ABL-07)", () => {
+  const weapon = { templateIndex: 120, group: 'Weapons' };
+  for (const ability of ABILITIES.filter(entry => entry.category === 'combination' || entry.race)) {
+    const delivery = combinationDelivery(ability.id, weapon) ?? racialDelivery(ability.id);
+    if (!delivery) continue;
+    if (delivery.capstone) assert.ok(delivery.spend >= 10, ability.id + ' (capstone) keeps its spend');
+    else assert.ok(delivery.spend <= 3, ability.id + ' pays a third of its fatigue');
+  }
+  assert.deepEqual(tunedDelivery({ kind: 'melee', spend: 7, potency: 1 }), { kind: 'melee', spend: 2, potency: 1.35 });
+  assert.deepEqual(tunedDelivery({ kind: 'ranged', spend: 6, potency: .65 }), { kind: 'ranged', spend: 2, potency: .65 });
+  assert.equal(racialDelivery('racial.orc.skullsplitter').potency, 1.35 + .35);
 });
 
 test('every ability buff lasts at least ten rounds, and longer at a higher rank, up to twenty', () => {
