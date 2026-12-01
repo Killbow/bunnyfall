@@ -1,4 +1,4 @@
-import { isChatRoom, poseChanged, KEEPALIVE_FAN_MS, poseGate, isCellRoom, inRangeOf, poseFan, slimPose, cellRoomOfWire } from '../relay.js';
+import { isChatRoom, poseChanged, KEEPALIVE_FAN_MS, poseGate, isCellRoom, isWorldRoom, inRangeOf, poseFan, slimPose, cellRoomOfWire } from '../relay.js';
 import { isBattleRoom } from '../../../src/net/siegeRef.js';
 import { isEgRoom } from '../../../src/net/eliteGates/egLaw.js';
 import { isSdRoom } from '../../../src/net/sdLaw.js';
@@ -33,6 +33,7 @@ export class PosePart {
     if (m.t === 'ping') { this._send(ws, '{"t":"pong"}'); return; }
     if (chat) return;
     if (posed) this._metrics.c.poses++;
+    if (posed && (isCellRoom(a.key) || isWorldRoom(a.key))) this._castNote(a.id, m.p.ce, now);   // F3 (NET-13): its casts' elements, for its spell blows' stamp
     if (posed && this._staffReact) staffReactPose(this, ws, m.p, now);
     if (posed && this._duelRef?.bouts.size) { duelPose(this._duelRef, a.sub, m.p, now); await this._duelBeat(now); }
     if (posed && this._wildRef?.fighters.has(a.sub)) { wildPose(this._wildRef, a.sub, m.p, now); await this._wildBeat(now); }

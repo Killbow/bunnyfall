@@ -2000,9 +2000,9 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const pw = v3(data.p);
     const at = pw && Math.abs(pw[0]) <= POSE_BOUND && Math.abs(pw[2]) <= POSE_BOUND && Math.abs(pw[1]) <= POSE_Y_BOUND && _net?.toScene ? _net.toScene(pw) : null;
     const dir = kind === 'spell' ? null : unit(data.d);
-    // R5.1 (NET-01, NET-13): reach, rate, the frame's top and the striker's purse on this foe, from its signed level
+    // R5.1 (NET-01, NET-13): reach, rate, the frame's top and the striker's purse on this foe, from its signed level; F3: the trait share from the relay's hands and elements stamps
     const allyBy = data.al === 1 ? _pupIndex.get(pupKey(from, data.ac | 0)) : null;
-    const judged = _peerBlows.judge({ from, foe: f, kind, dmg: blow, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: _now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(from)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind) });
+    const judged = _peerBlows.judge({ from, foe: f, kind, dmg: blow, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: _now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(from)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind, data.al === 1 ? null : via) });
     if (!judged.ok) return false;
     const pt = hitPoisonOf(data);
     if (dmg > 0) {

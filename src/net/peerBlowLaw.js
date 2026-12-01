@@ -8,7 +8,9 @@
 //     bodies it meets, so cleave, volley, area spells and multi-effect casts share one token;
 //   - damage: a frame top and a (striker, foe) purse, both from the striker's SIGNED level (`cl`, which the relay stamps
 //     on the frame it forwards) - the striker's strike spell level (`lv`) is tied to it too;
-//   - boss traits the owner can judge (NET-13): a shaft on a blade-turning foe, any spell on the Magebreaker Sentinel.
+//   - boss traits the owner can judge (NET-13): a shaft on a blade-turning foe, any spell on the Magebreaker Sentinel;
+//     F3 (M9): a swing by the weapons the relay saw in the striker's hands, a spell by the elements it saw it cast
+//     (wire.js hitHandsOf / hitCastMask, bossTraits.js traitShareOf) - the share bounds the blow, not its strike spell.
 // Every bound is set so an honest client - an older build that sends no `q` included - always meets it: the tops are
 // several times the spellmaker's top at the level, the rate is the client's own HIT_HZ_MAX send gate with seconds of
 // jitter, the reach the longest flight of a shaft plus the movement of both bodies. A cheat meets them too, but no longer
@@ -90,7 +92,7 @@ const v3ok = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinit
  * @property {number[]|null} [pose]  the striker's body as the room streams it
  * @property {number[]|null} [allyAt]  a companion's body, for a blow it struck (`al`)
  * @property {boolean} [ally]  a companion's blow
- * @property {number} [share]  the foe's trait share for this kind (1 none)
+ * @property {number} [share]  the foe's trait share for this blow (1 none): it scales the blow's top and its cost to the purse
  */
 /**
  * @typedef {object} PeerVerdict
@@ -187,17 +189,20 @@ export function createPeerBlowJudge({ log = null } = {}) {
     if (!why && !rateOk(from, foe, b.q, now)) { why = 'rate'; note('rate', `[peer blows] ${enforce ? 'refused' : 'measure'}: ${from} past ${PEER_BLOW.hz} actions a second`, now); }
     const refused = enforce && why != null;
     if (refused) stats.refused++;
-    // Damage: the frame top, then the purse of this striker on this foe.
+    // Damage: the frame top, then the purse of this striker on this foe. F3: the trait share bounds the blow alone - the
+    // frame's strike spell meets its own element at the sink - so the purse counts a blow at its unresisted worth
+    // (blow / share; R5.1's purse of rate x share for a blow) and a strike spell's write at its face.
     const spellTop = spellTopAt(lv);
-    const frameTop = peerFrameTop(b.cl, share);
-    const rate = PEER_BLOW.rateX * spellTop * share, depth = PEER_BLOW.depthX * spellTop * share;
+    const frameTop = peerFrameTop(b.cl), blowTop = peerFrameTop(b.cl, share);
+    const rate = PEER_BLOW.rateX * spellTop, depth = PEER_BLOW.depthX * spellTop;
     let byFoe = purses.get(foe);
     if (!byFoe) { byFoe = new Map(); purses.set(foe, byFoe); }
     let purse = byFoe.get(from);
     if (!purse) { purse = { left: depth, at: now }; byFoe.set(from, purse); }
     const plain = Math.min(PEER_HIT_TOP, dmg);
-    const capped = Math.min(plain, frameTop);
-    const paid = refused ? 0 : purseSpend(purse, capped, rate, depth, now);
+    const capped = Math.min(plain, blowTop);
+    const worth = capped / share, spent = refused ? 0 : purseSpend(purse, worth, rate, depth, now);
+    const paid = refused ? 0 : spent >= worth ? capped : spent * share;
     if (!refused && paid < plain) {
       const kindWhy = capped < plain ? 'frame' : 'purse';
       why ??= kindWhy;
