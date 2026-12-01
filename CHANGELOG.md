@@ -11,6 +11,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Silver weapons now deal double damage to Vampire Ancients, as they do to Vampires.
 - Fixed: Barbarians, Acrobats and Rangers no longer take the Skeletal Warrior's and the werecreatures' damage rules: weapons are no longer halved against Barbarians, and silver no longer doubles against Acrobats and Rangers.
 - Fixed: A disarmed class enemy now punches for real damage instead of none.
+- Fixed: The Strengthens Armor enchantment made you easier to hit instead of harder. It now protects you as it should.
 
 ## 2026-11-29
 
