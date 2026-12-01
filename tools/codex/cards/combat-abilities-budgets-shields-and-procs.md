@@ -1,6 +1,6 @@
 ---
 slug: "combat-abilities-budgets-shields-and-procs"
-title: "Combat Abilities: Damage Budget, Shields, Fortifies, and Edge Ritual"
+title: "Combat Abilities: Damage Budget, Shields, Fortifies, and Procs"
 domain: "combat"
 kind: "subcard"
 parent: "combat-abilities-overview"
@@ -8,6 +8,8 @@ files:
   - "src/combat/abilities/abilityBudget.js"
   - "src/combat/abilities/damage.js"
   - "src/combat/abilities/previewHits.js"
+  - "src/combat/playerWeapon.js"
+  - "src/combat/arrowFlight.js"
   - "src/magic/effects.js"
   - "src/characters/playerEntity.js"
   - "src/characters/statMods.js"
@@ -22,7 +24,10 @@ invariants:
   - "An ability shield (a type 35 effect with combatPercent) merges into the one live shield: it refreshes the rounds and adds only what its pool exceeds abilityPool, the largest ability pool that shield has taken. A shield therefore absorbs at most one ability pool per duration (ABL-05)."
   - "damageShieldPool leaves a spent shield that carries abilityPool in place, empty, until its rounds run out; a recast neither refills nor lengthens it. A spell shield still refills it as before."
   - "Ability percent fortifies (fortifyAttribute with combatPercent) keep one entry per value, each with its own rounds, and liveStat applies only the largest live one per stat (ABL-06, STA-05)."
+  - "On-strike procs fire once per ability use per foe (ABL-19): a later beat (chain.procked) or arrow (technique.procked, one Set per use) on the same foe passes blowWeight 0, so Strikes payloads skip and listeners see info.blow false."
+  - "The archer's-axe opening adds: inside an ability arrow's weight (previewDamage extra), rolled x share on any other shaft (ABL-11). Ability arrows take the unaware opening in the core like plain ones (ABL-10, closed by S3a.8)."
 traps:
+  - "A blow-counting strike listener must skip a blow whose info.blow is false, or it counts every beat of a multi-hit ability."
   - "Do not key combatPercent fortifies by stat alone: a weak buff recast would then renew a strong one forever."
 tags:
   - "abilities"
@@ -30,7 +35,7 @@ tags:
   - "balance"
 ---
 
-# Combat Abilities: Damage Budget, Shields, Fortifies, and Edge Ritual
+# Combat Abilities: Damage Budget, Shields, Fortifies, and Procs
 
 Fix plan R6.1 bounds abilities before they go online.
 
@@ -39,3 +44,5 @@ Fix plan R6.1 bounds abilities before they go online.
 **Shields.** A recast used to refill the pool (war axe: 6.3% of maximum health a second under fire). Now a recast refreshes a live shield, a larger pool adds only its excess over `abilityPool`, and a broken ability shield stays empty until it expires: 0.41% a second (`shieldSustain.mjs`).
 
 **Fortifies.** Ability percent buffs no longer add; the strongest live one counts (Speed 144 -> 118).
+
+**Procs.** Hundred-Fist lands seven beats in under two seconds; its weapon's Cast When Strikes now fires once for the use, not seven times.

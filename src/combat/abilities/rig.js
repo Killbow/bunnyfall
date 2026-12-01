@@ -574,6 +574,8 @@ export function claimAbilityEvents(events, tc) {
     showAbilityArt(door, cast.ability.id, 'stroke', cam.pos, { dir: look, yaw: aim.yaw, len: 2.4 });
     const trail = pos => showAbilityArt(door, cast.ability.id, 'flight', pos);
     const rainTargets = shot.rain ? new Map() : null;
+    // The foes this use's arrows already struck with their on-strike procs (ABL-19): one proc per use per foe.
+    const procked = new Set();
     for (let i = 0; i < count; i++) {
       if (!spendAmmoFor(entity.items, weapon, shot)) break;
       const spread = (i - (profile.ammo - 1) / 2) * (profile.spreadRad ?? 0);
@@ -587,7 +589,7 @@ export function claimAbilityEvents(events, tc) {
           execution: profile.execution, projectileScale: profile.projectileScale,
           beatShare: 1 / profile.ammo, unawareBonus: profile.unawareBonus, opening: profile.opening, exploit: profile.exploit,
           burstRadius: profile.burstRadius, burstScale: profile.burstScale, rainTargets, perTarget: profile.rain?.perTarget,
-          pierce: profile.pierce ?? 1, burstCap: profile.burstCap ?? 0, targets: new Set(),
+          pierce: profile.pierce ?? 1, burstCap: profile.burstCap ?? 0, targets: new Set(), procked,
         },
       });
       if (shaft) cue('skyfall', 'shaft', door, { at: shaft.from, dir: shaft.dir, len: shaft.rangeM });

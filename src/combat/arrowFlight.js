@@ -385,22 +385,29 @@ export function playerArrowHitFoe(m, foe, {
   const off = !!playerWeapon?.isOffHandItem?.(m.weapon);
   const unaware = foeUnaware(foe);
   // The sneak double, the backstab and the unaware lines land inside the core as one opening pool (S3a.8), for every
-  // shaft kind alike (RNG-09).
+  // shaft kind alike (RNG-09): an ability arrow gets the same unaware rule as a plain one (ABL-10).
   const opening = newOpening(unaware);
+  // ABL-19: one on-strike proc per ability use per foe; a later arrow of the same use on that foe weighs 0.
+  const repeatShaft = !!ability?.procked?.has(foe.entity);
+  ability?.procked?.add(foe.entity);
   const rolled = calculateAttackDamage(playerEntity, foe.entity, {
     weapon: m.weapon ?? null,
     damageMod: swing.damage + (ability?.damageMod ?? 0), toHitMod: swing.toHit + (off ? offHandToHit(liveStat(playerEntity, 'agility')) : 0),
     armorPierce: ability?.armorPierce,
     ...(off ? OFF_HAND_BLOW : {}),
+    ...(repeatShaft ? { blowWeight: 0 } : {}),
     backstabChance: backstabChanceOf(playerEntity, back, foe),
     weaponAnimTime: m.drawMs ?? playerWeapon?.lastDrawMs ?? 0,
     rolls, onInflictPoison, say,
     unaware, opening,
   });
   // R2.4 (13 WP-20): the shaft after the core is a packet of the rolled blow: its ability or technique, then (inside
-  // the landing, after the technique's landing is told) the axe opening - each a registered term, in today's order
+  // the landing, after the technique's landing is told) the axe opening - each a registered term, in today's order.
+  // ABL-11: the archer's-axe opening ('axe' exploit; every landed arrow also leaves an 'arrow' opening) adds its share
+  // of the rolled arrow like every other opening: inside an ability arrow's weight, rolled x share on any other shaft.
+  const axeOpening = () => weaponOpening(playerEntity, foe, { exploit: 'axe', opening: { channel: 'arrow', seconds: 7, share: .65 } });
   let dmg = resolveDamage(addTerm(makePacket(rolled, { kind: 'arrow' }), { id: SHAFT.technique, op: 'fn', fn: (d) => (ability ? previewDamage(ability, d, foe, {
-    pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware,
+    pos: m.pos, secondary, distance: m.abilityContactDistance, splashShare: m.splashShare, unaware, extra: d > 0 ? axeOpening() : 0,
   })
     : m.technique && !playerBody(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(m.technique, foe), opening))
     : d) }));
@@ -412,8 +419,8 @@ export function playerArrowHitFoe(m, foe, {
     ? [at[0], at[1] + (foe.ai.centreOffset ?? (foe.ai.height ?? 1.8) / 2), at[2]]
     : at;
   if (dmg > 0) {
-    const axeBonus = weaponOpening(playerEntity, foe, { exploit: 'axe', opening: { channel: 'arrow', seconds: 7, share: .65 } });
-    dmg = resolveDamage(addTerm(makePacket(dmg, { kind: 'arrow' }), { id: SHAFT.axeOpening, op: 'scale', k: 1 + axeBonus, when: () => !!axeBonus }));
+    const axe = ability ? 0 : axeOpening();
+    dmg = resolveDamage(addTerm(makePacket(dmg, { kind: 'arrow' }), { id: SHAFT.axeOpening, op: 'fn', fn: (d) => (axe ? d + Math.round(rolled * axe) : d) }));
     if (dmg !== rolled) retellHit(foe.entity, dmg); // the hit number shows what lands (MEL-10)
     if (!m.technique && !playerBody(foe)) playBasicImpact(m.weapon, true);
     audio?.play3d?.(hitSoundFor(m.weapon ?? null), at, ENEMY_HIT_VOLUME, { maxDistance: 16 });

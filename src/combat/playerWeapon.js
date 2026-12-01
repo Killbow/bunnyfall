@@ -429,8 +429,13 @@ export class PlayerWeapon {
       const unaware = foeUnaware(foe);
       // The sneak double, the backstab and the unaware lines land inside the core as one opening pool (S3a.8).
       const opening = newOpening(unaware);
+      // ABL-19: an ability's on-strike procs (Strikes payloads, blow-counting listeners) fire once per use per foe: its
+      // first beat on a foe is the whole blow, a later beat on the same foe weighs 0 (formulas.js blowWeight).
+      const procked = tb?.ability ? (tb.chain.procked ??= new Set()) : null;
+      const repeatBeat = !!procked?.has(foe.entity);
+      procked?.add(foe.entity);
       const rolled = calculateAttackDamage(playerCombat, foe.entity, {
-        ...opts, say,
+        ...opts, say, ...(repeatBeat ? { blowWeight: 0 } : {}),
         armorPierce: tb?.ability ? tb.armorPierce : undefined,
         unaware, opening,
         // The formulas clear the weapon's poison either way, so without this hook the dose would be lost.
@@ -440,7 +445,7 @@ export class PlayerWeapon {
       // (after the technique's landing is told) the edge ritual - each a registered term, in today's order
       // An ability blow takes a standing Edge Ritual inside its weight (ABL-12); a plain swing takes it after, as x1.25.
       const ritual = tb?.ability ? edgeRitualStand(playerCombat, this.strikingWeapon, foe) : 0;
-      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, ritual })
+      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, extra: ritual })
         : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));

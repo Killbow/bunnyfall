@@ -17,7 +17,7 @@ import { ballistaBurst } from '../src/combat/ballista/ballistaFlight.js';
 import { abilityLoad, restoreAbilityProgress } from '../src/combat/abilities/progress.js';
 import { windupDoor } from '../src/combat/hostCombat.js';
 import { getPref, setPref } from '../src/ui/uiPrefs.js';
-import { calculateSuccessfulHit, racialModifiers } from '../src/combat/formulas.js';
+import { calculateSuccessfulHit, racialModifiers, registerPlayerStrikeListener } from '../src/combat/formulas.js';
 import { applySpell, hasActiveEffect, tickActiveEffects } from '../src/magic/effects.js';
 import { playerDoor, setPlayerDoor } from '../src/player/playerDoor.js';
 import { createPlayerMagic } from '../src/magic/hostMagic.js';
@@ -459,7 +459,7 @@ test('a standing Edge Ritual adds inside an ability blow\'s weight, and ability 
   assert.equal(edgeRitualStand(entity, { templateIndex: 120 }, foe), 0);
   const blow = { id: 'weapon.tanto.battle-prayer', mult: 1.2, beatShare: 1 };
   // (mult + 0.25) x rolled, not (mult x rolled) x 1.25; the folded spend then leaves the number alone.
-  assert.equal(previewDamage(blow, 100, foe, { ritual: .25 }), 145);
+  assert.equal(previewDamage(blow, 100, foe, { extra: .25 }), 145);
   assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 145, { folded: true }), 145);
   assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 100), 125, 'a plain swing still lands x1.25');
   assert.equal(applyEdgeRitual(entity, pw.weapon, foe, 100, { folded: true }), 100);
@@ -668,6 +668,81 @@ test("Eagle's Rhythm rewards consecutive hits and resets on a cover impact", (t)
     assert.equal(entity.items[0].stackCount, 1);
     assert.equal(requestHotbarAbility(entity, PREVIEW_EAGLES_RHYTHM).why, 'cooldown');
   }
+});
+
+test('on-strike procs fire once per ability use per foe, for beats and for arrows (ABL-19)', (t) => {
+  offline(t);
+  const blows = [];
+  registerPlayerStrikeListener('test-abl19', (attacker, target, damage, weapon, info) => blows.push(info.blow));
+  t.after(() => registerPlayerStrikeListener('test-abl19', null));
+  {
+    const { entity, pw, frame } = fighter(null, SKILLS.HandToHand, 25);
+    const foe = hostile(0, 1);
+    frame();
+    assert.ok(requestHotbarAbility(entity, PREVIEW_JAB).ok);
+    for (let i = 0; i < 120; i++) if (frame().includes('hit')) pw.resolveHit([foe], entity, clearSight, () => 0);
+    assert.deepEqual(blows, [true, false, false], 'Jab Chain: the first punch carries the procs, the next two do not');
+    // A plain swing after it is a whole blow again.
+    blows.length = 0;
+    for (let i = 0; i < 40; i++) frame();
+    pw.techniqueBlow = null;
+    assert.ok(pw.resolveHit([foe], entity, clearSight, () => 0).length);
+    assert.deepEqual(blows, [true]);
+  }
+  blows.length = 0;
+  const { entity, frame, shots } = fighter(130, SKILLS.Archery, 50);
+  entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 3 });
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_BARRAGE).ok);
+  for (let i = 0; i < 140 && shots.length < 3; i++) frame();
+  assert.equal(shots.length, 3);
+  assert.equal(new Set(shots.map(shot => shot.technique.procked)).size, 1, 'the three arrows of one use share one record');
+  const foe = hostile(0, 1.4);
+  for (const shot of shots) {
+    const { from, direction, ...options } = shot;
+    const flight = new ArrowFlight({ getGpuMesh: () => null, collider: { heightAt: () => -10, raycast: () => Infinity } });
+    flight.fire(from, direction, { ...options, fromPlayer: true });
+    flight.update(0.03, { foeTargets: [{ feet: foe.ai.feet, ref: foe }],
+      onPlayerArrowHitFoe: (m, target) => assert.ok(playerArrowHitFoe(m, target, { playerEntity: entity, rolls: () => 0 }) > 0) });
+  }
+  assert.deepEqual(blows, [true, false, false], 'Broadhead Barrage: one proc for the volley');
+});
+
+test('ability arrows take the unaware opening like plain ones, and the archer\'s-axe opening adds (ABL-10, ABL-11)', (t) => {
+  offline(t);
+  const quiet = 'weapon.short-bow.quiet-shot';
+  const { entity, frame, shots } = fighter(129, SKILLS.Archery, 25);
+  entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 3 });
+  frame();
+  assert.ok(requestHotbarAbility(entity, quiet).ok);
+  for (let i = 0; i < 80 && !shots.length; i++) frame();
+  assert.equal(shots.length, 1);
+  const { from, direction, ...options } = shots[0];
+  const flight = new ArrowFlight({ getGpuMesh: () => null });
+  flight.fire(from, direction, { ...options, fromPlayer: true });
+  const m = flight.arrows[0];
+  const fresh = () => ({ ...m, technique: { ...m.technique, targets: new Set(), procked: new Set() } });
+  const hit = (foe) => playerArrowHitFoe(fresh(), foe, { playerEntity: entity, rolls: () => 0 });
+  const { mult } = m.technique;
+  const bare = () => hostile(0, 1.4, { armorValues: Array(7).fill(0), health: 5000, maxHealth: 5000 });
+  const aware = hit(bare());
+  const unawareFoe = bare();
+  unawareFoe.ai.detected = false;
+  const unaware = hit(unawareFoe);
+  // The same shaft with no ability: the core opens an unaware foe's arrow the same way for both (the sneak in the opening
+  // pool); Quiet Shot then adds its +0.8 inside its weight.
+  const plain = (foe) => playerArrowHitFoe({ ...m, technique: null }, foe, { playerEntity: entity, rolls: () => 0 });
+  const plainUnaware = bare();
+  plainUnaware.ai.detected = false;
+  const want = plain(plainUnaware) / plain(bare()) * (mult + .8) / mult;
+  assert.ok(want > 2, 'an unaware foe takes the sneak on a plain arrow');
+  assert.ok(Math.abs(unaware / aware - want) < .05 * want, `unaware ${unaware} vs aware ${aware}: x${(unaware / aware).toFixed(2)}, want x${want.toFixed(2)}`);
+  // An axe opening (+0.85) on the foe adds to the arrow's weight: (mult + 0.85), not (mult) x 1.85.
+  const marked = bare();
+  weaponOpening(entity, marked, { opening: { channel: 'axe', share: .85, seconds: 9 } });
+  const opened = hit(marked);
+  const add = (mult + .85) / mult;
+  assert.ok(Math.abs(opened / aware - add) < .05 * add, `axe-opened ${opened} vs ${aware}: x${(opened / aware).toFixed(2)}, want x${add.toFixed(2)} (multiplying gave x1.85)`);
 });
 
 test('Armor Needle sends its armor penetration through both combat formula paths', (t) => {

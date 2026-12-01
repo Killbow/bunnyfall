@@ -17,7 +17,7 @@ what moved. Browser testing was not possible in these sessions (no browser).
 - Golden (`--only abilityDps,maxHitChain,meleeCore`): abilityDps moved (stdout, `rotation_dps.csv`: allCancel rows);
   the other two identical.
 
-## R6.1b Buffs and shields (branch `combat/r6-1b-buffs`)
+## R6.1b Buffs and shields (branch `combat/r6-1b-buffs`, PR #294)
 
 - **ABL-05.** `effects.js` shield arm: an ability shield (combatPercent) on a live shield refreshes its rounds (only
   while it still holds) and adds only what its pool exceeds `abilityPool` (largest ability pool taken);
@@ -30,7 +30,7 @@ what moved. Browser testing was not possible in these sessions (no browser).
   percent buff: 144 -> 118. `staProbes.mjs` STA-combatPercent-stack CONFIRMED -> FIXED (Speed 114 = the +14%).
 - Owner-visible: shields from abilities are now mostly a once-a-minute buffer; the probe shows it.
 
-## R6.1c Budgets (branch `combat/r6-1c-budgets`)
+## R6.1c Budgets (branch `combat/r6-1c-budgets`, PR #295)
 
 - **ABL-07.** `damage.js tunedDelivery` (a third of the fatigue, +0.35 potency on melee) now runs on combinations
   (`combinations.js`) and racial abilities (`racialProfiles.js`) as on the weapon ladders (`milestones.js`); capstones keep
@@ -61,3 +61,19 @@ what moved. Browser testing was not possible in these sessions (no browser).
 - `abilityCatalogue.mjs` passes the weapon to the beat functions (rig and computed beats agree except Adaptive Guard, as
   before). Datasets: `ability_dps.csv` and `rotation_dps.csv` committed (the budget table is generated from them).
 - Golden: abilityDps moved (stdout, both CSVs); meleeCore and maxHitChain --online identical.
+
+## R6.1d Procs and openings (branch `combat/r6-1d-procs`)
+
+- **ABL-19.** On-strike procs once per ability use per foe: `playerWeapon.js` keeps `chain.procked` per melee use and
+  `rig.js` one `procked` Set per arrow use (shared by its arrows); a later beat or arrow on the same foe passes
+  `blowWeight: 0` to `calculateAttackDamage`, so Strikes payloads (Cast When Strikes) skip and strike listeners see
+  `info.blow === false` (Flowing Steel, loot and set powers already honour it). Damage-proportional effects (leech,
+  thorns, cleave) still follow each beat's damage, which the budget bounds. Test: Jab Chain [true, false, false],
+  Broadhead Barrage [true, false, false], a plain swing after it whole again.
+- **ABL-10.** Already closed by R1 S3a.8 (every shaft passes `unaware` and the opening pool to the core, RNG-09); the new
+  test checks an ability arrow's unaware/aware ratio equals a plain arrow's times (mult + 0.8) / mult (Quiet Shot).
+- **ABL-11.** `arrowFlight.js`: the archer's-axe opening adds: inside an ability arrow's weight (`previewDamage`
+  `extra`), rolled x share on any other shaft (the SHAFT.axeOpening term is an add, was a scale). Test: an opened Quiet
+  Shot lands x(mult + 0.85)/mult (1.67), not x1.85. `previewDamage`'s `ritual` option is now `extra` (Edge Ritual too).
+- Golden (`--only abilityDps,maxHitChain,rangedCore,meleeCore`): nothing new moved (abilityDps CSVs identical to
+  R6.1c's; rangedCore, meleeCore, maxHitChain --online identical).

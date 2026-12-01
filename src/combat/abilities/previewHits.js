@@ -115,9 +115,11 @@ export function abilityMayStrike(foe) {
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }
 
-export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, ritual = 0 } = {}) {
+// `extra`: additive bonuses the caller settles for this hit, inside the blow's weight like every other opening: a standing
+// Edge Ritual (+0.25, ABL-12) and the archer's-axe opening on an arrow (ABL-11).
+export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, extra = 0 } = {}) {
   if (rolled <= 0) return rolled;
-  let bonus = ritual;
+  let bonus = extra;
   if (blow.id === PREVIEW_THRUST && distance > 2.8) bonus = 0.15;
   if (blow.weakPointBonus && pos && foe.ai?.feet && Number.isFinite(foe.ai.height)
     && pos[1] - foe.ai.feet[1] >= foe.ai.height * 0.78) {
