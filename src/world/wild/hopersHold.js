@@ -53,7 +53,7 @@ export function createHoldHost(deps) {
     hoverName: k => k === key ? { title: 'Lungaris Noble', subs: [HOLD_NAME] } : null,
     activate(mode) {
       if (!target) return false;
-      if (mode === 'info' || mode === 'steal') deps.say?.('The Lungaris noble keeps the settlement ledger close.');
+      if (mode === 'info' || mode === 'steal') deps.say?.('The Lungaris noble keeps the outpost ledger close.');
       else if (!win || win.done) { win = openHold(deps); deps.show?.(win); }
       return true;
     },

@@ -1,5 +1,5 @@
 // @ts-check
-import { HOLD_NAME } from '../net/hopersHold.js';
+import { HOLD_NAME, HOLD_DAILY_CAP, SUPPLY_TARGET_3 } from '../net/hopersHold.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { itemIconUrl } from './enhancedArt.js';
 import { nyxCoins } from '../world/wild/nyxShop.js';
@@ -133,8 +133,8 @@ export function createWorldEventsBoard(deps = {}) {
     const hold = el('section', 'note');
     hold.style.setProperty('--tilt', '-0.6deg');
     hold.append(el('h2', null, HOLD_NAME),
-      el('p', null, "The Lungaris are raising a settlement. Speak to Theja to donate materials from your Stores. More valuable goods earn more supply points."),
-      el('p', null, "Ask Theja how much the realm has delivered. Spend your points on titles, Lungari weapon imprints, or the Island Hero aura."),
+      el('p', null, `The Lungaris are developing their camp into an outpost. Bring Theja building materials and food you gathered or made yourself: ores and metals, wood, stone, hides, leather and cloth. More valuable goods earn more supply points, up to ${HOLD_DAILY_CAP.toLocaleString('en-US')} an account a day.`),
+      el('p', null, `The outpost's count started again from zero and needs ${SUPPLY_TARGET_3.toLocaleString('en-US')} points. Spend yours on titles, Lungari weapon imprints, or the Island Hero aura.`),
       el('p', 'where', 'Find Theja at map pixel 650, 193.'));
     notes.append(hold);
     board.append(notes);
