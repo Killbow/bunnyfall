@@ -12,7 +12,7 @@ export const CONTENT = Object.freeze({
   // Off: no Sky-Ketch voyage comes (net/ketch/ketchLaw.js ketchVoyageAt).
   skyKetch: false,
   // Off: no serpent day (net/serpentLaw.js isSerpentDay).
-  seaSerpent: false,
+  seaSerpent: true,
   // Off: no new Hollow rises, and one already open ends on its own clock (net/sdLaw.js).
   abyssDungeons: false,
   // Off: the relay treats the Elite Breach as draining and shuts the arch (server/src/world/eg.js _egDraining).

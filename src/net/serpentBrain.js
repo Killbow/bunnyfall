@@ -5,6 +5,7 @@ import {
 } from './serpentBody.js';
 import { poseTsDiff } from './wire.js';
 import { SERPENT_BRAIN_V } from './serpentLaw.js';
+import { bossPartyFactor } from '../combat/balance/foes.js';
 
 export const ARENA_R = 420;
 export const ENGAGE_R = 900;
@@ -231,18 +232,22 @@ export function newSerpentFight(day, now, soundAt, boss, sx, sz, yaw = 0) {
 }
 
 export const serpentStandsAt = (f) => (f.max > 0 ? f.hp / f.max : Number.isFinite(f.idle) ? f.idle : 1);
-function shareOut(f, share) {
+// D13 (fix plan R4.4), as every boss: a fleet of `n` ships is as tough as `1 + 0.75 (n - 1)` of its average ship, each
+// ship's share being SERPENT_TTK_S of its hull's broadside. A lone ship's serpent is as before; more ships end it sooner.
+export function serpentHealthFor(f) {
+  let sum = 0, n = 0;
+  for (const p of Object.values(f.players)) if (p.share > 0 && !p.retired) { sum += p.share; n++; }
+  return n ? (sum / n) * bossPartyFactor(n) : 0;
+}
+// Resizes the health to the ships fighting now, keeping the fraction it stands at (a late ship joins at it).
+function resize(f) {
   const frac = serpentStandsAt(f);
-  f.max = Math.max(0, f.max - share);
+  f.max = serpentHealthFor(f);
   f.hp = f.max * frac;
   if (!(f.max > 0)) f.idle = frac;
 }
-export function retireSerpentShare(f, p) { if (p.retired) return; shareOut(f, p.share); p.retired = true; }
-export function restoreSerpentShare(f, p) {
-  if (!p.retired) return;
-  const frac = serpentStandsAt(f);
-  f.max += p.share; f.hp += p.share * frac; p.retired = false;
-}
+export function retireSerpentShare(f, p) { if (p.retired) return; p.retired = true; resize(f); }
+export function restoreSerpentShare(f, p) { if (!p.retired) return; p.retired = false; resize(f); }
 
 /**
  * @returns {boolean}
@@ -254,10 +259,9 @@ export function joinSerpentFight(f, sub, name, lv, hl, now, admits, present = nu
     if (f.fell || f.gone) return true;
     const hull = clampHull(hl), ref = refOf(hull);
     if (ref > known.ref || (ref > 0 && ref < known.ref)) {
-      if (!known.retired) shareOut(f, known.share);
-      const share = SERPENT_TTK_S * ref, frac = serpentStandsAt(f);
+      const share = SERPENT_TTK_S * ref;
       Object.assign(known, { hl: hull, ref, share, ...(ref > known.ref ? { bucket: 0, bucketAt: now, hitAt: now } : {}), retired: !!known.wreck });
-      if (!known.wreck) { f.max += share; f.hp += share * frac; }
+      resize(f);
     }
     known.on = hull;
     known.aboard = ref >= known.ref;
@@ -269,12 +273,12 @@ export function joinSerpentFight(f, sub, name, lv, hl, now, admits, present = nu
   if (f.fell || f.gone || !admits) return false;
   if (Object.keys(f.players).length >= SERPENT_FIGHTERS_MAX && !freeSerpentSeat(f, present)) return false;
   const hull = clampHull(hl), ref = refOf(hull), share = SERPENT_TTK_S * ref, frac = serpentStandsAt(f);
-  if (near) { f.max += share; f.hp += share * frac; }
   f.players[sub] = {
     name: String(name ?? '').slice(0, 24), lv: clampSerpentLv(lv), hl: hull, ref, share, dealt: 0, clipped: 0,
     bucket: frac >= 1 ? SERPENT_BUCKET_DEPTH_X * ref : 0, bucketAt: now, rate: SERPENT_HIT_HZ_MAX, rateAt: now, stoodMs: 0, joinedAt: now,
     seenAt: near ? now : now - SERPENT_ABSENT_RETIRE_MS - 1, hitAt: now, retired: !near, wreck: false, on: hull, aboard: true, hits: 0, best: 0, cd: 0,
   };
+  resize(f);
   recount(f);
   return true;
 }
@@ -300,8 +304,8 @@ export function freeSerpentSeat(f, present) {
   if (!present) return false;
   for (const [sub, p] of Object.entries(f.players)) {
     if (present.has(sub) || serpentHasPart(p)) continue;
-    if (!p.retired) shareOut(f, p.share);
     delete f.players[sub]; delete f.threat[sub];
+    if (!p.retired) resize(f);
     if (f.target === sub) f.target = null;
     return true;
   }

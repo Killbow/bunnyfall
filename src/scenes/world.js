@@ -6842,7 +6842,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     maxHealth: () => playerEntity.maxHealth ?? 0,
     hurt: (n) => {
       if (!(playerEntity.health > 0) || !(n > 0)) return;
-      hurtPlayer(playerEntity, n);
+      hurtPlayer(playerEntity, n, { kind: 'env' });   // R5.5 (GAP-04): the venom pool is the world's harm, as a poison's tick
       betterAmbience.weaponKick(0.5);
       playPlayerVoice(audio, playerPainVoice(playerEntity, n));
       surfacePlayer();
