@@ -197,3 +197,92 @@ branch, never merge to main** (main can reach players: the live box pulls `main`
   `combat/integration`, made with the `pixelfx:pixelfx` skill (new pixel-art effects for the ability casts, hits and
   procs, each family and racial line with its own look). Same rules: own branch and PR, never merged to main, browser
   screenshots in the PR. Starts only after R7.
+- R1 lane tracker: S3b DONE (#238 fix/r1-s3b1-ballista-burst on #234; #250 fix/r1-s3b2-cleave-once on #237). Open:
+  S3a must add `opening: pool` to the strike listener info in formulas.js on #237 (cleaveOnce.mjs case 4 fails until
+  then). vite build and browser tests unverified in S3b PRs: LEAD runs one vite build on combat/integration after merge.
+- R1 lane tracker: S3c DONE (#242 fix/r1-s3c1-survival on #234, browser-tested; #243 fix/r1-s3c1-technique-cooldowns =
+  #242 + #238 + techniques; #253 fix/r1-s3c1-power-cooldowns = #242 + #237 + power books). Merge #242 first, then #243
+  and #253 after their other parents; CHANGELOG/card conflicts trivial. vite build EMFILE on Windows even on base:
+  LEAD to try the build on combat/integration (or note as needing a Linux build).
+- R1 lane tracker: S4 DONE (#235, #240, #244 on #235, #249, #254, #257; all on #234). Expect CHANGELOG/golden.json/xvMagicBosses/card conflicts; regenerate golden after collecting.
+- combat/integration: audit branch + all six S4 branches merged and pushed (CHANGELOG/card unions). Merge helper: scratchpad mergein.sh.
+- combat/integration now also has S3b.1 (#238), S3c #242 and #243 (staProbes import conflict resolved by hand; staProbes all FIXED/CONFIRMED). Waiting: S3a (#237 + rest), then #250 and #253; S1, S2.
+- S3a DONE (#237, #260-#266; collected as claude/r1-s3a-all). combat/integration now has S3a, S3b (#238, #250), S3c
+  (#242, #243, #253), S4 (all six). staProbes all FIXED/CONFIRMED; cleaveOnce all 7 cases PASS. Waiting: S1, S2.
+  Follow-up for R7: `src/revenants/revenantFeud.js:381` mirrors the old six-career silver list (MEL-20).
+- S1 DONE (#239, #241, #248, #252, #256, #258, #259, #268) and collected; xvItemsNet S1.3 rows all as expected, item law 17; MAG-21 rows [0,0] for allies. Waiting: S2.
+- S2 DONE (#236, #245, #246, #247, #251, #255, #267, #269) and collected. ALL R1 LANES ON combat/integration
+  (worktree ../bf-integration). xvMagicBosses s6/s7 resolved by hand and verified. R1 gate running on integration.
+  Open flags from S2: Review focus 4 fails for mixed parties (Sifrit HP 4300 x n; court 1.39/1.73/1.97x at n=2/4/8) ->
+  C6 in R4; S2.3 needs relay + account service redeploy; harness should update bossDatasets (court model) and
+  enemyDatasets (level-aware tables) for S2.4/S2.8; Sifrit court browser gate not run.
+- R1 GATE on combat/integration (2026-12-01): lint, types, worldBudget, routes, codex (after fixing two merged cards)
+  pass; all 8 R1 probes pass. vite build fails with EMFILE on Windows (thousands of PNGs, also on base): needs a Linux
+  build before merge. Datasets + golden.json regenerated as the R1 baseline (d8d41898c).
+- R2 STARTED: subagent in worktree `.claude/worktrees/r2-damage-path` (branch combat/r2-damage-path, PR base
+  combat/integration; PR B combat/r2-damage-packet stacked). Progress file there: docs/combat-audit/work/R2-progress.md.
+- R2 DONE: PRs #270 (foe door extract) and #271 (damage packet, playerDoor, balanceConfig enforce:false), base
+  combat/integration. Lead re-checked golden on #271's head: every probe identical; foeDoorCases identical. Merged into
+  combat/integration (fast-forward, 62dcb2314). Not routed (by design): PCAAO core float32 steps, spell magnitude maths,
+  set nova, per-registrant split (R3).
+- R3 STARTED as two sequential parts in worktree `.claude/worktrees/r3-offence` (branch combat/r3-offence):
+  R3a = R3.1-R3.4 (composite ceiling, crit channel, offence curve, skill curve), then R3b = R3.5-R3.7 + migration.
+- R3a DONE: PRs #273 (composite, base combat/integration), #274 (crit), #275 (curve), #276 (skills; R3b builds on it).
+  Online layers x4.67 -> x1.95; max hit x4.56 -> x2.38; crit max 2.44 (2.73 at 999), chance <= 60%; Claymore opt
+  245 -> 102 DPS; werewolf L1 20.8 -> 4.2. Misses: dagger new-tier TTK 8.4 s (target 4-8); werewolf online 0.54-0.71x
+  fighter (claws skip gear registries). Numbers in `src/combat/balance/offence.js` (BALANCE.OFFENCE). Skill curve: full
+  to 140, legal max 196. maxHitChain --online was never online before (ablRig reset the lane): fixed.
+- R3b STARTED (R3.5-R3.7 + migration) on combat/r3-5-spells from combat/r3-4-skills. Lead re-checking R3a golden.
+- R3a re-check by lead: golden identical, R1 probes pass EXCEPT cleaveOnce case 4 (opening leaks out of cleave: B gets 7.56 vs plain 9.76 after R3.1 curve). Sent to R3b as an extra PR combat/r3-cleave-opening.
+- R3b DONE: #277 spells, #278 sustain, #279 pierce, #280 migration (PSIJIC_SEAL_EPOCH 1, spellRefundEpoch), #281 cleave
+  fix (R4 builds on combat/r3-cleave-opening). Online opt Fireball 408 -> 127 (1.24x Claymore), custom 1202 -> 101;
+  offline custom 99 -> 26 (0.80x). Soul Lance refund 98.8% -> 9.4%. DEPARTURES for owner review: spells past skill 100
+  cost the same as at 100 (skill pays out as potency only); cost cuts and spell power count inside the x2.0 composite
+  (closes MAG-10 for spells). Refund: Spell Maker spells only (shop spells have no paid price recorded). Seal: one per
+  linked account online, one per character offline. Lead re-check + merge into integration running.
+- R3 re-checked by lead (golden identical, 9 probes + ability tests pass) and merged into combat/integration (33f1ecbb6). R4 STARTED as two parallel parts: worktrees r4-defence (R4.1, R4.2) and r4-foes (R4.3, R4.4, R4.5).
+- R4 defence: #282 (floor, keep >= 0.15 all builds), #283 (glance; heavy plate now lets ~35% through, L40 heavy EHP 3381 -> 1980: owner to review "kept 35%" reading). Follow-up sent: flip enforce.defence on, do STA-10/EQP-07 + STA-12 as #r4-2b.
+- R4 defence FINAL: #282, #283 (enforce.defence true; floor/curve/glance run in production; STA-glance-production probe).
+  MORNING DECISIONS (owner): (a) STA-10/EQP-07: worth of a fold armour point under PCAAO (x5 to-hit breaks the 15% floor;
+  add to the item's armour row; or display only). (b) STA-12: which online HP layers (Renown, Firmament +75, even-HP floor)
+  become class-aware. (c) heavy plate "kept ~35%" reading (heavy L40 EHP roughly halves). (d) R3 departures (spells past
+  100 cost as at 100; cost cuts and spell power inside the x2.0 composite). Details: R4-defence-progress.md, R3-progress.md.
+- R4 foes DONE: #284 enemies (RELAY REDEPLOY: foeBounds), #285 bosses (per-fighter budget), #286 allies. Kill cost L1..40
+  22.5/24.9/15.8/11.5/16.5% (EE tables); EE off L1 31% (miss); wild ring 4 elite x40 -> x9.9 HP; enemy melee timer by
+  own level cap 30. Boss TTK offline weapon 163-224 s, online 162 s (floor), online mages 165-185; MISS offline pure
+  casters > 300 s (no magicka regen offline); party never slower than fastest member. Ally ratio 0.45-0.55x (Zombie
+  0.12-0.26x miss; ally spells not budgeted). 8 pre-existing test failures in untouched files (also on base).
+  Both R4 halves merged into integration (balanceConfig export conflict resolved); gate + golden regen running.
+- R4 gate on integration PASSES (lint, types, budget, routes, codex, 9 probes, foeDoorCases, ability + refund tests); golden regenerated (6fb29d8f7). R5 STARTED: five parallel worktrees r5-1-net, r5-2-budgets, r5-3-items, r5-4-ranged, r5-5-consumables.
+- R5.2 DONE: #287 (combat/r5-2-budgets). Honor XP x4.5 -> x2.0 max (hub sends m); Honor points 48/day/account; raid kills
+  need relay-seen corpses; EG healer credit needs relay-seen cast. Touches wire.js + server foes.js + netProbe s7 (R5.1's
+  domain: expect merge conflicts). RELAY REDEPLOY + one RELAY_VERSION bump at merge (LEAD). MORNING DECISION (e): the
+  48 Honor/day cap (no number in WP-31).
+- R5.3 DONE: #288 (combat/r5-3-items). ITEM_LAW_VERSION 17 -> 18 (one power per Rare; imprint vs Maker exclusive; law-18
+  stamps, older grandfathered); weapon self-bonus cap x2.0 (runtime); Namira reflect <= 50% non-lethal; Razor no instant
+  kill on bosses/elites/players; reforge cap 31. itemBudgetJudge.mjs: 301-piece save, 0 findings under law 17 and 18.
+  ACCOUNT SERVICE must deploy with the client. vite build PASSED in that worktree. MORNING DECISIONS (f): affix range
+  rebanding into per-tier point budgets (13 A7) not done; (g) Namira reflection now non-lethal (classic could kill).
+  Leftover worktree .claude/worktrees/r5-3-base (cleanup).
+- R5.1 DONE: #289 (combat/r5-1-net). peerBlowLaw.js owner-side check (reach, actions/s, damage tops by signed level,
+  spell lv tied to signed level); relay forwards cl, per-striker metering (NET-08: honest 250/550 -> 800/0); q on frames.
+  Ships in MEASURE mode: owner runs `/relay peerBlows enforce` after a check. RELAY REDEPLOY (RELAY_VERSION world280;
+  R5.2 also needs a bump: reconcile at merge). MORNING DECISION (h): NET-13 partial (weapon class / spell element not
+  verifiable unless signed in the token). Volley grouping needs arrowFlight (R5.4).
+- R5.5 DONE: #290 (combat/r5-5-consumables). Hurt kinds blow/spell/env (falls, traps, poison, survival, sun = env: guards
+  + floor + death saves apply, no Unyielding/one-shot guard); potions 10 s wait (Welkynd shares magicka), prov bounds,
+  brew potency cap +115%; thorns = 1/7 of health actually taken, one-shot guard applies. 3,879 honest provisioning items
+  0 findings. ACCOUNT SERVICE redeploy (prov check). MORNING DECISIONS (i): Firmament spellTaken still softens falls/
+  traps; (j) traps as env or blows; (k) potion wait offline too?
+- R5.4 DONE: #291 (combat/r5-4-ranged). Bow/longsword 0.850-0.995x at 60 fps (nominal Iron 1.02-1.03 over); full damage
+  at 500 ms draw; BowDrawback on by default; crossbow reload x2.4; draw locked at release; arrows hit along the path.
+  Client only. MORNING DECISIONS (l): which timing column counts for the D22 band; (m) keep RR's +10 accuracy for long
+  draws (bow up to 1.78x at Archery 50 vs armour, both ~3% hit). benchmarks end tier bow 0.72x Claymore (old bench +4).
+- All five R5 branches merged into combat/integration (6d4474490; only a balanceConfig export conflict). RELAY_VERSION
+  world280 (one bump covers R5.1 + R5.2). R5 gate + golden regen running.
+- R5 gate on integration PASSES (12 probes, foeDoorCases, tests); golden regenerated (ranged/benchmarks/abilityDps moved as intended). R6 step 1 STARTED: worktrees r6-1-abilities (R6.1) and r6-2-techniques (R6.2).
+- R6.2 DONE: #293 (combat/r6-2-techniques). Technique lines -> "+N% damage" passives via src/items/techniqueLegacy.js
+  (gear category; Volley 18.6-30.4 ... Ground Slam 1.0-4.5; worst 0.30% off measured gain); new drops stop rolling it;
+  +20% preview factor removed; 72 technique pieces 0 law findings. MORNING DECISION (n): martial path signatures still
+  use the technique runner/key (kept, as plan leaves martial unchanged); retire too? (o) Volley passive largest.
+  Disk: C: hit full once; lead removed merged worktrees (50 GB free).

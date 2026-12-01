@@ -692,3 +692,23 @@ file-disjoint except R5.3 (item law) vs S1, which is finished by then.
   ABL-16 R6.2; ABL-17 S3c.1 (closed for good by R6.2); ABL-20 R3.1.
 - Allies/peripheral: GAP-01/02/03/07 R4.5; GAP-04/05/06 R5.5. SIM-03/04/05 R3.3.
 - Equipment budgets: EQP-03 S4.1; EQP-04 R2, R3.1; EQP-05/06/08/09/10 R5.3; EQP-07 R4.2; EQP-11 info (R5.1 context).
+
+## 15. Follow-ups from the owner's morning decisions (2026-12-01, DECISIONS.md M1-M16)
+
+Built on `combat/integration` like the releases, each its own PR. M1-M3, M6, M8, M10-M14 confirm what is already built
+(no work). New work:
+
+- [ ] **F1 Defence follow-ups (R4)**: M4 fold/enchant armour points add to the item's own armour value and go through
+  the 15% floor (STA-10, EQP-07); M5 Renown health and Firmament +75 scale by `career.hitPointsPerLevel / 13`,
+  clamped 0.5-1.5x, custom classes by their own value; the even-health floor is unchanged (STA-12). Accept:
+  `staEhp.mjs`, `characterScaling.mjs` warrior:mage online HP ratio moves toward the offline 2.57x; keep >= 0.15.
+- [ ] **F2 Offline in-fight magicka (M16)**: offline gets the online in-fight magicka regeneration, so offline pure
+  casters finish staff boss / Sifrit inside 120-240 s (R4.4 miss). Accept: `benchmarks.mjs` offline caster boss TTK.
+- [ ] **F3 Signed weapon class and spell element (M9, NET-13)**: the relay signs the striker's equipped weapon class
+  and the strike spell's element into the token the owner checks (R5.1 `peerBlowLaw.js`), so NET-13 closes fully.
+  Relay redeploy. Accept: `netProbe.mjs` NET-13 row fully fixed, honest older clients still accepted.
+- [ ] **R6.2b Retire martial paths (M15)**: martial paths (choice, powers, signatures, passives) are retired in favour
+  of the ability system, like techniques in R6.2: nothing a player owns is lost (path investment refunded or converted;
+  the path's passive value moves into an equivalent passive or a free respec token), old saves load, cards marked
+  retired, changelog. Ships in the same deploy as R6.4. Builds on R6.2.
+- [ ] **F4 Affix range rebanding (M7, 13 A7)**: after R8.

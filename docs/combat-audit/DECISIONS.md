@@ -26,3 +26,24 @@ Recorded as the owner answers them, 2026-11-30.
 | D20 | Enemy melee timer | `min(playerLevel, 30)` now; revisit with C5 in R4. |
 | D21 | Enemy Expansion early-slot traps | Interim bound in R1 (S2.8); C5 replaces it in R4. |
 | D22 | Ranged parity | 0.85-1.0x melee with the draw-time cost on by default. |
+
+## Morning decisions (2026-12-01, follow-ups from the overnight run)
+
+| # | Decision | Owner's answer |
+|---|---|---|
+| M1 | Spell cost past skill 100 (R3) | Keep: cost stays at the skill-100 price; skill past 100 raises potency only. |
+| M2 | Cost cuts and spell power inside the x2.0 composite (R3) | Keep inside. |
+| M3 | Heavy plate lets ~35% through (R4.2) | Keep. |
+| M4 | Fold/enchant armour points (STA-10/EQP-07) | Add to the item's own armour value (through the 15% floor). |
+| M5 | Online HP layers class-aware (STA-12) | Renown health and Firmament +75 scale by `career.hitPointsPerLevel / 13`, clamped to 0.5-1.5x (custom classes use their own pick); the even-health floor already uses the class value and stays. |
+| M6 | Honor daily cap (R5.2) | 48 a day per account. |
+| M7 | Affix range rebanding into per-tier budgets (13 A7) | Do it as a follow-up after R8. |
+| M8 | Ring of Namira reflection | Keep non-lethal, <= 50%. |
+| M9 | NET-13 weapon class / spell element | Sign the weapon class (and spell element) in the relay token; follow-up to R5.1. |
+| M10 | Firmament "spells and other harm" vs falls/traps | Keep. |
+| M11 | Traps | Environmental damage. |
+| M12 | Potion wait | Online and offline. |
+| M13 | Bow band measurement | 60 fps; no further change. |
+| M14 | RR +10 accuracy for long draws | Keep. |
+| M15 | Martial paths | **Retire martial paths in favour of the ability system** (not only the signatures). Follow-up R6.2b, same pattern as techniques: nothing a player owns is lost (conversion/refund to be designed). |
+| M16 | Offline pure casters vs bosses | Give offline the online in-fight magicka regen. |
