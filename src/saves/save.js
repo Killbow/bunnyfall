@@ -211,7 +211,7 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   if (entity.wayfarerAnchor) snap.wayfarerAnchor = { ...entity.wayfarerAnchor };
   snap.racialOverridePending = entity.racialOverridePending ? { ...entity.racialOverridePending } : null;
   snap.spells = [
-    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
+    ...(entity.spells ?? []).map((sp) => ((sp?.custom || sp?.rri || sp?.edited) ? JSON.parse(JSON.stringify(sp)) : sp.index)),
     ...(entity.spellsPending ?? []),
   ];
   snap.activeEffects = (entity.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).map(copyEffectEntry);
@@ -379,6 +379,25 @@ export function repairItemLists(repairLists) {
     const n = repairPartsWeights(list);
     if (n) console.info(`[save] PARTS-WEIGHT: ${n} boat parts item(s) weighed as their hull alone`);
   }
+}
+
+export const SAVED_SPELL_SCALING_LEVEL_MAX = 100;
+
+/** @param {any} s */
+export function sanitizeSavedSpell(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  const out = { ...s };
+  if (Array.isArray(s.effects)) out.effects = s.effects.map((/** @type {any} */ e) => (e && typeof e === 'object' ? { ...e } : e));
+  if (out.maxScalingLevel === 0) out.maxScalingLevel = null;
+  else if (out.maxScalingLevel !== undefined && out.maxScalingLevel !== null) {
+    if (!Number.isInteger(out.maxScalingLevel) || out.maxScalingLevel < 1 || out.maxScalingLevel > SAVED_SPELL_SCALING_LEVEL_MAX) {
+      delete out.maxScalingLevel;
+    }
+  }
+  if ((Number.isInteger(out.index) && out.index >= 0) || out.rri) {
+    if (out.custom) { delete out.custom; out.edited = true; }
+  }
+  return out;
 }
 
 let _restores = 0;
@@ -567,7 +586,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   // An id that cannot resolve is held, not dropped, because the spell table may not be loaded yet.
   const _pending = [];
   entity.spells = (snap.spells ?? []).map((s) => {
-    if (typeof s === 'object' && s !== null) return s;
+    if (typeof s === 'object' && s !== null) return sanitizeSavedSpell(s);
     const found = spellsByIndex ? spellsByIndex.get(s) : null;
     if (!found) { _pending.push(s); return null; }
     return found;

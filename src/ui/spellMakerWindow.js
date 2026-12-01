@@ -19,6 +19,7 @@ import {
   MAX_EFFECTS_PER_SPELL, MAX_SPELL_NAME, DEFAULT_SPELL_ICON,
   blankEffectSettings, stepSetting, setSetting, buildCustomSpell, spellMakerCost,
   validateSpellPurchase, purchaseSpell, editedEffectCost,
+  slotsHaveLevelScaling, stepMaxScalingLevel, normalizeMaxScalingLevel,
   NO_SPELLBOOK_ID, SPELLMAKER_NOT_ENOUGH_GOLD_ID, MUST_CHOOSE_NAME_ID,
   SPELL_INSCRIBED_ID, noEffectsText,
   updateAllowedButtons, enforceSelected, flagOfIndex,
@@ -27,7 +28,7 @@ import {
 } from '../magic/spellMaker.js';
 import { goldAmount } from '../justice/court.js';
 import { firstHotkey, shortcutBinding, sequenceString, normalizeCode } from './dialogShortcuts.js';
-import { localizedStrings } from './textManager.js';
+import { localizedStrings, t } from './textManager.js';
 import { chapterPriced } from '../net/npcChapterLaw.js';
 import { noteFirstUse } from './tutorials.js';
 
@@ -88,6 +89,13 @@ export const SELECT_SUBRECTS = Object.freeze({
 export const TARGET_BUTTONS = Object.freeze(['casterOnly', 'byTouch', 'singleTargetAtRange', 'areaAroundCaster', 'areaAtRange']);
 export const ELEMENT_BUTTONS = Object.freeze(['fireBased', 'coldBased', 'poisonBased', 'shockBased', 'magicBased']);
 
+export const MAX_SCALING_LEVEL_RECTS = Object.freeze({
+  down: [128, 134, 14, 9],
+  reset: [143, 134, 68, 9],
+  up: [212, 134, 14, 9],
+});
+export const MAX_SCALING_LEVEL_LABEL = Object.freeze([45, 136]);
+
 export const SPELL_MAKER_TIPS = localizedStrings({
   addEffect: 'Add effect',
   buySpell: 'Buy spell',
@@ -107,6 +115,9 @@ export const SPELL_MAKER_TIPS = localizedStrings({
   nextIcon: 'Next icon',
   previousIcon: 'Previous icon',
   nameSpell: 'Name spell',
+  maxLevelDown: 'Lower max scaling level',
+  maxLevelReset: 'Reset max scaling level',
+  maxLevelUp: 'Raise max scaling level',
 });
 
 export const SPELL_MAKER_SHORTCUTS = Object.freeze({
@@ -216,7 +227,10 @@ export class EffectSettingsEditorWindow {
     return !!this.deps.effect?.[comp];
   }
 
-  cost() { return editedEffectCost(this.deps.slot, this.deps.entity).sp; }
+  cost() {
+    const maxScalingLevel = this.deps.getMaxScalingLevel?.() ?? null;
+    return editedEffectCost(this.deps.slot, this.deps.entity, { maxScalingLevel }).sp;
+  }
 
   descriptionRows() {
     const id = spellMakerDescriptionId(this.deps.effect?.key ?? '');
@@ -304,6 +318,7 @@ export class SpellMakerWindow {
     this.element = DEFAULT_ELEMENT_INDEX;
     this.icon = DEFAULT_SPELL_ICON;
     this.name = '';
+    this.maxScalingLevel = null;
     this.editOrDeleteSlot = -1;
     this.totalGoldCost = 0;
     this.totalSpellPointCost = 0;
@@ -333,6 +348,7 @@ export class SpellMakerWindow {
     if (forced) {
       this.rangeType = DEFAULT_TARGET_INDEX;
       this.element = DEFAULT_ELEMENT_INDEX;
+      this.maxScalingLevel = null;
     } else {
       this.rangeType = enforceSelected(this.rangeType, targets);
       this.element = enforceSelected(this.element, elements);
@@ -342,6 +358,26 @@ export class SpellMakerWindow {
 
   usedSlots() { return this.slots.filter(Boolean); }
   firstFreeSlot() { return this.slots.findIndex((s) => !s); }
+  hasLevelScaling() { return slotsHaveLevelScaling(this.slots); }
+
+  stepMaxScalingLevel(delta) {
+    if (!this.hasLevelScaling()) return null;
+    this.maxScalingLevel = stepMaxScalingLevel(this.maxScalingLevel, delta, this.entity?.level);
+    this._updateSpellCosts();
+    return this.maxScalingLevel;
+  }
+
+  setMaxScalingLevel(value) {
+    this.maxScalingLevel = normalizeMaxScalingLevel(value);
+    this._updateSpellCosts();
+    return this.maxScalingLevel;
+  }
+
+  maxScalingLevelText() {
+    return this.maxScalingLevel != null
+      ? t('spellMaker.capLevel', 'Cap Lv {level}', { level: this.maxScalingLevel })
+      : t('spellMaker.uncapped', 'Uncapped');
+  }
 
   _updateSpellCosts() {
     // With no effects both totals read 0, as in DFU, not the casting floor the cost formula would add.
@@ -356,9 +392,11 @@ export class SpellMakerWindow {
   }
 
   _spell() {
+    const cap = this.hasLevelScaling() ? this.maxScalingLevel : null;
     return buildCustomSpell({
       slots: this.slots, rangeType: this.rangeType, element: this.element,
       name: this.name, icon: this.icon, index: -1,
+      ...(cap !== null ? { maxScalingLevel: cap } : {}),
     });
   }
 
@@ -451,6 +489,7 @@ export class SpellMakerWindow {
       effect: this.effectOf(s),
       entity: this.entity,
       rows: this.rows,
+      getMaxScalingLevel: () => (this.hasLevelScaling() ? this.maxScalingLevel : null),
       onSettingsChanged: () => this._updateSpellCosts(),
       onClose: () => { this.editor = null; this.editOrDeleteSlot = -1; this._updateAllowedButtons(); },
     });
@@ -518,9 +557,11 @@ export class SpellMakerWindow {
       else this._sayText(check.text ?? noEffectsText());
       return;
     }
+    const cap = this.hasLevelScaling() ? this.maxScalingLevel : null;
     const spell = buildCustomSpell({
       slots: this.slots, rangeType: this.rangeType, element: this.element,
       name: this.name.trim(), icon: this.icon,
+      ...(cap !== null ? { maxScalingLevel: cap } : {}),
     });
     purchaseSpell(this.entity, spell, this.totalGoldCost);
     audio.playOneShot(SOUND.ParchmentScratching, 1);
@@ -580,6 +621,11 @@ export class SpellMakerWindow {
     for (const [key, rect] of Object.entries(SPELL_MAKER_RECTS)) {
       if (inRect(rect, vx, vy)) return key;
     }
+    if (this.hasLevelScaling()) {
+      if (inRect(MAX_SCALING_LEVEL_RECTS.down, vx, vy)) return 'maxLevelDown';
+      if (inRect(MAX_SCALING_LEVEL_RECTS.reset, vx, vy)) return 'maxLevelReset';
+      if (inRect(MAX_SCALING_LEVEL_RECTS.up, vx, vy)) return 'maxLevelUp';
+    }
     return null;
   }
 
@@ -637,6 +683,9 @@ export class SpellMakerWindow {
       case 'nextIcon': this._stepIcon(1); return;
       case 'previousIcon': this._stepIcon(-1); return;
       case 'selectIcon': this._openIconPicker(); return;
+      case 'maxLevelDown': audio.playOneShot(SOUND.ButtonClick, 1); this.stepMaxScalingLevel(-1); return;
+      case 'maxLevelReset': audio.playOneShot(SOUND.ButtonClick, 1); this.setMaxScalingLevel(null); return;
+      case 'maxLevelUp': audio.playOneShot(SOUND.ButtonClick, 1); this.stepMaxScalingLevel(1); return;
       default: break;
     }
     const t = TARGET_BUTTONS.indexOf(key);
@@ -697,6 +746,18 @@ export class SpellMakerWindow {
       if (!eff) continue;
       const [px, py, pw] = EFFECT_NAME_PANELS[i];
       shadowText(renderer, big, eff.name, m, px, py, { align: 'center', w: pw, shadowOffset: 0 });
+    }
+    if (this.hasLevelScaling()) {
+      shadowText(renderer, font, t('spellMaker.scaleLabel', 'Max scale:'), m,
+        MAX_SCALING_LEVEL_LABEL[0], MAX_SCALING_LEVEL_LABEL[1]);
+      for (const [rect, label] of [
+        [MAX_SCALING_LEVEL_RECTS.down, '-'],
+        [MAX_SCALING_LEVEL_RECTS.reset, this.maxScalingLevelText()],
+        [MAX_SCALING_LEVEL_RECTS.up, '+'],
+      ]) {
+        drawRect(renderer, m, rect[0], rect[1], rect[2], rect[3], [0.08, 0.07, 0.06, 0.9]);
+        shadowText(renderer, font, label, m, rect[0], rect[1] + 2, { align: 'center', w: rect[2] });
+      }
     }
 
     if (this.nameBox) { this.nameBox.draw(renderer, canvas, font); return; }

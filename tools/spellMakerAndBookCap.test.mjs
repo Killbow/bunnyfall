@@ -1,0 +1,487 @@
+// Unit tests for Spell Maker flat base bounds, per-spell maxScalingLevel controls, editBookSpell hygiene,
+// wire bounds, and save round-tripping.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SPINNER_RANGES, SPELLBOOK_TEMPLATE_INDEX,
+  blankEffectSettings, setSetting, stepSetting, buildCustomSpell, createCustomSpell,
+  editedEffectCost, spellMakerCost,
+  stepMaxScalingLevel, normalizeMaxScalingLevel, canCapSpellScaling,
+} from '../src/magic/spellMaker.js';
+import {
+  SpellMakerWindow, MAX_SCALING_LEVEL_RECTS, _setSpellMakerArtForTests,
+} from '../src/ui/spellMakerWindow.js';
+import { PORT_SPECS } from '../src/ui/enhancedPorts.js';
+import {
+  SpellbookWindow, SPELLBOOK_SCALE_RECTS, SPELLBOOK_LAYOUT, editBookSpell, _setSpellbookArtForTests,
+} from '../src/ui/spellbookWindow.js';
+import { bookModel, mountEnhancedSpellbook } from '../src/ui/enhancedSpellbook.js';
+import {
+  HIT_SPELL_SETTING_TOPS, CAST_SETTING_MAX,
+  withinSpellmaker, hitSpellOf, hitSpellFields, validCastData,
+} from '../src/net/wire.js';
+import { allyCastFrame, allyCastSpell } from '../src/magic/allyCast.js';
+import { snapshotPlayer, restorePlayer, sanitizeSavedSpell } from '../src/saves/save.js';
+import { calculateCastCost } from '../src/magic/spellcost.js';
+import { SKILLS } from '../src/characters/skills.js';
+
+function makeCaster(level = 37, gold = 50000) {
+  const skills = Array(35).fill(100);
+  skills[SKILLS.Destruction] = 100;
+  skills[SKILLS.Alteration] = 100;
+  skills[SKILLS.Restoration] = 100;
+  return {
+    isPlayer: true,
+    name: 'Tester',
+    characterId: 'char_test_01',
+    level,
+    goldPieces: gold,
+    magicka: 400,
+    maxMagicka: 400,
+    health: 200,
+    maxHealth: 200,
+    stats: { strength: 50, intelligence: 80, willpower: 70, agility: 50, endurance: 60, personality: 50, speed: 50, luck: 50 },
+    skills,
+    skillUses: Array(35).fill(0),
+    career: {},
+    items: [{ group: 'MiscItems', templateIndex: SPELLBOOK_TEMPLATE_INDEX, name: 'Spellbook' }],
+    wagonItems: [],
+    bagItems: [],
+    furnishings: [],
+    otherItems: [],
+    activeEffects: [],
+    spells: [],
+  };
+}
+
+test('SPINNER_RANGES widens flat magnitude base to 500 and flat duration base to 120', () => {
+  assert.deepEqual(SPINNER_RANGES.magnitudeBaseLow, [1, 500]);
+  assert.deepEqual(SPINNER_RANGES.magnitudeBaseHigh, [1, 500]);
+  assert.deepEqual(SPINNER_RANGES.durationBase, [1, 120]);
+  assert.deepEqual(SPINNER_RANGES.durationMod, [1, 60]);
+  assert.deepEqual(SPINNER_RANGES.magnitudeLevelBase, [1, 100]);
+  assert.deepEqual(SPINNER_RANGES.magnitudeLevelHigh, [1, 100]);
+
+  let s = setSetting(blankEffectSettings(), 'magnitudeBaseLow', 500);
+  assert.equal(s.magnitudeBaseLow, 500);
+  assert.equal(s.magnitudeBaseHigh, 500);
+  s = stepSetting(s, 'magnitudeBaseHigh', 10);
+  assert.equal(s.magnitudeBaseHigh, 500);
+
+  const d = setSetting(blankEffectSettings(), 'durationBase', 120);
+  assert.equal(d.durationBase, 120);
+  assert.equal(setSetting(blankEffectSettings(), 'durationBase', 121).durationBase, 120);
+  assert.equal(setSetting(blankEffectSettings(), 'chanceBase', 99, '20,255').chanceBase, 50);
+  assert.equal(createCustomSpell, buildCustomSpell);
+});
+
+test('withinSpellmaker and wire validators accept 500 mag, 120 duration, and maxScalingLevel, and reject out-of-range', () => {
+  assert.equal(CAST_SETTING_MAX, 500);
+  assert.equal(HIT_SPELL_SETTING_TOPS.magnitudeBaseLow, 500);
+  assert.equal(HIT_SPELL_SETTING_TOPS.magnitudeBaseHigh, 500);
+  assert.equal(HIT_SPELL_SETTING_TOPS.durationBase, 120);
+
+  const validFx = {
+    type: 35, subType: 255,
+    durationBase: 120, durationMod: 60, durationPerLevel: 1,
+    chanceBase: 100, chanceMod: 100, chancePerLevel: 1,
+    magnitudeBaseLow: 500, magnitudeBaseHigh: 500,
+    magnitudeLevelBase: 100, magnitudeLevelHigh: 100, magnitudePerLevel: 1,
+  };
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 15 }), true);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: undefined }), true);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: null }), true);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 0 }), true);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 100 }), true);
+
+  assert.equal(withinSpellmaker({ effects: [{ ...validFx, magnitudeBaseLow: 501 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFx, magnitudeBaseHigh: 501 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [{ ...validFx, durationBase: 121 }] }), false);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: -1 }), false);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 101 }), false);
+  assert.equal(withinSpellmaker({ effects: [validFx], maxScalingLevel: 2.5 }), false);
+
+  const strike = buildCustomSpell({
+    name: 'Heavy Bolt', element: 0, rangeType: 2, maxScalingLevel: 15,
+    slots: [{ type: 4, subType: 0, settings: { magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 10, magnitudeLevelHigh: 10, magnitudePerLevel: 1 } }],
+  });
+  const fields = hitSpellFields(strike, 28);
+  assert.ok(fields);
+  assert.equal(fields.lv, 15);
+  assert.equal(fields.sp.maxScalingLevel, 15);
+
+  const parsedHit = hitSpellOf({ sp: fields.sp, lv: 28 });
+  assert.ok(parsedHit);
+  assert.equal(parsedHit.level, 15);
+  assert.equal(parsedHit.spell.effects[0].magnitudeBaseHigh, 500);
+
+  assert.equal(hitSpellOf({ sp: { ...fields.sp, effects: [{ ...fields.sp.effects[0], magnitudeBaseLow: 501 }] }, lv: 10 }), null);
+  assert.equal(hitSpellOf({ sp: { ...fields.sp, effects: [{ ...fields.sp.effects[0], durationBase: 121 }] }, lv: 10 }), null);
+
+  const shield500 = buildCustomSpell({
+    name: 'Aegis 500', element: 4, rangeType: 1, maxScalingLevel: 2,
+    slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 59, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 1, magnitudeLevelHigh: 1, magnitudePerLevel: 1 } }],
+  });
+  const frame = allyCastFrame(shield500, 25, 'peerB1234');
+  assert.equal(frame.level, 2);
+  const castOk = validCastData(frame);
+  assert.ok(castOk);
+  assert.equal(castOk.level, 2);
+  const landedGift = allyCastSpell(castOk.spell);
+  assert.ok(landedGift);
+  assert.equal(landedGift.maxScalingLevel, 2);
+  assert.equal(landedGift.effects[0].magnitudeBaseHigh, 500);
+  assert.equal(landedGift.effects[0].durationBase, 120);
+});
+
+test('SpellMakerWindow and Enhanced Plus port support Max Scaling Level and update SP/gold previews live', () => {
+  _setSpellMakerArtForTests({ w: 320, h: 200 }, { w: 40, h: 80, tex: {} }, { w: 320, h: 200 });
+  const caster = makeCaster(37, 90000);
+  const win = new SpellMakerWindow({ entity: caster });
+  assert.equal(win.hasLevelScaling(), false);
+
+  win._addAndEditSlot({ type: 43, subType: 255, key: '43,255', name: 'Mark' });
+  win.editor._close();
+  assert.equal(win.hasLevelScaling(), false);
+
+  win._newSpell();
+  win._addAndEditSlot({ type: 35, subType: 255, key: '35,255', name: 'Shield', duration: true, magnitude: true });
+  win.editor.setValue('durationBase', 1);
+  win.editor.setValue('durationMod', 59);
+  win.editor.setValue('durationPerLevel', 1);
+  win.editor.setValue('magnitudeBaseLow', 500);
+  win.editor.setValue('magnitudeBaseHigh', 500);
+  win.editor.setValue('magnitudeLevelBase', 1);
+  win.editor.setValue('magnitudeLevelHigh', 1);
+  const editorUncappedSp = win.editor.cost();
+  win.editor._close();
+
+  assert.equal(win.hasLevelScaling(), true);
+  assert.equal(win.maxScalingLevel, null);
+  const uncappedSp = win.totalSpellPointCost;
+  const uncappedGold = win.totalGoldCost;
+
+  const [ux, uy] = [MAX_SCALING_LEVEL_RECTS.up[0] + 2, MAX_SCALING_LEVEL_RECTS.up[1] + 2];
+  win.click(ux, uy);
+  win.click(ux, uy);
+  assert.equal(win.maxScalingLevel, 2);
+  assert.equal(win.maxScalingLevelText(), 'Cap Lv 2');
+  assert.ok(win.totalSpellPointCost < uncappedSp);
+  assert.ok(win.totalGoldCost <= uncappedGold);
+
+  win._openEditor(0);
+  assert.ok(win.editor.cost() < editorUncappedSp);
+  assert.equal(win.editor.cost(), editedEffectCost(win.slots[0], caster, { maxScalingLevel: 2 }).sp);
+  win.editor._close();
+
+  const portView = PORT_SPECS.spellMaker.view(win);
+  const leftBlocks = portView.blocks[1].cols[0];
+  const scaleGroup = leftBlocks.find((b) => b.type === 'group' && b.title === 'Max scaling level');
+  assert.ok(scaleGroup);
+  assert.equal(scaleGroup.blocks[0].items[1].label, 'Cap Lv 2');
+
+  win.name = 'Capped Shield';
+  win._buy();
+  assert.equal(caster.spells.length, 1);
+  assert.equal(caster.spells[0].maxScalingLevel, 2);
+  assert.equal(caster.spells[0].effects[0].magnitudeBaseHigh, 500);
+
+  const [rx, ry] = [MAX_SCALING_LEVEL_RECTS.reset[0] + 4, MAX_SCALING_LEVEL_RECTS.reset[1] + 2];
+  win._dismissBox();
+  win._addAndEditSlot({ type: 4, subType: 0, key: '4,0', name: 'Damage Health', magnitude: true });
+  win.editor._close();
+  win.click(ux, uy);
+  assert.equal(win.maxScalingLevel, 1);
+  win.click(rx, ry);
+  assert.equal(win.maxScalingLevel, null);
+  assert.equal(spellMakerCost(win._spell(), caster).sp, win.totalSpellPointCost);
+});
+
+test('Classic SpellbookWindow renders free Max Scaling Level control only on scaling custom spells and updates SP live', () => {
+  _setSpellbookArtForTests({ base: { w: 259, h: 164 }, buy: { w: 259, h: 164 } });
+  const caster = makeCaster(37, 1234);
+  const shield = buildCustomSpell({
+    name: 'Long Shield', element: 4, rangeType: 0, index: -1,
+    slots: [{ type: 35, subType: 255, settings: { durationBase: 1, durationMod: 59, durationPerLevel: 1, magnitudeBaseLow: 200, magnitudeBaseHigh: 200, magnitudeLevelBase: 5, magnitudeLevelHigh: 5, magnitudePerLevel: 1 } }],
+  });
+  const stockSleep = {
+    name: 'Sleep', index: 51, element: 4, rangeType: 2, icon: 5,
+    effects: [{ type: 24, subType: 0, durationBase: 1, durationMod: 2, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 }],
+  };
+  const rriSpell = {
+    name: 'Minor Shock', index: 990, rri: true, element: 3, rangeType: 1, icon: 37,
+    effects: [{ type: 4, subType: 0, durationBase: 0, durationMod: 0, durationPerLevel: 0, chanceBase: 0, chanceMod: 0, chancePerLevel: 0, magnitudeBaseLow: 2, magnitudeBaseHigh: 10, magnitudeLevelBase: 1, magnitudeLevelHigh: 2, magnitudePerLevel: 1 }],
+  };
+  const flatCustom = {
+    ...buildCustomSpell({
+      name: 'Flat Shield', element: 4, rangeType: 0, index: -2,
+      slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 1, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 1, magnitudeLevelHigh: 1, magnitudePerLevel: 1 } }],
+    }),
+  };
+  flatCustom.effects[0].durationMod = 0;
+  flatCustom.effects[0].magnitudeLevelBase = 0;
+  flatCustom.effects[0].magnitudeLevelHigh = 0;
+
+  caster.spells = [shield, stockSleep, rriSpell, flatCustom];
+  assert.equal(canCapSpellScaling(shield), true);
+  assert.equal(canCapSpellScaling({ ...shield, custom: false }), false);
+  assert.equal(canCapSpellScaling(stockSleep), false);
+  assert.equal(canCapSpellScaling(rriSpell), false);
+  assert.equal(canCapSpellScaling(flatCustom), false);
+
+  const book = new SpellbookWindow({
+    entity: caster,
+    spells: () => caster.spells,
+    castCost: (sp) => calculateCastCost(sp, caster).sp,
+  });
+  assert.equal(book.canCapSelected(), true);
+  const beforeSp = book._rows[0].cost;
+
+  const px = SPELLBOOK_LAYOUT.x, py = SPELLBOOK_LAYOUT.y;
+  book.click(px + SPELLBOOK_SCALE_RECTS.up[0] + 2, py + SPELLBOOK_SCALE_RECTS.up[1] + 2);
+  book.click(px + SPELLBOOK_SCALE_RECTS.up[0] + 2, py + SPELLBOOK_SCALE_RECTS.up[1] + 2);
+  assert.equal(shield.maxScalingLevel, 2);
+  assert.equal(caster.goldPieces, 1234);
+  assert.ok(book._rows[0].cost < beforeSp);
+  assert.equal(book._rows[0].text, `${book._rows[0].cost} - Long Shield`);
+
+  book.click(px + SPELLBOOK_SCALE_RECTS.reset[0] + 4, py + SPELLBOOK_SCALE_RECTS.reset[1] + 2);
+  assert.equal(shield.maxScalingLevel, null);
+  assert.equal(book._rows[0].cost, beforeSp);
+  assert.equal(caster.goldPieces, 1234);
+
+  book.selectNext();
+  assert.equal(book.selected, stockSleep);
+  assert.equal(book.canCapSelected(), false);
+  book.selectNext();
+  assert.equal(book.selected, rriSpell);
+  assert.equal(book.canCapSelected(), false);
+});
+
+function createFakeDom() {
+  class FakeEl {
+    constructor(tag) {
+      this.tagName = String(tag).toUpperCase();
+      this.className = '';
+      this.textContent = '';
+      this.children = [];
+      this.attributes = new Map();
+      this.dataset = {};
+      this.style = { setProperty() {} };
+      this.classList = {
+        add: (...c) => {
+          const set = new Set(String(this.className ?? '').split(/\s+/).filter(Boolean));
+          for (const x of c) if (x) set.add(x);
+          this.className = [...set].join(' ');
+        },
+        remove: (...c) => {
+          const set = new Set(String(this.className ?? '').split(/\s+/).filter(Boolean));
+          for (const x of c) set.delete(x);
+          this.className = [...set].join(' ');
+        },
+        toggle: (c, force) => {
+          const set = new Set(String(this.className ?? '').split(/\s+/).filter(Boolean));
+          const on = force === undefined ? !set.has(c) : !!force;
+          if (on) set.add(c); else set.delete(c);
+          this.className = [...set].join(' ');
+          return on;
+        },
+        contains: (c) => String(this.className ?? '').split(/\s+/).includes(c),
+      };
+      this.scrollTop = 0;
+      this.scrollLeft = 0;
+    }
+    set innerHTML(v) {
+      if (v === '') this.children = [];
+    }
+    append(...nodes) {
+      for (const n of nodes) if (n != null) this.children.push(typeof n === 'string' ? Object.assign(new FakeEl('#text'), { textContent: n }) : n);
+    }
+    prepend(...nodes) {
+      const mapped = nodes.filter((n) => n != null).map((n) => (typeof n === 'string' ? Object.assign(new FakeEl('#text'), { textContent: n }) : n));
+      this.children.unshift(...mapped);
+    }
+    replaceChildren(...nodes) {
+      this.children = [];
+      this.append(...nodes);
+    }
+    setAttribute(k, v) { this.attributes.set(k, String(v)); }
+    getAttribute(k) { return this.attributes.get(k) ?? null; }
+    removeAttribute(k) { this.attributes.delete(k); }
+    hasAttribute(k) { return this.attributes.has(k); }
+    focus() {}
+    blur() {}
+    remove() {}
+    addEventListener() {}
+    removeEventListener() {}
+    contains(other) {
+      if (other === this) return true;
+      return this.children.some((c) => c?.contains?.(other));
+    }
+    querySelectorAll(sel) {
+      const out = [];
+      const visit = (node) => {
+        for (const c of node.children ?? []) {
+          if (matches(c, sel)) out.push(c);
+          visit(c);
+        }
+      };
+      visit(this);
+      return out;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+  }
+  function matches(node, sel) {
+    if (!node || !node.tagName || node.tagName === '#TEXT') return false;
+    if (sel.includes(',')) return sel.split(',').some((s) => matches(node, s.trim()));
+    if (sel.startsWith('[data-focus="')) {
+      const val = sel.slice('[data-focus="'.length, -2);
+      return node.getAttribute('data-focus') === val;
+    }
+    if (sel.startsWith('.')) {
+      const cls = sel.slice(1);
+      return String(node.className ?? '').split(/\s+/).includes(cls);
+    }
+    return node.tagName.toLowerCase() === sel.toLowerCase();
+  }
+  const head = new FakeEl('head');
+  const body = new FakeEl('body');
+  const doc = {
+    head,
+    body,
+    activeElement: null,
+    createElement: (tag) => new FakeEl(tag),
+    getElementById: () => null,
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const win = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
+  return { doc, win, host: new FakeEl('div') };
+}
+
+test('Enhanced Spellbook renders free Max Scaling Level control, updates SP cost live, and leaves gold untouched', () => {
+  const { doc, win, host } = createFakeDom();
+  const prevDoc = globalThis.document, prevWin = globalThis.window;
+  globalThis.document = doc;
+  globalThis.window = win;
+  try {
+    const caster = makeCaster(37, 777);
+    const regen = buildCustomSpell({
+      name: 'Long Regen', element: 4, rangeType: 0, index: -1,
+      slots: [{ type: 18, subType: 255, settings: { durationBase: 1, durationMod: 59, durationPerLevel: 1, magnitudeBaseLow: 50, magnitudeBaseHigh: 50, magnitudeLevelBase: 6, magnitudeLevelHigh: 6, magnitudePerLevel: 1 } }],
+    });
+    const stock = {
+      name: 'Balyna\'s Balm', index: 12, element: 4, rangeType: 0, icon: 4,
+      effects: [{ type: 10, subType: 8, durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, magnitudeBaseLow: 5, magnitudeBaseHigh: 10, magnitudeLevelBase: 1, magnitudeLevelHigh: 2, magnitudePerLevel: 1 }],
+    };
+    caster.spells = [regen, stock];
+
+    const rows0 = bookModel(caster.spells, (sp) => calculateCastCost(sp, caster).sp);
+    assert.equal(rows0[0].canCap, true);
+    assert.equal(rows0[1].canCap, false);
+    const uncappedCost = rows0[0].cost;
+
+    const mounted = mountEnhancedSpellbook(host, {
+      entity: caster,
+      spells: () => caster.spells,
+      castCost: (sp) => calculateCastCost(sp, caster).sp,
+    });
+    const upBtn = host.querySelector('[data-focus="scale-up"]');
+    assert.ok(upBtn);
+    upBtn.onclick();
+    upBtn.querySelector?.('*');
+    host.querySelector('[data-focus="scale-up"]').onclick();
+
+    assert.equal(regen.maxScalingLevel, 2);
+    assert.equal(caster.goldPieces, 777);
+    const cappedCost = Number(host.querySelector('.sb-cost').textContent);
+    assert.ok(cappedCost < uncappedCost);
+    assert.match(host.querySelector('.px-qtimer').textContent, new RegExp(`^${cappedCost} spell points`));
+
+    const resetBtn = host.querySelector('[data-focus="scale-reset"]');
+    assert.ok(resetBtn);
+    assert.equal(resetBtn.textContent, 'Cap Lv 2');
+    resetBtn.onclick();
+    assert.equal(regen.maxScalingLevel, null);
+    assert.equal(Number(host.querySelector('.sb-cost').textContent), uncappedCost);
+    assert.equal(caster.goldPieces, 777);
+
+    mounted.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
+});
+
+test('editBookSpell and save round-tripping preserve renamed stock and RRI spells without custom pricing and round-trip maxScalingLevel', () => {
+  const caster = makeCaster(30, 5000);
+  const stockSleep = {
+    name: 'Sleep', index: 51, element: 4, rangeType: 2, icon: 5,
+    effects: [{ type: 24, subType: 0, durationBase: 1, durationMod: 2, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1 }],
+  };
+  const stockUnedited = {
+    name: 'Fireball', index: 17, element: 0, rangeType: 4, icon: 1,
+    effects: [{ type: 4, subType: 0, durationBase: 0, durationMod: 0, durationPerLevel: 1, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, magnitudeBaseLow: 5, magnitudeBaseHigh: 15, magnitudeLevelBase: 1, magnitudeLevelHigh: 1, magnitudePerLevel: 1 }],
+  };
+  const rriSpell = {
+    name: 'Minor Shock', index: 990, rri: true, element: 3, rangeType: 1, icon: 37,
+    effects: [{ type: 4, subType: 0, durationBase: 0, durationMod: 0, durationPerLevel: 0, chanceBase: 0, chanceMod: 0, chancePerLevel: 0, magnitudeBaseLow: 2, magnitudeBaseHigh: 10, magnitudeLevelBase: 1, magnitudeLevelHigh: 2, magnitudePerLevel: 1 }],
+  };
+  const customMade = buildCustomSpell({
+    name: 'Flat Ward', element: 4, rangeType: 0, index: -1, maxScalingLevel: 15,
+    slots: [{ type: 35, subType: 255, settings: { durationBase: 120, durationMod: 5, durationPerLevel: 1, magnitudeBaseLow: 500, magnitudeBaseHigh: 500, magnitudeLevelBase: 2, magnitudeLevelHigh: 2, magnitudePerLevel: 1 } }],
+  });
+
+  const stockCostBefore = calculateCastCost(stockSleep, caster).sp;
+  const rriCostBefore = calculateCastCost(rriSpell, caster).sp;
+
+  caster.spells = [stockSleep, stockUnedited, rriSpell, customMade];
+  editBookSpell(caster.spells, 0, { name: 'Quiet Slumber', icon: 22 });
+  editBookSpell(caster.spells, 2, { name: 'Spark Tap', icon: 40 });
+  editBookSpell(caster.spells, 3, { name: 'Grand Ward' });
+
+  assert.equal(caster.spells[0].custom, undefined);
+  assert.equal(caster.spells[0].edited, true);
+  assert.equal(caster.spells[2].custom, undefined);
+  assert.equal(caster.spells[2].rri, true);
+  assert.equal(caster.spells[2].edited, true);
+  assert.equal(caster.spells[3].custom, true);
+  assert.equal(calculateCastCost(caster.spells[0], caster).sp, stockCostBefore);
+  assert.equal(calculateCastCost(caster.spells[2], caster).sp, rriCostBefore);
+
+  const snap = snapshotPlayer(caster, { classicMinutes: 100 });
+  assert.equal(typeof snap.spells[0], 'object');
+  assert.equal(snap.spells[1], 17);
+  assert.equal(typeof snap.spells[2], 'object');
+  assert.equal(snap.spells[3].maxScalingLevel, 15);
+  assert.equal(snap.spells[3].effects[0].magnitudeBaseHigh, 500);
+  assert.equal(snap.spells[3].effects[0].durationBase, 120);
+
+  const loaded = makeCaster(30, 0);
+  const byIndex = new Map([[17, stockUnedited], [51, stockSleep]]);
+  restorePlayer(loaded, snap, byIndex);
+
+  assert.equal(loaded.spells[0].name, 'Quiet Slumber');
+  assert.equal(loaded.spells[0].icon, 22);
+  assert.equal(loaded.spells[0].custom, undefined);
+  assert.equal(loaded.spells[1].name, 'Fireball');
+  assert.equal(loaded.spells[2].name, 'Spark Tap');
+  assert.equal(loaded.spells[2].icon, 40);
+  assert.equal(loaded.spells[2].custom, undefined);
+  assert.equal(loaded.spells[2].rri, true);
+  assert.equal(loaded.spells[3].name, 'Grand Ward');
+  assert.equal(loaded.spells[3].maxScalingLevel, 15);
+  assert.equal(loaded.spells[3].effects[0].magnitudeBaseHigh, 500);
+  assert.equal(loaded.spells[3].effects[0].durationBase, 120);
+
+  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).custom, undefined);
+  assert.equal(sanitizeSavedSpell({ index: 51, name: 'Legacy Sleep', custom: true }).edited, true);
+  assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 0 }).maxScalingLevel, null);
+  assert.equal(sanitizeSavedSpell({ index: -1, custom: true, maxScalingLevel: 101 }).maxScalingLevel, undefined);
+  assert.equal(normalizeMaxScalingLevel(0), null);
+  assert.equal(stepMaxScalingLevel(null, 1, 30), 1);
+  assert.equal(stepMaxScalingLevel(null, -1, 30), 30);
+  assert.equal(stepMaxScalingLevel(1, -1, 30), null);
+  assert.equal(stepMaxScalingLevel(50, 1, 30), null);
+});

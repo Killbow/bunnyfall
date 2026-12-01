@@ -3,7 +3,7 @@
 // client, so a cast on an ally is a `cast` frame the receiver applies itself, keeping only the effects it allows.
 import { MAX_EFFECTS_PER_SPELL, SPELL_ICON_TOTAL, spinnerRange } from './spellMaker.js';
 import { TOUCH_RANGE, TOUCH_SPHERE_CAST_RADIUS } from './spellcast.js';
-import { CAST_LEVEL_MAX } from '../net/wire.js';
+import { CAST_LEVEL_MAX, MAX_SCALING_LEVEL_WIRE_MAX } from '../net/wire.js';
 
 // Matches PERSON_HIT_RADIUS in townTalk.js, copied so this module does not import a scene.
 export const PERSON_RADIUS = 0.45;
@@ -78,7 +78,13 @@ export function allyCastSpell(d, { stranger = false, companion = false } = {}) {
   const effects = d.effects.filter(stranger ? strangerEffect : companion ? companionEffect : allyEffect).slice(0, MAX_EFFECTS_PER_SPELL).map(giftEffectWithinSpellmaker);
   if (!effects.length) return null;
   const icon = Number.isInteger(d.icon) && d.icon >= 0 && d.icon < SPELL_ICON_TOTAL ? d.icon : 0;
-  return { name: typeof d.name === 'string' ? d.name : '', element: d.element ?? 4, rangeType: 0, effects, icon, index: -1, custom: true };
+  const cap = Number.isInteger(d.maxScalingLevel) && d.maxScalingLevel >= 1
+    ? Math.min(MAX_SCALING_LEVEL_WIRE_MAX, d.maxScalingLevel) : null;
+  return {
+    name: typeof d.name === 'string' ? d.name : '',
+    element: d.element ?? 4, rangeType: 0, effects, icon, index: -1, custom: true,
+    ...(cap !== null ? { maxScalingLevel: cap } : {}),
+  };
 }
 
 export function allyReachFor(rangeType) {
@@ -89,14 +95,18 @@ export function allyReachFor(rangeType) {
 
 // The level is clamped to CAST_LEVEL_MAX, because every door refuses a frame above it, including the relay.
 export function allyCastFrame(spell, level, to) {
+  const cap = Number.isInteger(spell?.maxScalingLevel) && spell.maxScalingLevel >= 1
+    ? Math.min(MAX_SCALING_LEVEL_WIRE_MAX, spell.maxScalingLevel) : null;
+  const rawLv = Math.max(1, Math.trunc(Number(level) || 1));
   return {
     to,
-    level: Math.min(CAST_LEVEL_MAX, Math.max(1, Math.trunc(Number(level) || 1))),
+    level: Math.min(CAST_LEVEL_MAX, cap !== null ? Math.min(rawLv, cap) : rawLv),
     spell: {
       name: String(spell?.name ?? ''),
       element: spell?.element ?? 4,
       rangeType: spell?.rangeType === 2 ? 2 : 1,
       icon: Number.isInteger(spell?.icon) && spell.icon >= 0 && spell.icon < SPELL_ICON_TOTAL ? spell.icon : 0,
+      ...(cap !== null ? { maxScalingLevel: cap } : {}),
       effects: (Array.isArray(spell?.effects) ? spell.effects : []).filter((e) => e && Number.isInteger(e.type) && e.type >= 0).slice(0, MAX_EFFECTS_PER_SPELL),
     },
   };

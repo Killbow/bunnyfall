@@ -1,7 +1,7 @@
 // Spell maker rules, ported from Daggerfall Unity (MIT, Daggerfall Workshop). A made spell is a classic SPELLS.STD
 // record with a negative index, so it casts like a stock spell; saves store the whole record (saves/save.js).
 
-import { calculateCastCost, customEffectCost } from './spellcost.js';
+import { calculateCastCost, customEffectCost, effectiveSpellLevel, EFFECT_COST_TABLE } from './spellcost.js';
 import { skillValue } from '../characters/skills.js';
 import { MAGIC_ONLY_KEYS } from './effects.js';
 import { totalGoldAmount, deductGold } from '../justice/court.js';
@@ -89,11 +89,73 @@ export const SPELL_ICON_TOTAL = SPELL_ICON_COUNT + SPELL_ICON_PACK_COUNT;
 export const MAX_SPELL_NAME = 31;
 
 export const SPINNER_RANGES = Object.freeze({
-  durationBase: [1, 60], durationMod: [1, 60], durationPerLevel: [1, 20],
+  durationBase: [1, 120], durationMod: [1, 60], durationPerLevel: [1, 20],
   chanceBase: [1, 100], chanceMod: [1, 100], chancePerLevel: [1, 20],
-  magnitudeBaseLow: [1, 100], magnitudeBaseHigh: [1, 100],
+  magnitudeBaseLow: [1, 500], magnitudeBaseHigh: [1, 500],
   magnitudeLevelBase: [1, 100], magnitudeLevelHigh: [1, 100], magnitudePerLevel: [1, 20],
 });
+
+export const MAX_SCALING_LEVEL_MIN = 1;
+export const MAX_SCALING_LEVEL_MAX = 50;
+
+export function normalizeMaxScalingLevel(value, max = MAX_SCALING_LEVEL_MAX) {
+  if (value === undefined || value === null || value === 0 || value === '') return null;
+  const n = Math.trunc(Number(value));
+  if (!Number.isFinite(n) || n < MAX_SCALING_LEVEL_MIN) return null;
+  return Math.min(max, n);
+}
+
+export function stepMaxScalingLevel(current, delta, referenceLevel = MAX_SCALING_LEVEL_MAX) {
+  const cur = normalizeMaxScalingLevel(current);
+  const d = Math.sign(Number(delta) || 0);
+  if (!d) return cur;
+  if (cur === null) {
+    if (d > 0) return MAX_SCALING_LEVEL_MIN;
+    const ref = Math.trunc(Number(referenceLevel) || MAX_SCALING_LEVEL_MAX);
+    return Math.max(MAX_SCALING_LEVEL_MIN, Math.min(MAX_SCALING_LEVEL_MAX, ref));
+  }
+  const next = cur + d;
+  if (next < MAX_SCALING_LEVEL_MIN || next > MAX_SCALING_LEVEL_MAX) return null;
+  return next;
+}
+
+export function effectHasLevelScaling(e) {
+  if (!e || e.type == null || e.type < 0) return false;
+  const sub = e.subType == null ? 255 : (e.subType & 0xff);
+  const entry = EFFECT_COST_TABLE[`${e.type},${sub}`];
+  if (entry) {
+    return (!!entry.duration && (e.durationMod ?? 0) > 0)
+      || (!!entry.chance && (e.chanceMod ?? 0) > 0)
+      || (!!entry.magnitude && ((e.magnitudeLevelBase ?? 0) > 0 || (e.magnitudeLevelHigh ?? 0) > 0));
+  }
+  return (e.durationMod ?? 0) > 0 || (e.chanceMod ?? 0) > 0
+    || (e.magnitudeLevelBase ?? 0) > 0 || (e.magnitudeLevelHigh ?? 0) > 0;
+}
+
+export function slotHasLevelScaling(slot) {
+  if (!slot || slot.type == null || slot.type < 0) return false;
+  const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
+  return effectHasLevelScaling({ type: slot.type, subType: slot.subType ?? -1, ...st });
+}
+
+export const slotsHaveLevelScaling = (slots) => (slots ?? []).some(slotHasLevelScaling);
+export const spellHasLevelScaling = (spell) => (spell?.effects ?? []).some(effectHasLevelScaling);
+export const isPlayerCustomSpell = (spell) => spell?.custom === true && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri && !spell.minimumCastingCost;
+export const canCapSpellScaling = (spell) => isPlayerCustomSpell(spell) && spellHasLevelScaling(spell);
+
+export function adjustSpellMaxScalingLevel(spell, delta, referenceLevel = MAX_SCALING_LEVEL_MAX) {
+  if (!spell) return null;
+  const next = stepMaxScalingLevel(spell.maxScalingLevel, delta, referenceLevel);
+  spell.maxScalingLevel = next;
+  return next;
+}
+
+export function setSpellMaxScalingLevel(spell, value) {
+  if (!spell) return null;
+  const next = normalizeMaxScalingLevel(value);
+  spell.maxScalingLevel = next;
+  return next;
+}
 
 export function blankEffectSettings() {
   const s = {};
@@ -161,7 +223,7 @@ const emptyEffect = () => ({
   magnitudeBaseLow: 0, magnitudeBaseHigh: 0, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 0,
 });
 
-export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '', icon = DEFAULT_SPELL_ICON, index = null }) {
+export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '', icon = DEFAULT_SPELL_ICON, index = null, maxScalingLevel = undefined }) {
   const effects = [];
   for (const s of slots ?? []) {
     if (!s || s.type == null || s.type < 0) continue;
@@ -178,23 +240,29 @@ export function buildCustomSpell({ slots, rangeType = 0, element = 4, name = '',
     if (effects.length >= MAX_EFFECTS_PER_SPELL) break;
   }
   while (effects.length < MAX_EFFECTS_PER_SPELL) effects.push(emptyEffect());
-  return {
+  const cap = normalizeMaxScalingLevel(maxScalingLevel);
+  const rec = {
     effects, element, rangeType, name,
     icon: ((icon % SPELL_ICON_TOTAL) + SPELL_ICON_TOTAL) % SPELL_ICON_TOTAL,
     cost: 0,
     index: index ?? mintCustomSpellIndex(),
     custom: true,
   };
+  if (cap !== null) rec.maxScalingLevel = cap;
+  else if (maxScalingLevel === null) rec.maxScalingLevel = null;
+  return rec;
 }
+export const createCustomSpell = buildCustomSpell;
 
 export function spellMakerCost(spell, entity) { return calculateCastCost(spell, entity); }
 
 // DFU's per-effect label has no target multiplier or 5-point floor, so it can read lower than the spell's total.
-// R3.5: the label prices the effect as the cast will, at the caster's current level (customEffectCost), rounded up.
-export function editedEffectCost(slot, entity) {
+// R3.5: the label prices the effect as the cast will, at the caster's capped level (customEffectCost), rounded up.
+export function editedEffectCost(slot, entity, { maxScalingLevel = slot?.maxScalingLevel ?? null } = {}) {
   if (!slot || slot.type == null || slot.type < 0) return { gold: 0, sp: 0 };
   const st = { ...blankEffectSettings(), ...(slot.settings ?? {}) };
-  const c = customEffectCost({ type: slot.type, subType: slot.subType ?? -1, ...st }, (id) => skillValue(entity, id), entity?.level ?? 1);
+  const level = effectiveSpellLevel({ maxScalingLevel }, entity?.level ?? 1);
+  const c = customEffectCost({ type: slot.type, subType: slot.subType ?? -1, ...st }, (id) => skillValue(entity, id), level);
   return { gold: Math.ceil(c.gold - 1e-9), sp: Math.ceil(c.sp - 1e-9) };
 }
 

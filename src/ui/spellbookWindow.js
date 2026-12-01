@@ -22,7 +22,10 @@ import {
   expandGuildMacros, TRADE_MESSAGE_BASE_ID, NOT_ENOUGH_GOLD_ID, cureOfferMessageOffset,
 } from '../guilds/guildServiceActions.js';
 import { getHolidayId, HOLIDAYS } from '../world/holidays.js';
-import { NO_SPELLBOOK_ID, SPELLBOOK_TEMPLATE_INDEX, MAX_SPELL_NAME, purchaseSpell } from '../magic/spellMaker.js';
+import {
+  NO_SPELLBOOK_ID, SPELLBOOK_TEMPLATE_INDEX, MAX_SPELL_NAME, purchaseSpell,
+  canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel,
+} from '../magic/spellMaker.js';
 import { shownSpellName } from '../items/loot.js';
 import { totalGoldAmount } from '../justice/court.js';
 import { audio } from '../audio/audio.js';
@@ -43,6 +46,11 @@ export const SPELLBOOK_RECTS = Object.freeze({
   targetIcon: [182, 14, 25, 16],
   elementIcon: [223, 14, 16, 16],
   effect: [[138, 40, 118, 28], [138, 78, 118, 28], [138, 116, 118, 28]],
+});
+export const SPELLBOOK_SCALE_RECTS = Object.freeze({
+  down: [138, 31, 14, 8],
+  reset: [153, 31, 88, 8],
+  up: [242, 31, 14, 8],
 });
 const LABEL_POS = Object.freeze({ name: [123, 2], points: [214, 2], cost: [76, 154], gold: [116, 154] });
 const EFFECT_LABEL_ROWS = Object.freeze([5, 17]);
@@ -102,7 +110,11 @@ const byShownName = (a, b) => {
 export function editBookSpell(list, index, fields) {
   const spell = list?.[index];
   if (!spell) return null;
-  return (list[index] = { ...spell, ...fields, custom: true });
+  const keepCustom = spell.custom === true && Number.isInteger(spell.index) && spell.index < 0 && !spell.rri;
+  const next = { ...spell, ...fields, edited: true };
+  if (keepCustom) next.custom = true;
+  else delete next.custom;
+  return (list[index] = next);
 }
 
 let _art = null;
@@ -188,6 +200,28 @@ export class SpellbookWindow {
   }
 
   get selected() { return this._rows[this.selectedIndex]?.spell ?? null; }
+  canCapSelected() { return !this.buyMode && canCapSpellScaling(this.selected); }
+
+  stepSelectedScalingCap(delta) {
+    if (!this.canCapSelected()) return null;
+    const next = adjustSpellMaxScalingLevel(this.selected, delta, this.deps.entity?.level);
+    this.refreshSpellsList(true);
+    return next;
+  }
+
+  setSelectedScalingCap(value) {
+    if (!this.canCapSelected()) return null;
+    const next = setSpellMaxScalingLevel(this.selected, value);
+    this.refreshSpellsList(true);
+    return next;
+  }
+
+  selectedScalingCapText() {
+    const cap = this.selected?.maxScalingLevel;
+    return Number.isInteger(cap) && cap >= 1
+      ? t('spellbook.capLevel', 'Cap Lv {level}', { level: cap })
+      : t('spellbook.uncapped', 'Uncapped');
+  }
 
   _clampScroll() {
     const max = Math.max(0, this._rows.length - ROWS_DISPLAYED);
@@ -250,6 +284,20 @@ export class SpellbookWindow {
     if (inRect(SPELLBOOK_RECTS.elementIcon, x, y)) {
       this.tip.show(ELEMENT_DESCRIPTIONS[spell.element] ?? null, vx, vy);
       return;
+    }
+    if (this.canCapSelected()) {
+      if (inRect(SPELLBOOK_SCALE_RECTS.down, x, y)) {
+        this.tip.show(t('spellbook.lowerCapTip', 'Lower max scaling level'), vx, vy);
+        return;
+      }
+      if (inRect(SPELLBOOK_SCALE_RECTS.reset, x, y)) {
+        this.tip.show(t('spellbook.resetCapTip', 'Max scaling level'), vx, vy);
+        return;
+      }
+      if (inRect(SPELLBOOK_SCALE_RECTS.up, x, y)) {
+        this.tip.show(t('spellbook.raiseCapTip', 'Raise max scaling level'), vx, vy);
+        return;
+      }
     }
     this.tip.hide();
   }
@@ -499,6 +547,23 @@ export class SpellbookWindow {
         this._openIconPicker();
         return true;
       }
+      if (this.canCapSelected()) {
+        if (hitPanel(SPELLBOOK_SCALE_RECTS.down, vx, vy)) {
+          this._click();
+          this.stepSelectedScalingCap(-1);
+          return true;
+        }
+        if (hitPanel(SPELLBOOK_SCALE_RECTS.reset, vx, vy)) {
+          this._click();
+          this.setSelectedScalingCap(null);
+          return true;
+        }
+        if (hitPanel(SPELLBOOK_SCALE_RECTS.up, vx, vy)) {
+          this._click();
+          this.stepSelectedScalingCap(1);
+          return true;
+        }
+      }
     }
     for (let i = 0; i < 3; i++) {
       if (!hitPanel(SPELLBOOK_RECTS.effect[i], vx, vy)) continue;
@@ -649,6 +714,17 @@ export class SpellbookWindow {
             PANEL_X + ex, PANEL_Y + ey + EFFECT_LABEL_ROWS[row],
             { align: 'center', w: ew, shadow: ALT_SHADOW_1 });
         });
+      }
+      if (this.canCapSelected()) {
+        for (const [rect, label] of [
+          [SPELLBOOK_SCALE_RECTS.down, '-'],
+          [SPELLBOOK_SCALE_RECTS.reset, this.selectedScalingCapText()],
+          [SPELLBOOK_SCALE_RECTS.up, '+'],
+        ]) {
+          drawRect(renderer, m, PANEL_X + rect[0], PANEL_Y + rect[1], rect[2], rect[3], [0.08, 0.07, 0.06, 0.9]);
+          shadowText(renderer, font, label, m, PANEL_X + rect[0], PANEL_Y + rect[1] + 1,
+            { align: 'center', w: rect[2], shadow: ALT_SHADOW_1 });
+        }
       }
     }
 

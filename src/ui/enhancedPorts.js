@@ -21,7 +21,7 @@ import { ITEM_RECTS, TAB_PAGES } from './itemMakerWindow.js';
 import { enchantmentName, enchantmentParams, enchantmentParamName, PARAM_NONE } from '../magic/enchantmentCatalogue.js';
 import {
   SPELL_MAKER_RECTS, SPELL_MAKER_TIPS, EFFECT_NAME_PANELS, TARGET_BUTTONS, ELEMENT_BUTTONS,
-  EDITOR_RECTS, SPINNER_UP, SPINNER_DOWN, spinnerPart,
+  EDITOR_RECTS, SPINNER_UP, SPINNER_DOWN, spinnerPart, MAX_SCALING_LEVEL_RECTS,
 } from './spellMakerWindow.js';
 import { flagOfIndex, spinnerRange } from '../magic/spellMaker.js';
 import { SPELLBOOK_RECTS, spellPointCost, spellEffects } from './spellbookWindow.js';
@@ -330,6 +330,24 @@ const spellMaker = {
         { type: 'cols', template: 'minmax(0, 3fr) minmax(0, 2fr)', cols: [
           [{ type: 'rows', title: 'Effects', key: 'fx', items: slots },
             { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), primary: !full, disabled: full, act: at(w, R.addEffect) }] },
+            ...(w.hasLevelScaling?.() ? [{
+              type: 'group',
+              title: t('enhancedPorts.spellMaker.maxScalingLevel', 'Max scaling level'),
+              blocks: [{
+                type: 'actions',
+                layout: 'row',
+                items: [
+                  { label: '-', act: at(w, MAX_SCALING_LEVEL_RECTS.down), title: SPELL_MAKER_TIPS.maxLevelDown },
+                  {
+                    label: w.maxScalingLevelText(),
+                    on: w.maxScalingLevel != null,
+                    act: w.maxScalingLevel != null ? at(w, MAX_SCALING_LEVEL_RECTS.reset) : null,
+                    title: SPELL_MAKER_TIPS.maxLevelReset,
+                  },
+                  { label: '+', act: at(w, MAX_SCALING_LEVEL_RECTS.up), title: SPELL_MAKER_TIPS.maxLevelUp },
+                ],
+              }],
+            }] : []),
             { type: 'field', label: 'Name', value: w.name, placeholder: 'Unnamed', button: { label: t('enhancedPorts.spellMaker.nameSpell', 'Name spell'), act: at(w, R.nameSpell) } }],
           [{ type: 'chips', label: 'Target', items: TARGET_BUTTONS.map((k, i) => ({ label: SPELL_MAKER_TIPS[k], on: w.rangeType === i,
             disabled: !(w.allowedTargets & flagOfIndex(i)), act: at(w, R[k]) })) },

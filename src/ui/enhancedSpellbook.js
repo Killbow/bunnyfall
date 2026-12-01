@@ -12,6 +12,7 @@ import {
   VAMPIRE_SPELL_TAG, LYCANTHROPY_SPELL_TAG, editBookSpell,
 } from './spellbookWindow.js';
 import { effectByKey, classicEffectSettings } from '../magic/spellEffects.js';
+import { canCapSpellScaling, adjustSpellMaxScalingLevel, setSpellMaxScalingLevel } from '../magic/spellMaker.js';
 import { t } from './textManager.js';
 import { shownSpellName } from '../items/loot.js';
 import { spellQuickslot, setSpellQuickslot, clearSpellQuickslot } from '../items/quickslots.js';
@@ -73,6 +74,8 @@ export function bookModel(spells, castCost) {
     i,
     name: shownSpellName(sp) ?? '',
     cost: spellPointCost(sp, castCost),
+    canCap: canCapSpellScaling(sp),
+    maxScalingLevel: Number.isInteger(sp?.maxScalingLevel) && sp.maxScalingLevel >= 1 ? sp.maxScalingLevel : null,
     undeletable: sp?.tag === VAMPIRE_SPELL_TAG ? cannotDeleteVampText()
       : sp?.tag === LYCANTHROPY_SPELL_TAG ? cannotDeleteWereText() : null,
     effects: spellEffects(sp).map(effectWords).filter(Boolean),
@@ -261,6 +264,46 @@ function paint() {
     if (sel.frame.target) frame.append(el('span', 'sb-chip', sel.frame.target));
     if (sel.frame.element) frame.append(el('span', 'sb-chip', sel.frame.element));
     parameters.append(frame);
+  }
+  if (sel.canCap) {
+    const capRow = el('div', 'sb-frame sb-scalecap');
+    capRow.append(el('span', 'sb-renamelabel', t('spellbook.maxScalingLevel', 'Max scaling level')));
+    const down = el('button', 'act sb-capbtn', '-');
+    down.type = 'button';
+    down.setAttribute('data-focus', 'scale-down');
+    down.setAttribute('aria-label', t('spellbook.lowerCapTip', 'Lower max scaling level'));
+    down.onclick = () => {
+      adjustSpellMaxScalingLevel(sel.spell, -1, deps.entity?.level);
+      notice = null;
+      render();
+    };
+    const capLabel = sel.maxScalingLevel != null
+      ? t('spellbook.capLevel', 'Cap Lv {level}', { level: sel.maxScalingLevel })
+      : t('spellbook.uncapped', 'Uncapped');
+    const mid = sel.maxScalingLevel != null
+      ? el('button', 'act sb-capval on', capLabel)
+      : el('span', 'sb-chip sb-capval', capLabel);
+    if (mid.tagName === 'BUTTON') {
+      mid.type = 'button';
+      mid.setAttribute('data-focus', 'scale-reset');
+      mid.title = t('spellbook.uncapTitle', 'Reset to uncapped');
+      mid.onclick = () => {
+        setSpellMaxScalingLevel(sel.spell, null);
+        notice = null;
+        render();
+      };
+    }
+    const up = el('button', 'act sb-capbtn', '+');
+    up.type = 'button';
+    up.setAttribute('data-focus', 'scale-up');
+    up.setAttribute('aria-label', t('spellbook.raiseCapTip', 'Raise max scaling level'));
+    up.onclick = () => {
+      adjustSpellMaxScalingLevel(sel.spell, 1, deps.entity?.level);
+      notice = null;
+      render();
+    };
+    capRow.append(down, mid, up);
+    parameters.append(capRow);
   }
   detail.append(illustrated ? el('h3', 'sb-inline-heading', t('spellbook.effects', 'Effects')) : pxDivider(t('spellbook.effects', 'Effects')));
   if (!sel.effects.length) {

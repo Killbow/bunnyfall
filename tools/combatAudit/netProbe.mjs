@@ -260,7 +260,7 @@ console.log('\n--- 3. PvP referee (siegeRef: duel, wild zone, siege) ---');
 }
 
 console.log('\n--- 4. ally `cast` frame: wire bound vs spellmaker bound ---');
-const fx = { type: 35, subType: -1, durationBase: 255, durationMod: 255, durationPerLevel: 255, chanceBase: 255, chanceMod: 255, chancePerLevel: 255, magnitudeBaseLow: 255, magnitudeBaseHigh: 255, magnitudeLevelBase: 255, magnitudeLevelHigh: 255, magnitudePerLevel: 255 };
+const fx = { type: 35, subType: -1, durationBase: CAST_SETTING_MAX, durationMod: CAST_SETTING_MAX, durationPerLevel: CAST_SETTING_MAX, chanceBase: CAST_SETTING_MAX, chanceMod: CAST_SETTING_MAX, chancePerLevel: CAST_SETTING_MAX, magnitudeBaseLow: CAST_SETTING_MAX, magnitudeBaseHigh: CAST_SETTING_MAX, magnitudeLevelBase: CAST_SETTING_MAX, magnitudeLevelHigh: CAST_SETTING_MAX, magnitudePerLevel: CAST_SETTING_MAX };
 const cast = validCastData({ to: 'peerB1234', level: CAST_LEVEL_MAX, spell: { element: 4, rangeType: 1, icon: 0, effects: [fx, { ...fx, type: 9, subType: 0 }, { ...fx, type: 10 }] } });
 row('NET-CAST', `validCastData(Shield/Fortify/Heal all fields ${CAST_SETTING_MAX}, level ${CAST_LEVEL_MAX})`, cast ? 'ACCEPTED' : 'refused');
 const gift = cast && allyCastSpell(cast.spell, { stranger: false });
@@ -273,11 +273,13 @@ expect('NET-CAST', !!cast && !!gift && gift.effects.length === 3, 'receiver stop
   const per1 = validCastData({ to: 'peerB1234', level: CAST_LEVEL_MAX, spell: { element: 4, rangeType: 1, icon: 0, effects: [{ ...fx, magnitudePerLevel: 1, durationPerLevel: 1 }] } });
   const g1 = per1 && allyCastSpell(per1.spell, { stranger: false });
   const absorb = allyCastSpell({ effects: [{ ...fx, type: 20, subType: 255 }] }, { stranger: false });
+  const overBase = allyCastSpell({ effects: [{ ...fx, magnitudeBaseHigh: 999 }] }, { stranger: false });
   const within = gift && gift.effects.every((e) => ['magnitudeBaseHigh', 'magnitudeLevelHigh', 'durationBase', 'chanceBase'].every((k) => e[k] <= SPINNER_RANGES[k][1]));
+  const wantTop = SPINNER_RANGES.magnitudeBaseHigh[1] + SPINNER_RANGES.magnitudeLevelHigh[1] * CAST_LEVEL_MAX;
   row('NET-CAST', 'gift settings after allyCastSpell: within SPINNER_RANGES tops', !!within);
-  row('NET-CAST', 'Shield 255/255 per 1 at lv 30: top magnitude landed', g1 ? topMag(g1.effects[0], CAST_LEVEL_MAX) : null, 'was 7905; spellmaker top 100 + 100 x 30 = 3100');
-  row('NET-CAST', 'Spell Absorption chanceBase 255 -> ', absorb?.effects[0]?.chanceBase, 'its own spinner top 50');
-  expect('NET-CAST', !!within && g1 && topMag(g1.effects[0], CAST_LEVEL_MAX) === 3100 && absorb?.effects[0]?.chanceBase === 50, 'gift clamp changed');
+  row('NET-CAST', `Shield ${CAST_SETTING_MAX}/${CAST_SETTING_MAX} per 1 at lv 30: top magnitude landed`, g1 ? topMag(g1.effects[0], CAST_LEVEL_MAX) : null, `spellmaker top 500 + 100 x 30 = ${wantTop}`);
+  row('NET-CAST', 'Spell Absorption chanceBase 500 -> ', absorb?.effects[0]?.chanceBase, 'its own spinner top 50');
+  expect('NET-CAST', !!within && g1 && topMag(g1.effects[0], CAST_LEVEL_MAX) === wantTop && overBase?.effects[0]?.magnitudeBaseHigh === 500 && absorb?.effects[0]?.chanceBase === 50, 'gift clamp changed');
 }
 
 console.log('\n--- 5. party toughness and the peer-asserted whole flag ---');
