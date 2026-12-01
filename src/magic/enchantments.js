@@ -418,10 +418,12 @@ function applyRepMod(entity, param, amount) {
   else if (param >= 0 && param < 5) mods[param] += amount;
 }
 
-function anyNearbyOfAffinity(ctx, affinityParam, range) {
+// The player's own allies (necromancy minions, summons, thralls) and foes the player has spared are not foes, so they
+// neither feed Extra Spell Points nor set off Bad Reactions From (MAG-21).
+export function anyNearbyOfAffinity(ctx, affinityParam, range) {
   const nearby = ctx?.nearbyFoes?.(range);
   if (!nearby) return false;
-  return nearby.some((f) => mobileAffinityMatches(f.mobileType, affinityParam));
+  return nearby.some((f) => f.team !== 'PlayerAlly' && !f.spared && mobileAffinityMatches(f.mobileType, affinityParam));
 }
 
 export function doItemEnchantmentPayloads(flags, item, { entity = null, target = null, damage = 0, round = 0, nowMinutes = null, ctx = null, collection = null } = {}) {
