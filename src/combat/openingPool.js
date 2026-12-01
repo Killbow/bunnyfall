@@ -14,13 +14,14 @@ export const OPENING = Object.freeze({ BACKSTAB: 2, SNEAK: 1, MOST: OPENING_MOST
 
 /**
  * `factor` is the core's opening (with an opening critical's share); `bonus` the pool's sum behind it; `mult` the
- * technique's multiplier and `total` the whole blow over the plain hit.
- * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number }} Opening
+ * technique's multiplier and `total` the whole blow over the plain hit. `crit` is the multiplier a critical pooled
+ * into `factor` would have had on a plain blow (1 without one), so `factor / crit` is what the opening alone added.
+ * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number, crit: number }} Opening
  */
 
 /** @param {boolean} unaware @returns {Opening} */
 export function newOpening(unaware = false) {
-  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1 };
+  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1, crit: 1 };
 }
 
 /**
@@ -75,6 +76,7 @@ export function openingBlow(damage, backstabbingLevel, rolls, say, o, texts) {
 export function criticalOpening(critMult, o) {
   if (!o || !(o.factor > 1) || !(critMult > 1)) return critMult;
   const was = o.factor;
+  o.crit = critMult;
   o.bonus += critMult - 1;
   o.factor = Math.max(was, openingComposite(o.bonus));
   o.total = o.factor * o.mult;

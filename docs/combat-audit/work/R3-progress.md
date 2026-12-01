@@ -236,3 +236,14 @@ Done:
   gapAllies (enemy casts keep DFU pricing; their skills sit at or under 100).
 - Also regenerated (not in the golden set): magicCatalogue's spells.csv / spell_effects.csv (the skill-140 columns now
   price as at 100). The three moved probes rerun with `--check`: identical.
+
+## Cleave after an opened critical (branch `combat/r3-cleave-opening`, base `combat/r3-migration`)
+
+`cleaveOnce.mjs` case 4 failed on `combat/r3-4-skills` (passed on integration): sneak attack on A, A 31.70 per swing,
+cleave on B 7.56 against the plain share 9.76. Cause: production. R3.2's `criticalOpening` folds a critical on an
+opened blow into the pool and raises `opening.factor` to include it; `meleeCleave.js` divides the strike's damage by
+that factor, so the cleave lost the critical a plain blow keeps (the probe's plain share is the mean of plain blows,
+criticals included). Fix: the pool records `crit` (the critical's own multiplier, `newOpening` 1) and the cleave divides
+by `factor / crit`, i.e. only what the opening added. Case 4 now 9.48 vs 9.76 (-2.9%, inside 10%); cases 1-3 still
+pass. `golden.mjs --only meleeCore,maxHitChain --check`: identical (abilityDps, benchmarks, rangedCore identical too):
+no dataset number moved, because no golden probe swings into a pack.

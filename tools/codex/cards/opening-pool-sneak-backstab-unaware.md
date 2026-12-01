@@ -30,7 +30,7 @@ traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
   - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; Blackjack's second hit takes only what `openingRoom(1)` says the curve still gives inside `withLanding`."
   - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
-  - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage` (cleave divides it out)."
+  - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage`, `info.opening.crit` the multiplier a pooled critical would have had on a plain blow (cleave divides out `factor / crit`)."
 dfu:
   - Assets/Scripts/Game/Formulas/FormulaHelper.cs
 tags:

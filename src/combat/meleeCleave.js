@@ -57,9 +57,13 @@ const KEEP_FLOOR = 0.05;
 // formulas.js hands the strike listeners the blow's opening pool (openingPool.js) when it carries one; without it a
 // flagged backstab is the pool's x3 lead.
 const BACKSTAB_MULT = 3;
+// A critical pooled into the opening (openingPool.js criticalOpening, R3.2) stays in the share: a plain blow keeps its
+// critical, so the cleave divides out only what the opening added, `factor / crit`.
 const openingOf = (info) => {
   const f = info?.opening?.factor;
-  return Number.isFinite(f) && f >= 1 ? f : info?.backstab ? BACKSTAB_MULT : 1;
+  if (!(Number.isFinite(f) && f >= 1)) return info?.backstab ? BACKSTAB_MULT : 1;
+  const crit = info.opening.crit;
+  return Number.isFinite(crit) && crit > 1 ? f / crit : f;
 };
 
 // One cleave per swing (audit MEL-02, fix plan S3b.2). resolveHit strikes every foe in reach synchronously and then

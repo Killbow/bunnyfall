@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Fixed: When a sneak attack or backstab with a two-handed weapon is also a critical hit, the foes beside your target now take their full share of the critical through the cleave. They were taking less than from a plain critical swing.
 - New: Everyone gets one free Psijic Seal for a free character reset (Firmament stars and paths included) with this combat rebalance. Online it is one per account (sign in with your account to receive it); offline one per character.
 - New: If a spell you made at the Spell Maker costs more magicka now, the gold you paid to make it is given back to you the first time you load your character. Your spells all stay in your spellbook.
 - Changed: Spell pierce from all your gear, stars and paths together now lowers an enemy's saving throw by at most 25 points (it could reach 55, which meant enemies almost never resisted your spells).
