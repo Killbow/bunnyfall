@@ -114,11 +114,12 @@ function sifritEntity(n) {
   SL.guardSifritHealth(e);
   return e;
 }
-const door = (where, e, foeKey, dmg, n, spell) => {
+// `cast` (fix plan S2.5, ENM-16): the id applySpell passes with each write; the caps hold per cast, not per write.
+const door = (where, e, foeKey, dmg, n, spell, cast = null) => {
   let d = spell ? Math.max(1, Math.round(dmg * SL.SIFRIT_SPELL_TAKEN)) : dmg;
-  if (where === 'court') return SL.sifritTitanDamage(e, d);
-  d = EF.staffBossHit(d, e.maxHealth, n);
-  return SL.sifritTitanDamage(e, d);
+  if (where === 'court') return SL.sifritTitanDamage(e, d, cast);
+  d = EF.staffBossCastHit(e, d, n, cast);
+  return SL.sifritTitanDamage(e, d, cast);
 };
 // Kill by one player's casts (other players' shares are their own writes): returns writes, casts.
 function killBySpell(where, spell, level, n, { seed = 1, fighters = n } = {}) {
@@ -129,7 +130,7 @@ function killBySpell(where, spell, level, n, { seed = 1, fighters = n } = {}) {
   const stopAt = e.maxHealth * (1 - share);
   while (e.health > stopAt && casts < 10000) {
     casts++;
-    applySpell(spell, level, e, { hurt: (k) => { writes++; e.health -= door(where, e, key, k, n, true); } }, seeded, { entity: casterAt(100, level) });
+    applySpell(spell, level, e, { hurt: (k, o) => { writes++; e.health -= door(where, e, key, k, n, true, o?.cast ?? null); } }, seeded, { entity: casterAt(100, level) });
   }
   return { casts, writes, hp: e.maxHealth };
 }
@@ -148,7 +149,11 @@ for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-
 {
   // No saves at all (55 pierce clamps saving at 5: MAG-16), court, 3 writes every cast: spec's best case.
   const hp = SL.sifritHpFor(1), cap = Math.ceil(hp * SL.SIFRIT_HIT_CAP), writes = Math.ceil(hp / cap), casts = Math.ceil(writes / 3);
-  out(`no-save best case, court solo: ${writes} capped writes, ${casts} casts, ${fmt((casts - 1) * FASTEST, 2)} s; writes per second ${fmt(3 / FASTEST, 2)}`);
+  out(`no-save best case, court solo (per write, before S2.5): ${writes} capped writes, ${casts} casts, ${fmt((casts - 1) * FASTEST, 2)} s; writes per second ${fmt(3 / FASTEST, 2)}`);
+  // S2.5: what ONE cast takes, no saves - three writes of one cast id against one write.
+  const take = (where, writes1, mag, id) => { const e = sifritEntity(1); let t = 0; for (let k = 0; k < writes1; k++) t += door(where, e, {}, mag, 1, true, id); return t; };
+  const sb = (writes1, mag, id) => { const e = { maxHealth: 166, health: 166 }; EF.promoteStaffBoss(e, {}); let t = 0; for (let k = 0; k < writes1; k++) t += EF.staffBossCastHit(e, Math.max(1, Math.round(mag * EF.STAFF_BOSS_SPELL_TAKEN)), 1, id); return t; };
+  out(`one cast, no saves, effect ${expectedMagnitude(TRIPLE.effects[0], 30)} at L30 -> taken: court triple ${take('court', 3, 101, 1)} / single ${take('court', 1, 101, 2)}; open triple ${take('open', 3, 101, 3)} / single ${take('open', 1, 101, 4)}; staff boss (/10 spell) triple ${sb(3, 202, 5)} / single ${sb(1, 202, 6)}; 3x max DH court ${take('court', 3, 3100, 7)} (per write before S2.5: ${3 * Math.min(cap, Math.round(3100 * SL.SIFRIT_SPELL_TAKEN))})`);
 }
 
 {
@@ -162,7 +167,7 @@ for (const where of ['court', 'open']) for (const [name, s] of [['triple 1-2+99-
     let casts = 0, writes = 0;
     while (e.health > 0 && casts < 10000) {
       casts++;
-      applySpell(s, 30, e, { hurt: (k) => { writes++; e.health -= EF.staffBossHit(Math.max(1, Math.round(k * EF.STAFF_BOSS_SPELL_TAKEN)), e.maxHealth, 1); } }, seeded, { entity: casterAt(100, 30) });
+      applySpell(s, 30, e, { hurt: (k, o) => { writes++; e.health -= EF.staffBossCastHit(e, Math.max(1, Math.round(k * EF.STAFF_BOSS_SPELL_TAKEN)), 1, o?.cast ?? null); } }, seeded, { entity: casterAt(100, 30) });
     }
     out(`staff boss Daedra Lord x10 (${e.maxHealth} HP, cap ${EF.staffBossHit(1e9, e.maxHealth, 1)}/write), ${name} (${sp(s, 100, false)} sp s100): ${casts} casts, ${writes} writes, ${fmt((casts - 1) * FASTEST)} s at 0.35 s, ${fmt((casts - 1) * PLAIN)} s at 0.70 s`);
   }

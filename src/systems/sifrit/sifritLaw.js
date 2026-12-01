@@ -1,5 +1,6 @@
 // @ts-check
-// A leaf with no imports: the blow shapes, the ground pass, and the relay bundle read it.
+// A leaf: the blow shapes, the ground pass, and the relay bundle read it. Its one import is the castCap leaf.
+import { capPerCast } from '../../characters/castCap.js';
 
 // A monster id (trunc(id / 128) is even), past the Enemy Expansion's ids and within STAFF_EVENT_KIND_MAX.
 export const SIFRIT_ID = 3072;
@@ -42,10 +43,12 @@ export const sifritHitCapOf = (entity, fallback = 0) => {
   return Math.max(1, Math.ceil(Math.min(max > 0 ? max : SIFRIT_HP_PER_PLAYER, SIFRIT_HP_PER_PLAYER) * SIFRIT_HIT_CAP));
 };
 /**
+ * Her cap holds per cast (S2.5, ENM-16): the writes of one cast (`cast`, the id applySpell passes) share it.
  * @param {any} entity
  * @param {number} damage
+ * @param {string|number|null} [cast]
  */
-export const sifritTitanDamage = (entity, damage) => entity?.sifrit && entity.maxHealth > 0 ? Math.min(damage, sifritHitCapOf(entity)) : damage;
+export const sifritTitanDamage = (entity, damage, cast = null) => entity?.sifrit && entity.maxHealth > 0 ? capPerCast(entity, 'sifrit', cast, sifritHitCapOf(entity), damage) : damage;
 
 /**
  * THE CAP, IN HER HEALTH ITSELF. `sifritTitanDamage` caps a blow where the damage doors subtract it, but any path that writes her health

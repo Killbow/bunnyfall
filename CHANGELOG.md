@@ -40,6 +40,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: A spell another player casts on you (a heal, a shield, a fortify) is now held to what the spellmaker can make.
 - Fixed: In duels, wild zones and sieges, crossbow bolts and Royal Ballista shots now deal damage to other players. Before, the referee counted every one as 0.
 - Fixed: In Sifrit's court, a group now takes about as long to beat her as one player does. Before, groups were slowed twice over for ordinary blows, and big spells beat her several times faster than alone. Her per-hit cap no longer grows with the group, and spells take half, as they do outside her court.
+- Fixed: A spell with several damage effects no longer gets around a boss's per-hit limit. Sifrit and event bosses now cap a whole spell once, not each effect, so multi-effect spells no longer kill them two to three times faster.
 
 ## 2026-11-29
 
