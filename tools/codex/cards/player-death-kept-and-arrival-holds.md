@@ -38,6 +38,7 @@ invariants:
   - "Hosts supply `groundStands: (x, z) => Number.isFinite(heightAt(x, z))`; an enemy over unbuilt terrain calls `EnemyAI.holdFrame()`, clearing `inSight`, `detected`, and `wouldBeSpawned`."
   - "`restoreFall` must run after the placement's `spawn`, which clears every motion state. Calling it earlier loses the saved fall, and a fall saved just above the ground would load as a safe landing."
 traps:
+  - "`hurtPlayer`'s full-health guard against a lethal foe blow holds once per `ONE_SHOT_GUARD_S` (60 s), and `reviveForPlay` ends carried combat boons (`endDeathBoons`); see card `player-survival-guard-death-boons-and-saved-cooldowns`."
   - "Service windows mounted directly into a host slot can cover the death overlay, so keep the per-frame `presentPlayerDeath` check in `inputFrame.js` and keep `setDeathListener` callbacks idempotent."
   - "World of Daggerfall camp enemies spawn with `placed: true` (`standWodAction`) and never distance-cull, relying on `holdFrame()` while terrain builds."
   - "`AvoidDeath` restores `Math.trunc(maxHealth * 0.1)`, yielding `0` when `maxHealth < 10`."

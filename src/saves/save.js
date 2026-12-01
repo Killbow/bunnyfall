@@ -71,6 +71,7 @@ import { renownHpOf, onlineMpOf, offlineVitals } from '../characters/renownLayer
 import { stashedItemLists } from '../net/realmGoldLaw.js';
 import { DEPOSIT_MAX, depositOrderOk } from '../net/bagLaw.js';
 import { resetBlowEffects } from '../combat/blowEffects.js';
+import { takeSavedCooldowns, giveSavedCooldowns } from './savedCooldowns.js';
 
 const copyMembershipBook = (book) => Object.fromEntries(
   Object.entries(book ?? {}).map(([k, m]) => [k, { ...m }]));
@@ -209,6 +210,9 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
     ...(entity.spellsPending ?? []),
   ];
   snap.activeEffects = (entity.activeEffects ?? []).filter((a) => !a.heldItem && !a.bundleDuel).map(copyEffectEntry);
+  // Seconds left on the guard, death-save, proc and Discipline cooldowns, so a reload does not ready them (savedCooldowns.js).
+  const cooldowns = takeSavedCooldowns(entity);
+  if (Object.keys(cooldowns).length) snap.cooldowns = cooldowns;
   for (const k of REP_ARRAYS) snap[k] = entity[k] ? [...entity[k]] : null;
   snap.crimeCommitted = entity.crimeCommitted ?? 0;
   snap.haveShownSurrenderDialogue = !!entity.haveShownSurrenderDialogue;
@@ -499,6 +503,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   entity.isInBeastForm = !!(entity.racialOverride?.racial === 'lycanthropy' && entity.racialOverride.isTransformed);
   // A character saved dead online loads at respawn health; offline loads are untouched.
   if (loadDeadOnline) reviveForPlay(entity);
+  giveSavedCooldowns(entity, snap.cooldowns);
   // The bundle id counter is not saved, so it is lifted past the save's highest id before anything can cast.
   seedBundleSeq((snap.activeEffects ?? []).reduce((m, a) => Math.max(m, a.bundleId ?? 0), 0));
   // Online, the character clock is set before the held enchantments recast, or their stamps read the world clock.

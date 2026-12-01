@@ -32,6 +32,7 @@ invariants:
   - "A save slot exists only once its info key is written, and that key is written last. A data key and an info key both hold an index, so `firstFreeKey` never reuses a half-written slot."
   - "The building-discovery key is `regionIndex:locationName`. `src/scenes/world.js` and `src/scenes/exterior.js` each build it (`discoveryLocationId`, the quest bridge reads, and `undiscoverBuildingHere` in the world host), and every site must produce the same string."
 traps:
+  - "Cooldowns on `performance.now()` restart with the page, so a timer that must outlive a reload registers a book in `src/saves/savedCooldowns.js`; `snapshotPlayer` writes `snap.cooldowns` (seconds left) and `restorePlayer` hands it back, only ever lengthening a live wait (card `player-survival-guard-death-boons-and-saved-cooldowns`)."
   - "Keying save slots by characterName alone collides when characters share a name. quickLoadSlot and hasQuickSave take characterId."
   - "Restoring without resetting the magic-round marker lets the catch-up run up to MAX_CATCHUP_ROUNDS on the first tick."
   - "A save load awaits `_magicRegistries` (`src/world/worldSaveLoad.js`) when `spellsByIndex` is unset, because the boot does not await it and stock spells are saved as bare indices that resolve only against SPELLS.STD; an index that cannot resolve is held in `spellsPending` until `resolvePendingSpells` runs."

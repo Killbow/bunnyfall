@@ -13,6 +13,9 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Offline, Mercantile or Personality above 100 no longer drops shop prices to nothing (or below). Prices stop improving at 100, as online.
 - Fixed: Offline, a school skill above 110 no longer makes a mixed spell cheap by cancelling its other effects' cost. That effect costs nothing; the others cost what they should.
 - Fixed: A Royal Ballista bolt no longer hits the foe it strikes a second time with its burst, its burst no longer reaches foes behind a wall, and it hits at most three foes around it. A ballista no longer takes a weapon technique.
+- Fixed: The guard that leaves you on 1 health when a killing blow lands at full health now works once a minute. It no longer saves you from every big hit as long as you heal back to full between them.
+- Fixed: Dying now ends the spell shields, Fortify, Regenerate and resistance spells you had on. Worn enchantments, meals and tavern rounds stay.
+- Fixed: Saving and loading no longer makes the one-shot guard or a vampire's Disciplines ready again early: their wait carries over.
 
 ## 2026-11-29
 
