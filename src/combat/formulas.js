@@ -11,7 +11,7 @@ import { skillValue, SKILLS } from '../characters/skills.js';
 import { noteSkillChallenge } from '../characters/skillSoftcap.js';
 import { mentorArmorValue, mentorGearScale, mentorDamageTakenMult } from '../characters/mentorMode.js';
 import { RACES } from '../characters/races.js';
-import { previewPhysicalActor, previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
+import { previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
 // specialAdvantages.js, not rest.js: rest.js imports this file, and the cycle would leave the binding undefined.
 import { SPECIAL_ABILITY_BITS, PROFICIENCY_BITS } from '../characters/specialAdvantages.js';
 import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
@@ -36,7 +36,6 @@ import { ENEMY_GROUPS, enemyEntityGroup, _resetEnemyGroups } from './enemyGroups
 // R2.4: the attack tail's terms (calculateAttackDamage), in the order they run
 const TAIL = Object.freeze({
   glance: registerModifier('formulas.glance', 'armour', 'calculateAttackDamage: a foe blow at the player glances off (Dodging, Agility, armour weight; R4.2)'),
-  preview: registerModifier('formulas.preview-physical', 'ability', 'calculateAttackDamage: the ability preview factor on a physical actor'),
   foeScale: registerModifier('formulas.foe-damage-scale', 'tail', 'calculateAttackDamage: an enemy entity damageScale (elite, boss, wild giant)'),
   blight: registerModifier('formulas.cromwark-blight', 'tail', 'calculateAttackDamage: Cromwark haze and blight on a foe blow at the player'),
   mentorGear: registerModifier('formulas.mentor-gear', 'gear', 'calculateAttackDamage: mentor mode scales a mentored player gear down'),
@@ -416,7 +415,8 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   const takenInfo = { kind: weapon && weaponSkillUsed(weapon.templateIndex) === SKILLS.Archery ? 'arrow' : 'melee', ...(blowInfo ?? {}) };
   const tail = makePacket(damage, { kind: takenInfo.kind });
   addTerm(tail, { id: TAIL.glance, op: 'fn', fn: (d) => { const g = glanceBlow(attacker, target, d, rolls, notes); if (g < d) say?.(localizedText('combat.glance', 'The blow glances off.')); return g; } });
-  addTerm(tail, { id: TAIL.preview, op: 'scale', k: 1.20, when: (d) => d > 0 && !target.isPlayer && !target.peer && previewPhysicalActor(attacker) });
+  // R6.2 (ABL-15, D14c): turning abilities on no longer adds 20% to every player hit; the racial passives keep only
+  // their own guard and pace (abilities/racialIdentity.js).
   addTerm(tail, { id: TAIL.foeScale, op: 'scale', floor1: true, k: () => attacker.damageScale, when: (d) => !attacker.isPlayer && d > 0 && Number.isFinite(attacker.damageScale) && attacker.damageScale !== 1 });
   addTerm(tail, { id: TAIL.blight, op: 'scale', floor1: true, k: () => foeDamageMult(), when: (d) => !attacker.isPlayer && target?.isPlayer && d > 0 && foeDamageMult() > 1 });
   addTerm(tail, { id: TAIL.mentorGear, op: 'fn', fn: (d) => {

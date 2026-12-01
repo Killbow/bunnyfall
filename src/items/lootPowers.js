@@ -20,7 +20,8 @@ import { registerModifier } from '../combat/core/modifiers.js';
 import { showFollowUp } from '../ui/hitNumbers.js';
 import { careerTolerance, EFFECT_FLAGS } from '../magic/spellcast.js';
 import { lootRarityOn, validAffix, powerOf, registerLegendaryFind, readLines } from './lootRarity.js';
-import { equipTableOf } from '../characters/equip.js';
+import { equipTableOf, EQUIP_SLOTS } from '../characters/equip.js';
+import { techniqueLinePct } from './techniqueLegacy.js';
 import { registerPlayerDamageMod, registerPlayerDeathSave, registerPlayerHurtListener, registerPlayerBlowEvasion, registerPlayerBlowCap, playerEntity } from '../characters/playerEntity.js';
 import { registerPlayerKillListener } from '../player/playerKills.js';
 import { registerAbsorptionChance } from '../magic/absorption.js';
@@ -139,6 +140,15 @@ export const bedrockStacks = (now = _now()) => (now < _s.bedrockUntil ? _s.bedro
 const hexed = (foe, now = _now()) => !!foe && now < (_hexed.get(foe) ?? 0);
 const gainMana = manaMine;
 
+// R6.2 (D14a): a retired technique line is a passive on its own piece's blows (bare hands: the worn Gauntlets), in this
+// registry's gear category, and like the technique it sleeps in a duel. techniqueLegacy.js holds the conversion.
+const techniqueItemOf = (attacker, weapon) => (weapon ? (weapon.werecreatureClaws ? null : weapon) : equipTableOf(attacker)[EQUIP_SLOTS.Gloves] ?? null);
+export function techniquePassivePctOf(attacker, weapon) {
+  if (setsDueling()) return 0;
+  const item = techniqueItemOf(attacker, weapon);
+  return linesOf(item, 'technique').reduce((n, a) => n + techniqueLinePct(a, item), 0);
+}
+
 export function lootBlow(weapon, damage, attacker, target, info) {
   if (!(damage > 0) || !mine(attacker) || !target || target.isPlayer || target.warded) return damage;
   let out = damage;
@@ -146,6 +156,7 @@ export function lootBlow(weapon, damage, attacker, target, info) {
   let pct = 0, flat = 0;
   for (const a of linesOf(weapon, 'slayer')) if (a.param === group) pct += a.value;
   for (const a of linesOf(weapon, 'elemental')) flat += Math.floor(a.value * elementShare(target, a.param));
+  pct += techniquePassivePctOf(attacker, weapon);
   const now = _now();
   for (const { power: p } of blowPowers(attacker, weapon)) {
     switch (p.kind) {

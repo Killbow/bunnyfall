@@ -5,6 +5,10 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Weapon techniques (Volley, Piercing Shot, Leap Strike, Whirlwind, Shadowstep, Lunge, Cleave, Headsman's Chop, Ground Slam, Skull Crack, Flying Kick, Haymaker) are retired on every weapon: combat abilities replace them. A technique line already on your weapon or Gauntlets now works by itself as a damage bonus worth what the technique gave over a fight (from about +1% for Ground Slam to +30% for a top Volley), shown on the item card; it works against enemies, not players or in duels. New loot no longer rolls technique lines. The Weapon Technique key now uses only your martial path's signature technique.
+- Changed: Turning combat abilities on no longer adds 20% to every weapon, arrow and fist hit; racial traits keep only their own guard and pace.
+- Changed: A martial path's volley signature now trains Archery once per use instead of once per arrow.
+
 - Changed: A Rare piece now takes one power: either a Legendary's imprint or Item Maker enchantments, not both. A Legendary's power can be imprinted only on the kinds of piece that Legendary comes in (Nightwhisper's on daggers and short blades, not on a Dai-katana). Pieces you already have keep everything they carry.
 - Changed: A weapon's own damage bonuses (its damage lines, gems, craft hardness and heirloom generations) now add up to at most double its base damage. Only a gemmed or masterwork heirloom at four or five generations notices, and it loses a few percent.
 - Changed: The Ring of Namira now sends back at most half of a blow (it sent back all of it, and double against the undead), and never kills the attacker. Mehrunes' Razor no longer kills a boss, an elite or a player outright.

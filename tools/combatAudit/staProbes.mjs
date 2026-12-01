@@ -141,20 +141,24 @@ export function probes() {
     fixed('MAG-discipline-reload', left[0] === 12 && left[1] === 60 && Math.ceil(saved.bloodHeal) === 12 && !('nope' in saved) && kept === 12,
       `loaded {bloodHeal: 12, beastFury: 999} -> ready in ${left.join(' / ')} s; saved again ${JSON.stringify(saved)}; a shorter saved wait leaves ${kept} s`);
   }
-  // 4e. Technique cooldowns survive a load (ABL-17, fixed by S3c.1): a restore no longer zeroes them, and a reload brings
-  //     the seconds left back from the save, capped at the slot's own cooldown.
+  // 4e. Technique cooldowns (ABL-17, fixed by S3c.1; R6.2 retired the item techniques, D14a). A save from before R6.2
+  //     holding a retired technique's wait (volley, pierce) loads without error and the wait names no slot any more; a
+  //     martial signature's shared slot still survives a load, capped at the path's longest cooldown (woodsman 14 s).
   {
     const mk = () => ({ isPlayer: true, race: 'Nord', skills: [], fatigue: 1000, health: 100, maxHealth: 100, items: [], activeEffects: [] });
     const e = mk(), ctx = { entity: e, pw: {}, rig: 'probe', held: false };
-    giveSavedCooldowns(e, { techniques: { volley: 9, pierce: 999, nope: 4 } });
+    giveSavedCooldowns(e, { techniques: { volley: 9, pierce: 999, 'sig:woodsman': 999, 'sig:brawler': 6, nope: 4 } });
     stepTechnique(0, ctx);
     const snap = JSON.parse(JSON.stringify(snapshotPlayer(e)));
     restorePlayer(e, snap);
     stepTechnique(0, ctx);
-    const kept = [techniqueWait('volley'), techniqueWait('pierce')];
+    const retired = [techniqueWait('volley'), techniqueWait('pierce')];
+    const kept = [techniqueWait('fellingStrike'), techniqueWait('knockout')];
     const saved = snap.cooldowns?.techniques ?? {};
-    fixed('ABL-technique-reload', kept[0] === 9 && kept[1] === 10 && saved.volley === 9 && !('nope' in saved),
-      `waits volley 9 s, pierce 999 s (cap 10) -> saved ${JSON.stringify(saved)}; after a load the runner still waits ${kept.join(' / ')} s`);
+    fixed('ABL-technique-reload', retired.every((w) => w === 0) && !('volley' in saved) && !('pierce' in saved) && !('nope' in saved)
+      && kept[0] === 14 && kept[1] === 6 && saved['sig:woodsman'] === 14 && saved['sig:brawler'] === 6,
+      `old save {volley 9, pierce 999, sig:woodsman 999, sig:brawler 6}: retired techniques wait ${retired.join(' / ')} s and are not saved again; `
+      + `signatures wait ${kept.join(' / ')} s (woodsman cap 14) -> saved ${JSON.stringify(saved)}`);
   }
   // 4f. Death-save and proc recoveries ride the save (STA-07, fixed by S3c.1): legendary, set and martial timers.
   {

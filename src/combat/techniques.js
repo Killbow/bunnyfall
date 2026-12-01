@@ -1,11 +1,12 @@
 // @ts-check
 // Runs the weapon technique key for whichever weapon rig steps it this frame. Cooldowns belong to the player,
 // not to a rig, so changing hosts neither resets one nor runs two; a new rig drops any aim or flight in progress.
+// BUNNYFALL R6.2 (fix plan, D14a): the loot weapon techniques are retired for everyone, online and offline. An item's
+// technique line no longer answers the key (it is a passive, src/items/techniqueLegacy.js); the key now runs only a
+// martial path's signature technique (src/characters/martialPaths.js), which shares these mechanics.
 
-import { techniqueById, techniqueMult, techniqueFamily, TECHNIQUE_MAX_SPEED, TECHNIQUES, TECHNIQUE_ACTION } from './technique/techniqueRoster.js';
+import { techniqueMult, techniqueFamily, TECHNIQUE_MAX_SPEED, TECHNIQUE_ACTION } from './technique/techniqueRoster.js';
 import { signatureFor, signatureById, SIGNATURE_IDS, SIGNATURE_TECHNIQUES } from '../characters/martialPaths.js';
-import { techniqueLineOf, lootRarityOn, rarityKnown } from '../items/lootRarity.js';
-import { EQUIP_SLOTS } from '../characters/equip.js';
 import { sigilDueling } from '../items/sigil.js';
 import { FATIGUE_MULTIPLIER } from '../characters/statMods.js';
 import { spendAmmoFor, ammoCountFor } from '../items/inventory.js';
@@ -32,7 +33,6 @@ export const TECH_RISE_MAX = 2.5;
 const SWING_GIVE_UP_S = 3;
 
 export const NO_TECHNIQUE_TEXT = 'This weapon has no technique.';
-export const LADDER_OFF_TEXT = 'Weapon techniques need Loot rarity turned on.';
 export const DUEL_TEXT = "Techniques can't be used in a duel.";
 export const TIRED_TEXT = 'You are too tired.';
 export const SHEATHED_TEXT = 'Draw your weapon first.';
@@ -42,19 +42,18 @@ export const NO_FOE_TEXT = 'No foe there.';
 export const CANNOT_LEAP_TEXT = 'You cannot leap from here.';
 export const NOT_HERE_TEXT = 'Not here.';
 export const BEAST_TEXT = "You can't use techniques in beast form.";
-export const GAUNTLETS_TEXT = 'Your gauntlets\' technique is for bare hands.';
 export const NO_ROOM_TEXT = 'No room to leap.';
-// An unidentified item does not name its technique, but the technique still works.
 export const UNKNOWN_TECHNIQUE = 'Your technique';
 export const notReadyText = (name, s) => `${name} is not ready (${s}s).`;
 export const readyAgainText = (name) => `${name} is ready again.`;
 
 const SIGNATURE_PATHS = Object.freeze([...new Set(SIGNATURE_IDS.map((id) => SIGNATURE_TECHNIQUES[id].path))]);
-// Cooldown slots: the roster's ids in order, then one shared slot per martial path for all its signature forms.
-const TECH_IDS = Object.freeze([...Object.keys(TECHNIQUES), ...SIGNATURE_PATHS.map((p) => `sig:${p}`)]);
+// Cooldown slots: one shared slot per martial path for all its signature forms. A save from before R6.2 may still
+// carry a retired technique's slot (its roster id); it names no slot here, so the restore passes over it.
+const TECH_IDS = Object.freeze(SIGNATURE_PATHS.map((p) => `sig:${p}`));
 const TECH_INDEX = Object.freeze(Object.fromEntries([...TECH_IDS.map((id, i) => [id, i]),
   ...SIGNATURE_IDS.map((id) => [id, TECH_IDS.indexOf(`sig:${SIGNATURE_TECHNIQUES[id].path}`)])]));
-const techOf = (id) => techniqueById(id) ?? signatureById(id);
+const techOf = (id) => signatureById(id);
 const fresh = () => ({
   wait: new Float64Array(TECH_IDS.length),
   aim: null,
@@ -91,25 +90,15 @@ registerSavedCooldowns('techniques', {
 export function techniqueItem(entity, pw) {
   const w = pw?.restingWeapon ?? pw?.weapon ?? null;
   if (w?.werecreatureClaws) return null;
-  if (w) return w;
-  return entity?.equip?.slots?.[EQUIP_SLOTS.Gloves] ?? null;
+  return w;
 }
-let _handMemo = null;
 let _sigMemo = null;
+// Only a martial signature answers the key: an item's technique line is a passive since R6.2.
 export function techniqueInHand(entity, pw) {
   const item = techniqueItem(entity, pw);
   // Every Royal Ballista shaft bursts, so a Volley or Pierce from one would multiply bursts: it takes no technique.
   if (isBallistaItem(item)) return null;
-  const line = techniqueLineOf(item);
-  const tech = line ? techniqueById(line.param) : null;
-  if (!tech) return signatureInHand(entity, pw, item);
-  // A found line is inactive while Loot rarity is off, so a martial signature can take the key.
-  if (!lootRarityOn()) { const sig = signatureInHand(entity, pw, item); if (sig) return sig; }
-  const known = rarityKnown(item), h = _handMemo;
-  if (h && h.item === item && h.line === line && h.id === line.param && h.value === line.value && h.known === known) return h.hand;
-  const hand = { id: line.param, value: line.value, tech, item, known };
-  _handMemo = { item, line, id: line.param, value: line.value, known, hand };
-  return hand;
+  return signatureInHand(entity, pw, item);
 }
 function signatureInHand(entity, pw, item) {
   const held = pw?.restingWeapon ?? pw?.weapon ?? null;
@@ -367,8 +356,7 @@ export function stepTechnique(dt, ctx) {
 export function refusal(hand, ctx) {
   const pw = ctx.pw;
   if (pw?.weapon?.werecreatureClaws) return BEAST_TEXT;
-  if (!hand) return pw?.weapon && techniqueLineOf(ctx.entity?.equip?.slots?.[EQUIP_SLOTS.Gloves]) ? GAUNTLETS_TEXT : NO_TECHNIQUE_TEXT;
-  if (!hand.signature && !lootRarityOn()) return LADDER_OFF_TEXT;
+  if (!hand) return NO_TECHNIQUE_TEXT;
   if (sigilDueling()) return DUEL_TEXT;
   if (pw.sheathed) return SHEATHED_TEXT;
   if (_s.act) return true;
@@ -518,8 +506,10 @@ function loose(a, ctx) {
   }
   let n = 0;
   const conjured = [];
-  for (; n < t.arrows; n++) { const shot = { summoned: false }; if (!spendAmmoFor(items, weapon, shot)) break; conjured.push(shot.summoned); tallySwingSkills(ctx.entity, weapon); }
+  for (; n < t.arrows; n++) { const shot = { summoned: false }; if (!spendAmmoFor(items, weapon, shot)) break; conjured.push(shot.summoned); }
   if (!n || !a.target?.point) { _s.act = null; return; }
+  // One use trains Archery once, as an ability does (RNG-13), however many shafts it looses.
+  tallySwingSkills(ctx.entity, weapon);
   ctx.noteShot?.(weapon);
   cue(hand, 'loose', ctx);
   const c = a.target.point, feet = ctx.cam.feet ?? c;
@@ -578,7 +568,7 @@ let _chipSecs = -1, _chipSecsText = '';
  */
 export function techniqueHudChips(entity, pw, keyName = '') {
   const hand = techniqueInHand(entity, pw);
-  if (!hand || (!hand.signature && !lootRarityOn())) return NONE;
+  if (!hand) return NONE;
   if (sigilDueling()) return NONE;
   const left = techniqueWait(hand.id);
   _chip.name = techniqueName(hand);
@@ -615,4 +605,4 @@ export function techniqueState() {
   for (let i = 0; i < TECH_IDS.length; i++) if (_s.wait[i] > 0) wait.set(TECH_IDS[i], _s.wait[i]);
   return { aiming: !!_s.aim, aim: _s.aim?.target ?? null, act: _s.act?.kind ?? null, wait };
 }
-export function _resetTechniquesForTests() { _s = fresh(); resetTechniqueFx(); _handMemo = null; _sigMemo = null; }
+export function _resetTechniquesForTests() { _s = fresh(); resetTechniqueFx(); _sigMemo = null; }

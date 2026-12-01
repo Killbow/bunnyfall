@@ -24,7 +24,8 @@ import { ROLLED_TIERS } from './rarityTier.js';
 import { ITEMS } from '../combat/balance/items.js';
 import { GEM_IDS, GEM_GRADES, GEM_GRADE_WORDS, GEM_ROW_GRADES, GEM_GRADE_TEMPLATE_BASE, GEM_GRADE_TEMPLATES, gemId, ALL_GEM_IDS, isGemId, gemKind, gemGrade, GEM_NAMES, gemTemplateOf } from './gemGrades.js';
 import { setPieceKind, rollSetSigil, rollSetJoin, setLines, setSigilLines } from './sigilSets.js';
-import { TECHNIQUE_IDS, TECHNIQUE_BANDS, TECHNIQUE_PER_MILLE, techniqueById, techniquesFor, techniqueBrief, techniqueParts } from '../combat/technique/techniqueRoster.js';
+import { TECHNIQUE_IDS, TECHNIQUE_BANDS, TECHNIQUE_PER_MILLE, techniqueById, techniquesFor } from '../combat/technique/techniqueRoster.js';
+import { techniqueLineLabel, TECHNIQUE_RETIRED_NOTE } from './techniqueLegacy.js';
 
 export const LOOT_RARITY_KEY = 'lootRarity';
 export const lootRarityOn = () => !!getPref(LOOT_RARITY_KEY);
@@ -382,8 +383,9 @@ export const AFFIX_KINDS = Object.freeze({
     word: (band) => POTENCY_PREFIX[band], label: (a) => `+${a.value}% spell damage` }),
   wellspring: Object.freeze({ slot: 'suffix', groups: Object.freeze(['Jewellery']), params: null, proc: true,
     word: (band) => WELLSPRING_SUFFIX[band], label: (a) => `${a.value}% magicka on a kill` }),
+  // R6.2 (D14a): a retired weapon technique; the line reads as a passive (techniqueLegacy.js), its card words included.
   technique: Object.freeze({ slot: null, groups: Object.freeze(['Weapons', 'Armor']), params: TECHNIQUE_IDS, technique: true,
-    word: (band, p) => techniqueById(p)?.name ?? '', label: (a) => `${techniqueById(a.param)?.name ?? 'Technique'} +${a.value}%` }),
+    word: (band, p) => techniqueById(p)?.name ?? '', label: (a) => techniqueLineLabel(a) }),
 });
 // Techniques stay out of every pool so no pool draw moves; they roll in their own pass at the end of a door.
 export const AFFIX_IDS = Object.freeze(Object.keys(AFFIX_KINDS).filter((id) => !AFFIX_KINDS[id].technique));
@@ -1151,17 +1153,22 @@ export function addTechniqueLine(item, rolls = Math.random, { id: chosen = null 
   item.value = (Number.isFinite(item.value) ? item.value : itemBaseValue(item)) + affixesWorth([line], item);
   return line;
 }
+// R6.2 (D14a): weapon techniques are retired, so a new drop never gains the line. The pass still draws exactly what it
+// drew when it rolled one (the chance, then the technique and its value), so every draw after it at a seeded door,
+// and the pieces those draws make, stay as they were.
 export function rollTechniqueLine(item, rolls = Math.random) {
   if (!lootRarityOn() || !techniqueEligible(item)) return null;
   const perMille = _techniquePerMille[item.rarity] ?? 0;
   if (!(perMille > 0)) return null;
   if (!(rolls() * 1000 < perMille)) return null;
-  return addTechniqueLine(item, rolls);
+  pick(techniquesFor(item), rolls);
+  rangeInt(...AFFIX_RANGES.technique[item.rarity], rolls);
+  return null;
 }
 export function techniquePass(pieces, rolls = Math.random) {
   for (const it of pieces ?? []) rollTechniqueLine(it, rolls);
 }
-export const techniqueDetail = (a) => (isTechniqueAffix(a) && validAffix(a) ? techniqueBrief(a.param, a.value) : '');
+export const techniqueDetail = (a) => (isTechniqueAffix(a) && validAffix(a) ? TECHNIQUE_RETIRED_NOTE : '');
 
 export const EXALTED_PER_MILLE = 100;
 export const EXALTED_WORTH = 1000;
@@ -1183,7 +1190,10 @@ export function affixBand(item, i) {
   return null;
 }
 export function affixLine(item, i) {
-  const label = affixLabel(item?.affixes?.[i]);
+  const a = item?.affixes?.[i];
+  // A retired technique line shows its passive, not the rolled percent of a press, so it names no band.
+  if (isTechniqueAffix(a) && validAffix(a) && a.gem == null) return techniqueLineLabel(a, item);
+  const label = affixLabel(a);
   if (!label) return '';
   const gem = item.affixes[i].gem;
   if (gem != null) return `${GEM_NAMES[gem] ?? 'Gem'}: ${label}`;
@@ -1719,27 +1729,17 @@ registerWeaponDamageMod(LOOT_RARITY_FOLD, affixWeaponDamage, affixDamagePct);
 // A local copy of the classic identified rule, since tradeModes.js imports this file.
 const identified = (item) => !enchanted(item) || item?.isIdentified === true;
 export const rarityKnown = (item) => identified(item);
-export function techniqueCardView(item) {
-  if (!lootRarityOn() || !item || rarityOf(item) === 'common' || !identified(item)) return null;
-  const line = techniqueLineOf(item);
-  const parts = line ? techniqueParts(line.param, line.value) : null;
-  if (!parts) return null;
-  return { id: line.param, name: techniqueById(line.param).name, value: line.value, band: affixBand(item, item.affixes.indexOf(line)),
-    base: techniqueById(line.param).base, ...parts };
-}
 
 // aetheric.js registers its lore here because it imports this file.
 let _aethericLore = null;
 export function registerAethericLore(fn) { _aethericLore = typeof fn === 'function' ? fn : null; }
-export function rarityLines(item, { sigil = true, set = true, lore = true, technique = true } = {}) {
+export function rarityLines(item, { sigil = true, set = true, lore = true } = {}) {
   if (!lootRarityOn() || !item) return [];
   const tier = rarityOf(item);
   if (tier === 'common') return [];
   const out = [tierLabel(item)];
   if (!identified(item)) { out.push('Unidentified', UNIDENTIFIED_WORKS); return [...out, ...(sigil ? setSigilLines(item) : []), ...(set ? setLines(item) : [])]; }
-  const blocked = technique ? null : techniqueLineOf(item);
   (item.affixes ?? []).forEach((a, i) => {
-    if (blocked && a === blocked) return;
     out.push(affixLine(item, i) + asleepNote(a));
     const d = techniqueDetail(a);
     if (d) out.push(d);

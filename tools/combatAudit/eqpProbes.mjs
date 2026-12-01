@@ -157,3 +157,43 @@ const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 
   const known = !!legendaryById('banners-edge');
   say('EQP-12', !known && itemFindings(banner).includes('legendary'), `worker-side law (no sentinelShop.js import): record known=${known}, findings=${JSON.stringify(itemFindings(banner))}`);
 }
+
+// R6.2 (D14a, Review focus 1): techniques are retired, but a save may hold a technique line on any piece that could roll
+// one. Every technique at both ends of every band, on its family's piece, must keep the law's findings unchanged: none
+// from itemFindings, none from the account service's judgeSave (run in a clean process of this tree, as
+// itemBudgetJudge.mjs does). The law is not touched by R6.2, so this prints the same on the tree before it.
+{
+  const { execFileSync } = await import('node:child_process');
+  const { applyRarity, addTechniqueLine, AFFIX_RANGES } = await import('../../src/items/lootRarity.js');
+  const { TECHNIQUES, TECHNIQUE_IDS } = await import('../../src/combat/technique/techniqueRoster.js');
+  const { armorOfMaterial } = await import('../../src/combat/enemyEquipment.js');
+  const BASE = { archery: 130, longBlade: 120, shortBlade: 113, axe: 127, blunt: 124, handToHand: 103 };
+  let s = 11; const rng = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const pieces = [];
+  for (const id of TECHNIQUE_IDS) {
+    const t = BASE[TECHNIQUES[id].families[0]];
+    for (const tier of ['magic', 'rare', 'legendary']) {
+      for (const end of [0, 0.999999]) {
+        const base = t === 103 ? { group: 'Armor', ...armorOfMaterial(103, 0x209) } : { group: 'Weapons', ...createWeapon(t, 9) };
+        let it = null;
+        try { it = applyRarity(base, tier, rng); } catch { it = null; }
+        if (!it || it.rarity !== tier) continue;
+        it.isIdentified = true;
+        it.affixes = (it.affixes ?? []).filter((a) => a?.id !== 'technique');
+        if (addTechniqueLine(it, () => end, { id })) pieces.push({ src: `${id} ${tier} ${AFFIX_RANGES.technique[tier][end ? 1 : 0]}`, it: JSON.parse(JSON.stringify(it)) });
+      }
+    }
+  }
+  const local = pieces.map(({ src, it }) => ({ src, findings: itemFindings(it) })).filter((x) => x.findings.length);
+  const JUDGE = String.raw`
+let buf = ''; for await (const c of process.stdin) buf += c; const items = JSON.parse(buf);
+await import('./server-account/src/index.js');
+const law = await import('./src/items/itemLaw.js'); const { judgeSave } = await import('./server-account/src/judge.js');
+const j = judgeSave({ level: 30, goldPieces: 0, items: items.map((x) => x.it) }, null, { level: 30 });
+console.log(JSON.stringify({ law: law.ITEM_LAW_VERSION, count: j.count, codes: [...new Set(j.findings.map((f) => f.code))].sort() }));`;
+  const root = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+  const judged = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', JUDGE], { cwd: root, input: JSON.stringify(pieces), encoding: 'utf8', maxBuffer: 256 << 20 }).trim().split('\n').pop());
+  const tiers = ['magic', 'rare', 'legendary'].map((tier) => `${tier} ${pieces.filter((p) => p.src.includes(` ${tier} `)).length}`).join(', ');
+  console.log(`R6.2-legacy-lines ${local.length === 0 && judged.count === 0 ? 'OK' : 'FINDINGS'}  ${pieces.length} pieces with a technique line (${tiers}); `
+    + `itemFindings flagged ${local.length}${local.length ? ' ' + JSON.stringify(local) : ''}; judgeSave (law ${judged.law}) findings ${judged.count} ${JSON.stringify(judged.codes)}`);
+}

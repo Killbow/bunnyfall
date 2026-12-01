@@ -479,7 +479,7 @@ export class CharSheet {
     if (this._growth('specs:martial')) return;
     const e = this.entity;
     const chosen = martialPathOf(e);
-    if (chosen) { this.page = 0; this.child = new YesNoBoxWindow({ okOnly: true, rows: [...martialAboutRows(chosen), '', t('martial.sheet.key', 'Use your Weapon Technique key while holding one of its weapons. A weapon with its own technique uses that instead.')] }); return; }
+    if (chosen) { this.page = 0; this.child = new YesNoBoxWindow({ okOnly: true, rows: [...martialAboutRows(chosen), '', t('martial.sheet.key', 'Use your Weapon Technique key while holding one of its weapons.')] }); return; }
     const pool = martialChoices(e);
     if (!pool.length) return;
     // The page stays open behind a choosing box so pressing W after No reaches the next path.

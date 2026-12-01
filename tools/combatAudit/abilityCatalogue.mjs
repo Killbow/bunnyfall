@@ -162,12 +162,23 @@ for (const ability of ABILITIES) {
 
 // Legacy weapon techniques (loot-rarity item lines) and martial-path signature forms: src/combat/technique/techniqueRoster.js,
 // src/characters/martialPaths.js. Their multiplier is techniqueMult(base, value) on the rolled hit (blowMult).
+// R6.2 (D14a): the techniques are retired and each line is a passive of the technique's sustained gain
+// (techniqueGain.mjs over the attack periods techniquePeriods.mjs measures in its own process; the passive is
+// src/items/techniqueLegacy.js, checked within 5% by itemProgression.mjs case techniqueLegacy).
+const { execFileSync } = await import('node:child_process');
+const { sustainedGainPct } = await import('./techniqueGain.mjs');
+const { techniquePassivePct } = await import('../../src/items/techniqueLegacy.js');
+const { fileURLToPath } = await import('node:url');
+const PERIODS = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('./techniquePeriods.mjs', import.meta.url))], { encoding: 'utf8' }).trim().split('\n').pop());
 for (const [id, t] of Object.entries(TECHNIQUES)) {
   for (const [band, [lo, hi]] of Object.entries(TECHNIQUE_BANDS)) {
+    const T = PERIODS[t.families[0]];
     rowsMastery.push({ group: 'legacy-technique', id, name: t.name, category: 'technique', unlock: `${band} item line ${lo}-${hi}`, families: t.families.join('+'),
       mech: t.mech, baseMult: t.base, multLo: r2(techniqueMult(t.base, lo)), multHi: r2(techniqueMult(t.base, hi)),
       perArrowOrTarget: t.arrows ? `${t.arrows} arrows` : t.through ? `pierce ${t.through}` : t.arc === 'all' ? 'all in reach' : t.single ? 'single' : 'arc',
-      fatigueReserved: Math.round(t.fatigue * FATIGUE_MULTIPLIER), cooldownMs: t.cooldown * 1000, toHit: t.toHit ?? '', wounded: t.wounded ?? '', reach: t.reach ?? t.radius ?? t.length ?? '' });
+      fatigueReserved: Math.round(t.fatigue * FATIGUE_MULTIPLIER), cooldownMs: t.cooldown * 1000, toHit: t.toHit ?? '', wounded: t.wounded ?? '', reach: t.reach ?? t.radius ?? t.length ?? '',
+      retired: 'R6.2', attackPeriodS: T, sustainedGainPct: `${r2(sustainedGainPct(t, lo, T))}-${r2(sustainedGainPct(t, hi, T))}`,
+      passivePct: `${r2(techniquePassivePct(id, lo))}-${r2(techniquePassivePct(id, hi))}` });
   }
 }
 for (const [id, t] of Object.entries(SIGNATURE_TECHNIQUES)) {
