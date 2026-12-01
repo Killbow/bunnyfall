@@ -222,3 +222,17 @@ Done:
 - Probes: `tools/bazaarRespecProbe.mjs` now asserts the R3 Seal (one per linked account and offline character, once;
   spends for one reset; a later bump adds one more); new `tools/spellRefund.test.mjs` (both lanes: refund once, only
   scribed spells whose price rose, nothing deleted, idempotent).
+
+## Golden baseline (written on `combat/r3-migration`, `golden.mjs --check` then `--only` the moved probes)
+
+`golden.mjs --check` against the R3.4 baseline, all twelve probes: **3 moved, 9 identical**.
+- magicSustain (stdout, mage_sustain.csv): made-spell pricing at level, floor after mods, cost-cut cap, skill-100 price
+  past 100, the spell composite with cost efficiency (R3.5); refund budget, Soul Lance cap, new income columns (R3.6).
+- magicSpellmaker (stdout, spellmaker_best.csv): player pricing at the row's level, duplicate weights, the real-valued
+  frontier, the R3.5 check rows (R3.5).
+- benchmarks (stdout, benchmarks.csv): the mage rows (pricing, composite, efficient under a fifth of the pool) and the
+  battlemage and party rows that cast them (R3.5). Every melee and ranged row is unchanged.
+- Unchanged: meleeCore, rangedCore, abilityDps, staEhp, bossDatasets, maxHitChain --online, enemyDatasets (both),
+  gapAllies (enemy casts keep DFU pricing; their skills sit at or under 100).
+- Also regenerated (not in the golden set): magicCatalogue's spells.csv / spell_effects.csv (the skill-140 columns now
+  price as at 100). The three moved probes rerun with `--check`: identical.

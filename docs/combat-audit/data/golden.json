@@ -15,21 +15,21 @@
     }
   },
   "magicSustain": {
-    "stdout": "dfe78b34afa6b13d8addc84c68f54308cad20b187bce58517e5180b1204aa278",
+    "stdout": "161ad3d517c51bc1a813d98116e1f77ffc248252bbd2f17d1a9b296beb74a4f5",
     "files": {
-      "docs/combat-audit/data/mage_sustain.csv": "98038b75e4a07b1e3041ba63faefbd752de1ab0cf56b8b601683487dad20ba3a"
+      "docs/combat-audit/data/mage_sustain.csv": "51479bfb0e623d4c615efea1b147119dcb06c8d93abadfd137cbeebda1257033"
     }
   },
   "magicSpellmaker": {
-    "stdout": "ee0677dcbb58643ef69e1e19dc4d89214a0e01661b05787dbd6e960fd59a7c36",
+    "stdout": "fc1a51a93e18a1db210035342b7c7452bb5cc8395378cfab0a07ab60b8e6c9ca",
     "files": {
-      "docs/combat-audit/data/spellmaker_best.csv": "d4252c41f4dfc5359584fd7851476ac4d7137ed8ea708f92cdda28d8ac57bbb0"
+      "docs/combat-audit/data/spellmaker_best.csv": "cd65f6f74859714dcab97c9729ef998ecb7b872533e01c1ce07f15ff33929fea"
     }
   },
   "benchmarks": {
-    "stdout": "050881b575c9304d5c74180c24173a92415589d27af985d88ec56bf391a4dcc8",
+    "stdout": "bf024dcb82c7807655d9982add9ef855312c504b69fd60619a473216a13d7d36",
     "files": {
-      "docs/combat-audit/data/benchmarks.csv": "2c677fce523c0f7abd49ae8470306c0b3c4dee7e72dbbbb702682cd5040f80cb"
+      "docs/combat-audit/data/benchmarks.csv": "7f0e2ce056c2dd3d3dc1738193e4ad68dc0d6f9aa12b8a7f1c1f07fbfb3b5bcf"
     }
   },
   "abilityDps": {

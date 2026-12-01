@@ -29,7 +29,7 @@ invariants:
   - "`pathLanded` ignores reflected or `warded` landings, fires a rider only for `isSignatureSpell(spell) && spell.path === id`, and never against a target with `isPlayer` (duel opponents and party mates get the plain bundle)."
   - "`pathEvade` is registered as a blow evasion, so Foresight is asked before any damage modifier runs. An evaded blow then spends no ward or winding held by the modifiers that run after it."
 traps:
-  - "Rider magnitudes read `took` (what the target could lose, never overkill), falling back to `r.damage`; Unravel and Beguile refunds read `cast.cost`, the magicka actually paid."
+  - "Rider magnitudes read `took` (what the target could lose, never overkill), falling back to `r.damage`; Unravel and Beguile refunds read `cast.cost`, the magicka actually paid; Soul Lance gives back at most a quarter of it, and every refund and kill restore goes through `src/magic/manaIncome.js` (R3.6)."
   - "Conflux adds one stack per cast token; a landing with `cast === null` (a Cast When Strikes proc) counts as its own cast and does stack."
   - "Slip Away and Absolution fire only when a hurt crosses the threshold (`before >= line && after < line`) and never when `saved` (a death save) is set."
   - "Rider self-bundles go through `castOnPlayer(bundle, { power: true })`; effects.js `powerCast` merges keep the larger Shield pool or ward chance."

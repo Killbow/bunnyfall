@@ -1,134 +1,134 @@
 source,index,name,element,rangeType,effects,schools,gold,sp_offline_s25,sp_offline_s50,sp_offline_s75,sp_offline_s100,sp_offline_s140,sp_online_s25,sp_online_s50,sp_online_s75,sp_online_s100,sp_online_s140,classic_enchant_cost_s50,dmg_L1,dmg_L10,dmg_L20,dmg_L30,dmg_L45,dot_share_L30,save_share_vsWil50,cast_interval_s_rate1,dmg_per_sp_L10_s50,dmg_per_sp_L20_s75,dmg_per_sp_L30_s100,dmg_per_sp_L45_s140_online,dps_L30_rate1_aftersave
-SPELLS.STD,1,Fenrik's Door Jam,4,CasterOnly,Lock,Mysticism,288,61,43,25,7,5,61,43,25,7,5,28,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,1,Fenrik's Door Jam,4,CasterOnly,Lock,Mysticism,288,61,43,25,7,7,61,43,25,7,7,28,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,2,Buoyancy,1,CasterOnly,Water Walking,Thaumaturgy,28,5,5,5,5,5,5,5,5,5,5,5,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,3,Frostbite,1,ByTouch,Damage Health,Destruction,128,27,19,11,5,5,27,19,11,5,5,19,5.0,15.0,25.0,35.0,49.0,0.00,0.555,0.7,0.79,2.27,7.00,9.80,27.8
 SPELLS.STD,4,Levitate,4,CasterOnly,Levitate,Thaumaturgy,220,46,33,19,5,5,46,33,19,5,5,33,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,5,Light,4,CasterOnly,Light,Illusion,168,35,25,14,5,5,35,25,14,5,5,25,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,6,Invisibility,4,CasterOnly,Invisibility Normal,Illusion,360,76,54,31,9,5,76,54,31,9,6,54,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,7,Wizard's Fire,0,SingleTargetAtRange,Damage Health,Destruction,324,67,48,27,7,5,67,48,27,7,5,48,10.5,33.0,58.0,83.0,120.5,0.00,0.555,0.7,0.69,2.15,11.86,24.10,65.8
-SPELLS.STD,8,Shock,3,ByTouch,Damage Health,Destruction,256,54,38,22,6,5,54,38,22,6,5,38,13.0,35.5,60.5,85.5,123.0,0.00,0.555,0.7,0.93,2.75,14.25,24.60,67.8
-SPELLS.STD,9,Strength Leech,4,ByTouch,Drain Strength,Destruction,256,54,38,22,6,5,54,38,22,6,5,48,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,6,Invisibility,4,CasterOnly,Invisibility Normal,Illusion,360,76,54,31,9,9,76,54,31,9,9,54,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,7,Wizard's Fire,0,SingleTargetAtRange,Damage Health,Destruction,324,67,48,27,7,7,67,48,27,7,7,48,10.5,33.0,58.0,83.0,120.5,0.00,0.555,0.7,0.69,2.15,11.86,17.21,65.8
+SPELLS.STD,8,Shock,3,ByTouch,Damage Health,Destruction,256,54,38,22,6,6,54,38,22,6,6,38,13.0,35.5,60.5,85.5,123.0,0.00,0.555,0.7,0.93,2.75,14.25,20.50,67.8
+SPELLS.STD,9,Strength Leech,4,ByTouch,Drain Strength,Destruction,256,54,38,22,6,6,54,38,22,6,6,48,,,,,,,0.555,0.7,,,,,
 SPELLS.STD,10,Free Action,4,CasterOnly,Free Action,Restoration,28,5,5,5,5,5,5,5,5,5,5,5,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,11,Resist Cold,4,CasterOnly,Elemental Resistance Frost,Alteration,1040,221,156,91,26,5,221,156,91,26,18,156,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,12,Resist Fire,4,CasterOnly,Elemental Resistance Fire,Alteration,1040,221,156,91,26,5,221,156,91,26,18,156,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,13,Resist Shock,4,CasterOnly,Elemental Resistance Shock,Alteration,1040,221,156,91,26,5,221,156,91,26,18,156,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,14,Fireball,0,AreaAtRange,Damage Health,Destruction,330,70,47,27,7,5,70,47,27,7,5,47,5.0,41.0,81.0,121.0,181.0,0.00,0.555,0.7,0.87,3.00,17.29,36.20,95.9
-SPELLS.STD,15,Cure Poison,4,CasterOnly,Cure Poison,Restoration,680,144,102,59,17,5,144,102,59,17,12,102,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,16,Ice Bolt,1,SingleTargetAtRange,Damage Health,Destruction,666,141,99,57,16,5,141,99,57,16,10,99,21.0,48.0,78.0,108.0,153.0,0.00,0.555,0.7,0.48,1.37,6.75,15.30,85.6
-SPELLS.STD,17,Shield,4,CasterOnly,Shield,Alteration,696,147,104,60,17,5,147,104,60,17,12,104,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,18,Open,4,CasterOnly,Open,Mysticism,600,127,90,52,15,5,127,90,52,15,10,90,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,19,Wizard Lock,4,CasterOnly,Lock,Mysticism,1160,246,174,101,29,5,246,174,101,29,20,174,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,20,Ice Storm,1,AreaAtRange,Damage Health,Destruction,960,202,142,82,22,5,202,142,82,22,15,142,18.5,45.5,75.5,105.5,150.5,0.00,0.555,0.7,0.32,0.92,4.80,10.03,83.6
-SPELLS.STD,22,Spell Shield,4,CasterOnly,Spell Resistance,Thaumaturgy,1320,280,198,115,33,5,280,198,115,33,23,198,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,23,Silence,4,ByTouch,Silence,Mysticism,1020,216,153,89,25,5,216,153,89,25,18,153,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,24,Troll's Blood,4,CasterOnly,Regenerate,Restoration,616,130,92,53,15,5,130,92,53,15,11,92,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,25,Fire Storm,0,AreaAroundCaster,Damage Health,Destruction,568,120,84,48,14,5,120,84,48,14,10,84,13.5,40.5,70.5,100.5,145.5,0.00,0.555,0.7,0.48,1.47,7.18,14.55,79.7
-SPELLS.STD,26,Resist Poison,4,CasterOnly,Elemental Resistance Poison,Alteration,1100,233,165,96,27,5,233,165,96,27,19,165,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,27,Spell Drain,4,SingleTargetAtRange,Damage Spell Points,Destruction,876,186,130,76,21,5,186,130,76,21,15,130,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,28,Far Silence,4,SingleTargetAtRange,Silence,Mysticism,1530,324,229,133,37,5,324,229,133,37,27,229,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,29,Toxic Cloud,2,AreaAroundCaster,Damage Health,Destruction,688,146,102,60,16,5,146,102,60,16,12,102,16.0,43.0,73.0,103.0,148.0,0.00,0.555,0.7,0.42,1.22,6.44,12.33,81.7
-SPELLS.STD,30,Shalidor's Mirror,4,CasterOnly,Spell Reflection,Thaumaturgy,1288,273,193,112,32,5,273,193,112,32,23,193,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,31,Lightning,3,SingleTargetAtRange,Damage Health,Destruction,516,109,76,45,12,5,109,76,45,12,9,76,16.0,43.0,73.0,103.0,148.0,0.00,0.555,0.7,0.57,1.62,8.58,16.44,81.7
-SPELLS.STD,32,Gods' Fire,0,SingleTargetAtRange,Damage Health,Destruction,1170,247,175,102,28,5,247,175,102,28,19,175,35.5,125.5,225.5,325.5,475.5,0.00,0.555,0.7,0.72,2.21,11.63,25.03,258.1
-SPELLS.STD,33,Wildfire,0,SingleTargetAtRange,Continuous Damage Health,Destruction,684,144,102,58,16,5,144,102,58,16,12,102,44.0,1178.0,4148.0,8918.0,19448.0,1.00,0.555,0.7,11.55,71.52,557.38,1620.67,7070.7
-SPELLS.STD,34,Wizard Rend,4,ByTouch,Damage Spell Points + Paralyze,Destruction/Alteration,1076,227,161,93,26,5,227,161,93,26,19,161,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,35,Medusa's Gaze,4,SingleTargetAtRange,Paralyze,Alteration,1434,304,214,124,34,5,304,214,124,34,25,214,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,36,Force Bolt,4,SingleTargetAtRange,Damage Health + Paralyze,Destruction/Alteration,2022,427,303,175,49,5,427,303,175,49,34,303,21.0,70.5,125.5,180.5,263.0,0.00,0.555,0.7,0.23,0.72,3.68,7.74,143.1
+SPELLS.STD,11,Resist Cold,4,CasterOnly,Elemental Resistance Frost,Alteration,1040,221,156,91,26,26,221,156,91,26,26,156,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,12,Resist Fire,4,CasterOnly,Elemental Resistance Fire,Alteration,1040,221,156,91,26,26,221,156,91,26,26,156,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,13,Resist Shock,4,CasterOnly,Elemental Resistance Shock,Alteration,1040,221,156,91,26,26,221,156,91,26,26,156,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,14,Fireball,0,AreaAtRange,Damage Health,Destruction,330,70,47,27,7,7,70,47,27,7,7,47,5.0,41.0,81.0,121.0,181.0,0.00,0.555,0.7,0.87,3.00,17.29,25.86,95.9
+SPELLS.STD,15,Cure Poison,4,CasterOnly,Cure Poison,Restoration,680,144,102,59,17,17,144,102,59,17,17,102,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,16,Ice Bolt,1,SingleTargetAtRange,Damage Health,Destruction,666,141,99,57,16,16,141,99,57,16,16,99,21.0,48.0,78.0,108.0,153.0,0.00,0.555,0.7,0.48,1.37,6.75,9.56,85.6
+SPELLS.STD,17,Shield,4,CasterOnly,Shield,Alteration,696,147,104,60,17,17,147,104,60,17,17,104,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,18,Open,4,CasterOnly,Open,Mysticism,600,127,90,52,15,15,127,90,52,15,15,90,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,19,Wizard Lock,4,CasterOnly,Lock,Mysticism,1160,246,174,101,29,29,246,174,101,29,29,174,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,20,Ice Storm,1,AreaAtRange,Damage Health,Destruction,960,202,142,82,22,22,202,142,82,22,22,142,18.5,45.5,75.5,105.5,150.5,0.00,0.555,0.7,0.32,0.92,4.80,6.84,83.6
+SPELLS.STD,22,Spell Shield,4,CasterOnly,Spell Resistance,Thaumaturgy,1320,280,198,115,33,33,280,198,115,33,33,198,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,23,Silence,4,ByTouch,Silence,Mysticism,1020,216,153,89,25,25,216,153,89,25,25,153,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,24,Troll's Blood,4,CasterOnly,Regenerate,Restoration,616,130,92,53,15,15,130,92,53,15,15,92,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,25,Fire Storm,0,AreaAroundCaster,Damage Health,Destruction,568,120,84,48,14,14,120,84,48,14,14,84,13.5,40.5,70.5,100.5,145.5,0.00,0.555,0.7,0.48,1.47,7.18,10.39,79.7
+SPELLS.STD,26,Resist Poison,4,CasterOnly,Elemental Resistance Poison,Alteration,1100,233,165,96,27,27,233,165,96,27,27,165,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,27,Spell Drain,4,SingleTargetAtRange,Damage Spell Points,Destruction,876,186,130,76,21,21,186,130,76,21,21,130,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,28,Far Silence,4,SingleTargetAtRange,Silence,Mysticism,1530,324,229,133,37,37,324,229,133,37,37,229,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,29,Toxic Cloud,2,AreaAroundCaster,Damage Health,Destruction,688,146,102,60,16,16,146,102,60,16,16,102,16.0,43.0,73.0,103.0,148.0,0.00,0.555,0.7,0.42,1.22,6.44,9.25,81.7
+SPELLS.STD,30,Shalidor's Mirror,4,CasterOnly,Spell Reflection,Thaumaturgy,1288,273,193,112,32,32,273,193,112,32,32,193,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,31,Lightning,3,SingleTargetAtRange,Damage Health,Destruction,516,109,76,45,12,12,109,76,45,12,12,76,16.0,43.0,73.0,103.0,148.0,0.00,0.555,0.7,0.57,1.62,8.58,12.33,81.7
+SPELLS.STD,32,Gods' Fire,0,SingleTargetAtRange,Damage Health,Destruction,1170,247,175,102,28,28,247,175,102,28,28,175,35.5,125.5,225.5,325.5,475.5,0.00,0.555,0.7,0.72,2.21,11.63,16.98,258.1
+SPELLS.STD,33,Wildfire,0,SingleTargetAtRange,Continuous Damage Health,Destruction,684,144,102,58,16,16,144,102,58,16,16,102,44.0,1178.0,4148.0,8918.0,19448.0,1.00,0.555,0.7,11.55,71.52,557.38,1215.50,7070.7
+SPELLS.STD,34,Wizard Rend,4,ByTouch,Damage Spell Points + Paralyze,Destruction/Alteration,1076,227,161,93,26,26,227,161,93,26,26,161,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,35,Medusa's Gaze,4,SingleTargetAtRange,Paralyze,Alteration,1434,304,214,124,34,34,304,214,124,34,34,214,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,36,Force Bolt,4,SingleTargetAtRange,Damage Health + Paralyze,Destruction/Alteration,2022,427,303,175,49,49,427,303,175,49,49,303,21.0,70.5,125.5,180.5,263.0,0.00,0.555,0.7,0.23,0.72,3.68,5.37,143.1
 SPELLS.STD,37,Slowfalling,4,CasterOnly,Slowfall,Alteration,160,34,24,14,5,5,34,24,14,5,5,24,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,38,Jumping,4,CasterOnly,Jumping,Alteration,68,14,10,5,5,5,14,10,5,5,5,10,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,39,Spell Resistance,4,CasterOnly,Spell Resistance,Thaumaturgy,820,174,123,71,20,5,174,123,71,20,14,123,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,39,Spell Resistance,4,CasterOnly,Spell Resistance,Thaumaturgy,820,174,123,71,20,20,174,123,71,20,20,123,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,40,Stamina,4,CasterOnly,Heal Fatigue,Restoration,88,18,13,7,5,5,18,13,7,5,5,13,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,41,Water Walking,4,CasterOnly,Water Walking,Thaumaturgy,116,24,17,10,5,5,24,17,10,5,5,17,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,42,Water Breathing,4,CasterOnly,Water Breathing,Alteration,116,24,17,10,5,5,24,17,10,5,5,17,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,44,Chameleon,4,CasterOnly,Chameleon Normal,Illusion,140,29,21,12,5,5,29,21,12,5,5,21,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,45,Shadow Form,4,CasterOnly,Shadow Normal,Illusion,100,21,15,8,5,5,21,15,8,5,5,15,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,46,Spell Reflection,4,CasterOnly,Spell Reflection,Thaumaturgy,1148,243,172,100,28,5,243,172,100,28,20,172,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,47,Spell Absorption,4,CasterOnly,Spell Absorption,Restoration,1148,243,172,100,28,5,243,172,100,28,20,172,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,49,Tongues,4,CasterOnly,Comprehend Languages,Mysticism,1064,226,159,93,26,5,226,159,93,26,19,159,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,50,Paralysis,4,ByTouch,Paralyze,Alteration,1084,230,162,94,27,5,230,162,94,27,19,162,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,51,Sleep,4,SingleTargetAtRange,Continuous Damage Fatigue,Destruction,780,165,117,67,19,5,165,117,67,19,13,117,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,52,Vampiric Touch,4,ByTouch,Transfer Health,Destruction,820,174,123,71,20,5,174,123,71,20,14,138,11.0,38.0,68.0,98.0,143.0,0.00,0.555,0.7,0.31,0.96,4.90,10.21,77.7
-SPELLS.STD,53,Hand of Sleep,4,ByTouch,Continuous Damage Fatigue,Destruction,520,110,78,45,13,5,110,78,45,13,9,78,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,54,Magicka Leech,4,ByTouch,Continuous Damage Spell Points,Destruction,620,131,93,54,15,5,131,93,54,15,11,93,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,55,Sphere of Negation,4,SingleTargetAtRange,Disintegrate,Destruction,2820,598,423,246,70,5,598,423,246,70,49,423,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,56,Hand of Decay,4,ByTouch,Disintegrate,Destruction,1220,259,183,106,30,5,259,183,106,30,21,183,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,57,Banish Daedra,4,ByTouch,Dispel Daedra,Mysticism,2100,446,315,183,52,5,446,315,183,52,37,315,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,58,Holy Word,4,AreaAroundCaster,Dispel Undead,Mysticism,2160,458,324,188,54,5,458,324,188,54,38,324,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,58,Holy Touch,4,ByTouch,Dispel Undead,Mysticism,1080,229,162,94,27,5,229,162,94,27,19,162,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,59,Null Magicka,4,ByTouch,Dispel Magic,Mysticism,1560,331,234,136,39,5,331,234,136,39,27,234,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,60,Balyna's Antidote,4,CasterOnly,Cure Poison,Restoration,620,131,93,54,15,5,131,93,54,15,11,93,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,61,Cure Disease,4,CasterOnly,Cure Disease,Restoration,620,131,93,54,15,5,131,93,54,15,11,93,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,62,Soul Trap,4,ByTouch,Soul Trap,Mysticism,1476,313,221,129,36,5,313,221,129,36,26,221,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,64,Heal,4,CasterOnly,Heal Health,Restoration,240,51,36,21,6,5,51,36,21,6,5,36,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,66,Spider Touch,4,ByTouch,Paralyze,Alteration,1768,375,265,154,44,5,375,265,154,44,31,265,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,67,Energy Leech,4,ByTouch,Transfer Fatigue,Destruction,840,178,126,73,21,5,178,126,73,21,15,126,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,46,Spell Reflection,4,CasterOnly,Spell Reflection,Thaumaturgy,1148,243,172,100,28,28,243,172,100,28,28,172,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,47,Spell Absorption,4,CasterOnly,Spell Absorption,Restoration,1148,243,172,100,28,28,243,172,100,28,28,172,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,49,Tongues,4,CasterOnly,Comprehend Languages,Mysticism,1064,226,159,93,26,26,226,159,93,26,26,159,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,50,Paralysis,4,ByTouch,Paralyze,Alteration,1084,230,162,94,27,27,230,162,94,27,27,162,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,51,Sleep,4,SingleTargetAtRange,Continuous Damage Fatigue,Destruction,780,165,117,67,19,19,165,117,67,19,19,117,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,52,Vampiric Touch,4,ByTouch,Transfer Health,Destruction,820,174,123,71,20,20,174,123,71,20,20,138,11.0,38.0,68.0,98.0,143.0,0.00,0.555,0.7,0.31,0.96,4.90,7.15,77.7
+SPELLS.STD,53,Hand of Sleep,4,ByTouch,Continuous Damage Fatigue,Destruction,520,110,78,45,13,13,110,78,45,13,13,78,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,54,Magicka Leech,4,ByTouch,Continuous Damage Spell Points,Destruction,620,131,93,54,15,15,131,93,54,15,15,93,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,55,Sphere of Negation,4,SingleTargetAtRange,Disintegrate,Destruction,2820,598,423,246,70,70,598,423,246,70,70,423,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,56,Hand of Decay,4,ByTouch,Disintegrate,Destruction,1220,259,183,106,30,30,259,183,106,30,30,183,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,57,Banish Daedra,4,ByTouch,Dispel Daedra,Mysticism,2100,446,315,183,52,52,446,315,183,52,52,315,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,58,Holy Word,4,AreaAroundCaster,Dispel Undead,Mysticism,2160,458,324,188,54,54,458,324,188,54,54,324,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,58,Holy Touch,4,ByTouch,Dispel Undead,Mysticism,1080,229,162,94,27,27,229,162,94,27,27,162,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,59,Null Magicka,4,ByTouch,Dispel Magic,Mysticism,1560,331,234,136,39,39,331,234,136,39,39,234,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,60,Balyna's Antidote,4,CasterOnly,Cure Poison,Restoration,620,131,93,54,15,15,131,93,54,15,15,93,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,61,Cure Disease,4,CasterOnly,Cure Disease,Restoration,620,131,93,54,15,15,131,93,54,15,15,93,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,62,Soul Trap,4,ByTouch,Soul Trap,Mysticism,1476,313,221,129,36,36,313,221,129,36,36,221,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,64,Heal,4,CasterOnly,Heal Health,Restoration,240,51,36,21,6,6,51,36,21,6,6,36,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,66,Spider Touch,4,ByTouch,Paralyze,Alteration,1768,375,265,154,44,44,375,265,154,44,44,265,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,67,Energy Leech,4,ByTouch,Transfer Fatigue,Destruction,840,178,126,73,21,21,178,126,73,21,21,126,,,,,,,0.555,0.7,,,,,
 SPELLS.STD,71,!Nux Vomica,4,ByTouch,Continuous Damage Health,Destruction,140,29,21,12,5,5,29,21,12,5,5,21,9.0,441.0,1681.0,3721.0,8281.0,1.00,0.555,0.7,21.00,140.08,744.20,1656.20,2950.2
-SPELLS.STD,72,!Arsenic,4,ByTouch,Continuous Damage Health,Destruction,660,140,99,57,16,5,140,99,57,16,11,99,128.0,6644.0,25284.0,55924.0,124384.0,1.00,0.555,0.7,67.11,443.58,3495.25,11307.64,44339.7
-SPELLS.STD,73,!Moonseed,4,ByTouch,Continuous Damage Health + Paralyze,Destruction/Alteration,2288,486,342,199,56,5,486,342,199,56,40,342,6.0,231.0,861.0,1891.0,4186.0,1.00,0.555,0.7,0.68,4.33,33.77,104.65,1499.3
-SPELLS.STD,74,!Drothweed,4,ByTouch,Drain Strength + Drain Agility + Drain Speed,Destruction,972,204,144,84,24,5,204,144,84,24,15,279,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,75,!Somnalius,4,ByTouch,Continuous Damage Fatigue,Destruction,496,105,74,43,12,5,105,74,43,12,8,74,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,72,!Arsenic,4,ByTouch,Continuous Damage Health,Destruction,660,140,99,57,16,16,140,99,57,16,16,99,128.0,6644.0,25284.0,55924.0,124384.0,1.00,0.555,0.7,67.11,443.58,3495.25,7774.00,44339.7
+SPELLS.STD,73,!Moonseed,4,ByTouch,Continuous Damage Health + Paralyze,Destruction/Alteration,2288,486,342,199,56,56,486,342,199,56,56,342,6.0,231.0,861.0,1891.0,4186.0,1.00,0.555,0.7,0.68,4.33,33.77,74.75,1499.3
+SPELLS.STD,74,!Drothweed,4,ByTouch,Drain Strength + Drain Agility + Drain Speed,Destruction,972,204,144,84,24,24,204,144,84,24,24,279,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,75,!Somnalius,4,ByTouch,Continuous Damage Fatigue,Destruction,496,105,74,43,12,12,105,74,43,12,12,74,,,,,,,0.555,0.7,,,,,
 SPELLS.STD,76,!Pyrrhic Acid,4,ByTouch,Continuous Damage Health,Destruction,160,34,24,14,5,5,34,24,14,5,5,24,13.5,396.0,1491.0,3286.0,7132.5,1.00,0.555,0.7,16.50,106.50,657.20,1426.50,2605.3
-SPELLS.STD,77,!Magebane,4,ByTouch,Continuous Damage Spell Points + Drain Willpower,Destruction,652,137,97,56,16,5,137,97,56,16,10,142,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,78,!Thyrwort,4,ByTouch,Drain Personality + Drain Willpower,Destruction,1112,236,166,96,26,5,236,166,96,26,18,166,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,79,!Indulcet,4,ByTouch,Continuous Damage Fatigue + Fortify Attribute Luck,Destruction/Restoration,728,154,109,63,18,5,154,109,63,18,12,109,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,80,!Sursum,4,ByTouch,Drain Intelligence + Fortify Attribute Strength,Destruction/Restoration,1804,382,270,157,44,5,382,270,157,44,31,255,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,81,!Quaesto Vil,4,ByTouch,Heal Fatigue + Drain Willpower,Restoration/Destruction,516,109,76,45,12,5,109,76,45,12,8,61,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,82,Orc Strength,4,CasterOnly,Fortify Attribute Strength,Restoration,680,144,102,59,17,5,144,102,59,17,12,102,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,83,Wisdom,4,CasterOnly,Fortify Attribute Intelligence,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,84,Iron Will,4,CasterOnly,Fortify Attribute Willpower,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,85,Nimbleness,4,CasterOnly,Fortify Attribute Agility,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,86,Feet of Notorgo,4,CasterOnly,Fortify Attribute Speed,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,87,Fortitude,4,CasterOnly,Fortify Attribute Endurance,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,88,Charisma,4,CasterOnly,Fortify Attribute Personality,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,89,Jack of Trades,4,CasterOnly,Fortify Attribute Luck,Restoration,800,170,120,70,20,5,170,120,70,20,14,120,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,90,Charm Mortal,4,ByTouch,Charm,Thaumaturgy,1000,212,150,87,25,5,212,150,87,25,17,171,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,91,Calm Humanoid,4,ByTouch,Pacify Humanoid,Thaumaturgy,2260,480,339,197,56,5,480,339,197,56,40,375,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,92,!Lycanthropy,4,CasterOnly,Morph Self,Illusion,320,68,48,28,8,5,68,48,28,8,5,48,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,94,Recall,4,CasterOnly,Teleport,Mysticism,320,68,48,28,8,5,68,48,28,8,5,48,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,77,!Magebane,4,ByTouch,Continuous Damage Spell Points + Drain Willpower,Destruction,652,137,97,56,16,16,137,97,56,16,16,142,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,78,!Thyrwort,4,ByTouch,Drain Personality + Drain Willpower,Destruction,1112,236,166,96,26,26,236,166,96,26,26,166,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,79,!Indulcet,4,ByTouch,Continuous Damage Fatigue + Fortify Attribute Luck,Destruction/Restoration,728,154,109,63,18,18,154,109,63,18,18,109,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,80,!Sursum,4,ByTouch,Drain Intelligence + Fortify Attribute Strength,Destruction/Restoration,1804,382,270,157,44,44,382,270,157,44,44,255,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,81,!Quaesto Vil,4,ByTouch,Heal Fatigue + Drain Willpower,Restoration/Destruction,516,109,76,45,12,12,109,76,45,12,12,61,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,82,Orc Strength,4,CasterOnly,Fortify Attribute Strength,Restoration,680,144,102,59,17,17,144,102,59,17,17,102,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,83,Wisdom,4,CasterOnly,Fortify Attribute Intelligence,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,84,Iron Will,4,CasterOnly,Fortify Attribute Willpower,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,85,Nimbleness,4,CasterOnly,Fortify Attribute Agility,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,86,Feet of Notorgo,4,CasterOnly,Fortify Attribute Speed,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,87,Fortitude,4,CasterOnly,Fortify Attribute Endurance,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,88,Charisma,4,CasterOnly,Fortify Attribute Personality,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,89,Jack of Trades,4,CasterOnly,Fortify Attribute Luck,Restoration,800,170,120,70,20,20,170,120,70,20,20,120,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,90,Charm Mortal,4,ByTouch,Charm,Thaumaturgy,1000,212,150,87,25,25,212,150,87,25,25,171,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,91,Calm Humanoid,4,ByTouch,Pacify Humanoid,Thaumaturgy,2260,480,339,197,56,56,480,339,197,56,56,375,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,92,!Lycanthropy,4,CasterOnly,Morph Self,Illusion,320,68,48,28,8,8,68,48,28,8,8,48,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,94,Recall,4,CasterOnly,Teleport,Mysticism,320,68,48,28,8,8,68,48,28,8,8,48,,,,,,,1.000,0.7,,,,,
 SPELLS.STD,97,Balyna's Balm,4,CasterOnly,Heal Health,Restoration,104,22,15,9,5,5,22,15,9,5,5,15,,,,,,,1.000,0.7,,,,,
-SPELLS.STD,98,Quiet Undead,4,ByTouch,Pacify Undead,Thaumaturgy,2260,480,339,197,56,5,480,339,197,56,40,375,,,,,,,0.555,0.7,,,,,
-SPELLS.STD,99,Tame,4,ByTouch,Pacify Animal,Thaumaturgy,1760,374,264,154,44,5,374,264,154,44,31,360,,,,,,,0.555,0.7,,,,,
-bunny,-47001,Meteor,0,AreaAtRange,Damage Health + Meteor,Destruction,1900,402,285,165,47,5,402,285,165,47,30,260,22.5,28.5,34.5,42.5,52.5,0.00,0.555,0.7,0.10,0.21,0.90,1.75,33.7
-bunny,-47002,Frost Nova,1,AreaAroundCaster,Damage Health + Slow,Destruction,936,196,140,80,22,5,196,140,80,22,14,160,12.0,22.0,32.0,42.0,56.0,0.00,0.555,0.7,0.16,0.40,1.91,4.00,33.3
-bunny,-47003,Clairvoyance,4,CasterOnly,Clairvoyance,Mysticism,660,140,99,57,16,5,140,99,57,16,11,190,,,,,,,1.000,0.7,,,,,
-bunny,-47004,Rescue,4,SingleTargetAtRange,Rescue,Mysticism,480,102,72,42,12,5,102,72,42,12,7,57,,,,,,,0.555,0.7,,,,,
-bunny,-47005,Featherweight,4,CasterOnly,Featherweight,Alteration,440,93,66,38,11,5,93,66,38,11,7,5,,,,,,,1.000,0.7,,,,,
-bunny,-47006,Wall of Earth,4,CasterOnly,Wall of Earth,Alteration,480,102,72,42,12,5,102,72,42,12,8,5,,,,,,,1.000,0.7,,,,,
-bunny,-47007,Decoy,4,CasterOnly,Decoy,Illusion,240,51,36,21,6,5,51,36,21,6,5,5,,,,,,,1.000,0.7,,,,,
-bunny,-47008,Gravity Well,4,AreaAtRange,Gravity Well,Thaumaturgy,600,127,90,52,15,5,127,90,52,15,10,5,,,,,,,0.555,0.7,,,,,
-signature:battlemage,-46101,Aegis Bolt,3,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,5,106,75,43,12,9,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,14.06,70.6
-signature:trickster,-46102,Fleeting Hold,4,SingleTargetAtRange,Paralyze,Alteration,1704,361,255,148,42,5,361,255,148,42,30,255,,,,,,,0.555,0.7,,,,,
-signature:riftwalker,-46103,Rift Lance,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,5,93,66,37,10,7,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,17.79,69.0
-signature:warden,-46104,Living Aegis,4,CasterOnly,Shield + Heal Health,Alteration/Restoration,1792,380,268,156,44,5,380,268,156,44,31,163,,,,,,,1.000,0.7,,,,,
-signature:wardwright,-46105,Prismatic Ward,4,CasterOnly,Elemental Resistance Fire + Elemental Resistance Frost + Elemental Resistance Shock,Alteration,4200,891,630,366,105,5,891,630,366,105,75,630,,,,,,,1.000,0.7,,,,,
-signature:shadowcaster,-46106,Shadow Bolt,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,5,93,66,37,10,7,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,17.79,69.0
-signature:spellbreaker,-46107,Unravel,4,SingleTargetAtRange,Damage Health + Silence,Destruction/Mysticism,1554,328,232,135,37,5,328,232,135,37,25,291,13.5,36.0,61.0,86.0,123.5,0.00,0.555,0.7,0.16,0.45,2.32,4.94,68.2
-signature:bloodmage,-46108,Blood Boil,0,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,5,106,75,43,12,9,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,14.06,70.6
-signature:elementalist,-46109,Chain Lightning,3,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,5,106,75,43,12,9,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,14.06,70.6
-signature:seer,-46110,Psychic Lance,4,SingleTargetAtRange,Damage Health,Destruction,414,87,61,36,9,5,87,61,36,9,6,61,13.5,36.0,61.0,86.0,123.5,0.00,0.555,0.7,0.59,1.69,9.56,20.58,68.2
-signature:lightbringer,-46111,Dawnbolt,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,5,93,66,37,10,7,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,17.79,69.0
-signature:enchanter,-46112,Beguile,4,SingleTargetAtRange,Pacify Humanoid + Charm,Thaumaturgy,5790,1228,868,505,144,5,1228,868,505,144,102,825,,,,,,,0.555,0.7,,,,,
-signature:necromancer,-46113,Siphon Life,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,5,93,66,37,10,7,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,17.79,69.0
-signature:soulbinder,-46114,Soul Lance,4,SingleTargetAtRange,Soul Trap + Damage Health,Mysticism/Destruction,3396,720,508,295,82,5,720,508,295,82,60,364,11.5,34.0,59.0,84.0,121.5,0.00,0.555,0.7,0.07,0.20,1.02,2.02,66.6
-signature:hierophant,-46115,Sanctify,4,CasterOnly,Heal Health + Cure Poison + Cure Disease,Restoration,2004,425,300,175,50,5,425,300,175,50,35,300,,,,,,,1.000,0.7,,,,,
-discipline:bloodHeal vitae=10 cd=20s,-1,bloodHeal,4,CasterOnly,Heal Health,Restoration,556,118,83,48,13,5,118,83,48,13,9,83,,,,,,,1.000,0.7,,,,,
-discipline:beastFury vitae=12 cd=60s,-1,beastFury,4,CasterOnly,Fortify Attribute Strength + Fortify Attribute Speed,Restoration,2360,500,354,206,58,5,500,354,206,58,42,372,,,,,,,1.000,0.7,,,,,
-discipline:mistForm vitae=15 cd=90s,-1,mistForm,4,CasterOnly,Invisibility Normal + Slowfall,Illusion/Alteration,560,119,84,49,14,5,119,84,49,14,9,98,,,,,,,1.000,0.7,,,,,
-discipline:bloodSiphon vitae=10 cd=25s,-1,bloodSiphon,4,SingleTargetAtRange,Transfer Health,Destruction,2010,426,301,175,49,5,426,301,175,49,34,310,20.0,35.0,50.0,65.0,86.0,0.00,0.555,0.7,0.12,0.29,1.33,2.53,51.5
-discipline:arcaneWard vitae=14 cd=120s,-1,arcaneWard,4,CasterOnly,Spell Absorption,Restoration,2240,476,336,196,56,5,476,336,196,56,40,324,,,,,,,1.000,0.7,,,,,
-discipline:bastion vitae=12 cd=60s,-1,bastion,4,CasterOnly,Shield,Alteration,3308,702,496,289,82,5,702,496,289,82,59,282,,,,,,,1.000,0.7,,,,,
-discipline:northernMirror vitae=15 cd=120s,-1,northernMirror,4,CasterOnly,Spell Reflection,Thaumaturgy,1820,386,273,159,45,5,386,273,159,45,32,261,,,,,,,1.000,0.7,,,,,
-discipline:bloodFire vitae=12 cd=20s,-1,bloodFire,0,SingleTargetAtRange,Damage Health,Destruction,1044,220,156,90,25,5,220,156,90,25,18,156,32.5,52.5,72.5,92.5,120.5,0.00,0.555,0.7,0.34,0.81,3.70,6.69,73.3
-discipline:frostVeins vitae=15 cd=45s,-1,frostVeins,1,AreaAroundCaster,Damage Health,Destruction,856,180,128,74,20,5,180,128,74,20,14,128,20.0,35.0,50.0,65.0,86.0,0.00,0.555,0.7,0.27,0.68,3.25,6.14,51.5
-discipline:frozenGaze vitae=14 cd=45s,-1,frozenGaze,4,SingleTargetAtRange,Paralyze,Alteration,2670,567,400,232,66,5,567,400,232,66,46,400,,,,,,,0.555,0.7,,,,,
-discipline:stalker vitae=10 cd=60s,-1,stalker,4,CasterOnly,Shadow Normal + Jumping,Illusion/Alteration,1288,273,193,112,32,5,273,193,112,32,22,243,,,,,,,1.000,0.7,,,,,
-discipline:hush vitae=12 cd=40s,-1,hush,4,SingleTargetAtRange,Silence,Mysticism,2100,445,315,183,52,5,445,315,183,52,37,432,,,,,,,0.555,0.7,,,,,
-discipline:unseen vitae=18 cd=120s,-1,unseen,4,CasterOnly,Invisibility True,Illusion,900,191,135,78,22,5,191,135,78,22,16,135,,,,,,,1.000,0.7,,,,,
-discipline:courtCommand vitae=12 cd=45s,-1,courtCommand,4,SingleTargetAtRange,Pacify Humanoid,Thaumaturgy,6300,1338,945,550,157,5,1338,945,550,157,112,945,,,,,,,0.555,0.7,,,,,
-discipline:exitStage vitae=15 cd=90s,-1,exitStage,4,CasterOnly,Invisibility Normal + Fortify Attribute Speed,Illusion/Restoration,1560,331,234,136,39,5,331,234,136,39,27,247,,,,,,,1.000,0.7,,,,,
-discipline:weatheredHide vitae=12 cd=90s,-1,weatheredHide,4,CasterOnly,Elemental Resistance Fire + Elemental Resistance Frost + Elemental Resistance Shock,Alteration,20040,4257,3006,1752,501,5,4257,3006,1752,501,357,3006,,,,,,,1.000,0.7,,,,,
-discipline:predator vitae=12 cd=60s,-1,predator,4,CasterOnly,Fortify Attribute Strength + Fortify Attribute Agility,Restoration,2760,586,414,240,68,5,586,414,240,68,48,432,,,,,,,1.000,0.7,,,,,
-discipline:mendingBlood vitae=12 cd=60s,-1,mendingBlood,4,CasterOnly,Regenerate,Restoration,3052,648,457,267,76,5,648,457,267,76,54,157,,,,,,,1.000,0.7,,,,,
-discipline:lure vitae=10 cd=45s,-1,lure,4,SingleTargetAtRange,Charm,Thaumaturgy,3390,720,508,295,84,5,720,508,295,84,60,397,,,,,,,0.555,0.7,,,,,
-discipline:rooftopLeap vitae=10 cd=45s,-1,rooftopLeap,4,CasterOnly,Jumping + Slowfall + Fortify Attribute Speed,Alteration/Restoration,2728,578,409,238,67,5,578,409,238,67,47,504,,,,,,,1.000,0.7,,,,,
-discipline:huntersSense vitae=8 cd=60s,-1,huntersSense,4,CasterOnly,Detect Enemy + Fortify Attribute Agility,Thaumaturgy/Restoration,3548,753,532,310,88,5,753,532,310,88,63,545,,,,,,,1.000,0.7,,,,,
+SPELLS.STD,98,Quiet Undead,4,ByTouch,Pacify Undead,Thaumaturgy,2260,480,339,197,56,56,480,339,197,56,56,375,,,,,,,0.555,0.7,,,,,
+SPELLS.STD,99,Tame,4,ByTouch,Pacify Animal,Thaumaturgy,1760,374,264,154,44,44,374,264,154,44,44,360,,,,,,,0.555,0.7,,,,,
+bunny,-47001,Meteor,0,AreaAtRange,Damage Health + Meteor,Destruction,1900,402,285,165,47,47,402,285,165,47,47,260,22.5,28.5,34.5,42.5,52.5,0.00,0.555,0.7,0.10,0.21,0.90,1.12,33.7
+bunny,-47002,Frost Nova,1,AreaAroundCaster,Damage Health + Slow,Destruction,936,196,140,80,22,22,196,140,80,22,22,160,12.0,22.0,32.0,42.0,56.0,0.00,0.555,0.7,0.16,0.40,1.91,2.55,33.3
+bunny,-47003,Clairvoyance,4,CasterOnly,Clairvoyance,Mysticism,660,140,99,57,16,16,140,99,57,16,16,190,,,,,,,1.000,0.7,,,,,
+bunny,-47004,Rescue,4,SingleTargetAtRange,Rescue,Mysticism,480,102,72,42,12,12,102,72,42,12,12,57,,,,,,,0.555,0.7,,,,,
+bunny,-47005,Featherweight,4,CasterOnly,Featherweight,Alteration,440,93,66,38,11,11,93,66,38,11,11,5,,,,,,,1.000,0.7,,,,,
+bunny,-47006,Wall of Earth,4,CasterOnly,Wall of Earth,Alteration,480,102,72,42,12,12,102,72,42,12,12,5,,,,,,,1.000,0.7,,,,,
+bunny,-47007,Decoy,4,CasterOnly,Decoy,Illusion,240,51,36,21,6,6,51,36,21,6,6,5,,,,,,,1.000,0.7,,,,,
+bunny,-47008,Gravity Well,4,AreaAtRange,Gravity Well,Thaumaturgy,600,127,90,52,15,15,127,90,52,15,15,5,,,,,,,0.555,0.7,,,,,
+signature:battlemage,-46101,Aegis Bolt,3,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,12,106,75,43,12,12,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,10.54,70.6
+signature:trickster,-46102,Fleeting Hold,4,SingleTargetAtRange,Paralyze,Alteration,1704,361,255,148,42,42,361,255,148,42,42,255,,,,,,,0.555,0.7,,,,,
+signature:riftwalker,-46103,Rift Lance,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,10,93,66,37,10,10,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,12.45,69.0
+signature:warden,-46104,Living Aegis,4,CasterOnly,Shield + Heal Health,Alteration/Restoration,1792,380,268,156,44,44,380,268,156,44,44,163,,,,,,,1.000,0.7,,,,,
+signature:wardwright,-46105,Prismatic Ward,4,CasterOnly,Elemental Resistance Fire + Elemental Resistance Frost + Elemental Resistance Shock,Alteration,4200,891,630,366,105,105,891,630,366,105,105,630,,,,,,,1.000,0.7,,,,,
+signature:shadowcaster,-46106,Shadow Bolt,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,10,93,66,37,10,10,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,12.45,69.0
+signature:spellbreaker,-46107,Unravel,4,SingleTargetAtRange,Damage Health + Silence,Destruction/Mysticism,1554,328,232,135,37,37,328,232,135,37,37,291,13.5,36.0,61.0,86.0,123.5,0.00,0.555,0.7,0.16,0.45,2.32,3.34,68.2
+signature:bloodmage,-46108,Blood Boil,0,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,12,106,75,43,12,12,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,10.54,70.6
+signature:elementalist,-46109,Chain Lightning,3,SingleTargetAtRange,Damage Health,Destruction,504,106,75,43,12,12,106,75,43,12,12,75,16.5,39.0,64.0,89.0,126.5,0.00,0.555,0.7,0.52,1.49,7.42,10.54,70.6
+signature:seer,-46110,Psychic Lance,4,SingleTargetAtRange,Damage Health,Destruction,414,87,61,36,9,9,87,61,36,9,9,61,13.5,36.0,61.0,86.0,123.5,0.00,0.555,0.7,0.59,1.69,9.56,13.72,68.2
+signature:lightbringer,-46111,Dawnbolt,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,10,93,66,37,10,10,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,12.45,69.0
+signature:enchanter,-46112,Beguile,4,SingleTargetAtRange,Pacify Humanoid + Charm,Thaumaturgy,5790,1228,868,505,144,144,1228,868,505,144,144,825,,,,,,,0.555,0.7,,,,,
+signature:necromancer,-46113,Siphon Life,4,SingleTargetAtRange,Damage Health,Destruction,444,93,66,37,10,10,93,66,37,10,10,66,14.5,37.0,62.0,87.0,124.5,0.00,0.555,0.7,0.56,1.68,8.70,12.45,69.0
+signature:soulbinder,-46114,Soul Lance,4,SingleTargetAtRange,Soul Trap + Damage Health,Mysticism/Destruction,3396,720,508,295,82,82,720,508,295,82,82,364,11.5,34.0,59.0,84.0,121.5,0.00,0.555,0.7,0.07,0.20,1.02,1.48,66.6
+signature:hierophant,-46115,Sanctify,4,CasterOnly,Heal Health + Cure Poison + Cure Disease,Restoration,2004,425,300,175,50,50,425,300,175,50,50,300,,,,,,,1.000,0.7,,,,,
+discipline:bloodHeal vitae=10 cd=20s,-1,bloodHeal,4,CasterOnly,Heal Health,Restoration,556,118,83,48,13,13,118,83,48,13,13,83,,,,,,,1.000,0.7,,,,,
+discipline:beastFury vitae=12 cd=60s,-1,beastFury,4,CasterOnly,Fortify Attribute Strength + Fortify Attribute Speed,Restoration,2360,500,354,206,58,58,500,354,206,58,58,372,,,,,,,1.000,0.7,,,,,
+discipline:mistForm vitae=15 cd=90s,-1,mistForm,4,CasterOnly,Invisibility Normal + Slowfall,Illusion/Alteration,560,119,84,49,14,14,119,84,49,14,14,98,,,,,,,1.000,0.7,,,,,
+discipline:bloodSiphon vitae=10 cd=25s,-1,bloodSiphon,4,SingleTargetAtRange,Transfer Health,Destruction,2010,426,301,175,49,49,426,301,175,49,49,310,20.0,35.0,50.0,65.0,86.0,0.00,0.555,0.7,0.12,0.29,1.33,1.76,51.5
+discipline:arcaneWard vitae=14 cd=120s,-1,arcaneWard,4,CasterOnly,Spell Absorption,Restoration,2240,476,336,196,56,56,476,336,196,56,56,324,,,,,,,1.000,0.7,,,,,
+discipline:bastion vitae=12 cd=60s,-1,bastion,4,CasterOnly,Shield,Alteration,3308,702,496,289,82,82,702,496,289,82,82,282,,,,,,,1.000,0.7,,,,,
+discipline:northernMirror vitae=15 cd=120s,-1,northernMirror,4,CasterOnly,Spell Reflection,Thaumaturgy,1820,386,273,159,45,45,386,273,159,45,45,261,,,,,,,1.000,0.7,,,,,
+discipline:bloodFire vitae=12 cd=20s,-1,bloodFire,0,SingleTargetAtRange,Damage Health,Destruction,1044,220,156,90,25,25,220,156,90,25,25,156,32.5,52.5,72.5,92.5,120.5,0.00,0.555,0.7,0.34,0.81,3.70,4.82,73.3
+discipline:frostVeins vitae=15 cd=45s,-1,frostVeins,1,AreaAroundCaster,Damage Health,Destruction,856,180,128,74,20,20,180,128,74,20,20,128,20.0,35.0,50.0,65.0,86.0,0.00,0.555,0.7,0.27,0.68,3.25,4.30,51.5
+discipline:frozenGaze vitae=14 cd=45s,-1,frozenGaze,4,SingleTargetAtRange,Paralyze,Alteration,2670,567,400,232,66,66,567,400,232,66,66,400,,,,,,,0.555,0.7,,,,,
+discipline:stalker vitae=10 cd=60s,-1,stalker,4,CasterOnly,Shadow Normal + Jumping,Illusion/Alteration,1288,273,193,112,32,32,273,193,112,32,32,243,,,,,,,1.000,0.7,,,,,
+discipline:hush vitae=12 cd=40s,-1,hush,4,SingleTargetAtRange,Silence,Mysticism,2100,445,315,183,52,52,445,315,183,52,52,432,,,,,,,0.555,0.7,,,,,
+discipline:unseen vitae=18 cd=120s,-1,unseen,4,CasterOnly,Invisibility True,Illusion,900,191,135,78,22,22,191,135,78,22,22,135,,,,,,,1.000,0.7,,,,,
+discipline:courtCommand vitae=12 cd=45s,-1,courtCommand,4,SingleTargetAtRange,Pacify Humanoid,Thaumaturgy,6300,1338,945,550,157,157,1338,945,550,157,157,945,,,,,,,0.555,0.7,,,,,
+discipline:exitStage vitae=15 cd=90s,-1,exitStage,4,CasterOnly,Invisibility Normal + Fortify Attribute Speed,Illusion/Restoration,1560,331,234,136,39,39,331,234,136,39,39,247,,,,,,,1.000,0.7,,,,,
+discipline:weatheredHide vitae=12 cd=90s,-1,weatheredHide,4,CasterOnly,Elemental Resistance Fire + Elemental Resistance Frost + Elemental Resistance Shock,Alteration,20040,4257,3006,1752,501,501,4257,3006,1752,501,501,3006,,,,,,,1.000,0.7,,,,,
+discipline:predator vitae=12 cd=60s,-1,predator,4,CasterOnly,Fortify Attribute Strength + Fortify Attribute Agility,Restoration,2760,586,414,240,68,68,586,414,240,68,68,432,,,,,,,1.000,0.7,,,,,
+discipline:mendingBlood vitae=12 cd=60s,-1,mendingBlood,4,CasterOnly,Regenerate,Restoration,3052,648,457,267,76,76,648,457,267,76,76,157,,,,,,,1.000,0.7,,,,,
+discipline:lure vitae=10 cd=45s,-1,lure,4,SingleTargetAtRange,Charm,Thaumaturgy,3390,720,508,295,84,84,720,508,295,84,84,397,,,,,,,0.555,0.7,,,,,
+discipline:rooftopLeap vitae=10 cd=45s,-1,rooftopLeap,4,CasterOnly,Jumping + Slowfall + Fortify Attribute Speed,Alteration/Restoration,2728,578,409,238,67,67,578,409,238,67,67,504,,,,,,,1.000,0.7,,,,,
+discipline:huntersSense vitae=8 cd=60s,-1,huntersSense,4,CasterOnly,Detect Enemy + Fortify Attribute Agility,Thaumaturgy/Restoration,3548,753,532,310,88,88,753,532,310,88,88,545,,,,,,,1.000,0.7,,,,,
