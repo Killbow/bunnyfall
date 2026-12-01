@@ -25,6 +25,7 @@ invariants:
   - "`expandEliteEnemies` uses fixed offsets and no random draws, so every client builds the same list in the same order. The online enemy frame indexes layout records by position."
   - "A placed monster the map did not grade for this level is re-drawn from the dungeon table with a seed built from the location id, marker, and block index, so every client draws the same type."
   - "`enemyHierarchyOrder` returns a copy of the pool in DFU hierarchy order: per block, fixed enemies before random ones, then later spawns in arrival order. The first `layoutCount` records come from the layout."
+  - "`promoteEliteFoe` and `promoteStaffBoss` set `pacifyImmune`, so no language, Pacify or Charm sways an elite or a staff boss (ENM-18)."
   - "`promoteEliteFoe` applies the Elite Dungeon and Super Dungeon health multipliers itself, in place of the normal elite one. Callers must not add their own dungeon doubling on top."
   - "`applyProgressionScaling` runs after `makeEnemyEntity` and the elite pass. It raises `challengeLevel` and leaves `level` alone, so spell magnitudes, loot, and gear are not scaled a second time."
   - "`rollCampEncounter` runs once per elapsed minute only after the single-encounter roll came back empty, so a lone enemy and a group never both spawn in the same minute."
