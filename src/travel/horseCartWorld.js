@@ -14,6 +14,8 @@ import { pressed } from '../ui/input.js';
 import { wagonPoolDeps } from '../world/wagonModels.js';
 import { worldPlaqueOn } from '../ui/worldPlaque.js';
 import { timeScale as worldTimeScale } from '../world/timeScale.js';
+import { setMidScreenText } from '../ui/midScreenText.js';
+import { createModSwitchHold, wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock keeps the mod on
 
 /** @param {any} shared */
 export function createHorseCartWorld(shared) {
@@ -31,7 +33,11 @@ export function createHorseCartWorld(shared) {
   const campToRecord = (pos) => { const n = campToNatives(pos); return [n[0], groundFrameHeight(n[1], pos[0], pos[2]), n[2]]; };
 
   const HCC_VENDOR = 'horse-cart-and-cargo';
-  const hccOn = () => { try { return modSetting(HCC_VENDOR, 'Enabled') !== false; } catch { return false; } };
+  // BUNNYFALL: the cargo lock lives in this mod, so a wagon holding trade goods keeps it on until the wagon is empty.
+  const hccOn = createModSwitchHold({
+    enabled: () => { try { return modSetting(HCC_VENDOR, 'Enabled') !== false; } catch { return false; } },
+    loaded: () => wagonHasTradeGoods(playerEntity), say: (text) => setMidScreenText(text),
+  });
   const hccSettings = () => {
     const m = modSettingsOf(HCC_VENDOR);
     return {

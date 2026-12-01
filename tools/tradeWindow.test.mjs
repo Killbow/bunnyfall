@@ -55,7 +55,7 @@ test('sell rows explain the price', () => {
   assert.equal(a.linked, true);
   assert.deepEqual(a.path, [REGION_NAMES[1], REGION_NAMES[2], REGION_NAMES[3]]);
   assert.equal(a.each, quoteSale(ctx, linked).each);
-  assert.deepEqual(Object.keys(a.parts).sort(), ['bargain', 'base', 'demand', 'distance', 'linked']);
+  assert.deepEqual(Object.keys(a.parts).sort(), ['bargain', 'base', 'demand', 'distance', 'linked', 'local']);
   assert.equal(a.from, REGION_NAMES[1]);
   assert.equal(b.linked, false);
   assert.equal(b.path, null);
@@ -126,4 +126,13 @@ test('a typed amount must be a whole number of 1 or more; empty takes the defaul
   assert.equal(amountOf('3', 7, 7), 3);
   assert.equal(amountOf('30', 7, 7), 7, 'clamped to what there is');
   for (const bad of ['0', '-3', 'abc', '1.5']) assert.equal(amountOf(bad, 7, 7), null, bad);
+});
+
+test('region cost says 1 point, 2 points; a local sale and a switched-off mod explain themselves', async () => {
+  const { pointsText, localSaleText, TRADE_REFUSAL } = await import('../src/ui/tradeWindow.js');
+  assert.equal(pointsText(1), '1 point');
+  assert.equal(pointsText(2), '2 points');
+  assert.equal(localSaleText(), 'Sold too close to where it was bought: no profit');
+  assert.equal(typeof TRADE_REFUSAL.modOff, 'string');
+  assert.equal(tradeView(mk({ modOn: false })).notes.buy, 'modOff');
 });

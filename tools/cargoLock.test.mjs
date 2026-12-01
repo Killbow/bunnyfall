@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planTake, REFUSAL } from '../src/items/itemTransfer.js';
 import { packTradeRefusal } from '../src/trade/tradePack.js';
-import { wagonHasTradeGoods, CARGO_TEXT } from '../src/trade/overland/cargoLock.js';
-import { mintLandGood } from '../src/trade/overland/landGoods.js';
+import { wagonHasTradeGoods, CARGO_TEXT, createModSwitchHold } from '../src/trade/overland/cargoLock.js';
+import { mintLandGood, packFrom } from '../src/trade/overland/landGoods.js';
 import { createHorseCartRuntime } from '../src/travel/horseCart.js';
 import { WAGON_MODE, HORSE_MODE, TRANSPORT } from '../src/travel/horseCartLaw.js';
 import { wildCanLose, takeWildDrop, takeWildDeath } from '../src/world/wild/wildDropLaw.js';
 
-const crate = () => mintLandGood('salt', 3, 'Daggerfall');
+const crate = () => mintLandGood('salt', 3, packFrom(17, 200, 150));
 const plain = () => ({ templateIndex: 1, group: 'UselessItems2', stackCount: 1, name: 'Rope' });
 const empty = () => ({ items: [], wagonItems: [] });
 
@@ -134,4 +134,53 @@ test('cargo keeps the wagon physical with persistence switched off, and says so'
   state.locked = false;
   rt.handleSettingsChanged();
   assert.equal(rt.physicalPersistenceEnabled, false);
+});
+
+function teamRig({ wagonMode, horseMode, transport = TRANSPORT.Foot, locked = true }) {
+  const said = [];
+  const rt = createHorseCartRuntime({
+    say: (s) => said.push(s), cargoLocked: () => locked, settings: () => ({}), phys: {}, now: () => 0, ready: () => true,
+    gps: { scenePosition: () => [0, 0, 0], worldX: () => 1000, worldZ: () => 1000 },
+    player: { position: () => [0, 0, 0], forward: () => [0, 0, 1] }, streaming: { ratio: () => 1, isReady: () => true, isInit: () => false },
+    transport: { hasCart: () => true, hasHorse: () => true, isOnShip: () => false, get: () => transport, set: () => {} },
+    enterExit: { isPlayerInside: () => false },
+  });
+  rt.restoreSaveData({ ...rt.newSaveData(), Mode: wagonMode, HorseMode: horseMode });
+  return { rt, said };
+}
+
+test('parkCargoWagon is idempotent: the one seam at the top of _teleportToPixel may follow handlePreFastTravel', () => {
+  const { rt, said } = teamRig({ wagonMode: WAGON_MODE.FollowingPlayer, horseMode: HORSE_MODE.HitchedToWagon });
+  assert.equal(rt.parkCargoWagon(), true);
+  const after = JSON.stringify(rt.getSaveData());
+  assert.equal(rt.parkCargoWagon(), false);
+  assert.equal(rt.parkCargoWagon(), false);
+  assert.equal(JSON.stringify(rt.getSaveData()), after);
+  assert.deepEqual(said, [CARGO_TEXT.journey]);
+});
+
+test('a lone following horse is left alone while the loaded wagon stands elsewhere', () => {
+  const { rt, said } = teamRig({ wagonMode: WAGON_MODE.Deployed, horseMode: HORSE_MODE.FollowingPlayer });
+  assert.equal(rt.parkCargoWagon(), false);
+  assert.equal(rt.getSaveData().HorseMode, HORSE_MODE.FollowingPlayer);
+  assert.equal(rt.getSaveData().Mode, WAGON_MODE.Deployed);
+  assert.deepEqual(said, []);
+});
+
+test('the mod switch is held on while the wagon holds trade goods, with one notice', () => {
+  const st = { enabled: false, loaded: true, said: [] };
+  const on = createModSwitchHold({ enabled: () => st.enabled, loaded: () => st.loaded, say: (s) => st.said.push(s) });
+  assert.equal(on(), true);
+  assert.equal(on(), true);
+  assert.deepEqual(st.said, [CARGO_TEXT.modStaysOn]);
+  st.loaded = false;
+  assert.equal(on(), false, 'an empty wagon lets the mod switch off');
+  st.loaded = true;
+  assert.equal(on(), true);
+  assert.equal(st.said.length, 2, 'told again after a fresh load of goods');
+  st.enabled = true;
+  assert.equal(on(), true);
+  assert.equal(st.said.length, 2);
+  st.enabled = false; st.loaded = false;
+  assert.equal(on(), false);
 });

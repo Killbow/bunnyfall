@@ -10,17 +10,18 @@ import { goodsMadeIn, buyPrice, stockToday, demandOf, salePrice, tradeXpFor, tie
 
 /**
  * @typedef {{ mapId: number, region: number, px: number, py: number, climate: import('./landGoods.js').ClimateKey, isCity: boolean, prosperity: number }} DeskTown
- * @typedef {{ entity: any, book: ReturnType<typeof import('./tradeBook.js').createTradeBook>, graph: Map<number, Set<number>>, town: DeskTown, day: number, wagonNear: boolean, persistence: boolean, wagonKg: number, earnedPoints: number }} DeskCtx
+ * @typedef {{ entity: any, book: ReturnType<typeof import('./tradeBook.js').createTradeBook>, graph: Map<number, Set<number>>, town: DeskTown, day: number, wagonNear: boolean, persistence: boolean, wagonKg: number, earnedPoints: number, modOn?: boolean }} DeskCtx
  */
 
 const asked = (/** @type {any} */ n) => (Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1);
 
 /**
  * @param {DeskCtx} ctx @param {string} goodId @param {number} n
- * @returns {{ ok: true, bought: number, cost: number } | { ok: false, reason: 'reach'|'persistence'|'tier'|'stock'|'gold'|'room'|'notMade' }}
+ * @returns {{ ok: true, bought: number, cost: number } | { ok: false, reason: 'modOff'|'reach'|'persistence'|'tier'|'stock'|'gold'|'room'|'notMade' }}
  */
 export function buyGoods(ctx, goodId, n) {
   const { entity, book, town, day } = ctx;
+  if (ctx.modOn === false) return { ok: false, reason: 'modOff' };   // the cargo lock lives in Horse Cart and Cargo
   if (!ctx.wagonNear) return { ok: false, reason: 'reach' };
   if (!ctx.persistence) return { ok: false, reason: 'persistence' };
   const good = landGoodById(goodId);
@@ -58,7 +59,7 @@ function priceOf(ctx, item) {
 /**
  * What one crate of this stack would fetch here, for the window.
  * @param {DeskCtx} ctx @param {any} item
- * @returns {{ each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean }, path: number[]|null } | null}
+ * @returns {{ each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean, local: boolean }, path: number[]|null } | null}
  */
 export function quoteSale(ctx, item) {
   const p = priceOf(ctx, item);

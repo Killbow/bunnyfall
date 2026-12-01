@@ -108,3 +108,38 @@ test('goods, price and stock', () => {
   assert.equal(stockToday(1, 'salt', 5), 40);
   assert.equal(stockToday(1, 'saffron', 5), 5);
 });
+
+test('a rumor is true for its day and the next: its demand does not fall on d+1', () => {
+  let checked = 0, held = 0;
+  for (let c = 1; c < 400; c++) {
+    for (const d of [900, 1500]) {
+      for (const r of rumorsOf(c, d, 50)) {
+        checked++;
+        const next = demandOf(c, r.goodId, d + 1, 50);
+        assert.ok(demandOf(c, r.goodId, d, 50) >= r.demand, 'the rumor is true on its own day');
+        assert.ok(next >= r.demand, `city ${c} ${r.goodId} day ${d}: ${next} < ${r.demand}`);
+        if (next >= 1.3) held++;
+      }
+    }
+  }
+  assert.ok(checked > 20);
+  assert.equal(held, checked, 'a rumor still pays as a rumor the next day');
+});
+
+test('a sale close to where the crate was bought pays at most the buy price', async () => {
+  const { MIN_HAUL_PX } = await import('../src/trade/overland/tradeMarket.js');
+  assert.equal(MIN_HAUL_PX, 10);
+  const good = landGoodById('salt');
+  const here = { px: 40, py: 40 };
+  const same = salePrice({ good, from: here, to: here, linked: true, demand: 1.5, level: 50, n: 3 });
+  assert.equal(same.each, buyPrice(good));
+  assert.equal(same.total, 3 * buyPrice(good));
+  assert.equal(same.parts.local, true);
+  const near = salePrice({ good, from: here, to: { px: 49, py: 44 }, linked: true, demand: 1.5, level: 50, n: 1 });
+  assert.equal(near.each, buyPrice(good), 'under 10 px is capped');
+  const far = salePrice({ good, from: here, to: { px: 50, py: 40 }, linked: true, demand: 1.5, level: 50, n: 1 });
+  assert.ok(far.each > buyPrice(good), 'from 10 px a haul can profit');
+  assert.equal(far.parts.local, false);
+  const poor = salePrice({ good, from: here, to: here, linked: false, demand: 0.7, level: 0, n: 1 });
+  assert.ok(poor.each < buyPrice(good), 'the cap never raises a poor local price');
+});

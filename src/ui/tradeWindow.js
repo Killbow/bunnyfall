@@ -13,6 +13,7 @@ import { t } from './textManager.js';
 
 /** Wording for every refusal the desk and the book give. */
 export const TRADE_REFUSAL = Object.freeze({
+  get modOff() { return t('trade.refuse.modOff', 'Turn on Horse Cart and Cargo to carry trade goods in your wagon.'); },
   get reach() { return t('trade.refuse.reach', 'Bring your wagon into the yard first.'); },
   get persistence() { return t('trade.refuse.persistence', 'Your wagon must be kept in the world to carry trade goods (Physical Persistence).'); },
   get notMade() { return t('trade.refuse.notMade', 'This town does not make that.'); },
@@ -28,6 +29,10 @@ export const TRADE_REFUSAL = Object.freeze({
 });
 /** @param {string|null|undefined} reason */
 export const refusalText = (reason) => (reason && reason in TRADE_REFUSAL ? TRADE_REFUSAL[/** @type {keyof typeof TRADE_REFUSAL} */ (reason)] : t('trade.refuse.other', 'That cannot be done.'));
+/** A region's cost: "1 point", "3 points". @param {number} n */
+export const pointsText = (n) => (n === 1 ? t('trade.regions.costOne', '1 point') : t('trade.regions.cost', '{n} points', { n }));
+/** Why a crate sold where it was bought pays no more than it cost. */
+export const localSaleText = () => t('trade.sell.local', 'Sold too close to where it was bought: no profit');
 
 const TRADE_CSS = `
 #trade-desk .broker-body { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; max-height: 64vh; padding: 0 16px 16px; }
@@ -181,6 +186,7 @@ export function createTradeWindow(deps) {
       r.linked && r.path ? t('trade.sell.linked', 'linked: {path}', { path: r.path.join(' → ') }) : t('trade.sell.unlinked', 'unlinked: 30%'),
     ];
     const from = r.from ? t('trade.sell.from', 'From {region}', { region: r.from }) : t('trade.sell.fromUnknown', 'From an unknown town');
+    if (p.local) parts.unshift(localSaleText());
     return `${from} · ${parts.join(' · ')}`;
   };
   /** @param {TradeViewModel} v */
@@ -231,7 +237,7 @@ export function createTradeWindow(deps) {
         if (res.ok) say(true, t('trade.invested', 'You invest in {name}.', { name: r.name }));
         else say(false, refusalText('reason' in res ? res.reason : null));
       };
-      list.append(row(r.name, sub, r.held ? t('trade.regions.held', 'Held') : t('trade.regions.cost', '{n} points', { n: r.cost }),
+      list.append(row(r.name, sub, r.held ? t('trade.regions.held', 'Held') : pointsText(r.cost),
         r.held ? t('trade.withdraw', 'Withdraw') : t('trade.invest', 'Invest'), act, !r.held && !r.canInvest));
     }
     body.append(list);

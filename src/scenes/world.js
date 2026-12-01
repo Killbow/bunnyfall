@@ -4027,6 +4027,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _unstreamedLanding = null;
   // modEvent is 'travel' for the popup, 'load' for a load, and null for any other jump, with no season event.
   async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null } = {}) {
+    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: every instant jump (Recall, Anchor, teleports, respawns) leaves a loaded wagon where it stands
     reachEvents.reset(); sealHost.clearSafe();
     cameraRecoiler.reset();
     climbFeel.reset();
@@ -7293,7 +7294,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiLive() { return poiLive; }, set poiLive(v) { poiLive = v; },
     get poiTest() { return poiTest; },
   });
-  const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntime, prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w) });   // BUNNYFALL: the Trade window at the Wagon Yard
+  const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntimeOn(), prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w) });   // BUNNYFALL: the Trade window at the Wagon Yard
   worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
     entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
     driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,

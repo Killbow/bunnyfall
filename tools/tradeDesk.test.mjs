@@ -124,3 +124,21 @@ test('a crate without a valid origin sells unlinked and never throws', () => {
   assert.equal(q.parts.distance, 0);
   assert.equal(sellGoods(ctx, item, 3).ok, true);
 });
+
+test('selling in the town of purchase makes no profit, and says so', () => {
+  const book = createTradeBook();
+  for (const r of [1, 2, 3]) book.invest(r, { earned: 99, costOf: () => 1 });
+  const ctx = mk({ book, town: city });
+  const c = crates('salt', 4, packFrom(3, city.px, city.py));
+  ctx.entity.wagonItems.push(c);
+  const q = quoteSale(ctx, c);
+  assert.ok(q.each <= landGoodById('salt').base);
+  assert.equal(q.parts.local, true);
+  const r = sellGoods(ctx, c, 4);
+  assert.equal(r.ok, true);
+  assert.ok(r.gold <= 4 * landGoodById('salt').base);
+});
+
+test('buy refuses while Horse Cart and Cargo is off', () => {
+  assert.deepEqual(buyGoods(mk({ modOn: false }), 'timber', 1), { ok: false, reason: 'modOff' });
+});

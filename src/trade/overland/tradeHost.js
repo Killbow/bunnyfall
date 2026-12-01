@@ -17,6 +17,7 @@ import { rumorsOf, RUMOR_REACH_PX } from './tradeMarket.js';
 import { rumorForTown } from './townRumors.js';
 import { tradeBook, pointsEarned } from './tradeBook.js';
 import { buyGoods, sellGoods } from './tradeDesk.js';
+import { setWagonReach } from './cargoLock.js';
 import { tradeView } from './tradeView.js';
 
 const PROSPERITY_DEFAULT = 50;
@@ -38,17 +39,18 @@ export const hearTownRumor = (r) => current?.hear(r);
  *   wagon: () => any,
  *   prosperityOf?: (mapId: number) => (number|null),
  *   show: (win: any) => void,
- * }} deps
+ * }} deps `wagon` is the Horse Cart and Cargo runtime while the mod is on (hccRuntimeOn), else null.
  */
 export function createTradeHost(deps) {
-  /** @type {{ graph: Map<number, Set<number>>, townsIn: Map<number, number>, cities: { mapId: number, px: number, py: number, name: string }[] } | null} */
-  let world = null;
+  /** @type {{ townsIn: Map<number, number>, cities: { mapId: number, px: number, py: number, name: string }[] } | null} */
+  let places = null;
+  /** @type {Map<number, Set<number>> | null} */
+  let graph = null;
   let win = null;
 
-  /** The region graph, yard-town counts and cities, worked out once on the first open. */
-  function worldOf() {
-    if (world) return world;
-    const graph = buildRegionGraph(deps.politicAt);
+  /** Yard-town counts and cities, from the town list (cheap: a town's residents read the cities for rumors). */
+  function placesOf() {
+    if (places) return places;
     /** @type {Map<number, number>} */
     const townsIn = new Map();
     const cities = [];
@@ -57,8 +59,15 @@ export function createTradeHost(deps) {
       townsIn.set(tw.region, (townsIn.get(tw.region) ?? 0) + 1);
       if (tw.type === LOCATION_TYPES.TownCity) cities.push({ mapId, px: tw.px, py: tw.py, name: tw.name });
     }
-    return (world = { graph, townsIn, cities });
+    return (places = { townsIn, cities });
   }
+  /** The region graph and the places, the graph built once on the first open of the Trade window. */
+  function worldOf() {
+    graph ??= buildRegionGraph(deps.politicAt);
+    return { graph, ...placesOf() };
+  }
+  // Crates won back from a camp load straight into the wagon only while it is in reach (itemTransfer.js planTake).
+  setWagonReach(() => deps.wagon()?.canAccessWagonStorage?.(STORAGE_CONTEXT.NormalInventory)?.allowed === true);
   const prosperity = (/** @type {number} */ mapId) => {
     const p = deps.prosperityOf?.(mapId);
     return Number.isFinite(p) ? /** @type {number} */ (p) : PROSPERITY_DEFAULT;
@@ -77,6 +86,7 @@ export function createTradeHost(deps) {
     return {
       entity, book: tradeBook(), graph: w.graph, day: day(),
       town: { mapId, region: tw.region, px: tw.px, py: tw.py, climate: climateKeyOf(deps.climateAt(tw.px, tw.py)), isCity: tw.type === LOCATION_TYPES.TownCity, prosperity: prosperity(mapId) },
+      modOn: !!rt,
       wagonNear: rt?.canAccessWagonStorage?.(STORAGE_CONTEXT.Trade)?.allowed === true,
       persistence: rt?.physicalPersistenceEnabled === true,
       wagonKg: wagonKgFor(entity),
@@ -89,7 +99,7 @@ export function createTradeHost(deps) {
   /** The rumors of every city within RUMOR_REACH_PX of this town go into the book. @param {{ px: number, py: number }} town @param {number} today */
   function hearRumors(town, today) {
     const heard = [];
-    for (const c of worldOf().cities) {
+    for (const c of placesOf().cities) {
       if (Math.hypot(c.px - town.px, c.py - town.py) > RUMOR_REACH_PX) continue;
       for (const r of rumorsOf(c.mapId, today, prosperity(c.mapId))) heard.push({ city: c.mapId, goodId: r.goodId, demand: r.demand, day: today });
     }
@@ -123,7 +133,7 @@ export function createTradeHost(deps) {
   }
 
   current = {
-    rumorFor: (town, today) => rumorForTown({ cities: worldOf().cities, town, day: today, prosperityOf: prosperity }),
+    rumorFor: (town, today) => rumorForTown({ cities: placesOf().cities, town, day: today, prosperityOf: prosperity }),
     hear: (r) => tradeBook().hearRumors([r], r.day),
   };
 

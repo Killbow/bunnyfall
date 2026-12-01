@@ -35,14 +35,31 @@ export function stockToday(_mapId, goodId, _day) {
   return g ? TIER_STOCK[g.tier] : 0;
 }
 
-/**
- * How much a town wants a good today, 0.7..1.5, nudged by prosperity.
- * @param {number|string} cityMapId @param {string} goodId @param {number} day @param {number} [prosperity]
- */
-export function demandOf(cityMapId, goodId, day, prosperity = 50) {
+/** The day's own seeded want, 0.7..1.5, nudged by prosperity, with nothing carried from yesterday. */
+function seededDemand(/** @type {number|string} */ cityMapId, /** @type {string} */ goodId, /** @type {number} */ day, prosperity = 50) {
   const r = mulberry32((hashKey(`${cityMapId}|${goodId}`) ^ Math.imul((day | 0) + 1, 0x9e3779b1) ^ MARKET_SALT) >>> 0);
   const seeded = DEMAND_MIN + r() * (DEMAND_MAX - DEMAND_MIN);
   return Math.min(DEMAND_MAX, Math.max(DEMAND_MIN, seeded + (prosperity - 50) / 500));
+}
+
+/** The (up to two) strongest seeded wants of a day. @param {number|string} cityMapId @param {number} day @param {number} prosperity */
+function seededRumors(cityMapId, day, prosperity) {
+  return LAND_GOODS
+    .map((g) => ({ goodId: g.id, demand: seededDemand(cityMapId, g.id, day, prosperity) }))
+    .filter((x) => x.demand >= RUMOR_AT)
+    .sort((a, b) => b.demand - a.demand)
+    .slice(0, RUMOR_MAX);
+}
+
+/**
+ * How much a town wants a good today, 0.7..1.5, nudged by prosperity. A rumor is true for its day and the next, so a
+ * good among yesterday's rumors is wanted at least as much as yesterday.
+ * @param {number|string} cityMapId @param {string} goodId @param {number} day @param {number} [prosperity]
+ */
+export function demandOf(cityMapId, goodId, day, prosperity = 50) {
+  const today = seededDemand(cityMapId, goodId, day, prosperity);
+  const rumor = seededRumors(cityMapId, (day | 0) - 1, prosperity).find((x) => x.goodId === goodId);
+  return rumor ? Math.max(today, rumor.demand) : today;
 }
 
 /** @param {Pt} from @param {Pt} to */
@@ -52,12 +69,20 @@ export const distanceBonus = (from, to) => Math.min(DIST_BONUS_MAX, Math.hypot(t
 export const bargainOf = (level) => level * BARGAIN_PER_LEVEL;
 
 /**
+ * A sale nearer than this (straight-line map pixels) to where the crate was bought pays at most the buy price: no
+ * profit without a road.
+ */
+export const MIN_HAUL_PX = 10;
+
+/**
  * @param {{ good: LandGood, from: Pt, to: Pt, linked: boolean, demand: number, level: number, n: number }} o
- * @returns {{ each: number, total: number, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean } }}
+ * @returns {{ each: number, total: number, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean, local: boolean } }}
  */
 export function salePrice({ good, from, to, linked, demand, level, n }) {
-  const parts = { base: good.base, distance: distanceBonus(from, to), demand, bargain: bargainOf(level), linked };
-  const each = Math.max(1, Math.floor(parts.base * (1 + parts.distance) * parts.demand * (1 + parts.bargain) * (linked ? 1 : LINK_PAY)));
+  const local = Math.hypot(to.px - from.px, to.py - from.py) < MIN_HAUL_PX;
+  const parts = { base: good.base, distance: distanceBonus(from, to), demand, bargain: bargainOf(level), linked, local };
+  const raw = Math.max(1, Math.floor(parts.base * (1 + parts.distance) * parts.demand * (1 + parts.bargain) * (linked ? 1 : LINK_PAY)));
+  const each = local ? Math.min(raw, buyPrice(good)) : raw;
   return { each, total: each * Math.max(0, n | 0), parts };
 }
 
@@ -67,11 +92,7 @@ export function salePrice({ good, from, to, linked, demand, level, n }) {
  * @returns {{ goodId: string, demand: number }[]}
  */
 export function rumorsOf(cityMapId, day, prosperity = 50) {
-  return LAND_GOODS
-    .map((g) => ({ goodId: g.id, demand: demandOf(cityMapId, g.id, day, prosperity) }))
-    .filter((x) => x.demand >= RUMOR_AT)
-    .sort((a, b) => b.demand - a.demand)
-    .slice(0, RUMOR_MAX);
+  return seededRumors(cityMapId, day, prosperity);
 }
 
 /** A rumor holds for the day it was heard and the next. @param {number} rumorDay @param {number} day */

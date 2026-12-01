@@ -1063,7 +1063,7 @@ export function createHorseCartRuntime(deps) {
       setTransportMode(TRANSPORT.Foot); say(CARGO_TEXT.journey);
       return true;
     }
-    if (!horseTravelsWithFastTravel(wagonState.Mode, wagonState.HorseMode, true)) return false;
+    if (!isTeamFollowing()) return false;   // a lone following horse is no cargo: the ordinary fast-travel rules take it
     convertFollowingTransportToWaitAtDeparture(); say(CARGO_TEXT.journey);
     return true;
   }

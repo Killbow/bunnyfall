@@ -10,10 +10,10 @@ import { quoteSale } from './tradeDesk.js';
 /**
  * @typedef {import('./tradeDesk.js').DeskCtx & { costOf: (region: number) => number, cityName: (mapId: number) => string }} ViewCtx
  * @typedef {{ id: string, name: string, unit: string, units: string, price: number, tier: number, kg: number, left: number, locked: number|null, max: number }} BuyRow
- * @typedef {{ item: any, name: string, unit: string, units: string, n: number, each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean }, path: string[]|null, from: string|null }} SellRow
+ * @typedef {{ item: any, name: string, unit: string, units: string, n: number, each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean, local: boolean }, path: string[]|null, from: string|null }} SellRow
  * @typedef {{ city: string, good: string, pct: number, day: number }} RumorRow
  * @typedef {{ region: number, name: string, cost: number, held: boolean, canInvest: boolean, neighbours: string[] }} RegionRow
- * @typedef {'reach'|'persistence'|'notCity'|null} ViewNote
+ * @typedef {'modOff'|'reach'|'persistence'|'notCity'|null} ViewNote
  */
 
 /**
@@ -103,7 +103,7 @@ export function tradeView(ctx) {
     rumors: rumorRows(ctx),
     regions: regionsOf(ctx),
     notes: {
-      buy: !ctx.wagonNear ? 'reach' : !ctx.persistence ? 'persistence' : null,
+      buy: ctx.modOn === false ? 'modOff' : !ctx.wagonNear ? 'reach' : !ctx.persistence ? 'persistence' : null,
       sell: !ctx.town.isCity ? 'notCity' : !ctx.wagonNear ? 'reach' : null,
     },
   };
