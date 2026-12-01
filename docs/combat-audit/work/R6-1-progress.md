@@ -77,3 +77,37 @@ what moved. Browser testing was not possible in these sessions (no browser).
   Shot lands x(mult + 0.85)/mult (1.67), not x1.85. `previewDamage`'s `ritual` option is now `extra` (Edge Ritual too).
 - Golden (`--only abilityDps,maxHitChain,rangedCore,meleeCore`): nothing new moved (abilityDps CSVs identical to
   R6.1c's; rangedCore, meleeCore, maxHitChain --online identical).
+
+## R6.1e Tools (branch `combat/r6-1e-tools`)
+
+- **ABL-14.** `tools/matchedCombat.mjs` takes every ability's beats, multipliers and lock from the production rig
+  (`ablRig.mjs timeAbility`, which installs the game's mods in boot order), plain swings at the measured swing period
+  (`swingPeriod`), and linked follow-ups through the same functions (`meleeBeatMult`, `capstonePower` as
+  `1 + power / 100`, the rig's 0.75 factors). It no longer adds capstonePower as a flat damage bonus or times abilities
+  from raw profiles. SPELLS.STD defaults to `$ARENA2_PATH`. Hundred-Fist on a 28-damage roll: old tool (28 + 76) x 4.6 =
+  478 a use; production (and the tool now) 28 x 10.28 = 288 (the rig's beat multipliers after R6.1c's budget).
+- PCAAO, rank 100, mixed rotation 120 s DPS old tool -> new tool (same code, so the change is the tool's): dagger 43.5 ->
+  58.9, katana 64.7 -> 80.4, dai-katana 76 -> 108.4, staff 59.4 -> 76.5, war axe 69.1 -> 64.7, crossbow 76 -> 48.8,
+  ballista 68.7 -> 34.7 (their measured reload is far longer than the old fixed 1.1 s cadence), hand-to-hand 62.6 ->
+  70.5. Run time 31 s.
+
+## Checks run on the stack
+
+Every branch: `node tools/combatAbilities.test.mjs`, `node tools/combatAbilityMilestones.test.mjs`, `npm run lint`,
+`npm run types`, `node tools/worldBudgetCheck.mjs`, `node tools/routesCheck.mjs`, `npm run codex:check` (cards
+LF-normalised first, no diff): pass. `npx vite build` on `combat/r6-1e-tools`: fails with EMFILE (too many open files,
+4187 errors reading `vendor/layered-armor` PNGs), as on earlier releases on this machine. Browser testing: not possible.
+
+## Open for the owner
+
+1. Damage per fatigue (13 A7 asks 0.5-1.0x a swing per ability) is still 0.05-0.33x per ability (0.46-1.05x for the
+   best rotation). Not in the R6.1 accept list; meeting it means cutting ability fatigue 3-10x.
+2. Shield abilities now give one pool per duration (50-100 s). If they should matter more often, shorten ability shield
+   durations (`buffDuration.js` applies to every buff) rather than reopen refills.
+3. The budget is set at the rank-100 reference hero; lower heroes sit at 1.22-2.06x (rank 75 up to 2.06x). Per-rank
+   budgets would need a scale per rank.
+4. Combinations and racial abilities carry a budget scale per weapon template (otherwise 1.28-1.98x across weapons for
+   one racial). Linked follow-ups (Hunting Line, Predator's Crossing melee halves) are not measured and keep scale 1.
+5. Conditional bonuses (rear, unaware, counter, weak point, execution, openings) are not scaled by the budget: One
+   Perfect Stroke on a neutral foe is x9.4 a swing in one hit, x26.6 with the full opening chain (`maxHitChain.mjs`
+   offline). Bounding ability x opening is R6.3.
