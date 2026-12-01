@@ -21,6 +21,7 @@ import { survivalOn } from '../systems/survival/switch.js';
 import { hoodCapable } from '../systems/survival/temperature.js';
 import { rareGate, legendaryGate, rollerLevel, gateLevel } from './lootLevelGate.js';
 import { ROLLED_TIERS } from './rarityTier.js';
+import { ITEMS } from '../combat/balance/items.js';
 import { GEM_IDS, GEM_GRADES, GEM_GRADE_WORDS, GEM_ROW_GRADES, GEM_GRADE_TEMPLATE_BASE, GEM_GRADE_TEMPLATES, gemId, ALL_GEM_IDS, isGemId, gemKind, gemGrade, GEM_NAMES, gemTemplateOf } from './gemGrades.js';
 import { setPieceKind, rollSetSigil, rollSetJoin, setLines, setSigilLines } from './sigilSets.js';
 import { TECHNIQUE_IDS, TECHNIQUE_BANDS, TECHNIQUE_PER_MILLE, techniqueById, techniquesFor, techniqueBrief, techniqueParts } from '../combat/technique/techniqueRoster.js';
@@ -883,6 +884,15 @@ export function powerFits(item, power) {
 }
 export const validImprint = (item) => item?.imprint === undefined
   || (item.rarity === 'rare' && typeof item.imprint === 'string' && recordFitsGroup(legendaryById(item.imprint), item) && powerFits(item, powerOf(item.imprint)));
+// R5.3 (EQP-05): a record's power keeps to the record's own pieces (Nightwhisper's to daggers and short blades). A record
+// with no list (Hoper's Hold's) fits any piece of its group. The item law asks it of imprints laid from law 18.
+export const imprintFitsTemplates = (rec, item) => !!rec && (!Array.isArray(rec.templates) || rec.templates.includes(item?.templateIndex));
+// R5.3 (EQP-06): one power to a Rare. An imprint goes on no piece the Item Maker has enchanted, and the Item Maker
+// takes no imprinted piece (enchanting.js). itemLaw.js isMakerRow and enchanting.js makerLaid test the same field.
+export const hasMakerRows = (item) => (Array.isArray(item?.enchantments) ? item.enchantments : []).some((e) => e != null && typeof e === 'object' && e.enchantCost !== undefined);
+// The item law version an imprint is laid under (`item.imprintLaw`); the law judges a stamped imprint by its rules and
+// leaves an unstamped one (laid before law 18) as it was. Raise it with ITEM_LAW_VERSION when the law adds an imprint rule.
+export const IMPRINT_LAW = 18;
 
 export const allLegendaries = () => [...LEGENDARIES, ...WARDROBE_LEGENDARIES, ...ARCANE_LEGENDARIES, ..._customLegendaries];
 export function legendariesFor(item) {
@@ -1484,6 +1494,15 @@ export function readLines(item) {
     return value === a.value ? a : { ...a, value };
   });
 }
+// R5.3 (EQP-08): the item card names the cap a line kind shares with every other worn piece, so seven pieces of
+// "6 thorns" read as what they deal together (10), not 42.
+const WEARER_CAP_WORDS = Object.freeze({ thorns: (n) => `${n} thorns`, leech: (n) => `${n}% life leech`, focus: (n) => `-${n}% spell cost`,
+  castSpeed: (n) => `+${n}% casting speed`, potency: (n) => `+${n}% spell damage`, wellspring: (n) => `${n}% magicka on a kill` });
+export function wearerCapLine(item) {
+  const kinds = [...new Set(readLines(item).filter((a) => validAffix(a) && ITEMS.WEARER_CAPS[a.id] != null).map((a) => a.id))];
+  return kinds.length ? `All worn pieces together: ${kinds.map((k) => WEARER_CAP_WORDS[k](ITEMS.WEARER_CAPS[k])).join(', ')} at most` : null;
+}
+export const UNIDENTIFIED_WORKS = 'Its hidden lines work while worn';
 export function gemCapLine(item) {
   const read = readLines(item);
   const held = (Array.isArray(item?.affixes) ? item.affixes : []).find((a, i) => a?.gem != null && read[i] !== a);
@@ -1511,6 +1530,8 @@ export function reforgeableLines(item) {
 }
 export const REFORGES_MAX = 31;
 export const reforgeCount = (item) => (Number.isInteger(item?.reforges) && item.reforges > 0 ? item.reforges : Number.isInteger(item?.reforged) ? 1 : 0);
+// R5.3 (EQP-10): REFORGES_MAX is a limit, not a counter clamp: a piece reforged that often takes no more.
+export const reforgesSpent = (item) => reforgeCount(item) >= REFORGES_MAX;
 export function reforgeChoices(item, index) {
   if (!reforgeableLines(item).includes(index)) return [];
   const { ids, freeParams } = reforgePool(item, index);
@@ -1525,10 +1546,10 @@ export function reforgeChoices(item, index) {
 
 export function reforgeAffix(item, index, choice) {
   const line = reforgeChoices(item, index).find((a) => a.id === choice?.id && a.param === choice?.param);
-  if (!line) return null;
+  if (!line || reforgesSpent(item)) return null;
   const old = item.affixes[index];
   const tier = item.rarity;
-  const count = Math.min(REFORGES_MAX, reforgeCount(item) + 1);
+  const count = reforgeCount(item) + 1;
   item.affixes = item.affixes.map((a, i) => (i === index ? line : a));
   item.reforges = count;
   delete item.reforged;
@@ -1715,7 +1736,7 @@ export function rarityLines(item, { sigil = true, set = true, lore = true, techn
   const tier = rarityOf(item);
   if (tier === 'common') return [];
   const out = [tierLabel(item)];
-  if (!identified(item)) { out.push('Unidentified'); return [...out, ...(sigil ? setSigilLines(item) : []), ...(set ? setLines(item) : [])]; }
+  if (!identified(item)) { out.push('Unidentified', UNIDENTIFIED_WORKS); return [...out, ...(sigil ? setSigilLines(item) : []), ...(set ? setLines(item) : [])]; }
   const blocked = technique ? null : techniqueLineOf(item);
   (item.affixes ?? []).forEach((a, i) => {
     if (blocked && a === blocked) return;
@@ -1733,6 +1754,7 @@ export function rarityLines(item, { sigil = true, set = true, lore = true, techn
   }
   { const s = socketLine(item); if (s) out.push(s); }
   { const c = gemCapLine(item); if (c) out.push(c); }
+  { const w = wearerCapLine(item); if (w) out.push(w); }
   { const p = item.legendary ? powerOf(item.legendary) : item.gilded ? powerOf(item.gilded) : null; if (p) out.push(powerLine(p)); }
   { const im = imprintLine(item); if (im) out.push(im); }
   if (sigil) out.push(...setSigilLines(item));

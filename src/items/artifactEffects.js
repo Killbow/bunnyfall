@@ -9,6 +9,8 @@ import { markWholeBlow } from '../party/partyScale.js';
 import { companionSlotFree, COMPANION_SLOTS_FULL } from '../characters/companionSlots.js';
 import { SOCIAL_GROUP_COUNT } from '../formats/factionFile.js';
 import { localizedText } from '../ui/textManager.js';
+import { paidBack } from '../player/playerDoor.js';
+import { ITEMS } from '../combat/balance/items.js';
 
 export const ARTIFACTS = Object.freeze({
   MasqueOfClavicus: 0, MehrunesRazor: 1, MaceOfMolagBal: 2, HircineRing: 3,
@@ -81,6 +83,8 @@ const HANDLERS = new Map([
   [ARTIFACTS.MehrunesRazor, {
     strikes({ target, item, rolls = Math.random }) {
       if (!target || !item || target.spareGear) return null;
+      // R5.3 (EQP-09): no instant kill on a player, a boss or an elite: their health answers to their own budgets.
+      if (razorProof(target)) return null;
       if (savingThrow(ELEMENTS.Magic, EFFECT_FLAGS.Magic, target, 0, rolls) !== 0) {
         const healthRemoved = target.health ?? 0;
         markWholeBlow(target);
@@ -214,6 +218,9 @@ function drainStrength(target, amount) {
   return Math.max(0, entry.magnitude - before);
 }
 
+// The targets Mehrunes' Razor cannot slay outright (the same set pcaao.js bossLike names, plus players and the
+// pacify-immune: staff bosses, elites, gate and arena bosses, D11c).
+export const razorProof = (t) => !!(t && (t.isPlayer || t.peer || t.pacifyImmune || t.eliteFoe || t.staffBoss || t.sifrit || t.relayHealth || t.bossBudget));
 export const SPECIAL_ARTIFACT_HANDLERS = HANDLERS;
 export function artifactHook(hookName) {
   return (env) => HANDLERS.get(env.param)?.[hookName]?.(env) ?? null;
@@ -235,6 +242,10 @@ export function onPlayerStruckByEnemy(attacker, target, damage) {
     case 'Undead': reflected = damage * 2; break;
     default: reflected = damage; break;
   }
+  // R5.3 (EQP-09, 13 A6 row 11): a reflection is a rider, at most ITEMS.REFLECT_MOST of the blow, and like thorns and
+  // Spite it never takes the striker's last point (paidBack).
+  reflected = paidBack({ entity: attacker }, Math.min(reflected, Math.trunc(damage * ITEMS.REFLECT_MOST)));
+  if (!(reflected > 0)) return;
   // The ring takes no condition wear: classic Daggerfall drops the durability loss at this call site.
   const door = _foeDoors.get(attacker);
   if (door) door(reflected);

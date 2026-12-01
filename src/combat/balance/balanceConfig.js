@@ -12,6 +12,7 @@
 import { BLOW_TOPS, GUARD_TOPS, BLOW_MOST, BLOW_TOPS_PRODUCT, GUARD_LEAST } from '../../characters/powerCeiling.js';
 import { OFFENCE, SUSTAINED_MOST, OPENING_MOST } from './offence.js';
 import { SPELL_ECONOMY } from './spells.js';
+import { ITEMS } from './items.js';
 import { LEECH_CAP } from '../../items/lootPowers.js';
 import { RESIST_CAP } from '../../items/lootRarity.js';
 import { FOLD_RESIST_CAP } from '../../magic/spellcast.js';
@@ -38,6 +39,8 @@ export const BALANCE = Object.freeze({
   /** Per-registry guard tops (percent less) and their product (powerCeiling.js guardRoom). */
   GUARD_TOPS,
   GUARD_LEAST,
+  /** R5.3 (13 C7): one weapon's roll stage at most x2.0, the worn-together line caps, an artifact's reflection (./items.js). */
+  ITEMS,
   /** Loot affix leech, percent of a landed blow (lootPowers.js lootStrike). */
   LEECH_CAP,
   /** Folded item resist per element, percent (lootRarity.js) and the spell fold (spellcast.js). */

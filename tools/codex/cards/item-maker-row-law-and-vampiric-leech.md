@@ -18,11 +18,12 @@ related:
   - craft-mods-and-heirloom-fields
   - owed-standing-and-maker-era-aetheric-overview
 invariants:
-  - "`applyEnchantments` stamps every row it lays with `law: MAKER_ROW_LAW` (17); kept rows keep what they had."
+  - "`applyEnchantments` stamps every row it lays with `law: MAKER_ROW_LAW` (18 since R5.3); kept rows keep what they had."
   - "The law judges a stamped row by the maker rules of its version (`MAKER_ERA_LEECH` and later eras in `itemLaw.js`); an unstamped row was laid before law 17 and is grandfathered. A stamp must be an integer from 17 to `ITEM_LAW_VERSION`."
   - "`RETIRED_MAKER_PICKS` lists settings the Item Maker no longer sells (Vampiric Effect param 1, when strikes): `primaryPick` hides them and `pickEnchantment` returns null, while `enchantmentSettings` still prices them for pieces that carry one."
   - "No (type, param) goes on a piece twice: `primaryPick` filters before its one-setting shortcut and `pickEnchantment` answers `duplicate` when the chosen row or a Soul Bound forced row is already on the piece. The law refuses a duplicate group holding a row stamped 17 or later (`MAKER_ERA_DUPES`)."
   - "Health Leech whenever used (param 0) needs a weapon or a Cast When Used row (`usedLeechFits`): `primaryPick` and `pickEnchantment` (with `item`) and `enchantDecision` (newly picked rows) refuse it elsewhere, and the law refuses a stamped one (`MAKER_ERA_USED_LEECH`)."
+  - "From law 18 a row never joins an imprint: the Item Maker refuses an imprinted piece (`itemMakerRefuses`, `enchantDecision`) and the law refuses a row stamped 18 or later beside one (`MAKER_ERA_IMPRINT`, `item-power-budget`)."
   - "At runtime a piece folds (`computeEnchantmentMods`) and ticks (magic round) each (type, param) once, so older pieces with copies count one (D9)."
   - "Vampiric Effect when strikes heals `floor(damage * VAMPIRIC_LEECH_PCT / 100)` (10, equal to `LEECH_CAP` in `lootPowers.js`) and nothing when the target is a player or warded."
 traps:

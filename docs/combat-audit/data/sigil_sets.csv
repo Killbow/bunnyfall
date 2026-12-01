@@ -49,8 +49,8 @@ numidium,The Brass of Numidium,true,2,6,hour-turns,heal,15,25,A hit that would k
 numidium,The Brass of Numidium,true,2,6,hour-turns,recover,90,60,A hit that would kill you leaves you alive and heals 25% of your health. Recovers in 60 s
 panoply,The Battlemage's Panoply,true,0,2,battlemages-bearing,resist,5,15,"+15 to every resistance, +30 magicka"
 panoply,The Battlemage's Panoply,true,0,2,battlemages-bearing,magicka,10,30,"+15 to every resistance, +30 magicka"
-panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,armed,20,50,Casting a spell adds its element to your next weapon hit for 50% more damage. Each weapon hit restores 15% of your last spell's cost as magicka
-panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,refund,5,15,Casting a spell adds its element to your next weapon hit for 50% more damage. Each weapon hit restores 15% of your last spell's cost as magicka
+panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,armed,20,50,Casting a spell adds its element to your next weapon hit for 50% more damage. Your first weapon hit after a spell restores 15% of its cost as magicka
+panoply,The Battlemage's Panoply,true,1,4,battlemages-discipline,refund,5,15,Casting a spell adds its element to your next weapon hit for 50% more damage. Your first weapon hit after a spell restores 15% of its cost as magicka
 panoply,The Battlemage's Panoply,true,2,6,battlemages-reprieve,shield,15,40,"When a hit drops you below 20% health, you gain a shield worth 40% of your max health for 6 s, and allies within 8 m get half of it. Recovers in 120 s"
 panoply,The Battlemage's Panoply,true,2,6,battlemages-reprieve,recover,240,120,"When a hit drops you below 20% health, you gain a shield worth 40% of your max health for 6 s, and allies within 8 m get half of it. Recovers in 120 s"
 wyrd,The Wyrd's Raiment,true,0,2,wyrd-sight,willpower,2,6,"+6 Willpower, +15 magic resistance"

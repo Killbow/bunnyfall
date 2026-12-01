@@ -2,7 +2,7 @@
 // Salvage, reforge, hone, imbue, and gem sockets for rarity-ladder loot.
 // With the loot rarity row off, nothing salvages and nothing is reforged.
 
-import { lootRarityOn, reforgeableLines, reforgeAffix, honeableLines, honeAffix, affixBand } from './lootRarity.js';
+import { lootRarityOn, reforgeableLines, reforgeAffix, honeableLines, honeAffix, affixBand, reforgesSpent } from './lootRarity.js';
 import { rarityEligible, AFFIX_KINDS, AFFIX_IDS, AFFIX_COUNTS, AFFIX_RANGES, RARE_FLAVOURS, kindParams, affixesWorth, rareEnchantWorth, isCursed, linesName, rarityName } from './lootRarity.js';
 import { itemLawFindings } from './loot.js';
 import { sigilFloor } from './sigil.js';
@@ -105,6 +105,7 @@ export function reforgeRefusal(item, index, player) {
   if (!itemIsIdentified(item)) return 'unknown';
   if (isEquipped(item)) return 'worn';
   if (!lines.includes(index)) return 'line';
+  if (reforgesSpent(item)) return 'spent';
   if (shardsHeld(player?.items) < price.shards) return 'shards';
   if (totalGoldAmount(player) < price.gold) return 'gold';
   return null;

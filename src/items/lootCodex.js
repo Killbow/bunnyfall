@@ -1,6 +1,6 @@
 // @ts-check
 
-import { lootRarityOn, allLegendaries, legendaryById, powerOf, foundAmong, powerFits, recordFitsGroup } from './lootRarity.js';
+import { lootRarityOn, allLegendaries, legendaryById, powerOf, foundAmong, powerFits, recordFitsGroup, imprintFitsTemplates, hasMakerRows, IMPRINT_LAW } from './lootRarity.js';
 import { AETHERIC_RECORDS, aethericById } from './aetheric.js';
 import { GILDED_RECORDS, gildedById } from './gilded.js';
 import { registerTakeListener } from './inventory.js';
@@ -112,8 +112,9 @@ export function codexGilded() {
 export const codexCount = () => ({ legendary: codexRows().filter((r) => r.found).length, legendaries: allLegendaries().length, aetheric: foundIds('aetheric').length, aetherics: AETHERIC_RECORDS.length, gilded: foundIds('gilded').length, gildeds: GILDED_RECORDS.length });
 
 export const IMPRINT_PRICE = Object.freeze({ shards: 20, gold: 5000 });
+// R5.3 (EQP-05): a power keeps to its record's pieces (imprintFitsTemplates).
 export const imprintChoices = (item) => (item?.rarity === 'rare'
-  ? allLegendaries().filter((r) => recordFitsGroup(r, item) && foundDay('legendary', r.id) != null && powerFits(item, powerOf(r.id)))
+  ? allLegendaries().filter((r) => recordFitsGroup(r, item) && imprintFitsTemplates(r, item) && foundDay('legendary', r.id) != null && powerFits(item, powerOf(r.id)))
   : []);
 export function imprintRefusal(item, recordId, player) {
   if (!lootRarityOn()) return 'off';
@@ -121,6 +122,7 @@ export function imprintRefusal(item, recordId, player) {
   if (!itemIsIdentified(item)) return 'unknown';
   if (isEquipped(item)) return 'worn';
   if (typeof item.imprint === 'string') return 'imprinted';
+  if (hasMakerRows(item)) return 'enchanted';
   if (!imprintChoices(item).some((r) => r.id === recordId)) return 'unfound';
   if (shardsHeld(player?.items) < IMPRINT_PRICE.shards) return 'shards';
   if (totalGoldAmount(player) < IMPRINT_PRICE.gold) return 'gold';
@@ -133,6 +135,7 @@ export function imprintPiece(item, recordId, player) {
   spendShards(player.items, IMPRINT_PRICE.shards);
   deductGold(player, IMPRINT_PRICE.gold);
   item.imprint = recordId;
+  item.imprintLaw = IMPRINT_LAW;
   return { ok: true };
 }
 

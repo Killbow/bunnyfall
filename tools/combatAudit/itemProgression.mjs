@@ -23,6 +23,7 @@ import { craftStatMax } from './craftCeiling.mjs';
 import { POTENT_VS_DAMAGE } from '../../src/magic/enchantments.js';
 import { SIGIL_SETS, stageValue, SET_STAGE_MAX } from '../../src/items/sigilSets.js';
 import { readLines } from '../../src/items/lootRarity.js';
+import { ITEMS } from '../../src/combat/balance/items.js';
 
 try { setPref(LOOT_RARITY_KEY, true); } catch { /* the pref store may be absent in node */ }
 
@@ -76,7 +77,7 @@ function ladder(t) {
   push(`6c Crafted Masterwork alt: h +${hTop}% (lawful Daedric top), damage 40, Str 100, rework`, master, { str: 100, layerMult: rework }, 'craftMods.h scales template min/max');
   push('6d Crafted Masterwork alt + heirloom gen 5', { ...master, heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } }, { str: 100, layerMult: rework }, 'best legit pre-blow');
   const craftedRare = { ...daedric, rarity: 'rare', provenance: '0123456789abcdef', craftMods: { h: hTop, t: 0, l: 0, a: 0 }, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.rare[1] }], heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } };
-  push(`6e Crafted Rare alt: h +${hTop}, damage 25, heirloom (then imprint + Item Maker, EQP-06)`, craftedRare, { str: 100, layerMult: rework }, 'Rare path');
+  push(`6e Crafted Rare alt: h +${hTop}, damage 25, heirloom (then an imprint or the Item Maker, not both: R5.3)`, craftedRare, { str: 100, layerMult: rework }, 'Rare path');
   // A sigil piece can never be an heirloom (heirloomEligible), so the sigil path drops step 5.
   const sigil = 1 + BLOW_TOPS.sigil / 100;
   const noHeir = avgSwing(legGems, { str: 100, layerMult: rework }) * sigil;
@@ -90,8 +91,30 @@ function ladder(t) {
   steps.push({ side: 'offense', template: t, step: '10 + PotentVs flat after blow', layer: `+${POTENT_VS_DAMAGE}`, value: +(all + POTENT_VS_DAMAGE).toFixed(2) });
   // Forged craftMods (not validated by the item law, finding EQP-01).
   const forged = { ...heir, craftMods: { h: 1000, t: 0, l: 0, a: 0 } };
-  push('X forged craftMods.h 1000 on step-5 piece (passes lawfulItem)', forged, { str: 100, layerMult: rework }, 'x11 template min/max');
+  push('X forged craftMods.h 1000 on step-5 piece (law: crafted)', forged, { str: 100, layerMult: rework }, 'x11 template min/max');
+  // R5.3 (13 C7, A4 gear x1.6-2.0): the item-side budget. Each piece against the plain Daedric piece of its tier, with the
+  // same wielder and the same melee-rework row: the roll stage alone (template roll -> rolled, before the flats), and the
+  // whole swing at Strength 100 (an end-game wielder's own) and at Strength 50 (flats smaller, so the ratio larger).
+  const exalted = { ...daedric, rarity: 'legendary', exalted: true, affixes: [{ id: 'damage', value: AFFIX_RANGES.damage.legendary[1] }, ...gems], heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } };
+  const pieces = [['3a Magic 12', magic], ['3b Rare 25', rare], ['3c Legendary 38', leg], ['4 Legendary 38 + gems', legGems], ['5/6 + heirloom gen 5', heir],
+    ['6c Masterwork h+' + hTop + ' damage 40', master], ['6d Masterwork + heirloom', { ...master, heirloom: { line: 'x', gen: HEIRLOOM_GEN_MAX } }],
+    ['6e crafted Rare + heirloom', craftedRare], ['B exalted 40 + gems + heirloom (top found roll)', exalted]];
+  const plain = (str) => avgSwing(daedric, { str, layerMult: rework });
+  for (const [name, item] of pieces) {
+    const roll = rollMultiple(item);
+    steps.push({ side: 'budget', template: t, step: `${name}: roll stage over the template roll`, layer: `<= x${ITEMS.ROLL_MOST}`, value: +roll.toFixed(3) });
+    for (const str of [100, 50]) steps.push({ side: 'budget', template: t, step: `${name}: swing over plain Daedric, Str ${str}`, layer: `<= x${ITEMS.ROLL_MOST}`, value: +(avgSwing(item, { str, layerMult: rework }) / plain(str)).toFixed(3) });
+  }
   return steps;
+}
+// The roll stage of one weapon: every template roll through the production roll mods (affix and gem damage, heirloom),
+// with the hardened template, over the plain template's mean roll.
+function rollMultiple(weapon) {
+  const plainLo = itemMinDamage({ ...weapon, craftMods: undefined }), plainHi = itemMaxDamage({ ...weapon, craftMods: undefined });
+  const lo = itemMinDamage(weapon), hi = itemMaxDamage(weapon);
+  let sum = 0;
+  for (let r = lo; r <= hi; r++) sum += heirloomWeaponDamage(weapon, affixWeaponDamage(weapon, r * 1000)) / 1000;
+  return (sum / (hi - lo + 1)) / ((plainLo + plainHi) / 2);
 }
 rows.push(...ladder(123), ...ladder(120));
 
@@ -116,6 +139,9 @@ for (const [step, value, layer] of defSteps) rows.push({ side: 'defense-armor', 
 rows.push({ side: 'defense-guard', template: '', step: 'percentage guards at every registry cap', layer: Object.entries(GUARD_TOPS).map(([k, v]) => `${k} ${v}`).join(' '), value: +GUARD_LEAST.toFixed(4) });
 rows.push({ side: 'defense-forged', template: 102, step: 'forged craftMods.h 1000 Daedric chest', layer: 'AV x11', value: itemArmorValue(piece(ARMOR_MATERIAL.Daedric, { craftMods: { h: 1000 } })) * 5 });
 
+const budget = rows.filter((r) => r.side === 'budget');
+const most = Math.max(...budget.map((r) => r.value));
+rows.push({ side: 'budget-check', template: '', step: 'largest item-side multiple of any lawful new mint', layer: most <= ITEMS.ROLL_MOST + 1e-9 ? `within x${ITEMS.ROLL_MOST}` : `OVER x${ITEMS.ROLL_MOST}`, value: +most.toFixed(3) });
 for (const r of rows) console.log(`${r.side.padEnd(15)} ${String(r.template).padEnd(4)} ${r.step.padEnd(78)} ${String(r.value).padStart(9)}  ${r.layer}`);
 if (csvAt > 0) {
   const path = process.argv[csvAt + 1];

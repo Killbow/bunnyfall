@@ -72,6 +72,7 @@ export const REFORGE_REFUSALS = Object.freeze({
   get line() { return t('reforge.refusal.line', 'No other bonus can replace this one'); },
   top: 'Already at its highest value',
   imprinted: 'It already has a power', unfound: 'Your codex has no such power for it',
+  enchanted: 'The Item Maker has enchanted it: a Rare takes one power', spent: 'Reforged as often as it can be',
   none: 'Nothing left to find in this region', nowhere: 'No map to scry here', family: 'No such kin',
   set: 'Unset its gem first', nogem: 'None of that gem in your pack', empty: 'No gem in it',
   gone: 'No longer in your pack', aetheric: 'Only the Broker can dismantle Aetheric pieces', gilded: "Gilded pieces can't be salvaged", artifact: "Artifacts can't be salvaged",
@@ -93,6 +94,8 @@ export function reforgeLabel(why, price, have, verb = t('reforge.label.reforge',
   if (why === 'unknown') return t('reforge.label.unknown', 'Not identified');
   if (why === 'worn') return t('reforge.label.worn', 'Worn');
   if (why === 'imprinted') return t('reforge.label.imprinted', 'Imprinted');
+  if (why === 'enchanted') return t('reforge.label.enchanted', 'Enchanted');
+  if (why === 'spent') return t('reforge.label.spent', 'Reforged out');
   if (why === 'none') return t('reforge.label.none', 'None hidden');
   if (why === 'nowhere') return t('reforge.label.nowhere', 'No map here');
   if (why === 'damned') return t('reforge.label.damned', 'Damned');

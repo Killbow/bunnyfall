@@ -5,6 +5,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: A Rare piece now takes one power: either a Legendary's imprint or Item Maker enchantments, not both. A Legendary's power can be imprinted only on the kinds of piece that Legendary comes in (Nightwhisper's on daggers and short blades, not on a Dai-katana). Pieces you already have keep everything they carry.
+- Changed: A weapon's own damage bonuses (its damage lines, gems, craft hardness and heirloom generations) now add up to at most double its base damage. Only a gemmed or masterwork heirloom at four or five generations notices, and it loses a few percent.
+- Changed: The Ring of Namira now sends back at most half of a blow (it sent back all of it, and double against the undead), and never kills the attacker. Mehrunes' Razor no longer kills a boss, an elite or a player outright.
+- Changed: A piece can now be reforged at most 31 times (there was no limit before); the Reforge says so when a piece has reached it.
+- New: Item cards now say how much of thorns, life leech, spell cost, casting speed, spell damage and magicka on a kill all your worn pieces give together at most, and an unidentified piece says its hidden bonuses already work while you wear it.
 - New: Dodging and Agility now let enemy blows glance off you: a glancing blow does a quarter of its damage. With Dodging 100 and Agility 100 about a quarter of the blows that hit you glance in leather, more with no armour; the heavier your armour, the less you glance, and in plate you do not glance at all. You see "The blow glances off." when it happens.
 - Changed: Heavy armour protects less at the top: end-game plate now stops about two thirds of a blow instead of four fifths. Leather and chain are unchanged, and mid-level plate barely changes.
 - Changed: Damage reductions you take now add up to a limit. Your guards (gear and set powers, Firmament stars, paths, a shield's block, racial guards, Bulwark and every chance to evade a blow) still stack, but together they flatten out: the first 60% counts in full, more counts less and less, and at least 15% of every blow that gets past your armour still reaches you. The best-guarded tanks take noticeably more damage (about a fifth of a blow instead of almost nothing); most characters will not notice. Unyielding and Shield spells now work after this limit.

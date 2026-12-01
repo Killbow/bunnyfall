@@ -3,7 +3,9 @@ import { registerCustomTemplates, setItemFields, mintCondition, itemValueOf, tem
 import { registerEntityFold, registerWeaponDamageMod, newMods, EMPTY_MODS } from '../../characters/entityMods.js';
 import { armorBodyParts } from '../../characters/equip.js';
 import { SKILL_COUNT } from '../../characters/skills.js';
-import { rarityOf } from '../../items/lootRarity.js';
+import { rarityOf, affixDamagePct } from '../../items/lootRarity.js';
+import { ITEMS } from '../../combat/balance/items.js';
+import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage } from '../../characters/weapons.js';
 import { isSummoned } from '../../items/inventory.js';
 import { REMAINS_GOLD_SHARE, REMAINS_GOLD_MAX } from './legacyLaw.js';
 import { houseWord } from './houseName.js';
@@ -106,7 +108,17 @@ export function legacyFold(entity) {
   }
   return mods;
 }
-export const heirloomDamagePct = (weapon) => (isHeirloom(weapon) ? HEIRLOOM_DAMAGE_PER_GEN * Math.min(HEIRLOOM_GEN_MAX, weapon.heirloom.gen | 0) : 0);
+// R5.3 (13 C7, A4): the weapon's roll stage (affix and gem damage, craft hardness, then the heirloom) is at most
+// ITEMS.ROLL_MOST over its template roll; the heirloom, its last factor, gives what the other two leave. Only a gemmed
+// 38-40% line or a hardened 40% Masterwork at four or five generations reaches the bound.
+export function heirloomDamagePct(weapon) {
+  if (!isHeirloom(weapon)) return 0;
+  const pct = HEIRLOOM_DAMAGE_PER_GEN * Math.min(HEIRLOOM_GEN_MAX, weapon.heirloom.gen | 0);
+  const plain = weaponMinDamage(weapon.templateIndex) + weaponMaxDamage(weapon.templateIndex);
+  const hard = plain > 0 ? (itemMinDamage(weapon) + itemMaxDamage(weapon)) / plain : 1;   // the hardened template, as rounded
+  const before = (1 + affixDamagePct(weapon) / 100) * hard;
+  return Math.max(0, Math.min(pct, (ITEMS.ROLL_MOST / before - 1) * 100));
+}
 export function heirloomWeaponDamage(weapon, damage) {
   const pct = heirloomDamagePct(weapon);
   return pct ? Math.trunc(damage * (1 + pct / 100)) : damage;

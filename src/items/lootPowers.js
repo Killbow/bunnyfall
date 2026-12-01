@@ -41,15 +41,17 @@ import { healthShare } from '../combat/healthShare.js';
 import { poolOpening } from '../combat/openingPool.js';
 import { regenShare } from '../worldEvents/courtRules.js';
 import { registerSavedCooldowns } from '../saves/savedCooldowns.js';
+import { ITEMS } from '../combat/balance/items.js';
 
-export const THORNS_CAP = 10;
-export const FOCUS_CAP = 30;
+// The worn-together caps live in the balance leaf, so the item card (lootRarity.js) names the same numbers (EQP-08).
+export const THORNS_CAP = ITEMS.WEARER_CAPS.thorns;
+export const FOCUS_CAP = ITEMS.WEARER_CAPS.focus;
 export const SPELL_CUT_MOST = 50;
-export const CAST_SPEED_CAP = 30;
-export const LEECH_CAP = 10;
-export const POTENCY_CAP = 30;
+export const CAST_SPEED_CAP = ITEMS.WEARER_CAPS.castSpeed;
+export const LEECH_CAP = ITEMS.WEARER_CAPS.leech;
+export const POTENCY_CAP = ITEMS.WEARER_CAPS.potency;
 export const SPELL_POWER_MOST = 50;
-export const WELLSPRING_CAP = 10;
+export const WELLSPRING_CAP = ITEMS.WEARER_CAPS.wellspring;
 
 const mine = (e) => !!e?.isPlayer && !e.peer;
 export function linesOf(item, id) {

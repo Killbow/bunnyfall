@@ -16,7 +16,7 @@ import { creditOwnMend, scaleFoundMark } from '../items/foundMark.js';
 import { registerTabledLootHandler, registerEnemyLootExtra } from '../items/loot.js';
 import { itemLongName } from '../items/itemInfo.js';
 import './profTemplates.js';
-import { applyRarity, rarityEligible, RARE_FLAVOURS, reforgeAffix, reforgeableLines, lastPass, rarityName, affixesWorth } from '../items/lootRarity.js';
+import { applyRarity, rarityEligible, RARE_FLAVOURS, reforgeAffix, reforgeableLines, reforgesSpent, lastPass, rarityName, affixesWorth } from '../items/lootRarity.js';
 import { pieceQuality, temperRefusal, temperStep, reforgeEssence } from '../net/temperLaw.js';
 import { upgradeRecipeOf, upgradeRefusal } from '../net/upgradeLaw.js';
 import { readProductRecord, mintVersionOf, MINT_V_LAST_PASS, MINT_V_LINES, MINT_V_ARMOR_LEAN, MINT_V_JEWEL_KIN, MINT_V_MASTER, masterLinesOf, lookOf, modsOf } from '../net/productRecord.js';
@@ -240,6 +240,7 @@ export function essenceReforgeRefusal(item, index) {
   if (!itemIsIdentified(item)) return 'unknown';
   if (isEquipped(item)) return 'worn';
   if (!reforgeableLines(item).includes(index)) return 'line';
+  if (reforgesSpent(item)) return 'spent';
   return null;
 }
 export const TEMPER_MOVED_TEXT = 'That piece has changed. Look again.';

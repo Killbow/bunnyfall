@@ -10,7 +10,7 @@ import { TRANSPORT_SMALL_CART, TRANSPORT_HORSE } from './itemTemplates.js';
 import {
   AFFIX_KINDS, AFFIX_RANGES, AFFIX_COUNTS, RARE_FLAVOURS, kindParams, validAffix, legendaryById, legendariesFor, isGarment,
   CLOTHING_GROUPS, validImprint, validCurse, validSocket, isCursed, affixesWorth, RARE_ENCHANT_WORTH, EXALTED_WORTH, rarityOf,
-  GEM_GRADE_TEMPLATES,
+  GEM_GRADE_TEMPLATES, imprintFitsTemplates,
 } from './lootRarity.js';
 import { ROLLED_TIERS } from './rarityTier.js';
 import { validSetMarks, aethericById, AETHERIC_WORTH, REGALIA, RAID_SET_PIECES } from './aetheric.js';
@@ -63,7 +63,9 @@ import '../systems/naval/treasureCharts.js';
 
 // A finding names the law version that made it. Bump this on any rule change, so older findings can be asked again.
 // 17: craft mods must lie in their recipe's lawful range (EQP-01); `craftMods` and `heirloom` are declared fields.
-export const ITEM_LAW_VERSION = 17;
+// 18: one power to a Rare (R5.3, 13 C7): an imprint laid from law 18 keeps to its record's pieces (EQP-05) and stands
+// alone, and an Item Maker row laid from law 18 never joins an imprint (EQP-06). Older imprints and rows keep their pairs.
+export const ITEM_LAW_VERSION = 18;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
@@ -177,7 +179,7 @@ export const lawfulItem = (/** @type {unknown} */ v, /** @type {{ receiver?: boo
 
 const isGemLine = (/** @type {any} */ a) => a?.gem != null;
 const TIER_GROUPS = Object.freeze(['Weapons', 'Armor', 'Jewellery', ...CLOTHING_GROUPS]);
-const TIER_MARKS = Object.freeze(['legendary', 'exalted', 'reforged', 'reforges', 'honed', 'imprint', 'socket', 'sockets', 'cursed']);
+const TIER_MARKS = Object.freeze(['legendary', 'exalted', 'reforged', 'reforges', 'honed', 'imprint', 'imprintLaw', 'socket', 'sockets', 'cursed']);
 
 function tierFindings(/** @type {any} */ item) {
   /** @type {string[]} */
@@ -210,6 +212,7 @@ function tierFindings(/** @type {any} */ item) {
   if (!validCurse(item)) out.push('curse');
   if (!validSocket(item)) out.push('socket');
   if (!validImprint(item)) out.push('imprint');
+  for (const f of imprintEraFindings(item)) out.push(f);
   if ((has(item, 'socket') || has(item, 'sockets')) && (has(item, 'provenance') || item.bound === true)) out.push('socket');
   const procs = body.filter((a) => AFFIX_KINDS[a?.id]?.proc);
   const numbers = body.filter((a) => !AFFIX_KINDS[a?.id]?.proc);
@@ -275,6 +278,17 @@ function masterFindings(item, body, procs, techs, gems) {
   if (item.exalted === true || isCursed(item) || has(item, 'reforged') || has(item, 'reforges') || has(item, 'honed')) out.push('legendary');
   if (Array.isArray(item.enchantments) && item.enchantments.length) out.push('enchantments');
   return out;
+}
+
+// An imprint names the law it was laid under (lootRarity.js IMPRINT_LAW). From law 18 it keeps to its record's pieces
+// and shares the piece with no Item Maker row (EQP-05, EQP-06); an unstamped imprint was laid before and keeps both.
+export const MAKER_ERA_IMPRINT = 18;
+function imprintEraFindings(/** @type {any} */ item) {
+  if (!has(item, 'imprintLaw')) return [];
+  const at = item.imprintLaw;
+  if (!has(item, 'imprint') || !isInt(at) || at < MAKER_ERA_IMPRINT || at > ITEM_LAW_VERSION) return ['imprint'];
+  if (!imprintFitsTemplates(legendaryById(item.imprint), item)) return ['imprint'];
+  return (Array.isArray(item.enchantments) ? item.enchantments : []).some(isMakerRow) ? ['imprint'] : [];
 }
 
 const firstOwnRow = (/** @type {any} */ item) => (Array.isArray(item.enchantments) ? item.enchantments : []).find((e) => !isMakerRow(e)) ?? null;
@@ -418,6 +432,7 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
   for (const e of rows) if (e.type !== T.None) same.set(`${e.type}:${e.param}`, [...(same.get(`${e.type}:${e.param}`) ?? []), e]);
   for (const group of same.values()) if (group.length > 1 && group.some((e) => isMakerRow(e) && rowLaw(e) >= MAKER_ERA_DUPES)) return ['enchantments'];
   if (maker.some((e) => isUsedLeech(e) && rowLaw(e) >= MAKER_ERA_USED_LEECH) && !usedLeechFits(item.group, rows)) return ['enchantments'];
+  if (has(item, 'imprint') && maker.some((e) => rowLaw(e) >= MAKER_ERA_IMPRINT)) return ['enchantments'];
   // Counting by kind is deliberate: a piece made before the side effect was limited to one pick keeps its copies.
   const counts = new Map();
   for (const c of chosen) {

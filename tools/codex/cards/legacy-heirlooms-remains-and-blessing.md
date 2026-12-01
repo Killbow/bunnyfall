@@ -19,7 +19,7 @@ related:
   - legacy-family-records-and-heir-birth
   - revenant-feuds-adaptations-and-fate
 invariants:
-  - "Heirlooms grow per generation up to `HEIRLOOM_GEN_MAX` (`5`): weapons `+HEIRLOOM_DAMAGE_PER_GEN` (`5`%) damage, armor `+HEIRLOOM_ARMOR_PER_GEN` (`2`)."
+  - "Heirlooms grow per generation up to `HEIRLOOM_GEN_MAX` (`5`): weapons `+HEIRLOOM_DAMAGE_PER_GEN` (`5`%) damage, armor `+HEIRLOOM_ARMOR_PER_GEN` (`2`). A weapon's damage share is what its roll stage leaves under `ITEMS.ROLL_MOST` (x2.0 over the template roll with the affix and gem damage and craft hardness, R5.3)."
   - "Heirloom damage applies through `registerWeaponDamageMod` and armor through `registerEntityFold`, not by mutating item stats."
   - "Laying remains to rest grants `BLESSING_POINTS` (`3`) to the fallen's best skill, summed per skill and capped at `BLESSING_SKILL_MAX` (`9`)."
   - "Remains items use `REMAINS_TEMPLATE` (`1810`) and are identified by `isRemainsItem` (`legacyRemains` flag)."

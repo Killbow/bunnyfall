@@ -94,6 +94,8 @@ export const ITEM_FIELDS = Object.freeze({
   reforged: int({ min: 0, max: 15 }),
   reforges: int({ min: 1, max: REFORGES_MAX }),
   imprint: str(),
+  // The item law version the imprint was laid under (lootRarity.js IMPRINT_LAW); absent on imprints laid before law 18.
+  imprintLaw: int({ min: 1, max: 255 }),
   imbued: bool(),
   imbueWorth: int({ min: 0 }),
   // The hones a piece has taken, or absent; a honed piece never crosses the market (smithItems.js).

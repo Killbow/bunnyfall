@@ -80,21 +80,74 @@ const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 
 }
 
 // EQP-05: an imprint ignores the Legendary record's templates, so a dagger power sits on a Dai-katana lawfully.
+// R5.3 (law 18): the Reforge offers only the record's pieces and the law refuses a stamped imprint off them; an imprint
+// laid before law 18 (no `imprintLaw`) keeps its piece (grandfathered, Review focus 1).
 {
+  const { ITEM_LAW_VERSION } = await import('../../src/items/itemLaw.js');
+  const { imprintChoices, noteFind } = await import('../../src/items/lootCodex.js');
   const w = createWeapon(123, 9);
   const rare = { ...w, rarity: 'rare', isIdentified: true, imprint: 'nightwhisper', enchantments: [{ type: 2, param: 7 }],
     affixes: [{ id: 'damage', value: 25 }, { id: 'stat', param: 'strength', value: 10 }, { id: 'stat', param: 'agility', value: 10 }, { id: 'skill', param: 29, value: 20 }] };
   const rec = legendaryById('nightwhisper');
-  say('EQP-05', itemFindings(rare).length === 0 && !rec.templates.includes(123), `nightwhisper templates ${rec.templates} on 123: findings=${JSON.stringify(itemFindings(rare))}`);
-  const d = enchantDecision(rare, [enchantmentSettings('VampiricEffect', 1), enchantmentSettings('PotentVs', 2)], [], { gold: 1e9 });
-  say('EQP-06', d.kind === 'enchant', `same imprinted Rare then takes Vampiric Effect + Potent Vs at the Item Maker: ${d.kind} (${d.cost}/${d.power})`);
+  noteFind({ rarity: 'legendary', legendary: 'nightwhisper' }, { quiet: true });
+  noteFind({ rarity: 'legendary', legendary: 'warp-edge' }, { quiet: true });
+  const offered = imprintChoices({ ...rare, imprint: undefined }).some((r) => r.id === 'nightwhisper');
+  const stamped = { ...rare, imprintLaw: ITEM_LAW_VERSION };
+  const dagger = { ...stamped, ...createWeapon(113, 9), rarity: 'rare', isIdentified: true, imprint: 'nightwhisper', imprintLaw: ITEM_LAW_VERSION, affixes: rare.affixes, enchantments: rare.enchantments };
+  say('EQP-05', offered || itemFindings(stamped).length === 0, `nightwhisper templates ${rec.templates} on 123: offered=${offered}, `
+    + `law ${ITEM_LAW_VERSION} imprint findings=${JSON.stringify(itemFindings(stamped))}, on a dagger (113) ${JSON.stringify(itemFindings(dagger))}, laid before law 18 ${JSON.stringify(itemFindings(rare))}`);
+  const { imprintRefusal } = await import('../../src/items/lootCodex.js');
+  const d = enchantDecision(rare, [enchantmentSettings('VampiricEffect', 0), enchantmentSettings('PotentVs', 2)], [], { gold: 1e9 });
+  const { applyEnchantments } = await import('../../src/magic/enchanting.js');
+  const made = applyEnchantments({ ...createWeapon(123, 9), rarity: 'rare', isIdentified: true, enchantments: [{ type: 2, param: 7 }], affixes: rare.affixes }, [enchantmentSettings('PotentVs', 2)]);
+  const forgedPair = { ...made, imprint: 'warp-edge' };
+  const oldPair = { ...forgedPair, enchantments: forgedPair.enchantments.map(({ law, ...e }) => e) };
+  say('EQP-06', d.kind === 'enchant' || imprintRefusal(made, 'warp-edge', { items: [] }) !== 'enchanted' || itemFindings(forgedPair).length === 0,
+    `imprinted Rare at the Item Maker: ${d.kind}${d.text ? ` ("${d.text}")` : ''}; enchanted Rare at the Reforge's imprint: ${imprintRefusal(made, 'warp-edge', { items: [] })}; `
+    + `law: row laid at ${made.enchantments.at(-1).law} beside an imprint ${JSON.stringify(itemFindings(forgedPair))}, the same pair laid before law 18 ${JSON.stringify(itemFindings(oldPair))}`);
 }
 
-// EQP-10: REFORGES_MAX is a counter clamp; the refusal never reads it.
+// EQP-08: the per-wearer caps were never shown; an unidentified worn piece's lines work unseen.
+// R5.3: the item card names each capped kind's worn-together top, and an unidentified piece says its lines work.
+{
+  const { rarityLines, wearerCapLine } = await import('../../src/items/lootRarity.js');
+  const { THORNS_CAP } = await import('../../src/items/lootPowers.js');
+  const plate = { group: 'Armor', templateIndex: 102, material: 9, rarity: 'rare', isIdentified: true, affixes: [{ id: 'thorns', value: 6 }, { id: 'armor', value: 10 }, { id: 'stat', param: 'endurance', value: 8 }] };
+  const shown = rarityLines(plate);
+  const hidden = rarityLines({ ...plate, isIdentified: false, enchantments: [{ type: 2, param: 1 }] });
+  const capLine = wearerCapLine(plate);
+  say('EQP-08', !capLine || !shown.includes(capLine) || hidden.length <= 2, `THORNS_CAP ${THORNS_CAP}: card line ${JSON.stringify(capLine)}; unidentified card ${JSON.stringify(hidden)}`);
+}
+
+// EQP-09: classic artifacts bypassed every cap: the Ring of Namira reflected 100% (200% vs undead), lethal; Mehrunes'
+// Razor slew any target that failed its save. R5.3: the reflection is at most ITEMS.REFLECT_MOST of the blow and never
+// the last point; the Razor slays no player, boss or elite.
+{
+  const art = await import('../../src/items/artifactEffects.js');
+  const { ITEMS } = await import('../../src/combat/balance/items.js');
+  const { MOBILE_TYPES } = await import('../../src/characters/mobileTypes.js');
+  const ring = { group: 'Jewellery', templateIndex: 135, artifact: true, enchantments: [{ type: 26, param: art.ARTIFACTS.RingOfNamira }] };
+  const wearer = { isPlayer: true, equip: { slots: [ring] }, items: [ring] };
+  const reflect = (mobileType, hp, damage) => { const a = { mobileType, health: hp }; art.onPlayerStruckByEnemy(a, wearer, damage); return hp - a.health; };
+  const undead = reflect(MOBILE_TYPES.Lich, 1000, 100), weak = reflect(MOBILE_TYPES.Lich, 30, 100), human = reflect(MOBILE_TYPES.Knight ?? 141, 1000, 100);
+  const razor = art.SPECIAL_ARTIFACT_HANDLERS.get(art.ARTIFACTS.MehrunesRazor).strikes;
+  const fail = () => 0.999;   // the target fails its Magic save
+  const onBoss = razor({ target: { health: 5000, staffBoss: true, pacifyImmune: true, stats: { willpower: 0 } }, item: ring, rolls: fail });
+  const onFoe = razor({ target: { health: 500, stats: { willpower: 0 } }, item: ring, rolls: fail });
+  say('EQP-09', undead > 100 * ITEMS.REFLECT_MOST || weak >= 30 || onBoss != null,
+    `Namira on a 100 blow: undead back ${undead}, human back ${human}, undead at 30 HP back ${weak} (cap ${ITEMS.REFLECT_MOST * 100}%, never the last point); `
+    + `Razor on a failed save: staff boss ${JSON.stringify(onBoss)}, plain foe ${JSON.stringify(onFoe)}`);
+}
+
+// EQP-10: REFORGES_MAX was a counter clamp; the refusal never read it. R5.3: a piece reforged REFORGES_MAX times takes no more.
 {
   const { reforgeRefusal } = await import('../../src/items/reforge.js');
-  const src = reforgeRefusal.toString();
-  say('EQP-10', !/REFORGES_MAX|reforgeCount|reforges/.test(src), `reforgeRefusal reads no reforge count; REFORGES_MAX=${REFORGES_MAX}`);
+  const { reforgeAffix, reforgeChoices } = await import('../../src/items/lootRarity.js');
+  const piece = { ...createWeapon(120, 9), rarity: 'magic', isIdentified: true, reforges: REFORGES_MAX, affixes: [{ id: 'damage', value: 8 }] };
+  const why = reforgeRefusal(piece, 0, { items: [], goldPieces: 1e9 });
+  const choice = reforgeChoices(piece, 0)[0];
+  const line = reforgeAffix({ ...piece }, 0, choice);
+  say('EQP-10', why !== 'spent' || line != null, `piece at REFORGES_MAX ${REFORGES_MAX}: reforgeRefusal=${why}, reforgeAffix gives ${JSON.stringify(line)}`);
 }
 
 // EQP-12: shop-only Legendary records register only in client modules, so the account worker's law flags them.

@@ -71,7 +71,8 @@ export function enchantmentRowCost(e) {
 export const makerLaid = (e) => e?.enchantCost !== undefined;
 // The item law version a row is laid under. The law judges a stamped row by the rules of its version and leaves
 // unstamped rows (laid before law 17) as they were. Raise it with ITEM_LAW_VERSION when the law adds a maker rule.
-export const MAKER_ROW_LAW = 17;
+// 18: a row laid from law 18 never joins an imprinted Rare (EQP-06).
+export const MAKER_ROW_LAW = 18;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
@@ -133,8 +134,11 @@ export const NO_ENCHANTMENTS_PREPARED = 'You have not prepared enchantments for 
 export const CANNOT_ENCHANT_MORE_POWERS = 'You cannot enchant this item with any more powers.';
 export const NO_MORE_SIDE_EFFECTS = 'No further side-effects may be enchanted in this item.';
 
-export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item);
+// R5.3 (EQP-06): an imprinted Rare already holds its one power, so the Item Maker takes it no more.
+export const imprintedPiece = (item) => typeof item?.imprint === 'string';
+export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || imprintedPiece(item);
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
+export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';
 
 export function openPickerDecision(selectingPowers, { item = null, powers = [], sideEffects = [] } = {}) {
   if (!item) return { kind: 'refuse', text: ITEM_MUST_BE_SELECTED };
@@ -147,6 +151,7 @@ export function openPickerDecision(selectingPowers, { item = null, powers = [], 
 
 export function enchantDecision(item, powers = [], sideEffects = [], { gold = 0, discountPct = 0, souls = null } = {}) {
   if (!item) return { kind: 'noItem', text: ITEM_MUST_BE_SELECTED };
+  if (imprintedPiece(item)) return { kind: 'refused', text: t('enchant.imprinted', IMPRINT_TAKES_NO_ENCHANTMENT) };
   if (itemMakerRefuses(item)) return { kind: 'refused', text: AETHERIC_TAKES_NO_ENCHANTMENT };
   if (powers.length === 0 && sideEffects.length === 0) {
     return { kind: 'noEnchantments', text: localizedText('noEnchantments', NO_ENCHANTMENTS_PREPARED) };

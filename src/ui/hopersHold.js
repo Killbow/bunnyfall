@@ -4,6 +4,7 @@ import { materialLabel } from '../professions/profItems.js';
 import { characterIdOf } from '../characters/characterId.js';
 import { isEquipped } from '../characters/equip.js';
 import { itemIsIdentified } from '../trade/tradeModes.js';
+import { hasMakerRows, IMPRINT_LAW } from '../items/lootRarity.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 import { holdStyle } from './hopersHoldStyle.js';
@@ -127,14 +128,15 @@ export function openHold(deps) {
           else note.textContent = 'Could not equip '+r.name+'.';
         })); continue;
       }
-      const eligible = it => it.group === 'Weapons' && it.rarity === 'rare' && !it.imprint && !isEquipped(it) && itemIsIdentified(it);
+      // R5.3 (EQP-06): one power to a Rare, so a piece the Item Maker enchanted takes no imprint; the stamp names the law.
+      const eligible = it => it.group === 'Weapons' && it.rarity === 'rare' && !it.imprint && !hasMakerRows(it) && !isEquipped(it) && itemIsIdentified(it);
       const weapons = deps.items().filter(eligible), choices = el('select');
       choices.setAttribute('aria-label','Weapon for '+r.name);
-      if (!weapons.length) { row.append(el('span','Bring an identified, unequipped Rare weapon with no imprint.')); continue; }
+      if (!weapons.length) { row.append(el('span','Bring an identified, unequipped Rare weapon with no imprint and no Item Maker enchantment.')); continue; }
       for (const it of weapons) choices.append(el('option',it.shortName || it.name || 'Rare weapon'));
       row.append(choices, button('Apply imprint', () => {
         const it = weapons[choices.selectedIndex];
-        if (deps.items().includes(it) && eligible(it)) { it.imprint = r.id; deps.saved?.(); note.textContent = 'Applied '+r.name+'.'; }
+        if (deps.items().includes(it) && eligible(it)) { it.imprint = r.id; it.imprintLaw = IMPRINT_LAW; deps.saved?.(); note.textContent = 'Applied '+r.name+'.'; }
         render();
       }));
     }

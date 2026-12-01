@@ -117,7 +117,7 @@ export function rollSunkenSovereign(rolls = Math.random) {
   return rolls() < SERPENT_GILDED_CHANCE ? mintGilded(SUNKEN_SOVEREIGN) : null;
 }
 
-const NEVER_ON_GILDED = Object.freeze(['sigil', 'legendary', 'aetheric', 'imprint', 'cursed', 'socket', 'sockets', 'reforged', 'reforges', 'honed', 'exalted']);
+const NEVER_ON_GILDED = Object.freeze(['sigil', 'legendary', 'aetheric', 'imprint', 'imprintLaw', 'cursed', 'socket', 'sockets', 'reforged', 'reforges', 'honed', 'exalted']);
 
 // A static roll has no band: the wire check holds every line to its record exactly, so one number off fails.
 /** @param {any} item */

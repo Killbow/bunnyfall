@@ -19,6 +19,7 @@ related:
 invariants:
   - "Legendary powers and active proc affixes trigger only for the local player entity (`mine`) against non-player enemies; hits against another player (`target.isPlayer`) return null so PvP duels stay unaffected."
   - "`wornPowers` deduplicates equipped items by power ID, so wearing multiple copies of the same Legendary power grants its effect only once."
+  - "The worn caps (`THORNS_CAP`, `LEECH_CAP`, `FOCUS_CAP`, `CAST_SPEED_CAP`, `POTENCY_CAP`, `WELLSPRING_CAP`) come from `ITEMS.WEARER_CAPS` (`src/combat/balance/items.js`); the item card names them (`wearerCapLine`, R5.3)."
   - "Armor thorns damage caps at `THORNS_CAP = 10` per incoming blow, and reflected thorns damage in `src/player/playerDoor.js` (`paidBack`) never reduces an attacker below 1 HP."
   - "Jewelry focus, casting speed, and life leech clamp at `FOCUS_CAP = 30`%, `CAST_SPEED_CAP = 30`%, and `LEECH_CAP = 10`%."
   - "Total magicka cost reduction clamps at `SPELL_CUT_MOST = 50`% and total damage-spell amplification clamps at `SPELL_POWER_MOST = 50`%."
