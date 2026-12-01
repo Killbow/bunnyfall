@@ -48,7 +48,7 @@ import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
 import { createSkinSwapPuff } from '../render/skinSwapPuff.js';
-import { lookSkinId } from '../characters/customSkins.js';
+import { lookSkinId, skinArtState } from '../characters/customSkins.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { concealBits, hasActiveEffect, lookConcealBits } from '../magic/effects.js';
 import { COURT_TEXT, courtArenaAt } from '../world/gateArena.js';
@@ -1480,8 +1480,10 @@ export function createOnlineWorld(shared) {
   const skinPuffFrame = (list, dt) => {
     for (const d of list) if (d._skinSwapAt > (d._skinPuffAt ?? 0) && d.shown) { d._skinPuffAt = d._skinSwapAt; skinPuff.at(shared.onlineToScene(d.shown), CAPSULE_HEIGHT); }
     const mine = lookSkinId();
-    if (_puffSkin !== undefined && mine !== _puffSkin) skinPuff.at(player.pos, CAPSULE_HEIGHT);
-    _puffSkin = mine;
+    if (!mine || skinArtState(mine) === 'ready') {
+      if (_puffSkin !== undefined && mine !== _puffSkin) skinPuff.at(player.pos, CAPSULE_HEIGHT);
+      _puffSkin = mine;
+    }
     skinPuff.frame(dt);
   };
   const peerFlashFrame = () => {

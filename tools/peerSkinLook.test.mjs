@@ -10,7 +10,7 @@ const B = 'sk-bbbbbbbbbbbb';
 const art = (/** @type {string} */ id) => ({ id, owner: 'o', name: id, height: 1, w: 1, h: 1, front: new Uint8Array(4), back: new Uint8Array(4) });
 const lookOf = (/** @type {string} */ sk) => ({ race: 'Breton', gender: 'male', faceIndex: 0, sk, items: [] });
 
-beforeEach(() => { cs._resetSkinsForTests(); setSkinHidden('o', false); });
+beforeEach(() => { cs._resetSkinsForTests(); setSkinHidden('o', false); cs.connectSkins(() => ({ fetch: () => new Promise(() => {}), base: 'http://x' })); });
 
 test('keeps the old skin while the new one loads', () => {
   cs._seedSkinForTests(art(A));
@@ -59,4 +59,32 @@ test('a first look that is still loading shows the plain body and no swap time',
   cs._seedSkinForTests(art(A));
   assert.equal(peerLook(peer).sk, A);
   assert.equal(peer._skinSwapAt, undefined);
+});
+
+test('a failed fetch falls to the plain look', async () => {
+  cs._seedSkinForTests(art(A));
+  const peer = { sub: 'o', look: lookOf(A) };
+  peerLook(peer);
+  cs.connectSkins(() => ({ fetch: async () => { throw new Error('down'); }, base: 'http://x' }));
+  peer.look = lookOf(B);
+  assert.equal(peerLook(peer).sk, A);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal('sk' in peerLook(peer), false);
+});
+
+test('a load that never resolves stops holding after 8 s', () => {
+  cs._seedSkinForTests(art(A));
+  const real = Date.now;
+  let t = real();
+  Date.now = () => t;
+  try {
+    const peer = { sub: 'o', look: lookOf(A) };
+    peerLook(peer);
+    peer.look = lookOf(B);
+    assert.equal(peerLook(peer).sk, A);
+    t += 7000;
+    assert.equal(peerLook(peer).sk, A);
+    t += 1500;
+    assert.equal('sk' in peerLook(peer), false);
+  } finally { Date.now = real; }
 });

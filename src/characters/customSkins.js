@@ -64,10 +64,12 @@ export function skinArtOf(/** @type {unknown} */ id) {
   if (!e || (!e.loading && (e.failedUntil ?? 0) <= Date.now())) fetchSkin(/** @type {string} */ (id));
   return null;
 }
+/** @returns {'ready'|'loading'|'gone'|'failed'} 'failed' is a fetch that errored, until its retry window ends. */
 export function skinArtState(/** @type {unknown} */ id) {
   const e = skinIdOk(id) ? _skins.get(/** @type {string} */ (id)) : undefined;
   if (e?.art) return 'ready';
-  return e?.gone && (e.failedUntil ?? 0) > Date.now() ? 'gone' : 'loading';
+  if ((e?.failedUntil ?? 0) > Date.now() && !e?.loading) return e?.gone ? 'gone' : 'failed';
+  return 'loading';
 }
 export function setLookSkin(/** @type {string | null | undefined} */ id) {
   if (id === _look) return;

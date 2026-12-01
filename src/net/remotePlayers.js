@@ -228,6 +228,7 @@ export const lookKey = (look) => {
 
 const uint = (v, max = 1e6) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : null);
 
+export const SKIN_HOLD_MS = 8000;
 export function peerLook(peer) {
   const look = peer?.look;
   if (!look?.sk) return look;
@@ -236,7 +237,9 @@ export function peerLook(peer) {
   const ok = !!art && shown && art.owner === peer.sub;
   const c = peer._skinLook;
   // While new art loads the peer keeps the skin it already wore, so a swap never shows the plain body.
-  const held = !ok && shown && !art && skinArtState(look.sk) === 'loading' && !!c?.out?.sk && skinArtState(c.out.sk) === 'ready';
+  const now = Date.now();
+  const since = c?.mode === 2 && c.from.sk === look.sk ? c.heldSince : now;
+  const held = !ok && shown && !art && skinArtState(look.sk) === 'loading' && now - since < SKIN_HOLD_MS && !!c?.out?.sk && skinArtState(c.out.sk) === 'ready';
   const mode = ok ? 1 : held ? 2 : 0;
   if (c && c.from === look && c.mode === mode) return c.out;
   let out = look;
@@ -245,7 +248,7 @@ export function peerLook(peer) {
   const pending = !!c && (c.pending || c.from.sk !== look.sk);
   let swapped = false;
   if (c && pending && c.out?.sk !== out.sk) { peer._skinSwapAt = Date.now(); swapped = true; }
-  peer._skinLook = { from: look, mode, out, pending: pending && !swapped };
+  peer._skinLook = { from: look, mode, out, pending: pending && !swapped, heldSince: held ? since : 0 };
   return out;
 }
 export const peerWearsSkin = (peer) => !!peerLook(peer)?.sk;

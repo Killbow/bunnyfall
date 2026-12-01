@@ -48,11 +48,11 @@ test('skinArtState: ready when held, loading while asked, gone after skin-gone',
   assert.equal(cs.skinArtState(B), 'gone');
 });
 
-test('a network failure stays loading', async () => {
+test('a network failure reads as failed until its retry window ends', async () => {
   cs.connectSkins(() => ({ fetch: async () => { throw new Error('down'); }, base: 'http://x' }));
   cs.skinArtOf(B);
   await new Promise((r) => setTimeout(r, 20));
-  assert.equal(cs.skinArtState(B), 'loading');
+  assert.equal(cs.skinArtState(B), 'failed');
 });
 
 test('refreshSkins reads the worn id and the approved list and fires listeners', async () => {
