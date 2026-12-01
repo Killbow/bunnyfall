@@ -174,13 +174,20 @@ export function martialDamageMod(entity, dmg) {
   _s.guardOwed = owed - cut;
   return Math.max(0, dmg - cut);
 }
+const evadeOneIn = (id) => (id === 'bladedancer' ? N.dancersStep.oneIn : id === 'shadowdancer' && _now() < _s.evadeUntil ? N.phantomStrike.oneIn : 0);
 export function martialEvade(entity) {
   const id = awakeMartialId(entity);
   if (!id || !pendingPlayerBlow()) return false;
-  const oneIn = id === 'bladedancer' ? N.dancersStep.oneIn : id === 'shadowdancer' && _now() < _s.evadeUntil ? N.phantomStrike.oneIn : 0;
+  const oneIn = evadeOneIn(id);
   if (!(oneIn > 0) || !(_rand() < 1 / oneIn)) return false;
   say(t('martial.say.evade', 'You dodge the attack.'));
   return true;
+}
+/** R4.1: the evade chance (0..1) the door counts in the guard floor. */
+export function martialEvadeChance(entity) {
+  const id = awakeMartialId(entity);
+  const oneIn = id && pendingPlayerBlow() ? evadeOneIn(id) : 0;
+  return oneIn > 0 ? 1 / oneIn : 0;
 }
 /**
  * @param {any} entity
@@ -287,7 +294,7 @@ registerWeaponBlowMod(MARTIAL_POWERS, martialBlow);
 registerPlayerStrikeListener(MARTIAL_POWERS, martialStrike);
 registerSwingPaceMod(MARTIAL_POWERS, martialPace);
 registerPlayerDamageMod(MARTIAL_POWERS, martialDamageMod);
-registerPlayerBlowEvasion(MARTIAL_POWERS, martialEvade);
+registerPlayerBlowEvasion(MARTIAL_POWERS, martialEvade, martialEvadeChance);
 registerPlayerHurtListener(MARTIAL_POWERS, martialHurt);
 registerMagicRoundHook(MARTIAL_POWERS, martialRound);
 registerPlayerKillListener(MARTIAL_POWERS, martialKill);

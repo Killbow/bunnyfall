@@ -7,7 +7,11 @@ import { applySpell } from '../../src/magic/effects.js';
 import { savingChance, savingThrow, ELEMENTS, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
 // S4.1 block: a fire saving throw whose first roll decides the ward and the rest the save (fixed 0.0 = always lands).
 const savingThrowProbe = (t, wardRoll) => { let first = true; return savingThrow(ELEMENTS.Fire, EFFECT_FLAGS.Fire, t, 0, () => (first ? ((first = false), wardRoll()) : 0.99)); };
-import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod, setOneShotGuardClock, ONE_SHOT_GUARD_S } from '../../src/characters/playerEntity.js';
+import { hurtPlayer, setFoeBlowProbe, registerPlayerDamageMod, registerPlayerBlowEvasion, registerPlayerBlowCap, setOneShotGuardClock, ONE_SHOT_GUARD_S } from '../../src/characters/playerEntity.js';
+import { GUARD_TOPS, guardRoom } from '../../src/characters/powerCeiling.js';
+import { noteTailGuard } from '../../src/combat/core/playerDoor.js';
+import { guardComposite, GUARD_FLOOR } from '../../src/combat/balance/defence.js';
+import { mulberry } from '../heroMeasure.mjs';
 import { reviveForPlay } from '../../src/player/deathRespawn.js';
 import { takeSavedCooldowns, giveSavedCooldowns } from '../../src/saves/savedCooldowns.js';
 import { cooldownLeft } from '../../src/systems/vampire/disciplines.js';
@@ -171,7 +175,46 @@ export function probes() {
     registerPlayerDamageMod('audit-probe', (_e, d) => Math.floor(d * 0.4));
     hurtPlayer(e, 1);
     registerPlayerDamageMod('audit-probe', null);
-    check('STA-zero-floor', e.health === 100, `a 1-damage blow through a 60% registered guard leaves health ${e.health} (playerDamageMods floors at 0, not 1: whole-point guards can erase small blows)`);
+    check('STA-zero-floor', e.health === 100, `a 1-damage blow through a 60% registered guard leaves health ${e.health} (a mod that returns 0 is a veto, and the R4.1 floor does not lift a vetoed blow: whole-point guards can still erase a 1-point blow)`);
+  }
+  // 5b. R4.1 guard floor (STA-03, fixed by R4.1): every guard registry at its top (through the production guardRoom),
+  //     a tail guard (shield-block 18% x racial 15%) and a 60% evasion, through hurtPlayer: the expected share of the
+  //     naked blow that lands is the floored composite, never under 15%. Before R4.1 the same stack kept 0.8%.
+  {
+    const N = 20000, DMG = 1000, TAIL = 0.82 * 0.85, EVADE = 0.6;
+    const r = mulberry(4401);
+    const e = { isPlayer: true, maxHealth: 1e9, health: 1e9, activeEffects: [] };
+    registerPlayerDamageMod('audit-guards', (_e, d) => { let k = 1; for (const [reg, top] of Object.entries(GUARD_TOPS)) k *= 1 - guardRoom(top, reg) / 100; return Math.round(d * k); });
+    registerPlayerBlowEvasion('audit-evade', () => r() < EVADE, () => EVADE);
+    setFoeBlowProbe(() => true);
+    let taken = 0, evaded = 0;
+    for (let i = 0; i < N; i++) {
+      e.health = e.maxHealth;
+      noteTailGuard(e, TAIL);
+      hurtPlayer(e, Math.round(DMG * TAIL));
+      const d = e.maxHealth - e.health;
+      taken += d; if (d === 0) evaded++;
+    }
+    setFoeBlowProbe(null);
+    registerPlayerBlowEvasion('audit-evade', null);
+    registerPlayerDamageMod('audit-guards', null);
+    const keep = taken / (N * DMG);
+    const raw = TAIL * Object.values(GUARD_TOPS).reduce((k, top) => k * (1 - top / 100), 1) * (1 - EVADE);
+    const want = guardComposite(raw);
+    fixed('STA-guard-floor', keep >= GUARD_FLOOR && Math.abs(keep - want) < 0.01,
+      `guard registries at their tops x tail ${TAIL.toFixed(3)} x evasion ${EVADE} (evaded ${(evaded / N * 100).toFixed(1)}%): raw keep ${(raw * 100).toFixed(2)}% -> landed ${(keep * 100).toFixed(2)}% of the naked blow (curve ${(want * 100).toFixed(2)}%, floor ${GUARD_FLOOR * 100}%)`);
+  }
+  // 5c. R4.1: a hit cap (Unyielding) applies after the floor, the Shield pool after the cap: 1000 through a 99% guard
+  //     floors to ~200, then the cap of 100 holds it at 100 (a cap before the floor would have let ~20 through).
+  {
+    const e = { isPlayer: true, maxHealth: 1e6, health: 1e6, activeEffects: [] };
+    registerPlayerDamageMod('audit-guard99', (_e, d) => Math.round(d * 0.01));
+    registerPlayerBlowCap('audit-cap', (_e, d) => Math.min(d, 100));
+    hurtPlayer(e, 1000);
+    registerPlayerBlowCap('audit-cap', null);
+    registerPlayerDamageMod('audit-guard99', null);
+    const took = e.maxHealth - e.health;
+    fixed('STA-cap-after-floor', took === 100, `1000 through a 99% guard (floor ${(guardComposite(0.01) * 100).toFixed(1)}%) and a cap of 100 -> ${took}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);

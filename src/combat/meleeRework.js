@@ -144,7 +144,7 @@ registerArmorPierce((attacker, _target, weapon) => {
   if (!MELEE_REWORK.on || !attacker?.isPlayer) return 0;
   return inFamily('breaker', weapon) ? STRENGTH.BREAKER : inFamily('pierce', weapon) ? STRENGTH.PIERCE : 0;
 });
-registerBlowTakenMod('shield-block', (_attacker, target, _weapon, info) => (info?.kind === 'spell' ? 1 : 1 - shieldBlockShare(target)));
+registerBlowTakenMod('shield-block', (_attacker, target, _weapon, info) => (info?.kind === 'spell' ? 1 : 1 - shieldBlockShare(target)), { guard: true });
 registerSwingBurden((ctx) => {
   if (!MELEE_REWORK.on || !ctx?.entity?.isPlayer) return 1;
   // Weapon type 15 is the bare hand.

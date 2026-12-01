@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Damage reductions you take now add up to a limit. Your guards (gear and set powers, Firmament stars, paths, a shield's block, racial guards, Bulwark and every chance to evade a blow) still stack, but together they flatten out: the first 60% counts in full, more counts less and less, and at least 15% of every blow that gets past your armour still reaches you. The best-guarded tanks take noticeably more damage (about a fifth of a blow instead of almost nothing); most characters will not notice. Unyielding and Shield spells now work after this limit.
 - Fixed: When a sneak attack or backstab with a two-handed weapon is also a critical hit, the foes beside your target now take their full share of the critical through the cleave. They were taking less than from a plain critical swing.
 - New: Everyone gets one free Psijic Seal for a free character reset (Firmament stars and paths included) with this combat rebalance. Online it is one per account (sign in with your account to receive it); offline one per character.
 - New: If a spell you made at the Spell Maker costs more magicka now, the gold you paid to make it is given back to you the first time you load your character. Your spells all stay in your spellbook.

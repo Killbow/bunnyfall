@@ -116,6 +116,8 @@ export function pathEvade(entity) {
   say(t('schools.say.foresight', 'Foresight: you saw the blow coming.'));
   return true;
 }
+/** R4.1: the evade chance (0..1) the door counts in the guard floor. */
+export const pathEvadeChance = (entity) => (awakePathId(entity) === 'seer' && pendingPlayerBlow() ? 1 / N.foresight.oneIn : 0);
 export function pathDamageMod(entity, dmg) {
   if (awakePathId(entity) !== 'warden' || !pendingPlayerBlow() || !(_now() < _s.guardUntil)) return dmg;
   const owed = (dmg * guardRoom(N.livingAegis.lighter, 'arcane')) / 100 + _s.guardOwed;
@@ -233,7 +235,7 @@ registerSpellCostMod(ARCANE_POWERS, pathCastCost);
 registerCastSpeedMod(ARCANE_POWERS, pathCastSpeed);
 registerEntityFold(ARCANE_POWERS, pathFold);
 registerPlayerDamageMod(ARCANE_POWERS, pathDamageMod);
-registerPlayerBlowEvasion(ARCANE_POWERS, pathEvade);
+registerPlayerBlowEvasion(ARCANE_POWERS, pathEvade, pathEvadeChance);
 registerPlayerHurtListener(ARCANE_POWERS, pathHurt);
 registerMagicRoundHook(ARCANE_POWERS, pathRound);
 registerPlayerKillListener(ARCANE_POWERS, pathKill);

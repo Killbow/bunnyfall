@@ -119,6 +119,11 @@ export function firmamentEvade(entity) {
   if (!c.evade || !pendingPlayerBlow()) return false;
   return _rand() * 100 < c.evade;
 }
+/** R4.1: the evade chance (0..1) the door counts in the guard floor. */
+export function firmamentEvadeChance(entity) {
+  const c = fight(entity);
+  return c.evade && pendingPlayerBlow() ? Math.min(100, c.evade) / 100 : 0;
+}
 export const firmamentAbsorb = (target) => fight(target).absorb ?? 0;
 
 const neverCounts = (e) => !!e?.isPlayer || !!e?.peer || e?.mobileType === KNIGHT_CITY_WATCH || e?.team === 'PlayerAlly' || e?.mobileTeam === 'PlayerAlly';
@@ -155,7 +160,7 @@ registerSpellPierceMod(FIRMAMENT_POWERS, firmamentSpellPierce);
 registerSpellCostMod(FIRMAMENT_POWERS, firmamentCastCost);
 registerCastSpeedMod(FIRMAMENT_POWERS, firmamentCastSpeed);
 registerPlayerDamageMod(FIRMAMENT_POWERS, firmamentDamage);
-registerPlayerBlowEvasion(FIRMAMENT_POWERS, firmamentEvade);
+registerPlayerBlowEvasion(FIRMAMENT_POWERS, firmamentEvade, firmamentEvadeChance);
 registerAbsorptionChance(FIRMAMENT_POWERS, firmamentAbsorb);
 registerPlayerKillListener(FIRMAMENT_POWERS, firmamentKill);
 registerMagicRoundHook(FIRMAMENT_POWERS, firmamentRound);

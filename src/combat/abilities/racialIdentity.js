@@ -52,13 +52,20 @@ export function racialPace(entity, mode, motor, outdoors = false) {
   return trait?.pace === mode && meets(trait.condition, entity, motor, outdoors) ? 1 + TRAIT_SHARE : 1;
 }
 
-export function racialGuardDamage(damage, attacker, target, kind) {
-  if (!(damage > 0) || !previewPhysicalActor(target) || !attacker || attacker.isPlayer || attacker.peer) return damage;
+/** The share of a foe's blow a racial guard keeps (1 when none applies); R4.1's guard floor counts it. */
+export function racialGuardKeep(attacker, target, kind) {
+  if (!previewPhysicalActor(target) || !attacker || attacker.isPlayer || attacker.peer) return 1;
   const trait = RACIAL_TRAITS[racialKey(target)];
-  if (!trait?.guard) return damage;
+  if (!trait?.guard) return 1;
   const matches = trait.guard === kind || (trait.guard === 'physical' && (kind === 'melee' || kind === 'arrow'));
-  if (!matches || !meets(trait.guardCondition, target, motors.get(target))) return damage;
-  return Math.max(1, Math.round(damage * (1 - (trait.guardShare ?? TRAIT_SHARE))));
+  if (!matches || !meets(trait.guardCondition, target, motors.get(target))) return 1;
+  return 1 - (trait.guardShare ?? TRAIT_SHARE);
+}
+
+export function racialGuardDamage(damage, attacker, target, kind) {
+  if (!(damage > 0)) return damage;
+  const keep = racialGuardKeep(attacker, target, kind);
+  return keep === 1 ? damage : Math.max(1, Math.round(damage * keep));
 }
 
 export function setRacialAccuracy(entity, profile) {

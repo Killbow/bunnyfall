@@ -21,7 +21,7 @@ import { showFollowUp } from '../ui/hitNumbers.js';
 import { careerTolerance, EFFECT_FLAGS } from '../magic/spellcast.js';
 import { lootRarityOn, validAffix, powerOf, registerLegendaryFind, readLines } from './lootRarity.js';
 import { equipTableOf } from '../characters/equip.js';
-import { registerPlayerDamageMod, registerPlayerDeathSave, registerPlayerHurtListener, playerEntity } from '../characters/playerEntity.js';
+import { registerPlayerDamageMod, registerPlayerDeathSave, registerPlayerHurtListener, registerPlayerBlowEvasion, registerPlayerBlowCap, playerEntity } from '../characters/playerEntity.js';
 import { registerPlayerKillListener } from '../player/playerKills.js';
 import { registerAbsorptionChance } from '../magic/absorption.js';
 import { registerMagicRoundHook, skyMinutes } from '../world/worldTick.js';
@@ -265,19 +265,40 @@ export function lootLanded(entity, attacker, took) {
   if (back > 0) door.hurtFoe(f, back);
 }
 
+// R4.1: Dawnward and the Raven's evasion are evasions (the door counts their chance in the guard floor), and
+// Unyielding is a hit cap after the floor; the percentage guards and Bulwark stay in lootDamageMod.
+const powerOfKind = (powers, k) => powers.find((p) => p.power.kind === k)?.power ?? null;
+export function lootEvade(entity) {
+  if (!mine(entity) || !pendingPlayerBlow()) return false;
+  const powers = wornPowers(entity);
+  if (!powers.length) return false;
+  const dawn = powerOfKind(powers, 'dawnward');
+  if (dawn && _s.charges >= dawn.charges) { _s.charges = 0; say('Dawnward turns the blow aside.'); return true; }
+  const raven = powerOfKind(powers, 'evade');
+  if (raven && _rand() * 100 < raven.chance) { say('You evade the blow.'); return true; }
+  return false;
+}
+/** The evasions' chance over a fight: Dawnward turns one blow in `charges + 1` aside, the Raven its chance. */
+export function lootEvadeChance(entity) {
+  if (!mine(entity)) return 0;
+  const powers = wornPowers(entity);
+  if (!powers.length) return 0;
+  const dawn = powerOfKind(powers, 'dawnward'), raven = powerOfKind(powers, 'evade');
+  const through = (dawn ? 1 - 1 / (dawn.charges + 1) : 1) * (raven ? 1 - Math.min(100, raven.chance) / 100 : 1);
+  return 1 - through;
+}
+export function lootBlowCap(entity, dmg) {
+  if (!mine(entity) || !(dmg > 0) || !(entity.maxHealth > 0)) return dmg;
+  const titan = powerOfKind(wornPowers(entity), 'unyielding');
+  return titan ? Math.min(dmg, Math.max(1, Math.ceil((entity.maxHealth * titan.most) / 100))) : dmg;
+}
 export function lootDamageMod(entity, dmg) {
   if (!mine(entity) || !(dmg > 0)) return dmg;
   const powers = wornPowers(entity);
   if (!powers.length) return dmg;
   const blow = pendingPlayerBlow();
   const now = _now();
-  const kind = (k) => powers.find((p) => p.power.kind === k)?.power ?? null;
-  if (blow) {
-    const dawn = kind('dawnward');
-    if (dawn && _s.charges >= dawn.charges) { _s.charges = 0; say('Dawnward turns the blow aside.'); return 0; }
-    const raven = kind('evade');
-    if (raven && _rand() * 100 < raven.chance) { say('You evade the blow.'); return 0; }
-  }
+  const kind = (k) => powerOfKind(powers, k);
   let d = dmg;
   const hex = kind('hex');
   if (blow && hex && hexed(blow.attacker, now)) d *= 1 - guardRoom(hex.less, 'loot') / 100;
@@ -287,8 +308,6 @@ export function lootDamageMod(entity, dmg) {
   if (blow && wall) d = Math.max(1, d - wall.less);
   const last = kind('laststand');
   if (last && share(entity) < last.below / 100) d *= 1 - guardRoom(last.less, 'loot') / 100;
-  const titan = kind('unyielding');
-  if (titan && entity.maxHealth > 0) d = Math.min(d, Math.max(1, Math.ceil((entity.maxHealth * titan.most) / 100)));
   return Math.max(dmg > 0 && d > 0 ? 1 : 0, Math.round(d));
 }
 export const LOOT_SPIRE_SAVES = Object.freeze({ grace: 'graceReady', vigil: 'vigilReady' });
@@ -469,6 +488,8 @@ registerCastSpeedMod(LOOT_POWERS, lootCastSpeed);
 registerSpellPowerMod(LOOT_POWERS, lootSpellPower);
 registerSpellPierceMod(LOOT_POWERS, lootSpellPierce);
 registerPlayerDamageMod(LOOT_POWERS, lootDamageMod);
+registerPlayerBlowEvasion(LOOT_POWERS, lootEvade, lootEvadeChance);
+registerPlayerBlowCap(LOOT_POWERS, lootBlowCap);
 registerPlayerDeathSave(LOOT_POWERS, lootDeathSave);
 registerPlayerHurtListener(LOOT_POWERS, lootHurt);
 registerPlayerKillListener(LOOT_POWERS, lootKill);

@@ -11,7 +11,7 @@ import { skillValue, SKILLS } from '../characters/skills.js';
 import { noteSkillChallenge } from '../characters/skillSoftcap.js';
 import { mentorArmorValue, mentorGearScale, mentorDamageTakenMult } from '../characters/mentorMode.js';
 import { RACES } from '../characters/races.js';
-import { previewPhysicalActor, previewRacialModifiers, racialGuardDamage } from './abilities/racialIdentity.js';
+import { previewPhysicalActor, previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
 // specialAdvantages.js, not rest.js: rest.js imports this file, and the cycle would leave the binding undefined.
 import { SPECIAL_ABILITY_BITS, PROFICIENCY_BITS } from '../characters/specialAdvantages.js';
 import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
@@ -23,7 +23,8 @@ import { totalWeight } from '../items/inventory.js';
 import { liveVampirism } from '../afflictions/racialLive.js';
 import { breakNormalPowerConcealment } from '../magic/concealment.js';
 import { localizedText } from '../ui/textManager.js';
-import { blowTaken } from './blowTaken.js';
+import { blowTaken, blowTakenGuardScale } from './blowTaken.js';
+import { noteTailGuard } from './core/playerDoor.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, openingBlow } from './openingPool.js';
@@ -431,6 +432,10 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
   addTerm(tail, { id: TAIL.registries, op: 'fn', fn: (d) => blowTaken(d, attacker, target, weapon, takenInfo) });
   addTerm(tail, { id: TAIL.racialGuard, op: 'fn', fn: (d) => racialGuardDamage(d, attacker, target, takenInfo.kind) });
   damage = resolveDamage(tail);
+  // R4.1: a foe blow at the player tells the player door what the tail's guards kept, for the guard floor.
+  if (target?.isPlayer && !target.peer && !attacker.isPlayer) {
+    noteTailGuard(target, damage > 0 ? blowTakenGuardScale(attacker, target, weapon, takenInfo) * racialGuardKeep(attacker, target, takenInfo.kind) : 1);
+  }
   if (damage > 0) breakNormalPowerConcealment(attacker);
   const whole = !(blowWeight < 1) || rolls() < blowWeight;
   // As in DFU, a player strike runs Strikes payloads even at 0 damage, and an enemy strike only above 0.

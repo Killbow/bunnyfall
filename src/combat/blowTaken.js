@@ -5,13 +5,28 @@
 
 /** @type {Map<string, (attacker: any, target: any, weapon: any, info: BlowTakenInfo) => number>} */
 const _mods = new Map();
+/** R4.1: the registrants that are a target's guards (shield-block share), counted in the player's guard floor. */
+const _guards = new Set();
 
-export function registerBlowTakenMod(name, fn) { if (typeof fn === 'function') _mods.set(name, fn); else _mods.delete(name); }
+export function registerBlowTakenMod(name, fn, { guard = false } = {}) {
+  if (typeof fn === 'function') _mods.set(name, fn); else _mods.delete(name);
+  if (typeof fn === 'function' && guard) _guards.add(name); else _guards.delete(name);
+}
 
 export function blowTakenScale(attacker, target, weapon = null, info = {}) {
   let k = 1;
   for (const fn of _mods.values()) {
     try { const m = fn(attacker, target, weapon, info ?? {}); if (Number.isFinite(m) && m > 0) k *= m; } catch { }
+  }
+  return k;
+}
+
+/** The product of the guard registrants alone (R4.1, the player door's floor reads it through the formula tail). */
+export function blowTakenGuardScale(attacker, target, weapon = null, info = {}) {
+  let k = 1;
+  for (const name of _guards) {
+    const fn = _mods.get(name);
+    try { const m = fn?.(attacker, target, weapon, info ?? {}); if (Number.isFinite(m) && m > 0) k *= m; } catch { }
   }
   return k;
 }

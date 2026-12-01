@@ -150,10 +150,31 @@ registerSavedCooldowns('guard', { take: (e) => ({ oneShot: oneShotGuardLeft(e) }
 let _foeBlow = () => false;
 export function setFoeBlowProbe(fn) { _foeBlow = typeof fn === 'function' ? fn : () => false; }
 const _evasions = new Map();
-export const registerPlayerBlowEvasion = namedRegistry(_evasions);
+const _evadeChances = new Map();
+// R4.1: an evasion may also tell its chance (0..1), so the guard floor counts it as expected value.
+export function registerPlayerBlowEvasion(name, fn, chanceOf = null) {
+  namedRegistry(_evasions)(name, fn);
+  namedRegistry(_evadeChances)(name, typeof fn === 'function' ? chanceOf : null);
+}
 function playerBlowEvaded(entity) {
   for (const fn of _evasions.values()) { try { if (fn(entity) === true) return true; } catch { } }
   return false;
+}
+/** The chance any registered evasion turns the blow in flight aside (independent rolls). */
+export function playerEvadeChance(entity) {
+  let through = 1;
+  for (const fn of _evadeChances.values()) {
+    try { const c = fn(entity); if (Number.isFinite(c) && c > 0) through *= 1 - Math.min(1, c); } catch { }
+  }
+  return 1 - through;
+}
+// R4.1: hit caps (Unyielding) apply after the guard floor and before the Shield pool.
+const _blowCaps = new Map();
+export const registerPlayerBlowCap = namedRegistry(_blowCaps);
+function playerBlowCaps(entity, dmg) {
+  let d = dmg;
+  for (const fn of _blowCaps.values()) { try { const n = fn(entity, d); if (Number.isFinite(n)) d = Math.max(0, Math.min(d, n)); } catch { } }
+  return d;
 }
 export function playerDamageMods(entity, dmg) {
   let d = dmg;
@@ -193,8 +214,9 @@ export function presentHeardDeath(entity) {
   return true;
 }
 
-// R2.4 (13 WP-20): the evasion, guard registries and Shield pool are the player door's (src/combat/core/playerDoor.js)
-const _playerDoorDeps = { foeBlow: () => _foeBlow(), evaded: playerBlowEvaded, mods: playerDamageMods, shield: damageShieldPool };
+// R2.4 (13 WP-20): the evasion, guard registries and Shield pool are the player door's (src/combat/core/playerDoor.js);
+// R4.1: the door floors the guard composite (evasion chances count) and applies the hit caps after the floor
+const _playerDoorDeps = { foeBlow: () => _foeBlow(), evaded: playerBlowEvaded, evadeChance: playerEvadeChance, mods: playerDamageMods, cap: playerBlowCaps, shield: damageShieldPool };
 export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null } = {}) {
   tellDoorOpen(entity);
   if (playerDamageWithheld()) return false;

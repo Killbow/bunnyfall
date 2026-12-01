@@ -33,7 +33,7 @@ related:
   - damage-packet-and-foe-door
 invariants:
   - "`calculateAttackDamage` (`src/combat/formulas.js`) gates material immunity, rolls `calculateSuccessfulHit`, and scales outgoing hits through `blowTaken` (`src/combat/blowTaken.js`)."
-  - "`hurtPlayer` (`src/characters/playerEntity.js`) runs evasion, `playerDamageMods`, and `damageShieldPool` through `applyPlayerDamage` (`src/combat/core/playerDoor.js`) (`shieldSoakOf` via `registerShieldSoakMod`) before subtracting health."
+  - "`hurtPlayer` (`src/characters/playerEntity.js`) runs evasion, `playerDamageMods`, the R4.1 guard floor, hit caps and `damageShieldPool` through `applyPlayerDamage` (`src/combat/core/playerDoor.js`) (`shieldSoakOf` via `registerShieldSoakMod`) before subtracting health."
   - "Both foe pools and the city watch send every blow on a foe through `applyFoeDamage` (`src/combat/core/foeDoor.js`, street, dungeon or guard mode); their `damageFoe` and `damageGuard` keep only the gates, the divert and the events after the health write."
   - "Online puppet blows divert to the owner over `hitFrame` (`server/src/message/frames/hit.js`) via `makeHitPend` (`src/net/hitPend.js`), while duels clip strikes in `duelFrame` (`server/src/message/frames/duel.js`)."
 traps:

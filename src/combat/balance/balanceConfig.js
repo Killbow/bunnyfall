@@ -56,3 +56,5 @@ export const BALANCE = Object.freeze({
   CROMWARK_WARD_SHARE: 0.1,
   CROMWARK_TITAN_HIT_SHARE: 0.25,
 });
+/** R4 (fix plan R4.1-R4.2, D2): the defence numbers and curves (./defence.js: guard floor, armour curve, glance). */
+export { DEFENCE, GUARD_FLOOR, guardComposite } from './defence.js';
