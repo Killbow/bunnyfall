@@ -8,15 +8,21 @@ import { skinIdOk } from '../net/skinLaw.js';
 /** @typedef {{ id: string, owner: string, name: string, height: number, w: number, h: number, front: Uint8Array, back: Uint8Array }} SkinArt */
 const RETRY_MS = 60_000;
 const RECHECK_MS = 10 * 60_000;
-/** @type {Map<string, { art?: SkinArt, at?: number, loading?: boolean, failedUntil?: number }>} */
+/** @type {Map<string, { art?: SkinArt, at?: number, loading?: boolean, failedUntil?: number, gone?: boolean }>} */
 const _skins = new Map();
 /** @type {(() => any) | null} */
 let _io = null;
 /** @type {string | null} */
 let _worn = null;
+/** The look's own pick (set by the looks runtime); undefined means use the account's worn skin. @type {string | null | undefined} */
+let _look = undefined;
+/** @type {Array<{ id: string, name: string }>} */
+let _approved = [];
 let _listeners = /** @type {Set<() => void>} */ (new Set());
 
 export const wornSkinId = () => _worn;
+export const lookSkinId = () => (_look !== undefined ? _look : _worn);
+export const approvedSkins = () => _approved;
 export const onSkinsChange = (/** @type {() => void} */ f) => { _listeners.add(f); return () => { _listeners.delete(f); }; };
 const changed = () => { for (const f of _listeners) { try { f(); } catch { } } };
 
@@ -40,14 +46,14 @@ async function fetchSkin(/** @type {string} */ id) {
     const io = _io?.();
     if (!io) throw new Error('no account');
     const r = await skinsGet(io, id);
-    if (!r?.ok) { if (r?.error === 'skin-gone') { e.art = undefined; e.failedUntil = Date.now() + RETRY_MS; e.loading = false; changed(); return; } throw new Error(String(r?.error ?? 'refused')); }
+    if (!r?.ok) { if (r?.error === 'skin-gone') { e.art = undefined; e.gone = true; e.failedUntil = Date.now() + RETRY_MS; e.loading = false; changed(); return; } throw new Error(String(r?.error ?? 'refused')); }
     const [front, back] = await Promise.all([decode(r.data.front), decode(r.data.back)]);
     if (front.w !== back.w || front.h !== back.h) throw new Error('sizes differ');
     e.at = Date.now();
     e.art = { id, owner: String(r.data.owner ?? ''), name: r.data.name, height: Number(r.data.height) || 1, w: front.w, h: front.h, front: front.rgba, back: back.rgba };
-    e.failedUntil = undefined;
+    e.failedUntil = undefined; e.gone = false;
     changed();
-  } catch { e.failedUntil = Date.now() + RETRY_MS; }
+  } catch { e.gone = false; e.failedUntil = Date.now() + RETRY_MS; }
   e.loading = false;
 }
 
@@ -58,13 +64,34 @@ export function skinArtOf(/** @type {unknown} */ id) {
   if (!e || (!e.loading && (e.failedUntil ?? 0) <= Date.now())) fetchSkin(/** @type {string} */ (id));
   return null;
 }
-export const ownSkinArt = () => (_worn ? skinArtOf(_worn) : null);
+export function skinArtState(/** @type {unknown} */ id) {
+  const e = skinIdOk(id) ? _skins.get(/** @type {string} */ (id)) : undefined;
+  if (e?.art) return 'ready';
+  return e?.gone && (e.failedUntil ?? 0) > Date.now() ? 'gone' : 'loading';
+}
+export function setLookSkin(/** @type {string | null | undefined} */ id) {
+  if (id === _look) return;
+  _look = id;
+  changed();
+}
+export const ownSkinArt = () => { const id = lookSkinId(); return id ? skinArtOf(id) : null; };
+
+/** Asks the account service which skins are mine and which is worn; fires the change listeners. */
+export async function refreshSkins() {
+  const door = _io?.();
+  if (!door) return;
+  try {
+    const r = await skinsMine(door);
+    if (!r?.ok) return;
+    _worn = skinIdOk(r.data?.worn) ? r.data.worn : null;
+    _approved = (Array.isArray(r.data?.skins) ? r.data.skins : []).filter((/** @type {any} */ k) => k?.status === 'approved' && skinIdOk(k.id)).map((/** @type {any} */ k) => ({ id: k.id, name: String(k.name ?? '') }));
+    changed();
+  } catch { }
+}
 
 export function connectSkins(/** @type {() => any} */ io) {
   _io = io;
-  const door = io();
-  if (!door) return;
-  skinsMine(door).then((r) => { if (r?.ok) { _worn = skinIdOk(r.data?.worn) ? r.data.worn : null; changed(); } }).catch(() => {});
+  return refreshSkins();
 }
 
 export async function wearSkin(/** @type {string|null} */ id) {
@@ -75,4 +102,7 @@ export async function wearSkin(/** @type {string|null} */ id) {
   return r;
 }
 
-export function _resetSkinsForTests() { _skins.clear(); _worn = null; _io = null; _listeners = new Set(); }
+export function _resetSkinsForTests() { _skins.clear(); _worn = null; _look = undefined; _approved = []; _io = null; _listeners = new Set(); }
+
+/** @param {SkinArt} art */
+export function _seedSkinForTests(art) { _skins.set(art.id, { art, at: Date.now() }); }

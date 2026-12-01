@@ -1,7 +1,7 @@
 // @ts-check
 import { composePaperDollPixels } from '../ui/paperDoll.js';
 import { skinShownFor } from '../characters/skinHide.js';
-import { skinArtOf, wornSkinId } from '../characters/customSkins.js';
+import { skinArtOf, lookSkinId } from '../characters/customSkins.js';
 import { equipTableOf } from '../characters/equip.js';
 import { createEquipTable } from '../characters/equipTable.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
@@ -196,7 +196,7 @@ export function ownLayeredGear(entity = null) {
   } catch { return null; }
 }
 
-export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = wornSkinId() } = {}) {
+export function composeLook(entity, { eotbSet = ownEotbSet(), layered = ownLayeredGear(entity), skin = lookSkinId() } = {}) {
   const items = [];
   const table = entity ? shownEquipTable(equipTableOf(entity)) : [];
   for (let slot = 0; slot < table.length; slot++) {
