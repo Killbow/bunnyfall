@@ -242,7 +242,7 @@ export class ItemMakerWindow {
     const all = this._lists();
     const result = pickEnchantment(type, param, { powers: all.powers, sideEffects: all.sideEffects });
     if (!result) return;
-    if (result.kind === 'noRoom') { this._say(result.text); return; }
+    if (result.kind !== 'add') { this._say(result.text); return; }
     this._add(result.settings);
     this.powers.push(...result.powers);
     this.sideEffects.push(...result.sideEffects);

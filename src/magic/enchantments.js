@@ -415,6 +415,15 @@ const REGISTRY = new Map([
 
 export const worksUnworn = (e) => ((REGISTRY.get(e?.type)?.flags ?? 0) & PAYLOAD.Used) !== 0;
 
+// A piece holding the same (type, param) twice, as older Item Maker pieces may (Soul Bound's forced Enhances Skill,
+// stacked Repairs Objects), folds and ticks it once (EQP-16, D9).
+function firstOfKind(seen, e) {
+  const k = `${e.type}:${e.param}`;
+  if (seen.has(k)) return false;
+  seen.add(k);
+  return true;
+}
+
 function applyRepMod(entity, param, amount) {
   if (!entity.isPlayer) return;
   const mods = (entity.reactionMods ??= new Array(SOCIAL_GROUP_COUNT).fill(0));
@@ -436,12 +445,14 @@ export function doItemEnchantmentPayloads(flags, item, { entity = null, target =
   const enchantments = itemEnchantments(item);
   if (!enchantments) return damageOut;
   if (flags & PAYLOAD.Unequipped) _fx.removeItemPinnedEffects?.(entity, item);
+  const seen = new Set();
   for (const e of enchantments) {
     const row = REGISTRY.get(e.type);
     if (!row) {
       // Classic stops the whole walk at an unknown effect, so a later real enchantment on the item never runs.
       return Math.max(0, damageOut);
     }
+    const once = firstOfKind(seen, e);
     const env = { param: e.param, entity, target, item, damage, round, nowMinutes, ctx, collection };
     if ((flags & PAYLOAD.Equipped) && (row.flags & PAYLOAD.Equipped)) row.equipped?.(env);
     if (flags & PAYLOAD.Unequipped) row.unequipped?.(env);
@@ -453,7 +464,7 @@ export function doItemEnchantmentPayloads(flags, item, { entity = null, target =
     }
     if ((flags & PAYLOAD.Breaks) && (row.flags & PAYLOAD.Breaks)) row.breaks?.(env);
     if ((item.currentCondition ?? 1) > 0) {
-      if ((flags & PAYLOAD.MagicRound) && (row.flags & (PAYLOAD.MagicRound | PAYLOAD.Held))) row.magicRound?.(env);
+      if (once && (flags & PAYLOAD.MagicRound) && (row.flags & (PAYLOAD.MagicRound | PAYLOAD.Held))) row.magicRound?.(env);
       if ((flags & PAYLOAD.RerollEffect) && (row.flags & PAYLOAD.RerollEffect)) row.reroll?.(env);
       if ((flags & PAYLOAD.Enchanted) && (row.flags & PAYLOAD.Enchanted)) row.enchanted?.(env);
     }
@@ -491,10 +502,11 @@ export function computeEnchantmentMods(entity, ctx = null, { clampMagicka = true
     improvedAcuteHearing: false, improvedAthleticism: false, improvedAdrenalineRush: false,
   };
   for (const item of equippedEnchantedItems(entity)) {
+    const seen = new Set();
     for (const e of itemEnchantments(item)) {
       const row = REGISTRY.get(e.type);
       if (!row) break;
-      if (row.flags & PAYLOAD.Held) row.constant?.({ param: e.param, entity, item, ctx, mods });
+      if ((row.flags & PAYLOAD.Held) && firstOfKind(seen, e)) row.constant?.({ param: e.param, entity, item, ctx, mods });
     }
   }
   entity._enchantMods = mods;

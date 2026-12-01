@@ -235,12 +235,20 @@ export const RETIRED_MAKER_PICKS = Object.freeze({ VampiricEffect: Object.freeze
 export const retiredMakerPick = (type, param) => RETIRED_MAKER_PICKS[type]?.includes(param) === true;
 
 export const NO_ROOM_IN_ITEM = 'There is no room in the item for these enchantments.';
+export const ALREADY_ON_ITEM = 'This item already carries that enchantment.';
+// No setting goes on a piece twice, a Soul Bound soul's forced rows included (EQP-16, D9). Classic and Daggerfall Unity
+// let Repairs Objects and a soul's Enhances Skill stack; Bunnyfall does not.
+const carries = (rows, type, param) => rows.some((e) => e?.type === type && e?.param === param);
 
 export function pickEnchantment(type, param, { powers = [], sideEffects = [] } = {}) {
   if (retiredMakerPick(type, param === undefined ? defaultParam(type) : param)) return null;
   const settings = enchantmentSettings(type, param);
   if (!settings) return null;
   const forced = forcedEnchantments(type, param);
+  const rows = [...powers, ...sideEffects];
+  if ([settings, ...(forced ? [...forced.powers, ...forced.sideEffects] : [])].some((a) => carries(rows, a.type, a.param))) {
+    return { kind: 'duplicate', text: ALREADY_ON_ITEM };
+  }
   // Classic checks room only for an enchantment with forced children, so plain enchantments can pass ten here.
   if (forced) {
     const after = powers.length + sideEffects.length
@@ -349,22 +357,21 @@ export function primaryPick(type, { powers = [], sideEffects = [], selectingPowe
     params = params.filter((p) => soulSet.has(p.param));
   }
   if (params.length === 0) return null;
+  const own = selectingPowers ? powers : sideEffects;
+  // The duplicate filter runs before the one-setting shortcut, so a single-setting effect is not offered twice.
+  const open = (/** @type {number} */ param) => !(!hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AllowMultipleSecondaryInstances) && carries(own, type, param))
+    && !(isExclusiveTo(type, powers, param) || isExclusiveTo(type, sideEffects, param));
   // Soul Bound always opens the chooser, even with one soul, so its forced side effects attach.
   if (params.length === 1 && type !== 'SoulBound') {
-    return { kind: 'add', settings: enchantmentSettings(type, params[0].param) };
+    return open(params[0].param) ? { kind: 'add', settings: enchantmentSettings(type, params[0].param) } : { kind: 'choose', options: [] };
   }
-  const own = selectingPowers ? powers : sideEffects;
   let options = params.map(({ param, label }) => ({
     param, label, settings: enchantmentSettings(type, param),
   }));
   if (hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AlphaSortSecondaryList)) {
     options = options.slice().sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   }
-  options = options.filter((o) => {
-    if (!hasItemMakerFlag(type, ITEM_MAKER_FLAGS.AllowMultipleSecondaryInstances)
-      && own.some((e) => e.type === type && e.param === o.param)) return false;
-    return !(isExclusiveTo(type, powers, o.param) || isExclusiveTo(type, sideEffects, o.param));
-  });
+  options = options.filter((o) => open(o.param));
   return { kind: 'choose', options };
 }
 

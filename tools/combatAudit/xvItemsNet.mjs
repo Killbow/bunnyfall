@@ -313,7 +313,11 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const made = applyEnchantments(w, [es22, S('SoulBound', 32), ...forced.powers, ...forced.sideEffects]);
     made.equipSlot = 0;
     const e = { isPlayer: true, items: [made], activeEffects: [] };
-    row('B4', 'decision / law / skillMods[22] on that Daedric longsword', [dec.kind, itemFindings(made), ench.computeEnchantmentMods(e, { nearbyFoes: () => [] }).skillMods[22]], `ENHANCE_SKILL_MOD=${ench.ENHANCE_SKILL_MOD}`);
+    row('B4', 'decision / law / skillMods[22] on that Daedric longsword', [dec.kind, itemFindings(made), ench.computeEnchantmentMods(e, { nearbyFoes: () => [] }).skillMods[22]], `ENHANCE_SKILL_MOD=${ench.ENHANCE_SKILL_MOD}; S1.6: law finding on a row laid now, folds once`);
+    // the same piece made before item law 17 (rows unstamped): the law keeps its copies, the runtime folds one (D9)
+    const old = { ...made, enchantments: made.enchantments.map(({ law, ...r }) => r) };
+    const eo = { isPlayer: true, items: [old], activeEffects: [] };
+    row('B4', 'same piece laid before law 17: law / skillMods[22]', [itemFindings(old), ench.computeEnchantmentMods(eo, { nearbyFoes: () => [] }).skillMods[22]], 'expect [] and 15 (was 30)');
   }
   // Bug 4b: RepairsObjects stacks (one setting, so primaryPick adds it before the secondary-duplicate filter).
   {
@@ -321,12 +325,13 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const ro = S('RepairsObjects');
     const list = cat.primaryPickerList(true, { item: it, powers: [ro] });
     const again = cat.primaryPick('RepairsObjects', { powers: [ro] });
-    row('B4', 'RepairsObjects offered again with one chosen / pick kind', [list.includes('RepairsObjects'), again?.kind], 'DFU parity: DaggerfallItemMakerWindow.cs:834 returns before :851');
+    row('B4', 'RepairsObjects offered again with one chosen / pick kind', [list.includes('RepairsObjects'), again?.kind, again?.options?.length ?? null], 'S1.6: not offered twice (DFU DaggerfallItemMakerWindow.cs:834 returns before :851)');
     const two = applyEnchantments(createWeapon(120, 9), [ro, ro]);
     const eight = applyEnchantments(createWeapon(120, 9), [...Array.from({ length: 8 }, () => ro), S('HealthLeech', 0)]);
     row('B4', 'Daedric longsword: power / 2x RO law / 8x RO + HealthLeech(0) cost and law', [itemEnchantmentPower(createWeapon(120, 9)), itemFindings(two), 8 * ro.enchantCost - 4000, itemFindings(eight)]);
     const mend = (n) => {
       const worn = applyEnchantments(cuirass(), Array.from({ length: n }, () => S('RepairsObjects')));
+      worn.enchantments = worn.enchantments.map(({ law, ...r }) => r);   // as a piece laid before law 17 holds them
       worn.equipSlot = 0;
       const sword = { ...createWeapon(120, 9), currentCondition: 100 };
       const e = { isPlayer: true, items: [worn, sword], activeEffects: [] };
@@ -334,7 +339,7 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
       for (let r = 1; r <= 4; r++) ench.enchantmentMagicRound(e, r, { nowMinutes: r, ctx: { nearbyFoes: () => [] } });
       return sword.currentCondition - before;
     };
-    row('B4', 'sword condition mended in one 4-round tick with 1 / 8 RepairsObjects', [mend(1), mend(8)]);
+    row('B4', 'sword condition mended in one 4-round tick with 1 / 8 RepairsObjects', [mend(1), mend(8)], 'S1.6: 8 old copies mend as one');
   }
 }
 

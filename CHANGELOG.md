@@ -8,6 +8,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Dusk Tokens, Nyx's and the Sentinel envoy's gear, Hoper's Hold imprints, necromancy corpses and Vials of Vitae no longer put a hold on your trades. A hold they caused lifts at your next save.
 - Fixed: Tempering a crafted piece no longer loses its craft bonuses to condition and weight, and a crafted piece bought on the market keeps its craft bonuses and its look.
 - Changed: The Item Maker no longer sells Vampiric Effect "when strikes". Weapons that already have it keep it, but each hit now heals you 10% of the damage instead of all of it, and never heals you from a hit on another player. "At range" is unchanged.
+- Changed: The Item Maker no longer puts the same enchantment on an item twice, such as a second Repairs Objects, or a soul's Enhances Skill on top of the same skill you chose. Items that already have a copy keep it, but it now counts once.
 
 ## 2026-11-29
 

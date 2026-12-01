@@ -284,6 +284,8 @@ const MAKER_ERA_AETHERIC = new Set([...REGALIA, ...RAID_SET_PIECES].map((r) => r
 // Rows the Item Maker lays carry the law version they were laid under (enchanting.js MAKER_ROW_LAW). From law 17 it
 // sells no retired setting (Vampiric Effect "when strikes", D8); an unstamped row was laid before and keeps it.
 export const MAKER_ERA_LEECH = 17;
+// From law 17 no (type, param) sits on a piece twice (EQP-16, D9); a duplicate of rows all laid before keeps its copies.
+export const MAKER_ERA_DUPES = 17;
 const rowLaw = (/** @type {any} */ e) => (isInt(e?.law) ? e.law : 0);
 const rowLawOk = (/** @type {any} */ e) => e?.law === undefined || (isInt(e.law) && e.law >= MAKER_ERA_LEECH && e.law <= ITEM_LAW_VERSION);
 function aethericFindings(/** @type {any} */ item) {
@@ -409,6 +411,10 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const all = want ? [...want.powers, ...want.sideEffects].map((w) => `${w.type}:${w.param}`).sort() : [];
     if (all.join('|') !== got.map((g) => `${g.key}:${g.param}`).sort().join('|')) return ['enchantments'];
   }
+  /** @type {Map<string, any[]>} */
+  const same = new Map();
+  for (const e of rows) if (e.type !== T.None) same.set(`${e.type}:${e.param}`, [...(same.get(`${e.type}:${e.param}`) ?? []), e]);
+  for (const group of same.values()) if (group.length > 1 && group.some((e) => isMakerRow(e) && rowLaw(e) >= MAKER_ERA_DUPES)) return ['enchantments'];
   // Counting by kind is deliberate: a piece made before the side effect was limited to one pick keeps its copies.
   const counts = new Map();
   for (const c of chosen) {
