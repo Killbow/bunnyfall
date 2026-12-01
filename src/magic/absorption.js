@@ -34,9 +34,11 @@ export function careerAbsorbs(career, { day = false, inside = true } = {}) {
 const _absorbChances = new Map();
 export function registerAbsorptionChance(name, fn) { if (typeof fn === 'function') _absorbChances.set(name, fn); else _absorbChances.delete(name); }
 
-export function tryAbsorption(effect, targetType, target, { day = false, inside = true, absorbing = false, rolls = Math.random, paid = 0 } = {}) {
+export function tryAbsorption(effect, targetType, target, { day = false, inside = true, absorbing = false, rolls = Math.random, paid = 0, free = false } = {}) {
   if (!effect) return 0;
   if (!isDestructionEffect(effect)) return 0;
+  // A free self-cast (a Cast When Used item, a trap payload) drinks nothing, so it is not absorbed and lands as cast.
+  if (free) return 0;
   const cost = effectCastingCost(effect, targetType, target);
   const available = (target?.maxMagicka ?? 0) - (target?.magicka ?? 0);
   // A self-cast drinks no more than it spent, because the game prices casts with modifiers this cost leaves out.
