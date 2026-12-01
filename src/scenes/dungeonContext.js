@@ -264,7 +264,7 @@ import { ActionSystem } from '../world/actionSystem.js';
 import { collectDungeonEnemies, dungeonPlace, expandEliteEnemies, enemyHierarchyOrder } from '../characters/dungeonEnemies.js'; import { markDungeonChampions, applyChampion, championName } from '../characters/champions.js'; import { lootCrown } from '../items/lootLines.js';   // LOOT7: the layout's champions; LOOT11: a find's line of light
 import { isOnlinePage } from '../platform/onlineLane.js';   // ELITE FOES: online play only
 import { wildHallFoes } from '../world/wildDungeons.js';   // PVPDUNGEONS: a hall's high tiers
-import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her titanheart cap and her Disintegrate immunity
+import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
 import { wildRingAtPlace } from '../world/wild/etherWild.js';
@@ -6974,6 +6974,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // runs BEFORE DecreaseHealth (WeaponManager.cs:576-596, :627), and
     // HandleAttackFromSource runs after it unconditionally (:630), so
     // a fully absorbed blow still knocks back and still turns the foe.
+    if (kind === 'spell' && foe.entity?.sifrit && damage > 0) damage = Math.max(1, Math.round(damage * SIFRIT_SPELL_TAKEN));   // ENM-06: her court takes a spell's share as the open world does (exteriorFoes' _bossSpell)
     damage = bossTakeAt(foe.entity, damage, _whole || bypassShield, bossClockS(), (l) => hudText.add(l), () => foeTitle(foe.entity, enemyDisplayName(foe.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });   // AUDIT WORLD-EVENTS L2-5 / L2-10   // BOSS-TRAITS: its curb, its ward, its wrath - where its health is
     const healthDamage = bypassShield ? damage : damageShieldPool(foe.entity, damage);
     // AUDIT PSCALE1 (Mac: "Whoever fights it"): every player's blow names a fighter - mine, and a joiner's through
@@ -6981,7 +6982,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (fromPlayer) noteFighter(foe, peer ? peerId : PARTY_ME, performance.now());
     // PSCALE1: a shared foe fights its fighters with more health - its damage over their toughness, here where the
     // host applies every blow (a SetHealth(0) and a kill are no blows, and stand as they were)
-    foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage);   // SIFRIT: titanheart's quarter-of-maximum cap on a hit
+    // ENM-06: no toughness on Sifrit - her health already grows with the players in her court (sifritHpFor)
+    foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) && !foe.entity?.sifrit ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage);   // SIFRIT: her per-hit cap (2% of her solo health)
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(foe, healthDamage, { fromPlayer: fromPlayer && !peer, striker });   // ARENA2: the blow, to the bout's law
     if (foe.entity.health <= 0) {
       // ARENA2: THE FOE YIELD FLOOR (exteriorFoes' twin) - a bout fighter at the floor is held at 1 and is out of the bout:
