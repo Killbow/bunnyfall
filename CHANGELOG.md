@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- New: Write your character's story. Type /story (or click your own name in the Online list) to fill in a tagline, age, homeland, faith, appearance, background, personality, likes and dislikes, hooks for starting a scene, and out-of-character notes. Other players read it on the new Story tab of your profile, or with /story <your name>. You can hide a story or report it to the moderators.
+- New: RP status. /status ic, ooc, looking, busy or afk (or the RP status row on your own name) shows it under your name to players near you; Looking for RP also shows in the Online list.
+- New: Relationships. On another player's Story tab, add them as friend, rival, sworn, kin, lover, enemy, mentor, student or other, with a short note, shown on your Story tab or kept private. When you both list each other publicly it says mutual.
+
 ## 2026-12-01
 
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
