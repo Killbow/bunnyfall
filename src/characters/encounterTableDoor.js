@@ -1,6 +1,7 @@
 // Mod-writable encounter tables: a mod registers a selector here, and every reader goes through this module.
 import { ENCOUNTER_TABLES } from './encounterTables.js';
 import { enemyLevelOf } from './enemyBasics.js';
+import { earlySlotTop } from '../combat/balance/foes.js';
 
 const _selectors = [];
 let _gen = 0;
@@ -29,14 +30,14 @@ function pickedTable(index, place, rolls) {
   return choices[Math.floor(rolls() * choices.length)];
 }
 
-// INTERIM (fix plan S2.8, D21; R4's C5 replaces it). A mod's table may put a level 15-22 monster in the slots a
-// level-1 party draws from (ENM-03). Below encounter level 15 such a monster - level past max(8, encounter level + 6) -
-// gives its slot to the classic table's monster at the same index and slot. If that one is past the bound too (table 16
-// slot 5 is a level-16 Fire Atronach) or is not one this index's tables already name (the kill-grant law reads that
-// list), the slot takes the nearest lower slot of the same table that is within the bound. The reader's encounter level is the one it picks the slot by (encounters.js); a reader
-// with none (a dungeon layout, which already bounds its markers by markerTooStrong) gets the table as it is.
-export const EARLY_SLOT_LEVEL_TOP = 15;
-export const earlySlotMonsterTop = (level) => Math.max(8, level + 6);
+// R4.3 (13 C5, ENM-03, D21; replaces R1's interim S2.8). Every table, the classic ones and a mod's alike, may put a
+// monster far past the encounter level in the slots a low level draws from (a level-21 Ancient Lich in slot 1, a
+// level-10 Giant in slot 3). A drawn monster whose row level is past `earlySlotTop(level)` (the encounter level plus a
+// little) gives its slot to the nearest lower slot of the same table within the bound, else to the classic table's
+// monster at that slot or below when it is one this index's tables already name (the kill-grant law reads that list),
+// else to the table's weakest monster. The reader's encounter level is the one it picks the slot by
+// (encounters.js, dungeonEnemies.js); a reader with none gets the table as it is.
+export const earlySlotMonsterTop = earlySlotTop;
 const _known = new Map();
 function knownSpecies(index) {
   const key = `${index}:${_gen}`;
@@ -45,18 +46,21 @@ function knownSpecies(index) {
   return set;
 }
 export function boundEarlySlots(index, table, level) {
-  const classic = ENCOUNTER_TABLES[index];
-  if (!Array.isArray(table) || !classic || table === classic || !Number.isFinite(level) || level >= EARLY_SLOT_LEVEL_TOP) return table;
-  const top = earlySlotMonsterTop(Math.max(1, level));
+  if (!Array.isArray(table) || !Number.isFinite(level)) return table;
+  const top = earlySlotTop(level);
   const tooStrong = (id) => enemyLevelOf(id, 0) > top;
+  const classic = ENCOUNTER_TABLES[index];
   let out = null;
   for (let s = 0; s < table.length; s++) {
     if (!tooStrong(table[s])) continue;
-    let sub = classic[s];
-    if (tooStrong(sub) || !knownSpecies(index).has(sub)) {
-      for (let k = s - 1; k >= 0; k--) if (!tooStrong(table[k])) { sub = table[k]; break; }
+    let sub = null;
+    for (let k = s - 1; k >= 0 && sub == null; k--) if (!tooStrong(table[k])) sub = table[k];
+    if (sub == null && Array.isArray(classic) && classic !== table) {
+      for (let k = Math.min(s, classic.length - 1); k >= 0 && sub == null; k--) if (!tooStrong(classic[k]) && knownSpecies(index).has(classic[k])) sub = classic[k];
     }
-    (out ??= [...table])[s] = sub;
+    // No lower monster within the bound anywhere: the table's weakest monster, the nearest the bound gets.
+    if (sub == null) for (const id of table) if (sub == null || enemyLevelOf(id, 0) < enemyLevelOf(sub, 0)) sub = id;
+    if (sub != null && sub !== table[s]) (out ??= [...table])[s] = sub;
   }
   return out ?? table;
 }

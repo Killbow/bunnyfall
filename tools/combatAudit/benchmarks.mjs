@@ -63,10 +63,12 @@ const setLane = (t) => { globalThis.location = { search: t.online ? '?online' : 
 // new/early/mid/end: heroMeasure.buildAt stats, weapon metal and skills for that level, no item layers (production only).
 // opt: L30 online, effective skill 140 (raw 200 mastered), all stats 100, Daedric, realistic item + registry layers.
 // extreme: L45 online, all stats 115 (Firmament statMax 15 each), crit 140, every blow registry at its BLOW_TOPS ceiling.
-// Representative foe HP = the native encounter pool median (ENM 2.2: 19.5 / 64.9 / 99.6 / 115.4 / 139 at L1/10/20/30/40).
+// Representative foe HP = the native encounter pool median. R4.3 (13 C5): monsters grow past their row level, so the
+// medians are enemyDatasets.mjs --levels 1,5,15,30,45 (DEX tables, early-slot rule): 16.3 / 37.7 / 89.1 / 206.1 / 326.8
+// (were 20 / 40 / 82 / 115 / 139, a pool that stopped growing at level 22).
 const TIERS = [
-  { id: 'new', L: 1, repHp: 20 }, { id: 'early', L: 5, repHp: 40 }, { id: 'mid', L: 15, repHp: 82 },
-  { id: 'end', L: 30, repHp: 115 }, { id: 'opt', L: 30, repHp: 115, online: true }, { id: 'extreme', L: 45, repHp: 139, online: true, all: true },
+  { id: 'new', L: 1, repHp: 16 }, { id: 'early', L: 5, repHp: 38 }, { id: 'mid', L: 15, repHp: 89 },
+  { id: 'end', L: 30, repHp: 206 }, { id: 'opt', L: 30, repHp: 206, online: true }, { id: 'extreme', L: 45, repHp: 327, online: true, all: true },
 ];
 function tierStats(t) {
   if (!t.online) { const B = buildAt(t.L); return { B, str: B.STR, skill: B.LB, crit: B.crit, mat: B.wmat, s: { strength: B.STR, agility: B.AGI, endurance: B.END, speed: B.SPD, luck: B.LUC, willpower: B.WIL, intelligence: Math.max(50, B.STR) } }; }

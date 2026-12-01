@@ -7,6 +7,7 @@ import { createCromwarkCombat } from '../src/world/wild/cromwarkCombat.js';
 import { validFoeRecord } from '../src/net/wire.js';
 import { foeStatsRefusal } from '../src/net/foeBounds.js';
 import { setWildHere, applyWildFoe, setWildMask } from '../src/world/wildZone.js';
+import { placeStep } from '../src/combat/balance/foes.js';
 import { createHazeClock, foeDamageMult, setBlightProbe } from '../src/world/wild/cromwark.js';
 import { grantSpecies } from '../src/net/grantHost.js';
 
@@ -96,7 +97,8 @@ test('Cromwark removes blanket scaling and attrition; the ocean keeps its separa
   const clock = createHazeClock(); for (let i = 0; i < 10000; i++) clock.frame(4, 1);
   assert.equal(clock.mult, 1); assert.equal(clock.on, false);
   setWildHere(true, 4, 'ether'); const sea = entity(); applyWildFoe(sea, { own: true, ring: 4 });
-  assert.equal(sea.maxHealth, 800); assert.equal(sea.damageScale, 8);
+  // R4.3 (ENM-05): ring 4's x8 blows pass the place bound (balance/foes.js PLACE, x5 bending towards x8); health stays x8.
+  assert.equal(sea.maxHealth, 800); assert.equal(sea.damageScale, placeStep(1, 8, 'damage')); assert.ok(sea.damageScale > 5 && sea.damageScale < 8);
   setWildHere(false); setBlightProbe(() => false);
 });
 test('no damage during a warning; exactly one hit at release; dodge avoids it', () => {

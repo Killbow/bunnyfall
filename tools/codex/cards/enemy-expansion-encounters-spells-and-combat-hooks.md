@@ -27,7 +27,7 @@ related:
   - living-world-roads-trips-and-encounters
 invariants:
   - "Dungeon encounter table selection is deterministic: it seeds `DFRandom.srand(Unknown2 ^ (region << 8))`, picks `rand() % count`, and restores the prior PRNG state."
-  - "Interim (R1, until C5): `encounterTable` passes a mod table through `boundEarlySlots` at the reader's `playerLevel`. Below 15, a monster past `max(8, level + 6)` takes the classic slot's monster, or the nearest lower in-bound slot when that one is too strong or not in `encounterTableChoices`."
+  - "R4.3 (C5, replacing the R1 interim): `encounterTable` passes every table, classic or from a mod, through `boundEarlySlots` at the reader's `playerLevel`: a monster past `level + 1` takes the nearest lower in-bound slot of the same table, else the classic monster of that slot (when in `encounterTableChoices`), else the weakest monster in the table."
   - "Climate and city encounter tables roll on `PlayerGPS` transitions: day and night tables update on climate changes or location-rect exit, and city-night tables update on location-rect entry."
   - "`resetPlayerGpsState` clears the in-rect flag only on `'load'` and `'travel'` jumps, matching `PlayerGPS.ResetState`."
   - "Custom monster spells use indices `500-503` (`Blood Leech`, `Daemon Touch`, `Wrack`, and `Bolt of Vengeance`), each named with an exclamation-mark prefix and merged from `SpellRecords.json` via `registerSpellRecordsAsset`."

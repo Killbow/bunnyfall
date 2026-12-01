@@ -5,6 +5,10 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Monsters now keep up with you. A monster met in a place whose level is above its own grows to that level: it has more health, hits harder, hits more often and casts stronger spells, so rats and goblins stay small fry but the creatures of a level-40 dungeon are a real fight again, not just the Liches.
+- Changed: Low-level encounters no longer throw a creature far above your level at you (a Lich in a level-1 crypt, a Giant at level 3). A table slot whose creature is more than one level above the encounter gives way to a weaker creature of the same place. Dungeons from Enemy Expansion keep their own creatures.
+- Changed: An enemy now swings as fast as its own level allows, not as fast as the level of whoever is hosting it, so a fight runs the same for everyone in the party.
+- Changed: Elites in the wild rings and other foes with several bonuses stacked no longer reach 40 times the health and 24 times the damage: health stacks up to about 10 times and blows up to about 8 times. A wild ring alone keeps its health; ring 4 hits a little softer (6.5 times instead of 8).
 - Fixed: When a sneak attack or backstab with a two-handed weapon is also a critical hit, the foes beside your target now take their full share of the critical through the cleave. They were taking less than from a plain critical swing.
 - New: Everyone gets one free Psijic Seal for a free character reset (Firmament stars and paths included) with this combat rebalance. Online it is one per account (sign in with your account to receive it); offline one per character.
 - New: If a spell you made at the Spell Maker costs more magicka now, the gold you paid to make it is given back to you the first time you load your character. Your spells all stay in your spellbook.

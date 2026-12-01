@@ -28,7 +28,7 @@ export function scaleSuperFoe(entity) {
   e.maxHealth = Math.max(1, Math.round((e.maxHealth || 1) * SUPER_HEALTH_SCALE));
   e.health = e.maxHealth;
   e.healthMult = (e.healthMult ?? 1) * SUPER_HEALTH_SCALE;
-  e.damageScale = SUPER_DAMAGE_SCALE;
+  e.damageScale = (e.damageScale ?? 1) * SUPER_DAMAGE_SCALE;   // R4.3: on its growth past the row (13 C5)
   e.elite = true;
   return entity;
 }

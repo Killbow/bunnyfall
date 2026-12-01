@@ -56,3 +56,4 @@ export const BALANCE = Object.freeze({
   CROMWARK_WARD_SHARE: 0.1,
   CROMWARK_TITAN_HIT_SHARE: 0.25,
 });
+export { FOES } from './foes.js';

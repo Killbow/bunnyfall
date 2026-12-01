@@ -8,6 +8,7 @@ import {
   MELEE_NUM_FRAMES, CLASSIC_UPDATE_INTERVAL,
 } from './weaponStates.js';
 import { STRIKES, ATTACKS_1H, sampleClip } from './anims.js';
+import { FOES, foeTimerLevel } from '../combat/balance/foes.js';
 import { MELEE_DISTANCE, CLASSIC_MELEE_DISTANCE_VS_AI, withinYaw, MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyMotor.js';
 export const BLOW_SWING_LATE = 0.25;
 
@@ -17,8 +18,9 @@ export const MELEE_TIMER_MIN_MS = 1500;
 export const MELEE_TIMER_MAX_MS = 3000;
 export const MELEE_TIMER_LEVEL_MS = 50;
 export const MELEE_TIMER_REFLEX_MS = 450;
-// DFU's level term was tuned for its level range; past this the timer stops shrinking with the player's level (ENM-01).
-export const MELEE_TIMER_LEVEL_CAP = 30;
+// DFU's level term was tuned for its level range; past this the timer stops shrinking (ENM-01). R4.3 (D20 revisited):
+// the level is the foe's own (`foe`), not that of the player whose client runs it (balance/foes.js foeTimerLevel).
+export const MELEE_TIMER_LEVEL_CAP = FOES.MELEE_TIMER_LEVEL_CAP;
 export { MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyMotor.js';
 export const BOW_SHOT_CHANCE = 1 / 32;
 
@@ -36,10 +38,11 @@ export function attackRollPasses(liveSpeed, randFn = rand) {
 }
 
 export class EnemyAttack {
-  constructor({ liveSpeed = 50, playerLevel = 10, reflexes = 2, rolls = Math.random } = {}) {
+  constructor({ liveSpeed = 50, playerLevel = 10, foe = null, reflexes = 2, rolls = Math.random } = {}) {
     this.machine = createWeaponMachine(false);
     this._liveSpeed = typeof liveSpeed === 'function' ? liveSpeed : () => liveSpeed;
-    this._playerLevel = typeof playerLevel === 'function' ? playerLevel : () => playerLevel;
+    // R4.3 (D20): a host that hands its foe times the swing by the foe's level.
+    this._playerLevel = foe ? () => foeTimerLevel(foe) : typeof playerLevel === 'function' ? playerLevel : () => playerLevel;
     this.reflexes = reflexes;
     this.rolls = rolls;
     this.meleeTimer = 0;

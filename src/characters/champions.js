@@ -64,7 +64,8 @@ export function _resetStreetChampionsForTests() { _streetN = 0; }
 export function championTraitFor(entity, traitIndex) {
   if (!entity || !Number.isInteger(traitIndex) || !lootRarityOn()) return null;
   const t = CHAMPION_TRAITS[traitIndex];
-  if (!t || (entity.level | 0) < CHAMPION_MIN_LEVEL) return null;
+  // R4.3: a monster's row level, not the level it grew to on the enemy curve (the relay's foeBounds reads the row).
+  if (!t || ((entity.isClass === false ? entity.basics?.level : null) ?? entity.level | 0) < CHAMPION_MIN_LEVEL) return null;
   if (entity.mobileType === KNIGHT_CITY_WATCH || entity.team === 'PlayerAlly' || entity.mobileTeam === 'PlayerAlly') return null;
   return t;
 }

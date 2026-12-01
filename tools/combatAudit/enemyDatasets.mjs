@@ -26,7 +26,8 @@ import { mintCondition } from '../../src/items/itemTemplates.js';
 import { EQUIP_SLOTS, equipTableOf } from '../../src/characters/equip.js';
 import { SKILLS } from '../../src/characters/skills.js';
 import { ENCOUNTER_TABLES } from '../../src/characters/encounterTables.js';
-import { encounterTableChoices } from '../../src/characters/encounterTableDoor.js';
+import { encounterTableChoices, boundEarlySlots } from '../../src/characters/encounterTableDoor.js';
+import { foeTimerLevel, placeStep } from '../../src/combat/balance/foes.js';
 import { liveStat } from '../../src/characters/statMods.js';
 import '../../src/combat/meleeRework.js';
 import { installRoleplayRealismItems } from '../../src/mods/rriInstall.js';
@@ -48,7 +49,8 @@ if (!fs.existsSync(ARENA2) || !fs.statSync(ARENA2).isDirectory()) {
 const N = Number(arg('n', 600));
 const VANILLA = process.argv.includes('--vanilla');
 const OUT = 'docs/combat-audit/data';
-const LEVELS = [1, 10, 20, 30, 40];
+// --levels 1,5,10 checks other encounter levels (the committed dataset keeps the five below).
+const LEVELS = arg('levels', '1,10,20,30,40').split(',').map(Number);
 // The reference player's plain Longsword swing period by level, from the production weapon machine (own process).
 const PLAYER_SWING_S = JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, 'playerSwingPeriod.mjs'), ...LEVELS.map(String)], { encoding: 'utf8' }));
 
@@ -104,6 +106,24 @@ function nativeLevels(id) {
   for (const t of LIVE_TABLES) t.forEach((x, i) => { if (x === id) { n++; lo = Math.min(lo, Math.max(1, i - 3)); hi = Math.max(hi, i >= 14 ? 45 : i + 3); } });
   return n ? { lo, hi, n } : { lo: '', hi: '', n: 0 };
 }
+// R4.3: what a draw at encounter level L can really give: every table of every index as the door serves it at that
+// level (the early-slot rule applied, encounterTableDoor.js boundEarlySlots), read over the 80% band's slots
+// (encounters.js chooseRandomEnemy: L-3..L+3, 0..5 below level 4, 14..19 from level 17).
+const NATIVE_AT = new Map();
+function nativeAt(L) {
+  if (NATIVE_AT.has(L)) return NATIVE_AT.get(L);
+  const set = new Set();
+  for (let i = 0; i < TABLE_COUNT; i++) for (const raw of encounterTableChoices(i)) {
+    const t = boundEarlySlots(i, raw, L);
+    let min = L - 3, max = L + 3;
+    if (min < 0) { min = 0; max = 5; }
+    if (max > 19) { min = 14; max = 19; }
+    if (max + 1 > t.length) { max = t.length - 1; min = Math.max(0, max - 5); }
+    for (let k = min; k <= max; k++) set.add(t[k]);
+  }
+  NATIVE_AT.set(L, set);
+  return set;
+}
 
 const ids = Object.keys(ENEMY_BASICS).map(Number).filter((id) => enemyEntityType(id) && ENEMY_BASICS[id]?.maleTexture != null).sort((a, b) => a - b);
 const rows = [];
@@ -122,9 +142,10 @@ const VARIANTS = [
   ['elite-in-elite-dungeon', EF.ELITE_FOE_ELITE_DUNGEON_HEALTH_MULT, EF.ELITE_FOE_ELITE_DUNGEON_DAMAGE_MULT],
   ['super-dungeon-foe', SUPER_HEALTH_SCALE, SUPER_DAMAGE_SCALE],
   ['elite-in-super-dungeon', EF.ELITE_FOE_SUPER_DUNGEON_HEALTH_MULT, EF.ELITE_FOE_SUPER_DUNGEON_DAMAGE_MULT],
-  ['wild-ring1', WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[0], WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[0]],
-  ['wild-ring4', WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[3], WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[3]],
-  ['elite-wild-ring4', EF.ELITE_FOE_HEALTH_MULT * WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[3], EF.ELITE_FOE_DAMAGE_MULT * WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[3]],
+  // R4.3 (ENM-05): the wild ring stacks through the place bound (wildZone.js applyWildFoe -> balance/foes.js placeStep).
+  ['wild-ring1', placeStep(1, WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[0], 'health'), placeStep(1, WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[0], 'damage')],
+  ['wild-ring4', placeStep(1, WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[3], 'health'), placeStep(1, WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[3], 'damage')],
+  ['elite-wild-ring4', EF.ELITE_FOE_HEALTH_MULT * placeStep(EF.ELITE_FOE_HEALTH_MULT, WILD_FOE_HEALTH_MULT * WILD_RING_LOOT[3], 'health'), EF.ELITE_FOE_DAMAGE_MULT * placeStep(EF.ELITE_FOE_DAMAGE_MULT, WILD_FOE_DAMAGE_MULT * WILD_RING_LOOT[3], 'damage')],
   ['staff-boss(x10hp)', EF.STAFF_BOSS_HEALTH_MULT, EF.STAFF_BOSS_DAMAGE_MULT],
 ];
 
@@ -139,12 +160,12 @@ for (const id of ids) {
   for (const L of LEVELS) {
     const B = refBuild(L);
     let hpSum = 0, hpMin = Infinity, hpMax = 0, taken = 0, dealt = 0, hits = 0, maxTaken = 0, level = 0, armorAvg = 0, wName = '';
-    let spells = '', liveSpeed = 0;
+    let spells = '', liveSpeed = 0, timerLevel = L;
     for (let s = 0; s < N; s++) {
       const r = mulberry(id * 7919 + L * 104729 + s);
       const e = makeEnemyEntity(id, basics, career, L, r);
       level = e.level;
-      if (s === 0) liveSpeed = liveStat(e, 'speed');
+      if (s === 0) { liveSpeed = liveStat(e, 'speed'); timerLevel = foeTimerLevel(e); }
       if (s === 0) spells = enemySpellIndices(e).map((x) => `0x${x.toString(16)}`).join(' ');
       hpSum += e.maxHealth; hpMin = Math.min(hpMin, e.maxHealth); hpMax = Math.max(hpMax, e.maxHealth);
       let weapon = null;
@@ -162,11 +183,13 @@ for (const id of ids) {
       const { p, w } = mkPlayer(B);
       const d = pcaaoAttackDamage(p, e, { weapon: w, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS });
       dealt += d;
-      const t = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 });
+      // R4.3: the foe's damageScale (its growth past the row's level, 13 C5) applies at the blow's tail (formulas.js).
+      const t = pcaaoAttackDamage(e, p, { weapon, rolls: r, dfRand: () => Math.floor(r() * 32768), modules: MODS, playerReflexes: 2 }) * (e.damageScale ?? 1);
       taken += t; if (t > 0) hits++; maxTaken = Math.max(maxTaken, t);
     }
     const speed = liveSpeed;
-    const spm = swingsPerMin(speed, L, id + L);
+    // R4.3 (D20): the melee timer reads the foe's own level (enemyAttack.js `foe`), as the hosts now hand it.
+    const spm = swingsPerMin(speed, timerLevel, id + L);
     const hp = hpSum / N, perAttack = taken / N, dealtPer = dealt / N;
     const spans = [[basics.minDamage, basics.maxDamage], [basics.minDamage2, basics.maxDamage2], [basics.minDamage3, basics.maxDamage3]]
       .map(([a, b]) => [a ?? 0, b ?? 0]).filter(([a]) => a > 0);
@@ -187,7 +210,7 @@ for (const id of ids) {
       careerSpeed: career.speed, speed, swingsPerMin: +spm.toFixed(1),
       resist: flags(career?.resistanceFlags), immune: flags(career?.immunityFlags), lowTol: flags(career?.lowToleranceFlags), critWeak: flags(career?.criticalWeaknessFlags),
       spells, weaponTpl: wName,
-      nativeLo: nat.lo, nativeHi: nat.hi, tableSlots: nat.n,
+      nativeLo: nat.lo, nativeHi: nat.hi, tableSlots: nat.n, nativeHere: nativeAt(L).has(id) ? 1 : 0,
       playerHp: B.hp, playerSwingS: PLAYER_SWING_S[L], takenPerAttack: +perAttack.toFixed(2), hitRate: +(hits / N).toFixed(2), maxTakenSeen: maxTaken,
       incomingDps: +dps.toFixed(2), playerDealtPerSwing: +dealtPer.toFixed(2), ttkS: +ttk.toFixed(1), ttdS: +ttd.toFixed(1),
       killCostPctHp: +(100 * (ttk * dps) / B.hp).toFixed(1),

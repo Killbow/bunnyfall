@@ -1,80 +1,80 @@
 tier,level,build,layers,layer_mult,mastery_pct,layer_eff,period_s,mean_hit,max_hit,dps_5s,dps_15s,dps_60s,dps_300s,casts_300s,ttk_rep_s,ttk_elite_s,ttk_staffboss_s,ttk_sifrit_open_s,rep_hp,elite_hp,staff_hp,sifrit_hp,verification
-new,1,Pure melee (Claymore),none,1,0,1,1.25,11.1,28,3.8,4.3,4.2,4.2,0,5.5,24.25,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Pure ranged (Long Bow),none,1,0,1,1.85,20.1,34,4.8,4.1,4.2,4,0,4.03,24.38,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Destruction mage (Fireball),none,1,0,1,1,,8,1,0.3,0.1,0,2,>300,>300,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Destruction mage (custom efficient),none,1,0,1,1,,3,2.6,0.9,0.2,0,5,>300,>300,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Destruction mage (custom DoT + efficient),none,1,0,1,1,,3,2.6,0.9,0.2,0,5,>300,>300,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Battlemage (Longsword + custom spells),none,1,0,1,1.167,7.9,21,3.2,3.3,3.3,3.2,5,6.3,29.63,>300,>300,20,100,1714,4300,measured (production code)
-new,1,"Tank (Longsword, plate, shield)",none,1,0,1,1.167,7.9,21,3,3.4,3.2,3.2,0,6.3,30.8,>300,>300,20,100,1714,4300,measured (production code)
-new,1,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,1,5.1,31,2.8,2,1.7,1.6,0,8.4,59.4,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Healer (Mace),none,1,0,1,1.167,8.7,21,3.2,3.3,3.4,3.3,0,5.13,30.8,>300,>300,20,100,1714,4300,measured (production code)
-new,1,"Weapon master (Longsword, martial path)",none,1,0,1,1.167,7.9,21,3,3.4,3.2,3.2,0,6.3,30.8,>300,>300,20,100,1714,4300,measured (production code)
-new,1,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.25,10.4,27,3.4,3.5,3.4,3.5,0,5.5,29.25,>300,>300,20,100,1714,4300,measured (production code)
-new,1,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.917,6.7,16,4.8,3.9,4.2,4.1,0,4.95,24.2,>300,>300,20,100,1714,4300,measured (production code)
-new,1,Vampire (Longsword + Blood Fire),none,1,0,1,1,10,35,12.3,7.4,7.5,7,0,0,12.4,>300,>300,20,100,1714,4300,measured (production code)
-early,5,Pure melee (Claymore),none,1,0,1,1.167,14.6,34,7.2,7.7,7.7,7.4,0,5.13,27.3,259.47,>300,40,200,1714,4300,measured (production code)
-early,5,Pure ranged (Long Bow),none,1,0,1,1.8,24.5,42,7.6,7.3,7,6.7,0,5.73,29.13,>300,>300,40,200,1714,4300,measured (production code)
-early,5,Destruction mage (Fireball),none,1,0,1,0.917,,36,5.8,1.9,0.5,0.1,3,>300,>300,>300,>300,40,200,1714,4300,measured (production code)
-early,5,Destruction mage (custom efficient),none,1,0,1,0.917,,19,9.2,3.1,0.8,0.2,5,3,>300,>300,>300,40,200,1714,4300,measured (production code)
-early,5,Destruction mage (custom DoT + efficient),none,1,0,1,0.917,,19,9.2,3.1,0.8,0.2,5,3,>300,>300,>300,40,200,1714,4300,measured (production code)
-early,5,Battlemage (Longsword + custom spells),none,1,0,1,1.083,10.1,25,10.6,7.5,6,5.6,5,3,32.1,>300,>300,40,200,1714,4300,measured (production code)
-early,5,"Tank (Longsword, plate, shield)",none,1,0,1,1.083,10.1,25,5.8,5.9,5.5,5.5,0,6.93,37.27,>300,>300,40,200,1714,4300,measured (production code)
-early,5,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.917,6.7,38,6.8,4.7,4,3.7,0,6.78,50.78,>300,>300,40,200,1714,4300,measured (production code)
-early,5,Healer (Mace),none,1,0,1,1.167,10.9,26,5.4,5.9,5.7,5.5,0,7.47,35.47,>300,>300,40,200,1714,4300,measured (production code)
-early,5,"Weapon master (Longsword, martial path)",none,1,0,1,1.083,10.1,25,5.8,5.9,5.5,5.5,0,6.93,37.27,>300,>300,40,200,1714,4300,measured (production code)
-early,5,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.167,13,34,5.8,6.7,6.5,6.4,0,6.3,30.8,292.13,>300,40,200,1714,4300,measured (production code)
-early,5,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.917,8.4,20,7,6.3,6.4,6.2,0,6.78,31.53,274.45,>300,40,200,1714,4300,measured (production code)
-early,5,Vampire (Longsword + Blood Fire),none,1,0,1,0.917,12.1,43,18.5,11.7,11.1,10.8,0,0,17.78,198.37,>300,40,200,1714,4300,measured (production code)
-mid,15,Pure melee (Claymore),none,1,0,1,1.083,21.3,48,19.8,18.3,17.9,18.1,0,4.77,22.1,125.02,238.77,82,410,1714,4300,measured (production code)
-mid,15,Pure ranged (Long Bow),none,1,0,1,1.667,32.9,58,17.2,16.7,16.4,16.5,0,3.67,25.33,198.67,265.33,82,410,1714,4300,measured (production code)
-mid,15,Destruction mage (Fireball),none,1,0,1,0.833,,106,39.8,13.3,3.3,0.7,6,1.52,>300,>300,>300,82,410,1714,4300,measured (production code)
-mid,15,Destruction mage (custom efficient),none,1,0,1,0.833,,125,67,22.3,5.6,1.1,5,0.85,>300,>300,>300,82,410,1714,4300,measured (production code)
-mid,15,Destruction mage (custom DoT + efficient),none,1,0,1,0.833,,125,67,22.3,5.6,1.1,5,0.85,>300,>300,>300,82,410,1714,4300,measured (production code)
-mid,15,Battlemage (Longsword + custom spells),none,1,0,1,1,14.9,125,73.2,33.3,18.7,14.7,5,0.85,8.73,134.73,>300,82,410,1714,4300,measured (production code)
-mid,15,"Tank (Longsword, plate, shield)",none,1,0,1,1,15,35,13.8,14.1,13.8,13.8,0,5.4,29.4,134.4,>300,82,410,1714,4300,measured (production code)
-mid,15,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.833,12,52,16.2,14.3,13.4,13.2,0,5.33,30.33,135.33,>300,82,410,1714,4300,measured (production code)
-mid,15,Healer (Mace),none,1,0,1,1.083,16.9,37,15.4,14.6,14.2,14.3,0,5.85,28.6,135.85,>300,82,410,1714,4300,measured (production code)
-mid,15,"Weapon master (Longsword, martial path)",none,1,0,1,1,15,35,13.8,14.1,13.8,13.8,0,5.4,29.4,134.4,>300,82,410,1714,4300,measured (production code)
-mid,15,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.083,19.5,47,18,16.8,16.4,16.6,0,4.77,24.27,133.68,259.35,82,410,1714,4300,measured (production code)
-mid,15,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.75,16.2,36,21.8,21.1,20.7,20.8,0,4.05,19.8,91.05,206.55,82,410,1714,4300,measured (production code)
-mid,15,Vampire (Longsword + Blood Fire),none,1,0,1,0.833,17.1,63,32.5,24.1,22.8,22.9,0,1.17,17.83,97,200.33,82,410,1714,4300,measured (production code)
-end,30,Pure melee (Claymore),none,1,0,1,1,34,75,33,32.7,32.8,33.1,0,3.4,17.4,103.4,140.4,115,575,1714,4300,measured (production code)
-end,30,Pure ranged (Long Bow),none,1,0,1,1.5,49,92,37.4,31.4,31.6,31.6,0,3.33,18.33,154.83,165.33,115,575,1714,4300,measured (production code)
-end,30,Destruction mage (Fireball),none,1,0,1,0.75,,211,101.2,113.2,31.6,6.3,28,1.41,5.72,>300,>300,115,575,1714,4300,measured (production code)
-end,30,Destruction mage (custom efficient),none,1,0,1,0.75,,572,316.2,105.4,26.4,5.3,5,0.17,1.41,>300,>300,115,575,1714,4300,measured (production code)
-end,30,Destruction mage (custom DoT + efficient),none,1,0,1,0.75,,572,316.2,105.4,26.4,5.3,5,0.17,1.41,>300,>300,115,575,1714,4300,measured (production code)
-end,30,Battlemage (Longsword + custom spells),none,1,0,1,0.833,23.4,572,322.2,125.1,51.5,32,5,0.17,1.41,89.25,156.75,115,575,1714,4300,measured (production code)
-end,30,"Tank (Longsword, plate, shield)",none,1,0,1,0.833,23.4,54,26.8,27,27.2,27.2,0,4.5,21.17,89.5,158.67,115,575,1714,4300,measured (production code)
-end,30,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.75,22,72,35.2,30.2,28.7,28.5,0,3.3,19.05,82.05,151.8,115,575,1714,4300,measured (production code)
-end,30,Healer (Mace),none,1,0,1,0.917,27,59,30.8,27.7,28.8,28.6,0,4.03,20.53,95.7,154.37,115,575,1714,4300,measured (production code)
-end,30,"Weapon master (Longsword, martial path)",none,1,0,1,0.833,23.4,54,26.8,27,27.2,27.2,0,4.5,21.17,89.5,158.67,115,575,1714,4300,measured (production code)
-end,30,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,0.917,32.1,75,36.6,32.9,34.1,34,0,3.12,16.87,95.7,136.03,115,575,1714,4300,measured (production code)
-end,30,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.667,28.9,62,45.8,43,42.2,42.1,0,2.93,13.6,69.6,106.93,115,575,1714,4300,measured (production code)
-end,30,Vampire (Longsword + Blood Fire),none,1,0,1,0.75,24.7,93,51.5,37.4,36.6,36.6,0,1.05,15.3,77.55,127.05,115,575,1714,4300,measured (production code)
-opt,30,Pure melee (Claymore),opt,3.34,40,1.95,0.833,87.6,169,98.2,100.6,102.2,101.6,0,1.17,5.33,86.17,86.17,115,575,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-opt,30,Pure ranged (Long Bow),opt,3.34,40,1.95,1.283,125.2,204,95.2,95.5,94.9,94.7,0,1.62,5.47,132.52,131.23,115,575,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-opt,30,Destruction mage (Fireball),none,1,0,1,0.583,,291,210.2,227.9,126.8,36.5,119,0.53,3.03,>300,>300,115,575,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-opt,30,Destruction mage (custom efficient),none,1,0,1,0.583,,1001,1134.8,378.3,101.2,28.5,16,0.12,0.53,>300,>300,115,575,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-opt,30,Destruction mage (custom DoT + efficient),none,1,0,1,0.583,,1001,1134.8,378.3,101.2,28.5,16,0.12,0.53,>300,>300,115,575,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-opt,30,Battlemage (Longsword + custom spells),opt,3.34,40,1.95,0.75,59,1001,1146,431.3,168.9,102.9,16,0.12,0.53,76.88,81.05,115,575,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-opt,30,"Tank (Longsword, plate, shield)",items,1.41,40,1.79,0.75,54.3,108,73.2,68.5,70.1,70.4,0,1.8,8.55,77.55,85.05,115,575,1714,4300,composed: EQP item roll stack +41% (gear)
-opt,30,"Assassin (Dagger, opener backstab + sneak)",opt,3.34,0,1.91,0.5,55.4,145,118,110.8,107.8,107.4,0,0.7,4.7,51.7,56.2,115,575,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-opt,30,Healer (Mace),none,1,80,1.73,0.75,60.7,116,82.4,76.5,78.4,78.6,0,1.05,7.05,77.55,81.3,115,575,1714,4300,"measured (production code, online lane)"
-opt,30,"Weapon master (Longsword, martial path)",optMartial,3.84,40,1.96,0.75,59.3,117,80,74.9,76.5,76.8,0,1.05,7.8,77.55,82.05,115,575,1714,4300,composed: opt + martial Blademaster 15
-opt,30,"Heavily enchanted (Dai-katana, items only)",items,1.41,40,1.79,0.75,76.8,155,102.8,96.5,99.3,99.5,0,1.05,5.55,77.55,78.3,115,575,1714,4300,composed: EQP item roll stack +41% (gear)
-opt,30,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.583,43.5,79,76.4,71.9,72.2,72.3,0,1.4,7.82,60.32,72.57,115,575,1714,4300,"measured (production code, online lane)"
-opt,30,Vampire (Longsword + Blood Fire),opt,3.34,40,1.95,0.667,61.8,122,113.9,96,95.7,95,0,0.27,5.6,67.6,69.6,115,575,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-extreme,45,Pure melee (Claymore),ceiling,33.83,40,1.99,0.75,113.2,207,156.6,148.3,147.4,146.6,0,1.05,4.8,77.55,76.8,139,695,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
-extreme,45,Pure ranged (Long Bow),ceiling,33.83,40,1.99,1.133,159.9,248,152.4,136.4,136.7,137.2,0,0.33,4.87,117.07,115.93,139,695,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
-extreme,45,Destruction mage (Fireball),none,1,0,1,0.583,,436,330.8,326.3,210.3,60.7,133,0.53,1.78,>300,>300,139,695,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-extreme,45,Destruction mage (custom efficient),none,1,0,1,0.583,,1144,1355.8,451.9,116,34.1,16,0.12,0.12,>300,>300,139,695,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-extreme,45,Destruction mage (custom DoT + efficient),none,1,0,1,0.583,,1144,1355.8,451.9,116,34.1,16,0.12,0.12,>300,>300,139,695,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
-extreme,45,Battlemage (Longsword + custom spells),ceiling,33.83,40,1.99,0.667,74.5,1144,1369.8,525.9,218.1,140.4,16,0.12,0.12,68.85,70.85,139,695,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
-extreme,45,"Tank (Longsword, plate, shield)",items,1.41,40,1.79,0.667,66.9,128,103.8,99.1,97.7,97.5,0,1.6,6.93,68.93,72.93,139,695,1714,4300,composed: EQP item roll stack +41% (gear)
-extreme,45,"Assassin (Dagger, opener backstab + sneak)",ceiling,33.83,0,1.99,0.5,72.2,159,146.2,141.6,139.5,139.9,0,0.7,4.7,51.7,53.7,139,695,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
-extreme,45,Healer (Mace),none,1,80,1.73,0.75,75.1,137,103,97.9,97.9,97.4,0,1.8,7.05,77.55,79.8,139,695,1714,4300,"measured (production code, online lane)"
-extreme,45,"Weapon master (Longsword, martial path)",ceiling,33.83,40,1.99,0.667,74.4,142,115.6,110.3,108.6,108.4,0,1.6,6.27,68.93,70.93,139,695,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
-extreme,45,"Heavily enchanted (Dai-katana, items only)",items,1.41,40,1.79,0.75,97.3,182,133.2,126.5,126.1,126,0,1.05,5.55,77.55,77.55,139,695,1714,4300,composed: EQP item roll stack +41% (gear)
-extreme,45,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.583,48.4,88,84.2,81.6,80.1,80.6,0,1.4,8.4,60.32,70.82,139,695,1714,4300,"measured (production code, online lane)"
-extreme,45,Vampire (Longsword + Blood Fire),opt,3.34,40,1.95,0.667,72.7,139,137.3,115.8,114.2,112.4,0,0.27,5.6,66.93,68.93,139,695,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
-opt,30,"Party of 4 (melee, ranged, mage, tank)",opt,,,,,,,,,370.6,,,,0.95,,126.2,115,575,,17200,composed; toughness 2.5
+new,1,Pure melee (Claymore),none,1,0,1,1.25,11.1,28,3.8,4.3,4.2,4.2,0,3,19.25,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Pure ranged (Long Bow),none,1,0,1,1.85,20.1,34,4.8,4.1,4.2,4,0,2.18,18.83,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Destruction mage (Fireball),none,1,0,1,1,,8,1,0.3,0.1,0,2,>300,>300,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Destruction mage (custom efficient),none,1,0,1,1,,3,2.6,0.9,0.2,0,5,>300,>300,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Destruction mage (custom DoT + efficient),none,1,0,1,1,,3,2.6,0.9,0.2,0,5,>300,>300,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Battlemage (Longsword + custom spells),none,1,0,1,1.167,7.9,21,3.2,3.3,3.3,3.2,5,3.97,23.8,>300,>300,16,80,1714,4300,measured (production code)
+new,1,"Tank (Longsword, plate, shield)",none,1,0,1,1.167,7.9,21,3,3.4,3.2,3.2,0,5.13,23.8,>300,>300,16,80,1714,4300,measured (production code)
+new,1,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,1,5.1,31,2.8,2,1.7,1.6,0,5.4,44.4,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Healer (Mace),none,1,0,1,1.167,8.7,21,3.2,3.3,3.4,3.3,0,5.13,23.8,>300,>300,16,80,1714,4300,measured (production code)
+new,1,"Weapon master (Longsword, martial path)",none,1,0,1,1.167,7.9,21,3,3.4,3.2,3.2,0,5.13,23.8,>300,>300,16,80,1714,4300,measured (production code)
+new,1,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.25,10.4,27,3.4,3.5,3.4,3.5,0,4.25,23,>300,>300,16,80,1714,4300,measured (production code)
+new,1,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.917,6.7,16,4.8,3.9,4.2,4.1,0,4.03,19.62,>300,>300,16,80,1714,4300,measured (production code)
+new,1,Vampire (Longsword + Blood Fire),none,1,0,1,1,10,35,12.3,7.4,7.5,7,0,0,8.4,>300,>300,16,80,1714,4300,measured (production code)
+early,5,Pure melee (Claymore),none,1,0,1,1.167,14.6,34,7.2,7.7,7.7,7.4,0,5.13,26.13,259.47,>300,38,190,1714,4300,measured (production code)
+early,5,Pure ranged (Long Bow),none,1,0,1,1.8,24.5,42,7.6,7.3,7,6.7,0,3.93,27.33,>300,>300,38,190,1714,4300,measured (production code)
+early,5,Destruction mage (Fireball),none,1,0,1,0.917,,36,5.8,1.9,0.5,0.1,3,>300,>300,>300,>300,38,190,1714,4300,measured (production code)
+early,5,Destruction mage (custom efficient),none,1,0,1,0.917,,19,9.2,3.1,0.8,0.2,5,3,>300,>300,>300,38,190,1714,4300,measured (production code)
+early,5,Destruction mage (custom DoT + efficient),none,1,0,1,0.917,,19,9.2,3.1,0.8,0.2,5,3,>300,>300,>300,38,190,1714,4300,measured (production code)
+early,5,Battlemage (Longsword + custom spells),none,1,0,1,1.083,10.1,25,10.6,7.5,6,5.6,5,3,29.93,>300,>300,38,190,1714,4300,measured (production code)
+early,5,"Tank (Longsword, plate, shield)",none,1,0,1,1.083,10.1,25,5.8,5.9,5.5,5.5,0,6.93,34.02,>300,>300,38,190,1714,4300,measured (production code)
+early,5,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.917,6.7,38,6.8,4.7,4,3.7,0,6.78,48.03,>300,>300,38,190,1714,4300,measured (production code)
+early,5,Healer (Mace),none,1,0,1,1.167,10.9,26,5.4,5.9,5.7,5.5,0,7.47,33.13,>300,>300,38,190,1714,4300,measured (production code)
+early,5,"Weapon master (Longsword, martial path)",none,1,0,1,1.083,10.1,25,5.8,5.9,5.5,5.5,0,6.93,34.02,>300,>300,38,190,1714,4300,measured (production code)
+early,5,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.167,13,34,5.8,6.7,6.5,6.4,0,6.3,29.63,292.13,>300,38,190,1714,4300,measured (production code)
+early,5,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.917,8.4,20,7,6.3,6.4,6.2,0,5.87,29.7,274.45,>300,38,190,1714,4300,measured (production code)
+early,5,Vampire (Longsword + Blood Fire),none,1,0,1,0.917,12.1,43,18.5,11.7,11.1,10.8,0,0,15.95,198.37,>300,38,190,1714,4300,measured (production code)
+mid,15,Pure melee (Claymore),none,1,0,1,1.083,21.3,48,19.8,18.3,17.9,18.1,0,4.77,24.27,125.02,238.77,89,445,1714,4300,measured (production code)
+mid,15,Pure ranged (Long Bow),none,1,0,1,1.667,32.9,58,17.2,16.7,16.4,16.5,0,5.33,27,198.67,265.33,89,445,1714,4300,measured (production code)
+mid,15,Destruction mage (Fireball),none,1,0,1,0.833,,106,39.8,13.3,3.3,0.7,6,1.52,>300,>300,>300,89,445,1714,4300,measured (production code)
+mid,15,Destruction mage (custom efficient),none,1,0,1,0.833,,125,67,22.3,5.6,1.1,5,0.85,>300,>300,>300,89,445,1714,4300,measured (production code)
+mid,15,Destruction mage (custom DoT + efficient),none,1,0,1,0.833,,125,67,22.3,5.6,1.1,5,0.85,>300,>300,>300,89,445,1714,4300,measured (production code)
+mid,15,Battlemage (Longsword + custom spells),none,1,0,1,1,14.9,125,73.2,33.3,18.7,14.7,5,0.85,11.73,134.73,>300,89,445,1714,4300,measured (production code)
+mid,15,"Tank (Longsword, plate, shield)",none,1,0,1,1,15,35,13.8,14.1,13.8,13.8,0,6.4,31.4,134.4,>300,89,445,1714,4300,measured (production code)
+mid,15,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.833,12,52,16.2,14.3,13.4,13.2,0,5.33,32.83,135.33,>300,89,445,1714,4300,measured (production code)
+mid,15,Healer (Mace),none,1,0,1,1.083,16.9,37,15.4,14.6,14.2,14.3,0,5.85,30.77,135.85,>300,89,445,1714,4300,measured (production code)
+mid,15,"Weapon master (Longsword, martial path)",none,1,0,1,1,15,35,13.8,14.1,13.8,13.8,0,6.4,31.4,134.4,>300,89,445,1714,4300,measured (production code)
+mid,15,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,1.083,19.5,47,18,16.8,16.4,16.6,0,4.77,26.43,133.68,259.35,89,445,1714,4300,measured (production code)
+mid,15,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.75,16.2,36,21.8,21.1,20.7,20.8,0,4.05,21.3,91.05,206.55,89,445,1714,4300,measured (production code)
+mid,15,Vampire (Longsword + Blood Fire),none,1,0,1,0.833,17.1,63,32.5,24.1,22.8,22.9,0,1.17,19.5,97,200.33,89,445,1714,4300,measured (production code)
+end,30,Pure melee (Claymore),none,1,0,1,1,34,75,33,32.7,32.8,33.1,0,6.4,31.4,103.4,140.4,206,1030,1714,4300,measured (production code)
+end,30,Pure ranged (Long Bow),none,1,0,1,1.5,49,92,37.4,31.4,31.6,31.6,0,6.33,31.83,154.83,165.33,206,1030,1714,4300,measured (production code)
+end,30,Destruction mage (Fireball),none,1,0,1,0.75,,211,101.2,113.2,31.6,6.3,28,2.02,10.04,>300,>300,206,1030,1714,4300,measured (production code)
+end,30,Destruction mage (custom efficient),none,1,0,1,0.75,,572,316.2,105.4,26.4,5.3,5,0.17,2.02,>300,>300,206,1030,1714,4300,measured (production code)
+end,30,Destruction mage (custom DoT + efficient),none,1,0,1,0.75,,572,316.2,105.4,26.4,5.3,5,0.17,2.02,>300,>300,206,1030,1714,4300,measured (production code)
+end,30,Battlemage (Longsword + custom spells),none,1,0,1,0.833,23.4,572,322.2,125.1,51.5,32,5,0.17,2.02,89.25,156.75,206,1030,1714,4300,measured (production code)
+end,30,"Tank (Longsword, plate, shield)",none,1,0,1,0.833,23.4,54,26.8,27,27.2,27.2,0,7.83,37.83,89.5,158.67,206,1030,1714,4300,measured (production code)
+end,30,"Assassin (Dagger, opener backstab + sneak)",none,1,0,1,0.75,22,72,35.2,30.2,28.7,28.5,0,6.3,35.55,82.05,151.8,206,1030,1714,4300,measured (production code)
+end,30,Healer (Mace),none,1,0,1,0.917,27,59,30.8,27.7,28.8,28.6,0,6.78,36.12,95.7,154.37,206,1030,1714,4300,measured (production code)
+end,30,"Weapon master (Longsword, martial path)",none,1,0,1,0.833,23.4,54,26.8,27,27.2,27.2,0,7.83,37.83,89.5,158.67,206,1030,1714,4300,measured (production code)
+end,30,"Heavily enchanted (Dai-katana, items only)",none,1,0,1,0.917,32.1,75,36.6,32.9,34.1,34,0,5.87,30.62,95.7,136.03,206,1030,1714,4300,measured (production code)
+end,30,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.667,28.9,62,45.8,43,42.2,42.1,0,4.93,24.27,69.6,106.93,206,1030,1714,4300,measured (production code)
+end,30,Vampire (Longsword + Blood Fire),none,1,0,1,0.75,24.7,93,51.5,37.4,36.6,36.6,0,3.3,26.55,77.55,127.05,206,1030,1714,4300,measured (production code)
+opt,30,Pure melee (Claymore),opt,3.34,40,1.95,0.833,87.6,169,98.2,100.6,102.2,101.6,0,2,10.33,86.17,86.17,206,1030,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+opt,30,Pure ranged (Long Bow),opt,3.34,40,1.95,1.283,125.2,204,95.2,95.5,94.9,94.7,0,1.62,10.6,132.52,131.23,206,1030,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+opt,30,Destruction mage (Fireball),none,1,0,1,0.583,,291,210.2,227.9,126.8,36.5,119,0.95,4.7,>300,>300,206,1030,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+opt,30,Destruction mage (custom efficient),none,1,0,1,0.583,,1001,1134.8,378.3,101.2,28.5,16,0.12,0.95,>300,>300,206,1030,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+opt,30,Destruction mage (custom DoT + efficient),none,1,0,1,0.583,,1001,1134.8,378.3,101.2,28.5,16,0.12,0.95,>300,>300,206,1030,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+opt,30,Battlemage (Longsword + custom spells),opt,3.34,40,1.95,0.75,59,1001,1146,431.3,168.9,102.9,16,0.12,0.95,76.88,81.05,206,1030,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+opt,30,"Tank (Longsword, plate, shield)",items,1.41,40,1.79,0.75,54.3,108,73.2,68.5,70.1,70.4,0,2.55,15.3,77.55,85.05,206,1030,1714,4300,composed: EQP item roll stack +41% (gear)
+opt,30,"Assassin (Dagger, opener backstab + sneak)",opt,3.34,0,1.91,0.5,55.4,145,118,110.8,107.8,107.4,0,1.2,9.2,51.7,56.2,206,1030,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+opt,30,Healer (Mace),none,1,80,1.73,0.75,60.7,116,82.4,76.5,78.4,78.6,0,2.55,13.05,77.55,81.3,206,1030,1714,4300,"measured (production code, online lane)"
+opt,30,"Weapon master (Longsword, martial path)",optMartial,3.84,40,1.96,0.75,59.3,117,80,74.9,76.5,76.8,0,2.55,13.8,77.55,82.05,206,1030,1714,4300,composed: opt + martial Blademaster 15
+opt,30,"Heavily enchanted (Dai-katana, items only)",items,1.41,40,1.79,0.75,76.8,155,102.8,96.5,99.3,99.5,0,1.8,10.8,77.55,78.3,206,1030,1714,4300,composed: EQP item roll stack +41% (gear)
+opt,30,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.583,43.5,79,76.4,71.9,72.2,72.3,0,2.57,14.23,60.32,72.57,206,1030,1714,4300,"measured (production code, online lane)"
+opt,30,Vampire (Longsword + Blood Fire),opt,3.34,40,1.95,0.667,61.8,122,113.9,96,95.7,95,0,0.93,10.27,67.6,69.6,206,1030,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+extreme,45,Pure melee (Claymore),ceiling,33.83,40,1.99,0.75,113.2,207,156.6,148.3,147.4,146.6,0,2.55,10.8,77.55,76.8,327,1635,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
+extreme,45,Pure ranged (Long Bow),ceiling,33.83,40,1.99,1.133,159.9,248,152.4,136.4,136.7,137.2,0,2.6,11.67,117.07,115.93,327,1635,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
+extreme,45,Destruction mage (Fireball),none,1,0,1,0.583,,436,330.8,326.3,210.3,60.7,133,0.95,5.12,>300,>300,327,1635,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+extreme,45,Destruction mage (custom efficient),none,1,0,1,0.583,,1144,1355.8,451.9,116,34.1,16,0.12,0.95,>300,>300,327,1635,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+extreme,45,Destruction mage (custom DoT + efficient),none,1,0,1,0.583,,1144,1355.8,451.9,116,34.1,16,0.12,0.95,>300,>300,327,1635,1714,4300,"measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round"
+extreme,45,Battlemage (Longsword + custom spells),ceiling,33.83,40,1.99,0.667,74.5,1144,1369.8,525.9,218.1,140.4,16,0.12,0.95,68.85,70.85,327,1635,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
+extreme,45,"Tank (Longsword, plate, shield)",items,1.41,40,1.79,0.667,66.9,128,103.8,99.1,97.7,97.5,0,2.93,16.93,68.93,72.93,327,1635,1714,4300,composed: EQP item roll stack +41% (gear)
+extreme,45,"Assassin (Dagger, opener backstab + sneak)",ceiling,33.83,0,1.99,0.5,72.2,159,146.2,141.6,139.5,139.9,0,2.2,11.7,51.7,53.7,327,1635,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
+extreme,45,Healer (Mace),none,1,80,1.73,0.75,75.1,137,103,97.9,97.9,97.4,0,3.3,16.8,77.55,79.8,327,1635,1714,4300,"measured (production code, online lane)"
+extreme,45,"Weapon master (Longsword, martial path)",ceiling,33.83,40,1.99,0.667,74.4,142,115.6,110.3,108.6,108.4,0,2.93,14.93,68.93,70.93,327,1635,1714,4300,composed: items 41 + every registry top but mastery through the composite; mastery in the production roll
+extreme,45,"Heavily enchanted (Dai-katana, items only)",items,1.41,40,1.79,0.75,97.3,182,133.2,126.5,126.1,126,0,2.55,13.05,77.55,77.55,327,1635,1714,4300,composed: EQP item roll stack +41% (gear)
+extreme,45,"Werewolf (beast form, hand-to-hand)",none,1,0,1,0.583,48.4,88,84.2,81.6,80.1,80.6,0,3.73,20.07,60.32,70.82,327,1635,1714,4300,"measured (production code, online lane)"
+extreme,45,Vampire (Longsword + Blood Fire),opt,3.34,40,1.95,0.667,72.7,139,137.3,115.8,114.2,112.4,0,1.6,14.27,66.93,68.93,327,1635,1714,4300,"composed: items 41, sigil 12, sets 30, loot 25, firmament 30 through the composite; mastery in the production roll"
+opt,30,"Party of 4 (melee, ranged, mage, tank)",opt,,,,,,,,,370.6,,,,1.62,,126.2,206,1030,,17200,composed; toughness 2.5

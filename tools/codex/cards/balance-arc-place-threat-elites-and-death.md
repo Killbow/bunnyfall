@@ -32,7 +32,7 @@ invariants:
   - "The `enhancedAI` preference defaults to `true` (`src/mods/features.js`), and `PREF1_ADOPT_NEW_DEFAULT` (`src/ui/uiPrefs.js`) enables both `lootRarity` and `enhancedAI` on unstamped preferences."
   - "`deathGoldLoss` (`src/player/deathPenalty.js`) computes `Math.floor(gold / DEATH_GOLD_DIVISOR)` (`DEATH_GOLD_DIVISOR = 10`), and respawn deducts the cached `stateDeathLoss` value capped at the player's current purse."
 traps:
-  - "Spawn sites (`applyProgressionScalingTo` in `src/scenes/dungeonContext.js` and `src/characters/exteriorFoes.js`) call `progressionScaling(null, 0, share, place, null)`, bypassing the Master Skills veteran layer and `heroThreatOf`; `src/characters/heroThreat.js` remains exported, and `src/net/foeBounds.js` still folds the compounding `HERO_THREAT` health maximum (`1.04 ** steps`) into worst-case enemy bounds."
+  - "Spawn sites (`applyProgressionScalingTo` in `src/scenes/dungeonContext.js` and `src/characters/exteriorFoes.js`) call `progressionScaling(null, 0, share, place, null)`, bypassing the Master Skills veteran layer and `heroThreatOf`; `src/characters/heroThreat.js` remains exported; since R4.3 `src/net/foeBounds.js` folds the enemy curve's health maximum (`foeCurveHealthMost`) into worst-case enemy bounds in place of `HERO_THREAT`."
   - "In offline play, the gold death toll applies only when Project Legacy resurrects the player (`legacyDeathReset`); with Legacy disabled, death ends the run without deducting gold."
 dfu:
   - Assets/Scripts/Game/Entities/EnemyEntity.cs
@@ -51,7 +51,7 @@ Enemy progression scaling depends solely on location tier rather than player lev
 
 `PLACE_THREAT` (`src/characters/skillSoftcap.js`) maps location tiers from `from: 4` (`Mine` and `NaturalCave` at `4`, with `Cemetery` below the floor at `3`) up to `full: 18` (`DragonsDen` and `VolcanicCaves` at `18`, and `HarpyNest` at `7`) through `placeVeteran(tier) = clamp01((tier - 4) / 14)`. Dungeons look up their tier in `DUNGEON_RARITY_TIER` (`src/items/lootRarity.js`), while open-wilderness spawns (`inLocation === false` in `src/characters/exteriorFoes.js`) use `wildernessThreat(isNight)` (`5` by day, `7` at night). Place scaling requires `lootRarityOn()` and zeroes out for allies, gate arenas, arena floors, and the Shattered Hour realm.
 
-Both `applyProgressionScalingTo` (`src/scenes/dungeonContext.js`) and `src/characters/exteriorFoes.js` invoke `progressionScaling(null, 0, share, place, null)`, leaving `heroThreatOf` (`src/characters/heroThreat.js`) unused at spawn even though `src/net/foeBounds.js` still includes the compounding `HERO_THREAT` health ceiling in server validation bounds.
+Both `applyProgressionScalingTo` (`src/scenes/dungeonContext.js`) and `src/characters/exteriorFoes.js` invoke `progressionScaling(null, 0, share, place, null)`, leaving `heroThreatOf` (`src/characters/heroThreat.js`) unused at spawn; `src/net/foeBounds.js` bounds monsters by the R4.3 enemy curve instead (`enemy-curve-and-place-bound`).
 
 ## Offline Elites, Preferences, and Death Toll
 

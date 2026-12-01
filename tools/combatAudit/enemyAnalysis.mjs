@@ -17,6 +17,10 @@ const split = (l) => { const out = []; let cur = '', q = false; for (const ch of
 const rows = text.slice(1).map((l) => Object.fromEntries(split(l).map((v, i) => [head[i], v])));
 const num = (v) => (v === 'inf' ? Infinity : Number(v));
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[(s.length - 1) >> 1] : NaN; };
+// R4.3: a row's `nativeHere` (the door's tables at that level, early-slot rule applied) when the dataset has it, else
+// the old level-blind slot span.
+const ENC_LEVELS = [...new Set(rows.map((r) => num(r.encL)))].sort((a, b) => a - b);
+const native = (r, L) => (r.nativeHere !== undefined ? r.nativeHere === '1' : r.nativeLo !== '' && num(r.nativeLo) <= L && L <= num(r.nativeHi));
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : 'inf');
 
 // 1. Cadence grid: swings a minute of the real EnemyAttack, target in reach, by enemy Speed and the player's level.
@@ -46,18 +50,18 @@ for (const L of [1, 5, 10, 14, 17, 20, 30, 45]) {
 }
 
 // 3. Per encounter level: the native pool (enemies whose table slots fall in the band at that level), medians.
-console.log('\n### Native pool at each encounter level (enemies.csv rows with nativeLo<=L<=nativeHi, hostile)\n');
+console.log('\n### Native pool at each encounter level (enemies.csv rows the door can draw at that level, early-slot rule applied; hostile)\n');
 console.log('| encL | n | median HP | median incoming dps | median TTK s | median TTD s | median kill cost %HP | player HP |');
 console.log('|---|---|---|---|---|---|---|---|');
-for (const L of [1, 10, 20, 30, 40]) {
-  const pool = rows.filter((r) => num(r.encL) === L && r.nativeLo !== '' && num(r.nativeLo) <= L && L <= num(r.nativeHi) && r.team !== 'PlayerAlly');
+for (const L of ENC_LEVELS) {
+  const pool = rows.filter((r) => num(r.encL) === L && native(r, L) && r.team !== 'PlayerAlly');
   console.log(`| ${L} | ${pool.length} | ${f1(med(pool.map((r) => num(r.hpAvg))))} | ${f1(med(pool.map((r) => num(r.incomingDps))))} | ${f1(med(pool.map((r) => num(r.ttkS))))} | ${f1(med(pool.map((r) => num(r.ttdS))))} | ${f1(med(pool.map((r) => num(r.killCostPctHp))))} | ${pool[0]?.playerHp ?? ''} |`);
 }
 
 // 4. Outliers at their own native level: trivial (cost < 1% HP) and hard (cost > 50% HP or TTD < 15 s).
 console.log('\n### Outliers at native levels (cost = % of reference player HP lost per kill, 1v1, no potions/abilities)\n');
-for (const L of [1, 10, 20, 30, 40]) {
-  const pool = rows.filter((r) => num(r.encL) === L && r.nativeLo !== '' && num(r.nativeLo) <= L && L <= num(r.nativeHi) && r.team !== 'PlayerAlly');
+for (const L of ENC_LEVELS) {
+  const pool = rows.filter((r) => num(r.encL) === L && native(r, L) && r.team !== 'PlayerAlly');
   const hard = pool.filter((r) => num(r.killCostPctHp) > 50 || num(r.ttdS) < 15).sort((a, b) => num(b.killCostPctHp) - num(a.killCostPctHp));
   const easy = pool.filter((r) => num(r.killCostPctHp) < 1).sort((a, b) => num(a.killCostPctHp) - num(b.killCostPctHp));
   console.log(`- **L${L} hard (${hard.length})**: ${hard.slice(0, 10).map((r) => `${r.name}#${r.id} (lv${r.level}, hp ${r.hpAvg}, ${r.incomingDps} dps, ttk ${r.ttkS}s, ttd ${r.ttdS}s, cost ${r.killCostPctHp}%)`).join('; ') || '-'}`);
@@ -78,7 +82,7 @@ for (const L of [20, 40]) {
 console.log('\n### Class (human) enemies: mean over all 19 classic classes by encounter level\n');
 console.log('| encL | mean level | mean HP | mean taken/attack | mean dps | mean TTK s | mean cost % | ref player HP |');
 console.log('|---|---|---|---|---|---|---|---|');
-for (const L of [1, 10, 20, 30, 40]) {
+for (const L of ENC_LEVELS) {
   const pool = rows.filter((r) => num(r.encL) === L && r.kind === 'class' && r.src === 'classic');
   const mean = (k) => pool.reduce((a, r) => a + num(r[k]), 0) / pool.length;
   console.log(`| ${L} | ${f1(mean('level'))} | ${f1(mean('hpAvg'))} | ${mean('takenPerAttack').toFixed(2)} | ${mean('incomingDps').toFixed(2)} | ${f1(mean('ttkS'))} | ${f1(mean('killCostPctHp'))} | ${pool[0]?.playerHp} |`);

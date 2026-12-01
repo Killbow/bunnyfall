@@ -3,6 +3,7 @@ import { MAGEBREAKER_SENTINEL, SENTINEL_LEVEL, SENTINEL_MAX_HEALTH } from '../ch
 import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/wererat.js';
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
 import { progressionScaling, foeShare, wildernessShare, placeVeteran, wildernessThreat, DUNGEON_SHARE } from '../characters/skillSoftcap.js';
+import { FOES } from '../combat/balance/foes.js';
 
 // Copies of constants owned by other modules; keep each equal to its source.
 // elite is ELITE_FOE_HEALTH_MULT in src/characters/eliteFoes.js.
@@ -28,31 +29,46 @@ export const FOE_BOUND = Object.freeze({
   rite: 3,
   star: 2,
   watch: 146,
-  hero: Object.freeze({
-    level: Object.freeze({ from: 10, to: 30, health: 1.04 }),
-    renown: Object.freeze({ from: 15, to: 50, health: 1.005 }),
-  }),
+  // R4.3 (13 C5, fix plan R4.3): `hero` stood for the dormant hero threat (heroThreat.js, never applied at spawn) and
+  // is replaced by the enemy curve a monster now grows on past its row's level (balance/foes.js foeCurve): health
+  // x(1 + health x levels grown) up to the level cap. A leaf read, so the relay and the client agree by construction.
+  curve: Object.freeze({ health: FOES.CURVE.health, levelMost: FOES.CURVE.levelMost }),
+  // Enemy Expansion's class ids (384-398) take the classic class bound (their careers stay under HP_MAX a level).
+  dexClass: Object.freeze([384, 398]),
 });
 
-export const FOE_HERO_HEALTH_MAX = FOE_BOUND.hero.level.health ** (FOE_BOUND.hero.level.to - FOE_BOUND.hero.level.from)
-  * FOE_BOUND.hero.renown.health ** (FOE_BOUND.hero.renown.to - FOE_BOUND.hero.renown.from);
+/** The most a monster of row level `level` grows in health on the enemy curve (at the level cap). @param {number} level */
+export const foeCurveHealthMost = (level) => 1 + FOE_BOUND.curve.health * Math.max(0, FOE_BOUND.curve.levelMost - (Number.isFinite(level) ? level : 0));
 
 export const FOE_BOUND_ROWS = Object.freeze(new Map([
-  [0, [35, 1, 1]], [1, [20, 2, 2]], [2, [40, 3, 3]], [3, [26, 3, 3]], [4, [110, 4, 4]], [5, [80, 4, 4]],
-  [6, [50, 4, 4]], [7, [70, 6, 6]], [8, [65, 5, 5]], [9, [66, 9, 9]], [10, [50, 6, 6]], [11, [50, 7, 7]],
-  [12, [100, 9, 9]], [13, [85, 8, 8]], [14, [120, 11, 11]], [15, [66, 9, 9]], [16, [200, 10, 10]], [17, [125, 10, 10]],
-  [18, [66, 11, 11]], [19, [190, 15, 15]], [20, [74, 12, 12]], [21, [110, 15, 15]], [22, [100, 14, 14]],
+  [0, [35, 1, 1]], [1, [20, 2, 2]], [2, [40, 3, 3]], [3, [26, 3, 3, 2]], [4, [110, 4, 4]], [5, [80, 4, 4]],
+  [6, [50, 4, 4, 2]], [7, [70, 6, 6]], [8, [65, 5, 5]], [9, [66, 9, 9, 8]], [10, [50, 6, 6]], [11, [50, 7, 7]],
+  [12, [100, 9, 9]], [13, [85, 8, 8]], [14, [120, 11, 11, 8]], [15, [66, 9, 9]], [16, [200, 10, 10]], [17, [125, 10, 10, 5]],
+  [18, [66, 11, 11]], [19, [190, 15, 15]], [20, [74, 12, 12, 4]], [21, [110, 15, 15]], [22, [100, 14, 14]],
   [23, [90, 15, 15]], [24, [150, 19, 19]], [25, [160, 17, 17]], [26, [138, 17, 17]], [27, [146, 18, 18]],
   [28, [154, 19, 19]], [29, [146, 19, 19]], [30, [200, 20, 20]], [31, [285, 21, 21]], [32, [200, 20, 20]],
-  [33, [210, 21, 21]], [34, [146, 18, 18]], [35, [130, 21, 16]], [36, [155, 21, 16]], [37, [300, 16, 16]],
-  [38, [130, 21, 21]], [40, [250, 21, 16]], [41, [90, 16, 16]], [42, [74, 16, 16]],
+  [33, [210, 21, 21]], [34, [146, 18, 18]], [35, [130, 21, 16, 13]], [36, [155, 21, 16, 14]], [37, [300, 16, 16, 12]],
+  [38, [130, 21, 21, 13]], [40, [250, 21, 16]], [41, [90, 16, 16, 10]], [42, [74, 16, 16, 13]],
+  // Enemy Expansion monsters (256-290): the most health and the highest and lowest level of the DEX and MUDEX rows
+  // (dexRead, both profiles; tools/combatAudit/netProbe.mjs checks them against the live rows). Lysandus (275) is a
+  // quest foe only, bounded all the same.
+  [256, [20, 2, 2]], [257, [74, 12, 12]], [258, [40, 4, 4]], [259, [70, 8, 8]], [260, [14, 1, 1]], [261, [90, 16, 16]],
+  [262, [30, 5, 5]], [263, [60, 10, 10]], [264, [90, 15, 15]], [265, [66, 6, 6]], [266, [18, 3, 3]], [267, [18, 3, 3]],
+  [268, [50, 6, 6]], [269, [150, 15, 15]], [270, [80, 10, 10]], [271, [50, 7, 7]], [272, [100, 11, 11]],
+  [273, [150, 19, 19]], [274, [50, 7, 7]], [275, [200, 26, 26]], [276, [200, 22, 22]], [277, [50, 5, 5]],
+  [278, [80, 6, 6]], [279, [66, 9, 9]], [280, [70, 8, 8]], [281, [24, 2, 2]], [282, [100, 13, 13]], [283, [66, 9, 9]],
+  [284, [66, 9, 9]], [285, [60, 6, 6]], [286, [66, 8, 8]], [287, [74, 13, 13]], [288, [25, 5, 5]], [289, [40, 5, 5]],
+  [290, [80, 10, 10]],
   [WERERAT, [WERERAT_MAX_HEALTH, WERERAT_LEVEL, WERERAT_LEVEL]],
   [MAGEBREAKER_SENTINEL, [SENTINEL_MAX_HEALTH, SENTINEL_LEVEL, SENTINEL_LEVEL]],
 ]));
 
-const isClass = (t) => t >= 128 && t <= 146;
+const isClass = (t) => (t >= 128 && t <= 146) || (t >= FOE_BOUND.dexClass[0] && t <= FOE_BOUND.dexClass[1]);
 const stage = (v, m) => Math.max(1, Math.round(v * m));
-const worstProgression = (t, dShare, place) => progressionScaling({ veteran: 1, edge: Number.MAX_SAFE_INTEGER }, dShare, foeShare(FOE_BOUND_ROWS.get(t)?.[2], isClass(t)), place, { health: FOE_HERO_HEALTH_MAX, damage: 1 })?.healthMult ?? 1;
+// A class enemy's health has no curve (it takes the encounter level already); a monster's grows from its lowest row
+// level in any profile: a row's fourth entry where an Enemy Expansion edit puts it under the third (Spider level 2).
+const curveHealth = (t) => { const r = FOE_BOUND_ROWS.get(t); return isClass(t) ? 1 : foeCurveHealthMost(r?.[3] ?? r?.[2] ?? 0); };
+const worstProgression = (t, dShare, place) => progressionScaling({ veteran: 1, edge: Number.MAX_SAFE_INTEGER }, dShare, foeShare(FOE_BOUND_ROWS.get(t)?.[2], isClass(t)), place, { health: curveHealth(t), damage: 1 })?.healthMult ?? curveHealth(t);
 const revenantStages = (v) => stage(stage(stage(v, 1 + FOE_BOUND.revenantPerRank * FOE_BOUND.revenantRankMax), 1 + FOE_BOUND.festerHealth * FOE_BOUND.wrathMax), FOE_BOUND.dread);
 
 function baseOf(r) {
