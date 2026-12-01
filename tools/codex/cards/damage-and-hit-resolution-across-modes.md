@@ -34,6 +34,7 @@ invariants:
 traps:
   - "Forward puppet hits only when `fromPlayer` is true and `peer` is false so environmental, poison, or enemy-on-enemy ticks never replay as duplicate player strikes on the owner."
   - "Pass `bypassShield: true` to `hurtPlayer` only for drowning or exhaustion; combat hits must drain `damageShieldPool` first."
+  - "Keep `HIT_SPELL_SETTING_TOPS` equal to the tops of `SPINNER_RANGES` (`src/magic/spellMaker.js`); `netProbe.mjs` checks it."
   - "Normalize knockback vectors in `applyHit` and `landPeerBlow` before `damageFoe` so malformed peer frames cannot trigger unbounded collider substeps."
 dfu: []
 tags:
@@ -59,7 +60,7 @@ Melee, ranged, and spell hits share core formulas and shield soak while routing 
 ## Invariants
 
 - All hosts route player health loss through `hurtPlayer` so `damageShieldPool`, death saves, and `spare` floors stay uniform.
-- Puppet hits apply only on the owner and clamp peer damage to `PEER_HIT_DMG_MAX` or `HIT_DMG_MAX`.
+- Puppet hits apply only on the owner: blow plus strike spell within `PEER_HIT_DMG_MAX`/`HIT_DMG_MAX` (`peerFrameBudget`), spells within spellmaker tops (`hitSpellOf`), never whole.
 
 ## Traps
 

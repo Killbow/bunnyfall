@@ -12,7 +12,7 @@ const rolls = () => _rng();
 
 const row = (id, what, got, note = '') => console.log(`${id.padEnd(9)} ${what.padEnd(66)} ${JSON.stringify(got)}${note ? `  # ${note}` : ''}`);
 
-const { parseClient, hitSpellOf, CAST_LEVEL_MAX, CAST_SETTING_MAX, CAST_EFFECTS_MAX } = await import('../../src/net/wire.js');
+const { parseClient, hitSpellOf, peerFrameBudget, CAST_LEVEL_MAX, CAST_SETTING_MAX, CAST_EFFECTS_MAX } = await import('../../src/net/wire.js');
 const { applySpell } = await import('../../src/magic/effects.js');
 const { SPINNER_RANGES } = await import('../../src/magic/spellMaker.js');
 const { guardSifritHealth, sifritTitanDamage, sifritImmuneToKill, sifritHpFor } = await import('../../src/systems/sifrit/sifritLaw.js');
@@ -61,41 +61,40 @@ function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), d
   return { writes, total: writes.reduce((a, w) => a + w.n, 0), r };
 }
 {
+  // Since S2.1 (fix plan R1) the owner's hitSpellOf drops a record past the spellmaker's tops, so the forged rows read
+  // "dropped"; a legal record lands through the frame's one bound (peerFrameBudget, PEER_HIT_DMG_MAX with the blow).
+  const shown = (x) => (x.rejected ? 'dropped (hitSpellOf)' : { total: x.total, writes: x.writes.map((w) => w.n) });
   const forged = land([dmgFx(255), dmgFx(255), dmgFx(255)], 30, 0);
   const legal = land([dmgFx(100, 1), dmgFx(100, 1), dmgFx(100, 1)], 30, 0);
   const forgedSave = land([dmgFx(255), dmgFx(255), dmgFx(255)], 30, 2);
-  row('XV-1.1c', 'forged dmg:0 frame, 3x DH 255/255 per 1, lv 30, range 0 (no save)', { total: forged.total, writes: forged.writes.map((w) => w.n) }, `PEER_HIT_DMG_MAX=${PEER_HIT_DMG_MAX}`);
-  row('XV-1.1c', 'same, rangeType 2 (save and resist roll on a plain foe)', { total: forgedSave.total });
-  row('XV-1.1c', 'legal spellmaker max, 3x DH 100/100 per 1, lv 30, range 0', { total: legal.total }, 'SPINNER_RANGES top, before cost');
+  row('XV-1.1c', 'forged dmg:0 frame, 3x DH 255/255 per 1, lv 30, range 0 (no save)', shown(forged), `PEER_HIT_DMG_MAX=${PEER_HIT_DMG_MAX}`);
+  row('XV-1.1c', 'same, rangeType 2 (save and resist roll on a plain foe)', shown(forgedSave));
+  const cap = peerFrameBudget(0, PEER_HIT_DMG_MAX);
+  row('XV-1.1c', 'legal spellmaker max, 3x DH 100/100 per 1, lv 30, range 0', { total: legal.total, landed: legal.writes.reduce((a, w) => a + cap(w.n), 0) }, 'SPINNER_RANGES top, inside the frame bound');
   row('XV-1.1c', 'spec number: lv 99, 3 x (255 + 255*99)', 3 * (255 + 255 * 99), 'not reachable: lv > 30 is rejected');
   const dot = land([fx(1, 0, { magnitudeBaseLow: 255, magnitudeBaseHigh: 255, magnitudeLevelBase: 255, magnitudeLevelHigh: 255, magnitudePerLevel: 1, durationBase: 255, durationMod: 0, durationPerLevel: 1 })], 30, 0);
-  row('XV-1.1c', 'forged Continuous Damage 255, duration 255: entries pushed', { continuous: dot.r?.continuous ?? 0, firstRound: dot.total }, 'each round re-rolls 7905 through the same sink');
+  row('XV-1.1c', 'forged Continuous Damage 255, duration 255', dot.rejected ? 'dropped (hitSpellOf)' : { continuous: dot.r?.continuous ?? 0, firstRound: dot.total });
 }
-// d. Disintegrate: the sink is called with whole:true, then the door's caps decide
+// d. Disintegrate (chance 100 is a legal spinner value): the owner rolls it, and since S2.1 the peer sink lands its
+//    whole write as a blow inside the frame bound, and not at all on Sifrit. Door model: exteriorFoes.js peerSpellSinks
+//    and dungeonContext.js landPeerBlow are closures; their helpers are applied here in the order they apply them.
 {
   const d = land([disFx(), disFx(), disFx()], 30, 0, 50_000);
-  row('XV-1.1d', 'forged 3x Disintegrate on a 50000 hp foe: sink writes', d.writes.map((w) => `${w.n}${w.whole ? ' whole' : ''}`));
-  // Door model (exteriorFoes.js damageFoe :545-616 and dungeonContext.js damageFoe :6839-6983 are closures; their cap
-  // helpers are imported and applied in the order those lines apply them, for a peer (fromPlayer, peer) whole write).
+  row('XV-1.1d', 'forged 3x Disintegrate on a 50000 hp foe: sink writes', d.rejected ? 'dropped' : d.writes.map((w) => `${w.n}${w.whole ? ' whole' : ''}`));
+  const peerWrite = (entity, door) => { const c = peerFrameBudget(0, PEER_HIT_DMG_MAX); return (n, o) => (o?.whole && sifritImmuneToKill(entity, true) ? 0 : door(c(n, o))); };
   const sifHp = sifritHpFor(4);
   const sif = { sifrit: true, health: sifHp, maxHealth: sifHp, staffBoss: { purple: true }, activeEffects: [] };
   guardSifritHealth(sif);
-  const fromPlayer = true, peer = true, whole = true;
-  const immuneChecked = fromPlayer && !peer && sifritImmuneToKill(sif, whole);
-  // the real applySpell drives the sink; the door applies sifritTitanDamage even to whole writes (dungeonContext.js:6983),
-  // and her guarded health property caps each write again (sifritLaw.js guardSifritHealth).
-  land([disFx(), disFx(), disFx()], 30, 0, sifHp, 7, sif, (n) => sifritTitanDamage(sif, n));
-  row('XV-1.1d', `dungeon door, Sifrit (4p, ${sifHp} hp): immunity checked for peer?`, immuneChecked, 'fromPlayer && !peer gate (exteriorFoes.js:553, dungeonContext.js:6849)');
-  row('XV-1.1d', 'dungeon door, Sifrit after one 3x Disintegrate frame', { hp: sif.health, lostPct: Math.round(1000 * (sifHp - sif.health) / sifHp) / 10 });
+  land([disFx(), disFx(), disFx()], 30, 0, sifHp, 7, sif, peerWrite(sif, (n) => sifritTitanDamage(sif, n)));
+  row('XV-1.1d', `Sifrit (4p, ${sifHp} hp) after one peer 3x Disintegrate frame`, { hp: sif.health, lostPct: Math.round(1000 * (sifHp - sif.health) / sifHp) / 10 }, 'was 6% (16168); immune for peers too');
   const own = { sifrit: true, health: sifHp, maxHealth: sifHp };
   row('XV-1.1d', 'same Disintegrate cast by the owner herself', sifritImmuneToKill(own, true) ? 'IMMUNE (no damage)' : 'lands');
-  // non-Sifrit staff boss, 2000 hp: exterior applies STAFF_BOSS_SPELL_TAKEN and staffBossHit even to whole; dungeon neither.
   const bossHp = 2000;
-  const ext = staffBossHit(Math.max(1, Math.round(bossHp * STAFF_BOSS_SPELL_TAKEN)), bossHp, 1);
-  row('XV-1.1d', `exterior door, staff boss ${bossHp} hp, one whole write`, { lost: ext }, 'spell share 0.1 then staffBossHit 1% / fighters');
-  row('XV-1.1d', `dungeon door, staff boss ${bossHp} hp, one whole write`, { lost: bossHp }, 'no staffBossHit, whole skips partyFoeLoses and bossTakeAt (NET-03)');
+  const ext = staffBossHit(Math.max(1, Math.round(Math.min(bossHp, PEER_HIT_DMG_MAX) * STAFF_BOSS_SPELL_TAKEN)), bossHp, 1);
+  row('XV-1.1d', `exterior door, staff boss ${bossHp} hp, one peer Disintegrate write`, { lost: ext }, 'spell share 0.1 then staffBossHit 1% / fighters');
+  row('XV-1.1d', `dungeon door, staff boss ${bossHp} hp, one peer Disintegrate write`, { lost: Math.min(bossHp, PEER_HIT_DMG_MAX) }, 'a blow now, but still no staffBossHit underground (NET-03, R2/C6)');
   const titan = { maxHealth: 8000, health: 8000 };
-  row('XV-1.1d', 'exterior door, Cromwark titanheart 8000 hp, whole write', { lost: titan.health, capIfNotWhole: cromwarkTitanDamage(titan, titan.health) }, 'whole skips the 25% cap (exteriorFoes.js:614)');
+  row('XV-1.1d', 'exterior door, Cromwark titanheart 8000 hp, peer Disintegrate write', { lost: cromwarkTitanDamage(titan, Math.min(titan.health, PEER_HIT_DMG_MAX)) }, 'was 8000 (whole skipped the 25% cap)');
 }
 // e. regression check for the NET-14 fix: does any classic SPELLS.STD record carry a setting above the spinner top?
 {
@@ -117,6 +116,13 @@ function land(effects, lv, rangeType, hp = 1e6, s = 7, target = foeEntity(hp), d
       }
     }
     row('XV-1.1e', `SPELLS.STD + Bunnyfall + signature records (${book.length}) with a setting above SPINNER_RANGES`, over.length, over.slice(0, 6).join(' | '));
+    // S2.1: the records an honest client can strike with must all pass the owner's hitSpellOf, vampire disciplines too.
+    const { DISCIPLINES } = await import('../../src/systems/vampire/disciplineLaw.js');
+    const disc = DISCIPLINES.map((q) => ({ name: q.id, element: q.element, rangeType: q.range, effects: q.slots.map((x) => ({ type: x.type, subType: x.subType, ...x.settings })) }));
+    const { hitSpellFields } = await import('../../src/net/wire.js');
+    // the striker's own send path (hitSpellFields), then the owner's check (hitSpellOf)
+    const dropped = [...book, ...disc].filter((s) => { const f = hitSpellFields(s, 30); return !!f && !hitSpellOf(f); });
+    row('XV-1.1e', `honest records (${book.length} + ${disc.length} disciplines) hitSpellOf drops (S2.1)`, dropped.length, dropped.slice(0, 6).map((s) => s.name).join(' | '));
   }
 }
 
