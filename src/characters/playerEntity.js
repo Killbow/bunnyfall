@@ -86,6 +86,8 @@ export function damageShieldPool(entity, dmg) {
     if (a.shieldRemaining <= 0) {
       const overflow = Math.abs(a.shieldRemaining);
       a.shieldRemaining = 0;
+      // A spent ability shield waits out its rounds empty, so recasting cannot refill it before then (ABL-05).
+      if (a.abilityPool != null) return k === 1 ? overflow : Math.round(overflow * k);
       a.ended = true;
       a.roundsRemaining = 0;
       return k === 1 ? overflow : Math.round(overflow * k);

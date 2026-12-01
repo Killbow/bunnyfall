@@ -30,7 +30,8 @@ export function liveStat(entity, statName, skipKind = null, skipFold = null) {
       if (a.kind === 'survival') { survival += a.statMods?.[statName] ?? 0; continue; }
       if (a.stat !== statName) continue;
       if (a.kind === 'fortifyAttribute' && a.combatPercent != null) {
-        if (!a.ended) combatPercent += a.combatPercent;
+        // ABL-06 / STA-05: ability percent fortifies on one stat do not add; the strongest live one applies.
+        if (!a.ended) combatPercent = Math.max(combatPercent, a.combatPercent);
       } else if (a.kind === 'fortifyAttribute') mod += a.magnitude;
       else if (a.kind === 'drainAttribute' || a.kind === 'transferAttribute') mod -= a.magnitude;
     }

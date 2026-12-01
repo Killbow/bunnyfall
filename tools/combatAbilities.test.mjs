@@ -9,7 +9,8 @@ import { PREVIEW_THRUST, requestHotbarAbility, stepAbilityRig, abilityCooldown, 
 import { PlayerWeapon } from '../src/combat/playerWeapon.js';
 import { requestUtility, stepUtilityTimers, utilityCooldown } from '../src/combat/abilities/utility.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
-import { removeBundleNamed, applySpell, hasActiveEffect, entityIsParalyzed } from '../src/magic/effects.js';
+import { removeBundleNamed, applySpell, hasActiveEffect, entityIsParalyzed, tickActiveEffects } from '../src/magic/effects.js';
+import { damageShieldPool } from '../src/characters/playerEntity.js';
 import { snapshotPlayer, restorePlayer } from '../src/saves/save.js';
 import { makeAnchor, WORLD_CONTEXT } from '../src/travel/teleportAnchor.js';
 import { ChargenFlow } from '../src/ui/chargen.js';
@@ -602,4 +603,29 @@ test('combat blessings scale per recipient, refresh and expire even above the at
     removeBundleNamed(target, spell.name);
     assert.equal(liveStat(target, 'speed'), speed);
   }
+});
+
+test('an ability shield holds one pool per duration and percent fortifies take the strongest (ABL-05, ABL-06)', () => {
+  const cast = (target, effects, name = 'Ability') => applySpell({ name, rangeType: 0, effects: effects.map(([type, subType, combatPercent, rounds = 2]) => (
+    { type, subType, durationBase: rounds, durationMod: 0, durationPerLevel: 1, combatPercent })) }, 1, target, {}, () => 0, null, { bypassChance: true });
+  const hero = { stats: { speed: 100 }, health: 100, maxHealth: 100, activeEffects: [] };
+  cast(hero, [[35, 255, 12]]);
+  const shield = () => hero.activeEffects.find(effect => effect.kind === 'shield');
+  assert.equal(damageShieldPool(hero, 5), 0);
+  cast(hero, [[35, 255, 12]]);
+  assert.equal(shield().shieldRemaining, 7, 'a recast refreshes, it does not refill');
+  cast(hero, [[35, 255, 20]]);
+  assert.equal(shield().shieldRemaining, 15, 'a larger pool adds only what it exceeds the last one');
+  assert.equal(damageShieldPool(hero, 40), 25);
+  assert.equal(shield().ended, undefined, 'a spent ability shield stays, empty, until its rounds run out');
+  cast(hero, [[35, 255, 20]]);
+  assert.equal(shield().shieldRemaining, 0);
+  for (let i = 0; i < 3; i++) tickActiveEffects(hero, {}, () => 0);
+  assert.equal(shield(), undefined);
+  cast(hero, [[35, 255, 12]]);
+  assert.equal(shield().shieldRemaining, 12, 'a new pool once the old shield has expired');
+  for (const pct of [8, 12, 18, 6]) cast(hero, [[9, 6, pct]], 'Speed ' + pct);
+  assert.equal(liveStat(hero, 'speed'), 118, 'only the strongest Speed percent applies');
+  removeBundleNamed(hero, 'Speed 18');
+  assert.equal(liveStat(hero, 'speed'), 112);
 });

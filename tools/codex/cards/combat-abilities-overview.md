@@ -24,6 +24,7 @@ related:
   - "combat-abilities-presentation-and-sound"
   - "spellbook-abilities-page"
   - "weapon-techniques-overview"
+  - "combat-abilities-budgets-shields-and-procs"
 invariants:
   - "A blow's mult multiplies the weapon's own rolled damage (previewDamage); a plain swing is 1. meleeBeatMult and shotMult in damage.js are the only places that weigh an ability hit or arrow."
   - "Normal weapon and combination abilities (rank below 100) never weigh less than ABILITY_DAMAGE.meleeBeatFloor (1.4) per melee hit or shotFloor (1.3) per arrow. Racial abilities and capstones keep (1 + potency) * share."

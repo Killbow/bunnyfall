@@ -37,14 +37,15 @@ const eff = (o) => ({ type: 9, subType: 6, durationBase: 2, durationMod: 0, dura
   magnitudeBaseLow: 10, magnitudeBaseHigh: 10, magnitudeLevelBase: 0, magnitudeLevelHigh: 0, magnitudePerLevel: 1, ...o });
 
 export function probes() {
-  // 1. combatPercent fortifies with distinct values stack, and the sum lands after the 100 clamp.
+  // 1. combatPercent fortifies: each value keeps its own entry and rounds, but only the strongest applies (R6.1 ABL-06 /
+  //    STA-05; they used to add after the 100 clamp: 100 -> 150).
   {
     const e = { isPlayer: true, stats: { speed: 100 }, activeEffects: [], maxHealth: 100, health: 100 };
     for (const pct of [8, 12, 14, 10, 6]) applySpell({ name: `a${pct}`, rangeType: 0, effects: [eff({ combatPercent: pct })] }, 10, e, {}, () => 0.5, { entity: e });
     applySpell({ name: 'dup8', rangeType: 0, effects: [eff({ combatPercent: 8 })] }, 10, e, {}, () => 0.5, { entity: e });
     const entries = e.activeEffects.filter((a) => a.kind === 'fortifyAttribute').length;
     const v = liveStat(e, 'speed');
-    check('STA-combatPercent-stack', entries === 5 && v > 100, `5 distinct pcts -> ${entries} entries, a 2nd +8% merged; live Speed ${v} from base 100 (cap 100)`);
+    fixed('STA-combatPercent-stack', entries === 5 && v === 114, `5 distinct pcts -> ${entries} entries, a 2nd +8% merged; live Speed ${v} from base 100 (the strongest, +14%)`);
   }
   // 2. Same-magnitude Fortify from two different spells (different settings) stack; cap holds at 100.
   {

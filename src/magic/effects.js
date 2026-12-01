@@ -525,6 +525,8 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       const rounds = rollDuration(e, casterLevel);
       if (rounds > 0) {
         const stat = STAT_KEYS_ORDER[e.subType];
+        // An ability's percent fortify keeps one entry per value, so each keeps its own rounds; liveStat applies only
+        // the strongest live one per stat (ABL-06 / STA-05), so different values no longer add.
         const sKey = e.combatPercent == null ? settingsKeyOf(e) : 'combatPercent:' + e.combatPercent;
         const inc = findInc((a) => a.kind === 'fortifyAttribute' && a.stat === stat && a.settingsKey === sKey);
         if (inc) renewRounds(inc, rounds - 1);
@@ -694,12 +696,23 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
       if (k !== 1) pool = Math.max(1, Math.round(pool * k));
       if (rounds > 0 && pool > 0) {
         const inc = findInc((a) => a.kind === 'shield' && !a.ended);
-        if (inc) {
-          if ((powerMerge(inc) || e.combatPercent != null) && pool > inc.startingShield) inc.startingShield = pool;
+        if (inc && e.combatPercent != null) {
+          // ABL-05 (fix plan R6.1): an ability's shield on a live shield refreshes its duration and adds only what its
+          // pool exceeds the largest ability pool this shield already took, so a shield holds at most one ability pool
+          // per duration however often it is recast. A spent ability shield stays (empty) until its rounds run out
+          // (damageShieldPool) and a recast does not lengthen it: the next full pool comes when it has expired.
+          const had = inc.abilityPool ?? 0;
+          if (pool > inc.startingShield) inc.startingShield = pool;
+          inc.abilityPool = Math.max(had, pool);
+          if (inc.shieldRemaining > 0) renewRounds(inc, rounds - 1);
+          inc.shieldRemaining = Math.min(inc.startingShield, inc.shieldRemaining + Math.max(0, pool - had));
+        } else if (inc) {
+          if (powerMerge(inc) && pool > inc.startingShield) inc.startingShield = pool;
           renewRounds(inc, rounds - 1);
           inc.shieldRemaining = Math.min(inc.startingShield, inc.shieldRemaining + pool);
         } else {
-          pushActive(target, { kind: 'shield', startingShield: pool, shieldRemaining: pool, roundsRemaining: rounds }, sinks, rolls);
+          pushActive(target, { kind: 'shield', startingShield: pool, shieldRemaining: pool, roundsRemaining: rounds,
+            ...(e.combatPercent == null ? {} : { abilityPool: pool }) }, sinks, rolls);
         }
         out.buffs = (out.buffs ?? 0) + 1;
       }
