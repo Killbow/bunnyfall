@@ -9,6 +9,7 @@ files:
   - src/characters/foeTraitsHost.js
   - src/characters/exteriorFoes.js
   - src/scenes/dungeonContext.js
+  - src/combat/core/foeDoor.js
   - src/worldEvents/standInSpell.js
   - src/ui/hitNumbers.js
 routes: []
@@ -42,5 +43,5 @@ tags:
 The boss-trait damage pipeline splits across the striking client and the authority owner so resistances, thorns, damage caps, wards, and wrath work cleanly in single-player and cooperative rooms.
 
 - **Striker Half (`src/characters/bossTraits.js`, `src/characters/foeTraitsHost.js`, `src/worldEvents/standInSpell.js`, `src/ui/hitNumbers.js`):** Before sending a hit to a puppet owner, the striker runs `bossStrike` via `bossStrikeAt` and `strikeTraits`. Resisted spells deal `0.25` damage and resisted weapons deal `0.5` (`bladeturning` halves blades and arrows; `stoneskin` halves `SKILLS.BluntWeapon` and unarmed fists), rounded with a floor of `1`. Resisted hits redraw their floating number via `retellHit` with `'Resisted'` (`bossTraits.tag.resisted`). `thorned` reflects `max(1, round(landed * 0.2))` on melee or arrow blows. Peer spell sinks preserve `o.element`, stand-in spell rounds resist per tick by element, and Open Hand follow-up blows inherit the swing resistance.
-- **Owner Half (`src/characters/bossTraits.js`, `src/characters/foeTraitsHost.js`, `src/characters/exteriorFoes.js`, `src/scenes/dungeonContext.js`):** Where the enemy health resides, `damageFoe` invokes `bossTake` through `bossTakeAt`. For any blow (`fromPlayer`, `striker` set, or `kind` not `melee`, excluding non-blows like falls), `curbing` caps incoming damage at `max(1, round(maxHealth * 0.05))`, and `warded` absorbs damage first, regrowing `10` s after the last ward hit and refilling over `4` s.
+- **Owner Half (`src/characters/bossTraits.js`, `src/characters/foeTraitsHost.js`, `src/characters/exteriorFoes.js`, `src/scenes/dungeonContext.js`):** Where the enemy health resides, the foe door (`applyFoeDamage` in `src/combat/core/foeDoor.js`) invokes `bossTake` through `bossTakeAt`. For any blow (`fromPlayer`, `striker` set, or `kind` not `melee`, excluding non-blows like falls), `curbing` caps incoming damage at `max(1, round(maxHealth * 0.05))`, and `warded` absorbs damage first, regrowing `10` s after the last ward hit and refilling over `4` s.
 - **Wrath Lifecycle (`src/characters/bossTraits.js`, `src/characters/foeTraitsHost.js`):** Only the player's own blows (`mine`) start or extend the wrath clock. `traitsFrame` ticks the clock each frame and triggers due wrath on the authority client. Once triggered, `markBossWrath` multiplies `damageScale` by `WRATH_X` permanently; only an unturned fight cools after `WRATH_COOL_S`.
