@@ -209,3 +209,71 @@ test('a round-tripped ledger keeps stepping the same way', () => {
   assert.deepEqual(b, a);
   assert.equal(a.w, 2);
 });
+
+import {
+  EF_CALL_PX, EF_CALL_MS, EF_APART_PX, engineCandidateNear, engineTally, engineSpot, engineNativeOf, engineNear, validEngineCall,
+} from '../src/net/engineFall/engineSiteLaw.js';
+import { PIXEL_M } from '../src/net/gateLaw.js';
+import { PIXEL_UNITS } from '../src/net/wire.js';
+
+const pid = (px, py) => py * 1000 + px;
+const mkScan = (pixels, towns = []) => ({
+  byRegion: new Map([[1, pixels.map(([x, y]) => pid(x, y))]]),
+  townAt: Object.fromEntries(towns.map(([x, y]) => [pid(x, y), true])),
+});
+
+test('nearest candidate within four pixels, never a town', () => {
+  const scan = mkScan([[100, 100], [102, 100], [103, 100]], [[100, 100]]);
+  assert.equal(EF_CALL_PX, 4);
+  assert.equal(EF_CALL_MS, 60_000);
+  assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, []), { px: 102, py: 100 });
+  assert.deepEqual(engineCandidateNear(mkScan([[104, 96]]), 100, 100, 1, []), { px: 104, py: 96 });
+});
+test('no candidate beyond four pixels', () => {
+  assert.equal(engineCandidateNear(mkScan([[105, 100], [100, 95]]), 100, 100, 1, []), null);
+  assert.equal(engineCandidateNear(mkScan([]), 100, 100, 1, []), null);
+});
+test('avoids the live star and serpent sites', () => {
+  const scan = mkScan([[100, 100], [102, 100], [104, 100]]);
+  assert.equal(EF_APART_PX, 5);
+  assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, [{ px: 100, py: 100 }]), null);
+  assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, [{ px: 98, py: 100 }]), { px: 104, py: 100 });
+});
+test('equal-distance candidates tie-break the same way every time', () => {
+  const scan = mkScan([[98, 100], [102, 100]]);
+  const a = engineCandidateNear(scan, 100, 100, 7, []);
+  const b = engineCandidateNear(mkScan([[102, 100], [98, 100]]), 100, 100, 7, []);
+  assert.deepEqual(a, b);
+});
+test('tally picks the most proposed pixel', () => {
+  const calls = [{ px: 1, py: 1, at: 5 }, { px: 2, py: 2, at: 1 }, { px: 1, py: 1, at: 9 }];
+  assert.deepEqual(engineTally(calls), { px: 1, py: 1 });
+  assert.equal(engineTally([]), null);
+});
+test('equal proposals resolve the same way everywhere', () => {
+  const a = { px: 5, py: 5, at: 100 }, b = { px: 6, py: 6, at: 50 };
+  assert.deepEqual(engineTally([a, b]), { px: 6, py: 6 });
+  assert.deepEqual(engineTally([b, a]), { px: 6, py: 6 });
+  const c = { px: 9, py: 1, at: 50 }, d = { px: 3, py: 2, at: 50 };
+  assert.deepEqual(engineTally([c, d]), { px: 9, py: 1 });
+  assert.deepEqual(engineTally([d, c]), { px: 9, py: 1 });
+});
+test('the spot is deterministic and inside the pixel', () => {
+  const s = engineSpot(4, 10, 20);
+  assert.deepEqual(s, engineSpot(4, 10, 20));
+  assert.ok(s.x >= 0 && s.x <= PIXEL_M && s.z >= 0 && s.z <= PIXEL_M);
+  assert.notDeepEqual(s, engineSpot(5, 10, 20));
+  const [nx, nz] = engineNativeOf(4, 10, 20);
+  assert.ok(nx >= 10 * PIXEL_UNITS && nx <= 11 * PIXEL_UNITS);
+  assert.ok(nz >= (499 - 20) * PIXEL_UNITS && nz <= (500 - 20) * PIXEL_UNITS);
+  assert.ok(engineNear(4, 10, 20, nx, nz, 1));
+  assert.ok(!engineNear(4, 10, 20, nx + 5 * PIXEL_UNITS, nz, 100));
+});
+test('engine calls validate', () => {
+  assert.deepEqual(validEngineCall({ n: 3, px: 999, py: 499 }), { n: 3, px: 999, py: 499 });
+  assert.equal(validEngineCall({ n: -1, px: 1, py: 1 }), null);
+  assert.equal(validEngineCall({ n: 1.5, px: 1, py: 1 }), null);
+  assert.equal(validEngineCall({ n: 1, px: 1000, py: 1 }), null);
+  assert.equal(validEngineCall({ n: 1, px: 1, py: 500 }), null);
+  assert.equal(validEngineCall(null), null);
+});
