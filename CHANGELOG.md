@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- New: Dungeons have traps (from GoatBoy-11's Dungeon Traps): spike plates, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glowing glyphs, gas vents, alarm bells and flame jets. A dungeon always has the same traps, and everyone in it online has the same ones. Hidden ones are spotted with Stealth and Luck (more often while sneaking); once spotted, Steal mode tries to disarm one (Lockpicking, Mysticism for glyphs) and Info mode describes it. Its mod settings set how many there are and how hard they hit when playing offline.
+
 ## 2026-12-01
 
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.

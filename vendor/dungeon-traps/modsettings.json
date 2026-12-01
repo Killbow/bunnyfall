@@ -1,0 +1,620 @@
+{
+    "Version": "1.6",
+    "Sections": [
+        {
+            "Name": "Traps",
+            "Description": "Traps in dungeons. Changes apply from the next dungeon you enter.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Min": 0,
+                    "Max": 100,
+                    "Value": 30,
+                    "Name": "Density",
+                    "Description": "Percent of the suitable spots in a dungeon that get a trap (0: none).",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                },
+                {
+                    "Min": 25,
+                    "Max": 300,
+                    "Value": 100,
+                    "Name": "Damage",
+                    "Description": "Trap damage in percent, to you and to monsters alike.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "HiddenTraps",
+                    "Description": "Trap triggers stay hidden until you notice them\r(Stealth and Luck, better while sneaking). Off: always visible.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Options": [
+                        "Never Trigger",
+                        "Near Player",
+                        "Always Trigger"
+                    ],
+                    "Value": 1,
+                    "Name": "EnemyTriggers",
+                    "Description": "Whether monsters set traps off. Never Trigger: only you do.\rNear Player: monsters only within 25 m of you.\rAlways Trigger: monsters anywhere in the dungeon.\rBlades and ceiling spikes hurt monsters under them either way.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "EnemiesHurt",
+                    "Description": "Traps hurt monsters. Off: monsters still set traps off\rbut take no harm from them.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Value": false,
+                    "Name": "FollowersTrigger",
+                    "Description": "Followers set traps off: summons, charmed creatures and companions\rfrom mods such as Language Skills Overhaul. Off: only you do it for them.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "FollowersHurt",
+                    "Description": "Traps hurt followers caught in them. Off: followers take no harm.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 5,
+                    "Max": 60,
+                    "Value": 15,
+                    "Name": "CeilingSeconds",
+                    "Description": "Seconds a descending ceiling takes to bring its spikes down to head height.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Spikes",
+            "Description": "Iron spikes shoot up through a pressure plate.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 10,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Arrows",
+            "Description": "A slot in a nearby wall shoots an arrow across a pressure plate.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 8,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Blades",
+            "Description": "Pendulum blades swing from the ceiling all the time.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Crushers",
+            "Description": "A plate shoots up on a pillar and crushes whoever rides it against the ceiling. The deadliest trap.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 2,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Boulders",
+            "Description": "A trip wire across a long corridor sends a boulder rolling down it. Grab the wire to pull it, or try to cut it in steal mode (Pickpocket).",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 1,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Rockfall",
+            "Description": "A plate under a cracked ceiling brings rocks down on the spot, once.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Logs",
+            "Description": "A plate releases a heavy log that swings down from the ceiling and knocks you aside.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Glyphs",
+            "Description": "A faint glyph in the floor casts fire, frost, shock or paralysis on whoever steps on it. Disarm: Mysticism.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "Silence",
+                    "Description": "Glyphs that cast Silence: no spellcasting for a while.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "Curse",
+                    "Description": "Glyphs that drain Strength (or Magicka).",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "Blindness",
+                    "Description": "Glyphs that blind you: the screen goes black for a few seconds.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Value": true,
+                    "Name": "Teleport",
+                    "Description": "Glyphs that throw whoever steps on them\rto another part of the dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "GasVents",
+            "Description": "An iron vent in the floor releases poison or sleeping gas. Disarm: Lockpicking.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "SquareCeilings",
+            "Description": "In square rooms: walk in and the door locks behind you while a spiked ceiling comes down. Find the small lever on a wall, or get out through the door.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 1,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "RectCeilings",
+            "Description": "The same in rectangular rooms.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 1,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "BearTraps",
+            "Description": "Toothed iron jaws on the floor: a bite and held fast for a few seconds.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "PoisonDarts",
+            "Description": "A small hole in a wall spits a poisoned dart across a plate.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 4,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "AlarmPlates",
+            "Description": "A plate that rings a bell: hostile monsters within 40 m come to look.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "Nets",
+            "Description": "A trip wire drops a weighted net from a high ceiling,\rholding everyone under it a few seconds.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "FlameJets",
+            "Description": "A nozzle in a nearby wall sends a jet of flame across a plate.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "SpearWalls",
+            "Description": "Spears thrust out of a nearby wall across a plate.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "TrappedChests",
+            "Description": "Chests on the dungeon's treasure piles: some plain, some trapped with gas or fire,\rsome mimics. Steal mode disarms a chest's trap.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 100,
+                    "Value": 35,
+                    "Name": "MimicPercent",
+                    "Description": "Percent of chests that are mimics. A dead mimic leaves a little less treasure\rthan an untouched chest. The others are half plain, half trapped.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                },
+                {
+                    "Options": [
+                        "Mimic Voice",
+                        "Vanilla sounds"
+                    ],
+                    "Value": 0,
+                    "Name": "MimicSounds",
+                    "Description": "Mimic Voice: the mimic's own cries (waking and hunting, hurt, death).\rVanilla sounds: Daggerfall's own creature sounds.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+                },
+                {
+                    "Options": [
+                        "Low resolution",
+                        "Standard resolution",
+                        "HD"
+                    ],
+                    "Value": 1,
+                    "Name": "MimicTextures",
+                    "Description": "Chest and mimic sprites. Standard: Daggerfall's own resolution.\rHD: four times as sharp, for HD texture packs such as DREAM. Low: three quarters.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.MultipleChoiceKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "ClosingWalls",
+            "Description": "Spiked walls slide together in a closed room that locks behind you.\rA lever on a side wall stops them.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 1,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        },
+        {
+            "Name": "TrappedDoors",
+            "Description": "Doors rigged with a dart, gas or flame that goes off when opened.\rA fine wire gives them away.",
+            "IsAdvanced": false,
+            "Keys": [
+                {
+                    "Value": true,
+                    "Name": "Enabled",
+                    "Description": "Lay this kind of trap.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.ToggleKey"
+                },
+                {
+                    "Min": 0,
+                    "Max": 30,
+                    "Value": 3,
+                    "Name": "MaxPerDungeon",
+                    "Description": "The most traps of this kind in one dungeon.",
+                    "$version": "v1",
+                    "$type": "DaggerfallWorkshop.Game.Utility.ModSupport.ModSettings.SliderIntKey"
+                }
+            ],
+            "$version": "v1"
+        }
+    ]
+}
