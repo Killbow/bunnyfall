@@ -10,6 +10,7 @@ import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { ENEMY_BASICS, isClassEnemyId } from './enemyBasics.js';
 import { WEAPON_MATERIALS } from './weapons.js';
 import { renownOpens } from '../items/sigil.js';
+import { capPerCast } from './castCap.js';
 import { markUnquiet } from '../revenants/unquietMark.js';
 
 export const ELITE_FOE_HEALTH_MULT = 5;
@@ -208,6 +209,9 @@ export const STAFF_BOSS_HIT_SHARE = 0.01;
 export const STAFF_BOSS_FIGHTERS_MAX = 100;
 export const staffBossHit = (damage, maxHealth, fighters) =>
   Math.min(damage, Math.max(1, Math.round(((maxHealth > 0 ? maxHealth : 1) * STAFF_BOSS_HIT_SHARE) / Math.max(1, fighters))));
+// The same cap held per cast (S2.5, ENM-16): the writes of one cast (`cast`) share it; a write with no id is its own.
+export const staffBossCastHit = (entity, damage, fighters, cast = null) =>
+  capPerCast(entity, 'staff', cast, staffBossHit(Number.MAX_SAFE_INTEGER, entity?.maxHealth, fighters), damage);
 export const isStaffBoss = (entity) => !!entity?.staffBoss;
 /**
  * @param {any} entity

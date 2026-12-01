@@ -264,7 +264,8 @@ import { ActionSystem } from '../world/actionSystem.js';
 import { collectDungeonEnemies, dungeonPlace, expandEliteEnemies, enemyHierarchyOrder } from '../characters/dungeonEnemies.js'; import { markDungeonChampions, applyChampion, championName } from '../characters/champions.js'; import { lootCrown } from '../items/lootLines.js';   // LOOT7: the layout's champions; LOOT11: a find's line of light
 import { isOnlinePage } from '../platform/onlineLane.js';   // ELITE FOES: online play only
 import { wildHallFoes } from '../world/wildDungeons.js';   // PVPDUNGEONS: a hall's high tiers
-import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';   // SIFRIT: her titanheart cap and her Disintegrate immunity
+import { sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT, SIFRIT_SPELL_TAKEN } from '../systems/sifrit/sifritLaw.js';
+import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
 import { wildRingAtPlace } from '../world/wild/etherWild.js';
@@ -3382,7 +3383,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   }
   const playerSinks = { hurt: hurtPlayer, heal: healPlayer, drainMagicka, drainFatigue, restoreFatigue, restoreMagicka, say: (l) => hudText.add(l) };   // S21: concealment start messages
   const foeSinks = (f, fromPlayer = true) => ({
-    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
+    hurt: (n, o) => damageFoe(f, n, null, null, { kind: 'spell', fromPlayer: o?.fromPlayer ?? fromPlayer, whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }),   // RVN3: a landing's element   // WORLD2: the kind rides the hit; AUDIT WORLD2 B7: a foe's spell is not the player's blow; AUDIT 68 S19-round-ticks-player-provenance: a tick says whose it is (effects.js runEffectRound)
     heal: (n) => healFoe(f, n),   // AUDIT PSCALE1 DOORS-5: a heal on a shared foe is a heal of the bigger pool
     drainMagicka: foeDrainMagicka(f.entity),
     restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },
@@ -5973,7 +5974,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (pain && pain.clip >= 0) audio.play3d(pain.clip, [f.ai.feet[0], f.ai.feet[1] + 0.9, f.ai.feet[2]], monsterVolume(), { maxDistance: 16, pitch: 1 + pain.pitchLift });
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { currentMinute: Math.floor(classicMinutesRef.value) });   // WORLD6b-iii(e): the dose lands on the host's foe as FormulaHelper lands it - inside the blow, before the health moves, the foe's own saving throw rolled here; AUDIT WORLD6b-iii(e) A3: on the striker's word, whatever the number
-    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
+    damageFoe(f, dmg, at, dir, { fromPlayer: true, peer: true, kind, peerId: id, cast: kind === 'spell' ? peerCastOf(id, data) : null, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });   // NET-02/NET-14: a joiner's `z` (whole) is not read - a kill is only the owner's own roll, of the spell below; TELL8: its blow's class
     if (data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);   // RVN13 (Feud-Arc.md 25): a joiner's blow of my revenant's weakness reveals it to me
     if (data.ar === 1 && kind === 'arrow' && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());   // WORLD3: the shaft, where BowDamage puts it (MAC-N1: minted) (:145-147) - the corpse's items are the record's; AUDIT WORLD6b-iii(e) A1: HIT_ARROWS_MAX a body from peers' shafts
     // STRIKE-SHARED (2026-09-29, Mac: "Do #1"): the striker's strike spell, landed on MY foe - the real one - through the
@@ -5986,7 +5987,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const cap = peerFrameBudget(dmg, HIT_DMG_MAX);   // NET-14: the blow and its spell share the frame's one bound
       magic.applySpellToFoe(hs.spell, hs.level, f, { entity: { level: hs.level } }, { peerCaster: id }, {
         ...foeSinks(f),
-        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
+        hurt: (n, o) => { if (!(o?.whole && sifritImmuneToKill(f.entity, true))) damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: id, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null }); },   // AUDIT WORLD-EVENTS L2-1: a joiner's strike spell landing here whole - its element resisted here, every round of it too; NET-14: its kill (Disintegrate) a blow every cap weighs, and nothing to Sifrit
       });
     }
     return true;
@@ -6837,7 +6838,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const coop = coopHit(foe, damage, knockDir, kind, striker);
     if (coop?.al === 1) opts.onFoeHit?.({ ...(foe._encId != null ? { i: foe._encId, xs: 1 } : { i: foe._surI ?? pi }), ...coop });
   }
-  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
+  function damageFoe(foe, damage, playerFeet = null, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {   // TELL8: `wc` a joiner's blow's class (net/wire.js hitClassOf); RVN3: `element` a spell landing's (its weakness's weight)   // AUDIT CC-E1: `striker` the foe whose blow it is (hurtFromFoe's); TELL1: `weapon` the player's striking item, `round` a spell's later round (the poise meter's weight)
     // AUDIT 68 S19-damagefoe-dead-reentry: a corpse takes no blow. EnemyDeath runs once; the round sinks tick on
     // after the killing tick inside one window, and each re-ran the whole death arm (trap, chime, OnEnemyDeath).
     if (foe.dead || (fromPlayer && !peer && foe.companion != null)) return;   // CREW-COMPANIONS: and my companion takes no blow of mine (exteriorFoes' AUDIT NAV2 F55 gate) - it turned him
@@ -6885,6 +6886,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
           ...(kind === 'arrow' ? { ar: 1 } : {}),
           ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the owner lands the whole spell
+          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the owner caps a boss per cast
           ...(_whole ? { z: 1 } : {}) });
       } else {
         // AUDIT CC-E1: a companion's fight across the room's clients - a foe of mine mauling another's companion (`fb`),
@@ -6941,6 +6943,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           ...(_wc ? { wc: hitClassField(_wc) } : {}),   // TELL8: the blow's class, for the owner's poise meter
           ...(kind === 'arrow' ? { ar: 1 } : {}),
           ...(spell ?? {}),   // STRIKE-SHARED: a strike spell's record and level (`sp`, `lv`) - the host lands the whole spell
+          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: its cast, so the host caps a boss per cast
           ...(_whole ? { z: 1 } : {}) });
         else if (striker) roomCoop(foe, pi, damage, knockDir, kind, striker);   // AUDIT CC-E1: my companion's blow on the room's foe - out to the host as an ally's
         return;
@@ -6983,7 +6986,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // PSCALE1: a shared foe fights its fighters with more health - its damage over their toughness, here where the
     // host applies every blow (a SetHealth(0) and a kill are no blows, and stand as they were)
     // ENM-06: no toughness on Sifrit - her health already grows with the players in her court (sifritHpFor)
-    foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) && !foe.entity?.sifrit ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage);   // SIFRIT: her per-hit cap (2% of her solo health)
+    foe.entity.health -= sifritTitanDamage(foe.entity, !bypassShield && !_whole && _sharedFoe(foe) && !foe.entity?.sifrit ? partyFoeLoses(foe, healthDamage, fightN(foe)) : healthDamage, cast);   // SIFRIT: her per-hit cap, per cast (ENM-16) (2% of her solo health)
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(foe, healthDamage, { fromPlayer: fromPlayer && !peer, striker });   // ARENA2: the blow, to the bout's law
     if (foe.entity.health <= 0) {
       // ARENA2: THE FOE YIELD FLOOR (exteriorFoes' twin) - a bout fighter at the floor is held at 1 and is out of the bout:

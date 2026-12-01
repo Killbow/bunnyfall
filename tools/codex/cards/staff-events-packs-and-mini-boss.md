@@ -9,6 +9,7 @@ files:
   - src/worldEvents/staffEvents.js
   - src/world/raidShared.js
   - src/characters/eliteFoes.js
+  - src/characters/castCap.js
   - src/characters/exteriorFoes.js
   - src/combat/hitFlash.js
   - src/magic/effects.js
@@ -32,6 +33,7 @@ invariants:
   - "BOSS-HARD: STAFF_BOSS_MIN_METAL (Silver) is the minimum weapon material, and STAFF_BOSS_ARMOR is 10 on every body part. Hand-to-hand still lands."
   - "BOSS-SPELL-WARD: STAFF_BOSS_SPELL_TAKEN (0.1) of every spell, minimum 1. A whole-health spell deals 10% of max health and never kills outright."
   - "BOSS-HIT-SHARE (staffBossHit): one hit deals at most max(1, round(maxHealth*0.01 / fighters)), with fighters capped at STAFF_BOSS_FIGHTERS_MAX (100)."
+  - "The exterior door applies it per CAST (`staffBossCastHit`, `capPerCast` in `src/characters/castCap.js`): the writes of one spell share the cap through the `cast` id `applySpell` passes, and a peer's spell hit carries it as `q`. Sifrit's `sifritTitanDamage` cap works the same way (ENM-16)."
   - "BOSS-UNSHAKEN: no knockback, the wind-up holds (tactics.js), and isImmuneToParalysis is true for staffBoss."
 traps:
   - "BOSS-EXACT: exact hp skips PSCALE1 toughness scaling (_toughFoe/partyHit)."

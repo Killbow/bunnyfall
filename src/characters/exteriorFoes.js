@@ -117,7 +117,8 @@ import { huntMarkSeen } from '../systems/hunt/namedMark.js';
 import { staffBossNameOf } from '../worldEvents/staffEvents.js';
 import { SIFRIT_ID, sifritTitanDamage, sifritImmuneToKill, SIFRIT_IMMUNE_TEXT } from '../systems/sifrit/sifritLaw.js';
 import { makeSifrit } from '../systems/sifrit/sifritFight.js';
-import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss, STAFF_BOSS_SPELL_TAKEN, staffBossHit, STAFF_BOSS_FIGHTERS_MAX } from './eliteFoes.js';
+import { elitesAllowed, promoteEliteFoe, promoteRaidLeader, rollOverworldElite, grantEliteLoot, eliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, isStaffBoss, promoteStaffBoss, STAFF_BOSS_SPELL_TAKEN, staffBossCastHit, STAFF_BOSS_FIGHTERS_MAX } from './eliteFoes.js';
+import { peerCastOf } from './castCap.js';
 import { grantKindOf, grantElite } from '../net/grantLaw.js';
 import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 
@@ -468,11 +469,11 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   // every cap still weighs; Sifrit shrugs that kill off.
   const peerSpellSinks = (f, from, cap) => ({ ...foeSinks(f), hurt: (n, o) => {
     if (o?.whole && sifritImmuneToKill(f.entity, true)) return;
-    damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null });
+    damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null, cast: o?.cast ?? null });
   } });
 
   const foeSinks = (f) => ({
-    hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null }),
+    hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null, cast: o?.cast ?? null }),
     heal: (n) => healFoe(f, n),
     drainMagicka: (n) => { if (n > 0) f.entity.magicka = Math.max(0, (f.entity.magicka ?? 0) - n); },
     restoreMagicka: (n) => { if (n > 0) f.entity.magicka = Math.min(f.entity.maxMagicka ?? Infinity, (f.entity.magicka ?? 0) + n); },
@@ -547,7 +548,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   }
 
   // fromPlayer marks a blow by the player; only those turn hostility, not a fall or another enemy.
-  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null } = {}) {
+  function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null } = {}) {
     if (f.dead || (fromPlayer && !peer && sparedBySwing(f))) return;
     const bout = f.entity?.bout ?? null;
     if (fromPlayer && !peer && !bout) renownFoeStruck(f);
@@ -563,7 +564,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (!f.puppet && f.entity?.staffBoss && !bypassShield && damage > 0) {
       const hitter = fromPlayer ? (peer ? peerId : PARTY_ME) : null;
       if (hitter != null) noteFighter(f, hitter, _now());
-      damage = staffBossHit(damage, f.entity.maxHealth, foeFightersUpTo(f, _now(), STAFF_BOSS_FIGHTERS_MAX));
+      damage = staffBossCastHit(f.entity, damage, foeFightersUpTo(f, _now(), STAFF_BOSS_FIGHTERS_MAX), cast);   // ENM-16: per cast, not per write
     }
     if (!peer) {
       markFoeStruck(f, { fromPlayer });
@@ -594,6 +595,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
           ...(_wc ? { wc: hitClassField(_wc) } : {}),
           ...(kind === 'arrow' ? { ar: 1 } : {}),
           ...(spell ?? {}),
+          ...(cast != null && Number.isSafeInteger(cast) ? { q: cast } : {}),   // ENM-16: the cast it belongs to, so the owner caps a boss per cast
           ...(_whole ? { z: 1 } : {}) });
       }
       return;
@@ -617,7 +619,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const ward = !_whole && !bypassShield && loss > 0 ? cromwarkWardSource(f, foes) : null;
     const afterWard = ward ? cromwarkWardDamage(loss) : loss;
     if (ward) f.wardFlashUntil = performance.now() + 360;
-    f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : (!_whole && !bypassShield ? sifritTitanDamage(f.entity, afterWard) : afterWard);
+    f.entity.health -= !_whole && !bypassShield && cromwarkTitanheart(f.entity) ? cromwarkTitanDamage(f.entity, afterWard) : (!_whole && !bypassShield ? sifritTitanDamage(f.entity, afterWard, cast) : afterWard);
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(f, healthDamage, { fromPlayer: fromPlayer && !peer, striker });
     if (f.entity.health <= 0) {
       if (bout) { f.entity.health = 1; if (!bout.out) { bout.out = true; bout.hooks?.floor?.(f, { fromPlayer: fromPlayer && !peer, striker }); } return; }
@@ -2014,7 +2016,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (pt != null) inflictPoison(f.entity, pt, false, { rolls, currentMinute: Math.floor(currentMinute()) });
     if (onWatch) _net.watch.hurt(f, dmg, at, dir, data.wc != null ? hitClassOf(data) : null, kind);
     // A peer's `z` (whole) is not read (NET-02/NET-14): a kill is only ever the owner's own roll, of the spell below.
-    else damageFoe(f, blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
+    else damageFoe(f, blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, cast: kind === 'spell' ? peerCastOf(from, data) : null, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
     if (!onWatch && data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);
     // No arrow goes into a watch body a peer's shaft just felled; that body carries nothing.
     if (data.ar === 1 && kind === 'arrow' && !(onWatch && f.dead) && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());
