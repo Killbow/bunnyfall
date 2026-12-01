@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Changed: With Enemy Expansion on, low-level characters no longer meet level 15-22 monsters (Ancient Liches, Daedra Lords, Ancient Vampires) in random encounters. Below encounter level 15, a monster far above your level is swapped for a weaker one from the same table, until the full enemy rework.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
