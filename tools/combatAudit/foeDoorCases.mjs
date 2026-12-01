@@ -19,6 +19,8 @@
 // carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps); a DoT round is one cast per round.
 // Math.random, performance.now and Date.now are fixed, so a run is byte-identical on an unchanged tree.
 //
+// guard     (R2.4) createCityGuards is built the same way and its `hurtGuard` called, on a plain and a shielded watchman.
+//
 // Run:  node tools/combatAudit/foeDoorCases.mjs           write docs/combat-audit/data/foe_door_cases.csv
 //       node tools/combatAudit/foeDoorCases.mjs --check   recompute and compare with that file (exit 1 if it differs)
 import fs from 'node:fs';
@@ -108,6 +110,18 @@ function exteriorDoor(says) {
   return { foes: pool.foes, hit: (f, amount, o) => pool.damageFoe(f, amount, null, null, o) };
 }
 
+// ---- guard: the city watch pool (cityGuards.js hurtGuard), built like the street pool ---------------------------
+const { createCityGuards } = await mod('src/characters/cityGuards.js');
+function guardDoor(says) {
+  const pe = player();
+  const pool = createCityGuards({ renderer: any(), collider: any(), fetchBytes: async () => null, getTexture: any(), uploadRecordFrame: any(),
+    playerEntity: pe, audio: any(), onPlayerHurt: (n) => says.push(`player hurt ${n}`), currentMinute: () => 720, rand, say: (l) => says.push(String(l)) });
+  return { foes: [], hit: (g, amount, o) => pool.hurtGuard(g, amount, null, null, o) };
+}
+// The watch takes only its own kinds of blow, on a watchman or a shielded one.
+const GUARD_SOURCES = ['melee', 'spell', 'peer', 'round', 'foe', 'bypass'];
+const GUARD_TARGETS = ['plain', 'shielded'];
+
 // ---- dungeon: the host's closures lifted from its source ----------------------------------------------------
 const DUNGEON = 'src/scenes/dungeonContext.js';
 const LIFT = ['damageFoe', '_sharedFoe', '_runsFoe', 'fightN', 'handleAttackFromPlayer', 'coopHit', 'roomCoop'];
@@ -164,14 +178,16 @@ function dungeonDoor(says) {
 // ---- run ----------------------------------------------------------------------------------------------------
 const rows = ['mode,source,target,n,write,amount,health,lost,dead,said'];
 const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
-for (const mode of ['exterior', 'dungeon']) {
+for (const mode of ['exterior', 'dungeon', 'guard']) {
   for (const source of Object.keys(SOURCES)) {
+    if (mode === 'guard' && !GUARD_SOURCES.includes(source)) continue;
     for (const target of Object.keys(TARGETS)) {
+      if (mode === 'guard' && !GUARD_TARGETS.includes(target)) continue;
       for (const n of [1, 4]) {
         seed = 1; clockMs = 1_000_000;
         PS._resetPartyScaleForTests?.();
         const says = [];
-        const door = mode === 'exterior' ? exteriorDoor(says) : dungeonDoor(says);
+        const door = mode === 'exterior' ? exteriorDoor(says) : mode === 'guard' ? guardDoor(says) : dungeonDoor(says);
         const { foe, others = [] } = TARGETS[target](n);
         door.foes.push(foe, ...others);
         // Each host counts fighters on its own clock: the street pool on `_now()` (Date.now offline), the dungeon on performance.now().
@@ -202,11 +218,11 @@ for (const r of rows.slice(1)) {
   v[mode] = (v[mode] ?? 0) + Number(lost);
   lostBy.set(k, v);
 }
-console.log(`foe door cases: ${cases} cases x 3 writes (exterior: built pool; dungeon: lifted ${lifted} closures)`);
-console.log('source  target      n  exterior lost  dungeon lost');
+console.log(`foe door cases: ${cases} cases x 3 writes (exterior and guard: built pools; dungeon: lifted ${lifted} closures)`);
+console.log('source  target      n  exterior lost  dungeon lost  guard lost');
 for (const [k, v] of lostBy) {
   const [source, target, n] = k.split(',');
-  console.log(`${source.padEnd(7)} ${target.padEnd(11)} ${n}  ${String(v.exterior).padStart(13)}  ${String(v.dungeon).padStart(12)}`);
+  console.log(`${source.padEnd(7)} ${target.padEnd(11)} ${n}  ${String(v.exterior).padStart(13)}  ${String(v.dungeon).padStart(12)}  ${String(v.guard ?? '-').padStart(10)}`);
 }
 
 if (check) {
