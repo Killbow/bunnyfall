@@ -106,7 +106,7 @@ function fight(p, rotation, seed) {
       tickActiveEffects(target, sinks, rolls);
       const had = me.magicka;
       if (p.kit?.regenPctPerRound) me.magicka = Math.min(me.maxMagicka, me.magicka + (me.maxMagicka * p.kit.regenPctPerRound) / 100);
-      else if (!p.online) offlineManaRound(me);   // F2 (M16): offline, the Firmament's 1% a round as a base
+      else if (!p.online) offlineManaRound(me);   // F2 (M16, M20): offline, SPELL_ECONOMY.OFFLINE_REGEN_PCT a round
       if (now <= 60) income60 += me.magicka - had;
       nextRound += ROUND_S;
     }

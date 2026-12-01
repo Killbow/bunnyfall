@@ -42,6 +42,7 @@ import { castRate, registerCastSpeedMod } from '../../src/magic/castSpeed.js';
 import { CAST_RECOVER_S, castReleaseS } from '../../src/combat/fpsSpellCasting.js';
 import { applySpell, tickActiveEffects } from '../../src/magic/effects.js';
 import { offlineManaRound } from '../../src/magic/offlineManaRegen.js';
+import { SPELL_ECONOMY } from '../../src/combat/balance/spells.js';
 import { _resetPlayerHealForTests } from '../../src/player/playerHeal.js';
 import { promoteStaffBoss } from '../../src/characters/eliteFoes.js';
 import { sifritHpFor, SIFRIT_REF_LEVEL, sifritBudget } from '../../src/systems/sifrit/sifritLaw.js';
@@ -214,7 +215,7 @@ function stream(build, t, seed) {
   const period = build.ranged ? bowTicks * framed(CLASSIC_UPDATE_INTERVAL) + framed(drawn ? bowRecovery(speed, weapon) : getBowCooldownTime(speed)) : (weapon !== undefined ? swingPeriod(player, weapon, speed, FPS).framed : 1);
   const hitAt = build.ranged ? (drawn ? BOW_FULL_DRAW_TICKS + HIT_FRAME_BOW - BOW_DRAWN_HOLD_FRAME : HIT_FRAME_BOW) * framed(CLASSIC_UPDATE_INTERVAL) : swingPeriod(player, weapon, speed, FPS).hitAt;
   while (now < T) {
-    // F2 (M16): online the kit's Firmament gives 1% a round; offline the production rule gives the same (offlineManaRegen.js).
+    // F2 (M16): online the kit's Firmament gives 1% a round; offline the production rule gives SPELL_ECONOMY.OFFLINE_REGEN_PCT (M20).
     if (now >= nextRound) { tickActiveEffects(target, sinks, rng); if (me && kit) me.magicka = Math.min(me.maxMagicka, me.magicka + me.maxMagicka * 0.01); else if (me && !t.online) offlineManaRound(me); nextRound += ROUND_S; continue; }
     const sp = me ? rot(casts, me) : null;
     const cost = sp ? calculateCastCost(sp, me).sp : Infinity;
@@ -317,7 +318,7 @@ for (const t of TIERS) for (const b of BUILDS) {
   const f = (v) => (Number.isFinite(v) ? +v.toFixed(2) : '>300');
   const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +mastery.toFixed(1), +eff.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
     ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, B.staff.hp, B.sifrit.hp,
-    lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : b.spells ? 'measured (production code); offline regen 1% mp per round (offlineManaRegen.js)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
+    lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : b.spells ? `measured (production code); offline regen ${SPELL_ECONOMY.OFFLINE_REGEN_PCT}% mp per round (offlineManaRegen.js)` : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
   process.stderr.write(`${t.id} ${b.id} done\n`);
 }

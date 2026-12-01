@@ -69,3 +69,19 @@ The two acceptance lines conflict for any flat regeneration. Options:
 `npm run codex:check` PASS. Browser testing not possible here. No relay or account-service change: no redeploy.
 `golden.mjs --check`: only `magicSustain` and `benchmarks` move (expected; `golden.json` not rewritten). `npx vite build`
 fails here with EMFILE (too many open files on `vendor/layered-armor`), as on the other worktrees.
+
+## M20 follow-up (owner, 2026-12-01): offline 6% a round
+
+Owner decision M20: offline gets 6% of max magicka a magic round, offline only; the 25% income budget is relaxed
+offline (single player). Online stays at the Firmament's 1%.
+
+- `SPELL_ECONOMY.OFFLINE_REGEN_PCT` 6 in `src/combat/balance/spells.js`; `offlineManaRegen.js` reads it (no longer the
+  Firmament cap). Probes, card, changelog updated.
+- `benchmarks.mjs --n 100`, end (offline L30), staff boss / Sifrit: Fireball **185.2 / 190.2 s (in band)**; custom
+  efficient and DoT + efficient **270.2 / 285.2 s (miss)**; Battlemage 162.3 / 162.3. dps 300 s: Fireball 28.9, custom
+  22.7. Online (opt, extreme) rows byte-identical.
+- `magicSustain.mjs`: offline `income_share_60s` 0.42-0.83 (relaxed budget); online 0.052-0.173 unchanged.
+- Trial (n = 30, not shipped): 7% puts made spells at 230 / 260 s, 8% at 200 / 225 s (both in band; Fireball 166 s).
+  Made spells sit lower than Fireball offline because the probe's "efficient" pick (best damage per sp at most a fifth
+  of the pool) is less efficient than Fireball at L30 offline. Owner: keep 6% (Fireball-users in band) or 8% (every
+  offline caster build in band).
