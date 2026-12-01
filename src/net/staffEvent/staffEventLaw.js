@@ -11,6 +11,8 @@ export const STAFF_EVENTS_MAX = 4;
 export const STAFF_EVENT_KINDS_MAX = 12;
 export const STAFF_EVENT_KIND_MAX = 4095;
 export const STAFF_EVENT_KINDS_BARRED = Object.freeze([39, 146]);
+// Water-only kinds (Slaughterfish, Dreugh, Lamia): they may raid, but a boss must stand on land.
+export const STAFF_EVENT_BOSS_BARRED = Object.freeze([11, 41, 42]);
 export const STAFF_EVENT_TOTAL_MIN = 1;
 export const STAFF_EVENT_TOTAL_MAX = 500;
 export const STAFF_EVENT_METER_MIN = 1;
@@ -78,7 +80,7 @@ export function staffEventFault(e) {
   if (!Array.isArray(e.mt) || !e.mt.length || e.mt.length > STAFF_EVENT_KINDS_MAX || !e.mt.every(staffEventKindOk)) return 'monsters';
   if (!intIn(e.n, STAFF_EVENT_TOTAL_MIN, STAFF_EVENT_TOTAL_MAX)) return 'total';
   if (!intIn(e.m, STAFF_EVENT_METER_MIN, Math.min(STAFF_EVENT_METER_MAX, e.n))) return 'meter';
-  if (!staffEventKindOk(e.b)) return 'boss';
+  if (!staffEventKindOk(e.b) || STAFF_EVENT_BOSS_BARRED.includes(e.b)) return 'boss';
   if (!intIn(e.bs, STAFF_BOSS_SIZE_MIN, STAFF_BOSS_SIZE_MAX)) return 'size';
   if (!intIn(e.bh ?? STAFF_BOSS_HEALTH_DEFAULT, STAFF_BOSS_HEALTH_MIN, STAFF_BOSS_HEALTH_MAX) || !intIn(e.hp ?? 0, 0, STAFF_BOSS_HP_MAX)) return 'health';
   if (!Number.isSafeInteger(e.at) || e.at <= 0) return 'start';
