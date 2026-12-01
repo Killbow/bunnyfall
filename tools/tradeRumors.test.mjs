@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rumorLine, newsScript } from '../src/systems/livingWorld/lines.js';
-import { rumorForTown, TRADE_NEWS_DAYS } from '../src/trade/overland/townRumors.js';
+import { rumorForTown, hearOnce, TRADE_NEWS_DAYS } from '../src/trade/overland/townRumors.js';
 import { RUMOR_REACH_PX, rumorsOf } from '../src/trade/overland/tradeMarket.js';
 import { landGoodById } from '../src/trade/overland/landGoods.js';
 
@@ -50,4 +50,16 @@ test('rumorForTown is deterministic and null with no city near', () => {
   assert.deepEqual(a, rumorForTown({ cities, town, day: 12, prosperityOf: () => 50 }));
   assert.equal(rumorForTown({ cities: [cities[2]], town, day: 12, prosperityOf: () => 50 }), null);
   assert.ok(TRADE_NEWS_DAYS >= 1);
+});
+
+test('hearOnce reports a spoken rumor once however many frames it stays up', () => {
+  const seen = { key: '' };
+  const got = [];
+  const r = { city: 1, goodId: 'silk', demand: 1.4, day: 5 };
+  for (let frame = 0; frame < 300; frame++) hearOnce(seen, r, (x) => got.push(x));
+  assert.equal(got.length, 1);
+  hearOnce(seen, { ...r, day: 6 }, (x) => got.push(x));
+  assert.equal(got.length, 2);
+  hearOnce(seen, { ...r, day: 6, goodId: 'salt' }, (x) => got.push(x));
+  assert.equal(got.length, 3);
 });

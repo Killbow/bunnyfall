@@ -24,7 +24,7 @@ const PROSPERITY_DEFAULT = 50;
 /** The live host's rumor reader, set by createTradeHost, so a town's residents can reach it. @type {{ rumorFor: (town: { mapId: number, px: number, py: number }, day: number) => any, hear: (r: { city: number, goodId: string, demand: number, day: number }) => void } | null} */
 let current = null;
 /** @param {{ mapId: number, px: number, py: number }} town @param {number} day */
-export const townRumorFor = (town, day) => current?.rumorFor(town, day) ?? null;
+export const townRumorFor = (town, day) => current ? current.rumorFor(town, day) : undefined;
 /** @param {{ city: number, goodId: string, demand: number, day: number }} r */
 export const hearTownRumor = (r) => current?.hear(r);
 

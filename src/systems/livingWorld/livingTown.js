@@ -13,7 +13,7 @@ import { spotIncidents, stirLine, stirLoud, smallVoice, gateWord } from './stir.
 import { LIVING_GREETINGS, LIVING_KEEPSAKE, WATCH_GREETINGS, HEARD_GREETINGS, watchBand, fillLine, firstNameOf, CHAPTER_NEWS, CHAPTER_NEWS_DAYS, townEconNews, TOWN_ECON_NEWS_DAYS, CHAPTER_EVENT_NEWS } from './lines.js';
 import { keepsakeFor } from './keepsake.js';
 import { lwSeed, textSeed } from './seed.js';
-import { TRADE_NEWS_DAYS } from '../../trade/overland/townRumors.js';   // BUNNYFALL: overland trade rumors
+import { TRADE_NEWS_DAYS, hearOnce } from '../../trade/overland/townRumors.js';   // BUNNYFALL: overland trade rumors
 import { placeKeyOf } from './lives.js';
 import { NEWS_DAYS } from './trips.js';
 import { patronVisits, patronOf, PATRON_DELAY_DAYS } from './patrons.js';
@@ -153,7 +153,7 @@ export function townChapters(places, temples = false) {
 export class LivingTown {
   /**
    * @param {any} nav
-   * @param {{ town: import('./census.js').LwTown, buildings: readonly import('./census.js').LwBuilding[], doors: readonly { key: number, x: number, z: number, nx: number, nz: number }[], makePerson: (archive: number, guard: boolean) => any, clock: () => number, rate: () => number, mpm: number, suppressSpawns?: () => boolean, relations?: () => (ReturnType<typeof import('./relations.js').createRelations> | null), playerName?: () => string, weather?: () => (string|null), townName?: string, regionName?: string, carriedOf?: (day: number) => (any[] | null), tripsOf?: (day: number) => ({ away: Map<string, { t0: number, t1: number, yaw: number, armed: boolean, dock?: boolean }[]>, visitors: { res: Resident, inT: number, outT: number, yaw: number, trip?: any, dock?: boolean }[], holders?: Map<string, Resident|null>, news?: { kind: string, who: string, foe: string, place: string }[], places?: string[] } | undefined), armOf?: (res: Resident) => ({ mobileType: number, basics: any, archive: number, frameCount: (record: number) => number, sex?: 'male'|'female' } | null), flatOf?: (flat: { archive: number, record: number }) => ({ archive: number, record: number, frameCount: number } | null), ashore?: (res: Resident) => ('home'|'sea'|'abroad'|null), crews?: () => { res: Resident, inT: number, outT: number, berth?: { lane: { key: string }, k: number } }[], harbour?: () => ({ x: number, z: number } | null), holderOf?: (res: Resident, day: number) => (Resident|null), deadAt?: (res: Resident, t: number) => boolean, slay?: (res: Resident, t: number, seen: boolean) => void, killed?: (res: Resident, t: number) => void, sees?: (from: number[], to: number[]) => boolean, legalStanding?: (region: number) => ({ rep: number, known: boolean } | null), keepsakes?: () => readonly any[], takeKeepsake?: (item: any) => void, extraPeople?: (day: number, town: LivingTown) => readonly Resident[], familyNews?: (t: number) => readonly any[] | null, chapterOf?: (faction: number) => ({ band: string, name: string, event?: string | null, shut?: boolean } | null), econBandOf?: () => (string | null), tradeRumor?: (day: number) => ({ city: number, cityName: string, goodId: string, goodName: string, demand: number } | null), heardRumor?: (r: { city: number, goodId: string, demand: number, day: number }) => void, dangers?: () => (readonly number[][] | null), patronsOf?: () => ({ v: number, told: readonly { door: number, t: number, seed: number }[], traders: readonly number[] } | null), }} o
+   * @param {{ town: import('./census.js').LwTown, buildings: readonly import('./census.js').LwBuilding[], doors: readonly { key: number, x: number, z: number, nx: number, nz: number }[], makePerson: (archive: number, guard: boolean) => any, clock: () => number, rate: () => number, mpm: number, suppressSpawns?: () => boolean, relations?: () => (ReturnType<typeof import('./relations.js').createRelations> | null), playerName?: () => string, weather?: () => (string|null), townName?: string, regionName?: string, carriedOf?: (day: number) => (any[] | null), tripsOf?: (day: number) => ({ away: Map<string, { t0: number, t1: number, yaw: number, armed: boolean, dock?: boolean }[]>, visitors: { res: Resident, inT: number, outT: number, yaw: number, trip?: any, dock?: boolean }[], holders?: Map<string, Resident|null>, news?: { kind: string, who: string, foe: string, place: string }[], places?: string[] } | undefined), armOf?: (res: Resident) => ({ mobileType: number, basics: any, archive: number, frameCount: (record: number) => number, sex?: 'male'|'female' } | null), flatOf?: (flat: { archive: number, record: number }) => ({ archive: number, record: number, frameCount: number } | null), ashore?: (res: Resident) => ('home'|'sea'|'abroad'|null), crews?: () => { res: Resident, inT: number, outT: number, berth?: { lane: { key: string }, k: number } }[], harbour?: () => ({ x: number, z: number } | null), holderOf?: (res: Resident, day: number) => (Resident|null), deadAt?: (res: Resident, t: number) => boolean, slay?: (res: Resident, t: number, seen: boolean) => void, killed?: (res: Resident, t: number) => void, sees?: (from: number[], to: number[]) => boolean, legalStanding?: (region: number) => ({ rep: number, known: boolean } | null), keepsakes?: () => readonly any[], takeKeepsake?: (item: any) => void, extraPeople?: (day: number, town: LivingTown) => readonly Resident[], familyNews?: (t: number) => readonly any[] | null, chapterOf?: (faction: number) => ({ band: string, name: string, event?: string | null, shut?: boolean } | null), econBandOf?: () => (string | null), tradeRumor?: (day: number) => ({ city: number, cityName: string, goodId: string, goodName: string, demand: number } | null | undefined), heardRumor?: (r: { city: number, goodId: string, demand: number, day: number }) => void, dangers?: () => (readonly number[][] | null), patronsOf?: () => ({ v: number, told: readonly { door: number, t: number, seed: number }[], traders: readonly number[] } | null), }} o
    */
   constructor(nav, o) {
     this.nav = nav;
@@ -220,6 +220,7 @@ export class LivingTown {
     this._carriedMemo = null;
     /** @type {{ day: number, r: any } | null} */
     this._tradeMemo = null;
+    this._rumorHeard = { key: '' };
     /** @type {{ v: number, map: Map<string, any[]> } | null} */
     this._deedsKept = null;
     this._now = 0;
@@ -325,7 +326,11 @@ export class LivingTown {
     const day = this.dayOf(t), d = ((day % 7) + 7) % 7;
     const w = lwSeed(this.o.town.mapId, 0x74726164) % 7;
     if (!GUILD_DAY_OFFSETS.slice(0, TRADE_NEWS_DAYS).some((o) => d === (w + o) % 7)) return [];
-    const r = this._tradeMemo?.day === day ? this._tradeMemo.r : (this._tradeMemo = { day, r: this.o.tradeRumor(day) ?? null }).r;
+    let r = this._tradeMemo?.day === day ? this._tradeMemo.r : undefined;
+    if (r === undefined) {
+      r = this.o.tradeRumor(day);   // undefined while the trade host is not up yet: ask again next time
+      if (r !== undefined) this._tradeMemo = { day, r };
+    }
     return r ? [{ kind: 'trade', trade: true, city: r.cityName, good: r.goodName, rumor: { city: r.city, goodId: r.goodId, demand: r.demand, day }, who: '', foe: '', place: '' }] : [];
   }
 
@@ -1315,7 +1320,7 @@ export class LivingTown {
         const line = circleLine(c.circle, this._now, lineMin, ctx, this._scripts);
         if (line && line.who.id === row.res.id && c.circle.members.every((m) => standing.has(m.id))) {
           out.push({ person: p, text: line.text, kind: /** @type {'talk'} */ ('talk') });
-          if (line.told?.rumor && line.index === 0) this.o.heardRumor?.(line.told.rumor);   // BUNNYFALL: the merchant's book hears it
+          if (line.told?.rumor && this.o.heardRumor) hearOnce(this._rumorHeard, line.told.rumor, this.o.heardRumor);   // BUNNYFALL: the merchant's book hears it
         }
         continue;
       }

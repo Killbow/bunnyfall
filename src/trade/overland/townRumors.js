@@ -31,3 +31,18 @@ export function rumorForTown({ cities, town, day, prosperityOf }) {
   if (!good) return null;
   return { city: c.mapId, cityName: c.name ?? '', goodId: r.goodId, goodName: good.name, demand: r.demand };
 }
+
+/**
+ * Reports a spoken rumor to `hear` once per (day, city, good): a line stays up for many frames, and a player who walks
+ * up mid-exchange still records it. `seen` is the town's own `{ key: string }` slot.
+ * @param {{ key: string }} seen
+ * @param {{ city: number, goodId: string, day: number }} rumor
+ * @param {(r: any) => void} hear
+ */
+export function hearOnce(seen, rumor, hear) {
+  const key = `${rumor.day}|${rumor.city}|${rumor.goodId}`;
+  if (seen.key === key) return false;
+  seen.key = key;
+  hear(rumor);
+  return true;
+}
