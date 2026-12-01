@@ -12,6 +12,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Enemy spellcasters now pay for their spells with their own skill, not yours. How often an enemy can cast no longer depends on your Destruction: strong casters cast cheaply against everyone, weak ones (such as Imps) less often.
 - Fixed: Offline, Mercantile or Personality above 100 no longer drops shop prices to nothing (or below). Prices stop improving at 100, as online.
 - Fixed: Offline, a school skill above 110 no longer makes a mixed spell cheap by cancelling its other effects' cost. That effect costs nothing; the others cost what they should.
+- Fixed: A Royal Ballista bolt no longer hits the foe it strikes a second time with its burst, its burst no longer reaches foes behind a wall, and it hits at most three foes around it. A ballista no longer takes a weapon technique.
 
 ## 2026-11-29
 
