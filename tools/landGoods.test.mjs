@@ -68,7 +68,11 @@ test('packFrom round-trips', () => {
   assert.equal(packFrom(17, 412, 203), 17_203_412);
   assert.equal(unpackFrom(-1), null);
   assert.equal(unpackFrom(1.5), null);
-  assert.equal(unpackFrom(0), null);
+  assert.deepEqual(unpackFrom(0), { region: 0, px: 0, py: 0 });
+  assert.deepEqual(unpackFrom(packFrom(0, 412, 203)), { region: 0, px: 412, py: 203 }, "region 0 (the Alik'r Desert) round-trips");
+  assert.equal(packFrom(0, 412, 203), 203_412);
+  assert.equal(unpackFrom(packFrom(31, 1, 1)), null, 'region 31 is the sea');
+  assert.deepEqual(unpackFrom(packFrom(61, 999, 499)), { region: 61, px: 999, py: 499 });
   assert.equal(unpackFrom(62_000_000), null);
   assert.equal(unpackFrom('5'), null);
 });

@@ -136,12 +136,19 @@ test('registered save hooks round-trip the live book', () => {
 
 test('invest refuses invalid regions and non-finite numbers', () => {
   const b = createTradeBook();
-  for (const r of [0, 31, 62, 1.5, NaN, '3']) {
+  for (const r of [-1, 31, 62, 1.5, NaN, '3']) {
     assert.deepEqual(b.invest(/** @type {any} */ (r), { earned: 99, costOf: cost2 }), { ok: false, reason: 'region' });
   }
   assert.deepEqual(b.invest(1, { earned: NaN, costOf: cost2 }), { ok: false, reason: 'points' });
   assert.deepEqual(b.invest(1, { earned: 99, costOf: () => NaN }), { ok: false, reason: 'points' });
   assert.equal(b.invested().size, 0);
+});
+
+test("region 0 (the Alik'r Desert) can be invested in and saved", () => {
+  const b = createTradeBook();
+  assert.deepEqual(b.invest(0, { earned: 9, costOf: cost2 }), { ok: true });
+  assert.deepEqual([...createTradeBook(b.toSave()).invested()], [0]);
+  assert.deepEqual(b.withdraw(0), { ok: true });
 });
 
 test('pointsEarned falls back on bad renown and level', () => {

@@ -1,6 +1,7 @@
 // @ts-check
 // What the Trade window shows, worked out from the desk's ctx. Pure (no DOM): the window only draws it.
 import { goldPiecesOf, canHoldAmount, totalWeight } from '../../items/inventory.js';
+import { parseSplitAmount } from '../../items/itemTransfer.js';
 import { REGION_NAMES } from '../../formats/mapsTables.js';
 import { TIER_LEVEL, landGoodById, landGoodOfTemplate, unpackFrom } from './landGoods.js';
 import { goodsMadeIn, buyPrice, stockToday, tierOpen } from './tradeMarket.js';
@@ -8,12 +9,24 @@ import { quoteSale } from './tradeDesk.js';
 
 /**
  * @typedef {import('./tradeDesk.js').DeskCtx & { costOf: (region: number) => number, cityName: (mapId: number) => string }} ViewCtx
- * @typedef {{ id: string, name: string, units: string, price: number, tier: number, kg: number, left: number, locked: number|null, max: number }} BuyRow
- * @typedef {{ item: any, name: string, units: string, n: number, each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean }, path: string[]|null, from: string|null }} SellRow
+ * @typedef {{ id: string, name: string, unit: string, units: string, price: number, tier: number, kg: number, left: number, locked: number|null, max: number }} BuyRow
+ * @typedef {{ item: any, name: string, unit: string, units: string, n: number, each: number, linked: boolean, parts: { base: number, distance: number, demand: number, bargain: number, linked: boolean }, path: string[]|null, from: string|null }} SellRow
  * @typedef {{ city: string, good: string, pct: number, day: number }} RumorRow
  * @typedef {{ region: number, name: string, cost: number, held: boolean, canInvest: boolean, neighbours: string[] }} RegionRow
  * @typedef {'reach'|'persistence'|'notCity'|null} ViewNote
  */
+
+/**
+ * How many to act on: `dflt` when the field is empty, the typed whole number (at least 1) clamped to `max`, or null
+ * when what was typed is not such a number ("0", "-3", "abc"), so nothing is bought or sold.
+ * @param {string} text @param {number} max @param {number} dflt
+ * @returns {number|null}
+ */
+export const amountOf = (text, max, dflt) => {
+  if (!String(text ?? '').trim()) return Math.max(1, Math.min(max, dflt));
+  const n = parseSplitAmount(text, Number.MAX_SAFE_INTEGER);
+  return n === null ? null : Math.max(1, Math.min(max, n));
+};
 
 /** @param {number} r */
 export const regionName = (r) => REGION_NAMES[r] ?? `Region ${r}`;
@@ -32,7 +45,7 @@ function buyRows(ctx) {
     const price = buyPrice(g);
     const room = Math.max(0, canHoldAmount(Infinity, g.kg, ctx.wagonKg, load));
     const max = locked !== null ? 0 : Math.max(0, Math.min(left, Math.floor(gold / price), room));
-    return { id: g.id, name: g.name, units: g.units, price, tier: g.tier, kg: g.kg, left, locked, max };
+    return { id: g.id, name: g.name, unit: g.unit, units: g.units, price, tier: g.tier, kg: g.kg, left, locked, max };
   });
 }
 
@@ -47,7 +60,7 @@ function sellRows(ctx) {
     if (!good || !q) continue;
     const from = unpackFrom(item.tradeFrom);
     out.push({
-      item, name: good.name, units: good.units, n: Math.max(1, item.stackCount ?? 1), each: q.each, linked: q.linked, parts: q.parts,
+      item, name: good.name, unit: good.unit, units: good.units, n: Math.max(1, item.stackCount ?? 1), each: q.each, linked: q.linked, parts: q.parts,
       path: q.linked && q.path ? q.path.map(regionName) : null, from: from ? regionName(from.region) : null,
     });
   }

@@ -2,7 +2,7 @@
 // The merchant's book: investments, trade xp, today's purchases, heard rumors, stolen crates.
 // One live book per game, saved under TRADE_VENDOR in the character save.
 import { registerModSaveData } from '../../saves/modSaveData.js';
-import { MAX_REGION, SEA_COAST_REGION } from './regionGraph.js';
+import { isTradeRegion } from './regionGraph.js';
 import { tradeLevelOf, rumorFresh } from './tradeMarket.js';
 
 export const TRADE_VENDOR = 'OverlandTrade';
@@ -26,7 +26,7 @@ export function pointsEarned(renown, charLevel) {
 /** @typedef {{ hideout: string, item: object, day: number }} StolenRow */
 
 const isNat = (/** @type {any} */ n) => Number.isSafeInteger(n) && n >= 0;
-const isRegion = (/** @type {any} */ n) => Number.isSafeInteger(n) && n >= 1 && n <= MAX_REGION && n !== SEA_COAST_REGION;
+const isRegion = isTradeRegion;
 const clone = (/** @type {any} */ o) => JSON.parse(JSON.stringify(o));
 const isPlain = (/** @type {any} */ o) => !!o && typeof o === 'object' && !Array.isArray(o);
 

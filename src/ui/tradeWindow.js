@@ -6,8 +6,7 @@ import { overlayAction } from './input.js';
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { injectBrokerSkinStyle } from './brokerWindow.js';
 import { howManyField } from './howManyField.js';
-import { parseSplitAmount } from '../items/itemTransfer.js';
-import { landGoodById } from '../trade/overland/landGoods.js';
+import { amountOf } from '../trade/overland/tradeView.js';
 import { t } from './textManager.js';
 
 /** @typedef {ReturnType<typeof import('../trade/overland/tradeView.js').tradeView>} TradeViewModel */
@@ -62,16 +61,9 @@ const el = (tag, cls = null, text = null) => {
   return n;
 };
 const pct = (/** @type {number} */ x) => Math.round(x * 100);
-const unitsOf = (/** @type {string} */ id, /** @type {number} */ n) => { const g = landGoodById(id); return g ? (n === 1 ? g.unit : g.units) : ''; };
+const unitsOf = (/** @type {{ unit: string, units: string }} */ r, /** @type {number} */ n) => (n === 1 ? r.unit : r.units);
 
-/**
- * How many to act on: the typed amount, clamped to `max`, or `dflt` when the field is empty or not a number.
- * @param {string} text @param {number} max @param {number} dflt
- */
-const amountOf = (text, max, dflt) => {
-  const n = parseSplitAmount(text, Number.MAX_SAFE_INTEGER);
-  return Math.max(1, Math.min(max, n ?? dflt));
-};
+const badAmount = () => t('trade.amount.bad', 'Type a whole number of 1 or more.');
 
 /**
  * @param {{
@@ -169,8 +161,9 @@ export function createTradeWindow(deps) {
         : t('trade.buy.sub', 'Tier {tier} · {kg} kg each · {left} left today', { tier: r.tier, kg: r.kg, left: r.left });
       const act = () => {
         const n = amountOf(qty.text, r.max, 1);
+        if (n === null) { say(false, badAmount()); return; }
         const res = deps.buy(r.id, n);
-        if (res.ok) say(true, t('trade.bought', 'Bought {n} {units} of {name} for {cost} gold. They are in your wagon.', { n: res.bought, units: unitsOf(r.id, res.bought), name: r.name, cost: res.cost }));
+        if (res.ok) say(true, t('trade.bought', 'Bought {n} {units} of {name} for {cost} gold. They are in your wagon.', { n: res.bought, units: unitsOf(r, res.bought), name: r.name, cost: res.cost }));
         else say(false, refusalText('reason' in res ? res.reason : null));
       };
       list.append(row(r.name, sub, t('trade.each', '{n} gold each', { n: r.price }), t('trade.buy', 'Buy'), act, r.max < 1 || !!v.notes.buy, r.locked !== null));
@@ -199,8 +192,10 @@ export function createTradeWindow(deps) {
     const list = el('ul', 'broker-offers');
     for (const r of v.sell) {
       const act = () => {
-        const res = deps.sell(r.item, amountOf(qty.text, r.n, r.n));
-        if (res.ok) say(true, t('trade.sold', 'Sold {n} {units} of {name} for {gold} gold.', { n: res.sold, units: r.units, name: r.name, gold: res.gold }));
+        const n = amountOf(qty.text, r.n, r.n);
+        if (n === null) { say(false, badAmount()); return; }
+        const res = deps.sell(r.item, n);
+        if (res.ok) say(true, t('trade.sold', 'Sold {n} {units} of {name} for {gold} gold.', { n: res.sold, units: unitsOf(r, res.sold), name: r.name, gold: res.gold }));
         else say(false, refusalText('reason' in res ? res.reason : null));
       };
       list.append(row(t('trade.sell.name', '{n} × {name}', { n: r.n, name: r.name }), priceWhy(r), t('trade.each', '{n} gold each', { n: r.each }), t('trade.sell', 'Sell'), act, !!v.notes.sell));

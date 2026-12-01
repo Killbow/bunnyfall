@@ -1,5 +1,6 @@
 // @ts-check
 import { registerCustomTemplates, setItemFields, mintCondition } from '../../items/itemTemplates.js';
+import { isTradeRegion } from './regionGraph.js';
 
 // Overland trade goods carried by land between towns. Templates run from LAND_GOODS_TEMPLATE in list order (2200 to
 // 2216), so saved items depend on the LAND_GOODS order. Sea goods sit lower, at GOODS_TEMPLATE in tradeGoods.js.
@@ -67,19 +68,21 @@ export const LAND_GOODS_ROWS = Object.freeze(LAND_GOODS.map((g, i) => Object.fre
 registerCustomTemplates(LAND_GOODS_ROWS);
 
 /**
- * Packs where a crate was bought into one item-field integer: region 1..61, then the town's pixel position.
+ * Packs where a crate was bought into one item-field integer: region 0..61, then the town's pixel position (for region
+ * 0, the Alik'r Desert, that is just py * 1000 + px).
  * @param {number} region @param {number} px @param {number} py
  */
 export const packFrom = (region, px, py) => region * 1_000_000 + py * 1000 + px;
 
 /**
  * @param {any} n
- * @returns {{ region: number, px: number, py: number } | null} null unless n is a safe non-negative integer from region 1..61
+ * @returns {{ region: number, px: number, py: number } | null} null unless n is a safe non-negative integer from a trade region
+ *   (0..61 except 31, the sea)
  */
 export function unpackFrom(n) {
   if (!Number.isSafeInteger(n) || n < 0) return null;
   const region = Math.floor(n / 1_000_000);
-  if (region < 1 || region > 61) return null;
+  if (!isTradeRegion(region)) return null;
   const rest = n % 1_000_000;
   return { region, px: rest % 1000, py: Math.floor(rest / 1000) };
 }

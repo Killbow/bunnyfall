@@ -2,15 +2,24 @@
 // Overland trade: each Daggerfall region is a node; two regions are neighbours when their land touches.
 // Build the graph from the raw POLITIC map, not the one the world wraps with etherPoliticIndex: the Eltheric box
 // reuses region 19 (ETHER_REGION), which is a real region too, so a region number alone cannot tell them apart.
+// Regions are read as the game's own getRegionIndexAt (src/formats/mapsFile.js) does: politic - 128, with the bad value
+// 128 + 105 meaning the Wrothgarian Mountains (16). Trade regions run 0 (the Alik'r Desert) to 61, except 31 (the sea).
 
 export const SEA_COAST_REGION = 31;
 export const MAX_REGION = 61;
+/** The bad politic remainder DFU reads as the Wrothgarian Mountains. */
+const BAD_POLITIC_REGION = 105;
+const WROTHGARIAN_REGION = 16;
 
-/** @param {number} p a POLITIC.PAK value (`128 + region`).  @returns {number|null} */
+/** A region that can be traded through: 0..61 except the sea. @param {any} n */
+export const isTradeRegion = (n) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_REGION && n !== SEA_COAST_REGION;
+
+/** @param {number} p a POLITIC.PAK value (`128 + region`; 64 is the sea).  @returns {number|null} */
 export function regionOfPolitic(p) {
   if (!Number.isFinite(p)) return null;
   const r = (p | 0) - 128;
-  return r >= 1 && r <= MAX_REGION && r !== SEA_COAST_REGION ? r : null;
+  if (r === BAD_POLITIC_REGION) return WROTHGARIAN_REGION;
+  return isTradeRegion(r) ? r : null;
 }
 
 /**

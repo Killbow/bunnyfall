@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tradeView } from '../src/trade/overland/tradeView.js';
+import { tradeView, amountOf } from '../src/trade/overland/tradeView.js';
 import { quoteSale } from '../src/trade/overland/tradeDesk.js';
 import { createTradeBook } from '../src/trade/overland/tradeBook.js';
 import { mintLandGood, packFrom } from '../src/trade/overland/landGoods.js';
@@ -93,4 +93,37 @@ test('rumors list the heard wants by city name, strongest first', () => {
   book.hearRumors([{ city: 7, goodId: 'furs', demand: 1.35, day: 50 }, { city: 9, goodId: 'salt', demand: 1.45, day: 49 }], 50);
   const v = tradeView(mk({ book }));
   assert.deepEqual(v.rumors.map((r) => [r.city, r.good, r.pct]), [['City 9', 'Salt', 145], ['City 7', 'Furs', 135]]);
+});
+
+test("the Alik'r Desert (region 0) trades like any region", () => {
+  const g = new Map([[0, new Set([1])], [1, new Set([0])]]);
+  const book = createTradeBook();
+  const costOf = () => 1;
+  assert.equal(book.invest(0, { earned: 9, costOf }).ok, true);
+  assert.equal(book.invest(1, { earned: 9, costOf }).ok, true);
+  const desert = { mapId: 5, region: 0, px: 50, py: 400, climate: 'desert', isCity: true, prosperity: 50 };
+  const crate = mintLandGood('hides', 3, packFrom(1, 100, 100));
+  const v = tradeView(mk({ book, graph: g, costOf, town: desert, entity: { goldPieces: 0, items: [], wagonItems: [crate] } }));
+  const row0 = v.regions.rows.find((r) => r.region === 0);
+  assert.deepEqual(row0, { region: 0, name: "Alik'r Desert", cost: 1, held: true, canInvest: false, neighbours: [REGION_NAMES[1]] });
+  assert.equal(v.sell[0].linked, true);
+  assert.deepEqual(v.sell[0].path, [REGION_NAMES[1], "Alik'r Desert"]);
+  const back = mintLandGood('hides', 1, packFrom(0, 50, 400));
+  const w = tradeView(mk({ book, graph: g, costOf, town: { ...city, region: 1 }, entity: { goldPieces: 0, items: [], wagonItems: [back] } }));
+  assert.equal(w.sell[0].from, "Alik'r Desert");
+  assert.deepEqual(w.sell[0].path, ["Alik'r Desert", REGION_NAMES[1]]);
+});
+
+test('rows carry unit and units for the messages', () => {
+  const r = tradeView(mk()).buy.find((x) => x.id === 'hides');
+  assert.equal(r.unit, 'bundle');
+  assert.equal(r.units, 'bundles');
+});
+
+test('a typed amount must be a whole number of 1 or more; empty takes the default', () => {
+  assert.equal(amountOf('', 7, 7), 7, 'empty sells the whole stack');
+  assert.equal(amountOf('  ', 7, 1), 1);
+  assert.equal(amountOf('3', 7, 7), 3);
+  assert.equal(amountOf('30', 7, 7), 7, 'clamped to what there is');
+  for (const bad of ['0', '-3', 'abc', '1.5']) assert.equal(amountOf(bad, 7, 7), null, bad);
 });
