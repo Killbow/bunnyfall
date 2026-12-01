@@ -19,7 +19,7 @@ import { SIGIL_BANDS, sigilFloor, validSigil } from './sigil.js';
 import { setPieceKind, setById, WORLD_SET_IDS } from './sigilSets.js';
 import { BROKER_PRICES } from '../worldEvents/sigilBroker.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
-import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick } from '../magic/enchantmentCatalogue.js';
+import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick, isUsedLeech, usedLeechFits } from '../magic/enchantmentCatalogue.js';
 import { itemEnchantmentPower, craftedJewelRecipe, MAX_ENCHANTMENTS } from '../magic/enchanting.js';
 import { isStackable, ARROW_TEMPLATE, GOLD_TEMPLATE, GLASS_BOTTLE_TEMPLATE, LETTER_OF_CREDIT_TEMPLATE } from './inventory.js';
 import { setItemLaw, LOOT_STACK_MAX, ITEM_GROUP_NAME_BY_CLASS } from './loot.js';
@@ -286,6 +286,8 @@ const MAKER_ERA_AETHERIC = new Set([...REGALIA, ...RAID_SET_PIECES].map((r) => r
 export const MAKER_ERA_LEECH = 17;
 // From law 17 no (type, param) sits on a piece twice (EQP-16, D9); a duplicate of rows all laid before keeps its copies.
 export const MAKER_ERA_DUPES = 17;
+// From law 17 Health Leech whenever used goes only on a weapon or a piece that casts when used (EQP-15, D9a).
+export const MAKER_ERA_USED_LEECH = 17;
 const rowLaw = (/** @type {any} */ e) => (isInt(e?.law) ? e.law : 0);
 const rowLawOk = (/** @type {any} */ e) => e?.law === undefined || (isInt(e.law) && e.law >= MAKER_ERA_LEECH && e.law <= ITEM_LAW_VERSION);
 function aethericFindings(/** @type {any} */ item) {
@@ -415,6 +417,7 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
   const same = new Map();
   for (const e of rows) if (e.type !== T.None) same.set(`${e.type}:${e.param}`, [...(same.get(`${e.type}:${e.param}`) ?? []), e]);
   for (const group of same.values()) if (group.length > 1 && group.some((e) => isMakerRow(e) && rowLaw(e) >= MAKER_ERA_DUPES)) return ['enchantments'];
+  if (maker.some((e) => isUsedLeech(e) && rowLaw(e) >= MAKER_ERA_USED_LEECH) && !usedLeechFits(item.group, rows)) return ['enchantments'];
   // Counting by kind is deliberate: a piece made before the side effect was limited to one pick keeps its copies.
   const counts = new Map();
   for (const c of chosen) {

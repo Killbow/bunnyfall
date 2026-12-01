@@ -7,7 +7,7 @@ import { customItemClass } from '../mods/rriItems.js';
 import { localizedText, t } from '../ui/textManager.js';
 import { enchantGold } from '../net/alchemyLaw.js';
 import { recipeById, jewelPoints } from '../net/recipeLaw.js';
-import { enchantmentSettings } from './enchantmentCatalogue.js';
+import { enchantmentSettings, isUsedLeech, usedLeechFits, USED_LEECH_NEEDS_USE } from './enchantmentCatalogue.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
@@ -151,6 +151,10 @@ export function enchantDecision(item, powers = [], sideEffects = [], { gold = 0,
   if (powers.length === 0 && sideEffects.length === 0) {
     return { kind: 'noEnchantments', text: localizedText('noEnchantments', NO_ENCHANTMENTS_PREPARED) };
   }
+  // Checked at the end too, since Cast When Used may be removed after the leech was picked (EQP-15). Only a newly picked
+  // leech is judged: a crafted jewel keeps the rows it was made with.
+  const fresh = [...powers, ...sideEffects];
+  if (fresh.some(isUsedLeech) && !usedLeechFits(item.group, [...(keptEnchantments(item) ?? []), ...fresh])) return { kind: 'needsUse', text: USED_LEECH_NEEDS_USE };
   if (souls !== null) {
     const held = new Set(souls);
     if ([...powers, ...sideEffects].some((e) => e?.type === 'SoulBound' && !held.has(e.param))) return { kind: 'soulGone', text: t('enchant.soulGone', 'That soul is no longer in your pack.') };

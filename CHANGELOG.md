@@ -9,6 +9,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Tempering a crafted piece no longer loses its craft bonuses to condition and weight, and a crafted piece bought on the market keeps its craft bonuses and its look.
 - Changed: The Item Maker no longer sells Vampiric Effect "when strikes". Weapons that already have it keep it, but each hit now heals you 10% of the damage instead of all of it, and never heals you from a hit on another player. "At range" is unchanged.
 - Changed: The Item Maker no longer puts the same enchantment on an item twice, such as a second Repairs Objects, or a soul's Enhances Skill on top of the same skill you chose. Items that already have a copy keep it, but it now counts once.
+- Changed: The Item Maker side effect Health Leech "whenever used" can now go only on a weapon or on an item that casts a spell when used, where it actually costs you health. Items that already have it keep it.
 
 ## 2026-11-29
 

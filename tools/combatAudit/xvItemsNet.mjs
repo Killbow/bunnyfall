@@ -299,6 +299,14 @@ console.log('\n=== spec B 1.3 bugs 1-4: classic enchantment signs, HealthLeech(0
     const b = wornFor(applyEnchantments(cuirass(), [powers[0], S('HealthLeech', 1)]));
     row('B2', 'HP lost over 8000 worn magic rounds: HealthLeech(0) / HealthLeech(1 daily)', [a.hurt, b.hurt], 'param 0 bites only on Used/Strikes (enchantments.js:374-383)');
     row('B2', 'skill mods from the HealthLeech(0) cuirass', a.skills);
+    // S1.7 (D9a): offered and lawful only on a weapon or beside Cast When Used; a cuirass laid before law 17 keeps it
+    const opts = (item, powers = []) => cat.primaryPick('HealthLeech', { item, powers, selectingPowers: false })?.options?.map((o) => o.param);
+    const cwu = S('CastWhenUsed', 64);
+    row('B2', 'HealthLeech params offered: cuirass / cuirass with Cast When Used / Daedric longsword', [opts(cuirass()), opts(cuirass(), [cwu]), opts(createWeapon(120, 9))], 'S1.7: 0 = whenever used');
+    const withCwu = applyEnchantments(cuirass(), [...powers.slice(0, 3), cwu, S('HealthLeech', 0)]);
+    const sword = applyEnchantments(createWeapon(120, 9), [S('EnhancesSkill', 22), S('HealthLeech', 0)]);
+    const oldCuirass = { ...made, enchantments: made.enchantments.map(({ law, ...r }) => r) };
+    row('B2', 'law: cuirass + Cast When Used / Daedric longsword / the cuirass laid before law 17', [itemFindings(withCwu), itemFindings(sword), itemFindings(oldCuirass)], 'expect all []');
   }
   // Bug 4a: SoulBound (Lich) forces EnhancesSkill(22) on top of a chosen EnhancesSkill(22).
   {
