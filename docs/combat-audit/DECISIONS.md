@@ -50,3 +50,10 @@ Recorded as the owner answers them, 2026-11-30.
 | M17 | Ability fatigue efficiency (R6.1) | Cheapen ability fatigue so damage per fatigue is 0.5-1.0x a swing (13 A7). |
 | M18 | Ability shield durations (R6.1) | Keep 50-100 s (one pool per duration). |
 | M19 | Ability budget per rank (R6.1) | Set the budget per rank: every rank sees ladder abilities at 1.3-1.5x a swing. |
+| M20 | Offline in-fight magicka (F2) | 8% (raised from 6% after measuring) of max magicka per round offline only; the 25% sustain budget is relaxed offline (single-player). Online stays 1%. |
+| M21 | Fold armour point size (F1) | Keep: points add 1:1 to the struck piece's armour value. |
+| M22 | Free Seal after martial retirement (R6.2b) | Every account and offline character gets one (PSIJIC_SEAL_EPOCH 2). |
+| M23 | Capstone neutral hit (R6.3) | Keep 9.7x a swing (its R6.1 budget); bosses are bounded by their damage budgets. |
+| M24 | Melee attack arc (MEL-09) | Keep the classic camera-wide box (DFU parity). |
+| M25 | Hazard damage cap (ENM-09) | Keep 32 per tick. |
+| M26 | RR bow draw rule order (RNG-11) | Keep identical to the mod's C#. |

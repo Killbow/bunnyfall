@@ -292,3 +292,19 @@ branch, never merge to main** (main can reach players: the live box pulls `main`
   1.21-2.06x); linked follow-ups unmeasured; One Perfect Stroke 9.4x / 26.6x with full opening chain -> R6.3.
 - Morning decisions recorded (DECISIONS.md M1-M16) and plan section 15 added (F1-F4, R6.2b). R6.1 + R6.2 merged into
   combat/integration; gate + golden regen running. Next: R6.3-R6.6, R6.2b, F1, F2, F3 in parallel worktrees.
+- Wave 6 results: F2 #298 (offline regen; owner M20 -> 6% offline, follow-up commit requested). F1 #300 (fold armour
+  into the struck piece's armour row; leather +20 roughly doubles EHP: owner question) and #301 (online HP class-scaled,
+  warrior:mage online 1.74x -> 2.25x; Firmament text update requested). R6.2b #302 (martial paths retired; one free
+  Psijic Seal for all, PSIJIC_SEAL_EPOCH 1 -> 2; ACCOUNT SERVICE redeploy; mastery past 100 now loaded by weaponRig).
+- Merge helpers moved to .claude/merge-tools/ (mergein.sh, union.py); scratchpad was wiped.
+- F2 DONE: #298 at 8% offline (M20); offline casters staff boss/Sifrit 162-215 s. F1 (#300, #301), F3 (#299, RELAY world281), R6.2b (#302, PSIJIC_SEAL_EPOCH 2) and F2 merged into combat/integration. Waiting: R6.3-R6.6 (+M17/M19 budget PR).
+- R6.3-R6.6 DONE: #303 packet (opened ability hit x2.15 -> x1.00 of its bound; OPS chain 26.6x -> 9.4x), #305 online
+  (combatAbilities switch on; PvP off; abilityBeats 120 abilities 0 beats dropped), #307 saves, #309 cards, #311
+  budget (M17 fatigue 0.55-0.99x; M19 per-rank 1.27-1.51x) incl. merge of integration. Decision: capstone neutral hit
+  stays 9.7x a swing (its R6.1 budget); <=3x per single hit would need capstone re-budget.
+- R7 DONE: #304 melee, #306 magic, #308 enemies (RELAY redeploy: Cromwark champion bound), #310 ranged, #312 cards.
+  Skipped for owner: MEL-09 attack arc width (DFU parity), RNG-11 (RR C# parity), ENM-09 hazard cap 32, dev ?exterior
+  noteShot (would grow exterior.js).
+- R6 and R7 merged into combat/integration; final gate + golden + vite build running. Next: R8 visuals (pixelfx), then
+  regenerate the register and update 00/14.
+- FINAL GATE (R0-R7 + F1-F3 + R6.2b) on integration PASSES except vite build (EMFILE on Windows; needs Linux). golden regenerated (4d47de4594). R8 STARTED in worktree r8-visuals. Old worktrees removed.
