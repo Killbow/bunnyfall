@@ -28,6 +28,7 @@ invariants:
   - "SPELLS.STD records and enemy casts keep DFU's `effectCost` (per-effect trunc), except that every spell prices as at skill 100 past 100 on both lanes."
   - "`calculateCastCost`: cost mods run first, together take at most `COST_CUT_MOST` (50) percent off, then `CAST_COST_FLOOR` (5) applies; only a free cast goes under it."
   - "`applySpell` lands a repeated effect's magnitude and chance at its duplicate weight; `spellPowerMult` multiplies potency, spell power and the cast's `castEfficiency` (`raw / paid`) through the sustained composite and divides the efficiency back out."
+  - "`spellPierce` sums every registered pierce source and returns at most `PIERCE_MOST` (25) points (R3.7, MAG-16)."
 traps:
   - "`classicCastingCost` (enchantment points) still uses `skillScaledCost` with the old online rule past 100."
   - "A bigger made spell is never cheaper per point, so 'most efficient' picks need an sp budget."

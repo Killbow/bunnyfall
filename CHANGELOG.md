@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- Changed: Spell pierce from all your gear, stars and paths together now lowers an enemy's saving throw by at most 25 points (it could reach 55, which meant enemies almost never resisted your spells).
 - Changed: Magicka you get back from hits and spells (Soul Lance, Unravel, Beguile, the Battlemage's Panoply, Arcane Conduit) now comes from one small pool that refills over time, so it tops you up but can no longer keep you casting forever. Soul Lance gives back at most a quarter of what it cost, and the Panoply refunds once per spell, on your first hit after it.
 - Changed: Magicka from a kill (Wellspring, Soul Siphon, Firmament stars, Death's Due, Soul Well, the Wyrd harvest) adds up to at most 15% of your magicka per kill.
 - Changed: Online, the "Inability To Regen Spell Points" disadvantage no longer gives class points when you make a class, because resting restores magicka online anyway.

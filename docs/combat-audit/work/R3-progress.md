@@ -192,3 +192,12 @@ Acceptance (`magicSustain.mjs`, 1000 seeds):
   R3.5 pricing alone) -> 59 / 630 (**9.4%**); online no gear 97 / 361 (27%, pre-R3) -> 15 / 282 (5.3%).
 - Income share of the first 60 s spend: every kit profile 0.107-0.173, Renown 50 + one ExtraSpellPts item (XV-T1 S2)
   0.108-0.132: **inside the 25% budget** (A7).
+
+## R3.7 spell pierce cap (branch `combat/r3-7-pierce`, base `combat/r3-6-sustain`)
+
+Done: `spellPower.js spellPierce` returns `min(PIERCE_MOST, sum)`, `PIERCE_MOST` 25 in `balance/spells.js` (MAG-16).
+`xvMagicBosses.mjs` section 1b registers the four documented tops (loot 15, Firmament 10, Sunder 10, Psychic Lance 20)
+and throws if pierce passes 25.
+
+Acceptance: sum of sources 55 -> spellPierce **25** (was 55); a Willpower-50 target's saving throw 5 -> **30** (55 with
+none), so the landed share of a damage spell goes from 0.995 to about 0.83 (0.555 unpierced).

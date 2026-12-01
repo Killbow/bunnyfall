@@ -10,8 +10,10 @@ import { casterAt, expectedMagnitude } from './magicCatalogue.mjs';
 import { readSpellsStd } from '../../src/formats/spellsStd.js';
 import { calculateCastCost, CAST_COST_FLOOR, registerSpellCostMod, registerSpellFreeCast, TARGET_COST_MULT, effectCost } from '../../src/magic/spellcost.js';
 import { buildCustomSpell } from '../../src/magic/spellMaker.js';
-import { duplicateWeights } from '../../src/combat/balance/spells.js';
+import { duplicateWeights, SPELL_ECONOMY } from '../../src/combat/balance/spells.js';
 import { applySpell, disintegrateRefuses } from '../../src/magic/effects.js';
+import { spellPierce, registerSpellPierceMod } from '../../src/magic/spellPower.js';
+import { savingChance, EFFECT_FLAGS } from '../../src/magic/spellcast.js';
 import { tryAbsorption, effectCastingCost, absorbRefund, SPELL_ABSORPTION } from '../../src/magic/absorption.js';
 import * as SL from '../../src/systems/sifrit/sifritLaw.js';
 import * as EF from '../../src/characters/eliteFoes.js';
@@ -52,6 +54,20 @@ out('## 1. Cast floor and cost mods (spec B s1.1)');
   // R3.5 (MAG-11): the cost mods run before the floor and together take at most COST_CUT_MOST percent off.
   out(`floor ${CAST_COST_FLOOR} (after the mods); cheap touch spell: ${base} sp; after a x0.255 cost mod: ${cut} sp; free-cast hook: ${free} sp`);
   if (cut < CAST_COST_FLOOR) throw Error(`R3.5: a cost mod took a cast under the floor (${cut} sp)`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+out('\n## 1b. Spell pierce from every source at its top (MAG-16, fix plan R3.7)');
+{
+  // Loot Magnus's Gaze 15, Firmament 10, Sunder 10, Psychic Lance 20 (MAG-magic.md MAG-16), registered as one mod each.
+  const tops = [['xv-loot', 15], ['xv-firmament', 10], ['xv-sunder', 10], ['xv-psychic', 20]];
+  for (const [k, v] of tops) registerSpellPierceMod(k, () => v);
+  const me = playerAt(100, 30), foe = { isPlayer: false, career: {}, stats: { willpower: 50 }, activeEffects: [] };
+  const n = spellPierce(me, foe);
+  const saving = savingChance(4, EFFECT_FLAGS.Magic, foe, 0, n).chance;
+  for (const [k] of tops) registerSpellPierceMod(k, null);
+  out(`sum of sources ${tops.reduce((a, [, v]) => a + v, 0)}; spellPierce ${n} (cap ${SPELL_ECONOMY.PIERCE_MOST}); Wil 50 target saving ${saving} (55 with none, 5 at the old 55)`);
+  if (n > 25) throw Error(`R3.7: spell pierce ${n} above 25`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

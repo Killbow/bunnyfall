@@ -3,6 +3,7 @@ import { SKILL_SOFT_CAP, climbedSkill } from '../characters/skillSoftcap.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { sigilDueling } from '../items/sigil.js';
 import { sustainedComposite } from '../combat/balance/offence.js';
+import { SPELL_ECONOMY } from '../combat/balance/spells.js';
 
 export const DESTRUCTION_POTENCY_PER_POINT = 0.01;
 export const SCHOOL_POTENCY_PER_POINT = DESTRUCTION_POTENCY_PER_POINT;
@@ -64,5 +65,6 @@ export function spellPierce(caster, target) {
     const v = fn(caster, target);
     if (Number.isFinite(v) && v > 0) n += v;
   }
-  return n;
+  // R3.7 (MAG-16): every source together pierces at most PIERCE_MOST points (balance/spells.js).
+  return Math.min(SPELL_ECONOMY.PIERCE_MOST, n);
 }

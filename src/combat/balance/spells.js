@@ -29,6 +29,9 @@ export const SPELL_ECONOMY = Object.freeze({
   // R3.6 (MAG-12): every kill restore together (loot Wellspring and Soul Siphon, Firmament, Death's Due, Soul Well,
   // the Wyrd harvest) gives at most this percent of max magicka for one kill.
   KILL_RESTORE_MOST: 15,
+  // R3.7 (MAG-16): spell pierce from every source together (loot Magnus's Gaze 15, Firmament 10, the paths' Sunder and
+  // Psychic Lance) lowers a target's saving throw by at most this many points (it reached 55, saving 5, before).
+  PIERCE_MOST: 25,
 });
 
 /** R3.5 (D6): the weight of each of a spell's effects (1 for the first of its kind, then 0.5, 0.25 ...). */
