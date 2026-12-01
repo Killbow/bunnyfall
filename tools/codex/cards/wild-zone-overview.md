@@ -25,7 +25,7 @@ invariants:
   - "`wildRingAt` maps pixel depth to rings `1` through `WILD_RINGS` (`4`), named by `wildRingName` (`The Foothills`, `The Passes`, `The High Crags`, and `The Heart`), with `WILD_RING_LOOT` multipliers `[1.25, 1.5, 1.75, 2]`."
   - "`setWildHere(on, ring, kind)` tracks active membership across two zone kinds: `'wroth'` (`WILD_KIND`, the Wrothgarian Mountains) and `'ether'` (`ETHER_KIND`, the Eltheric Ocean)."
   - "`cromwarkPeace(kind)` returns true for `'wroth'` while `CROMWARK_ON` is enabled, disabling mountain PvP, clamping `wildRingLoot` to `1`, and making `applyWildFoe` skip the 4x stat multipliers."
-  - "Outside the peace (at sea), `applyWildFoe` scales enemy health and damage by `WILD_FOE_HEALTH_MULT` (`4`) and `WILD_FOE_DAMAGE_MULT` (`4`) times the ring tier."
+  - "Outside the peace (at sea), `applyWildFoe` scales enemy health and damage by `WILD_FOE_HEALTH_MULT` (`4`) and `WILD_FOE_DAMAGE_MULT` (`4`) times the ring tier, stacked on the place multipliers already there through `placeStep` (R4.3: health bends x8 -> x10, blows x5 -> x8)."
 traps:
   - "Never treat the Wrothgarian Mountains as an active PvP zone without checking `cromwarkPeace(wildZoneKind())` before running stranger, drop, or referee logic."
   - "Wild zones activate only in online play; offline sessions treat region `16` and the ocean as standard Daggerfall territory."

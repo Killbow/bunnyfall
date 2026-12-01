@@ -26,7 +26,7 @@ invariants:
   - "`FOE_TYPE_MAX` and `SPELL_INDEX_MAX` in `src/net/wire.js` are both `0xffff` (`u16`), supporting custom enemy IDs above `255` and custom spell indices `500-503`."
 traps:
   - "`FOE_BOUND_ROWS` in `src/net/foeBounds.js` stores the maximum level and health of each classic monster across seven mod profiles; `dexClassicRow` (including `mudex: true`) must never exceed those ceilings."
-  - "Enemy Expansion's custom kinds carry no statutory health ceiling in `FOE_BOUND_ROWS` (`UNVERIFIED`) because the relay does not hold their career tables."
+  - "Since R4.3 `FOE_BOUND_ROWS` holds Enemy Expansion monsters 256-290 (most health, highest and lowest level of the DEX and MUDEX rows) and DEX classes 384-398 take the class bound; a fourth row entry is the lowest level an edit gives a classic row (the enemy curve grows from it). `netProbe.mjs` section 8 checks both."
   - "A stale changelog comment in `src/net/wire.js` mentions six profiles, whereas `src/net/foeBounds.js` defines seven."
 dfu: []
 tags:

@@ -22,6 +22,7 @@ related:
   - "loot-arc-signature-drops-champions-and-drought"
 invariants:
   - "Gold piles taken from a corpse go to the gold counter, never into the player's item list, which must not hold currency. The loop iterates a copy because `takeOneInto` splices the source."
+  - "R4.3: `makeEnemyEntity` grows a monster met above its row level to the encounter level (`enemy-curve-and-place-bound`); `applyEliteScaling` and `scaleSuperFoe` multiply `damageScale` so the growth survives."
   - "`expandEliteEnemies` uses fixed offsets and no random draws, so every client builds the same list in the same order. The online enemy frame indexes layout records by position."
   - "A placed monster the map did not grade for this level is re-drawn from the dungeon table with a seed built from the location id, marker, and block index, so every client draws the same type."
   - "`enemyHierarchyOrder` returns a copy of the pool in DFU hierarchy order: per block, fixed enemies before random ones, then later spawns in arrival order. The first `layoutCount` records come from the layout."
