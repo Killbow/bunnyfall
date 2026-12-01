@@ -18,6 +18,12 @@ import { abilityLoad, restoreAbilityProgress } from '../src/combat/abilities/pro
 import { windupDoor } from '../src/combat/hostCombat.js';
 import { getPref, setPref } from '../src/ui/uiPrefs.js';
 import { calculateSuccessfulHit, racialModifiers, registerPlayerStrikeListener } from '../src/combat/formulas.js';
+import { abilityOpening, newOpening, openingFactor, openingBonus } from '../src/combat/openingPool.js';
+import { blowSeqNow } from '../src/net/peerBlowLaw.js';
+import { abilitiesEnabled } from '../src/combat/abilities/progress.js';
+import { contentOn } from '../src/mods/contentOff.js';
+// R6.3: an ability hit of 100 with conditional bonuses `bonus` (plain-blow units) and the core's opening `o`, pooled.
+const pooled = (mult, bonus, o = null) => Math.max(1, Math.round(100 * abilityOpening(mult, bonus, o)));
 import { applySpell, hasActiveEffect, tickActiveEffects } from '../src/magic/effects.js';
 import { playerDoor, setPlayerDoor } from '../src/player/playerDoor.js';
 import { createPlayerMagic } from '../src/magic/hostMagic.js';
@@ -28,7 +34,7 @@ import { capstonePower, skyfallPattern } from '../src/combat/abilities/capstones
 import { blowSchedule } from '../src/characters/weaponStates.js';
 import { AUTOAIM, autoaimFoe } from '../src/combat/abilities/autoaim.js';
 import { ABILITY_DAMAGE, abilityScale, meleeBeatMult, shotMult, tunedAbility, tunedDelivery } from '../src/combat/abilities/damage.js';
-import { ABILITY_BUDGET } from '../src/combat/abilities/abilityBudget.js';
+import { ABILITY_BUDGET, ABILITY_FATIGUE } from '../src/combat/abilities/abilityBudget.js';
 import { blowReaches } from '../src/combat/technique/techniqueBlow.js';
 import { buffRounds, buffRoundsForRank, ROUND_SECONDS, utilityBuffRounds, withBuffDuration } from '../src/combat/abilities/buffDuration.js';
 import { racialDelivery } from '../src/combat/abilities/racialProfiles.js';
@@ -103,7 +109,7 @@ test('Jab Chain uses three ordinary animation hit frames and keeps the first tar
     if (beats > 0) assert.equal(blow.chain.target, primary.entity);
     else blow.chain.target = primary.entity;
     const jab = ABILITIES.find(ability => ability.id === PREVIEW_JAB);
-    assert.equal(blow.mult, meleeBeatMult(jab, milestoneDelivery(PREVIEW_JAB).potency, 1 / 3, 0, null));
+    assert.equal(blow.mult, meleeBeatMult(jab, milestoneDelivery(PREVIEW_JAB).potency, 1 / 3, 0, null, entity));
     assert.equal(previewDamage(blow, 100, primary), Math.round(100 * blow.mult));
     beats++;
   }
@@ -162,9 +168,13 @@ test('shot rules enforce a two-target pierce, cover, deduplication and no friend
   const primary = ref();
   const second = ref();
   const protectedFoe = ref({ entity: { team: 'PlayerAlly' } });
+  // R6.4: a shared foe another client owns (a puppet) and a relay-held boss take ability hits; players never (D14b).
   const remoteFoe = ref({ puppet: true });
   assert.equal(abilityMayStrike(protectedFoe), false);
-  assert.equal(abilityMayStrike(remoteFoe), false);
+  assert.equal(abilityMayStrike(remoteFoe), true);
+  assert.equal(abilityMayStrike(ref({ entity: { relayHealth: true } })), true);
+  assert.equal(abilityMayStrike(ref({ entity: { isPlayer: true } })), false);
+  assert.equal(abilityMayStrike(ref({ entity: { peer: true } })), false);
   assert.equal(abilityMayStrike(ref({ rival: 1 })), false);
 
   const pierce = { technique: { pierce: 2 } };
@@ -181,7 +191,7 @@ test('shot rules enforce a two-target pierce, cover, deduplication and no friend
   const blocked = ref({ ai: { feet: [1, 0, 0], height: 2 } });
   const landed = [];
   assert.equal(ballistaBurst(bolt, {
-    targets: [primary, blocked, protectedFoe, remoteFoe, second, ref(), ref()],
+    targets: [primary, blocked, protectedFoe, ref({ entity: { peer: true } }), second, ref(), ref()],
     collider: { raycast: (_at, look) => look[0] > 0 ? 0.2 : Infinity },
     hit: (m, foe) => {
       assert.ok(abilityArrowAllowed(m, foe));
@@ -197,10 +207,10 @@ test('reach and weak-point bonuses use impact geometry and a miss remains a miss
   const foe = { ai: { feet: [0, 0, 3], height: 2 } };
   const deadeye = { mult: 2.15, weakPointBonus: milestoneDelivery(PREVIEW_DEADEYE).weakPointBonus };
   const anchored = { mult: 1.85, weakPointBonus: milestoneDelivery(PREVIEW_ANCHORED_SIGHT).weakPointBonus };
-  assert.equal(previewDamage({ id: PREVIEW_THRUST, mult: 2 }, 100, foe, { distance: 3 }), 215);
-  assert.equal(previewDamage(deadeye, 100, foe, { pos: [0, 1.7, 3] }), 240);
+  assert.equal(previewDamage({ id: PREVIEW_THRUST, mult: 2 }, 100, foe, { distance: 3 }), pooled(2, .15));
+  assert.equal(previewDamage(deadeye, 100, foe, { pos: [0, 1.7, 3] }), pooled(deadeye.mult, deadeye.weakPointBonus));
   assert.equal(previewDamage(deadeye, 0, foe, { pos: [0, 1.7, 3] }), 0);
-  assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.7, 3] }), 310);
+  assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.7, 3] }), pooled(anchored.mult, anchored.weakPointBonus));
   assert.equal(previewDamage(anchored, 100, foe, { pos: [0, 1.4, 3] }), 185);
 });
 
@@ -299,7 +309,7 @@ test('Keep Away rewards a telegraph and Shoulder Break respects iron and stagger
   });
   const counter = milestoneDelivery(PREVIEW_KEEP_AWAY);
   const counterBlow = { mult: 1 + counter.potency, counterBonus: counter.counterBonus };
-  assert.equal(previewDamage(counterBlow, 100, foe('open')), 265);
+  assert.equal(previewDamage(counterBlow, 100, foe('open')), pooled(counterBlow.mult, counterBlow.counterBonus));
   assert.equal(previewDamage(counterBlow, 100, {}), 200);
   assert.ok(counter.control.shove > 1);
   const control = milestoneDelivery(PREVIEW_SHOULDER_BREAK).control;
@@ -560,7 +570,7 @@ test('Veil Cut applies concealment and adds damage against an unaware target', (
   assert.ok(hasActiveEffect(entity, 'chameleonNormal'));
   const foe = hostile(0, 1);
   assert.equal(previewDamage(hit, 100, foe), Math.round(100 * hit.mult));
-  assert.equal(previewDamage(hit, 100, foe, { unaware: true }), Math.round(100 * (hit.mult + .8)));
+  assert.equal(previewDamage(hit, 100, foe, { unaware: true }), pooled(hit.mult, .8));
 });
 
 test('Kidney Step aims at a hostile foe and uses its rear landing for the strike', (t) => {
@@ -583,7 +593,7 @@ test('Kidney Step aims at a hostile foe and uses its rear landing for the strike
   let hit;
   for (let i = 0; i < 60 && !hit; i++) if (frame().includes('hit')) hit = pw.techniqueBlow;
   assert.equal(hit?.chain.target, target.entity);
-  assert.equal(previewDamage(hit, 100, target), Math.round(100 * (hit.mult + .55)));
+  assert.equal(previewDamage(hit, 100, target), pooled(hit.mult, .55));
 });
 
 test('Piercing Line strikes only the traveled lane in order, with a shared target cap', (t) => {
@@ -663,7 +673,7 @@ test("Eagle's Rhythm rewards consecutive hits and resets on a cover impact", (t)
       if (i < 2) assert.equal(abilityCooldown(entity, PREVIEW_EAGLES_RHYTHM), 0);
     }
     const rhythm = ABILITIES.find(ability => ability.id === PREVIEW_EAGLES_RHYTHM), { potency } = milestoneDelivery(PREVIEW_EAGLES_RHYTHM);
-    const streak = (n) => Math.round(100 * shotMult(rhythm, potency + n * .45, 1));
+    const streak = (n) => Math.round(100 * shotMult(rhythm, potency + n * .45, 1, null, entity));
     assert.deepEqual(shots.map(s => Math.round(100 * s.technique.mult)), [streak(0), streak(1), middleHit ? streak(2) : streak(0)]);
     assert.equal(entity.items[0].stackCount, 1);
     assert.equal(requestHotbarAbility(entity, PREVIEW_EAGLES_RHYTHM).why, 'cooldown');
@@ -711,7 +721,8 @@ test('on-strike procs fire once per ability use per foe, for beats and for arrow
 test('ability arrows take the unaware opening like plain ones, and the archer\'s-axe opening adds (ABL-10, ABL-11)', (t) => {
   offline(t);
   const quiet = 'weapon.short-bow.quiet-shot';
-  const { entity, frame, shots } = fighter(129, SKILLS.Archery, 25);
+  // Rank 50: a rank-25 hero's small rolled hits round too coarsely for a 5% ratio check.
+  const { entity, frame, shots } = fighter(129, SKILLS.Archery, 50);
   entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 3 });
   frame();
   assert.ok(requestHotbarAbility(entity, quiet).ok);
@@ -734,14 +745,19 @@ test('ability arrows take the unaware opening like plain ones, and the archer\'s
   const plain = (foe) => playerArrowHitFoe({ ...m, technique: null }, foe, { playerEntity: entity, rolls: () => 0 });
   const plainUnaware = bare();
   plainUnaware.ai.detected = false;
-  const want = plain(plainUnaware) / plain(bare()) * (mult + .8) / mult;
-  assert.ok(want > 2, 'an unaware foe takes the sneak on a plain arrow');
+  const sneak = newOpening(true);
+  sneak.bonus = openingBonus(sneak);
+  sneak.factor = openingFactor(sneak);
+  // R6.3: Quiet Shot's +0.8 joins the sneak in the opening pool, and the ability and the pool pass the curve together.
+  const want = plain(plainUnaware) / plain(bare()) * abilityOpening(mult, .8, sneak) / mult;
+  assert.ok(plain(plainUnaware) / plain(bare()) > 1.8, `an unaware foe takes the sneak on a plain arrow: ${plain(plainUnaware)} / ${plain(bare())}`);
+  assert.ok(want < (mult + .8) / mult * 2, 'the pooled ability opening lands under the old product');
   assert.ok(Math.abs(unaware / aware - want) < .05 * want, `unaware ${unaware} vs aware ${aware}: x${(unaware / aware).toFixed(2)}, want x${want.toFixed(2)}`);
   // An axe opening (+0.85) on the foe adds to the arrow's weight: (mult + 0.85), not (mult) x 1.85.
   const marked = bare();
   weaponOpening(entity, marked, { opening: { channel: 'axe', share: .85, seconds: 9 } });
   const opened = hit(marked);
-  const add = (mult + .85) / mult;
+  const add = abilityOpening(mult, .85, null) / mult;
   assert.ok(Math.abs(opened / aware - add) < .05 * add, `axe-opened ${opened} vs ${aware}: x${(opened / aware).toFixed(2)}, want x${add.toFixed(2)} (multiplying gave x1.85)`);
 });
 
@@ -905,8 +921,8 @@ test('Final Verdict measures swept contact distance and only executes at a dista
     onPlayerArrowHitFoe(m, foe) {
       assert.ok(m.abilityContactDistance > 32 && m.abilityContactDistance < 34);
       const base = m.technique.mult;
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), Math.round(100 * (base + 1.25 + 1.55)));
-      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), Math.round(100 * (base + 1.25)));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: m.abilityContactDistance }), pooled(base, 1.25 + 1.55));
+      assert.equal(previewDamage(m.technique, 100, foe, { pos: m.pos, distance: 20 }), pooled(base, 1.25));
       assert.equal(previewDamage(m.technique, 100, foe, { pos: [0, 1, 34], distance: 33 }), Math.round(100 * base));
       assert.ok(playerArrowHitFoe(m, foe, { playerEntity: entity, rolls: () => 0 }) > 0);
     },
@@ -1470,7 +1486,11 @@ test("combinations and racial abilities get the weapon ladders' fatigue and pote
   for (const ability of ABILITIES.filter(entry => entry.category === 'combination' || entry.race)) {
     const delivery = combinationDelivery(ability.id, weapon) ?? racialDelivery(ability.id);
     if (!delivery) continue;
-    if (delivery.capstone) assert.ok(delivery.spend >= 10, ability.id + ' (capstone) keeps its spend');
+    // M17: a measured ability's cost is its fatigue budget (whole points); an unmeasured one keeps the post-pass.
+    const budget = ABILITY_FATIGUE[ability.id];
+    const points = typeof budget === 'number' ? budget : ability.race ? budget?.['*'] : budget?.[120] ?? budget?.['*'];
+    if (points != null) assert.equal(delivery.spend * 64, points, ability.id + ' costs its fatigue budget');
+    else if (delivery.capstone) assert.ok(delivery.spend >= 10, ability.id + ' (capstone) keeps its spend');
     else assert.ok(delivery.spend <= 3, ability.id + ' pays a third of its fatigue');
   }
   assert.deepEqual(tunedDelivery({ kind: 'melee', spend: 7, potency: 1 }), { kind: 'melee', spend: 2, potency: 1.35 });
@@ -1527,4 +1547,72 @@ test('utility buffs last ten rounds or more, rising with rank, and instant effec
       assert.ok(Math.max(effect.rounds, utilityBuffRounds(ability.rank)) >= 10, id);
     }
   }
+});
+
+test('an ability blow and its openings pass the opening curve together (R6.3, ABL-02)', () => {
+  const opened = (backstab) => {
+    const o = newOpening(true);
+    o.backstab = backstab;
+    o.bonus = openingBonus(o);
+    o.factor = openingFactor(o);
+    return o;
+  };
+  for (const mult of [1, 1.3, 1.5, 2, 2.6]) {
+    // On a neutral foe the ability is its own multiplier; small bonuses under the knee still add as before.
+    assert.equal(abilityOpening(mult, 0, null), mult);
+    for (const bonus of [0, .4, 1.4, 3]) for (const o of [null, opened(false), opened(true)]) {
+      const factor = o?.factor ?? 1;
+      const total = abilityOpening(mult, bonus, o) * factor;
+      assert.ok(total >= mult - 1e-9, `never below the ability's own x${mult}`);
+      assert.ok(total <= factor * (mult + bonus) + 1e-9, 'never above the old product');
+      assert.ok(total < 3, `x${mult} + ${bonus} opened ${!!o}: x${total.toFixed(2)} of the plain blow, under x3`);
+    }
+  }
+  // A capstone already past x3 alone gains nothing from rear, unaware or backstab: ability x opening is bounded jointly.
+  for (const o of [null, opened(false), opened(true)]) {
+    assert.equal(abilityOpening(9.4, 1.4, o) * (o?.factor ?? 1), 9.4);
+  }
+});
+
+test('online, abilities run behind the content switch and every beat of a use leaves under one sequence (R6.4)', async (t) => {
+  const location = globalThis.location;
+  globalThis.location = { search: '?online' };
+  t.after(() => { if (location === undefined) delete globalThis.location; else globalThis.location = location; });
+  assert.equal(abilitiesEnabled(), contentOn('combatAbilities'));
+  assert.equal(contentOn('combatAbilities'), true, 'on for the playtest week (D14e)');
+  // A level-25 Hand-to-Hand player online (entity._online) uses Jab Chain on a shared foe another client owns.
+  const { entity, pw, frame } = fighter(null, SKILLS.HandToHand, 25);
+  entity._online = true;
+  const foe = hostile(0, 1);
+  foe.puppet = 'owner';
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_JAB).ok);
+  const seqs = [];
+  for (let i = 0; i < 120; i++) {
+    if (!frame().includes('hit')) continue;
+    const landed = pw.resolveHit([foe], entity, clearSight, () => 0);
+    // The host sends each landed hit with blowSeqNow() in the same synchronous run (exteriorFoes / dungeonContext).
+    for (const _ of landed) seqs.push(blowSeqNow());
+    await Promise.resolve(); // the run ends: a plain blow afterwards would draw a fresh sequence
+  }
+  assert.equal(seqs.length, 3, 'every beat lands on the shared foe');
+  assert.equal(new Set(seqs).size, 1, 'one q for the whole use');
+  assert.notEqual(blowSeqNow(), seqs[0], 'the next run draws its own sequence');
+});
+
+test('the ability budget holds per rank: a factor per measured hero rank, read from the ranking skill (M19)', async () => {
+  const { ABILITY_RANK } = await import('../src/combat/abilities/abilityBudget.js');
+  const { rankFactor, budgetSkill, abilityScale } = await import('../src/combat/abilities/damage.js');
+  const [id, points] = Object.entries(ABILITY_RANK).find(([key, p]) => key.startsWith('weapon.') && Array.isArray(p) && p.length >= 3);
+  const ability = ABILITIES.find(a => a.id === id);
+  for (const [rank, factor] of points) assert.equal(rankFactor(ability, rank), factor);
+  const [[r0, f0], [r1, f1]] = points;
+  assert.ok(Math.abs(rankFactor(ability, (r0 + r1) / 2) - (f0 + f1) / 2) < 1e-9, 'linear between the points');
+  assert.equal(rankFactor(ability, 5), f0, 'flat below the lowest point');
+  assert.equal(rankFactor(ability, 999), points.at(-1)[1], 'flat past the highest');
+  assert.equal(rankFactor(ability, null), 1, 'the spellbook reads rank 100');
+  const hero = { skills: [] };
+  for (const s of ability.skills) hero.skills[s] = r0;
+  assert.equal(budgetSkill(ability, hero), r0);
+  assert.equal(abilityScale(ability, undefined, r0), abilityScale(ability) * f0);
 });

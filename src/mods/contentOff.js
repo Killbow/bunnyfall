@@ -39,6 +39,11 @@ export const CONTENT = Object.freeze({
   farmMarkets: true,
   // Off: no Clan Elder summons comes, and a vampire lives by Daggerfall's rules (systems/vampire/vitae.js).
   vampireBlood: true,
+  // Off: combat abilities (weapon, combination, racial and utility) leave the game, online and offline: the hotbar greys
+  // them, the spellbook hides its Abilities page and learned abilities stay in the save (combat/abilities/progress.js).
+  // On for the playtest week (fix plan R6.4, D14e). Weapon techniques are retired either way (R6.2), so off leaves plain
+  // swings (and martial paths while they last).
+  combatAbilities: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

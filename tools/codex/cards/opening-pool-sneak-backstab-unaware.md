@@ -26,6 +26,7 @@ invariants:
   - "Unaware lines call `poolOpening(info, share)`; without `info.opening` (estimates) they multiply on their own as before."
 traps:
   - "`resolveHit` and `arrowFlight` no longer double after the core: the sneak double is in the pool for melee and every shaft kind."
+  - "An ability blow (R6.3, 13 A6 category 6) is one multiplier; its conditional bonuses (rear, unaware, weak point, execution, counter, low health, marks, weapon openings and exploits, the archer's-axe opening) join the pool, and `abilityOpening` passes pool + `mult - 1` through the curve: never below the ability's own `mult` (times a critical pooled into the opening), never above the old product. A capstone already past x3 alone gains nothing from an opening (ABL-02)."
   - "A weapon technique's bonus (`mult - 1`) joins the pool when an opener landed (`techniqueOpening`), but the blow never drops below the technique's own value. Riders get `plainOfOpening(dmg)`; a repeat of the blow takes only what `openingRoom` says the curve still gives inside `withLanding` (the martial Cheap Shot and Blackjack were its first users, retired in R6.2b)."
   - "The hit number is retold (`retellHit`) with the final number after technique and edge ritual."
   - "Player strike listeners get the pool as `info.opening`; `info.opening.factor` is the opener multiplier already in their `damage`, `info.opening.crit` the multiplier a pooled critical would have had on a plain blow (cleave divides out `factor / crit`)."

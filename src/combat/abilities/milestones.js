@@ -1,7 +1,7 @@
 import { ARROW_FLIGHT_SPEED } from '../../magic/spellcast.js';
 import { expandedWeaponLadders } from './weaponLadders.js';
 import { buffRoundsForRank as rounds, ROUND_SECONDS } from './buffDuration.js';
-import { tunedDelivery } from './damage.js';
+import { budgetedDelivery, tunedDelivery } from './damage.js';
 
 export const PREVIEW_THRUST = 'weapon.longsword.extended-thrust';
 export const PREVIEW_JAB = 'weapon.hand-to-hand.jab-chain';
@@ -154,7 +154,7 @@ const loadout = new Map([
     fx: 'flurry', finishFx: 'flurryFinish', spend: 15, cooldownMs: 38000, windUpMs: 420, activeMs: 1350, recoveryMs: 1100,
     description: 'Commit to seven rapid strikes on one enemy, wearing down its poise before a heavy finishing blow. Once a punch connects, the remaining punches can only hit that enemy.' }],
 ]);
-for (const [id, profile] of loadout) loadout.set(id, tunedDelivery(profile));
+for (const [id, profile] of loadout) loadout.set(id, budgetedDelivery(id, tunedDelivery(profile)));
 export const milestoneDelivery = (id) => loadout.get(id) ?? null;
 export const abilityPlayable = (id) => loadout.has(id);
 export const milestoneShotSpeedScale = (delivery) => delivery.projectileSpeed ? delivery.projectileSpeed / ARROW_FLIGHT_SPEED : null;

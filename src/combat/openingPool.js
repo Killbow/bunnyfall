@@ -97,6 +97,27 @@ export function techniqueOpening(mult, o) {
   return o.total / o.factor;
 }
 
+/**
+ * R6.3 (13 A6 category 6): the multiplier an ability blow applies to the core's opened number. `mult` is the ability's
+ * one multiplier (budget, capstone power, a standing Edge Ritual); `situational` its conditional bonuses in plain-blow
+ * units (rear, unaware, weak point, execution, counter, low health, marks, weapon and axe openings). They join the
+ * core's pool, and pool + `mult - 1` passes the opening curve: never below `mult` (times a critical the core pooled),
+ * never above the old product. A capstone past x3 alone gains nothing from an opening.
+ * @param {number} mult @param {number} situational @param {Opening | null | undefined} o
+ */
+export function abilityOpening(mult, situational, o) {
+  const factor = o && o.factor > 1 ? o.factor : 1;
+  const core = factor > 1 && o ? o.bonus : 0;
+  const s = Number.isFinite(situational) && situational > 0 ? situational : 0;
+  const raw = factor * (mult + s);
+  const pooled = core + s;
+  // A critical the core pooled into this opening keeps its own channel here (D3): the floor is the unopened hit.
+  const floor = mult * (factor > 1 && o && o.crit > 1 ? o.crit : 1);
+  const total = pooled > 0 ? Math.max(floor, Math.min(raw, openingComposite(pooled + Math.max(0, mult - 1)))) : raw;
+  if (o) { o.mult = mult; o.total = total; }
+  return total / factor;
+}
+
 // The blow whose riders are being told. A rider that repeats the blow on the same unaware condition (Cutthroat's
 // Blackjack, "takes the blow twice") is an unaware line too: it pays only what room the pool has left.
 /** @type {Opening | null} */

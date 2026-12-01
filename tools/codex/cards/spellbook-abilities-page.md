@@ -22,6 +22,7 @@ invariants:
   - "One click on a hotbar tile assigns the shown entry. A weapon ability binds Follow active weapon (hotbarEntryForWeaponRank) by default, or the specific ability."
   - "A learned rail row drags onto the hotbar ({ kind: 'entry' }, built at pointerdown) and takes a slot key while pointed at through its _hotbarEntry getter, which reads the current binding. Both land through hotbarDropEntry."
   - "A slot key, a drop onto the bar, and a slot dragged to another slot or off the bar call each picker's changed(), so the detail's tiles repaint."
+  - "The page and the hotbar's ability tiles follow abilitiesEnabled (progress.js): online too since R6.4 while the `combatAbilities` content switch is on; with it off the page is gone and ability tiles are ghosts."
 traps:
   - "The grimoire dress strips .act buttons to bare text with important-flagged rules; the page's pressable boxes use :root .sb-shell selectors to keep their frames."
   - "The book's page tabs are a .px-tabs nav with an .on class. The dress treats the journal, the illustrated Spells page, and the No spells yet page as book pages (BOOK_PAGES, BOOK_TABS in grimoireDress.js), so every tab has the same plates and switching tabs plays no open or close sound."

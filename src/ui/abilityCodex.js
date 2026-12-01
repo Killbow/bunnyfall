@@ -10,7 +10,7 @@ import { milestoneDelivery } from '../combat/abilities/milestones.js';
 import { utilityProfile } from '../combat/abilities/utilityProfiles.js';
 import { racialDelivery, racialKey, RACIAL_TRAITS } from '../combat/abilities/racialProfiles.js';
 import { combinationDelivery, combinationDescription } from '../combat/abilities/combinations.js';
-import { meleeBeatMult, shotMult } from '../combat/abilities/damage.js';
+import { meleeBeatMult, shotMult, spendShown } from '../combat/abilities/damage.js';
 import { buffRounds, ROUND_SECONDS, withBuffDuration } from '../combat/abilities/buffDuration.js';
 import { templateByIndex } from '../items/itemTemplates.js';
 import { hotbarEntry, hotbarEntryForAbility, hotbarEntryForWeaponRank, setHotbarSlot } from '../items/quickslots.js';
@@ -46,8 +46,8 @@ export function abilityStatChips(ability, profile = null) {
   const chips = [];
   if (delivery?.spend != null) {
     chips.push([t('abilities.chip.cost', 'Cost'), delivery.kind === 'self'
-      ? t('abilities.chip.costSelf', '{n} fatigue', { n: delivery.spend })
-      : t('abilities.chip.costSwing', "{n} fatigue plus the swing's cost", { n: delivery.spend })]);
+      ? t('abilities.chip.costSelf', '{n} fatigue', { n: spendShown(delivery.spend) })
+      : t('abilities.chip.costSwing', "{n} fatigue plus the swing's cost", { n: spendShown(delivery.spend) })]);
   }
   const timed = [].concat(delivery?.selfEffect ?? delivery?.crouchEffect ?? []).some(effect => effect?.rounds != null) || !!delivery?.accuracy
     || (!delivery?.kind && (profile?.rounds != null || !!profile?.effects?.some(effect => effect.rounds != null)));

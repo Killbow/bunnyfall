@@ -4,7 +4,8 @@
 // R6.2 retired the item techniques (their lines are passives) and R6.2b (M15) the martial paths: no path passive, rider
 // or signature remains, so a hero that still names a path in its save hits exactly as one without.
 // Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
-//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off here, mastery past 100 on)
+//      node tools/combatAudit/maxHitChain.mjs --online   (online: mastery past 100 on; R6.4 abilities on behind the
+//                                                         combatAbilities content switch)
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
@@ -23,6 +24,7 @@ const { SKILLS } = await import('../../src/characters/skills.js');
 // PCAAO, RRI and RR are installed by ablRig.mjs in the game's boot order (a second installPcaao would replace RR's
 // archery hooks with PCAAO's).
 registerFormulaOverride('damageEquipment', () => false);
+const { abilitiesEnabled } = await import('../../src/combat/abilities/progress.js');
 
 const N = 4000;
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -47,6 +49,57 @@ function plainMean(hero, weapon, foeOpts, seed = 11) {
     for (let i = 0; i < 240 * 12; i++) { const r = sc.step(1 / 240, rolls, { swing: true }); for (const d of r.hits) out.push(d); for (const n of sc.bleeds.splice(0)) out[out.length - 1] += n; }
   }
   return { mean: mean(out), n: out.length };
+}
+
+// R6.3 (ABL-02): abilities on the damage packet. Each ability's conditional bonuses join the opening pool and ability x
+// opening passes the opening curve jointly (openingPool.abilityOpening). Per landed hit, against the hero's plain swing of
+// the same weapon on a neutral foe and against the same ability on a neutral foe. Accept: every opened hit <= x3 a neutral
+// swing, or, for a hit already past x3 on its own (One Perfect Stroke, its R6.1 capstone budget), no more than its own
+// neutral hit: the opening adds nothing to it.
+function abilityChains() {
+  const hero = heroWith({ rank: 120, mastered: [SKILLS.LongBlade, SKILLS.ShortBlade, SKILLS.Archery] });
+  const bs = (foe) => backstabChanceOf(hero, foe.ai.yaw === 0, foe);
+  const conds = [
+    ['neutral', { foeAware: true, foeFacing: true, foeHealthShare: 1 }],
+    ['behind', { foeAware: true, foeFacing: false, foeHealthShare: 1 }],
+    ['behind + unaware', { foeAware: false, foeFacing: false, foeHealthShare: 1 }],
+    ['behind + unaware + backstab', { foeAware: false, foeFacing: false, foeHealthShare: 1, backstab: bs }],
+    ['behind + unaware + backstab, foe < 40%', { foeAware: false, foeFacing: false, foeHealthShare: 0.3, backstab: bs }],
+  ];
+  const cases = [
+    ['weapon.dagger.veil-cut', 113], ['weapon.dagger.kidney-step', 113], ['weapon.saber.silent-draw', 119],
+    ['weapon.katana.iai-cut', 121], ['weapon.katana.one-perfect-stroke', 121], ['weapon.dagger.nightfall', 113],
+  ];
+  const perHit = (id, weapon, opts) => {
+    let sum = 0, n = 0, refused = null;
+    for (let s = 0; s < 200; s++) {
+      const t = timeAbility(id, { hero, weapon, seed: 500 + s, foeEntity: target(), ...opts });
+      if (!t.ok) { refused = t.why; continue; }
+      for (const h of t.hits) if (h.damage > 0) { sum += h.damage; n++; }
+    }
+    return { mean: n ? sum / n : 0, refused };
+  };
+  const swings = new Map();
+  let worst = 0, refusals = 0;
+  console.log('ABILITIES ON THE DAMAGE PACKET (R6.3): mean damage per landed hit, x plain neutral swing, x same ability neutral');
+  for (const [id, tpl] of cases) {
+    const weapon = makeWeapon(tpl);
+    if (!swings.has(tpl)) swings.set(tpl, plainMean(hero, weapon, conds[0][1]).mean);
+    const swing = swings.get(tpl);
+    let neutral = 0;
+    for (const [label, opts] of conds) {
+      const m = perHit(id, weapon, opts);
+      if (m.refused) { refusals++; console.log(`${(id + ', ' + label).padEnd(78)} refused: ${m.refused}`); continue; }
+      if (label === 'neutral') neutral = m.mean;
+      const vsSwing = m.mean / swing, vsOwn = neutral ? m.mean / neutral : 0;
+      worst = Math.max(worst, m.mean / Math.max(3 * swing, neutral));
+      console.log(`${(id + ', ' + label).padEnd(78)} ${m.mean.toFixed(1).padStart(8)}  x${vsSwing.toFixed(2)}  own x${vsOwn.toFixed(2)}`);
+    }
+  }
+  // 1% slack: the seeded means of a neutral and an opened use draw the same rolls, but rounding moves them a hair.
+  const pass = refusals === 0 && worst <= 1.01;
+  console.log(`largest opened hit over max(x3 a neutral swing, the ability's own neutral hit): x${worst.toFixed(3)} (<= 1); refusals ${refusals}: ${pass ? 'PASS' : 'MISS'}`);
+  if (!pass) process.exitCode = 1;
 }
 
 if (!ONLINE) {
@@ -88,10 +141,10 @@ if (!ONLINE) {
   if (Math.abs(withPath[1] - without[1]) > 0.002 * without[1]) { console.log(`retired Assassin path still moves the hit: ${withPath[1]} vs ${without[1]}`); process.exitCode = 1; }
   console.log('OFFLINE (?abilities): mean damage per use and multiple of a neutral plain swing, 400 seeded uses each');
   for (const [l, m, k] of rows) console.log(`${l.padEnd(78)} ${m.toFixed(1).padStart(8)}  x${k.toFixed(2)}`);
+  abilityChains();
 } else {
-  // Online (abilities off in this run; R6.4 turns them on): plain swings only. R6.2 (D14a) made an item's technique
-  // line a passive on the item's own blows, and R6.2b (M15) retired the martial paths with their signatures and riders,
-  // so no key runs a technique any more.
+  // Online: plain swings, then the abilities (R6.4). R6.2 (D14a) made an item's technique line a passive on the item's
+  // own blows, and R6.2b (M15) retired the martial paths with their signatures and riders, so no key runs a technique.
   const rows = [];
   const mace = makeWeapon(124);
   const mastered = [SKILLS.ShortBlade, SKILLS.BluntWeapon, SKILLS.Archery];
@@ -130,4 +183,8 @@ if (!ONLINE) {
   if (moved) process.exitCode = 1;
   console.log(`ONLINE (?online): mean damage per press and per landed press, ${N} seeded draws, multiples of the first row`);
   for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.press.toFixed(1).padStart(8)}  x${(m.press / ref.press).toFixed(2)}   per hit ${m.hit.toFixed(1).padStart(7)}  x${(m.hit / ref.hit).toFixed(2)}   vs StrikeDown x${(m.hit / refDown.hit).toFixed(2)}`);
+  // R6.4: abilities run online behind the combatAbilities content switch (mastery past 100 in the reference swing).
+  setPlayerDoor(null);
+  if (abilitiesEnabled()) abilityChains();
+  else console.log('abilities are off online (contentOff.js combatAbilities): no ability rows');
 }

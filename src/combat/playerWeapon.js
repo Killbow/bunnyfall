@@ -1,7 +1,7 @@
 // Player melee, ported from DFU WeaponManager.cs and FormulaHelper.cs: reach, the hit rule, swing modifiers,
 // the two hands, and the drag gesture.
 import { playBasicImpact } from '../audio/abilitySfx.js';
-import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, localAbilityActor, previewDamage } from './abilities/previewHits.js';
+import { abilityMayStrike, applyEdgeRitual, edgeRitualStand, holdAbilitySeq, localAbilityActor, previewDamage } from './abilities/previewHits.js';
 import { createWeaponMachine, machineAttack, machineStep, gestureDirection, strikeTicks, getMeleeWeaponAnimTime, MAX_GESTURE_SECONDS, BOW_DRAWN_HOLD_FRAME, machineCancelBowDraw, CLASSIC_UPDATE_INTERVAL, blowSchedule } from '../characters/weaponStates.js';
 import { DIRECTION_TO_STRIKE, ATTACKS_FP, sampleClip } from '../characters/anims.js';
 import { combinePose } from '../characters/animate.js';
@@ -416,6 +416,7 @@ export class PlayerWeapon {
     const strike = (foe, distance) => {
       const secondary = (tb?.struck?.size ?? 0) > 0;
       if (tb?.ability) {
+        holdAbilitySeq(tb); // R6.4: the host's frames for this beat carry the use's one sequence
         if (tb.struck) tb.struck.add(foe.entity);
         else {
           tb.didHit = true;
@@ -445,7 +446,7 @@ export class PlayerWeapon {
       // (after the technique's landing is told) the edge ritual - each a registered term, in today's order
       // An ability blow takes a standing Edge Ritual inside its weight (ABL-12); a plain swing takes it after, as x1.25.
       const ritual = tb?.ability ? edgeRitualStand(playerCombat, this.strikingWeapon, foe) : 0;
-      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, extra: ritual })
+      let dmg = resolveDamage(addTerm(makePacket(rolled), { id: STRIKE.technique, op: 'fn', fn: (d) => (tb?.ability ? previewDamage(tb, d, foe, { distance, secondary, unaware, extra: ritual, opening })
         : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));

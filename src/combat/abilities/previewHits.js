@@ -5,6 +5,8 @@ import { sigilDueling } from '../../items/sigil.js';
 import { PREVIEW_THRUST } from './milestones.js';
 import { overreachOpen, windupHolds } from '../../ai/tactics.js';
 import { healthShare } from '../healthShare.js';
+import { abilityOpening } from '../openingPool.js';
+import { holdBlowSeq } from '../../net/peerBlowLaw.js';
 import { clampFatigue, maxFatigue } from '../../characters/statMods.js';
 import { SKILLS } from '../../characters/skills.js';
 import { weaponSkillUsed } from '../../characters/weapons.js';
@@ -102,25 +104,36 @@ export function applyEdgeRitual(entity, weapon, foe, damage, { folded = false } 
   return damage;
 }
 
+// R6.4: the local player online too (ABL-01); never a peer, a mentor, beast form or a duel.
 export function localAbilityActor(entity, load) {
-  return !!entity && abilitiesEnabled() && !sigilDueling() && !entity._online && !entity.peer
+  return !!entity && abilitiesEnabled() && !sigilDueling() && !entity.peer
     && !entity.isInBeastForm && !entity._mentor && entity.health > 0 && abilityLoad(entity) === load;
 }
 
+// Foes only: never a player, a peer or an arena bout (PvP stays off, D14b). Online (R6.4) a shared foe another client
+// owns (a puppet) and a relay-held boss take ability hits like plain ones: the host sends each landed hit as an ordinary
+// `hit` / `own` frame, all of one use under one sequence `q` (abilityBlowSeq).
+/** R6.4: the frames this run sends for an ability blow or arrow carry its use's sequence (`seq`, rig.js markers). */
+export const holdAbilitySeq = (blow) => { if (blow?.ability) holdBlowSeq(blow.seq); };
+
 export function abilityMayStrike(foe) {
   const entity = foe?.entity;
-  return !!entity && !foe.dead && !foe.puppet && !entity.peer && !entity.isPlayer && !entity.bout
-    && !entity.warded && !entity.relayHealth && !playerBody(foe) && !sparedByPlayer(foe)
+  return !!entity && !foe.dead && !entity.peer && !entity.isPlayer && !entity.bout
+    && !entity.warded && !playerBody(foe) && !sparedByPlayer(foe)
     && foe.companion == null && foe.ai?.isHostile !== false && entity.team !== 'PlayerAlly'
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }
 
-// `extra`: additive bonuses the caller settles for this hit, inside the blow's weight like every other opening: a standing
-// Edge Ritual (+0.25, ABL-12) and the archer's-axe opening on an arrow (ABL-11).
-export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, extra = 0 } = {}) {
+// R6.3 (13 A6): an ability blow is one multiplier (category 6) and its conditional bonuses are openings (category 5).
+// `extra` adds to the ability's own weight (a standing Edge Ritual, ABL-12); `situational` is an opening the caller settles
+// for this hit (the archer's-axe opening on an arrow, ABL-11). Every conditional bonus joins the core's opening pool
+// (`opening`, the blow's pool from calculateAttackDamage), and ability and opening pass the opening curve together
+// (openingPool.abilityOpening): an opened ability hit stays within x3.0 of the plain landed blow unless the ability's own
+// multiplier is larger, and then the opening adds nothing (ABL-02).
+export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, secondary = false, splashShare = null, unaware = false, extra = 0, situational = 0, opening = null } = {}) {
   if (rolled <= 0) return rolled;
-  let bonus = extra;
-  if (blow.id === PREVIEW_THRUST && distance > 2.8) bonus = 0.15;
+  let bonus = situational;
+  if (blow.id === PREVIEW_THRUST && distance > 2.8) bonus += 0.15;
   if (blow.weakPointBonus && pos && foe.ai?.feet && Number.isFinite(foe.ai.height)
     && pos[1] - foe.ai.feet[1] >= foe.ai.height * 0.78) {
     bonus += blow.weakPointBonus;
@@ -142,7 +155,7 @@ export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, sec
     opening: blow.opening, exploit: blow.exploit, woundDamage: rolled * blow.mult,
   });
   const share = splashShare ?? (secondary ? 0.55 : 1);
-  return Math.max(1, Math.round(rolled * (blow.mult + bonus) * share));
+  return Math.max(1, Math.round(rolled * abilityOpening(blow.mult + extra, bonus, opening) * share));
 }
 
 export function abilityArrowAllowed(m, foe) {

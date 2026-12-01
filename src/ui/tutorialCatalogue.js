@@ -90,6 +90,7 @@ export const TUTORIALS = Object.freeze([
     body: [
       '{ReadyWeapon} draws your weapon and {SwingWeapon} attacks. How you move the mouse decides the swing.',
       'If you keep missing, your skill or weapon is too weak for that enemy. You can always run.',
+      'Raising a weapon skill to 25, 50, 75 and 100 teaches that weapon\'s abilities. Find them on the Abilities page of your spellbook and put them on your hotbar.',
     ],
     points: [
       '{SwitchHand} changes hands, or which hand leads when both are armed.',

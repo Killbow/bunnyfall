@@ -78,7 +78,7 @@ function linkedUse(ability, profile, weapon, skill) {
   const windUp = profile.windUpMs * .75;
   return { lockMs: windUp + profile.activeMs + profile.recoveryMs * .75, beats: Array.from({ length: beats }, (_, i) => ({
     at: windUp + i * profile.activeMs / beats,
-    mult: meleeBeatMult(ability, profile.potency, profile.stages?.[i]?.share ?? 1 / beats, 0, weapon) * power,
+    mult: meleeBeatMult(ability, profile.potency, profile.stages?.[i]?.share ?? 1 / beats, 0, weapon, hero) * power,
     strike: ABILITY_SWING, armorPierce: profile.stages?.[i]?.armorPierce ?? profile.armorPierce })) };
 }
 

@@ -10,7 +10,7 @@ const TRAIT_SHARE = .15;
 
 // R6.2 (ABL-15, D14c): this gate no longer scales a player's blows (the +20% in formulas.js is gone); it opens only the
 // racial passives' own guard and pace, and the racial accuracy stance.
-export const previewPhysicalActor = entity => abilitiesEnabled() && entity?.isPlayer && !entity._online && !entity.peer
+export const previewPhysicalActor = entity => abilitiesEnabled() && entity?.isPlayer && !entity.peer
   && !entity._mentor && !entity.isInBeastForm && !sigilDueling();
 const steady = entity => entity.maxHealth > 0 && entity.health >= entity.maxHealth * .5;
 

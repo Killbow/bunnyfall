@@ -1,6 +1,8 @@
 import { showAbilityArt } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
+import { newBlowSeq } from '../../net/peerBlowLaw.js';
+import { registerSavedCooldowns } from '../../saves/savedCooldowns.js';
 import { abilitiesEnabled, abilityLoad, syncAbilityUnlocks } from './progress.js';
 import { abilityMayStrike, beginEdgeRitual, clearEdgeRitual, clearWeaponOpenings, localAbilityActor,
   stepEdgeRitual, stepWeaponOpenings } from './previewHits.js';
@@ -24,7 +26,7 @@ import { assignModBundle, hasActiveEffect } from '../../magic/effects.js';
 import { bodyRadius } from '../technique/techniqueBlow.js';
 import { AUTOAIM, advanceReach, autoaimFoe, camToward, shotAimToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
   yawToward } from './autoaim.js';
-import { meleeBeatMult, shotMult } from './damage.js';
+import { budgetedDelivery, meleeBeatMult, shotMult } from './damage.js';
 import { withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
@@ -34,6 +36,21 @@ export const abilityPlayable = id => weaponAbilityPlayable(id) || combinationPla
 
 const rigs = new WeakMap();
 const sessions = new WeakMap();
+// R6.5: ability cooldowns outlive a reload (savedCooldowns.js, seconds left). A restore bumps the ability load, so the
+// waits wait here until the new session's engine exists; a restored wait only lengthens a live one.
+const restoredWaits = new WeakMap();
+registerSavedCooldowns('abilities', {
+  take: (entity) => {
+    const state = sessions.get(entity);
+    if (!state || state.load !== abilityLoad(entity)) return restoredWaits.get(entity) ?? null;
+    return Object.fromEntries(Object.entries(state.engine.waits()).map(([id, ms]) => [id, ms / 1000]));
+  },
+  give: (entity, left) => {
+    const state = sessions.get(entity);
+    if (state && state.load === abilityLoad(entity)) for (const [id, s] of Object.entries(left)) state.engine.holdWait(id, s * 1000);
+    else restoredWaits.set(entity, { ...left });
+  },
+});
 
 function cue(recipe, moment, door, place) {
   try { techniqueCue(recipe, moment, door, place); }
@@ -41,15 +58,20 @@ function cue(recipe, moment, door, place) {
 }
 
 function deliveryFor(id, ctx) {
-  const profile = withBuffDuration(abilityById(id), milestoneDelivery(id) ?? combinationDelivery(id, ctx?.weapon) ?? racialDelivery(id));
+  // A racial ability's fatigue is set per weapon in hand (M17, damage.js budgetedDelivery).
+  const racial = racialDelivery(id);
+  const profile = withBuffDuration(abilityById(id), milestoneDelivery(id) ?? combinationDelivery(id, ctx?.weapon)
+    ?? (racial && budgetedDelivery(id, racial, ctx?.weapon ?? null)));
   if (!profile) return null;
   const spend = profile.spend * FATIGUE_MULTIPLIER;
   const swings = profile.kind === 'self' ? 0 : (profile.beats ?? 1);
   return { ...profile, windUpMs: profile.windUpMs * .75, recoveryMs: profile.recoveryMs * .75, spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
 }
 
+// `seq`: the use's one blow sequence (R6.4): every beat and arrow of this cast leaves online under the same `q`.
 function markers(cast, entity) {
-  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon };
+  cast.seq ??= newBlowSeq();
+  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon, seq: cast.seq };
 }
 
 function canPlant(tc) {
@@ -93,7 +115,7 @@ function startMelee(chain, { rig, tc, entity }) {
   }
   const blow = {
     ...markers(cast, entity), weapon: offhand ?? cast.weapon, chain,
-    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
+    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0, cast.weapon ?? null, entity) * (cast.powerMultiplier ?? 1),
     reach: Math.max(reach, chain.reach ?? 0), arc: stage.arcRad ?? 'view', single: !stage.targetCap, feet, yaw,
     control: (final && stage.finishControl) || stage.control, counterBonus: stage.counterBonus,
     targetCap: stage.targetCap, redirect: profile.redirect || !!stage.targetCap, tempo: (stage.tempo ?? profile.tempo ?? 1) * 1.2,
@@ -376,6 +398,9 @@ function stateFor(entity) {
     },
   }) };
   sessions.set(entity, state);
+  const waits = restoredWaits.get(entity);
+  restoredWaits.delete(entity);
+  if (waits) for (const [id, s] of Object.entries(waits)) state.engine.holdWait(id, s * 1000);
   return state;
 }
 
@@ -474,11 +499,11 @@ export function stepAbilityRig(dt, tc) {
       rig.shot = null;
     }
   }
-  const canStart = tc.ready && !tc.blocked && !tc.legacyBusy && pw.machine.state === 'Idle'
+  const canStart = tc.ready && !tc.blocked && pw.machine.state === 'Idle'
     && pw.machine.now >= pw.machine.cooldownUntil && !pw.techniqueBlow && !rig.shot;
   const ctx = {
     enabled: true, entity, owner: rig, rig, tc, ready: canStart && !rig.follow && !rig.advance, interrupted,
-    online: entity._online === true, duel: sigilDueling(), weapon, fatigue: entity.fatigue,
+    duel: sigilDueling(), weapon, fatigue: entity.fatigue,
     ammo: pw.machine.isBow ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0,
     canPlant: canPlant(tc), ranged: !!pw.machine.isBow,
   };
@@ -583,7 +608,7 @@ export function claimAbilityEvents(events, tc) {
       door.fireArrow(shaft?.from ?? cam.pos, shaft?.dir ?? (spread ? abilityLook(aim, aim.yaw + spread) : look), {
         sky: !!shaft, weapon, summoned: shot.summoned, speedScale: milestoneShotSpeedScale(profile),
         technique: {
-          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
+          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo, cast.weapon ?? null, entity) * (cast.powerMultiplier ?? 1),
           rangeM: shaft?.rangeM ?? profile.rangeM, weakPointBonus: profile.weakPointBonus, armorPierce: profile.armorPierce,
           linearRadius: profile.linearRadius, control: profile.control, onResolve, trail,
           execution: profile.execution, projectileScale: profile.projectileScale,
@@ -641,7 +666,7 @@ export function activeAbilityWeapon(entity) {
 }
 
 export function requestHotbarAbility(entity, id) {
-  if (!abilitiesEnabled() || entity?._online) return { ok: false, why: 'unavailable' };
+  if (!abilitiesEnabled()) return { ok: false, why: 'unavailable' };
   const state = sessions.get(entity);
   if (!state?.ctx || state.load !== abilityLoad(entity)) return { ok: false, why: 'busy' };
   const { ctx, rig } = state;
