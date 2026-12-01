@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bunnyfall combat update: changelogs</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1f1e1c; --muted:#6b6862; --line:#e3e0d8; --accent:#7a4bd1; --ok:#2f7d4f; --warn:#a15c00; --disc:#313338; --disc-ink:#dbdee1; --disc-muted:#949ba4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:28px 32px 8px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 4px; font-weight:600; }
+  .sub { color:var(--muted); margin:0; }
+  nav { max-width:1100px; margin:16px auto 0; padding:0 32px; display:flex; gap:8px; }
+  nav button { font:inherit; padding:8px 16px; border:1px solid var(--line); background:var(--card); border-radius:8px; cursor:pointer; }
+  nav button[aria-selected="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:16px 32px 64px; }
+  section[hidden] { display:none; }
+  h2 { font-size:20px; margin:28px 0 8px; font-weight:600; }
+  h3 { font-size:16px; margin:20px 0 6px; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin:12px 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  code { font:13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background:#efece5; padding:1px 5px; border-radius:4px; }
+  ul { margin:6px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; background:#efe9fb; color:#4b2a91; margin-right:4px; }
+  .warn { color:var(--warn); }
+  .ok { color:var(--ok); }
+  .disc-wrap { background:var(--disc); color:var(--disc-ink); border-radius:12px; padding:16px; margin:14px 0; }
+  .disc-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px; }
+  .disc-head span { color:var(--disc-muted); font-size:13px; }
+  .disc-head button { font:inherit; font-size:13px; padding:6px 14px; border-radius:6px; border:0; background:#5865f2; color:#fff; cursor:pointer; }
+  .disc-head button.done { background:#248046; }
+  pre.discord { margin:0; white-space:pre-wrap; word-wrap:break-word; font:14px/1.5 "gg sans", system-ui, sans-serif; color:var(--disc-ink); }
+  .count.over { color:#f23f43; font-weight:600; }
+  .note { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Combat update: changelogs</h1>
+  <p class="sub">Combat fix plan R0 to R8 plus follow-ups, integration PR <a href="https://github.com/Killbow/bunnyfall/pull/314">#314</a> (<code>combat/integration</code> → <code>main</code>), December 2026.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="dev">Developer changelog</button>
+  <button role="tab" aria-selected="false" data-tab="player">Player announcement (Discord)</button>
+</nav>
+<main>
+
+<!-- ============================ DEVELOPER ============================ -->
+<section id="dev">
+  <div class="card">
+    <strong>Scope.</strong> 169 commits over <code>main</code>, 521 files, built on <code>combat/integration</code> and reviewed as one PR (#314); every fix also has its own PR (#234 to #313).
+    <br><strong>Decisions implemented:</strong> <code>docs/combat-audit/DECISIONS.md</code> D1 to D22, M1 to M26.
+    <br><strong>Run log:</strong> <code>docs/combat-audit/AUDIT_STATE.md</code>.
+    <br><strong>Plan:</strong> <code>docs/combat-audit/15-FIX-PLAN.md</code>.
+  </div>
+
+  <h2>Deploy notes</h2>
+  <div class="card">
+    <table>
+      <tr><th>What</th><th>Change</th><th>Why it matters</th></tr>
+      <tr><td><code>RELAY_VERSION</code></td><td>world279 → <strong>world281</strong></td><td>Peer blow stamps (<code>cl</code>, <code>hw</code>, <code>ce</code>), honor and raid budgets, foe bounds for Enemy Expansion ids 256-290 and Cromwark champions. An old relay refuses Cromwark champions.</td></tr>
+      <tr><td><code>ITEM_LAW_VERSION</code></td><td>16 → <strong>18</strong></td><td>17: every live template known to the law, <code>craftMods</code> validated. 18: one power per Rare, imprint/Maker exclusive. Older items are grandfathered by mint era.</td></tr>
+      <tr><td><code>PSIJIC_SEAL_EPOCH</code></td><td>0 → <strong>2</strong></td><td>One free reset for the R3 rebalance and one for the martial path retirement. Online it is per account; offline per character.</td></tr>
+      <tr><td>Save fields</td><td><code>snap.cooldowns</code>, <code>spellRefundEpoch</code>, <code>skillUseFrac</code></td><td>Old saves load with every cooldown ready. The spell refund runs once per character. Martial paths convert once on load.</td></tr>
+      <tr><td>Content switch</td><td><code>combatAbilities</code> in <code>src/mods/contentOff.js</code>, on</td><td>Abilities online. Turning it off leaves online play with no burst moves, because techniques and martial paths are retired.</td></tr>
+      <tr><td>Relay setting</td><td><code>/relay peerBlows enforce</code></td><td>Peer blow checks ship in measure mode. Enforce them after watching the logs.</td></tr>
+    </table>
+    <p><strong>Order:</strong> run <code>sh selfhost/update.sh</code> once, so client, relay and account service go out together. <span class="warn">An old judge flags new Item Maker rows; an old relay refuses Cromwark champions.</span></p>
+  </div>
+
+  <h2>Release by release</h2>
+
+  <h3>R0: audit harness <span class="pill">#234</span></h3>
+  <ul>
+    <li>Cross-validated two external audit specs (<code>work/XV-*.md</code>). The register now holds 156 findings: 18 new, RNG-10 retracted.</li>
+    <li>Fixed probe bugs:
+      <ul>
+        <li>online lane in <code>benchmarks.mjs</code>;</li>
+        <li>RRI swing timing in the melee and ranged probes;</li>
+        <li>seeded <code>Math.random</code>;</li>
+        <li>stat clamps;</li>
+        <li>Enemy Expansion (DEX) tables;</li>
+        <li><code>CLAYMORE = 115</code> was the Staff.</li>
+      </ul>
+    </li>
+    <li><code>tools/combatAudit/golden.mjs</code> + <code>data/golden.json</code>: sha256 of 12 deterministic probes; <code>--check</code> lists what moved.</li>
+  </ul>
+
+  <h3>R1: security and bug fixes (six lanes)</h3>
+  <table>
+    <tr><th>Lane</th><th>PRs</th><th>Content</th></tr>
+    <tr><td>S1 items</td><td>#239 #241 #248 #252 #256 #258 #259 #268</td><td>
+      <ul>
+        <li>The law knows every shop and reward record (<code>lawShopRows.js</code>).</li>
+        <li>Temper and market keep <code>g</code>/<code>x</code>.</li>
+        <li><code>craftMods</code> range law (law 17).</li>
+        <li>Vampiric Effect off sale, capped at 10%.</li>
+        <li>Armour enchant signs.</li>
+        <li>Item Maker duplicates.</li>
+        <li><code>HealthLeech(0)</code> only on used items.</li>
+        <li>ExtraSpellPts ignores allies.</li>
+      </ul>
+    </td></tr>
+    <tr><td>S2 net and bosses</td><td>#236 #245 #246 #247 #251 #255 #267 #269</td><td>
+      <ul>
+        <li>Peer strike spell bounded; no peer <code>z:1</code>.</li>
+        <li>Ally cast bound.</li>
+        <li>Crossbow and ballista in <code>siegeRef</code>.</li>
+        <li>Sifrit court has one party scaling.</li>
+        <li>Boss caps per cast (<code>q</code>).</li>
+        <li>Enemy timer <code>min(level, 30)</code>.</li>
+        <li><code>pacifyImmune</code>.</li>
+        <li>Early-slot bound.</li>
+      </ul>
+    </td></tr>
+    <tr><td>S3a numbers</td><td>#237 #260-#266</td><td>
+      <ul>
+        <li>One opening pool (×4, technique inside).</li>
+        <li>Latent cliffs clamped.</li>
+        <li>Molag Bal +30.</li>
+        <li>Hardened armour row.</li>
+        <li>Career/silver rules.</li>
+        <li>PCAAO enchant sign.</li>
+        <li>Skill bonus +40 interim.</li>
+        <li>Bow cooldown floor.</li>
+      </ul>
+    </td></tr>
+    <tr><td>S3b strikes</td><td>#238 #250</td><td>
+      <ul>
+        <li>Ballista: one hit per body, walls block, burst cap.</li>
+        <li>Cleave once per swing, through armour, plain share.</li>
+      </ul>
+    </td></tr>
+    <tr><td>S3c survival</td><td>#242 #243 #253</td><td>
+      <ul>
+        <li>One-shot guard once per 60 s.</li>
+        <li>Death ends boons.</li>
+        <li><code>src/saves/savedCooldowns.js</code> books for the guard, disciplines, techniques, loot, set and martial powers.</li>
+      </ul>
+    </td></tr>
+    <tr><td>S4 magic</td><td>#235 #240 #244 #249 #254 #257</td><td>
+      <ul>
+        <li>Cast id on spell damage.</li>
+        <li>Resist after the immunity test, capped at 45.</li>
+        <li>Disintegrate and Paralyze bounds.</li>
+        <li>Free casts don't feed absorption.</li>
+        <li>Enemy spells priced by the caster.</li>
+        <li>Offline cost and haggle parity.</li>
+      </ul>
+    </td></tr>
+  </table>
+
+  <h3>R2: one damage path <span class="pill">#270</span><span class="pill">#271</span></h3>
+  <ul>
+    <li><code>src/combat/core/foeDoor.js</code> <code>applyFoeDamage</code> has exterior, dungeon and guard modes; the host <code>damageFoe</code> functions are thin wrappers.</li>
+    <li><code>damagePacket.js</code>, <code>modifiers.js</code>, <code>playerDoor.js</code>, <code>src/combat/balance/balanceConfig.js</code>.</li>
+    <li>Proven identical: <code>golden.mjs --check</code> and the new <code>foeDoorCases.mjs</code> baseline.</li>
+  </ul>
+
+  <h3>R3: offence rebalance <span class="pill">#273-#281</span></h3>
+  <ul>
+    <li>Composite: <code>1 + hyperbolicAboveKnee(sum, 0.60, 0.40)</code> (→ ×2.0), opening pool → ×3.0. Numbers are in <code>balance/offence.js</code> (<code>BALANCE.OFFENCE</code>).</li>
+    <li>Crit channel: chance ≤ 60% with a continuous Luck term; multiplier ≤ 2.8.</li>
+    <li><code>skillValue</code> curve: full value to 140, asymptote 200.</li>
+    <li>Low-skill to-hit floor (players only). Beast form scales with level. H2H past 100 on the weapon curve.</li>
+    <li>Spell economy:
+      <ul>
+        <li>Per-level magnitude priced at cast level.</li>
+        <li>Duplicate effects weighted 0.5<sup>i</sup>.</li>
+        <li>Cost mods applied before the floor; cuts ≤ 50%.</li>
+        <li>Past skill 100: potency only.</li>
+        <li>Spell power and cost cuts count inside the composite.</li>
+      </ul>
+    </li>
+    <li>Magicka sustain pool; kill restores ≤ 15%; spell pierce ≤ 25.</li>
+    <li>Migration: <code>PSIJIC_SEAL_EPOCH</code> 1 and the Spell Maker gold refund.</li>
+    <li>Results: online layers ×4.67 → ×1.95; max hit ×4.56 → ×2.38; online Fireball 408 → 127 DPS.</li>
+  </ul>
+
+  <h3>R4: defence, enemies, bosses <span class="pill">#282-#286</span></h3>
+  <ul>
+    <li>Guard composite smooth floor at 15% (<code>balance/defence.js</code>). Shield pools and Unyielding come after the guards.</li>
+    <li>Glance for Dodging/AGI, weight-gated by <code>1 − kg/28</code>. Heavy plate keeps about 35%.</li>
+    <li>Enemy curve past level 22 (<code>balance/foes.js</code>). Early-slot rule on classic and DEX tables. Elite stack ≤ ×10 HP and ×8 blow. <code>foeBounds.js</code> covers DEX ids.</li>
+    <li>Bosses: per-fighter per-second budget in the foe door; HP × (1 + 0.75(n − 1)). Allies count 0.5 of a fighter; ally damage 0.3-0.6× their owner.</li>
+    <li>Results:
+      <ul>
+        <li>1v1 kill cost 11-25% of player HP at encounter levels 1-40.</li>
+        <li>Boss TTK 162-224 s.</li>
+        <li>A party is never slower than its fastest member.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>R5: multiplayer and budgets <span class="pill">#287-#291</span></h3>
+  <ul>
+    <li><code>src/net/peerBlowLaw.js</code>: reach, rate and damage tops by the signed level; per-striker metering; <code>q</code> sequences; measure/enforce mode.</li>
+    <li>Honor:
+      <ul>
+        <li>XP bonus ≤ 2 teammates (×2.0);</li>
+        <li>48 points a day;</li>
+        <li>raids need corpses the relay saw;</li>
+        <li>EG heal credit needs a cast the relay saw.</li>
+      </ul>
+    </li>
+    <li>Item budget (law 18):
+      <ul>
+        <li>weapon self-bonus ≤ ×2.0;</li>
+        <li>Namira reflects ≤ 50% and never kills;</li>
+        <li>Razor no longer kills bosses;</li>
+        <li>reforge ≤ 31;</li>
+        <li><code>balance/items.js</code>.</li>
+      </ul>
+    </li>
+    <li>Ranged:
+      <ul>
+        <li>BowDrawback on by default; full damage at 500 ms;</li>
+        <li>crossbow reload ×2.4;</li>
+        <li>draw locked at release;</li>
+        <li>swept arrow hits;</li>
+        <li><code>balance/ranged.js</code>.</li>
+      </ul>
+    </li>
+    <li>Consumables:
+      <ul>
+        <li>hurt kinds <code>blow</code>/<code>spell</code>/<code>env</code>;</li>
+        <li>potion wait 10 s;</li>
+        <li><code>prov</code> bounds;</li>
+        <li>thorns use the health actually taken;</li>
+        <li><code>balance/consumables.js</code>.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>R6: abilities</h3>
+  <ul>
+    <li><strong>R6.1</strong> (#292 #294-#297): queued press waits, utility cooldowns, shields refresh, combat-percent max per stat, generated <code>abilityBudget.js</code> + <code>abilityBudget.mjs</code>, procs once per use, tools on production timings.</li>
+    <li><strong>R6.2</strong> (#293): techniques retired. <code>src/items/techniqueLegacy.js</code> turns technique lines into "+N% damage" passives; the +20% preview factor is removed.</li>
+    <li><strong>R6.2b</strong> (#302): martial paths retired. <code>martialPowers.js</code> is deleted; weapon mastery past 100 is now loaded by <code>weaponRig.js</code>; Seal epoch 2; a notice is shown once.</li>
+    <li><strong>R6.3-R6.6</strong> (#303 #305 #307 #309):
+      <ul>
+        <li>The ability multiplier is packet category 6, inside the opening pool.</li>
+        <li>Online behind <code>combatAbilities</code>; PvP off; one <code>q</code> per use (<code>abilityBeats.mjs</code>: 120 abilities, 0 beats dropped).</li>
+        <li>The learned set is recomputed on restore.</li>
+        <li>Cards updated.</li>
+      </ul>
+    </li>
+    <li><strong>M17/M19</strong> (#311): damage per fatigue 0.55-0.99× a swing; per-rank budget 1.27-1.51×; capstones 2.2×.</li>
+  </ul>
+
+  <h3>Follow-ups</h3>
+  <ul>
+    <li><strong>F1</strong> (#300 #301): fold armour points add to the struck piece's armour row. Renown and Firmament HP scale by <code>hitPointsPerLevel / 13</code>, clamped 0.5-1.5×.</li>
+    <li><strong>F2</strong> (#298): offline in-fight magicka 8% per round (<code>OFFLINE_REGEN_PCT</code>, <code>src/magic/offlineManaRegen.js</code>).</li>
+    <li><strong>F3</strong> (#299): the relay stamps <code>hw</code> (weapon in each hand) and <code>ce</code> (recent cast elements); <code>traitShareOf</code> on the owner.</li>
+  </ul>
+
+  <h3>R7: cleanup <span class="pill">#304</span><span class="pill">#306</span><span class="pill">#308</span><span class="pill">#310</span><span class="pill">#312</span></h3>
+  <ul>
+    <li>MEL-12, 13, 15, 17, STA-09, MAG-13, MAG-14, ENM-09 (champion half), ENM-14, RNG-14 fixed.</li>
+    <li>MEL-14, ENM-11, ENM-15, ENM-17 closed without change.</li>
+    <li>20 cards updated and 1 added.</li>
+  </ul>
+
+  <h3>R8: ability visual identity <span class="pill">#313</span></h3>
+  <ul>
+    <li>15 pixelfx effects (<code>tools/abilityFx/</code>), baked by <code>tools/abilityFxBake.mjs</code> into 56 sprite sheets (1.2 MB). Wired through leaf modules, lazy and client-only.</li>
+    <li>Pixel-art icons per family.</li>
+    <li>Setting: Settings > Combat > Pixel ability effects.</li>
+    <li>Contact sheets in <code>docs/combat-audit/work/r8-visuals/</code>.</li>
+  </ul>
+
+  <h2>Verification</h2>
+  <div class="card">
+    <p class="ok"><strong>Passes on <code>combat/integration</code>:</strong></p>
+    <ul>
+      <li>lint, types, <code>worldBudgetCheck</code>, <code>routesCheck</code>, <code>codex:check</code> (895 cards);</li>
+      <li>15 combat probes;</li>
+      <li><code>foeDoorCases --check</code>;</li>
+      <li>the ability, refund, Honor and Cromwark tests.</li>
+    </ul>
+    <p><code>golden.json</code> was regenerated after every release.</p>
+    <p class="warn"><strong>Not verified:</strong></p>
+    <ul>
+      <li><code>vite build</code> (EMFILE on Windows, also on <code>main</code>: build on Linux);</li>
+      <li>all browser and two-client tests;</li>
+      <li>first-person sizes of the R8 effects.</li>
+    </ul>
+    <p class="note"><strong>Pre-existing:</strong> <code>l10nExtract</code> skips <code>src/systems/sifrit/sifritArenaHost.js:16</code>, so the two new setting strings are not in <code>Port_Strings.csv</code>.</p>
+  </div>
+</section>
+
+<!-- ============================ PLAYER / DISCORD ============================ -->
+<section id="player" hidden>
+  <p class="note">Eight Discord messages, under 2,000 characters each. Post them in order. The first two explain why the update exists; read them before the rest.</p>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## The combat update
+This is the largest change to combat Bunnyfall has had, and parts of it take away things many of you have built your characters around. We don't make that kind of change lightly, so before the list of what changed, here is why.
+
+Over the past months combat picked up layer after layer: the Daggerfall rules, the combat overhaul, two realism mods, the Enemy Expansion, and our own additions (loot rarity, sigils, sets, the Firmament, Renown, mastery past 100, techniques, martial paths). Each was reasonable on its own. Together they multiplied each other in ways nobody planned, and the game stopped measuring what it was meant to measure.
+
+So we stopped adding and measured instead. We tested every weapon, spell, item, enemy and boss with the game's own code, and wrote down every place the numbers broke. A few examples of what we found:
+- With legal gear a skill could reach about 1,000. At that point every hit was a critical at eleven times damage, and enemies could land only 3% of their blows.
+- One crafted spell at level 30 did up to thirteen times the damage of any weapon.
+- Stacked resistances made some characters immune to whole schools of magic.
+- Level 1 was the hardest point of the game, and level 30 the easiest.
+- Every endgame build killed a boss in about the same time, however strong it was.
+
+None of that is anyone's fault for using it. It was all legal, and much of it was fun. But it meant your choices mattered less than they should, and new players met a wall early and an empty game late.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## What we aimed for
+We set ourselves a few rules, and every change in this update follows from them:
+- **Every choice should still count.** Bonuses now taper off instead of stopping at a hard wall, so the next point of skill or the next piece of gear is always worth something, just less once you're very strong.
+- **No build should make fights meaningless**, in either direction: no hit that ends every fight, and no defence that makes you untouchable.
+- **The game should get harder as you grow, not easier.** Enemies now keep pace with you.
+- **Groups should always be better than playing alone**, and never worse.
+- **Nothing you own is deleted.** Where something is retired, you get its value back in another form.
+
+We also know numbers on paper aren't the same as play. Everything below was measured, but not all of it has been felt yet. We'll watch closely, and we'll change things that don't work in practice.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## What is leaving, and what replaces it
+**Weapon techniques and martial paths are retired.** We know this is the hardest part of the update. Many of you chose a path and played around its signature move for a long time.
+
+They're going because the new weapon abilities do what they did, more fully and more fairly. Techniques and paths were the only special moves online, but they stacked on top of everything else, which is where several of the worst problems came from. Keeping both systems would have meant two sets of special moves on the same keys, balanced against each other forever.
+
+**What replaces them:** weapon abilities are now online. Raise a weapon skill to 25, 50, 75 and 100 to learn that weapon's abilities. Training two weapons teaches combination abilities, every people has a racial ability, and there are travel and utility abilities too. They're on the Abilities page of your spellbook. They work on every enemy and boss, but not on other players.
+
+**What you keep and get back:**
+- Your mastered weapon skills stay mastered, and they teach their abilities.
+- A technique on an item now works as a passive damage bonus worth about what the technique gave you over a fight.
+- Everyone gets two free Psijic Seals, full character resets at Master Celarus in the Bazaar Betwixt: one for the rebalance, one for the retired paths. Online they go to your account (sign in to receive them); offline, each character gets them.
+- If a spell you made at the Spell Maker now costs more magicka, the gold you paid to make it is returned the first time you load. The spell stays in your book.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## Your character after the update
+**If you're high level and heavily geared, you will hit noticeably softer.** That's deliberate. The top of the game had drifted far above what enemies were built for. Early and mid game damage barely changes.
+- Damage bonuses from gear, sets, stars and mastery now add together and taper off, toward about twice your base damage.
+- Critical hits land at most 60% of the time, for up to about 2.8 times damage. Every point of Luck now helps a little.
+- A backstab triples a hit and a sneak attack doubles it, but they no longer stack on the same blow.
+- Skills past 100 keep growing, more slowly. Everything up to 140 counts in full.
+- New characters miss less, and werewolves grow into their strength with level instead of starting at full power.
+
+**Defence works the same way.** You always take at least about 15% of a blow, however many guards you stack. In return:
+- Dodging and Agility now make some blows glance, especially in light armour.
+- "+Armor Rating" on gear now really counts as armour.
+- Online health bonuses follow your class, so warriors are sturdier than mages again.
+- The last-stand guard that leaves you on 1 health now works once a minute, not after every heal.
+
+Heavy plate at the very top protects a little less than before (about two thirds of a blow instead of four fifths), because it made the floor above meaningless.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## Magic
+Mages took the largest change, so here is the reasoning in full.
+
+The standard spells were fine. The problem was the Spell Maker: a spell's power grew with your level, but its price didn't, so a custom spell could do many times what any weapon could for very little magicka. From now on:
+- A spell you make is priced for what it does at your current level, so it costs more as you level. The standard spells are unchanged.
+- Putting the same effect in a spell several times still works, but each copy counts for half of the one before.
+- Gear and stars can take at most half off a spell's cost. Skill past 100 makes your spells stronger, not cheaper.
+- Spell power counts toward the same limit as weapon bonuses, so a mage and a fighter of the same strength now deal roughly the same damage.
+- Magicka returned by hits and kills comes from a small pool, so it tops you up but can't keep you casting forever.
+- Offline, magicka now comes back on its own during fights, so a pure mage can finish a boss.
+
+Some protections were also too absolute. Resistance from gear now goes up to 45 per element and can no longer make you immune; only races and classes that are immune by nature stay immune. Disintegrate no longer works on bosses, elites or anything above your level, and Paralyze holds elites for at most 10 seconds.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## Enemies and bosses
+- **Monsters keep up with you.** A monster met somewhere above its own level grows to that level. Before, monsters stopped growing at level 22 while characters reached 45, which is why late game felt empty.
+- **Early game is safer.** Low-level encounters no longer send creatures far above your level. With the Enemy Expansion on, a level-1 character could meet an Ancient Lich.
+- **Elites are strong, not absurd:** about ten times the health of a normal foe at most, down from forty.
+- **Bosses take about two and a half to four minutes for every build.** Before, how fast you killed a boss came down to swing speed alone. Now each fighter has a damage budget per second, so a stronger build finishes faster within that window.
+- **A group is never slower than its strongest player alone.** Boss health grows with party size, by less than the extra damage a full party brings.
+- **Allies fight beside you rather than for you.** Minions, thralls and summons deal about half of what you do, and enemies grow a little tougher for each one. Before, one summoned Lich out-fought its owner three to one.
+- Enemies swing at their own pace instead of the host's level, so a fight runs the same for everyone in a party.
+- Elites and bosses can no longer be talked down or charmed out of a fight.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## Bows and items
+- **Bows now take a draw.** Hold to draw and release to shoot; half a second gives full damage. Bows were slightly out-damaging swords while staying safely at range, and the draw is the price of that range. Crossbows reload a little slower and now hit as hard as a bow over a fight.
+- Arrows no longer pass through enemies at low frame rates, and the Royal Ballista no longer hits twice or through walls.
+- A rare item now carries one power: either a Legendary's imprint or Item Maker enchantments, not both. A weapon's own bonuses add up to at most double its base damage.
+- The Ring of Namira reflects at most half a blow and never kills. Mehrunes' Razor no longer kills bosses, elites or players outright.
+- The Item Maker no longer sells the old Vampiric Effect, which healed you for all the damage you dealt. Weapons that already have it keep it, healing 10% instead.
+- Several Item Maker enchantments that worked backwards (Strengthens Armor, Weakens Armor) now work as described.
+- Healing and magicka potions now have a ten-second wait between drinks.
+- Tempering and buying on the market no longer strip a crafted item's bonuses. Dusk Tokens, Nyx and Sentinel gear and a few other items no longer put a hold on your trades.
+
+Existing items stay valid. Nothing is taken from your inventory.</pre></div>
+
+<div class="disc-wrap"><div class="disc-head"><span class="count"></span><button>Copy</button></div><pre class="discord">## Playing together, and what comes next
+- When a whole party hits a monster at once, no blows go missing any more. Before, the server dropped some of them.
+- The game now checks other players' hits for reach, speed and strength before they count. Honest play is never affected.
+- Crossbows and ballistas now deal damage in duels, wild zones and sieges.
+- Party Honor makes skills learn up to twice as fast with teammates near (it could reach four and a half times), and party time earns up to 48 Honor a day. Honor and skills you already have are untouched.
+
+**What comes next.** The numbers in this update come from careful testing, not from long play, and some of them will be wrong in ways only play reveals. If something feels unfair, too weak or simply less fun than before, please tell us, with your character's level, build and what happened. That's the most useful thing you can give us right now.
+
+Thank you for your patience with a change this large, and for caring enough about this game to feel it.</pre></div>
+</section>
+</main>
+<script>
+  document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('main > section').forEach((s) => { s.hidden = s.id !== b.dataset.tab; });
+  }));
+  document.querySelectorAll('.disc-wrap').forEach((w, i) => {
+    const pre = w.querySelector('pre'), count = w.querySelector('.count'), btn = w.querySelector('button');
+    const n = pre.textContent.length;
+    count.textContent = `Message ${i + 1} · ${n.toLocaleString()} / 2,000 characters`;
+    if (n > 2000) count.classList.add('over');
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.textContent); }
+      catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); }
+      btn.textContent = 'Copied'; btn.classList.add('done');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+    });
+  });
+</script>
+</body>
+</html>
