@@ -4,7 +4,7 @@ import { staffDiscord } from './staffDiscord.js';
 import { selfAccountUrl } from '../net/selfHost.js';
 import { STAFF_TABS, showAnswer, buildActs } from './staffPanelActions.js';
 import { reportsView } from './staffReports.js';
-import { MOBILE_TYPES } from '../characters/mobileTypes.js';
+import { STAFF_ENEMY_ROSTER, STAFF_ENEMY_FAMILIES, staffEnemyName } from '../net/staffEvent/staffEnemyRoster.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 const KEY_STORE = 'bunnyfall-staff-key';
@@ -576,9 +576,17 @@ function noteDialog(/** @type {any} */ c) {
 }
 async function quickRefresh(/** @type {any} */ c) { await loadChars(true); const x = chars.find((y) => y.id === c.id); if (page === 'char' && x) openChar(x); }
 
-const MONSTERS = Object.entries(MOBILE_TYPES).filter(([n, v]) => v !== MOBILE_TYPES.None && !/invalid/i.test(n) && v !== 39 && v !== 146)
-  .map(([n, v]) => ({ v: /** @type {number} */ (v), name: pretty(n).replace(/ +/g, ' ').trim() })).concat([{ v: 3072, name: 'Sifrit the Forbidden One' }]).sort((a, b) => a.name.localeCompare(b.name));
-const monsterName = (/** @type {number} */ v) => MONSTERS.find((m) => m.v === v)?.name ?? `#${v}`;
+const monsterName = (/** @type {number} */ v) => staffEnemyName(v);
+const EVENT_KINDS_MAX = 12;
+// The boss picker: one group per family, land kinds only (the law refuses a water boss).
+function bossSelect() {
+  const s = h('select', null, h('option', { value: '' }, 'Pick the boss'));
+  for (const fam of STAFF_ENEMY_FAMILIES) {
+    const kinds = STAFF_ENEMY_ROSTER.filter((m) => m.family === fam && m.boss);
+    if (kinds.length) s.append(h('optgroup', { label: fam }, kinds.map((m) => h('option', { value: String(m.id) }, m.name))));
+  }
+  return s;
+}
 function eventRow(/** @type {any} */ e) {
   const ev = e.ev ?? {};
   const live = e.live || e.state === 'live' || e.state === 'starting';
@@ -636,14 +644,30 @@ async function startEventDialog() {
   const mq = h('input', { type: 'search', placeholder: 'Add monsters: skeleton, orc, vampire...' });
   const mlist = h('div', { class: 'picklist', hidden: true });
   const drawChips = () => chips.replaceChildren(...(picked.length ? picked.map((v) => h('span', { class: 'chip warn' }, monsterName(v), h('a', { href: '#', onclick: (/** @type {Event} */ e) => { e.preventDefault(); picked.splice(picked.indexOf(v), 1); drawChips(); } }, ' x'))) : [h('span', { class: 'dim' }, 'No monsters yet.')]));
-  mq.addEventListener('input', () => {
+  const pick = (/** @type {number[]} */ ids) => {
+    let full = false;
+    for (const v of ids) { if (picked.includes(v)) continue; if (picked.length >= EVENT_KINDS_MAX) { full = true; break; } picked.push(v); }
+    if (full) toast(`An event takes at most ${EVENT_KINDS_MAX} kinds of monster.`, true);
+    mq.value = ''; mlist.hidden = true; drawChips();
+  };
+  // Matches grouped by family; a family heading adds every match in it. A blank search with focus lists everything.
+  const drawMatches = () => {
     const n = norm(mq.value).trim();
-    mlist.hidden = !n;
-    mlist.replaceChildren(...MONSTERS.filter((m) => norm(m.name).includes(n)).slice(0, 30).map((m) => h('div', { class: 'item', onclick: () => { if (!picked.includes(m.v) && picked.length < 12) picked.push(m.v); mq.value = ''; mlist.hidden = true; drawChips(); } }, m.name)));
-  });
+    const hits = STAFF_ENEMY_ROSTER.filter((m) => !n || norm(m.name).includes(n) || norm(m.family).includes(n));
+    mlist.replaceChildren(...STAFF_ENEMY_FAMILIES.flatMap((fam) => {
+      const inFam = hits.filter((m) => m.family === fam);
+      if (!inFam.length) return [];
+      return [h('div', { class: 'row', style: 'padding:6px 10px 2px;gap:8px' }, h('b', null, fam), h('a', { href: '#', onmousedown: (/** @type {Event} */ e) => { e.preventDefault(); pick(inFam.map((m) => m.id)); } }, `Add all ${inFam.length}`)),
+        ...inFam.map((m) => h('div', { class: 'item', onmousedown: (/** @type {Event} */ e) => { e.preventDefault(); pick([m.id]); } }, m.name, m.land ? null : h('span', { class: 'chip', style: 'margin-left:6px' }, 'water')))];
+    }));
+    mlist.hidden = !hits.length;
+  };
+  mq.addEventListener('input', drawMatches);
+  mq.addEventListener('focus', drawMatches);
+  mq.addEventListener('blur', () => { mlist.hidden = true; });
   drawChips();
   const total = h('input', { type: 'number', value: '60', min: '1', max: '500' }), meter = h('input', { type: 'number', value: '40', min: '1', max: '500' });
-  const boss = sel([['', 'Pick the boss'], ...MONSTERS.map((m) => /** @type {[any, string]} */ ([m.v, m.name]))]);
+  const boss = bossSelect();
   const size = h('input', { type: 'range', min: '150', max: '300', value: '200' }), sizeTxt = h('span', { class: 'dim' }, '200%');
   size.oninput = () => { sizeTxt.textContent = `${size.value}%`; };
   const health = h('input', { type: 'number', value: '10', min: '1', max: '100' });
