@@ -153,3 +153,8 @@ every probe identical.
   `playerArrowHitFoe`); no ability casts an elemental spell at a foe (the only `castOnPlayer` calls are self buffs,
   `rangeType 0`). A rake bleed tick goes through `playerDoor.hurtFoe` like every rider. So no pose cast element is
   needed; `netProbe.mjs` not rerun for abilities.
+
+## PRs
+
+#303 `combat/r6-3-packet` (base `combat/integration`), #305 `combat/r6-4-online`, #307 `combat/r6-5-saves`, #309
+`combat/r6-6-cards`, #311 `combat/r6-1f-budget` (holds the merge of `origin/combat/integration`).
