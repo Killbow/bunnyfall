@@ -5975,7 +5975,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const inReach = (v) => { const q = v3(v); return q && q.every((c) => Math.abs(c) <= HIT_POS_MAX) ? q : null; };
     const at = inReach(data.p), dir = kind === 'spell' ? null : unit(data.d);
     const allyBy = data.al === 1 && data.ac != null ? _ownPups.get(ownPupKey(id, data.ac | 0)) : null;
-    const judged = _peerBlows.judge({ from: id, foe: f, kind, dmg, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: performance.now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(id)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind) });
+    const judged = _peerBlows.judge({ from: id, foe: f, kind, dmg, q: data.q, cl: via?.cl, enforce: via?.pb === true, now: performance.now(), foeAt: f.ai?.feet ?? null, foeMps: f.ai?.speed, at, pose: peerCandidate(id)?.feet ?? null, ally: data.al === 1, allyAt: allyBy?.ai?.feet ?? null, share: traitShareOf(f.entity, kind, data.al === 1 ? null : via) });
     if (!judged.ok) return false;
     dmg = judged.blow;
     const pt = hitPoisonOf(data);   // WORLD6b-iii(e): the striker's poison (the wire's bound)

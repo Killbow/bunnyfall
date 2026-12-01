@@ -2,10 +2,10 @@
 // Combat audit NET probe (diagnostic only; changes nothing at runtime).
 // Feeds out-of-range values to the relay's own validators and referees, imported from production modules,
 // and prints what each one accepts or clips. Run: node tools/combatAudit/netProbe.mjs
-import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HIT_SPELL_SETTING_TOPS, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX, tokenGate, hitPairGate, hitViaOf, hitLevelOver, HIT_LEVEL_SLACK } from '../../src/net/wire.js';
+import { parseClient, validCastData, hitOwnerOf, hitSpellOf, peerFrameBudget, HIT_SPELL_SETTING_TOPS, HIT_HZ_MAX, HIT_ROOM_HZ_MAX, POSE_HZ_MAX, PARTY_MAX, CAST_SETTING_MAX, CAST_LEVEL_MAX, tokenGate, hitPairGate, hitViaOf, hitLevelOver, HIT_LEVEL_SLACK, hitHandsOf, castSeen, hitCastMask, HIT_CAST_WINDOW_MS } from '../../src/net/wire.js';
 import { createPeerBlowJudge, peerFrameTop, peerSpellLevel, peerReachM, blowSeqNow, spellTopAt, PEER_BLOW, PEER_HIT_TOP } from '../../src/net/peerBlowLaw.js';
 import { hitFanOut } from '../../server/src/room/frameShapes.js';
-import { traitShareOf, giveBossTraits } from '../../src/characters/bossTraits.js';
+import { traitShareOf, giveBossTraits, bossStrike } from '../../src/characters/bossTraits.js';
 import { MAGEBREAKER_SENTINEL } from '../../src/characters/magebreakerSentinel.js';
 import { WEAPON_REACH } from '../../src/combat/playerWeapon.js';
 import { ARROW_FLIGHT_SPEED, MISSILE_LIFESPAN_S } from '../../src/magic/spellcast.js';
@@ -42,7 +42,8 @@ expect('NET-01', !parsed.error, 'expected the relay to forward any hit body (the
   const body = { to: 'peerA1234', i: 3, dmg: 40, kind: 'melee', lv: 30 }, sent = JSON.stringify({ t: 'hit', data: body });
   const out = hitFanOut('peerB1234', body, sent.length, 3, true), via = hitViaOf(JSON.parse(out));
   const forged = hitViaOf({ t: 'hit', id: 'peerB1234', data: { ...body, cl: 999, pb: 1 } });
-  row('NET-01', 'relay fan of a blow from a level-3 striker, enforcing: owner reads', via, `body untouched; a cl/pb inside the body reads as ${JSON.stringify(forged)}`);
+  const clPb = (v) => ({ cl: v.cl, pb: v.pb });
+  row('NET-01', 'relay fan of a blow from a level-3 striker, enforcing: owner reads', clPb(via), `body untouched; a cl/pb inside the body reads as ${JSON.stringify(clPb(forged))}`);
   row('NET-01', `relay measure: strike spell lv 30 from signed 3 (slack ${HIT_LEVEL_SLACK}) / lv 8`, [hitLevelOver({ lv: 30 }, 3), hitLevelOver({ lv: 8 }, 3)]);
   expect('NET-01', via.cl === 3 && via.pb === true && forged.cl === null && forged.pb === false && hitLevelOver({ lv: 30 }, 3) && !hitLevelOver({ lv: 8 }, 3), 'relay stamps changed');
   expect('NET-01', PEER_HIT_TOP === PEER_HIT_DMG_MAX, 'peerBlowLaw PEER_HIT_TOP drifted from exteriorFoes PEER_HIT_DMG_MAX');
@@ -121,8 +122,77 @@ console.log('\n--- 1d. NET-13: boss traits the owner can judge (a shaft on blade
   row('NET-13', 'trait share: shaft on blade-turning / swing (weapon unknown) / spell on Sentinel / plain foe', shares);
   const j = createPeerBlowJudge(), f = { ai: { feet: [0, 0, 0] } };
   const v = j.judge({ from: 'peerA1234', foe: f, kind: 'arrow', dmg: 10000, cl: 30, enforce: true, now: 0, foeAt: f.ai.feet, share: shares[0] });
-  row('NET-13', 'level-30 striker skipping blade-turning, a 10000 shaft: lands', v.blow, `frame top x share = ${peerFrameTop(30, shares[0])}; a swing's weapon and a spell's element stay the striker's word`);
+  row('NET-13', 'level-30 striker skipping blade-turning, a 10000 shaft: lands', v.blow, `frame top x share = ${peerFrameTop(30, shares[0])}`);
   expect('NET-13', shares[0] === 0.5 && shares[1] === 1 && shares[2] < 1 && shares[3] === 1 && v.blow === peerFrameTop(30, 0.5), 'owner trait share changed');
+}
+
+console.log('\n--- 1e. NET-13 (F3, M9): the relay stamps a swing\'s hands and a spell\'s recent elements; the owner bounds by them ---');
+{
+  const W = (t, slot, group = 'Weapons') => ({ templateIndex: t, group, equipSlot: slot });
+  const LONGSWORD = 120, MACE = 124, KITE = 111;
+  const hands = [
+    hitHandsOf({ items: [W(LONGSWORD, 19), W(KITE, 21, 'Armor')] }, {}),
+    hitHandsOf({ items: [W(MACE, 19)] }, {}),
+    hitHandsOf({ items: [W(LONGSWORD, 19), W(MACE, 21)] }, {}),
+    hitHandsOf({ items: [] }, {}),
+    hitHandsOf({ items: [W(LONGSWORD, 19), W(MACE, 19)] }, { wb: 1 }),
+    hitHandsOf(null, {}),
+  ];
+  row('NET-13', 'relay hands: sword+shield / mace / sword+mace / bare / sword (beast) / no look', hands);
+  expect('NET-13', JSON.stringify(hands) === JSON.stringify([[LONGSWORD], [MACE], [LONGSWORD, MACE], [-1], [LONGSWORD, -1], null]), 'relay hands changed');
+  // the relay's cast record: a fire caster for two minutes, then one frost cast (q 77, a DoT); two more minutes of fire,
+  // the frost DoT still ticking
+  let rec = null;
+  for (let t = 0; t < 120_000; t += 1000) rec = castSeen(rec, 0, t);
+  const fireOnly = hitCastMask(rec, 0, 70, 120_000);
+  rec = castSeen(rec, 1, 121_000);
+  const both = hitCastMask(rec, 1, 77, 121_500);
+  for (let t = 122_000; t < 300_000; t += 1000) rec = castSeen(rec, 0, t);
+  const dotLater = hitCastMask(rec, 0, 77, 300_000), freshFire = hitCastMask(rec, 0, 78, 300_000);
+  row('NET-13', `relay elements (fire=1, frost=2): fire caster / one frost cast / ${HIT_CAST_WINDOW_MS / 1000}+ s on: its DoT, a new fire cast / no record`, [fireOnly, both, dotLater, freshFire, hitCastMask(null, 0, 1, 0)]);
+  expect('NET-13', fireOnly === 1 && both === 3 && dotLater === 3 && freshFire === 1 && hitCastMask(null, 0, 1, 0) === null, 'relay cast record changed');
+  // the fan carries the stamps beside the body; the same words inside the body are not read
+  const body = { to: 'peerA1234', i: 3, dmg: 40, kind: 'melee', hw: [MACE], ce: 31 }, sent = JSON.stringify({ t: 'hit', data: body });
+  const fanned = hitViaOf(JSON.parse(hitFanOut('peerB1234', body, sent.length, 30, true, { hw: [LONGSWORD, -1], ce: 5 }) ?? 'null'));
+  const inBody = hitViaOf(JSON.parse(hitFanOut('peerB1234', body, sent.length, 30, true) ?? 'null'));
+  row('NET-13', 'relay fan: stamps read / a body\'s own hw, ce read as', [fanned.hw, fanned.ce, inBody.hw, inBody.ce]);
+  expect('NET-13', JSON.stringify(fanned.hw) === JSON.stringify([LONGSWORD, -1]) && fanned.ce === 5 && inBody.hw === null && inBody.ce === null, 'relay stamps changed');
+  // the owner's share
+  const blade = { maxHealth: 2000 }; giveBossTraits(blade, ['bladeturning'], { own: false });
+  const stone = { maxHealth: 2000 }; giveBossTraits(stone, ['stoneskin'], { own: false });
+  const flame = { maxHealth: 2000 }; giveBossTraits(flame, ['flameproof'], { own: false });
+  const sh = [
+    traitShareOf(blade, 'melee', { hw: [LONGSWORD] }), traitShareOf(blade, 'melee', { hw: [MACE] }), traitShareOf(blade, 'melee', { hw: [LONGSWORD, MACE] }), traitShareOf(blade, 'melee', { hw: [-1] }),
+    traitShareOf(stone, 'melee', { hw: [MACE] }), traitShareOf(stone, 'melee', { hw: [-1] }), traitShareOf(stone, 'melee', { hw: [LONGSWORD, -1] }),
+    traitShareOf(flame, 'spell', { ce: 1 }), traitShareOf(flame, 'spell', { ce: 3 }), traitShareOf(flame, 'spell', { ce: 2 }),
+    traitShareOf(blade, 'melee', null), traitShareOf(flame, 'spell', null),
+  ];
+  row('NET-13', 'share: blade-turning sword/mace/both/fist; stoneskin mace/fist/sword+claws; flameproof fire/fire+frost/frost; unstamped swing, spell', sh);
+  expect('NET-13', JSON.stringify(sh) === JSON.stringify([0.5, 1, 1, 1, 0.5, 0.5, 1, 0.25, 1, 1, 1, 1]), 'owner stamped share changed');
+  // before (R5.1: the kind alone, i.e. an older relay) / after (F3: the stamps), enforced, a level-30 cheat skipping the trait with 10000
+  const foe = () => ({ ai: { feet: [0, 0, 0] } });
+  const land = (entity, kind, via) => { const j = createPeerBlowJudge(), f = foe(); return j.judge({ from: 'peerA1234', foe: f, kind, dmg: 10000, cl: 30, enforce: true, now: 0, foeAt: f.ai.feet, share: traitShareOf(entity, kind, via) }).blow; };
+  const cheat = [[blade, 'melee', { hw: [LONGSWORD] }], [stone, 'melee', { hw: [MACE] }], [flame, 'spell', { ce: 1 }]].map(([e, k, v]) => [land(e, k, null), land(e, k, v)]);
+  row('NET-13', 'cheat 10000 at L30, unstamped/stamped: sword on blade-turning, mace on stoneskin, fire on flameproof', cheat, 'R5.1 bounded only a shaft (5000)');
+  expect('NET-13', cheat[0][0] === 10000 && cheat[0][1] === 5000 && cheat[1][1] === 5000 && cheat[2][0] === 10000 && cheat[2][1] === 2500, 'NET-13 swing/element bound changed');
+  // honest, enforced, stamped: the extreme tier (1,144 a blow, 10 Hz for 60 s) halved by its own client on a blade-turning
+  // foe, with a top 3-effect strike spell at L30 every second (the share bounds the blow, not the spell); a fire+frost
+  // caster's top writes (2 x a spellmaker top) on a flameproof foe, its frost unresisted; a fire-only caster's, quartered
+  let refused = 0, clipped = 0;
+  const put = (j, o, writes = []) => {
+    const v = j.judge({ from: 'peerH1234', kind: 'melee', enforce: true, at: [1.5, 0, 0], pose: [1.5, 0, 0], foeAt: o.foe.ai.feet, ...o });
+    if (!v.ok) refused++; else if (v.blow < o.dmg) clipped++;
+    for (const w of writes) if (v.budget(w) < w) clipped++;
+  };
+  { const j = createPeerBlowJudge(), f = foe(), top = spellTopAt(30), share = traitShareOf(blade, 'melee', { hw: [LONGSWORD] });
+    const dmg = bossStrike(blade, 1144, { kind: 'melee', weapon: { templateIndex: LONGSWORD } }).damage;
+    for (let k = 0; k < 600; k++) put(j, { foe: f, dmg, cl: 45, now: k * 100, share }, k % 10 ? [] : [top, top, top]); }
+  { const j = createPeerBlowJudge(), f = foe(), w = 2 * spellTopAt(30);
+    for (let k = 0; k < 60; k++) for (let e = 0; e < 3; e++) put(j, { foe: f, kind: 'spell', dmg: w, cl: 30, q: 1000 + k, now: k * 1000 + e, at: [200, 0, 0], pose: [200, 0, 0], share: traitShareOf(flame, 'spell', { ce: 3 }) }); }
+  { const j = createPeerBlowJudge(), f = foe(), w = bossStrike(flame, 2 * spellTopAt(30), { kind: 'spell', element: 0 }).damage;
+    for (let k = 0; k < 60; k++) for (let e = 0; e < 3; e++) put(j, { foe: f, kind: 'spell', dmg: w, cl: 30, q: 2000 + k, now: k * 1000 + e, at: [200, 0, 0], pose: [200, 0, 0], share: traitShareOf(flame, 'spell', { ce: 1 }) }); }
+  row('NET-13', 'honest stamped, enforced (sword + strike spell on blade-turning; fire+frost, fire-only casters on flameproof): refused / clipped', [refused, clipped]);
+  expect('NET-13', refused === 0 && clipped === 0, 'an honest stamped blow is refused or clipped');
 }
 
 console.log('\n--- 1b. strike spell on a hit frame (`sp`, `lv`): the owner hitSpellOf (S2.1, NET-14) ---');
