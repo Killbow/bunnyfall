@@ -20,6 +20,7 @@ related:
   - pcaao-meaner-monsters-and-enemy-weapons
   - combat-formulas-and-power-ceiling
   - balance-arc-overview
+  - two-handed-cleave-once-per-swing
 invariants:
   - "`installPcaao` (`src/world/worldTick.js`) registers `damageModifier`, `damageEquipment`, `calculateAttackDamage`, `struckBodyPartTable`, `adjustWeaponHitChanceMod`, and `adjustWeaponAttackDamage` via `registerFormulaOverride`; each override returns `undefined` when its module is disabled."
   - "`pcaaoModules` reads switches live via `modSetting(\"pcaao\", k)` (`src/mods/modSettings.js`) without requiring a restart."
