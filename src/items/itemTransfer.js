@@ -15,6 +15,8 @@ import { localizedText, formatText, t } from '../ui/textManager.js';
 import { REMAINS_LIST } from '../systems/legacy/heirloom.js';
 import { BAG_WORDS, isBagItem, holdsOtherBag } from '../net/bagLaw.js';
 import { SMALL_CART_KG } from '../travel/wagonKinds.js';
+import { CARGO_TEXT } from '../trade/overland/cargoLock.js';   // BUNNYFALL: trade goods stay in the wagon
+import { isLandGood } from '../trade/overland/landGoods.js';   // BUNNYFALL
 import { takenFromKeeping, returnedToKeeping, landedInKeeping } from '../justice/stolenGoods.js';
 
 export const WAGON_KG_LIMIT = SMALL_CART_KG;
@@ -41,6 +43,7 @@ export const REFUSAL = Object.freeze({
   questTwin: { reason: 'questTwin', get text() { return t('items.refusal.questTwin', 'You already have this quest item.'); } },
   badAmount: { reason: 'badAmount', text: null },
   sharedGoldFull: { reason: 'sharedGoldFull', get text() { return sharedGoldFullText(); } },
+  tradeGoods: { reason: 'tradeGoods', get text() { return CARGO_TEXT.leave; } },   // BUNNYFALL: trade goods never leave the wagon
 });
 
 export function sendQuestItemClick(item, getQuest = null) {
@@ -178,6 +181,7 @@ export function planTake(item, {
 } = {}) {
   if (!item) return { ok: false, refusal: REFUSAL.missing };
   if (isSummoned(item)) return { ok: false, refusal: REFUSAL.summoned };
+  if (isLandGood(item) && entity?.wagonItems?.includes?.(item)) return { ok: false, refusal: REFUSAL.tradeGoods };   // BUNNYFALL: the cargo lock
   if (isMap(item)) return { ok: true, map: true, amount: item.stackCount ?? 1 };
   const ownWagon = Array.isArray(entity?.wagonItems) && entity.wagonItems.includes(item);
   if (isBagItem(item) && !ownWagon && holdsOtherBag([bag, entity?.wagonItems], item)) return { ok: false, refusal: REFUSAL.secondBag };

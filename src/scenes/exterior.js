@@ -107,6 +107,7 @@ import { createHorseCartRuntime } from '../travel/horseCart.js';   // HCC: Trail
 import { setHoldingsProvider, stableProviderFor } from '../ui/holdingsPages.js';   // HOLDINGS: the Stable page over this host's horse and wagon (no boats here)
 import { isQualifyingThreatState } from '../travel/horseFollow.js';   // HCC: CollectThreats' qualification
 import { totalWeight } from '../items/inventory.js';   // HCC: PlayerEntity.WagonWeight
+import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';   // STEED1/WAGONS4: world.js's twin
 import { createSaddleHost } from '../travel/saddleHost.js';   // STEED-UI: world.js's twin - the saddle panel
 import { getBinding } from '../ui/inputActions.js';   // STEED-UI: the saddle panel's keys, named as the helm names them
@@ -1837,6 +1838,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     canView: () => false, toggleView: () => {}, foot: () => mountRig.setMode(TRANSPORT_MODES.Foot),
   });
   const hccRuntime = createHorseCartRuntime({
+    cargoLocked: () => wagonHasTradeGoods(playerEntity),   // BUNNYFALL: the cargo lock
     ready: () => walkMode,
     transport: {
       get: () => player.transportMode, set: (m) => mountRig.setMode(m),

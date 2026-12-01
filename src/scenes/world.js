@@ -402,6 +402,7 @@ import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
 import { createLairDoor } from '../world/lairHost.js';
 import { totalWeight } from '../items/inventory.js';
+import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -3047,6 +3048,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     canView: () => mwViewCanTogglePerspective(), toggleView: () => { mwViewTogglePerspective(); }, foot: () => setTransportModeHere(TRANSPORT_MODES.Foot),
   });
   const hccRuntime = createHorseCartRuntime({
+    cargoLocked: () => wagonHasTradeGoods(playerEntity),   // BUNNYFALL: the cargo lock
     ready: () => walkMode && playerSpawned && !_teleporting && !_traveling,
     transport: {
       get: () => player.transportMode, set: (m) => setTransportModeHere(m),
