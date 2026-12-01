@@ -13,6 +13,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: A disarmed class enemy now punches for real damage instead of none.
 - Fixed: The Strengthens Armor enchantment made you easier to hit instead of harder. It now protects you as it should.
 - Fixed: The Mace of Molag Bal now gives you only the Strength it really drains, and at most 30 Strength in all. Before, a long fight could push Strength into the hundreds.
+- Changed: Skill bonuses from gear, enchantments, Firmament stars, heirlooms and sets now top out at +40 for each skill. The character sheet shows a skill's permanent value and, above 100, the value fights actually use.
 
 ## 2026-11-29
 

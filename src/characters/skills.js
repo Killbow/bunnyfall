@@ -59,25 +59,23 @@ export function permanentSkillValue(entity, skillId) {
   return s?.[skillId] ?? 0;
 }
 
+// Interim bound (fix plan R1 S3a.6, owner decision D1, STA-14): everything added on top of the earned skill (enchant
+// EnhancesSkill rows, Rare skill lines, racial overrides, Firmament, heirloom and set folds) counts for at most +40,
+// so the effective ceiling is 140 + 40 = 180. Penalties are not bounded. R3 replaces this with one curve.
+export const SKILL_BONUS_MAX = 40;
+
 export function skillValue(entity, skillId) {
   const o = entity.skillOverrides;
   if (o && o[skillId] != null) return o[skillId];
-  let mod = entity._enchantMods?.skillMods?.[skillId] ?? 0;
-  const list = entity.activeEffects;
-  if (list) {
-    for (const a of list) {
-      if (a.kind === 'racialOverride' && !a.ended) mod += a.skillMods?.[skillId] ?? 0;
-    }
-  }
-  mod += entity._mods?.skills?.[skillId] ?? 0;
-  return effectiveSkill(mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId))) + mod;
+  return effectiveSkill(mentoredSkill(entity, masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId))) + skillModOf(entity, skillId);
 }
 
+/** The gear and fold bonus on a skill, bounded at SKILL_BONUS_MAX; every reader (formulas and sheets) uses this one. */
 export function skillModOf(entity, skillId) {
   let mod = entity._enchantMods?.skillMods?.[skillId] ?? 0;
   const list = entity.activeEffects;
   if (list) for (const a of list) if (a.kind === 'racialOverride' && !a.ended) mod += a.skillMods?.[skillId] ?? 0;
-  return mod + (entity._mods?.skills?.[skillId] ?? 0);
+  return Math.min(SKILL_BONUS_MAX, mod + (entity._mods?.skills?.[skillId] ?? 0));
 }
 
 export function displaySkillValue(entity, skillId) {
@@ -92,10 +90,13 @@ export function realSkillValue(entity, skillId) {
   return permanentSkillValue(entity, skillId) + skillModOf(entity, skillId);
 }
 
+// The sheet shows the permanent value, then " / effective" when the soft cap makes the formulas use less (STA-17).
 export function skillValueText(entity, skillId) {
   const shown = displaySkillValue(entity, skillId);
   const real = realSkillValue(entity, skillId);
-  return real !== shown ? `${shown} (${real})` : String(shown);
+  const effective = skillValue(entity, skillId);
+  const text = real !== shown ? `${shown} (${real})` : String(shown);
+  return effective !== shown ? `${text} / ${effective}` : text;
 }
 
 export function tallySkill(entity, skillId, amount = 1, movement = false) {
