@@ -1,6 +1,6 @@
 # F3 progress (signed weapon class and spell element; M9, closes NET-13)
 
-Worktree `.claude/worktrees/f3-signed`, branch `combat/f3-signed`, base `combat/integration` `e4b0b505a0` (R0-R5, R6.1,
+PR #299. Worktree `.claude/worktrees/f3-signed`, branch `combat/f3-signed`, base `combat/integration` `e4b0b505a0` (R0-R5, R6.1,
 R6.2).
 
 ## Where the relay learns the striker's equipment
@@ -48,7 +48,7 @@ So no new client field: the relay stamps from these two records, which older cli
 - honest, enforced, stamped (extreme tier halved on blade-turning with a top 3-effect strike spell each second; fire+frost
   and fire-only casters' top writes on flameproof): 0 refused, 0 clipped.
 - every other netProbe row unchanged (diffed against the base). `foeDoorCases.mjs --check`: identical.
-  `xvItemsNet.mjs`: pass. lint, types, worldBudgetCheck, routesCheck, codex:check: pass. `npx vite build`: EMFILE (known).
+  `xvItemsNet.mjs`: pass. `golden.mjs --check`: every probe identical. lint, types, worldBudgetCheck, routesCheck, codex:check: pass. `npx vite build`: EMFILE (known).
 - Relay smoke (a FoesPart with stub storage): unstamped swing in a woken room, then `hw [124]` after the look loads;
   `ce` after a pose; none on a companion's spell or a shaft.
 
