@@ -119,8 +119,11 @@ export const YARD_ROWS = Object.freeze([
 export const YARD_MEND_ROW = Object.freeze({ id: 'mend', label: 'Mend' });
 export const YARD_BENCH = Object.freeze({ kind: 'shop', fee: WORKBENCH_FEE, who: 'carpenter', yard: true });
 export const YARD_BENCH_ROW = Object.freeze({ id: 'bench', label: 'Workbench' });
+// BUNNYFALL: the Wagonwright doubles as the overland Trade Manager (and, in cities, Trade Administrator); the row opens
+// the Trade window (src/trade/overland/tradeHost.js).
+export const YARD_TRADE_ROW = Object.freeze({ id: 'trade', label: 'Trade goods' });
 export const yardRowsFor = (kind) => (validYardKind(kind) === 'carpenter' ? [YARD_BENCH_ROW]
-  : validYardKind(kind) === 'transport' ? [...YARD_ROWS, YARD_MEND_ROW] : [...YARD_ROWS]);
+  : validYardKind(kind) === 'transport' ? [...YARD_ROWS, YARD_MEND_ROW, YARD_TRADE_ROW] : [...YARD_ROWS]);
 export const CARPENTER_STEAL_TEXT = 'The carpenter never takes an eye off the tools.';
 
 // Yard keys start at `YARD_KEY_BASE` (1 << 25), above every building key and `BUILDING_KEY_0` (1 << 24), so no

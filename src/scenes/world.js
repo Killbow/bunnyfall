@@ -403,6 +403,7 @@ import { questBoardIndices } from '../guilds/bountyBoard.js';
 import { createLairDoor } from '../world/lairHost.js';
 import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
+import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -991,6 +992,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const etherOut = etherCrossOutOn();
   // Declared with the switch above, before any frame reads it.
   let _etherCrossing = false;
+  const rawPoliticAt = maps.getPoliticIndex.bind(maps);   // BUNNYFALL: overland trade's region graph reads the unwrapped political map
   if (etherSea) {
     woods = etherWoods(woods);
     maps.getClimateIndex = etherClimateIndex(maps.getClimateIndex.bind(maps));
@@ -7289,9 +7291,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiLive() { return poiLive; }, set poiLive(v) { poiLive = v; },
     get poiTest() { return poiTest; },
   });
+  const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntime, prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w) });   // BUNNYFALL: the Trade window at the Wagon Yard
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
+    tradeHost,   // BUNNYFALL: overland trade
     uploadRecordFrame, walkMode,
     get merchantYards() { return merchantYards; }, set merchantYards(v) { merchantYards = v; },
     get modes() { return modes; },
