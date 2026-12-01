@@ -174,6 +174,7 @@ export const HELP_LINES = lazyLines([
   '/unstuck: leave by the door you came in, or outdoors go to the nearest town (/unstuck cancel stops it)',
   '/mentor: shows the party level that enemies and loot are built for',
   '/mail: your mailbox, with messages from the developers and items to claim',
+  () => t('rp.help.lines', '/story: write your character’s story (/story <name> reads another’s); /status ic, ooc, looking, busy, afk or off: your RP status under your name'),
   () => t('net.chat.bugHelp', '/bug: tell the developers privately about an exploit, a bug, or a security hole'),
   () => t('net.chat.seasonHelp', '/season: this season, your standings, and the time left'),
   '/find or /who <name>: find who is online by that name',

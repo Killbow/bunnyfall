@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- New: Write your character's story. Type /story (or click your own name in the Online list) to fill in a tagline, age, homeland, faith, appearance, background, personality, likes and dislikes, hooks for starting a scene, and out-of-character notes. Other players read it on the new Story tab of your profile, or with /story <your name>. You can hide a story or report it to the moderators.
+- New: RP status. /status ic, ooc, looking, busy or afk (or the RP status row on your own name) shows it under your name to players near you; Looking for RP also shows in the Online list.
+- New: Relationships. On another player's Story tab, add them as friend, rival, sworn, kin, lover, enemy, mentor, student or other, with a short note, shown on your Story tab or kept private. When you both list each other publicly it says mutual.
+
 ## 2026-12-01
 
 - New: Talk comes alive on Local. What players nearby say floats over their heads in a bubble that types out as they speak (a few lines stacked, *actions* in italics, fainter further away), three dots show while someone types a line you will see, and everyone babbles in a voice of their own. Choose yours with /voice: a tone (soft, reedy, bright, gruff, hollow, chirpy, breathy or plucky), a pitch and a speed. In Features, Speech bubbles (Interface) turns bubbles and dots off, and Talking voices (Sound) sets their volume or mutes others or yourself.

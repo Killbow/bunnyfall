@@ -47,6 +47,9 @@ export const CONTENT = Object.freeze({
   // Off: no typing dots, voices, or spoken languages; bubbles go back to plain ones and the relay drops the talk fields
   // (net/talk/talkLaw.js talkOn).
   rpTalk: true,
+  // Off: no RP profile, Story tab, RP status or relationships; the account service refuses their routes and the wire
+  // drops the pose's status (net/rpProfileLaw.js, rp/rpProfileHost.js).
+  rpProfile: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
