@@ -459,11 +459,36 @@ export function hitClassOf(data) {
   return { k: (v % 1000) / 100, back: Math.floor(v / 1000) % 2 === 1, weak: v >= 2000 };
 }
 const HIT_SPELL_RANGE_TYPES = Object.freeze([0, 1, 2, 3, 4]);
+// A strike spell is at most what the spellmaker makes: these are the tops of SPINNER_RANGES (magic/spellMaker.js; the
+// relay bundle imports no system, and netProbe.mjs checks the two agree). The *PerLevel fields are divisors, so a
+// larger one only weakens a spell (Fenrik's Door Jam carries 25) and they keep the wire's own bound.
+export const HIT_SPELL_SETTING_TOPS = Object.freeze({
+  durationBase: 60, durationMod: 60, chanceBase: 100, chanceMod: 100,
+  magnitudeBaseLow: 100, magnitudeBaseHigh: 100, magnitudeLevelBase: 100, magnitudeLevelHigh: 100,
+});
+const withinSpellmaker = (spell) => spell.effects.every((e) => Object.entries(HIT_SPELL_SETTING_TOPS).every(([k, top]) => e[k] <= top));
 export function hitSpellOf(data) {
   if (!data || data.sp == null) return null;
   const spell = castSpellOf(data.sp, HIT_SPELL_RANGE_TYPES);
   const level = Number.isInteger(data.lv) && data.lv >= 1 && data.lv <= CAST_LEVEL_MAX ? data.lv : null;
-  return spell && level !== null ? { spell, level } : null;
+  return spell && level !== null && withinSpellmaker(spell) ? { spell, level } : null;
+}
+/**
+ * One bound per peer hit frame: its blow (`dmg`) and its strike spell's damage share `max`, which an honest top spell
+ * (9,300 at level 30) fits. A damage-over-time round comes later and is one write bounded alone. A peer's kill
+ * (Disintegrate) is no kill at the owner: its write counts here like any other, and the door takes it as a blow.
+ * @param {number} blow
+ * @param {number} max
+ * @returns {(n: number, o?: { round?: boolean }) => number}
+ */
+export function peerFrameBudget(blow, max) {
+  let left = Math.max(0, max - Math.max(0, Number(blow) || 0));
+  return (n, o) => {
+    if (o?.round) return Math.min(n, max);
+    const d = Math.min(Math.max(0, n), left);
+    left -= d;
+    return d;
+  };
 }
 export function hitSpellFields(record, level) {
   if (!record || typeof record !== 'object') return null;

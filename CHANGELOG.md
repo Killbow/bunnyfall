@@ -36,6 +36,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The Item Maker side effect Health Leech "whenever used" can now go only on a weapon or on an item that casts a spell when used, where it actually costs you health. Items that already have it keep it.
 - Fixed: The Item Maker side effect Weakens Armor now makes the wearer easier to hit, as in Daggerfall, and Bad Reactions From no longer makes the wearer harder to hit; it still lowers the wearer's own chance to hit when those creatures are near.
 - Fixed: Extra Spell Points "near" undead, Daedra, humanoids or animals no longer counts your own minions, summons and allies, or foes you have spared, and neither does Bad Reactions From.
+- Fixed: Online, a strike spell another player lands on an enemy you run is now held to what the spellmaker can make and to the hit's damage limit. A Disintegrate from another player now counts as a heavy blow, not an instant kill, so it no longer deletes titanhearts or chips at Sifrit.
 
 ## 2026-11-29
 

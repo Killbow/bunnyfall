@@ -71,7 +71,7 @@ import { wildHere, wildRing, wildZoneKind, applyWildFoe, wildLootOpts, wildGiant
 import { WILD_GIANT_CULL_M } from '../world/wildGiants.js';
 import { lootCrown } from '../items/lootLines.js';
 import { allySpellHit } from '../magic/allySpellHit.js';
-import { validFoeRecord, LIVING_ID_RE, REVENANT_NAME_MAX, CELL_PUPPETS_MAX, CELL_WATCH_PUPPETS_MAX, CELL_FRAME_RECORDS_MAX, FOE_SEQ_MAX, POSE_BOUND, POSE_Y_BOUND, tokenGate, FOE_HEALTH_MAX, hitPoisonOf, hitSpellOf, hitSpellFields, HIT_ARROWS_MAX, hitClassField, hitClassOf, wallMsForClassicMinutes } from '../net/wire.js';
+import { validFoeRecord, LIVING_ID_RE, REVENANT_NAME_MAX, CELL_PUPPETS_MAX, CELL_WATCH_PUPPETS_MAX, CELL_FRAME_RECORDS_MAX, FOE_SEQ_MAX, POSE_BOUND, POSE_Y_BOUND, tokenGate, FOE_HEALTH_MAX, hitPoisonOf, hitSpellOf, hitSpellFields, peerFrameBudget, HIT_ARROWS_MAX, hitClassField, hitClassOf, wallMsForClassicMinutes } from '../net/wire.js';
 import { blowWire, blowWireKey, applyBlowRecord, puppetBlowTurn, puppetGapLanded, blowClassOf } from '../ai/puppetBlows.js';
 const NO_PUPPET_BLOW = Object.freeze({ hold: false, staggered: false });
 import { CORPSE_ACTIVATION_DISTANCE, liveFoeTargets, liveFoeFor } from '../player/activate.js';
@@ -464,7 +464,12 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (record.effects.some((e) => e && isSoulTrapEffect(e))) f._trapSent = true;
     return true;
   }
-  const peerSpellSinks = (f, from) => ({ ...foeSinks(f), hurt: (n, o) => damageFoe(f, bossStrikeAt(f.entity, n, 'spell', null, o?.element ?? null, !!o?.whole, null), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', whole: !!o?.whole, element: o?.element ?? null }) });
+  // NET-14: a peer's strike spell lands inside its frame's bound (`cap`), and its kill (Disintegrate) as a blow that
+  // every cap still weighs; Sifrit shrugs that kill off.
+  const peerSpellSinks = (f, from, cap) => ({ ...foeSinks(f), hurt: (n, o) => {
+    if (o?.whole && sifritImmuneToKill(f.entity, true)) return;
+    damageFoe(f, bossStrikeAt(f.entity, cap(n, o), 'spell', null, o?.element ?? null, false, null), null, null, { fromPlayer: true, peer: true, peerId: from, kind: 'spell', element: o?.element ?? null });
+  } });
 
   const foeSinks = (f) => ({
     hurt: (n, o) => damageFoe(f, n, null, null, { fromPlayer: false, kind: 'spell', whole: !!o?.whole, round: !!o?.round, element: o?.element ?? null }),
@@ -550,7 +555,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const _bossSpell = kind === 'spell' && !f.puppet && !!f.entity?.staffBoss;
     // A kill (whole) is not a blow: no fighters' toughness divides it, here or at the owner.
     const _whole = whole || takeWholeBlow(f.entity);
-    if (fromPlayer && !peer && sifritImmuneToKill(f.entity, _whole)) { say?.(SIFRIT_IMMUNE_TEXT); return; }
+    // A peer's kill does nothing to her either (NET-14): only the striker is told.
+    if (fromPlayer && sifritImmuneToKill(f.entity, _whole)) { if (!peer) say?.(SIFRIT_IMMUNE_TEXT); return; }
     if (fromPlayer && !peer) damage = strikeTraits(f.entity, damage, kind, weapon, element, _whole || bypassShield, (n) => { onPlayerHurt?.(n, null); flashPlayerDamage(n); }, say);
     else if (!fromPlayer && kind === 'spell' && f.entity.mobileType === MAGEBREAKER_SENTINEL) damage = bossStrikeAt(f.entity, damage, kind, null, element, _whole || bypassShield, null);
     if (_bossSpell && damage > 0) damage = Math.max(1, Math.round(damage * (f.entity.sifrit ? SIFRIT_SPELL_TAKEN : STAFF_BOSS_SPELL_TAKEN)));
@@ -2007,13 +2013,14 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     }
     if (pt != null) inflictPoison(f.entity, pt, false, { rolls, currentMinute: Math.floor(currentMinute()) });
     if (onWatch) _net.watch.hurt(f, dmg, at, dir, data.wc != null ? hitClassOf(data) : null, kind);
-    else damageFoe(f, blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, whole: data.z === 1, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
+    // A peer's `z` (whole) is not read (NET-02/NET-14): a kill is only ever the owner's own roll, of the spell below.
+    else damageFoe(f, blow, at, dir, { fromPlayer: true, kind, peer: true, peerId: from, ...(data.wc != null ? { wc: hitClassOf(data) } : {}) });
     if (!onWatch && data.wc != null && hitClassOf(data)?.weak && f.entity?.revenant?.id) feudRevealWeak(f.entity);
     // No arrow goes into a watch body a peer's shaft just felled; that body carries nothing.
     if (data.ar === 1 && kind === 'arrow' && !(onWatch && f.dead) && arrowsIn(f.entity.items ??= []) < HIT_ARROWS_MAX) addItem(f.entity.items, bowDamageArrow());
     if (data.al === 1 && !onWatch && !f.dead && f.ai) { const by = _pupIndex.get(pupKey(from, data.ac | 0)); if (by && !by.dead && by.companion != null) f.ai.target = by; }
     const hs = onWatch || f.dead ? null : hitSpellOf(data);
-    if (hs) _net?.spellOnFoe?.(f, hs.spell, hs.level, peerSpellSinks(f, from), from);
+    if (hs) _net?.spellOnFoe?.(f, hs.spell, hs.level, peerSpellSinks(f, from, peerFrameBudget(blow, PEER_HIT_DMG_MAX)), from);
     if (f.dead) _net?.onPeerHit?.({ to: from, k: data.k ?? _net?.room?.() ?? null, i: data.i | 0, slain: 1 });
     return true;
   }
