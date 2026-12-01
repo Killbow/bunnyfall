@@ -65,6 +65,7 @@ import { seatsRoutes } from './routes/seatsRoutes.js';
 import { worldRoutes } from './routes/worldRoutes.js';
 import { mailRoutes } from './routes/mailRoutes.js';
 import { storageRoutes } from './routes/storageRoutes.js';
+import { storytellerRoutes } from './routes/storytellerRoutes.js';   // BUNNYFALL RP: storyteller grants and scene beacons
 
 const service = {
   async fetch(request, env, said = { parts: '' }, exec = null) {
@@ -349,6 +350,7 @@ const service = {
       { const res = await seatsRoutes({ request, env, subtle, nowS, origin, path, ctx, body, who, progressRoute }); if (res !== NEXT) return res; }
       { const res = await worldRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await mailRoutes({ request, env, held, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
+      { const res = await storytellerRoutes({ request, env, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await storageRoutes({ request, env, subtle, nowS, origin, url, path, slot, realmSlot, poiPath, ctx, body, who }); if (res !== NEXT) return res; }
 
       return no('method', 405, origin);

@@ -45,6 +45,7 @@ import { gambitFrame } from './gambit.js';
 import { rollFrame } from './roll.js';
 import { sayFrame } from './say.js';
 import { narrateFrame } from './narrate.js';
+import { storyFrame } from '../../social/storyteller.js';   // BUNNYFALL RP: the storyteller's tools
 import { stageFrame } from './stage.js';
 import { muteFrame } from './mute.js';
 import { banFrame } from './ban.js';
@@ -102,6 +103,7 @@ export const FRAMES = new Map([
   ['roll', rollFrame],
   ['say', sayFrame],
   ['narrate', narrateFrame],
+  ['story', storyFrame],
   ['stage', stageFrame],
   ['mute', muteFrame],
   ['ban', banFrame],
