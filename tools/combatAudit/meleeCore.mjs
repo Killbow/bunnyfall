@@ -282,6 +282,9 @@ function probes() {
       }
     }
     out.classCareerCollision = rows;
+    // Since fix plan S3a.4 career rules are monster rules: a class foe's mean stays within 10% of the Warrior control.
+    const ctl = (m) => rows.find((r) => r.careerIndex === 16 && r.material === m).meanPerSwing;
+    out.classCareerRulesOff = rows.every((r) => Math.abs(r.meanPerSwing / ctl(r.material) - 1) <= 0.1);
     const real = makeEnemyEntity(143, ENEMY_BASICS[143], { strength: 50, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0, hitPointsPerLevel: 8 }, 10, mulberry32(3));
     out.barbarianEntity = { mobileType: 143, careerIndex: real.careerIndex, isClass: real.isClass, groupByCareer: enemyEntityGroup(real.careerIndex), undeadGroup: ENEMY_GROUPS.Undead };
   }
@@ -335,7 +338,7 @@ function probes() {
     const career = { strength: 80, intelligence: 50, willpower: 50, agility: 50, endurance: 50, personality: 50, speed: 50, luck: 50, attackModifierFlags: 0, hitPointsPerLevel: 8, name: 'x' };
     const run = () => { seed(77); let tot = 0, hits = 0; for (let i = 0; i < N; i++) { const foe = makeEnemyEntity(144, ENEMY_BASICS[144], career, 10, Math.random); const d = calculateAttackDamage(foe, makePlayer({}), { weapon: null, rolls: Math.random, dfRand: () => Math.floor(Math.random() * 32768) }); tot += d; if (d > 0) hits++; } return { meanPerAttack: +(tot / N).toFixed(3), hitRate: +(hits / N).toFixed(3) }; };
     const pc = run(); uninstallPcaao(); const cl = run(); installPcaao();
-    out.classEnemyUnarmed = { mobileType: 144, pcaao: pc, classic: cl };
+    out.classEnemyUnarmed = { mobileType: 144, pcaao: pc, classic: cl, pcaaoDealsDamage: pc.meanPerAttack > 0 };
   }
   // P9: two-handed strength and the stats card's damage line (STR 100, PCAAO): twoHanded doubles the STR term.
   out.twoHandedStr = MELEE.map((ti) => ({ weapon: ti, hands: getItemHands(makeWeapon(ti, 1)) === ITEM_HANDS.Both ? 'both' : 'one', skill: weaponSkillUsed(ti) }));
