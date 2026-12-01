@@ -14,11 +14,19 @@ import { t } from '../../ui/textManager.js';
 import { climateKeyOf } from './landGoods.js';
 import { buildRegionGraph, regionCost } from './regionGraph.js';
 import { rumorsOf, RUMOR_REACH_PX } from './tradeMarket.js';
+import { rumorForTown } from './townRumors.js';
 import { tradeBook, pointsEarned } from './tradeBook.js';
 import { buyGoods, sellGoods } from './tradeDesk.js';
 import { tradeView } from './tradeView.js';
 
 const PROSPERITY_DEFAULT = 50;
+
+/** The live host's rumor reader, set by createTradeHost, so a town's residents can reach it. @type {{ rumorFor: (town: { mapId: number, px: number, py: number }, day: number) => any, hear: (r: { city: number, goodId: string, demand: number, day: number }) => void } | null} */
+let current = null;
+/** @param {{ mapId: number, px: number, py: number }} town @param {number} day */
+export const townRumorFor = (town, day) => current?.rumorFor(town, day) ?? null;
+/** @param {{ city: number, goodId: string, demand: number, day: number }} r */
+export const hearTownRumor = (r) => current?.hear(r);
 
 /**
  * @typedef {{ name: string, px: number, py: number, region: number, type: number }} TownRow
@@ -33,7 +41,7 @@ const PROSPERITY_DEFAULT = 50;
  * }} deps
  */
 export function createTradeHost(deps) {
-  /** @type {{ graph: Map<number, Set<number>>, townsIn: Map<number, number>, cities: { mapId: number, px: number, py: number }[] } | null} */
+  /** @type {{ graph: Map<number, Set<number>>, townsIn: Map<number, number>, cities: { mapId: number, px: number, py: number, name: string }[] } | null} */
   let world = null;
   let win = null;
 
@@ -47,7 +55,7 @@ export function createTradeHost(deps) {
     for (const [mapId, tw] of deps.towns()) {
       if (!/** @type {readonly number[]} */ (YARD_TOWN_TYPES).includes(tw.type)) continue;
       townsIn.set(tw.region, (townsIn.get(tw.region) ?? 0) + 1);
-      if (tw.type === LOCATION_TYPES.TownCity) cities.push({ mapId, px: tw.px, py: tw.py });
+      if (tw.type === LOCATION_TYPES.TownCity) cities.push({ mapId, px: tw.px, py: tw.py, name: tw.name });
     }
     return (world = { graph, townsIn, cities });
   }
@@ -113,6 +121,11 @@ export function createTradeHost(deps) {
     deps.show(win);
     return true;
   }
+
+  current = {
+    rumorFor: (town, today) => rumorForTown({ cities: worldOf().cities, town, day: today, prosperityOf: prosperity }),
+    hear: (r) => tradeBook().hearRumors([r], r.day),
+  };
 
   return { open };
 }

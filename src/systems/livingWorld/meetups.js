@@ -107,7 +107,7 @@ export const slotSpoken = (circle, k) => (lwSeed(circle.seed, k, 0x73706b6e) % 1
  * @param {number} lineMin
  * @param {{ town?: string, region?: string, place?: string, places?: readonly string[] | null, weather?: string|null, hour?: number, road?: 'walk'|'camp'|null, news?: readonly { kind: string, who: string, foe: string, place: string }[] | null, player?: string, room?: string|null }} [ctx]
  * @param {Map<string, any> | null} [memo]
- * @returns {{ who: Talker, text: string, index: number, k: number } | null} */
+ * @returns {{ who: Talker, text: string, index: number, k: number, told: any } | null} */
 export function circleLine(circle, t, lineMin, ctx = {}, memo = null) {
   const at = exchangeAt(circle, t, lineMin);
   if (!at || !slotSpoken(circle, at.k)) return null;
@@ -123,8 +123,9 @@ export function circleLine(circle, t, lineMin, ctx = {}, memo = null) {
     house: told?.item.house ?? null,
     guild: told?.item.guild ?? null,
     from: told?.item.from ?? null,
+    city: told?.item.city ?? null, good: told?.item.good ?? null,   // BUNNYFALL: overland trade rumors
   });
-  return { who, text, index, k: at.k };
+  return { who, text, index, k: at.k, told: told?.item ?? null };
 }
 
 const placeOf = (/** @type {Circle} */ circle, /** @type {number} */ k, /** @type {any} */ ctx) => (ctx.places?.length ? ctx.places[lwSeed(circle.seed, k, 0x706c6163) % ctx.places.length] : ctx.place);
