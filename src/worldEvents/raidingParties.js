@@ -22,6 +22,7 @@ import { noteAct } from '../systems/questlines/qlActs.js';
 import { staffRaids, staffRaidsEnded, staffRaidHere, staffRaider, staffRaidRoom, staffBossWanted, staffMidWanted, staffBossLost, staffBossByHand, staffBossToSay, staffEventBook, staffEventEnd, staffEventLedger, staffRaidOfKey } from './staffEvents.js';
 import { validStaffEventIn, staffEventKey } from '../net/staffEvent/staffEventLaw.js';
 import { readStaffReceipt } from '../net/staffEvent/staffEventReceipt.js';
+import { staffBossSpawnAt, staffBossKind } from './staffBossPlace.js';
 import { promoteStaffBoss, promoteRaidLeader } from '../characters/eliteFoes.js';
 import { giveBossTraits, rollBossTraits } from '../characters/bossTraits.js';
 import { RAID_KIND_ORDER, raidKindOf, raidKindAsk, raidKindName, raidWavePlan, raidWaveAt, raidWaveLine, raidLeaderLine, raidLeaderName, raidLeaderOf, raidLeaderNameOf,
@@ -368,7 +369,8 @@ function spawn(raid, kind, mobileType, o = undefined, pack = null) {
     if (!m) { if (kind === 'leader') _nextSpawnIn = 1; return; }
     o = m;
   }
-  if (raid.staff && (kind === 'raider' || kind === 'boss' || kind === 'mid') && !o?.at) {
+  // The boss and mid bosses come with their own spot (staffBossOpts); only packs gather at the pillar.
+  if (raid.staff && kind === 'raider' && !o?.at) {
     const foot = h.eventFoot?.(raid);
     if (Array.isArray(foot)) o = { min: 8, max: 45, los: false, ...(o ?? {}), near: foot };
   }
@@ -381,10 +383,10 @@ function spawn(raid, kind, mobileType, o = undefined, pack = null) {
   const mid = kind === 'mid';
   Promise.resolve(promise).then((foe) => {
     if (_pending === p) _pending = null;
-    if (!foe) { if (boss) raid.bossFc = -1; if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); if (pack && !pack.at) { pack.left++; pack.far = false; } muster.adopt(o, null); return; }
+    if (!foe) { if (boss) { raid.bossFc = -1; raid.bossTries = (raid.bossTries ?? 0) + 1; } if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); if (pack && !pack.at) { pack.left++; pack.far = false; } muster.adopt(o, null); return; }
     if (pack && !pack.at && Array.isArray(foe.ai?.feet)) pack.at = [...foe.ai.feet];
     if (p.cancelled && kind !== 'defender') { h.removeFoe?.(foe); if (boss) raid.bossFc = -1; if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); muster.adopt(o, null); return; }
-    if (boss) { promoteStaffBoss(foe.entity, { sizePct: raid.staff.bs, healthX: raid.staff.bh, hp: raid.staff.hp, name: raid.staff.bn }); raid.bossUp = 1; raid.bossDown = 0; if (raid.staff.wv > 0 && Array.isArray(foe.ai?.feet)) _wave = { key: p.key, left: raid.staff.wv, at: foe.ai.feet.slice() }; }
+    if (boss) { raid.bossSwapped = (foe.mobileType ?? mobileType) === raid.staff.b ? 0 : 1; promoteStaffBoss(foe.entity, { sizePct: raid.staff.bs, healthX: raid.staff.bh, hp: raid.staff.hp, name: raid.staff.bn }); raid.bossUp = 1; raid.bossDown = 0; if (raid.staff.wv > 0 && Array.isArray(foe.ai?.feet)) _wave = { key: p.key, left: raid.staff.wv, at: foe.ai.feet.slice() }; }
     if (mid) { promoteStaffBoss(foe.entity, { sizePct: Math.max(150, Math.round(raid.staff.bs * 0.6)), healthX: Math.max(2, Math.round(raid.staff.bh * 0.3)), hp: raid.staff.hp > 0 ? Math.max(1, Math.floor(raid.staff.hp * 0.25)) : 0 }); if (foe.entity?.staffBoss) foe.entity.staffBoss.mid = true; }
     if (kind === 'bearer' || kind === 'refugee') foe.raidGoal = p.key;
     if (kind === 'bearer' && foe.entity && objOf(raid).share < 1) foe.entity.health = Math.max(1, Math.round(foe.entity.maxHealth * objOf(raid).share));
@@ -470,11 +472,11 @@ export function raidFrame(dt = 0) {
   if (raid.staff) {
     const fc = staffBossWanted(raid);
     const waits = fc >= 0 && !staffBossByHand(raid) && !staffFieldClear(raid, h) && !staffClearLong(raid, localNow());
-    if (fc >= 0 && !waits) { raid.bossFc = fc; raid.handSeen = raid.staff.fb ?? 0; raid.clearSince = undefined; raid.clearWait = undefined; spawn(raid, 'boss', raid.staff.b, staffBossPlace()); return 'boss'; }
+    if (fc >= 0 && !waits) { if (raid.bossTriesFc !== fc) { raid.bossTries = 0; raid.bossTriesFc = fc; } raid.bossFc = fc; raid.handSeen = raid.staff.fb ?? 0; raid.clearSince = undefined; raid.clearWait = undefined; spawn(raid, 'boss', staffBossKind(raid.staff, raid.bossTries ?? 0), staffBossOpts(raid, raid.bossTries ?? 0)); return 'boss'; }
     const lost = staffBossLost(raid, staffBossStanding(raid, h), localNow());
-    if (lost >= 0) { raid.bossFc = lost; spawn(raid, 'boss', raid.staff.b, staffBossPlace()); return 'boss'; }
+    if (lost >= 0) { raid.bossFc = lost; spawn(raid, 'boss', staffBossKind(raid.staff, raid.bossTries ?? 0), staffBossOpts(raid, raid.bossTries ?? 0)); return 'boss'; }
     const mid = staffMidWanted(raid);
-    if (mid > 0) { raid.midStood = mid; spawn(raid, 'mid', staffRaider(raid, rnd()), staffBossPlace()); return 'boss'; }
+    if (mid > 0) { raid.midStood = mid; spawn(raid, 'mid', staffRaider(raid, rnd()), staffBossOpts(raid, 0)); return 'boss'; }
     if (_wave && _wave.key === raidKey(raid) && _wave.left > 0) {
       _wave.left--;
       spawn(raid, 'raider', staffRaider(raid, rnd()), { at: _wave.at, min: 1.5, max: STAFF_PACK_NEAR, los: false });
@@ -955,6 +957,18 @@ export function staffBossSpot(players) {
   return best;
 }
 export const STAFF_BOSS_GROUP_M = 30;
+/**
+ * Where this event's boss stands: beside the biggest group of players (staffBossSpot), the pillar when nobody is
+ * placed, widening and then beside me as its tries fail (staffBossPlace.js).
+ * @param {any} raid
+ * @param {number} tries
+ */
+function staffBossOpts(raid, tries) {
+  const h = host(), me = h.selfId?.() ?? '';
+  const players = h.peerFeetInTown?.() ?? [];
+  const arr = (/** @type {any} */ v) => (Array.isArray(v) ? v : null);
+  return staffBossSpawnAt({ group: arr(staffBossSpot(players)?.[1]), foot: arr(h.eventFoot?.(raid)), self: arr(players.find((p) => p?.[0] === me)?.[1]), tries }) ?? undefined;
+}
 function staffBossPlace() {
   const me = host().selfId?.() ?? '';
   const at = staffBossSpot(host().peerFeetInTown?.() ?? []);
@@ -1135,7 +1149,7 @@ export function _resetRaidingParties() {
   state = newRaidSaveData(); _live = []; _pending = null; _nextSpawnIn = 0; _nextDefenderIn = 0; _sweepIn = 0;
   _lastRegion = -1; _regions = null; _host = null; _installed = false; _townsText = null; _townsHash = null;
   _peerWords = new Map(); _myClaims = new Map(); _unclaimedSince = new Map();
-  _relay = new Map(); _receipts = new Map(); _lastWord = null; _ahead = { day: NaN, raids: [] }; _staffBoards.clear(); _pupKilled = new WeakSet(); _pack = null; _packTurn = 0;
+  _relay = new Map(); _receipts = new Map(); _lastWord = null; _ahead = { day: NaN, raids: [] }; _staffBoards.clear(); _pupKilled = new WeakSet(); _pack = null; _packTurn = 0; _wave = null; _lastStaffWord = null;
   _peerObj = new Map(); _held = [];
 }
 export const _raidRuntime = () => ({ live: _live.slice(), pending: _pending, nextSpawnIn: _nextSpawnIn, nextDefenderIn: _nextDefenderIn });

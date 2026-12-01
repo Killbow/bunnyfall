@@ -1,7 +1,7 @@
 // @ts-check
 import { validStaffEvent, staffEventKey, staffEventIdOf, isAreaEvent, STAFF_EVENTS_MAX } from '../net/staffEvent/staffEventLaw.js';
 
-/** @typedef {{ staff: import('../net/staffEvent/staffEventLaw.js').StaffEvent, key: string, regionIndex: number, locationIndex: number, locationName: string, px: number, py: number, startMinute: number, endMinute: number, attackAmount: number, type: number, killed: number, struck: boolean, announced: boolean, cleansed: boolean, routed: boolean, bossFc: number, bossUp: 0|1, bossDown: 0|1, bossSaid: number, mine: number, fillS?: number, bossLostAt?: number, handSeen: number, midStood?: number, clearSince?: number, clearWait?: Set<any> }} StaffRaid */
+/** @typedef {{ staff: import('../net/staffEvent/staffEventLaw.js').StaffEvent, key: string, regionIndex: number, locationIndex: number, locationName: string, px: number, py: number, startMinute: number, endMinute: number, attackAmount: number, type: number, killed: number, struck: boolean, announced: boolean, cleansed: boolean, routed: boolean, bossFc: number, bossUp: 0|1, bossDown: 0|1, bossSaid: number, mine: number, fillS?: number, bossLostAt?: number, handSeen: number, midStood?: number, clearSince?: number, clearWait?: Set<any>, bossTries?: number, bossTriesFc?: number, bossSwapped?: 0|1 }} StaffRaid */
 
 /** @type {Map<string, StaffRaid>} */
 let _raids = new Map();
