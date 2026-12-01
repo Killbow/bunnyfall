@@ -277,3 +277,102 @@ test('engine calls validate', () => {
   assert.equal(validEngineCall({ n: 1, px: 1, py: 500 }), null);
   assert.equal(validEngineCall(null), null);
 });
+
+// ---- Task 6: the receipt
+import {
+  ENGINE_RECEIPT_V, ENGINE_RECEIPT_MAX, ENGINE_RECEIPT_TTL_S, mintEngineReceipt, readEngineReceipt, verifyEngineReceipt,
+} from '../src/net/engineFall/engineReceipt.js';
+import { mintStarReceipt } from '../src/net/starfall/starReceipt.js';
+
+const { subtle } = globalThis.crypto;
+const NOW_S = 1_800_000_000;
+const keyPair = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+const stranger = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+const claims = (over = {}) => ({ n: 7, px: 120, py: 80, s: 'acct_abc123', w: 4, b: 1, exp: NOW_S + 3600, ...over });
+const env = { subtle, nowS: NOW_S };
+const mint = (over, key = keyPair.privateKey) => mintEngineReceipt(claims(over), key, env);
+
+test('an engine receipt round trips and verifies', async () => {
+  const r = await mint();
+  assert.ok(r.startsWith(`${ENGINE_RECEIPT_V}.`));
+  assert.equal(ENGINE_RECEIPT_V, 'n1');
+  const read = readEngineReceipt(r);
+  assert.deepEqual({ n: read.n, px: read.px, py: read.py, s: read.s, w: read.w, b: read.b, exp: read.exp }, claims());
+  assert.equal(read.signed, true);
+  const v = await verifyEngineReceipt(r, keyPair.publicKey, env);
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.claims, claims());
+});
+test('a changed body, a stranger key or an expired receipt fails', async () => {
+  const r = await mint();
+  const [v, body, sig] = r.split('.');
+  const forged = Buffer.from(JSON.stringify(claims({ w: 3 }))).toString('base64url');
+  assert.equal((await verifyEngineReceipt(`${v}.${forged}.${sig}`, keyPair.publicKey, env)).ok, false);
+  assert.equal((await verifyEngineReceipt(r, stranger.publicKey, env)).why, 'signature');
+  assert.equal((await verifyEngineReceipt(r, keyPair.publicKey, { subtle, nowS: NOW_S + 3600 })).why, 'expired');
+  assert.equal(body.length > 0, true);
+});
+test('an unsigned receipt reads but never verifies', async () => {
+  const r = await mint({}, null);
+  assert.ok(r.endsWith('.'));
+  assert.equal(readEngineReceipt(r).signed, false);
+  assert.equal((await verifyEngineReceipt(r, keyPair.publicKey, env)).why, 'unsigned');
+});
+test('a Starfall j1 receipt is not an engine receipt', async () => {
+  const j = await mintStarReceipt({ n: 3, k: 1, s: 'acct_abc123', c: 9, l: 5 }, keyPair.privateKey, env);
+  assert.equal((await verifyEngineReceipt(j, keyPair.publicKey, env)).ok, false);
+  assert.equal(readEngineReceipt(j), null);
+  // and an engine receipt re-labelled j1 does not read as a star
+  const r = await mint();
+  assert.equal((await verifyEngineReceipt(r.replace(/^n1/, 'j1'), keyPair.publicKey, env)).ok, false);
+});
+test('the mint refuses what the claim could not use', async () => {
+  await assert.rejects(mint({ w: 0, b: 0 }));
+  await assert.rejects(mint({ b: 2 }));
+  await assert.rejects(mint({ w: -1 }));
+  await assert.rejects(mint({ px: 1000 }));
+  await assert.rejects(mint({ s: 'x' }));
+  await assert.rejects(mint({ extra: 1 }));
+  await assert.rejects(mint({ exp: NOW_S + ENGINE_RECEIPT_TTL_S + 100 }));
+  await assert.rejects(mint({ exp: NOW_S - 1 }));
+  await assert.rejects(mint({ s: 'a'.repeat(40) + 'b' }));
+});
+test('an over-cap receipt is refused', async () => {
+  const r = await mint();
+  assert.ok(r.length < ENGINE_RECEIPT_MAX);
+  const pad = `${r}${'A'.repeat(ENGINE_RECEIPT_MAX)}`;
+  assert.equal(readEngineReceipt(pad), null);
+  assert.equal((await verifyEngineReceipt(pad, keyPair.publicKey, env)).why, 'shape');
+});
+
+import { engineClaimVerdict, createEngineClaims } from '../src/net/engineFall/engineClaims.js';
+
+test('only mendable refusals are retried', () => {
+  assert.equal(engineClaimVerdict({ ok: true, data: { ok: true } }), 'done');
+  assert.equal(engineClaimVerdict({ ok: true, data: { ok: false, why: 'claimed' } }), 'done');
+  assert.equal(engineClaimVerdict({ ok: true, data: { ok: false, why: 'guest' } }), 'keep');
+  assert.equal(engineClaimVerdict({ ok: false, error: 'receipt', why: 'expired' }), 'done');
+  assert.equal(engineClaimVerdict({ ok: false, error: 'receipt', why: 'clock' }), 'keep');
+  assert.equal(engineClaimVerdict({ ok: false, error: 'no-gate-key' }), 'keep');
+  assert.equal(engineClaimVerdict({ ok: false, error: 'offline' }), 'keep');
+  assert.equal(engineClaimVerdict({ ok: false, error: 'not-yours' }), 'done');
+});
+test('the claim queue pays a receipt once and keeps it while offline', async () => {
+  const r = await mint();
+  let up = false, calls = 0;
+  const said = [];
+  const q = createEngineClaims({
+    claim: async () => { calls++; return up ? { ok: true, data: { ok: true, cinders: 22, hearts: 0, heart: false } } : { ok: false, error: 'offline' }; },
+    nowS: () => NOW_S, me: () => 'acct_abc123', say: (x) => said.push(x), cid: () => '0123456789abcdef',
+  });
+  assert.equal(q.add(r), true);
+  await q.flush();
+  await new Promise((res) => setTimeout(res, 10));
+  assert.equal(q.kept().length, 1);
+  up = true;
+  assert.equal(await q.flush(), 1);
+  assert.equal(q.kept().length, 0);
+  assert.equal(q.add(r), false);
+  assert.ok(said.some((x) => x.includes('22')));
+  assert.ok(calls >= 2);
+});

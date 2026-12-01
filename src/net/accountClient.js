@@ -1292,6 +1292,18 @@ export function accountSerpents({ fetch, storage }) {
 export const claimEventReceipt = (io, receipt) => call(io, '/v1/event/claim', { receipt });
 export const claimStarReceipt = (io, receipt, character, name = null, cid = null) => call(io, '/v1/star/claim', { receipt, character, name, ...(cid ? { cid } : {}) });
 
+export const claimEngineReceipt = (io, receipt, cid = null) => call(io, '/v1/engine/claim', { receipt, ...(cid ? { cid } : {}) });
+export const readEngineCinders = (io) => call(io, '/v1/engine/cinders');
+
+export function accountEngine({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  return {
+    claimEngine: async (receipt, cid = null) => { const i = io(); return i ? claimEngineReceipt(i, receipt, cid) : { ok: false, error: 'no-session' }; },
+    engineCinders: async () => { const i = io(); return i ? readEngineCinders(i) : { ok: false, error: 'no-session' }; },
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
 export function accountStars({ fetch, storage }) {
   const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
   return {
