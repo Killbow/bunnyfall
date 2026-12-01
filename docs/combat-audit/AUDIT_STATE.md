@@ -308,3 +308,7 @@ branch, never merge to main** (main can reach players: the live box pulls `main`
 - R6 and R7 merged into combat/integration; final gate + golden + vite build running. Next: R8 visuals (pixelfx), then
   regenerate the register and update 00/14.
 - FINAL GATE (R0-R7 + F1-F3 + R6.2b) on integration PASSES except vite build (EMFILE on Windows; needs Linux). golden regenerated (4d47de4594). R8 STARTED in worktree r8-visuals. Old worktrees removed.
+- R8 DONE: #313 (pixel ability effects per family + icons, setting "Pixel ability effects" on by default, contact
+  sheets in docs/combat-audit/work/r8-visuals/). Merged into combat/integration. ALL RELEASES R0-R8 + F1-F3 + R6.2b ON
+  combat/integration (169 commits over main). Open: in-game check of effect sizes at first person and icon legibility at
+  hotbar size; l10nExtract skips src/systems/sifrit/sifritArenaHost.js:16 (pre-existing on main); vite build needs Linux.
