@@ -17,6 +17,7 @@ const { ABILITIES } = await import('../../src/combat/abilities/registry.js');
 const { milestoneDelivery } = await import('../../src/combat/abilities/milestones.js');
 const { combinationDelivery } = await import('../../src/combat/abilities/combinations.js');
 const { racialDelivery } = await import('../../src/combat/abilities/racialProfiles.js');
+const { budgetedDelivery } = await import('../../src/combat/abilities/damage.js');
 const { raceByKey } = await import('../../src/characters/races.js');
 const { CAPSTONE_RECOVERY_MS } = await import('../../src/combat/abilities/engine.js');
 const { calculateAttackDamage, registerFormulaOverride } = await import('../../src/combat/formulas.js');
@@ -85,7 +86,8 @@ function sampler(hero, target, weapon) {
 const styles = Map.groupBy(ABILITIES.filter(a => a.category === 'weapon'), a => a.id.split('.')[1]);
 const abilityRows = [], rotationRows = [];
 const RANGED_SKILL = ABILITIES.find(a => a.id === 'weapon.long-bow.power-draw').skills[0];
-const deliveryOf = (id, weapon) => milestoneDelivery(id) ?? combinationDelivery(id, weapon) ?? racialDelivery(id);
+// A racial ability's fatigue is per weapon in hand, as rig.js deliveryFor sets it (M17).
+const deliveryOf = (id, weapon) => milestoneDelivery(id) ?? combinationDelivery(id, weapon) ?? budgetedDelivery(id, racialDelivery(id), weapon ?? null);
 
 // Times every ability of `pool` through the production rig and returns the actions with their sampled beats. A melee
 // ability strike swings with neutral mods (playerWeapon.js ABILITY_SWING, ABL-09); an ability arrow is a StrikeDown shaft.
@@ -189,9 +191,8 @@ for (const rank of RANKS) {
     for (const r of rotationRows.filter(x => x.rank === rank && x.style === style)) WINDOWS.forEach(w => { r[`vsSwing${w}s`] = +(r[`dps${w}s`] / swingRow[`dps${w}s`]).toFixed(2); });
     process.stderr.write(`rank ${rank} ${style} done\n`);
   }
-  // Racial abilities (rank-100 reference hero only, not in the rotations): each on every weapon style it fits, with a
+  // Racial abilities (every hero rank since M19, not in the rotations): each on every weapon style it fits, with a
   // hero of its own race, against that hero's plain swing with the same weapon.
-  if (rank !== 100) continue;
   for (const a of ABILITIES.filter(x => x.category === 'racial')) {
     const d = racialDelivery(a.id);
     if (!d || d.kind === 'self') continue;

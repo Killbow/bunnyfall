@@ -112,3 +112,29 @@ every probe identical.
 - `rig.js` no longer reads `tc.legacyBusy` (coordinator, from r6-2b-martial PR #302: always false once martial
   signatures are retired; `weaponRig.js` still sets it on this base, which is that worker's file).
 - CHANGELOG: one line announcing abilities online (techniques' retirement is already announced by R6.2).
+
+## R6.1f Ability budget per rank and fatigue (branch `combat/r6-1f-budget`; owner decisions M17, M19, M18 no change)
+
+- M19: `abilityBudget.js` gains `ABILITY_RANK` (generated): a factor on each ability's rank-100 scale at the measured
+  hero ranks 25/50/75/100/130 (per weapon template for combinations and racial abilities), linear between, flat past
+  the ends. `damage.js rankFactor` / `budgetSkill`: the factor reads the ability's lowest skill of the actor (a racial
+  ability: the held weapon's skill; no actor, the spellbook: rank 100). `meleeBeatMult` / `shotMult` take the actor;
+  `rig.js` passes the caster. `abilityDps.mjs` now measures racial abilities at every rank. The generator moves a factor
+  half way per pass (low heroes' rounded hits make the ratio slightly non-linear); four passes settle.
+- M17: `ABILITY_FATIGUE` (generated, whole fatigue points; per weapon for combinations and racial abilities) replaces a
+  measured ability's cost (`budgetedDelivery` in the three delivery tables and `rig.js deliveryFor` for racial abilities
+  by weapon in hand), centred so damage per fatigue over a swing's is 0.75 across ranks and weapons. The spellbook chip
+  shows tenths (`spendShown`). Self abilities and linked follow-ups keep their cost.
+- `abilityBudget.mjs --check` (abilityDps.mjs, rank-100 bands unchanged plus M19/M17 at every rank; M19 band 1.27-1.53
+  with the seeded tolerance), before (R6.1) -> after:
+  - ladder/combination/racial use DPS / swing: rank 25 1.22-2.61 -> **1.27-1.44**; rank 50 1.21-2.18 -> **1.28-1.42**;
+    rank 75 1.31-2.07 -> **1.29-1.51**; rank 100 1.29-1.51 -> **1.29-1.51**; rank 130 1.28-1.52 -> **1.29-1.51**.
+  - capstones over their lock: rank 100 2.22-2.27, rank 130 2.24-2.30 -> 2.24-2.26.
+  - damage per fatigue / a swing's: 0.02-0.35 at every rank -> **0.55-0.99** (rank 25 0.56-0.75, 50 0.55-0.77,
+    75 0.56-0.78, 100 and 130 0.58-0.99). PASS (exit 0).
+  - Rotations (60 s, every ability, x swing, min / median / max): rank 25 1.03 / 1.06 / 1.22, 50 1.03 / 1.11 / 1.26,
+    75 1.26 / 1.42 / 1.56, 100 1.32 / 1.48 / 1.58, 130 1.33 / 1.46 / 1.63; 5 s burst at most 2.43 a swing (1.6x the
+    own 60 s rotation). A 60 s rotation spends at most 13% of the pool: fatigue no longer limits abilities.
+- Tests: `combatAbilities.test.mjs` (thrust cost from the delivery), `combatAbilityMilestones.test.mjs` (Jab Chain and
+  Eagle's Rhythm weights with the caster; the axe/unaware arrow check at a rank-50 hero; the ABL-07 cost test reads the
+  fatigue budget; new M19 test of the rank factor). `matchedCombat.mjs` and the `benchmarks.mjs` kit pass the hero.

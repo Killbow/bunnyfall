@@ -34,7 +34,7 @@ import { capstonePower, skyfallPattern } from '../src/combat/abilities/capstones
 import { blowSchedule } from '../src/characters/weaponStates.js';
 import { AUTOAIM, autoaimFoe } from '../src/combat/abilities/autoaim.js';
 import { ABILITY_DAMAGE, abilityScale, meleeBeatMult, shotMult, tunedAbility, tunedDelivery } from '../src/combat/abilities/damage.js';
-import { ABILITY_BUDGET } from '../src/combat/abilities/abilityBudget.js';
+import { ABILITY_BUDGET, ABILITY_FATIGUE } from '../src/combat/abilities/abilityBudget.js';
 import { blowReaches } from '../src/combat/technique/techniqueBlow.js';
 import { buffRounds, buffRoundsForRank, ROUND_SECONDS, utilityBuffRounds, withBuffDuration } from '../src/combat/abilities/buffDuration.js';
 import { racialDelivery } from '../src/combat/abilities/racialProfiles.js';
@@ -109,7 +109,7 @@ test('Jab Chain uses three ordinary animation hit frames and keeps the first tar
     if (beats > 0) assert.equal(blow.chain.target, primary.entity);
     else blow.chain.target = primary.entity;
     const jab = ABILITIES.find(ability => ability.id === PREVIEW_JAB);
-    assert.equal(blow.mult, meleeBeatMult(jab, milestoneDelivery(PREVIEW_JAB).potency, 1 / 3, 0, null));
+    assert.equal(blow.mult, meleeBeatMult(jab, milestoneDelivery(PREVIEW_JAB).potency, 1 / 3, 0, null, entity));
     assert.equal(previewDamage(blow, 100, primary), Math.round(100 * blow.mult));
     beats++;
   }
@@ -673,7 +673,7 @@ test("Eagle's Rhythm rewards consecutive hits and resets on a cover impact", (t)
       if (i < 2) assert.equal(abilityCooldown(entity, PREVIEW_EAGLES_RHYTHM), 0);
     }
     const rhythm = ABILITIES.find(ability => ability.id === PREVIEW_EAGLES_RHYTHM), { potency } = milestoneDelivery(PREVIEW_EAGLES_RHYTHM);
-    const streak = (n) => Math.round(100 * shotMult(rhythm, potency + n * .45, 1));
+    const streak = (n) => Math.round(100 * shotMult(rhythm, potency + n * .45, 1, null, entity));
     assert.deepEqual(shots.map(s => Math.round(100 * s.technique.mult)), [streak(0), streak(1), middleHit ? streak(2) : streak(0)]);
     assert.equal(entity.items[0].stackCount, 1);
     assert.equal(requestHotbarAbility(entity, PREVIEW_EAGLES_RHYTHM).why, 'cooldown');
@@ -721,7 +721,8 @@ test('on-strike procs fire once per ability use per foe, for beats and for arrow
 test('ability arrows take the unaware opening like plain ones, and the archer\'s-axe opening adds (ABL-10, ABL-11)', (t) => {
   offline(t);
   const quiet = 'weapon.short-bow.quiet-shot';
-  const { entity, frame, shots } = fighter(129, SKILLS.Archery, 25);
+  // Rank 50: a rank-25 hero's small rolled hits round too coarsely for a 5% ratio check.
+  const { entity, frame, shots } = fighter(129, SKILLS.Archery, 50);
   entity.items.push({ templateIndex: 131, group: 'Weapons', stackCount: 3 });
   frame();
   assert.ok(requestHotbarAbility(entity, quiet).ok);
@@ -1485,7 +1486,11 @@ test("combinations and racial abilities get the weapon ladders' fatigue and pote
   for (const ability of ABILITIES.filter(entry => entry.category === 'combination' || entry.race)) {
     const delivery = combinationDelivery(ability.id, weapon) ?? racialDelivery(ability.id);
     if (!delivery) continue;
-    if (delivery.capstone) assert.ok(delivery.spend >= 10, ability.id + ' (capstone) keeps its spend');
+    // M17: a measured ability's cost is its fatigue budget (whole points); an unmeasured one keeps the post-pass.
+    const budget = ABILITY_FATIGUE[ability.id];
+    const points = typeof budget === 'number' ? budget : ability.race ? budget?.['*'] : budget?.[120] ?? budget?.['*'];
+    if (points != null) assert.equal(delivery.spend * 64, points, ability.id + ' costs its fatigue budget');
+    else if (delivery.capstone) assert.ok(delivery.spend >= 10, ability.id + ' (capstone) keeps its spend');
     else assert.ok(delivery.spend <= 3, ability.id + ' pays a third of its fatigue');
   }
   assert.deepEqual(tunedDelivery({ kind: 'melee', spend: 7, potency: 1 }), { kind: 'melee', spend: 2, potency: 1.35 });
@@ -1593,4 +1598,21 @@ test('online, abilities run behind the content switch and every beat of a use le
   assert.equal(seqs.length, 3, 'every beat lands on the shared foe');
   assert.equal(new Set(seqs).size, 1, 'one q for the whole use');
   assert.notEqual(blowSeqNow(), seqs[0], 'the next run draws its own sequence');
+});
+
+test('the ability budget holds per rank: a factor per measured hero rank, read from the ranking skill (M19)', async () => {
+  const { ABILITY_RANK } = await import('../src/combat/abilities/abilityBudget.js');
+  const { rankFactor, budgetSkill, abilityScale } = await import('../src/combat/abilities/damage.js');
+  const [id, points] = Object.entries(ABILITY_RANK).find(([key, p]) => key.startsWith('weapon.') && Array.isArray(p) && p.length >= 3);
+  const ability = ABILITIES.find(a => a.id === id);
+  for (const [rank, factor] of points) assert.equal(rankFactor(ability, rank), factor);
+  const [[r0, f0], [r1, f1]] = points;
+  assert.ok(Math.abs(rankFactor(ability, (r0 + r1) / 2) - (f0 + f1) / 2) < 1e-9, 'linear between the points');
+  assert.equal(rankFactor(ability, 5), f0, 'flat below the lowest point');
+  assert.equal(rankFactor(ability, 999), points.at(-1)[1], 'flat past the highest');
+  assert.equal(rankFactor(ability, null), 1, 'the spellbook reads rank 100');
+  const hero = { skills: [] };
+  for (const s of ability.skills) hero.skills[s] = r0;
+  assert.equal(budgetSkill(ability, hero), r0);
+  assert.equal(abilityScale(ability, undefined, r0), abilityScale(ability) * f0);
 });

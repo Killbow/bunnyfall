@@ -26,7 +26,7 @@ import { assignModBundle, hasActiveEffect } from '../../magic/effects.js';
 import { bodyRadius } from '../technique/techniqueBlow.js';
 import { AUTOAIM, advanceReach, autoaimFoe, camToward, shotAimToward, huntableFoes, lockedLanding, lockedReach, sideHop, sideOf,
   yawToward } from './autoaim.js';
-import { meleeBeatMult, shotMult } from './damage.js';
+import { budgetedDelivery, meleeBeatMult, shotMult } from './damage.js';
 import { withBuffDuration } from './buffDuration.js';
 import { playAbilitySfx } from '../../audio/abilitySfx.js';
 import { offsetWayfarerLantern } from './wayfarerLantern.js';
@@ -58,7 +58,10 @@ function cue(recipe, moment, door, place) {
 }
 
 function deliveryFor(id, ctx) {
-  const profile = withBuffDuration(abilityById(id), milestoneDelivery(id) ?? combinationDelivery(id, ctx?.weapon) ?? racialDelivery(id));
+  // A racial ability's fatigue is set per weapon in hand (M17, damage.js budgetedDelivery).
+  const racial = racialDelivery(id);
+  const profile = withBuffDuration(abilityById(id), milestoneDelivery(id) ?? combinationDelivery(id, ctx?.weapon)
+    ?? (racial && budgetedDelivery(id, racial, ctx?.weapon ?? null)));
   if (!profile) return null;
   const spend = profile.spend * FATIGUE_MULTIPLIER;
   const swings = profile.kind === 'self' ? 0 : (profile.beats ?? 1);
@@ -112,7 +115,7 @@ function startMelee(chain, { rig, tc, entity }) {
   }
   const blow = {
     ...markers(cast, entity), weapon: offhand ?? cast.weapon, chain,
-    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
+    mult: meleeBeatMult(cast.ability, profile.potency, stage.share ?? (1 / profile.beats), cast.standBonus ?? 0, cast.weapon ?? null, entity) * (cast.powerMultiplier ?? 1),
     reach: Math.max(reach, chain.reach ?? 0), arc: stage.arcRad ?? 'view', single: !stage.targetCap, feet, yaw,
     control: (final && stage.finishControl) || stage.control, counterBonus: stage.counterBonus,
     targetCap: stage.targetCap, redirect: profile.redirect || !!stage.targetCap, tempo: (stage.tempo ?? profile.tempo ?? 1) * 1.2,
@@ -605,7 +608,7 @@ export function claimAbilityEvents(events, tc) {
       door.fireArrow(shaft?.from ?? cam.pos, shaft?.dir ?? (spread ? abilityLook(aim, aim.yaw + spread) : look), {
         sky: !!shaft, weapon, summoned: shot.summoned, speedScale: milestoneShotSpeedScale(profile),
         technique: {
-          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo, cast.weapon ?? null) * (cast.powerMultiplier ?? 1),
+          ...markers(cast, entity), mult: shotMult(cast.ability, profile.potency + (rhythm?.streak ?? 0) * (profile.rhythm?.bonus ?? 0), profile.ammo, cast.weapon ?? null, entity) * (cast.powerMultiplier ?? 1),
           rangeM: shaft?.rangeM ?? profile.rangeM, weakPointBonus: profile.weakPointBonus, armorPierce: profile.armorPierce,
           linearRadius: profile.linearRadius, control: profile.control, onResolve, trail,
           execution: profile.execution, projectileScale: profile.projectileScale,

@@ -7,6 +7,7 @@ import { learnedAbility, restoreAbilityProgress, saveAbilityProgress, syncAbilit
 import { createAbilityEngine } from '../src/combat/abilities/engine.js';
 import { PREVIEW_THRUST, requestHotbarAbility, stepAbilityRig, abilityCooldown, offsetAbilities } from '../src/combat/abilities/rig.js';
 import { PlayerWeapon } from '../src/combat/playerWeapon.js';
+import { milestoneDelivery } from '../src/combat/abilities/milestones.js';
 import { requestUtility, stepUtilityTimers, utilityCooldown } from '../src/combat/abilities/utility.js';
 import { utilityProfile } from '../src/combat/abilities/utilityProfiles.js';
 import { removeBundleNamed, applySpell, hasActiveEffect, entityIsParalyzed, tickActiveEffects } from '../src/magic/effects.js';
@@ -486,7 +487,7 @@ test('offline preview reaches the weapon machine and restores cleanly between sa
   assert.equal(pw.machine.state, 'Idle');
   assert.ok(stepAbilityRig(0.25, tc));
   assert.equal(pw.machine.state, 'StrikeUp');
-  assert.equal(entity.fatigue, 936);
+  assert.equal(entity.fatigue, 1000 - milestoneDelivery(PREVIEW_THRUST).spend * 64);
   assert.ok(abilityCooldown(entity, PREVIEW_THRUST) > 0);
   assert.deepEqual(pw.resolveHit([{ entity: { isPlayer: true } }, { entity: { peer: true } }, { entity: { bout: 1 } }], entity,
     () => assert.fail('A player, a peer or an arena bout reached the ability hit test')), []);

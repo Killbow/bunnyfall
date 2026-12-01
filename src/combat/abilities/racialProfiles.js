@@ -1,6 +1,6 @@
 import { raceById, raceByKey } from '../../characters/races.js';
 import { RACIAL_BUFF_ROUNDS, ROUND_SECONDS } from './buffDuration.js';
-import { tunedDelivery } from './damage.js';
+import { budgetedDelivery, tunedDelivery } from './damage.js';
 
 const racialSeconds = RACIAL_BUFF_ROUNDS * ROUND_SECONDS;
 
@@ -92,5 +92,5 @@ const pilots = new Map([
 ]);
 
 // Racial abilities get the weapon ladders' fatigue and potency post-pass (ABL-07).
-for (const [id, profile] of pilots) pilots.set(id, tunedDelivery(profile));
+for (const [id, profile] of pilots) pilots.set(id, budgetedDelivery(id, tunedDelivery(profile)));
 export const racialDelivery = id => pilots.get(id) ?? null;

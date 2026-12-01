@@ -163,7 +163,7 @@ function abilityKit(weapon, player) {
     const count = ranged ? Math.min(d.ammo, d.rain?.perTarget ?? d.ammo) : (d.stages?.length ?? d.beats ?? 1);
     const beats = Array.from({ length: count }, (_, i) => ({
       at: (d.windUpMs + (d.activeMs * (i + 0.5)) / count) / 1000,
-      mult: power * (ranged ? shotMult(a, d.potency, d.ammo, weapon) : meleeBeatMult(a, d.potency, d.stages?.[i]?.share ?? 1 / count, 0, weapon)),
+      mult: power * (ranged ? shotMult(a, d.potency, d.ammo, weapon, player) : meleeBeatMult(a, d.potency, d.stages?.[i]?.share ?? 1 / count, 0, weapon, player)),
     }));
     return { id: a.id, capstone: !!d.capstone && a.rank === 100, cooldown: d.cooldownMs / 1000, lock: (d.windUpMs + d.activeMs + d.recoveryMs) / 1000, beats };
   }).filter(Boolean);

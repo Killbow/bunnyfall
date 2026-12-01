@@ -40,7 +40,7 @@ tags:
 
 Fix plan R6.1 bounds abilities before they go online.
 
-**Budget.** Each ability's beats are scaled so its damage per second while in use is a set multiple of a plain swing with the same weapon (ladder 1.3-1.5x, capstones 2.25x over their lock). Before R6.1 ladder abilities ran 0.95-3.4x and capstones 1.4-7.6x at the rank-100 hero.
+**Budget.** Each ability's beats are scaled so its damage per second while in use is a set multiple of a plain swing with the same weapon (ladder 1.3-1.5x, capstones 2.25x over their lock). Before R6.1 ladder abilities ran 0.95-3.4x and capstones 1.4-7.6x at the rank-100 hero. Since M19 the scale has a factor per hero rank, so a rank-25 hero sees 1.27-1.44x (was 1.22-1.73x) and a rank-75 one 1.29-1.51x (was up to 2.07x). Since M17 an ability's fatigue buys 0.55-0.99x of what a swing's buys (was 0.02-0.33x).
 
 **Shields.** A recast used to refill the pool (war axe: 6.3% of maximum health a second under fire). Now a recast refreshes a live shield, a larger pool adds only its excess over `abilityPool`, and a broken ability shield stays empty until it expires: 0.41% a second (`shieldSustain.mjs`).
 
