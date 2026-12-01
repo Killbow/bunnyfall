@@ -15,6 +15,7 @@ import { MINUTES_PER_DAY, dayOfYear } from '../world/gameDate.js';
 import { SOUL_TRAP_TEMPLATE } from '../magic/mysticism.js';
 import { ILIAC_CARD_TEMPLATE, CARD_PACK_TEMPLATE } from '../cards/iliacItems.js';
 import { goodOfTemplate } from '../systems/naval/tradeGoods.js';
+import { isLandGood } from './overland/landGoods.js'; // BUNNYFALL
 import { landSold } from '../justice/stolenGoods.js';
 import { OIL_TEMPLATE, ARROW_TEMPLATE, addItem } from '../items/inventory.js';
 import { FACTION_TYPES } from '../formats/factionFile.js';
@@ -106,6 +107,7 @@ export const shopBuysItem = (buildingType, item) => (SHOP_BUYS_GROUPS[buildingTy
   && item.templateIndex !== ILIAC_CARD_TEMPLATE
   && item.templateIndex !== CARD_PACK_TEMPLATE
   && !goodOfTemplate(item.templateIndex)
+  && !isLandGood(item) // BUNNYFALL: shops neither stock nor buy overland goods
   && item.templateIndex !== BOAT_PARTS_TEMPLATE && item.templateIndex !== BOAT_DEED_TEMPLATE
   && !(isOnlinePage() && isEndlessStock(item));
 

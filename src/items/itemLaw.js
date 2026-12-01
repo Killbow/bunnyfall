@@ -60,6 +60,7 @@ import '../systems/naval/comeSailAwayItems.js';
 import '../systems/naval/navalStores.js';
 import '../systems/naval/tradeGoods.js';
 import '../systems/naval/treasureCharts.js';
+import '../trade/overland/landGoods.js'; // BUNNYFALL: overland trade goods
 
 // A finding names the law version that made it. Bump this on any rule change, so older findings can be asked again.
 // 17: craft mods must lie in their recipe's lawful range (EQP-01); `craftMods` and `heirloom` are declared fields.
