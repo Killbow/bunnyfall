@@ -142,7 +142,7 @@ test('bazaarBetwixt spatial hysteresis, platform clamping, and wire validation',
   assert.ok(song.events.every((e) => e.type === 'programChange' || e.type === 'controller' || e.type === 'noteOn'));
 });
 
-test('psijicSeals D1 ledger rejects guests, grants nothing at first, takes staff grants, and deduplicates retries', async () => {
+test('psijicSeals D1 ledger rejects guests, grants the R3 Seal once, takes staff grants, and deduplicates retries', async () => {
   const db = makeD1Sqlite();
   db.raw.prepare('INSERT INTO players (id, handle, guest_name, created_at, last_seen) VALUES (?, ?, ?, ?, ?)').run('guest_1', null, 'Guest#1111', 1000, 1000);
   db.raw.prepare('INSERT INTO players (id, handle, guest_name, created_at, last_seen) VALUES (?, ?, ?, ?, ?)').run('acct_1', 'celarusfan', 'Wanderer#2222', 1000, 1000);
@@ -160,11 +160,17 @@ test('psijicSeals D1 ledger rejects guests, grants nothing at first, takes staff
   const guestRows = db.raw.prepare('SELECT COUNT(*) AS n FROM psijic_seals WHERE account_id = ?').get('guest_1');
   assert.equal(Number(guestRows?.n ?? 0), 0);
 
-  assert.equal(PSIJIC_SEAL_EPOCH, 0, 'no Seal is handed out yet');
+  // R3 migration (D16): epoch 1 hands every linked account one Seal, the free Firmament and path reset, once.
+  assert.equal(PSIJIC_SEAL_EPOCH, 1, 'the R3 reset Seal');
   const b1 = await sealsBalanceOf({ db, nowS: 1002 }, linkedPlayer);
-  assert.deepEqual(b1, { ok: true, balance: 0, epoch: 0 });
+  assert.deepEqual(b1, { ok: true, balance: 1, epoch: 1 });
+  const b1Again = await sealsBalanceOf({ db, nowS: 1002 }, linkedPlayer);
+  assert.deepEqual(b1Again, { ok: true, balance: 1, epoch: 1 }, 'a second read grants nothing more');
   const linkedRows = db.raw.prepare('SELECT COUNT(*) AS n FROM psijic_seal_ledger WHERE account_id = ?').get('acct_1');
-  assert.equal(Number(linkedRows?.n ?? 0), 0, 'a first balance read writes no grant');
+  assert.equal(Number(linkedRows?.n ?? 0), 1, 'the first balance read writes one epoch grant');
+  const sFree = await spendPsijicSeal({ db, nowS: 1002 }, linkedPlayer, { rid: 'respec_r3_free_1', character: 'char_a' });
+  assert.equal(sFree.ok, true);
+  assert.equal('balance' in sFree ? sFree.balance : -1, 0, 'the R3 Seal pays for one reset');
 
   const sEmpty = await spendPsijicSeal({ db, nowS: 1003 }, linkedPlayer, { rid: 'respec_at_zero_1' });
   assert.deepEqual(sEmpty, { error: 'seals-short', balance: 0 });
@@ -197,22 +203,25 @@ test('psijicSeals D1 ledger rejects guests, grants nothing at first, takes staff
   assert.equal('repeat' in g1Retry ? g1Retry.repeat : false, true);
   assert.equal('balance' in g1Retry ? g1Retry.balance : -1, 2);
 
-  // A later epoch bump grants exactly one Seal, once, to accounts with a row and to accounts without one.
-  const e1 = await ensureSealsAccountRow({ db, nowS: 1010 }, 'acct_1', 1);
+  // A later epoch bump grants exactly one Seal, once, to accounts with a row; an account without one gets every step.
+  const e1 = await ensureSealsAccountRow({ db, nowS: 1010 }, 'acct_1', 2);
   assert.equal(e1.balance, 3);
-  const e1Again = await ensureSealsAccountRow({ db, nowS: 1011 }, 'acct_1', 1);
+  const e1Again = await ensureSealsAccountRow({ db, nowS: 1011 }, 'acct_1', 2);
   assert.equal(e1Again.balance, 3);
-  const fresh = await ensureSealsAccountRow({ db, nowS: 1012 }, 'admin_1', 1);
-  assert.equal(fresh.balance, 1);
-  assert.equal((await ensureSealsAccountRow({ db, nowS: 1013 }, 'admin_1', 1)).balance, 1);
+  const fresh = await ensureSealsAccountRow({ db, nowS: 1012 }, 'admin_1', 2);
+  assert.equal(fresh.balance, 2);
+  assert.equal((await ensureSealsAccountRow({ db, nowS: 1013 }, 'admin_1', 2)).balance, 2);
   const epochRows = db.raw.prepare("SELECT COUNT(*) AS n FROM psijic_seal_ledger WHERE reason = 'epoch-grant'").get();
-  assert.equal(Number(epochRows?.n ?? 0), 2);
+  assert.equal(Number(epochRows?.n ?? 0), 3);
 
+  // Offline: a character from before R3 (no epoch in its save) gets the R3 Seal once.
   const offline = /** @type {any} */ ({});
-  assert.equal(ensureOfflinePsijicSeals(offline), 0, 'no offline Seal yet');
+  assert.equal(ensureOfflinePsijicSeals(offline), 1, 'the R3 offline Seal');
+  assert.equal(ensureOfflinePsijicSeals(offline), 1, 'granted once');
+  assert.equal(spendOfflinePsijicSeal(offline).ok, true);
   assert.equal(spendOfflinePsijicSeal(offline).ok, false);
-  assert.equal(ensureOfflinePsijicSeals(offline, 1), 1);
-  assert.equal(ensureOfflinePsijicSeals(offline, 1), 1, 'an offline epoch bump grants once');
+  assert.equal(ensureOfflinePsijicSeals(offline, 2), 1);
+  assert.equal(ensureOfflinePsijicSeals(offline, 2), 1, 'an offline epoch bump grants once');
   assert.equal(epochSealsDue(1, 1), 0);
 });
 
@@ -232,7 +241,7 @@ test('characterRespec, banked revert, Oghma +30 preservation, Customs, and Thral
   hero.masteryPrompted = [SKILLS.Destruction];
   hero.oghmaLevelUp = true;
 
-  assert.equal(ensureOfflinePsijicSeals(hero), 0);
+  assert.equal(ensureOfflinePsijicSeals(hero), 1, 'a new offline character holds the R3 Seal');
   hero.psijicSeals = 1;
   assert.equal(spendOfflinePsijicSeal(hero).ok, true);
 

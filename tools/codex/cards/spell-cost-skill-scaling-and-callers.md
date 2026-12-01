@@ -14,6 +14,7 @@ files:
   - "src/characters/enemyCasting.js"
   - "src/magic/absorption.js"
   - "src/magic/enchantments.js"
+  - "src/magic/spellRefund.js"
 routes: []
 tables: []
 replacesBible:
@@ -29,6 +30,7 @@ invariants:
   - "`calculateCastCost`: cost mods run first, together take at most `COST_CUT_MOST` (50) percent off, then `CAST_COST_FLOOR` (5) applies; only a free cast goes under it."
   - "`applySpell` lands a repeated effect's magnitude and chance at its duplicate weight; `spellPowerMult` multiplies potency, spell power and the cast's `castEfficiency` (`raw / paid`) through the sustained composite and divides the efficiency back out."
   - "`spellPierce` sums every registered pierce source and returns at most `PIERCE_MOST` (25) points (R3.7, MAG-16)."
+  - "R3 migration (D7): `refundRepricedSpells` (`src/magic/spellRefund.js`, called by `restorePlayer` on load) pays back `legacyScribeGold` for every scribed spell whose cast price rose, once per character (`spellRefundEpoch` in the save; a snapshot without it writes the epoch)."
 traps:
   - "`classicCastingCost` (enchantment points) still uses `skillScaledCost` with the old online rule past 100."
   - "A bigger made spell is never cheaper per point, so 'most efficient' picks need an sp budget."

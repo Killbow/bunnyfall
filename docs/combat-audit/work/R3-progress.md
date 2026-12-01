@@ -201,3 +201,24 @@ and throws if pierce passes 25.
 
 Acceptance: sum of sources 55 -> spellPierce **25** (was 55); a Willpower-50 target's saving throw 5 -> **30** (55 with
 none), so the landed share of a damage spell goes from 0.995 to about 0.83 (0.555 unpierced).
+
+## R3 migration (branch `combat/r3-migration`, base `combat/r3-7-pierce`)
+
+Done:
+- D16: `PSIJIC_SEAL_EPOCH` 0 -> 1 (`src/systems/psijicSealsLaw.js`). How it is consumed: online, the account service's
+  `ensureSealsAccountRow` (every balance read and spend) adds `epoch - epoch_granted` Seals to a linked account once
+  (upsert guarded by `epoch_granted < epoch`, ledger row `epoch-grant` with rid `epoch:<account>:1`, INSERT OR IGNORE);
+  guests get none (`seals-need-account`). Offline, `ensureOfflinePsijicSeals` runs at chargen and on every load and
+  stores `psijicSealEpoch`, so each offline character gets one Seal, once. The account service imports the same
+  constant from `src/`, so no server change or route is needed. A Seal pays for a full character reset (Firmament,
+  path, specializations) at Master Celarus. Online it is one per linked account, not per character.
+- D7: `src/magic/spellRefund.js` `refundRepricedSpells(entity)`, called by `restorePlayer` on load (both lanes): for
+  every scribed spell (custom, index -1 to above the ready-made band, not Balyna's Healing Touch, a signature, a beast or
+  blood power) whose cast price at the character's current level and skills, before cost modifiers, rose
+  (`repricedCastSp > legacyCastSp`), it pays back `legacyScribeGold` (the Spell Maker's pre-R3.5 gold). Idempotent:
+  `spellRefundEpoch` in the save (1); `snapshotPlayer` writes 1 for a character without it, so a character created after
+  R3 never qualifies. Nothing is deleted. Ready-made and signature spells bought in shops are not refunded (no record of
+  what was paid).
+- Probes: `tools/bazaarRespecProbe.mjs` now asserts the R3 Seal (one per linked account and offline character, once;
+  spends for one reset; a later bump adds one more); new `tools/spellRefund.test.mjs` (both lanes: refund once, only
+  scribed spells whose price rose, nothing deleted, idempotent).

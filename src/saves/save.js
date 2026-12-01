@@ -33,6 +33,7 @@ import { tidyFoodInventory } from '../systems/survival/foodInventory.js';
 import { restackStones, nameEmbers, PORTAL_GIFT, givePortalGift } from '../worldEvents/gateSpoils.js';
 import { WALLET_GIFT, giveWalletGift } from '../items/walletItem.js';
 import { ensureOfflinePsijicSeals } from '../systems/psijicSealsLaw.js';
+import { SPELL_REFUND_EPOCH, refundRepricedSpells } from '../magic/spellRefund.js';
 import { sanitizeParkedRespec } from '../characters/characterRespec.js';
 import { LOCKPICK_GIFT, giveLockpickGift } from '../systems/lockpick/lockpickItem.js';
 import { BINDER_GIFT, giveBinderGift, cleanBinders } from '../cards/iliacItems.js';
@@ -196,6 +197,8 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   snap.walletGift = Number.isSafeInteger(entity.walletGift) ? entity.walletGift : WALLET_GIFT;
   snap.psijicSeals = Number.isSafeInteger(entity.psijicSeals) && entity.psijicSeals >= 0 ? entity.psijicSeals : 0;
   snap.psijicSealEpoch = Number.isSafeInteger(entity.psijicSealEpoch) && entity.psijicSealEpoch >= 0 ? entity.psijicSealEpoch : 0;
+  // R3 migration (D7): a character saved after R3 owes no scribe refund; one restored from an older save gets it once.
+  snap.spellRefundEpoch = Number.isSafeInteger(entity.spellRefundEpoch) ? entity.spellRefundEpoch : SPELL_REFUND_EPOCH;
   snap.parkedRespec = sanitizeParkedRespec(entity.parkedRespec);
   snap.lastRespecRid = typeof entity.lastRespecRid === 'string' && entity.lastRespecRid.length <= 80 ? entity.lastRespecRid : null;
   snap.lockpickGift = Number.isSafeInteger(entity.lockpickGift) ? entity.lockpickGift : LOCKPICK_GIFT;
@@ -454,6 +457,7 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
   entity.walletGift = Number.isSafeInteger(snap.walletGift) ? snap.walletGift : 0;
   entity.psijicSeals = Number.isSafeInteger(snap.psijicSeals) && snap.psijicSeals >= 0 ? snap.psijicSeals : 0;
   entity.psijicSealEpoch = Number.isSafeInteger(snap.psijicSealEpoch) && snap.psijicSealEpoch >= 0 ? snap.psijicSealEpoch : 0;
+  entity.spellRefundEpoch = Number.isSafeInteger(snap.spellRefundEpoch) && snap.spellRefundEpoch >= 0 ? snap.spellRefundEpoch : 0;
   entity.parkedRespec = sanitizeParkedRespec(snap.parkedRespec);
   entity.lastRespecRid = typeof snap.lastRespecRid === 'string' && snap.lastRespecRid.length <= 80 ? snap.lastRespecRid : null;
   entity.lockpickGift = Number.isSafeInteger(snap.lockpickGift) ? snap.lockpickGift : 0;
@@ -561,6 +565,11 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
       + `${spellsByIndex ? '' : ' (SPELLS.STD not loaded yet)'} - HELD, not dropped:`, _pending);
   }
   seedCustomSpellIndex(entity.spells);
+  // R3 migration (D7): made spells reprice at cast (R3.5); the scribe gold of each one whose price rose comes back once.
+  if (load) {
+    const refund = refundRepricedSpells(entity);
+    if (refund.gold > 0) console.info(`[save] R3: ${refund.gold} gold refunded for ${refund.spells.length} repriced spell(s)`);
+  }
   if (snap.arcanePath === undefined && !arcMirrored && !entity.arcanePath) {
     const witnessed = pathWitnessed(entity.spells, entity.masteredSkills);
     if (witnessed) { entity.arcanePath = witnessed; entity.pathPrompted = true; }

@@ -1,7 +1,8 @@
 // @ts-check
 
-// No Seal is handed out yet. Raising this grants every account and offline character one Seal per step, once.
-export const PSIJIC_SEAL_EPOCH = 0;
+// Raising this grants every linked account and offline character one Seal per step, once.
+// 1 (fix plan R3 migration, owner decision D16): the free Firmament and path reset that ships with the R3 rebalance.
+export const PSIJIC_SEAL_EPOCH = 1;
 export const PSIJIC_SEAL_RID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 export const PSIJIC_SEAL_GRANT_MAX = 100;
 

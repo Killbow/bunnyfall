@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- New: Everyone gets one free Psijic Seal for a free character reset (Firmament stars and paths included) with this combat rebalance. Online it is one per account (sign in with your account to receive it); offline one per character.
+- New: If a spell you made at the Spell Maker costs more magicka now, the gold you paid to make it is given back to you the first time you load your character. Your spells all stay in your spellbook.
 - Changed: Spell pierce from all your gear, stars and paths together now lowers an enemy's saving throw by at most 25 points (it could reach 55, which meant enemies almost never resisted your spells).
 - Changed: Magicka you get back from hits and spells (Soul Lance, Unravel, Beguile, the Battlemage's Panoply, Arcane Conduit) now comes from one small pool that refills over time, so it tops you up but can no longer keep you casting forever. Soul Lance gives back at most a quarter of what it cost, and the Panoply refunds once per spell, on your first hit after it.
 - Changed: Magicka from a kill (Wellspring, Soul Siphon, Firmament stars, Death's Due, Soul Well, the Wyrd harvest) adds up to at most 15% of your magicka per kill.
