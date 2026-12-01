@@ -487,7 +487,7 @@ import { appStorage } from '../platform/appStorage.js';
 import { skyClassicMinutes, wallMsForSkyMinutes } from '../net/skyLaw.js';
 import { isWorldRoom, sharedClassicMinutes, wallMsForClassicMinutes } from '../net/wire.js';
 import { connectSkins, onSkinsChange, setLookSkin } from '../characters/customSkins.js';
-import { createSkinLooks, setCurrentSkinLooks } from '../characters/skinLooks.js';
+import { createSkinLooks, setCurrentSkinLooks, currentSkinLooks } from '../characters/skinLooks.js';
 import { readSkinSituation } from '../characters/skinSituation.js';
 import { RemotePlayers, composeLook, createSightCache, PEER_ARCHIVE } from '../net/remotePlayers.js';
 import { eotbBody } from '../player/eotbBody.js';
@@ -8969,7 +8969,7 @@ const _pixelOrder = [];
     get tvHeldWhy() { return tvHeldWhy; },
   });
   function frame(now) {
-    if (!frameAlive(_frameToken)) { setCurrentSkinLooks(null); setLookSkin(undefined); farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }
+    if (!frameAlive(_frameToken)) { if (currentSkinLooks() === skinLooks) { setCurrentSkinLooks(null); setLookSkin(undefined); } farmingMode?.dispose(); destroyWorldPlaque(); worldAddons.dispose(); return; }
     if (frameCapSkip(now)) { requestAnimationFrame(frame); return; }
     frameBegin(now); _canvasSize();
     beginInputFrame(latch.edge); csaInputFrame();
