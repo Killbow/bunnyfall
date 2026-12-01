@@ -5,6 +5,7 @@ domain: combat
 kind: subcard
 parent: damage-and-hit-resolution-across-modes
 files:
+  - src/combat/abilities/rig.js
   - src/net/peerBlowLaw.js
   - src/net/wire.js
   - src/net/relayCfg.js
@@ -31,7 +32,7 @@ invariants:
   - "The relay meters hits per (striker, owner) pair with `hitPairGate`, then the owner's `HIT_ROOM_HZ_MAX` 160 (NET-08)."
 traps:
   - "Every bound must pass an honest older client (no `q`, no stamps): `netProbe.mjs` 1c (e) replays the extreme tier, bursts and a 16-body cleave under enforce."
-  - "Outgoing frames carry `q` = the cast id or `blowSeqNow()`, drawn above the cast ids so the two never meet."
+  - "Outgoing frames carry `q` = the cast id or `blowSeqNow()`, drawn above the cast ids so the two never meet. An ability use keeps one `q` for every beat and arrow (R6.4: rig.js `markers` draws `newBlowSeq()`, `holdAbilitySeq` -> `holdBlowSeq` before the host sends); `abilityBeats.mjs` replays every damaging ability under enforce: no beat refused or clipped."
 dfu: []
 tags:
   - combat

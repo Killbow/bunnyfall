@@ -3,8 +3,9 @@
 // swingBlow/blowMult, the opening pool and the martial rider listeners for the online legacy path).
 // Ratios are against a plain swing of the same hero and weapon on a neutral target (aware, facing, full health).
 // Run: node tools/combatAudit/maxHitChain.mjs            (offline: abilities on, ?abilities)
-//      node tools/combatAudit/maxHitChain.mjs --online   (online: abilities off, mastery past 100 on, martial signatures;
-//                                                         R6.2 retired the item techniques: their lines are passives)
+//      node tools/combatAudit/maxHitChain.mjs --online   (online: mastery past 100 on, martial signatures; R6.2 retired
+//                                                         the item techniques: their lines are passives; R6.4 abilities
+//                                                         on behind the combatAbilities content switch)
 const ONLINE = process.argv.includes('--online');
 globalThis.location = { search: ONLINE ? '?online' : '?abilities' };
 const { makeHero, makeWeapon, timeAbility, scene, mulberry } = await import('./ablRig.mjs');
@@ -140,7 +141,7 @@ if (!ONLINE) {
   for (const [l, m, k] of rows) console.log(`${l.padEnd(78)} ${m.toFixed(1).padStart(8)}  x${k.toFixed(2)}`);
   abilityChains();
 } else {
-  // Online: abilities are off; the live burst is a martial signature on the WeaponTechnique key. R6.2 (D14a): an item's
+  // Online: a martial signature on the WeaponTechnique key, then the abilities (R6.4). R6.2 (D14a): an item's
   // technique line no longer answers the key (no technique path); it is a passive on the item's own blows.
   const rows = [];
   const mace = makeWeapon(124);
@@ -190,4 +191,8 @@ if (!ONLINE) {
   rows.push(['plain swing, unaware + behind + backstab, no path (for scale)', avg(r => one(plainHero, foeOf(false, true), { backstab: true, rolls: r }))]);
   console.log(`ONLINE (?online): mean damage per press and per landed press, ${N} seeded draws, multiples of the first row`);
   for (const [l, m] of rows) console.log(`${l.padEnd(86)} ${m.press.toFixed(1).padStart(8)}  x${(m.press / ref.press).toFixed(2)}   per hit ${m.hit.toFixed(1).padStart(7)}  x${(m.hit / ref.hit).toFixed(2)}   vs StrikeDown x${(m.hit / refDown.hit).toFixed(2)}`);
+  // R6.4: abilities run online behind the combatAbilities content switch (mastery past 100 in the reference swing).
+  setPlayerDoor(null);
+  if (abilitiesEnabled()) abilityChains();
+  else console.log('abilities are off online (contentOff.js combatAbilities): no ability rows');
 }

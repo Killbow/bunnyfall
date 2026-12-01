@@ -2,7 +2,9 @@ import { abilityById } from './registry.js';
 import { learnedAbility } from './progress.js';
 import { racialKey } from './racialProfiles.js';
 
-const blockedActor = (ctx) => !ctx?.enabled || ctx.online || ctx.duel || ctx.entity?.peer || ctx.entity?._mentor || ctx.entity?.isInBeastForm;
+// R6.4: an online player may use abilities (ABL-01). Duels (PvP stays off, D14b), a peer (its abilities run on its own
+// client and arrive as hits), a mentor and beast form stay refused.
+const blockedActor = (ctx) => !ctx?.enabled || ctx.duel || ctx.entity?.peer || ctx.entity?._mentor || ctx.entity?.isInBeastForm;
 
 export const CAPSTONE_RECOVERY_MS = 28000;
 const isCapstone = ability => ability?.rank === 100 && (ability.category === 'weapon' || ability.category === 'combination');

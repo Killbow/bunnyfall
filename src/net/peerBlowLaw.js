@@ -71,6 +71,19 @@ export function blowSeqNow() {
   return _seqOpen;
 }
 
+/** R6.4: a fresh sequence from the same span, kept by one ability use for every beat and arrow it lands. */
+export const newBlowSeq = () => SEQ_BASE + (_seqN++ % SEQ_SPAN);
+/**
+ * R6.4 (Review focus 5): this synchronous run's frames carry `q` - a beat or arrow of the ability use that owns it - so
+ * the owner's rate counts a multi-beat use as one action (its later beats ride the same token while they fit the group).
+ * @param {unknown} q
+ */
+export function holdBlowSeq(q) {
+  if (!Number.isSafeInteger(q)) return;
+  if (_seqOpen == null) void Promise.resolve().then(() => { _seqOpen = null; });
+  _seqOpen = /** @type {number} */ (q);
+}
+
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const v3ok = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 

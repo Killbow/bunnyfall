@@ -3,10 +3,13 @@ import { utilityProfile } from './utilityProfiles.js';
 import { racialKey } from './racialProfiles.js';
 import { pageHas, pageParam } from '../../platform/pageQuery.js';
 import { isOnlinePage } from '../../platform/onlineLane.js';
+import { contentOn } from '../../mods/contentOff.js';
 
 export const COMBAT_PREVIEW_PRESET = 'combat-preview';
-export const abilitiesEnabled = () => !isOnlinePage()
-  && (pageHas('abilities') || pageParam('test') === COMBAT_PREVIEW_PRESET);
+// R6.4 (D14e): abilities run online behind the `combatAbilities` content switch; offline they stay a preview (?abilities
+// or the Combat Preview test character).
+export const abilitiesEnabled = () => contentOn('combatAbilities')
+  && (isOnlinePage() || pageHas('abilities') || pageParam('test') === COMBAT_PREVIEW_PRESET);
 
 const VERSION = 1;
 const loads = new WeakMap();

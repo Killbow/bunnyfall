@@ -51,6 +51,14 @@ import { BLOW_TOPS, blowRoom, openBlowCeiling, closeBlowCeiling } from '../../sr
 import { registerWeaponBlowMod } from '../../src/characters/entityMods.js';
 import { beastStatBonus, beastSkillBonus } from '../../src/combat/balance/offence.js';
 import { SKILLS } from '../../src/characters/skills.js';
+import { ABILITIES } from '../../src/combat/abilities/registry.js';
+import { milestoneDelivery } from '../../src/combat/abilities/milestones.js';
+import { meleeBeatMult, shotMult } from '../../src/combat/abilities/damage.js';
+import { capstonePower } from '../../src/combat/abilities/capstones.js';
+import { CAPSTONE_RECOVERY_MS } from '../../src/combat/abilities/engine.js';
+import { ABILITY_SWING } from '../../src/combat/playerWeapon.js';
+import { abilitiesEnabled } from '../../src/combat/abilities/progress.js';
+import { skillValue } from '../../src/characters/skills.js';
 import { allRecords, REF_TARGET } from './magicCatalogue.mjs';
 import { best, spellOfSlots } from './magicSpellmaker.mjs';
 
@@ -70,13 +78,18 @@ const setLane = (t) => { globalThis.location = { search: t.online ? '?online' : 
 // new/early/mid/end: heroMeasure.buildAt stats, weapon metal and skills for that level, no item layers (production only).
 // opt: L30 online, effective skill 140 (raw 200 mastered), all stats 100, Daedric, realistic item + registry layers.
 // extreme: L45 online, all stats 115 (Firmament statMax 15 each), crit 140, every blow registry at its BLOW_TOPS ceiling.
+// optAbilities (R6.4): opt with the combat abilities on (the combatAbilities content switch): the weapon builds use their
+// weapon's four ladder abilities in a priority rotation (see abilityKit below).
 // Representative foe HP = the native encounter pool median. R4.3 (13 C5): monsters grow past their row level, so the
 // medians are enemyDatasets.mjs --levels 1,5,15,30,45 (DEX tables, early-slot rule): 16.3 / 37.7 / 89.1 / 206.1 / 326.8
 // (were 20 / 40 / 82 / 115 / 139, a pool that stopped growing at level 22).
 const TIERS = [
   { id: 'new', L: 1, repHp: 16 }, { id: 'early', L: 5, repHp: 38 }, { id: 'mid', L: 15, repHp: 89 },
-  { id: 'end', L: 30, repHp: 206 }, { id: 'opt', L: 30, repHp: 206, online: true }, { id: 'extreme', L: 45, repHp: 327, online: true, all: true },
+  { id: 'end', L: 30, repHp: 206 }, { id: 'opt', L: 30, repHp: 206, online: true },
+  { id: 'optAbilities', L: 30, repHp: 206, online: true, abilities: true }, { id: 'extreme', L: 45, repHp: 327, online: true, all: true },
 ];
+// R6.4: the abilities-on tier holds the builds that fight with a weapon and no spells, outside beast form (refused there).
+const abilityBuild = (b) => !!b.weapon && !b.spells && !b.beast;
 function tierStats(t) {
   if (!t.online) { const B = buildAt(t.L); return { B, str: B.STR, skill: B.LB, crit: B.crit, mat: B.wmat, s: { strength: B.STR, agility: B.AGI, endurance: B.END, speed: B.SPD, luck: B.LUC, willpower: B.WIL, intelligence: Math.max(50, B.STR) } }; }
   const v = t.all ? 115 : 100;
@@ -132,6 +145,30 @@ const STD = allRecords().filter((s) => s.source === 'SPELLS.STD');
 const FIREBALL = STD.find((s) => /^fireball$/i.test(s.name));
 const DOT = spellOfSlots([{ type: 1, subType: 0, settings: { magnitudeBaseLow: 1, magnitudeBaseHigh: 2, magnitudeLevelBase: 99, magnitudeLevelHigh: 100, magnitudePerLevel: 1, durationBase: 1, durationMod: 1, durationPerLevel: 1 } }], 2);
 
+// --- the abilities-on tier's kit (R6.4) -------------------------------------------------------------------------------
+// The weapon's four ladder abilities (ranks 25-100, the hero's skill reaches all), as the production delivery times them
+// (wind-up, active and recovery; cooldown; a capstone's shared 28 s recovery) with the production beat multipliers
+// (damage.js meleeBeatMult / shotMult, the R6.1 budget; capstonePower for the capstone). Each beat is a production blow
+// (calculateAttackDamage with the ability's neutral swing, ABILITY_SWING; an arrow as a plain shaft) times its
+// multiplier, on a neutral foe (no conditional bonus). Rotation: the highest-ranked ready ability, else a plain blow.
+// Composed: the rig's real lock can run a few frames longer than wind-up + active + recovery, and fatigue is not spent.
+function abilityKit(weapon, player) {
+  if (!weapon || !abilitiesEnabled()) return [];
+  return ABILITIES.filter((a) => a.category === 'weapon' && a.templates?.includes(weapon.templateIndex)).sort((a, b) => b.rank - a.rank).map((a) => {
+    const d = milestoneDelivery(a.id);
+    if (!d || d.kind === 'self') return null;
+    const skill = a.skills.reduce((lo, id) => (skillValue(player, id) < skillValue(player, lo) ? id : lo));
+    const power = d.capstone ? 1 + capstonePower(d.capstone, player, skill, weapon) / 100 : 1;
+    const ranged = !!d.ammo;
+    const count = ranged ? Math.min(d.ammo, d.rain?.perTarget ?? d.ammo) : (d.stages?.length ?? d.beats ?? 1);
+    const beats = Array.from({ length: count }, (_, i) => ({
+      at: (d.windUpMs + (d.activeMs * (i + 0.5)) / count) / 1000,
+      mult: power * (ranged ? shotMult(a, d.potency, d.ammo, weapon) : meleeBeatMult(a, d.potency, d.stages?.[i]?.share ?? 1 / count, 0, weapon)),
+    }));
+    return { id: a.id, capstone: !!d.capstone && a.rank === 100, cooldown: d.cooldownMs / 1000, lock: (d.windUpMs + d.activeMs + d.recoveryMs) / 1000, beats };
+  }).filter(Boolean);
+}
+
 // --- one seeded event stream: [time, amount, kind] -------------------------------------------------------------------
 const STRIKES = ['StrikeLeft', 'StrikeRight', 'StrikeUp', 'StrikeDown', 'StrikeDownLeft', 'StrikeDownRight'];
 // Offline casters use the MAG investigator's mage profiles (magicSustain.mjs PROFILES), interpolated by level.
@@ -180,17 +217,21 @@ function stream(build, t, seed) {
   player.skills = Array(35).fill(Math.min(100, st.skill));
   if (t.online) { player.skills[weaponSkill] = 200; player.masterSkills = true; player.masteredSkills = [weaponSkill]; }
   const drawMs = build.ranged && drawPriced(weapon) ? RANGED.DRAW.fullDrawMs : 0;
-  const blow = (at, opener) => {
+  const blow = (at, opener, mult = 0) => {
     if (weapon) weapon.currentCondition = weapon.maxCondition;
     foe.health = foe.maxHealth * 0.75;
-    // R5.4 (RNG-04): a shaft carries no swing modifier (Idle prices 0/0) and is priced with its release's draw.
-    const opts = playerAttackOptions(weapon, build.ranged ? 'Idle' : STRIKES[Math.floor(rng() * 6)], opener ? 100 : 0, rng);
+    // R5.4 (RNG-04): a shaft carries no swing modifier (Idle prices 0/0) and is priced with its release's draw. An
+    // ability's melee beat swings with neutral mods (ABILITY_SWING, ABL-09).
+    const opts = playerAttackOptions(weapon, build.ranged ? 'Idle' : mult ? ABILITY_SWING : STRIKES[Math.floor(rng() * 6)], opener ? 100 : 0, rng);
     LAYER = layer.takes.length ? layer : null;
     // The opener lands on an unaware foe from behind: backstab and sneak are the core's opening pool (S3a.8, R3.1).
     const d = calculateAttackDamage(player, foe, { ...opts, unaware: !!opener, weaponAnimTime: build.ranged ? drawMs : 0, dfRand: () => Math.floor(rng() * 32768) });
     LAYER = null;
-    ev.push([at, d, 'blow']);
+    ev.push([at, mult && d > 0 ? Math.max(1, Math.round(d * mult)) : d, mult ? 'ability' : 'blow']);
   };
+  const abilityUses = t.abilities ? abilityKit(weapon, player) : [];
+  const ready = new Map();
+  let capstoneReady = 0;
   // magic side
   const kit = t.online && build.spells ? { power: 80, castSpeed: 45 } : null;
   KIT = kit;
@@ -224,6 +265,14 @@ function stream(build, t, seed) {
     }
     if (build.weapon === undefined) { now = Math.min(nextRound, T); continue; }    // pure caster waits for a round
     if (build.discipline && n % Math.max(1, Math.round(20 / period)) === 0) ev.push([now, 32.5 + 2 * t.L, 'spell']); // Blood Fire, 20 s cd
+    const use = abilityUses.find((a) => (ready.get(a.id) ?? 0) <= now && (!a.capstone || capstoneReady <= now));
+    if (use) {
+      for (const b of use.beats) blow(now + b.at, false, b.mult);
+      ready.set(use.id, now + use.cooldown);
+      if (use.capstone) capstoneReady = now + CAPSTONE_RECOVERY_MS / 1000;
+      now += framed(use.lock);
+      continue;
+    }
     blow(now + hitAt, build.opener && n === 0);
     n++; now += period;
   }
@@ -298,6 +347,7 @@ const rows = [['tier', 'level', 'build', 'layers', 'layer_mult', 'mastery_pct', 
   'ttk_rep_s', 'ttk_elite_s', 'ttk_staffboss_s', 'ttk_sifrit_open_s', 'rep_hp', 'elite_hp', 'staff_hp', 'sifrit_hp', 'verification']];
 const table = [];
 for (const t of TIERS) for (const b of BUILDS) {
+  if (t.abilities && !abilityBuild(b)) continue;
   const lay = b.layers?.(t) ?? 'none';
   const B = bossesAt(t);
   const dps = WINDOWS.map(() => []), ttks = [[], [], [], []];
@@ -306,14 +356,15 @@ for (const t of TIERS) for (const b of BUILDS) {
     const r = stream(b, t, 90001 + s * 7919 + t.L * 31);
     period = r.period; casts += r.casts; eff = r.eff; mastery = r.mastery;
     WINDOWS.forEach((w, i) => dps[i].push(r.ev.filter(([at]) => at <= w).reduce((a, [, d]) => a + d, 0) / w));
-    for (const [, d, k] of r.ev) if (k === 'blow' && d > 0) { hits++; sum += d; if (d > maxHit) maxHit = d; } else if (d > maxHit) maxHit = d;
+    for (const [, d, k] of r.ev) if ((k === 'blow' || k === 'ability') && d > 0) { hits++; sum += d; if (d > maxHit) maxHit = d; } else if (d > maxHit) maxHit = d;
     ttks[0].push(ttk(r.ev, t.repHp)); ttks[1].push(ttk(r.ev, t.repHp * 5));
     ttks[2].push(ttkBoss(r.ev, B.staff)); ttks[3].push(ttkBoss(r.ev, B.sifrit));
   }
   const f = (v) => (Number.isFinite(v) ? +v.toFixed(2) : '>300');
   const row = [t.id, t.L, b.id, lay, +LAYERS[lay].mult.toFixed(2), +mastery.toFixed(1), +eff.toFixed(2), +period.toFixed(3), hits ? +(sum / hits).toFixed(1) : '', +maxHit.toFixed(0),
     ...dps.map((a) => +median(a).toFixed(1)), +(casts / N).toFixed(1), ...ttks.map((a) => f(median(a))), t.repHp, t.repHp * 5, B.staff.hp, B.sifrit.hp,
-    lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
+    t.abilities ? `${lay === 'none' ? 'measured (production code, online lane)' : `composed: ${LAYERS[lay].note}`}; abilities composed from production deliveries and beat multipliers (no fatigue)`
+      : lay === 'none' ? (b.spells && t.online ? 'measured (online lane); online spell kit: spell power 80, cost cuts 50%/25%, cast speed +45%, +75 mp, 1% mp per round' : t.online ? 'measured (production code, online lane)' : 'measured (production code)') : `composed: ${LAYERS[lay].note}`];
   rows.push(row); table.push(row);
   process.stderr.write(`${t.id} ${b.id} done\n`);
 }

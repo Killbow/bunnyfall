@@ -43,3 +43,42 @@ A capstone single hit <= x3 would need a capstone re-budget (owner decision, lis
 Checks: `combatAbilityMilestones.test.mjs` (tests asserting the additive bonus now assert the pooled one; new test for
 the joint bound), `combatAbilities.test.mjs`, `golden.mjs --check --only maxHitChain,meleeCore,rangedCore,abilityDps`:
 every probe identical.
+
+## R6.4 Online enablement behind the content switch (branch `combat/r6-4-online`; closes ABL-01)
+
+- `src/mods/contentOff.js`: `combatAbilities: true` (on for the playtest week, D14e). `progress.js abilitiesEnabled` =
+  `contentOn('combatAbilities') && (isOnlinePage() || ?abilities || Combat Preview)`; every gate that read it follows
+  (hotbar `quickslots.js`, spellbook page, `rig.js stepAbilityRig`, `abilitySfx.js`, `weaponRig.js` weaving). The relay
+  imports the same list but needs nothing for it: ability hits reach it as ordinary `hit` / `own` frames.
+- `engine.js blockedActor` drops `ctx.online` (keeps duel, peer, mentor, beast form); `rig.js` drops its `_online`
+  refusal and the ctx flag; `previewHits.localAbilityActor` and `racialIdentity.previewPhysicalActor` drop `!_online`.
+- `abilityMayStrike` drops `!foe.puppet` and `!relayHealth`: online, a shared foe another client owns and a relay-held
+  (gate) boss take ability hits like plain swings (the host diverts each landed hit as a frame). Players, peers and arena
+  bouts stay excluded (PvP off, D14b). No relay displacement bound for leaps (D14d).
+- One `q` per ability use (Review focus 5): `peerBlowLaw.js` gains `newBlowSeq()` and `holdBlowSeq(q)` (f3's file,
+  two small exports); `rig.js markers` gives every beat and arrow of a cast `seq = cast.seq ??= newBlowSeq()`;
+  `playerWeapon.resolveHit` and `arrowFlight.playerArrowHitFoe` call `holdAbilitySeq(blow)` so the host's
+  `blowSeqNow()` in that run returns the use's sequence. Rider and bleed ticks keep their own run's sequence.
+- Tests: `combatAbilities.test.mjs` (online actor accepted; mentor and beast form refused; a peer, a player and an arena
+  bout never reach the ability hit test), `combatAbilityMilestones.test.mjs` (puppet and relay-held foes strikable,
+  players and peers not; new online test: `?online`, an `_online` player's Jab Chain on a puppet lands three beats under
+  one `q`, the next run draws a new one).
+- New probe `tools/combatAudit/abilityBeats.mjs`: every damaging weapon, combination and racial ability (120 timed;
+  the 8 linked archery follow-ups need a landed opener and are not timed) through the production rig (online lane, own
+  race, arrows), its frames through the production owner's judge in enforce mode at signed level 30, each use repeated
+  back to back for 60 s ignoring cooldowns, on every body its delivery reaches (up to 6): **0 refused, 0 clipped** per
+  use (also 0 with a `q` per beat: the rate bound is not near at ability cadence; Hundred-Fist is 7 beats in 2.5 s).
+- `maxHitChain.mjs --online` now runs the ability rows online (no refusal): largest opened hit over max(x3 a neutral
+  swing, the ability's own neutral hit) **x1.001, PASS** (One Perfect Stroke neutral x9.73, full chain x9.72).
+- `benchmarks.mjs`: new tier `optAbilities` (opt with the abilities on): the eight weapon builds without spells or
+  beast form use their weapon's four ladder abilities in a priority rotation, composed from the production deliveries and
+  beat multipliers (no fatigue spent). 60 s DPS opt -> optAbilities (n 20): Claymore 100 -> 128, Long Bow 68 -> 98,
+  Tank 70 -> 87, Assassin 109 -> 119, Healer 78 -> 92, Weapon master 76 -> 95, Dai-katana 98 -> 131, Vampire 94 -> 118
+  (x1.09-1.43). 5 s burst / 60 s: at most 1.91 (Vampire; A2 asks <= 2.0). Bosses: unchanged (the per-fighter budget
+  binds). Largest hit 1,295 (Heaven-Splitting Draw), inside the owner's 10,000 frame top.
+- Golden (`--check --only benchmarks,staEhp,maxHitChain,rangedCore,abilityDps,bossDatasets,gapAllies,magicSustain`):
+  benchmarks moved (stdout and CSV: only the added `optAbilities` rows; every other row identical), maxHitChain moved
+  (stdout: the ability rows online); the rest identical. Racial guard and pace are live online now (they follow the
+  switch); `staEhp.mjs` does not model them and is identical.
+- Redeploy: the relay bundle imports `contentOff.js` and `peerBlowLaw.js`, but its behaviour does not change (the relay
+  does not read `combatAbilities`, and the owner's judge runs in the clients). A client deploy turns abilities on.

@@ -1,7 +1,7 @@
 // Arrow flight for hosts without the dungeon missile system. The dungeon lane also calls playerArrowHitFoe, so
 // every host prices a shot from the player the same way. arrowMatrix mirrors the dungeon arrow matrix.
 import { playBasicImpact } from '../audio/abilitySfx.js';
-import { abilityArrowAllowed, abilityFlightStep, previewDamage, settleAbilityArrow, weaponOpening } from './abilities/previewHits.js';
+import { abilityArrowAllowed, abilityFlightStep, holdAbilitySeq, previewDamage, settleAbilityArrow, weaponOpening } from './abilities/previewHits.js';
 import { rayUprightCapsule } from '../world/passiveFish.js';
 import { MISSILE_SPEED, ARROW_FLIGHT_SPEED, MISSILE_COLLIDER_RADIUS, MISSILE_LIFESPAN_S, playerShotOrigin, missileHitsCapsule, missileReach, PLAYER_BODY_RADIUS, BODY_CAPSULE_RADIUS, sphereOverlapsCapsule } from '../magic/spellcast.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
@@ -378,6 +378,7 @@ export function playerArrowHitFoe(m, foe, {
   if (ability && ability.actor !== playerEntity) return 0;
   const secondary = !!m.splash || (ability?.targets.size ?? 0) > 0;
   ability?.targets.add(foe.entity);
+  holdAbilitySeq(ability); // R6.4: this arrow's frames carry its use's one sequence
   if (ability?.rainTargets) ability.rainTargets.set(foe.entity, (ability.rainTargets.get(foe.entity) ?? 0) + 1);
   if (foe.yielded || foe.executing || foe.sparing || foe.leaving || foe.roaring) return 0;
   const swing = SHAFT_SWING;

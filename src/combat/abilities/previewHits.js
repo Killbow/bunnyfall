@@ -6,6 +6,7 @@ import { PREVIEW_THRUST } from './milestones.js';
 import { overreachOpen, windupHolds } from '../../ai/tactics.js';
 import { healthShare } from '../healthShare.js';
 import { abilityOpening } from '../openingPool.js';
+import { holdBlowSeq } from '../../net/peerBlowLaw.js';
 import { clampFatigue, maxFatigue } from '../../characters/statMods.js';
 import { SKILLS } from '../../characters/skills.js';
 import { weaponSkillUsed } from '../../characters/weapons.js';
@@ -103,15 +104,22 @@ export function applyEdgeRitual(entity, weapon, foe, damage, { folded = false } 
   return damage;
 }
 
+// R6.4: the local player online too (ABL-01); never a peer, a mentor, beast form or a duel.
 export function localAbilityActor(entity, load) {
-  return !!entity && abilitiesEnabled() && !sigilDueling() && !entity._online && !entity.peer
+  return !!entity && abilitiesEnabled() && !sigilDueling() && !entity.peer
     && !entity.isInBeastForm && !entity._mentor && entity.health > 0 && abilityLoad(entity) === load;
 }
 
+// Foes only: never a player, a peer or an arena bout (PvP stays off, D14b). Online (R6.4) a shared foe another client
+// owns (a puppet) and a relay-held boss take ability hits like plain ones: the host sends each landed hit as an ordinary
+// `hit` / `own` frame, all of one use under one sequence `q` (abilityBlowSeq).
+/** R6.4: the frames this run sends for an ability blow or arrow carry its use's sequence (`seq`, rig.js markers). */
+export const holdAbilitySeq = (blow) => { if (blow?.ability) holdBlowSeq(blow.seq); };
+
 export function abilityMayStrike(foe) {
   const entity = foe?.entity;
-  return !!entity && !foe.dead && !foe.puppet && !entity.peer && !entity.isPlayer && !entity.bout
-    && !entity.warded && !entity.relayHealth && !playerBody(foe) && !sparedByPlayer(foe)
+  return !!entity && !foe.dead && !entity.peer && !entity.isPlayer && !entity.bout
+    && !entity.warded && !playerBody(foe) && !sparedByPlayer(foe)
     && foe.companion == null && foe.ai?.isHostile !== false && entity.team !== 'PlayerAlly'
     && !foe.yielded && !foe.executing && !foe.sparing && !foe.leaving && !foe.roaring;
 }

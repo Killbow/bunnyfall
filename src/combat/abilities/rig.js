@@ -1,6 +1,7 @@
 import { showAbilityArt } from './abilityArt.js';
 import { strikeMotionKind, strikeMotionPath } from './strikeMotion.js';
 import { ABILITY_REFUSAL, createAbilityEngine } from './engine.js';
+import { newBlowSeq } from '../../net/peerBlowLaw.js';
 import { abilitiesEnabled, abilityLoad, syncAbilityUnlocks } from './progress.js';
 import { abilityMayStrike, beginEdgeRitual, clearEdgeRitual, clearWeaponOpenings, localAbilityActor,
   stepEdgeRitual, stepWeaponOpenings } from './previewHits.js';
@@ -48,8 +49,10 @@ function deliveryFor(id, ctx) {
   return { ...profile, windUpMs: profile.windUpMs * .75, recoveryMs: profile.recoveryMs * .75, spend, fatigue: spend + SWING_FATIGUE_COST * swings + 1, impactsMs: [] };
 }
 
+// `seq`: the use's one blow sequence (R6.4): every beat and arrow of this cast leaves online under the same `q`.
 function markers(cast, entity) {
-  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon };
+  cast.seq ??= newBlowSeq();
+  return { id: cast.ability.id, ability: true, actor: entity, load: abilityLoad(entity), weapon: cast.weapon, seq: cast.seq };
 }
 
 function canPlant(tc) {
@@ -478,7 +481,7 @@ export function stepAbilityRig(dt, tc) {
     && pw.machine.now >= pw.machine.cooldownUntil && !pw.techniqueBlow && !rig.shot;
   const ctx = {
     enabled: true, entity, owner: rig, rig, tc, ready: canStart && !rig.follow && !rig.advance, interrupted,
-    online: entity._online === true, duel: sigilDueling(), weapon, fatigue: entity.fatigue,
+    duel: sigilDueling(), weapon, fatigue: entity.fatigue,
     ammo: pw.machine.isBow ? ammoCountFor(entity.items, weapon, { usableOnly: true }) : 0,
     canPlant: canPlant(tc), ranged: !!pw.machine.isBow,
   };
@@ -641,7 +644,7 @@ export function activeAbilityWeapon(entity) {
 }
 
 export function requestHotbarAbility(entity, id) {
-  if (!abilitiesEnabled() || entity?._online) return { ok: false, why: 'unavailable' };
+  if (!abilitiesEnabled()) return { ok: false, why: 'unavailable' };
   const state = sessions.get(entity);
   if (!state?.ctx || state.load !== abilityLoad(entity)) return { ok: false, why: 'busy' };
   const { ctx, rig } = state;

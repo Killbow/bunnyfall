@@ -81,10 +81,10 @@ test('the preview applies the same conditional racial accuracy in both combat co
     entity.health = 49;
     assert.deepEqual(pcaaoRacialModifiers(entity, { templateIndex: 120 }), zero);
   }
-  const redguard = { ...makeEntity(), race: 'Redguard', raceId: 2, level: 30, maxHealth: 100, _online: true };
+  const redguard = { ...makeEntity(), race: 'Redguard', raceId: 2, level: 30, maxHealth: 100, peer: true };
   const classic = { damageMod: 10, toHitMod: 10 };
   assert.deepEqual(racialModifiers(redguard, longsword), classic);
-  redguard._online = false;
+  redguard.peer = false;
   globalThis.location.search = '';
   assert.deepEqual(racialModifiers(redguard, longsword), classic);
 });
@@ -116,7 +116,7 @@ test('each race has a conditional preview movement perk and a defensive passive'
     } else {
       assert.ok(race.resistanceFlags || race.immunityFlags, race.key);
     }
-    entity._online = true;
+    entity.peer = true;
     assert.equal(racialPace(entity, trait.pace, motor, true), 1);
     assert.equal(racialGuardDamage(100, hostile, entity, 'melee'), 100);
   }
@@ -405,9 +405,10 @@ test('a released cast is never replaced: its active time and recovery run out fi
   assert.ok(!events.some(([moment]) => moment === 'cancel'));
 });
 
-test('online and untrusted actors cannot cast, and release rechecks its own context', () => {
+test('duels, peers, mentors and beast form cannot cast (online players can, R6.4), and release rechecks its own context', () => {
   const { engine, ctx, spent, releases, refuse } = fixture();
-  assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, online: true }).why, 'unavailable');
+  assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, entity: { ...ctx.entity, _mentor: true } }).why, 'unavailable');
+  assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, entity: { ...ctx.entity, isInBeastForm: true } }).why, 'unavailable');
   assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, duel: true }).why, 'unavailable');
   assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, entity: { ...ctx.entity, peer: true } }).why, 'unavailable');
   assert.equal(engine.request(PREVIEW_THRUST, { ...ctx, weapon: null }).why, 'weapon');
@@ -487,8 +488,8 @@ test('offline preview reaches the weapon machine and restores cleanly between sa
   assert.equal(pw.machine.state, 'StrikeUp');
   assert.equal(entity.fatigue, 936);
   assert.ok(abilityCooldown(entity, PREVIEW_THRUST) > 0);
-  assert.deepEqual(pw.resolveHit([{ entity: { isPlayer: true } }, { entity: {}, puppet: true }], entity,
-    () => assert.fail('A player or puppet reached the ability hit test')), []);
+  assert.deepEqual(pw.resolveHit([{ entity: { isPlayer: true } }, { entity: { peer: true } }, { entity: { bout: 1 } }], entity,
+    () => assert.fail('A player, a peer or an arena bout reached the ability hit test')), []);
   const save = saveAbilityProgress(entity);
   restoreAbilityProgress(entity, save, true);
   assert.equal(abilityCooldown(entity, PREVIEW_THRUST), 0);

@@ -19,6 +19,9 @@ import { windupDoor } from '../src/combat/hostCombat.js';
 import { getPref, setPref } from '../src/ui/uiPrefs.js';
 import { calculateSuccessfulHit, racialModifiers, registerPlayerStrikeListener } from '../src/combat/formulas.js';
 import { abilityOpening, newOpening, openingFactor, openingBonus } from '../src/combat/openingPool.js';
+import { blowSeqNow } from '../src/net/peerBlowLaw.js';
+import { abilitiesEnabled } from '../src/combat/abilities/progress.js';
+import { contentOn } from '../src/mods/contentOff.js';
 // R6.3: an ability hit of 100 with conditional bonuses `bonus` (plain-blow units) and the core's opening `o`, pooled.
 const pooled = (mult, bonus, o = null) => Math.max(1, Math.round(100 * abilityOpening(mult, bonus, o)));
 import { applySpell, hasActiveEffect, tickActiveEffects } from '../src/magic/effects.js';
@@ -165,9 +168,13 @@ test('shot rules enforce a two-target pierce, cover, deduplication and no friend
   const primary = ref();
   const second = ref();
   const protectedFoe = ref({ entity: { team: 'PlayerAlly' } });
+  // R6.4: a shared foe another client owns (a puppet) and a relay-held boss take ability hits; players never (D14b).
   const remoteFoe = ref({ puppet: true });
   assert.equal(abilityMayStrike(protectedFoe), false);
-  assert.equal(abilityMayStrike(remoteFoe), false);
+  assert.equal(abilityMayStrike(remoteFoe), true);
+  assert.equal(abilityMayStrike(ref({ entity: { relayHealth: true } })), true);
+  assert.equal(abilityMayStrike(ref({ entity: { isPlayer: true } })), false);
+  assert.equal(abilityMayStrike(ref({ entity: { peer: true } })), false);
   assert.equal(abilityMayStrike(ref({ rival: 1 })), false);
 
   const pierce = { technique: { pierce: 2 } };
@@ -184,7 +191,7 @@ test('shot rules enforce a two-target pierce, cover, deduplication and no friend
   const blocked = ref({ ai: { feet: [1, 0, 0], height: 2 } });
   const landed = [];
   assert.equal(ballistaBurst(bolt, {
-    targets: [primary, blocked, protectedFoe, remoteFoe, second, ref(), ref()],
+    targets: [primary, blocked, protectedFoe, ref({ entity: { peer: true } }), second, ref(), ref()],
     collider: { raycast: (_at, look) => look[0] > 0 ? 0.2 : Infinity },
     hit: (m, foe) => {
       assert.ok(abilityArrowAllowed(m, foe));
@@ -1560,4 +1567,30 @@ test('an ability blow and its openings pass the opening curve together (R6.3, AB
   for (const o of [null, opened(false), opened(true)]) {
     assert.equal(abilityOpening(9.4, 1.4, o) * (o?.factor ?? 1), 9.4);
   }
+});
+
+test('online, abilities run behind the content switch and every beat of a use leaves under one sequence (R6.4)', async (t) => {
+  const location = globalThis.location;
+  globalThis.location = { search: '?online' };
+  t.after(() => { if (location === undefined) delete globalThis.location; else globalThis.location = location; });
+  assert.equal(abilitiesEnabled(), contentOn('combatAbilities'));
+  assert.equal(contentOn('combatAbilities'), true, 'on for the playtest week (D14e)');
+  // A level-25 Hand-to-Hand player online (entity._online) uses Jab Chain on a shared foe another client owns.
+  const { entity, pw, frame } = fighter(null, SKILLS.HandToHand, 25);
+  entity._online = true;
+  const foe = hostile(0, 1);
+  foe.puppet = 'owner';
+  frame();
+  assert.ok(requestHotbarAbility(entity, PREVIEW_JAB).ok);
+  const seqs = [];
+  for (let i = 0; i < 120; i++) {
+    if (!frame().includes('hit')) continue;
+    const landed = pw.resolveHit([foe], entity, clearSight, () => 0);
+    // The host sends each landed hit with blowSeqNow() in the same synchronous run (exteriorFoes / dungeonContext).
+    for (const _ of landed) seqs.push(blowSeqNow());
+    await Promise.resolve(); // the run ends: a plain blow afterwards would draw a fresh sequence
+  }
+  assert.equal(seqs.length, 3, 'every beat lands on the shared foe');
+  assert.equal(new Set(seqs).size, 1, 'one q for the whole use');
+  assert.notEqual(blowSeqNow(), seqs[0], 'the next run draws its own sequence');
 });
