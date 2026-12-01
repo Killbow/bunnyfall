@@ -32,6 +32,8 @@ import { pcaaoArmorMaterialIdentifier, pcaaoFoldArmourPoints, pcaaoArmorToHit, p
 import { mintCondition } from '../../src/items/itemTemplates.js';
 import { equipItem, BODY_PARTS } from '../../src/characters/equip.js';
 import { MODS } from './characterScaling.mjs';
+import { setRenownLayer, onlineFirmHp } from '../../src/characters/renownLayer.js';
+import { renownBonus, RENOWN_MAX } from '../../src/net/renown.js';
 
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, result: ok ? 'CONFIRMED' : 'NOT REPRODUCED', detail }); };
@@ -286,6 +288,18 @@ export function probes() {
     const hitChest = pcaaoArmorToHit(folded.p, BODY_PARTS.Chest), hitHead = pcaaoArmorToHit(folded.p, BODY_PARTS.Head);
     fixed('STA-fold-armour', row === 10 && Math.abs(kF - kD) < 1e-9 && kF < kB && kF >= ARMOUR_LEAST - 1e-9 && hitChest === 100 && hitHead === 80,
       `leather cuirass +20 fold points: row ${row} (bare leather ${pcaaoArmorMaterialIdentifier(bare.it)}), keep vs an iron longsword ${kF.toFixed(3)} (bare leather ${kB.toFixed(3)}, Daedric ${kD.toFixed(3)}, armour least ${ARMOUR_LEAST}); armour to-hit term chest ${hitChest} (was 80), bare head ${hitHead}`);
+  }
+  // 5g. F1 (owner decision M5, STA-12): online Renown health and the Firmament's flat +75 scale with the class's health
+  //     per level / 13, clamped 0.5..1.5 (a custom class by its own pick); offline there is no layer.
+  {
+    const at = (h, level) => { const e = { isPlayer: true, level: 50, career: h == null ? null : { hitPointsPerLevel: h }, maxHealth: 1e6, health: 1e6, stats: { endurance: 50 } }; setRenownLayer(e, level); return e.renownHp ?? 0; };
+    const top = renownBonus(RENOWN_MAX).hp;
+    const ren = [20, 6, 13, 30, 4, null].map((h) => at(h, RENOWN_MAX));
+    const firm = [20, 6, 13].map((h) => onlineFirmHp({ career: { hitPointsPerLevel: h } }, 75, 0, 75));
+    const pctKept = onlineFirmHp({ career: { hitPointsPerLevel: 6 } }, 0, 20, 75);
+    const offline = at(20, null);
+    fixed('STA-online-hp-class', ren.join() === [220, 73, 147, 220, 73, 147].join() && firm.join() === '112,37,75' && pctKept === 20 && offline === 0,
+      `Renown ${RENOWN_MAX} (+${top} for a class of 13): warrior 20 / mage 6 / 13 / custom 30 / custom 4 / no career -> ${ren.join(' / ')}; Firmament +75 -> ${firm.join(' / ')} (warrior / mage / 13); a mage's +20 from the % line ${pctKept}; offline ${offline}`);
   }
   // 6. Overcap effective skill and Honor multiplier.
   check('STA-overcap-effective', effectiveSkill(200) === 140, `raw 125/150/175/200 -> effective ${[125, 150, 175, 200].map(effectiveSkill).join('/')}`);

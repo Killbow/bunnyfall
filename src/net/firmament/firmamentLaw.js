@@ -62,7 +62,8 @@ export const STAT_DEFS = Object.freeze({
   blowTaken: def('combat', 30, (v) => pctLess(v, 'damage from blows'), -15),
   spellTaken: def('combat', 30, (v) => pctLess(v, 'damage from spells and other harm'), -15),
   armor: def('combat', 10, (v) => `${signed(v)} to Armor Rating`),
-  hp: def('combat', 75, (v) => `${signed(v)} maximum Health`, 0),
+  // F1 (M5): the flat line and its +75 cap scale with the class's health per level online (renownLayer.js onlineFirmHp).
+  hp: def('combat', 75, (v) => `${signed(v)} maximum Health, more for hardy classes and less for frail ones`, 0),
   mp: def('combat', 75, (v) => `${signed(v)} maximum Spell Points`, 0),
   hpPct: def('combat', 15, (v) => `${signed(v)}% maximum Health`, 0),
   mpPct: def('combat', 15, (v) => `${signed(v)}% maximum Spell Points`, 0),
