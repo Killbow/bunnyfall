@@ -22,9 +22,11 @@ related:
   - damage-and-hit-resolution-across-modes
   - combat-formulas-and-power-ceiling
   - power-ceiling-overview
+  - consumables-and-world-harm
 invariants:
   - "`applyFoeDamage(foe, amount, opts, deps)` in `src/combat/core/foeDoor.js` holds the arithmetic between a striker and foe health: kill check, Sifrit immunity, `strikeTraits`, the boss budget per fighter (R4.4, `boss-budget-per-fighter`), `bossTakeAt`, starfall circle, shield pool, fighters, party toughness, Cromwark ward and titanheart."
   - "Both `damageFoe` closures and `cityGuards.js damageGuard` are wrappers: gates before, `applyFoeDamage`, then bout, death, wind-up and knockback after. `deps.mode` picks the arms (`FOE_DOOR_EXTERIOR`, `FOE_DOOR_DUNGEON`, `FOE_DOOR_GUARD`); `deps.between` is the host step between striker side and health side, and true stops the blow."
+  - "R5.5: after the write, a weapon blow by this player (no peer blow, no spell) tells `tellFoeHealthTaken` (`foeTaken.js`) the health it took; a divert tells the number it handed on. Thorned champions pay from it."
   - "A damage packet (`damagePacket.js`) is a base plus ordered terms; each term id is registered in `modifiers.js` with one A6 category, and `resolveDamage` applies the terms with the rounding of the code they replaced."
   - "`BALANCE.enforce.offence` (`balanceConfig.js`) is on since R3: the blow composite (`blowRoom`), the opening pool and the critical channel are capped in their own modules; packet terms are still recorded, not capped; the R4 defence bounds (guard floor) live in `playerDoor.js` and `src/combat/balance/defence.js`."
 traps:

@@ -19,6 +19,17 @@ export const DEFENCE = Object.freeze({
   // to-hit part). Chance = `atFull * reflex * (1 - wornArmourKg / weightKg)`: 44% unarmoured, ~25% in a leather suit
   // (12.25 kg), ~5% in chain (24.75 kg), none in plate from 28 kg.
   GLANCE: Object.freeze({ share: 0.25, atFull: 0.44, dodgeWeight: 0.75, agilityWeight: 0.25, reflexSpan: 0.25, weightKg: 28 }),
+  // R5.5 (13 C11, GAP-04): the kind of harm at the player door and what each meets. `blow`: a foe's landed blow (its
+  // mark) or a champion's thorns; `spell`: hostile magic and any other unmarked harm (the default); `env`: the world's
+  // harm - falls, traps, poison and survival ticks, sun and holy ground. Every kind meets the guard registries (each
+  // power reads the kind and keeps to its own words) and the guard floor; `cap`: the hit caps after the floor
+  // (Unyielding: "no single hit"); `oneShot`: the full-health guard. Drowning and resting in water stay SetHealth-style
+  // writes (bypassShield), as in classic.
+  KINDS: Object.freeze({
+    blow: Object.freeze({ cap: true, oneShot: true }),
+    spell: Object.freeze({ cap: true, oneShot: false }),
+    env: Object.freeze({ cap: false, oneShot: false }),
+  }),
 });
 
 const GUARD_KNEE_X = -Math.log(DEFENCE.GUARD.kneeKeep);

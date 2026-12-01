@@ -17,6 +17,7 @@ import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwar
 import { cromwarkTitanheart, cromwarkTitanDamage } from '../../world/wild/cromwarkRoster.js';
 import { foeTitle } from '../../characters/foeTitle.js';
 import { enemyDisplayName } from '../../characters/enemyBasics.js';
+import { tellFoeHealthTaken } from './foeTaken.js';
 
 /** The street/wilds pool (exteriorFoes.js): staff bosses' budget, the starfall circle ward, Cromwark's wardkeepers and
  *  titanhearts. */
@@ -86,6 +87,21 @@ const budgetKey = (fromPlayer, peer, peerId, striker) => (fromPlayer ? (peer ? `
  * @returns {{ damage: number, healthDamage: number, whole: boolean } | null}
  */
 export function applyFoeDamage(f, damage, o, deps) {
+  // R5.5 (13 C11, GAP-06): this player's weapon blow tells what it took (./foeTaken.js) once the door has written it
+  if (!o.fromPlayer || o.peer || o.kind === 'spell' || !f?.entity) return doorWrite(f, damage, o, deps);
+  const before = Number(f.entity.health) || 0;
+  _diverted = null;
+  const out = doorWrite(f, damage, o, deps);
+  const handed = out ? null : _diverted;
+  _diverted = null;
+  const taken = out ? Math.max(0, Math.min(Math.max(0, before), before - Math.max(0, Number(f.entity.health) || 0))) : Math.max(0, handed ?? 0);
+  tellFoeHealthTaken(f.entity, taken, { kind: o.kind, diverted: handed != null });
+  return out;
+}
+/** The blow a `between` step handed to the foe's owner (a puppet's divert), for the taken notice. @type {number | null} */
+let _diverted = null;
+/** @param {any} f @param {number} damage @param {FoeDoorOpts & Record<string, any>} o @param {FoeDoorDeps} deps */
+function doorWrite(f, damage, o, deps) {
   const { fromPlayer, bypassShield, kind, peer, peerId, whole, weapon, element, striker } = o;
   // R4.5 (13 C10, D17): an ally's blow on a foe of the players: its own damage budget (at most FOES.ALLY.most of a
   // reference owner a second), the foe's traits as a player's blow meets them (GAP-03; thorns go back to the ally),
@@ -93,7 +109,7 @@ export function applyFoeDamage(f, damage, o, deps) {
   const ally = !fromPlayer && isAllyStriker(striker) && f.entity?.team !== 'PlayerAlly';
   if (ally && !bypassShield && damage > 0) damage = allyBudgetTake(striker.entity ?? striker, damage, deps.now());
   if (deps.mode === FOE_DOOR_GUARD) {
-    if (deps.between(f, damage, false, o)) return null;
+    if (deps.between(f, damage, false, o)) { _diverted = damage; return null; }
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     f.entity.health -= healthDamage;
     return { damage, healthDamage, whole: false };
@@ -111,7 +127,7 @@ export function applyFoeDamage(f, damage, o, deps) {
     if (hitter != null) noteFighter(f, hitter, deps.now());
     damage = bossBudgetTake(f.entity, budgetKey(fromPlayer, peer, peerId, striker), damage, deps.now(), ally ? FOES.ALLY.weight : 1);   // R4.4: per fighter and second
   }
-  if (deps.between(f, damage, _whole, o)) return null;
+  if (deps.between(f, damage, _whole, o)) { _diverted = damage; return null; }
   damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '', { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer });
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);

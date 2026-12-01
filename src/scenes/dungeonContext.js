@@ -295,6 +295,7 @@ import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a rev
 import { bossStrikeAt, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
 import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
 import { applyFoeDamage, FOE_DOOR_DUNGEON } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
+import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
 import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSlain, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantSlainEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, revenantWillHolds, beginTearAway, revenantLastStandDue, beginLastStand, roarStep, ownersWholeKill } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
 import { setBatchDissolve } from '../render/dissolve.js';   // DISSOLVE
@@ -575,7 +576,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // The roll rides the RAW damage - PlayerFootsteps knows nothing of
     // the shield pool, and its heavyDamage test (:356) is on `amount`.
     damagePlayer: (dmg) => {
-      hurtPlayer(dmg);
+      withPlayerDamageKind('env', () => hurtPlayer(dmg));   // R5.5 (GAP-04): a trap is the world's harm
       playPlayerVoice(audio, playerPainVoice(playerEntity, dmg));
     },
     castSpell: (index, origin) => { _pendingCasts.push({ index, origin }); },   // consumed once spells load
@@ -9662,7 +9663,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       // dungeon fall was silent, behind a stale pending comment.
       if (fell > FALL_DAMAGE_THRESHOLD) {
         const _fallDmg = playerFallDamage(playerEntity, fell);   // AUDIT LOOT II A1: shared.js's one bill, the Long Road off it
-        hurtPlayer(_fallDmg);
+        withPlayerDamageKind('env', () => hurtPlayer(_fallDmg));   // R5.5 (GAP-04): a fall is the world's harm
         flashPlayerDamage(_fallDmg);   // BA1: RemoveHealth carries the amount
         if (!immersiveFootsteps.applyPlayerFallDamage()) audio.playOneShot(SOUND.FallDamage, FOOTSTEP_VOLUME);   // AUDIT 58: PlayerFootsteps.cs:307-311; IF1: the mod's Hard_Landing_2 when it owns the stride
       } else if (fell > FALL_DAMAGE_THRESHOLD / 2) {

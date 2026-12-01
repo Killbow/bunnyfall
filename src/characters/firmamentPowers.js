@@ -13,6 +13,7 @@ import { registerPlayerKillListener } from '../player/playerKills.js';
 import { registerMagicRoundHook } from '../world/worldTick.js';
 import { registerAbsorptionChance } from '../magic/absorption.js';
 import { pendingPlayerBlow } from '../items/sigilSetPowers.js';
+import { playerDamageKind } from '../combat/core/playerDoor.js';
 import { foeGroup } from '../items/lootPowers.js';
 import { healMine, manaMine } from '../player/playerHeal.js';
 import { killMana } from '../magic/manaIncome.js';
@@ -40,7 +41,7 @@ export function withoutFirmament(entity, fn) {
 
 let _rand = Math.random;
 let _carry = new WeakMap();
-let _takenOwed = { blow: 0, spell: 0 };
+let _takenOwed = { blow: 0, spell: 0, env: 0 };
 
 function shareOf(key, damage, pct, keep = true) {
   const exact = (damage * pct) / 100 + (_carry.get(key) ?? 0);
@@ -106,7 +107,9 @@ export function firmamentCastCost(entity, sp, spell = null) {
 export function firmamentDamage(entity, dmg) {
   const c = fight(entity);
   if (c === NONE || !(dmg > 0)) return dmg;
-  const ch = pendingPlayerBlow() ? 'blow' : 'spell';
+  // R5.5 (13 C11, GAP-04): the world's harm (falls, traps, poison, survival, sun) is booked in its own ledger, not as a
+  // spell; "damage from spells and other harm" (spellTaken) still covers it, as the stat says.
+  const ch = playerDamageKind() === 'env' ? 'env' : pendingPlayerBlow() ? 'blow' : 'spell';
   const pct = -guardRoom(-(ch === 'blow' ? (c.blowTaken ?? 0) : (c.spellTaken ?? 0)), 'firmament');
   if (!pct) return dmg;
   const exact = (dmg * pct) / 100 + _takenOwed[ch];
@@ -170,5 +173,5 @@ onFirmamentChange(() => {
   try { computeEntityMods(m); firmamentLayer(m); } catch { }
 });
 
-export function _resetFirmamentPowersForTests() { _carry = new WeakMap(); _takenOwed = { blow: 0, spell: 0 }; }
+export function _resetFirmamentPowersForTests() { _carry = new WeakMap(); _takenOwed = { blow: 0, spell: 0, env: 0 }; }
 export function _setFirmamentPowersRandForTests(fn) { _rand = typeof fn === 'function' ? fn : Math.random; }

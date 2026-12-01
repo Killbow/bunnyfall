@@ -20,8 +20,9 @@ tables: []
 related:
   - player-death-kept-and-arrival-holds
   - combat-formulas-and-power-ceiling
+  - consumables-and-world-harm
 invariants:
-  - "`hurtPlayer` leaves a full-health player at 1 HP against a lethal foe blow only when `oneShotGuardReady(entity)`: once per `ONE_SHOT_GUARD_S` (60 s of play time), stamped on `entity._oneShotAt`."
+  - "`hurtPlayer` leaves a full-health player at 1 HP against a lethal foe blow only when `oneShotGuardReady(entity)`: once per `ONE_SHOT_GUARD_S` (60 s of play time), stamped on `entity._oneShotAt`. R5.5: a hurt of kind `blow` (a marked foe blow, or a champion's thorns) meets it; `spell` and `env` do not."
   - "`reviveForPlay` on a death or forced revive runs `endDeathBoons`: it ends `DEATH_BOONS` entries (shield, fortifyAttribute, regenerate, elementalResistance, spellAbsorption, spellReflection, spellResistance) unless the entry is worn (`heldItem`), `permanent`, an infection, a duel bundle, or a meal/tavern/festival buff (`bundleIcon === DISH_ICON`)."
   - "`snapshotPlayer` writes `snap.cooldowns = { [book]: { [timer]: secondsLeft } }` only when a timer is running; `restorePlayer` hands it back with `giveSavedCooldowns`. A missing field loads every timer as it stands."
   - "A book's `give` may only lengthen a live wait (take the later ready time), so no load can ready a cooldown."
@@ -46,6 +47,6 @@ stay. Cooldowns that must outlive a reload register a book in `src/saves/savedCo
 (`guard.oneShot`), vampire Disciplines (`disciplines.<id>`, capped at `cooldownS`), weapon techniques
 (`techniques.<slot>`; a load no longer zeroes them), legendary powers (`lootPowers`: grace, vigil, haste), Aetheric set
 powers (`sigilSets`: unbroken, wrath, eventide, ward, shed, gear, hour, reprieve, harvest, veil) and Stand Firm
-(`martialPowers.standFirm`). A restored recovery also re-arms its "ready again" line. Probes:
+(`martialPowers.standFirm`), and since R5.5 the restoring draughts' waits (`restore.health`, `restore.magicka`). A restored recovery also re-arms its "ready again" line. Probes:
 `node tools/combatAudit/staProbes.mjs` rows `STA-oneshot-loop`, `STA-death-boons`, `STA-cooldown-reload`,
 `MAG-discipline-reload`, `ABL-technique-reload`, `STA-power-reload` print FIXED.

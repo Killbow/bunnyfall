@@ -4,6 +4,7 @@ import { feltTemperature, temperatureWord, wardrobeCtx, sunlit } from './tempera
 import { drinkFrom, findDrink, waterskinName, DRINK_RELIEF, TEMPLATE, isFood, foodStage, FOOD_STAGE, rotFoodDay, rotWeight, ROT_DAY_MINUTES } from './food.js';
 import { STAT_KEYS_ORDER, maxFatigue, liveStat, FATIGUE_MULTIPLIER } from '../../characters/statMods.js';
 import { HARD_RULES } from './difficulty.js';
+import { withPlayerDamageKind } from '../../combat/core/playerDoor.js';
 // Restated from rest.js, which imports this module.
 const STIFF_PENALTY = 5;
 import { MINUTES_PER_DAY, dateFromClassicMinutes } from '../../world/gameDate.js';
@@ -276,7 +277,9 @@ function stageNote(s, family, stage, say, text, replay, now) {
 /** @param {object} entity @param {number} now @param {object} env @param {object} deps */
 export function survivalMinute(entity, now, env = {}, deps = {}) {
   const s = survivalOf(entity, now);
-  const { worn = null, sinks = {}, rolls = Math.random, autoDrink = true, autoEat = true, replay = false, landing = false } = deps;
+  const { worn = null, sinks: given = {}, rolls = Math.random, autoDrink = true, autoEat = true, replay = false, landing = false } = deps;
+  // R5.5 (13 C11, GAP-04): thirst, heat, cold and sunburn are the world's harm at the player door (DEFENCE.KINDS env)
+  const sinks = given?.hurt ? { ...given, hurt: (/** @type {number} */ n) => withPlayerDamageKind('env', () => given.hurt(n)) } : given;
   const rules = deps.rules ?? HARD_RULES;
   const say = sinks.say ?? deps.say ?? null;
   const items = entity.items ?? [];

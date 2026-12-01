@@ -14,6 +14,8 @@ import { localizedStrings } from '../ui/textManager.js';
 import { hoodCapable, hoodUp } from '../systems/survival/temperature.js';
 import { sandPotionRefusal } from '../arena/arenaKit.js';
 import { spirePotionRefusal, spirePotionDrunk } from '../systems/eliteGates/spireKit.js';
+import { restoreKindsOfKeys, restoreRefusal, restoreTaken } from './restoreCooldown.js';
+import { provPotency } from '../net/provision/provisionLaw.js';
 
 // The classic window, the enhanced pack, and the quick keys all read these words, so they live in one place.
 export const USE_PENDING = Object.freeze({
@@ -51,6 +53,9 @@ export const VARIANT_CHANGEABLE = Object.freeze(new Set([
   154, 155, 161, 163, 165, 166, 167, 168, 169, 170, 171, 172,
   191, 192, 198, 200, 202, 203, 204, 205, 206, 207, 208, 209,
 ]));
+
+/** R5.5: the restoring kinds a potion carries (a cauldron brew: each trait's potion). */
+const potionRestoreKinds = (/** @type {any} */ item) => restoreKindsOfKeys(isProvPotion(item) ? provPotionParts(item).map((p) => p.key) : [item?.potionRecipeKey ?? 0]);
 
 export function usableItem(item) {
   if (!item) return false;
@@ -169,13 +174,17 @@ export function useItem(item, collection, {
 
   else if (isPotion(item) && sandPotionRefusal()) out = { kind: 'refused', refused: true, text: sandPotionRefusal() };
   else if (isPotion(item) && spirePotionRefusal(item)) out = { kind: 'refused', refused: true, text: spirePotionRefusal(item) };
+  // R5.5 (13 C11, GAP-05): a restoring draught waits on the last of its kind (restoreCooldown.js); the bottle is kept
+  else if (isPotion(item) && restoreRefusal(potionRestoreKinds(item))) out = { kind: 'refused', refused: true, text: restoreRefusal(potionRestoreKinds(item)) };
 
   else if (isPotion(item)) {
     // Removes this record, not the first with the same template, because every potion shares the bottle template.
     if (collection) removeOneRecord(collection, item);
+    // R5.5 (GAP-05): a brew's potency is read inside the provisioning law's bounds
     const drank = !drinkPotion ? null : isProvPotion(item)
-      ? provPotionParts(item).map((p) => drinkPotion(p.key, item.prov.p)).filter(Boolean).join(', ') || null
+      ? provPotionParts(item).map((p) => drinkPotion(p.key, provPotency(item.prov.p))).filter(Boolean).join(', ') || null
       : drinkPotion(item.potionRecipeKey ?? 0, Number.isInteger(item.potent) ? item.potent : 0);
+    if (drank) restoreTaken(potionRestoreKinds(item));
     spirePotionDrunk(item);
     out = drank ? { kind: 'potion', potion: drank } : { kind: 'potion', pending: true };
   }

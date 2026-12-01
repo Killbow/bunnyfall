@@ -3,6 +3,7 @@ import { SPECIAL_ABILITY_BITS, REGENERATION_FLAGS } from './specialAdvantages.js
 import { onlineMpOf } from './renownLayer.js';
 import { regenShare } from '../worldEvents/courtRules.js';
 import { cloakState } from '../systems/survival/temperature.js';
+import { withPlayerDamageKind } from '../combat/core/playerDoor.js';
 
 export const SUN_DAMAGE_AMOUNT = 12;
 export const HOLY_DAMAGE_AMOUNT = 12;
@@ -55,13 +56,13 @@ export function passiveSpecialsMagicRound(entity, { nowMinutes = 0, clockMinutes
   if (nowMinutes % SUN_DAMAGE_PER_ROUNDS === 0
     && careerSunAverse(entity)
     && playerInSunlight(clockMinutes)) {
-    sinks?.hurt?.(SUN_DAMAGE_AMOUNT);
+    withPlayerDamageKind('env', () => sinks?.hurt?.(SUN_DAMAGE_AMOUNT));   // R5.5 (GAP-04): the world's harm
   }
 
   if (nowMinutes % HOLY_DAMAGE_PER_ROUNDS === 0
     && (careerHolyDamage(career) || override?.holyDamage)
     && playerInHolyPlace()) {
-    sinks?.hurt?.(HOLY_DAMAGE_AMOUNT);
+    withPlayerDamageKind('env', () => sinks?.hurt?.(HOLY_DAMAGE_AMOUNT));
   }
 
   let magery = 0;
