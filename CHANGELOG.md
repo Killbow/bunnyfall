@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-01
 
+- New: Talk comes alive on Local. What players nearby say floats over their heads in a bubble that types out as they speak (a few lines stacked, *actions* in italics, fainter further away), three dots show while someone types a line you will see, and everyone babbles in a voice of their own. Choose yours with /voice: a tone (soft, reedy, bright, gruff, hollow, chirpy, breathy or plucky), a pitch and a speed. In Features, Speech bubbles (Interface) turns bubbles and dots off, and Talking voices (Sound) sets their volume or mutes others or yourself.
+- New: Daggerfall's language skills are spoken languages now. /orcish, /dragonish, /daedric (and the rest) or /say [orcish] speak one you know (skill 10 or more) to players nearby, and each hears as many words as their own skill understands, the rest as gibberish. /speak orcish, or the button by the chat box, makes it your Local language until /speak common. Speaking a language to someone now and then trains it a little.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
