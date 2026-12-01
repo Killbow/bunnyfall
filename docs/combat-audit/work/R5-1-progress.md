@@ -42,8 +42,8 @@ Worktree `.claude/worktrees/r5-1-net`, branch `combat/r5-1-net`, base `combat/in
 - NET-08: 8 honest strikers at 10 Hz + one at 50 Hz, 10 s: honest landed/dropped 250/550 -> 800/0; the flood 408 -> 129.
 - NET-13: a level-30 striker skipping blade-turning, 10000 shaft -> 5,000.
 - All other netProbe rows unchanged. `foeDoorCases.mjs --check`: identical. `xvItemsNet.mjs`: pass.
-- `golden.mjs --check`: see the PR (no probe in the golden set reads the hit path).
-- lint, types, worldBudgetCheck, routesCheck, codex:check: pass. `npx vite build`: see the PR.
+- `golden.mjs --check`: every probe identical.
+- lint, types, worldBudgetCheck, routesCheck, codex:check: pass. `npx vite build`: EMFILE (known).
 
 ## Not closed / decisions
 
