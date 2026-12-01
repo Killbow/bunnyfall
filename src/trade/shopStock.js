@@ -497,11 +497,11 @@ export const ONLINE_HAGGLE_MAX = 100;
 export const ONLINE_SALE_SKILL_WEIGHT = 0.5;
 
 // The last factor-times-cost step divides instead of shifting, so a very large lot never wraps at int32.
+// Both lanes haggle with Mercantile and Personality held to 0..100 (ONLINE_HAGGLE_MAX), the range classic's formula is
+// built for: past it the buy price falls to 0 and below (offline Mercantile 233 bought anything for nothing).
 export function calculateTradePrice(cost, shopQuality, { mercantile = 0, personality = 50 } = {}, selling = false, { online = isOnlinePage() } = {}) {
-  if (online) {
-    mercantile = Math.min(Math.max(mercantile, 0), ONLINE_HAGGLE_MAX);
-    personality = Math.min(Math.max(personality, 0), ONLINE_HAGGLE_MAX);
-  }
+  mercantile = Math.min(Math.max(mercantile, 0), ONLINE_HAGGLE_MAX);
+  personality = Math.min(Math.max(personality, 0), ONLINE_HAGGLE_MAX);
   const merchantLevel = 5 * (shopQuality - 10) + 50;
   let dm, dp;
   if (selling) {

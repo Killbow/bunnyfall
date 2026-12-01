@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-01
+
+- Fixed: Offline, Mercantile or Personality above 100 no longer drops shop prices to nothing (or below). Prices stop improving at 100, as online.
+- Fixed: Offline, a school skill above 110 no longer makes a mixed spell cheap by cancelling its other effects' cost. That effect costs nothing; the others cost what they should.
+
 ## 2026-11-29
 
 - Added: A second Lungaris stands by Theja at Hoper's Hold: Nareli, the camp warden. She asks the players what the camp should develop next: fishing, weapons or transport. Each account has one vote, and it cannot be changed.
