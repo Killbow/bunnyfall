@@ -35,7 +35,7 @@ invariants:
   - "Firmament and jewelry regen route through `manaMine` (`src/player/playerHeal.js`): Font of Magnus and Clarity (`{ mpRegen: 2, mp: 8 }`) restore `0.2%` per round via `firmamentRound`; Soul Siphon (`{ killMana: 3 }`) restores `3%` per kill via `firmamentKill` -> `killMana` (`src/magic/manaIncome.js`, all of one kill's restores together at most `KILL_RESTORE_MOST` 15%) while `firmamentAwake` is true."
 traps:
   - "Court writs, Stores spending, and Masterwork eligibility still enforce `WRIT_ORIGINS = ['own', 'bought']`, and client-only temple or Dark Brotherhood potions never register in `prof_brews`."
-  - "Unlike Firmament stars (which sleep offline, during `sigilDueling()`, or with `_mentor` set), `lootKill` (Wellspring) checks only `mine(me)`."
+  - "Unlike Firmament stars (which sleep offline or during `sigilDueling()`), `lootKill` (Wellspring) checks only `mine(me)`."
 dfu: []
 tags:
   - crafting-writs
@@ -55,4 +55,4 @@ Daily crafting writs (`server-account/src/craftWrits.js`, `src/net/craftWritLaw.
 
 ## Firmament and Jewelry Magicka Routing
 
-In `src/net/firmament/firmamentTree.js` and `src/characters/firmamentPowers.js`, Font of Magnus and Clarity (`{ mpRegen: 2, mp: 8 }`) restore `0.2%` magicka per round via `firmamentRound`, and Soul Siphon (`{ killMana: 3 }`) restores `3%` per kill via `firmamentKill` when `firmamentAwake` holds (sleeping offline, during `sigilDueling()`, or under `_mentor`). Jewelry Wellspring (`lootKill` in `src/items/lootPowers.js`) checks only `mine(me)`.
+In `src/net/firmament/firmamentTree.js` and `src/characters/firmamentPowers.js`, Font of Magnus and Clarity (`{ mpRegen: 2, mp: 8 }`) restore `0.2%` magicka per round via `firmamentRound`, and Soul Siphon (`{ killMana: 3 }`) restores `3%` per kill via `firmamentKill` when `firmamentAwake` holds (sleeping offline or during `sigilDueling()`). Jewelry Wellspring (`lootKill` in `src/items/lootPowers.js`) checks only `mine(me)`.

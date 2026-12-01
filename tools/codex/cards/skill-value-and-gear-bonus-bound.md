@@ -21,7 +21,7 @@ related:
   - arcane-school-potency-past-100
   - combat-formulas-and-power-ceiling
 invariants:
-  - "`skillValue` = `skillCurve(effectiveSkill(mentored(masterCapped(permanent))) + skillModOf)`; `skillOverrides` short-circuit it."
+  - "`skillValue` = `skillCurve(effectiveSkill(masterCapped(permanent)) + skillModOf)` (the identity mentor step went in R7, STA-09); `skillOverrides` short-circuit it."
   - "`skillCurve` (R3.4, owner decision D1 Option A) is `floor(hyperbolicAboveKnee(v, 140, 60))` (`OFFENCE.SKILL`, `src/combat/balance/offence.js`): whole up to 140, bending towards 200, never decreasing. Lawful gear and folds reach 196."
   - "`skillModOf` sums the enchant `skillMods`, active `racialOverride` skill mods and the `_mods.skills` folds (Firmament, heirloom, sets, Rare lines), unbounded: the curve bounds the sum. Penalties are not bounded."
   - "Per-consumer bounds (R3.4): Dodging is `-trunc(s / 2)` to 100, then `0.28` a point bending towards `-90` (`pcaaoDodgeToHit`), and cannot push an elite, staff boss, Sifrit or relay stand-in under 50% to hit (`OFFENCE.DODGE.bossHitFloor`); language pacification stops at 65% (`OFFENCE.PACIFY_MOST`, bosses are `pacifyImmune`); crit and Hand-to-Hand bound themselves (R3.2, R3.3). Running has no bound of its own (D11b)."
