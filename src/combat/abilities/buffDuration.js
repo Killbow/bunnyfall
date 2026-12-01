@@ -27,7 +27,9 @@ export function buffRounds(ability) {
 
 export const buffSeconds = ability => buffRounds(ability) * ROUND_SECONDS;
 
-const longer = (effect, rounds) => (effect && effect.rounds != null ? { ...effect, rounds: Math.max(effect.rounds, rounds) } : effect);
+// A placed effect (Foxfire Feint's decoy) keeps the rounds its profile names: a decoy that stood for the whole 75 s a
+// racial buff lasts left foes chasing it far too long.
+const longer = (effect, rounds) => (effect && effect.rounds != null && !effect.placed ? { ...effect, rounds: Math.max(effect.rounds, rounds) } : effect);
 
 /** A delivery profile with its self buffs lengthened. Returns the same object when it has none. */
 export function withBuffDuration(ability, profile) {

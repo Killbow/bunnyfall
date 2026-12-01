@@ -589,7 +589,9 @@ test('utility buffs are cast at ten rounds or more, rising with rank, while inst
     return bundles[0].effects.map(effect => effect.durationBase);
   };
   assert.deepEqual(rounds('utility.trailblazer'), [10]);
-  assert.deepEqual(rounds('utility.unbound-will'), [10]);
+  // Unbound Will grows with the caster, 2 rounds for every 5 levels (2 seconds a level), with no base of its own.
+  assert.deepEqual(rounds('utility.unbound-will'), [0]);
+  assert.deepEqual(bundles[0].effects.map(effect => [effect.durationMod, effect.durationPerLevel]), [[2, 5]]);
   assert.deepEqual(rounds('utility.deepwater-training'), [14]);
   assert.equal(utilityProfile('utility.skyward-ascent'), null);
   assert.deepEqual(rounds('utility.breakaway'), [14, 14]);

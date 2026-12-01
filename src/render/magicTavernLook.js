@@ -2,6 +2,7 @@
 // Pictures are in getColor32 order: row 0 is the bottom row, and texels are RGBA.
 
 import { isExteriorWindow } from '../world/climateSwaps.js';
+import { interiorGlassMask, interiorWindowOf } from '../world/interiorGlass.js';
 import { homeLookPart } from '../world/homeLook.js';
 
 // Pseudo-archives for the generated pictures; keep them clear of the other generated archives, such as 38192.
@@ -164,13 +165,18 @@ export function magicGlassRestyle() {
       seen.add(own);
       const key = texRemap.get(own) ?? own;
       const [archive, record] = key.split('_').map(Number);
-      if (!isExteriorWindow(archive, record)) { await dyeRedCloth(archive, record, key, own, texRemap, { renderer, getTexture }); continue; }
+      // A building's window wall (record 2 of an interior set) keeps its glass in the art: left alone, the real-windows pass
+      // shows the day sky through it, which in a hall with no town outside is a flat cyan slab.
+      const exterior = isExteriorWindow(archive, record), wall = interiorWindowOf(archive)?.record === record;
+      if (!exterior && !wall) { await dyeRedCloth(archive, record, key, own, texRemap, { renderer, getTexture }); continue; }
       try {
         const t = await getTexture(archive);
         if (!t || t.vendor || !(record < t.recordCount)) continue;
         const bm = t.getDFBitmap(record, 0);
         if (!bm?.width) continue;
-        const pic = t.getColor32(bm, -1), mask = t.getWindowColors32(bm);
+        const pic = t.getColor32(bm, -1);
+        const mask = exterior ? t.getWindowColors32(bm) : interiorGlassMask(archive, record, bm, (r) => (r < t.recordCount ? t.getDFBitmap(r, 0) : null));
+        if (!mask) { await dyeRedCloth(archive, record, key, own, texRemap, { renderer, getTexture }); continue; }
         const { albedo, emission } = starGlass(pic, mask, archive * 31 + record);
         const rec = recordOf(`s|${key}`);
         renderer.uploadTexture(MAGIC_STARS_ARCHIVE, rec, { width: pic.width, height: pic.height, colors: albedo }, { opaque: true });

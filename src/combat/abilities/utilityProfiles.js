@@ -1,7 +1,7 @@
 const pilot = new Map([
   ['utility.trailblazer', { cooldownMs: 30000, effect: 9, subType: 6, rounds: 6, combatPercent: 12, safePace: true,
     description: 'Gain 12% Speed for travel when no enemy is nearby. Recovers in 30 seconds.' }],
-  ['utility.unbound-will', { cooldownMs: 60000, effect: 26, rounds: 4, description: 'Move through paralysis and resist it, using the Free Action effect. Recovers in 60 seconds.' }],
+  ['utility.unbound-will', { cooldownMs: 60000, effect: 26, rounds: 4, perLevel: { rounds: 2, every: 5 }, description: 'Move through paralysis and resist it, using the Free Action effect, for 2 seconds a level (10 seconds at level 5, 50 at level 25). Recovers in 60 seconds.' }],
   ['utility.featherstep', { cooldownMs: 45000, effect: 25, rounds: 5, description: 'Slow your descent and protect yourself from falls with Slowfall. Recovers in 45 seconds.' }],
   ['utility.wayfarers-anchor-mark', { cooldownMs: 60000, travel: 'mark', description: 'Set a Wayfarer’s Anchor where you stand and leave a lit lantern on the ground to mark it. Recovers in 60 seconds.' }],
   ['utility.wayfarers-anchor-recall', { cooldownMs: 120000, travel: 'recall', description: 'Return to your Wayfarer’s Anchor lantern and consume it on arrival. Recovers in 120 seconds.' }],
