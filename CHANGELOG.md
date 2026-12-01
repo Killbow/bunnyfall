@@ -38,6 +38,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Extra Spell Points "near" undead, Daedra, humanoids or animals no longer counts your own minions, summons and allies, or foes you have spared, and neither does Bad Reactions From.
 - Fixed: Online, a strike spell another player lands on an enemy you run is now held to what the spellmaker can make and to the hit's damage limit. A Disintegrate from another player now counts as a heavy blow, not an instant kill, so it no longer deletes titanhearts or chips at Sifrit.
 - Fixed: A spell another player casts on you (a heal, a shield, a fortify) is now held to what the spellmaker can make.
+- Fixed: In duels, wild zones and sieges, crossbow bolts and Royal Ballista shots now deal damage to other players. Before, the referee counted every one as 0.
 
 ## 2026-11-29
 

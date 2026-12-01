@@ -26,6 +26,7 @@ invariants:
   - "`ARROW_FLIGHT_SPEED` (`src/combat/arrowFlight.js`) equals `MISSILE_SPEED * 1.35` (`25.0 * 1.35`), whereas spell projectiles in `src/magic/spellcast.js` keep base `MISSILE_SPEED`."
 traps:
   - "The gate arena (`src/net/arenaLaw.js`) does not use `SIEGE_HARM`; it enforces its own leaky bucket (`ARENA_BUCKET_RATE = 40` per second, `ARENA_BUCKET_DEPTH = 120`, and `ARENA_HIT_HZ_MAX = 4`)."
+  - "`SIEGE_WEAPON_MAX` holds the crossbow (`563: 30`) and Royal Ballista (`564: 27`), the Long Bow's `19` times `CROSSBOW_DAMAGE_MULT`/`BALLISTA_DAMAGE_MULT`, and `siegeIsBow` takes both as shafts; `armsOf` caps reach at `ARMS_TOP_MAX`. `ARENA_WEAPON_MAX` does not list them yet (hand cap)."
   - "Bow damage maxima must stay synchronized across `MAX_DAMAGE` (`src/characters/weapons.js`), `SIEGE_WEAPON_MAX` (`src/net/siegeRef.js`), and `ARENA_WEAPON_MAX` (`src/net/arenaLaw.js`) or referees will clip legitimate bow hits."
 dfu:
   - Assets/Scripts/Game/Formulas/FormulaHelper.cs

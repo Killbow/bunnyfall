@@ -26,12 +26,14 @@ export const SIEGE_FIGHTERS_MAX = 48;
 export const SIEGE_WEAPONS = Object.freeze({
   Dagger: 113, Tanto: 114, Staff: 115, Shortsword: 116, Wakazashi: 117, Broadsword: 118, Saber: 119, Longsword: 120,
   Katana: 121, Claymore: 122, Dai_Katana: 123, Mace: 124, Flail: 125, Warhammer: 126, Battle_Axe: 127, War_Axe: 128,
-  Short_Bow: 129, Long_Bow: 130,
+  Short_Bow: 129, Long_Bow: 130, Crossbow: 563, Royal_Ballista: 564,
 });
-// Equal to MAX_DAMAGE by template in src/characters/weapons.js, bows included (Short Bow 17, Long Bow 19).
+// Equal to MAX_DAMAGE by template in src/characters/weapons.js, bows included (Short Bow 17, Long Bow 19). The crossbow
+// and the Royal Ballista are the Long Bow's 19 times their damage multipliers: CROSSBOW_SPAN.max 30 (x1.6,
+// characters/crossbowIds.js) and BALLISTA_SPAN.max 27 (x1.4, characters/heavyGearIds.js).
 export const SIEGE_WEAPON_MAX = Object.freeze({
   113: 6, 114: 8, 115: 8, 116: 8, 117: 10, 118: 12, 119: 12, 120: 16, 121: 16, 122: 18, 123: 21, 124: 12, 125: 14,
-  126: 18, 127: 12, 128: 16, 129: 17, 130: 19,
+  126: 18, 127: 12, 128: 16, 129: 17, 130: 19, 563: 30, 564: 27,
 });
 // Equal to WEAPON_MATERIAL_MODIFIER in src/combat/formulas.js and ARENA_MATERIAL_MOD in arenaLaw.js.
 export const SIEGE_MATERIAL_MOD = Object.freeze([-1, 0, 0, 1, 2, 3, 3, 4, 5, 6]);
@@ -67,12 +69,13 @@ export function armsOf(items, lawful) {
     if (!it || typeof it !== 'object' || it.group !== 'Weapons') continue;
     const r = armsTop(it.templateIndex, it.material ?? 0);
     if (r == null || !lawful(it)) continue;
-    reach = Math.max(reach, Math.max(0, r));
+    reach = Math.max(reach, Math.max(0, Math.min(ARMS_TOP_MAX, r)));   // a Daedric crossbow's 36 past the token's top
     if (siegeIsBow(it.templateIndex)) bow = 1;
   }
   return [reach, bow];
 }
-export const siegeIsBow = (w) => w === SIEGE_WEAPONS.Short_Bow || w === SIEGE_WEAPONS.Long_Bow;
+// Every weapon that looses a shaft: the bows, the crossbow and the Royal Ballista (RNG-02).
+export const siegeIsBow = (w) => w === SIEGE_WEAPONS.Short_Bow || w === SIEGE_WEAPONS.Long_Bow || w === SIEGE_WEAPONS.Crossbow || w === SIEGE_WEAPONS.Royal_Ballista;
 // Equal to EQUIP_SLOTS RightHand (19) and LeftHand (21) in src/characters/paperdoll.js.
 export const SIEGE_HAND_SLOTS = Object.freeze([19, 21]);
 export function siegeHeld(look, w, m) {
