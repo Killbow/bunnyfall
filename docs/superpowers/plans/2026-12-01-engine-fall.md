@@ -127,7 +127,7 @@ test('cinders pay per wave and for the boss', () => {
   - `'enrolment only while the circle is open'`: an `in` during `wave` is refused; the same `in` during `break` is taken.
   - `'gathering starts at the first entrant and lasts 60 s'`: `ph` is `gather` at +59 s and `wave` at +60 s.
   - `'wave level is the median of fighters still in'`: fighters at 12, 45, 38, 36, 40, then 45 goes `out` before
-    wave 2: wave 1 `lv === 38`, wave 2 `lv === 37` (lower middle of 12, 36, 38, 40).
+    wave 2: wave 1 `lv === 38`, wave 2 `lv === 36` (lower middle of 12, 36, 38, 40).
   - `'a silent fighter drops out and the fall does not stall'` (Review Focus 2): a fighter silent for 15 s is `in: false`,
     and with every fighter silent the ledger turns `lost`.
   - `'the owner is handed on when the owner leaves'` (Review Focus 3): the owner says `out`, the next `kill` word from
@@ -189,9 +189,10 @@ test('cinders pay per wave and for the boss', () => {
   - `engineBossHp(level, n) → number`: `round(bossSoloHealth(level, true) * bossPartyFactor(n))`.
   - `newEngineBoss({ lv, n, seed }, nowMs) → Boss`, where Boss is
     `{ ph, at, hp, max, sky: 0|1|2|3, rose: boolean[], casts: Cast[], spot: 0..3, seed }`.
-  - `stepEngineBoss(boss, nowMs) → void`: `arrive` → `sky` (sky 1) → `crash` → `ground`; in `ground`, the first time
-    health drops to or below a `EF_RISE_AT` mark it goes back to `sky` (sky 2, then sky 3). Each sky phase schedules
-    its casts (Task 5) at its start.
+  - `stepEngineBoss(boss, nowMs, castsFor = () => []) → void`: `arrive` → `sky` (sky 1) → `crash` → `ground`; in
+    `ground`, the first time health drops to or below a `EF_RISE_AT` mark it goes back to `sky` (sky 2, then sky 3). At
+    each sky start it sets `boss.casts = castsFor(boss.sky, boss.seed, nowMs)`. Task 7 passes Task 5's `skyCasts`, so
+    this task does not depend on Task 5. In `ground` it moves `spot` every `EF_HOP_MS`.
   - `engineBossHurts(boss) → boolean`: true only in `crash` and `ground`.
   - `engineBossTake(boss, damage) → number`: applies damage only when `engineBossHurts`, returns what was taken; at 0,
     `ph = 'fallen'`.
