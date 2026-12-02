@@ -46,7 +46,7 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
  *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
  *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }>,
  *   pulled?: () => ({ hitch: { x: number, z: number }, cabin: { x: number, z: number } } | null), townWalled?: (n: { x: number, z: number }) => boolean,
- *   townRect?: (n: { x: number, z: number }) => (number[] | null), walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean, fits?: () => boolean,
+ *   walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean, fits?: () => boolean,
  *   cartPool?: () => ({ drawGlass: () => number } | null) }} deps
  * The road (phase D): `pulled` gives my team's hitch and its body's origin over the rear axle (`cabin`), in native
  * coordinates, while I drive it (else null),

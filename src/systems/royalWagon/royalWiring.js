@@ -19,16 +19,11 @@ import { NAV_CELL } from '../../world/cityNavigation.js';
 export function royalWagonDeps(w) {
   const realm = w.realmSession;
   const native = (/** @type {number[]} */ p) => { const c = w.state.worldCoords(p); return { x: c.x, z: c.z }; };
-  /** The location rect the Wagon Warden lands a thrown wagon past, in native coordinates, or null off a town grid. */
-  const townRect = (/** @type {{ x: number, z: number }} */ n) => {
-    const at = w.campToScene([n.x, 0, n.z]), t = w.wardenTownAt(at[0], at[2]);
-    if (!t) return null;
-    const [a, b] = [t.toScene(0, 0), t.toScene(t.nav.width * NAV_CELL, t.nav.height * NAV_CELL)].map((s) => w.campToWire([s[0], 0, s[1]]));
-    return [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])];
-  };
-  /** Where the Warden would land my parked wagon past the town's edge, as wagonWardenHost.js stampAt does: the landing
-   * in the town grid's own metres, then to the scene and to wire (native) coordinates, preferring the anchor's map pixel
-   * (a parked wagon is drawn only there), then its cell. Null off a town grid. */
+  /** Where the Warden would land my parked wagon past the town's edge, much as wagonWardenHost.js stampAt does: the
+   * landing in the town grid's own metres, then to the scene and to wire (native) coordinates, preferring the anchor's
+   * map pixel (a parked wagon is drawn only there), then its cell. It strays from the anchor's own point in the grid
+   * (`t.local`), not from stampAt's footprint-centred `mid`, which needs the body's box and heading; the two lie within
+   * half a wagon of each other. Null off a town grid. */
   const edgeLanding = (/** @type {number[]} */ anchor) => {
     const at = w.campToScene([anchor[0], 0, anchor[1]]), t = w.wardenTownAt(at[0], at[2]);
     if (!t?.local) return null;
@@ -77,7 +72,6 @@ export function royalWagonDeps(w) {
       return { hitch: native(pose.hitch), cabin: native(pose.position) };
     },
     townWalled: (/** @type {{ x: number, z: number }} */ n) => !!w.townWalk?.townWalled(n),
-    townRect,
     walk: () => !!w.walkMode && !w.travelView?.active,
     // Getting down parks a driven wagon where it stands, from its trailing pose (horseCart.js observeTransportMode).
     transport: (/** @type {string} */ mode) => w.setTransport(mode),

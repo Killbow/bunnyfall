@@ -35,7 +35,7 @@ export function stubHorseRig() {
     get live() { return live.size; },
     ready: () => true,
     horse: (seed) => { const h = { id: ++next, seed, feet: null, yaw: 0 }; live.add(h); rig.made++; return h; },
-    step: (h, { feet, yaw }) => { h.feet = [feet[0], feet[1], feet[2]]; h.yaw = yaw; },
+    step: (h, { feet, yaw, dressed = false }) => { h.feet = [feet[0], feet[1], feet[2]]; h.yaw = yaw; h.dressed = dressed; },
     place: (h, feet, yaw) => { h.feet = [feet[0], feet[1], feet[2]]; h.yaw = yaw; },
     release: (h) => { if (live.delete(h)) rig.released++; },
     seen: () => true,
@@ -561,7 +561,8 @@ test('the wiring registers the host as a world addon', () => {
     townWalk: { townWalled: () => false }, wardenTownAt: () => null, campToScene: (p) => p, campToWire: (p) => p, setTransport: () => {},
   };
   const deps = royalWagonDeps(w);
-  for (const k of ['townWalled', 'townRect', 'walk', 'transport', 'edgePark', 'pulled']) assert.equal(typeof deps[k], 'function', k);
+  for (const k of ['townWalled', 'walk', 'transport', 'edgePark', 'pulled', 'edgeLanding']) assert.equal(typeof deps[k], 'function', k);
+  assert.equal('townRect' in deps, false, 'the host never read the town rect');
   assert.equal(deps.walk(), true);
   assert.equal(deps.pulled(), null);
   assert.equal(deps.edgePark([0, 0]), false);
@@ -623,6 +624,56 @@ test('a far royal draws its simple body and no glass', async () => {
   assert.ok(geo.far.slots.some((s) => s.record === WAGON_TEX.rcGlass), 'the glass folded in');
   assert.equal(buildBakedWagonParts(geo, (m) => m).far, geo.far);
   for (const kind of ['cart', 'openWagon', 'caravan']) assert.equal(wagonGeometry(bake(kind)).far, null, kind);
+});
+
+test('the far body switches with a band either side of ROYAL_FAR_M, so it does not flicker', async () => {
+  const { H, position } = await parkedMine('royal');
+  const farAt = (d) => {
+    H.pool.frame(1 / 60, [position[0], position[1], position[2] + d]);
+    H.renderer.draws.length = 0;
+    H.pool.draw(H.renderer, null, {}, null);
+    return H.renderer.draws.some((x) => x.gpu.model.name === 'Wagon_royal_far');
+  };
+  const R = ROYAL_FAR_M;
+  assert.equal(farAt(R - 10), false, 'near');
+  assert.equal(farAt(R + 3), false, 'just past R, still near');
+  assert.equal(farAt(R + 6), true, 'past R + 5, far');
+  assert.equal(farAt(R - 3), true, 'just inside R, still far');
+  assert.equal(farAt(R - 6), false, 'inside R - 5, near again');
+  assert.equal(farAt(R + 3), false);
+});
+
+test('a show wagon and the outside view draw the dome glass, opaque', async () => {
+  const { H } = await parkedMine('royal');
+  const glassOf = () => H.renderer.draws.filter((d) => d.gpu.model.name === 'Wagon_royal_glass');
+  H.renderer.draws.length = 0;
+  assert.ok(H.pool.drawShowWagon(H.renderer, null, [0, 0, 0], quatAngleAxis(0, [0, 1, 0]), 'royal'));
+  assert.equal(glassOf().length, 1, 'the show wagon\'s glass');
+  assert.ok(!(glassOf()[0].opts?.translucent > 0), 'opaque');
+  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
+  assert.deepEqual([...glassOf()[0].matrix], [...body.matrix], 'the glass rides the body');
+  H.renderer.draws.length = 0;
+  H.pool.drawOutside(H.renderer);
+  assert.equal(glassOf().length, 1, 'the outside view\'s glass');
+  for (const kind of ['caravan', 'cart']) {
+    H.renderer.draws.length = 0;
+    H.pool.drawShowWagon(H.renderer, null, [0, 0, 0], quatAngleAxis(0, [0, 1, 0]), kind);
+    assert.ok(!H.renderer.draws.some((d) => /glass/.test(d.gpu.model.name)), kind);
+  }
+});
+
+test('a parked, unhitched royal shows no trace ends, and its spare horses stay dressed', async () => {
+  const { H } = await parkedMine('royal');
+  H.pool.frame(1 / 60, [0, 2, 0]);
+  H.pool.frame(1 / 60, [0, 2, 0]);
+  H.pool.draw3d({}, { proj: new Float32Array(16), view: new Float32Array(16), eye: [0, 2, 0] });
+  const team = H.pool.teamOf('');
+  assert.equal(team.length, 3, 'the three spares beside it');
+  assert.ok(team.every((h) => !h.hitched), 'none in harness');
+  assert.deepEqual(H.pool.harnessEnds('').filter((e) => e.kind === 'trace'), []);
+  assert.equal(H.pool.harness.has(''), false, 'no harness mesh');
+  assert.equal(H.rig.drawn.length, 3);
+  assert.ok(H.rig.drawn.every((h) => h.dressed), 'the spares keep the caparison');
 });
 
 test('a royal team\'s harness is gold', async () => {
@@ -707,7 +758,7 @@ test('remote players see the royal\'s pose', async () => {
   level(await seen(pulledRecord(3), hitchOfRecord('royal')), 'trailing');
 });
 
-test('the edge park lands 40 m past the town grid, through townRect', () => {
+test('the edge park lands 40 m past the town grid', () => {
   const S = 40, W = 40, H = 40, origin = [100, 200];
   const adopted = [];
   const w = {
@@ -722,9 +773,8 @@ test('the edge park lands 40 m past the town grid, through townRect', () => {
   };
   const deps = royalWagonDeps(w);
   const anchor = [(origin[0] + 5) * S, (origin[1] + 20) * S];
-  const rect = deps.townRect({ x: anchor[0], z: anchor[1] });
-  near(rect[0], origin[0] * S, 1e-9, 'rect x0 in natives');
-  near(rect[2], (origin[0] + W * NAV_CELL) * S, 1e-6, 'rect x1 in natives');
+  // The town grid's rect in natives.
+  const rect = [origin[0] * S, origin[1] * S, (origin[0] + W * NAV_CELL) * S, (origin[1] + H * NAV_CELL) * S];
   const to = deps.edgeLanding(anchor);
   // The nearest edge is x0, 5 m away: the landing is the Warden's 40 m past it, in metres, not 40 natives.
   near((rect[0] - to[0]) / S, 40, 0.05, 'metres past the grid');

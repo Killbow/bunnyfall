@@ -309,6 +309,37 @@ test('the relay turns a stranger away from a private or moving Royal Caravan', a
   assert.equal(await royalRoomAdmits(w.room, CELL, STRANGER, false, Date.now(), true), null, 'not a caravan room');
 });
 
+test('the royal mark is written only when it is new, half its time gone, or its owner changed, and storage errors never hang the hello', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3));
+  const storage = w.room.state.storage;
+  let puts = 0;
+  const put = storage.put.bind(storage);
+  storage.put = async (k, v) => { if (k === ROYAL_SEEN_KEY) puts++; return put(k, v); };
+  assert.equal(await w.hello(STRANGER), 'private room');
+  assert.equal(puts, 1, 'a new mark');
+  assert.equal(await w.hello(OWNER), null);
+  assert.equal(await w.hello(STRANGER), 'private room');
+  assert.equal(puts, 1, 'a fresh mark is not written again');
+  await put(ROYAL_SEEN_KEY, { at: Date.now() - PARK_TTL_MS / 2 - 1, sub: OWNER });
+  await w.hello(STRANGER);
+  assert.equal(puts, 2, 'a mark half its time old is renewed');
+  await put(ROYAL_SEEN_KEY, { at: Date.now(), sub: STRANGER });
+  await w.hello(STRANGER);
+  assert.equal(puts, 3, 'a mark naming someone else is rewritten');
+  assert.equal((await storage.get(ROYAL_SEEN_KEY)).sub, OWNER);
+  // A storage that throws: the hello goes on, judged from the record alone.
+  const warn = console.warn; console.warn = () => {};
+  try {
+    storage.get = async () => { throw new Error('storage down'); };
+    storage.put = async () => { throw new Error('storage down'); };
+    assert.equal(await w.hello(STRANGER), 'private room', 'the record still judges');
+    assert.equal(await w.hello(OWNER), null);
+    await w.unpark();
+    assert.equal(await w.hello(STRANGER), null, 'no record and no mark readable: as today');
+  } finally { console.warn = warn; }
+});
+
 test('a Caravan\'s room is judged as today', async () => {
   const w = await caravanWorld();
   await w.park(parked(2));
@@ -357,6 +388,7 @@ test('the hello asks the gate right after the private-room check', () => {
 const { ROYAL_DEED_NO_MS } = await import('../server/src/world/royalDeed.js');
 const { ONLINE_CHECKPOINT_MS } = await import('../src/saves/onlineCheckpoint.js');
 const { createCaravanVisitLink, caravanRefusalOf } = await import('../src/net/caravanVisitLink.js');
+const { CARAVAN_VISIT_TEXT } = await import('../src/travel/caravanVisit.js');
 
 test('a no is asked again after an online checkpoint, and the old no stands meanwhile', async () => {
   const saves = { [STRANGER]: [CARAVAN_SAVE] };
@@ -390,7 +422,7 @@ test('a save that cannot be read is no answer, not a no', async () => {
   };
   const ctx = (bucket) => ({ db, env: {}, bucket, subtle: crypto.subtle, nowS: Math.floor(Date.now() / 1000), publicKey: KEYS.publicKey });
   assert.deepEqual(await royalDeedAnswer(ctx({ get: async () => { throw new Error('bucket down'); } }), await sealedReq(OWNER)), { error: 'save-unread' });
-  assert.deepEqual(await royalDeedAnswer(ctx({ get: async () => null }), await sealedReq(OWNER)), { error: 'save-unread' });
+  assert.deepEqual(await royalDeedAnswer(ctx({ get: async () => null }), await sealedReq(OWNER)), { owns: false }, 'a missing object is passed by');
   assert.deepEqual(await royalDeedAnswer(ctx(undefined), await sealedReq(OWNER)), { error: 'saves-closed' });
   // The relay hears the refusal as no answer: the royal kind passes, a park record is stored plain, it asks again later.
   const throwing = new FakeRoom({ ...env, ACCOUNTS: { fetch: async (req) => { const r = await royalDeedAnswer(ctx({ get: async () => { throw new Error('x'); } }), req); return new Response(JSON.stringify(r), { status: 'error' in r ? 503 : 200 }); } } });
@@ -447,4 +479,5 @@ test('a refused visitor is told why and steps outside, once', () => {
   // The words said: the door shut for a private refusal, moved on for a gone one.
   const src = readFileSync(new URL('../src/net/onlineSessionWorld.js', import.meta.url), 'utf8');
   assert.match(src, /why === 'refused' \? CARAVAN_VISIT_TEXT\.shut\(owner\)/);
+  for (const line of [CARAVAN_VISIT_TEXT.shut('Owner'), CARAVAN_VISIT_TEXT.gone, CARAVAN_VISIT_TEXT.closed('Owner')]) assert.match(line, / You step outside\.$/, line);
 });

@@ -74,8 +74,11 @@ export const OUTSIDE_SKIP_REACH = 1.5;
 // The collider rests a body against a face at exactly its radius, so the box is taken down only when a capsule
 // reaches this far into it.
 export const CAPSULE_BOX_SKIN = 0.05;
-// Beyond this a royal caravan draws its far body (wagonModels.js `far`), its wheels and its pole, and no glass.
+// Beyond this a royal caravan draws its far body (wagonModels.js `far`), its wheels and its pole, and no glass. It turns
+// far past ROYAL_FAR_M + ROYAL_FAR_BAND_M and near again inside ROYAL_FAR_M - ROYAL_FAR_BAND_M, so its lanterns do not
+// flicker at the boundary.
 export const ROYAL_FAR_M = 120;
+export const ROYAL_FAR_BAND_M = 5;
 export const PEER_TEAM_DRAW_M = 400;
 export const PEER_TEAM_DRAW_SLACK_M = 25;
 // A harness whose ends stay within HARNESS_STILL_M for HARNESS_REST_S stops being stepped and uploaded. Stillness
@@ -411,10 +414,17 @@ export function createHorseCartPool({
   // A pitch in degrees about the point `at`, on the wheel's axis (positive lifts the nose, as `pitchedPoint`).
   const aboutMatrix = (at, pitch) => multiply(mat4FromQuatPos(quatAngleAxis(-pitch, WHEEL_AXIS), at), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-at[0], -at[1], -at[2]]));
   const pitchedMatrix = (m, parts, pitch) => (!pitch || !parts?.axlePivot ? m : multiply(m, aboutMatrix(parts.axlePivot, pitch)));
+  function farRoyal(owner, d, reach) {
+    const far = d > reach + (_royalFar.get(owner) ? -ROYAL_FAR_BAND_M : ROYAL_FAR_BAND_M);
+    if (owner !== null) _royalFar.set(owner, far);
+    return far;
+  }
   const steeredMatrix = (kingpin, steer) => multiply(mat4FromQuatPos(quatAngleAxis(steer, STEER_AXIS), kingpin), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-kingpin[0], -kingpin[1], -kingpin[2]]));
-  // `glass`, given by `draw` alone, collects a near royal's glass for `drawGlass`; past ROYAL_FAR_M (scaled with the rig)
-  // it draws its far body instead, with no glass.
-  function drawWagon(r, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null, glass = null) {
+  // `glass`, given by `draw` alone, collects a near royal's glass for `drawGlass`; past ROYAL_FAR_M (scaled with the rig,
+  // with the band about it kept per `owner` in `_royalFar`) it draws its far body instead, with no glass. Without a
+  // `glass` list (a show wagon, the outside view, a shadow) the glass draws opaque with the body.
+  const _royalFar = new Map();
+  function drawWagon(r, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null, glass = null, owner = null) {
     const parts = partsOf(kind);
     if (!parts?.gpu?.body || !r?.drawMesh) return false;
     const grown = scale > 1;
@@ -426,9 +436,9 @@ export function createHorseCartPool({
       const body = pitchedMatrix(m, parts, bodyPitchOf(parts, hitched));
       const l = typeof look === 'number' ? wagonLookOfCode(look) : readWagonLook(look);
       const paint = lookRemap(kind, l) ?? texRemap;
-      const far = !!glass && !!g.far && !!_eye && Math.hypot(position[0] - _eye[0], position[1] - _eye[1], position[2] - _eye[2]) > ROYAL_FAR_M * Math.max(1, scale);
+      const far = !!glass && !!g.far && !!_eye && farRoyal(owner, Math.hypot(position[0] - _eye[0], position[1] - _eye[1], position[2] - _eye[2]), ROYAL_FAR_M * Math.max(1, scale));
       r.drawMesh(far ? g.far : g.body, body, paint, o);
-      if (glass && g.glass && !far) glass.push({ gpu: g.glass, m: body, remap: paint });
+      if (g.glass && !far) { if (glass) glass.push({ gpu: g.glass, m: body, remap: paint }); else r.drawMesh(g.glass, body, paint, o); }
       const steered = parts.bogie ? steeredMatrix(parts.bogie.kingpin, turn?.steer ?? 0) : null;
       if (g.bogie && steered) r.drawMesh(g.bogie, multiply(body, steered), paint, o);
       if (g.pole && parts.pole) r.drawMesh(g.pole, multiply(body, aboutMatrix(parts.pole.root, hitched ? 0 : parts.poleRest)), paint, o);
@@ -515,7 +525,7 @@ export function createHorseCartPool({
   function pose3dTeam(rig, owner, team, conceal, dt) {
     let i = 0;
     const cam = _cam3d;
-    // A royal team in harness wears the caparison; the lone horse ridden away does not.
+    // A royal team in harness, or standing parked by its wagon, wears the caparison; the lone horse ridden away does not.
     const royal = (owner === '' ? shown()?.wagon : _peers.get(owner)?.wagon)?.model === 'royal';
     for (const h of team) {
       if (!h.drawn) continue;
@@ -530,7 +540,7 @@ export function createHorseCartPool({
       e.speed += (v - e.speed) * (dt > 0 ? Math.min(1, dt / H3D_EASE) : 1);
       e.at = [h.position[0], h.position[1], h.position[2]];
       const yaw = Math.atan2(h.forward[0], h.forward[2]);
-      rig.step(e.horse, { feet: h.position, yaw, speed: e.speed, dt, look: lookOfOwner(owner), pose: false, dressed: royal && !!h.hitched });
+      rig.step(e.horse, { feet: h.position, yaw, speed: e.speed, dt, look: lookOfOwner(owner), pose: false, dressed: royal && (!!h.hitched || !!h.parked) });
       if (g !== 1) rig.place(e.horse, h.position, yaw, g);
       e.out = poseWhereSeen(rig, e.horse, h.position, cam, _eye, _frameNo, e.phase, e.out);
       e.frame = _frameNo; e.conceal = owner ? conceal : null;
@@ -680,7 +690,7 @@ export function createHorseCartPool({
     if (mine) {
       const v = s.wagon.kind === HCC_WIRE_KIND.Deployed && reachCuts() && peerTeamFar(mine.at, _eye) ? DECOR_SKIP : teamVerdict(mine, cull);
       const to = v === DECOR_SHADOW ? castOnly(r) : r;
-      if (v !== DECOR_SKIP && drawWagon(to, texRemap, mine.at, mine.rotation, s.wagon.tier, grownTurn('', s.wagon.turn ?? { angle: s.wagon.angle }, mine.g), mine.g, s.wagon.model, s.wagon.hitched, s.wagon.look, v === DECOR_DRAW ? _glass : null) && v === DECOR_DRAW) n++;
+      if (v !== DECOR_SKIP && drawWagon(to, texRemap, mine.at, mine.rotation, s.wagon.tier, grownTurn('', s.wagon.turn ?? { angle: s.wagon.angle }, mine.g), mine.g, s.wagon.model, s.wagon.hitched, s.wagon.look, v === DECOR_DRAW ? _glass : null, '') && v === DECOR_DRAW) n++;
     } else _grownWheels.delete('');
     for (const [owner, p] of _peers) {
       if (p.far) continue;
@@ -688,7 +698,7 @@ export function createHorseCartPool({
       if (!f) continue;
       const v = teamVerdict(f, cull);
       if (v === DECOR_SKIP) continue;
-      if (drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, f.at, f.rotation, p.wagon.tier, grownTurn(owner, p.turn ?? { angle: p.wagon.angle }, f.g), f.g, p.wagon.model, f.hitched, p.wagon.look, v === DECOR_DRAW ? _glass : null) && v === DECOR_DRAW) n++;
+      if (drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, f.at, f.rotation, p.wagon.tier, grownTurn(owner, p.turn ?? { angle: p.wagon.angle }, f.g), f.g, p.wagon.model, f.hitched, p.wagon.look, v === DECOR_DRAW ? _glass : null, owner) && v === DECOR_DRAW) n++;
     }
     drawHarness(r, cull);
     return n;
@@ -803,7 +813,8 @@ export function createHorseCartPool({
     const reach = hitchOf(w.model) - (parts.bogie?.wheelbase ?? 0) - back;
     const q = [base[0] + fwd[0] * reach + fwd[2] * x, w.position[1], base[2] + fwd[2] * reach - fwd[0] * x];
     const gy = groundYAt(q, 0);
-    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: true, side: x, slot };
+    // Out of harness (the pole lies at rest, so no trace reaches them), but dressed and kept with the team.
+    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: false, parked: true, side: x, slot };
   }
   function teamOf(owner, s = owner === '' ? shown() : null, dt = 0, grows = _lastGrows) {
     const held = _held.get(owner) ?? null;
@@ -1156,8 +1167,8 @@ export function createHorseCartPool({
     _bucketKey = null;
   }
   function clearPeers() { const owners = [..._live.keys()]; _live.clear(); for (const owner of owners) syncPeer(owner); for (const key of [..._peers.keys()]) if (!isKeptKey(key)) dropPeer(key); }
-  function dropPeer(owner) { dropTeamBatches(owner); dropHarness(owner); _teams.delete(owner); _teamWalk.delete(owner); _peers.delete(owner); _grownWheels.delete(owner); }
-  function destroyAll() { _glass.length = 0; _live.clear(); for (const owner of [..._peers.keys()]) dropPeer(owner); dropTeamBatches(''); dropHarness(''); _teams.delete(''); _teamWalk.delete(''); standWagonCollider(null); _frameNo++; trim3d(); }
+  function dropPeer(owner) { dropTeamBatches(owner); dropHarness(owner); _teams.delete(owner); _teamWalk.delete(owner); _peers.delete(owner); _grownWheels.delete(owner); _royalFar.delete(owner); }
+  function destroyAll() { _glass.length = 0; _live.clear(); for (const owner of [..._peers.keys()]) dropPeer(owner); dropTeamBatches(''); dropHarness(''); _teams.delete(''); _teamWalk.delete(''); standWagonCollider(null); _royalFar.clear(); _frameNo++; trim3d(); }
 
   const wireRecord = (toWire = (p) => p) => hccWireRecord(shown(), toWire);
   // Convert the wire record at use time every frame, because a fast travel re-anchors the origin without an offset
@@ -1256,7 +1267,7 @@ export function createHorseCartPool({
   function teamSnapshot(owner, lone = false) {
     const f = drawnFrameOf(owner, {});
     if (!f) return null;
-    const horses = (_teams.get(owner) ?? []).filter((h) => h.drawn && (h.hitched || f.hitched || lone)).map((h) => ({ at: [h.position[0], h.position[1], h.position[2]], forward: [h.forward[0], h.forward[1], h.forward[2]] }));
+    const horses = (_teams.get(owner) ?? []).filter((h) => h.drawn && (h.hitched || h.parked || f.hitched || lone)).map((h) => ({ at: [h.position[0], h.position[1], h.position[2]], forward: [h.forward[0], h.forward[1], h.forward[2]] }));
     const p = owner === '' ? null : _peers.get(owner) ?? null;
     const w = f.wagon, turn = owner === '' ? w.turn ?? { angle: w.angle ?? 0 } : p?.turn ?? { angle: w.angle ?? 0 };
     return { kind: w.model, look: w.look ?? null, tier: w.tier ?? 0, turn, hitched: !!f.hitched, conceal: p?.look ?? null, horseLook: lookOfOwner(owner), lone: !!lone, at: [f.at[0], f.at[1], f.at[2]], rotation: [...f.rotation], horses };

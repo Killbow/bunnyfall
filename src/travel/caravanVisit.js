@@ -32,7 +32,7 @@ export function caravanMayEnter(t, { partyNames = [], guild = null } = {}) {
 export const CARAVAN_VISIT_TEXT = Object.freeze({
   entryRow: (words) => `Who may enter: ${words}`,
   entryLine: (words) => `Who may enter your caravan: ${words}.`,
-  shut: (owner) => `This is ${owner}'s caravan. Its door is shut.`,
+  shut: (owner) => `This is ${owner}'s caravan. Its door is shut. You step outside.`,
   gone: 'The caravan has moved on. You step outside.',
   closed: (owner) => `${owner} has shut the caravan's door. You step outside.`,
 });

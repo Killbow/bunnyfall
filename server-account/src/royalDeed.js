@@ -31,8 +31,8 @@ export async function royalDeedAnswer(ctx, request) {
   let unread = false;
   for (const row of rows) {
     let text = null;
-    try { text = await realmSaveTextOf(await bucket.get(row.obj)); } catch { text = null; }
-    if (typeof text !== 'string') { unread = true; continue; }
+    // A bucket that throws leaves the answer unread; a save whose object is missing holds no wagon and is passed by.
+    try { text = await realmSaveTextOf(await bucket.get(row.obj)); } catch { unread = true; continue; }
     // The text is searched first, so only a save that names a royal wagon is parsed.
     if (typeof text !== 'string' || !text.includes(ROYAL_MARK)) continue;
     let save = null;

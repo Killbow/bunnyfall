@@ -46,11 +46,16 @@ export async function royalRoomAdmits(room, key, subject, staff, now, runs = roy
   const rec = await parkedRecordOf(room.env, k, now);
   if (rec === PARK_READ_UNKNOWN) return null;
   const storage = room.state.storage;
+  // A storage error never holds the hello: it is logged, and the hello is judged with no mark (admit, or as today).
+  let seen = null;
+  try { seen = (await storage.get(ROYAL_SEEN_KEY)) ?? null; } catch (e) { console.warn('[royal] mark read failed, judged without it:', /** @type {any} */ (e)?.message ?? e); }
   // The mark names the owner (the room's key is the owner's park key, so its record's `sub` is always the owner):
-  // with no record to read, the owner is still let in, for instance before a fresh park reaches the registry.
-  if (rec?.r?.wk === ROYAL_WK) await storage.put(ROYAL_SEEN_KEY, { at: now, sub: rec.sub });
-  const seen = rec ? null : await storage.get(ROYAL_SEEN_KEY);
-  const royalSeen = !!seen && now - (seen.at ?? 0) < PARK_TTL_MS;
+  // with no record to read, the owner is still let in, for instance before a fresh park reaches the registry. It is
+  // written only when missing, half its time gone, or naming someone else.
+  if (rec?.r?.wk === ROYAL_WK && (!seen || now - (seen.at ?? 0) >= PARK_TTL_MS / 2 || seen.sub !== rec.sub)) {
+    try { await storage.put(ROYAL_SEEN_KEY, { at: now, sub: rec.sub }); } catch (e) { console.warn('[royal] mark write failed, the hello goes on:', /** @type {any} */ (e)?.message ?? e); }
+  }
+  const royalSeen = !rec && !!seen && now - (seen.at ?? 0) < PARK_TTL_MS;
   const verdict = royalRoomVerdict(rec, { subject, staff, royalSeen, seenOwner: royalSeen ? seen.sub ?? null : null });
   return /** @type {Record<string, string>} */ (ROYAL_ROOM_REFUSALS)[verdict] ?? null;
 }
