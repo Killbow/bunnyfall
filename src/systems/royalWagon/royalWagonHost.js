@@ -46,11 +46,13 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
  *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
  *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }>,
  *   pulled?: () => ({ hitch: { x: number, z: number }, cabin: { x: number, z: number } } | null), townWalled?: (n: { x: number, z: number }) => boolean,
- *   townRect?: (n: { x: number, z: number }) => (number[] | null), walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean,
+ *   townRect?: (n: { x: number, z: number }) => (number[] | null), walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean, fits?: () => boolean,
  *   cartPool?: () => ({ drawGlass: () => number } | null) }} deps
- * The road (phase D): `pulled` gives my team's hitch and cabin in native coordinates while I drive it (else null),
+ * The road (phase D): `pulled` gives my team's hitch and its body's origin over the rear axle (`cabin`), in native
+ * coordinates, while I drive it (else null),
  * `townWalled` whether a native point is inside a walled city's walls, `walk` walk mode outside the travel view,
  * `transport` sets the transport mode, and `edgePark` moves my parked wagon past the town's edge (the Warden's throw).
+ * `fits` swaps whether the rig fits the city gate (royalRoad.js rigFitsGate; tests).
  * `cartPool` gives the horse cart pool, whose near royals' dome glass `drawGlass` draws in the translucent pass.
  */
 export function createRoyalWagonHost(deps) {
@@ -213,9 +215,11 @@ export function createRoyalWagonHost(deps) {
   }
 
   // THE ROAD: a Royal Caravan too big for the city gate is parked where it stands when its team passes a city wall,
-  // or past the town's edge when its cabin is found inside. Judged at most 4 times a second, once per pull.
+  // or past the town's edge when its cabin is found inside. Judged at most 4 times a second. Parked at a gate, it is
+  // parked there once per crossing: remounted with its team still inside the walls it may turn back out; its team must
+  // leave the walls before the gate parks it again. A cabin inside the walls is always moved out.
   const ROAD_JUDGE_MS = 250, EDGE_TRY_MS = 5000;
-  let judgedAt = -Infinity, parkedPull = false, edgeAt = /** @type {number[] | null} */ (null), edgeSince = 0;
+  let judgedAt = -Infinity, crossed = false, edgeAt = /** @type {number[] | null} */ (null), edgeSince = 0;
   /** @param {number} nowMs @param {number} [_dt] */
   function roadTick(nowMs, _dt = 0) {
     // The edge park waits for the park to land (the transport change applies on the next frame).
@@ -226,14 +230,15 @@ export function createRoyalWagonHost(deps) {
     if (!runs() || nowMs - judgedAt < ROAD_JUDGE_MS) return;
     judgedAt = nowMs;
     const rig = deps.pulled?.() ?? null;
-    if (!rig) { parkedPull = false; return; }
-    if (parkedPull || !deps.townWalled || !deps.transport) return;
+    if (!rig || !deps.townWalled || !deps.transport) return;
+    const hitchWalled = deps.townWalled(rig.hitch);
+    if (!hitchWalled) crossed = false;
     const verdict = royalGateVerdict({
-      kind: kind(), pulled: true, walk: !!deps.walk?.(), runs: runs(),
-      hitchWalled: deps.townWalled(rig.hitch), cabinWalled: deps.townWalled(rig.cabin),
+      kind: kind(), pulled: true, walk: !!deps.walk?.(), runs: runs(), fits: deps.fits?.(),
+      hitchWalled, cabinWalled: deps.townWalled(rig.cabin),
     });
-    if (verdict === 'none') return;
-    parkedPull = true;
+    if (verdict === 'none' || (verdict === 'parkHere' && crossed)) return;
+    crossed = true;
     deps.transport(TRANSPORT.Foot);
     if (verdict === 'parkAtEdge') { edgeAt = [rig.cabin.x, rig.cabin.z]; edgeSince = nowMs; }
     deps.say(verdict === 'parkAtEdge' ? ROYAL_ROAD_TEXT.edge : ROYAL_ROAD_TEXT.gate);

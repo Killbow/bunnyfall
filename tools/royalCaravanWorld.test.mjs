@@ -377,7 +377,9 @@ test('a seat and the driver follow the body\'s pitch', async () => {
 });
 
 // ---- Task 3: the road (the pole-held pitch, the town gates and the wiring) ----
-import { poleHeldUp, offTrack, rigFitsGate, royalGateVerdict, CITY_GATE_CLEAR, ROYAL_GATE_MARGIN, ROYAL_ROAD_TEXT } from '../src/travel/royalRoad.js';
+import { poleHeldUp, offTrack, rigFitsGate, royalGateVerdict, CITY_GATE_CLEAR, ROYAL_GATE_MARGIN, ROYAL_GATE_HEADROOM, ROYAL_ROAD_TEXT } from '../src/travel/royalRoad.js';
+import { NAV_CELL } from '../src/world/cityNavigation.js';
+import { WAGON_MODE } from '../src/travel/horseCartLaw.js';
 import { hitchedPoseStep } from '../src/travel/horseFollow.js';
 import { createTownWalk } from '../src/travel/townWalkHost.js';
 import { createRoyalWagonHost } from '../src/systems/royalWagon/royalWagonHost.js';
@@ -440,9 +442,13 @@ test('the four-wheelers and the cart keep the ground rule', () => {
 });
 
 test('the gate verdict', () => {
-  assert.equal(rigFitsGate(), false, 'the rig is too tall for the gate with its margin');
+  // Ruling D6: 0.2 m each side, 0.05 m over the crown; the rig (4.5 x 5 m) passes the measured gate (8.125 x 5.075 m).
+  assert.equal(rigFitsGate(), true, 'the rig fits the measured gate');
   assert.equal(rigFitsGate({ overX: 1, crownY: 3 }), true);
+  assert.equal(rigFitsGate(MEASURED.royal, { width: 8.125, height: 5.04 }), false, 'a lower lintel turns it away');
+  assert.equal(rigFitsGate(MEASURED.royal, { width: 4.8, height: 6 }), false, 'a narrower gate turns it away');
   assert.equal(ROYAL_GATE_MARGIN, 0.2);
+  assert.equal(ROYAL_GATE_HEADROOM, 0.05);
   const base = { kind: 'royal', pulled: true, walk: true, hitchWalled: true, cabinWalled: false, fits: false, runs: true };
   const rows = [
     [{}, 'parkHere'],
@@ -458,9 +464,10 @@ test('the gate verdict', () => {
     [{ cabinWalled: true, pulled: false }, 'none'],
   ];
   for (const [o, want] of rows) assert.equal(royalGateVerdict({ ...base, ...o }), want, JSON.stringify(o));
-  // The switch is off in the repository, so the defaults answer 'none'.
+  // The switch is off in the repository and the rig fits, so the defaults answer 'none'.
   assert.equal(royalGateVerdict({ kind: 'royal', pulled: true, walk: true, hitchWalled: true, cabinWalled: true }), 'none');
-  assert.match(ROYAL_ROAD_TEXT.gate, /city gate/);
+  assert.equal(royalGateVerdict({ kind: 'royal', pulled: true, walk: true, hitchWalled: true, cabinWalled: true, runs: true }), 'none');
+  assert.match(ROYAL_ROAD_TEXT.gate, /too big for the city gate/);
   assert.match(ROYAL_ROAD_TEXT.edge, /outside the town/);
 });
 
@@ -497,21 +504,21 @@ test('only walled cities count', () => {
   assert.equal(walled.townPace({ x: 10, z: 10 }), '0,499');
 });
 
-function roadHost({ cabinIn = false, kind = 'royal', walk = true } = {}) {
+function roadHost({ cabinIn = false, kind = 'royal', walk = true, fits = false } = {}) {
   const parks = [], said = [], edges = [];
-  let pulled = true;
+  let pulled = true, hitchIn = true;
   const hitch = { x: 10, z: 11 }, cabin = { x: 10, z: cabinIn ? 9 : 2 };
   const host = createRoyalWagonHost({
     api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) }, online: () => true, registered: () => true, runs: () => true, realm: null,
     player: () => ({ goldPieces: 0, items: [newWagonItem(kind)] }), character: () => 'r1', pay: () => {}, credit: () => {},
     room: () => null, visit: () => null, fromNative: (p) => p, say: (s) => said.push(s), show: () => {},
     pulled: () => (pulled ? { hitch, cabin } : null),
-    townWalled: (n) => n === hitch || (cabinIn && n === cabin),
-    walk: () => walk,
+    townWalled: (n) => (n === hitch && hitchIn) || (cabinIn && n === cabin),
+    walk: () => walk, fits: () => fits,
     transport: (m) => { parks.push(m); pulled = false; },
     edgePark: (at) => { edges.push(at); return true; },
   });
-  return { host, parks, said, edges, pull: () => { pulled = true; } };
+  return { host, parks, said, edges, pull: () => { pulled = true; }, hitchIn: (v) => { hitchIn = v; } };
 }
 
 test('the host parks the royal at the gate once', () => {
@@ -524,14 +531,19 @@ test('the host parks the royal at the gate once', () => {
   h.pull();
   h.host.roadTick(1700, 0.1);
   assert.equal(h.parks.length, 1);
-  h.host.roadTick(1900, 0.2);
-  assert.equal(h.parks.length, 2, 'pulled again, judged again');
+  // Remounted with the team still inside the walls: once per crossing, so it may turn back out.
+  for (const now of [1900, 2200, 2500]) h.host.roadTick(now, 0.3);
+  assert.equal(h.parks.length, 1, 'no re-park at the same crossing');
+  h.hitchIn(false); h.host.roadTick(2800, 0.3);
+  h.hitchIn(true); h.host.roadTick(3100, 0.3);
+  assert.equal(h.parks.length, 2, 'a new crossing parks again');
+  assert.equal(h.said.length, 2);
   const e = roadHost({ cabinIn: true });
   for (const now of [1000, 1300, 1600]) e.host.roadTick(now, 0.3);
   assert.deepEqual(e.parks, [TRANSPORT.Foot]);
   assert.deepEqual(e.said, [ROYAL_ROAD_TEXT.edge]);
   assert.equal(e.edges.length, 1);
-  for (const o of [{ kind: 'caravan' }, { walk: false }]) {
+  for (const o of [{ kind: 'caravan' }, { walk: false }, { fits: true }]) {
     const n = roadHost(o);
     for (const now of [1000, 1300, 1600]) n.host.roadTick(now, 0.3);
     assert.deepEqual([n.parks, n.said], [[], []], JSON.stringify(o));
@@ -693,4 +705,36 @@ test('remote players see the royal\'s pose', async () => {
   };
   level(await seen(deployed(1, horse)), 'hitched');
   level(await seen(pulledRecord(3), hitchOfRecord('royal')), 'trailing');
+});
+
+test('the edge park lands 40 m past the town grid, through townRect', () => {
+  const S = 40, W = 40, H = 40, origin = [100, 200];
+  const adopted = [];
+  const w = {
+    state: { worldCoords: (p) => ({ x: p[0] * S, z: p[2] * S }) },
+    campToScene: (p) => [p[0] / S, p[1], p[2] / S], campToWire: (p) => [p[0] * S, p[1], p[2] * S],
+    wardenTownAt: (x, z) => {
+      const u = x - origin[0], v = z - origin[1];
+      if (u < 0 || v < 0 || u >= W * NAV_CELL || v >= H * NAV_CELL) return null;
+      return { nav: { width: W, height: H }, local: [u, v], toScene: (a, b) => [a + origin[0], b + origin[1]] };
+    },
+    hccRuntimeOn: () => ({ view: () => ({ state: { Mode: WAGON_MODE.Deployed, WorldX: (origin[0] + 5) * S, WorldZ: (origin[1] + 20) * S } }), adoptYeet: (from, to) => { adopted.push([from, to]); return true; } }),
+  };
+  const deps = royalWagonDeps(w);
+  const anchor = [(origin[0] + 5) * S, (origin[1] + 20) * S];
+  const rect = deps.townRect({ x: anchor[0], z: anchor[1] });
+  near(rect[0], origin[0] * S, 1e-9, 'rect x0 in natives');
+  near(rect[2], (origin[0] + W * NAV_CELL) * S, 1e-6, 'rect x1 in natives');
+  const to = deps.edgeLanding(anchor);
+  // The nearest edge is x0, 5 m away: the landing is the Warden's 40 m past it, in metres, not 40 natives.
+  near((rect[0] - to[0]) / S, 40, 0.05, 'metres past the grid');
+  assert.ok(to[1] >= rect[1] && to[1] <= rect[3], 'along the edge');
+  assert.equal(deps.edgePark([0, 0]), true);
+  assert.deepEqual(adopted, [[anchor, to]]);
+  // Driven, my rig is judged; with physical persistence off there is no wagon in the world to park.
+  const view = { persistence: true, state: { Mode: WAGON_MODE.WithPlayer }, moving: { pose: { active: true, hitch: [1, 0, 2], position: [3, 0, 4] } } };
+  const driven = royalWagonDeps({ ...w, player: { transportMode: TRANSPORT.Cart }, hccRuntimeOn: () => ({ view: () => view }) });
+  assert.deepEqual(driven.pulled(), { hitch: { x: S, z: 2 * S }, cabin: { x: 3 * S, z: 4 * S } });
+  view.persistence = false;
+  assert.equal(driven.pulled(), null);
 });

@@ -37,13 +37,17 @@ export const offTrack = (/** @type {number} */ R, /** @type {number} */ L) => R 
 
 // Printed by tools/royalGateProbe.mjs from the open city gate (rmbLayout.js CITY_GATE_OPEN_MODEL_ID): the narrowest
 // clear width between its open leaves and their bars, from the ground to its clear height, and that height (the lintel).
-// The rig is 4.5 m wide and 5 m high, so with ROYAL_GATE_MARGIN it passes the width and fails the height.
+// The rig is 4.5 m wide and 5 m high: with ROYAL_GATE_MARGIN on each side and ROYAL_GATE_HEADROOM over its crown it
+// passes (5.05 m under a 5.075 m lintel), so the park rules below stay a fallback for a smaller gate.
 export const CITY_GATE_CLEAR = Object.freeze({ width: 8.125, height: 5.075 });
+// The side margin, on each side of the rig.
 export const ROYAL_GATE_MARGIN = 0.2;
+// The headroom over the crown (ruling D6: the measured lintel is exact, so a few centimetres do).
+export const ROYAL_GATE_HEADROOM = 0.05;
 
 /** @param {{ overX: number, crownY: number }} [m] @param {{ width: number, height: number }} [gate] */
 export const rigFitsGate = (m = MEASURED.royal, gate = CITY_GATE_CLEAR) =>
-  2 * m.overX + 2 * ROYAL_GATE_MARGIN <= gate.width && m.crownY + ROYAL_GATE_MARGIN <= gate.height;
+  2 * m.overX + 2 * ROYAL_GATE_MARGIN <= gate.width && m.crownY + ROYAL_GATE_HEADROOM <= gate.height;
 
 /**
  * What the gate rule does with my caravan now: nothing, park it where it stands (its team has passed a city wall), or
@@ -58,6 +62,6 @@ export function royalGateVerdict({ kind, pulled, walk, hitchWalled, cabinWalled,
 }
 
 export const ROYAL_ROAD_TEXT = Object.freeze({
-  get gate() { return t('royal.road.gate', 'The Royal Caravan is too wide for the city gate. You leave it parked outside the walls.'); },
+  get gate() { return t('royal.road.gate', 'The Royal Caravan is too big for the city gate. You leave it parked outside the walls.'); },
   get edge() { return t('royal.road.edge', 'The Royal Caravan cannot stand inside the walls. It waits for you outside the town.'); },
 });
