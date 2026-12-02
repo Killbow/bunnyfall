@@ -2,7 +2,7 @@
 // The build tool's side of the hold (decorHold.js): one gizmo per placer, the aim it locks, the view its rays come
 // from, the listeners it needs while placing, and its draw. decorTool.js wires it with a few calls.
 
-import { createDecorHold, decorHoldRay, drawDecorGizmo } from './decorHold.js';
+import { createDecorHold, decorHoldRay, decorHoldEye, drawDecorGizmo } from './decorHold.js';
 import { createDecorGizmo } from './decorGizmo.js';
 import { PoiGizmoPass } from '../render/poiGizmoPass.js';
 import { decorMountFrame, DECOR_MOUNT_LIFT } from '../net/decorLaw.js';
@@ -18,7 +18,7 @@ export function createDecorHoldHost({ deps, placing, aimHit, room, place, back }
   const origin = () => deps.origin?.() ?? [0, 0, 0];
 
   function view() {
-    const v = deps.view?.(), eye = deps.eye?.();
+    const v = deps.view?.(), eye = decorHoldEye(placing(), deps.eye?.() ?? null);
     if (!v || !pv || !eye) return null;
     return { ...v, eye: [...eye], proj: pv.proj, viewM: pv.viewM, fovY: 2 * Math.atan(1 / pv.proj[5]) };
   }
@@ -65,7 +65,7 @@ export function createDecorHoldHost({ deps, placing, aimHit, room, place, back }
   }
 
   const hold = createDecorHold({
-    gizmo, lockAt, view, place, back, doc: deps.doc ?? null,
+    gizmo, lockAt, view, place, back, doc: deps.doc ?? null, canvas: deps.canvas ?? null,
     cursor: deps.cursor ?? { hold: () => () => {}, look: () => {} },
     ray: (x, y) => decorHoldRay(view(), x, y),
     snap: () => !!placing()?.placer?.state().snap,

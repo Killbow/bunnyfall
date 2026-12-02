@@ -8,7 +8,8 @@ import { writeDecalQuad, clearDecalQuad, DECAL_FLOATS } from '../combat/bloodDec
 import { rentRoomsView, rentAnchorOfRoom } from './homeRent.js';
 import { goldSum, EMPIRE_ACCOUNT_WORDS } from './homeWords.js';
 import { createDecorHoldHost } from './decorHoldHost.js';
-import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn, DECOR_WALL_CLIP } from './decorPlacer.js';
+import { decorRoomAhead } from './decorWallStop.js';
+import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn } from './decorPlacer.js';
 import { HONOR_REWARDS, honorRewardForPiece, honorShopRoom } from './honorShopLaw.js';
 import { createDecorButton, createDecorPanel, createDecorBar, createDecorHotbar, decorWhyNot } from '../ui/decorPanel.js';
 import { DecisionBoxWindow } from '../ui/decisionBox.js';
@@ -1801,16 +1802,8 @@ export function createDecorTool(deps) {
   }
   // Floor free from the piece toward `dir` ([x, z]); `from` is a nudge it had (the gizmo's drag start), else now.
   function roomFrom(p, dir, from = null) {
-    const piece = p.piece, origin = deps.origin?.() ?? [0, 0, 0], col = deps.collider?.();
-    if (!piece || !col?.raycastHit || p.entry?.mount) return Infinity;
-    const now = p.placer.state().nudge, back = from ? [now[0] - from[0], now[1] - from[1]] : [0, 0];
-    const at = [origin[0] + piece.pos[0] - back[0], origin[1] + piece.pos[1] + 0.3, origin[2] + piece.pos[2] - back[1]];
     const skip = p.editing ? [decorKeyOf(p.editing.id)] : null;
-    try {
-      const hit = col.raycastHit(at, [dir[0], 0, dir[1]], 8, skip ? { skip } : null);
-      if (hit && Number.isFinite(hit.dist)) return Math.max(0, hit.dist - p.placer.reachToward(dir) + DECOR_WALL_CLIP);
-    } catch { }
-    return Infinity;
+    return decorRoomAhead({ piece: p.piece, entry: p.entry, placer: p.placer, origin: deps.origin?.() ?? [0, 0, 0], collider: deps.collider?.(), dir, from, skip });
   }
   function arm(e) {
     const act = deps.actionOf?.(e) ?? null;

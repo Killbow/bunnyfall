@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDecorHold } from '../src/homes/decorHold.js';
+import { createDecorHold, decorHoldEye } from '../src/homes/decorHold.js';
 
-function rig({ handle = null } = {}) {
+function rig({ handle = null, canvas = undefined } = {}) {
   const log = [];
   const gizmo = {
     pick: () => handle,
@@ -20,6 +20,7 @@ function rig({ handle = null } = {}) {
     place: () => log.push(['place']),
     back: () => log.push(['back']),
     snap: () => false,
+    canvas,
   });
   return { hold, log, names: () => log.map((l) => l[0]) };
 }
@@ -101,4 +102,21 @@ test('a finger on a handle drags it; a finger elsewhere is left to the look', ()
   const b = rig({ handle: null });
   b.hold.enter();
   assert.equal(b.hold.touchStart(touch(10)), false);
+});
+
+test('a finger on the build bar or the touch controls is left to them, even over the piece', () => {
+  const canvas = { id: 'canvas' }, button = { id: 'place' };
+  const touch = (target) => ({ target, changedTouches: [{ identifier: 1, clientX: 10, clientY: 10 }] });
+  const a = rig({ handle: 'body', canvas });
+  a.hold.enter();
+  assert.equal(a.hold.touchStart(touch(button)), false);
+  assert.ok(!a.names().includes('begin'), 'no drag began');
+  assert.equal(a.hold.touchStart(touch(canvas)), true);
+});
+
+test('the hold aims from the flying build camera while placing, else from the eye', () => {
+  assert.deepEqual(decorHoldEye({ fly: [5, 9, 5] }, [0, 1.6, 0]), [5, 9, 5]);
+  assert.deepEqual(decorHoldEye({ fly: [5, 9, 5], suspended: true }, [0, 1.6, 0]), [0, 1.6, 0]);
+  assert.deepEqual(decorHoldEye(null, [0, 1.6, 0]), [0, 1.6, 0]);
+  assert.equal(decorHoldEye(null, null), null);
 });

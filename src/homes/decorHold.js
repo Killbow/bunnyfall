@@ -8,11 +8,22 @@ import { rayDirFromScreen } from '../player/tapRay.js';
 import { GIZMO_DIM } from '../poi/poiGizmoLook.js';
 
 /**
+ * Where the hold's rays start: the flying build camera while placing (a yard draws from it, though the player's own
+ * eye stays at their head), else the eye. @param {{ fly?: number[], suspended?: boolean } | null} p @param {number[] | null} eye
+ */
+export function decorHoldEye(p, eye) {
+  if (p?.fly && !p.suspended) return [...p.fly];
+  return eye ? [...eye] : null;
+}
+
+/**
  * @param {{ gizmo: () => any, lockAt: (o?: number[] | null, d?: number[] | null) => boolean,
  *   cursor: { hold: () => () => void, look: () => void }, ray: (x: number, y: number) => { o: number[], d: number[] } | null,
- *   view: () => any, place: () => void, back: () => void, snap: () => boolean, doc?: any }} deps
+ *   view: () => any, place: () => void, back: () => void, snap: () => boolean, doc?: any, canvas?: any }} deps
+ *   `canvas`, when given, is the only thing a finger may grab the piece through: the build bar and the touch controls
+ *   above it keep their own taps.
  */
-export function createDecorHold({ gizmo, lockAt, cursor, ray, view, place, back, snap, doc = null }) {
+export function createDecorHold({ gizmo, lockAt, cursor, ray, view, place, back, snap, doc = null, canvas = null }) {
   let on = false, looking = false, dragging = false, finger = null;
   /** @type {null | (() => void)} */
   let release = null;
@@ -118,7 +129,7 @@ export function createDecorHold({ gizmo, lockAt, cursor, ray, view, place, back,
     },
     touchStart(e) {
       const t = e.changedTouches?.[0];
-      if (!on || !t || finger != null) return false;
+      if (!on || !t || finger != null || (canvas && e.target !== canvas)) return false;
       if (!grab(t.clientX, t.clientY)) return false;
       finger = t.identifier;
       return true;
