@@ -1,0 +1,96 @@
+# The Royal Caravan: the owner's brief and decisions (notes for the next plan)
+
+Date: 2026-12-02. Input for the brainstorm and plan that replace the Royal Wagon's first model, room and Star Reader
+(built on `feat/royal-wagon`). Not a spec yet.
+
+## What the owner sent
+
+A concept sheet ("The Royal Caravan: a mobile observatory and royal salon for reading the stars"), a top-view floor
+plan, a palette and a long prompt, then an orthographic reference sheet (side, front, rear, top views on a metre grid).
+
+The prompt's main points:
+
+- **Procedural geometry only.** No imported models, no GLTF, OBJ or FBX, no downloaded or AI textures, no billboards
+  for major parts, and no invisible walls. Procedural canvas textures are allowed. It should be low-poly and retro, and
+  impress through its silhouette rather than its polygon count.
+- **Shape.** Exactly **two large rear wheels** and no front wheels. A retractable front support when it stands still.
+  A driver's bench outside at the front. A side entrance with folding stairs.
+- **Cabin.** Dark walnut lower panels, purple and midnight-blue sections, gold and brass trim, curved corners, tall
+  framed windows, celestial motifs, banners and lanterns.
+- **Glass observatory roof.** Segmented panes, brass ribs and a crown finial. It must show the **real in-game sky**,
+  never stars baked into the glass.
+- **Interior.** A real walkable interior: wooden floor, pillars, windows, warm light, two large empty furnishing
+  zones (A at the front, B at the rear) and the Star Reader in the centre with room to walk around it. It uses the
+  existing decor system, with furniture stored relative to the caravan. Furniture may not block the door, the reader's
+  area or the paths.
+- **Star Reader.** A large armillary sphere: a pedestal about 1.3 m across, about 2.4 m tall, 3 or 4 nested brass rings
+  up to about 1.6 m across, and a glowing core. The rings turn slowly at different speeds, frame-rate independent. The
+  core pulses. Its options are "Read the Stars", "Activate Stargazing" (dims the room and brightens the instrument) and
+  "Close". The design must leave room to extend these later, and it gives no combat buffs or rewards.
+- **Four horses** in two pairs, with royal purple caparisons and gold harness. The harness is drawn and connected to
+  the chassis, and the horses' movement follows the travel state. The four must not be four expensive separate
+  systems.
+- **Multiplayer and performance.** The server is authoritative over ownership, position, access, furniture and
+  persistence. Reuse shared materials, instance where it helps, use simple colliders, add distance simplification,
+  keep dynamic lights to a few, dispose of everything and never duplicate after a reconnect. If moving interiors are
+  not reliable, build a stable parked interior first and don't fake the rest.
+- **Phases.** A: a visual prototype with screenshots. B: interaction. C: furnishing. D: multiplayer and travel.
+  E: validation.
+
+**Palette:**
+
+| Colour | Hex |
+|---|---|
+| Royal purple | `#291C40` |
+| Midnight blue | `#18263D` |
+| Antique gold | `#C5A05A` |
+| Dark walnut | `#493025` |
+| Astral blue | `#A3D9EF` |
+
+## Measurements read off the reference sheet
+
+- **Cabin:** about 8.3 m long and about 3.7 m wide, 4.5 m over the rear wheels and fenders.
+- **Body and roof heights:** walnut lower panels from about 0.5 m to about 1.3 m, eaves at about 3.1 m, glass dome to
+  about 4.6 m, crown finial at about 5 m. In the top view the dome has gold ribs and three rings of panes around a
+  crown.
+- **Wheels:** two rear wheels about 2 m across, their centres about 1.8 m from the rear, inside fenders.
+- **Door and windows:** a right-side door at about 5 to 6 m with folding steps. Three arched windows on each side,
+  plus the door. Three arched windows at the front and three at the rear.
+- **Front:** the driver's box runs from about 8.5 to 10 m, with its seat about 1.5 to 2 m high. A support leg stands
+  under the front of the cabin.
+- **Team:** a single pole to about 19 m, with four horses in two pairs at about 11 to 14.5 m and 16 to 18.5 m, wearing
+  gold straps.
+- **Whole rig:** about 19 m long, twice the Caravan's. Check the turning room and the town gates. If it doesn't fit,
+  propose a shorter pole to the owner.
+
+The floor-plan mockup says 8 m × 4.5 m. The concept sheet says 6.2 m × 3.4 m. The prompt and the reference sheet,
+8 × 4.5 m, win. Adapt them to the world's scale and check them on the screenshots with the owner.
+
+## The owner's decisions (2026-12-02)
+
+1. **Order:** finish the Royal Wagon plan first (Tasks 8 to 10 are done), then write a **new plan** for the Royal
+   Caravan from this brief, starting with phase A (prototype and screenshots).
+2. **Four real horses:** the team needs four horses bought at a stable and pulls with all four, like today's team
+   rule.
+3. **The sky through the dome:** the interior stays a separate scene entered through the door, like today's Caravan
+   room, which is stable and already saved by the decor system. Draw the **real game sky** (time, stars, weather)
+   behind the glass dome inside that scene. Today interior frames clear to black (`sceneFrame.js:127`). The interior
+   can only be visited while the caravan is parked.
+4. **Star Reader menu:** Read the Stars, Stargazing, **Royal upgrades** (today's star menu: gold and cinders for the
+   tiers), Close.
+5. **Textures** are procedural only. The owner offered textures generated by ChatGPT. They are not needed, but the
+   owner will provide reference art if asked.
+
+## Carried over from the Royal Wagon build
+
+- **The first royal model:** `tools/bakeRoyalWagon.mjs` makes `src/assets/wagons/royal.json` (front wheels,
+  6 seats, 2 horses). `MEASURED.royal` and `seatsFor` hold the seats. The room is the Caravan's
+  (`CARAVAN_ROOM`, shared `CARAVAN_SCENE_NAME`, the "Caravan" words). The Star Reader is a small 3D record
+  (`src/world/starReaderModel.js`). All of these get replaced.
+- **To fix in that plan:**
+  - The royal room still says "Caravan" and shares the Caravan's decor scene.
+  - The `createRoyalWagonHost` deps line in `world.js` (about 1,400 characters) should move into a wiring module.
+  - `worldModes.js` imports `storedSession` for `registered`; `world.js` could pass it through `royalYard` instead.
+- **Play tests still owed** (none has run in a browser): the star menu buy (Task 7), the homing star (Task 8), party
+  homing with two tabs (Task 9), and refusing while aboard a ship.
+- **Waiting on PR #324:** Security lowering overland hold-ups (Task 11 of `2026-12-02-royal-wagon.md`).
