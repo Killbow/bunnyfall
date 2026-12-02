@@ -86,10 +86,9 @@ export function engineSkyAt(n, now) {
 export const engineBearing = (/** @type {number} */ n, /** @type {number} */ px, /** @type {number} */ py) => (gateHash(EF_SITE_SALT, n, px, py, 3) / 4294967296) * 2 * Math.PI;
 
 /**
- * The one word this client says to the fall now, or null. `inside` is within the circle, `held` within it and its
- * slack; `me` is the relay's word that this account is in, `out` that it left this fall (the relay takes no second in
- * once the waves have begun). `edgeAt` is when an enrolled fighter last stepped past the slack (NaN while within it):
- * out only after EF_EDGE_GRACE_MS there, or at once on dying.
+ * The one word this client says to the fall now, or null. `inside` is within the circle, `held` within it and
+ * its slack; `me` is the relay's word that this account is in, `out` that it left (no second in once waves begin).
+ * `edgeAt` is when an enrolled fighter last stepped past the slack (NaN within it): out after EF_EDGE_GRACE_MS, or on death.
  * @param {{ phase: string, inside: boolean, held: boolean, near: boolean, alive: boolean, me: boolean, out: boolean,
  *   now: number, inAt: number, hereAt: number, edgeAt?: number }} s
  * @returns {'in'|'out'|'here'|null}

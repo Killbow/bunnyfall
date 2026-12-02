@@ -1,12 +1,11 @@
 // @ts-check
 // BUNNYFALL (2026-12-02, engine fall): the Engine Fall in the world. At the omen each client proposes a site near
 // itself (`call`) and asks the hub for the chosen one (`site?`); once the relay names it, a red streak falls there,
-// the crater lands with its red star circle, stepping inside enrols (`in`, `here`, `out`), and the relay's
-// encounter owner stands the four waves (engineWaves.js). A tracker plate and an event-board row say where it stands.
-// The Orrery Heart, its shards, blows and music are engineHeartHost.js; the cinders (Task 10) build on this host.
-// Wired by one worldAddons line in scenes/world.js: `exteriorSim` ticks it, `exteriorDraw` draws the crater,
-// `translucentDraw` the sky and the circle, `indoorFrame` hides the plate and still says the omen's words (so a call
-// goes out while everyone is indoors) and claims receipts, `dispose` says goodbye.
+// the crater lands with its red star circle, stepping inside enrols (`in`, `here`, `out`), and the relay's owner
+// stands the four waves (engineWaves.js). A tracker plate and an event-board row show where it stands. The Heart,
+// shards, blows and music are engineHeartHost.js; the cinders (Task 10) build on this host. One worldAddons line in
+// scenes/world.js wires it: `exteriorSim` ticks, `exteriorDraw` draws the crater, `translucentDraw` the sky and circle,
+// `indoorFrame` hides the plate, says the omen's words (so calls go out indoors), claims receipts; `dispose` says bye.
 import { engineFallRuns, engineFallN, engineTimes, EF_CIRCLE_R, EF_LEVEL_MAX, EF_LOST_MS } from '../../net/engineFall/engineFallLaw.js';
 import { engineCandidateNear, engineSpot, EF_CALL_MS } from '../../net/engineFall/engineSiteLaw.js';
 import { worldRoom } from '../../net/wire.js';
