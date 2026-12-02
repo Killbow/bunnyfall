@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validStaffEvent, staffEventFault, validStaffEventIn, newStaffLedger, foldStaffWord, staffEventTell, validStaffEventTell } from '../src/net/staffEvent/staffEventLaw.js';
+import { validStaffEvent, staffEventFault, validStaffEventIn, newStaffLedger, foldStaffWord, staffEventDone, staffEventTell, validStaffEventTell } from '../src/net/staffEvent/staffEventLaw.js';
 import { eventOf, T0 } from './staffEventHarness.mjs';
 
 const e = /** @type {any} */ (validStaffEvent(eventOf()));
@@ -25,6 +25,24 @@ test('exhausted word calls the boss once', () => {
   foldStaffWord(led, e, 'acct1', 'Rae', word({ n: 10, ex: 1 }), T0 + 64_000);
   assert.equal(led.fc, fc, 'a second exhausted word calls nothing');
   assert.equal(led.bk, 1);
+});
+
+test('exhausted word calls the boss even with no credit at all', () => {
+  const led = newStaffLedger(e, T0);
+  foldStaffWord(led, e, 'acct1', 'Rae', word({ n: 0, ex: 1 }), T0 + 61_000);
+  assert.equal(led.bd, 1);
+  assert.equal(led.xc, 1);
+});
+
+test('an event that does not end at its boss ends when the exhausted boss falls', () => {
+  const e0 = /** @type {any} */ (validStaffEvent(eventOf({ eb: 0 })));
+  const led = newStaffLedger(e0, T0);
+  foldStaffWord(led, e0, 'acct1', 'Rae', word({ n: 10 }), T0 + 60_000);
+  foldStaffWord(led, e0, 'acct1', 'Rae', word({ n: 10, ex: 1 }), T0 + 61_000);
+  foldStaffWord(led, e0, 'acct1', 'Rae', word({ n: 10, bu: 1, fb: led.fc }), T0 + 62_000);
+  assert.equal(staffEventDone(led, e0), null, 'not done while the boss stands');
+  foldStaffWord(led, e0, 'acct1', 'Rae', word({ n: 10, bu: 1, bk: 1, fb: led.fc }), T0 + 63_000);
+  assert.equal(staffEventDone(led, e0), 'done');
 });
 
 test('exhausted word does nothing while a boss is due', () => {

@@ -203,11 +203,10 @@ export function foldStaffWord(led, e, acct, name, w, nowMs) {
     led.n += out.credited;
   }
   if (staffBossCall(led, e)) out.boss = true;
-  // EXHAUSTED: every monster stood and fell and the meter never called the boss (credit lost on the way). Called once,
-  // and the meter's count moves past the kills so far, so the boss falling does not call another at once.
-  if (w.ex === 1 && !led.bd && !led.xc && led.n > 0) {
+  // EXHAUSTED: every monster stood and fell and the meter never called the boss (credit lost on the way, even all of
+  // it). Called once; the event is done when that boss falls (staffEventDone), so no second boss follows it.
+  if (w.ex === 1 && !led.bd && !led.xc) {
     led.xc = 1;
-    led.mc = Math.max(led.mc ?? led.bd, Math.floor(led.n / e.m));
     led.hc = led.hc ?? led.fc;
     nextStaffBoss(led);
     out.boss = true;
@@ -230,6 +229,7 @@ export function foldStaffWord(led, e, acct, name, w, nowMs) {
  */
 export function staffEventDone(led, e) {
   if (led.bk && e.eb) return 'boss';
+  if (led.bk && led.xc) return 'done';
   if (led.n >= e.n && (!led.bd || led.bk)) return 'done';
   return null;
 }
