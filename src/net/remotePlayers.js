@@ -232,11 +232,17 @@ const uint = (v, max = 1e6) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Mat
 export const SKIN_HOLD_MS = 8000;
 export function peerLook(peer) {
   const look = peer?.look;
-  if (!look?.sk) return look;
+  const c = peer?._skinLook;
+  if (!look?.sk) {
+    // The plain look is remembered too, so a later skin never falls back to one worn before it.
+    if (!look || c?.from === look) return look;
+    if (c?.out?.sk) peer._skinSwapAt = Date.now();
+    peer._skinLook = { from: look, mode: 0, out: look, pending: false, heldSince: 0 };
+    return look;
+  }
   const art = skinArtOf(look.sk);
   const shown = !!peer.sub && skinShownFor(peer.sub);
   const ok = !!art && shown && art.owner === peer.sub;
-  const c = peer._skinLook;
   // While new art loads the peer keeps the skin it already wore, so a swap never shows the plain body.
   const now = Date.now();
   const since = c?.mode === 2 && c.from.sk === look.sk ? c.heldSince : now;

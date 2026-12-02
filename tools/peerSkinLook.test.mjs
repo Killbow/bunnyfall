@@ -88,3 +88,47 @@ test('a load that never resolves stops holding after 8 s', () => {
     assert.equal('sk' in peerLook(peer), false);
   } finally { Date.now = real; }
 });
+
+const plainOf = () => ({ race: 'Breton', gender: 'male', faceIndex: 0, items: [] });
+
+test('skin, then plain, then a new skin still loading shows plain, not the old skin', () => {
+  cs._seedSkinForTests(art(A));
+  const peer = { sub: 'o', look: lookOf(A) };
+  assert.equal(peerLook(peer).sk, A);
+  peer.look = plainOf();
+  assert.equal('sk' in peerLook(peer), false);
+  peer.look = lookOf(B);
+  assert.equal('sk' in peerLook(peer), false);
+});
+
+test('skin to plain stamps a swap', () => {
+  cs._seedSkinForTests(art(A));
+  const peer = { sub: 'o', look: lookOf(A) };
+  peerLook(peer);
+  assert.equal(peer._skinSwapAt, undefined);
+  peer.look = plainOf();
+  peerLook(peer);
+  assert.ok(peer._skinSwapAt > 0);
+});
+
+test('plain to skin after a first look stamps a swap when the skin is drawn', () => {
+  const peer = { sub: 'o', look: plainOf() };
+  peerLook(peer);
+  assert.equal(peer._skinSwapAt, undefined);
+  peer.look = lookOf(A);
+  assert.equal('sk' in peerLook(peer), false);
+  assert.equal(peer._skinSwapAt, undefined);
+  cs._seedSkinForTests(art(A));
+  assert.equal(peerLook(peer).sk, A);
+  assert.ok(peer._skinSwapAt > 0);
+});
+
+test("a peer's first look never stamps a swap", () => {
+  cs._seedSkinForTests(art(A));
+  const skinned = { sub: 'o', look: lookOf(A) };
+  assert.equal(peerLook(skinned).sk, A);
+  const plain = { sub: 'o', look: plainOf() };
+  peerLook(plain); peerLook(plain);
+  assert.equal(skinned._skinSwapAt, undefined);
+  assert.equal(plain._skinSwapAt, undefined);
+});
