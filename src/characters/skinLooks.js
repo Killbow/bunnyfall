@@ -3,7 +3,7 @@
 // situation, or a hand pick) and hands it to the skin look once it has held for SKIN_SETTLE_MS. A hand pick and the
 // first look after a load apply at once.
 import { resolveSkin, matchedSituation } from './skinResolve.js';
-import { setLookSkin, approvedSkins, wornSkinId, skinArtOf } from './customSkins.js';
+import { setLookSkin, approvedSkins, wornSkinId, skinArtOf, skinsKnown } from './customSkins.js';
 import { skinLooksGet, skinLooksSet } from '../net/accountClient.js';
 import { skinRules, skinIdOk } from '../net/skinLaw.js';
 
@@ -69,7 +69,8 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
         loaded = !id || fromCache(id);
         if (id) void load(id);
       }
-      if (!loaded) return;
+      // Nothing is applied before the account's skins are known, or the first look would be the plain doll.
+      if (!loaded || !skinsKnown()) return;
       const { id: want } = resolve();
       const t = now();
       if (want !== wanted) { wanted = want; wantSince = t; }

@@ -157,3 +157,33 @@ test('with no cache the first apply waits for the load, then changes once', asyn
   assert.equal(n, 1);
   assert.equal(cs.lookSkinId(), D);
 });
+
+test('nothing is applied until the account skins are known, then the rule skin once', async () => {
+  const storage = mem();
+  storage.setItem('bunnyfall.skinLooks.c1', JSON.stringify({ default: null, rules: { town: D } }));
+  const d = door({ c1: { default: null, rules: { town: D } } });
+  let answer;
+  const gate = new Promise((r) => { answer = r; });
+  const io = () => { const inner = d.io(); return { ...inner, fetch: async (url, init) => { if (String(url).endsWith('/v1/skins/mine')) await gate; return inner.fetch(url, init); } }; };
+  const known = cs.connectSkins(io);
+  assert.equal(cs.skinsKnown(), false);
+  const s = { ...NONE, town: true }, t = { ms: 0 };
+  const lk = createSkinLooks({ io, character: () => 'c1', situation: () => s, now: () => t.ms, storage });
+  const seen = []; cs.onSkinsChange(() => { seen.push(cs.lookSkinId()); });
+  lk.tick(); await flush(); t.ms = 500; lk.tick();
+  assert.equal(cs.lookSkinKnown(), false);
+  answer(); await known;
+  assert.equal(cs.skinsKnown(), true);
+  t.ms = 600; lk.tick();
+  assert.equal(cs.lookSkinId(), D);
+  assert.deepEqual(seen.filter((x) => x !== null), [D]);
+  assert.equal(seen.at(-1), D);
+});
+
+test('a failed skins refresh still counts as known', async () => {
+  assert.equal(cs.skinsKnown(), false);
+  await cs.connectSkins(() => ({ base: 'http://x', fetch: async () => { throw new Error('down'); } }));
+  assert.equal(cs.skinsKnown(), true);
+  cs._resetSkinsForTests();
+  assert.equal(cs.skinsKnown(), false);
+});

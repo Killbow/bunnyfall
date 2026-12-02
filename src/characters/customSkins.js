@@ -18,6 +18,8 @@ let _worn = null;
 let _look = undefined;
 /** @type {Array<{ id: string, name: string }>} */
 let _approved = [];
+/** True once the first refresh has answered, well or not: until then the approved list means nothing. */
+let _known = false;
 let _listeners = /** @type {Set<() => void>} */ (new Set());
 
 export const wornSkinId = () => _worn;
@@ -25,6 +27,8 @@ export const lookSkinId = () => (_look !== undefined ? _look : _worn);
 /** True once the looks runtime has applied a value (setLookSkin(undefined) on teardown makes it false again). */
 export const lookSkinKnown = () => _look !== undefined;
 export const approvedSkins = () => _approved;
+/** True once the first refreshSkins() has settled (success or failure). */
+export const skinsKnown = () => _known;
 export const onSkinsChange = (/** @type {() => void} */ f) => { _listeners.add(f); return () => { _listeners.delete(f); }; };
 const changed = () => { for (const f of _listeners) { try { f(); } catch { } } };
 
@@ -86,15 +90,16 @@ export const ownSkinArt = () => { const id = lookSkinId(); return id ? skinArtOf
  */
 export async function refreshSkins() {
   const door = _io?.();
-  if (!door) return { ok: false, error: 'auth' };
+  if (!door) { _known = true; return { ok: false, error: 'auth' }; }
   try {
     const r = await skinsMine(door);
+    _known = true;
     if (!r?.ok) return { ok: false, error: r?.error ?? 'server' };
     _worn = skinIdOk(r.data?.worn) ? r.data.worn : null;
     _approved = (Array.isArray(r.data?.skins) ? r.data.skins : []).filter((/** @type {any} */ k) => k?.status === 'approved' && skinIdOk(k.id)).map((/** @type {any} */ k) => ({ id: k.id, name: String(k.name ?? '') }));
     changed();
     return { ok: true };
-  } catch { return { ok: false, error: 'network' }; }
+  } catch { _known = true; return { ok: false, error: 'network' }; }
 }
 
 export function connectSkins(/** @type {() => any} */ io) {
@@ -110,7 +115,7 @@ export async function wearSkin(/** @type {string|null} */ id) {
   return r;
 }
 
-export function _resetSkinsForTests() { _skins.clear(); _worn = null; _look = undefined; _approved = []; _io = null; _listeners = new Set(); }
+export function _resetSkinsForTests() { _skins.clear(); _worn = null; _look = undefined; _approved = []; _known = false; _io = null; _listeners = new Set(); }
 
 /** @param {SkinArt} art */
 export function _seedSkinForTests(art) { _skins.set(art.id, { art, at: Date.now() }); }
