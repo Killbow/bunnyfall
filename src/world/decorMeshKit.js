@@ -1,7 +1,8 @@
 // @ts-check
-// The kit the code-built decor pieces share (royalDecorModels.js, homeDecorModels.js): blocks, bevelled cushions,
-// turned legs, beads, discs, and the mesh a MeshBench finishes into. Metres, y up.
-import { planarUv, prism, add, sub, scl, norm } from './galleonMesh.js';
+// The kit the code-built decor pieces share (royalDecorModels.js, homeDecorModels.js, homeDecorMore.js): blocks,
+// bevelled cushions, slabs, turned legs, beads, discs, spheres, flames, and the mesh a MeshBench finishes into.
+// Metres, y up.
+import { planarUv, prism, add, sub, scl, norm, cross } from './galleonMesh.js';
 
 /** @typedef {[number, number, number]} V3 */
 /** @typedef {import('./galleonMesh.js').MeshBench} MeshBench */
@@ -62,15 +63,66 @@ export function bead(b, rec, c, axis, r, h, sides = 8) {
 }
 
 /**
- * A flat disc facing up (or down, `n` [0, -1, 0]) at `c`, its picture laid by `uv(x, z)` (x, z from the centre, in
- * metres), else the whole picture across the disc.
+ * A flat disc facing `n` (up by default) at `c`, `scale` [across, along] making it an ellipse, its picture laid by
+ * `uv(x, z)` (x, z from the centre in its own plane, in metres), else the whole picture across the disc.
+ * @param {MeshBench} b @param {number} rec @param {number[]} c @param {number} r @param {number} [sides]
+ * @param {{ n?: number[], uv?: ((x: number, z: number) => number[]) | null, scale?: number[] }} [o]
  */
-export function disc(b, rec, c, r, sides = 16, { n = UP, uv = null } = {}) {
+export function disc(b, rec, c, r, sides = 16, { n = UP, uv = null, scale = [1, 1] } = {}) {
+  const nn = norm(n), flat = Math.abs(nn[1]) > 0.99;
+  const e1 = flat ? [1, 0, 0] : norm(cross(UP, nn)), e2 = flat ? [0, 0, 1] : norm(cross(nn, e1));
   const pts = [], uvs = [];
   for (let k = 0; k < sides; k++) {
-    const a = (k / sides) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    pts.push([c[0] + x, c[1], c[2] + z]);
-    uvs.push(uv ? uv(x, z) : [0.5 + x / (2 * r), 0.5 + z / (2 * r)]);
+    const a = (k / sides) * Math.PI * 2, x = Math.cos(a) * r * scale[0], z = Math.sin(a) * r * scale[1];
+    pts.push(add(c, add(scl(e1, x), scl(e2, z))));
+    uvs.push(uv ? uv(x, z) : [0.5 + Math.cos(a) / 2, 0.5 + Math.sin(a) / 2]);
   }
+  b.poly(rec, pts, uvs, nn);
+}
+
+/** A face seen from both sides. @param {MeshBench} b @param {number} rec @param {number[][]} pts @param {number[][]} uvs @param {number[]} n */
+export function twoSided(b, rec, pts, uvs, n) {
   b.poly(rec, pts, uvs, n);
+  b.poly(rec, pts, uvs, scl(n, -1));
+}
+
+/** A slab under four top corners, `th` deep straight down, its picture planar. */
+export function slab(b, rec, top, th, tile = TILE) {
+  const bot = top.map((p) => [p[0], p[1] - th, p[2]]), c = scl(top.reduce((s, p) => add(s, p), [0, 0, 0]), 1 / 4);
+  let n = norm(cross(sub(top[1], top[0]), sub(top[3], top[0])));
+  if (n[1] < 0) n = scl(n, -1);
+  b.poly(rec, top, top.map((p) => planarUv(p, n, /** @type {number[]} */ (tile))), n);
+  b.poly(rec, bot, bot.map((p) => planarUv(p, [0, -1, 0], /** @type {number[]} */ (tile))), [0, -1, 0]);
+  for (let k = 0; k < 4; k++) {
+    const k1 = (k + 1) % 4, side = [top[k], top[k1], bot[k1], bot[k]], out = sub(scl(add(top[k], top[k1]), 0.5), c);
+    const sn = norm([out[0], 0, out[2]]);
+    b.poly(rec, side, side.map((p) => planarUv(p, sn, /** @type {number[]} */ (tile))), sn);
+  }
+}
+
+/** A small flame of two crossed faces standing at `p`, `w` half wide and `h` tall, painted from `rec`. */
+export function flameQuads(b, rec, p, w, h) {
+  for (const d of [[1, 0, 0], [0, 0, 1]]) {
+    const pts = [add(p, scl(d, -w)), add(p, scl(d, w)), add(p, add(scl(d, w * 0.2), [0, h, 0])), add(p, add(scl(d, -w * 0.2), [0, h, 0]))];
+    twoSided(b, rec, pts, [[0, 0], [1, 0], [0.6, 1], [0.4, 1]], [d[2], 0, -d[0]]);
+  }
+}
+
+/**
+ * A smooth sphere (or, by `scale`, an egg or a squashed ball) about `c`. Its picture wraps once round (u) and runs
+ * pole to pole (v, the bottom 0), unless `uv(u, v)` lays it otherwise.
+ * @param {MeshBench} b @param {number} rec @param {number[]} c @param {number} r
+ * @param {{ rings?: number, sides?: number, scale?: number[], uv?: ((u: number, v: number) => number[]) | null }} [o]
+ */
+export function sphere(b, rec, c, r, { rings = 6, sides = 10, scale = [1, 1, 1], uv = null } = {}) {
+  const dir = (i, k) => { const th = (i / rings) * Math.PI, ph = (k / sides) * Math.PI * 2; return [Math.sin(th) * Math.cos(ph), -Math.cos(th), Math.sin(th) * Math.sin(ph)]; };
+  const at = (d) => [c[0] + d[0] * r * scale[0], c[1] + d[1] * r * scale[1], c[2] + d[2] * r * scale[2]];
+  const nrm = (d) => norm([d[0] / scale[0], d[1] / scale[1], d[2] / scale[2]]);
+  const tex = (i, k) => (uv ? uv(k / sides, i / rings) : [k / sides, i / rings]);
+  for (let i = 0; i < rings; i++) for (let k = 0; k < sides; k++) {
+    const d00 = dir(i, k), d01 = dir(i, k + 1), d10 = dir(i + 1, k), d11 = dir(i + 1, k + 1);
+    const out = nrm(dir(i + 0.5, k + 0.5));
+    if (i > 0) b.tri(rec, at(d00), at(d01), at(d11), tex(i, k), tex(i, k + 1), tex(i + 1, k + 1), out, [nrm(d00), nrm(d01), nrm(d11)]);
+    if (i < rings - 1) b.tri(rec, at(d00), at(d11), at(d10), tex(i, k), tex(i + 1, k + 1), tex(i + 1, k), out, [nrm(d00), nrm(d11), nrm(d10)]);
+  }
 }

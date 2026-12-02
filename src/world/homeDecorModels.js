@@ -3,11 +3,12 @@
 // the floor at their origin, front towards -z, painted from homeDecorArt.js. They are registered as custom models and
 // listed after the royal pieces (decorScan.js); the canopy bed is slept in and the hearth is a fire (decorUse.js).
 import { MeshBench, planarUv, prism, add, sub, scl, norm, cross } from './galleonMesh.js';
-import { TILE, UP, meshOf, block, cushion, turned, bead, disc } from './decorMeshKit.js';
+import { TILE, UP, meshOf, block, cushion, turned, bead, disc, twoSided, slab, flameQuads } from './decorMeshKit.js';
 import { HOME_DECOR_ARCHIVE, HOME_TEX as T, homeDecorTextures } from './homeDecorArt.js';
 import { registerCustomModel } from './customModels.js';
 import { addVendorTextures } from '../render/textureReplacement.js';
 import { registerRoyalDecor } from './royalDecorModels.js';
+import { registerMoreDecor } from './homeDecorMore.js';
 import { decorKey } from '../homes/decorCatalogue.js';
 import { decorNaming } from '../homes/decorNames.js';
 import { mulberry32 } from '../combat/bloodArt.js';
@@ -41,31 +42,6 @@ const LIGHTS = Object.freeze({
 });
 
 /** @typedef {[number, number, number]} V3 */
-/** A face seen from both sides. */
-function twoSided(b, rec, pts, uvs, n) {
-  b.poly(rec, pts, uvs, n);
-  b.poly(rec, pts, uvs, scl(n, -1));
-}
-/** A slab under four top corners, `th` deep straight down, its picture planar. */
-function slab(b, rec, top, th, tile = TILE) {
-  const bot = top.map((p) => [p[0], p[1] - th, p[2]]), c = scl(top.reduce((s, p) => add(s, p), [0, 0, 0]), 1 / 4);
-  let n = norm(cross(sub(top[1], top[0]), sub(top[3], top[0])));
-  if (n[1] < 0) n = scl(n, -1);
-  b.poly(rec, top, top.map((p) => planarUv(p, n, tile)), n);
-  b.poly(rec, bot, bot.map((p) => planarUv(p, [0, -1, 0], tile)), [0, -1, 0]);
-  for (let k = 0; k < 4; k++) {
-    const k1 = (k + 1) % 4, side = [top[k], top[k1], bot[k1], bot[k]], out = sub(scl(add(top[k], top[k1]), 0.5), c);
-    const sn = norm([out[0], 0, out[2]]);
-    b.poly(rec, side, side.map((p) => planarUv(p, sn, tile)), sn);
-  }
-}
-/** A small flame of two crossed faces standing at `p`. */
-function flame(b, p, w, h) {
-  for (const d of [[1, 0, 0], [0, 0, 1]]) {
-    const pts = [add(p, scl(d, -w)), add(p, scl(d, w)), add(p, add(scl(d, w * 0.2), [0, h, 0])), add(p, add(scl(d, -w * 0.2), [0, h, 0]))];
-    twoSided(b, T.flame, pts, [[0, 0], [1, 0], [0.6, 1], [0.4, 1]], [d[2], 0, -d[0]]);
-  }
-}
 const at = (a, r, y) => /** @type {V3} */ ([Math.cos(a) * r, y, Math.sin(a) * r]);
 
 // --- The stone hearth: a ring of stones round a crackling fire, an iron tripod and its pot over it. ---------------
@@ -178,7 +154,7 @@ function candelabraModel() {
   const candle = (p, top) => {
     prism(b, T.gilt, p, add(p, [0, 0.04, 0]), 0.02, 0.042, 10, { smooth: true });
     prism(b, T.wax, add(p, [0, 0.04, 0]), [p[0], top, p[2]], 0.017, 0.017, 8);
-    flame(b, [p[0], top, p[2]], 0.022, 0.07);
+    flameQuads(b, T.flame, [p[0], top, p[2]], 0.022, 0.07);
   };
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2 + Math.PI / 4;
@@ -351,7 +327,7 @@ export function registerHomeDecor() {
   return addVendorTextures(homeDecorTextures());
 }
 
-/** The royal and the home pieces, registered at boot so a placed piece draws in any room before a decorator scan. */
+/** The royal and both batches of home pieces, registered at boot so a placed piece draws in any room before a scan. */
 export function registerBuiltDecor() {
-  return registerRoyalDecor() + registerHomeDecor();
+  return registerRoyalDecor() + registerHomeDecor() + registerMoreDecor();
 }

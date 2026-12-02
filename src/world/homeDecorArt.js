@@ -183,6 +183,9 @@ const PAINTERS = Object.freeze({
   [HOME_TEX.painted]: paintedArt, [HOME_TEX.clay]: clayArt, [HOME_TEX.wax]: waxArt, [HOME_TEX.iron]: ironArt,
 });
 
+/** One home picture painted fresh, by record (homeDecorMoreArt.js borrows the woods, cloth and fire), or null. */
+export const homeDecorPainting = (rec) => PAINTERS[rec]?.() ?? null;
+
 /** @type {Map<number, Picture>|null} */
 let painted = null;
 const pictureOf = (rec) => { if (!painted) painted = new Map(homeDecorPictures()); return painted.get(rec) ?? null; };
