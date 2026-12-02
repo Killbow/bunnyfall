@@ -36,6 +36,8 @@ export const decorEntrySized = (entry) => !decorIsFigure(entry);
 
 export function createDecorPlacer(entry, { radius = null, box = null, from = null, free = false, flat = null } = {}) {
   let measured = radius;
+  /** @type {{ right: number[], up: number[], n: number[] } | null} the wall a mount was last placed on */
+  let wallFrame = null;
   const mount = !!entry.mount;
   const s = { yaw: from ? wrapTurn((mount ? from.rot?.[2] : from.rot?.[0]) ?? 0) : 0, raise: 0, scale: from?.scale ?? 1, snap: false, nudge: [0, 0] };
   const figure = !decorEntrySized(entry);
@@ -69,6 +71,7 @@ export function createDecorPlacer(entry, { radius = null, box = null, from = nul
     const heading = level ? Math.atan2(n[0], n[2]) : (Number.isFinite(camYaw) ? camYaw : 0) + Math.PI;
     const rot = [wrapTurn(round(heading * DEG, 1)), round(Math.asin(Math.max(-1, Math.min(1, n[1]))) * DEG, 1), s.yaw];
     const { right, up } = decorMountFrame([rot[0], rot[1], 0]);
+    wallFrame = { right, up, n };
     let p = [hit[0] - origin[0], hit[1] - origin[1], hit[2] - origin[2]];
     if (s.snap) {
       const a = snapTo(dot(p, right), DECOR_GRID);
@@ -76,7 +79,9 @@ export function createDecorPlacer(entry, { radius = null, box = null, from = nul
       const c = dot(p, n);
       p = [0, 1, 2].map((i) => right[i] * a + up[i] * b + n[i] * c);
     }
-    p = [0, 1, 2].map((i) => p[i] + up[i] * s.raise + n[i] * DECOR_MOUNT_LIFT);
+    // The nudge is a floor offset; a mount takes only its share along the wall.
+    const along = s.nudge[0] * right[0] + s.nudge[1] * right[2];
+    p = [0, 1, 2].map((i) => p[i] + right[i] * along + up[i] * s.raise + n[i] * DECOR_MOUNT_LIFT);
     return decorPieceOf({
       id, model: null, flat: [entry.flat[0], entry.flat[1]], item: entry.item ?? null, pos: p, rot, scale: s.scale,
       light: entry.light ? { ...entry.light, color: [...entry.light.color] } : null, storage: false, paid,
@@ -111,6 +116,7 @@ export function createDecorPlacer(entry, { radius = null, box = null, from = nul
     setRaise(m) { s.raise = round(Math.min(DECOR_RAISE_MAX, Math.max(DECOR_RAISE_MIN, m)), 3); },
     setScale(k) { if (!figure && Number.isFinite(k)) s.scale = round(Math.min(DECOR_SCALE_MAX, Math.max(DECOR_SCALE_MIN, k)), 3); },
     radius: () => measured,
+    mountFrame: () => wallFrame,
     price() {
       if (free) return 0;
       return measured != null && measured > 0 ? decorPrice(measured, s.scale) : null;
