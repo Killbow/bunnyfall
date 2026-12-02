@@ -10,6 +10,11 @@ import { KT_RC_PREFIX } from '../../../src/net/wire.js';
 export class AlarmPart {
   async alarm() {
     if (isCellDirectory(this)) return cellPlanAlarm(this);
+    // BUNNYFALL (2026-12-01, engine fall): the site tally and the fall's brain beat first, and their alarm outlasts the rest.
+    const efAt = await this._efBeat(Date.now());
+    try { await this._alarmMain(); } finally { if (efAt) await this._efArm(efAt); }
+  }
+  async _alarmMain() {
     await this._busSilentSweep(Date.now());
     if (await this._hubKeyOf()) { this._hubSyncAt = 0; await this._hubUpFlush(); this._hubPollEnsure(); if (this.state.getWebSockets().length || this._up.length || this._upRetry) await this.state.storage.setAlarm(Date.now() + HUB_SYNC_MS); return; }
     await this._seaAlarm(Date.now());
