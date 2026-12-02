@@ -3473,6 +3473,7 @@ export function createWorldModes(host) {
     targets.push(...interiorDecor.targets(), ...(decorTool.flying() && !decorTool.ghost() ? (interiorCtx.base?.aimTargets?.() ?? []) : []));   // DECOR1c: the pieces the room's owner placed; decorating also aims the room's own furniture
     targets.push(...tavernService.targets());   // BUNNYFALL: the empties and spills a tavern shift leaves to clear
     targets.push(...interiorCamps.targets());   // HEARTH1: the room's own fires - there is never a camp in this pool to add beside them
+    targets.push(...(host.royalWagon?.roomTargets() ?? []));   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
     // INTERIOR-BODIES (AUDIT-WH2 L2-F4, Mac: "Do it"): ...AND THE BODIES.
     //
     // THE FOUR HOSTS RULE, on a family the interior was simply missing.
@@ -3554,6 +3555,7 @@ export function createWorldModes(host) {
     },
     (key) => interiorTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => interiorCamps.hoverName?.(key) ?? null,     // HEARTH1, likewise
+    (key) => host.royalWagon?.roomHoverName(key) ?? null,   // ROYAL-WAGON: the Star Reader
     (key) => (typeof key === 'string' && key.startsWith('cardtable:') ? { title: 'Card table' } : null),   // CARDS2: the port's own family, ungated
     (key) => (typeof key !== 'string' ? null : key.startsWith('chair:') ? decorBuiltInPlaque(chairName(interiorCtx?.chairs?.[Number(key.split(':')[1])]), interiorCtx?.chairs?.[Number(key.split(':')[1])], decorTool.flying() && !decorTool.ghost()) : (key.startsWith('bed:') && decorTool.flying() && !decorTool.ghost() ? decorBuiltInPlaque('Bed', interiorCtx?.beds?.[Number(key.split(':')[1])], true) : null)),   // SIT1: the port's own, ungated; decorating takes the chair or the bed out instead of using it
     // INTERIOR-BODIES: "<who> (dead)" for a body killed in this room -
@@ -9262,6 +9264,7 @@ export function createWorldModes(host) {
       }
       if (key.startsWith('tchore:')) { tavernService.activateChore(key); return true; }   // BUNNYFALL: sweep a spill, clear a table
       if (key.startsWith('hearth:')) { interiorCamps.activate(key, getInteractionMode(), plaqueActionFor(key)); return true; }   // HEARTH1: name it, or cook on it - AUDIT REST II H2: the plaque's lit row, as the other hosts pass it
+      if (host.royalWagon?.activateRoom(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
       if (interiorDropped.physical.owns(key)) { interiorDropped.physical.pick(key, playerEntity); return true; }   // PI1: an item standing as itself is taken on the press
       if (key.startsWith('droppedLoot:')) {
         // ID1: the pile the player dropped in this room. Activating a

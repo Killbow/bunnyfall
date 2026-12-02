@@ -306,3 +306,172 @@ test('royal api: routes, bodies and refusal words', async () => {
   assert.equal(seen.length, 0);
   for (const k of ['bad-royal', 'royal-rate', 'realm-needed', 'seq']) assert.ok(REFUSALS[k], k);
 });
+
+// ---- Task 7: the Star Reader and the star menu ----------------------------------------------------------------------
+import { starMenuRows } from '../src/ui/starMenuWindow.js';
+import { readCaravanRoom, isCaravanRoom, caravanRoomBlock, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID } from '../src/travel/caravanRoom.js';
+import { caravanRoomEntry, caravanDescriptorAt, starReaderBox } from '../src/travel/caravanRoomHost.js';
+import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN, STAR_READER_AT } from '../src/world/caravanRoomModel.js';
+import { createRoyalWagonHost, STAR_READER_KEY } from '../src/systems/royalWagon/royalWagonHost.js';
+import { realmGoldAct } from '../src/saves/realmSaves.js';
+
+const RICH = { cinders: 10_000, hearts: 100 };
+const rowOf = (rows, track) => rows.find((r) => r.track === track);
+test('star menu: tier 0 shows its cost and the next effect, and is buyable', () => {
+  const rows = starMenuRows({ speed: 0, security: 0, homing: 0 }, RICH, 1_000_000);
+  assert.deepEqual(rows.map((r) => r.track), ['speed', 'security', 'homing', 'gates']);
+  const s = rowOf(rows, 'speed');
+  assert.deepEqual(s.cost, { gold: 20_000, cinders: 60, hearts: 0 });
+  assert.equal(s.buy, 'ok');
+  assert.match(s.title, /Speed/);
+  assert.match(s.now, /not/i);
+  assert.match(s.next, /6%/);
+  assert.match(rowOf(rows, 'homing').next, /6 h/);
+});
+test('star menu: a mid tier shows what it does now and what the next costs', () => {
+  const rows = starMenuRows({ speed: 2, security: 7, homing: 3 }, RICH, 1_000_000);
+  assert.match(rowOf(rows, 'speed').now, /12%/);
+  assert.match(rowOf(rows, 'speed').next, /18%/);
+  assert.deepEqual(rowOf(rows, 'security').cost, { gold: 70_000, cinders: 180, hearts: 2 });
+  assert.match(rowOf(rows, 'security').now, /28%/);
+  assert.deepEqual(rowOf(rows, 'homing').cost, { gold: 60_000, cinders: 160, hearts: 5 });
+  assert.match(rowOf(rows, 'homing').next, /party/i);
+});
+test('star menu: the top tier says max and costs nothing', () => {
+  const s = rowOf(starMenuRows({ speed: 5, security: 10, homing: 5 }, RICH, 1_000_000), 'speed');
+  assert.equal(s.buy, 'max');
+  assert.equal(s.cost, null);
+  assert.equal(s.next, null);
+});
+test('star menu: each short reason, gold first, then cinders, then hearts', () => {
+  const t0 = { speed: 0, security: 7, homing: 0 };
+  assert.equal(rowOf(starMenuRows(t0, RICH, 19_999), 'speed').buy, 'short-gold');
+  assert.equal(rowOf(starMenuRows(t0, { cinders: 59, hearts: 0 }, 20_000), 'speed').buy, 'short-cinders');
+  assert.equal(rowOf(starMenuRows(t0, { cinders: 59, hearts: 0 }, 0), 'speed').buy, 'short-gold');
+  assert.equal(rowOf(starMenuRows(t0, { cinders: 999, hearts: 1 }, 1_000_000), 'security').buy, 'short-hearts');
+  assert.equal(rowOf(starMenuRows(t0, null, 1_000_000), 'speed').buy, 'short-cinders', 'an unread balance buys nothing');
+});
+test('star menu: the gates row is always locked', () => {
+  const shut = rowOf(starMenuRows({ speed: 5, security: 5, homing: 5 }, RICH, 1e9), 'gates');
+  assert.equal(shut.buy, 'locked');
+  assert.equal(shut.now, 'Opens at Security 6 and Homing star 3');
+  assert.equal(shut.cost, null);
+  const open = rowOf(starMenuRows({ speed: 0, security: 6, homing: 3 }, RICH, 1e9), 'gates');
+  assert.equal(open.buy, 'locked');
+  assert.equal(open.now, 'Coming later');
+});
+
+const ROOM = (kind) => ({ v: 2, kind, origin: [10, 0, 20], turn: 0, step: [10, 0, 18], yaw: 0 });
+test('a royal room descriptor reads as a wagon room; a cart never does', () => {
+  assert.equal(readCaravanRoom(ROOM('royal'))?.kind, 'royal');
+  assert.equal(readCaravanRoom(ROOM('caravan'))?.kind, 'caravan');
+  assert.equal(readCaravanRoom(ROOM('cart')), null);
+  assert.equal(readCaravanRoom(ROOM('openWagon')), null);
+  assert.equal(readCaravanRoom({ ...ROOM('caravan'), v: 1, turn: undefined })?.turn, 0);
+  assert.equal(isCaravanRoom(ROOM('royal')), true);
+  assert.equal(isCaravanRoom({ v: 1, uid: 'b', hull: 2 }), false);
+  const at = { kind: 'royal', position: [1, 2, 3], rotation: [0, 0, 0, 1], step: [1, 2, 1], yaw: 0 };
+  assert.equal(caravanDescriptorAt(at, (p) => p).kind, 'royal');
+  assert.equal(caravanDescriptorAt({ ...at, kind: undefined }, (p) => p).kind, 'caravan');
+});
+test('the royal room block holds the Star Reader record; the caravan room does not', () => {
+  const recs = (b) => b.rmbBlock.subRecords[0].interior.block3dObjectRecords;
+  const plain = caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
+  assert.deepEqual(recs(plain).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
+  const royal = caravanRoomEntry(ROOM('royal'), (p) => p);
+  const r3 = recs(royal.hit.dfBlock);
+  assert.deepEqual(r3.map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID]);
+  assert.equal(royal.hit.dfBlock.rmbBlock.subRecords[0].interior.header.num3dObjectRecords, 2);
+  assert.ok(royal.hit.roomModels.get(STAR_READER_MODEL_ID)?.indices.length > 0, 'the reader model is served');
+  const caravan = caravanRoomEntry(ROOM('caravan'), (p) => p);
+  assert.deepEqual(recs(caravan.hit.dfBlock).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
+  assert.equal(caravan.hit.roomModels.has(STAR_READER_MODEL_ID), false);
+});
+test('the room takes its dims, and the reader stands inside it', () => {
+  const R = wagonRoomDims('royal');
+  assert.ok(R.halfX > 0 && R.frontZ > R.rearZ);
+  const small = { ...R, frontZ: R.rearZ + 2 };
+  const z = (m) => { let hi = -Infinity; for (let i = 2; i < m.positions.length; i += 3) hi = Math.max(hi, m.positions[i]); return hi; };
+  assert.ok(Math.abs(z(caravanRoomModel({ dims: small })) - small.frontZ) < 1e-5);
+  assert.ok(Math.abs(z(caravanRoomModel()) - wagonRoomDims('caravan').frontZ) < 1e-5);
+  assert.ok(STAR_READER_AT[2] < R.frontZ && STAR_READER_AT[2] > R.rearZ + 2 && Math.abs(STAR_READER_AT[1] - R.floorY) < 1e-6);
+  const box = starReaderBox(ROOM('royal'), (p) => p);
+  assert.ok(box.min[2] > 20 + R.rearZ && box.max[2] < 20 + R.frontZ && box.min[0] < 10 && box.max[0] > 10 && box.max[1] > box.min[1] + 1);
+  const turned = starReaderBox({ ...ROOM('royal'), turn: 180 }, (p) => p);
+  assert.ok(turned.max[2] < 20 && turned.min[2] > 20 - R.frontZ, JSON.stringify(turned));
+});
+
+function starHarness({ registered = true, online = true, purse = 50_000, answers = [], room = ROOM('royal'), visit = null } = {}) {
+  const sent = [], said = [], shown = [];
+  let reads = 0;
+  const player = { goldPieces: purse, items: [] };
+  const api = {
+    read: async () => { reads++; return { ok: true, data: { tiers: { speed: reads > 1 ? 1 : 0, security: 0, homing: 0 }, cinders: 100, hearts: 0, homingAt: 0 } }; },
+    buy: async (body) => { sent.push(body); return answers.shift() ?? { ok: false, error: 'server' }; },
+  };
+  const session = { transact: (f) => f({ id: 'r1', lease: 'L', seq: 3 }) };
+  const host = createRoyalWagonHost({
+    api, online: () => online, registered: () => registered, runs: () => true,
+    realm: { act: (o) => realmGoldAct({ ...o, session, checkpoint: () => {}, wait: async () => {} }) },
+    player: () => player, character: () => 'r1',
+    pay: (n) => { const was = player.goldPieces; player.goldPieces -= n; return () => { player.goldPieces = was; }; },
+    credit: (n) => { player.goldPieces += n; },
+    room: () => room, visit: () => visit, fromNative: (p) => p,
+    say: (s) => said.push(s), show: (w) => shown.push(w),
+  });
+  return { host, sent, said, shown, player, reads: () => reads };
+}
+test('star reader: a target only in my own royal room', () => {
+  assert.equal(starHarness().host.roomTargets()[0].key, STAR_READER_KEY);
+  assert.equal(starHarness({ room: ROOM('caravan') }).host.roomTargets().length, 0);
+  assert.equal(starHarness({ room: null }).host.roomTargets().length, 0);
+  assert.equal(starHarness({ visit: { privateRoom: 'x' } }).host.roomTargets().length, 0);
+  assert.equal(starHarness().host.roomHoverName(STAR_READER_KEY).title, 'Star Reader');
+  assert.equal(starHarness().host.roomHoverName('chair:0'), null);
+});
+test('star reader: a guest or an offline player is told why, and no menu opens', () => {
+  const g = starHarness({ registered: false });
+  assert.equal(g.host.activateRoom(STAR_READER_KEY), true);
+  assert.deepEqual(g.said, [ROYAL_TEXT.guest]);
+  const o = starHarness({ online: false });
+  o.host.activateRoom(STAR_READER_KEY);
+  assert.deepEqual(o.said, [ROYAL_TEXT.offline]);
+  assert.equal(o.host.activateRoom('chair:1'), false);
+});
+test('star reader: a buy goes through the realm, pays the purse and adopts the answer', async () => {
+  const h = starHarness({ answers: [{ ok: true, data: { ok: true, tiers: { speed: 1, security: 0, homing: 0 }, cinders: 40, hearts: 0, realm: { seq: 4 } } }] });
+  await h.host.state.refresh();
+  const r = await h.host.buy('speed');
+  assert.equal(r.ok, true, r.text);
+  assert.deepEqual(h.sent, [{ track: 'speed', from: 0, character: 'r1', realm: { id: 'r1', lease: 'L', seq: 3 } }]);
+  assert.equal(h.player.goldPieces, 30_000);
+  assert.equal(h.host.state.tiers().speed, 1);
+  assert.deepEqual(h.host.state.balance(), { cinders: 40, hearts: 0 });
+});
+test('star reader: a refusal gives the gold back and says why', async () => {
+  const h = starHarness({ answers: [{ ok: true, data: { ok: false, why: 'short-cinders' } }] });
+  await h.host.state.refresh();
+  const r = await h.host.buy('speed');
+  assert.deepEqual(r, { ok: false, text: ROYAL_TEXT['short-cinders'] });
+  assert.equal(h.player.goldPieces, 50_000);
+  const rate = starHarness({ answers: [{ ok: false, error: 'royal-rate', status: 429 }] });
+  await rate.host.state.refresh();
+  assert.equal((await rate.host.buy('speed')).ok, false);
+  assert.equal(rate.player.goldPieces, 50_000);
+});
+test('star reader: nothing is asked when the purse or the row says no', async () => {
+  const h = starHarness({ purse: 100 });
+  await h.host.state.refresh();
+  assert.deepEqual(await h.host.buy('speed'), { ok: false, text: ROYAL_TEXT['short-gold'] });
+  assert.equal((await h.host.buy('gates')).ok, false);
+  assert.equal(h.sent.length, 0);
+});
+test('star reader: a landed buy with a lost answer reads the tiers again', async () => {
+  const h = starHarness({ answers: [{ ok: false, error: 'offline' }, { ok: false, error: 'seq', seq: 4 }] });
+  await h.host.state.refresh();
+  const r = await h.host.buy('speed');
+  assert.equal(r.ok, true, r.text);
+  assert.equal(h.reads(), 2);
+  assert.equal(h.host.state.tiers().speed, 1);
+  assert.equal(h.player.goldPieces, 30_000);
+});

@@ -13,6 +13,11 @@ export const CARAVAN_ROOM = Object.freeze({
   rearZ: M.rearZ + CARAVAN_WALL,
   frontZ: M.bedZ[1] - CARAVAN_WALL,
 });
+// The room each enterable kind walks into. The royal coach's cabin encloses the caravan's room whole (its body is
+// longer, wider and taller) and its windows are opaque, so it keeps the caravan's room rather than grow one
+// that could poke through the coach.
+export const WAGON_ROOM_DIMS = Object.freeze({ caravan: CARAVAN_ROOM, royal: CARAVAN_ROOM });
+export const wagonRoomDims = (kind) => WAGON_ROOM_DIMS[kind] ?? CARAVAN_ROOM;
 export const CEILING_FACETS = 8;
 
 export function ceilingArc(room = CARAVAN_ROOM) {
@@ -30,8 +35,8 @@ const baked = (p) => [p[0], p[1] + LIFT, p[2]];
 const sideUv = (out) => (p) => { const b = baked(p); return [caravanSideU(b, out, WAGON_TILE.roomSide[0]), Math.min(1, Math.max(0, (b[1] - SIDE_Y0) / (SIDE_Y1 - SIDE_Y0)))]; };
 const endUv = (sign) => (p) => { const b = baked(p); return [0.5 + (sign * b[0]) / (2 * M.sideX), (b[1] - M.floorY) / (M.endTopY - M.floorY)]; };
 
-export function caravanRoomModel({ records = null } = {}) {
-  const R = CARAVAN_ROOM, { cy, r, half } = ceilingArc(R);
+export function caravanRoomModel({ records = null, dims = CARAVAN_ROOM } = {}) {
+  const R = dims, { cy, r, half } = ceilingArc(R);
   const rec = (k) => records?.[k] ?? TEX[k];
   const groups = new Map();
   const group = (k) => { const g = groups.get(k) ?? { p: [], n: [], uv: [], i: [] }; groups.set(k, g); return g; };
@@ -69,3 +74,5 @@ export function caravanRoomModel({ records = null } = {}) {
 
 export const CARAVAN_ENTER = Object.freeze([0, CARAVAN_ROOM.floorY, CARAVAN_ROOM.rearZ + 0.3]);
 export const CARAVAN_LANTERN = Object.freeze([0, CARAVAN_ROOM.peakY, (CARAVAN_ROOM.rearZ + CARAVAN_ROOM.frontZ) / 2]);
+// ROYAL WAGON: the Star Reader stands on the floor at the room's front end, facing the door.
+export const STAR_READER_AT = Object.freeze([0, WAGON_ROOM_DIMS.royal.floorY, WAGON_ROOM_DIMS.royal.frontZ - 0.55]);

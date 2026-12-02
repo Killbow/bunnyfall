@@ -1092,7 +1092,7 @@ export function createHorseCartPool({
     if (!door) return null;
     const off = quatRotate(rotation, door.step);
     const out = quatRotate(rotation, [0, 0, -1]);
-    return { position: [...position], rotation: [...rotation], step: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(out[0], out[2]) };
+    return { kind, position: [...position], rotation: [...rotation], step: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(out[0], out[2]) };
   }
   function visitTarget(owner) {
     const p = _peers.get(owner);

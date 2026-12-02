@@ -287,7 +287,8 @@ import { createDroppedTorches } from '../items/droppedTorches.js';
 import { createCamps } from '../systems/survival/camps.js';
 import { createCityGuards } from '../characters/cityGuards.js';
 import { createArrestFlow } from '../justice/arrestFlow.js';
-import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces } from '../justice/court.js';
+import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces, payUndoable } from '../justice/court.js';
+import { createRoyalWagonHost } from '../systems/royalWagon/royalWagonHost.js';   // ROYAL-WAGON: the Star Reader and the star menu
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { hideWorldPlaque, destroyWorldPlaque } from '../ui/worldPlaque.js';
 import { createWorldHoverTargets } from '../ui/worldHoverTargets.js';
@@ -456,7 +457,7 @@ import { pageWave } from '../net/reconnectWave.js';
 import { quietFoesGate } from '../net/foesQuiet.js';
 import { settleBrokerSale } from '../net/accountClient.js';
 import { setFirmamentOnline } from '../characters/firmamentLive.js';
-import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
+import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, accountRoyal, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
 import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
@@ -7650,6 +7651,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return { pos: heldInSolid(collider, pos) ? (openGroundNear(collider, pos[0], pos[2]) ?? fallback) : pos };
     } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
   });
+  const royalWagon = createRoyalWagonHost({ api: accountRoyal({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => onlineOn, registered: () => storedSession(appStorage())?.kind === 'linked', realm: realmSession ? { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => onlineCheckpoint() }) } : null, player: () => playerEntity, character: () => realmSession?.id ?? null, pay: (n) => payUndoable(playerEntity, n), credit: (n) => addGold(playerEntity, n), room: () => modes?.caravanRoom ?? null, visit: () => modes?.caravanVisit ?? null, fromNative: (p) => caravanRooms.fromNative(p), say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w) });   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu
   var modes = createWorldModes({
     honorLantern,
     honorAura: (proof) => wearHonorAura(proof, { io: insigniaIo(), adopt: insigniaAdopt, refresh: insigniaSelf, say: (line) => townTalk.say(line) }).catch(() => townTalk.say(t('honor.aura.unavailable', 'Hearthfire could not be added to your wardrobe.'))),
@@ -8230,7 +8232,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     activateYard: (key, mode, verb) => merchantYards?.activate(key, mode, verb) ?? false,
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
-    witches,
+    witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
     farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f) }),
     boardTargets: () => {
       const out = [];
