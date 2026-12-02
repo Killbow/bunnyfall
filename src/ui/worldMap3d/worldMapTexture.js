@@ -5,8 +5,14 @@
 // a copy whenever a layer is switched.
 import { ROAD_DIRS } from './worldMapRoute.js';
 
-export const SURFACE_SCALE = 4;
+export const SURFACE_SCALE = 2;
+const SURFACE_LAYERS = ['companies', 'charters', 'blight', 'net', 'danger', 'tracks', 'roads'];
 const BORDER_INK = 'rgba(35,23,12,0.4)';
+
+/** @param {Set<string>} on */
+export function surfaceLayerMask(on) {
+  return SURFACE_LAYERS.reduce((mask, layer, i) => on.has(layer) ? mask | (1 << i) : mask, 0);
+}
 
 /** @param {number} w @param {number} h @returns {HTMLCanvasElement} */
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

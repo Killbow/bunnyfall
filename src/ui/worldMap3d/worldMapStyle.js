@@ -43,7 +43,8 @@ export const WORLD_MAP_CSS = `
   font-family: var(--display, 'Cormorant', Georgia, serif); font-weight: 700; color: #fff6df;
   text-shadow: -1.5px -1.5px 0 #23170c, 1.5px -1.5px 0 #23170c, -1.5px 1.5px 0 #23170c, 1.5px 1.5px 0 #23170c, 0 1.5px 0 #23170c, 0 -1.5px 0 #23170c, 1.5px 0 0 #23170c, -1.5px 0 0 #23170c, 0 2px 4px rgba(0,0,0,.5); }
 .wm-lbl.wm-city { font-size: 18px; color: #ffe9a8; } .wm-lbl.wm-town { font-size: 15px; } .wm-lbl.wm-village { font-size: 14px; font-style: italic; font-weight: 600; }
-.wm-lbl.wm-dungeon { font-size: 13.5px; color: #d9d6e8; font-weight: 600; }
+.wm-lbl.wm-dungeon, .wm-lbl.wm-site { font-size: 13.5px; color: #d9d6e8; font-weight: 600; }
+.wm-site svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wm-lbl:hover, .wm-lbl.wm-sel { color: #ffb38a; }
 .wm-rgn { font: 500 21px var(--display, serif); letter-spacing: .18em; text-transform: uppercase; color: rgba(255,246,223,.92); white-space: nowrap;
   text-shadow: -1.5px -1.5px 0 rgba(35,23,12,.85), 1.5px -1.5px 0 rgba(35,23,12,.85), -1.5px 1.5px 0 rgba(35,23,12,.85), 1.5px 1.5px 0 rgba(35,23,12,.85); }

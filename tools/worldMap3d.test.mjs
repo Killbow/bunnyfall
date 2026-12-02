@@ -4,20 +4,28 @@ import { buildWorldModel, groundRecordAt, surfaceAt, DIRT, STONE, WATER } from '
 import { findRoadRoute, snapToRoad, foldQuiet, routeNotes } from '../src/ui/worldMap3d/worldMapRoute.js';
 import { collectMarks, feedRows, tradeLayer, dangerMask, insidePoly } from '../src/ui/worldMap3d/worldMapMarks.js';
 import { createCamera, viewProj, projectPoint, rayGround, zoomAt, PITCH_FLAT } from '../src/ui/worldMap3d/worldMapCamera.js';
-import { presetOf, PRESETS } from '../src/ui/worldMap3d/worldMapLayers.js';
+import { presetOf, PRESETS, LAYER_ICON, iconSvg } from '../src/ui/worldMap3d/worldMapLayers.js';
+import { mapRenderSize } from '../src/ui/worldMap3d/worldMapGl.js';
+import { surfaceLayerMask } from '../src/ui/worldMap3d/worldMapTexture.js';
+import { worldMapPick } from '../src/ui/worldMap3d/worldMapTravel.js';
 import { CLIMATES, LOCATION_TYPES } from '../src/formats/mapsFile.js';
 
 const W = 12, H = 8;
-function fakeWorld({ roads = null } = {}) {
+function fakeWorld({ roads = null, sites = [] } = {}) {
   const heightMapBuffer = new Uint8Array(W * H).fill(30);
   for (let y = 0; y < H; y++) { heightMapBuffer[y * W] = 0; heightMapBuffer[y * W + 1] = 0; }   // two sea columns
   const climate = (x) => (x < 2 ? CLIMATES.Ocean : CLIMATES.Woodlands);
-  const maps = { getClimateIndex: (x) => climate(x), getRegionIndexAt: (x) => (x < 7 ? 17 : 23), getRegion: () => ({ mapNames: ['Daggerfall', 'Hidden'] }) };
+  const mapNames = ['Daggerfall', 'Hidden', ...sites.map(({ name }) => name)];
+  const maps = { getClimateIndex: (x) => climate(x), getRegionIndexAt: (x) => (x < 7 ? 17 : 23), getRegion: () => ({ mapNames }) };
   const id = (x, y) => y * 1000 + x;
   const mapDict = new Map([
     [id(5, 4), { id: id(5, 4), regionIndex: 17, mapIndex: 0, locationType: LOCATION_TYPES.TownCity, discovered: true }],
     [id(9, 2), { id: id(9, 2), regionIndex: 17, mapIndex: 1, locationType: LOCATION_TYPES.TownVillage, discovered: false }],
   ]);
+  for (const [i, { locationType, discovered }] of sites.entries()) {
+    const pixel = id(i + 2, 1);
+    mapDict.set(pixel, { id: pixel, regionIndex: i + 2 < 7 ? 17 : 23, mapIndex: i + 2, mapID: 100 + i, locationType, discovered });
+  }
   return buildWorldModel({ woods: { heightMapBuffer }, maps, mapDict, roads, isDiscovered: (s) => s.discovered, w: W, h: H });
 }
 
@@ -34,6 +42,21 @@ test('model: water flags, discovered places only, sea below land', () => {
   assert.deepEqual(m.places.map((p) => [p.name, p.kind, p.x, p.y]), [['Daggerfall', 'city', 5, 4]]);
   assert.ok(surfaceAt(m, 0, 4) < 0 && surfaceAt(m, 6, 4) > 0);
   assert.ok(m.regions[17].adj.has(23));
+});
+
+test('model: discovered standalone homes, temples, and graveyards are travel destinations', () => {
+  const { HomeFarms, HomeWealthy, HomePoor, ReligionTemple, Graveyard } = LOCATION_TYPES;
+  const sites = [
+    ['North Farm', HomeFarms, 'home'], ['West Manor', HomeWealthy, 'home'], ['Brook Cottage', HomePoor, 'home'],
+    ['Temple of Kynareth', ReligionTemple, 'temple'], ['Old Graves', Graveyard, 'graveyard'],
+  ];
+  const m = fakeWorld({ sites: [
+    ...sites.map(([name, locationType]) => ({ name, locationType, discovered: true })),
+    { name: 'Hidden Graveyard', locationType: Graveyard, discovered: false },
+  ] });
+  assert.deepEqual(m.places.slice(1).map((p) => [p.name, p.summary.locationType, p.kind]), sites);
+  assert.deepEqual(m.places.slice(1).map((p) => worldMapPick(p).mapId), [100, 101, 102, 103, 104]);
+  assert.equal(m.houses.length, fakeWorld().houses.length);
 });
 
 test('model: no tree on water, on a road or inside a town', () => {
@@ -150,4 +173,27 @@ test('camera: top-down projects the target to the centre; ground ray inverts the
 test('layers: a preset is recognised from its set', () => {
   assert.equal(presetOf(new Set(PRESETS[2].on)), 'trade');
   assert.equal(presetOf(new Set(['roads'])), '');
+});
+
+test('layers: standalone sites have their own map icons and appear in the journey presets', () => {
+  for (const kind of ['home', 'temple', 'graveyard']) {
+    assert.match(iconSvg(LAYER_ICON[kind]), /<path /);
+    assert.ok(PRESETS.find((p) => p.k === 'all').on.includes(kind));
+    assert.ok(PRESETS.find((p) => p.k === 'plan').on.includes(kind));
+  }
+});
+
+test('renderer: bounds high-density display pixels and keeps standard displays at native scale', () => {
+  assert.deepEqual(mapRenderSize(1200, 800), { width: 1200, height: 800 });
+  assert.deepEqual(mapRenderSize(1200, 800, 2), { width: 1500, height: 1000 });
+  const large = mapRenderSize(3840, 2160, 2);
+  assert.ok(large.width * large.height <= 2_000_000);
+  assert.ok(Math.abs(large.width / large.height - 3840 / 2160) < 0.002);
+});
+
+test('surface: ground layers change the texture while labels and event markers do not', () => {
+  const roads = surfaceLayerMask(new Set(['roads']));
+  assert.equal(surfaceLayerMask(new Set(['roads', 'names', 'raid', 'engine'])), roads);
+  assert.notEqual(surfaceLayerMask(new Set(['roads', 'blight'])), roads);
+  assert.notEqual(surfaceLayerMask(new Set(['tracks'])), roads);
 });

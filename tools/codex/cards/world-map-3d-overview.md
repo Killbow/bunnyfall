@@ -34,6 +34,7 @@ invariants:
   - "It is built from the deps of the Held Map (buildTravelMapWindow with extra.worldMap) plus worldMapExtras: one set of marks, no second data path."
   - "Heights read the woods of the host through the far ring law: ringHeight(byte, landforms, cliffFadeAt) relative to sea, / TERRAIN_SIZE * MAP_RELIEF (24)."
   - "Places obey checkLocationDiscovered; undiscovered ones are never drawn, labelled, searched or routed to."
+  - "Discovered standalone homes (farms, wealthy homes, and poor homes), temples, and graveyards have separate layers under Getting around. Everything and Plan a trip show them at local zoom. Search can find them at any zoom."
   - "Set out opens the travel card in the World Map itself (worldMapTravel.js): speed, passage, rest, journey, cost, Begin journey, reckoned by travel/travelCard.js (the travel law of the Held Map, shared), handed to the same onTravel (world.js travelPicked). Carriages, ship captains and zone maps stay with the Held Map."
   - "The Overworld (O) button and the O key follow the rule of the Held Map (onTravelView offered and travelViewAllowed): they close the map, then call onTravelView; the button is absent when the view is refused."
   - "The world rests under the open World Map: the street gate in scenes/frame/indoorsFrame.js returns (as for streetHeld) once worldMapRests has seen it up for WORLD_MAP_REST_AFTER (3) frames, so streaming, hosts and the scene draw stop while input, online and above phases run; the first frames run in full so the HUD hides."

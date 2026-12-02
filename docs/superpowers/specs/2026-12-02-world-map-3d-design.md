@@ -66,7 +66,7 @@ owner of upstream DFO Online. The current owner overruled that retirement. The H
   (`getWorldClimateSettings`). Trees from `TREE_RECORDS` of the climate's nature archive, denser per climate.
 - **Art** (`worldMapArt.js`): ground tiles (archives 2, 102, 302, 402, records 0 to 3) and tree flats decoded at runtime
   through `textureArchive()` into one atlas. Nothing new ships.
-- **Surface** (`worldMapTexture.js`): one canvas texture, 4 px per map pixel, ground tiles shrunk to 16 px, rivers in the
+- **Surface** (`worldMapTexture.js`): one canvas texture, up to 2 px per map pixel, ground tiles shrunk to 16 px, rivers in the
   water tile, roads and tracks in dirt, town ground, faint region borders; overlay layers (company land, blight, trade
   links, dangerous roads) repaint it when toggled.
 - **Renderer** (`worldMapGl.js`): WebGL2 on the window's canvas. Terrain grid at every second map pixel, lit by one sun;

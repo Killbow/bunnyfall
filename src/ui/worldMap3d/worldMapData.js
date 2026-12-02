@@ -15,8 +15,10 @@ export const WATER = 0, DIRT = 1, GRASS = 2, STONE = 3;
 const KIND_OF_TYPE = Object.freeze({
   [LOCATION_TYPES.TownCity]: 'city', [LOCATION_TYPES.TownHamlet]: 'town', [LOCATION_TYPES.TownVillage]: 'village',
   [LOCATION_TYPES.DungeonLabyrinth]: 'dungeon', [LOCATION_TYPES.DungeonKeep]: 'dungeon',
+  [LOCATION_TYPES.HomeFarms]: 'home', [LOCATION_TYPES.HomeWealthy]: 'home', [LOCATION_TYPES.HomePoor]: 'home',
+  [LOCATION_TYPES.ReligionTemple]: 'temple', [LOCATION_TYPES.Graveyard]: 'graveyard',
 });
-export const TOWN_RADIUS = Object.freeze({ city: 3.2, town: 1.8, village: 1.1, dungeon: 0 });
+const TOWN_RADIUS = Object.freeze({ city: 3.2, town: 1.8, village: 1.1 });
 /** Trees per map pixel by climate (two tries a pixel, the second at 60%). */
 export const TREE_DENSITY = Object.freeze({
   [CLIMATES.Woodlands]: 0.55, [CLIMATES.Rainforest]: 0.75, [CLIMATES.HauntedWoodlands]: 0.6, [CLIMATES.MountainWoods]: 0.5,
@@ -64,7 +66,8 @@ export function distanceField(src, w, h) {
 }
 
 /**
- * @typedef {{ id: number, x: number, y: number, kind: 'city'|'town'|'village'|'dungeon', name: string, region: number, regionName: string, summary: any }} Place
+ * @typedef {typeof KIND_OF_TYPE[keyof typeof KIND_OF_TYPE]} PlaceKind
+ * @typedef {{ id: number, x: number, y: number, kind: PlaceKind, name: string, region: number, regionName: string, summary: any }} Place
  * @typedef {{ id: number, name: string, n: number, cx: number, cy: number, adj: Set<number>, labelled: boolean }} Region
  * @typedef {{ x: number, y: number, archive: number, pick: number, size: number, thin: number }} Tree
  * @typedef {{ x: number, y: number, w: number, d: number, h: number, rot: number, roof: boolean, wall: number, roofCol: number }} House
@@ -138,7 +141,7 @@ export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscover
   const path = roads ? (i) => (roads.roads[i] | roads.tracks[i] | (roads.rivers?.[i] ?? 0)) : () => 0;
   const nearTown = new Uint8Array(n);
   for (const p of places) {
-    const r = Math.ceil(TOWN_RADIUS[p.kind]); if (!r) continue;
+    const r = Math.ceil(TOWN_RADIUS[p.kind] ?? 0); if (!r) continue;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const X = p.x + dx, Y = p.y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) nearTown[Y * w + X] = 1; }
   }
   /** @type {Tree[]} */
@@ -156,8 +159,9 @@ export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscover
   /** @type {House[]} */
   const houses = [];
   for (const p of places) {
-    const desert = getWorldClimateSettings(climate[p.y * w + p.x]).climateType === 0;
     if (p.kind === 'dungeon') { houses.push({ x: p.x, y: p.y, w: 0.55, d: 0.55, h: 1.2, rot: hash2(p.x, p.y, 9), roof: false, wall: 0x6f6a66, roofCol: 0 }); continue; }
+    if (p.kind !== 'city' && p.kind !== 'town' && p.kind !== 'village') continue;
+    const desert = getWorldClimateSettings(climate[p.y * w + p.x]).climateType === 0;
     const count = { city: 18, town: 7, village: 3 }[p.kind], rad = TOWN_RADIUS[p.kind] - 0.3, inner = p.kind === 'city' ? 0.9 : 0.2;
     if (p.kind === 'city') houses.push({ x: p.x, y: p.y, w: 1.2, d: 1.2, h: 2, rot: 0.3, roof: !desert, wall: desert ? 0xcdb48a : 0xa79c8c, roofCol: 0x5c5650 });
     for (let k = 0; k < count; k++) {

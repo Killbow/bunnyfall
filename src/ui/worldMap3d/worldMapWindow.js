@@ -13,8 +13,8 @@ import { landGoodById } from '../../trade/overland/landGoods.js';
 import { REGION_NAMES } from '../../formats/mapsFile.js';
 import { buildWorldModel, surfaceAt } from './worldMapData.js';
 import { loadMapArt } from './worldMapArt.js';
-import { paintBase, paintOverlays } from './worldMapTexture.js';
-import { createMapRenderer } from './worldMapGl.js';
+import { paintBase, paintOverlays, surfaceLayerMask, SURFACE_SCALE } from './worldMapTexture.js';
+import { createMapRenderer, mapRenderSize } from './worldMapGl.js';
 import { createCamera, viewProj, projectPoint, eyeOf, rayGround, panBy, zoomAt, fitDist, clampTarget, FOV, PITCH_MIN, PITCH_MAX, PITCH_FLAT, DIST_MIN } from './worldMapCamera.js';
 import { collectMarks, feedRows, tradeLayer, dangerMask, blightOutline, blightMask } from './worldMapMarks.js';
 import { findRoadRoute, routeNotes, foldQuiet } from './worldMapRoute.js';
@@ -24,10 +24,15 @@ import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js'
 import { TRAVEL_VIEW_BUTTON } from '../../travel/travelView.js';
 
 const KM_PER_PX = 0.5;
-const LABEL_DIST = Object.freeze({ city: Infinity, town: 300, village: 150, dungeon: 150 });
-const LABEL_PRI = Object.freeze({ city: 2, town: 3, village: 4, dungeon: 5 });
-const LABEL_H = Object.freeze({ city: 19, town: 16, village: 15, dungeon: 14 });
-const LABEL_FONT = Object.freeze({ city: '700 18px Cormorant, Georgia, serif', town: '700 15px Cormorant, Georgia, serif', village: 'italic 600 14px Cormorant, Georgia, serif', dungeon: '600 13.5px Cormorant, Georgia, serif' });
+const SMALL_LABEL_FONT = '600 13.5px Cormorant, Georgia, serif';
+const SITE_LABEL = { dist: 300, pri: 6, h: 15, dx: -8, font: SMALL_LABEL_FONT, iconWidth: 16 };
+const PLACE_LABEL = Object.freeze({
+  city: { dist: Infinity, pri: 2, h: 19, dx: 15, font: '700 18px Cormorant, Georgia, serif', iconWidth: 0 },
+  town: { dist: 300, pri: 3, h: 16, dx: 11, font: '700 15px Cormorant, Georgia, serif', iconWidth: 0 },
+  village: { dist: 150, pri: 4, h: 15, dx: 9, font: 'italic 600 14px Cormorant, Georgia, serif', iconWidth: 0 },
+  dungeon: { dist: 150, pri: 5, h: 14, dx: 10, font: SMALL_LABEL_FONT, iconWidth: 0 },
+  home: SITE_LABEL, temple: { ...SITE_LABEL, pri: 5 }, graveyard: SITE_LABEL,
+});
 const LABELS_MAX = 140;
 const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', engine: '#ff7a5c', fest: '#5fd0c8', gate: '#a993ff', quest: '#e0a335' });
 
@@ -101,7 +106,7 @@ export function createWorldMapWindow(deps) {
   const overBtn = root.querySelector('.wm-over'); if (overBtn) /** @type {HTMLElement} */ (overBtn).onclick = () => close(() => deps.onTravelView());
 
   /** @type {ReturnType<typeof createMapRenderer>} */ let renderer = null;
-  let raf = 0, needs = true; /** @type {ResizeObserver|null} */ let ro = null;
+  let raf = 0; /** @type {ResizeObserver|null} */ let ro = null;
   const fail = (text) => { const l = $('.wm-loading'); l.hidden = false; l.textContent = text; };
 
   const start = async () => {
@@ -118,14 +123,13 @@ export function createWorldMapWindow(deps) {
     if (fired) return;
     renderer = createMapRenderer(canvas, modelCache.model, art);
     if (!renderer) { close(() => deps.onParchment?.()); return; }
-    const scale = renderer.maxTexture >= modelCache.model.w * 4 ? 4 : 2;
+    const scale = Math.max(1, Math.min(SURFACE_SCALE, Math.floor(renderer.maxTexture / Math.max(modelCache.model.w, modelCache.model.h))));
     if (!modelCache.base || modelCache.scale !== scale) { modelCache.base = paintBase(modelCache.model, art, scale); modelCache.scale = scale; }
     ready(modelCache.model, art, modelCache.base, scale);
   };
 
   /** @param {any} m @param {any} art @param {HTMLCanvasElement} base @param {number} scale */
   function ready(m, art, base, scale) {
-    $('.wm-loading').hidden = true;
     const on = session.on ?? new Set(ALL_LAYERS); session.on = on;
     const size = { width: m.w, height: m.h };
     const ox = m.w / 2, oz = m.h / 2;
@@ -150,27 +154,50 @@ export function createWorldMapWindow(deps) {
         if (x >= 0 && y >= 0 && x < m.w && y < m.h && Math.hypot(x + 0.5 - tr.x, y + 0.5 - tr.y) <= tr.r) hold[y * m.w + x] = k; } });
 
     const surface = document.createElement('canvas'); surface.width = base.width; surface.height = base.height;
-    const repaint = () => { paintOverlays(base, surface, m, art, on, { territories, charters, blight, trade, danger }, scale); renderer?.setSurface(surface); needs = true; };
-    repaint();
+    const groundLayers = { territories, charters, blight, trade, danger };
+    let lastSurfaceMask = -1;
+    const updateSurface = () => {
+      const mask = surfaceLayerMask(on);
+      if (mask === lastSurfaceMask) return;
+      paintOverlays(base, surface, m, art, on, groundLayers, scale);
+      renderer?.setSurface(surface);
+      lastSurfaceMask = mask;
+    };
+    updateSurface();
+    $('.wm-loading').hidden = true;
+    const redraw = () => { if (!fired && !raf) raf = requestAnimationFrame(frame); };
 
     // camera
     const cam = createCamera(); cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
     let relief = session.mode3d ? 1 : 0, reliefTo = relief, goal = null, maxDist = 1200;
-    const aspect = () => stage.clientWidth / Math.max(1, stage.clientHeight);
+    let viewWidth = 1, viewHeight = 1;
+    const aspect = () => viewWidth / viewHeight;
     const W = (x) => x + 0.5 - ox, Z = (y) => y + 0.5 - oz;
-    const resize = () => { const d = Math.min(globalThis.devicePixelRatio || 1, 2); canvas.width = Math.round(stage.clientWidth * d); canvas.height = Math.round(stage.clientHeight * d); maxDist = fitDist(m.w + 20, m.h + 20, aspect()) * 1.1; cam.dist = Math.min(cam.dist, maxDist); needs = true; };
+    const resize = () => {
+      viewWidth = Math.max(1, stage.clientWidth);
+      viewHeight = Math.max(1, stage.clientHeight);
+      const next = mapRenderSize(viewWidth, viewHeight, globalThis.devicePixelRatio || 1);
+      if (canvas.width !== next.width) canvas.width = next.width;
+      if (canvas.height !== next.height) canvas.height = next.height;
+      maxDist = fitDist(m.w + 20, m.h + 20, aspect()) * 1.1;
+      cam.dist = Math.min(cam.dist, maxDist);
+      redraw();
+    };
     ro = new globalThis.ResizeObserver(resize); ro.observe(stage); resize();
     cam.tx = W(me.x); cam.tz = Z(me.y); cam.dist = Math.min(maxDist, 260);
     const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const anim = (to, dur) => { goal = { from: { ...cam }, to: { ...cam, ...to }, t0: performance.now(), dur: reduce ? 1 : dur }; needs = true; };
+    const anim = (to, dur) => { goal = { from: { ...cam }, to: { ...cam, ...to }, t0: performance.now(), dur: reduce ? 1 : dur }; redraw(); };
     const flyTo = (x, y, dist = cam.dist) => anim({ tx: W(x), tz: Z(y), dist }, 800);
 
     // overlay items
     const measure = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
     let sel = /** @type {any} */ (null), route = /** @type {any} */ (null), avoid = false;
     const items = [];
-    for (const p of m.places) items.push({ kind: 'label', p, x: p.x, y: p.y, pri: p === homePlace ? 0 : LABEL_PRI[p.kind], h: LABEL_H[p.kind], dx: { city: 15, town: 11, village: 9, dungeon: 10 }[p.kind], dy: 0, w: 0, el: null });
-    for (const r of m.regions) if (r.labelled) items.push({ kind: 'region', r, x: r.cx, y: r.cy, pri: 6, h: 22, dx: 0, dy: 0, w: 0, center: true, el: null });
+    for (const p of m.places) {
+      const label = PLACE_LABEL[p.kind];
+      items.push({ kind: 'label', p, label, x: p.x, y: p.y, pri: p === homePlace ? 0 : label.pri, h: label.h, dx: label.dx, dy: 0, w: 0, el: null });
+    }
+    for (const r of m.regions) if (r.labelled) items.push({ kind: 'region', r, x: r.cx, y: r.cy, pri: 7, h: 22, dx: 0, dy: 0, w: 0, center: true, el: null });
     for (const r of trade.rumours) items.push({ kind: 'chip', rum: r, x: r.place.x, y: r.place.y, pri: 1.5, h: 20, dx: 15, dy: 20, w: 0, el: null });
     const stacks = new Map(); for (const mk of marks) { const k = `${mk.px},${mk.py}`; stacks.set(k, (stacks.get(k) ?? 0) + 1); }
     const seenAt = new Map();
@@ -184,7 +211,16 @@ export function createWorldMapWindow(deps) {
       tip.style.left = `${Math.max(8, x)}px`; tip.style.top = `${Math.max(8, Math.min(sr.height - tip.offsetHeight - 8, r.top - sr.top - 6))}px`;
     };
     const hideTip = () => { tip.hidden = true; };
-    const kindWord = (k) => ({ city: t('worldMap.kind.city', 'City'), town: t('worldMap.kind.town', 'Town'), village: t('worldMap.kind.village', 'Village'), dungeon: t('worldMap.kind.dungeon', 'Dungeon') })[k] ?? k;
+    const kindWords = {
+      city: t('worldMap.kind.city', 'City'), town: t('worldMap.kind.town', 'Town'), village: t('worldMap.kind.village', 'Village'),
+      dungeon: t('worldMap.kind.dungeon', 'Dungeon'), home: t('worldMap.kind.home', 'Home'),
+      temple: t('worldMap.kind.temple', 'Temple'), graveyard: t('worldMap.kind.graveyard', 'Graveyard'),
+    };
+    const kindWord = (k) => kindWords[k] ?? k;
+    const measureLabel = (it) => {
+      measure.font = it.label.font;
+      it.w = measure.measureText(it.p.name).width + it.label.iconWidth + 6;
+    };
     const placeLines = (p) => [t('worldMap.tip.in', '{kind} in {region}', { kind: kindWord(p.kind), region: p.regionName }),
       ...trade.rumours.filter((r) => r.place === p).map((r) => t('worldMap.tip.wants', 'Wants {good} +{pct}%', { good: r.good, pct: r.pct })),
       ...marks.filter((mk) => mk.px === p.x && mk.py === p.y).map((mk) => mk.title)];
@@ -192,8 +228,12 @@ export function createWorldMapWindow(deps) {
       let e;
       if (it.kind === 'label') {
         e = el('button', `wm-lbl wm-${it.p.kind}`); e.type = 'button'; e.textContent = it.p.name;
+        if (it.label.iconWidth) {
+          e.classList.add('wm-site');
+          e.insertAdjacentHTML('afterbegin', iconSvg(LAYER_ICON[it.p.kind], `stroke:${LAYER_COLOUR[it.p.kind]}`));
+        }
         e.onclick = () => selectPlace(it.p, false); e.onpointerenter = () => showTip(it.p.name, placeLines(it.p), e); e.onpointerleave = hideTip;
-        measure.font = LABEL_FONT[it.p.kind]; it.w = measure.measureText(it.p.name).width + 6;
+        measureLabel(it);
       } else if (it.kind === 'region') { e = el('div', 'wm-rgn'); e.textContent = it.r.name; }
       else if (it.kind === 'chip') {
         e = el('button', 'wm-chip'); e.type = 'button'; e.textContent = t('worldMap.chip', 'wants {good} +{pct}%', { good: it.rum.good, pct: it.rum.pct });
@@ -212,7 +252,7 @@ export function createWorldMapWindow(deps) {
       ov.append(e); it.el = e; if (it.kind === 'region' || it.kind === 'chip') it.w = e.offsetWidth; return e;
     };
     const visible = (it) => {
-      if (it.kind === 'label') return it.p === sel || it.p === homePlace || (on.has(it.p.kind) && cam.dist < LABEL_DIST[it.p.kind]);
+      if (it.kind === 'label') return it.p === sel || it.p === homePlace || (on.has(it.p.kind) && cam.dist < it.label.dist);
       if (it.kind === 'region') return on.has('names') && cam.dist > 260;
       if (it.kind === 'chip') return on.has('rumours') && cam.dist < 900;
       if (it.kind === 'you') return true;
@@ -223,20 +263,19 @@ export function createWorldMapWindow(deps) {
     ov.prepend(rsvg);
     const selEl = el('div', 'wm-selring'); ov.append(selEl);
     let vp = viewProj(cam, aspect());
-    const toScreen = (x, y, lift = 2) => projectPoint(vp, W(x), surfaceAt(m, x, y, relief) + lift, Z(y), stage.clientWidth, stage.clientHeight);
+    const toScreen = (x, y, lift = 2) => projectPoint(vp, W(x), surfaceAt(m, x, y, relief) + lift, Z(y), viewWidth, viewHeight);
     function layout() {
-      const w = stage.clientWidth, h = stage.clientHeight, CELL = 80, grid = new Map(); let placed = 0;
+      const w = viewWidth, h = viewHeight, CELL = 80, grid = new Map(); let placed = 0;
       const cells = (b, f) => { for (let gx = Math.floor(b[0] / CELL); gx <= Math.floor(b[2] / CELL); gx++) for (let gy = Math.floor(b[1] / CELL); gy <= Math.floor(b[3] / CELL); gy++) if (f(`${gx},${gy}`)) return true; return false; };
       const hit = (b) => cells(b, (k) => (grid.get(k) ?? []).some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]));
       const add = (b) => cells(b, (k) => { (grid.get(k) ?? grid.set(k, []).get(k)).push(b); return false; });
       for (const it of items) {
-        let show = visible(it), sx = 0, sy = 0;
+        const force = it.kind === 'marker' || it.kind === 'you' || it.p === sel || it.p === homePlace;
+        let show = (force || placed < LABELS_MAX) && visible(it), sx = 0, sy = 0;
         if (show) { const [px, py, z] = toScreen(it.x, it.y); if (!(z < 1) || px < -80 || py < -50 || px > w + 80 || py > h + 50) show = false; sx = px + it.dx; sy = py + it.dy; }
-        if (show && it.kind !== 'marker' && it.kind !== 'you' && placed > LABELS_MAX) show = false;
         if (show) {
           if (!it.el) makeEl(it);
           const bx = it.center ? sx - it.w / 2 : sx, by = sy - it.h / 2, box = [bx - 2, by - 1, bx + it.w + 2, by + it.h + 1];
-          const force = it.kind === 'marker' || it.kind === 'you' || it.p === sel || it.p === homePlace;
           if (!force && hit(box)) show = false; else { add(box); placed++; }
         }
         if (!show) { if (it.el && it.el.style.display !== 'none') it.el.style.display = 'none'; continue; }
@@ -257,7 +296,7 @@ export function createWorldMapWindow(deps) {
     const intro = () => { J.innerHTML = `<div class="wm-intro"><span class="wm-eyebrow">${esc(t('worldMap.plan', 'Plan a journey'))}</span><h2>${esc(homePlace ? t('worldMap.youAreIn', 'You are in {place}', { place: homePlace.name }) : t('worldMap.youAreOut', 'You are on the road'))}</h2>
       <p>${esc(t('worldMap.introText', 'Pick a place on the map, in the search box or in the list below to see the way there by road, how long it takes, the trouble on the road, and what is waiting when you arrive.'))}</p></div>`; };
     function renderPlace(p) {
-      route = p === homePlace || !m.paths ? null : findRoadRoute(m.paths, m.w, m.h, me, p, { avoid: avoid ? danger : null }); needs = true;
+      route = p === homePlace || !m.paths ? null : findRoadRoute(m.paths, m.w, m.h, me, p, { avoid: avoid ? danger : null }); redraw();
       const terr = territories.filter((tr) => Math.hypot(p.x + 0.5 - tr.x, p.y + 0.5 - tr.y) <= tr.r);
       let html = `<span class="wm-eyebrow">${esc(kindWord(p.kind))} · ${esc(p.regionName)}</span><h2>${esc(p.name)}</h2><div class="wm-sub">`
         + (terr.length ? terr.map((tr) => `<span class="wm-tag" style="border-color:${esc(tr.ring ?? tr.fill)};color:#f2d6cf">${iconSvg('company')}${esc(tr.name)}</span>`).join('') : `<span>${esc(t('worldMap.freeLand', 'Free land'))}</span>`)
@@ -297,7 +336,7 @@ export function createWorldMapWindow(deps) {
       J.innerHTML = html;
       /** @type {HTMLInputElement|null} */ (J.querySelector('.wm-avoid'))?.addEventListener('change', (e) => { avoid = /** @type {HTMLInputElement} */ (e.target).checked; renderPlace(p); });
       /** @type {HTMLElement|null} */ (J.querySelector('.wm-go'))?.addEventListener('click', () => (typeof deps.onTravel === 'function' ? renderTravel(p) : close(() => deps.onSetOut?.(p))));
-      /** @type {HTMLElement} */ (J.querySelector('.wm-clear')).onclick = () => { sel = null; route = null; needs = true; intro(); };
+      /** @type {HTMLElement} */ (J.querySelector('.wm-clear')).onclick = () => { sel = null; route = null; redraw(); intro(); };
     }
     // the travel card: the Held Map's choices and law, here (worldMapTravel.js); Back returns to the place
     function renderTravel(p) {
@@ -318,7 +357,7 @@ export function createWorldMapWindow(deps) {
       draw();
     }
     function renderRegion(r) {
-      sel = null; route = null; needs = true;
+      sel = null; route = null; redraw();
       const inv = trade.invested.has(r.id), near = [...r.adj].some((q) => trade.invested.has(q));
       const towns = m.places.filter((p) => p.region === r.id && (p.kind === 'city' || p.kind === 'town')).slice(0, 18);
       J.innerHTML = `<span class="wm-eyebrow">${esc(t('worldMap.region', 'Region'))}</span><h2>${esc(r.name)}</h2>
@@ -350,15 +389,16 @@ export function createWorldMapWindow(deps) {
         : `<li class="wm-empty">${esc(t('worldMap.quiet', 'All quiet across the Bay.'))}</li>`;
       root.querySelectorAll('.wm-fi').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const f = list[Number(/** @type {HTMLElement} */ (b).dataset.k)]; const p = placeAt.get(f.py * m.w + f.px); if (p) selectPlace(p, true); else flyTo(f.px, f.py, Math.min(cam.dist, 200)); }; });
     };
-    const counts = { city: 0, town: 0, village: 0, dungeon: 0 }; for (const p of m.places) counts[p.kind]++;
+    const counts = Object.fromEntries(Object.keys(PLACE_LABEL).map((kind) => [kind, 0]));
+    for (const p of m.places) counts[p.kind]++;
     Object.assign(counts, { names: m.regions.filter((r) => r.labelled).length, net: trade.invested.size, rumours: trade.rumours.length, danger: hideouts.length, companies: territories.length, charters: charters.length });
     for (const mk of marks) counts[mk.type] = (counts[mk.type] ?? 0) + 1;
     const renderLayers = () => {
       const pre = presetOf(on);
       $('.wm-presets').innerHTML = PRESETS.map((p) => { const [l, s] = presetLabel(p.k); return `<button class="wm-preset" type="button" data-k="${p.k}" aria-pressed="${pre === p.k}">${esc(l)}<small>${esc(s)}</small></button>`; }).join('');
       $('.wm-groups').innerHTML = LAYER_GROUPS.map((g) => `<div><p class="wm-h">${esc(groupLabel(g.g))}</p><div class="wm-group">${g.items.map((k) => `<button class="wm-lt" type="button" data-k="${k}" aria-pressed="${on.has(k)}">${iconSvg(LAYER_ICON[k], `stroke:${LAYER_COLOUR[k]}`)}<span class="wm-ln">${esc(layerLabel(k))}</span><span class="wm-n">${counts[k] ?? ''}</span><span class="wm-sw"></span></button>`).join('')}</div></div>`).join('');
-      root.querySelectorAll('.wm-preset').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const pr = PRESETS.find((p) => p.k === /** @type {HTMLElement} */ (b).dataset.k); if (!pr) return; on.clear(); pr.on.forEach((k) => on.add(k)); renderLayers(); repaint(); }; });
-      root.querySelectorAll('.wm-lt').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const k = /** @type {HTMLElement} */ (b).dataset.k ?? ''; if (on.has(k)) on.delete(k); else on.add(k); renderLayers(); repaint(); }; });
+      root.querySelectorAll('.wm-preset').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const pr = PRESETS.find((p) => p.k === /** @type {HTMLElement} */ (b).dataset.k); if (!pr) return; on.clear(); pr.on.forEach((k) => on.add(k)); renderLayers(); redraw(); }; });
+      root.querySelectorAll('.wm-lt').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const k = /** @type {HTMLElement} */ (b).dataset.k ?? ''; if (on.has(k)) on.delete(k); else on.add(k); renderLayers(); redraw(); }; });
     };
 
     // input
@@ -369,7 +409,7 @@ export function createWorldMapWindow(deps) {
     };
     $('.wm-3d').onclick = () => setMode(true); $('.wm-flat').onclick = () => setMode(false);
     tilt.value = String(Math.round(session.pitch * 180 / Math.PI));
-    tilt.oninput = () => { session.pitch = Number(tilt.value) * Math.PI / 180; cam.pitch = session.pitch; needs = true; };
+    tilt.oninput = () => { session.pitch = Number(tilt.value) * Math.PI / 180; cam.pitch = session.pitch; redraw(); };
     $('.wm-rl').onclick = () => anim({ yaw: cam.yaw + Math.PI / 4 }, 400); $('.wm-rr').onclick = () => anim({ yaw: cam.yaw - Math.PI / 4 }, 400);
     $('.wm-zin').onclick = () => anim({ dist: Math.max(DIST_MIN, cam.dist / 1.6) }, 300); $('.wm-zout').onclick = () => anim({ dist: Math.min(maxDist, cam.dist * 1.6) }, 300);
     $('.wm-me').onclick = () => flyTo(me.x, me.y, 160);
@@ -381,7 +421,7 @@ export function createWorldMapWindow(deps) {
 
     const pickAt = (cx, cy) => {
       const sr = stage.getBoundingClientRect(), mx = cx - sr.left, my = cy - sr.top; let best = null, bd = 16;
-      for (const p of m.places) { if (!on.has(p.kind) || cam.dist >= LABEL_DIST[p.kind] * 1.6) continue; const [x, y, z] = toScreen(p.x, p.y); if (!(z < 1)) continue; const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = p; } }
+      for (const p of m.places) { if (!on.has(p.kind) || cam.dist >= PLACE_LABEL[p.kind].dist * 1.6) continue; const [x, y, z] = toScreen(p.x, p.y); if (!(z < 1)) continue; const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = p; } }
       if (best) { selectPlace(best, false); return; }
       const g = rayGround(cam, aspect(), mx, my, stage.clientWidth, stage.clientHeight, 0); if (!g) return;
       const x = Math.floor(g[0] + ox), y = Math.floor(g[1] + oz); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return;
@@ -397,11 +437,11 @@ export function createWorldMapWindow(deps) {
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam.dist = Math.max(DIST_MIN, Math.min(maxDist, pinch.dist * pinch.d / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])))); needs = true; return; }
+      if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam.dist = Math.max(DIST_MIN, Math.min(maxDist, pinch.dist * pinch.d / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])))); redraw(); return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
       if (drag.rot && session.mode3d) { cam.yaw -= dx * 0.006; cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, cam.pitch - dy * 0.004)); session.pitch = cam.pitch; tilt.value = String(Math.round(cam.pitch * 180 / Math.PI)); }
-      else { panBy(cam, dx, dy, stage.clientHeight); clampTarget(cam, m.w, m.h); }
-      needs = true;
+      else { panBy(cam, dx, dy, viewHeight); clampTarget(cam, m.w, m.h); }
+      redraw();
     });
     const end = (e) => {
       if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); canvas.classList.remove('wm-drag');
@@ -409,24 +449,39 @@ export function createWorldMapWindow(deps) {
       if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
     };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); goal = null; const sr = stage.getBoundingClientRect(); zoomAt(cam, Math.exp(e.deltaY * 0.0013), e.clientX - sr.left, e.clientY - sr.top, stage.clientWidth, stage.clientHeight, DIST_MIN, maxDist); clampTarget(cam, m.w, m.h); needs = true; }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); goal = null; const sr = stage.getBoundingClientRect(); zoomAt(cam, Math.exp(e.deltaY * 0.0013), e.clientX - sr.left, e.clientY - sr.top, viewWidth, viewHeight, DIST_MIN, maxDist); clampTarget(cam, m.w, m.h); redraw(); }, { passive: false });
 
     const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-    const frame = (now) => {
-      if (fired) return;
-      if (goal) { const k = ease(Math.min(1, (now - goal.t0) / goal.dur)); for (const key of ['tx', 'tz', 'dist', 'yaw', 'pitch']) cam[key] = goal.from[key] + (goal.to[key] - goal.from[key]) * k; if (k >= 1) goal = null; needs = true; }
-      if (Math.abs(relief - reliefTo) > 0.002) { relief += (reliefTo - relief) * 0.15; if (Math.abs(relief - reliefTo) < 0.004) relief = reliefTo; needs = true; }
-      if (needs && renderer) {
-        needs = false; vp = viewProj(cam, aspect(), 1, 8000);
-        renderer.draw({ vp, eye: eyeOf(cam), relief, fogNear: cam.dist * 1.7, fogFar: cam.dist * 5.5, treeScale: (canvas.height / 2) / Math.tan(FOV / 2), treeDensity: Math.max(0.22, Math.min(1, 420 / cam.dist)), houses: on.has('city') || on.has('town') || on.has('village') });
-        layout();
+    function frame(now) {
+      raf = 0;
+      if (fired || !renderer) return;
+      if (goal) {
+        const k = ease(Math.max(0, Math.min(1, (now - goal.t0) / goal.dur)));
+        for (const key of ['tx', 'tz', 'dist', 'yaw', 'pitch']) cam[key] = goal.from[key] + (goal.to[key] - goal.from[key]) * k;
+        if (k >= 1) goal = null;
       }
-      raf = requestAnimationFrame(frame);
-    };
+      if (relief !== reliefTo) {
+        relief += (reliefTo - relief) * 0.15;
+        if (Math.abs(relief - reliefTo) < 0.004) relief = reliefTo;
+      }
+      updateSurface();
+      vp = viewProj(cam, aspect(), 1, 8000);
+      renderer.draw({ vp, eye: eyeOf(cam), relief, fogNear: cam.dist * 1.7, fogFar: cam.dist * 5.5, treeScale: (canvas.height / 2) / Math.tan(FOV / 2), treeDensity: Math.max(0.22, Math.min(1, 420 / cam.dist)), houses: on.has('city') || on.has('town') || on.has('village') });
+      layout();
+      if (goal || relief !== reliefTo) redraw();
+    }
     setMode(session.mode3d); goal = null; cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
     renderLayers(); renderFeed(); intro();
-    document.fonts?.ready.then(() => { for (const it of items) { if (!it.el) continue; if (it.kind === 'label') { measure.font = LABEL_FONT[it.p.kind]; it.w = measure.measureText(it.p.name).width + 6; } else if (it.kind !== 'marker' && it.kind !== 'you') it.w = it.el.offsetWidth; } needs = true; });
-    raf = requestAnimationFrame(frame);
+    document.fonts?.ready.then(() => {
+      if (fired) return;
+      for (const it of items) {
+        if (!it.el) continue;
+        if (it.kind === 'label') measureLabel(it);
+        else if (it.kind !== 'marker' && it.kind !== 'you') it.w = it.el.offsetWidth;
+      }
+      redraw();
+    });
+    redraw();
     globalThis.__worldMap = { host, cam, places: m.places.length, trees: m.trees.length, houses: m.houses.length, selectPlace: (name) => { const p = m.places.find((x) => x.name === name); if (p) selectPlace(p, true); return !!p; } };
   }
 

@@ -4,8 +4,10 @@
 import { t } from '../textManager.js';
 import { ENGINE_RED_CSS } from '../engineFall/engineMapMark.js';
 
+const SITE_LAYERS = ['home', 'temple', 'graveyard'];
+
 export const LAYER_GROUPS = Object.freeze([
-  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', 'dungeon', 'names'] },
+  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names'] },
   { g: 'trade', items: ['net', 'rumours', 'danger'] },
   { g: 'holds', items: ['companies', 'charters'] },
   { g: 'now', items: ['raid', 'engine', 'gate', 'blight', 'fest'] },
@@ -14,7 +16,7 @@ export const LAYER_GROUPS = Object.freeze([
 export const ALL_LAYERS = Object.freeze(LAYER_GROUPS.flatMap((g) => g.items));
 export const PRESETS = Object.freeze([
   { k: 'all', on: ALL_LAYERS },
-  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', 'dungeon', 'names', 'danger', 'raid', 'engine', 'gate', 'blight', 'fest', 'party', 'quest'] },
+  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'danger', 'raid', 'engine', 'gate', 'blight', 'fest', 'party', 'quest'] },
   { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'net', 'rumours', 'danger', 'companies', 'charters', 'raid', 'blight'] },
   { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'engine', 'gate', 'blight', 'fest', 'party', 'quest'] },
 ]);
@@ -28,6 +30,7 @@ export const groupLabel = (g) => ({
 export const layerLabel = (k) => ({
   roads: t('worldMap.layer.roads', 'Roads'), tracks: t('worldMap.layer.tracks', 'Tracks'), city: t('worldMap.layer.city', 'Cities'),
   town: t('worldMap.layer.town', 'Towns'), village: t('worldMap.layer.village', 'Villages'), dungeon: t('worldMap.layer.dungeon', 'Big dungeons'),
+  home: t('worldMap.layer.home', 'Homes'), temple: t('worldMap.layer.temple', 'Temples'), graveyard: t('worldMap.layer.graveyard', 'Graveyards'),
   names: t('worldMap.layer.names', 'Region names'), net: t('worldMap.layer.net', 'My trade links'), rumours: t('worldMap.layer.rumours', 'Rumours: who wants what'),
   danger: t('worldMap.layer.danger', 'Dangerous roads'), companies: t('worldMap.layer.companies', 'Company holdings'), charters: t('worldMap.layer.charters', 'City charters'),
   raid: t('worldMap.layer.raid', 'Raids'), engine: t('worldMap.layer.engine', 'Engine Falls'), gate: t('worldMap.layer.gate', 'Gates and omens'), blight: t('worldMap.layer.blight', 'Blight'), fest: t('worldMap.layer.fest', 'Festivals'),
@@ -46,11 +49,13 @@ export const MARK_COLOUR = Object.freeze({
 });
 export const LAYER_ICON = Object.freeze({
   roads: 'road', tracks: 'track', city: 'city', town: 'town', village: 'village', dungeon: 'dungeon', names: 'names',
+  home: 'home', temple: 'temple', graveyard: 'graveyard',
   net: 'trade', rumours: 'rumour', danger: 'danger', companies: 'company', charters: 'charter',
   raid: 'raid', engine: 'engine', gate: 'gate', blight: 'blight', fest: 'fest', party: 'party', quest: 'quest',
 });
 export const LAYER_COLOUR = Object.freeze({
   roads: '#e8d29a', tracks: '#c99a5e', city: '#ff9a6a', town: '#ffb26a', village: '#e3c48a', dungeon: '#b7b3c9', names: '#e9e4d9',
+  home: '#f6ce90', temple: '#aadde9', graveyard: '#dcc6ed',
   net: MARK_COLOUR.trade, rumours: MARK_COLOUR.trade, danger: '#e8412f', companies: MARK_COLOUR.company, charters: MARK_COLOUR.company,
   raid: MARK_COLOUR.raid, engine: MARK_COLOUR.engine, gate: MARK_COLOUR.gate, blight: MARK_COLOUR.blight, fest: MARK_COLOUR.fest, party: MARK_COLOUR.party, quest: MARK_COLOUR.quest,
 });
@@ -72,6 +77,9 @@ const PATHS = Object.freeze({
   city: '<path d="M2 14V6l2-2 2 2v2h4V6l2-2 2 2v8z"/>',
   town: '<path d="M3 14V8l5-4 5 4v6z"/>',
   village: '<circle cx="8" cy="9" r="3.5"/>',
+  home: '<path d="M2 8l6-5 6 5M4 7v7h8V7M7 14v-4h2v4"/>',
+  temple: '<path d="M2 7l6-4 6 4H2zM4 8v5m4-5v5m4-5v5M2 14h12"/>',
+  graveyard: '<path d="M4 14V6a4 4 0 0 1 8 0v8M2 14h12M6 7h4M8 5v5"/>',
   dungeon: '<path d="M2 14c0-6 3-10 6-10s6 4 6 10z"/><path d="M6 14v-3a2 2 0 0 1 4 0v3"/>',
   names: '<path d="M3 13l4-10 4 10M4.5 9.5h5"/>',
   you: '<path d="M8 1l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.4 3.5 14.8l.9-5L.8 6.3l5-.7z"/>',

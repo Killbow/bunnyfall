@@ -8,6 +8,13 @@ import { ATLAS_W, ATLAS_H, CELL_W, CELL_H } from './worldMapArt.js';
 
 const SUN = (() => { const v = [-1, 1.4, -0.6], l = Math.hypot(...v); return v.map((c) => c / l); })();
 export const FOG_RGB = Object.freeze([0.78, 0.84, 0.89]);
+const MAX_RENDER_SCALE = 1.25, MAX_RENDER_PIXELS = 2_000_000;
+const TREE_DENSITY_BANDS = 16;
+
+export function mapRenderSize(width, height, deviceScale = 1) {
+  const scale = Math.min(deviceScale, MAX_RENDER_SCALE, Math.sqrt(MAX_RENDER_PIXELS / Math.max(1, width * height)));
+  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
+}
 
 const TERRAIN_VS = `#version 300 es
 in vec2 aXZ; in float aH; in vec2 aGrad; in vec2 aUV;
@@ -119,7 +126,7 @@ const ROOF = (() => {
  * @param {{ atlas: HTMLCanvasElement, trees: Record<number, { cell: number, h: number }[]> }} art
  */
 export function createMapRenderer(canvas, m, art) {
-  const gl = /** @type {WebGL2RenderingContext|null} */ (canvas.getContext('webgl2', { antialias: true, alpha: true }));
+  const gl = /** @type {WebGL2RenderingContext|null} */ (canvas.getContext('webgl2', { antialias: false, alpha: true }));
   if (!gl) return null;
   const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE), maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)?.[1] ?? 64;
   const ox = m.w / 2, oz = m.h / 2;
@@ -142,13 +149,18 @@ export function createMapRenderer(canvas, m, art) {
 
   // trees
   const trp = program(gl, TREE_VS, TREE_FS), trv = gl.createVertexArray(); gl.bindVertexArray(trv);
+  const bands = Array.from({ length: TREE_DENSITY_BANDS }, () => []);
+  for (const t of m.trees) bands[Math.floor(t.thin * TREE_DENSITY_BANDS)].push(t);
   const base = [], cell = [], side = [], thin = [];
-  for (const t of m.trees) {
-    const list = art.trees[t.archive]; if (!list?.length) continue;
-    const c = list[Math.floor(t.pick * list.length)];
-    base.push(t.x + 0.5 - ox, surfaceAt(m, t.x, t.y), t.y + 0.5 - oz); cell.push(c.cell); side.push(t.size * 192 / Math.max(40, c.h)); thin.push(t.thin);
+  const treeEnds = new Uint32Array(TREE_DENSITY_BANDS);
+  for (let i = 0; i < bands.length; i++) {
+    for (const t of bands[i]) {
+      const list = art.trees[t.archive]; if (!list?.length) continue;
+      const c = list[Math.floor(t.pick * list.length)];
+      base.push(t.x + 0.5 - ox, surfaceAt(m, t.x, t.y), t.y + 0.5 - oz); cell.push(c.cell); side.push(t.size * 192 / Math.max(40, c.h)); thin.push(t.thin);
+    }
+    treeEnds[i] = cell.length;
   }
-  const treeCount = cell.length;
   attrib(gl, trp, 'aBase', new Float32Array(base), 3); attrib(gl, trp, 'aCell', new Float32Array(cell), 1); attrib(gl, trp, 'aSide', new Float32Array(side), 1); attrib(gl, trp, 'aThin', new Float32Array(thin), 1);
   const atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art.atlas);
@@ -179,19 +191,25 @@ export function createMapRenderer(canvas, m, art) {
     gl.useProgram(prog.p); gl.uniformMatrix4fv(prog.u.uVP, false, s.vp); gl.uniform1f(prog.u.uRelief, s.relief); gl.uniform3fv(prog.u.uEye, s.eye);
     gl.uniform3fv(prog.u.uSun, SUN); gl.uniform3fv(prog.u.uFog, FOG_RGB); gl.uniform2f(prog.u.uFogRange, s.fogNear, s.fogFar);
   };
-  let lost = false;
+  gl.bindTexture(gl.TEXTURE_2D, surfaceTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  let lost = false, surfaceWidth = 0, surfaceHeight = 0;
   return {
     maxTexture,
     /** @param {HTMLCanvasElement} surface */
     setSurface(surface) {
       if (lost) return;
       gl.bindTexture(gl.TEXTURE_2D, surfaceTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, surface);
+      if (surface.width === surfaceWidth && surface.height === surfaceHeight) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, surface);
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, surface);
+        surfaceWidth = surface.width; surfaceHeight = surface.height;
+      }
       gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const an = gl.getExtension('EXT_texture_filter_anisotropic');
-      if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     },
     /** @param {{ vp: Float32Array, eye: number[], relief: number, fogNear: number, fogFar: number, treeScale: number, treeDensity: number, houses: boolean }} s */
     draw(s) {
@@ -203,6 +221,9 @@ export function createMapRenderer(canvas, m, art) {
       if (s.houses) { gl.bindVertexArray(roofVao.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, roofVao.verts, roofVao.n); }
       common(tp, s); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, surfaceTex); gl.uniform1i(tp.u.uMap, 0);
       gl.bindVertexArray(tv); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0);
+      // The shader still applies the exact density within the last submitted band.
+      const lastBand = Math.min(TREE_DENSITY_BANDS - 1, Math.floor(s.treeDensity * TREE_DENSITY_BANDS));
+      const treeCount = treeEnds[lastBand];
       if (treeCount) {
         common(trp, s); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(trp.u.uAtlas, 0);
         gl.uniform1f(trp.u.uScale, s.treeScale); gl.uniform1f(trp.u.uDensity, s.treeDensity); gl.uniform1f(trp.u.uMaxPoint, maxPoint);
