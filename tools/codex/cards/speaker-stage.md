@@ -7,6 +7,7 @@ files:
   - "src/ui/speakerStage.js"
   - "src/scenes/worldModes.js"
   - "src/talk/townTalk.js"
+  - "tools/speakerPicture.test.mjs"
 routes: []
 tables: []
 related:
@@ -17,6 +18,7 @@ invariants:
   - "Docking is one rule for every such window: the host and each full-screen fixed shell inside it get data-speaker-docked, and :root[data-speaker] moves their left edge to --speaker-col."
   - "A window that draws itself again (the shop's render() empties its host and builds a new shell after each move or sale) is docked by a MutationObserver on the body before it is painted; the 200 ms poll alone would show it in the middle for a moment."
   - "The picture is a mod's replacement (textureReplacementBytes) else the classic record through configureSpeakerArt's getTexture and palette."
+  - "A building's person swapped by Flat Replacer (Weeberfall) stands in the swapped picture: speakerPictureOf reads pn.flatSwap.replaceArchive/replaceRecord before the billboard's own."
 traps:
   - "A docked host no longer covers the screen, so openWindowHosts keeps it by its data-speaker-docked mark; the mark is an empty string, so test it with == null, not for truth."
   - "Below 1000 px wide there is no figure and nothing docks."

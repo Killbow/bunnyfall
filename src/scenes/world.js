@@ -4453,6 +4453,18 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     }
   }
   let _travelGoto = null;
+  // A trip set out from a travel card: the Held Map's or the 3D World Map's (both hand the same pick, options and reckoning).
+  const travelPicked = (pick, opts, computed) => {
+    if (TEST_GODMODE && staffPowers().god && pick?.pixel) { teleportTo(pick); return; }
+    if (pick?.pixel && !pick.coords) {
+      const at = playerTravelPixel();
+      if (at && at.x === pick.pixel.x && at.y === pick.pixel.y && wildHallAt(wildActiveNow(), at.x, at.y)) { townTalk.say('You are already there.'); setMidScreenText('You are already there.', 3); hudFade.clearFade(); return; }
+    }
+    if (partyTravel?.propose(pick, opts, computed)) { hudFade.clearFade(); return; }
+    if (opts?.playerControlled && beginAcceleratedTravel(pick, opts, { estimateMinutes: computed?.minutes ?? null })) return;
+    if (opts?.playerControlled && tvRoutesJourneys()) return;
+    if (isOnlinePage() && !opts?.travelShip) { townTalk.say(ONLINE_LAND_TRAVEL_REFUSAL); hudFade.clearFade(); } else fastTravelTo(pick, opts, computed);
+  };
   const toggleTravelMap = (gotoPlace = null) => {
     if (!gotoPlace && townTalk.overlayActive) return false;
     if (gotoPlace) _travelGoto = gotoPlace;
@@ -4470,18 +4482,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     const ftb = racialFastTravelBlock(playerEntity, nowMin);
     if (ftb) { sayWithNightfall(ftb.text); if (ftb.hint) townTalk.say(ftb.hint); return false; }
     if (!gotoPlace && partyTravel?.mapOffer()) return false;
-    if (!gotoPlace && worldMapThisOpen()) { const wm = buildTravelMapWindow(worldMapExtras({ landform, reopen: toggleTravelMap, busy: () => townTalk.overlayActive })); if (wm) { townTalk.showOverlay(wm); return true; } }   // BUNNYFALL: the 3D world map
-    _travelMap = buildTravelMapWindow({ ...travelTown(), ...heldMapExtras({ reopen: toggleTravelMap, busy: () => townTalk.overlayActive }), onTravel: (pick, opts, computed) => {
-      if (TEST_GODMODE && staffPowers().god && pick?.pixel) { teleportTo(pick); return; }
-      if (pick?.pixel && !pick.coords) {
-        const at = playerTravelPixel();
-        if (at && at.x === pick.pixel.x && at.y === pick.pixel.y && wildHallAt(wildActiveNow(), at.x, at.y)) { townTalk.say('You are already there.'); setMidScreenText('You are already there.', 3); hudFade.clearFade(); return; }
-      }
-      if (partyTravel?.propose(pick, opts, computed)) { hudFade.clearFade(); return; }
-      if (opts?.playerControlled && beginAcceleratedTravel(pick, opts, { estimateMinutes: computed?.minutes ?? null })) return;
-      if (opts?.playerControlled && tvRoutesJourneys()) return;
-      if (isOnlinePage() && !opts?.travelShip) { townTalk.say(ONLINE_LAND_TRAVEL_REFUSAL); hudFade.clearFade(); } else fastTravelTo(pick, opts, computed);
-    } });
+    if (!gotoPlace && worldMapThisOpen()) { const wm = buildTravelMapWindow({ ...worldMapExtras({ landform, reopen: toggleTravelMap, busy: () => townTalk.overlayActive }), onTravel: travelPicked }); if (wm) { townTalk.showOverlay(wm); return true; } }   // BUNNYFALL: the 3D world map
+    _travelMap = buildTravelMapWindow({ ...travelTown(), ...heldMapExtras({ reopen: toggleTravelMap, busy: () => townTalk.overlayActive }), onTravel: travelPicked });
     if (!_travelMap) { townTalk.say('(the travel map art is unavailable)'); return false; }
     _travelMap.openOnMe?.();
     if (_travelGoto) { _travelMap.gotoPlace(_travelGoto); _travelGoto = null; }

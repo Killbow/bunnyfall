@@ -62,6 +62,15 @@ export const personSpeaker = (person) => (person?.archive == null ? null : {
   name: person.nameNPC ?? '', archive: person.archive, record: person.guard ? PERSON_IDLE_FACING.guard : PERSON_IDLE_FACING.person,
 });
 
+/**
+ * The picture a building's person stands in: the one a mod's Flat Replacer (Weeberfall) dressed them in when it did
+ * (`pn.flatSwap`, the picture scenes/flatReplacerStand.js draws in the room), else their own billboard.
+ * @param {any} pn @param {any} d staticNpcData's answer
+ */
+export const speakerPictureOf = (pn, d) => (pn?.flatSwap?.replaceArchive > 0
+  ? { archive: pn.flatSwap.replaceArchive, record: pn.flatSwap.replaceRecord }
+  : { archive: d.billboardArchiveIndex, record: d.billboardRecordIndex });
+
 /** A person was clicked: their figure stands beside the window they open. Nothing shows if no window opens. */
 export function showSpeaker(speaker, doc = globalThis.document) {
   if (!doc?.body || !speaker || !Number.isFinite(speaker.archive) || !Number.isFinite(speaker.record)) return false;

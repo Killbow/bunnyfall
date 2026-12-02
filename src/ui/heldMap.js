@@ -7,7 +7,8 @@ import {
   travelMapFilters, freshTravelMapFilters, travelMapPopUpState, freshTravelMapPopUpState, setTravelMapPopUpState, travelMapSaveData,
   travelMapMarkedMapId, setTravelMapMarkedMapId,
 } from '../travel/travelMapState.js';
-import { isPlayerControlledTravel, enforceShipRestriction, shipTravelRefusal, scaleTripCost, SHIP_REFUSAL_TEXT, ONLINE_TRAVEL_LINE } from './travelPopUp.js';
+import { enforceShipRestriction, ONLINE_TRAVEL_LINE } from './travelPopUp.js';
+import { travelTripOf, toggleTravelOpt, travelGoldRefusal, travelNeedsIllConfirm, travelBeginArgs } from '../travel/travelCard.js';
 import { teleportCost, teleportCostPrompt, portsFilterAllows, locationInfoRows, resumePrompt } from './travelMapOptions.js';
 import { hasPortFor as hasPort } from '../travel/travelPorts.js';
 import { noticeHold, noticeRelease } from './enhancedNotice.js';
@@ -2031,34 +2032,9 @@ export class HeldMapWindow {
       this._renderCard();
       return;
     }
-    const time = this._journey(dest, {
-      speedCautious: st.opts.speedCautious,
-      sleepModeInn: st.opts.sleepModeInn,
-      travelShip: st.opts.travelShip,
-      hasHorse: st.hasHorse, hasCart: st.hasCart,
-    });
-    // Guild fast travel applies between travel time and trip cost, as DFU orders them, so the fare shrinks too.
-    const minutes = guildFastTravel(this.deps.playerEntity?.() ?? null, time.minutes);
-    const nwt = !!this.deps.noWorldTime?.();
-    const cost = calculateTripCost(minutes, time.oceanPixels, {
-      sleepModeInn: st.opts.sleepModeInn, hasShip: st.hasShip, travelShip: st.opts.travelShip,
-      freeTavernRooms: !!this.deps.freeTavernRooms?.(),
-    });
-    const scaled = scaleTripCost(cost, st.to?.settings, this.deps.playerEntity?.() ?? null);
-    st.trip = { ...time, minutes, ...scaled, days: travelDays(minutes), online: nwt };
-    const s = st.to?.settings;
-    if (s && (sel.coords || isPlayerControlledTravel(s, st.opts))) {
-      const w = calculateTravelTime(this.deps.getPlayerPixel(), dest, {
-        speedCautious: st.opts.speedCautious && !s.cautiousTravel,
-        sleepModeInn: st.opts.sleepModeInn && !s.stopAtInnsTravel,
-        travelShip: st.opts.travelShip,
-        hasHorse: st.hasHorse, hasCart: st.hasCart,
-      }, this.deps.getClimateIndex);
-      const mins = guildFastTravel(this.deps.playerEntity?.() ?? null, w.minutes);
-      const mult = ((st.opts.speedCautious && s.cautiousTravel) ? s.cautiousTravelMultiplier : s.recklessTravelMultiplier) * 2;
-      st.trip.walked = true;
-      st.trip.walkedMinutes = Math.trunc(mins / mult);
-    }
+    // the card's law is shared with the 3D World Map (travel/travelCard.js)
+    st.trip = travelTripOf({ deps: this.deps, dest, opts: st.opts, hasHorse: st.hasHorse, hasCart: st.hasCart, hasShip: st.hasShip,
+      settings: st.to?.settings, coords: !!sel.coords, journey: (_start, d, o) => this._journey(d, o) });
     st.notice = null;
     this._renderCard();
   }
@@ -2072,15 +2048,9 @@ export class HeldMapWindow {
       this._itPress(key === 'travelShip' ? 'transportToggle' : 'sleepToggle', { campOutButton: false });
       return;
     }
-    const settings = st.to?.settings;
-    if (key === 'travelShip' && !st.opts.travelShip && settings?.shipTravelPortsOnly) {
-      const refusal = shipTravelRefusal({ settings, ...this._shipCtx() });
-      if (refusal) { st.notice = SHIP_REFUSAL_TEXT[refusal]; this._renderCard(); return; }
-    }
-    st.opts[key] = !st.opts[key];
+    const refusal = toggleTravelOpt({ opts: st.opts, key, settings: st.to?.settings, shipCtx: () => this._shipCtx() });
+    if (refusal) { st.notice = refusal; this._renderCard(); return; }
     st.notice = null;
-    if (key === 'sleepModeInn' && !st.opts.sleepModeInn && settings?.shipTravelPortsOnly
-      && shipTravelRefusal({ settings, ...this._shipCtx() })) st.opts.travelShip = false;
     this._refreshTrip();
   }
 
@@ -2096,7 +2066,7 @@ export class HeldMapWindow {
     const st = this._panelState;
     if (!st?.trip) return;
     // The disease and poison confirm comes before the gold check, as DFU orders it; a walked trip skips gold.
-    if (!st.confirm && ((this.deps.diseaseCount?.() ?? 0) > 0 || (this.deps.poisonCount?.() ?? 0) > 0)) {
+    if (!st.confirm && travelNeedsIllConfirm(this.deps)) {
       st.confirm = true;
       this._renderCard();
       return;
@@ -2109,33 +2079,16 @@ export class HeldMapWindow {
     if (!st?.trip) return;
     st.confirm = false;
     if (!yes) { this._renderCard(); return; }
-    if (!st.trip.walked) {
-      const total = this.deps.gold?.() ?? 0;
-      const pieces = this.deps.goldPieces?.() ?? total;
-      if (total < st.trip.totalCost || pieces < st.trip.piecesCost) {
-        st.notice = t('heldMap.tavernGoldOnly', 'You do not have enough gold. Taverns only accept gold pieces.');
-        this._renderCard();
-        return;
-      }
-    }
+    const broke = travelGoldRefusal(this.deps, st.trip);
+    if (broke) { st.notice = broke; this._renderCard(); return; }
     if (this._selected.coords) {
       const opts = { speedCautious: st.opts.speedCautious, sleepModeInn: st.opts.sleepModeInn, travelShip: st.opts.travelShip, playerControlled: true };
       this._rememberPanel();
       this._beginClose({ kind: 'coords', pick: this._pickOf(this._selected), opts });
       return;
     }
-    const opts = {
-      speedCautious: st.opts.speedCautious,
-      sleepModeInn: st.opts.sleepModeInn,
-      travelShip: st.opts.travelShip,
-      playerControlled: st.it ? false : isPlayerControlledTravel(st.to?.settings, st.opts),
-      ...(st.it ? { immersive: st.it } : {}),
-    };
-    const computed = {
-      minutes: st.trip.walked ? st.trip.walkedMinutes : st.trip.minutes,
-      oceanPixels: st.trip.oceanPixels,
-      piecesCost: st.trip.piecesCost, totalCost: st.trip.totalCost,
-    };
+    const args = travelBeginArgs({ opts: st.opts, settings: st.it ? null : st.to?.settings, trip: st.trip });
+    const opts = { ...args.opts, ...(st.it ? { immersive: st.it } : {}) }, computed = args.computed;
     this._rememberPanel();
     this._beginClose({ kind: 'travel', pick: this._pickOf(this._selected), opts, computed });
   }

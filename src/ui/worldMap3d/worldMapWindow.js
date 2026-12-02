@@ -1,7 +1,8 @@
 // @ts-check
 // The World Map window: the real Bay as a small copy of the world you walk in (3D or flat), the layers, "Across the
-// Bay", and the journey card. A townTalk overlay with its own WebGL2 canvas; travel itself is the Held Map's
-// (deps.onSetOut opens it on the place), so there is one travel law. Design: docs/superpowers/specs/2026-12-02-world-map-3d-design.md.
+// Bay", and the journey card. A townTalk overlay with its own WebGL2 canvas. "Set out" opens the travel card here
+// (worldMapTravel.js), reckoned by the Held Map's own law (travel/travelCard.js) and handed to the same `onTravel`, so
+// there is still one travel law. Design: docs/superpowers/specs/2026-12-02-world-map-3d-design.md.
 import { t } from '../textManager.js';
 import { overlayAction } from '../input.js';
 import { registerOverlay } from '../enhancedOverlays.js';
@@ -19,6 +20,7 @@ import { collectMarks, feedRows, tradeLayer, dangerMask, blightOutline, blightMa
 import { findRoadRoute, routeNotes, foldQuiet } from './worldMapRoute.js';
 import { LAYER_GROUPS, ALL_LAYERS, PRESETS, presetOf, groupLabel, layerLabel, presetLabel, LAYER_ICON, LAYER_COLOUR, MARK_COLOUR, iconSvg } from './worldMapLayers.js';
 import { WORLD_MAP_CSS } from './worldMapStyle.js';
+import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js';
 
 const KM_PER_PX = 0.5;
 const LABEL_DIST = Object.freeze({ city: Infinity, town: 300, village: 150, dungeon: 150 });
@@ -40,7 +42,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export function createWorldMapWindow(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts();
-  if (!document.getElementById('world-map-style')) { const st = document.createElement('style'); st.id = 'world-map-style'; st.textContent = WORLD_MAP_CSS; document.head.append(st); }
+  if (!document.getElementById('world-map-style')) { const st = document.createElement('style'); st.id = 'world-map-style'; st.textContent = WORLD_MAP_CSS + WORLD_MAP_TRAVEL_CSS; document.head.append(st); }
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* not locked */ }
 
   let fired = false;
@@ -288,8 +290,26 @@ export function createWorldMapWindow(deps) {
       html += `<div class="wm-acts">${p !== homePlace ? `<button class="wm-act wm-primary wm-go" type="button">${esc(t('worldMap.setOut', 'Set out'))}</button>` : ''}<button class="wm-act wm-clear" type="button">${esc(t('worldMap.clear', 'Clear'))}</button></div>`;
       J.innerHTML = html;
       /** @type {HTMLInputElement|null} */ (J.querySelector('.wm-avoid'))?.addEventListener('change', (e) => { avoid = /** @type {HTMLInputElement} */ (e.target).checked; renderPlace(p); });
-      /** @type {HTMLElement|null} */ (J.querySelector('.wm-go'))?.addEventListener('click', () => close(() => deps.onSetOut?.(p)));
+      /** @type {HTMLElement|null} */ (J.querySelector('.wm-go'))?.addEventListener('click', () => (typeof deps.onTravel === 'function' ? renderTravel(p) : close(() => deps.onSetOut?.(p))));
       /** @type {HTMLElement} */ (J.querySelector('.wm-clear')).onclick = () => { sel = null; route = null; needs = true; intro(); };
+    }
+    // the travel card: the Held Map's choices and law, here (worldMapTravel.js); Back returns to the place
+    function renderTravel(p) {
+      const card = createWorldMapTravel(deps, p);
+      const draw = () => {
+        J.innerHTML = card.html();
+        J.querySelectorAll('[data-tv-key]').forEach((b) => { /** @type {HTMLElement} */ (b).onclick = () => { const d = /** @type {HTMLElement} */ (b).dataset; card.choose(d.tvKey ?? '', d.tvVal === '1'); draw(); }; });
+        const act = (/** @type {string} */ k, /** @type {() => void} */ fn) => { const b = /** @type {HTMLElement|null} */ (J.querySelector(`[data-tv="${k}"]`)); if (b) b.onclick = fn; };
+        const go = (/** @type {boolean} */ ill) => {
+          const r = card.begin(ill);
+          if ('go' in r) { const { pick, opts, computed } = r.go; close(() => deps.onTravel(pick, opts, computed)); } else draw();
+        };
+        act('go', () => go(undefined));
+        act('anyway', () => go(false));
+        act('stay', () => { card.stay(); draw(); });
+        act('back', () => { card.remember(); renderPlace(p); });
+      };
+      draw();
     }
     function renderRegion(r) {
       sel = null; route = null; needs = true;

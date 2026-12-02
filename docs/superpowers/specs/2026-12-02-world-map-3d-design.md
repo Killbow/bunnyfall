@@ -21,7 +21,7 @@ owner of upstream DFO Online. The current owner overruled that retirement. The H
   down), switchable.
 - **Planning a journey:** pick a place, see the road route from where you are, the time on foot and on horse by the
   game's own travel law, and what is on the way (dangerous roads, raids, blight, entering company land), folded so only
-  notable stops show. "Set out" opens the Held Map's travel card on that place, so every travel law stays in one place.
+  notable stops show. "Set out" opens the travel card in the World Map itself (speed, passage, rest, cost, Begin journey), reckoned by the Held Map's law shared in `src/travel/travelCard.js`, so every travel law stays in one place. (Changed 2026-12-02 by the owner: it first reopened the Held Map.)
 - **Seeing what is happening:** an "Across the Bay" list of live events (raids, festivals, gates and other world events,
   the blight, party members, quests, rumours, dangerous roads), each one click away on the map.
 - **Filters:** layers in five groups (getting around, trade, who holds what, happening now, people), with presets
@@ -33,7 +33,7 @@ owner of upstream DFO Online. The current owner overruled that retirement. The H
 
 ## Non-goals
 
-- Replacing the Held Map's travel card, Travel Options, carriages, ship passage or portal stones. They keep the Held Map.
+- Replacing Travel Options, carriages, a ship captain's passage or portal stones. They keep the Held Map.
 - Real town geometry. Towns are stand-in houses; RMB blocks at low detail can come later.
 - Seasons, weather or time of day on the map.
 - New server routes or save data.
@@ -82,7 +82,8 @@ owner of upstream DFO Online. The current owner overruled that retirement. The H
   pixels cost more when "avoid" is on), then the notes along it.
 - **Door**: the travel key opens this map when the enhanced skin is on and the new Features switch `world-map-3d` (pref
   `worldMap3d`, on by default) is on; otherwise the Held Map as today. A "Parchment map" button opens the Held Map.
-  "Set out" closes this map and opens the Held Map on the place through `toggleTravelMap({ siteDetails })`.
+  "Set out" opens the travel card in the journey panel (`worldMapTravel.js`); Begin journey closes the map and hands the
+  trip to the Held Map's own `onTravel` (`travelPicked` in `scenes/world.js`).
 
 ## Builder's calls (made without the owner, open to change)
 
@@ -90,4 +91,4 @@ owner of upstream DFO Online. The current owner overruled that retirement. The H
 - Dangerous roads: road and track pixels within the outlaw reach of hideouts the player has heard of, and inside the
   blight (roadDanger's level 3). Ordinary roads are not marked.
 - Travel time on the card: foot and horse from `calculateTravelTime` (the Held Map's law); a wagon line is not shown.
-- Online, where land travel is refused, "Set out" still opens the Held Map, which says so.
+- Online, where land travel is refused, Begin journey is refused by the same `travelPicked`, which says so.

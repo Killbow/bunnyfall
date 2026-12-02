@@ -16,7 +16,10 @@ files:
   - src/ui/worldMap3d/worldMapLayers.js
   - src/ui/worldMap3d/worldMapDoor.js
   - src/ui/worldMap3d/worldMapStyle.js
+  - src/ui/worldMap3d/worldMapTravel.js
+  - src/travel/travelCard.js
   - tools/worldMap3d.test.mjs
+  - tools/worldMapTravel.test.mjs
 routes: []
 tables: []
 related:
@@ -29,7 +32,7 @@ invariants:
   - "It is built from the deps of the Held Map (buildTravelMapWindow with extra.worldMap) plus worldMapExtras: one set of marks, no second data path."
   - "Heights read the woods of the host through the far ring law: ringHeight(byte, landforms, cliffFadeAt) relative to sea, / TERRAIN_SIZE * MAP_RELIEF (24)."
   - "Places obey checkLocationDiscovered; undiscovered ones are never drawn, labelled, searched or routed to."
-  - "Travel stays with the Held Map: Set out reopens it with gotoPlace { siteDetails }; reopening waits while townTalk.overlayActive."
+  - "Set out opens the travel card in the World Map itself (worldMapTravel.js): speed, passage, rest, journey, cost, Begin journey, reckoned by travel/travelCard.js (the travel law of the Held Map, shared), handed to the same onTravel (world.js travelPicked). Carriages, ship captains and zone maps stay with the Held Map."
   - "Ground tiles and tree flats are decoded at runtime from ARENA2 through textureArchive(); nothing ships."
 traps:
   - "The route Dijkstra keeps distances in Float64: a Float32 store rounds 1.414 down and every diagonal step is skipped as stale."
@@ -49,5 +52,5 @@ The map behind the travel key in the enhanced skin: the real Iliac Bay drawn as 
 tiles of each climate, standing tree flats, stand-in houses, the far ring relief), in 3D or flat. Layers in five groups with
 presets, an "Across the Bay" list of raids, festivals, gates, the blight, party, quests, rumours and dangerous roads, and
 a journey card: the Basic Roads route, fast-travel days on foot, horse and ship by the travel law, and notes along the way
-folded to what matters. "Set out" hands the place to the travel card of the Held Map; "Parchment map" opens the Held Map.
+folded to what matters. "Set out" opens the travel card in the journey panel itself, by the travel law of the Held Map (`travel/travelCard.js`); "Parchment map" opens the Held Map.
 Its own WebGL2 canvas (`worldMapGl.js`), freed on close. Design: `docs/superpowers/specs/2026-12-02-world-map-3d-design.md`.
