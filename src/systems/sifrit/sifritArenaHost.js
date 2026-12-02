@@ -13,7 +13,7 @@ import {
 } from './sifritArenaLaw.js';
 
 const BUCKET = 'sifrit:arena';
-const word = (/** @type {readonly string[]} */ [en, key]) => t(key, en);
+const word = (/** @type {readonly string[]} */ [en, key]) => t(`sifrit.arena.${key.slice('sifrit.arena.'.length)}`, en);
 
 /** The arena's way out, as a dungeon exit door: a rift standing at the south rim. */
 export function sifritArenaExitDoor() {
