@@ -7,14 +7,17 @@ import { worldCoordToMapPixel } from '../formats/mapsFile.js';
 export const TRIP_CAUTIOUS = 1;
 export const TRIP_INN = 2;
 export const TRIP_SHIP = 4;
+/** ROYAL WAGON: the leader's Homing star (tier 4+) carries the party to their Royal Wagon; no fare, no time passes. */
+export const TRIP_HOMING = 8;
 
 export function tripBits(opts) {
-  return (opts?.speedCautious ? TRIP_CAUTIOUS : 0) | (opts?.sleepModeInn ? TRIP_INN : 0) | (opts?.travelShip ? TRIP_SHIP : 0);
+  return (opts?.speedCautious ? TRIP_CAUTIOUS : 0) | (opts?.sleepModeInn ? TRIP_INN : 0) | (opts?.travelShip ? TRIP_SHIP : 0)
+    | (opts?.homing ? TRIP_HOMING : 0);
 }
 
 export function tripOptionsOf(bits) {
   const b = Number.isInteger(bits) ? bits : 0;
-  return { speedCautious: (b & TRIP_CAUTIOUS) !== 0, sleepModeInn: (b & TRIP_INN) !== 0, travelShip: (b & TRIP_SHIP) !== 0 };
+  return { speedCautious: (b & TRIP_CAUTIOUS) !== 0, sleepModeInn: (b & TRIP_INN) !== 0, travelShip: (b & TRIP_SHIP) !== 0, homing: (b & TRIP_HOMING) !== 0 };
 }
 
 export const TRIP_FOLLOW_MS = 30_000;
@@ -67,6 +70,8 @@ export const PARTY_TRAVEL_TEXT = Object.freeze({
   stay: 'You stay behind.',
   lost: 'You were too far from the leader to travel with the party.',
   busy: 'Close the open window first.',
+  asking: 'The party is still answering your call.',
+  catching: 'Your party is still catching up with you.',
 });
 
 export function leaderTripOf({ party = null, me = null, leader = null, outdoors = false, here = null } = {}) {
@@ -133,7 +138,9 @@ export function leaderOfferRows(trip, dest, fare, unwell = false) {
   return rows;
 }
 
-export function tripAskRows(leaderName, dest, fare, unwell = false) {
+export function tripAskRows(leaderName, dest, fare, unwell = false, homing = false) {
+  // A homing jump passes no time, so a sickness does not worsen on the way.
+  if (homing) return [`${leaderName || 'The leader'} calls the homing star to their Royal Wagon. Come along?`, fare];
   const rows = [`${leaderName || 'The leader'} wants the party to travel to ${dest || 'a new place'}.`, fare];
   if (unwell) rows.push('You are diseased or poisoned.');
   rows.push('Travel with the party?');

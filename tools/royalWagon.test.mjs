@@ -683,3 +683,200 @@ test('the world wires the homing jump to the Portal Stone teleport, which keeps 
   assert.ok(body.length > 100);
   assert.doesNotMatch(body, /setCrimeCommitted|crimeCleared|raisePlayerSkills|playerTicker\.advance/);
 });
+
+// Task 9: at Homing tier 4 the party comes along. The round carries TRIP_HOMING; members move by the portal shape.
+import { TRIP_HOMING, TRIP_SHIP, tripBits, tripOptionsOf, fareText, tripAskRows } from '../src/party/partyTravelLaw.js';
+import { createPartyTravel, PARTY_TRIP_GO_MS } from '../src/party/partyTravel.js';
+import { PARTY_READY_TIMEOUT_MS } from '../src/party/partyRestLaw.js';
+import { validPartyPose } from '../src/net/wire.js';
+
+test('the homing bit survives tripBits, tripOptionsOf and the party pose on the wire', () => {
+  assert.equal(TRIP_HOMING, 8);
+  assert.equal(tripBits({ homing: true }), TRIP_HOMING);
+  assert.equal(tripBits({ homing: true, travelShip: true }), TRIP_HOMING | TRIP_SHIP);
+  assert.equal(tripOptionsOf(TRIP_HOMING).homing, true);
+  assert.equal(tripOptionsOf(TRIP_SHIP).homing, false);
+  const base = { px: 1, py: 2, h: 1, hm: 1, f: 1, fm: 1, m: 1, mm: 1 };
+  assert.equal(validPartyPose({ ...base, tv: { x: 3, y: 4, o: TRIP_HOMING, at: 5, go: null } }).tv.o, TRIP_HOMING);
+  assert.equal(validPartyPose({ ...base, tv: { x: 3, y: 4, o: 15, at: 5, go: null } }).tv.o, 15);
+  assert.equal(validPartyPose({ ...base, tv: { x: 3, y: 4, o: 16, at: 5, go: null } }).tv, undefined);
+});
+test('a homing ask costs nothing and names the Royal Wagon', () => {
+  assert.equal(fareText({ totalCost: 0 }), 'The journey costs nothing.');
+  const rows = tripAskRows('Ada', 'Daggerfall', fareText({ totalCost: 0 }), true, true);
+  assert.equal(rows[0], 'Ada calls the homing star to their Royal Wagon. Come along?');
+  assert.ok(rows.includes('The journey costs nothing.'));
+  assert.ok(!rows.some((r) => /diseased/.test(r)), 'no time passes, so no unwell row');
+});
+
+test('below tier 4 the homing star never opens a trip round; at tier 4 it asks the party and stamps only when it sets out', async () => {
+  for (const tier of [1, 3]) {
+    const asked = [];
+    const star = createHomingStar({
+      state: { tiers: () => ({ homing: tier }), homingReadyAt: () => 0, adopt: () => {}, refresh: async () => {} },
+      api: { homing: async () => { asked.push('stamp'); return { ok: true, data: { ok: true, at: 1, readyAt: 2 } }; } },
+      hold: () => null, inEvent: () => false, park: () => PARK, kind: () => 'royal', nowS: () => 1000,
+      go: async () => { asked.push('go'); return true; }, party: () => { asked.push('party'); return true; },
+    });
+    assert.equal((await star.use()).ok, true);
+    assert.deepEqual(asked, ['stamp', 'go'], `tier ${tier}`);
+  }
+  const calls = [];
+  let round = null;
+  const star = createHomingStar({
+    state: { tiers: () => ({ homing: 4 }), homingReadyAt: () => 0, adopt: () => {}, refresh: async () => {} },
+    api: { homing: async () => { calls.push('stamp'); return { ok: true, data: { ok: true, at: 1, readyAt: 2 } }; } },
+    hold: () => null, inEvent: () => false, park: () => PARK, kind: () => 'royal', nowS: () => 1000,
+    go: async (d) => { calls.push('go'); assert.deepEqual(d, homingDoor(PARK)); return true; },
+    party: (door, r) => { calls.push('party'); assert.deepEqual(door, homingDoor(PARK)); round = r; return true; },
+  });
+  assert.deepEqual(await star.use(), { ok: true, text: null });
+  assert.deepEqual(calls, ['party'], 'nothing is stamped while the party answers');
+  assert.equal(round.refuse(), null);
+  assert.deepEqual(await round.launch(), { ok: true, text: null });
+  assert.deepEqual(calls, ['party', 'stamp', 'go']);
+  // A party that cannot be asked (no one gathered, an old relay) leaves the leader to go alone.
+  const solo = [];
+  const alone = createHomingStar({
+    state: { tiers: () => ({ homing: 5 }), homingReadyAt: () => 0, adopt: () => {}, refresh: async () => {} },
+    api: { homing: async () => { solo.push('stamp'); return { ok: true, data: { ok: true, at: 1, readyAt: 2 } }; } },
+    hold: () => null, inEvent: () => false, park: () => PARK, kind: () => 'royal', nowS: () => 1000,
+    go: async () => { solo.push('go'); return true; }, party: () => { solo.push('party'); return false; },
+  });
+  assert.equal((await alone.use()).ok, true);
+  assert.deepEqual(solo, ['party', 'stamp', 'go']);
+  const open = createHomingStar({
+    state: { tiers: () => ({ homing: 4 }), homingReadyAt: () => 0, adopt: () => {}, refresh: async () => {} },
+    api: { homing: async () => { throw new Error('stamped'); } },
+    hold: () => null, inEvent: () => false, park: () => PARK, kind: () => 'royal', nowS: () => 1000,
+    go: async () => { throw new Error('went'); }, party: () => 'The party is still answering your call.',
+  });
+  assert.deepEqual(await open.use(), { ok: false, text: 'The party is still answering your call.' });
+});
+
+/** A party travel session with every host seam faked; `clock` drives both the tick clock and the social clock. */
+function partyHarness({ leads = false, leaderPose = null, gathered = [], hold = null } = {}) {
+  const log = { said: [], prompts: [], travel: [], homing: [], fare: 0 };
+  const clock = { t: 100_000 };
+  const members = [{ acct: 'L', name: 'Lea', online: true, p: leaderPose }, { acct: 'me', name: 'Me', online: true, p: { px: 10, py: 20, in: 0 } }];
+  const social = { acct: leads ? 'L' : 'me', party: { leader: 'L', members }, leads: () => leads, now: () => clock.t };
+  const host = {
+    social: () => social, gathered: () => gathered, nearLeader: () => true, here: () => ({ x: 10, y: 20 }),
+    outdoors: () => true, alive: () => true, busy: () => false, moving: () => false, journeying: () => false,
+    refusal: () => null, fare: () => { log.fare++; return { afford: true, computed: { totalCost: 99 }, opts: {}, unwell: false }; },
+    canAfford: () => true, myToggles: () => ({}), feet: () => ({ x: 0, z: 0 }), radius: 30,
+    placeName: (to, f) => f || 'Wayrest', prompt: (rows, onYes, onNo) => { const box = { rows, onYes, onNo }; log.prompts.push(box); return box; },
+    closePrompt: () => {}, say: (s) => log.said.push(s), mid: () => {}, tabOpen: () => false,
+    travel: async (pick) => { log.travel.push(pick); return true; }, openMap: () => {}, clock: () => clock.t,
+    relayOk: () => true, poseDirty: () => {},
+    homing: async (pick) => { log.homing.push(pick); return true; }, homingRefusal: () => hold,
+  };
+  const pt = createPartyTravel(host);
+  const tick = (ms = 300) => { clock.t += ms; pt.tick(); };
+  return { pt, log, clock, members, tick };
+}
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+test('a homing round waits for answers, then the leader goes with whoever accepted by the homing star alone', async () => {
+  const ready = { acct: 'a', name: 'Ann', online: true, p: {} };
+  const no = { acct: 'b', name: 'Bo', online: true, p: {} };
+  const quiet = { acct: 'c', name: 'Cy', online: true, p: {} };
+  const h = partyHarness({ leads: true, leaderPose: { px: 10, py: 20, in: 0 }, gathered: [ready, no, quiet] });
+  const launched = [];
+  const pick = { pixel: { x: 50, y: 60 }, name: 'your royal wagon' };
+  assert.equal(h.pt.proposeHoming(pick, { launch: async () => { launched.push(1); return true; }, refuse: () => null }), true);
+  assert.equal(h.pt.proposeHoming(pick, { launch: async () => true, refuse: () => null }), 'The party is still answering your call.', 'one round at a time');
+  const tv = h.pt.poseFields().tv;
+  assert.equal(tv.o, TRIP_HOMING);
+  assert.deepEqual([tv.x, tv.y], [50, 60]);
+  ready.p.tr = tv.at; no.p.td = tv.at;
+  h.tick();
+  assert.equal(h.pt.state.trip.go, null, 'still waiting on Cy');
+  assert.ok(h.log.said.includes('Bo stays behind.'));
+  h.tick(PARTY_READY_TIMEOUT_MS);
+  assert.notEqual(h.pt.state.trip?.go ?? null, null, 'past the wait the leader sets out with those who accepted');
+  h.tick(PARTY_TRIP_GO_MS);
+  await flush();
+  assert.equal(launched.length, 1);
+  assert.equal(h.log.travel.length, 0, 'never a fast travel');
+  assert.equal(h.log.fare, 0, 'no fare is asked');
+});
+
+test('a homing round the star refuses at set-out is called off', () => {
+  const ready = { acct: 'a', name: 'Ann', online: true, p: {} };
+  const h = partyHarness({ leads: true, leaderPose: { px: 10, py: 20, in: 0 }, gathered: [ready] });
+  const launched = [];
+  h.pt.proposeHoming({ pixel: { x: 50, y: 60 }, name: 'your royal wagon' }, { launch: async () => { launched.push(1); return true; }, refuse: () => 'The homing star is still dim.' });
+  ready.p.tr = h.pt.poseFields().tv.at;
+  h.tick();
+  assert.equal(h.pt.state.trip, null);
+  assert.equal(launched.length, 0);
+  assert.ok(h.log.said.some((s) => s.startsWith('The homing star is still dim.')));
+});
+
+const leaderAt = (x, y, tv) => ({ px: x, py: y, in: 0, wx: x * 32768 + 100, wy: 5, wz: (499 - y) * 32768 + 100, ...(tv ? { tv } : {}) });
+test('a member who declines a homing round stays', async () => {
+  const h = partyHarness({ leaderPose: leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: null }) });
+  h.tick();
+  assert.equal(h.log.prompts.length, 1);
+  assert.equal(h.log.prompts[0].rows[0], 'Lea calls the homing star to their Royal Wagon. Come along?');
+  assert.equal(h.log.fare, 0);
+  h.log.prompts[0].onNo();
+  assert.equal(h.pt.poseFields().td, 100_000);
+  h.members[0].p = leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  h.members[0].p = leaderAt(50, 60, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  await flush();
+  assert.equal(h.pt.state.follow, null);
+  assert.equal(h.log.homing.length + h.log.travel.length, 0);
+});
+
+test('a member who accepts follows by the homing seam, beside the leader, with no fare', async () => {
+  const h = partyHarness({ leaderPose: leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: null }) });
+  h.tick();
+  h.log.prompts[0].onYes();
+  assert.equal(h.pt.poseFields().tr, 100_000);
+  h.members[0].p = leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  assert.ok(h.pt.state.follow);
+  h.members[0].p = leaderAt(50, 60, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  await flush();
+  assert.equal(h.log.travel.length, 0, 'never a fast travel');
+  assert.equal(h.log.fare, 0);
+  assert.equal(h.log.homing.length, 1);
+  const pick = h.log.homing[0];
+  assert.deepEqual(pick.pixel, { x: 50, y: 60 });
+  assert.deepEqual(pick.besideAt(), { x: 50 * 32768 + 100, y: 5, z: (499 - 60) * 32768 + 100 });
+});
+
+test('a member held from portals refuses a homing round for themselves, with words', () => {
+  const h = partyHarness({ hold: PORTAL_HOLD_TEXT.enemies, leaderPose: leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: null }) });
+  h.tick();
+  h.log.prompts[0].onYes();
+  assert.equal(h.pt.poseFields().tr, undefined);
+  assert.equal(h.pt.poseFields().td, 100_000);
+  assert.ok(h.log.said.includes(`${PORTAL_HOLD_TEXT.enemies} You stay behind.`));
+});
+
+test('a follower homes through the portal shape: their own hold, the hcc hooks and the beside landing', async () => {
+  const calls = [];
+  const mk = (hold) => createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) },
+    online: () => true, registered: () => true, runs: () => true, realm: null,
+    player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => null, visit: () => null,
+    fromNative: (p) => p, say: (s) => calls.push(`say:${s}`), show: () => {}, hold: () => hold,
+    hcc: () => ({ handlePreFastTravel: () => calls.push('pre'), handlePostFastTravel: () => calls.push('post') }),
+    land: async (pick, fallback) => { calls.push('land'); return { landing: { pos: [1, 2, 3], yaw: 0 }, beside: { pos: [1, 2, 3] } }; },
+    jump: async (pick, arrive) => { calls.push('jump'); assert.deepEqual(await arrive([0, 0, 0]), { pos: [1, 2, 3], yaw: 0 }); return true; },
+  });
+  const pick = { pixel: { x: 50, y: 60 }, name: 'Wayrest', besideAt: () => null };
+  assert.equal(mk(null).followRefusal(), null);
+  assert.equal(await mk(null).followHome(pick), true);
+  assert.deepEqual(calls, ['pre', 'jump', 'land', 'post']);
+  calls.length = 0;
+  assert.equal(mk('enemies').followRefusal(), PORTAL_HOLD_TEXT.enemies);
+  assert.equal(await mk('enemies').followHome(pick), false);
+  assert.deepEqual(calls, [`say:${PORTAL_HOLD_TEXT.enemies}`]);
+});

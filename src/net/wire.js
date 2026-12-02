@@ -1661,9 +1661,10 @@ export function validPartyPose(p) {
   out.restCancelFor = idOf(p.restCancelFor);
   out.restCancelAt = finite(p.restCancelAt) ? Math.max(0, Math.round(p.restCancelAt)) : null;
   out.restStartedAt = finite(p.restStartedAt) ? Math.max(0, Math.round(p.restStartedAt)) : null;
+  // `o` is the trip bits (partyTravelLaw.js); 8 is the Homing star (TRIP_HOMING, ROYAL WAGON, world283).
   const tv = p.tv && typeof p.tv === 'object' && !Array.isArray(p.tv) ? p.tv : null;
   if (tv && worldPixelOk(tv.x) && worldPixelOk(tv.y)
-    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 7 && finite(tv.at) && tv.at >= 0) {
+    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 15 && finite(tv.at) && tv.at >= 0) {
     out.tv = { x: tv.x, y: tv.y, o: tv.o, at: Math.round(tv.at), go: finite(tv.go) && tv.go >= 0 ? Math.round(tv.go) : null };
   }
   if (Array.isArray(p.fx)) {

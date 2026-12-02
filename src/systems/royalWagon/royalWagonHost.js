@@ -7,6 +7,7 @@
 // (homingStar.js) to its parked door.
 import { createRoyalState } from './royalState.js';
 import { royalRuns, nextTierCost, royalAvoid, ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
+import { PORTAL_HOLD_TEXT } from '../../travel/portalStone.js';
 import { createHomingStar, homingLanding } from './homingStar.js';
 import { eventGroundAt } from '../../worldEvents/eventGround.js';
 import { activeWagonKind } from '../../travel/wagonKinds.js';
@@ -19,6 +20,7 @@ import { t } from '../../ui/textManager.js';
 
 export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
+const HOMING_PLACE = () => t('royal.homing.place', 'your royal wagon');
 
 /** @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number,
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
@@ -26,7 +28,9 @@ const FAILED = () => t('royal.failed', 'The Star Reader could not do that right 
  *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[], say: (s: string) => void, show: (w: any) => void,
  *   wagonGoes?: () => boolean, hold?: () => (string | null), park?: () => any, feet?: () => (number[] | null), collider?: () => any,
  *   localOf?: (x: number, z: number) => number[], gate?: (pixel: { x: number, y: number }) => boolean,
- *   hcc?: () => any, jump?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any> }} deps
+ *   hcc?: () => any, jump?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any>,
+ *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
+ *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }> }} deps
  */
 export function createRoyalWagonHost(deps) {
   const runs = deps.runs ?? royalRuns;
@@ -45,6 +49,11 @@ export function createRoyalWagonHost(deps) {
     inEvent: (door) => !!eventGroundAt(deps.feet?.() ?? null) || !!(door && deps.localOf && eventGroundAt(sceneAt(door))),
     gate: deps.gate,
     go,
+    // Tier 4+: the party round (partyTravel.js proposeHoming); a refused launch is said here.
+    party: deps.party ? (door, round) => /** @type {NonNullable<typeof deps.party>} */ (deps.party)({ pixel: door.pixel, name: HOMING_PLACE() }, {
+      launch: async () => { const r = await round.launch(); if (r.text) deps.say(r.text); return r.ok; },
+      refuse: round.refuse,
+    }) : null,
   });
   /** A Portal Stone's arrival (world.js portalArrive), not a journey: no time passes and no crime is cleared. */
   async function go(/** @type {any} */ door) {
@@ -52,8 +61,35 @@ export function createRoyalWagonHost(deps) {
     const localOf = deps.localOf, hcc = deps.hcc?.();
     hcc?.handlePreFastTravel?.();
     try {
-      return !!(await deps.jump({ pixel: door.pixel, name: t('royal.homing.place', 'your royal wagon') },
+      return !!(await deps.jump({ pixel: door.pixel, name: HOMING_PLACE() },
         (fallback) => homingLanding(door, fallback, { localOf, collider: deps.collider?.() })));
+    } finally { hcc?.handlePostFastTravel?.(); }
+  }
+
+  /** A follower's own hold on the homing jump: no tier and no cooldown, only what holds a portal. */
+  function followRefusal() {
+    const hold = deps.hold?.() ?? null;
+    if (hold) return /** @type {Record<string, string>} */ (PORTAL_HOLD_TEXT)[hold] ?? PORTAL_HOLD_TEXT.busy;
+    return eventGroundAt(deps.feet?.() ?? null) ? ROYAL_TEXT.event : null;
+  }
+  /**
+   * A party member follows their leader's Homing star (tier 4+) as a Portal Stone arrives, never as a journey: the hcc
+   * hooks around the teleport, landing beside the leader at the wagon's door (partyArrival.js) or at the pixel's own.
+   * @param {{ pixel: { x: number, y: number }, name: string }} pick
+   */
+  async function followHome(pick) {
+    const no = followRefusal();
+    if (no) { deps.say(no); return false; }
+    if (!deps.jump || deps.gate?.(pick.pixel)) return false;
+    const land = deps.land, hcc = deps.hcc?.();
+    hcc?.handlePreFastTravel?.();
+    try {
+      return !!(await deps.jump(pick, async (fallback) => {
+        try { return land ? (await land(pick, fallback)).landing : { pos: fallback }; } catch { return { pos: fallback }; }
+      }));
+    } catch (e) {
+      console.warn('[royal-wagon] the homing follow failed:', e);
+      return false;
     } finally { hcc?.handlePostFastTravel?.(); }
   }
 
@@ -104,6 +140,8 @@ export function createRoyalWagonHost(deps) {
     buy,
     open,
     homing,
+    followHome,
+    followRefusal,
     /** The Homing star from the travel map: a guest or an offline player is told why; any other answer is said. */
     async useHoming() {
       const no = !deps.registered() ? ROYAL_TEXT.guest : !deps.online() ? ROYAL_TEXT.offline : null;

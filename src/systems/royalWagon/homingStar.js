@@ -3,7 +3,7 @@
 // each use and keeps the cooldown, so the stamp comes first and the move only on a stamp. Every time here is the
 // service's unit: whole seconds since the epoch.
 import { WAGON_MODE } from '../../travel/horseCartLaw.js';
-import { ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
+import { ROYAL_TEXT, homingBringsParty } from '../../net/royalWagon/royalWagonLaw.js';
 import { PORTAL_HOLD_TEXT } from '../../travel/portalStone.js';
 import { doorFor } from '../../world/wagonModels.js';
 import { NATIVE_PER_M } from '../../travel/travelDungeons.js';
@@ -65,26 +65,47 @@ export function homingWait(seconds) {
 }
 
 /**
+ * `party` (tier 4+) asks the party gathered with me to come along: true when a round opened, false when there is no
+ * one to ask, or words when it cannot ask now. The round calls `launch` as it sets out, so the stamp is spent then.
+ * @typedef {NonNullable<ReturnType<typeof homingDoor>>} HomingDoor
  * @param {{ state: { tiers: () => { homing: number }, homingReadyAt: () => number, adopt: (a: any) => void, refresh: () => Promise<void> },
  *   api: { homing: () => Promise<any> }, hold: () => (string | null), inEvent: (door: any) => boolean, park: () => any,
  *   kind: () => (string | null), nowS: () => number, gate?: (pixel: { x: number, y: number }) => boolean,
- *   go: (door: NonNullable<ReturnType<typeof homingDoor>>) => Promise<boolean> }} deps
+ *   go: (door: HomingDoor) => Promise<boolean>,
+ *   party?: ((door: HomingDoor, round: { launch: () => Promise<{ ok: boolean, text: string | null }>, refuse: () => (string | null) }) => (boolean | string)) | null }} deps
  */
-export function createHomingStar({ state, api, hold, inEvent, park, kind, nowS, gate = () => false, go }) {
+export function createHomingStar({ state, api, hold, inEvent, park, kind, nowS, gate = () => false, go, party = null }) {
   let busy = false;
   const tier = () => state.tiers().homing;
   const left = () => state.homingReadyAt() - nowS();
   const ready = () => tier() > 0 && left() <= 0;
 
-  /** @returns {Promise<{ ok: boolean, text: string | null }>} */
-  async function use() {
-    if (busy) return { ok: false, text: HOMING_TEXT.busy };
+  /** The refusal words for a use now, or null, with the door it would land at. */
+  function check() {
+    if (busy) return { text: HOMING_TEXT.busy, door: null };
     const p = park(), door = homingDoor(p);
     const no = homingRefusal({ hold: hold(), inEvent: inEvent(door), park: p, kind: kind(), tier: tier(), readyAt: state.homingReadyAt(), now: nowS() });
-    if (no) return { ok: false, text: HOMING_TEXT[no] ?? FAILED() };
-    if (!door) return { ok: false, text: HOMING_TEXT['no-wagon'] };
+    if (no) return { text: HOMING_TEXT[no] ?? FAILED(), door };
+    return { text: door ? null : HOMING_TEXT['no-wagon'], door };
+  }
+
+  /** @returns {Promise<{ ok: boolean, text: string | null }>} */
+  async function use() {
+    const { text, door } = check();
+    if (text || !door) return { ok: false, text: text ?? HOMING_TEXT['no-wagon'] };
     // The world's own gates (the wild, the veil) speak for themselves, before the stamp is spent.
     if (gate(door.pixel)) return { ok: false, text: null };
+    if (party && homingBringsParty(tier())) {
+      const asked = party(door, { launch: () => stampAndGo(door), refuse: () => check().text });
+      if (typeof asked === 'string') return { ok: false, text: asked };
+      if (asked) return { ok: true, text: null };
+    }
+    return stampAndGo(door);
+  }
+
+  /** @param {HomingDoor} door @returns {Promise<{ ok: boolean, text: string | null }>} */
+  async function stampAndGo(door) {
+    if (busy) return { ok: false, text: HOMING_TEXT.busy };
     busy = true;
     try {
       const r = await api.homing();

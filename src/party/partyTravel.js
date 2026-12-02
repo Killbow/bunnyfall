@@ -55,6 +55,10 @@ export function createPartyTravel(host) {
   };
   const roundOf = (lead) => (lead && memberPresent(lead) ? tripRoundOf(lead.p, social().now()) : null);
   const waitLabel = (t, now) => host.mid(`Waiting for the party to ready up (${t.count}).`, Math.max(1, (PARTY_READY_TIMEOUT_MS - (now - t.at)) / 1000));
+  // ROYAL WAGON: a homing round (TRIP_HOMING) costs no fare and moves members by the portal shape (host.homing), never
+  // by a journey; each member asks only their own portal hold.
+  const homingRefusal = () => (host.homing ? host.homingRefusal?.() ?? null : PARTY_TRAVEL_TEXT.off);
+  const refusalFor = (/** @type {number} */ o) => (tripOptionsOf(o).homing ? homingRefusal() : host.refusal());
   const leaderTrip = () => leaderTripOf({ party: social()?.party ?? null, me: social()?.acct ?? null, leader: leaderRow(), outdoors: host.outdoors(), here: host.here() });
 
   function showPrompt(rows, about, onYes, onNo = null) {
@@ -71,10 +75,11 @@ export function createPartyTravel(host) {
   }
 
   function journey(to, opts, leadAcct, leadName, fallback = '') {
-    const refusal = host.refusal();
+    const homing = !!opts?.homing;
+    const refusal = homing ? homingRefusal() : host.refusal();
     if (refusal) { host.say(refusal); return false; }
-    const fare = host.fare(to, opts);
-    if (!fare.afford) { host.say(fareText(fare.computed, false)); return false; }
+    const fare = homing ? null : host.fare(to, opts);
+    if (fare && !fare.afford) { host.say(fareText(fare.computed, false)); return false; }
     const name = host.placeName(to, fallback);
     const pick = {
       pixel: { x: to.x, y: to.y }, name,
@@ -90,7 +95,7 @@ export function createPartyTravel(host) {
     bound = journeyBound;
     // A journey that did not arrive leaves me where I was, so `watch` must offer that place again when the leader
     // is next there.
-    Promise.resolve(host.travel(pick, fare.opts, fare.computed)).then((went) => {
+    Promise.resolve(fare ? host.travel(pick, fare.opts, fare.computed) : host.homing(pick)).then((went) => {
       if (!went && bound === journeyBound) bound = null;
     });
     return true;
@@ -114,6 +119,20 @@ export function createPartyTravel(host) {
     return true;
   }
 
+  function openRound(pick, opts, computed, gathered, homing = null) {
+    const s = social();
+    trip = {
+      at: Math.round(s.now()), x: pick.pixel.x, y: pick.pixel.y, o: tripBits(opts), name: pick.name || host.placeName(pick.pixel),
+      pick, opts, computed, homing, origin: host.feet(), go: null, goSent: false, started: false, arrived: false, heard: new Set(),
+    };
+    const count = tripCountText(tripTally(gathered, trip.at));
+    trip.count = count;
+    host.say(homing ? `You call the homing star and ask the party to come along. (${count})` : `You ask the party to travel to ${trip.name}. (${count})`);
+    waitLabel(trip, s.now());
+    host.poseDirty();
+    return true;
+  }
+
   function propose(pick, opts, computed) {
     const s = social();
     if (!s?.party || !s.leads() || !host.relayOk() || !pick?.pixel || opts?.playerControlled) return false;
@@ -123,16 +142,23 @@ export function createPartyTravel(host) {
     if (pick.pixel.x === here.x && pick.pixel.y === here.y) return false;
     const gathered = host.gathered();
     if (!gathered.length) return false;
-    trip = {
-      at: Math.round(s.now()), x: pick.pixel.x, y: pick.pixel.y, o: tripBits(opts), name: pick.name || host.placeName(pick.pixel),
-      pick, opts, computed, origin: host.feet(), go: null, goSent: false, started: false, arrived: false, heard: new Set(),
-    };
-    const count = tripCountText(tripTally(gathered, trip.at));
-    trip.count = count;
-    host.say(`You ask the party to travel to ${trip.name}. (${count})`);
-    waitLabel(trip, s.now());
-    host.poseDirty();
-    return true;
+    return openRound(pick, opts, computed, gathered);
+  }
+
+  /**
+   * ROYAL WAGON: the Homing star at tier 4+ asks the party gathered with me. False when there is no one to ask (the
+   * star then goes alone), words while a round is open or its followers are still on the way. `homing.launch()` stamps and jumps once the round sets
+   * out; `homing.refuse()` gives the star's refusal words, or null.
+   * @param {{ pixel: { x: number, y: number }, name: string }} pick
+   * @param {{ launch: () => (boolean | Promise<boolean>), refuse: () => (string | null) }} homing
+   */
+  function proposeHoming(pick, homing) {
+    const s = social();
+    if (!s?.party || !s.leads() || !host.relayOk() || !pick?.pixel) return false;
+    if (trip) return trip.go == null ? PARTY_TRAVEL_TEXT.asking : PARTY_TRAVEL_TEXT.catching;
+    const gathered = host.gathered();
+    if (!gathered.length) return false;
+    return openRound(pick, { homing: true }, { totalCost: 0, piecesCost: 0, minutes: 0 }, gathered, homing);
   }
   const offWith = (why) => (why === PARTY_TRAVEL_TEXT.off ? why : `${why} ${PARTY_TRAVEL_TEXT.off}`);
   function cancel(text) {
@@ -153,14 +179,16 @@ export function createPartyTravel(host) {
       if (!host.outdoors() || !host.alive()) { cancel(PARTY_TRAVEL_TEXT.off); return; }
       const f = host.feet();
       if (Math.hypot(f.x - t.origin.x, f.z - t.origin.z) > host.radius) { cancel(PARTY_TRAVEL_TEXT.moved); return; }
-      if (now - t.at > PARTY_READY_TIMEOUT_MS) { cancel(PARTY_TRAVEL_TEXT.late); return; }
+      // A homing round goes with whoever accepted once the wait is up; any other round is off.
+      const late = now - t.at > PARTY_READY_TIMEOUT_MS;
+      if (late && (!t.homing || host.busy())) { cancel(PARTY_TRAVEL_TEXT.late); return; }
       const tally = tripTally(host.gathered(), t.at);
       const count = tripCountText(tally);
       if (count !== t.count) { t.count = count; waitLabel(t, now); }
       for (const n of tally.ready) if (!t.heard.has(`r:${n}`)) { t.heard.add(`r:${n}`); host.say(`${n} is ready to travel. (${tripCountText(tally)})`); }
       for (const n of tally.declined) if (!t.heard.has(`d:${n}`)) { t.heard.add(`d:${n}`); host.say(`${n} stays behind.`); }
-      if (!tripSetsOut(tally) || host.busy()) return;
-      const refusal = host.refusal() ?? (host.canAfford(t.computed) ? null : fareText(t.computed, false));
+      if ((!tripSetsOut(tally) && !late) || host.busy()) return;
+      const refusal = t.homing ? t.homing.refuse() : host.refusal() ?? (host.canAfford(t.computed) ? null : fareText(t.computed, false));
       if (refusal) { cancel(offWith(refusal)); return; }
       t.go = Math.max(t.at, Math.round(now));
       host.poseDirty();
@@ -173,10 +201,10 @@ export function createPartyTravel(host) {
       if (!t.goSent && now - t.go < PARTY_TRIP_GO_MS) return;
       // Ask the door's refusals again as the journey begins: the leader may have stepped through a door since `go`,
       // and fastTravelTo checks none of them.
-      const why = !host.outdoors() || !host.alive() ? PARTY_TRAVEL_TEXT.off : host.refusal();
+      const why = !host.outdoors() || !host.alive() ? PARTY_TRAVEL_TEXT.off : t.homing ? t.homing.refuse() : host.refusal();
       if (why) { trip = null; host.poseDirty(); host.say(offWith(why)); return; }
       t.started = true;
-      Promise.resolve(host.travel(t.pick, t.opts, t.computed)).then((went) => {
+      Promise.resolve(t.homing ? t.homing.launch() : host.travel(t.pick, t.opts, t.computed)).then((went) => {
         if (went) { t.arrived = true; return; }
         if (trip === t) trip = null;
         host.say(PARTY_TRAVEL_TEXT.off);
@@ -193,8 +221,8 @@ export function createPartyTravel(host) {
     const dest = host.placeName(round);
     let why = null;
     if (yes) {
-      why = host.refusal();
-      if (!why) { const fare = host.fare(round, tripOptionsOf(round.o)); if (!fare.afford) why = fareText(fare.computed, false); }
+      why = refusalFor(round.o);
+      if (!why && !tripOptionsOf(round.o).homing) { const fare = host.fare(round, tripOptionsOf(round.o)); if (!fare.afford) why = fareText(fare.computed, false); }
     }
     let line;
     if (yes && !why) {
@@ -235,9 +263,10 @@ export function createPartyTravel(host) {
         return;
       }
       asked = round.at;
-      const fare = host.fare(round, tripOptionsOf(round.o));
       const at = round.at;
-      showPrompt(tripAskRows(lead.name, dest, fareText(fare.computed, fare.afford), fare.unwell), at, () => answer(at, true), () => answer(at, false));
+      const fare = tripOptionsOf(round.o).homing ? null : host.fare(round, tripOptionsOf(round.o));
+      const rows = fare ? tripAskRows(lead.name, dest, fareText(fare.computed, fare.afford), fare.unwell) : tripAskRows(lead.name, dest, fareText(null), false, true);
+      showPrompt(rows, at, () => answer(at, true), () => answer(at, false));
       return;
     }
     if (promptFor === round.at) { closePrompt(); host.say(`The party set out for ${dest} without you.`); }
@@ -274,7 +303,7 @@ export function createPartyTravel(host) {
     if (!arrived && !roundLeft && !seatQuiet) return;
     // Most door refusals here pass (an enemy, a door, the sun), so the follow waits them out until the deadline.
     // The door's `off` and an unaffordable fare still end the follow.
-    const refusal = host.refusal();
+    const refusal = refusalFor(f.o);
     const waitsOut = !!refusal && refusal !== PARTY_TRAVEL_TEXT.off;
     if (waitsOut && waited >= 2 * TRIP_FOLLOW_MS) {
       leaveBehind(f);
@@ -350,6 +379,7 @@ export function createPartyTravel(host) {
       watch(lead);
     },
     propose,
+    proposeHoming,
     mapOffer() {
       const s = social();
       if (!s?.party || s.leads() || host.clock() < mapQuietUntil) return false;
