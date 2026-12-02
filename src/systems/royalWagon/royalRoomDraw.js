@@ -2,7 +2,7 @@
 // ROYAL CARAVAN (2026-12-02): the royal room's per-frame pieces. The interior frame draws the room's opaque block, then
 // the game's own sky over what nothing claimed (worldModes.js, under royalWagonHost.js skyIndoors), then this: the
 // dome's brass ribs, the Star Reader's four rings each turned by elapsed time about the sphere's centre,
-// its core, and last the dome's glass, blended. The reader's pedestal stands in the room's block (caravanRoomHost.js),
+// its core, and last the dome's glass: opaque star glass that lights itself, the Nowhere Tavern's night sky. The reader's pedestal stands in the room's block (caravanRoomHost.js),
 // where it collides and shows on the automap, so it is not drawn here. The brass lantern over zone B
 // (royalDecorModels.js) is drawn after the ribs, opaque and casting no shadow, its light at its glass's heart. The
 // meshes go up once per room entry and are released on leaving (world.js onInteriorLeave -> leaveRoom) or when another
@@ -18,8 +18,6 @@ import { paintRoyalDecor } from '../../world/royalDecorArt.js';
 import { royalRoomMatrix } from '../../travel/caravanRoomHost.js';
 import { multiply, transformPoint } from '../../world/mat4.js';
 
-/** The dome's glass: a faint astral tint over the sky. */
-export const ROYAL_GLASS_ALPHA = 0.25;
 /** Stargazing: the room's lights scale by GAZE_DIM, the core's glow by GAZE_GLOW after its pulse. */
 export const GAZE_DIM = 0.2, GAZE_GLOW = 1.8;
 /** Stargazing shows the night sky in the dome at any hour (the owner: no stars by day): outside the deep night
@@ -97,7 +95,7 @@ export function createRoyalRoomDraw(deps) {
       // The rings and the core move every frame, so they keep out of the shadow record (no cube rebuilt per frame).
       s.rings.forEach((m, i) => { if (m) renderer.drawMesh(m, multiply(s.readerM, turnAbout(s.turn, RING_AXES[i].axis, turns[i], STAR_READER_CENTRE), s.ringM[i]), null, { noShadow: true }); });
       if (s.gpu.core) renderer.drawMesh(s.gpu.core, s.readerM, null, { noShadow: true });
-      if (s.gpu.glass) renderer.drawMesh(s.gpu.glass, s.roomM, null, { translucent: ROYAL_GLASS_ALPHA });
+      if (s.gpu.glass) renderer.drawMesh(s.gpu.glass, s.roomM, null);
     },
     /** The lantern and the core's glow, scene coordinates, while the room is drawn; none otherwise. */
     roomLights() {

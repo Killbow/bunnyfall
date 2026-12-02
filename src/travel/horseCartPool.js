@@ -22,10 +22,10 @@ import { hccWireRecord, validHccRecord, hccRecordKey, easeToward, HCC_WIRE_KIND 
 import { eventGroundAt } from '../worldEvents/eventGround.js';
 import { decodePng } from '../render/textureReplacement.js';
 import { toColor32 } from '../formats/color32Order.js';
-import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamLayoutOf, TEAM, rigGrowOf, rigLengthOf, driverSeatFor, SHELL_CLEAR_M, bodyPitchOf, ROYAL_GLASS_ALPHA_OUT } from '../world/wagonModels.js';
+import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamLayoutOf, TEAM, rigGrowOf, rigLengthOf, driverSeatFor, SHELL_CLEAR_M, bodyPitchOf } from '../world/wagonModels.js';
 import { seatRigInput, seatTopByte } from '../player/seatPose.js';
 import { newRope, stepRope, tubeModel, tubeInto, tubeVertexCount, ROPE } from './wagonRopes.js';
-import { wagonArt, WAGON_ARCHIVE, wagonLookArt, isGlassRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, lookRecord, TEX as WAGON_TEX } from '../world/wagonArt.js';
+import { wagonArt, WAGON_ARCHIVE, wagonLookArt, isGlassRecord, isGlowRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, lookRecord, TEX as WAGON_TEX } from '../world/wagonArt.js';
 import { dfLook, lookSeed } from '../world/dfLook.js';
 import { wearPainted } from '../systems/studioArt/studioArt.js';
 import { caravanRoomModel } from '../world/caravanRoomModel.js';
@@ -74,7 +74,7 @@ export const OUTSIDE_SKIP_REACH = 1.5;
 // The collider rests a body against a face at exactly its radius, so the box is taken down only when a capsule
 // reaches this far into it.
 export const CAPSULE_BOX_SKIN = 0.05;
-// Beyond this a royal caravan draws its far body (wagonModels.js `far`), its wheels and its pole, and no glass. It turns
+// Beyond this a royal caravan draws its far body (wagonModels.js `far`), its wheels and its pole. It turns
 // far past ROYAL_FAR_M + ROYAL_FAR_BAND_M and near again inside ROYAL_FAR_M - ROYAL_FAR_BAND_M, so its lanterns do not
 // flicker at the boundary.
 export const ROYAL_FAR_M = 120;
@@ -242,6 +242,7 @@ export function createHorseCartPool({
     wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(pic, lookSeed(WAGON_ARCHIVE, rec % LOOK_RECORD_STRIDE))), (c32, { late }) => {
       if (late) renderer.releaseTexture?.(WAGON_ARCHIVE, rec);
       renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, opts);
+      if (isGlowRecord(rec)) renderer.uploadEmissionTexture?.(WAGON_ARCHIVE, rec, c32, { white: true });
     });
   }
   const _lookUp = new Set();
@@ -276,7 +277,7 @@ export function createHorseCartPool({
       const parts = buildBakedWagonParts(wagonGeometry(bake), rendererModelOf);
       const up = (m) => (m && renderer?.createMesh ? renderer.createMesh(m) : null);
       ensureWagonArt();
-      e.parts = { ...parts, gpu: { body: up(parts.body), bogie: up(parts.bogie?.model), pole: up(parts.pole?.model), glass: up(parts.glass), far: up(parts.far), wheels: parts.wheels.map((w) => ({ gpu: up(w.model), pivot: w.pivot, front: w.front })) }, box: [...parts.bounds.min, ...parts.bounds.max] };
+      e.parts = { ...parts, gpu: { body: up(parts.body), bogie: up(parts.bogie?.model), pole: up(parts.pole?.model), far: up(parts.far), wheels: parts.wheels.map((w) => ({ gpu: up(w.model), pivot: w.pivot, front: w.front })) }, box: [...parts.bounds.min, ...parts.bounds.max] };
       for (const d of parts.cargo) ensureCargo(d.modelId);
       onChanged?.();
     }).catch((err) => {
@@ -420,11 +421,10 @@ export function createHorseCartPool({
     return far;
   }
   const steeredMatrix = (kingpin, steer) => multiply(mat4FromQuatPos(quatAngleAxis(steer, STEER_AXIS), kingpin), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-kingpin[0], -kingpin[1], -kingpin[2]]));
-  // `glass`, given by `draw` alone, collects a near royal's glass for `drawGlass`; past ROYAL_FAR_M (scaled with the rig,
-  // with the band about it kept per `owner` in `_royalFar`) it draws its far body instead, with no glass. Without a
-  // `glass` list (a show wagon, the outside view, a shadow) the glass draws opaque with the body.
+  // `near`, given by `draw` alone, lets a royal past ROYAL_FAR_M (scaled with the rig, with the band about it kept per
+  // `owner` in `_royalFar`) draw its far body instead. A show wagon, the outside view and a shadow draw the full body.
   const _royalFar = new Map();
-  function drawWagon(r, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null, glass = null, owner = null) {
+  function drawWagon(r, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null, near = false, owner = null) {
     const parts = partsOf(kind);
     if (!parts?.gpu?.body || !r?.drawMesh) return false;
     const grown = scale > 1;
@@ -436,9 +436,8 @@ export function createHorseCartPool({
       const body = pitchedMatrix(m, parts, bodyPitchOf(parts, hitched));
       const l = typeof look === 'number' ? wagonLookOfCode(look) : readWagonLook(look);
       const paint = lookRemap(kind, l) ?? texRemap;
-      const far = !!glass && !!g.far && !!_eye && farRoyal(owner, Math.hypot(position[0] - _eye[0], position[1] - _eye[1], position[2] - _eye[2]), ROYAL_FAR_M * Math.max(1, scale));
+      const far = near && !!g.far && !!_eye && farRoyal(owner, Math.hypot(position[0] - _eye[0], position[1] - _eye[1], position[2] - _eye[2]), ROYAL_FAR_M * Math.max(1, scale));
       r.drawMesh(far ? g.far : g.body, body, paint, o);
-      if (g.glass && !far) { if (glass) glass.push({ gpu: g.glass, m: body, remap: paint }); else r.drawMesh(g.glass, body, paint, o); }
       const steered = parts.bogie ? steeredMatrix(parts.bogie.kingpin, turn?.steer ?? 0) : null;
       if (g.bogie && steered) r.drawMesh(g.bogie, multiply(body, steered), paint, o);
       if (g.pole && parts.pole) r.drawMesh(g.pole, multiply(body, aboutMatrix(parts.pole.root, hitched ? 0 : parts.poleRest)), paint, o);
@@ -678,19 +677,15 @@ export function createHorseCartPool({
     if (v === DECOR_SKIP) return false;
     return drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, position, rotation, tier, turn, scale, kind, hitched, look) && v === DECOR_DRAW;
   }
-  // The near royals' glass `draw` saw this frame, for `drawGlass` in the translucent pass.
-  const _glass = [];
-  let _glassFrame = -1;
   function draw(r = renderer, texRemap = null, grows = {}, cull = null) {
     _lastGrows = grows ?? {};
-    _glass.length = 0; _glassFrame = _frameNo;
     let n = 0;
     const s = shown();
     const mine = drawnFrameOf('', grows, s);
     if (mine) {
       const v = s.wagon.kind === HCC_WIRE_KIND.Deployed && reachCuts() && peerTeamFar(mine.at, _eye) ? DECOR_SKIP : teamVerdict(mine, cull);
       const to = v === DECOR_SHADOW ? castOnly(r) : r;
-      if (v !== DECOR_SKIP && drawWagon(to, texRemap, mine.at, mine.rotation, s.wagon.tier, grownTurn('', s.wagon.turn ?? { angle: s.wagon.angle }, mine.g), mine.g, s.wagon.model, s.wagon.hitched, s.wagon.look, v === DECOR_DRAW ? _glass : null, '') && v === DECOR_DRAW) n++;
+      if (v !== DECOR_SKIP && drawWagon(to, texRemap, mine.at, mine.rotation, s.wagon.tier, grownTurn('', s.wagon.turn ?? { angle: s.wagon.angle }, mine.g), mine.g, s.wagon.model, s.wagon.hitched, s.wagon.look, v === DECOR_DRAW, '') && v === DECOR_DRAW) n++;
     } else _grownWheels.delete('');
     for (const [owner, p] of _peers) {
       if (p.far) continue;
@@ -698,16 +693,10 @@ export function createHorseCartPool({
       if (!f) continue;
       const v = teamVerdict(f, cull);
       if (v === DECOR_SKIP) continue;
-      if (drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, f.at, f.rotation, p.wagon.tier, grownTurn(owner, p.turn ?? { angle: p.wagon.angle }, f.g), f.g, p.wagon.model, f.hitched, p.wagon.look, v === DECOR_DRAW ? _glass : null, owner) && v === DECOR_DRAW) n++;
+      if (drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, f.at, f.rotation, p.wagon.tier, grownTurn(owner, p.turn ?? { angle: p.wagon.angle }, f.g), f.g, p.wagon.model, f.hitched, p.wagon.look, v === DECOR_DRAW, owner) && v === DECOR_DRAW) n++;
     }
     drawHarness(r, cull);
     return n;
-  }
-  /** The glass of each near royal `draw` drew this frame, translucent (airFrame.js translucentDraw). Returns the count. */
-  function drawGlass(r = renderer) {
-    if (_glassFrame !== _frameNo || !r?.drawMesh) return 0;
-    for (const e of _glass) r.drawMesh(e.gpu, e.m, e.remap, { translucent: ROYAL_GLASS_ALPHA_OUT });
-    return _glass.length;
   }
   function drawOutside(r = renderer, skipAt = null) {
     let n = 0;
@@ -1168,7 +1157,7 @@ export function createHorseCartPool({
   }
   function clearPeers() { const owners = [..._live.keys()]; _live.clear(); for (const owner of owners) syncPeer(owner); for (const key of [..._peers.keys()]) if (!isKeptKey(key)) dropPeer(key); }
   function dropPeer(owner) { dropTeamBatches(owner); dropHarness(owner); _teams.delete(owner); _teamWalk.delete(owner); _peers.delete(owner); _grownWheels.delete(owner); _royalFar.delete(owner); }
-  function destroyAll() { _glass.length = 0; _live.clear(); for (const owner of [..._peers.keys()]) dropPeer(owner); dropTeamBatches(''); dropHarness(''); _teams.delete(''); _teamWalk.delete(''); standWagonCollider(null); _royalFar.clear(); _frameNo++; trim3d(); }
+  function destroyAll() { _live.clear(); for (const owner of [..._peers.keys()]) dropPeer(owner); dropTeamBatches(''); dropHarness(''); _teams.delete(''); _teamWalk.delete(''); standWagonCollider(null); _royalFar.clear(); _frameNo++; trim3d(); }
 
   const wireRecord = (toWire = (p) => p) => hccWireRecord(shown(), toWire);
   // Convert the wire record at use time every frame, because a fast travel re-anchors the origin without an offset
@@ -1353,7 +1342,7 @@ export function createHorseCartPool({
     get runtime() { return runtime; },
     presentation: { wagonParts, horseArt, hitchOf: () => hitchOf(myKind()), onChanged: () => onChanged?.(), drawWagon, drawWagonSeen, poseHorse: poseHorseBatch, partsOf, hitchOfKind: hitchOf },
     phys,
-    frame, batches, draw, drawGlass, draw3d, drawVeiled3d, targets, hoverName, tooltipText, activate, offsetAll, destroyAll, clearPeers, shown, groundMoved,
+    frame, batches, draw, draw3d, drawVeiled3d, targets, hoverName, tooltipText, activate, offsetAll, destroyAll, clearPeers, shown, groundMoved,
     wireRecord, applyOwner, sweepOwners, applyKept, replaceKept, pruneKept, parkWord, parkedDoor, mySeat, peerSeat, peerRide, mySeatCount, mySeatsKnown, carriesCompanions,
     seatDrawn, seatGlue, drawnFrameOf, puppetSeatDrawn, wordSeat,
     teamOf, driverDrawn, driverSeat, benchKind, driverGlue, cameraHit, cameraFloor, harnessEnds, faceTeams,

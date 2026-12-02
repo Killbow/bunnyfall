@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
+- Fixed: The Royal Caravan's wheels and steps now look like real wood, with the grain running along each spoke and round the rim. Before, flat planks with gold stripes ran straight across the whole wheel.
 - Fixed: The 3D world map now shows the event zones the parchment map marks, such as Hoper's Hold and Sentinel's warriors, each with its own star in its own colour, under a new Event zones layer.
 - Changed: The Honor Shop, with its maids, lantern and map table, is now in the decorator's catalogue in your Caravan and Royal Caravan rooms too, not only in your house.
 - Changed: Furniture can now go anywhere in the Royal Caravan's room, as in a house. Before, it could only stand at the front or the rear.

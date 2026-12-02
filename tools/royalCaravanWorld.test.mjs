@@ -570,43 +570,28 @@ test('the wiring registers the host as a world addon', () => {
   assert.equal(regs.length, 1);
   assert.equal(regs[0].exteriorSim, host.roadTick);
   assert.equal(regs[0].dispose, host.dispose);
-  // The glass: the addon's translucent draw runs the host's, which runs the pool's.
-  let glassed = 0;
-  const g = wireRoyalWagon({ ...w, hcc: { drawGlass: () => ++glassed } }, { register: (a) => regs.push(a) });
-  assert.equal(typeof regs[1].translucentDraw, 'function');
-  assert.equal(regs[1].translucentDraw(), 1);
-  assert.equal(g.drawGlass(), 2);
-  assert.equal(host.drawGlass(), 0, 'no pool, nothing drawn');
+  // The dome's star glass is opaque and draws with each wagon's body: the addon has no translucent draw.
+  assert.equal('translucentDraw' in regs[0], false);
 });
 
-// ---- Task 6: glass in the world, the far body, the gold harness, and clean peers ----
-import { ROYAL_GLASS_ALPHA_OUT, FAR_DROP_ROLES } from '../src/world/wagonModels.js';
+// ---- Task 6: the dome in the world, the far body, the gold harness, and clean peers ----
+import { FAR_DROP_ROLES } from '../src/world/wagonModels.js';
 import { ROYAL_FAR_M } from '../src/travel/horseCartPool.js';
 import { TEX as WAGON_TEX } from '../src/world/wagonArt.js';
 
 const translucentDraws = (r) => r.draws.filter((d) => d.opts?.translucent > 0);
 const trianglesOf = (g) => g.subMeshes.reduce((n, sm) => n + sm.primitiveCount, 0);
 
-test('the dome glass is drawn in the translucent pass, once per near royal', async () => {
-  assert.ok(ROYAL_GLASS_ALPHA_OUT > 0 && ROYAL_GLASS_ALPHA_OUT < 1);
+test('the dome is opaque star glass in the body: no translucent draw, no glass mesh apart', async () => {
   const { H } = await parkedMine('royal');
   assert.equal(translucentDraws(H.renderer).length, 0, 'draw draws no translucent mesh');
-  assert.equal(H.pool.drawGlass(), 1);
-  const glass = translucentDraws(H.renderer);
-  assert.equal(glass.length, 1);
-  assert.equal(glass[0].gpu.model.name, 'Wagon_royal_glass');
-  assert.equal(glass[0].opts.translucent, ROYAL_GLASS_ALPHA_OUT);
+  assert.ok(!H.renderer.draws.some((d) => /glass/.test(d.gpu.model.name)), 'no glass mesh');
+  assert.equal('drawGlass' in H.pool, false);
   const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
-  assert.deepEqual([...glass[0].matrix], [...body.matrix], 'the glass rides the body');
-  for (const kind of ['caravan', 'cart']) {
-    const O = await parkedMine(kind);
-    assert.equal(O.H.pool.drawGlass(), 0, kind);
-  }
-  H.pool.destroyAll();
-  assert.equal(H.pool.drawGlass(), 0, 'destroyAll clears the record');
+  assert.ok(body.gpu.model.subMeshes.some((s) => s.textureRecord === WAGON_TEX.rcDome), 'the body wears the star glass');
 });
 
-test('a far royal draws its simple body and no glass', async () => {
+test('a far royal draws its simple body', async () => {
   assert.ok(ROYAL_FAR_M >= 80 && ROYAL_FAR_M <= 200);
   assert.deepEqual([...FAR_DROP_ROLES], ['trim', 'lantern', 'banner', 'step']);
   const { H } = await parkedMine('royal', [4, 3, 207]);
@@ -614,14 +599,12 @@ test('a far royal draws its simple body and no glass', async () => {
   assert.ok(names.includes('Wagon_royal_far'), `the far body (${names})`);
   assert.ok(!names.includes('Wagon_royal'), 'not the full body');
   assert.ok(names.includes('Wagon_royal_pole') && names.includes('Wagon_wheelRearLeft'), 'the pole and wheels');
-  assert.equal(H.pool.drawGlass(), 0);
-  // Near again, the full body and its glass.
+  // Near again, the full body.
   const N = await parkedMine('royal', [4, 3, 17]);
   assert.ok(N.H.renderer.draws.some((d) => d.gpu.model.name === 'Wagon_royal'));
-  assert.equal(N.H.pool.drawGlass(), 1);
   const geo = wagonGeometry(bake('royal'));
   assert.ok(trianglesOf(geo.far) < 0.8 * trianglesOf(geo.statics), `${trianglesOf(geo.far)} vs ${trianglesOf(geo.statics)}`);
-  assert.ok(geo.far.slots.some((s) => s.record === WAGON_TEX.rcGlass), 'the glass folded in');
+  assert.ok(geo.far.slots.some((s) => s.record === WAGON_TEX.rcDome), 'the dome folded in');
   assert.equal(buildBakedWagonParts(geo, (m) => m).far, geo.far);
   for (const kind of ['cart', 'openWagon', 'caravan']) assert.equal(wagonGeometry(bake(kind)).far, null, kind);
 });
@@ -643,18 +626,16 @@ test('the far body switches with a band either side of ROYAL_FAR_M, so it does n
   assert.equal(farAt(R + 3), false);
 });
 
-test('a show wagon and the outside view draw the dome glass, opaque', async () => {
+test('a show wagon and the outside view draw the dome with the body, opaque', async () => {
   const { H } = await parkedMine('royal');
-  const glassOf = () => H.renderer.draws.filter((d) => d.gpu.model.name === 'Wagon_royal_glass');
+  const domeOf = () => H.renderer.draws.filter((d) => d.gpu.model.name === 'Wagon_royal' && d.gpu.model.subMeshes.some((s) => s.textureRecord === WAGON_TEX.rcDome));
   H.renderer.draws.length = 0;
   assert.ok(H.pool.drawShowWagon(H.renderer, null, [0, 0, 0], quatAngleAxis(0, [0, 1, 0]), 'royal'));
-  assert.equal(glassOf().length, 1, 'the show wagon\'s glass');
-  assert.ok(!(glassOf()[0].opts?.translucent > 0), 'opaque');
-  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
-  assert.deepEqual([...glassOf()[0].matrix], [...body.matrix], 'the glass rides the body');
+  assert.equal(domeOf().length, 1, 'the show wagon\'s dome');
+  assert.equal(translucentDraws(H.renderer).length, 0, 'opaque');
   H.renderer.draws.length = 0;
   H.pool.drawOutside(H.renderer);
-  assert.equal(glassOf().length, 1, 'the outside view\'s glass');
+  assert.equal(domeOf().length, 1, 'the outside view\'s dome');
   for (const kind of ['caravan', 'cart']) {
     H.renderer.draws.length = 0;
     H.pool.drawShowWagon(H.renderer, null, [0, 0, 0], quatAngleAxis(0, [0, 1, 0]), kind);
@@ -695,7 +676,7 @@ function sharedMeshes(pool) {
   let n = 0;
   for (const k of WAGON_KIND_ORDER) {
     const g = pool.partsOf(k).gpu;
-    n += [g.body, g.bogie, g.pole, g.glass, g.far].filter(Boolean).length + g.wheels.filter((w) => w.gpu).length;
+    n += [g.body, g.bogie, g.pole, g.far].filter(Boolean).length + g.wheels.filter((w) => w.gpu).length;
   }
   return n;
 }

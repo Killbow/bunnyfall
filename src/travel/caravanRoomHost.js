@@ -7,7 +7,7 @@ import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN } from 
 import { royalRoomModel, ROYAL_READER_AT, ROYAL_ENTER, ROYAL_LANTERN, ROYAL_ROOM_RECORDS } from '../world/royalRoomModel.js';
 import { starReaderParts, STAR_READER_BOX, STAR_READER_RECORDS } from '../world/starReaderModel.js';
 import { registerRoyalDecor } from '../world/royalDecorModels.js';
-import { wagonArt, wagonLookArt, isGlassRecord, lookRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, TEX, WAGON_ARCHIVE } from '../world/wagonArt.js';
+import { wagonArt, wagonLookArt, isGlassRecord, isGlowRecord, lookRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, TEX, WAGON_ARCHIVE } from '../world/wagonArt.js';
 import { readWagonLook, CARAVAN_INSIDE_LOOKS, CARAVAN_INSIDE_PARTS } from './wagonLooks.js';
 import { toColor32 } from '../formats/color32Order.js';
 import { dfLook, lookSeed } from '../world/dfLook.js';
@@ -77,7 +77,7 @@ export function paintCaravanRoom(renderer, look) {
 export const caravanTurnOf = (rotation) => { const f = quatRotate(rotation, [0, 0, 1]); return (Math.atan2(f[0], f[2]) * 180) / Math.PI; };
 
 // ROYAL CARAVAN: the royal room's and the Star Reader's pictures are the wagons' own, put on the renderer here when no
-// wagon has yet. The dome's glass is opaque art too: its translucency is the draw's own (royalRoomDraw.js, `translucent`).
+// wagon has yet. The dome's star glass is opaque and lights itself (wagonArt.js isGlowRecord).
 function paintRoyalRoom(renderer) {
   if (!renderer?.uploadTexture) return;
   const art = new Map(wagonArt());
@@ -85,7 +85,10 @@ function paintRoyalRoom(renderer) {
     // The room's windows are cutout glass (wagonArt.js isGlassRecord), so the view out shows through them.
     const opts = isGlassRecord(rec) ? { cutout: true } : { opaque: true };
     if (renderer.heldTexture?.(WAGON_ARCHIVE, rec, isGlassRecord(rec) ? {} : opts)) continue;
-    wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(art.get(rec), lookSeed(WAGON_ARCHIVE, rec))), (c32) => renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, opts));
+    wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(art.get(rec), lookSeed(WAGON_ARCHIVE, rec))), (c32) => {
+      renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, opts);
+      if (isGlowRecord(rec)) renderer.uploadEmissionTexture?.(WAGON_ARCHIVE, rec, c32, { white: true });
+    });
   }
 }
 
