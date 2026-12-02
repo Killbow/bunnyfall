@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: Desktop app updates that showed "did not install" and only installed after you closed the game now install before you play.
 - Changed: Sword-Song (Redguard) now gives a real edge for its 75 seconds: +10 weapon accuracy (was +5), extra weapon damage (1 per 3 levels, at least 2) and 8% Speed. Before, it gave only a small accuracy bonus you could not feel.
 - Changed: Earthwheel (claymore) now hurls every enemy it hits far back, however light the hit, and breaks enemy wind-ups more often. Before, its knockback was barely more than a normal swing.
 - Fixed: On the 3D world map, roads now stand out as pale lines with a dark edge (tracks thinner and darker), the ring around the place you pick stays on it instead of circling the map, and every city, town, village and dungeon has a dot on its spot beside its name.

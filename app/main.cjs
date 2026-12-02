@@ -426,7 +426,7 @@ function installNow(version) {
   if (installStarted) return;
   installStarted = true;
   installFault = false;
-  if (version) saveConfig({ ...loadConfig(), installAttempt: { version } });
+  if (version) saveConfig({ ...loadConfig(), installAttempt: { version, from: app.getVersion() } });
   autoUpdater().quitAndInstall(true, true);
 }
 
