@@ -75,4 +75,4 @@ export function caravanRoomModel({ records = null, dims = CARAVAN_ROOM } = {}) {
 export const CARAVAN_ENTER = Object.freeze([0, CARAVAN_ROOM.floorY, CARAVAN_ROOM.rearZ + 0.3]);
 export const CARAVAN_LANTERN = Object.freeze([0, CARAVAN_ROOM.peakY, (CARAVAN_ROOM.rearZ + CARAVAN_ROOM.frontZ) / 2]);
 // ROYAL WAGON: the Star Reader stands on the floor at the room's front end, facing the door.
-export const STAR_READER_AT = Object.freeze([0, WAGON_ROOM_DIMS.royal.floorY, WAGON_ROOM_DIMS.royal.frontZ - 0.55]);
+export const STAR_READER_AT = Object.freeze([0, WAGON_ROOM_DIMS.royal.floorY, WAGON_ROOM_DIMS.royal.frontZ - 1]);

@@ -259,3 +259,42 @@ test('the royal roles dress in the rc records', () => {
   const used = new Set(wagonGeometry(bakeOf('royal')).statics.slots.map((s) => s.record));
   for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(!used.has(TEX[k]), k);
 });
+
+// ---- Task 4: the Star Reader ------------------------------------------------------------------------------------
+import { starReaderParts, starReaderModel, ringTurns, corePulse, RING_SPEEDS, RING_AXES, STAR_READER_BOX, STAR_READER_RECORDS } from '../src/world/starReaderModel.js';
+const boxOf = (ms) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const m of ms) for (let i = 0; i < m.positions.length; i++) { lo[i % 3] = Math.min(lo[i % 3], m.positions[i]); hi[i % 3] = Math.max(hi[i % 3], m.positions[i]); } return { lo, hi }; };
+
+test('the reader is 2.4 m tall, its pedestal 1.3 m across, its outer ring 1.6 m', () => {
+  const p = starReaderParts();
+  const all = boxOf([p.base, ...p.rings, p.core]);
+  assert.ok(Math.abs(all.lo[1]) < 1e-6 && Math.abs(all.hi[1] - 2.4) < 0.04, JSON.stringify(all));
+  const b = boxOf([p.base]);
+  assert.ok(Math.abs(b.hi[0] - b.lo[0] - 1.3) < 0.02 && Math.abs(b.hi[2] - b.lo[2] - 1.3) < 0.02);
+  const r0 = boxOf([p.rings[0]]);
+  assert.ok(Math.abs(r0.hi[1] - r0.lo[1] - 1.6) < 0.08 && Math.abs(r0.hi[0] - r0.lo[0] - 1.6) < 0.08 && r0.hi[2] - r0.lo[2] < 0.1);
+  assert.equal(p.rings.length, 4);
+  for (const rec of [TEX.rcBrass, TEX.rcCore, TEX.rcLower]) assert.ok(STAR_READER_RECORDS.includes(rec));
+  const used = new Set([p.base, ...p.rings, p.core].flatMap((m) => m.subMeshes.map((s) => s.textureRecord)));
+  for (const rec of used) assert.ok(STAR_READER_RECORDS.includes(rec));
+  assert.ok(STAR_READER_BOX.max[1] >= 2.4 && STAR_READER_BOX.max[0] >= 0.8);
+  assert.ok(starReaderModel().indices.length > 0 && Object.isFrozen(RING_AXES));
+});
+
+test('ring angles depend only on time and differ per ring', () => {
+  assert.deepEqual(ringTurns(10), ringTurns(10));
+  assert.equal(new Set(RING_SPEEDS).size, 4);
+  const TAU = 2 * Math.PI;
+  for (let i = 0; i < 4; i++) {
+    assert.ok(Math.abs(RING_SPEEDS[i]) >= 0.05 && Math.abs(RING_SPEEDS[i]) <= 0.4);
+    if (i) assert.ok(RING_SPEEDS[i] * RING_SPEEDS[i - 1] < 0);
+    const d = (((ringTurns(3)[i] - ringTurns(0)[i] - 3 * RING_SPEEDS[i]) % TAU) + TAU) % TAU;
+    assert.ok(Math.min(d, TAU - d) < 1e-9);
+  }
+});
+
+test('motion stays finite after a very long session', () => {
+  for (const a of ringTurns(1e7)) assert.ok(Number.isFinite(a) && a >= 0 && a < 2 * Math.PI);
+  const c = corePulse(1e7);
+  assert.ok(Number.isFinite(c) && c >= 0.6 && c <= 1);
+  assert.ok(Math.abs(corePulse(1) - corePulse(5)) < 1e-9);
+});
