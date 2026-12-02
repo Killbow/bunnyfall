@@ -465,6 +465,15 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'dungeonMap3d', initial: true, online: 'player' }),
   }),
   Object.freeze({
+    id: 'world-map-3d',
+    group: 'interface',
+    get title() { return t('features.worldMap3d.title', '3D world map'); },
+    get note() { return t('features.worldMap3d.note', 'The travel key opens the whole Iliac Bay as a small copy of the world, in 3D or flat, with layers, what is happening across the Bay, and a road route planner. Off opens the parchment map.'); },
+    get effect() { return t('features.effect.nextMap', 'Takes effect the next time a map is opened.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'worldMap3d', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'tamriel-map',
     group: 'interface',
     title: 'Tamriel on the map',

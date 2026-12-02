@@ -38,7 +38,7 @@ invariants:
   - "The travel view button starts a close with kind 'travelView'. deps.onTravelView fires from _fireCommit after the sheet is lowered, or on dispose."
   - "_hoverLabel answers in a fixed order: waypoint flag, party member, quest diamond, raid, star, festival, quest place, ring core, marks, then gate rings and plain ground. A press picks the marker first, ignoring raid, star, and festival cards."
 traps:
-  - "The 3D relief map module `overworldMap.js` was retired. Do not resurrect its render pass, cloud veil, camera flight or region picker."
+  - "The 3D relief map module `overworldMap.js` was retired (MAP1, the previous owner's choice). Its successor is the World Map (world-map-3d-overview), a separate window in front of this one; do not bring back the old render pass, cloud veil or camera flight."
   - "isTravelMap initializes false and derives as this._slot.ids.includes('world'); screen-holding questions read holdsScreen (EM-BUG1)."
   - "The `hmmodal` class that makes the chrome pointer-dead follows `modal`, not `open`, because the panel arm draws no box yet must keep the search, Close, ports button, and card dead."
   - "dispose fires the pending commit before _close, and _fireCommit clears it first. A host whose onTravel disposes the window again re-enters safely, and onClose still runs once."

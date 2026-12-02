@@ -1,0 +1,83 @@
+// @ts-check
+// The World Map's layers, grouped as a traveller thinks of them, the four presets, and the small icons the key, the
+// markers and the feed share.
+import { t } from '../textManager.js';
+
+export const LAYER_GROUPS = Object.freeze([
+  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', 'dungeon', 'names'] },
+  { g: 'trade', items: ['net', 'rumours', 'danger'] },
+  { g: 'holds', items: ['companies', 'charters'] },
+  { g: 'now', items: ['raid', 'gate', 'blight', 'fest'] },
+  { g: 'people', items: ['party', 'quest'] },
+]);
+export const ALL_LAYERS = Object.freeze(LAYER_GROUPS.flatMap((g) => g.items));
+export const PRESETS = Object.freeze([
+  { k: 'all', on: ALL_LAYERS },
+  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', 'dungeon', 'names', 'danger', 'raid', 'gate', 'blight', 'fest', 'party', 'quest'] },
+  { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'net', 'rumours', 'danger', 'companies', 'charters', 'raid', 'blight'] },
+  { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'gate', 'blight', 'fest', 'party', 'quest'] },
+]);
+/** @param {Set<string>} on @returns {string} the preset these layers are, or '' */
+export const presetOf = (on) => (PRESETS.find((p) => p.on.length === on.size && p.on.every((k) => on.has(k)))?.k ?? '');
+
+export const groupLabel = (g) => ({
+  around: t('worldMap.group.around', 'Getting around'), trade: t('worldMap.group.trade', 'Trade'),
+  holds: t('worldMap.group.holds', 'Who holds what'), now: t('worldMap.group.now', 'Happening now'), people: t('worldMap.group.people', 'People'),
+})[g] ?? g;
+export const layerLabel = (k) => ({
+  roads: t('worldMap.layer.roads', 'Roads'), tracks: t('worldMap.layer.tracks', 'Tracks'), city: t('worldMap.layer.city', 'Cities'),
+  town: t('worldMap.layer.town', 'Towns'), village: t('worldMap.layer.village', 'Villages'), dungeon: t('worldMap.layer.dungeon', 'Big dungeons'),
+  names: t('worldMap.layer.names', 'Region names'), net: t('worldMap.layer.net', 'My trade links'), rumours: t('worldMap.layer.rumours', 'Rumours: who wants what'),
+  danger: t('worldMap.layer.danger', 'Dangerous roads'), companies: t('worldMap.layer.companies', 'Company holdings'), charters: t('worldMap.layer.charters', 'City charters'),
+  raid: t('worldMap.layer.raid', 'Raids'), gate: t('worldMap.layer.gate', 'Gates and omens'), blight: t('worldMap.layer.blight', 'Blight'), fest: t('worldMap.layer.fest', 'Festivals'),
+  party: t('worldMap.layer.party', 'My party'), quest: t('worldMap.layer.quest', 'My quests'),
+})[k] ?? k;
+export const presetLabel = (k) => ({
+  all: [t('worldMap.preset.all', 'Everything'), t('worldMap.preset.allSub', 'All layers')],
+  plan: [t('worldMap.preset.plan', 'Plan a trip'), t('worldMap.preset.planSub', 'Roads and trouble')],
+  trade: [t('worldMap.preset.trade', 'Trade run'), t('worldMap.preset.tradeSub', 'Links, rumours, risk')],
+  now: [t('worldMap.preset.now', 'What’s on'), t('worldMap.preset.nowSub', 'Events and people')],
+})[k] ?? [k, ''];
+
+export const MARK_COLOUR = Object.freeze({
+  raid: '#e0284b', fest: '#17b3a9', gate: '#8b6bf0', blight: '#a85bd0', party: '#3fbf62', quest: '#e0a335',
+  rumour: '#b8871c', danger: '#c0301f', trade: '#e3b440', company: '#e2876f',
+});
+export const LAYER_ICON = Object.freeze({
+  roads: 'road', tracks: 'track', city: 'city', town: 'town', village: 'village', dungeon: 'dungeon', names: 'names',
+  net: 'trade', rumours: 'rumour', danger: 'danger', companies: 'company', charters: 'charter',
+  raid: 'raid', gate: 'gate', blight: 'blight', fest: 'fest', party: 'party', quest: 'quest',
+});
+export const LAYER_COLOUR = Object.freeze({
+  roads: '#e8d29a', tracks: '#c99a5e', city: '#ff9a6a', town: '#ffb26a', village: '#e3c48a', dungeon: '#b7b3c9', names: '#e9e4d9',
+  net: MARK_COLOUR.trade, rumours: MARK_COLOUR.trade, danger: '#e8412f', companies: MARK_COLOUR.company, charters: MARK_COLOUR.company,
+  raid: MARK_COLOUR.raid, gate: MARK_COLOUR.gate, blight: MARK_COLOUR.blight, fest: MARK_COLOUR.fest, party: MARK_COLOUR.party, quest: MARK_COLOUR.quest,
+});
+const PATHS = Object.freeze({
+  raid: '<path d="M3 3l10 10M13 3L3 13M2 10l4 4M14 10l-4 4"/>',
+  fest: '<path d="M4 14V2M4 3h8l-2 3 2 3H4"/>',
+  gate: '<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/>',
+  blight: '<circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3M3 3l2 2M11 11l2 2M13 3l-2 2M5 11l-2 2"/>',
+  party: '<circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-3 2.2-5 5-5s5 2 5 5"/>',
+  quest: '<path d="M8 2l5 6-5 6-5-6z"/>',
+  rumour: '<path d="M2.5 3h11v7H8l-3 3v-3H2.5z"/>',
+  danger: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5v.2"/>',
+  charter: '<circle cx="8" cy="6.5" r="4"/><path d="M6 10l-1 5 3-2 3 2-1-5"/>',
+  company: '<path d="M3 2h10v6c0 3-2.5 5-5 6-2.5-1-5-3-5-6z"/>',
+  trade: '<circle cx="4" cy="11.5" r="2"/><circle cx="12" cy="4.5" r="2"/><path d="M5.6 10.3l4.8-4.6"/>',
+  road: '<path d="M2 13c5 0 5-10 12-10"/>',
+  track: '<path d="M2 13c5 0 5-10 12-10" stroke-dasharray="2 2.4"/>',
+  city: '<path d="M2 14V6l2-2 2 2v2h4V6l2-2 2 2v8z"/>',
+  town: '<path d="M3 14V8l5-4 5 4v6z"/>',
+  village: '<circle cx="8" cy="9" r="3.5"/>',
+  dungeon: '<path d="M2 14c0-6 3-10 6-10s6 4 6 10z"/><path d="M6 14v-3a2 2 0 0 1 4 0v3"/>',
+  names: '<path d="M3 13l4-10 4 10M4.5 9.5h5"/>',
+  you: '<path d="M8 1l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.4 3.5 14.8l.9-5L.8 6.3l5-.7z"/>',
+  enter: '<path d="M2 8h9M8 5l3 3-3 3M13 2v12"/>',
+  search: '<circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/>',
+  turnL: '<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/>', turnR: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>', minus: '<path d="M3 8h10"/>', me: '<circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/>',
+  close: '<path d="M3 3l10 10M13 3L3 13"/>', parchment: '<path d="M3 2h8l2 2v10H3z"/><path d="M5 6h6M5 9h6M5 12h4"/>',
+});
+/** @param {string} k @param {string} [style] */
+export const iconSvg = (k, style = '') => `<svg viewBox="0 0 16 16" style="${style}" aria-hidden="true">${PATHS[k] ?? ''}</svg>`;
