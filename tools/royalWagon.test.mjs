@@ -130,10 +130,33 @@ test('wagonGeometry takes the royal bake, its wheels stand on the ground and the
   for (const w of bake.parts.filter((p) => p.role.startsWith('wheel'))) assert.ok(Math.abs(boxOfPoints(pointsOf(w)).min[1]) < 1e-3, w.role);
   const r = (role) => g.wheels.find((w) => w.role === role).radius;
   assert.ok(r('wheelRearLeft') > r('wheelFrontLeft') + 0.2);
-  assert.ok(g.bogie.steerLimit >= 10, `steer limit ${g.bogie.steerLimit}`);
   const parts = buildBakedWagonParts(g, (m) => m);
   assert.equal(parts.seats.length, 6);
   assert.ok(parts.door && parts.driver);
+});
+test('the front wheels turn to the steer limit without swinging through the coach', () => {
+  const bake = royalBake(), limit = wagonGeometry(bake).bogie.steerLimit;
+  assert.ok(limit >= 15 && limit < 90, `steer limit ${limit}`);
+  const king = bake.parts.find((p) => p.role === 'axleFront').origin;
+  const turn = (q, deg) => { const a = (deg * Math.PI) / 180, dx = q[0] - king[0], dz = q[2] - king[2]; return [king[0] + dx * Math.cos(a) + dz * Math.sin(a), q[1], king[2] - dx * Math.sin(a) + dz * Math.cos(a)]; };
+  const inBox = (q, b) => [0, 1, 2].every((k) => q[k] > b.min[k] + 1e-3 && q[k] < b.max[k] - 1e-3);
+  const walls = ['body', 'bench'].map((r) => boxOfRole(bake, (x) => x === r));
+  const statics = bake.parts.filter((p) => !p.role.startsWith('wheel') && p.role !== 'axleFront').flatMap(pointsOf);
+  const angles = [];
+  for (let d = 1; d < limit; d++) angles.push(d, -d);
+  angles.push(limit, -limit);
+  for (const wheel of bake.parts.filter((p) => p.role.startsWith('wheelFront'))) {
+    const pts = pointsOf(wheel), [, cy, cz] = wheel.origin, wb = boxOfPoints(pts), r = cy - wb.min[1];
+    for (const deg of angles) {
+      for (const q of pts) for (const b of walls) assert.ok(!inBox(turn(q, deg), b), `${wheel.role} at ${deg} deg enters a wall at ${turn(q, deg)}`);
+      // A static corner inside the turned wheel's drum: turn it back into the wheel's frame.
+      for (const q of statics) {
+        const u = turn(q, -deg);
+        const inside = u[0] > wb.min[0] + 1e-3 && u[0] < wb.max[0] - 1e-3 && Math.hypot(u[1] - cy, u[2] - cz) < r - 1e-3;
+        assert.ok(!inside, `${wheel.role} at ${deg} deg holds a static corner ${q}`);
+      }
+    }
+  }
 });
 test('the royal coach is about 7.6 m long and 2.9 m wide over the wheels, and holds the caravan room', () => {
   const bake = royalBake();

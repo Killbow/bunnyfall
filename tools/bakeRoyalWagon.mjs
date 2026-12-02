@@ -22,9 +22,10 @@ const ARC = 8;
 // The domed roof: a rim 9 cm outside the walls and 26 cm past each end, rising 72 cm at the crown.
 const CANOPY = Object.freeze({ x: 1.42, over: 0.26, rise: 0.72, power: 0.6, cols: 14, endRows: 4 });
 const WAIST = 1.44;
+// The front wheels' tops stand at the cabin's foot (2r = BASE), so they turn in under it; the bolster limits the lock.
 export const WHEELS = Object.freeze({
   rear: Object.freeze({ r: 0.98, x: 1.40, z: 0, w: 0.09, felloe: 0.1, spokes: 14 }),
-  front: Object.freeze({ r: 0.62, x: 1.40, z: 5.85, w: 0.09, felloe: 0.08, spokes: 10 }),
+  front: Object.freeze({ r: 0.44, x: 1.40, z: 5.85, w: 0.09, felloe: 0.07, spokes: 10 }),
 });
 const TYRE = 0.03, HUB = 0.1, RIM_SEGMENTS = 24;
 const DRIVER = Object.freeze({ y: 2.62, z: 5.56 });
@@ -147,7 +148,7 @@ function wheel(role, spec, side) {
     const r0 = HUB * 0.9, r1 = r - TYRE - felloe + 0.01, mid = (r0 + r1) / 2;
     box(b, 0, [cx, cy + mid * dir[1], z + mid * dir[2]], [(r1 - r0) / 2, 0.022, 0.02], { axes: [dir, tan, [1, 0, 0]] });
   }
-  prism(b, 0, [cx - side * 0.07, cy, z], [cx + side * 0.05, cy, z], HUB, HUB * 0.85, 10);
+  prism(b, 0, [cx - side * 0.04, cy, z], [cx + side * 0.05, cy, z], HUB, HUB * 0.85, 10);
   prism(b, 0, [cx + side * 0.05, cy, z], [cx + side * 0.08, cy, z], HUB * 0.55, HUB * 0.3, 10);
   return b.part(role, `Royal_${role}`, [cx, cy, z]);
 }
@@ -155,7 +156,6 @@ function wheel(role, spec, side) {
 function axleRear() {
   const b = new PartBench(), { r, x } = WHEELS.rear;
   prism(b, 0, [-(x - 0.05), r, 0], [x - 0.05, r, 0], 0.05, 0.05, 8);
-  box(b, 0, [0, 0.72, 2.75], [0.07, 0.06, 2.75]);
   for (const s of [-1, 1]) prism(b, 0, [s * 1.0, r - 0.03, 0], [s * 0.07, 0.72, 0.5], 0.03, 0.03, 6);
   return b.part('axleRear', 'RoyalRearAxle', [0, r, 0]);
 }
@@ -173,7 +173,8 @@ function bench() {
   box(b, 0, [0, 1.86, (ZF + 5.8) / 2], [0.8, 0.56, (5.8 - ZF) / 2]);
   box(b, 0, [0, DRIVER.y - 0.12, 5.56], [0.78, 0.08, 0.24]);
   box(b, 0, [0, 2.8, 5.22], [0.78, 0.22, 0.05]);
-  box(b, 0, [0, 1.04, 5.85], [0.5, 0.26, 0.2]);
+  const bolster = WHEELS.front.r + 0.16;
+  box(b, 0, [0, (bolster + 1.3) / 2, WHEELS.front.z], [0.5, (1.3 - bolster) / 2, 0.2]);
   const { top, z } = roofSeat();
   box(b, 0, [0, top + 0.08, z - 0.2], [0.7, 0.07, 0.02]);
   return b.part('bench', 'RoyalDriverBox');
@@ -195,6 +196,8 @@ function step() {
   }
   const seat = roofSeat();
   box(b, 0, [0, seat.top - 0.02, seat.z], [seat.half, 0.02, 0.2]);
+  // The perch beam, rear axle to bogie: it lives here, not on the axle, so the axle's box stays at the axle.
+  box(b, 0, [0, 0.72, 2.75], [0.07, 0.06, 2.75]);
   return b.part('step', 'RoyalBoards');
 }
 

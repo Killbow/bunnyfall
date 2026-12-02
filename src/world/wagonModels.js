@@ -31,7 +31,7 @@ export const MEASURED = Object.freeze({
   // Printed by tools/bakeRoyalWagon.mjs. `sideX` is the cabin's wall, `boardX` its running boards' edge, `baseY` and
   // `eavesY` the cabin's foot and eaves; `seats` are [x, feet y, z, yaw], four on the boards and two on the roof.
   royal: Object.freeze({
-    axleY: 0.98, floorY: 0.9425, innerX: 1.27, sideX: 1.33, boardX: 1.8, bedZ: Object.freeze([-0.72, 5.12]), frontZ: 6.48, frontAxle: Object.freeze([0, 0.62, 5.85]),
+    axleY: 0.98, floorY: 0.9425, innerX: 1.27, sideX: 1.33, boardX: 1.8, bedZ: Object.freeze([-0.72, 5.12]), frontZ: 6.48, frontAxle: Object.freeze([0, 0.44, 5.85]),
     rearZ: -0.72, endTopY: 3.52, baseY: 0.88, eavesY: 3.08, bench: Object.freeze({ y: 2.62, z: 5.56 }), orrery: Object.freeze([0, 4.36, 3.4]),
     banner: Object.freeze({ z: Object.freeze([-0.87, -0.4]), y: Object.freeze([3.55, 4.28]) }),
     seats: Object.freeze([[-1.47, 0.9425, 2.2, -90], [1.47, 0.9425, 2.2, 90], [-1.47, 0.9425, 4.6, -90], [1.47, 0.9425, 4.6, 90], [-0.4, 3.7652, 1.84, 0], [0.4, 3.7652, 1.84, 0]].map((s) => Object.freeze(s))),
