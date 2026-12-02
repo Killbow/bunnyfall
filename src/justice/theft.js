@@ -1,5 +1,26 @@
 import { calculateShopliftingChance, dice100 } from '../combat/formulas.js';
 import { totalWeight } from '../items/inventory.js';
+import { t } from '../ui/textManager.js';
+
+export const theftCaughtText = (watch = true) => watch
+  ? t('theft.result.guards', 'Caught! Guards were called!')
+  : t('theft.result.caught', 'Caught!');
+export const theftEmptyText = () => t('theft.result.empty', "Couldn't get anything...");
+
+export function shopTheftBanText(entity, shop, today) {
+  const bans = entity.shopTheftBans;
+  return bans?.day === today && bans.shops.includes(shop)
+    ? t('theft.shop.banned', 'You were recently caught stealing from here... maybe come back tomorrow.')
+    : null;
+}
+
+export function banShopForTheft(entity, shop, today) {
+  const bans = entity.shopTheftBans;
+  const shops = bans?.day === today ? bans.shops : [];
+  if (shops.includes(shop)) return false;
+  entity.shopTheftBans = { day: today, shops: [...shops, shop] };
+  return true;
+}
 
 // Items are compared by reference, so two identical items are two objects.
 export function theftBasket(before, after) {
@@ -23,11 +44,29 @@ export function privatePropertyTheft({ basket, pickpocketSkill = 0, shopQuality 
   };
 }
 
-// In an open shop the Pickpocket tally comes before the roll and the guild tally only on success.
 export function shopliftAttempt({ basket, pickpocketSkill = 0, shopQuality = 0, rolls = Math.random } = {}) {
   const weightAndNumItems = shopliftingLoad(basket);
-  const chance = calculateShopliftingChance(pickpocketSkill, shopQuality, weightAndNumItems);
-  return { weightAndNumItems, chance, caught: dice100(chance, rolls()) };
+  const failureChance = calculateShopliftingChance(Math.min(100, pickpocketSkill), shopQuality, weightAndNumItems);
+  return { weightAndNumItems, failureChance, success: !dice100(failureChance, rolls()) };
+}
+
+export function settleShoplift({ success, detected, source, items, take, hooks, successText }) {
+  const took = success && take() !== false;
+  if (!success && hooks.discardFailedTheft) {
+    for (const item of items) {
+      const index = source.indexOf(item);
+      if (index >= 0) source.splice(index, 1);
+    }
+  }
+  if (detected) {
+    hooks.crimeTheft?.();
+    hooks.spawnCityGuards?.(true);
+    hooks.say?.(theftCaughtText(!!hooks.spawnCityGuards && hooks.theftGuards !== false), 2);
+  }
+  if (took) {
+    hooks.say?.(successText(), 2);
+    hooks.tallyCrimeGuild?.(true, 1);
+  } else hooks.say?.(theftEmptyText(), 2);
 }
 
 export const shopShelfTheft = (keeping, after) => theftBasket(keeping, after).length > 0;

@@ -1,13 +1,11 @@
 // @ts-check
-import { MINE_ACT } from '../net/professionLaw.js';
-import { MINE_POINTS } from '../professions/mineAct.js';
 import { createTheftAct } from '../justice/theftAct.js';
 import { holdCursor } from '../player/pointerLock.js';
 import { projectToScreen, worldRectPx } from '../player/tapRay.js';
 import { registerOverlay, swallowTapClick } from './enhancedOverlays.js';
 import { worldViewportRect } from './hudLarge.js';
 import { createProfHud } from './profHud.js';
-import { FOCAL_FALLBACK, offsetOf, reachPx } from './profReticle.js';
+import { FOCAL_FALLBACK } from './profReticle.js';
 import { t } from './textManager.js';
 
 let active = false;
@@ -72,7 +70,7 @@ export function playTheftChallenge(skill, { anchor = null, rng = Math.random } =
     hud.element.hidden = !shownAt;
   };
   draw();
-  let frame = 0, last = performance.now(), settled = false;
+  let frame = 0, last = doc.pointerLockElement ? null : performance.now(), settled = false;
   let pointer = null;
   let resolveDone;
   const promise = new Promise((resolve) => { resolveDone = resolve; });
@@ -92,14 +90,17 @@ export function playTheftChallenge(skill, { anchor = null, rng = Math.random } =
     active = false;
     resolveDone(act.report());
   };
+  const elapsed = () => {
+    const now = performance.now();
+    const dt = last === null ? 0 : (now - last) / 1000;
+    last = doc.pointerLockElement ? null : now;
+    return last === null ? 0 : dt;
+  };
   const press = (x, y) => {
-    let hit = false;
-    if (shownAt) {
-      const off = offsetOf(MINE_POINTS[act.state.glint], act.state.aim, shownAt.focal);
-      const radius = reachPx(MINE_ACT.radiusDeg, shownAt.focal);
-      hit = Math.hypot(x - shownAt.x - off[0], y - shownAt.y - off[1]) <= radius;
-    }
-    act.tick(0, { attack: true, hit });
+    const zone = shownAt && hud.element.querySelector('.prof-glint > .prof-zone')?.getBoundingClientRect();
+    const hit = !!zone && zone.width > 0
+      && Math.hypot(x - zone.left - zone.width / 2, y - zone.top - zone.height / 2) <= zone.width / 2;
+    act.tick(elapsed(), { attack: true, hit });
     if (act.state.done) finish();
     else draw();
   };
@@ -130,10 +131,8 @@ export function playTheftChallenge(skill, { anchor = null, rng = Math.random } =
     swallow(e);
     if (e.code === 'Escape') miss();
   };
-  const step = (now) => {
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
-    if (!doc.pointerLockElement) act.tick(dt);
+  const step = () => {
+    act.tick(elapsed());
     if (act.state.done) { finish(); return; }
     shownAt = locate();
     draw();

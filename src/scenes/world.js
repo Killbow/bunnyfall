@@ -7649,6 +7649,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
   });
   var modes = createWorldModes({
+    exteriorWatch: cityGuards,
     honorLantern,
     honorAura: (proof) => wearHonorAura(proof, { io: insigniaIo(), adopt: insigniaAdopt, refresh: insigniaSelf, say: (line) => townTalk.say(line) }).catch(() => townTalk.say(t('honor.aura.unavailable', 'Hearthfire could not be added to your wardrobe.'))),
     honorMap: () => {

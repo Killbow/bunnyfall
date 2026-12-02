@@ -23,6 +23,8 @@ ${R} .prof-under { position: absolute; left: 0; top: calc(20px * ${S}); transfor
   align-items: center; gap: calc(3px * ${S}); white-space: nowrap; }
 ${R} .prof-under:empty { display: none; }
 ${R} .prof-pips { display: flex; justify-content: center; gap: calc(4px * ${S}); }
+${R} .prof-theft-clock { width: 100%; height: calc(3px * ${S}); background: rgba(5,6,8,0.65); box-shadow: 0 0 0 1px ${T.outline}; }
+${R} .prof-theft-remaining { height: 100%; background: ${T.brassHi}; }
 ${R} .prof-pip, ${R} .prof-slot { width: calc(6px * ${S}); height: calc(6px * ${S}); transform: rotate(45deg); background: rgba(5,6,8,0.55);
   box-shadow: 0 0 0 1px ${T.outline}, inset 0 0 0 1px ${T.stoneMid}; }
 ${R} .prof-pip.on, ${R} .prof-slot.found { background: ${T.brass}; box-shadow: 0 0 0 1px ${T.outline}, inset 0 0 0 1px ${T.brassHi}; }
@@ -41,7 +43,7 @@ ${R} .prof-face { position: absolute; left: 0; top: 0; width: 0; height: 0; marg
 ${R} .prof-point { position: absolute; width: calc(5px * ${S}); height: calc(5px * ${S}); aspect-ratio: auto; margin: calc(-2.5px * ${S}) 0 0 calc(-2.5px * ${S});
   border-radius: 50%; background: rgba(233,228,217,0.6); box-shadow: 0 0 0 1px ${T.outline}; }
 ${R} .prof-point.first { width: calc(7px * ${S}); height: calc(7px * ${S}); margin: calc(-3.5px * ${S}) 0 0 calc(-3.5px * ${S}); background: ${T.brassHi}; }
-${R} .prof-glint { position: absolute; width: calc(9px * ${S}); height: calc(9px * ${S}); aspect-ratio: auto; margin: calc(-4.5px * ${S}) 0 0 calc(-4.5px * ${S});
+${R} .prof-glint { --prof-glint-size: calc(9px * ${S}); position: absolute; width: var(--prof-glint-size); height: var(--prof-glint-size); aspect-ratio: auto; margin: calc(-4.5px * ${S}) 0 0 calc(-4.5px * ${S});
   border-radius: 50%; background: #fff6d8; box-shadow: 0 0 0 1px ${T.outline}, 0 0 6px 2px rgba(243,207,134,0.75); animation: none; }
 ${R} .prof-glint::before { content: ''; position: absolute; left: 50%; top: 50%; width: 260%; height: 2px; transform: translate(-50%, -50%);
   background: linear-gradient(90deg, transparent, #fff6d8 40% 60%, transparent); animation: prof-twinkle 0.5s ease-in-out infinite alternate; }

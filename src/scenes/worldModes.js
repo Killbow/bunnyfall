@@ -41,7 +41,7 @@ import { isOnlinePage } from '../platform/onlineLane.js';   // RESURRECT1: the s
 import { horseCareRules } from '../systems/upkeep/upkeepSwitch.js';   // STEED1: a Stable prices its horses by what they are while horses are cared for (HORSE-TIERS: any tier but Off, through the one accessor)
 import { bloodDecalDeps } from '../combat/bloodSwitch.js';   // BLOOD1a
 import { createBloodMarks } from '../combat/bloodMarks.js';   // BLOOD1a
-import { doorWorldAabb, doorWorldPosition, doorWorldNormal, interiorLanding, exteriorLanding, dungeonEntranceLanding, climbLadder, floorLanding, repositionFeetY, standsOnFloor, interiorVoidRescue, standFromVoid, NOTHING_OF_VALUE_TEXT, INTERIOR_VOID_TEXT, dungeonVoidText } from '../player/enterExit.js';   // FIELD BUGS 2026-10-04d VOID-ENTRY: the floor a landing stands on, the failsafe, and their two lines; FIELD BUGS 2026-10-19f VOID-DUNGEON: the dungeon's line
+import { doorWorldAabb, doorWorldPosition, doorWorldNormal, interiorLanding, interiorArrival, exteriorLanding, exteriorArrival, dungeonEntranceLanding, climbLadder, floorLanding, repositionFeetY, standsOnFloor, interiorVoidRescue, standFromVoid, NOTHING_OF_VALUE_TEXT, INTERIOR_VOID_TEXT, dungeonVoidText } from '../player/enterExit.js';   // FIELD BUGS 2026-10-04d VOID-ENTRY: the floor a landing stands on, the failsafe, and their two lines; FIELD BUGS 2026-10-19f VOID-DUNGEON: the dungeon's line
 import { WORLD_FRAME } from '../render/renderer.js';   // AUDIT-EL F5
 import { STREAMING_TERRAIN_SCALE, DEFAULT_TERRAIN_SCALE } from '../world/terrainSampler.js';   // TERRAIN-SCALE1: the interior cache's frame and the ground its legacy heights stood on
 import { climbRigInput } from '../player/climbPose.js';   // CLIMB6: the body's limbs on the climb
@@ -302,7 +302,7 @@ import { buildingIsUnlocked, buildingLockValue, isBuildingOpen, lockedExteriorDo
 import { peopleAreVisible, updateNpcPresence } from '../characters/interiorPeople.js';   // P1: AddPeople's visibility tail   // ROAD-B B5: OnPop's presence re-roll
 import { lookAtLockText, isActionDoorObject } from '../world/actionSystem.js';   // AUDIT 63 F42: GetComponent<DaggerfallActionDoor>() with a name
 import { tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';   // CG2: the break-in tally
-import { theftBasket, privatePropertyTheft, shopShelfTheft } from '../justice/theft.js';   // PT1: the two stealing laws
+import { banShopForTheft, shopTheftBanText, theftBasket, privatePropertyTheft, shopShelfTheft, theftCaughtText } from '../justice/theft.js';
 import { playTheftChallenge } from '../ui/theftChallenge.js';
 import { buildingGreeting, shopQualityPresentation } from '../talk/buildingGreeting.js';
 import { setUnleveledLootWorld, unleveledLootPreTransition, unleveledLootExteriorTransition } from '../items/unleveledLoot.js';   // UL1: PlayerEnterExit's world and its transition events   // BG1: the shop quality + the householder's greeting
@@ -3722,6 +3722,15 @@ export function createWorldModes(host) {
     const room = interiorCtx;
     return () => mode === 'interior' && room === interiorCtx ? townTalk.theftAnchor(at) : null;
   }
+  function recordInteriorTheft(building) {
+    setCrimeCommitted(playerEntity, CRIMES.Theft);
+    if (isShop(building?.buildingType) && banShopForTheft(playerEntity, homeIdOf(building), stockedToday())) host.saveSoon?.();
+  }
+  function reportInteriorTheft(building) {
+    recordInteriorTheft(building);
+    host.spawnCityGuards?.(true);
+    say(theftCaughtText(!!host.spawnCityGuards));
+  }
   function openShelf(i, at = null) {
     const b = interiorBuilding;
     const shelf = interiorCtx?.shelves[i];
@@ -3771,11 +3780,7 @@ export function createWorldModes(host) {
           if (shelfBefore && shopShelfTheft(shelfBefore, shelf.items)) {
             tallyCrimeGuildRequirements(playerEntity, true, 1);
             const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor: theftAnchor });
-            challenge?.then((r) => {
-              if (!r.detected) return;
-              setCrimeCommitted(playerEntity, CRIMES.Theft);
-              host.spawnCityGuards?.(true);
-            });
+            challenge?.then((r) => { if (r.detected) reportInteriorTheft(b); });
           }
           decorDeliverCarried();   // DECOR2b: furniture taken off the shelf is delivered, never carried
         },
@@ -4014,11 +4019,12 @@ export function createWorldModes(host) {
       // at AddHUDText's 2-second delay (:918, :925), the same seam the
       // shop-quality lines take.
       stealRefusal: () => b.noSteal ?? null,   // AUDIT MERCHANT-YARDS Y1: a counter whose keeper never looks away (a yard's) answers the window's Steal with its word, and nothing moves
+      discardFailedTheft: !road && isShop(b.buildingType),
       theftAnchor,
       pickpocketSkill: () => skillValue(playerEntity, SKILLS.Pickpocket),
       tallyPickpocket: (n) => tallySkill(playerEntity, SKILLS.Pickpocket, n),
       tallyCrimeGuild: (a, n) => tallyCrimeGuildRequirements(playerEntity, a, n),
-      crimeTheft: () => setCrimeCommitted(playerEntity, CRIMES.Theft),
+      crimeTheft: () => recordInteriorTheft(b),
       spawnCityGuards: (flag) => host.spawnCityGuards?.(flag),
       say: (line, seconds) => townTalk?.say?.(line, seconds),
       icons: { getTexture, uploadRecord, textures: renderer.textures },
@@ -4045,6 +4051,7 @@ export function createWorldModes(host) {
         },
         crimeTheft: () => road.caught?.(),
         spawnCityGuards: () => {},
+        theftGuards: false,
       } : {}),
     });
   }
@@ -7424,7 +7431,7 @@ export function createWorldModes(host) {
    * the next line - so the sixth mode turns the suite red rather than
    * leaking a street.
    */
-  const setMode = (next) => { tavernService.frame(false, false); dropDoorCache(); if (next !== mode) interiorWeapon.silenceTorch();   /* DISC6: the building's rig leaves the frame - its torch loop with it */ if (next !== 'interior') closeCardWatches();   /* CARDS5: the watched tables' cloths go with the interior */ if (next !== 'interior') closeGambitWatches();   /* KG5: and the watched boards */ if (next !== 'interior') { _arrowsCtx = null; interiorArrows.clear(); cardLookedCtx = null; cardStandsDue.clear(); gambitStandsDue.clear(); } if (next !== 'dungeon') { _crownTried = null; arenaWall = null; _arenaStage = _arenaStageCtx = null; _pitStage = _pitStageCtx = null; }   /* MEM-AUDIT (2026-10-23): THE PLACE LEFT IS LET GO - each latches the context it was made in and is read only against the live one, so it stood unread to the next place of its kind, holding the whole torn-down room or castle (its collider, its batch's arrays, its foes: 11-16 MB for Daggerfall's or Wayrest's castle) */ mode = next; if (next !== 'interior') { privateVisitRoom = null; privateVisitOwner = null; } };
+  const setMode = (next) => { host.exteriorWatch?.cancelDoorPursuit(); tavernService.frame(false, false); dropDoorCache(); if (next !== mode) interiorWeapon.silenceTorch();   /* DISC6: the building's rig leaves the frame - its torch loop with it */ if (next !== 'interior') closeCardWatches();   /* CARDS5: the watched tables' cloths go with the interior */ if (next !== 'interior') closeGambitWatches();   /* KG5: and the watched boards */ if (next !== 'interior') { _arrowsCtx = null; interiorArrows.clear(); cardLookedCtx = null; cardStandsDue.clear(); gambitStandsDue.clear(); } if (next !== 'dungeon') { _crownTried = null; arenaWall = null; _arenaStage = _arenaStageCtx = null; _pitStage = _pitStageCtx = null; }   /* MEM-AUDIT (2026-10-23): THE PLACE LEFT IS LET GO - each latches the context it was made in and is read only against the live one, so it stood unread to the next place of its kind, holding the whole torn-down room or castle (its collider, its batch's arrays, its foes: 11-16 MB for Daggerfall's or Wayrest's castle) */ mode = next; if (next !== 'interior') { privateVisitRoom = null; privateVisitOwner = null; } };
   function exteriorDoorTargets() {
     const gen = doorGeneration?.();
     if (gen !== undefined && _doorCache && _doorCache.gen === gen) return _doorCache;
@@ -8130,6 +8137,8 @@ export function createWorldModes(host) {
       // deliberately: refusing entry on missing data would strand a
       // player where DFU always has BuildingSummary.
       if (bd && bd.buildingType != null) {
+        const theftBan = isShop(bd.buildingType) ? shopTheftBanText(playerEntity, homeIdOf(bd), stockedToday()) : null;
+        if (theftBan) { setMidScreenText(theftBan); return true; }
         if (locId) discoverBuilding(locId, bd, null, questBuildingSource);   // AUDIT 63 F49: PlayerEnterExit.cs:1032's call takes the quest name-override arm (PlayerGPS.cs:945-959)
         if (!isBash && host.courtDoor?.press(bd, verb)) return true;   // BUNNYFALL VAMPIRE EXPANSION, PHASE 3: the Court's window
         if (!isBash && host.farmDoor?.press(bd, verb, { asked: homeAsked, listed, mode: getInteractionMode(), onward: () => activateStaticDoor(hit, entries, false, { listed }) })) return true;
@@ -8731,6 +8740,8 @@ export function createWorldModes(host) {
    * @param {((plan: string, build: () => Promise<any>) => any) | null} [pre]
    */
   async function interiorTransition(hit, entries, restore, live, pre = null) {
+    const followingWatch = !restore && !pre && mode === 'exterior' && !hit.bazaarPortal && !hit.sailingCabin
+      ? host.exteriorWatch?.doorPursuers(player.pos, player.height) : null;
     // TR5: TransportManager.HandleTransition (:196-202) - a BUILDING
     // interior puts you back on foot. The law shipped in TR1 with no
     // caller; this is it.
@@ -8928,8 +8939,9 @@ export function createWorldModes(host) {
       if (!live()) { abandonContext(ctx); return false; }   // AUDIT 68 X3-transition-build-race: the world moved under the build (a load, a teleport) - nothing is published
       const siblings = bazaarRoom ? [exitHit] : entries.filter((e) =>
         e.dfBlock === exitHit.dfBlock && e.recordIndex === exitHit.recordIndex);   // MAGIC-TAVERN: the door walked in by, whichever hall is behind it
-      const landing = interiorLanding(   // FIELD BUGS 2026-10-04d VOID-ENTRY: only a spot with a floor under it (enterExit.js) - the town mods' rooms keep the building's own exterior model, whose door faces OUT, and nearest the enter marker DFU's landing stood over nothing; a room with nowhere to stand is refused, its line DFU's for a room it cannot lay out
+      const arrival = interiorArrival(   // FIELD BUGS 2026-10-04d VOID-ENTRY: only a spot with a floor under it (enterExit.js) - the town mods' rooms keep the building's own exterior model, whose door faces OUT, and nearest the enter marker DFU's landing stood over nothing; a room with nowhere to stand is refused, its line DFU's for a room it cannot lay out
         doorWorldPosition(hit.door), ctx.enterMarkers, ctx.doors, (p) => standsOnFloor(ctx.collider, p)) ?? void say(NOTHING_OF_VALUE_TEXT);
+      const landing = arrival?.feet;
       // NT1 (F054): the context is fully built - GPU billboard batches,
       // voxelfolk meshes - and `interiorCtx` is not yet assigned, so a
       // throw here used to leak the whole build on EVERY E-press at
@@ -9052,6 +9064,7 @@ export function createWorldModes(host) {
       if (!bazaarRoom) interiorNav.mount(ctx, spot);
       _hccLanded = true; host.horseCart?.()?.handleSuccessfulInteriorTransition({ type: 'ToBuildingInterior', buildingKey: interiorBuilding?.buildingKey ?? 0 });   // HCC: OnTransitionInterior [IL_99ac] - the wagon parks, the horse waits, the access id is this building's
       setMode('interior');
+      if (followingWatch?.length) interiorGuards.followThroughDoor(followingWatch, floored, arrival.normal ?? doorWorldNormal(hit.door).map((n) => -n));
       host.unlockOn?.();   // AUDIT 62 F16/F28: the lock never outlives a mode change (its pin wants this on the next line)
       mwViewTransition('Interior');   // AUDIT-EOTB2: AutoTogglePerspective.OnTransitionInterior, on the building's door (PlayerEnterExit.OnTransitionInterior)
       setWeaponPose(interiorWeapon.playerWeapon, host.weaponPose?.() ?? null);   // JAN1: the pose is the PLAYER's - the interior rig takes the pair the exterior rig held (DFU has one WeaponManager)
@@ -9351,7 +9364,7 @@ export function createWorldModes(host) {
           // openLoot() through the arm above with `privateProperty`
           // false, and is never a theft.
           let fresh = false;   // AUDIT WORLD6a A5: this open rolled the new day's stock (said at the window, not at the roll)
-          const openLoot = (privateProperty = false, challenged = false) => {
+          const openLoot = (privateProperty = false) => {
             if (privateProperty) interiorLootBirth(interiorCtx, key, _intShared);   // OUTDOOR-LOOT: the Yes mints the held roll as the room's and composes it into the cupboard - BEFORE the keeping below is taken, or a first opener's theft marks read an empty one
             const before = privateProperty && !cromwarkLooted(b) ? new Set(c.items ?? []) : null;   // STOLEN-GOODS AUDIT S1: the owner's keeping - the mark's and the basket's one Set
             const win = interiorInventory({
@@ -9367,10 +9380,7 @@ export function createWorldModes(host) {
                 // The member's own order: the tally is first and is not
                 // conditional on the roll.
                 tallyCrimeGuildRequirements(playerEntity, true, 1);
-                if (!challenged && out.detected) {
-                  setCrimeCommitted(playerEntity, CRIMES.Theft);
-                  host.spawnCityGuards?.(true);
-                } else if (!out.detected) tallySkill(playerEntity, SKILLS.Pickpocket, 1);
+                if (!out.detected) tallySkill(playerEntity, SKILLS.Pickpocket, 1);
               },
             });
             if (win && privateProperty) c.openedOn = c.stockedDate;   // UXB1-O: this character has seen this stock (shopStock.js stockSearched)
@@ -9414,8 +9424,8 @@ export function createWorldModes(host) {
                 const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor: theftAnchor });
                 if (!challenge) { openLoot(true); return; }
                 challenge.then((r) => {
-                  if (r.detected) { setCrimeCommitted(playerEntity, CRIMES.Theft); host.spawnCityGuards?.(true); }
-                  openLoot(true, true);
+                  if (r.detected) reportInteriorTheft(b);
+                  openLoot(true);
                 });
               },   // PrivateProperty_OnButtonClick (:1085-1093): the loot-target inventory
               onNo: () => {},                // ...else LootTarget = null - nothing is claimed
@@ -9433,11 +9443,11 @@ export function createWorldModes(host) {
     // CONTROLLER standing at floor + height * 0.65 (the same
     // FixStanding constant P6 dug out for ClimbLadder), not the feet.
     if (interiorCabin) return exitInteriorNow();
-    const landing = exteriorLanding(
+    const arrival = exteriorArrival(
       [player.pos[0], player.pos[1] + 1.8 * 0.65, player.pos[2]],
       exitReturn.siblings.map((e) => e.door));
-    if (!landing) { console.error('exit: no exterior landing (empty sibling doors)'); return false; }   // tryEnter guards its landing; this path was unguarded - a null here killed the frame loop
-    return exitInteriorNow(landing);
+    if (!arrival) { console.error('exit: no exterior landing (empty sibling doors)'); return false; }   // tryEnter guards its landing; this path was unguarded - a null here killed the frame loop
+    return exitInteriorNow(arrival.feet, arrival.normal);
   }
   /** UNSTUCK1: split from tryExit's tail so a caller with no ray at all
    *  (the console command below) can leave through the SAME door the
@@ -9447,7 +9457,7 @@ export function createWorldModes(host) {
    *  position with no click at all. `landing` is an optional
    *  precomputed one so tryExit above does not pay for a second
    *  `exteriorLanding` call it already made. */
-  function exitInteriorNow(landing = null) {
+  function exitInteriorNow(landing = null, exitNormal = null) {
     const caravanOut = isCaravanRoom(interiorCabin);   // WAGONS1: out of the caravan's door, onto the ground behind it
     const cabinLanding = interiorCabin ? (caravanOut ? host.caravanRoom?.returnToWagon(interiorCabin) : host.sailingCabin?.returnToDeck(interiorCabin, privateVisitOwner)) : null;
     if (interiorCabin && !cabinLanding) { say(caravanOut ? CARAVAN_TEXT.notHere : 'Your ship is not available at this location.'); return false; }
@@ -9458,6 +9468,7 @@ export function createWorldModes(host) {
         exitReturn.siblings.map((e) => e.door));
       if (!landing) { console.error('unstuck: no exterior landing (empty sibling doors)'); return false; }
     }
+    const followingWatch = exitNormal && !interiorCabin && !interiorCtx?.bazaarBetwixt ? interiorGuards?.doorPursuers() : null;
     // P1: CacheScene (:860) - BEFORE the teardown, while the shelves
     // and the action objects are still alive to be read.
     unleveledLootPreTransition();   // UL1: OnPreTransition (TransitionExterior)
@@ -9512,6 +9523,7 @@ export function createWorldModes(host) {
     if (cabinLanding) cam.yaw = cabinLanding.yaw;
     host.horseCart?.()?.handleExteriorTransition();   // HCC: OnTransitionExterior / OnTransitionDungeonExterior [IL_9ae4] - the interior access closes, the following horse resumes
     setMode('exterior');
+    if (followingWatch?.length) host.exteriorWatch?.followThroughDoor(followingWatch, player.pos, exitNormal);
     host.unlockOn?.();   // AUDIT 62 F16/F28: the lock never outlives a mode change
     destroyWorldPlaque();   // WORLD-HOVER: a DOM overlay stays painted unless it is told otherwise (AUDIT 64 F37) - and the exterior arm is not the plaque's host, so it has no frame in which to hide it
     host.applyWeaponPose?.(weaponPoseOf(interiorWeapon.playerWeapon));   // JAN1: and the exterior rig takes the pair back

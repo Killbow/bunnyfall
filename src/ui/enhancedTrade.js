@@ -35,12 +35,12 @@ import { isBound, boundText } from '../items/itemBound.js';
 import { getBool } from '../platform/settings.js';
 import { dateFromClassicMinutes, dateString } from '../world/gameDate.js';
 import { ownTimeLeftText, ownTimeLeftShort } from '../world/worldTick.js';
-import { shopliftAttempt } from '../justice/theft.js';
+import { settleShoplift, shopliftAttempt } from '../justice/theft.js';
 import { markStolen } from '../justice/stolenGoods.js';
 import { entityMaxEncumbrance } from '../combat/formulas.js';
 import { cannotRemoveItemText } from '../items/createItem.js';
 import { questTransferRefused, TABS, tabAccepts } from './nativeInventory.js';
-import { initialTradeTab, stealSuccessText, stealFailureText } from './nativeTrade.js';
+import { initialTradeTab, stealSuccessText } from './nativeTrade.js';
 import { expandGuildMacros } from '../guilds/guildServiceActions.js';
 import { firstName } from '../talk/talkSession.js';
 import { t } from './textManager.js';
@@ -406,33 +406,34 @@ function deliverFurniture(list, one = null) {
 }
 
 function runSteal() {
-  const items = stealTargets();
+  const items = [...stealTargets()];
   if (theftPending || !items.length || deps.stealRefusal?.()) return;
+  const staged = basket.length > 0;
+  const source = staged ? basket : deps.shelfItems();
   const ctx = deps.priceCtx?.() ?? {};
-  const out = shopliftAttempt({ basket: items, pickpocketSkill: deps.pickpocketSkill?.() ?? 0, shopQuality: ctx.quality ?? 0 });
+  const skill = deps.pickpocketSkill?.() ?? 0;
   deps.tallyPickpocket?.(1);
+  const { success } = shopliftAttempt({ basket: items, pickpocketSkill: skill, shopQuality: ctx.quality ?? 0 });
   const owner = host;
   const finish = (detected) => {
     if (host !== owner) return;
     theftPending = false;
-    if (!out.caught) {
-      deps.say?.(stealSuccessText(), 2);
+    settleShoplift({ success, detected, source, items, hooks: deps, successText: stealSuccessText, take: () => {
+      if (!items.every((item) => source.includes(item))) return false;
       markStolen(items);
-      if (basket.length) { deliverFurniture(basket); transferAll(basket, deps.packItems()); }
-      else if (!deliverFurniture(deps.shelfItems(), items[0])) move(items[0], deps.shelfItems(), deps.packItems());
+      if (staged) { deliverFurniture(source); transferAll(source, deps.packItems()); }
+      else if (!deliverFurniture(source, items[0])) move(items[0], source, deps.packItems());
       selected = null;
-      deps.tallyCrimeGuild?.(true, 1);
-    } else deps.say?.(stealFailureText(), 2);
-    if (detected) { deps.crimeTheft?.(); deps.spawnCityGuards?.(true); }
+    } });
     close();
   };
-  const challenge = playTheftChallenge(deps.pickpocketSkill?.() ?? 0, { anchor: deps.theftAnchor });
+  const challenge = playTheftChallenge(skill, { anchor: deps.theftAnchor });
   if (challenge) {
     theftPending = true;
     if (deps.theftAnchor) owner.style.visibility = 'hidden';
     challenge.then((r) => finish(r.detected));
   }
-  else finish(out.caught);
+  else finish(false);
 }
 
 function castIdentifySpell() {

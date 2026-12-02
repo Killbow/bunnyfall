@@ -11,6 +11,7 @@ import { localizedText, getLocalizedEnemyName } from '../ui/textManager.js';
 import { sparedByPlayer } from '../combat/friendlyFire.js';
 import { skillValue, SKILLS } from '../characters/skills.js';
 import { playTheftChallenge, theftChallengeActive, trackTheftVictim } from '../ui/theftChallenge.js';
+import { theftCaughtText } from '../justice/theft.js';
 
 export const YOU_SEE_A_TEXT = 'You see a %s.';
 export const YOU_SEE_PROPER_TEXT = 'You see %s.';
@@ -75,20 +76,21 @@ export function activateMobileEnemy(foe, distance, mode, player, {
   if (distance > PICKPOCKET_DISTANCE) { midScreen?.(tooFarAwayText()); return true; }
   if (theftChallengeActive()) return true;
   entity.pickpocketAttempted = true;
-  const finish = (detected, challenged) => {
-    const r = pickpocket(player, { target: entity, rolls, nothingText, crimeOnFailure: !challenged });
-    if (r.modal) modal?.(r.message); else hud?.(r.message);
-    if (challenged ? detected : !r.success) {
+  const finish = (detected) => {
+    const r = pickpocket(player, { target: entity, rolls, nothingText });
+    if (detected) {
+      hud?.(theftCaughtText(false));
       // The hostile read comes before makeEnemiesHostile, which flips this enemy too.
       if (!foe.ai?.isHostile) makeEnemiesHostile?.();
       foe.ai?.makeEnemyHostileToAttacker?.(PLAYER_TARGET, playerFeet ?? null);
       // The ally revert on the entity is the second half of the hostile call and runs here as well.
       if (foe.ai) resetAllyTeamOnPlayerAttack(foe.ai, foe.entity, foe.mobileType);
     }
+    if (r.modal) modal?.(r.message); else hud?.(r.message);
   };
   const challenge = playTheftChallenge(skillValue(player, SKILLS.Pickpocket), { anchor: theftTarget });
-  if (challenge) challenge.then((r) => finish(r.detected, true));
-  else finish(false, false);
+  if (challenge) challenge.then((r) => finish(r.detected));
+  else finish(false);
   return true;
 }
 

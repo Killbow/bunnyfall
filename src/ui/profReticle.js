@@ -85,17 +85,31 @@ function arc(k, parent, cls, r = ARC_PX) {
 }
 
 function mineMarks(k, rc, under, act) {
+  const theft = act.state.kind === 'theft';
   const face = k.div('prof-face prof-rockface', rc);
   const points = MINE_POINTS.map(() => k.div('prof-point', face));
   const zones = points.map((n) => k.div('prof-zone', n));
   const flash = burst(k, rc, 'prof-burst prof-strike');
-  let setPips = pips(k, under, act.state.need), need = act.state.need, seen = 0, zoneFor = -1;
+  let setPips = pips(k, under, act.state.need), need = act.state.need;
+  const clock = theft ? k.div('prof-theft-clock', under) : null;
+  const remaining = clock ? k.div('prof-theft-remaining', clock) : null;
+  let seen = 0, zoneFor = -1;
   return {
     update(a, st, ctx) {
-      if (st.need !== need) { need = st.need; under.replaceChildren(); setPips = pips(k, under, need); }
+      if (st.need !== need) {
+        need = st.need;
+        under.replaceChildren();
+        setPips = pips(k, under, need);
+        if (clock) under.append(clock);
+      }
       if (ctx.focal !== zoneFor) {
         zoneFor = ctx.focal;
-        const d = `${r1(2 * reachPx(MINE_ACT.radiusDeg, ctx.focal))}px`;
+        const outer = r1(2 * reachPx(MINE_ACT.radiusDeg, ctx.focal));
+        const share = theft ? st.skillFraction : 1;
+        const glint = 'var(--prof-glint-size)';
+        const d = theft
+          ? `calc(${glint} * ${1 - share} + max(${glint}, ${outer}px) * ${share})`
+          : `${outer}px`;
         for (const z of zones) { z.style.width = d; z.style.height = d; }
       }
       points.forEach((n, i) => {
@@ -103,6 +117,10 @@ function mineMarks(k, rc, under, act) {
         setClass(n, i === st.glint ? `prof-glint${ctx.reduced ? ' still' : ''}` : 'prof-point');
       });
       setPips(Math.min(st.points, st.need));
+      if (clock && remaining) {
+        show(clock, st.glintLeft !== null);
+        if (st.glintLeft !== null) remaining.style.width = pc(st.glintLeft / st.glintS);
+      }
       if (st.strikes > seen) { seen = st.strikes; flash.fire([0, 0], st.last === 'glint' ? 'gold' : ''); }
       flash.frame();
     },

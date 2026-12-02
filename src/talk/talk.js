@@ -3,6 +3,7 @@
 import { SOCIAL_GROUP_COUNT, FACTION_TYPES, SOCIAL_GROUPS, GUILD_GROUPS } from '../formats/factionFile.js';
 import { racialSuppressCrime } from '../afflictions/lycanthropy.js';
 import { CRIMES } from '../justice/crimes.js';
+import { theftEmptyText } from '../justice/theft.js';
 import { tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';
 import { dressTempleBonus } from '../justice/clothingStanding.js';
 import { calculatePickpocketingChance, dice100 } from '../combat/formulas.js';
@@ -172,7 +173,7 @@ export function markPickpocketCrime(player) {
   return true;
 }
 
-export function pickpocket(player, { target = null, rolls = Math.random, nothingText = () => 'You found nothing valuable.', crimeOnFailure = true } = {}) {
+export function pickpocket(player, { target = null, rolls = Math.random, nothingText = () => 'You found nothing valuable.' } = {}) {
   tallySkill(player, SKILLS.Pickpocket, 1);
   const chance = calculatePickpocketingChance(skillValue(player, SKILLS.Pickpocket), player.level,
     target ? target.level ?? 0 : null);
@@ -187,8 +188,7 @@ export function pickpocket(player, { target = null, rolls = Math.random, nothing
     }
     return { success: true, gold: 0, modal: true, message: nothingText() };
   }
-  if (!target && crimeOnFailure) markPickpocketCrime(player);
-  return { success: false, gold: 0, modal: false, message: 'You are not successful.' };
+  return { success: false, gold: 0, modal: false, message: theftEmptyText() };
 }
 
 // A first child that is an Individual is the ruler. Otherwise the ruler is generated, seeded from rulerNameSeed:

@@ -362,10 +362,11 @@ export class EnemyAI {
       this._trackPredictedPos();
       return;
     }
-    if (this.detected && !this.inSight && this._rayHeard === null) {
+    const listening = !this.inSight && this._listenForTarget(senses);
+    if (listening && this._rayHeard === null) {
       this._rayHeard = canHearTarget(this.collider, this.feet, this.height, playerFeet, this._dist, this.centreOffset, this._targetCentreOffset());
     }
-    const inEarshot = this.detected && !this.inSight && this._rayHeard === true;
+    const inEarshot = listening && this._rayHeard === true;
     if (!this._blocked && (this.inSight || inEarshot)) {
       this.detected = true;
       this.lastKnownTargetPos = [playerFeet[0], playerFeet[1], playerFeet[2]];
@@ -378,6 +379,8 @@ export class EnemyAI {
 
     this._trackPredictedPos();
   }
+
+  _listenForTarget(_senses) { return this.detected; }
 
   _encounterEdge() {
     if (this._armedTargeting && this._targetCandidate && (!this._targetCandidate.isPlayer || this._targetCandidate.isPeer === true)) return;

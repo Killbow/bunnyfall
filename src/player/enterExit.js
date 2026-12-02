@@ -80,6 +80,10 @@ export const dungeonVoidText = () => t('player.dungeonVoid', DUNGEON_VOID_TEXT);
  * @returns {[x,y,z]|null}
  */
 export function interiorLanding(exteriorDoorPos, enterMarkers, interiorDoors, standsAt = null) {
+  return interiorArrival(exteriorDoorPos, enterMarkers, interiorDoors, standsAt)?.feet ?? null;
+}
+
+export function interiorArrival(exteriorDoorPos, enterMarkers, interiorDoors, standsAt = null) {
   let check = exteriorDoorPos;
   const markers = enterMarkers.map((m) => ({ pos: m }));
   const marker = closest(markers, check);
@@ -91,24 +95,24 @@ export function interiorLanding(exteriorDoorPos, enterMarkers, interiorDoors, st
   if (standsAt) {
     for (const d of byDistance(doors, check)) {
       const at = [d.pos[0] + d.normal[0] * ENTER_DOOR_OFFSET, d.pos[1] + d.normal[1] * ENTER_DOOR_OFFSET, d.pos[2] + d.normal[2] * ENTER_DOOR_OFFSET];
-      if (standsAt(at)) return at;
+      if (standsAt(at)) return { feet: at, normal: d.normal };
     }
     for (const m of byDistance(markers, exteriorDoorPos)) {
       const at = [m.pos[0], m.pos[1] + MARKER_UP_OFFSET, m.pos[2]];
-      if (standsAt(at)) return at;
+      if (standsAt(at)) return { feet: at, normal: null };
     }
     return null;
   }
   const door = closest(doors, check);
   if (door) {
-    return [
+    return { feet: [
       door.pos[0] + door.normal[0] * ENTER_DOOR_OFFSET,
       door.pos[1] + door.normal[1] * ENTER_DOOR_OFFSET,
       door.pos[2] + door.normal[2] * ENTER_DOOR_OFFSET,
-    ];
+    ], normal: door.normal };
   }
   if (marker) {
-    return [marker.pos[0], marker.pos[1] + MARKER_UP_OFFSET, marker.pos[2]];
+    return { feet: [marker.pos[0], marker.pos[1] + MARKER_UP_OFFSET, marker.pos[2]], normal: null };
   }
   return null;
 }
@@ -198,17 +202,21 @@ export function climbLadder(playerPos, markers, markerTypes) {
 }
 
 export function exteriorLanding(playerPos, buildingDoors) {
+  return exteriorArrival(playerPos, buildingDoors)?.feet ?? null;
+}
+
+export function exteriorArrival(playerPos, buildingDoors) {
   const doors = buildingDoors.map((d) => ({
     pos: doorWorldPosition(d),
     normal: doorWorldNormal(d),
   }));
   const door = closest(doors, playerPos);
   if (!door) return null;
-  return [
+  return { feet: [
     door.pos[0] + door.normal[0] * EXIT_DOOR_OFFSET,
     door.pos[1] + door.normal[1] * EXIT_DOOR_OFFSET,
     door.pos[2] + door.normal[2] * EXIT_DOOR_OFFSET,
-  ];
+  ], normal: door.normal };
 }
 
 export function floorLanding(collider, pos, maxDist = 10, extraHeight = 0) {

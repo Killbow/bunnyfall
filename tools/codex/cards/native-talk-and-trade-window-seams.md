@@ -27,7 +27,7 @@ traps:
   - "`_close` inserts an empty text token wherever the copied conversation indexes are not consecutive, and `addNoteTokens` in `src/ui/notebook.js` turns it into a line break. A bare-string entry is copied as an answer."
   - "`_markCopied` plays its own click on top of the one `press` already played, so marking a logbook row sounds twice. A right click marks every row and sounds once per row plus the press click."
   - "`draw` ends with `renderer.endUiRun()` so a foreign pass such as rain, sky, or grass drawn while the modal stays open never lands inside an open 2D run."
-  - "`_doSteal` finishes its transfer before calling `_close`, because `_close` clears the Buy basket back onto the shelf and would undo a successful theft."
+  - "`_doSteal` settles a shop theft before `_close` returns the remaining Buy basket to the shelf. Success transfers the goods, and a failed roll discards them."
   - "`_repairLabels` calls `updateRepairTimes` (`src/trade/repairService.js`) with `commit: false`, which writes nothing to the items, so it is safe every frame. A committing call updates stored repair times."
   - "_selectIndex returns early on the already selected row without calling _updateQuestion, so a double-click or OKAY on it logs the question the player-says panel already shows."
   - "click receives (vx, vy, rightButton, middle) from the host overlay slots, and the fourth is a boolean, never a clock. Double-click timing therefore reads _now() inside the window."

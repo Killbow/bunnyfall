@@ -25,7 +25,7 @@ import { cannotBeRepairedText, TRANSPORT_CANNOT_BE_REPAIRED_TEXT, interruptRepai
 import { localizedText } from './textManager.js';
 import { isFurnishing } from '../homes/decorFurnish.js';
 import { isSummoned, carriedWeight, totalWeight, transferAll, addItem } from '../items/inventory.js';
-import { shopliftAttempt } from '../justice/theft.js';
+import { settleShoplift, shopliftAttempt } from '../justice/theft.js';
 import { playTheftChallenge } from './theftChallenge.js';
 import { markStolen } from '../justice/stolenGoods.js';
 import { entityMaxEncumbrance } from '../combat/formulas.js';
@@ -62,9 +62,7 @@ export const initialTradeTab = (mode) => (mode === 'Identify' ? 'magic' : 'weapo
 export { LIST_SLOTS, CELL_X, CELL_W, SLOT_H, ARROW_H, DOWN_ARROW_Y };
 
 export const STEAL_SUCCESS_TEXT = 'You are successful.';
-export const STEAL_FAILURE_TEXT = 'You are not successful...';
 export const stealSuccessText = () => localizedText('stealSuccess', STEAL_SUCCESS_TEXT);
-export const stealFailureText = () => localizedText('stealFailure', STEAL_FAILURE_TEXT);
 
 export const TRADE_RECTS = Object.freeze({
   tabWeapons: INV_RECTS.tabWeapons,
@@ -380,28 +378,28 @@ export class NativeTradeWindow {
     const refused = this.hooks.stealRefusal?.() ?? null;
     if (refused) { this.hooks.say?.(refused, 2); return; }
     const ctx = this.hooks.priceCtx?.() ?? {};
-    const out = shopliftAttempt({
-      basket: this.basket,
-      pickpocketSkill: this.hooks.pickpocketSkill?.() ?? 0,
+    const skill = this.hooks.pickpocketSkill?.() ?? 0;
+    const items = [...this.basket];
+    this.hooks.tallyPickpocket?.(1);
+    const { success } = shopliftAttempt({
+      basket: items,
+      pickpocketSkill: skill,
       shopQuality: ctx.quality ?? 0,
     });
-    this.hooks.tallyPickpocket?.(1);
     const finish = (detected) => {
+      if (this.done) return;
       this._theftPending = false;
-      if (!out.caught) {
-        this.hooks.say?.(stealSuccessText(), 2);
+      settleShoplift({ success, detected, source: this.basket, items, hooks: this.hooks, successText: stealSuccessText, take: () => {
         // Mark the lot before transferAll, which merges it into the pack's stacks.
         markStolen(this.basket);
         this._deliverFurniture(this.basket);
         transferAll(this.basket, this.hooks.packItems());
-        this.hooks.tallyCrimeGuild?.(true, 1);
-      } else this.hooks.say?.(stealFailureText(), 2);
-      if (detected) { this.hooks.crimeTheft?.(); this.hooks.spawnCityGuards?.(true); }
+      } });
       this._close();
     };
-    const challenge = playTheftChallenge(this.hooks.pickpocketSkill?.() ?? 0, { anchor: this.hooks.theftAnchor });
+    const challenge = playTheftChallenge(skill, { anchor: this.hooks.theftAnchor });
     if (challenge) { this._theftPending = true; challenge.then((r) => finish(r.detected)); }
-    else finish(out.caught);
+    else finish(false);
   }
 
   _deliverFurniture(list) {

@@ -48,6 +48,7 @@ import { requestLook } from '../player/pointerLock.js';
 import { nativeMetrics, pointToNative } from '../ui/nativePanel.js';
 import { preloadExteriorAutomapArt } from '../ui/exteriorAutomapWindow.js';
 import { playTheftChallenge, theftChallengeActive, trackTheftVictim } from '../ui/theftChallenge.js';
+import { theftCaughtText } from '../justice/theft.js';
 
 export const TONE_NAMES = ['Polite', 'Normal', 'Blunt'];
 
@@ -368,23 +369,23 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
       if (dist > PICKPOCKET_DISTANCE) { setMidScreenText(tooFarAwayText()); return; }
       const person = target.person;
       person.pickpocketAttempted = true;
-      const crimeWas = playerEntity.crimeCommitted;
-      const finish = (detected, challenged) => {
+      const finish = (detected) => {
         const r = pickpocket(playerEntity, {
-          rolls, crimeOnFailure: !challenged,
+          rolls,
           nothingText: () => randomPooledText(FOUND_NOTHING_VALUABLE_TEXT_ID, 'You found nothing valuable.'),
         });
+        if (detected) {
+          livingTalk?.caught?.(person);
+          const watch = !person.living?.town?.roadside && markPickpocketCrime(playerEntity) && !!onCrime;
+          if (watch) onCrime();
+          hud.add(theftCaughtText(watch));
+        }
         if (r.modal) showOverlay(new ActionTextBox(String(r.message).split('\n')));
         else hud.add(r.message);
-        if (challenged ? detected : !r.success) {
-          livingTalk?.caught?.(person);
-          if (!person.living?.town?.roadside) { if (challenged) markPickpocketCrime(playerEntity); onCrime?.(); }
-          else playerEntity.crimeCommitted = crimeWas;
-        }
       };
       const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor });
-      if (challenge) challenge.then((r) => finish(r.detected, true));
-      else finish(false, false);
+      if (challenge) challenge.then((r) => finish(r.detected));
+      else finish(false);
       return;
     }
     const sup0 = racialSuppressTalk(playerEntity);

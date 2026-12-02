@@ -173,7 +173,7 @@ export function noRouteSpot(chf, collider, isl, from, playerFeet, others = []) {
 export function huntsThePlayer(g) {
   const ai = g?.ai;
   if (!ai || g.dead || g.puppet || g.leaving || g.fleeing || g.defender || typeof ai.standAt !== 'function') return false;
-  if (ai.isHostile === false || ai.canAct === false || !(ai.giveUpTimer > 0) || !ai.predictedTargetPos) return false;
+  if (ai.isHostile === false || ai.canAct === false || !(ai.giveUpTimer > 0) || !ai.predictedTargetPos || ai.searchingLastKnownPlayer) return false;
   return ai.target == null || isPlayerTarget(ai.target);
 }
 
@@ -237,7 +237,11 @@ export function createInteriorNav({ makeClient = () => new NavClient({ store: nu
       const step = checkT; checkT = 0;
       if (soupWord(r.actions) !== r.soup) bake();
       if (!r.chf || !playerFeet) return 0;
-      const hunters = (watch ?? []).filter(huntsThePlayer);
+      const hunters = (watch ?? []).filter((g) => {
+        if (huntsThePlayer(g)) return true;
+        cut.delete(g);
+        return false;
+      });
       if (!hunters.length) return 0;
       const near = { collider: r.collider, skip: doorsOutOfSoup(r.actions) };
       if (polyUnder(r.chf, playerFeet, near) < 0) {
