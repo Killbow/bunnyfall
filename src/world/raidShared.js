@@ -3,7 +3,7 @@
 
 import { FOE_SEQ_MAX } from '../net/wire.js';
 import { RAID_KEY_RE } from '../net/raidLaw.js';
-import { STAFF_EVENT_KEY_RE, STAFF_BOSS_SIZE_MIN, STAFF_BOSS_SIZE_MAX } from '../net/staffEvent/staffEventLaw.js';
+import { STAFF_EVENT_KEY_RE, STAFF_BOSS_SIZE_MIN, STAFF_BOSS_SIZE_MAX, STAFF_MID_MAX } from '../net/staffEvent/staffEventLaw.js';
 /**
  * @param {unknown} key
  */
@@ -69,15 +69,23 @@ export function validRaidTags(raw) {
   return out;
 }
 
+// MID-TAG: a mid boss travels as its size negated, so a peer's puppet knows it is a mid (no beam, no compass mark).
+// One frame carries the boss and every mid (STAFF_MID_MAX + 1).
+export const STAFF_BOSS_TAGS_MAX = STAFF_MID_MAX + 1;
+/** @param {{ size: number, mid?: boolean }} sb */
+export const staffBossTagOf = (sb) => Math.round(sb.size * 100) * (sb.mid ? -1 : 1);
+/** @param {number | undefined} tag */
+export const staffBossTagIsMid = (tag) => typeof tag === 'number' && tag < 0;
 export function validStaffBossTags(raw) {
   /** @type {Map<number, number>} */
   const out = new Map();
   if (!Array.isArray(raw)) return out;
   for (const e of raw) {
-    if (out.size >= 1) break;
+    if (out.size >= STAFF_BOSS_TAGS_MAX) break;
     if (!Array.isArray(e) || e.length !== 2) continue;
     const [i, sz] = e;
-    if (recordNumber(i) && Number.isSafeInteger(sz) && sz >= STAFF_BOSS_SIZE_MIN && sz <= STAFF_BOSS_SIZE_MAX) out.set(i, sz);
+    const a = Math.abs(sz);
+    if (recordNumber(i) && Number.isSafeInteger(sz) && a >= STAFF_BOSS_SIZE_MIN && a <= STAFF_BOSS_SIZE_MAX) out.set(i, sz);
   }
   return out;
 }

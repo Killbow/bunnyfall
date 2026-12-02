@@ -96,7 +96,7 @@ import { appliedOwnerTm } from '../net/ownerClock.js';
 import { bindQuestFoeHost, isPrivateQuestFoe, placeFoeEnv, entityOccupancy } from '../systems/quest/questFoeHost.js';
 import { placeFoeFreely } from '../systems/quest/sceneMount.js';
 import { validSites, validSiteTags, isRiteSite, isStarSite, WOD_CAMP_PUPPETS_MAX, WOD_STAR_PUPPETS_MAX, WOD_SITES_MAX, WOD_AGE_MAX } from '../world/wodShared.js';
-import { validRaidTags, validAlliedIds, validStaffBossTags, RAID_PUPPETS_MAX } from '../world/raidShared.js';
+import { validRaidTags, validAlliedIds, validStaffBossTags, staffBossTagOf, staffBossTagIsMid, RAID_PUPPETS_MAX } from '../world/raidShared.js';
 import { isShipmate, sparedBySwing } from '../combat/friendlyFire.js';
 import { campTagsOf, validCampTags } from '../world/campShared.js';
 import { CAMP_SIGHT_RADIUS, CAMP_ALERT_RADIUS, PACK_ALERT_RADIUS } from './campEncounters.js';
@@ -1610,7 +1610,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const qf = out.filter((r) => qtOf.has(r)).map((r) => { const f = src.get(r), pv = !!qtOf.get(r).pv, fl = (f?._questMarker && !pv ? 1 : 0) | (r.d !== 1 && questTouched(f) ? 2 : 0) | (pv ? 4 : 0); return fl ? [r.i, qtOf.get(r).q, qtOf.get(r).s, fl] : [r.i, qtOf.get(r).q, qtOf.get(r).s]; });
     const dz = out.filter((r) => src.get(r)?.managed).map((r) => r.i);
     const rz = out.filter((r) => src.get(r)?.raidKey).map((r) => [r.i, src.get(r).raidKey]);
-    const sb = out.filter((r) => src.get(r)?.raidKey && src.get(r)?.entity?.staffBoss).map((r) => [r.i, Math.round(src.get(r).entity.staffBoss.size * 100)]);
+    const sb = out.filter((r) => src.get(r)?.raidKey && src.get(r)?.entity?.staffBoss).map((r) => [r.i, staffBossTagOf(src.get(r).entity.staffBoss)]);
     const cz = campTagsOf(out, (r) => src.get(r));
     const al = out.filter((r) => r.t === KNIGHT_CITYWATCH_ID && r.d !== 1 && src.get(r)?.defender).map((r) => r.i);
     const cw = out.filter((r) => r.d !== 1 && isShipmate(src.get(r))).map((r) => r.i);
@@ -1843,7 +1843,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     if (r.y !== undefined) p.yaw = r.y;
     if (r.m !== undefined) p.moving = r.m === 1;
     if (r.h !== undefined && f._pupQuest && !f._qHurt && p.h != null && r.h < p.h) { f._qHurt = true; _questShare?.onPuppetHurt?.(f._pupQuest, f.puppet); }
-    if (r.sb && !f.entity.staffBoss) promoteStaffBoss(f.entity, { own: false, sizePct: r.sb, name: staffBossNameOf(f._pupRaid) });
+    if (r.sb && !f.entity.staffBoss) { const mid = staffBossTagIsMid(r.sb); promoteStaffBoss(f.entity, { own: false, sizePct: Math.abs(r.sb), name: mid ? '' : staffBossNameOf(f._pupRaid) }); if (mid && f.entity.staffBoss) f.entity.staffBoss.mid = true; }
     if (r.z === 1 && !f.entity.eliteFoe && !f.entity.champion && markedOf(f.puppet, isElitePuppet) < (cromwarkProfile(f.mobileType) ? 25 : PEER_ELITE_PUPPETS_MAX)) promoteEliteFoe(f.entity, { own: false });
     if (r.cwa !== undefined && (r.cwa < 3 || f.mobileType === CROMWARK_WARDKEEPER)) {
       f.wardRole = r.cwa;

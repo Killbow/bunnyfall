@@ -20,6 +20,10 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The Grimoire look's Spells page is now written on the book's paper in ink, like the Abilities page, instead of dark panels inside the parchment.
 - Fixed: In the Grimoire look, the pack's tab names (Ingredients, Valuables and the rest) fit their plates, the Rest scroll lists one choice to a line, the Growth page's "Level" heading is readable on the paper, and the Tutorials tab wears the same book as the other menu tabs with a readable search box.
 - New: Dungeons have traps (from GoatBoy-11's Dungeon Traps): spike plates, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glowing glyphs, gas vents, alarm bells and flame jets. A dungeon always has the same traps, and everyone in it online has the same ones. Hidden ones are spotted with Stealth and Luck (more often while sneaking); once spotted, Steal mode tries to disarm one (Lockpicking, Mysticism for glyphs) and Info mode describes it. Its mod settings set how many there are and how hard they hit when playing offline.
+- Fixed: A staff event's boss now appears where the players are fighting, not at the event's pillar far away. A gold beam rises over it and a gold mark on the compass points to it.
+- Fixed: A staff event whose monsters are all gone now calls its boss, so it can no longer hang with no boss.
+- Changed: Staff event messages now show in the Dungeon Master's banner, in the colour the staff pick.
+- New: Staff events can use every enemy in the game, including the Enemy Expansion creatures, Sifrit, the Wererat, the Magebreaker Sentinel and the Cromwark creatures.
 
 ## 2026-12-01
 
