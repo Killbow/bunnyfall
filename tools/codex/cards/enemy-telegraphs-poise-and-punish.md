@@ -36,6 +36,7 @@ invariants:
   - "Wind-up poise equals `max` of `POISE_FLOOR_MASSIVE` (when massive) and `(maxHealth / healthMult) * W`, multiplied by `poiseSpecial(entity)`, where `W` is 0.2, 0.3, 0.4, or 0.5 at classic weight bounds 200, 700, and 1500."
   - "Hits during `windup` suppress knockback and `Hurt` while adding `damage * K * backMult * weakMult` to poise; iron blows and `staffBoss` entities ignore poise accumulation and return `hold`."
   - "Poise break staggers for 0.8 to 1.4 s (x1.25 damage taken, x1.5 withheld knockback, 3 s `STAGGER_IMMUNE`); breaking poise during `STAGGER_IMMUNE` cancels the wind-up to `wait` with plain x1 knockback."
+  - "A technique blow's knockback is `techniqueKnockbackSpeed`: DFU speed x stagger factor x `control.shove`, raised to `control.knock` (classic units) when set; the enemy motor still caps it at 40 stored, 25 moving. Earthwheel uses knock 40."
   - "Missed non-aimed blows open an `overreach` window (0.8 to 1.4 s, +0.3 s if iron, x1.5 on perfect dodge) taking x1.3 damage; the first landed hit outside `STAGGER_IMMUNE` staggers the enemy."
   - "At most one active wind-up within `BLOW_NEAR` (20 m) targets the same feet; chains count as one blow and delay `overreach` until the last hit (`chainMax` 1 normally, 2 in phase two)."
 traps:
