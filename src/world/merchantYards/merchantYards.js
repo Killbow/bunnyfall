@@ -62,7 +62,7 @@ export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = []
   const mint = (it) => mintCondition(setItemFields(it));
   const upkeep = upkeepItemsAvailable(online);
   if (validYardKind(kind) === 'stable') return [...stableHorses(mapId, day, { owned, priced }), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.Oats, YARD_OATS_STACK))] : [])];
-  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
+  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.filter((k) => k !== 'royal').map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
   return [];
 }
 export function yardBuysItem(kind, item) {

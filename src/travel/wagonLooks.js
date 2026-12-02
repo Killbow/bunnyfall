@@ -10,6 +10,8 @@ export const WAGON_OUTSIDE_LOOKS = Object.freeze({
   cart: Object.freeze(['oak', 'red', 'blue', 'green', 'black', 'white']),
   openWagon: Object.freeze(['cream', 'red', 'blue', 'green', 'ochre', 'black']),
   caravan: Object.freeze(['green', 'oxblood', 'blue', 'ochre', 'black', 'white']),
+  // Placeholder: the caravan's names until Task 3 sets the royal wagon's own looks.
+  royal: Object.freeze(['green', 'oxblood', 'blue', 'ochre', 'black', 'white']),
 });
 export const CARAVAN_INSIDE_LOOKS = Object.freeze({
   walls: Object.freeze(['green', 'oak', 'whitewash', 'blue', 'oxblood', 'ochre']),
