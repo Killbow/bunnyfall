@@ -171,6 +171,29 @@
     nav a { padding: 5px 8px; font-size: 13.5px; } header .search { max-width: 300px; min-width: 180px; }
     .skin-info { align-items: flex-start; } .skin-info h3 { text-transform: none; letter-spacing: 0; color: var(--ink); }
 
+
+    /* In the game's staff window (?embed) and on narrow screens: one compact header, the page list scrolls sideways. */
+    body.embed header { padding: 6px 8px; gap: 6px; }
+    body.embed header .brand { display: none; }
+    @media (max-width: 1180px) {
+      header nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+      header nav a { white-space: nowrap; }
+      header .search { flex: 1; max-width: none; }
+    }
+    @media (max-width: 640px) {
+      main, body.embed main { padding: 8px; }
+      .card { padding: 10px; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .tile { padding: 10px; } .tile-n { font-size: 22px; }
+      .grid, .home-grid, .split, .split.wide { grid-template-columns: minmax(0, 1fr); }
+      .drop { min-width: 0; }
+      .dialog { padding: 12px; } .veil { padding: 2vh 6px; }
+      .me #who { display: none; }
+      .act-groups { gap: 8px 14px; }
+      .skin-card img { height: 180px; } .skin-card .no-pic { height: 180px; width: 90px; }
+      .stat { grid-template-columns: 92px 1fr; }
+    }
+    .tbl .scroll { overflow-x: auto; }
     #login { max-width: 420px; margin: 10vh auto; }
     .skin { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; flex-wrap: wrap; }
     .skin img { max-height: 220px; image-rendering: pixelated; background: repeating-conic-gradient(#222 0 25%, #2c2c2c 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); }
