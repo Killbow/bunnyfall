@@ -291,10 +291,18 @@ test('royal state: tiers() lazily reads once for a signed-in account', async () 
 
 test('royal api: routes, bodies and refusal words', async () => {
   const seen = [];
-  const storage = { getItem: () => JSON.stringify({ id: 'a', secret: 's' }), setItem() {}, removeItem() {} };
+  const mk = (stored) => ({ getItem: () => (stored ? JSON.stringify({ id: 'a', secret: 's' }) : null), setItem() {}, removeItem() {} });
   const fetch = async (u, i) => { seen.push([String(u), i?.method ?? 'GET', i?.body]); return { ok: true, status: 200, json: async () => ({}), text: async () => '{}', headers: { get: () => null } }; };
-  assert.equal(typeof accountRoyal, 'function');
-  assert.equal(typeof readRoyal, 'function'); assert.equal(typeof buyRoyalTier, 'function'); assert.equal(typeof useHoming, 'function');
-  void fetch; void storage; void seen;
+  const body = { track: 'speed', from: 1, character: 'abc', realm: { seq: 3 } };
+  const api = accountRoyal({ fetch, storage: mk(true) });
+  await api.read(); await api.buy(body); await api.homing();
+  assert.equal(seen.length, 3);
+  assert.ok(seen[0][0].endsWith('/v1/wagon/royal') && seen[0][1] === 'GET' && !seen[0][2], 'read');
+  assert.ok(seen[1][0].endsWith('/v1/wagon/royal/buy') && seen[1][1] === 'POST' && seen[1][2] === JSON.stringify(body), 'buy');
+  assert.ok(seen[2][0].endsWith('/v1/wagon/royal/homing') && seen[2][1] === 'POST' && seen[2][2] === '{}', 'homing');
+  seen.length = 0;
+  const none = accountRoyal({ fetch, storage: mk(false) });
+  for (const r of [await none.read(), await none.buy(body), await none.homing()]) assert.deepEqual(r, { ok: false, error: 'no-session' });
+  assert.equal(seen.length, 0);
   for (const k of ['bad-royal', 'royal-rate', 'realm-needed', 'seq']) assert.ok(REFUSALS[k], k);
 });
