@@ -1,0 +1,131 @@
+// @ts-check
+// What is happening across the Bay, for the World Map's markers and its "Across the Bay" list. It reads the very deps
+// the Held Map reads (raids, festivals, stars, the gate and its kin, quests, the party, the blight) through the Held
+// Map's own readers, and the trade book's invested regions and heard rumours.
+import { readRaidMarks } from '../eventMapMarks.js';
+import { readGateMark } from '../gateMapMark.js';
+import { sectorAngle } from '../../net/blightLaw.js';
+import { OUTLAW_REACH_PX } from '../../systems/livingWorld/outlaws.js';
+import { t } from '../textManager.js';
+
+/** @typedef {{ key: string, type: 'raid'|'fest'|'gate'|'party'|'quest'|'blight', px: number, py: number, title: string, lines: string[], hot: boolean }} Mark */
+
+const FEED_RANK = Object.freeze({ raid: 0, gate: 1, danger: 2, blight: 3, fest: 4, rumour: 5, quest: 6, party: 7 });
+const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
+
+const call = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch { return null; } };
+const tipOf = (m, fallback) => ({ title: String(m.tip?.title || m.label || fallback), lines: (m.tip?.lines ?? []).map(String).filter(Boolean) });
+
+/**
+ * @param {Record<string, any>} deps the Held Map's deps (src/scenes/world.js buildTravelMapWindow)
+ * @param {{ width: number, height: number }} size
+ * @returns {Mark[]}
+ */
+export function collectMarks(deps, size) {
+  /** @type {Mark[]} */
+  const out = [];
+  const inside = (px, py) => Number.isFinite(px) && Number.isFinite(py) && px >= 0 && py >= 0 && px < size.width && py < size.height;
+  const fromList = (fn, type, fallback, hot = false) => {
+    for (const m of readRaidMarks(fn, size)) { const tp = tipOf(m, fallback); out.push({ key: `${type}:${m.key}`, type, px: m.px, py: m.py, title: tp.title, lines: tp.lines, hot }); }
+  };
+  fromList(deps.raids, 'raid', t('worldMap.mark.raid', 'Raiding party'), true);
+  fromList(deps.festivals, 'fest', t('worldMap.mark.fest', 'Festival'));
+  fromList(deps.stars, 'gate', t('worldMap.mark.star', 'Fallen star'));
+  for (const k of GATE_DEPS) {
+    const g = readGateMark(deps[k], size); if (!g) continue;
+    const px = Math.floor(g.cx), py = Math.floor(g.cy); if (!inside(px, py)) continue;
+    const tp = tipOf(g, t('worldMap.mark.gate', 'A gate has opened'));
+    out.push({ key: `gate:${k}`, type: 'gate', px, py, title: tp.title, lines: tp.lines, hot: true });
+  }
+  for (const q of call(deps.quests) ?? []) {
+    if (!q || !inside(q.px, q.py)) continue;
+    const tp = tipOf(q, t('worldMap.mark.quest', 'Quest'));
+    out.push({ key: String(q.key ?? `quest:${q.px},${q.py}`), type: 'quest', px: q.px, py: q.py, title: tp.title, lines: tp.lines, hot: false });
+  }
+  for (const m of call(deps.party) ?? []) {
+    if (!m || !inside(m.px, m.py)) continue;
+    out.push({ key: `party:${m.acct ?? m.name}`, type: 'party', px: m.px, py: m.py, title: String(m.name ?? ''), lines: [t('worldMap.mark.partyLine', 'In your party'), String(m.loc ?? '')].filter(Boolean), hot: false });
+  }
+  const b = call(deps.blight);
+  if (b?.centre && inside(Math.floor(b.centre.x), Math.floor(b.centre.y))) {
+    out.push({ key: 'blight', type: 'blight', px: Math.floor(b.centre.x), py: Math.floor(b.centre.y), title: t('worldMap.mark.blight', 'The blight'), lines: [t('worldMap.mark.blightLine', 'Crops fail and outlaws gather inside it')], hot: false });
+  }
+  return out;
+}
+
+/** The blight's outline as map points, or null. @param {any} shape `{ centre: {x, y}, edge: {r}[] }` */
+export function blightOutline(shape) {
+  if (!shape?.centre || !Array.isArray(shape.edge) || !shape.edge.length) return null;
+  return shape.edge.map((e, i) => { const a = sectorAngle(i), r = Number(e?.r) || 0; return [shape.centre.x + Math.cos(a) * r, shape.centre.y + Math.sin(a) * r]; });
+}
+
+/** Whether a map point is inside a closed outline (even-odd). @param {number[][]} poly */
+export function insidePoly(poly, x, y) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/**
+ * The trade layer: invested regions, the links between neighbouring invested regions, and the rumours heard.
+ * @param {object} o
+ * @param {Set<number>} o.invested
+ * @param {{ city: number, goodId: string, demand: number, day: number }[]} o.rumors city is a mapId
+ * @param {(mapId: number) => any} o.placeOfMapId
+ * @param {(goodId: string) => string} o.goodName
+ * @param {{ adj: Set<number> }[]} o.regions
+ * @param {number} [o.today]
+ */
+export function tradeLayer({ invested, rumors, placeOfMapId, goodName, regions, today = 0 }) {
+  const links = [];
+  for (const a of invested) for (const b of invested) if (a < b && regions[a]?.adj.has(b)) links.push([a, b]);
+  const rumours = [];
+  for (const r of rumors ?? []) {
+    const place = placeOfMapId(r.city); if (!place) continue;
+    const ago = Math.max(0, today - r.day);
+    rumours.push({ place, good: goodName(r.goodId), pct: Math.round((r.demand - 1) * 100), heard: ago === 0 ? t('worldMap.heard.today', 'today') : ago === 1 ? t('worldMap.heard.yesterday', 'yesterday') : t('worldMap.heard.days', '{n} days ago', { n: ago }) });
+  }
+  return { invested, links, rumours };
+}
+
+/**
+ * Road and track pixels where a loaded wagon meets roadDanger's level 3: within the outlaw reach of a hideout the player
+ * has heard of, or inside the blight.
+ * @param {{ w: number, h: number, paths: ?{ roads: Uint8Array, tracks: Uint8Array } }} model
+ * @param {{ px: number, py: number }[]} hideouts
+ * @param {?number[][]} blight outline
+ */
+export function dangerMask(model, hideouts, blight) {
+  const { w, h, paths } = model, out = new Uint8Array(w * h);
+  if (!paths) return out;
+  const r = OUTLAW_REACH_PX * 2;
+  for (const hd of hideouts ?? []) {
+    for (let y = hd.py - r; y <= hd.py + r; y++) for (let x = hd.px - r; x <= hd.px + r; x++) {
+      if (x < 0 || y < 0 || x >= w || y >= h) continue; const i = y * w + x; if (paths.roads[i] | paths.tracks[i]) out[i] = 1;
+    }
+  }
+  if (blight) {
+    let x0 = w, y0 = h, x1 = 0, y1 = 0; for (const [x, y] of blight) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(h - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(w - 1, Math.ceil(x1)); x++) {
+      const i = y * w + x; if ((paths.roads[i] | paths.tracks[i]) && insidePoly(blight, x + 0.5, y + 0.5)) out[i] = 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The "Across the Bay" rows: trouble first, then trade, then people.
+ * @param {Mark[]} marks
+ * @param {{ rumours: { place: any, good: string, pct: number, heard: string }[] }} trade
+ * @param {{ px: number, py: number, name: string }[]} hideouts
+ */
+export function feedRows(marks, trade, hideouts = []) {
+  const rows = marks.map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.lines[m.lines.length - 1] ?? '', hot: m.hot,
+    group: m.type === 'party' || m.type === 'quest' ? 'people' : m.type === 'fest' ? 'all' : 'trouble' }));
+  for (const r of trade.rumours) rows.push({ type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });
+  for (const hd of hideouts) rows.push({ type: 'danger', px: hd.px, py: hd.py, title: t('worldMap.feed.hideout', 'Outlaws near the road'), sub: hd.name ?? '', when: '', hot: false, group: 'trouble' });
+  return rows.sort((a, b) => (FEED_RANK[a.type] ?? 9) - (FEED_RANK[b.type] ?? 9));
+}
