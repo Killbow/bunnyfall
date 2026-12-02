@@ -540,29 +540,29 @@ test('the sky and room draw in any royal room shown; the Star Reader answers own
   assert.ok(line.indexOf('drawSky') < line.indexOf('drawRoom('), 'the sky before the room');
 });
 
-test('a frame draws ribs, four turning rings, the core, then translucent glass last', () => {
+test('a frame draws ribs, the lantern, four turning rings, the core, then translucent glass last', () => {
   const { host, at } = roomHost(), r = fakeRenderer();
   host.drawRoom({ renderer: r, nowMs: 0 });
   const names = r.calls.map((c) => c.name);
-  assert.deepEqual(names, ['Royal Caravan dome ribs', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
+  assert.deepEqual(names, ['Royal Caravan dome ribs', 'Royal Caravan lantern', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
   assert.equal(names.filter((n) => n.includes('ring')).length, 4);
   const last = r.calls.at(-1);
   assert.ok(last.translucent > 0, 'the glass is blended');
   near(last.translucent, 0.25, 1e-9, 'glass alpha');
   assert.ok(r.calls.slice(0, -1).every((c) => c.translucent === 0), 'everything else opaque');
-  // The rings and core turn and pulse, so they keep out of the shadow record.
-  for (const c of r.calls.filter((c) => /ring|core/.test(c.name))) assert.equal(c.noShadow, true, c.name);
+  // The rings and core turn and pulse, so they keep out of the shadow record; the lantern holds its own light.
+  for (const c of r.calls.filter((c) => /ring|core|lantern/.test(c.name))) assert.equal(c.noShadow, true, c.name);
   // The room's pieces stand where the room does: the glass and ribs in the room's frame, the reader on its spot.
   const M = royalRoomMatrix(at.room, (p) => p.map((v) => v * 0.025));
   assert.deepEqual(r.calls[0].matrix, Array.from(M));
   assert.deepEqual(last.matrix, Array.from(M));
-  const core = r.calls[5].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
+  const core = r.calls[6].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
   for (let k = 0; k < 3; k++) near(core[12 + k], want[k], 1e-4, `reader ${k}`);
   // Each ring turns about the sphere's centre: the centre stays put, the rest moves.
-  const at0 = r.calls.slice(1, 5).map((c) => c.matrix);
+  const at0 = r.calls.slice(2, 6).map((c) => c.matrix);
   r.calls.length = 0;
   host.drawRoom({ renderer: r, nowMs: 3000 });
-  const at3 = r.calls.slice(1, 5).map((c) => c.matrix);
+  const at3 = r.calls.slice(2, 6).map((c) => c.matrix);
   const centre = transformPoint(M, ROYAL_READER_AT[0] + STAR_READER_CENTRE[0], ROYAL_READER_AT[1] + STAR_READER_CENTRE[1], ROYAL_READER_AT[2] + STAR_READER_CENTRE[2]);
   for (let i = 0; i < 4; i++) {
     assert.notDeepEqual(at0[i], at3[i], `ring ${i} turned`);
@@ -571,7 +571,7 @@ test('a frame draws ribs, four turning rings, the core, then translucent glass l
       for (let k = 0; k < 3; k++) near(c[k], centre[k], 1e-4, `ring ${i} centre ${k}`);
     }
   }
-  assert.equal(r.made(), 7, 'one upload per piece, the pedestal in the block');
+  assert.equal(r.made(), 8, 'one upload per piece, the pedestal in the block');
   assert.equal(names.includes('Star Reader base'), false, 'the pedestal is not drawn twice');
 });
 
@@ -601,7 +601,7 @@ test('entering twice keeps one set of meshes', () => {
   host.drawRoom({ renderer: r, nowMs: 0 });
   host.drawRoom({ renderer: r, nowMs: 16 });
   const set = r.live();
-  assert.equal(set, 7);
+  assert.equal(set, 8);
   // Leave (the world's onInteriorLeave), then enter again: one set, and the lights are the same two records.
   const lights = host.roomLights();
   at.room = null;
@@ -1056,4 +1056,144 @@ test('the host lines carry the royal guards', () => {
   assert.match(paint, /'royal'/);
   assert.ok(lines.some((l) => /return \{ kind: 'caravan', where: wagonRoomText\(interiorCabin\)\.where, royal: /.test(l)));
   assert.ok(src.includes('placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null'));
+});
+
+// Phase C, Task 3: the royal pieces and the zone B lantern.
+import { ROYAL_DECOR_ARCHIVE, royalDecorPictures } from '../src/world/royalDecorArt.js';
+import { ROYAL_DECOR_PIECES, royalDecorModel, royalLanternModel, royalDecorEntries, registerRoyalDecor, ROYAL_LANTERN_HANG } from '../src/world/royalDecorModels.js';
+import { decorRoomEntries, decorKey, decorCatalogue, collectDecor, HALL_BOARD_ENTRY } from '../src/homes/decorCatalogue.js';
+import { createDecorScan, standInRadius } from '../src/homes/decorScan.js';
+import { customModelFor } from '../src/world/customModels.js';
+import { vendorTextureCount } from '../src/render/textureReplacement.js';
+import { PROP_MODEL_TYPE } from '../src/world/interiorLayout.js';
+import { BLOCK_TYPES } from '../src/formats/blocksFile.js';
+
+const boundsOf = (p) => {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[i + k]); max[k] = Math.max(max[k], p[i + k]); }
+  return { min, max, size: [0, 1, 2].map((k) => max[k] - min[k]) };
+};
+const pieceOf = (name) => ROYAL_DECOR_PIECES.find((p) => p.model === name || p.id === name);
+
+test('five royal pieces, procedural and in the palette', () => {
+  assert.ok(Object.isFrozen(ROYAL_DECOR_PIECES));
+  assert.deepEqual(ROYAL_DECOR_PIECES.map((p) => p.model), [991840, 991841, 991842, 991843, 991844]);
+  assert.deepEqual(ROYAL_DECOR_PIECES.map((p) => p.id), ['desk', 'bookcase', 'telescope', 'tapestry', 'chaise']);
+  assert.equal(new Set(ROYAL_DECOR_PIECES.map((p) => p.model)).size, 5);
+  assert.equal(ROYAL_DECOR_ARCHIVE, 99184);
+  const pics = new Map(royalDecorPictures());
+  for (const { model } of ROYAL_DECOR_PIECES) {
+    const m = royalDecorModel(model);
+    assert.ok(m.positions.length > 0 && Array.from(m.positions).every(Number.isFinite), `${model} positions`);
+    const tris = m.subMeshes.reduce((s, sm) => s + sm.primitiveCount, 0);
+    assert.ok(tris >= 12, `${model} has ${tris} triangles`);
+    for (const sm of m.subMeshes) {
+      assert.equal(sm.textureArchive, ROYAL_DECOR_ARCHIVE, `${model} archive`);
+      assert.ok(pics.has(sm.textureRecord), `${model} record ${sm.textureRecord} painted`);
+    }
+  }
+  for (const sm of royalLanternModel().subMeshes) {
+    assert.equal(sm.textureArchive, ROYAL_DECOR_ARCHIVE);
+    assert.ok(pics.has(sm.textureRecord), `lantern record ${sm.textureRecord}`);
+  }
+  const P = Object.values(ROYAL_PALETTE), near2 = [...P];
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) near2.push([0, 1, 2].map((k) => (P[i][k] + P[j][k]) / 2));
+  let inside = 0, all = 0;
+  for (const [rec, img] of pics) {
+    assert.equal(img.width, img.height, `record ${rec} square`);
+    for (const c of texels(img)) { all++; if (near2.some((q) => dist(c, q) <= 48)) inside++; }
+  }
+  assert.ok(inside / all >= 0.6, `in the palette ${inside / all}`);
+});
+
+test('each piece fits a zone and the room', () => {
+  const height = {};
+  for (const { id, model } of ROYAL_DECOR_PIECES) {
+    const b = boundsOf(royalDecorModel(model).positions);
+    height[id] = b.size[1];
+    for (const z of [ROYAL_ZONES.A, ROYAL_ZONES.B]) {
+      assert.ok(b.size[0] / 2 <= (z.x1 - z.x0) / 2 && b.size[2] / 2 <= (z.z1 - z.z0) / 2, `${id} fits a zone`);
+    }
+    if (id === 'tapestry') assert.ok(b.size[2] <= 0.08, `tapestry depth ${b.size[2]}`);
+  }
+  assert.ok(height.desk >= 0.75 && height.desk <= 0.85, `desk ${height.desk}`);
+  assert.ok(height.bookcase < ROYAL_ROOM.eavesY - ROYAL_ROOM.floorY - 0.1, `bookcase ${height.bookcase}`);
+  assert.ok(height.telescope <= 2.0, `telescope ${height.telescope}`);
+  assert.ok(height.chaise <= 1.0, `chaise ${height.chaise}`);
+  assert.ok(boundsOf(royalLanternModel().positions).size[1] < 0.6, 'lantern');
+});
+
+test('royal pieces are offered only in the royal room', () => {
+  const list = [...decorCatalogue(collectDecor([oneBlock()])), HALL_BOARD_ENTRY, ...royalDecorEntries()];
+  const royalKeys = (room) => decorRoomEntries(list, room, true, new Set()).filter((e) => e.royal).map((e) => e.key);
+  assert.deepEqual(royalKeys({ kind: 'caravan', royal: true }), ROYAL_DECOR_PIECES.map((p) => `m${p.model}`));
+  for (const room of [{ kind: 'caravan' }, { kind: 'home' }, { kind: 'ship' }, { kind: 'home', yard: true }]) assert.deepEqual(royalKeys(room), [], JSON.stringify(room));
+  // The rest of the list is offered as before.
+  const plain = list.filter((e) => !e.royal);
+  assert.deepEqual(decorRoomEntries(list, { kind: 'caravan' }, true, new Set()), decorRoomEntries(plain, { kind: 'caravan' }, true, new Set()));
+  for (const e of royalDecorEntries()) {
+    assert.equal(e.key, decorKey({ model: e.model }));
+    assert.deepEqual({ ...e, key: 0, model: 0, name: 0 }, { key: 0, model: 0, flat: null, kind: 'furniture', name: 0, count: 0, storage: false, light: null, from: 'room', outside: false, nude: false, royal: true });
+    assert.equal(e.name, pieceOf(e.model).name);
+    assert.ok(Object.isFrozen(e));
+  }
+  assert.ok(Object.isFrozen(royalDecorEntries()));
+});
+
+function oneBlock() {
+  return { rmbBlock: { subRecords: [{ interior: {
+    block3dObjectRecords: [{ objectType: PROP_MODEL_TYPE, modelIdNum: 41000 }, { objectType: PROP_MODEL_TYPE, modelIdNum: 41001 }, { objectType: PROP_MODEL_TYPE, modelIdNum: 41000 }],
+    blockFlatObjectRecords: [{ textureArchive: 210, textureRecord: 1 }],
+  } }] } };
+}
+
+test('the scan lists the royal pieces after the catalogue, sized, without renaming anything', async () => {
+  const blocks = { count: 1, getBlockType: () => BLOCK_TYPES.Rmb, getBlock: () => oneBlock() };
+  const scan = createDecorScan({ blocks, isTownBlock: (t) => t === BLOCK_TYPES.Rmb, modelRadius: (id) => standInRadius(id) ?? 1, flatRadius: async () => 0.5 });
+  for (let i = 0; i < 100 && !scan.step(); i++) await new Promise((r) => setImmediate(r));
+  assert.equal(scan.phase(), 'done');
+  const got = scan.entries(), want = [...decorCatalogue(collectDecor([oneBlock()])), HALL_BOARD_ENTRY];
+  assert.deepEqual(got.slice(0, want.length).map((e) => e.name), want.map((e) => e.name));
+  assert.deepEqual(got.slice(0, want.length).map((e) => e.key), want.map((e) => e.key));
+  assert.equal(got.length, want.length + 5);
+  const royal = got.slice(-5);
+  assert.deepEqual(royal.map((e) => e.model), ROYAL_DECOR_PIECES.map((p) => p.model));
+  for (const e of royal) {
+    assert.equal(e.royal, true);
+    const r = scan.radiusOf(e);
+    assert.ok(Number.isFinite(r) && r >= 0.2 && r <= 2, `${e.name} radius ${r}`);
+  }
+});
+
+test('registering the royal pieces twice is harmless', () => {
+  registerRoyalDecor();
+  const model = customModelFor(991840), count = vendorTextureCount();
+  assert.ok(model);
+  assert.equal(registerRoyalDecor(), 0, 'nothing added again');
+  assert.equal(customModelFor(991840), model);
+  assert.equal(vendorTextureCount(), count);
+  for (const { model: id } of ROYAL_DECOR_PIECES) assert.ok(customModelFor(id), `${id} registered`);
+});
+
+test('the lantern over zone B is drawn and lit at the same spot', () => {
+  const { host, at } = roomHost(), r = fakeRenderer();
+  host.drawRoom({ renderer: r, nowMs: 0 });
+  const names = r.calls.map((c) => c.name), li = names.indexOf('Royal Caravan lantern'), gi = names.indexOf('Royal Caravan dome glass');
+  assert.ok(li >= 0, 'a lantern is drawn');
+  assert.ok(li < gi, 'before the glass');
+  const lantern = r.calls[li];
+  assert.equal(lantern.translucent, 0, 'opaque');
+  assert.equal(lantern.noShadow, true, 'it never shadows its own light');
+  const light = host.roomLights()[0];
+  for (let k = 0; k < 3; k++) near(lantern.matrix[12 + k] + ROYAL_LANTERN_HANG[k], [light.x, light.y, light.z][k], 1e-6, `lantern ${k}`);
+  // Over zone B, in the room's own frame.
+  const M = royalRoomMatrix(at.room, (p) => p.map((v) => v * 0.025)), o = [M[12], M[13], M[14]];
+  const d = [light.x - o[0], light.z - o[2]], a = (at.room.turn * Math.PI) / 180;
+  // trs turns local x to (cos, -sin) and local z to (sin, cos): undo it.
+  const lx = Math.cos(a) * d[0] - Math.sin(a) * d[1], lz = Math.sin(a) * d[0] + Math.cos(a) * d[1];
+  const B = ROYAL_ZONES.B;
+  assert.ok(lx >= B.x0 && lx <= B.x1 && lz >= B.z0 && lz <= B.z1, `over zone B: ${lx}, ${lz}`);
+  assert.ok(light.y < M[13] + ROYAL_ROOM.eavesY && light.y > M[13] + ROYAL_ROOM.eavesY - 0.6, 'under the ceiling');
+  assert.ok(r.uploads.some((u) => u.archive === ROYAL_DECOR_ARCHIVE), "the lantern's pictures go up with it");
+  host.leaveRoom();
 });

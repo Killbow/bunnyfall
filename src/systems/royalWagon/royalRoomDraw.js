@@ -3,14 +3,18 @@
 // the game's own sky over what nothing claimed (worldModes.js, under royalWagonHost.js skyIndoors), then this: the
 // dome's brass ribs, the Star Reader's four rings each turned by elapsed time about the sphere's centre,
 // its core, and last the dome's glass, blended. The reader's pedestal stands in the room's block (caravanRoomHost.js),
-// where it collides and shows on the automap, so it is not drawn here. The meshes go up once per room entry and are released on leaving
-// (world.js onInteriorLeave -> leaveRoom) or when another room or renderer takes their place. Two lights: a warm
+// where it collides and shows on the automap, so it is not drawn here. The brass lantern over zone B
+// (royalDecorModels.js) is drawn after the ribs, opaque and casting no shadow, its light at its glass's heart. The
+// meshes go up once per room entry and are released on leaving (world.js onInteriorLeave -> leaveRoom) or when another
+// room or renderer takes their place. Two lights: a warm
 // lantern over zone B (zone A has the block's hanging lantern) and the core's glow, its strength the core's pulse.
 // STARGAZING (phase B): while the player gazes, the lantern burns at GAZE_DIM and the core at GAZE_GLOW over its pulse;
 // lights only, the rings keep ringTurns(t).
 import { starReaderParts, ringTurns, corePulse, RING_AXES, STAR_READER_CENTRE } from '../../world/starReaderModel.js';
 import { royalRoomGlass, royalRoomRibs, ROYAL_READER_AT, ROYAL_ZONES, ROYAL_ROOM } from '../../world/royalRoomModel.js';
 import { ROYAL_PALETTE } from '../../world/royalCaravanArt.js';
+import { royalLanternModel, ROYAL_LANTERN_HANG } from '../../world/royalDecorModels.js';
+import { paintRoyalDecor } from '../../world/royalDecorArt.js';
 import { royalRoomMatrix } from '../../travel/caravanRoomHost.js';
 import { multiply, transformPoint } from '../../world/mat4.js';
 
@@ -20,7 +24,9 @@ export const ROYAL_GLASS_ALPHA = 0.25;
 export const GAZE_DIM = 0.2, GAZE_GLOW = 1.8;
 const LANTERN_COLOR = Object.freeze([1, 0.72, 0.42]), LANTERN_RANGE = 7;
 const CORE_COLOR = Object.freeze(ROYAL_PALETTE.astral.map((c) => c / 255)), CORE_RANGE = 4;
-const LANTERN_AT = Object.freeze([0, ROYAL_ROOM.eavesY - 0.45, (ROYAL_ZONES.B.z0 + ROYAL_ZONES.B.z1) / 2]);
+// The lantern hangs from the ceiling over zone B's middle; its light sits where the model's glass is.
+const LANTERN_HOOK = Object.freeze([0, ROYAL_ROOM.eavesY, (ROYAL_ZONES.B.z0 + ROYAL_ZONES.B.z1) / 2]);
+const LANTERN_AT = Object.freeze([0, 1, 2].map((k) => LANTERN_HOOK[k] + ROYAL_LANTERN_HANG[k]));
 const CENTRE_AT = Object.freeze([0, 1, 2].map((k) => ROYAL_READER_AT[k] + STAR_READER_CENTRE[k]));
 
 // A rotation of `a` radians about the unit axis `u`, about the point `c`: T(c) * R * T(-c), column-major, into `out`.
@@ -37,7 +43,7 @@ export function turnAbout(out, u, a, c) {
 
 /** `gazing` says whether the player is stargazing (royalWagonHost.js). @param {{ room: () => any, fromNative: (p: number[]) => number[], gazing?: () => boolean }} deps */
 export function createRoyalRoomDraw(deps) {
-  /** @type {null | { renderer: any, room: any, gpu: Record<string, any>, rings: any[], roomM: Float32Array<ArrayBuffer>, readerM: Float32Array<ArrayBuffer>, ringM: Float32Array<ArrayBuffer>[], turn: Float32Array<ArrayBuffer>, lantern: any, core: any, pulse: number }} */
+  /** @type {null | { renderer: any, room: any, gpu: Record<string, any>, rings: any[], roomM: Float32Array<ArrayBuffer>, lanternM: Float32Array<ArrayBuffer>, readerM: Float32Array<ArrayBuffer>, ringM: Float32Array<ArrayBuffer>[], turn: Float32Array<ArrayBuffer>, lantern: any, core: any, pulse: number }} */
   let held = null;
 
   function leaveRoom() {
@@ -53,12 +59,13 @@ export function createRoyalRoomDraw(deps) {
     leaveRoom();
     const roomM = royalRoomMatrix(room, deps.fromNative);
     if (!roomM || !renderer?.createMesh) return null;
-    const parts = starReaderParts(), up = (/** @type {any} */ cpu) => renderer.createMesh(cpu);
-    const gpu = { ribs: up(royalRoomRibs()), core: up(parts.core), glass: up(royalRoomGlass()) };
+    const parts = starReaderParts(), up = (/** @type {any} */ cpu) => renderer.createMesh(cpu), lanternCpu = royalLanternModel();
+    paintRoyalDecor(renderer, new Set(lanternCpu.subMeshes.map((sm) => sm.textureRecord)));
+    const gpu = { ribs: up(royalRoomRibs()), lantern: up(lanternCpu), core: up(parts.core), glass: up(royalRoomGlass()) };
     const readerM = multiply(roomM, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...ROYAL_READER_AT, 1]));
     const lp = transformPoint(roomM, ...LANTERN_AT), cp = transformPoint(roomM, ...CENTRE_AT);
     held = {
-      renderer, room, gpu, rings: parts.rings.map(up), roomM, readerM, ringM: parts.rings.map(() => new Float32Array(16)), turn: new Float32Array(16),
+      renderer, room, gpu, lanternM: multiply(roomM, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...LANTERN_HOOK, 1])), rings: parts.rings.map(up), roomM, readerM, ringM: parts.rings.map(() => new Float32Array(16)), turn: new Float32Array(16),
       lantern: { x: lp[0], y: lp[1], z: lp[2], range: LANTERN_RANGE, color: [...LANTERN_COLOR] },
       core: { x: cp[0], y: cp[1], z: cp[2], range: CORE_RANGE, color: [...CORE_COLOR] }, pulse: 1,
     };
@@ -76,6 +83,8 @@ export function createRoyalRoomDraw(deps) {
       const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000, turns = ringTurns(t);
       s.pulse = corePulse(t);
       if (s.gpu.ribs) renderer.drawMesh(s.gpu.ribs, s.roomM, null);
+      // The lantern holds its own light, so it keeps out of the shadow record.
+      if (s.gpu.lantern) renderer.drawMesh(s.gpu.lantern, s.lanternM, null, { noShadow: true });
       // The rings and the core move every frame, so they keep out of the shadow record (no cube rebuilt per frame).
       s.rings.forEach((m, i) => { if (m) renderer.drawMesh(m, multiply(s.readerM, turnAbout(s.turn, RING_AXES[i].axis, turns[i], STAR_READER_CENTRE), s.ringM[i]), null, { noShadow: true }); });
       if (s.gpu.core) renderer.drawMesh(s.gpu.core, s.readerM, null, { noShadow: true });

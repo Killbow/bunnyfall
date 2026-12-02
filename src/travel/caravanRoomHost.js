@@ -6,6 +6,7 @@ import { trs, transformPoint } from '../world/mat4.js';
 import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN } from '../world/caravanRoomModel.js';
 import { royalRoomModel, ROYAL_READER_AT, ROYAL_ENTER, ROYAL_LANTERN, ROYAL_ROOM_RECORDS } from '../world/royalRoomModel.js';
 import { starReaderParts, STAR_READER_BOX, STAR_READER_RECORDS } from '../world/starReaderModel.js';
+import { registerRoyalDecor } from '../world/royalDecorModels.js';
 import { wagonArt, wagonLookArt, isGlassRecord, lookRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, TEX, WAGON_ARCHIVE } from '../world/wagonArt.js';
 import { readWagonLook, CARAVAN_INSIDE_LOOKS, CARAVAN_INSIDE_PARTS } from './wagonLooks.js';
 import { toColor32 } from '../formats/color32Order.js';
@@ -116,8 +117,8 @@ export function caravanRoomEntry(saved, fromNative, { look = null, renderer = nu
   // The Star Reader's pedestal stands in the royal block, so it collides and shows on the automap; its rings, core, the
   // dome's glass and ribs are drawn per frame (royalRoomDraw.js).
   const dfBlock = royal ? caravanRoomBlock(ROYAL_ENTER, ROYAL_LANTERN, [starReaderRecord(ROYAL_READER_AT)]) : caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
-  if (royal) paintRoyalRoom(renderer);
-  else paintCaravanRoom(renderer, look);
+  // The royal pieces are registered here too, so a guest draws the owner's pieces before any decorator scan.
+  if (royal) { registerRoyalDecor(); paintRoyalRoom(renderer); } else paintCaravanRoom(renderer, look);
   const door = { matrix: roomMatrix(room, origin), blockIndex: dfBlock.index, recordIndex: 0, doorIndex: 0, centre: { x: 0, y: 0, z: 0 } };
   const roomModels = new Map([[CARAVAN_ROOM_MODEL_ID, royal ? royalRoomModel() : caravanRoomModel({ records: caravanRoomRecords(), dims: wagonRoomDims(room.kind) })]]);
   if (royal) roomModels.set(STAR_READER_MODEL_ID, starReaderParts().base);
