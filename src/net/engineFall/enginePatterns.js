@@ -22,11 +22,9 @@ export const EF_SLAM_HIT_MS = 100; // a slam hurts for one step
 
 /**
  * Per pattern: speeds in m/s, times in ms, angles in radians.
- * - ring: `rings` expanding rings `everyMs` apart, each of `shards` evenly spaced minus `gap` missing ones; the gap
- *   turns by `turn` between rings.
+ * - ring: `rings` rings `everyMs` apart, each of `shards` evenly spaced minus `gap` missing; the gap turns by `turn`.
  * - spiral: `arms` arms, a shard per arm every `everyMs` for `forMs`, turning at `spin` rad/s.
- * - lanes: `lanes` straight lanes from the node, a shard down each every `everyMs` for `forMs`; marked with discs of
- *   `markR` every `markEvery` m until they stop firing.
+ * - lanes: `lanes` lanes from the node, a shard down each every `everyMs` for `forMs`, marked by `markR` discs every `markEvery` m until they stop.
  * - aimed: `bursts` fans of `fan` shards `spread` wide, `everyMs` apart, at the aim (else a seeded heading).
  * - slam: a disc of `r` at the aim (else a seeded spot), hurting for EF_SLAM_HIT_MS when it fires.
  */

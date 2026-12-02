@@ -8,13 +8,8 @@ import {
 export const EF_PHASES = Object.freeze(['waiting', 'gather', 'wave', 'break', 'boss', 'held', 'lost', 'faded']);
 export const EF_SILENT_MS = 15_000; // no word from an enrolled fighter for this long puts them out
 
-/**
- * @typedef {{ lv: number, in: boolean, said: number, waves: number }} EngineFighter
- * @typedef {{
- *   n: number, px: number, py: number, ph: string, at: number, w: number, wz: number, lv: number,
- *   owner: string, firstWaveAt: number, fighters: Record<string, EngineFighter>, kills: number,
- * }} EngineLedger
- */
+/** @typedef {{ lv: number, in: boolean, said: number, waves: number }} EngineFighter */
+/** @typedef {{ n: number, px: number, py: number, ph: string, at: number, w: number, wz: number, lv: number, owner: string, firstWaveAt: number, fighters: Record<string, EngineFighter>, kills: number }} EngineLedger */
 
 /**
  * `at` is when the current phase began. `wz` is the foes in the current wave; at the boss it is the fighters in.
