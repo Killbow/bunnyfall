@@ -8,6 +8,7 @@
 import { createRoyalState } from './royalState.js';
 import { royalRuns, nextTierCost, royalAvoid, ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
 import { PORTAL_HOLD_TEXT } from '../../travel/portalStone.js';
+import { PARTY_TRAVEL_TEXT } from '../../party/partyTravelLaw.js';
 import { createHomingStar, homingLanding } from './homingStar.js';
 import { eventGroundAt } from '../../worldEvents/eventGround.js';
 import { activeWagonKind } from '../../travel/wagonKinds.js';
@@ -66,8 +67,10 @@ export function createRoyalWagonHost(deps) {
     } finally { hcc?.handlePostFastTravel?.(); }
   }
 
-  /** A follower's own hold on the homing jump: no tier and no cooldown, only what holds a portal. */
+  /** A follower's own hold on the homing jump: no tier and no cooldown, only what holds a portal. With the switch off
+   * a homing round is off, whatever the leader's pose says (partyTravel.js never asks it then). */
   function followRefusal() {
+    if (!runs()) return PARTY_TRAVEL_TEXT.off;
     const hold = deps.hold?.() ?? null;
     if (hold) return /** @type {Record<string, string>} */ (PORTAL_HOLD_TEXT)[hold] ?? PORTAL_HOLD_TEXT.busy;
     return eventGroundAt(deps.feet?.() ?? null) ? ROYAL_TEXT.event : null;

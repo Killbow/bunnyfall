@@ -937,3 +937,34 @@ test('a world200 relay keeps the Royal Tourney flag and not the Royal Wagon one;
   const now = sessionAt('world283');
   assert.deepEqual([now.royalOk, now.royalWagonOk], [true, true]);
 });
+
+// Final review 2: with the switch off a member never follows a homing round, whatever the leader's pose says.
+import { PARTY_TRAVEL_TEXT as PTT } from '../src/party/partyTravelLaw.js';
+test('with the switch off a follower refuses the homing jump as off and never moves', async () => {
+  const calls = [];
+  const h = createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) },
+    online: () => true, registered: () => true, runs: () => false, realm: null,
+    player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => null, visit: () => null,
+    fromNative: (p) => p, say: (s) => calls.push(`say:${s}`), show: () => {}, hold: () => null,
+    hcc: () => ({ handlePreFastTravel: () => calls.push('pre'), handlePostFastTravel: () => calls.push('post') }),
+    jump: async () => { calls.push('jump'); return true; },
+  });
+  assert.equal(h.followRefusal(), PTT.off);
+  assert.equal(await h.followHome({ pixel: { x: 50, y: 60 }, name: 'Wayrest', besideAt: () => null }), false);
+  assert.deepEqual(calls, [`say:${PTT.off}`]);
+});
+test('a member whose homing is off is never asked a homing round and never moves on it', async () => {
+  const h = partyHarness({ hold: PTT.off, leaderPose: leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: null }) });
+  h.tick();
+  assert.equal(h.log.prompts.length, 0, 'never asked');
+  assert.equal(h.pt.respond(true), 'There is no journey to get ready for. /leader travels to your leader.');
+  h.members[0].p = leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  h.members[0].p = leaderAt(50, 60, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: 100_500 });
+  h.tick();
+  await flush();
+  assert.equal(h.pt.state.follow, null);
+  assert.equal(h.log.homing.length + h.log.travel.length, 0);
+  assert.equal(h.pt.status().round, null, 'the Party tab shows no round');
+});

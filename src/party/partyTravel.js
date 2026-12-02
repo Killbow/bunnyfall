@@ -53,7 +53,11 @@ export function createPartyTravel(host) {
     if (!party || party.leader === s.acct) return null;
     return party.members.find((m) => m.acct === party.leader) ?? null;
   };
-  const roundOf = (lead) => (lead && memberPresent(lead) ? tripRoundOf(lead.p, social().now()) : null);
+  // ROYAL WAGON: a homing round reads as no round at all while my own homing is off (the switch), so I am never asked.
+  const roundOf = (lead) => {
+    const r = lead && memberPresent(lead) ? tripRoundOf(lead.p, social().now()) : null;
+    return r && tripOptionsOf(r.o).homing && homingRefusal() === PARTY_TRAVEL_TEXT.off ? null : r;
+  };
   const waitLabel = (t, now) => host.mid(`Waiting for the party to ready up (${t.count}).`, Math.max(1, (PARTY_READY_TIMEOUT_MS - (now - t.at)) / 1000));
   // ROYAL WAGON: a homing round (TRIP_HOMING) costs no fare and moves members by the portal shape (host.homing), never
   // by a journey; each member asks only their own portal hold.
