@@ -76,6 +76,8 @@ function opened(who) {
   drawGameBits();
   route();
   badges();
+  // Read once the page has drawn, so the first Give or inventory does not wait for the item list.
+  setTimeout(() => { if (isAdmin()) D.itemCatalogue(); }, 4000);
 }
 function signedOut() {
   keepSession(''); state.me = null;
