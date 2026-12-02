@@ -114,7 +114,8 @@ export function createCombatFrame(shared) {
           surfacePlayer();
         } else if (!cityGuards.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })) {
           if (exteriorFoes.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })
-            || (!abilityBlow && engineBossSwing(weaponRig.playerWeapon, cam.pos, lookFwd, makeInView(proj, view, multiply)))) {
+            // the Orrery Heart takes ability blows as the gate's boss does; only a duel keeps them out
+            || engineBossSwing(weaponRig.playerWeapon, cam.pos, lookFwd, makeInView(proj, view, multiply))) {
             tallySwingSkills(playerEntity, weaponRig.playerWeapon.weapon, weaponRig.playerWeapon.blowWeight);
             surfacePlayer();
           } else if (!abilityBlow)

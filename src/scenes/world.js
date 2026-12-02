@@ -410,7 +410,7 @@ import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
-import { worldMap3dWorn, takeParchment, worldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
+import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -2016,7 +2016,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get state() { return state; },
   });
   let groundEpoch = 0;
-  const { collider, surfaceAt } = createTerrainSurfaceWorld({
+  const { collider, surfaceAt, standAt } = createTerrainSurfaceWorld({
     _stT, built, heightAt,
     get deepWaters() { return deepWaters; },
     get state() { return state; },
@@ -4470,8 +4470,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     const ftb = racialFastTravelBlock(playerEntity, nowMin);
     if (ftb) { sayWithNightfall(ftb.text); if (ftb.hint) townTalk.say(ftb.hint); return false; }
     if (!gotoPlace && partyTravel?.mapOffer()) return false;
-    if (!gotoPlace && worldMap3dWorn() && !takeParchment()) { const wm = buildTravelMapWindow(worldMapExtras({ landform, reopen: toggleTravelMap, busy: () => townTalk.overlayActive })); if (wm) { townTalk.showOverlay(wm); return true; } }   // BUNNYFALL: the 3D world map
-    _travelMap = buildTravelMapWindow({ ...travelTown(), onTravel: (pick, opts, computed) => {
+    if (!gotoPlace && worldMapThisOpen()) { const wm = buildTravelMapWindow(worldMapExtras({ landform, reopen: toggleTravelMap, busy: () => townTalk.overlayActive })); if (wm) { townTalk.showOverlay(wm); return true; } }   // BUNNYFALL: the 3D world map
+    _travelMap = buildTravelMapWindow({ ...travelTown(), ...heldMapExtras({ reopen: toggleTravelMap, busy: () => townTalk.overlayActive }), onTravel: (pick, opts, computed) => {
       if (TEST_GODMODE && staffPowers().god && pick?.pixel) { teleportTo(pick); return; }
       if (pick?.pixel && !pick.coords) {
         const at = playerTravelPixel();
@@ -7166,7 +7166,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const cromwark = createCromwarkHost({
     poiNpcs: () => poiHost?.npcs ?? null,
     renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
-    pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z),
+    pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z), standAt,
     feet: () => (walkMode && playerSpawned ? player.feetAt() : null), cam: () => cam.pos,
     kind: () => wildZoneKind(), ring: () => wildRing(), mode: () => _mode(), alive: () => playerEntity.health > 0 && !modes?.deathUp?.(),
     entity: playerEntity, items: () => (playerEntity.items = playerEntity.items || []), gender: () => playerEntity.gender,

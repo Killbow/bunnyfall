@@ -19,7 +19,8 @@ import {
   EF_SKY_LIFT, EF_LOW_LIFT, EF_DROP_MS, EF_FOLD_MS, EF_FELL_MS, EF_THEME_M, EF_BAR_KEEP_MS,
 } from '../src/systems/engineFall/engineBoss.js';
 import { engineShardsTick, newShardJudge, engineShardQuads, EF_SHARD_GRACE_MS, EF_SAMPLE_GAP_MS } from '../src/systems/engineFall/engineShards.js';
-import { engineHitWord, engineBossBoxes, engineBossMark, setEngineTarget, EF_HIT_MAX } from '../src/systems/engineFall/engineBossHits.js';
+import { engineHitWord, engineBossBoxes, engineBossMark, engineBossSpell, setEngineTarget, EF_HIT_MAX } from '../src/systems/engineFall/engineBossHits.js';
+import { setPlayerAttackHook } from '../src/combat/formulas.js';
 import { EF_BOSS_PHASES, EF_ARRIVE_MS, EF_HOP_MS } from '../src/net/engineFall/engineBossLaw.js';
 import { shardsAt, dangersAt, castFireAt, castEndMs, nodeAt, EF_SHARD_R } from '../src/net/engineFall/enginePatterns.js';
 import { ENGINE_FX_SHEETS } from '../src/systems/engineFall/engineFxSheets.js';
@@ -475,6 +476,20 @@ test('blows reach the relay only while the host offers the Heart, as whole numbe
   assert.deepEqual(boxes[1].box.c, [10, 1.7, 20]);
   assert.deepEqual(engineBossMark().feet, [10, 0, 20]);
   setEngineTarget(null);
+});
+
+test('a damage spell that lands on the Heart goes to the relay and shows its number', () => {
+  const sent = [], shown = [];
+  setEngineTarget({ body: () => ({ feet: [0, 0, 0], height: 3.4, radius: 1.4 }), land: (n) => { sent.push(n); return true; }, share: () => 0.9, collider: () => null, audio: () => null, hitEffects: () => null });
+  setPlayerAttackHook((r) => shown.push(r));
+  const bolt = { name: 'Bolt', element: 4, rangeType: 4, icon: 0, effects: [{ type: 4, subType: 0, chanceBase: 0, chanceMod: 0, chancePerLevel: 1, durationBase: 0, durationMod: 0, durationPerLevel: 1,
+    magnitudeBaseLow: 20, magnitudeBaseHigh: 30, magnitudeLevelBase: 2, magnitudeLevelHigh: 3, magnitudePerLevel: 1 }] };
+  try {
+    for (let i = 0; i < 30; i++) engineBossSpell(bolt);
+    assert.ok(sent.length > 0, 'some casts land (the rest are saved, as on any foe)');
+    assert.equal(shown.length, sent.length, 'every landed cast shows a number');
+    assert.ok(shown.every((r) => r.hit && r.damage >= 1));
+  } finally { setPlayerAttackHook(null); setEngineTarget(null); }
 });
 
 test('the drawer lays out the Heart\'s layers for each phase, and its body only while it can be hurt', () => {

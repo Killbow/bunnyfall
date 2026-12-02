@@ -182,7 +182,10 @@ export function createSerpentSpell({ player, standIn, land, now = Date.now, roll
       if (kept.length) met = box;
       rounds.keep('s', kept);
       if (!(dealt >= 1)) return kept.length > 0;
-      tellSpellLanded({ caster: player, target: e, foe: null, spell: sp, r, self: false, took: standInShown(dealt, SERPENT_HIT_CAP_X * SERPENT_HAND_REF), cast: caster?.cast ?? null });
+      const shown = standInShown(dealt, SERPENT_HIT_CAP_X * SERPENT_HAND_REF);
+      tellSpellLanded({ caster: player, target: e, foe: null, spell: sp, r, self: false, took: shown, cast: caster?.cast ?? null });
+      // the hit's number, as a spell on the gate's boss shows it (onBody): without it a spell that lands looks like a miss
+      reportPlayerAttack({ hit: true, damage: Math.round(shown), target: e });
       land(box, dealt);
       return true;
     },

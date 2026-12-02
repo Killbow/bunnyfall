@@ -1,6 +1,8 @@
 // @ts-check
-// Which map the travel key opens: the 3D World Map when the enhanced skin and its Features switch (`world-map-3d`,
-// pref `worldMap3d`, on unless turned off) are on and the browser has WebGL2; otherwise the Held Map, as before.
+// Which map the travel key opens first: the 3D World Map when the enhanced skin and its Features switch (`world-map-3d`,
+// pref `worldMap3d`, on unless turned off) are on and the browser has WebGL2; otherwise the Held Map, as before. Each
+// map has a button to the other (the World Map's "Parchment map", the Held Map's "3D map"), so the switch only picks
+// which one comes first.
 import { isEnhanced } from '../uiSkin.js';
 import { getPref } from '../uiPrefs.js';
 import { pageParam } from '../../platform/pageQuery.js';
@@ -18,6 +20,8 @@ const urlOff = () => { try { return pageParam('worldmap') === 'held'; } catch { 
 
 export const worldMap3dChosen = () => isEnhanced() && getPref('worldMap3d') !== false && !urlOff();
 export const worldMap3dWorn = () => typeof document !== 'undefined' && worldMap3dChosen() && hasWebGl2();
+/** The World Map can be shown here at all, whichever map the switch puts first. */
+export const worldMap3dOffered = () => typeof document !== 'undefined' && isEnhanced() && !urlOff() && hasWebGl2();
 
 /**
  * The place a World Map "Set out" hands to the Held Map (toggleTravelMap's gotoPlace).
@@ -25,9 +29,17 @@ export const worldMap3dWorn = () => typeof document !== 'undefined' && worldMap3
  */
 export const heldMapGotoOf = (place) => ({ siteDetails: { regionName: place.regionName, locationName: place.name } });
 
-let parchmentNext = false;
+let parchmentNext = false, worldMapNext = false;
 /** True once after the World Map's "Parchment map" button, so the travel key's next open is the Held Map. */
 export const takeParchment = () => { const v = parchmentNext; parchmentNext = false; return v; };
+/** True once after the Held Map's "3D map" button, so the travel key's next open is the World Map. */
+export const takeWorldMap = () => { const v = worldMapNext; worldMapNext = false; return v; };
+/** Whether this open of the travel key shows the World Map: a button's word first, else the switch. */
+export const worldMapThisOpen = () => {
+  const parchment = takeParchment(), world = takeWorldMap();
+  if (world) return worldMap3dOffered();
+  return !parchment && worldMap3dWorn();
+};
 /** townTalk drops a done overlay on a later tick, and refuses a new map until then; reopening retries meanwhile. */
 const REOPEN_MS = 60, REOPEN_TRIES = 25;
 
@@ -48,6 +60,16 @@ export function worldMapExtras({ landform, reopen, busy = () => false }) {
     onSetOut: (place) => retry(() => reopen(heldMapGotoOf(place))),
     onParchment: () => { parchmentNext = true; retry(() => reopen()); },
   };
+}
+
+/**
+ * What the host adds to the Held Map's deps: its "3D map" button, while the World Map can be shown here.
+ * @param {{ reopen: () => any, busy?: () => boolean }} o
+ */
+export function heldMapExtras({ reopen, busy = () => false }) {
+  if (!worldMap3dOffered()) return {};
+  const retry = (n = REOPEN_TRIES) => setTimeout(() => { if (busy() && n > 1) retry(n - 1); else reopen(); }, REOPEN_MS);
+  return { onWorldMap: () => { worldMapNext = true; retry(); } };
 }
 
 export { createWorldMapWindow };

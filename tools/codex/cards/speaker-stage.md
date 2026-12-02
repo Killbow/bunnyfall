@@ -15,6 +15,7 @@ invariants:
   - "A click on a building's person (activateStaticNpc, any mode but Info) or a street person stopping to talk (townTalk) calls showSpeaker with the person's billboard archive and record; street people stand in their idle record (5, guards 15)."
   - "The figure shows only once a window opens: a body child that is position: fixed and covers the screen, holding a window. No window within 5 s ends it; a gap of more than 450 ms between windows ends it; one of the player's own windows (OWN_WINDOWS) ends it at once."
   - "Docking is one rule for every such window: the host and each full-screen fixed shell inside it get data-speaker-docked, and :root[data-speaker] moves their left edge to --speaker-col."
+  - "A window that draws itself again (the shop's render() empties its host and builds a new shell after each move or sale) is docked by a MutationObserver on the body before it is painted; the 200 ms poll alone would show it in the middle for a moment."
   - "The picture is a mod's replacement (textureReplacementBytes) else the classic record through configureSpeakerArt's getTexture and palette."
 traps:
   - "A docked host no longer covers the screen, so openWindowHosts keeps it by its data-speaker-docked mark; the mark is an empty string, so test it with == null, not for truth."

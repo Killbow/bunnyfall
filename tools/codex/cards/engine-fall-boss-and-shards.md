@@ -24,6 +24,7 @@ invariants:
   - "Patterns `ring`, `spiral`, `lanes`, `aimed`, `slam` fire `EF_WARN_MS` (900 ms) after their node lights; `skyCasts` is seeded, so every client sees the same shards."
   - "Health is solo health times the party factor of fighters in (`engineBossHp`)."
 traps:
+  - "Weapon abilities reach the Heart as plain swings do (combatFrame.js engineBossSwing), as at the gate's boss; only a duel keeps ability blows out."
   - "Each sky must leave a way out: `wayOut` in `tools/engineBoss.test.mjs` checks a runner at `EF_RUN_V` (7.6 m/s) always has a safe cell; re-run it after any pattern change."
   - "Shards hurt only the local enrolled, living player, once per shard (`castKey:index`); a hit costs `EF_SHARD_HIT` (8%) of max health."
   - "Ground spots are a client choice (10 m out towards node `2k`); the relay's ground slam uses the same `node = spot * 2`."

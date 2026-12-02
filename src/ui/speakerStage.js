@@ -52,6 +52,7 @@ let _art = null;
 let _talk = null;
 let _timer = null;
 let _token = 0;
+/** @type {MutationObserver | null} */ let _watch = null;
 
 /** The world's texture source, for the classic figures: { getTexture(archive), palette }. */
 export function configureSpeakerArt(art) { _art = art; }
@@ -72,13 +73,33 @@ export function showSpeaker(speaker, doc = globalThis.document) {
     paint();
   }).catch(() => {});
   if (!_timer) _timer = setInterval(tick, POLL_MS);
+  watch(doc);
   tick();
   return true;
+}
+
+// A window that draws itself again (a shop after each move or sale empties its host and builds a new full-screen shell)
+// is docked as soon as the new shell is in the page, before it is painted, not at the next poll: else it shows in the
+// middle for a moment and jumps back right.
+function watch(doc) {
+  const MO = doc.defaultView?.MutationObserver;
+  if (_watch || typeof MO !== 'function') return;
+  _watch = new MO((records) => {
+    if (!_talk?.seenAt || _talk.doc !== doc) return;
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.parentNode === doc.body || n.parentElement?.closest?.('[data-speaker-docked]')) { tick(); return; }
+      }
+    }
+  });
+  _watch.observe(doc.body, { childList: true, subtree: true });
 }
 
 export function endSpeaker(doc = _talk?.doc ?? globalThis.document) {
   _token++;
   if (_timer) { clearInterval(_timer); _timer = null; }
+  _watch?.disconnect(); _watch = null;
   _talk = null;
   doc?.getElementById?.(STAGE_ID)?.remove();
   if (doc?.documentElement?.dataset) delete doc.documentElement.dataset.speaker;

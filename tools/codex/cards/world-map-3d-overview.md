@@ -24,7 +24,8 @@ related:
   - overland-trade-overview
   - travel-view-overworld-overview
 invariants:
-  - "The travel key opens the World Map when worldMap3dWorn() (enhanced skin, pref worldMap3d not false, no ?worldmap=held, WebGL2); a gotoPlace, quest pins, carriages and portal stones still open the Held Map."
+  - "The travel key opens the World Map first when worldMap3dWorn() (enhanced skin, pref worldMap3d not false, no ?worldmap=held, WebGL2); a gotoPlace, quest pins, carriages and portal stones still open the Held Map."
+  - "The pref only picks which map comes first: the World Map's Parchment map button and the Held Map's 3D map button (heldMapExtras, shown while worldMap3dOffered) each reopen the travel key on the other once (worldMapThisOpen)."
   - "It is built from the deps of the Held Map (buildTravelMapWindow with extra.worldMap) plus worldMapExtras: one set of marks, no second data path."
   - "Heights read the woods of the host through the far ring law: ringHeight(byte, landforms, cliffFadeAt) relative to sea, / TERRAIN_SIZE * MAP_RELIEF (24)."
   - "Places obey checkLocationDiscovered; undiscovered ones are never drawn, labelled, searched or routed to."
