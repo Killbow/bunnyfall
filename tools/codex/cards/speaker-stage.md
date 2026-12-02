@@ -1,0 +1,30 @@
+---
+slug: "speaker-stage"
+title: "Speaker Stage: A Person's Figure Beside the Window They Open"
+domain: "ui"
+kind: "overview"
+files:
+  - "src/ui/speakerStage.js"
+  - "src/scenes/worldModes.js"
+  - "src/talk/townTalk.js"
+routes: []
+tables: []
+related:
+  - "spellbook-abilities-page"
+invariants:
+  - "A click on a building's person (activateStaticNpc, any mode but Info) or a street person stopping to talk (townTalk) calls showSpeaker with the person's billboard archive and record; street people stand in their idle record (5, guards 15)."
+  - "The figure shows only once a window opens: a body child that is position: fixed and covers the screen, holding a window. No window within 5 s ends it; a gap of more than 450 ms between windows ends it; one of the player's own windows (OWN_WINDOWS) ends it at once."
+  - "Docking is one rule for every such window: the host and each full-screen fixed shell inside it get data-speaker-docked, and :root[data-speaker] moves their left edge to --speaker-col."
+  - "The picture is a mod's replacement (textureReplacementBytes) else the classic record through configureSpeakerArt's getTexture and palette."
+traps:
+  - "A docked host no longer covers the screen, so openWindowHosts keeps it by its data-speaker-docked mark; the mark is an empty string, so test it with == null, not for truth."
+  - "Below 1000 px wide there is no figure and nothing docks."
+tags:
+  - "ui"
+  - "talk"
+  - "npc"
+---
+
+# Speaker Stage
+
+`src/ui/speakerStage.js` stands the person you deal with (talk, shops, guilds, the bank, the tavern, any window a person opens) in a column on the left, scaled up with pixelated sampling, with their name beneath, and docks their window to the right of it instead of over the middle of the world. The column dims the world behind the figure. The Grimoire look writes the name on a strip of page.

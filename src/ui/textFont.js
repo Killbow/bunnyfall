@@ -2,10 +2,13 @@ import { getPref, setPref } from './uiPrefs.js';
 import { APP_ROOT } from '../platform/appRoot.js';
 
 export const TEXT_FONT_STYLE_ID = 'dfo-text-font';
-export const TEXT_FONTS = Object.freeze({ book: 'Book', game: 'Pixel', sans: 'Sans', mono: 'Monospace', dyslexic: 'Dyslexic', system: 'My font' });
+export const TEXT_FONTS = Object.freeze({ book: 'Book', alegreya: 'Alegreya', game: 'Pixel', sans: 'Sans', mono: 'Monospace', dyslexic: 'Dyslexic', system: 'My font' });
 export const DEFAULT_TEXT_FONT = 'book';
-export const BOOK_FAMILY = 'Alegreya';
-export const BOOK_DIR = 'fonts/alegreya';
+// The Book face is Vollkorn (2026-12-01); Alegreya, the Book face before it, stays a choice of its own.
+export const BOOK_FAMILY = 'Vollkorn';
+export const BOOK_DIR = 'fonts/vollkorn';
+export const ALEGREYA_FAMILY = 'Alegreya';
+export const ALEGREYA_DIR = 'fonts/alegreya';
 export const DYSLEXIC_FAMILY = 'OpenDyslexic';
 export const DYSLEXIC_DIR = 'fonts/opendyslexic';
 export const TEXT_STACKS = Object.freeze({
@@ -13,6 +16,7 @@ export const TEXT_STACKS = Object.freeze({
   mono: "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace",
   dyslexic: `'${DYSLEXIC_FAMILY}', 'Comic Sans MS', sans-serif`,
   book: `'${BOOK_FAMILY}', Georgia, 'Palatino Linotype', 'Book Antiqua', serif`,
+  alegreya: `'${ALEGREYA_FAMILY}', Georgia, 'Palatino Linotype', 'Book Antiqua', serif`,
 });
 export const KEEP_SELECTORS = Object.freeze(['.px-wordmark', '.shell .brand h1', '.look-emblem']);
 
@@ -34,13 +38,15 @@ export function fontFaceCss(id) {
 @font-face { font-family: '${DYSLEXIC_FAMILY}'; font-weight: 700; font-display: swap; src: url("${fontUrl('opendyslexic-latin-700-normal.woff2')}") format('woff2'); }
 `;
   }
-  if (id === 'book') {
-    const book = (f) => fontUrl(f, undefined, BOOK_DIR);
-    return `@font-face { font-family: '${BOOK_FAMILY}'; font-weight: 400; font-display: swap; src: url("${book('alegreya-latin-400-normal.woff2')}") format('woff2'); }
-@font-face { font-family: '${BOOK_FAMILY}'; font-weight: 400; font-style: italic; font-display: swap; src: url("${book('alegreya-latin-400-italic.woff2')}") format('woff2'); }
-@font-face { font-family: '${BOOK_FAMILY}'; font-weight: 700; font-display: swap; src: url("${book('alegreya-latin-700-normal.woff2')}") format('woff2'); }
+  const serifFaces = (family, dir, stem) => {
+    const at = (f) => fontUrl(f, undefined, dir);
+    return `@font-face { font-family: '${family}'; font-weight: 400; font-display: swap; src: url("${at(`${stem}-latin-400-normal.woff2`)}") format('woff2'); }
+@font-face { font-family: '${family}'; font-weight: 400; font-style: italic; font-display: swap; src: url("${at(`${stem}-latin-400-italic.woff2`)}") format('woff2'); }
+@font-face { font-family: '${family}'; font-weight: 700; font-display: swap; src: url("${at(`${stem}-latin-700-normal.woff2`)}") format('woff2'); }
 `;
-  }
+  };
+  if (id === 'book') return serifFaces(BOOK_FAMILY, BOOK_DIR, 'vollkorn');
+  if (id === 'alegreya') return serifFaces(ALEGREYA_FAMILY, ALEGREYA_DIR, 'alegreya');
   return '';
 }
 

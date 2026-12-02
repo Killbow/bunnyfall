@@ -7,7 +7,7 @@ const ID = 'bf-name-picker';
 
 const CSS = `
 #${ID} { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center;
-  background: rgba(6, 7, 10, 0.72); font-family: var(--dfo-text-font, 'Alegreya', Georgia, serif); }
+  background: rgba(6, 7, 10, 0.72); font-family: var(--dfo-text-font, 'Vollkorn', Georgia, serif); }
 #${ID} .np-card { width: min(420px, calc(100vw - 32px)); background: #16130e; border: 1px solid #8a7a52; padding: 22px 22px 18px;
   color: #efe4c8; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
 #${ID} h2 { margin: 0 0 6px; font-size: 22px; color: #f3cf86; font-weight: 700; }

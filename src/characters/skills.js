@@ -93,12 +93,21 @@ export function realSkillValue(entity, skillId) {
   return permanentSkillValue(entity, skillId) + skillModOf(entity, skillId);
 }
 
-// The sheet shows the permanent value, then " / effective" when the soft cap makes the formulas use less (STA-17).
+// The skill as trained, without gear, folds or racial overrides: the sheet's gold bar.
+export function trainedSkillValue(entity, skillId) {
+  const o = entity.skillOverrides;
+  if (o && o[skillId] != null) return o[skillId];
+  return masterCappedSkill(entity, permanentSkillValue(entity, skillId), skillId);
+}
+
+// The sheet shows the skill with its boosts, then "(trained)" when gear or a fold changes it (else "(real)" when the
+// master cap hides trained points), then " / effective" when the soft cap makes the formulas use less (STA-17).
 export function skillValueText(entity, skillId) {
   const shown = displaySkillValue(entity, skillId);
+  const trained = trainedSkillValue(entity, skillId);
   const real = realSkillValue(entity, skillId);
   const effective = skillValue(entity, skillId);
-  const text = real !== shown ? `${shown} (${real})` : String(shown);
+  const text = trained !== shown ? `${shown} (${trained})` : real !== shown ? `${shown} (${real})` : String(shown);
   return effective !== shown ? `${text} / ${effective}` : text;
 }
 

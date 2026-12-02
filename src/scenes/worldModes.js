@@ -534,6 +534,7 @@ import { adoptLight } from '../render/lightId.js';   // LIGHT-ID: a tinted copy 
 import { createQuestClickFirst, clickHeardByQuest } from '../systems/quest/questClickFirst.js';   // QUEST-WORDS-FIRST: a quest's words and reward before the NPC's door
 import { ownerFoes } from '../net/ownerCatchUp.js';   // HOST-CLOCK: a building's two pools through the page's one catch-up (OWNER-CLOCK's parity)
 import { windowHoldsDungeon } from '../net/windowWorld.js';   // RPT1026-FIGHTS (WINDOW-ONLINE): online a window holds no dungeon while I live under it
+import { configureSpeakerArt, showSpeaker } from '../ui/speakerStage.js';   // a person's figure beside the window they open
 /** BOUNTY1: the plaque over a town's bounty board. */
 const BOUNTY_BOARD_TEXT = 'Bounty Board';
 const NOTICE_BOARD_TEXT = 'Notice Board';   // ONE-BOARD: a town's Notice Board, while it is open to this account
@@ -1744,7 +1745,7 @@ export function createWorldModes(host) {
   // X7: set while an IDENTIFY SPELL's window is open ({chance, cost}),
   // null for the paid guild service. The trade window is one window
   // serving both, exactly as DFU's is.
-  const { getGpuMesh, cpuModels, getTexture, uploadRecord, uploadRecordFrame, arch, palette, getMachineryParts } = pipeline; const placeHoldOf = (kind, key) => pipeline.holdPlace?.(kind, key) ?? { getGpuMesh, uploadRecord, uploadRecordFrame, release() {}, settle() {} };   // FIELD BUGS 2026-10-04d PLACE-LRU: a building's or a dungeon's hold on the shared caches (scenes/dataPipeline.js holdPlace), handed to its context, which settles it when built and releases it in destroy(); a bare pipeline (a test's) holds nothing
+  const { getGpuMesh, cpuModels, getTexture, uploadRecord, uploadRecordFrame, arch, palette, getMachineryParts } = pipeline; configureSpeakerArt({ getTexture, palette }); const placeHoldOf = (kind, key) => pipeline.holdPlace?.(kind, key) ?? { getGpuMesh, uploadRecord, uploadRecordFrame, release() {}, settle() {} };   // FIELD BUGS 2026-10-04d PLACE-LRU: a building's or a dungeon's hold on the shared caches (scenes/dataPipeline.js holdPlace), handed to its context, which settles it when built and releases it in destroy(); a bare pipeline (a test's) holds nothing
 
   /** ID1: THE INTERIOR'S OWN GROUND PILE.
    *
@@ -4458,6 +4459,7 @@ export function createWorldModes(host) {
   function activateStaticNpc(pn, { key = null, distance = Infinity, people = [] } = {}) {
     if (!pn) return;
     const interactionMode = getInteractionMode();
+    if (interactionMode !== 'info') { const d = staticNpcData(pn, staticNpcSceneCtx(pn)); showSpeaker({ name: staticPersonName(pn, d), archive: d.billboardArchiveIndex, record: d.billboardRecordIndex }); }
     if (interactionMode === 'steal' && townTalk?.canFeed?.()) {
       const data = staticNpcData(pn, staticNpcSceneCtx(pn));
       if (!isChildNPCData(data) && data.billboardArchiveIndex !== DAEDRA_ARCHIVE) {
