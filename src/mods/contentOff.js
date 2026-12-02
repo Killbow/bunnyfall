@@ -46,6 +46,8 @@ export const CONTENT = Object.freeze({
   combatAbilities: true,
   // Off: no Engine Fall omen, wave fight or Royal Wagon boss comes (net/engineFall/engineFallLaw.js engineFallRuns).
   engineFall: false,
+  // Off: no Royal Wagon sale, Star Reader menu or wagon upgrades (net/royalWagon/royalWagonLaw.js royalRuns).
+  royalWagon: false,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;
