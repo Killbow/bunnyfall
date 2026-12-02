@@ -4051,6 +4051,16 @@ ${paceControlsCss('tview')}
 .hud-modeword { font-size: 13px; letter-spacing: 0.2em; text-indent: 0.2em; text-transform: uppercase;
   color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
 .hud-modecentre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.hud-stealth { position: absolute; left: 50%; top: calc(50% + 18px); transform: translateX(-50%); display: flex;
+  align-items: center; gap: 6px; padding: 3px 7px; border: 1px solid currentColor; background: rgba(5,6,8,0.78);
+  font-size: 11px; line-height: 1; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  color: #b9f0c4; text-shadow: 1px 1px 0 #050608; box-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
+.hud-stealth.detected { color: #ff9a7a; }
+.hud-stealtheye { position: relative; width: 15px; height: 9px; border: 2px solid currentColor; border-radius: 50% / 65%; }
+.hud-stealtheye::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  border-radius: 50%; background: currentColor; transform: translate(-50%, -50%); }
+.hud-stealth.hidden .hud-stealtheye { height: 6px; border-top: 0; border-radius: 0 0 50% 50%; }
+.hud-stealth.hidden .hud-stealtheye::after { display: none; }
 /* QS3: the mode word is the quickslot diamond's caption now - it stood
    at left 24 / bottom 24, which is exactly where the diamond goes, so
    rather than move one out of the other's way it moved INTO it. Its

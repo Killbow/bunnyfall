@@ -202,6 +202,7 @@ import { createChronicleWindow } from '../ui/chronicleDoor.js';   // QX1/PX24d: 
 import { preloadBookArt } from '../ui/bookReader.js'; import { makeOpenBookHook } from '../ui/bookDoor.js';   // B1; EB1: the reader's ONE door
 import { DeathScreen } from '../ui/deathScreen.js';   // AUDIT 21 hosts F6: dying above ground
 import { loadHud, drawHud } from '../ui/hud.js';   // AUDIT 21 hosts F7: the classic HUD, which this host did not draw
+import { stealthIndicatorState } from '../ui/stealthIndicator.js';
 import { largeHudOptions, routeLargeHudClick, hudLargeNextMode, hudLargePrevMode, activeMouseOverLargeHUD, trackLargeHudPointer } from '../ui/hudLarge.js';   // U45: the classic bottom bar and its eleven panels; ROAD-Ar: and the guard that stops them being world clicks too
 import { worldViewportRect, largeHudWorldAspect } from '../ui/hudLarge.js';   // ROAD-E E5: ViewportChanger - the docked bar shrinks the world pass (RETRO1: and retro mode's aspect correction pillarboxes it)
 import { createMountRig } from '../player/mountRig.js';
@@ -6453,6 +6454,8 @@ export async function bootExterior(canvas, renderer, params, status) {
           windowCoversHud: townTalk.hudCovered || (modes?.hudCovered ?? false),
           hudHidden: townTalk.hudHidden,   // MAP-FIELD2: the held map takes the vitals and the status icons with it, on both skins
           detected: _detected, playerXZ: [_dFeet[0], _dFeet[2]],
+          stealth: stealthIndicatorState({ sneaking: !!player.isSneaking, crouching: !!player.crouching,
+            foes: modeNow() === 'exterior' ? exteriorFoePool() : (modes?.insideFoes?.() ?? []) }),
           largeHud: largeHudOptions({ renderer, fetchBytes, palette }, playerEntity),
           // AUDIT 39: the enhanced HUD's two hand plaques - see world.js.
           readied: magic?.readied?.() ?? null,

@@ -22,6 +22,7 @@ import { setPaceGround } from '../../travel/travelPace.js';
 import { syncWaypointGroups } from '../../maps/mapWaypoints.js';
 import { TERRAIN_SIZE } from '../../world/terrainSampler.js';
 import { worldHoverFrame } from '../../ui/worldPlaque.js';
+import { stealthIndicatorState } from '../../ui/stealthIndicator.js';
 
 /** @param {any} shared */
 export function createHudFrame(shared) {
@@ -82,6 +83,8 @@ export function createHudFrame(shared) {
           windowCoversHud: townTalk.hudCovered || (modes?.hudCovered ?? false),
           hudHidden: townTalk.hudHidden,
           detected: _detected, playerXZ: [enchantFeet()[0], enchantFeet()[2]],
+          stealth: stealthIndicatorState({ sneaking: !!player.isSneaking, crouching: !!player.crouching,
+            foes: _mode() === 'exterior' ? [...cityGuards.guards, ...exteriorFoes.foes] : (modes?.insideFoes?.() ?? []) }),
           gate: gateCompassMark(),
           arch: egClient?.archCompass() ?? null,
           serpent: serpentCompassMark(),

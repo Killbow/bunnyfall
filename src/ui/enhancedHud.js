@@ -63,6 +63,7 @@ import { BOAT_GLYPH_URL } from './boatMarks.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
 import { SD_RING_MAP_CSS } from './sdMapMark.js';
 import { noteFirstUse } from './tutorials.js';
+import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 
 export const HUD_SCALE_MIN = 0.5;
@@ -542,7 +543,12 @@ function build(doc) {
   const reticle = el('div', 'hud-reticle');
   const cross = el('i', 'hud-cross');
   const centreWord = el('span', 'hud-modeword hud-modecentre');
-  reticle.append(cross, centreWord);
+  const stealth = el('div', 'hud-stealth');
+  const stealthEye = el('i', 'hud-stealtheye');
+  const stealthWord = el('span', 'hud-stealthword');
+  stealth.append(stealthEye, stealthWord);
+  stealth.style.display = 'none';
+  reticle.append(cross, centreWord, stealth);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -655,6 +661,7 @@ function build(doc) {
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
+    stealth, stealthWord,
     quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
@@ -916,6 +923,14 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     parts.centreWord.style.display = showCentreWord ? '' : 'none';
     parts.cornerWord.textContent = showCorner ? label : '';
     parts.cornerWord.style.display = showCorner ? '' : 'none';
+  }
+
+  const stealth = opts.stealth === STEALTH_HIDDEN || opts.stealth === STEALTH_DETECTED ? opts.stealth : null;
+  if (last.stealth !== stealth) {
+    last.stealth = stealth;
+    parts.stealth.style.display = stealth ? '' : 'none';
+    parts.stealth.className = `hud-stealth${stealth ? ` ${stealth}` : ''}`;
+    parts.stealthWord.textContent = stealthIndicatorLabel(stealth);
   }
 
   const live = survivalOn() ? feltNow(vitals) : null;

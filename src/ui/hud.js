@@ -44,6 +44,7 @@ import { ToolTip } from './toolTip.js';
 import { PARTY_GREEN } from '../net/social.js';
 import { nodeMarkRgb } from './nodeMarks.js';
 import { BOAT_MARK_RGB, BOAT_GLYPH_W, BOAT_GLYPH_ROWS } from './boatMarks.js';
+import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 
 export const COMPASS_BOX_OUTLINE = 2;
 export const COMPASS_BOX_INTERIOR = 64;
@@ -143,6 +144,19 @@ export const hudReticle = (canvas) => ({
   scale: hudScale(canvas?.width ?? 0, canvas?.height ?? 0),
   largeHudHeight: dockedLargeHudHeight(lastLargeHudBar),
 });
+
+export const STEALTH_HIDDEN_COLOR = Object.freeze([0.64, 0.92, 0.7, 1]);
+export const STEALTH_DETECTED_COLOR = Object.freeze([1, 0.48, 0.38, 1]);
+export function drawClassicStealthIndicator(renderer, canvas, font, state, scale = 1, largeHudHeight = 0) {
+  if (!font || (state !== STEALTH_HIDDEN && state !== STEALTH_DETECTED)) return;
+  const label = stealthIndicatorLabel(state).toUpperCase();
+  const w = measureText(font.fnt, label) * scale;
+  const h = (font.fnt?.fixedHeight ?? 6) * scale;
+  const x = (canvas.width - w) / 2;
+  const y = crosshairCentreY(canvas.height, largeHudHeight) + 12 * scale;
+  renderer.drawScreenQuad(null, { x: x - 3 * scale, y: y - scale, w: w + 6 * scale, h: h + 2 * scale }, undefined, [0, 0, 0, 0.6]);
+  drawText(renderer, font, label, x, y, scale, state === STEALTH_HIDDEN ? STEALTH_HIDDEN_COLOR : STEALTH_DETECTED_COLOR);
+}
 
 const _spellBlink = createBlinkClock();
 // Built lazily: a top-level new ToolTip() runs before the class is initialized in this import cycle.
@@ -258,6 +272,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
     serpent = null, sd = null, star = null,
     grip = null,
     steed = null,
+    stealth = null,
     healthBar = null,
     readied = null, weapon = null, weaponSheathed = true, quickUse = null, quickSwap = null, quickOffHand = null, quickSpell = null, quickSwitchHand = null } = {}) {
   const ui = uiCanvas(canvas);
@@ -319,6 +334,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
       escortBottom: escortBottomPx(canvas),
       grip,
       steed,
+      stealth,
       health,
     });
     if (hudDrawn) drawEscortFaces(renderer, canvas);
@@ -337,6 +353,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
     drawCrosshairAndModeIcon(renderer, canvas, font,
       { cursorActive, scale: s2, border: HUD_BORDER, barWidth: HUD_NATIVE_BAR_WIDTH, showModeIcon: false,
         largeHudHeight: dockedLargeHudHeight(lastLargeHudBar) });
+    if (!cursorActive) drawClassicStealthIndicator(renderer, canvas, font, stealth, s2, dockedLargeHudHeight(lastLargeHudBar));
     drawClassicLoot(renderer, canvas, font);
     drawBreathBar(renderer, canvas, art, vitals, s2);
     drawGripBar(renderer, canvas, art, grip ?? steed, s2);
@@ -388,6 +405,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
   drawEscortFaces(renderer, canvas);
   drawCrosshairAndModeIcon(renderer, canvas, font,
     { cursorActive, scale: s, border: HUD_BORDER, barWidth: HUD_NATIVE_BAR_WIDTH });
+  if (!cursorActive) drawClassicStealthIndicator(renderer, canvas, font, stealth, s);
   drawClassicLoot(renderer, canvas, font);
   drawSpellIconRows(renderer, canvas, vitals, dt, { font, cursorActive, largeHudRect: null, hover });
 }
