@@ -6,7 +6,7 @@ import { FARM_CROP_TYPES, FARM_UPGRADES, FARM_ARGENTS_PER_WEEK, farmProgress, fa
 import { wagonCargo, cargoTotal } from '../../net/farm/haulLaw.js';
 import { nextFarmTitle, FARM_WORK_DAY_CAP } from '../../net/farm/farmWorkLaw.js';
 import { FARM_SEED_IDS, farmSeed, farmSeason, seasonPace, SEASON_OFF } from '../../net/farm/cropLaw.js';
-import { strainOf } from '../../net/farm/strainLaw.js';
+import { strainOf, STRAINS_MAX } from '../../net/farm/strainLaw.js';
 import { TITLE_TEXT } from '../../ui/playerBadge.js';
 import { WORKSHOP_IDS, stageOf, batchState } from '../../net/farm/workshopLaw.js';
 import { contentAt, CONTENT_GOOD, droverVisit, droverWeekday } from '../../net/farm/herdLaw.js';
@@ -20,13 +20,31 @@ const fmt = (n) => Number(n).toLocaleString('en-US');
 /**
  * @param {{ garden: () => any, now: () => number, mapId: () => number, mayManage: () => boolean, busy: () => boolean, economy: () => any,
  *   work: () => ({ total: number, today: number } | null), say: (s: string) => void, setSeed: (id: string) => void, ask: (lines: string[], yes: () => void) => void,
- *   act: (action: any) => any, wantFunds: () => void, held?: () => string, postNote?: () => (string | null), ledger?: (model: any) => void }} d
+ *   act: (action: any) => any, wantFunds: () => void, held?: () => string, postNote?: () => (string | null), ledger?: (model: any) => void,
+ *   shelfCrops?: () => (string[] | null) }} d
  */
 export function createFarmsteadActs(d) {
   let postLine = 0;
   const progress = () => farmProgress(d.garden());
   const grownOf = (p, crop) => Math.max(0, p.harvested[crop] - p.delivered[crop]);
   const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const shelfFull = () => (d.garden().strains ?? []).length >= STRAINS_MAX;
+  const fullNote = () => t('farm.stead.shelfFull', 'The shelf is full: new crosses are lost until a seed is burnt.');
+  const burnAsk = (st) => d.ask([t('farm.stead.burnAsk', 'Burn the {name} seed? Its place on the shelf is freed for a new cross; beds already sown grow on.', { name: st.name })], () => d.act({ op: 'burn', strain: st.id }));
+
+  function shelfSection() {
+    const strains = d.garden().strains ?? [], here = d.shelfCrops?.() ?? null, manage = d.mayManage();
+    /** @type {{ label: string, text: string, ready?: boolean, action?: { label: string, run: () => void } }[]} */
+    const rows = [{ label: t('farm.ledger.shelfCount', 'Cross seeds'), ready: strains.length >= STRAINS_MAX,
+      text: t('farm.ledger.shelfCountText', '{n} of {max} places taken. When every place is taken, new crosses are lost.', { n: strains.length, max: STRAINS_MAX }) }];
+    for (const st of strains) {
+      const away = here && !here.includes(st.crop) ? t('farm.ledger.strainAway', ' (does not grow in this climate)') : '';
+      rows.push({ label: st.name, text: `${farmCropName(st.crop)} · ${st.traits.map(traitWord).join(', ')}${away}`,
+        ...(manage ? { action: { label: t('farm.ledger.burn', 'Burn'), run: () => burnAsk(st) } } : {}) });
+    }
+    if (!manage && strains.length) rows.push({ label: '', text: t('farm.ledger.burnOfficer', 'A Captain or an Officer can burn a seed to free its place.') });
+    return { title: t('farm.ledger.seedShelf', 'The seed shelf'), rows };
+  }
 
   function notice(crop) {
     const p = progress(), order = farmOrder(p, crop), name = farmCropName(crop);
@@ -73,6 +91,7 @@ export function createFarmsteadActs(d) {
       { label: t('farm.ledger.drover', 'The drover'), text: droverVisit(d.mapId(), week).day === Math.floor(now / 86400) ? t('farm.ledger.droverHere', 'Here today with animals for sale') : t('farm.ledger.droverDay', 'Comes every {day} with animals for sale', { day: WEEKDAYS()[droverWeekday(d.mapId())] }) },
       { label: t('farm.ledger.workshops', 'Workshops'), text: built.length ? built.map((id) => workshopName(id) + (batchState(g, id, now) === 1 ? t('farm.ledger.working', ' (at work)') : batchState(g, id, now) === 2 ? t('farm.ledger.shelf', ' (goods on the shelf)') : '')).join(', ') : t('farm.ledger.noShops', 'none built: a Captain or an Officer orders them on the staked plots') },
     ] });
+    sections.push(shelfSection());
     return { title: t('farm.ledger.title', 'The estate ledger'), sections,
       note: t('farm.ledger.note', 'Harvests go into the Company Stores at once. "Harvested here" counts the crops harvested by hand at this farm; shipping an order takes that many out of the Stores.') };
   }
@@ -142,10 +161,11 @@ export function createFarmsteadActs(d) {
         const seedId = id.slice(5), [crop, sid] = seedId.split('#'), st = sid ? strainOf(d.garden(), Number(sid)) : null;
         if (!FARM_SEED_IDS.includes(crop) || (sid && !st)) return;
         if (st && d.held?.() === seedId && d.mayManage()) {
-          d.ask([t('farm.stead.burnAsk', 'Burn the {name} seed? Its place on the shelf is freed for a new cross; beds already sown grow on.', { name: st.name })], () => d.act({ op: 'burn', strain: st.id }));
+          burnAsk(st);
           return;
         }
-        d.setSeed(seedId); d.say(st ? t('farm.stead.strainTaken', 'You take a handful of {name} seed.', { name: st.name }) : t('farm.stead.seedTaken', 'You take a handful of {crop} seed.', { crop: farmCropName(crop) }));
+        const taken = st ? t('farm.stead.strainTaken', 'You take a handful of {name} seed.', { name: st.name }) : t('farm.stead.seedTaken', 'You take a handful of {crop} seed.', { crop: farmCropName(crop) });
+        d.setSeed(seedId); d.say(shelfFull() ? `${taken} ${fullNote()}` : taken);
         return;
       }
       if (Object.hasOwn(FIXTURE_UPGRADE, id)) { improvement(FIXTURE_UPGRADE[id]); return; }

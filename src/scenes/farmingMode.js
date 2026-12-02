@@ -336,6 +336,7 @@ export function createFarmingMode(deps) {
         if (r.data.work?.title) { deps.say?.(t('farm.stead.titleEarned', 'The factor tips his hat: "They\'re calling you {title} in town now."', { title: TITLE_TEXT[r.data.work.title] ?? r.data.work.title })); deps.titleEarned?.(r.data.work.title); }
         if(action.op==='upgrade'||action.op==='deliver')nextRead=0;
         if(r.data.strain)deps.say?.(t('farm.stead.cross','A cross seed! The farm names it {name} - {traits}. It has a sack on the seed shelf now.',{name:r.data.strain.name,traits:r.data.strain.traits.map(traitWord).join(', ')}));
+        if(r.data.crossLost)deps.say?.(t('farm.stead.crossLost','The beds crossed, but the seed shelf is full, so the new seed is lost. A Captain or an Officer can burn a seed in the estate ledger to make room.'));
         if(action.op==='station'||action.op==='recall'){stationActs.done(action,r.data);return;}
         if(action.op==='plough'){notice(t('farm.beast.ploughed','The plough turns a row of {n} beds.',{n:action.beds.length}));deps.sound?.('hoe');return;}
         if(action.op==='herd'){notice(r.data.bought?t('farm.herd.bought','The drover hands over {name} the {kind}.',{name:r.data.bought.name,kind:kindName(r.data.bought.kind)}):r.data.milk?t('farm.herd.milked','{n} pails of milk go to the Company Stores.',{n:r.data.milk}):action.act==='muck'?t('farm.herd.mucked','You muck out the pen. The animals are glad of it.'):action.act==='feed'?t('farm.herd.fed','You fill the trough from the Company Stores.'):t('farm.herd.watered','You fill the water bucket at the well.'));return;}
@@ -350,7 +351,7 @@ export function createFarmingMode(deps) {
         deps.sound?.(tool);
       } else {
         if (action.op === 'haul' && r?.error === 'farm-haul-gone') carried = [];
-        notice(progressError(r?.error) ?? (r?.error === 'farm-bed-version' ? t('farm.mode.changed', 'A friend changed the bed. Refreshing the farm...') : t('farm.mode.wrongTool', 'This bed is not ready for that action.')));
+        notice((action.op === 'burn' && r?.error === 'farm-rank' ? t('farm.stead.burnRank', 'Only the Captain and the Officers may burn seed.') : null) ?? progressError(r?.error) ?? (r?.error === 'farm-bed-version' ? t('farm.mode.changed', 'A friend changed the bed. Refreshing the farm...') : t('farm.mode.wrongTool', 'This bed is not ready for that action.')));
         nextRead = 0;
       }
     } catch { if (token === epoch) { notice(t('farm.mode.uncertain', 'The answer was lost. Refreshing before another action.')); nextRead = 0; } }
@@ -423,6 +424,7 @@ export function createFarmingMode(deps) {
     act: (action) => perform(action),
     wantFunds: () => { detailsUntil = Date.now() + 60000; nextRead = 0; },
     ledger: (model) => { ledgerPage ??= createFarmLedger(hudRoot()); ledgerPage.show(model); },
+    shelfCrops: () => site?.farmstead?.base ?? null,
   });
   const workshops = createWorkshopActs({
     garden: () => garden, now, mapId: () => farm?.mapId ?? 0, mayManage: () => mayManage, busy: () => busy, say: notice,

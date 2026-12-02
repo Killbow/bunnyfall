@@ -175,9 +175,11 @@ export const standingParts = (def, upgrades) => def.parts.filter((p) => (!p.min 
 export const SHELF_ROW = 5, SHELF_STEP = .55;
 export function shelfOf(seeds) {
   const parts = [], targets = [];
+  // A shelf past 25 sacks (a greenhouse with many crosses) widens its rows instead of growing deeper.
+  const per = (seeds?.length ?? 0) > 25 ? SHELF_ROW + 1 : SHELF_ROW;
   (seeds ?? []).forEach((id, i) => {
-    const row = Math.floor(i / SHELF_ROW), inRow = Math.min(SHELF_ROW, seeds.length - row * SHELF_ROW);
-    const dx = ((i % SHELF_ROW) - (inRow - 1) / 2) * SHELF_STEP, dz = -row * .55;
+    const row = Math.floor(i / per), inRow = Math.min(per, seeds.length - row * per);
+    const dx = ((i % per) - (inRow - 1) / 2) * SHELF_STEP, dz = -row * .55;
     const base = id.split('#')[0], crop = FARM_ART[base]?.ripe ?? FARM_ART.grain.ripe;
     parts.push({ a: 205, r: 17 + (i % 3), dx, dz, h: .5 }, { a: crop[0], r: crop[1], dx, dz, dy: .42, h: base === 'mushroom' ? .18 : .3 });
     targets.push({ id: `seed:${id}`, dx, dz, r: .27, h: .85 });

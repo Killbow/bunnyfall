@@ -1,5 +1,5 @@
 // @ts-check
-export const STRAINS_MAX = 12;
+export const STRAINS_MAX = 24;
 export const STRAIN_TRAITS = Object.freeze(['quick', 'hardy', 'heavy', 'showy', 'sweet']);
 export const QUICK_SHARE = .85;
 export const crossChance = (careA, careB) => Math.min(.3, .05 + .02 * ((careA | 0) + (careB | 0)));
