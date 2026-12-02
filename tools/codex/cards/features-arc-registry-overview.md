@@ -12,6 +12,7 @@ files:
   - src/ui/enhancedMenu.js
   - src/ui/settingsMap.js
   - tools/featuresProbe.mjs
+  - tools/settingsEveryFeature.test.mjs
   - src/ui/uiSkin.js
 routes: []
 tables: []
@@ -27,6 +28,7 @@ invariants:
   - "FEATURES in src/mods/features.js is presentation only: each row names a store ('prefs' | 'settings' | 'mods') and key; no live value is held there (STORES)."
   - "Every row declares kinds from KINDS (KIND_ORDER enhanced, mod, classic) and one group from GROUPS (GROUP_ORDER sight, interface, sound, world, loot, combat, character)."
   - "checkFeature rejects a row with no id/title, unknown group, empty or repeated or unknown kinds, unknown store, a key its store lacks (settings via ALL_KEYS, mods via MOD_SETTINGS[vendor].keys), or a prefs row without initial/online; checkFeatures adds repeated ids and repeated controls (including also-covered ones)."
+  - "Settings lists its options by hand in src/ui/settingsMap.js: every row that is not a mod needs a feat:<id> item on a page (mods show on Every mod), or nobody can find or switch it; tools/settingsEveryFeature.test.mjs checks this."
   - "featureForControl(store, key, vendor) finds the row owning a key, including also-covered keys, so the settings pane draws no second switch."
   - "The skin choice lives in src/ui/uiPrefs.js, not in src/platform/settings.js, whose keys are the 171 parsed from DFU's defaults.ini."
 traps:
