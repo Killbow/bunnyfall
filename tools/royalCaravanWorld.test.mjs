@@ -17,10 +17,10 @@ import { quatAngleAxis, quatForward, quatRotate } from '../src/world/quat.js';
 const bake = (kind) => JSON.parse(readFileSync(new URL(`../src/assets/wagons/${kind}.json`, import.meta.url), 'utf8'));
 
 export function recordingRenderer() {
-  const r = { created: 0, destroyed: 0, batchesCreated: 0, batchesDestroyed: 0, draws: [], updates: 0 };
-  r.createMesh = (m) => { r.created++; return { id: r.created, model: m }; };
-  r.destroyMesh = () => { r.destroyed++; };
-  r.drawMesh = (gpu, matrix, opts = null) => { r.draws.push({ gpu, matrix, opts }); };
+  const r = { created: 0, destroyed: 0, batchesCreated: 0, batchesDestroyed: 0, draws: [], updates: 0, live: new Set() };
+  r.createMesh = (m) => { r.created++; const gpu = { id: r.created, model: m }; r.live.add(gpu); return gpu; };
+  r.destroyMesh = (gpu) => { r.destroyed++; r.live.delete(gpu); };
+  r.drawMesh = (gpu, matrix, remap = null, opts = null) => { r.draws.push({ gpu, matrix, remap, opts }); };
   r.createBillboardBatch = (archive, record, size, points) => { r.batchesCreated++; return { archive, record, size, points }; };
   r.destroyBillboardBatch = () => { r.batchesDestroyed++; };
   r.updateMeshVertices = () => { r.updates++; };
@@ -335,10 +335,11 @@ test('the team box covers the leaders in every heading', () => {
 });
 
 /** My own parked wagon of `kind`, unhitched, through a stub runtime. */
-async function parkedMine(kind) {
+async function parkedMine(kind, eye = null) {
   const H = await poolHarness({ kind, horses: 4 });
   const position = [4, 1, 7], rotation = quatAngleAxis(40, [0, 1, 0]);
-  H.pool.attach({ view: () => ({ deployed: { isGrounded: true, position, rotation, cargoTier: 0 }, state: { HorseMode: -1 }, horse: null }) });
+  H.pool.attach({ lateUpdate: () => {}, view: () => ({ deployed: { isGrounded: true, position, rotation, cargoTier: 0 }, state: { HorseMode: -1 }, horse: null }) });
+  if (eye) H.pool.frame(1 / 60, eye);
   H.renderer.draws.length = 0;
   H.pool.draw(H.renderer, null, {}, null);
   return { H, position, rotation, parts: H.pool.partsOf(kind) };
@@ -556,4 +557,140 @@ test('the wiring registers the host as a world addon', () => {
   assert.equal(regs.length, 1);
   assert.equal(regs[0].exteriorSim, host.roadTick);
   assert.equal(regs[0].dispose, host.dispose);
+  // The glass: the addon's translucent draw runs the host's, which runs the pool's.
+  let glassed = 0;
+  const g = wireRoyalWagon({ ...w, hcc: { drawGlass: () => ++glassed } }, { register: (a) => regs.push(a) });
+  assert.equal(typeof regs[1].translucentDraw, 'function');
+  assert.equal(regs[1].translucentDraw(), 1);
+  assert.equal(g.drawGlass(), 2);
+  assert.equal(host.drawGlass(), 0, 'no pool, nothing drawn');
+});
+
+// ---- Task 6: glass in the world, the far body, the gold harness, and clean peers ----
+import { ROYAL_GLASS_ALPHA_OUT, FAR_DROP_ROLES } from '../src/world/wagonModels.js';
+import { ROYAL_FAR_M } from '../src/travel/horseCartPool.js';
+import { TEX as WAGON_TEX } from '../src/world/wagonArt.js';
+
+const translucentDraws = (r) => r.draws.filter((d) => d.opts?.translucent > 0);
+const trianglesOf = (g) => g.subMeshes.reduce((n, sm) => n + sm.primitiveCount, 0);
+
+test('the dome glass is drawn in the translucent pass, once per near royal', async () => {
+  assert.ok(ROYAL_GLASS_ALPHA_OUT > 0 && ROYAL_GLASS_ALPHA_OUT < 1);
+  const { H } = await parkedMine('royal');
+  assert.equal(translucentDraws(H.renderer).length, 0, 'draw draws no translucent mesh');
+  assert.equal(H.pool.drawGlass(), 1);
+  const glass = translucentDraws(H.renderer);
+  assert.equal(glass.length, 1);
+  assert.equal(glass[0].gpu.model.name, 'Wagon_royal_glass');
+  assert.equal(glass[0].opts.translucent, ROYAL_GLASS_ALPHA_OUT);
+  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
+  assert.deepEqual([...glass[0].matrix], [...body.matrix], 'the glass rides the body');
+  for (const kind of ['caravan', 'cart']) {
+    const O = await parkedMine(kind);
+    assert.equal(O.H.pool.drawGlass(), 0, kind);
+  }
+  H.pool.destroyAll();
+  assert.equal(H.pool.drawGlass(), 0, 'destroyAll clears the record');
+});
+
+test('a far royal draws its simple body and no glass', async () => {
+  assert.ok(ROYAL_FAR_M >= 80 && ROYAL_FAR_M <= 200);
+  assert.deepEqual([...FAR_DROP_ROLES], ['trim', 'lantern', 'banner', 'step']);
+  const { H } = await parkedMine('royal', [4, 3, 207]);
+  const names = H.renderer.draws.map((d) => d.gpu.model.name);
+  assert.ok(names.includes('Wagon_royal_far'), `the far body (${names})`);
+  assert.ok(!names.includes('Wagon_royal'), 'not the full body');
+  assert.ok(names.includes('Wagon_royal_pole') && names.includes('Wagon_wheelRearLeft'), 'the pole and wheels');
+  assert.equal(H.pool.drawGlass(), 0);
+  // Near again, the full body and its glass.
+  const N = await parkedMine('royal', [4, 3, 17]);
+  assert.ok(N.H.renderer.draws.some((d) => d.gpu.model.name === 'Wagon_royal'));
+  assert.equal(N.H.pool.drawGlass(), 1);
+  const geo = wagonGeometry(bake('royal'));
+  assert.ok(trianglesOf(geo.far) < 0.8 * trianglesOf(geo.statics), `${trianglesOf(geo.far)} vs ${trianglesOf(geo.statics)}`);
+  assert.ok(geo.far.slots.some((s) => s.record === WAGON_TEX.rcGlass), 'the glass folded in');
+  assert.equal(buildBakedWagonParts(geo, (m) => m).far, geo.far);
+  for (const kind of ['cart', 'openWagon', 'caravan']) assert.equal(wagonGeometry(bake(kind)).far, null, kind);
+});
+
+test('a royal team\'s harness is gold', async () => {
+  const R = await pulledPeer('royal');
+  const rec = (H) => H.pool.harness.get('p1')?.gpu?.model.subMeshes[0].textureRecord;
+  assert.equal(rec(R.H), WAGON_TEX.rcTrim);
+  const C = await pulledPeer('caravan');
+  assert.equal(rec(C.H), WAGON_TEX.harness);
+  // A change of kind rebuilds it.
+  C.H.anchors.set('p1', hitchOfRecord('royal'));
+  C.H.pool.applyOwner('p1', pulledRecord(3));
+  C.H.pool.frame(1 / 60, [0, 2, 0]);
+  C.H.pool.frame(1 / 60, [0, 2, 0]);
+  assert.equal(rec(C.H), WAGON_TEX.rcTrim);
+});
+
+const harnessMeshes = (r) => [...r.live].filter((g) => g.model.name === 'WagonHarness').length;
+function sharedMeshes(pool) {
+  let n = 0;
+  for (const k of WAGON_KIND_ORDER) {
+    const g = pool.partsOf(k).gpu;
+    n += [g.body, g.bogie, g.pole, g.glass, g.far].filter(Boolean).length + g.wheels.filter((w) => w.gpu).length;
+  }
+  return n;
+}
+
+test('a reconnect leaves one of everything', async () => {
+  const { H } = await pulledPeer('royal');
+  const tick = () => { H.pool.frame(1 / 60, [0, 2, 0]); H.pool.frame(1 / 60, [0, 2, 0]); };
+  H.pool.clearPeers();
+  assert.ok(H.pool.applyOwner('p1', pulledRecord(3)));
+  tick();
+  assert.equal(H.rig.live, 4, 'four rig horses');
+  assert.equal(harnessMeshes(H.renderer), 1, 'one harness mesh');
+  assert.ok(H.renderer.batchesCreated - H.renderer.batchesDestroyed <= TEAM_MAX);
+  // A park replay at the same spot keeps one team.
+  const parked = { w: [HCC_WIRE_KIND.Deployed, AT[0], AT[1], AT[2], ROT[0], ROT[1], ROT[2], ROT[3], 0, 0], wk: 3 };
+  for (let i = 0; i < 2; i++) { H.pool.replaceKept('cell', [{ k: 'k1', id: 'p1', r: parked }]); tick(); }
+  assert.equal(H.rig.live, 4, 'still four rig horses');
+  assert.equal(harnessMeshes(H.renderer), 1, 'still one harness mesh');
+  H.renderer.draws.length = 0;
+  H.pool.draw(H.renderer, null, {}, null);
+  assert.equal(H.renderer.draws.filter((d) => d.gpu.model.name === 'Wagon_royal').length, 1, 'one body drawn');
+  H.pool.destroyAll();
+  assert.equal(H.renderer.created - H.renderer.destroyed, sharedMeshes(H.pool), 'only the shared per-kind meshes');
+  assert.equal(H.rig.live, 0);
+  assert.equal(H.renderer.batchesCreated - H.renderer.batchesDestroyed, 0);
+});
+
+test('remote players see the royal\'s pose', async () => {
+  const nose = [0, MEASURED.royal.axleY - LIFT, MEASURED.royal.noseZ], rear = [0, MEASURED.royal.axleY - LIFT, MEASURED.royal.rearZ];
+  const f = quatForward(ROT), ahead = WAGON_KINDS.royal.hitch;
+  const horse = [AT[0] + f[0] * ahead, AT[1], AT[2] + f[2] * ahead, f[0], f[2], 0];
+  async function seen(rec, anchor = null) {
+    const H = await poolHarness({ kind: 'cart', horses: 1 });
+    if (anchor) H.anchors.set('p1', anchor);
+    assert.ok(H.pool.applyOwner('p1', rec));
+    H.pool.frame(1 / 60, [0, 2, 0]);
+    H.pool.frame(1 / 60, [0, 2, 0]);
+    H.renderer.draws.length = 0;
+    H.pool.draw(H.renderer, null, {}, null);
+    const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
+    const pole = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal_pole');
+    assert.ok(body && pole, 'the body and the pole drawn');
+    return { H, body, pole, frame: H.pool.drawnFrameOf('p1'), parts: H.pool.partsOf('royal') };
+  }
+  const deployed = (wh, h = null) => ({ w: [HCC_WIRE_KIND.Deployed, AT[0], AT[1], AT[2], ROT[0], ROT[1], ROT[2], ROT[3], 0, 0], wk: 3, wh, ...(h ? { h } : {}) });
+  // Deployed and unhitched: pitched by the rest, the pole's tip on the ground.
+  const rest = await seen(deployed(0));
+  const got = transformPoint(rest.body.matrix, nose[0], nose[1], nose[2]);
+  const want = placed(rest.frame.at, rest.frame.rotation, pitchedPoint(rest.parts, nose, -restPitchOf('royal')));
+  for (let k = 0; k < 3; k++) near(got[k], want[k], 1e-4, `resting nose ${k}`);
+  const tip = poleTip(), tipAt = transformPoint(rest.pole.matrix, tip[0], tip[1], tip[2]);
+  near(tipAt[1] - rest.frame.at[1] + LIFT, 0.06, 0.02, 'the tip lies on the ground');
+  // Deployed with `wh`, and trailing on flat ground: level, with four horses.
+  const level = (s, what) => {
+    const a = transformPoint(s.body.matrix, nose[0], nose[1], nose[2]), b = transformPoint(s.body.matrix, rear[0], rear[1], rear[2]);
+    near(a[1], b[1], 1e-4, `${what} level`);
+    assert.equal(s.H.pool.harness.has('p1') ? s.H.rig.live : -1, 4, `${what}: four horses`);
+  };
+  level(await seen(deployed(1, horse)), 'hitched');
+  level(await seen(pulledRecord(3), hitchOfRecord('royal')), 'trailing');
 });

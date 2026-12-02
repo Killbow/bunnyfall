@@ -1,7 +1,7 @@
 // @ts-check
 // ROYAL-WAGON wiring: the royal host's deps, built from the world's getter bag (scenes/world.js hands it over in one
 // line), and the host registered as a world addon, so the gate rule (royalWagonHost.js roadTick) runs in the exterior
-// frame and the host is freed with the world.
+// frame, the dome glass draws in the translucent pass (royalWagonHost.js drawGlass), and the host is freed with the world.
 import { createRoyalWagonHost } from './royalWagonHost.js';
 import { accountRoyal, storedSession } from '../../net/accountClient.js';
 import { appStorage } from '../../platform/appStorage.js';
@@ -74,6 +74,8 @@ export function royalWagonDeps(w) {
       const from = [st.WorldX, st.WorldZ];
       return !!rt.adoptYeet?.(from, landingOf(rect, from));
     },
+    // The horse cart pool, for the royals' dome glass (horseCartPool.js drawGlass).
+    cartPool: () => w.hcc ?? null,
   };
 }
 
@@ -84,6 +86,6 @@ export function royalWagonDeps(w) {
  */
 export function wireRoyalWagon(w, worldAddons) {
   const host = createRoyalWagonHost(/** @type {any} */ (royalWagonDeps(w)));
-  worldAddons.register({ exteriorSim: host.roadTick, dispose: host.dispose });
+  worldAddons.register({ exteriorSim: host.roadTick, translucentDraw: () => host.drawGlass(), dispose: host.dispose });
   return host;
 }

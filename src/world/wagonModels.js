@@ -265,6 +265,11 @@ export function steerLimitOf(bake, kingpin) {
   return lock;
 }
 
+// The royal caravan seen far off (`far`): its statics without these small parts, the dome's glass folded in, opaque.
+export const FAR_DROP_ROLES = Object.freeze(['trim', 'lantern', 'banner', 'step']);
+// The dome glass's alpha in the world's translucent pass (the room's own glass is royalRoomDraw.js ROYAL_GLASS_ALPHA).
+export const ROYAL_GLASS_ALPHA_OUT = 0.35;
+
 /**
  * @param {any} bake
  */
@@ -274,6 +279,7 @@ export function wagonGeometry(bake) {
   const statics = new MeshBench(WAGON_ARCHIVE);
   const front = !isTwoWheel(kind) ? new MeshBench(WAGON_ARCHIVE) : null;
   const glass = kind === 'royal' ? new MeshBench(WAGON_ARCHIVE) : null;
+  const far = glass ? new MeshBench(WAGON_ARCHIVE) : null;
   const wheels = [];
   let radius = 0, rear = 0, rearZ = 0, kingpin = null, axleBox = null, shellBox = null;
   for (const part of bake.parts) {
@@ -288,10 +294,11 @@ export function wagonGeometry(bake) {
       benchPart(front, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
       kingpin = part.origin;
       axleBox = boxOfPoints(pointsOf(part));
-    } else if (glass && part.role === 'domeGlass') {
-      benchPart(glass, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
     } else {
-      benchPart(statics, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
+      const skin = { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) };
+      if (far && !FAR_DROP_ROLES.includes(part.role)) benchPart(far, part, skin);
+      if (glass && part.role === 'domeGlass') { benchPart(glass, part, skin); continue; }
+      benchPart(statics, part, skin);
       if (part.role === 'body' && MEASURED[kind]?.bench) shellBox = boxOfPoints(pointsOf(part));
     }
   }
@@ -307,7 +314,7 @@ export function wagonGeometry(bake) {
   const reach = axleBox ? { min: [axleBox.min[0], axleBox.min[1] - LIFT, axleBox.min[2]], max: [axleBox.max[0], axleBox.max[1] - LIFT, axleBox.max[2]] } : null;
   const bogie = front ? { geometry: lifted(front.finish()), kingpin: [kingpin[0], kingpin[1] - LIFT, kingpin[2]], wheelbase: kingpin[2] - rearZ, steerLimit: steerLimitOf(bake, kingpin), reach } : null;
   const shell = shellBox ? { min: [shellBox.min[0], shellBox.min[1] - LIFT, shellBox.min[2]], max: [shellBox.max[0], shellBox.max[1] - LIFT, shellBox.max[2]] } : null;
-  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, pole, wheels, wheelRadius: radius / 2, bogie, shell };
+  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, far: far ? lifted(far.finish()) : null, pole, wheels, wheelRadius: radius / 2, bogie, shell };
 }
 
 function boundsOf(geo) {
@@ -402,7 +409,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
   const rearLeft = wheels.find((w) => w.role === 'wheelRearLeft'), rearRight = wheels.find((w) => w.role === 'wheelRearRight');
   return {
     kind: geo.kind,
-    body: make(geo.statics, `Wagon_${geo.kind}`), glass: geo.glass ? make(geo.glass, `Wagon_${geo.kind}_glass`) : null, shaftLeft: null, shaftRight: null,
+    body: make(geo.statics, `Wagon_${geo.kind}`), glass: geo.glass ? make(geo.glass, `Wagon_${geo.kind}_glass`) : null, far: geo.far ? make(geo.far, `Wagon_${geo.kind}_far`) : null, shaftLeft: null, shaftRight: null,
     wheelLeft: rearLeft.model, wheelRight: rearRight.model,
     wheelLeftPivot: rearLeft.pivot, wheelRightPivot: rearRight.pivot,
     wheels, wheelRadius: geo.wheelRadius,
