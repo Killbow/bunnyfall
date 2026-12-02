@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-02
 
 - Changed: "Set out" on the 3D world map now opens the travel card right there (speed, ship or land, inns or camping, the journey, its cost and Begin journey) instead of switching to the parchment map.
+- New: The 3D world map has an Overworld button (or press O), as the parchment map does.
 - Fixed: With Weeberfall installed, the person you talk to in a building now stands on the left of the screen in their Weeberfall look, not the classic one.
 - Fixed: Weapon abilities now hurt the Orrery Heart in an Engine Fall. Before, only plain swings landed on it.
 - Fixed: Spells that hit the Orrery Heart or the sea serpent now show their damage number. They were already doing damage but showed nothing, so they looked like misses.

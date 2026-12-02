@@ -21,6 +21,7 @@ import { findRoadRoute, routeNotes, foldQuiet } from './worldMapRoute.js';
 import { LAYER_GROUPS, ALL_LAYERS, PRESETS, presetOf, groupLabel, layerLabel, presetLabel, LAYER_ICON, LAYER_COLOUR, MARK_COLOUR, iconSvg } from './worldMapLayers.js';
 import { WORLD_MAP_CSS } from './worldMapStyle.js';
 import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js';
+import { TRAVEL_VIEW_BUTTON } from '../../travel/travelView.js';
 
 const KM_PER_PX = 0.5;
 const LABEL_DIST = Object.freeze({ city: Infinity, town: 300, village: 150, dungeon: 150 });
@@ -46,6 +47,8 @@ export function createWorldMapWindow(deps) {
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* not locked */ }
 
   let fired = false;
+  // The Held Map's Overworld button, by its rule (heldMap.js _travelViewShown): offered when the host can raise the view.
+  const overworldShown = typeof deps.onTravelView === 'function' && (deps.travelViewAllowed?.() ?? true);
   const host = el('div', 'wm-host'); document.body.append(host);
   const root = el('div', 'wm'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('worldMap.title', 'The Iliac Bay')); host.append(root);
   root.innerHTML = `
@@ -53,6 +56,7 @@ export function createWorldMapWindow(deps) {
       <div><span class="wm-eyebrow">${esc(t('worldMap.eyebrow', 'World map'))}</span><h1>${esc(t('worldMap.title', 'The Iliac Bay'))}</h1></div>
       <label class="wm-search">${iconSvg('search')}<input class="wm-q" list="wm-places" placeholder="${esc(t('worldMap.find', 'Find a place'))}" autocomplete="off" aria-label="${esc(t('worldMap.find', 'Find a place'))}"></label>
       <datalist id="wm-places"></datalist>
+      ${overworldShown ? `<button class="wm-act wm-over" type="button">${iconSvg('overworld')}${esc(TRAVEL_VIEW_BUTTON)}</button>` : ''}
       <button class="wm-act wm-parch" type="button">${iconSvg('parchment')}${esc(t('worldMap.parchment', 'Parchment map'))}</button>
       <button class="wm-act wm-close" type="button">${iconSvg('close')}${esc(t('worldMap.close', 'Close'))}</button>
     </header>
@@ -87,12 +91,14 @@ export function createWorldMapWindow(deps) {
   const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/** @type {HTMLElement} */ (e.target)?.tagName === 'INPUT' && e.key !== 'Escape') return;
-    if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.code === 'KeyO' && overworldShown) { e.preventDefault(); e.stopPropagation(); close(() => deps.onTravelView()); }
   };
   globalThis.addEventListener('keydown', onKey, { capture: true });
   const unregister = registerOverlay(() => close());
   $('.wm-close').onclick = () => close();
   $('.wm-parch').onclick = () => close(() => deps.onParchment?.());
+  const overBtn = root.querySelector('.wm-over'); if (overBtn) /** @type {HTMLElement} */ (overBtn).onclick = () => close(() => deps.onTravelView());
 
   /** @type {ReturnType<typeof createMapRenderer>} */ let renderer = null;
   let raf = 0, needs = true; /** @type {ResizeObserver|null} */ let ro = null;

@@ -77,6 +77,7 @@ const PATHS = Object.freeze({
   search: '<circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/>',
   turnL: '<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/>', turnR: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/>',
   plus: '<path d="M8 3v10M3 8h10"/>', minus: '<path d="M3 8h10"/>', me: '<circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/>',
+  overworld: '<path d="M1 13l4.5-7 3 4.5 2-3L15 13z"/><circle cx="11.5" cy="3.5" r="1.5"/>',
   close: '<path d="M3 3l10 10M13 3L3 13"/>', parchment: '<path d="M3 2h8l2 2v10H3z"/><path d="M5 6h6M5 9h6M5 12h4"/>',
 });
 /** @param {string} k @param {string} [style] */
