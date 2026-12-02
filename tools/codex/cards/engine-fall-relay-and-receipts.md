@@ -44,6 +44,6 @@ tags:
 
 # Engine Fall: Relay Part, Frames and Receipts
 
-`server/src/world/engineFall.js` makes the site (social room) and the ledger and boss (cell room). When switched off, every entry returns before touching storage. `RELAY_VERSION` `world282` is the floor (`ENGINE_RELAY_MIN`); the client sends words only to relays at or above it.
+`server/src/world/engineFall.js` makes the site (social room) and the ledger and boss (cell room). When switched off, every entry returns before touching storage. `RELAY_VERSION` `world282` is the floor (`ENGINE_RELAY_MIN`); the client sends words only to relays at or above it. The Royal Wagon's floor is `world283` (`ROYAL_WAGON_RELAY_MIN`).
 
 Receipts are verified by `server-account/src/engineFall.js`; `GET /v1/engine/cinders` returns the balance. The client takes `rc` from the fall's cell or the hub; the claim queue dedupes.

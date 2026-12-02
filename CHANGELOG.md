@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- New: The Royal Wagon is built (a bound six-seat wagon sold in the capitals, with Star Reader upgrades for road speed, safety from ambushes and a homing star that takes you and, later, your party back to it), but it is switched off until it has been tried, so you will not see it yet.
 - New: A new world event, Engine Fall, is built (a red star falls every two hours and the players who gather can fight its waves and a boss for Star Cinders), but it is switched off until it has been played, so you will not see it yet.
 
 ## 2026-12-01

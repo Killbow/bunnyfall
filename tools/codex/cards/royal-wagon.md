@@ -1,0 +1,48 @@
+---
+slug: royal-wagon
+title: "Royal Wagon: Kind, Account Tiers, Routes and Trust Split"
+domain: travel
+kind: overview
+parent: null
+files:
+  - src/net/royalWagon/royalWagonLaw.js
+  - src/travel/wagonKinds.js
+  - src/world/merchantYards/merchantYards.js
+  - server-account/src/royalWagon.js
+  - src/net/accountClient.js
+  - src/systems/royalWagon/royalState.js
+  - src/systems/royalWagon/royalWagonHost.js
+  - src/systems/royalWagon/homingStar.js
+  - src/ui/starMenuWindow.js
+  - src/party/partyTravel.js
+routes:
+  - /v1/wagon/royal
+  - /v1/wagon/royal/buy
+  - /v1/wagon/royal/homing
+tables:
+  - royal_wagon
+replacesBible: []
+related:
+  - engine-fall-overview
+invariants:
+  - "Switch `royalWagon` in `contentOff.js` is `false`; `royalRuns()` gates the sale, the Star Reader and every effect. Floors: `RELAY_VERSION` world283 (`ROYAL_WAGON_RELAY_MIN` = 283), `ACCOUNT_VERSION` acct206."
+  - "Kind `royal` is bound (no sale or trade), seats 6, has an enterable room, and is sold only in capital yards (`royalOnSale`)."
+  - "Tracks: speed 0..5 (+6% road speed a tier), security 0..10 (+4% to slip an ambush a tier, capped, and 3 s of safety a tier), homing 0..5 (cooldown by tier, party comes along at tier 4). Star gates need Security 6 and Homing 3 and are not built."
+traps:
+  - "Trust split: tiers, cinders and the homing cooldown live on the account (`royal_wagon`, one row a registered account); the client judges every effect from the tiers it read."
+  - "A tier is bought by one guarded UPDATE in the same batch as the save's gold (no region: purse and letters only) and the cinder debit; a `landed` answer carries no tiers, so re-read GET."
+  - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays."
+  - "The overland hold-up effect (Security cuts it, `royalHoldUpFactor`) waits for PR #324 and is not wired."
+  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) and room are a first version, to be replaced by the Royal Caravan design."
+dfu: []
+tags:
+  - royal-wagon
+  - wagon
+  - star-cinders
+---
+
+# Royal Wagon: Kind, Account Tiers, Routes and Trust Split
+
+The Royal Wagon is a fourth wagon kind, bought once at a capital yard and bound to its owner. Its upgrades belong to the account, not the save: `server-account/src/royalWagon.js` reads and sells tiers, `accountClient.js` calls them, and `royalState.js` holds what the client last read.
+
+The Star Reader menu (`starMenuWindow.js`, opened through `royalWagonHost.js`) shows each track, its next tier and its cost in gold, Star Cinders and Heart Cinders. Speed multiplies road pace, Security feeds `avoidEncounterChance` in `travelOptions.js`, and upkeep scales with `rideScale`. The homing star (`homingStar.js`) takes the rider to their wagon; at tier 4 the party follows (`partyTravel.js`, `TRIP_HOMING`).
