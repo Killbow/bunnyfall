@@ -54,6 +54,9 @@ export function createWorldMapWindow(deps) {
   let fired = false;
   // The Held Map's Overworld button, by its rule (heldMap.js _travelViewShown): offered when the host can raise the view.
   const overworldShown = typeof deps.onTravelView === 'function' && (deps.travelViewAllowed?.() ?? true);
+  // The view comes down on its first frame while a window is up, and the host clears this one only on a later tick: it
+  // rises once the map is gone (worldMapExtras afterClose), as the Held Map raises it from its dispose.
+  const toOverworld = () => (deps.afterClose ?? ((/** @type {() => void} */ f) => f()))(() => deps.onTravelView());
   const host = el('div', 'wm-host'); document.body.append(host);
   const root = el('div', 'wm'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('worldMap.title', 'The Iliac Bay')); host.append(root);
   root.innerHTML = `
@@ -97,13 +100,13 @@ export function createWorldMapWindow(deps) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/** @type {HTMLElement} */ (e.target)?.tagName === 'INPUT' && e.key !== 'Escape') return;
     if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); close(); return; }
-    if (e.code === 'KeyO' && overworldShown) { e.preventDefault(); e.stopPropagation(); close(() => deps.onTravelView()); }
+    if (e.code === 'KeyO' && overworldShown) { e.preventDefault(); e.stopPropagation(); close(toOverworld); }
   };
   globalThis.addEventListener('keydown', onKey, { capture: true });
   const unregister = registerOverlay(() => close());
   $('.wm-close').onclick = () => close();
   $('.wm-parch').onclick = () => close(() => deps.onParchment?.());
-  const overBtn = root.querySelector('.wm-over'); if (overBtn) /** @type {HTMLElement} */ (overBtn).onclick = () => close(() => deps.onTravelView());
+  const overBtn = root.querySelector('.wm-over'); if (overBtn) /** @type {HTMLElement} */ (overBtn).onclick = () => close(toOverworld);
 
   /** @type {ReturnType<typeof createMapRenderer>} */ let renderer = null;
   let raf = 0; /** @type {ResizeObserver|null} */ let ro = null;
