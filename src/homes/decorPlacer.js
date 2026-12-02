@@ -101,6 +101,16 @@ export function createDecorPlacer(entry, { radius = null, box = null, from = nul
       s.scale = round(Math.min(DECOR_SCALE_MAX, Math.max(DECOR_SCALE_MIN, next)), 3);
     },
     toggleSnap() { s.snap = !s.snap; return s.snap; },
+    // Absolute setters for the build gizmo (decorGizmo.js), under the same limits as the keys.
+    setNudge([x, z]) {
+      const c = (v) => round(Math.max(-DECOR_NUDGE_MAX, Math.min(DECOR_NUDGE_MAX, v)), 3);
+      s.nudge = [c(x), c(z)];
+      return [...s.nudge];
+    },
+    setYaw(deg) { s.yaw = wrapTurn(round(deg, 1)); },
+    setRaise(m) { s.raise = round(Math.min(DECOR_RAISE_MAX, Math.max(DECOR_RAISE_MIN, m)), 3); },
+    setScale(k) { if (!figure && Number.isFinite(k)) s.scale = round(Math.min(DECOR_SCALE_MAX, Math.max(DECOR_SCALE_MIN, k)), 3); },
+    radius: () => measured,
     price() {
       if (free) return 0;
       return measured != null && measured > 0 ? decorPrice(measured, s.scale) : null;
