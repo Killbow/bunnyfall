@@ -11,6 +11,7 @@ import { entityIsParalyzed } from '../../magic/effects.js';
 import { frameEnd } from '../../platform/frameClock.js';
 import { heardWeather } from '../../weather/weatherSim.js';
 import { streetHeld } from '../streetHold.js';
+import { createWorldMapRest } from '../../ui/worldMap3d/worldMapRest.js';
 import { hudFade } from '../../ui/fadeLayer.js';
 import { isNight } from '../../world/worldClock.js';
 import { livingWorldOn } from '../../systems/livingWorld/livingSwitch.js';
@@ -34,6 +35,7 @@ export function createIndoorsFrame(shared) {
     minuteNow, modes, player, playerTravelPixel, renderer, revenantAshoreTick, sky, snowBodies, snowCover, snowfall,
     soundscape, townTalk, windAudio, windfall, wodArrivalOf, worldAddons, worldMoveBusy,
   } = shared;
+  const worldMapRests = createWorldMapRest();   // BUNNYFALL: the world rests under the 3D World Map
   function frameIndoorsPhase(now, dt) {
     if (modes.frame(dt, now)) {
       if (shared._wodInside) { shared._wodInside = false; shared._wodArrival = wodArrivalOf([]); }
@@ -103,7 +105,7 @@ export function createIndoorsFrame(shared) {
       requestAnimationFrame(frame);
       return;
     }
-    if (streetHeld()) { meterFor(renderer.gl)?.stopCpu(); frameEnd(); requestAnimationFrame(frame); return; }
+    if (streetHeld() || worldMapRests(townTalk.overlay)) { meterFor(renderer.gl)?.stopCpu(); frameEnd(); requestAnimationFrame(frame); return; }
     return true;
   }
   function frameStreetPhase(now, dt) {

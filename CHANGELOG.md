@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: The 3D world map no longer lags in busy places such as Gothway. The world behind it kept drawing every frame under the map; it now rests while the map is open.
 - Changed: "Set out" on the 3D world map now opens the travel card right there (speed, ship or land, inns or camping, the journey, its cost and Begin journey) instead of switching to the parchment map.
 - New: The 3D world map has an Overworld button (or press O), as the parchment map does.
 - Fixed: With Weeberfall installed, the person you talk to in a building now stands on the left of the screen in their Weeberfall look, not the classic one.
