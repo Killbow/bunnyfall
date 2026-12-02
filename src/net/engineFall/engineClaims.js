@@ -31,6 +31,7 @@ export function createEngineClaims({ claim, store = null, nowS = () => Math.floo
   let busy = false, again = false, lastAt = -Infinity;
   let lastMe, meAt = -Infinity;
   const settled = new Set();
+  let guestSaid = false;
   const live = (/** @type {unknown} */ r) => { const c = typeof r === 'string' ? readEngineReceipt(r) : null; const now = nowS(); return c && c.signed && (now == null || c.exp > now) ? c : null; };
   const entry = (/** @type {any} */ e) => (e && typeof e === 'object' && live(e.r) && typeof e.cid === 'string' && ENGINE_CID_RE.test(e.cid) ? e : null);
   /** @type {Array<{ r: string, cid: string }>} */
@@ -62,7 +63,7 @@ export function createEngineClaims({ claim, store = null, nowS = () => Math.floo
           const c = live(e.r);
           say(ENGINE_CLAIM_TEXT.paid(c ? engineCinders({ waves: c.w, boss: c.b === 1 }) : 0, Number.isSafeInteger(d.cinders) ? d.cinders : 0));
           if (d.heart === true) say(ENGINE_CLAIM_TEXT.heart());
-        } else if (d?.why === 'guest') say(ENGINE_CLAIM_TEXT.guest());
+        } else if (d?.why === 'guest') { if (!guestSaid) { guestSaid = true; say(ENGINE_CLAIM_TEXT.guest()); } }
         else if (d?.why === 'claimed') { try { onPaid(d); } catch (err) { console.warn('[engine] claim hook', err?.message ?? err); } }
         if (engineClaimVerdict(answer) === 'done') { settled.add(e.r); keep(kept().filter((k) => k.r !== e.r)); }
       }

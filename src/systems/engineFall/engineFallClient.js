@@ -170,6 +170,7 @@ export const EF_TEXT = Object.freeze({
   shut: () => t('engineFall.tracker.shut', 'The circle is closed until the break'),
   left: (time) => t('engineFall.tracker.left', 'Goes cold in {time}', { time }),
   cinders: (n) => t('engineFall.tracker.cinders', 'Star Cinders: {n}', { n }),
+  cindersHearts: (n, hearts) => t('engineFall.tracker.cindersHearts', 'Star Cinders: {n}, Heart Cinders: {hearts}', { n, hearts }),
   // Said once, in the world
   omen: (place, mins) => t('engineFall.say.omen', 'A red star is falling near {place}. It lands in {mins, plural, one {1 minute} other {# minutes}}.', { place, mins }),
   omenNoPlace: (mins) => t('engineFall.say.omenNoPlace', 'A red star is falling. It lands in {mins, plural, one {1 minute} other {# minutes}}.', { mins }),
@@ -197,9 +198,9 @@ export const EF_TEXT = Object.freeze({
  * @param {{ n: number, near: string }} site
  * @param {any} st the relay's last `st` for this fall, or null
  * @param {number} now
- * @param {{ out?: boolean, cinders?: number | null }} [o]
+ * @param {{ out?: boolean, cinders?: number | null, hearts?: number }} [o]
  */
-export function engineTrackerModel(site, st, now, { out = false, cinders = null } = {}) {
+export function engineTrackerModel(site, st, now, { out = false, cinders = null, hearts = 0 } = {}) {
   const phase = engineLocalPhase(site.n, st, now), T = engineTimes(site.n);
   const me = st?.me === 1, nf = st?.nf ?? 0;
   let line = '', sub = '';
@@ -222,7 +223,7 @@ export function engineTrackerModel(site, st, now, { out = false, cinders = null 
     fighters: done || phase === 'omen' || phase === 'waiting' ? '' : EF_TEXT.fighters(nf),
     you,
     left: phase === 'waiting' ? EF_TEXT.left(engineClock(T.closeAt - now)) : '',
-    cinders: Number.isSafeInteger(cinders) && cinders >= 0 ? EF_TEXT.cinders(cinders) : '',
+    cinders: Number.isSafeInteger(cinders) && cinders >= 0 ? (hearts > 0 ? EF_TEXT.cindersHearts(cinders, hearts) : EF_TEXT.cinders(cinders)) : '',
     open: engineOpen(phase), held: phase === 'held', lost: phase === 'lost' || phase === 'faded', me,
   };
 }

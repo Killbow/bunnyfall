@@ -402,3 +402,82 @@ test('the claim queue pays a receipt once and keeps it while offline', async () 
   assert.ok(said.some((x) => x.includes('22')));
   assert.ok(calls >= 2);
 });
+
+import { createEngineRewards } from '../src/systems/engineFall/engineRewards.js';
+import { engineTrackerModel } from '../src/systems/engineFall/engineFallClient.js';
+
+function rewardsHost(over = {}) {
+  const said = [], calls = [];
+  const acct = {
+    claimEngine: async (r, cid) => { calls.push(['claim', cid]); return acct.answer(r); },
+    engineCinders: async () => { calls.push(['cinders']); return { ok: true, data: { cinders: 5, hearts: 1 } }; },
+    me: () => 'acct_abc123',
+    answer: () => ({ ok: true, data: { ok: true, cinders: 22, hearts: 1, heart: true } }),
+  };
+  const rewards = createEngineRewards({ rewardsStorage: null, engineAccount: acct, relayNowS: () => NOW_S, chatNotice: (x) => said.push(x), ...over });
+  return { rewards, acct, said, calls };
+}
+const settle = () => new Promise((res) => setTimeout(res, 10));
+
+test('rewards: a paid receipt says the cinders and the heart, and keeps the balance', async () => {
+  const { rewards, said } = rewardsHost();
+  assert.equal(rewards.receipt(await mint()), true);
+  await settle();
+  assert.equal(said.length, 2);
+  assert.ok(said[0].includes('+') && said[0].includes('22'));
+  assert.ok(/heart/i.test(said[1]));
+  assert.deepEqual(rewards.balance(), { cinders: 22, hearts: 1 });
+});
+
+test('rewards: the same receipt re-sent after a reconnect is queued once', async () => {
+  const { rewards, said, calls } = rewardsHost();
+  const r = await mint();
+  assert.equal(rewards.receipt(r), true);
+  await settle();
+  assert.equal(rewards.receipt(r), false);
+  await settle();
+  assert.equal(calls.filter((c) => c[0] === 'claim').length, 1);
+  assert.equal(said.length, 2);
+});
+
+test('rewards: a guest hears the notice once, however often the queue retries', async () => {
+  const { rewards, acct, said } = rewardsHost();
+  acct.answer = () => ({ ok: true, data: { ok: false, why: 'guest', cinders: 0, hearts: 0 } });
+  rewards.receipt(await mint());
+  await settle();
+  await rewards.claims.flush();
+  await rewards.claims.flush();
+  assert.equal(said.length, 1);
+  assert.equal(rewards.claims.kept().length, 1);
+});
+
+test('rewards: a claimed retry says nothing new but refreshes the balance', async () => {
+  const { rewards, acct, said } = rewardsHost();
+  acct.answer = () => ({ ok: true, data: { ok: false, why: 'claimed', cinders: 40, hearts: 2, own: true } });
+  rewards.receipt(await mint());
+  await settle();
+  assert.deepEqual(said, []);
+  assert.deepEqual(rewards.balance(), { cinders: 40, hearts: 2 });
+  assert.equal(rewards.claims.kept().length, 0);
+});
+
+test('rewards: the balance is fetched once for a signed-in player and never for a guest of nobody', async () => {
+  const { rewards, calls } = rewardsHost();
+  assert.equal(rewards.balance(), null);
+  await settle();
+  rewards.balance();
+  rewards.balance();
+  assert.equal(calls.filter((c) => c[0] === 'cinders').length, 1);
+  assert.deepEqual(rewards.balance(), { cinders: 5, hearts: 1 });
+  const none = rewardsHost();
+  none.acct.me = () => null;
+  assert.equal(none.rewards.balance(), null);
+  await settle();
+  assert.equal(none.calls.length, 0);
+});
+
+test('rewards: the tracker shows hearts beside the cinders when there are any', () => {
+  const N = 246_500, site = { n: N, near: '' };
+  assert.ok(engineTrackerModel(site, null, engineTimes(N).fallAt, { cinders: 5, hearts: 0 }).cinders.includes('5'));
+  assert.ok(engineTrackerModel(site, null, engineTimes(N).fallAt, { cinders: 5, hearts: 2 }).cinders.includes('2'));
+});

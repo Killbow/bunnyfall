@@ -26,6 +26,7 @@ import { drawEngineTracker, destroyEngineTracker } from '../../ui/engineFall/eng
 import { createEngineCrater } from './engineCrater.js';
 import { createEngineWaves } from './engineWaves.js';
 import { createEngineHeart } from './engineHeartHost.js';
+import { createEngineRewards } from './engineRewards.js';
 import {
   engineSiteId, engineFallKey, engineLocalPhase, engineFinished, engineCircleLook, engineSkyAt, engineBearing, engineWordNow,
   engineTrackerModel, engineTimerRows, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, EF_TEXT,
@@ -87,6 +88,7 @@ export function createEngineFallHost(host) {
     hitEffects: () => host.hitEffects ?? null, session, hidden: hudHidden, now,
   });
   /** @type {Map<number, { n: number, px: number, py: number }>} */ const heardSites = new Map();
+  const rewards = createEngineRewards(host);
   /** @type {any} */ let F = null; // the fall this client follows
   let pass = null, passTried = false, passWarming = false, trackerUp = false;
   const sky = { beacons: [], glows: [], trails: [], rings: [] };
@@ -183,7 +185,7 @@ export function createEngineFallHost(host) {
   /** A relay word (`session.onEngine`): the hub's site, a cell's state, casts and my receipt. */
   function heard(w) {
     if (!w) return;
-    if (w.k === 'rc') { if (F) F.rc.push(w.r); return; }
+    if (w.k === 'rc') { if (F) F.rc.push(w.r); rewards.receipt(w.r); return; }
     if (w.k === 'site') {
       heardSites.set(w.n, { n: w.n, px: w.px, py: w.py });
       for (const k of [...heardSites.keys()]) if (k < w.n - 2) heardSites.delete(k);
@@ -250,7 +252,7 @@ export function createEngineFallHost(host) {
     const phase = engineLocalPhase(S.n, F.st, t);
     if (engineFinished(phase) && t - (F.st?.at ?? F.T.closeAt) > EF_SAID_MS) return null;
     if (!(d <= EF_WATCH_M) && F.st?.me !== 1) return null;
-    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: host.engineCinders?.() ?? null });
+    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: rewards.balance()?.cinders ?? null, hearts: rewards.balance()?.hearts ?? 0 });
   }
 
   function step(t) {
@@ -330,6 +332,7 @@ export function createEngineFallHost(host) {
     /** One frame (the world's `exteriorSim`). */
     tick(/** @type {number} */ _dt = 0, /** @type {number} */ _now = 0) {
       try { step(now()); } catch (e) { console.warn('[ef] host', e?.message ?? e); }
+      try { rewards.tick(); } catch (e) { console.warn('[ef] claims', e?.message ?? e); }
     },
     exteriorSim(/** @type {number} */ nowMs, /** @type {number} */ dt) { api.tick(dt, nowMs); },
     exteriorDraw(r = renderer) {
@@ -372,6 +375,7 @@ export function createEngineFallHost(host) {
     casts: () => (F ? [...F.casts.values()] : NONE),
     /** The receipts handed to this client this fall (Task 10 claims them). */
     receipts: () => (F ? [...F.rc] : NONE),
+    rewards,
     fallState: () => F?.st ?? null,
     site: () => F?.site ?? null,
     heart: () => (F?.site && crater.known ? crater.heart : null),
