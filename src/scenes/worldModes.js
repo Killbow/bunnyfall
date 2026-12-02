@@ -450,7 +450,8 @@ import { holdCursor, cursorKeyClaimed } from '../player/pointerLock.js';
 import { decorKey } from '../homes/decorCatalogue.js';
 import { decorBuiltInPlaque, decorPlaque, decorVerbKey } from '../homes/decorLook.js';
 import { BULLETIN_BOARD_MODEL_ID } from '../world/rmbLayout.js';   // GUILD1e: Daggerfall's own board, placed in a guild's hall
-import { accountRefusalText } from '../net/accountClient.js';
+import { accountRefusalText, storedSession } from '../net/accountClient.js';
+import { appStorage } from '../platform/appStorage.js';
 // P1: the scene cache - what an interior remembers across a visit.
 import {
   createSceneCache, cacheScene, restoreCachedScene,
@@ -3841,6 +3842,7 @@ export function createWorldModes(host) {
     const stock = () => yardStock(kind, {
       mapId, day: Math.floor(worldMinutes() / 1440), online: isOnlinePage(), priced: !!horseCareRules(),
       owned: (playerEntity.items ?? []).map((it) => it?.horseSeed).filter(Number.isInteger),
+      registered: storedSession(appStorage())?.kind === 'linked', ...host.royalYard?.(mapId),   // ROYAL-WAGON: capital + relay
     });
     const win = openTradeWindow({ items: tradeMode === 'Sell' ? [] : stock() }, b, tradeMode === 'Sell' ? 'Sell' : 'Buy');
     if (!win) return true;   // DISC10-E L3: the trade door refused the beast (and said so) - handled, nothing to mount

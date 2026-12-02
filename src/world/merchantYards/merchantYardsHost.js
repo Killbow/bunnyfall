@@ -30,6 +30,7 @@ export const WAGON_SHOW_LINE = Object.freeze({
   cart: 'Carries 750 kg',
   openWagon: 'Carries 1,500 kg and seats four in the back',
   caravan: 'Carries 2,000 kg, with a room to live in',
+  royal: 'A coach fit for a court, with a room and six seats',
 });
 const NONE = Object.freeze([]);
 

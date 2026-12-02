@@ -4,7 +4,7 @@ import {
   ROYAL_TRACKS, ROYAL_COSTS, ROYAL_TEXT, royalRuns, validTiers, nextTierCost, royalSpeedMult, royalAvoid, royalHoldUpFactor,
   homingCooldownMs, homingBringsParty, gatesOpen,
 } from '../src/net/royalWagon/royalWagonLaw.js';
-import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS } from '../src/travel/wagonKinds.js';
+import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS, isWagonItem, wagonKindOf } from '../src/travel/wagonKinds.js';
 import { isBound } from '../src/items/itemBound.js';
 import { seatsFor, doorFor, wagonGeometry, buildBakedWagonParts, wagonFaceSkin, rigLengthOf, MEASURED, LIFT } from '../src/world/wagonModels.js';
 import { CARAVAN_ROOM } from '../src/world/caravanRoomModel.js';
@@ -19,7 +19,7 @@ import { outsideLooksOf, outsideLookName, LOOK_COUNT } from '../src/travel/wagon
 import { validParkData, relaySupportsRoyal, ROYAL_WAGON_RELAY_MIN, RELAY_VERSION } from '../src/net/wire.js';
 import { validPassengers } from '../src/travel/wagonSeats.js';
 import { wagonSoldWhole } from '../src/travel/wagonUpkeep.js';
-import { yardStock, yardBuysItem } from '../src/world/merchantYards/merchantYards.js';
+import { yardStock, yardBuysItem, royalOnSale } from '../src/world/merchantYards/merchantYards.js';
 
 
 test('the tracks add up to the spec totals', () => {
@@ -100,9 +100,17 @@ test('royal has outside looks of the same shape and repaints by name', () => {
   assert.equal(outsideLooksOf('royal').length, outsideLooksOf('caravan').length);
   for (let i = 0; i < LOOK_COUNT; i++) assert.equal(typeof outsideLookName('royal', i), 'string');
 });
-test('the transport yard does not sell the royal wagon and the other kinds stand', () => {
-  const kinds = yardStock('transport').filter((it) => it.templateIndex === newWagonItem('cart').templateIndex).map((it) => it.wagonKind ?? 'cart');
-  assert.deepEqual(kinds, ['cart', 'openWagon', 'caravan']);
+const wagonKindsOf = (o) => yardStock('transport', o).filter((it) => isWagonItem(it)).map((it) => wagonKindOf(it));
+const ALL = { online: true, capital: true, registered: true, royalRelay: true, runs: true };
+test('the transport yard sells the royal wagon only when every condition holds', () => {
+  const base = ['cart', 'openWagon', 'caravan'];
+  assert.deepEqual(wagonKindsOf(ALL), [...base, 'royal']);
+  for (const k of ['online', 'capital', 'registered', 'royalRelay', 'runs']) assert.deepEqual(wagonKindsOf({ ...ALL, [k]: false }), base, k);
+  assert.deepEqual(wagonKindsOf({}), base);   // the live switch is off
+  assert.equal(royalOnSale(ALL), true);
+  assert.equal(royalOnSale({ ...ALL, runs: false }), false);
+  assert.equal(royalOnSale({ ...ALL, royalRelay: relaySupportsRoyal('world282') }), false);
+  assert.equal(royalOnSale({ ...ALL, royalRelay: relaySupportsRoyal('world283') }), true);
 });
 
 // Task 3: the royal coach model, baked by tools/bakeRoyalWagon.mjs.

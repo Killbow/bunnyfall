@@ -1,6 +1,7 @@
 // @ts-check
 import { YARD_ARCHIVE, YARD_REC } from './merchantYardArt.js';
 import { YARD_FOOT } from './merchantYardSites.js';
+import { royalRuns } from '../../net/royalWagon/royalWagonLaw.js';
 
 export const YARD_TILE_M = 1.2;
 export const YARD_SINK = 0.3;
@@ -22,6 +23,9 @@ export const WAGON_YARD = Object.freeze({
   wagons: Object.freeze([['cart', -5.6, 0.4], ['openWagon', 0, 0.4], ['caravan', 5.6, 0.4]].map((w) => Object.freeze(w))),
   keeper: Object.freeze([-5.2, 5.7]),
 });
+// ROYAL-WAGON: with the switch on, the yard stands a fourth wagon and the four share the floor (the stand is per yard
+// kind, not per stock, so a hamlet's yard shows it too; only a capital's counter sells it).
+export const WAGON_YARD_ROYAL = Object.freeze([['cart', -6.4, 0.4], ['openWagon', -2.1, 0.4], ['caravan', 2.1, 0.4], ['royal', 6.4, 0.4]].map((w) => Object.freeze(w)));
 
 export const CARPENTER_YARD = Object.freeze({
   fence: Object.freeze({ x0: -6.5, x1: 6.5, z1: 4.5, h: 1.1, rails: Object.freeze([0.5, 0.95]) }),
@@ -369,7 +373,7 @@ export function signBoxOf(kind) {
 }
 export const benchBoxOf = () => { const B = CARPENTER_YARD.bench; return [B[0] - 0.05, 0, B[2] - 0.05, B[3] + 0.05, B[4] + 0.15, B[5] + 0.4]; };
 export const yardPoints = (kind) => (kind === 'transport'
-  ? { keeper: WAGON_YARD.keeper, horses: [], wagons: WAGON_YARD.wagons, bench: null }
+  ? { keeper: WAGON_YARD.keeper, horses: [], wagons: royalRuns() ? WAGON_YARD_ROYAL : WAGON_YARD.wagons, bench: null }
   : kind === 'carpenter' ? { keeper: CARPENTER_YARD.keeper, horses: [], wagons: [], bench: benchBoxOf() }
     : { keeper: STABLE_YARD.keeper, horses: STABLE_YARD.horses, wagons: [], bench: null });
 

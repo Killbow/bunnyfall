@@ -7696,6 +7696,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     weaponPose: () => weaponPoseOf(weaponRig.playerWeapon),
     applyWeaponPose: (p) => applyWeaponPose(weaponRig.playerWeapon, p),
     partyRestGate: () => partyRestGate(),
+    royalYard: (mapId) => ({ capital: hubAtMapId(regionHubs, mapId) != null, royalRelay: !!online?.royalOk }),   // ROYAL-WAGON: a regional capital's yard, on a relay that keeps it
     questBoxHoldsFoes: () => _questBoxHoldsFoes(),
     markPartyRestSpent: () => markPartyRestSpent(),
     cancelPartyRestStart: () => cancelPartyRestStart(),
