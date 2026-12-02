@@ -7,7 +7,7 @@ import { accountKind, overRate } from './accounts.js';
 import { prepareRealmRecord, realmActFirst, recordMovedOf, mustChange, dropObjects, dropIfUnnamed, REALM_ID_RE } from './realm.js';
 import { engineCindersOf } from './engineFall.js';
 import { payFromSave } from '../../src/net/realmGoldLaw.js';
-import { ROYAL_TRACKS, nextTierCost, validTiers, homingCooldownMs } from '../../src/net/royalWagon/royalWagonLaw.js';
+import { ROYAL_TRACKS, nextTierCost, validTiers, homingCooldownMs, royalRuns } from '../../src/net/royalWagon/royalWagonLaw.js';
 
 // Tier sales an account may try in an hour (the per-account key pattern of homeOwners.js and homeTransfer.js).
 const ROYAL_BUYS_MAX = 30, ROYAL_BUYS_WINDOW_S = 3600;
@@ -29,11 +29,15 @@ export async function royalOf({ db }, playerId) {
 /** @param {{ cinders: number, hearts: number }} bal @param {{ cinders: number, hearts: number }} cost */
 const shortOf = (bal, cost) => (bal.cinders < cost.cinders ? 'short-cinders' : bal.hearts < cost.hearts ? 'short-hearts' : null);
 
+/** The content switch (src/mods/contentOff.js royalWagon); a test passes its own `runs`. @param {{ runs?: () => boolean }} ctx */
+const runsFor = (ctx) => (ctx.runs ?? royalRuns)();
+
 /**
- * @param {{ db: any, nowS: number, bucket?: any, rand?: any }} ctx @param {any} player
+ * @param {{ db: any, nowS: number, bucket?: any, rand?: any, runs?: () => boolean }} ctx @param {any} player
  * @param {{ track?: unknown, from?: unknown, character?: unknown, realm?: unknown }} body
  */
 export async function buyRoyalTier(ctx, player, body = {}) {
+  if (!runsFor(ctx)) return { ok: false, why: 'off' };
   const { track, from, character, realm = null } = body ?? {};
   const { db, bucket, nowS } = ctx;
   if (accountKind(player) !== 'linked') return { ok: false, why: 'guest' };
@@ -70,7 +74,9 @@ export async function buyRoyalTier(ctx, player, body = {}) {
     if (moved) return moved;
     const now = await royalOf(ctx, player.id);
     if (now.tiers[/** @type {'speed'} */ (track)] !== fromTier) return { ok: false, why: 'stale' };
-    return { ok: false, why: shortOf(now, cost) ?? 'stale' };
+    const short = shortOf(now, cost);
+    // The tier and the balances are as read: a D1 fault, which the realm's act retries (REALM_ACT_TRANSIENT).
+    return short ? { ok: false, why: short } : { error: 'server' };
   }
   await dropObjects(bucket, [prep.prev]);
   const now = await royalOf(ctx, player.id);
@@ -78,8 +84,10 @@ export async function buyRoyalTier(ctx, player, body = {}) {
 }
 
 /** The stamp lands only while the account's tier is the one read and its last use is a cooldown past.
- * @param {{ db: any, nowS: number }} ctx @param {any} player */
-export async function useHoming({ db, nowS }, player) {
+ * @param {{ db: any, nowS: number, runs?: () => boolean }} ctx @param {any} player */
+export async function useHoming(ctx, player) {
+  if (!runsFor(ctx)) return { ok: false, why: 'off', readyAt: null };
+  const { db, nowS } = ctx;
   if (accountKind(player) !== 'linked') return { ok: false, why: 'guest', readyAt: null };
   const { tiers, homingAt } = await wagonRowOf(db, player.id);
   const cooldownMs = homingCooldownMs(tiers.homing);

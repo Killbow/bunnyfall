@@ -24,7 +24,7 @@ function fixture({ gold = 25_000, cinders = 100, hearts = 0 } = {}) {
   sqlite.prepare('INSERT INTO realm_characters (id, player, name, seq, lease, obj, bytes, created_at, updated_at, judged_seq) VALUES (?, ?, ?, 1, ?, ?, 1, 1, 1, 1)')
     .run(CHAR, PLAYER.id, 'Royal', LEASE, 'save');
   if (cinders || hearts) sqlite.prepare('INSERT INTO engine_cinders (account, cinders, hearts) VALUES (?, ?, ?)').run(PLAYER.id, cinders, hearts);
-  const ctx = { db, bucket, nowS: 1000, rand: (a) => crypto.getRandomValues(a) };
+  const ctx = { db, bucket, nowS: 1000, rand: (a) => crypto.getRandomValues(a), runs: () => true };
   let seq = 1;
   const f = {
     ctx, sqlite, blobs,
@@ -172,4 +172,40 @@ test('homing with no tier is refused; a guest is refused', async () => {
   f.setTiers({ speed: 2 });
   assert.equal((await useHoming(f.ctx, PLAYER)).why, 'no-tier');
   assert.deepEqual(await useHoming(f.ctx, GUEST), { ok: false, why: 'guest', readyAt: null });
+});
+
+// Final review 4: with the switch off the service sells no tier and stamps no homing.
+test('with the switch off a buy and a homing are refused as off and nothing is spent', async () => {
+  const f = fixture();
+  f.setTiers({ homing: 1 });
+  const off = { ...f.ctx, runs: undefined };
+  const r = await buyRoyalTier(off, PLAYER, { track: 'speed', from: 0, character: CHAR, realm: f.at() });
+  assert.deepEqual(r, { ok: false, why: 'off' });
+  assert.deepEqual([f.goldInSave(), f.cindersRow().cinders, f.wagonRow().speed], [25_000, 100, 0]);
+  assert.deepEqual(await useHoming(off, PLAYER), { ok: false, why: 'off', readyAt: null });
+  assert.equal(f.wagonRow().homing_at, 0);
+  assert.deepEqual((await royalOf(off, PLAYER.id)).tiers, { speed: 0, security: 0, homing: 1 }, 'the read stays');
+});
+
+// Final review 8: a batch that fails with the tier and the balances unchanged is a server fault the realm retries.
+test('a batch that fails for no reason the rows show answers server, not stale', async () => {
+  const f = fixture();
+  const { db } = f.ctx;
+  const batch = db.batch;
+  db.batch = async () => { throw new Error('D1_ERROR: network connection lost'); };
+  const r = await f.buy('speed', 0);
+  db.batch = batch;
+  assert.deepEqual(r, { error: 'server' });
+  assert.deepEqual([f.goldInSave(), f.cindersRow().cinders, f.wagonRow()?.speed ?? 0], [25_000, 100, 0]);
+  assert.equal(f.blobs.size, 1, 'the prepared save is dropped');
+  assert.equal((await f.buy('speed', 0)).ok, true, 'the retry lands');
+});
+test('a batch that fails because the tier moved still answers stale', async () => {
+  const f = fixture();
+  const { db } = f.ctx;
+  const batch = db.batch;
+  db.batch = async () => { f.setTiers({ speed: 1 }); throw new Error('mustChange'); };
+  const r = await f.buy('speed', 0);
+  db.batch = batch;
+  assert.deepEqual([r.ok, r.why], [false, 'stale']);
 });

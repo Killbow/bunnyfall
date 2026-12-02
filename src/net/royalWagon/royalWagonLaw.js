@@ -34,6 +34,7 @@ export const ROYAL_TEXT = Object.freeze({
   'realm-only': 'The Star Reader works only in the realm.',
   seated: 'Get down from the wagon you ride in first.',
   gated: 'The homing star cannot carry you there now.',
+  off: 'The Royal Wagon is not open in this realm yet.',
 });
 
 export const royalRuns = () => contentOn('royalWagon');

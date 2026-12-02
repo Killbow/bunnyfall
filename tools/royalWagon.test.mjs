@@ -49,7 +49,7 @@ test('tiers from the wire are clamped and gates need Security 6 and Homing 3', (
   assert.equal(gatesOpen({ speed: 5, security: 5, homing: 5 }), false);
 });
 test('refusal words exist for every reason', () => {
-  for (const k of ['guest', 'offline', 'short-gold', 'short-cinders', 'short-hearts', 'stale', 'max', 'cooldown', 'no-wagon', 'no-tier', 'event', 'realm-only', 'seated', 'gated']) {
+  for (const k of ['guest', 'offline', 'short-gold', 'short-cinders', 'short-hearts', 'stale', 'max', 'cooldown', 'no-wagon', 'no-tier', 'event', 'realm-only', 'seated', 'gated', 'off']) {
     assert.equal(typeof ROYAL_TEXT[k], 'string');
   }
 });
