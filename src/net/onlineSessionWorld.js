@@ -16,11 +16,14 @@ import { partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
 import { alignSurvival } from '../systems/survival/needs.js';
 import { REST_ACT_TEXT } from '../systems/survival/restAct.js';
 import { createStaffFreezeHost } from '../tools/staffFreezeHost.js';
+import { installRpRolls } from '../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 import { CARAVAN_VISIT_TEXT } from '../travel/caravanVisit.js';
 import { createChatPanel } from '../ui/chatPanel.js';
 import { createDmBanner } from '../ui/dmBanner.js';
 import { createNameLayer, nameLayerWanted } from '../ui/nameLayer.js';
+import { startTalk } from './talk/talkHost.js';   // BUNNYFALL RP-TALK
 import { profileView } from '../ui/profileWindow.js';
+import { installRpProfile, rpCommand, rpRowActions } from '../rp/rpProfileHost.js';   // BUNNYFALL RP suite
 import { hearRestart } from '../ui/restartCountdown.js';
 import { createSiegeHud } from '../ui/siegeHud.js';
 import { NO_PARTY_TEXT } from '../ui/socialPanel.js';
@@ -72,10 +75,12 @@ import { createSiegeHerald } from './siegeHerald.js';
 import { BATTLE_NONE_TEXT, createSiegeSession, isBattleLeaveCommand } from './siegeSession.js';
 import { accountId, accountSecret } from './social.js';
 import { parseStaffCommand } from './staffCommands.js';
+import { createWrittenWorld } from '../written/writtenWorld.js';   // WRITTEN WORLD
 import { createStaffMessages } from './staffMessages.js';
 import { createStaffTeleportClient } from './staffTeleport.js';
 import { parseSeatCommand, parseSiegeCommand } from './townSeatBook.js';
 import { trustedServerParam } from './trustedServer.js';
+import { storytellerCommand } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP
 import { CHAT_LANGS, chatLangRoom, isCellRoom, isWorldRoom, relayKnowsLiveEvent, SOCIAL_ROOM } from './wire.js';
 
 const dmBanner = createDmBanner();
@@ -116,6 +121,7 @@ export function createOnlineSessionWorld(shared) {
   });
   const grants = createGrantHost({ session: () => shared.online, climateAt: (x, y) => maps.getClimateIndex(x, y) });
   const onlineStart = () => {
+    installRpProfile(shared);
     shared.online = new OnlineSession({
       url: trustedServerParam(params.get('server'), getPref('onlineServer'), DEFAULT_SERVER) || getPref('onlineServer') || DEFAULT_SERVER,
       name: storedSession(appStorage())?.name || playerEntity.name || 'Traveller',
@@ -282,6 +288,7 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onClock = (offsetMs) => { const was = shared._sharedOffsetMs; shared._sharedOffsetMs = offsetMs; shared._sharedClockHeard = true; if (Math.abs(offsetMs - was) > 1000) onlineArrival(); hearSharedClock(); };
     shared.online.onOverworld = (msg) => (msg?.k === 'gr' ? searchPartyHeard(msg) : overworldLedgerHeard(msg));
     shared.remotePlayers = new RemotePlayers({ renderer, deps: { fetchBytes, palette, getTexture, uploadRecordFrame, audio } });
+    shared.written = createWrittenWorld({ shared, renderer, getTexture, uploadRecordFrame });   // WRITTEN WORLD: notes, gossip, /note
     const enhanced = isEnhanced();
     shared.peerBodies = new PeerBodies({ renderer, enabled: () => enhanced && morrowindDataCount() > 0, generation: morrowindDataGeneration, collider: () => collider, gate: BODY_BUILD_GATE, horses: () => horseRigFor(renderer), buildOpts: playerBuildOpts });
     const eotbArt = createEotbArt({ renderer });
@@ -309,6 +316,7 @@ export function createOnlineSessionWorld(shared) {
   const chatStart = () => {
     if (!shared.online.url) return;
     shared.chatLog = new ChatLog();
+    shared.talk = startTalk({ shared, peersNear, feet: () => player.feetAt() });   // BUNNYFALL RP-TALK: bubbles, voices, languages, typing dots
     shared.tavernBridge = realmSession ? discordTavern(shared.chatLog, realmIoNow, realmSession.id, () => !seatOut()) : null;
     shared.chatLinks = new Map();
     shared.redChat = (line) => { if (!shared.chatLog) return false; shared.chatLog.pushAll({ text: line.text, at: line.at, red: true }); return true; };
@@ -321,8 +329,9 @@ export function createOnlineSessionWorld(shared) {
     };
     shared.online.onMuted = onMuted;
     shared.online.onBard = (m) => bardStage.heard(m);
-    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
+    shared.online.onChat = (line) => { if (localLineHeard(line, peersNear(), player.feetAt(), sayRangeOf(line))) { shared.chatLog.push('local', shared.talk?.heard(voicedLine(line)) ?? voicedLine(line)); if (line.me) shared.touchFx?.line(line.id, line.text, peerIdByName, performance.now(), { name: line.name, mine: !!line.mine, myName: shared.online.name }); } };
     shared.online.onRoll = (line) => { if (localLineHeard(line, peersNear(), player.feetAt())) shared.chatLog.push('local', line); };
+    shared.rpRolls = installRpRolls(shared);   // BUNNYFALL RP-ROLLS: /check, /contest, /fortune
     shared.online.onIliac = (f) => shared.modes?.iliacOnlineFrame?.(f);
     shared.online.onGambit = (f) => shared.modes?.gambitOnlineFrame?.(f);
     shared.online.onHoldem = (f) => shared.modes?.cardOnlineFrame?.({ ...f, at: performance.now() });
@@ -389,6 +398,10 @@ export function createOnlineSessionWorld(shared) {
         } }
         if (shared.cromwark.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffCommands?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (/^\/roleplay$/i.test(text.trim())) { if (!shared.modes?.openPauseAt?.('roleplay')) hudCtx.togglePause({ at: 'roleplay' }); return true; }   // BUNNYFALL RP tab
+        if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (shared.written?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;   // WRITTEN WORLD
+        if (storytellerCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.staffHost?.claims(tabId)) return shared.staffHost.send(tabId, text);
         { const arg = breachCommandOf(text); if (arg != null) { if (!shared.egClient) shared.chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else shared.egClient.command(arg); return true; } }
         if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {
@@ -490,8 +503,10 @@ export function createOnlineSessionWorld(shared) {
             .then(say, () => say(accountRefusalText('server')));
           return true;
         }
+        { const r = shared.rpRolls?.onSend(tabId, text); if (r !== undefined) return r; }   // BUNNYFALL RP-ROLLS
         { const w = whispers.onSend(tabId, text); if (w !== undefined) return w; }
         { const safe = chatSafety.onSend(tabId, text); if (safe != null) return safe; }
+        { const k = shared.talk?.onSend(tabId, text, chatSend, opts); if (k !== undefined) return k; }   // BUNNYFALL RP-TALK: /orcish, /say [lang], /speak, /voice
         if (/^\/mentor$/i.test(text.trim())) {
           shared.chatLog.push(tabId, { text: mentorStatusText(playerEntity), system: true });
           return true;
@@ -557,7 +572,7 @@ export function createOnlineSessionWorld(shared) {
       // called.
       social: { onToggle: () => shared.socialPanel?.toggle(), pending: () => shared.social?.pendingCount() ?? 0 },
       nameColor: (id) => shared.social?.cssColorOf(id) ?? null,
-      rowActions: (peerId) => [...socialRowActions(peerId), ...chatSafety.rosterActions(peerId)],
+      rowActions: (peerId, row) => [...(row?.me ? [] : [...socialRowActions(peerId), ...chatSafety.rosterActions(peerId)]), ...rpRowActions(peerId, row)],
       lineActions: (line) => chatSafety.lineActions(line),
       voice: chatSafety.voice,
       bagItems: () => playerEntity.items ?? [],

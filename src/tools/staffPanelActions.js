@@ -38,6 +38,7 @@ export const STAFF_TABS = {
       { t: 'Stop watching', p: '/v1/staff/watch/remove', f: [['who']] },
       { t: 'Watch list events', p: '/v1/staff/watch/events' },
       { t: 'Message on their screen', p: '/v1/staff/message', f: [['who'], ['text', 't', 'up to 200 characters']] },
+      { t: 'Lend storyteller tools', p: '/v1/staff/storyteller', f: [['who'], ['hours', 'n', 'hours (0 takes them back, up to 72)']], note: 'They use /npc, /scene, /sound, /music and /handout after their game reconnects.' },   // BUNNYFALL RP
       { t: 'Messages sent', p: '/v1/staff/messages', f: [['who']] },
       { t: 'Monster reports', p: '/v1/staff/monsters' },
     ] },

@@ -45,6 +45,7 @@ import { gambitFrame } from './gambit.js';
 import { rollFrame } from './roll.js';
 import { sayFrame } from './say.js';
 import { narrateFrame } from './narrate.js';
+import { storyFrame } from '../../social/storyteller.js';   // BUNNYFALL RP: the storyteller's tools
 import { stageFrame } from './stage.js';
 import { muteFrame } from './mute.js';
 import { banFrame } from './ban.js';
@@ -53,6 +54,7 @@ import { renownFrame } from './renown.js';
 import { guildFrame } from './guild.js';
 import { guildoutFrame } from './guildout.js';
 import { homeFrame } from './home.js';
+import { rprFrame } from './rpr.js';   // BUNNYFALL RP-ROLLS
 
 export const FRAMES = new Map([
   ['world', worldFrame],
@@ -102,6 +104,7 @@ export const FRAMES = new Map([
   ['roll', rollFrame],
   ['say', sayFrame],
   ['narrate', narrateFrame],
+  ['story', storyFrame],
   ['stage', stageFrame],
   ['mute', muteFrame],
   ['ban', banFrame],
@@ -110,4 +113,5 @@ export const FRAMES = new Map([
   ['guild', guildFrame],
   ['guildout', guildoutFrame],
   ['home', homeFrame],
+  ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest
 ]);

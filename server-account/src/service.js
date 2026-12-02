@@ -208,9 +208,12 @@ export const ROUTES = new Set([
   '/v1/garrisons', '/v1/garrisons/recruit', '/v1/garrisons/orders', '/v1/garrisons/dismiss',
   '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market',
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
+  '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service',
   '/v1/bards/service',
+  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',   // WRITTEN WORLD (written.js)
+  '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove', '/v1/rumours', '/v1/rumours/optout',
   '/v1/account/insignia', '/v1/account/aura',
   '/v1/broker/settle',
   '/v1/account/icon',
@@ -374,6 +377,7 @@ export const ROUTES = new Set([
   '/v1/mine/haul',   // BUNNYFALL (2026-11-26, caverns): a drill's signed haul, paid into the Stores (mineHaul.js)
   '/v1/society', '/v1/society/take', '/v1/society/turnin', '/v1/society/buy', '/v1/society/kit', '/v1/society/use', '/v1/society/sell-ore',   // and the Cartographers' Society: contracts, Seals, its shop (society.js)
   '/v1/arena/attempt',
+  '/v1/rp/profile/save', '/v1/rp/profile/read', '/v1/rp/status', '/v1/rp/relation', '/v1/rp/report', '/v1/rp/looking', '/v1/rp/staff',   // BUNNYFALL RP suite: who you are (rpProfile.js)
 ]);
 
 export function realmPathOf(path) {

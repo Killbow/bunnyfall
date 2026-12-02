@@ -6,6 +6,7 @@ import { MOD_SETTINGS } from './modSettings.js';
 import { declareOnlinePrefs } from '../platform/onlineLane.js';
 import { t, localizedText } from '../ui/textManager.js';
 import { retroUseMipMaps } from '../render/retroMode.js';
+import { TALK_FEATURES } from '../ui/talk/talkFeatures.js';   // BUNNYFALL RP-TALK
 
 export const KINDS = Object.freeze({
   enhanced: Object.freeze({
@@ -1051,6 +1052,7 @@ export const FEATURES = Object.freeze([
       ]),
     }),
   }),
+  ...TALK_FEATURES,   // BUNNYFALL RP-TALK: speech bubbles, typing dots, talking voices
 ]);
 
 const _lanes = new Map();

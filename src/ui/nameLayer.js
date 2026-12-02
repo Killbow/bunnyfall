@@ -8,6 +8,7 @@ import { guildTagText } from '../net/guildLaw.js';
 import { houseLine } from '../net/houseLaw.js';
 import { ribbonColours, heraldryOf, heraldryColourOf, heraldryKey } from '../net/heraldryLaw.js';
 import { heraldrySwatchSrc } from './heraldrySwatch.js';
+import { RP_NAME_CSS, paintRpName } from './rpStoryView.js';   // BUNNYFALL RP suite: the RP status under the name
 
 export const NAME_STYLE_ID = 'dagger-names-style';
 
@@ -157,7 +158,7 @@ export const NAME_CSS = `${PIXELIFY_FIVE_FACE}
 .dfname-ribbon { align-self: stretch; height: .2em; margin-top: .14em; border-bottom: .1em solid transparent;
   box-shadow: 0 1px 0 #000; }
 .dfname-ribbon.off { display: none; }
-`;
+${RP_NAME_CSS}`;
 
 export function injectNameStyle(doc = document) {
   if (doc.getElementById?.(NAME_STYLE_ID)) return;
@@ -182,6 +183,7 @@ export function createNameLayer({ doc = document, now = () => Date.now(), armsOf
   let visible = 0;
   let shownRoot = false;
   let alive = true;
+  let talk = null;   // BUNNYFALL RP-TALK: ui/talk/talkBubbles.js paints the bubbles when set
 
   const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
   const setCls = (n, c) => { if (n.className !== c) n.className = c; };
@@ -210,9 +212,11 @@ export function createNameLayer({ doc = document, now = () => Date.now(), armsOf
     ribbon.className = 'dfname-ribbon off';
     const house = doc.createElement('div');
     house.className = 'dfname-house';
-    node.append(bubble, title, tag, house, ribbon);
+    const rp = doc.createElement('div');
+    rp.className = 'dfname-rp';
+    node.append(bubble, title, tag, rp, house, ribbon);
     root.append(node);
-    return { node, bubble, title, tag, lv, name, guild, glyphs, house, ribbon, worn: null, titled: null, inked: undefined, banded: '', armed: '',
+    return { node, bubble, title, tag, lv, name, guild, glyphs, house, ribbon, rp, rpOf: 0, worn: null, titled: null, inked: undefined, banded: '', armed: '',
       at: null, size: null, lvOf: undefined, gtOf: undefined, houseOf: undefined, said: null, nameText: null, titleText: null, bubbleOn: null, bubbleText: null, bubbleAlpha: null };
   };
 
@@ -258,11 +262,12 @@ export function createNameLayer({ doc = document, now = () => Date.now(), armsOf
     tagFor: (id) => tags.get(id) ?? null,
     bubbleCount: () => visible,
     setArmsOf: (fn) => { armsOf = typeof fn === 'function' ? fn : null; },
+    setTalk: (bubbles) => { talk = bubbles && typeof bubbles.paint === 'function' ? bubbles : null; },
     storedCount: () => bubbles.size,
     say,
     render({ points = [], log = null, covered = false, colorOf = null, viewport = null, hudScale = 1 } = {}) {
       if (!alive) return 0;
-      if (log) pump(log);
+      if (log && !talk) pump(log);
       const t = now();
       for (const [id, b] of [...bubbles]) if (t - b.at >= BUBBLE_MS) bubbles.delete(id);
       const want = !covered && points.length > 0;
@@ -283,6 +288,7 @@ export function createNameLayer({ doc = document, now = () => Date.now(), armsOf
         if (tag.lvOf !== p.lv) { tag.lvOf = p.lv; setText(tag.lv, renownText(p.lv) ?? ''); }
         put(tag, 'nameText', p.name ?? '', (v) => setText(tag.name, v));
         if (tag.gtOf !== p.gt) { tag.gtOf = p.gt; setText(tag.guild, guildTagText(p.gt) ?? ''); }
+        put(tag, 'rpOf', p.rp | 0, (v) => paintRpName(tag.rp, v));
         if (tag.houseOf !== p.house) { tag.houseOf = p.house; setText(tag.house, houseLine(p.house) ?? ''); }
         const arms = guildTagText(p.gt) && armsOf ? heraldryOf(armsOf(p.gt)) : null;
         const armed = arms ? heraldryKey(arms) : '';
@@ -311,6 +317,7 @@ export function createNameLayer({ doc = document, now = () => Date.now(), armsOf
           for (const k of TITLE_PAINT_KEYS) tag.title.style[k] = paint[k];
         }
         if (p.glyphs?.length || tag.worn !== '') setGlyphs(tag, p);
+        if (talk) { if (talk.paint(tag.bubble, p, t)) visible++; continue; }
         const b = bubbles.get(p.id);
         const alpha = b ? bubbleAlpha(t - b.at) : 0;
         if (alpha > 0) {

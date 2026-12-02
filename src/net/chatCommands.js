@@ -1,9 +1,11 @@
 // @ts-check
 import { parseRollSpec, ROLL_DICE_MAX, ROLL_SIDES_MAX } from './dice.js';
+import { RP_ROLL_HELP_LINES } from '../rp/rolls/rollHelp.js';   // BUNNYFALL RP-ROLLS
 import { LIVE_EVENTS, CHAT_LANGS } from './wire.js';
 import { HUB_FIND_MAX } from './hubShards.js';
 import { rpText } from './chat.js';
 import { t } from '../ui/textManager.js';
+import { talkHelpLines } from './talk/talkWords.js';   // BUNNYFALL RP-TALK
 
 export const CHANNEL_COMMANDS = Object.freeze([
   Object.freeze({ names: Object.freeze(['world', 'g']), tab: 'world', wrap: null, help: '/world or /g <text>: to everyone online' }),
@@ -162,9 +164,10 @@ export const HELP_LINES = lazyLines([
   ...CHANNEL_COMMANDS.map((c) => () => c.help),
   '/lang de, /lang en ...: join a language channel (/lang off leaves it, /lang lists them)',
   '/roll or /dice [NdM+K]: roll dice on this tab, like /roll 2d6+3, /roll d20 or /roll 100',
+  ...RP_ROLL_HELP_LINES,   // BUNNYFALL RP-ROLLS
   () => t('net.chat.joinHelp', '/join trade, /join lfg: add a channel tab (/leave trade or /leave lfg removes it)'),
   '/me <action>: an action on this tab, like /me looks around',
-  () => t('net.chat.rpHelp', '/rp <text>: a roleplay line on this tab, in green italics, like /rp draws her blade'),
+  () => t('net.chat.rpHelp', '/rp <text>: a roleplay line on this tab, in green italics, like /rp draws her blade (/roleplay opens the Roleplay tab of the Escape menu)'),
   '/wave, /bow, /nod ... [name]: a gesture to players nearby (/emotes lists them all). The Emotes row on the player menu opens a wheel of gestures',
   ':smile: :sword: :heart: ...: shortcodes become emoji',
   '/ready: how party resting works online (resting at a fire rests the whole party)',
@@ -173,6 +176,7 @@ export const HELP_LINES = lazyLines([
   '/unstuck: leave by the door you came in, or outdoors go to the nearest town (/unstuck cancel stops it)',
   '/mentor: shows the party level that enemies and loot are built for',
   '/mail: your mailbox, with messages from the developers and items to claim',
+  () => t('rp.help.lines', '/story: write your character’s story (/story <name> reads another’s); /status ic, ooc, looking, busy, afk or off: your RP status under your name'),
   () => t('net.chat.bugHelp', '/bug: tell the developers privately about an exploit, a bug, or a security hole'),
   () => t('net.chat.seasonHelp', '/season: this season, your standings, and the time left'),
   '/find or /who <name>: find who is online by that name',
@@ -186,7 +190,7 @@ export const HELP_LINES = lazyLines([
 ]);
 
 export const breachHelpLine = () => t('chat.help.breach', '/breach answers your company’s call for the Elite Breach or opens its start window (/breach help lists its commands)');
-export const helpLines = () => [...HELP_LINES.slice(0, -1), breachHelpLine(), ...WHISPER_HELP_LINES, HELP_LINES[HELP_LINES.length - 1]];
+export const helpLines = () => [...HELP_LINES.slice(0, -1), breachHelpLine(), ...WHISPER_HELP_LINES, ...talkHelpLines(), HELP_LINES[HELP_LINES.length - 1]];
 export const WHISPER_HELP_LINES = Object.freeze(['/y, /yell or /shout <text>: Local, heard three times as far', '/low or /mutter <text>: Local, heard only close by', '/w, /whisper, /tell or /msg <name> <text>: a private line to one player ("quotes" around a full name)', '/reply or /re <text>: answer the last private line']);
 /** @param {string} text */
 export function breachCommandOf(text) {

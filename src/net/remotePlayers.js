@@ -327,6 +327,8 @@ export class RemotePlayers {
     this.renderer = renderer;
     this.deps = deps;
     this._compose = compose;
+    /** @type {(() => any[]) | null} WRITTEN WORLD: more billboards drawn with the peers' (src/written/writtenWorld.js) */
+    this.extras = null;
     this._warmedArchives = new Set();
     this._destroyed = false;
     this._now = now;
@@ -846,6 +848,7 @@ export class RemotePlayers {
     const out = [];
     for (const e of this._batches.values()) out.push(e.batch);
     for (const c of this._corpses) if (c.batch) out.push(c.batch);
+    if (this.extras) for (const b of this.extras()) out.push(b);   // WRITTEN WORLD
     return out;
   }
 

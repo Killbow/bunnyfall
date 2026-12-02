@@ -44,6 +44,22 @@ export const CONTENT = Object.freeze({
   // On for the playtest week (fix plan R6.4, D14e). Weapon techniques are retired either way (R6.2), so off leaves plain
   // swings (and martial paths while they last).
   combatAbilities: true,
+  // Off: no typing dots, voices, or spoken languages; bubbles go back to plain ones and the relay drops the talk fields
+  // (net/talk/talkLaw.js talkOn).
+  rpTalk: true,
+  // Off: no RP profile, Story tab, RP status or relationships; the account service refuses their routes and the wire
+  // drops the pose's status (net/rpProfileLaw.js, rp/rpProfileHost.js).
+  rpProfile: true,
+  // Off: /check and /contest say so and the relay rolls neither (rp/rolls/rpRolls.js, server/src/message/frames/rpr.js).
+  rpRolls: true,
+  // Off: no "Have your fortune read" row at temples and taverns, and /fortune says so (rp/rolls/fortunes.js).
+  fortunes: true,
+  // Off: no blank journals in shops, journals and players' books stay shut, no /note, and NPCs repeat no players' deeds
+  // (src/written/, src/net/writtenLaw.js). Books, notes and rumours stay on the account service.
+  writtenWorld: true,
+  // Off: the RP suite's storyteller tools stand down: /npc, /scene, /sound, /music, /handout and /beacon answer that they
+  // are switched off, and the game draws no beacon and plays no scene music (src/rp/storyteller/storytellerHost.js).
+  storyteller: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

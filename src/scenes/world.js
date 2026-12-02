@@ -608,6 +608,7 @@ import { createSunbaby, createSunbabyRain } from '../world/sunbabySky.js';
 import { staffDestinationKey, followStaffPlayer, staffTpLine } from '../net/staffTeleport.js';
 import { gameMaps } from '../net/staffPlaces.js';
 import { createStaffCommands } from '../tools/staffCommandsHost.js';
+import { createStoryteller, beaconMarks } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP: storyteller tools
 import { createStaffDock } from '../ui/staffDock.js';
 import { staffFollowOnPage, relinkGame } from '../tools/staffFollowHost.js';
 import { createStaffViewHost } from '../tools/staffViewHost.js';
@@ -4793,7 +4794,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       serpent: () => serpentOmen?.mapMark() ?? null,
       sd: () => sdHost?.mapMark() ?? null,
       stars: () => starfall?.mapMarks() ?? [],
-      festivals: () => playerFestivals.mapMarks(),
+      festivals: () => [...playerFestivals.mapMarks(), ...beaconMarks()],
       arch: () => egClient?.archMapMark() ?? null,
       ketch: () => ketch?.mapMark() ?? null,
       quests: () => (marksOn() ? questMapMarks(questTracker.views, questTracker.shown()?.id ?? null, questPixel) : []),
@@ -5630,6 +5631,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     townOf: (mapId) => _townOfMapId.get(mapId >>> 0) ?? null, hostName: () => playerEntity?.name ?? '', say: (text) => chatNotice(text),
     show: (w) => townTalk?.showOverlay?.(w), refusal: (word) => accountRefusalText(word),
   });
+  createStoryteller({ online: () => online, log: () => chatLog, feet: () => player.feetAt(), cam, persons: () => _talkPersons(), toWire: (q) => sceneToOnline(q), toScene: (p) => onlineToScene(p), pixel: () => playerTravelPixel(),
+    place: () => _townOfMapId.get((_questLoc()?.mapTableData?.mapId ?? 0) >>> 0)?.name ?? '', notebook: () => questBridge?.notebook ?? null, relink: () => relinkGame(identityMinter, online, chatLinks?.values()), myName: () => playerEntity?.name ?? '' });
   let _deadMark = null;
   const _partyBodies = new Set();
   let _partyRestReady = false;

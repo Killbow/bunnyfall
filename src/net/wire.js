@@ -4,8 +4,10 @@ import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
+import { storyIn } from './storytellerLaw.js';   // BUNNYFALL RP: the storyteller's tools
 import { FACE_INDEX_MAX } from '../characters/roxArgonians.js';
 import { validStaffEventIn } from './staffEvent/staffEventLaw.js';
+import { validRprIn } from '../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
 import { validStaffTeleportIn } from './staffTeleport.js';
 import { validRelayCfgIn } from './relayCfg.js';
 import { HUB_SHARD_ROOMS, isHubShard, HUB_FIND_Q_MAX, REGION_SHARD_ROOMS } from './hubShards.js';
@@ -38,6 +40,8 @@ import { KT_WATCH_WAVES } from './ketch/ketchLaw.js';
 import { validWireAppearance } from './appearanceLaw.js';
 import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
+import { talkPoseOf, talkPoseChanged, talkChatOf } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
+import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
 export { validIliacIn, validIliacOut };
@@ -750,7 +754,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
-export const RELAY_VERSION = 'world281';
+export const RELAY_VERSION = 'world282';   // world282: RP-ROLLS' rpr frame
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -834,6 +838,8 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.st | 0) !== (b.st | 0)
     || (a.tq | 0) !== (b.tq | 0) || (a.bp | 0) !== (b.bp | 0) || (a.tn | 0) !== (b.tn | 0)
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
+    || talkPoseChanged(a, b)
+    || (a.rs | 0) !== (b.rs | 0)
     || conjuredChanged(a, b);
 }
 
@@ -878,7 +884,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -909,6 +915,8 @@ export function validPose(p) {
     ...gatherOf(ga, gb, gm),
     ...tavernOf(tq, bp, tt, tn, tg),
     ...conjuredOf(mt, ew, POSE_BOUND, POSE_Y_BOUND),
+    ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
+    ...rpStatusPose(rs),
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
@@ -1297,6 +1305,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     const me = m.me === true ? { me: true } : {};
     if (m.vol !== undefined && m.vol !== 'shout' && m.vol !== 'low') return { error: 'bad chat' };
     if (m.vol !== undefined) me.vol = m.vol;
+    Object.assign(me, talkChatOf(m));   // BUNNYFALL RP-TALK: the speaker's voice and language
     const linked = items ? { items, item: items[0] } : {};
     if (m.ch === undefined) return { t: 'chat', text, ...me, ...linked };
     if (m.ch === 'whisper') {
@@ -1333,6 +1342,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.ch === undefined) return { t: 'roll', ...spec };
     return CHAT_LINE_CHANNELS.includes(m.ch) ? { t: 'roll', ...spec, ch: m.ch } : { error: 'bad roll' };
   }
+  if (m.t === 'rpr') { if (!hasHello) return { error: 'rpr before hello' }; const r = validRprIn(m); return r ? { t: 'rpr', ...r } : { error: 'bad rpr' }; }   // BUNNYFALL RP-ROLLS
   if (m.t === 'say') {
     if (!hasHello) return { error: 'say before hello' };
     const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
@@ -1345,6 +1355,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.c != null && !c) return { error: 'bad narrate' };
     return text ? { t: 'narrate', text, ...(c ? { c } : {}) } : { error: 'bad narrate' };
   }
+  if (m.t === 'story') return hasHello ? (storyIn(m) ?? { error: 'bad story' }) : { error: 'story before hello' };   // BUNNYFALL RP (net/storytellerLaw.js)
   if (m.t === 'stage') {
     if (!hasHello) return { error: 'stage before hello' };
     return m.kind === '' || LIVE_EVENTS.includes(m.kind) ? { t: 'stage', kind: m.kind } : { error: 'bad stage' };

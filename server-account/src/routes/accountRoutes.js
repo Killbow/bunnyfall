@@ -29,6 +29,7 @@ import { conductAgreed } from '../safety.js';
 import { isFrozen } from '../staffFreeze.js';
 import { staffRole } from '../staff.js';
 import { hiddenToken } from '../staffHidden.js';
+import { storyGrantOf } from '../storyteller.js';
 import { unlinkPatreon, patreonCardOf } from '../patreon.js';
 import { json, no } from '../routeHelpers.js';
 import { withSeatTitles, withChapterTitles } from '../routeTitles.js';
@@ -66,6 +67,7 @@ export async function accountRoutes({ request, env, subtle, rand, nowS, origin, 
     const gx = glyphsHidden(who.player, env, nowS);
     if (gx.length) wardrobe.gx = gx;
     if (Number(who.player.vanish_on ?? 0) === 1 && staffRole(who.player, env)) wardrobe.vn = 1;
+    const sy = storyGrantOf(who.player, nowS);   // BUNNYFALL RP: a storyteller's grant, read by the relay (net/storytellerLaw.js)
     // Mutes and freezes are signed into the token so a reconnect cannot shed them.
     const mu = isMuted(who.player, nowS) ? mutedUntil(who.player) : undefined;
     const fz = isFrozen(who.player, nowS) ? who.player.frozen_until : undefined;
@@ -80,7 +82,7 @@ export async function accountRoutes({ request, env, subtle, rand, nowS, origin, 
     const ar = who.player.handle ? (await arenaRatingOf(ctx, who.player.id, arenaSeasonOf(nowS))).rating : undefined;
     const house = facts.house;
     const nameWorn = await wornNameOf(ctx, who.player, facts.name);
-    const signed = { s: who.player.id, n: nameWorn.name, k: accountKind(who.player), ...wardrobe, mu, lv, ...(guild ?? {}), rc, ...(rc ? { ci: body.character } : {}), ...(ar !== undefined ? { ar } : {}), ...(cl != null ? { cl } : {}), ...(wa ? { wa } : {}), ...(fz ? { fz } : {}) };
+    const signed = { s: who.player.id, n: nameWorn.name, k: accountKind(who.player), ...wardrobe, mu, lv, ...(guild ?? {}), rc, ...(rc ? { ci: body.character } : {}), ...(ar !== undefined ? { ar } : {}), ...(cl != null ? { cl } : {}), ...(wa ? { wa } : {}), ...(fz ? { fz } : {}), ...(sy ? { sy } : {}) };
     let token = await mintToken(house ? { ...signed, ...house } : signed, key, { subtle, nowS });
     let houseWorn = house;
     if (house && (token.length > TOKEN_MAX_CHARS || tokenBodyOf(token).length > TOKEN_BODY_MAX)) { token = await mintToken(signed, key, { subtle, nowS }); houseWorn = null; }

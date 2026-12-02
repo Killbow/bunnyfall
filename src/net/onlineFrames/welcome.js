@@ -12,6 +12,7 @@ import { relaySupportsGrant, relaySupportsGrantStats, relaySupportsStarGrant, gr
 import { coversCell, nodeOfCells, isCoarseNode } from '../cellTree.js';
 import { hubShardsSupported } from '../hubShards.js';
 import { relaySupportsLease } from '../roomLease.js';
+import { relaySupportsRpRoll } from '../../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
 import { BACKOFF_MIN_MS, clockWarningText, CLOCK_WARNING } from './shared.js';
 
 export function welcomeFrame(m, room, now, primary) {
@@ -50,6 +51,7 @@ export function welcomeFrame(m, room, now, primary) {
   if (primary) this.langOk = relaySupportsLang(relayV);   // CHAT-LANG
   if (primary) this.tradeChanOk = relaySupportsTradeChan(relayV);   // CHAT-TRADE
   if (primary) this.rollOk = relaySupportsRoll(relayV);   // DICE1
+  if (primary) this.rprOk = relaySupportsRpRoll(relayV);   // BUNNYFALL RP-ROLLS
   if (primary) { this.holdemOk = relaySupportsHoldem(relayV); this.holdemWelcomes++; }   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
   if (primary) this.gambitOk = relaySupportsGambit(relayV);   // KG5: and runs the third
   if (primary) this.iliacOk = relaySupportsIliac(relayV);   // CARDS10: and deals the second game   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
