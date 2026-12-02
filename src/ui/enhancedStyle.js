@@ -1971,6 +1971,11 @@ ${badgeCss()}
 .px-meter.px-over { position: relative; height: 4px; border-width: 1px; border-color: rgba(201,162,39,0.6); }
 .px-fill.px-overfill { background: linear-gradient(90deg, #c9a227, #f0d77a); }
 .px-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.55); }
+/* SKILL-BOOST: what gear or a fold adds to a skill runs on past the trained bar in silver; a penalty's share in dim red */
+.px-meter.px-skillbar { position: relative; }
+.px-fill.px-skillmod { position: absolute; top: 0; bottom: 0; height: auto; }
+.px-fill.px-skillmod.px-boost { background: rgba(196,202,212,0.8); }
+.px-fill.px-skillmod.px-drain { background: rgba(150,52,40,0.55); }
 /* SOFTCAP3: the Master Skills pane, and its Yes/No card's backdrop over the pause page */
 .px-master { margin: 4px 0 12px; }
 .px-master-state { color: #f0d77a; margin-bottom: 6px; }

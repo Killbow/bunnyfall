@@ -25,7 +25,8 @@ import { questFoeLevel } from '../characters/wildLevel.js';   // ENCOUNTER-LEVEL
 import { quickslotHand } from '../ui/quickslotTags.js';   // DISC21-C: an empty quickslot press reads the hand   // PX30
 import { lycanthropeAttackVoice, lycanthropeMoveSound } from '../afflictions/lycanthropy.js';   // V4: the beast's attack voice; LM1: the 4-20s move-sound loop; DISC10-E L3: the inventory refusal moved INTO the window door
 import { layoutDungeon, isDungeonExitDoor } from '../world/dungeonLayout.js';
-import { isGateArena } from '../world/gateArena.js';   // EG-H2: the court's refusals are the made level's law's (systems/madeLevel.js)
+import { isMine } from '../world/mine/mineLocation.js';
+import { isGateArena } from '../world/gateArena.js';  // EG-H2: the court's refusals are the made level's law's (systems/madeLevel.js)
 import { isArenaFloor } from '../world/arenaFloor.js';
 import { isArenaUndercroft } from '../world/arenaCity.js';   // ARENA-FIX 4: the fighters' hall
 import { undercroftPopulation, chainTag, deepFoesOf, undercroftHallNear } from '../world/arenaUndercroft.js';   // ARENA2: the arena floor's instance - what the sand will not allow
@@ -2830,7 +2831,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // (CurrentLocalizedLocationName, MacroHelper.cs:571), else the region by
   // its index (CurrentLocalizedRegionName, :573), townTalk.js's
   // shownCityName over this host's own location.
-  const shownCityName = () => (dfLocation?.name ? getLocalizedLocationName(dfLocation.mapTableData?.mapId, dfLocation.name)
+  // A mine is a made level named 'Mine' whose map id is no real location's, so it reads as "the mine".
+  const shownCityName = () => (isMine(dfLocation) ? 'the mine' : dfLocation?.name ? getLocalizedLocationName(dfLocation.mapTableData?.mapId, dfLocation.name)
     : dfLocation?.regionName ? getLocalizedRegionName(dfLocation.regionIndex, () => dfLocation.regionName) : '');
   const rscLines = (id) => {
     const v = textRsc?.plainText(id);

@@ -1,6 +1,6 @@
 import { STAT_KEYS_ORDER } from '../characters/chargen.js';
 import { skillAdvanceProgress } from '../characters/advancement.js';
-import { SKILLS, SKILL_NAMES, skillValue, displaySkillValue, realSkillValue, skillValueText, skillModOf } from '../characters/skills.js';
+import { SKILLS, SKILL_NAMES, skillValue, displaySkillValue, realSkillValue, skillValueText, trainedSkillValue } from '../characters/skills.js';
 import { masterSkillsActive, masterSkillsSwitchable, masterSkillsBlockReason, setMasterSkills, MASTER_SKILLS_ABOUT, MASTERY_GROUP_NAMES, masterySlots, masteryCandidates, masteryChoiceRows, masterSkill, isMasteredSkill } from '../characters/masterSkills.js';
 import { pathOf, pathPossible } from '../characters/arcanePaths.js';
 import { liveStat, maxFatigue, FATIGUE_MULTIPLIER } from '../characters/statMods.js';
@@ -57,7 +57,7 @@ export function sheetModel(entity) {
       career: i < 3,
     })),
     skill: (id) => displaySkillValue(e, id),
-    skillBase: (id) => displaySkillValue(e, id) - skillModOf(e, id),
+    skillBase: (id) => trainedSkillValue(e, id),
     skillReal: (id) => realSkillValue(e, id),
     skillText: (id) => skillValueText(e, id),
     progress: (id, now = null) => skillAdvanceProgress(e, id, { now }),
