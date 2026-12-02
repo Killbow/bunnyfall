@@ -10,6 +10,15 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The Skills page now shows a skill's trained level next to its total when gear or a blessing changes it, as "92 (55)". The bar fills in gold to the trained level and runs on in silver for the boost; a penalty shows as the end of the gold bar dimmed red.
 - Fixed: Leaving a mine with a wagon now asks whether to access your wagon and stay in the mine, not in the region outside. Dungeon exits name the dungeon again, and townspeople's lines that use your full name or an oath fill them in properly.
 - Changed: Fast travel through a town's streets (Travel Options journeys and the Overworld view) now runs up to x15 instead of x5, the same pace as walking round a town's outside.
+- New: When you talk to someone or use their services (a shopkeeper, a banker, a guild's clerk, a priest and the rest), they now stand large on the left of the screen with their name beneath, and their window moves to the right instead of sitting over the middle of the world. Small screens keep the window in the middle.
+- Changed: In the Grimoire look every button is now clearly a button, a plate of paper or wood with an edge, instead of a bare word written on the page, and buttons side by side or stacked share one size.
+- Changed: The Grimoire look's pages, scrolls and books are a darker, warmer parchment, easier on the eyes.
+- Changed: The Settings page in the Grimoire look is easier to read: the categories are tabs, the filters are buttons, each section has a clear heading, settings are ruled apart, and the chosen quality step is marked in red.
+- Changed: The Skills page now shows a skill's trained level next to its total when gear or a blessing changes it, as "92 (55)". The bar fills in gold to the trained level and runs on in silver for the boost; a penalty shows as the end of the gold bar dimmed red.
+- Changed: Menus and windows use a new book font, Vollkorn, which is sturdier and easier to read. The old one, Alegreya, is still a choice under Text font in Settings.
+- Fixed: With the Grimoire look and its "GrimoireUI's own" spellbook, the Abilities page no longer piles everything onto the left page; it opens as the book, as with the DFO book.
+- Changed: The Grimoire look's Spells page is now written on the book's paper in ink, like the Abilities page, instead of dark panels inside the parchment.
+- Fixed: In the Grimoire look, the pack's tab names (Ingredients, Valuables and the rest) fit their plates, the Rest scroll lists one choice to a line, the Growth page's "Level" heading is readable on the paper, and the Tutorials tab wears the same book as the other menu tabs with a readable search box.
 
 ## 2026-12-01
 

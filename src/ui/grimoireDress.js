@@ -42,7 +42,7 @@ export const GRIM_TONES = Object.freeze({
   ink: '#2b1a0c', inkSoft: '#5b3b1f', inkFaint: '#80603e',
   red: '#8e1a10', redHi: '#b52418', redDeep: '#5a0a06',
   yellow: '#f4e04c', yellowDeep: '#c8a52a', goldLeaf: '#d8b04a',
-  cream: '#efdcae', page: '#e3c995', scroll: '#c99a5c', tan: '#b3834a',
+  cream: '#d7b47a', page: '#cca568', scroll: '#b57e40', tan: '#a16b34',   // WARM-DARK: the papers' flat tones, toned as grimoireArt.js WARM_TONE
   wood: '#3a2414', woodDark: '#1c1108', woodLit: '#7a5230', woodMid: '#53351d',
   outline: '#140b04',
 });
@@ -277,7 +277,9 @@ export function bookSound(was, now, t = nowMs()) {
   return was.tab !== now.tab || was.row !== now.row ? 'turn' : null;
 }
 const BOOK_PAGES = '.px-journal, .sb-shell .sb-catalogue, .sb-shell > .px-win > .px-body > .px-note';
-const BOOK_TABS = ':is(.px-win:has(> .px-body > .px-journal), '
+// A window is a book when its body holds a journal, directly or in the Tutorials pane's wrapper.
+const BOOK_WIN = '.px-win:has(> .px-body > .px-journal, > .px-body > .tut-pane > .px-journal)';
+const BOOK_TABS = `:is(${BOOK_WIN}, `
   + '.sb-shell > .px-win:has(> .px-body > :is(.sb-catalogue, .px-note))) > .px-tabs';
 let _audio = null;
 function playClip(name) {
@@ -524,7 +526,7 @@ const { top: BT, bottom: BB, outer: BO, gutter: BG } = BOOK_SLICE;
 export const bookPage = (side, u = 'gp') => {
   const [r, l] = side === 'left' ? [BG, BO] : [BO, BG];
   const q = (n) => px(n, u);
-  return `background: #d9bc86; border-style: solid; border-width: ${q(BT)} ${q(r)} ${q(BB)} ${q(l)};
+  return `background: #c39a5e; border-style: solid; border-width: ${q(BT)} ${q(r)} ${q(BB)} ${q(l)};
   border-image: ${v(side === 'left' ? 'bookL' : 'bookR')} ${BT} ${r} ${BB} ${l} fill / ${q(BT)} ${q(r)} ${q(BB)} ${q(l)} stretch;`;
 };
 const tube = (kind, empty = false) => `${v('vialCork')} 0 0 / ${px(VIAL_CUT.cork, 'gq')} 100% no-repeat,
@@ -541,8 +543,10 @@ const longUp = (kind, empty = false, u = 'gq') => { const e = empty ? 'Empty' : 
   ${v(`vial${kind}UpBody${e}`)} ${px(VIAL_FOOT, u)} 0 / calc(${W} - ${px(VIAL_CUT.tubeFrom + VIAL_FOOT, u)}) 100% no-repeat`; };
 const RULE_UNDER = 'border-bottom: 2px solid rgba(92,56,24,0.5) !important; border-image: none !important;';
 const pk = (n) => `calc(${n} * var(--gp, 3px) / 3)`;
-const PAINTED_SPELLBOOK = '.sb-shell:where(:not(:has(> .px-win > .px-body > .sb-catalogue)))';
+// The painted picture has the spells' places only: the Abilities page (and the illustrated catalogue) keep the book.
+const PAINTED_SPELLBOOK = '.sb-shell:where(:not(:has(> .px-win > .px-body > :is(.sb-catalogue, .sb-abilities))))';
 const SB = `${G}[data-grim-spellbook="pack"] ${PAINTED_SPELLBOOK}`;
+const SA = `${G} .sb-shell.sb-art-layout.sb-art-layout`;
 const PLANK = `linear-gradient(180deg, #0e0703 0 ${px(1)}, rgba(255,214,150,0.26) ${px(1)} ${px(2)}, rgba(0,0,0,0) ${px(2)} calc(100% - ${px(2)}),
     rgba(0,0,0,0.5) calc(100% - ${px(2)}) calc(100% - ${px(1)}), #0e0703 calc(100% - ${px(1)})),
   linear-gradient(90deg, #0e0703 0 ${px(1)}, rgba(255,214,150,0.14) ${px(1)} ${px(2)}, rgba(0,0,0,0) ${px(2)} calc(100% - ${px(2)}), rgba(0,0,0,0.4) calc(100% - ${px(2)}) calc(100% - ${px(1)}), #0e0703 calc(100% - ${px(1)})),
@@ -635,7 +639,7 @@ ${G} ${SB_WOOD}::-webkit-scrollbar-thumb:hover { background: ${SB_PALE_HI}; }
    the rows scroll visibly through it (Dudey: "the settings menu isnt working correctly") */
 ${G} :is(.opt-tools, .poolbar, .reviewhead, .ctl-head) { background: ${WOOD(0.34)} !important; box-shadow: 0 ${px(1)} 0 rgba(0,0,0,0.35) !important; }
 ${G} :is([data-grim="ink"], .px-journal) :is(.opt-tools, .poolbar, .reviewhead, .ctl-head) {
-  background: linear-gradient(180deg, #ddc28e, #d6b982) !important; border-bottom: ${px(1)} solid rgba(74,44,18,0.45) !important;
+  background: linear-gradient(180deg, #c79f63, #c1985b) !important; border-bottom: ${px(1)} solid rgba(74,44,18,0.45) !important;
   box-shadow: 0 ${px(1)} 0 rgba(74,44,18,0.12) !important; }`;
 export const SMALL_WINDOWS = Object.freeze(['.px-about', '.px-profile', '.px-support', '.travelpanel-bar', '.tview-bar', '.tview-side',
   '.tview-confirm', '#wp-menu', '#travel-pace-box', '.helmpanel-bar', '.saddlepanel-bar', '.hmroot .hmtools', 'body .dfdecor-bar',
@@ -721,6 +725,74 @@ ${G} [data-grim-on="page"] [class$="-why"] { color: ${T.inkSoft} !important; tex
 /* ...and its key (a press's \`*-key\`, the saddle's and the helm's): re-said for the wood it was cream on the parchment, at
    1.1:1 (AUDIT UICALM-FIRM1 L4 L5) */
 ${G} [data-grim-on="page"] [class$="-key"] { color: ${T.inkSoft} !important; text-shadow: none !important; }
+/* BUTTONS (2026-12-02, the owner: "adding clear defined button to the entire ui would be a priority"): a press is no
+   longer a bare word. On a page it is a plate of fresher paper in an ink line, lit along its top and shaded beneath; on
+   wood it is a plank of lighter wood in a black line, its word in the pack's yellow. Both use the border every press
+   already has, so nothing moves. Exit keeps its red frame and Cancel its red rule. */
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]) {
+  background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border-color: rgba(60,34,14,0.78) !important; border-style: solid !important;
+  border-radius: 2px !important; box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), inset 0 -1px 0 rgba(120,80,36,0.25), 0 1px 0 rgba(20,11,4,0.35) !important; }
+${G} [data-grim-on="page"].primary:not([data-grim-exit]):not([data-grim-cancel]) { border-color: ${T.red} !important;
+  box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), inset 0 0 0 1px rgba(142,26,16,0.25), 0 1px 0 rgba(20,11,4,0.35) !important; }
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):is(:hover, :focus-visible) {
+  background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important; border-color: ${T.red} !important; text-decoration: none !important; }
+${G} [data-grim-on="page"]:not([data-grim-exit]):not([data-grim-cancel]):focus-visible { outline: 2px solid ${T.red} !important; outline-offset: 1px; }
+${at(PRESS_ROOTS, '[data-grim-on="page"].on:not([data-grim-exit])')} { background: linear-gradient(180deg, #d0a869 0%, #c39855 100%) !important;
+  border-color: ${T.red} !important; box-shadow: inset 0 1px 2px rgba(60,34,14,0.35) !important; }
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]) {
+  background: linear-gradient(180deg, #74502e 0%, #553619 100%) !important; border-color: ${T.outline} !important; border-style: solid !important;
+  border-radius: 2px !important; box-shadow: inset 0 1px 0 rgba(255,214,150,0.32), inset 0 -1px 0 rgba(0,0,0,0.35), 0 1px 0 rgba(0,0,0,0.45) !important; }
+${G} [data-grim-on="wood"].primary:not([data-grim-exit]):not([data-grim-cancel]) { border-color: ${T.goldLeaf} !important; text-decoration: none !important; }
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):is(:hover, :focus-visible) {
+  background: linear-gradient(180deg, #8a6038 0%, #64411f 100%) !important; border-color: ${T.goldLeaf} !important; }
+${G} [data-grim-on="wood"]:not([data-grim-exit]):not([data-grim-cancel]):focus-visible { outline: 2px solid ${T.yellow} !important; outline-offset: 1px; }
+${at(PRESS_ROOTS, '[data-grim-on="wood"].on:not([data-grim-exit])')} { border-color: ${T.goldLeaf} !important; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5) !important; }
+${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]) { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important;
+  border-color: ${T.red} !important; border-style: solid !important; border-radius: 2px !important; color: ${T.red} !important;
+  box-shadow: inset 0 1px 0 rgba(255,252,236,0.75), 0 1px 0 rgba(20,11,4,0.35) !important; text-shadow: none !important; }
+${G} [data-grim-cancel][data-grim-on]:not([data-grim-exit]):is(:hover, :focus-visible) { background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important;
+  color: ${T.redHi} !important; text-decoration: none !important; }
+${G} [data-grim-on]:not([data-grim-exit]):active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0,0,0,0.35) !important; }
+${G} [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { background: rgba(120,90,50,0.12) !important; border-color: rgba(60,34,14,0.35) !important;
+  box-shadow: none !important; }
+/* EVEN BUTTONS (2026-12-02, the owner: "I don't like the vertically stacked buttons of different sizes"): buttons that
+   share a bar share a size - a row is equal columns that wrap evenly, a stack is one width. */
+${G} :is(.acts, .sb-acts, .px-sheetdoors):not([hidden]):has(> [data-grim-on] ~ [data-grim-on]) { display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr)); gap: 8px !important; align-items: stretch; justify-items: stretch; }
+${G} :is(.acts, .sb-acts, .px-sheetdoors):has(> [data-grim-on] ~ [data-grim-on]) > [data-grim-on] { width: auto !important; min-width: 0 !important; margin: 0 !important;
+  justify-content: center; text-align: center; }
+${G} .rest-win .acts.selection-acts.selection-acts { grid-template-columns: minmax(0, 17em) !important; justify-content: center; }
+${G} .rest-win .acts.selection-acts.selection-acts > .act:last-child:nth-child(4) { grid-column: auto; justify-self: stretch; margin-top: 6px !important; }
+/* SETTINGS (2026-12-02, the owner: "the settings menu is genuinely an unreadable mess"): the categories are the book's
+   tab plates in even columns, the filters small plates, each section's name a heading over a rule, a row ruled off from
+   the next, and the chosen step of a scale the book's red, not Plus's green. */
+${G} .px-setwrap .subrail { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 6px !important;
+  padding: 8px !important; background: rgba(40,22,8,0.18) !important; border-bottom: 2px solid rgba(60,34,14,0.55) !important; }
+${G} .px-setwrap .subrail .subbtn { ${TAB_CSS} justify-content: center; min-height: 34px; padding: 2px 8px !important; font-size: 15px !important;
+  letter-spacing: 0 !important; text-transform: none !important; }
+${G} .px-setwrap .subrail .subbtn:hover:not(.on) { ${TAB_HOVER} }
+${G} .px-setwrap .subrail .subbtn.on { ${TAB_ON_CSS} }
+${G} .px-setwrap .subrail .subbtn .count { color: #2a1a0a !important; opacity: 0.8; font-size: 12px !important; margin-left: 6px; }
+${G} .px-setwrap .opt-tools .chip { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border: 1px solid rgba(60,34,14,0.7) !important;
+  border-radius: 2px !important; color: ${T.ink} !important; font-size: 13px !important; padding: 4px 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255,244,214,0.5), 0 1px 0 rgba(20,11,4,0.3) !important; }
+${G} .px-setwrap .opt-tools .chip.on { border-color: ${T.red} !important; color: ${T.red} !important; box-shadow: inset 0 1px 2px rgba(60,34,14,0.35) !important; }
+${G} .px-setwrap .opt-tools .chip:is(:hover, :focus-visible) { border-color: ${T.red} !important; }
+${G} .px-setwrap .sec-head { margin-top: 14px; border-bottom: 2px solid rgba(142,26,16,0.55) !important; padding-bottom: 4px; }
+${G} .px-setwrap.px-setwrap .opt-body .sec-head .sec-title h3 { color: ${T.ink} !important; font-size: 17px !important; letter-spacing: 0.06em !important; text-shadow: none !important; }
+${G} .px-setwrap.px-setwrap .opt-body .sec-head .count { color: ${T.inkSoft} !important; }
+${G} .px-setwrap .opt-body .row { border-bottom: 1px solid rgba(60,34,14,0.22) !important; }
+${G} .px-setwrap .row-name { color: ${T.ink} !important; font-size: 16px !important; }
+${G} .px-setwrap .row-note, ${G} .px-setwrap .row-sub { color: #3d240e !important; }
+${G} .px-setwrap .ft-seg { background: rgba(40,22,8,0.12) !important; border: 1px solid rgba(60,34,14,0.7) !important; border-radius: 2px !important; padding: 2px !important; gap: 2px; }
+${G} .px-setwrap .ft-seg .ft-segb { color: ${T.ink} !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px !important; text-shadow: none !important; }
+${G} .px-setwrap .ft-seg .ft-segb:is(:hover, :focus-visible) { background: rgba(255,236,190,0.35) !important; border-color: rgba(60,34,14,0.5) !important; }
+${G} .px-setwrap .ft-seg .ft-segb[aria-pressed="true"]:not(.off) { background: ${T.red} !important; color: #f6e4b8 !important;
+  border-color: ${T.redDeep} !important; box-shadow: inset 0 1px 0 rgba(255,200,160,0.35) !important; }
+${G} .px-setwrap .opt-body .card { background: rgba(40,22,8,0.1) !important; }
+${G} .px-setwrap .opt-tools .acts.acts { display: flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 8px !important; }
+${G} .px-setwrap .opt-tools .acts.acts > [data-grim-on] { width: auto !important; }
+${G} .px-setwrap .subrail .subbtn { white-space: nowrap; font-size: 14px !important; }
 /* EXIT - the way out of a window (its Close) and the one press a screen is for, in the pack's own red Exit frame: cut
    from its inventory's Exit press (ui/grimoireArt.js), the pack's yellow lettering set in it */
 ${G} [data-grim-exit], ${at([...R.primary, '.px-winclose', '.lv-ok'])} {
@@ -1757,13 +1829,18 @@ ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn {
    painted book, each page a 9-slice of the painting (its corners as painted, its edges and the gutter's curve drawn
    along the page), so it keeps the painting's depth and never deforms, whatever the window holds: it is always
    exactly the board's room, and each page scrolls within itself. */
-${G} .px-win:has(> .px-body > .px-journal) { background: ${WOOD(0.14)} !important; border: 0 !important; border-image: none !important; outline: none !important;
+${G} ${BOOK_WIN} { background: ${WOOD(0.14)} !important; border: 0 !important; border-image: none !important; outline: none !important;
   box-shadow: 0 0 0 ${px(1)} #0c0603, inset ${px(1)} ${px(1)} 0 0 rgba(255,214,150,0.24), inset calc(-1 * ${px(1)}) calc(-1 * ${px(1)}) 0 0 rgba(0,0,0,0.55),
     inset 0 0 0 ${px(2)} rgba(0,0,0,0.12), 0 14px 30px rgba(0,0,0,0.6) !important; }
-${G} .px-win:has(> .px-body > .px-journal) > .px-body { padding: 0 ${px(4)} ${px(4)} !important; overflow: visible !important; background: none !important;
+${G} ${BOOK_WIN} > .px-body { padding: 0 ${px(4)} ${px(4)} !important; overflow: visible !important; background: none !important;
   display: flex; flex-direction: column; position: relative; z-index: 1; min-height: 0; border: 0 !important; box-shadow: none !important; }
 ${G} .px-journal { gap: 0; position: relative; flex: 1 1 auto; min-height: 0 !important; height: auto; background: none; border: 0; padding: 0;
   filter: drop-shadow(${px(1)} ${px(2)} 0 rgba(0,0,0,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+${G} ${BOOK_WIN} > .px-body > .tut-pane { flex: 1 1 auto; height: auto; min-height: 0; display: flex; flex-direction: column; }
+${G} .tut-pane .tut-search { background: rgba(255,244,214,0.6) !important; color: ${T.ink} !important; -webkit-text-fill-color: ${T.ink} !important;
+  border: 1px solid rgba(92,56,24,0.6) !important; border-radius: 0 !important; caret-color: ${T.red}; text-shadow: none !important; }
+${G} .tut-pane .tut-search::placeholder { color: ${T.inkFaint} !important; -webkit-text-fill-color: ${T.inkFaint} !important; opacity: 1; }
+${G} .tut-pane .tut-search:focus { border-color: ${T.red} !important; }
 ${G} .px-journal > .px-qrail { ${bookPage('left')} flex: 0 0 auto; width: 31%; min-width: min(${px(84)}, 44%); max-width: 44%; min-height: 0; overflow-y: auto; overflow-x: hidden; box-shadow: none;
   padding: ${px(1)} 0 ${px(1)} ${px(1)}; border-right-width: ${px(BG - 7)}; }
 ${G} .px-journal > .px-qdetail { ${bookPage('right')} flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; box-shadow: none;
@@ -1800,22 +1877,36 @@ ${G} .dlg-win .dlg-btn[data-grim-cancel] { color: ${T.red} !important; text-shad
 ${G} [data-grim="ink"] .port-row:not(.on) .port-rowname, ${G} [data-grim="ink"] .port-row:not(.on) .port-rowvalue { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} [data-grim="ink"] .port-row.on, ${G} [data-grim="ink"] .port-row.on *, ${G} [data-grim="ink"] .pick-row.on, ${G} [data-grim="ink"] .pick-row.on * { color: ${T.red} !important; text-shadow: none !important; }
 
-/* Illustrated service menus and item stat rows use solid ink on textured paper. */
-${G} .sb-art-layout :is(.sb-catalogue,.sb-catalogue-list,.sb-spell-side) {
-  background: #1a1714 !important; color: #f5e7cf !important;
+/* The illustrated Spells page is written on the book's page like the Abilities page: the list and the details in ink on
+   the paper, boxed in a faint rule; only the spell's picture keeps its own dark frame. (SA outweighs the illustrated
+   layout's own :root .sb-shell.sb-art-layout rules.) */
+${SA} :is(.sb-catalogue,.sb-catalogue-list,.sb-spell-side) {
+  background: none !important; color: ${T.ink} !important; border-color: transparent !important; box-shadow: none !important;
 }
-${G} .sb-art-layout :is(.sb-catalogue-row,.sb-inline-effects,.sb-inline-parameters) {
-  background: #29231c !important; color: #f5e7cf !important;
+${SA} :is(.sb-catalogue-row,.sb-inline-effects,.sb-inline-parameters) {
+  background: rgba(60,34,14,0.08) !important; color: ${T.ink} !important; border: 1px solid rgba(60,34,14,0.5) !important;
+  border-radius: 0 !important; box-shadow: none !important;
 }
-${G} .sb-art-layout .sb-catalogue-row.on { background: #493729 !important; }
-${G} .sb-art-layout :is(.sb-catalogue-row,.sb-spell-side) :is(.sb-row-name,.sb-cost,.sb-group,.sb-sub,.sb-num,.sb-inline-heading,.px-qtimer) {
-  color: #f5e7cf !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important;
+${SA} .sb-catalogue-row:is(:hover,:focus-visible) { background: rgba(60,34,14,0.16) !important; border-color: rgba(92,56,24,0.75) !important; }
+${SA} .sb-catalogue-row.on { background: rgba(142,26,16,0.12) !important; border-color: ${T.red} !important; }
+${SA} :is(.sb-catalogue-row,.sb-spell-side) :is(.sb-row-name,.sb-group,.sb-inline-heading) {
+  color: ${T.ink} !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important;
 }
-${G} .sb-art-layout .sb-spell-side .act {
-  background: #483425 !important; color: #fff1d2 !important; -webkit-text-fill-color: currentColor !important;
-  border: 1px solid #9e7948 !important; text-shadow: none !important;
+${SA} :is(.sb-catalogue-row,.sb-spell-side) :is(.sb-cost,.sb-sub,.px-qtimer) {
+  color: ${T.inkSoft} !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important;
 }
-${G} .sb-art-layout .sb-spell-side .act:is(:hover,:focus-visible) { background: #665038 !important; }
+${SA} :is(.sb-num,.px-qtimer.urgent), ${SA} .sb-catalogue-row.on .sb-row-name {
+  color: ${T.red} !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important;
+}
+${SA} .sb-stage-name { color: ${T.ink} !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; }
+${SA} .sb-spell-illustration { border: 2px solid ${T.outline} !important; box-shadow: 0 0 0 1px rgba(92,56,24,0.5), ${px(1)} ${px(2)} 0 rgba(0,0,0,0.35) !important; }
+${SA} .sb-spell-side .act {
+  background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; color: ${T.ink} !important; -webkit-text-fill-color: currentColor !important;
+  border: 1px solid rgba(92,56,24,0.7) !important; border-image: none !important; border-radius: 0 !important; text-shadow: none !important; box-shadow: none !important;
+}
+${SA} .sb-spell-side .act.primary { color: ${T.red} !important; border-color: ${T.red} !important; }
+${SA} .sb-spell-side .act:is(:hover,:focus-visible) { background: linear-gradient(180deg, #e6c897 0%, #d9b478 100%) !important; color: ${T.redDeep} !important; }
+${SA} .sb-spell-side .act:disabled { opacity: 0.5; }
 ${G} .port-win:has(.port-picture:is(.port-bank-ledger, .port-clerk-portrait, .port-property-art))
   :is(.port-stat dt, .port-stat dd, .port-rowname, .port-rowvalue),
 ${G} .card.card-illustrated dl.stats > .pair > :is(dt, dd) {
@@ -1919,9 +2010,10 @@ ${G} .rest-win { max-width: min(92vw, 420px) !important; }
 ${G} .rest-win .card { padding: 6px 10px !important; }
 ${G} .rest-win h2::first-letter { color: ${T.red}; }
 ${G} .rest-win .acts.selection-acts { border-top: 0 !important; box-shadow: none !important; }
-${G} .rest-win .acts.selection-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; align-items: stretch; }
+/* one choice to a line, like the Transport scroll: three side by side broke each into a column of words */
+${G} .rest-win .acts.selection-acts { display: grid; grid-template-columns: 1fr; gap: 2px 0; align-items: stretch; justify-items: center; }
 ${G} .rest-win .acts.selection-acts { margin-top: 6px !important; padding-top: 4px !important; }
-${G} .rest-win .acts.selection-acts .act { width: auto; min-height: 0; white-space: normal; line-height: 24px; padding: 2px 4px; font-size: 24px; }
+${G} .rest-win .acts.selection-acts .act { width: auto; min-height: 0; white-space: nowrap; line-height: 24px; padding: 4px 8px; font-size: 24px; }
 ${G} .rest-win .acts.selection-acts .act:last-child:nth-child(4) { grid-column: 1 / -1; justify-self: center; margin-top: 4px; color: ${T.red} !important; }
 
 /* THE TALK WINDOW - as the pack lays it: what you can ask down a scroll on the LEFT (its "Tell me about... / Where
@@ -1945,6 +2037,11 @@ ${G} .pack-shell .packtabs .packtab.on .count { color: ${T.red} !important; text
 ${G} .pack-shell .packtab.on::after { content: none; }
 
 /* THE SPELLBOOK AS GRIMOIRE DRAWS IT - GRIM3 (a player: "(optionallly) rettain the look of the original GrimoireUI
+/* the nine names fit their plates: written like the book's tabs (no capitals, no spacing), a size down on a narrow pack */
+${G} .pack-shell .packtabs .packtab { text-transform: none !important; letter-spacing: 0 !important; font-size: clamp(12px, 1.1vw, 16px) !important;
+  padding-left: 2px !important; padding-right: 2px !important; gap: 3px !important; justify-content: center; }
+${G} .pack-shell .packtabs .packtab .count { margin-left: 0 !important; font-size: 0.75em !important; }
+${G} .pack-shell .packcats > .packtabs { flex: 1 1 auto; width: 100%; }
    spellbook"; the card's Spellbook: GrimoireUI's own). The window is the pack's own spellbook picture (SPBK00I0, at the
    pack's own pixels: --gp / 3 each), its title, spine arrows, three boxes, ruled bands and red EXIT as painted, and every
    press and word of the enhanced book written where the pack writes it: the spells down the left page (the spine's
@@ -2013,7 +2110,7 @@ ${SB} .grim-sbarrow { position: absolute; z-index: 5; left: ${pk(358)}; width: $
   background: none; color: transparent; font-size: 0; }
 ${SB} .grim-sbarrow.up { top: ${pk(36)}; } ${SB} .grim-sbarrow.down { top: ${pk(398)}; }
 ${SB} .grim-sbarrow:hover, ${SB} .grim-sbarrow:focus-visible { background: radial-gradient(closest-side, rgba(255,240,180,0.45), rgba(255,240,180,0)); outline: none; }
-${SB}:not([data-grim-art]) > .px-win, ${G}:not([data-grim-art="ready"])[data-grim-spellbook="pack"] ${PAINTED_SPELLBOOK} > .px-win { background-color: #d9bc86 !important; }
+${SB}:not([data-grim-art]) > .px-win, ${G}:not([data-grim-art="ready"])[data-grim-spellbook="pack"] ${PAINTED_SPELLBOOK} > .px-win { background-color: #c39a5e !important; }
 
 /* THE VITALS, UPRIGHT - Daggerfall's own three bars in the corner (health, fatigue, magicka, left to right), each the
    pack's vial standing on its foot with the cork on top, the liquid rising from the foot. The bars keep their own

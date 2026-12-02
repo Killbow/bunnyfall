@@ -42,6 +42,7 @@ import { liveStat } from '../characters/statMods.js';
 import { ActionTextBox } from '../ui/actionText.js';
 import { registerPresenter, messageBox } from '../ui/notify.js';
 import { preloadTalkArt, setNpcPortrait, clearNpcPortrait } from '../ui/nativeTalk.js';
+import { showSpeaker, personSpeaker } from '../ui/speakerStage.js';
 import { npcHeadImage } from '../characters/headPortraits.js';
 import { createTalkWindow, talkDoorReady } from '../ui/talkDoor.js';
 import { requestLook } from '../player/pointerLock.js';
@@ -408,7 +409,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
       // A mobile talk uses the region's People faction and resets the tell-me-about answer counter, as in classic.
       const talk = eng0.session.talkToMobileNPC(target.person);
       if (talk?.kind !== 'talk') return;
-      _talkNpc = target.person;
+      _talkNpc = target.person; showSpeaker(personSpeaker(target.person));
       livingTalk?.talked?.(target.person);
       _toneNext = target.person.living ? target.person : null;
       toneSession = [0, 0, 0];
@@ -429,7 +430,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     if (t.refused) { hud.add(t.text || 'You get no response.'); return; }
     if (!directory.length) { showOverlay(new TalkWindow(t)); return; }
     target.person._talkSeed ??= Math.floor(rolls() * 0x7fffffff);
-    _talkNpc = target.person;
+    _talkNpc = target.person; showSpeaker(personSpeaker(target.person));
     _toneNext = target.person.living ? target.person : null;
     toneSession = [0, 0, 0];
     lastToneIndex = -1;
