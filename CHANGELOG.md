@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- New: A 3D world map. The travel key now opens the whole Iliac Bay as a small copy of the world you walk in (its real ground, trees, relief and towns), which you can tilt and turn or see flat. Switch layers on and off (roads, towns, trade links, rumours, dangerous roads, company lands, raids, festivals, the blight, your party and quests), see what is happening across the Bay in one list, and pick any place to see the road there, the days on foot, horse or ship, and the trouble on the way. Set out opens the parchment map on that place to travel; Settings > Features > 3D world map turns it off.
+
 ## 2026-12-01
 
 - New: Overland trade: buy goods at a Wagon Yard, haul them by wagon, and sell them in a city. Invest contribution points in regions to link your routes; dangerous roads can cost you crates. A loaded wagon stays where you leave it when you travel in an instant, and goods sold close to where they were bought make no profit.

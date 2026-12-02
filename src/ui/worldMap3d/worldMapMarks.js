@@ -69,6 +69,17 @@ export function insidePoly(poly, x, y) {
   return c;
 }
 
+/** Every map pixel inside the blight's outline. @param {{ w: number, h: number }} model @param {?number[][]} outline */
+export function blightMask(model, outline) {
+  const { w, h } = model, out = new Uint8Array(w * h);
+  if (!outline) return out;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0; for (const [x, y] of outline) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(h - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(w - 1, Math.ceil(x1)); x++) {
+    if (insidePoly(outline, x + 0.5, y + 0.5)) out[y * w + x] = 1;
+  }
+  return out;
+}
+
 /**
  * The trade layer: invested regions, the links between neighbouring invested regions, and the rumours heard.
  * @param {object} o
@@ -107,12 +118,7 @@ export function dangerMask(model, hideouts, blight) {
       if (x < 0 || y < 0 || x >= w || y >= h) continue; const i = y * w + x; if (paths.roads[i] | paths.tracks[i]) out[i] = 1;
     }
   }
-  if (blight) {
-    let x0 = w, y0 = h, x1 = 0, y1 = 0; for (const [x, y] of blight) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(h - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(w - 1, Math.ceil(x1)); x++) {
-      const i = y * w + x; if ((paths.roads[i] | paths.tracks[i]) && insidePoly(blight, x + 0.5, y + 0.5)) out[i] = 1;
-    }
-  }
+  if (blight) { const b = blightMask(model, blight); for (let i = 0; i < b.length; i++) if (b[i] && (paths.roads[i] | paths.tracks[i])) out[i] = 1; }
   return out;
 }
 
@@ -123,6 +129,7 @@ export function dangerMask(model, hideouts, blight) {
  * @param {{ px: number, py: number, name: string }[]} hideouts
  */
 export function feedRows(marks, trade, hideouts = []) {
+  /** @type {{ type: string, px: number, py: number, title: string, sub: string, when: string, hot: boolean, group: string }[]} */
   const rows = marks.map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.lines[m.lines.length - 1] ?? '', hot: m.hot,
     group: m.type === 'party' || m.type === 'quest' ? 'people' : m.type === 'fest' ? 'all' : 'trouble' }));
   for (const r of trade.rumours) rows.push({ type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });

@@ -172,7 +172,7 @@ export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscover
     }
   }
 
-  return { w, h, vw, vh, height, water, ground, groundArchive, climate, region, seaDist, landDist, paths: roads, places, regions, trees, houses };
+  return { w, h, vw, vh, height, heightBytes: bytes, water, ground, groundArchive, climate, region, seaDist, landDist, paths: roads, places, regions, trees, houses };
 }
 
 /** Height of the surface at a map point, bilinear over the mesh grid. @param {{ vw: number, vh: number, height: Float32Array }} m */

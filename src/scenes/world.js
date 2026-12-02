@@ -405,6 +405,7 @@ import { totalWeight } from '../items/inventory.js';
 import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
+import { worldMap3dWorn, takeParchment, worldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -4459,6 +4460,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     const ftb = racialFastTravelBlock(playerEntity, nowMin);
     if (ftb) { sayWithNightfall(ftb.text); if (ftb.hint) townTalk.say(ftb.hint); return false; }
     if (!gotoPlace && partyTravel?.mapOffer()) return false;
+    if (!gotoPlace && worldMap3dWorn() && !takeParchment()) { const wm = buildTravelMapWindow(worldMapExtras({ landform, reopen: toggleTravelMap, busy: () => townTalk.overlayActive })); if (wm) { townTalk.showOverlay(wm); return true; } }   // BUNNYFALL: the 3D world map
     _travelMap = buildTravelMapWindow({ ...travelTown(), onTravel: (pick, opts, computed) => {
       if (TEST_GODMODE && staffPowers().god && pick?.pixel) { teleportTo(pick); return; }
       if (pick?.pixel && !pick.coords) {
@@ -4751,7 +4753,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const _tierLabels = new Map();
   function buildTravelMapWindow(extra = {}) {
     mwViewFirstPerson();
-    return createTravelMapWindow({
+    return (extra.worldMap ? createWorldMapWindow : createTravelMapWindow)({   // BUNNYFALL: the 3D world map takes the same deps
       maps, mapDict, woods,
       roads: () => terrainGen.roads(),
       getPlayerPixel: playerTravelOrigin,
