@@ -13,6 +13,15 @@ import { ENEMY_BASICS } from '../src/characters/enemyBasics.js';
 import { efFrame } from '../src/net/onlineFrames/cells.js';
 import { eventTimerRows } from '../src/worldEvents/eventTimers.js';
 import { contentOn } from '../src/mods/contentOff.js';
+import {
+  engineBossLook, engineSlamAt, engineSlamPush, enginePushAt, engineThemeWanted, engineBossBarModel, engineLitNodes, engineSpotAt, sheetUv, createEngineBoss,
+  EF_SKY_LIFT, EF_LOW_LIFT, EF_DROP_MS, EF_FOLD_MS, EF_FELL_MS, EF_THEME_M, EF_BAR_KEEP_MS,
+} from '../src/systems/engineFall/engineBoss.js';
+import { engineShardsTick, newShardJudge, engineShardQuads, EF_SHARD_GRACE_MS, EF_SAMPLE_GAP_MS } from '../src/systems/engineFall/engineShards.js';
+import { engineHitWord, engineBossBoxes, engineBossMark, setEngineTarget, EF_HIT_MAX } from '../src/systems/engineFall/engineBossHits.js';
+import { EF_BOSS_PHASES, EF_ARRIVE_MS, EF_HOP_MS } from '../src/net/engineFall/engineBossLaw.js';
+import { shardsAt, dangersAt, castFireAt, castEndMs, nodeAt, EF_SHARD_R } from '../src/net/engineFall/enginePatterns.js';
+import { ENGINE_FX_SHEETS } from '../src/systems/engineFall/engineFxSheets.js';
 
 const N = 246_500;
 const P = (name) => EF_PHASES.indexOf(name);
@@ -295,4 +304,197 @@ test('a moment the owner cannot act pauses the wave; only a long one, or the rel
   assert.equal(P2.alive().length, 4);
   P2.clock.t += 16; P2.waves.tick(site, heart, st2, false, true);
   assert.equal(P2.alive().length, 0);
+});
+
+// ---- Task 9: the Orrery Heart on screen ------------------------------------------------------------------------------
+
+const BP = (name) => EF_BOSS_PHASES.indexOf(name);
+const bossSt = (ph, o = {}) => ({ k: 'st', n: N, px: 1, py: 1, p: P('boss'), at: 0, w: 4, wz: 5, lv: 10, kn: 0, nf: 2, me: 1, ow: 0, bp: BP(ph), ba: 1000, hp: 900, mx: 1000, sky: 1, sp: 2, ha: 1000, ...o });
+
+test('the Heart\'s look follows the relay\'s boss phase: arrival, sky, crash, ground hops, the fall', () => {
+  assert.equal(engineBossLook(null, 0), null);
+  assert.equal(engineBossLook({ k: 'st', p: P('wave') }, 0), null, 'no boss before the boss phase');
+  // arrival: out of the crater, up, down onto the ground at the slam
+  const a = bossSt('arrive');
+  assert.ok(engineBossLook(a, 1000).lift < 0, 'it starts under the crater');
+  assert.ok(engineBossLook(a, 1000 + EF_ARRIVE_MS * 0.55).lift > EF_SKY_LIFT, 'it bursts above the sky height');
+  const slam = engineBossLook(a, 1000 + EF_ARRIVE_MS);
+  assert.ok(Math.abs(slam.lift - EF_LOW_LIFT) < 1e-9);
+  assert.equal(slam.landAt, 1000 + EF_ARRIVE_MS);
+  assert.equal(engineSlamAt(a), 1000 + EF_ARRIVE_MS);
+  assert.equal(engineSlamAt(bossSt('sky', { ba: 4000, sky: 1 })), 4000, 'the first sky starts on the slam');
+  assert.equal(engineSlamAt(bossSt('sky', { sky: 2 })), null);
+  // sky: out of reach, cage shut, rings upright, not hurt; a later sky rises from its ground spot
+  const s1 = engineBossLook(bossSt('sky'), 1000 + 5000);
+  assert.deepEqual([s1.x, s1.z, s1.lift, s1.cage, s1.flat, s1.hurt], [0, 0, EF_SKY_LIFT, 0, 0, false]);
+  const s2 = engineBossLook(bossSt('sky', { sky: 2, sp: 1 }), 1000);
+  assert.deepEqual([Math.round(s2.x), Math.round(s2.z)], [Math.round(engineSpotAt(1).x), Math.round(engineSpotAt(1).z)]);
+  assert.equal(s2.lift, EF_LOW_LIFT);
+  // crash: it falls, lands, lays its rings down and opens its cage; it can be hurt
+  const c0 = engineBossLook(bossSt('crash'), 1000);
+  assert.equal(c0.lift, EF_SKY_LIFT); assert.equal(c0.hurt, true); assert.equal(c0.cage, 0);
+  const c1 = engineBossLook(bossSt('crash'), 1000 + EF_DROP_MS + 2000);
+  assert.deepEqual([c1.lift, c1.flat, c1.cage, c1.landAt], [EF_LOW_LIFT, 1, 1, 1000 + EF_DROP_MS]);
+  // ground: on its spot, cage open; the rings fold to a point before each hop and open after it
+  const g = bossSt('ground', { sp: 3, ha: 10_000 });
+  const mid = engineBossLook(g, 10_000 + EF_HOP_MS / 2);
+  assert.deepEqual([mid.x, mid.z].map((v) => Math.round(v) + 0), [0, -10]);
+  assert.deepEqual([mid.fold, mid.cage, mid.hurt], [1, 1, true]);
+  assert.equal(engineBossLook(g, 10_000).fold, 0, 'it has just opened here');
+  assert.equal(engineBossLook(g, 10_000 + EF_FOLD_MS).fold, 1);
+  assert.ok(engineBossLook(g, 10_000 + EF_HOP_MS - EF_FOLD_MS / 2).fold < 1, 'folding before the hop');
+  assert.equal(engineBossLook(g, 10_000 + EF_HOP_MS).fold, 0);
+  // fallen: where it last stood, sinking and fading from the moment it was seen to fall
+  const memo = {};
+  engineBossLook(g, 12_000, memo);
+  const f0 = engineBossLook(bossSt('fallen', { hp: 0 }), 20_000, memo);
+  assert.equal(memo.fellAt, 20_000);
+  assert.deepEqual([Math.round(f0.x) + 0, Math.round(f0.z), f0.alpha, f0.hurt], [0, -10, 1, false]);
+  assert.equal(engineBossLook(bossSt('fallen', { hp: 0 }), 20_000 + EF_FELL_MS, memo).alpha, 0);
+});
+
+test('the slam pushes straight out to one metre inside the line, never out of the circle', () => {
+  const R = EF_CIRCLE_R - 1;
+  const p = engineSlamPush(3, 4);
+  assert.ok(Math.abs(Math.hypot(p.x, p.z) - R) < 1e-9);
+  assert.ok(Math.abs(p.x / p.z - 3 / 4) < 1e-9, 'straight out from the centre');
+  assert.equal(engineSlamPush(R + 0.5, 0), null, 'already at the edge: no pull inward');
+  const c = engineSlamPush(0, 0, R, Math.PI / 2);
+  assert.ok(Math.abs(c.x - R) < 1e-9 && Math.abs(c.z) < 1e-9, 'on the centre: out along the yaw');
+  assert.deepEqual(enginePushAt({ x: 1, z: 0 }, { x: R, z: 0 }, 0), { x: 1, z: 0 });
+  assert.deepEqual(enginePushAt({ x: 1, z: 0 }, { x: R, z: 0 }, 1), { x: R, z: 0 });
+  assert.ok(enginePushAt({ x: 1, z: 0 }, { x: R, z: 0 }, 0.5).x > 1 + (R - 1) / 2, 'fast out, slow in');
+});
+
+test('a shard you stand in hurts once; one you dodged does not; a watcher is never hurt', () => {
+  const ring = { key: 'ring', at: 0, seed: 77, node: 0 };
+  const T = castFireAt(ring) + 1200;
+  const s = shardsAt(ring, T)[5];
+  const me = { x: s.x, z: s.z, enrolled: true, alive: true };
+  let J = newShardJudge();
+  assert.equal(engineShardsTick([ring], T, me, J).hit, true, 'standing in it');
+  assert.equal(engineShardsTick([ring], T + 16, me, J).hit, false, 'the same shard, the next frame: no second hit');
+  // the same spot, not enrolled (a watcher) or dead: never hurt
+  assert.equal(engineShardsTick([ring], T, { ...me, enrolled: false }, newShardJudge()).hit, false);
+  assert.equal(engineShardsTick([ring], T, { ...me, alive: false }, newShardJudge()).hit, false);
+  // dodged: a spot nothing touches at that moment
+  let free = null;
+  for (let x = -18; x <= 18 && !free; x += 0.5) for (let z = -18; z <= 18 && !free; z += 0.5) {
+    if (dangersAt(ring, T).every((d) => Math.hypot(d.x - x, d.z - z) > d.r + 0.5)) free = { x, z };
+  }
+  assert.ok(free);
+  assert.equal(engineShardsTick([ring], T, { ...free, enrolled: true, alive: true }, newShardJudge()).hit, false);
+  // two shards touching at once are one hit (grace), and neither hurts later
+  J = newShardJudge();
+  const two = shardsAt(ring, castFireAt(ring) + 300).slice(5, 7);
+  const between = { x: (two[0].x + two[1].x) / 2, z: (two[0].z + two[1].z) / 2, enrolled: true, alive: true };
+  assert.ok(two.every((q) => Math.hypot(q.x - between.x, q.z - between.z) <= EF_SHARD_R), 'two shards close enough to touch at once');
+  assert.equal(engineShardsTick([ring], castFireAt(ring) + 300, between, J).hit, true);
+  assert.equal(J.spent.get(`ring:0:77:0`).ids.size, 2, 'both are spent');
+  assert.equal(engineShardsTick([ring], castFireAt(ring) + 300 + EF_SHARD_GRACE_MS + 10, between, J).hit, false);
+  // a long frame is judged in steps, so a shard does not slip through between two frames
+  J = newShardJudge();
+  engineShardsTick([ring], T - 120, { x: 50, z: 50, enrolled: true, alive: true }, J); // far away, to set the clock
+  assert.equal(engineShardsTick([ring], T + 40, me, J).hit, true, 'the shard passed this spot inside the long frame');
+  // past the gap (a stalled tab) only the frame's own moment counts
+  J = newShardJudge();
+  engineShardsTick([ring], T - EF_SAMPLE_GAP_MS - 400, { x: 50, z: 50, enrolled: true, alive: true }, J);
+  assert.equal(engineShardsTick([ring], T + 400, me, J).hit, false);
+});
+
+test('a slam hurts once, inside its disc, only while it lands', () => {
+  const slam = { key: 'slam', at: 0, seed: 3, node: 2, aim: { x: 5, z: -4 } };
+  const hit = castFireAt(slam);
+  const J = newShardJudge();
+  assert.equal(engineShardsTick([slam], hit - 50, { x: 5, z: -4, enrolled: true, alive: true }, J).hit, false, 'the warning does not hurt');
+  assert.equal(engineShardsTick([slam], hit + 10, { x: 5, z: -4, enrolled: true, alive: true }, J).hit, true);
+  assert.equal(engineShardsTick([slam], hit + 40, { x: 5, z: -4, enrolled: true, alive: true }, J).hit, false);
+  assert.equal(engineShardsTick([slam], hit + 10, { x: 12, z: -4, enrolled: true, alive: true }, newShardJudge()).hit, false, 'outside its disc');
+});
+
+test('every live shard and warning is drawn for anyone near, at chest height', () => {
+  const lanes = { key: 'lanes', at: 0, seed: 9, node: 1 };
+  const view = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const before = engineShardQuads([lanes], 100, [100, 50, 200], view, () => 50);
+  assert.ok(before.length > 0 && before.every((q) => q.url.endsWith('warning.png')), 'the lanes are marked before they fire');
+  const T = castFireAt(lanes) + 500;
+  const quads = engineShardQuads([lanes], T, [100, 50, 200], view, () => 50);
+  const shards = quads.filter((q) => q.url.endsWith('shard.png'));
+  assert.equal(shards.length, shardsAt(lanes, T).length);
+  assert.ok(shards.every((q) => Math.abs(q.c[1] - 51.3) < 1e-9));
+  assert.equal(engineShardQuads([lanes], castEndMs(lanes) + 500, [100, 50, 200], view, () => 50).length, 0, 'gone once over');
+  const d = ENGINE_FX_SHEETS.shard;
+  assert.deepEqual(sheetUv(d, 0), [0, 0, 1 / d.cols, 1 / Math.ceil(d.frames / d.cols)]);
+});
+
+test('the theme plays from the slam until the fall is decided, within reach of the circle', () => {
+  const a = bossSt('arrive'), slamAt = engineSlamAt(a);
+  assert.equal(engineThemeWanted({ st: a, phase: 'boss', now: slamAt - 1, d: 10, slamAt }), false, 'not before the slam');
+  assert.equal(engineThemeWanted({ st: a, phase: 'boss', now: slamAt, d: 10, slamAt }), true);
+  for (const ph of ['sky', 'crash', 'ground']) assert.equal(engineThemeWanted({ st: bossSt(ph), phase: 'boss', now: 9e9, d: EF_THEME_M, slamAt: null }), true, ph);
+  assert.equal(engineThemeWanted({ st: bossSt('sky'), phase: 'boss', now: 9e9, d: EF_THEME_M + 1, slamAt: null }), false, 'too far');
+  assert.equal(engineThemeWanted({ st: bossSt('fallen'), phase: 'held', now: 9e9, d: 5, slamAt: null }), false, 'fallen');
+  assert.equal(engineThemeWanted({ st: bossSt('ground'), phase: 'lost', now: 9e9, d: 5, slamAt: null }), false, 'lost');
+});
+
+test('the bar shows the relay\'s health, out of reach in the sky, and fades after the fall', () => {
+  const sky = engineBossBarModel(bossSt('sky', { hp: 500 }), 0);
+  assert.equal(sky.frac, 0.5); assert.equal(sky.warded, true); assert.deepEqual(sky.spent, [true, false]);
+  const ground = engineBossBarModel(bossSt('ground', { hp: 300 }), 0);
+  assert.equal(ground.warded, false); assert.deepEqual(ground.spent, [true, true]);
+  const fell = engineBossBarModel(bossSt('fallen', { hp: 0 }), 1000, 1000);
+  assert.equal(fell.fallen, true); assert.equal(fell.frac, 0);
+  assert.equal(engineBossBarModel(bossSt('fallen', { hp: 0 }), 1000 + EF_BAR_KEEP_MS + 1, 1000), null);
+  assert.equal(engineBossBarModel({ k: 'st', p: P('wave') }, 0), null);
+});
+
+test('a node lights from its cast\'s start until just after it fires', () => {
+  const c = { key: 'spiral', at: 1000, seed: 1, node: 5 };
+  assert.equal(engineLitNodes([c], 999)[5], false);
+  assert.equal(engineLitNodes([c], 1000)[5], true);
+  assert.equal(engineLitNodes([c], castFireAt(c) + 100)[5], true);
+  assert.equal(engineLitNodes([c], castFireAt(c) + 400)[5], false);
+  assert.ok(Math.abs(Math.hypot(nodeAt(5).x, nodeAt(5).z) - 2) < 1e-9);
+});
+
+test('blows reach the relay only while the host offers the Heart, as whole numbers the wire carries', () => {
+  assert.equal(engineHitWord(0.4), 0);
+  assert.equal(engineHitWord(12.6), 13);
+  assert.equal(engineHitWord(1e9), EF_HIT_MAX);
+  assert.equal(engineHitWord(NaN), 0);
+  setEngineTarget(null);
+  assert.equal(engineBossBoxes(null), null, 'nothing to meet');
+  assert.equal(engineBossMark(), null);
+  setEngineTarget({ body: () => ({ feet: [10, 0, 20], height: 3.4, radius: 1.4 }), land: () => true, share: () => 0.5, collider: () => null, audio: () => null, hitEffects: () => null });
+  const boxes = engineBossBoxes([{ id: 'x' }]);
+  assert.equal(boxes.length, 2);
+  assert.deepEqual(boxes[1].box.c, [10, 1.7, 20]);
+  assert.deepEqual(engineBossMark().feet, [10, 0, 20]);
+  setEngineTarget(null);
+});
+
+test('the drawer lays out the Heart\'s layers for each phase, and its body only while it can be hurt', () => {
+  const boss = createEngineBoss({ groundAt: () => 50 });
+  const view = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], heart = [100, 50, 200];
+  const names = (qs) => qs.map((q) => q.url.split('/').pop());
+  const sky = boss.quads(bossSt('sky'), 6000, heart, view, [{ key: 'ring', at: 5800, seed: 1, node: 3 }]);
+  assert.ok(['core.png', 'cage-closed.png', 'ring-a.png', 'ring-b.png'].every((n) => names(sky).includes(n)));
+  const core = sky.find((q) => q.url.endsWith('core.png'));
+  assert.deepEqual(core.c, [100, 50 + EF_SKY_LIFT, 200]);
+  assert.equal(sky.filter((q) => q.url.endsWith('node-lit.png') && q.mode === 'add').length >= 2, true, 'the lit node, on its ring and where its shards leave');
+  assert.equal(boss.body(bossSt('sky'), 6000, heart), null, 'out of reach');
+  const crash = boss.quads(bossSt('crash'), 1000 + EF_DROP_MS + 500, heart, view, []);
+  assert.ok(names(crash).includes('cage-open.png'));
+  const ringA = crash.find((q) => q.url.endsWith('ring-a.png'));
+  assert.ok(Math.abs(ringA.ay[1]) < 1e-9 && Math.abs(ringA.ax[1]) < 1e-9, 'the rings lie flat');
+  assert.ok(names(crash).includes('slam.png'), 'the crash lands with a shockwave');
+  assert.deepEqual(boss.body(bossSt('crash'), 1000 + EF_DROP_MS + 2000, heart).feet, [100, 50, 200]);
+  const g = bossSt('ground', { sp: 0, ha: 20_000 });
+  assert.equal(boss.quads(g, 20_000, heart, view, []).some((q) => q.url.endsWith('core.png')), false, 'folded to a point');
+  assert.equal(boss.body(g, 20_000, heart), null, 'nothing to strike while folded');
+  assert.deepEqual(boss.body(g, 23_000, heart).feet, [110, 50, 200]);
+  const fell = boss.quads(bossSt('fallen', { hp: 0 }), 30_000, heart, view, []);
+  assert.ok(names(fell).includes('core.png'), 'it still stands as it starts to cool');
+  assert.ok(names(boss.quads(bossSt('fallen', { hp: 0 }), 30_400, heart, view, [])).includes('cinders.png'), 'the nodes cool into cinders');
+  assert.equal(boss.body(bossSt('fallen', { hp: 0 }), 30_400, heart), null);
 });

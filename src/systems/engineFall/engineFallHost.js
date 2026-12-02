@@ -3,7 +3,7 @@
 // itself (`call`) and asks the hub for the chosen one (`site?`); once the relay names it, a red streak falls there,
 // the crater lands with its red star circle, stepping inside enrols (`in`, `here`, `out`), and the relay's
 // encounter owner stands the four waves (engineWaves.js). A tracker plate and an event-board row say where it stands.
-// The boss on screen, its shards and music (Task 9) and the cinders (Task 10) build on this host.
+// The Orrery Heart, its shards, blows and music are engineHeartHost.js; the cinders (Task 10) build on this host.
 // Wired by one worldAddons line in scenes/world.js: `exteriorSim` ticks it, `exteriorDraw` draws the crater,
 // `translucentDraw` the sky and the circle, `indoorFrame` hides the plate, `dispose` says goodbye.
 import { engineFallRuns, engineFallN, engineTimes, EF_CIRCLE_R, EF_LEVEL_MAX, EF_LOST_MS } from '../../net/engineFall/engineFallLaw.js';
@@ -25,11 +25,15 @@ import { playStarSound, starHeardAfterMs } from '../starfall/starSounds.js';
 import { drawEngineTracker, destroyEngineTracker } from '../../ui/engineFall/engineTracker.js';
 import { createEngineCrater } from './engineCrater.js';
 import { createEngineWaves } from './engineWaves.js';
+import { createEngineHeart } from './engineHeartHost.js';
 import {
   engineSiteId, engineFallKey, engineLocalPhase, engineFinished, engineCircleLook, engineSkyAt, engineBearing, engineWordNow,
   engineTrackerModel, engineTimerRows, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, EF_TEXT,
   EF_ASK_MS, EF_OUT_SLACK_M, EF_WATCH_M, EF_RING_W,
 } from './engineFallClient.js';
+
+// The exterior magic meets the Heart through these (scenes/world.js createPlayerMagic bossMark, castAtBoss).
+export { engineBossMark, engineBossSpell } from './engineBossHits.js';
 
 export const EF_RED = Object.freeze([1.0, 0.2, 0.08]);
 export const EF_BUILD_M = 1500; // the crater is laid and made solid within this
@@ -78,6 +82,10 @@ export function createEngineFallHost(host) {
     },
     say: (w) => !!F?.site && sendEngine(session(), { ...w, n: F.site.n, px: F.site.px, py: F.site.py }, F.site.cell),
   });
+  const heart = createEngineHeart({
+    renderer, groundAt: (x, z) => host.surfaceAt?.(x, z) ?? NaN, audio, player: () => host.player ?? null, collider: () => host.collider ?? null,
+    hitEffects: () => host.hitEffects ?? null, session, hidden: hudHidden, now,
+  });
   /** @type {Map<number, { n: number, px: number, py: number }>} */ const heardSites = new Map();
   /** @type {any} */ let F = null; // the fall this client follows
   let pass = null, passTried = false, passWarming = false, trackerUp = false;
@@ -104,7 +112,7 @@ export function createEngineFallHost(host) {
   function leaveFall() {
     if (!F) return;
     goodbye();
-    crater.drop(); waves.drop();
+    crater.drop(); waves.drop(); heart.drop();
     F = null;
   }
   function goodbye() {
@@ -277,6 +285,7 @@ export function createEngineFallHost(host) {
     const owner = !!st && st.ow === 1 && me && alive();
     const able = d <= EF_CIRCLE_R + EF_OUT_SLACK_M && crater.known && engineReady(session(), S.cell);
     waves.tick(S.id, crater.heart, st, owner, able);
+    heart.step({ t, site: S, st, phase: engineLocalPhase(S.n, st, t), casts: [...F.casts.values()], heart: crater.known ? crater.heart : null, feet: f, me, alive: alive(), yaw: 0 });
     showTracker(trackerOf(t, d));
   }
   function showTracker(model) {
@@ -329,14 +338,16 @@ export function createEngineFallHost(host) {
     },
     translucentDraw(proj, view, eye, _nowMs) {
       if (!F?.site) return;
+      try { if (heart.draw(proj, view, eye, now())) renderer?.markForeignPass?.(); } catch (e) { console.warn('[ef] heart', e?.message ?? e); }
       ensurePass();
       if (!pass || !eye) return;
       try { if (pass.draw(skyLists(eye, now()), proj, view, eye, performance.now() / 1000, fogOf())) renderer?.markForeignPass?.(); } catch (e) { console.warn('[ef] sky', e?.message ?? e); }
     },
-    indoorFrame() { if (trackerUp) { drawEngineTracker(null); trackerUp = false; } },
+    indoorFrame() { if (trackerUp) { drawEngineTracker(null); trackerUp = false; } heart.pause(); },
     dispose() {
       goodbye();
       teardown();
+      heart.dispose();
       destroyEngineTracker();
       globalThis.removeEventListener?.('pagehide', goodbye);
       for (const s of [session(), social()]) if (s && s.onEngine === heard) s.onEngine = null;
@@ -366,7 +377,7 @@ export function createEngineFallHost(host) {
     heart: () => (F?.site && crater.known ? crater.heart : null),
     state: () => (F ? {
       n: F.n, site: F.site, cand: F.cand ?? null, called: F.called, st: F.st, out: F.out, phase: engineLocalPhase(F.n, F.st, now()), shift,
-      crater: crater.state(), waves: waves.state(), casts: F.casts.size, rc: F.rc.length,
+      crater: crater.state(), waves: waves.state(), heart: heart.state(), casts: F.casts.size, rc: F.rc.length,
     } : { n: null, shift }),
   };
   setEventGround('engine', () => (F?.site && crater.known && now() >= F.T.fallAt && !engineFinished(engineLocalPhase(F.n, F.st, now())) ? [crater.heart] : null));
