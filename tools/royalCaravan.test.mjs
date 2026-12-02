@@ -135,3 +135,25 @@ test('six seats inside the cabin', () => {
     assert.ok(Number.isFinite(yaw));
   }
 });
+
+// The rest pose: pitched forward about the axle until the support leg's foot meets the ground.
+const restPitch = (m) => { const dy = m.axleY - m.leg[1], z = m.leg[2], R = Math.hypot(dy, z); return Math.atan2(z, dy) - Math.acos(m.axleY / R); };
+const restedY = (m, t, y, z) => m.axleY + (y - m.axleY) * Math.cos(t) - z * Math.sin(t);
+
+test('at rest on its leg the steps stand on the ground and nothing sinks under it', () => {
+  const { parts, m, of } = royal();
+  const t = restPitch(m);
+  assert.ok(t > 0 && t < (12 * Math.PI) / 180, `pitch ${t}`);
+  near(restedY(m, t, m.leg[1], m.leg[2]), 0, 1e-6, 'leg foot');
+  const lowest = (ps) => Math.min(...ps.flatMap((p) => { const out = []; for (let i = 0; i < p.positions.length; i += 3) out.push(restedY(m, t, p.positions[i + 1], p.positions[i + 2])); return out; }));
+  const step = lowest(of('step'));
+  assert.ok(step >= -0.03 && step < 0.05, `steps' lowest y at rest ${step}`);
+  for (const p of parts) assert.ok(lowest([p]) >= -0.03, `${p.role} sinks to ${lowest([p])} at rest`);
+  for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) if (p.role !== 'supportLeg' && p.role !== 'step' && !p.role.startsWith('wheel')) assert.ok(p.positions[i + 1] >= -1e-9, p.role);
+});
+
+test('noseZ is the foremost corner, the driver\'s box front', () => {
+  const { parts, m } = royal();
+  assert.equal(m.noseZ, Math.max(...parts.flatMap((p) => p.positions.filter((_, i) => i % 3 === 2))));
+  near(m.noseZ, 8.2, 0.1, 'nose');
+});

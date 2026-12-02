@@ -349,20 +349,34 @@ function supportLeg() {
   return b.part('supportLeg', 'RoyalSupportLeg', [0, foot, z]);
 }
 
-// The folding steps: three treads between two stringers, the lowest stringer feet on the ground.
+// The rest pose (plan Task 3's restPitchOf): the caravan pitches forward about its axle until the leg's foot meets the
+// ground. In this level frame the ground then lies at groundAt(z), a little above y = 0 ahead of the axle.
+const REST_PITCH = (() => { const dy = WHEEL.r - LEG.foot, R = Math.hypot(dy, LEG.z); return Math.atan2(LEG.z, dy) - Math.acos(WHEEL.r / R); })();
+const groundAt = (z) => WHEEL.r - (WHEEL.r - z * Math.sin(REST_PITCH)) / Math.cos(REST_PITCH);
+// The treads' tops rise evenly from the rested ground at the steps' middle to the floor.
+const treadTop = (k) => { const g = groundAt((STEP.z0 + STEP.z1) / 2); return FLOOR - ((k + 1) * (FLOOR - g)) / (STEP.treads + 1); };
+
+// A board standing in a z slice: its (x, y) outline (convex) between z0 and z1.
+function upright(b, outline, z0, z1) {
+  const at = (z) => outline.map(([x, y]) => [x, y, z]);
+  face(b, at(z0), [0, 0, -1]); face(b, at(z1), [0, 0, 1]);
+  const c = centroid(at(0));
+  outline.forEach(([x, y], k) => { const [x2, y2] = outline[(k + 1) % outline.length], mid = [(x + x2) / 2, (y + y2) / 2, 0]; face(b, [[x, y, z0], [x2, y2, z0], [x2, y2, z1], [x, y, z1]], sub3(mid, c)); });
+}
+
+// The folding steps: three treads between two stringers whose feet stand on the ground when the caravan rests.
 function steps() {
-  const b = new PartBench(), { treads, run, z0, z1 } = STEP, x0 = X + 0.02;
+  const b = new PartBench(), { treads, run, z0, z1 } = STEP, x0 = X + 0.02, deep = 0.12;
   for (let k = 0; k < treads; k++) {
-    const top = FLOOR - ((k + 1) * FLOOR) / (treads + 1), xa = x0 + k * run;
+    const top = treadTop(k), xa = x0 + k * run;
     box(b, 0, [xa + run / 2, top - 0.02, (z0 + z1) / 2], [run / 2, 0.02, (z1 - z0) / 2 - 0.04]);
   }
-  for (const z of [z0 + 0.02, z1 - 0.02]) {
-    const foot = [x0 + treads * run + 0.05, 0.02, z], head = [x0 + 0.02, FLOOR - 0.04, z];
-    box(b, 0, scl(add(foot, head), 0.5), [len(sub3(head, foot)) / 2, 0.06, 0.02], { axes: [[...unit(sub3(head, foot))], [...unit([-(head[1] - foot[1]), head[0] - foot[0], 0])], [0, 0, 1]] });
+  for (const z of [z0, z1 - 0.04]) {
+    const g = groundAt(z) + 0.002, xf = x0 + treads * run + 0.05, xh = x0 + 0.02;
+    upright(b, [[xf, g], [xh, FLOOR - deep], [xh, FLOOR - 0.03], [xf, g + deep]], z, z + 0.04);
   }
   return b.part('step', 'RoyalSteps');
 }
-const unit = (v) => scl(v, 1 / len(v));
 
 // Swallowtail banners hung from the corner poles, inboard along the cabin's length.
 function banners() {
@@ -401,9 +415,9 @@ export function royalMeasures(parts) {
   const cabin = boxOf((r) => r === 'body'), crownBox = boxOf((r) => r === 'crown'), legPart = parts.find((p) => p.role === 'supportLeg');
   const rearZ = cabin.lo[2], frontZ = cabin.hi[2], floorY = S(FLOOR), innerX = S(X - WALL);
   return {
-    twoWheel: true, axleY: S(WHEEL.r), floorY, innerX, sideX: cabin.hi[0], overX: S(OVER_X), bedZ: [rearZ, frontZ], frontZ, rearZ,
+    twoWheel: true, axleY: S(WHEEL.r), floorY, innerX, sideX: cabin.hi[0], overX: S(OVER_X), bedZ: [rearZ, frontZ], frontZ, rearZ, noseZ: boxOf(() => true).hi[2],
     eavesY: S(EAVES), domeY: S(DOME.top), crownY: crownBox.hi[1], dome: { y: S(DOME_Y), rx: S(DOME.rx), rz: S(DOME.rz) },
-    leg: [...legPart.origin], door: { x: S(X + DOOR.out), z0: S(DOOR.z0), z1: S(DOOR.z1), stepY: S(FLOOR / (STEP.treads + 1)) },
+    leg: [...legPart.origin], door: { x: S(X + DOOR.out), z0: S(DOOR.z0), z1: S(DOOR.z1), stepY: S(treadTop(STEP.treads - 1)) },
     bench: { y: S(DRIVER.y), z: S(DRIVER.z) },
     seats: [-1, 1].flatMap((s) => SEAT.z.map((z) => [S(s * SEAT.x), floorY, S(z), s < 0 ? 90 : -90])),
   };
@@ -431,6 +445,5 @@ if (isMain(import.meta.url)) {
   for (const p of baked.parts) console.log(`  ${p.role.padEnd(16)} ${p.object.padEnd(22)} ${String(p.positions.length / 3).padStart(4)} vertices ${String(p.polygons.length).padStart(4)} polygons ${String(p.triangles.length / 3).padStart(5)} triangles`);
   const m = royalMeasures(baked.parts);
   console.log(`MEASURED.royal = ${JSON.stringify(m)}`);
-  const front = Math.max(...baked.parts.flatMap((p) => p.positions.filter((_, i) => i % 3 === 2)));
-  console.log(`frontZ is the cabin's front (${m.frontZ}); the driver's box reaches z = ${front}, ahead of which the team hitches`);
+  console.log(`frontZ is the cabin's front (${m.frontZ}); noseZ, the driver's box front, is ${m.noseZ}`);
 }
