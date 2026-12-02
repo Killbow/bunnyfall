@@ -18,7 +18,8 @@ test("the palette is the owner's five colours", () => {
 
 test('every new record has a painter and a square picture', () => {
   const art = wagonArt();
-  let next = TEX.jewel + 1;
+  let next = TEX.harness + 9; // 21..28 stay reserved for the first royal coach
+  assert.ok(art.every(([rec]) => rec < 21 || rec > 28), 'records 21..28 are reserved and unpainted');
   for (const key of NEW_KEYS) {
     assert.equal(TEX[key], next++, key);
     const held = art.filter(([rec]) => rec === TEX[key]);
@@ -257,11 +258,11 @@ test('the royal roles dress in the rc records', () => {
   assert.equal(skin('lantern', [1, 0, 0], [2, 2.25, 6.6]), TEX.rcLantern);
   assert.equal(skin('wheelRearLeft', [-1, 0, 0], [-2.05, 1, 0]), TEX.rcWheel);
   const used = new Set(wagonGeometry(bakeOf('royal')).statics.slots.map((s) => s.record));
-  for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(!used.has(TEX[k]), k);
+  for (let rec = 21; rec <= 28; rec++) assert.ok(!used.has(rec), `reserved record ${rec}`);
 });
 
 // ---- Task 4: the Star Reader ------------------------------------------------------------------------------------
-import { starReaderParts, starReaderModel, ringTurns, corePulse, RING_SPEEDS, RING_AXES, STAR_READER_BOX, STAR_READER_RECORDS } from '../src/world/starReaderModel.js';
+import { starReaderParts, ringTurns, corePulse, RING_SPEEDS, RING_AXES, STAR_READER_BOX, STAR_READER_RECORDS } from '../src/world/starReaderModel.js';
 const boxOf = (ms) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const m of ms) for (let i = 0; i < m.positions.length; i++) { lo[i % 3] = Math.min(lo[i % 3], m.positions[i]); hi[i % 3] = Math.max(hi[i % 3], m.positions[i]); } return { lo, hi }; };
 
 test('the reader is 2.4 m tall, its pedestal 1.3 m across, its outer ring 1.6 m', () => {
@@ -277,7 +278,7 @@ test('the reader is 2.4 m tall, its pedestal 1.3 m across, its outer ring 1.6 m'
   const used = new Set([p.base, ...p.rings, p.core].flatMap((m) => m.subMeshes.map((s) => s.textureRecord)));
   for (const rec of used) assert.ok(STAR_READER_RECORDS.includes(rec));
   assert.ok(STAR_READER_BOX.max[1] >= 2.4 && STAR_READER_BOX.max[0] >= 0.8);
-  assert.ok(starReaderModel().indices.length > 0 && Object.isFrozen(RING_AXES));
+  assert.ok([p.base, ...p.rings, p.core].every((m) => m.indices.length > 0) && Object.isFrozen(RING_AXES));
 });
 
 test('ring angles depend only on time and differ per ring', () => {
@@ -304,7 +305,7 @@ import {
   ROYAL_ROOM, ROYAL_ZONES, ROYAL_READER_AT, ROYAL_WALKWAY, ROYAL_DOOR_CLEAR, ROYAL_DOME, ROYAL_WINDOWS, ROYAL_ENTER,
   royalRoomModel, royalRoomGlass, royalRoomRibs,
 } from '../src/world/royalRoomModel.js';
-import { CARAVAN_ROOM, WAGON_ROOM_DIMS, STAR_READER_AT, caravanRoomModel } from '../src/world/caravanRoomModel.js';
+import { CARAVAN_ROOM, WAGON_ROOM_DIMS, caravanRoomModel } from '../src/world/caravanRoomModel.js';
 import { CARAVAN_SCENE_NAME, ROYAL_SCENE_NAME, roomSceneNameOf, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID } from '../src/travel/caravanRoom.js';
 import { caravanRoomEntry, wagonDoorAt } from '../src/travel/caravanRoomHost.js';
 import { RING_RADII } from '../src/world/starReaderModel.js';
@@ -341,7 +342,6 @@ test('the room fits the cabin and the dome opens over the reader', () => {
   assert.ok(R.floorY < R.eavesY && R.eavesY < R.domeY);
   // The reader stands in the middle of the floor, under the dome's centre.
   assert.deepEqual([...ROYAL_READER_AT], [0, R.floorY, (m.rearZ + m.frontZ) / 2]);
-  assert.equal(STAR_READER_AT, ROYAL_READER_AT, 'the old name still reads the royal room\'s place');
   near(ROYAL_DOME.z, ROYAL_READER_AT[2], 1e-9, 'dome centre');
   // Nothing of the room over the reader or its outer ring: the dome is open there, under its glass and brass cap.
   const room = royalRoomModel(), glass = royalRoomGlass(), ribs = royalRoomRibs();
@@ -503,14 +503,26 @@ function roomHost({ room = royalRoomAt(), visit = null } = {}) {
   return { host, at };
 }
 
-test('the sky and room draw only in my own royal room', () => {
-  for (const o of [{ room: royalRoomAt('caravan') }, { visit: { privateRoom: 'x' } }, { room: null }]) {
+test('the sky and room draw in any royal room shown; the Star Reader answers only its owner', () => {
+  for (const o of [{ room: royalRoomAt('caravan') }, { room: null }]) {
     const { host } = roomHost(o), r = fakeRenderer();
     assert.equal(host.skyIndoors(), false, JSON.stringify(o));
     host.drawRoom({ renderer: r, nowMs: 1000 });
     assert.deepEqual([r.calls.length, r.made()], [0, 0], JSON.stringify(o));
     assert.deepEqual(host.roomLights(), []);
   }
+  // A visitor in someone's Royal Caravan sees the dome, the sky and the lights, but cannot press the Star Reader.
+  {
+    const { host } = roomHost({ visit: { privateRoom: 'x' } }), r = fakeRenderer();
+    assert.equal(host.skyIndoors(), true, 'visitor sky');
+    host.drawRoom({ renderer: r, nowMs: 1000 });
+    assert.ok(r.calls.length > 0 && r.made() > 0, 'visitor room draw');
+    assert.ok(host.roomLights().length > 0, 'visitor lights');
+    assert.deepEqual(host.roomTargets(), [], 'no Star Reader target for a visitor');
+    assert.equal(host.roomHoverName('star:reader'), null);
+    host.leaveRoom();
+  }
+  assert.ok(roomHost().host.roomTargets().length === 1, 'the owner can press the Star Reader');
   const { host } = roomHost();
   assert.equal(host.skyIndoors(), true);
   // With the switch off nothing draws.
@@ -639,4 +651,28 @@ test('the player reads Royal Caravan, never Royal Wagon', () => {
     const said = src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).map((l) => l.replace(/\/\/.*$/, ''));
     assert.equal(said.filter((l) => /royal wagon/i.test(l) && /['`"]/.test(l)).length, 0, f);
   }
+});
+
+// ---- Final review: every wagon studio slot has a name -----------------------------------------------------------
+import { STUDIO_SETS, studioSlots } from '../src/systems/studioArt/studioSlots.js';
+test('no wagon studio slot is named undefined, and the reserved records have none', () => {
+  const slots = studioSlots(STUDIO_SETS.find((s) => s.id === 'wagons'));
+  for (const s of slots) assert.ok(!String(s.name).includes('undefined') && !s.fileName.includes('undefined'), `record ${s.record}: ${s.name}`);
+  for (const key of NEW_KEYS) assert.ok(slots.some((s) => s.record === TEX[key]), key);
+  assert.ok(slots.every((s) => s.record % 100 < 21 || s.record % 100 > 28), 'no slot for 21..28');
+});
+
+test('leaving any room releases the royal room (world.js onInteriorLeave)', () => {
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  const line = world.split('\n').find((l) => /^\s*onInteriorLeave:/.test(l));
+  assert.ok(line, 'world.js wires onInteriorLeave');
+  assert.match(line, /royalWagon\?\.leaveRoom\(\)/);
+});
+
+import { turnAbout } from '../src/systems/royalWagon/royalRoomDraw.js';
+test('turnAbout keeps its centre fixed and turns about the axis', () => {
+  const c = [1, 2, 3], m = turnAbout(new Float32Array(16), [0, 1, 0], Math.PI / 2, c);
+  const at = (p) => [0, 1, 2].map((k) => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]);
+  at(c).forEach((v, k) => near(v, c[k], 1e-6, `centre ${k}`));
+  at([2, 2, 3]).forEach((v, k) => near(v, [1, 2, 2][k], 1e-6, `turned ${k}`));
 });

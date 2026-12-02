@@ -10,7 +10,7 @@ export const TEX = Object.freeze({
   caravanSide: 11, caravanFront: 12, caravanRear: 13, caravanRoof: 14,
   roomSide: 15, roomFront: 16, roomRear: 17, roomCeiling: 18, roomFloor: 19,
   harness: 20,
-  royalSide: 21, royalFront: 22, royalRear: 23, royalRoof: 24, royalBanner: 25, royalWheel: 26, gilt: 27, jewel: 28,
+  // 21..28 held the first royal coach's pictures: reserved and unpainted, so the Royal Caravan's records keep their numbers.
   rcWall: 29, rcLower: 30, rcEnd: 31, rcTrim: 32, rcBrass: 33, rcGlass: 34, rcFloor: 35, rcRoomWall: 36, rcPillar: 37,
   rcCaparison: 38, rcBanner: 39, rcWheel: 40, rcLantern: 41, rcCore: 42,
 });
@@ -20,8 +20,6 @@ export const WAGON_TILE = Object.freeze({
   caravanRear: [0, 0], caravanRoof: [1.6, 1.6],
   roomSide: [2.9, 0], roomFront: [0, 0], roomRear: [0, 0], roomCeiling: [1.6, 1.6], roomFloor: [1.6, 1.6],
   harness: [0, 0.5],
-  royalSide: [0, 0], royalFront: [0, 0], royalRear: [0, 0], royalRoof: [1.6, 1.6], royalBanner: [0, 0], royalWheel: [0.6, 0.6],
-  gilt: [0.5, 0.5], jewel: [0.2, 0.2],
   rcWall: [0, 0], rcLower: [0, 0], rcEnd: [0, 0], rcTrim: [0.5, 0.5], rcBrass: [0.5, 0.5], rcGlass: [0, 0], rcFloor: [1.6, 1.6],
   rcRoomWall: [1.6, 1.6], rcPillar: [0.6, 0], rcCaparison: [0, 0], rcBanner: [0, 0], rcWheel: [0.6, 0.6], rcLantern: [0, 0], rcCore: [0, 0],
 });
@@ -359,7 +357,7 @@ function roomFloorArt(floor = 'pine') {
   return img;
 }
 
-// The royal coach's paints, and its cabin as tools/bakeRoyalWagon.mjs builds it (MEASURED.royal holds the same).
+// The royal coach's paints: the look names the Royal Caravan's wall, ends, caparison and banner take (royalCaravanArt.js).
 export const ROYAL_PAINTS = Object.freeze({
   crimson: Object.freeze([[138, 22, 30], [172, 40, 46], [84, 12, 18]]),
   royalBlue: Object.freeze([[30, 46, 118], [50, 72, 152], [16, 24, 70]]),
@@ -368,140 +366,6 @@ export const ROYAL_PAINTS = Object.freeze({
   emerald: Object.freeze([[20, 92, 62], [38, 126, 86], [10, 56, 36]]),
   ebony: Object.freeze([[32, 28, 30], [56, 50, 52], [14, 12, 14]]),
 });
-export const ROYAL_CABIN = Object.freeze({ baseY: 0.88, waistY: 1.44, eavesY: 3.08, peakY: 3.52, halfX: 1.33, panelM: 2.92 });
-const ROYAL_SIDE_WINDOW = Object.freeze({ half: 0.43, sill: 1.62, spring: 2.4 });
-const ROYAL_DOOR = Object.freeze({ half: 0.46, sill: 0.95, spring: 2.45 });
-const ROYAL_RED = Object.freeze([[150, 24, 30], [186, 48, 50], [92, 12, 18]]);
-
-// A picture spanning `w` metres across and `y0`..`y1` up; `at(x, y)` gives each texel's metres from its left and its height.
-const metres = (w, y0, y1) => (x, y) => [((x + 0.5) / S) * w, y1 - ((y + 0.5) / S) * (y1 - y0)];
-const archAt = (dx, y, { half, sill, spring }, grow = 0) => Math.abs(dx) <= half + grow && y >= sill - grow && (y <= spring || Math.hypot(dx, y - spring) <= half + grow);
-
-function giltLine(img, y, x0 = 0, x1 = S) { line(img, y, C.giltLit, x0, x1); line(img, y + 1, C.giltDark, x0, x1); }
-
-function royalPanel(img, paint, seed, at) {
-  const n = noise(seed, S, S, 8, 8);
-  const [body, bodyLit] = paint;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const [, h] = at(x, y);
-    const lower = h < ROYAL_CABIN.waistY;
-    put(img, x, y, shade(mix(body, bodyLit, 0.3 * n(x, y) + (lower ? 0 : 0.12)), lower ? 0.78 : 1));
-  }
-}
-
-function glassAt(img, x, y, dx, h, win, paint) {
-  const t = Math.min(1, Math.max(0, (h - win.sill) / (win.spring + win.half - win.sill)));
-  if (Math.abs(dx) < 0.012 || Math.abs(h - win.spring) < 0.02) { put(img, x, y, C.giltDark); return; }
-  if (Math.abs(dx) > win.half * 0.62) { put(img, x, y, shade(paint[2], (x % 2) ? 0.8 : 1.05)); return; }
-  put(img, x, y, mix(C.glass, C.glassLit, 0.25 + 0.6 * t * (dx < 0 ? 1 : 0.6)));
-}
-
-function sunCrest(img, cx, cy, r) {
-  for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
-    const d = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx);
-    if (d < r * 0.42) put(img, x, y, d < r * 0.2 ? C.giltLit : C.gilt);
-    else if (d < r && Math.floor(((a + Math.PI) / (2 * Math.PI)) * 16) % 2 === 0) put(img, x, y, mix(C.gilt, C.giltDark, d / r));
-  }
-}
-
-function royalSideArt(paint = ROYAL_PAINTS.crimson) {
-  const img = picture(S, S), K0 = ROYAL_CABIN, at = metres(K0.panelM, K0.baseY, K0.eavesY);
-  royalPanel(img, paint, 0xc01, at);
-  const row = (h) => Math.round(((K0.eavesY - h) / (K0.eavesY - K0.baseY)) * S - 0.5);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const [u, h] = at(x, y), dx = u - K0.panelM / 2;
-    if (archAt(dx, h, ROYAL_SIDE_WINDOW)) glassAt(img, x, y, dx, h, ROYAL_SIDE_WINDOW, paint);
-    else if (archAt(dx, h, ROYAL_SIDE_WINDOW, 0.06)) put(img, x, y, (x + y) % 3 ? C.gilt : C.giltLit);
-    else if (h > K0.waistY + 0.08 && h < K0.eavesY - 0.14 && (Math.abs(u - 0.09) < 0.025 || Math.abs(u - K0.panelM + 0.09) < 0.025)) put(img, x, y, C.gilt);
-  }
-  giltLine(img, row(K0.waistY + 0.05));
-  giltLine(img, row(K0.eavesY - 0.05)); line(img, 0, C.gilt);
-  for (const [a, b] of [[row(K0.waistY - 0.07), row(1.16)]]) for (const x of [6, S - 7]) for (let y = a; y <= b; y++) put(img, x, y, C.giltDark);
-  line(img, row(K0.waistY - 0.07), C.giltDark, 6, S - 6); line(img, row(1.16), C.giltDark, 6, S - 6);
-  sunCrest(img, (S - 1) / 2, (row(K0.waistY - 0.07) + row(1.16)) / 2, 4.5);
-  for (const x of [0, S - 1]) column(img, x, C.giltDark);
-  return img;
-}
-
-function royalEndArt(door, paint = ROYAL_PAINTS.crimson) {
-  const img = picture(S, S), K0 = ROYAL_CABIN, at = metres(2 * K0.halfX, K0.baseY, K0.peakY);
-  royalPanel(img, paint, door ? 0xc11 : 0xc21, at);
-  const row = (h) => Math.round(((K0.peakY - h) / (K0.peakY - K0.baseY)) * S - 0.5);
-  const eaves = row(K0.eavesY), cx = (S - 1) / 2;
-  for (let y = 0; y < eaves; y++) for (let x = 0; x < S; x++) {
-    const a = Math.atan2(eaves - y, x - cx), r = Math.hypot(x - cx, eaves - y);
-    if (r < 3) put(img, x, y, C.giltLit);
-    else if (r < 12 && Math.floor((a / Math.PI) * 14) % 2 === 0) put(img, x, y, mix(C.gilt, C.giltDark, r / 12));
-  }
-  giltLine(img, eaves); giltLine(img, row(K0.waistY + 0.05));
-  for (const x of [0, 1, S - 2, S - 1]) column(img, x, x % 2 ? C.giltDark : C.gilt, eaves, S);
-  if (!door) {
-    sunCrest(img, cx, row(2.6), 7);
-    for (const x of [8, S - 9]) column(img, x, C.giltDark, row(K0.eavesY - 0.12), row(K0.waistY + 0.12));
-    return img;
-  }
-  const grain = noise(0xc13, S, S, 16, 4);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const [u, h] = at(x, y), dx = u - K0.halfX;
-    const win = { half: 0.24, sill: 2.05, spring: 2.45 };
-    if (archAt(dx, h, win)) glassAt(img, x, y, dx, h, win, paint);
-    else if (archAt(dx, h, win, 0.04)) put(img, x, y, C.gilt);
-    else if (archAt(dx, h, ROYAL_DOOR, -0.05)) put(img, x, y, shade(mix(paint[0], paint[1], 0.3 * grain(x, y)), Math.abs(dx) < 0.012 ? 0.7 : 1.08));
-    else if (archAt(dx, h, ROYAL_DOOR)) put(img, x, y, (x + y) % 3 ? C.gilt : C.giltLit);
-  }
-  sunCrest(img, cx, row(1.4), 3.5);
-  const hy = row(1.75);
-  for (const [x, y] of [[cx + 7, hy], [cx + 8, hy], [cx + 7, hy + 1], [cx + 8, hy + 1]]) put(img, Math.round(x), y, C.giltLit);
-  return img;
-}
-
-function royalRoofArt(paint = ROYAL_PAINTS.crimson) {
-  const img = picture(S, S), n = noise(0xc31, S, S, 8, 8);
-  const [roof, roofLit] = [mix(paint[2], C.tar, 0.35), mix(paint[0], C.tar, 0.3)];
-  planks(img, { ph: 8, lenMin: 64, lenMax: 64, seed: 0xc32, base: (x, y) => mix(roof, roofLit, 0.45 * n(x, y)), seamCol: mix(paint[2], C.black, 0.6), tone: 0.06, grain: 0.06 });
-  for (let y = 4; y < S; y += 16) for (let x = 4; x < S; x += 16) { put(img, x, y, C.giltLit); put(img, x + 1, y, C.gilt); put(img, x, y + 1, C.giltDark); }
-  return img;
-}
-
-function royalBannerArt(paint = ROYAL_PAINTS.crimson) {
-  const img = picture(S, S), n = noise(0xc41, S, S, 4, 8);
-  const cloth = paint === ROYAL_PAINTS.ivory ? ROYAL_PAINTS.crimson : paint;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    let c = shade(mix(cloth[0], cloth[1], 0.5 * n(x, y)), 0.86 + 0.14 * Math.cos((x / S) * Math.PI * 6));
-    if (x < 3 || y < 3 || x > S - 4) c = (x + y) % 2 ? C.gilt : C.giltLit;
-    put(img, x, y, c);
-  }
-  const cx = (S - 1) / 2, cy = S * 0.42;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const a = Math.atan2(y - cy, x - cx), d = Math.hypot(x - cx, y - cy), r = 6 + 9 * Math.abs(Math.cos(a * 4)) ** 3;
-    if (d < r) put(img, x, y, d < 4 ? C.giltLit : mix(C.gilt, C.giltDark, d / 16));
-  }
-  return img;
-}
-
-function royalWheelArt() {
-  const img = picture(S, S), n = noise(0xc51, S, S, 4, 16);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(img, x, y, (y % 16) === 0 ? ROYAL_RED[2] : mix(ROYAL_RED[0], ROYAL_RED[1], 0.6 * n(x, y)));
-  return img;
-}
-
-function giltArt() {
-  const img = picture(S, S), n = noise(0xc61, S, S, 8, 8);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const streak = ((x + 2 * y) % 23) < 3 ? 0.35 : 0;
-    put(img, x, y, mix(mix(C.giltDark, C.gilt, 0.5 + 0.5 * n(x, y)), C.giltLit, streak));
-  }
-  return img;
-}
-
-function jewelArt() {
-  const img = picture(S, S), n = noise(0xc71, S, S, 4, 4);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const d = Math.hypot(x - 20, y - 20) / S;
-    put(img, x, y, mix(mix([120, 8, 20], [214, 30, 44], n(x, y)), [255, 190, 180], Math.max(0, 0.5 - d * 1.6)));
-  }
-  return img;
-}
 
 export function wagonArt() {
   const painters = {
@@ -511,8 +375,6 @@ export function wagonArt() {
     caravanSide: () => caravanSideArt(), caravanFront: () => caravanEndArt(false), caravanRear: () => caravanEndArt(true), caravanRoof: () => caravanRoofArt(),
     roomSide: () => roomSideArt(), roomFront: () => roomEndArt(false), roomRear: () => roomEndArt(true), roomCeiling: () => roomCeilingArt(), roomFloor: () => roomFloorArt(),
     harness: harnessArt,
-    royalSide: () => royalSideArt(), royalFront: () => royalEndArt(false), royalRear: () => royalEndArt(true), royalRoof: () => royalRoofArt(),
-    royalBanner: () => royalBannerArt(), royalWheel: royalWheelArt, gilt: giltArt, jewel: jewelArt,
   };
   return Object.entries(TEX).map(([key, rec]) => /** @type {[number, any]} */ ([rec, painters[key]()])).sort((a, b) => a[0] - b[0]);
 }

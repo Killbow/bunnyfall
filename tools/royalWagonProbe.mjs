@@ -47,7 +47,7 @@ try {
   await page.route('**/__royal_probe__', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"></body>' }));
   await page.goto('http://localhost:5243/__royal_probe__', { waitUntil: 'domcontentloaded' });
   const out = await page.evaluate(async ({ look }) => {
-    const [{ Renderer }, W, A, M, { dfLook, lookSeed }, { toColor32 }, { horseRigFor }, { WAGON_KINDS }, { WAGON_OUTSIDE_LOOKS }, SR, { ROYAL_GLASS_ALPHA }] = await Promise.all([
+    const [{ Renderer }, W, A, M, { dfLook, lookSeed }, { toColor32 }, { horseRigFor }, { WAGON_KINDS }, { WAGON_OUTSIDE_LOOKS }, SR, { ROYAL_GLASS_ALPHA, turnAbout }] = await Promise.all([
       import('/src/render/renderer.js'), import('/src/world/wagonModels.js'), import('/src/world/wagonArt.js'), import('/src/world/mat4.js'),
       import('/src/world/dfLook.js'), import('/src/formats/color32Order.js'), import('/src/world/horseRig.js'), import('/src/travel/wagonKinds.js'),
       import('/src/travel/wagonLooks.js'), import('/src/world/starReaderModel.js'), import('/src/systems/royalWagon/royalRoomDraw.js'),
@@ -96,14 +96,6 @@ try {
     const [ex, ey, ez] = [col([1, 0, 0]), col([0, 1, 0]), col([0, 0, 1])];
     const atRest = M.multiply(at, new Float32Array([...ex, 0, ...ey, 0, ...ez, 0, ...o, 1]));
     const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-    // A rotation of `a` radians about the unit axis `u`, about the point `c` (royalRoomDraw.js's ring matrix).
-    const turnAbout = (u, a, c) => {
-      const l = Math.hypot(u[0], u[1], u[2]) || 1, x = u[0] / l, y = u[1] / l, z = u[2] / l, co = Math.cos(a), si = Math.sin(a), t = 1 - co;
-      const q = [t * x * x + co, t * x * y + si * z, t * x * z - si * y, t * x * y - si * z, t * y * y + co, t * y * z + si * x, t * x * z + si * y, t * y * z - si * x, t * z * z + co];
-      const m = new Float32Array([q[0], q[1], q[2], 0, q[3], q[4], q[5], 0, q[6], q[7], q[8], 0, 0, 0, 0, 1]);
-      for (let k = 0; k < 3; k++) m[12 + k] = c[k] - (q[k] * c[0] + q[3 + k] * c[1] + q[6 + k] * c[2]);
-      return m;
-    };
     const SKY = {
       day: { top: [0.36, 0.56, 0.86], low: [0.8, 0.87, 0.94], ambient: [0.62, 0.62, 0.66], sun: 1, sunColor: [1, 0.95, 0.86] },
       night: { top: [0.01, 0.02, 0.06], low: [0.08, 0.1, 0.2], ambient: [0.2, 0.22, 0.32], sun: 0.35, sunColor: [0.55, 0.65, 1] },
@@ -137,7 +129,7 @@ try {
         // The Star Reader alone, at the origin, its rings at `readerAt` seconds.
         const turns = SR.ringTurns(readerAt);
         r.drawMesh(rgpu.base, I);
-        rgpu.rings.forEach((m, i) => r.drawMesh(m, turnAbout(SR.RING_AXES[i].axis, turns[i], SR.STAR_READER_CENTRE)));
+        rgpu.rings.forEach((m, i) => r.drawMesh(m, turnAbout(new Float32Array(16), SR.RING_AXES[i].axis, turns[i], SR.STAR_READER_CENTRE)));
         r.drawMesh(rgpu.core, I);
       } else {
         const m = resting ? atRest : at;

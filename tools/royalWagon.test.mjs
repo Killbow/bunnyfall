@@ -7,7 +7,7 @@ import {
 import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS, isWagonItem, wagonKindOf } from '../src/travel/wagonKinds.js';
 import { isBound } from '../src/items/itemBound.js';
 import { seatsFor, doorFor, wagonGeometry, buildBakedWagonParts, wagonFaceSkin, rigLengthOf, MEASURED, LIFT } from '../src/world/wagonModels.js';
-import { ROYAL_ROOM, royalRoomModel } from '../src/world/royalRoomModel.js';
+import { ROYAL_ROOM, ROYAL_READER_AT, royalRoomModel } from '../src/world/royalRoomModel.js';
 import { TEX, LOOK_RECORDS, lookRecord, wagonLookArt, wagonArt } from '../src/world/wagonArt.js';
 import { pointsOf, boxOfPoints } from '../src/world/shipKit.js';
 import { bakeJson } from './shipBake.mjs';
@@ -285,7 +285,7 @@ test('royal api: routes, bodies and refusal words', async () => {
 import { starMenuRows } from '../src/ui/starMenuWindow.js';
 import { readCaravanRoom, isCaravanRoom, caravanRoomBlock, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID } from '../src/travel/caravanRoom.js';
 import { caravanRoomEntry, caravanDescriptorAt, starReaderBox } from '../src/travel/caravanRoomHost.js';
-import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN, STAR_READER_AT } from '../src/world/caravanRoomModel.js';
+import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN } from '../src/world/caravanRoomModel.js';
 import { createRoyalWagonHost, STAR_READER_KEY } from '../src/systems/royalWagon/royalWagonHost.js';
 import { realmGoldAct } from '../src/saves/realmSaves.js';
 
@@ -370,7 +370,7 @@ test('the room takes its dims, and the reader stands inside it', () => {
   assert.ok(Math.abs(z(caravanRoomModel()) - C.frontZ) < 1e-5);
   // The royal room's own model: its front wall at the room's front, the door's leaf and panes on the cabin's face.
   assert.ok(z(royalRoomModel()) > R.frontZ - 1e-5 && z(royalRoomModel()) <= MEASURED.royal.frontZ + 1e-5);
-  assert.ok(STAR_READER_AT[2] < R.frontZ && STAR_READER_AT[2] > R.rearZ + 2 && Math.abs(STAR_READER_AT[1] - R.floorY) < 1e-6);
+  assert.ok(ROYAL_READER_AT[2] < R.frontZ && ROYAL_READER_AT[2] > R.rearZ + 2 && Math.abs(ROYAL_READER_AT[1] - R.floorY) < 1e-6);
   const box = starReaderBox(ROOM('royal'), (p) => p);
   assert.ok(box.min[2] > 20 + R.rearZ && box.max[2] < 20 + R.frontZ && box.min[0] < 10 && box.max[0] > 10 && box.max[1] > box.min[1] + 1);
   const turned = starReaderBox({ ...ROOM('royal'), turn: 180 }, (p) => p);

@@ -2,7 +2,7 @@
 import { MEASURED, LIFT, caravanSideU } from './wagonModels.js';
 import { WAGON_ARCHIVE, TEX, WAGON_TILE, SIDE_Y0, SIDE_Y1 } from './wagonArt.js';
 import { planarUv } from './galleonMesh.js';
-import { ROYAL_ROOM, ROYAL_READER_AT } from './royalRoomModel.js';
+import { ROYAL_ROOM } from './royalRoomModel.js';
 
 const M = MEASURED.caravan;
 export const CARAVAN_WALL = 0.06;
@@ -73,5 +73,3 @@ export function caravanRoomModel({ records = null, dims = CARAVAN_ROOM } = {}) {
 
 export const CARAVAN_ENTER = Object.freeze([0, CARAVAN_ROOM.floorY, CARAVAN_ROOM.rearZ + 0.3]);
 export const CARAVAN_LANTERN = Object.freeze([0, CARAVAN_ROOM.peakY, (CARAVAN_ROOM.rearZ + CARAVAN_ROOM.frontZ) / 2]);
-// ROYAL CARAVAN: the Star Reader's place in the royal room, under the dome (royalRoomModel.js ROYAL_READER_AT).
-export const STAR_READER_AT = ROYAL_READER_AT;

@@ -20,7 +20,7 @@ const LANTERN_AT = Object.freeze([0, ROYAL_ROOM.eavesY - 0.45, (ROYAL_ZONES.B.z0
 const CENTRE_AT = Object.freeze([0, 1, 2].map((k) => ROYAL_READER_AT[k] + STAR_READER_CENTRE[k]));
 
 // A rotation of `a` radians about the unit axis `u`, about the point `c`: T(c) * R * T(-c), column-major, into `out`.
-function turnAbout(out, u, a, c) {
+export function turnAbout(out, u, a, c) {
   const l = Math.hypot(u[0], u[1], u[2]) || 1, x = u[0] / l, y = u[1] / l, z = u[2] / l, co = Math.cos(a), si = Math.sin(a), t = 1 - co;
   const r = [t * x * x + co, t * x * y + si * z, t * x * z - si * y, t * x * y - si * z, t * y * y + co, t * y * z + si * x, t * x * z + si * y, t * y * z - si * x, t * z * z + co];
   out[0] = r[0]; out[1] = r[1]; out[2] = r[2]; out[3] = 0;

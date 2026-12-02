@@ -100,8 +100,10 @@ export function createRoyalWagonHost(deps) {
 
   /** My own royal wagon's room, while I stand in it. */
   const myRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' && !deps.visit() ? r : null; };
+  /** The royal room shown, mine or one I visit: the drawing follows the room (a guest sees the dome too). */
+  const shownRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' ? r : null; };
   // The room drawn each frame: the ribs, the turning Star Reader and the dome's glass over the sky (royalRoomDraw.js).
-  const roomDraw = createRoyalRoomDraw({ room: () => myRoyalRoom(), fromNative: deps.fromNative });
+  const roomDraw = createRoyalRoomDraw({ room: () => shownRoyalRoom(), fromNative: deps.fromNative });
   const refusal = () => (!deps.registered() ? ROYAL_TEXT.guest : !deps.online() || !deps.realm ? ROYAL_TEXT.offline : null);
 
   // A refusal comes back as a 200 with `{ ok: false, why }`; told to the realm as a refusal, it gives the gold back.
@@ -166,8 +168,8 @@ export function createRoyalWagonHost(deps) {
       const box = room ? starReaderBox(room, deps.fromNative) : null;
       return box ? [{ key: STAR_READER_KEY, aabb: box, distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }] : [];
     },
-    /** The game's own sky through the dome: only in my own royal room (worldModes.js's interior frame asks). */
-    skyIndoors: () => !!myRoyalRoom(),
+    /** The game's own sky through the dome: in any royal room shown, mine or a visit (worldModes.js's interior frame asks). */
+    skyIndoors: () => !!shownRoyalRoom(),
     drawRoom: roomDraw.drawRoom,
     roomLights: roomDraw.roomLights,
     /** Leaving any room (world.js onInteriorLeave) releases the room's meshes. */

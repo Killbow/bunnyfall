@@ -2,7 +2,7 @@
 // ROYAL CARAVAN (2026-12-02): the Star Reader, a large armillary sphere on a walnut-and-brass pedestal. Four brass rings
 // turn about their own axes by elapsed time and a faceted core pulses at the centre. Built at the origin, its foot on
 // y = 0, in the wagons' own pictures (wagonArt.js). `starReaderParts()` gives each piece as its own mesh so the rings can
-// be drawn per frame; `starReaderModel()` is the whole at t = 0.
+// be drawn per frame.
 import { WAGON_ARCHIVE, TEX } from './wagonArt.js';
 
 const TAU = 2 * Math.PI;
@@ -127,18 +127,4 @@ export function starReaderParts() {
   });
   const core = mesh('Star Reader core', ({ facets }) => facets(TEX.rcCore, STAR_READER_CENTRE, CORE_R));
   return { base, rings: [0, 1, 2, 3].map(ringMesh), core };
-}
-
-/** The whole reader as one mesh, the rings at t = 0. */
-export function starReaderModel() {
-  const { base, rings, core } = starReaderParts();
-  const parts = [base, ...rings, core];
-  const positions = [], normals = [], uvs = [], indices = [], subMeshes = [];
-  for (const m of parts) {
-    const off = positions.length / 3, start = indices.length;
-    positions.push(...m.positions); normals.push(...m.normals); uvs.push(...m.uvs);
-    for (const i of m.indices) indices.push(off + i);
-    for (const s of m.subMeshes) subMeshes.push({ ...s, startIndex: s.startIndex + start });
-  }
-  return { name: 'Star Reader', positions: Float32Array.from(positions), normals: Float32Array.from(normals), uvs: Float32Array.from(uvs), indices: Uint32Array.from(indices), subMeshes, doors: [] };
 }

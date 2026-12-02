@@ -1,6 +1,6 @@
 // @ts-check
 // The Royal Caravan's pictures, painted in the owner's five colours. Each is one archive square.
-import { picture, put, mix, shade, paintNoise as noise, paintBand as band, planks, GALLEON_TEX_SIZE } from './galleonArt.js';
+import { picture, put, mix, shade, paintNoise as noise, planks, GALLEON_TEX_SIZE } from './galleonArt.js';
 
 const S = GALLEON_TEX_SIZE;
 const hex = (v) => /** @type {[number, number, number]} */ ([(v >> 16) & 255, (v >> 8) & 255, v & 255]);
