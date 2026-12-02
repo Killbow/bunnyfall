@@ -7,6 +7,9 @@ the last release (scripts/changelogNotes.mjs).
 
 - Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
 - Fixed: The Royal Caravan's wheels and steps now look like real wood, with the grain running along each spoke and round the rim. Before, flat planks with gold stripes ran straight across the whole wheel.
+- Changed: Sword-Song (Redguard) now gives a real edge for its 75 seconds: +10 weapon accuracy (was +5), extra weapon damage (1 per 3 levels, at least 2) and 8% Speed. Before, it gave only a small accuracy bonus you could not feel.
+- Changed: Earthwheel (claymore) now hurls every enemy it hits far back, however light the hit, and breaks enemy wind-ups more often. Before, its knockback was barely more than a normal swing.
+- Fixed: On the 3D world map, roads now stand out as pale lines with a dark edge (tracks thinner and darker), the ring around the place you pick stays on it instead of circling the map, and every city, town, village and dungeon has a dot on its spot beside its name.
 - Fixed: The 3D world map now shows the event zones the parchment map marks, such as Hoper's Hold and Sentinel's warriors, each with its own star in its own colour, under a new Event zones layer.
 - Changed: The Honor Shop, with its maids, lantern and map table, is now in the decorator's catalogue in your Caravan and Royal Caravan rooms too, not only in your house.
 - Changed: Furniture can now go anywhere in the Royal Caravan's room, as in a house. Before, it could only stand at the front or the rear.

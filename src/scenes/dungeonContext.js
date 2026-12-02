@@ -222,7 +222,7 @@ import { markFoeReach } from '../characters/foeReach.js';
 import { preloadRestArt } from '../ui/restWindow.js';   // D3: REST00I0/01I0/02I0
 import { createRestWindow } from '../ui/restDoor.js';   // the enhanced/native fork, same law as ui/tradeDoor.js
 import { AmbientEffects, DUNGEON_AMBIENT_WAITS } from '../audio/ambientEffects.js';
-import { enemyWeightClassicUnits, weaponKnockbackSpeed, weaponKnockbackApplies, reportPlayerAttack } from '../combat/formulas.js';   // C15: + knockback; WB4b: a spell's number on the court's boss pops as a blow's does
+import { enemyWeightClassicUnits, techniqueKnockbackSpeed, weaponKnockbackApplies, reportPlayerAttack } from '../combat/formulas.js';   // C15: + knockback; WB4b: a spell's number on the court's boss pops as a blow's does
 import { HIT_KINDS } from '../net/gateBrain.js';   // WB4b: a blow on the court's boss says its kind
 import { bossReach } from '../world/gateBoss.js';   // WB4b: a swing meets the court's boss at his skin
 import { playerMeleeCanHit } from '../combat/playerWeapon.js';   // PVPDUNGEON
@@ -7118,7 +7118,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (weaponKnockbackApplies(foe.ai.knockbackSpeed, isClass, mobileWeight)) {
         // EW1: the foe's own kit is half of DFU's weight
         const w = enemyWeightClassicUnits(isClass, foe.gender, mobileWeight, foe.entity?.items);
-        foe.ai.knockbackSpeed = weaponKnockbackSpeed(damage, w) * (_tell === 'stagger' ? TELL.STAGGER_KNOCK : 1) * (abilityControl?.shove ?? 1);
+        foe.ai.knockbackSpeed = techniqueKnockbackSpeed(damage, w, abilityControl, _tell === 'stagger' ? TELL.STAGGER_KNOCK : 1);
         foe.ai.knockbackDir = [knockDir[0], knockDir[1], knockDir[2]];
       }
     }

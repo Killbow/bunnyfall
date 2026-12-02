@@ -42,8 +42,11 @@ const pilots = new Map([
     rangeM: 2.75, halfWidthM: .5, counterBonus: .5, control: { poiseShare: 1 }, fx: 'measureFinish',
     description: 'Strike during an interruptible enemy wind-up to break its poise. Works with a melee weapon or empty hands.',
   })],
-  ['racial.redguard.sword-song', { ...common, kind: 'self', accuracy: { bonus: 5, seconds: 9 }, fx: 'measure',
-    description: `Enter a ${racialSeconds}-second stance that improves weapon accuracy by 5 percentage points.` }],
+  // Owner: +5 accuracy alone was invisible. The stance now also carries the classic Redguard weapon damage bonus
+  // (level / 3, which the abilities preview drops) and a Speed boost, so it is felt in every swing.
+  ['racial.redguard.sword-song', { ...common, kind: 'self', accuracy: { bonus: 10, damagePerLevels: 3, damageMin: 2, seconds: 9 },
+    selfEffect: { type: 9, subType: 6, rounds: 2, combatPercent: 8 }, fx: 'measure',
+    description: `Enter a ${racialSeconds}-second stance: weapon blows gain 10 percentage points of accuracy and 1 damage per 3 levels (at least 2), and you gain 8% Speed.` }],
   ['racial.nord.frostborn-charge', melee({
     advance: launch(6.5, .73), rangeM: 4.2, targetCap: 3, potency: 1.05, control: { poiseShare: .85, shove: 1.3 }, fx: 'frostRush',
     description: 'Rush forward and disrupt up to three enemies in the path you travel.',

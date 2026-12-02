@@ -540,4 +540,14 @@ export function weaponKnockbackSpeed(damage, weightClassic) {
   return ks < floor ? floor : ks;
 }
 
+/**
+ * BUNNYFALL: a blow's knockback with a technique's `control` on it. `shove` scales DFU's speed; `knock` (classic
+ * units, the enemy motor stores at most 40) is its least, so a light multi-target sweep still throws foes.
+ * `scale` is the host's own factor (TELL.STAGGER_KNOCK on a breaking blow).
+ */
+export function techniqueKnockbackSpeed(damage, weightClassic, control = null, scale = 1) {
+  const ks = weaponKnockbackSpeed(damage, weightClassic) * scale * (control?.shove ?? 1);
+  return control?.knock > 0 ? Math.max(ks, control.knock / KB_UNIT) : ks;
+}
+
 export const struckBodyPartTable = () => _overrides.get('struckBodyPartTable')?.() ?? STRUCK_BODY_PARTS;
