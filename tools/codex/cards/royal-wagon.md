@@ -28,6 +28,7 @@ files:
   - src/world/royalCaravanArt.js
   - tools/royalWagonProbe.mjs
   - tools/royalCaravanShots.mjs
+  - src/travel/royalRoad.js
 routes:
   - /v1/wagon/royal
   - /v1/wagon/royal/buy
@@ -37,8 +38,10 @@ tables:
 replacesBible: []
 related:
   - engine-fall-overview
+  - royal-caravan-world
+  - royal-caparison
 invariants:
-  - "Switch `royalWagon` in `contentOff.js` is `false`; `royalRuns()` gates the sale, the Star Reader, every effect, the service's buy and homing (why `off`) and a member's homing follow. Floors: `RELAY_VERSION` world283 (`ROYAL_WAGON_RELAY_MIN` = 283, the session's `royalWagonOk`), `ACCOUNT_VERSION` acct206."
+  - "Switch `royalWagon` in `contentOff.js` is `false`; `royalRuns()` gates the sale, the Star Reader, every effect, the service's buy and homing (why `off`) and a member's homing follow. Floors: `RELAY_VERSION` world284 (`ROYAL_WAGON_RELAY_MIN` = 283, the session's `royalWagonOk`), `ACCOUNT_VERSION` acct207."
   - "Kind `royal` is bound (no sale or trade), seats 6, has an enterable room, and is sold and shown only in capital yards (`royalOnSale`, `yardPoints` `capital`)."
   - "Tracks: speed 0..5 (+6% road speed a tier), security 0..10 (+4% to slip an ambush a tier, capped, and 3 s of safety a tier), homing 0..5 (cooldown by tier, party comes along at tier 4). Star gates need Security 6 and Homing 3 and are not built."
 traps:
@@ -47,9 +50,9 @@ traps:
   - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays. It is held as a Portal Stone is (`portalHold`, then `portalAfloat`: water, boat, ship) and while seated in a wagon, for leader and members alike."
   - "`royalOk` is the Royal Tourney's relay flag (world148); the wagon's is `royalWagonOk`."
   - "The overland hold-up effect (Security cuts it, `royalHoldUpFactor`) waits for PR #324 and is not wired."
-  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). `teamLayoutOf` gives four horses, `teamSidesOf` still the rear pair (`horses` 2). Player text says Royal Caravan; keys stay `royal`."
+  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). Four horses (`horses` 4, `teamLayoutOf`); the world side is card `royal-caravan-world`. Player text says Royal Caravan; keys stay `royal`."
   - "Room (`royalRoomModel.js`, `ROYAL_SCENE_NAME`) leaves the dome open; its block holds the reader's pedestal (`starReaderParts().base`), which collides and maps. In any royal room shown, mine or a visit (`skyIndoors`), the interior frame draws `host.drawSky` after the opaque block, then `drawRoom` (`royalRoomDraw.js`): ribs, four rings turned by `ringTurns(nowMs/1000)`, core, glass last at `translucent` 0.25. Meshes go up once per entry, released by `leaveRoom` (world.js `onInteriorLeave`); `roomLights` adds a lantern and the core glow (`corePulse`). The caravan room gets none of it."
-  - "Phase A rulings: R1 `WAGON_KINDS.royal.horses` stays 2 until plan D (the pool and upkeep read it), so only the probe draws four. R2 the exterior shots come from the probe over a gradient; only the room shots use the game's sky. R3 the front support leg is baked; the rest pitch comes from its foot and the wheel's contact."
+  - "Phase A rulings: R2 the exterior shots come from the probe over a gradient; only the room shots use the game's sky. R3 the front support leg is baked; the rest pitch comes from its foot and the wheel's contact."
   - "Star Reader (phase B): pressing it opens `starReaderMenu.js`, rows `read`, `gaze`, `upgrades`, `close` for the owner and no `upgrades` for a guest. Read the Stars draws `skyReading(minutes)` (`starReading.js`: the month's sign from `CONSTELLATIONS`, both moons by `moonLit`, three lines) on a canvas (`starChartWindow.js`); its Close (`back`) reopens the menu, a dispose never does. Decorative only: no effect, nothing sent."
   - "Stargazing is a local flag owned by the room it started in (`setStargazing`, `stargazing`): `roomDim` scales the interior's own lights and `roomLights` the lantern by `GAZE_DIM` 0.2, and the core glow rises by `GAZE_GLOW` 1.8; the rings stay `ringTurns(t)`. It ends on the toggle, `leaveRoom`, another room, or any other window in `townTalk.overlay` or `interiorWin`."
   - "Open after phase B: the chart's moons read the world clock (`minutes`, worldMinutes) while the dome draws `skyMinutes`; gazing leaves the room ambient and Improved Interior Lighting lights undimmed; a window outside both overlay slots does not end it; no play test in a browser with the switch on yet."

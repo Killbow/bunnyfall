@@ -174,3 +174,60 @@ accepted in zones A and B and refused in the walkway and the door lane at turns 
 
 **Phase D still owes:** sync and server authority for furniture (C keeps the save's scene cache and the relay's
 `caravan` document, written by the owner).
+
+
+## After phase D (2026-12-02): the road, the team and the relay
+
+Phase D is built on `feat/royal-wagon`; plan `docs/superpowers/plans/2026-12-02-royal-caravan-phase-d.md`, cards
+`royal-caravan-world` and `royal-caparison`. The screenshot run was dropped on the owner's word, so no picture of
+phase D exists (the Task 8 shots, `tools/royalCaravanShots.mjs --phase=d`, were never written).
+
+**Built:** four horses on one pole (`TEAM_MAX` 5); the rig at rest on its leg with the pole near the ground and held
+at the collars in harness; glass dome in the translucent pass, a far body past 120 m; a gold harness; caparisons
+painted on the horse texture; the gate rule at walled cities; the relay's deed check (`world284`) and room gate, with
+the account service's `/v1/mod/royal-deed` (`acct207`).
+
+**The gate measurement** (`tools/royalGateProbe.mjs`, the open city gate): clear width 8.125 m, clear height 5.075 m.
+The rig is 4.5 m wide and 5.0 m to the crown. With a 0.2 m side margin and 0.2 m headroom it failed by 12.5 cm in
+height; ruling D6 cut the headroom to 0.05 m, so it passes with 7.5 cm to the lintel (2.5 cm effective). Parking at
+the edge stays as the fallback for a smaller gate, but with one gate model it is unreachable today.
+
+**Off-tracking** (rear of a 11.9 m rig, how far it cuts inside the track):
+
+| Turn radius | Cut inside |
+|---|---|
+| 8 m, 10 m | rear cannot follow (equals R) |
+| 12 m | 10.45 m |
+| 15 m | 5.87 m |
+| 20 m | 3.93 m |
+
+**Rulings:** D1 caparisons painted (no skirt mesh); D2 the relay's entry check is royal-only, Caravan unchanged; D3
+parked at the edge if the rig does not fit; D4 rig 18.45 m (nose reach), not 19 m; D5 the door step stays an
+unpitched ground point; D6 gate headroom 0.05 m; D7 a following team on foot is not judged at the gate.
+
+**Known and deferred:** the pick box is not tilted at rest; the far switch has no hysteresis (lanterns can flicker at
+120 m); the dome hole may show in `drawShowWagon`, `drawWagonSeen` and `drawOutside`; the mane hides most of the
+crinet; party and guild doors are judged by the client, not the relay; an orphaned save row gives a persistent 503
+(fail open); a refused visitor now steps out with a line (88f56db2).
+
+### The switch-on checklist (phase E)
+
+Turning `royalWagon` on needs all of these. State today, 2026-12-02:
+
+1. **Phases A to D built, and the owner has judged their screenshots** (rib end, opaque room panes, night lighting,
+   noisy inside walls, caparisons): built; NOT judged, as the owner dropped the screenshots (no phase C or D pictures).
+2. **Phase C built** (furnishing, the room's own decor scene, no "Caravan" words in the royal room): built.
+3. **Play tests owed**, in a browser on `selfhost/start.mjs` with two players: NONE DONE. Buying a tier at the Star
+   Reader; the homing star alone and with the party (tier 4); refusing homing aboard a ship; hitching with 2, 3 and 4
+   horses; driving to a walled city's gate; parking, resting and re-hitching; a guest entering with each door
+   setting, turned away while the caravan moves; a reconnect while another player's royal is in view; frame time with
+   two Royal Caravans on screen within budget on the owner's box.
+4. **Servers on the box:** `GATE_SIGNING_KEY` set (without it the relay trusts the kind); `ROYAL_DEED_URL` in
+   `selfhost/relay.toml` (done in the repo; check the box); deploy order: account service `acct207`, relay
+   `world284`, then the site.
+5. **PR #324** (Security against overland hold-ups) merged, or the owner accepts turning on without it: open.
+6. **The flip:** `royalWagon: true` in `src/mods/contentOff.js` (client and relay both read it, so rebuild both):
+   not done, still `false`.
+7. **The words:** a plain-words `CHANGELOG.md` line, and rerun `node tools/l10nExtract.mjs`: not done.
+8. **Checks:** `npm run check`, all `tools/royal*.test.mjs`, the wrangler dry runs, and the cards updated for
+   "switched on" (`royal-wagon` still says the switch is `false`): not done.
