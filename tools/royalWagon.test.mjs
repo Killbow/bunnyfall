@@ -1074,3 +1074,21 @@ test('world.js declares royalWagon before any closure reads it, and the early re
     if (i < made) assert.doesNotMatch(l, /\broyalWagon\.(?!\?)/, `line ${i + 1} reads royalWagon without ?.`);
   }
 });
+
+// Final review 12: the homing round's late rule leaves a normal round's timeout as it was: past the wait, it is off.
+test('a normal party trip not ready in time is called off, with those who accepted left behind', async () => {
+  const ready = { acct: 'a', name: 'Ann', online: true, p: {} };
+  const quiet = { acct: 'c', name: 'Cy', online: true, p: {} };
+  const h = partyHarness({ leads: true, leaderPose: { px: 10, py: 20, in: 0 }, gathered: [ready, quiet] });
+  assert.equal(h.pt.propose({ pixel: { x: 50, y: 60 }, name: 'Wayrest' }, {}, { totalCost: 10, piecesCost: 10, minutes: 60 }), true);
+  ready.p.tr = h.pt.poseFields().tv.at;
+  h.tick();
+  assert.equal(h.pt.state.trip.go, null);
+  h.tick(PARTY_READY_TIMEOUT_MS);
+  assert.equal(h.pt.state.trip, null, 'past the wait the round is off');
+  assert.ok(h.log.said.includes(PTT.late));
+  h.tick(PARTY_TRIP_GO_MS);
+  await flush();
+  assert.equal(h.log.travel.length + h.log.homing.length, 0, 'nobody goes');
+  assert.equal(h.pt.poseFields().tv, undefined);
+});
