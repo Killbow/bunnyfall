@@ -14,7 +14,7 @@ import { bloodHit } from '../../combat/bloodDecals.js';
 import { zeroDamageHitSound, playerPainVoice, playPlayerVoice } from '../../combat/hostCombat.js';
 import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../../audio/soundClips.js';
 import { ENEMY_BASICS } from '../../characters/enemyBasics.js';
-import { playerEntity, hurtPlayer, surfacePlayer } from '../../characters/playerEntity.js';
+import { playerEntity, hurtPlayer, surfacePlayer, playerDamageWithheld } from '../../characters/playerEntity.js';
 import { flashPlayerDamage } from '../../ui/damageFlash.js';
 import { playerWeaponHitEntity, blowFeedDamage } from '../../world/worldTick.js';
 import { takeOwed } from '../../player/playerDoor.js';
@@ -122,15 +122,18 @@ export function engineSpellRounds(alive) { spell.frame(alive && !!bodyNow()); }
 
 /** A shard or a slam struck the local player: EF_SHARD_HIT of maximum health. @param {any} audio */
 export function engineShardHurts(audio) {
+  if (playerDamageWithheld()) return 0;
   const dmg = Math.max(1, Math.ceil(EF_SHARD_HIT * Math.max(1, Number(playerEntity.maxHealth) || 1)));
   const was = playerEntity.health;
   hurtPlayer(playerEntity, dmg, { kind: 'env' }); // a share of the whole, uncapped: the same at every level
-  if (!(playerEntity.health < was)) return 0;
+  const lost = Math.max(0, was - playerEntity.health);
+  // BUNNYFALL (2026-12-02, the owner: a shield soaked the shards and nothing showed a hit): a shard that lands always
+  // shows, as a foe's blow does (exteriorFoes flashes on the blow, not on the health lost); the voice is for a wound.
   audio?.playOneShot?.(hitSoundFor(null), PLAYER_HIT_VOLUME);
   flashPlayerDamage(dmg);
-  playPlayerVoice(audio, playerPainVoice(playerEntity, dmg));
+  if (lost > 0) playPlayerVoice(audio, playerPainVoice(playerEntity, lost));
   surfacePlayer();
-  return dmg;
+  return lost;
 }
 
 /** The relay's health share, for the stand-in's hit numbers. @param {any} st */

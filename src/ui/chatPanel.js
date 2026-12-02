@@ -1246,7 +1246,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       const t = tabButtons.get(tab.id);
       const display = tab.shown ? '' : 'none';
       if (t.b.style.display !== display) t.b.style.display = display;
-      t.b.className = `dfchat-tab${tab.id === log.active && view === 'chat' ? ' active' : ''}${tab.pings ? ' pinged' : ''}`;
+      t.b.className = `dfchat-tab${tab.id === log.active && view === 'chat' ? ' active on' : ''}${tab.pings ? ' pinged' : ''}`;
       t.badge.textContent = tab.unread ? String(tab.unread) : '';
       const title = tab.place ? `${tab.place} - ${tab.hint ?? ''}` : (tab.hint ?? '');
       if (t.b.title !== title) t.b.title = title;
@@ -1268,7 +1268,8 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     paintSocial();
     paintNames();
     if (follow) toNewest(); else paintJump();
-    const lcls = `dfchat-tab dfchat-letters-tab${dockLetters ? ' on' : ''}${view === 'letters' ? ' active' : ''}`;
+    // `on` is the open tab, as every framed tab row reads it (enhancedFrame/grimoireDress R.tabs); `shown` docks Letters
+    const lcls = `dfchat-tab dfchat-letters-tab${dockLetters ? ' shown' : ''}${view === 'letters' ? ' active on' : ''}`;
     if (lettersTab.className !== lcls) lettersTab.className = lcls;
     layoutDrawer();
   };
