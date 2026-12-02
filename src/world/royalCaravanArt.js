@@ -94,10 +94,36 @@ function brassArt() {
   return img;
 }
 
-// Plain astral glass: a soft gradient and no marks, so the dome shows the world's sky and the room's own stars.
+// Plain astral glass for the cabin's window panes seen from outside: a soft gradient and no marks.
 function glassArt() {
   const img = picture(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(img, x, y, shade(mix(astral, mix(astral, [255, 255, 255], 0.25), (x + y) / (2 * S)), 0.92 + 0.08 * ((x + y) / (2 * S))));
+  return img;
+}
+
+// The dome's glass, outside and in: the night sky of the Nowhere Tavern's star glass (render/magicTavernLook.js
+// starGlass), deep blue darkening upward from the dome's foot, a faint aurora band and scattered stars. It is opaque
+// and lit by its own glow (uploaded as its own emission), so the dome shows stars by day and night. Row 0 is the top
+// (the cap) and the last row the foot; the band's waves and the stars tile across.
+const starHash = (x, y, seed) => {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+};
+function domeArt() {
+  const img = picture(S, S), seed = 0xd0e;
+  const lit = (x, y, k) => starHash(((x % S) + S) % S, y, seed) > k;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const up = 1 - y / (S - 1);
+    let r = 14 + 22 * (1 - up), g = 14 + 20 * (1 - up), b = 52 + 40 * (1 - up);
+    const band = Math.exp(-((up - 0.45) ** 2) / 0.03) * (0.5 + 0.5 * Math.sin((2 * Math.PI * 2 * x) / S + up * 5 + 1.3));
+    r += 20 * band; g += 82 * band; b += 66 * band;
+    const s = starHash(x, y, seed);
+    if (s > 0.9965) r = g = b = 255;
+    else if (s > 0.975) { const k = 0.55 + 0.45 * starHash(y, x, seed + 1); r += 215 * k; g += 215 * k; b += 235 * k; }
+    else if (lit(x + 1, y, 0.992) || lit(x - 1, y, 0.992) || (y + 1 < S && lit(x, y + 1, 0.992)) || (y > 0 && lit(x, y - 1, 0.992))) { r += 55; g += 55; b += 75; }
+    put(img, x, y, [r, g, b]);
+  }
   return img;
 }
 
@@ -170,10 +196,14 @@ function bannerArt(look) {
   return img;
 }
 
+// Walnut with its grain along u, for the wheels (wagonModels.js royalWheelUv lays it along each felloe and spoke), the
+// steps and the driver's box: long streaks, a board's edge every 32 rows, no gilt.
 function wheelArt() {
-  const img = picture(S, S), n = noise(0xda1, S, S, 4, 16);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(img, x, y, y % 16 === 0 ? shade(walnut, 0.55) : mix(shade(walnut, 0.9), mix(walnut, gold, 0.15), 0.6 * n(x, y)));
-  for (const y of [6, 7, 56, 57]) line(img, y, y % 2 ? goldDark : gold);
+  const img = picture(S, S), n = noise(0xda1, S, S, 4, 16), fine = noise(0xda2, S, S, 8, 32);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const grain = 0.55 * n(x, y) + 0.45 * fine(x, y);
+    put(img, x, y, y % 32 === 0 ? shade(walnut, 0.62) : shade(mix(shade(walnut, 0.88), mix(walnut, gold, 0.12), grain), 0.94 + 0.12 * fine(x + 7, y)));
+  }
   return img;
 }
 
@@ -207,6 +237,6 @@ export function royalCaravanPainters(look = null) {
   return {
     rcWall: () => wallArt(look), rcLower: () => lowerArt(look), rcEnd: () => endArt(look), rcTrim: trimArt, rcBrass: brassArt,
     rcGlass: glassArt, rcFloor: floorArt, rcRoomWall: roomWallArt, rcPillar: pillarArt, rcCaparison: () => caparisonArt(look),
-    rcBanner: () => bannerArt(look), rcWheel: wheelArt, rcLantern: lanternArt, rcCore: coreArt, rcWindow: windowArt,
+    rcBanner: () => bannerArt(look), rcWheel: wheelArt, rcLantern: lanternArt, rcCore: coreArt, rcWindow: windowArt, rcDome: domeArt,
   };
 }

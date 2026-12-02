@@ -17,7 +17,7 @@ import { ballistaBurst } from '../src/combat/ballista/ballistaFlight.js';
 import { abilityLoad, restoreAbilityProgress } from '../src/combat/abilities/progress.js';
 import { windupDoor } from '../src/combat/hostCombat.js';
 import { getPref, setPref } from '../src/ui/uiPrefs.js';
-import { calculateSuccessfulHit, racialModifiers, registerPlayerStrikeListener } from '../src/combat/formulas.js';
+import { calculateSuccessfulHit, KB_UNIT, racialModifiers, registerPlayerStrikeListener, techniqueKnockbackSpeed, weaponKnockbackSpeed } from '../src/combat/formulas.js';
 import { abilityOpening, newOpening, openingFactor, openingBonus } from '../src/combat/openingPool.js';
 import { blowSeqNow } from '../src/net/peerBlowLaw.js';
 import { abilitiesEnabled } from '../src/combat/abilities/progress.js';
@@ -1091,22 +1091,52 @@ test('racial advances use the traveled lane, with a charge, a placed decoy, or a
   }
 });
 
-test('Sword-Song commits once and its temporary accuracy expires in simulation time', (t) => {
+test('Sword-Song commits once and its accuracy, damage and Speed expire in simulation time', (t) => {
   offline(t);
+  t.after(() => setPlayerDoor(null));
   const { entity, pw, frame, swings } = fighter(120, SKILLS.LongBlade, 1);
   entity.race = 'Redguard';
+  entity.level = 12;
+  entity.stats.speed = 100;
   entity.maxHealth = entity.health;
+  setPlayerDoor({ player: () => entity, castOnPlayer: bundle => applySpell(bundle, 1, entity, {}, () => 0) });
   frame();
   const id = 'racial.redguard.sword-song';
   assert.ok(requestHotbarAbility(entity, id).ok);
   for (let i = 0; i < 10; i++) frame();
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 5);
+  assert.deepEqual(racialModifiers(entity, pw.weapon), { damageMod: 4, toHitMod: 10 }, 'level 12: +10 to hit, +4 damage');
+  assert.equal(racialModifiers(entity, null).damageMod, 0, 'the damage rides weapon blows only');
+  assert.equal(liveStat(entity, 'speed'), 108);
   assert.ok(abilityCooldown(entity, id) > 0);
   assert.deepEqual(swings, []);
   for (let i = 0; i < 44; i++) frame(.25);
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 5, 'still up after eleven seconds');
+  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 10, 'still up after eleven seconds');
   for (let i = 0; i < 256; i++) frame(.25);
-  assert.equal(racialModifiers(entity, pw.weapon).toHitMod, 0, 'gone after the racial buff length (15 rounds, 75 seconds)');
+  assert.deepEqual(racialModifiers(entity, pw.weapon), { damageMod: 0, toHitMod: 0 }, 'gone after the racial buff length (15 rounds, 75 seconds)');
+});
+
+test('Sword-Song deals at least 2 bonus damage at low level', (t) => {
+  offline(t);
+  t.after(() => setPlayerDoor(null));
+  const { entity, pw, frame } = fighter(120, SKILLS.LongBlade, 1);
+  entity.race = 'Redguard';
+  entity.level = 1;
+  entity.maxHealth = entity.health;
+  setPlayerDoor({ player: () => entity, castOnPlayer: bundle => applySpell(bundle, 1, entity, {}, () => 0) });
+  frame();
+  assert.ok(requestHotbarAbility(entity, 'racial.redguard.sword-song').ok);
+  for (let i = 0; i < 10; i++) frame();
+  assert.equal(racialModifiers(entity, pw.weapon).damageMod, 2);
+});
+
+test('Earthwheel throws even a light hit as far as the enemy motor stores, and shove alone keeps DFU scaling', async () => {
+  const { expandedWeaponLadders } = await import('../src/combat/abilities/weaponLadders.js');
+  const control = new Map(expandedWeaponLadders).get('weapon.claymore.earthwheel').control;
+  const light = weaponKnockbackSpeed(2, 350);
+  assert.equal(light, 15 / KB_UNIT, 'a light blow sits on the DFU floor');
+  assert.equal(techniqueKnockbackSpeed(2, 350, control), 40 / KB_UNIT, 'Earthwheel lifts it to the motor store cap');
+  assert.equal(techniqueKnockbackSpeed(2, 350, { shove: 1.5 }), light * 1.5, 'no knock: shove only scales');
+  assert.equal(techniqueKnockbackSpeed(2, 350, null, 1.5), light * 1.5, 'a breaking blow keeps its stagger factor');
 });
 
 test('Forest Ambush requires a bow, spends one arrow and applies concealment', (t) => {

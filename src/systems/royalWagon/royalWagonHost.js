@@ -44,14 +44,12 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
  *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
  *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }>,
  *   pulled?: () => ({ hitch: { x: number, z: number }, cabin: { x: number, z: number } } | null), townWalled?: (n: { x: number, z: number }) => boolean,
- *   walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean, fits?: () => boolean,
- *   cartPool?: () => ({ drawGlass: () => number } | null) }} deps
+ *   walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean, fits?: () => boolean }} deps
  * The road (phase D): `pulled` gives my team's hitch and its body's origin over the rear axle (`cabin`), in native
  * coordinates, while I drive it (else null),
  * `townWalled` whether a native point is inside a walled city's walls, `walk` walk mode outside the travel view,
  * `transport` sets the transport mode, and `edgePark` moves my parked wagon past the town's edge (the Warden's throw).
  * `fits` swaps whether the rig fits the city gate (royalRoad.js rigFitsGate; tests).
- * `cartPool` gives the horse cart pool, whose near royals' dome glass `drawGlass` draws in the translucent pass.
  */
 export function createRoyalWagonHost(deps) {
   const runs = deps.runs ?? royalRuns;
@@ -246,8 +244,6 @@ export function createRoyalWagonHost(deps) {
     state,
     buy,
     roadTick,
-    /** The dome glass of the royals drawn near this frame (worldAddons translucentDraw); the count drawn. */
-    drawGlass: () => deps.cartPool?.()?.drawGlass() ?? 0,
     /** The world's dispose (worldAddons): the room's meshes and any edge park still waiting. */
     dispose() { edgeAt = null; setStargazing(false); roomDraw.leaveRoom(); },
     open,

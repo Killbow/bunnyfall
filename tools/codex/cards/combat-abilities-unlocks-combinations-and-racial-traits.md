@@ -40,4 +40,4 @@ tags:
 
 `combinations.js` holds the two-skill abilities. `combinationDescription` gives the page text, and `combinationDelivery` builds the stages for the held weapon. Blade Weave, Thousand Cuts, Hunting Line, Predator's Crossing, Knockout Chain, and Titan's Hands are built in this file; the rest come from the `meleeCombinations` and `rangedCombinations` tables in `combinationLadders.js`.
 
-Combat Preview uses the guard and movement conditions in `racialProfiles.js`. The Redguard guard reduces melee damage by 10%. The other conditional guards reduce matching damage by 15%. Only a timed active can grant racial weapon accuracy. The bonus works with any weapon.
+Combat Preview uses the guard and movement conditions in `racialProfiles.js`. The Redguard guard reduces melee damage by 10%. The other conditional guards reduce matching damage by 15%. Only a timed active can grant racial weapon accuracy, and the bonus works with any weapon. Sword-Song's stance also adds flat weapon damage (`stanceDamage`: level / 3, at least 2) to weapon blows only, and an 8% Speed effect.

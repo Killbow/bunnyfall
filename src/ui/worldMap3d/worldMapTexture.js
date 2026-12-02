@@ -1,12 +1,13 @@
 // @ts-check
 // The World Map's ground: one canvas at `scale` texels per map pixel, painted with the climate's own tiles (dithered
 // at the pixel seams so the edges read as ground, not squares), rivers in the water tile, town ground in dirt and faint
-// region borders. The overlay pass repaints company land, the blight, trade links, dangerous roads, roads and tracks on
-// a copy whenever a layer is switched.
+// region borders. The overlay pass repaints company land, the blight, Cromwark's reach (the Held Map's own wild-zone
+// ink, wildMapInk.js), trade links, dangerous roads, roads and tracks on a copy whenever a layer is switched.
 import { ROAD_DIRS } from './worldMapRoute.js';
+import { paintWildZone } from '../wildMapInk.js';
 
 export const SURFACE_SCALE = 2;
-const SURFACE_LAYERS = ['companies', 'charters', 'blight', 'net', 'danger', 'tracks', 'roads'];
+const SURFACE_LAYERS = ['companies', 'charters', 'blight', 'wild', 'net', 'danger', 'tracks', 'roads'];
 const BORDER_INK = 'rgba(35,23,12,0.4)';
 
 /** @param {Set<string>} on */
@@ -86,7 +87,7 @@ export function paintBase(m, art, s = SURFACE_SCALE) {
  * @param {ReturnType<typeof import('./worldMapData.js').buildWorldModel>} m
  * @param {{ tiles: Uint8ClampedArray[][] }} art
  * @param {Set<string>} on
- * @param {{ territories?: any[], charters?: any[], blight?: ?number[][], trade?: ?{ invested: Set<number>, links: number[][] }, danger?: ?Uint8Array }} ov
+ * @param {{ territories?: any[], charters?: any[], blight?: ?number[][], wild?: any, trade?: ?{ invested: Set<number>, links: number[][] }, danger?: ?Uint8Array }} ov
  */
 export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
   const ctx = /** @type {CanvasRenderingContext2D} */ (out.getContext('2d')), { w, h } = m;
@@ -105,6 +106,8 @@ export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
     ctx.beginPath(); ov.blight.forEach(([x, y], k) => (k ? ctx.lineTo(x * s, y * s) : ctx.moveTo(x * s, y * s))); ctx.closePath();
     ctx.fillStyle = 'rgba(120,40,160,0.28)'; ctx.fill(); ctx.strokeStyle = 'rgba(110,30,150,0.85)'; ctx.lineWidth = s * 0.7; ctx.stroke();
   }
+  // Cromwark's reach, as the parchment inks it: its fog, its border and each court's stretch of it in the court's colour.
+  if (on.has('wild') && ov.wild) paintWildZone(ctx, { ox: 0, oy: 0, scale: s }, ov.wild, { paperW: w * s, paperH: h * s });
   if (on.has('net') && ov.trade?.invested.size) {
     ctx.fillStyle = 'rgba(227,169,42,0.9)';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -120,8 +123,9 @@ export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
       ctx.strokeStyle = 'rgba(232,40,30,0.6)'; ctx.lineWidth = s * 3.2; strokeMask(ctx, dz, w, h, s);
     }
     const road = (plane, edge, ew, fill, fw) => { ctx.strokeStyle = edge; ctx.lineWidth = ew; strokeMask(ctx, plane, w, h, s); ctx.strokeStyle = fill; ctx.lineWidth = fw; strokeMask(ctx, plane, w, h, s); };
-    if (on.has('tracks')) road(m.paths.tracks, 'rgba(50,32,14,0.45)', s * 0.8, patternOf(ctx, art.tiles[0][1], 1.05) ?? '#c9a46a', s * 0.5);
-    if (on.has('roads')) road(m.paths.roads, 'rgba(40,24,10,0.6)', s * 1.25, patternOf(ctx, art.tiles[2][1], 0.95) ?? '#8a6a44', s * 0.85);
+    // Solid colours on a dark edge: the ground's own dirt tile vanished into the ground (the owner, 2026-12-02).
+    if (on.has('tracks')) road(m.paths.tracks, 'rgba(35,23,12,0.75)', s * 1.15, '#c9a066', s * 0.6);
+    if (on.has('roads')) road(m.paths.roads, 'rgba(35,23,12,0.9)', s * 1.7, '#f2dfa4', s * 1.0);
   }
   if (on.has('net') && ov.trade) for (const [a, b] of ov.trade.links) {
     const A = m.regions[a], B = m.regions[b];

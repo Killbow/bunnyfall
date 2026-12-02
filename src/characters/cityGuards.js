@@ -37,7 +37,7 @@ import { inflictPoison } from '../afflictions/poisons.js';
 import {
   calculateAttackDamage, meleeHitConnects, MELEE_HIT_YAW_DEG, chooseEnemyWeapon,
   dropWeaponIfTargetImmune,
-  enemyWeightClassicUnits, weaponKnockbackSpeed, weaponKnockbackApplies,
+  enemyWeightClassicUnits, techniqueKnockbackSpeed, weaponKnockbackApplies,
   enemyLanguageSkill, calculateEnemyPacification,
 } from '../combat/formulas.js';
 import {
@@ -597,7 +597,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
     if (_tell === 'hold') return;
     if (knockDir && weaponKnockbackApplies(g.ai.knockbackSpeed, true, guardWeight)) {
       const w = enemyWeightClassicUnits(true, 'male', guardWeight, g.entity?.items);
-      g.ai.knockbackSpeed = weaponKnockbackSpeed(damage, w) * (_tell === 'stagger' ? TELL.STAGGER_KNOCK : 1) * (abilityControl?.shove ?? 1);
+      g.ai.knockbackSpeed = techniqueKnockbackSpeed(damage, w, abilityControl, _tell === 'stagger' ? TELL.STAGGER_KNOCK : 1);
       g.ai.knockbackDir = [knockDir[0], knockDir[1], knockDir[2]];
     }
   }

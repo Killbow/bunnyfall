@@ -3,22 +3,29 @@
 // markers and the feed share.
 import { t } from '../textManager.js';
 import { ENGINE_RED_CSS } from '../engineFall/engineMapMark.js';
+import { ED_CSS } from '../../net/eliteDungeonLaw.js';
+import { CROMWARK_BORDER_CSS } from '../../world/wild/cromwark.js';
+import { BOUNTY_RING_CSS } from '../bountyMapMark.js';
+import { LODE_RING_CSS } from '../lodeMapMark.js';
+import { POI_RING_CSS } from '../poi/poiMapMark.js';
+import { VENDOR_MARK_CSS } from '../vendorMapMark.js';
+import { TRAVELLER_MARK_CSS } from '../partyMapMarks.js';
 
 const SITE_LAYERS = ['home', 'temple', 'graveyard'];
 
 export const LAYER_GROUPS = Object.freeze([
-  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names'] },
-  { g: 'trade', items: ['net', 'rumours', 'danger'] },
+  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'poi', 'shop'] },
+  { g: 'trade', items: ['net', 'rumours', 'danger', 'lode'] },
   { g: 'holds', items: ['companies', 'charters'] },
-  { g: 'now', items: ['raid', 'engine', 'gate', 'zone', 'blight', 'fest'] },
-  { g: 'people', items: ['party', 'quest'] },
+  { g: 'now', items: ['raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest'] },
+  { g: 'people', items: ['party', 'quest', 'trav'] },
 ]);
 export const ALL_LAYERS = Object.freeze(LAYER_GROUPS.flatMap((g) => g.items));
 export const PRESETS = Object.freeze([
   { k: 'all', on: ALL_LAYERS },
-  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'danger', 'raid', 'engine', 'gate', 'zone', 'blight', 'fest', 'party', 'quest'] },
-  { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'net', 'rumours', 'danger', 'companies', 'charters', 'raid', 'blight'] },
-  { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'engine', 'gate', 'zone', 'blight', 'fest', 'party', 'quest'] },
+  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'poi', 'shop', 'danger', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest'] },
+  { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'shop', 'net', 'rumours', 'danger', 'lode', 'companies', 'charters', 'raid', 'blight'] },
+  { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'trav'] },
 ]);
 /** @param {Set<string>} on @returns {string} the preset these layers are, or '' */
 export const presetOf = (on) => (PRESETS.find((p) => p.on.length === on.size && p.on.every((k) => on.has(k)))?.k ?? '');
@@ -35,6 +42,9 @@ export const layerLabel = (k) => ({
   danger: t('worldMap.layer.danger', 'Dangerous roads'), companies: t('worldMap.layer.companies', 'Company holdings'), charters: t('worldMap.layer.charters', 'City charters'),
   raid: t('worldMap.layer.raid', 'Raids'), engine: t('worldMap.layer.engine', 'Engine Falls'), gate: t('worldMap.layer.gate', 'Gates and omens'), zone: t('worldMap.layer.zone', 'Event zones'), blight: t('worldMap.layer.blight', 'Blight'), fest: t('worldMap.layer.fest', 'Festivals'),
   party: t('worldMap.layer.party', 'My party'), quest: t('worldMap.layer.quest', 'My quests'),
+  elite: t('worldMap.layer.elite', 'Sifrit dungeons'), wild: t('worldMap.layer.wild', "Cromwark's reach"), march: t('worldMap.layer.march', 'Attacks on Cromwark'),
+  bounty: t('worldMap.layer.bounty', 'Bounties and lairs'), lode: t('worldMap.layer.lode', 'Motherlodes and mines'), poi: t('worldMap.layer.poi', 'Points of interest'),
+  shop: t('worldMap.layer.shop', 'Traders and lanterns'), trav: t('worldMap.layer.trav', 'Other travellers'),
 })[k] ?? k;
 export const presetLabel = (k) => ({
   all: [t('worldMap.preset.all', 'Everything'), t('worldMap.preset.allSub', 'All layers')],
@@ -46,18 +56,21 @@ export const presetLabel = (k) => ({
 export const MARK_COLOUR = Object.freeze({
   raid: '#e0284b', engine: ENGINE_RED_CSS, fest: '#17b3a9', gate: '#8b6bf0', zone: '#e0603a', blight: '#a85bd0', party: '#3fbf62', quest: '#e0a335',
   rumour: '#b8871c', danger: '#c0301f', trade: '#e3b440', company: '#e2876f',
+  elite: ED_CSS, wild: CROMWARK_BORDER_CSS, march: '#d9b45a', bounty: BOUNTY_RING_CSS, lode: LODE_RING_CSS, poi: POI_RING_CSS, shop: VENDOR_MARK_CSS, trav: TRAVELLER_MARK_CSS,
 });
 export const LAYER_ICON = Object.freeze({
   roads: 'road', tracks: 'track', city: 'city', town: 'town', village: 'village', dungeon: 'dungeon', names: 'names',
   home: 'home', temple: 'temple', graveyard: 'graveyard',
   net: 'trade', rumours: 'rumour', danger: 'danger', companies: 'company', charters: 'charter',
   raid: 'raid', engine: 'engine', gate: 'gate', zone: 'zone', blight: 'blight', fest: 'fest', party: 'party', quest: 'quest',
+  elite: 'elite', wild: 'wild', march: 'march', bounty: 'bounty', lode: 'lode', poi: 'poi', shop: 'shop', trav: 'trav',
 });
 export const LAYER_COLOUR = Object.freeze({
   roads: '#e8d29a', tracks: '#c99a5e', city: '#ff9a6a', town: '#ffb26a', village: '#e3c48a', dungeon: '#b7b3c9', names: '#e9e4d9',
   home: '#f6ce90', temple: '#aadde9', graveyard: '#dcc6ed',
   net: MARK_COLOUR.trade, rumours: MARK_COLOUR.trade, danger: '#e8412f', companies: MARK_COLOUR.company, charters: MARK_COLOUR.company,
   raid: MARK_COLOUR.raid, engine: MARK_COLOUR.engine, gate: MARK_COLOUR.gate, zone: MARK_COLOUR.zone, blight: MARK_COLOUR.blight, fest: MARK_COLOUR.fest, party: MARK_COLOUR.party, quest: MARK_COLOUR.quest,
+  elite: MARK_COLOUR.elite, wild: MARK_COLOUR.wild, march: MARK_COLOUR.march, bounty: MARK_COLOUR.bounty, lode: MARK_COLOUR.lode, poi: MARK_COLOUR.poi, shop: MARK_COLOUR.shop, trav: MARK_COLOUR.trav,
 });
 const PATHS = Object.freeze({
   raid: '<path d="M3 3l10 10M13 3L3 13M2 10l4 4M14 10l-4 4"/>',
@@ -69,6 +82,14 @@ const PATHS = Object.freeze({
   party: '<circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-3 2.2-5 5-5s5 2 5 5"/>',
   quest: '<path d="M8 2l5 6-5 6-5-6z"/>',
   rumour: '<path d="M2.5 3h11v7H8l-3 3v-3H2.5z"/>',
+  elite: '<path d="M8 1.5l4 6-4 7-4-7z"/><path d="M8 1.5v13M4 7.5h8"/>',
+  wild: '<path d="M3 2c1 4 0 8-1 12M7 2c1 4 1 8 0 12M11 2c1 4 1 8 2 12"/>',
+  march: '<path d="M1.5 12c4-1 7-4 10-8"/><path d="M8.5 3.5l3.5.5-.5 3.5"/>',
+  bounty: '<circle cx="8" cy="8" r="5.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>',
+  lode: '<path d="M2 14l6-6M9 2.5c2 0 4 1.5 4.5 3.5L9 7 7 5z"/>',
+  poi: '<path d="M8 15s5-5 5-8.5a5 5 0 0 0-10 0C3 10 8 15 8 15z"/><circle cx="8" cy="6.5" r="1.8"/>',
+  shop: '<circle cx="8" cy="8" r="5.5"/><path d="M10 5.5H7a1.3 1.3 0 0 0 0 2.6h2a1.3 1.3 0 0 1 0 2.6H6M8 4v1.5M8 10.7v1.5"/>',
+  trav: '<circle cx="9" cy="3" r="1.6"/><path d="M8.5 5.5l-2 4 3 1.5v4M6.5 9.5L5 14M8.5 5.5l3 2.5 2-1"/>',
   danger: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5v.2"/>',
   charter: '<circle cx="8" cy="6.5" r="4"/><path d="M6 10l-1 5 3-2 3 2-1-5"/>',
   company: '<path d="M3 2h10v6c0 3-2.5 5-5 6-2.5-1-5-3-5-6z"/>',
