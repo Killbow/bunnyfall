@@ -5,7 +5,6 @@ domain: travel
 kind: subcard
 parent: royal-wagon
 files:
-  - src/systems/royalWagon/royalFurnish.js
   - src/systems/royalWagon/royalWagonHost.js
   - src/world/royalRoomModel.js
   - src/world/royalDecorModels.js
@@ -21,11 +20,11 @@ replacesBible: []
 related:
   - royal-wagon
 invariants:
-  - "Furniture stands only in zone A or zone B (`ROYAL_FURNISH`): `royalPlaceWhyNot` via the decorator's `placeOk` (`host.royalWagon.placeOk`), judged in the room's unturned frame (`roomToSaved` by `room.turn`)."
+  - "Furniture stands anywhere in the room, as in a house (the owner, 2026-12-02): the royal host has no `placeOk` and the decorator's deps in worldModes.js carry none, so only the house rules apply."
   - "Royal pieces are models `991840`..`991844` (desk, bookcase, telescope, star hanging, chaise), pictures on archive `99184`, listed after the catalogue and offered only where `room.royal`."
-  - "No templates, no Decorators row and no paint menu in the royal room; the Caravan's `CARAVAN_TEXT` and catalogue are unchanged."
+  - "No templates, no Decorators row and no paint menu in the royal room; the Caravan's `CARAVAN_TEXT` and catalogue are unchanged. The Honor Shop shows in both caravan rooms (honorShopRoom, card online-party-honor)."
 traps:
-  - "`placeOk` answers only in my own royal room; a visit, a Caravan room or the switch off gives null."
+  - "Nothing keeps the walkway, the door or the Star Reader clear: a piece can block them, as in a house."
 dfu: []
 tags:
   - royal-wagon
@@ -41,9 +40,9 @@ royal pieces built by code (`royalDecorModels.js`) and painted from `ROYAL_PALET
 (`turnCaravanScene`), and paid from the purse. Guests stand the owner's list from the relay's `caravan` document,
 which only the owner writes. The account service stores nothing.
 
-**The rule.** A piece is refused when any footprint corner leaves zone A (front) or zone B (rear), each grown out to
-the walls. The door lane (`ROYAL_DOOR_CLEAR`) runs from the right wall to the walkway, so the door, the walkway and the
-Star Reader stay clear at any parking turn. A refusal only blocks the placement: nothing standing is moved.
+**No rule of its own.** Phase C kept furniture in zones A and B; the owner found that too tight (2026-12-02), so
+`royalFurnish.js` is gone and a piece stands anywhere the house rules allow. `ROYAL_ZONES` and `ROYAL_DOOR_CLEAR` now
+only place the lanterns.
 
 A brass lantern hangs over zone B (`royalRoomDraw.js`), drawn per frame with no id or collider. Furniture sync and
 server authority belong to phase D.

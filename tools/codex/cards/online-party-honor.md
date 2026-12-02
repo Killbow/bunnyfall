@@ -21,6 +21,7 @@ files:
   - src/homes/honorShopWorld.js
   - src/net/honorShopProof.js
   - src/ui/decorPanel.js
+  - tools/honorShopRooms.test.mjs
 routes: []
 tables: []
 replacesBible: []
@@ -33,6 +34,7 @@ invariants:
   - "Both members must be within 30 meters, share a scene and layer, and have moved, looked, or acted within two minutes."
   - "Honor Shop purchases are permanent account unlocks. The relay signs them, and the account service verifies new online placements and aura redemptions."
   - "Each eligible teammate adds 50% of the original skill tally after existing skill rules determine eligible credit, two teammates at most (x2.0); the hub sends its own capped figure as `m` (R5.2, see honor-and-progression-budgets)."
+  - "The decorator shows the Honor Shop where honorShopRoom(room) holds: a home or a Caravan or Royal Caravan room, never a yard or a template. Caravan rooms keep honor pieces in the save as their other pieces, with no account check."
   - "At most HONOR_POINTS_DAY_MAX (48) Honor points are credited per account per UTC day."
 traps:
   - "Outdoor room poses use 40 native horizontal units per meter. Heights and regular interiors use meters."

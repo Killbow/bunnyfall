@@ -12,7 +12,7 @@ export const TEX = Object.freeze({
   harness: 20,
   // 21..28 held the first royal coach's pictures: reserved and unpainted, so the Royal Caravan's records keep their numbers.
   rcWall: 29, rcLower: 30, rcEnd: 31, rcTrim: 32, rcBrass: 33, rcGlass: 34, rcFloor: 35, rcRoomWall: 36, rcPillar: 37,
-  rcCaparison: 38, rcBanner: 39, rcWheel: 40, rcLantern: 41, rcCore: 42,
+  rcCaparison: 38, rcBanner: 39, rcWheel: 40, rcLantern: 41, rcCore: 42, rcWindow: 43,
 });
 export const WAGON_TILE = Object.freeze({
   floor: [1.6, 1.6], side: [1.6, 1.6], inner: [1.6, 1.6], beam: [1.2, 1.2], bench: [1.2, 1.2], tyre: [1.2, 1.2], wheel: [0, 0],
@@ -21,7 +21,7 @@ export const WAGON_TILE = Object.freeze({
   roomSide: [2.9, 0], roomFront: [0, 0], roomRear: [0, 0], roomCeiling: [1.6, 1.6], roomFloor: [1.6, 1.6],
   harness: [0, 0.5],
   rcWall: [0, 0], rcLower: [0, 0], rcEnd: [0, 0], rcTrim: [0.5, 0.5], rcBrass: [0.5, 0.5], rcGlass: [0, 0], rcFloor: [1.6, 1.6],
-  rcRoomWall: [1.6, 1.6], rcPillar: [0.6, 0], rcCaparison: [0, 0], rcBanner: [0, 0], rcWheel: [0.6, 0.6], rcLantern: [0, 0], rcCore: [0, 0],
+  rcRoomWall: [1.6, 1.6], rcPillar: [0.6, 0], rcCaparison: [0, 0], rcBanner: [0, 0], rcWheel: [0.6, 0.6], rcLantern: [0, 0], rcCore: [0, 0], rcWindow: [0, 0],
 });
 export const SIDE_Y0 = 0.94, SIDE_Y1 = 3.06;
 export const BANDS = Object.freeze({
@@ -396,4 +396,4 @@ export function wagonLookArt(list, i, name) {
   if (list === 'floor') return [[r(TEX.roomFloor), roomFloorArt(name)]];
   return [[r(TEX.roomCeiling), roomCeilingArt(name)]];
 }
-export const isGlassRecord = (rec) => /** @type {number[]} */ ([TEX.caravanSide, TEX.caravanFront, TEX.roomSide, TEX.roomFront]).includes(rec % LOOK_RECORD_STRIDE);
+export const isGlassRecord = (rec) => /** @type {number[]} */ ([TEX.caravanSide, TEX.caravanFront, TEX.roomSide, TEX.roomFront, TEX.rcWindow]).includes(rec % LOOK_RECORD_STRIDE);

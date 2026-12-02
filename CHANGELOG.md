@@ -5,6 +5,11 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: The 3D world map now shows the event zones the parchment map marks, such as Hoper's Hold and Sentinel's warriors, each with its own star in its own colour, under a new Event zones layer.
+- Changed: The Honor Shop, with its maids, lantern and map table, is now in the decorator's catalogue in your Caravan and Royal Caravan rooms too, not only in your house.
+- Changed: Furniture can now go anywhere in the Royal Caravan's room, as in a house. Before, it could only stand at the front or the rear.
+- Fixed: Stargazing at the Star Reader now shows the stars in the dome at any hour. By day the dome showed an empty daytime sky.
+- Fixed: The Royal Caravan's windows now look outside, at the land and sky around the parked caravan. Before, they showed solid glass.
 - Fixed: Some options were missing from Settings and could not be changed. "Open the 3D world map first" is now under Interface > Maps, "Hotbar sets on Shift, Ctrl, and Alt" under Interface > HUD, "Pixel ability effects" under Combat > Seeing & bleeding, "Speech bubbles" under Gameplay > Other players, and "Talking voices" under Audio > Sounds.
 - Fixed: The Overworld button (and the O key) on the 3D world map now opens the overworld view. Before, it closed the map and nothing else happened.
 - Fixed: The Orrery Heart's star shards now always show when they hit you, with the hit sound and the red flash, even when a shield takes the whole blow. Before, a shielded hit showed nothing at all, so it was hard to tell you were being hit.

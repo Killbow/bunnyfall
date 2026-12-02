@@ -82,8 +82,10 @@ function paintRoyalRoom(renderer) {
   if (!renderer?.uploadTexture) return;
   const art = new Map(wagonArt());
   for (const rec of new Set([...ROYAL_ROOM_RECORDS, ...STAR_READER_RECORDS])) {
-    if (renderer.heldTexture?.(WAGON_ARCHIVE, rec, { opaque: true })) continue;
-    wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(art.get(rec), lookSeed(WAGON_ARCHIVE, rec))), (c32) => renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, { opaque: true }));
+    // The room's windows are cutout glass (wagonArt.js isGlassRecord), so the view out shows through them.
+    const opts = isGlassRecord(rec) ? { cutout: true } : { opaque: true };
+    if (renderer.heldTexture?.(WAGON_ARCHIVE, rec, isGlassRecord(rec) ? {} : opts)) continue;
+    wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(art.get(rec), lookSeed(WAGON_ARCHIVE, rec))), (c32) => renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, opts));
   }
 }
 

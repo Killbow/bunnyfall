@@ -3,8 +3,9 @@
 // frame: the wagon's frame lowered by LIFT, z forward, x to the right. A walnut floor, walls with the bake's arched
 // windows (tools/bakeRoyalWagon.mjs SIDE_WIN_Z, END_WIN, DOOR) and the door on the right, pillars along the walls, gilt
 // eaves, and a flat ceiling with the dome left open over the Star Reader. The dome's glass and brass ribs are their own
-// meshes (`royalRoomGlass`, `royalRoomRibs`), drawn per frame over the sky. `ROYAL_ZONES` are the two furnishing zones,
-// A at the front and B at the rear; they keep clear of the reader's walkway and the door's clear area.
+// meshes (`royalRoomGlass`, `royalRoomRibs`), drawn per frame over the sky. `ROYAL_ZONES` are the room's two ends, A at
+// the front and B at the rear, clear of the reader's walkway and the door's clear area; B's lantern hangs over its
+// middle. Furniture may stand anywhere (the owner, 2026-12-02), as in a house.
 import { MEASURED, LIFT } from './wagonModels.js';
 import { WAGON_ARCHIVE, TEX, WAGON_TILE } from './wagonArt.js';
 import { MeshBench, planarUv, prism } from './galleonMesh.js';
@@ -48,23 +49,17 @@ export const ROYAL_DOOR_CLEAR = Object.freeze({
 });
 // The zones keep this far from the walls (clear of the pillars), and this far from the walkway and the door.
 const ZONE_INSET = 0.2, ZONE_GAP = 0.1;
-/** The two furnishing zones, A at the front and B at the rear, on the floor. */
+/** The room's two ends, A at the front and B at the rear, on the floor; a lantern hangs over the middle of each. */
 export const ROYAL_ZONES = Object.freeze({
   A: Object.freeze({ x0: -ROYAL_ROOM.halfX + ZONE_INSET, x1: ROYAL_ROOM.halfX - ZONE_INSET, z0: Math.max(ROYAL_READER_AT[2] + ROYAL_WALKWAY, ROYAL_DOOR_CLEAR.z1) + ZONE_GAP, z1: ROYAL_ROOM.frontZ - ZONE_INSET }),
   B: Object.freeze({ x0: -ROYAL_ROOM.halfX + ZONE_INSET, x1: ROYAL_ROOM.halfX - ZONE_INSET, z0: ROYAL_ROOM.rearZ + ZONE_INSET, z1: ROYAL_READER_AT[2] - ROYAL_WALKWAY - ZONE_GAP }),
-});
-/** Where furniture may stand (royalFurnish.js): each zone grown out to the walls it touches, so a piece can stand
- * against a wall; the side next to the walkway stays the zone's own. */
-export const ROYAL_FURNISH = Object.freeze({
-  A: Object.freeze({ x0: -ROYAL_ROOM.halfX, x1: ROYAL_ROOM.halfX, z0: ROYAL_ZONES.A.z0, z1: ROYAL_ROOM.frontZ }),
-  B: Object.freeze({ x0: -ROYAL_ROOM.halfX, x1: ROYAL_ROOM.halfX, z0: ROYAL_ROOM.rearZ, z1: ROYAL_ZONES.B.z1 }),
 });
 /** Where a player steps in: inside the door. */
 export const ROYAL_ENTER = Object.freeze([ROYAL_ROOM.halfX - 0.5, ROYAL_ROOM.floorY, (M.door.z0 + M.door.z1) / 2]);
 /** The hanging lantern, from the ceiling over zone A. */
 export const ROYAL_LANTERN = Object.freeze([0, ROYAL_ROOM.eavesY, (ROYAL_ZONES.A.z0 + ROYAL_ZONES.A.z1) / 2]);
 /** The room's pictures: these records are put on the renderer when the room is entered. */
-export const ROYAL_ROOM_RECORDS = Object.freeze([TEX.rcFloor, TEX.rcRoomWall, TEX.rcPillar, TEX.rcTrim, TEX.rcLower, TEX.rcGlass, TEX.rcBrass]);
+export const ROYAL_ROOM_RECORDS = Object.freeze([TEX.rcFloor, TEX.rcRoomWall, TEX.rcPillar, TEX.rcTrim, TEX.rcLower, TEX.rcGlass, TEX.rcBrass, TEX.rcWindow]);
 
 const ARCH = 8;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -162,7 +157,7 @@ function ceilingRing(n = 48) {
 export function royalRoomModel({ records = null } = {}) {
   const rec = (k) => records?.[k] ?? TEX[k];
   const R = ROYAL_ROOM, W = ROYAL_WINDOWS, { halfX: X, floorY: f, eavesY: e, rearZ: zr, frontZ: zf } = R;
-  const b = new MeshBench(WAGON_ARCHIVE), recs = { wall: rec('rcRoomWall'), pane: rec('rcGlass'), leaf: rec('rcLower') };
+  const b = new MeshBench(WAGON_ARCHIVE), recs = { wall: rec('rcRoomWall'), pane: rec('rcWindow'), leaf: rec('rcLower') };
   face(b, rec('rcFloor'), WAGON_TILE.rcFloor, [[-X, f, zr], [X, f, zr], [X, f, zf], [-X, f, zf]], [0, 1, 0]);
   const window = (c, half) => ({ u0: c - half, u1: c + half, vb: W.sill, vs: W.spring });
   const sideWindows = () => W.sideZ.map((z) => window(z, W.half));

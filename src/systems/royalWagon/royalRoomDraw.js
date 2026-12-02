@@ -22,6 +22,15 @@ import { multiply, transformPoint } from '../../world/mat4.js';
 export const ROYAL_GLASS_ALPHA = 0.25;
 /** Stargazing: the room's lights scale by GAZE_DIM, the core's glow by GAZE_GLOW after its pulse. */
 export const GAZE_DIM = 0.2, GAZE_GLOW = 1.8;
+/** Stargazing shows the night sky in the dome at any hour (the owner: no stars by day): outside the deep night
+ * (GAZE_NIGHT_FROM to GAZE_NIGHT_TO), the dome's sky is drawn as at midnight. The windows keep the real hour. */
+export const GAZE_NIGHT_FROM = 22, GAZE_NIGHT_TO = 4;
+/** The minute of the day the dome's sky is drawn at. @param {number} minuteOfDay @param {boolean} gazing */
+export function gazeSkyMinute(minuteOfDay, gazing) {
+  if (!gazing) return minuteOfDay;
+  const hour = Math.floor((((minuteOfDay % 1440) + 1440) % 1440) / 60);
+  return hour >= GAZE_NIGHT_FROM || hour < GAZE_NIGHT_TO ? minuteOfDay : 0;
+}
 const LANTERN_COLOR = Object.freeze([1, 0.72, 0.42]), LANTERN_RANGE = 7;
 const CORE_COLOR = Object.freeze(ROYAL_PALETTE.astral.map((c) => c / 255)), CORE_RANGE = 4;
 // The lantern hangs from the ceiling over zone B's middle; its light sits where the model's glass is.

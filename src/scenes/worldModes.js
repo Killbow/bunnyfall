@@ -1931,7 +1931,7 @@ export function createWorldModes(host) {
     wallet: () => decorWallet(), homeDecor: decorDoor(), character: () => host.decorCharacter?.() ?? null,
     honorAura: host.honorAura, honorMap: host.honorMap,
     social: () => host.social?.() ?? null,   // DECOR-ACCESS: Friends and Party, the lists the row sends
-    charterClear: (pt) => charterClear(pt), placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null,   // SEAT-HALL: two metres from the court
+    charterClear: (pt) => charterClear(pt),   // SEAT-HALL: two metres from the court; ROYAL CARAVAN (2026-12-02, the owner): no rule of its own, its room is furnished as a house is
     realm: () => host.realmAct ?? null,   // REALM P2.2b: a realm character's piece and its gold, one write on the service
     // DECOR2a: the player's own things - what is carried, one of it out, one back
     pack: () => playerEntity.items ?? [], identity: () => playerEntity, furnishings: () => playerEntity.furnishings ?? [],   // DECOR2b: and what the furnisher delivered
@@ -11497,6 +11497,11 @@ export function createWorldModes(host) {
     if (interiorCtx.bazaarBetwixt) applyBazaarLighting(renderer);
     renderer.setWorldViewport(worldViewportRect(canvas.clientWidth, canvas.clientHeight));   // E5: ViewportChanger.Update, every frame
     renderer.beginFrame(proj, view, interiorCtx.bazaarBetwixt ? bazaarLightDir() : INTERIOR_LIGHT_DIR, WORLD_FRAME);
+    // ROYAL CARAVAN: the game's own sky first, the whole frame, then the view out on the windows over it and the room
+    // over both: the dome shows the sky and the windows the street. Drawn after the room, the sky also covered the
+    // windows' clear glass, where the view out had been painted.
+    const _royalSky = !interiorCtx.bazaarBetwixt && !!host.royalWagon?.skyIndoors?.();
+    if (_royalSky) host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight], !!host.royalWagon.stargazing?.());   // Stargazing: the night sky at any hour
     renderer.setGlassView(_rwView);   // RW1: the street (or the sky) behind the glass, its texels cut to it - and this frame's glass measured for the next
     renderer.beginCharacterSpriteBatch?.();
     try {
@@ -11510,7 +11515,7 @@ export function createWorldModes(host) {
     // WM4b: the mill's machinery turns at Kamer's rate, in here too.
     turnInteriorRotors(renderer, interiorCtx, overlayHeld, dt);
     drawInteriorMovers(renderer, interiorCtx);
-    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now); else if (host.royalWagon?.skyIndoors?.()) { host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight]); host.royalWagon.drawRoom({ renderer, nowMs: now }); }   // ROYAL CARAVAN: the game's own sky through the dome after the room's opaque block (HOTFIX 1003l's way), then its ribs, turning Star Reader and glass (royalRoomDraw.js), before the flats
+    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now); else if (_royalSky) host.royalWagon.drawRoom({ renderer, nowMs: now });   // ROYAL CARAVAN: the dome's ribs, turning Star Reader and glass (royalRoomDraw.js) over the sky drawn first, before the flats
     // C13: interior arrows fly and draw with the meshes; a new
     // interior (different ctx) drops the stale flights.
     // FIELD-GUN14: through the flight's own door, not by emptying the

@@ -34,7 +34,7 @@ const PLACE_LABEL = Object.freeze({
   home: SITE_LABEL, temple: { ...SITE_LABEL, pri: 5 }, graveyard: SITE_LABEL,
 });
 const LABELS_MAX = 140;
-const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', engine: '#ff7a5c', fest: '#5fd0c8', gate: '#a993ff', quest: '#e0a335' });
+const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', engine: '#ff7a5c', fest: '#5fd0c8', gate: '#a993ff', zone: '#f08a62', quest: '#e0a335' });
 
 /** Session memory: the layers and the view survive a close. */
 const session = { on: /** @type {Set<string>|null} */ (null), mode3d: true, pitch: 48 * Math.PI / 180 };
@@ -248,7 +248,7 @@ export function createWorldMapWindow(deps) {
         e.onclick = () => flyTo(me.x, me.y, 120);
       } else {
         const mk = it.mk; e = el('button', `wm-mk${mk.hot ? ' wm-hot' : ''}`, iconSvg(mk.type)); e.type = 'button';
-        e.style.background = MARK_COLOUR[mk.type]; e.style.color = MARK_COLOUR[mk.type]; e.setAttribute('aria-label', mk.title);
+        e.style.background = mk.colour ?? MARK_COLOUR[mk.type]; e.style.color = mk.colour ?? MARK_COLOUR[mk.type]; e.setAttribute('aria-label', mk.title);
         e.onpointerenter = () => showTip(mk.title, mk.lines, e); e.onpointerleave = hideTip;
         e.onclick = () => { const p = placeAt.get(mk.py * m.w + mk.px); if (p) selectPlace(p, true); else flyTo(mk.px, mk.py, Math.min(cam.dist, 200)); };
       }
@@ -331,7 +331,7 @@ export function createWorldMapWindow(deps) {
       const here = marks.filter((mk) => mk.px === p.x && mk.py === p.y), rum = trade.rumours.filter((r) => r.place === p);
       if (here.length || rum.length) {
         html += `<div class="wm-box"><p class="wm-h" style="margin:0">${esc(t('worldMap.whenThere', 'When you get there'))}</p>`;
-        for (const mk of here) html += `<div class="wm-row" style="color:${MARK_COLOUR[mk.type]}">${iconSvg(mk.type)}<span style="color:var(--bone,#e9e4d9)"><b>${esc(mk.title)}</b>${mk.lines.length ? ` · ${esc(mk.lines.join(' · '))}` : ''}</span></div>`;
+        for (const mk of here) html += `<div class="wm-row" style="color:${mk.colour ?? MARK_COLOUR[mk.type]}">${iconSvg(mk.type)}<span style="color:var(--bone,#e9e4d9)"><b>${esc(mk.title)}</b>${mk.lines.length ? ` · ${esc(mk.lines.join(' · '))}` : ''}</span></div>`;
         for (const r of rum) html += `<div class="wm-row" style="color:${MARK_COLOUR.trade}">${iconSvg('rumour')}<span style="color:var(--bone,#e9e4d9)">${esc(t('worldMap.wantsLine', 'Wants {good}, paying {pct}% over the usual price. Heard {when}.', { good: r.good, pct: r.pct, when: r.heard }))}</span></div>`;
         html += '</div>';
       }

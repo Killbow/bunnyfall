@@ -411,6 +411,7 @@ import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYF
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
 import { worldMapThisOpen, worldMapExtras, heldMapExtras, createWorldMapWindow } from '../ui/worldMap3d/worldMapDoor.js';   // BUNNYFALL: the 3D world map
+import { gazeSkyMinute } from '../systems/royalWagon/royalRoomDraw.js';   // ROYAL CARAVAN: the dome's night sky while Stargazing
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -8218,7 +8219,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     arenaBusy: () => arenaBouts.holds() || !!arenaBouts.pending(),
     arenaPlayerSpare: () => arenaBouts.playerSpare(),
     arenaHolds: () => arenaBouts.holds(),
-    arenaFloorBanners: () => arenaBouts.floorBanners(), drawSky: (yaw, pitch, fov, aspect, vp) => { sky.draw(yaw, pitch, fov, aspect, vp, minuteNow(), playerTicker.classicMinutes, skyMinutes()); renderer.markForeignPass(); },
+    arenaFloorBanners: () => arenaBouts.floorBanners(), drawSky: (yaw, pitch, fov, aspect, vp, gazing = false) => { sky.draw(yaw, pitch, fov, aspect, vp, gazeSkyMinute(minuteNow(), gazing), playerTicker.classicMinutes, skyMinutes()); renderer.markForeignPass(); },   // ROYAL CARAVAN: Stargazing draws the night sky (royalRoomDraw.js gazeSkyMinute)
     arenaLanding: () => {
       const at = arenaHeraldAt();
       if (!at) return null;
