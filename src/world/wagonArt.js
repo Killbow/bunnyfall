@@ -1,6 +1,7 @@
 // @ts-check
 import { C, picture, put, get, mix, shade, paintNoise as noise, paintBand as band, planks, GALLEON_TEX_SIZE, ironArt } from './galleonArt.js';
 import { mulberry32 } from '../combat/bloodArt.js';
+import { royalCaravanPainters } from './royalCaravanArt.js';
 
 export const WAGON_ARCHIVE = 38181;
 export const TEX = Object.freeze({
@@ -10,6 +11,8 @@ export const TEX = Object.freeze({
   roomSide: 15, roomFront: 16, roomRear: 17, roomCeiling: 18, roomFloor: 19,
   harness: 20,
   royalSide: 21, royalFront: 22, royalRear: 23, royalRoof: 24, royalBanner: 25, royalWheel: 26, gilt: 27, jewel: 28,
+  rcWall: 29, rcLower: 30, rcEnd: 31, rcTrim: 32, rcBrass: 33, rcGlass: 34, rcFloor: 35, rcRoomWall: 36, rcPillar: 37,
+  rcCaparison: 38, rcBanner: 39, rcWheel: 40, rcLantern: 41, rcCore: 42,
 });
 export const WAGON_TILE = Object.freeze({
   floor: [1.6, 1.6], side: [1.6, 1.6], inner: [1.6, 1.6], beam: [1.2, 1.2], bench: [1.2, 1.2], tyre: [1.2, 1.2], wheel: [0, 0],
@@ -19,6 +22,8 @@ export const WAGON_TILE = Object.freeze({
   harness: [0, 0.5],
   royalSide: [0, 0], royalFront: [0, 0], royalRear: [0, 0], royalRoof: [1.6, 1.6], royalBanner: [0, 0], royalWheel: [0.6, 0.6],
   gilt: [0.5, 0.5], jewel: [0.2, 0.2],
+  rcWall: [0, 0], rcLower: [0, 0], rcEnd: [0, 0], rcTrim: [0.5, 0.5], rcBrass: [0.5, 0.5], rcGlass: [0, 0], rcFloor: [1.6, 1.6],
+  rcRoomWall: [1.6, 1.6], rcPillar: [0.6, 0], rcCaparison: [0, 0], rcBanner: [0, 0], rcWheel: [0.6, 0.6], rcLantern: [0, 0], rcCore: [0, 0],
 });
 export const SIDE_Y0 = 0.94, SIDE_Y1 = 3.06;
 export const BANDS = Object.freeze({
@@ -67,7 +72,7 @@ export const LOOK_RECORDS = Object.freeze({
   cart: Object.freeze([TEX.side]),
   openWagon: Object.freeze([TEX.openSide, TEX.tilt, TEX.tiltInner]),
   caravan: Object.freeze([TEX.caravanSide, TEX.caravanFront, TEX.caravanRear, TEX.caravanRoof]),
-  royal: Object.freeze([TEX.royalSide, TEX.royalFront, TEX.royalRear, TEX.royalRoof, TEX.royalBanner]),
+  royal: Object.freeze([TEX.rcWall, TEX.rcEnd, TEX.rcCaparison, TEX.rcBanner]),
   walls: Object.freeze([TEX.roomSide, TEX.roomFront, TEX.roomRear]),
   floor: Object.freeze([TEX.roomFloor]),
   ceiling: Object.freeze([TEX.roomCeiling]),
@@ -500,6 +505,7 @@ function jewelArt() {
 
 export function wagonArt() {
   const painters = {
+    ...royalCaravanPainters(),
     floor: floorArt, side: sideArt, inner: innerArt, beam: beamArt, bench: benchArt, tyre: tyreArt, wheel: wheelArt, iron: ironArt,
     openSide: openSideArt, tilt: () => tiltArt(false), tiltInner: () => tiltArt(true),
     caravanSide: () => caravanSideArt(), caravanFront: () => caravanEndArt(false), caravanRear: () => caravanEndArt(true), caravanRoof: () => caravanRoofArt(),
@@ -521,8 +527,8 @@ export function wagonLookArt(list, i, name) {
     return [[r(TEX.caravanSide), caravanSideArt(p, name)], [r(TEX.caravanFront), caravanEndArt(false, p, name)], [r(TEX.caravanRear), caravanEndArt(true, p, name)], [r(TEX.caravanRoof), caravanRoofArt(p)]];
   }
   if (list === 'royal') {
-    const p = ROYAL_PAINTS[name] ?? ROYAL_PAINTS.crimson;
-    return [[r(TEX.royalSide), royalSideArt(p)], [r(TEX.royalFront), royalEndArt(false, p)], [r(TEX.royalRear), royalEndArt(true, p)], [r(TEX.royalRoof), royalRoofArt(p)], [r(TEX.royalBanner), royalBannerArt(p)]];
+    const p = royalCaravanPainters(name === 'crimson' ? null : ROYAL_PAINTS[name] ?? null);
+    return [[r(TEX.rcWall), p.rcWall()], [r(TEX.rcEnd), p.rcEnd()], [r(TEX.rcCaparison), p.rcCaparison()], [r(TEX.rcBanner), p.rcBanner()]];
   }
   if (list === 'walls') return [[r(TEX.roomSide), roomSideArt(name)], [r(TEX.roomFront), roomEndArt(false, name)], [r(TEX.roomRear), roomEndArt(true, name)]];
   if (list === 'floor') return [[r(TEX.roomFloor), roomFloorArt(name)]];

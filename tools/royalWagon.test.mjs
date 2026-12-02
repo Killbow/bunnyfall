@@ -203,7 +203,7 @@ test('the royal coach dresses in its own records, and each outside look repaints
   assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]).rec, TEX.royalRear);
   assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]).rec, TEX.gilt);
   assert.equal(skin('orrery', [0, 1, 0], m.orrery).rec, TEX.jewel);
-  assert.deepEqual(LOOK_RECORDS.royal, [TEX.royalSide, TEX.royalFront, TEX.royalRear, TEX.royalRoof, TEX.royalBanner]);
+  assert.deepEqual(LOOK_RECORDS.royal, [TEX.rcWall, TEX.rcEnd, TEX.rcCaparison, TEX.rcBanner]);
   const names = outsideLooksOf('royal');
   assert.notDeepEqual([...names], [...outsideLooksOf('caravan')]);
   for (let i = 1; i < LOOK_COUNT; i++) {
