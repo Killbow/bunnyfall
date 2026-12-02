@@ -13,6 +13,7 @@ import {
 import { isWagonKitItem, UPKEEP_ITEM } from './upkeepItemRows.js';
 import { registerItemUseHandler } from '../../items/itemTemplates.js';
 import { HORSE_MODE, WAGON_MODE, TRANSPORT } from '../../travel/horseCartLaw.js';
+import { royalSpeedMult } from '../../net/royalWagon/royalWagonLaw.js';
 
 export const BREATH_LOW = 0.25;
 /** @param {number} bond */
@@ -23,9 +24,9 @@ export function bondWay(bond) {
 
 /**
  * @param {{ items: () => any[], now: () => number, horseCare?: () => any, wagonUpkeep?: () => any,
- *   where?: () => string, stores?: () => any[], say?: (text: string) => void }} deps
+ *   where?: () => string, stores?: () => any[], say?: (text: string) => void, royalSpeed?: () => number }} deps
  */
-export function createUpkeep({ items, now, horseCare = () => null, wagonUpkeep = () => null, where = () => 'with', stores = () => [], say = () => {} }) {
+export function createUpkeep({ items, now, horseCare = () => null, wagonUpkeep = () => null, where = () => 'with', stores = () => [], say = () => {}, royalSpeed = () => 0 }) {
   // Breath lives only here, keyed by horse seed and never saved; a skipped span (SKIP_MINUTES) restores it whole.
   /** @type {Map<number, { spent: number, winded: boolean }>} */
   const breaths = new Map();
@@ -116,6 +117,7 @@ export function createUpkeep({ items, now, horseCare = () => null, wagonUpkeep =
       const w = activeWagonItem(its);
       const wcare = wagonUpkeep();
       if (wcare && w) k *= wagonPace(w, wcare);
+      if (w && wagonKindOf(w) === 'royal') k *= royalSpeedMult(royalSpeed() || 0);   // ROYAL-WAGON: the account's Speed tier
       if (care && w) {
         const team = horsesIn(its).slice(0, wagonHorsesOf(wagonKindOf(w)));
         const strengths = team.map((h) => steedStats(h, t, care)?.stats.strength).filter((v) => Number.isFinite(v));

@@ -2,9 +2,14 @@
 // ROYAL WAGON (2026-12-02): the Royal Wagon's world side. It keeps the account's tiers (royalState.js), stands the
 // Star Reader in my own royal wagon's room as something to press, opens the star menu on it, and buys a tier through
 // the realm: the save's gold is held back while the service sells the tier (realmSaves.js realmGoldAct), the same seam
-// onlineHomes.js buyOnlineHome uses, and given back on a refusal.
+// onlineHomes.js buyOnlineHome uses, and given back on a refusal. In play the tiers count only for a royal wagon:
+// Speed through the upkeep's ride scale, Security when the wagon goes on the journey, and the Homing star
+// (homingStar.js) to its parked door.
 import { createRoyalState } from './royalState.js';
-import { royalRuns, nextTierCost, ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
+import { royalRuns, nextTierCost, royalAvoid, ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
+import { createHomingStar, homingLanding } from './homingStar.js';
+import { eventGroundAt } from '../../worldEvents/eventGround.js';
+import { activeWagonKind } from '../../travel/wagonKinds.js';
 import { payableOf, walletReserve } from '../../net/realmGoldLaw.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { starReaderBox } from '../../travel/caravanRoomHost.js';
@@ -15,16 +20,13 @@ import { t } from '../../ui/textManager.js';
 export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
 
-/**
- * @param {{
- *   api: { read: () => Promise<any>, buy: (body: any) => Promise<any> },
- *   online: () => boolean, registered: () => boolean, runs?: () => boolean, now?: () => number,
- *   realm: { act: (o: any) => Promise<any> } | null,
- *   player: () => any, character: () => (string | null),
- *   pay: (n: number) => ((() => void) | void), credit: (n: number) => void,
- *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[],
- *   say: (s: string) => void, show: (w: any) => void,
- * }} deps
+/** @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number,
+ *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
+ *   player: () => any, character: () => (string | null), pay: (n: number) => ((() => void) | void), credit: (n: number) => void,
+ *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[], say: (s: string) => void, show: (w: any) => void,
+ *   wagonGoes?: () => boolean, hold?: () => (string | null), park?: () => any, feet?: () => (number[] | null), collider?: () => any,
+ *   localOf?: (x: number, z: number) => number[], gate?: (pixel: { x: number, y: number }) => boolean,
+ *   travel?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any> }} deps
  */
 export function createRoyalWagonHost(deps) {
   const runs = deps.runs ?? royalRuns;
@@ -33,6 +35,19 @@ export function createRoyalWagonHost(deps) {
   const purse = () => payableOf(deps.player());
   const rows = () => starMenuRows(state.tiers(), state.balance(), purse());
   let busy = false, win = /** @type {any} */ (null);
+  const kind = () => activeWagonKind(deps.player()?.items ?? []);
+  const sceneAt = (/** @type {{ x: number, z: number }} */ d) => { const [x, z] = /** @type {any} */ (deps.localOf)(d.x, d.z); return [x, 0, z]; };
+  const now = deps.now ?? (() => Date.now());
+  const homing = createHomingStar({
+    state, api: { homing: deps.api.homing ?? (async () => ({ ok: false, error: 'server' })) },
+    hold: deps.hold ?? (() => null), park: deps.park ?? (() => null), kind, nowS: () => Math.floor(now() / 1000),
+    // Standing on an event's ground, or a wagon parked on one, holds the star (eventGround.js, scene coordinates).
+    inEvent: (door) => !!eventGroundAt(deps.feet?.() ?? null) || !!(door && deps.localOf && eventGroundAt(sceneAt(door))),
+    gate: deps.gate,
+    // A free, timeless journey (handlePre/PostFastTravel run around it) that lands at the door step.
+    go: async (door) => !!(deps.travel && deps.localOf && await deps.travel({ pixel: door.pixel, name: t('royal.homing.place', 'your royal wagon') },
+      (fallback) => homingLanding(door, fallback, { localOf: /** @type {any} */ (deps.localOf), collider: deps.collider?.() }))),
+  });
 
   /** My own royal wagon's room, while I stand in it. */
   const myRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' && !deps.visit() ? r : null; };
@@ -80,6 +95,18 @@ export function createRoyalWagonHost(deps) {
     state,
     buy,
     open,
+    homing,
+    /** The Homing star from the travel map: a guest or an offline player is told why; any other answer is said. */
+    async useHoming() {
+      const no = !deps.registered() ? ROYAL_TEXT.guest : !deps.online() ? ROYAL_TEXT.offline : null;
+      const r = no ? { ok: false, text: no } : await homing.use();
+      if (r.text) deps.say(r.text);
+      return r;
+    },
+    /** Security's encounter bonus, cap lift and safe seconds: zeros unless my royal wagon goes on the journey. */
+    royalAvoidNow: () => royalAvoid(kind() === 'royal' && deps.wagonGoes?.() ? state.tiers().security : 0),
+    /** Speed's tier for the ride scale: 0 unless my active wagon is royal. */
+    royalSpeedTier: () => (kind() === 'royal' ? state.tiers().speed : 0),
     /** The Star Reader, pressable in my own royal wagon's room. */
     roomTargets() {
       const room = myRoyalRoom();

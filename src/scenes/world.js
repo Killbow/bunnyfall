@@ -2999,7 +2999,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     horseCare: horseCareRules, wagonUpkeep: wagonUpkeepRules,
     where: () => horseWhereOf(hccRuntimeOn()?.stableView() ?? null),
     stores: () => (upkeepReach(hccRuntimeOn(), !!hccRuntimeOn()).wagonNear ? playerEntity.wagonItems ?? [] : []),
-    say: (l) => townTalk.say(l),
+    say: (l) => townTalk.say(l), royalSpeed: () => royalWagon.royalSpeedTier(),   // ROYAL-WAGON: Speed for a royal wagon
   });
   const {
     drinkAtSpring, etherCrossStep, glassCuts, glassDpad, lowerGlass, rideOnTheRoad, saddleDrawPanel, shotWheel,
@@ -4658,7 +4658,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       };
     },
     discoverLocation: (loc) => { if (loc?.mapId != null) discoverLocation(loc.mapId, { regionName: loc.regionName, locationName: loc.name }); },
-    roll100: () => Math.floor(Math.random() * 100) + 1,
+    roll100: () => Math.floor(Math.random() * 100) + 1, royalAvoid: () => royalWagon.royalAvoidNow(),   // ROYAL-WAGON: Security
     binding: (action) => {
       const code = action === 'TravelExit' ? sequenceString(shortcutBinding('TravelExit')) : getBinding(bindings(), action);
       return String(code ?? '').replace(/^Key/, '');
@@ -4799,6 +4799,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       mines: () => mineMapMarks?.(),
       honorLantern: () => honorLantern.mark(),
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
+      homing: () => royalWagon.homing.view(), onHoming: () => royalWagon.useHoming(),   // ROYAL-WAGON: the Homing star
       vendor: () => { const wp = vendorWaypoint(); const t = wp ? _townOfMapId.get(wp.map) : null; return t ? { px: t.px, py: t.py, label: `Trader: ${wp.owner || 'a'}'s house`, town: t.name } : null; },
       hubAt: params.has('online') ? (summary) => hubAtMapId(regionHubs, summary?.mapID ?? summary?.mapId) : null,
       tierAt: params.has('online') ? (summary) => {
@@ -7651,7 +7652,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return { pos: heldInSolid(collider, pos) ? (openGroundNear(collider, pos[0], pos[2]) ?? fallback) : pos };
     } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
   });
-  const royalWagon = createRoyalWagonHost({ api: accountRoyal({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => onlineOn, registered: () => storedSession(appStorage())?.kind === 'linked', realm: realmSession ? { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => onlineCheckpoint() }) } : null, player: () => playerEntity, character: () => realmSession?.id ?? null, pay: (n) => payUndoable(playerEntity, n), credit: (n) => addGold(playerEntity, n), room: () => modes?.caravanRoom ?? null, visit: () => modes?.caravanVisit ?? null, fromNative: (p) => caravanRooms.fromNative(p), say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w) });   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu
+  const royalWagon = createRoyalWagonHost({ api: accountRoyal({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => onlineOn, registered: () => storedSession(appStorage())?.kind === 'linked', realm: realmSession ? { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => onlineCheckpoint() }) } : null, player: () => playerEntity, character: () => realmSession?.id ?? null, pay: (n) => payUndoable(playerEntity, n), credit: (n) => addGold(playerEntity, n), room: () => modes?.caravanRoom ?? null, visit: () => modes?.caravanVisit ?? null, fromNative: (p) => caravanRooms.fromNative(p), say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), wagonGoes: () => !!hccRuntimeOn()?.wagonGoesOnJourney?.(), hold: () => portalHoldNow(), park: () => hccRuntimeOn()?.view?.()?.state ?? null, feet: () => (walkMode ? player.pos : cam.pos), localOf: (x, z) => state.localFromWorld(x, z), collider: () => collider, gate: (px) => wildTeleportRefused(px) || veilRefused(px) || !wildTravelGate(px).ok, travel: (pick, arrive) => fastTravelTo(pick, { honorArrival: arrive }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }) });   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star
   var modes = createWorldModes({
     honorLantern,
     honorAura: (proof) => wearHonorAura(proof, { io: insigniaIo(), adopt: insigniaAdopt, refresh: insigniaSelf, say: (line) => townTalk.say(line) }).catch(() => townTalk.say(t('honor.aura.unavailable', 'Hearthfire could not be added to your wardrobe.'))),

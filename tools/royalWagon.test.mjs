@@ -475,3 +475,181 @@ test('star reader: a landed buy with a lost answer reads the tiers again', async
   assert.equal(h.host.state.tiers().speed, 1);
   assert.equal(h.player.goldPieces, 30_000);
 });
+
+// ---- Task 8: Speed, Security and the Homing star in play ------------------------------------------------------------
+import { avoidEncounterChance } from '../src/travel/travelOptions.js';
+import { createUpkeep } from '../src/systems/upkeep/upkeepRuntime.js';
+import { WAGON_MODE } from '../src/travel/horseCartLaw.js';
+import { homingRefusal, homingDoor, homingWait, homingLanding, createHomingStar } from '../src/systems/royalWagon/homingStar.js';
+import { PORTAL_HOLD_TEXT } from '../src/travel/portalStone.js';
+
+test('avoid chance adds the security bonus and lifts its cap', () => {
+  assert.equal(avoidEncounterChance(70, 70, 95, 0), 90);
+  assert.equal(avoidEncounterChance(80, 80, 95, 0), 95);
+  assert.equal(avoidEncounterChance(80, 80, 95, 20), 100);
+  assert.equal(avoidEncounterChance(60, 60, 95, 40), 100);
+  assert.equal(avoidEncounterChance(60, 60, 95), 70, 'no bonus reads as before');
+  assert.equal(avoidEncounterChance(70, 70, 80, 12), 92, 'the cap rises by the bonus');
+});
+test('homing refuses in order and asks nothing of the server when refused', () => {
+  const ok = { hold: null, inEvent: false, park: { Mode: WAGON_MODE.Deployed }, kind: 'royal', tier: 1, readyAt: 0, now: 1 };
+  assert.equal(homingRefusal(ok), null);
+  assert.equal(homingRefusal({ ...ok, hold: 'enemies' }), 'enemies');
+  assert.equal(homingRefusal({ ...ok, inEvent: true }), 'event');
+  assert.equal(homingRefusal({ ...ok, kind: 'openWagon' }), 'no-wagon');
+  assert.equal(homingRefusal({ ...ok, park: { Mode: WAGON_MODE.FollowingPlayer } }), 'no-wagon');
+  assert.equal(homingRefusal({ ...ok, park: null }), 'no-wagon');
+  assert.equal(homingRefusal({ ...ok, tier: 0 }), 'no-tier');
+  assert.equal(homingRefusal({ ...ok, readyAt: 5 }), 'cooldown');
+  assert.equal(homingRefusal({ ...ok, readyAt: 1 }), null, 'ready at the second it names (both in seconds)');
+  assert.equal(homingRefusal({ ...ok, hold: 'busy', tier: 0, inEvent: true }), 'busy', 'the hold comes first');
+});
+test('homing lands behind the wagon at its door, facing it', () => {
+  const park = { Mode: WAGON_MODE.Deployed, WorldX: 100_000, WorldZ: 200_000, HeadingX: 0, HeadingZ: 2 };
+  const d = homingDoor(park);
+  const back = doorFor('royal').step[2] * 40;   // NATIVE_PER_M
+  assert.ok(Math.abs(d.x - 100_000) < 1e-6 && Math.abs(d.z - (200_000 + back)) < 1e-6, JSON.stringify(d));
+  assert.ok(d.z < 200_000, 'the door is behind the wagon');
+  assert.equal(d.yaw, 0);
+  assert.deepEqual(d.pixel, { x: 3, y: 499 - 6 });
+  const east = homingDoor({ ...park, HeadingX: 1, HeadingZ: 0 });
+  assert.ok(east.x < 100_000 && Math.abs(east.z - 200_000) < 1e-6 && Math.abs(east.yaw - Math.PI / 2) < 1e-9);
+  assert.equal(homingDoor({ ...park, Mode: WAGON_MODE.FollowingPlayer }), null);
+  assert.equal(homingDoor(null), null);
+});
+test('homing wait reads m:ss under an hour and h:mm above', () => {
+  assert.equal(homingWait(0), '0:00');
+  assert.equal(homingWait(65), '1:05');
+  assert.equal(homingWait(3599), '59:59');
+  assert.equal(homingWait(3600), '1:00');
+  assert.equal(homingWait(6 * 3600 - 1), '5:59');
+  assert.equal(homingWait(2.2), '0:03', 'a part second rounds up');
+});
+
+const PARK = { Mode: WAGON_MODE.Deployed, WorldX: 100_000, WorldZ: 200_000, HeadingX: 0, HeadingZ: 1 };
+function homingHarness({ tier = 1, readyAt = 0, nowS = 1000, hold = null, inEvent = false, park = PARK, kind = 'royal', answer = null, gate = false, went = true } = {}) {
+  const asked = [], gone = [], adopted = [];
+  let ready = readyAt;
+  const state = { tiers: () => ({ speed: 0, security: 0, homing: tier }), homingReadyAt: () => ready, adopt: (a) => { adopted.push(a); if (a?.readyAt > 0) ready = a.readyAt; }, refresh: async () => {} };
+  const api = { homing: async () => { asked.push(1); return answer ?? { ok: true, data: { ok: true, at: nowS, readyAt: nowS + 21_600 } }; } };
+  const star = createHomingStar({
+    state, api, hold: () => hold, inEvent: () => inEvent, park: () => park, kind: () => kind, nowS: () => nowS,
+    gate: () => gate, go: async (d) => { gone.push(d); return went; },
+  });
+  return { star, asked, gone, adopted, readyAt: () => ready };
+}
+test('a refused homing never calls useHoming', async () => {
+  for (const o of [{ hold: 'enemies' }, { inEvent: true }, { kind: 'caravan' }, { park: { ...PARK, Mode: WAGON_MODE.FollowingPlayer } }, { tier: 0 }, { readyAt: 1001 }, { gate: true }]) {
+    const h = homingHarness(o);
+    const r = await h.star.use();
+    assert.equal(r.ok, false, JSON.stringify(o));
+    assert.equal(h.asked.length, 0, JSON.stringify(o));
+    assert.equal(h.gone.length, 0, JSON.stringify(o));
+  }
+  assert.equal((await homingHarness({ hold: 'enemies' }).star.use()).text, PORTAL_HOLD_TEXT.enemies);
+  assert.equal((await homingHarness({ readyAt: 1001 }).star.use()).text, ROYAL_TEXT.cooldown);
+  assert.equal((await homingHarness({ kind: 'caravan' }).star.use()).text, ROYAL_TEXT['no-wagon']);
+});
+test('homing stamps first, then lands at the door, and the cooldown shows', async () => {
+  const h = homingHarness();
+  assert.equal(h.star.ready(), true);
+  const r = await h.star.use();
+  assert.equal(r.ok, true, r.text);
+  assert.equal(h.asked.length, 1);
+  assert.equal(h.gone.length, 1);
+  assert.deepEqual(h.gone[0], homingDoor(PARK));
+  assert.equal(h.readyAt(), 1000 + 21_600);
+  assert.equal(h.star.ready(), false);
+  assert.deepEqual(h.star.view(), { ready: false, wait: '6:00' });
+});
+test('a homing the server refuses does not move, and takes its ready time', async () => {
+  const h = homingHarness({ answer: { ok: true, data: { ok: false, why: 'cooldown', readyAt: 5000 } } });
+  const r = await h.star.use();
+  assert.deepEqual(r, { ok: false, text: ROYAL_TEXT.cooldown });
+  assert.equal(h.gone.length, 0);
+  assert.equal(h.readyAt(), 5000);
+  const off = homingHarness({ answer: { ok: false, error: 'offline' } });
+  assert.equal((await off.star.use()).ok, false);
+  assert.equal(off.gone.length, 0);
+});
+test('a stamped homing whose move is refused says so', async () => {
+  const h = homingHarness({ went: false });
+  const r = await h.star.use();
+  assert.equal(r.ok, false);
+  assert.match(r.text, /spent/);
+  assert.equal(h.asked.length, 1);
+});
+test('the homing view is hidden without the tier', () => {
+  assert.equal(homingHarness({ tier: 0 }).star.view(), null);
+  assert.deepEqual(homingHarness().star.view(), { ready: true, wait: null });
+});
+
+const royalItem = (kind) => ({ ...newWagonItem(kind) });
+test('ride scale grows with Speed only for the royal kind', () => {
+  const ride = (kind, speed) => createUpkeep({ items: () => [royalItem(kind)], now: () => 0, royalSpeed: () => speed }).rideScale('Cart');
+  assert.ok(Math.abs(ride('royal', 5) - 1.3) < 1e-9);
+  assert.ok(Math.abs(ride('royal', 1) - 1.06) < 1e-9);
+  assert.equal(ride('royal', 0), 1);
+  assert.equal(ride('caravan', 5), 1);
+  assert.equal(createUpkeep({ items: () => [royalItem('royal')], now: () => 0, royalSpeed: () => 5 }).rideScale('Horse'), 1);
+  assert.equal(createUpkeep({ items: () => [royalItem('royal')], now: () => 0 }).rideScale('Cart'), 1, 'no tier dep reads tier 0');
+});
+
+function hostFor({ kind = 'royal', goes = true, tiers = { speed: 3, security: 5, homing: 2 }, online = true, registered = true } = {}) {
+  const player = { goldPieces: 0, items: [royalItem(kind)] };
+  const api = { read: async () => ({ ok: true, data: { tiers, cinders: 0, hearts: 0, homingAt: 0 } }), buy: async () => ({ ok: false }), homing: async () => ({ ok: false }) };
+  return createRoyalWagonHost({
+    api, online: () => online, registered: () => registered, runs: () => true, realm: null,
+    player: () => player, character: () => 'r1', pay: () => {}, credit: () => {}, room: () => null, visit: () => null, fromNative: (p) => p,
+    say: () => {}, show: () => {}, wagonGoes: () => goes,
+  });
+}
+test('security and speed read the tiers only for a royal wagon on the journey', async () => {
+  const h = hostFor();
+  await h.state.refresh();
+  assert.deepEqual(h.royalAvoidNow(), royalAvoid(5));
+  assert.equal(h.royalSpeedTier(), 3);
+  const caravan = hostFor({ kind: 'caravan' });
+  await caravan.state.refresh();
+  assert.deepEqual(caravan.royalAvoidNow(), { bonus: 0, cap: 0, safeS: 0 });
+  assert.equal(caravan.royalSpeedTier(), 0);
+  const left = hostFor({ goes: false });
+  await left.state.refresh();
+  assert.deepEqual(left.royalAvoidNow(), { bonus: 0, cap: 0, safeS: 0 });
+  for (const o of [{ online: false }, { registered: false }]) {
+    const z = hostFor(o);
+    await z.state.refresh();
+    assert.deepEqual(z.royalAvoidNow(), { bonus: 0, cap: 0, safeS: 0 });
+    assert.equal(z.royalSpeedTier(), 0);
+    assert.equal(z.homing.view(), null);
+  }
+});
+test('the homing landing stands on the ground at the door, or keeps the fallback', () => {
+  const door = homingDoor(PARK);
+  const collider = { heightAt: () => 7, insideSolid: () => false };
+  const localOf = (x, z) => [x / 40, z / 40];
+  const l = homingLanding(door, [1, 2, 3], { localOf, collider });
+  assert.ok(Math.abs(l.pos[0] - door.x / 40) < 1e-9 && Math.abs(l.pos[2] - door.z / 40) < 1e-9);
+  assert.ok(Math.abs(l.pos[1] - 7.15) < 1e-9, String(l.pos[1]));
+  assert.equal(l.yaw, door.yaw);
+  assert.deepEqual(homingLanding(door, [1, 2, 3], { localOf, collider: { heightAt: () => NaN } }), { pos: [1, 2, 3] });
+});
+test('the travel map homing is told why for a guest or offline, and says the answer', async () => {
+  for (const [o, text] of [[{ registered: false }, ROYAL_TEXT.guest], [{ online: false }, ROYAL_TEXT.offline]]) {
+    const said = [];
+    const h = createRoyalWagonHost({
+      api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }), homing: async () => { throw new Error('asked'); } },
+      online: () => o.online ?? true, registered: () => o.registered ?? true, runs: () => true, realm: null,
+      player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => null, visit: () => null,
+      fromNative: (p) => p, say: (s) => said.push(s), show: () => {},
+    });
+    assert.deepEqual(await h.useHoming(), { ok: false, text });
+    assert.deepEqual(said, [text]);
+  }
+});
+import { homingMapLabel } from '../src/ui/travelMapWindow.js';
+test('the travel map shows the Homing star only with the tier, and its wait when dim', () => {
+  assert.equal(homingMapLabel(null), null);
+  assert.deepEqual(homingMapLabel({ ready: true, wait: null }), { text: 'G: Homing star', ready: true });
+  assert.deepEqual(homingMapLabel({ ready: false, wait: '5:59' }), { text: 'Homing star in 5:59', ready: false });
+});
