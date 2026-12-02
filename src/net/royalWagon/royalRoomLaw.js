@@ -7,11 +7,13 @@ import { ROYAL_WK, PARK_DEPLOYED } from './royalDeed.js';
 
 /**
  * @param {any} rec the owner's stored park record, `{ sub, r }`, or null when the cell holds none
- * @param {{ subject?: string | null, staff?: boolean, royalSeen?: boolean }} who
+ * @param {{ subject?: string | null, staff?: boolean, royalSeen?: boolean, seenOwner?: string | null }} who
+ *   `seenOwner`: the owner named by the record the room last read, which admits that owner while no record is found
  * @returns {'today' | 'admit' | 'refuse-private' | 'refuse-gone'}
  */
-export function royalRoomVerdict(rec, { subject = null, staff = false, royalSeen = false } = {}) {
-  if (staff || (!!rec && typeof subject === 'string' && !!subject && rec.sub === subject)) return 'admit';
+export function royalRoomVerdict(rec, { subject = null, staff = false, royalSeen = false, seenOwner = null } = {}) {
+  const named = typeof subject === 'string' && !!subject;
+  if (staff || (!!rec && named && rec.sub === subject) || (!rec && named && subject === seenOwner)) return 'admit';
   if (!rec) return royalSeen ? 'refuse-gone' : 'today';
   const r = rec.r;
   if (r?.wk !== ROYAL_WK) return 'today';

@@ -15,20 +15,23 @@ import { royalRelayRuns } from './royalDeed.js';
 export const ROYAL_SEEN_KEY = 'royal:seen';
 
 /** @param {Response | null | undefined} res */
-const bodyOf = async (res) => { try { return res?.ok ? await res.json() : null; } catch { return null; } };
+const bodyOf = async (res) => { if (!res?.ok) throw new Error(`answered ${res?.status ?? 'nothing'}`); return res.json(); };
 
-/** The owner's park record, `{ sub, r }`, or null when none is parked (or a room did not answer).
+// A read that failed: a room did not answer, or answered badly. It is never taken for "no record".
+export const PARK_READ_UNKNOWN = Symbol('park read unknown');
+
+/** The owner's park record, `{ sub, r }`, null when none is parked, or PARK_READ_UNKNOWN when a read failed.
  *  @param {any} env @param {string} k @param {number} now */
 async function parkedRecordOf(env, k, now) {
   const rooms = env?.ROOMS;
-  if (!rooms?.idFromName || !rooms?.get) return null;
+  if (!rooms?.idFromName || !rooms?.get) return PARK_READ_UNKNOWN;
   try {
     const ask = { method: 'POST', body: JSON.stringify({ owner: k, at: now }), signal: AbortSignal.timeout(ROOM_CALL_MS) };
     const reg = (await bodyOf(await rooms.get(rooms.idFromName(parkRegistryRoom(k))).fetch(new Request(`https://relay.internal${PARK_INTERNAL_READ}`, ask))))?.reg;
     if (!reg || !isCellRoom(reg.cell) || now - (reg.at ?? 0) > PARK_TTL_MS) return null;
     const rec = (await bodyOf(await cellCall(env, reg.cell, layerOf(reg.ly ?? 0), PARK_INTERNAL_READ, { owner: k, at: now })))?.rec;
     return rec && typeof rec === 'object' && typeof rec.sub === 'string' ? rec : null;
-  } catch (e) { console.warn('[royal] park read failed', /** @type {any} */ (e)?.message ?? e); return null; }
+  } catch (e) { console.warn('[royal] park read failed, the hello goes on as before:', /** @type {any} */ (e)?.message ?? e); return PARK_READ_UNKNOWN; }
 }
 
 /**
@@ -41,10 +44,13 @@ export async function royalRoomAdmits(room, key, subject, staff, now, runs = roy
   const k = caravanKeyOf(key);
   if (!k || !runs || staff) return null;
   const rec = await parkedRecordOf(room.env, k, now);
+  if (rec === PARK_READ_UNKNOWN) return null;
   const storage = room.state.storage;
-  if (rec?.r?.wk === ROYAL_WK) await storage.put(ROYAL_SEEN_KEY, { at: now });
+  // The mark names the owner (the room's key is the owner's park key, so its record's `sub` is always the owner):
+  // with no record to read, the owner is still let in, for instance before a fresh park reaches the registry.
+  if (rec?.r?.wk === ROYAL_WK) await storage.put(ROYAL_SEEN_KEY, { at: now, sub: rec.sub });
   const seen = rec ? null : await storage.get(ROYAL_SEEN_KEY);
   const royalSeen = !!seen && now - (seen.at ?? 0) < PARK_TTL_MS;
-  const verdict = royalRoomVerdict(rec, { subject, staff, royalSeen });
+  const verdict = royalRoomVerdict(rec, { subject, staff, royalSeen, seenOwner: royalSeen ? seen.sub ?? null : null });
   return /** @type {Record<string, string>} */ (ROYAL_ROOM_REFUSALS)[verdict] ?? null;
 }

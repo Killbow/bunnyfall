@@ -6,9 +6,13 @@
 import { sealRoyalDeed, ROYAL_DEED_V, ROYAL_DEED_SIG_HEADER, ROYAL_DEED_POST_MS, ROYAL_WK } from '../../../src/net/royalWagon/royalDeed.js';
 import { ID_RE } from '../../../src/net/identityToken.js';
 import { royalRuns } from '../../../src/net/royalWagon/royalWagonLaw.js';
+import { ONLINE_CHECKPOINT_MS } from '../../../src/saves/onlineCheckpoint.js';
 
 // A failed ask (no answer, a refusal) is asked again after this long, so a service that is down costs one post a minute.
 export const ROYAL_DEED_RETRY_MS = 60_000;
+// A no is asked again after this long: a royal just bought reaches the service at the next online checkpoint.
+// While it is asked again, the old no stands.
+export const ROYAL_DEED_NO_MS = ONLINE_CHECKPOINT_MS;
 // The accounts a room remembers; the oldest is forgotten first.
 export const ROYAL_DEEDS_MAX = 512;
 
@@ -47,9 +51,15 @@ function deedOf(room, sub, now = Date.now()) {
   /** @type {Map<string, { owns: boolean|null, p: Promise<boolean|null>|null, retryAt: number }>} */
   const deeds = (room._royalDeeds ??= new Map());
   const had = deeds.get(sub);
-  if (had && (had.owns !== null || had.p || now < had.retryAt)) return had;
+  if (had && (had.owns === true || had.p || now < had.retryAt)) return had;
   const e = had ?? { owns: null, p: null, retryAt: 0 };
-  e.p = askDeed(room, sub).then((owns) => { e.owns = owns; e.p = null; if (owns === null) e.retryAt = Date.now() + ROYAL_DEED_RETRY_MS; return owns; });
+  e.p = askDeed(room, sub).then((owns) => {
+    e.p = null;
+    if (owns === null) { e.retryAt = Date.now() + ROYAL_DEED_RETRY_MS; return e.owns; }
+    e.owns = owns;
+    if (owns === false) e.retryAt = Date.now() + ROYAL_DEED_NO_MS;
+    return owns;
+  });
   deeds.delete(sub);
   deeds.set(sub, e);
   while (deeds.size > ROYAL_DEEDS_MAX) deeds.delete(/** @type {string} */ (deeds.keys().next().value));
@@ -86,7 +96,7 @@ export async function royalParkRecord(room, a, r, runs, waitMs = ROYAL_DEED_POST
   if (typeof a?.sub !== 'string' || !ID_RE.test(a.sub)) return plain;
   const e = deedOf(room, a.sub);
   let owns = e?.owns ?? null;
-  if (owns === null && e?.p) {
+  if (owns !== true && e?.p) {
     let timer;
     owns = await Promise.race([e.p, new Promise((done) => { timer = setTimeout(() => done(null), waitMs); })]);
     clearTimeout(timer);

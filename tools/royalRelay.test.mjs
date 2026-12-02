@@ -351,3 +351,100 @@ test('the hello asks the gate right after the private-room check', () => {
   const gate = src.indexOf('royalRoomAdmits(this, a.key, who.subject, isStaff(who.glyphs) || !!who.hid, now)');
   assert.ok(owned > 0 && gate > owned && gate - owned < 80);
 });
+
+// ---- Fix round 1 --------------------------------------------------------------------------------------------------
+
+const { ROYAL_DEED_NO_MS } = await import('../server/src/world/royalDeed.js');
+const { ONLINE_CHECKPOINT_MS } = await import('../src/saves/onlineCheckpoint.js');
+const { createCaravanVisitLink, caravanRefusalOf } = await import('../src/net/caravanVisitLink.js');
+
+test('a no is asked again after an online checkpoint, and the old no stands meanwhile', async () => {
+  const saves = { [STRANGER]: [CARAVAN_SAVE] };
+  const { env, posts } = deedEnv(accounts(saves));
+  const room = new FakeRoom(env);
+  assert.equal(royalOwns(room, STRANGER), null);
+  await settle();
+  assert.equal(royalOwns(room, STRANGER), false);
+  const e = room._royalDeeds.get(STRANGER);
+  assert.equal(ROYAL_DEED_NO_MS, ONLINE_CHECKPOINT_MS);
+  assert.ok(Math.abs(e.retryAt - (Date.now() + ROYAL_DEED_NO_MS)) < 1000, 'a no expires after a checkpoint');
+  assert.equal(royalOwns(room, STRANGER), false);
+  assert.equal(posts.length, 1, 'not asked again before it expires');
+  // The stranger buys a royal; the next checkpoint carries it to the service.
+  saves[STRANGER] = [ROYAL_SAVE];
+  e.retryAt = 0;
+  assert.equal(royalOwns(room, STRANGER), false, 'while asked again, the old no stands');
+  assert.ok(e.p, 'asked again once expired');
+  // A park record waits for the fresh answer instead of the stale no.
+  assert.equal((await royalParkRecord(room, { sub: STRANGER }, hvRec(3), true)).wk, 3);
+  assert.equal(posts.length, 2, 'one more post');
+  assert.equal(royalOwns(room, STRANGER), true);
+});
+
+test('a save that cannot be read is no answer, not a no', async () => {
+  const { env } = deedEnv(accounts());
+  const db = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ obj: 'gone/0' }] }) }) }) };
+  const sealedReq = async (s) => {
+    const sealed = await sealRoyalDeed({ v: ROYAL_DEED_V, id: 'fedcba9876543210', at: Date.now(), s }, KEYS.privateKey, { subtle: crypto.subtle });
+    return new Request(DEED_URL, { method: 'POST', headers: { [ROYAL_DEED_SIG_HEADER]: sealed.sig }, body: sealed.body });
+  };
+  const ctx = (bucket) => ({ db, env: {}, bucket, subtle: crypto.subtle, nowS: Math.floor(Date.now() / 1000), publicKey: KEYS.publicKey });
+  assert.deepEqual(await royalDeedAnswer(ctx({ get: async () => { throw new Error('bucket down'); } }), await sealedReq(OWNER)), { error: 'save-unread' });
+  assert.deepEqual(await royalDeedAnswer(ctx({ get: async () => null }), await sealedReq(OWNER)), { error: 'save-unread' });
+  assert.deepEqual(await royalDeedAnswer(ctx(undefined), await sealedReq(OWNER)), { error: 'saves-closed' });
+  // The relay hears the refusal as no answer: the royal kind passes, a park record is stored plain, it asks again later.
+  const throwing = new FakeRoom({ ...env, ACCOUNTS: { fetch: async (req) => { const r = await royalDeedAnswer(ctx({ get: async () => { throw new Error('x'); } }), req); return new Response(JSON.stringify(r), { status: 'error' in r ? 503 : 200 }); } } });
+  const said = await foesSay(throwing, OWNER, hvRec(3));
+  await settle();
+  assert.equal(royalOwns(throwing, OWNER), null, 'no answer, not false');
+  const again = await foesSay(throwing, OWNER, hvRec(3));
+  assert.equal(again.fanned.message, again.message, 'the live royal still passes');
+  assert.equal(said.fanned.message, said.message);
+});
+
+test('a failed park read lets the hello go on as before; the owner is let in with no record', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3));
+  assert.equal(await w.hello(STRANGER), 'private room');
+  const fetchOf = w.room.env.ROOMS.get;
+  // The registry throws, then answers 500: unknown, so admitted (today's behaviour).
+  w.room.env.ROOMS.get = () => ({ fetch: async () => { throw new Error('room away'); } });
+  assert.equal(await w.hello(STRANGER), null, 'a throwing read admits');
+  w.room.env.ROOMS.get = () => ({ fetch: async () => new Response('no', { status: 500 }) });
+  assert.equal(await w.hello(STRANGER), null, 'a 500 admits');
+  w.room.env.ROOMS.get = fetchOf;
+  // A read that works and finds nothing is gone, for a stranger; the owner the room last read is still let in
+  // (a fresh park not yet at the registry).
+  await w.unpark();
+  assert.equal(await w.hello(STRANGER), 'the caravan has moved on');
+  assert.equal(await w.hello(OWNER), null, 'the owner, with no record to read');
+  assert.equal(royalRoomVerdict(null, { subject: OWNER, royalSeen: true, seenOwner: OWNER }), 'admit');
+  assert.equal(royalRoomVerdict(null, { subject: STRANGER, royalSeen: true, seenOwner: OWNER }), 'refuse-gone');
+  assert.equal(royalRoomVerdict(null, { subject: null, royalSeen: true, seenOwner: null }), 'refuse-gone');
+});
+
+test('a refused visitor is told why and steps outside, once', () => {
+  const room = 'caravan:0123456789abcdef01234567';
+  const v = { k: '0123456789abcdef01234567', at: [X, 0, Z], privateRoom: room, cabinOwner: 'Owner' };
+  class Session { join() {} tick() {} leave() {} }
+  const heard = [];
+  let answer = false;
+  const link = createCaravanVisitLink({ onGone: (why) => { heard.push(why); return answer; }, Session });
+  const main = { terminal: true, room, error: 'private room', url: 'wss://x', id: 'me' };
+  link.tick(main, v);
+  assert.deepEqual(heard, ['refused']);
+  answer = true;
+  link.tick(main, v);
+  assert.deepEqual(heard, ['refused', 'refused'], 'asked again while the visit could not be left');
+  link.tick(main, v);
+  assert.deepEqual(heard, ['refused', 'refused'], 'told once');
+  link.tick(main, null);
+  link.tick({ ...main, error: 'the caravan has moved on' }, v);
+  assert.deepEqual(heard.at(-1), 'gone');
+  assert.equal(caravanRefusalOf({ ...main, error: 'busy' }, v), null, 'another refusal is not the caravan\'s');
+  assert.equal(caravanRefusalOf({ ...main, terminal: false }, v), null, 'a live session');
+  assert.equal(caravanRefusalOf({ ...main, room: CELL }, v), null, 'another room');
+  // The words said: the door shut for a private refusal, moved on for a gone one.
+  const src = readFileSync(new URL('../src/net/onlineSessionWorld.js', import.meta.url), 'utf8');
+  assert.match(src, /why === 'refused' \? CARAVAN_VISIT_TEXT\.shut\(owner\)/);
+});

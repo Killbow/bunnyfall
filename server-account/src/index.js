@@ -216,7 +216,7 @@ const service = {
       if (path === ROYAL_DEED_PATH) {
         if (request.method !== 'POST') return no('method', 405, origin);
         const r = await royalDeedAnswer({ ...ctx, env, bucket: env.SAVES }, request);
-        return 'error' in r ? no(r.error, r.error === 'too-large' ? 413 : 401, origin) : json(r, 200, origin);
+        return 'error' in r ? no(r.error, r.error === 'too-large' ? 413 : r.error === 'deed-signature' ? 401 : 503, origin) : json(r, 200, origin);
       }
 
       if (SAFE_OPEN_ROUTES.has(path)) {
