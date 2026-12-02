@@ -3,13 +3,14 @@
 import { createMerchantYards } from './merchantYards/merchantYardsHost.js';
 import { createPortHost } from '../travel/portHost.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
+import { hubAtMapId } from './regionHubs.js';
 
 /** @param {any} shared */
 export function createPortHostsWorld(shared) {
   const {
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
-    uploadRecordFrame, walkMode,
+    uploadRecordFrame, walkMode, regionHubs,
   } = shared;
   shared.merchantYards = createMerchantYards({
     renderer, getTexture, uploadRecordFrame, collider: () => collider,
@@ -36,6 +37,7 @@ export function createPortHostsWorld(shared) {
     say: (text) => townTalk.say(text), midText: (text) => setMidScreenText(text),
     mend: () => mendAtYard(),
     bench: () => openYardBench(),
+    capital: (site) => hubAtMapId(regionHubs, site.mapId) != null,   // ROYAL-WAGON: the fourth coach stands at a capital's yard
   });
   shared.portHost = createPortHost({
     renderer, getTexture, uploadRecordFrame, collider: () => collider,

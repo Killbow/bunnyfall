@@ -7295,7 +7295,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
-    uploadRecordFrame, walkMode,
+    uploadRecordFrame, walkMode, regionHubs,
     get merchantYards() { return merchantYards; }, set merchantYards(v) { merchantYards = v; },
     get modes() { return modes; },
     get playerSpawned() { return playerSpawned; },

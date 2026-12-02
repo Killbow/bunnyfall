@@ -66,13 +66,14 @@ function turnedBox(cx, cz, forward, size, center) {
   return { positions, indices };
 }
 
-/** @param {{ renderer?: any, getTexture?: ((archive: number) => Promise<any>)|null, uploadRecordFrame?: ((archive: number, record: number, frame: number) => void)|null, sites: () => Array<{key: string, kind: string, x: number, z: number, yaw: number, comp?: number, mapId?: number, regionIndex?: number, keeper: {name: string, sex: string, variant: number}, race: string}>, groundAt: (x: number, z: number) => number, collider?: () => any, eye?: () => (number[]|null), feet?: () => (number[]|null), horseArt?: (() => boolean)|null, showWagon?: ((r: any, texRemap: any, position: number[], rotation: number[], kind: string) => boolean)|null, wagonBox?: ((kind: string) => (number[]|null))|null, open?: (site: any, mode: 'Buy'|'Sell', name?: string) => boolean, say?: (text: string) => void, midText?: (text: string) => void, now?: () => number, mend?: (site: any) => boolean, bench?: (site: any) => boolean, }} deps */
+/** @param {{ renderer?: any, getTexture?: ((archive: number) => Promise<any>)|null, uploadRecordFrame?: ((archive: number, record: number, frame: number) => void)|null, sites: () => Array<{key: string, kind: string, x: number, z: number, yaw: number, comp?: number, mapId?: number, regionIndex?: number, keeper: {name: string, sex: string, variant: number}, race: string}>, groundAt: (x: number, z: number) => number, collider?: () => any, eye?: () => (number[]|null), feet?: () => (number[]|null), horseArt?: (() => boolean)|null, showWagon?: ((r: any, texRemap: any, position: number[], rotation: number[], kind: string) => boolean)|null, wagonBox?: ((kind: string) => (number[]|null))|null, open?: (site: any, mode: 'Buy'|'Sell', name?: string) => boolean, say?: (text: string) => void, midText?: (text: string) => void, now?: () => number, mend?: (site: any) => boolean, bench?: (site: any) => boolean, capital?: (site: any) => boolean, }} deps */
 export function createMerchantYards({
   renderer = null, getTexture = null, uploadRecordFrame = null, sites, groundAt, collider = () => null,
   eye = () => null, feet = () => null, horseArt = null, showWagon = null, wagonBox = null,
   open = () => false, say = () => {}, midText = () => {}, now = () => performance.now(),
   mend = () => false,
   bench = () => false,
+  capital = () => false,
 }) {
   /** @type {Map<string, any>} */
   const yards = new Map();
@@ -175,7 +176,7 @@ export function createMerchantYards({
     yards.delete(key);
   }
   function stand(site) {
-    const P = yardPoints(site.kind);
+    const P = yardPoints(site.kind, { capital: capital(site) });
     const y = {
       site, key: site.key, bucket: `yard:${site.key}`, at: null, matrix: null, colAt: null, colWagons: 0, wagonsIn: 0,
       groundY: NaN, groundAt: [NaN, NaN, -Infinity, NaN], targets: null, box: null,

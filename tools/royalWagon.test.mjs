@@ -1048,3 +1048,15 @@ test('a member the world gates from the wagon is told, stays and never jumps', a
   assert.deepEqual(calls, []);
   assert.deepEqual(said, [`${ROYAL_TEXT.gated} ${PTT.stay}`]);
 });
+
+// Final review 9: the fourth display coach stands only at a capital's transport yard, with the switch on.
+import { yardPoints, WAGON_YARD, WAGON_YARD_ROYAL } from '../src/world/merchantYards/merchantYardModels.js';
+test('the royal display coach stands only at a capital\'s yard, with the switch on', () => {
+  assert.equal(yardPoints('transport', { capital: true, runs: true }).wagons, WAGON_YARD_ROYAL);
+  assert.equal(yardPoints('transport', { capital: false, runs: true }).wagons, WAGON_YARD.wagons, 'a hamlet shows three');
+  assert.equal(yardPoints('transport', { capital: true, runs: false }).wagons, WAGON_YARD.wagons);
+  assert.equal(yardPoints('transport').wagons, WAGON_YARD.wagons);
+  assert.deepEqual(yardPoints('stable', { capital: true, runs: true }).wagons, []);
+  const ph = readFileSync(new URL('../src/world/portHostsWorld.js', import.meta.url), 'utf8');
+  assert.match(ph, /capital: \(site\) => hubAtMapId\(regionHubs, site\.mapId\) != null/);
+});
