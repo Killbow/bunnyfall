@@ -1117,8 +1117,8 @@ test('the scan lists the royal pieces after the catalogue, sized, without renami
   const got = scan.entries(), want = [...decorCatalogue(collectDecor([oneBlock()])), HALL_BOARD_ENTRY];
   assert.deepEqual(got.slice(0, want.length).map((e) => e.name), want.map((e) => e.name));
   assert.deepEqual(got.slice(0, want.length).map((e) => e.key), want.map((e) => e.key));
-  assert.equal(got.length, want.length + 5);
-  const royal = got.slice(-5);
+  assert.equal(got.length, want.length + 5 + 13, 'then the royal five and the thirteen home pieces');
+  const royal = got.slice(want.length, want.length + 5);
   assert.deepEqual(royal.map((e) => e.model), ROYAL_DECOR_PIECES.map((p) => p.model));
   for (const e of royal) {
     assert.ok(e.group, `${e.name} is grouped`);

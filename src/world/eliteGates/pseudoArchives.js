@@ -57,6 +57,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(38990, 'tools/abyssLab.js', 'LAB_ARCHIVE', 'port', "the abyss lab's walls and floor"),
   N(56790, 'world/townStandIns.js', 'TOWN_CLUTTER_ARCHIVE', 'data', "the towns' clutter Daggerfall's blocks name"),
   N(99184, 'world/royalDecorArt.js', 'ROYAL_DECOR_ARCHIVE', 'port', "the Royal Caravan's royal pieces: desk, bookcase, telescope, tapestry, chaise and the zone B lantern"),
+  N(99185, 'world/homeDecorArt.js', 'HOME_DECOR_ARCHIVE', 'port', 'the home pieces: hearth, armchair, round table, rugs, wall shelf, candelabra, canopy bed, fern, lectern, wardrobe, banner, footstool'),
   N(112358, 'systems/handheldTorches.js', 'DROPPED_ARCHIVE', 'mod', 'Handheld Torches: a dropped torch'),
   N(112359, 'systems/handheldTorches.js', 'SPRITE_ARCHIVE', 'mod', 'Handheld Torches: the held torch'),
   N(112360, 'combat/shieldWidget.js', 'SHIELD_ARCHIVE_FIRST', 'mod', 'the shields: buckler, round, kite, tower', 112363),

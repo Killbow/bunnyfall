@@ -4,6 +4,7 @@
 // hangs from its origin), its front towards -z, and painted from royalDecorArt.js. They are registered as custom models
 // and listed after the scanned catalogue (decorScan.js); decorRoomEntries offers them wherever furniture is offered.
 import { MeshBench, planarUv, prism, add, sub, scl, norm, cross } from './galleonMesh.js';
+import { TILE, UP, meshOf, block, cushion, turned, bead } from './decorMeshKit.js';
 import { ROYAL_DECOR_ARCHIVE, DECOR_TEX as T, SPINE_STRIPS, royalDecorTextures } from './royalDecorArt.js';
 import { registerCustomModel } from './customModels.js';
 import { addVendorTextures } from '../render/textureReplacement.js';
@@ -31,55 +32,6 @@ const nameOf = (id) => ({
 export const ROYAL_LANTERN_HANG = Object.freeze([0, -0.31, 0]);
 
 /** @typedef {[number, number, number]} V3 */
-const TILE = [0.4, 0.4];
-const UP = /** @type {V3} */ ([0, 1, 0]);
-
-/** @param {MeshBench} b @param {string} name */
-function meshOf(b, name) {
-  const g = b.finish();
-  if (!g) throw new Error(`${name} is empty`);
-  const subMeshes = g.subMeshes.map((s, i) => ({ textureArchive: g.slots[i].archive, textureRecord: g.slots[i].record, startIndex: s.startIndex, primitiveCount: s.primitiveCount }));
-  return { name, positions: g.positions, normals: g.normals, uvs: g.uvs, indices: g.indices, subMeshes, doors: [] };
-}
-
-// An axis-aligned block from `lo` to `hi`. `uv(p, n)` lays its picture (planar, by TILE, unless given); faces whose
-// outward normal is in `skip` are left out.
-function block(b, rec, lo, hi, { uv = null, skip = [], tile = TILE } = {}) {
-  const [x0, y0, z0] = lo, [x1, y1, z1] = hi, P = (i, j, k) => /** @type {V3} */ ([[x0, x1][i], [y0, y1][j], [z0, z1][k]]);
-  const sides = [
-    [[1, 0, 0], [P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1)]], [[-1, 0, 0], [P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)]],
-    [[0, 1, 0], [P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)]], [[0, -1, 0], [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)]],
-    [[0, 0, 1], [P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)]], [[0, 0, -1], [P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)]],
-  ];
-  for (const [n, pts] of sides) {
-    if (skip.some((s) => s[0] === n[0] && s[1] === n[1] && s[2] === n[2])) continue;
-    b.poly(rec, pts, pts.map((p) => (uv ? uv(p, n) : planarUv(p, n, tile))), n);
-  }
-}
-
-// A cushion or slab with its top edges bevelled by `c`: four upright sides, four bevels and the top.
-function cushion(b, rec, [x0, y0, z0], [x1, y1, z1], c) {
-  const yb = y1 - c, top = [[x0 + c, y1, z0 + c], [x1 - c, y1, z0 + c], [x1 - c, y1, z1 - c], [x0 + c, y1, z1 - c]];
-  const foot = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], waist = foot.map((p) => [p[0], yb, p[2]]);
-  const face = (pts, n) => b.poly(rec, pts, pts.map((p) => planarUv(p, n, TILE)), n);
-  face(top, [0, 1, 0]);
-  for (let k = 0; k < 4; k++) {
-    const k1 = (k + 1) % 4, out = norm(sub(add(waist[k], waist[k1]), add(top[k], top[k1])).map((v, i) => (i === 1 ? 0 : v)));
-    face([foot[k], foot[k1], waist[k1], waist[k]], out);
-    face([waist[k], waist[k1], top[k1], top[k]], norm(add(out, [0, 1, 0])));
-  }
-}
-
-// A turned leg through `pts` with radii `rs`, each joint a smooth prism.
-function turned(b, rec, pts, rs, sides = 8) {
-  for (let i = 0; i + 1 < pts.length; i++) prism(b, rec, pts[i], pts[i + 1], rs[i], rs[i + 1], sides, { smooth: true, caps: [i === 0, i === pts.length - 2] });
-}
-// A small bead or finial: a double cone about `c` along `axis`.
-function bead(b, rec, c, axis, r, h, sides = 8) {
-  const a = norm(axis);
-  prism(b, rec, sub(c, scl(a, h)), c, 0, r, sides, { smooth: true, caps: [false, false] });
-  prism(b, rec, c, add(c, scl(a, h)), r, 0, sides, { smooth: true, caps: [false, false] });
-}
 
 // --- The writing desk: walnut, gold-trimmed, a star chart inlaid in its top, an inkwell and a quill. -------------------
 function deskModel() {

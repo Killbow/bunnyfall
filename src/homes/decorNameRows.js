@@ -1008,4 +1008,19 @@ export const DECOR_NAME_ROWS = Object.freeze({
   m991842: ['Brass Telescope', 'misc', 'stars royal'],
   m991843: ['Star Tapestry', 'wall', 'royal hanging'],
   m991844: ['Royal Chaise', 'seating', 'royal sofa couch'],
+
+  // --- The home pieces (homeDecorModels.js, named by their own module; these give their groups)
+  m991850: ['Stone hearth', 'hearths', 'fire firepit fireplace cook pot tripod'],
+  m991851: ['Padded armchair', 'seating', 'chair seat cushion'],
+  m991852: ['Round table', 'tables', 'dining jug'],
+  m991853: ['Woven rug, violet', 'floor', 'carpet mat'],
+  m991854: ['Woven rug, round', 'floor', 'carpet mat circle'],
+  m991855: ['Wall shelf with jars', 'shelves', 'jars pots shelf'],
+  m991856: ['Standing candelabra', 'lights', 'candles candle stand'],
+  m991857: ['Canopy bed', 'beds', 'four poster sleep curtains'],
+  m991858: ['Potted fern', 'plants', 'plant pot green'],
+  m991859: ['Reading lectern', 'shelves', 'book stand desk'],
+  m991860: ['Painted wardrobe', 'storage', 'cupboard closet chest clothes'],
+  m991861: ['Hanging banner', 'wall', 'flag standard heraldry'],
+  m991862: ['Footstool', 'seating', 'stool ottoman'],
 });

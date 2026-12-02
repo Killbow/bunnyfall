@@ -3,19 +3,20 @@ import { isBedModel } from '../mods/rrRealism.js';
 import { classicModelIdOf } from '../world/customModels.js';
 import { isHearthFlat } from '../systems/survival/hearth.js';
 import { IIL_FIREPLACE_MODELS } from '../render/improvedInteriorLighting.js';
+import { HOME_BED_MODELS, HOME_HEARTH_MODELS } from '../world/homeDecorModels.js';
 
 export const COOKING_STATION = 'cooking';
 
 // A placed bed is slept in whenever pressed, unlike the room's own beds, which need Roleplay Realism bed sleeping.
 export function decorBed(piece) {
   if (!piece || piece.storage || piece.station || piece.model == null) return false;
-  return isBedModel(classicModelIdOf(piece.model));
+  return HOME_BED_MODELS.has(Number(piece.model)) || isBedModel(classicModelIdOf(piece.model));
 }
 
 export function decorHearth(piece) {
   if (!piece || piece.storage) return false;
   if (piece.station) return piece.station === COOKING_STATION;
-  if (piece.model != null) return IIL_FIREPLACE_MODELS.has(classicModelIdOf(piece.model));
+  if (piece.model != null) return HOME_HEARTH_MODELS.has(Number(piece.model)) || IIL_FIREPLACE_MODELS.has(classicModelIdOf(piece.model));
   return Array.isArray(piece.flat) && isHearthFlat(piece.flat[0], piece.flat[1]);
 }
 
