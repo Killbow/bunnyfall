@@ -921,3 +921,19 @@ test('a normal trip in the same case still journeys to the leader\'s new pixel, 
   assert.deepEqual(h.log.travel[0].pixel, { x: 70, y: 80 });
   assert.ok(h.log.fare > 0);
 });
+
+// Final review 1: the Royal Tourney's relay flag (royalOk, world148) and the wagon's (royalWagonOk, world283) are two.
+import { welcomeFrame } from '../src/net/onlineFrames/welcome.js';
+test('a world200 relay keeps the Royal Tourney flag and not the Royal Wagon one; world283 keeps both', () => {
+  const sessionAt = (v) => {
+    const t = { _halo: new Map(), _welcomed: new Set(), _rooms: new Map(), _rfOn: new Map(), peers: new Map(), welcomes: 0 };
+    const s = new Proxy(t, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && k.startsWith('_') ? () => ({}) : undefined), set: (o, k, v2) => { o[k] = v2; return true; } });
+    welcomeFrame.call(s, { v, peers: [] }, 'hub', 1000, true);
+    return t;
+  };
+  const old = sessionAt('world200');
+  assert.equal(old.royalOk, true, 'the Tourney runs on world200');
+  assert.equal(old.royalWagonOk, false, 'the wagon needs world283');
+  const now = sessionAt('world283');
+  assert.deepEqual([now.royalOk, now.royalWagonOk], [true, true]);
+});

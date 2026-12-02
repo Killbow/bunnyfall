@@ -89,7 +89,7 @@ export function welcomeFrame(m, room, now, primary) {
   else { const h = this._halo.get(room); if (h) h.sevOk = relaySupportsStaffEvents(relayV); }
   if (primary) this.riteOk = relaySupportsRite(relayV);   // WB12d: the cell keeps the rite - an older relay closes the socket on `rite`
   else { const h = this._halo.get(room); if (h) h.riteOk = relaySupportsRite(relayV); }
-  if (primary) this.royalOk = relaySupportsRoyal(relayV);   // ROYAL-WAGON: the yards sell it only to a relay that keeps it
+  if (primary) this.royalWagonOk = relaySupportsRoyal(relayV);   // ROYAL-WAGON: the yards sell it only to a relay that keeps it (royalOk is the Royal Tourney's)
   if (primary) this.engineOk = relaySupportsEngine(relayV);   // BUNNYFALL (2026-12-02, engine fall): an `ef` word only to a relay that knows it
   if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
   else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }
