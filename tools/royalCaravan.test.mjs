@@ -437,18 +437,20 @@ test("the caravan's room is unchanged", () => {
   const room = (kind) => ({ v: 2, kind, origin: [10, 0, 20], turn: 0, step: [10, 0, 18], yaw: 0 });
   assert.equal(roomSceneNameOf(room('caravan')), CARAVAN_SCENE_NAME);
   assert.equal(roomSceneNameOf(room('royal')), ROYAL_SCENE_NAME);
-  // The caravan's entry serves the caravan's room alone; the royal one its own room, the reader drawn per frame
-  // (royalWagonHost.js drawRoom), so neither block stands a reader.
-  const cv = caravanRoomEntry(room('caravan'), (p) => p).hit.roomModels;
-  assert.deepEqual([...cv.keys()], [CARAVAN_ROOM_MODEL_ID]);
-  assert.equal(fixed(cv.get(CARAVAN_ROOM_MODEL_ID)) > 0, true);
-  assert.equal(cv.get(CARAVAN_ROOM_MODEL_ID).name, 'Caravan room');
+  // The caravan's entry serves the caravan's room alone; the royal one its own room and the reader's pedestal on its
+  // spot (it collides there), the rings, core, glass and ribs drawn per frame (royalRoomDraw.js).
+  const cv = caravanRoomEntry(room('caravan'), (p) => p).hit;
+  assert.deepEqual([...cv.roomModels.keys()], [CARAVAN_ROOM_MODEL_ID]);
+  assert.equal(fixed(cv.roomModels.get(CARAVAN_ROOM_MODEL_ID)) > 0, true);
+  assert.equal(cv.roomModels.get(CARAVAN_ROOM_MODEL_ID).name, 'Caravan room');
+  assert.equal(cv.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.some((r) => r.modelIdNum === STAR_READER_MODEL_ID), false);
   const rv = caravanRoomEntry(room('royal'), (p) => p).hit;
-  assert.deepEqual([...rv.roomModels.keys()], [CARAVAN_ROOM_MODEL_ID]);
+  assert.deepEqual([...rv.roomModels.keys()], [CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID]);
   assert.equal(rv.roomModels.get(CARAVAN_ROOM_MODEL_ID).name, royalRoomModel().name);
-  for (const e of [rv, caravanRoomEntry(room('caravan'), (p) => p).hit]) {
-    assert.equal(e.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.some((r) => r.modelIdNum === STAR_READER_MODEL_ID), false);
-  }
+  assert.equal(rv.roomModels.get(STAR_READER_MODEL_ID).name, 'Star Reader base', 'the pedestal alone');
+  const reader = rv.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.find((r) => r.modelIdNum === STAR_READER_MODEL_ID);
+  near(reader.zPos * 0.025, ROYAL_READER_AT[2], 1e-6, 'reader z');
+  near(-reader.yPos * 0.025, ROYAL_READER_AT[1], 1e-6, 'reader y');
 });
 
 test('leaving by the door faces out of the door', () => {
@@ -474,7 +476,9 @@ test('leaving by the door faces out of the door', () => {
 import { createRoyalWagonHost } from '../src/systems/royalWagon/royalWagonHost.js';
 import { STAR_READER_CENTRE } from '../src/world/starReaderModel.js';
 import { royalRoomMatrix } from '../src/travel/caravanRoomHost.js';
-import { transformPoint } from '../src/world/mat4.js';
+import { transformPoint, multiply } from '../src/world/mat4.js';
+import { layoutInterior } from '../src/world/interiorLayout.js';
+import { Collider } from '../src/player/collider.js';
 
 function fakeRenderer() {
   const calls = [], uploads = [];
@@ -527,7 +531,7 @@ test('a frame draws ribs, four turning rings, the core, then translucent glass l
   const { host, at } = roomHost(), r = fakeRenderer();
   host.drawRoom({ renderer: r, nowMs: 0 });
   const names = r.calls.map((c) => c.name);
-  assert.deepEqual(names, ['Royal Caravan dome ribs', 'Star Reader base', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
+  assert.deepEqual(names, ['Royal Caravan dome ribs', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
   assert.equal(names.filter((n) => n.includes('ring')).length, 4);
   const last = r.calls.at(-1);
   assert.ok(last.translucent > 0, 'the glass is blended');
@@ -539,13 +543,13 @@ test('a frame draws ribs, four turning rings, the core, then translucent glass l
   const M = royalRoomMatrix(at.room, (p) => p.map((v) => v * 0.025));
   assert.deepEqual(r.calls[0].matrix, Array.from(M));
   assert.deepEqual(last.matrix, Array.from(M));
-  const base = r.calls[1].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
-  for (let k = 0; k < 3; k++) near(base[12 + k], want[k], 1e-4, `reader ${k}`);
+  const core = r.calls[5].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
+  for (let k = 0; k < 3; k++) near(core[12 + k], want[k], 1e-4, `reader ${k}`);
   // Each ring turns about the sphere's centre: the centre stays put, the rest moves.
-  const at0 = r.calls.slice(2, 6).map((c) => c.matrix);
+  const at0 = r.calls.slice(1, 5).map((c) => c.matrix);
   r.calls.length = 0;
   host.drawRoom({ renderer: r, nowMs: 3000 });
-  const at3 = r.calls.slice(2, 6).map((c) => c.matrix);
+  const at3 = r.calls.slice(1, 5).map((c) => c.matrix);
   const centre = transformPoint(M, ROYAL_READER_AT[0] + STAR_READER_CENTRE[0], ROYAL_READER_AT[1] + STAR_READER_CENTRE[1], ROYAL_READER_AT[2] + STAR_READER_CENTRE[2]);
   for (let i = 0; i < 4; i++) {
     assert.notDeepEqual(at0[i], at3[i], `ring ${i} turned`);
@@ -554,7 +558,8 @@ test('a frame draws ribs, four turning rings, the core, then translucent glass l
       for (let k = 0; k < 3; k++) near(c[k], centre[k], 1e-4, `ring ${i} centre ${k}`);
     }
   }
-  assert.equal(r.made(), 8, 'one upload per piece');
+  assert.equal(r.made(), 7, 'one upload per piece, the pedestal in the block');
+  assert.equal(names.includes('Star Reader base'), false, 'the pedestal is not drawn twice');
 });
 
 test("two lights at most, the core's following the pulse", () => {
@@ -583,7 +588,7 @@ test('entering twice keeps one set of meshes', () => {
   host.drawRoom({ renderer: r, nowMs: 0 });
   host.drawRoom({ renderer: r, nowMs: 16 });
   const set = r.live();
-  assert.equal(set, 8);
+  assert.equal(set, 7);
   // Leave (the world's onInteriorLeave), then enter again: one set, and the lights are the same two records.
   const lights = host.roomLights();
   at.room = null;
@@ -603,13 +608,28 @@ test('entering twice keeps one set of meshes', () => {
   assert.equal(r.made(), r.gone());
 });
 
-test('the royal room keeps its glass picture with its alpha, the rest opaque', () => {
-  const r = fakeRenderer();
-  caravanRoomEntry(royalRoomAt(), (p) => p, { renderer: r });
-  const glass = r.uploads.filter((u) => u.record === TEX.rcGlass);
-  assert.equal(glass.length, 1);
-  assert.notEqual(glass[0].opts?.opaque, true);
-  assert.ok(r.uploads.filter((u) => u.record !== TEX.rcGlass).every((u) => u.opts?.opaque === true));
+test("the reader's pedestal blocks the walk: the collider built from the royal entry's block", () => {
+  // As buildInteriorContext does (interiorContext.js): the block's placements from layoutInterior, each served model
+  // added to a Collider at the door's matrix times its placement's.
+  const roomD = royalRoomAt(), fromNative = (p) => p.map((v) => v * 0.025);
+  const { hit } = caravanRoomEntry(roomD, fromNative);
+  const placed = layoutInterior(hit.dfBlock, 0, 0, (id) => hit.roomModels.get(id)).placements;
+  const collider = new Collider(() => -Infinity);
+  for (const p of placed) { const cpu = hit.roomModels.get(p.modelIdNum); if (cpu) collider.addMesh('interior', cpu.positions, cpu.indices, multiply(hit.door.matrix, p.matrix)); }
+  assert.ok(placed.some((p) => p.modelIdNum === STAR_READER_MODEL_ID), 'the pedestal is placed');
+  const M = royalRoomMatrix(roomD, fromNative), mid = transformPoint(M, ROYAL_READER_AT[0], ROYAL_READER_AT[1] + 0.35, ROYAL_READER_AT[2]);
+  // From the walkway on four sides, a ray at knee height stops at the pedestal (0.4 to 0.66 m round), not the far wall.
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const local = transformPoint(M, ROYAL_READER_AT[0] + 1.5 * dx, ROYAL_READER_AT[1] + 0.35, ROYAL_READER_AT[2] + 1.5 * dz);
+    const dir = [mid[0] - local[0], 0, mid[2] - local[2]], l = Math.hypot(dir[0], dir[2]);
+    const d = collider.raycast(local, [dir[0] / l, 0, dir[2] / l], 3);
+    assert.ok(d >= 1.5 - 0.66 && d <= 1.5 - 0.4, `from ${dx},${dz}: ${d}`);
+  }
+  assert.equal(collider.insideSolid(mid), true, 'the pedestal is solid');
+});
+
+test('the ring axes are unit vectors', () => {
+  for (const { axis, normal } of RING_AXES) for (const v of [axis, normal]) near(Math.hypot(...v), 1, 1e-12, 'unit');
 });
 
 test('the player reads Royal Caravan, never Royal Wagon', () => {

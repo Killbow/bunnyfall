@@ -348,13 +348,15 @@ test('a royal room descriptor reads as a wagon room; a cart never does', () => {
   assert.equal(caravanDescriptorAt(at, (p) => p).kind, 'royal');
   assert.equal(caravanDescriptorAt({ ...at, kind: undefined }, (p) => p).kind, 'caravan');
 });
-test('neither room block holds a Star Reader record: the royal reader is drawn per frame (royalWagonHost.js drawRoom)', () => {
+test("the royal room block holds the Star Reader's pedestal record; the caravan room does not", () => {
   const recs = (b) => b.rmbBlock.subRecords[0].interior.block3dObjectRecords;
   const plain = caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
   assert.deepEqual(recs(plain).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
   const royal = caravanRoomEntry(ROOM('royal'), (p) => p);
-  assert.deepEqual(recs(royal.hit.dfBlock).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
-  assert.equal(royal.hit.roomModels.has(STAR_READER_MODEL_ID), false);
+  const r3 = recs(royal.hit.dfBlock);
+  assert.deepEqual(r3.map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID]);
+  assert.equal(royal.hit.dfBlock.rmbBlock.subRecords[0].interior.header.num3dObjectRecords, 2);
+  assert.ok(royal.hit.roomModels.get(STAR_READER_MODEL_ID)?.indices.length > 0, 'the pedestal model is served');
   const caravan = caravanRoomEntry(ROOM('caravan'), (p) => p);
   assert.deepEqual(recs(caravan.hit.dfBlock).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
   assert.equal(caravan.hit.roomModels.has(STAR_READER_MODEL_ID), false);

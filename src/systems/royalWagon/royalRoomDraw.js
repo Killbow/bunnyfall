@@ -1,8 +1,9 @@
 // @ts-check
 // ROYAL CARAVAN (2026-12-02): the royal room's per-frame pieces. The interior frame draws the room's opaque block, then
 // the game's own sky over what nothing claimed (worldModes.js, under royalWagonHost.js skyIndoors), then this: the
-// dome's brass ribs, the Star Reader's pedestal, its four rings each turned by elapsed time about the sphere's centre,
-// its core, and last the dome's glass, blended. The meshes go up once per room entry and are released on leaving
+// dome's brass ribs, the Star Reader's four rings each turned by elapsed time about the sphere's centre,
+// its core, and last the dome's glass, blended. The reader's pedestal stands in the room's block (caravanRoomHost.js),
+// where it collides and shows on the automap, so it is not drawn here. The meshes go up once per room entry and are released on leaving
 // (world.js onInteriorLeave -> leaveRoom) or when another room or renderer takes their place. Two lights: a warm
 // lantern over zone B (zone A has the block's hanging lantern) and the core's glow, its strength the core's pulse.
 import { starReaderParts, ringTurns, corePulse, RING_AXES, STAR_READER_CENTRE } from '../../world/starReaderModel.js';
@@ -20,7 +21,7 @@ const CENTRE_AT = Object.freeze([0, 1, 2].map((k) => ROYAL_READER_AT[k] + STAR_R
 
 // A rotation of `a` radians about the unit axis `u`, about the point `c`: T(c) * R * T(-c), column-major, into `out`.
 function turnAbout(out, u, a, c) {
-  const [x, y, z] = u, co = Math.cos(a), si = Math.sin(a), t = 1 - co;
+  const l = Math.hypot(u[0], u[1], u[2]) || 1, x = u[0] / l, y = u[1] / l, z = u[2] / l, co = Math.cos(a), si = Math.sin(a), t = 1 - co;
   const r = [t * x * x + co, t * x * y + si * z, t * x * z - si * y, t * x * y - si * z, t * y * y + co, t * y * z + si * x, t * x * z + si * y, t * y * z - si * x, t * z * z + co];
   out[0] = r[0]; out[1] = r[1]; out[2] = r[2]; out[3] = 0;
   out[4] = r[3]; out[5] = r[4]; out[6] = r[5]; out[7] = 0;
@@ -49,7 +50,7 @@ export function createRoyalRoomDraw(deps) {
     const roomM = royalRoomMatrix(room, deps.fromNative);
     if (!roomM || !renderer?.createMesh) return null;
     const parts = starReaderParts(), up = (/** @type {any} */ cpu) => renderer.createMesh(cpu);
-    const gpu = { ribs: up(royalRoomRibs()), base: up(parts.base), core: up(parts.core), glass: up(royalRoomGlass()) };
+    const gpu = { ribs: up(royalRoomRibs()), core: up(parts.core), glass: up(royalRoomGlass()) };
     const readerM = multiply(roomM, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...ROYAL_READER_AT, 1]));
     const lp = transformPoint(roomM, ...LANTERN_AT), cp = transformPoint(roomM, ...CENTRE_AT);
     held = {
@@ -71,7 +72,6 @@ export function createRoyalRoomDraw(deps) {
       const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000, turns = ringTurns(t), pulse = corePulse(t);
       for (let k = 0; k < 3; k++) s.core.color[k] = CORE_COLOR[k] * pulse;
       if (s.gpu.ribs) renderer.drawMesh(s.gpu.ribs, s.roomM, null);
-      if (s.gpu.base) renderer.drawMesh(s.gpu.base, s.readerM, null);
       // The rings and the core move every frame, so they keep out of the shadow record (no cube rebuilt per frame).
       s.rings.forEach((m, i) => { if (m) renderer.drawMesh(m, multiply(s.readerM, turnAbout(s.turn, RING_AXES[i].axis, turns[i], STAR_READER_CENTRE), s.ringM[i]), null, { noShadow: true }); });
       if (s.gpu.core) renderer.drawMesh(s.gpu.core, s.readerM, null, { noShadow: true });
