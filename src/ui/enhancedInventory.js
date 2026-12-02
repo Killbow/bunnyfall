@@ -16,7 +16,7 @@ import { setHotbarDropMode, hotbarSlotNode, hotbarTakesItem, hotbarDropItem, hot
   hotbarShownSlotOf, setHotbarPick } from './enhancedHotbar.js';
 import { registerQuickAct } from './plusPad.js';
 import { EQUIP_SLOTS } from '../characters/paperdoll.js';
-import { openSkinLooks } from './skinLooksPanel.js';
+import { openSkinLooks, skinLooksOpen } from './skinLooksPanel.js';
 import { lookHideable, lookHiddenOf, toggleLookHidden } from '../characters/lookHidden.js';
 import { dfWornEquipment } from '../formats/mwItemMap.js';
 import { hasDaggerfallArrows } from '../combat/fpArm.js';
@@ -2790,6 +2790,8 @@ function fatePickAt(id) {
 }
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // The Looks window on top of the pack hears its own Escape (src/ui/skinLooksPanel.js).
+  if (e.key === 'Escape' && skinLooksOpen()) return;
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   // This is a capture listener on the window, so it hears Escape before the menu's document listener.

@@ -6,8 +6,12 @@ import { SKIN_SITUATIONS } from '../net/skinLaw.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { selfSiteUrl } from '../net/selfHost.js';
 import { t } from './textManager.js';
+import { skinWindowStyle } from './skinsMenu.js';
 
 const STYLE_ID = 'bf-skinlooks-style';
+const WIN_ID = 'bf-skinlooks-win';
+/** Closes the open Looks window, if any. @type {(() => void)|null} */
+let _shut = null;
 const CSS = `
 .bf-looks { color: #e8e2d0; font: 14px/1.45 system-ui, sans-serif; }
 .bf-looks h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #d9b45a; }
@@ -66,6 +70,11 @@ export function createSaveQueue(send) {
   };
 }
 
+/** Closes the Looks window (the world calls it on teardown). */
+export function closeSkinLooks() { _shut?.(); }
+/** True while the Looks window is open. */
+export const skinLooksOpen = () => _shut != null;
+
 /** @typedef {{ defaultSkin: string|null, rules: Record<string, string> }} LooksWork */
 
 /**
@@ -85,16 +94,25 @@ export function pruneLooks(work, approved) {
  * @param {{ looks?: ReturnType<typeof currentSkinLooks>, doc?: Document }} [deps]
  */
 export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {}) {
+  skinWindowStyle(doc);
   if (!doc.getElementById(STYLE_ID)) { const s = doc.createElement('style'); s.id = STYLE_ID; s.textContent = CSS; doc.head.append(s); }
+  const open = doc.getElementById(WIN_ID);
+  if (open) { open.focus?.(); return open; }
   const el = (/** @type {string} */ tag, /** @type {string} */ text = '', /** @type {string} */ cls = '') => { const e = doc.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const win = el('div', '', 'bf-skinwin');
+  win.id = WIN_ID; win.tabIndex = -1;
   const card = el('div');
   const body = el('div', '', 'bf-looks');
   const foot = el('div', '', 'foot');
   const up = /** @type {HTMLAnchorElement} */ (el('a', t('skins.looks.manage', 'Upload or manage skins')));
   up.href = selfSiteUrl('skins.html'); up.target = '_blank'; up.rel = 'noopener';
   const close = /** @type {HTMLButtonElement} */ (el('button', t('skins.menu.close', 'Close'))); close.type = 'button';
-  const shut = () => win.remove();
+  const view = doc.defaultView;
+  // Escape closes this window only: heard first on the window, it goes no further (the pack checks skinLooksOpen).
+  const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key !== 'Escape') return; e.stopPropagation(); e.preventDefault(); shut(); };
+  const shut = () => { view?.removeEventListener('keydown', onKey, true); win.remove(); if (_shut === shut) _shut = null; };
+  view?.addEventListener('keydown', onKey, true);
+  _shut = shut;
   close.onclick = shut;
   win.addEventListener('click', (e) => { if (e.target === win) shut(); });
   foot.append(up, close);
