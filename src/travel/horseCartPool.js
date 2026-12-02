@@ -22,7 +22,7 @@ import { hccWireRecord, validHccRecord, hccRecordKey, easeToward, HCC_WIRE_KIND 
 import { eventGroundAt } from '../worldEvents/eventGround.js';
 import { decodePng } from '../render/textureReplacement.js';
 import { toColor32 } from '../formats/color32Order.js';
-import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamSidesOf, TEAM, rigGrowOf, driverSeatFor, SHELL_CLEAR_M } from '../world/wagonModels.js';
+import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamLayoutOf, TEAM, rigGrowOf, driverSeatFor, SHELL_CLEAR_M } from '../world/wagonModels.js';
 import { seatRigInput, seatTopByte } from '../player/seatPose.js';
 import { newRope, stepRope, tubeModel, tubeInto, tubeVertexCount, ROPE } from './wagonRopes.js';
 import { wagonArt, WAGON_ARCHIVE, wagonLookArt, isGlassRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, lookRecord, TEX as WAGON_TEX } from '../world/wagonArt.js';
@@ -52,7 +52,8 @@ export const CARAVAN_ENTER_ROW = 'wagon:enter';
 export const CARAVAN_VISIT_ROW = 'caravan:visit';
 export const CARAVAN_ENTRY_ROW = 'caravan:entry';
 export const KEY_WAGON = 'hccWagon', KEY_FOLLOWING_WAGON = 'hccFollowingWagon', KEY_HORSE = 'hccHorse';
-export const TEAM_MAX = 3;
+// Room for the longest team `teamOf` can return: the lone horse plus a royal team of four.
+export const TEAM_MAX = 5;
 export { WAGON_HOVER_TEXT, HORSE_BOX_CENTER, HORSE_BOX_SIZE };
 export const peerKey = (owner, what) => `hccPeer:${owner}:${what}`;
 export const ownedLine = (who) => (who ? `Owned by ${who}` : 'Owned by another player');
@@ -768,18 +769,21 @@ export function createHorseCartPool({
     t.at = [...hitch];
     return t.walk;
   }
-  function drivenHorse(hitch, fwd, x, walk, g, drawn) {
-    const q = [hitch[0] + fwd[2] * x, hitch[1], hitch[2] - fwd[0] * x];
+  // A horse of the team at its place in `teamLayoutOf`: `x` across the pole and `back` behind the hitch.
+  function drivenHorse(hitch, fwd, { x, back }, walk, g, drawn, slot) {
+    const q = [hitch[0] + (fwd[2] * x - fwd[0] * back) * g, hitch[1], hitch[2] - (fwd[0] * x + fwd[2] * back) * g];
     const gy = groundYAt(q, 0);
-    return { position: [q[0], Number.isFinite(gy) ? gy : hitch[1] - 0.9, q[2]], forward: fwd, frame: walk?.animationFrame ?? 0, walking: !!walk?.walking, g, drawn, hitched: true, side: x };
+    return { position: [q[0], Number.isFinite(gy) ? gy : hitch[1] - 0.9, q[2]], forward: fwd, frame: walk?.animationFrame ?? 0, walking: !!walk?.walking, g, drawn, hitched: true, side: x * g, slot };
   }
-  function parkedPairHorse(w, parts) {
+  // The owner's horses other than the lone one stand at their team places beside his parked wagon.
+  function parkedTeamHorse(w, parts, slot) {
+    const { x, back } = teamLayoutOf(w.model)[slot];
     const fwd = poleForward({ rotation: w.rotation }, parts, w.turn?.steer ?? 0);
     const base = parts.bogie ? (() => { const k = quatRotate(w.rotation, parts.bogie.kingpin); return [w.position[0] + k[0], w.position[1], w.position[2] + k[2]]; })() : w.position;
-    const reach = hitchOf(w.model) - (parts.bogie?.wheelbase ?? 0);
-    const q = [base[0] + fwd[0] * reach + fwd[2] * TEAM.side, w.position[1], base[2] + fwd[2] * reach - fwd[0] * TEAM.side];
+    const reach = hitchOf(w.model) - (parts.bogie?.wheelbase ?? 0) - back;
+    const q = [base[0] + fwd[0] * reach + fwd[2] * x, w.position[1], base[2] + fwd[2] * reach - fwd[0] * x];
     const gy = groundYAt(q, 0);
-    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: true, side: TEAM.side };
+    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: true, side: x, slot };
   }
   function teamOf(owner, s = owner === '' ? shown() : null, dt = 0, grows = _lastGrows) {
     const held = _held.get(owner) ?? null;
@@ -790,27 +794,33 @@ export function createHorseCartPool({
     const lone = mine ? s?.horse ?? null : p?.horse && p.shownHorse ? { ...p.horse, position: p.shownHorse, frame: p.walk?.animationFrame ?? 0 } : null;
     const f = w ? drawnFrameOf(owner, grows, mine ? s : undefined) : null;
     const parts = f ? partsOf(w.model) : null;
-    const pair = !!parts?.driver && wagonHorsesOf(w.model) === 2;
+    const pair = !!parts?.driver && wagonHorsesOf(w.model) >= 2;
+    const layout = pair ? teamLayoutOf(w.model) : [{ x: 0, back: 0 }];
     const hitch = w?.kind === HCC_WIRE_KIND.Trailing ? f?.hitch ?? null : null;
     if (f && parts && hitch) {
       const fwd = poleForward(f, parts, mine ? w.turn?.steer ?? 0 : p.turn?.steer ?? 0);
       const walk = teamWalk(owner, hitch, dt, f.g);
-      return pair ? teamSidesOf(w.model).map((x) => drivenHorse(hitch, fwd, x * f.g, walk, f.g, true)) : [drivenHorse(hitch, fwd, 0, walk, f.g, false)];
+      return layout.map((l, i) => drivenHorse(hitch, fwd, l, walk, f.g, pair, i));
     }
     _teamWalk.delete(owner);
     const out = [];
     const inHarness = !!lone && !!w && (w.kind === HCC_WIRE_KIND.Following || (w.kind === HCC_WIRE_KIND.Deployed && !!w.hitched));
-    if (held) return lone && !inHarness ? [{ ...lone, g: 1, drawn: true, hitched: false, side: 0 }] : [];
+    if (held) return lone && !inHarness ? [{ ...lone, g: 1, drawn: true, hitched: false, side: 0, slot: 0 }] : [];
     if (inHarness && parts) {
-      const sides = pair ? teamSidesOf(w.model) : [0];
-      for (const x of mine && pair && (horses?.() ?? 1) < 2 ? sides.slice(0, 1) : sides) {
+      // The owner short of horses shows only those he has, at least the lone one.
+      const placed = mine ? layout.slice(0, Math.max(1, horses?.() ?? 1)) : layout;
+      placed.forEach(({ x, back }, slot) => {
         const f0 = lone.forward;
-        out.push({ ...lone, position: [lone.position[0] + f0[2] * x, lone.position[1], lone.position[2] - f0[0] * x], g: 1, drawn: true, hitched: true, side: x });
-      }
+        const q = [lone.position[0] + f0[2] * x - f0[0] * back, lone.position[1], lone.position[2] - f0[0] * x - f0[2] * back];
+        const gy = back ? groundYAt(q, 0) : null;
+        out.push({ ...lone, position: [q[0], Number.isFinite(gy) ? gy : q[1], q[2]], g: 1, drawn: true, hitched: true, side: x, slot });
+      });
       return out;
     }
-    if (lone) out.push({ ...lone, g: 1, drawn: true, hitched: false, side: 0 });
-    if (mine && pair && w?.kind === HCC_WIRE_KIND.Deployed && (horses?.() ?? 1) >= 2) out.push(parkedPairHorse(w, parts));
+    if (lone) out.push({ ...lone, g: 1, drawn: true, hitched: false, side: 0, slot: 0 });
+    if (mine && pair && w?.kind === HCC_WIRE_KIND.Deployed && (horses?.() ?? 1) >= 2) {
+      for (let slot = 1; slot < Math.min(horses?.() ?? 1, layout.length); slot++) out.push(parkedTeamHorse(w, parts, slot));
+    }
     return out;
   }
   function driverDrawn(owner, grows = _lastGrows) {
@@ -870,7 +880,7 @@ export function createHorseCartPool({
     const bogie = parts.bogie ? multiply(body, steeredMatrix(parts.bogie.kingpin, steer)) : body;
     const ends = [];
     for (const [hi, side, q, onBogie] of parts.traces) {
-      const h = team.find((t) => t.hitched && Math.sign(t.side) === Math.sign(teamSidesOf(w.model)[hi])) ?? null;
+      const h = team.find((t) => t.hitched && t.slot === hi) ?? null;
       if (!h) continue;
       ends.push({ kind: 'trace', a: horsePoint(h, [side * TEAM.collar[0], TEAM.collar[1], TEAM.collar[2]]), b: transformPoint(onBogie ? bogie : body, q[0], q[1], q[2]), g: f.g });
     }

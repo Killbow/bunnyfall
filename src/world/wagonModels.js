@@ -201,13 +201,14 @@ export const TEAM = Object.freeze({
   cartTrace: Object.freeze([0.57, 0.62, 2.2]),
   poleTip: 0.5, yokeY: 1.15,
 });
-export const teamSidesOf = (kind) => (WAGON_KINDS[kind]?.horses === 2 ? [-TEAM.side, TEAM.side] : [0]);
+// The rear pair's sides, for any kind with two horses or more.
+export const teamSidesOf = (kind) => (WAGON_KINDS[kind]?.horses >= 2 ? [-TEAM.side, TEAM.side] : [0]);
 // The royal caravan's leaders stand this far ahead of its rear pair, along the one pole.
 export const ROYAL_LEADERS_AHEAD = 5;
 const ROYAL_TEAM = Object.freeze([0, -ROYAL_LEADERS_AHEAD].flatMap((back) => [-TEAM.side, TEAM.side].map((x) => Object.freeze({ x, back }))));
 /**
  * Every horse's place in the team: `x` across and `back` metres behind the hitch (negative is ahead of it). The royal
- * caravan has two pairs on its pole; `teamSidesOf` still gives the pair the game harnesses today.
+ * caravan has two pairs on its pole, the rear pair first; `teamSidesOf` gives the rear pair.
  * @param {string} kind
  */
 export const teamLayoutOf = (kind) => (kind === 'royal' ? ROYAL_TEAM : Object.freeze(teamSidesOf(kind).map((x) => Object.freeze({ x, back: 0 }))));
@@ -226,8 +227,9 @@ export function traceRootsOf(kind) {
     for (const s of [-1, 1]) out.push(Object.freeze([0, s, Object.freeze(fromLevel(kind, [s * x, y - LIFT, z])), false]));
     return out;
   }
+  // Two roots for each horse, `[slot, side, point, onBogie]`, on its own pair's swingletree.
   const hitch = WAGON_KINDS[kind].hitch, t = TEAM.tree;
-  teamSidesOf(kind).forEach((hx, i) => { for (const s of [-1, 1]) out.push(Object.freeze([i, s, Object.freeze([hx + s * t.half, t.y - LIFT, hitch - t.back - 0.04]), true])); });
+  teamLayoutOf(kind).forEach(({ x, back }, i) => { for (const s of [-1, 1]) out.push(Object.freeze([i, s, Object.freeze([x + s * t.half, t.y - LIFT, hitch - back - t.back - 0.04]), true])); });
   return out;
 }
 
@@ -292,7 +294,7 @@ export function wagonGeometry(bake) {
   if (rear !== 2) throw new Error(`the ${kind} has ${rear} rear wheels`);
   if (front && !kingpin) throw new Error(`the ${kind} has no front axle`);
   if (front) poleGeometry(front, kind);
-  else if (teamSidesOf(kind).length === 2) poleGeometry(statics, kind);
+  else if (teamLayoutOf(kind).length >= 2) poleGeometry(statics, kind);
   const reach = axleBox ? { min: [axleBox.min[0], axleBox.min[1] - LIFT, axleBox.min[2]], max: [axleBox.max[0], axleBox.max[1] - LIFT, axleBox.max[2]] } : null;
   const bogie = front ? { geometry: lifted(front.finish()), kingpin: [kingpin[0], kingpin[1] - LIFT, kingpin[2]], wheelbase: kingpin[2] - rearZ, steerLimit: steerLimitOf(bake, kingpin), reach } : null;
   const shell = shellBox ? { min: [shellBox.min[0], shellBox.min[1] - LIFT, shellBox.min[2]], max: [shellBox.max[0], shellBox.max[1] - LIFT, shellBox.max[2]] } : null;

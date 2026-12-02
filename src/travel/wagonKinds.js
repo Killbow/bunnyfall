@@ -1,5 +1,6 @@
 // @ts-check
 import { TRANSPORT_SMALL_CART, TRANSPORT_HORSE } from '../items/itemTemplates.js';
+import { t } from '../ui/textManager.js';
 
 export const SMALL_CART_KG = 750;
 
@@ -12,7 +13,7 @@ export const WAGON_KINDS = Object.freeze({
   // Bound to its owner: it is never sold, traded or dropped. `hitch` is its rear pair's: the reference sheet stands
   // their rumps 11 m from the cabin's rear (z 9.2), and a horse's rump is 0.91 m behind where it stands. The leaders
   // stand 5 m further on (wagonModels.js teamLayoutOf), their noses near the sheet's 18.5 m.
-  royal: Object.freeze({ key: 'royal', name: 'Royal Caravan', kg: 2500, value: 100000, floor: 100000, hitch: 10.1, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 2 }),
+  royal: Object.freeze({ key: 'royal', name: 'Royal Caravan', kg: 2500, value: 100000, floor: 100000, hitch: 10.1, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 4 }),
 });
 export const WAGON_KIND_ORDER = Object.freeze(['cart', 'openWagon', 'caravan', 'royal']);
 export const validWagonKind = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(WAGON_KINDS, k) ? k : null);
@@ -41,7 +42,12 @@ export const wagonHitchOf = (kind) => WAGON_KINDS[validWagonKind(kind) ?? 'cart'
 export const wagonHorsesOf = (kind) => WAGON_KINDS[validWagonKind(kind) ?? 'cart'].horses;
 export const horseCountOf = (items) => { let n = 0; for (const it of items ?? []) if (it?.templateIndex === TRANSPORT_HORSE) n++; return n; };
 export const WAGON_TEAM_TEXT = Object.freeze({
-  short: (kind) => `Your ${WAGON_KINDS[validWagonKind(kind) ?? 'cart'].name} needs ${wagonHorsesOf(kind) === 2 ? 'two horses' : 'a horse'} to pull it. Buy another at a town's Stable.`,
+  short: (kind) => {
+    const name = WAGON_KINDS[validWagonKind(kind) ?? 'cart'].name, n = wagonHorsesOf(kind);
+    if (n >= 4) return t('wagon.team.short4', "Your {name} needs four horses to pull it. Buy more at a town's Stable.", { name });
+    if (n === 2) return t('wagon.team.short2', "Your {name} needs two horses to pull it. Buy another at a town's Stable.", { name });
+    return t('wagon.team.short1', "Your {name} needs a horse to pull it. Buy another at a town's Stable.", { name });
+  },
 });
 export function wagonTeamShort(items) {
   const kind = activeWagonKind(items);
