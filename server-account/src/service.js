@@ -315,7 +315,7 @@ export const ROUTES = new Set([
   '/v1/staff/mute', '/v1/staff/ban', '/v1/staff/unban', '/v1/staff/dismiss',
   '/v1/staff/banned',
   '/v1/staff/notes', '/v1/staff/notes/add', '/v1/staff/watch', '/v1/staff/watch/add', '/v1/staff/watch/remove', '/v1/staff/watch/events',
-  '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/board/reported', '/v1/staff/board/moderate',
+  '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate',
   '/v1/staff/market/reported',
   '/v1/staff/players', '/v1/staff/player', '/v1/staff/player/devices', '/v1/staff/player/signout', '/v1/staff/player/rename',
   '/v1/staff/data/saves', '/v1/staff/data/export', '/v1/staff/data/tables', '/v1/staff/data/query',

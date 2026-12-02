@@ -1,7 +1,7 @@
 // @ts-check
 import { displayName } from './accounts.js';
 import { findAccount } from './sanctions.js';
-import { postNotice, moderateNote } from './board.js';
+import { postNotice, removeNotice, moderateNote } from './board.js';
 import { REALM_PLAYING_S } from './realm.js';
 import { maskText } from '../../src/net/nameFilter.js';
 
@@ -16,13 +16,14 @@ export const WATCH_BIG_GOLD = 25_000;
 export const WATCH_BIG_MARKS = 25_000;
 export const STAFF_SETTINGS_BYTES = 4000;
 export const REPORTED_PAGE = 25;
+export const NOTICES_PAGE = 50;
 const READ_ROW_S = 10 * 60;
 
 export const DESK_ROUTES = Object.freeze(['/v1/staff/notes', '/v1/staff/notes/add',
   '/v1/staff/watch', '/v1/staff/watch/add', '/v1/staff/watch/remove', '/v1/staff/watch/events',
   '/v1/staff/settings', '/v1/staff/settings/save',
-  '/v1/staff/notice', '/v1/staff/board/reported', '/v1/staff/board/moderate', '/v1/staff/market/reported']);
-const ADMIN_ONLY = Object.freeze(['/v1/staff/notice', '/v1/staff/board/reported', '/v1/staff/board/moderate', '/v1/staff/market/reported']);
+  '/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate', '/v1/staff/market/reported']);
+const ADMIN_ONLY = Object.freeze(['/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate', '/v1/staff/market/reported']);
 
 const LOOKS = Object.freeze(['ember', 'iliac', '8bit']);
 const ORDERS = Object.freeze(['urgent', 'usual']);
@@ -257,6 +258,18 @@ export async function staffDesk(ctx, env, path, body, who, audit) {
       return r;
     }
     if (!r.repeat) await audit('notice', null, { ...detail, id: r.id }).run();
+    return r;
+  }
+
+  // The panel's Notices page: every board notice, newest first, and taking one down before it ends.
+  if (path === '/v1/staff/notices') {
+    const rows = (await db.prepare('SELECT id, subject, body, author, author_name, at, expires_at FROM board_notices ORDER BY at DESC LIMIT ?1').bind(NOTICES_PAGE).all())?.results ?? [];
+    return { notices: rows.map((n) => ({ id: n.id, subject: n.subject, body: n.body, author: n.author, authorName: n.author_name, at: n.at, until: n.expires_at, live: n.expires_at > nowS })) };
+  }
+  if (path === '/v1/staff/notice/remove') {
+    const id = typeof body.id === 'string' ? body.id.slice(0, 64) : null;
+    const r = await removeNotice({ db }, me, env, id);
+    await audit('notice-remove', null, { id }, 'error' in r ? { outcome: 'failed' } : {}).run();
     return r;
   }
 
