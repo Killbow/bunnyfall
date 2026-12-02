@@ -35,7 +35,7 @@ const finished = (/** @type {EngineLedger} */ led) => led.ph === 'held' || led.p
 
 /** @param {EngineLedger} led @param {number} at */
 function waveStarts(led, at) {
-  led.w++; led.ph = 'wave'; led.at = at;
+  led.w++; led.ph = 'wave'; led.at = at; led.kills = 0; // `kills` counts this wave's foes only
   if (!led.firstWaveAt) led.firstWaveAt = at;
   led.lv = medianLevel(levelsIn(led));
   led.wz = engineWaveSize(led.w, live(led).length);

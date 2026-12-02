@@ -11,6 +11,9 @@ export const EF_RESTAND_MS = 4000;
 export const EF_LEASH_M = 6; // a foe this far past the line walks back in and drops its chase
 export const EF_CLEAR_RESAY_MS = 1000;
 export const EF_ORPHAN_MS = 15_000; // a peer's word that it holds the site is believed this long
+// An owner that cannot act for a moment (its socket reconnecting, a halo not yet welcomed, the ground not read) keeps
+// its foes this long before it lets them go, as Starfall's owner does (STAR_ORPHAN_MS).
+export const EF_AWAY_MS = 15_000;
 // A red ember wash over the foe's lit colour (net batch tint, as the Wroth Reach washes its blighted foes purple);
 // it breathes, so the foes seem to smoulder.
 export const EF_EMBER_TINT = Object.freeze([1.45, 0.62, 0.42]);
@@ -29,7 +32,7 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
   const tint = [...EF_EMBER_TINT];
   const W = {
     site: '', n: -1, own: false, stood: 0, pending: 0, standAt: -Infinity, waveFoes: new Set(), handed: new Set(),
-    mine: new WeakSet(), counted: new WeakSet(), unsaid: 0, clearAt: -Infinity, saidClear: 0, heart: [0, 0, 0],
+    mine: new WeakSet(), counted: new WeakSet(), unsaid: 0, clearAt: -Infinity, saidClear: 0, heart: [0, 0, 0], need: 0, awayAt: NaN,
   };
   const live = () => foes?.foes ?? NONE;
 
@@ -79,7 +82,14 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     if (!W.own) return;
     for (const f of [...live()]) if (!f.puppet && !f.dead && f.site === W.site) foes.removeFoe?.(f);
     camp.unsprang?.(W.site);
-    W.own = false; W.stood = 0; W.waveFoes.clear(); W.handed.clear(); W.unsaid = 0;
+    W.own = false; W.stood = 0; W.waveFoes.clear(); W.handed.clear(); W.unsaid = 0; W.need = 0; W.awayAt = NaN;
+  }
+  // The wave's dead are counted and its living held to the circle, whether or not this frame can speak.
+  function keep() {
+    for (const f of W.waveFoes) {
+      if (f.dead) { if (!W.counted.has(f)) { W.counted.add(f); W.unsaid++; } continue; }
+      leash(f);
+    }
   }
   function own(st) {
     if (!W.own) {
@@ -90,22 +100,23 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     if (!W.pending) claim();
     if (W.pending) return;
     const t = now();
-    if (W.stood === st.w && !W.waveFoes.size && t - W.standAt >= EF_RESTAND_MS) W.stood = 0;
+    // Foes that never landed are stood again; a wave that needed none is not.
+    if (W.stood === st.w && W.need > 0 && !W.waveFoes.size && t - W.standAt >= EF_RESTAND_MS) W.stood = 0;
     if (W.stood !== st.w) {
       W.stood = st.w; W.waveFoes.clear(); W.unsaid = 0; W.saidClear = 0;
       for (const f of W.handed) if (!f.dead) W.waveFoes.add(f);
       W.handed.clear();
-      const count = Math.max(0, st.wz - st.kn - W.waveFoes.size);
-      const careers = engineWaveFoes(st.n, st.w, count, st.lv);
+      // `kn` is this wave's kills (the ledger law counts each wave from 0)
+      W.need = Math.max(0, st.wz - st.kn - W.waveFoes.size);
+      const careers = engineWaveFoes(st.n, st.w, W.need, st.lv);
       stand(careers, engineStandPlaces(st.n, st.w, careers.length), st.lv);
-      return;
+      if (W.need > 0) return;
     }
-    for (const f of W.waveFoes) {
-      if (f.dead) { if (!W.counted.has(f)) { W.counted.add(f); W.unsaid++; } continue; }
-      leash(f);
-    }
+    keep();
     while (W.unsaid > 0 && say({ k: 'kill', w: st.w })) W.unsaid--;
-    const cleared = W.waveFoes.size > 0 && !W.unsaid && [...W.waveFoes].every((f) => f.dead);
+    // Cleared once every foe it stood or took over is dead, or at once when the wave needed none (an owner taking
+    // over after every kill was said, before the clear was).
+    const cleared = !W.pending && !W.unsaid && (W.waveFoes.size > 0 || W.need === 0) && [...W.waveFoes].every((f) => f.dead);
     if (cleared && W.saidClear !== st.w && t - W.clearAt >= EF_CLEAR_RESAY_MS) {
       W.clearAt = t;
       if (say({ k: 'clear', w: st.w })) W.saidClear = st.w;
@@ -114,24 +125,30 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
 
   return {
     /**
-     * One frame of the waves at a fall. `st` is the relay's state of it (or null); `owner` that this client spawns.
-     * @param {string} site the fall's foe site (engineSiteId)
-     * @param {number[]} heart the circle's centre, in scene metres
-     * @param {any} st
+     * One frame of the waves at a fall. `owner`: the relay's `ow` while this client is in and alive (false lets the
+     * foes go at once). `able`: it can act this frame (false for longer than EF_AWAY_MS lets them go).
+     * @param {string} site the fall's foe site (engineSiteId) @param {number[]} heart the circle's centre (scene m)
+     * @param {any} st the relay's state of the fall, or null
      * @param {boolean} owner
+     * @param {boolean} [able]
      */
-    tick(site, heart, st, owner) {
+    tick(site, heart, st, owner, able = true) {
       if (site !== W.site) { letGo(); W.site = site; W.stood = 0; }
       W.heart = heart;
       const phase = st?.p;
-      if (owner && st && phase === P_WAVE) own(st);
-      else if (!owner || !st || phase >= P_BOSS) letGo();
+      if (owner && st && phase === P_WAVE) {
+        if (able) { W.awayAt = NaN; own(st); }
+        else if (W.own) {
+          if (!Number.isFinite(W.awayAt)) W.awayAt = now();
+          if (now() - W.awayAt >= EF_AWAY_MS) letGo(); else keep();
+        }
+      } else if (!owner || !st || phase >= P_BOSS) letGo();
       // Everyone's copy of the fall's foes smoulders, the owner's and the ones streamed to this client.
       const k = 1 + EF_EMBER_PULSE * Math.sin(now() / 260);
       tint[0] = EF_EMBER_TINT[0] * k; tint[1] = EF_EMBER_TINT[1] * k; tint[2] = EF_EMBER_TINT[2] * k;
       for (const f of live()) if (f.site === site && f.batch) f.batch.tint = tint;
     },
     drop() { letGo(); W.site = ''; },
-    state: () => ({ site: W.site, own: W.own, stood: W.stood, pending: W.pending, wave: W.waveFoes.size, alive: [...W.waveFoes].filter((f) => !f.dead).length, unsaid: W.unsaid, saidClear: W.saidClear }),
+    state: () => ({ site: W.site, own: W.own, stood: W.stood, pending: W.pending, wave: W.waveFoes.size, alive: [...W.waveFoes].filter((f) => !f.dead).length, unsaid: W.unsaid, saidClear: W.saidClear, need: W.need }),
   };
 }

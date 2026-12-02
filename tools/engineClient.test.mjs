@@ -186,44 +186,113 @@ test('ef frames in: the site from the hub alone, the fall\'s state from a cell a
   assert.deepEqual(got, [['site', 'chat:world'], ['st', 'world:1,1']]);
 });
 
-test('the owner stands the wave at the fall\'s level, says each kill once, and the clear', async () => {
-  const spawned = [], said = [];
+function fakeFoes() {
+  const spawned = [];
   const foes = {
     foes: [],
     spawnFoe(career, pos, o) { const f = { mobileType: career, site: o.site, level: o.level, dead: false, puppet: null, ai: { feet: [...pos] }, batch: {} }; spawned.push(f); foes.foes.push(f); return Promise.resolve(f); },
     removeFoe(f) { foes.foes.splice(foes.foes.indexOf(f), 1); },
     reclaimSite() {},
   };
-  let t = 0;
-  const waves = createEngineWaves({ foes, now: () => t, grantOk: () => true, standOn: () => ({ y: 0, hitDist: 0.2 }), camp: {}, say: (w) => { said.push(w); return true; } });
-  const site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
-  const st = { n: N, px: 1, py: 2, p: P('wave'), w: 1, wz: 5, kn: 1, lv: 17, me: 1, ow: 1 };
-  waves.tick(site, heart, st, true);
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(spawned.length, 4, 'wz less the kills already counted');
-  assert.ok(spawned.every((f) => f.level === 17 && f.site === site));
-  assert.ok(spawned.every((f) => f.batch.tint), 'star-touched');
-  spawned[0].dead = true; spawned[1].dead = true;
-  t += 100; waves.tick(site, heart, st, true);
-  t += 100; waves.tick(site, heart, st, true);
-  assert.deepEqual(said, [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }]);
+  return { foes, spawned, alive: () => foes.foes.filter((f) => !f.dead) };
+}
+const settle = () => new Promise((r) => setTimeout(r, 0));
+function owner({ t0 = 0 } = {}) {
+  const pool = fakeFoes(), said = [], clock = { t: t0 };
+  // The relay's side, as the ledger law keeps it: `kn` is this wave's kills.
+  const relay = { kn: 0 };
+  const waves = createEngineWaves({ foes: pool.foes, now: () => clock.t, grantOk: () => true, standOn: () => ({ y: 0, hitDist: 0.2 }), camp: {},
+    say: (w) => { said.push(w); if (w.k === 'kill') relay.kn++; return true; } });
+  return { ...pool, said, clock, relay, waves };
+}
+
+test('the owner stands each wave at the fall\'s level from the relay\'s per-wave kills, says each kill once, and the clear', async () => {
+  const O = owner(), site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
+  const st = (w, wz, lv) => ({ n: N, px: 1, py: 2, p: P('wave'), w, wz, kn: O.relay.kn, lv, me: 1, ow: 1 });
+  const tick = (s, dt = 100) => { O.clock.t += dt; O.waves.tick(site, heart, s(), true); };
+  // Wave 1: one kill already counted by a previous owner
+  O.relay.kn = 1;
+  tick(() => st(1, 5, 17));
+  await settle();
+  assert.equal(O.spawned.length, 4, 'wz less this wave\'s kills');
+  assert.ok(O.spawned.every((f) => f.level === 17 && f.site === site));
+  assert.ok(O.spawned.every((f) => f.batch.tint), 'star-touched');
+  O.spawned[0].dead = true; O.spawned[1].dead = true;
+  tick(() => st(1, 5, 17)); tick(() => st(1, 5, 17));
+  assert.deepEqual(O.said, [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }]);
   // A foe that strays past the leash walks back in
-  spawned[2].ai.feet = [EF_CIRCLE_R + 10, 0, 0];
-  t += 100; waves.tick(site, heart, st, true);
-  assert.ok(spawned[2].ai.follow?.efLeash);
-  spawned[2].ai.feet = [2, 0, 0];
-  t += 100; waves.tick(site, heart, st, true);
-  assert.equal(spawned[2].ai.follow, null);
-  spawned[2].dead = true; spawned[3].dead = true;
-  t += 2000; waves.tick(site, heart, st, true);
-  assert.deepEqual(said.slice(2), [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }, { k: 'clear', w: 1 }]);
-  t += 2000; waves.tick(site, heart, st, true);
-  assert.equal(said.length, 5, 'the clear is said once');
-  // Handed on: a client that is no longer the owner lets the live ones go
-  const st2 = { ...st, w: 2, kn: 0, wz: 3 };
-  t += 100; waves.tick(site, heart, st2, true);
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(foes.foes.filter((f) => !f.dead).length, 3);
-  waves.tick(site, heart, { ...st2, ow: 0 }, false);
-  assert.equal(foes.foes.filter((f) => !f.dead).length, 0);
+  O.spawned[2].ai.feet = [EF_CIRCLE_R + 10, 0, 0];
+  tick(() => st(1, 5, 17));
+  assert.ok(O.spawned[2].ai.follow?.efLeash);
+  O.spawned[2].ai.feet = [2, 0, 0];
+  tick(() => st(1, 5, 17));
+  assert.equal(O.spawned[2].ai.follow, null);
+  O.spawned[2].dead = true; O.spawned[3].dead = true;
+  tick(() => st(1, 5, 17), 2000);
+  assert.deepEqual(O.said.slice(2), [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }, { k: 'clear', w: 1 }]);
+  assert.equal(O.relay.kn, 5);
+  tick(() => st(1, 5, 17), 2000);
+  assert.equal(O.said.length, 5, 'the clear is said once');
+  // Waves 2 and 3: the law starts each wave's count at 0, so each stands its full size
+  for (const [w, wz] of [[2, 6], [3, 7]]) {
+    O.relay.kn = 0;
+    const before = O.spawned.length, saidBefore = O.said.length;
+    tick(() => st(w, wz, 18));
+    await settle();
+    assert.equal(O.spawned.length - before, wz, `wave ${w} stands all ${wz}`);
+    for (const f of O.spawned.slice(before)) f.dead = true;
+    tick(() => st(w, wz, 18), 2000);
+    assert.equal(O.relay.kn, wz);
+    assert.deepEqual(O.said.slice(saidBefore).at(-1), { k: 'clear', w });
+    assert.equal(O.said.slice(saidBefore).filter((x) => x.k === 'kill').length, wz);
+  }
+  // Handed on: the relay's `ow: 0` lets the live ones go at once
+  O.relay.kn = 0;
+  tick(() => st(4, 3, 18));
+  await settle();
+  assert.equal(O.alive().length, 3);
+  O.waves.tick(site, heart, { ...st(4, 3, 18), ow: 0 }, false);
+  assert.equal(O.alive().length, 0);
+});
+
+test('an owner taking over a wave whose every kill is counted says the clear at once', async () => {
+  const O = owner(), site = engineSiteId(N, 1, 2);
+  O.relay.kn = 5;
+  O.waves.tick(site, [0, 0, 0], { n: N, px: 1, py: 2, p: P('wave'), w: 2, wz: 5, kn: 5, lv: 9, me: 1, ow: 1 }, true);
+  await settle();
+  assert.equal(O.spawned.length, 0);
+  assert.deepEqual(O.said, [{ k: 'clear', w: 2 }]);
+  O.clock.t += 6000;
+  O.waves.tick(site, [0, 0, 0], { n: N, px: 1, py: 2, p: P('wave'), w: 2, wz: 5, kn: 5, lv: 9, me: 1, ow: 1 }, true);
+  await settle();
+  assert.equal(O.spawned.length, 0, 'nothing is stood again');
+  assert.equal(O.said.length, 1);
+});
+
+test('a moment the owner cannot act pauses the wave; only a long one, or the relay, lets it go', async () => {
+  const O = owner(), site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
+  const st = { n: N, px: 1, py: 2, p: P('wave'), w: 1, wz: 4, kn: 0, lv: 9, me: 1, ow: 1 };
+  O.waves.tick(site, heart, st, true, true);
+  await settle();
+  assert.equal(O.alive().length, 4);
+  // A reconnect: not able for 14 s, a foe dies meanwhile
+  for (let i = 0; i < 14; i++) { O.clock.t += 1000; O.waves.tick(site, heart, st, true, false); }
+  O.spawned[0].dead = true;
+  O.clock.t += 500; O.waves.tick(site, heart, st, true, false);
+  assert.equal(O.alive().length, 3, 'the wave is kept, nothing stood again');
+  assert.equal(O.spawned.length, 4);
+  // Back: the kill counted while away is said
+  O.clock.t += 100; O.waves.tick(site, heart, st, true, true);
+  assert.deepEqual(O.said, [{ k: 'kill', w: 1 }]);
+  assert.equal(O.spawned.length, 4);
+  // Away past EF_AWAY_MS: let go
+  for (let i = 0; i < 16; i++) { O.clock.t += 1000; O.waves.tick(site, heart, st, true, false); }
+  assert.equal(O.alive().length, 0);
+  // Death or `out` (owner false) lets go at once
+  const P2 = owner(), st2 = { ...st };
+  P2.waves.tick(site, heart, st2, true, true);
+  await settle();
+  assert.equal(P2.alive().length, 4);
+  P2.clock.t += 16; P2.waves.tick(site, heart, st2, false, true);
+  assert.equal(P2.alive().length, 0);
 });

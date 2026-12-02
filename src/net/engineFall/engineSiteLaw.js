@@ -22,13 +22,15 @@ const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 export function engineCandidateNear(scan, px, py, n, avoid) {
   /** @type {{ px: number, py: number, d: number, h: number } | null} */ let best = null;
   const seen = new Set();
+  // `byRegion` already leaves out every town pixel and its neighbours (worldEvents/gateSite.js); `townAt` is each
+  // pixel's nearest town, not a town flag, so it is not read.
   for (const ids of scan?.byRegion?.values() ?? []) {
     for (const id of ids) {
       if (seen.has(id)) continue;
       seen.add(id);
       const cx = id % W, cy = Math.floor(id / W);
       const d = cheb(cx, cy, px, py);
-      if (d > EF_CALL_PX || scan.townAt?.[id]) continue;
+      if (d > EF_CALL_PX) continue;
       if (avoid.some((a) => cheb(cx, cy, a.px, a.py) < EF_APART_PX)) continue;
       const h = gateHash(n, id);
       if (!best || d < best.d || (d === best.d && (h < best.h || (h === best.h && id < best.py * W + best.px)))) best = { px: cx, py: cy, d, h };

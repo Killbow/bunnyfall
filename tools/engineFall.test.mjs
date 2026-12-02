@@ -130,6 +130,25 @@ test('the owner is handed on when the owner leaves', () => {
   assert.equal(led.kills, 1);
   assert.equal(foldEngineWord(led, 'c', { k: 'kill', w: 2 }, w1 + 3500), false);
 });
+test('kills count the current wave only, from 0 at each wave start', () => {
+  const led = fresh();
+  foldEngineWord(led, 'a', { k: 'in', lv: 20 }, T0);
+  const w1 = T0 + EF_GATHER_MS;
+  run(led, ['a'], T0, w1);
+  assert.equal(led.w, 1);
+  assert.equal(led.kills, 0);
+  for (let i = 0; i < led.wz; i++) assert.equal(foldEngineWord(led, 'a', { k: 'kill', w: 1 }, w1 + 1000 + i), true);
+  assert.equal(led.kills, led.wz);
+  assert.equal(foldEngineWord(led, 'a', { k: 'clear', w: 1 }, w1 + 2000), true);
+  assert.equal(led.kills, led.wz, 'the break keeps the count of the wave just cleared');
+  run(led, ['a'], w1 + 5000, w1 + 2000 + EF_BREAK_MS);
+  hail(led, ['a'], w1 + 2000 + EF_BREAK_MS); stepEngine(led, w1 + 2000 + EF_BREAK_MS);
+  assert.equal(led.ph, 'wave');
+  assert.equal(led.w, 2);
+  assert.equal(led.kills, 0);
+  foldEngineWord(led, 'a', { k: 'kill', w: 2 }, w1 + 2000 + EF_BREAK_MS + 100);
+  assert.equal(led.kills, 1);
+});
 test('lost 15 minutes after the first wave', () => {
   const led = fresh();
   foldEngineWord(led, 'a', { k: 'in', lv: 20 }, T0);
@@ -217,17 +236,24 @@ import { PIXEL_M } from '../src/net/gateLaw.js';
 import { PIXEL_UNITS } from '../src/net/wire.js';
 
 const pid = (px, py) => py * 1000 + px;
-const mkScan = (pixels, towns = []) => ({
-  byRegion: new Map([[1, pixels.map(([x, y]) => pid(x, y))]]),
-  townAt: Object.fromEntries(towns.map(([x, y]) => [pid(x, y), true])),
-});
+// Shaped as worldEvents/gateSite.js's scan: `byRegion` holds the wild pixels only (never a town pixel or its
+// neighbour), and `townAt` is every pixel's nearest-town index.
+const mkScan = (pixels, nearest = () => 3) => {
+  const townAt = new Int32Array(1000 * 500).fill(-1);
+  for (const [x, y] of pixels) townAt[pid(x, y)] = nearest(x, y);
+  return { byRegion: new Map([[1, Int32Array.from(pixels.map(([x, y]) => pid(x, y)))]]), towns: [], townAt };
+};
 
 test('nearest candidate within four pixels, never a town', () => {
-  const scan = mkScan([[100, 100], [102, 100], [103, 100]], [[100, 100]]);
+  // The town stands on 100,100 and its neighbour 101,100, so the scan holds neither.
+  const scan = mkScan([[102, 100], [103, 100]]);
   assert.equal(EF_CALL_PX, 4);
   assert.equal(EF_CALL_MS, 60_000);
   assert.deepEqual(engineCandidateNear(scan, 100, 100, 1, []), { px: 102, py: 100 });
   assert.deepEqual(engineCandidateNear(mkScan([[104, 96]]), 100, 100, 1, []), { px: 104, py: 96 });
+});
+test('a pixel is a candidate whichever town is its nearest', () => {
+  for (const t of [0, 1, 7, 42]) assert.deepEqual(engineCandidateNear(mkScan([[101, 99]], () => t), 100, 100, 1, []), { px: 101, py: 99 });
 });
 test('no candidate beyond four pixels', () => {
   assert.equal(engineCandidateNear(mkScan([[105, 100], [100, 95]]), 100, 100, 1, []), null);

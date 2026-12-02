@@ -35,6 +35,7 @@ export const EF_RED = Object.freeze([1.0, 0.2, 0.08]);
 export const EF_BUILD_M = 1500; // the crater is laid and made solid within this
 export const EF_DEV_SITE_MS = 5000; // dev shift only: past the call minute and this, a client with no site shows its own call
 export const EF_CASTS_KEPT_MS = 60_000;
+export const EF_CAND_RETRY_MS = 3000;
 export const EF_SAID_MS = 60_000; // the plate stays this long after a fall is decided
 
 const NONE = Object.freeze([]);
@@ -52,7 +53,8 @@ export const engineBoardRows = () => liveHost?.timerRows() ?? null;
 /** @param {any} host */
 export function createEngineFallHost(host) {
   const renderer = host.renderer ?? null;
-  const shift = Number.isFinite(host.efShift) ? host.efShift : engineShiftOf(globalThis.location?.search ?? '', EF_DEV);
+  // The dev shift, from the host or the page's `?efShift=`, and never in a production build
+  const shift = !EF_DEV ? 0 : Number.isFinite(host.efShift) ? Math.trunc(host.efShift) : engineShiftOf(globalThis.location?.search ?? '', true);
   const now = () => Date.now() + (host._sharedOffsetMs ?? 0) + shift;
   const session = () => host.online ?? null;
   const social = () => host.socialLink?.() ?? null;
@@ -96,7 +98,7 @@ export function createEngineFallHost(host) {
   }
 
   const newFall = (n) => ({
-    n, T: engineTimes(n), site: null, cand: undefined, called: false, askAt: -Infinity, st: null, said: new Set(),
+    n, T: engineTimes(n), site: null, cand: null, candAt: -Infinity, called: false, askAt: -Infinity, st: null, said: new Set(),
     inAt: -Infinity, hereAt: -Infinity, out: false, wasIn: false, wasInOnce: false, casts: new Map(), rc: [], fellSaid: false, plungeSaid: false,
   });
   function leaveFall() {
@@ -130,13 +132,14 @@ export function createEngineFallHost(host) {
     if (sp && Number.isFinite(sp.px) && Number.isFinite(sp.py)) out.push({ px: sp.px, py: sp.py });
     return out;
   }
+  // Kept once found; a miss (no wild pixel in reach yet, a star site in the way) is tried again every few seconds,
+  // since the player may still ride into reach during the call minute.
   function candidate() {
-    if (F.cand !== undefined) return F.cand;
-    const sc = scanNow(), here = host.state?.current;
-    if (!sc || !here) return null;
-    // The scan's `byRegion` already leaves out every town pixel and its neighbours; its `townAt` is each pixel's
-    // nearest town, not a town flag, so the law is handed the regions alone.
-    F.cand = engineCandidateNear(/** @type {any} */ ({ byRegion: sc.byRegion }), here.x, here.y, F.n, avoidList());
+    if (F.cand) return F.cand;
+    const t = now(), sc = scanNow(), here = host.state?.current;
+    if (!sc || !here || t - F.candAt < EF_CAND_RETRY_MS) return null;
+    F.candAt = t;
+    F.cand = engineCandidateNear(sc, here.x, here.y, F.n, avoidList());
     return F.cand;
   }
 
@@ -269,8 +272,11 @@ export function createEngineFallHost(host) {
     moments(t, d);
     cellWords(t, d);
     const st = F.st, me = st?.me === 1 && !F.out;
-    const owner = !!st && st.ow === 1 && me && alive() && d <= EF_CIRCLE_R + EF_OUT_SLACK_M && crater.known && engineReady(session(), S.cell);
-    waves.tick(S.id, crater.heart, st, owner);
+    // The relay's `ow`, `out` and death let the wave go at once; a frame that cannot act (a socket reconnecting, a
+    // halo not yet welcomed, the ground not read) only pauses it, for up to EF_AWAY_MS.
+    const owner = !!st && st.ow === 1 && me && alive();
+    const able = d <= EF_CIRCLE_R + EF_OUT_SLACK_M && crater.known && engineReady(session(), S.cell);
+    waves.tick(S.id, crater.heart, st, owner, able);
     showTracker(trackerOf(t, d));
   }
   function showTracker(model) {
