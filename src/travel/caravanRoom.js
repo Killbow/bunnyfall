@@ -20,6 +20,10 @@ export const turnGap = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180)
 export const CARAVAN_LANTERN_FLAT = Object.freeze([210, 22]);
 // The save's scene-cache key for the caravan room; changing it orphans every saved room.
 export const CARAVAN_SCENE_NAME = 'Caravan [WAGONS1]';
+// ROYAL CARAVAN: the royal kind's room is its own scene, apart from the caravan's.
+export const ROYAL_SCENE_NAME = 'Royal Caravan [ROYAL1]';
+/** The scene-cache key of a wagon room descriptor's room. */
+export const roomSceneNameOf = (room) => (room?.kind === 'royal' ? ROYAL_SCENE_NAME : CARAVAN_SCENE_NAME);
 // A negative key that no town building or ship cabin (`-uid`) uses.
 export const CARAVAN_BUILDING_KEY = -2_000_000_001;
 export const CARAVAN_TEXT = Object.freeze({

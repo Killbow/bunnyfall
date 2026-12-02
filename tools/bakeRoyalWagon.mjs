@@ -23,11 +23,11 @@ export const SCALE = 1;
 // The cabin: 8.3 x 3.7 m, walnut lower panels from 0.5 to 1.3, the floor at 0.62, the eaves at 3.1.
 const X = 1.85, ZR = -1.8, ZF = 6.5, BASE = 0.5, WAIST = 1.3, FLOOR = 0.62, EAVES = 3.1, WALL = 0.08;
 // The arched openings: windows sill to spring line, arch radius half their width; `recess` is the glass's depth.
-const WIN = Object.freeze({ sill: 1.5, spring: 2.3, half: 0.35, recess: 0.06 });
-const END_WIN = Object.freeze({ half: 0.3, x: Object.freeze([-1.1, 0, 1.1]) });
-const SIDE_WIN_Z = Object.freeze([1.7, 2.6, 4.9]);
+export const WIN = Object.freeze({ sill: 1.5, spring: 2.3, half: 0.35, recess: 0.06 });
+export const END_WIN = Object.freeze({ half: 0.3, x: Object.freeze([-1.1, 0, 1.1]) });
+export const SIDE_WIN_Z = Object.freeze([1.7, 2.6, 4.9]);
 // The door: the right side's fourth opening, 5 to 6 m along the sheet, from the floor up to its arch.
-const DOOR = Object.freeze({ z0: 3.25, z1: 4.15, spring: 2.3, out: 0.05 });
+export const DOOR = Object.freeze({ z0: 3.25, z1: 4.15, spring: 2.3, out: 0.05 });
 const ARCH_SEGMENTS = 8;
 // The dome: a drum on the roof, then a half-ellipsoid of glass in three rings of panes under brass ribs and a cap.
 const DOME = Object.freeze({ drum: 0.15, rx: 1.55, rz: 2.4, top: 4.6, ribs: 12, cols: 24, rings: 3, rows: 2, cap: 1.15, rib: 0.03 });

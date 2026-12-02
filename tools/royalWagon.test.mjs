@@ -7,7 +7,7 @@ import {
 import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS, isWagonItem, wagonKindOf } from '../src/travel/wagonKinds.js';
 import { isBound } from '../src/items/itemBound.js';
 import { seatsFor, doorFor, wagonGeometry, buildBakedWagonParts, wagonFaceSkin, rigLengthOf, MEASURED, LIFT } from '../src/world/wagonModels.js';
-import { CARAVAN_ROOM } from '../src/world/caravanRoomModel.js';
+import { ROYAL_ROOM, royalRoomModel } from '../src/world/royalRoomModel.js';
 import { TEX, LOOK_RECORDS, lookRecord, wagonLookArt, wagonArt } from '../src/world/wagonArt.js';
 import { pointsOf, boxOfPoints } from '../src/world/shipKit.js';
 import { bakeJson } from './shipBake.mjs';
@@ -142,7 +142,7 @@ test('wagonGeometry takes the royal bake on two wheels that stand on the ground'
   assert.ok(parts.door && parts.driver && !parts.bogie);
   assert.ok(parts.wheels.every((w) => !w.front));
 });
-test('the royal caravan is 10 m from its cabin\'s rear to the driver\'s box and 4.5 m wide over the wheels, and holds the caravan room', () => {
+test('the royal caravan is 10 m from its cabin\'s rear to the driver\'s box and 4.5 m wide over the wheels, and holds its own room', () => {
   const bake = royalBake();
   const all = boxOfRole(bake, () => true), wheels = boxOfRole(bake, (r) => r.startsWith('wheel') || r === 'fender');
   const body = boxOfRole(bake, (r) => r === 'body'), m = MEASURED.royal;
@@ -151,8 +151,9 @@ test('the royal caravan is 10 m from its cabin\'s rear to the driver\'s box and 
   assert.ok(Math.abs(wide - 4.5) < 0.1, `width over the wheels ${wide}`);
   assert.ok(Math.abs(body.min[2] - m.rearZ) < 1e-3 && Math.abs(body.max[2] - m.frontZ) < 1e-3);
   assert.ok(Math.abs(all.max[2] - m.noseZ) < 1e-3);
-  // The caravan's room (the royal kind's until its own) fits the cabin's floor plan.
-  const R = CARAVAN_ROOM;
+  // The royal room fits the cabin's floor plan.
+  const R = wagonRoomDims('royal');
+  assert.equal(R, ROYAL_ROOM);
   assert.ok(body.min[0] < -R.halfX && body.max[0] > R.halfX && body.min[2] < R.rearZ && body.max[2] > R.frontZ);
   assert.ok(WAGON_KINDS.royal.hitch > m.noseZ + 1, 'the team stands clear of the driver\'s box');
   assert.ok(Number.isFinite(rigLengthOf('royal')) && rigLengthOf('royal') > rigLengthOf('caravan'));
@@ -363,10 +364,12 @@ test('the royal room block holds the Star Reader record; the caravan room does n
 test('the room takes its dims, and the reader stands inside it', () => {
   const R = wagonRoomDims('royal');
   assert.ok(R.halfX > 0 && R.frontZ > R.rearZ);
-  const small = { ...R, frontZ: R.rearZ + 2 };
+  const C = wagonRoomDims('caravan'), small = { ...C, frontZ: C.rearZ + 2 };
   const z = (m) => { let hi = -Infinity; for (let i = 2; i < m.positions.length; i += 3) hi = Math.max(hi, m.positions[i]); return hi; };
   assert.ok(Math.abs(z(caravanRoomModel({ dims: small })) - small.frontZ) < 1e-5);
-  assert.ok(Math.abs(z(caravanRoomModel()) - wagonRoomDims('caravan').frontZ) < 1e-5);
+  assert.ok(Math.abs(z(caravanRoomModel()) - C.frontZ) < 1e-5);
+  // The royal room's own model: its front wall at the room's front, the door's leaf and panes on the cabin's face.
+  assert.ok(z(royalRoomModel()) > R.frontZ - 1e-5 && z(royalRoomModel()) <= MEASURED.royal.frontZ + 1e-5);
   assert.ok(STAR_READER_AT[2] < R.frontZ && STAR_READER_AT[2] > R.rearZ + 2 && Math.abs(STAR_READER_AT[1] - R.floorY) < 1e-6);
   const box = starReaderBox(ROOM('royal'), (p) => p);
   assert.ok(box.min[2] > 20 + R.rearZ && box.max[2] < 20 + R.frontZ && box.min[0] < 10 && box.max[0] > 10 && box.max[1] > box.min[1] + 1);

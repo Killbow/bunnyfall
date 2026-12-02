@@ -2,6 +2,7 @@
 import { MEASURED, LIFT, caravanSideU } from './wagonModels.js';
 import { WAGON_ARCHIVE, TEX, WAGON_TILE, SIDE_Y0, SIDE_Y1 } from './wagonArt.js';
 import { planarUv } from './galleonMesh.js';
+import { ROYAL_ROOM, ROYAL_READER_AT } from './royalRoomModel.js';
 
 const M = MEASURED.caravan;
 export const CARAVAN_WALL = 0.06;
@@ -13,10 +14,8 @@ export const CARAVAN_ROOM = Object.freeze({
   rearZ: M.rearZ + CARAVAN_WALL,
   frontZ: M.bedZ[1] - CARAVAN_WALL,
 });
-// The room each enterable kind walks into. The royal coach's cabin encloses the caravan's room whole (its body is
-// longer, wider and taller) and its windows are opaque, so it keeps the caravan's room rather than grow one
-// that could poke through the coach.
-export const WAGON_ROOM_DIMS = Object.freeze({ caravan: CARAVAN_ROOM, royal: CARAVAN_ROOM });
+// The room each enterable kind walks into: the royal caravan's is its own (royalRoomModel.js).
+export const WAGON_ROOM_DIMS = Object.freeze({ caravan: CARAVAN_ROOM, royal: ROYAL_ROOM });
 export const wagonRoomDims = (kind) => WAGON_ROOM_DIMS[kind] ?? CARAVAN_ROOM;
 export const CEILING_FACETS = 8;
 
@@ -74,5 +73,5 @@ export function caravanRoomModel({ records = null, dims = CARAVAN_ROOM } = {}) {
 
 export const CARAVAN_ENTER = Object.freeze([0, CARAVAN_ROOM.floorY, CARAVAN_ROOM.rearZ + 0.3]);
 export const CARAVAN_LANTERN = Object.freeze([0, CARAVAN_ROOM.peakY, (CARAVAN_ROOM.rearZ + CARAVAN_ROOM.frontZ) / 2]);
-// ROYAL WAGON: the Star Reader stands on the floor at the room's front end, facing the door.
-export const STAR_READER_AT = Object.freeze([0, WAGON_ROOM_DIMS.royal.floorY, WAGON_ROOM_DIMS.royal.frontZ - 1]);
+// ROYAL CARAVAN: the Star Reader's place in the royal room, under the dome (royalRoomModel.js ROYAL_READER_AT).
+export const STAR_READER_AT = ROYAL_READER_AT;

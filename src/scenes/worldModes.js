@@ -75,7 +75,7 @@ import { buildInteriorContext, seedInteriorTreasure } from './interiorContext.js
 import { sailingCabinEntry } from '../systems/naval/sailingCabinAccess.js';
 import { cabinSceneName, readSailingCabin } from '../systems/naval/sailingCabin.js';
 import { caravanRoomEntry, serveRoomModels, paintCaravanRoom } from '../travel/caravanRoomHost.js';   // WAGONS1: the caravan's room, on the cabin's door - WAGONS2: its own model
-import { CARAVAN_SCENE_NAME, CARAVAN_TEXT, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
+import { roomSceneNameOf, CARAVAN_TEXT, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
 import { wagonItemName } from '../travel/wagonKinds.js';   // WAGONS2 (FINAL AUDIT): a marked wagon's name on the keyed shelf
 import { wagonLoadedHeld } from '../trade/tradePack.js';   // WAGONS2 (AUDIT): the wagon a loaded store hangs on - FINAL AUDIT: the pack's one law
 import { caravanPaintRows } from '../travel/wagonLooks.js';   // WAGONS2: the caravan's inside, painted from the decorator
@@ -2624,7 +2624,7 @@ export function createWorldModes(host) {
   let exteriorDoor = null;
   let interiorCabin = null;   // SAILING-CABINS: this boat's private room, never the bank's scene - WAGONS1: or the caravan's (systems/caravanRoom.js; isCaravanRoom tells them apart)
   /** WAGONS1: the private room's scene-cache name - a ship cabin's by its boat, the caravan's one a character. */
-  const privateRoomSceneName = (room) => (isCaravanRoom(room) ? CARAVAN_SCENE_NAME : cabinSceneName(room.uid));
+  const privateRoomSceneName = (room) => (isCaravanRoom(room) ? roomSceneNameOf(room) : cabinSceneName(room.uid));
   /** GetNameBankOfCurrentRegion (PlayerGPS.cs:421-427) - F016. An
    *  unknown region answers Breton, which is DFU's own fallback. */
   const currentNameBank = () => getNameBankOfRegion(

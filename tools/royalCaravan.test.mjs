@@ -298,3 +298,173 @@ test('motion stays finite after a very long session', () => {
   assert.ok(Number.isFinite(c) && c >= 0.6 && c <= 1);
   assert.ok(Math.abs(corePulse(1) - corePulse(5)) < 1e-9);
 });
+
+// ---- Task 5: the royal room -------------------------------------------------------------------------------------
+import {
+  ROYAL_ROOM, ROYAL_ZONES, ROYAL_READER_AT, ROYAL_WALKWAY, ROYAL_DOOR_CLEAR, ROYAL_DOME, ROYAL_WINDOWS, ROYAL_ENTER,
+  royalRoomModel, royalRoomGlass, royalRoomRibs,
+} from '../src/world/royalRoomModel.js';
+import { CARAVAN_ROOM, WAGON_ROOM_DIMS, STAR_READER_AT, caravanRoomModel } from '../src/world/caravanRoomModel.js';
+import { CARAVAN_SCENE_NAME, ROYAL_SCENE_NAME, roomSceneNameOf, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID } from '../src/travel/caravanRoom.js';
+import { caravanRoomEntry, wagonDoorAt } from '../src/travel/caravanRoomHost.js';
+import { RING_RADII } from '../src/world/starReaderModel.js';
+import { LIFT } from '../src/world/wagonModels.js';
+import { SIDE_WIN_Z, END_WIN, WIN, DOOR } from './bakeRoyalWagon.mjs';
+import { quatAngleAxis, quatRotate } from '../src/world/quat.js';
+
+// Does the vertical line through (x, z) cross any triangle of `m`, and at what heights?
+const hitsUp = (m, x, z) => {
+  const ys = [], P = m.positions;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => m.indices[t + k] * 3);
+    const d = (i, j) => (P[j] - P[i]) * (z - P[i + 2]) - (P[j + 2] - P[i + 2]) * (x - P[i]);
+    const s = [d(a, b), d(b, c), d(c, a)];
+    if (!(s.every((v) => v >= 0) || s.every((v) => v <= 0)) || s.every((v) => v === 0)) continue;
+    ys.push((P[a + 1] + P[b + 1] + P[c + 1]) / 3);
+  }
+  return ys;
+};
+const rectsMeet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
+const circleMeetsRect = ([cx, cz], r, q) => Math.hypot(cx - Math.min(Math.max(cx, q.x0), q.x1), cz - Math.min(Math.max(cz, q.z0), q.z1)) < r;
+const fixed = (m) => { let s = 0; for (const v of m.positions) s += Math.abs(v); for (const v of m.uvs) s += Math.abs(v); return s; };
+
+test('the room fits the cabin and the dome opens over the reader', () => {
+  const m = MEASURED.royal, R = ROYAL_ROOM, W = 0.06;
+  assert.ok(Object.isFrozen(R));
+  assert.deepEqual(Object.keys(R), ['halfX', 'floorY', 'eavesY', 'domeY', 'rearZ', 'frontZ']);
+  near(R.halfX, m.sideX - W, 1e-9, 'halfX');
+  near(R.rearZ, m.rearZ + W, 1e-9, 'rearZ');
+  near(R.frontZ, m.frontZ - W, 1e-9, 'frontZ');
+  assert.ok(R.floorY + LIFT >= m.floorY && R.floorY + LIFT < m.floorY + 0.05, 'floor');
+  near(R.eavesY + LIFT, m.eavesY - W, 1e-9, 'eaves');
+  near(R.domeY + LIFT, m.domeY - W, 1e-9, 'dome');
+  assert.ok(R.floorY < R.eavesY && R.eavesY < R.domeY);
+  // The reader stands in the middle of the floor, under the dome's centre.
+  assert.deepEqual([...ROYAL_READER_AT], [0, R.floorY, (m.rearZ + m.frontZ) / 2]);
+  assert.equal(STAR_READER_AT, ROYAL_READER_AT, 'the old name still reads the royal room\'s place');
+  near(ROYAL_DOME.z, ROYAL_READER_AT[2], 1e-9, 'dome centre');
+  // Nothing of the room over the reader or its outer ring: the dome is open there, under its glass and brass cap.
+  const room = royalRoomModel(), glass = royalRoomGlass(), ribs = royalRoomRibs();
+  const [rx, , rz] = ROYAL_READER_AT;
+  for (let k = 0; k <= 8; k++) {
+    // k = 0 is just off the centre, where every cap triangle meets.
+    const a = k ? (2 * Math.PI * k) / 8 : 0.8, r = k ? RING_RADII[0] : 0.03, x = rx + r * Math.sin(a), z = rz + r * Math.cos(a);
+    assert.deepEqual(hitsUp(room, x, z).filter((y) => y > R.floorY + 0.01), [], `opaque over ${x}, ${z}`);
+    assert.ok(hitsUp(glass, x, z).length + hitsUp(ribs, x, z).length > 0, `glass or the brass cap over ${x}, ${z}`);
+  }
+  // The ceiling closes the room round the opening: over each zone and at the door.
+  for (const q of [ROYAL_ZONES.A, ROYAL_ZONES.B, ROYAL_DOOR_CLEAR]) {
+    const ys = hitsUp(room, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2);
+    assert.ok(ys.some((y) => Math.abs(y - R.eavesY) < 1e-6), JSON.stringify(q));
+  }
+  // Everything stays inside the cabin, and the meshes wear the royal pictures.
+  for (const mesh of [room, glass, ribs]) {
+    const b = boxOf([mesh]);
+    assert.ok(b.lo[0] >= -m.sideX - 1e-6 && b.hi[0] <= m.sideX + 1e-6, `${mesh.name} x`);
+    assert.ok(b.lo[2] >= m.rearZ - 1e-6 && b.hi[2] <= m.frontZ + 1e-6, `${mesh.name} z`);
+    assert.ok(b.lo[1] >= R.floorY - 1e-6 && b.hi[1] <= R.domeY + 1e-6, `${mesh.name} y`);
+    assert.ok(mesh.indices.length > 0 && mesh.subMeshes.every((s) => s.textureRecord >= TEX.rcWall && s.textureRecord <= TEX.rcCore), mesh.name);
+  }
+  assert.deepEqual(glass.subMeshes.map((s) => s.textureRecord), [TEX.rcGlass]);
+  assert.deepEqual(ribs.subMeshes.map((s) => s.textureRecord), [TEX.rcBrass]);
+  const recs = new Set(room.subMeshes.map((s) => s.textureRecord));
+  for (const k of ['rcFloor', 'rcRoomWall', 'rcPillar', 'rcTrim']) assert.ok(recs.has(TEX[k]), k);
+  assert.equal(royalRoomModel({ records: { rcFloor: 999 } }).subMeshes.some((s) => s.textureRecord === 999), true, 'records swap pictures');
+});
+
+test("the room's openings line up with the bake's windows and door", () => {
+  assert.deepEqual([...ROYAL_WINDOWS.sideZ], [...SIDE_WIN_Z]);
+  assert.deepEqual([...ROYAL_WINDOWS.endX], [...END_WIN.x]);
+  assert.equal(ROYAL_WINDOWS.half, WIN.half);
+  assert.equal(ROYAL_WINDOWS.endHalf, END_WIN.half);
+  near(ROYAL_WINDOWS.sill + LIFT, WIN.sill, 1e-9, 'sill');
+  near(ROYAL_WINDOWS.spring + LIFT, WIN.spring, 1e-9, 'spring');
+  near(ROYAL_WINDOWS.doorSpring + LIFT, DOOR.spring, 1e-9, 'door spring');
+  assert.deepEqual([ROYAL_DOOR_CLEAR.z0, ROYAL_DOOR_CLEAR.z1], [DOOR.z0, DOOR.z1]);
+  // The wall is open at each window's middle and closed between them, on both sides.
+  const room = royalRoomModel(), R = ROYAL_ROOM, y = (ROYAL_WINDOWS.sill + ROYAL_WINDOWS.spring) / 2;
+  const wallAt = (x, z) => { // the inner wall face is the plane x = +-halfX: is there a wall triangle there?
+    const P = room.positions;
+    for (let t = 0; t < room.indices.length; t += 3) {
+      const v = [0, 1, 2].map((k) => room.indices[t + k] * 3);
+      if (!v.every((i) => Math.abs(P[i] - x) < 1e-6)) continue;
+      const d = (i, j) => (P[j + 1] - P[i + 1]) * (z - P[i + 2]) - (P[j + 2] - P[i + 2]) * (y - P[i + 1]);
+      const s = [d(v[0], v[1]), d(v[1], v[2]), d(v[2], v[0])];
+      if (s.every((q) => q >= 0) || s.every((q) => q <= 0)) return true;
+    }
+    return false;
+  };
+  for (const x of [R.halfX, -R.halfX]) {
+    for (const z of SIDE_WIN_Z) assert.equal(wallAt(x, z), false, `window at ${x}, ${z}`);
+    for (const z of [1.2, 2.15, 5.6]) assert.equal(wallAt(x, z), true, `wall at ${x}, ${z}`);
+  }
+  assert.equal(wallAt(R.halfX, (DOOR.z0 + DOOR.z1) / 2), false, 'the door is open on the right');
+  assert.equal(wallAt(-R.halfX, (DOOR.z0 + DOOR.z1) / 2), true, 'and walled on the left');
+  // The room's entry mark stands in the door's clear area.
+  const q = ROYAL_DOOR_CLEAR, [ex, ey, ez] = ROYAL_ENTER;
+  assert.ok(ex > q.x0 && ex < q.x1 && ez > q.z0 && ez < q.z1 && ey === R.floorY, JSON.stringify(ROYAL_ENTER));
+});
+
+test('zones, walkway and door never overlap', () => {
+  const R = ROYAL_ROOM, { A, B } = ROYAL_ZONES, at = [ROYAL_READER_AT[0], ROYAL_READER_AT[2]];
+  assert.ok(Object.isFrozen(ROYAL_ZONES) && Object.isFrozen(A) && Object.isFrozen(B) && Object.isFrozen(ROYAL_DOOR_CLEAR));
+  near(ROYAL_WALKWAY, RING_RADII[0] + 0.9, 1e-9, 'walkway');
+  assert.ok(A.z0 > B.z1, 'A is at the front, B at the rear');
+  assert.equal(rectsMeet(A, B), false);
+  for (const [name, z] of [['A', A], ['B', B]]) {
+    assert.ok(z.x0 < z.x1 && z.z0 < z.z1, name);
+    assert.ok(z.x0 >= -R.halfX && z.x1 <= R.halfX && z.z0 >= R.rearZ && z.z1 <= R.frontZ, `${name} in the room`);
+    assert.equal(circleMeetsRect(at, ROYAL_WALKWAY, z), false, `${name} and the walkway`);
+    assert.equal(rectsMeet(z, ROYAL_DOOR_CLEAR), false, `${name} and the door`);
+  }
+  assert.ok(at[0] - ROYAL_WALKWAY >= -R.halfX && at[0] + ROYAL_WALKWAY <= R.halfX, 'walkway across');
+  assert.ok(at[1] - ROYAL_WALKWAY >= R.rearZ && at[1] + ROYAL_WALKWAY <= R.frontZ, 'walkway along');
+  const q = ROYAL_DOOR_CLEAR;
+  assert.ok(q.x1 <= R.halfX + 1e-9 && q.x1 > R.halfX - 1e-6 && q.x0 > 0, 'inside the right wall');
+});
+
+test("the caravan's room is unchanged", () => {
+  assert.equal(WAGON_ROOM_DIMS.caravan, CARAVAN_ROOM);
+  assert.equal(WAGON_ROOM_DIMS.royal, ROYAL_ROOM);
+  // Recorded before the royal room existed.
+  assert.deepEqual(JSON.parse(JSON.stringify(CARAVAN_ROOM)), { halfX: 1.3, floorY: -0.047499999999999994, eavesY: 2.06, peakY: 2.4566, rearZ: -0.6476999999999999, frontZ: 5.0564 });
+  const c = caravanRoomModel();
+  assert.deepEqual([c.positions.length / 3, c.indices.length], [66, 120]);
+  near(fixed(c), 502.4781, 1e-3, 'caravan room');
+  assert.deepEqual(c.subMeshes.map((s) => s.textureRecord), [19, 15, 18, 17, 16]);
+  assert.equal(CARAVAN_SCENE_NAME, 'Caravan [WAGONS1]');
+  assert.notEqual(ROYAL_SCENE_NAME, CARAVAN_SCENE_NAME);
+  const room = (kind) => ({ v: 2, kind, origin: [10, 0, 20], turn: 0, step: [10, 0, 18], yaw: 0 });
+  assert.equal(roomSceneNameOf(room('caravan')), CARAVAN_SCENE_NAME);
+  assert.equal(roomSceneNameOf(room('royal')), ROYAL_SCENE_NAME);
+  // The caravan's entry serves the caravan's room alone; the royal one its own room and the reader on its spot.
+  const cv = caravanRoomEntry(room('caravan'), (p) => p).hit.roomModels;
+  assert.deepEqual([...cv.keys()], [CARAVAN_ROOM_MODEL_ID]);
+  assert.equal(fixed(cv.get(CARAVAN_ROOM_MODEL_ID)) > 0, true);
+  assert.equal(cv.get(CARAVAN_ROOM_MODEL_ID).name, 'Caravan room');
+  const rv = caravanRoomEntry(room('royal'), (p) => p).hit;
+  assert.equal(rv.roomModels.get(CARAVAN_ROOM_MODEL_ID).name, royalRoomModel().name);
+  assert.ok(rv.roomModels.has(STAR_READER_MODEL_ID));
+  const reader = rv.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.find((r) => r.modelIdNum === STAR_READER_MODEL_ID);
+  near(reader.zPos * 0.025, ROYAL_READER_AT[2], 1e-6, 'reader z');
+  near(-reader.yPos * 0.025, ROYAL_READER_AT[1], 1e-6, 'reader y');
+});
+
+test('leaving by the door faces out of the door', () => {
+  const yawOf = (d) => (Math.atan2(d[0], d[2]) * 180) / Math.PI;
+  const turn = quatAngleAxis(30, [0, 1, 0]);
+  const caravan = { step: [0, -1, -1.8], yaw: 180 };
+  // The caravan's way out is unchanged: its rear, through the wagon's turn.
+  const was = (door, position, rotation) => {
+    const off = quatRotate(rotation, door.step), out = quatRotate(rotation, [0, 0, -1]);
+    return { kind: 'caravan', position: [...position], rotation: [...rotation], step: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(out[0], out[2]) };
+  };
+  for (const q of [[0, 0, 0, 1], turn, quatAngleAxis(-123, [0, 1, 0])]) assert.deepEqual(wagonDoorAt(caravan, 'caravan', [5, 1, 7], q), was(caravan, [5, 1, 7], q));
+  // The royal caravan's door is on its right: the player leaves facing right of the wagon's heading.
+  const royal = doorFor('royal');
+  const a = wagonDoorAt(royal, 'royal', [0, 0, 0], [0, 0, 0, 1]);
+  near((a.yaw * 180) / Math.PI, 90, 1e-9, 'unturned');
+  const b = wagonDoorAt(royal, 'royal', [0, 0, 0], turn);
+  near((b.yaw * 180) / Math.PI, yawOf(quatRotate(turn, [1, 0, 0])), 1e-9, 'turned');
+  assert.equal(wagonDoorAt(null, 'royal', [0, 0, 0], turn), null);
+});

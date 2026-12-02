@@ -1,7 +1,7 @@
 {
   "bake": "tools/bakeRoyalWagon.mjs",
   "source": "procedural",
-  "sha256": "da507327c7022903a89c26a1487c3c9c73018ea0d4cef4d5d65894bcb7217b0f",
+  "sha256": "3a3312179b56f7a7cdbf928a25cb6e8fa4e29d19c506dd247427458cbb195ed3",
   "creator": "tools/bakeRoyalWagon.mjs (MeshBench, box, prism)",
   "wagon": "royal",
   "frame": {

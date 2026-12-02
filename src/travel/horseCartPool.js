@@ -32,6 +32,7 @@ import { caravanRoomModel } from '../world/caravanRoomModel.js';
 import { readWagonLook, wagonLookOfCode, WAGON_OUTSIDE_LOOKS, CARAVAN_INSIDE_LOOKS, CARAVAN_INSIDE_PARTS } from './wagonLooks.js';
 import { validWagonKind, wagonHitchOf, WAGON_KINDS, wagonHorsesOf, hasWagonRoom } from './wagonKinds.js';
 import { CARAVAN_TEXT } from './caravanRoom.js';
+import { wagonDoorAt } from './caravanRoomHost.js';
 import { recolorHorse, horseLookCode, horseLookOfCode, lookSuffix } from './horseCoats.js';
 import { DECOR_DRAW, DECOR_SHADOW, DECOR_SKIP, castOnly } from '../homes/decorRoom.js';
 import { noteFirstUse } from '../ui/tutorials.js';
@@ -1087,13 +1088,8 @@ export function createHorseCartPool({
     if (!w || w.kind !== HCC_WIRE_KIND.Deployed || !WAGON_KINDS[w.model]?.enterable) return null;
     return caravanDoorAt(w.model, w.position, w.rotation);
   }
-  function caravanDoorAt(kind, position, rotation) {
-    const door = partsOf(kind)?.door;
-    if (!door) return null;
-    const off = quatRotate(rotation, door.step);
-    const out = quatRotate(rotation, [0, 0, -1]);
-    return { kind, position: [...position], rotation: [...rotation], step: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(out[0], out[2]) };
-  }
+  // The step and the facing out of the kind's own door (the royal caravan's is on its right).
+  const caravanDoorAt = (kind, position, rotation) => wagonDoorAt(partsOf(kind)?.door, kind, position, rotation);
   function visitTarget(owner) {
     const p = _peers.get(owner);
     const w = p?.wagon;
