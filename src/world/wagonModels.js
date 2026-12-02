@@ -89,11 +89,48 @@ export function wagonFaceSkin(kind, role, n, c, pivot = null, R = 1) {
   return layFace(kind, role, n, c, pivot, R);
 }
 
+/** The dome's star picture repeats this many times round the dome. */
+export const ROYAL_DOME_REPEAT = 3;
+/**
+ * A point on the dome's glass to its star picture (royalCaravanArt.js domeArt): u round the dome, v up from its foot
+ * `y0` to its top `y1`. `c`, a face's middle, keeps the face's corners on one side of the seam behind the dome.
+ * @param {number[]} p @param {number[]} c @param {{ y0: number, y1: number, z: number, rx: number, rz: number }} dome
+ */
+export function royalDomeUv(p, c, { y0, y1, z, rx, rz }) {
+  const tc = Math.atan2(c[0] / rx, (c[2] - z) / rz);
+  let t = Math.atan2(p[0] / rx, (p[2] - z) / rz) - tc;
+  t -= 2 * Math.PI * Math.round(t / (2 * Math.PI));
+  return [((tc + t) / (2 * Math.PI)) * ROYAL_DOME_REPEAT, (p[1] - y0) / (y1 - y0)];
+}
+
+// The wheel's pieces inside this share of its radius are the spokes and the hub; beyond it, the felloe and the tyre.
+const ROYAL_SPOKE_REACH = 0.8;
+/**
+ * The wheel's wood grain (u) along each piece: out along a spoke, round the felloe. `pivot` is the wheel's centre and
+ * `R` its radius; the wheel turns about x.
+ * @param {number[]} c @param {number[]} pivot @param {number} R @param {number} tile
+ * @returns {(p: number[]) => number[]}
+ */
+export function royalWheelUv(c, pivot, R, tile) {
+  const cy = c[1] - pivot[1], cz = c[2] - pivot[2], rc = Math.hypot(cy, cz);
+  if (rc < R * ROYAL_SPOKE_REACH) {
+    const dy = rc > 1e-6 ? cy / rc : 0, dz = rc > 1e-6 ? cz / rc : 1;
+    return (p) => { const y = p[1] - pivot[1], z = p[2] - pivot[2]; return [(y * dy + z * dz) / tile, (z * dy - y * dz + p[0]) / tile]; };
+  }
+  const ac = Math.atan2(cy, cz);
+  return (p) => {
+    const y = p[1] - pivot[1], z = p[2] - pivot[2];
+    let a = Math.atan2(y, z) - ac;
+    a -= 2 * Math.PI * Math.round(a / (2 * Math.PI));
+    return [((ac + a) * R) / tile, (Math.hypot(y, z) + p[0]) / tile];
+  };
+}
+
 // The royal caravan's skin: the rc* pictures of src/world/royalCaravanArt.js. The cabin's foot and waist are the bake's
 // BASE and WAIST (tools/bakeRoyalWagon.mjs); the wall and end pictures span foot to eaves, so their gold waist line lands
 // on the lower panels' top, and a side carries four panels.
 const ROYAL_SKIN = Object.freeze({ baseY: 0.5, waistY: 1.3, sidePanels: 4, recess: 0.07, banner: Object.freeze({ inset: 0.12, long: 0.6, y: Object.freeze([3.6, 4.4]) }) });
-function royalFace(role, n, c) {
+function royalFace(role, n, c, pivot = null, R = 1) {
   const m = MEASURED.royal, K = ROYAL_SKIN;
   const tiled = (rec, tile = [1, 1]) => ({ rec, uv: (p) => planarUv(p, n, tile) });
   const fit = (rec, y0, y1) => {
@@ -105,8 +142,11 @@ function royalFace(role, n, c) {
     return { rec, uv: (p) => [0.5 + (sign * p[0]) / (2 * m.sideX), (p[1] - y0) / (y1 - y0)] };
   };
   const side = Math.abs(n[0]) > 0.6, end = Math.abs(n[2]) > 0.6;
-  if (role.startsWith('wheel')) return tiled(TEX.rcWheel, WAGON_TILE.rcWheel);
-  if (role === 'domeGlass') return tiled(TEX.rcGlass, [2, 2]);
+  if (role.startsWith('wheel')) return { rec: TEX.rcWheel, uv: royalWheelUv(c, pivot ?? c, R, WAGON_TILE.rcWheel[0]) };
+  if (role === 'domeGlass') {
+    const dome = { y0: m.dome.y, y1: m.domeY, z: (m.rearZ + m.frontZ) / 2, rx: m.dome.rx, rz: m.dome.rz };
+    return { rec: TEX.rcDome, uv: (p) => royalDomeUv(p, c, dome) };
+  }
   if (role === 'trim') return tiled(TEX.rcTrim, WAGON_TILE.rcTrim);
   if (role === 'dome' || role === 'crown' || role === 'supportLeg' || role.startsWith('axle')) return tiled(TEX.rcBrass, WAGON_TILE.rcBrass);
   if (role === 'step' || role === 'driverBox') return tiled(TEX.rcWheel, WAGON_TILE.rcWheel);
@@ -133,7 +173,7 @@ function royalFace(role, n, c) {
 }
 
 function layFace(kind, role, n, c, pivot = null, R = 1) {
-  if (kind === 'royal') return royalFace(role, n, c);
+  if (kind === 'royal') return royalFace(role, n, c, pivot, R);
   const tiled = (rec, key = keyOf(rec)) => ({ rec, uv: (p) => planarUv(p, n, WAGON_TILE[key]) });
   const banded = (name) => ({ band: BANDS[name], u: name === 'caravanSide' ? (p) => caravanSideU(p, n) : (p) => planarUv(p, n, [WAGON_TILE[name][0], 1])[0] });
   const up = n[1] > 0.7, down = n[1] < -0.7, side = Math.abs(n[0]) > 0.7, end = Math.abs(n[2]) > 0.7;
@@ -265,10 +305,9 @@ export function steerLimitOf(bake, kingpin) {
   return lock;
 }
 
-// The royal caravan seen far off (`far`): its statics without these small parts, the dome's glass folded in, opaque.
+// The royal caravan seen far off (`far`): its statics without these small parts. Its dome's glass is opaque star glass
+// (royalCaravanArt.js domeArt), part of the body near and far.
 export const FAR_DROP_ROLES = Object.freeze(['trim', 'lantern', 'banner', 'step']);
-// The dome glass's alpha in the world's translucent pass (the room's own glass is royalRoomDraw.js ROYAL_GLASS_ALPHA).
-export const ROYAL_GLASS_ALPHA_OUT = 0.35;
 
 /**
  * @param {any} bake
@@ -278,8 +317,7 @@ export function wagonGeometry(bake) {
   if (!WAGON_KINDS[kind] || !Array.isArray(bake.parts)) throw new Error(`no wagon's bake (${kind})`);
   const statics = new MeshBench(WAGON_ARCHIVE);
   const front = !isTwoWheel(kind) ? new MeshBench(WAGON_ARCHIVE) : null;
-  const glass = kind === 'royal' ? new MeshBench(WAGON_ARCHIVE) : null;
-  const far = glass ? new MeshBench(WAGON_ARCHIVE) : null;
+  const far = kind === 'royal' ? new MeshBench(WAGON_ARCHIVE) : null;
   const wheels = [];
   let radius = 0, rear = 0, rearZ = 0, kingpin = null, axleBox = null, shellBox = null;
   for (const part of bake.parts) {
@@ -297,7 +335,6 @@ export function wagonGeometry(bake) {
     } else {
       const skin = { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) };
       if (far && !FAR_DROP_ROLES.includes(part.role)) benchPart(far, part, skin);
-      if (glass && part.role === 'domeGlass') { benchPart(glass, part, skin); continue; }
       benchPart(statics, part, skin);
       if (part.role === 'body' && MEASURED[kind]?.bench) shellBox = boxOfPoints(pointsOf(part));
     }
@@ -314,7 +351,7 @@ export function wagonGeometry(bake) {
   const reach = axleBox ? { min: [axleBox.min[0], axleBox.min[1] - LIFT, axleBox.min[2]], max: [axleBox.max[0], axleBox.max[1] - LIFT, axleBox.max[2]] } : null;
   const bogie = front ? { geometry: lifted(front.finish()), kingpin: [kingpin[0], kingpin[1] - LIFT, kingpin[2]], wheelbase: kingpin[2] - rearZ, steerLimit: steerLimitOf(bake, kingpin), reach } : null;
   const shell = shellBox ? { min: [shellBox.min[0], shellBox.min[1] - LIFT, shellBox.min[2]], max: [shellBox.max[0], shellBox.max[1] - LIFT, shellBox.max[2]] } : null;
-  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, far: far ? lifted(far.finish()) : null, pole, wheels, wheelRadius: radius / 2, bogie, shell };
+  return { kind, statics: lifted(statics.finish()), far: far ? lifted(far.finish()) : null, pole, wheels, wheelRadius: radius / 2, bogie, shell };
 }
 
 function boundsOf(geo) {
@@ -409,7 +446,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
   const rearLeft = wheels.find((w) => w.role === 'wheelRearLeft'), rearRight = wheels.find((w) => w.role === 'wheelRearRight');
   return {
     kind: geo.kind,
-    body: make(geo.statics, `Wagon_${geo.kind}`), glass: geo.glass ? make(geo.glass, `Wagon_${geo.kind}_glass`) : null, far: geo.far ? make(geo.far, `Wagon_${geo.kind}_far`) : null, shaftLeft: null, shaftRight: null,
+    body: make(geo.statics, `Wagon_${geo.kind}`), far: geo.far ? make(geo.far, `Wagon_${geo.kind}_far`) : null, shaftLeft: null, shaftRight: null,
     wheelLeft: rearLeft.model, wheelRight: rearRight.model,
     wheelLeftPivot: rearLeft.pivot, wheelRightPivot: rearRight.pivot,
     wheels, wheelRadius: geo.wheelRadius,
@@ -428,7 +465,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
 }
 
 export function wagonIconModel(geo) {
-  const parts = [geo.statics, ...(geo.glass ? [geo.glass] : []), ...(geo.pole ? [geo.pole.geometry] : []), ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
+  const parts = [geo.statics, ...(geo.pole ? [geo.pole.geometry] : []), ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
   const groups = new Map();
   for (const g of parts) g.subMeshes.forEach((sm, k) => {
     const rec = g.slots[k].record;

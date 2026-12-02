@@ -134,7 +134,7 @@ test('royal.json is the procedural bake and bakes the same again', async () => {
 test('wagonGeometry takes the royal bake on two wheels that stand on the ground', () => {
   const bake = royalBake();
   const g = wagonGeometry(bake);
-  assert.ok(g.statics && !g.bogie && g.wheels.length === 2 && g.glass);
+  assert.ok(g.statics && !g.bogie && g.wheels.length === 2);
   for (const w of bake.parts.filter((p) => p.role.startsWith('wheel'))) assert.ok(Math.abs(boxOfPoints(pointsOf(w)).min[1]) < 1e-3, w.role);
   assert.ok(Math.abs(g.wheelRadius - 1) < 0.01, `radius ${g.wheelRadius}`);
   const parts = buildBakedWagonParts(g, (m) => m);
@@ -176,7 +176,7 @@ test('the royal caravan dresses in its own records, and each outside look repain
   assert.equal(skin('body', [1, 0, 0], [m.sideX, 2, 2]).rec, TEX.rcWall);
   assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]).rec, TEX.rcEnd);
   assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]).rec, TEX.rcTrim);
-  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4.5, 2.35]).rec, TEX.rcGlass);
+  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4.5, 2.35]).rec, TEX.rcDome);
   assert.deepEqual(LOOK_RECORDS.royal, [TEX.rcWall, TEX.rcEnd, TEX.rcCaparison, TEX.rcBanner]);
   const names = outsideLooksOf('royal');
   assert.notDeepEqual([...names], [...outsideLooksOf('caravan')]);
@@ -187,7 +187,7 @@ test('the royal caravan dresses in its own records, and each outside look repain
   const used = new Set(wagonGeometry(royalBake()).statics.slots.map((s) => s.record));
   for (const k of ['rcWall', 'rcEnd', 'rcLower', 'rcTrim', 'rcBrass', 'rcWheel', 'rcBanner', 'rcLantern']) assert.ok(used.has(TEX[k]), k);
   const recs = new Set(wagonArt().map(([rec]) => rec));
-  for (const k of ['rcWall', 'rcLower', 'rcEnd', 'rcTrim', 'rcBrass', 'rcGlass', 'rcBanner', 'rcWheel', 'rcLantern']) assert.ok(recs.has(TEX[k]), k);
+  for (const k of ['rcWall', 'rcLower', 'rcEnd', 'rcTrim', 'rcBrass', 'rcGlass', 'rcBanner', 'rcWheel', 'rcLantern', 'rcDome']) assert.ok(recs.has(TEX[k]), k);
 });
 
 // Task 6: the client api group and the royal state.

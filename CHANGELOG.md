@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
+- Fixed: The Royal Caravan's wheels and steps now look like real wood, with the grain running along each spoke and round the rim. Before, flat planks with gold stripes ran straight across the whole wheel.
 - Added: The 3D world map now shows what the parchment map shows: the garrisons' attacks on Cromwark as moving arrows, the Sifrit dungeons with their spreading corruption, Cromwark's reach on the ground, bounty, gate and motherlode circles, mines, traders and lanterns, points of interest and other travellers. Each marker now stands on a stem pinned to its exact spot, drawn with the parchment map's own symbols.
 - Changed: Sword-Song (Redguard) now gives a real edge for its 75 seconds: +10 weapon accuracy (was +5), extra weapon damage (1 per 3 levels, at least 2) and 8% Speed. Before, it gave only a small accuracy bonus you could not feel.
 - Changed: Earthwheel (claymore) now hurls every enemy it hits far back, however light the hit, and breaks enemy wind-ups more often. Before, its knockback was barely more than a normal swing.

@@ -3,10 +3,10 @@
 // frame: the wagon's frame lowered by LIFT, z forward, x to the right. A walnut floor, walls with the bake's arched
 // windows (tools/bakeRoyalWagon.mjs SIDE_WIN_Z, END_WIN, DOOR) and the door on the right, pillars along the walls, gilt
 // eaves, and a flat ceiling with the dome left open over the Star Reader. The dome's glass and brass ribs are their own
-// meshes (`royalRoomGlass`, `royalRoomRibs`), drawn per frame over the sky. `ROYAL_ZONES` are the room's two ends, A at
+// meshes (`royalRoomGlass`, `royalRoomRibs`), drawn per frame: the glass is opaque star glass. `ROYAL_ZONES` are the room's two ends, A at
 // the front and B at the rear, clear of the reader's walkway and the door's clear area; B's lantern hangs over its
 // middle. Furniture may stand anywhere (the owner, 2026-12-02), as in a house.
-import { MEASURED, LIFT } from './wagonModels.js';
+import { MEASURED, LIFT, royalDomeUv } from './wagonModels.js';
 import { WAGON_ARCHIVE, TEX, WAGON_TILE } from './wagonArt.js';
 import { MeshBench, planarUv, prism } from './galleonMesh.js';
 import { RING_RADII, STAR_READER_BOX } from './starReaderModel.js';
@@ -59,7 +59,7 @@ export const ROYAL_ENTER = Object.freeze([ROYAL_ROOM.halfX - 0.5, ROYAL_ROOM.flo
 /** The hanging lantern, from the ceiling over zone A. */
 export const ROYAL_LANTERN = Object.freeze([0, ROYAL_ROOM.eavesY, (ROYAL_ZONES.A.z0 + ROYAL_ZONES.A.z1) / 2]);
 /** The room's pictures: these records are put on the renderer when the room is entered. */
-export const ROYAL_ROOM_RECORDS = Object.freeze([TEX.rcFloor, TEX.rcRoomWall, TEX.rcPillar, TEX.rcTrim, TEX.rcLower, TEX.rcGlass, TEX.rcBrass, TEX.rcWindow]);
+export const ROYAL_ROOM_RECORDS = Object.freeze([TEX.rcFloor, TEX.rcRoomWall, TEX.rcPillar, TEX.rcTrim, TEX.rcLower, TEX.rcGlass, TEX.rcBrass, TEX.rcWindow, TEX.rcDome]);
 
 const ARCH = 8;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -187,14 +187,16 @@ export function royalRoomModel({ records = null } = {}) {
   return meshOf(b, 'Royal Caravan room');
 }
 
-/** The dome's glass panes, facing into the room: drawn translucent over the sky. */
+/** The dome's glass panes, facing into the room: the star glass (royalCaravanArt.js domeArt), one sky across the panes. */
 export function royalRoomGlass() {
   const b = new MeshBench(WAGON_ARCHIVE), rows = DOME.rings * DOME.rows;
+  const dome = { y0: ROYAL_DOME.y, y1: ROYAL_DOME.top, z: ROYAL_DOME.z, rx: ROYAL_DOME.rx, rz: ROYAL_DOME.rz };
   for (let j = 0; j < rows; j++) for (let i = 0; i < DOME.cols; i++) {
     const p0 = (DOME.cap * j) / rows, p1 = (DOME.cap * (j + 1)) / rows;
     const t0 = (2 * Math.PI * i) / DOME.cols, t1 = (2 * Math.PI * (i + 1)) / DOME.cols;
     const quad = [domeAt(p0, t0), domeAt(p0, t1), domeAt(p1, t1), domeAt(p1, t0)];
-    face(b, TEX.rcGlass, [0, 0], quad, inwardOf(quad), [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    const mid = domeAt((p0 + p1) / 2, (t0 + t1) / 2);
+    face(b, TEX.rcDome, [0, 0], quad, inwardOf(quad), quad.map((p) => royalDomeUv(p, mid, dome)));
   }
   return meshOf(b, 'Royal Caravan dome glass');
 }

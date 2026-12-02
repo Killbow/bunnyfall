@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEX, wagonArt, wagonLookArt, lookRecord } from '../src/world/wagonArt.js';
+import { TEX, wagonArt, wagonLookArt, lookRecord, isGlowRecord } from '../src/world/wagonArt.js';
+import { royalDomeUv, royalWheelUv } from '../src/world/wagonModels.js';
 import { ROYAL_PALETTE } from '../src/world/royalCaravanArt.js';
 import { GALLEON_TEX_SIZE } from '../src/world/galleonArt.js';
 
@@ -43,6 +44,36 @@ test('the glass picture is astral and has no star dots', () => {
   assert.ok(dist(mean, ROYAL_PALETTE.astral) < 50);
   const ml = lum(mean);
   assert.ok(t.every((c) => lum(c) <= 1.25 * ml));
+});
+
+test('the dome picture is the Nowhere Tavern\'s night sky: deep blue, with stars', () => {
+  const t = texels(pic('rcDome'));
+  const mean = [0, 1, 2].map((k) => t.reduce((s, c) => s + c[k], 0) / t.length);
+  assert.ok(lum(mean) < 70 && mean[2] > mean[0], `dark blue ${mean}`);
+  const stars = t.filter((c) => lum(c) > 200).length;
+  assert.ok(stars > 4 && stars < t.length * 0.05, `stars ${stars}`);
+  const S = GALLEON_TEX_SIZE, img = pic('rcDome'), row = (y) => lum(texels({ data: img.data.slice(y * S * 4, (y + 1) * S * 4) }).reduce((s, c) => [s[0] + c[0] / S, s[1] + c[1] / S, s[2] + c[2] / S], [0, 0, 0]));
+  assert.ok(row(S - 1) > row(0), 'lighter at the dome\'s foot than at its top');
+});
+
+test('the dome glass and the wheels are mapped along their shapes', () => {
+  const dome = { y0: 3.25, y1: 4.6, z: 2.35, rx: 1.55, rz: 2.4 };
+  // A face behind the dome, across the seam: its corners stay within one picture of each other.
+  const corner = (t) => [1.55 * Math.sin(t), 3.5, 2.35 + 2.4 * Math.cos(t)];
+  const us = [Math.PI - 0.1, Math.PI + 0.1].map((t) => royalDomeUv(corner(t), corner(Math.PI), dome)[0]);
+  assert.ok(Math.abs(us[1] - us[0]) < 0.2, `seam ${us}`);
+  assert.ok(royalDomeUv([0, 4.6, 0], [0, 4.6, 0], dome)[1] > royalDomeUv([0, 3.3, 0], [0, 3.3, 0], dome)[1], 'v rises up the dome');
+  // The grain (u) runs out along a spoke, and round the felloe.
+  const pivot = [2.05, 1, 0], a = 0.7, along = (r, x = 2.05) => [x, 1 + r * Math.sin(a), r * Math.cos(a)];
+  const spoke = royalWheelUv(along(0.5), pivot, 1, 0.6);
+  assert.ok(Math.abs(spoke(along(0.7))[0] - spoke(along(0.3))[0]) > 0.5, 'u along the spoke');
+  assert.ok(Math.abs(spoke(along(0.7))[1] - spoke(along(0.3))[1]) < 1e-9, 'v across it');
+  const round = (b, r = 0.92) => [2.05, 1 + r * Math.sin(b), r * Math.cos(b)];
+  const rim = royalWheelUv(round(a), pivot, 1, 0.6);
+  assert.ok(Math.abs(rim(round(a + 0.2))[0] - rim(round(a - 0.2))[0]) > 0.5, 'u round the felloe');
+  assert.ok(Math.abs(rim(round(a + 0.2))[1] - rim(round(a - 0.2))[1]) < 1e-9, 'v across it');
+  assert.equal(isGlowRecord(TEX.rcDome), true, 'the dome lights itself');
+  assert.equal(isGlowRecord(TEX.rcGlass) || isGlowRecord(TEX.rcWheel), false);
 });
 
 test('the royal looks repaint the same records and differ from look 0', () => {
@@ -182,11 +213,10 @@ test("the other kinds' geometry is unchanged", () => {
     assert.deepEqual(g.bogie ? counts(g.bogie.geometry) : null, w.bogie, kind);
     assert.deepEqual(g.wheels.map((x) => counts(x.geometry)), w.wheels, kind);
     near(geoSum(g), w.sum, 0.01, kind);
-    assert.equal(g.glass, null, kind);
   }
 });
 
-test('royal loads as a two-wheeled kind with its glass apart', () => {
+test('royal loads as a two-wheeled kind with its star-glass dome in its body', () => {
   assert.equal(isTwoWheel('royal'), true);
   assert.equal(isTwoWheel('cart'), true);
   assert.equal(isTwoWheel('caravan'), false);
@@ -194,12 +224,12 @@ test('royal loads as a two-wheeled kind with its glass apart', () => {
   const g = wagonGeometry(bakeOf('royal'));
   assert.equal(g.wheels.length, 2);
   assert.equal(g.bogie, null);
-  assert.ok(g.glass && g.glass.indices.length > 0, 'glass');
-  assert.ok(g.glass.slots.every((s) => s.record === TEX.rcGlass));
-  assert.equal(g.glass.indices.length, bakeOf('royal').parts.find((p) => p.role === 'domeGlass').triangles.length, 'the glass is the dome glass');
+  assert.equal('glass' in g, false, 'no glass apart: the dome is opaque');
+  assert.ok(g.statics.slots.some((s) => s.record === TEX.rcDome), 'the dome glass is in the body');
+  assert.ok(g.far.slots.some((s) => s.record === TEX.rcDome), 'and in the far body');
   const parts = buildBakedWagonParts(g, (m) => m);
   assert.equal(parts.bogie, null);
-  assert.ok(parts.glass, 'the parts carry the glass');
+  assert.equal('glass' in parts, false);
 });
 
 test('royal rests forward on its leg', () => {
@@ -253,7 +283,7 @@ test('the royal roles dress in the rc records', () => {
   for (const r of ['dome', 'crown', 'supportLeg', 'axleRear']) assert.equal(skin(r, [0, 1, 0], [0, 3, 0]), TEX.rcBrass, r);
   for (const r of ['step', 'driverBox']) assert.equal(skin(r, [0, 1, 0], [0, 1, 7]), TEX.rcWheel, r);
   assert.equal(skin('fender', [0, 1, 0], [2.05, 2.1, 0]), TEX.rcLower);
-  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4, 2]), TEX.rcGlass);
+  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4, 2]), TEX.rcDome);
   assert.equal(skin('banner', [1, 0, 0], [1.7, 4, -1.5]), TEX.rcBanner);
   assert.equal(skin('lantern', [1, 0, 0], [2, 2.25, 6.6]), TEX.rcLantern);
   assert.equal(skin('wheelRearLeft', [-1, 0, 0], [-2.05, 1, 0]), TEX.rcWheel);
@@ -363,9 +393,9 @@ test('the room fits the cabin and the dome opens over the reader', () => {
     assert.ok(b.lo[0] >= -m.sideX - 1e-6 && b.hi[0] <= m.sideX + 1e-6, `${mesh.name} x`);
     assert.ok(b.lo[2] >= m.rearZ - 1e-6 && b.hi[2] <= m.frontZ + 1e-6, `${mesh.name} z`);
     assert.ok(b.lo[1] >= R.floorY - 1e-6 && b.hi[1] <= R.domeY + 1e-6, `${mesh.name} y`);
-    assert.ok(mesh.indices.length > 0 && mesh.subMeshes.every((s) => s.textureRecord >= TEX.rcWall && s.textureRecord <= TEX.rcWindow), mesh.name);
+    assert.ok(mesh.indices.length > 0 && mesh.subMeshes.every((s) => s.textureRecord >= TEX.rcWall && s.textureRecord <= TEX.rcDome), mesh.name);
   }
-  assert.deepEqual(glass.subMeshes.map((s) => s.textureRecord), [TEX.rcGlass]);
+  assert.deepEqual(glass.subMeshes.map((s) => s.textureRecord), [TEX.rcDome]);
   assert.deepEqual(ribs.subMeshes.map((s) => s.textureRecord), [TEX.rcBrass]);
   const recs = new Set(room.subMeshes.map((s) => s.textureRecord));
   for (const k of ['rcFloor', 'rcRoomWall', 'rcPillar', 'rcTrim', 'rcWindow']) assert.ok(recs.has(TEX[k]), k);
@@ -543,22 +573,19 @@ test('the sky and room draw in any royal room shown; the Star Reader answers own
   assert.match(modes.slice(sky, glass), /!!host\.royalWagon\.stargazing\?\.\(\)\)/, 'Stargazing asks for the night sky');
 });
 
-test('a frame draws ribs, the lantern, four turning rings, the core, then translucent glass last', () => {
+test('a frame draws ribs, the lantern, four turning rings, the core, then the opaque star glass', () => {
   const { host, at } = roomHost(), r = fakeRenderer();
   host.drawRoom({ renderer: r, nowMs: 0 });
   const names = r.calls.map((c) => c.name);
   assert.deepEqual(names, ['Royal Caravan dome ribs', 'Royal Caravan lantern', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
   assert.equal(names.filter((n) => n.includes('ring')).length, 4);
-  const last = r.calls.at(-1);
-  assert.ok(last.translucent > 0, 'the glass is blended');
-  near(last.translucent, 0.25, 1e-9, 'glass alpha');
-  assert.ok(r.calls.slice(0, -1).every((c) => c.translucent === 0), 'everything else opaque');
+  assert.ok(r.calls.every((c) => c.translucent === 0), 'all opaque, the glass too');
   // The rings and core turn and pulse, so they keep out of the shadow record; the lantern holds its own light.
   for (const c of r.calls.filter((c) => /ring|core|lantern/.test(c.name))) assert.equal(c.noShadow, true, c.name);
   // The room's pieces stand where the room does: the glass and ribs in the room's frame, the reader on its spot.
   const M = royalRoomMatrix(at.room, (p) => p.map((v) => v * 0.025));
   assert.deepEqual(r.calls[0].matrix, Array.from(M));
-  assert.deepEqual(last.matrix, Array.from(M));
+  assert.deepEqual(r.calls.at(-1).matrix, Array.from(M));
   const core = r.calls[6].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
   for (let k = 0; k < 3; k++) near(core[12 + k], want[k], 1e-4, `reader ${k}`);
   // Each ring turns about the sphere's centre: the centre stays put, the rest moves.
