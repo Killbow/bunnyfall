@@ -1742,7 +1742,7 @@ ${badgeCss()}
 .hmresult:hover { background: #12161b; }
 .hmresult-region { color: var(--dim); font-size: 12px; }
 .hmclose { pointer-events: auto; }
-.hmfindme { pointer-events: auto; margin-right: 8px; }
+.hmfindme, .hmworld { pointer-events: auto; margin-right: 8px; }
 .hmcard {
   display: none; position: absolute; right: 18px; bottom: 18px;
   width: min(340px, calc(100vw / var(--hm-ui, 1) - 36px)); padding: 18px 20px;

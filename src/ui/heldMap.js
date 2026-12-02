@@ -532,6 +532,7 @@ export class HeldMapWindow {
     else if (c?.kind === 'teleport') this.deps.onTeleport?.(c.pick);
     else if (c?.kind === 'coords') this.deps.onTravelToCoords?.(c.pick, c.opts);
     else if (c?.kind === 'travelView') this.deps.onTravelView?.();
+    else if (c?.kind === 'worldMap') this.deps.onWorldMap?.();
   }
 
   _teardown() {
@@ -2267,7 +2268,14 @@ export class HeldMapWindow {
     noteInput.maxLength = NOTE_MAX_CHARACTERS;
     note.append(noteInput);
     note.style.display = 'none';
-    top.append(label, search, note, findMe, close);
+    top.append(label, search, note, findMe);
+    // BUNNYFALL: the 3D world map, when the travel key opened this one first (ui/worldMap3d/worldMapDoor.js heldMapExtras)
+    if (typeof this.deps.onWorldMap === 'function') {
+      const world = el('button', 'act hmworld', t('heldMap.worldMap', '3D map'));
+      world.onclick = () => { if (this._phase === 'map') this._beginClose({ kind: 'worldMap' }); };
+      top.append(world);
+    }
+    top.append(close);
 
     const card = el('div', 'hmcard');
     const foot = el('div', 'hmfoot');

@@ -23,6 +23,8 @@ related: []
 invariants:
   - "A delivery credits the character's account only when Stores can supply the full quantity."
   - "Phase three counts only phase 3 rows; one account gives at most HOLD_DAILY_CAP points a UTC day."
+traps:
+  - "Theja, Nareli and the ferry captain stand at standAt (world/terrainSurfaceWorld.js): the top of a floor built within STAND_PROBE_M (3 m) over the ground, so the raised plaza and docks carry them; the bare heightAt sank them into it."
 ---
 # Hoper's Hold
 

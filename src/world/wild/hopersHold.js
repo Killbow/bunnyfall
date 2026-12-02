@@ -32,7 +32,7 @@ export function createHoldHost(deps) {
     const x = tr[0] + (HOLD_X - px) * 819.2, z = tr[2] + (py + 1 - HOLD_Y) * 819.2;
     const feet = deps.cam?.() ?? deps.feet?.();
     if (!feet || Math.hypot(feet[0] - x, feet[2] - z) > 900) return;
-    const y = deps.heightAt(x, z);
+    const y = (deps.standAt ?? deps.heightAt)(x, z); // on the plaza or dock built there, not the ground under it
     if (!Number.isFinite(y)) return;
     if (!batch) {
       if (!loading && performance.now() >= retry) {
