@@ -10,9 +10,9 @@ import { KT_RC_PREFIX } from '../../../src/net/wire.js';
 export class AlarmPart {
   async alarm() {
     if (isCellDirectory(this)) return cellPlanAlarm(this);
-    // BUNNYFALL (2026-12-01, engine fall): the site tally and the fall's brain beat first, and their alarm outlasts the rest.
-    const efAt = await this._efBeat(Date.now());
-    try { await this._alarmMain(); } finally { if (efAt) await this._efArm(efAt); }
+    // BUNNYFALL (2026-12-01, engine fall): the site tally and the fall's brain beat first; while the fall beats fast the
+    // rest runs at most every EF_REST_MS (world/engineFall.js _efAlarm).
+    return this._efAlarm(() => this._alarmMain());
   }
   async _alarmMain() {
     await this._busSilentSweep(Date.now());

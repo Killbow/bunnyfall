@@ -5,6 +5,7 @@
 // purse and the minted receipts. The record is checkpointed every EF_SAVE_MS and at every phase change, and the
 // receipts are stored before they are sent, so a restart resumes the fight and never mints twice.
 import { isCellRoom, isSocialRoom, worldRoom, SOCIAL_ROOM, engineRelayGate, PIXEL_UNITS } from '../relay.js';
+import { isChannelShard } from '../../../src/net/hubShards.js';
 import { junkOutsideCover } from '../cellNodes.js';
 import { rand32 } from '../room/dice.js';
 import { ROOM_CALL_MS } from '../relayScale.js';
@@ -32,6 +33,9 @@ export const EF_CALLS_MAX = 256;
 export const EF_FIGHTERS_MAX = 32;
 export const EF_LEDGERS_MAX = 4;
 export const EF_SEEN_MAX = 8;
+// While the fall beats fast, the rest of the room's alarm runs at most this often (the serpent's SERPENT_REST_MS),
+// unless it asked for an earlier beat itself.
+export const EF_REST_MS = 5000;
 // A fighter's purse, the serpent's shape on the R4.4 reference DPS (bossDpsRef at the boss's level, online lane).
 export const EF_HIT_HZ_MAX = 6;
 export const EF_HIT_CAP_X = 8;
@@ -87,7 +91,7 @@ export class EnginePart {
   _efRuns(now) { return engineFallRuns(now); }
   /** This instance's memory: lost at a restart, rebuilt from storage. */
   _efMem() {
-    return (this._ef ??= { leds: new Map(), listed: false, savedAt: new Map(), sig: new Map(), mark: new Map(), minting: new Set(), handed: new Set(), seen: new Map(), sites: new Map(), sitesListed: false });
+    return (this._ef ??= { leds: new Map(), listed: false, savedAt: new Map(), sig: new Map(), mark: new Map(), minting: new Set(), handed: new Set(), seen: new Map(), sites: new Map(), sitesListed: false, rcTo: new WeakSet(), restAt: 0, mainWants: Infinity, armed: null });
   }
   async _efFrame(ws, a, m) {
     const now = Date.now();
@@ -100,7 +104,10 @@ export class EnginePart {
     const ear = this._efEar(ws, a);
     a = ear.a;
     if (isSocialRoom(a.key)) {
-      if (m.k === 'call' || m.k === 'site?') await this._efSocialWord(ws, a, m, now);
+      // One room owns the tally: the bus. A shard's socket carries a `vid`, and dispatch forwards its frames to the
+      // bus before any frame runs (dispatch.js), where they arrive on a ShardSocket keyed SOCIAL_ROOM and the bus's
+      // sends to it go back down through its shard. A shard never keeps calls of its own.
+      if ((m.k === 'call' || m.k === 'site?') && a.key === SOCIAL_ROOM && !isChannelShard(a.key)) await this._efSocialWord(ws, a, m, now);
       else this._junk(ws);
       return;
     }
@@ -116,8 +123,29 @@ export class EnginePart {
   }
   _efEars() { return [...this._all()].filter(([, b]) => b.id && b.efh); }
   async _efArm(at) {
-    try { const had = await this.state.storage.getAlarm(); if (had == null || had > at) await this.state.storage.setAlarm(at); }
+    try { const had = await this.state.storage.getAlarm(); if (had == null || had > at) { this._efMem().armed = at; await this.state.storage.setAlarm(at); } }
     catch (e) { console.warn('[ef] arm', e?.message ?? e); }
+  }
+  /**
+   * The room's alarm: the fall beats first. While it beats fast (a boss or waves), the rest of the alarm runs at most
+   * every EF_REST_MS, or sooner when it last asked for an earlier beat itself, so the other parts' hub calls and
+   * storage lists are not run four times a second. The rest's own wish is read back after it runs: an alarm it set
+   * for an earlier time is kept and honoured.
+   * @param {() => Promise<void>} main @param {number} [now]
+   */
+  async _efAlarm(main, now = Date.now()) {
+    const efAt = await this._efBeat(now);
+    const mem = this._efMem();
+    const fast = efAt != null && efAt - now <= EF_WAVE_TICK_MS;
+    if (fast && now < mem.restAt && !(mem.mainWants <= now)) { await this._efArm(Math.min(efAt, mem.mainWants)); return; }
+    try { await main(); } finally {
+      mem.restAt = now + EF_REST_MS;
+      let wants = null;
+      try { wants = await this.state.storage.getAlarm(); } catch { }
+      // The fall's own alarm (armed by a word while the rest ran) is not the rest's wish.
+      mem.mainWants = Number.isFinite(wants) && wants !== mem.armed ? wants : Infinity;
+      if (efAt != null) await this._efArm(efAt);
+    }
   }
   /** The alarm's beat: the site tally (social room) and the falls (cell room). Returns when it is next due. */
   async _efBeat(now) {
@@ -173,7 +201,9 @@ export class EnginePart {
     if (!(now >= t.omenAt && now < t.omenAt + EF_CALL_MS)) return;
     const c = validEngineCall(m);
     if (!c) return;
-    const acct = acctOf(a);
+    // A guest's id is its own choice in the hello, so a guest could vote again with every fresh id: guests do not call.
+    if (!(typeof a.sub === 'string' && a.sub)) return;
+    const acct = a.sub;
     const r = (await this._efSiteOf(c.n)) ?? { n: c.n, calls: [], site: null, done: 0 };
     if (r.done || r.calls.length >= EF_CALLS_MAX || r.calls.some((e) => e[0] === acct)) return;
     r.calls.push([acct, c.px, c.py, now]);
@@ -316,14 +346,16 @@ export class EnginePart {
     if (b.ph === 'fallen') foldEngineWord(led, null, { k: 'fell' }, now);
   }
   /** Mint receipts once a fall is over, checkpoint, and fan the state if it moved. Returns whether it fanned. */
-  async _efSettle(rec, now, force) {
+  async _efSettle(rec, now, force, fan = true) {
     const mem = this._efMem(), led = rec.led, id = efId(led), b = rec.boss;
-    const mark = `${led.ph}/${led.w}/${b ? `${b.ph}/${b.sky}` : ''}`;
+    const mark = `${led.ph}/${led.w}/${b ? `${b.ph}/${b.sky}/${b.hopAt}` : ''}`;
     const moved = mem.mark.get(id) !== mark;
     mem.mark.set(id, mark);
     if (FINISHED.has(led.ph) && !rec.said) await this._efMint(rec, now);
     else if (force || moved || (!FINISHED.has(led.ph) && now - (mem.savedAt.get(id) ?? -Infinity) >= EF_SAVE_MS)) await this._efSave(rec, now);
     if (rec.said && !mem.handed.has(id)) this._efHand(rec);
+    // A blow does not fan: the 250 ms beat carries the health. A blow that moves the phase (the boss falls) does.
+    if (!fan && !moved) return false;
     const st = efStateOf(rec), sig = JSON.stringify(st);
     if (mem.sig.get(id) === sig) return false;
     mem.sig.set(id, sig);
@@ -361,7 +393,8 @@ export class EnginePart {
       const had = newest.get(acct);
       if (!had || (b.since ?? 0) >= (had.b.since ?? 0)) newest.set(acct, { ws, b });
     }
-    for (const [acct, { ws }] of newest) this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] }));
+    const sent = this._efMem().rcTo;
+    for (const [acct, { ws }] of newest) { sent.add(ws); this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] })); }
   }
   _efHit(rec, acct, d, now) {
     const led = rec.led, b = rec.boss;
@@ -406,11 +439,12 @@ export class EnginePart {
     else moved = foldEngineWord(led, acct, m.k === 'out' ? { k: 'out' } : { k: m.k, w: m.w }, now);
     if (made && !moved) { (await this._efLoad()).delete(id); return; }
     this._efAdvance(rec, now);
-    const fanned = await this._efSettle(rec, now, made || moved);
+    const fanned = await this._efSettle(rec, now, made || moved, m.k !== 'hit');
     if (m.k !== 'hit' && !fanned) this._efStTo(ws, a, rec);
     const casts = fresh ? this._efCastsOf(rec) : null;
     if (casts) this._send(ws, JSON.stringify({ t: 'ef', k: 'cast', n: led.n, px: led.px, py: led.py, casts }));
-    if (rec.said && Object.hasOwn(rec.rc, acct) && m.k !== 'hit') this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] }));
+    const mem = this._efMem();
+    if (rec.said && Object.hasOwn(rec.rc, acct) && !mem.rcTo.has(ws)) { mem.rcTo.add(ws); this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] })); }
     await this._efArm(this._efDueOf(rec, now));
   }
   async _efLedgerBeat(now) {
@@ -418,7 +452,8 @@ export class EnginePart {
     const mem = this._efMem();
     let due = Infinity;
     for (const [id, rec] of [...leds]) {
-      if (now >= keepUntil(rec)) {
+      // Only a finished fall expires; a live one ends by the ledger law (EF_LOST_MS from its first wave).
+      if (FINISHED.has(rec.led.ph) && now >= keepUntil(rec)) {
         leds.delete(id); mem.sig.delete(id); mem.mark.delete(id); mem.savedAt.delete(id); mem.handed.delete(id);
         await this.state.storage.delete(id);
         continue;

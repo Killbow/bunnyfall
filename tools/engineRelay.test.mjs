@@ -3,11 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installParts } from '../server/src/room/install.js';
-import { EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_LEDGER_PREFIX, efLedgerKey } from '../server/src/world/engineFall.js';
+import { EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_LEDGER_PREFIX, efLedgerKey, EF_REST_MS } from '../server/src/world/engineFall.js';
+import { DispatchPart } from '../server/src/message/dispatch.js';
 import {
   SOCIAL_ROOM, worldRoom, validEngineIn, validEngineOut, parseClient, RELAY_VERSION, ENGINE_RELAY_MIN, relaySupportsEngine,
 } from '../src/net/wire.js';
-import { engineTimes, engineFallN, EF_CIRCLE_R, EF_GATHER_MS, EF_BREAK_MS, EF_WAVES } from '../src/net/engineFall/engineFallLaw.js';
+import { engineTimes, engineFallN, EF_CIRCLE_R, EF_GATHER_MS, EF_BREAK_MS, EF_WAVES, EF_LOST_MS } from '../src/net/engineFall/engineFallLaw.js';
 import { EF_CALL_MS, engineTally, engineNativeOf } from '../src/net/engineFall/engineSiteLaw.js';
 import { engineBossHp, EF_ARRIVE_MS, EF_SKY_MS } from '../src/net/engineFall/engineBossLaw.js';
 import { readEngineReceipt, verifyEngineReceipt } from '../src/net/engineFall/engineReceipt.js';
@@ -274,8 +275,10 @@ test('one receipt per account per fall', async () => {
   assert.equal(rec.led.ph, 'held');
   assert.equal(rec.boss.ph, 'fallen');
   assert.deepEqual(Object.keys(rec.rc).sort(), ['acctaxx', 'acctbxx']);
-  // Later words hand the same receipt again; nothing is minted twice.
+  // Nothing is minted twice, and a socket is handed its receipt once.
   await w.say('a', { k: 'here' });
+  await w.say('a', { k: 'here' });
+  assert.equal(sentTo(w.cell, w.sockets.a, 'rc').length, 1);
   await w.cell._efBeat(w.clock.now + 1000);
   for (const name of ['a', 'b']) {
     const rs = new Set(sentTo(w.cell, w.sockets[name], 'rc').map((m) => m.r));
@@ -382,4 +385,123 @@ test('a lost fall still pays the waves its fighters cleared, and nothing for the
   assert.equal(new Set(rs.map((m) => m.r)).size, 1);
   const c = readEngineReceipt(rs[0].r);
   assert.equal(c.w, 1); assert.equal(c.b, 0);
+});
+
+/** A fake room that also runs the relay's real dispatch (dispatch.js). */
+class DispatchRoom extends FakeRoom {}
+installParts(DispatchRoom, DispatchPart);
+
+test('sharded hub: shards forward the words, and the bus alone keeps the tally and tells every shard', async (t) => {
+  // A shard: every socket there carries a `vid`, and dispatch hands its `ef` words up to the bus untouched.
+  const shard = on(new DispatchRoom(new FakeStorage()));
+  const up = [];
+  Object.assign(shard, { _leaseHeard: async (_ws, a) => a, _hubForward: (_ws, a, msg) => up.push([a.vid, msg]), _refuse: () => assert.fail('refused') });
+  const sws = { name: 'shard-sock' };
+  shard.socks.set(sws, { id: 'p1', vid: 'v1', sub: 'acctone', key: 'chat:world.3' });
+  const call = (px, py) => JSON.stringify({ t: 'ef', k: 'call', n: N, px, py });
+  await shard._message(sws, call(30, 40));
+  assert.deepEqual(up, [['v1', call(30, 40)]]);
+  assert.equal(shard.state.storage.m.size, 0, 'a shard keeps no calls');
+  // A shard socket without a vid never reaches a tally either.
+  const loose = { name: 'loose' };
+  shard.socks.set(loose, { id: 'p9', sub: 'acctloose', key: 'chat:world.3' });
+  await shard._efWord(loose, shard.socks.get(loose), { t: 'ef', k: 'call', n: N, px: 1, py: 1 }, T.omenAt + 1000);
+  assert.equal(shard.state.storage.m.size, 0);
+  // The bus: forwarded words arrive on ShardSockets keyed SOCIAL_ROOM, from accounts on different shards.
+  t.mock.timers.enable({ apis: ['Date'], now: T.omenAt + 1000 });
+  const bus = on(new DispatchRoom(new FakeStorage()));
+  Object.assign(bus, { _leaseHeard: async (_ws, a) => a, _seatHeard: (_ws, a) => a, _refuse: () => assert.fail('refused') });
+  const v = (vid, sub, hub) => { const vws = { name: vid, virtual: true, vid, hub }; bus.socks.set(vws, { id: `id-${vid}`, vid, sub, key: SOCIAL_ROOM }); return vws; };
+  const one = v('v1', 'acctone', 'chat:world.3'), two = v('v2', 'accttwo', 'chat:world.7'), three = v('v3', 'acctthree', 'chat:world.11');
+  await bus._message(one, call(30, 40));
+  await bus._message(two, call(30, 40));
+  await bus._message(three, call(10, 20));
+  // A guest (no account) does not call, however many fresh ids it brings.
+  for (let i = 0; i < 3; i++) {
+    const g = { name: `guest${i}` };
+    bus.socks.set(g, { id: `g${i}`, sub: null, key: SOCIAL_ROOM });
+    await bus._efWord(g, bus.socks.get(g), { t: 'ef', k: 'call', n: N, px: 10, py: 20 }, T.omenAt + 2000 + i);
+  }
+  t.mock.timers.reset();
+  assert.equal(bus.state.storage.m.get(`efs:${N}`).calls.length, 3);
+  await bus._efBeat(T.omenAt + EF_CALL_MS);
+  for (const vws of [one, two, three]) assert.deepEqual(sentTo(bus, vws, 'site'), [{ t: 'ef', k: 'site', n: N, px: 30, py: 40 }], vws.hub);
+  // The cell room asks the bus (SOCIAL_ROOM), which holds the tally.
+  const res = await bus._efSiteInternal(new Request('https://relay.internal/x', { method: 'POST', body: JSON.stringify({ n: N }) }), T.fallAt);
+  assert.deepEqual((await res.json()).site, { px: 30, py: 40 });
+});
+
+test('a late gather still fighting past closeAt plus ten minutes is kept', async () => {
+  const w = await world();
+  w.clock.now = T.closeAt - 1000;
+  w.join('a');
+  await w.say('a', { k: 'in', lv: 10 });
+  await pass(w, 11 * 60_000);
+  assert.ok(w.clock.now > T.closeAt + 10 * 60_000);
+  assert.equal(recOf(w.cell).led.ph, 'wave');
+  assert.ok(w.cellStore.m.has(efLedgerKey(N, SITE.px, SITE.py)));
+  // Bounded by the ledger law instead: lost EF_LOST_MS after its first wave, then kept its ten minutes.
+  await pass(w, 5 * 60_000);
+  assert.equal(recOf(w.cell).led.ph, 'lost');
+  await w.cell._efBeat(recOf(w.cell).led.at + 10 * 60_000 + 1);
+  assert.equal(w.cellStore.m.has(efLedgerKey(N, SITE.px, SITE.py)), false);
+});
+
+test('a blow does not fan the state; the beat carries the health', async () => {
+  const w = await world();
+  w.join('a'); w.join('watch', { pose: outside() });
+  await w.say('a', { k: 'in', lv: 10 });
+  await w.say('watch', { k: 'here' }); // a watcher outside who has spoken `ef`
+  await toBoss(w, 'a');
+  await pass(w, EF_ARRIVE_MS + EF_SKY_MS + 100);
+  const rec = recOf(w.cell);
+  assert.equal(rec.boss.ph, 'crash');
+  const before = sentTo(w.cell, w.sockets.watch, 'st').length;
+  for (let i = 0; i < 5; i++) { w.clock.now += 40; await w.say('a', { k: 'hit', d: 5 }); }
+  assert.ok(rec.boss.hp < rec.boss.max);
+  assert.equal(sentTo(w.cell, w.sockets.watch, 'st').length, before);
+  await w.cell._efBeat(w.clock.now + 50);
+  assert.equal(sentTo(w.cell, w.sockets.watch, 'st').length, before + 1);
+  assert.equal(sentTo(w.cell, w.sockets.watch, 'st').at(-1).hp, rec.boss.hp);
+});
+
+test('while the fall beats fast, the rest of the alarm runs at most every EF_REST_MS unless it asked sooner', async () => {
+  const w = await world();
+  w.join('a');
+  await w.say('a', { k: 'in', lv: 10 });
+  await toBoss(w, 'a');
+  let runs = 0;
+  const main = async () => { runs++; };
+  const start = w.clock.now;
+  const fire = async (fn, at) => { w.cellStore.alarm = null; await w.cell._efAlarm(fn, at); }; // the runtime clears a fired alarm
+  for (let at = start; at < start + 10_000; at += 250) {
+    w.clock.now = at;
+    if ((at - start) % 4000 === 0) await w.say('a', { k: 'here' });
+    await fire(main, at);
+  }
+  assert.ok(runs >= 2 && runs <= Math.ceil(10_000 / EF_REST_MS) + 1, `ran ${runs}`);
+  assert.ok(w.cellStore.alarm <= w.clock.now + 250, 'the fall keeps its beat');
+  // A part that asks for its own fast beat (a serpent fight) is not held back.
+  runs = 0;
+  const fast = async () => { runs++; await w.cellStore.setAlarm(w.clock.now + 250); };
+  for (let at = w.clock.now + 250, end = at + 2000; at < end; at += 250) { w.clock.now = at; await fire(fast, at); }
+  assert.ok(runs >= 7, `ran ${runs}`);
+});
+
+test('a restart just after a ground hop does not announce that hop again', async () => {
+  const w = await world();
+  w.join('a');
+  await w.say('a', { k: 'in', lv: 10 });
+  await toBoss(w, 'a');
+  await pass(w, EF_ARRIVE_MS + EF_SKY_MS + 10_000 + 10);
+  const rec = recOf(w.cell);
+  assert.equal(rec.boss.ph, 'ground');
+  const hop = rec.boss.hopAt;
+  await w.cell._efBeat(hop + 6_000 - 500); // a checkpoint half a second before the next hop
+  w.clock.now = hop + 6_000 + 10; // the next hop, then a restart 250 ms later
+  await w.cell._efBeat(w.clock.now);
+  assert.equal(recOf(w.cell).hop, hop + 6_000);
+  const again = on(new FakeRoom(w.cellStore, w.env, w.cellSocks));
+  await again._efBeat(w.clock.now + 250);
+  assert.equal(sentTo(again, w.sockets.a, 'cast').length, 0);
 });
