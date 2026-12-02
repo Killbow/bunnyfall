@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   engineSiteId, engineLocalPhase, engineCircleLook, engineWordNow, engineSkyAt, engineWaveFoes, engineStandPlaces, engineTrackerModel,
-  engineTimerRows, engineShiftOf, sendEngine, engineReady, enginePhaseName, ENGINE_ROSTERS, engineBand,
-  EF_HERE_MS, EF_IN_RETRY_MS, EF_OMEN_K, EF_RING_DIM, EF_STREAK_MS,
+  engineTimerRows, engineShiftOf, sendEngine, engineReady, enginePhaseName, ENGINE_ROSTERS, engineBand, engineRejoins, engineOmenAsks,
+  EF_HERE_MS, EF_IN_RETRY_MS, EF_OMEN_K, EF_RING_DIM, EF_STREAK_MS, EF_EDGE_GRACE_MS,
 } from '../src/systems/engineFall/engineFallClient.js';
-import { createEngineWaves } from '../src/systems/engineFall/engineWaves.js';
+import { createEngineWaves, EF_LEASH_IN_M } from '../src/systems/engineFall/engineWaves.js';
+import { EngineHeartPass } from '../src/render/engineHeartPass.js';
 import { engineTimes, EF_CIRCLE_R, EF_GATHER_MS, EF_BREAK_MS } from '../src/net/engineFall/engineFallLaw.js';
 import { EF_PHASES } from '../src/net/engineFall/engineLedgerLaw.js';
 import { WOD_SITE_RE, isStarSite, starSiteId } from '../src/world/wodShared.js';
@@ -65,7 +66,7 @@ test('the words: in once inside an open circle, here while in, out on leaving or
   assert.equal(engineWordNow({ ...me, hereAt: 100_000 - EF_HERE_MS }), 'here');
   assert.equal(engineWordNow({ ...me, hereAt: 100_000 - EF_HERE_MS + 1 }), null);
   assert.equal(engineWordNow({ ...me, inside: false, held: true, hereAt: 100_000 }), null, 'a step on the line is not a leave');
-  assert.equal(engineWordNow({ ...me, inside: false, held: false }), 'out');
+  assert.equal(engineWordNow({ ...me, inside: false, held: false, edgeAt: 100_000 - EF_EDGE_GRACE_MS }), 'out');
   assert.equal(engineWordNow({ ...me, alive: false }), 'out');
   assert.equal(engineWordNow({ ...me, phase: 'held', inside: false, held: false }), null);
   // Before the fall nothing is said in the cell
@@ -533,4 +534,116 @@ test('leaving the fall while the theme is still starting never lets it begin, an
     globalThis.AudioContext = was.AudioContext;
     globalThis.fetch = was.fetch;
   }
+});
+
+// ---- Final review fixes ----------------------------------------------------------------------------------------------
+
+test('my receipt is heard from the hub as well as from the fall\'s cell', () => {
+  const got = [];
+  const s = { _deliver: (_k, fn) => fn(), onEngine: (w, room) => got.push([w.k, room]) };
+  efFrame.call(s, { t: 'ef', k: 'rc', r: 'n1.abc.def' }, 'chat:world');
+  efFrame.call(s, { t: 'ef', k: 'rc', r: 'n1.abc.def' }, 'world:1,1');
+  efFrame.call(s, { t: 'ef', k: 'rc', r: 'j1.abc.def' }, 'chat:world');
+  efFrame.call(s, { t: 'ef', k: 'rc', r: 'n1.abc.def' }, 'region:3');
+  assert.deepEqual(got, [['rc', 'chat:world'], ['rc', 'world:1,1']]);
+  // Heard at the hub's hello before the host hooked `onEngine`: held for it, once each
+  const early = { _deliver: (_k, fn) => fn(), onEngine: null };
+  efFrame.call(early, { t: 'ef', k: 'rc', r: 'n1.abc.def' }, 'chat:world');
+  efFrame.call(early, { t: 'ef', k: 'rc', r: 'n1.abc.def' }, 'chat:world');
+  efFrame.call(early, { t: 'ef', k: 'st', n: N, px: 1, py: 2, p: 1, at: 5, w: 0, wz: 0, lv: 3, kn: 0, nf: 1, me: 1, ow: 1 }, 'world:1,1');
+  assert.deepEqual(early._efRcHeld, ['n1.abc.def']);
+});
+
+test('a step past the line is a leave only after the grace, and a death at once', () => {
+  assert.equal(EF_EDGE_GRACE_MS, 3000);
+  const me = { phase: 'wave', inside: false, held: false, near: true, alive: true, me: true, out: false, now: 100_000, inAt: -Infinity, hereAt: 100_000 };
+  assert.equal(engineWordNow({ ...me, edgeAt: 100_000 }), null, 'just stepped out');
+  assert.equal(engineWordNow({ ...me, edgeAt: 100_000 - EF_EDGE_GRACE_MS + 1 }), null);
+  assert.equal(engineWordNow({ ...me, edgeAt: 100_000 - EF_EDGE_GRACE_MS + 1, hereAt: 100_000 - EF_HERE_MS }), 'here', 'still in while the grace runs');
+  assert.equal(engineWordNow({ ...me, edgeAt: 100_000 - EF_EDGE_GRACE_MS }), 'out');
+  assert.equal(engineWordNow({ ...me, edgeAt: NaN }), null, 'no edge time, no leave');
+  assert.equal(engineWordNow({ ...me, edgeAt: 100_000, alive: false }), 'out');
+});
+
+test('the tracker warns at the edge while the grace runs', () => {
+  const T = engineTimes(N), site = { n: N, near: 'Daggerfall' };
+  const st = { k: 'st', n: N, px: 1, py: 1, p: P('wave'), at: T.fallAt + 1000, w: 1, wz: 5, kn: 0, nf: 2, lv: 12, me: 1, ow: 0 };
+  const inside = engineTrackerModel(site, st, T.fallAt + 90_000);
+  const edge = engineTrackerModel(site, st, T.fallAt + 90_000, { edge: 2100 });
+  assert.ok(!inside.edge && edge.edge);
+  assert.notEqual(edge.you, inside.you);
+  assert.match(edge.you, /0:03/);
+  // Only one who is in is warned
+  assert.ok(!engineTrackerModel(site, { ...st, me: 0 }, T.fallAt + 90_000, { edge: 2100 }).edge);
+});
+
+test('before the first wave a step out is not for the fall', () => {
+  for (const ph of ['waiting', 'gather']) assert.equal(engineRejoins(ph), true, ph);
+  for (const ph of ['wave', 'break', 'boss', 'held', 'lost', 'faded', 'omen', 'none']) assert.equal(engineRejoins(ph), false, ph);
+  // So one who stepped out of the gather says `in` again on stepping back
+  const base = { phase: 'gather', inside: true, held: true, near: true, alive: true, me: false, out: !engineRejoins('gather'), now: 100_000, inAt: 90_000, hereAt: 90_000, edgeAt: NaN };
+  assert.equal(engineWordNow(base), 'in');
+});
+
+test('the omen\'s words are asked for, indoors as out, from the omen until the site is known or the fall closes', () => {
+  const T = engineTimes(N);
+  assert.equal(engineOmenAsks(T, T.omenAt - 1, false), false);
+  assert.equal(engineOmenAsks(T, T.omenAt, false), true);
+  assert.equal(engineOmenAsks(T, T.fallAt, false), true);
+  assert.equal(engineOmenAsks(T, T.omenAt + 1000, true), false, 'the site is known');
+  assert.equal(engineOmenAsks(T, T.closeAt, false), false);
+});
+
+test('a wave foe is leashed before it reaches the line, so it and its loot stay inside', async () => {
+  const O = owner(), site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
+  const st = { n: N, px: 1, py: 2, p: P('wave'), w: 1, wz: 2, kn: 0, lv: 9, me: 1, ow: 1 };
+  O.waves.tick(site, heart, st, true);
+  await settle();
+  const [f] = O.spawned;
+  assert.ok(EF_LEASH_IN_M > 0);
+  f.ai.feet = [EF_CIRCLE_R - EF_LEASH_IN_M - 0.5, 0, 0];
+  O.clock.t += 16; O.waves.tick(site, heart, st, true);
+  assert.equal(f.ai.follow ?? null, null, 'well inside: free to chase');
+  f.ai.feet = [EF_CIRCLE_R - EF_LEASH_IN_M + 0.5, 0, 0];
+  O.clock.t += 16; O.waves.tick(site, heart, st, true);
+  assert.ok(f.ai.follow?.efLeash, 'turned back before the line');
+});
+
+test('a wave foe removed without dying counts as dead, so the clear never stalls', async () => {
+  const O = owner(), site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
+  const st = () => ({ n: N, px: 1, py: 2, p: P('wave'), w: 1, wz: 3, kn: O.relay.kn, lv: 9, me: 1, ow: 1 });
+  O.waves.tick(site, heart, st(), true);
+  await settle();
+  assert.equal(O.spawned.length, 3);
+  O.spawned[0].dead = true; O.spawned[1].dead = true;
+  O.foes.removeFoe(O.spawned[2]); // lost to something else: a claim, a cull
+  // A frame that cannot act does not count it yet
+  O.clock.t += 100; O.waves.tick(site, heart, st(), true, false);
+  assert.ok(!O.said.some((w) => w.k === 'clear'));
+  O.clock.t += 100; O.waves.tick(site, heart, st(), true, true);
+  O.clock.t += 2000; O.waves.tick(site, heart, st(), true, true);
+  assert.deepEqual(O.said, [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }, { k: 'kill', w: 1 }, { k: 'clear', w: 1 }]);
+});
+
+test('a picture that loads after the Heart\'s pass is gone binds nothing', () => {
+  const calls = [];
+  const gl = new Proxy({}, { get: (_t, k) => (typeof k === 'string' && /^[A-Z_0-9]+$/.test(k) ? k : (...a) => { calls.push(k); return k === 'createTexture' ? { tex: 1 } : null; }) });
+  const was = globalThis.Image;
+  const imgs = [];
+  globalThis.Image = class { constructor() { imgs.push(this); this.naturalWidth = 4; this.naturalHeight = 4; } };
+  try {
+    const pass = Object.assign(Object.create(EngineHeartPass.prototype), { gl, pics: new Map(), buf: {}, vao: {}, program: {} });
+    const rec = pass.pic('heart.png');
+    pass.dispose();
+    calls.length = 0;
+    imgs[0].onload();
+    assert.deepEqual(calls, [], 'no texture is bound or filled after dispose');
+    assert.equal(rec.ready, false);
+    // A live pass still fills its picture
+    const live = Object.assign(Object.create(EngineHeartPass.prototype), { gl, pics: new Map(), buf: {}, vao: {}, program: {} });
+    const got = live.pic('heart.png');
+    imgs[1].onload();
+    assert.ok(calls.includes('texImage2D'));
+    assert.equal(got.ready, true);
+  } finally { globalThis.Image = was; }
 });

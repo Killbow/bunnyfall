@@ -63,6 +63,7 @@ export class EngineHeartPass {
     /** @type {Map<string, { tex: WebGLTexture, w: number, h: number, ready: boolean }>} */
     this.pics = new Map();
     this._vp = new Float32Array(16);
+    this.disposed = false;
   }
 
   /** The picture's texture, loading it the first time (one not ready draws nothing). @param {string} url */
@@ -74,6 +75,9 @@ export class EngineHeartPass {
     this.pics.set(url, s);
     const img = new Image(), rec = s;
     img.onload = () => {
+      // A pass disposed (or a picture dropped) while it loaded: its texture is deleted, and binding it would fill
+      // whatever texture unit 0 holds now, a world texture.
+      if (this.disposed || this.pics.get(url) !== rec) return;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -145,6 +149,7 @@ export class EngineHeartPass {
 
   dispose() {
     const gl = this.gl;
+    this.disposed = true;
     for (const s of this.pics.values()) gl.deleteTexture(s.tex);
     this.pics.clear();
     gl.deleteBuffer(this.buf);

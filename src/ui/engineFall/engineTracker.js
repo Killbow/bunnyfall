@@ -26,6 +26,7 @@ export const ENGINE_TRACKER_CSS = `
 .ef-hud-wave, .ef-hud-fighters, .ef-hud-you, .ef-hud-left, .ef-hud-cinders { font-size: 13px; margin-top: 2px; color: #e3c9c2; font-variant-numeric: tabular-nums; }
 .ef-hud.open .ef-hud-you { color: ${ENGINE_RED_CSS}; }
 .ef-hud.me .ef-hud-you { color: #ffd0a8; }
+.ef-hud.edge .ef-hud-you { color: #ffd23c; }
 .ef-hud.held .ef-hud-phase { color: #ffc65a; }
 .ef-hud.lost .ef-hud-phase { color: #a99a96; }
 .ef-hud-near:empty, .ef-hud-wave:empty, .ef-hud-fighters:empty, .ef-hud-you:empty, .ef-hud-left:empty, .ef-hud-cinders:empty { display: none; }
@@ -77,7 +78,7 @@ export function drawEngineTracker(model, { hidden = false, doc = globalThis.docu
   if (vis !== shown.vis) { shown.vis = vis; root.style.display = want ? '' : 'none'; }
   if (!want) return;
   for (const k of ENGINE_TRACKER_KEYS) { const v = model[k] ?? ''; if (v !== shown[k]) { shown[k] = v; parts[k].textContent = v; } }
-  const cls = ['ef-hud', 'on', touch && 'touch', model.open && 'open', model.me && 'me', model.held && 'held', model.lost && 'lost'].filter(Boolean).join(' ');
+  const cls = ['ef-hud', 'on', touch && 'touch', model.open && 'open', model.me && 'me', model.edge && 'edge', model.held && 'held', model.lost && 'lost'].filter(Boolean).join(' ');
   if (cls !== shown.cls) { shown.cls = cls; root.className = cls; }
 }
 export function destroyEngineTracker() {

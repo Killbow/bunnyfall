@@ -74,12 +74,18 @@ export function riteFrame(m, room) {
   if (r && isSocialRoom(room)) this._deliver('rite', () => this.onRite?.(r, room));
 }
 
+export const EF_RC_HELD_MAX = 16;
 export function efFrame(m, room) {
-  // BUNNYFALL (2026-12-02, engine fall): the fall's site from the hub, and its ledger (`st`), casts and my receipt
-  // from a cell, projected by the wire's own law. What it means is the Engine Fall host's
-  // (systems/engineFall/engineFallHost.js).
+  // BUNNYFALL (2026-12-02, engine fall): the fall's site from the hub, and its ledger (`st`) and casts from a cell;
+  // my receipt from the fall's cell or from the hub (which keeps it a day and hands it at my hello), projected by the
+  // wire's own law. What it means is the Engine Fall host's (systems/engineFall/engineFallHost.js).
   const r = validEngineOut(m);
-  if (r && (r.k === 'site' ? isSocialRoom(room) : isCellRoom(room))) this._deliver('ef', () => this.onEngine?.(r, room));
+  const from = r?.k === 'site' ? isSocialRoom(room) : r?.k === 'rc' ? isCellRoom(room) || isSocialRoom(room) : isCellRoom(room);
+  if (!r || !from) return;
+  // The hub's hello can come before the host has hooked `onEngine`: a receipt is held for it (EF_RC_HELD_MAX).
+  const rc = r.k === 'rc' ? /** @type {{ r: string }} */ (r).r : null;
+  if (rc && !this.onEngine) { const q = (this._efRcHeld ??= []); if (q.length < EF_RC_HELD_MAX && !q.includes(rc)) q.push(rc); return; }
+  this._deliver('ef', () => this.onEngine?.(r, room));
 }
 
 export function starFrame(m, room) {

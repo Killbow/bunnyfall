@@ -5,7 +5,8 @@
 // encounter owner stands the four waves (engineWaves.js). A tracker plate and an event-board row say where it stands.
 // The Orrery Heart, its shards, blows and music are engineHeartHost.js; the cinders (Task 10) build on this host.
 // Wired by one worldAddons line in scenes/world.js: `exteriorSim` ticks it, `exteriorDraw` draws the crater,
-// `translucentDraw` the sky and the circle, `indoorFrame` hides the plate, `dispose` says goodbye.
+// `translucentDraw` the sky and the circle, `indoorFrame` hides the plate and still says the omen's words (so a call
+// goes out while everyone is indoors) and claims receipts, `dispose` says goodbye.
 import { engineFallRuns, engineFallN, engineTimes, EF_CIRCLE_R, EF_LEVEL_MAX, EF_LOST_MS } from '../../net/engineFall/engineFallLaw.js';
 import { engineCandidateNear, engineSpot, EF_CALL_MS } from '../../net/engineFall/engineSiteLaw.js';
 import { worldRoom } from '../../net/wire.js';
@@ -29,8 +30,8 @@ import { createEngineHeart } from './engineHeartHost.js';
 import { createEngineRewards } from './engineRewards.js';
 import {
   engineSiteId, engineFallKey, engineLocalPhase, engineFinished, engineCircleLook, engineSkyAt, engineBearing, engineWordNow,
-  engineTrackerModel, engineTimerRows, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, EF_TEXT,
-  EF_ASK_MS, EF_OUT_SLACK_M, EF_WATCH_M, EF_RING_W,
+  engineTrackerModel, engineTimerRows, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, engineRejoins, engineOmenAsks, EF_TEXT,
+  EF_ASK_MS, EF_OUT_SLACK_M, EF_WATCH_M, EF_RING_W, EF_EDGE_GRACE_MS, EF_LEFT_HOLD_MS,
 } from './engineFallClient.js';
 
 // The exterior magic meets the Heart through these (scenes/world.js createPlayerMagic bossMark, castAtBoss).
@@ -110,7 +111,11 @@ export function createEngineFallHost(host) {
   const newFall = (n) => ({
     n, T: engineTimes(n), site: null, cand: null, candAt: -Infinity, called: false, askAt: -Infinity, st: null, said: new Set(),
     inAt: -Infinity, hereAt: -Infinity, out: false, wasIn: false, wasInOnce: false, casts: new Map(), rc: [], fellSaid: false, plungeSaid: false,
+    edgeAt: NaN, leftAt: -Infinity,
   });
+  // In, as this client knows it: the relay's word, unless it went out for the fall, or has just said `out` and the
+  // relay's state has not caught up (before the first wave an out is not for the fall, so `F.out` stays false then).
+  const meNow = (t) => F?.st?.me === 1 && !F.out && !(t - F.leftAt < EF_LEFT_HOLD_MS);
   function leaveFall() {
     if (!F) return;
     goodbye();
@@ -118,7 +123,11 @@ export function createEngineFallHost(host) {
     F = null;
   }
   function goodbye() {
-    if (F?.site && F.st?.me === 1 && !F.out) { sendEngine(session(), { k: 'out', n: F.site.n, px: F.site.px, py: F.site.py }, F.site.cell); F.out = true; }
+    if (F?.site && F.st?.me === 1 && !F.out) {
+      sendEngine(session(), { k: 'out', n: F.site.n, px: F.site.px, py: F.site.py }, F.site.cell);
+      F.out = !engineRejoins(engineLocalPhase(F.n, F.st, now()));
+      F.leftAt = now();
+    }
   }
 
   function nearName(px, py) {
@@ -185,7 +194,7 @@ export function createEngineFallHost(host) {
   /** A relay word (`session.onEngine`): the hub's site, a cell's state, casts and my receipt. */
   function heard(w) {
     if (!w) return;
-    if (w.k === 'rc') { if (F) F.rc.push(w.r); rewards.receipt(w.r); return; }
+    if (w.k === 'rc') { if (F && !F.rc.includes(w.r)) F.rc.push(w.r); rewards.receipt(w.r); return; }
     if (w.k === 'site') {
       heardSites.set(w.n, { n: w.n, px: w.px, py: w.py });
       for (const k of [...heardSites.keys()]) if (k < w.n - 2) heardSites.delete(k);
@@ -204,32 +213,40 @@ export function createEngineFallHost(host) {
     if (w.k === 'st') {
       const prev = F.st;
       F.st = w;
+      // Put out by the relay (silence, a word lost): for the fall once the waves have begun, not before.
       if (w.me === 1) F.wasIn = true;
-      else if (F.wasIn) { F.wasIn = false; F.out = true; }
+      else if (F.wasIn) { F.wasIn = false; F.out = !engineRejoins(enginePhaseName(w.p)); }
       heardSt(prev, w);
     }
   }
   function hook() {
-    for (const s of [session(), social()]) if (s && s.onEngine !== heard) s.onEngine = heard;
+    for (const s of [session(), social()]) {
+      if (!s) continue;
+      if (s.onEngine !== heard) s.onEngine = heard;
+      // Receipts heard before the hook (net/onlineFrames/cells.js efFrame holds them)
+      if (s._efRcHeld?.length) for (const r of s._efRcHeld.splice(0)) heard({ k: 'rc', r });
+    }
   }
 
   // The cell: enrol, stay, leave, or (a watcher near the circle) hear the fall's state.
   function cellWords(t, d) {
     const S = F.site, s = session();
     const phase = engineLocalPhase(S.n, F.st, t), live = alive();
-    const me = F.st?.me === 1 && !F.out;
+    const me = meNow(t);
     const inside = d <= EF_CIRCLE_R, held = d <= EF_CIRCLE_R + EF_OUT_SLACK_M;
+    // The edge grace: how long an enrolled fighter has stood past the line (engineWordNow says `out` after EF_EDGE_GRACE_MS)
+    if (me && !held) { if (!Number.isFinite(F.edgeAt)) F.edgeAt = t; } else F.edgeAt = NaN;
     if (inside && live && !me && !F.out && (phase === 'wave' || phase === 'boss')) sayNear(`shut${F.st?.w ?? 0}${phase}`, EF_TEXT.shutSay(), d);
     if (F.out && !F.said.has('out') && F.wasInOnce) sayNear('out', EF_TEXT.outSay(), d);
     if (t < F.T.fallAt || !engineReady(s, S.cell)) return;
-    const word = engineWordNow({ phase, inside, held, near: d <= EF_WATCH_M, alive: live, me, out: F.out, now: t, inAt: F.inAt, hereAt: F.hereAt });
+    const word = engineWordNow({ phase, inside, held, near: d <= EF_WATCH_M, alive: live, me, out: F.out, now: t, inAt: F.inAt, hereAt: F.hereAt, edgeAt: F.edgeAt });
     if (!word) return;
     const lv = Math.max(1, Math.min(EF_LEVEL_MAX, Math.floor(Number(playerEntity.level) || 1)));
     const sent = sendEngine(s, word === 'in' ? { k: 'in', n: S.n, px: S.px, py: S.py, lv } : { k: word, n: S.n, px: S.px, py: S.py }, S.cell);
     if (!sent) return;
-    if (word === 'in') { F.inAt = t; F.hereAt = t; F.wasInOnce = true; }
+    if (word === 'in') { F.inAt = t; F.hereAt = t; F.wasInOnce = true; F.leftAt = -Infinity; }
     else if (word === 'here') F.hereAt = t;
-    else { F.out = true; F.wasIn = false; }
+    else { F.out = !engineRejoins(phase); F.wasIn = false; F.leftAt = t; F.edgeAt = NaN; }
   }
 
   function moments(t, d) {
@@ -253,25 +270,35 @@ export function createEngineFallHost(host) {
     if (engineFinished(phase) && t - (F.st?.at ?? F.T.closeAt) > EF_SAID_MS) return null;
     if (!(d <= EF_WATCH_M) && F.st?.me !== 1) return null;
     const bal = rewards.balance();
-    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: bal?.cinders ?? null, hearts: bal?.hearts ?? 0 });
+    const edge = meNow(t) && Number.isFinite(F.edgeAt) ? Math.max(0, F.edgeAt + EF_EDGE_GRACE_MS - t) : null;
+    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: bal?.cinders ?? null, hearts: bal?.hearts ?? 0, edge });
+  }
+
+  /** The fall this client follows now: the current one, or one still fought past its close by `by` (in or near it). */
+  function follow(t, by) {
+    const n = engineFallN(t);
+    if (F && F.n !== n) {
+      // A fight that runs past its close is followed to its end, by its fighters and those watching it, never longer
+      // than the ledger law lets it run.
+      const ph = engineLocalPhase(F.n, F.st, t);
+      if (!F.st || engineFinished(ph) || ph === 'waiting' || !by || t >= F.T.closeAt + EF_LOST_MS + EF_SAID_MS) leaveFall();
+    }
+    if (!F) F = newFall(n);
+  }
+  /** The site from the hub, or the omen's words to it while none is known. */
+  function omen(t) {
+    if (!F.site && heardSites.has(F.n)) setSite(heardSites.get(F.n));
+    if (engineOmenAsks(F.T, t, !!F.site)) omenWords(t);
   }
 
   function step(t) {
     if (!engineFallRuns(t) || !session()) { teardown(); return; }
     hook();
-    const n = engineFallN(t);
-    if (F && F.n !== n) {
-      // A fight that runs past its close is followed to its end, by its fighters and those watching it, never longer
-      // than the ledger law lets it run.
-      const ph = engineLocalPhase(F.n, F.st, t), f = feet();
-      const by = F.st?.me === 1 || (!!f && dist2(crater.heart, f[0], f[2]) <= EF_WATCH_M);
-      if (!F.st || engineFinished(ph) || ph === 'waiting' || !by || t >= F.T.closeAt + EF_LOST_MS + EF_SAID_MS) leaveFall();
-    }
-    if (!F) F = newFall(n);
+    const f0 = feet();
+    follow(t, F?.st?.me === 1 || (!!F && !!f0 && dist2(crater.heart, f0[0], f0[2]) <= EF_WATCH_M));
     if (t < F.T.omenAt) { showTracker(null); return; }
-    if (!F.site && heardSites.has(F.n)) setSite(heardSites.get(F.n));
+    omen(t);
     if (!F.site && t < F.T.closeAt) {
-      omenWords(t);
       const own = shift && t >= F.T.omenAt + EF_CALL_MS + EF_DEV_SITE_MS ? candidate() : null;
       if (own) { console.info('[ef] dev shift: the relay named no site; showing this client\'s own call'); setSite({ n: F.n, ...own }); }
     }
@@ -282,7 +309,7 @@ export function createEngineFallHost(host) {
     const d = f ? dist2(crater.heart, f[0], f[2]) : Infinity;
     moments(t, d);
     cellWords(t, d);
-    const st = F.st, me = st?.me === 1 && !F.out;
+    const st = F.st, me = meNow(t);
     // The relay's `ow`, `out` and death let the wave go at once; a frame that cannot act (a socket reconnecting, a
     // halo not yet welcomed, the ground not read) only pauses it, for up to EF_AWAY_MS.
     const owner = !!st && st.ow === 1 && me && alive();
@@ -347,7 +374,16 @@ export function createEngineFallHost(host) {
       if (!pass || !eye) return;
       try { if (pass.draw(skyLists(eye, now()), proj, view, eye, performance.now() / 1000, fogOf())) renderer?.markForeignPass?.(); } catch (e) { console.warn('[ef] sky', e?.message ?? e); }
     },
-    indoorFrame() { if (trackerUp) { drawEngineTracker(null); trackerUp = false; } heart.pause(); },
+    indoorFrame() {
+      if (trackerUp) { drawEngineTracker(null); trackerUp = false; }
+      heart.pause();
+      // Indoors the omen's words still go out (the map pixel is valid), so a call is made while everyone is inside.
+      try {
+        const t = now();
+        if (engineFallRuns(t) && session()) { hook(); follow(t, F?.st?.me === 1); if (t >= F.T.omenAt) omen(t); }
+      } catch (e) { console.warn('[ef] host indoors', e?.message ?? e); }
+      try { rewards.tick(); } catch (e) { console.warn('[ef] claims', e?.message ?? e); }
+    },
     dispose() {
       goodbye();
       teardown();

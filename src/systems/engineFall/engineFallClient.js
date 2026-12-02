@@ -15,6 +15,8 @@ export const EF_HERE_MS = 5000; // an enrolled fighter's `here`, well inside EF_
 export const EF_ASK_MS = 5000; // `site?` again while no site is known: the relay forgets its listeners on a hub wake
 export const EF_IN_RETRY_MS = 2000;
 export const EF_OUT_SLACK_M = 1.5; // a fighter is out only this far past the line, so a step on it is not a leave
+export const EF_EDGE_GRACE_MS = 3000; // and only after standing past it this long: a stumble or a knock-back is not one
+export const EF_LEFT_HOLD_MS = 5000; // a word out is believed this long before the relay's state says so
 export const EF_WATCH_M = 150; // within this a watcher says `here`, which makes the relay tell it the fall's state
 export const EF_STREAK_MS = 8000; // the last plunge of the omen's streak
 export const EF_OMEN_K = 0.35; // how far along its path the streak creeps during the omen, before the plunge
@@ -34,6 +36,14 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 export const enginePhaseName = (p) => EF_PHASES[p] ?? 'waiting';
 export const engineFinished = (/** @type {string} */ phase) => FINISHED.includes(phase);
 export const engineOpen = (/** @type {string} */ phase) => OPEN.includes(phase);
+/** Before the first wave a step out (or a death, or silence) is not for the fall: the fighter may step back in. */
+export const engineRejoins = (/** @type {string} */ phase) => phase === 'waiting' || phase === 'gather';
+/**
+ * Whether the hub is asked for the site now (`site?`, and the `call` in its first minute): from the omen until the
+ * site is known or the fall closes, indoors as well as out.
+ * @param {{ omenAt: number, closeAt: number }} T @param {number} now @param {boolean} siteKnown
+ */
+export const engineOmenAsks = (T, now, siteKnown) => !siteKnown && now >= T.omenAt && now < T.closeAt;
 
 /**
  * The fall's phase as this client sees it: the relay's ledger once it has said one, else the clock's.
@@ -77,14 +87,18 @@ export const engineBearing = (/** @type {number} */ n, /** @type {number} */ px,
 
 /**
  * The one word this client says to the fall now, or null. `inside` is within the circle, `held` within it and its
- * slack; `me` is the relay's word that this account is in, `out` that it left this fall (the relay takes no second in).
+ * slack; `me` is the relay's word that this account is in, `out` that it left this fall (the relay takes no second in
+ * once the waves have begun). `edgeAt` is when an enrolled fighter last stepped past the slack (NaN while within it):
+ * out only after EF_EDGE_GRACE_MS there, or at once on dying.
  * @param {{ phase: string, inside: boolean, held: boolean, near: boolean, alive: boolean, me: boolean, out: boolean,
- *   now: number, inAt: number, hereAt: number }} s
+ *   now: number, inAt: number, hereAt: number, edgeAt?: number }} s
  * @returns {'in'|'out'|'here'|null}
  */
 export function engineWordNow(s) {
   if (s.me) {
-    if (!s.alive || !s.held || engineFinished(s.phase)) return engineFinished(s.phase) ? null : 'out';
+    if (engineFinished(s.phase)) return null;
+    if (!s.alive) return 'out';
+    if (!s.held && Number.isFinite(s.edgeAt) && s.now - /** @type {number} */ (s.edgeAt) >= EF_EDGE_GRACE_MS) return 'out';
     return s.now - s.hereAt >= EF_HERE_MS ? 'here' : null;
   }
   if (engineFinished(s.phase) || s.phase === 'none' || s.phase === 'omen') return null;
@@ -166,6 +180,7 @@ export const EF_TEXT = Object.freeze({
   fighters: (n) => t('engineFall.tracker.fighters', '{n, plural, =0 {Nobody in the circle} one {1 fighter in the circle} other {# fighters in the circle}}', { n }),
   youIn: () => t('engineFall.tracker.youIn', 'You are in the circle'),
   youOut: () => t('engineFall.tracker.youOut', 'You are out for this fall'),
+  edge: (time) => t('engineFall.tracker.edge', 'Back into the circle! Out in {time}', { time }),
   stepIn: () => t('engineFall.tracker.stepIn', 'Step in to fight'),
   shut: () => t('engineFall.tracker.shut', 'The circle is closed until the break'),
   left: (time) => t('engineFall.tracker.left', 'Goes cold in {time}', { time }),
@@ -194,13 +209,14 @@ export const EF_TEXT = Object.freeze({
 });
 
 /**
- * The tracker's lines for the fall near the player.
+ * The tracker's lines for the fall near the player. `edge` is the grace left (ms) while an enrolled fighter stands
+ * past the line, else null.
  * @param {{ n: number, near: string }} site
  * @param {any} st the relay's last `st` for this fall, or null
  * @param {number} now
- * @param {{ out?: boolean, cinders?: number | null, hearts?: number }} [o]
+ * @param {{ out?: boolean, cinders?: number | null, hearts?: number, edge?: number | null }} [o]
  */
-export function engineTrackerModel(site, st, now, { out = false, cinders = null, hearts = 0 } = {}) {
+export function engineTrackerModel(site, st, now, { out = false, cinders = null, hearts = 0, edge = null } = {}) {
   const phase = engineLocalPhase(site.n, st, now), T = engineTimes(site.n);
   const me = st?.me === 1, nf = st?.nf ?? 0;
   let line = '', sub = '';
@@ -214,7 +230,8 @@ export function engineTrackerModel(site, st, now, { out = false, cinders = null,
   else if (phase === 'lost') line = EF_TEXT.lost();
   else if (phase === 'faded') line = EF_TEXT.faded();
   const done = engineFinished(phase);
-  const you = done || phase === 'omen' ? '' : me ? EF_TEXT.youIn() : out ? EF_TEXT.youOut() : engineOpen(phase) ? EF_TEXT.stepIn() : EF_TEXT.shut();
+  const atEdge = !done && me && Number.isFinite(edge);
+  const you = done || phase === 'omen' ? '' : atEdge ? EF_TEXT.edge(engineClock(/** @type {number} */ (edge))) : me ? EF_TEXT.youIn() : out ? EF_TEXT.youOut() : engineOpen(phase) ? EF_TEXT.stepIn() : EF_TEXT.shut();
   return {
     title: EF_TEXT.title(),
     near: site.near ? EF_TEXT.near(site.near) : '',
@@ -224,7 +241,7 @@ export function engineTrackerModel(site, st, now, { out = false, cinders = null,
     you,
     left: phase === 'waiting' ? EF_TEXT.left(engineClock(T.closeAt - now)) : '',
     cinders: Number.isSafeInteger(cinders) && cinders >= 0 ? (hearts > 0 ? EF_TEXT.cindersHearts(cinders, hearts) : EF_TEXT.cinders(cinders)) : '',
-    open: engineOpen(phase), held: phase === 'held', lost: phase === 'lost' || phase === 'faded', me,
+    open: engineOpen(phase), held: phase === 'held', lost: phase === 'lost' || phase === 'faded', me, edge: atEdge,
   };
 }
 

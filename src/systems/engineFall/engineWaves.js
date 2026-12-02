@@ -8,7 +8,9 @@ import { EF_PHASES } from '../../net/engineFall/engineLedgerLaw.js';
 import { engineWaveFoes, engineStandPlaces } from './engineFallClient.js';
 
 export const EF_RESTAND_MS = 4000;
-export const EF_LEASH_M = 6; // a foe this far past the line walks back in and drops its chase
+// A foe this far inside the line already walks back in and drops its chase, so neither it nor the loot it drops ends
+// outside the circle, where a fighter could not step without going out.
+export const EF_LEASH_IN_M = 2;
 export const EF_CLEAR_RESAY_MS = 1000;
 export const EF_ORPHAN_MS = 15_000; // a peer's word that it holds the site is believed this long
 // An owner that cannot act for a moment (its socket reconnecting, a halo not yet welcomed, the ground not read) keeps
@@ -40,7 +42,7 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     const ai = f.ai;
     if (!ai?.feet) return;
     const d = dist2(W.heart, ai.feet[0], ai.feet[2]);
-    if (!ai.follow && d > EF_CIRCLE_R + EF_LEASH_M) ai.follow = { feet: () => W.heart, stop: EF_CIRCLE_R * 0.4, leash: 0, efLeash: true };
+    if (!ai.follow && d > EF_CIRCLE_R - EF_LEASH_IN_M) ai.follow = { feet: () => W.heart, stop: EF_CIRCLE_R * 0.4, leash: 0, efLeash: true };
     else if (ai.follow?.efLeash && d <= EF_CIRCLE_R * 0.5) ai.follow = null;
   }
   function mark(f) {
@@ -84,10 +86,12 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     camp.unsprang?.(W.site);
     W.own = false; W.stood = 0; W.waveFoes.clear(); W.handed.clear(); W.unsaid = 0; W.need = 0; W.awayAt = NaN;
   }
-  // The wave's dead are counted and its living held to the circle, whether or not this frame can speak.
-  function keep() {
+  // The wave's dead are counted and its living held to the circle, whether or not this frame can speak. A foe gone
+  // from the live set without dying (claimed elsewhere, culled) counts as dead too, or the clear would never come; but
+  // only while this owner can act, since a jump away clears the live set without the wave being fought.
+  function keep(gone = null) {
     for (const f of W.waveFoes) {
-      if (f.dead) { if (!W.counted.has(f)) { W.counted.add(f); W.unsaid++; } continue; }
+      if (f.dead || (gone && !gone.has(f))) { if (!W.counted.has(f)) { W.counted.add(f); W.unsaid++; } continue; }
       leash(f);
     }
   }
@@ -99,12 +103,12 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     }
     if (!W.pending) claim();
     if (W.pending) return;
-    const t = now();
+    const t = now(), here = new Set(live());
     // Foes that never landed are stood again; a wave that needed none is not.
     if (W.stood === st.w && W.need > 0 && !W.waveFoes.size && t - W.standAt >= EF_RESTAND_MS) W.stood = 0;
     if (W.stood !== st.w) {
       W.stood = st.w; W.waveFoes.clear(); W.unsaid = 0; W.saidClear = 0;
-      for (const f of W.handed) if (!f.dead) W.waveFoes.add(f);
+      for (const f of W.handed) if (!f.dead && here.has(f)) W.waveFoes.add(f);
       W.handed.clear();
       // `kn` is this wave's kills (the ledger law counts each wave from 0)
       W.need = Math.max(0, st.wz - st.kn - W.waveFoes.size);
@@ -112,11 +116,11 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
       stand(careers, engineStandPlaces(st.n, st.w, careers.length), st.lv);
       if (W.need > 0) return;
     }
-    keep();
+    keep(here);
     while (W.unsaid > 0 && say({ k: 'kill', w: st.w })) W.unsaid--;
     // Cleared once every foe it stood or took over is dead, or at once when the wave needed none (an owner taking
     // over after every kill was said, before the clear was).
-    const cleared = !W.pending && !W.unsaid && (W.waveFoes.size > 0 || W.need === 0) && [...W.waveFoes].every((f) => f.dead);
+    const cleared = !W.pending && !W.unsaid && (W.waveFoes.size > 0 || W.need === 0) && [...W.waveFoes].every((f) => f.dead || !here.has(f));
     if (cleared && W.saidClear !== st.w && t - W.clearAt >= EF_CLEAR_RESAY_MS) {
       W.clearAt = t;
       if (say({ k: 'clear', w: st.w })) W.saidClear = st.w;
