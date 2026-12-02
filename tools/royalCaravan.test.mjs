@@ -53,3 +53,85 @@ test('the royal looks repaint the same records and differ from look 0', () => {
     assert.notDeepEqual(Buffer.from(art[0][1].data), base, names[i]);
   }
 });
+
+// Task 2: the bake at the reference sheet's size.
+import { readFileSync } from 'node:fs';
+import { bakeRoyalWagon, royalMeasures, SCALE } from './bakeRoyalWagon.mjs';
+import { bakeJson } from './shipBake.mjs';
+
+const royalAt = new URL('../src/assets/wagons/royal.json', import.meta.url);
+const near = (got, want, tol = 0.15, what = '') => assert.ok(Math.abs(got - want) <= tol, `${what} ${got} not ${want} +-${tol}`);
+const boxOfParts = (parts) => {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p.positions[i + k]); hi[k] = Math.max(hi[k], p.positions[i + k]); }
+  return { lo, hi };
+};
+const royal = () => { const bake = bakeRoyalWagon(); return { parts: bake.parts, m: royalMeasures(bake.parts), of: (role) => bake.parts.filter((p) => p.role === role) }; };
+
+test('the bake is procedural and bakes the same again', () => {
+  const text = readFileSync(royalAt, 'utf8'), bake = bakeRoyalWagon();
+  assert.equal(SCALE, 1);
+  assert.deepEqual(JSON.parse(text), JSON.parse(bakeJson(bake)));
+  assert.ok(Buffer.byteLength(text) < 600000, `${Buffer.byteLength(text)} bytes`);
+  const tris = bake.parts.reduce((s, p) => s + p.triangles.length / 3, 0);
+  assert.ok(tris < 15000, `${tris} triangles`);
+  const roles = new Set(bake.parts.map((p) => p.role));
+  for (const r of ['body', 'lower', 'trim', 'dome', 'domeGlass', 'crown', 'driverBox', 'step', 'supportLeg', 'fender', 'axleRear', 'wheelRearRight', 'wheelRearLeft', 'banner', 'lantern']) assert.ok(roles.has(r), r);
+  assert.ok(![...roles].some((r) => r.startsWith('wheelFront') || r === 'axleFront' || r === 'bogie'));
+});
+
+test("the cabin is the sheet's size", () => {
+  const { parts, m, of } = royal();
+  const body = boxOfParts(of('body'));
+  near(body.hi[2] - body.lo[2], 8.3, 0.15, 'length');
+  near(body.hi[0] - body.lo[0], 3.7, 0.15, 'width');
+  near(body.lo[2], -1.8, 0.15, 'rear');
+  const over = boxOfParts(parts.filter((p) => !['step', 'driverBox', 'banner', 'lantern'].includes(p.role)));
+  near(over.hi[0] - over.lo[0], 4.5, 0.1, 'width over the wheels');
+  near(m.eavesY, 3.1, 0.15, 'eaves');
+  near(m.domeY, 4.6, 0.15, 'dome');
+  near(boxOfParts(of('crown')).hi[1], 5.0, 0.15, 'crown');
+  assert.equal(m.twoWheel, true);
+});
+
+test('two rear wheels 2 m across and nothing at the front', () => {
+  const { parts } = royal();
+  const wheels = parts.filter((p) => p.role.startsWith('wheel'));
+  assert.deepEqual(wheels.map((p) => p.role).sort(), ['wheelRearLeft', 'wheelRearRight']);
+  for (const w of wheels) {
+    const b = boxOfParts([w]);
+    near((b.hi[1] - b.lo[1]) / 2, 1.0, 0.05, `${w.role} radius`);
+    near((b.hi[2] + b.lo[2]) / 2, 0, 0.05, `${w.role} centre`);
+  }
+  for (const p of parts.filter((q) => q.role !== 'supportLeg' && q.role !== 'step')) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      const y = p.positions[i + 1], z = p.positions[i + 2];
+      assert.ok(!(z > 4.0 && y < 0.3), `${p.role} has a corner at y ${y}, z ${z}`);
+    }
+  }
+});
+
+test('the door and steps are on the right, 5 to 6 m from the rear', () => {
+  const { m, of } = royal();
+  assert.ok(m.door.x > m.sideX, `door x ${m.door.x}`);
+  assert.ok(m.door.z0 >= 3.2 - 0.15 && m.door.z1 <= 4.2 + 0.15, JSON.stringify(m.door));
+  const s = boxOfParts(of('step'));
+  assert.ok(s.lo[0] > m.sideX, `steps from x ${s.lo[0]}`);
+  assert.ok(s.lo[2] >= m.door.z0 && s.hi[2] <= m.door.z1, `steps z ${s.lo[2]}..${s.hi[2]}`);
+});
+
+test('the dome glass is its own part under the dome ribs', () => {
+  const { of } = royal();
+  assert.equal(of('domeGlass').length, 1);
+  const g = boxOfParts(of('domeGlass')), d = boxOfParts(of('dome'));
+  for (let k = 0; k < 3; k++) assert.ok(g.lo[k] >= d.lo[k] - 0.05 && g.hi[k] <= d.hi[k] + 0.05, `axis ${k}`);
+});
+
+test('six seats inside the cabin', () => {
+  const { m } = royal();
+  assert.equal(m.seats.length, 6);
+  for (const [x, y, z, yaw] of m.seats) {
+    assert.ok(Math.abs(x) < m.innerX && z > m.rearZ && z < m.frontZ && y === m.floorY, JSON.stringify([x, y, z, yaw]));
+    assert.ok(Number.isFinite(yaw));
+  }
+});
