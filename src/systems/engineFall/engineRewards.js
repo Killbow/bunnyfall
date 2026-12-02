@@ -9,31 +9,40 @@ import { spoilsStore } from '../../worldEvents/spoilsPool.js';
 
 const count = (/** @type {any} */ n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
 
-/** @param {any} host */
-export function createEngineRewards(host) {
+export const ENGINE_BALANCE_RETRY_MS = 30_000;
+
+/** @param {any} host @param {{ say?: (text: string) => void, nowS?: () => (number|null), nowMs?: () => number }} [o] */
+export function createEngineRewards(host, { say = (text) => host.chatNotice?.(text), nowS = () => host.relayNowS?.() ?? null, nowMs = () => Date.now() } = {}) {
   const storage = host.rewardsStorage !== undefined ? host.rewardsStorage : appStorage();
   const account = host.engineAccount ?? accountEngine({ fetch: (u, i) => globalThis.fetch(u, i), storage });
   /** @type {{ cinders: number, hearts: number } | null} */
   let held = null;
-  let askedFor = /** @type {string | null | undefined} */ (undefined), asking = false;
+  // `version` counts adoptions: a balance answer that was asked before the latest one is stale and dropped.
+  let version = 0, asking = false, askedFor = /** @type {string | null | undefined} */ (undefined), retryAt = 0;
   const queued = new Set();
   function adopt(/** @type {any} */ d) {
     const cinders = count(d?.cinders), hearts = count(d?.hearts);
-    if (cinders !== null) held = { cinders, hearts: hearts ?? held?.hearts ?? 0 };
+    if (cinders === null) return;
+    askedFor = account.me();
+    held = { cinders, hearts: hearts ?? held?.hearts ?? 0 };
+    version++;
   }
   const claims = createEngineClaims({
-    claim: account.claimEngine, me: account.me, store: spoilsStore(storage),
-    nowS: () => host.relayNowS?.() ?? null,
-    say: (text) => host.chatNotice?.(text),
+    claim: account.claimEngine, me: account.me, store: spoilsStore(storage), nowS, say,
     onPaid: (d) => adopt(d),
   });
-  async function refresh() {
-    if (asking) return;
+  async function refresh(/** @type {string} */ who) {
     asking = true;
+    const asked = version;
+    let ok = false;
     try {
       const a = await account.engineCinders();
-      if (a?.ok) adopt(a.data ?? a);
-    } catch { /* the balance stays as it was */ } finally { asking = false; }
+      if (account.me() !== who) return;
+      if (a?.ok) { ok = true; if (version === asked) adopt(a.data ?? a); }
+    } catch { /* the balance stays as it was */ } finally {
+      asking = false;
+      if (!ok && account.me() === who) retryAt = nowMs() + ENGINE_BALANCE_RETRY_MS;
+    }
   }
   return {
     /** A receipt the relay handed over: queued once per session. @param {string} r */
@@ -43,14 +52,11 @@ export function createEngineRewards(host) {
       return claims.add(r);
     },
     tick: () => claims.tick(),
-    /** The balance, or null while unknown; asks the service once per signed-in account. */
+    /** The balance, or null while unknown; asks the service for a signed-in account until it answers. */
     balance() {
       const me = account.me();
-      if (me !== askedFor) {
-        askedFor = me;
-        if (!me) held = null;
-        else void refresh();
-      }
+      if (me !== askedFor) { askedFor = me; held = null; version++; retryAt = 0; }
+      if (me && !held && !asking && nowMs() >= retryAt) void refresh(me);
       return held;
     },
     claims,

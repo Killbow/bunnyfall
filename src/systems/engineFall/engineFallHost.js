@@ -88,7 +88,7 @@ export function createEngineFallHost(host) {
     hitEffects: () => host.hitEffects ?? null, session, hidden: hudHidden, now,
   });
   /** @type {Map<number, { n: number, px: number, py: number }>} */ const heardSites = new Map();
-  const rewards = createEngineRewards(host);
+  const rewards = createEngineRewards(host, { say: (text) => (host.chatNotice ? host.chatNotice(text) : (host.eventNotice ?? eventNotice)('engine', text)), nowS: () => Math.floor((Date.now() + (host._sharedOffsetMs ?? 0)) / 1000) });
   /** @type {any} */ let F = null; // the fall this client follows
   let pass = null, passTried = false, passWarming = false, trackerUp = false;
   const sky = { beacons: [], glows: [], trails: [], rings: [] };
@@ -252,7 +252,8 @@ export function createEngineFallHost(host) {
     const phase = engineLocalPhase(S.n, F.st, t);
     if (engineFinished(phase) && t - (F.st?.at ?? F.T.closeAt) > EF_SAID_MS) return null;
     if (!(d <= EF_WATCH_M) && F.st?.me !== 1) return null;
-    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: rewards.balance()?.cinders ?? null, hearts: rewards.balance()?.hearts ?? 0 });
+    const bal = rewards.balance();
+    return engineTrackerModel(S, F.st, t, { out: F.out, cinders: bal?.cinders ?? null, hearts: bal?.hearts ?? 0 });
   }
 
   function step(t) {

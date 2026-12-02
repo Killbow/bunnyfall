@@ -481,3 +481,48 @@ test('rewards: the tracker shows hearts beside the cinders when there are any', 
   assert.ok(engineTrackerModel(site, null, engineTimes(N).fallAt, { cinders: 5, hearts: 0 }).cinders.includes('5'));
   assert.ok(engineTrackerModel(site, null, engineTimes(N).fallAt, { cinders: 5, hearts: 2 }).cinders.includes('2'));
 });
+
+test('rewards: a stale balance answer never overwrites a fresher claim', async () => {
+  const { rewards, acct } = rewardsHost();
+  let release;
+  acct.engineCinders = () => new Promise((res) => { release = () => res({ ok: true, data: { cinders: 5, hearts: 0 } }); });
+  assert.equal(rewards.balance(), null);
+  rewards.receipt(await mint());
+  await settle();
+  assert.deepEqual(rewards.balance(), { cinders: 22, hearts: 1 });
+  release();
+  await settle();
+  assert.deepEqual(rewards.balance(), { cinders: 22, hearts: 1 });
+});
+
+test('rewards: a failed balance fetch is retried after a pause, not every frame', async () => {
+  let t = 1000, fails = 1;
+  const { rewards, acct, calls } = rewardsHost();
+  const r2 = createEngineRewards({ rewardsStorage: null, engineAccount: { ...acct, engineCinders: async () => { calls.push(['cinders']); return fails-- > 0 ? { ok: false, error: 'offline' } : { ok: true, data: { cinders: 7, hearts: 0 } }; } }, relayNowS: () => NOW_S }, { nowMs: () => t });
+  r2.balance();
+  await settle();
+  r2.balance(); r2.balance();
+  await settle();
+  assert.equal(calls.length, 1);
+  t += 31_000;
+  r2.balance();
+  await settle();
+  assert.deepEqual(r2.balance(), { cinders: 7, hearts: 0 });
+});
+
+test('rewards: an account switch during a fetch gets its own fetch', async () => {
+  const { rewards, acct, calls } = rewardsHost();
+  let who = 'acct_a', release;
+  acct.me = () => who;
+  acct.engineCinders = () => { calls.push(['cinders']); return new Promise((res) => { release = () => res({ ok: true, data: { cinders: 1, hearts: 0 } }); }); };
+  rewards.balance();
+  who = 'acct_b';
+  assert.equal(rewards.balance(), null);
+  release();
+  await settle();
+  rewards.balance();
+  assert.equal(calls.length, 2);
+  release();
+  await settle();
+  assert.deepEqual(rewards.balance(), { cinders: 1, hearts: 0 });
+});
