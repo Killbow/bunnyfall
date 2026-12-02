@@ -100,11 +100,11 @@ export async function staffSkins(/** @type {any} */ ctx, /** @type {any} */ env,
   if (path === '/v1/staff/skins/queue') {
     const status = ['pending', 'approved', 'rejected'].includes(body?.status) ? body.status : 'pending';
     const rows = (await db.prepare('SELECT s.id, s.player, s.name, s.height, s.w, s.h, s.status, s.note, s.created_at, p.handle, p.guest_name FROM skins s LEFT JOIN players p ON p.id = s.player WHERE s.status = ? ORDER BY s.created_at LIMIT 20').bind(status).all())?.results ?? [];
-    const out = [];
-    for (const r of rows) {
+    // Every picture is read at once, not one skin after another: a full page is 40 reads.
+    const out = await Promise.all(rows.map(async (r) => {
       const [front, back] = bucket ? await Promise.all([read(bucket, r.id, 'front'), read(bucket, r.id, 'back')]) : [null, null];
-      out.push({ ...rowOut(r), player: r.player, owner: r.handle ?? r.guest_name ?? r.player, front: front ? toB64(front) : null, back: back ? toB64(back) : null });
-    }
+      return { ...rowOut(r), player: r.player, owner: r.handle ?? r.guest_name ?? r.player, front: front ? toB64(front) : null, back: back ? toB64(back) : null };
+    }));
     return { skins: out };
   }
   if (path === '/v1/staff/skins/banned') {
