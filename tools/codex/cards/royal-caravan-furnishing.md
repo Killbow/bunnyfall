@@ -21,7 +21,7 @@ related:
   - royal-wagon
 invariants:
   - "Furniture stands anywhere in the room, as in a house (the owner, 2026-12-02): the royal host has no `placeOk` and the decorator's deps in worldModes.js carry none, so only the house rules apply."
-  - "Royal pieces are models `991840`..`991844` (desk, bookcase, telescope, star hanging, chaise), pictures on archive `99184`, listed after the catalogue and offered only where `room.royal`."
+  - "Royal pieces are models `991840`..`991844` (desk, bookcase, telescope, star hanging, chaise), pictures on archive `99184`, listed after the catalogue and offered wherever furniture is (homes too), at the size price, grouped by `decorNames.js`."
   - "No templates, no Decorators row and no paint menu in the royal room; the Caravan's `CARAVAN_TEXT` and catalogue are unchanged. The Honor Shop shows in both caravan rooms (honorShopRoom, card online-party-honor)."
 traps:
   - "Nothing keeps the walkway, the door or the Star Reader clear: a piece can block them, as in a house."

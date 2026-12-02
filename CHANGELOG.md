@@ -3,8 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-03
+
+- Added: Red Lantern pieces: a jade iron lantern glowing red through its glass (a tall one and a table one), melted pillar candles, a candle shelf, a bed heaped with white linen you can sleep in, and a pink potion flask. Search "red lantern" to find them all.
+- Added: Twenty-four more pieces to build with: a tall bookshelf, a kitchen dresser of blue and white plates, a bread and cheese board, a wine rack, a washstand, a dining bench, a long trestle table, a side table with an oil lamp, a lantern on a crook, an iron chandelier, a tree of life hanging, a standing mirror, a weapon rack, an armor stand, a banded treasure chest you can store things in, an orange tree, a vase of flowers, a copper bathtub, a household shrine, a globe, a dress form with a gown, grain sacks, a bearskin rug and a painted folding screen.
+
 ## 2026-12-02
 
+- Changed: Building is easier. Every piece has a real name and a group (Seating, Hearths and fires, Rugs and floor…), so searching "fire" finds the fireplaces, and the menu shows each piece's size. Click to hold a piece under a glowing gizmo: drag the gold arrows to slide it, the violet ring to turn it, the teal arrow to raise it and the rune to size it (E still places at once). The five royal pieces now come to houses too, and thirteen new pieces join them: a stone hearth you can cook at, a padded armchair, a round table, two woven rugs, a wall shelf with jars, a standing candelabra, a canopy bed you can sleep in, a potted fern, a reading lectern, a painted wardrobe, a banner and a footstool.
 - Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
 - Fixed: The Royal Caravan's wheels and steps now look like real wood, with the grain running along each spoke and round the rim. Before, flat planks with gold stripes ran straight across the whole wheel.
 - Added: The 3D world map now shows what the parchment map shows: the garrisons' attacks on Cromwark as moving arrows, the Sifrit dungeons with their spreading corruption, Cromwark's reach on the ground, bounty, gate and motherlode circles, mines, traders and lanterns, points of interest and other travellers. Each marker now stands on a stem pinned to its exact spot, drawn with the parchment map's own symbols.
