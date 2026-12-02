@@ -26,7 +26,7 @@ const FAILED = () => t('royal.failed', 'The Star Reader could not do that right 
  *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[], say: (s: string) => void, show: (w: any) => void,
  *   wagonGoes?: () => boolean, hold?: () => (string | null), park?: () => any, feet?: () => (number[] | null), collider?: () => any,
  *   localOf?: (x: number, z: number) => number[], gate?: (pixel: { x: number, y: number }) => boolean,
- *   travel?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any> }} deps
+ *   hcc?: () => any, jump?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any> }} deps
  */
 export function createRoyalWagonHost(deps) {
   const runs = deps.runs ?? royalRuns;
@@ -44,10 +44,18 @@ export function createRoyalWagonHost(deps) {
     // Standing on an event's ground, or a wagon parked on one, holds the star (eventGround.js, scene coordinates).
     inEvent: (door) => !!eventGroundAt(deps.feet?.() ?? null) || !!(door && deps.localOf && eventGroundAt(sceneAt(door))),
     gate: deps.gate,
-    // A free, timeless journey (handlePre/PostFastTravel run around it) that lands at the door step.
-    go: async (door) => !!(deps.travel && deps.localOf && await deps.travel({ pixel: door.pixel, name: t('royal.homing.place', 'your royal wagon') },
-      (fallback) => homingLanding(door, fallback, { localOf: /** @type {any} */ (deps.localOf), collider: deps.collider?.() }))),
+    go,
   });
+  /** A Portal Stone's arrival (world.js portalArrive), not a journey: no time passes and no crime is cleared. */
+  async function go(/** @type {any} */ door) {
+    if (!deps.jump || !deps.localOf) return false;
+    const localOf = deps.localOf, hcc = deps.hcc?.();
+    hcc?.handlePreFastTravel?.();
+    try {
+      return !!(await deps.jump({ pixel: door.pixel, name: t('royal.homing.place', 'your royal wagon') },
+        (fallback) => homingLanding(door, fallback, { localOf, collider: deps.collider?.() })));
+    } finally { hcc?.handlePostFastTravel?.(); }
+  }
 
   /** My own royal wagon's room, while I stand in it. */
   const myRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' && !deps.visit() ? r : null; };

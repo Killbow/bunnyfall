@@ -653,3 +653,33 @@ test('the travel map shows the Homing star only with the tier, and its wait when
   assert.deepEqual(homingMapLabel({ ready: true, wait: null }), { text: 'G: Homing star', ready: true });
   assert.deepEqual(homingMapLabel({ ready: false, wait: '5:59' }), { text: 'Homing star in 5:59', ready: false });
 });
+
+// Review fix: the Homing star arrives as a Portal Stone does, never as a journey (which clears crime and raises skills).
+test('homing jumps between the hcc pre and post hooks, landing at the door', async () => {
+  const calls = [];
+  const player = { goldPieces: 0, items: [royalItem('royal')] };
+  const h = createRoyalWagonHost({
+    api: { read: async () => ({ ok: true, data: { tiers: { speed: 0, security: 0, homing: 1 }, cinders: 0, hearts: 0, homingAt: 0 } }), buy: async () => ({ ok: false }),
+      homing: async () => { calls.push('stamp'); return { ok: true, data: { ok: true, at: 1, readyAt: 2 } }; } },
+    online: () => true, registered: () => true, runs: () => true, realm: null, now: () => 1000_000,
+    player: () => player, character: () => 'r1', pay: () => {}, credit: () => {}, room: () => null, visit: () => null, fromNative: (p) => p,
+    say: (s) => calls.push(`say:${s}`), show: () => {}, park: () => PARK, localOf: (x, z) => [x / 40, z / 40],
+    collider: () => ({ heightAt: () => 3, insideSolid: () => false }),
+    hcc: () => ({ handlePreFastTravel: () => calls.push('pre'), handlePostFastTravel: () => calls.push('post') }),
+    jump: async (pick, arrive) => { calls.push('jump'); assert.deepEqual(pick.pixel, homingDoor(PARK).pixel); assert.equal(arrive([0, 0, 0]).yaw, homingDoor(PARK).yaw); return true; },
+  });
+  await h.state.refresh();
+  const r = await h.useHoming();
+  assert.equal(r.ok, true, r.text);
+  assert.deepEqual(calls, ['stamp', 'pre', 'jump', 'post']);
+});
+test('the world wires the homing jump to the Portal Stone teleport, which keeps the crime state', () => {
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  const line = world.split('\n').find((l) => l.includes('const royalWagon = createRoyalWagonHost('));
+  assert.match(line, /jump: \(pick, arrive\) => teleportTo\(pick, \{ resolveArrival: arrive \}\)/);
+  assert.doesNotMatch(line, /fastTravelTo/);
+  const sw = readFileSync(new URL('../src/world/streamWorld.js', import.meta.url), 'utf8');
+  const body = sw.slice(sw.indexOf('async function teleportTo('), sw.indexOf('function placeHere('));
+  assert.ok(body.length > 100);
+  assert.doesNotMatch(body, /setCrimeCommitted|crimeCleared|raisePlayerSkills|playerTicker\.advance/);
+});

@@ -270,19 +270,20 @@ export function createStreamWorld(shared) {
     }));
   }
 
-  async function teleportTo(pick) {
-    if (worldMoveBusy()) return;
-    if (shared._teleporting) return;
-    if (shared.wildTeleportRefused(pick.pixel) || shared.veilRefused(pick.pixel)) return;
+  // `resolveArrival` (the Homing star) lands at an exact spot instead of a start marker. Says whether it went.
+  async function teleportTo(pick, { resolveArrival = null } = {}) {
+    if (worldMoveBusy()) return false;
+    if (shared._teleporting) return false;
+    if (shared.wildTeleportRefused(pick.pixel) || shared.veilRefused(pick.pixel)) return false;
     const wildTrip = shared.wildTravelGate(pick.pixel);
-    if (!wildTrip.ok) return;
+    if (!wildTrip.ok) return false;
     shared.wildTravelPaid(wildTrip);
     shared._teleporting = true;
     try {
       shared.modes?.forceExitToExterior();
       // The guild teleport asks for RandomStartMarker; the Origin default lands inside a city's block grid.
       await _teleportToPixel(pick.pixel.x, pick.pixel.y, null,
-        { reposition: REPOSITION.RandomStartMarker });
+        { reposition: REPOSITION.RandomStartMarker, resolveArrival });
       if (!weatherOverride) {
         applyClimateWeather(maps.getClimateIndex(pick.pixel.x, pick.pixel.y), Math.floor(shared.playerTicker.classicMinutes), fieldXZ(), climateAt);
         if (weatherStale()) applyWeather(shownWeather());
@@ -290,6 +291,7 @@ export function createStreamWorld(shared) {
       surfacePlayer();
       hudFade.fadeHUDFromBlack();
       shared.townTalk.say(`You arrive at ${getLocalizedLocationName(pick.mapId, pick.name)}.`);
+      return true;
     } catch (e) {
       hudFade.clearFade();
       throw e;
