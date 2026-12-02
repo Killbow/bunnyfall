@@ -13,6 +13,7 @@ files:
   - src/world/wild/hopersCamp.js
   - src/ui/hopersCamp.js
   - src/world/wild/hopersFerry.js
+  - src/world/terrainSurfaceWorld.js
 routes:
   - /v1/hopers-hold
 tables:
