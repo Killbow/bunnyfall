@@ -97,7 +97,7 @@ export function createOnlineSessionWorld(shared) {
     travellerSent, uploadRecordFrame, whispers, wodPeerSites, wodSprungList, worldPublish,
   } = shared;
   const caravanVisitLink = createCaravanVisitLink({
-    onGone: (why) => { const owner = shared.modes?.caravanVisit?.cabinOwner || 'Its owner'; return shared.modes?.leaveCaravanVisit?.(why === 'shut' ? CARAVAN_VISIT_TEXT.closed(owner) : why === 'refused' ? CARAVAN_VISIT_TEXT.shut(owner) : CARAVAN_VISIT_TEXT.gone) ?? true; },
+    onGone: (why) => { const owner = shared.modes?.caravanVisit?.cabinOwner || 'Its owner'; return shared.modes?.leaveCaravanVisit?.(why === 'shut' ? CARAVAN_VISIT_TEXT.closed(owner) : why === 'refused' ? CARAVAN_VISIT_TEXT.turnedAway(owner) : CARAVAN_VISIT_TEXT.gone) ?? true; },
     may: (w, visit) => caravanDoorOpen({ owner: visit.owner, entry: w.entry ?? 'private', guild: w.guild ?? null }),
     onLook: (look) => { shared.modes?.repaintCaravanVisit?.(look); },
   });

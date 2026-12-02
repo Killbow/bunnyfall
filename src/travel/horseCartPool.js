@@ -814,7 +814,7 @@ export function createHorseCartPool({
     const q = [base[0] + fwd[0] * reach + fwd[2] * x, w.position[1], base[2] + fwd[2] * reach - fwd[0] * x];
     const gy = groundYAt(q, 0);
     // Out of harness (the pole lies at rest, so no trace reaches them), but dressed and kept with the team.
-    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: false, parked: true, side: x, slot };
+    return { position: [q[0], Number.isFinite(gy) ? gy : w.position[1] - NORMAL_GROUND_OFFSET, q[2]], forward: fwd, frame: 0, walking: false, g: 1, drawn: true, hitched: w.model !== 'royal', parked: w.model === 'royal', side: x, slot };
   }
   function teamOf(owner, s = owner === '' ? shown() : null, dt = 0, grows = _lastGrows) {
     const held = _held.get(owner) ?? null;

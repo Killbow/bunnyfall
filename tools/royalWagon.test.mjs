@@ -53,7 +53,7 @@ test('refusal words exist for every reason', () => {
     assert.equal(typeof ROYAL_TEXT[k], 'string');
   }
 });
-test('the switch is off', () => assert.equal(royalRuns(), false));
+test('the switch is on (since 2026-12-02)', () => assert.equal(royalRuns(), true));
 
 test('royal is the fourth kind, code 3, bound, with six seats and a room', () => {
   assert.equal(wagonKindCode('royal'), 3);

@@ -178,7 +178,7 @@ test('homing with no tier is refused; a guest is refused', async () => {
 test('with the switch off a buy and a homing are refused as off and nothing is spent', async () => {
   const f = fixture();
   f.setTiers({ homing: 1 });
-  const off = { ...f.ctx, runs: undefined };
+  const off = { ...f.ctx, runs: () => false };
   const r = await buyRoyalTier(off, PLAYER, { track: 'speed', from: 0, character: CHAR, realm: f.at() });
   assert.deepEqual(r, { ok: false, why: 'off' });
   assert.deepEqual([f.goldInSave(), f.cindersRow().cinders, f.wagonRow().speed], [25_000, 100, 0]);

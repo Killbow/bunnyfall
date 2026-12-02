@@ -46,8 +46,9 @@ export const CONTENT = Object.freeze({
   combatAbilities: true,
   // Off: no Engine Fall omen, wave fight or Royal Wagon boss comes (net/engineFall/engineFallLaw.js engineFallRuns).
   engineFall: false,
-  // Off: no Royal Wagon sale, Star Reader menu or wagon upgrades (net/royalWagon/royalWagonLaw.js royalRuns).
-  royalWagon: false,
+  // Off: no Royal Wagon sale, Star Reader menu or wagon upgrades (net/royalWagon/royalWagonLaw.js royalRuns). The relay
+  // reads it too (server/src/world/royalDeed.js royalRelayRuns). On since 2026-12-02 (the Royal Caravan, phases A to D).
+  royalWagon: true,
 });
 
 export const contentOn = (/** @type {keyof typeof CONTENT} */ key) => CONTENT[key] === true;

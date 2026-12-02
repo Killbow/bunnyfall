@@ -210,10 +210,10 @@ test('switch off or no key: the relay does nothing', async () => {
     assert.equal(posts.length, 0, `${label}: no posts`);
   }
   assert.equal(royalDeedOn({ ROYAL_DEED_URL: DEED_URL, GATE_SIGNING_KEY: 'k' }), true);
-  // The relay as shipped reads contentOff.js, where the switch is off: a stranger's royal passes untouched.
+  // With the switch in contentOff.js off, a stranger's royal passes untouched.
   const { env, posts } = deedEnv();
   const room = new FakeRoom(env);
-  room._royalRuns = undefined;
+  room._royalRuns = () => false;
   const said = await foesSay(room, STRANGER, hvRec(3));
   assert.equal(said.fanned.message, said.message);
   await settle();
@@ -370,8 +370,8 @@ test('switch off: no gate', async () => {
   await w.park(parked(3, 0, 1));
   assert.equal(await w.hello(STRANGER, { runs: false }), null);
   assert.deepEqual(w.reads, { registry: 0, cell: 0 }, 'nothing is read');
-  // As shipped, the switch in contentOff.js is off and the hello line passes no `runs`.
-  w.room._royalRuns = undefined;
+  // With the switch in contentOff.js off, the hello line (which passes no `runs`) reads nothing.
+  w.room._royalRuns = () => false;
   assert.equal(await royalRoomAdmits(w.room, w.key, STRANGER, false, Date.now()), null);
   assert.deepEqual(w.reads, { registry: 0, cell: 0 });
 });
@@ -478,6 +478,6 @@ test('a refused visitor is told why and steps outside, once', () => {
   assert.equal(caravanRefusalOf({ ...main, room: CELL }, v), null, 'another room');
   // The words said: the door shut for a private refusal, moved on for a gone one.
   const src = readFileSync(new URL('../src/net/onlineSessionWorld.js', import.meta.url), 'utf8');
-  assert.match(src, /why === 'refused' \? CARAVAN_VISIT_TEXT\.shut\(owner\)/);
-  for (const line of [CARAVAN_VISIT_TEXT.shut('Owner'), CARAVAN_VISIT_TEXT.gone, CARAVAN_VISIT_TEXT.closed('Owner')]) assert.match(line, / You step outside\.$/, line);
+  assert.match(src, /why === 'refused' \? CARAVAN_VISIT_TEXT\.turnedAway\(owner\)/);
+  for (const line of [CARAVAN_VISIT_TEXT.turnedAway('Owner'), CARAVAN_VISIT_TEXT.gone, CARAVAN_VISIT_TEXT.closed('Owner')]) assert.match(line, / You step outside\.$/, line);
 });

@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- New: The Royal Caravan is here. In the capitals' wagon yards you can buy a huge two-wheeled royal caravan pulled by four horses in purple and gold, with a glass dome. Park it and step inside: a room under the real sky with the Star Reader, which reads tonight's stars, lets you stargaze in the dark, and sells its upgrades (road speed and a homing star) to the owner. The owner can furnish the front and rear of the room, with five royal pieces of its own; friends can visit when the door allows it.
 - New: The Royal Wagon is built (a bound six-seat wagon sold in the capitals, with Star Reader upgrades for road speed, safety from ambushes and a homing star that takes you and, later, your party back to it), but it is switched off until it has been tried, so you will not see it yet.
 - New: A new world event, Engine Fall, is built (a red star falls every two hours and the players who gather can fight its waves and a boss for Star Cinders), but it is switched off until it has been played, so you will not see it yet.
 
