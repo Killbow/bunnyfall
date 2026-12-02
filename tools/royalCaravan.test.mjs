@@ -887,3 +887,28 @@ test('toggling twice and opening the chart leave one state', () => {
   assert.equal(host.roomDim(), 1);
   assert.equal(said.filter((s) => /Stargazing:/.test(s)).length, 3, 'one hint per start');
 });
+
+test("an interior window (pause, automap, sheet) ends Stargazing; the reader's own windows do not", () => {
+  // Two slots, as the world passes them: townTalk's overlay and worldModes' interior window.
+  let talk = null, interior = null;
+  const show = (w) => { const out = talk; talk = w; if (out && out !== w) out.dispose?.(); };
+  const { host } = roomHost({ show, overlay: () => [talk, interior], minutes: () => 0 });
+  host.activateRoom(STAR_READER_KEY);
+  talk.choose('gaze');
+  assert.equal(host.stargazing(), true);
+  host.activateRoom(STAR_READER_KEY);
+  assert.ok(talk.rows && !talk.done, "the reader's menu is open");
+  assert.equal(host.stargazing(), true, "the reader's menu does not end it");
+  talk.choose('close');
+  assert.equal(host.stargazing(), true);
+  // The pause menu opens in the interior's slot, then closes: the room stays lit.
+  interior = { done: false };
+  assert.equal(host.stargazing(), false, 'the interior window ends it');
+  interior = null;
+  assert.equal(host.stargazing(), false, 'and it stays off after the window closes');
+  assert.equal(host.roomDim(), 1);
+  // A done window left in a slot does not end a new gaze.
+  host.setStargazing(true);
+  interior = { done: true };
+  assert.equal(host.stargazing(), true);
+});

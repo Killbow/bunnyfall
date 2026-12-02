@@ -26,7 +26,8 @@ export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
 const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 
-/** `overlay` is the window in the overlay slot (townTalk.overlay), so another window ends Stargazing.
+/** `overlay` gives the windows in the overlay slots (townTalk.overlay and the interior's own slot, worldModes.js
+ * interiorWin: pause, automap, character sheet, books, chests), one or a list, so another window ends Stargazing.
  * `minutes` is the world clock in classic minutes (world.js playerTicker.classicMinutes, as worldMinutes; the dome's
  * sky draws its own skyMinutes), for tonight's sky chart. `windows` swaps the
  * windows the Star Reader opens (tests).
@@ -163,8 +164,8 @@ export function createRoyalWagonHost(deps) {
   /** Is the player stargazing? Checked each frame (roomLights, roomDim), so a lost room or a stranger window ends it. */
   function stargazing() {
     if (!gazeRoom) return false;
-    const o = deps.overlay?.();
-    if (shownRoyalRoom() !== gazeRoom || (o && !o.done && o !== win)) gazeRoom = null;
+    const other = [deps.overlay?.()].flat().some((o) => o && !o.done && o !== win);
+    if (shownRoyalRoom() !== gazeRoom || other) gazeRoom = null;
     return !!gazeRoom;
   }
   /** @param {boolean} on */

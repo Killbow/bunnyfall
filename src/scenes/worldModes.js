@@ -13446,7 +13446,7 @@ export function createWorldModes(host) {
     },
     get sailingCabin() { return mode === 'interior' && !isCaravanRoom(interiorCabin) ? interiorCabin : null; },
     /** WAGONS1: the caravan's room while the player stands in it. */
-    get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; },
+    get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }, get interiorWin() { return mode === 'interior' ? interiorOverlay : null; },   // ROYAL CARAVAN: the interior's own window slot (pause, automap, sheet, books), so it ends Stargazing
     /** WAGONS2-VISIT: the visit to another player's caravan I stand in - its room, its owner, its paint, its owner key and
      *  where its record stands (enterCaravanRoom's `visit`) - or null (my own caravan, any other room, outside). */
     get caravanVisit() { return caravanGuestHere() && _caravanVisit?.privateRoom === privateVisitRoom ? _caravanVisit : null; },
