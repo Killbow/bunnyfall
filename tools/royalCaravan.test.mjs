@@ -473,7 +473,7 @@ test('leaving by the door faces out of the door', () => {
 });
 
 // Task 6: the room drawn each frame - the sky through the dome, the ribs, the turning reader, the glass last.
-import { createRoyalWagonHost } from '../src/systems/royalWagon/royalWagonHost.js';
+import { createRoyalWagonHost, STAR_READER_KEY } from '../src/systems/royalWagon/royalWagonHost.js';
 import { STAR_READER_CENTRE } from '../src/world/starReaderModel.js';
 import { royalRoomMatrix } from '../src/travel/caravanRoomHost.js';
 import { transformPoint, multiply } from '../src/world/mat4.js';
@@ -493,17 +493,17 @@ function fakeRenderer() {
   };
 }
 const royalRoomAt = (kind = 'royal') => ({ v: 2, kind, origin: [10, 0, 20], turn: 30, step: [10, 0, 18], yaw: 0 });
-function roomHost({ room = royalRoomAt(), visit = null } = {}) {
+function roomHost({ room = royalRoomAt(), visit = null, ...more } = {}) {
   const at = { room, visit };
   const host = createRoyalWagonHost({
     api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) }, online: () => true, registered: () => true, runs: () => true, realm: null,
     player: () => ({ goldPieces: 0, items: [] }), character: () => 'r1', pay: () => {}, credit: () => {},
-    room: () => at.room, visit: () => at.visit, fromNative: (p) => p.map((v) => v * 0.025), say: () => {}, show: () => {},
+    room: () => at.room, visit: () => at.visit, fromNative: (p) => p.map((v) => v * 0.025), say: () => {}, show: () => {}, ...more,
   });
   return { host, at };
 }
 
-test('the sky and room draw in any royal room shown; the Star Reader answers only its owner', () => {
+test('the sky and room draw in any royal room shown; the Star Reader answers owner and guest', () => {
   for (const o of [{ room: royalRoomAt('caravan') }, { room: null }]) {
     const { host } = roomHost(o), r = fakeRenderer();
     assert.equal(host.skyIndoors(), false, JSON.stringify(o));
@@ -511,15 +511,16 @@ test('the sky and room draw in any royal room shown; the Star Reader answers onl
     assert.deepEqual([r.calls.length, r.made()], [0, 0], JSON.stringify(o));
     assert.deepEqual(host.roomLights(), []);
   }
-  // A visitor in someone's Royal Caravan sees the dome, the sky and the lights, but cannot press the Star Reader.
+  // A visitor in someone's Royal Caravan sees the dome, the sky and the lights, and presses the Star Reader too
+  // (phase B: its menu has no upgrades for a guest).
   {
     const { host } = roomHost({ visit: { privateRoom: 'x' } }), r = fakeRenderer();
     assert.equal(host.skyIndoors(), true, 'visitor sky');
     host.drawRoom({ renderer: r, nowMs: 1000 });
     assert.ok(r.calls.length > 0 && r.made() > 0, 'visitor room draw');
     assert.ok(host.roomLights().length > 0, 'visitor lights');
-    assert.deepEqual(host.roomTargets(), [], 'no Star Reader target for a visitor');
-    assert.equal(host.roomHoverName('star:reader'), null);
+    assert.equal(host.roomTargets().length, 1, 'a visitor can press the Star Reader');
+    assert.deepEqual(host.roomHoverName('star:reader'), { title: 'Star Reader' });
     host.leaveRoom();
   }
   assert.ok(roomHost().host.roomTargets().length === 1, 'the owner can press the Star Reader');
@@ -722,4 +723,57 @@ test('a reading for every date, the same for everyone on a date', () => {
     if (year === 405) triples.add(r.lines.join('|'));
   }
   assert.ok(triples.size >= 20);
+});
+
+// ---- The windows (the root menu and the sky chart) ----
+import { readerMenuRows, createStarReaderMenu } from '../src/ui/starReaderMenu.js';
+import { chartLayout } from '../src/ui/starChartWindow.js';
+
+test('the owner gets four rows, a guest three without upgrades', () => {
+  assert.deepEqual(readerMenuRows({ owner: true }), ['read', 'gaze', 'upgrades', 'close']);
+  assert.deepEqual(readerMenuRows({ owner: false }), ['read', 'gaze', 'close']);
+  const w = createStarReaderMenu({ owner: false, gazing: true, onRead: () => {}, onGaze: () => {}, onUpgrades: () => {}, onClose: () => {} });
+  assert.deepEqual(w.rows, ['read', 'gaze', 'close']);
+  assert.equal(w.labels.gaze, 'Stop stargazing');
+});
+
+test('a guest presses the reader and never reaches the upgrades', () => {
+  const shown = [], starMenus = [], charts = [];
+  const spies = { starMenu: () => { starMenus.push(1); return { done: false }; }, chart: (o) => { charts.push(o); return { done: false }; } };
+  const { host } = roomHost({ visit: { privateRoom: 'x' }, show: (w) => shown.push(w), minutes: () => 600_000, windows: spies });
+  assert.equal(host.activateRoom(STAR_READER_KEY), true);
+  assert.equal(shown.length, 1);
+  assert.deepEqual(shown[0].rows, ['read', 'gaze', 'close']);
+  shown[0].choose('upgrades');
+  assert.equal(starMenus.length, 0, 'createStarMenu is never called for a guest');
+  // Read the Stars opens tonight's chart for the game minutes.
+  host.activateRoom(STAR_READER_KEY);
+  shown.at(-1).choose('read');
+  assert.equal(charts.length, 1);
+  assert.deepEqual(charts[0].reading, skyReading(600_000));
+  // The chart's Close returns to the menu.
+  const before = shown.length;
+  charts[0].onClose();
+  assert.equal(shown.length, before + 1);
+  assert.deepEqual(shown.at(-1).rows, ['read', 'gaze', 'close']);
+  shown.at(-1).choose('close');
+  for (const id of ['gaze', 'close']) { host.activateRoom(STAR_READER_KEY); shown.at(-1).choose(id); }
+  assert.equal(starMenus.length, 0);
+  // The owner reaches the upgrades from the same menu.
+  const own = roomHost({ show: (w) => shown.push(w), minutes: () => 0, windows: spies, realm: { act: async () => ({ ok: false }) } });
+  own.host.activateRoom(STAR_READER_KEY);
+  assert.deepEqual(shown.at(-1).rows, ['read', 'gaze', 'upgrades', 'close']);
+  shown.at(-1).choose('upgrades');
+  assert.equal(starMenus.length, 1);
+});
+
+test('the chart layout stays inside the canvas', () => {
+  for (const [w, h] of [[320, 240], [800, 600], [1920, 1200]]) {
+    const L = chartLayout(w, h);
+    const inside = (x, y, r) => x - r >= 0 && y - r >= 0 && x + r <= w && y + r <= h;
+    assert.ok(inside(L.cx, L.cy, L.r), `circle ${w}x${h}`);
+    assert.equal(L.moons.length, 2);
+    for (const m of L.moons) assert.ok(inside(m.x, m.y, m.r) && m.r > 0, `moon ${w}x${h}`);
+    assert.ok(L.textY > L.cy + L.r && L.textY < h, `text ${w}x${h}`);
+  }
 });

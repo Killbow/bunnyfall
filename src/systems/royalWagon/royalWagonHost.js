@@ -17,13 +17,19 @@ import { starReaderBox } from '../../travel/caravanRoomHost.js';
 import { createRoyalRoomDraw } from './royalRoomDraw.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { starMenuRows, createStarMenu } from '../../ui/starMenuWindow.js';
+import { createStarReaderMenu } from '../../ui/starReaderMenu.js';
+import { createStarChart } from '../../ui/starChartWindow.js';
+import { skyReading } from './starReading.js';
 import { t } from '../../ui/textManager.js';
 
 export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
 const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 
-/** @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number,
+/** `minutes` is the game's classic minutes (world.js playerTicker), for tonight's sky chart. `windows` swaps the
+ * windows the Star Reader opens (tests).
+ * @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number, minutes?: () => number,
+ *   windows?: { starMenu?: typeof createStarMenu, reader?: typeof createStarReaderMenu, chart?: typeof createStarChart },
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
  *   player: () => any, character: () => (string | null), pay: (n: number) => ((() => void) | void), credit: (n: number) => void,
  *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[], say: (s: string) => void, show: (w: any) => void,
@@ -138,9 +144,37 @@ export function createRoyalWagonHost(deps) {
     } catch { return { ok: false, text: FAILED() }; } finally { busy = false; }
   }
 
+  const makeStarMenu = deps.windows?.starMenu ?? createStarMenu;
+  const makeReader = deps.windows?.reader ?? createStarReaderMenu;
+  const makeChart = deps.windows?.chart ?? createStarChart;
+  /** Today's star menu: the owner's upgrades. */
   function open() {
     if (win && !win.done) return;
-    win = createStarMenu({ purse, balance: state.balance, rows, buy, load: () => state.refresh(), onClose: () => { win = null; } });
+    win = makeStarMenu({ purse, balance: state.balance, rows, buy, load: () => state.refresh(), onClose: () => { win = null; } });
+    if (win) deps.show(win);
+  }
+  // STARGAZING (Task 3 fills this): the local flag the menu shows, and its toggle. A stub until then.
+  let gazing = false;
+  function toggleStargazing() { /* Task 3: Stargazing. */ }
+  /** The Star Reader's root menu: Read the Stars, Stargazing, Royal upgrades (mine alone), Close. */
+  function openReader() {
+    if (win && !win.done) return;
+    const owner = !!myRoyalRoom();
+    win = makeReader({
+      owner,
+      gazing,
+      onRead: () => readStars(),
+      onGaze: () => toggleStargazing(),
+      // The refusal checks (guest or offline) gate the upgrades alone.
+      onUpgrades: () => { if (!owner || !myRoyalRoom()) return; const no = refusal(); if (no) deps.say(no); else open(); },
+      onClose: () => { win = null; },
+    });
+    if (win) deps.show(win);
+  }
+  /** Tonight's sky chart; its Close returns to the menu while the room is still shown. */
+  function readStars() {
+    const reading = skyReading(deps.minutes?.() ?? 0);
+    win = makeChart({ reading, nowMs: () => now(), onClose: () => { win = null; if (shownRoyalRoom()) openReader(); } });
     if (win) deps.show(win);
   }
 
@@ -162,9 +196,9 @@ export function createRoyalWagonHost(deps) {
     royalAvoidNow: () => royalAvoid(kind() === 'royal' && deps.wagonGoes?.() ? state.tiers().security : 0),
     /** Speed's tier for the ride scale: 0 unless my active wagon is royal. */
     royalSpeedTier: () => (kind() === 'royal' ? state.tiers().speed : 0),
-    /** The Star Reader, pressable in my own royal wagon's room. */
+    /** The Star Reader, pressable in any royal room shown: mine, or one I visit (its menu has no upgrades then). */
     roomTargets() {
-      const room = myRoyalRoom();
+      const room = shownRoyalRoom();
       const box = room ? starReaderBox(room, deps.fromNative) : null;
       return box ? [{ key: STAR_READER_KEY, aabb: box, distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }] : [];
     },
@@ -174,11 +208,10 @@ export function createRoyalWagonHost(deps) {
     roomLights: roomDraw.roomLights,
     /** Leaving any room (world.js onInteriorLeave) releases the room's meshes. */
     leaveRoom: roomDraw.leaveRoom,
-    roomHoverName: (/** @type {any} */ key) => (key === STAR_READER_KEY && myRoyalRoom() ? { title: t('royal.reader', 'Star Reader') } : null),
+    roomHoverName: (/** @type {any} */ key) => (key === STAR_READER_KEY && shownRoyalRoom() ? { title: t('royal.reader', 'Star Reader') } : null),
     activateRoom(/** @type {any} */ key) {
       if (key !== STAR_READER_KEY) return false;
-      const no = refusal();
-      if (no) deps.say(no); else open();
+      if (shownRoyalRoom()) openReader();
       return true;
     },
   };

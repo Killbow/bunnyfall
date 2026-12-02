@@ -397,20 +397,25 @@ function starHarness({ registered = true, online = true, purse = 50_000, answers
   });
   return { host, sent, said, shown, player, reads: () => reads };
 }
-test('star reader: a target only in my own royal room', () => {
+test('star reader: a target in any royal room shown, mine or a visit', () => {
   assert.equal(starHarness().host.roomTargets()[0].key, STAR_READER_KEY);
   assert.equal(starHarness({ room: ROOM('caravan') }).host.roomTargets().length, 0);
   assert.equal(starHarness({ room: null }).host.roomTargets().length, 0);
-  assert.equal(starHarness({ visit: { privateRoom: 'x' } }).host.roomTargets().length, 0);
+  assert.equal(starHarness({ visit: { privateRoom: 'x' } }).host.roomTargets().length, 1, 'phase B: a guest presses the reader too');
   assert.equal(starHarness().host.roomHoverName(STAR_READER_KEY).title, 'Star Reader');
   assert.equal(starHarness().host.roomHoverName('chair:0'), null);
 });
-test('star reader: a guest or an offline player is told why, and no menu opens', () => {
+test('star reader: a guest or an offline player opens the menu, and is told why at the upgrades', () => {
   const g = starHarness({ registered: false });
   assert.equal(g.host.activateRoom(STAR_READER_KEY), true);
+  assert.deepEqual(g.said, [], 'the menu opens, no refusal yet');
+  assert.equal(g.shown.length, 1);
+  g.shown[0].choose('upgrades');
   assert.deepEqual(g.said, [ROYAL_TEXT.guest]);
+  assert.equal(g.shown.length, 1, 'no star menu opens');
   const o = starHarness({ online: false });
   o.host.activateRoom(STAR_READER_KEY);
+  o.shown[0].choose('upgrades');
   assert.deepEqual(o.said, [ROYAL_TEXT.offline]);
   assert.equal(o.host.activateRoom('chair:1'), false);
 });
