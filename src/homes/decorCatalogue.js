@@ -18,6 +18,7 @@ import { isTreeRecord } from '../world/terrainNature.js';
 import { isNudeFlat, showNudity } from '../characters/nudeFlats.js';
 import { rdbObjects, rdbModelActs, isActionDoor, isNpcFlat } from '../world/rdbLayout.js';
 import { RDB_RESOURCE_TYPES } from '../formats/blocksFile.js';
+import { DECOR_GROUPS, decorNaming } from './decorNames.js';
 
 export const DECOR_KINDS = Object.freeze({
   bed: 'Beds', storage: 'Storage', shelf: 'Shelves', furniture: 'Furniture', door: 'Doors',
@@ -191,7 +192,8 @@ export function decorCatalogue(collected) {
     const own = c.base ?? (c.model != null
       ? (kind === 'storage' ? HOUSE_CONTAINER_NAMES[c.model] : kind === 'bed' ? 'Bed' : IIL_FIREPLACE_MODELS.has(c.model) ? 'Fireplace' : null)
       : (kind === 'light' ? LIGHT_NAMES[c.flat[1]] : kind === 'nature' && isTreeRecord(c.nature, c.flat[1]) ? 'Tree' : null));
-    entries.push({ key, model: c.model, flat: c.flat, kind, base: own ?? KIND_ONE[kind], count: c.count, storage: kind === 'storage', light, radius: null, from: c.from ?? 'room',
+    const named = decorNaming(key, kind);
+    entries.push({ key, model: c.model, flat: c.flat, kind, base: named.name ?? own ?? KIND_ONE[kind], group: named.group, also: named.also, count: c.count, storage: kind === 'storage', light, radius: null, from: c.from ?? 'room',
       ...(c.nature != null ? { nature: c.nature } : {}) });
   }
   const byBase = new Map();
@@ -221,7 +223,7 @@ export function decorCatalogue(collected) {
   return entries.map((e) => Object.freeze({
     key: e.key, model: e.model, flat: e.flat ? Object.freeze([...e.flat]) : null, kind: e.kind, name: e.name,
     count: e.count, storage: e.storage, light: e.light ? Object.freeze({ ...e.light, color: Object.freeze([...e.light.color]) }) : null,
-    from: e.from,
+    from: e.from, group: e.group, also: e.also,
     outside: OUTSIDE.has(e.from),
     nude: !!e.flat && isNudeFlat(e.flat[0], e.flat[1]),
     ...(e.nature != null ? { nature: e.nature } : {}),
@@ -254,22 +256,24 @@ export function decorSize(radiusMetres) {
 
 /**
  * @param {readonly any[]} entries
- * @param {{ kinds?: Iterable<string>|null, text?: string, size?: string|null, storage?: boolean|null,
+ * @param {{ kinds?: Iterable<string>|null, groups?: Iterable<string>|null, text?: string, size?: string|null, storage?: boolean|null,
  *   light?: boolean|null, favourite?: Set<string>|null, sort?: string, radiusOf?: (entry: any) => (number|null) }} [opts]
  */
 export function filterDecor(entries, {
-  kinds = null, text = '', size = null, storage = null, light = null, favourite = null, sort = 'common', radiusOf = () => null,
+  kinds = null, groups = null, text = '', size = null, storage = null, light = null, favourite = null, sort = 'common', radiusOf = () => null,
 } = {}) {
   const want = kinds && [...kinds].length ? new Set(kinds) : null;
+  const inGroups = groups && [...groups].length ? new Set(groups) : null;
   const words = String(text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   const out = (entries ?? []).filter((e) => {
     if (want && !want.has(e.kind)) return false;
+    if (inGroups && !inGroups.has(e.group)) return false;
     if (favourite && !favourite.has(e.key)) return false;
     if (storage !== null && e.storage !== storage) return false;
     if (light !== null && (e.light !== null) !== light) return false;
     if (size !== null && decorSize(radiusOf(e)) !== size) return false;
     if (words.length) {
-      const hay = `${e.name} ${DECOR_KINDS[e.kind]}`.toLowerCase();
+      const hay = `${e.name} ${DECOR_KINDS[e.kind]} ${DECOR_GROUPS[e.group] ?? ''} ${e.also ?? ''}`.toLowerCase();
       if (!words.every((w) => hay.includes(w))) return false;
     }
     return true;
