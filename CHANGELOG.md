@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: Engine Fall enemies no longer run out of the star circle when hurt, so a wave can no longer get stuck with its last enemies out of reach. They fight to the end, no longer fight each other, and one that still ends up outside the circle (stuck or knocked out) is put back inside after 5 seconds.
 - New: Engine Fall shows on the maps. From the red streak, once its landing place is known, until the engine is held, lost or goes cold, a red cog marks the spot on the parchment map and on the 3D world map (its own Engine Falls layer and a line in Across the Bay), with the place, what is happening there and how long is left.
 - Fixed: The 3D world map no longer lags in busy places such as Gothway. The world behind it kept drawing every frame under the map; it now rests while the map is open.
 - Changed: "Set out" on the 3D world map now opens the travel card right there (speed, ship or land, inns or camping, the journey, its cost and Begin journey) instead of switching to the parchment map.

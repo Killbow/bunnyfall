@@ -271,6 +271,7 @@ export class EnemyAI {
     this._tacDir = null;
     this._tacSpeed = 1;
     this.fleeLeft = 0;
+    this.neverFlees = false; // BUNNYFALL: a foe held to a fight (Engine Fall's waves) never runs from it
     this.fleeFrom = null;
     this.fleePace = 1;
     /** @type {{ feet: () => (number[]|null), stop?: number, leash?: number, trail?: () => (number[][]|null) }|null} */
@@ -851,6 +852,7 @@ export class EnemyAI {
   }
 
   flee(fromFeet, seconds, pace = 1) {
+    if (this.neverFlees) return;
     breakWindup(this);
     this.fleeFrom = [fromFeet[0], fromFeet[1], fromFeet[2]];
     this.fleeLeft = seconds;

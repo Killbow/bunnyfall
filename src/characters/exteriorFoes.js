@@ -670,7 +670,9 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         const campAsleep = f.campId != null && !!senses.playerEntity?.isResting && !isLocalPlayerTarget(ai.target);
         const wildUnaware = !!senses.wildUnaware?.(f) && !isLocalPlayerTarget(ai.target);
         // noTargetMode also drops peers; dropLocal drops only this player, so peers stay targets.
-        const result = runTargetMachine(f, [...senses.candidates(), PLAYER_TARGET, ...(f.placed && !f.site ? [] : _questLike(f) ? questPeerCandidates(f) : peerCandidates()), ...coopCandidates(f)], pf, cdt, {
+        // BUNNYFALL: foes that share a `holdTogether` (one Engine Fall's waves) never pick each other
+        const kin = f.holdTogether, near = kin ? senses.candidates().filter((g) => g.holdTogether !== kin) : senses.candidates();
+        const result = runTargetMachine(f, [...near, PLAYER_TARGET, ...(f.placed && !f.site ? [] : _questLike(f) ? questPeerCandidates(f) : peerCandidates()), ...coopCandidates(f)], pf, cdt, {
           noTargetMode: campAsleep,
           dropLocal: wildUnaware,
           playerEntity: senses.playerEntity ?? null,
