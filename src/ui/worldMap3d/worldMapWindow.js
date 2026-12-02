@@ -21,6 +21,8 @@ import { findRoadRoute, routeNotes, foldQuiet } from './worldMapRoute.js';
 import { LAYER_GROUPS, ALL_LAYERS, PRESETS, presetOf, groupLabel, layerLabel, presetLabel, LAYER_ICON, LAYER_COLOUR, MARK_COLOUR, iconSvg } from './worldMapLayers.js';
 import { WORLD_MAP_CSS } from './worldMapStyle.js';
 import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js';
+import { collectLive, createWorldMapFx } from './worldMapFx.js';
+import { wildInk } from '../wildMapInk.js';
 import { TRAVEL_VIEW_BUTTON } from '../../travel/travelView.js';
 
 const KM_PER_PX = 0.5;
@@ -70,7 +72,7 @@ export function createWorldMapWindow(deps) {
     </header>
     <aside class="wm-layers"><div><p class="wm-h">${esc(t('worldMap.showMe', 'Show me'))}</p><div class="wm-presets"></div></div><div class="wm-groups" style="display:flex;flex-direction:column;gap:16px"></div></aside>
     <main class="wm-stage">
-      <canvas class="wm-canvas"></canvas><div class="wm-ov"></div>
+      <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div>
       <div class="wm-loading">${esc(t('worldMap.loading', 'Unrolling the map…'))}</div>
       <svg class="wm-compass" viewBox="-31 -31 62 62" role="button" aria-label="${esc(t('worldMap.north', 'Face north'))}"><circle r="28" fill="#ffe9b0" stroke="#23170c" stroke-width="3"/><g class="wm-needle"><path d="M0 -23 L6 0 L0 4 L-6 0Z" fill="#d23b2a" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/><path d="M0 23 L6 0 L0 -4 L-6 0Z" fill="#6b5a44" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/></g></svg>
       <div class="wm-ctrl">
@@ -92,7 +94,7 @@ export function createWorldMapWindow(deps) {
 
   const close = (after = null) => {
     if (fired) return;
-    fired = true; unregister(); globalThis.removeEventListener('keydown', onKey, { capture: true }); cancelAnimationFrame(raf); ro?.disconnect();
+    fired = true; unregister(); globalThis.removeEventListener('keydown', onKey, { capture: true }); cancelAnimationFrame(raf); cancelAnimationFrame(fxRaf); ro?.disconnect();
     renderer?.dispose(); host.remove(); if (globalThis.__worldMap?.host === host) delete globalThis.__worldMap; deps.onClose?.();
     if (typeof after === 'function') after();
   };
@@ -109,7 +111,7 @@ export function createWorldMapWindow(deps) {
   const overBtn = root.querySelector('.wm-over'); if (overBtn) /** @type {HTMLElement} */ (overBtn).onclick = () => close(toOverworld);
 
   /** @type {ReturnType<typeof createMapRenderer>} */ let renderer = null;
-  let raf = 0; /** @type {ResizeObserver|null} */ let ro = null;
+  let raf = 0, fxRaf = 0; /** @type {ResizeObserver|null} */ let ro = null;
   const fail = (text) => { const l = $('.wm-loading'); l.hidden = false; l.textContent = text; };
 
   const start = async () => {
@@ -147,6 +149,9 @@ export function createWorldMapWindow(deps) {
     const charters = (() => { try { return deps.charters?.() ?? []; } catch { return []; } })();
     const blight = blightOutline((() => { try { return deps.blight?.(); } catch { return null; } })());
     const hideouts = (() => { try { return deps.hideouts?.() ?? []; } catch { return []; } })();
+    // The Held Map's live ink (worldMapFx.js) and Cromwark's reach for the ground.
+    const live = collectLive(deps, size);
+    const wild = (() => { try { const mk = deps.wildMask?.(); return mk ? wildInk(mk) : null; } catch { return null; } })();
     const trade = tradeLayer({ invested: deps.tradeInvested?.() ?? new Set(), rumors: deps.tradeRumors?.() ?? [], placeOfMapId: (id) => byMapId.get(id >>> 0) ?? null,
       goodName: (id) => landGoodById(id)?.name ?? id, regions: m.regions, today: deps.tradeToday?.() ?? 0 });
     const danger = dangerMask(m, hideouts, blight);
@@ -157,7 +162,7 @@ export function createWorldMapWindow(deps) {
         if (x >= 0 && y >= 0 && x < m.w && y < m.h && Math.hypot(x + 0.5 - tr.x, y + 0.5 - tr.y) <= tr.r) hold[y * m.w + x] = k; } });
 
     const surface = document.createElement('canvas'); surface.width = base.width; surface.height = base.height;
-    const groundLayers = { territories, charters, blight, trade, danger };
+    const groundLayers = { territories, charters, blight, wild, trade, danger };
     let lastSurfaceMask = -1;
     const updateSurface = () => {
       const mask = surfaceLayerMask(on);
@@ -171,6 +176,7 @@ export function createWorldMapWindow(deps) {
     const redraw = () => { if (!fired && !raf) raf = requestAnimationFrame(frame); };
 
     // camera
+    const fx = createWorldMapFx(/** @type {HTMLCanvasElement} */ ($('.wm-fx')));
     const cam = createCamera(); cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
     let relief = session.mode3d ? 1 : 0, reliefTo = relief, goal = null, maxDist = 1200;
     let viewWidth = 1, viewHeight = 1;
@@ -182,6 +188,7 @@ export function createWorldMapWindow(deps) {
       const next = mapRenderSize(viewWidth, viewHeight, globalThis.devicePixelRatio || 1);
       if (canvas.width !== next.width) canvas.width = next.width;
       if (canvas.height !== next.height) canvas.height = next.height;
+      fx.resize(viewWidth, viewHeight, Math.min(2, globalThis.devicePixelRatio || 1));
       maxDist = fitDist(m.w + 20, m.h + 20, aspect()) * 1.1;
       cam.dist = Math.min(cam.dist, maxDist);
       redraw();
@@ -205,8 +212,8 @@ export function createWorldMapWindow(deps) {
     const stacks = new Map(); for (const mk of marks) { const k = `${mk.px},${mk.py}`; stacks.set(k, (stacks.get(k) ?? 0) + 1); }
     const seenAt = new Map();
     for (const mk of marks) { const k = `${mk.px},${mk.py}`, n = stacks.get(k), i = seenAt.get(k) ?? 0; seenAt.set(k, i + 1);
-      items.push({ kind: 'marker', mk, x: mk.px, y: mk.py, pri: -1, h: 28, w: 28, dx: (i - (n - 1) / 2) * 30, dy: -28, center: true, el: null }); }
-    items.push({ kind: 'you', x: me.x, y: me.y, pri: -2, h: 34, w: 34, dx: 0, dy: -30, center: true, el: null });
+      items.push({ kind: 'marker', mk, x: mk.ax != null ? mk.ax - 0.5 : mk.px, y: mk.ay != null ? mk.ay - 0.5 : mk.py, pri: -1, h: 28, w: 28, dx: (i - (n - 1) / 2) * 30, dy: -34, center: true, el: null }); }
+    items.push({ kind: 'you', x: me.x, y: me.y, pri: -2, h: 34, w: 34, dx: 0, dy: -36, center: true, el: null });
     items.sort((a, b) => a.pri - b.pri);
     const showTip = (title, lines, anchor) => {
       tip.innerHTML = `<b>${esc(title)}</b>${lines.filter(Boolean).map((l) => `<div class="wm-l">${esc(l)}</div>`).join('')}`; tip.hidden = false;
@@ -267,15 +274,20 @@ export function createWorldMapWindow(deps) {
     const selEl = el('div', 'wm-selring'); ov.append(selEl);
     let vp = viewProj(cam, aspect());
     const toScreen = (x, y, lift = 2) => projectPoint(vp, W(x), surfaceAt(m, x, y, relief) + lift, Z(y), viewWidth, viewHeight);
+    /** Each pin's stem: from under its badge down to its exact spot (worldMapFx.js draws them). */
+    let pins = [];
+    const layerOn = (k) => on.has(k);
+    const drawFx = (now) => fx.draw({ P: (x, y) => toScreen(x - 0.5, y - 0.5, 1), live, layerOn, time: now / 1000, dist: cam.dist, pins });
     function layout() {
       const w = viewWidth, h = viewHeight, CELL = 80, grid = new Map(); let placed = 0;
+      pins = [];
       const cells = (b, f) => { for (let gx = Math.floor(b[0] / CELL); gx <= Math.floor(b[2] / CELL); gx++) for (let gy = Math.floor(b[1] / CELL); gy <= Math.floor(b[3] / CELL); gy++) if (f(`${gx},${gy}`)) return true; return false; };
       const hit = (b) => cells(b, (k) => (grid.get(k) ?? []).some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]));
       const add = (b) => cells(b, (k) => { (grid.get(k) ?? grid.set(k, []).get(k)).push(b); return false; });
       for (const it of items) {
         const force = it.kind === 'marker' || it.kind === 'you' || it.p === sel || it.p === homePlace;
-        let show = (force || placed < LABELS_MAX) && visible(it), sx = 0, sy = 0;
-        if (show) { const [px, py, z] = toScreen(it.x, it.y); if (!(z < 1) || px < -80 || py < -50 || px > w + 80 || py > h + 50) show = false; sx = px + it.dx; sy = py + it.dy; }
+        let show = (force || placed < LABELS_MAX) && visible(it), sx = 0, sy = 0, gx = 0, gy = 0;
+        if (show) { const [px, py, z] = toScreen(it.x, it.y); if (!(z < 1) || px < -80 || py < -50 || px > w + 80 || py > h + 50) show = false; gx = px; gy = py; sx = px + it.dx; sy = py + it.dy; }
         if (show) {
           if (!it.el) makeEl(it);
           const bx = it.center ? sx - it.w / 2 : sx, by = sy - it.h / 2, box = [bx - 2, by - 1, bx + it.w + 2, by + it.h + 1];
@@ -285,13 +297,21 @@ export function createWorldMapWindow(deps) {
         if (it.el.style.display === 'none') it.el.style.display = '';
         it.el.style.transform = it.kind === 'marker' || it.kind === 'you' ? `translate(${sx}px,${sy}px)` : it.center ? `translate(${sx - it.w / 2}px,${sy - it.h / 2}px)` : `translate(${sx}px,${sy - it.h / 2}px)`;
         if (it.kind === 'label') it.el.classList.toggle('wm-sel', it.p === sel);
+        if (it.kind === 'marker' || it.kind === 'you') pins.push({ bx: sx, by: sy + it.h / 2, gx, gy, colour: it.kind === 'you' ? '#c0392b' : it.mk.colour ?? MARK_COLOUR[it.mk.type] ?? '#e9e4d9' });
       }
       let d = '';
       if (route) { let pen = false; route.pts.forEach((i, k) => { if (k % 2 && k !== route.pts.length - 1) return; const [px, py, z] = toScreen(i % m.w, (i / m.w) | 0, 1); if (!(z < 1)) { pen = false; return; } d += `${pen ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`; pen = true; }); }
       for (const p of rsvg.children) p.setAttribute('d', d);
       if (sel) { const [px, py, z] = toScreen(sel.x, sel.y); selEl.style.display = z < 1 ? '' : 'none'; selEl.style.transform = `translate(${px}px,${py}px)`; } else selEl.style.display = 'none';
       $('.wm-needle').setAttribute('transform', `rotate(${cam.yaw * 180 / Math.PI})`);
+      drawFx(performance.now());
     }
+    // The live ink moves (marches, pulses) between camera frames: it redraws on its own, cheaply, while anything moves.
+    const fxLoop = (/** @type {number} */ now) => {
+      fxRaf = requestAnimationFrame(fxLoop);
+      if (!fired && !raf && fx.moving(live, layerOn) && fx.due(now)) drawFx(now);
+    };
+    fxRaf = requestAnimationFrame(fxLoop);
 
     // journey card
     const dayText = (min) => (min < 24 * 60 ? t('worldMap.hours', '{n} h', { n: Math.max(1, Math.round(min / 60)) }) : t('worldMap.days', '{n} days', { n: travelDays(min) }));
@@ -396,6 +416,7 @@ export function createWorldMapWindow(deps) {
     for (const p of m.places) counts[p.kind]++;
     Object.assign(counts, { names: m.regions.filter((r) => r.labelled).length, net: trade.invested.size, rumours: trade.rumours.length, danger: hideouts.length, companies: territories.length, charters: charters.length });
     for (const mk of marks) counts[mk.type] = (counts[mk.type] ?? 0) + 1;
+    Object.assign(counts, { march: live.marches.length, trav: live.travellers.length, lode: (counts.lode ?? 0) + live.mines.length });
     const renderLayers = () => {
       const pre = presetOf(on);
       $('.wm-presets').innerHTML = PRESETS.map((p) => { const [l, s] = presetLabel(p.k); return `<button class="wm-preset" type="button" data-k="${p.k}" aria-pressed="${pre === p.k}">${esc(l)}<small>${esc(s)}</small></button>`; }).join('');

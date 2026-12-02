@@ -19,6 +19,7 @@ files:
   - src/ui/worldMap3d/worldMapTravel.js
   - src/travel/travelCard.js
   - src/ui/worldMap3d/worldMapRest.js
+  - src/ui/worldMap3d/worldMapFx.js
   - tools/worldMap3d.test.mjs
   - tools/worldMapTravel.test.mjs
   - tools/worldMapRest.test.mjs
@@ -42,8 +43,12 @@ invariants:
   - "The world rests under the open World Map: the street gate in scenes/frame/indoorsFrame.js returns (as for streetHeld) once worldMapRests has seen it up for WORLD_MAP_REST_AFTER (3) frames, so streaming, hosts and the scene draw stop while input, online and above phases run; the first frames run in full so the HUD hides."
   - "The Engine Falls layer (type engine, in Happening now and the plan and now presets) draws deps.engines, the marks of Engine Fall, in its red; the map reads them once when it opens."
   - "The Event zones layer (type zone, in Happening now and the plan and now presets) draws the posts of the Held Map: courtPosts(deps.wildMask) (Sentinel's warriors and the other courts) and holdMapPost (Hoper's Hold), each in its own colour (Mark colour); the Across the Bay list leaves them out."
+  - "The live ink of the Held Map is drawn by worldMapFx.js on a 2D canvas (.wm-fx) between the WebGL canvas and the overlay, in screen space from the camera each frame: the garrisons' marches on Cromwark (layer march), the Sifrit dungeons (elite, eliteDungeonMapInk.js), gate, bounty and lode circles as true circles on the ground, raid, engine, festival, quest and trader glyphs (inkMap.js), travellers, mines and the wild marks. Cromwark's zone (layer wild, paintWildZone) is painted into the ground texture."
+  - "A mark with an exact spot (ax, ay: a circle's centre) is pinned there, not to its pixel; each pin has a stem down to a dot on that spot."
+  - "Ground textures repaint only for SURFACE_LAYERS; event marks redraw on the fx canvas at most 30 times a second, only while a moving layer is on."
   - "Ground tiles and tree flats are decoded at runtime from ARENA2 through textureArchive(); nothing ships."
 traps:
+  - "Thin dotted lines read as roads on the 3D ground: the marches are drawn wider and solid in the garrison's field and border colours, and dark circle inks (the black bounty ring) get a pale backing."
   - "The route Dijkstra keeps distances in Float64: a Float32 store rounds 1.414 down and every diagonal step is skipped as stale."
   - "The slab under the map must sit below the deepest sea (-0.068 * MAP_RELIEF) or it covers the water."
   - "Card text in held-map-overview that forbids a 3D map recorded the previous owner's choice; the current owner overruled it (2026-12-02)."
