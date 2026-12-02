@@ -9,7 +9,7 @@ import { campChoiceOf, CAMP_CHOICES } from '../src/net/hopersHold.js';
 function fixture() {
   const sql = new DatabaseSync(':memory:');
   sql.exec(`CREATE TABLE players (id TEXT PRIMARY KEY, handle TEXT, hold_earned INTEGER NOT NULL DEFAULT 0, hold_spent INTEGER NOT NULL DEFAULT 0, hold_rewards TEXT NOT NULL DEFAULT '');
-    CREATE TABLE hold_donations (player TEXT, receipt TEXT, character TEXT, material TEXT, origin TEXT, qty INTEGER, points INTEGER);
+    CREATE TABLE hold_donations (player TEXT, receipt TEXT, character TEXT, material TEXT, origin TEXT, qty INTEGER, points INTEGER, phase INTEGER NOT NULL DEFAULT 2, at INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE prof_stores (player TEXT, char_id TEXT, material TEXT, origin TEXT, qty INTEGER);
     INSERT INTO players (id, handle) VALUES ('a', 'Alice'), ('b', 'Bob'), ('g', NULL)`);
   sql.exec(readFileSync(new URL('../server-account/migrations/0230_hold_votes.sql', import.meta.url), 'utf8'));

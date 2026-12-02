@@ -1,4 +1,4 @@
-import { HOLD_NAME, REWARDS, holdPhase } from '../net/hopersHold.js';
+import { HOLD_NAME, REWARDS, holdPhase, HOLD_DAILY_CAP, HOLD_POOL_TEXT } from '../net/hopersHold.js';
 import { call, equipTitle, equipAura } from '../net/accountClient.js';
 import { materialLabel } from '../professions/profItems.js';
 import { characterIdOf } from '../characters/characterId.js';
@@ -12,7 +12,7 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { t } from './textManager.js';
 
 const topics = [
-  ['The settlement', "Welcome to Hoper's Hold. See the stakes by my ledger? One day they will hold up our storehouse. Until then we need what you can spare. I can arrange delivery from your Stores and enter your share here."],
+  ['The outpost', "Welcome to Hoper's Hold. The camp stands; now we make it an outpost. See the stakes by my ledger? They mark the storehouse, the workshops and the palisade to come. An outpost is built from timber, stone and metal, roofed with hides and cloth, and fed with food. Bring what you gathered or made with your own hands, and I will arrange delivery from your Stores and enter your share here."],
   ['The island', 'Our island lies off Valenwood. My village stood between a freshwater stream and the forest. In summer my aunt took me for berries and healing roots. When storms closed the coast, we ate the fish she had smoked. I still remember which stream goes dry first.'],
   ['Hunters and wizards', 'You would hear my sister loose her bow before you heard her footsteps. We move lightly for our height, see and hear keenly, and heal quickly. Children learn bow and blade. Magic comes harder. The first wizard I met was old enough to have taught my grandmother.'],
   ['The villages', 'About four children in five grow into women. As children we look alike, until adulthood around thirteen. Senior women lead our villages. My mother once closed a hunting ground for two seasons so the herds could return. She heard every hungry household before she decided.'],
@@ -55,18 +55,23 @@ export function openHold(deps) {
   const refresh = button('Refresh ledger',() => request('status'));
   win.append(heading,progress,nav,ledger,note,refresh); shell.append(win); document.body.append(shell); closeButton.focus();
   const count = n => n.toLocaleString();
+  const dailyCap = () => state?.dailyCap ?? HOLD_DAILY_CAP;
+  const left = () => Math.max(0, dailyCap() - (state?.today ?? 0));
+  const refusals = { 'hold-daily-cap': 'Theja closes the ledger on your share for today. Let others carry theirs, and come back tomorrow.',
+    'hold-not-accepted': 'The outpost has no use for that. Theja takes only what we can build with or eat, gathered or made by you.', 'short-stores': 'Your Stores no longer hold that many.' };
   function showProgress() {
     const meter = el('progress'), ph = holdPhase(state?.total ?? 0);
-    const label = ph.phase === 2 ? 'Settlement supply drive, phase two' : 'Settlement supply drive';
+    const label = 'Building the Lungaris outpost';
     meter.max = ph.target;
     meter.setAttribute('aria-label',label);
     progress.replaceChildren(el('h3',label),meter);
     if (!state) { progress.append(el('small','Awaiting the realm ledger')); return; }
     meter.value = ph.value;
     progress.append(el('strong',count(ph.value)+' / '+count(ph.target)+' supply points'),
-      el('small',count(state.units)+' material units delivered across the realm · Your balance: '+count(state.balance)+' points'));
-    if (ph.phase === 2 && !ph.done) progress.append(el('small','Phase one is complete. The settlement now raises its storehouse; every delivery still counts.'));
-    else if (ph.done) progress.append(el('small','Phase two is complete. Further donations still earn points.'));
+      el('small',count(state.units)+' material units delivered across the realm · Your balance: '+count(state.balance)+' points'),
+      el('small','Given today: '+count(state.today ?? 0)+' / '+count(dailyCap())+' points'));
+    if (ph.done) progress.append(el('small','The outpost is built. Further deliveries still earn points.'));
+    else progress.append(el('small','Phase three: the camp becomes an outpost. This count started from zero.'));
   }
   async function request(action, extra = {}) {
     if (pending) return;
@@ -75,7 +80,7 @@ export function openHold(deps) {
     pending = true; refresh.disabled = true; ledger.inert = page !== 'Conversation';
     try {
       const r = await call(io,'/v1/hopers-hold',{ action, character: characterIdOf(deps.entity), ...extra });
-      if (!r.ok) throw Error(r.error);
+      if (!r.ok) { if (refusals[r.error]) { note.textContent = refusals[r.error]; return; } throw Error(r.error); }
       state = r.data;
       note.textContent = action === 'give' ? 'Delivery recorded.' : action === 'buy' ? 'Reward unlocked.' : '';
       render();
@@ -90,7 +95,8 @@ export function openHold(deps) {
     if (page === 'Conversation') { ledger.append(story); return; }
     if (!state) { ledger.append(el('p','The ledger is needed to view '+page.toLowerCase()+'.')); return; }
     if (page === 'Rewards') { rewards(); return; }
-    ledger.append(el('h3','Donate from Stores'),el('p','Help us build Hoper’s Hold. Every delivery adds to the settlement total and earns points for your account.'));
+    ledger.append(el('h3','Donate from Stores'),el('p','Help us raise the Lungaris outpost. Every delivery adds to the outpost’s count and earns points for your account.'),
+      el('p','We take only what an outpost is built and fed with: '+HOLD_POOL_TEXT+', gathered or made with your own hands. Essences, gems and bought goods stay with you. Each account can give up to '+count(dailyCap())+' points a day.'));
     const select = el('select'), qty = el('input');
     select.setAttribute('aria-label','Material from Stores'); qty.setAttribute('aria-label','Quantity to donate');
     qty.type = 'number'; qty.min = '1'; qty.value = '1';
@@ -99,18 +105,18 @@ export function openHold(deps) {
       const form = el('div',null,'hold-donation'), item = el('label','Material'), amount = el('label','Quantity'), preview = el('strong');
       item.append(select); amount.append(qty);
       const update = () => {
-        const row = state.stores[select.selectedIndex], n = qty.valueAsNumber;
-        qty.max = String(row.qty); donate.disabled = !Number.isInteger(n) || n < 1 || n > row.qty;
-        preview.textContent = donate.disabled ? 'Choose 1 to '+count(row.qty)+' units.' : '+'+count(n*row.value)+' supply points';
+        const row = state.stores[select.selectedIndex], n = qty.valueAsNumber, most = Math.min(row.qty, Math.floor(left() / row.value));
+        qty.max = String(most); donate.disabled = !Number.isInteger(n) || n < 1 || n > most;
+        preview.textContent = most < 1 ? 'Your share for today is given. Come back tomorrow.' : donate.disabled ? 'Choose 1 to '+count(most)+' units.' : '+'+count(n*row.value)+' supply points';
       };
       const donate = button('Donate', () => {
       const row = state.stores[select.selectedIndex], n = qty.valueAsNumber;
-      if (!Number.isInteger(n) || n < 1 || n > row.qty) { note.textContent = 'Choose a quantity available in Stores.'; return; }
+      if (!Number.isInteger(n) || n < 1 || n > row.qty || n * row.value > left()) { note.textContent = 'Choose a quantity available in Stores and within today’s limit.'; return; }
       request('give',{ key: row.material, origin: row.origin, qty: n, receipt: globalThis.crypto.randomUUID() });
       });
       select.onchange = () => { qty.value = '1'; update(); }; qty.oninput = update; update();
       form.append(item,amount,preview,donate); ledger.append(form);
-    } else ledger.append(el('p','Your character has no materials in Stores.'));
+    } else ledger.append(el('p','Your Stores hold nothing the outpost can use. Gather or make building materials or food, then come back.'));
   }
   function rewards() {
     ledger.append(el('h3','Supply rewards'));

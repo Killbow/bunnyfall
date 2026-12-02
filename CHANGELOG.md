@@ -18,6 +18,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Slaughterfish and other water creatures no longer count as nearby enemies while you are on land and out of their reach, so they stop blocking rest and fast travel.
 - Fixed: Point-of-interest talk windows now close when you click Leave or press Escape; previously, clicking Leave reopened the conversation and Escape did nothing.
 - Fixed: Invisible walls no longer block you inside mine chambers and tunnels.
+- Changed: Hoper's Hold starts phase three: the Lungaris are developing their camp into an outpost. The supply meter starts again from 0 and asks for 500,000 points. The Lungaris now accept only ores and metals, wood, stone, hides, leather and cloth, and food that your character gathered or made (no Arcane Essence, reagents, gems or bought goods), and each account can give up to 10,000 points a day. You keep the points you already earned.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
