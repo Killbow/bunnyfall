@@ -22,7 +22,7 @@ import { hccWireRecord, validHccRecord, hccRecordKey, easeToward, HCC_WIRE_KIND 
 import { eventGroundAt } from '../worldEvents/eventGround.js';
 import { decodePng } from '../render/textureReplacement.js';
 import { toColor32 } from '../formats/color32Order.js';
-import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamLayoutOf, TEAM, rigGrowOf, driverSeatFor, SHELL_CLEAR_M } from '../world/wagonModels.js';
+import { wagonGeometry, buildBakedWagonParts, rendererModelOf, pitchedPoint, teamLayoutOf, TEAM, rigGrowOf, rigLengthOf, driverSeatFor, SHELL_CLEAR_M, bodyPitchOf } from '../world/wagonModels.js';
 import { seatRigInput, seatTopByte } from '../player/seatPose.js';
 import { newRope, stepRope, tubeModel, tubeInto, tubeVertexCount, ROPE } from './wagonRopes.js';
 import { wagonArt, WAGON_ARCHIVE, wagonLookArt, isGlassRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, lookRecord, TEX as WAGON_TEX } from '../world/wagonArt.js';
@@ -98,9 +98,12 @@ export function peerTeamFar(at, eye, wasFar = false) {
   const dx = at[0] - eye[0], dz = at[2] - eye[2];
   return dx * dx + dz * dz > reach * reach;
 }
-export function peerTeamBox(at, out = [0, 0, 0, 0, 0, 0]) {
-  out[0] = at[0] - PEER_TEAM_BOX_HALF_M; out[1] = at[1] - PEER_TEAM_BOX_DOWN_M; out[2] = at[2] - PEER_TEAM_BOX_HALF_M;
-  out[3] = at[0] + PEER_TEAM_BOX_HALF_M; out[4] = at[1] + PEER_TEAM_BOX_UP_M; out[5] = at[2] + PEER_TEAM_BOX_HALF_M;
+// A rig longer than the box's half (the royal caravan's leaders) widens it to its own length.
+const _boxHalves = new Map();
+export const teamBoxHalfOf = (kind) => { let h = _boxHalves.get(kind); if (h === undefined) _boxHalves.set(kind, (h = Math.max(PEER_TEAM_BOX_HALF_M, rigLengthOf(kind)))); return h; };
+export function peerTeamBox(at, out = [0, 0, 0, 0, 0, 0], half = PEER_TEAM_BOX_HALF_M) {
+  out[0] = at[0] - half; out[1] = at[1] - PEER_TEAM_BOX_DOWN_M; out[2] = at[2] - half;
+  out[3] = at[0] + half; out[4] = at[1] + PEER_TEAM_BOX_UP_M; out[5] = at[2] + half;
   return out;
 }
 const ZERO3 = Object.freeze([0, 0, 0]);
@@ -268,7 +271,7 @@ export function createHorseCartPool({
       const parts = buildBakedWagonParts(wagonGeometry(bake), rendererModelOf);
       const up = (m) => (m && renderer?.createMesh ? renderer.createMesh(m) : null);
       ensureWagonArt();
-      e.parts = { ...parts, gpu: { body: up(parts.body), bogie: up(parts.bogie?.model), wheels: parts.wheels.map((w) => ({ gpu: up(w.model), pivot: w.pivot, front: w.front })) }, box: [...parts.bounds.min, ...parts.bounds.max] };
+      e.parts = { ...parts, gpu: { body: up(parts.body), bogie: up(parts.bogie?.model), pole: up(parts.pole?.model), wheels: parts.wheels.map((w) => ({ gpu: up(w.model), pivot: w.pivot, front: w.front })) }, box: [...parts.bounds.min, ...parts.bounds.max] };
       for (const d of parts.cargo) ensureCargo(d.modelId);
       onChanged?.();
     }).catch((err) => {
@@ -403,11 +406,9 @@ export function createHorseCartPool({
   const wheelMatrix = (m, pivot, angle) => multiply(m, mat4FromQuatPos(quatAngleAxis(angle, WHEEL_AXIS), pivot));
   const cargoMatrix = (m, def) => multiply(m, mat4FromQuatPosScale(def.rotation, def.position, def.scale));
 
-  const pitchedMatrix = (m, parts, pitch) => {
-    if (!pitch || !parts?.axlePivot) return m;
-    const a = parts.axlePivot;
-    return multiply(multiply(m, mat4FromQuatPos(quatAngleAxis(-pitch, WHEEL_AXIS), a)), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-a[0], -a[1], -a[2]]));
-  };
+  // A pitch in degrees about the point `at`, on the wheel's axis (positive lifts the nose, as `pitchedPoint`).
+  const aboutMatrix = (at, pitch) => multiply(mat4FromQuatPos(quatAngleAxis(-pitch, WHEEL_AXIS), at), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-at[0], -at[1], -at[2]]));
+  const pitchedMatrix = (m, parts, pitch) => (!pitch || !parts?.axlePivot ? m : multiply(m, aboutMatrix(parts.axlePivot, pitch)));
   const steeredMatrix = (kingpin, steer) => multiply(mat4FromQuatPos(quatAngleAxis(steer, STEER_AXIS), kingpin), mat4FromQuatPos(UNITY_QUAT_IDENTITY, [-kingpin[0], -kingpin[1], -kingpin[2]]));
   function drawWagon(r, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null) {
     const parts = partsOf(kind);
@@ -418,17 +419,18 @@ export function createHorseCartPool({
     const o = grown ? NO_SHADOW : undefined;
     const angleOf = (i) => turn?.angles?.[i] ?? turn?.angle ?? 0;
     if (g.wheels) {
-      const pitch = hitched ? parts.hitchPitch ?? 0 : 0;
-      const body = pitchedMatrix(m, parts, pitch);
+      const body = pitchedMatrix(m, parts, bodyPitchOf(parts, hitched));
       const l = typeof look === 'number' ? wagonLookOfCode(look) : readWagonLook(look);
       const paint = lookRemap(kind, l) ?? texRemap;
       r.drawMesh(g.body, body, paint, o);
       const steered = parts.bogie ? steeredMatrix(parts.bogie.kingpin, turn?.steer ?? 0) : null;
       if (g.bogie && steered) r.drawMesh(g.bogie, multiply(body, steered), paint, o);
+      if (g.pole && parts.pole) r.drawMesh(g.pole, multiply(body, aboutMatrix(parts.pole.root, hitched ? 0 : parts.poleRest)), paint, o);
       const front = steered ? multiply(m, steered) : m;
       g.wheels.forEach((w, i) => { if (w.gpu) r.drawMesh(w.gpu, wheelMatrix(w.front ? front : m, w.pivot, angleOf(i)), paint, o); });
       for (const def of parts.cargo) if (tier >= def.threshold) { const gpu = _cargo.get(def.modelId); if (gpu) r.drawMesh(gpu, cargoMatrix(body, def), texRemap, o); }
-      if (hasWagonRoom(parts.kind)) { const room = roomGpu(); if (room) r.drawMesh(room, body, lookRemap(kind, l, true) ?? texRemap, NO_SHADOW); }
+      // The royal's own room is phase C's; the Caravan's room never shows through its walls.
+      if (hasWagonRoom(parts.kind) && parts.kind !== 'royal') { const room = roomGpu(); if (room) r.drawMesh(room, body, lookRemap(kind, l, true) ?? texRemap, NO_SHADOW); }
       return true;
     }
     r.drawMesh(g.body, m, texRemap, o);
@@ -652,9 +654,9 @@ export function createHorseCartPool({
   const groundYAt = (q, rise = 0) => pickGround(phys.raycastAll([q[0], q[1] + GROUND_RAY_HEIGHT + rise, q[2]], [0, -1, 0], GROUND_RAY_DISTANCE + 2 * rise), q[1])?.point?.[1] ?? null;
   const batches = () => [..._horseBatches.values()];
   const _teamBox = [0, 0, 0, 0, 0, 0];
-  const teamVerdict = (f, cull) => (!cull || f.g > 1 ? DECOR_DRAW : cull(peerTeamBox(f.at, _teamBox)));
+  const teamVerdict = (f, cull) => (!cull || f.g > 1 ? DECOR_DRAW : cull(peerTeamBox(f.at, _teamBox, teamBoxHalfOf(f.wagon?.model ?? f.kind))));
   function drawWagonSeen(r, cull, texRemap, position, rotation, tier, turn, scale = 1, kind = myKind(), hitched = false, look = null) {
-    const v = teamVerdict({ at: position, g: scale }, cull);
+    const v = teamVerdict({ at: position, g: scale, kind }, cull);
     if (v === DECOR_SKIP) return false;
     return drawWagon(v === DECOR_SHADOW ? castOnly(r) : r, texRemap, position, rotation, tier, turn, scale, kind, hitched, look) && v === DECOR_DRAW;
   }
@@ -713,7 +715,7 @@ export function createHorseCartPool({
     const parts = f ? partsOf(f.wagon.model) : null;
     const seat = parts?.seats?.[k];
     if (!seat) return null;
-    const local = pitchedPoint(parts, seat.feet, f.hitched ? parts.hitchPitch ?? 0 : 0).map((v) => v * f.g);
+    const local = pitchedPoint(parts, seat.feet, bodyPitchOf(parts, f.hitched)).map((v) => v * f.g);
     const off = quatRotate(f.rotation, local), fwd = quatRotate(f.rotation, [0, 0, 1]);
     return { feet: [f.at[0] + off[0], f.at[1] + off[1], f.at[2] + off[2]], yaw: Math.atan2(fwd[0], fwd[2]) + (seat.yaw * Math.PI) / 180, g: f.g };
   }
@@ -831,7 +833,7 @@ export function createHorseCartPool({
     const parts = f ? partsOf(w.model) : null;
     const seat = parts?.driver;
     if (!seat) return null;
-    const local = pitchedPoint(parts, seat.feet, f.hitched ? parts.hitchPitch ?? 0 : 0).map((v) => v * f.g);
+    const local = pitchedPoint(parts, seat.feet, bodyPitchOf(parts, f.hitched)).map((v) => v * f.g);
     const off = quatRotate(f.rotation, local), fwd = quatRotate(f.rotation, [0, 0, 1]);
     const feet = [f.at[0] + off[0], f.at[1] + off[1], f.at[2] + off[2]];
     const yaw = Math.atan2(fwd[0], fwd[2]) + (seat.yaw * Math.PI) / 180;
@@ -862,7 +864,7 @@ export function createHorseCartPool({
   }
   function bodyMatrixOf(f, parts) {
     const m = f.g > 1 ? mat4FromQuatPosScale(f.rotation, f.at, [f.g, f.g, f.g]) : wagonMatrix(f.at, f.rotation);
-    return pitchedMatrix(m, parts, f.hitched ? parts.hitchPitch ?? 0 : 0);
+    return pitchedMatrix(m, parts, bodyPitchOf(parts, f.hitched));
   }
   function harnessEnds(owner) {
     const mine = owner === '';
@@ -1064,7 +1066,7 @@ export function createHorseCartPool({
     const parts = partsOf(kind);
     const seat = parts?.seats?.[k];
     if (!seat || !position || !rotation) return null;
-    const local = pitchedPoint(parts, seat.feet, hitched ? parts.hitchPitch ?? 0 : 0);
+    const local = pitchedPoint(parts, seat.feet, bodyPitchOf(parts, hitched));
     const off = quatRotate(rotation, local), fwd = quatRotate(rotation, [0, 0, 1]);
     return { feet: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(fwd[0], fwd[2]) + (seat.yaw * Math.PI) / 180 };
   }

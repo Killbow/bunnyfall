@@ -177,10 +177,14 @@ function lifted(g, dy = -LIFT) {
 // The pole and the swingletrees. A four-wheeled kind's pole rides its bogie from the front axle; the royal caravan's runs
 // from under the cabin's front to the leaders' collars, with a yoke and a swingletree for each pair of `teamLayoutOf`.
 const ROYAL_POLE_Y = 0.78;
+// The pole's tip rests this high over the ground (the bake's frame) while the caravan stands on its leg.
+const POLE_REST_TIP_Y = 0.06;
+const hasOwnPole = (kind) => isTwoWheel(kind) && teamLayoutOf(kind).length >= 2;
+const poleTipOf = (kind) => [0, TEAM.yokeY, WAGON_KINDS[kind].hitch - Math.min(...teamLayoutOf(kind).map((t) => t.back)) + TEAM.poleTip];
 function poleGeometry(bench, kind) {
   const hitch = WAGON_KINDS[kind].hitch, tree = TEAM.tree, beam = { tile: WAGON_TILE.beam };
   const pairs = [...new Set(teamLayoutOf(kind).map((t) => t.back))];
-  const lead = hitch - Math.min(...pairs), tip = [0, TEAM.yokeY, lead + TEAM.poleTip];
+  const tip = poleTipOf(kind);
   const ax = isTwoWheel(kind) ? [0, ROYAL_POLE_Y, MEASURED[kind].frontZ] : MEASURED[kind].frontAxle;
   prism(bench, TEX.beam, [0, ax[1], ax[2]], tip, 0.07, 0.05, 6, { tileV: WAGON_TILE.beam[1] });
   for (const back of pairs) {
@@ -294,11 +298,16 @@ export function wagonGeometry(bake) {
   if (rear !== 2) throw new Error(`the ${kind} has ${rear} rear wheels`);
   if (front && !kingpin) throw new Error(`the ${kind} has no front axle`);
   if (front) poleGeometry(front, kind);
-  else if (teamLayoutOf(kind).length >= 2) poleGeometry(statics, kind);
+  let pole = null;
+  if (!front && hasOwnPole(kind)) {
+    const bench = new MeshBench(WAGON_ARCHIVE);
+    poleGeometry(bench, kind);
+    pole = { geometry: lifted(bench.finish()), root: [0, ROYAL_POLE_Y - LIFT, MEASURED[kind].frontZ] };
+  }
   const reach = axleBox ? { min: [axleBox.min[0], axleBox.min[1] - LIFT, axleBox.min[2]], max: [axleBox.max[0], axleBox.max[1] - LIFT, axleBox.max[2]] } : null;
   const bogie = front ? { geometry: lifted(front.finish()), kingpin: [kingpin[0], kingpin[1] - LIFT, kingpin[2]], wheelbase: kingpin[2] - rearZ, steerLimit: steerLimitOf(bake, kingpin), reach } : null;
   const shell = shellBox ? { min: [shellBox.min[0], shellBox.min[1] - LIFT, shellBox.min[2]], max: [shellBox.max[0], shellBox.max[1] - LIFT, shellBox.max[2]] } : null;
-  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, wheels, wheelRadius: radius / 2, bogie, shell };
+  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, pole, wheels, wheelRadius: radius / 2, bogie, shell };
 }
 
 function boundsOf(geo) {
@@ -349,8 +358,44 @@ export function doorFor(kind) {
 }
 
 export const RIG_READ_M = 4;
-export const rigLengthOf = (kind, hitch = null) => { const k = WAGON_KINDS[kind] ? kind : 'cart'; return (Number.isFinite(hitch) && hitch > 0 ? hitch : WAGON_KINDS[k].hitch) + 1.3 + (k === 'cart' ? 0.57 : 0.8); };
+// The 3D horse's nose ahead of where it stands: the forward bound of src/assets/horse/courser.json.
+export const HORSE_NOSE_REACH = 1.5461;
+/**
+ * The rig's length in metres. A team with leaders (the royal caravan) runs from the cabin's rear to the leaders' noses;
+ * the other kinds keep their classic reach.
+ * @param {string} kind
+ * @param {number | null} [hitch]
+ */
+export const rigLengthOf = (kind, hitch = null) => {
+  const k = WAGON_KINDS[kind] ? kind : 'cart', h = Number.isFinite(hitch) && hitch > 0 ? hitch : WAGON_KINDS[k].hitch;
+  const ahead = -Math.min(...teamLayoutOf(k).map((t) => t.back));
+  if (ahead > 0) return -MEASURED[k].rearZ + h + ahead + HORSE_NOSE_REACH;
+  return h + 1.3 + (k === 'cart' ? 0.57 : 0.8);
+};
 export const rigGrowOf = (g, kind, hitch = null) => (g > 1 ? Math.max(1, g * Math.min(1, RIG_READ_M / rigLengthOf(kind, hitch))) : 1);
+
+/**
+ * The pole's own pitch in degrees about its root while the body rests on its leg (`pitchedPoint`'s sense: positive
+ * lifts its tip), so the tip lies on the ground. 0 for kinds whose pole isn't apart from the body.
+ * @param {string} kind
+ */
+export function poleRestPitchOf(kind) {
+  if (!WAGON_KINDS[kind] || !hasOwnPole(kind)) return 0;
+  const m = MEASURED[kind], body = -restPitchOf(kind), axle = { axlePivot: [0, m.axleY, 0] };
+  const root = pitchedPoint(axle, [0, ROYAL_POLE_Y, m.frontZ], body), tip = poleTipOf(kind);
+  // The tip's height after a pitch t about the root is dy cos t + dz sin t over the root.
+  const dy = tip[1] - ROYAL_POLE_Y, dz = tip[2] - m.frontZ, R = Math.hypot(dy, dz);
+  const t = Math.asin((POLE_REST_TIP_Y - root[1]) / R) - Math.atan2(dy, dz);
+  return (t * 180) / Math.PI - body;
+}
+
+/**
+ * The body's pitch in degrees about its axle: the cart levels in harness, a caravan on a leg rests on it out of
+ * harness. The body, its seats, the driver and the harness ends all take this one pitch.
+ * @param {any} parts
+ * @param {boolean} hitched
+ */
+export const bodyPitchOf = (parts, hitched) => (hitched ? parts.hitchPitch ?? 0 : parts.restPitch ?? 0);
 
 export function buildBakedWagonParts(geo, make = rendererModelOf) {
   const wheels = geo.wheels.map((w) => ({ role: w.role, model: make(w.geometry, `Wagon_${w.role}`), pivot: w.pivot, radius: w.radius, front: !!geo.bogie && w.role.startsWith('wheelFront') }));
@@ -363,6 +408,12 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
     wheels, wheelRadius: geo.wheelRadius,
     bounds: boundsOf(geo),
     hitchPitch: geo.kind === 'cart' ? CART_REST_PITCH_DEG : 0,
+    // The cart's bake already rests on its shafts; a caravan on a leg is baked level and rests nose down.
+    restPitch: geo.kind === 'cart' ? 0 : -restPitchOf(geo.kind) || 0,
+    pole: geo.pole ? { model: make(geo.pole.geometry, `Wagon_${geo.kind}_pole`), root: geo.pole.root } : null,
+    poleRest: geo.pole ? poleRestPitchOf(geo.kind) : 0,
+    // Task 3's pole-held pitch: the collars' height over the ground that holds the pole's end.
+    poleHeld: geo.pole ? { yokeY: TEAM.yokeY } : null,
     axlePivot: [0, (rearLeft.pivot[1] + rearRight.pivot[1]) / 2, (rearLeft.pivot[2] + rearRight.pivot[2]) / 2],
     cargo: cargoFor(geo.kind), seats: seatsFor(geo.kind), door: doorFor(geo.kind), driver: driverSeatFor(geo.kind), traces: traceRootsOf(geo.kind), shell: geo.shell ?? null,
     bogie: geo.bogie ? { model: make(geo.bogie.geometry, `Wagon_${geo.kind}_bogie`), kingpin: geo.bogie.kingpin, wheelbase: geo.bogie.wheelbase, steerLimit: geo.bogie.steerLimit } : null,
@@ -370,7 +421,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
 }
 
 export function wagonIconModel(geo) {
-  const parts = [geo.statics, ...(geo.glass ? [geo.glass] : []), ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
+  const parts = [geo.statics, ...(geo.glass ? [geo.glass] : []), ...(geo.pole ? [geo.pole.geometry] : []), ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
   const groups = new Map();
   for (const g of parts) g.subMeshes.forEach((sm, k) => {
     const rec = g.slots[k].record;

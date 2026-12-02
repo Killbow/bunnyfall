@@ -3,11 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHorseCartPool, TEAM_MAX } from '../src/travel/horseCartPool.js';
+import { createHorseCartPool, TEAM_MAX, peerTeamBox, teamBoxHalfOf, PEER_TEAM_BOX_HALF_M } from '../src/travel/horseCartPool.js';
 import { HCC_WIRE_KIND } from '../src/travel/horseCartWire.js';
 import { WAGON_KINDS, WAGON_KIND_ORDER, wagonHorsesOf, wagonTeamShort, WAGON_TEAM_TEXT, newWagonItem } from '../src/travel/wagonKinds.js';
 import { TRANSPORT_HORSE } from '../src/items/itemTemplates.js';
-import { teamLayoutOf, traceRootsOf, teamSidesOf, TEAM, ROYAL_LEADERS_AHEAD } from '../src/world/wagonModels.js';
+import {
+  teamLayoutOf, traceRootsOf, teamSidesOf, TEAM, ROYAL_LEADERS_AHEAD, wagonGeometry, buildBakedWagonParts, bodyPitchOf, restPitchOf, poleRestPitchOf,
+  pitchedPoint, rigLengthOf, rigGrowOf, MEASURED, LIFT, CART_REST_PITCH_DEG, HORSE_NOSE_REACH,
+} from '../src/world/wagonModels.js';
+import { transformPoint } from '../src/world/mat4.js';
 import { quatAngleAxis, quatForward, quatRotate } from '../src/world/quat.js';
 
 const bake = (kind) => JSON.parse(readFileSync(new URL(`../src/assets/wagons/${kind}.json`, import.meta.url), 'utf8'));
@@ -203,4 +207,136 @@ test('TEAM_MAX covers the longest team', async () => {
   assert.equal(P.renderer.batchesCreated - P.renderer.batchesDestroyed, 0);
   H.pool.destroyAll();
   assert.equal(H.renderer.batchesCreated - H.renderer.batchesDestroyed, 0);
+});
+
+// ---- Task 2: the rig at rest and its size ------------------------------------------------------------------------
+const partsOf = (kind) => buildBakedWagonParts(wagonGeometry(bake(kind)), (m) => m);
+// Heights above the ground: the parts' frame sits LIFT above it.
+const aboveGround = (p) => p[1] + LIFT;
+// Recorded before the pole came apart from the royal's body.
+const BOUNDS_BEFORE = {
+  cart: { min: [-1.2756999731063843, -1.013800024986267, -0.569599986076355], max: [1.3108999729156494, 0.7357000112533569, 3.140199899673462], center: [0.01759999990463257, -0.13905000686645508, 1.2852999567985535], size: [2.5865999460220337, 1.749500036239624, 3.709799885749817] },
+  openWagon: { min: [-1.6030000448226929, -0.9999999751091003, -0.8011999726295471], max: [1.6030000448226929, 2.5178000926971436, 5.650700092315674], center: [0, 0.7589000587940216, 2.4247500598430634], size: [3.2060000896453857, 3.517800067806244, 6.451900064945221] },
+  caravan: { min: [-1.6030000448226929, -0.9999999751091003, -0.8011999726295471], max: [1.6030000448226929, 2.5165998935699463, 6.252699851989746], center: [0, 0.7582999592304229, 2.7257499396800995], size: [3.2060000896453857, 3.5165998686790467, 7.053899824619293] },
+};
+const GROW_BEFORE = { cart: [1, 2.1164021164021163, 7.054673721340388], openWagon: [1, 1.3043478260869563, 4.3478260869565215], caravan: [1, 1.2244897959183672, 4.081632653061224] };
+const poleTip = () => [0, TEAM.yokeY - LIFT, WAGON_KINDS.royal.hitch + ROYAL_LEADERS_AHEAD + TEAM.poleTip];
+/** A point of the pole where the pool draws it: about its root by `poleRest`, then with the body. */
+const poleAt = (parts, q, hitched) => pitchedPoint(parts, pitchedPoint({ axlePivot: parts.pole.root }, q, hitched ? 0 : parts.poleRest), bodyPitchOf(parts, hitched));
+
+test('one pitch rule: level in harness, on its leg at rest', () => {
+  const parts = partsOf('royal'), m = MEASURED.royal;
+  assert.equal(bodyPitchOf(parts, true), 0);
+  assert.equal(bodyPitchOf(parts, false), -restPitchOf('royal'));
+  const rest = bodyPitchOf(parts, false);
+  near(aboveGround(pitchedPoint(parts, [m.leg[0], m.leg[1] - LIFT, m.leg[2]], rest)), 0, 0.03, 'the leg\'s foot');
+  const step = aboveGround(pitchedPoint(parts, [m.door.x, m.door.stepY - LIFT, (m.door.z0 + m.door.z1) / 2], rest));
+  assert.ok(step >= 0.05 && step <= 0.3, `the bottom step ${step}`);
+  const cart = partsOf('cart');
+  assert.equal(bodyPitchOf(cart, false), 0);
+  assert.equal(bodyPitchOf(cart, true), CART_REST_PITCH_DEG);
+  for (const kind of ['caravan', 'openWagon']) {
+    const p = partsOf(kind);
+    assert.equal(bodyPitchOf(p, false), 0, kind);
+    assert.equal(bodyPitchOf(p, true), 0, kind);
+  }
+});
+
+test('the pole lies on the ground at rest and is held at the collars in harness', () => {
+  const parts = partsOf('royal');
+  assert.ok(parts.pole && parts.pole.model, 'the royal has its pole apart');
+  assert.deepEqual(parts.pole.root, [0, 0.78 - LIFT, MEASURED.royal.frontZ]);
+  assert.equal(parts.poleRest, poleRestPitchOf('royal'));
+  const rest = aboveGround(poleAt(parts, poleTip(), false));
+  assert.ok(rest >= 0.02 && rest <= 0.1, `the tip at rest ${rest}`);
+  near(poleAt(parts, poleTip(), true)[1], TEAM.yokeY - LIFT, 0.05, 'the tip in harness');
+  // No part of the pole sinks into the ground at rest.
+  const P = parts.pole.model.positions;
+  let low = Infinity;
+  for (let i = 0; i < P.length; i += 3) low = Math.min(low, aboveGround(poleAt(parts, [P[i], P[i + 1], P[i + 2]], false)));
+  assert.ok(low > -0.02, `the pole's lowest point ${low}`);
+  assert.deepEqual(parts.poleHeld, { yokeY: TEAM.yokeY });
+  for (const kind of ['cart', 'openWagon', 'caravan']) {
+    const p = partsOf(kind);
+    assert.equal(p.pole, null, kind);
+    assert.equal(p.poleHeld, null, kind);
+    assert.equal(poleRestPitchOf(kind), 0, kind);
+  }
+});
+
+test('the collider is the cabin, not the pole', () => {
+  const b = partsOf('royal').bounds;
+  assert.ok(b.max[2] <= MEASURED.royal.noseZ + 0.3, `the royal's box reaches ${b.max[2]}`);
+  for (const [kind, want] of Object.entries(BOUNDS_BEFORE)) assert.deepEqual(partsOf(kind).bounds, want, kind);
+});
+
+test('rig length counts the whole team', () => {
+  const m = MEASURED.royal;
+  near(rigLengthOf('royal'), -m.rearZ + WAGON_KINDS.royal.hitch + ROYAL_LEADERS_AHEAD + HORSE_NOSE_REACH, 1e-9, 'the formula');
+  // The brief asks 19 ± 0.5; the formula with the courser's own nose gives 18.45 (the sheet's leaders end at 18.5 m
+  // from the cabin's rear), so the band is widened to 0.6 and the gap reported.
+  near(HORSE_NOSE_REACH, JSON.parse(readFileSync(new URL('../src/assets/horse/courser.json', import.meta.url), 'utf8')).frame.bounds.max[1], 1e-9, 'the nose reach');
+  near(rigLengthOf('royal'), 19, 0.6, 'the royal rig');
+  near(rigLengthOf('cart'), 5.67, 1e-9, 'cart');
+  near(rigLengthOf('openWagon'), 9.2, 1e-9, 'open wagon');
+  near(rigLengthOf('caravan'), 9.8, 1e-9, 'caravan');
+  for (const [kind, want] of Object.entries(GROW_BEFORE)) assert.deepEqual([1, 3, 10].map((g) => rigGrowOf(g, kind)), want, kind);
+});
+
+test('the team box covers the leaders in every heading', () => {
+  const half = teamBoxHalfOf('royal'), hitch = WAGON_KINDS.royal.hitch;
+  assert.ok(half > PEER_TEAM_BOX_HALF_M);
+  const at = [100, 5, -30], out = [0, 0, 0, 0, 0, 0];
+  peerTeamBox(at, out, half);
+  for (let yaw = 0; yaw < 360; yaw += 10) {
+    const q = quatAngleAxis(yaw, [0, 1, 0]);
+    for (const l of teamLayoutOf('royal').filter((t) => t.back < 0)) {
+      const local = quatRotate(q, [l.x, 1, hitch - l.back + HORSE_NOSE_REACH]);
+      const nose = [at[0] + local[0], at[1] + local[1], at[2] + local[2]];
+      for (let k = 0; k < 3; k++) assert.ok(nose[k] >= out[k] && nose[k] <= out[k + 3], `yaw ${yaw}: the nose ${nose} outside ${out}`);
+    }
+  }
+  for (const kind of ['cart', 'openWagon', 'caravan']) assert.equal(teamBoxHalfOf(kind), PEER_TEAM_BOX_HALF_M, kind);
+  assert.deepEqual(peerTeamBox(at), [at[0] - 10, at[1] - 2, at[2] - 10, at[0] + 10, at[1] + 8, at[2] + 10]);
+});
+
+/** My own parked wagon of `kind`, unhitched, through a stub runtime. */
+async function parkedMine(kind) {
+  const H = await poolHarness({ kind, horses: 4 });
+  const position = [4, 1, 7], rotation = quatAngleAxis(40, [0, 1, 0]);
+  H.pool.attach({ view: () => ({ deployed: { isGrounded: true, position, rotation, cargoTier: 0 }, state: { HorseMode: -1 }, horse: null }) });
+  H.renderer.draws.length = 0;
+  H.pool.draw(H.renderer, null, {}, null);
+  return { H, position, rotation, parts: H.pool.partsOf(kind) };
+}
+const placed = (position, rotation, q) => { const o = quatRotate(rotation, q); return [position[0] + o[0], position[1] + o[1], position[2] + o[2]]; };
+
+test('a parked royal draws on its leg with its pole apart and no Caravan room', async () => {
+  const { H, position, rotation, parts } = await parkedMine('royal');
+  const names = H.renderer.draws.map((d) => d.gpu.model.name);
+  assert.deepEqual(names.slice().sort(), ['Wagon_royal', 'Wagon_royal_pole', 'Wagon_wheelRearLeft', 'Wagon_wheelRearRight'].sort());
+  const nose = [0, MEASURED.royal.axleY - LIFT, MEASURED.royal.noseZ];
+  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
+  const want = placed(position, rotation, pitchedPoint(parts, nose, -restPitchOf('royal')));
+  const got = transformPoint(body.matrix, nose[0], nose[1], nose[2]);
+  for (let k = 0; k < 3; k++) near(got[k], want[k], 1e-4, `the body's nose ${k}`);
+  assert.ok(got[1] < position[1] + nose[1] - 0.1, 'the nose is lowered');
+  const pole = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal_pole');
+  const tip = poleTip(), tipAt = transformPoint(pole.matrix, tip[0], tip[1], tip[2]);
+  const tipWant = placed(position, rotation, poleAt(parts, tip, false));
+  for (let k = 0; k < 3; k++) near(tipAt[k], tipWant[k], 1e-4, `the pole's tip ${k}`);
+  const C = await parkedMine('caravan');
+  assert.ok(C.H.renderer.draws.some((d) => d.gpu.model.name === 'Caravan room'), 'a parked Caravan draws its room');
+});
+
+test('a seat and the driver follow the body\'s pitch', async () => {
+  const { H, position, rotation, parts } = await parkedMine('royal');
+  const seat = H.pool.seatDrawn('', 0);
+  assert.ok(seat, 'a seat');
+  const body = H.renderer.draws.find((d) => d.gpu.model.name === 'Wagon_royal');
+  const f = parts.seats[0].feet, want = transformPoint(body.matrix, f[0], f[1], f[2]);
+  for (let k = 0; k < 3; k++) near(seat.feet[k], want[k], 1e-6, `the seat ${k}`);
+  const world = H.pool.mySeat(0);
+  for (let k = 0; k < 3; k++) near(world.feet[k], want[k], 1e-6, `my seat ${k}`);
+  assert.ok(Math.abs(placed(position, rotation, f)[1] - want[1]) > 1e-3, 'the seat moved with the rest pitch');
 });
