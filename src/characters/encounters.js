@@ -158,7 +158,7 @@ export const RESTING_DISTANCE = 12;
 export function areEnemiesNearby(foes, { resting = false, includingPacified = false } = {}) {
   for (const f of foes ?? []) {
     if (!f || f.dead || !f.ai) continue;
-    // An enemy in the water while the player is aboard a boat cannot reach them, so it is not nearby.
+    // An enemy that cannot reach the player (a fish while they are aboard or ashore) is not nearby.
     if (f.ai.unreachable) continue;
     // Only enemies near the local player count: the motor latches targetIsLocalPlayer and _distLocal, so an enemy
     // fighting another party member does not block this player's rest.
@@ -191,5 +191,5 @@ export function foeHostile(f) {
 }
 
 export function foeAlerted(f) {
-  return foeHostile(f) && f.ai.targetIsLocalPlayer === true && (!!f.ai.detected || (f.ai.giveUpTimer ?? 0) > 0);
+  return foeHostile(f) && !f.ai.unreachable && f.ai.targetIsLocalPlayer === true && (!!f.ai.detected || (f.ai.giveUpTimer ?? 0) > 0);
 }

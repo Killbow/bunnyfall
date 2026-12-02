@@ -7,6 +7,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Fixed: In small dungeons, the rift to Sifrit's court no longer opens inside a wall or behind one where nobody can reach it. It now opens in open floor you can walk to (turning down the corridor if you face a wall), sized to fit the room.
 - New: The sea serpent is back. On serpent days Sethrakul rises at sea again for crews to hunt together. It now follows the same rule as every other boss: each extra ship makes it tougher, but by less than that ship adds, so the more ships join, the sooner it falls (a pair of galleons takes about 7 to 8 minutes instead of 8 and a half, a fleet of five about 7 instead of 9). A lone ship still cannot bring it down. Its venom pools now count as the world's harm, like poison: hit caps such as Unyielding no longer cut them, but they still only take a small share of your health each second.
+- Changed: Slaughterfish and other water creatures no longer count as nearby enemies while you are on land and out of their reach, so they stop blocking rest and fast travel.
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
 - Fixed: The windows of the Nowhere Tavern show the starry night again; they had turned into big flat sky-blue panels on the walls.
 - Changed: Unbound Will now lasts 2 seconds a level (10 seconds at level 5), so casting Free Action is worth it again; before it lasted about a minute from the start.
