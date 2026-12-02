@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Fixed: The Overworld button (and the O key) on the 3D world map now opens the overworld view. Before, it closed the map and nothing else happened.
 - Fixed: The Orrery Heart's star shards now always show when they hit you, with the hit sound and the red flash, even when a shield takes the whole blow. Before, a shielded hit showed nothing at all, so it was hard to tell you were being hit.
 - Fixed: In the Grimoire look, the chat tabs now highlight the tab you are on. Letters always looked selected, whichever tab was open.
 - Fixed: Engine Fall enemies no longer run out of the star circle when hurt, so a wave can no longer get stuck with its last enemies out of reach. They fight to the end, no longer fight each other, and one that still ends up outside the circle (stuck or knocked out) is put back inside after 5 seconds.

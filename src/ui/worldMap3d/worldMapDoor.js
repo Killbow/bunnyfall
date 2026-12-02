@@ -59,6 +59,8 @@ export function worldMapExtras({ landform, reopen, busy = () => false }) {
     hideouts: () => [],
     onSetOut: (place) => retry(() => reopen(heldMapGotoOf(place))),
     onParchment: () => { parchmentNext = true; retry(() => reopen()); },
+    /** Runs `f` once the map's window is gone (the Overworld button: the view drops itself under a window). @param {() => void} f */
+    afterClose: (f) => retry(f),
   };
 }
 
