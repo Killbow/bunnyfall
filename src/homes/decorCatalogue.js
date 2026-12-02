@@ -242,8 +242,7 @@ export function decorRoomEntries(entries, room, show = null, mods = null) {
     && !(nude && e.nude)
     && (!e.outside || !!room?.yard || e.kind === 'outdoor')
     && (e.nature == null || e.nature === room?.natureBase)
-    && (!MOD_FROM.has(e.from) || !!mods?.has(e.key))
-    && (!e.royal || !!room?.royal)) ?? null;
+    && (!MOD_FROM.has(e.from) || !!mods?.has(e.key))) ?? null;
 }
 
 export const DECOR_SIZES = localizedStrings({ small: 'Small', medium: 'Medium', large: 'Large' });

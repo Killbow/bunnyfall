@@ -1,14 +1,14 @@
 // @ts-check
-// ROYAL CARAVAN (phase C): the five royal pieces the decorator offers in the Royal Caravan's room, and the brass
-// lantern that hangs over zone B (drawn per frame by royalRoomDraw.js). Each is built by code in metres, y up, on the
-// floor at its origin (the lantern hangs from its origin), its front towards -z, and painted from royalDecorArt.js.
-// They are registered as custom models and listed after the scanned catalogue (decorScan.js); decorRoomEntries offers
-// them only where `room.royal`.
+// ROYAL CARAVAN (phase C): the five royal pieces the decorator offers, and the brass lantern that hangs over zone B
+// (drawn per frame by royalRoomDraw.js). Each is built by code in metres, y up, on the floor at its origin (the lantern
+// hangs from its origin), its front towards -z, and painted from royalDecorArt.js. They are registered as custom models
+// and listed after the scanned catalogue (decorScan.js); decorRoomEntries offers them wherever furniture is offered.
 import { MeshBench, planarUv, prism, add, sub, scl, norm, cross } from './galleonMesh.js';
 import { ROYAL_DECOR_ARCHIVE, DECOR_TEX as T, SPINE_STRIPS, royalDecorTextures } from './royalDecorArt.js';
 import { registerCustomModel } from './customModels.js';
 import { addVendorTextures } from '../render/textureReplacement.js';
 import { decorKey } from '../homes/decorCatalogue.js';
+import { decorNaming } from '../homes/decorNames.js';
 import { mulberry32 } from '../combat/bloodArt.js';
 import { t } from '../ui/textManager.js';
 
@@ -295,12 +295,16 @@ export function royalDecorModel(id) {
   return build ? build() : null;
 }
 
-/** The royal pieces' catalogue entries, after the scanned catalogue; `royal` keeps them to the royal room. */
+/** The royal pieces' catalogue entries, after the scanned catalogue: offered wherever furniture is, at the size price,
+ * named by their own keys and grouped by decorNames.js. */
 export function royalDecorEntries() {
-  return Object.freeze(ROYAL_DECOR_PIECES.map(({ id, model }) => Object.freeze({
-    key: decorKey({ model }), model, flat: null, kind: 'furniture', name: nameOf(id), count: 0, storage: false, light: null,
-    from: 'room', outside: false, nude: false, royal: true,
-  })));
+  return Object.freeze(ROYAL_DECOR_PIECES.map(({ id, model }) => {
+    const { group, also } = decorNaming(decorKey({ model }), 'furniture');
+    return Object.freeze({
+      key: decorKey({ model }), model, flat: null, kind: 'furniture', name: nameOf(id), count: 0, storage: false, light: null,
+      from: 'room', outside: false, nude: false, group, also,
+    });
+  }));
 }
 
 let registered = false;
