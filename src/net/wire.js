@@ -2172,6 +2172,8 @@ export async function parkKeyOf(sub, c) {
 }
 export const PARK_CHAR_RE = /^[A-Za-z0-9-]{8,64}$/;
 export const PARK_INTERNAL_REG = '/internal/park/registry';
+// A registry room answers its `reg`, a cell room one owner's park record (server/src/world/royalRoomGate.js).
+export const PARK_INTERNAL_READ = '/internal/park/read';
 export const PARK_INTERNAL_DROP = '/internal/park/drop';
 export const PARK_CELL_MAX = 32;
 export const PARK_ACCOUNT_MAX = 4;

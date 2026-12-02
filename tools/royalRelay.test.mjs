@@ -219,3 +219,135 @@ test('switch off or no key: the relay does nothing', async () => {
   await settle();
   assert.equal(posts.length, 0);
 });
+
+// ---- Task 5: who may enter -------------------------------------------------------------------------------------
+
+const { royalRoomVerdict } = await import('../src/net/royalWagon/royalRoomLaw.js');
+const { royalRoomAdmits, ROYAL_SEEN_KEY } = await import('../server/src/world/royalRoomGate.js');
+const { caravanFrame } = await import('../server/src/message/frames/caravan.js');
+const { PARK_INTERNAL_READ, PARK_INTERNAL_REG, parkRegistryRoom, CARAVAN_DECOR_KEY, PARK_TTL_MS } = await import('../src/net/wire.js');
+const { caravanRoomOf } = await import('../src/net/privateInterior.js');
+const { readFileSync } = await import('node:fs');
+
+const W = (kind = 2) => [kind, X, 0, Z, 0, 0, 0, 1, 0, 0];
+const parked = (wk, we, kind = 2) => ({ sub: OWNER, r: { w: W(kind), ...(wk ? { wk } : {}), ...(we ? { we } : {}) } });
+
+test('who may enter a royal room', () => {
+  const v = (rec, who) => royalRoomVerdict(rec, who);
+  const stranger = { subject: STRANGER, staff: false, royalSeen: true };
+  // owner and staff
+  assert.equal(v(parked(3), { subject: OWNER }), 'admit', 'the owner, door private');
+  assert.equal(v(parked(3, 0, 1), { subject: OWNER }), 'admit', 'the owner, moving');
+  assert.equal(v(null, { subject: STRANGER, staff: true, royalSeen: true }), 'admit', 'staff, nothing parked');
+  assert.equal(v(parked(3), { subject: STRANGER, staff: true }), 'admit', 'staff, door private');
+  // a stranger at a parked royal
+  assert.equal(v(parked(3), stranger), 'refuse-private', 'door private');
+  assert.equal(v(parked(3, 2), stranger), 'admit', 'door open to anyone');
+  assert.equal(v(parked(3, 1), stranger), 'admit', 'party: still judged by the client');
+  assert.equal(v(parked(3, 3), stranger), 'admit', 'guild: still judged by the client');
+  // not parked
+  assert.equal(v(parked(3, 2, 1), stranger), 'refuse-gone', 'trailing, even with the door open');
+  assert.equal(v({ sub: OWNER, r: { h: [X, 0, Z, 0, 1, 0], wk: 3 } }, stranger), 'refuse-gone', 'no wagon in the record');
+  assert.equal(v(null, stranger), 'refuse-gone', 'no record where a royal was');
+  assert.equal(v(null, { subject: STRANGER, royalSeen: false }), 'today', 'no record, never a royal');
+  assert.equal(v(null, { subject: OWNER, royalSeen: true }), 'refuse-gone', 'no record to say who owns it');
+  // not royal
+  assert.equal(v(parked(2), stranger), 'today', 'a Caravan, door private');
+  assert.equal(v(parked(0, 0, 1), stranger), 'today', 'a Caravan, moving');
+  assert.equal(v(parked(3), { subject: null }), 'refuse-private', 'a guest without a subject is a stranger');
+});
+
+/** A registry room, a cell room and a caravan room, linked through env.ROOMS; counts each internal read. */
+async function caravanWorld() {
+  const k = await parkKeyOf(OWNER, 'char-owner-01');
+  const registry = new FakeRoom(), cell = new FakeRoom(), room = new FakeRoom();
+  const reads = { registry: 0, cell: 0 };
+  const env = {
+    ROOMS: {
+      idFromName: (name) => name,
+      get: (name) => ({
+        fetch: async (req) => {
+          const path = new URL(req.url).pathname;
+          if (name === parkRegistryRoom(k)) { if (path === PARK_INTERNAL_READ) reads.registry++; return registry._parkInternal(path, req); }
+          if (name === CELL) { if (path === PARK_INTERNAL_READ) reads.cell++; return cell._parkInternal(path, req); }
+          return new Response('no', { status: 404 });
+        },
+      }),
+    },
+  };
+  for (const r of [registry, cell, room]) r.env = env;
+  const key = caravanRoomOf(k);
+  const park = async (rec, now = Date.now()) => {
+    await cell.state.storage.put(parkKey(k), { k, sub: rec.sub, id: 'p-owner', name: 'Owner', r: rec.r, at: now, since: now });
+    cell._parks = undefined;
+    await registry._parkInternal(PARK_INTERNAL_REG, new Request('https://relay.internal/x', { method: 'POST', body: JSON.stringify({ owner: k, cell: CELL, at: now }) }));
+  };
+  const unpark = async () => { await cell.state.storage.delete(parkKey(k)); cell._parks = undefined; };
+  const hello = (subject, { staff = false, runs = true } = {}) => royalRoomAdmits(room, key, subject, staff, Date.now(), runs);
+  return { k, key, registry, cell, room, reads, park, unpark, hello };
+}
+
+test('the relay turns a stranger away from a private or moving Royal Caravan', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3));
+  assert.equal(await w.hello(STRANGER), 'private room', 'door private');
+  assert.deepEqual(w.reads, { registry: 1, cell: 1 }, 'one registry read and one cell read a hello');
+  assert.equal(await w.hello(OWNER), null, 'the owner');
+  assert.deepEqual(w.reads, { registry: 2, cell: 2 });
+  assert.ok(await w.room.state.storage.get(ROYAL_SEEN_KEY), 'the room remembers it held a royal');
+  await w.park(parked(3, 2, 1));
+  assert.equal(await w.hello(STRANGER), 'the caravan has moved on', 'trailing');
+  assert.equal(await w.hello(OWNER), null, 'the owner, trailing');
+  await w.park(parked(3, 2));
+  assert.equal(await w.hello(STRANGER), null, 'parked, open to anyone');
+  await w.unpark();
+  assert.equal(await w.hello(STRANGER), 'the caravan has moved on', 'the record gone');
+  assert.equal(await w.hello(STRANGER, { staff: true }), null, 'staff');
+  // The mark lasts PARK_TTL_MS.
+  await w.room.state.storage.put(ROYAL_SEEN_KEY, { at: Date.now() - PARK_TTL_MS - 1 });
+  assert.equal(await w.hello(STRANGER), null, 'a mark past its time is forgotten');
+  assert.equal(await royalRoomAdmits(w.room, CELL, STRANGER, false, Date.now(), true), null, 'not a caravan room');
+});
+
+test('a Caravan\'s room is judged as today', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(2));
+  assert.equal(await w.hello(STRANGER), null, 'a private Caravan: the relay admits, as before, and the client judges');
+  assert.equal(await w.hello(STRANGER, { runs: false }), null, 'the same answer with the gate asleep');
+  assert.equal(await w.room.state.storage.get(ROYAL_SEEN_KEY), undefined, 'no royal mark');
+  await w.unpark();
+  assert.equal(await w.hello(STRANGER), null, 'a Caravan gone: as before');
+});
+
+test('only the owner publishes the room\'s furniture', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3));
+  w.room._caravanFan = async () => {};
+  const doc = { v: 1, p: [], h: [] };
+  const say = (sub, c) => caravanFrame.call(w.room, { sub }, { key: w.key, id: `p-${sub}`, sub }, { t: 'caravan', data: { c, d: doc } });
+  await say(STRANGER, 'char-owner-01');
+  assert.equal(w.room.junked, 1, 'a non-owner\'s frame is junked');
+  assert.equal(await w.room.state.storage.get(CARAVAN_DECOR_KEY), undefined, 'and stores nothing');
+  await say(OWNER, 'char-owner-01');
+  assert.deepEqual((await w.room.state.storage.get(CARAVAN_DECOR_KEY))?.d, doc, 'the owner\'s is kept');
+});
+
+test('switch off: no gate', async () => {
+  const w = await caravanWorld();
+  await w.park(parked(3));
+  assert.equal(await w.hello(STRANGER, { runs: false }), null);
+  await w.park(parked(3, 0, 1));
+  assert.equal(await w.hello(STRANGER, { runs: false }), null);
+  assert.deepEqual(w.reads, { registry: 0, cell: 0 }, 'nothing is read');
+  // As shipped, the switch in contentOff.js is off and the hello line passes no `runs`.
+  w.room._royalRuns = undefined;
+  assert.equal(await royalRoomAdmits(w.room, w.key, STRANGER, false, Date.now()), null);
+  assert.deepEqual(w.reads, { registry: 0, cell: 0 });
+});
+
+test('the hello asks the gate right after the private-room check', () => {
+  const src = readFileSync(new URL('../server/src/message/frames/hello.js', import.meta.url), 'utf8');
+  const owned = src.indexOf("this._refuse(ws, 'private room'); return;");
+  const gate = src.indexOf('royalRoomAdmits(this, a.key, who.subject, isStaff(who.glyphs) || !!who.hid, now)');
+  assert.ok(owned > 0 && gate > owned && gate - owned < 80);
+});
