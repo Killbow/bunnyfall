@@ -122,10 +122,15 @@ window.addEventListener('hashchange', route);
 function places(/** @type {string} */ q) {
   const n = norm(q).trim();
   if (n.length < 2) return [];
-  const pages = [...PAGES.values()].filter((p) => p.nav && allowed(p) && (norm(p.label).includes(n) || norm(p.hint ?? '').includes(n))).map((p) => ({ label: p.label, hint: 'page', run: () => go(p.key) }));
-  const tools = TOOLS.filter((t) => (!t.owner || isOwner()) && (!t.admin || isAdmin()) && (norm(t.label).includes(n) || norm(t.hint).includes(n))).map((t) => ({ label: t.label, hint: 'tool', run: () => go('tool', t.key) }));
-  const acts = ACTIONS.filter((a) => norm(a.label).includes(n)).map((a) => ({ label: a.label, hint: 'action', run: a.run }));
-  return [...pages, ...tools, ...acts].slice(0, 8);
+  const all = [
+    ...[...PAGES.values()].filter((p) => p.nav && allowed(p)).map((p) => ({ label: p.label, about: p.hint ?? '', hint: 'page', run: () => go(p.key) })),
+    ...TOOLS.filter((t) => (!t.owner || isOwner()) && (!t.admin || isAdmin())).map((t) => ({ label: t.label, about: t.hint, hint: 'tool', run: () => go('tool', t.key) })),
+    ...ACTIONS.map((a) => ({ label: a.label, about: '', hint: 'action', run: a.run })),
+  ];
+  // A word of the name starting with what was typed first, then the name containing it, then (from 4 letters) the description.
+  const word = new RegExp(`(^|\\s)${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  const rank = (/** @type {any} */ x) => (word.test(norm(x.label)) ? 0 : norm(x.label).includes(n) ? 1 : n.length >= 4 && norm(x.about).includes(n) ? 2 : 9);
+  return all.map((x) => ({ x, r: rank(x) })).filter((o) => o.r < 9).sort((a, b) => a.r - b.r).slice(0, 8).map((o) => o.x);
 }
 const ACTIONS = [
   { label: 'Start an event', run: () => startEventDialog() }, { label: 'Give an item', run: () => D.giveItemDialog(null) },

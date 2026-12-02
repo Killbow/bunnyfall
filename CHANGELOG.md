@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- Staff: The staff panel is rebuilt. Home shows paperdolls waiting, who is playing, live events and what the server flagged; every page reads in words (names instead of ids, "5 min ago" instead of numbers, gold with separators) and remembers where you were when you refresh. New pages: Paperdolls (review with big pictures), Inbox (chat with a frozen or any player), Sanctions (banned, frozen, muted and trade holds with a lift button), Watch list with what watched players did, Notices with a preview and Take down, a readable audit log, and Tools for the economy, items, market, server, staff team and database. A character's page shows their inventory, worn gear, skills, trades, history and every staff act on them, with Take on any item. Search finds players, pages and actions; press ? for keyboard shortcuts. Mute, freeze and ban can be undone from their message, and a ban or roll back asks you to type the name first.
+- Fixed (staff): A character's Overview in the staff panel was always empty, switching tabs quickly could show another tab's answer, the item census and the Discord bot page failed, Freeze without a reason failed with a code, and losing the connection while the panel opened signed you out.
+
 ## 2026-12-01
 
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
