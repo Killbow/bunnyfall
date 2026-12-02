@@ -509,6 +509,8 @@ export function createHorseCartPool({
   function pose3dTeam(rig, owner, team, conceal, dt) {
     let i = 0;
     const cam = _cam3d;
+    // A royal team in harness wears the caparison; the lone horse ridden away does not.
+    const royal = (owner === '' ? shown()?.wagon : _peers.get(owner)?.wagon)?.model === 'royal';
     for (const h of team) {
       if (!h.drawn) continue;
       const key = teamKey(owner, i++);
@@ -522,7 +524,7 @@ export function createHorseCartPool({
       e.speed += (v - e.speed) * (dt > 0 ? Math.min(1, dt / H3D_EASE) : 1);
       e.at = [h.position[0], h.position[1], h.position[2]];
       const yaw = Math.atan2(h.forward[0], h.forward[2]);
-      rig.step(e.horse, { feet: h.position, yaw, speed: e.speed, dt, look: lookOfOwner(owner), pose: false });
+      rig.step(e.horse, { feet: h.position, yaw, speed: e.speed, dt, look: lookOfOwner(owner), pose: false, dressed: royal && !!h.hitched });
       if (g !== 1) rig.place(e.horse, h.position, yaw, g);
       e.out = poseWhereSeen(rig, e.horse, h.position, cam, _eye, _frameNo, e.phase, e.out);
       e.frame = _frameNo; e.conceal = owner ? conceal : null;

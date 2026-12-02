@@ -3,7 +3,7 @@
 // shots use the game's own sky, tools/royalCaravanShots.mjs). It saves, for the owner to judge the look:
 // - ext-34-day.png, ext-side-day.png, ext-34-night.png: the rig hitched and level;
 // - ext-rest-leg.png: unhitched, pitched forward by restPitchOf('royal') onto its support leg;
-// - team-top.png: the four horses and the pole from above;
+// - team-top.png: the four horses, in their caparisons, and the pole from above;
 // - reader-t0.png, reader-t3.png: the Star Reader alone, its rings at 0 s and 3 s (royalRoomDraw.js's ring matrix).
 // Run: node tools/royalWagonProbe.mjs [outDir] [look 0-5]. Default outDir: .superpowers/sdd/royal-shots.
 // CHROMIUM=<path> picks the browser when the installed Playwright's own is missing.
@@ -87,7 +87,8 @@ try {
     const team = [];
     if (rig.ready?.()) {
       for (const t of W.teamLayoutOf('royal')) { const h = rig.horse(7 + team.length); if (h) team.push({ h, feet: [t.x, 0, WAGON_KINDS.royal.hitch - t.back] }); }
-      for (let i = 0; i < 64; i++) rig.tick?.();
+      // Ask for the dressed look (the royal caparison) while ticking, so it is made before the shots.
+      for (let i = 0; i < 64; i++) { for (const t of team) rig.step(t.h, { feet: t.feet, yaw: 0, look: 0, dressed: true }); rig.tick?.(); }
     }
     const at = M.trs(0, W.LIFT, 0, 0, 0, 0);
     // Resting on the leg: the pitch about the axle, as pitchedPoint turns a point (its rest is the negative pitch), as a matrix.
@@ -117,7 +118,7 @@ try {
     const shot = (eye, centre, fovDeg, { when = 'day', hitched = true, resting = false, readerAt = null, upV = [0, 1, 0] } = {}) => {
       const s = SKY[when];
       const proj = M.mirrorProjectionX(M.perspective((fovDeg * Math.PI) / 180, cw / ch, 0.3, 200)), view = M.lookAt(eye, centre, upV);
-      if (hitched) for (const t of team) rig.step(t.h, { feet: t.feet, yaw: 0, speed: 0, dt: 0, look: 0 });
+      if (hitched) for (const t of team) rig.step(t.h, { feet: t.feet, yaw: 0, speed: 0, dt: 0, look: 0, dressed: true });
       r.setLighting(new Float32Array(s.ambient), s.sun, new Float32Array(s.sunColor));
       r.beginFrame(proj, view, new Float32Array([0.45, 0.8, 0.35]));
       const gl = r.gl;
