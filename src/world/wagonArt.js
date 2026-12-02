@@ -1,6 +1,7 @@
 // @ts-check
 import { C, picture, put, get, mix, shade, paintNoise as noise, paintBand as band, planks, GALLEON_TEX_SIZE, ironArt } from './galleonArt.js';
 import { mulberry32 } from '../combat/bloodArt.js';
+import { royalCaravanPainters } from './royalCaravanArt.js';
 
 export const WAGON_ARCHIVE = 38181;
 export const TEX = Object.freeze({
@@ -9,6 +10,9 @@ export const TEX = Object.freeze({
   caravanSide: 11, caravanFront: 12, caravanRear: 13, caravanRoof: 14,
   roomSide: 15, roomFront: 16, roomRear: 17, roomCeiling: 18, roomFloor: 19,
   harness: 20,
+  // 21..28 held the first royal coach's pictures: reserved and unpainted, so the Royal Caravan's records keep their numbers.
+  rcWall: 29, rcLower: 30, rcEnd: 31, rcTrim: 32, rcBrass: 33, rcGlass: 34, rcFloor: 35, rcRoomWall: 36, rcPillar: 37,
+  rcCaparison: 38, rcBanner: 39, rcWheel: 40, rcLantern: 41, rcCore: 42,
 });
 export const WAGON_TILE = Object.freeze({
   floor: [1.6, 1.6], side: [1.6, 1.6], inner: [1.6, 1.6], beam: [1.2, 1.2], bench: [1.2, 1.2], tyre: [1.2, 1.2], wheel: [0, 0],
@@ -16,6 +20,8 @@ export const WAGON_TILE = Object.freeze({
   caravanRear: [0, 0], caravanRoof: [1.6, 1.6],
   roomSide: [2.9, 0], roomFront: [0, 0], roomRear: [0, 0], roomCeiling: [1.6, 1.6], roomFloor: [1.6, 1.6],
   harness: [0, 0.5],
+  rcWall: [0, 0], rcLower: [0, 0], rcEnd: [0, 0], rcTrim: [0.5, 0.5], rcBrass: [0.5, 0.5], rcGlass: [0, 0], rcFloor: [1.6, 1.6],
+  rcRoomWall: [1.6, 1.6], rcPillar: [0.6, 0], rcCaparison: [0, 0], rcBanner: [0, 0], rcWheel: [0.6, 0.6], rcLantern: [0, 0], rcCore: [0, 0],
 });
 export const SIDE_Y0 = 0.94, SIDE_Y1 = 3.06;
 export const BANDS = Object.freeze({
@@ -64,6 +70,7 @@ export const LOOK_RECORDS = Object.freeze({
   cart: Object.freeze([TEX.side]),
   openWagon: Object.freeze([TEX.openSide, TEX.tilt, TEX.tiltInner]),
   caravan: Object.freeze([TEX.caravanSide, TEX.caravanFront, TEX.caravanRear, TEX.caravanRoof]),
+  royal: Object.freeze([TEX.rcWall, TEX.rcEnd, TEX.rcCaparison, TEX.rcBanner]),
   walls: Object.freeze([TEX.roomSide, TEX.roomFront, TEX.roomRear]),
   floor: Object.freeze([TEX.roomFloor]),
   ceiling: Object.freeze([TEX.roomCeiling]),
@@ -350,8 +357,19 @@ function roomFloorArt(floor = 'pine') {
   return img;
 }
 
+// The royal coach's paints: the look names the Royal Caravan's wall, ends, caparison and banner take (royalCaravanArt.js).
+export const ROYAL_PAINTS = Object.freeze({
+  crimson: Object.freeze([[138, 22, 30], [172, 40, 46], [84, 12, 18]]),
+  royalBlue: Object.freeze([[30, 46, 118], [50, 72, 152], [16, 24, 70]]),
+  purple: Object.freeze([[84, 32, 108], [114, 56, 138], [50, 16, 68]]),
+  ivory: Object.freeze([[212, 202, 176], [234, 226, 204], [160, 148, 120]]),
+  emerald: Object.freeze([[20, 92, 62], [38, 126, 86], [10, 56, 36]]),
+  ebony: Object.freeze([[32, 28, 30], [56, 50, 52], [14, 12, 14]]),
+});
+
 export function wagonArt() {
   const painters = {
+    ...royalCaravanPainters(),
     floor: floorArt, side: sideArt, inner: innerArt, beam: beamArt, bench: benchArt, tyre: tyreArt, wheel: wheelArt, iron: ironArt,
     openSide: openSideArt, tilt: () => tiltArt(false), tiltInner: () => tiltArt(true),
     caravanSide: () => caravanSideArt(), caravanFront: () => caravanEndArt(false), caravanRear: () => caravanEndArt(true), caravanRoof: () => caravanRoofArt(),
@@ -369,6 +387,10 @@ export function wagonLookArt(list, i, name) {
   if (list === 'caravan') {
     const p = PAINTS[name] ?? PAINTS.green;
     return [[r(TEX.caravanSide), caravanSideArt(p, name)], [r(TEX.caravanFront), caravanEndArt(false, p, name)], [r(TEX.caravanRear), caravanEndArt(true, p, name)], [r(TEX.caravanRoof), caravanRoofArt(p)]];
+  }
+  if (list === 'royal') {
+    const p = royalCaravanPainters(name === 'crimson' ? null : ROYAL_PAINTS[name] ?? null);
+    return [[r(TEX.rcWall), p.rcWall()], [r(TEX.rcEnd), p.rcEnd()], [r(TEX.rcCaparison), p.rcCaparison()], [r(TEX.rcBanner), p.rcBanner()]];
   }
   if (list === 'walls') return [[r(TEX.roomSide), roomSideArt(name)], [r(TEX.roomFront), roomEndArt(false, name)], [r(TEX.roomRear), roomEndArt(true, name)]];
   if (list === 'floor') return [[r(TEX.roomFloor), roomFloorArt(name)]];

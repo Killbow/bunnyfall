@@ -75,7 +75,7 @@ import { buildInteriorContext, seedInteriorTreasure } from './interiorContext.js
 import { sailingCabinEntry } from '../systems/naval/sailingCabinAccess.js';
 import { cabinSceneName, readSailingCabin } from '../systems/naval/sailingCabin.js';
 import { caravanRoomEntry, serveRoomModels, paintCaravanRoom } from '../travel/caravanRoomHost.js';   // WAGONS1: the caravan's room, on the cabin's door - WAGONS2: its own model
-import { CARAVAN_SCENE_NAME, CARAVAN_TEXT, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
+import { roomSceneNameOf, CARAVAN_TEXT, wagonRoomText, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
 import { wagonItemName } from '../travel/wagonKinds.js';   // WAGONS2 (FINAL AUDIT): a marked wagon's name on the keyed shelf
 import { wagonLoadedHeld } from '../trade/tradePack.js';   // WAGONS2 (AUDIT): the wagon a loaded store hangs on - FINAL AUDIT: the pack's one law
 import { caravanPaintRows } from '../travel/wagonLooks.js';   // WAGONS2: the caravan's inside, painted from the decorator
@@ -451,7 +451,8 @@ import { holdCursor, cursorKeyClaimed } from '../player/pointerLock.js';
 import { decorKey } from '../homes/decorCatalogue.js';
 import { decorBuiltInPlaque, decorPlaque, decorVerbKey } from '../homes/decorLook.js';
 import { BULLETIN_BOARD_MODEL_ID } from '../world/rmbLayout.js';   // GUILD1e: Daggerfall's own board, placed in a guild's hall
-import { accountRefusalText } from '../net/accountClient.js';
+import { accountRefusalText, storedSession } from '../net/accountClient.js';
+import { appStorage } from '../platform/appStorage.js';
 // P1: the scene cache - what an interior remembers across a visit.
 import {
   createSceneCache, cacheScene, restoreCachedScene,
@@ -1907,7 +1908,7 @@ export function createWorldModes(host) {
   const decorators = createDecoratorHome({
     homes: () => host.homesApi ?? null, decor: () => host.homeDecor ?? null, pool: interiorDecor, scan: () => decorScanDepsHere(), doc: typeof document !== 'undefined' ? document : null,
     character: () => host.decorCharacter?.() ?? null, realm: () => host.realmAct ?? null, wallet: () => decorWallet(), say, refusal: (w) => accountRefusalText(w), visit: () => _decorVisit,
-    here: () => (mode === 'interior' && interiorBuilding ? { home: interiorHome, mapId: homeTownOf(interiorBuilding), buildingKey: interiorBuilding.buildingKey, caravan: isCaravanRoom(interiorCabin) && !privateVisitRoom } : null),
+    here: () => (mode === 'interior' && interiorBuilding ? { home: interiorHome, mapId: homeTownOf(interiorBuilding), buildingKey: interiorBuilding.buildingKey, caravan: isCaravanRoom(interiorCabin) && !privateVisitRoom, royal: interiorCabin?.kind === 'royal' } : null),
     show: (o) => { interiorOverlay = o; }, hide: (o) => { if (interiorOverlay === o) interiorOverlay = null; }, kept: (rev) => decorTool.keepDraft(rev),
     caravan: () => (mode === 'interior' && isCaravanRoom(interiorCabin) && !privateVisitRoom ? readCaravanDecor(caravanDecorDoc(caravanTurn(interiorDecor.list(), interiorCabin.turn))) : null),
     caravanSet: (pieces) => interiorDecor.set(caravanTurn(pieces, -interiorCabin.turn)), caravanSaved: (pieces) => caravanTurn(pieces, interiorCabin.turn), caravanTurned: (pieces) => caravanTurn(pieces, -interiorCabin.turn),
@@ -1929,7 +1930,7 @@ export function createWorldModes(host) {
     wallet: () => decorWallet(), homeDecor: decorDoor(), character: () => host.decorCharacter?.() ?? null,
     honorAura: host.honorAura, honorMap: host.honorMap,
     social: () => host.social?.() ?? null,   // DECOR-ACCESS: Friends and Party, the lists the row sends
-    charterClear: (pt) => charterClear(pt),   // SEAT-HALL: two metres from the court
+    charterClear: (pt) => charterClear(pt), placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null,   // SEAT-HALL: two metres from the court
     realm: () => host.realmAct ?? null,   // REALM P2.2b: a realm character's piece and its gold, one write on the service
     // DECOR2a: the player's own things - what is carried, one of it out, one back
     pack: () => playerEntity.items ?? [], identity: () => playerEntity, furnishings: () => playerEntity.furnishings ?? [],   // DECOR2b: and what the furnisher delivered
@@ -2625,7 +2626,7 @@ export function createWorldModes(host) {
   let exteriorDoor = null;
   let interiorCabin = null;   // SAILING-CABINS: this boat's private room, never the bank's scene - WAGONS1: or the caravan's (systems/caravanRoom.js; isCaravanRoom tells them apart)
   /** WAGONS1: the private room's scene-cache name - a ship cabin's by its boat, the caravan's one a character. */
-  const privateRoomSceneName = (room) => (isCaravanRoom(room) ? CARAVAN_SCENE_NAME : cabinSceneName(room.uid));
+  const privateRoomSceneName = (room) => (isCaravanRoom(room) ? roomSceneNameOf(room) : cabinSceneName(room.uid));
   /** GetNameBankOfCurrentRegion (PlayerGPS.cs:421-427) - F016. An
    *  unknown region answers Breton, which is DFU's own fallback. */
   const currentNameBank = () => getNameBankOfRegion(
@@ -3475,6 +3476,7 @@ export function createWorldModes(host) {
     targets.push(...interiorDecor.targets(), ...(decorTool.flying() && !decorTool.ghost() ? (interiorCtx.base?.aimTargets?.() ?? []) : []));   // DECOR1c: the pieces the room's owner placed; decorating also aims the room's own furniture
     targets.push(...tavernService.targets());   // BUNNYFALL: the empties and spills a tavern shift leaves to clear
     targets.push(...interiorCamps.targets());   // HEARTH1: the room's own fires - there is never a camp in this pool to add beside them
+    targets.push(...(host.royalWagon?.roomTargets() ?? []));   // ROYAL-WAGON: the Star Reader in my own royal wagon's room (systems/royalWagon/royalWagonHost.js)
     // INTERIOR-BODIES (AUDIT-WH2 L2-F4, Mac: "Do it"): ...AND THE BODIES.
     //
     // THE FOUR HOSTS RULE, on a family the interior was simply missing.
@@ -3556,6 +3558,7 @@ export function createWorldModes(host) {
     },
     (key) => interiorTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => interiorCamps.hoverName?.(key) ?? null,     // HEARTH1, likewise
+    (key) => host.royalWagon?.roomHoverName(key) ?? null,   // ROYAL-WAGON: the Star Reader
     (key) => (typeof key === 'string' && key.startsWith('cardtable:') ? { title: 'Card table' } : null),   // CARDS2: the port's own family, ungated
     (key) => (typeof key !== 'string' ? null : key.startsWith('chair:') ? decorBuiltInPlaque(chairName(interiorCtx?.chairs?.[Number(key.split(':')[1])]), interiorCtx?.chairs?.[Number(key.split(':')[1])], decorTool.flying() && !decorTool.ghost()) : (key.startsWith('bed:') && decorTool.flying() && !decorTool.ghost() ? decorBuiltInPlaque('Bed', interiorCtx?.beds?.[Number(key.split(':')[1])], true) : null)),   // SIT1: the port's own, ungated; decorating takes the chair or the bed out instead of using it
     // INTERIOR-BODIES: "<who> (dead)" for a body killed in this room -
@@ -3864,6 +3867,7 @@ export function createWorldModes(host) {
     const stock = () => yardStock(kind, {
       mapId, day: Math.floor(worldMinutes() / 1440), online: isOnlinePage(), priced: !!horseCareRules(),
       owned: (playerEntity.items ?? []).map((it) => it?.horseSeed).filter(Number.isInteger),
+      registered: storedSession(appStorage())?.kind === 'linked', ...host.royalYard?.(mapId),   // ROYAL-WAGON: capital + relay
     });
     const win = openTradeWindow({ items: tradeMode === 'Sell' ? [] : stock() }, b, tradeMode === 'Sell' ? 'Sell' : 'Buy');
     if (!win) return true;   // DISC10-E L3: the trade door refused the beast (and said so) - handled, nothing to mount
@@ -5211,7 +5215,7 @@ export function createWorldModes(host) {
    *  its parts and their paints; a part painted at once, the room wearing it the next frame (scenes/caravanRoom.js
    *  paintCaravanRoom) and the wagon's word carrying it. Null in any other room. */
   function caravanPaintDoor() {
-    if (!isCaravanRoom(interiorCabin) || privateVisitRoom || !host.caravanRoom?.paint) return null;
+    if (!isCaravanRoom(interiorCabin) || interiorCabin.kind === 'royal' || privateVisitRoom || !host.caravanRoom?.paint) return null;
     return {
       caravan: caravanPaintRows(host.caravanRoom.look?.() ?? null),
       set: (part, i) => { const r = host.caravanRoom.paint(part, i); if (r?.ok) paintCaravanRoom(renderer, host.caravanRoom.look?.() ?? null); return r?.text ?? null; },
@@ -5514,7 +5518,7 @@ export function createWorldModes(host) {
     // SEAT-HALL (7.2): the palace's Charter Room - its keepers', DECOR's catalogue, at most a hundred pieces, in its
     // largest room and clear of the court (decorTool.js charterWhyNot; charterClear below)
     if (interiorSeatHall?.keeper) return { kind: 'home', hall: true, seat: true, charter: true, cap: SEAT_HALL_DECOR_CAP, where: SEAT_HALL_TEXT.where, mapId: homeTownOf(b), buildingKey: b.buildingKey };
-    if (isCaravanRoom(interiorCabin)) return { kind: 'caravan', where: CARAVAN_TEXT.where };   // WAGONS1: the caravan, furnished as a ship is (the save's, paid from the purse)
+    if (isCaravanRoom(interiorCabin)) return { kind: 'caravan', where: wagonRoomText(interiorCabin).where, royal: interiorCabin.kind === 'royal' };   // WAGONS1: the caravan, furnished as a ship is (the save's, paid from the purse)
     if (b.buildingType === BUILDING_TYPES.Ship) return { kind: 'ship', where: 'Your ship' };
     return { kind: 'house', where: 'Your house' };
   }
@@ -9297,6 +9301,7 @@ export function createWorldModes(host) {
       }
       if (key.startsWith('tchore:')) { tavernService.activateChore(key); return true; }   // BUNNYFALL: sweep a spill, clear a table
       if (key.startsWith('hearth:')) { interiorCamps.activate(key, getInteractionMode(), plaqueActionFor(key)); return true; }   // HEARTH1: name it, or cook on it - AUDIT REST II H2: the plaque's lit row, as the other hosts pass it
+      if (host.royalWagon?.activateRoom(key)) return true;   // ROYAL-WAGON: the Star Reader opens the star menu
       if (interiorDropped.physical.owns(key)) { interiorDropped.physical.pick(key, playerEntity); return true; }   // PI1: an item standing as itself is taken on the press
       if (key.startsWith('droppedLoot:')) {
         // ID1: the pile the player dropped in this room. Activating a
@@ -9464,7 +9469,7 @@ export function createWorldModes(host) {
   function exitInteriorNow(landing = null, exitNormal = null) {
     const caravanOut = isCaravanRoom(interiorCabin);   // WAGONS1: out of the caravan's door, onto the ground behind it
     const cabinLanding = interiorCabin ? (caravanOut ? host.caravanRoom?.returnToWagon(interiorCabin) : host.sailingCabin?.returnToDeck(interiorCabin, privateVisitOwner)) : null;
-    if (interiorCabin && !cabinLanding) { say(caravanOut ? CARAVAN_TEXT.notHere : 'Your ship is not available at this location.'); return false; }
+    if (interiorCabin && !cabinLanding) { say(caravanOut ? wagonRoomText(interiorCabin).notHere : 'Your ship is not available at this location.'); return false; }
     if (cabinLanding) landing = cabinLanding.position;
     if (!landing) {
       landing = exteriorLanding(
@@ -11471,8 +11476,8 @@ export function createWorldModes(host) {
       _iilIt
         ? nearestLights(_iilIt.lights, cam.pos, renderer.maxPointLights, _iilIt.ranges, _iilIt.colorOf)
         : nearestLights(interiorCtx.lights, cam.pos, renderer.maxPointLights, interiorCtx.lights.map((l) => l.range),   // EL1: the installed set's cap
-          (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity)),
-      magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does
+          (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity * (host.royalWagon?.roomDim?.() ?? 1))),
+      magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.royalWagon?.roomLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does; ROYAL CARAVAN: the royal room's lantern and the Star Reader's glow
     renderer.setPointLights(_itLit.data, null, _itLit.colors);
     if (!interiorCtx.bazaarBetwixt) renderer.everyLightCasts();
     // AUDIT 39 (#33): the gate the dungeon arm above already carries.
@@ -11504,7 +11509,7 @@ export function createWorldModes(host) {
     // WM4b: the mill's machinery turns at Kamer's rate, in here too.
     turnInteriorRotors(renderer, interiorCtx, overlayHeld, dt);
     drawInteriorMovers(renderer, interiorCtx);
-    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now);
+    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now); else if (host.royalWagon?.skyIndoors?.()) { host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight]); host.royalWagon.drawRoom({ renderer, nowMs: now }); }   // ROYAL CARAVAN: the game's own sky through the dome after the room's opaque block (HOTFIX 1003l's way), then its ribs, turning Star Reader and glass (royalRoomDraw.js), before the flats
     // C13: interior arrows fly and draw with the meshes; a new
     // interior (different ctx) drops the stale flights.
     // FIELD-GUN14: through the flight's own door, not by emptying the
@@ -13445,7 +13450,7 @@ export function createWorldModes(host) {
     },
     get sailingCabin() { return mode === 'interior' && !isCaravanRoom(interiorCabin) ? interiorCabin : null; },
     /** WAGONS1: the caravan's room while the player stands in it. */
-    get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; },
+    get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }, get interiorWin() { return mode === 'interior' ? interiorOverlay : null; },   // ROYAL CARAVAN: the interior's own window slot (pause, automap, sheet, books), so it ends Stargazing
     /** WAGONS2-VISIT: the visit to another player's caravan I stand in - its room, its owner, its paint, its owner key and
      *  where its record stands (enterCaravanRoom's `visit`) - or null (my own caravan, any other room, outside). */
     get caravanVisit() { return caravanGuestHere() && _caravanVisit?.privateRoom === privateVisitRoom ? _caravanVisit : null; },

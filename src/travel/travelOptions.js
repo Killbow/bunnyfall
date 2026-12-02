@@ -139,8 +139,9 @@ export function locationTypeString(locationType, macroName = '') {
   }
 }
 
-export function avoidEncounterChance(luck, stealth, maxAvoidChance) {
-  return Math.min(luck + stealth - AVOID_ENCOUNTER_OFFSET, maxAvoidChance);
+// ROYAL-WAGON: a royal wagon's Security tier adds `bonus` to the chance and lifts the cap by as much, never past 100.
+export function avoidEncounterChance(luck, stealth, maxAvoidChance, bonus = 0) {
+  return Math.min(luck + stealth - AVOID_ENCOUNTER_OFFSET + bonus, Math.min(100, maxAvoidChance + bonus));
 }
 
 // Both rects are inset by one tile at the min edges first, then the inner rect by the border on all four sides, as
@@ -800,10 +801,11 @@ export function createTravelOptions(deps = {}) {
 
   function attemptAvoidEncounter(route = null) {
     const e = deps.entity?.() ?? {};
-    const chance = avoidEncounterChance(e.luck ?? 50, e.stealth ?? 0, st.settings.maxAvoidChance);
+    const royal = deps.royalAvoid?.() ?? null;
+    const chance = avoidEncounterChance(e.luck ?? 50, e.stealth ?? 0, st.settings.maxAvoidChance, royal?.bonus ?? 0);
     if ((deps.roll100?.() ?? 100) <= chance) {
       st.ignoreEncounters = true;
-      st.ignoreEncountersTime = Math.trunc(now()) + IGNORE_ENCOUNTERS_SECONDS;
+      st.ignoreEncountersTime = Math.trunc(now()) + IGNORE_ENCOUNTERS_SECONDS + (royal?.safeS ?? 0);
       st.lastPlayerFacing = 0;
       if (route) { st.route = route; resumeRoute(); }
       else if (st.destinationName != null) resumeTravel();

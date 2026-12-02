@@ -2,6 +2,7 @@
 import { MEASURED, LIFT, caravanSideU } from './wagonModels.js';
 import { WAGON_ARCHIVE, TEX, WAGON_TILE, SIDE_Y0, SIDE_Y1 } from './wagonArt.js';
 import { planarUv } from './galleonMesh.js';
+import { ROYAL_ROOM } from './royalRoomModel.js';
 
 const M = MEASURED.caravan;
 export const CARAVAN_WALL = 0.06;
@@ -13,6 +14,9 @@ export const CARAVAN_ROOM = Object.freeze({
   rearZ: M.rearZ + CARAVAN_WALL,
   frontZ: M.bedZ[1] - CARAVAN_WALL,
 });
+// The room each enterable kind walks into: the royal caravan's is its own (royalRoomModel.js).
+export const WAGON_ROOM_DIMS = Object.freeze({ caravan: CARAVAN_ROOM, royal: ROYAL_ROOM });
+export const wagonRoomDims = (kind) => WAGON_ROOM_DIMS[kind] ?? CARAVAN_ROOM;
 export const CEILING_FACETS = 8;
 
 export function ceilingArc(room = CARAVAN_ROOM) {
@@ -30,8 +34,8 @@ const baked = (p) => [p[0], p[1] + LIFT, p[2]];
 const sideUv = (out) => (p) => { const b = baked(p); return [caravanSideU(b, out, WAGON_TILE.roomSide[0]), Math.min(1, Math.max(0, (b[1] - SIDE_Y0) / (SIDE_Y1 - SIDE_Y0)))]; };
 const endUv = (sign) => (p) => { const b = baked(p); return [0.5 + (sign * b[0]) / (2 * M.sideX), (b[1] - M.floorY) / (M.endTopY - M.floorY)]; };
 
-export function caravanRoomModel({ records = null } = {}) {
-  const R = CARAVAN_ROOM, { cy, r, half } = ceilingArc(R);
+export function caravanRoomModel({ records = null, dims = CARAVAN_ROOM } = {}) {
+  const R = dims, { cy, r, half } = ceilingArc(R);
   const rec = (k) => records?.[k] ?? TEX[k];
   const groups = new Map();
   const group = (k) => { const g = groups.get(k) ?? { p: [], n: [], uv: [], i: [] }; groups.set(k, g); return g; };

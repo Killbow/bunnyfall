@@ -1141,7 +1141,7 @@ export function createHorseCartRuntime(deps) {
     return !deps.fadeInProgress?.();
   }
   function applyHitchedPose(hitchPoint, forward, dt, seed = null, seedForward = null) {
-    const next = hitchedPoseStep(phys, wagonVisual.pose, hitchPoint, forward, hitchZ(), dt, seed, wagonVisual.parts?.bogie ?? null, seedForward);
+    const next = hitchedPoseStep(phys, wagonVisual.pose, hitchPoint, forward, hitchZ(), dt, seed, wagonVisual.parts?.bogie ?? null, seedForward, wagonVisual.parts?.poleHeld ?? null);
     wagonVisual.pose = next;
     if (next.hasLastValid) hasLastValidGroundState = true; else resetWheelMotionState();
   }

@@ -18,6 +18,7 @@ import { relayCfgValue } from '../../../../src/net/relayCfg.js';
 import { sayStaffBook } from '../../staffEvents.js';
 import { cellsWelcome } from '../../cellNodes.js';
 import { followJoined } from '../../staffFollow.js';
+import { royalRoomAdmits } from '../../world/royalRoomGate.js';
 
 export async function helloFrame(ws, a, m) {
   const now = Date.now();
@@ -49,6 +50,7 @@ export async function helloFrame(ws, a, m) {
   if (a.key.startsWith('owned:') && !await privateInteriorAdmits(a.key, who.subject, isStaff(who.glyphs) || !!who.hid)) {
     this._refuse(ws, 'private room'); return;
   }
+  { const no = await royalRoomAdmits(this, a.key, who.subject, isStaff(who.glyphs) || !!who.hid, now); if (no) { this._refuse(ws, no); return; } }
   if (who.hid) hiddenEntered(this, a.key, who.subject);
   if (isGateRoom(a.key)) { const no = a.ly ? (gateHolds(gateDayOfRoom(a.key), now) ? null : 'the gate is closed') : await this._gateAdmit(a.key, who.subject, now); if (no) { this._refuse(ws, no); return; } }
   if (who.hid) {  } else if (realmRoom) {

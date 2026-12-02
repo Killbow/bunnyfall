@@ -56,6 +56,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(38400, 'world/capitalShapes.js', 'CAPITAL_ARCHIVE', 'port', "the capitals past the Bay - their stone, roofs, domes and statues, painted at run time (TESA10, TESA-LORE)"),
   N(38990, 'tools/abyssLab.js', 'LAB_ARCHIVE', 'port', "the abyss lab's walls and floor"),
   N(56790, 'world/townStandIns.js', 'TOWN_CLUTTER_ARCHIVE', 'data', "the towns' clutter Daggerfall's blocks name"),
+  N(99184, 'world/royalDecorArt.js', 'ROYAL_DECOR_ARCHIVE', 'port', "the Royal Caravan's royal pieces: desk, bookcase, telescope, tapestry, chaise and the zone B lantern"),
   N(112358, 'systems/handheldTorches.js', 'DROPPED_ARCHIVE', 'mod', 'Handheld Torches: a dropped torch'),
   N(112359, 'systems/handheldTorches.js', 'SPRITE_ARCHIVE', 'mod', 'Handheld Torches: the held torch'),
   N(112360, 'combat/shieldWidget.js', 'SHIELD_ARCHIVE_FIRST', 'mod', 'the shields: buckler, round, kite, tower', 112363),

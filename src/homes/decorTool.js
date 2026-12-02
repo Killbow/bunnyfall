@@ -1392,13 +1392,13 @@ export function createDecorTool(deps) {
     const r = deps.room?.();
     if (!r) { endPlacing(); return false; }
     if (p.editing) return commitMove(p, r);
+    if (whyNotHere(p)) return false;
     if (p.entry.kind === 'own') return commitOwn(p, r);
     const honor = honorRewardForPiece(p.piece);
     if (honor && !deps.social?.()?.honorShop?.[honor.id]) return false;
     const price = p.piece.paid;
     const batching = stages(r);
     if (decorWhyNot({ price, ready: true, gold: deps.wallet().gold + (batching ? draftGoldNow() : 0), count: pool.size(), cap: capHere(r), yard: !!r?.yard, hall: !!r?.hall })) return false;
-    if (whyNotHere(p)) return false;
     p.busy = true;
     p.refused = null;
     const piece = p.piece;

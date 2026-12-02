@@ -3,20 +3,27 @@ import { OnlineSession } from './online.js';
 import { cellRoomOfWire } from './wire.js';
 import { validHccRecord, HCC_WIRE_KIND } from '../travel/horseCartWire.js';
 import { thrownRecord } from '../travel/wagonWarden.js';
+import { hasWagonRoom } from '../travel/wagonKinds.js';
+import { ROYAL_ROOM_REFUSALS } from './royalWagon/royalRoomLaw.js';
 
 import { CARAVAN_STANDS_NATIVES } from '../travel/caravanRoom.js';
 export { CARAVAN_STANDS_NATIVES };
 
 export function caravanStands(raw, at) {
   const w = raw == null ? null : validHccRecord(raw)?.w;
-  return !!w && w.kind === HCC_WIRE_KIND.Deployed && w.model === 'caravan' && Array.isArray(at)
+  return !!w && w.kind === HCC_WIRE_KIND.Deployed && hasWagonRoom(w.model) && Array.isArray(at)
     && Math.abs(w.position[0] - at[0]) <= CARAVAN_STANDS_NATIVES && Math.abs(w.position[2] - at[2]) <= CARAVAN_STANDS_NATIVES;
 }
 
 export const caravanRecordOf = (/** @type {any} */ e) => (e?.r != null && Number.isFinite(e.y) ? thrownRecord(e.r) : e?.r ?? null);
 
+// The relay's refusals of a caravan room's hello (server/src/world/royalRoomGate.js), as the reason `onGone` hears.
+const REFUSED_AS = new Map([[ROYAL_ROOM_REFUSALS['refuse-private'], 'refused'], [ROYAL_ROOM_REFUSALS['refuse-gone'], 'gone']]);
+/** The reason the relay refused my hello to the room I visit, or null. @param {any} main @param {any} v */
+export const caravanRefusalOf = (main, v) => (main?.terminal && typeof v?.privateRoom === 'string' && main.room === v.privateRoom ? REFUSED_AS.get(main.error) ?? null : null);
+
 export function createCaravanVisitLink({ onGone, onLook = null, may = null, Session = OnlineSession }) {
-  let link = null, source = null, visit = null, cell = null, gone = false, due = false, lookKey = null, why = 'gone';
+  let link = null, source = null, visit = null, cell = null, gone = false, due = false, lookKey = null, why = 'gone', told = null;
   function close() {
     link?.leave(); link = null; source = null; visit = null; cell = null; gone = false; due = false; lookKey = null; why = 'gone';
   }
@@ -32,6 +39,10 @@ export function createCaravanVisitLink({ onGone, onLook = null, may = null, Sess
   return {
     close,
     tick(main, v) {
+      // A refused hello leaves the visit once, with its line (the visit's room is told only once).
+      const refused = caravanRefusalOf(main, v);
+      if (!v) told = null;
+      if (refused) { close(); if (told !== v.privateRoom && onGone?.(refused) !== false) told = v.privateRoom; return; }
       if (!main || !v || main.terminal || typeof v.k !== 'string' || !Array.isArray(v.at)) { close(); return; }
       // Never close beside my own primary: stepping out joins that very cell.
       const room = (typeof v.cell === 'string' && v.cell) || cellRoomOfWire(v.at[0], v.at[2]);

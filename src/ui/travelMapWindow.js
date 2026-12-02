@@ -58,6 +58,14 @@ export const REGION_RECT = Object.freeze([0, REGION_PANEL_OFFSET, 320, 160]);
 export const REGION_W = 320, REGION_H = 160;
 export const PARTY_POLL_S = 0.5;
 
+/** ROYAL-WAGON: the Homing star's line on the map, from the royal host's view ({ ready, wait } or null). @param {any} view */
+export function homingMapLabel(view) {
+  if (!view) return null;
+  return view.ready ? { text: t('royal.homing.key', 'G: Homing star'), ready: true }
+    : { text: t('royal.homing.wait', 'Homing star in {wait}', { wait: view.wait ?? '' }), ready: false };
+}
+const HOMING_DIM = [0.62, 0.62, 0.66, 1];
+
 export const BUTTON_RECTS = Object.freeze({
   exit: [278, 175, 39, 22],
   find: [3, 175, 45, 11],
@@ -1244,6 +1252,13 @@ export class TravelMapWindow {
     if (this.top === 'teleportpoor') { this.top = null; this.closeTravelWindows(true); return; }
     if (this.infoBox) { this.infoBox = null; return; }
     if (code === 'KeyL' && this.deps.honorLantern?.() && this.deps.onHonorTravel) { this.closeTravelWindows(); this.deps.onHonorTravel(); return; }
+    // ROYAL-WAGON: a ready star closes the map and goes; a dim one only says how long is left.
+    if (code === 'KeyG' && this.deps.homing?.() && this.deps.onHoming) {
+      this._click();
+      if (this.deps.homing()?.ready) this.closeTravelWindows();
+      this.deps.onHoming();
+      return;
+    }
     if (this._to) {
       if (code === 'KeyI' && this.locationSelected) { this._displayLocationInfo(); return; }
     if (code === 'KeyH') {
@@ -1330,6 +1345,7 @@ export class TravelMapWindow {
     if (this.infoBox) { this.infoBox = null; return true; }
     if (this.top === 'notfound') { this.top = null; return true; }
     if (this.top) return true;
+    if (!right && this._homingRect && inRect(this._homingRect, vx, vy)) { this.input('KeyG'); return true; }
     if (right) {
       if (this.regionSelected) {
         this.zoomPosition = [vx, vy];
@@ -1525,7 +1541,14 @@ export class TravelMapWindow {
     if (!font) return;
     const label = this.regionLabelText();
     if (label) shadowText(renderer, font, label, m, 0, 2, { align: 'center', w: NATIVE_W });
-    if (!this.popUp && !this.top && this.deps.honorLantern?.()) shadowText(renderer, font, t('honor.lantern.key', 'L: Wayfarer Lantern'), m, 4, 14);
+    const lantern = !this.popUp && !this.top && !!this.deps.honorLantern?.();
+    if (lantern) shadowText(renderer, font, t('honor.lantern.key', 'L: Wayfarer Lantern'), m, 4, 14);
+    const homing = !this.popUp && !this.top ? homingMapLabel(this.deps.homing?.() ?? null) : null;
+    this._homingRect = null;
+    if (homing) {
+      const y = lantern ? 24 : 14;
+      this._homingRect = [4, y, shadowText(renderer, font, homing.text, m, 4, y, homing.ready ? {} : { color: HOMING_DIM }), 9];
+    }
     if (this.regionSelected && this.selectedRegion === WILD_REGION && this._wildAny && !this.popUp && !this.picker && !this.top && !this.infoBox) this._drawWildKey(renderer, m, font);
 
     if (this.telePopUp) { this.telePopUp.draw(renderer, canvas, font); return; }

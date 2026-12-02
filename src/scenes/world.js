@@ -289,6 +289,7 @@ import { createCamps } from '../systems/survival/camps.js';
 import { createCityGuards } from '../characters/cityGuards.js';
 import { createArrestFlow } from '../justice/arrestFlow.js';
 import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces } from '../justice/court.js';
+import { wireRoyalWagon } from '../systems/royalWagon/royalWiring.js';   // ROYAL-WAGON: the Star Reader and the star menu
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { hideWorldPlaque, destroyWorldPlaque } from '../ui/worldPlaque.js';
 import { createWorldHoverTargets } from '../ui/worldHoverTargets.js';
@@ -2941,7 +2942,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }
   let _hccDirty = false;
   let _hccSettingsKey = null, _hccSettingsAt = -Infinity;
-  let wagonRiders = null;
+  let wagonRiders = null, royalWagon = null;   // ROYAL-WAGON: made with the account's tiers further down (wireRoyalWagon)
   let _driverSeat = null, _driverBodySeat = null;
   const {
     HCC_VENDOR, campFromNatives, campToNatives, campToRecord, campToScene, campToWire, cookFireHere, fieldCookNow,
@@ -3013,7 +3014,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     horseCare: horseCareRules, wagonUpkeep: wagonUpkeepRules,
     where: () => horseWhereOf(hccRuntimeOn()?.stableView() ?? null),
     stores: () => (upkeepReach(hccRuntimeOn(), !!hccRuntimeOn()).wagonNear ? playerEntity.wagonItems ?? [] : []),
-    say: (l) => townTalk.say(l),
+    say: (l) => townTalk.say(l), royalSpeed: () => royalWagon?.royalSpeedTier() ?? 0,   // ROYAL-WAGON: Speed for a royal wagon
   });
   const {
     drinkAtSpring, etherCrossStep, glassCuts, glassDpad, lowerGlass, rideOnTheRoad, saddleDrawPanel, shotWheel,
@@ -4598,7 +4599,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     : null;
   if (travelJunctionMap) travelJunctionMap.deps = travelJunctionMap.deps ?? {};
   const {
-    hasTransport, immersiveSettingsIfOn, openTeleportMap, portalDoorRefusal, portalHoldNow, portalWord,
+    hasTransport, immersiveSettingsIfOn, openTeleportMap, portalAfloatNow, portalDoorRefusal, portalHoldNow, portalWord,
     renameMapBuilding, revealMemberGuildHalls, rumorHere, showQuestPlace, townBoardMarks, townWalk, travelControlUI,
     travelFollowPressed, travelNav, travelNavFrame, travelNavProbe, travellerOnRoad, tvInTown,
   } = createTravelMapWorld({
@@ -4675,7 +4676,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       };
     },
     discoverLocation: (loc) => { if (loc?.mapId != null) discoverLocation(loc.mapId, { regionName: loc.regionName, locationName: loc.name }); },
-    roll100: () => Math.floor(Math.random() * 100) + 1,
+    roll100: () => Math.floor(Math.random() * 100) + 1, royalAvoid: () => royalWagon?.royalAvoidNow() ?? null,   // ROYAL-WAGON: Security
     binding: (action) => {
       const code = action === 'TravelExit' ? sequenceString(shortcutBinding('TravelExit')) : getBinding(bindings(), action);
       return String(code ?? '').replace(/^Key/, '');
@@ -4816,6 +4817,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       mines: () => mineMapMarks?.(),
       honorLantern: () => honorLantern.mark(),
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
+      homing: () => royalWagon?.homing.view() ?? null, onHoming: () => royalWagon?.useHoming(),   // ROYAL-WAGON: the Homing star
       vendor: () => { const wp = vendorWaypoint(); const t = wp ? _townOfMapId.get(wp.map) : null; return t ? { px: t.px, py: t.py, label: `Trader: ${wp.owner || 'a'}'s house`, town: t.name } : null; },
       hubAt: params.has('online') ? (summary) => hubAtMapId(regionHubs, summary?.mapID ?? summary?.mapId) : null,
       tierAt: params.has('online') ? (summary) => {
@@ -7332,7 +7334,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
     tradeHost,   // BUNNYFALL: overland trade
-    uploadRecordFrame, walkMode,
+    uploadRecordFrame, walkMode, regionHubs,
     get merchantYards() { return merchantYards; }, set merchantYards(v) { merchantYards = v; },
     get modes() { return modes; },
     get playerSpawned() { return playerSpawned; },
@@ -7450,6 +7452,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     clock: () => performance.now(),
     relayOk: () => !!socialLink()?.partyTravelOk,
     poseDirty: () => { _partyComposedAt = -Infinity; },
+    homing: (pick) => royalWagon?.followHome(pick) ?? false, homingRefusal: () => royalWagon?.followRefusal() ?? null,   // ROYAL-WAGON: a member follows the leader's Homing star (tier 4+)
   });
   createBountyHostWorld({
     _bountyDungeonPixels, _bountyGraveyardPixels, _bountyLocPixels, _spawnSalt, _standBountyDungeonPack,
@@ -7689,6 +7692,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return { pos: heldInSolid(collider, pos) ? (openGroundNear(collider, pos[0], pos[2]) ?? fallback) : pos };
     } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
   });
+  royalWagon = wireRoyalWagon({ onlineOn, realmSession, onlineCheckpoint, get playerEntity() { return playerEntity; }, get modes() { return modes; }, caravanRooms, townTalk, playerTicker, hccRuntimeOn, portalHoldNow, portalAfloatNow, get wagonRiders() { return wagonRiders; }, walkMode, get travelView() { return travelView; }, player, cam, state, collider, wildTeleportRefused, veilRefused, wildTravelGate, teleportTo, socialLink, get partyTravel() { return partyTravel; }, partyLanding, townWalk, wardenTownAt, campToScene, campToWire, setTransport: setTransportModeHere, hcc }, worldAddons);   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star; the gate rule (royalWiring.js)
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
     honorLantern,
@@ -7736,6 +7740,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     weaponPose: () => weaponPoseOf(weaponRig.playerWeapon),
     applyWeaponPose: (p) => applyWeaponPose(weaponRig.playerWeapon, p),
     partyRestGate: () => partyRestGate(),
+    royalYard: (mapId) => ({ capital: hubAtMapId(regionHubs, mapId) != null, royalRelay: !!online?.royalWagonOk }),   // ROYAL-WAGON: a regional capital's yard, on a relay that keeps it
     questBoxHoldsFoes: () => _questBoxHoldsFoes(),
     markPartyRestSpent: () => markPartyRestSpent(),
     cancelPartyRestStart: () => cancelPartyRestStart(),
@@ -7885,7 +7890,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       const p = ohAbyss.presentation({ fogColor: [...fog.color].slice(0, 3).concat(1), dungeonAmbient: [...DUNGEON_AMBIENT, 1] }, getFloat('Enhancements', 'DungeonAmbientLightScale', 0, 1));
       return p ? { ...p, fogColor: p.fogColor.slice(0, 3) } : null;
     },
-    onInteriorLeave: () => { const n = handOverRoomFoes(); if (n) console.info(`[foes] handed ${n} foe(s) at the building's door`); doorToken.leaving(); worldPublish(performance.now(), true); },   // WORLD6a: and a building's while the building still stands; QUEST-PARTY phase 3b: my foes there to the players who stay   // DOOR-TOKEN: and the street's token
+    onInteriorLeave: () => { royalWagon?.leaveRoom(); const n = handOverRoomFoes(); if (n) console.info(`[foes] handed ${n} foe(s) at the building's door`); doorToken.leaving(); worldPublish(performance.now(), true); },   // WORLD6a: and a building's while the building still stands; QUEST-PARTY phase 3b: my foes there to the players who stay   // DOOR-TOKEN: and the street's token   // ROYAL CARAVAN: the royal room's per-frame meshes released (royalRoomDraw.js)
     interiorFoesNet: () => (online ? {
       room: () => online?.room ?? null,
       inRoom: (k) => online?.inRoom?.(k) ?? false,
@@ -8269,7 +8274,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     activateYard: (key, mode, verb) => merchantYards?.activate(key, mode, verb) ?? false,
     portTargets: () => portHost?.targets() ?? [],
     activatePort: (key, mode, verb) => portHost?.activate(key, mode, verb) ?? false,
-    witches,
+    witches, royalWagon,   // ROYAL-WAGON: the Star Reader in the royal wagon's room
     farmDoor: createFarmDoor({ farms: () => farmBook, say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), begin: (f) => farmingMode.enter(f) }),
     boardTargets: () => {
       const out = [];

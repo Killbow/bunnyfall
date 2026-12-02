@@ -2,6 +2,7 @@
 
 import { collectDecor, decorCatalogue, addDecorNature, HALL_BOARD_ENTRY } from './decorCatalogue.js';
 import { addDecorMods } from './decorMods.js';
+import { royalDecorEntries, registerRoyalDecor } from '../world/royalDecorModels.js';
 import { customModelFor, customModelNeeds, classicModelIdOf } from '../world/customModels.js';
 import { BLOCK_TYPES } from '../formats/blocksFile.js';
 import { GLOBAL_SCALE } from '../world/meshReader.js';
@@ -46,6 +47,9 @@ export const DECOR_SCAN_BLOCKS_A_STEP = 8;
 export const DECOR_SCAN_MODELS_A_STEP = 32;
 
 export function createDecorScan({ blocks, isTownBlock, isDungeonBlock = (_type) => false, nature = false, mods = false, modelRadius, flatRadius }) {
+  // ROYAL CARAVAN: the royal pieces are listed after the catalogue (offered only in the royal room), so their models
+  // must be served before they are measured.
+  registerRoyalDecor();
   /** @type {'blocks'|'models'|'flats'|'done'} */
   let phase = 'blocks';
   const total = Math.max(0, blocks?.count ?? 0);
@@ -84,7 +88,7 @@ export function createDecorScan({ blocks, isTownBlock, isDungeonBlock = (_type) 
     }
     if (next >= total) {
       const read = nature ? addDecorNature(collected) : collected;
-      entries = Object.freeze([...decorCatalogue(mods ? addDecorMods(read) : read), HALL_BOARD_ENTRY]);
+      entries = Object.freeze([...decorCatalogue(mods ? addDecorMods(read) : read), HALL_BOARD_ENTRY, ...royalDecorEntries()]);
       models = entries.filter((e) => e.model != null);
       phase = 'models';
     }

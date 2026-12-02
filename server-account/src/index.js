@@ -43,6 +43,8 @@ import { isBanned } from './sanctions.js';
 import { freezeRefusal } from './staffFreeze.js';
 import { staffRoute, STAFF_STATUS, STAFF_SESSION_HEADER } from './staff.js';
 import { takeHiddenSeen } from './staffHidden.js';
+import { royalDeedAnswer } from './royalDeed.js';
+import { ROYAL_DEED_PATH } from '../../src/net/royalWagon/royalDeed.js';
 import { HIDDEN_SEEN_PATH, HIDDEN_SEEN_MAX_BYTES, HIDDEN_SEEN_SIG_HEADER } from '../../src/net/hiddenSeen.js';
 import { discordSigned, discordInteraction, DISCORD_BODY_MAX } from './discord.js';
 import { ADMIT_ROUTES, admitWait } from './admit.js';
@@ -214,6 +216,11 @@ const service = {
         if (!bytes) return no('too-large', 413, origin);
         const r = await takeHiddenSeen(ctx, env, new Uint8Array(bytes), request.headers.get(HIDDEN_SEEN_SIG_HEADER));
         return 'error' in r ? no(r.error, r.error === 'seen-signature' ? 401 : 400, origin) : json(r, 202, origin);
+      }
+      if (path === ROYAL_DEED_PATH) {
+        if (request.method !== 'POST') return no('method', 405, origin);
+        const r = await royalDeedAnswer({ ...ctx, env, bucket: env.SAVES }, request);
+        return 'error' in r ? no(r.error, r.error === 'too-large' ? 413 : r.error === 'deed-signature' ? 401 : 503, origin) : json(r, 200, origin);
       }
 
       if (SAFE_OPEN_ROUTES.has(path)) {

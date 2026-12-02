@@ -2,7 +2,7 @@
 // `wagonLook` `{ o, w, f, c }` is saved on the wagon item and sent as one number, `wl = o + 6w + 36f + 216c`
 // (horseCartWire.js, `validParkData` in net/wire.js). Changing `LOOK_COUNT` or reordering a list changes every
 // saved and sent look.
-import { validWagonKind, isWagonItem, activeWagonItem, wagonKindOf } from './wagonKinds.js';
+import { validWagonKind, isWagonItem, activeWagonItem, wagonKindOf, hasWagonRoom } from './wagonKinds.js';
 
 export const LOOK_COUNT = 6;
 
@@ -10,6 +10,7 @@ export const WAGON_OUTSIDE_LOOKS = Object.freeze({
   cart: Object.freeze(['oak', 'red', 'blue', 'green', 'black', 'white']),
   openWagon: Object.freeze(['cream', 'red', 'blue', 'green', 'ochre', 'black']),
   caravan: Object.freeze(['green', 'oxblood', 'blue', 'ochre', 'black', 'white']),
+  royal: Object.freeze(['crimson', 'royalBlue', 'purple', 'ivory', 'emerald', 'ebony']),
 });
 export const CARAVAN_INSIDE_LOOKS = Object.freeze({
   walls: Object.freeze(['green', 'oak', 'whitewash', 'blue', 'oxblood', 'ochre']),
@@ -23,6 +24,7 @@ export const LOOK_NAMES = Object.freeze({
   oak: 'Weathered oak', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black', white: 'White', cream: 'Cream canvas',
   ochre: 'Ochre', oxblood: 'Oxblood', whitewash: 'Whitewash', pine: 'Pine boards', dark: 'Dark boards',
   redRug: 'Red rug', blueRug: 'Blue rug', checker: 'Checkered tiles', boards: 'Painted boards', night: 'Night sky',
+  crimson: 'Crimson and gold', royalBlue: 'Royal blue', purple: 'Imperial purple', ivory: 'Ivory and gold', emerald: 'Emerald', ebony: 'Ebony and gold',
 });
 export const LOOK_TEXT = Object.freeze({
   paint: 'Paint',
@@ -58,7 +60,7 @@ export function paintedWagon(item, part, i) {
   if (!isWagonItem(item)) return null;
   const field = part === 'outside' ? 'o' : PART_FIELD[part];
   if (!field) return null;
-  if (field !== 'o' && validWagonKind(item.wagonKind) !== 'caravan') return null;
+  if (field !== 'o' && !hasWagonRoom(item.wagonKind)) return null;
   const look = { ...wagonLookOf(item), [field]: index(i) };
   const { wagonLook: _drop, ...rest } = item;
   return isBuiltLook(look) ? rest : { ...rest, wagonLook: look };
@@ -68,7 +70,7 @@ export function paintDrivenWagon(items, part, i) {
   const item = activeWagonItem(items);
   if (!item || !Array.isArray(items)) return { ok: false, text: LOOK_TEXT.noWagon };
   const kind = wagonKindOf(item);
-  if (part !== 'outside' && kind !== 'caravan') return { ok: false, text: LOOK_TEXT.notCaravan };
+  if (part !== 'outside' && !hasWagonRoom(kind)) return { ok: false, text: LOOK_TEXT.notCaravan };
   const painted = paintedWagon(item, part, i);
   if (!painted) return { ok: false, text: LOOK_TEXT.noWagon };
   items[items.indexOf(item)] = painted;

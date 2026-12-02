@@ -755,7 +755,10 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
 // An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
-export const RELAY_VERSION = 'world282';   // world282: RP-ROLLS' rpr frame
+// A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
+// world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
+// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none.
+export const RELAY_VERSION = 'world284';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -1671,9 +1674,10 @@ export function validPartyPose(p) {
   out.restCancelFor = idOf(p.restCancelFor);
   out.restCancelAt = finite(p.restCancelAt) ? Math.max(0, Math.round(p.restCancelAt)) : null;
   out.restStartedAt = finite(p.restStartedAt) ? Math.max(0, Math.round(p.restStartedAt)) : null;
+  // `o` is the trip bits (partyTravelLaw.js); 8 is the Homing star (TRIP_HOMING, ROYAL WAGON, world283).
   const tv = p.tv && typeof p.tv === 'object' && !Array.isArray(p.tv) ? p.tv : null;
   if (tv && worldPixelOk(tv.x) && worldPixelOk(tv.y)
-    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 7 && finite(tv.at) && tv.at >= 0) {
+    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 15 && finite(tv.at) && tv.at >= 0) {
     out.tv = { x: tv.x, y: tv.y, o: tv.o, at: Math.round(tv.at), go: finite(tv.go) && tv.go >= 0 ? Math.round(tv.go) : null };
   }
   if (Array.isArray(p.fx)) {
@@ -2179,6 +2183,8 @@ export async function parkKeyOf(sub, c) {
 }
 export const PARK_CHAR_RE = /^[A-Za-z0-9-]{8,64}$/;
 export const PARK_INTERNAL_REG = '/internal/park/registry';
+// A registry room answers its `reg`, a cell room one owner's park record (server/src/world/royalRoomGate.js).
+export const PARK_INTERNAL_READ = '/internal/park/read';
 export const PARK_INTERNAL_DROP = '/internal/park/drop';
 export const PARK_CELL_MAX = 32;
 export const PARK_ACCOUNT_MAX = 4;
@@ -2195,7 +2201,7 @@ export const LOOK_HZ_MAX = 0.5;
 export const LOOK_MIN_MS = 1000 / LOOK_HZ_MAX;
 export const lookGate = (bucket, now) => tokenGate(bucket, now, LOOK_HZ_MAX, 1);
 
-export const PARK_WAGON_KINDS_MAX = 2;
+export const PARK_WAGON_KINDS_MAX = 3;
 export const PARK_WAGON_LOOK_MAX = 1295;
 export const HORSE_LOOK_MAX = 6881279;
 // The last index of HOME_ENTRIES in homeLaw.js, which is the guild's entry.
@@ -3246,6 +3252,9 @@ export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
 // This module imports no law, so these bounds are written again and held equal to net/engineFall/.
 export const ENGINE_RELAY_MIN = 282;
 export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_RELAY_MIN; };
+// ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
+export const ROYAL_WAGON_RELAY_MIN = 283;
+export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
 export const ENGINE_HZ_MAX = 8;
 export const ENGINE_RELAY_BURST = 16;
 export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);

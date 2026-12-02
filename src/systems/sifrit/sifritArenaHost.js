@@ -14,7 +14,8 @@ import {
 } from './sifritArenaLaw.js';
 
 const BUCKET = 'sifrit:arena';
-const word = (/** @type {readonly string[]} */ [en, key]) => t(key, en);
+// The template form `sifrit.arena.${...}` is there so tools/l10nExtract.mjs can read the key's prefix.
+const word = (/** @type {readonly string[]} */ [en, key]) => t(`sifrit.arena.${key.slice('sifrit.arena.'.length)}`, en);
 
 /** The arena's way out, as a dungeon exit door: a rift standing at the south rim. */
 export function sifritArenaExitDoor() {

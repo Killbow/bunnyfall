@@ -4,10 +4,12 @@ import { getNameBankOfRegion, GENDERS } from '../../characters/nameHelper.js';
 import { residentName } from '../../systems/livingWorld/census.js';
 import { setItemFields, mintCondition, TRANSPORT_HORSE } from '../../items/itemTemplates.js';
 import { WAGON_KIND_ORDER, newWagonItem, isWagonItem } from '../../travel/wagonKinds.js';
+import { isBound } from '../../items/itemBound.js';
 import { birthHorses } from '../../travel/horseCoats.js';
 import { horseBornStats, steedValue } from '../../travel/steedCare.js';
 import { UPKEEP_ITEM, newUpkeepItem, upkeepItemsAvailable } from '../../systems/upkeep/upkeepItemRows.js';
 import { WORKBENCH_FEE } from '../../net/professionLaw.js';
+import { royalRuns } from '../../net/royalWagon/royalWagonLaw.js';
 
 export const YARD_KIND_ORDER = Object.freeze(['stable', 'transport']);
 export const CRAFT_YARD_ORDER = Object.freeze(['carpenter']);
@@ -53,21 +55,24 @@ export function stableHorses(mapId, day, { owned = [], priced = false } = {}) {
   }
   return out;
 }
+/** The Royal Wagon is sold only online, to a registered account, at a regional capital's yard, on a relay that keeps it.
+ *  @param {{ online?: boolean, capital?: boolean, registered?: boolean, royalRelay?: boolean, runs?: boolean }} [o] */
+export const royalOnSale = ({ online = false, capital = false, registered = false, royalRelay = false, runs = royalRuns() } = {}) => !!(runs && online && capital && registered && royalRelay);
 /**
  * @param {string} kind
- * @param {{ mapId?: number, day?: number, online?: boolean, owned?: Set<number>|number[], priced?: boolean }} [o]
+ * @param {{ mapId?: number, day?: number, online?: boolean, owned?: Set<number>|number[], priced?: boolean, capital?: boolean, registered?: boolean, royalRelay?: boolean, runs?: boolean }} [o]
  */
-export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = [], priced = false } = {}) {
+export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = [], priced = false, capital = false, registered = false, royalRelay = false, runs } = {}) {
   const mint = (it) => mintCondition(setItemFields(it));
   const upkeep = upkeepItemsAvailable(online);
   if (validYardKind(kind) === 'stable') return [...stableHorses(mapId, day, { owned, priced }), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.Oats, YARD_OATS_STACK))] : [])];
-  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
+  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.filter((k) => k !== 'royal' || royalOnSale({ online, capital, registered, royalRelay, runs })).map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
   return [];
 }
 export function yardBuysItem(kind, item) {
   if (!item) return false;
   if (validYardKind(kind) === 'stable') return item.templateIndex === TRANSPORT_HORSE;
-  if (validYardKind(kind) === 'transport') return isWagonItem(item);
+  if (validYardKind(kind) === 'transport') return isWagonItem(item) && !isBound(item);
   return false;
 }
 

@@ -7,6 +7,7 @@ import { drawBodyPicture, mwModelPixel } from '../render/characterSprite.js';
 import { CHAR_SPRITE_RT_SIZE } from '../render/renderer.js';
 import { decodePng } from '../render/textureReplacement.js';
 import { multiply, trs, transformPoint } from './mat4.js';
+import { dressHorseTexelRows, dressedLookKey, lookOfKey } from './horseCaparison.js';
 
 export const HORSE3D_LOOKS_KEPT = 12;
 export const DYE_ROWS = 32;
@@ -67,8 +68,9 @@ export function createHorseRig({ renderer, fetchJson = (u) => fetch(u).then((r) 
     return loading;
   }
 
+  // A look's key is its coat code, or `dressedLookKey(code)` for the same coat in the royal caparison.
   function lookTex(code) {
-    const c = Number.isInteger(code) && code > 0 ? code : 0;
+    const c = Number.isInteger(code) && code !== 0 ? code : 0;
     const have = looks.get(c);
     if (have) { have.last = frame; return have.tex; }
     if (job?.code !== c) asked.set(c, frame);
@@ -83,11 +85,12 @@ export function createHorseRig({ renderer, fetchJson = (u) => fetch(u).then((r) 
       if (!map) { mapJob ??= startTexelMap(bake, body.width, body.height); if (!mapJob.step()) return; map = mapJob.map; mapJob = null; return; }
       const code = /** @type {number} */ (asked.keys().next().value);
       asked.delete(code);
-      job = { code, look: horseLookOfCode(code), out: new Uint8Array(body.data), row: 0 };
+      job = { code, look: horseLookOfCode(lookOfKey(code)), dressed: code < 0, out: new Uint8Array(body.data), row: 0 };
     }
     if (job) {
       const r1 = Math.min(body.height, job.row + DYE_ROWS);
       dyeHorseTexelRows(body.data, job.out, body.width, job.look, map, job.row, r1);
+      if (job.dressed) dressHorseTexelRows(body.data, job.out, body.width, map, job.row, r1);
       job.row = r1;
       if (r1 >= body.height) {
         looks.set(job.code, { tex: renderer.createCharacterTexture(rgbaMips(body.width, body.height, job.out)), last: frame });
@@ -121,12 +124,12 @@ export function createHorseRig({ renderer, fetchJson = (u) => fetch(u).then((r) 
 
   // The palette depends only on the gait clock, so a pose after skipped frames matches an every-frame horse. A
   // horse never posed is posed whatever `pose` says.
-  function step(h, { feet, yaw, speed = 0, dt = 0, look = 0, gallops = true, pose = true }) {
+  function step(h, { feet, yaw, speed = 0, dt = 0, look = 0, gallops = true, pose = true, dressed = false }) {
     stepHorseGait(h.gait, bake, speed, dt, h.seed, gallops);
     if (pose || !h.posed) poseNow(h);
     else h.stale = true;
     h.look = horseLookCode(horseLookOfCode(look | 0));
-    h.mesh.ranges[0].tex = lookTex(h.look);
+    h.mesh.ranges[0].tex = lookTex(dressed ? dressedLookKey(h.look) : h.look);
     return place(h, feet, yaw);
   }
 
