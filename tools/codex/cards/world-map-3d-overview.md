@@ -37,6 +37,7 @@ invariants:
   - "Set out opens the travel card in the World Map itself (worldMapTravel.js): speed, passage, rest, journey, cost, Begin journey, reckoned by travel/travelCard.js (the travel law of the Held Map, shared), handed to the same onTravel (world.js travelPicked). Carriages, ship captains and zone maps stay with the Held Map."
   - "The Overworld (O) button and the O key follow the rule of the Held Map (onTravelView offered and travelViewAllowed): they close the map, then call onTravelView; the button is absent when the view is refused."
   - "The world rests under the open World Map: the street gate in scenes/frame/indoorsFrame.js returns (as for streetHeld) once worldMapRests has seen it up for WORLD_MAP_REST_AFTER (3) frames, so streaming, hosts and the scene draw stop while input, online and above phases run; the first frames run in full so the HUD hides."
+  - "The Engine Falls layer (type engine, in Happening now and the plan and now presets) draws deps.engines, the marks of Engine Fall, in its red; the map reads them once when it opens."
   - "Ground tiles and tree flats are decoded at runtime from ARENA2 through textureArchive(); nothing ships."
 traps:
   - "The route Dijkstra keeps distances in Float64: a Float32 store rounds 1.414 down and every diagonal step is skipped as stale."

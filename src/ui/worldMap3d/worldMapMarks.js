@@ -8,9 +8,9 @@ import { sectorAngle } from '../../net/blightLaw.js';
 import { OUTLAW_REACH_PX } from '../../systems/livingWorld/outlaws.js';
 import { t } from '../textManager.js';
 
-/** @typedef {{ key: string, type: 'raid'|'fest'|'gate'|'party'|'quest'|'blight', px: number, py: number, title: string, lines: string[], hot: boolean }} Mark */
+/** @typedef {{ key: string, type: 'raid'|'engine'|'fest'|'gate'|'party'|'quest'|'blight', px: number, py: number, title: string, lines: string[], hot: boolean }} Mark */
 
-const FEED_RANK = Object.freeze({ raid: 0, gate: 1, danger: 2, blight: 3, fest: 4, rumour: 5, quest: 6, party: 7 });
+const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, danger: 2, blight: 3, fest: 4, rumour: 5, quest: 6, party: 7 });
 const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
 
 const call = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch { return null; } };
@@ -31,6 +31,7 @@ export function collectMarks(deps, size) {
   fromList(deps.raids, 'raid', t('worldMap.mark.raid', 'Raiding party'), true);
   fromList(deps.festivals, 'fest', t('worldMap.mark.fest', 'Festival'));
   fromList(deps.stars, 'gate', t('worldMap.mark.star', 'Fallen star'));
+  fromList(deps.engines, 'engine', t('worldMap.mark.engine', 'Engine Fall'), true);
   for (const k of GATE_DEPS) {
     const g = readGateMark(deps[k], size); if (!g) continue;
     const px = Math.floor(g.cx), py = Math.floor(g.cy); if (!inside(px, py)) continue;

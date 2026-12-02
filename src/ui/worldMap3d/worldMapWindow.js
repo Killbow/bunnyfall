@@ -29,7 +29,7 @@ const LABEL_PRI = Object.freeze({ city: 2, town: 3, village: 4, dungeon: 5 });
 const LABEL_H = Object.freeze({ city: 19, town: 16, village: 15, dungeon: 14 });
 const LABEL_FONT = Object.freeze({ city: '700 18px Cormorant, Georgia, serif', town: '700 15px Cormorant, Georgia, serif', village: 'italic 600 14px Cormorant, Georgia, serif', dungeon: '600 13.5px Cormorant, Georgia, serif' });
 const LABELS_MAX = 140;
-const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', fest: '#5fd0c8', gate: '#a993ff', quest: '#e0a335' });
+const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight: '#c387e0', raid: '#ff6b82', engine: '#ff7a5c', fest: '#5fd0c8', gate: '#a993ff', quest: '#e0a335' });
 
 /** Session memory: the layers and the view survive a close. */
 const session = { on: /** @type {Set<string>|null} */ (null), mode3d: true, pitch: 48 * Math.PI / 180 };
