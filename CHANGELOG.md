@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-02
 
 - Fixed: Weapon abilities now hurt the Orrery Heart in an Engine Fall. Before, only plain swings landed on it.
+- Fixed: Spells that hit the Orrery Heart or the sea serpent now show their damage number. They were already doing damage but showed nothing, so they looked like misses.
 - Changed: You can choose which map the travel key opens first. In Settings > Features, turn off "Open the 3D world map first" to get the parchment map first; it now has a 3D map button, as the 3D map has its Parchment map button.
 - Fixed: A shop's window no longer jumps to the middle of the screen and back each time you move an item or press Sell while the shopkeeper stands on the left.
 - Fixed: The Lungaris noble, the camp warden and the ferry captain at Hoper's Hold now stand on the paved plaza and docks instead of sinking into them.
