@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- Changed: Building is easier. Every piece has a real name and a group (Seating, Hearths and fires, Rugs and floor…), so searching "fire" finds the fireplaces, and the menu shows each piece's size. Click to hold a piece under a glowing gizmo: drag the gold arrows to slide it, the violet ring to turn it, the teal arrow to raise it and the rune to size it (E still places at once). The five royal pieces now come to houses too, and thirteen new pieces join them: a stone hearth you can cook at, a padded armchair, a round table, two woven rugs, a wall shelf with jars, a standing candelabra, a canopy bed you can sleep in, a potted fern, a reading lectern, a painted wardrobe, a banner and a footstool.
 - Fixed: The 3D world map now shows the event zones the parchment map marks, such as Hoper's Hold and Sentinel's warriors, each with its own star in its own colour, under a new Event zones layer.
 - Changed: The Honor Shop, with its maids, lantern and map table, is now in the decorator's catalogue in your Caravan and Royal Caravan rooms too, not only in your house.
 - Changed: Furniture can now go anywhere in the Royal Caravan's room, as in a house. Before, it could only stand at the front or the rear.
