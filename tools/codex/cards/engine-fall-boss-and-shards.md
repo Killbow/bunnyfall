@@ -9,6 +9,8 @@ files:
   - src/net/engineFall/enginePatterns.js
   - src/systems/engineFall/engineBoss.js
   - src/systems/engineFall/engineShards.js
+  - src/systems/engineFall/engineBossHits.js
+  - tools/heartHitsChatTabs.test.mjs
   - src/systems/engineFall/engineHeartHost.js
   - src/systems/engineFall/engineRewards.js
   - src/audio/engineAudio.js
@@ -23,6 +25,7 @@ invariants:
   - "`stepEngineBoss` takes a `castsFor(sky, seed, nowMs)` hook; the law never imports `enginePatterns.js`."
   - "Patterns `ring`, `spiral`, `lanes`, `aimed`, `slam` fire `EF_WARN_MS` (900 ms) after their node lights; `skyCasts` is seeded, so every client sees the same shards."
   - "Health is solo health times the party factor of fighters in (`engineBossHp`)."
+  - "A shard that lands (engineShardHurts) always plays the hit sound and the red flash, as a foe's blow does, even when a shield soaks it all; the pain voice only on a wound; none while damage is withheld (staff god, frozen)."
 traps:
   - "Weapon abilities reach the Heart as plain swings do (combatFrame.js engineBossSwing), as at the gate's boss; only a duel keeps ability blows out."
   - "Each sky must leave a way out: `wayOut` in `tools/engineBoss.test.mjs` checks a runner at `EF_RUN_V` (7.6 m/s) always has a safe cell; re-run it after any pattern change."

@@ -56,7 +56,7 @@ export const CHAT_DRAWER_CSS = `
 .dfchat-box[data-view="letters"] .dfchat-letters { display: flex; }
 .dfchat-box[data-view="letters"] .dfchat-main > :not(.dfchat-letters) { visibility: hidden; }
 .dfchat-letters-tab { display: none; }
-.dfchat-letters-tab.on { display: inline-block; }
+.dfchat-letters-tab.shown { display: inline-block; }
 /* the friends panel's words at the chat's text size; its buttons keep theirs */
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) .dfsocial-name { font-size: calc(14px * ${S}); }
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) :is(.dfsocial-sub, .dfsocial-sec, .dfsocial-lead, .dfsocial-left, .dfsocial-age, .dfsocial-label, .dfsocial-count) { font-size: calc(11px * ${S}); }

@@ -5,6 +5,7 @@ domain: multiplayer
 kind: subcard
 parent: community-arc-overview
 files:
+  - src/ui/chatDrawer.js
   - src/ui/chatPanel.js
   - src/ui/chatScroll.js
   - src/ui/chatColours.js
@@ -39,6 +40,7 @@ invariants:
   - "Name colors from `nameColor` depend on party state that changes with no chat line, so they are re-asked on every `paintNames` pass and never baked in at build time. Answers are cached per peer id only within one pass."
   - "`paintWho` repaints only when its key changes, so what the rows draw must be in the key: names, glyphs, guild tag, search query, and heading. A missing term leaves stale rows on screen."
 traps:
+  - "Framed tab rows (enhancedFrame and grimoireDress R.tabs, which lists body .dfchat-tab) light the tab with class `on`: the open chat tab carries `active on`, and Letters is docked with `shown`, never `on`, or it reads as always open."
   - "sanitizeChat keeps a ZWJ only between Extended_Pictographic characters, so multi-part emoji stay whole. graphemeCut (src/ui/nameLayer.js) trims bubble text by grapheme."
   - "/me sends me: true and is refused on old relays with EMOTE_OLD_RELAY_TEXT."
   - "EMOTES has 38 gestures, not 20."
