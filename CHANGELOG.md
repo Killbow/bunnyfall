@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- New: Custom paperdolls can now change while you play: each character has its own default and can switch skins on their own when riding, swimming, drawing a weapon, resting, indoors, in a dungeon, in town or at night. Pick one by hand from the new Looks button by your paperdoll, with `/skin <name>`, or with a paperdoll ring you can bind in Key bindings. Players near you see the change in a moment, and a rider wearing a skin now sits on their horse.
+
 ## 2026-12-01
 
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
