@@ -527,13 +527,13 @@ test('homing wait reads m:ss under an hour and h:mm above', () => {
 });
 
 const PARK = { Mode: WAGON_MODE.Deployed, WorldX: 100_000, WorldZ: 200_000, HeadingX: 0, HeadingZ: 1 };
-function homingHarness({ tier = 1, readyAt = 0, nowS = 1000, hold = null, inEvent = false, park = PARK, kind = 'royal', answer = null, gate = false, went = true } = {}) {
+function homingHarness({ tier = 1, readyAt = 0, nowS = 1000, hold = null, afloat = null, seated = false, inEvent = false, park = PARK, kind = 'royal', answer = null, gate = false, went = true } = {}) {
   const asked = [], gone = [], adopted = [];
   let ready = readyAt;
   const state = { tiers: () => ({ speed: 0, security: 0, homing: tier }), homingReadyAt: () => ready, adopt: (a) => { adopted.push(a); if (a?.readyAt > 0) ready = a.readyAt; }, refresh: async () => {} };
   const api = { homing: async () => { asked.push(1); return answer ?? { ok: true, data: { ok: true, at: nowS, readyAt: nowS + 21_600 } }; } };
   const star = createHomingStar({
-    state, api, hold: () => hold, inEvent: () => inEvent, park: () => park, kind: () => kind, nowS: () => nowS,
+    state, api, hold: () => hold, afloat: () => afloat, seated: () => seated, inEvent: () => inEvent, park: () => park, kind: () => kind, nowS: () => nowS,
     gate: () => gate, go: async (d) => { gone.push(d); return went; },
   });
   return { star, asked, gone, adopted, readyAt: () => ready };
@@ -967,4 +967,50 @@ test('a member whose homing is off is never asked a homing round and never moves
   assert.equal(h.pt.state.follow, null);
   assert.equal(h.log.homing.length + h.log.travel.length, 0);
   assert.equal(h.pt.status().round, null, 'the Party tab shows no round');
+});
+
+// Final review 3 and 5: the Portal Stone's water and aboard refusals, and a seated rider, hold the star before its stamp.
+import { portalAfloat, PORTAL_TEXT } from '../src/travel/portalStone.js';
+test('portalAfloat names the water before a boat or a ship', () => {
+  assert.equal(portalAfloat({ swimming: false, aboard: false }), null);
+  assert.equal(portalAfloat({ swimming: true, aboard: true }), 'water');
+  assert.equal(portalAfloat({ swimming: false, aboard: true }), 'aboard');
+  assert.equal(portalAfloat(), null);
+});
+test('homing refuses in the water, aboard and while seated in a wagon, after the hold', () => {
+  const ok = { hold: null, inEvent: false, park: { Mode: WAGON_MODE.Deployed }, kind: 'royal', tier: 1, readyAt: 0, now: 1 };
+  assert.equal(homingRefusal({ ...ok, afloat: 'water' }), 'water');
+  assert.equal(homingRefusal({ ...ok, afloat: 'aboard' }), 'aboard');
+  assert.equal(homingRefusal({ ...ok, seated: true }), 'seated');
+  assert.equal(homingRefusal({ ...ok, hold: 'enemies', afloat: 'water', seated: true }), 'enemies');
+  assert.equal(homingRefusal({ ...ok, afloat: 'aboard', seated: true, inEvent: true }), 'aboard');
+});
+test('in the water, aboard or seated the star says why and never stamps', async () => {
+  for (const [o, text] of [[{ afloat: 'water' }, PORTAL_TEXT.water], [{ afloat: 'aboard' }, PORTAL_TEXT.aboard], [{ seated: true }, ROYAL_TEXT.seated]]) {
+    const h = homingHarness(o);
+    assert.deepEqual(await h.star.use(), { ok: false, text }, JSON.stringify(o));
+    assert.equal(h.asked.length + h.gone.length, 0);
+  }
+});
+test('a follower in the water, aboard or seated refuses the homing jump with the same words', async () => {
+  const mk = (afloat, seated) => createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) },
+    online: () => true, registered: () => true, runs: () => true, realm: null,
+    player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => null, visit: () => null,
+    fromNative: (p) => p, say: () => {}, show: () => {}, hold: () => null, afloat: () => afloat, seated: () => seated,
+    jump: async () => { throw new Error('jumped'); },
+  });
+  assert.equal(mk('water', false).followRefusal(), PORTAL_TEXT.water);
+  assert.equal(mk('aboard', false).followRefusal(), PORTAL_TEXT.aboard);
+  assert.equal(mk(null, true).followRefusal(), ROYAL_TEXT.seated);
+  assert.equal(await mk('aboard', false).followHome({ pixel: { x: 1, y: 2 }, name: 'x', besideAt: () => null }), false);
+  assert.equal(mk(null, false).followRefusal(), null);
+});
+test('the world gives the homing star the Portal Stone\'s water and aboard check and the seated rider', () => {
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  const line = world.split('\n').find((l) => l.includes('royalWagon = createRoyalWagonHost('));
+  assert.match(line, /afloat: \(\) => portalAfloatNow\(\)/);
+  assert.match(line, /seated: \(\) => !!wagonRiders\?\.seated\(\)/);
+  const tw = readFileSync(new URL('../src/travel/travelMapWorld.js', import.meta.url), 'utf8');
+  assert.match(tw, /const afloat = portalAfloatNow\(\);\n\s+if \(afloat\) return PORTAL_TEXT\[afloat\];/, 'the Portal Stone asks the same check');
 });

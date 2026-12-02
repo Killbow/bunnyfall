@@ -62,6 +62,13 @@ export function portalHold({ dead = false, busy = false, duel = false, siege = f
   return null;
 }
 
+/** Why the water holds a portal (or the homing star): swimming first, then a boat or ship underfoot; null when dry. */
+export function portalAfloat({ swimming = false, aboard = false } = {}) {
+  if (swimming) return 'water';
+  if (aboard) return 'aboard';
+  return null;
+}
+
 export const portalStoneLines = () => [
   'Opens a portal to any place on the map.',
   `It stays open for ${Math.round(PORTAL_OPEN_MS / 1000)} seconds, and anyone can step through.`,

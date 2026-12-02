@@ -4,7 +4,7 @@
 // service's unit: whole seconds since the epoch.
 import { WAGON_MODE } from '../../travel/horseCartLaw.js';
 import { ROYAL_TEXT, homingBringsParty } from '../../net/royalWagon/royalWagonLaw.js';
-import { PORTAL_HOLD_TEXT } from '../../travel/portalStone.js';
+import { PORTAL_HOLD_TEXT, PORTAL_TEXT } from '../../travel/portalStone.js';
 import { doorFor } from '../../world/wagonModels.js';
 import { NATIVE_PER_M } from '../../travel/travelDungeons.js';
 import { worldCoordToMapPixel } from '../../world/streamingWorld.js';
@@ -13,15 +13,20 @@ import { accountRefusalText } from '../../net/accountClient.js';
 import { t } from '../../ui/textManager.js';
 
 /** @type {Record<string, string>} */
-const HOMING_TEXT = { ...ROYAL_TEXT, ...PORTAL_HOLD_TEXT };
+const HOMING_TEXT = { ...ROYAL_TEXT, ...PORTAL_HOLD_TEXT, water: PORTAL_TEXT.water, aboard: PORTAL_TEXT.aboard };
+/** The words for a homing refusal key (homingRefusal's, or a follower's hold), or null for none. @param {string | null} why */
+export const homingText = (why) => (why ? HOMING_TEXT[why] ?? PORTAL_HOLD_TEXT.busy : null);
 const FAILED = () => t('royal.homing.failed', 'The homing star could not be read right now.');
 
 /**
- * Why the Homing star cannot be used now, or null. `readyAt` and `now` are both seconds since the epoch.
- * @param {{ hold: string | null, inEvent: boolean, park: any, kind: string | null, tier: number, readyAt: number, now: number }} p
+ * Why the Homing star cannot be used now, or null. `readyAt` and `now` are both seconds since the epoch. As a Portal
+ * Stone, it is held in the water and aboard a boat or ship (`afloat`, portalAfloat), and while I sit in a wagon.
+ * @param {{ hold: string | null, afloat?: string | null, seated?: boolean, inEvent: boolean, park: any, kind: string | null, tier: number, readyAt: number, now: number }} p
  */
-export function homingRefusal({ hold, inEvent, park, kind, tier, readyAt, now }) {
+export function homingRefusal({ hold, afloat = null, seated = false, inEvent, park, kind, tier, readyAt, now }) {
   if (hold) return hold;
+  if (afloat) return afloat;
+  if (seated) return 'seated';
   if (inEvent) return 'event';
   if (!park || park.Mode !== WAGON_MODE.Deployed || kind !== 'royal') return 'no-wagon';
   if (!(tier > 0)) return 'no-tier';
@@ -69,12 +74,13 @@ export function homingWait(seconds) {
  * one to ask, or words when it cannot ask now. The round calls `launch` as it sets out, so the stamp is spent then.
  * @typedef {NonNullable<ReturnType<typeof homingDoor>>} HomingDoor
  * @param {{ state: { tiers: () => { homing: number }, homingReadyAt: () => number, adopt: (a: any) => void, refresh: () => Promise<void> },
- *   api: { homing: () => Promise<any> }, hold: () => (string | null), inEvent: (door: any) => boolean, park: () => any,
+ *   api: { homing: () => Promise<any> }, hold: () => (string | null), afloat?: () => (string | null), seated?: () => boolean,
+ *   inEvent: (door: any) => boolean, park: () => any,
  *   kind: () => (string | null), nowS: () => number, gate?: (pixel: { x: number, y: number }) => boolean,
  *   go: (door: HomingDoor) => Promise<boolean>,
  *   party?: ((door: HomingDoor, round: { launch: () => Promise<{ ok: boolean, text: string | null }>, refuse: () => (string | null) }) => (boolean | string)) | null }} deps
  */
-export function createHomingStar({ state, api, hold, inEvent, park, kind, nowS, gate = () => false, go, party = null }) {
+export function createHomingStar({ state, api, hold, afloat = () => null, seated = () => false, inEvent, park, kind, nowS, gate = () => false, go, party = null }) {
   let busy = false;
   const tier = () => state.tiers().homing;
   const left = () => state.homingReadyAt() - nowS();
@@ -84,7 +90,7 @@ export function createHomingStar({ state, api, hold, inEvent, park, kind, nowS, 
   function check() {
     if (busy) return { text: HOMING_TEXT.busy, door: null };
     const p = park(), door = homingDoor(p);
-    const no = homingRefusal({ hold: hold(), inEvent: inEvent(door), park: p, kind: kind(), tier: tier(), readyAt: state.homingReadyAt(), now: nowS() });
+    const no = homingRefusal({ hold: hold(), afloat: afloat(), seated: seated(), inEvent: inEvent(door), park: p, kind: kind(), tier: tier(), readyAt: state.homingReadyAt(), now: nowS() });
     if (no) return { text: HOMING_TEXT[no] ?? FAILED(), door };
     return { text: door ? null : HOMING_TEXT['no-wagon'], door };
   }

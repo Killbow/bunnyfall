@@ -7,9 +7,8 @@
 // (homingStar.js) to its parked door.
 import { createRoyalState } from './royalState.js';
 import { royalRuns, nextTierCost, royalAvoid, ROYAL_TEXT } from '../../net/royalWagon/royalWagonLaw.js';
-import { PORTAL_HOLD_TEXT } from '../../travel/portalStone.js';
 import { PARTY_TRAVEL_TEXT } from '../../party/partyTravelLaw.js';
-import { createHomingStar, homingLanding } from './homingStar.js';
+import { createHomingStar, homingLanding, homingText } from './homingStar.js';
 import { eventGroundAt } from '../../worldEvents/eventGround.js';
 import { activeWagonKind } from '../../travel/wagonKinds.js';
 import { payableOf, walletReserve } from '../../net/realmGoldLaw.js';
@@ -27,7 +26,7 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your royal wagon');
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
  *   player: () => any, character: () => (string | null), pay: (n: number) => ((() => void) | void), credit: (n: number) => void,
  *   room: () => any, visit: () => any, fromNative: (p: number[]) => number[], say: (s: string) => void, show: (w: any) => void,
- *   wagonGoes?: () => boolean, hold?: () => (string | null), park?: () => any, feet?: () => (number[] | null), collider?: () => any,
+ *   wagonGoes?: () => boolean, hold?: () => (string | null), afloat?: () => (string | null), seated?: () => boolean, park?: () => any, feet?: () => (number[] | null), collider?: () => any,
  *   localOf?: (x: number, z: number) => number[], gate?: (pixel: { x: number, y: number }) => boolean,
  *   hcc?: () => any, jump?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any>,
  *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
@@ -45,7 +44,7 @@ export function createRoyalWagonHost(deps) {
   const now = deps.now ?? (() => Date.now());
   const homing = createHomingStar({
     state, api: { homing: deps.api.homing ?? (async () => ({ ok: false, error: 'server' })) },
-    hold: deps.hold ?? (() => null), park: deps.park ?? (() => null), kind, nowS: () => Math.floor(now() / 1000),
+    hold: deps.hold ?? (() => null), afloat: deps.afloat, seated: deps.seated, park: deps.park ?? (() => null), kind, nowS: () => Math.floor(now() / 1000),
     // Standing on an event's ground, or a wagon parked on one, holds the star (eventGround.js, scene coordinates).
     inEvent: (door) => !!eventGroundAt(deps.feet?.() ?? null) || !!(door && deps.localOf && eventGroundAt(sceneAt(door))),
     gate: deps.gate,
@@ -71,8 +70,8 @@ export function createRoyalWagonHost(deps) {
    * a homing round is off, whatever the leader's pose says (partyTravel.js never asks it then). */
   function followRefusal() {
     if (!runs()) return PARTY_TRAVEL_TEXT.off;
-    const hold = deps.hold?.() ?? null;
-    if (hold) return /** @type {Record<string, string>} */ (PORTAL_HOLD_TEXT)[hold] ?? PORTAL_HOLD_TEXT.busy;
+    const why = deps.hold?.() || deps.afloat?.() || (deps.seated?.() ? 'seated' : null);
+    if (why) return homingText(why);
     return eventGroundAt(deps.feet?.() ?? null) ? ROYAL_TEXT.event : null;
   }
   /**

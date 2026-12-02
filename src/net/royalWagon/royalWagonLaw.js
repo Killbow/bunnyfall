@@ -32,6 +32,7 @@ export const ROYAL_TEXT = Object.freeze({
   'no-tier': 'Buy the Homing star first.',
   event: 'The Star Reader is quiet while the sky is falling.',
   'realm-only': 'The Star Reader works only in the realm.',
+  seated: 'Get down from the wagon you ride in first.',
 });
 
 export const royalRuns = () => contentOn('royalWagon');
