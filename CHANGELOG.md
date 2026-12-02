@@ -5,7 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
-- New: Custom paperdolls can now change while you play: each character has its own default and can switch skins on their own when riding, swimming, drawing a weapon, resting, indoors, in a dungeon, in town or at night. Pick one by hand from the new Looks button by your paperdoll, with `/skin <name>`, or with a paperdoll ring you can bind in Key bindings. Players near you see the change in a moment, and a rider wearing a skin now sits on their horse.
+- New: Custom paperdolls can now change while you play: each character has its own default and can switch skins on their own when riding, swimming, drawing a weapon, resting, indoors, in a dungeon, in town or at night. Pick one by hand from the new Looks button by your paperdoll, with `/skin <name>`, or with a paperdoll ring you can bind in Key bindings. Players near you see the change in a moment, and a rider wearing a skin now sits on their horse (in the zoomed-out travel view they still stand, for now).
 
 ## 2026-12-01
 

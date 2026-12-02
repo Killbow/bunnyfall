@@ -26,7 +26,7 @@ invariants:
   - "`createSkinLooks` (`src/characters/skinLooks.js`) applies a new look only after it has held `SKIN_SETTLE_MS` (2000 ms). A hand pick holds until the matched situation changes. Looks cache locally under `bunnyfall.skinLooks.<charId>`, and `currentSkinLooks()` returns the live instance."
   - "`skin_looks` (migration 0231) is read and written through `/v1/skins/looks/get` and `/v1/skins/looks/set`, and a skin ban clears a player's looks."
   - "`peerLook` (`src/net/remotePlayers.js`) keeps a peer's previous skin for up to `SKIN_HOLD_MS` (8000 ms) while the new art loads, and `skinArtState` reports `failed` when it cannot."
-  - "`createSkinRiders` (`src/net/skinRiders.js`) seats a skinned rider on the shipped 3D horse, lifting the doll to the seat, for self and peers."
+  - "`createSkinRiders` (`src/net/skinRiders.js`) seats a skinned rider on the shipped 3D horse, lifting the doll to the seat, for self and peers, but not in the zoomed-out travel view or first person."
   - "`SkinRing` is an unbound-by-default action, and `skinRing` stays closed while the mode wheel is open."
 traps:
   - "Add new look routes to `ROUTES` in `server-account/src/service.js` as well as the handler, or the service answers `not-found`."
