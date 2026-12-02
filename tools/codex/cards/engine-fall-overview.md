@@ -21,7 +21,7 @@ related:
   - engine-fall-boss-and-shards
   - starfall-overview
 invariants:
-  - "`engineFallRuns` reads `contentOn('engineFall')`, which is `false` in `contentOff.js`: no omen, frame or timer runs until it is flipped."
+  - "`engineFallRuns` reads `contentOn('engineFall')`, which is `true` in `contentOff.js` (on since 2026-12-02); off, no omen, frame or timer runs."
   - "A fall comes every `EF_EVERY_MS` (2 h) at :30 UTC (`engineTimes(n)`): omen 10 min before, window closes 30 min after; `engineFallN` picks the current window."
   - "The site is the `engineTally` of one `call` per signed-in account in the first `EF_CALL_MS` (60 s) of the omen: each proposed pixel scores the calls within `EF_CALL_PX` (Chebyshev) of it; ties go to the earliest call, then the lower pixel id."
   - "Waves scale with `engineWaveSize` (the Starfall sum) and the median level of the fighters (`medianLevel`, 1..60); gather 60 s, break 15 s, four waves, lost at 15 min."
@@ -39,7 +39,7 @@ tags:
 
 # Engine Fall: Schedule, Site, Circle and Waves
 
-Engine Fall is an online world event with a red star falling every two hours; it is **switched off** (`engineFall: false`). `engineFallLaw.js` holds the switch, the schedule and the small sums.
+Engine Fall is an online world event with a red star falling every two hours; it is **switched on** (`engineFall: true`, since 2026-12-02). `engineFallLaw.js` holds the switch, the schedule and the small sums.
 
 - **Site:** at the omen each client says `site?` and signed-in clients make one `call`. The relay tallies the calls and tells everyone the site, which the client draws as a red streak, crater (`engineCrater.js`) and a 20 m circle.
 - **Ledger:** `engineLedgerLaw.js` folds words (`in`, `out`, `here`, `kill`, `clear`, `fell`) through phases `waiting`, `gather`, `wave`, `break`, `boss`, then `held`, `lost` or `faded`.
