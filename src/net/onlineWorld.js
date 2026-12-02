@@ -242,7 +242,9 @@ export function createOnlineWorld(shared) {
     const cell = isCellRoom(shared.online.room);
     if (!cell && (!shared.online.isHost() || !isWorldRoom(shared.online.room))) return false;
     // With nobody else in the room the stream is quiet and its next frame is owed full, so a joiner sees all.
-    if (shared.online.othersHere === 0) { shared._foesFullAt = -Infinity; return false; }
+    // A raid I run or have kills in still streams: the relay credits raid kills only up to the raider corpses it
+    // sees in these frames, so a quiet stream would leave the raid open and spawning until it timed out.
+    if (shared.online.othersHere === 0 && !(cell && raidWireWord())) { shared._foesFullAt = -Infinity; return false; }
     if (now - shared._foesSentAt < FOES_MS) return false;
     shared._foesSentAt = now;
     const full = now - shared._foesFullAt >= FOES_FULL_MS;

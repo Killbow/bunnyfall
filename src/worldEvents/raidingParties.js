@@ -498,7 +498,7 @@ export function raidFrame(dt = 0) {
     if (raid.staff) return staffPackStep(raid, liveRaiders(raidKey(raid)).length);
     scheduleNextSpawn(raid.type);
     const standing = liveRaiders(raidKey(raid)).length;
-    if (standing < MAX_RAID_ENEMIES) {
+    if (standing < MAX_RAID_ENEMIES && !raidBeaten(raid)) {
       spawn(raid, 'raider', chooseRaider(raid.type, rnd()));
       if (muster.gathering(raid)) _nextSpawnIn = MUSTER_GATHER_STEP_S;
       return 'raider';
@@ -521,6 +521,10 @@ function expire(now, region) {
 
 export const kindOf = (raid) => (raid.kind ??= raid.staff || host().sites ? raidKindOf(raid) : 'classic');
 const townKills = (raid) => Math.max(raidKillTotal(raid), _relay.get(raidKey(raid))?.n ?? 0);
+// Online, only the relay's ledger closes a raid. Once the kills known here reach the target, no more raiders come
+// while that close is awaited, so a ledger that never closes cannot keep a raid spawning until it times out. Waves
+// end on their own (the leader comes after the last wave).
+export const raidBeaten = (raid) => !raid.staff && raidRelayOn() && kindOf(raid) !== 'waves' && townKills(raid) >= raid.attackAmount;
 const objOf = (raid) => (raid.obj ??= { wave: -1, said: -1, breather: 0, leaderFell: -Infinity, post: undefined, way: undefined, len: 0, guide: 0, trail: null, trailAt: -1, clock: 0, stall: 0, stallK: -1, share: 1, siteAt: -Infinity });
 let _peerObj = new Map();
 let _held = [];
@@ -629,7 +633,7 @@ function letGoAllies(key) {
 function kindPackStep(raid, room, min, max, gapS, near = undefined) {
   const key = raidKey(raid);
   if (_pack && (_pack.key !== key || _pack.left <= 0)) _pack = null;
-  if (room <= 0) { _pack = null; _nextSpawnIn = 1; return 'idle'; }
+  if (room <= 0 || raidBeaten(raid)) { _pack = null; _nextSpawnIn = 1; return 'idle'; }
   if (!_pack) { const size = Math.min(room, rangeInt(min, max + 1, rnd())); _pack = { key, left: size, size, at: null, far: true, near: near ?? staffPackPlayer()?.slice() ?? null, kind: true }; }
   const pack = _pack;
   const o = muster.place(raid, pack.size);

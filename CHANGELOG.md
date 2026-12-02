@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- Fixed: A town raid you fight alone ends again once its raiders are beaten. It kept sending raiders for its whole two hours, leaving hundreds of bodies on the field and slowing the game down.
+
 ## 2026-12-01
 
 - Fixed: In small dungeons, the rift to Sifrit's court no longer opens inside a wall or behind one where nobody can reach it. It now opens in open floor you can walk to (turning down the corridor if you face a wall), sized to fit the room.
