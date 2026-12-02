@@ -39,14 +39,25 @@ export const ROYAL_READER_AT = Object.freeze([0, ROYAL_ROOM.floorY, ROYAL_DOME.z
 /** The clear radius round the reader: its outer ring and a 0.9 m walk. */
 export const ROYAL_WALKWAY = RING_RADII[0] + 0.9;
 if (STAR_READER_BOX.max[0] > RING_RADII[0]) throw new Error('the walkway must clear the reader');
-/** The floor kept clear inside the door, against the right wall. */
-export const ROYAL_DOOR_CLEAR = Object.freeze({ x0: ROYAL_ROOM.halfX - 1, x1: ROYAL_ROOM.halfX, z0: M.door.z0, z1: M.door.z1 });
+// Where the door's centre line meets the walkway's edge, so the lane and the walkway make one clear path.
+const DOOR_MID_Z = (M.door.z0 + M.door.z1) / 2;
+/** The floor kept clear inside the door: a lane from the right wall in to the walkway's edge. */
+export const ROYAL_DOOR_CLEAR = Object.freeze({
+  x0: ROYAL_READER_AT[0] + Math.sqrt(Math.max(0, ROYAL_WALKWAY ** 2 - (DOOR_MID_Z - ROYAL_READER_AT[2]) ** 2)),
+  x1: ROYAL_ROOM.halfX, z0: M.door.z0, z1: M.door.z1,
+});
 // The zones keep this far from the walls (clear of the pillars), and this far from the walkway and the door.
 const ZONE_INSET = 0.2, ZONE_GAP = 0.1;
 /** The two furnishing zones, A at the front and B at the rear, on the floor. */
 export const ROYAL_ZONES = Object.freeze({
   A: Object.freeze({ x0: -ROYAL_ROOM.halfX + ZONE_INSET, x1: ROYAL_ROOM.halfX - ZONE_INSET, z0: Math.max(ROYAL_READER_AT[2] + ROYAL_WALKWAY, ROYAL_DOOR_CLEAR.z1) + ZONE_GAP, z1: ROYAL_ROOM.frontZ - ZONE_INSET }),
   B: Object.freeze({ x0: -ROYAL_ROOM.halfX + ZONE_INSET, x1: ROYAL_ROOM.halfX - ZONE_INSET, z0: ROYAL_ROOM.rearZ + ZONE_INSET, z1: ROYAL_READER_AT[2] - ROYAL_WALKWAY - ZONE_GAP }),
+});
+/** Where furniture may stand (royalFurnish.js): each zone grown out to the walls it touches, so a piece can stand
+ * against a wall; the side next to the walkway stays the zone's own. */
+export const ROYAL_FURNISH = Object.freeze({
+  A: Object.freeze({ x0: -ROYAL_ROOM.halfX, x1: ROYAL_ROOM.halfX, z0: ROYAL_ZONES.A.z0, z1: ROYAL_ROOM.frontZ }),
+  B: Object.freeze({ x0: -ROYAL_ROOM.halfX, x1: ROYAL_ROOM.halfX, z0: ROYAL_ROOM.rearZ, z1: ROYAL_ZONES.B.z1 }),
 });
 /** Where a player steps in: inside the door. */
 export const ROYAL_ENTER = Object.freeze([ROYAL_ROOM.halfX - 0.5, ROYAL_ROOM.floorY, (M.door.z0 + M.door.z1) / 2]);

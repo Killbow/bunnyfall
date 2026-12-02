@@ -1928,7 +1928,7 @@ export function createWorldModes(host) {
     wallet: () => decorWallet(), homeDecor: decorDoor(), character: () => host.decorCharacter?.() ?? null,
     honorAura: host.honorAura, honorMap: host.honorMap,
     social: () => host.social?.() ?? null,   // DECOR-ACCESS: Friends and Party, the lists the row sends
-    charterClear: (pt) => charterClear(pt),   // SEAT-HALL: two metres from the court
+    charterClear: (pt) => charterClear(pt), placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null,   // SEAT-HALL: two metres from the court
     realm: () => host.realmAct ?? null,   // REALM P2.2b: a realm character's piece and its gold, one write on the service
     // DECOR2a: the player's own things - what is carried, one of it out, one back
     pack: () => playerEntity.items ?? [], identity: () => playerEntity, furnishings: () => playerEntity.furnishings ?? [],   // DECOR2b: and what the furnisher delivered

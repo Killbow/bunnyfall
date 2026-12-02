@@ -14,6 +14,8 @@ import { activeWagonKind } from '../../travel/wagonKinds.js';
 import { payableOf, walletReserve } from '../../net/realmGoldLaw.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { starReaderBox } from '../../travel/caravanRoomHost.js';
+import { roomToSaved } from '../../travel/caravanRoom.js';
+import { royalPlaceWhyNot } from './royalFurnish.js';
 import { createRoyalRoomDraw, GAZE_DIM } from './royalRoomDraw.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { starMenuRows, createStarMenu } from '../../ui/starMenuWindow.js';
@@ -235,6 +237,16 @@ export function createRoyalWagonHost(deps) {
     setStargazing,
     /** The interior frame's own room lights scale by this (worldModes.js): GAZE_DIM while stargazing, else 1. */
     roomDim: () => (stargazing() ? GAZE_DIM : 1),
+    /** The decorator's placeOk (decorTool.js whyNotHere): in my own royal room, why a piece may not stand here, or
+     * null. `piece.pos` is from the room's origin and `foot` holds `[dx, dz]` corners, in scene axes; both are turned
+     * into the room's own unturned frame (as turnCaravanScene saves) and judged by royalFurnish.js. */
+    placeOk(/** @type {any} */ piece, /** @type {number[][]} */ foot) {
+      const room = myRoyalRoom();
+      if (!room) return null;
+      const turn = room.turn ?? 0;
+      const corners = (foot ?? []).map(([dx, dz]) => { const p = roomToSaved([dx, 0, dz], turn); return [p[0], p[2]]; });
+      return royalPlaceWhyNot(roomToSaved(piece.pos, turn), corners);
+    },
     roomHoverName: (/** @type {any} */ key) => (key === STAR_READER_KEY && shownRoyalRoom() ? { title: t('royal.reader', 'Star Reader') } : null),
     activateRoom(/** @type {any} */ key) {
       if (key !== STAR_READER_KEY) return false;
