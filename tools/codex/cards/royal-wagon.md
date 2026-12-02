@@ -34,7 +34,7 @@ traps:
   - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays. It is held as a Portal Stone is (`portalHold`, then `portalAfloat`: water, boat, ship) and while seated in a wagon, for leader and members alike."
   - "`royalOk` is the Royal Tourney's relay flag (world148); the wagon's is `royalWagonOk`."
   - "The overland hold-up effect (Security cuts it, `royalHoldUpFactor`) waits for PR #324 and is not wired."
-  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) and room are a first version, to be replaced by the Royal Caravan design."
+  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). `teamLayoutOf` gives four horses, `teamSidesOf` still the rear pair (`horses` 2). The room is still CARAVAN_ROOM."
 dfu: []
 tags:
   - royal-wagon

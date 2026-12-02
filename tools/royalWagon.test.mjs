@@ -8,7 +8,7 @@ import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS
 import { isBound } from '../src/items/itemBound.js';
 import { seatsFor, doorFor, wagonGeometry, buildBakedWagonParts, wagonFaceSkin, rigLengthOf, MEASURED, LIFT } from '../src/world/wagonModels.js';
 import { CARAVAN_ROOM } from '../src/world/caravanRoomModel.js';
-import { TEX, LOOK_RECORDS, lookRecord, wagonLookArt, wagonArt, ROYAL_CABIN } from '../src/world/wagonArt.js';
+import { TEX, LOOK_RECORDS, lookRecord, wagonLookArt, wagonArt } from '../src/world/wagonArt.js';
 import { pointsOf, boxOfPoints } from '../src/world/shipKit.js';
 import { bakeJson } from './shipBake.mjs';
 import { readFileSync } from 'node:fs';
@@ -127,82 +127,55 @@ test('royal.json is the procedural bake and bakes the same again', async () => {
   assert.equal(readFileSync(royalBakeAt, 'utf8'), bakeJson(bakeRoyalWagon()));
   assert.deepEqual(JSON.parse(JSON.stringify(MEASURED.royal)), royalMeasures(bake.parts), 'MEASURED.royal is what the bake prints');
   const roles = new Set(bake.parts.map((p) => p.role));
-  for (const r of ['body', 'bench', 'step', 'axleRear', 'axleFront', 'wheelRearLeft', 'wheelRearRight', 'wheelFrontLeft', 'wheelFrontRight', 'trim', 'canopy', 'orrery']) assert.ok(roles.has(r), r);
-  assert.ok([...roles].some((r) => r.startsWith('banner')));
+  for (const r of ['body', 'lower', 'trim', 'dome', 'domeGlass', 'crown', 'driverBox', 'step', 'supportLeg', 'fender', 'axleRear', 'wheelRearLeft', 'wheelRearRight', 'banner', 'lantern']) assert.ok(roles.has(r), r);
+  assert.ok(![...roles].some((r) => r.startsWith('wheelFront') || r === 'axleFront'));
   for (const p of bake.parts) for (const k of ['role', 'object', 'positions', 'polygons', 'material', 'triangles', 'triangleOf', 'split', 'origin']) assert.ok(k in p, `${p.role}.${k}`);
 });
-test('wagonGeometry takes the royal bake, its wheels stand on the ground and the rear pair is taller', () => {
+test('wagonGeometry takes the royal bake on two wheels that stand on the ground', () => {
   const bake = royalBake();
   const g = wagonGeometry(bake);
-  assert.ok(g.statics && g.bogie && g.wheels.length === 4);
+  assert.ok(g.statics && !g.bogie && g.wheels.length === 2 && g.glass);
   for (const w of bake.parts.filter((p) => p.role.startsWith('wheel'))) assert.ok(Math.abs(boxOfPoints(pointsOf(w)).min[1]) < 1e-3, w.role);
-  const r = (role) => g.wheels.find((w) => w.role === role).radius;
-  assert.ok(r('wheelRearLeft') > r('wheelFrontLeft') + 0.2);
+  assert.ok(Math.abs(g.wheelRadius - 1) < 0.01, `radius ${g.wheelRadius}`);
   const parts = buildBakedWagonParts(g, (m) => m);
   assert.equal(parts.seats.length, 6);
-  assert.ok(parts.door && parts.driver);
+  assert.ok(parts.door && parts.driver && !parts.bogie);
+  assert.ok(parts.wheels.every((w) => !w.front));
 });
-test('the front wheels turn to the steer limit without swinging through the coach', () => {
-  const bake = royalBake(), limit = wagonGeometry(bake).bogie.steerLimit;
-  assert.ok(limit >= 15 && limit < 90, `steer limit ${limit}`);
-  const king = bake.parts.find((p) => p.role === 'axleFront').origin;
-  const turn = (q, deg) => { const a = (deg * Math.PI) / 180, dx = q[0] - king[0], dz = q[2] - king[2]; return [king[0] + dx * Math.cos(a) + dz * Math.sin(a), q[1], king[2] - dx * Math.sin(a) + dz * Math.cos(a)]; };
-  const inBox = (q, b) => [0, 1, 2].every((k) => q[k] > b.min[k] + 1e-3 && q[k] < b.max[k] - 1e-3);
-  const walls = ['body', 'bench'].map((r) => boxOfRole(bake, (x) => x === r));
-  const statics = bake.parts.filter((p) => !p.role.startsWith('wheel') && p.role !== 'axleFront').flatMap(pointsOf);
-  const angles = [];
-  for (let d = 1; d < limit; d++) angles.push(d, -d);
-  angles.push(limit, -limit);
-  for (const wheel of bake.parts.filter((p) => p.role.startsWith('wheelFront'))) {
-    const pts = pointsOf(wheel), [, cy, cz] = wheel.origin, wb = boxOfPoints(pts), r = cy - wb.min[1];
-    for (const deg of angles) {
-      for (const q of pts) for (const b of walls) assert.ok(!inBox(turn(q, deg), b), `${wheel.role} at ${deg} deg enters a wall at ${turn(q, deg)}`);
-      // A static corner inside the turned wheel's drum: turn it back into the wheel's frame.
-      for (const q of statics) {
-        const u = turn(q, -deg);
-        const inside = u[0] > wb.min[0] + 1e-3 && u[0] < wb.max[0] - 1e-3 && Math.hypot(u[1] - cy, u[2] - cz) < r - 1e-3;
-        assert.ok(!inside, `${wheel.role} at ${deg} deg holds a static corner ${q}`);
-      }
-    }
-  }
-});
-test('the royal coach is about 7.6 m long and 2.9 m wide over the wheels, and holds the caravan room', () => {
+test('the royal caravan is 10 m from its cabin\'s rear to the driver\'s box and 4.5 m wide over the wheels, and holds the caravan room', () => {
   const bake = royalBake();
-  const all = boxOfRole(bake, () => true), wheels = boxOfRole(bake, (r) => r.startsWith('wheel'));
-  const long = all.max[2] - all.min[2], wide = wheels.max[0] - wheels.min[0];
-  assert.ok(long > 7.4 && long < 7.8, `length ${long}`);
-  assert.ok(wide > 2.8 && wide < 3.0, `width over the wheels ${wide}`);
+  const all = boxOfRole(bake, () => true), wheels = boxOfRole(bake, (r) => r.startsWith('wheel') || r === 'fender');
   const body = boxOfRole(bake, (r) => r === 'body'), m = MEASURED.royal;
-  assert.ok(Math.abs(body.min[2] - m.rearZ) < 1e-3 && Math.abs(body.max[2] - m.bedZ[1]) < 1e-3);
+  const long = all.max[2] - body.min[2], wide = wheels.max[0] - wheels.min[0];
+  assert.ok(Math.abs(long - 10) < 0.15, `length ${long}`);
+  assert.ok(Math.abs(wide - 4.5) < 0.1, `width over the wheels ${wide}`);
+  assert.ok(Math.abs(body.min[2] - m.rearZ) < 1e-3 && Math.abs(body.max[2] - m.frontZ) < 1e-3);
+  assert.ok(Math.abs(all.max[2] - m.noseZ) < 1e-3);
+  // The caravan's room (the royal kind's until its own) fits the cabin's floor plan.
   const R = CARAVAN_ROOM;
-  assert.ok(body.min[0] < -R.halfX && body.max[0] > R.halfX && body.min[2] < R.rearZ && body.max[2] > R.frontZ && body.max[1] > R.peakY + LIFT);
-  assert.ok(Math.abs(all.max[2] - m.frontZ) < 1e-3);
-  assert.ok(Math.abs(WAGON_KINDS.royal.hitch - m.frontZ - (WAGON_KINDS.caravan.hitch - MEASURED.caravan.frontZ)) < 1e-6);
+  assert.ok(body.min[0] < -R.halfX && body.max[0] > R.halfX && body.min[2] < R.rearZ && body.max[2] > R.frontZ);
+  assert.ok(WAGON_KINDS.royal.hitch > m.noseZ + 1, 'the team stands clear of the driver\'s box');
   assert.ok(Number.isFinite(rigLengthOf('royal')) && rigLengthOf('royal') > rigLengthOf('caravan'));
 });
-test('the royal door is at the rear and its seats stand beside the cabin and on the roof behind the orrery', () => {
+test('the royal door is on the right and its seats stand along the cabin\'s walls', () => {
   const m = MEASURED.royal, door = doorFor('royal');
-  assert.equal(door.yaw, 180);
-  assert.ok(door.step[2] < m.rearZ && door.step[0] === 0);
+  assert.equal(door.yaw, 90);
+  assert.ok(door.step[0] > m.door.x && door.step[2] > m.door.z0 && door.step[2] < m.door.z1, JSON.stringify(door));
   const seats = seatsFor('royal');
-  for (const s of seats) assert.ok(s.feet[1] + LIFT >= m.floorY - 1e-6, JSON.stringify(s));
-  for (const s of seats.slice(0, 4)) {
-    assert.ok(Math.abs(s.feet[0]) > m.sideX && Math.abs(s.feet[0]) < m.boardX, JSON.stringify(s));
-    assert.ok(s.feet[2] > m.bedZ[0] && s.feet[2] < m.bedZ[1]);
-    assert.equal(Math.sign(s.yaw), Math.sign(s.feet[0]));
-  }
-  for (const s of seats.slice(4)) {
-    assert.ok(Math.abs(s.feet[0]) < m.sideX && s.feet[1] + LIFT > m.eavesY, JSON.stringify(s));
-    assert.ok(s.feet[2] < m.orrery[2] && s.yaw === 0);
+  assert.equal(seats.length, 6);
+  for (const s of seats) {
+    assert.ok(Math.abs(s.feet[1] + LIFT - m.floorY) < 1e-6, JSON.stringify(s));
+    assert.ok(Math.abs(s.feet[0]) < m.innerX && s.feet[2] > m.rearZ && s.feet[2] < m.frontZ, JSON.stringify(s));
+    assert.equal(Math.sign(s.yaw), -Math.sign(s.feet[0]), 'facing in');
   }
 });
-test('the royal coach dresses in its own records, and each outside look repaints them', () => {
+test('the royal caravan dresses in its own records, and each outside look repaints them', () => {
   const skin = (role, n, c) => wagonFaceSkin('royal', role, n, c);
   const m = MEASURED.royal;
-  assert.equal(skin('body', [1, 0, 0], [m.sideX, 2, 2]).rec, TEX.royalSide);
-  assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]).rec, TEX.royalRear);
-  assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]).rec, TEX.gilt);
-  assert.equal(skin('orrery', [0, 1, 0], m.orrery).rec, TEX.jewel);
+  assert.equal(skin('body', [1, 0, 0], [m.sideX, 2, 2]).rec, TEX.rcWall);
+  assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]).rec, TEX.rcEnd);
+  assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]).rec, TEX.rcTrim);
+  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4.5, 2.35]).rec, TEX.rcGlass);
   assert.deepEqual(LOOK_RECORDS.royal, [TEX.rcWall, TEX.rcEnd, TEX.rcCaparison, TEX.rcBanner]);
   const names = outsideLooksOf('royal');
   assert.notDeepEqual([...names], [...outsideLooksOf('caravan')]);
@@ -210,10 +183,10 @@ test('the royal coach dresses in its own records, and each outside look repaints
     const art = wagonLookArt('royal', i, names[i]);
     assert.deepEqual(art.map(([rec]) => rec), LOOK_RECORDS.royal.map((rec) => lookRecord(rec, i)));
   }
-  const c = ROYAL_CABIN;
-  assert.deepEqual([c.baseY, c.eavesY, c.peakY, c.halfX, c.panelM * 2], [m.baseY, m.eavesY, m.endTopY, m.sideX, m.bedZ[1] - m.bedZ[0]]);
+  const used = new Set(wagonGeometry(royalBake()).statics.slots.map((s) => s.record));
+  for (const k of ['rcWall', 'rcEnd', 'rcLower', 'rcTrim', 'rcBrass', 'rcWheel', 'rcBanner', 'rcLantern']) assert.ok(used.has(TEX[k]), k);
   const recs = new Set(wagonArt().map(([rec]) => rec));
-  for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(recs.has(TEX[k]), k);
+  for (const k of ['rcWall', 'rcLower', 'rcEnd', 'rcTrim', 'rcBrass', 'rcGlass', 'rcBanner', 'rcWheel', 'rcLantern']) assert.ok(recs.has(TEX[k]), k);
 });
 
 // Task 6: the client api group and the royal state.
@@ -504,16 +477,16 @@ test('homing refuses in order and asks nothing of the server when refused', () =
   assert.equal(homingRefusal({ ...ok, readyAt: 1 }), null, 'ready at the second it names (both in seconds)');
   assert.equal(homingRefusal({ ...ok, hold: 'busy', tier: 0, inEvent: true }), 'busy', 'the hold comes first');
 });
-test('homing lands behind the wagon at its door, facing it', () => {
+test('homing lands beside the wagon at its right-side door, facing it', () => {
   const park = { Mode: WAGON_MODE.Deployed, WorldX: 100_000, WorldZ: 200_000, HeadingX: 0, HeadingZ: 2 };
-  const d = homingDoor(park);
-  const back = doorFor('royal').step[2] * 40;   // NATIVE_PER_M
-  assert.ok(Math.abs(d.x - 100_000) < 1e-6 && Math.abs(d.z - (200_000 + back)) < 1e-6, JSON.stringify(d));
-  assert.ok(d.z < 200_000, 'the door is behind the wagon');
-  assert.equal(d.yaw, 0);
+  const d = homingDoor(park), [sx, , sz] = doorFor('royal').step.map((v) => v * 40);   // NATIVE_PER_M
+  assert.ok(Math.abs(d.x - (100_000 + sx)) < 1e-6 && Math.abs(d.z - (200_000 + sz)) < 1e-6, JSON.stringify(d));
+  assert.ok(d.x > 100_000, 'the door is on the right of a wagon heading north');
+  assert.ok(Math.abs(d.yaw + Math.PI / 2) < 1e-9, 'facing back in, along -x');
   assert.deepEqual(d.pixel, { x: 3, y: 499 - 6 });
   const east = homingDoor({ ...park, HeadingX: 1, HeadingZ: 0 });
-  assert.ok(east.x < 100_000 && Math.abs(east.z - 200_000) < 1e-6 && Math.abs(east.yaw - Math.PI / 2) < 1e-9);
+  assert.ok(Math.abs(east.x - (100_000 + sz)) < 1e-6 && Math.abs(east.z - (200_000 - sx)) < 1e-6, JSON.stringify(east));
+  assert.ok(Math.abs(east.yaw) < 1e-9);
   assert.equal(homingDoor({ ...park, Mode: WAGON_MODE.FollowingPlayer }), null);
   assert.equal(homingDoor(null), null);
 });

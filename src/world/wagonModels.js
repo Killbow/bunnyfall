@@ -25,16 +25,16 @@ export const WAGON_MODEL_URLS = Object.freeze({
 export const LIFT = NORMAL_GROUND_OFFSET;
 
 export const MEASURED = Object.freeze({
-  cart: Object.freeze({ axleY: 0.5445, floorY: 0.69, innerX: 1.0543, sideX: 1.1589, bedZ: Object.freeze([-0.37, 2.2]), frontZ: 3.14, bottomFront: Object.freeze([0.1452, 2.1778]), bottomBack: Object.freeze([0.6201, -0.4852]) }),
+  cart: Object.freeze({ twoWheel: true, axleY: 0.5445, floorY: 0.69, innerX: 1.0543, sideX: 1.1589, bedZ: Object.freeze([-0.37, 2.2]), frontZ: 3.14, bottomFront: Object.freeze([0.1452, 2.1778]), bottomBack: Object.freeze([0.6201, -0.4852]) }),
   openWagon: Object.freeze({ axleY: 0.7811, floorY: 1.0142, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.6, 5.0]), frontZ: 5.65, frontAxle: Object.freeze([0, 0.824, 3.8659]), bench: Object.freeze({ y: 1.54, z: 5.28 }) }),
   caravan: Object.freeze({ axleY: 0.7811, floorY: 0.9425, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.7077, 5.1164]), frontZ: 6.25, frontAxle: Object.freeze([0, 0.824, 3.8659]), rearZ: -0.7077, endTopY: 3.5166, bench: Object.freeze({ y: 2.476, z: 5.49 }) }),
-  // Printed by tools/bakeRoyalWagon.mjs. `sideX` is the cabin's wall, `boardX` its running boards' edge, `baseY` and
-  // `eavesY` the cabin's foot and eaves; `seats` are [x, feet y, z, yaw], four on the boards and two on the roof.
+  // Printed by tools/bakeRoyalWagon.mjs. Two wheels and a support leg (`leg`, its foot); `frontZ` is the cabin's front and
+  // `noseZ` the driver's box front. `door` is on the right side; `seats` are [x, feet y, z, yaw] along the cabin's walls.
   royal: Object.freeze({
-    axleY: 0.98, floorY: 0.9425, innerX: 1.27, sideX: 1.33, boardX: 1.8, bedZ: Object.freeze([-0.72, 5.12]), frontZ: 6.48, frontAxle: Object.freeze([0, 0.44, 5.85]),
-    rearZ: -0.72, endTopY: 3.52, baseY: 0.88, eavesY: 3.08, bench: Object.freeze({ y: 2.62, z: 5.56 }), orrery: Object.freeze([0, 4.36, 3.4]),
-    banner: Object.freeze({ z: Object.freeze([-0.87, -0.4]), y: Object.freeze([3.55, 4.28]) }),
-    seats: Object.freeze([[-1.47, 0.9425, 2.2, -90], [1.47, 0.9425, 2.2, 90], [-1.47, 0.9425, 4.6, -90], [1.47, 0.9425, 4.6, 90], [-0.4, 3.7652, 1.84, 0], [0.4, 3.7652, 1.84, 0]].map((s) => Object.freeze(s))),
+    twoWheel: true, axleY: 1, floorY: 0.62, innerX: 1.77, sideX: 1.85, overX: 2.25, bedZ: Object.freeze([-1.8, 6.5]), frontZ: 6.5, rearZ: -1.8, noseZ: 8.2,
+    eavesY: 3.1, domeY: 4.6, crownY: 5, dome: Object.freeze({ y: 3.25, rx: 1.55, rz: 2.4 }), leg: Object.freeze([0, 0.25, 5.9]),
+    door: Object.freeze({ x: 1.9, z0: 3.25, z1: 4.15, stepY: 0.2723 }), bench: Object.freeze({ y: 1.7, z: 7.15 }),
+    seats: Object.freeze([[-1.35, 0.62, -1, 90], [-1.35, 0.62, 0.5, 90], [-1.35, 0.62, 5.7, 90], [1.35, 0.62, -1, -90], [1.35, 0.62, 0.5, -90], [1.35, 0.62, 5.7, -90]].map((x) => Object.freeze(x))),
   }),
 });
 
@@ -42,6 +42,22 @@ export const CART_REST_PITCH_DEG = (() => {
   const { bottomFront: f, bottomBack: b } = MEASURED.cart;
   return (Math.atan2(b[0] - f[0], f[1] - b[1]) * 180) / Math.PI;
 })();
+
+/** Whether the kind runs on two wheels only, with no front axle or bogie. */
+export const isTwoWheel = (kind) => MEASURED[kind]?.twoWheel === true;
+
+/**
+ * The pitch in degrees a two-wheeled kind rests at, nose down about its axle: the cart on its shafts; the royal caravan
+ * until its support leg's foot meets the ground while the wheel stands on it. 0 for the four-wheeled kinds.
+ * @param {string} kind
+ */
+export function restPitchOf(kind) {
+  if (kind === 'cart') return CART_REST_PITCH_DEG;
+  const m = MEASURED[kind];
+  if (!isTwoWheel(kind) || !m?.leg) return 0;
+  const dy = m.axleY - m.leg[1], z = m.leg[2], R = Math.hypot(dy, z);
+  return ((Math.atan2(z, dy) - Math.acos(m.axleY / R)) * 180) / Math.PI;
+}
 
 const CART_LEVEL = quatAngleAxis(-CART_REST_PITCH_DEG, [1, 0, 0]);
 /**
@@ -73,39 +89,51 @@ export function wagonFaceSkin(kind, role, n, c, pivot = null, R = 1) {
   return layFace(kind, role, n, c, pivot, R);
 }
 
-const ROYAL_SIDE_PANELS = 2;
-function royalFace(role, n, c, pivot, R) {
-  const m = MEASURED.royal;
-  const tiled = (rec) => ({ rec, uv: (p) => planarUv(p, n, WAGON_TILE[keyOf(rec)]) });
-  if (role.startsWith('wheel')) {
-    const d = pivot ? Math.hypot(c[1] - pivot[1], c[2] - pivot[2]) : 0;
-    return tiled(d > R - 0.045 ? TEX.tyre : d < 0.16 ? TEX.gilt : TEX.royalWheel);
-  }
-  if (role.startsWith('axle')) return tiled(TEX.beam);
-  if (role === 'trim') return tiled(TEX.gilt);
-  if (role === 'orrery') return tiled(Math.hypot(c[0] - m.orrery[0], c[1] - m.orrery[1], c[2] - m.orrery[2]) < 0.12 ? TEX.jewel : TEX.gilt);
-  if (role.startsWith('banner')) {
-    const [z0, z1] = m.banner.z, [y0, y1] = m.banner.y;
-    return { rec: TEX.royalBanner, uv: (p) => [(p[2] - z0) / (z1 - z0), (p[1] - y0) / (y1 - y0)] };
-  }
-  const up = n[1] > 0.7, down = n[1] < -0.7;
-  if (role === 'canopy') return tiled(down ? TEX.beam : TEX.royalRoof);
-  if (role === 'bench' && up) return tiled(TEX.bench);
-  if (role === 'step') return tiled(up ? TEX.bench : TEX.beam);
-  if (down) return tiled(TEX.beam);
-  if (Math.abs(n[2]) > 0.7) {
+// The royal caravan's skin: the rc* pictures of src/world/royalCaravanArt.js. The cabin's foot and waist are the bake's
+// BASE and WAIST (tools/bakeRoyalWagon.mjs); the wall and end pictures span foot to eaves, so their gold waist line lands
+// on the lower panels' top, and a side carries four panels.
+const ROYAL_SKIN = Object.freeze({ baseY: 0.5, waistY: 1.3, sidePanels: 4, recess: 0.07, banner: Object.freeze({ inset: 0.12, long: 0.6, y: Object.freeze([3.6, 4.4]) }) });
+function royalFace(role, n, c) {
+  const m = MEASURED.royal, K = ROYAL_SKIN;
+  const tiled = (rec, tile = [1, 1]) => ({ rec, uv: (p) => planarUv(p, n, tile) });
+  const fit = (rec, y0, y1) => {
+    if (Math.abs(n[0]) >= Math.abs(n[2])) {
+      const tile = (m.frontZ - m.rearZ) / K.sidePanels;
+      return { rec, uv: (p) => [(n[0] >= 0 ? p[2] - m.rearZ : m.frontZ - p[2]) / tile, (p[1] - y0) / (y1 - y0)] };
+    }
     const sign = n[2] > 0 ? -1 : 1;
-    return { rec: n[2] > 0 ? TEX.royalFront : TEX.royalRear, uv: (p) => [0.5 + (sign * p[0]) / (2 * m.sideX), (p[1] - m.baseY) / (m.endTopY - m.baseY)] };
+    return { rec, uv: (p) => [0.5 + (sign * p[0]) / (2 * m.sideX), (p[1] - y0) / (y1 - y0)] };
+  };
+  const side = Math.abs(n[0]) > 0.6, end = Math.abs(n[2]) > 0.6;
+  if (role.startsWith('wheel')) return tiled(TEX.rcWheel, WAGON_TILE.rcWheel);
+  if (role === 'domeGlass') return tiled(TEX.rcGlass, [2, 2]);
+  if (role === 'trim') return tiled(TEX.rcTrim, WAGON_TILE.rcTrim);
+  if (role === 'dome' || role === 'crown' || role === 'supportLeg' || role.startsWith('axle')) return tiled(TEX.rcBrass, WAGON_TILE.rcBrass);
+  if (role === 'step' || role === 'driverBox') return tiled(TEX.rcWheel, WAGON_TILE.rcWheel);
+  if (role === 'fender') return tiled(TEX.rcLower, [1.2, 1.2]);
+  if (role === 'lantern') return tiled(TEX.rcLantern, [0.3, 0.3]);
+  if (role === 'banner') {
+    const { inset, long, y: [y0, y1] } = K.banner, rear = c[2] < (m.rearZ + m.frontZ) / 2, pole = rear ? m.rearZ + inset : m.frontZ - inset;
+    return { rec: TEX.rcBanner, uv: (p) => [Math.abs(p[2] - pole) / long, (p[1] - y0) / (y1 - y0)] };
   }
-  if (Math.abs(n[0]) > 0.6 && c[1] < m.eavesY) {
-    const [z0, z1] = m.bedZ, tile = (z1 - z0) / ROYAL_SIDE_PANELS;
-    return { rec: TEX.royalSide, uv: (p) => [(n[0] >= 0 ? p[2] - z0 : z1 - p[2]) / tile, (p[1] - m.baseY) / (m.eavesY - m.baseY)] };
+  if (role === 'lower') {
+    if (side || end) return fit(TEX.rcLower, K.baseY, K.waistY);
+    return tiled(TEX.rcLower, [1.6, 1.6]);
   }
-  return tiled(TEX.royalRoof);
+  // The body: the walls, their windows' reveals and panes, the door's leaf, and the roof under the dome.
+  const near = (v, at) => Math.abs(v - at) < K.recess + 0.01;
+  const inSide = near(Math.abs(c[0]), m.sideX - K.recess / 2), inEnd = near(c[2], m.rearZ + K.recess / 2) || near(c[2], m.frontZ - K.recess / 2);
+  if (inSide && side) {
+    if (Math.abs(c[0]) >= m.sideX - 0.02) return fit(TEX.rcWall, K.baseY, m.eavesY);
+    return c[0] > 0 && c[2] > m.door.z0 && c[2] < m.door.z1 ? fit(TEX.rcLower, m.floorY, m.eavesY) : tiled(TEX.rcGlass);
+  }
+  if (inEnd && end) return c[2] <= m.rearZ + 0.02 || c[2] >= m.frontZ - 0.02 ? fit(TEX.rcEnd, K.baseY, m.eavesY) : tiled(TEX.rcGlass);
+  if (inSide || inEnd) return tiled(TEX.rcTrim, WAGON_TILE.rcTrim);
+  return tiled(TEX.rcLower, [1.6, 1.6]);
 }
 
 function layFace(kind, role, n, c, pivot = null, R = 1) {
-  if (kind === 'royal') return royalFace(role, n, c, pivot, R);
+  if (kind === 'royal') return royalFace(role, n, c);
   const tiled = (rec, key = keyOf(rec)) => ({ rec, uv: (p) => planarUv(p, n, WAGON_TILE[key]) });
   const banded = (name) => ({ band: BANDS[name], u: name === 'caravanSide' ? (p) => caravanSideU(p, n) : (p) => planarUv(p, n, [WAGON_TILE[name][0], 1])[0] });
   const up = n[1] > 0.7, down = n[1] < -0.7, side = Math.abs(n[0]) > 0.7, end = Math.abs(n[2]) > 0.7;
@@ -146,14 +174,22 @@ function lifted(g, dy = -LIFT) {
   return g;
 }
 
+// The pole and the swingletrees. A four-wheeled kind's pole rides its bogie from the front axle; the royal caravan's runs
+// from under the cabin's front to the leaders' collars, with a yoke and a swingletree for each pair of `teamLayoutOf`.
+const ROYAL_POLE_Y = 0.78;
 function poleGeometry(bench, kind) {
-  const ax = MEASURED[kind].frontAxle, hitch = WAGON_KINDS[kind].hitch;
-  const tip = [0, TEAM.yokeY, hitch + TEAM.poleTip], tree = TEAM.tree, tz = hitch - tree.back;
+  const hitch = WAGON_KINDS[kind].hitch, tree = TEAM.tree, beam = { tile: WAGON_TILE.beam };
+  const pairs = [...new Set(teamLayoutOf(kind).map((t) => t.back))];
+  const lead = hitch - Math.min(...pairs), tip = [0, TEAM.yokeY, lead + TEAM.poleTip];
+  const ax = isTwoWheel(kind) ? [0, ROYAL_POLE_Y, MEASURED[kind].frontZ] : MEASURED[kind].frontAxle;
   prism(bench, TEX.beam, [0, ax[1], ax[2]], tip, 0.07, 0.05, 6, { tileV: WAGON_TILE.beam[1] });
-  box(bench, TEX.beam, [0, tip[1], tip[2]], [TEAM.side - TEAM.collar[0] - 0.05, 0.025, 0.025], { tile: WAGON_TILE.beam });
-  box(bench, TEX.beam, [0, tree.y, tz], [TEAM.side, 0.03, 0.03], { tile: WAGON_TILE.beam });
-  for (const s of [-1, 1]) box(bench, TEX.beam, [s * TEAM.side, tree.y, tz - 0.04], [tree.half, 0.025, 0.025], { tile: WAGON_TILE.beam });
-  for (const s of [-1, 1]) prism(bench, TEX.beam, [s * 0.7, ax[1], ax[2] - 0.05], [0, 0.88, ax[2] + 1.0], 0.035, 0.035, 5, { tileV: WAGON_TILE.beam[1] });
+  for (const back of pairs) {
+    const at = hitch - back, tz = at - tree.back;
+    box(bench, TEX.beam, [0, TEAM.yokeY, at + TEAM.poleTip], [TEAM.side - TEAM.collar[0] - 0.05, 0.025, 0.025], beam);
+    box(bench, TEX.beam, [0, tree.y, tz], [TEAM.side, 0.03, 0.03], beam);
+    for (const s of [-1, 1]) box(bench, TEX.beam, [s * TEAM.side, tree.y, tz - 0.04], [tree.half, 0.025, 0.025], beam);
+  }
+  if (!isTwoWheel(kind)) for (const s of [-1, 1]) prism(bench, TEX.beam, [s * 0.7, ax[1], ax[2] - 0.05], [0, 0.88, ax[2] + 1.0], 0.035, 0.035, 5, { tileV: WAGON_TILE.beam[1] });
   prism(bench, TEX.iron, [0, tip[1], tip[2]], [0, tip[1], tip[2] + 0.2], 0.04, 0.025, 6);
 }
 
@@ -166,6 +202,15 @@ export const TEAM = Object.freeze({
   poleTip: 0.5, yokeY: 1.15,
 });
 export const teamSidesOf = (kind) => (WAGON_KINDS[kind]?.horses === 2 ? [-TEAM.side, TEAM.side] : [0]);
+// The royal caravan's leaders stand this far ahead of its rear pair, along the one pole.
+export const ROYAL_LEADERS_AHEAD = 5;
+const ROYAL_TEAM = Object.freeze([0, -ROYAL_LEADERS_AHEAD].flatMap((back) => [-TEAM.side, TEAM.side].map((x) => Object.freeze({ x, back }))));
+/**
+ * Every horse's place in the team: `x` across and `back` metres behind the hitch (negative is ahead of it). The royal
+ * caravan has two pairs on its pole; `teamSidesOf` still gives the pair the game harnesses today.
+ * @param {string} kind
+ */
+export const teamLayoutOf = (kind) => (kind === 'royal' ? ROYAL_TEAM : Object.freeze(teamSidesOf(kind).map((x) => Object.freeze({ x, back: 0 }))));
 export function driverSeatFor(kind) {
   const b = MEASURED[kind]?.bench;
   if (!b) return null;
@@ -221,7 +266,8 @@ export function wagonGeometry(bake) {
   const kind = bake?.wagon;
   if (!WAGON_KINDS[kind] || !Array.isArray(bake.parts)) throw new Error(`no wagon's bake (${kind})`);
   const statics = new MeshBench(WAGON_ARCHIVE);
-  const front = kind !== 'cart' ? new MeshBench(WAGON_ARCHIVE) : null;
+  const front = !isTwoWheel(kind) ? new MeshBench(WAGON_ARCHIVE) : null;
+  const glass = kind === 'royal' ? new MeshBench(WAGON_ARCHIVE) : null;
   const wheels = [];
   let radius = 0, rear = 0, rearZ = 0, kingpin = null, axleBox = null, shellBox = null;
   for (const part of bake.parts) {
@@ -236,6 +282,8 @@ export function wagonGeometry(bake) {
       benchPart(front, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
       kingpin = part.origin;
       axleBox = boxOfPoints(pointsOf(part));
+    } else if (glass && part.role === 'domeGlass') {
+      benchPart(glass, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
     } else {
       benchPart(statics, part, { offset: [0, 0, 0], role: part.role, keep: null, skin: (role, n, c) => wagonFaceSkin(kind, role, n, c) });
       if (part.role === 'body' && MEASURED[kind]?.bench) shellBox = boxOfPoints(pointsOf(part));
@@ -244,10 +292,11 @@ export function wagonGeometry(bake) {
   if (rear !== 2) throw new Error(`the ${kind} has ${rear} rear wheels`);
   if (front && !kingpin) throw new Error(`the ${kind} has no front axle`);
   if (front) poleGeometry(front, kind);
+  else if (teamSidesOf(kind).length === 2) poleGeometry(statics, kind);
   const reach = axleBox ? { min: [axleBox.min[0], axleBox.min[1] - LIFT, axleBox.min[2]], max: [axleBox.max[0], axleBox.max[1] - LIFT, axleBox.max[2]] } : null;
   const bogie = front ? { geometry: lifted(front.finish()), kingpin: [kingpin[0], kingpin[1] - LIFT, kingpin[2]], wheelbase: kingpin[2] - rearZ, steerLimit: steerLimitOf(bake, kingpin), reach } : null;
   const shell = shellBox ? { min: [shellBox.min[0], shellBox.min[1] - LIFT, shellBox.min[2]], max: [shellBox.max[0], shellBox.max[1] - LIFT, shellBox.max[2]] } : null;
-  return { kind, statics: lifted(statics.finish()), wheels, wheelRadius: radius / 2, bogie, shell };
+  return { kind, statics: lifted(statics.finish()), glass: glass ? lifted(glass.finish()) : null, wheels, wheelRadius: radius / 2, bogie, shell };
 }
 
 function boundsOf(geo) {
@@ -293,6 +342,7 @@ export function seatsFor(kind) {
 export function doorFor(kind) {
   if (!hasWagonRoom(kind)) return null;
   const m = MEASURED[kind];
+  if (m.door) return Object.freeze({ step: Object.freeze([m.door.x + 0.9, -LIFT, (m.door.z0 + m.door.z1) / 2]), yaw: 90 });
   return Object.freeze({ step: Object.freeze([0, -LIFT, m.rearZ - 1.1]), yaw: 180 });
 }
 
@@ -305,7 +355,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
   const rearLeft = wheels.find((w) => w.role === 'wheelRearLeft'), rearRight = wheels.find((w) => w.role === 'wheelRearRight');
   return {
     kind: geo.kind,
-    body: make(geo.statics, `Wagon_${geo.kind}`), shaftLeft: null, shaftRight: null,
+    body: make(geo.statics, `Wagon_${geo.kind}`), glass: geo.glass ? make(geo.glass, `Wagon_${geo.kind}_glass`) : null, shaftLeft: null, shaftRight: null,
     wheelLeft: rearLeft.model, wheelRight: rearRight.model,
     wheelLeftPivot: rearLeft.pivot, wheelRightPivot: rearRight.pivot,
     wheels, wheelRadius: geo.wheelRadius,
@@ -318,7 +368,7 @@ export function buildBakedWagonParts(geo, make = rendererModelOf) {
 }
 
 export function wagonIconModel(geo) {
-  const parts = [geo.statics, ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
+  const parts = [geo.statics, ...(geo.glass ? [geo.glass] : []), ...(geo.bogie ? [geo.bogie.geometry] : []), ...geo.wheels.map((w) => ({ ...w.geometry, positions: w.geometry.positions.map((v, i) => v + w.pivot[i % 3]) }))];
   const groups = new Map();
   for (const g of parts) g.subMeshes.forEach((sm, k) => {
     const rec = g.slots[k].record;

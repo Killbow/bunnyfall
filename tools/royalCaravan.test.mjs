@@ -157,3 +157,105 @@ test('noseZ is the foremost corner, the driver\'s box front', () => {
   assert.equal(m.noseZ, Math.max(...parts.flatMap((p) => p.positions.filter((_, i) => i % 3 === 2))));
   near(m.noseZ, 8.2, 0.1, 'nose');
 });
+
+// Task 3: the loader. Two-wheeled kinds, the royal measures, the four-horse layout and the side door.
+import { wagonGeometry, isTwoWheel, restPitchOf, teamLayoutOf, teamSidesOf, doorFor, pitchedPoint, wagonFaceSkin, buildBakedWagonParts, MEASURED, TEAM, CART_REST_PITCH_DEG } from '../src/world/wagonModels.js';
+import { WAGON_KINDS } from '../src/travel/wagonKinds.js';
+import { REST_PITCH_DEG } from './bakeRoyalWagon.mjs';
+
+const bakeOf = (kind) => JSON.parse(readFileSync(new URL(`../src/assets/wagons/${kind}.json`, import.meta.url), 'utf8'));
+const geoSum = (g) => [g.statics, ...(g.bogie ? [g.bogie.geometry] : []), ...g.wheels.map((w) => w.geometry)]
+  .reduce((a, x) => a + x.positions.reduce((p, v) => p + Math.abs(v), 0) + x.uvs.reduce((p, v) => p + Math.abs(v), 0), 0);
+const counts = (x) => [x.positions.length / 3, x.indices.length];
+
+test("the other kinds' geometry is unchanged", () => {
+  // Recorded before the loader learnt two-wheeled kinds: [vertices, indices] per mesh, and a sum over positions and uvs.
+  const was = {
+    cart: { statics: [204, 204], bogie: null, wheels: [[84, 84], [84, 84]], sum: 1276.883 },
+    openWagon: { statics: [270, 270], bogie: [408, 408], wheels: [[84, 84], [84, 84], [84, 84], [84, 84]], sum: 6689.119 },
+    caravan: { statics: [180, 180], bogie: [408, 408], wheels: [[84, 84], [84, 84], [84, 84], [84, 84]], sum: 6104.502 },
+  };
+  for (const [kind, w] of Object.entries(was)) {
+    const g = wagonGeometry(bakeOf(kind));
+    assert.deepEqual(counts(g.statics), w.statics, kind);
+    assert.deepEqual(g.bogie ? counts(g.bogie.geometry) : null, w.bogie, kind);
+    assert.deepEqual(g.wheels.map((x) => counts(x.geometry)), w.wheels, kind);
+    near(geoSum(g), w.sum, 0.01, kind);
+    assert.equal(g.glass, null, kind);
+  }
+});
+
+test('royal loads as a two-wheeled kind with its glass apart', () => {
+  assert.equal(isTwoWheel('royal'), true);
+  assert.equal(isTwoWheel('cart'), true);
+  assert.equal(isTwoWheel('caravan'), false);
+  assert.equal(isTwoWheel('openWagon'), false);
+  const g = wagonGeometry(bakeOf('royal'));
+  assert.equal(g.wheels.length, 2);
+  assert.equal(g.bogie, null);
+  assert.ok(g.glass && g.glass.indices.length > 0, 'glass');
+  assert.ok(g.glass.slots.every((s) => s.record === TEX.rcGlass));
+  assert.equal(g.glass.indices.length, bakeOf('royal').parts.find((p) => p.role === 'domeGlass').triangles.length, 'the glass is the dome glass');
+  const parts = buildBakedWagonParts(g, (m) => m);
+  assert.equal(parts.bogie, null);
+  assert.ok(parts.glass, 'the parts carry the glass');
+});
+
+test('royal rests forward on its leg', () => {
+  const p = restPitchOf('royal');
+  assert.ok(p > 0 && p < 12, `pitch ${p}`);
+  near(p, REST_PITCH_DEG, 0.01, 'the bake\'s rest pitch');
+  const m = MEASURED.royal;
+  // pitchedPoint lifts the nose for a positive pitch (the cart's hitchPitch levels it), so the rest is its negative.
+  const foot = pitchedPoint({ axlePivot: [0, m.axleY, 0] }, m.leg, -p);
+  near(foot[1], 0, 0.03, 'leg foot');
+  assert.equal(restPitchOf('cart'), CART_REST_PITCH_DEG);
+  assert.equal(restPitchOf('caravan'), 0);
+});
+
+test('four horses in two pairs, the rig about 19 m', () => {
+  const team = teamLayoutOf('royal');
+  assert.ok(Object.isFrozen(team));
+  assert.equal(team.length, 4);
+  assert.deepEqual(team.map((t) => t.back), [0, 0, -5, -5]);
+  for (const t of team) assert.equal(Math.abs(t.x), TEAM.side);
+  // A horse stands on its hitch point; its nose is the model's forward bound ahead of it.
+  const nose = JSON.parse(readFileSync(new URL('../src/assets/horse/courser.json', import.meta.url), 'utf8')).frame.bounds.max[1];
+  const hitch = WAGON_KINDS.royal.hitch, front = hitch - Math.min(...team.map((t) => t.back)) + nose;
+  near(front, 17.2, 0.8, 'leaders\' front');
+  const rump = JSON.parse(readFileSync(new URL('../src/assets/horse/courser.json', import.meta.url), 'utf8')).frame.bounds.min[1];
+  assert.ok(hitch + rump > MEASURED.royal.noseZ, 'the rear pair stands clear of the driver\'s box');
+  assert.equal(teamSidesOf('royal').length, 2);
+  assert.deepEqual(teamLayoutOf('caravan').map((t) => [t.x, t.back]), [[-TEAM.side, 0], [TEAM.side, 0]]);
+  assert.deepEqual(teamLayoutOf('cart').map((t) => [t.x, t.back]), [[0, 0]]);
+});
+
+test('the royal door is on the right', () => {
+  const d = doorFor('royal'), m = MEASURED.royal;
+  assert.equal(d.yaw, 90);
+  assert.ok(d.step[0] > m.sideX);
+  assert.ok(d.step[2] > m.door.z0 && d.step[2] < m.door.z1);
+  assert.deepEqual(doorFor('caravan').yaw, 180);
+});
+
+test('the name is Royal Caravan', () => {
+  assert.equal(WAGON_KINDS.royal.name, 'Royal Caravan');
+});
+
+test('the royal roles dress in the rc records', () => {
+  const m = MEASURED.royal, skin = (role, n, c) => wagonFaceSkin('royal', role, n, c).rec;
+  assert.equal(skin('body', [1, 0, 0], [m.sideX, 2, 2]), TEX.rcWall);
+  assert.equal(skin('body', [0, 0, 1], [0, 2, m.frontZ]), TEX.rcEnd);
+  assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]), TEX.rcEnd);
+  assert.equal(skin('lower', [1, 0, 0], [m.sideX, 0.9, 0]), TEX.rcLower);
+  assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]), TEX.rcTrim);
+  for (const r of ['dome', 'crown', 'supportLeg', 'axleRear']) assert.equal(skin(r, [0, 1, 0], [0, 3, 0]), TEX.rcBrass, r);
+  for (const r of ['step', 'driverBox']) assert.equal(skin(r, [0, 1, 0], [0, 1, 7]), TEX.rcWheel, r);
+  assert.equal(skin('fender', [0, 1, 0], [2.05, 2.1, 0]), TEX.rcLower);
+  assert.equal(skin('domeGlass', [0, 1, 0], [0, 4, 2]), TEX.rcGlass);
+  assert.equal(skin('banner', [1, 0, 0], [1.7, 4, -1.5]), TEX.rcBanner);
+  assert.equal(skin('lantern', [1, 0, 0], [2, 2.25, 6.6]), TEX.rcLantern);
+  assert.equal(skin('wheelRearLeft', [-1, 0, 0], [-2.05, 1, 0]), TEX.rcWheel);
+  const used = new Set(wagonGeometry(bakeOf('royal')).statics.slots.map((s) => s.record));
+  for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(!used.has(TEX[k]), k);
+});

@@ -352,6 +352,7 @@ function supportLeg() {
 // The rest pose (plan Task 3's restPitchOf): the caravan pitches forward about its axle until the leg's foot meets the
 // ground. In this level frame the ground then lies at groundAt(z), a little above y = 0 ahead of the axle.
 const REST_PITCH = (() => { const dy = WHEEL.r - LEG.foot, R = Math.hypot(dy, LEG.z); return Math.atan2(LEG.z, dy) - Math.acos(WHEEL.r / R); })();
+export const REST_PITCH_DEG = (REST_PITCH * 180) / Math.PI;
 const groundAt = (z) => WHEEL.r - (WHEEL.r - z * Math.sin(REST_PITCH)) / Math.cos(REST_PITCH);
 // The treads' tops rise evenly from the rested ground at the steps' middle to the floor.
 const treadTop = (k) => { const g = groundAt((STEP.z0 + STEP.z1) / 2); return FLOOR - ((k + 1) * (FLOOR - g)) / (STEP.treads + 1); };

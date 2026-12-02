@@ -35,7 +35,7 @@ export function homingRefusal({ hold, afloat = null, seated = false, inEvent, pa
 }
 
 /**
- * The royal door's step behind a parked wagon, in native world coordinates, with its map pixel and the yaw that faces
+ * The royal door's step beside a parked wagon (on its right), in native world coordinates, with its map pixel and the yaw that faces
  * the wagon. Worked from the park record, so it holds while the wagon's pixel is not loaded.
  * @param {any} park
  */
@@ -45,9 +45,12 @@ export function homingDoor(park) {
   let hx = Number(park.HeadingX) || 0, hz = Number(park.HeadingZ) || 0;
   const n = Math.hypot(hx, hz);
   if (n > 0) { hx /= n; hz /= n; } else { hx = 0; hz = 1; }
-  const back = door.step[2] * NATIVE_PER_M;
-  const x = park.WorldX + hx * back, z = park.WorldZ + hz * back;
-  return { x, z, yaw: Math.atan2(hx, hz), pixel: worldCoordToMapPixel(x, z) };
+  // The wagon's local +x (its right) lies along (hz, -hx); the step faces out by `door.yaw`, and the landing faces back in.
+  const along = (a, b) => [a * hz + b * hx, -a * hx + b * hz];
+  const [dx, dz] = along(door.step[0] * NATIVE_PER_M, door.step[2] * NATIVE_PER_M);
+  const t = (door.yaw * Math.PI) / 180, [fx, fz] = along(-Math.sin(t), -Math.cos(t));
+  const x = park.WorldX + dx, z = park.WorldZ + dz;
+  return { x, z, yaw: Math.atan2(fx, fz), pixel: worldCoordToMapPixel(x, z) };
 }
 
 /**
