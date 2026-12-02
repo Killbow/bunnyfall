@@ -25,7 +25,8 @@ import { cannotBeRepairedText, TRANSPORT_CANNOT_BE_REPAIRED_TEXT, interruptRepai
 import { localizedText } from './textManager.js';
 import { isFurnishing } from '../homes/decorFurnish.js';
 import { isSummoned, carriedWeight, totalWeight, transferAll, addItem } from '../items/inventory.js';
-import { shopliftAttempt } from '../justice/theft.js';
+import { settleShoplift, shopliftAttempt } from '../justice/theft.js';
+import { playTheftChallenge } from './theftChallenge.js';
 import { markStolen } from '../justice/stolenGoods.js';
 import { entityMaxEncumbrance } from '../combat/formulas.js';
 import {
@@ -61,9 +62,7 @@ export const initialTradeTab = (mode) => (mode === 'Identify' ? 'magic' : 'weapo
 export { LIST_SLOTS, CELL_X, CELL_W, SLOT_H, ARROW_H, DOWN_ARROW_Y };
 
 export const STEAL_SUCCESS_TEXT = 'You are successful.';
-export const STEAL_FAILURE_TEXT = 'You are not successful...';
 export const stealSuccessText = () => localizedText('stealSuccess', STEAL_SUCCESS_TEXT);
-export const stealFailureText = () => localizedText('stealFailure', STEAL_FAILURE_TEXT);
 
 export const TRADE_RECTS = Object.freeze({
   tabWeapons: INV_RECTS.tabWeapons,
@@ -126,6 +125,7 @@ export class NativeTradeWindow {
     this.box = null;
     this.inputBox = null;
     this._controlDown = false;
+    this._theftPending = false;
     this._icon = makeIconDrawer(hooks.icons, () => hooks.entity);
     this._tip = makeSlotToolTip();
     this._releaseHeld = holdOut(hooks.entity, () => this.staged);
@@ -374,29 +374,32 @@ export class NativeTradeWindow {
 
   _doSteal() {
     const { cost } = this.cost();
-    if (this.mode !== 'Buy' || !(cost > 0)) return;
+    if (this._theftPending || this.mode !== 'Buy' || !(cost > 0)) return;
     const refused = this.hooks.stealRefusal?.() ?? null;
     if (refused) { this.hooks.say?.(refused, 2); return; }
     const ctx = this.hooks.priceCtx?.() ?? {};
-    const out = shopliftAttempt({
-      basket: this.basket,
-      pickpocketSkill: this.hooks.pickpocketSkill?.() ?? 0,
+    const skill = this.hooks.pickpocketSkill?.() ?? 0;
+    const items = [...this.basket];
+    this.hooks.tallyPickpocket?.(1);
+    const { success } = shopliftAttempt({
+      basket: items,
+      pickpocketSkill: skill,
       shopQuality: ctx.quality ?? 0,
     });
-    this.hooks.tallyPickpocket?.(1);
-    if (!out.caught) {
-      this.hooks.say?.(stealSuccessText(), 2);
-      // Mark the lot before transferAll, which merges it into the pack's stacks.
-      markStolen(this.basket);
-      this._deliverFurniture(this.basket);
-      transferAll(this.basket, this.hooks.packItems());
-      this.hooks.tallyCrimeGuild?.(true, 1);
-    } else {
-      this.hooks.say?.(stealFailureText(), 2);
-      this.hooks.crimeTheft?.();
-      this.hooks.spawnCityGuards?.(true);
-    }
-    this._close();
+    const finish = (detected) => {
+      if (this.done) return;
+      this._theftPending = false;
+      settleShoplift({ success, detected, source: this.basket, items, hooks: this.hooks, successText: stealSuccessText, take: () => {
+        // Mark the lot before transferAll, which merges it into the pack's stacks.
+        markStolen(this.basket);
+        this._deliverFurniture(this.basket);
+        transferAll(this.basket, this.hooks.packItems());
+      } });
+      this._close();
+    };
+    const challenge = playTheftChallenge(skill, { anchor: this.hooks.theftAnchor });
+    if (challenge) { this._theftPending = true; challenge.then((r) => finish(r.detected)); }
+    else finish(false);
   }
 
   _deliverFurniture(list) {
@@ -551,6 +554,7 @@ export class NativeTradeWindow {
   _drawIcon(renderer, m, it, rect, slot) { return this._icon(renderer, m, it, rect, slot); }
 
   draw(renderer, canvas, font) {
+    if (this._theftPending && this.hooks.theftAnchor) return;
     if (!_art) { this._close(); return; }
     const m = nativeMetrics(canvas);
     drawScreenDimBackdrop(renderer, canvas);

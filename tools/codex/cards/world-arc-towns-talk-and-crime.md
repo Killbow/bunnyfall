@@ -31,6 +31,7 @@ replacesBible:
   - "03-World/World-Arc.md"
 related:
   - "world-arc-classic-port-overview"
+  - "theft-glint-challenge"
   - "town-watch-defenders-overview"
   - "living-world-census-schedules-and-watch"
   - "plain-words-talk-regard-badge"
@@ -44,6 +45,7 @@ invariants:
   - "A crime is charged once per chase: `chargeOnce` in `src/justice/arrestFlow.js` stamps `chargedCrime`, which clears with the crime in `clearArrest`, `abandon`, and the crime check in `src/characters/cityGuards.js`."
   - "`registerPlayerDamageVeto(inCourt)` in `src/justice/arrestFlow.js` is the one player damage veto. It holds while a trial is up, and `playerDamageWithheld` in `src/characters/playerEntity.js` reads it."
   - "The guild rescue is the only court exit that calls `release({ reposition: false })`, so it never moves the player to the location entrance."
+  - "Pickpocket and shoplifting skill rolls decide item success independently from the theft glint challenge's guard report."
 traps:
   - "Pickpocketing rolls dice100(33) (Dice100.FailedRoll(33)) in src/talk/talk.js, not townTalk.js."
   - "Info/Grab/Talk activate at 6.4 (256 * GLOBAL_SCALE) but Steal alone at 3.2; a 6.4 pre-gate on Steal is a regression."

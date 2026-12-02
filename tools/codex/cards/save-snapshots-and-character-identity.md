@@ -25,6 +25,7 @@ related:
   - "realm-saves-and-mod-save-hooks"
   - "cloud-saves-r2-backups-and-save-tiles"
 invariants:
+  - "`shopTheftBans` saves the last day the character was caught stealing and the shops that bar entry that day. Older snapshots restore an empty ban."
   - "Character identity keys on `characterId` rather than character name: `snapshotPlayer` (`src/saves/save.js`) mints missing ids via `characterIdOf` (`src/characters/characterId.js`), and `adoptLegacyCards` stamps matching legacy cards."
   - "restorePlayer (src/saves/save.js:810) re-anchors lastGameMinutes and calls resetMagicRoundMarker to the restored classic minutes, so a load never replays day changes or magic rounds."
   - "restoreSessionState (src/saves/save.js:1474) runs removeAllOrphanedItems after quests restore."

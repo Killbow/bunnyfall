@@ -35,15 +35,16 @@ import { isBound, boundText } from '../items/itemBound.js';
 import { getBool } from '../platform/settings.js';
 import { dateFromClassicMinutes, dateString } from '../world/gameDate.js';
 import { ownTimeLeftText, ownTimeLeftShort } from '../world/worldTick.js';
-import { shopliftAttempt } from '../justice/theft.js';
+import { settleShoplift, shopliftAttempt } from '../justice/theft.js';
 import { markStolen } from '../justice/stolenGoods.js';
 import { entityMaxEncumbrance } from '../combat/formulas.js';
 import { cannotRemoveItemText } from '../items/createItem.js';
 import { questTransferRefused, TABS, tabAccepts } from './nativeInventory.js';
-import { initialTradeTab, stealSuccessText, stealFailureText } from './nativeTrade.js';
+import { initialTradeTab, stealSuccessText } from './nativeTrade.js';
 import { expandGuildMacros } from '../guilds/guildServiceActions.js';
 import { firstName } from '../talk/talkSession.js';
 import { t } from './textManager.js';
+import { playTheftChallenge, theftChallengeActive } from './theftChallenge.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -88,6 +89,7 @@ let lastRowClick = { item: null, time: 0 };
 const DOUBLE_CLICK_MS = 500;
 let keyHandler = null;
 let repairEst = null;
+let theftPending = false;
 
 const inBuy = () => mode === 'Buy';
 const selling = () => mode === 'Sell' || mode === 'SellMagic';
@@ -404,24 +406,34 @@ function deliverFurniture(list, one = null) {
 }
 
 function runSteal() {
-  const items = stealTargets();
-  if (!items.length || deps.stealRefusal?.()) return;
+  const items = [...stealTargets()];
+  if (theftPending || !items.length || deps.stealRefusal?.()) return;
+  const staged = basket.length > 0;
+  const source = staged ? basket : deps.shelfItems();
   const ctx = deps.priceCtx?.() ?? {};
-  const out = shopliftAttempt({ basket: items, pickpocketSkill: deps.pickpocketSkill?.() ?? 0, shopQuality: ctx.quality ?? 0 });
+  const skill = deps.pickpocketSkill?.() ?? 0;
   deps.tallyPickpocket?.(1);
-  if (!out.caught) {
-    deps.say?.(stealSuccessText(), 2);
-    markStolen(items);
-    if (basket.length) { deliverFurniture(basket); transferAll(basket, deps.packItems()); }
-    else if (!deliverFurniture(deps.shelfItems(), items[0])) move(items[0], deps.shelfItems(), deps.packItems());
-    selected = null;
-    deps.tallyCrimeGuild?.(true, 1);
-  } else {
-    deps.say?.(stealFailureText(), 2);
-    deps.crimeTheft?.();
-    deps.spawnCityGuards?.(true);
+  const { success } = shopliftAttempt({ basket: items, pickpocketSkill: skill, shopQuality: ctx.quality ?? 0 });
+  const owner = host;
+  const finish = (detected) => {
+    if (host !== owner) return;
+    theftPending = false;
+    settleShoplift({ success, detected, source, items, hooks: deps, successText: stealSuccessText, take: () => {
+      if (!items.every((item) => source.includes(item))) return false;
+      markStolen(items);
+      if (staged) { deliverFurniture(source); transferAll(source, deps.packItems()); }
+      else if (!deliverFurniture(source, items[0])) move(items[0], source, deps.packItems());
+      selected = null;
+    } });
+    close();
+  };
+  const challenge = playTheftChallenge(skill, { anchor: deps.theftAnchor });
+  if (challenge) {
+    theftPending = true;
+    if (deps.theftAnchor) owner.style.visibility = 'hidden';
+    challenge.then((r) => finish(r.detected));
   }
-  close();
+  else finish(false);
 }
 
 function castIdentifySpell() {
@@ -832,6 +844,7 @@ function render() {
 }
 
 function onKey(e) {
+  if (theftChallengeActive()) { e.preventDefault(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (deps.covered?.()) return;
   if (box) {
@@ -858,6 +871,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
   usingWagon = false;
   box = null;
   selected = null;
+  theftPending = false;
   qty = { item: null, text: '' };
   onExit = hooks.onExit ?? (() => {});
   releaseHeld();
@@ -886,6 +900,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
       staged = [];
       box = null;
       selected = null;
+      theftPending = false;
     },
   };
 }

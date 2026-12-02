@@ -218,6 +218,8 @@ export function snapshotPlayer(entity, { position = null, pose = null, classicMi
   if (Object.keys(cooldowns).length) snap.cooldowns = cooldowns;
   for (const k of REP_ARRAYS) snap[k] = entity[k] ? [...entity[k]] : null;
   snap.crimeCommitted = entity.crimeCommitted ?? 0;
+  const shopTheftBans = entity.shopTheftBans;
+  if (shopTheftBans) snap.shopTheftBans = { day: shopTheftBans.day, shops: [...shopTheftBans.shops] };
   snap.haveShownSurrenderDialogue = !!entity.haveShownSurrenderDialogue;
   snap.thievesGuildRequirementTally = entity.thievesGuildRequirementTally ?? 0;
   snap.darkBrotherhoodRequirementTally = entity.darkBrotherhoodRequirementTally ?? 0;
@@ -524,6 +526,9 @@ export function restorePlayer(entity, snap, spellsByIndex = null, { load = true 
     if (k === 'sGroupReputations') entity[k][SUPERNATURAL_BEINGS] = kept ?? 0;
   }
   entity.crimeCommitted = snap.crimeCommitted ?? 0;
+  entity.shopTheftBans = Number.isSafeInteger(snap.shopTheftBans?.day) && Array.isArray(snap.shopTheftBans?.shops)
+    ? { day: snap.shopTheftBans.day, shops: snap.shopTheftBans.shops.filter((shop) => typeof shop === 'string') }
+    : null;
   entity.haveShownSurrenderDialogue = snap.haveShownSurrenderDialogue ?? false;
   entity.thievesGuildRequirementTally = snap.thievesGuildRequirementTally ?? 0;
   entity.darkBrotherhoodRequirementTally = snap.darkBrotherhoodRequirementTally ?? 0;

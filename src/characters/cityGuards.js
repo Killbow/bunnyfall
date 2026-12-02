@@ -20,12 +20,13 @@ import { ENEMY_BASICS } from './enemyBasics.js';
 import { copyEffectEntry } from '../saves/save.js';
 import { KNIGHT_CITY_WATCH } from './mobileTypes.js';
 import { MobileUnit } from './mobileUnit.js';
-import { EnemyAI, withinYaw, isBackFacing, foeFrameDt, CLASSIC_UPDATE_INTERVAL } from './enemyMotor.js';
+import { canSeeTarget, withinYaw, isBackFacing, foeFrameDt, CLASSIC_UPDATE_INTERVAL } from './enemyMotor.js';
 import { setMidScreenText } from '../ui/midScreenText.js';
-import { EnhancedEnemyAI } from '../ai/enhancedMotor.js';
+import { GuardEnemyAI, EnhancedGuardEnemyAI } from './guardWallClimb.js';
+import { createGuardDoorPursuit, guardDoorSpot } from './guardDoorPursuit.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { spaceFoes, DOORWAY_DEPTH } from './foeSpacing.js';
-import { runTargetMachine, isPlayerTarget, PLAYER_TARGET, resetAllyTeamOnPlayerAttack, wireRecipient, bumpAtkCount, staticTeamOf } from './enemyTargets.js';
+import { runTargetMachine, isPlayerTarget, isLocalPlayerTarget, PLAYER_TARGET, resetAllyTeamOnPlayerAttack, wireRecipient, bumpAtkCount, staticTeamOf } from './enemyTargets.js';
 import { applyDamageToNonPlayer, spawnEnemyLoot, windupDoor, tellCues, landBlowEffect } from '../combat/hostCombat.js';
 import { TELL } from '../ai/tells.js';
 import { stampWonWeapons } from '../items/lootRarity.js';
@@ -112,6 +113,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
   nav = null }) {
   if (typeof currentMinute !== 'function') throw new Error('createCityGuards needs currentMinute (the classic-minute clock)');
   const guards = [];
+  const doorPursuit = createGuardDoorPursuit();
   const voice = new WatchVoice();
   const corpseBatches = [];
   // Spawns still awaiting their texture are not in guards yet, so offsetAll shifts these feet.
@@ -165,23 +167,27 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
     }
   }
 
-  async function spawnGuardAt(pos, yaw, attackerFeet = null, { level = null, defender = false, threat = null, bearer = false } = {}) {
+  async function spawnGuardAt(pos, yaw, attackerFeet = null, { level = null, defender = false, threat = null, bearer = false, allowed = null, arrivingEntity = null } = {}) {
     const basics = ENEMY_BASICS[GUARD_MOBILE_TYPE];
     const pending = { feet: [pos[0], pos[1] + 0.1, pos[2]], defender: !!defender, bearer: !!bearer };
     spawning.push(pending);
     const gen = epoch;
     try {
-      const career = await ensureCareer();
-      // A known level is used exactly, so a quickload or a stream never re-rolls the bonus.
-      const entity = makeEnemyEntity(GUARD_MOBILE_TYPE, basics, career, level ?? effectiveLevel(playerEntity) + (levelBonus?.() ?? 0), Math.random, { exactLevel: level != null });
-      { const k = Number(guardScale?.() ?? 1); if (k > 1) { entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * k)); entity.health = entity.maxHealth; entity.healthMult = (entity.healthMult ?? 1) * k; entity.damageScale = (Number.isFinite(entity.damageScale) && entity.damageScale > 0 ? entity.damageScale : 1) * k; entity.zoneWatch = true; } }
-      spawnEnemyLoot(entity, GUARD_MOBILE_TYPE, basics, playerEntity, { rolls: rand });
+      let entity = arrivingEntity;
+      if (!entity) {
+        const career = await ensureCareer();
+        // A known level is used exactly, so a quickload or a stream never re-rolls the bonus.
+        entity = makeEnemyEntity(GUARD_MOBILE_TYPE, basics, career, level ?? effectiveLevel(playerEntity) + (levelBonus?.() ?? 0), Math.random, { exactLevel: level != null });
+        { const k = Number(guardScale?.() ?? 1); if (k > 1) { entity.maxHealth = Math.max(1, Math.round((entity.maxHealth || 1) * k)); entity.health = entity.maxHealth; entity.healthMult = (entity.healthMult ?? 1) * k; entity.damageScale = (Number.isFinite(entity.damageScale) && entity.damageScale > 0 ? entity.damageScale : 1) * k; entity.zoneWatch = true; } }
+        spawnEnemyLoot(entity, GUARD_MOBILE_TYPE, basics, playerEntity, { rolls: rand });
+      }
       const archive = basics.maleTexture;
       const tex = await getTexture(archive);
-      if (gen !== epoch) return null;
+      if (gen !== epoch || (allowed && !allowed())) return null;
       const idleH = idleSpriteHeight(tex);
-      const ai = new (nav && getPref('enhancedAI') ? EnhancedEnemyAI : EnemyAI)(collider, pending.feet, yaw, {
+      const ai = new (nav && getPref('enhancedAI') ? EnhancedGuardEnemyAI : GuardEnemyAI)(collider, pending.feet, yaw, {
         nav: nav?.chf, navWorld: nav?.world, navGoal: nav?.goal, navSeed: Math.imul(_nextGuardId + 1, 0x9e3779b1) >>> 0,
+        canClimbWalls: () => playerEntity.crimeCommitted && !playerEntity.arrested && entity.team !== 'PlayerAlly',
         liveSpeed: () => liveStat(entity, 'speed'),
         seesThroughInvisibility: basics.seesThroughInvisibility ?? false,
         height: enemyControllerHeight(idleH, basics.behaviour ?? 'General'),
@@ -314,6 +320,46 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
   // Like DFU HowManyEnemiesOfType: a watchman counts only while hostile and off the player's team.
   function watchStands(g) {
     return !g.dead && !g.defender && !g.fleeing && g.ai?.isHostile && g.entity?.team !== 'PlayerAlly';
+  }
+
+  const watchCanFollow = () => playerEntity.health > 0 && !playerEntity.arrested && !playerEntity.staffHidden
+    && (playerEntity.crimeCommitted || isTransformedLycanthrope(playerEntity));
+  const pursuesThroughDoor = (g) => watchStands(g) && !g.leaving && !g.puppet && g._ownFrom == null
+    && g.ai.giveUpTimer > 0 && (g.ai.target == null || isLocalPlayerTarget(g.ai.target));
+
+  function doorPursuers(seenFeet = null, playerHeight = CAPSULE_HEIGHT) {
+    if (!watchCanFollow()) return [];
+    return guards.filter((g) => {
+      if (!pursuesThroughDoor(g)) return false;
+      const a = g.ai;
+      return !seenFeet || (!a._blocked && canSeeTarget(collider, a.feet, a.yaw, a.height, seenFeet, playerHeight));
+    }).map((g) => ({
+      entity: g.entity, ticks: g.ai.giveUpTimer, livingFrom: g.livingFrom,
+      stillFollowing: seenFeet ? () => guards.includes(g) && pursuesThroughDoor(g) : null,
+      depart: seenFeet ? () => removeGuard(g) : null,
+    }));
+  }
+
+  function updateDoorPursuit(dt, playerFeet) {
+    if (!watchCanFollow()) { doorPursuit.cancel(); return; }
+    const ticket = doorPursuit.take(dt);
+    if (!ticket) return;
+    const live = () => doorPursuit.live(ticket) && watchCanFollow();
+    inTurn(async () => {
+      for (const row of ticket.guards) {
+        if (!live() || activeCount() + spawning.length >= MAX_ACTIVE_GUARD_SPAWNS) break;
+        const allowed = () => live() && (row.stillFollowing?.() ?? true);
+        if (!allowed()) continue;
+        const occupied = [...guards.filter((g) => !g.dead).map((g) => g.ai.feet), ...spawning.map((s) => s.feet), playerFeet];
+        const arrival = guardDoorSpot(collider, ticket, occupied);
+        if (!arrival) break;
+        const g = await spawnGuardAt(arrival.spot, arrival.yaw, ticket.feet, { arrivingEntity: row.entity, allowed });
+        if (!g) continue;
+        g.ai.giveUpTimer = row.ticks;
+        g.livingFrom = row.livingFrom;
+        row.depart?.();
+      }
+    }).catch((e) => console.error('[guards] door pursuit failed:', e)).finally(() => doorPursuit.finish(ticket));
   }
 
   function frighten(playerFeet, seconds = FRIGHTENED_RUN_SECONDS) {
@@ -589,9 +635,10 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
       playerEntity.haveShownSurrenderDialogue = false;
     }
     if (!playerEntity.crimeCommitted) { playerEntity.chargedCrime = 0; playerEntity.watchSlain = false; }
+    updateDoorPursuit(dt, playerFeet);
     {
       const pursuing = guards.filter((g) => !g.dead && !g.defender);
-      if (pursuing.length && pursuing.every((g) => g.ai.giveUpTimer <= 0)) {
+      if (!doorPursuit.active() && pursuing.length && pursuing.every((g) => g.ai.giveUpTimer <= 0)) {
         setCrimeCommitted(playerEntity, 0);
         setMidScreenText('Escaped!');
       } else if (pursuing.length && playerEntity.crimeCommitted && !isTransformedLycanthrope(playerEntity)) {
@@ -888,6 +935,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
   function clearLive() {
     // The epoch turns first, so work still awaiting resolves into a world it was not posted to.
     epoch++;
+    doorPursuit.cancel();
     for (const g of guards) releaseGuardBatch(g);
     for (const c of corpseBatches) renderer.destroyBillboardBatch(c.batch);
     corpseBatches.length = 0;
@@ -897,6 +945,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
 
   function offsetAll(offset) {
     const [dx, dy, dz] = offset;
+    doorPursuit.offset(offset);
     for (const g of guards) g.ai.offsetOrigin(offset);
     // Corpse batches bake their centers into a static buffer, so they are rebuilt below.
     for (const s of spawning) { s.feet[0] += dx; s.feet[1] += dy; s.feet[2] += dz; }
@@ -961,6 +1010,7 @@ export function createCityGuards({ renderer, collider, fetchBytes, getTexture, u
     g.dead = true;
   }
   return { guards, spawnCityGuards, makeNpcGuardsIntoEnemies, anyWatchStanding, frighten, guardSeesPlayer, update, offsetAll, groundMoved, collectPixel, clearLive, resolvePlayerHit, resolveCivilianHit, drawBodies, drawVeiledBodies, playerSpares, playerSparesPerson, activeCount, summonDefenders, standDefender, dismissDefenders, defenderCount, lootTargets, hoverName, hoverContents, liveTargets, liveHoverName, takeLoot, pileBody: (key) => pileBody(corpseEntryFor(guards, key, 'guardCorpse', corpseLens)), physicalCorpses: () => physicalCorpseSources(guards, 'guardCorpse', corpseLens), snapshotWorld, restoreWorld, removeGuard, handleAttackFromPlayer,
+    doorPursuers, followThroughDoor: doorPursuit.arm, cancelDoorPursuit: doorPursuit.cancel,
     spawnCityGuard: (pos, yaw, attackerFeet = null) => spawnGuardAt([...pos], yaw, attackerFeet),
     standBearer: (pos, yaw = 0) => spawnGuardAt([...pos], yaw, null, { defender: true, bearer: true }),
     hurtGuard: (g, dmg, playerFeet, knockDir = null, opts = undefined) => damageGuard(g, dmg, playerFeet, knockDir, opts),

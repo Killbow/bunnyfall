@@ -17,7 +17,7 @@ import { overlayAction, actionsOf, isTextEntryTarget, isDomControlTarget, isDomF
 import { makeWindowStack, pauseWhileOpen, hidesHud } from '../ui/windowStack.js';
 import { hudFade } from '../ui/fadeLayer.js';
 import {
-  getPeopleOfCurrentRegion, getReactionToPlayer, pickpocket, findFactions,
+  getPeopleOfCurrentRegion, getReactionToPlayer, markPickpocketCrime, pickpocket, findFactions,
   MOBILE_NPC_ACTIVATION_DISTANCE, RAY_DISTANCE, PICKPOCKET_DISTANCE, FOUND_NOTHING_VALUABLE_TEXT_ID,
 } from './talk.js';
 import { tooFarAwayText } from '../player/activate.js';
@@ -47,6 +47,8 @@ import { createTalkWindow, talkDoorReady } from '../ui/talkDoor.js';
 import { requestLook } from '../player/pointerLock.js';
 import { nativeMetrics, pointToNative } from '../ui/nativePanel.js';
 import { preloadExteriorAutomapArt } from '../ui/exteriorAutomapWindow.js';
+import { playTheftChallenge, theftChallengeActive, trackTheftVictim } from '../ui/theftChallenge.js';
+import { theftCaughtText } from '../justice/theft.js';
 
 export const TONE_NAMES = ['Polite', 'Normal', 'Blunt'];
 
@@ -86,7 +88,7 @@ export function rayPersonDistance(camPos, fwd, feet) {
   return t / fl * Math.hypot(fwd[0], fwd[1], fwd[2]);
 }
 
-export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, regionIndex, onCrime = null, topics = null, palette = null, rolls = Math.random, talkEngine = null, onBuildingList = null, otherOverlayActive = null, otherHudCovered = null, keysLive = null, questBuildingSource = null, livingTalk = null, livingTone = null, legacyTopics = null, vampireFeed = null }) {
+export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, regionIndex, onCrime = null, topics = null, palette = null, rolls = Math.random, talkEngine = null, onBuildingList = null, otherOverlayActive = null, otherHudCovered = null, keysLive = null, questBuildingSource = null, livingTalk = null, livingTone = null, legacyTopics = null, vampireFeed = null, theftAnchor = null }) {
   // regionIndex is a number or a getter; the world host passes a getter so region-keyed answers follow the player.
   const regionNow = typeof regionIndex === 'function' ? regionIndex : () => regionIndex;
   const engine = () => (typeof talkEngine === 'function' ? talkEngine() : talkEngine);
@@ -323,8 +325,9 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
   }
 
   function tryActivate(camPos, fwd, persons, nearerThan = Infinity) {
-    if (overlay && talkPaused()) return true;
-    const near = nearestPerson(camPos, fwd, persons);
+    if (theftChallengeActive() || (overlay && talkPaused())) return true;
+    const personsNow = typeof persons === 'function' ? persons : () => persons;
+    const near = nearestPerson(camPos, fwd, personsNow());
     const best = near?.entry ?? null, bestDist = near?.distance ?? Infinity;
     if (!best || bestDist > RAY_DISTANCE || !(bestDist < nearerThan)) return false;
     // Each mode gates its own distance inside the ray, so a far person gets the too-far line instead of E reaching
@@ -332,7 +335,16 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     if (getInteractionMode() !== 'steal' && bestDist > MOBILE_NPC_ACTIVATION_DISTANCE) { setMidScreenText(tooFarAwayText()); return true; }
     if (getInteractionMode() === 'steal' && (canFeed() || !best.person?.pickpocketAttempted)
         && bestDist > PICKPOCKET_DISTANCE) { setMidScreenText(tooFarAwayText()); return true; }
-    ensureLoaded().then(() => activate(best, bestDist, persons));
+    const person = best.person;
+    const anchor = getInteractionMode() === 'steal' && theftAnchor
+      ? trackTheftVictim(theftAnchor, best.pos, () => personsNow().find((entry) => entry.person === person)?.pos, camPos, fwd, bestDist)
+      : null;
+    ensureLoaded().then(() => {
+      if (theftChallengeActive()) return;
+      const current = personsNow() ?? [];
+      const target = current.find((entry) => entry.person === person);
+      if (target) activate(target, bestDist, current, anchor);
+    });
     return true;
   }
 
@@ -349,21 +361,31 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     });
   }
 
-  function activate(target, dist, persons) {
+  function activate(target, dist, persons, anchor) {
     if (getInteractionMode() === 'steal') {
       if (tryFeed(target, persons, dist)) return;
       // One pickpocket attempt per person; an attempted person gives no output at any range, as in classic.
       if (target.person.pickpocketAttempted) return;
       if (dist > PICKPOCKET_DISTANCE) { setMidScreenText(tooFarAwayText()); return; }
-      target.person.pickpocketAttempted = true;
-      const crimeWas = playerEntity.crimeCommitted;
-      const r = pickpocket(playerEntity, {
-        rolls,
-        nothingText: () => randomPooledText(FOUND_NOTHING_VALUABLE_TEXT_ID, 'You found nothing valuable.'),
-      });
-      if (r.modal) showOverlay(new ActionTextBox(String(r.message).split('\n')));
-      else hud.add(r.message);
-      if (!r.success) { livingTalk?.caught?.(target.person); if (!target.person?.living?.town?.roadside) onCrime?.(); else playerEntity.crimeCommitted = crimeWas; }
+      const person = target.person;
+      person.pickpocketAttempted = true;
+      const finish = (detected) => {
+        const r = pickpocket(playerEntity, {
+          rolls,
+          nothingText: () => randomPooledText(FOUND_NOTHING_VALUABLE_TEXT_ID, 'You found nothing valuable.'),
+        });
+        if (detected) {
+          livingTalk?.caught?.(person);
+          const watch = !person.living?.town?.roadside && markPickpocketCrime(playerEntity) && !!onCrime;
+          if (watch) onCrime();
+          hud.add(theftCaughtText(watch));
+        }
+        if (r.modal) showOverlay(new ActionTextBox(String(r.message).split('\n')));
+        else hud.add(r.message);
+      };
+      const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor });
+      if (challenge) challenge.then((r) => finish(r.detected));
+      else finish(false);
       return;
     }
     const sup0 = racialSuppressTalk(playerEntity);
@@ -696,7 +718,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
   registerPresenter({ holds: (win) => windows.containsWindow(win) });
   return {
     keydown, keyup, tryActivate, tryFeed, canFeed, frame, ensureLoaded, nextMode, setMode, pickMode, showOverlay, pushOverlay, setTopics, setPorts, pointerdown, pointer, wheel, hover,
-    openTalkWindow,
+    openTalkWindow, theftAnchor,
     toneIndex: () => tone,
     computeTier,
     texts: (id) => textVariants(id),

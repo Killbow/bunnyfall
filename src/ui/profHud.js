@@ -80,6 +80,7 @@ export function createProfHud({ doc = globalThis.document, anchor = null } = {})
   }
 
   return {
+    element: meter,
     setPrompt(p) {
       const text = p ? `${p.key ?? ''}|${p.verb ?? ''}|${p.rest ?? ''}|${p.alt ?? ''}` : '';
       if (text === lastPrompt) return;

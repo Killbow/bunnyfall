@@ -24,10 +24,12 @@ related:
   - "world-modes-and-transitions"
   - "scene-router-and-boot-doors"
   - "lockpicking-overview"
+  - "theft-glint-challenge"
 invariants:
   - "Activation casts out to RAY_DISTANCE = 3072 * GLOBAL_SCALE (76.8) and each target has a reach of DEFAULT_ACTIVATION_DISTANCE = 128 * GLOBAL_SCALE (3.2). objectAabb(o) and activationTargets are the single source of live posed boxes for every ray reader (F37/F43)."
   - "Collision triggers fire only when hasActionCollision passes (COLLISION_TRIGGER_FLAGS: Collision01, Collision03, MultiTrigger, Collision09)."
   - "Doors swing over DOOR_OPEN_DURATION = 1.5 s. Move actions tween linearly over record.duration / 20."
+  - "Exterior shop doors check the character's same-day theft ban before the lock, spell, and bash entry rules."
   - "A lock value >= 20 is magically held and can never be picked or bashed."
   - "`sharedRecord` strips `failedSkillLevel` from every action change sent to the room, and `validActionRecord` drops it on receipt; only the save keeps the lockpick latch."
   - "Action save records never carry `activationCount`, so every counter restarts at 0 after a load, as in DFU."
