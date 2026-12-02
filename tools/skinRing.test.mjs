@@ -35,3 +35,10 @@ test('createSkinRing: with no looks runtime, holding the key does nothing', () =
   assert.equal(ring.press({ code: 'KeyJ' }), false);
   assert.equal(ring.isOpen(), false);
 });
+
+test('createSkinRing: blocked (the mode wheel is open) keeps the ring shut', () => {
+  const doc = { createElement() { throw new Error('built a ring while blocked'); }, defaultView: null, body: null };
+  const ring = createSkinRing(doc, () => true);
+  assert.equal(ring.press({ code: 'KeyJ' }), false);
+  assert.equal(ring.isOpen(), false);
+});

@@ -246,7 +246,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     }
     // The mode keys sit below the window gates, as in classic: under a pausing window the key reaches its hotkeys.
     if (otherOverlayActive?.()) return false;
-    if (keysLive?.() !== false && actionsOf(e, keys).includes(MODE_WHEEL_ACTION)) { e.preventDefault(); modeWheel.press(e, pickMode); }
+    if (keysLive?.() !== false && !skinRing.isOpen() && actionsOf(e, keys).includes(MODE_WHEEL_ACTION)) { e.preventDefault(); modeWheel.press(e, pickMode); }
     if (keysLive?.() !== false && actionsOf(e, keys).includes(SKIN_RING_ACTION)) { e.preventDefault(); skinRing.press(e); }
     const m = actionsOf(e, keys).map((a) => MODE_ACTIONS[a]).find(Boolean);
     if (m) {

@@ -3,6 +3,7 @@
 // ui/modeWheel.js; its spokes are "The usual paperdoll" (the look's own rules) and each approved skin.
 import { currentSkinLooks } from '../characters/skinLooks.js';
 import { approvedSkins } from '../characters/customSkins.js';
+import { modeWheel } from './modeWheel.js';
 
 export const SKIN_RING_DEAD_ZONE = 18;
 export const SKIN_RING_MAX_ARM = 60;
@@ -16,7 +17,8 @@ export function ringSpokeOf(dx, dy, n, deadZone = SKIN_RING_DEAD_ZONE) {
   return (((Math.round(turn * n) % n) + n) % n);
 }
 
-export function createSkinRing(doc = globalThis.document ?? null) {
+/** @param {() => boolean} [blocked] true while another held wheel is open: this ring stays shut (first open wins) */
+export function createSkinRing(doc = globalThis.document ?? null, blocked = () => false) {
   let open = false;
   let code = null;
   let x = 0, y = 0;
@@ -103,7 +105,7 @@ export function createSkinRing(doc = globalThis.document ?? null) {
 
   /** Opens only when a looks runtime is live and there is a skin to pick. */
   function press(e) {
-    if (open || e?.repeat) return false;
+    if (open || e?.repeat || blocked()) return false;
     const skins = approvedSkins();
     if (!currentSkinLooks() || !skins.length) return false;
     spokes = [{ id: null, label: SKIN_RING_USUAL }, ...skins.map((s) => ({ id: s.id, label: s.name }))];
@@ -140,4 +142,4 @@ export function createSkinRing(doc = globalThis.document ?? null) {
   };
 }
 
-export const skinRing = createSkinRing();
+export const skinRing = createSkinRing(undefined, () => modeWheel.isOpen());

@@ -387,7 +387,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
     if (!ctx.uiOverlayActive && acts.some(quickLootArm)) { _tapArmed = 2; e.preventDefault(); return; }   // UXB1-S: every action a shared key carries
     // MODE-WHEEL: the held key opens the wheel, under this host's overlay gate; its release picks through the same
     // ChangeInteractionMode as the four keys below, which asks the gate again at the release (ui/modeWheel.js)
-    if (!ctx.uiOverlayActive && acts.includes(MODE_WHEEL_ACTION)) {
+    if (!ctx.uiOverlayActive && !skinRing.isOpen() && acts.includes(MODE_WHEEL_ACTION)) {
       e.preventDefault();
       modeWheel.press(e, pickMode);
     }
