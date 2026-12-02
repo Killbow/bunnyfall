@@ -84,7 +84,9 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('claymore', [
     ['wide-arc', 'Sweep up to three enemies in front of you.', { rangeM: 3.1, ...cleave(3, 1.55), fx: 'measure' }],
-    ['earthwheel', 'Turn through a broad sweep that knocks back up to four enemies.', { rangeM: 3.2, ...cleave(4, 2.4, 1.45), fx: 'sweep' }],
+    // Owner: a sweep's light per-target damage left the old 1.45 shove near DFU's knockback floor; `knock` throws every
+    // foe it catches as far as the enemy motor allows.
+    ['earthwheel', 'Turn through a broad sweep that hurls back up to four enemies.', { rangeM: 3.2, ...cleave(4, 2.4), control: { shove: 2.4, knock: 40, poiseShare: .45 }, fx: 'sweep' }],
     ['reaping-circle', 'Charge a full-circle sweep through up to five enemies.', { ...wind(630, 750), rangeM: 3.3, ...cleave(5, Math.PI, .9), fx: 'sweep' }],
     ['greatstorm', 'Deliver three wide sweeps. Turn between strikes to cover the battlefield.', { ...combo(3, 1.22), rangeM: 3.65, ...cleave(5, 2.2, 1), capstone: cap(42, 'strength'), fx: 'sweep', finishFx: 'measureFinish' }],
   ]),
