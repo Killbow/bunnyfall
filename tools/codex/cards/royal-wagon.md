@@ -14,6 +14,10 @@ files:
   - src/systems/royalWagon/royalWagonHost.js
   - src/systems/royalWagon/homingStar.js
   - src/ui/starMenuWindow.js
+  - src/ui/starReaderMenu.js
+  - src/ui/starChartWindow.js
+  - src/systems/royalWagon/starReading.js
+  - src/world/constellations.js
   - src/systems/royalWagon/royalRoomDraw.js
   - src/travel/caravanRoomHost.js
   - src/party/partyTravel.js
@@ -46,7 +50,10 @@ traps:
   - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). `teamLayoutOf` gives four horses, `teamSidesOf` still the rear pair (`horses` 2). Player text says Royal Caravan; keys stay `royal`."
   - "Room (`royalRoomModel.js`, `ROYAL_SCENE_NAME`) leaves the dome open; its block holds the reader's pedestal (`starReaderParts().base`), which collides and maps. In any royal room shown, mine or a visit (`skyIndoors`; the Star Reader stays pressable by its owner only), the interior frame draws `host.drawSky` after the opaque block, then `drawRoom` (`royalRoomDraw.js`): ribs, four rings turned by `ringTurns(nowMs/1000)`, core, glass last at `translucent` 0.25. Meshes go up once per entry, released by `leaveRoom` (world.js `onInteriorLeave`); `roomLights` adds a lantern and the core glow (`corePulse`). The caravan room gets none of it."
   - "Phase A rulings: R1 `WAGON_KINDS.royal.horses` stays 2 until plan D (the pool and upkeep read it), so only the probe draws four. R2 the exterior shots come from the probe over a gradient; only the room shots use the game's sky. R3 the front support leg is baked; the rest pitch comes from its foot and the wheel's contact."
-  - "Shots: `tools/royalCaravanShots.mjs` flips `royalWagon` only in Vite's memory (an edits transform) and calls `enterCaravanRoom` with a royal descriptor at the player's feet; never edit `contentOff.js` for a picture."
+  - "Star Reader (phase B): pressing it opens `starReaderMenu.js`, rows `read`, `gaze`, `upgrades`, `close` for the owner and no `upgrades` for a guest. Read the Stars draws `skyReading(minutes)` (`starReading.js`: the month's sign from `CONSTELLATIONS`, both moons by `moonLit`, three lines) on a canvas (`starChartWindow.js`); its Close (`back`) reopens the menu, a dispose never does. Decorative only: no effect, nothing sent."
+  - "Stargazing is a local flag owned by the room it started in (`setStargazing`, `stargazing`): `roomDim` scales the interior's own lights and `roomLights` the lantern by `GAZE_DIM` 0.2, and the core glow rises by `GAZE_GLOW` 1.8; the rings stay `ringTurns(t)`. It ends on the toggle, `leaveRoom`, another room, or any other window in `townTalk.overlay` or `interiorWin`."
+  - "Open after phase B: the chart's moons read the world clock (`minutes`, worldMinutes) while the dome draws `skyMinutes`; gazing leaves the room ambient and Improved Interior Lighting lights undimmed; a window outside both overlay slots does not end it; no play test in a browser with the switch on yet."
+  - "Shots: `tools/royalCaravanShots.mjs` flips `royalWagon` only in Vite's memory (an edits transform) and calls `enterCaravanRoom` with a royal descriptor at the player's feet; never edit `contentOff.js` for a picture. `--phase=b` shoots the menu, two charts and the Stargazing pair at 23:30."
 dfu: []
 tags:
   - royal-wagon
@@ -61,3 +68,5 @@ The Royal Wagon (shown to players as the Royal Caravan) is a fourth wagon kind, 
 The Star Reader menu (`starMenuWindow.js`, opened through `royalWagonHost.js`) shows each track, its next tier and its cost in gold, Star Cinders and Heart Cinders. Speed multiplies road pace, Security feeds `avoidEncounterChance` in `travelOptions.js`, and upkeep scales with `rideScale`. The homing star (`homingStar.js`) takes the rider to their wagon; at tier 4 the party follows (`partyTravel.js`, `TRIP_HOMING`).
 
 The look (phase A) is procedural: `tools/bakeRoyalWagon.mjs` writes `royal.json` and prints `MEASURED.royal` (cabin 8.3 x 3.7 m, eaves 3.1, dome 4.6, crown 5.0, rear wheels 2 m, hitch 10.1, the leaders 5 m further on). Its pictures are painted from the five-colour palette (`royalCaravanArt.js`, served by `wagonArt()`, records 29..42; 21..28 stay reserved and unpainted). The room (`royalRoomModel.js`) and the Star Reader (`starReaderModel.js`) are built in JS; the host files carry one-term hooks only (`skyIndoors`, `drawRoom`, `roomLights`). `tools/royalWagonProbe.mjs` draws the exterior, team and reader; `tools/royalCaravanShots.mjs` the room in the game.
+
+Phase B gives the Star Reader a menu (`starReaderMenu.js`): Read the Stars, a decorative chart of the month's constellation, both moons and three lines (`starReading.js`, `starChartWindow.js`); Stargazing, which dims the room and brightens the core; the upgrades, for the owner alone; Close.

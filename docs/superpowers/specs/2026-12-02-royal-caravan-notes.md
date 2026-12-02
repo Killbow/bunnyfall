@@ -123,3 +123,23 @@ the screenshots come from `tools/royalWagonProbe.mjs` and `tools/royalCaravanSho
 - The room is lit about the same by night as by day.
 - The inside walls look noisy.
 - The horses have no caparisons yet.
+
+## After phase B (2026-12-02): the Star Reader's menu
+
+Phase B is built on `feat/royal-wagon`: the plan is `docs/superpowers/plans/2026-12-02-royal-caravan-phase-b.md`.
+The Star Reader opens a menu: Read the Stars (a decorative chart of the month's constellation, both moons and three
+lines), Stargazing, Royal upgrades (the owner's alone) and Close. The screenshots come from
+`tools/royalCaravanShots.mjs --phase=b` (the menu, tonight's chart, a chart four months on, and the room at 23:30
+without and with Stargazing).
+
+**Still open:**
+- **Two clocks:** the chart's moons and date read the world clock (worldMinutes), while the dome draws the sky from
+  `skyMinutes`. With a shared clock whose sky source differs, the chart's moons can differ from the dome's.
+- **Not all light dims:** while stargazing, the room's ambient light and Improved Interior Lighting's lights stay as
+  they are. Only the room's own lights, the lantern's light and the core change. The lantern's flame model and the
+  room's window panes stay bright, so the panes are the brightest thing in the dark room.
+- **Windows outside the two slots:** a window shown outside `townTalk.overlay` and the interior's `interiorWin` does
+  not end Stargazing.
+- **The stop hint** is a toast through `say`, so it is not seen with the HUD hidden (as in the screenshots).
+- **Play tests still owed:** none of phase B has been played in a browser with the switch on: the menu as owner and as
+  guest, the chart's Close back to the menu, Stargazing through a door, a teleport or homing, and another window.
