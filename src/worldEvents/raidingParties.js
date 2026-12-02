@@ -22,7 +22,7 @@ import { noteAct } from '../systems/questlines/qlActs.js';
 import { staffRaids, staffLedgerOf, staffRaidsEnded, staffRaidHere, staffRaider, staffRaidRoom, staffBossWanted, staffMidWanted, staffBossLost, staffBossByHand, staffBossToSay, staffEventBook, staffEventEnd, staffEventLedger, staffRaidOfKey } from './staffEvents.js';
 import { validStaffEventIn, staffEventKey } from '../net/staffEvent/staffEventLaw.js';
 import { readStaffReceipt } from '../net/staffEvent/staffEventReceipt.js';
-import { staffBossSpawnAt, staffBossKind } from './staffBossPlace.js';
+import { staffBossSpawnAt, staffBossKind, STAFF_BOSS_TRY_GAP_MS } from './staffBossPlace.js';
 import { bossWhereWords } from './eventBossMark.js';
 import { promoteStaffBoss, promoteRaidLeader } from '../characters/eliteFoes.js';
 import { giveBossTraits, rollBossTraits } from '../characters/bossTraits.js';
@@ -389,7 +389,7 @@ function spawn(raid, kind, mobileType, o = undefined, pack = null) {
   const mid = kind === 'mid';
   Promise.resolve(promise).then((foe) => {
     if (_pending === p) _pending = null;
-    if (!foe) { if (boss) { raid.bossFc = -1; raid.bossTries = (raid.bossTries ?? 0) + 1; } if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); if (pack && !pack.at) { pack.left++; pack.far = false; } muster.adopt(o, null); return; }
+    if (!foe) { if (boss) { raid.bossFc = -1; const t = localNow(); if (t - (raid.bossTryAt ?? -Infinity) >= STAFF_BOSS_TRY_GAP_MS) { raid.bossTries = (raid.bossTries ?? 0) + 1; raid.bossTryAt = t; } } if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); if (pack && !pack.at) { pack.left++; pack.far = false; } muster.adopt(o, null); return; }
     if (pack && !pack.at && Array.isArray(foe.ai?.feet)) pack.at = [...foe.ai.feet];
     if (p.cancelled && kind !== 'defender') { h.removeFoe?.(foe); if (boss) raid.bossFc = -1; if (mid) raid.midStood = Math.max(0, (raid.midStood ?? 1) - 1); muster.adopt(o, null); return; }
     if (boss) { raid.bossSwapped = (foe.mobileType ?? mobileType) === raid.staff.b ? 0 : 1; promoteStaffBoss(foe.entity, { sizePct: raid.staff.bs, healthX: raid.staff.bh, hp: raid.staff.hp, name: raid.staff.bn }); raid.bossUp = 1; raid.bossDown = 0; if (raid.staff.wv > 0 && Array.isArray(foe.ai?.feet)) _wave = { key: p.key, left: raid.staff.wv, at: foe.ai.feet.slice() }; }
@@ -457,7 +457,7 @@ export function raidFrame(dt = 0) {
   if (region >= 0) for (const r of staffRaids()) if (r.regionIndex === region && !r.announced) { r.announced = true; say(staffAttackLine(r), r); host().cry?.('scream', r); }
   const town = h.townHere?.() ?? null;
   const raid = staffRaidHere(town, h.playerPixel?.() ?? null, !!h.townHere?.(true)) ?? (town ? state.raids.find((r) => raidActive(r, now) && r.regionIndex === town.regionIndex && r.locationIndex === town.locationIndex) : null);
-  if (raid?.staff && staffBossToSay(raid) >= 0) say(staffBossLine(raid, staffBossWhere(raid)), raid);
+  if (raid?.staff && staffBossToSay(raid) >= 0) { const seen = staffBossSeen(raid); say(staffBossLine(raid, staffBossWhere(raid, seen), seen?.mobileType), raid); }
   // The relay credits words from anywhere on the town map pixel, which is wider than the town rect, so a fought
   // raid is still reported past the rect.
   const said = raid ?? (relay ? raidOnMyPixel(now) : null);
@@ -1043,14 +1043,18 @@ export const staffAttackLine = (r) => r.staff?.tx || (staffCity(r)
   ? t('staffEvent.attackCity', 'The city of {place} is under attack.', { place: staffPlaceName(r) })
   : t('staffEvent.attackArea', 'The area of {place} is under attack.', { place: staffPlaceName(r) }));
 // BOSS-WHERE: the default line says which way the boss stands from the pillar when I can see it; staff's own words stand.
-export const staffBossLine = (r, where = '') => r.staff?.bl || ((staffCity(r)
-  ? t('staffEvent.bossCity', 'A mighty {kind} has come to the city of {place}.', { kind: kindName(r.staff.b), place: staffPlaceName(r) })
-  : t('staffEvent.bossArea', 'A mighty {kind} has come to the area of {place}.', { kind: kindName(r.staff.b), place: staffPlaceName(r) })) + (where ? ` (${where})` : ''));
-/** @param {any} raid */
-function staffBossWhere(raid) {
+// The kind named is the one I see standing (a stand-in after BOSS-SWAP), else the event's boss kind.
+export const staffBossLine = (r, where = '', kind = undefined) => r.staff?.bl || ((staffCity(r)
+  ? t('staffEvent.bossCity', 'A mighty {kind} has come to the city of {place}.', { kind: kindName(kind ?? r.staff.b), place: staffPlaceName(r) })
+  : t('staffEvent.bossArea', 'A mighty {kind} has come to the area of {place}.', { kind: kindName(kind ?? r.staff.b), place: staffPlaceName(r) })) + (where ? ` (${where})` : ''));
+/** The event's boss as I see it: my own, else a peer's puppet. @param {any} raid */
+function staffBossSeen(raid) {
   const key = raidKey(raid);
   const own = _live.find((e) => e.key === key && e.boss && !e.foe.dead)?.foe;
-  const boss = own ?? (host().raidPuppets?.() ?? []).find((p) => p._pupRaid === key && !p.dead && p.entity?.staffBoss && !p.entity.staffBoss.mid);
+  return own ?? (host().raidPuppets?.() ?? []).find((p) => p._pupRaid === key && !p.dead && p.entity?.staffBoss && !p.entity.staffBoss.mid) ?? null;
+}
+/** @param {any} raid @param {any} boss */
+function staffBossWhere(raid, boss) {
   const feet = boss?.ai?.feet ?? boss?.feet;
   const off = Array.isArray(feet) ? host().eventOffset?.(raid, feet) : null;
   return Array.isArray(off) ? bossWhereWords(/** @type {[number, number]} */ (off)) : '';

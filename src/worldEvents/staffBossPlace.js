@@ -4,7 +4,11 @@
 // widen the ring, tries 4-5 stand it beside the runner. From STAFF_BOSS_PLACE_TRIES on, the event's first raider kind
 // stands in, so a kind that cannot stand outdoors never stalls the event.
 
+import { STAFF_EVENT_BOSS_BARRED } from '../net/staffEvent/staffEventLaw.js';
+
 export const STAFF_BOSS_PLACE_TRIES = 6;
+// A failed stand counts as a try at most once a second, so a crowded or steep spot a moment long does not swap the boss.
+export const STAFF_BOSS_TRY_GAP_MS = 1000;
 
 /**
  * @param {{ group: number[]|null, foot: number[]|null, self: number[]|null, tries: number }} o
@@ -24,4 +28,8 @@ export function staffBossSpawnAt({ group, foot, self, tries }) {
  * @param {{ b: number, mt: number[] }} staff
  * @param {number} tries
  */
-export const staffBossKind = (staff, tries) => (tries < STAFF_BOSS_PLACE_TRIES ? staff.b : staff.mt[0]);
+export function staffBossKind(staff, tries) {
+  if (tries < STAFF_BOSS_PLACE_TRIES) return staff.b;
+  // The stand-in is the first raider kind that may be a boss (never a water creature); none, and the boss keeps trying.
+  return staff.mt.find((k) => !STAFF_EVENT_BOSS_BARRED.includes(k)) ?? staff.b;
+}

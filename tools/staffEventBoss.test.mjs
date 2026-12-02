@@ -19,15 +19,27 @@ test('no group falls back to pillar', async () => {
   assert.deepEqual(asks[0].at.near, [50, 0, -20]);
 });
 
-test('failing boss kind swaps after six tries', async () => {
+test('failing boss kind swaps after six tries a second apart', async () => {
   const ev = eventOf({ b: 20, mt: [24, 7] });
-  const run = await runEvent({ ev, failKinds: [20] });
+  const heard = [];
+  const run = await runEvent({ ev, failKinds: [20], host: { sayEvent: (line) => { heard.push(line); return true; } } });
   const tries = run.stands.filter((s) => s.kind === 20);
-  assert.equal(tries.length, 6, 'six tries with the boss kind');
+  assert.ok(tries.length >= 6, 'at least six tries with the boss kind');
   const boss = run.foes.find((f) => f.entity.staffBoss && !f.entity.staffBoss.mid);
   assert.ok(boss, 'a boss stood');
   assert.equal(boss.mobileType, 24, 'the first raider kind stands in');
+  const firstTry = tries[0].t;
+  const stoodAt = run.stands.filter((s) => s.kind === 24).find((s) => s.t > tries.at(-1).t)?.t ?? Infinity;
+  assert.ok(stoodAt - firstTry >= 5000, `the swap waited about five seconds, not ${stoodAt - firstTry} ms`);
+  assert.ok(heard.some((l) => /Orc Warlord/.test(l)), `the boss line names the stand-in: ${heard.join(' | ')}`);
   assert.ok(run.words.some((w) => w.bu === 1), 'the cell heard the boss is up');
+});
+
+test('the stand-in boss is never a water creature', async () => {
+  const run = await runEvent({ ev: eventOf({ b: 20, mt: [41, 7] }), failKinds: [20] });
+  const boss = run.foes.find((f) => f.entity.staffBoss && !f.entity.staffBoss.mid);
+  assert.ok(boss, 'a boss stood');
+  assert.equal(boss.mobileType, 7, 'the first land raider kind stands in');
 });
 
 test('spent event calls its boss', async () => {

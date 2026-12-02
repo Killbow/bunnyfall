@@ -34,7 +34,7 @@ export async function runEvent({ ev = eventOf(), players = [['me', [0, 0, 0], 5]
     wallNow: () => run.ms,
     say: (/** @type {string} */ line) => { run.said.push({ how: 'notice', line }); },
     standRaider: (/** @type {number} */ kind, /** @type {any} */ at) => {
-      run.stands.push({ kind, at });
+      run.stands.push({ kind, at, t: run.ms - T0 });
       if (failKinds.includes(kind)) return Promise.resolve(null);
       const f = { mobileType: kind, dead: false, corpse: false, entity: { health: 10, maxHealth: 10, level: 5 }, ai: { feet: [...(at?.at ?? at?.near ?? [0, 0, 0])] } };
       run.foes.push(f);
