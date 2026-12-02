@@ -143,3 +143,35 @@ without and with Stargazing).
 - **The stop hint** is a toast through `say`, so it is not seen with the HUD hidden (as in the screenshots).
 - **Play tests still owed:** none of phase B has been played in a browser with the switch on: the menu as owner and as
   guest, the chart's Close back to the menu, Stargazing through a door, a teleport or homing, and another window.
+
+## After phase C (2026-12-02): furnishing
+
+Phase C is built on `feat/royal-wagon`; the plan is `docs/superpowers/plans/2026-12-02-royal-caravan-phase-c.md` and the
+card `royal-caravan-furnishing`.
+
+**Built:**
+- The owner furnishes the room with the usual decorator, only in zones A and B (`royalFurnish.js`, through `placeOk`).
+  The door lane now runs from the right wall to the walkway, so the two no longer overlap.
+- Five royal pieces (desk, bookcase, telescope, star tapestry, chaise; models 991840 to 991844, pictures on archive
+  99184), offered only in the royal room.
+- The room is called "Royal Caravan" in its building name, the decorator and the door's refusals. It has no paint menu,
+  no templates and no Decorators row.
+- A brass lantern hangs over zone B, where its light already was.
+
+**For the owner to judge:** the screenshot run was dropped for speed, so nobody has seen the pieces or the lantern in
+the game yet. Before the switch goes on, look at the five pieces in the room by day and night, the lantern over zone B,
+the decorator's catalogue in the room, and a refused placement in the walkway. `tools/royalCaravanShots.mjs` has no
+`--phase=c` yet.
+- Both end walls have three windows from 0.87 m above the floor, so a tall piece against the rear wall (the tapestry
+  or the bookcase) covers one. Zone B's side walls have no windows.
+- The decorator shows a refusal as its usual line only. There is no red ghost.
+
+**Checked by tests, not in the browser:** the room the host judges is the entry's own descriptor, with its turn
+(`interiorCabin = hit.sailingCabin`, `modes.caravanRoom`, world.js `room`). A desk stood through the room's matrix is
+accepted in zones A and B and refused in the walkway and the door lane at turns 0, 90, -135 and 180.
+
+**Left for the final wave:** `royal.room.outside` exists, but `worldSaveLoad.js:208` and `streamWorld.js:230` still say
+`CARAVAN_TEXT.outside`.
+
+**Phase D still owes:** sync and server authority for furniture (C keeps the save's scene cache and the relay's
+`caravan` document, written by the owner).

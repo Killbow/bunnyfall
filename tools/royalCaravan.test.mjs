@@ -1197,3 +1197,37 @@ test('the lantern over zone B is drawn and lit at the same spot', () => {
   assert.ok(r.uploads.some((u) => u.archive === ROYAL_DECOR_ARCHIVE), "the lantern's pictures go up with it");
   host.leaveRoom();
 });
+
+// --- Phase C, Task 4: the live room's chain, from the door's entry to the decorator's placeOk ---
+test("the room the host judges is the entry's own, turned, and a desk is judged where it stands", () => {
+  // worldModes.js keeps the entry's `sailingCabin` as interiorCabin, `modes.caravanRoom` returns it, and world.js hands
+  // that to the royal host as `room`.
+  const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  assert.ok(modes.includes('interiorCabin = hit.sailingCabin ?? null;'));
+  assert.ok(modes.includes("get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }"));
+  assert.ok(world.includes('room: () => modes?.caravanRoom ?? null'));
+  const desk = royalDecorModel(991840).positions, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (let i = 0; i < desk.length; i += 3) { lo[0] = Math.min(lo[0], desk[i]); hi[0] = Math.max(hi[0], desk[i]); lo[1] = Math.min(lo[1], desk[i + 2]); hi[1] = Math.max(hi[1], desk[i + 2]); }
+  const y = ROYAL_ROOM.floorY;
+  const places = [
+    ['zone A', [0, y, 5.3], true], ['zone B', [0, y, -0.6], true], ['zone A by the left wall', [-1.1, y, 5.9], true],
+    ['the walkway beside the reader', [-1.2, y, ROYAL_READER_AT[2]], false], ['the walkway behind the reader', [0, y, 1.0], false],
+    ['the door lane', [1.4, y, 3.7], false], ['straddling zone A and the walkway', [0, y, 4.2], false],
+  ];
+  for (const turn of [0, 90, -135, 180]) {
+    const entry = caravanRoomEntry({ v: 2, kind: 'royal', origin: [10, 0, 20], turn, step: [10, 0, 18], yaw: 0 }, (p) => p.map((v) => v * 0.025));
+    assert.equal(entry.hit.sailingCabin.turn, turn, 'the room kept is the turned descriptor');
+    const { host } = roomHost({ room: entry.hit.sailingCabin });
+    const m = entry.hit.door.matrix, origin = [m[12], m[13], m[14]];   // worldModes.js buildingOrigin
+    // As decorTool.js footprintOf, for a desk turned with the caravan (its saved yaw 0).
+    const a = (turn * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    const foot = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(([lx, lz]) => [c * lx + sn * lz, -sn * lx + c * lz]);
+    for (const [name, at, ok] of places) {
+      const q = transformPoint(m, ...at);
+      const why = host.placeOk({ model: 991840, pos: [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]], rot: [turn, 0, 0], scale: 1 }, foot);
+      if (ok) assert.equal(why, null, `${name} at ${turn}`);
+      else assert.match(why ?? '', /front or the rear of the Royal Caravan/, `${name} at ${turn}`);
+    }
+  }
+});
