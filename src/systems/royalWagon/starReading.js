@@ -73,7 +73,7 @@ const SECUNDA_LINES = [
   ],
   [
     () => t('royal.read.secunda50', 'Secunda wanes, and a fond thing is let go gently.'),
-    () => t('royal.read.secunda51', 'Her light thins on the left; the tide of the night goes out.'),
+    () => t('royal.read.secunda51', 'Her light thins on the right; the tide of the night goes out.'),
     () => t('royal.read.secunda52', 'Secunda slips from fullness, unhurried and unashamed.'),
   ],
   [

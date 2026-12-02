@@ -99,6 +99,13 @@ function fitText(g, /** @type {string} */ text, /** @type {number} */ x, /** @ty
 }
 
 /**
+ * Maps a constellation point (y grows downward, as in `constellations.js`) to canvas pixels.
+ * @param {number} cx @param {number} cy @param {number} sc @param {readonly number[]} p
+ * @returns {number[]}
+ */
+export function chartPoint(cx, cy, sc, p) { return [cx + p[0] * sc, cy + p[1] * sc]; }
+
+/**
  * Draws the whole chart on `g` (CSS pixels) at time `ms`.
  * @param {CanvasRenderingContext2D} g @param {number} width @param {number} height
  * @param {ReturnType<typeof import('../systems/royalWagon/starReading.js').skyReading>} reading @param {number} ms
@@ -133,7 +140,7 @@ function drawChart(g, width, height, reading, ms, dust) {
 
   // The constellation: thin translucent gold lines, then glowing astral stars sized by magnitude.
   const c = CONSTELLATIONS[reading.sign] ?? CONSTELLATIONS[0], sc = fr * 0.92;
-  const at = (/** @type {readonly number[]} */ p) => [cx + p[0] * sc, cy - p[1] * sc];
+  const at = (/** @type {readonly number[]} */ p) => chartPoint(cx, cy, sc, p);
   g.strokeStyle = rgb(gold, 0.42); g.lineWidth = Math.max(1, r / 200); g.lineCap = 'round';
   for (const [i, j] of c.lines) {
     const [x0, y0] = at(c.stars[i]), [x1, y1] = at(c.stars[j]);

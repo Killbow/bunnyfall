@@ -727,7 +727,7 @@ test('a reading for every date, the same for everyone on a date', () => {
 
 // ---- The windows (the root menu and the sky chart) ----
 import { readerMenuRows, createStarReaderMenu } from '../src/ui/starReaderMenu.js';
-import { chartLayout } from '../src/ui/starChartWindow.js';
+import { chartLayout, chartPoint } from '../src/ui/starChartWindow.js';
 
 test('the owner gets four rows, a guest three without upgrades', () => {
   assert.deepEqual(readerMenuRows({ owner: true }), ['read', 'gaze', 'upgrades', 'close']);
@@ -911,4 +911,11 @@ test("an interior window (pause, automap, sheet) ends Stargazing; the reader's o
   host.setStargazing(true);
   interior = { done: true };
   assert.equal(host.stargazing(), true);
+});
+
+test('the chart keeps constellation y downward: a negative y lands above the centre', () => {
+  const L = chartLayout(400, 500);
+  const [, up] = chartPoint(L.cx, L.cy, 100, [0, -0.7]);
+  const [, down] = chartPoint(L.cx, L.cy, 100, [0, 0.8]);
+  assert.ok(up < L.cy && down > L.cy);
 });
