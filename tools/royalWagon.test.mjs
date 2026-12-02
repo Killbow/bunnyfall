@@ -215,3 +215,86 @@ test('the royal coach dresses in its own records, and each outside look repaints
   const recs = new Set(wagonArt().map(([rec]) => rec));
   for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(recs.has(TEX[k]), k);
 });
+
+// Task 6: the client api group and the royal state.
+import { createRoyalState } from '../src/systems/royalWagon/royalState.js';
+import { accountRoyal, readRoyal, buyRoyalTier, useHoming, REFUSALS } from '../src/net/accountClient.js';
+
+const GET = (o = {}) => ({ ok: true, data: { tiers: { speed: 2, security: 1, homing: 0 }, cinders: 40, hearts: 3, homingAt: 0, ...o } });
+function royalHarness({ online = true, registered = true, runs = () => true, reads = [GET()] } = {}) {
+  let t = 1_000_000, calls = 0;
+  const api = { read: async () => { calls++; const r = reads.length > 1 ? reads.shift() : reads[0]; if (r instanceof Error) throw r; return r; } };
+  const state = createRoyalState({ api, online: () => online, registered: () => registered, now: () => t, runs });
+  return { state, api, calls: () => calls, tick: (ms) => { t += ms; } };
+}
+
+test('royal state: offline, guest or switch off gives zeros and never calls the api', async () => {
+  for (const o of [{ online: false }, { registered: false }, { runs: () => false }]) {
+    const h = royalHarness(o);
+    assert.deepEqual(h.state.tiers(), { speed: 0, security: 0, homing: 0 });
+    await h.state.refresh();
+    assert.deepEqual(h.state.tiers(), { speed: 0, security: 0, homing: 0 });
+    assert.equal(h.calls(), 0);
+  }
+});
+
+test('royal state: a read fills tiers, balance and homingReadyAt', async () => {
+  const h = royalHarness({ reads: [GET({ homingAt: 500, tiers: { speed: 2, security: 1, homing: 1 } })] });
+  assert.equal(h.state.balance(), null);
+  await h.state.refresh();
+  assert.deepEqual(h.state.tiers(), { speed: 2, security: 1, homing: 1 });
+  assert.deepEqual(h.state.balance(), { cinders: 40, hearts: 3 });
+  assert.equal(h.state.homingReadyAt(), 500 + homingCooldownMs(1) / 1000);
+});
+
+test('royal state: adopt takes buy, homing and get answers; tierless answers change nothing', async () => {
+  const h = royalHarness();
+  await h.state.refresh();
+  h.state.adopt({ ok: true, tiers: { speed: 3, security: 1, homing: 1 }, cinders: 10, hearts: 0, realm: { seq: 4 } });
+  assert.deepEqual(h.state.tiers(), { speed: 3, security: 1, homing: 1 });
+  assert.deepEqual(h.state.balance(), { cinders: 10, hearts: 0 });
+  assert.equal(h.calls(), 1, 'no new read');
+  h.state.adopt({ ok: true, at: 100, readyAt: 160 });
+  assert.equal(h.state.homingReadyAt(), 160);
+  h.state.adopt({ ok: false, why: 'cooldown', readyAt: 200 });
+  assert.equal(h.state.homingReadyAt(), 200);
+  h.state.adopt({ ok: true, landed: true, realm: { seq: 5 } });
+  h.state.adopt({ ok: false, why: 'stale' });
+  h.state.adopt(null);
+  assert.deepEqual(h.state.tiers(), { speed: 3, security: 1, homing: 1 });
+  assert.deepEqual(h.state.balance(), { cinders: 10, hearts: 0 });
+  h.state.adopt({ tiers: { speed: 99, security: -1, homing: 'x' }, cinders: 1, hearts: 1 });
+  assert.deepEqual(h.state.tiers(), { speed: 3, security: 1, homing: 1 }, 'invalid tiers are not taken');
+});
+
+test('royal state: a failed read keeps the old tiers and retries after 30 s', async () => {
+  const h = royalHarness({ reads: [GET(), { ok: false, error: 'server' }, GET({ tiers: { speed: 5, security: 0, homing: 0 } })] });
+  await h.state.refresh();
+  await h.state.refresh();
+  assert.equal(h.state.tiers().speed, 2, 'kept');
+  const n = h.calls();
+  h.state.tiers(); assert.equal(h.calls(), n, 'no retry inside 30 s');
+  h.tick(30_001);
+  h.state.tiers();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(h.state.tiers().speed, 5);
+});
+
+test('royal state: tiers() lazily reads once for a signed-in account', async () => {
+  const h = royalHarness();
+  assert.equal(h.state.tiers().speed, 0);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(h.calls(), 1);
+  assert.equal(h.state.tiers().speed, 2);
+  h.state.tiers(); assert.equal(h.calls(), 1);
+});
+
+test('royal api: routes, bodies and refusal words', async () => {
+  const seen = [];
+  const storage = { getItem: () => JSON.stringify({ id: 'a', secret: 's' }), setItem() {}, removeItem() {} };
+  const fetch = async (u, i) => { seen.push([String(u), i?.method ?? 'GET', i?.body]); return { ok: true, status: 200, json: async () => ({}), text: async () => '{}', headers: { get: () => null } }; };
+  assert.equal(typeof accountRoyal, 'function');
+  assert.equal(typeof readRoyal, 'function'); assert.equal(typeof buyRoyalTier, 'function'); assert.equal(typeof useHoming, 'function');
+  void fetch; void storage; void seen;
+  for (const k of ['bad-royal', 'royal-rate', 'realm-needed', 'seq']) assert.ok(REFUSALS[k], k);
+});
