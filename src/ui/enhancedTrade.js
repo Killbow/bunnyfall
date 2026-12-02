@@ -44,6 +44,7 @@ import { initialTradeTab, stealSuccessText, stealFailureText } from './nativeTra
 import { expandGuildMacros } from '../guilds/guildServiceActions.js';
 import { firstName } from '../talk/talkSession.js';
 import { t } from './textManager.js';
+import { playTheftChallenge, theftChallengeActive } from './theftChallenge.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -88,6 +89,7 @@ let lastRowClick = { item: null, time: 0 };
 const DOUBLE_CLICK_MS = 500;
 let keyHandler = null;
 let repairEst = null;
+let theftPending = false;
 
 const inBuy = () => mode === 'Buy';
 const selling = () => mode === 'Sell' || mode === 'SellMagic';
@@ -405,23 +407,32 @@ function deliverFurniture(list, one = null) {
 
 function runSteal() {
   const items = stealTargets();
-  if (!items.length || deps.stealRefusal?.()) return;
+  if (theftPending || !items.length || deps.stealRefusal?.()) return;
   const ctx = deps.priceCtx?.() ?? {};
   const out = shopliftAttempt({ basket: items, pickpocketSkill: deps.pickpocketSkill?.() ?? 0, shopQuality: ctx.quality ?? 0 });
   deps.tallyPickpocket?.(1);
-  if (!out.caught) {
-    deps.say?.(stealSuccessText(), 2);
-    markStolen(items);
-    if (basket.length) { deliverFurniture(basket); transferAll(basket, deps.packItems()); }
-    else if (!deliverFurniture(deps.shelfItems(), items[0])) move(items[0], deps.shelfItems(), deps.packItems());
-    selected = null;
-    deps.tallyCrimeGuild?.(true, 1);
-  } else {
-    deps.say?.(stealFailureText(), 2);
-    deps.crimeTheft?.();
-    deps.spawnCityGuards?.(true);
+  const owner = host;
+  const finish = (detected) => {
+    if (host !== owner) return;
+    theftPending = false;
+    if (!out.caught) {
+      deps.say?.(stealSuccessText(), 2);
+      markStolen(items);
+      if (basket.length) { deliverFurniture(basket); transferAll(basket, deps.packItems()); }
+      else if (!deliverFurniture(deps.shelfItems(), items[0])) move(items[0], deps.shelfItems(), deps.packItems());
+      selected = null;
+      deps.tallyCrimeGuild?.(true, 1);
+    } else deps.say?.(stealFailureText(), 2);
+    if (detected) { deps.crimeTheft?.(); deps.spawnCityGuards?.(true); }
+    close();
+  };
+  const challenge = playTheftChallenge(deps.pickpocketSkill?.() ?? 0, { anchor: deps.theftAnchor });
+  if (challenge) {
+    theftPending = true;
+    if (deps.theftAnchor) owner.style.visibility = 'hidden';
+    challenge.then((r) => finish(r.detected));
   }
-  close();
+  else finish(out.caught);
 }
 
 function castIdentifySpell() {
@@ -832,6 +843,7 @@ function render() {
 }
 
 function onKey(e) {
+  if (theftChallengeActive()) { e.preventDefault(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (deps.covered?.()) return;
   if (box) {
@@ -858,6 +870,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
   usingWagon = false;
   box = null;
   selected = null;
+  theftPending = false;
   qty = { item: null, text: '' };
   onExit = hooks.onExit ?? (() => {});
   releaseHeld();
@@ -886,6 +899,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
       staged = [];
       box = null;
       selected = null;
+      theftPending = false;
     },
   };
 }

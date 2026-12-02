@@ -77,6 +77,7 @@ import { goldStack } from '../items/inventory.js';
 import { GUARD_TEXTURE, PERSON_TEXTURES } from '../characters/mobilePerson.js';
 import { warmDungeonModulesWhenIdle } from './dungeonWarm.js';
 import { createTownTalk, rayPersonDistance } from '../talk/townTalk.js';
+import { projectTheftTarget } from '../ui/theftChallenge.js';
 import { createPlayerMagic, liveCollider } from '../magic/hostMagic.js';
 import { setDefaultEnchantCtx } from '../magic/enchantments.js';
 import { createEnchantCtx } from '../magic/hostEnchant.js';
@@ -2604,6 +2605,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const townTalk = createTownTalk({
     talkEngine: () => talkEngineRef,
     renderer, canvas, fetchBytes, playerEntity, palette,
+    theftAnchor: (at) => projectTheftTarget(canvas, at, _lastProj, _lastView),
     livingTalk: { refuses: (person) => person?.living?.town?.refuses(person) ?? null, talked: (person) => person?.living?.town?.talked(person), caught: (person) => person?.living?.town?.caught?.(person),
       regard: (person) => regardBadge(person?.living?.town?.regardCard?.(person) ?? null),
       friendsMade: () => friendCards(livingRelations.friendsMade(), livingTownOfId, legacyTopicRows),
@@ -7719,7 +7721,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       _cardBarks = list.filter((m) => m.say).map((m) => ({ id: m.res.id, name: m.res.name, feet: m.feet, text: m.say }));
     },
     livingInteriorWitnesses: () => livingIndoors?.seats() ?? [],
-    livingPersonsAct: (eye, dir, nearer) => !!livingIndoors?.size && townTalk.tryActivate(eye, dir, livingIndoors.seats(), Math.min(nearer, modes?.interiorCollider?.raycast(eye, dir, 80) ?? Infinity)),
+    livingPersonsAct: (eye, dir, nearer) => !!livingIndoors?.size && townTalk.tryActivate(eye, dir, () => livingIndoors?.seats() ?? [], Math.min(nearer, modes?.interiorCollider?.raycast(eye, dir, 80) ?? Infinity)),
     vampireBeds: createVampireBeds({ entity: playerEntity, mode: getInteractionMode, now: ownMinutes, showBox: (b) => showQuestBox(b), showWindow: (w) => mountWindow(w), say: (l) => townTalk.say(l), onCrime: () => _crimeResponse(), region: () => _questRegionIndex(),
       building: () => { const b = modes?.interiorBuilding; const town = b && !modes?.interiorCtx?.ownedRoom ? livingTownOfMap(b.townMapId ?? 0) : null; return town ? { key: b.buildingKey, town } : null; } }),
     livingSpeech: ({ proj, view, eye, dt }) => livingRoomLines(proj, view, eye, dt),

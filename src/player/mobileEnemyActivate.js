@@ -9,6 +9,8 @@ import { properName } from '../characters/champions.js';
 import { pickpocket } from '../talk/talk.js';
 import { localizedText, getLocalizedEnemyName } from '../ui/textManager.js';
 import { sparedByPlayer } from '../combat/friendlyFire.js';
+import { skillValue, SKILLS } from '../characters/skills.js';
+import { playTheftChallenge, theftChallengeActive, trackTheftVictim } from '../ui/theftChallenge.js';
 
 export const YOU_SEE_A_TEXT = 'You see a %s.';
 export const YOU_SEE_PROPER_TEXT = 'You see %s.';
@@ -32,6 +34,7 @@ export function youSeeEnemyText(name) {
  * @param deps.nothingText
  * @param deps.openCompanion
  * @param deps.openLiving
+ * @param deps.theftTarget
  * @returns */
 export function activateMobileEnemy(foe, distance, mode, player, {
   hud = null, modal = null, makeEnemiesHostile = null, playerFeet = null,
@@ -40,6 +43,7 @@ export function activateMobileEnemy(foe, distance, mode, player, {
   openCompanion = null,
   openFate = null,
   openLiving = null,
+  theftTarget = null,
 } = {}) {
   if (!foe || foe.dead) return false;
   if (foe.yielded && !foe.puppet && openFate) {
@@ -69,16 +73,22 @@ export function activateMobileEnemy(foe, distance, mode, player, {
   // The attempt flag wraps the distance check, so an enemy already tried gives no output at any range.
   if (entity.pickpocketAttempted) return true;
   if (distance > PICKPOCKET_DISTANCE) { midScreen?.(tooFarAwayText()); return true; }
+  if (theftChallengeActive()) return true;
   entity.pickpocketAttempted = true;
-  const r = pickpocket(player, { target: entity, rolls, nothingText });
-  if (r.modal) modal?.(r.message); else hud?.(r.message);
-  if (!r.success) {
-    // The hostile read comes before makeEnemiesHostile, which flips this enemy too.
-    if (!foe.ai?.isHostile) makeEnemiesHostile?.();
-    foe.ai?.makeEnemyHostileToAttacker?.(PLAYER_TARGET, playerFeet ?? null);
-    // The ally revert on the entity is the second half of the hostile call and runs here as well.
-    if (foe.ai) resetAllyTeamOnPlayerAttack(foe.ai, foe.entity, foe.mobileType);
-  }
+  const finish = (detected, challenged) => {
+    const r = pickpocket(player, { target: entity, rolls, nothingText, crimeOnFailure: !challenged });
+    if (r.modal) modal?.(r.message); else hud?.(r.message);
+    if (challenged ? detected : !r.success) {
+      // The hostile read comes before makeEnemiesHostile, which flips this enemy too.
+      if (!foe.ai?.isHostile) makeEnemiesHostile?.();
+      foe.ai?.makeEnemyHostileToAttacker?.(PLAYER_TARGET, playerFeet ?? null);
+      // The ally revert on the entity is the second half of the hostile call and runs here as well.
+      if (foe.ai) resetAllyTeamOnPlayerAttack(foe.ai, foe.entity, foe.mobileType);
+    }
+  };
+  const challenge = playTheftChallenge(skillValue(player, SKILLS.Pickpocket), { anchor: theftTarget });
+  if (challenge) challenge.then((r) => finish(r.detected, true));
+  else finish(false, false);
   return true;
 }
 
@@ -91,6 +101,12 @@ export function tryMobileEnemyActivate(eye, dir, foes, collider, reach, mode, pl
   if (!(hit.distance < (deps.nearerThan ?? Infinity))) return false;
   if (allyYields(hit.foe, deps.behind)) return false;
   if (yieldsToDoor(hit.foe, deps.doorBehind, mode)) return false;
+  if (mode === 'steal' && deps.theftAnchor) {
+    const foe = hit.foe;
+    const feet = () => foe.dead ? null : foe.ai?.feet;
+    const theftTarget = trackTheftVictim(deps.theftAnchor, feet(), feet, eye, dir, hit.distance);
+    return activateMobileEnemy(foe, hit.distance, mode, player, { ...deps, theftTarget });
+  }
   return activateMobileEnemy(hit.foe, hit.distance, mode, player, deps);
 }
 

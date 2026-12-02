@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { createTheftAct, glintsForPickpocketSkill } from '../src/justice/theftAct.js';
+import { pickpocket } from '../src/talk/talk.js';
+import { SKILL_COUNT } from '../src/characters/skills.js';
+import { CRIMES } from '../src/justice/crimes.js';
+import { projectTheftTarget, trackTheftVictim } from '../src/ui/theftChallenge.js';
+import { lookAt, mirrorProjectionX, perspective } from '../src/world/mat4.js';
+
+assert.equal(glintsForPickpocketSkill(0), 20);
+assert.equal(glintsForPickpocketSkill(50), 12);
+assert.equal(glintsForPickpocketSkill(100), 3);
+assert.equal(glintsForPickpocketSkill(-1), 20);
+assert.equal(glintsForPickpocketSkill(101), 3);
+
+const clean = createTheftAct({ skill: 100, rng: () => 0 });
+for (let i = 0; i < 3; i++) clean.tick(0, { attack: true, hit: true });
+assert.deepEqual(clean.report(), { glints: 3, missed: false, detected: false, clean: true });
+const missed = createTheftAct({ skill: 50, rng: () => 0 });
+missed.tick(0, { attack: true, hit: false });
+assert.equal(missed.report()?.detected, true);
+const timedOut = createTheftAct({ skill: 50, rng: () => 0 });
+timedOut.tick(timedOut.state.glintS + 0.01);
+assert.equal(timedOut.report()?.detected, true);
+const player = { skills: new Array(SKILL_COUNT).fill(0), skillUses: new Array(SKILL_COUNT).fill(0), level: 1, crimeCommitted: CRIMES.None };
+assert.equal(pickpocket(player, { rolls: () => 0.99, crimeOnFailure: false }).success, false);
+assert.equal(player.crimeCommitted, CRIMES.None);
+assert.equal(pickpocket(player, { rolls: () => 0.99 }).success, false);
+assert.equal(player.crimeCommitted, CRIMES.Pickpocketing);
+
+const canvas = { getBoundingClientRect: () => ({ left: 24, top: 40, width: 800, height: 600 }) };
+const eye = [0, 1.5, 0];
+const proj = mirrorProjectionX(perspective(Math.PI / 3, 4 / 3, 0.05, 20));
+const view = lookAt(eye, [0, 1.5, 1], [0, 1, 0]);
+const project = (at) => projectTheftTarget(canvas, at, proj, view);
+let feet = [0, 0, 2];
+const anchor = trackTheftVictim(project, feet, () => feet, eye, [0, 0, 2], 2);
+assert.deepEqual(anchor(), project([0, 1.5, 2]));
+assert.equal(anchor().x, 424);
+feet = [0.5, 0, 2];
+assert.ok(anchor().x > 424);
+feet = [0, 0, -2];
+assert.equal(anchor(), null);
+feet = null;
+assert.equal(anchor(), null);
+console.log('PASS: theft scaling, misses, crime reporting, and moving victim anchors');

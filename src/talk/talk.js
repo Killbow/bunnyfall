@@ -166,7 +166,13 @@ export function getReactionToPlayer(faction, player) {
   return reaction;
 }
 
-export function pickpocket(player, { target = null, rolls = Math.random, nothingText = () => 'You found nothing valuable.' } = {}) {
+export function markPickpocketCrime(player) {
+  if (racialSuppressCrime(player)) return false;
+  player.crimeCommitted = CRIMES.Pickpocketing;
+  return true;
+}
+
+export function pickpocket(player, { target = null, rolls = Math.random, nothingText = () => 'You found nothing valuable.', crimeOnFailure = true } = {}) {
   tallySkill(player, SKILLS.Pickpocket, 1);
   const chance = calculatePickpocketingChance(skillValue(player, SKILLS.Pickpocket), player.level,
     target ? target.level ?? 0 : null);
@@ -181,7 +187,7 @@ export function pickpocket(player, { target = null, rolls = Math.random, nothing
     }
     return { success: true, gold: 0, modal: true, message: nothingText() };
   }
-  if (!target && !racialSuppressCrime(player)) player.crimeCommitted = CRIMES.Pickpocketing;
+  if (!target && crimeOnFailure) markPickpocketCrime(player);
   return { success: false, gold: 0, modal: false, message: 'You are not successful.' };
 }
 

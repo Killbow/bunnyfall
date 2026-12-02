@@ -136,6 +136,7 @@ import { CityNavigation } from '../world/cityNavigation.js';   // T1 towns
 import { TownPopulation } from '../characters/townPopulation.js';
 import { GUARD_TEXTURE, MobilePerson, PERSON_TEXTURES, personWantsToStop, walkerRace } from '../characters/mobilePerson.js';
 import { createTownTalk, rayPersonDistance, nearestPerson } from '../talk/townTalk.js';   // T3b   // AUDIT 63 F33 (review): the townsfolk's own pick distance, the enemy arm's rival
+import { projectTheftTarget } from '../ui/theftChallenge.js';
 import { createPlayerMagic, CAST_PRESS, liveCollider } from '../magic/hostMagic.js';   // M2: spellcasting above ground; GROUND-BOLT: its collider, the ground with it
 import { preloadSpellbookArt, spellbookArtLoaded } from '../ui/spellbookWindow.js';   // U42: the classic art window (retires M2's keyed stand-in)
 import { createSpellbookWindow } from '../ui/spellbookDoor.js';   // PX23: the book's one door
@@ -1465,6 +1466,7 @@ export async function bootExterior(canvas, renderer, params, status) {
   // its first HUD-text layer; the weapon rig's say routes there now.
   const townTalk = createTownTalk({
     renderer, canvas, fetchBytes, playerEntity, palette,
+    theftAnchor: (at) => projectTheftTarget(canvas, at, _lastProj, _lastView),
     regionIndex: dfLocation.regionIndex,
     onCrime: () => _crimeResponse(),   // G1: late-bound - the guards mount below
     // T3c: the Where-is topics - the named-building pool merges at
@@ -5587,6 +5589,7 @@ export async function bootExterior(canvas, renderer, params, status) {
             hud: (t) => townTalk.say(t),
             modal: (t) => townTalk.showOverlay(new ActionTextBox(String(t).split('\n'))),
             makeEnemiesHostile: _makeEnemiesHostile,
+            theftAnchor: townTalk.theftAnchor,
             playerFeet: walkMode ? player.pos : cam.pos,
             nothingText: () => townTalk.randomText?.(FOUND_NOTHING_VALUABLE_TEXT_ID) || 'You found nothing valuable.',
           });

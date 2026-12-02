@@ -303,6 +303,7 @@ import { peopleAreVisible, updateNpcPresence } from '../characters/interiorPeopl
 import { lookAtLockText, isActionDoorObject } from '../world/actionSystem.js';   // AUDIT 63 F42: GetComponent<DaggerfallActionDoor>() with a name
 import { tallyCrimeGuildRequirements } from '../guilds/crimeGuilds.js';   // CG2: the break-in tally
 import { theftBasket, privatePropertyTheft, shopShelfTheft } from '../justice/theft.js';   // PT1: the two stealing laws
+import { playTheftChallenge } from '../ui/theftChallenge.js';
 import { buildingGreeting, shopQualityPresentation } from '../talk/buildingGreeting.js';
 import { setUnleveledLootWorld, unleveledLootPreTransition, unleveledLootExteriorTransition } from '../items/unleveledLoot.js';   // UL1: PlayerEnterExit's world and its transition events   // BG1: the shop quality + the householder's greeting
 import { discoverBuilding, undiscoverBuilding, getDiscoveredBuilding, shownBuildingName } from '../maps/discovery.js';   // H3: selling a house takes its name back off the map
@@ -3711,7 +3712,17 @@ export function createWorldModes(host) {
    *  raced the ray, so a quest item standing on it (O0A0AL00's robes on a house's shelf) lost every press to a shelf
    *  that did nothing. openShelf's three arms, asked as one question. */
   const shelvesAct = (b) => !!b && (hallOfRecordsHere(b) || isShop(b.buildingType) || isBookshelfBuilding(b.buildingType));
-  function openShelf(i) {
+  function furnitureTheftAnchor(furniture, at) {
+    if (!townTalk?.theftAnchor) return null;
+    if (!at) {
+      if (!furniture.cpu?.positions?.length || !furniture.matrix) return null;
+      const { min, max } = worldAabb(furniture.cpu.positions, furniture.matrix);
+      at = min.map((value, i) => (value + max[i]) / 2);
+    }
+    const room = interiorCtx;
+    return () => mode === 'interior' && room === interiorCtx ? townTalk.theftAnchor(at) : null;
+  }
+  function openShelf(i, at = null) {
     const b = interiorBuilding;
     const shelf = interiorCtx?.shelves[i];
     if (!b || !shelf) return;
@@ -3747,20 +3758,25 @@ export function createWorldModes(host) {
     // (SetShopShelfStealing): the shelf is the Remove-mode remote and
     // taking is stealing. The port's inventory-with-loot shape IS
     // that window, and PT1 gave it the consequence below.
+    const theftAnchor = furnitureTheftAnchor(shelf, at);
     if (b.insideOpenShop === false || cromwarkLooted(b)) {
-      // PT1: SetShopShelfStealing's other half, at the window's own
-      // teardown (:681-687). No roll, no guards, no crime record - a
-      // COUNT comparison against the shelf as it stood when the window
-      // opened, and a Thieves Guild tally if it shrank. The flag that
-      // used to sit here promised "the shoplifting ROLL and its crime
-      // tally"; the roll belongs to the house-container arm and never
-      // to this one.
+      // SetShopShelfStealing still has no item-success roll. A count
+      // comparison at close tallies the guild and starts the glint
+      // challenge, whose miss alone reports the theft to the watch.
       // A desolate Cromwark shop has no owner, so nothing is counted or marked stolen.
       const shelfBefore = cromwarkLooted(b) ? null : new Set(shelf.items);   // STOLEN-GOODS AUDIT S1: the shop's keeping as the window opens - what the mark and the tally both read
       const win = interiorInventory({
         loot: { items: () => shelf.items, stolenFrom: shelfBefore },   // STOLEN-GOODS: a take of the shop's own piece off a shut shelf is a theft - the piece is marked as it lands
         onClose: () => {
-          if (shelfBefore && shopShelfTheft(shelfBefore, shelf.items)) tallyCrimeGuildRequirements(playerEntity, true, 1);
+          if (shelfBefore && shopShelfTheft(shelfBefore, shelf.items)) {
+            tallyCrimeGuildRequirements(playerEntity, true, 1);
+            const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor: theftAnchor });
+            challenge?.then((r) => {
+              if (!r.detected) return;
+              setCrimeCommitted(playerEntity, CRIMES.Theft);
+              host.spawnCityGuards?.(true);
+            });
+          }
           decorDeliverCarried();   // DECOR2b: furniture taken off the shelf is delivered, never carried
         },
       });
@@ -3772,7 +3788,7 @@ export function createWorldModes(host) {
     // enhanced mode reads no ARENA2 at all, so its own gate is
     // ui/tradeDoor.js's `tradeDoorReady`, not the classic art flag.
     if (tradeDoorReady()) {
-      const w = openTradeWindow(shelf, b, 'Buy');
+      const w = openTradeWindow(shelf, b, 'Buy', { theftAnchor });
       if (!w) return;   // DISC10-E L3: the counter refused the beast at its door (and said so) - nothing to mount, nothing claimed
       interiorOverlay = w;
       interiorLootOpen(interiorCtx, `shelf:${i}`, interiorOverlay, _intShared, { fresh });   // WORLD6a: and so from the trade window - its close is the frame's settle
@@ -3903,7 +3919,7 @@ export function createWorldModes(host) {
    *  QUESTOR-SAID: and the guild's quest door's silent close, C#'s
    *  CloseWindow with nothing pushed - a dispatch of nothing. */
   const DOOR_REFUSED = Object.freeze({ refusedByDoor: true });
-  function openTradeWindow(shelf, b, mode, { guildFactionId = null, reducedRepairCost: repairDiscount = null, identifySpell = null } = {}, road = null) {
+  function openTradeWindow(shelf, b, mode, { guildFactionId = null, reducedRepairCost: repairDiscount = null, identifySpell = null, theftAnchor = null } = {}, road = null) {
     // AUDIT 63 F11: CalculateTradePrice's player reads are BOTH live on
     // BOTH branches - FormulaHelper.cs:1993 (selling) and :1999 (buying)
     // take `player.Stats.LivePersonality` (DaggerfallStats.cs:55 ->
@@ -3998,6 +4014,7 @@ export function createWorldModes(host) {
       // at AddHUDText's 2-second delay (:918, :925), the same seam the
       // shop-quality lines take.
       stealRefusal: () => b.noSteal ?? null,   // AUDIT MERCHANT-YARDS Y1: a counter whose keeper never looks away (a yard's) answers the window's Steal with its word, and nothing moves
+      theftAnchor,
       pickpocketSkill: () => skillValue(playerEntity, SKILLS.Pickpocket),
       tallyPickpocket: (n) => tallySkill(playerEntity, SKILLS.Pickpocket, n),
       tallyCrimeGuild: (a, n) => tallyCrimeGuildRequirements(playerEntity, a, n),
@@ -9147,6 +9164,7 @@ export function createWorldModes(host) {
         hud: (t) => say(t),
         modal: (t) => mountInterior(new ActionTextBox(String(t).split('\n'))),
         makeEnemiesHostile: () => makeEnemiesHostile(interiorEnemyDatabase()),
+        theftAnchor: townTalk?.theftAnchor,
         openCompanion: (rec) => !!host.openCompanionPack?.(rec),   // COMPANION-KIT: my companion's pack
         openFate: (rec) => !!host.openRevenantFate?.(rec),   // REVENANT-FATE: a beaten revenant's choice
         playerFeet: player.pos,
@@ -9211,7 +9229,9 @@ export function createWorldModes(host) {
         say('This storage belongs to the owner of this private room.'); return true;
       }
       if (key.startsWith('shelf:')) {
-        (decorTool.flying() && !decorTool.ghost() && plaqueActionFor(key) === 'out' ? decorTool.act('out', interiorCtx.shelves?.[Number(key.split(':')[1])]?.baseKey) : openShelf(Number(key.split(':')[1])));   // E2: the browse/buy window (no-op outside shops); decorating takes the shelf out
+        const i = Number(key.split(':')[1]);
+        if (decorTool.flying() && !decorTool.ghost() && plaqueActionFor(key) === 'out') decorTool.act('out', interiorCtx.shelves?.[i]?.baseKey);
+        else openShelf(i, [0, 1, 2].map((axis) => eye[axis] + dir[axis] * _pick.distance));
         return true;
       }
       if (key.startsWith('cardtable:')) {
@@ -9331,7 +9351,7 @@ export function createWorldModes(host) {
           // openLoot() through the arm above with `privateProperty`
           // false, and is never a theft.
           let fresh = false;   // AUDIT WORLD6a A5: this open rolled the new day's stock (said at the window, not at the roll)
-          const openLoot = (privateProperty = false) => {
+          const openLoot = (privateProperty = false, challenged = false) => {
             if (privateProperty) interiorLootBirth(interiorCtx, key, _intShared);   // OUTDOOR-LOOT: the Yes mints the held roll as the room's and composes it into the cupboard - BEFORE the keeping below is taken, or a first opener's theft marks read an empty one
             const before = privateProperty && !cromwarkLooted(b) ? new Set(c.items ?? []) : null;   // STOLEN-GOODS AUDIT S1: the owner's keeping - the mark's and the basket's one Set
             const win = interiorInventory({
@@ -9347,12 +9367,10 @@ export function createWorldModes(host) {
                 // The member's own order: the tally is first and is not
                 // conditional on the roll.
                 tallyCrimeGuildRequirements(playerEntity, true, 1);
-                if (out.detected) {
+                if (!challenged && out.detected) {
                   setCrimeCommitted(playerEntity, CRIMES.Theft);
                   host.spawnCityGuards?.(true);
-                } else {
-                  tallySkill(playerEntity, SKILLS.Pickpocket, 1);
-                }
+                } else if (!out.detected) tallySkill(playerEntity, SKILLS.Pickpocket, 1);
               },
             });
             if (win && privateProperty) c.openedOn = c.stockedDate;   // UXB1-O: this character has seen this stock (shopStock.js stockSearched)
@@ -9389,9 +9407,17 @@ export function createWorldModes(host) {
             if (cromwarkLooted(b)) { openLoot(true); return true; }
             // UXB1-M: DFU's own box (PlayerActivate.cs:916-918: CommonMessageBoxButtons.YesNo, PrivatePropertyId) -
             // Yes and No a mouse presses, on the parchment or the enhanced card; Y, N and Return (No) as DFU's.
+            const theftAnchor = furnitureTheftAnchor(c, [0, 1, 2].map((axis) => eye[axis] + dir[axis] * _pick.distance));
             interiorOverlay = new YesNoBoxWindow({
               rows: privatePropertyRows(townTalk?.lines?.(PRIVATE_PROPERTY_TEXT_ID)),
-              onYes: () => openLoot(true),   // PrivateProperty_OnButtonClick (:1085-1093): the loot-target inventory
+              onYes: () => {
+                const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor: theftAnchor });
+                if (!challenge) { openLoot(true); return; }
+                challenge.then((r) => {
+                  if (r.detected) { setCrimeCommitted(playerEntity, CRIMES.Theft); host.spawnCityGuards?.(true); }
+                  openLoot(true, true);
+                });
+              },   // PrivateProperty_OnButtonClick (:1085-1093): the loot-target inventory
               onNo: () => {},                // ...else LootTarget = null - nothing is claimed
             });
           }
@@ -10494,6 +10520,7 @@ export function createWorldModes(host) {
         hud: (t) => dungeonCtx.hudSay(t),
         modal: (t) => dungeonCtx.hudBox(String(t).split('\n')),
         makeEnemiesHostile: () => makeEnemiesHostile(dungeonCtx.foes.filter((f) => !f.dead)),
+        theftAnchor: townTalk?.theftAnchor,
         playerFeet: player.pos,
         nothingText: () => townTalk?.randomText?.(FOUND_NOTHING_VALUABLE_TEXT_ID) || 'You found nothing valuable.',
       }) : false);

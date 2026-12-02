@@ -667,6 +667,7 @@ export function createMotorFrame(shared) {
               hud: (t) => townTalk.say(t),
               modal: (t) => townTalk.showOverlay(new ActionTextBox(String(t).split('\n'))),
               makeEnemiesHostile: _makeEnemiesHostile,
+              theftAnchor: townTalk.theftAnchor,
               openCompanion: (rec) => openCompanionPack(rec),   // COMPANION-KIT: my companion's pack
               openFate: (rec) => openRevenantFate(rec),   // REVENANT-FATE: a beaten revenant's choice
               playerFeet: walkMode ? player.pos : cam.pos,
@@ -733,7 +734,7 @@ export function createMotorFrame(shared) {
           // bottom-of-the-ladder call ran with `nearerThan` Infinity,
           // so a foe 20 units off ate a click DFU gives a door at 5.
           else if (_enemyArm(RAY_DISTANCE, _rivalDist)) { /* the enemy was the nearest hit */ }
-          else if (!townTalk.tryActivate(cam.pos, useFwd, _talkPersons(), _nonPersonRival)) {   // LW3: the road's people beside the town's
+          else if (!townTalk.tryActivate(cam.pos, useFwd, _talkPersons, _nonPersonRival)) {   // LW3: the road's people beside the town's
             const lootKey = _lootPick?.key ?? null;
             const dropKey = _dropPick?.key ?? null;
             // HT1: a dropped torch under the ray, nearer than the corpse and the pile: picked up (Grab, Steal) or named (Info, Talk)

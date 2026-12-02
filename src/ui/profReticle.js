@@ -106,7 +106,8 @@ function mineMarks(k, rc, under, act) {
       if (st.strikes > seen) { seen = st.strikes; flash.fire([0, 0], st.last === 'glint' ? 'gold' : ''); }
       flash.frame();
     },
-    hint: (st, label) => (st.gentle ? (label || t('prof.reticle.mine.strike', 'click to strike')) : (label || t('prof.reticle.mine.strikeGlint', 'click to strike the glint'))),
+    hint: (st, label) => (st.kind === 'theft' ? (label || t('theft.glint.hint', 'click every glint to stay unnoticed'))
+      : st.gentle ? (label || t('prof.reticle.mine.strike', 'click to strike')) : (label || t('prof.reticle.mine.strikeGlint', 'click to strike the glint'))),
   };
 }
 
@@ -293,6 +294,7 @@ function fishMarks(k, rc) {
 export const marksOf = (act) => {
   const st = act?.state;
   if (!st) return null;
+  if (st.kind === 'theft') return 'mine';
   if (st.kind === 'trace' && st.gentle) return 'hold';
   if (st.kind === 'hand' || st.kind === 'steady') return 'hold';
   return st.kind;
