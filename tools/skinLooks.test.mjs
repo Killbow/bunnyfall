@@ -12,7 +12,7 @@ function fixture() {
   const sql = new DatabaseSync(':memory:');
   sql.exec(`CREATE TABLE players (id TEXT PRIMARY KEY, handle TEXT, handle_lc TEXT, guest_name TEXT);
     INSERT INTO players (id, handle, handle_lc) VALUES ('a', 'Alice', 'alice'), ('b', 'Bob', 'bob'), ('g', NULL, NULL)`);
-  for (const f of ['0192_skins', '0193_skin_ban', '0231_skin_looks']) sql.exec(readFileSync(new URL(`../server-account/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['0192_skins', '0193_skin_ban', '0232_skin_looks']) sql.exec(readFileSync(new URL(`../server-account/migrations/${f}.sql`, import.meta.url), 'utf8'));
   sql.exec(`INSERT INTO skins (id, player, name, height, w, h, status, created_at) VALUES
     ('${A}', 'a', 'A', 1, 64, 128, 'approved', 1), ('${B}', 'a', 'B', 1, 64, 128, 'approved', 1),
     ('${C}', 'a', 'C', 1, 64, 128, 'pending', 1), ('${D}', 'b', 'D', 1, 64, 128, 'approved', 1)`);
