@@ -23,8 +23,9 @@ related:
   - staff-events-packs-and-mini-boss
 invariants:
   - "The boss and mid bosses stand by staffBossSpawnAt (group of players, else the pillar), never forced to the pillar foot; only packs gather at the pillar."
-  - "After STAFF_BOSS_PLACE_TRIES (6) empty spawns the event's first raider kind stands in for the boss, under the same call (one boss per call)."
-  - "EXHAUSTED: a word with ex calls the boss once (led.xc) when no boss is due and led.n > 0; mc moves past the kills so its fall calls nothing at once."
+  - "After STAFF_BOSS_PLACE_TRIES (6) empty spawns, counted at most once per STAFF_BOSS_TRY_GAP_MS (1 s), the event's first raider kind that may be a boss stands in, under the same call (one boss per call)."
+  - "EXHAUSTED: a word with ex calls the boss once (led.xc) when no boss is due, even with no kills credited; the event is done when that boss falls."
+  - "MID-TAG: a mid boss's sb tag is its size negated, so peers' puppets get staffBoss.mid (no beam, no compass mark)."
   - "STAFF_EVENT_BOSS_BARRED (11, 41, 42) may raid but never be the boss; staffEnemyRoster.js marks them land: false, and tools/staffEnemyRoster.test.mjs keeps the two in step."
 traps:
   - "Word bo is east/north metres from the pillar (scene +x east, +z north), clamped to STAFF_BOSS_OFFSET_MAX (4000); a malformed bo is dropped, the word kept."
