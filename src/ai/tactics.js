@@ -300,7 +300,7 @@ export function tacticsStep(ai, dx, dz) {
     s.hp.push([now, v.health]);
     while (s.hp.length && now - s.hp[0][0] > TACT.HURT_WINDOW) s.hp.shift();
     const share = v.health / v.maxHealth;
-    if (!s.fled && share < TACT.FLEE_SHARE && isCoward(v.mobileType) && ai.predictedTargetPos) {
+    if (!s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && isCoward(v.mobileType) && ai.predictedTargetPos) {
       s.fled = true;
       const from = ai.predictedTargetPos;
       releaseTactics(ai);

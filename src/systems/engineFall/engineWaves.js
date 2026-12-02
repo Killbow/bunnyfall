@@ -12,6 +12,11 @@ export const EF_RESTAND_MS = 4000;
 // outside the circle, where a fighter could not step without going out.
 export const EF_LEASH_IN_M = 2;
 export const EF_CLEAR_RESAY_MS = 1000;
+// BUNNYFALL (2026-12-02, the owner: two foes ran out and the engine was lost): a wave foe never flees, never fights
+// its own wave, and one outside the circle this long (stuck on a tree, knocked out, fallen) is put back inside, at
+// EF_PUT_BACK_AT of the radius on its own side of the heart.
+export const EF_PUT_BACK_MS = 5000;
+export const EF_PUT_BACK_AT = 0.5;
 export const EF_ORPHAN_MS = 15_000; // a peer's word that it holds the site is believed this long
 // An owner that cannot act for a moment (its socket reconnecting, a halo not yet welcomed, the ground not read) keeps
 // its foes this long before it lets them go, as Starfall's owner does (STAR_ORPHAN_MS).
@@ -34,7 +39,7 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
   const tint = [...EF_EMBER_TINT];
   const W = {
     site: '', n: -1, own: false, stood: 0, pending: 0, standAt: -Infinity, waveFoes: new Set(), handed: new Set(),
-    mine: new WeakSet(), counted: new WeakSet(), unsaid: 0, clearAt: -Infinity, saidClear: 0, heart: [0, 0, 0], need: 0, awayAt: NaN,
+    mine: new WeakSet(), counted: new WeakSet(), outAt: new WeakMap(), unsaid: 0, clearAt: -Infinity, saidClear: 0, heart: [0, 0, 0], need: 0, awayAt: NaN,
   };
   const live = () => foes?.foes ?? NONE;
 
@@ -44,6 +49,34 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
     const d = dist2(W.heart, ai.feet[0], ai.feet[2]);
     if (!ai.follow && d > EF_CIRCLE_R - EF_LEASH_IN_M) ai.follow = { feet: () => W.heart, stop: EF_CIRCLE_R * 0.4, leash: 0, efLeash: true };
     else if (ai.follow?.efLeash && d <= EF_CIRCLE_R * 0.5) ai.follow = null;
+  }
+  // Held to the fight: no flight, no quarrel with its own wave.
+  function hold(f) {
+    if (f.ai) { f.ai.neverFlees = true; if (f.ai.fleeLeft > 0) f.ai.fleeLeft = 0; }
+    f.holdTogether = W.site;
+  }
+  function putBack(f) {
+    const ai = f.ai, feet = ai?.feet;
+    if (!feet) return false;
+    let dx = feet[0] - W.heart[0], dz = feet[2] - W.heart[2];
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const r = EF_CIRCLE_R * EF_PUT_BACK_AT;
+    let x = W.heart[0] + dx * r, z = W.heart[2] + dz * r, at = standOn(x, z);
+    if (!at) { x = W.heart[0]; z = W.heart[2]; at = standOn(x, z); }
+    if (!at) return false;
+    feet[0] = x; feet[1] = at.y; feet[2] = z;
+    ai.follow = null; ai.fleeLeft = 0; ai.knockbackSpeed = 0; ai.walkGoal = null; ai._returning = false;
+    ai.destination = [x, at.y, z];
+    return true;
+  }
+  // A foe outside the circle for EF_PUT_BACK_MS is put back; the leash walks back one that is merely near the line.
+  function bound(f, t) {
+    const feet = f.ai?.feet;
+    if (!feet) return;
+    if (dist2(W.heart, feet[0], feet[2]) <= EF_CIRCLE_R) { W.outAt.delete(f); return; }
+    const since = W.outAt.get(f);
+    if (since === undefined) { W.outAt.set(f, t); return; }
+    if (t - since >= EF_PUT_BACK_MS && putBack(f)) W.outAt.delete(f);
   }
   function mark(f) {
     W.mine.add(f);
@@ -68,6 +101,7 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
         if (W.site !== site || !W.own || W.stood !== stood) { foes.removeFoe?.(f); return; }
         W.mine.add(f);
         W.waveFoes.add(f);
+        hold(f);
       };
       Promise.resolve(foes.spawnFoe(career, [x, at.y, z], { yaw, placed: true, groundAlign: { hitDist: at.hitDist }, site, transient: true, eliteFoe: false, level: lv, grantKind: grantOk() ? 'star' : undefined }))
         .then(landed, () => landed(null));
@@ -90,8 +124,11 @@ export function createEngineWaves({ foes, now, grantOk, standOn, camp, say }) {
   // from the live set without dying (claimed elsewhere, culled) counts as dead too, or the clear would never come; but
   // only while this owner can act, since a jump away clears the live set without the wave being fought.
   function keep(gone = null) {
+    const t = now();
     for (const f of W.waveFoes) {
       if (f.dead || (gone && !gone.has(f))) { if (!W.counted.has(f)) { W.counted.add(f); W.unsaid++; } continue; }
+      hold(f);
+      bound(f, t);
       leash(f);
     }
   }
