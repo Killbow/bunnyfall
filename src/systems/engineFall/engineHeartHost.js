@@ -43,6 +43,9 @@ export function createEngineHeart(o) {
     try { pass = new EngineHeartPass(o.renderer.gl); } catch (e) { console.warn('[ef] the heart pass would not build', e?.message ?? e); }
   }
 
+  /** The pass and its sheets go with the fall; the next fall builds them again. */
+  function freePass() { pass?.dispose(); pass = null; passTried = false; }
+
   /** Slide the player along the push this frame; the collider keeps them out of rocks. */
   function pushStep(t, heart) {
     const P = o.player(), col = o.collider();
@@ -61,7 +64,7 @@ export function createEngineHeart(o) {
   function hide() {
     live = null; setEngineTarget(null);
     if (barUp) { drawGateBossBar(null); barUp = false; }
-    if (engineThemePlaying()) engineThemeStop();
+    engineThemeStop(); // always: a start still waiting on the audio must not begin after this (it is idempotent)
     push = null;
   }
 
@@ -84,8 +87,8 @@ export function createEngineHeart(o) {
       if (!warmed && d <= EF_DRAW_M) { warmed = true; engineAudioWarm(); }
       const x = f.feet ? f.feet[0] - heart[0] : NaN, z = f.feet ? f.feet[2] - heart[2] : NaN;
       const held = d <= EF_CIRCLE_R + EF_OUT_SLACK_M, enrolled = f.me && held;
-      // the shards hurt only an enrolled fighter, never a watcher
-      if (engineShardsTick(f.casts, t, { x, z, enrolled, alive: f.alive }, J).hit) engineShardHurts(o.audio);
+      // the shards hurt only an enrolled fighter, never a watcher, and nothing hurts once the Heart has fallen
+      if (engineShardsTick(f.casts, t, { x, z, enrolled: enrolled && bp !== 'fallen', alive: f.alive }, J).hit) engineShardHurts(o.audio);
       // the arrival slam throws every enrolled fighter back to the edge
       const slamAt = engineSlamAt(st);
       if (slamAt != null && t >= slamAt && t - slamAt < 1000 && !pushed.has(slamAt)) {
@@ -104,7 +107,7 @@ export function createEngineHeart(o) {
       // the theme, from the slam until the fall is decided, near the circle
       if (engineThemeWanted({ st, phase: f.phase, now: t, d, slamAt })) {
         if (!engineThemePlaying() && t - themeAskedAt >= THEME_RETRY_MS) { themeAskedAt = t; void engineThemeStart(); }
-      } else if (engineThemePlaying()) engineThemeStop();
+      } else engineThemeStop();
     },
     /** The world's translucent pass: the Heart, its shards and warnings. */
     draw(/** @type {any} */ proj, /** @type {any} */ view, /** @type {any} */ eye, /** @type {number} */ t) {
@@ -117,8 +120,8 @@ export function createEngineHeart(o) {
     /** Indoors: no bar, no theme, no blows; the Heart is picked up again outside. */
     pause() { hide(); frame = null; },
     /** Stop everything (the fall left, the world closing). */
-    drop() { hide(); frame = null; boss.reset(); key = ''; },
-    dispose() { hide(); frame = null; pass?.dispose(); pass = null; passTried = false; },
+    drop() { hide(); frame = null; boss.reset(); key = ''; freePass(); },
+    dispose() { hide(); frame = null; freePass(); },
     state: () => ({ boss: boss.state(), push: !!push, theme: engineThemePlaying(), bar: barUp, judge: J.spent.size }),
   };
 }

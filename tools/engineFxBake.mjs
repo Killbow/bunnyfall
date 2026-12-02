@@ -2,7 +2,7 @@
 //
 //   node tools/engineFxBake.mjs --pixelfx <path to a pixelfx checkout>        (or PIXELFX_PATH)
 //
-// pixelfx (https://github.com/patch-gg/pixelfx, MIT) is not a dependency. Four stock effects are recoloured in the
+// pixelfx (https://github.com/patch-gg/pixelfx, MIT) is not a dependency. Three stock effects are recoloured in the
 // Heart's red, and two of our own (tools/engineFx/: the top-down ground warning and the nodes cooling into cinders)
 // are copied into the checkout's src/fx/bunnyfall/ and rendered there with its own tools/lib/fxlib.mjs. The sheets land
 // in public/art/bunnyfall-engine/fx/<name>.png; src/systems/engineFall/engineFxSheets.js is written from the result.

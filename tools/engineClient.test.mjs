@@ -22,6 +22,9 @@ import { engineHitWord, engineBossBoxes, engineBossMark, setEngineTarget, EF_HIT
 import { EF_BOSS_PHASES, EF_ARRIVE_MS, EF_HOP_MS } from '../src/net/engineFall/engineBossLaw.js';
 import { shardsAt, dangersAt, castFireAt, castEndMs, nodeAt, EF_SHARD_R } from '../src/net/engineFall/enginePatterns.js';
 import { ENGINE_FX_SHEETS } from '../src/systems/engineFall/engineFxSheets.js';
+import { createEngineHeart } from '../src/systems/engineFall/engineHeartHost.js';
+import { engineThemePlaying } from '../src/audio/engineAudio.js';
+import { isMusicMuted } from '../src/audio/songPlayer.js';
 
 const N = 246_500;
 const P = (name) => EF_PHASES.indexOf(name);
@@ -497,4 +500,37 @@ test('the drawer lays out the Heart\'s layers for each phase, and its body only 
   assert.ok(names(fell).includes('core.png'), 'it still stands as it starts to cool');
   assert.ok(names(boss.quads(bossSt('fallen', { hp: 0 }), 30_400, heart, view, [])).includes('cinders.png'), 'the nodes cool into cinders');
   assert.equal(boss.body(bossSt('fallen', { hp: 0 }), 30_400, heart), null);
+});
+
+test('leaving the fall while the theme is still starting never lets it begin, and the game\'s music stays on', async () => {
+  // a fake Web Audio whose resume waits until the test lets it go
+  let release = () => {};
+  const started = [];
+  class FakeContext {
+    constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
+    resume() { return new Promise((r) => { release = () => { this.state = 'running'; r(); }; }); }
+    decodeAudioData() { return Promise.resolve({ duration: 37 }); }
+    createBufferSource() { return { connect() {}, start() { started.push(1); }, stop() {} }; }
+    createGain() { return { connect() {}, gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} } }; }
+  }
+  const was = { AudioContext: globalThis.AudioContext, fetch: globalThis.fetch };
+  globalThis.AudioContext = /** @type {any} */ (FakeContext);
+  globalThis.fetch = /** @type {any} */ (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
+  try {
+    const heart = createEngineHeart({ renderer: null, groundAt: () => 0, audio: null, player: () => null, collider: () => null, hitEffects: () => null, session: () => null, hidden: () => false, now: () => 5000 });
+    const site = { n: N, px: 1, py: 1, key: `${N}@1,1`, cell: 'x' };
+    // the first sky: the slam has landed, the player stands near, so the theme is asked for
+    heart.step({ t: 5000, site, st: bossSt('sky', { ba: 4000, sky: 1 }), phase: 'boss', casts: [], heart: [0, 0, 0], feet: [0, 0, 30], me: false, alive: true, yaw: 0 });
+    await new Promise((r) => setTimeout(r, 0));
+    heart.drop(); // the fall is left (switched off, the session lost) while resume() still waits
+    release();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(engineThemePlaying(), false);
+    assert.equal(started.length, 0, 'no loop began after the drop');
+    assert.equal(isMusicMuted(), false, 'the game\'s music was never muted');
+    heart.dispose();
+  } finally {
+    globalThis.AudioContext = was.AudioContext;
+    globalThis.fetch = was.fetch;
+  }
 });

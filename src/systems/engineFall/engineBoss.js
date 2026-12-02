@@ -163,8 +163,12 @@ export function engineLitNodes(casts, now) {
 
 // ---- drawing --------------------------------------------------------------------------------------------------------
 
-const ART = (/** @type {string} */ name) => new URL(`art/bunnyfall-engine/${name}.png`, APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/').href;
-const FX = (/** @type {string} */ name) => ART(`fx/${name}`);
+// Every picture's URL, built once.
+const artUrl = (/** @type {string} */ name) => new URL(`art/bunnyfall-engine/${name}.png`, APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/').href;
+const ART_URLS = Object.freeze(Object.fromEntries(['core', 'cage-open', 'cage-closed', 'ring-a', 'ring-b', 'node-dim', 'node-lit'].map((n) => [n, artUrl(n)])));
+const FX_URLS = Object.freeze(Object.fromEntries(Object.keys(ENGINE_FX_SHEETS).map((n) => [n, artUrl(`fx/${n}`)])));
+const ART = (/** @type {string} */ name) => ART_URLS[name];
+const FX = (/** @type {string} */ name) => FX_URLS[name];
 const GLOW_TINT = Object.freeze([1, 0.35, 0.25, 1]);
 
 /** The picture rectangle of frame `f` of a sheet. @param {{ cell: number[], cols: number, frames: number }} d @param {number} f */

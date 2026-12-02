@@ -61,7 +61,8 @@ function touching(/** @type {any} */ c, /** @type {number} */ tMs, /** @type {{ 
   return out;
 }
 
-const FX = (/** @type {string} */ name) => new URL(`art/bunnyfall-engine/fx/${name}.png`, APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/').href;
+const fxUrl = (/** @type {string} */ name) => new URL(`art/bunnyfall-engine/fx/${name}.png`, APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/').href;
+const SHARD_URL = fxUrl('shard'), WARNING_URL = fxUrl('warning'); // built once
 
 /**
  * The quads for every live shard and ground warning (render/engineHeartPass.js), seen by everyone near.
@@ -80,11 +81,11 @@ export function engineShardQuads(casts, now, heart, view, groundAt) {
     if (now < c.at || now > castEndMs(c) + 200) continue;
     for (const w of warningOf(c, now) ?? []) {
       const y = ground(w.x, w.z) + EF_WARN_LIFT, r = w.r * wk;
-      out.push({ url: FX('warning'), c: [heart[0] + w.x, y, heart[2] + w.z], ax: [r, 0, 0], ay: [0, 0, -r], uv: wuv, mode: 'alpha' });
+      out.push({ url: WARNING_URL, c: [heart[0] + w.x, y, heart[2] + w.z], ax: [r, 0, 0], ay: [0, 0, -r], uv: wuv, mode: 'alpha' });
     }
     for (const s of shardsAt(c, now)) {
       const f = (Math.floor((now / 1000) * S.fps) + s.i * 7) % S.frames, y = ground(s.x, s.z) + EF_SHARD_Y;
-      out.push({ url: FX('shard'), c: [heart[0] + s.x, y, heart[2] + s.z], ax: [right[0] * hw, right[1] * hw, right[2] * hw], ay: [up[0] * hh, up[1] * hh, up[2] * hh], uv: sheetUv(S, f), mode: 'alpha' });
+      out.push({ url: SHARD_URL, c: [heart[0] + s.x, y, heart[2] + s.z], ax: [right[0] * hw, right[1] * hw, right[2] * hw], ay: [up[0] * hh, up[1] * hh, up[2] * hh], uv: sheetUv(S, f), mode: 'alpha' });
     }
   }
   return out;
