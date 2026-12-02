@@ -259,6 +259,7 @@ export function peerLook(peer) {
   return out;
 }
 export const peerWearsSkin = (peer) => !!peerLook(peer)?.sk;
+const dollReady = (d) => !!d && typeof d.rec === 'string';
 
 export function peerStubEntity(look) {
   const entity = { race: typeof look?.race === 'string' ? look.race.slice(0, 16) : 'Breton', gender: look?.gender === 'female' ? 'female' : 'male', faceIndex: uint(look?.faceIndex, 9) ?? 0, class: typeof look?.class === 'string' ? look.class.slice(0, 20) : null, items: [], activeEffects: [], equip: createEquipTable() };
@@ -760,9 +761,13 @@ export class RemotePlayers {
   }
 
   _syncDollPeer(peer, toScene, veil = null, eye = null) {
-    const key = lookKey(peerLook(peer));
-    this._wanted.add(key); this._touch(key);
+    const look = peerLook(peer);
+    const want = lookKey(look);
+    let key = want;
     let entry = this._batches.get(peer.id);
+    // While the new look's doll composes, the peer keeps wearing its old one, so it is never drawn by nothing.
+    if (entry?.kind === 'doll' && entry.key !== want && !dollReady(this._dolls.get(want)) && dollReady(this._dolls.get(entry.key))) { this.dollFor(look); this._wanted.add(want); key = entry.key; }
+    this._wanted.add(key); this._touch(key);
     const f = this._feet(peer, toScene);
     const doll0 = this._dolls.get(key);
     const was = entry?.kind === 'doll' && entry.key === key ? !!entry.backSide : false;
@@ -770,7 +775,7 @@ export class RemotePlayers {
     if (entry && (entry.kind === 'mobile' || entry.key !== key || !!entry.backSide !== backSide)) { this.renderer.destroyBillboardBatch?.(entry.batch); this._batches.delete(peer.id); entry = null; }
     if (!entry) {
       const doll = this._dolls.get(key);
-      if (!doll || typeof doll.rec !== 'string') { this.dollFor(peerLook(peer)); return; }
+      if (!dollReady(doll)) { this.dollFor(look); return; }
       const batch = this.renderer.createBillboardBatch(PEER_ARCHIVE, backSide ? doll.backRec : doll.rec, { w: doll.w, h: doll.h }, [[0, 0, 0]]);
       batch.origin = [0, 0, 0];
       entry = { kind: 'doll', batch, key, doll, peer, backSide };
