@@ -405,6 +405,9 @@ import { PING_TRAVEL_M } from '../party/partyPing.js';
 import { questBoardIndices } from '../guilds/bountyBoard.js';
 import { createLairDoor } from '../world/lairHost.js';
 import { totalWeight } from '../items/inventory.js';
+import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
+import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
+import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
 import { planTake } from '../items/itemTransfer.js';
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';
 import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
@@ -997,6 +1000,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const etherOut = etherCrossOutOn();
   // Declared with the switch above, before any frame reads it.
   let _etherCrossing = false;
+  const rawPoliticAt = maps.getPoliticIndex.bind(maps);   // BUNNYFALL: overland trade's region graph reads the unwrapped political map
   if (etherSea) {
     woods = etherWoods(woods);
     maps.getClimateIndex = etherClimateIndex(maps.getClimateIndex.bind(maps));
@@ -2015,6 +2019,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get state() { return state; },
   });
   async function ohTeleportToWorld(wx, wz) {
+    hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: a wagon with trade goods stays where it was left
     const p = worldCoordToMapPixel(wx, wz);
     const c = mapPixelToWorldCoords(p.x, p.y);
     const y = state.compensation[1] + (deepWaters?.oceanLocalY ?? 0) + 1;
@@ -2557,6 +2562,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   setDeathPresenter(() => {
     poiEditorLeave?.('back');
     if (csaRuntime) csaCall(() => csaRuntime.OnPlayerDeath());
+    try { holdUpDied(); } catch (e) { console.error('[holdUp] the death take failed:', e?.message ?? e); }   // BUNNYFALL: a hold-up's band takes its share
     if (!(townTalk.overlay instanceof DeathScreen)) {
       _deathWasOnline = _onlineWorldSession();
       townTalk.showOverlay(new DeathScreen({ eyeHeight: player.eye[1] - player.pos[1], capsuleHeight: player.height, onReset: () => (legacyDeathReset() || (_deathWasOnline ? respawnOnlinePlayer() : endRunToTitleMenu(renderer))), rises: () => legacyHost?.willRise() ?? false }));
@@ -3055,6 +3061,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     canView: () => mwViewCanTogglePerspective(), toggleView: () => { mwViewTogglePerspective(); }, foot: () => setTransportModeHere(TRANSPORT_MODES.Foot),
   });
   const hccRuntime = createHorseCartRuntime({
+    cargoLocked: () => wagonHasTradeGoods(playerEntity),   // BUNNYFALL: the cargo lock
     ready: () => walkMode && playerSpawned && !_teleporting && !_traveling,
     transport: {
       get: () => player.transportMode, set: (m) => setTransportModeHere(m),
@@ -4028,6 +4035,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let _unstreamedLanding = null;
   // modEvent is 'travel' for the popup, 'load' for a load, and null for any other jump, with no season event.
   async function _teleportToPixel(px, py, localPos = null, { grounded = false, arriveMinutes = null, reposition = REPOSITION.None, travelStart = null, modEvent = null, resolveArrival = null } = {}) {
+    if (modEvent !== 'load') hccRuntimeOn()?.parkCargoWagon?.();   // BUNNYFALL: every instant jump (Recall, Anchor, teleports, respawns) leaves a loaded wagon where it stands
     reachEvents.reset(); sealHost.clearSafe();
     cameraRecoiler.reset();
     climbFeel.reset();
@@ -7305,9 +7313,19 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get poiLive() { return poiLive; }, set poiLive(v) { poiLive = v; },
     get poiTest() { return poiTest; },
   });
+  const tradeHost = createTradeHost({ politicAt: rawPoliticAt, climateAt: (x, y) => maps.getClimateIndex(x, y), towns: () => _townOfMapId, entity: () => playerEntity, wagon: () => hccRuntimeOn(), prosperityOf: (id) => townEcon.prosperityOf(id), show: (w) => townTalk.showOverlay(w) });   // BUNNYFALL: the Trade window at the Wagon Yard
+  worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
+    entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
+    driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,
+    hideoutsNear: (x, z) => livingHideoutsHostOf().hideoutsNear(x, z), bandAt: (h, t) => livingHideoutsHostOf().bandAt(h, t), peers: () => peersNear(), scenePos: () => player.pos, forward: hccForward,
+    feetAt: (x, z) => { const n = state.worldCoords([x, 0, z]); return tvSceneOf(n.x, n.z, 0); }, spawn: (type, feet, o) => exteriorFoes.spawnFoe(type, feet, { ...o, allied: false, loose: true, transient: true, managed: true }), remove: (f) => exteriorFoes.removeFoe(f), inPool: (f) => exteriorFoes.foes.includes(f),
+    busy: () => townTalk.overlayActive, ask: (lines, options) => townTalk.showOverlay(new ChoiceWindow({ lines, options })), say: (text) => townTalk.say(text), stopTravel: () => { if (travelOptions?.isTravelActive) travelOptions.messages.pauseTravel(); },
+    living: livingWorldOn, view: () => travelView?.state ?? 'off', lowerView: () => { travelView?.exit('key'); },
+  }));
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
     mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
+    tradeHost,   // BUNNYFALL: overland trade
     uploadRecordFrame, walkMode,
     get merchantYards() { return merchantYards; }, set merchantYards(v) { merchantYards = v; },
     get modes() { return modes; },

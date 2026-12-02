@@ -150,6 +150,8 @@ export const ITEM_FIELDS = Object.freeze({
   appearance: rec(validAppearanceField),
   craftMods: rec(validCraftMods),
   heirloom: rec(validHeirloom),
+  // BUNNYFALL: where an overland trade crate was bought, region * 1e6 + py * 1000 + px (trade/overland/landGoods.js packFrom).
+  tradeFrom: int({ min: 0, max: 61_999_999 }),
 });
 
 export const ITEM_FIELD_NAMES = Object.freeze(Object.keys(ITEM_FIELDS));

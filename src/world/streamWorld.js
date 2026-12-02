@@ -277,6 +277,7 @@ export function createStreamWorld(shared) {
     const wildTrip = shared.wildTravelGate(pick.pixel);
     if (!wildTrip.ok) return;
     shared.wildTravelPaid(wildTrip);
+    shared.hccRuntimeOn?.()?.parkCargoWagon?.();   // BUNNYFALL: a wagon with trade goods stays where it was left
     shared._teleporting = true;
     try {
       shared.modes?.forceExitToExterior();

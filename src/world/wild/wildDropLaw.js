@@ -4,6 +4,7 @@ import { isSurvivalItem } from '../../systems/survival/items.js';
 import { isFood, isWaterskin } from '../../systems/survival/food.js';
 import { isRestItem } from '../../systems/survival/restItemRows.js';
 import { isAmmunition } from '../../items/itemTemplates.js';
+import { isLandGood } from '../../trade/overland/landGoods.js';   // BUNNYFALL: trade goods stay in the wagon
 import { BANDAGE_TEMPLATE } from '../../mods/rriRealism.js';
 import { isEquipped } from '../../characters/equip.js';
 import { DECOR_OWN_KEPT_BACK } from '../../net/decorLaw.js';
@@ -26,7 +27,7 @@ export function keptOnWildDeath(item) {
 }
 
 export function wildCanLose(item) {
-  if (!item || keptOnWildDeath(item)) return false;
+  if (!item || keptOnWildDeath(item) || isLandGood(item)) return false;   // BUNNYFALL: trade goods never leave the wagon, a Wild death included
   if (item.group === 'MiscItems' && item.templateIndex === TEMPLATES.Letter_of_credit && !item.questItem) return tradeableRecord({ ...item, equipSlot: undefined });
   if (WILD_NEVER_GROUPS.has(item.group) || DECOR_OWN_KEPT_BACK.has(item.templateIndex) || item.templateIndex === TEMPLATES.Spellbook) return false;
   if (isWalletItem(item) || walletHolds(item)) return false;

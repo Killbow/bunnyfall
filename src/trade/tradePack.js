@@ -9,6 +9,8 @@ import { clearLightSourceOnLeave } from '../items/itemTransfer.js';
 import { entityMaxEncumbrance } from '../combat/formulas.js';
 import { isBound, boundTradeText } from '../items/itemBound.js';
 import { BOAT_TEMPLATES } from '../net/realmTradeLaw.js';
+import { isLandGood } from './overland/landGoods.js';   // BUNNYFALL
+import { CARGO_TEXT } from './overland/cargoLock.js';   // BUNNYFALL
 import { marketArrivedText, marketBackText } from '../net/marketArrivals.js';
 
 export const BAG_TRADE_TEXT = 'Your Materials Bag stays with you. Every General Store sells one.';
@@ -26,6 +28,7 @@ export function tradeRefusal(item) {
 export const WAGON_LOADED_TRADE_TEXT = 'Empty your wagon before it changes hands.';
 export const WAGON_LOADED_MARKET_WORDS = 'your wagon. Empty it first';
 export function packTradeRefusal(item, entity) {
+  if (isLandGood(item)) return CARGO_TEXT.leave;   // BUNNYFALL: trade goods are never traded, listed, stored or handed over
   const refusal = tradeRefusal(item);
   if (refusal) return refusal;
   return wagonLoadedHeld(item, entity) ? WAGON_LOADED_TRADE_TEXT : null;

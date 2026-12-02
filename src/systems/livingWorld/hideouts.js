@@ -97,8 +97,8 @@ export const chestPiece = (it) => !!it && it.group !== 'Transportation' && !isBa
 /**
  * @param {any} band
  * @param {number} t
- * @param {{ townOf: (mapId: number) => any, tripsOf: (town: any, t: number) => (any[] | undefined), shelf: (o: { rolls: () => number, shelfIndex: number }) => any[], gold: (n: number) => any }} deps
- * @returns {Generator<void, { items: any[], robbed: any[] }, void>}
+ * @param {{ townOf: (mapId: number) => any, tripsOf: (town: any, t: number) => (any[] | undefined), shelf: (o: { rolls: () => number, shelfIndex: number }) => any[], gold: (n: number) => any, stolen?: (hideoutKey: string) => any[] }} deps
+ * @returns {Generator<void, { items: any[], robbed: any[], crates?: any[] }, void>}
  */
 export function* bandChest(band, t, deps) {
   const towns = [band.hideout.a, band.hideout.b].map((id) => deps.townOf(id)).filter(Boolean);
@@ -111,10 +111,11 @@ export function* bandChest(band, t, deps) {
   const items = [];
   while (items.length < take.goods && pool.length) items.push(pool.splice(Math.floor(draw() * pool.length), 1)[0]);
   if (take.gold > 0) items.push(deps.gold(take.gold));
-  return { items, robbed: take.robbed };
+  const crates = deps.stolen?.(band.hideout.key) ?? [];   // BUNNYFALL: trade crates the band took in hold-ups (trade/overland/holdUpHost.js)
+  return { items, robbed: take.robbed, crates };
 }
 
-/** @param {{ hideoutsNear: (x: number, z: number) => any[], bandAt: (h: any, t: number) => any, clock: () => number, here: () => ({ x: number, z: number } | null), ready: () => boolean, owner: (feet: number[]) => boolean, sceneOf: (nx: number, nz: number) => number[], spawn: (type: number, feet: number[], o: any) => Promise<any>, remove: (rec: any) => void, inPool: (rec: any) => boolean, relations: () => any, say: (text: string) => void, chest: (band: any, t: number) => Iterator<void, { items: any[], robbed: any[] }>, dropPile: (items: any[], feet: number[]) => any, removePile: (pile: any) => void, engaged?: (rec: any) => boolean, now?: () => number, renderer?: any, meshes?: any, getTexture?: (archive: number) => any, uploadRecordFrame?: (archive: number, record: number, frame: number) => void, }} deps */
+/** @param {{ hideoutsNear: (x: number, z: number) => any[], bandAt: (h: any, t: number) => any, clock: () => number, here: () => ({ x: number, z: number } | null), ready: () => boolean, owner: (feet: number[]) => boolean, sceneOf: (nx: number, nz: number) => number[], spawn: (type: number, feet: number[], o: any) => Promise<any>, remove: (rec: any) => void, inPool: (rec: any) => boolean, relations: () => any, say: (text: string) => void, chest: (band: any, t: number) => Iterator<void, { items: any[], robbed: any[], crates?: any[] }>, claimed?: (hideoutKey: string, crates: any[], pileItems: any[]) => void, dropPile: (items: any[], feet: number[]) => any, removePile: (pile: any) => void, engaged?: (rec: any) => boolean, now?: () => number, renderer?: any, meshes?: any, getTexture?: (archive: number) => any, uploadRecordFrame?: (archive: number, record: number, frame: number) => void, }} deps */
 export function createHideouts(deps) {
   let stood = /** @type {any} */ (null);
   let timer = 0;
@@ -171,13 +172,16 @@ export function createHideouts(deps) {
 
   /**
    * @param {any} s
-   * @param {{ items: any[], robbed: any[] }} c
+   * @param {{ items: any[], robbed: any[], crates?: any[] }} c
    */
   function layChest(s, c) {
     s.robbed = c.robbed;
-    if (!rel()?.turns?.()?.looted?.has(s.band.key) && c.items.length) {
-      s.pile = deps.dropPile(c.items, s.centre);
-      s.minted = c.items.map((it) => [it, it?.stackCount]);
+    // BUNNYFALL: stolen trade crates lie in the chest even after the band's own take was looted.
+    s.crates = c.crates ?? [];
+    const own = rel()?.turns?.()?.looted?.has(s.band.key) ? [] : c.items;
+    if (own.length || s.crates.length) {
+      s.pile = deps.dropPile([...own, ...s.crates], s.centre);
+      s.minted = own.map((it) => [it, it?.stackCount]);
     }
   }
 
@@ -246,7 +250,9 @@ export function createHideouts(deps) {
 
   /** @param {any} s */
   function lootedYet(s) {
-    if (!s.pile || s.looted || asMinted(s.pile, s.minted)) return;
+    if (s.pile && s.crates?.length) deps.claimed?.(s.h.key, s.crates, s.pile.items ?? []);   // BUNNYFALL: crates won back leave the book
+    // BUNNYFALL: the crates are kept out of the looted bookkeeping, so taking only them leaves the band's own goods.
+    if (!s.pile || s.looted || asMinted(s.crates?.length ? { items: (s.pile.items ?? []).filter((/** @type {any} */ it) => !s.crates.includes(it)) } : s.pile, s.minted)) return;
     s.looted = true;
     if (rel() === s.rel) rel()?.turn?.('looted', s.band.key);
   }
@@ -386,6 +392,9 @@ export function createHideouts(deps) {
         if (s.batch) s.batch.frame = frame;
       }
     },
+    // BUNNYFALL: read-only, for hold-ups on the road (trade/overland/holdUpHost.js).
+    hideoutsNear: (/** @type {number} */ x, /** @type {number} */ z) => deps.hideoutsNear(x, z),
+    bandAt: (/** @type {any} */ h, /** @type {number} */ t) => deps.bandAt(h, t),
     shown: () => (stood ? { key: stood.h.key, band: stood.band?.key ?? null, foes: stood.foes.length, tents: stood.tents.length, pile: !!stood.pile, routed: stood.routed } : null),
     clear() { letGo(); timer = 0; },
   };

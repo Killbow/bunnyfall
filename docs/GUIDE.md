@@ -106,6 +106,7 @@ authors to `src/ui/credits.js`.
 
 | Feature | Files |
 |---|---|
+| Overland trade: land goods bought at a Wagon Yard, hauled by wagon, sold in a city; linked regions, cargo lock, hold-ups, rumors | `src/trade/overland/`, `src/ui/tradeWindow.js`, card `overland-trade-overview` |
 | Camps: a camping kit's tent kept as a camp and decorated (100 pieces, free, until packed) | `src/net/campLaw.js`, `server-account/src/camps.js` (migration 0207), stood and furnished through `src/homes/homeYards.js` |
 | Seven new guilds and their halls (online only) | `src/net/bunnyGuildLaw.js`, `src/systems/guild/bunny*.js`, `src/guilds/bunnyHallBanners.js`, `src/ui/hallAutomap.js` |
 | Guild hall interiors (house stripped, each guild's trade furnished about the clerk) | `src/guilds/bunnyHallFurnish.js`, wired in `src/scenes/interiorContext.js` |
