@@ -36,6 +36,7 @@ export const WORLD_MAP_CSS = `
 .wm-stage { position: relative; overflow: hidden; background: linear-gradient(#5a87bd, #9dbad6 45%, #c7d6e3 75%); touch-action: none; min-height: 0; }
 .wm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .wm-canvas.wm-drag { cursor: grabbing; }
+.wm-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .wm-ov { position: absolute; inset: 0; pointer-events: none; }
 .wm-ov > * { position: absolute; left: 0; top: 0; }
 .wm-ov > .wm-route { width: 100%; height: 100%; overflow: visible; }
