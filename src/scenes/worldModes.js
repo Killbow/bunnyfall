@@ -538,7 +538,7 @@ import { adoptLight } from '../render/lightId.js';   // LIGHT-ID: a tinted copy 
 import { createQuestClickFirst, clickHeardByQuest } from '../systems/quest/questClickFirst.js';   // QUEST-WORDS-FIRST: a quest's words and reward before the NPC's door
 import { ownerFoes } from '../net/ownerCatchUp.js';   // HOST-CLOCK: a building's two pools through the page's one catch-up (OWNER-CLOCK's parity)
 import { windowHoldsDungeon } from '../net/windowWorld.js';   // RPT1026-FIGHTS (WINDOW-ONLINE): online a window holds no dungeon while I live under it
-import { configureSpeakerArt, showSpeaker } from '../ui/speakerStage.js';   // a person's figure beside the window they open
+import { configureSpeakerArt, showSpeaker, speakerPictureOf } from '../ui/speakerStage.js';   // a person's figure beside the window they open
 /** BOUNTY1: the plaque over a town's bounty board. */
 const BOUNTY_BOARD_TEXT = 'Bounty Board';
 const NOTICE_BOARD_TEXT = 'Notice Board';   // ONE-BOARD: a town's Notice Board, while it is open to this account
@@ -4489,7 +4489,7 @@ export function createWorldModes(host) {
   function activateStaticNpc(pn, { key = null, distance = Infinity, people = [] } = {}) {
     if (!pn) return;
     const interactionMode = getInteractionMode();
-    if (interactionMode !== 'info') { const d = staticNpcData(pn, staticNpcSceneCtx(pn)); showSpeaker({ name: staticPersonName(pn, d), archive: d.billboardArchiveIndex, record: d.billboardRecordIndex }); }
+    if (interactionMode !== 'info') { const d = staticNpcData(pn, staticNpcSceneCtx(pn)); showSpeaker({ name: staticPersonName(pn, d), ...speakerPictureOf(pn, d) }); }
     if (interactionMode === 'steal' && townTalk?.canFeed?.()) {
       const data = staticNpcData(pn, staticNpcSceneCtx(pn));
       if (!isChildNPCData(data) && data.billboardArchiveIndex !== DAEDRA_ARCHIVE) {
