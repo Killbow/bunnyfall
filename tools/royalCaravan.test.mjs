@@ -676,3 +676,50 @@ test('turnAbout keeps its centre fixed and turns about the axis', () => {
   at(c).forEach((v, k) => near(v, c[k], 1e-6, `centre ${k}`));
   at([2, 2, 3]).forEach((v, k) => near(v, [1, 2, 2][k], 1e-6, `turned ${k}`));
 });
+
+// ---- The reading (constellations, moons, words) ----
+import { CONSTELLATIONS } from '../src/world/constellations.js';
+import { moonLit, skyReading } from '../src/systems/royalWagon/starReading.js';
+import { birthSignNames, dateToClassicMinutes } from '../src/world/gameDate.js';
+
+test('twelve original constellations, well formed', () => {
+  assert.equal(CONSTELLATIONS.length, 12);
+  for (const c of CONSTELLATIONS) {
+    assert.ok(c.stars.length >= 4 && c.stars.length <= 9);
+    for (const [x, y, mag] of c.stars) {
+      assert.ok(Math.hypot(x, y) <= 0.9);
+      assert.ok(mag >= 1 && mag <= 3);
+    }
+    const seen = new Set([0]);
+    for (const [i, j] of c.lines) assert.ok(c.stars[i] && c.stars[j]);
+    for (let pass = 0; pass < c.stars.length; pass++) for (const [i, j] of c.lines) { if (seen.has(i)) seen.add(j); if (seen.has(j)) seen.add(i); }
+    assert.equal(seen.size, c.stars.length, 'one connected figure');
+  }
+  for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) assert.notDeepEqual(CONSTELLATIONS[a], CONSTELLATIONS[b]);
+});
+
+test('moon light follows its phase', () => {
+  assert.ok(moonLit(0).lit < 0.05);
+  assert.ok(moonLit(4).lit > 0.95);
+  assert.equal(moonLit(2).side, 'right');
+  assert.equal(moonLit(6).side, 'left');
+  for (let f = 0; f < 4; f += 0.5) assert.ok(moonLit(f + 0.5).lit > moonLit(f).lit);
+  for (let f = 4; f < 8; f += 0.5) assert.ok(moonLit(f + 0.5).lit < moonLit(f).lit);
+});
+
+test('a reading for every date, the same for everyone on a date', () => {
+  const triples = new Set();
+  for (let month = 0; month < 12; month++) for (let day = 0; day < 30; day++) for (const year of [0, 405]) {
+    const m = dateToClassicMinutes({ year, month, day, hour: 12, minute: 0 });
+    const r = skyReading(m);
+    assert.equal(r.lines.length, 3);
+    for (const l of r.lines) assert.ok(l && l.length > 0 && !l.includes('undefined'));
+    assert.ok(!r.date.includes('undefined'));
+    assert.equal(r.signName, birthSignNames()[month]);
+    assert.deepEqual(r, skyReading(m));
+    const late = skyReading(dateToClassicMinutes({ year, month, day, hour: 23, minute: 0 }));
+    assert.deepEqual(late.lines, r.lines);
+    if (year === 405) triples.add(r.lines.join('|'));
+  }
+  assert.ok(triples.size >= 20);
+});
