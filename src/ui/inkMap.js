@@ -15,6 +15,7 @@ import { MINE_MARK_CSS } from './mineMapMark.js';
 import { POI_RING_CSS, POI_EDGE_CSS } from './poi/poiMapMark.js';
 import { BOUNTY_RING_CSS, BOUNTY_FILL_CSS, REVENANT_RING_CSS, REVENANT_FILL_CSS } from './bountyMapMark.js';
 import { RAID_MARK_CSS, FESTIVAL_MARK_CSS } from './eventMapMarks.js';
+import { BEACON_MARK_CSS, isBeaconMark } from '../rp/storyteller/storyBeacons.js';   // BUNNYFALL RP: a scene beacon is a festival's pennant in red
 import { QUEST_MARK_CSS, QUEST_MARK_LIFT } from './questMarks.js';
 import { wheelPath } from './carriageWheel.js';
 import { paintVendorMark } from './vendorMapMark.js';
@@ -925,9 +926,10 @@ export function paintStarMark(ctx, view, m, pulse = 0) {
 
 export function paintFestivalMark(ctx, view, m, pulse = 0) {
   const [x, y] = toPaper(view, m.x, m.y);
+  const ink = isBeaconMark(m) ? BEACON_MARK_CSS : FESTIVAL_MARK_CSS;
   ctx.save();
   ctx.setLineDash([]);
-  ctx.strokeStyle = FESTIVAL_MARK_CSS;
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(x, y, 10 + pulse * 2, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 16);
@@ -935,7 +937,7 @@ export function paintFestivalMark(ctx, view, m, pulse = 0) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x + 9, y - 12.5); ctx.lineTo(x, y - 9); ctx.closePath();
-  ctx.fillStyle = FESTIVAL_MARK_CSS;
+  ctx.fillStyle = ink;
   ctx.fill();
   ctx.lineWidth = 1;
   ctx.stroke();

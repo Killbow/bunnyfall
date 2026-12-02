@@ -440,6 +440,21 @@ function litPlate(doc, src) {
   g.putImageData(d, 0, 0);
   return c;
 }
+// WARM-DARK (2026-12-02, the owner: "the entire UI is too bright, I need a darker, warmer tone"): the pack's papers are
+// toned once as they are cut, each channel scaled toward amber, so every page, scroll, book and plate reads darker and
+// warmer without a filter on the windows (a filter would re-anchor their fixed shells).
+export const WARM_TONE = Object.freeze([0.9, 0.82, 0.7]);
+// The tab plates keep their own wood: darkened, their dark lettering lost its ground.
+export const WARM_PIECES = Object.freeze(['page', 'scroll', 'tear', 'book', 'sideScroll', 'scrollMid', 'spbk', 'rule', 'cubby']);
+function warmTone(doc, src, [kr, kg, kb] = WARM_TONE) {
+  if (!src?.width) return src;
+  const c = canvas(doc, src.width, src.height), g = ctx(c);
+  g.drawImage(src, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { p[i] = Math.round(p[i] * kr); p[i + 1] = Math.round(p[i + 1] * kg); p[i + 2] = Math.round(p[i + 2] * kb); }
+  g.putImageData(d, 0, 0);
+  return c;
+}
 const urlOf = (c) => `url("${c.toDataURL('image/png')}")`;
 
 let _built = null;
@@ -473,6 +488,7 @@ export function buildGrimoireArt(doc = globalThis.document) {
       }
       else out[name] = piece;
     }
+    for (const name of WARM_PIECES) if (out[name]) out[name] = warmTone(doc, out[name]);
     const woodPic = await load(doc, dialFileUrl(GRIMOIRE_WOOD_FILE, doc)).catch(() => null);
     let frameWood = out.wood;
     if (woodPic) {

@@ -716,6 +716,7 @@ export class OnlineSession {
     this._helloTok = new WeakMap();
     this.presence = !!presence;   // false: a channel's session (CHAT1) - no pose out, a ping for a heartbeat
     this.onChat = null;           // (line) => void: a chat line in - {id, name, text, at, mine}
+    this.talkOut = null;          // BUNNYFALL RP-TALK: (me) => {vo, lg} on a Local line (net/talk/talkHost.js)
     this.onBard = null;           // BARDS' COLLEGE: ({ id, name, tune }) => void: a bard's tune, played in the building I stand in (net/bardTune.js)
     this.onRed = null;            // RED1: (line) => void: the SERVER's own line - {text, at}, no id and no name, because nobody is speaking it
     this.onStaffMessage = null;   // STAFF-PANEL5-MESSAGE: (mi) => void: a staff message waits for this account - its id; the words are the account service's
@@ -853,6 +854,7 @@ export class OnlineSession {
     this.onSiege = null;
     this.siegeOk = false;
     this.royalOk = false;   // CROWN1 part two: the relay that welcomed this socket keeps a Royal Tourney's room (relayRunsRoyal)
+    this.royalWagonOk = false;   // ROYAL-WAGON: and keeps the Royal Wagon (relaySupportsRoyal, world283)
     this._siegeBucket = null;
     this.raidOk = false;          // RAID3: the relay that welcomed my primary socket keeps a raid's ledger (relaySupportsRaid) - an older one CLOSES the socket on the frame, and RAID2's law runs the raid
     this.sevOk = false;           // STAFF-EVENT: the relay that welcomed my primary socket keeps a staff event's meter (net/staffEvent/staffEventLaw.js relaySupportsStaffEvents) - an older one closes the socket on the frame
@@ -2754,6 +2756,7 @@ export class OnlineSession {
     const linked = wired ? { items: wired, item: wired[0] } : {};
     if (ch === 'whisper' && !(typeof to === 'string' && to.trim())) return false;   // BUNNYFALL WHISPER: a private line names who it is for
     const frame = { t: 'chat', text: line, ...(ch != null ? { ch } : {}), ...(ch === 'whisper' ? { to: to.trim() } : {}), ...(vol === 'shout' || vol === 'low' ? { vol } : {}), ...(me ? { me: true } : {}), ...linked };
+    if (ch == null && this.talkOut) Object.assign(frame, this.talkOut(!!me));   // BUNNYFALL RP-TALK
     if (!this._send(frame)) return false;
     this._cbucket = gate.bucket;   // the token is spent only on a line that left
     this.stats.chats++;
@@ -3073,6 +3076,9 @@ export class OnlineSession {
     this._rbucket = gate.bucket;
     return true;
   }
+
+  /** BUNNYFALL RP: a storyteller's frame (net/storytellerLaw.js storyIn); the relay says no to anyone else. */
+  sendStory(m) { return this._send({ t: 'story', ...m }); }
 
   /** TITLE-N: THE DUNGEON MASTER'S LINE, asked of the relay - sendRed's law exactly. Not guarded by who I am: whether
    *  this player may is their TOKEN's `dm` glyph, which only the relay can verify, and it ignores anybody else in

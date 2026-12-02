@@ -134,7 +134,7 @@ export function createPeopleFrame(shared) {
       // The watch answers after the pools move, and the raids tick after it, so a death counts the frame it falls.
       if (shared.playerSpawned) _townWatchFrame(foeDt);
       if (shared.playerSpawned) raidingPartiesFrame(gamePaused() ? 0 : foeDt);
-      markFoeReach([...cityGuards.guards, ...exteriorFoes.foes], { aboard: playerAfloat() && !(walkMode && shared.playerSpawned && player.isPlayerSwimming), seaY: tvSeaY() });
+      markFoeReach([...cityGuards.guards, ...exteriorFoes.foes], { aboard: playerAfloat() && !(walkMode && shared.playerSpawned && player.isPlayerSwimming), seaY: tvSeaY(), swimming: !!player.isPlayerSwimming, feet: _pf });
     }
     };
     framePools();

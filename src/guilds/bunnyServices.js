@@ -1,4 +1,5 @@
 // @ts-check
+import { gossipRows } from '../written/writtenRumours.js';
 import { BARD_RANK_SHARE, bardGoldMultiplier, songFavor, tavernReputation } from '../net/tavernFavorLaw.js';
 import { tavernProgress } from './bunnyMembership.js';
 import { addGoldPieces, goldPiecesOf } from '../items/inventory.js';
@@ -8,6 +9,7 @@ import { bunnyMembershipOf, performedOn, notePerformed, surveyedCount, noteSurve
 import { discoveredLocationCount } from '../maps/discovery.js';
 import { t } from '../ui/textManager.js';
 import { tavernWords, TIP_CHOICES } from '../trade/tavern/tavernLaw.js';
+import { fortuneTavernRows } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 
 export const QUEST_REP = 2;
 export const BARD_NOTE_GOLD = 12;
@@ -151,6 +153,8 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
     });
   }
   if (fest) rows.push({ code: 'KeyH', label: fest.rowLabel(), action: later(() => fest.startHosting()) });
+  rows.push(...fortuneTavernRows({ entity }));   // BUNNYFALL RP-ROLLS: the keeper reads the cards
+  rows.push(...gossipRows({ region, say }));   // WRITTEN WORLD: the innkeeper repeats what players did
   return rows;
 }
 

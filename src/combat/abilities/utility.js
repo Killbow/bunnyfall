@@ -40,7 +40,7 @@ function showUtilityCast(door, id) {
 function hostileNearby(door) {
   const feet = door?.feet?.();
   return !!feet && (door.foes?.() ?? []).some(foe =>
-    abilityMayStrike(foe) && foe.ai?.feet && Math.hypot(...foe.ai.feet.map((n, i) => n - feet[i])) <= 15);
+    abilityMayStrike(foe) && foe.ai?.feet && !foe.ai.unreachable && Math.hypot(...foe.ai.feet.map((n, i) => n - feet[i])) <= 15);
 }
 
 export function utilityCooldown(entity, id) {

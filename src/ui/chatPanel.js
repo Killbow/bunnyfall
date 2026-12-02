@@ -8,6 +8,7 @@ import { tagOf, findQuery, findLines, playerFound, CHAT_FIND_MAX, copyText } fro
 import { guildTagText } from '../net/guildLaw.js';
 import { glyphBadges, glyphSvgNode, cssRgba, TITLE_RGBA } from './playerBadge.js';
 import { rosterRows, rosterTitle } from '../net/roster.js';
+import { rpRosterVersion, rpRosterMark, rpRosterNode } from '../rp/rpRoster.js';   // BUNNYFALL RP suite: Looking for RP
 import { PARTY_GREEN_CSS } from '../net/social.js';
 import { SHORTCODE_LIST, findCommandOf } from '../net/chatCommands.js';
 import { getPref, setPref } from './uiPrefs.js';
@@ -24,6 +25,7 @@ import { createChatPopout } from './chatPopout.js';
 import { mountChatLook, unmountChatLook, chatLookKey, chatScale, chatTextSize, stepChatTextSize, canStepChatTextSize } from './chatLook.js';
 import { pointerDrag, savedChatPlace, shownPlace, isBarGap, chatPopFeatures, createPopMemory } from './chatPlace.js';
 import { createChatDrawer, drawerSide, drawerWidth, DRAWER_SPLIT_MIN, CHAT_DRAWER_CSS, setChatDock, clearChatDock } from './chatDrawer.js';
+import { bindRpChat } from '../rp/rpChat.js';   // BUNNYFALL RP tab
 
 export const CHAT_OPEN_ACTION = 'ActivateCursor';
 
@@ -871,7 +873,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   let hidden = getPref('chatHidden') === true;
   let whoRows = [];
   let whoKey = '';
-  let whoRowsSeen = null, whoAllSeen = null, whoTotalSeen = NaN, whoLabelSeen = null;
+  let whoRowsSeen = null, whoAllSeen = null, whoTotalSeen = NaN, whoLabelSeen = null, whoRpSeen = -1;
   let whoNames = [];
   let menuFor = null;
   let unseen = 0;
@@ -1179,7 +1181,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     if (log.open) paint(true);
   };
 
-  const rowActsOf = (r) => [...whisperRow({ name: r.name }), ...(rowActions ? (rowActions(r.id) ?? []) : [])];
+  const rowActsOf = (r) => (r.me ? (rowActions?.(r.id, r) ?? []).filter((a) => a?.self) : [...whisperRow({ name: r.name }), ...(rowActions ? (rowActions(r.id, r) ?? []) : [])]);
   const openRowMenu = (n, r) => {
     const opened = menu.openFor(n, rowActsOf(r), {
       heading: r.name,
@@ -1195,10 +1197,11 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     const src = roster();
     src?.askFind?.(query);
     const { rows: all, all: everyone = all, total, shown, label } = rosterRows(src);
-    if (all === whoRowsSeen && everyone === whoAllSeen && total === whoTotalSeen && label === whoLabelSeen && query === whoQuerySeen) return;
-    whoRowsSeen = all; whoAllSeen = everyone; whoTotalSeen = total; whoLabelSeen = label; whoQuerySeen = query;
+    const rpSeen = rpRosterVersion();
+    if (all === whoRowsSeen && everyone === whoAllSeen && total === whoTotalSeen && label === whoLabelSeen && query === whoQuerySeen && rpSeen === whoRpSeen) return;
+    whoRpSeen = rpSeen; whoRowsSeen = all; whoAllSeen = everyone; whoTotalSeen = total; whoLabelSeen = label; whoQuerySeen = query;
     const rows = query ? everyone.filter((r) => playerFound(r.name, r.id, query)) : all;
-    const key = label + '|' + total + '|' + query + '|' + rows.map((r) => r.id + ':' + r.name + ':' + (r.me ? 1 : 0) + ':' + (r.glyphs ?? []).join('+') + ':' + (r.gt ?? '')).join(',');
+    const key = label + '|' + total + '|' + query + '|' + rows.map((r) => r.id + ':' + r.name + ':' + (r.me ? 1 : 0) + ':' + (r.glyphs ?? []).join('+') + ':' + (r.gt ?? '') + ':' + rpRosterMark(src, r)).join(',');
     if (key === whoKey) return;
     whoKey = key;
     whoHead.textContent = query ? `${label} \u2014 ${rows.length} of ${total}` : rosterTitle(total, label);
@@ -1206,7 +1209,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     for (const r of rows) { const k = r.name.toLowerCase(); if (seen.has(k)) dup.add(k); seen.add(k); }
     whoNames = [];
     whoRows = rows.map((r) => {
-      const acts = !r.me && rowActsOf(r).length > 0;
+      const acts = rowActsOf(r).length > 0;
       const n = el('div', 'dfchat-who-row' + (r.me ? ' me' : '') + (acts ? ' dfchat-act' : '') + (acts && menuFor === r.id ? ' open' : ''));
       const nameEl = el('span', 'dfchat-who-name', r.name);
       nameEl.title = r.name;
@@ -1220,6 +1223,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
         if (!svg) break;
         line.append(svg);
       }
+      { const rp = rpRosterNode(el, src, r); if (rp) line.append(rp); }
       if (dup.has(r.name.toLowerCase())) line.append(el('span', 'dfchat-who-tag', '#' + r.tag));
       n.append(line);
       if (acts) n.addEventListener('click', (e) => { e.stopPropagation?.(); openRowMenu(n, r); });
@@ -1690,8 +1694,10 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   };
   setChatDock(dockApi);
 
-  return {
+  return bindRpChat({   // BUNNYFALL RP tab (rp/rpChat.js)
     root, input,
+    run: (line) => onSend?.(log.active, String(line ?? ''), {}),
+    showDrawer: (tab) => { if (tab === 'letters') { if (!log.open) open(); setView('letters'); return; } setView('chat'); drawer.setTab(tab); if (!(log.open && drawer.isOpen())) toggleDrawer(); else layoutDrawer(); },
     open, close: closePanel, toggle: () => (log.open ? closePanel() : open()),
     isOpen: () => log.open,
     linkItem: (item) => {
@@ -1772,5 +1778,5 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
       docEl?.removeAttribute?.('data-dfchat-fit');
       root.remove?.();
     },
-  };
+  });
 }

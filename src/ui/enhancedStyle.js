@@ -1742,7 +1742,7 @@ ${badgeCss()}
 .hmresult:hover { background: #12161b; }
 .hmresult-region { color: var(--dim); font-size: 12px; }
 .hmclose { pointer-events: auto; }
-.hmfindme { pointer-events: auto; margin-right: 8px; }
+.hmfindme, .hmworld { pointer-events: auto; margin-right: 8px; }
 .hmcard {
   display: none; position: absolute; right: 18px; bottom: 18px;
   width: min(340px, calc(100vw / var(--hm-ui, 1) - 36px)); padding: 18px 20px;
@@ -1971,6 +1971,11 @@ ${badgeCss()}
 .px-meter.px-over { position: relative; height: 4px; border-width: 1px; border-color: rgba(201,162,39,0.6); }
 .px-fill.px-overfill { background: linear-gradient(90deg, #c9a227, #f0d77a); }
 .px-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.55); }
+/* SKILL-BOOST: what gear or a fold adds to a skill runs on past the trained bar in silver; a penalty's share in dim red */
+.px-meter.px-skillbar { position: relative; }
+.px-fill.px-skillmod { position: absolute; top: 0; bottom: 0; height: auto; }
+.px-fill.px-skillmod.px-boost { background: rgba(196,202,212,0.8); }
+.px-fill.px-skillmod.px-drain { background: rgba(150,52,40,0.55); }
 /* SOFTCAP3: the Master Skills pane, and its Yes/No card's backdrop over the pause page */
 .px-master { margin: 4px 0 12px; }
 .px-master-state { color: #f0d77a; margin-bottom: 6px; }
@@ -2718,7 +2723,7 @@ ${SUPPORT_MARKS_CSS}
    10px above the title of a live row (its clock three lines tall with the "Now") and 11px above a one-line row's */
 .px-timerswin .tm-name::before { content: '\\25c6'; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); font-size: 9px;
   line-height: 1; color: var(--tm-kind, #9c937d); }
-.px-timerswin .tm-gate { --tm-kind: ${heraldCss('gate')}; } .px-timerswin .tm-serpent { --tm-kind: ${SERPENT_RING_MAP_CSS}; } .px-timerswin .tm-super { --tm-kind: ${SD_RING_MAP_CSS}; } .px-timerswin .tm-star { --tm-kind: ${STAR_VIOLET_CSS}; } .px-timerswin .tm-ketch { --tm-kind: ${heraldCss('ketch')}; } .px-timerswin .tm-raid { --tm-kind: #f2c46b; } .px-timerswin .tm-battle { --tm-kind: #d98074; }
+.px-timerswin .tm-gate { --tm-kind: ${heraldCss('gate')}; } .px-timerswin .tm-serpent { --tm-kind: ${SERPENT_RING_MAP_CSS}; } .px-timerswin .tm-super { --tm-kind: ${SD_RING_MAP_CSS}; } .px-timerswin .tm-star { --tm-kind: ${STAR_VIOLET_CSS}; } .px-timerswin .tm-engine { --tm-kind: #ff5a3c; } .px-timerswin .tm-ketch { --tm-kind: ${heraldCss('ketch')}; } .px-timerswin .tm-raid { --tm-kind: #f2c46b; } .px-timerswin .tm-battle { --tm-kind: #d98074; }
 .px-timerswin .tm-seat { --tm-kind: #c08a3e; } .px-timerswin .tm-reset { --tm-kind: #85a8a1; } .px-timerswin .tm-elite { --tm-kind: ${EG_ARCH_RING_CSS}; }
 .px-timerswin .tm-row.live { background: rgba(192,138,62,0.08); }
 .px-timerswin .tm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

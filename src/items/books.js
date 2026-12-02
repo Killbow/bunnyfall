@@ -4,6 +4,7 @@ import { templateByIndex, mintCondition } from './itemTemplates.js';
 import { localizedBookExists, localizedBookHeader } from '../ui/localizedBook.js';
 import { globalVarsTable } from '../systems/quest/tables.js';
 import { PORT_BOOK_IDS, isPortBook, portBookTitle, portBookPrice } from './portBooks.js';
+import { writtenBookPrice } from '../net/writtenLaw.js';
 
 const BOOK_IDS = Object.freeze([...BOOK_ID_TITLES.keys()]);
 export const SHELF_BOOK_IDS = Object.freeze([...BOOK_IDS, ...PORT_BOOK_IDS]);
@@ -85,7 +86,7 @@ export function setBookPrice(id, price) {
 export const bookPriceCount = () => _bookPrices.size;
 export function clearBookPrices() { _bookPrices.clear(); _unreadable.clear(); _bookFilesRead.clear(); _warnedNoPrices = false; }
 
-export const bookFilePrice = (id) => (isPortBook(id) ? portBookPrice(id) : _bookPrices.get(id === 10000 ? 5 : id) ?? null);
+export const bookFilePrice = (id) => (isPortBook(id) ? portBookPrice(id) : writtenBookPrice(id) ?? _bookPrices.get(id === 10000 ? 5 : id) ?? null);   // WRITTEN WORLD: a player's book is priced as its journal
 
 // A book's value is the price stored in its file, not the template basePrice; the host loads those prices.
 // Without them it falls back to the basePrice, where classic Daggerfall would price an unread book at 0.

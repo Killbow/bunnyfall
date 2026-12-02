@@ -22,6 +22,7 @@ import { createTrailingPoseCache } from './trailingPoseCache.js';
 import { yawed } from './horseFollow.js';
 import { quatLookRotation, quatForward, quatFromBasis, quatRotate, UNITY_QUAT_IDENTITY } from '../world/quat.js';
 import { noteFirstUse } from '../ui/tutorials.js';
+import { CARGO_TEXT } from '../trade/overland/cargoLock.js';   // BUNNYFALL: a wagon with trade goods stays on the road
 
 export const HCC_MOUNT_ACTION = 'HorseMount', HCC_SUMMON_ACTION = 'HorseSummon';
 
@@ -227,6 +228,8 @@ export function createHorseCartRuntime(deps) {
   const gps = () => deps.gps;
   const ratio = () => deps.streaming.ratio();
   const say = (s) => deps.say?.(s);
+  const cargoLocked = () => !!deps.cargoLocked?.();   // BUNNYFALL: the wagon holds trade goods
+  const wantsPersistence = () => (deps.settings?.() ?? {}).physicalPersistence !== false || cargoLocked();   // BUNNYFALL
   const tooFar = () => deps.setMidScreenText?.(deps.tooFarText?.() ?? 'You are too far away...', TOO_FAR_SECONDS);
   const ready = () => !!deps.ready?.();
   const playerPosition = () => deps.player.position();
@@ -248,7 +251,8 @@ export function createHorseCartRuntime(deps) {
 
   function handleSettingsChanged() {
     const s = deps.settings?.() ?? {};
-    const persistence = s.physicalPersistence !== false;
+    const persistence = s.physicalPersistence !== false || cargoLocked();   // BUNNYFALL: cargo keeps the wagon physical
+    if (s.physicalPersistence === false && persistence && settingsInitialized) say(CARGO_TEXT.persistence);   // BUNNYFALL
     const showTrailing = s.showTrailingWagon !== false;
     const followDist = clampHorseFollowDistance(s.horseFollowDistance ?? DEFAULT_HORSE_FOLLOW_DISTANCE);
     const avoid = s.avoidCombat !== false;
@@ -732,6 +736,7 @@ export function createHorseCartRuntime(deps) {
     if (pee().isPlayerInside() || tm().isOnShip()) return { ok: false, text: HCC_TEXT.summonOutdoorsOnly };
     const hasHorse = tm().hasHorse(), hasCart = tm().hasCart();
     if (!hasHorse && !hasCart) return { ok: false, text: HCC_TEXT.doNotOwnHorseOrWagon };
+    if (hasCart && cargoLocked()) return { ok: false, text: CARGO_TEXT.summon };   // BUNNYFALL: the cargo lock
     if (!physicalPersistenceEnabled) return { ok: false, text: HCC_TEXT.alreadyWithYou };
     const mode = tm().get();
     if (mode === TRANSPORT.Cart || (mode === TRANSPORT.Horse && !hasCart)) return { ok: false, text: HCC_TEXT.alreadyWithYou };
@@ -747,10 +752,18 @@ export function createHorseCartRuntime(deps) {
     || wagonState.HorseMode === HORSE_MODE.LooseStationary || wagonState.HorseMode === HORSE_MODE.FollowingPlayer
     || (tm().get() === TRANSPORT.Foot && ((tm().hasCart() && wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled)
       || (tm().hasHorse() && wagonState.HorseMode === HORSE_MODE.WithPlayer && !wagonState.HorseStabled)));
+  // BUNNYFALL CHOOSE-WAGON: the wagon is put away (not parked, following, or with you on foot unstabled), so the wagon in
+  // use may change (travel/wagonChoice.js). Without physical persistence a wagon is never out in the world.
+  function wagonStowed() {
+    if (!physicalPersistenceEnabled) return true;
+    return !(wagonState.Mode === WAGON_MODE.Deployed || wagonState.Mode === WAGON_MODE.FollowingPlayer
+      || (tm().get() === TRANSPORT.Foot && tm().hasCart() && wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled));
+  }
   function sendTransportAway() {
     if (pee().isPlayerInside() || tm().isOnShip()) return { ok: false, text: HCC_TEXT.sendAwayOutdoorsOnly };
     const hasHorse = tm().hasHorse(), hasCart = tm().hasCart();
     if (!hasHorse && !hasCart) return { ok: false, text: HCC_TEXT.doNotOwnHorseOrWagon };
+    if (hasCart && cargoLocked()) return { ok: false, text: CARGO_TEXT.sendAway };   // BUNNYFALL: the cargo lock
     if (!physicalPersistenceEnabled) return { ok: false, text: HCC_TEXT.notInTheWorld };
     if (tm().get() !== TRANSPORT.Foot) return { ok: false, text: HCC_TEXT.sendAwayDismount };
     if (!transportOut()) return { ok: false, text: HCC_TEXT.alreadyAway };
@@ -1049,7 +1062,20 @@ export function createHorseCartRuntime(deps) {
   }
   let forceNextJourney = false;
   function forceNextFastTravel() { forceNextJourney = true; }
+  // BUNNYFALL: a wagon with trade goods stays where it was left, driven or following; the merchant goes on foot.
+  function parkCargoWagon() {
+    if (!cargoLocked()) return false;
+    if (wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled && tm().get() === TRANSPORT.Cart && !pee().isPlayerInside()) {
+      deployFromBestAvailablePose(tm().hasHorse() ? HORSE_MODE.HitchedToWagon : HORSE_MODE.None);
+      setTransportMode(TRANSPORT.Foot); say(CARGO_TEXT.journey);
+      return true;
+    }
+    if (!isTeamFollowing()) return false;   // a lone following horse is no cargo: the ordinary fast-travel rules take it
+    convertFollowingTransportToWaitAtDeparture(); say(CARGO_TEXT.journey);
+    return true;
+  }
   function handlePreFastTravel({ force = forceNextJourney } = {}) {
+    if (parkCargoWagon()) { fastTravelFollowingSuspended = false; pendingFastTravelHorseRelocation = false; return; }   // BUNNYFALL
     if (!physicalPersistenceEnabled) { fastTravelFollowingSuspended = false; pendingFastTravelHorseRelocation = false; return; }
     if (force) callTeamToFollow();
     if (!horseTravelsWithFastTravel(wagonState.Mode, wagonState.HorseMode, true)) return;
@@ -1066,6 +1092,7 @@ export function createHorseCartRuntime(deps) {
     fastTravelFollowingSuspended = true; pendingFastTravelHorseRelocation = true;
   }
   function wagonGoesOnJourney() {
+    if (cargoLocked()) return false;   // BUNNYFALL: trade goods never go by instant travel
     if (wagonState.Mode === WAGON_MODE.WithPlayer) return !wagonState.WagonStabled;
     return physicalPersistenceEnabled && (followingTransportFastTravels || forceNextJourney) && isTeamFollowing();
   }
@@ -1121,7 +1148,7 @@ export function createHorseCartRuntime(deps) {
     return !deps.fadeInProgress?.();
   }
   function applyHitchedPose(hitchPoint, forward, dt, seed = null, seedForward = null) {
-    const next = hitchedPoseStep(phys, wagonVisual.pose, hitchPoint, forward, hitchZ(), dt, seed, wagonVisual.parts?.bogie ?? null, seedForward);
+    const next = hitchedPoseStep(phys, wagonVisual.pose, hitchPoint, forward, hitchZ(), dt, seed, wagonVisual.parts?.bogie ?? null, seedForward, wagonVisual.parts?.poleHeld ?? null);
     wagonVisual.pose = next;
     if (next.hasLastValid) hasLastValidGroundState = true; else resetWheelMotionState();
   }
@@ -1257,6 +1284,7 @@ export function createHorseCartRuntime(deps) {
   }
 
   function lateUpdate(dt) {
+    if (wantsPersistence() !== physicalPersistenceEnabled) handleSettingsChanged();   // BUNNYFALL: cargo loaded or emptied since the setting last changed
     // Forget the cached pose here: `ready()` is also false through teleports and fast travel, and
     // ObserveTransportMode runs before the presentation, so a stale pose would park the wagon far behind.
     if (!ready()) { clearPendingTransportModeRefresh(); clearMovingPresentation(); trailingPose.forget(); destroyAllStationaryPresentations(); return; }
@@ -1342,11 +1370,11 @@ export function createHorseCartRuntime(deps) {
     lateUpdate, rebase, regroundStanding, handleSettingsChanged,
     handleStartLoad, handleNewGame, getSaveData, restoreSaveData, newSaveData, suspend,
     handlePreTransition, handleSuccessfulInteriorTransition, handleFailedTransition, handleExteriorTransition,
-    handlePreFastTravel, handlePostFastTravel, forceNextFastTravel, wagonGoesOnJourney,
+    handlePreFastTravel, handlePostFastTravel, forceNextFastTravel, wagonGoesOnJourney, parkCargoWagon,
     canUseTransport, tryUseTransport, canMountHorseFromTransportWindow, canUseCartFromTransportWindow,
     handleHorseTransportButton: () => { tryUseTransport(TRANSPORT.Horse); }, handleCartTransportButton: () => { tryUseTransport(TRANSPORT.Cart); },
     handleQuickMountOrDismount, handleSummonTransport,
-    summonTransport, sendTransportAway, renameHorse, stableView,
+    summonTransport, sendTransportAway, renameHorse, stableView, wagonStowed,   // BUNNYFALL CHOOSE-WAGON: wagonStowed
     adoptYeet,
     canAccessWagonStorage, canAccessWagonInventory, canAccessWagonFromDungeonExit, consumeWagonSelectionRequest, openWagonCargo,
     handleDeployedWagonActivation, handleFollowingWagonActivation, handleStationaryHorseActivation, openHorseNamePrompt, actionRows,

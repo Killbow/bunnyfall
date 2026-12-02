@@ -80,7 +80,7 @@ export function unpackDfmod(bytes) {
         files.set(`Textures/${safe(name)}.png`, writePng(decodeTexture2D(obj, b.resource)));
       } else if (o.classId === CLASS_AUDIO_CLIP && obj.m_Resource) {
         const fsb = b.resource(obj.m_Resource.m_Source, Number(obj.m_Resource.m_Offset), Number(obj.m_Resource.m_Size));
-        files.set(`Sound/${safe(name)}.ogg`, fsb5ToOgg(fsb, (crc) => setups.get(crc) ?? null));
+        files.set(`Sound/${safe(name)}.ogg`, fsb5ToOgg(fsb, (crc) => setups.get(crc) ?? null).ogg);
       }
     } catch (e) {
       report.push(`skipped ${kind} "${name}": ${e?.message ?? e}`);

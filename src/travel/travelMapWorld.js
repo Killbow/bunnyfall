@@ -10,7 +10,7 @@ import { isOnShip } from '../systems/naval/ship.js';
 import { madeRuleHere } from '../characters/madeLevel.js';
 import { pathsDataPoint, playerOnPathAt } from './travelPaths.js';
 import { playerEntity } from '../characters/playerEntity.js';
-import { PORTAL_HOLD_TEXT, PORTAL_TEXT, portalHold } from './portalStone.js';
+import { PORTAL_HOLD_TEXT, PORTAL_TEXT, portalHold, portalAfloat } from './portalStone.js';
 import { pressed } from '../ui/input.js';
 import { revealBunnyHallsOnMap, revealGuildHallsOnMap, revealingMemberships } from '../guilds/guildHallReveal.js';
 import { SCENE_MAP_RATIO } from '../world/streamingWorld.js';
@@ -53,12 +53,16 @@ export function createTravelMapWorld(shared) {
     enemies: areEnemiesNearby([...cityGuards.guards, ...exteriorFoes.foes]) || navalHostileNear(),
     journey: !!shared.travelOptions?.isTravelActive || shared.travelView.state !== 'off',
   });
+  const portalAfloatNow = () => portalAfloat({
+    swimming: !!player.isPlayerSwimming,
+    aboard: !!csaBoatUnderMe() || isOnShip(playerEntity, playerEntity.boardShipPosition ?? null, playerTravelPixel()),
+  });
   const portalDoorRefusal = () => {
     if (_mode() !== 'exterior' || madeRuleHere('portalStone') === 'refused') return PORTAL_TEXT.notHere;
     const hold = portalHoldNow();
     if (hold) return PORTAL_HOLD_TEXT[hold];
-    if (player.isPlayerSwimming) return PORTAL_TEXT.water;
-    if (csaBoatUnderMe() || isOnShip(playerEntity, playerEntity.boardShipPosition ?? null, playerTravelPixel())) return PORTAL_TEXT.aboard;
+    const afloat = portalAfloatNow();
+    if (afloat) return PORTAL_TEXT[afloat];
     if (portalGates.mine()) return PORTAL_TEXT.standing;
     return null;
   };
@@ -131,7 +135,7 @@ export function createTravelMapWorld(shared) {
     if (ea) frame.ea = ea;
   };
   return {
-    hasTransport, immersiveSettingsIfOn, openTeleportMap, portalDoorRefusal, portalHoldNow, portalWord,
+    hasTransport, immersiveSettingsIfOn, openTeleportMap, portalAfloatNow, portalDoorRefusal, portalHoldNow, portalWord,
     renameMapBuilding, revealMemberGuildHalls, rumorHere, showQuestPlace, townBoardMarks, townWalk, travelControlUI,
     travelFollowPressed, travelNav, travelNavFrame, travelNavProbe, travellerOnRoad, tvInTown,
   };

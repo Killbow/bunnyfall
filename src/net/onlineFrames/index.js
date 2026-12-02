@@ -3,13 +3,15 @@
 import { welcomeFrame } from './welcome.js';
 import { hostFrame, worldFrame, foesFrame, ownFrame, hitFrame, actFrame, joinFrame, leaveFrame, travFrame, poseFrame, errorFrame } from './roomWorld.js';
 import { tradeFrame, castFrame, cardFrame, pageFrame, duelFrame, drefFrame, wedFrame, wildFrame, wrefFrame } from './peers.js';
-import { arenaFrame, gateFrame, siegeFrame, raidFrame, sevFrame, serpentFrame, wdunFrame, riteFrame, starFrame, sdFrame, mnFrame, ktFrame, egFrame, watchFrame, grantFrame, owFrame, parkFrame, parksFrame, parkYeetFrame, caravanFrame } from './cells.js';
+import { arenaFrame, gateFrame, siegeFrame, raidFrame, sevFrame, serpentFrame, wdunFrame, riteFrame, starFrame, efFrame, sdFrame, mnFrame, ktFrame, egFrame, watchFrame, grantFrame, owFrame, parkFrame, parksFrame, parkYeetFrame, caravanFrame } from './cells.js';
 import { renownFrame, guildFrame } from './standing.js';
 import { chatFrame } from './chat.js';
 import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './tables.js';
 import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, frozenFrame, mutedFrame, lawFrame, leaseFrame } from './staff.js';
 import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
 import { partyFrame, amapFrame, questFrame } from './party.js';
+import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
+import { storyFrame } from './story.js';   // BUNNYFALL RP: the storyteller's word
 
 export const ONLINE_FRAME_HANDLERS = new Map([
   ['welcome', welcomeFrame],
@@ -36,6 +38,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['wdun', wdunFrame],
   ['rite', riteFrame],
   ['star', starFrame],
+  ['ef', efFrame],
   ['sd', sdFrame],
   ['mn', mnFrame],
   ['kt', ktFrame],
@@ -66,6 +69,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['event', eventFrame],
   ['home', homeFrame],
   ['dm', dmFrame],
+  ['story', storyFrame],
   ['frozen', frozenFrame],
   ['muted', mutedFrame],
   ['law', lawFrame],
@@ -85,4 +89,5 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['amap', amapFrame],
   ['quest', questFrame],
   ['error', errorFrame],
+  ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest
 ]);

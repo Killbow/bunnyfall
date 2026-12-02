@@ -4,7 +4,7 @@ import { sealHiddenSeen, HIDDEN_SEEN_V, HIDDEN_SEEN_SIG_HEADER, HIDDEN_SEEN_POST
 import { isChatRoom } from './relay.js';
 
 export const HIDDEN_RESERVE = 8;
-export const HIDDEN_FRAMES = Object.freeze(['ping', 'pose', 'lease', 'find', 'say']);
+export const HIDDEN_FRAMES = Object.freeze(['ping', 'pose', 'lease', 'find', 'say', 'story']);   // BUNNYFALL RP: a hidden storyteller narrates
 export const HIDDEN_CHAT = 'staff';
 export const HIDDEN_LAPSED = 'hidden lapsed';
 const HIDDEN_FRAME_MAX = 4096;

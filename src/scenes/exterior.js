@@ -107,6 +107,7 @@ import { createHorseCartRuntime } from '../travel/horseCart.js';   // HCC: Trail
 import { setHoldingsProvider, stableProviderFor } from '../ui/holdingsPages.js';   // HOLDINGS: the Stable page over this host's horse and wagon (no boats here)
 import { isQualifyingThreatState } from '../travel/horseFollow.js';   // HCC: CollectThreats' qualification
 import { totalWeight } from '../items/inventory.js';   // HCC: PlayerEntity.WagonWeight
+import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYFALL: the cargo lock
 import { createUpkeep, horseWhereOf, upkeepReach, registerUpkeepUses } from '../systems/upkeep/upkeepRuntime.js';   // STEED1/WAGONS4: world.js's twin
 import { createSaddleHost } from '../travel/saddleHost.js';   // STEED-UI: world.js's twin - the saddle panel
 import { getBinding } from '../ui/inputActions.js';   // STEED-UI: the saddle panel's keys, named as the helm names them
@@ -219,6 +220,7 @@ import { rayDirFromScreen, projectToScreen, ndcFromScreen } from '../player/tapR
 import { trackHudPointer } from '../ui/hudActiveSpells.js';   // U46: the spell-icon rows' pointer
 import { getInteractionMode, MODE_ACTIONS } from '../player/interactionMode.js';   // U45: the mode panel's cycle reads it; MODE-WHEEL: the pad's unbound mode actions
 import { modeWheel } from '../ui/modeWheel.js';   // MODE-WHEEL: the mouse steers it while it is open
+import { skinRing } from '../ui/skinRing.js';
 import { randomEpitaph } from '../world/gravestoneLore.js';   // GRAVE1: Info mode's graveyard flavour line
 import { ImgFile } from '../formats/imgFile.js';   // AUDIT 21 hosts F7: loadHud's reader
 import { preloadInventoryArt } from '../ui/nativeInventory.js';   // U8d: the native inventory
@@ -1840,6 +1842,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     canView: () => false, toggleView: () => {}, foot: () => mountRig.setMode(TRANSPORT_MODES.Foot),
   });
   const hccRuntime = createHorseCartRuntime({
+    cargoLocked: () => wagonHasTradeGoods(playerEntity),   // BUNNYFALL: the cargo lock
     ready: () => walkMode,
     transport: {
       get: () => player.transportMode, set: (m) => mountRig.setMode(m),
@@ -3882,7 +3885,7 @@ export async function bootExterior(canvas, renderer, params, status) {
     // HOVER before the look gate refuses the unlocked pointer.
     if (townTalk.hover(e) || modes?.hover?.(e)) return;
     if (document.pointerLockElement !== canvas) return;
-    if (modeWheel.isOpen()) return;   // MODE-WHEEL: while it is open the mouse steers it (its own listener), not the view
+    if (modeWheel.isOpen() || skinRing.isOpen()) return;   // MODE-WHEEL: while it is open the mouse steers it (its own listener), not the view
     // AUDIT 24 (wave 45): RMB in walk mode ALWAYS ends here - it is a
     // weapon control, and whether this host or worldModes owns the
     // swing, it is never a look. The old line gated the whole thing on

@@ -1,0 +1,137 @@
+// @ts-check
+// BUNNYFALL (2026-12-02, engine fall): blows on the Orrery Heart, and the Heart's on the player. The Heart is a body the
+// relay runs (server/src/world/engineFall.js): a swing, a shaft or a harmful spell that meets it is counted by the game's
+// own law against a stand-in (world/gateBoss.js bossStandIn, as the sea serpent's) and its number goes out as a `hit`
+// word; the relay decides what lands and its health comes back on the bar. Nothing is taken locally. The combat
+// frame (scenes/frame/combatFrame.js) and the exterior magic (scenes/world.js) ask this module through the exports
+// below; the host (engineFallHost.js) sets what they meet with `setEngineTarget`, only while this player is enrolled,
+// inside the circle and the Heart can be hurt.
+import { bossStandIn } from '../../world/gateBoss.js';
+import { calculateAttackDamage } from '../../combat/formulas.js';
+import { shaftOnRelayBody } from '../../combat/arrowFlight.js';
+import { createSerpentSpell } from '../../worldEvents/standInSpell.js';
+import { bloodHit } from '../../combat/bloodDecals.js';
+import { zeroDamageHitSound, playerPainVoice, playPlayerVoice } from '../../combat/hostCombat.js';
+import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../../audio/soundClips.js';
+import { ENEMY_BASICS } from '../../characters/enemyBasics.js';
+import { playerEntity, hurtPlayer, surfacePlayer } from '../../characters/playerEntity.js';
+import { flashPlayerDamage } from '../../ui/damageFlash.js';
+import { playerWeaponHitEntity, blowFeedDamage } from '../../world/worldTick.js';
+import { takeOwed } from '../../player/playerDoor.js';
+import { MOBILE_TYPES } from '../../characters/mobileTypes.js';
+import { wordShare } from '../../combat/healthShare.js';
+import { EF_SHARD_HIT } from '../../net/engineFall/enginePatterns.js';
+import { t } from '../../ui/textManager.js';
+
+export const EF_HIT_MAX = 100_000; // the wire's bound on one blow (net/wire.js validEngineIn)
+const MOBILE = MOBILE_TYPES.IronAtronach; // a construct: its sounds and blood (sparks) for the Heart
+
+/**
+ * What a blow meets: the Heart's body in the world, how to send a blow's number and the relay's health share.
+ * @typedef {{ body: () => ({ feet: number[], height: number, radius: number } | null), land: (d: number) => boolean,
+ *   share: () => number | null, collider: () => any, audio: () => any, hitEffects: () => any }} EngineTarget
+ */
+/** @type {EngineTarget | null} */ let target = null;
+/** @type {any} */ let standIn = null;
+
+/** The host's word of what blows meet now (null: nothing). @param {EngineTarget | null} next */
+export function setEngineTarget(next) { target = next; }
+
+/** A blow's number, clamped to what the wire carries. @param {number} d */
+export const engineHitWord = (d) => { const n = Math.round(Number(d)); return Number.isFinite(n) && n >= 1 ? Math.min(EF_HIT_MAX, n) : 0; };
+
+function entity() {
+  if (!standIn) {
+    standIn = bossStandIn({ mobile: MOBILE }, t('engineFall.boss.name', 'The Orrery Heart'), () => target?.share() ?? null);
+    standIn.armor = 100; standIn.armorValues = new Array(7).fill(100); standIn.skills = 0; // a machine: it does not dodge
+  }
+  return standIn;
+}
+const bodyNow = () => { try { return target?.body() ?? null; } catch { return null; } };
+const land = (/** @type {number} */ d) => { const n = engineHitWord(d); return n > 0 && !!target?.land(n); };
+
+/** The Heart as a foe-shaped record for the weapon's reach test, or null. */
+function foeBody() {
+  const b = bodyNow();
+  if (!b) return null;
+  return { boss: true, dead: false, entity: entity(), mobileType: MOBILE, ai: { feet: b.feet, yaw: 0, height: b.height, radius: b.radius, centreOffset: b.height / 2, isHostile: true } };
+}
+
+/** By its surface, as the court's boss: a big body is reached at its skin, not its middle. */
+function sight(/** @type {number[]} */ eye, /** @type {any} */ inViewFn, /** @type {any} */ f) {
+  const { feet, height, radius } = f.ai;
+  const y = Math.min(Math.max(eye[1], feet[1] + radius), feet[1] + height - radius);
+  const dx = feet[0] - eye[0], dz = feet[2] - eye[2], flat = Math.hypot(dx, dz) || 1;
+  const p = [feet[0] - (dx / flat) * radius, y, feet[2] - (dz / flat) * radius];
+  const vx = p[0] - eye[0], vy = p[1] - eye[1], vz = p[2] - eye[2], ray = Math.hypot(vx, vy, vz), l = ray || 1;
+  const hit = target?.collider()?.raycast?.(eye, [vx / l, vy / l, vz / l], ray);
+  return { dist: Math.max(0, Math.hypot(dx, y - eye[1], dz) - radius), inView: !!inViewFn?.(p), losClear: !Number.isFinite(hit) || hit >= ray - 1e-3 };
+}
+
+/**
+ * A swing at its hit frame: whether it met the Heart. The number goes to the relay; sound and sparks show here.
+ * @param {any} playerWeapon @param {number[]} eye @param {number[]} lookDir @param {(p: number[]) => boolean} inViewFn
+ */
+export function engineBossSwing(playerWeapon, eye, lookDir, inViewFn) {
+  const f = foeBody();
+  if (!f || !playerWeapon?.resolveHit) return false;
+  const audio = target?.audio(), fx = target?.hitEffects(), chest = [f.ai.feet[0], f.ai.feet[1] + f.ai.centreOffset, f.ai.feet[2]];
+  let met = false;
+  for (const { foe, damage } of playerWeapon.resolveHit([f], playerEntity, (q) => sight(eye, inViewFn, q), Math.random, () => 0, null, null)) {
+    if (foe !== f) continue;
+    met = true;
+    if (damage > 0) {
+      audio?.play3d?.(hitSoundFor(playerWeapon.strikingWeapon), chest, ENEMY_HIT_VOLUME, { maxDistance: 24 });
+      fx?.showBloodSplash?.(ENEMY_BASICS[MOBILE]?.bloodIndex ?? 0, chest, null, bloodHit(damage, f.entity, { fromPlayer: true, weapon: playerWeapon.strikingWeapon, swing: playerWeapon.machine?.state, forward: lookDir }));
+      land(damage + takeOwed(f.entity));
+    } else {
+      const snd = zeroDamageHitSound({ weapon: playerWeapon.strikingWeapon, arrowHit: false, parrySounds: !!ENEMY_BASICS[MOBILE]?.parrySounds, roll: Math.random() });
+      if (snd?.at === 'enemy') audio?.play3d?.(snd.sound, chest, 1.1, { maxDistance: 24 });
+      else if (snd) audio?.playOneShot?.(snd.sound, 1.1);
+    }
+    playerWeaponHitEntity(playerEntity, f.entity, /** @type {any} */ ({ mobileType: MOBILE, damage: blowFeedDamage(f, damage) }));
+  }
+  return met;
+}
+
+/** The arrows' box targets, the Heart's added (scenes/frame/combatFrame.js). @param {any[] | null} others */
+export function engineBossBoxes(others) {
+  const b = bodyNow();
+  if (!b) return others;
+  const h = b.height / 2, box = { engine: true, box: { c: [b.feet[0], b.feet[1] + h, b.feet[2]], ax: [1, 0, 0], ay: [0, 1, 0], az: [0, 0, 1], h: [b.radius, h, b.radius] } };
+  return others?.length ? [...others, box] : [box];
+}
+/** A player's shaft that met the Heart's box. @param {any} m */
+export function engineBossArrow(m) {
+  if (!bodyNow()) return;
+  const e = entity(), dmg = shaftOnRelayBody(m, e, calculateAttackDamage(playerEntity, e, { weapon: m.weapon ?? null, rolls: Math.random }));
+  if (dmg > 0) land(dmg);
+}
+
+const HEART = Object.freeze({ engine: true }); // the spell's `box`: lasting rounds keep landing on it
+const spell = createSerpentSpell({ player: playerEntity, standIn: entity, land: (_box, d) => { land(d); } });
+/** The exterior magic's boss mark (magic/hostMagic.js bossMark): the Heart's body, or null. */
+export function engineBossMark() {
+  const b = bodyNow();
+  return b ? { name: entity().name, feet: b.feet, height: b.height, radius: b.radius } : null;
+}
+/** A harmful spell that met the Heart (hostMagic castAtBoss): counted on the stand-in, its number to the relay. @param {any} sp @param {any} [caster] */
+export function engineBossSpell(sp, caster = null) { return !!bodyNow() && spell.cast(sp, HEART, caster); }
+/** A spell's lasting rounds tick on the shared round clock while the Heart can be hurt. @param {boolean} alive */
+export function engineSpellRounds(alive) { spell.frame(alive && !!bodyNow()); }
+
+/** A shard or a slam struck the local player: EF_SHARD_HIT of maximum health. @param {any} audio */
+export function engineShardHurts(audio) {
+  const dmg = Math.max(1, Math.ceil(EF_SHARD_HIT * Math.max(1, Number(playerEntity.maxHealth) || 1)));
+  const was = playerEntity.health;
+  hurtPlayer(playerEntity, dmg, { kind: 'env' }); // a share of the whole, uncapped: the same at every level
+  if (!(playerEntity.health < was)) return 0;
+  audio?.playOneShot?.(hitSoundFor(null), PLAYER_HIT_VOLUME);
+  flashPlayerDamage(dmg);
+  playPlayerVoice(audio, playerPainVoice(playerEntity, dmg));
+  surfacePlayer();
+  return dmg;
+}
+
+/** The relay's health share, for the stand-in's hit numbers. @param {any} st */
+export const engineShareOf = (st) => wordShare(st?.hp, st?.mx);

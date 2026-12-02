@@ -29,6 +29,7 @@ related:
 invariants:
   - "A relay stand-in's maxHealth and health are STAND_IN_WHOLE = HIT_CAP_X * dpsRef(LV_MAX) * EG_BUCKET_X_MAX (12 * 65 * 1.25 = 975), a count every wire validator accepts (GATE_DMG_WIRE_MAX = 100000); never 1e9."
   - "Shown numbers on a stand-in are capped by standInBlowCap and standInShown, never past STAND_IN_WHOLE."
+  - "Every stand-in spell route that lands a blow calls reportPlayerAttack with the shown number (createStandInSpell onBody, createSerpentSpell for the sea serpent and the Orrery Heart); without it a landed spell shows nothing."
   - "Elite Breach lasting-harm ticks call hostHit with tick = true: no Momentum, no Arcane Echo."
 traps:
   - "Mehrunes Razor returns `null` on `spareGear` stand-ins (`src/items/artifactEffects.js`) because Strikes weapon wear cannot ride relay stand-ins."

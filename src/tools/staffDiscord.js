@@ -16,7 +16,9 @@ export function staffDiscord(card, { h, session }) {
         headers: { 'content-type': 'application/json', 'x-staff-session': session() },
         body: JSON.stringify(body),
       });
-      const result = await response.json();
+      const text = await response.text();
+      let result = {};
+      try { result = JSON.parse(text); } catch { if (response.ok) throw new Error('The game host answered something unexpected.'); }
       if (response.status === 403) throw new Error('Sign in with the owner staff account.');
       if (response.status === 400) throw new Error('Check the bot token and Discord server ID.');
       if (!response.ok) throw new Error('Discord setup is unavailable on this host.');

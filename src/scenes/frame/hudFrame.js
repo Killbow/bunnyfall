@@ -90,6 +90,7 @@ export function createHudFrame(shared) {
           serpent: serpentCompassMark(),
           star: starfall?.compassMark() ?? null,
           sd: sdCompassMark(),
+          eventBoss: _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null,
           quest: vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark(),
           party: partyCompass(),
           ships: navalOn() && _mode() === 'exterior' ? shared.naval?.compassShips() ?? null : null, boats: csaRuntime && _mode() === 'exterior' ? boatCompassPoints(csaRuntime.AllBoats, csaBoatUnderMe(), enchantFeet(), state, TERRAIN_SIZE) : null,

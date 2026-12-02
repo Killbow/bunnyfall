@@ -166,6 +166,6 @@ export const STAGE_CSS = `
 .px-sys .gr-doorhead { margin: 10px 0 0; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(243,239,44); text-shadow: 2px 2px 0 rgb(93,77,12); }
 :root[data-plus-dress="grimoire"] .px-sys .gr-crest { color: #8e1a10; text-shadow: none; }
 :root[data-plus-dress="grimoire"] .px-sys .gr-crest::before { border-color: rgba(92,52,24,0.7); outline-color: rgba(92,52,24,0.3); background: rgba(142,26,16,0.06); }
-:root[data-plus-dress="grimoire"] .px-sys .gr-doorhead { color: #8e1a10; text-shadow: none; text-transform: none; letter-spacing: 0; font-size: 22px; }
+:root[data-plus-dress="grimoire"] .px-sys :is(.gr-stagecard, .gr-stage, div) > .gr-doorhead { color: #8e1a10 !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; text-transform: none; letter-spacing: 0; font-size: 22px; }
 @media (max-width: 660px) { .gr-fullbox .gr-fullleave { right: 8px; } }
 `;

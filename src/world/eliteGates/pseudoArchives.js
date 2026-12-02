@@ -56,6 +56,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(38400, 'world/capitalShapes.js', 'CAPITAL_ARCHIVE', 'port', "the capitals past the Bay - their stone, roofs, domes and statues, painted at run time (TESA10, TESA-LORE)"),
   N(38990, 'tools/abyssLab.js', 'LAB_ARCHIVE', 'port', "the abyss lab's walls and floor"),
   N(56790, 'world/townStandIns.js', 'TOWN_CLUTTER_ARCHIVE', 'data', "the towns' clutter Daggerfall's blocks name"),
+  N(99184, 'world/royalDecorArt.js', 'ROYAL_DECOR_ARCHIVE', 'port', "the Royal Caravan's royal pieces: desk, bookcase, telescope, tapestry, chaise and the zone B lantern"),
   N(112358, 'systems/handheldTorches.js', 'DROPPED_ARCHIVE', 'mod', 'Handheld Torches: a dropped torch'),
   N(112359, 'systems/handheldTorches.js', 'SPRITE_ARCHIVE', 'mod', 'Handheld Torches: the held torch'),
   N(112360, 'combat/shieldWidget.js', 'SHIELD_ARCHIVE_FIRST', 'mod', 'the shields: buckler, round, kite, tower', 112363),
@@ -63,6 +64,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(112380, 'player/eyeOfTheBeholder/eotbBillboard.js', 'ARCHIVE_LYCAN', 'mod', 'Eye Of The Beholder: the werewolf and the wereboar', 112381),
   N(112382, 'player/eyeOfTheBeholder/eotbBillboard.js', 'ARCHIVE_HORSE', 'mod', 'Eye Of The Beholder: mounted, five', 112386),
   N(112395, 'systems/comeSailAway/comeSailAwayWaves.js', 'WAVE_ARCHIVE', 'mod', "Come Sail Away's waves"),
+  N(112396, 'systems/dungeonTraps/trapArt.js', 'TRAP_ARCHIVE', 'mod', "Dungeon Traps: the plates, spikes, blades, jaws, vents, glyphs and rocks, painted at run time"),
   N(600000, 'poi/poiRuntime.js', 'POI_TEXTURE_ARCHIVE', 'port', "the POIs' textures, a record each look - poi/poiRuntime.js createTextureBook (POI-1, the merge of main)"),
   N(900000, 'net/remotePlayers.js', 'PEER_ARCHIVE', 'synthetic', "the peers' dolls"),
 ]);

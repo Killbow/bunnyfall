@@ -5,6 +5,10 @@ import { createCoverIndex } from '../ai/cover.js';
 import { surfaceHeightAt } from './terrainSurface.js';
 import { TERRAIN_SIZE } from './terrainSampler.js';
 
+// How far above the ground a placed figure looks for a floor built over it (a plaza, a dock, a stair).
+export const STAND_PROBE_M = 3;
+const DOWN = Object.freeze([0, -1, 0]);
+
 /** @param {any} shared */
 export function createTerrainSurfaceWorld(shared) {
   const { _stT, built, heightAt } = shared;
@@ -22,5 +26,12 @@ export function createTerrainSurfaceWorld(shared) {
   };
   const collider = new Collider(heightAt, surfaceAt);
   collider.cover = createCoverIndex();
-  return { collider, surfaceAt };
+  // The height a figure stands at: the top of whatever is built over the ground within STAND_PROBE_M, else the ground.
+  const standAt = (x, z) => {
+    const y = surfaceAt(x, z);
+    if (!Number.isFinite(y)) return y;
+    const d = collider.surfaceHit([x, y + STAND_PROBE_M, z], DOWN, STAND_PROBE_M + 0.5)?.dist;
+    return Number.isFinite(d) ? Math.max(y, y + STAND_PROBE_M - d) : y;
+  };
+  return { collider, surfaceAt, standAt };
 }

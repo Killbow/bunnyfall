@@ -2,6 +2,7 @@
 import { SdOmenPassRenderer } from '../render/sdOmenPass.js';
 import { RiteSmokeRenderer, RITE_SMOKE_PROGRAMS } from '../render/riteSmoke.js';
 import { compiledPass } from '../render/glProgram.js';
+import { eventBossMark } from './eventBossMark.js';
 
 export const EVENT_PILLAR_COLOR = Object.freeze([0.62, 0.22, 1.0]);
 export const EVENT_PILLAR_PX = 4;
@@ -13,13 +14,17 @@ export const EVENT_SKY_M = 120;
 export const EVENT_SKY_FULL_M = 50;
 export const EVENT_SKY_MIX = 0.88;
 export const EVENT_SKY_COLOR = Object.freeze([0.11, 0.035, 0.2]);
+// BOSS-BEAM: a gold column over each standing staff boss, matching its yellow glow, so players can find it.
+export const EVENT_BOSS_BEAM_COLOR = Object.freeze([1.0, 0.82, 0.29]);
 // Width of one world map pixel in meters, matching the Daggerfall terrain tile (32768 units at 0.025 scale).
 const PIXEL_M = 819.2;
 
-/** @param {{ gl: WebGL2RenderingContext | null, events: () => any[], built: () => Iterable<any>, translation: (px: number, py: number) => number[], heightAt: (x: number, z: number) => number, pixel: () => { x: number, y: number }, now: () => number }} deps */
-export function createEventPillar({ gl, events, built, translation, heightAt, pixel, now }) {
+/** @param {{ gl: WebGL2RenderingContext | null, events: () => any[], built: () => Iterable<any>, translation: (px: number, py: number) => number[], heightAt: (x: number, z: number) => number, pixel: () => { x: number, y: number }, now: () => number, bosses?: () => number[][] }} deps */
+export function createEventPillar({ gl, events, built, translation, heightAt, pixel, now, bosses = () => [] }) {
   /** @type {SdOmenPassRenderer | null | undefined} */
   let pass;
+  /** @type {SdOmenPassRenderer | null | undefined} */
+  let bossPass;
   const fades = new Map();
   let lastT = /** @type {number | null} */ (null);
   const smokePass = gl ? compiledPass(gl, RITE_SMOKE_PROGRAMS, () => new RiteSmokeRenderer(gl, { max: EVENT_SMOKE_MAX }), (e) => console.warn('[event] the smoke would not build', e?.message ?? e)) : null;
@@ -102,7 +107,11 @@ export function createEventPillar({ gl, events, built, translation, heightAt, pi
       const sm = smokes(list);
       if (sm.length) { if (!smoke && smokePass) smoke = smokePass(); smoke?.draw(sm, proj, view, eye, seconds, fog); }
       if (pass === undefined) { try { pass = new SdOmenPassRenderer(gl, EVENT_PILLAR_COLOR); } catch (e) { console.warn('[event] the pillar would not build', e?.message ?? e); pass = null; } }
-      return pass ? pass.draw(list, proj, view, eye, seconds, fog) : 0;
+      const n = pass ? pass.draw(list, proj, view, eye, seconds, fog) : 0;
+      const beams = (bosses() ?? []).filter((b) => Array.isArray(b)).map((b) => ({ origin: [b[0], b[1], b[2]], fade: 1 }));
+      if (!beams.length) return n;
+      if (bossPass === undefined) { try { bossPass = new SdOmenPassRenderer(gl, EVENT_BOSS_BEAM_COLOR); } catch (e) { console.warn('[event] the boss beam would not build', e?.message ?? e); bossPass = null; } }
+      return n + (bossPass ? bossPass.draw(beams, proj, view, eye, seconds, fog) : 0);
     },
     footOf(/** @type {any} */ raid) {
       const e = fades.get(raid?.staff?.id);
@@ -123,5 +132,7 @@ export function createEventPillar({ gl, events, built, translation, heightAt, pi
       return out;
     },
     list: () => columns(),
+    // BOSS-BEAM: the HUD compass's point for the nearest standing boss (eventBossMark.js).
+    bossMark: (/** @type {number[]|null} */ feet) => eventBossMark(bosses() ?? [], feet),
   };
 }

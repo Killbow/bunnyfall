@@ -17,11 +17,16 @@ const CSS = `
 @media (max-width: 700px) { .bf-skinmark { top: 64px; left: 10px; } }
 `;
 
+/** Adds the skins windows' styles once; the in-game Looks window calls it too, since the menu may never have run. */
+export function skinWindowStyle(/** @type {Document} */ doc = globalThis.document) {
+  if (!doc.getElementById(STYLE_ID)) { const s = doc.createElement('style'); s.id = STYLE_ID; s.textContent = CSS; doc.head.append(s); }
+}
+
 /**
  * @param {{ storage: any, doc?: Document }} deps
  */
 export function skinMark({ storage, doc = globalThis.document }) {
-  if (!doc.getElementById(STYLE_ID)) { const s = doc.createElement('style'); s.id = STYLE_ID; s.textContent = CSS; doc.head.append(s); }
+  skinWindowStyle(doc);
   const box = doc.createElement('div');
   box.className = 'bf-skinmark';
   const btn = doc.createElement('button');

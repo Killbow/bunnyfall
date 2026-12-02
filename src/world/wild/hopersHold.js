@@ -32,7 +32,7 @@ export function createHoldHost(deps) {
     const x = tr[0] + (HOLD_X - px) * 819.2, z = tr[2] + (py + 1 - HOLD_Y) * 819.2;
     const feet = deps.cam?.() ?? deps.feet?.();
     if (!feet || Math.hypot(feet[0] - x, feet[2] - z) > 900) return;
-    const y = deps.heightAt(x, z);
+    const y = (deps.standAt ?? deps.heightAt)(x, z); // on the plaza or dock built there, not the ground under it
     if (!Number.isFinite(y)) return;
     if (!batch) {
       if (!loading && performance.now() >= retry) {
@@ -53,7 +53,7 @@ export function createHoldHost(deps) {
     hoverName: k => k === key ? { title: 'Lungaris Noble', subs: [HOLD_NAME] } : null,
     activate(mode) {
       if (!target) return false;
-      if (mode === 'info' || mode === 'steal') deps.say?.('The Lungaris noble keeps the settlement ledger close.');
+      if (mode === 'info' || mode === 'steal') deps.say?.('The Lungaris noble keeps the outpost ledger close.');
       else if (!win || win.done) { win = openHold(deps); deps.show?.(win); }
       return true;
     },

@@ -40,7 +40,7 @@ export const oathTextId = (race) => OATH_BASE_TEXT_ID + (OATH_RACE_INDEX[race] ?
 
 export function expandMacros(text, { playerName = '', oath = '', cityName = '', address = null } = {}) {
   return expandMacroValues(text, {
-    pcf: known(address) ?? (known(playerName) && firstName(playerName)),
+    pcf: known(address) ?? (known(playerName) && firstName(playerName)), pcn: known(playerName), cn: known(cityName), oth: oath,
   });
 }
 

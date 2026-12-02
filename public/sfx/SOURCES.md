@@ -149,3 +149,8 @@ over 5 kHz, which DAGGER.SND's format cannot hold. **Source and license: to be f
 
 The `sifrit/` files are Sifrit's own: the owner's start sound, three callouts (call, laugh, laugh2) and her fight theme
 (src/audio/sifritAudio.js).
+
+The `engine-fall/theme.mp3` file is "Phunky Boss Fight" by **bielbeats (Pixabay)**, the owner's pick
+(`bielbeats-phunky-boss-fight-458803.mp3`, Pixabay Content License, confirmed by the owner, 2026-12-01). It loops for the
+Orrery Heart's fight in the Engine Fall, from the arrival slam until the Heart falls or the fall is lost
+(src/audio/engineAudio.js). Credited in src/ui/credits.js.

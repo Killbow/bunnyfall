@@ -6,6 +6,7 @@ import { isWagonItem, wagonKindOf, WAGON_KINDS } from './wagonKinds.js';
 import { templateByIndex, mintCondition, TRANSPORT_SMALL_CART } from '../items/itemTemplates.js';
 import { WAGON_UPKEEP_HARD } from '../systems/upkeep/upkeepTiers.js';
 import { t } from '../ui/textManager.js';
+import { isBound } from '../items/itemBound.js';
 
 export const wagonConditionMax = (item) => (Number.isInteger(item?.maxCondition) && item.maxCondition > 0 ? item.maxCondition : (templateByIndex(TRANSPORT_SMALL_CART)?.hitPoints ?? 1400));
 export const wagonCondition = (item) => (Number.isInteger(item?.currentCondition) ? Math.max(0, Math.min(wagonConditionMax(item), item.currentCondition)) : wagonConditionMax(item));
@@ -25,7 +26,7 @@ export function wagonState(item) {
 export const WEAR_A_KM = 0.01;
 export const OFFROAD = 2.5;
 export const LOAD_WEAR = 0.75;
-export const KIND_WEAR = Object.freeze({ cart: 1, openWagon: 0.85, caravan: 0.7 });
+export const KIND_WEAR = Object.freeze({ cart: 1, openWagon: 0.85, caravan: 0.7, royal: 0.6 });
 export const JOURNEY_WEAR_A_DAY = 0.01;
 export const JOURNEY_WEAR_MAX = 0.2;
 export const THROWN_WEAR = 0.1;
@@ -121,4 +122,5 @@ export function wagonPace(item, rules = WAGON_UPKEEP_HARD) {
   return (rules.wearSlows ? s.pace : 1) * (s.key === 'sound' ? rules.soundPace : 1);
 }
 // Passing `null` (tier Off) sells the wagon whole, while omitting `rules` runs Hard.
-export const wagonSoldWhole = (item, rules = WAGON_UPKEEP_HARD) => isWagonItem(item) && !rules?.wearPrices;
+// A bound wagon is never sold at all: `tradeRefusal` (itemBound's text) turns it away before a price is asked.
+export const wagonSoldWhole = (item, rules = WAGON_UPKEEP_HARD) => isWagonItem(item) && !isBound(item) && !rules?.wearPrices;

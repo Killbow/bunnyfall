@@ -6,7 +6,7 @@ import {
 import { applyClimateWeather } from '../weather/weatherSim.js';
 import { ARENA_TEXT } from '../arena/arenaText.js';
 import { BUILDING_KEY_0 } from '../talk/talkTopics.js';
-import { CARAVAN_TEXT } from '../travel/caravanRoom.js';
+import { wagonRoomText } from '../travel/caravanRoom.js';
 import { ChoiceWindow } from '../ui/talkWindow.js';
 import { crossingTarget } from '../systems/naval/etherCrossing.js';
 import { getLocalizedLocationName } from '../ui/textManager.js';
@@ -227,7 +227,7 @@ export function createStreamWorld(shared) {
       } else if (plan.arrive === 'building') {
         landed = !!(await shared.modes?.restoreInterior?.(a.interior ? { ...a.interior, layout: a.layout } : a.interior, anchorLanding(a)));
         if (!landed && !(outOfCaravan = shared.caravanDoorLanding(a.interior))) shared.townTalk.say('Building has no exterior doors. Repositioning player.');
-        else if (!landed) shared.townTalk.say(CARAVAN_TEXT.outside);
+        else if (!landed) shared.townTalk.say(wagonRoomText(a.interior?.sailingCabin).outside);
       }
       if (!landed) shared._wodInside = false;
       if (landed) {
@@ -270,19 +270,21 @@ export function createStreamWorld(shared) {
     }));
   }
 
-  async function teleportTo(pick) {
-    if (worldMoveBusy()) return;
-    if (shared._teleporting) return;
-    if (shared.wildTeleportRefused(pick.pixel) || shared.veilRefused(pick.pixel)) return;
+  // `resolveArrival` (the Homing star) lands at an exact spot instead of a start marker. Says whether it went.
+  async function teleportTo(pick, { resolveArrival = null } = {}) {
+    if (worldMoveBusy()) return false;
+    if (shared._teleporting) return false;
+    if (shared.wildTeleportRefused(pick.pixel) || shared.veilRefused(pick.pixel)) return false;
     const wildTrip = shared.wildTravelGate(pick.pixel);
-    if (!wildTrip.ok) return;
+    if (!wildTrip.ok) return false;
     shared.wildTravelPaid(wildTrip);
+    shared.hccRuntimeOn?.()?.parkCargoWagon?.();   // BUNNYFALL: a wagon with trade goods stays where it was left
     shared._teleporting = true;
     try {
       shared.modes?.forceExitToExterior();
       // The guild teleport asks for RandomStartMarker; the Origin default lands inside a city's block grid.
       await _teleportToPixel(pick.pixel.x, pick.pixel.y, null,
-        { reposition: REPOSITION.RandomStartMarker });
+        { reposition: REPOSITION.RandomStartMarker, resolveArrival });
       if (!weatherOverride) {
         applyClimateWeather(maps.getClimateIndex(pick.pixel.x, pick.pixel.y), Math.floor(shared.playerTicker.classicMinutes), fieldXZ(), climateAt);
         if (weatherStale()) applyWeather(shownWeather());
@@ -290,6 +292,7 @@ export function createStreamWorld(shared) {
       surfacePlayer();
       hudFade.fadeHUDFromBlack();
       shared.townTalk.say(`You arrive at ${getLocalizedLocationName(pick.mapId, pick.name)}.`);
+      return true;
     } catch (e) {
       hudFade.clearFade();
       throw e;

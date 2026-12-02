@@ -43,6 +43,8 @@ import { isBanned } from './sanctions.js';
 import { freezeRefusal } from './staffFreeze.js';
 import { staffRoute, STAFF_STATUS, STAFF_SESSION_HEADER } from './staff.js';
 import { takeHiddenSeen } from './staffHidden.js';
+import { royalDeedAnswer } from './royalDeed.js';
+import { ROYAL_DEED_PATH } from '../../src/net/royalWagon/royalDeed.js';
 import { HIDDEN_SEEN_PATH, HIDDEN_SEEN_MAX_BYTES, HIDDEN_SEEN_SIG_HEADER } from '../../src/net/hiddenSeen.js';
 import { discordSigned, discordInteraction, DISCORD_BODY_MAX } from './discord.js';
 import { ADMIT_ROUTES, admitWait } from './admit.js';
@@ -65,6 +67,10 @@ import { seatsRoutes } from './routes/seatsRoutes.js';
 import { worldRoutes } from './routes/worldRoutes.js';
 import { mailRoutes } from './routes/mailRoutes.js';
 import { storageRoutes } from './routes/storageRoutes.js';
+import { rpRoutes, RP_SAVE_PATH } from './routes/rpRoutes.js';   // BUNNYFALL RP suite: who you are
+import { RP_BODY_BYTES } from '../../src/net/rpProfileLaw.js';
+import { writtenRoutes } from './routes/writtenRoutes.js';   // WRITTEN WORLD
+import { storytellerRoutes } from './routes/storytellerRoutes.js';   // BUNNYFALL RP: storyteller grants and scene beacons
 
 const service = {
   async fetch(request, env, said = { parts: '' }, exec = null) {
@@ -211,6 +217,11 @@ const service = {
         const r = await takeHiddenSeen(ctx, env, new Uint8Array(bytes), request.headers.get(HIDDEN_SEEN_SIG_HEADER));
         return 'error' in r ? no(r.error, r.error === 'seen-signature' ? 401 : 400, origin) : json(r, 202, origin);
       }
+      if (path === ROYAL_DEED_PATH) {
+        if (request.method !== 'POST') return no('method', 405, origin);
+        const r = await royalDeedAnswer({ ...ctx, env, bucket: env.SAVES }, request);
+        return 'error' in r ? no(r.error, r.error === 'too-large' ? 413 : r.error === 'deed-signature' ? 401 : 503, origin) : json(r, 200, origin);
+      }
 
       if (SAFE_OPEN_ROUTES.has(path)) {
         if (request.method !== 'POST') return no('method', 405, origin);
@@ -269,7 +280,7 @@ const service = {
       }
 
       const body = request.method === 'POST'
-        ? await readBody(request, path === '/v1/realm/lineage' ? LINEAGE_BODY_MAX : path === '/v1/realm/trade' ? REALM_TRADE_BODY_MAX : poiActPath(path) ? POI_ACT_BODY_MAX : path === '/v1/homes/decor/batch' || path === '/v1/homes/decor/draft' || path === '/v1/homes/decor/accept' ? DECOR_BATCH_BYTES : path === '/v1/homes/caravan/templates' ? TEMPLATE_BODY_BYTES : path === '/v1/safety/report' ? REPORT_BODY_MAX : path === '/v1/report/send' ? REPORT_BODY_BYTES : path === '/v1/post/lost' ? LOST_BODY_MAX : path === '/v1/skins/upload' ? SKIN_BODY_MAX : MAX_BODY_BYTES) : {};
+        ? await readBody(request, path === RP_SAVE_PATH ? RP_BODY_BYTES : path === '/v1/realm/lineage' ? LINEAGE_BODY_MAX : path === '/v1/realm/trade' ? REALM_TRADE_BODY_MAX : poiActPath(path) ? POI_ACT_BODY_MAX : path === '/v1/homes/decor/batch' || path === '/v1/homes/decor/draft' || path === '/v1/homes/decor/accept' ? DECOR_BATCH_BYTES : path === '/v1/homes/caravan/templates' ? TEMPLATE_BODY_BYTES : path === '/v1/safety/report' ? REPORT_BODY_MAX : path === '/v1/report/send' ? REPORT_BODY_BYTES : path === '/v1/post/lost' ? LOST_BODY_MAX : path === '/v1/skins/upload' ? SKIN_BODY_MAX : MAX_BODY_BYTES) : {};
       if (body === undefined && path === '/v1/realm/lineage') return no('lineage-too-large', 413, origin);
       if (body === undefined && (path === '/v1/homes/decor/batch' || path === '/v1/homes/decor/draft' || path === '/v1/homes/decor/accept' || path === '/v1/homes/caravan/templates')) return no('too-large', 413, origin);
       if (!body) return no('body', 400, origin);
@@ -349,6 +360,9 @@ const service = {
       { const res = await seatsRoutes({ request, env, subtle, nowS, origin, path, ctx, body, who, progressRoute }); if (res !== NEXT) return res; }
       { const res = await worldRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await mailRoutes({ request, env, held, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
+      { const res = await rpRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
+      { const res = await writtenRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }   // WRITTEN WORLD
+      { const res = await storytellerRoutes({ request, env, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await storageRoutes({ request, env, subtle, nowS, origin, url, path, slot, realmSlot, poiPath, ctx, body, who }); if (res !== NEXT) return res; }
 
       return no('method', 405, origin);

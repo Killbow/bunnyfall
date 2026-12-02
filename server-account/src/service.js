@@ -7,7 +7,9 @@ import { busyRead, BUSY_SHED_MS } from '../../src/net/busyLaw.js';
 // Keep in step with ACCOUNT_VERSION in selfhost/accounts.toml, which /v1/health reports first.
 // acct204: POI trades and events (World Builder Milestone 5): /v1/poi/trade and /v1/poi/event-claim, migration 0194 (poi_trade_claims, poi_state_vars, poi_txn_log); a POI is refused at save, submission, and approval when settlement cannot pay it out (an item the game cannot make, or a condition reading a variable that lasts one visit); a settle the database fails is answered as any other fault of the service, not as `poi-limit`. In the same release: a stack may name a potion by its recipe (`recipe`, minted by staffGive.js mintGift), an encounter may say whether its enemies can be pacified (`pacifiable`), a Glass Bottle stack without a recipe takes only empty bottles, a recipe of a trade keyed `event` counts its limits apart from the event of the same key (poiSettle.js recipeClaim; migration 0209 copies the rows stored under the old name to the new one), and a POI take settles exactly the records the player hands over (`hand` on both routes, refused `poi-hand`, answered with `took.picks`; the two routes read bodies up to 32 KiB). During the rollout only, a client without the hand-over sends no `hand` and the service chooses the records. An older service ignores `hand` and chooses the records itself. It reads the two routes' bodies only up to 4 KiB, so it refuses a larger hand; deploy the account service before the site. It also ignores `recipe` on a POI that is already live (a take accepts any Glass Bottle, and a reward gives an empty one), so retire or roll back such POIs before rolling the service back.
 // acct205: personal tavern-service shifts, nine recipes and atomic realm payments (migration 0210). Deploy before the client.
-export const ACCOUNT_VERSION = 'acct205';
+// acct206: ROYAL WAGON - /v1/wagon/royal, /v1/wagon/royal/buy and /v1/wagon/royal/homing (migration 0234, royal_wagon): an account's upgrade tiers, a tier sold for the save's gold and the account's cinders in one batch, and the homing star's cooldown. Deploy before the client.
+// acct207: ROYAL CARAVAN phase D - /v1/mod/royal-deed, the relay's sealed question whether an account's realm saves hold a Royal Caravan (net/royalWagon/royalDeed.js). No migration. Deploy before the relay.
+export const ACCOUNT_VERSION = 'acct207';
 // acct203: HUNTERS-MARK and MARKS-OF-MASTERY (acct201, then acct202, on its branch, renumbered past JEWEL-KIN's acct197 and FIELD BUGS 2026-10-26r's acct198 at the merges; bible/06-Systems/Bounty-Boards.md section 12): /v1/hunt/state and /v1/hunt/clear (migration 0181, hunt_clears - 0178, then 0180, on its branch, renumbered at the merges), a seat's influence from a bounty's clear (migration 0182, the hunt source - 0179, then 0181, on its branch), the hunt's, the Masters' and the sea's sixteen titles derived at every ask, the account read's wardrobe carrying the Annals' pages kept, and the Trophy Hunter's harvest. A service without the routes leaves the client keeping its clears to send again, so either side may deploy first. AUDIT HORIZONTAL, in the same release (bible/01-Overview/audits/Audit-Horizontal.md): a Master's work signs its values (B1), a recruit is held by a character and the day's 24 in one statement (C2, C8), the hunt's day is 750 and says its day (F3), a mark's rung reads its week (F10), the Marks of Mastery ride letters and notes (F5), and a living Master needs a realm row.
 // acct202: APPEARANCES (acct200, then acct201, on its branch; bible/04-Characters/Wardrobe.md section 7): a piece's look (`appearance`, { t, m, v }) is a declared item field the judge reads and a receiver's mark the wire's clamp strips (systems/item/itemFields.js, net/realm/realmTradeLaw.js RECEIVER_MARKS, systems/loot/loot.js), so a trade's offer and its checkpoint agree on a piece that wears a look; and POWER-CEILING's two leaf modules (powerCeiling.js, sigil/setReach.js) join the bundle through lootRarity.js without running there. No route, table or migration; deploy the account service before the site (AUDIT HORIZONTAL E8: the new site offers a piece in a look without its look, which an acct199 record still holds, so acct199 refuses the trade, the listing and the vault).
 // acct201: SEA-OPEN (acct199, then acct200, on its branch) - CREW-SIGNED's /v1/crew/hall, /v1/crew/sign and /v1/crew/release (migration 0180, crew_signed; the hourly sweep): a crew hall's recruit held by the account that signed him for the day. A service without the routes leaves the client hiring as before, so either side may deploy first.
@@ -208,9 +210,12 @@ export const ROUTES = new Set([
   '/v1/garrisons', '/v1/garrisons/recruit', '/v1/garrisons/orders', '/v1/garrisons/dismiss',
   '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market',
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
+  '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service',
   '/v1/bards/service',
+  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',   // WRITTEN WORLD (written.js)
+  '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove', '/v1/rumours', '/v1/rumours/optout',
   '/v1/account/insignia', '/v1/account/aura',
   '/v1/broker/settle',
   '/v1/account/icon',
@@ -233,6 +238,7 @@ export const ROUTES = new Set([
   '/v1/mod/grant-feed',
   '/v1/mod/reaction-feed',
   '/v1/mod/hidden-seen',
+  '/v1/mod/royal-deed',
   '/v1/mod/realm-gains',
   '/v1/mod/realm-progress',
   '/v1/mod/realm-trades',
@@ -288,6 +294,9 @@ export const ROUTES = new Set([
   '/v1/raid/claim',
   '/v1/serpent/claim',
   '/v1/star/claim',
+  '/v1/engine/claim',
+  '/v1/engine/cinders',
+  '/v1/wagon/royal', '/v1/wagon/royal/buy', '/v1/wagon/royal/homing',
   '/v1/event/claim',
   '/v1/sd/claim',
   '/v1/ketch/claim',
@@ -315,14 +324,14 @@ export const ROUTES = new Set([
   '/v1/staff/mute', '/v1/staff/ban', '/v1/staff/unban', '/v1/staff/dismiss',
   '/v1/staff/banned',
   '/v1/staff/notes', '/v1/staff/notes/add', '/v1/staff/watch', '/v1/staff/watch/add', '/v1/staff/watch/remove', '/v1/staff/watch/events',
-  '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/board/reported', '/v1/staff/board/moderate',
+  '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate',
   '/v1/staff/market/reported',
   '/v1/staff/players', '/v1/staff/player', '/v1/staff/player/devices', '/v1/staff/player/signout', '/v1/staff/player/rename',
   '/v1/staff/data/saves', '/v1/staff/data/export', '/v1/staff/data/tables', '/v1/staff/data/query',
   '/v1/staff/skins/queue', '/v1/staff/skins/review', '/v1/staff/skins/ban', '/v1/staff/skins/banned',
   '/v1/staff/chars', '/v1/staff/greed',
   '/v1/staff/seals/grant', '/v1/staff/seals/grant-all',
-  '/v1/skins/upload', '/v1/skins/mine', '/v1/skins/delete', '/v1/skins/wear', '/v1/skins/get',
+  '/v1/skins/upload', '/v1/skins/mine', '/v1/skins/delete', '/v1/skins/wear', '/v1/skins/get', '/v1/skins/looks/get', '/v1/skins/looks/set',
   '/v1/staff/status', '/v1/staff/home', '/v1/staff/limits', '/v1/staff/limit/set',
   '/v1/staff/trade-holds', '/v1/staff/findings', '/v1/staff/trade-hold', '/v1/staff/trade-unhold', '/v1/staff/rollback', '/v1/staff/fix/repair',
   '/v1/staff/fix/mend', '/v1/staff/fix/bank', '/v1/staff/fix/letter', '/v1/staff/gains', '/v1/staff/market/pull', '/v1/staff/market/remove', '/v1/staff/item/take', '/v1/staff/item/purge-dupes', '/v1/staff/evidence',
@@ -374,6 +383,7 @@ export const ROUTES = new Set([
   '/v1/mine/haul',   // BUNNYFALL (2026-11-26, caverns): a drill's signed haul, paid into the Stores (mineHaul.js)
   '/v1/society', '/v1/society/take', '/v1/society/turnin', '/v1/society/buy', '/v1/society/kit', '/v1/society/use', '/v1/society/sell-ore',   // and the Cartographers' Society: contracts, Seals, its shop (society.js)
   '/v1/arena/attempt',
+  '/v1/rp/profile/save', '/v1/rp/profile/read', '/v1/rp/status', '/v1/rp/relation', '/v1/rp/report', '/v1/rp/looking', '/v1/rp/staff',   // BUNNYFALL RP suite: who you are (rpProfile.js)
 ]);
 
 export function realmPathOf(path) {

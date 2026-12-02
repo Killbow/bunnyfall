@@ -417,6 +417,10 @@ export function createQuestsWorld(shared) {
     wallNow: () => performance.now(),
     peersInTown: () => (shared.peersNear() ?? []).filter((p) => _foeInTownRect({ ai: { feet: p.feet } })).map((p) => p.id),
     eventFoot: (raid) => shared.eventPillar.footOf(raid),
+    // DM-LINES: false when offline (no banner), so the line falls back to the raid notice.
+    sayEvent: (line, colour) => shared.dmSay?.(line, colour) ?? false,
+    // BOSS-WHERE: east and north metres from the pillar (scene +x is east, +z is north; streamingWorld.pixelTranslation).
+    eventOffset: (raid, feet) => { const f = shared.eventPillar.footOf(raid); return f && Array.isArray(feet) ? [feet[0] - f[0], feet[2] - f[2]] : null; },
     cry: (kind, raid) => { try { playStaffCry(audio, kind, shared.eventPillar.footOf(raid) ?? [...enchantFeet()]); } catch (e) { console.warn('[event] cry', e?.message ?? e); } },
     sites: () => shared.raidSites,
     peerFeetInTown: () => [[shared.online?.id ?? '', player.feetAt(), playerEntity.level ?? 1], ...(shared.peersNear() ?? []).filter((p) => _foeInTownRect({ ai: { feet: p.feet } })).map((p) => [p.id, p.feet, shared.online?.peers.get(p.id)?.lv ?? 0])],

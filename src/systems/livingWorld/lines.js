@@ -340,7 +340,7 @@ export function watchBand(rep, known) {
   return rep > 40 ? 'honoured' : rep > 10 ? 'respected' : rep >= 0 ? 'citizen' : 'watched';
 }
 
-export const TOKEN_FALLBACK = Object.freeze({ town: 'town', region: 'the court', a: 'friend', b: 'friend', place: 'the next town', player: 'friend', who: 'someone', foe: 'brigands', house: 'that house', hour: 'The hour', guild: 'the guild', from: 'the next town' });
+export const TOKEN_FALLBACK = Object.freeze({ town: 'town', region: 'the court', a: 'friend', b: 'friend', place: 'the next town', player: 'friend', who: 'someone', foe: 'brigands', house: 'that house', hour: 'The hour', guild: 'the guild', from: 'the next town', city: 'the city', good: 'goods' });
 
 export const ROAD_NEWS = Object.freeze({
   driven: Object.freeze([
@@ -517,6 +517,31 @@ export function townEconNews() {
 }
 export const TOWN_ECON_NEWS_DAYS = 3;
 
+const tradeRows = () => [
+  [t('lw.trade.a', 'They say {city} is paying well for {good}.'), t('lw.trade.a2', 'A cart of it would not go amiss there.')],
+  [t('lw.trade.b', 'I hear {good} is fetching a fine price in {city}.'), t('lw.trade.b2', 'Someone will get rich on that.')],
+  [t('lw.trade.c', 'A carter says {city} cannot get enough {good}.'), t('lw.trade.c2', 'Then it is a good time to be hauling it.')],
+];
+/** @type {Readonly<ReadonlyArray<ReadonlyArray<string>>> | null} */
+let _tradeNews = null;
+let _tradeRev = -1;
+// The overland-trade rumors a resident passes on (Bunnyfall): kept frozen between text revisions like the econ pools.
+export function tradeNewsPool() {
+  if (_tradeNews && textRevision() === _tradeRev) return _tradeNews;
+  _tradeRev = textRevision();
+  const rows = tradeRows();
+  if (!_tradeNews || rows.flat().join('\u0001') !== _tradeNews.flat().join('\u0001')) _tradeNews = Object.freeze(rows.map((r) => Object.freeze(r)));
+  return _tradeNews;
+}
+/**
+ * One filled rumor line, the pool entry picked by seed.
+ * @param {{ city: string, good: string, seed: number }} o
+ */
+export function rumorLine({ city, good, seed }) {
+  const pool = tradeNewsPool();
+  return fillLine(pool[(seed >>> 0) % pool.length][0], { city, good });
+}
+
 export const NEWS_SHARE = 0.4;
 export const CARRIED_SHARE = 0.3;
 export const CARRIED_OPENERS = Object.freeze([
@@ -533,10 +558,11 @@ export const HEARD_GREETINGS = Object.freeze({
   robbed: Object.freeze(['You\'re the one who robbed {who} on the road. I\'m watching you.', 'Hand on my purse, stranger. I heard about {who}.']),
 });
 
-/** @param {{ kind: string, dive?: boolean, helped?: boolean, seen?: boolean, sea?: boolean, watch?: boolean, kin?: boolean, chapter?: boolean, econ?: boolean }} item */
+/** @param {{ kind: string, dive?: boolean, helped?: boolean, seen?: boolean, sea?: boolean, watch?: boolean, kin?: boolean, chapter?: boolean, econ?: boolean, trade?: boolean }} item */
 const newsPool = (item) => (item.kin ? KIN_NEWS[/** @type {keyof typeof KIN_NEWS} */ (item.kind)]
   : item.chapter ? (/** @type {Record<string, any>} */ (CHAPTER_EVENT_NEWS)[item.kind] ?? CHAPTER_NEWS[/** @type {keyof typeof CHAPTER_NEWS} */ (item.kind)])
   : item.econ ? townEconNews()[item.kind]
+  : item.trade ? tradeNewsPool()   // BUNNYFALL: overland trade rumors
   : item.kind === 'slain' ? SLAIN_NEWS[item.seen ? 'seen' : 'unseen']
   : item.kind === 'died' ? DIED_NEWS
   : item.kind === 'killed' ? KILLED_NEWS[item.watch ? 'watch' : 'town']

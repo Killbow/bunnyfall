@@ -1,3 +1,4 @@
+import { townRumorFor, hearTownRumor } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade rumors
 import { ANIMAL_SOUND_BY_RECORD, ANIMALS_ARCHIVE } from '../audio/soundClips.js';
 import { applyClimate, getNatureArchive, getTerrainGroundArchive, INTERIOR_SEASON, SEASON } from './climateSwaps.js';
 import { SEA_LEVEL_M } from '../weather/airTemperature.js';
@@ -636,6 +637,7 @@ export function createPixelBuild(host) {
           familyNews: (t) => host.legacyHost?.newsFor(livingTown.mapId, t) ?? null,
           chapterOf: chapterSheet ? (faction) => livingChapterOf(faction, px, py) : undefined,
           econBandOf: () => townEcon.bandOf(livingTown.mapId),
+          tradeRumor: (day) => townRumorFor({ mapId: livingTown.mapId, px, py }, day), heardRumor: hearTownRumor,   // BUNNYFALL: overland trade rumors
           extraPeople: (day, town) => host.legacyHost?.residentsOf(livingTown.mapId, (seed) => town.homeFor(seed), (id) => town.residents.find((r) => r.id === id) ?? null) ?? null,
           ashore: (res) => livingAshore(livingTown, res), crews: () => livingCrews(livingTown),
           holderOf: (res, day) => (host.legacyHost?.holdsResident(res.id) ? null : livingPlaceOf(res, livingCycleOf(res, day)).holder), deadAt: livingDeadAt, slay: livingSlay, killed: livingKilled,

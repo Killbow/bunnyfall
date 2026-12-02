@@ -2,6 +2,7 @@ import { amGroupRollOwner, rollGroupComposition } from '../../characters/campEnc
 import { areEnemiesNearby, chooseRandomEnemy } from '../../characters/encounters.js';
 import { BAND_KEEP_M, bandChest, createHideoutBook, createHideouts } from './hideouts.js';
 import { bandTrouble, hideoutsOf, outlawBandAt } from './outlaws.js';
+import { campCrates } from '../../trade/overland/holdUpHost.js';   // BUNNYFALL: stolen trade crates in the camp chest
 import { berthOf, crewsAshore, portPackets, sailorAt } from './portCrews.js';
 import { BODY_BUILD_GATE, PeerBodies } from '../../net/peerBodies.js';
 import { REGULAR_HEAD_M as CARD_REGULAR_HEAD_M } from '../../world/cardRegulars.js';
@@ -703,6 +704,7 @@ export function createLivingWorldHost(shared) {
     tripsOf: (town, at) => tripsOfTown(town, at, livingTripWorld, livingTripO()),
     shelf: (o) => stockShopShelf({ buildingType: TALK_BUILDING_TYPES.GeneralStore, quality: 10 }, playerEntity, o),
     gold: (n) => goldStack(n),
+    stolen: (key) => campCrates.lay(key),   // BUNNYFALL: stolen trade crates
   });
   const livingHideoutOwner = (feet) => amGroupRollOwner(shared.online?.id ?? null, shared.player.feetAt(), (shared.peersNear() ?? []).filter((p) => Math.hypot(p.feet[0] - feet[0], p.feet[2] - feet[2]) <= BAND_KEEP_M), Infinity);
   const livingHideoutsHostOf = () => (shared._livingHideoutsHost ??= createHideouts({
@@ -719,6 +721,7 @@ export function createLivingWorldHost(shared) {
     relations: () => shared.livingRelations,
     say: (text) => shared.townTalk.say(text),
     chest: livingBandChest,
+    claimed: (key, crates, items) => campCrates.claimed(key, crates, items),   // BUNNYFALL: stolen trade crates won back
     dropPile: (items, feet) => shared.droppedLoot.seedPile(items, feet, { archive: TREASURE_PILE_ARCHIVE, record: 0 }, null, null, { unsaved: true, owner: 'lw-hideout' }),
     removePile: (pile) => shared.droppedLoot.removePile(pile),
     engaged: (f) => !!f.ai?.detected && f.ai.targetIsLocalPlayer !== false,

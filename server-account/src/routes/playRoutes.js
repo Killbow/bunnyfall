@@ -17,6 +17,8 @@ import { claimRaid, raidRecordOf } from '../raids.js';
 import { claimSerpent, serpentRecordOf } from '../serpents.js';
 import { claimEventPay } from '../staffEventPay.js';
 import { claimStar, starRecordOf } from '../stars.js';
+import { claimEngine, engineCindersOf } from '../engineFall.js';
+import { royalOf, buyRoyalTier, useHoming } from '../royalWagon.js';
 import { claimSd, sdRecordOf } from '../sds.js';
 import { claimKetch, ketchRecordOf } from '../ketch.js';
 import {
@@ -149,6 +151,31 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
       if (marks) answer.marks = marks;
     }
     return json({ ...answer, order }, 200, origin);
+  }
+
+  if (path === '/v1/engine/claim' && request.method === 'POST') {
+    const r = await claimEngine(ctx, who.player, { receipt: body.receipt, cid: body.cid ?? null }, await gatePublicKey(env, subtle));
+    if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
+    return json(r, 200, origin);
+  }
+
+  if (path === '/v1/engine/cinders' && request.method === 'GET') {
+    return json(await engineCindersOf(ctx, who.player.id), 200, origin);
+  }
+
+  if (path === '/v1/wagon/royal' && request.method === 'GET') {
+    return json(await royalOf(ctx, who.player.id), 200, origin);
+  }
+
+  if (path === '/v1/wagon/royal/buy' && request.method === 'POST') {
+    const r = await buyRoyalTier({ ...ctx, bucket: env.SAVES }, who.player, body);
+    if (!('error' in r)) return json(r, 200, origin);
+    if (r.error === 'seq') return json({ error: 'seq', seq: r.seq }, 409, origin);
+    return json({ error: r.error }, r.error === 'royal-rate' ? 429 : r.error === 'realm-only' ? 403 : r.error === 'server' ? 503 : REALM_STATUS[r.error] ?? 400, origin);
+  }
+
+  if (path === '/v1/wagon/royal/homing' && request.method === 'POST') {
+    return json(await useHoming(ctx, who.player), 200, origin);
   }
 
   if (path === '/v1/event/claim' && request.method === 'POST') {

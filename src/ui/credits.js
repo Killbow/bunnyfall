@@ -24,10 +24,18 @@ export const CREDITS = Object.freeze({
       link: 'https://github.com/googlefonts/silkscreen',
     }),
     Object.freeze({
+      title: 'Vollkorn',
+      version: '5.3.0 (Fontsource)',
+      get author() { return t('credits.author.projectAuthors', 'The {project} Project Authors', { project: 'Vollkorn' }); },
+      get what() { return t('credits.vollkorn.what', 'The Book text font, the game’s default for menus and windows on the Enhanced skin.'); },
+      get terms() { return t('credits.vollkorn.terms', 'SIL Open Font License 1.1. The license is included with the font in fonts/vollkorn.'); },
+      link: 'https://github.com/FAlthausen/Vollkorn-Typeface',
+    }),
+    Object.freeze({
       title: 'Alegreya',
       version: '5.1.0 (Fontsource)',
       get author() { return t('credits.author.projectAuthors', 'The {project} Project Authors', { project: 'Alegreya' }); },
-      get what() { return t('credits.alegreya.what', 'The Book text font, the game’s default for menus and windows on the Enhanced skin.'); },
+      get what() { return t('credits.alegreya.what', 'The text font the game used before Vollkorn, still a choice under Text font in Settings.'); },
       get terms() { return t('credits.alegreya.terms', 'SIL Open Font License 1.1. The license is included with the font in fonts/alegreya.'); },
       link: 'https://github.com/huertatipografica/Alegreya',
     }),
@@ -56,9 +64,15 @@ export const CREDITS = Object.freeze({
     Object.freeze({
       title: 'pixelfx',
       author: 'Patch and Hugo Duprez',
-      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
-      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
+      get what() { return t('credits.pixelfx.what', 'The pixel art effects of Sifrit the Forbidden One (shadow tendrils, grasping hands, a dark explosion, and the spawn portal for her mummies), the Engine Fall’s shards, slams and cinders, the melee hit sparks, and the effect library and tools used to make the combat abilities’ pixel effects.'); },
+      get terms() { return t('credits.pixelfx.terms', 'MIT License. The license is included with the sheets in public/art/bunnyfall-sifrit/fx, public/art/bunnyfall-engine/fx, public/art/bunnyfall-hits and public/art/bunnyfall-abilities.'); },
       link: 'https://github.com/patch-gg/pixelfx',
+    }),
+    Object.freeze({
+      title: 'Phunky Boss Fight',
+      author: 'bielbeats (Pixabay)',
+      get what() { return t('credits.engineTheme.what', 'The Orrery Heart’s fight music in the Engine Fall.'); },
+      get terms() { return t('credits.engineTheme.terms', 'Pixabay Content License, confirmed by the owner. Included as public/sfx/engine-fall/theme.mp3.'); },
     }),
     Object.freeze({
       get title() { return t('credits.vorbis.title', 'Vorbis setup headers for FSB5'); },
@@ -515,6 +529,14 @@ export const CREDITS = Object.freeze({
       get what() { return t('credits.foraging.what', 'Chop wood, mine gems and metals, cut plants, rob graves, fish, and forage by day, away from towns and enemies. Attributes, climate, and season affect results. Firewood quests use four actions from Jagget\'s Quest Actions Extension, with thanks.'); },
       get terms() { return t('credits.foraging.terms', 'Used with the author\u2019s permission, with his own quests and textures, and 6 bugs fixed.'); },
       vendor: Object.freeze(['foraging']),
+    }),
+    Object.freeze({
+      title: 'Dungeon Traps',
+      version: '1.2.1',
+      author: 'GoatBoy-11',
+      get what() { return t('credits.dungeonTraps.what', 'Traps in dungeons: spikes, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glyphs, gas vents, alarm bells and flame jets, the same in every visit. Hidden ones are noticed with Stealth and Luck and disarmed in Steal mode.'); },
+      get terms() { return t('credits.dungeonTraps.terms', 'Ten of the mod’s twenty traps, rebuilt from its rules. None of its pictures or sounds are used.'); },
+      vendor: Object.freeze(['dungeon-traps']),
     }),
     Object.freeze({
       title: 'Immersive Travel',

@@ -30,15 +30,29 @@ export const CAMP_CHOICES = Object.freeze([
   Object.freeze({ id: 'transport', name: 'Transport', brief: 'Carts, a landing and a road out of the camp.' }),
 ]);
 export const campChoiceOf = (/** @type {unknown} */ id) => CAMP_CHOICES.find((c) => c.id === id)?.id ?? null;
+// Phases one and two, done (kept for the record): phase one filled at 25,000, phase two asked 500,000 more past it.
 export const SUPPLY_TARGET = 25000;
-// BUNNYFALL (2026-11-29, the owner: "a lungaris phase 2 which takes 500k units to complete"): PHASE TWO opens when phase one's
-// target is met, and asks 500,000 more supply points from the same realm-wide total (no new table: it is the total past
-// SUPPLY_TARGET). Donations still count toward the one total; only the meter changes.
 export const SUPPLY_TARGET_2 = 500000;
-/** Where the settlement stands for a realm-wide `total` of supply points: phase 1 or 2, the meter's `value` and `target`, and `done` once phase 2 is full. */
+// BUNNYFALL (2026-12-01, the owner: "phase 3 of the lungaris project ... a stricter pool of donation resources accepted and make
+// the same person contribute a little less, reset the score and make the new score start from 0 with still the objective being
+// 500k"): PHASE THREE. Someone carried phase two most of the way with Arcane Essence, so phase three counts only its own
+// donations (hold_donations.phase, migration 0231) from 0 to SUPPLY_TARGET_3, and takes only what a settlement is built from,
+// gathered or made by the donating character: ores and metals, wood, stone, hides, leather and cloth, and food. No essences,
+// reagents, gems, herbs, creature parts or siege works, and nothing bought (origin 'own' only). One account gives at most
+// HOLD_DAILY_CAP points a UTC day.
+export const HOLD_PHASE = 3;
+export const SUPPLY_TARGET_3 = 500000;
+export const HOLD_DAILY_CAP = 10000;
+export const HOLD_ORIGINS = Object.freeze(['own']);
+const HOLD_KEYS = /^(metal|ore|ingot|log|plank|wood|stone|hide|leather|cloth|food):[a-z0-9-]+$/;
+export const HOLD_POOL_TEXT = 'ores and metals, wood, stone, hides, leather and cloth, and food';
+/** True when phase three takes this Stores row: a building material from the pool, gathered or made by the character. */
+export const holdAccepts = (/** @type {unknown} */ key, /** @type {unknown} */ origin) =>
+  typeof key === 'string' && HOLD_KEYS.test(key) && HOLD_ORIGINS.includes(/** @type {string} */ (origin));
+/** The UTC day's first second for a time in milliseconds. */
+export const holdDayStart = (/** @type {number} */ ms) => Math.floor(ms / 86400000) * 86400;
+/** Where phase three stands for its realm-wide `total` of supply points: the meter's `value` and `target`, and `done` once full. */
 export function holdPhase(total) {
   const n = Math.max(0, Math.trunc(Number(total)) || 0);
-  if (n < SUPPLY_TARGET) return { phase: 1, value: n, target: SUPPLY_TARGET, done: false };
-  const past = n - SUPPLY_TARGET;
-  return { phase: 2, value: Math.min(past, SUPPLY_TARGET_2), target: SUPPLY_TARGET_2, done: past >= SUPPLY_TARGET_2 };
+  return { phase: HOLD_PHASE, value: Math.min(n, SUPPLY_TARGET_3), target: SUPPLY_TARGET_3, done: n >= SUPPLY_TARGET_3 };
 }

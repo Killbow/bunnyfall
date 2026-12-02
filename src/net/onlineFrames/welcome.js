@@ -3,7 +3,7 @@
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
 import { relaySupportsMine, relaySupportsDrill } from '../mine/mineWire.js';
 import { relaySupportsStaffEvents } from '../staffEvent/staffEventLaw.js';
-import { relaySupportsFoeInventory, isLayered, LAYERS_MAX, relaySupportsBan, relaySupportsCaravan, isCellRoom, relaySupportsDm, streamsFoes, relayVersionOf, relaySupportsCast, relaySupportsTrade, relaySupportsPark, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, relaySupportsRoll, relaySupportsEmote, relaySupportsCard, relaySupportsPage, relaySupportsBossRef, relaySupportsDuelRef, relaySupportsWed, relaySupportsRenown, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, validLiveEvent, isSocialRoom, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, relaySupportsGuild, relaySupportsRaid, isRegionRoom, validTravellerFrame, relaySupportsTravellers, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, relayFightsBattles, relayRunsRoyal, relaySupportsRite, relaySupportsStar, relaySupportsArena, relaySupportsWildRef, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, relaySupportsWildCollect, relaySupportsHome, relaySupportsSeaPvp, relaySupportsHoldem, relaySupportsIliac, relaySupportsGambit, relaySupportsSd, relaySupportsEg, relaySupportsEgLand, relaySupportsKetch, validOwOut, relaySupportsOverworld, relaySupportsOwGraves, relaySupportsSerpent, relaySupportsSerpentSite } from '../wire.js';
+import { relaySupportsFoeInventory, isLayered, LAYERS_MAX, relaySupportsBan, relaySupportsCaravan, isCellRoom, relaySupportsDm, streamsFoes, relayVersionOf, relaySupportsCast, relaySupportsTrade, relaySupportsPark, relaySupportsChannels, relaySupportsLang, relaySupportsTradeChan, relaySupportsRoll, relaySupportsEmote, relaySupportsCard, relaySupportsPage, relaySupportsBossRef, relaySupportsDuelRef, relaySupportsWed, relaySupportsRenown, relaySupportsLook, relaySupportsPartyTravel, relaySupportsRestOpt, relaySupportsEvent, validLiveEvent, isSocialRoom, relaySupportsGate, relaySupportsOwn, relaySupportsGateSpent, relaySupportsGateSite, relaySupportsGateHeal, relaySupportsCourtWatch, relaySupportsPortents, relaySupportsGuild, relaySupportsRaid, isRegionRoom, validTravellerFrame, relaySupportsTravellers, TRAV_WELCOME_MAX, TRAV_STALE_MS, relaySupportsPartyWalk, relaySupportsPartyLead, relaySupportsPartyMap, relayFightsBattles, relayRunsRoyal, relaySupportsRite, relaySupportsStar, relaySupportsArena, relaySupportsWildRef, relaySupportsWdun, relaySupportsWdunGiants, relaySupportsWdunSea, relaySupportsWildCollect, relaySupportsHome, relaySupportsSeaPvp, relaySupportsHoldem, relaySupportsIliac, relaySupportsGambit, relaySupportsSd, relaySupportsEg, relaySupportsEgLand, relaySupportsKetch, validOwOut, relaySupportsOverworld, relaySupportsOwGraves, relaySupportsSerpent, relaySupportsSerpentSite, relaySupportsEngine, relaySupportsRoyal } from '../wire.js';
 import { staffTeleportSupported } from '../staffTeleport.js';
 import { followSupported } from '../staffFollow.js';
 import { relayCfgSupported } from '../relayCfg.js';
@@ -12,6 +12,7 @@ import { relaySupportsGrant, relaySupportsGrantStats, relaySupportsStarGrant, gr
 import { coversCell, nodeOfCells, isCoarseNode } from '../cellTree.js';
 import { hubShardsSupported } from '../hubShards.js';
 import { relaySupportsLease } from '../roomLease.js';
+import { relaySupportsRpRoll } from '../../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
 import { BACKOFF_MIN_MS, clockWarningText, CLOCK_WARNING } from './shared.js';
 
 export function welcomeFrame(m, room, now, primary) {
@@ -50,6 +51,7 @@ export function welcomeFrame(m, room, now, primary) {
   if (primary) this.langOk = relaySupportsLang(relayV);   // CHAT-LANG
   if (primary) this.tradeChanOk = relaySupportsTradeChan(relayV);   // CHAT-TRADE
   if (primary) this.rollOk = relaySupportsRoll(relayV);   // DICE1
+  if (primary) this.rprOk = relaySupportsRpRoll(relayV);   // BUNNYFALL RP-ROLLS
   if (primary) { this.holdemOk = relaySupportsHoldem(relayV); this.holdemWelcomes++; }   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
   if (primary) this.gambitOk = relaySupportsGambit(relayV);   // KG5: and runs the third
   if (primary) this.iliacOk = relaySupportsIliac(relayV);   // CARDS10: and deals the second game   // CARDS5; AUDIT CARDS-3 B1: a new welcome is a new socket - the relay stood the old one up
@@ -89,6 +91,8 @@ export function welcomeFrame(m, room, now, primary) {
   else { const h = this._halo.get(room); if (h) h.sevOk = relaySupportsStaffEvents(relayV); }
   if (primary) this.riteOk = relaySupportsRite(relayV);   // WB12d: the cell keeps the rite - an older relay closes the socket on `rite`
   else { const h = this._halo.get(room); if (h) h.riteOk = relaySupportsRite(relayV); }
+  if (primary) this.royalWagonOk = relaySupportsRoyal(relayV);   // ROYAL-WAGON: the yards sell it only to a relay that keeps it (royalOk is the Royal Tourney's)
+  if (primary) this.engineOk = relaySupportsEngine(relayV);   // BUNNYFALL (2026-12-02, engine fall): an `ef` word only to a relay that knows it
   if (primary) this.starOk = relaySupportsStar(relayV);   // STAR3: the cell keeps a fallen star - an older relay closes the socket on `star`
   else { const h = this._halo.get(room); if (h) h.starOk = relaySupportsStar(relayV); }
   if (primary) this.egOk = relaySupportsEg(relayV);   // EG-PLAY: a relay that opens Elite Breaches - an older one closes the socket on `eg`

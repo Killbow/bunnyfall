@@ -10,6 +10,9 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
   /** @type {(() => void) | null} */
   let release = null;
   let handAt = 0;
+  /** @type {(() => void) | null} */
+  let back = null;
+  const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.code === 'Escape' && back) { e.preventDefault(); e.stopPropagation(); back(); } };
   const make = () => {
     if (box || !doc) return box;
     box = doc.createElement('div');
@@ -18,6 +21,8 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
       position: 'fixed', left: '50%', bottom: '12%', transform: 'translateX(-50%)', maxWidth: '34rem', width: '90%', zIndex: '60',
       background: 'rgba(20,14,8,0.92)', color: '#f1e6cc', border: '1px solid #8a7345', borderRadius: '6px', padding: '0.8rem 1rem', font: '15px/1.4 serif',
     });
+    box.addEventListener('mousedown', (e) => e.stopPropagation());
+    doc.addEventListener?.('keydown', onKey, true);
     (parent ?? doc.body).appendChild(box);
     return box;
   };
@@ -36,6 +41,7 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
       const b = make(); if (!b) return;
       b.replaceChildren(head(name));
       b.removeAttribute('data-poi-hand');
+      back = onClose;
       const p = doc.createElement('div'); p.textContent = line; p.style.marginBottom = '0.5rem'; b.appendChild(p);
       for (const o of options) b.appendChild(button(o.text, () => onPick(o.i)));
       b.appendChild(button(t('poi.dm.leave', 'Leave'), onClose));
@@ -44,6 +50,7 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
       const b = make(); if (!b) return;
       b.replaceChildren(head(name));
       b.removeAttribute('data-poi-hand');
+      back = onClose;
       if (note) { const n = doc.createElement('div'); n.textContent = note; n.style.marginBottom = '0.4rem'; b.appendChild(n); }
       for (const r of recipes) b.appendChild(button(r.why ? `${r.text} (${r.why})` : r.text, () => onRun(r.key), !r.why));
       b.appendChild(button(t('poi.dm.leave', 'Leave'), onClose));
@@ -51,6 +58,7 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
     hand(/** @type {string} */ name, /** @type {string} */ line, /** @type {any} */ view, /** @type {{ set: (k: number, g: number, n: number) => void, give: () => void, cancel: () => void }} */ on) {
       const b = make(); if (!b) return;
       hold();
+      back = on.cancel;
       if (!b.hasAttribute('data-poi-hand')) handAt = performance.now();
       b.replaceChildren(head(name));
       b.setAttribute('data-poi-hand', '');
@@ -95,7 +103,7 @@ export function createPoiDmPanel({ parent = undefined, doc = globalThis.document
       b.append(give, cancel);
     },
     hold,
-    close() { box?.remove(); box = null; release?.(); release = null; },
+    close() { box?.remove(); box = null; back = null; doc?.removeEventListener?.('keydown', onKey, true); release?.(); release = null; },
     open: () => !!box,
   };
 }

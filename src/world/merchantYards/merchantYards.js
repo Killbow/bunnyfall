@@ -4,10 +4,12 @@ import { getNameBankOfRegion, GENDERS } from '../../characters/nameHelper.js';
 import { residentName } from '../../systems/livingWorld/census.js';
 import { setItemFields, mintCondition, TRANSPORT_HORSE } from '../../items/itemTemplates.js';
 import { WAGON_KIND_ORDER, newWagonItem, isWagonItem } from '../../travel/wagonKinds.js';
+import { isBound } from '../../items/itemBound.js';
 import { birthHorses } from '../../travel/horseCoats.js';
 import { horseBornStats, steedValue } from '../../travel/steedCare.js';
 import { UPKEEP_ITEM, newUpkeepItem, upkeepItemsAvailable } from '../../systems/upkeep/upkeepItemRows.js';
 import { WORKBENCH_FEE } from '../../net/professionLaw.js';
+import { royalRuns } from '../../net/royalWagon/royalWagonLaw.js';
 
 export const YARD_KIND_ORDER = Object.freeze(['stable', 'transport']);
 export const CRAFT_YARD_ORDER = Object.freeze(['carpenter']);
@@ -53,21 +55,24 @@ export function stableHorses(mapId, day, { owned = [], priced = false } = {}) {
   }
   return out;
 }
+/** The Royal Wagon is sold only online, to a registered account, at a regional capital's yard, on a relay that keeps it.
+ *  @param {{ online?: boolean, capital?: boolean, registered?: boolean, royalRelay?: boolean, runs?: boolean }} [o] */
+export const royalOnSale = ({ online = false, capital = false, registered = false, royalRelay = false, runs = royalRuns() } = {}) => !!(runs && online && capital && registered && royalRelay);
 /**
  * @param {string} kind
- * @param {{ mapId?: number, day?: number, online?: boolean, owned?: Set<number>|number[], priced?: boolean }} [o]
+ * @param {{ mapId?: number, day?: number, online?: boolean, owned?: Set<number>|number[], priced?: boolean, capital?: boolean, registered?: boolean, royalRelay?: boolean, runs?: boolean }} [o]
  */
-export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = [], priced = false } = {}) {
+export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = [], priced = false, capital = false, registered = false, royalRelay = false, runs } = {}) {
   const mint = (it) => mintCondition(setItemFields(it));
   const upkeep = upkeepItemsAvailable(online);
   if (validYardKind(kind) === 'stable') return [...stableHorses(mapId, day, { owned, priced }), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.Oats, YARD_OATS_STACK))] : [])];
-  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
+  if (validYardKind(kind) === 'transport') return [...WAGON_KIND_ORDER.filter((k) => k !== 'royal' || royalOnSale({ online, capital, registered, royalRelay, runs })).map((k) => mint(newWagonItem(k))), ...(upkeep ? [mint(newUpkeepItem(UPKEEP_ITEM.WagonKit, YARD_KITS_STACK))] : [])];
   return [];
 }
 export function yardBuysItem(kind, item) {
   if (!item) return false;
   if (validYardKind(kind) === 'stable') return item.templateIndex === TRANSPORT_HORSE;
-  if (validYardKind(kind) === 'transport') return isWagonItem(item);
+  if (validYardKind(kind) === 'transport') return isWagonItem(item) && !isBound(item);
   return false;
 }
 
@@ -119,8 +124,13 @@ export const YARD_ROWS = Object.freeze([
 export const YARD_MEND_ROW = Object.freeze({ id: 'mend', label: 'Mend' });
 export const YARD_BENCH = Object.freeze({ kind: 'shop', fee: WORKBENCH_FEE, who: 'carpenter', yard: true });
 export const YARD_BENCH_ROW = Object.freeze({ id: 'bench', label: 'Workbench' });
+// BUNNYFALL: the Wagonwright doubles as the overland Trade Manager (and, in cities, Trade Administrator); the row opens
+// the Trade window (src/trade/overland/tradeHost.js).
+export const YARD_TRADE_ROW = Object.freeze({ id: 'trade', label: 'Trade goods' });
+// BUNNYFALL CHOOSE-WAGON: pick which owned wagon is in use (world/yardsPortsWorld.js chooseWagonAtYard).
+export const YARD_WAGONS_ROW = Object.freeze({ id: 'wagons', label: 'Your wagons' });
 export const yardRowsFor = (kind) => (validYardKind(kind) === 'carpenter' ? [YARD_BENCH_ROW]
-  : validYardKind(kind) === 'transport' ? [...YARD_ROWS, YARD_MEND_ROW] : [...YARD_ROWS]);
+  : validYardKind(kind) === 'transport' ? [...YARD_ROWS, YARD_MEND_ROW, YARD_WAGONS_ROW, YARD_TRADE_ROW] : [...YARD_ROWS]);
 export const CARPENTER_STEAL_TEXT = 'The carpenter never takes an eye off the tools.';
 
 // Yard keys start at `YARD_KEY_BASE` (1 << 25), above every building key and `BUILDING_KEY_0` (1 << 24), so no

@@ -206,6 +206,8 @@ const REFUSAL_WORDS = {
   'home-rate': () => t('account.refusal.homeRate', 'You have bought or sold too many homes this hour. Try again later.'),
   'no-home': () => t('account.refusal.noHome', 'That home is no longer yours.'),
   'not-heir': () => t('account.refusal.notHeir', 'Only a living character from the fallen owner\'s family can claim that home.'),
+  'bad-royal': () => t('account.refusal.badRoyal', 'The account service could not read that wagon upgrade. The game may need updating.'),
+  'royal-rate': () => t('account.refusal.royalRate', 'You have bought too many wagon upgrades this hour. Try again later.'),
   'bad-home': () => t('account.refusal.badHome', 'The account service could not tell which building that is.'),
   'home-character': () => t('account.refusal.homeCharacter', 'The account service could not tell which character this is for.'),
   'bad-entry': () => t('account.refusal.badEntry', 'The account service does not recognize that setting. The game may need updating.'),
@@ -1003,6 +1005,8 @@ export const skinsMine = (io) => call(io, '/v1/skins/mine', {});
 export const skinsUpload = (io, body) => call(io, '/v1/skins/upload', body);
 export const skinsDelete = (io, id) => call(io, '/v1/skins/delete', { id });
 export const skinsWear = (io, id) => call(io, '/v1/skins/wear', { id: id ?? null });
+export const skinLooksGet = (io, character) => call(io, '/v1/skins/looks/get', { character });
+export const skinLooksSet = (io, { character, default: def, rules }) => call(io, '/v1/skins/looks/set', { character, default: def ?? null, rules });
 export const skinsGet = (io, id) => call(io, '/v1/skins/get', { id });
 export const nyxTotal = (io) => call(io, '/v1/nyx/total', {});
 export const cannonStatus = (io) => call(io, '/v1/cannon', {});
@@ -1291,6 +1295,34 @@ export function accountSerpents({ fetch, storage }) {
 
 export const claimEventReceipt = (io, receipt) => call(io, '/v1/event/claim', { receipt });
 export const claimStarReceipt = (io, receipt, character, name = null, cid = null) => call(io, '/v1/star/claim', { receipt, character, name, ...(cid ? { cid } : {}) });
+
+export const claimEngineReceipt = (io, receipt, cid = null) => call(io, '/v1/engine/claim', { receipt, ...(cid ? { cid } : {}) });
+export const readEngineCinders = (io) => call(io, '/v1/engine/cinders');
+
+export function accountEngine({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  return {
+    claimEngine: async (receipt, cid = null) => { const i = io(); return i ? claimEngineReceipt(i, receipt, cid) : { ok: false, error: 'no-session' }; },
+    engineCinders: async () => { const i = io(); return i ? readEngineCinders(i) : { ok: false, error: 'no-session' }; },
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
+// ROYAL WAGON (2026-12-02): tiers and balances (GET), a tier sale (POST, in the realm) and the homing stamp (POST).
+// The service counts homingAt / readyAt in whole seconds since the epoch, like the relay clock; royalState keeps that unit.
+export const readRoyal = (io) => call(io, '/v1/wagon/royal');
+export const buyRoyalTier = (io, body) => call(io, '/v1/wagon/royal/buy', body);
+export const useHoming = (io) => call(io, '/v1/wagon/royal/homing', {});
+
+export function accountRoyal({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  return {
+    read: async () => { const i = io(); return i ? readRoyal(i) : { ok: false, error: 'no-session' }; },
+    buy: async (body) => { const i = io(); return i ? buyRoyalTier(i, body) : { ok: false, error: 'no-session' }; },
+    homing: async () => { const i = io(); return i ? useHoming(i) : { ok: false, error: 'no-session' }; },
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
 
 export function accountStars({ fetch, storage }) {
   const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };

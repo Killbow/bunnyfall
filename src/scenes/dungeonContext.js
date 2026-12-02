@@ -25,7 +25,8 @@ import { questFoeLevel } from '../characters/wildLevel.js';   // ENCOUNTER-LEVEL
 import { quickslotHand } from '../ui/quickslotTags.js';   // DISC21-C: an empty quickslot press reads the hand   // PX30
 import { lycanthropeAttackVoice, lycanthropeMoveSound } from '../afflictions/lycanthropy.js';   // V4: the beast's attack voice; LM1: the 4-20s move-sound loop; DISC10-E L3: the inventory refusal moved INTO the window door
 import { layoutDungeon, isDungeonExitDoor } from '../world/dungeonLayout.js';
-import { isGateArena } from '../world/gateArena.js';   // EG-H2: the court's refusals are the made level's law's (systems/madeLevel.js)
+import { isMine } from '../world/mine/mineLocation.js';
+import { isGateArena } from '../world/gateArena.js';  // EG-H2: the court's refusals are the made level's law's (systems/madeLevel.js)
 import { isArenaFloor } from '../world/arenaFloor.js';
 import { isArenaUndercroft } from '../world/arenaCity.js';   // ARENA-FIX 4: the fighters' hall
 import { undercroftPopulation, chainTag, deepFoesOf, undercroftHallNear } from '../world/arenaUndercroft.js';   // ARENA2: the arena floor's instance - what the sand will not allow
@@ -217,6 +218,7 @@ import { exhaustionOutcome } from '../player/rest.js';
 import { restDecision, getPreventedRestMessage } from '../player/restSession.js';   // the scene-free open gate, one home   // ROAD-B B5: GetPreventedRestMessage
 import { giveOffer } from '../ui/pendingOffer.js';   // AUDIT 58: DaggerfallUI.GiveOffer, the rung in front of the rest press
 import { intermittentEnemySpawn, setEnemyAlert, decayEnemyAlert, areEnemiesNearby } from '../characters/encounters.js';   // E-slice; S40: the resting test, one home
+import { markFoeReach } from '../characters/foeReach.js';
 import { preloadRestArt } from '../ui/restWindow.js';   // D3: REST00I0/01I0/02I0
 import { createRestWindow } from '../ui/restDoor.js';   // the enhanced/native fork, same law as ui/tradeDoor.js
 import { AmbientEffects, DUNGEON_AMBIENT_WAITS } from '../audio/ambientEffects.js';
@@ -307,6 +309,7 @@ import { createBloodMarks } from '../combat/bloodMarks.js';   // BLOOD1a: HARD1 
 import { createHitEffects, bloodCentre } from '../combat/hitEffects.js';
 import { bloodHit } from '../combat/bloodDecals.js';   // BLOOD1b: the blow, in the shape the mark's ladder reads
 import { createDroppedTorches } from '../items/droppedTorches.js';
+import { createDungeonTrapsHost } from '../systems/dungeonTraps/dungeonTrapsHost.js';   // TRAPS1: Dungeon Traps
 import { createCamps, FIRE_LIGHT_UP } from '../systems/survival/camps.js';   // REST3: a placed fire's light stands where a camp's does   // SURV3: a fire on the dungeon floor (no tent below - the camp law says so)
 import { campWire, validCampRecord, FIRE_LIGHT_RANGE } from '../systems/survival/camp.js';   // SURV3: the room's memory carries the camps as the wire says them   // HT1: Handheld Torches' dropped lights in the dungeon   // AUDIT 24 (wave 39): EnemyBlood.ShowBloodSplash
 import { EnemySoundSource, acuteHearingMultiplier } from '../characters/enemySounds.js';   // AUDIT 24 (wave 41): EnemySounds.cs, one home
@@ -2830,7 +2833,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   // (CurrentLocalizedLocationName, MacroHelper.cs:571), else the region by
   // its index (CurrentLocalizedRegionName, :573), townTalk.js's
   // shownCityName over this host's own location.
-  const shownCityName = () => (dfLocation?.name ? getLocalizedLocationName(dfLocation.mapTableData?.mapId, dfLocation.name)
+  // A mine is a made level named 'Mine' whose map id is no real location's, so it reads as "the mine".
+  const shownCityName = () => (isMine(dfLocation) ? 'the mine' : dfLocation?.name ? getLocalizedLocationName(dfLocation.mapTableData?.mapId, dfLocation.name)
     : dfLocation?.regionName ? getLocalizedRegionName(dfLocation.regionIndex, () => dfLocation.regionName) : '');
   const rscLines = (id) => {
     const v = textRsc?.plainText(id);
@@ -4238,6 +4242,14 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     entity: playerEntity, camera: () => (_fpEye ? { pos: _fpEye, feet: _fpFeet, yaw: _fpYaw, pitch: _fpPitch,
       forward: [Math.sin(_fpYaw) * Math.cos(_fpPitch), Math.sin(_fpPitch), Math.cos(_fpYaw) * Math.cos(_fpPitch)], right: [Math.cos(_fpYaw), 0, -Math.sin(_fpYaw)], up: [0, 1, 0] } : null),
     inside: () => true, waterLevel: () => (_fpFeet ? blockWaterLevelAt(_fpFeet[0], _fpFeet[2]) : null), say: (l) => hudText.add(l),   // PlayerEnterExit.blockWaterLevel: the player's block
+  });
+  // TRAPS1 (systems/dungeonTraps/): GoatBoy-11's Dungeon Traps, laid on the first frame I stand here, the same for every client
+  const dungeonTraps = createDungeonTrapsHost({
+    renderer, audio, collider: () => collider, dynamicDraws, fx: hitEffects, blocks: dungeon.blocks, location: dfLocation,
+    made: isGateArena(dfLocation) || isArenaFloor(dfLocation) || _ketch || _sdRealm || _superTier,
+    entity: playerEntity, level: () => effectiveLevel(playerEntity), hurt: (n) => hurtPlayer(n), say: (l) => hudText.add(l),
+    minute: () => Math.floor(classicMinutesRef.value), spells: () => spellsByIndex, castOnPlayer: (spell) => magic.applySpellToPlayer(spell, effectiveLevel(playerEntity), null, { bypassChance: true }),
+    teleport: (p) => opts.placePlayer?.(p), foes: () => foes, waterAt: (x, z) => waterSurfaceYAt(x, z),
   });
   // SURV3: THE CAMPS on the dungeon floor - a fire off a Campfire Kit (the camp law refuses a tent below). Online a
   // dungeon is a WORLD ROOM: a placed fire goes out as an act (`c` beside the doors and the loot) and the room's
@@ -7493,6 +7505,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     hitEffects.bleedPlayer(dt, playerFeet, playerEntity);   // BLOOD2e: and the player's own blood, at the feet
     droppedTorches.tick(dt);   // HT1: the burn, the flight, the flames
     camps.tick(dt);   // SURV3: the fires burn down
+    dungeonTraps.tick(dt, { feet: playerFeet, eye, sneaking: playerSneaking });   // TRAPS1: the plates, the blades, the shots
     sweepColdPeers(dt);   // AUDIT REST-PARTY B3: a room's cold fire whose owner left the room goes with them (AUDIT REST II F9: once a second, while a peer's camp stands)
     // PX21c / WORLD-HOVER: THE HOVER PLAQUE, from the frame function
     // both dungeon hosts already call - the splash clock's reasoning,
@@ -8203,6 +8216,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     }
     };
     ownerFoes.step(foes, frameDt, stepFoes, foes.some((f, i) => !f.dead && !isPuppetFoe(f, i)));   // HOST-CLOCK: the frame's foes, stepped through the page's one catch-up - AUDIT HOST-CLOCK 1: and caught up only with a foe of mine among them (a joiner's are the host's puppets, led by its stream)
+    markFoeReach(foes, { aboard: false, seaY: NaN, swimming: !!_activity.swimming, feet: playerFeet || eye });
     dt = frameDt;   // HOST-CLOCK: the rest of the frame - the bodies' end, the flats, the water, the HUD - on its own time
     // MWNPC5b: THE DEAD IN THEIR BODIES - the death played where they fell (the pose's `dd`), the corpse flat casting its
     // shadow alone while the body lies there; the living stand first (the lane's priority). Then the frame's bodies,
@@ -8678,6 +8692,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     targets.push(...droppedLoot.lootTargets());   // U26: the player's own drops
     targets.push(...droppedTorches.targets());   // HT1: the dropped torches, at the mod's 3.2
     targets.push(...camps.targets());   // SURV3: the fires, at the same 3.2
+    targets.push(...dungeonTraps.targets());   // TRAPS1: a noticed trap's trigger
     if (sdEnd) targets.push(...sdEnd.targets());   // SD4b: the Rift and the Return, at a door's reach
     if (sdThrough) targets.push(...sdThrough.targets());   // SD-THROUGH: the Way Through, at the Rift's
     if (sdHall) targets.push(...sdHall.targets());   // SD6c: the stones' handles and the Ledger plaques
@@ -8918,6 +8933,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   const _namer = composeNamer([
     (key) => droppedTorches.hoverName?.(key) ?? null,   // HT1, through the mod's extension API
     (key) => camps.hoverName?.(key) ?? null,            // SURV3/HEARTH1, likewise
+    (key) => dungeonTraps.hoverName(key),               // TRAPS1: a noticed trap's trigger
     (key) => sdEnd?.hoverName(key) ?? sdThrough?.hoverName(key) ?? null,   // SD4b: the Rift and the Return; SD-THROUGH: the Way Through
     (key) => sdHall?.hoverName(key) ?? null,            // SD6c: a stone's handle, a Ledger plaque
     (key) => egSpan?.hoverName(key) ?? null,            // EG-FULL LAYER THREE: an Orrery stone's handle, an engine
@@ -9032,6 +9048,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     hitEffects,  // AUDIT 24 (wave 39): and the blood splashes it draws
     bloodMarks,  // BLOOD1a: the marks under them, for the world host’s own pass
     droppedTorches, torchBatches: () => droppedTorches.batches(), torchLights: () => droppedTorches.lights(),   // HT1: the dropped torches, for the hosts' draw pass and light channel
+    dungeonTraps,   // TRAPS1: the traps, for the probes
     camps, campBatches: () => camps.batches(), campLights: () => camps.lights(),   // SURV3: the campfires, on the same two passes; the pool itself for the hosts' env (byFire) and the probes
     cookFire: () => !!(_fpFeet && camps.fireNear(_fpFeet)),   // PROF9: a lit fire within reach of the feet - Cooking's fire underground (the world's, every tier)
     lights,
@@ -9825,6 +9842,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       hitEffects.clear();
       resetVitalsDetector();   // BLOOD AUDIT 5: the loaded health is not a blow (VitalsChangeDetector.cs:139-158)
       forgetDelveRun();   // AUDIT DELVE B3/E8: the delve's own state, for the same reason
+      dungeonTraps.reset();   // TRAPS1: a load lays the traps afresh, as entering does
       classicMinutesRef.value = extras.classicMinutes ?? classicMinutesRef.value;
       magic.setReadiedByIndex(extras.readiedSpellIndex ?? null, spellsByIndex);
       // B4: quest after entity, conversation after quest (the C#'s own
@@ -10722,6 +10740,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       const [kind, iStr] = key.split(':');
       const i = Number(iStr);
       if (kind === 'droppedTorch') return droppedTorches.activate(key, mode) ? 1 : 0;   // HT1: PickUpLightSource
+      if (kind === 'trap') return dungeonTraps.activate(key, mode) ? 1 : 0;   // TRAPS1: press, disarm, or look
       // SURV3: the fire's menu, or its name. AUDIT-WH2 L2-F1: and a
       // `hearth:` beside it - HEARTH1 says all FOUR HOSTS collect the
       // world fires and stand a ray target that opens the cooking list,
@@ -10941,6 +10960,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       camps.packOwnFires();   // AUDIT REST F1: the dungeon keeps nothing of mine once I leave - my Campfire comes with me
       camps.destroyAll();   // SURV3: a fire's batch is this context's too
       droppedTorches.destroyAll();
+      dungeonTraps.dispose();   // TRAPS1: its meshes, its hold and its blindness go with the level
       weaponRig.dispose?.();
       // AUDIT 64 F41: the scene ambience leaves with the scene too -
       // it holds the dungeon loop handles AND a row in the module's

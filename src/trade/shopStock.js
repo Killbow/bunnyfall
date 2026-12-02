@@ -15,6 +15,7 @@ import { MINUTES_PER_DAY, dayOfYear } from '../world/gameDate.js';
 import { SOUL_TRAP_TEMPLATE } from '../magic/mysticism.js';
 import { ILIAC_CARD_TEMPLATE, CARD_PACK_TEMPLATE } from '../cards/iliacItems.js';
 import { goodOfTemplate } from '../systems/naval/tradeGoods.js';
+import { isLandGood } from './overland/landGoods.js'; // BUNNYFALL
 import { landSold } from '../justice/stolenGoods.js';
 import { OIL_TEMPLATE, ARROW_TEMPLATE, addItem } from '../items/inventory.js';
 import { FACTION_TYPES } from '../formats/factionFile.js';
@@ -106,6 +107,7 @@ export const shopBuysItem = (buildingType, item) => (SHOP_BUYS_GROUPS[buildingTy
   && item.templateIndex !== ILIAC_CARD_TEMPLATE
   && item.templateIndex !== CARD_PACK_TEMPLATE
   && !goodOfTemplate(item.templateIndex)
+  && !isLandGood(item) // BUNNYFALL: shops neither stock nor buy overland goods
   && item.templateIndex !== BOAT_PARTS_TEMPLATE && item.templateIndex !== BOAT_DEED_TEMPLATE
   && !(isOnlinePage() && isEndlessStock(item));
 
@@ -135,6 +137,7 @@ import { restItemsStock } from '../systems/survival/restItems.js';
 import { scrollShelfStock } from '../systems/scrolls/spellScrolls.js';
 import { crossbowShelfStock } from '../items/crossbow.js';
 import { heavyGearShelfStock } from '../systems/heavyGear.js';
+import { writtenShelfStock } from '../written/writtenBooks.js';   // WRITTEN WORLD: blank journals
 import { isLockpick, ensureEndlessLockpicks, restockLockpicks } from '../systems/lockpick/lockpickItem.js';
 import { provisionsStock, campfireStock, createSurvivalItem, isSurvivalItem, isCampfireKit, TEMPLATE as SURVIVAL_TEMPLATE, ensureEndlessProvisions, ENDLESS_RATIONS_STACK } from '../systems/survival/items.js';
 import { sharedClockOn } from '../world/worldTick.js';
@@ -294,6 +297,7 @@ export function stockShopShelf({ buildingType, quality }, playerEntity = {}, { r
     for (const it of crossbowShelfStock(buildingType === BUILDING_TYPES.WeaponSmith ? 'WeaponSmith' : 'PawnShop', quality, rolls)) addItem(items, it);
   }
   for (const it of heavyGearShelfStock(buildingType === BUILDING_TYPES.WeaponSmith ? 'WeaponSmith' : buildingType === BUILDING_TYPES.GeneralStore ? 'GeneralStore' : buildingType === BUILDING_TYPES.PawnShop ? 'PawnShop' : null, shelfIndex, quality, rolls)) addItem(items, it);
+  for (const it of writtenShelfStock(buildingType === BUILDING_TYPES.GeneralStore ? 'GeneralStore' : buildingType === BUILDING_TYPES.Bookseller ? 'Bookseller' : null, shelfIndex)) addItem(items, it);   // WRITTEN WORLD
   if (shelfIndex === 0 && (buildingType === BUILDING_TYPES.GeneralStore || buildingType === BUILDING_TYPES.PawnShop)) ensureEndlessProvisions(items);
   if (shelfIndex === 0 && (buildingType === BUILDING_TYPES.GeneralStore || buildingType === BUILDING_TYPES.PawnShop)) ensureEndlessLockpicks(items);
   if (shelfIndex === 0) { const n = endlessArrowsAt(buildingType) ? GENERAL_STORE_ARROWS : shopArrowStack(buildingType, quality); if (n > 0) add({ ...createWeapon(ARROW_TEMPLATE, 0, () => 0), stackCount: n }); }

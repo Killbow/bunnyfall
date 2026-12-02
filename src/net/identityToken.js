@@ -70,7 +70,7 @@ export function nameIsIssuable(name) {
 }
 
 // Equal to ARENA_ELO_MIN, ARENA_ELO_MAX, ARENA_CL_MIN, and ARENA_CL_MAX in arenaLaw.js, which is not imported here.
-/** @typedef {{s: string, n: string, k: 'guest'|'linked', i: number, e: number, t?: string, g?: string[], mu?: number, fz?: number, lv?: number, gi?: string, gt?: string, gm?: string, rc?: 0|1, ci?: string, au?: string, ar?: number, cl?: number, wa?: [number, 0|1], hn?: string, hc?: string, hb?: 1, hg?: number, hd?: 1, fo?: string}} Claims */
+/** @typedef {{s: string, n: string, k: 'guest'|'linked', i: number, e: number, t?: string, g?: string[], mu?: number, fz?: number, lv?: number, gi?: string, gt?: string, gm?: string, rc?: 0|1, ci?: string, au?: string, ar?: number, cl?: number, wa?: [number, 0|1], hn?: string, hc?: string, hb?: 1, hg?: number, hd?: 1, sy?: number, fo?: string}} Claims */
 export const ARENA_RATING_MIN = 100;
 export const ARENA_RATING_MAX = 4000;
 export const CHARACTER_LEVEL_MIN = 1;
@@ -121,6 +121,7 @@ export function claimsValid(c, { maxTtlS = MAX_TTL_S } = {}) {
   if (!houseClaimOk(c)) return false;
   if (c.hd !== undefined && c.hd !== 1) return false;
   if (c.vn !== undefined && c.vn !== 1) return false;
+  if (c.sy !== undefined && !(Number.isSafeInteger(c.sy) && c.sy > c.i)) return false;   // BUNNYFALL RP: a storyteller's grant, until (net/storytellerLaw.js)
   if (c.fo !== undefined && !(c.hd === 1 && typeof c.fo === 'string' && ID_RE.test(c.fo) && c.fo !== c.s)) return false;
   if (!Number.isSafeInteger(c.i) || !Number.isSafeInteger(c.e)) return false;
   if (c.e <= c.i) return false;
@@ -134,7 +135,7 @@ export const TOKEN_BODY_MAX = 864;
 export const tokenBodyOf = (/** @type {string} */ token) => String(token ?? '').split('.')[1] ?? '';
 
 /**
- * @param {{s:string, n:string, k:'guest'|'linked', t?:string, ts?:number[], g?:string[], mu?:number, fz?:number, lv?:number, gi?:string, gt?:string, gm?:string, rc?:0|1, ci?:string, au?:string, pi?:string, rb?:number[], gx?:string[], ar?:number, cl?:number, wa?:[number, 0|1], hn?:string, hc?:string, hb?:1, hg?:number, hd?:1, vn?:1, fo?:string}} who
+ * @param {{s:string, n:string, k:'guest'|'linked', t?:string, ts?:number[], g?:string[], mu?:number, fz?:number, lv?:number, gi?:string, gt?:string, gm?:string, rc?:0|1, ci?:string, au?:string, pi?:string, rb?:number[], gx?:string[], ar?:number, cl?:number, wa?:[number, 0|1], hn?:string, hc?:string, hb?:1, hg?:number, hd?:1, vn?:1, sy?:number, fo?:string}} who
  * @param {CryptoKey} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number, ttlS?: number}} env
  * @returns {Promise<string>}
@@ -162,6 +163,7 @@ export async function mintToken(who, privateKey, { subtle, nowS, ttlS = MAX_TTL_
   if (who?.hn !== undefined) { claims.hn = who.hn; for (const k of /** @type {const} */ (['hc', 'hb', 'hg'])) if (who[k] !== undefined) claims[k] = who[k]; }
   if (who?.hd !== undefined) claims.hd = who.hd;
   if (who?.vn !== undefined) claims.vn = who.vn;
+  if (who?.sy !== undefined) claims.sy = who.sy;
   if (who?.fo !== undefined) claims.fo = who.fo;
   if (!claimsValid(claims)) throw new TypeError('mintToken refused a claim set it could not verify');
   return sealClaims(claims, privateKey, subtle);

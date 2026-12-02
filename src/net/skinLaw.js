@@ -15,6 +15,20 @@ export const SKIN_ID_RE = /^sk-[0-9a-f]{12}$/;
 
 export const skinIdOk = (/** @type {unknown} */ v) => typeof v === 'string' && SKIN_ID_RE.test(v);
 
+/** @typedef {'swim'|'ride'|'drawn'|'rest'|'inside'|'dungeon'|'town'|'night'} SkinSituation */
+/** Situations a character may name a skin for. Underwater counts as `swim`. */
+export const SKIN_SITUATIONS = /** @type {readonly SkinSituation[]} */ (Object.freeze(['swim', 'ride', 'drawn', 'rest', 'inside', 'dungeon', 'town', 'night']));
+
+/** Keeps only known situations whose value is a skin id. @param {unknown} v @returns {Record<string, string>} */
+export function skinRules(v) {
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (!v || typeof v !== 'object') return out;
+  const o = /** @type {Record<string, unknown>} */ (v);
+  for (const k of SKIN_SITUATIONS) { const id = o[k]; if (typeof id === 'string' && skinIdOk(id)) out[k] = id; }
+  return out;
+}
+
 export function skinHeight(/** @type {unknown} */ v) {
   if (typeof v !== 'number' || !Number.isFinite(v)) return null;
   const s = Math.round(v / SKIN_HEIGHT_STEP) * SKIN_HEIGHT_STEP;

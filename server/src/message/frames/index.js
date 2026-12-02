@@ -20,6 +20,7 @@ import { raidFrame } from './raid.js';
 import { serpentFrame } from './serpent.js';
 import { riteFrame } from './rite.js';
 import { starFrame } from './star.js';
+import { efFrame } from './ef.js';   // BUNNYFALL (2026-12-01, engine fall)
 import { ktFrame } from './kt.js';
 import { mnFrame } from './mn.js';   // BUNNYFALL (2026-11-25, caverns)
 import { egFrame } from './eg.js';
@@ -45,6 +46,7 @@ import { gambitFrame } from './gambit.js';
 import { rollFrame } from './roll.js';
 import { sayFrame } from './say.js';
 import { narrateFrame } from './narrate.js';
+import { storyFrame } from '../../social/storyteller.js';   // BUNNYFALL RP: the storyteller's tools
 import { stageFrame } from './stage.js';
 import { muteFrame } from './mute.js';
 import { banFrame } from './ban.js';
@@ -53,6 +55,7 @@ import { renownFrame } from './renown.js';
 import { guildFrame } from './guild.js';
 import { guildoutFrame } from './guildout.js';
 import { homeFrame } from './home.js';
+import { rprFrame } from './rpr.js';   // BUNNYFALL RP-ROLLS
 
 export const FRAMES = new Map([
   ['world', worldFrame],
@@ -77,6 +80,7 @@ export const FRAMES = new Map([
   ['serpent', serpentFrame],
   ['rite', riteFrame],
   ['star', starFrame],
+  ['ef', efFrame],   // BUNNYFALL (2026-12-01, engine fall): the site, the fall's words and the boss's blows
   ['kt', ktFrame],
   ['mn', mnFrame],   // BUNNYFALL (2026-11-25, caverns): a word on the shared mine
   ['eg', egFrame],
@@ -102,6 +106,7 @@ export const FRAMES = new Map([
   ['roll', rollFrame],
   ['say', sayFrame],
   ['narrate', narrateFrame],
+  ['story', storyFrame],
   ['stage', stageFrame],
   ['mute', muteFrame],
   ['ban', banFrame],
@@ -110,4 +115,5 @@ export const FRAMES = new Map([
   ['guild', guildFrame],
   ['guildout', guildoutFrame],
   ['home', homeFrame],
+  ['rpr', rprFrame],   // BUNNYFALL RP-ROLLS: /check and /contest
 ]);

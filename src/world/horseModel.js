@@ -212,7 +212,8 @@ export function startTexelMap(bake, width, height) {
   const bary = new Float32Array(n * 3);
   const I = body.indices, UV = body.uvs;
   const tris = I.length / 3, rows = height;
-  const hideMask = new Uint8Array(n), planes = new Float32Array(n * 9), up = new Float32Array(n);
+  const hideMask = new Uint8Array(n), planes = new Float32Array(n * 9), up = new Float32Array(n), place3 = new Float32Array(n * 3);
+  const L = hide.length || 1;
   const p = [0, 0, 0], nr = [0, 0, 0];
   let stage = 0;
   const job = { map: /** @type {any} */ (null), step };
@@ -264,6 +265,8 @@ export function startTexelMap(bake, width, height) {
       nr[0] /= l; nr[1] /= l; nr[2] /= l;
       hideMask[i] = p[2] >= hide.crown ? 1 : 0;
       texelPlanes(p, nr, hide, planes, i * 9);
+      // The raw along, down and across that `texelPlanes` starts from, before its noise offsets.
+      place3[i * 3] = (hide.front - p[1]) / L; place3[i * 3 + 1] = (hide.top - p[2]) / L; place3[i * 3 + 2] = p[0] / L;
       up[i] = hide.height > 0 ? (p[2] - hide.crown) / hide.height : 1;
     }
   }
@@ -273,7 +276,7 @@ export function startTexelMap(bake, width, height) {
     else if (stage < 4 + TEXEL_GUTTER) ring();
     else { const k = stage - 4 - TEXEL_GUTTER; place(Math.floor((rows * k) / 4), Math.floor((rows * (k + 1)) / 4)); }
     stage++;
-    if (stage >= TEXEL_MAP_STEPS) job.map = { width, height, hide: hideMask, planes, up };
+    if (stage >= TEXEL_MAP_STEPS) job.map = { width, height, hide: hideMask, planes, up, body: place3 };
     return !!job.map;
   }
   return job;

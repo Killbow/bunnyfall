@@ -6,6 +6,7 @@ import { MOD_SETTINGS } from './modSettings.js';
 import { declareOnlinePrefs } from '../platform/onlineLane.js';
 import { t, localizedText } from '../ui/textManager.js';
 import { retroUseMipMaps } from '../render/retroMode.js';
+import { TALK_FEATURES } from '../ui/talk/talkFeatures.js';   // BUNNYFALL RP-TALK
 
 export const KINDS = Object.freeze({
   enhanced: Object.freeze({
@@ -41,6 +42,7 @@ export const EVENT_KINDS = Object.freeze({
   serpent: Object.freeze({ row: true, single: true, get label() { return t('events.kind.serpent', 'Sea Serpent'); } }),
   super: Object.freeze({ row: true, single: true, get label() { return t('events.kind.super', 'Abyss Dungeon'); } }),
   star: Object.freeze({ row: true, single: false, get label() { return t('events.kind.star', 'Starfall'); } }),
+  engine: Object.freeze({ row: true, single: true, get label() { return t('events.kind.engine', 'Engine Fall'); } }),
   raid: Object.freeze({ row: true, single: false, get label() { return t('events.kind.raid', 'Town Raid'); } }),
   festival: Object.freeze({ row: false, single: true, get label() { return t('events.kind.festival', 'Witches\' Festival'); } }),
 });
@@ -464,6 +466,15 @@ export const FEATURES = Object.freeze([
     control: Object.freeze({ store: 'prefs', key: 'dungeonMap3d', initial: true, online: 'player' }),
   }),
   Object.freeze({
+    id: 'world-map-3d',
+    group: 'interface',
+    get title() { return t('features.worldMap3d.title', 'Open the 3D world map first'); },
+    get note() { return t('features.worldMap3d.note', 'On: the travel key opens the whole Iliac Bay as a small copy of the world, in 3D or flat, with layers, what is happening across the Bay, and a road route planner. Off: it opens the parchment map first. Either map has a button to the other.'); },
+    get effect() { return t('features.effect.nextMap', 'Takes effect the next time a map is opened.'); },
+    kinds: Object.freeze(['enhanced']),
+    control: Object.freeze({ store: 'prefs', key: 'worldMap3d', initial: true, online: 'player' }),
+  }),
+  Object.freeze({
     id: 'tamriel-map',
     group: 'interface',
     title: 'Tamriel on the map',
@@ -618,6 +629,7 @@ export const FEATURES = Object.freeze([
   modFeature('world-events-raiding-parties', () => t('features.effect.atOnce', 'Takes effect at once.'), 'world'),
   modFeature('iliac-puddle-no-more', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
   modFeature('ocean-holes', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
+  modFeature('dungeon-traps', () => t('features.mod.dungeonTraps.effect', 'Takes effect the next time you enter a dungeon.'), 'world'),
   modFeature('come-sail-away', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect right away. Its quests change when the game next loads.'), 'world'),
   modFeature('meanerMonsters', () => t('features.mod.meanerMonsters.effect', 'Takes effect on monsters that appear after the change. With Daggerfall Enemy Expansion on, it takes effect when the game next loads.'), 'combat'),
@@ -1050,6 +1062,7 @@ export const FEATURES = Object.freeze([
       ]),
     }),
   }),
+  ...TALK_FEATURES,   // BUNNYFALL RP-TALK: speech bubbles, typing dots, talking voices
 ]);
 
 const _lanes = new Map();

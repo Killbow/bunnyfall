@@ -42,6 +42,7 @@ import { liveStat } from '../characters/statMods.js';
 import { ActionTextBox } from '../ui/actionText.js';
 import { registerPresenter, messageBox } from '../ui/notify.js';
 import { preloadTalkArt, setNpcPortrait, clearNpcPortrait } from '../ui/nativeTalk.js';
+import { showSpeaker, personSpeaker } from '../ui/speakerStage.js';
 import { npcHeadImage } from '../characters/headPortraits.js';
 import { createTalkWindow, talkDoorReady } from '../ui/talkDoor.js';
 import { requestLook } from '../player/pointerLock.js';
@@ -58,6 +59,7 @@ import { feedOnPerson } from '../scenes/vampire/vampireFeed.js';
 import { ownMinutes } from '../world/worldTick.js';
 import { MODES, MODE_ACTIONS, getInteractionMode, setInteractionMode, nextInteractionMode, interactionModeText, askInteractionMode } from '../player/interactionMode.js';
 import { modeWheel, MODE_WHEEL_ACTION } from '../ui/modeWheel.js';
+import { skinRing, SKIN_RING_ACTION } from '../ui/skinRing.js';
 import { getClassicQuestionIndex } from './answerPipeline.js';
 import { friendLine } from '../systems/livingWorld/friendWord.js';
 export const PERSON_HIT_RADIUS = 0.45;
@@ -247,7 +249,8 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     }
     // The mode keys sit below the window gates, as in classic: under a pausing window the key reaches its hotkeys.
     if (otherOverlayActive?.()) return false;
-    if (keysLive?.() !== false && actionsOf(e, keys).includes(MODE_WHEEL_ACTION)) { e.preventDefault(); modeWheel.press(e, pickMode); }
+    if (keysLive?.() !== false && !skinRing.isOpen() && actionsOf(e, keys).includes(MODE_WHEEL_ACTION)) { e.preventDefault(); modeWheel.press(e, pickMode); }
+    if (keysLive?.() !== false && actionsOf(e, keys).includes(SKIN_RING_ACTION)) { e.preventDefault(); skinRing.press(e); }
     const m = actionsOf(e, keys).map((a) => MODE_ACTIONS[a]).find(Boolean);
     if (m) {
       e.preventDefault();
@@ -408,7 +411,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
       // A mobile talk uses the region's People faction and resets the tell-me-about answer counter, as in classic.
       const talk = eng0.session.talkToMobileNPC(target.person);
       if (talk?.kind !== 'talk') return;
-      _talkNpc = target.person;
+      _talkNpc = target.person; showSpeaker(personSpeaker(target.person));
       livingTalk?.talked?.(target.person);
       _toneNext = target.person.living ? target.person : null;
       toneSession = [0, 0, 0];
@@ -429,7 +432,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     if (t.refused) { hud.add(t.text || 'You get no response.'); return; }
     if (!directory.length) { showOverlay(new TalkWindow(t)); return; }
     target.person._talkSeed ??= Math.floor(rolls() * 0x7fffffff);
-    _talkNpc = target.person;
+    _talkNpc = target.person; showSpeaker(personSpeaker(target.person));
     _toneNext = target.person.living ? target.person : null;
     toneSession = [0, 0, 0];
     lastToneIndex = -1;

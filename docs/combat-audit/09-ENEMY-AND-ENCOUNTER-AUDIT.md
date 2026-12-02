@@ -73,7 +73,7 @@ trivial to lethal with nothing in between (ENM-05; Cromwark is exempt, the Ether
 | Staff mini-boss (Daedra Lord x10) | live | 1,700 (or exact up to 1e6) | one trait, silver to hit, armour 10, spells x0.1 | hit cap 1% / fighters | **~100 capped blows per fighter at every DPS and party size**: 104-121 s at a 1.1 s cadence (ENM-07), 60-129 s by weapon cadence (SIM-01) |
 | Raid leader | live | x5 | none | toughness | |
 | Dagon's Breach gate | off | 240 s x (5 + level) per joiner | relay phases | one share per joiner, purse | L30: 80 s minimum |
-| Sea serpent | off | 150 s x ship reference | 3 phases | share per fighter | |
+| Sea serpent | on | 150 s x average ship reference x (1 + 0.75 (n - 1)) ships (D13) | 3 phases | purse per ship | pair at 38% aim: 7.7 min (`serpentFleetSim.mjs`) |
 | Elite Breach lords | off | `egTtkRef(c)` x team DPS | 2 named phases per lord | team DPS | 180-1,176 s by design |
 
 - Live client-side bosses are timed by **per-blow caps**, so player power and party size do not matter (SIM-01: opt and

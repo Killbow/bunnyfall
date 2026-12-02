@@ -1,8 +1,12 @@
 // @ts-check
-import { CARAVAN_BUILDING_KEY, CARAVAN_TEXT, CARAVAN_ROOM_MODEL_ID, caravanRoomBlock, readCaravanRoom } from './caravanRoom.js';
+import { CARAVAN_BUILDING_KEY, CARAVAN_TEXT, wagonRoomText, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID, caravanRoomBlock, readCaravanRoom, starReaderRecord } from './caravanRoom.js';
+import { t } from '../ui/textManager.js';
 import { BUILDING_TYPES } from '../world/buildingNames.js';
-import { trs } from '../world/mat4.js';
-import { caravanRoomModel, CARAVAN_ENTER, CARAVAN_LANTERN } from '../world/caravanRoomModel.js';
+import { trs, transformPoint } from '../world/mat4.js';
+import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN } from '../world/caravanRoomModel.js';
+import { royalRoomModel, ROYAL_READER_AT, ROYAL_ENTER, ROYAL_LANTERN, ROYAL_ROOM_RECORDS } from '../world/royalRoomModel.js';
+import { starReaderParts, STAR_READER_BOX, STAR_READER_RECORDS } from '../world/starReaderModel.js';
+import { registerRoyalDecor } from '../world/royalDecorModels.js';
 import { wagonArt, wagonLookArt, isGlassRecord, lookRecord, LOOK_RECORDS, LOOK_RECORD_STRIDE, TEX, WAGON_ARCHIVE } from '../world/wagonArt.js';
 import { readWagonLook, CARAVAN_INSIDE_LOOKS, CARAVAN_INSIDE_PARTS } from './wagonLooks.js';
 import { toColor32 } from '../formats/color32Order.js';
@@ -72,21 +76,69 @@ export function paintCaravanRoom(renderer, look) {
 
 export const caravanTurnOf = (rotation) => { const f = quatRotate(rotation, [0, 0, 1]); return (Math.atan2(f[0], f[2]) * 180) / Math.PI; };
 
+// ROYAL CARAVAN: the royal room's and the Star Reader's pictures are the wagons' own, put on the renderer here when no
+// wagon has yet. The dome's glass is opaque art too: its translucency is the draw's own (royalRoomDraw.js, `translucent`).
+function paintRoyalRoom(renderer) {
+  if (!renderer?.uploadTexture) return;
+  const art = new Map(wagonArt());
+  for (const rec of new Set([...ROYAL_ROOM_RECORDS, ...STAR_READER_RECORDS])) {
+    if (renderer.heldTexture?.(WAGON_ARCHIVE, rec, { opaque: true })) continue;
+    wearPainted(WAGON_ARCHIVE, rec, () => toColor32(dfLook(art.get(rec), lookSeed(WAGON_ARCHIVE, rec))), (c32) => renderer.uploadTexture(WAGON_ARCHIVE, rec, c32, { opaque: true }));
+  }
+}
+
+const roomMatrix = (room, origin) => trs(...origin, 0, room.turn, 0);
+const finite3 = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+
+/** ROYAL CARAVAN: the room's frame in the scene, for the room `room` (a descriptor), or null. */
+export function royalRoomMatrix(room, fromNative) {
+  const origin = room && typeof fromNative === 'function' ? fromNative(room.origin) : null;
+  return finite3(origin) ? roomMatrix(room, origin) : null;
+}
+
+/** ROYAL WAGON: the Star Reader's box in the world, for the room `room` (a descriptor), or null. */
+export function starReaderBox(room, fromNative) {
+  const m = royalRoomMatrix(room, fromNative);
+  if (!m) return null;
+  const { min: a, max: b } = STAR_READER_BOX, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) {
+    const p = transformPoint(m, ROYAL_READER_AT[0] + x, ROYAL_READER_AT[1] + y, ROYAL_READER_AT[2] + z);
+    for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[k]); max[k] = Math.max(max[k], p[k]); }
+  }
+  return { min, max };
+}
+
 export function caravanRoomEntry(saved, fromNative, { look = null, renderer = null } = {}) {
   const room = readCaravanRoom(saved);
   if (!room || typeof fromNative !== 'function') return null;
   const origin = fromNative(room.origin);
-  if (!Array.isArray(origin) || origin.length !== 3 || !origin.every(Number.isFinite)) return null;
-  const dfBlock = caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
-  paintCaravanRoom(renderer, look);
-  const door = { matrix: trs(...origin, 0, room.turn, 0), blockIndex: dfBlock.index, recordIndex: 0, doorIndex: 0, centre: { x: 0, y: 0, z: 0 } };
+  if (!finite3(origin)) return null;
+  const royal = room.kind === 'royal';
+  // The Star Reader's pedestal stands in the royal block, so it collides and shows on the automap; its rings, core, the
+  // dome's glass and ribs are drawn per frame (royalRoomDraw.js).
+  const dfBlock = royal ? caravanRoomBlock(ROYAL_ENTER, ROYAL_LANTERN, [starReaderRecord(ROYAL_READER_AT)]) : caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
+  // The royal pieces are registered here too, so a guest draws the owner's pieces before any decorator scan.
+  if (royal) { registerRoyalDecor(); paintRoyalRoom(renderer); } else paintCaravanRoom(renderer, look);
+  const door = { matrix: roomMatrix(room, origin), blockIndex: dfBlock.index, recordIndex: 0, doorIndex: 0, centre: { x: 0, y: 0, z: 0 } };
+  const roomModels = new Map([[CARAVAN_ROOM_MODEL_ID, royal ? royalRoomModel() : caravanRoomModel({ records: caravanRoomRecords(), dims: wagonRoomDims(room.kind) })]]);
+  if (royal) roomModels.set(STAR_READER_MODEL_ID, starReaderParts().base);
   // `sailingCabin` is the interior host's single private-room slot, shared by ship cabins and caravan rooms.
-  const hit = { dfBlock, recordIndex: 0, door, climateBase: 2, season: 0, sailingCabin: room, roomModels: new Map([[CARAVAN_ROOM_MODEL_ID, caravanRoomModel({ records: caravanRoomRecords() })]]) };
-  const building = { buildingType: BUILDING_TYPES.Ship, buildingKey: CARAVAN_BUILDING_KEY, regionIndex: -1, name: 'Caravan', factionId: 0, quality: 0, insideOpenShop: false };
+  const hit = { dfBlock, recordIndex: 0, door, climateBase: 2, season: 0, sailingCabin: room, roomModels };
+  const building = { buildingType: BUILDING_TYPES.Ship, buildingKey: CARAVAN_BUILDING_KEY, regionIndex: -1, name: royal ? t('royal.room.name', 'Royal Caravan') : 'Caravan', factionId: 0, quality: 0, insideOpenShop: false };
   return { hit, entries: [hit], building, room };
 }
 
-export const caravanDescriptorAt = (at, toNative) => readCaravanRoom({ v: 2, kind: 'caravan', origin: toNative(at.position), turn: caravanTurnOf(at.rotation), step: toNative(at.step), yaw: at.yaw });
+// The way out of a parked wagon's room: its door's step and the facing out of the door (`door.yaw`, degrees from
+// the wagon's forward, 180 its rear), both turned with the wagon's `rotation`. Null with no door.
+export function wagonDoorAt(door, kind, position, rotation) {
+  if (!door) return null;
+  const off = quatRotate(rotation, door.step), r = ((door.yaw ?? 180) * Math.PI) / 180, snap = (v) => Math.round(v * 1e12) / 1e12;
+  const out = quatRotate(rotation, [snap(Math.sin(r)), 0, snap(Math.cos(r))]);
+  return { kind, position: [...position], rotation: [...rotation], step: [position[0] + off[0], position[1] + off[1], position[2] + off[2]], yaw: Math.atan2(out[0], out[2]) };
+}
+
+// `at.kind` is the parked wagon's kind (horseCartPool.js caravanDoorAt); a door without one is a caravan's.
+export const caravanDescriptorAt = (at, toNative) => readCaravanRoom({ v: 2, kind: at.kind ?? 'caravan', origin: toNative(at.position), turn: caravanTurnOf(at.rotation), step: toNative(at.step), yaw: at.yaw });
 
 export function createCaravanAccess(deps) {
   let entering = false;
@@ -96,9 +148,9 @@ export function createCaravanAccess(deps) {
     entering = true;
     try {
       const entered = !!(await (visit ? deps.enterInterior(room, visit) : deps.enterInterior(room)));
-      if (!entered) deps.say(CARAVAN_TEXT.unavailable);
+      if (!entered) deps.say(wagonRoomText(room).unavailable);
       return entered;
-    } catch (e) { deps.log?.(e); deps.say(CARAVAN_TEXT.unavailable); return false; } finally { entering = false; }
+    } catch (e) { deps.log?.(e); deps.say(wagonRoomText(room).unavailable); return false; } finally { entering = false; }
   }
   return {
     fromNative: deps.fromNative,
@@ -108,13 +160,13 @@ export function createCaravanAccess(deps) {
     async enter() {
       if (entering || deps.mode() !== 'exterior' || deps.busy()) return false;
       const at = deps.parked();
-      if (!at || !deps.available()) { deps.say(at ? CARAVAN_TEXT.unavailable : CARAVAN_TEXT.notHere); return false; }
+      if (!at || !deps.available()) { deps.say(at ? wagonRoomText({ kind: at.kind }).unavailable : CARAVAN_TEXT.notHere); return false; }
       return go(at, null);
     },
-    async visit(t, room) {
-      if (entering || deps.mode() !== 'exterior' || deps.busy() || !t || typeof room !== 'string' || !room || typeof t.owner !== 'string' || !t.owner) return false;
-      if (!deps.available()) { deps.say(CARAVAN_TEXT.unavailable); return false; }
-      return go(t, { privateRoom: room, cabinOwner: t.owner, look: t.look ?? null, k: t.k, at: Array.isArray(t.at) ? [...t.at] : null, cell: typeof t.cell === 'string' ? t.cell : null });
+    async visit(ticket, room) {
+      if (entering || deps.mode() !== 'exterior' || deps.busy() || !ticket || typeof room !== 'string' || !room || typeof ticket.owner !== 'string' || !ticket.owner) return false;
+      if (!deps.available()) { deps.say(wagonRoomText({ kind: ticket.kind }).unavailable); return false; }
+      return go(ticket, { privateRoom: room, cabinOwner: ticket.owner, look: ticket.look ?? null, k: ticket.k, at: Array.isArray(ticket.at) ? [...ticket.at] : null, cell: typeof ticket.cell === 'string' ? ticket.cell : null });
     },
     returnToWagon(saved) {
       const room = readCaravanRoom(saved);

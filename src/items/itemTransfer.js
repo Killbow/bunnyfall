@@ -14,7 +14,9 @@ import { setLightSource } from './lightSource.js';
 import { localizedText, formatText, t } from '../ui/textManager.js';
 import { REMAINS_LIST } from '../systems/legacy/heirloom.js';
 import { BAG_WORDS, isBagItem, holdsOtherBag } from '../net/bagLaw.js';
-import { SMALL_CART_KG } from '../travel/wagonKinds.js';
+import { SMALL_CART_KG, wagonKgFor } from '../travel/wagonKinds.js';
+import { CARGO_TEXT, wagonInReach } from '../trade/overland/cargoLock.js';   // BUNNYFALL: trade goods stay in the wagon
+import { isLandGood } from '../trade/overland/landGoods.js';   // BUNNYFALL
 import { takenFromKeeping, returnedToKeeping, landedInKeeping } from '../justice/stolenGoods.js';
 
 export const WAGON_KG_LIMIT = SMALL_CART_KG;
@@ -41,6 +43,8 @@ export const REFUSAL = Object.freeze({
   questTwin: { reason: 'questTwin', get text() { return t('items.refusal.questTwin', 'You already have this quest item.'); } },
   badAmount: { reason: 'badAmount', text: null },
   sharedGoldFull: { reason: 'sharedGoldFull', get text() { return sharedGoldFullText(); } },
+  tradeGoods: { reason: 'tradeGoods', get text() { return CARGO_TEXT.leave; } },   // BUNNYFALL: trade goods never leave the wagon
+  tradeGoodsReach: { reason: 'tradeGoodsReach', get text() { return CARGO_TEXT.bringWagon; } },   // BUNNYFALL: a crate from a pile loads only into a wagon in reach
 });
 
 export function sendQuestItemClick(item, getQuest = null) {
@@ -144,6 +148,7 @@ export function planStore(item, {
   remote = [], usingWagon = false, chooseOne = null, getQuest = null, dryRun = false, groundRefusal = null, capacity = null, bagLoaded = false, wagonKg = WAGON_KG_LIMIT,
 } = {}) {
   if (!item) return { ok: false, refusal: REFUSAL.missing };
+  if (isLandGood(item) && !usingWagon) return { ok: false, refusal: REFUSAL.tradeGoods };   // BUNNYFALL: a crate in the pack (an old save) goes only into the wagon
   if (bagLoaded && isBagItem(item)) return { ok: false, refusal: REFUSAL.bagLoaded };
   if (groundRefusal) return { ok: false, refusal: { reason: 'ground', text: groundRefusal } };
   if (item.group === 'Transportation') return { ok: false, refusal: REFUSAL.transport };
@@ -178,6 +183,7 @@ export function planTake(item, {
 } = {}) {
   if (!item) return { ok: false, refusal: REFUSAL.missing };
   if (isSummoned(item)) return { ok: false, refusal: REFUSAL.summoned };
+  if (isLandGood(item)) return planLoadCrate(item, entity);   // BUNNYFALL: the cargo lock
   if (isMap(item)) return { ok: true, map: true, amount: item.stackCount ?? 1 };
   const ownWagon = Array.isArray(entity?.wagonItems) && entity.wagonItems.includes(item);
   if (isBagItem(item) && !ownWagon && holdsOtherBag([bag, entity?.wagonItems], item)) return { ok: false, refusal: REFUSAL.secondBag };
@@ -197,6 +203,19 @@ export function planTake(item, {
     equip: mode === 'equip',
     claimsChoice: !!chooseOne && !usingWagon,
   };
+}
+
+// BUNNYFALL: a land good never enters the pack. Out of the wagon it is refused; from any pile or container (a camp
+// chest's won-back crates) it loads straight into the wagon while the wagon is in reach, as much as the wagon holds.
+// applyTransfer lands a `wagon` plan in entity.wagonItems, whatever list the caller named.
+function planLoadCrate(item, entity) {
+  const wagon = Array.isArray(entity?.wagonItems) ? entity.wagonItems : null;
+  if (wagon?.includes(item)) return { ok: false, refusal: REFUSAL.tradeGoods };
+  if (!entity || !wagonInReach()) return { ok: false, refusal: REFUSAL.tradeGoodsReach };
+  const stack = item.stackCount ?? 1;
+  const room = canHoldAmount(stack, effectiveUnitWeightInKg(item), wagonKgFor(entity), totalWeight(wagon ?? []));
+  if (room <= 0) return { ok: false, refusal: REFUSAL.wagonFull };
+  return { ok: true, amount: Math.min(room, stack), sound: 'click', equip: false, claimsChoice: false, wagon: true };
 }
 
 export const HOW_MANY_ITEMS = (max) => formatText(localizedText('howManyItems', 'Pick how many items (max {0})?'), max);
@@ -220,6 +239,10 @@ export function clearLightSourceOnLeave(item, entity, fromLocal) {
 
 export function applyTransfer(item, plan, from, to, { entity = null, fromLocal = false, toPlayer = false, rolls = Math.random, stolenFrom = null, returnTo = null } = {}) {
   if (Array.isArray(from) && !from.includes(item)) return null;
+  if (toPlayer && entity && isLandGood(item)) {   // BUNNYFALL: a crate taken from a pile lands in the wagon, never the pack
+    if (from === entity.wagonItems) return null;
+    to = Array.isArray(entity.wagonItems) ? entity.wagonItems : (entity.wagonItems = []);
+  }
   clearLightSourceOnLeave(item, entity, fromLocal);
   // Gold into the pack goes to the purse and returns null; a list the service settles keeps its coin as a pile.
   if (toPlayer && isGoldPieces(item) && from?.pileCoins !== true) {

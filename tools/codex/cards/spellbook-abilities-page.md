@@ -25,6 +25,7 @@ invariants:
   - "The page and the hotbar's ability tiles follow abilitiesEnabled (progress.js): online too since R6.4 while the `combatAbilities` content switch is on; with it off the page is gone and ability tiles are ghosts."
 traps:
   - "The grimoire dress strips .act buttons to bare text with important-flagged rules; the page's pressable boxes use :root .sb-shell selectors to keep their frames."
+  - "GrimoireUI's own spellbook (PAINTED_SPELLBOOK in grimoireDress.js) pins the spell list's pieces onto the painted picture; it must skip .sb-abilities and .sb-catalogue, which keep the book, or the Abilities page collapses onto the left page."
   - "The book's page tabs are a .px-tabs nav with an .on class. The dress treats the journal, the illustrated Spells page, and the No spells yet page as book pages (BOOK_PAGES, BOOK_TABS in grimoireDress.js), so every tab has the same plates and switching tabs plays no open or close sound."
   - "Only the first build after the book opens or the Abilities tab is chosen scrolls the pick into view; later repaints keep the rail where it was."
   - "A book of the same kind drawn again within BOOK_BEAT_MS of its removal counts as the same book: it sounds a turn when the tab or row changed and nothing otherwise. Only an unreplaced spellbook removal plays the page-turn close."

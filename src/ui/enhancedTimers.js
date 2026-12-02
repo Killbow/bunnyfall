@@ -4,7 +4,7 @@ import { t } from './textManager.js';
 
 export const TIMER_DOOR_TEXT = Object.freeze({ board: 'Boards' });
 
-export const TIMER_KINDS = Object.freeze(['gate', 'serpent', 'super', 'star', 'ketch', 'elite', 'raid', 'battle', 'seat', 'reset']);
+export const TIMER_KINDS = Object.freeze(['gate', 'serpent', 'super', 'star', 'engine', 'ketch', 'elite', 'raid', 'battle', 'seat', 'reset']);
 
 export const timerGroupTitle = (id) => ({
   world: () => t('timers.group.world', 'World events'),

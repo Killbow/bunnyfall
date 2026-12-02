@@ -117,7 +117,7 @@ export function createDecoratorHome(deps) {
     return undefined;
   }
   function caravanRoomHere() {
-    if (!live(cv) || !cv.may) return undefined;
+    if (!live(cv) || !cv.may || deps.here?.()?.royal) return undefined;   // ROYAL CARAVAN: no templates in the royal room
     return { kind: 'caravan', template: true, free: true, cap: DECOR_CAP, where: DECORATOR_TEXT.whereCaravan(cv.owner) };
   }
   function editable(piece) {
@@ -356,7 +356,7 @@ export function createDecoratorHome(deps) {
 
   function openerHere() {
     const h = deps.here?.();
-    if (!h || live(prev) || !deps.homes?.()) return null;
+    if (!h || h.royal || live(prev) || !deps.homes?.()) return null;   // ROYAL CARAVAN: no Decorators in the royal room
     if (h.caravan) return () => { openPanel({ caravan: true, show: deps.show, hide: deps.hide }); };
     if (h.home?.own && !h.home.hall && !h.home.deed) return () => { openPanel({ mapId: h.mapId, buildingKey: h.buildingKey, inside: true, show: deps.show, hide: deps.hide }); };
     return null;

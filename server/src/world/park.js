@@ -1,4 +1,4 @@
-import { PARK_TTL_MS, PARK_REFRESH_MS, parkKey, parkSameSpot, PARK_ACCOUNT_MAX, PARK_CELL_MAX, wardenVerdicts, parkSpotOf, parkRegistryRoom, PARK_INTERNAL_REG, layerOf, PARK_INTERNAL_DROP, PARK_KEY_RE, isCellRoom, layerName } from '../relay.js';
+import { PARK_TTL_MS, PARK_REFRESH_MS, parkKey, parkSameSpot, PARK_ACCOUNT_MAX, PARK_CELL_MAX, wardenVerdicts, parkSpotOf, parkRegistryRoom, PARK_INTERNAL_REG, layerOf, PARK_INTERNAL_DROP, PARK_INTERNAL_READ, PARK_KEY_RE, isCellRoom, layerName } from '../relay.js';
 import { ROOM_CALL_MS } from '../relayScale.js';
 import { cellCall } from '../cellNodes.js';
 import { json } from '../room/json.js';
@@ -89,6 +89,7 @@ export class ParkPart {
     const at = Number.isFinite(body?.at) ? body.at : null;
     if (!k || at === null) return json({ ok: false }, 400);
     if (path === PARK_INTERNAL_DROP) { await this._parkDrop(k, at); return json({ ok: true }); }
+    if (path === PARK_INTERNAL_READ) { const e = (await this._parkList(at)).find((x) => x.k === k); return json({ ok: true, reg: (await this.state.storage.get('reg')) ?? null, rec: e ? { sub: e.sub, r: e.r } : null }); }
     const cell = body.cell == null ? null : (isCellRoom(body.cell) ? body.cell : undefined);
     if (cell === undefined) return json({ ok: false }, 400);
     const prev = (await this.state.storage.get('reg')) ?? null;

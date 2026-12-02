@@ -47,6 +47,9 @@ import { checkpointWhenDue } from '../saves/onlineCheckpoint.js';
 import { chooseTable, tableMoveSpeed } from '../player/eotbBillboard.js';
 import { combatVisualsOn, peerDraw } from '../combat/combatVisuals.js';
 import { composeLook, peerWearsSkin } from './remotePlayers.js';
+import { skinRidersFor } from './skinRiders.js';
+import { createSkinSwapPuff, createOwnPuffGate } from '../render/skinSwapPuff.js';
+import { lookSkinId, lookSkinKnown, skinArtState } from '../characters/customSkins.js';
 import { computeEntityMods } from '../characters/entityMods.js';
 import { concealBits, hasActiveEffect, lookConcealBits } from '../magic/effects.js';
 import { COURT_TEXT, courtArenaAt } from '../world/gateArena.js';
@@ -126,6 +129,7 @@ import { peerIsWolf } from './peerBodies.js';
 import { peerRangeOf } from './peerRange.js';
 import { peerTorchLight, torchPoseByte, waistLanternPoseBit } from '../player/playerTorch.js';
 import { performingTag } from '../trade/tavernSocial.js';
+import { rpPoseField, rpNameTag } from '../rp/rpProfileHost.js';   // BUNNYFALL RP suite
 import { plaqueActionSelection, plaqueLightFirst } from '../items/quickLoot.js';
 import { PLAY_HERE_LABEL, SEAT_MID_TEXT, SEAT_NOTICE } from './oneSeat.js';
 import { playerEntity } from '../characters/playerEntity.js';
@@ -242,7 +246,9 @@ export function createOnlineWorld(shared) {
     const cell = isCellRoom(shared.online.room);
     if (!cell && (!shared.online.isHost() || !isWorldRoom(shared.online.room))) return false;
     // With nobody else in the room the stream is quiet and its next frame is owed full, so a joiner sees all.
-    if (shared.online.othersHere === 0) { shared._foesFullAt = -Infinity; return false; }
+    // A raid I run or have kills in still streams: the relay credits raid kills only up to the raider corpses it
+    // sees in these frames, so a quiet stream would leave the raid open and spawning until it timed out.
+    if (shared.online.othersHere === 0 && !(cell && raidWireWord())) { shared._foesFullAt = -Infinity; return false; }
     if (now - shared._foesSentAt < FOES_MS) return false;
     shared._foesSentAt = now;
     const full = now - shared._foesFullAt >= FOES_FULL_MS;
@@ -316,7 +322,7 @@ export function createOnlineWorld(shared) {
   const dungeonAuthority = (now = performance.now()) => !(shared.online?.room && isWorldRoom(shared.online.room) && shared.online.status === 'open' && shared.online.host && !shared.online.isHost() && seatClock.live(now));
 
   const ROOM_HOLD_MS = 500;
-  const ONLINE_LOOK_CHECK_MS = 1000;
+  const ONLINE_LOOK_CHECK_MS = 250;
 
   // One shared minter caches no token, so each socket mints a fresh one, as the relay's spend-once rule needs.
   // Each mint's answer names this device's player, and every live session adopts it.
@@ -1473,6 +1479,14 @@ export function createOnlineWorld(shared) {
   const PEER_FLINCH_S = 0.25;
   const peerHurtAge = (id) => { const t = shared.peerHurtAt.get(id); return t == null ? Infinity : performance.now() / 1000 - t; };
   const peerFlashOf = (id) => hitFlashStrength(peerHurtAge(id));
+  const skinPuff = createSkinSwapPuff({ renderer, effects: () => shared.modes?.liveHitEffects?.() ?? hitEffects });
+  const ownPuff = createOwnPuffGate();
+  const skinPuffFrame = (list, dt) => {
+    for (const d of list) if (d._skinSwapAt > (d._skinPuffAt ?? 0) && d.shown) { d._skinPuffAt = d._skinSwapAt; skinPuff.at(shared.onlineToScene(d.shown), CAPSULE_HEIGHT); }
+    const mine = lookSkinId();
+    if (ownPuff.step(mine, lookSkinKnown(), !!mine && skinArtState(mine) === 'ready')) skinPuff.at(player.pos, CAPSULE_HEIGHT);
+    skinPuff.frame(dt);
+  };
   const peerFlashFrame = () => {
     for (const id of [...shared.peerHurtAt.keys()]) {
       const age = peerHurtAge(id);
@@ -1656,7 +1670,7 @@ export function createOnlineWorld(shared) {
       // Out of the seat a realm character still saves as it plays: the service's lease, not the seat,
       // decides whose save lands.
       checkpointWhenDue(now, shared._checkpointAt, realmSession, () => onlineCheckpoint());
-      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
+      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); skinRidersFor(renderer).destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
     }
     if (townTalk.overlay instanceof DeathScreen || shared.modes?.deathUp?.()) {
       if (shared._deathWasOnline == null) shared._deathWasOnline = _onlineWorldSession();
@@ -1681,11 +1695,12 @@ export function createOnlineWorld(shared) {
         const rez = shared.social?.acct && madeRuleHere('resurrect') !== 'refused' && hourRezOpen() ? rezFor(shared.social.others(), shared.social.acct, shared._rezSeen) ?? shared.legacyHost?.raised() ?? null : null;
         if (rez && shared.legacyHost?.raise(rez) !== false) { resurrectInPlace(rez); return; }
       }
-      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
+      shared.peerBodies.destroy(); shared.remotePlayers.sync([], shared.onlineToScene); shared.peerRiders?.destroy(); skinRidersFor(renderer).destroy(); shared.peerWalkers?.destroy(); peerCandlesFrame([], dt); return;
     }
     shared._rezSeen = null;
     tavernSocial.frame();
     playerFestivals.frame();
+    shared.written?.frame();   // WRITTEN WORLD: notes in the room, the region's gossip
     rescueLink.frame();
     checkpointWhenDue(now, shared._checkpointAt, realmSession, () => onlineCheckpoint());
     const mode = shared.modes?.mode ?? 'exterior';
@@ -1761,6 +1776,8 @@ export function createOnlineWorld(shared) {
       ...poseHandsOf(rig.playerWeapon.usingRightHand, rig.swing.hand),
       wb: (() => { const l = liveLycanthropy(playerEntity); return l?.isTransformed ? (l.infectionType | 0) || undefined : undefined; })(),
       ...tavernSocial.poseField(),
+      ...(shared.talk?.poseField() ?? {}),   // BUNNYFALL RP-TALK: typing dots
+      ...rpPoseField(),
       ef: effectVfxBits(playerEntity) || undefined,
       cv: lookConcealBits(playerEntity) || undefined,
       hl: waistLanternPoseBit(playerEntity.lightSource),
@@ -1848,6 +1865,7 @@ export function createOnlineWorld(shared) {
     // The rider layer draws mounted and beast-form peers first, so bodies and dolls below draw nothing for them.
     const skinnedPeer = (d) => !(d.shown?.wb | 0) && peerWearsSkin(d);
     const bare = seen.filter((d) => !skinnedPeer(d));
+    skinRidersFor(renderer).sync(tvGrow ? [] : seen.filter(skinnedPeer), shared.onlineToScene, dt, { conceal: veilOf });
     shared.peerRiders.sync(bare, shared.onlineToScene, { eye: peerEye, right: peerRight, dt, defer: (d) => peerIsWolf(d.shown), yields: peerRidesIn3d, conceal: veilOf, grow: tvGrow });
     const afoot = bare.filter((d) => (peerRidesIn3d(d) || !shared.peerRiders.isRiding(d.id)) && !d.shown?.wb || (peerIsWolf(d.shown) && !d.shown.rd));
     shared.peerBodies.sync(afoot, shared.onlineToScene, dt, player.pos, { priority: (id) => !!shared.social?.isPartyPeer(id), conceal: veilOf });
@@ -1867,7 +1885,8 @@ export function createOnlineWorld(shared) {
       for (const acct of [..._partyBodies]) if (!others.some((m) => m.acct === acct)) { _partyBodies.delete(acct); shared.remotePlayers.partyForget(acct); }
     }
     if (shared.online.room) shared.remotePlayers.keepCorpses((r) => r === shared.online.room || ((isWorldRoom(r) || isCellRoom(r)) && (isWorldRoom(shared.online.room) || isCellRoom(shared.online.room))));
-    shared.remotePlayers.sync(visiblePeers, shared.onlineToScene, { bodyHeight: (id) => shared.peerRiders.heightOf(id) || shared.peerBodies.heightOf(id) || shared.peerWalkers.heightOf(id), dt, eye: shared.travelView?.eye ?? player.pos, poseAgeMs: (p) => shared.online.poseAgeMs(p), conceal: veilOf, hidden: (id) => _hiddenPeers.has(id), grow: tvGrow, room: drawable });
+    shared.remotePlayers.sync(visiblePeers, shared.onlineToScene, { bodyHeight: (id) => shared.peerRiders.heightOf(id) || shared.peerBodies.heightOf(id) || shared.peerWalkers.heightOf(id), dt, eye: shared.travelView?.eye ?? player.pos, poseAgeMs: (p) => shared.online.poseAgeMs(p), conceal: veilOf, hidden: (id) => _hiddenPeers.has(id), grow: tvGrow, room: drawable, seat: (id) => skinRidersFor(renderer).seatOf(id) });
+    skinPuffFrame(visiblePeers, dt);
     peerFlashFrame();
   };
   // A cast count that moves on a peer seen last frame is one cast; a peer not seen then is re-read silently,
@@ -1961,7 +1980,7 @@ export function createOnlineWorld(shared) {
       layer: shared.nameLayer, log: shared.chatLog, colorOf: (id) => shared.social?.colorOf(id) ?? null, blocked,
       renderer, font: townTalk.font, scale, hudScale: enhancedHudScale(),
       extra: noticeCountPoints,
-      mask: (p) => { const q = shared.wildNameMask(p); return q ? performingTag(q, (id) => shared.online?.peers?.get(id)?.shown ?? null) : q; },
+      mask: (p) => { const q = shared.wildNameMask(p); return q ? rpNameTag(performingTag(q, (id) => shared.online?.peers?.get(id)?.shown ?? null)) : q; },
     });
     if (covered) { sayNetStatus(null); return; }
     sayNetStatus(shared.online?.statusLine());

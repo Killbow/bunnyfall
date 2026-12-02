@@ -120,6 +120,8 @@ export const ONLINE_ROOM_MOD_KEYS = Object.freeze({
   // the rest of Handheld Torches stays each player's own (ONLINE_PLAYERS_OWN_MODS).
   'handheld-torches': Object.freeze({ 'Throwing.Accuracy': 50, 'Throwing.Duration': 3, 'Throwing.Magnitude': Object.freeze([1, 2]) }),
   // The host streams the dungeon's monsters to everyone and loot changes hands, so these mods are the room's.
+  // Every client lays the same traps on the same markers, so a shared dungeon's traps are the room's.
+  'dungeon-traps': Object.freeze({ Enabled: true }),
   meanerMonsters: Object.freeze({ Enabled: true }),
   pcaao: Object.freeze({ Enabled: true }),
   'daggerfall-enemy-expansion': Object.freeze({ Enabled: true }),
@@ -164,6 +166,7 @@ export const ONLINE_PLAYERS_OWN_MODS = [
 // Online every key of these mods reads its shipped default, except keys listed here, which stay the player's.
 export const ONLINE_WHOLE_MODS = Object.freeze({
   meanerMonsters: Object.freeze([]),
+  'dungeon-traps': Object.freeze([]),
   pcaao: Object.freeze([]),
   'daggerfall-enemy-expansion': Object.freeze([]),
   unleveledLoot: Object.freeze([]),

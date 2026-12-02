@@ -24,7 +24,7 @@ export function openCamp(/** @type {any} */ deps) {
   portrait.src = new URL('art/bunnyfall-npcs/Nareli.png', APP_ROOT).href; portrait.alt = '';
   title.append(el('h2', CAMP_NAME), el('p', `${CAMP_TITLE} · ${HOLD_NAME}`));
   heading.append(portrait, title, closeButton);
-  const intro = el('p', "Theja keeps the ledger; I keep the plans. The camp can raise one thing at a time, and I would rather you chose than I. Each account has one vote, and it stays cast.");
+  const intro = el('p', "Theja keeps the ledger; I keep the plans for the outpost. We can raise one thing at a time, and I would rather you chose than I. Each account has one vote, and it stays cast.");
   const list = el('div', null, 'hold-content'), note = el('p', null, 'hold-message');
   note.setAttribute('role', 'status');
   win.append(heading, intro, list, note); shell.append(win); document.body.append(shell); closeButton.focus();

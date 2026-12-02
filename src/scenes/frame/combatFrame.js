@@ -18,6 +18,7 @@ import { playerArrowHitFoe } from '../../combat/arrowFlight.js';
 import { SHAFT_REACH_M, underwaterLookUniforms } from '../../world/underwaterLook.js';
 import { SKILLS, tallySkill } from '../../characters/skills.js';
 import { sunDirection } from '../../world/worldClock.js';
+import { engineBossArrow, engineBossBoxes, engineBossSwing } from '../../systems/engineFall/engineBossHits.js';
 
 /** @param {any} shared */
 export function createCombatFrame(shared) {
@@ -54,8 +55,8 @@ export function createCombatFrame(shared) {
       foeTargets: [...[...exteriorFoes.foes, ...cityGuards.guards]
         .filter((t) => !t.dead && t.ai).map((t) => ({ feet: t.ai.feet, ref: t })), ...duelArrowTargets()],
       onFoeHit: (m, t) => (t?.duel ? undefined : exteriorFoes.arrowHitFoe(m, t)),
-      boxTargets: shared.serpentHost?.handBoxes?.() ?? null,
-      onPlayerArrowHitBox: (m, t) => serpentArrowOn(m, t),
+      boxTargets: engineBossBoxes(shared.serpentHost?.handBoxes?.() ?? null),
+      onPlayerArrowHitBox: (m, t) => (t?.engine ? engineBossArrow(m) : serpentArrowOn(m, t)),
       onPlayerArrowHitFoe: (m, t) => (t?.duel ? duelStrikeOut('arrow', m.weapon ?? null, null, m.drawMs ?? weaponRig.playerWeapon?.lastDrawMs ?? 0, t.id, { off: !!weaponRig.playerWeapon?.isOffHandItem?.(m.weapon) }) : playerArrowHitFoe(m, t, {
         playerEntity, playerWeapon: weaponRig.playerWeapon, playerFeet: player.pos,
         dealDamage: (f, d) => (cityGuards.guards.includes(f)
@@ -112,7 +113,9 @@ export function createCombatFrame(shared) {
           tallySwingSkills(playerEntity, weaponRig.playerWeapon.weapon, weaponRig.playerWeapon.blowWeight);
           surfacePlayer();
         } else if (!cityGuards.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })) {
-          if (exteriorFoes.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })) {
+          if (exteriorFoes.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })
+            // the Orrery Heart takes ability blows as the gate's boss does; only a duel keeps them out
+            || engineBossSwing(weaponRig.playerWeapon, cam.pos, lookFwd, makeInView(proj, view, multiply))) {
             tallySwingSkills(playerEntity, weaponRig.playerWeapon.weapon, weaponRig.playerWeapon.blowWeight);
             surfacePlayer();
           } else if (!abilityBlow)

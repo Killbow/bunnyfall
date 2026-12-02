@@ -7,6 +7,7 @@ parent: sifrit-forbidden-one-overview
 files:
   - src/systems/sifrit/sifritArenaLaw.js
   - src/systems/sifrit/sifritArenaHost.js
+  - src/systems/sifrit/sifritRiftSpot.js
   - src/systems/sifrit/sifritScript.js
   - src/systems/sifrit/sifritDirector.js
   - src/systems/sifrit/sifritFx.js
@@ -22,11 +23,12 @@ tables: []
 related:
   - elite-dungeon-summon-and-cleanse
 invariants:
-  - "When an elite hall's defenders are down, `edFight` calls `deps.portal` instead of standing her, and `sifritArenaHost.open` opens a crack (`sifritCrackOpen`, drawn by `sifritCrackPass.js`) `PORTAL_AHEAD_M = 5` m ahead; walking into it once about 90% open sets `pendingSifritArena`, the next frame exits the hall and `enterSifritArena` builds the court (`SIFRIT_ARENA_LOCATION_ID = 0x7ffff600`, a flat disc of `ARENA_R = 25` m)."
+  - "When an elite hall's defenders are down, `edFight` calls `deps.portal` instead of standing her, and `sifritArenaHost.open` opens a crack (`sifritCrackOpen`, drawn by `sifritCrackPass.js`) where `sifritRiftSpot` finds open floor on the hall's collider: `PORTAL_AHEAD_M = 5` m ahead if the chest-height line is clear, else turning through 16 bearings and nearer (4, 3, 2.2 m), else the most open bearing, sized to the walls and ceiling (2..4 m wide, 2.4..5 m tall); walking into it once about 90% open sets `pendingSifritArena`, the next frame exits the hall and `enterSifritArena` builds the court (`SIFRIT_ARENA_LOCATION_ID = 0x7ffff600`, a flat disc of `ARENA_R = 25` m)."
   - "`prepareSifritCourtView` renders the real court (mesh, torches, her sprite) into an offscreen target through `renderer.portalViewFrame` before the world pass; the crack samples it."
   - "The court's location copies the hall's `eliteDungeon` record, so the summon, kill tally and cleanse claim treat it as that hall, and `edFoeStood` adds no elite scaling there."
   - "Her blows are `sifritScript.js` mechanics played by `sifritDirector.js` in the court (`'court'`) and round where she stood in the open world (`'open'`); she does not melee, holds her ground (`sifritStill`), and since R4.4 every blow on her meets her per-fighter budget (`bossBudgetTake`); `guardSifritHealth` still limits any other drop of her own copy's health to `SIFRIT_HIT_CAP` (2% of her health). Her health is `sifritHpFor(players)`."
 traps:
+  - "A spot ahead with no wall check lands in rock in a small dungeon's corridors, out of everyone's reach until it reopens (`PORTAL_REOPEN_MS`, 200 s): keep the rift's spot on `sifritRiftSpot`. Without a collider (the open world) it is still 5 m ahead."
   - "A zone's `magic: true` (Void, Twist, Twisted Iron) reaches `deps.hurt(share, magic)` but the host's `hurt` reads only the share: every zone lands as a raw share of maximum health through `hurtPlayer` (no resistance, reflection or absorption). Owner decision D19 keeps it so (ENM-17); passing `{ magic }` to `hurtPlayer` alone would change nothing, a magic rule needs its own arm there."
   - "Each client plays its own copy of the script from when it first sees her and judges only its own player, so peers' timelines can drift."
   - "The relay room is `dungeon:m<mapId>` from `sifritArenaMapId(px, py)`; leaving or winning lands players at the hall's door outside."

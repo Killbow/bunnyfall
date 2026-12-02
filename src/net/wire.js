@@ -4,8 +4,10 @@ import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
+import { storyIn } from './storytellerLaw.js';   // BUNNYFALL RP: the storyteller's tools
 import { FACE_INDEX_MAX } from '../characters/roxArgonians.js';
 import { validStaffEventIn } from './staffEvent/staffEventLaw.js';
+import { validRprIn } from '../rp/rolls/rollLaw.js';   // BUNNYFALL RP-ROLLS
 import { validStaffTeleportIn } from './staffTeleport.js';
 import { validRelayCfgIn } from './relayCfg.js';
 import { HUB_SHARD_ROOMS, isHubShard, HUB_FIND_Q_MAX, REGION_SHARD_ROOMS } from './hubShards.js';
@@ -38,6 +40,8 @@ import { KT_WATCH_WAVES } from './ketch/ketchLaw.js';
 import { validWireAppearance } from './appearanceLaw.js';
 import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
+import { talkPoseOf, talkPoseChanged, talkChatOf } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
+import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
 export { validIliacIn, validIliacOut };
@@ -750,7 +754,11 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // version says so on the console.
 // The mn frame exists only in a mine's own dungeon room, and a page enters a mine once its relay says
 // MINE_RELAY_MIN.
-export const RELAY_VERSION = 'world281';
+// An `ef` frame (Engine Fall) is said only to a relay at ENGINE_RELAY_MIN.
+// A parked royal wagon (kind code 3) and a sixth rider travel only to a relay at ROYAL_WAGON_RELAY_MIN.
+// world282: RP-ROLLS' rpr frame. world284: the relay asks the account service who owns a Royal Caravan
+// (server/src/world/royalDeed.js) and strips the royal kind of an account that owns none.
+export const RELAY_VERSION = 'world284';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -834,6 +842,8 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.st | 0) !== (b.st | 0)
     || (a.tq | 0) !== (b.tq | 0) || (a.bp | 0) !== (b.bp | 0) || (a.tn | 0) !== (b.tn | 0)
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
+    || talkPoseChanged(a, b)
+    || (a.rs | 0) !== (b.rs | 0)
     || conjuredChanged(a, b);
 }
 
@@ -878,7 +888,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -909,6 +919,8 @@ export function validPose(p) {
     ...gatherOf(ga, gb, gm),
     ...tavernOf(tq, bp, tt, tn, tg),
     ...conjuredOf(mt, ew, POSE_BOUND, POSE_Y_BOUND),
+    ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
+    ...rpStatusPose(rs),
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
@@ -1193,6 +1205,11 @@ export function parseClient(text, { hasHello = false } = {}) {
     const r = validStarIn(m);
     return r ? { t: 'star', ...r } : { error: 'bad star' };
   }
+  if (m.t === 'ef') {
+    if (!hasHello) return { error: 'ef before hello' };
+    const r = validEngineIn(m);
+    return r ? { t: 'ef', ...r } : { error: 'bad ef' };
+  }
   if (m.t === 'mn') {
     if (!hasHello) return { error: 'mn before hello' };
     const r = validMineIn(m);
@@ -1297,6 +1314,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     const me = m.me === true ? { me: true } : {};
     if (m.vol !== undefined && m.vol !== 'shout' && m.vol !== 'low') return { error: 'bad chat' };
     if (m.vol !== undefined) me.vol = m.vol;
+    Object.assign(me, talkChatOf(m));   // BUNNYFALL RP-TALK: the speaker's voice and language
     const linked = items ? { items, item: items[0] } : {};
     if (m.ch === undefined) return { t: 'chat', text, ...me, ...linked };
     if (m.ch === 'whisper') {
@@ -1333,6 +1351,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.ch === undefined) return { t: 'roll', ...spec };
     return CHAT_LINE_CHANNELS.includes(m.ch) ? { t: 'roll', ...spec, ch: m.ch } : { error: 'bad roll' };
   }
+  if (m.t === 'rpr') { if (!hasHello) return { error: 'rpr before hello' }; const r = validRprIn(m); return r ? { t: 'rpr', ...r } : { error: 'bad rpr' }; }   // BUNNYFALL RP-ROLLS
   if (m.t === 'say') {
     if (!hasHello) return { error: 'say before hello' };
     const text = typeof m.text === 'string' ? sanitizeChat(m.text) : '';
@@ -1345,6 +1364,7 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (m.c != null && !c) return { error: 'bad narrate' };
     return text ? { t: 'narrate', text, ...(c ? { c } : {}) } : { error: 'bad narrate' };
   }
+  if (m.t === 'story') return hasHello ? (storyIn(m) ?? { error: 'bad story' }) : { error: 'story before hello' };   // BUNNYFALL RP (net/storytellerLaw.js)
   if (m.t === 'stage') {
     if (!hasHello) return { error: 'stage before hello' };
     return m.kind === '' || LIVE_EVENTS.includes(m.kind) ? { t: 'stage', kind: m.kind } : { error: 'bad stage' };
@@ -1654,9 +1674,10 @@ export function validPartyPose(p) {
   out.restCancelFor = idOf(p.restCancelFor);
   out.restCancelAt = finite(p.restCancelAt) ? Math.max(0, Math.round(p.restCancelAt)) : null;
   out.restStartedAt = finite(p.restStartedAt) ? Math.max(0, Math.round(p.restStartedAt)) : null;
+  // `o` is the trip bits (partyTravelLaw.js); 8 is the Homing star (TRIP_HOMING, ROYAL WAGON, world283).
   const tv = p.tv && typeof p.tv === 'object' && !Array.isArray(p.tv) ? p.tv : null;
   if (tv && worldPixelOk(tv.x) && worldPixelOk(tv.y)
-    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 7 && finite(tv.at) && tv.at >= 0) {
+    && Number.isInteger(tv.o) && tv.o >= 0 && tv.o <= 15 && finite(tv.at) && tv.at >= 0) {
     out.tv = { x: tv.x, y: tv.y, o: tv.o, at: Math.round(tv.at), go: finite(tv.go) && tv.go >= 0 ? Math.round(tv.go) : null };
   }
   if (Array.isArray(p.fx)) {
@@ -2162,6 +2183,8 @@ export async function parkKeyOf(sub, c) {
 }
 export const PARK_CHAR_RE = /^[A-Za-z0-9-]{8,64}$/;
 export const PARK_INTERNAL_REG = '/internal/park/registry';
+// A registry room answers its `reg`, a cell room one owner's park record (server/src/world/royalRoomGate.js).
+export const PARK_INTERNAL_READ = '/internal/park/read';
 export const PARK_INTERNAL_DROP = '/internal/park/drop';
 export const PARK_CELL_MAX = 32;
 export const PARK_ACCOUNT_MAX = 4;
@@ -2178,7 +2201,7 @@ export const LOOK_HZ_MAX = 0.5;
 export const LOOK_MIN_MS = 1000 / LOOK_HZ_MAX;
 export const lookGate = (bucket, now) => tokenGate(bucket, now, LOOK_HZ_MAX, 1);
 
-export const PARK_WAGON_KINDS_MAX = 2;
+export const PARK_WAGON_KINDS_MAX = 3;
 export const PARK_WAGON_LOOK_MAX = 1295;
 export const HORSE_LOOK_MAX = 6881279;
 // The last index of HOME_ENTRIES in homeLaw.js, which is the guild's entry.
@@ -3222,6 +3245,77 @@ export const STAR_RC_PREFIX = 'starrc:';
 export const starReceiptKeyOf = (acct) => `${STAR_RC_PREFIX}${acct}`;
 export const STAR_RC_KEEP = 9;
 export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
+
+// BUNNYFALL (2026-12-01, engine fall): the `ef` frame. In the social room a client proposes the fall's site (`call`)
+// and asks for it (`site?`); in the cell room it says its words to the fall's ledger and strikes the boss (`hit`).
+// The relay sends `site`, `st`, `cast` and `rc`, and only to a socket that has said an `ef` frame itself.
+// This module imports no law, so these bounds are written again and held equal to net/engineFall/.
+export const ENGINE_RELAY_MIN = 282;
+export const relaySupportsEngine = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ENGINE_RELAY_MIN; };
+// ROYAL_RELAY_MIN already names the Royal Tourney's floor (148), so the wagon's floor carries the word wagon.
+export const ROYAL_WAGON_RELAY_MIN = 283;
+export const relaySupportsRoyal = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= ROYAL_WAGON_RELAY_MIN; };
+export const ENGINE_HZ_MAX = 8;
+export const ENGINE_RELAY_BURST = 16;
+export const engineRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, ENGINE_HZ_MAX, ENGINE_RELAY_BURST);
+export const ENGINE_IN_KINDS = Object.freeze(['call', 'site?', 'in', 'out', 'here', 'kill', 'clear', 'hit']);
+export const ENGINE_OUT_KINDS = Object.freeze(['site', 'st', 'cast', 'rc']);
+// EF_WAVES and EF_LEVEL_MAX in engineFallLaw.js.
+export const ENGINE_WAVES_WIRE_MAX = 4;
+export const ENGINE_LEVEL_WIRE_MAX = 60;
+export const ENGINE_HIT_WIRE_MAX = 100_000;
+export const ENGINE_COUNT_MAX = 64;
+export const ENGINE_KILLS_MAX = 9999;
+export const ENGINE_HP_MAX = 1e9;
+export const ENGINE_CASTS_MAX = 64;
+// ENGINE_PATTERNS keys in enginePatterns.js; EF_NODES nodes; an aim lies within the circle's shard range.
+export const ENGINE_CAST_KEYS = Object.freeze(['ring', 'spiral', 'lanes', 'aimed', 'slam']);
+export const ENGINE_NODES = 8;
+export const ENGINE_AIM_MAX_M = 64;
+// EF_PHASES (8) and EF_BOSS_PHASES (5) in the ledger and boss laws.
+export const ENGINE_PHASE_MAX = 7;
+export const ENGINE_BOSS_PHASE_MAX = 4;
+// ENGINE_RECEIPT_MAX and ENGINE_RECEIPT_V in engineFall/engineReceipt.js.
+export const ENGINE_RECEIPT_WIRE_MAX = 512;
+const ENGINE_RECEIPT_RE = /^n1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+const engineN = (n) => Number.isSafeInteger(n) && n >= 0 && n < 2 ** 31;
+const engineWhere = (m) => engineN(m.n) && intIn(m.px, 0, 999) && intIn(m.py, 0, 499);
+const engineMs = (v) => Number.isSafeInteger(v) && v >= 0;
+export function validEngineIn(m) {
+  if (!m || typeof m !== 'object' || !ENGINE_IN_KINDS.includes(m.k)) return null;
+  if (m.k === 'site?') return engineN(m.n) ? { k: 'site?', n: m.n } : null;
+  if (!engineWhere(m)) return null;
+  const at = { k: m.k, n: m.n, px: m.px, py: m.py };
+  if (m.k === 'in') return intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) ? { ...at, lv: m.lv } : null;
+  if (m.k === 'kill' || m.k === 'clear') return intIn(m.w, 1, ENGINE_WAVES_WIRE_MAX) ? { ...at, w: m.w } : null;
+  if (m.k === 'hit') return intIn(m.d, 1, ENGINE_HIT_WIRE_MAX) ? { ...at, d: m.d } : null;
+  return at;
+}
+const engineAim = (a) => a === null || (!!a && typeof a === 'object' && finite(a.x) && finite(a.z) && Math.abs(a.x) <= ENGINE_AIM_MAX_M && Math.abs(a.z) <= ENGINE_AIM_MAX_M);
+function engineCastOut(c) {
+  if (!c || typeof c !== 'object' || !ENGINE_CAST_KEYS.includes(c.key) || !engineMs(c.at) || !intIn(c.seed, 0, 2 ** 32 - 1) || !intIn(c.node, 0, ENGINE_NODES - 1)) return null;
+  if (c.aim !== undefined && !engineAim(c.aim)) return null;
+  const out = { key: c.key, at: c.at, seed: c.seed, node: c.node };
+  return c.aim === undefined ? out : { ...out, aim: c.aim && { x: c.aim.x, z: c.aim.z } };
+}
+export function validEngineOut(m) {
+  if (!m || typeof m !== 'object' || !ENGINE_OUT_KINDS.includes(m.k)) return null;
+  if (m.k === 'rc') return typeof m.r === 'string' && m.r.length <= ENGINE_RECEIPT_WIRE_MAX && ENGINE_RECEIPT_RE.test(m.r) ? { k: 'rc', r: m.r } : null;
+  if (!engineWhere(m)) return null;
+  const at = { n: m.n, px: m.px, py: m.py };
+  if (m.k === 'site') return { k: 'site', ...at };
+  if (m.k === 'cast') {
+    if (!Array.isArray(m.casts) || m.casts.length > ENGINE_CASTS_MAX) return null;
+    const casts = m.casts.map(engineCastOut);
+    return casts.every(Boolean) ? { k: 'cast', ...at, casts } : null;
+  }
+  if (!intIn(m.p, 0, ENGINE_PHASE_MAX) || !engineMs(m.at) || !intIn(m.w, 0, ENGINE_WAVES_WIRE_MAX) || !intIn(m.wz, 0, ENGINE_COUNT_MAX)) return null;
+  if (!intIn(m.lv, 1, ENGINE_LEVEL_WIRE_MAX) || !intIn(m.kn, 0, ENGINE_KILLS_MAX) || !intIn(m.nf, 0, ENGINE_COUNT_MAX) || (m.me !== 0 && m.me !== 1) || (m.ow !== 0 && m.ow !== 1)) return null;
+  const st = { k: 'st', ...at, p: m.p, at: m.at, w: m.w, wz: m.wz, lv: m.lv, kn: m.kn, nf: m.nf, me: m.me, ow: m.ow };
+  if (m.bp === undefined) return st;
+  if (!intIn(m.bp, 0, ENGINE_BOSS_PHASE_MAX) || !engineMs(m.ba) || !intIn(m.mx, 1, ENGINE_HP_MAX) || !intIn(m.hp, 0, m.mx) || !intIn(m.sky, 0, 99) || !intIn(m.sp, 0, 3) || !engineMs(m.ha)) return null;
+  return { ...st, bp: m.bp, ba: m.ba, hp: m.hp, mx: m.mx, sky: m.sky, sp: m.sp, ha: m.ha };
+}
 
 export const OW_KINDS = Object.freeze(['sp', 'dg', 'gr']);
 export const OW_WORD_IDS_MAX = 8;

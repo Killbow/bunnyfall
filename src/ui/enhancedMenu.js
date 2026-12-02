@@ -10,6 +10,7 @@ import { entryTarget, targetWords, WHERE_TEXT } from './questLens.js';
 import { questTracker, followOn, trackButton } from './questTracker.js';
 import { closeOnOutsideTap } from './enhancedOverlays.js';
 import { drawTutorialsPane, releaseTutorialsPane } from './tutorialsPane.js';
+import { drawRoleplayPane } from './rp/roleplayPane.js';   // BUNNYFALL RP tab
 import { drawShotsPane, releaseShotsPane } from './shotsPane.js';
 import { COMBAT_PREVIEW_PRESET } from '../combat/abilities/progress.js';
 import { PLAYABLE_RACE_TEMPLATES } from '../characters/races.js';
@@ -3585,7 +3586,7 @@ function appendPxFoot(home) {
 }
 let footObs = /** @type {ResizeObserver|null} */ (null);
 
-const PAUSE_TABS = Object.freeze([['quests', 'Quests'], ['stats', 'Stats'], ['growth', 'Growth'], ['craft', 'Crafting'], ['holdings', 'Holdings'], ['family', 'Family'], ['tutorials', 'Tutorials'], ['system', 'System']]);
+const PAUSE_TABS = Object.freeze([['quests', 'Quests'], ['stats', 'Stats'], ['growth', 'Growth'], ['craft', 'Crafting'], ['holdings', 'Holdings'], ['family', 'Family'], ['roleplay', 'Roleplay'], ['tutorials', 'Tutorials'], ['system', 'System']]);
 export const PAUSE_TAB_IDS = Object.freeze(PAUSE_TABS.map(([id]) => id));
 const pauseTabShown = (id) => (id !== 'family' || familyTabShown()) && (id !== 'craft' || craftTabShown());
 const PAUSE_TEXT = Object.freeze({
@@ -3595,6 +3596,7 @@ const PAUSE_TEXT = Object.freeze({
   craft: () => t('pause.tab.craft', 'Crafting'),
   holdings: () => t('pause.tab.holdings', 'Holdings'),
   family: () => t('pause.tab.family', 'Family'),
+  roleplay: () => t('pause.tab.roleplay', 'Roleplay'),
   tutorials: () => t('pause.tab.tutorials', 'Tutorials'),
   system: () => t('pause.tab.system', 'System'),
   character: () => t('pause.stats.character', 'Character'),
@@ -3621,7 +3623,7 @@ function pauseWindow() {
   win.append(tabs);
 
   const body = el('div', 'px-body');
-  ({ quests: pauseQuests, stats: pauseStats, growth: pauseGrowth, craft: pauseCraft, holdings: pauseHoldings, family: pauseFamily, tutorials: drawTutorialsPane, system: pauseSystem })[pauseTab](body);
+  ({ quests: pauseQuests, stats: pauseStats, growth: pauseGrowth, craft: pauseCraft, holdings: pauseHoldings, family: pauseFamily, roleplay: pauseRoleplay, tutorials: drawTutorialsPane, system: pauseSystem })[pauseTab](body);
   if (pauseTab === 'growth' || pauseTab === 'craft') win.classList.add('px-win-growth');
   win.append(body);
   return win;
@@ -3665,6 +3667,9 @@ function pauseHoldings(body) {
   wrap.append(detail);
   body.append(wrap);
 }
+
+// BUNNYFALL RP tab: every social and roleplay feature in one place (ui/rp/roleplayPane.js).
+const pauseRoleplay = (body) => drawRoleplayPane(body, render, { el, divider: pxDivider, door: (fn) => handoff(fn, (r) => r !== false) });
 
 function pauseFamily(body) {
   const wrap = el('div', 'px-journal');
@@ -3742,14 +3747,28 @@ function pxMeter(now, max, tone) {
   return wrap;
 }
 
-function skillMeter(v, mastered = false) {
-  const wrap = pxMeter(Math.min(v, 100), 100, 'thin');
+// The trained skill fills the bar; what gear, folds or a racial override add runs on in silver (px-boost), and what a
+// penalty takes is the trained bar's end in dim red (px-drain).
+function skillMeter(trained, mastered = false, total = trained) {
+  const lo = Math.min(trained, total), hi = Math.max(trained, total);
+  const pct = (n) => Math.max(0, Math.min(100, n));
+  const mod = (meter, from, to) => {
+    if (!(pct(to) > pct(from))) return;
+    const s = el('div', `px-fill px-skillmod ${total > trained ? 'px-boost' : 'px-drain'}`);
+    s.style.left = `${pct(from)}%`;
+    s.style.width = `${pct(to) - pct(from)}%`;
+    meter.append(s);
+  };
+  const wrap = pxMeter(Math.min(lo, 100), 100, 'thin');
+  wrap.classList.add('px-skillbar');
+  mod(wrap, lo, hi);
   if (!mastered) return wrap;
   const box = el('div', 'px-skillmeter');
   const over = el('div', 'px-meter px-over');
   const fill = el('div', 'px-fill px-overfill');
-  fill.style.width = `${Math.max(0, Math.min(100, v - 100))}%`;
+  fill.style.width = `${pct(lo - 100)}%`;
   over.append(fill);
+  mod(over, lo - 100, hi - 100);
   for (const at of [25, 50, 75]) { const t = el('div', 'px-tick'); t.style.left = `${at}%`; over.append(t); }
   box.append(wrap, over);
   return box;
@@ -4023,7 +4042,7 @@ function statsSkills(detail, m) {
       const top = el('div', 'px-mtop');
       const mastered = !!m.master?.isMastered?.(id);
       top.append(el('span', mastered ? 'k px-mastered' : 'k', `${mastered ? '\u25c6 ' : ''}${SKILL_NAMES[id] ?? t('pause.skills.unknown', 'Skill {id}', { id })}`), el('span', 'v', m.skillText ? m.skillText(id) : String(m.skill(id))));
-      r.append(top, skillMeter(m.skillBase ? m.skillBase(id) : m.skill(id), mastered));
+      r.append(top, skillMeter(m.skillBase ? m.skillBase(id) : m.skill(id), mastered, m.skill(id)));
       const tick = m.progress ? skillTickText(m.progress(id, ownMinutes())) : '';
       if (tick) r.append(el('div', 'px-skilltick', tick));
       grid.append(r);

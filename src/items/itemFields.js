@@ -138,9 +138,10 @@ export const ITEM_FIELDS = Object.freeze({
   selfMended: int({ min: 0 }),
   uid: str(),
   acquired: bool(),
-  wagonKind: oneOf(['cart', 'openWagon', 'caravan']),
+  wagonKind: oneOf(['cart', 'openWagon', 'caravan', 'royal']),
   wagonLook: rec((l) => Object.keys(l).every((k) => ['o', 'w', 'f', 'c'].includes(k) && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < 6)),
   wagonEntry: oneOf(['private', 'party', 'public', 'guild']),
+  wagonPick: bool(),   // BUNNYFALL CHOOSE-WAGON: the wagon in use when several are owned (travel/wagonChoice.js)
   horseCoat: int({ min: 1, max: 6 }),
   horsePattern: int({ min: 1, max: 4 }),
   horseLegs: int({ min: 1, max: 2 }),
@@ -150,6 +151,8 @@ export const ITEM_FIELDS = Object.freeze({
   appearance: rec(validAppearanceField),
   craftMods: rec(validCraftMods),
   heirloom: rec(validHeirloom),
+  // BUNNYFALL: where an overland trade crate was bought, region * 1e6 + py * 1000 + px (trade/overland/landGoods.js packFrom).
+  tradeFrom: int({ min: 0, max: 61_999_999 }),
 });
 
 export const ITEM_FIELD_NAMES = Object.freeze(Object.keys(ITEM_FIELDS));

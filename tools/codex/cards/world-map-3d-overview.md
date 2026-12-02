@@ -1,0 +1,53 @@
+---
+slug: world-map-3d-overview
+title: "World Map 3D: the Bay as a Small Copy of the World, Layers and Route Planner"
+domain: ui
+kind: overview
+parent: null
+files:
+  - src/ui/worldMap3d/worldMapWindow.js
+  - src/ui/worldMap3d/worldMapData.js
+  - src/ui/worldMap3d/worldMapGl.js
+  - src/ui/worldMap3d/worldMapArt.js
+  - src/ui/worldMap3d/worldMapTexture.js
+  - src/ui/worldMap3d/worldMapCamera.js
+  - src/ui/worldMap3d/worldMapRoute.js
+  - src/ui/worldMap3d/worldMapMarks.js
+  - src/ui/worldMap3d/worldMapLayers.js
+  - src/ui/worldMap3d/worldMapDoor.js
+  - src/ui/worldMap3d/worldMapStyle.js
+  - tools/worldMap3d.test.mjs
+routes: []
+tables: []
+related:
+  - held-map-overview
+  - overland-trade-overview
+  - travel-view-overworld-overview
+invariants:
+  - "The travel key opens the World Map first when worldMap3dWorn() (enhanced skin, pref worldMap3d not false, no ?worldmap=held, WebGL2); a gotoPlace, quest pins, carriages and portal stones still open the Held Map."
+  - "The pref only picks which map comes first: the World Map's Parchment map button and the Held Map's 3D map button (heldMapExtras, shown while worldMap3dOffered) each reopen the travel key on the other once (worldMapThisOpen)."
+  - "It is built from the deps of the Held Map (buildTravelMapWindow with extra.worldMap) plus worldMapExtras: one set of marks, no second data path."
+  - "Heights read the woods of the host through the far ring law: ringHeight(byte, landforms, cliffFadeAt) relative to sea, / TERRAIN_SIZE * MAP_RELIEF (24)."
+  - "Places obey checkLocationDiscovered; undiscovered ones are never drawn, labelled, searched or routed to."
+  - "Travel stays with the Held Map: Set out reopens it with gotoPlace { siteDetails }; reopening waits while townTalk.overlayActive."
+  - "Ground tiles and tree flats are decoded at runtime from ARENA2 through textureArchive(); nothing ships."
+traps:
+  - "The route Dijkstra keeps distances in Float64: a Float32 store rounds 1.414 down and every diagonal step is skipped as stale."
+  - "The slab under the map must sit below the deepest sea (-0.068 * MAP_RELIEF) or it covers the water."
+  - "Card text in held-map-overview that forbids a 3D map recorded the previous owner's choice; the current owner overruled it (2026-12-02)."
+tags:
+  - world-map
+  - map
+  - webgl
+  - travel
+  - trade
+---
+
+# World Map 3D
+
+The map behind the travel key in the enhanced skin: the real Iliac Bay drawn as a small copy of the world (the ground
+tiles of each climate, standing tree flats, stand-in houses, the far ring relief), in 3D or flat. Layers in five groups with
+presets, an "Across the Bay" list of raids, festivals, gates, the blight, party, quests, rumours and dangerous roads, and
+a journey card: the Basic Roads route, fast-travel days on foot, horse and ship by the travel law, and notes along the way
+folded to what matters. "Set out" hands the place to the travel card of the Held Map; "Parchment map" opens the Held Map.
+Its own WebGL2 canvas (`worldMapGl.js`), freed on close. Design: `docs/superpowers/specs/2026-12-02-world-map-3d-design.md`.
