@@ -141,6 +141,7 @@ export const ITEM_FIELDS = Object.freeze({
   wagonKind: oneOf(['cart', 'openWagon', 'caravan', 'royal']),
   wagonLook: rec((l) => Object.keys(l).every((k) => ['o', 'w', 'f', 'c'].includes(k) && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < 6)),
   wagonEntry: oneOf(['private', 'party', 'public', 'guild']),
+  wagonPick: bool(),   // BUNNYFALL CHOOSE-WAGON: the wagon in use when several are owned (travel/wagonChoice.js)
   horseCoat: int({ min: 1, max: 6 }),
   horsePattern: int({ min: 1, max: 4 }),
   horseLegs: int({ min: 1, max: 2 }),

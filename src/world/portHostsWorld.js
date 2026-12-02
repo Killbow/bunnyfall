@@ -9,7 +9,7 @@ import { hubAtMapId } from './regionHubs.js';
 export function createPortHostsWorld(shared) {
   const {
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
-    mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk, tradeHost,
+    chooseWagonAtYard, mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk, tradeHost,
     uploadRecordFrame, walkMode, regionHubs,
   } = shared;
   shared.merchantYards = createMerchantYards({
@@ -36,6 +36,7 @@ export function createPortHostsWorld(shared) {
     open: (site, mode, name) => shared.modes?.openYardTrade?.(site.kind, site.regionIndex, mode, name, site.mapId) ?? false,
     say: (text) => townTalk.say(text), midText: (text) => setMidScreenText(text),
     mend: () => mendAtYard(),
+    chooseWagon: () => chooseWagonAtYard(),   // BUNNYFALL CHOOSE-WAGON
     bench: () => openYardBench(),
     openTrade: (site) => tradeHost?.open(site) ?? false,   // BUNNYFALL: overland trade, the Wagonwright's "Trade goods" row
     capital: (site) => hubAtMapId(regionHubs, site.mapId) != null,   // ROYAL-WAGON: the fourth coach stands at a capital's yard

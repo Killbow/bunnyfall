@@ -7305,7 +7305,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get travelView() { return travelView; },
   });
   const {
-    _portSites, _portT, _wardenT, _yardSites, _yardT, cannonSmoke, climbLighthouse, mendAtYard, openYardBench,
+    _portSites, _portT, _wardenT, _yardSites, _yardT, cannonSmoke, chooseWagonAtYard, climbLighthouse, mendAtYard, openYardBench,
     poiDmCursor, portBatchesInto, portBodies, portGlows, portLightsInto, wardenTownAt,
   } = createYardsPortsWorld({
     _mode, built, cam, canvas, CITY_LIGHT_COLOR_F32, cromwark, csaRuntime, gamePaused, hccRuntimeOn, hudCtx,
@@ -7340,7 +7340,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }));
   createPortHostsWorld({
     _mode, _portSites, _portT, _yardSites, _yardT, built, cam, climbLighthouse, collider, getTexture, hcc, lightsOnAt,
-    mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
+    chooseWagonAtYard, mendAtYard, minuteNow, openShipyard, openYardBench, player, renderer, state, surfaceAt, townTalk,
     tradeHost,   // BUNNYFALL: overland trade
     uploadRecordFrame, walkMode, regionHubs,
     get merchantYards() { return merchantYards; }, set merchantYards(v) { merchantYards = v; },

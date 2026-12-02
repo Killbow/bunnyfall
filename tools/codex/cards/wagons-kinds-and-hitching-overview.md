@@ -22,6 +22,7 @@ tables: []
 replacesBible:
   - "06-Systems/Wagons.md"
 related:
+  - wagons-choose-in-use
   - wagons-open-wagon-riders-and-seats
   - wagons-caravan-room-paint-and-visits
   - wagons-bench-team-and-harness
@@ -31,7 +32,7 @@ related:
   - living-world-ii-wagon-trains-and-caravan-counters
 invariants:
   - "All four kinds are DFU template 93 (TRANSPORT_SMALL_CART). An item's `wagonKind` of 'openWagon', 'caravan' or 'royal' marks it; no mark means the Small Cart. No new templates are added."
-  - "`activeWagonItem` drives the highest-rank wagon in the pack (cart 0, openWagon 1, caravan 2, royal 3). `wagonKgFor` reads that wagon's capacity."
+  - "`activeWagonItem` drives the wagon marked `wagonPick` (chosen at a Wagon Yard, card `wagons-choose-in-use`), else the highest-rank wagon in the pack (cart 0, openWagon 1, caravan 2, royal 3). `wagonKgFor` reads that wagon's capacity."
   - "`worthCeiling` uses the kind's `value` as the base for a marked wagon, so a Caravan is never judged against DFU's value of 150. WEALTH_VERSION = 2 in server-account/src/judge.js moved with this change."
   - "The wire carries the kind as `wk` = its index in WAGON_KIND_ORDER. An unknown code reads as 'cart'."
 traps:
