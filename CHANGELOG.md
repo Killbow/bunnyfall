@@ -3,6 +3,13 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-02
+
+- Fixed: A staff event's boss now appears where the players are fighting, not at the event's pillar far away. A gold beam rises over it and a gold mark on the compass points to it.
+- Fixed: A staff event whose monsters are all gone now calls its boss, so it can no longer hang with no boss.
+- Changed: Staff event messages now show in the Dungeon Master's banner, in the colour the staff pick.
+- New: Staff events can use every enemy in the game, including the Enemy Expansion creatures, Sifrit, the Wererat, the Magebreaker Sentinel and the Cromwark creatures.
+
 ## 2026-12-01
 
 - Fixed: A worn item whose power is "Cast When Held" now counts as used, so a "Health Leech: Unless used daily" (or weekly) drawback on it no longer drains your health forever.
