@@ -5,6 +5,7 @@ import { GLOBAL_SCALE } from '../world/meshReader.js';
 import { EDITOR_FLATS_ARCHIVE } from '../world/rmbFlats.js';
 import { INTERIOR_MARKER } from '../world/interiorLayout.js';
 import { hasWagonRoom } from './wagonKinds.js';
+import { t } from '../ui/textManager.js';
 
 export const CARAVAN_BLOCK = 'CARAVAN [WAGONS2]';
 export const CARAVAN_ROOM_MODEL_ID = -38181;
@@ -34,6 +35,18 @@ export const CARAVAN_TEXT = Object.freeze({
   notHere: 'Your caravan is not here.',
   outside: 'You stand outside the caravan.',
 });
+// ROYAL CARAVAN: a wagon room's words, `CARAVAN_TEXT` itself for any room but the royal one.
+export function wagonRoomText(room) {
+  if (room?.kind !== 'royal') return CARAVAN_TEXT;
+  return Object.freeze({
+    enter: CARAVAN_TEXT.enter,
+    exit: CARAVAN_TEXT.exit,
+    where: t('royal.room.where', 'Your Royal Caravan'),
+    unavailable: t('royal.room.unavailable', 'Your Royal Caravan is unavailable here.'),
+    notHere: t('royal.room.notHere', 'Your Royal Caravan is not here.'),
+    outside: t('royal.room.outside', 'You stand outside the Royal Caravan.'),
+  });
+}
 
 const vec = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e9);
 const angle = (v) => Number.isFinite(v) && Math.abs(v) <= 1e9;

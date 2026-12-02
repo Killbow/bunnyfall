@@ -995,3 +995,65 @@ test('placeOk judges only my own royal room', () => {
   const line = modes.split('\n').find((l) => l.includes('charterClear: (pt) => charterClear(pt),'));
   assert.match(line, /placeOk: \(piece, foot\) => host\.royalWagon\?\.placeOk\?\.\(piece, foot\) \?\? null,/);
 });
+
+// --- Phase C, Task 2: the room's own name and menus ---
+import { wagonRoomText, CARAVAN_TEXT, roomSceneNameOf as sceneOf, turnCaravanScene } from '../src/travel/caravanRoom.js';
+import { caravanRoomEntry as entryOf, createCaravanAccess } from '../src/travel/caravanRoomHost.js';
+import { createDecoratorHome } from '../src/homes/decoratorHome.js';
+
+test('the royal room has its own words, the caravan keeps its own', () => {
+  assert.equal(wagonRoomText({ kind: 'caravan' }), CARAVAN_TEXT);
+  const r = wagonRoomText({ kind: 'royal' });
+  assert.ok(Object.isFrozen(r));
+  assert.deepEqual(Object.keys(r).sort(), Object.keys(CARAVAN_TEXT).sort());
+  for (const [k, v] of Object.entries(r)) if (k !== 'enter' && k !== 'exit') assert.match(v, /Royal Caravan/, k);
+  assert.equal(r.enter, CARAVAN_TEXT.enter);
+  assert.equal(r.exit, CARAVAN_TEXT.exit);
+});
+
+test('the royal room is named Royal Caravan', () => {
+  const desc = (kind) => ({ v: 2, kind, origin: [10, 0, 20], turn: 0, step: [10, 0, 18], yaw: 0 });
+  assert.equal(entryOf(desc('royal'), (p) => p).building.name, 'Royal Caravan');
+  assert.equal(entryOf(desc('caravan'), (p) => p).building.name, 'Caravan');
+});
+
+test('a royal caravan unavailable says so in its own words', async () => {
+  const saidFor = async (kind) => {
+    const said = [];
+    const access = createCaravanAccess({ mode: () => 'exterior', busy: () => false, available: () => false, say: (s) => said.push(s),
+      parked: () => ({ kind, position: [0, 0, 0], rotation: [0, 0, 0, 1], step: [0, 0, 1], yaw: 0 }), toNative: (p) => p, fromNative: (p) => p });
+    assert.equal(await access.enter(), false);
+    return said;
+  };
+  assert.deepEqual(await saidFor('royal'), [wagonRoomText({ kind: 'royal' }).unavailable]);
+  assert.deepEqual(await saidFor('caravan'), [CARAVAN_TEXT.unavailable]);
+});
+
+test('the royal scene is its own and keeps pieces unturned', () => {
+  assert.notEqual(sceneOf({ kind: 'royal' }), sceneOf({ kind: 'caravan' }));
+  const piece = { id: 'p', pos: [1.5, 0.2, -2.25], rot: [33, 0, 0] };
+  const back = turnCaravanScene(turnCaravanScene({ decor: [piece] }, 90), -90).decor[0];
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(back.pos[i] - piece.pos[i]) < 1e-9, `pos ${i}`);
+  assert.ok(Math.abs(back.rot[0] - piece.rot[0]) < 1e-9);
+});
+
+test('no decorators and no templates in the royal room', async () => {
+  let here = { caravan: true, royal: true };
+  const dh = createDecoratorHome({ here: () => here, visit: () => 1, homes: () => ({ caravanTemplates: async () => ({ ok: true, data: { may: true } }) }) });
+  assert.equal(dh.openerHere(), null);
+  here = { caravan: true };
+  assert.equal(typeof dh.openerHere(), 'function', 'the Caravan keeps its Decorators');
+  await dh.caravanStood('owner', null, []);
+  assert.notEqual(dh.caravanRoomHere(), undefined, 'a Caravan guest who may still gets a template');
+  here = { caravan: true, royal: true };
+  assert.equal(dh.caravanRoomHere(), undefined);
+});
+
+test('the host lines carry the royal guards', () => {
+  const src = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
+  const lines = src.split('\n');
+  const paint = lines[lines.findIndex((l) => l.includes('function caravanPaintDoor()')) + 1];
+  assert.match(paint, /'royal'/);
+  assert.ok(lines.some((l) => /return \{ kind: 'caravan', where: wagonRoomText\(interiorCabin\)\.where, royal: /.test(l)));
+  assert.ok(src.includes('placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null'));
+});

@@ -75,7 +75,7 @@ import { buildInteriorContext, seedInteriorTreasure } from './interiorContext.js
 import { sailingCabinEntry } from '../systems/naval/sailingCabinAccess.js';
 import { cabinSceneName, readSailingCabin } from '../systems/naval/sailingCabin.js';
 import { caravanRoomEntry, serveRoomModels, paintCaravanRoom } from '../travel/caravanRoomHost.js';   // WAGONS1: the caravan's room, on the cabin's door - WAGONS2: its own model
-import { roomSceneNameOf, CARAVAN_TEXT, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
+import { roomSceneNameOf, CARAVAN_TEXT, wagonRoomText, readCaravanRoom, isCaravanRoom, turnCaravanScene } from '../travel/caravanRoom.js';
 import { wagonItemName } from '../travel/wagonKinds.js';   // WAGONS2 (FINAL AUDIT): a marked wagon's name on the keyed shelf
 import { wagonLoadedHeld } from '../trade/tradePack.js';   // WAGONS2 (AUDIT): the wagon a loaded store hangs on - FINAL AUDIT: the pack's one law
 import { caravanPaintRows } from '../travel/wagonLooks.js';   // WAGONS2: the caravan's inside, painted from the decorator
@@ -1906,7 +1906,7 @@ export function createWorldModes(host) {
   const decorators = createDecoratorHome({
     homes: () => host.homesApi ?? null, decor: () => host.homeDecor ?? null, pool: interiorDecor, scan: () => decorScanDepsHere(), doc: typeof document !== 'undefined' ? document : null,
     character: () => host.decorCharacter?.() ?? null, realm: () => host.realmAct ?? null, wallet: () => decorWallet(), say, refusal: (w) => accountRefusalText(w), visit: () => _decorVisit,
-    here: () => (mode === 'interior' && interiorBuilding ? { home: interiorHome, mapId: homeTownOf(interiorBuilding), buildingKey: interiorBuilding.buildingKey, caravan: isCaravanRoom(interiorCabin) && !privateVisitRoom } : null),
+    here: () => (mode === 'interior' && interiorBuilding ? { home: interiorHome, mapId: homeTownOf(interiorBuilding), buildingKey: interiorBuilding.buildingKey, caravan: isCaravanRoom(interiorCabin) && !privateVisitRoom, royal: interiorCabin?.kind === 'royal' } : null),
     show: (o) => { interiorOverlay = o; }, hide: (o) => { if (interiorOverlay === o) interiorOverlay = null; }, kept: (rev) => decorTool.keepDraft(rev),
     caravan: () => (mode === 'interior' && isCaravanRoom(interiorCabin) && !privateVisitRoom ? readCaravanDecor(caravanDecorDoc(caravanTurn(interiorDecor.list(), interiorCabin.turn))) : null),
     caravanSet: (pieces) => interiorDecor.set(caravanTurn(pieces, -interiorCabin.turn)), caravanSaved: (pieces) => caravanTurn(pieces, interiorCabin.turn), caravanTurned: (pieces) => caravanTurn(pieces, -interiorCabin.turn),
@@ -5212,7 +5212,7 @@ export function createWorldModes(host) {
    *  its parts and their paints; a part painted at once, the room wearing it the next frame (scenes/caravanRoom.js
    *  paintCaravanRoom) and the wagon's word carrying it. Null in any other room. */
   function caravanPaintDoor() {
-    if (!isCaravanRoom(interiorCabin) || privateVisitRoom || !host.caravanRoom?.paint) return null;
+    if (!isCaravanRoom(interiorCabin) || interiorCabin.kind === 'royal' || privateVisitRoom || !host.caravanRoom?.paint) return null;
     return {
       caravan: caravanPaintRows(host.caravanRoom.look?.() ?? null),
       set: (part, i) => { const r = host.caravanRoom.paint(part, i); if (r?.ok) paintCaravanRoom(renderer, host.caravanRoom.look?.() ?? null); return r?.text ?? null; },
@@ -5515,7 +5515,7 @@ export function createWorldModes(host) {
     // SEAT-HALL (7.2): the palace's Charter Room - its keepers', DECOR's catalogue, at most a hundred pieces, in its
     // largest room and clear of the court (decorTool.js charterWhyNot; charterClear below)
     if (interiorSeatHall?.keeper) return { kind: 'home', hall: true, seat: true, charter: true, cap: SEAT_HALL_DECOR_CAP, where: SEAT_HALL_TEXT.where, mapId: homeTownOf(b), buildingKey: b.buildingKey };
-    if (isCaravanRoom(interiorCabin)) return { kind: 'caravan', where: CARAVAN_TEXT.where };   // WAGONS1: the caravan, furnished as a ship is (the save's, paid from the purse)
+    if (isCaravanRoom(interiorCabin)) return { kind: 'caravan', where: wagonRoomText(interiorCabin).where, royal: interiorCabin.kind === 'royal' };   // WAGONS1: the caravan, furnished as a ship is (the save's, paid from the purse)
     if (b.buildingType === BUILDING_TYPES.Ship) return { kind: 'ship', where: 'Your ship' };
     return { kind: 'house', where: 'Your house' };
   }
@@ -9465,7 +9465,7 @@ export function createWorldModes(host) {
   function exitInteriorNow(landing = null, exitNormal = null) {
     const caravanOut = isCaravanRoom(interiorCabin);   // WAGONS1: out of the caravan's door, onto the ground behind it
     const cabinLanding = interiorCabin ? (caravanOut ? host.caravanRoom?.returnToWagon(interiorCabin) : host.sailingCabin?.returnToDeck(interiorCabin, privateVisitOwner)) : null;
-    if (interiorCabin && !cabinLanding) { say(caravanOut ? CARAVAN_TEXT.notHere : 'Your ship is not available at this location.'); return false; }
+    if (interiorCabin && !cabinLanding) { say(caravanOut ? wagonRoomText(interiorCabin).notHere : 'Your ship is not available at this location.'); return false; }
     if (cabinLanding) landing = cabinLanding.position;
     if (!landing) {
       landing = exteriorLanding(

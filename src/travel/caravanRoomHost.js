@@ -1,5 +1,6 @@
 // @ts-check
-import { CARAVAN_BUILDING_KEY, CARAVAN_TEXT, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID, caravanRoomBlock, readCaravanRoom, starReaderRecord } from './caravanRoom.js';
+import { CARAVAN_BUILDING_KEY, CARAVAN_TEXT, wagonRoomText, CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID, caravanRoomBlock, readCaravanRoom, starReaderRecord } from './caravanRoom.js';
+import { t } from '../ui/textManager.js';
 import { BUILDING_TYPES } from '../world/buildingNames.js';
 import { trs, transformPoint } from '../world/mat4.js';
 import { caravanRoomModel, wagonRoomDims, CARAVAN_ENTER, CARAVAN_LANTERN } from '../world/caravanRoomModel.js';
@@ -122,7 +123,7 @@ export function caravanRoomEntry(saved, fromNative, { look = null, renderer = nu
   if (royal) roomModels.set(STAR_READER_MODEL_ID, starReaderParts().base);
   // `sailingCabin` is the interior host's single private-room slot, shared by ship cabins and caravan rooms.
   const hit = { dfBlock, recordIndex: 0, door, climateBase: 2, season: 0, sailingCabin: room, roomModels };
-  const building = { buildingType: BUILDING_TYPES.Ship, buildingKey: CARAVAN_BUILDING_KEY, regionIndex: -1, name: 'Caravan', factionId: 0, quality: 0, insideOpenShop: false };
+  const building = { buildingType: BUILDING_TYPES.Ship, buildingKey: CARAVAN_BUILDING_KEY, regionIndex: -1, name: royal ? t('royal.room.name', 'Royal Caravan') : 'Caravan', factionId: 0, quality: 0, insideOpenShop: false };
   return { hit, entries: [hit], building, room };
 }
 
@@ -146,9 +147,9 @@ export function createCaravanAccess(deps) {
     entering = true;
     try {
       const entered = !!(await (visit ? deps.enterInterior(room, visit) : deps.enterInterior(room)));
-      if (!entered) deps.say(CARAVAN_TEXT.unavailable);
+      if (!entered) deps.say(wagonRoomText(room).unavailable);
       return entered;
-    } catch (e) { deps.log?.(e); deps.say(CARAVAN_TEXT.unavailable); return false; } finally { entering = false; }
+    } catch (e) { deps.log?.(e); deps.say(wagonRoomText(room).unavailable); return false; } finally { entering = false; }
   }
   return {
     fromNative: deps.fromNative,
@@ -158,12 +159,12 @@ export function createCaravanAccess(deps) {
     async enter() {
       if (entering || deps.mode() !== 'exterior' || deps.busy()) return false;
       const at = deps.parked();
-      if (!at || !deps.available()) { deps.say(at ? CARAVAN_TEXT.unavailable : CARAVAN_TEXT.notHere); return false; }
+      if (!at || !deps.available()) { deps.say(at ? wagonRoomText({ kind: at.kind }).unavailable : CARAVAN_TEXT.notHere); return false; }
       return go(at, null);
     },
     async visit(t, room) {
       if (entering || deps.mode() !== 'exterior' || deps.busy() || !t || typeof room !== 'string' || !room || typeof t.owner !== 'string' || !t.owner) return false;
-      if (!deps.available()) { deps.say(CARAVAN_TEXT.unavailable); return false; }
+      if (!deps.available()) { deps.say(wagonRoomText({ kind: t.kind }).unavailable); return false; }
       return go(t, { privateRoom: room, cabinOwner: t.owner, look: t.look ?? null, k: t.k, at: Array.isArray(t.at) ? [...t.at] : null, cell: typeof t.cell === 'string' ? t.cell : null });
     },
     returnToWagon(saved) {
