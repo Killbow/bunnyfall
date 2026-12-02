@@ -38,20 +38,41 @@ async function make(looks, { sit = {}, char = 'c1', storage = mem(), fail = fals
 
 beforeEach(() => { cs._resetSkinsForTests(); setCurrentSkinLooks(null); });
 
-test('settles quick toggles', async () => {
-  const { lk, s, t } = await make({ c1: { default: null, rules: { drawn: D } } });
-  lk.tick(); await flush(); lk.tick();
-  let n = 0; cs.onSkinsChange(() => { n++; });
-  const t0 = 5000;
-  for (let i = 0; i < 5; i++) {
-    t.ms = t0 + i * 300; s.drawn = !s.drawn; lk.tick();
-    if (i === 1) { assert.equal(cs.lookSkinId(), D); assert.equal(lk.state().id, null); }
-  }
-  assert.equal(s.drawn, true);
-  assert.equal(n, 1);
-  t.ms = t0 + 1200 + SKIN_SETTLE_MS; s.drawn = false; lk.tick();
+/** Loads c1 with `drawn: D`, applies the first (plain) look, then counts look changes. */
+async function settled() {
+  const m = await make({ c1: { default: null, rules: { drawn: D } } });
+  m.lk.tick(); await flush(); m.lk.tick();
+  const seen = []; cs.onSkinsChange(() => { seen.push(cs.lookSkinId()); });
+  return { ...m, seen };
+}
+
+test('an even number of quick toggles changes nothing', async () => {
+  const { lk, s, t, seen } = await settled();
+  for (let i = 0; i < 4; i++) { t.ms = 5000 + i * 300; s.drawn = !s.drawn; lk.tick(); }
+  assert.equal(s.drawn, false);
+  for (t.ms = 5900; t.ms <= 12000; t.ms += 100) lk.tick();
+  assert.deepEqual(seen, []);
   assert.equal(cs.lookSkinId(), null);
-  assert.equal(n, 2);
+});
+
+test('an odd number of quick toggles changes once, after the last has held', async () => {
+  const { lk, s, t, seen } = await settled();
+  for (let i = 0; i < 5; i++) { t.ms = 5000 + i * 300; s.drawn = !s.drawn; lk.tick(); }
+  assert.equal(s.drawn, true);
+  t.ms = 6200 + SKIN_SETTLE_MS - 1; lk.tick();
+  assert.deepEqual(seen, []);
+  t.ms = 6200 + SKIN_SETTLE_MS; lk.tick();
+  assert.deepEqual(seen, [D]);
+  for (t.ms = 8300; t.ms <= 12000; t.ms += 100) lk.tick();
+  assert.deepEqual(seen, [D]);
+});
+
+test('a hand pick applies on the next tick', async () => {
+  const { lk, t, seen } = await settled();
+  t.ms = 5000; lk.pickByHand(H); lk.tick();
+  assert.deepEqual(seen, [H]);
+  t.ms = 5100; lk.followRules(); lk.tick();
+  assert.deepEqual(seen, [H, null]);
 });
 
 test('a hand pick holds until the situation changes', async () => {

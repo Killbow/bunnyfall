@@ -1,6 +1,7 @@
 // @ts-check
 // BUNNYFALL: the looks runtime. Each tick it works out which paperdoll skin this character wears (rules by
-// situation, or a hand pick) and hands it to the skin look once it has held for SKIN_SETTLE_MS.
+// situation, or a hand pick) and hands it to the skin look once it has held for SKIN_SETTLE_MS. A hand pick and the
+// first look after a load apply at once.
 import { resolveSkin, matchedSituation } from './skinResolve.js';
 import { setLookSkin, approvedSkins, wornSkinId, skinArtOf } from './customSkins.js';
 import { skinLooksGet, skinLooksSet } from '../net/accountClient.js';
@@ -20,7 +21,11 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
   /** @type {string|null|undefined} */ let hand;
   /** @type {string|null} */ let handAt = null;
   /** @type {string|null|undefined} */ let applied;
-  let appliedAt = -Infinity;
+  /** The look the rules last resolved to, and since when: a change waits until it has held SKIN_SETTLE_MS. */
+  /** @type {string|null|undefined} */ let wanted;
+  let wantSince = 0;
+  /** Set by a hand pick or a return to the rules: the next tick applies without waiting. */
+  let urgent = false;
   /** False until the first look for this character is known (cache or network), so login shows one change. */
   let loaded = true;
 
@@ -60,21 +65,23 @@ export function createSkinLooks({ io, character, situation, now, storage }) {
     tick() {
       const id = character();
       if (id !== charId) {
-        charId = id; defaultSkin = null; rules = {}; hand = undefined; handAt = null;
+        charId = id; defaultSkin = null; rules = {}; hand = undefined; handAt = null; applied = undefined; wanted = undefined;
         loaded = !id || fromCache(id);
         if (id) void load(id);
       }
       if (!loaded) return;
       const { id: want } = resolve();
-      if (want === applied) return;
       const t = now();
-      if (t - appliedAt < SKIN_SETTLE_MS) return;
-      applied = want; appliedAt = t;
+      if (want !== wanted) { wanted = want; wantSince = t; }
+      const asked = urgent; urgent = false;
+      if (want === applied) return;
+      if (applied !== undefined && !asked && t - wantSince < SKIN_SETTLE_MS) return;
+      applied = want;
       setLookSkin(want);
     },
     /** @param {string|null} id */
-    pickByHand(id) { hand = id; handAt = matchedSituation(situation()); },
-    followRules() { hand = undefined; },
+    pickByHand(id) { hand = id; handAt = matchedSituation(situation()); urgent = true; },
+    followRules() { hand = undefined; urgent = true; },
     /** @param {string|null} def @param {Record<string, string>} r */
     async save(def, r) {
       const id = charId;
