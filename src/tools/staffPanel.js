@@ -6,6 +6,7 @@ import { STAFF_TABS, showAnswer, buildActs } from './staffPanelActions.js';
 import { reportsView } from './staffReports.js';
 import { STAFF_ENEMY_ROSTER, STAFF_ENEMY_FAMILIES, staffEnemyName } from '../net/staffEvent/staffEnemyRoster.js';
 import { staffBossWords } from './staffEventWords.js';
+import { DM_COLOURS } from '../net/dmLaw.js';
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
 const KEY_STORE = 'bunnyfall-staff-key';
@@ -678,11 +679,13 @@ async function startEventDialog() {
   const txt = (/** @type {string} */ ph, max = 140) => h('input', { type: 'text', maxLength: max, placeholder: ph });
   const tx = txt('Start line, e.g. Sifrit stirs beneath Daggerfall!'), bl = txt('Line when the boss appears'), el = txt('Line when it ends');
   const lb = txt('Map label, e.g. The siege of Daggerfall', 40), bn = txt('Boss name, e.g. Sifrit the Forbidden One', 32);
+  // DM-LINES: the event's lines show in the Dungeon Master's banner, in this colour.
+  const dc = sel(Object.keys(DM_COLOURS).filter((k) => k !== 'nyx').map((k) => /** @type {[any, string]} */ ([k, k])), 'orange');
   const rk = h('input', { type: 'number', value: '3', min: '3', max: '500' });
   const gd = h('input', { type: 'number', value: '0', min: '0', max: '100000' }), sv = h('input', { type: 'number', value: '0', min: '0', max: '100' });
   const mb = h('input', { type: 'number', value: '0', min: '0', max: '5' }), wv = h('input', { type: 'number', value: '0', min: '0', max: '20' });
   const extras = h('details', null, h('summary', { class: 'dim' }, 'Announcements, map label, boss name and rewards (optional)'),
-    h('div', { class: 'fields' }, field('Tell everyone online', h('label', null, announce, ' say it when it starts and ends')), field('Map label', lb)),
+    h('div', { class: 'fields' }, field('Tell everyone online', h('label', null, announce, ' say it when it starts and ends')), field('Map label', lb), field('Line colour', dc, 'like /dm')),
     field('Start line', tx), h('div', { class: 'fields' }, field('Boss line', bl), field('End line', el)),
     field('Boss name', bn),
     h('div', { class: 'dim' }, 'Mid bosses are smaller bosses the meter calls on the way up (spread evenly before the big one). A wave is extra monsters that stand with the boss.'),
@@ -707,7 +710,7 @@ async function startEventDialog() {
         b: Number(boss.value), bs: Number(size.value), bh: Number(health.value), mins: Number(mins.value), eb: endAtBoss.checked ? 1 : 0,
         an: announce.checked ? 1 : 0, tx: tx.value.trim(), bl: bl.value.trim(), el: el.value.trim(), lb: lb.value.trim(), bn: bn.value.trim(),
         rk: Number(rk.value) || 3, gd: Math.floor(Number(gd.value)) || 0, sv: Math.floor(Number(sv.value)) || 0,
-        mb: Math.max(0, Math.min(5, Math.floor(Number(mb.value)) || 0)), wv: Math.max(0, Math.min(20, Math.floor(Number(wv.value)) || 0)) };
+        mb: Math.max(0, Math.min(5, Math.floor(Number(mb.value)) || 0)), wv: Math.max(0, Math.min(20, Math.floor(Number(wv.value)) || 0)), dc: dc.value };
       const j = await call('/v1/staff/event', { op: 'start', ev });
       if (j.error) return why(j);
       toast(`${ev.nm} has begun.`);

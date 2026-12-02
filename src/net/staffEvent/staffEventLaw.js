@@ -27,6 +27,7 @@ export const STAFF_BOSS_HP_MAX = 1000000;
 export const STAFF_EVENT_TEXT_MAX = 140;
 export const STAFF_EVENT_LABEL_MAX = 40;
 export const STAFF_BOSS_NAME_MAX = 32;
+export const STAFF_EVENT_COLOUR_RE = /^(#[0-9a-f]{6}|[a-z]{3,8})$/i;
 export const STAFF_MID_MAX = 5;
 export const STAFF_WAVE_MAX = 20;
 export const STAFF_EVENT_PAY_KILLS_MAX = 500;
@@ -59,7 +60,7 @@ const clean = (/** @type {unknown} */ s, /** @type {number} */ max) => (typeof s
 /** @param {unknown} t */
 export const staffEventKindOk = (t) => intIn(t, 0, STAFF_EVENT_KIND_MAX) && !STAFF_EVENT_KINDS_BARRED.includes(/** @type {number} */ (t));
 
-/** @typedef {{ id: string, rg: number, loc: number, px: number, py: number, nm: string, ct: 0|1, mt: number[], n: number, m: number, b: number, bs: number, bh: number, hp: number, at: number, ue: number, eb: 0|1, fb: number, by: string, an: 0|1, tx: string, bl: string, el: string, lb: string, bn: string, rk: number, gd: number, sv: number, mb: number, wv: number }} StaffEvent */
+/** @typedef {{ id: string, rg: number, loc: number, px: number, py: number, nm: string, ct: 0|1, mt: number[], n: number, m: number, b: number, bs: number, bh: number, hp: number, at: number, ue: number, eb: 0|1, fb: number, by: string, an: 0|1, tx: string, bl: string, el: string, lb: string, bn: string, rk: number, gd: number, sv: number, mb: number, wv: number, dc: string }} StaffEvent */
 
 /**
  * @param {any} e
@@ -70,7 +71,7 @@ export function validStaffEvent(e) {
   const mt = [...new Set(/** @type {number[]} */ (e.mt))];
   return { id: e.id, rg: e.rg, loc: e.loc, px: e.px, py: e.py, nm: clean(e.nm, STAFF_EVENT_PLACE_MAX), ct: e.loc >= 0 ? bit(e.ct) : 0, mt, n: e.n, m: e.m, b: e.b, bs: e.bs, bh: e.bh ?? STAFF_BOSS_HEALTH_DEFAULT, hp: e.hp ?? 0, at: e.at, ue: e.ue, eb: bit(e.eb), fb: e.fb ?? 0, by: clean(e.by, STAFF_EVENT_BY_MAX),
     an: e.an === 0 ? 0 : 1, tx: clean(e.tx, STAFF_EVENT_TEXT_MAX), bl: clean(e.bl, STAFF_EVENT_TEXT_MAX), el: clean(e.el, STAFF_EVENT_TEXT_MAX),
-    lb: clean(e.lb, STAFF_EVENT_LABEL_MAX), bn: clean(e.bn, STAFF_BOSS_NAME_MAX), rk: e.rk ?? STAFF_EVENT_EARN_KILLS, gd: e.gd ?? 0, sv: e.sv ?? 0, mb: e.mb ?? 0, wv: e.wv ?? 0 };
+    lb: clean(e.lb, STAFF_EVENT_LABEL_MAX), bn: clean(e.bn, STAFF_BOSS_NAME_MAX), rk: e.rk ?? STAFF_EVENT_EARN_KILLS, gd: e.gd ?? 0, sv: e.sv ?? 0, mb: e.mb ?? 0, wv: e.wv ?? 0, dc: typeof e.dc === 'string' ? e.dc.toLowerCase() : '' };
 }
 /**
  * @param {any} e
@@ -98,6 +99,8 @@ export function staffEventFault(e) {
   if (!intIn(e.sv ?? 0, 0, STAFF_EVENT_SILVER_MAX)) return 'silver';
   if (!intIn(e.mb ?? 0, 0, STAFF_MID_MAX)) return 'mids';
   if (!intIn(e.wv ?? 0, 0, STAFF_WAVE_MAX)) return 'wave';
+  // DM-LINES: the colour of the event's lines in the Dungeon Master's banner, a colour name or #rrggbb (net/dmLaw.js).
+  if (e.dc !== undefined && (typeof e.dc !== 'string' || (e.dc !== '' && !STAFF_EVENT_COLOUR_RE.test(e.dc)))) return 'colour';
   return null;
 }
 /** @param {StaffEvent} e @param {number} nowMs */

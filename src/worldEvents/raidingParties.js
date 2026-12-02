@@ -229,7 +229,12 @@ let _host = null;
 export function setRaidingPartiesHost(host) { _host = host ?? null; }
 const host = () => _host ?? {};
 const rnd = () => host().random ?? Math.random;
-const say = (line, raid = null) => { const id = raid ? `raid:${raidKey(raid)}` : null; (host().say ?? ((l, i) => eventNotice('raid', l, i)))(line, id); };
+// DM-LINES: a staff event speaks in the Dungeon Master's banner (its colour `dc`); other raids keep the raid notice.
+const say = (line, raid = null) => {
+  if (raid?.staff && host().sayEvent?.(line, raid.staff.dc ?? '')) return;
+  const id = raid ? `raid:${raidKey(raid)}` : null;
+  (host().say ?? ((l, i) => eventNotice('raid', l, i)))(line, id);
+};
 const regionName = (r) => host().regionName?.(r) ?? String(r);
 const muster = createRaidMuster({
   camps: (raid) => {

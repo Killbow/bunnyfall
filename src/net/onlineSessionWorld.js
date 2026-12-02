@@ -49,7 +49,7 @@ import {
   parseEventCommand, pauseCommandOf, pauseCommandRefusal, unknownCommandText, unknownLangText,
 } from './chatCommands.js';
 import { discordTavern } from './discordTavern.js';
-import { DM_DEFAULT, dmLineOf } from './dmLaw.js';
+import { DM_DEFAULT, dmLineOf, dmColourOf } from './dmLaw.js';
 import { validRingRecord } from './duelSession.js';
 import { createGrantHost } from './grantHost.js';
 import { pageOfferText } from './journalPage.js';
@@ -363,6 +363,8 @@ export function createOnlineSessionWorld(shared) {
       }
       link.mintToken = identityMinter;
       link.onDm = (line) => { shared.chatLog.pushAll({ text: line.text, at: line.at, dm: true }); dmBanner.show(line.text, line.c ?? DM_DEFAULT); };
+      // DM-LINES: a staff event's own lines, shown as a /dm line is (worldEvents/raidingParties.js say).
+      shared.dmSay = (text, colour) => { if (!text) return false; shared.chatLog.pushAll({ text, at: Date.now(), dm: true }); dmBanner.show(text, dmColourOf(colour) ?? DM_DEFAULT); return true; };
       // Set after `join`: the hello frame reads `acct`, `asecret`, and `claim` when it is built after the socket
       // opens.
       if (tab.room === SOCIAL_ROOM) { link.acct = accountId(); link.asecret = accountSecret(); }

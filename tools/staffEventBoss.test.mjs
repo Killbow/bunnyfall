@@ -45,6 +45,14 @@ test('runner reports where its boss stands', async () => {
   assert.equal(run.led.rn, 'Rae');
 });
 
+test('staff lines go to sayEvent with the event colour', async () => {
+  const heard = [];
+  const run = await runEvent({ ev: eventOf({ dc: 'gold', tx: 'They come!', bl: 'The beast wakes.' }), host: { sayEvent: (line, c) => { heard.push([line, c]); return true; } } });
+  assert.ok(heard.some(([l, c]) => l === 'They come!' && c === 'gold'), 'attack line in the banner');
+  assert.ok(heard.some(([l, c]) => l === 'The beast wakes.' && c === 'gold'), 'boss line in the banner');
+  assert.equal(run.said.filter((s) => /They come|beast wakes/.test(s.line)).length, 0, 'not in the raid notice');
+});
+
 test('one boss per call across failures and swap', async () => {
   const run = await runEvent({ ev: eventOf({ b: 20, mt: [24] }), failKinds: [20], seconds: 260 });
   assert.equal(run.maxBosses, 1);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validStaffEvent, validStaffEventIn, newStaffLedger, foldStaffWord, staffEventTell, validStaffEventTell } from '../src/net/staffEvent/staffEventLaw.js';
+import { validStaffEvent, staffEventFault, validStaffEventIn, newStaffLedger, foldStaffWord, staffEventTell, validStaffEventTell } from '../src/net/staffEvent/staffEventLaw.js';
 import { eventOf, T0 } from './staffEventHarness.mjs';
 
 const e = /** @type {any} */ (validStaffEvent(eventOf()));
@@ -58,6 +58,19 @@ test('boss report rides the tell', () => {
   assert.equal(back.sw, 1);
   assert.deepEqual(word({ bo: [9999, -9999] }).bo, [4000, -4000], 'far offsets are clamped');
   assert.equal(word({ bo: ['x', 1] }).bo, undefined, 'a malformed offset is dropped, the word kept');
+});
+
+test('event without dc validates', () => {
+  const v = /** @type {any} */ (validStaffEvent(eventOf()));
+  assert.ok(v);
+  assert.equal(v.dc, '');
+});
+
+test('dc gold passes, a junk colour is refused', () => {
+  assert.equal(/** @type {any} */ (validStaffEvent(eventOf({ dc: 'gold' })))?.dc, 'gold');
+  assert.equal(/** @type {any} */ (validStaffEvent(eventOf({ dc: '#B46CFF' })))?.dc, '#b46cff');
+  assert.equal(staffEventFault(eventOf({ dc: 'javascript:x' })), 'colour');
+  assert.equal(staffEventFault(eventOf({ dc: 7 })), 'colour');
 });
 
 test('old word folds as before', () => {
