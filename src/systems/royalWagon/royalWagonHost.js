@@ -23,6 +23,8 @@ import { createStarReaderMenu } from '../../ui/starReaderMenu.js';
 import { createStarChart } from '../../ui/starChartWindow.js';
 import { skyReading } from './starReading.js';
 import { t } from '../../ui/textManager.js';
+import { royalGateVerdict, ROYAL_ROAD_TEXT } from '../../travel/royalRoad.js';
+import { TRANSPORT } from '../../travel/horseCartLaw.js';
 
 export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
@@ -42,7 +44,12 @@ const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
  *   localOf?: (x: number, z: number) => number[], gate?: (pixel: { x: number, y: number }) => boolean,
  *   hcc?: () => any, jump?: (pick: { pixel: { x: number, y: number }, name: string }, arrive: (fallback: number[]) => any) => Promise<any>,
  *   party?: (pick: { pixel: { x: number, y: number }, name: string }, round: { launch: () => Promise<boolean>, refuse: () => (string | null) }) => (boolean | string),
- *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }> }} deps
+ *   land?: (pick: any, fallback: number[]) => Promise<{ landing: any }>,
+ *   pulled?: () => ({ hitch: { x: number, z: number }, cabin: { x: number, z: number } } | null), townWalled?: (n: { x: number, z: number }) => boolean,
+ *   townRect?: (n: { x: number, z: number }) => (number[] | null), walk?: () => boolean, transport?: (mode: string) => void, edgePark?: (at: number[]) => boolean }} deps
+ * The road (phase D): `pulled` gives my team's hitch and cabin in native coordinates while I drive it (else null),
+ * `townWalled` whether a native point is inside a walled city's walls, `walk` walk mode outside the travel view,
+ * `transport` sets the transport mode, and `edgePark` moves my parked wagon past the town's edge (the Warden's throw).
  */
 export function createRoyalWagonHost(deps) {
   const runs = deps.runs ?? royalRuns;
@@ -203,9 +210,39 @@ export function createRoyalWagonHost(deps) {
     if (win) deps.show(win);
   }
 
+  // THE ROAD: a Royal Caravan too big for the city gate is parked where it stands when its team passes a city wall,
+  // or past the town's edge when its cabin is found inside. Judged at most 4 times a second, once per pull.
+  const ROAD_JUDGE_MS = 250, EDGE_TRY_MS = 5000;
+  let judgedAt = -Infinity, parkedPull = false, edgeAt = /** @type {number[] | null} */ (null), edgeSince = 0;
+  /** @param {number} nowMs @param {number} [_dt] */
+  function roadTick(nowMs, _dt = 0) {
+    // The edge park waits for the park to land (the transport change applies on the next frame).
+    if (edgeAt) {
+      if (deps.edgePark?.(edgeAt) || nowMs - edgeSince > EDGE_TRY_MS) edgeAt = null;
+      return;
+    }
+    if (!runs() || nowMs - judgedAt < ROAD_JUDGE_MS) return;
+    judgedAt = nowMs;
+    const rig = deps.pulled?.() ?? null;
+    if (!rig) { parkedPull = false; return; }
+    if (parkedPull || !deps.townWalled || !deps.transport) return;
+    const verdict = royalGateVerdict({
+      kind: kind(), pulled: true, walk: !!deps.walk?.(), runs: runs(),
+      hitchWalled: deps.townWalled(rig.hitch), cabinWalled: deps.townWalled(rig.cabin),
+    });
+    if (verdict === 'none') return;
+    parkedPull = true;
+    deps.transport(TRANSPORT.Foot);
+    if (verdict === 'parkAtEdge') { edgeAt = [rig.cabin.x, rig.cabin.z]; edgeSince = nowMs; }
+    deps.say(verdict === 'parkAtEdge' ? ROYAL_ROAD_TEXT.edge : ROYAL_ROAD_TEXT.gate);
+  }
+
   return {
     state,
     buy,
+    roadTick,
+    /** The world's dispose (worldAddons): the room's meshes and any edge park still waiting. */
+    dispose() { edgeAt = null; setStargazing(false); roomDraw.leaveRoom(); },
     open,
     homing,
     followHome,

@@ -374,3 +374,186 @@ test('a seat and the driver follow the body\'s pitch', async () => {
   for (let k = 0; k < 3; k++) near(world.feet[k], want[k], 1e-6, `my seat ${k}`);
   assert.ok(Math.abs(placed(position, rotation, f)[1] - want[1]) > 1e-3, 'the seat moved with the rest pitch');
 });
+
+// ---- Task 3: the road (the pole-held pitch, the town gates and the wiring) ----
+import { poleHeldUp, offTrack, rigFitsGate, royalGateVerdict, CITY_GATE_CLEAR, ROYAL_GATE_MARGIN, ROYAL_ROAD_TEXT } from '../src/travel/royalRoad.js';
+import { hitchedPoseStep } from '../src/travel/horseFollow.js';
+import { createTownWalk } from '../src/travel/townWalkHost.js';
+import { createRoyalWagonHost } from '../src/systems/royalWagon/royalWagonHost.js';
+import { royalWagonDeps, wireRoyalWagon } from '../src/systems/royalWagon/royalWiring.js';
+import { TRANSPORT } from '../src/travel/horseCartLaw.js';
+import { measureGate } from './royalGateProbe.mjs';
+
+const DEG = 180 / Math.PI;
+const pitchOf = (up, f) => Math.atan2(-(up[0] * f[0] + up[2] * f[2]), up[1]) * DEG;
+const L = WAGON_KINDS.royal.hitch, Y = TEAM.yokeY;
+
+test('a pole-held body pitches by its pole', () => {
+  const flat = poleHeldUp([0, 0, 0], [0, 0, L], [0, 1, 0], L, Y);
+  for (let k = 0; k < 3; k++) near(flat[k], [0, 1, 0][k], 1e-6, `flat up ${k}`);
+  // A uniform 10% slope: the ground under the axle tilts the same way.
+  const n = [0, 1, -0.1].map((v) => v / Math.hypot(1, 0.1));
+  near(pitchOf(poleHeldUp([0, 0, 0], [0, 0.1 * L, L], n, L, Y), [0, 0, 1]), Math.atan(0.1) * DEG, 0.2, 'slope pitch');
+  // A dip: level under the axle, the team's ground 1 m higher.
+  near(pitchOf(poleHeldUp([0, 0, 0], [0, 1, L], [0, 1, 0], L, Y), [0, 0, 1]), Math.atan(1 / L) * DEG, 0.2, 'dip pitch');
+  // A sideways tilt of 8 degrees under the axle, along another heading.
+  const f = [Math.sin(0.6), 0, Math.cos(0.6)], s = [f[2], 0, -f[0]], a = 8 / DEG;
+  const side = [s[0] * Math.sin(a), Math.cos(a), s[2] * Math.sin(a)];
+  const up = poleHeldUp([5, 2, 5], [5 + f[0] * L, 2, 5 + f[2] * L], side, L, Y);
+  near(Math.asin(up[0] * s[0] + up[2] * s[2]) * DEG, 8, 0.2, 'roll');
+  near(pitchOf(up, f), 0, 0.2, 'no pitch on a sideways tilt');
+  near(Math.hypot(...up), 1, 1e-9, 'unit');
+  // Turning room, written down: the rear runs inside the front's track.
+  near(offTrack(20, 12), 20 - 16, 1e-12, 'offTrack');
+  assert.equal(offTrack(8, 12), 8);
+});
+
+// A plane y = a x + b z + c, hit by a downward ray.
+const planePhys = (a, b, c) => ({
+  raycastAll(o, d, dist) {
+    const y = a * o[0] + b * o[2] + c;
+    if (o[1] < y || o[1] - y > dist) return [];
+    const n = [-a, 1, -b], l = Math.hypot(...n);
+    return [{ point: [o[0], y, o[2]], normal: n.map((v) => v / l), distance: o[1] - y }];
+  },
+});
+const POSE_CASES = [
+  { phys: [0, 0, 0], w: {}, hitch: [0, 0, 6], fwd: [0, 0, 1], length: 3.14, dt: 1 / 60, seed: null, bogie: null, seedForward: null },
+  { phys: [0.05, -0.1, 2], w: { active: true, axle: [1, 2, 0], position: [1, 3, 0], rotation: quatAngleAxis(20, [0, 1, 0]), up: [0, 1, 0], hasLastValid: true, lastValidPosition: [1, 3, 0] }, hitch: [2.5, 1.6, 5.5], fwd: [0.3, 0, 1], length: 5.65, dt: 1 / 30, seed: null, bogie: null, seedForward: null },
+  { phys: [-0.08, 0.02, 1], w: {}, hitch: [4, 0.8, 9], fwd: [0.2, 0, 1], length: 6.25, dt: 1 / 60, seed: [3, 1, 3], bogie: { wheelbase: 3.8659, steerLimit: 35 }, seedForward: [0.1, 0, 1] },
+];
+// Recorded from hitchedPoseStep before the pole-held branch was added.
+const POSES_BEFORE = [{"hitch":[0,0,6],"steer":0,"lastValidPosition":[0,1,2.86],"axle":[0,0,2.86],"hasLastValid":true,"active":true,"up":[0,1,0],"position":[0,1,2.86],"rotation":[0,0,0,1],"lastValidRotation":[0,0,0,1]},{"active":true,"axle":[1.0133866572745853,2.045760891863048,0.04908441000681307],"position":[0.96369625777459,3.013045067151,0.14846520900680374],"rotation":[0.013043162215489412,0.13283915134576643,0.008864021799082107,0.9910121416545321],"up":[-0.014103421254420071,0.9995026100739316,0.028206842508840143],"hasLastValid":true,"lastValidPosition":[0.96369625777459,3.0395688818629543,0.14846520900680374],"hitch":[2.5,1.6,5.5],"steer":0,"lastValidRotation":[0.013043162215489412,0.13283915134576643,0.008864021799082107,0.9910121416545321]},{"hitch":[4,0.8,9],"steer":10.632854225762967,"lastValidPosition":[3.066554240987006,1.8148388968546731,2.8384498282379473],"axle":[2.9868248616013187,0.8182216545335819,2.8583821730843693],"hasLastValid":true,"active":true,"up":[0.0797293793856873,0.9966172423210913,-0.019932344846421826],"position":[3.066554240987006,1.8148388968546731,2.8384498282379473],"rotation":[-0.008103715691830167,0.046580180019722896,-0.04032007727473281,0.9980675868847139],"lastValidRotation":[-0.008103715691830167,0.046580180019722896,-0.04032007727473281,0.9980675868847139]}];
+
+test('the four-wheelers and the cart keep the ground rule', () => {
+  POSE_CASES.forEach((c, i) => {
+    const got = hitchedPoseStep(planePhys(...c.phys), c.w, c.hitch, c.fwd, c.length, c.dt, c.seed, c.bogie, c.seedForward, null);
+    assert.deepEqual(JSON.parse(JSON.stringify(got)), POSES_BEFORE[i], `case ${i}`);
+  });
+  // With the pole held, the same dip pitches the body by its pole, not by the level ground under the axle.
+  const dip = { raycastAll: (o) => [{ point: [o[0], o[2] > 5 ? 1 : 0, o[2]], normal: [0, 1, 0], distance: 1 }] };
+  const held = hitchedPoseStep(dip, {}, [0, 1, L], [0, 0, 1], L, 1 / 60, null, null, null, { yokeY: Y });
+  near(pitchOf(held.up, [0, 0, 1]), Math.atan(1 / L) * DEG, 0.2, 'held pitch');
+  const free = hitchedPoseStep(dip, {}, [0, 1, L], [0, 0, 1], L, 1 / 60, null, null, null, null);
+  near(pitchOf(free.up, [0, 0, 1]), 0, 1e-9, 'ground rule pitch');
+});
+
+test('the gate verdict', () => {
+  assert.equal(rigFitsGate(), false, 'the rig is too tall for the gate with its margin');
+  assert.equal(rigFitsGate({ overX: 1, crownY: 3 }), true);
+  assert.equal(ROYAL_GATE_MARGIN, 0.2);
+  const base = { kind: 'royal', pulled: true, walk: true, hitchWalled: true, cabinWalled: false, fits: false, runs: true };
+  const rows = [
+    [{}, 'parkHere'],
+    [{ kind: 'caravan' }, 'none'],
+    [{ kind: null }, 'none'],
+    [{ pulled: false }, 'none'],
+    [{ walk: false }, 'none'],
+    [{ fits: true }, 'none'],
+    [{ runs: false }, 'none'],
+    [{ hitchWalled: false }, 'none'],
+    [{ cabinWalled: true }, 'parkAtEdge'],
+    [{ cabinWalled: true, hitchWalled: false }, 'parkAtEdge'],
+    [{ cabinWalled: true, pulled: false }, 'none'],
+  ];
+  for (const [o, want] of rows) assert.equal(royalGateVerdict({ ...base, ...o }), want, JSON.stringify(o));
+  // The switch is off in the repository, so the defaults answer 'none'.
+  assert.equal(royalGateVerdict({ kind: 'royal', pulled: true, walk: true, hitchWalled: true, cabinWalled: true }), 'none');
+  assert.match(ROYAL_ROAD_TEXT.gate, /city gate/);
+  assert.match(ROYAL_ROAD_TEXT.edge, /outside the town/);
+});
+
+test('the gate is measured from the game', { skip: !process.env.ARENA2_PATH }, () => {
+  const m = measureGate(process.env.ARENA2_PATH);
+  near(m.width, CITY_GATE_CLEAR.width, 0.05, 'width');
+  near(m.height, CITY_GATE_CLEAR.height, 0.05, 'height');
+});
+
+// A 20 x 20 town grid of 1 m cells: a wall ring from 4 to 15 (0), open ground elsewhere.
+function townFixture(gates) {
+  const W = 20, H = 20;
+  const wall = (x, y) => (x === 4 || x === 15 || y === 4 || y === 15) && x >= 4 && x <= 15 && y >= 4 && y <= 15;
+  const nav = {
+    width: W, height: H,
+    weightAt: (x, y) => (x < 0 || y < 0 || x >= W || y >= H || wall(x, y) ? 0 : 1),
+    inBounds: (x, y) => x >= 0 && y >= 0 && x < W && y < H,
+    worldToNav: (x, z) => [Math.floor(x), Math.floor(z)],
+    navToWorld: (x, y) => [x + 0.5, y + 0.5],
+  };
+  const built = new Map([['0,499', { population: { nav }, locOrigin: [0, 0, 0], cityGates: gates }]]);
+  const state = { pixelTranslation: () => [0, 0, 0], localFromWorld: (x, z) => [x, z], worldCoords: (p) => ({ x: p[0], z: p[2] }) };
+  return createTownWalk({ built, state });
+}
+
+test('only walled cities count', () => {
+  const walled = townFixture([{ gate: { modelId: 446 }, local: [10.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10.5, 0, 4.5, 1] }]);
+  const open = townFixture([]);
+  assert.equal(walled.townWalled({ x: 10, z: 10 }), true, 'inside the walls');
+  assert.equal(walled.townWalled({ x: 1, z: 1 }), false, 'the walled grid\'s countryside');
+  assert.equal(walled.townWalled({ x: 50, z: 50 }), false, 'off the grid');
+  assert.equal(open.townWalled({ x: 10, z: 10 }), false, 'an unwalled town');
+  assert.equal(walled.townPace({ x: 1, z: 1 }), null, 'townPace as before');
+  assert.equal(walled.townPace({ x: 10, z: 10 }), '0,499');
+});
+
+function roadHost({ cabinIn = false, kind = 'royal', walk = true } = {}) {
+  const parks = [], said = [], edges = [];
+  let pulled = true;
+  const hitch = { x: 10, z: 11 }, cabin = { x: 10, z: cabinIn ? 9 : 2 };
+  const host = createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) }, online: () => true, registered: () => true, runs: () => true, realm: null,
+    player: () => ({ goldPieces: 0, items: [newWagonItem(kind)] }), character: () => 'r1', pay: () => {}, credit: () => {},
+    room: () => null, visit: () => null, fromNative: (p) => p, say: (s) => said.push(s), show: () => {},
+    pulled: () => (pulled ? { hitch, cabin } : null),
+    townWalled: (n) => n === hitch || (cabinIn && n === cabin),
+    walk: () => walk,
+    transport: (m) => { parks.push(m); pulled = false; },
+    edgePark: (at) => { edges.push(at); return true; },
+  });
+  return { host, parks, said, edges, pull: () => { pulled = true; } };
+}
+
+test('the host parks the royal at the gate once', () => {
+  const h = roadHost();
+  for (const now of [1000, 1300, 1600]) h.host.roadTick(now, 0.3);
+  assert.deepEqual(h.parks, [TRANSPORT.Foot]);
+  assert.deepEqual(h.said, [ROYAL_ROAD_TEXT.gate]);
+  assert.deepEqual(h.edges, []);
+  // Judged at most 4 times a second: a tick 0.1 s after a park doesn't judge again, even when pulled.
+  h.pull();
+  h.host.roadTick(1700, 0.1);
+  assert.equal(h.parks.length, 1);
+  h.host.roadTick(1900, 0.2);
+  assert.equal(h.parks.length, 2, 'pulled again, judged again');
+  const e = roadHost({ cabinIn: true });
+  for (const now of [1000, 1300, 1600]) e.host.roadTick(now, 0.3);
+  assert.deepEqual(e.parks, [TRANSPORT.Foot]);
+  assert.deepEqual(e.said, [ROYAL_ROAD_TEXT.edge]);
+  assert.equal(e.edges.length, 1);
+  for (const o of [{ kind: 'caravan' }, { walk: false }]) {
+    const n = roadHost(o);
+    for (const now of [1000, 1300, 1600]) n.host.roadTick(now, 0.3);
+    assert.deepEqual([n.parks, n.said], [[], []], JSON.stringify(o));
+  }
+});
+
+test('the wiring registers the host as a world addon', () => {
+  const regs = [];
+  const w = {
+    onlineOn: false, realmSession: null, onlineCheckpoint: () => {}, playerEntity: { items: [] }, modes: null, caravanRooms: { fromNative: (p) => p },
+    townTalk: { say: () => {}, showOverlay: () => {}, overlay: null }, playerTicker: { classicMinutes: 0 }, hccRuntimeOn: () => null,
+    portalHoldNow: () => null, portalAfloatNow: () => null, wagonRiders: null, walkMode: true, travelView: null, player: { pos: [0, 0, 0] }, cam: { pos: [0, 0, 0] },
+    state: { localFromWorld: (x, z) => [x, z], worldCoords: (p) => ({ x: p[0], z: p[2] }) }, collider: null, wildTeleportRefused: () => false, veilRefused: () => false,
+    wildTravelGate: () => ({ ok: true }), teleportTo: async () => false, socialLink: () => null, partyTravel: null, partyLanding: { land: async () => ({}) },
+    townWalk: { townWalled: () => false }, wardenTownAt: () => null, campToScene: (p) => p, campToWire: (p) => p, setTransport: () => {},
+  };
+  const deps = royalWagonDeps(w);
+  for (const k of ['townWalled', 'townRect', 'walk', 'transport', 'edgePark', 'pulled']) assert.equal(typeof deps[k], 'function', k);
+  assert.equal(deps.walk(), true);
+  assert.equal(deps.pulled(), null);
+  assert.equal(deps.edgePark([0, 0]), false);
+  const host = wireRoyalWagon(w, { register: (a) => regs.push(a) });
+  assert.equal(regs.length, 1);
+  assert.equal(regs[0].exteriorSim, host.roadTick);
+  assert.equal(regs[0].dispose, host.dispose);
+});

@@ -288,8 +288,8 @@ import { createDroppedTorches } from '../items/droppedTorches.js';
 import { createCamps } from '../systems/survival/camps.js';
 import { createCityGuards } from '../characters/cityGuards.js';
 import { createArrestFlow } from '../justice/arrestFlow.js';
-import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces, payUndoable } from '../justice/court.js';
-import { createRoyalWagonHost } from '../systems/royalWagon/royalWagonHost.js';   // ROYAL-WAGON: the Star Reader and the star menu
+import { addGold, goldAmount, deductGold, totalGoldAmount, deductGoldPieces } from '../justice/court.js';
+import { wireRoyalWagon } from '../systems/royalWagon/royalWiring.js';   // ROYAL-WAGON: the Star Reader and the star menu
 import { registerAttackResolutionListener } from '../combat/formulas.js';
 import { hideWorldPlaque, destroyWorldPlaque } from '../ui/worldPlaque.js';
 import { createWorldHoverTargets } from '../ui/worldHoverTargets.js';
@@ -458,7 +458,7 @@ import { pageWave } from '../net/reconnectWave.js';
 import { quietFoesGate } from '../net/foesQuiet.js';
 import { settleBrokerSale } from '../net/accountClient.js';
 import { setFirmamentOnline } from '../characters/firmamentLive.js';
-import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, accountRoyal, nameWhyText } from '../net/accountClient.js';
+import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
 import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
@@ -2929,7 +2929,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   }
   let _hccDirty = false;
   let _hccSettingsKey = null, _hccSettingsAt = -Infinity;
-  let wagonRiders = null, royalWagon = null;   // ROYAL-WAGON: made with the account's tiers further down (createRoyalWagonHost)
+  let wagonRiders = null, royalWagon = null;   // ROYAL-WAGON: made with the account's tiers further down (wireRoyalWagon)
   let _driverSeat = null, _driverBodySeat = null;
   const {
     HCC_VENDOR, campFromNatives, campToNatives, campToRecord, campToScene, campToWire, cookFireHere, fieldCookNow,
@@ -7655,7 +7655,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return { pos: heldInSolid(collider, pos) ? (openGroundNear(collider, pos[0], pos[2]) ?? fallback) : pos };
     } }, { piecesCost: 0, totalCost: 0, minutes: 0, oceanPixels: 0 }),
   });
-  royalWagon = createRoyalWagonHost({ api: accountRoyal({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => onlineOn, registered: () => storedSession(appStorage())?.kind === 'linked', realm: realmSession ? { act: (o) => realmGoldAct({ ...o, session: realmSession, checkpoint: () => onlineCheckpoint() }) } : null, player: () => playerEntity, character: () => realmSession?.id ?? null, pay: (n) => payUndoable(playerEntity, n), credit: (n) => addGold(playerEntity, n), room: () => modes?.caravanRoom ?? null, visit: () => modes?.caravanVisit ?? null, fromNative: (p) => caravanRooms.fromNative(p), say: (s) => townTalk.say(s), show: (w) => townTalk.showOverlay(w), overlay: () => [townTalk.overlay, modes?.interiorWin], minutes: () => playerTicker.classicMinutes, wagonGoes: () => !!hccRuntimeOn()?.wagonGoesOnJourney?.(), hold: () => portalHoldNow(), afloat: () => portalAfloatNow(), seated: () => !!wagonRiders?.seated(), park: () => hccRuntimeOn()?.view?.()?.state ?? null, feet: () => (walkMode ? player.pos : cam.pos), localOf: (x, z) => state.localFromWorld(x, z), collider: () => collider, gate: (px) => wildTeleportRefused(px) || veilRefused(px) || !wildTravelGate(px).ok, hcc: () => hccRuntimeOn(), jump: (pick, arrive) => teleportTo(pick, { resolveArrival: arrive }), party: (pick, round) => (socialLink()?.royalWagonOk ? partyTravel?.proposeHoming(pick, round) ?? false : false), land: (pick, fallback) => partyLanding.land(pick, fallback) });   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star
+  royalWagon = wireRoyalWagon({ onlineOn, realmSession, onlineCheckpoint, get playerEntity() { return playerEntity; }, get modes() { return modes; }, caravanRooms, townTalk, playerTicker, hccRuntimeOn, portalHoldNow, portalAfloatNow, get wagonRiders() { return wagonRiders; }, walkMode, get travelView() { return travelView; }, player, cam, state, collider, wildTeleportRefused, veilRefused, wildTravelGate, teleportTo, socialLink, get partyTravel() { return partyTravel; }, partyLanding, townWalk, wardenTownAt, campToScene, campToWire, setTransport: setTransportModeHere }, worldAddons);   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star; the gate rule (royalWiring.js)
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
     honorLantern,

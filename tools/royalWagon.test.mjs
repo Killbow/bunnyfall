@@ -655,9 +655,11 @@ test('homing jumps between the hcc pre and post hooks, landing at the door', asy
   assert.deepEqual(calls, ['stamp', 'pre', 'jump', 'post']);
 });
 test('the world wires the homing jump to the Portal Stone teleport, which keeps the crime state', () => {
+  // Phase D: the deps line moved from world.js into royalWiring.js; world.js hands over teleportTo itself.
   const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
-  const line = world.split('\n').find((l) => l.includes('royalWagon = createRoyalWagonHost('));
-  assert.match(line, /jump: \(pick, arrive\) => teleportTo\(pick, \{ resolveArrival: arrive \}\)/);
+  assert.match(world.split('\n').find((l) => l.includes('royalWagon = wireRoyalWagon(')), /[{ ]teleportTo,/);
+  const line = readFileSync(new URL('../src/systems/royalWagon/royalWiring.js', import.meta.url), 'utf8');
+  assert.match(line, /jump: \(.*pick, .*arrive\) => w\.teleportTo\(pick, \{ resolveArrival: arrive \}\)/);
   assert.doesNotMatch(line, /fastTravelTo/);
   const sw = readFileSync(new URL('../src/world/streamWorld.js', import.meta.url), 'utf8');
   const body = sw.slice(sw.indexOf('async function teleportTo('), sw.indexOf('function placeHere('));
@@ -988,10 +990,12 @@ test('a follower in the water, aboard or seated refuses the homing jump with the
   assert.equal(mk(null, false).followRefusal(), null);
 });
 test('the world gives the homing star the Portal Stone\'s water and aboard check and the seated rider', () => {
+  // Phase D: the deps line moved from world.js into royalWiring.js.
   const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
-  const line = world.split('\n').find((l) => l.includes('royalWagon = createRoyalWagonHost('));
-  assert.match(line, /afloat: \(\) => portalAfloatNow\(\)/);
-  assert.match(line, /seated: \(\) => !!wagonRiders\?\.seated\(\)/);
+  assert.match(world.split('\n').find((l) => l.includes('royalWagon = wireRoyalWagon(')), /portalAfloatNow, .*get wagonRiders\(\) \{ return wagonRiders; \}/);
+  const line = readFileSync(new URL('../src/systems/royalWagon/royalWiring.js', import.meta.url), 'utf8');
+  assert.match(line, /afloat: \(\) => w\.portalAfloatNow\(\)/);
+  assert.match(line, /seated: \(\) => !!w\.wagonRiders\?\.seated\(\)/);
   const tw = readFileSync(new URL('../src/travel/travelMapWorld.js', import.meta.url), 'utf8');
   assert.match(tw, /const afloat = portalAfloatNow\(\);\n\s+if \(afloat\) return PORTAL_TEXT\[afloat\];/, 'the Portal Stone asks the same check');
 });
@@ -1046,7 +1050,7 @@ test('the royal display coach stands only at a capital\'s yard, with the switch 
 test('world.js declares royalWagon before any closure reads it, and the early reads tolerate null', () => {
   const lines = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8').split('\n');
   const decl = lines.findIndex((l) => /\blet\b[^;]*\broyalWagon = null\b/.test(l));
-  const made = lines.findIndex((l) => /^\s+royalWagon = createRoyalWagonHost\(/.test(l));
+  const made = lines.findIndex((l) => /^\s+royalWagon = wireRoyalWagon\(/.test(l));
   const reads = lines.map((l, i) => [l, i]).filter(([l]) => /\broyalWagon[.?]/.test(l) && !/import /.test(l));
   assert.ok(decl >= 0 && made > decl, `declared at ${decl + 1}, made at ${made + 1}`);
   assert.ok(reads.length >= 4);

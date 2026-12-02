@@ -56,6 +56,13 @@ export function createTownWalk(host) {
       // and gets no town pace.
       return at && pieces.edge.has(componentsOf(town.nav)[at[1] * town.nav.width + at[0]]) ? null : town.key;
     },
+    /** Inside a walled city's walls: a city with gates, in a grid piece that doesn't reach the grid's edge. */
+    townWalled(n) {
+      const town = townAt(n);
+      if (!town?.inside || !town.b.cityGates?.length) return false;
+      const at = snapCell(town.nav, town.cell);
+      return !!at && !edgePieces(town.nav).edge.has(componentsOf(town.nav)[at[1] * town.nav.width + at[0]]);
+    },
     townWay(from, to) {
       const town = townAt(from);
       if (!town?.inside) return null;

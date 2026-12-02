@@ -7,6 +7,7 @@ import {
   ROTATION_SMOOTHING_RATE,
 } from './horseCartLaw.js';
 import { quatLookRotation, quatSlerp, quatForward } from '../world/quat.js';
+import { poleHeldUp } from './royalRoad.js';
 
 export const CATCH_UP_START_DISTANCE = 6.0, STRONG_CATCH_UP_DISTANCE = 12.0;
 export const THREAT_CLEARANCE = 15.0;
@@ -437,7 +438,9 @@ export function steerToward(axle, forward, hitch, bogie) {
   return vsqr(to) > 1e-8 ? clampSteer(yawBetween(f, to), bogie.steerLimit) : 0;
 }
 
-export function hitchedPoseStep(phys, w, hitch, hitchForward, length, dt, seed = null, bogie = null, seedForward = null) {
+/** With `held` (a wagon's `parts.poleHeld`), the body's up vector comes from its pole held at the collars
+ * (royalRoad.js poleHeldUp); without it, from the ground under its axle. */
+export function hitchedPoseStep(phys, w, hitch, hitchForward, length, dt, seed = null, bogie = null, seedForward = null, held = null) {
   const next = { ...w, hitch: [...hitch] };
   // Pull from where the wheels touch the ground (`axle`), not the drawn position: that sits up the ground normal,
   // and feeding it back swings the wagon downhill on a slope.
@@ -462,7 +465,11 @@ export function hitchedPoseStep(phys, w, hitch, hitchForward, length, dt, seed =
   } else next.axle = [...axle];
   if (!next.hasLastValid) { next.active = false; return next; }
   const wasUp = w.up ?? [0, 1, 0];
-  const targetUp = ground ?? wasUp;
+  let targetUp = ground ?? wasUp;
+  if (held && ground) {
+    const under = pickGround(phys.raycastAll(vadd(hitch, [0, GROUND_RAY_HEIGHT, 0]), [0, -1, 0], GROUND_RAY_DISTANCE), hitch[1]);
+    targetUp = poleHeldUp(next.axle, under?.point ?? [hitch[0], next.axle[1], hitch[2]], ground, length, held.yokeY);
+  }
   let up, y;
   if (!w.active) { up = targetUp; y = next.lastValidPosition[1]; next.active = true; }
   else {
