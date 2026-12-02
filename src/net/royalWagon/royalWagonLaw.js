@@ -28,13 +28,13 @@ export const ROYAL_TEXT = Object.freeze({
   stale: 'Your wagon changed while you were choosing. Look again.',
   max: 'This track is fully upgraded.',
   cooldown: 'The homing star is still dim. Wait a little.',
-  'no-wagon': 'You have no Royal Wagon to go to.',
+  'no-wagon': 'You have no Royal Caravan to go to.',
   'no-tier': 'Buy the Homing star first.',
   event: 'The Star Reader is quiet while the sky is falling.',
   'realm-only': 'The Star Reader works only in the realm.',
   seated: 'Get down from the wagon you ride in first.',
   gated: 'The homing star cannot carry you there now.',
-  off: 'The Royal Wagon is not open in this realm yet.',
+  off: 'The Royal Caravan is not open in this realm yet.',
 });
 
 export const royalRuns = () => contentOn('royalWagon');

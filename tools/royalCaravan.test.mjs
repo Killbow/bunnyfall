@@ -437,17 +437,18 @@ test("the caravan's room is unchanged", () => {
   const room = (kind) => ({ v: 2, kind, origin: [10, 0, 20], turn: 0, step: [10, 0, 18], yaw: 0 });
   assert.equal(roomSceneNameOf(room('caravan')), CARAVAN_SCENE_NAME);
   assert.equal(roomSceneNameOf(room('royal')), ROYAL_SCENE_NAME);
-  // The caravan's entry serves the caravan's room alone; the royal one its own room and the reader on its spot.
+  // The caravan's entry serves the caravan's room alone; the royal one its own room, the reader drawn per frame
+  // (royalWagonHost.js drawRoom), so neither block stands a reader.
   const cv = caravanRoomEntry(room('caravan'), (p) => p).hit.roomModels;
   assert.deepEqual([...cv.keys()], [CARAVAN_ROOM_MODEL_ID]);
   assert.equal(fixed(cv.get(CARAVAN_ROOM_MODEL_ID)) > 0, true);
   assert.equal(cv.get(CARAVAN_ROOM_MODEL_ID).name, 'Caravan room');
   const rv = caravanRoomEntry(room('royal'), (p) => p).hit;
+  assert.deepEqual([...rv.roomModels.keys()], [CARAVAN_ROOM_MODEL_ID]);
   assert.equal(rv.roomModels.get(CARAVAN_ROOM_MODEL_ID).name, royalRoomModel().name);
-  assert.ok(rv.roomModels.has(STAR_READER_MODEL_ID));
-  const reader = rv.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.find((r) => r.modelIdNum === STAR_READER_MODEL_ID);
-  near(reader.zPos * 0.025, ROYAL_READER_AT[2], 1e-6, 'reader z');
-  near(-reader.yPos * 0.025, ROYAL_READER_AT[1], 1e-6, 'reader y');
+  for (const e of [rv, caravanRoomEntry(room('caravan'), (p) => p).hit]) {
+    assert.equal(e.dfBlock.rmbBlock.subRecords[0].interior.block3dObjectRecords.some((r) => r.modelIdNum === STAR_READER_MODEL_ID), false);
+  }
 });
 
 test('leaving by the door faces out of the door', () => {
@@ -467,4 +468,155 @@ test('leaving by the door faces out of the door', () => {
   const b = wagonDoorAt(royal, 'royal', [0, 0, 0], turn);
   near((b.yaw * 180) / Math.PI, yawOf(quatRotate(turn, [1, 0, 0])), 1e-9, 'turned');
   assert.equal(wagonDoorAt(null, 'royal', [0, 0, 0], turn), null);
+});
+
+// Task 6: the room drawn each frame - the sky through the dome, the ribs, the turning reader, the glass last.
+import { createRoyalWagonHost } from '../src/systems/royalWagon/royalWagonHost.js';
+import { STAR_READER_CENTRE } from '../src/world/starReaderModel.js';
+import { royalRoomMatrix } from '../src/travel/caravanRoomHost.js';
+import { transformPoint } from '../src/world/mat4.js';
+
+function fakeRenderer() {
+  const calls = [], uploads = [];
+  let live = 0, made = 0, gone = 0;
+  return {
+    calls, uploads, live: () => live, made: () => made, gone: () => gone,
+    createMesh(cpu) { live++; made++; return { name: cpu.name, vao: {}, subMeshes: cpu.subMeshes }; },
+    destroyMesh(m) { if (m) { live--; gone++; } },
+    drawMesh(mesh, m, remap = null, opts = {}) { calls.push({ name: mesh.name, matrix: Array.from(m), translucent: opts.translucent ?? 0, noShadow: !!opts.noShadow }); },
+    uploadTexture(archive, record, c32, opts) { uploads.push({ archive, record, opts }); },
+    heldTexture: () => false,
+  };
+}
+const royalRoomAt = (kind = 'royal') => ({ v: 2, kind, origin: [10, 0, 20], turn: 30, step: [10, 0, 18], yaw: 0 });
+function roomHost({ room = royalRoomAt(), visit = null } = {}) {
+  const at = { room, visit };
+  const host = createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) }, online: () => true, registered: () => true, runs: () => true, realm: null,
+    player: () => ({ goldPieces: 0, items: [] }), character: () => 'r1', pay: () => {}, credit: () => {},
+    room: () => at.room, visit: () => at.visit, fromNative: (p) => p.map((v) => v * 0.025), say: () => {}, show: () => {},
+  });
+  return { host, at };
+}
+
+test('the sky and room draw only in my own royal room', () => {
+  for (const o of [{ room: royalRoomAt('caravan') }, { visit: { privateRoom: 'x' } }, { room: null }]) {
+    const { host } = roomHost(o), r = fakeRenderer();
+    assert.equal(host.skyIndoors(), false, JSON.stringify(o));
+    host.drawRoom({ renderer: r, nowMs: 1000 });
+    assert.deepEqual([r.calls.length, r.made()], [0, 0], JSON.stringify(o));
+    assert.deepEqual(host.roomLights(), []);
+  }
+  const { host } = roomHost();
+  assert.equal(host.skyIndoors(), true);
+  // With the switch off nothing draws.
+  const off = createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) }, online: () => true, registered: () => true, runs: () => false, realm: null,
+    player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => royalRoomAt(), visit: () => null, fromNative: (p) => p, say: () => {}, show: () => {},
+  });
+  assert.equal(off.skyIndoors(), false);
+  // The interior frame calls the sky and the room under the royal predicate alone.
+  const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
+  const line = modes.split('\n').find((l) => l.includes('royalWagon?.skyIndoors?.()'));
+  assert.ok(line, 'the interior frame asks skyIndoors');
+  assert.match(line, /host\.drawSky\?\.\(/);
+  assert.ok(line.indexOf('drawSky') < line.indexOf('drawRoom('), 'the sky before the room');
+});
+
+test('a frame draws ribs, four turning rings, the core, then translucent glass last', () => {
+  const { host, at } = roomHost(), r = fakeRenderer();
+  host.drawRoom({ renderer: r, nowMs: 0 });
+  const names = r.calls.map((c) => c.name);
+  assert.deepEqual(names, ['Royal Caravan dome ribs', 'Star Reader base', 'Star Reader ring 0', 'Star Reader ring 1', 'Star Reader ring 2', 'Star Reader ring 3', 'Star Reader core', 'Royal Caravan dome glass']);
+  assert.equal(names.filter((n) => n.includes('ring')).length, 4);
+  const last = r.calls.at(-1);
+  assert.ok(last.translucent > 0, 'the glass is blended');
+  near(last.translucent, 0.25, 1e-9, 'glass alpha');
+  assert.ok(r.calls.slice(0, -1).every((c) => c.translucent === 0), 'everything else opaque');
+  // The rings and core turn and pulse, so they keep out of the shadow record.
+  for (const c of r.calls.filter((c) => /ring|core/.test(c.name))) assert.equal(c.noShadow, true, c.name);
+  // The room's pieces stand where the room does: the glass and ribs in the room's frame, the reader on its spot.
+  const M = royalRoomMatrix(at.room, (p) => p.map((v) => v * 0.025));
+  assert.deepEqual(r.calls[0].matrix, Array.from(M));
+  assert.deepEqual(last.matrix, Array.from(M));
+  const base = r.calls[1].matrix, want = transformPoint(M, ...ROYAL_READER_AT);
+  for (let k = 0; k < 3; k++) near(base[12 + k], want[k], 1e-4, `reader ${k}`);
+  // Each ring turns about the sphere's centre: the centre stays put, the rest moves.
+  const at0 = r.calls.slice(2, 6).map((c) => c.matrix);
+  r.calls.length = 0;
+  host.drawRoom({ renderer: r, nowMs: 3000 });
+  const at3 = r.calls.slice(2, 6).map((c) => c.matrix);
+  const centre = transformPoint(M, ROYAL_READER_AT[0] + STAR_READER_CENTRE[0], ROYAL_READER_AT[1] + STAR_READER_CENTRE[1], ROYAL_READER_AT[2] + STAR_READER_CENTRE[2]);
+  for (let i = 0; i < 4; i++) {
+    assert.notDeepEqual(at0[i], at3[i], `ring ${i} turned`);
+    for (const m of [at0[i], at3[i]]) {
+      const c = transformPoint(m, ...STAR_READER_CENTRE);
+      for (let k = 0; k < 3; k++) near(c[k], centre[k], 1e-4, `ring ${i} centre ${k}`);
+    }
+  }
+  assert.equal(r.made(), 8, 'one upload per piece');
+});
+
+test("two lights at most, the core's following the pulse", () => {
+  const { host, at } = roomHost(), r = fakeRenderer();
+  assert.deepEqual(host.roomLights(), [], 'none before the room is drawn');
+  for (const ms of [0, 1000, 2500, 3000]) {
+    host.drawRoom({ renderer: r, nowMs: ms });
+    const ls = host.roomLights();
+    assert.ok(ls.length >= 1 && ls.length <= 2, `${ls.length} lights`);
+    for (const l of ls) assert.ok([l.x, l.y, l.z, l.range, ...l.color].every(Number.isFinite));
+    const core = ls.at(-1), lantern = ls[0];
+    assert.ok(lantern.color[0] > lantern.color[2], 'the lantern is warm');
+    const p = corePulse(ms / 1000), M = royalRoomMatrix(at.room, (q) => q.map((v) => v * 0.025));
+    const want = transformPoint(M, ROYAL_READER_AT[0] + STAR_READER_CENTRE[0], ROYAL_READER_AT[1] + STAR_READER_CENTRE[1], ROYAL_READER_AT[2] + STAR_READER_CENTRE[2]);
+    for (let k = 0; k < 3; k++) near([core.x, core.y, core.z][k], want[k], 1e-4, `core ${k}`);
+    assert.ok(core.color[2] > core.color[0], 'the core glows astral blue');
+    near(core.color[2], p * CORE_BLUE, 1e-9, `pulse at ${ms}`);
+  }
+  at.room = royalRoomAt('caravan');
+  assert.deepEqual(host.roomLights(), [], 'none in the caravan');
+});
+const CORE_BLUE = 0xEF / 255;
+
+test('entering twice keeps one set of meshes', () => {
+  const { host, at } = roomHost(), r = fakeRenderer();
+  host.drawRoom({ renderer: r, nowMs: 0 });
+  host.drawRoom({ renderer: r, nowMs: 16 });
+  const set = r.live();
+  assert.equal(set, 8);
+  // Leave (the world's onInteriorLeave), then enter again: one set, and the lights are the same two records.
+  const lights = host.roomLights();
+  at.room = null;
+  host.leaveRoom();
+  assert.equal(r.live(), 0, 'released on leaving');
+  assert.deepEqual(host.roomLights(), []);
+  at.room = royalRoomAt();
+  host.drawRoom({ renderer: r, nowMs: 32 });
+  assert.equal(r.live(), set);
+  assert.equal(host.roomLights().length, lights.length);
+  // A new room descriptor with no leave in between (a load straight into another visit) swaps, never adds.
+  at.room = { ...royalRoomAt(), origin: [40, 0, 80] };
+  host.drawRoom({ renderer: r, nowMs: 48 });
+  assert.equal(r.live(), set);
+  host.leaveRoom(); host.leaveRoom();
+  assert.equal(r.live(), 0, 'a second leave releases nothing twice');
+  assert.equal(r.made(), r.gone());
+});
+
+test('the royal room keeps its glass picture with its alpha, the rest opaque', () => {
+  const r = fakeRenderer();
+  caravanRoomEntry(royalRoomAt(), (p) => p, { renderer: r });
+  const glass = r.uploads.filter((u) => u.record === TEX.rcGlass);
+  assert.equal(glass.length, 1);
+  assert.notEqual(glass[0].opts?.opaque, true);
+  assert.ok(r.uploads.filter((u) => u.record !== TEX.rcGlass).every((u) => u.opts?.opaque === true));
+});
+
+test('the player reads Royal Caravan, never Royal Wagon', () => {
+  const files = ['src/ui/starMenuWindow.js', 'src/systems/royalWagon/royalWagonHost.js', 'src/net/royalWagon/royalWagonLaw.js', 'src/party/partyTravelLaw.js'];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    const said = src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).map((l) => l.replace(/\/\/.*$/, ''));
+    assert.equal(said.filter((l) => /royal wagon/i.test(l) && /['`"]/.test(l)).length, 0, f);
+  }
 });

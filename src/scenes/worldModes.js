@@ -11473,7 +11473,7 @@ export function createWorldModes(host) {
         ? nearestLights(_iilIt.lights, cam.pos, renderer.maxPointLights, _iilIt.ranges, _iilIt.colorOf)
         : nearestLights(interiorCtx.lights, cam.pos, renderer.maxPointLights, interiorCtx.lights.map((l) => l.range),   // EL1: the installed set's cap
           (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity)),
-      magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does
+      magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.royalWagon?.roomLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does; ROYAL CARAVAN: the royal room's lantern and the Star Reader's glow
     renderer.setPointLights(_itLit.data, null, _itLit.colors);
     if (!interiorCtx.bazaarBetwixt) renderer.everyLightCasts();
     // AUDIT 39 (#33): the gate the dungeon arm above already carries.
@@ -11505,7 +11505,7 @@ export function createWorldModes(host) {
     // WM4b: the mill's machinery turns at Kamer's rate, in here too.
     turnInteriorRotors(renderer, interiorCtx, overlayHeld, dt);
     drawInteriorMovers(renderer, interiorCtx);
-    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now);
+    if (interiorCtx.bazaarBetwixt) bazaarIndoor.drawOpaque(renderer, interiorCtx, proj, view, now); else if (host.royalWagon?.skyIndoors?.()) { host.drawSky?.(cam.yaw, cam.pitch + (host.climbFeel?.pitch?.() ?? 0), fieldOfView() + (host.climbFeel?.fovRad() ?? 0), largeHudWorldAspect(canvas.clientWidth, canvas.clientHeight), renderer.worldViewportPx ?? [0, 0, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight]); host.royalWagon.drawRoom({ renderer, nowMs: now }); }   // ROYAL CARAVAN: the game's own sky through the dome after the room's opaque block (HOTFIX 1003l's way), then its ribs, turning Star Reader and glass (royalRoomDraw.js), before the flats
     // C13: interior arrows fly and draw with the meshes; a new
     // interior (different ctx) drops the stale flights.
     // FIELD-GUN14: through the flight's own door, not by emptying the

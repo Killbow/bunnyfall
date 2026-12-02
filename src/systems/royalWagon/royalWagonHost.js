@@ -14,13 +14,14 @@ import { activeWagonKind } from '../../travel/wagonKinds.js';
 import { payableOf, walletReserve } from '../../net/realmGoldLaw.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { starReaderBox } from '../../travel/caravanRoomHost.js';
+import { createRoyalRoomDraw } from './royalRoomDraw.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { starMenuRows, createStarMenu } from '../../ui/starMenuWindow.js';
 import { t } from '../../ui/textManager.js';
 
 export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
-const HOMING_PLACE = () => t('royal.homing.place', 'your royal wagon');
+const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 
 /** @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number,
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
@@ -99,6 +100,8 @@ export function createRoyalWagonHost(deps) {
 
   /** My own royal wagon's room, while I stand in it. */
   const myRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' && !deps.visit() ? r : null; };
+  // The room drawn each frame: the ribs, the turning Star Reader and the dome's glass over the sky (royalRoomDraw.js).
+  const roomDraw = createRoyalRoomDraw({ room: () => myRoyalRoom(), fromNative: deps.fromNative });
   const refusal = () => (!deps.registered() ? ROYAL_TEXT.guest : !deps.online() || !deps.realm ? ROYAL_TEXT.offline : null);
 
   // A refusal comes back as a 200 with `{ ok: false, why }`; told to the realm as a refusal, it gives the gold back.
@@ -163,6 +166,12 @@ export function createRoyalWagonHost(deps) {
       const box = room ? starReaderBox(room, deps.fromNative) : null;
       return box ? [{ key: STAR_READER_KEY, aabb: box, distance: RAY_DISTANCE, reach: DEFAULT_ACTIVATION_DISTANCE }] : [];
     },
+    /** The game's own sky through the dome: only in my own royal room (worldModes.js's interior frame asks). */
+    skyIndoors: () => !!myRoyalRoom(),
+    drawRoom: roomDraw.drawRoom,
+    roomLights: roomDraw.roomLights,
+    /** Leaving any room (world.js onInteriorLeave) releases the room's meshes. */
+    leaveRoom: roomDraw.leaveRoom,
     roomHoverName: (/** @type {any} */ key) => (key === STAR_READER_KEY && myRoyalRoom() ? { title: t('royal.reader', 'Star Reader') } : null),
     activateRoom(/** @type {any} */ key) {
       if (key !== STAR_READER_KEY) return false;

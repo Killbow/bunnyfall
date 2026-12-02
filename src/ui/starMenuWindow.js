@@ -100,7 +100,7 @@ export function createStarMenu(deps) {
   const head = el(win, 'header', 'broker-head');
   const title = el(head, 'div', 'broker-title');
   el(title, 'h2', null, t('royal.reader', 'Star Reader'));
-  el(title, 'p', 'broker-sub', t('royal.sub', 'Your account\'s Royal Wagon · Paid in gold and Star Cinders'));
+  el(title, 'p', 'broker-sub', t('royal.sub', 'Your account\'s Royal Caravan · Paid in gold and Star Cinders'));
   const noteLine = el(title, 'p', 'broker-note');
   noteLine.setAttribute('aria-live', 'polite');
   const purse = el(head, 'span', 'broker-purse');

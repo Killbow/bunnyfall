@@ -140,7 +140,7 @@ export function leaderOfferRows(trip, dest, fare, unwell = false) {
 
 export function tripAskRows(leaderName, dest, fare, unwell = false, homing = false) {
   // A homing jump passes no time, so a sickness does not worsen on the way.
-  if (homing) return [`${leaderName || 'The leader'} calls the homing star to their Royal Wagon. Come along?`, fare];
+  if (homing) return [`${leaderName || 'The leader'} calls the homing star to their Royal Caravan. Come along?`, fare];
   const rows = [`${leaderName || 'The leader'} wants the party to travel to ${dest || 'a new place'}.`, fare];
   if (unwell) rows.push('You are diseased or poisoned.');
   rows.push('Travel with the party?');

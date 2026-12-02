@@ -1,0 +1,85 @@
+// @ts-check
+// ROYAL CARAVAN (2026-12-02): the royal room's per-frame pieces. The interior frame draws the room's opaque block, then
+// the game's own sky over what nothing claimed (worldModes.js, under royalWagonHost.js skyIndoors), then this: the
+// dome's brass ribs, the Star Reader's pedestal, its four rings each turned by elapsed time about the sphere's centre,
+// its core, and last the dome's glass, blended. The meshes go up once per room entry and are released on leaving
+// (world.js onInteriorLeave -> leaveRoom) or when another room or renderer takes their place. Two lights: a warm
+// lantern over zone B (zone A has the block's hanging lantern) and the core's glow, its strength the core's pulse.
+import { starReaderParts, ringTurns, corePulse, RING_AXES, STAR_READER_CENTRE } from '../../world/starReaderModel.js';
+import { royalRoomGlass, royalRoomRibs, ROYAL_READER_AT, ROYAL_ZONES, ROYAL_ROOM } from '../../world/royalRoomModel.js';
+import { ROYAL_PALETTE } from '../../world/royalCaravanArt.js';
+import { royalRoomMatrix } from '../../travel/caravanRoomHost.js';
+import { multiply, transformPoint } from '../../world/mat4.js';
+
+/** The dome's glass: a faint astral tint over the sky. */
+export const ROYAL_GLASS_ALPHA = 0.25;
+const LANTERN_COLOR = Object.freeze([1, 0.72, 0.42]), LANTERN_RANGE = 7;
+const CORE_COLOR = Object.freeze(ROYAL_PALETTE.astral.map((c) => c / 255)), CORE_RANGE = 4;
+const LANTERN_AT = Object.freeze([0, ROYAL_ROOM.eavesY - 0.45, (ROYAL_ZONES.B.z0 + ROYAL_ZONES.B.z1) / 2]);
+const CENTRE_AT = Object.freeze([0, 1, 2].map((k) => ROYAL_READER_AT[k] + STAR_READER_CENTRE[k]));
+
+// A rotation of `a` radians about the unit axis `u`, about the point `c`: T(c) * R * T(-c), column-major, into `out`.
+function turnAbout(out, u, a, c) {
+  const [x, y, z] = u, co = Math.cos(a), si = Math.sin(a), t = 1 - co;
+  const r = [t * x * x + co, t * x * y + si * z, t * x * z - si * y, t * x * y - si * z, t * y * y + co, t * y * z + si * x, t * x * z + si * y, t * y * z - si * x, t * z * z + co];
+  out[0] = r[0]; out[1] = r[1]; out[2] = r[2]; out[3] = 0;
+  out[4] = r[3]; out[5] = r[4]; out[6] = r[5]; out[7] = 0;
+  out[8] = r[6]; out[9] = r[7]; out[10] = r[8]; out[11] = 0;
+  for (let k = 0; k < 3; k++) out[12 + k] = c[k] - (r[k] * c[0] + r[3 + k] * c[1] + r[6 + k] * c[2]);
+  out[15] = 1;
+  return out;
+}
+
+/** @param {{ room: () => any, fromNative: (p: number[]) => number[] }} deps */
+export function createRoyalRoomDraw(deps) {
+  /** @type {null | { renderer: any, room: any, gpu: Record<string, any>, rings: any[], roomM: Float32Array<ArrayBuffer>, readerM: Float32Array<ArrayBuffer>, ringM: Float32Array<ArrayBuffer>[], turn: Float32Array<ArrayBuffer>, lantern: any, core: any }} */
+  let held = null;
+
+  function leaveRoom() {
+    if (!held) return;
+    const { renderer, gpu, rings } = held;
+    held = null;
+    for (const m of [...Object.values(gpu), ...rings]) if (m) renderer.destroyMesh?.(m);
+  }
+
+  /** The set for this room on this renderer, built once; another room or renderer releases the old set first. */
+  function setFor(renderer, room) {
+    if (held && held.renderer === renderer && held.room === room) return held;
+    leaveRoom();
+    const roomM = royalRoomMatrix(room, deps.fromNative);
+    if (!roomM || !renderer?.createMesh) return null;
+    const parts = starReaderParts(), up = (/** @type {any} */ cpu) => renderer.createMesh(cpu);
+    const gpu = { ribs: up(royalRoomRibs()), base: up(parts.base), core: up(parts.core), glass: up(royalRoomGlass()) };
+    const readerM = multiply(roomM, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...ROYAL_READER_AT, 1]));
+    const lp = transformPoint(roomM, ...LANTERN_AT), cp = transformPoint(roomM, ...CENTRE_AT);
+    held = {
+      renderer, room, gpu, rings: parts.rings.map(up), roomM, readerM, ringM: parts.rings.map(() => new Float32Array(16)), turn: new Float32Array(16),
+      lantern: { x: lp[0], y: lp[1], z: lp[2], range: LANTERN_RANGE, color: [...LANTERN_COLOR] },
+      core: { x: cp[0], y: cp[1], z: cp[2], range: CORE_RANGE, color: [...CORE_COLOR] },
+    };
+    return held;
+  }
+
+  return {
+    leaveRoom,
+    /** @param {{ renderer: any, nowMs: number }} f */
+    drawRoom({ renderer, nowMs }) {
+      const room = deps.room();
+      if (!room) { leaveRoom(); return; }
+      const s = setFor(renderer, room);
+      if (!s) return;
+      const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000, turns = ringTurns(t), pulse = corePulse(t);
+      for (let k = 0; k < 3; k++) s.core.color[k] = CORE_COLOR[k] * pulse;
+      if (s.gpu.ribs) renderer.drawMesh(s.gpu.ribs, s.roomM, null);
+      if (s.gpu.base) renderer.drawMesh(s.gpu.base, s.readerM, null);
+      // The rings and the core move every frame, so they keep out of the shadow record (no cube rebuilt per frame).
+      s.rings.forEach((m, i) => { if (m) renderer.drawMesh(m, multiply(s.readerM, turnAbout(s.turn, RING_AXES[i].axis, turns[i], STAR_READER_CENTRE), s.ringM[i]), null, { noShadow: true }); });
+      if (s.gpu.core) renderer.drawMesh(s.gpu.core, s.readerM, null, { noShadow: true });
+      if (s.gpu.glass) renderer.drawMesh(s.gpu.glass, s.roomM, null, { translucent: ROYAL_GLASS_ALPHA });
+    },
+    /** The lantern and the core's glow, scene coordinates, while the room is drawn; none otherwise. */
+    roomLights() {
+      return held && deps.room() === held.room ? [held.lantern, held.core] : [];
+    },
+  };
+}

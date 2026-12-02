@@ -348,15 +348,13 @@ test('a royal room descriptor reads as a wagon room; a cart never does', () => {
   assert.equal(caravanDescriptorAt(at, (p) => p).kind, 'royal');
   assert.equal(caravanDescriptorAt({ ...at, kind: undefined }, (p) => p).kind, 'caravan');
 });
-test('the royal room block holds the Star Reader record; the caravan room does not', () => {
+test('neither room block holds a Star Reader record: the royal reader is drawn per frame (royalWagonHost.js drawRoom)', () => {
   const recs = (b) => b.rmbBlock.subRecords[0].interior.block3dObjectRecords;
   const plain = caravanRoomBlock(CARAVAN_ENTER, CARAVAN_LANTERN);
   assert.deepEqual(recs(plain).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
   const royal = caravanRoomEntry(ROOM('royal'), (p) => p);
-  const r3 = recs(royal.hit.dfBlock);
-  assert.deepEqual(r3.map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID, STAR_READER_MODEL_ID]);
-  assert.equal(royal.hit.dfBlock.rmbBlock.subRecords[0].interior.header.num3dObjectRecords, 2);
-  assert.ok(royal.hit.roomModels.get(STAR_READER_MODEL_ID)?.indices.length > 0, 'the reader model is served');
+  assert.deepEqual(recs(royal.hit.dfBlock).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
+  assert.equal(royal.hit.roomModels.has(STAR_READER_MODEL_ID), false);
   const caravan = caravanRoomEntry(ROOM('caravan'), (p) => p);
   assert.deepEqual(recs(caravan.hit.dfBlock).map((r) => r.modelIdNum), [CARAVAN_ROOM_MODEL_ID]);
   assert.equal(caravan.hit.roomModels.has(STAR_READER_MODEL_ID), false);
@@ -677,10 +675,10 @@ test('the homing bit survives tripBits, tripOptionsOf and the party pose on the 
   assert.equal(validPartyPose({ ...base, tv: { x: 3, y: 4, o: 15, at: 5, go: null } }).tv.o, 15);
   assert.equal(validPartyPose({ ...base, tv: { x: 3, y: 4, o: 16, at: 5, go: null } }).tv, undefined);
 });
-test('a homing ask costs nothing and names the Royal Wagon', () => {
+test('a homing ask costs nothing and names the Royal Caravan', () => {
   assert.equal(fareText({ totalCost: 0 }), 'The journey costs nothing.');
   const rows = tripAskRows('Ada', 'Daggerfall', fareText({ totalCost: 0 }), true, true);
-  assert.equal(rows[0], 'Ada calls the homing star to their Royal Wagon. Come along?');
+  assert.equal(rows[0], 'Ada calls the homing star to their Royal Caravan. Come along?');
   assert.ok(rows.includes('The journey costs nothing.'));
   assert.ok(!rows.some((r) => /diseased/.test(r)), 'no time passes, so no unwell row');
 });
@@ -795,7 +793,7 @@ test('a member who declines a homing round stays', async () => {
   const h = partyHarness({ leaderPose: leaderAt(10, 20, { x: 50, y: 60, o: TRIP_HOMING, at: 100_000, go: null }) });
   h.tick();
   assert.equal(h.log.prompts.length, 1);
-  assert.equal(h.log.prompts[0].rows[0], 'Lea calls the homing star to their Royal Wagon. Come along?');
+  assert.equal(h.log.prompts[0].rows[0], 'Lea calls the homing star to their Royal Caravan. Come along?');
   assert.equal(h.log.fare, 0);
   h.log.prompts[0].onNo();
   assert.equal(h.pt.poseFields().td, 100_000);

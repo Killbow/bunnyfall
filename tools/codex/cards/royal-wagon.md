@@ -14,6 +14,8 @@ files:
   - src/systems/royalWagon/royalWagonHost.js
   - src/systems/royalWagon/homingStar.js
   - src/ui/starMenuWindow.js
+  - src/systems/royalWagon/royalRoomDraw.js
+  - src/travel/caravanRoomHost.js
   - src/party/partyTravel.js
 routes:
   - /v1/wagon/royal
@@ -34,7 +36,8 @@ traps:
   - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays. It is held as a Portal Stone is (`portalHold`, then `portalAfloat`: water, boat, ship) and while seated in a wagon, for leader and members alike."
   - "`royalOk` is the Royal Tourney's relay flag (world148); the wagon's is `royalWagonOk`."
   - "The overland hold-up effect (Security cuts it, `royalHoldUpFactor`) waits for PR #324 and is not wired."
-  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). `teamLayoutOf` gives four horses, `teamSidesOf` still the rear pair (`horses` 2). The room is still CARAVAN_ROOM."
+  - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) is the Royal Caravan: two wheels (`isTwoWheel`, no bogie), resting forward on a leg (`restPitchOf`), door on the right (`doorFor` yaw 90), dome glass apart (`wagonGeometry().glass`). `teamLayoutOf` gives four horses, `teamSidesOf` still the rear pair (`horses` 2). Player text says Royal Caravan; keys stay `royal`."
+  - "Room (`royalRoomModel.js`, `ROYAL_SCENE_NAME`) leaves the dome open; its block holds no reader. In my own royal room only (`skyIndoors`), the interior frame draws `host.drawSky` after the opaque block, then `drawRoom` (`royalRoomDraw.js`): ribs, reader base, four rings turned by `ringTurns(nowMs/1000)`, core, glass last at `translucent` 0.25. Meshes go up once per entry, released by `leaveRoom` (world.js `onInteriorLeave`); `roomLights` adds a lantern and the core glow (`corePulse`). The caravan room gets none of it."
 dfu: []
 tags:
   - royal-wagon
