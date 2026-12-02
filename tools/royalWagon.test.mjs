@@ -4,6 +4,17 @@ import {
   ROYAL_TRACKS, ROYAL_COSTS, ROYAL_TEXT, royalRuns, validTiers, nextTierCost, royalSpeedMult, royalAvoid, royalHoldUpFactor,
   homingCooldownMs, homingBringsParty, gatesOpen,
 } from '../src/net/royalWagon/royalWagonLaw.js';
+import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS } from '../src/travel/wagonKinds.js';
+import { isBound } from '../src/items/itemBound.js';
+import { seatsFor, doorFor } from '../src/world/wagonModels.js';
+import { itemFindings, worthCeiling } from '../src/items/itemLaw.js';
+import { tradeRefusal } from '../src/trade/tradePack.js';
+import { tradeableRecord } from '../src/net/realmTradeLaw.js';
+import { validParkData, relaySupportsRoyal, ROYAL_WAGON_RELAY_MIN, RELAY_VERSION } from '../src/net/wire.js';
+import { validPassengers } from '../src/travel/wagonSeats.js';
+import { wagonSoldWhole } from '../src/travel/wagonUpkeep.js';
+import { yardBuysItem } from '../src/world/merchantYards/merchantYards.js';
+
 
 test('the tracks add up to the spec totals', () => {
   let gold = 0, cinders = 0, hearts = 0;
@@ -37,3 +48,44 @@ test('refusal words exist for every reason', () => {
   }
 });
 test('the switch is off', () => assert.equal(royalRuns(), false));
+
+test('royal is the fourth kind, code 3, bound, with six seats and a room', () => {
+  assert.equal(wagonKindCode('royal'), 3);
+  assert.equal(wagonKindOfCode(3), 'royal');
+  const it = newWagonItem('royal');
+  assert.equal(it.bound, true);
+  assert.equal(isBound(it), true);
+  assert.equal(hasWagonRoom('royal'), true);
+  assert.equal(hasWagonRoom('caravan'), true);
+  assert.equal(hasWagonRoom('openWagon'), false);
+  assert.equal(seatsFor('royal').length, 6);
+  assert.equal(seatsFor('openWagon').length, 4);
+  assert.ok(doorFor('royal'));
+  assert.equal(WAGON_KINDS.royal.seats, 6);
+});
+test('a royal wagon item passes item law and has the wagon worth ceiling', () => {
+  const it = newWagonItem('royal');
+  assert.deepEqual(itemFindings(it).filter((f) => f !== 'bound'), []);
+  assert.ok(worthCeiling(it) >= 400_000);
+});
+test('a bound royal wagon is refused by trade, market, vault, stable and yard', () => {
+  const it = newWagonItem('royal');
+  assert.ok(tradeRefusal(it));
+  assert.equal(tradeableRecord({ ...it }), false);
+  assert.equal(wagonSoldWhole(it, null), false);
+  assert.equal(wagonSoldWhole(newWagonItem('caravan'), null), true);
+  assert.equal(yardBuysItem('transport', it), false);
+  assert.equal(yardBuysItem('transport', newWagonItem('caravan')), true);
+});
+test('park words carry kind 3 and six riders on world283', () => {
+  // parkWord is private to horseCartPool's closure, so this is built with the field names validParkData checks.
+  const word = { c: 'char1234', a: [100, 100], r: { w: [2, 100, 5, 100, 0, 0, 0, 1, 0, 0], wk: wagonKindCode('royal') } };
+  assert.equal(validParkData(word).r.wk, 3);
+  assert.equal(validParkData({ ...word, r: { ...word.r, wk: 4 } }).r.wk, undefined);
+  assert.ok(validPassengers(new Array(6).fill(0).map((_, i) => [`acct${i}`, i])));
+  assert.equal(validPassengers(new Array(7).fill(0).map((_, i) => [`acct${i}`, i])), null);
+  assert.equal(RELAY_VERSION, 'world283');
+  assert.equal(ROYAL_WAGON_RELAY_MIN, 283);
+  assert.equal(relaySupportsRoyal('world282'), false);
+  assert.equal(relaySupportsRoyal('world283'), true);
+});

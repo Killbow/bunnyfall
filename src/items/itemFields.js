@@ -138,7 +138,7 @@ export const ITEM_FIELDS = Object.freeze({
   selfMended: int({ min: 0 }),
   uid: str(),
   acquired: bool(),
-  wagonKind: oneOf(['cart', 'openWagon', 'caravan']),
+  wagonKind: oneOf(['cart', 'openWagon', 'caravan', 'royal']),
   wagonLook: rec((l) => Object.keys(l).every((k) => ['o', 'w', 'f', 'c'].includes(k) && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < 6)),
   wagonEntry: oneOf(['private', 'party', 'public', 'guild']),
   horseCoat: int({ min: 1, max: 6 }),

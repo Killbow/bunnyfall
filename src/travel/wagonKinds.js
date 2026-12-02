@@ -9,14 +9,18 @@ export const WAGON_KINDS = Object.freeze({
   cart: Object.freeze({ key: 'cart', name: 'Small Cart', kg: SMALL_CART_KG, value: 150, floor: 150, hitch: 3.8, seats: 0, enterable: false, icon: 112490, rank: 0, horses: 1 }),
   openWagon: Object.freeze({ key: 'openWagon', name: 'Open Wagon', kg: 1500, value: 9000, floor: 900, hitch: 7.1, seats: 4, enterable: false, icon: 112491, rank: 1, horses: 2 }),
   caravan: Object.freeze({ key: 'caravan', name: 'Caravan', kg: 2000, value: 25000, floor: 2500, hitch: 7.7, seats: 0, enterable: true, icon: 112492, rank: 2, horses: 2 }),
+  // Bound to its owner: it is never sold, traded or dropped. `hitch` is provisional until the model is measured.
+  royal: Object.freeze({ key: 'royal', name: 'Royal Wagon', kg: 2500, value: 100000, floor: 100000, hitch: 8.4, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 2 }),
 });
-export const WAGON_KIND_ORDER = Object.freeze(['cart', 'openWagon', 'caravan']);
+export const WAGON_KIND_ORDER = Object.freeze(['cart', 'openWagon', 'caravan', 'royal']);
 export const validWagonKind = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(WAGON_KINDS, k) ? k : null);
 // The wire code is the index in `WAGON_KIND_ORDER`, so new kinds go at the end of that list.
 export const wagonKindCode = (k) => Math.max(0, WAGON_KIND_ORDER.indexOf(validWagonKind(k) ?? 'cart'));
 export const wagonKindOfCode = (c) => (Number.isInteger(c) && c >= 0 && c < WAGON_KIND_ORDER.length ? WAGON_KIND_ORDER[c] : 'cart');
 
 export const isWagonItem = (item) => item?.templateIndex === TRANSPORT_SMALL_CART;
+// Whether this kind has a room to walk into, by the kind's own flag.
+export const hasWagonRoom = (k) => WAGON_KINDS[validWagonKind(k) ?? 'cart'].enterable;
 export const wagonKindOf = (item) => validWagonKind(item?.wagonKind) ?? 'cart';
 
 export function activeWagonItem(items) {
@@ -48,8 +52,8 @@ export function newWagonItem(kind) {
   const k = validWagonKind(kind) ?? 'cart';
   const base = { group: 'Transportation', templateIndex: TRANSPORT_SMALL_CART };
   if (k === 'cart') return base;
-  return { ...base, wagonKind: k, value: WAGON_KINDS[k].value };
+  return { ...base, wagonKind: k, value: WAGON_KINDS[k].value, ...(k === 'royal' ? { bound: true } : {}) };
 }
 export const wagonItemName = (item) => (isWagonItem(item) && validWagonKind(item?.wagonKind) && item.wagonKind !== 'cart' ? WAGON_KINDS[item.wagonKind].name : null);
 
-export const stableWagonName = (kind) => (validWagonKind(kind) === 'openWagon' ? 'Your open wagon' : validWagonKind(kind) === 'caravan' ? 'Your caravan' : 'Your wagon');
+export const stableWagonName = (kind) => (validWagonKind(kind) === 'openWagon' ? 'Your open wagon' : validWagonKind(kind) === 'caravan' ? 'Your caravan' : validWagonKind(kind) === 'royal' ? 'Your royal wagon' : 'Your wagon');

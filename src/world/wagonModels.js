@@ -9,7 +9,7 @@ import { pointsOf, boxOfPoints } from './shipKit.js';
 import { quatAngleAxis, quatRotate, quatMultiply } from './quat.js';
 import { NORMAL_GROUND_OFFSET } from '../travel/horseCartLaw.js';
 import { CARGO_DEFINITIONS } from '../travel/wagon41214.js';
-import { WAGON_KINDS, activeWagonKind, activeWagonItem } from '../travel/wagonKinds.js';
+import { WAGON_KINDS, activeWagonKind, activeWagonItem, hasWagonRoom } from '../travel/wagonKinds.js';
 import { wagonLookOf } from '../travel/wagonLooks.js';
 import { riddenHorseLook } from '../travel/horseCoats.js';
 import { mwViewHorseRig } from '../player/mwView.js';
@@ -27,6 +27,8 @@ export const MEASURED = Object.freeze({
   cart: Object.freeze({ axleY: 0.5445, floorY: 0.69, innerX: 1.0543, sideX: 1.1589, bedZ: Object.freeze([-0.37, 2.2]), frontZ: 3.14, bottomFront: Object.freeze([0.1452, 2.1778]), bottomBack: Object.freeze([0.6201, -0.4852]) }),
   openWagon: Object.freeze({ axleY: 0.7811, floorY: 1.0142, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.6, 5.0]), frontZ: 5.65, frontAxle: Object.freeze([0, 0.824, 3.8659]), bench: Object.freeze({ y: 1.54, z: 5.28 }) }),
   caravan: Object.freeze({ axleY: 0.7811, floorY: 0.9425, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.7077, 5.1164]), frontZ: 6.25, frontAxle: Object.freeze([0, 0.824, 3.8659]), rearZ: -0.7077, endTopY: 3.5166, bench: Object.freeze({ y: 2.476, z: 5.49 }) }),
+  // Provisional: the caravan's numbers with a longer bed. Task 3's bake of the royal model replaces it.
+  royal: Object.freeze({ axleY: 0.7811, floorY: 0.9425, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.9, 6.0]), frontZ: 7.1, frontAxle: Object.freeze([0, 0.824, 3.8659]), rearZ: -0.9, endTopY: 3.5166, bench: Object.freeze({ y: 2.476, z: 5.49 }) }),
 });
 
 export const CART_REST_PITCH_DEG = (() => {
@@ -227,7 +229,7 @@ function fromLevel(kind, p) {
 }
 
 export function cargoFor(kind) {
-  if (kind === 'caravan') return [];
+  if (hasWagonRoom(kind)) return [];
   const m = MEASURED[kind];
   const floor = m.floorY - LIFT, classicMid = -0.79, classicFloor = -0.0175;
   const [z0, z1] = kind === 'openWagon' ? [2.1, 4.6] : m.bedZ;
@@ -244,13 +246,13 @@ export function seatsFor(kind) {
   const n = WAGON_KINDS[kind]?.seats ?? 0;
   if (!n) return [];
   const m = MEASURED[kind], y = m.floorY - LIFT, x = m.innerX - 0.38;
-  const at = [[-x, 0.1, 90], [x, 0.1, -90], [-x, 1.2, 90], [x, 1.2, -90]];
+  const at = [[-x, 0.1, 90], [x, 0.1, -90], [-x, 1.2, 90], [x, 1.2, -90], [-x, 2.3, 90], [x, 2.3, -90]];
   return at.slice(0, n).map(([sx, z, yaw]) => Object.freeze({ feet: Object.freeze([sx, y, z]), yaw }));
 }
 
 export function doorFor(kind) {
-  if (kind !== 'caravan') return null;
-  const m = MEASURED.caravan;
+  if (!hasWagonRoom(kind)) return null;
+  const m = MEASURED[kind];
   return Object.freeze({ step: Object.freeze([0, -LIFT, m.rearZ - 1.1]), yaw: 180 });
 }
 

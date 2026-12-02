@@ -4,6 +4,7 @@ import { getNameBankOfRegion, GENDERS } from '../../characters/nameHelper.js';
 import { residentName } from '../../systems/livingWorld/census.js';
 import { setItemFields, mintCondition, TRANSPORT_HORSE } from '../../items/itemTemplates.js';
 import { WAGON_KIND_ORDER, newWagonItem, isWagonItem } from '../../travel/wagonKinds.js';
+import { isBound } from '../../items/itemBound.js';
 import { birthHorses } from '../../travel/horseCoats.js';
 import { horseBornStats, steedValue } from '../../travel/steedCare.js';
 import { UPKEEP_ITEM, newUpkeepItem, upkeepItemsAvailable } from '../../systems/upkeep/upkeepItemRows.js';
@@ -67,7 +68,7 @@ export function yardStock(kind, { mapId = 0, day = 0, online = false, owned = []
 export function yardBuysItem(kind, item) {
   if (!item) return false;
   if (validYardKind(kind) === 'stable') return item.templateIndex === TRANSPORT_HORSE;
-  if (validYardKind(kind) === 'transport') return isWagonItem(item);
+  if (validYardKind(kind) === 'transport') return isWagonItem(item) && !isBound(item);
   return false;
 }
 

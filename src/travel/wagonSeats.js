@@ -6,7 +6,7 @@ export const RIDE_ASK_TTL_MS = 30_000;
 export const RIDE_REASK_MS = 15_000;
 export const RIDE_ASK_REACH = 6;
 // Also the wire bound on a seat index in `wr` and `hv.ps`.
-export const MAX_SEATS = 4;
+export const MAX_SEATS = 6;
 export const GET_DOWN_STEP = 1.6;
 export const GET_DOWN_REACH = 6;
 // Players and companions both get down here. A seat faces across the bed, so `GET_DOWN_STEP` back from its feet

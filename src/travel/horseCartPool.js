@@ -30,7 +30,7 @@ import { dfLook, lookSeed } from '../world/dfLook.js';
 import { wearPainted } from '../systems/studioArt/studioArt.js';
 import { caravanRoomModel } from '../world/caravanRoomModel.js';
 import { readWagonLook, wagonLookOfCode, WAGON_OUTSIDE_LOOKS, CARAVAN_INSIDE_LOOKS, CARAVAN_INSIDE_PARTS } from './wagonLooks.js';
-import { validWagonKind, wagonHitchOf, WAGON_KINDS, wagonHorsesOf } from './wagonKinds.js';
+import { validWagonKind, wagonHitchOf, WAGON_KINDS, wagonHorsesOf, hasWagonRoom } from './wagonKinds.js';
 import { CARAVAN_TEXT } from './caravanRoom.js';
 import { recolorHorse, horseLookCode, horseLookOfCode, lookSuffix } from './horseCoats.js';
 import { DECOR_DRAW, DECOR_SHADOW, DECOR_SKIP, castOnly } from '../homes/decorRoom.js';
@@ -426,7 +426,7 @@ export function createHorseCartPool({
       const front = steered ? multiply(m, steered) : m;
       g.wheels.forEach((w, i) => { if (w.gpu) r.drawMesh(w.gpu, wheelMatrix(w.front ? front : m, w.pivot, angleOf(i)), paint, o); });
       for (const def of parts.cargo) if (tier >= def.threshold) { const gpu = _cargo.get(def.modelId); if (gpu) r.drawMesh(gpu, cargoMatrix(body, def), texRemap, o); }
-      if (parts.kind === 'caravan') { const room = roomGpu(); if (room) r.drawMesh(room, body, lookRemap(kind, l, true) ?? texRemap, NO_SHADOW); }
+      if (hasWagonRoom(parts.kind)) { const room = roomGpu(); if (room) r.drawMesh(room, body, lookRemap(kind, l, true) ?? texRemap, NO_SHADOW); }
       return true;
     }
     r.drawMesh(g.body, m, texRemap, o);

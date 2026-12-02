@@ -6,18 +6,18 @@ import { HOME_ENTRIES, HOME_ENTRY_DEFAULT, homeEntryOk, homeMayEnter } from '../
 import { GUILD_TAG_RE } from '../net/guildLaw.js';
 import { decorPieceOf, DECOR_CAP, DECOR_BASE_KEY_RE, DECOR_HIDDEN_CAP } from '../net/decorLaw.js';
 import { MAX_FRAME_BYTES } from '../net/wire.js';
-import { activeWagonItem, wagonKindOf, isWagonItem } from './wagonKinds.js';
+import { activeWagonItem, wagonKindOf, isWagonItem, hasWagonRoom } from './wagonKinds.js';
 
 export const caravanEntryCode = (entry) => Math.max(0, HOME_ENTRIES.indexOf(homeEntryOk(entry) ? entry : HOME_ENTRY_DEFAULT));
 export const caravanEntryOfCode = (code) => (Number.isInteger(code) && code > 0 && code < HOME_ENTRIES.length ? HOME_ENTRIES[code] : HOME_ENTRY_DEFAULT);
 export const CARAVAN_GUILD_CODE = HOME_ENTRIES.indexOf('guild');
 export const caravanGuildTag = (tag) => (typeof tag === 'string' && GUILD_TAG_RE.test(tag) ? tag : null);
 
-export const caravanEntryOf = (item) => (isWagonItem(item) && wagonKindOf(item) === 'caravan' && homeEntryOk(item.wagonEntry) ? item.wagonEntry : HOME_ENTRY_DEFAULT);
+export const caravanEntryOf = (item) => (isWagonItem(item) && hasWagonRoom(wagonKindOf(item)) && homeEntryOk(item.wagonEntry) ? item.wagonEntry : HOME_ENTRY_DEFAULT);
 
 export function setDrivenCaravanEntry(items, entry) {
   const item = activeWagonItem(items);
-  if (!item || !Array.isArray(items) || wagonKindOf(item) !== 'caravan' || !homeEntryOk(entry)) return null;
+  if (!item || !Array.isArray(items) || !hasWagonRoom(wagonKindOf(item)) || !homeEntryOk(entry)) return null;
   const { wagonEntry: _drop, ...rest } = item;
   items[items.indexOf(item)] = entry === HOME_ENTRY_DEFAULT ? rest : { ...rest, wagonEntry: entry };
   return entry;

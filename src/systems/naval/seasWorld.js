@@ -1,5 +1,5 @@
 import { midScreenText as _wildMidText, setMidScreenText } from '../../ui/midScreenText.js';
-import { activeWagonItem, activeWagonKind } from '../../travel/wagonKinds.js';
+import { activeWagonItem, activeWagonKind, hasWagonRoom } from '../../travel/wagonKinds.js';
 import { addGold, changeLegalRep, deductGold, lowerRepForCrime, totalGoldAmount } from '../../justice/court.js';
 import { addItem, carriedWeight, letterOfCredit } from '../../items/inventory.js';
 import { addPileLootExtras, generateItems as generateLootItems } from '../../items/loot.js';
@@ -286,7 +286,7 @@ export function createSeasWorld(shared) {
 
   const caravanDoorLanding = (interior) => (interior?.caravanRoom ? caravanRooms.returnToWagon(interior.caravanRoom) : null);
   const caravanEntryWord = () => {
-    if (!shared.onlineOn || activeWagonKind(playerEntity.items ?? []) !== 'caravan') return null;
+    if (!shared.onlineOn || !hasWagonRoom(activeWagonKind(playerEntity.items ?? []) ?? 'cart')) return null;
     const entry = caravanEntryOf(activeWagonItem(playerEntity.items ?? []));
     return { entry, guild: entry === 'guild' ? shared.myGuildTag() : null };
   };

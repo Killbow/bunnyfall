@@ -3,13 +3,14 @@ import { OnlineSession } from './online.js';
 import { cellRoomOfWire } from './wire.js';
 import { validHccRecord, HCC_WIRE_KIND } from '../travel/horseCartWire.js';
 import { thrownRecord } from '../travel/wagonWarden.js';
+import { hasWagonRoom } from '../travel/wagonKinds.js';
 
 import { CARAVAN_STANDS_NATIVES } from '../travel/caravanRoom.js';
 export { CARAVAN_STANDS_NATIVES };
 
 export function caravanStands(raw, at) {
   const w = raw == null ? null : validHccRecord(raw)?.w;
-  return !!w && w.kind === HCC_WIRE_KIND.Deployed && w.model === 'caravan' && Array.isArray(at)
+  return !!w && w.kind === HCC_WIRE_KIND.Deployed && hasWagonRoom(w.model) && Array.isArray(at)
     && Math.abs(w.position[0] - at[0]) <= CARAVAN_STANDS_NATIVES && Math.abs(w.position[2] - at[2]) <= CARAVAN_STANDS_NATIVES;
 }
 

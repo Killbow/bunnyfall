@@ -30,7 +30,7 @@ import { assignShipToPlayer, ownsShip, SHIP_TYPES } from '../../trade/banking.js
 import { TRANSPORT_HORSE, TRANSPORT_SMALL_CART } from '../../trade/shopStock.js';
 import { caravanStepOut, createCaravanAccess, parkedCaravanAt } from '../../travel/caravanRoomHost.js';
 import { isOnFoot, TRANSPORT_MODES } from '../../travel/transport.js';
-import { activeWagonItem, activeWagonKind } from '../../travel/wagonKinds.js';
+import { activeWagonItem, activeWagonKind, hasWagonRoom } from '../../travel/wagonKinds.js';
 import { paintDrivenWagon, wagonLookOf } from '../../travel/wagonLooks.js';
 import { ActionTextBox } from '../../ui/actionText.js';
 import { registerCommand } from '../../ui/consoleCommands.js';
@@ -281,7 +281,7 @@ export function createCsaRuntimeWorld(shared) {
   });
   const caravanRooms = createCaravanAccess({
     available: () => !!shared.modes && hccOn(), mode: () => shared.modes?.mode ?? 'exterior', busy: () => shared.worldMoveBusy() || !!shared.wagonRiders?.seated(),
-    parked: () => hcc.parkedDoor(), ownsCaravan: () => activeWagonKind(playerEntity.items ?? []) === 'caravan',
+    parked: () => hcc.parkedDoor(), ownsCaravan: () => hasWagonRoom(activeWagonKind(playerEntity.items ?? []) ?? 'cart'),
     parkedAt: () => parkedCaravanAt(hccRuntime.view().state),
     look: () => wagonLookOf(activeWagonItem(playerEntity.items ?? [])),
     paint: (part, i) => { const r = paintDrivenWagon(playerEntity.items ?? [], part, i); if (r.ok) shared._hccDirty = true; return r; },
