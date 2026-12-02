@@ -238,6 +238,21 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
     }),
   }),
   // Listed after Iliac Puddle No More, its one non-optional dependency, which DFU loads first.
+  'dungeon-traps': Object.freeze({
+    title: 'Dungeon Traps',
+    author: 'GoatBoy-11',
+    keys: Object.freeze({
+      Enabled: Object.freeze({
+        default: true,
+        get description() {
+          return t('mods.dungeonTraps.Enabled.description', 'Traps in dungeons: spikes, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glyphs, gas vents, alarm bells and flame jets. Each dungeon always has the same traps. Hidden ones are noticed with Stealth and Luck, disarmed in Steal mode and described in Info mode. Online, everyone in a dungeon has the same traps.');
+        },
+      }),
+      Density: Object.freeze({ default: 30, min: 0, max: 100, get description() { return t('mods.dungeonTraps.Density.description', 'Percent of the suitable spots in a dungeon that get a trap (0: none).'); } }),
+      Damage: Object.freeze({ default: 100, min: 25, max: 300, get description() { return t('mods.dungeonTraps.Damage.description', 'Trap damage in percent.'); } }),
+      HiddenTraps: Object.freeze({ default: true, get description() { return t('mods.dungeonTraps.HiddenTraps.description', 'Trap triggers stay hidden until you notice them (Stealth and Luck, better while sneaking). Off: always visible.'); } }),
+    }),
+  }),
   'ocean-holes': Object.freeze({
     title: 'There’s a Hole in the Bottom of the Ocean',
     author: 'jet082',

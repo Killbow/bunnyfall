@@ -644,6 +644,7 @@ export async function bootDungeon(canvas, renderer, params, status) {
     window.__chargenFlow = () => ctx.chargenFlow?.() ?? null;   // AUDIT 17i probe surface
     window.__activate = () => tryActivate();
     window.__activateKey = (k) => ctx.actions.activate(k);
+    window.__traps = () => ctx.dungeonTraps;   // TRAPS1 probe surface
     window.__ray = () => {
       const dir = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
       return ctx.collider.raycast(walkMode ? player.eye : cam.pos, dir, 50);

@@ -618,6 +618,7 @@ export const FEATURES = Object.freeze([
   modFeature('world-events-raiding-parties', () => t('features.effect.atOnce', 'Takes effect at once.'), 'world'),
   modFeature('iliac-puddle-no-more', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
   modFeature('ocean-holes', () => t('features.effect.worldLoads', 'Takes effect when the world next loads.'), 'world'),
+  modFeature('dungeon-traps', () => t('features.mod.dungeonTraps.effect', 'Takes effect the next time you enter a dungeon.'), 'world'),
   modFeature('come-sail-away', () => t('features.effect.gameLoads', 'Takes effect when the game next loads.'), 'world'),
   modFeature('foraging', () => t('features.mod.foraging.effect', 'Takes effect right away. Its quests change when the game next loads.'), 'world'),
   modFeature('meanerMonsters', () => t('features.mod.meanerMonsters.effect', 'Takes effect on monsters that appear after the change. With Daggerfall Enemy Expansion on, it takes effect when the game next loads.'), 'combat'),

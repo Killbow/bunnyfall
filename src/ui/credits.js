@@ -525,6 +525,14 @@ export const CREDITS = Object.freeze({
       vendor: Object.freeze(['foraging']),
     }),
     Object.freeze({
+      title: 'Dungeon Traps',
+      version: '1.2.1',
+      author: 'GoatBoy-11',
+      get what() { return t('credits.dungeonTraps.what', 'Traps in dungeons: spikes, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glyphs, gas vents, alarm bells and flame jets, the same in every visit. Hidden ones are noticed with Stealth and Luck and disarmed in Steal mode.'); },
+      get terms() { return t('credits.dungeonTraps.terms', 'Ten of the mod’s twenty traps, rebuilt from its rules. None of its pictures or sounds are used.'); },
+      vendor: Object.freeze(['dungeon-traps']),
+    }),
+    Object.freeze({
       title: 'Immersive Travel',
       version: '1.5',
       author: 'kkgobkk',

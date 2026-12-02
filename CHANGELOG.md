@@ -19,6 +19,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: With the Grimoire look and its "GrimoireUI's own" spellbook, the Abilities page no longer piles everything onto the left page; it opens as the book, as with the DFO book.
 - Changed: The Grimoire look's Spells page is now written on the book's paper in ink, like the Abilities page, instead of dark panels inside the parchment.
 - Fixed: In the Grimoire look, the pack's tab names (Ingredients, Valuables and the rest) fit their plates, the Rest scroll lists one choice to a line, the Growth page's "Level" heading is readable on the paper, and the Tutorials tab wears the same book as the other menu tabs with a readable search box.
+- New: Dungeons have traps (from GoatBoy-11's Dungeon Traps): spike plates, arrow and poison dart slots, swinging blades, bear traps, rockfalls, glowing glyphs, gas vents, alarm bells and flame jets. A dungeon always has the same traps, and everyone in it online has the same ones. Hidden ones are spotted with Stealth and Luck (more often while sneaking); once spotted, Steal mode tries to disarm one (Lockpicking, Mysticism for glyphs) and Info mode describes it. Its mod settings set how many there are and how hard they hit when playing offline.
 
 ## 2026-12-01
 
