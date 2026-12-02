@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- New: Engine Fall shows on the maps. From the red streak, once its landing place is known, until the engine is held, lost or goes cold, a red cog marks the spot on the parchment map and on the 3D world map (its own Engine Falls layer and a line in Across the Bay), with the place, what is happening there and how long is left.
 - Fixed: The 3D world map no longer lags in busy places such as Gothway. The world behind it kept drawing every frame under the map; it now rests while the map is open.
 - Changed: "Set out" on the 3D world map now opens the travel card right there (speed, ship or land, inns or camping, the journey, its cost and Begin journey) instead of switching to the parchment map.
 - New: The 3D world map has an Overworld button (or press O), as the parchment map does.

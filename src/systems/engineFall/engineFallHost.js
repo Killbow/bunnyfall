@@ -29,7 +29,7 @@ import { createEngineHeart } from './engineHeartHost.js';
 import { createEngineRewards } from './engineRewards.js';
 import {
   engineSiteId, engineFallKey, engineLocalPhase, engineFinished, engineCircleLook, engineSkyAt, engineBearing, engineWordNow,
-  engineTrackerModel, engineTimerRows, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, engineRejoins, engineOmenAsks, EF_TEXT,
+  engineTrackerModel, engineTimerRows, engineMapMarks, engineShiftOf, engineReady, sendEngine, enginePhaseName, engineOpen, engineRejoins, engineOmenAsks, EF_TEXT,
   EF_ASK_MS, EF_OUT_SLACK_M, EF_WATCH_M, EF_RING_W, EF_EDGE_GRACE_MS, EF_LEFT_HOLD_MS,
 } from './engineFallClient.js';
 
@@ -54,6 +54,8 @@ const dist2 = (a, x, z) => Math.hypot(a[0] - x, a[2] - z);
 export const engineStarClears = (/** @type {any} */ stars) => (liveHost ? liveHost.clearsWith(stars) : stars);
 /** The event board's Engine Fall rows (worldEvents/eventTimers.js `engine`). */
 export const engineBoardRows = () => liveHost?.timerRows() ?? null;
+/** The fall's mark on both maps (scenes/world.js buildTravelMapWindow `engines`). */
+export const engineMapMarksNow = () => liveHost?.mapMarks() ?? NONE;
 
 /** @param {any} host */
 export function createEngineFallHost(host) {
@@ -401,6 +403,10 @@ export function createEngineFallHost(host) {
       const list = Object.freeze([...(stars ?? NONE), Object.freeze({ s: key, px: S.px, py: S.py, x: S.spot[0], z: S.spot[1] })]);
       clearMemo = { stars, key, list };
       return list;
+    },
+    mapMarks() {
+      const t = now();
+      return engineFallRuns(t) && F ? engineMapMarks(t, F.site ?? null, F.st ?? null) : NONE;
     },
     timerRows() {
       const t = now();

@@ -181,7 +181,7 @@ import { createGateOmen, fellLine, courtFellLine, OMEN_SETTLE_MS, GATE_STORM_RIN
 import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createStarfallHost } from '../systems/starfall/starfallHost.js';
-import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell } from '../systems/engineFall/engineFallHost.js';
+import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
 import { arcOn, loadArc } from '../systems/offArcs.js';
 import { SD_CAST_OUT_LINE } from '../net/sdLaw.js';
@@ -4808,6 +4808,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       serpent: () => serpentOmen?.mapMark() ?? null,
       sd: () => sdHost?.mapMark() ?? null,
       stars: () => starfall?.mapMarks() ?? [],
+      engines: engineMapMarksNow,   // BUNNYFALL: Engine Fall's mark on both maps
       festivals: () => [...playerFestivals.mapMarks(), ...beaconMarks()],
       arch: () => egClient?.archMapMark() ?? null,
       ketch: () => ketch?.mapMark() ?? null,

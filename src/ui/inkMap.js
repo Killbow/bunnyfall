@@ -7,6 +7,7 @@ import {
 import { getPixelColorIndex, FILTER_SRC } from './travelMapWindow.js';
 import { GATE_RING_CSS, GATE_FILL_CSS } from './gateMapMark.js';
 import { SERPENT_MAP_INK } from './serpentMapMark.js';
+import { paintEngineMark } from './engineFall/engineMapMark.js';
 import { SD_MAP_INK } from './sdMapMark.js';
 import { EG_ARCH_MAP_INK } from './eliteGates/egArchMapMark.js';
 import { KT_MAP_INK } from './ketch/ketchMapMark.js';
@@ -759,6 +760,7 @@ export function paintInkOverlay(ctx, view, opts) {
   }
   for (const m of opts.raids ?? []) if (visible(m.x, m.y)) paintRaidMark(ctx, view, m, pulse);
   for (const m of opts.stars ?? []) if (visible(m.x, m.y)) paintStarMark(ctx, view, m, pulse);
+  for (const m of opts.engines ?? []) if (visible(m.x, m.y)) paintEngineMark(ctx, view, m, toPaper, { line: PEN.line, pulse });
   for (const m of opts.festivals ?? []) if (visible(m.x, m.y)) paintFestivalMark(ctx, view, m, pulse);
   for (const m of opts.quests ?? []) if (visible(m.x, m.y)) paintQuestMark(ctx, view, m);
   if (opts.vendor && visible(opts.vendor.x, opts.vendor.y)) paintVendorMark(ctx, view, opts.vendor, toPaper, { halo: PEN.halo, name: PEN.name });

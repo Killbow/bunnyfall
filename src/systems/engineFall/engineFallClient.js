@@ -267,6 +267,24 @@ export function engineTimerRows(now, site, phase) {
   return rows;
 }
 
+/**
+ * BUNNYFALL (2026-12-02, the owner: the fall needs a marker): the fall's mark on both maps (the parchment map's
+ * `engines`, the World Map's Engine Falls layer), in eventMapMarks' shape. It stands from the omen, once the relay has
+ * said the site, until the fall is held, lost or goes cold, as the event board's live row does.
+ * @param {number} now
+ * @param {{ n: number, px: number, py: number, near: string } | null} site the current fall's site, if known
+ * @param {any} st the relay's last `st` for this fall, or null
+ * @returns {{ key: string, px: number, py: number, label: string, tip: { title: string, lines: string[] } }[]}
+ */
+export function engineMapMarks(now, site, st) {
+  if (!site) return [];
+  const phase = engineLocalPhase(site.n, st, now), T = engineTimes(site.n);
+  if (phase === 'none' || engineFinished(phase) || (phase === 'waiting' && now >= T.closeAt)) return [];
+  const m = engineTrackerModel(site, st, now), where = site.near ? EF_TEXT.near(site.near) : EF_TEXT.wilds();
+  const lines = [where, m.phase, m.fighters, m.left].filter(Boolean);
+  return [{ key: `engine:${engineFallKey(site)}`, px: site.px, py: site.py, label: `${m.title}, ${where}`, tip: { title: m.title, lines } }];
+}
+
 /** The dev clock shift (`?efShift=<ms>`), read only in a dev build. */
 export function engineShiftOf(/** @type {string} */ search, /** @type {boolean} */ dev) {
   if (!dev || typeof search !== 'string') return 0;

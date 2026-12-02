@@ -7,11 +7,12 @@ import { injectEnhancedFonts } from '../enhancedStyle.js';
 import { isEnhancedPlus } from '../uiSkin.js';
 import { isTouchDevice } from '../touchDevice.js';
 import { PIXEL_FONT_CSS } from '../pixelifyFive.js';
+import { ENGINE_RED_CSS } from './engineMapMark.js';
 
 export const ENGINE_TRACKER_STYLE_ID = 'dagger-engine-tracker-style';
 export const ENGINE_TRACKER_KIT_ID = 'dagger-engine-tracker-kit';
 export const ENGINE_TRACKER_KEYS = Object.freeze(['title', 'near', 'phase', 'wave', 'fighters', 'you', 'left', 'cinders']);
-export const ENGINE_RED_CSS = '#ff5a3c';
+export { ENGINE_RED_CSS } from './engineMapMark.js';
 const PARTY_TOP = 92, PARTY_TOUCH_TOP = 76;
 const under = (line) => `calc(${line}px + var(--dfquest-h, 0px) + env(safe-area-inset-top, 0px))`;
 

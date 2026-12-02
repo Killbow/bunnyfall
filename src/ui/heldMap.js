@@ -100,6 +100,7 @@ import { getPref } from './uiPrefs.js';
 import { retroScreenRect } from '../render/retroMode.js';
 import { TRAVEL_VIEW_BUTTON } from '../travel/travelView.js';
 import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { ENGINE_RED_CSS, ENGINE_LEGEND_TEXT } from './engineFall/engineMapMark.js';
 import { STAR_CARD_TEXT } from '../systems/starfall/starWords.js';
 import { capturePointer } from './pointerCapture.js';
 import { openHeldSheet, keepHeldSheet, closeHeldSheet, showHeldSheet } from './heldMapSheet.js';
@@ -284,6 +285,8 @@ export class HeldMapWindow {
     this._raidsKey = '';
     this._stars = [];
     this._starsKey = '';
+    this._engines = [];   // BUNNYFALL: Engine Fall's marks (ui/engineFall/engineMapMark.js)
+    this._enginesKey = '';
     this._festivals = [];
     this._festivalsKey = '';
     this._quests = [];
@@ -724,6 +727,7 @@ export class HeldMapWindow {
           pois: this._pois,
           raids: this._raids,
           stars: this._stars,
+          engines: this._engines,
           festivals: this._festivals,
           quests: this._quests,
           vendor: this._vendor,
@@ -1239,6 +1243,8 @@ export class HeldMapWindow {
     const stars = readRaidMarks(this.deps.stars, this._size);
     const starsKey = raidMarksKey(stars);
     if (starsKey !== this._starsKey) { this._starsKey = starsKey; this._stars = stars; gateMoved = true; this._dirty = true; }
+    const engines = readRaidMarks(this.deps.engines, this._size), enginesKey = raidMarksKey(engines);
+    if (enginesKey !== this._enginesKey) { this._enginesKey = enginesKey; this._engines = engines; gateMoved = true; this._dirty = true; }
     const festivals = readRaidMarks(this.deps.festivals, this._size);
     const festivalsKey = raidMarksKey(festivals);
     if (festivalsKey !== this._festivalsKey) { this._festivalsKey = festivalsKey; this._festivals = festivals; gateMoved = true; this._dirty = true; }
@@ -1278,7 +1284,7 @@ export class HeldMapWindow {
     if (!leg) return;
     leg.innerHTML = '';
     const trav = this._trav.filter((t) => playersOnMaps() && playerShown(t));
-    if (!this._party.length && !this._gate && !this._serpent && !this._sd && !this._arch && !this._ketch && !this._bounties.length && !this._revenants.length && !this._raids.length && !this._stars.length && !this._festivals.length && !trav.length && !this._quests.length && !this._pois.length && !this._vendor && !this._honorLantern && !this._lodes.length) { leg.classList.toggle('open', false); leg.style.display = 'none'; return; }
+    if (!this._party.length && !this._gate && !this._serpent && !this._sd && !this._arch && !this._ketch && !this._bounties.length && !this._revenants.length && !this._raids.length && !this._stars.length && !this._engines.length && !this._festivals.length && !trav.length && !this._quests.length && !this._pois.length && !this._vendor && !this._honorLantern && !this._lodes.length) { leg.classList.toggle('open', false); leg.style.display = 'none'; return; }
     if (this._party.length) {
       const dot = el('span', 'hmlegdot');
       dot.style.background = this._party.some((m) => m.online) ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS;
@@ -1358,6 +1364,7 @@ export class HeldMapWindow {
       dot.style.background = STAR_VIOLET_CSS;
       leg.append(dot, el('span', 'hmlegtext', STAR_CARD_TEXT.legend()));
     }
+    if (this._engines.length) { const dot = el('span', 'hmlegdot'); dot.style.background = ENGINE_RED_CSS; leg.append(dot, el('span', 'hmlegtext', ENGINE_LEGEND_TEXT())); }
     const diamond = (filled, text) => {
       const dot = el('span', 'hmlegdot');
       dot.style.background = filled ? PEN.line : 'transparent';
@@ -1634,7 +1641,7 @@ export class HeldMapWindow {
 
   _starAt(sx, sy) {
     let best = null, bestD = RAID_HIT_PX * RAID_HIT_PX;
-    for (const m of this._stars) {
+    for (const m of [...this._stars, ...this._engines]) {
       const [x, y] = toPaper(this._view, m.x, m.y);
       const d = (x - sx) ** 2 + (y - sy) ** 2;
       if (d < bestD) { best = m; bestD = d; }

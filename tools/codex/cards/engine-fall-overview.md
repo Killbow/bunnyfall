@@ -9,9 +9,12 @@ files:
   - src/net/engineFall/engineLedgerLaw.js
   - src/net/engineFall/engineSiteLaw.js
   - src/systems/engineFall/engineFallHost.js
+  - src/systems/engineFall/engineFallClient.js
   - src/systems/engineFall/engineWaves.js
   - src/systems/engineFall/engineCrater.js
   - src/ui/engineFall/engineTracker.js
+  - src/ui/engineFall/engineMapMark.js
+  - tools/engineMapMark.test.mjs
   - src/mods/contentOff.js
 routes: []
 tables: []
@@ -25,6 +28,7 @@ invariants:
   - "A fall comes every `EF_EVERY_MS` (2 h) at :30 UTC (`engineTimes(n)`): omen 10 min before, window closes 30 min after; `engineFallN` picks the current window."
   - "The site is the `engineTally` of one `call` per signed-in account in the first `EF_CALL_MS` (60 s) of the omen: each proposed pixel scores the calls within `EF_CALL_PX` (Chebyshev) of it; ties go to the earliest call, then the lower pixel id."
   - "Waves scale with `engineWaveSize` (the Starfall sum) and the median level of the fighters (`medianLevel`, 1..60); gather 60 s, break 15 s, four waves, lost at 15 min."
+  - "Both maps mark the fall (engineMapMarks, via engineMapMarksNow as the `engines` dep): from the omen once the relay has said the site, until held, lost or cold, as the board's live row; the parchment map paints a red cog (engineMapMark.js), the World Map its Engine Falls layer."
 traps:
   - "Law modules in `src/net/engineFall/` are pure: no clock, DOM or storage, because the relay imports them."
   - "Before the first wave, `out`, death or `EF_SILENT_MS` (15 s) silence only removes a fighter, who may step back in; nobody left returns the fall to `waiting`. From the first wave on, out is for the fall."
