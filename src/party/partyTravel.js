@@ -300,7 +300,12 @@ export function createPartyTravel(host) {
     // While the leader's seat is here and carries the round, their journey is still under way, however slow.
     // Only a seat gone quiet is given up on after TRIP_FOLLOW_MS.
     const seatQuiet = !p && waited >= TRIP_FOLLOW_MS;
+    // ROYAL WAGON: a homing follow goes only to the wagon pixel the leader's stamp paid for, and only once the leader
+    // has been seen there; a leader who moved on, or a seat gone quiet before that, leaves me behind.
+    const homing = tripOptionsOf(f.o).homing;
+    if (arrived || there) f.landed = true;
     if (!arrived && !roundLeft && !seatQuiet) return;
+    if (homing && !f.landed) { leaveBehind(f); return; }
     // Most door refusals here pass (an enemy, a door, the sun), so the follow waits them out until the deadline.
     // The door's `off` and an unaffordable fare still end the follow.
     const refusal = refusalFor(f.o);
@@ -315,7 +320,7 @@ export function createPartyTravel(host) {
       return;
     }
     follow = null;
-    const to = arrived || !roundLeft ? { x: f.x, y: f.y } : { x: p.px, y: p.py };
+    const to = homing || arrived || !roundLeft ? { x: f.x, y: f.y } : { x: p.px, y: p.py };
     journey(to, tripOptionsOf(f.o), f.acct, f.name);
   }
 

@@ -756,20 +756,20 @@ test('below tier 4 the homing star never opens a trip round; at tier 4 it asks t
 
 /** A party travel session with every host seam faked; `clock` drives both the tick clock and the social clock. */
 function partyHarness({ leads = false, leaderPose = null, gathered = [], hold = null } = {}) {
-  const log = { said: [], prompts: [], travel: [], homing: [], fare: 0 };
+  const log = { said: [], prompts: [], travel: [], homing: [], fare: 0, hold };
   const clock = { t: 100_000 };
   const members = [{ acct: 'L', name: 'Lea', online: true, p: leaderPose }, { acct: 'me', name: 'Me', online: true, p: { px: 10, py: 20, in: 0 } }];
   const social = { acct: leads ? 'L' : 'me', party: { leader: 'L', members }, leads: () => leads, now: () => clock.t };
   const host = {
     social: () => social, gathered: () => gathered, nearLeader: () => true, here: () => ({ x: 10, y: 20 }),
     outdoors: () => true, alive: () => true, busy: () => false, moving: () => false, journeying: () => false,
-    refusal: () => null, fare: () => { log.fare++; return { afford: true, computed: { totalCost: 99 }, opts: {}, unwell: false }; },
+    fare: () => { log.fare++; return { afford: true, computed: { totalCost: 99 }, opts: {}, unwell: false }; },
     canAfford: () => true, myToggles: () => ({}), feet: () => ({ x: 0, z: 0 }), radius: 30,
     placeName: (to, f) => f || 'Wayrest', prompt: (rows, onYes, onNo) => { const box = { rows, onYes, onNo }; log.prompts.push(box); return box; },
     closePrompt: () => {}, say: (s) => log.said.push(s), mid: () => {}, tabOpen: () => false,
     travel: async (pick) => { log.travel.push(pick); return true; }, openMap: () => {}, clock: () => clock.t,
     relayOk: () => true, poseDirty: () => {},
-    homing: async (pick) => { log.homing.push(pick); return true; }, homingRefusal: () => hold,
+    homing: async (pick) => { log.homing.push(pick); return true; }, homingRefusal: () => log.hold, refusal: () => log.refusal ?? null,
   };
   const pt = createPartyTravel(host);
   const tick = (ms = 300) => { clock.t += ms; pt.tick(); };
@@ -879,4 +879,45 @@ test('a follower homes through the portal shape: their own hold, the hcc hooks a
   assert.equal(mk('enemies').followRefusal(), PORTAL_HOLD_TEXT.enemies);
   assert.equal(await mk('enemies').followHome(pick), false);
   assert.deepEqual(calls, [`say:${PORTAL_HOLD_TEXT.enemies}`]);
+});
+
+// Review fix: a homing follow never goes anywhere but the wagon pixel the leader's stamp paid for.
+import { TRIP_FOLLOW_MS as TRIP_FOLLOW_MS_T } from '../src/party/partyTravelLaw.js';
+const followAfterWait = (o, { seenAtWagon = false } = {}) => {
+  const h = partyHarness({ leaderPose: leaderAt(10, 20, { x: 50, y: 60, o, at: 100_000, go: null }) });
+  h.tick();
+  h.log.prompts[0].onYes();
+  h.members[0].p = leaderAt(10, 20, { x: 50, y: 60, o, at: 100_000, go: 100_500 });
+  h.tick();
+  assert.ok(h.pt.state.follow);
+  // Held while the leader goes on; a homing hold and a journey refusal both wait out.
+  h.log.hold = PORTAL_HOLD_TEXT.enemies; h.log.refusal = 'Enemies are near.';
+  if (seenAtWagon) { h.members[0].p = leaderAt(50, 60, { x: 50, y: 60, o, at: 100_000, go: 100_500 }); h.tick(); }
+  h.members[0].p = leaderAt(70, 80);
+  h.tick(TRIP_FOLLOW_MS_T);
+  h.log.hold = null; h.log.refusal = null;
+  h.tick();
+  return h;
+};
+test('a homing member whose leader moved on before being seen at the wagon stays behind and never jumps', async () => {
+  const h = followAfterWait(TRIP_HOMING);
+  await flush();
+  assert.equal(h.pt.state.follow, null);
+  assert.equal(h.log.homing.length + h.log.travel.length, 0);
+  assert.ok(h.log.said.some((l) => l.startsWith('The party went on without you.')));
+});
+test('a homing member whose leader reached the wagon and moved on still homes only to the wagon pixel', async () => {
+  const h = followAfterWait(TRIP_HOMING, { seenAtWagon: true });
+  await flush();
+  assert.equal(h.log.travel.length, 0);
+  assert.equal(h.log.homing.length, 1);
+  assert.deepEqual(h.log.homing[0].pixel, { x: 50, y: 60 });
+});
+test('a normal trip in the same case still journeys to the leader\'s new pixel, with a fare', async () => {
+  const h = followAfterWait(0);
+  await flush();
+  assert.equal(h.log.homing.length, 0);
+  assert.equal(h.log.travel.length, 1);
+  assert.deepEqual(h.log.travel[0].pixel, { x: 70, y: 80 });
+  assert.ok(h.log.fare > 0);
 });
