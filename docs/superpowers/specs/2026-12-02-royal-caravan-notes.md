@@ -232,4 +232,4 @@ Turning `royalWagon` on needs all of these. State today, 2026-12-02:
    done (176ae1a0).
 7. **The words:** a plain-words `CHANGELOG.md` line, and rerun `node tools/l10nExtract.mjs`: done.
 8. **Checks:** `npm run check`, all `tools/royal*.test.mjs`, the wrangler dry runs, and the cards updated for
-   "switched on": done (the wrangler dry runs ran in `npm run check`'s build only; deploy checks are the owner's).
+   "switched on": done, except the wrangler dry runs, which were not run here.
