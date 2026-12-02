@@ -94,3 +94,32 @@ The floor-plan mockup says 8 m × 4.5 m. The concept sheet says 6.2 m × 3.4 m. 
 - **Play tests still owed** (none has run in a browser): the star menu buy (Task 7), the homing star (Task 8), party
   homing with two tabs (Task 9), and refusing while aboard a ship.
 - **Waiting on PR #324:** Security lowering overland hold-ups (Task 11 of `2026-12-02-royal-wagon.md`).
+
+## After phase A (2026-12-02): what the later plans must do
+
+Phase A is built on `feat/royal-wagon`: the plan is `docs/superpowers/plans/2026-12-02-royal-caravan-phase-a.md`, and
+the screenshots come from `tools/royalWagonProbe.mjs` and `tools/royalCaravanShots.mjs`.
+
+**Before the switch can go on (plan D):**
+- **Exterior glass:** the world never draws the exterior dome glass. `horseCartPool.js` doesn't upload or draw
+  `parts.glass`, so a parked Royal Caravan shows a hole in its dome.
+- **Four horses:** `WAGON_KINDS.royal.horses` is still 2 (ruling R1), but `poleGeometry` draws the leaders' yoke and
+  swingletree. The four-horse rule and the pool's pair logic change together.
+- **Rig length:** `rigLengthOf` only counts the hitch (10.1 m), so it gives about 12 m against the real rig's
+  19 m.
+- **Resting on the leg:** `hitchPitch` stays 0 for royal, so in the world the leg and steps float. Rest it on its leg
+  with `restPitchOf('royal')` and ground the step with `door.stepY`.
+- **The road:** steering and pitch while pulled, and checking that the rig fits through town gates.
+
+**Text and furnishing (plans B and C):**
+- The royal room is still called "Caravan" (`caravanRoomHost.js` building name, `CARAVAN_TEXT.where`).
+- The Decorate/paint menu repaints the Caravan's records.
+- The door's clear area overlaps the walkway. Only zones A and B are kept clear of both.
+- There is a warm light over zone B but no lantern model there.
+
+**Seen on the phase A screenshots, for the owner's verdict:**
+- A rib end pokes past the dome's base ring on the right.
+- The room's window panes are opaque, so the sky shows only through the dome.
+- The room is lit about the same by night as by day.
+- The inside walls look noisy.
+- The horses have no caparisons yet.
