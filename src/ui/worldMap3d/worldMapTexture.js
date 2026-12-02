@@ -1,12 +1,13 @@
 // @ts-check
 // The World Map's ground: one canvas at `scale` texels per map pixel, painted with the climate's own tiles (dithered
 // at the pixel seams so the edges read as ground, not squares), rivers in the water tile, town ground in dirt and faint
-// region borders. The overlay pass repaints company land, the blight, trade links, dangerous roads, roads and tracks on
-// a copy whenever a layer is switched.
+// region borders. The overlay pass repaints company land, the blight, Cromwark's reach (the Held Map's own wild-zone
+// ink, wildMapInk.js), trade links, dangerous roads, roads and tracks on a copy whenever a layer is switched.
 import { ROAD_DIRS } from './worldMapRoute.js';
+import { paintWildZone } from '../wildMapInk.js';
 
 export const SURFACE_SCALE = 2;
-const SURFACE_LAYERS = ['companies', 'charters', 'blight', 'net', 'danger', 'tracks', 'roads'];
+const SURFACE_LAYERS = ['companies', 'charters', 'blight', 'wild', 'net', 'danger', 'tracks', 'roads'];
 const BORDER_INK = 'rgba(35,23,12,0.4)';
 
 /** @param {Set<string>} on */
@@ -86,7 +87,7 @@ export function paintBase(m, art, s = SURFACE_SCALE) {
  * @param {ReturnType<typeof import('./worldMapData.js').buildWorldModel>} m
  * @param {{ tiles: Uint8ClampedArray[][] }} art
  * @param {Set<string>} on
- * @param {{ territories?: any[], charters?: any[], blight?: ?number[][], trade?: ?{ invested: Set<number>, links: number[][] }, danger?: ?Uint8Array }} ov
+ * @param {{ territories?: any[], charters?: any[], blight?: ?number[][], wild?: any, trade?: ?{ invested: Set<number>, links: number[][] }, danger?: ?Uint8Array }} ov
  */
 export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
   const ctx = /** @type {CanvasRenderingContext2D} */ (out.getContext('2d')), { w, h } = m;
@@ -105,6 +106,8 @@ export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
     ctx.beginPath(); ov.blight.forEach(([x, y], k) => (k ? ctx.lineTo(x * s, y * s) : ctx.moveTo(x * s, y * s))); ctx.closePath();
     ctx.fillStyle = 'rgba(120,40,160,0.28)'; ctx.fill(); ctx.strokeStyle = 'rgba(110,30,150,0.85)'; ctx.lineWidth = s * 0.7; ctx.stroke();
   }
+  // Cromwark's reach, as the parchment inks it: its fog, its border and each court's stretch of it in the court's colour.
+  if (on.has('wild') && ov.wild) paintWildZone(ctx, { ox: 0, oy: 0, scale: s }, ov.wild, { paperW: w * s, paperH: h * s });
   if (on.has('net') && ov.trade?.invested.size) {
     ctx.fillStyle = 'rgba(227,169,42,0.9)';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

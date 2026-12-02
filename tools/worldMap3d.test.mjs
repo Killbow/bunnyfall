@@ -8,6 +8,7 @@ import { presetOf, PRESETS, LAYER_ICON, iconSvg } from '../src/ui/worldMap3d/wor
 import { mapRenderSize } from '../src/ui/worldMap3d/worldMapGl.js';
 import { surfaceLayerMask } from '../src/ui/worldMap3d/worldMapTexture.js';
 import { worldMapPick } from '../src/ui/worldMap3d/worldMapTravel.js';
+import { collectLive } from '../src/ui/worldMap3d/worldMapFx.js';
 import { CLIMATES, LOCATION_TYPES } from '../src/formats/mapsFile.js';
 
 const W = 12, H = 8;
@@ -196,4 +197,25 @@ test('surface: ground layers change the texture while labels and event markers d
   assert.equal(surfaceLayerMask(new Set(['roads', 'names', 'raid', 'engine'])), roads);
   assert.notEqual(surfaceLayerMask(new Set(['roads', 'blight'])), roads);
   assert.notEqual(surfaceLayerMask(new Set(['tracks'])), roads);
+});
+
+test('live ink: reads the attacks on Cromwark, the Sifrit dungeons and the ground circles at their exact spots', () => {
+  const size = { width: 1000, height: 500 }, today = Math.floor(Date.now() / 86400000);
+  const deps = {
+    marches: () => [{ x0: 10.5, y0: 20.5, x1: 40, y1: 30, n: 12 }, { x0: NaN, y0: 1, x1: 2, y1: 3, n: 1 }],
+    eliteDungeons: () => [{ px: 50, py: 60, spread: 0, day: today, name: 'Hall' }],
+    gate: () => ({ cx: 70.25, cy: 80.75, r: 2 }),
+    bounties: () => [{ cx: 5.5, cy: 6.5, r: 1 }],
+    raids: () => [{ px: 3, py: 4 }],
+  };
+  const live = collectLive(deps, size);
+  assert.equal(live.marches.length, 1);
+  assert.equal(live.elites.length, 1);
+  assert.deepEqual(live.rings.map((r) => [r.layer, r.cx, r.cy]), [['gate', 70.25, 80.75], ['bounty', 5.5, 6.5]]);
+  assert.deepEqual(live.glyphs.map((g) => [g.layer, g.x, g.y]), [['raid', 3.5, 4.5]]);
+  const marks = collectMarks(deps, size);
+  const gate = marks.find((m) => m.type === 'gate');
+  assert.deepEqual([gate.ax, gate.ay, gate.px, gate.py], [70.25, 80.75, 70, 80]);
+  const row = feedRows(marks, { rumours: [] }).find((r) => r.type === 'elite');
+  assert.ok(row && row.when.length < 20, 'the Sifrit dungeon gets a short when-label, not a sentence');
 });
