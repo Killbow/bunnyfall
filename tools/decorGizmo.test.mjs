@@ -113,3 +113,23 @@ test('lines draws the handles and the rune footprint', () => {
   const far = Math.max(...rune.map((l) => Math.hypot(l.a[0], l.a[2])));
   near(far, 1.2, 0.05);
 });
+
+test('a size drag of one arm grows the piece by half, in tenths with snap', () => {
+  const p = stubPlacer();
+  const g = gizmoFor(p);
+  const L = g.lines(VIEW).L;
+  assert.ok(g.begin('size', ...rayTo([0, 0, 0]), VIEW));
+  // One arm to the screen's right (world -x: the projection is mirrored): the raw drag would double the piece.
+  g.drag(...rayTo([-L, 0, 0]), { snap: true, fine: false });
+  const k = last(p, 'setScale');
+  assert.ok(Math.abs(k - 1.5) < 0.051, String(k));
+  near(Math.round(k * 10), k * 10, 1e-6);
+});
+
+test('the rune footprint stays on the floor when the piece is raised', () => {
+  const p = stubPlacer({ radius: 0.5 });
+  p.setRaise(0.4);
+  const g = createDecorGizmo({ placer: p, entry: CHAIR, centre: () => [0, 0.4, 0] });
+  const rune = g.lines(VIEW).lines.filter((l) => l.color === DECOR_GIZMO_COLORS.rune);
+  assert.ok(rune.length && rune.every((l) => Math.abs(l.a[1] - 0.02) < 1e-6), String(rune[0]?.a[1]));
+});

@@ -1306,11 +1306,13 @@ export const DECOR_KEYS_WORD = 'Keys';
 const DECOR_BAR_ICONS = Object.freeze({ place: 'place', turnLeft: 'turn-left', turnRight: 'turn-right', raise: 'up', lower: 'down',
   smaller: 'smaller', bigger: 'bigger', grid: 'grid', preview: 'decorate', catalog: 'list', back: 'back' });
 export function decorBarKeys(touch, sized = true) {
-  if (touch) return [['Fly', t('decor.bar.keys.flyTouch', 'the stick, and hold Fly up or Fly down')], ['Look', t('decor.bar.keys.lookTouch', 'drag to aim where the piece is placed')]];
+  if (touch) return [['Fly', t('decor.bar.keys.flyTouch', 'the stick, and hold Fly up or Fly down')], ['Look', t('decor.bar.keys.lookTouch', 'drag to aim where the piece is placed')], ['Hold', t('decor.bar.keys.holdTouch', 'Preview holds it under the gizmo: drag a handle to slide, raise, turn or size it')]];
   return [['Fly', t('decor.bar.keys.fly', 'walk keys, Jump up, Crouch down, Run faster')], ['Look', t('decor.bar.keys.look', 'mouse')],
     ['Turn', t('decor.bar.keys.turn', 'wheel or Turn Left/Right (Shift for fine turns, or turn a picture halfway around to flip it)')], ['Raise/lower', t('decor.bar.keys.raise', 'Float Up/Down')],
     ['Nudge', t('decor.bar.keys.nudge', 'Numpad 4, 6, 8, and 2 (Shift or Ctrl for fine steps, or one grid step when the grid is on)')],
-    ...(sized ? [['Size', '- and =']] : []), ['Grid', '/'], ['Place', t('decor.bar.keys.place', 'click or Interact')], ['Back', t('decor.bar.keys.back', 'right click or Escape')]];
+    ...(sized ? [['Size', '- and =']] : []), ['Grid', t('decor.bar.keys.grid', '/ (0.25 m, 15 degrees, 10%; hold Shift while dragging for fine)')], ['Place', t('decor.bar.keys.placeNow', 'Interact (or Enter while held)')],
+    ['Hold', t('decor.bar.keys.hold', 'click to hold it under the gizmo: drag the gold arrows to slide, the teal one to raise, the violet ring to turn, the rose rune to size; click the floor to move it there; hold the right mouse to look around')],
+    ['Back', t('decor.bar.keys.back', 'right click or Escape')]];
 }
 
 /** @param {{ on: Record<string, (dir?: number) => void>, touch?: boolean, doc?: any }} opts */

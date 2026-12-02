@@ -13,7 +13,7 @@ export const DECOR_GIZMO_COLORS = Object.freeze({
   hover: hex('#fff2c2'), ring: hex('#b48cff'), rune: hex('#f2c46b', 0.35),
 });
 export const DECOR_GIZMO_SNAP = Object.freeze({ move: 0.25, turn: 15, size: 0.1 });
-const RING_R = 1.15, RING_SEGS = 48, RUNE_UP = 1.35, RUNE_K = 0.09, FOOT_SEGS = 32;
+const SIZE_RATE = 0.5, RING_R = 1.15, RING_SEGS = 48, RUNE_UP = 1.35, RUNE_K = 0.09, FOOT_SEGS = 32;
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -130,7 +130,8 @@ export function createDecorGizmo({ placer, entry, centre, room = () => Infinity 
 
   function dragTo(o, d, { snap = false, fine = false } = {}) {
     if (!drag) return null;
-    const r = dragResult(drag.math, o, d, snap && !fine ? DECOR_GIZMO_SNAP : null);
+    const grid = snap && !fine;
+    const r = dragResult(drag.math, o, d, grid && drag.h !== 'size' ? DECOR_GIZMO_SNAP : null);
     if (!r) return null;
     const st = drag.start;
     if (r.turn) {
@@ -138,7 +139,9 @@ export function createDecorGizmo({ placer, entry, centre, room = () => Infinity 
       return { readout: `${trim(r.turn.deg)}°` };
     }
     if (r.size) {
-      placer.setScale(st.scale * r.size[0]);
+      // Half the editor's rate: one arm's drag grows a piece by half, in tenths on the grid.
+      const f = (r.size[0] - 1) * SIZE_RATE;
+      placer.setScale(st.scale * Math.max(0.05, 1 + (grid ? Math.round(f / DECOR_GIZMO_SNAP.size) * DECOR_GIZMO_SNAP.size : f)));
       return { readout: `×${trim(placer.state().scale)}` };
     }
     if (drag.h === 'y') {
@@ -205,7 +208,7 @@ export function createDecorGizmo({ placer, entry, centre, room = () => Infinity 
     // The rune footprint: how much floor the piece takes, with ticks at its quarters.
     const r = (placer.radius?.() ?? 0) * placer.state().scale;
     if (!mount && r > 0) {
-      const y = s.c[1] + 0.02, at = (a, rr) => [s.c[0] + Math.cos(a) * rr, y, s.c[2] + Math.sin(a) * rr];
+      const y = s.c[1] - placer.state().raise + 0.02, at = (a, rr) => [s.c[0] + Math.cos(a) * rr, y, s.c[2] + Math.sin(a) * rr];
       for (let i = 0; i < FOOT_SEGS; i++) line(at((i / FOOT_SEGS) * 2 * Math.PI, r), at(((i + 1) / FOOT_SEGS) * 2 * Math.PI, r), C.rune, 2);
       for (let i = 0; i < 4; i++) line(at((i * Math.PI) / 2, r), at((i * Math.PI) / 2, r * 0.8), C.rune, 2);
     }

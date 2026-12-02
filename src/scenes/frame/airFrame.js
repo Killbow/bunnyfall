@@ -176,6 +176,7 @@ export function createAirFrame(shared) {
     // POI glass draws after every opaque pass that writes depth: the grass, banners, Windfall, and haze.
     shared.poiHost?.drawTranslucent(renderer, mwv.eye, yardCull);
     if (shared.poiEditor?.drawLines(proj, view)) renderer.markForeignPass();
+    if (shared.yards?.drawGizmo(proj, view)) renderer.markForeignPass();   // BUILD-GIZMO: a held piece in a yard
     drawFalling();
     exteriorFoes.drawVeiledBodies();
     cityGuards.drawVeiledBodies();
