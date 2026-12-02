@@ -6,7 +6,12 @@ import {
 } from '../src/net/royalWagon/royalWagonLaw.js';
 import { wagonKindCode, wagonKindOfCode, newWagonItem, hasWagonRoom, WAGON_KINDS } from '../src/travel/wagonKinds.js';
 import { isBound } from '../src/items/itemBound.js';
-import { seatsFor, doorFor } from '../src/world/wagonModels.js';
+import { seatsFor, doorFor, wagonGeometry, buildBakedWagonParts, wagonFaceSkin, rigLengthOf, MEASURED, LIFT } from '../src/world/wagonModels.js';
+import { CARAVAN_ROOM } from '../src/world/caravanRoomModel.js';
+import { TEX, LOOK_RECORDS, lookRecord, wagonLookArt, wagonArt, ROYAL_CABIN } from '../src/world/wagonArt.js';
+import { pointsOf, boxOfPoints } from '../src/world/shipKit.js';
+import { bakeJson } from './shipBake.mjs';
+import { readFileSync } from 'node:fs';
 import { itemFindings, worthCeiling } from '../src/items/itemLaw.js';
 import { tradeRefusal } from '../src/trade/tradePack.js';
 import { tradeableRecord } from '../src/net/realmTradeLaw.js';
@@ -98,4 +103,84 @@ test('royal has outside looks of the same shape and repaints by name', () => {
 test('the transport yard does not sell the royal wagon and the other kinds stand', () => {
   const kinds = yardStock('transport').filter((it) => it.templateIndex === newWagonItem('cart').templateIndex).map((it) => it.wagonKind ?? 'cart');
   assert.deepEqual(kinds, ['cart', 'openWagon', 'caravan']);
+});
+
+// Task 3: the royal coach model, baked by tools/bakeRoyalWagon.mjs.
+const royalBakeAt = new URL('../src/assets/wagons/royal.json', import.meta.url);
+const royalBake = () => JSON.parse(readFileSync(royalBakeAt, 'utf8'));
+const boxOfRole = (bake, pred) => boxOfPoints(bake.parts.filter((p) => pred(p.role)).flatMap(pointsOf));
+
+test('royal.json is the procedural bake and bakes the same again', async () => {
+  const { bakeRoyalWagon, royalMeasures } = await import('./bakeRoyalWagon.mjs');
+  const bake = royalBake();
+  assert.equal(bake.wagon, 'royal');
+  assert.equal(bake.source, 'procedural');
+  assert.equal(bake.bake, 'tools/bakeRoyalWagon.mjs');
+  assert.equal(readFileSync(royalBakeAt, 'utf8'), bakeJson(bakeRoyalWagon()));
+  assert.deepEqual(JSON.parse(JSON.stringify(MEASURED.royal)), royalMeasures(bake.parts), 'MEASURED.royal is what the bake prints');
+  const roles = new Set(bake.parts.map((p) => p.role));
+  for (const r of ['body', 'bench', 'step', 'axleRear', 'axleFront', 'wheelRearLeft', 'wheelRearRight', 'wheelFrontLeft', 'wheelFrontRight', 'trim', 'canopy', 'orrery']) assert.ok(roles.has(r), r);
+  assert.ok([...roles].some((r) => r.startsWith('banner')));
+  for (const p of bake.parts) for (const k of ['role', 'object', 'positions', 'polygons', 'material', 'triangles', 'triangleOf', 'split', 'origin']) assert.ok(k in p, `${p.role}.${k}`);
+});
+test('wagonGeometry takes the royal bake, its wheels stand on the ground and the rear pair is taller', () => {
+  const bake = royalBake();
+  const g = wagonGeometry(bake);
+  assert.ok(g.statics && g.bogie && g.wheels.length === 4);
+  for (const w of bake.parts.filter((p) => p.role.startsWith('wheel'))) assert.ok(Math.abs(boxOfPoints(pointsOf(w)).min[1]) < 1e-3, w.role);
+  const r = (role) => g.wheels.find((w) => w.role === role).radius;
+  assert.ok(r('wheelRearLeft') > r('wheelFrontLeft') + 0.2);
+  assert.ok(g.bogie.steerLimit >= 10, `steer limit ${g.bogie.steerLimit}`);
+  const parts = buildBakedWagonParts(g, (m) => m);
+  assert.equal(parts.seats.length, 6);
+  assert.ok(parts.door && parts.driver);
+});
+test('the royal coach is about 7.6 m long and 2.9 m wide over the wheels, and holds the caravan room', () => {
+  const bake = royalBake();
+  const all = boxOfRole(bake, () => true), wheels = boxOfRole(bake, (r) => r.startsWith('wheel'));
+  const long = all.max[2] - all.min[2], wide = wheels.max[0] - wheels.min[0];
+  assert.ok(long > 7.4 && long < 7.8, `length ${long}`);
+  assert.ok(wide > 2.8 && wide < 3.0, `width over the wheels ${wide}`);
+  const body = boxOfRole(bake, (r) => r === 'body'), m = MEASURED.royal;
+  assert.ok(Math.abs(body.min[2] - m.rearZ) < 1e-3 && Math.abs(body.max[2] - m.bedZ[1]) < 1e-3);
+  const R = CARAVAN_ROOM;
+  assert.ok(body.min[0] < -R.halfX && body.max[0] > R.halfX && body.min[2] < R.rearZ && body.max[2] > R.frontZ && body.max[1] > R.peakY + LIFT);
+  assert.ok(Math.abs(all.max[2] - m.frontZ) < 1e-3);
+  assert.ok(Math.abs(WAGON_KINDS.royal.hitch - m.frontZ - (WAGON_KINDS.caravan.hitch - MEASURED.caravan.frontZ)) < 1e-6);
+  assert.ok(Number.isFinite(rigLengthOf('royal')) && rigLengthOf('royal') > rigLengthOf('caravan'));
+});
+test('the royal door is at the rear and its seats stand beside the cabin and on the roof behind the orrery', () => {
+  const m = MEASURED.royal, door = doorFor('royal');
+  assert.equal(door.yaw, 180);
+  assert.ok(door.step[2] < m.rearZ && door.step[0] === 0);
+  const seats = seatsFor('royal');
+  for (const s of seats) assert.ok(s.feet[1] + LIFT >= m.floorY - 1e-6, JSON.stringify(s));
+  for (const s of seats.slice(0, 4)) {
+    assert.ok(Math.abs(s.feet[0]) > m.sideX && Math.abs(s.feet[0]) < m.boardX, JSON.stringify(s));
+    assert.ok(s.feet[2] > m.bedZ[0] && s.feet[2] < m.bedZ[1]);
+    assert.equal(Math.sign(s.yaw), Math.sign(s.feet[0]));
+  }
+  for (const s of seats.slice(4)) {
+    assert.ok(Math.abs(s.feet[0]) < m.sideX && s.feet[1] + LIFT > m.eavesY, JSON.stringify(s));
+    assert.ok(s.feet[2] < m.orrery[2] && s.yaw === 0);
+  }
+});
+test('the royal coach dresses in its own records, and each outside look repaints them', () => {
+  const skin = (role, n, c) => wagonFaceSkin('royal', role, n, c);
+  const m = MEASURED.royal;
+  assert.equal(skin('body', [1, 0, 0], [m.sideX, 2, 2]).rec, TEX.royalSide);
+  assert.equal(skin('body', [0, 0, -1], [0, 2, m.rearZ]).rec, TEX.royalRear);
+  assert.equal(skin('trim', [0, 1, 0], [0, 3, 0]).rec, TEX.gilt);
+  assert.equal(skin('orrery', [0, 1, 0], m.orrery).rec, TEX.jewel);
+  assert.deepEqual(LOOK_RECORDS.royal, [TEX.royalSide, TEX.royalFront, TEX.royalRear, TEX.royalRoof, TEX.royalBanner]);
+  const names = outsideLooksOf('royal');
+  assert.notDeepEqual([...names], [...outsideLooksOf('caravan')]);
+  for (let i = 1; i < LOOK_COUNT; i++) {
+    const art = wagonLookArt('royal', i, names[i]);
+    assert.deepEqual(art.map(([rec]) => rec), LOOK_RECORDS.royal.map((rec) => lookRecord(rec, i)));
+  }
+  const c = ROYAL_CABIN;
+  assert.deepEqual([c.baseY, c.eavesY, c.peakY, c.halfX, c.panelM * 2], [m.baseY, m.eavesY, m.endTopY, m.sideX, m.bedZ[1] - m.bedZ[0]]);
+  const recs = new Set(wagonArt().map(([rec]) => rec));
+  for (const k of ['royalSide', 'royalFront', 'royalRear', 'royalRoof', 'royalBanner', 'royalWheel', 'gilt', 'jewel']) assert.ok(recs.has(TEX[k]), k);
 });

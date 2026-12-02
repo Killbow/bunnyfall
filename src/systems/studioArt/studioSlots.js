@@ -23,6 +23,8 @@ const WAGON_NAMES = Object.freeze({
   caravanSide: 'caravan side', caravanFront: 'caravan front', caravanRear: 'caravan rear door', caravanRoof: 'caravan roof',
   roomSide: 'caravan room wall', roomFront: 'caravan room front', roomRear: 'caravan room rear', roomCeiling: 'caravan room ceiling',
   roomFloor: 'caravan room floor', harness: 'harness straps',
+  royalSide: 'royal coach side', royalFront: 'royal coach front', royalRear: 'royal coach rear door', royalRoof: 'royal coach roof',
+  royalBanner: 'royal banner', royalWheel: 'royal wheel paint', gilt: 'gilding', jewel: 'orrery jewel',
 });
 const wagonName = (rec) => WAGON_NAMES[nameOf(WAGON_TEX, rec)];
 

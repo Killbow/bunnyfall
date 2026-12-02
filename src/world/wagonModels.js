@@ -19,6 +19,7 @@ export const WAGON_MODEL_URLS = Object.freeze({
   cart: new URL('../assets/wagons/cart.json', import.meta.url).href,
   openWagon: new URL('../assets/wagons/openWagon.json', import.meta.url).href,
   caravan: new URL('../assets/wagons/caravan.json', import.meta.url).href,
+  royal: new URL('../assets/wagons/royal.json', import.meta.url).href,
 });
 
 export const LIFT = NORMAL_GROUND_OFFSET;
@@ -27,8 +28,14 @@ export const MEASURED = Object.freeze({
   cart: Object.freeze({ axleY: 0.5445, floorY: 0.69, innerX: 1.0543, sideX: 1.1589, bedZ: Object.freeze([-0.37, 2.2]), frontZ: 3.14, bottomFront: Object.freeze([0.1452, 2.1778]), bottomBack: Object.freeze([0.6201, -0.4852]) }),
   openWagon: Object.freeze({ axleY: 0.7811, floorY: 1.0142, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.6, 5.0]), frontZ: 5.65, frontAxle: Object.freeze([0, 0.824, 3.8659]), bench: Object.freeze({ y: 1.54, z: 5.28 }) }),
   caravan: Object.freeze({ axleY: 0.7811, floorY: 0.9425, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.7077, 5.1164]), frontZ: 6.25, frontAxle: Object.freeze([0, 0.824, 3.8659]), rearZ: -0.7077, endTopY: 3.5166, bench: Object.freeze({ y: 2.476, z: 5.49 }) }),
-  // Provisional: the caravan's numbers with a longer bed. Task 3's bake of the royal model replaces it.
-  royal: Object.freeze({ axleY: 0.7811, floorY: 0.9425, innerX: 1.2, sideX: 1.36, bedZ: Object.freeze([-0.9, 6.0]), frontZ: 7.1, frontAxle: Object.freeze([0, 0.824, 3.8659]), rearZ: -0.9, endTopY: 3.5166, bench: Object.freeze({ y: 2.476, z: 5.49 }) }),
+  // Printed by tools/bakeRoyalWagon.mjs. `sideX` is the cabin's wall, `boardX` its running boards' edge, `baseY` and
+  // `eavesY` the cabin's foot and eaves; `seats` are [x, feet y, z, yaw], four on the boards and two on the roof.
+  royal: Object.freeze({
+    axleY: 0.98, floorY: 0.9425, innerX: 1.27, sideX: 1.33, boardX: 1.8, bedZ: Object.freeze([-0.72, 5.12]), frontZ: 6.48, frontAxle: Object.freeze([0, 0.62, 5.85]),
+    rearZ: -0.72, endTopY: 3.52, baseY: 0.88, eavesY: 3.08, bench: Object.freeze({ y: 2.62, z: 5.56 }), orrery: Object.freeze([0, 4.36, 3.4]),
+    banner: Object.freeze({ z: Object.freeze([-0.87, -0.4]), y: Object.freeze([3.55, 4.28]) }),
+    seats: Object.freeze([[-1.47, 0.9425, 2.2, -90], [1.47, 0.9425, 2.2, 90], [-1.47, 0.9425, 4.6, -90], [1.47, 0.9425, 4.6, 90], [-0.4, 3.7652, 1.84, 0], [0.4, 3.7652, 1.84, 0]].map((s) => Object.freeze(s))),
+  }),
 });
 
 export const CART_REST_PITCH_DEG = (() => {
@@ -66,7 +73,39 @@ export function wagonFaceSkin(kind, role, n, c, pivot = null, R = 1) {
   return layFace(kind, role, n, c, pivot, R);
 }
 
+const ROYAL_SIDE_PANELS = 2;
+function royalFace(role, n, c, pivot, R) {
+  const m = MEASURED.royal;
+  const tiled = (rec) => ({ rec, uv: (p) => planarUv(p, n, WAGON_TILE[keyOf(rec)]) });
+  if (role.startsWith('wheel')) {
+    const d = pivot ? Math.hypot(c[1] - pivot[1], c[2] - pivot[2]) : 0;
+    return tiled(d > R - 0.045 ? TEX.tyre : d < 0.16 ? TEX.gilt : TEX.royalWheel);
+  }
+  if (role.startsWith('axle')) return tiled(TEX.beam);
+  if (role === 'trim') return tiled(TEX.gilt);
+  if (role === 'orrery') return tiled(Math.hypot(c[0] - m.orrery[0], c[1] - m.orrery[1], c[2] - m.orrery[2]) < 0.12 ? TEX.jewel : TEX.gilt);
+  if (role.startsWith('banner')) {
+    const [z0, z1] = m.banner.z, [y0, y1] = m.banner.y;
+    return { rec: TEX.royalBanner, uv: (p) => [(p[2] - z0) / (z1 - z0), (p[1] - y0) / (y1 - y0)] };
+  }
+  const up = n[1] > 0.7, down = n[1] < -0.7;
+  if (role === 'canopy') return tiled(down ? TEX.beam : TEX.royalRoof);
+  if (role === 'bench' && up) return tiled(TEX.bench);
+  if (role === 'step') return tiled(up ? TEX.bench : TEX.beam);
+  if (down) return tiled(TEX.beam);
+  if (Math.abs(n[2]) > 0.7) {
+    const sign = n[2] > 0 ? -1 : 1;
+    return { rec: n[2] > 0 ? TEX.royalFront : TEX.royalRear, uv: (p) => [0.5 + (sign * p[0]) / (2 * m.sideX), (p[1] - m.baseY) / (m.endTopY - m.baseY)] };
+  }
+  if (Math.abs(n[0]) > 0.6 && c[1] < m.eavesY) {
+    const [z0, z1] = m.bedZ, tile = (z1 - z0) / ROYAL_SIDE_PANELS;
+    return { rec: TEX.royalSide, uv: (p) => [(n[0] >= 0 ? p[2] - z0 : z1 - p[2]) / tile, (p[1] - m.baseY) / (m.eavesY - m.baseY)] };
+  }
+  return tiled(TEX.royalRoof);
+}
+
 function layFace(kind, role, n, c, pivot = null, R = 1) {
+  if (kind === 'royal') return royalFace(role, n, c, pivot, R);
   const tiled = (rec, key = keyOf(rec)) => ({ rec, uv: (p) => planarUv(p, n, WAGON_TILE[key]) });
   const banded = (name) => ({ band: BANDS[name], u: name === 'caravanSide' ? (p) => caravanSideU(p, n) : (p) => planarUv(p, n, [WAGON_TILE[name][0], 1])[0] });
   const up = n[1] > 0.7, down = n[1] < -0.7, side = Math.abs(n[0]) > 0.7, end = Math.abs(n[2]) > 0.7;
@@ -246,7 +285,8 @@ export function seatsFor(kind) {
   const n = WAGON_KINDS[kind]?.seats ?? 0;
   if (!n) return [];
   const m = MEASURED[kind], y = m.floorY - LIFT, x = m.innerX - 0.38;
-  const at = [[-x, 0.1, 90], [x, 0.1, -90], [-x, 1.2, 90], [x, 1.2, -90], [-x, 2.3, 90], [x, 2.3, -90]];
+  if (m.seats) return m.seats.slice(0, n).map(([sx, sy, z, yaw]) => Object.freeze({ feet: Object.freeze([sx, sy - LIFT, z]), yaw }));
+  const at = [[-x, 0.1, 90], [x, 0.1, -90], [-x, 1.2, 90], [x, 1.2, -90]];
   return at.slice(0, n).map(([sx, z, yaw]) => Object.freeze({ feet: Object.freeze([sx, y, z]), yaw }));
 }
 

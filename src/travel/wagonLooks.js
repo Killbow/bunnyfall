@@ -10,8 +10,7 @@ export const WAGON_OUTSIDE_LOOKS = Object.freeze({
   cart: Object.freeze(['oak', 'red', 'blue', 'green', 'black', 'white']),
   openWagon: Object.freeze(['cream', 'red', 'blue', 'green', 'ochre', 'black']),
   caravan: Object.freeze(['green', 'oxblood', 'blue', 'ochre', 'black', 'white']),
-  // Placeholder: the caravan's names until Task 3 sets the royal wagon's own looks.
-  royal: Object.freeze(['green', 'oxblood', 'blue', 'ochre', 'black', 'white']),
+  royal: Object.freeze(['crimson', 'royalBlue', 'purple', 'ivory', 'emerald', 'ebony']),
 });
 export const CARAVAN_INSIDE_LOOKS = Object.freeze({
   walls: Object.freeze(['green', 'oak', 'whitewash', 'blue', 'oxblood', 'ochre']),
@@ -25,6 +24,7 @@ export const LOOK_NAMES = Object.freeze({
   oak: 'Weathered oak', red: 'Red', blue: 'Blue', green: 'Green', black: 'Black', white: 'White', cream: 'Cream canvas',
   ochre: 'Ochre', oxblood: 'Oxblood', whitewash: 'Whitewash', pine: 'Pine boards', dark: 'Dark boards',
   redRug: 'Red rug', blueRug: 'Blue rug', checker: 'Checkered tiles', boards: 'Painted boards', night: 'Night sky',
+  crimson: 'Crimson and gold', royalBlue: 'Royal blue', purple: 'Imperial purple', ivory: 'Ivory and gold', emerald: 'Emerald', ebony: 'Ebony and gold',
 });
 export const LOOK_TEXT = Object.freeze({
   paint: 'Paint',

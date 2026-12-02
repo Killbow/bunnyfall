@@ -9,8 +9,8 @@ export const WAGON_KINDS = Object.freeze({
   cart: Object.freeze({ key: 'cart', name: 'Small Cart', kg: SMALL_CART_KG, value: 150, floor: 150, hitch: 3.8, seats: 0, enterable: false, icon: 112490, rank: 0, horses: 1 }),
   openWagon: Object.freeze({ key: 'openWagon', name: 'Open Wagon', kg: 1500, value: 9000, floor: 900, hitch: 7.1, seats: 4, enterable: false, icon: 112491, rank: 1, horses: 2 }),
   caravan: Object.freeze({ key: 'caravan', name: 'Caravan', kg: 2000, value: 25000, floor: 2500, hitch: 7.7, seats: 0, enterable: true, icon: 112492, rank: 2, horses: 2 }),
-  // Bound to its owner: it is never sold, traded or dropped. `hitch` is provisional until the model is measured.
-  royal: Object.freeze({ key: 'royal', name: 'Royal Wagon', kg: 2500, value: 100000, floor: 100000, hitch: 8.4, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 2 }),
+  // Bound to its owner: it is never sold, traded or dropped. `hitch` is the baked model's frontZ + 1.45, as the caravan's.
+  royal: Object.freeze({ key: 'royal', name: 'Royal Wagon', kg: 2500, value: 100000, floor: 100000, hitch: 7.93, seats: 6, enterable: true, icon: 112493, rank: 3, horses: 2 }),
 });
 export const WAGON_KIND_ORDER = Object.freeze(['cart', 'openWagon', 'caravan', 'royal']);
 export const validWagonKind = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(WAGON_KINDS, k) ? k : null);
