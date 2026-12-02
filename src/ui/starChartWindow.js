@@ -200,19 +200,22 @@ const CHART_CSS = `
 
 /**
  * Tonight's sky chart window.
- * @param {{ reading: ReturnType<typeof import('../systems/royalWagon/starReading.js').skyReading>, nowMs?: () => number, onClose?: (() => void) | null }} deps
+ * @param {{ reading: ReturnType<typeof import('../systems/royalWagon/starReading.js').skyReading>, nowMs?: () => number, onClose?: ((why: 'back' | 'dispose') => void) | null }} deps
  */
 export function createStarChart(deps) {
   const nowMs = deps.nowMs ?? (() => performance.now());
   let fired = false;
   /** @type {() => void} */
   let teardown = () => {};
-  const close = () => {
+  // `why` is 'back' when the player closed it (Close, the back key, a tap outside), 'dispose' when the overlay host
+  // took it down for another window: only 'back' may lead anywhere.
+  const close = (/** @type {'back' | 'dispose'} */ why = 'back') => {
     if (fired) return;
     fired = true;
     teardown();
-    deps.onClose?.();
+    deps.onClose?.(why);
   };
+  const back = () => close('back');
 
   if (typeof document !== 'undefined') {
     injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
@@ -237,7 +240,7 @@ export function createStarChart(deps) {
     closeBtn.className = 'act chart-close';
     closeBtn.setAttribute('type', 'button');
     closeBtn.textContent = t('royal.menu.close', 'Close');
-    closeBtn.onclick = (e) => { e.stopPropagation(); close(); };
+    closeBtn.onclick = (e) => { e.stopPropagation(); back(); };
     win.append(closeBtn);
 
     const dust = starDust(deps.reading.sign);
@@ -264,11 +267,11 @@ export function createStarChart(deps) {
     globalThis.addEventListener('resize', size);
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); close(); }
+      if (overlayAction(e) === 'back') { e.preventDefault(); e.stopPropagation(); back(); }
     };
     globalThis.addEventListener('keydown', onKey, { capture: true });
-    const offOutside = closeOnOutsideTap(shell, '.broker-win', close);
-    const unregister = registerOverlay(close);
+    const offOutside = closeOnOutsideTap(shell, '.broker-win', back);
+    const unregister = registerOverlay(back);
     teardown = () => {
       cancelAnimationFrame(raf);
       unregister();
@@ -289,7 +292,7 @@ export function createStarChart(deps) {
     hover() { },
     tick() { },
     draw() { },
-    dispose() { close(); },
+    dispose() { close('dispose'); },
     repaint() { },
   };
 }

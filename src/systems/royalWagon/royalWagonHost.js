@@ -26,7 +26,8 @@ export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
 const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 
-/** `minutes` is the game's classic minutes (world.js playerTicker), for tonight's sky chart. `windows` swaps the
+/** `minutes` is the world clock in classic minutes (world.js playerTicker.classicMinutes, as worldMinutes; the dome's
+ * sky draws its own skyMinutes), for tonight's sky chart. `windows` swaps the
  * windows the Star Reader opens (tests).
  * @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number, minutes?: () => number,
  *   windows?: { starMenu?: typeof createStarMenu, reader?: typeof createStarReaderMenu, chart?: typeof createStarChart },
@@ -171,10 +172,12 @@ export function createRoyalWagonHost(deps) {
     });
     if (win) deps.show(win);
   }
-  /** Tonight's sky chart; its Close returns to the menu while the room is still shown. */
+  /** Tonight's sky chart; the player's Close returns to the menu while the room is still shown. Another window taking
+   * the overlay (a dispose) never reopens the menu, or the menu would push that window out. */
   function readStars() {
+    // Relies on the menu's choose() closing the menu (win = null) before this action runs.
     const reading = skyReading(deps.minutes?.() ?? 0);
-    win = makeChart({ reading, nowMs: () => now(), onClose: () => { win = null; if (shownRoyalRoom()) openReader(); } });
+    win = makeChart({ reading, nowMs: () => now(), onClose: (why) => { win = null; if (why === 'back' && shownRoyalRoom()) openReader(); } });
     if (win) deps.show(win);
   }
 

@@ -753,7 +753,7 @@ test('a guest presses the reader and never reaches the upgrades', () => {
   assert.deepEqual(charts[0].reading, skyReading(600_000));
   // The chart's Close returns to the menu.
   const before = shown.length;
-  charts[0].onClose();
+  charts[0].onClose('back');
   assert.equal(shown.length, before + 1);
   assert.deepEqual(shown.at(-1).rows, ['read', 'gaze', 'close']);
   shown.at(-1).choose('close');
@@ -776,4 +776,23 @@ test('the chart layout stays inside the canvas', () => {
     for (const m of L.moons) assert.ok(inside(m.x, m.y, m.r) && m.r > 0, `moon ${w}x${h}`);
     assert.ok(L.textY > L.cy + L.r && L.textY < h, `text ${w}x${h}`);
   }
+});
+
+test('a window that takes the overlay from the chart is not pushed out by the menu', () => {
+  // A show like townTalk.showOverlay: the new window becomes the overlay, then the outgoing one is disposed.
+  let overlay = null;
+  const shown = [];
+  const show = (w) => { const out = overlay; overlay = w; shown.push(w); if (out && out !== w) out.dispose(); };
+  const { host } = roomHost({ show, minutes: () => 0, realm: { act: async () => ({ ok: false }) } });
+  host.activateRoom(STAR_READER_KEY);
+  overlay.choose('read');
+  const chart = overlay;
+  assert.equal(chart.done, false);
+  assert.ok(chart.reading, 'the chart is the overlay');
+  const notice = { done: false, dispose() { this.done = true; } };
+  show(notice);
+  assert.equal(chart.done, true, 'the chart was disposed');
+  assert.equal(overlay, notice, 'the notice stays the overlay');
+  assert.equal(notice.done, false, 'the notice is not disposed');
+  assert.equal(shown.filter((w) => w.rows).length, 1, 'the menu is not reshown');
 });
