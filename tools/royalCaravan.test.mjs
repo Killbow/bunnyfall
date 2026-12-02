@@ -1210,7 +1210,7 @@ test("the room the host judges is the entry's own, turned, and a desk is judged 
   const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
   assert.ok(modes.includes('interiorCabin = hit.sailingCabin ?? null;'));
   assert.ok(modes.includes("get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }"));
-  assert.ok(wiringSource().includes('room: () => modes?.caravanRoom ?? null'), 'the royal host is handed the modes room');
+  assert.match(wiringSource(), /room: \(\) => (?:w\.)?modes\?\.caravanRoom \?\? null/, 'the royal host is handed the modes room');
   const desk = royalDecorModel(991840).positions, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
   for (let i = 0; i < desk.length; i += 3) { lo[0] = Math.min(lo[0], desk[i]); hi[0] = Math.max(hi[0], desk[i]); lo[1] = Math.min(lo[1], desk[i + 2]); hi[1] = Math.max(hi[1], desk[i + 2]); }
   const y = ROYAL_ROOM.floorY;
