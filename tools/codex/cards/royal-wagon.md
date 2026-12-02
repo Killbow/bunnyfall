@@ -25,13 +25,14 @@ replacesBible: []
 related:
   - engine-fall-overview
 invariants:
-  - "Switch `royalWagon` in `contentOff.js` is `false`; `royalRuns()` gates the sale, the Star Reader and every effect. Floors: `RELAY_VERSION` world283 (`ROYAL_WAGON_RELAY_MIN` = 283), `ACCOUNT_VERSION` acct206."
-  - "Kind `royal` is bound (no sale or trade), seats 6, has an enterable room, and is sold only in capital yards (`royalOnSale`)."
+  - "Switch `royalWagon` in `contentOff.js` is `false`; `royalRuns()` gates the sale, the Star Reader, every effect, the service's buy and homing (why `off`) and a member's homing follow. Floors: `RELAY_VERSION` world283 (`ROYAL_WAGON_RELAY_MIN` = 283, the session's `royalWagonOk`), `ACCOUNT_VERSION` acct206."
+  - "Kind `royal` is bound (no sale or trade), seats 6, has an enterable room, and is sold and shown only in capital yards (`royalOnSale`, `yardPoints` `capital`)."
   - "Tracks: speed 0..5 (+6% road speed a tier), security 0..10 (+4% to slip an ambush a tier, capped, and 3 s of safety a tier), homing 0..5 (cooldown by tier, party comes along at tier 4). Star gates need Security 6 and Homing 3 and are not built."
 traps:
   - "Trust split: tiers, cinders and the homing cooldown live on the account (`royal_wagon`, one row a registered account); the client judges every effect from the tiers it read."
   - "A tier is bought by one guarded UPDATE in the same batch as the save's gold (no region: purse and letters only) and the cinder debit; a `landed` answer carries no tiers, so re-read GET."
-  - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays."
+  - "The homing jump is a portal-shaped arrival (`teleportTo` with `resolveArrival`), never `fastTravelTo`, so crime state stays. It is held as a Portal Stone is (`portalHold`, then `portalAfloat`: water, boat, ship) and while seated in a wagon, for leader and members alike."
+  - "`royalOk` is the Royal Tourney's relay flag (world148); the wagon's is `royalWagonOk`."
   - "The overland hold-up effect (Security cuts it, `royalHoldUpFactor`) waits for PR #324 and is not wired."
   - "Model (`tools/bakeRoyalWagon.mjs`, `royal.json`) and room are a first version, to be replaced by the Royal Caravan design."
 dfu: []
