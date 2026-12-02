@@ -82,7 +82,9 @@ service rather than the character save.
   so friends can arrive.
 - The circle **closes when a wave starts** and reopens during the **break between waves** (**(my call)** 15 s,
   longer than Starfall's 5 s so people can step in). It stays closed for the whole boss fight.
-- **(my call)** Walking out, or dying, puts you out for this fall. You keep what you earned from waves already cleared.
+- **(my call)** From the first wave on, walking out (more than 3 s past the line) or dying puts you out for this fall.
+  You keep what you earned from waves already cleared, and your receipt waits for you even if you leave or reload.
+  During the gathering you may step out and back in freely; if everyone leaves, the fall goes back to waiting.
 - **Only people inside the circle earn cinders.** People outside can watch.
 - **(my call)** "Closed" means the circle refuses to enrol anyone new; there is no physical wall. People outside are
   not enrolled: their blows on wave foes and the boss count for nothing (the relay takes boss blows only from enrolled
