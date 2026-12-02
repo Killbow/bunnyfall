@@ -80,17 +80,21 @@ export function setLookSkin(/** @type {string | null | undefined} */ id) {
 }
 export const ownSkinArt = () => { const id = lookSkinId(); return id ? skinArtOf(id) : null; };
 
-/** Asks the account service which skins are mine and which is worn; fires the change listeners. */
+/**
+ * Asks the account service which skins are mine and which is worn; fires the change listeners.
+ * @returns {Promise<{ ok: boolean, error?: string }>}
+ */
 export async function refreshSkins() {
   const door = _io?.();
-  if (!door) return;
+  if (!door) return { ok: false, error: 'auth' };
   try {
     const r = await skinsMine(door);
-    if (!r?.ok) return;
+    if (!r?.ok) return { ok: false, error: r?.error ?? 'server' };
     _worn = skinIdOk(r.data?.worn) ? r.data.worn : null;
     _approved = (Array.isArray(r.data?.skins) ? r.data.skins : []).filter((/** @type {any} */ k) => k?.status === 'approved' && skinIdOk(k.id)).map((/** @type {any} */ k) => ({ id: k.id, name: String(k.name ?? '') }));
     changed();
-  } catch { }
+    return { ok: true };
+  } catch { return { ok: false, error: 'network' }; }
 }
 
 export function connectSkins(/** @type {() => any} */ io) {

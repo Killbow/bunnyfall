@@ -66,6 +66,21 @@ export function createSaveQueue(send) {
   };
 }
 
+/** @typedef {{ defaultSkin: string|null, rules: Record<string, string> }} LooksWork */
+
+/**
+ * Drops from a character's looks every skin that is no longer approved. `approved` is null while the list is
+ * unknown (no answer yet, or a failed refresh with nothing known), and then the looks are left as they are.
+ * @param {LooksWork} work @param {string[]|null} approved @returns {LooksWork}
+ */
+export function pruneLooks(work, approved) {
+  if (!approved) return { defaultSkin: work.defaultSkin, rules: { ...work.rules } };
+  const ok = new Set(approved);
+  /** @type {Record<string, string>} */ const rules = {};
+  for (const [k, v] of Object.entries(work.rules)) if (ok.has(v)) rules[k] = v;
+  return { defaultSkin: work.defaultSkin && ok.has(work.defaultSkin) ? work.defaultSkin : null, rules };
+}
+
 /**
  * @param {{ looks?: ReturnType<typeof currentSkinLooks>, doc?: Document }} [deps]
  */
@@ -105,7 +120,11 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
   }
 
   /** The window's own copy of what is being edited; the selects change it, saves send all of it. */
-  const work = { defaultSkin: live.state().defaultSkin, rules: { ...live.state().rules } };
+  /** @type {LooksWork} */ let work = { defaultSkin: live.state().defaultSkin, rules: { ...live.state().rules } };
+  /** Set once this window's refresh has answered: whether it worked, and whether the account is a guest. */
+  let settled = false, refreshed = false, guest = false;
+  /** The approved ids once they are known for sure, else null (so a failed refresh never empties the looks). */
+  const known = () => (settled && (refreshed || approvedSkins().length > 0) ? approvedSkins().map((k) => k.id) : null);
   /** @type {HTMLElement|null} */ let nowRow = null;
   const queue = createSaveQueue((p) => live.save(p.defaultSkin, p.rules));
 
@@ -118,10 +137,10 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
 
   async function save() {
     msg.className = 'dim'; msg.textContent = '';
-    const r = /** @type {any} */ (await queue.push({ defaultSkin: work.defaultSkin, rules: { ...work.rules } }));
+    const r = /** @type {any} */ (await queue.push(pruneLooks(work, known())));
     if (!r?.ok) {
       const st = live.state();
-      work.defaultSkin = st.defaultSkin; work.rules = { ...st.rules };
+      work = pruneLooks({ defaultSkin: st.defaultSkin, rules: st.rules }, known());
       draw();
       msg.className = 'bad'; msg.textContent = accountRefusalText(r?.error ?? 'server');
       return;
@@ -170,10 +189,15 @@ export function openSkinLooks({ looks = currentSkinLooks(), doc = document } = {
     for (const k of approvedSkins()) mk(k.id, k.name);
     msg.textContent = keep;
     body.append(grid, msg);
-    if (!approvedSkins().length) body.append(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.'), 'dim'));
+    if (guest) body.append(el('div', accountRefusalText('skin-need-account'), 'bad'));
+    else if (settled && !approvedSkins().length) body.append(el('div', t('skins.panel.noApproved', 'You have no approved skins yet. Upload one on the skins page and wait for staff.'), 'dim'));
   }
 
   draw();
-  void refreshSkins().then(() => { if (win.isConnected) draw(); }, () => {});
+  void refreshSkins().then((r) => {
+    settled = true; refreshed = !!r?.ok; guest = r?.error === 'skin-need-account';
+    work = pruneLooks(work, known());
+    if (win.isConnected) draw();
+  }, () => {});
   return win;
 }

@@ -45,3 +45,18 @@ test('queue turns a thrown save into a refusal', async () => {
   const q = createSaveQueue(async () => { throw new Error('x'); });
   assert.deepEqual(await q.push(1), { ok: false, error: 'network' });
 });
+
+import { pruneLooks } from '../src/ui/skinLooksPanel.js';
+
+const A = 'sk-aaaaaaaaaaaa', B = 'sk-bbbbbbbbbbbb', GONE = 'sk-999999999999';
+
+test('pruneLooks drops ids that are no longer approved and keeps the rest', () => {
+  assert.deepEqual(pruneLooks({ defaultSkin: GONE, rules: { swim: A, ride: GONE, town: B } }, [A, B]), { defaultSkin: null, rules: { swim: A, town: B } });
+  assert.deepEqual(pruneLooks({ defaultSkin: A, rules: {} }, [A]), { defaultSkin: A, rules: {} });
+  assert.deepEqual(pruneLooks({ defaultSkin: A, rules: { swim: B } }, []), { defaultSkin: null, rules: {} });
+});
+
+test('pruneLooks leaves the looks alone while the approved list is unknown', () => {
+  const work = { defaultSkin: GONE, rules: { ride: GONE } };
+  assert.deepEqual(pruneLooks(work, null), { defaultSkin: GONE, rules: { ride: GONE } });
+});
