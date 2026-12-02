@@ -4,6 +4,7 @@ import {
   EF_EVERY_MS, EF_PHASE_MS, EF_GATHER_MS, EF_BREAK_MS, EF_LOST_MS, engineTimes, engineFallN, medianLevel, engineCinders, engineFallRuns, engineWaveSize,
 } from '../src/net/engineFall/engineFallLaw.js';
 import { starWaveSize } from '../src/net/starfall/starfallLaw.js';
+import { contentOn } from '../src/mods/contentOff.js';
 import {
   EF_PHASES, EF_SILENT_MS, newEngineLedger, engineEnrolOpen, foldEngineWord, stepEngine, engineEarned,
 } from '../src/net/engineFall/engineLedgerLaw.js';
@@ -31,8 +32,8 @@ test('cinders pay per wave and for the boss', () => {
   assert.equal(engineCinders({ waves: 4, boss: true }), 22);
   assert.equal(engineCinders({ waves: 2, boss: false }), 6);
 });
-test('switch is off and wave size is Starfall\'s', () => {
-  assert.equal(engineFallRuns(0), false);
+test('the switch is read from contentOff.js and wave size is Starfall\'s', () => {
+  assert.equal(engineFallRuns(0), contentOn('engineFall'));
   assert.equal(engineWaveSize(2, 3), starWaveSize(2, 3));
 });
 

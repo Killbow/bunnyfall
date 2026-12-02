@@ -5564,6 +5564,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get bountyHost() { return bountyHost; },
     get chatLog() { return chatLog; },
     get claimStaffEventSilver() { return claimStaffEventSilver; },
+    get dmSay() { return dmSay; },
     get eventPillar() { return eventPillar; },
     get gatherHost() { return gatherHost; },
     get keptKills() { return keptKills; },
@@ -5614,6 +5615,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let online = null, remotePlayers = null, peerBodies = null, nameLayer = null, nameSight = null, _onlineLast = null, _onlineLastOn = null, _onlineKey = null, _onlineKeySince = 0, _onlineMovingUntil = 0, _onlineLookAt = -Infinity;
   let _deathWasOnline = null;
   let chatLog = null, chatPanel = null, chatLinks = null, staffHost = null;
+  let talk = null, written = null, rpRolls = null;   // BUNNYFALL RP suite (#330): set by onlineStart (net/onlineSessionWorld.js)
+  // DM-LINES (#332): the /dm banner's say, set by onlineStart and read by the staff events in questsWorld.js (sayEvent).
+  let dmSay = null;
   let seatLock = null, _seatOut = false, _seatLeft = false, _seatSaid = false;
   const _questSharer = new Map();
   const _questRefusalSaid = new Set();
@@ -6123,6 +6127,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get bossCountFell() { return bossCountFell; },
     get chatLinks() { return chatLinks; }, set chatLinks(v) { chatLinks = v; },
     get chatLog() { return chatLog; }, set chatLog(v) { chatLog = v; },
+    get talk() { return talk; }, set talk(v) { talk = v; },
+    get written() { return written; }, set written(v) { written = v; },
+    get rpRolls() { return rpRolls; }, set rpRolls(v) { rpRolls = v; },
+    get dmSay() { return dmSay; }, set dmSay(v) { dmSay = v; },
     get chatPanel() { return chatPanel; }, set chatPanel(v) { chatPanel = v; },
     get cromwark() { return cromwark; },
     get CROMWARK_UNSTUCK_COOLDOWN_MS() { return CROMWARK_UNSTUCK_COOLDOWN_MS; },
