@@ -26,7 +26,6 @@ invariants:
   - "No templates, no Decorators row and no paint menu in the royal room; the Caravan's `CARAVAN_TEXT` and catalogue are unchanged."
 traps:
   - "`placeOk` answers only in my own royal room; a visit, a Caravan room or the switch off gives null."
-  - "`royal.room.outside` exists, but `worldSaveLoad.js` and `streamWorld.js` still say `CARAVAN_TEXT.outside`."
 dfu: []
 tags:
   - royal-wagon

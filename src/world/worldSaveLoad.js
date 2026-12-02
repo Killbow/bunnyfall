@@ -12,7 +12,7 @@ import { bootLoadPlan } from '../saves/bootLoadPlan.js';
 import { cabinSceneName, savedCabinBoat } from '../systems/naval/sailingCabin.js';
 import { CAMP_TEXT, packSavedFires } from '../systems/survival/camp.js';
 import { savedLanding, LANDING_TEXT } from '../saves/mineSaveLanding.js';
-import { CARAVAN_TEXT } from '../travel/caravanRoom.js';
+import { wagonRoomText } from '../travel/caravanRoom.js';
 import { checkpointAllowed } from '../saves/onlineCheckpoint.js';
 import { classicSaveToSnapshot, peekPendingClassicSave, takePendingClassicSave } from '../saves/classicSave.js';
 import { closeShipyard } from '../ui/navalPlunderDoor.js';
@@ -205,7 +205,7 @@ export function createWorldSaveLoad(shared) {
           const out = shared.caravanDoorLanding(extras.interior);
           if (!out) shared.townTalk.say('Building has no exterior doors. Repositioning player.');
           else {
-            shared.townTalk.say(CARAVAN_TEXT.outside);
+            shared.townTalk.say(wagonRoomText(extras.interior?.sailingCabin).outside);
             const [x, y, z] = out.position;
             if (shared.walkMode) { shared.player.spawn(x, y, z); shared.playerSpawned = true; }
             shared.cam.pos = [x, y + (shared.walkMode ? 0 : 40), z];

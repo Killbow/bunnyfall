@@ -663,10 +663,15 @@ test('no wagon studio slot is named undefined, and the reserved records have non
   assert.ok(slots.every((s) => s.record % 100 < 21 || s.record % 100 > 28), 'no slot for 21..28');
 });
 
+// The royal host's deps are wired in world.js, or in royalWiring.js once they move there.
+function wiringSource() {
+  return ['../src/scenes/world.js', '../src/systems/royalWagon/royalWiring.js']
+    .map((f) => { try { return readFileSync(new URL(f, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
+}
+
 test('leaving any room releases the royal room (world.js onInteriorLeave)', () => {
-  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
-  const line = world.split('\n').find((l) => /^\s*onInteriorLeave:/.test(l));
-  assert.ok(line, 'world.js wires onInteriorLeave');
+  const line = wiringSource().split('\n').find((l) => /^\s*onInteriorLeave:/.test(l));
+  assert.ok(line, 'world.js or royalWiring.js wires onInteriorLeave');
   assert.match(line, /royalWagon\?\.leaveRoom\(\)/);
 });
 
@@ -1203,10 +1208,9 @@ test("the room the host judges is the entry's own, turned, and a desk is judged 
   // worldModes.js keeps the entry's `sailingCabin` as interiorCabin, `modes.caravanRoom` returns it, and world.js hands
   // that to the royal host as `room`.
   const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
-  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
   assert.ok(modes.includes('interiorCabin = hit.sailingCabin ?? null;'));
   assert.ok(modes.includes("get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }"));
-  assert.ok(world.includes('room: () => modes?.caravanRoom ?? null'));
+  assert.ok(wiringSource().includes('room: () => modes?.caravanRoom ?? null'), 'the royal host is handed the modes room');
   const desk = royalDecorModel(991840).positions, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
   for (let i = 0; i < desk.length; i += 3) { lo[0] = Math.min(lo[0], desk[i]); hi[0] = Math.max(hi[0], desk[i]); lo[1] = Math.min(lo[1], desk[i + 2]); hi[1] = Math.max(hi[1], desk[i + 2]); }
   const y = ROYAL_ROOM.floorY;
@@ -1230,4 +1234,11 @@ test("the room the host judges is the entry's own, turned, and a desk is judged 
       else assert.match(why ?? '', /front or the rear of the Royal Caravan/, `${name} at ${turn}`);
     }
   }
+});
+
+test("a piece from the player's own pack meets the zone rule too (decorTool.js commit)", () => {
+  const src = readFileSync(new URL('../src/homes/decorTool.js', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('async function commit() {'));
+  const zone = body.indexOf('if (whyNotHere(p)) return false;'), own = body.indexOf("p.entry.kind === 'own'");
+  assert.ok(zone > 0 && own > 0 && zone < own, 'whyNotHere is asked before an own entry goes to commitOwn');
 });

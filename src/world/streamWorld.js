@@ -6,7 +6,7 @@ import {
 import { applyClimateWeather } from '../weather/weatherSim.js';
 import { ARENA_TEXT } from '../arena/arenaText.js';
 import { BUILDING_KEY_0 } from '../talk/talkTopics.js';
-import { CARAVAN_TEXT } from '../travel/caravanRoom.js';
+import { wagonRoomText } from '../travel/caravanRoom.js';
 import { ChoiceWindow } from '../ui/talkWindow.js';
 import { crossingTarget } from '../systems/naval/etherCrossing.js';
 import { getLocalizedLocationName } from '../ui/textManager.js';
@@ -227,7 +227,7 @@ export function createStreamWorld(shared) {
       } else if (plan.arrive === 'building') {
         landed = !!(await shared.modes?.restoreInterior?.(a.interior ? { ...a.interior, layout: a.layout } : a.interior, anchorLanding(a)));
         if (!landed && !(outOfCaravan = shared.caravanDoorLanding(a.interior))) shared.townTalk.say('Building has no exterior doors. Repositioning player.');
-        else if (!landed) shared.townTalk.say(CARAVAN_TEXT.outside);
+        else if (!landed) shared.townTalk.say(wagonRoomText(a.interior?.sailingCabin).outside);
       }
       if (!landed) shared._wodInside = false;
       if (landed) {

@@ -163,15 +163,14 @@ the game yet. Before the switch goes on, look at the five pieces in the room by 
 the decorator's catalogue in the room, and a refused placement in the walkway. `tools/royalCaravanShots.mjs` has no
 `--phase=c` yet.
 - Both end walls have three windows from 0.87 m above the floor, so a tall piece against the rear wall (the tapestry
-  or the bookcase) covers one. Zone B's side walls have no windows.
+  or the bookcase) covers one. Zone A has a side window at z 4.55..5.25 on each side wall, and the front end wall has
+  its three windows, so tall pieces there cover windows too. Zone B's side walls have no windows.
 - The decorator shows a refusal as its usual line only. There is no red ghost.
 
 **Checked by tests, not in the browser:** the room the host judges is the entry's own descriptor, with its turn
 (`interiorCabin = hit.sailingCabin`, `modes.caravanRoom`, world.js `room`). A desk stood through the room's matrix is
 accepted in zones A and B and refused in the walkway and the door lane at turns 0, 90, -135 and 180.
 
-**Left for the final wave:** `royal.room.outside` exists, but `worldSaveLoad.js:208` and `streamWorld.js:230` still say
-`CARAVAN_TEXT.outside`.
 
 **Phase D still owes:** sync and server authority for furniture (C keeps the save's scene cache and the relay's
 `caravan` document, written by the owner).

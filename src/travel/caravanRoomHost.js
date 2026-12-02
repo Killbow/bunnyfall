@@ -163,10 +163,10 @@ export function createCaravanAccess(deps) {
       if (!at || !deps.available()) { deps.say(at ? wagonRoomText({ kind: at.kind }).unavailable : CARAVAN_TEXT.notHere); return false; }
       return go(at, null);
     },
-    async visit(t, room) {
-      if (entering || deps.mode() !== 'exterior' || deps.busy() || !t || typeof room !== 'string' || !room || typeof t.owner !== 'string' || !t.owner) return false;
-      if (!deps.available()) { deps.say(wagonRoomText({ kind: t.kind }).unavailable); return false; }
-      return go(t, { privateRoom: room, cabinOwner: t.owner, look: t.look ?? null, k: t.k, at: Array.isArray(t.at) ? [...t.at] : null, cell: typeof t.cell === 'string' ? t.cell : null });
+    async visit(ticket, room) {
+      if (entering || deps.mode() !== 'exterior' || deps.busy() || !ticket || typeof room !== 'string' || !room || typeof ticket.owner !== 'string' || !ticket.owner) return false;
+      if (!deps.available()) { deps.say(wagonRoomText({ kind: ticket.kind }).unavailable); return false; }
+      return go(ticket, { privateRoom: room, cabinOwner: ticket.owner, look: ticket.look ?? null, k: ticket.k, at: Array.isArray(ticket.at) ? [...ticket.at] : null, cell: typeof ticket.cell === 'string' ? ticket.cell : null });
     },
     returnToWagon(saved) {
       const room = readCaravanRoom(saved);
