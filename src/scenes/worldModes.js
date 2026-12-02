@@ -9815,7 +9815,7 @@ export function createWorldModes(host) {
   const ketchDeck = createKetchDeckHost({ renderer, host, wm: _madeView });
   /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
   let pendingSifritArena = null;
-  const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
+  const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), collider: () => (mode === 'dungeon' ? dungeonCtx?.collider ?? null : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
     peers: () => (host.peers?.() ?? []).map((p) => p.feet),
     sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
