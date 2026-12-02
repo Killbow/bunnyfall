@@ -6,7 +6,7 @@ import { validStaffEventOut } from '../staffEvent/staffEventLaw.js';
 import { validGrantOut } from '../grantLaw.js';
 import { isBattleRoom } from '../siegeRef.js';
 import { caravanKeyOf } from '../privateInterior.js';
-import { isCellRoom, streamsFoes, isChatRoom, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, isSocialRoom, validGateOut, validRaidOut, validSiegeOut, validRiteOut, validStarOut, readArenaOut, validWdunOut, validParkYeet, validSdOut, validEgOut, validKetchOut, validOwOut, validSerpentOut } from '../wire.js';
+import { isCellRoom, streamsFoes, isChatRoom, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, isSocialRoom, validGateOut, validRaidOut, validSiegeOut, validRiteOut, validStarOut, readArenaOut, validWdunOut, validParkYeet, validSdOut, validEgOut, validKetchOut, validOwOut, validSerpentOut, validEngineOut } from '../wire.js';
 import { isEgRoom } from '../eliteGates/egLaw.js';
 import { isSdRoom } from '../sdLaw.js';
 import { isKetchRoom } from '../ketch/ketchLaw.js';
@@ -72,6 +72,14 @@ export function riteFrame(m, room) {
   // own law; from any other room it is dropped
   const r = validRiteOut(m);
   if (r && isSocialRoom(room)) this._deliver('rite', () => this.onRite?.(r, room));
+}
+
+export function efFrame(m, room) {
+  // BUNNYFALL (2026-12-02, engine fall): the fall's site from the hub, and its ledger (`st`), casts and my receipt
+  // from a cell, projected by the wire's own law. What it means is the Engine Fall host's
+  // (systems/engineFall/engineFallHost.js).
+  const r = validEngineOut(m);
+  if (r && (r.k === 'site' ? isSocialRoom(room) : isCellRoom(room))) this._deliver('ef', () => this.onEngine?.(r, room));
 }
 
 export function starFrame(m, room) {

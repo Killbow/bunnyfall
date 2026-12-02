@@ -25,7 +25,7 @@ export const EVENT_ABOVE = Object.freeze(['.dfchat', '.dfsocial[data-open="1"]']
 export const EVENT_BELOW = Object.freeze(['.hud .hud-stat', '.hud .hud-quick', '.hud .hb', '.hud .hud-bars', '.hud .hud-temp', '.dftouch-btn', '.travelpanel-bar', '.dfparty']);
 export const EVENT_CLASSIC_FOOT = 0.22;
 export const EVENT_KIND_CSS = Object.freeze({
-  gate: '#e2554c', serpent: SERPENT_RING_MAP_CSS, super: SD_RING_MAP_CSS, star: STAR_VIOLET_CSS, raid: '#f2c46b', festival: '#9fd18b',
+  gate: '#e2554c', serpent: SERPENT_RING_MAP_CSS, super: SD_RING_MAP_CSS, star: STAR_VIOLET_CSS, engine: '#ff5a3c', raid: '#f2c46b', festival: '#9fd18b',
 });
 
 /** @param {{ vh: number, left: number, right: number, above?: any[], below?: any[], classic?: boolean }} o */

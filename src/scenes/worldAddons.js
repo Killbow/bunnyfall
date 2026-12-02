@@ -5,7 +5,7 @@
 export const WORLD_ADDON_HOOKS = Object.freeze(['preModal', 'postMotor', 'exteriorSim', 'exteriorDraw', 'translucentDraw',
   'indoorFrame', 'originRebase', 'modeChange', 'dispose']);
 
-const UNWIRED = new Set(['exteriorSim', 'exteriorDraw', 'originRebase', 'modeChange']);
+const UNWIRED = new Set(['originRebase', 'modeChange']);
 
 export function createWorldAddons() {
   /** @type {Record<string, Function[]>} */

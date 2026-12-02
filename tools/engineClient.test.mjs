@@ -1,0 +1,229 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  engineSiteId, engineLocalPhase, engineCircleLook, engineWordNow, engineSkyAt, engineWaveFoes, engineStandPlaces, engineTrackerModel,
+  engineTimerRows, engineShiftOf, sendEngine, engineReady, enginePhaseName, ENGINE_ROSTERS, engineBand,
+  EF_HERE_MS, EF_IN_RETRY_MS, EF_OMEN_K, EF_RING_DIM, EF_STREAK_MS,
+} from '../src/systems/engineFall/engineFallClient.js';
+import { createEngineWaves } from '../src/systems/engineFall/engineWaves.js';
+import { engineTimes, EF_CIRCLE_R, EF_GATHER_MS, EF_BREAK_MS } from '../src/net/engineFall/engineFallLaw.js';
+import { EF_PHASES } from '../src/net/engineFall/engineLedgerLaw.js';
+import { WOD_SITE_RE, isStarSite, starSiteId } from '../src/world/wodShared.js';
+import { ENEMY_BASICS } from '../src/characters/enemyBasics.js';
+import { efFrame } from '../src/net/onlineFrames/cells.js';
+import { eventTimerRows } from '../src/worldEvents/eventTimers.js';
+import { contentOn } from '../src/mods/contentOff.js';
+
+const N = 246_500;
+const P = (name) => EF_PHASES.indexOf(name);
+
+test('a fall\'s foe site travels in the foe stream and is never a Starfall star\'s', () => {
+  const s = engineSiteId(N, 512, 300);
+  assert.ok(WOD_SITE_RE.test(s));
+  assert.ok(isStarSite(s));
+  assert.notEqual(s, starSiteId(512, 300, N, 0));
+  assert.notEqual(engineSiteId(N, 512, 300), engineSiteId(N + 1, 512, 300));
+});
+
+test('the circle is bright while it enrols, dim while shut, gone once decided', () => {
+  const look = (p) => engineCircleLook(enginePhaseName(P(p)));
+  for (const p of ['waiting', 'gather', 'break']) assert.deepEqual(look(p), { open: true, fade: 1 });
+  for (const p of ['wave', 'boss']) assert.deepEqual(look(p), { open: false, fade: EF_RING_DIM });
+  for (const p of ['held', 'lost', 'faded']) assert.equal(look(p).fade, 0);
+  const T = engineTimes(N);
+  assert.equal(engineLocalPhase(N, null, T.omenAt - 1), 'none');
+  assert.equal(engineLocalPhase(N, null, T.omenAt), 'omen');
+  assert.equal(engineLocalPhase(N, null, T.fallAt), 'waiting');
+  assert.equal(engineLocalPhase(N, null, T.closeAt), 'faded');
+  assert.equal(engineLocalPhase(N, { p: P('wave') }, T.closeAt + 5), 'wave');
+});
+
+test('the words: in once inside an open circle, here while in, out on leaving or dying, never in again', () => {
+  const base = { phase: 'waiting', inside: false, held: false, near: true, alive: true, me: false, out: false, now: 100_000, inAt: -Infinity, hereAt: -Infinity };
+  assert.equal(engineWordNow({ ...base, inside: true, held: true }), 'in');
+  assert.equal(engineWordNow({ ...base, inside: true, held: true, inAt: 100_000 - EF_IN_RETRY_MS + 1, hereAt: 100_000 }), null);
+  assert.equal(engineWordNow({ ...base, phase: 'break', inside: true, held: true }), 'in');
+  // Shut mid-wave: no in; a watcher still says here to hear the fall's state
+  assert.equal(engineWordNow({ ...base, phase: 'wave', inside: true, held: true }), 'here');
+  assert.equal(engineWordNow({ ...base, phase: 'wave', inside: true, held: true, near: false }), null);
+  // Out for this fall: never in again
+  assert.equal(engineWordNow({ ...base, inside: true, held: true, out: true, hereAt: 100_000 }), null);
+  // Enrolled
+  const me = { ...base, phase: 'wave', me: true, inside: true, held: true };
+  assert.equal(engineWordNow({ ...me, hereAt: 100_000 - EF_HERE_MS }), 'here');
+  assert.equal(engineWordNow({ ...me, hereAt: 100_000 - EF_HERE_MS + 1 }), null);
+  assert.equal(engineWordNow({ ...me, inside: false, held: true, hereAt: 100_000 }), null, 'a step on the line is not a leave');
+  assert.equal(engineWordNow({ ...me, inside: false, held: false }), 'out');
+  assert.equal(engineWordNow({ ...me, alive: false }), 'out');
+  assert.equal(engineWordNow({ ...me, phase: 'held', inside: false, held: false }), null);
+  // Before the fall nothing is said in the cell
+  assert.equal(engineWordNow({ ...base, phase: 'omen', inside: true, held: true }), null);
+});
+
+test('the omen\'s streak creeps in, then plunges in its last seconds', () => {
+  const T = engineTimes(N);
+  assert.equal(engineSkyAt(N, T.omenAt - 1).sky, 'none');
+  const a = engineSkyAt(N, T.omenAt + 60_000), b = engineSkyAt(N, T.fallAt - EF_STREAK_MS - 1);
+  assert.equal(a.sky, 'omen');
+  assert.ok(a.k > 0 && a.k < b.k && b.k <= EF_OMEN_K);
+  const c = engineSkyAt(N, T.fallAt - 1000);
+  assert.equal(c.sky, 'streak');
+  assert.ok(c.k > EF_OMEN_K && c.k < 1);
+  assert.deepEqual(engineSkyAt(N, T.fallAt), { sky: 'fallen', k: 1 });
+});
+
+test('a wave\'s roster is the fall\'s own roll, banded by level, and stands inside the circle', () => {
+  assert.deepEqual(engineWaveFoes(N, 2, 7, 20), engineWaveFoes(N, 2, 7, 20));
+  assert.equal(engineWaveFoes(N, 1, 5, 3).length, 5);
+  assert.equal(engineWaveFoes(N, 1, 0, 3).length, 0);
+  for (const band of Object.values(ENGINE_ROSTERS)) for (const wave of band) for (const t of wave) assert.ok(ENEMY_BASICS[t]?.maleTexture, `mobile ${t} stands`);
+  assert.equal(engineBand(1), 1); assert.equal(engineBand(8), 2); assert.equal(engineBand(15), 3); assert.equal(engineBand(60), 3);
+  for (const t of engineWaveFoes(N, 4, 12, 30)) assert.ok(ENGINE_ROSTERS[3][3].includes(t));
+  const places = engineStandPlaces(N, 3, 9);
+  assert.equal(places.length, 9);
+  for (const [dx, dz] of places) assert.ok(Math.hypot(dx, dz) < EF_CIRCLE_R && Math.hypot(dx, dz) > 8);
+});
+
+test('the tracker says the phase, the wave, who is in and whether you are', () => {
+  const T = engineTimes(N), site = { n: N, near: 'Daggerfall' };
+  const st = (p, more = {}) => ({ k: 'st', n: N, px: 1, py: 1, p: P(p), at: T.fallAt + 1000, w: 0, wz: 0, lv: 12, kn: 0, nf: 2, me: 0, ow: 0, ...more });
+  let m = engineTrackerModel(site, null, T.fallAt - 61_000);
+  assert.match(m.phase, /1:01/);
+  m = engineTrackerModel(site, null, T.fallAt + 5);
+  assert.equal(m.near, 'Near Daggerfall');
+  assert.ok(m.left && m.open && !m.fighters);
+  m = engineTrackerModel(site, st('gather', { me: 1 }), T.fallAt + 1000 + EF_GATHER_MS - 30_000);
+  assert.match(m.phase, /0:30/);
+  assert.ok(m.me && m.you && m.fighters.includes('2'));
+  m = engineTrackerModel(site, st('wave', { w: 2, wz: 9, kn: 4, lv: 23 }), T.fallAt + 90_000);
+  assert.match(m.phase, /2.*4.*23/);
+  assert.match(m.wave, /4.*9/);
+  assert.ok(!m.open && m.you);
+  const shut = m.you;
+  m = engineTrackerModel(site, st('wave', { w: 2, wz: 9 }), T.fallAt + 90_000, { out: true });
+  assert.notEqual(m.you, shut);
+  m = engineTrackerModel(site, st('break', { w: 2 }), T.fallAt + 1000 + EF_BREAK_MS - 5000);
+  assert.match(m.phase, /3.*0:05/);
+  m = engineTrackerModel(site, st('held'), T.fallAt + 900_000, { cinders: 13 });
+  assert.ok(m.held && !m.you && m.cinders.includes('13'));
+});
+
+test('the board names the fall once its site is known, keeps it live while it burns, then shows the next', () => {
+  const T = engineTimes(N), site = { n: N, px: 400, py: 200, near: 'Wayrest' };
+  let rows = engineTimerRows(T.omenAt + 1000, null, 'omen');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].where, null);
+  assert.equal(rows[0].at, T.fallAt);
+  rows = engineTimerRows(T.omenAt + 70_000, site, 'omen');
+  assert.equal(rows[0].where, 'Near Wayrest');
+  assert.equal(rows[0].px, 400);
+  rows = engineTimerRows(T.fallAt + 1000, site, 'gather');
+  assert.equal(rows[0].live, true);
+  assert.equal(rows[0].until, T.closeAt);
+  assert.equal(rows[1].id, `engine:${N + 1}`);
+  rows = engineTimerRows(T.fallAt + 1000, site, 'held');
+  assert.deepEqual(rows.map((r) => r.id), [`engine:${N + 1}`]);
+  rows = engineTimerRows(T.closeAt + 60_000, site, 'wave');
+  assert.equal(rows[0].live, true, 'a fight past the close stays on the board');
+  // eventTimerRows keeps the rows only while the switch is on
+  const kept = eventTimerRows({ now: T.fallAt + 1000, engine: engineTimerRows(T.fallAt + 1000, site, 'gather') }).filter((r) => r.kind === 'engine');
+  assert.equal(kept.length, contentOn('engineFall') ? 2 : 0);
+});
+
+test('the dev shift is read only in a dev build', () => {
+  assert.equal(engineShiftOf('?online&efShift=-3600000', true), -3_600_000);
+  assert.equal(engineShiftOf('?online&efShift=-3600000', false), 0);
+  assert.equal(engineShiftOf('?efShift=abc', true), 0);
+  assert.equal(engineShiftOf('', true), 0);
+});
+
+function fakeSession({ room = 'world:5,5', engineOk = true, halo = null } = {}) {
+  const sent = [];
+  const ws = { send: (s) => sent.push(JSON.parse(s)) };
+  const s = {
+    room, engineOk, status: 'open', _ws: ws, _welcomed: new Set([ws]), stats: { sent: 0 }, _now: () => 1000, posed: 0,
+    _mine: (cell) => cell === room, _haloFor: (cell) => (halo && halo.room === cell ? halo : undefined), _haloCurrent: () => { s.posed++; },
+  };
+  if (halo) s._welcomed.add(halo.ws);
+  return { s, sent, ws };
+}
+
+test('ef words leave on the right socket, through the wire\'s law, and only to a relay that knows them', () => {
+  const { s: hub, sent: hubSent } = fakeSession({ room: 'chat:world' });
+  assert.ok(engineReady(hub));
+  assert.ok(sendEngine(hub, { k: 'site?', n: N }));
+  assert.ok(sendEngine(hub, { k: 'call', n: N, px: 12, py: 34 }));
+  assert.deepEqual(hubSent, [{ t: 'ef', k: 'site?', n: N }, { t: 'ef', k: 'call', n: N, px: 12, py: 34 }]);
+  assert.equal(sendEngine(hub, { k: 'call', n: N, px: 1200, py: 34 }), false, 'a word the wire refuses is never sent');
+  const hsent = [];
+  const halo = { room: 'world:6,5', status: 'open', ws: { send: (x) => hsent.push(JSON.parse(x)) } };
+  const { s: cell, sent: cellSent } = fakeSession({ halo });
+  assert.ok(sendEngine(cell, { k: 'in', n: N, px: 3, py: 4, lv: 12 }, 'world:5,5'));
+  assert.equal(cellSent.length, 1);
+  assert.ok(sendEngine(cell, { k: 'here', n: N, px: 3, py: 4 }, 'world:6,5'));
+  assert.deepEqual(hsent, [{ t: 'ef', k: 'here', n: N, px: 3, py: 4 }]);
+  assert.equal(cell.posed, 2, 'a cell word first brings the socket my pose');
+  assert.equal(sendEngine(cell, { k: 'here', n: N, px: 3, py: 4 }, 'world:9,9'), false);
+  const { s: old, sent: oldSent } = fakeSession({ engineOk: false });
+  assert.equal(sendEngine(old, { k: 'here', n: N, px: 3, py: 4 }, 'world:5,5'), false);
+  assert.equal(oldSent.length, 0);
+  // The relay's bucket: a burst, then refused until it refills
+  const { s: busy } = fakeSession();
+  let ok = 0;
+  for (let i = 0; i < 40; i++) if (sendEngine(busy, { k: 'here', n: N, px: 3, py: 4 }, 'world:5,5')) ok++;
+  assert.equal(ok, 16);
+});
+
+test('ef frames in: the site from the hub alone, the fall\'s state from a cell alone', () => {
+  const got = [];
+  const s = { _deliver: (_k, fn) => fn(), onEngine: (w, room) => got.push([w.k, room]) };
+  efFrame.call(s, { t: 'ef', k: 'site', n: N, px: 1, py: 2 }, 'chat:world');
+  efFrame.call(s, { t: 'ef', k: 'site', n: N, px: 1, py: 2 }, 'world:1,1');
+  const st = { t: 'ef', k: 'st', n: N, px: 1, py: 2, p: 1, at: 5, w: 0, wz: 0, lv: 3, kn: 0, nf: 1, me: 1, ow: 1 };
+  efFrame.call(s, st, 'world:1,1');
+  efFrame.call(s, st, 'chat:world');
+  efFrame.call(s, { ...st, lv: 99 }, 'world:1,1');
+  assert.deepEqual(got, [['site', 'chat:world'], ['st', 'world:1,1']]);
+});
+
+test('the owner stands the wave at the fall\'s level, says each kill once, and the clear', async () => {
+  const spawned = [], said = [];
+  const foes = {
+    foes: [],
+    spawnFoe(career, pos, o) { const f = { mobileType: career, site: o.site, level: o.level, dead: false, puppet: null, ai: { feet: [...pos] }, batch: {} }; spawned.push(f); foes.foes.push(f); return Promise.resolve(f); },
+    removeFoe(f) { foes.foes.splice(foes.foes.indexOf(f), 1); },
+    reclaimSite() {},
+  };
+  let t = 0;
+  const waves = createEngineWaves({ foes, now: () => t, grantOk: () => true, standOn: () => ({ y: 0, hitDist: 0.2 }), camp: {}, say: (w) => { said.push(w); return true; } });
+  const site = engineSiteId(N, 1, 2), heart = [0, 0, 0];
+  const st = { n: N, px: 1, py: 2, p: P('wave'), w: 1, wz: 5, kn: 1, lv: 17, me: 1, ow: 1 };
+  waves.tick(site, heart, st, true);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(spawned.length, 4, 'wz less the kills already counted');
+  assert.ok(spawned.every((f) => f.level === 17 && f.site === site));
+  assert.ok(spawned.every((f) => f.batch.tint), 'star-touched');
+  spawned[0].dead = true; spawned[1].dead = true;
+  t += 100; waves.tick(site, heart, st, true);
+  t += 100; waves.tick(site, heart, st, true);
+  assert.deepEqual(said, [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }]);
+  // A foe that strays past the leash walks back in
+  spawned[2].ai.feet = [EF_CIRCLE_R + 10, 0, 0];
+  t += 100; waves.tick(site, heart, st, true);
+  assert.ok(spawned[2].ai.follow?.efLeash);
+  spawned[2].ai.feet = [2, 0, 0];
+  t += 100; waves.tick(site, heart, st, true);
+  assert.equal(spawned[2].ai.follow, null);
+  spawned[2].dead = true; spawned[3].dead = true;
+  t += 2000; waves.tick(site, heart, st, true);
+  assert.deepEqual(said.slice(2), [{ k: 'kill', w: 1 }, { k: 'kill', w: 1 }, { k: 'clear', w: 1 }]);
+  t += 2000; waves.tick(site, heart, st, true);
+  assert.equal(said.length, 5, 'the clear is said once');
+  // Handed on: a client that is no longer the owner lets the live ones go
+  const st2 = { ...st, w: 2, kn: 0, wz: 3 };
+  t += 100; waves.tick(site, heart, st2, true);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(foes.foes.filter((f) => !f.dead).length, 3);
+  waves.tick(site, heart, { ...st2, ow: 0 }, false);
+  assert.equal(foes.foes.filter((f) => !f.dead).length, 0);
+});

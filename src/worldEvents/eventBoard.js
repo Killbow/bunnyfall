@@ -121,6 +121,10 @@ function timerRow(r, src) {
     const [n, k] = String(r.id).slice(5).split('.').map(Number), T = starTimes(n, k);
     row.since = r.live ? T.fallAt : T.fallAt - STAR_WARN_MS;
     row.way = r.where && isPixel(r) ? eventWay(src?.pixel, /** @type {any} */ (r)) : null;
+  } else if (r.kind === 'engine') {
+    // BUNNYFALL (2026-12-02, engine fall): the row carries its own start and, once the site is named, its pixel
+    row.since = Number.isFinite(/** @type {any} */ (r).since) ? /** @type {any} */ (r).since : NaN;
+    row.way = r.where && isPixel(r) ? eventWay(src?.pixel, /** @type {any} */ (r)) : null;
   }
   return row;
 }
