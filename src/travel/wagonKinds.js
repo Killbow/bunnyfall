@@ -26,10 +26,12 @@ export const isWagonItem = (item) => item?.templateIndex === TRANSPORT_SMALL_CAR
 export const hasWagonRoom = (k) => WAGON_KINDS[validWagonKind(k) ?? 'cart'].enterable;
 export const wagonKindOf = (item) => validWagonKind(item?.wagonKind) ?? 'cart';
 
+// The wagon in use: the one marked `wagonPick` (chosen at a Wagon Yard, travel/wagonChoice.js), else the best one.
 export function activeWagonItem(items) {
   let best = null, rank = -1;
   for (const it of items ?? []) {
     if (!isWagonItem(it)) continue;
+    if (it.wagonPick === true) return it;
     const r = WAGON_KINDS[wagonKindOf(it)].rank;
     if (r > rank) { best = it; rank = r; }
   }

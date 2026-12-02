@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-02
 
+- New: If you own more than one wagon, choose which one you use: ask the Wagonwright at any Wagon Yard for Your wagons. Before, the best wagon you owned was always the one you drove, so buying a Royal Caravan left your old caravan unused for good; now you can switch back, or back to always using the best. Send your wagon away first, and empty it of trade goods; a smaller wagon is refused if your cargo would not fit.
 - Fixed: A town raid you fight alone ends again once its raiders are beaten. It kept sending raiders for its whole two hours, leaving hundreds of bodies on the field and slowing the game down.
 - Fixed: Auras show again. None were drawing at all, and Sentinel's Banner and Hearthfire now wear their own look instead of falling back to Dagon's Fire.
 - Changed: The Skills page now shows a skill's trained level next to its total when gear or a blessing changes it, as "92 (55)". The bar fills in gold to the trained level and runs on in silver for the boost; a penalty shows as the end of the gold bar dimmed red.

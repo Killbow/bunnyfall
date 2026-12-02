@@ -752,6 +752,13 @@ export function createHorseCartRuntime(deps) {
     || wagonState.HorseMode === HORSE_MODE.LooseStationary || wagonState.HorseMode === HORSE_MODE.FollowingPlayer
     || (tm().get() === TRANSPORT.Foot && ((tm().hasCart() && wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled)
       || (tm().hasHorse() && wagonState.HorseMode === HORSE_MODE.WithPlayer && !wagonState.HorseStabled)));
+  // BUNNYFALL CHOOSE-WAGON: the wagon is put away (not parked, following, or with you on foot unstabled), so the wagon in
+  // use may change (travel/wagonChoice.js). Without physical persistence a wagon is never out in the world.
+  function wagonStowed() {
+    if (!physicalPersistenceEnabled) return true;
+    return !(wagonState.Mode === WAGON_MODE.Deployed || wagonState.Mode === WAGON_MODE.FollowingPlayer
+      || (tm().get() === TRANSPORT.Foot && tm().hasCart() && wagonState.Mode === WAGON_MODE.WithPlayer && !wagonState.WagonStabled));
+  }
   function sendTransportAway() {
     if (pee().isPlayerInside() || tm().isOnShip()) return { ok: false, text: HCC_TEXT.sendAwayOutdoorsOnly };
     const hasHorse = tm().hasHorse(), hasCart = tm().hasCart();
@@ -1367,7 +1374,7 @@ export function createHorseCartRuntime(deps) {
     canUseTransport, tryUseTransport, canMountHorseFromTransportWindow, canUseCartFromTransportWindow,
     handleHorseTransportButton: () => { tryUseTransport(TRANSPORT.Horse); }, handleCartTransportButton: () => { tryUseTransport(TRANSPORT.Cart); },
     handleQuickMountOrDismount, handleSummonTransport,
-    summonTransport, sendTransportAway, renameHorse, stableView,
+    summonTransport, sendTransportAway, renameHorse, stableView, wagonStowed,   // BUNNYFALL CHOOSE-WAGON: wagonStowed
     adoptYeet,
     canAccessWagonStorage, canAccessWagonInventory, canAccessWagonFromDungeonExit, consumeWagonSelectionRequest, openWagonCargo,
     handleDeployedWagonActivation, handleFollowingWagonActivation, handleStationaryHorseActivation, openHorseNamePrompt, actionRows,

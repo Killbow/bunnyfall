@@ -17,6 +17,10 @@ import { TERRAIN_SIZE } from './terrainSampler.js';
 import { wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch.js';
 import { wardenTownIn } from '../travel/wagon/wagonWardenHost.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
+import { ChoiceWindow } from '../ui/talkWindow.js';
+import { TRANSPORT_MODES } from '../travel/transport.js';
+import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';
+import { WAGON_CHOICE_MAX, WAGON_CHOICE_TEXT, bestWagon, chooseWagon, ownedWagons, wagonChoiceRefusal, wagonName } from '../travel/wagonChoice.js';
 
 /** @param {any} shared */
 export function createYardsPortsWorld(shared) {
@@ -52,6 +56,36 @@ export function createYardsPortsWorld(shared) {
     } }));
     return true;
   }
+  // BUNNYFALL CHOOSE-WAGON: the Wagonwright's "Your wagons" row picks which owned wagon is in use (travel/wagonChoice.js).
+  function chooseWagonAtYard() {
+    const items = playerEntity.items ?? [], wagons = ownedWagons(items).slice(0, WAGON_CHOICE_MAX);
+    if (!wagons.length) { townTalk.say(WAGON_CHOICE_TEXT.none); return true; }
+    if (wagons.length === 1) { townTalk.say(WAGON_CHOICE_TEXT.one); return true; }
+    const rt = hccRuntimeOn();
+    const refusal = (target) => wagonChoiceRefusal({
+      items, wagonItems: playerEntity.wagonItems, target, stowed: rt?.wagonStowed?.() ?? true,
+      driving: player.transportMode === TRANSPORT_MODES.Cart, cargoLocked: wagonHasTradeGoods(playerEntity),
+    });
+    // `uses` is the wagon that will be in use; `mark` the one marked (null: the best one, no mark).
+    const take = (uses, mark, said) => {
+      const no = refusal(uses);
+      if (no) { townTalk.say(no); return; }
+      chooseWagon(items, mark);
+      shared._hccDirty = true;
+      townTalk.say(said);
+    };
+    const inUse = activeWagonItem(items), best = bestWagon(items), picked = wagons.some((w) => w.wagonPick === true);
+    townTalk.showOverlay(new ChoiceWindow({
+      lines: [WAGON_CHOICE_TEXT.title],
+      options: [
+        ...wagons.map((w, i) => ({ code: `Digit${i + 1}`, label: `${i + 1}: ${wagonName(w)}${w === inUse ? WAGON_CHOICE_TEXT.inUse : ''}`,
+          action: () => take(w, w, WAGON_CHOICE_TEXT.chose(wagonName(w))) })),
+        ...(picked ? [{ code: 'KeyB', label: `B: ${WAGON_CHOICE_TEXT.best}`, action: () => take(best, null, WAGON_CHOICE_TEXT.bestNow(wagonName(best))) }] : []),
+        { code: 'Escape', label: `Esc: ${WAGON_CHOICE_TEXT.cancel}`, action: () => {} },
+      ],
+    }));
+    return true;
+  }
   const _portT = [0, 0, 0], _portSites = [];
 
   function climbLighthouse(way, at) {
@@ -82,7 +116,7 @@ export function createYardsPortsWorld(shared) {
   const _wardenT = [0, 0, 0];
   const wardenTownAt = (x, z) => wardenTownIn(built.values(), (px, py) => state.pixelTranslation(px, py, _wardenT), TERRAIN_SIZE, x, z);
   return {
-    _portSites, _portT, _wardenT, _yardSites, _yardT, cannonSmoke, climbLighthouse, mendAtYard, openYardBench,
+    _portSites, _portT, _wardenT, _yardSites, _yardT, cannonSmoke, chooseWagonAtYard, climbLighthouse, mendAtYard, openYardBench,
     poiDmCursor, portBatchesInto, portBodies, portGlows, portLightsInto, wardenTownAt,
   };
 }

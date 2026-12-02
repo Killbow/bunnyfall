@@ -66,7 +66,7 @@ function turnedBox(cx, cz, forward, size, center) {
   return { positions, indices };
 }
 
-/** @param {{ renderer?: any, getTexture?: ((archive: number) => Promise<any>)|null, uploadRecordFrame?: ((archive: number, record: number, frame: number) => void)|null, sites: () => Array<{key: string, kind: string, x: number, z: number, yaw: number, comp?: number, mapId?: number, regionIndex?: number, keeper: {name: string, sex: string, variant: number}, race: string}>, groundAt: (x: number, z: number) => number, collider?: () => any, eye?: () => (number[]|null), feet?: () => (number[]|null), horseArt?: (() => boolean)|null, showWagon?: ((r: any, texRemap: any, position: number[], rotation: number[], kind: string) => boolean)|null, wagonBox?: ((kind: string) => (number[]|null))|null, open?: (site: any, mode: 'Buy'|'Sell', name?: string) => boolean, say?: (text: string) => void, midText?: (text: string) => void, now?: () => number, mend?: (site: any) => boolean, bench?: (site: any) => boolean, openTrade?: (site: any) => boolean, capital?: (site: any) => boolean, }} deps */
+/** @param {{ renderer?: any, getTexture?: ((archive: number) => Promise<any>)|null, uploadRecordFrame?: ((archive: number, record: number, frame: number) => void)|null, sites: () => Array<{key: string, kind: string, x: number, z: number, yaw: number, comp?: number, mapId?: number, regionIndex?: number, keeper: {name: string, sex: string, variant: number}, race: string}>, groundAt: (x: number, z: number) => number, collider?: () => any, eye?: () => (number[]|null), feet?: () => (number[]|null), horseArt?: (() => boolean)|null, showWagon?: ((r: any, texRemap: any, position: number[], rotation: number[], kind: string) => boolean)|null, wagonBox?: ((kind: string) => (number[]|null))|null, open?: (site: any, mode: 'Buy'|'Sell', name?: string) => boolean, say?: (text: string) => void, midText?: (text: string) => void, now?: () => number, mend?: (site: any) => boolean, bench?: (site: any) => boolean, openTrade?: (site: any) => boolean, chooseWagon?: (site: any) => boolean, capital?: (site: any) => boolean, }} deps */
 export function createMerchantYards({
   renderer = null, getTexture = null, uploadRecordFrame = null, sites, groundAt, collider = () => null,
   eye = () => null, feet = () => null, horseArt = null, showWagon = null, wagonBox = null,
@@ -74,6 +74,7 @@ export function createMerchantYards({
   mend = () => false,
   bench = () => false,
   openTrade = () => false,
+  chooseWagon = () => false,
   capital = () => false,
 }) {
   /** @type {Map<string, any>} */
@@ -354,6 +355,7 @@ export function createMerchantYards({
       if (verb == null && mode === 'steal') { midText(p.y.site.kind === 'carpenter' ? CARPENTER_STEAL_TEXT : YARD_TEXT.steal); return true; }
       if (p.y.site.kind === 'carpenter') return bench(p.y.site) !== false;
       if (verb === 'mend' && p.y.site.kind === 'transport' && (p.what === 'keeper' || p.what === 'sign')) return mend(p.y.site) !== false;
+      if (verb === 'wagons' && p.y.site.kind === 'transport' && (p.what === 'keeper' || p.what === 'sign')) return chooseWagon(p.y.site) !== false;   // BUNNYFALL CHOOSE-WAGON
       if (verb === 'trade' && p.y.site.kind === 'transport' && (p.what === 'keeper' || p.what === 'sign')) {   // BUNNYFALL: overland trade
         if (!openTrade(p.y.site)) midText(YARD_TEXT.shut);
         return true;
