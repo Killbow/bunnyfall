@@ -4,7 +4,7 @@
 // plants, a bath, a shrine and more, so a home can be furnished room by room. Registered as custom models with the
 // first batch (registerBuiltDecor) and listed after it (decorScan.js).
 import { MeshBench, prism, add, sub, scl, norm, cross } from './galleonMesh.js';
-import { UP, meshOf, block, cushion, turned, bead, disc, twoSided, flameQuads, sphere } from './decorMeshKit.js';
+import { UP, meshOf, block, cushion, turned, bead, disc, twoSided, flameQuads, sphere, hoop, ellipse } from './decorMeshKit.js';
 import { MORE_DECOR_ARCHIVE as A, MORE_TEX as T, moreDecorTextures } from './homeDecorMoreArt.js';
 import { SPINE_STRIPS } from './royalDecorArt.js';
 import { registerCustomModel } from './customModels.js';
@@ -61,15 +61,6 @@ function lathe(b, rec, c, prof, sides, inside = false) {
     b.poly(rec, [P(a0, y0, rx0, rz0), P(a1, y0, rx0, rz0), P(a1, y1, rx1, rz1), P(a0, y1, rx1, rz1)], [[u0, y0 * 3], [u1, y0 * 3], [u1, y1 * 3], [u0, y1 * 3]], inside ? scl(out, -1) : out);
   }
 }
-/** A closed hoop of round bars through `pts`. */
-function hoop(b, rec, pts, r, sides = 6) {
-  for (let k = 0; k < pts.length; k++) prism(b, rec, pts[k], pts[(k + 1) % pts.length], r, r, sides, { smooth: true, caps: [false, false] });
-}
-/** `n` points round an ellipse about `c` in the plane of `e1` and `e2`. */
-const ellipse = (c, e1, e2, r1, r2, n) => Array.from({ length: n }, (_, k) => {
-  const a = (k / n) * Math.PI * 2;
-  return add(c, add(scl(e1, Math.cos(a) * r1), scl(e2, Math.sin(a) * r2)));
-});
 /** A lit candle standing at `p`, `h` tall, in a cup of `cup`. @param {MeshBench} b @param {number[]} p @param {number} h @param {number} [cup] */
 function candle(b, p, h, cup = T.brass) {
   prism(b, cup, p, add(p, [0, 0.03, 0]), 0.02, 0.038, 10, { smooth: true });

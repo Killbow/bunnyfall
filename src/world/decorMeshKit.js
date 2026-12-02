@@ -126,3 +126,14 @@ export function sphere(b, rec, c, r, { rings = 6, sides = 10, scale = [1, 1, 1],
     if (i < rings - 1) b.tri(rec, at(d00), at(d11), at(d10), tex(i, k), tex(i + 1, k + 1), tex(i + 1, k), out, [nrm(d00), nrm(d11), nrm(d10)]);
   }
 }
+
+/** A closed hoop of round bars through `pts`. @param {MeshBench} b @param {number} rec @param {number[][]} pts @param {number} r */
+export function hoop(b, rec, pts, r, sides = 6) {
+  for (let k = 0; k < pts.length; k++) prism(b, rec, pts[k], pts[(k + 1) % pts.length], r, r, sides, { smooth: true, caps: [false, false] });
+}
+
+/** `n` points round an ellipse about `c` in the plane of `e1` and `e2`. @returns {number[][]} */
+export const ellipse = (c, e1, e2, r1, r2, n) => Array.from({ length: n }, (_, k) => {
+  const a = (k / n) * Math.PI * 2;
+  return add(c, add(scl(e1, Math.cos(a) * r1), scl(e2, Math.sin(a) * r2)));
+});

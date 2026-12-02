@@ -17,6 +17,8 @@ files:
   - src/world/homeDecorArt.js
   - src/world/homeDecorMore.js
   - src/world/homeDecorMoreArt.js
+  - src/world/redLanternDecor.js
+  - src/homes/decorWallStop.js
   - src/world/decorMeshKit.js
 routes: []
 tables: []
@@ -27,9 +29,9 @@ related:
 invariants:
   - "Every offered piece is named by hand in `DECOR_NAME_ROWS` ([name, group, also]); a key without a row keeps its numbered name and a group from its kind. A player's own rename still wins. Groups are menu-only: `kind` keeps every rule."
   - "`decor.name.*` and `decor.group.*` rows are seeded in Port_Strings.csv; l10nExtract keeps them though the keys are built."
-  - "Interact places at once and never holds the cursor. A left click holds the piece under the gizmo: gold arrows slide, the violet ring turns, the teal arrow raises, the rune sizes (half rate). Snap is the grid toggle, Shift is fine. Drags stop at walls (`roomFrom`)."
+  - "Interact places at once and never holds the cursor. A left click holds the piece under the gizmo: gold arrows slide, the violet ring turns, the teal arrow raises, the rune sizes (half rate). Snap is the grid toggle, Shift is fine. Drags stop at walls (`decorWallStop.js`), wall pieces too."
   - "Every way out of the hold (place, Escape, Back, blur, ending) releases the cursor once; Escape needs a click to look again."
-  - "Home pieces are models `991850`..`991862` (archive `99185`) and `991863`..`991886` (archive `99186`), registered at boot (`registerBuiltDecor`), at the size price. The canopy bed sleeps, the hearth is a fire (`decorUse.js`), the chest stores."
+  - "Home pieces are models `991850`..`991862` (archive `99185`) and `991863`..`991886` (archive `99186`, as are the Red Lantern pieces `991887`..`991892`), registered at boot (`registerBuiltDecor`), at the size price. The canopy and linen beds sleep, the hearth is a fire (`decorUse.js`), the chest stores."
 traps:
   - "The projection is mirrored in x: world +x is screen left. A drag test along +x reads backwards."
   - "Mount pieces slide by the nudge along `placer.mountFrame().right`; number keys still skip mounts."

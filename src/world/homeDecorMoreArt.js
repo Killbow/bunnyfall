@@ -2,7 +2,8 @@
 // The pictures of the second batch of home pieces (homeDecorMore.js): the royal and home woods, metals, cloth and
 // fire borrowed whole, and new ones (glazed plates, bottle glass, a mirror, copper, fur, steel, crimson damask, a tree
 // of life tapestry, bread, cheese, oranges, sacking, flowers, a globe) in the same warm golds, violets and teals.
-// Each picture is square, served as a vendor texture on its own archive.
+// The Red Lantern pieces (redLanternDecor.js) paint here too: jade iron, red glass with its fire, white linen, a pink
+// potion and dripping tallow. Each picture is square, served as a vendor texture on its own archive.
 import { picture, put, mix, shade, paintNoise as noise } from './galleonArt.js';
 import { ROYAL_PALETTE } from './royalCaravanArt.js';
 import { DECOR_TEX as ROYAL_TEX, royalDecorPainting } from './royalDecorArt.js';
@@ -17,6 +18,7 @@ export const MORE_TEX = Object.freeze({
   walnut: 0, gilt: 1, brass: 2, velvet: 3, spines: 4, oak: 5, linen: 6, iron: 7, wax: 8, flame: 9, clay: 10, leaf: 11,
   stone: 12, painted: 13, plate: 14, glass: 15, mirror: 16, copper: 17, fur: 18, steel: 19, crimson: 20, treeTap: 21,
   bread: 22, cheese: 23, fruit: 24, sacking: 25, flowers: 26, globe: 27, foliage: 28,
+  jade: 29, redGlass: 30, sheet: 31, potion: 32, tallow: 33,
 });
 
 /** @typedef {{width:number,height:number,data:Uint8Array}} Picture */
@@ -204,6 +206,53 @@ function foliageArt() {
   });
 }
 
+// Jade iron: the Red Lantern's dark green-teal metal, hammered, with a faint rib every eight pixels for its domed roof.
+function jadeArt() {
+  const S = 64, n = noise(0x1b01, S, S, 8, 8), m = noise(0x1b02, S, S, 32, 32);
+  return paint(S, (x, y) => shade(mix([22, 58, 54], [62, 116, 100], 0.3 * n(x, y) + 0.35 * m(x, y)), x % 8 === 0 ? 0.7 : x % 8 === 1 ? 1.15 : 1));
+}
+
+// Red glass laid whole on a pane, a fire burning behind it: embers at the bottom (v = 0), a yellow heart, red edges.
+function redGlassArt() {
+  const S = 64, n = noise(0x1b11, S, S, 8, 4);
+  return paint(S, (x, y) => {
+    const v = 1 - y / (S - 1), u = Math.abs(x - 31.5) / 31.5;
+    const heat = Math.max(0, 1.05 - v * 1.1 - u * 1.2 + 0.4 * (n(x, y) - 0.5));
+    if (heat > 0.75) return mix([255, 196, 90], [255, 244, 200], Math.min(1, (heat - 0.75) * 3));
+    if (heat > 0.4) return mix([226, 60, 30], [255, 170, 60], (heat - 0.4) / 0.35);
+    return mix([96, 10, 16], [196, 34, 30], Math.min(1, heat / 0.4 + 0.25 * (1 - u)));
+  });
+}
+
+// White linen, heaped: soft folds running on the slant, cool grey in their shadows.
+function sheetArt() {
+  const S = 64, n = noise(0x1b21, S, S, 4, 4), m = noise(0x1b22, S, S, 16, 16);
+  return paint(S, (x, y) => {
+    const fold = 0.5 + 0.5 * Math.sin((x * 0.6 + y * 0.25) * 0.35 + 5 * n(x, y));
+    return mix([176, 176, 192], [246, 242, 236], 0.45 + 0.45 * fold + 0.1 * m(x, y));
+  });
+}
+
+// A pink potion seen through its glass: rose at the bottom, pale towards the top, a white shine down one side.
+function potionArt() {
+  const S = 64, n = noise(0x1b31, S, S, 8, 8);
+  return paint(S, (x, y) => {
+    const v = 1 - y / (S - 1), shine = Math.max(0, 1 - Math.abs(x - 10) / 3) * (v > 0.3 && v < 0.85 ? 1 : 0);
+    return mix(mix([190, 40, 100], [255, 150, 196], 0.25 + 0.55 * v + 0.15 * n(x, y)), [255, 246, 250], shine * 0.8);
+  });
+}
+
+// Tallow: warm ivory, drips running down from the top in long tongues of a deeper cream.
+function tallowArt() {
+  const S = 64, r = mulberry32(0x1b41), n = noise(0x1b42, S, S, 8, 4), drip = Array.from({ length: S }, () => 0);
+  for (let i = 0; i < 9; i++) { const c = Math.floor(r() * S), len = 10 + r() * 40, w = 2 + r() * 2; for (let dx = -3; dx <= 3; dx++) drip[(c + dx + S) % S] = Math.max(drip[(c + dx + S) % S], len * Math.max(0, 1 - Math.abs(dx) / w)); }
+  return paint(S, (x, y) => {
+    if (y >= drip[x]) return shade([214, 194, 156], 0.86 + 0.12 * n(x, y));
+    const edge = drip[(x + 1) % S] <= y || drip[(x + S - 1) % S] <= y || y > drip[x] - 2;
+    return edge ? [196, 172, 132] : shade([250, 240, 214], 0.98 + 0.06 * n(x, y));
+  });
+}
+
 const royal = (rec) => () => /** @type {Picture} */ (royalDecorPainting(rec));
 const home = (rec) => () => /** @type {Picture} */ (homeDecorPainting(rec));
 const PAINTERS = Object.freeze({
@@ -216,6 +265,7 @@ const PAINTERS = Object.freeze({
   [MORE_TEX.steel]: steelArt, [MORE_TEX.crimson]: crimsonArt, [MORE_TEX.treeTap]: treeTapArt, [MORE_TEX.bread]: breadArt,
   [MORE_TEX.cheese]: cheeseArt, [MORE_TEX.fruit]: fruitArt, [MORE_TEX.sacking]: sackingArt, [MORE_TEX.flowers]: flowersArt,
   [MORE_TEX.globe]: globeArt, [MORE_TEX.foliage]: foliageArt,
+  [MORE_TEX.jade]: jadeArt, [MORE_TEX.redGlass]: redGlassArt, [MORE_TEX.sheet]: sheetArt, [MORE_TEX.potion]: potionArt, [MORE_TEX.tallow]: tallowArt,
 });
 
 /** @type {Map<number, Picture>|null} */
