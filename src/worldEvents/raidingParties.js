@@ -23,6 +23,7 @@ import { staffRaids, staffLedgerOf, staffRaidsEnded, staffRaidHere, staffRaider,
 import { validStaffEventIn, staffEventKey } from '../net/staffEvent/staffEventLaw.js';
 import { readStaffReceipt } from '../net/staffEvent/staffEventReceipt.js';
 import { staffBossSpawnAt, staffBossKind } from './staffBossPlace.js';
+import { bossWhereWords } from './eventBossMark.js';
 import { promoteStaffBoss, promoteRaidLeader } from '../characters/eliteFoes.js';
 import { giveBossTraits, rollBossTraits } from '../characters/bossTraits.js';
 import { RAID_KIND_ORDER, raidKindOf, raidKindAsk, raidKindName, raidWavePlan, raidWaveAt, raidWaveLine, raidLeaderLine, raidLeaderName, raidLeaderOf, raidLeaderNameOf,
@@ -456,7 +457,7 @@ export function raidFrame(dt = 0) {
   if (region >= 0) for (const r of staffRaids()) if (r.regionIndex === region && !r.announced) { r.announced = true; say(staffAttackLine(r), r); host().cry?.('scream', r); }
   const town = h.townHere?.() ?? null;
   const raid = staffRaidHere(town, h.playerPixel?.() ?? null, !!h.townHere?.(true)) ?? (town ? state.raids.find((r) => raidActive(r, now) && r.regionIndex === town.regionIndex && r.locationIndex === town.locationIndex) : null);
-  if (raid?.staff && staffBossToSay(raid) >= 0) say(staffBossLine(raid), raid);
+  if (raid?.staff && staffBossToSay(raid) >= 0) say(staffBossLine(raid, staffBossWhere(raid)), raid);
   // The relay credits words from anywhere on the town map pixel, which is wider than the town rect, so a fought
   // raid is still reported past the rect.
   const said = raid ?? (relay ? raidOnMyPixel(now) : null);
@@ -1041,9 +1042,19 @@ const staffCity = (r) => r.locationIndex >= 0 && (r.staff?.ct === 1 || !!regions
 export const staffAttackLine = (r) => r.staff?.tx || (staffCity(r)
   ? t('staffEvent.attackCity', 'The city of {place} is under attack.', { place: staffPlaceName(r) })
   : t('staffEvent.attackArea', 'The area of {place} is under attack.', { place: staffPlaceName(r) }));
-export const staffBossLine = (r) => r.staff?.bl || (staffCity(r)
+// BOSS-WHERE: the default line says which way the boss stands from the pillar when I can see it; staff's own words stand.
+export const staffBossLine = (r, where = '') => r.staff?.bl || ((staffCity(r)
   ? t('staffEvent.bossCity', 'A mighty {kind} has come to the city of {place}.', { kind: kindName(r.staff.b), place: staffPlaceName(r) })
-  : t('staffEvent.bossArea', 'A mighty {kind} has come to the area of {place}.', { kind: kindName(r.staff.b), place: staffPlaceName(r) }));
+  : t('staffEvent.bossArea', 'A mighty {kind} has come to the area of {place}.', { kind: kindName(r.staff.b), place: staffPlaceName(r) })) + (where ? ` (${where})` : ''));
+/** @param {any} raid */
+function staffBossWhere(raid) {
+  const key = raidKey(raid);
+  const own = _live.find((e) => e.key === key && e.boss && !e.foe.dead)?.foe;
+  const boss = own ?? (host().raidPuppets?.() ?? []).find((p) => p._pupRaid === key && !p.dead && p.entity?.staffBoss && !p.entity.staffBoss.mid);
+  const feet = boss?.ai?.feet ?? boss?.feet;
+  const off = Array.isArray(feet) ? host().eventOffset?.(raid, feet) : null;
+  return Array.isArray(off) ? bossWhereWords(/** @type {[number, number]} */ (off)) : '';
+}
 export function staffEndLine(r) {
   if (r.staff?.el) return r.staff.el;
   const city = staffCity(r), args = { kind: kindName(r.staff.b), place: staffPlaceName(r) };

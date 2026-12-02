@@ -185,6 +185,22 @@ function drawSerpentMark(sp, playerXZ, heading01) {
 
 const sdMarkCss = () => 'position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;box-sizing:border-box;'
   + `border:2px solid ${SD_RING_MAP_CSS};background:rgba(10,12,17,0.65);box-shadow:0 0 6px 2px rgba(232,178,74,0.7);pointer-events:none`;
+// BOSS-BEAM: a staff event boss's compass mark, gold like its beam.
+const eventBossMarkCss = () => 'position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;transform:rotate(45deg);box-sizing:border-box;'
+  + 'border:2px solid #ffd24a;background:rgba(10,12,17,0.65);box-shadow:0 0 7px 2px rgba(255,210,74,0.75);pointer-events:none';
+function drawEventBossMark(at, playerXZ, heading01) {
+  if (!parts.eventBossMark) {
+    const node = el('i', 'hud-event-boss');
+    node.style.cssText = eventBossMarkCss();
+    parts.compass.append(node);
+    parts.eventBossMark = node;
+  }
+  const node = parts.eventBossMark;
+  if (!at || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
+  if (node.style.display === 'none') node.style.display = '';
+  const l = `${(Math.min(1, Math.max(0, compassMarkerLerp(at, playerXZ, heading01))) * 100).toFixed(1)}%`;
+  if (node.style.left !== l) node.style.left = l;
+}
 function drawSdMark(sd, playerXZ, heading01) {
   if (!parts.sdMark) {
     const node = el('i', 'hud-sd');
@@ -741,6 +757,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawArchMark(opts.arch ?? null, opts.playerXZ ?? null, heading01);
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);
   drawSdMark(opts.sd ?? null, opts.playerXZ ?? null, heading01);
+  drawEventBossMark(opts.eventBoss ?? null, opts.playerXZ ?? null, heading01);
   drawStarMark(opts.star ?? null, opts.playerXZ ?? null, heading01);
   drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01);
   drawWayOutMark(opts.wayOut ?? null, opts.playerXZ ?? null, heading01);

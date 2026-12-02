@@ -53,6 +53,20 @@ test('staff lines go to sayEvent with the event colour', async () => {
   assert.equal(run.said.filter((s) => /They come|beast wakes/.test(s.line)).length, 0, 'not in the raid notice');
 });
 
+test('default boss line says where the boss stands', async () => {
+  const heard = [];
+  await runEvent({ players: [['me', [200, 0, 0], 5]], foot: [0, 0, 0], host: { eventOffset: (_r, feet) => [feet[0], feet[2]], sayEvent: (line) => { heard.push(line); return true; } } });
+  const line = heard.find((l) => /A mighty/.test(l));
+  assert.ok(line, 'the boss line was said');
+  assert.match(line, /m east of the pillar/);
+});
+
+test('a staff-written boss line is left as written', async () => {
+  const heard = [];
+  await runEvent({ ev: eventOf({ bl: 'The beast wakes.' }), foot: [0, 0, 0], host: { eventOffset: (_r, feet) => [feet[0] + 50, feet[2]], sayEvent: (line) => { heard.push(line); return true; } } });
+  assert.ok(heard.includes('The beast wakes.'));
+});
+
 test('one boss per call across failures and swap', async () => {
   const run = await runEvent({ ev: eventOf({ b: 20, mt: [24] }), failKinds: [20], seconds: 260 });
   assert.equal(run.maxBosses, 1);

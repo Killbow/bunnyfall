@@ -24,7 +24,9 @@ export function createRaidsWardenWorld(shared) {
   } = shared;
   const raidSites = createRaidSites({ townAt: wardenTownAt, townAtPixel: (px, py) => wardenTownOfPixel(built.values(), (x, y) => state.pixelTranslation(x, y, _wardenT), px, py), feet: enchantFeet, groundAt: surfaceAt, gatesAt: (px, py) => pixelGates(built.get(`${px},${py}`)), standGuard: cityGuards.standBearer, spawnFoe: exteriorFoes.spawnFoe });
   const raidSmoke = createRaidSmoke({ gl: renderer.gl, raids: raidsBurning, keyOf: raidKeyOf, sites: () => raidSites, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), now: () => performance.now() / 1000 });
-  const eventPillar = createEventPillar({ gl: renderer.gl, events: staffEventRaids, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => heightAt(x, z), pixel: () => playerTravelPixel(), now: () => performance.now() / 1000 });
+  // BOSS-BEAM: the feet of every standing staff boss, mine and peers' puppets alike (mid bosses have none).
+  const staffBossFeet = () => (staffEventRaids().length ? exteriorFoes.foes.filter((f) => !f.dead && f.entity?.staffBoss && !f.entity.staffBoss.mid && Array.isArray(f.ai?.feet ?? f.feet)).map((f) => f.ai?.feet ?? f.feet) : []);
+  const eventPillar = createEventPillar({ bosses: staffBossFeet, gl: renderer.gl, events: staffEventRaids, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => heightAt(x, z), pixel: () => playerTravelPixel(), now: () => performance.now() / 1000 });
   const WARDEN_CLIPS = { heave: SOUND.AnimalHorse, throw: SOUND.SwingHighPitch, land: SOUND.BodyFall };
   shared.wardenShows = createWardenShows({
     renderer, getTexture, uploadRecordFrame,
