@@ -9,6 +9,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Auras show again. None were drawing at all, and Sentinel's Banner and Hearthfire now wear their own look instead of falling back to Dagon's Fire.
 - Changed: The Skills page now shows a skill's trained level next to its total when gear or a blessing changes it, as "92 (55)". The bar fills in gold to the trained level and runs on in silver for the boost; a penalty shows as the end of the gold bar dimmed red.
 - Fixed: Leaving a mine with a wagon now asks whether to access your wagon and stay in the mine, not in the region outside. Dungeon exits name the dungeon again, and townspeople's lines that use your full name or an oath fill them in properly.
+- Changed: Fast travel through a town's streets (Travel Options journeys and the Overworld view) now runs up to x15 instead of x5, the same pace as walking round a town's outside.
 
 ## 2026-12-01
 

@@ -4,7 +4,10 @@
 // where the traveller stands (`componentsOf`).
 import { findTownPath } from '../systems/livingWorld/townPaths.js';
 
-export const TOWN_PACE_MAX = 5;
+// A street run aims a fixed 2.4 m ahead (travelOptions.js STREET_LOOK). At x15 a running traveller covers about 1.9 m
+// a frame, so corners are still turned at the corner; much faster and a frame outruns the aim and grinds the wall.
+// Same pace as the walk round a town's outside (MAX_CIRCUMNAVIGATION_ACCEL).
+export const TOWN_PACE_MAX = 15;
 export const TOWN_SNAP_CELLS = 8;
 export const TOWN_EXIT_TRIES = 6;
 export const TOWN_WAY_H_WEIGHT = 1.5;

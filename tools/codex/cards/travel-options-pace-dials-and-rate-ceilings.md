@@ -25,7 +25,7 @@ invariants:
   - "`PACE_STEPS = [5, 10, 20, 30, 40, 60, 100]`. The dials are `'speed'` and `'foe'`, with defaults `{ speed: OPEN_PACE_MAX, foe: 5 }`, stored on the device under `TRAVEL_PACE_STORE_KEY` and never in a save."
   - "Road rule: `x100` (`ROAD_PACE_MAX`) applies only on a road or track. Elsewhere the top is `OPEN_PACE_MAX` (`60`). `PACE-KEEP` caps the dial (`paceNow`/`paceRateOn`) and never rewrites it."
   - "`TRAVEL_ROAD_RATE` and `TRAVEL_OPEN_RATE` in `src/world/timeScale.js` alias `ROAD_PACE_MAX` and `OPEN_PACE_MAX`. `travelRateOf(onRoad) = paceRateOn(onRoad)`. `setTimeScale` clamps to `[0.01, MAX_TIME_SCALE]` (`100`)."
-  - "`applyRate` caps town streets at `TOWN_PACE_MAX` (`5`, `src/travel/townWalk.js`), the ring walk at `MAX_CIRCUMNAVIGATION_ACCEL` (`15`), and everything else at `travelRateOf(journeyOnRoad())`."
+  - "`applyRate` caps town streets at `TOWN_PACE_MAX` (`15`, `src/travel/townWalk.js`), the ring walk at `MAX_CIRCUMNAVIGATION_ACCEL` (`15`), and everything else at `travelRateOf(journeyOnRoad())`."
 traps:
   - "`RATE-LAW` claiming 'no dials' is outdated: `PACE-DIALS` restored the player dials under the road rule."
   - "`foePaced(cap, want) = min(want, max(cap, paceNow('foe') ?? JOURNEY_FOE_PACE))`. `TIME-DILATION` holds `x1` inside a hostile ship hold."
@@ -49,6 +49,6 @@ The road rule limits `x100` (`ROAD_PACE_MAX = 100`, aliased as `TRAVEL_ROAD_RATE
 
 ## Context Caps, Threat Pacing, and Fixed Steps
 
-During active travel (`src/travel/travelOptions.js`), `applyRate` clamps settlement interiors to `TOWN_PACE_MAX` (`5` in `src/travel/townWalk.js`), town perimeter walks to `MAX_CIRCUMNAVIGATION_ACCEL` (`15`), and open overland legs to `travelRateOf(journeyOnRoad())`. When enemies approach (`src/travel/travelThreat.js`), `foePaced(cap, want)` evaluates `min(want, max(cap, paceNow('foe') ?? JOURNEY_FOE_PACE))` where `JOURNEY_FOE_PACE` is `5`, while `TIME-DILATION` locks the rate to `x1` inside a hostile ship hold.
+During active travel (`src/travel/travelOptions.js`), `applyRate` clamps settlement interiors to `TOWN_PACE_MAX` (`15` in `src/travel/townWalk.js`), town perimeter walks to `MAX_CIRCUMNAVIGATION_ACCEL` (`15`), and open overland legs to `travelRateOf(journeyOnRoad())`. When enemies approach (`src/travel/travelThreat.js`), `foePaced(cap, want)` evaluates `min(want, max(cap, paceNow('foe') ?? JOURNEY_FOE_PACE))` where `JOURNEY_FOE_PACE` is `5`, while `TIME-DILATION` locks the rate to `x1` inside a hostile ship hold.
 
 `setTimeScale` clamps the active multiplier to `[0.01, MAX_TIME_SCALE]` (`100`). In `src/player/motor.js`, the physics motor multiplies its fixed step size by `timeScale()` (matching `Time.fixedDeltaTime` scaling) so step frequency stays constant while each step covers more distance. Pausing never sets `timeScale` to `0`; modal pauses hold the frame loop via `gamePaused` and `_overlayHeld`.
