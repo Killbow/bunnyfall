@@ -675,7 +675,7 @@ test('homing jumps between the hcc pre and post hooks, landing at the door', asy
 });
 test('the world wires the homing jump to the Portal Stone teleport, which keeps the crime state', () => {
   const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
-  const line = world.split('\n').find((l) => l.includes('const royalWagon = createRoyalWagonHost('));
+  const line = world.split('\n').find((l) => l.includes('royalWagon = createRoyalWagonHost('));
   assert.match(line, /jump: \(pick, arrive\) => teleportTo\(pick, \{ resolveArrival: arrive \}\)/);
   assert.doesNotMatch(line, /fastTravelTo/);
   const sw = readFileSync(new URL('../src/world/streamWorld.js', import.meta.url), 'utf8');
@@ -1059,4 +1059,18 @@ test('the royal display coach stands only at a capital\'s yard, with the switch 
   assert.deepEqual(yardPoints('stable', { capital: true, runs: true }).wagons, []);
   const ph = readFileSync(new URL('../src/world/portHostsWorld.js', import.meta.url), 'utf8');
   assert.match(ph, /capital: \(site\) => hubAtMapId\(regionHubs, site\.mapId\) != null/);
+});
+
+// Final review 10: the world's closures read royalWagon before its host is made, so it is declared first and read with ?.
+test('world.js declares royalWagon before any closure reads it, and the early reads tolerate null', () => {
+  const lines = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8').split('\n');
+  const decl = lines.findIndex((l) => /\blet\b[^;]*\broyalWagon = null\b/.test(l));
+  const made = lines.findIndex((l) => /^\s+royalWagon = createRoyalWagonHost\(/.test(l));
+  const reads = lines.map((l, i) => [l, i]).filter(([l]) => /\broyalWagon[.?]/.test(l) && !/import /.test(l));
+  assert.ok(decl >= 0 && made > decl, `declared at ${decl + 1}, made at ${made + 1}`);
+  assert.ok(reads.length >= 4);
+  for (const [l, i] of reads) {
+    assert.ok(i > decl, `read at ${i + 1} before the declaration`);
+    if (i < made) assert.doesNotMatch(l, /\broyalWagon\.(?!\?)/, `line ${i + 1} reads royalWagon without ?.`);
+  }
 });
