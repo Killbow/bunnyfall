@@ -137,7 +137,8 @@ saving throw (elemental resistance roll, then saving 50 + tolerances + resist fo
 | Firmament, Renown layer, even-HP floor | on | off |
 | Loot rarity (affixes, legendaries, sigils, sets) | on (forced) | pref |
 | Enemy Expansion + MUDEX | on | on by default |
-| Sea serpent, Dagon's Breach gate, Elite Breach | **off** (`contentOff.js`) | off |
+| Sea serpent | on (2026-12-01; D13 fleet toughness, venom `env`) | off (online only) |
+| Dagon's Breach gate, Elite Breach | **off** (`contentOff.js`) | off |
 
 ## 7. Architectural conclusions
 
