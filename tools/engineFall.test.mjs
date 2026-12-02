@@ -104,13 +104,55 @@ test('a silent fighter drops out and the fall does not stall', () => {
   const led = fresh();
   foldEngineWord(led, 'a', { k: 'in', lv: 20 }, T0);
   foldEngineWord(led, 'b', { k: 'in', lv: 20 }, T0);
-  run(led, ['b'], T0 + 5000, T0 + 30_000);
+  const w1 = T0 + EF_GATHER_MS;
+  run(led, ['a', 'b'], T0, w1);
+  assert.equal(led.ph, 'wave');
+  run(led, ['b'], w1 + 5000, w1 + 30_000);
   assert.equal(led.fighters.a.in, false);
   assert.equal(led.fighters.b.in, true);
   assert.equal(led.owner, 'b');
-  stepEngine(led, T0 + 30_000 + EF_SILENT_MS);
+  stepEngine(led, w1 + 30_000 + EF_SILENT_MS);
   assert.equal(led.fighters.b.in, false);
   assert.equal(led.ph, 'lost');
+});
+test('before the first wave a step out or silence only removes the fighter, who may come back', () => {
+  const led = fresh();
+  foldEngineWord(led, 'a', { k: 'in', lv: 20 }, T0);
+  foldEngineWord(led, 'b', { k: 'in', lv: 20 }, T0);
+  // Silence in the gather: removed, not out for the fall
+  run(led, ['b'], T0 + 5000, T0 + 20_000);
+  assert.equal(led.fighters.a, undefined);
+  assert.equal(led.ph, 'gather');
+  assert.equal(led.owner, 'b');
+  // The last one steps out: back to waiting, never lost
+  assert.equal(foldEngineWord(led, 'b', { k: 'out' }, T0 + 21_000), true);
+  assert.equal(led.fighters.b, undefined);
+  assert.equal(led.ph, 'waiting');
+  assert.equal(led.owner, '');
+  stepEngine(led, T0 + 40_000);
+  assert.equal(led.ph, 'waiting');
+  // Both come back: the gather starts again from the first of them
+  assert.equal(foldEngineWord(led, 'a', { k: 'in', lv: 20 }, T0 + 50_000), true);
+  assert.equal(foldEngineWord(led, 'b', { k: 'in', lv: 30 }, T0 + 51_000), true);
+  assert.equal(led.ph, 'gather');
+  assert.equal(led.at, T0 + 50_000);
+  assert.equal(led.owner, 'a');
+  // A lone fighter going silent through the gather leaves it waiting, never lost
+  const solo = fresh();
+  foldEngineWord(solo, 'a', { k: 'in', lv: 20 }, T0);
+  stepEngine(solo, T0 + EF_SILENT_MS);
+  assert.equal(solo.ph, 'waiting');
+  assert.deepEqual(solo.fighters, {});
+  assert.equal(foldEngineWord(solo, 'a', { k: 'in', lv: 20 }, T0 + EF_SILENT_MS + 1000), true);
+  assert.equal(solo.ph, 'gather');
+  // From the first wave on, a fighter who goes out stays out
+  run(led, ['a', 'b'], T0 + 55_000, T0 + 50_000 + EF_GATHER_MS);
+  assert.equal(led.ph, 'wave');
+  foldEngineWord(led, 'b', { k: 'out' }, T0 + 50_000 + EF_GATHER_MS + 100);
+  assert.equal(led.fighters.b.in, false);
+  foldEngineWord(led, 'a', { k: 'clear', w: 1 }, T0 + 50_000 + EF_GATHER_MS + 200);
+  assert.equal(led.ph, 'break');
+  assert.equal(foldEngineWord(led, 'b', { k: 'in', lv: 30 }, T0 + 50_000 + EF_GATHER_MS + 300), false);
 });
 test('the owner is handed on when the owner leaves', () => {
   const led = fresh();
@@ -200,7 +242,7 @@ test('earned counts waves cleared while in, boss only for fighters in at the kil
     { acct: 'b', waves: 2, boss: false },
   ]);
 });
-test('bad levels are refused, good ones clamp, and an out fighter cannot re-enter', () => {
+test('bad levels are refused, good ones clamp, and one out after the first wave cannot re-enter', () => {
   const led = fresh();
   for (const lv of [NaN, Infinity, 'x', undefined, 12.5, null]) {
     assert.equal(foldEngineWord(led, 'z', { k: 'in', lv }, T0), false);
@@ -210,8 +252,12 @@ test('bad levels are refused, good ones clamp, and an out fighter cannot re-ente
   assert.equal(led.fighters.a.lv, 60);
   assert.equal(foldEngineWord(led, 'b', { k: 'in', lv: -4 }, T0), true);
   assert.equal(led.fighters.b.lv, 1);
-  foldEngineWord(led, 'b', { k: 'out' }, T0 + 1000);
-  assert.equal(foldEngineWord(led, 'b', { k: 'in', lv: 20 }, T0 + 2000), false);
+  run(led, ['a', 'b'], T0, T0 + EF_GATHER_MS);
+  assert.equal(led.ph, 'wave');
+  foldEngineWord(led, 'b', { k: 'out' }, T0 + EF_GATHER_MS + 1000);
+  foldEngineWord(led, 'a', { k: 'clear', w: 1 }, T0 + EF_GATHER_MS + 1500);
+  assert.equal(led.ph, 'break');
+  assert.equal(foldEngineWord(led, 'b', { k: 'in', lv: 20 }, T0 + EF_GATHER_MS + 2000), false);
   assert.equal(led.fighters.b.in, false);
 });
 test('a round-tripped ledger keeps stepping the same way', () => {
@@ -271,10 +317,27 @@ test('equal-distance candidates tie-break the same way every time', () => {
   const b = engineCandidateNear(mkScan([[102, 100], [98, 100]]), 100, 100, 7, []);
   assert.deepEqual(a, b);
 });
-test('tally picks the most proposed pixel', () => {
-  const calls = [{ px: 1, py: 1, at: 5 }, { px: 2, py: 2, at: 1 }, { px: 1, py: 1, at: 9 }];
+test('tally picks the pixel the most calls lie near', () => {
+  const calls = [{ px: 1, py: 1, at: 5 }, { px: 20, py: 20, at: 1 }, { px: 1, py: 1, at: 9 }];
   assert.deepEqual(engineTally(calls), { px: 1, py: 1 });
   assert.equal(engineTally([]), null);
+});
+test('a spread group beats a lone earlier caller, whatever the order of the calls', () => {
+  // Five players a few pixels apart each propose their own pixel; one far away called first.
+  const group = [{ px: 100, py: 100, at: 30 }, { px: 102, py: 101, at: 20 }, { px: 103, py: 103, at: 40 }, { px: 99, py: 102, at: 50 }, { px: 101, py: 98, at: 60 }];
+  const lone = { px: 300, py: 300, at: 1 };
+  const got = engineTally([lone, ...group]);
+  assert.deepEqual(got, { px: 102, py: 101 }, 'the earliest pixel the whole group reaches');
+  assert.ok(group.every((c) => Math.max(Math.abs(c.px - got.px), Math.abs(c.py - got.py)) <= EF_CALL_PX));
+  // Order-independent
+  for (let k = 0; k < 6; k++) {
+    const all = [lone, ...group];
+    const rot = [...all.slice(k), ...all.slice(0, k)].reverse();
+    assert.deepEqual(engineTally(rot), got);
+  }
+  // A pixel within reach of more calls wins over the earlier one reached by fewer
+  const edge = [{ px: 10, py: 10, at: 1 }, { px: 14, py: 10, at: 2 }, { px: 18, py: 10, at: 3 }];
+  assert.deepEqual(engineTally(edge), { px: 14, py: 10 });
 });
 test('equal proposals resolve the same way everywhere', () => {
   const a = { px: 5, py: 5, at: 100 }, b = { px: 6, py: 6, at: 50 };

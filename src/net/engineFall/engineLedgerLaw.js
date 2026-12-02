@@ -41,6 +41,20 @@ function waveStarts(led, at) {
   led.wz = engineWaveSize(led.w, live(led).length);
 }
 
+/**
+ * Before the first wave a fighter who goes out (a step, a death, silence) is only taken off the list and may come
+ * back; once none are left the fall waits again for someone to start it. From the first wave on, out is for the fall.
+ * @param {EngineLedger} led
+ */
+const gathering = (led) => led.ph === 'gather' && !led.firstWaveAt;
+
+/** @param {EngineLedger} led @param {number} nowMs */
+function regather(led, nowMs) {
+  for (const [a, f] of Object.entries(led.fighters)) if (!f.in) delete led.fighters[a];
+  handOwner(led);
+  if (!live(led).length) { led.ph = 'waiting'; led.at = nowMs; led.owner = ''; }
+}
+
 /** @param {EngineLedger} led */
 function handOwner(led) {
   const o = led.fighters[led.owner];
@@ -64,6 +78,10 @@ export function stepEngine(led, nowMs) {
     return;
   }
   for (const f of Object.values(led.fighters)) if (f.in && nowMs - f.said >= EF_SILENT_MS) f.in = false;
+  if (gathering(led)) {
+    regather(led, nowMs);
+    if (led.ph === 'waiting') return;
+  }
   handOwner(led);
   if (!live(led).length) { led.ph = 'lost'; led.at = nowMs; return; }
   if (led.firstWaveAt && nowMs >= led.firstWaveAt + EF_LOST_MS) { led.ph = 'lost'; led.at = nowMs; return; }
@@ -99,7 +117,7 @@ export function foldEngineWord(led, acct, word, nowMs) {
     if (!engineEnrolOpen(led)) return false;
     if (typeof word.lv !== 'number' || !Number.isInteger(word.lv)) return false;
     const lv = Math.max(1, Math.min(EF_LEVEL_MAX, word.lv));
-    if (f) { // already in: a repeat refreshes; one who went out stays out for this fall
+    if (f) { // already in: a repeat refreshes; one who went out after the first wave stays out for this fall
       if (!f.in) return false;
       f.lv = lv; f.said = nowMs;
       return true;
@@ -112,7 +130,13 @@ export function foldEngineWord(led, acct, word, nowMs) {
   if (!f || !f.in) return false;
   f.said = nowMs;
   if (word.k === 'here') return true;
-  if (word.k === 'out') { f.in = false; handOwner(led); stepEngine(led, nowMs); return true; }
+  if (word.k === 'out') {
+    f.in = false;
+    if (gathering(led)) regather(led, nowMs);
+    else handOwner(led);
+    stepEngine(led, nowMs);
+    return true;
+  }
   if (acct !== led.owner || led.ph !== 'wave' || word.w !== led.w) return false;
   if (word.k === 'kill') { led.kills++; return true; }
   if (word.k === 'clear') {

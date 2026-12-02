@@ -3,23 +3,33 @@
 // cell room it keeps one record per fall under `efl:<n>@<px>,<py>`: the ledger (waves through the encounter owner's
 // words, as Starfall), the Orrery Heart it runs itself (health, phases, casts, as the Sea Serpent), each fighter's hit
 // purse and the minted receipts. The record is checkpointed every EF_SAVE_MS and at every phase change, and the
-// receipts are stored before they are sent, so a restart resumes the fight and never mints twice.
-import { isCellRoom, isSocialRoom, worldRoom, SOCIAL_ROOM, engineRelayGate, PIXEL_UNITS } from '../relay.js';
+// receipts are stored before they are sent, so a restart resumes the fight and never mints twice. The minted receipts
+// also go to the social room (`EF_INTERNAL_RC`), which keeps each account's under `efrc:<acct>` a day and hands them
+// at every hello, so a fighter who walked off, died elsewhere or reloaded keeps what was earned.
+import { isCellRoom, isSocialRoom, worldRoom, SOCIAL_ROOM, engineRelayGate, PIXEL_UNITS, validEngineOut } from '../relay.js';
 import { isChannelShard } from '../../../src/net/hubShards.js';
 import { junkOutsideCover } from '../cellNodes.js';
 import { rand32 } from '../room/dice.js';
-import { ROOM_CALL_MS } from '../relayScale.js';
+import { ROOM_CALL_MS, Bounded, HUB_KEEP_MAX } from '../relayScale.js';
+import { raidRcLive } from '../room/limits.js';
 import { json } from '../room/json.js';
 import { engineFallRuns, engineTimes, EF_CIRCLE_R, EF_WAVES } from '../../../src/net/engineFall/engineFallLaw.js';
 import { newEngineLedger, foldEngineWord, stepEngine, engineEarned, EF_PHASES } from '../../../src/net/engineFall/engineLedgerLaw.js';
 import { EF_CALL_MS, engineTally, validEngineCall, engineNativeOf, engineNear } from '../../../src/net/engineFall/engineSiteLaw.js';
 import { newEngineBoss, stepEngineBoss, engineBossHurts, engineBossTake, EF_BOSS_PHASES } from '../../../src/net/engineFall/engineBossLaw.js';
 import { skyCasts, EF_NODES } from '../../../src/net/engineFall/enginePatterns.js';
-import { mintEngineReceipt, ENGINE_RECEIPT_TTL_S } from '../../../src/net/engineFall/engineReceipt.js';
+import { mintEngineReceipt, readEngineReceipt, ENGINE_RECEIPT_TTL_S } from '../../../src/net/engineFall/engineReceipt.js';
 import { gateHash, PIXEL_M } from '../../../src/net/gateLaw.js';
 import { bossDpsRef } from '../../../src/combat/balance/foes.js';
 
 export const EF_INTERNAL_SITE = '/internal/ef/site';
+export const EF_INTERNAL_RC = '/internal/ef/rc';
+// The hub keeps each account's minted receipts under `efrc:<acct>` a day, and hands them at every hello.
+export const EF_RC_PREFIX = 'efrc:';
+export const efReceiptKeyOf = (/** @type {string} */ acct) => `${EF_RC_PREFIX}${acct}`;
+export const EF_RC_KEEP_MS = 24 * 60 * 60 * 1000;
+export const EF_RC_KEEP = 12; // a day of falls
+export const EF_TELL_RETRY_MS = 5000; // a cell whose hub did not answer tells it again this soon
 export const EF_LEDGER_PREFIX = 'efl:';
 export const EF_SITE_PREFIX = 'efs:';
 export const efLedgerKey = (n, px, py) => `${EF_LEDGER_PREFIX}${n}@${px},${py}`;
@@ -91,7 +101,7 @@ export class EnginePart {
   _efRuns(now) { return engineFallRuns(now); }
   /** This instance's memory: lost at a restart, rebuilt from storage. */
   _efMem() {
-    return (this._ef ??= { leds: new Map(), listed: false, savedAt: new Map(), sig: new Map(), mark: new Map(), minting: new Set(), handed: new Set(), seen: new Map(), sites: new Map(), sitesListed: false, rcTo: new WeakSet(), restAt: 0, mainWants: Infinity, armed: null });
+    return (this._ef ??= { leds: new Map(), listed: false, savedAt: new Map(), sig: new Map(), mark: new Map(), minting: new Set(), handed: new Set(), seen: new Map(), sites: new Map(), sitesListed: false, rcTo: new WeakSet(), restAt: 0, mainWants: Infinity, armed: null, telling: new Set(), tellAt: new Map(), noRc: new Bounded(HUB_KEEP_MAX) });
   }
   async _efFrame(ws, a, m) {
     const now = Date.now();
@@ -235,6 +245,55 @@ export class EnginePart {
     return json({ ok: true, site: r?.site ?? null });
   }
 
+  /** A cell room hands the hub a fall's minted receipts. @param {Request} request @param {number} [now] */
+  async _efRcInternal(request, now = Date.now()) {
+    let body = null;
+    try { body = await request.json(); } catch { }
+    const at = body ? validEngineCall(body) : null;
+    const rc = body?.rc;
+    if (!this._efRuns(now) || !at || !rc || typeof rc !== 'object' || Array.isArray(rc)) return json({ ok: false }, 400);
+    await this._efReceiptsKeep(at, rc, now);
+    return json({ ok: true });
+  }
+  /** Each signed receipt that is its account's own, for this fall, kept a day under the account and handed at once. */
+  async _efReceiptsKeep(at, rc, now) {
+    const nowS = Math.floor(now / 1000), fresh = [];
+    for (const [acct, r] of Object.entries(rc).slice(0, EF_FIGHTERS_MAX)) {
+      const w = validEngineOut({ k: 'rc', r });
+      const c = w ? readEngineReceipt(w.r) : null;
+      if (c && c.signed && c.s === acct && c.n === at.n && c.px === at.px && c.py === at.py && nowS < c.exp) fresh.push([acct, w.r]);
+    }
+    if (!fresh.length) return;
+    const had = await this.state.storage.get(fresh.map(([acct]) => efReceiptKeyOf(acct)));
+    /** @type {Record<string, any>} */
+    const puts = {};
+    /** @type {Record<string, string>} */
+    const hand = {};
+    for (const [acct, r] of fresh) {
+      const k = efReceiptKeyOf(acct), kept = raidRcLive(had.get(k), now);
+      if (kept.some((e) => e.r === r)) continue;
+      puts[k] = [...kept, { r, until: now + EF_RC_KEEP_MS }].slice(-EF_RC_KEEP);
+      hand[acct] = r;
+    }
+    if (!Object.keys(puts).length) return;
+    this._efMem().noRc.clear();
+    await this.state.storage.put(puts);
+    for (const [acct, { ws }] of this._efNewest(hand)) this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: hand[acct] }));
+  }
+  /** The hub's hello: my kept receipts, each sent again until its day is over (the claim dedupes). */
+  async _efReceiptsTo(ws, sub, now = Date.now()) {
+    if (!this._efRuns(now) || typeof sub !== 'string' || !sub) return;
+    const no = this._efMem().noRc;
+    if (no.has(sub)) return;
+    const k = efReceiptKeyOf(sub);
+    const v = await this.state.storage.get(k);
+    if (v === undefined) { no.set(sub, 1); return; }
+    const kept = raidRcLive(v, now);
+    if (!kept.length) { await this.state.storage.delete(k); return; }
+    if (!Array.isArray(v) || kept.length !== v.length) await this.state.storage.put(k, kept);
+    for (const e of kept) this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: e.r }));
+  }
+
   // ---- The cell room: the fall ----
 
   async _efSiteFor(n, now) {
@@ -283,7 +342,9 @@ export class EnginePart {
   }
   _efDueOf(rec, now) {
     const ph = rec.led.ph;
-    if (FINISHED.has(ph)) return keepUntil(rec);
+    if (FINISHED.has(ph)) return rec.said && !rec.told ? Math.min(now + EF_TELL_RETRY_MS, keepUntil(rec)) : keepUntil(rec);
+    // Nobody in yet (or everyone stepped out before the first wave): it only waits to fade.
+    if (ph === 'waiting') return Math.max(now, engineTimes(rec.led.n).closeAt);
     if (ph === 'boss') return now + EF_TICK_MS;
     return now + EF_WAVE_TICK_MS;
   }
@@ -354,6 +415,7 @@ export class EnginePart {
     if (FINISHED.has(led.ph) && !rec.said) await this._efMint(rec, now);
     else if (force || moved || (!FINISHED.has(led.ph) && now - (mem.savedAt.get(id) ?? -Infinity) >= EF_SAVE_MS)) await this._efSave(rec, now);
     if (rec.said && !mem.handed.has(id)) this._efHand(rec);
+    if (rec.said && !rec.told) await this._efTellHub(rec, now);
     // A blow does not fan: the 250 ms beat carries the health. A blow that moves the phase (the boss falls) does.
     if (!fan && !moved) return false;
     const st = efStateOf(rec), sig = JSON.stringify(st);
@@ -379,22 +441,47 @@ export class EnginePart {
       }
       rec.rc = rc;
       rec.said = true;
+      rec.told = !Object.keys(rc).length; // the hub is told the receipts (_efTellHub); none, nothing to tell
       await this._efSave(rec, now);
     } finally { mem.minting.delete(id); }
   }
-  /** Each earner's newest socket here is handed its receipt. */
-  _efHand(rec) {
-    this._efMem().handed.add(efId(rec.led));
+  /** Each account of `rc`'s newest socket here. @param {Record<string, string>} rc */
+  _efNewest(rc) {
     const newest = new Map();
     for (const [ws, b] of this._all()) {
       if (!b.id) continue;
       const acct = acctOf(b);
-      if (!Object.hasOwn(rec.rc, acct)) continue;
+      if (!Object.hasOwn(rc, acct)) continue;
       const had = newest.get(acct);
       if (!had || (b.since ?? 0) >= (had.b.since ?? 0)) newest.set(acct, { ws, b });
     }
+    return newest;
+  }
+  /** Each earner's newest socket here is handed its receipt. */
+  _efHand(rec) {
+    this._efMem().handed.add(efId(rec.led));
     const sent = this._efMem().rcTo;
-    for (const [acct, { ws }] of newest) { sent.add(ws); this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] })); }
+    for (const [acct, { ws }] of this._efNewest(rec.rc)) { sent.add(ws); this._send(ws, JSON.stringify({ t: 'ef', k: 'rc', r: rec.rc[acct] })); }
+  }
+  /** The receipts go to the hub (as Starfall's and the serpent's), at most every EF_TELL_RETRY_MS until it answers. */
+  async _efTellHub(rec, now) {
+    const mem = this._efMem(), led = rec.led, id = efId(led);
+    if (rec.told || !rec.said || mem.telling.has(id) || now - (mem.tellAt.get(id) ?? -Infinity) < EF_TELL_RETRY_MS) return;
+    mem.telling.add(id);
+    mem.tellAt.set(id, now);
+    try {
+      const rooms = this.env?.ROOMS;
+      let ok = true;
+      if (rooms?.idFromName && rooms?.get) {
+        try {
+          const res = await rooms.get(rooms.idFromName(SOCIAL_ROOM)).fetch(new Request(`https://relay.internal${EF_INTERNAL_RC}`, { method: 'POST', body: JSON.stringify({ n: led.n, px: led.px, py: led.py, rc: rec.rc }), signal: AbortSignal.timeout(ROOM_CALL_MS) }));
+          ok = !!res?.ok;
+        } catch (e) { console.warn('[ef] hub receipts', e?.message ?? e); ok = false; }
+      }
+      if (!ok) return;
+      rec.told = true;
+      await this._efSave(rec, now);
+    } finally { mem.telling.delete(id); }
   }
   _efHit(rec, acct, d, now) {
     const led = rec.led, b = rec.boss;
@@ -422,16 +509,21 @@ export class EnginePart {
       const site = await this._efSiteFor(m.n, now);
       if (!site || site.px !== m.px || site.py !== m.py) return;
       const leds = await this._efLoad();
-      if (leds.size >= EF_LEDGERS_MAX) return;
-      rec = { v: 1, led: newEngineLedger({ n: m.n, px: m.px, py: m.py }, now), boss: null, ref: 0, hb: {}, cs: 0, hop: 0, gc: null, rc: {}, said: false };
-      leds.set(id, rec);
-      made = true;
+      // Another word may have made the record while the site was asked (the input gate opens at every await): join it.
+      rec = leds.get(id) ?? null;
+      if (!rec) {
+        if (leds.size >= EF_LEDGERS_MAX) return;
+        rec = { v: 1, led: newEngineLedger({ n: m.n, px: m.px, py: m.py }, now), boss: null, ref: 0, hb: {}, cs: 0, hop: 0, gc: null, rc: {}, said: false, told: false };
+        leds.set(id, rec);
+        made = true;
+      }
     }
     this._efAdvance(rec, now);
     const led = rec.led;
     let moved = false;
     if (m.k === 'in') {
-      const lv = Number.isSafeInteger(a.cl) && a.cl >= 1 ? Math.min(m.lv, a.cl) : m.lv;
+      // The verified character level whenever the relay has one: a client never picks easier waves.
+      const lv = Number.isSafeInteger(a.cl) && a.cl >= 1 ? a.cl : m.lv;
       const full = !Object.hasOwn(led.fighters, acct) && Object.keys(led.fighters).length >= EF_FIGHTERS_MAX;
       if (near && !full) moved = foldEngineWord(led, acct, { k: 'in', lv }, now);
     } else if (m.k === 'here') { if (near) foldEngineWord(led, acct, { k: 'here' }, now); }
@@ -454,7 +546,7 @@ export class EnginePart {
     for (const [id, rec] of [...leds]) {
       // Only a finished fall expires; a live one ends by the ledger law (EF_LOST_MS from its first wave).
       if (FINISHED.has(rec.led.ph) && now >= keepUntil(rec)) {
-        leds.delete(id); mem.sig.delete(id); mem.mark.delete(id); mem.savedAt.delete(id); mem.handed.delete(id);
+        leds.delete(id); mem.sig.delete(id); mem.mark.delete(id); mem.savedAt.delete(id); mem.handed.delete(id); mem.tellAt.delete(id);
         await this.state.storage.delete(id);
         continue;
       }

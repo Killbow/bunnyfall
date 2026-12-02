@@ -3,7 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installParts } from '../server/src/room/install.js';
-import { EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_LEDGER_PREFIX, efLedgerKey, EF_REST_MS } from '../server/src/world/engineFall.js';
+import {
+  EnginePart, efHitTake, EF_HIT_CAP_X, EF_BUCKET_DEPTH_X, EF_LEDGER_PREFIX, efLedgerKey, EF_REST_MS, EF_INTERNAL_RC, EF_RC_PREFIX, efReceiptKeyOf,
+  EF_RC_KEEP_MS, EF_TELL_RETRY_MS,
+} from '../server/src/world/engineFall.js';
+import { AlarmPart } from '../server/src/room/alarm.js';
+import { mintEngineReceipt } from '../src/net/engineFall/engineReceipt.js';
 import { DispatchPart } from '../server/src/message/dispatch.js';
 import {
   SOCIAL_ROOM, worldRoom, validEngineIn, validEngineOut, parseClient, RELAY_VERSION, ENGINE_RELAY_MIN, relaySupportsEngine,
@@ -71,7 +76,21 @@ const outside = () => inside(EF_CIRCLE_R + 6, 0);
 async function world({ key = null } = {}) {
   const clock = { now: T.omenAt };
   const social = on(new FakeRoom(new FakeStorage()));
-  const env = { ROOMS: { idFromName: (name) => name, get: (id) => ({ fetch: (req) => { assert.equal(id, SOCIAL_ROOM); return social._efSiteInternal(req, clock.now); } }) } };
+  const hub = { down: false, told: 0 };
+  const env = {
+    ROOMS: {
+      idFromName: (name) => name,
+      get: (id) => ({
+        fetch: async (req) => {
+          assert.equal(id, SOCIAL_ROOM);
+          if (new URL(req.url).pathname !== EF_INTERNAL_RC) return social._efSiteInternal(req, clock.now);
+          hub.told++;
+          if (hub.down) throw new Error('the hub is away');
+          return social._efRcInternal(req, clock.now);
+        },
+      }),
+    },
+  };
   const cellStore = new FakeStorage();
   const cellSocks = new Map();
   const cell = on(new FakeRoom(cellStore, env, cellSocks));
@@ -92,7 +111,7 @@ async function world({ key = null } = {}) {
   await social._efWord(caller, social.socks.get(caller), { t: 'ef', k: 'call', n: N, ...SITE }, T.omenAt + 100);
   await social._efBeat(T.omenAt + EF_CALL_MS);
   clock.now = T.fallAt + 1000;
-  return { clock, social, cell, cellStore, cellSocks, sockets, join, say, move, env };
+  return { clock, social, cell, cellStore, cellSocks, sockets, join, say, move, env, hub };
 }
 
 const acctOfName = (w, name) => { const b = w.cellSocks.get(w.sockets[name]); return b.sub || `id:${b.id}`; };
@@ -504,4 +523,130 @@ test('a restart just after a ground hop does not announce that hop again', async
   const again = on(new FakeRoom(w.cellStore, w.env, w.cellSocks));
   await again._efBeat(w.clock.now + 250);
   assert.equal(sentTo(again, w.sockets.a, 'cast').length, 0);
+});
+
+// ---- Final review fixes ----------------------------------------------------------------------------------------------
+
+test('two players stepping in together both enrol in the one ledger', async () => {
+  const w = await world();
+  w.join('a'); w.join('b');
+  await Promise.all([w.say('a', { k: 'in', lv: 10 }), w.say('b', { k: 'in', lv: 10 })]);
+  assert.equal(w.cell._ef.leds.size, 1);
+  const rec = recOf(w.cell);
+  assert.deepEqual(Object.keys(rec.led.fighters).sort(), ['acctaxx', 'acctbxx']);
+  assert.deepEqual(Object.keys(w.cellStore.m.get(efLedgerKey(N, SITE.px, SITE.py)).led.fighters).sort(), ['acctaxx', 'acctbxx']);
+  await w.cell._efBeat(w.clock.now + 1000);
+  for (const name of ['a', 'b']) assert.equal(lastSt(w.cell, w.sockets[name]).me, 1, name);
+});
+
+test('the enrolment level is the verified character level whenever the relay has one', async () => {
+  const w = await world();
+  w.join('a', { cl: 30 }); w.join('b', { cl: null });
+  await w.say('a', { k: 'in', lv: 1 });
+  await w.say('b', { k: 'in', lv: 7 });
+  const f = recOf(w.cell).led.fighters;
+  assert.equal(f.acctaxx.lv, 30, 'a client cannot pick easier waves');
+  assert.equal(f.acctbxx.lv, 7);
+});
+
+test('a lone first arrival stepping out in the gather leaves the fall waiting, and may step back in', async () => {
+  const w = await world();
+  w.join('a');
+  await w.say('a', { k: 'in', lv: 10 });
+  await w.say('a', { k: 'out' });
+  const rec = recOf(w.cell);
+  assert.equal(rec.led.ph, 'waiting');
+  assert.equal(lastSt(w.cell, w.sockets.a).me, 0);
+  assert.equal(w.cell._efDueOf(rec, w.clock.now), T.closeAt, 'a waiting fall beats only to fade');
+  w.clock.now += 20_000;
+  await w.cell._efBeat(w.clock.now);
+  assert.equal(recOf(w.cell).led.ph, 'waiting', 'never lost before a wave');
+  await w.say('a', { k: 'in', lv: 10 });
+  assert.equal(recOf(w.cell).led.ph, 'gather');
+  assert.equal(lastSt(w.cell, w.sockets.a).me, 1);
+});
+
+test('earned receipts reach the hub, are kept a day per account and handed at hello', async () => {
+  const w = await world();
+  w.cell.key = await keyPair();
+  w.join('a'); w.join('b');
+  const hubA = { name: 'hub-a' };
+  w.social.socks.set(hubA, { id: 'h1', sub: 'acctaxx', key: SOCIAL_ROOM, since: 1 });
+  for (const name of ['a', 'b']) await w.say(name, { k: 'in', lv: 10 });
+  await pass(w, EF_GATHER_MS);
+  await w.say('a', { k: 'clear', w: 1 });
+  // A walks away (its cell socket gone) with a wave earned; B fights on and goes out: lost.
+  w.cellSocks.delete(w.sockets.a);
+  delete w.sockets.a;
+  w.hub.down = true;
+  await pass(w, EF_BREAK_MS);
+  await w.say('b', { k: 'out' });
+  await w.cell._efBeat(w.clock.now + 250);
+  const rec = recOf(w.cell);
+  assert.equal(rec.led.ph, 'lost');
+  assert.deepEqual(Object.keys(rec.rc).sort(), ['acctaxx', 'acctbxx']);
+  // The hub was away: the cell tries again soon, not at the record's end.
+  assert.ok(!rec.told);
+  assert.ok(w.cell._efDueOf(rec, w.clock.now + 250) <= w.clock.now + 250 + EF_TELL_RETRY_MS);
+  w.hub.down = false;
+  w.clock.now += EF_TELL_RETRY_MS;
+  await w.cell._efBeat(w.clock.now);
+  assert.equal(recOf(w.cell).told, true);
+  assert.equal(w.cellStore.m.get(efLedgerKey(N, SITE.px, SITE.py)).told, true);
+  const told = w.hub.told;
+  await w.cell._efBeat(w.clock.now + 1000);
+  assert.equal(w.hub.told, told, 'told once');
+  // The hub keeps each under the account and hands A's at once to A's hub socket.
+  const keptA = w.social.state.storage.m.get(efReceiptKeyOf('acctaxx'));
+  assert.equal(keptA.length, 1);
+  assert.equal(keptA[0].r, rec.rc.acctaxx);
+  assert.ok(keptA[0].until >= w.clock.now + EF_RC_KEEP_MS - 60_000);
+  assert.ok(efReceiptKeyOf('acctaxx').startsWith(EF_RC_PREFIX));
+  assert.deepEqual(sentTo(w.social, hubA, 'rc').map((m) => m.r), [rec.rc.acctaxx]);
+  // A told again (a retry after a lost answer) is not kept or handed twice.
+  await w.social._efRcInternal(new Request(`https://relay.internal${EF_INTERNAL_RC}`, { method: 'POST', body: JSON.stringify({ n: N, ...SITE, rc: rec.rc }) }), w.clock.now);
+  assert.equal(w.social.state.storage.m.get(efReceiptKeyOf('acctaxx')).length, 1);
+  assert.equal(sentTo(w.social, hubA, 'rc').length, 1);
+  // A reloads after the fall: the hub's hello hands it.
+  const later = { name: 'hub-a2' };
+  w.social.socks.set(later, { id: 'h2', sub: 'acctaxx', key: SOCIAL_ROOM, since: 2 });
+  await w.social._efReceiptsTo(later, 'acctaxx', w.clock.now + 60 * 60_000);
+  assert.deepEqual(sentTo(w.social, later, 'rc').map((m) => m.r), [rec.rc.acctaxx]);
+  // Past a day it is gone.
+  const gone = { name: 'hub-a3' };
+  await w.social._efReceiptsTo(gone, 'acctaxx', w.clock.now + EF_RC_KEEP_MS + 60_000);
+  assert.equal(sentTo(w.social, gone, 'rc').length, 0);
+  assert.equal(w.social.state.storage.m.has(efReceiptKeyOf('acctaxx')), false);
+});
+
+test('the hub keeps only signed receipts that are the account\'s own, for that fall', async () => {
+  const room = on(new FakeRoom(new FakeStorage()));
+  const key = await keyPair();
+  const nowS = Math.floor(T.closeAt / 1000);
+  const mint = (s, o = {}, k = key) => mintEngineReceipt({ n: N, ...SITE, s, w: 1, b: 0, exp: nowS + 3600, ...o }, k, { subtle: crypto.subtle, nowS });
+  const rc = {
+    acctgood: await mint('acctgood'),
+    acctthief: await mint('acctother'), // another account's receipt
+    acctwrong: await mint('acctwrong', { n: N + 1 }), // another fall's
+    acctplain: await mint('acctplain', {}, null), // unsigned
+  };
+  const res = await room._efRcInternal(new Request(`https://relay.internal${EF_INTERNAL_RC}`, { method: 'POST', body: JSON.stringify({ n: N, ...SITE, rc }) }), T.closeAt);
+  assert.equal(res.status, 200);
+  const kept = [...room.state.storage.m.keys()].filter((k) => k.startsWith(EF_RC_PREFIX)).sort();
+  assert.deepEqual(kept, [efReceiptKeyOf('acctgood')]);
+  const bad = await room._efRcInternal(new Request(`https://relay.internal${EF_INTERNAL_RC}`, { method: 'POST', body: JSON.stringify({ n: -1, rc }) }), T.closeAt);
+  assert.equal(bad.status, 400);
+});
+
+test('the hub sweep drops kept engine receipts once their day is over', async () => {
+  const storage = new FakeStorage();
+  const now = T.closeAt;
+  await storage.put(efReceiptKeyOf('acctold'), [{ r: 'n1.a.b', until: now - 1 }]);
+  await storage.put(efReceiptKeyOf('acctnew'), [{ r: 'n1.c.d', until: now + 1000 }]);
+  const hub = Object.assign(Object.create(AlarmPart.prototype), {
+    state: { storage }, _partiesOf: async () => new Map(), _socketsOf: () => [], _recs: new Map(), _asecrets: new Map(), _parties: new Map(),
+  });
+  await hub._sweepHub(now);
+  assert.equal(storage.m.has(efReceiptKeyOf('acctold')), false);
+  assert.equal(storage.m.has(efReceiptKeyOf('acctnew')), true);
 });

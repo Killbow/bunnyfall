@@ -40,21 +40,26 @@ export function engineCandidateNear(scan, px, py, n, avoid) {
 }
 
 /**
+ * The site most callers can reach: each proposed pixel scores the calls whose own proposal lies within EF_CALL_PX
+ * (Chebyshev) of it, so a group spread over a few pixels is not split. A tie goes to the pixel called earliest, then
+ * to the lower pixel id. Deterministic and independent of the calls' order.
  * @param {Array<{ px: number, py: number, at: number }>} calls
  * @returns {{ px: number, py: number } | null}
  */
 export function engineTally(calls) {
-  /** @type {Map<number, { count: number, at: number }>} */ const by = new Map();
+  /** @type {Map<number, { px: number, py: number, at: number }>} */ const by = new Map();
   for (const c of calls) {
     const id = c.py * W + c.px, e = by.get(id);
-    if (!e) by.set(id, { count: 1, at: c.at });
-    else { e.count++; if (c.at < e.at) e.at = c.at; }
+    if (!e) by.set(id, { px: c.px, py: c.py, at: c.at });
+    else if (c.at < e.at) e.at = c.at;
   }
-  let bestId = -1, best = null;
+  let bestId = -1, best = null, bestScore = -1;
   for (const [id, e] of by) {
-    if (!best || e.count > best.count || (e.count === best.count && (e.at < best.at || (e.at === best.at && id < bestId)))) { best = e; bestId = id; }
+    let score = 0;
+    for (const c of calls) if (cheb(c.px, c.py, e.px, e.py) <= EF_CALL_PX) score++;
+    if (!best || score > bestScore || (score === bestScore && (e.at < best.at || (e.at === best.at && id < bestId)))) { best = e; bestId = id; bestScore = score; }
   }
-  return best ? { px: bestId % W, py: Math.floor(bestId / W) } : null;
+  return best ? { px: best.px, py: best.py } : null;
 }
 
 const unit = (n, px, py, j) => gateHash(EF_SITE_SALT, n, px, py, j) / 4294967296;
