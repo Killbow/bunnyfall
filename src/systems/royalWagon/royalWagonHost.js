@@ -14,7 +14,7 @@ import { activeWagonKind } from '../../travel/wagonKinds.js';
 import { payableOf, walletReserve } from '../../net/realmGoldLaw.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { starReaderBox } from '../../travel/caravanRoomHost.js';
-import { createRoyalRoomDraw } from './royalRoomDraw.js';
+import { createRoyalRoomDraw, GAZE_DIM } from './royalRoomDraw.js';
 import { RAY_DISTANCE, DEFAULT_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { starMenuRows, createStarMenu } from '../../ui/starMenuWindow.js';
 import { createStarReaderMenu } from '../../ui/starReaderMenu.js';
@@ -26,10 +26,11 @@ export const STAR_READER_KEY = 'star:reader';
 const FAILED = () => t('royal.failed', 'The Star Reader could not do that right now.');
 const HOMING_PLACE = () => t('royal.homing.place', 'your Royal Caravan');
 
-/** `minutes` is the world clock in classic minutes (world.js playerTicker.classicMinutes, as worldMinutes; the dome's
+/** `overlay` is the window in the overlay slot (townTalk.overlay), so another window ends Stargazing.
+ * `minutes` is the world clock in classic minutes (world.js playerTicker.classicMinutes, as worldMinutes; the dome's
  * sky draws its own skyMinutes), for tonight's sky chart. `windows` swaps the
  * windows the Star Reader opens (tests).
- * @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number, minutes?: () => number,
+ * @param {{ api: { read: () => Promise<any>, buy: (body: any) => Promise<any>, homing?: () => Promise<any> }, now?: () => number, minutes?: () => number, overlay?: () => any,
  *   windows?: { starMenu?: typeof createStarMenu, reader?: typeof createStarReaderMenu, chart?: typeof createStarChart },
  *   online: () => boolean, registered: () => boolean, runs?: () => boolean, realm: { act: (o: any) => Promise<any> } | null,
  *   player: () => any, character: () => (string | null), pay: (n: number) => ((() => void) | void), credit: (n: number) => void,
@@ -110,7 +111,7 @@ export function createRoyalWagonHost(deps) {
   /** The royal room shown, mine or one I visit: the drawing follows the room (a guest sees the dome too). */
   const shownRoyalRoom = () => { const r = deps.room(); return runs() && r?.kind === 'royal' ? r : null; };
   // The room drawn each frame: the ribs, the turning Star Reader and the dome's glass over the sky (royalRoomDraw.js).
-  const roomDraw = createRoyalRoomDraw({ room: () => shownRoyalRoom(), fromNative: deps.fromNative });
+  const roomDraw = createRoyalRoomDraw({ room: () => shownRoyalRoom(), fromNative: deps.fromNative, gazing: () => stargazing() });
   const refusal = () => (!deps.registered() ? ROYAL_TEXT.guest : !deps.online() || !deps.realm ? ROYAL_TEXT.offline : null);
 
   // A refusal comes back as a 200 with `{ ok: false, why }`; told to the realm as a refusal, it gives the gold back.
@@ -151,19 +152,36 @@ export function createRoyalWagonHost(deps) {
   /** Today's star menu: the owner's upgrades. */
   function open() {
     if (win && !win.done) return;
+    setStargazing(false);
     win = makeStarMenu({ purse, balance: state.balance, rows, buy, load: () => state.refresh(), onClose: () => { win = null; } });
     if (win) deps.show(win);
   }
-  // STARGAZING (Task 3 fills this): the local flag the menu shows, and its toggle. A stub until then.
-  let gazing = false;
-  function toggleStargazing() { /* Task 3: Stargazing. */ }
+  // STARGAZING: a local look, never sent. It belongs to the royal room it started in, and ends when that room is no
+  // longer shown, on leaveRoom, when the player opens another window (any overlay but the Star Reader's own menu), on
+  // Read the Stars or the upgrades, or on the toggle again.
+  let gazeRoom = /** @type {any} */ (null);
+  /** Is the player stargazing? Checked each frame (roomLights, roomDim), so a lost room or a stranger window ends it. */
+  function stargazing() {
+    if (!gazeRoom) return false;
+    const o = deps.overlay?.();
+    if (shownRoyalRoom() !== gazeRoom || (o && !o.done && o !== win)) gazeRoom = null;
+    return !!gazeRoom;
+  }
+  /** @param {boolean} on */
+  function setStargazing(on) {
+    const was = stargazing();
+    gazeRoom = on ? shownRoyalRoom() : null;
+    if (gazeRoom && !was) deps.say(t('royal.gaze.hint', 'Stargazing: press the Star Reader again to stop.'));
+    return !!gazeRoom;
+  }
+  const toggleStargazing = () => setStargazing(!stargazing());
   /** The Star Reader's root menu: Read the Stars, Stargazing, Royal upgrades (mine alone), Close. */
   function openReader() {
     if (win && !win.done) return;
     const owner = !!myRoyalRoom();
     win = makeReader({
       owner,
-      gazing,
+      gazing: stargazing(),
       onRead: () => readStars(),
       onGaze: () => toggleStargazing(),
       // The refusal checks (guest or offline) gate the upgrades alone.
@@ -176,6 +194,7 @@ export function createRoyalWagonHost(deps) {
    * the overlay (a dispose) never reopens the menu, or the menu would push that window out. */
   function readStars() {
     // Relies on the menu's choose() closing the menu (win = null) before this action runs.
+    setStargazing(false);
     const reading = skyReading(deps.minutes?.() ?? 0);
     win = makeChart({ reading, nowMs: () => now(), onClose: (why) => { win = null; if (why === 'back' && shownRoyalRoom()) openReader(); } });
     if (win) deps.show(win);
@@ -209,8 +228,12 @@ export function createRoyalWagonHost(deps) {
     skyIndoors: () => !!shownRoyalRoom(),
     drawRoom: roomDraw.drawRoom,
     roomLights: roomDraw.roomLights,
-    /** Leaving any room (world.js onInteriorLeave) releases the room's meshes. */
-    leaveRoom: roomDraw.leaveRoom,
+    /** Leaving any room (world.js onInteriorLeave) releases the room's meshes and ends Stargazing. */
+    leaveRoom() { setStargazing(false); roomDraw.leaveRoom(); },
+    stargazing,
+    setStargazing,
+    /** The interior frame's own room lights scale by this (worldModes.js): GAZE_DIM while stargazing, else 1. */
+    roomDim: () => (stargazing() ? GAZE_DIM : 1),
     roomHoverName: (/** @type {any} */ key) => (key === STAR_READER_KEY && shownRoyalRoom() ? { title: t('royal.reader', 'Star Reader') } : null),
     activateRoom(/** @type {any} */ key) {
       if (key !== STAR_READER_KEY) return false;

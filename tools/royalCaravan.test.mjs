@@ -796,3 +796,94 @@ test('a window that takes the overlay from the chart is not pushed out by the me
   assert.equal(notice.done, false, 'the notice is not disposed');
   assert.equal(shown.filter((w) => w.rows).length, 1, 'the menu is not reshown');
 });
+
+// ---- Task 3: Stargazing ----
+import { GAZE_DIM, GAZE_GLOW } from '../src/systems/royalWagon/royalRoomDraw.js';
+
+test('stargazing dims the lantern and brightens the core, rings untouched', () => {
+  assert.equal(GAZE_DIM, 0.2);
+  assert.equal(GAZE_GLOW, 1.8);
+  const { host } = roomHost(), r = fakeRenderer();
+  const frame = (ms) => { r.calls.length = 0; host.drawRoom({ renderer: r, nowMs: ms }); return { rings: r.calls.filter((c) => /ring/i.test(c.name)).map((c) => c.matrix), lights: host.roomLights().map((l) => [...l.color]) }; };
+  for (const ms of [0, 1234, 5000]) {
+    host.setStargazing(false);
+    const off = frame(ms);
+    assert.equal(host.roomDim(), 1);
+    host.setStargazing(true);
+    assert.equal(host.stargazing(), true);
+    const on = frame(ms);
+    assert.equal(host.roomDim(), GAZE_DIM);
+    assert.equal(on.rings.length, 4);
+    assert.deepEqual(on.rings, off.rings, `rings at ${ms}`);
+    for (let k = 0; k < 3; k++) {
+      near(on.lights[0][k], off.lights[0][k] * GAZE_DIM, 1e-9, `lantern ${k}`);
+      near(on.lights[1][k], off.lights[1][k] * GAZE_GLOW, 1e-9, `core ${k}`);
+    }
+  }
+  host.setStargazing(false);
+  const back = frame(5000), ref = roomHost().host;
+  ref.drawRoom({ renderer: fakeRenderer(), nowMs: 5000 });
+  assert.deepEqual(back.lights, ref.roomLights().map((l) => [...l.color]), 'off restores the normal lights');
+});
+
+test('stargazing ends on leaving the room and never carries over', () => {
+  const { host, at } = roomHost(), r = fakeRenderer();
+  host.drawRoom({ renderer: r, nowMs: 0 });
+  host.setStargazing(true);
+  assert.equal(host.stargazing(), true);
+  at.room = null;
+  host.leaveRoom();
+  assert.equal(host.stargazing(), false);
+  assert.equal(host.roomDim(), 1);
+  at.room = { ...royalRoomAt(), origin: [40, 0, 80] };
+  host.drawRoom({ renderer: r, nowMs: 16 });
+  assert.equal(host.stargazing(), false, 'not in the next royal room');
+  assert.equal(host.roomDim(), 1);
+  // A room swapped with no leave in between (a load straight into another visit) does not carry it either.
+  host.setStargazing(true);
+  at.room = { ...royalRoomAt(), origin: [80, 0, 160] };
+  assert.equal(host.stargazing(), false, 'not across a room swap');
+});
+
+test('stargazing only starts in a shown royal room', () => {
+  for (const room of [royalRoomAt('caravan'), null]) {
+    const { host } = roomHost({ room });
+    host.setStargazing(true);
+    assert.equal(host.stargazing(), false, JSON.stringify(room));
+    assert.equal(host.roomDim(), 1);
+  }
+  const guest = roomHost({ visit: { privateRoom: 'x' } }).host;
+  guest.setStargazing(true);
+  assert.equal(guest.stargazing(), true, 'a guest may stargaze');
+});
+
+test('toggling twice and opening the chart leave one state', () => {
+  let overlay = null;
+  const shown = [], said = [];
+  const show = (w) => { const out = overlay; overlay = w; shown.push(w); if (out && out !== w) out.dispose?.(); };
+  const { host } = roomHost({ show, overlay: () => overlay, say: (s) => said.push(s), minutes: () => 0, realm: { act: async () => ({ ok: false }) } });
+  const menu = () => { host.activateRoom(STAR_READER_KEY); return overlay; };
+  menu().choose('gaze');
+  assert.equal(host.stargazing(), true);
+  assert.equal(said.filter((s) => /Stargazing: press the Star Reader again to stop\./.test(s)).length, 1, 'the hint, once');
+  // Opening the menu while gazing keeps it on, and the menu says so.
+  const m = menu();
+  assert.equal(host.stargazing(), true, 'the menu itself does not end it');
+  assert.equal(m.labels.gaze, 'Stop stargazing');
+  m.choose('gaze');
+  assert.equal(host.stargazing(), false, 'toggle twice is off');
+  menu().choose('gaze');
+  assert.equal(host.stargazing(), true);
+  menu().choose('read');
+  assert.ok(overlay.reading, 'the chart is shown');
+  assert.equal(host.stargazing(), false, 'reading the stars ends it');
+  overlay.dispose();
+  // Another window taking the overlay ends it.
+  host.activateRoom(STAR_READER_KEY);
+  overlay.choose('gaze');
+  assert.equal(host.stargazing(), true);
+  show({ done: false, dispose() { this.done = true; } });
+  assert.equal(host.stargazing(), false, 'another window ends it');
+  assert.equal(host.roomDim(), 1);
+  assert.equal(said.filter((s) => /Stargazing:/.test(s)).length, 3, 'one hint per start');
+});

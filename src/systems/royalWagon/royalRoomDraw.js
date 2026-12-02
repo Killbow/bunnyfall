@@ -6,6 +6,8 @@
 // where it collides and shows on the automap, so it is not drawn here. The meshes go up once per room entry and are released on leaving
 // (world.js onInteriorLeave -> leaveRoom) or when another room or renderer takes their place. Two lights: a warm
 // lantern over zone B (zone A has the block's hanging lantern) and the core's glow, its strength the core's pulse.
+// STARGAZING (phase B): while the player gazes, the lantern burns at GAZE_DIM and the core at GAZE_GLOW over its pulse;
+// lights only, the rings keep ringTurns(t).
 import { starReaderParts, ringTurns, corePulse, RING_AXES, STAR_READER_CENTRE } from '../../world/starReaderModel.js';
 import { royalRoomGlass, royalRoomRibs, ROYAL_READER_AT, ROYAL_ZONES, ROYAL_ROOM } from '../../world/royalRoomModel.js';
 import { ROYAL_PALETTE } from '../../world/royalCaravanArt.js';
@@ -14,6 +16,8 @@ import { multiply, transformPoint } from '../../world/mat4.js';
 
 /** The dome's glass: a faint astral tint over the sky. */
 export const ROYAL_GLASS_ALPHA = 0.25;
+/** Stargazing: the room's lights scale by GAZE_DIM, the core's glow by GAZE_GLOW after its pulse. */
+export const GAZE_DIM = 0.2, GAZE_GLOW = 1.8;
 const LANTERN_COLOR = Object.freeze([1, 0.72, 0.42]), LANTERN_RANGE = 7;
 const CORE_COLOR = Object.freeze(ROYAL_PALETTE.astral.map((c) => c / 255)), CORE_RANGE = 4;
 const LANTERN_AT = Object.freeze([0, ROYAL_ROOM.eavesY - 0.45, (ROYAL_ZONES.B.z0 + ROYAL_ZONES.B.z1) / 2]);
@@ -31,9 +35,9 @@ export function turnAbout(out, u, a, c) {
   return out;
 }
 
-/** @param {{ room: () => any, fromNative: (p: number[]) => number[] }} deps */
+/** `gazing` says whether the player is stargazing (royalWagonHost.js). @param {{ room: () => any, fromNative: (p: number[]) => number[], gazing?: () => boolean }} deps */
 export function createRoyalRoomDraw(deps) {
-  /** @type {null | { renderer: any, room: any, gpu: Record<string, any>, rings: any[], roomM: Float32Array<ArrayBuffer>, readerM: Float32Array<ArrayBuffer>, ringM: Float32Array<ArrayBuffer>[], turn: Float32Array<ArrayBuffer>, lantern: any, core: any }} */
+  /** @type {null | { renderer: any, room: any, gpu: Record<string, any>, rings: any[], roomM: Float32Array<ArrayBuffer>, readerM: Float32Array<ArrayBuffer>, ringM: Float32Array<ArrayBuffer>[], turn: Float32Array<ArrayBuffer>, lantern: any, core: any, pulse: number }} */
   let held = null;
 
   function leaveRoom() {
@@ -56,7 +60,7 @@ export function createRoyalRoomDraw(deps) {
     held = {
       renderer, room, gpu, rings: parts.rings.map(up), roomM, readerM, ringM: parts.rings.map(() => new Float32Array(16)), turn: new Float32Array(16),
       lantern: { x: lp[0], y: lp[1], z: lp[2], range: LANTERN_RANGE, color: [...LANTERN_COLOR] },
-      core: { x: cp[0], y: cp[1], z: cp[2], range: CORE_RANGE, color: [...CORE_COLOR] },
+      core: { x: cp[0], y: cp[1], z: cp[2], range: CORE_RANGE, color: [...CORE_COLOR] }, pulse: 1,
     };
     return held;
   }
@@ -69,8 +73,8 @@ export function createRoyalRoomDraw(deps) {
       if (!room) { leaveRoom(); return; }
       const s = setFor(renderer, room);
       if (!s) return;
-      const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000, turns = ringTurns(t), pulse = corePulse(t);
-      for (let k = 0; k < 3; k++) s.core.color[k] = CORE_COLOR[k] * pulse;
+      const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000, turns = ringTurns(t);
+      s.pulse = corePulse(t);
       if (s.gpu.ribs) renderer.drawMesh(s.gpu.ribs, s.roomM, null);
       // The rings and the core move every frame, so they keep out of the shadow record (no cube rebuilt per frame).
       s.rings.forEach((m, i) => { if (m) renderer.drawMesh(m, multiply(s.readerM, turnAbout(s.turn, RING_AXES[i].axis, turns[i], STAR_READER_CENTRE), s.ringM[i]), null, { noShadow: true }); });
@@ -79,7 +83,10 @@ export function createRoyalRoomDraw(deps) {
     },
     /** The lantern and the core's glow, scene coordinates, while the room is drawn; none otherwise. */
     roomLights() {
-      return held && deps.room() === held.room ? [held.lantern, held.core] : [];
+      if (!held || deps.room() !== held.room) return [];
+      const gaze = !!deps.gazing?.(), dim = gaze ? GAZE_DIM : 1, glow = held.pulse * (gaze ? GAZE_GLOW : 1);
+      for (let k = 0; k < 3; k++) { held.lantern.color[k] = LANTERN_COLOR[k] * dim; held.core.color[k] = CORE_COLOR[k] * glow; }
+      return [held.lantern, held.core];
     },
   };
 }

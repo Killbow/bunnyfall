@@ -11472,7 +11472,7 @@ export function createWorldModes(host) {
       _iilIt
         ? nearestLights(_iilIt.lights, cam.pos, renderer.maxPointLights, _iilIt.ranges, _iilIt.colorOf)
         : nearestLights(interiorCtx.lights, cam.pos, renderer.maxPointLights, interiorCtx.lights.map((l) => l.range),   // EL1: the installed set's cap
-          (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity)),
+          (l) => interiorCtx.bazaarBetwixt ? [l.color[0] * l.intensity, l.color[1] * l.intensity, l.color[2] * l.intensity] : interiorLightColor(!!renderer.lightingLane, l.color, l.intensity * (host.royalWagon?.roomDim?.() ?? 1))),
       magic?.candleLight(), (_iilOnIt ? iilTorch : (l) => l)(playerTorchLight(playerEntity, player.feetAt(), cam.yaw)), ...(host.modeLights?.() ?? []), ...(host.royalWagon?.roomLights?.() ?? []), ...(host.peerLights?.() ?? []), ...interiorTorches.lights());   // PEERLIGHT1: the others' torches   // X11 candle; T1 torch; HT1 the dropped lights; FIELD-GUN13 the muzzle flash; DISC13-A the hand lights ride the render feet (feetAt), as the camera does; ROYAL CARAVAN: the royal room's lantern and the Star Reader's glow
     renderer.setPointLights(_itLit.data, null, _itLit.colors);
     if (!interiorCtx.bazaarBetwixt) renderer.everyLightCasts();
