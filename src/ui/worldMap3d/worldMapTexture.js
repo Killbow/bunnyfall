@@ -120,8 +120,9 @@ export function paintOverlays(base, out, m, art, on, ov, s = SURFACE_SCALE) {
       ctx.strokeStyle = 'rgba(232,40,30,0.6)'; ctx.lineWidth = s * 3.2; strokeMask(ctx, dz, w, h, s);
     }
     const road = (plane, edge, ew, fill, fw) => { ctx.strokeStyle = edge; ctx.lineWidth = ew; strokeMask(ctx, plane, w, h, s); ctx.strokeStyle = fill; ctx.lineWidth = fw; strokeMask(ctx, plane, w, h, s); };
-    if (on.has('tracks')) road(m.paths.tracks, 'rgba(50,32,14,0.45)', s * 0.8, patternOf(ctx, art.tiles[0][1], 1.05) ?? '#c9a46a', s * 0.5);
-    if (on.has('roads')) road(m.paths.roads, 'rgba(40,24,10,0.6)', s * 1.25, patternOf(ctx, art.tiles[2][1], 0.95) ?? '#8a6a44', s * 0.85);
+    // Solid colours on a dark edge: the ground's own dirt tile vanished into the ground (the owner, 2026-12-02).
+    if (on.has('tracks')) road(m.paths.tracks, 'rgba(35,23,12,0.75)', s * 1.15, '#c9a066', s * 0.6);
+    if (on.has('roads')) road(m.paths.roads, 'rgba(35,23,12,0.9)', s * 1.7, '#f2dfa4', s * 1.0);
   }
   if (on.has('net') && ov.trade) for (const [a, b] of ov.trade.links) {
     const A = m.regions[a], B = m.regions[b];
