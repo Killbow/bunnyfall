@@ -56,7 +56,7 @@ test('the royal looks repaint the same records and differ from look 0', () => {
 });
 
 // Task 2: the bake at the reference sheet's size.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { bakeRoyalWagon, royalMeasures, SCALE } from './bakeRoyalWagon.mjs';
 import { bakeJson } from './shipBake.mjs';
 
@@ -363,12 +363,13 @@ test('the room fits the cabin and the dome opens over the reader', () => {
     assert.ok(b.lo[0] >= -m.sideX - 1e-6 && b.hi[0] <= m.sideX + 1e-6, `${mesh.name} x`);
     assert.ok(b.lo[2] >= m.rearZ - 1e-6 && b.hi[2] <= m.frontZ + 1e-6, `${mesh.name} z`);
     assert.ok(b.lo[1] >= R.floorY - 1e-6 && b.hi[1] <= R.domeY + 1e-6, `${mesh.name} y`);
-    assert.ok(mesh.indices.length > 0 && mesh.subMeshes.every((s) => s.textureRecord >= TEX.rcWall && s.textureRecord <= TEX.rcCore), mesh.name);
+    assert.ok(mesh.indices.length > 0 && mesh.subMeshes.every((s) => s.textureRecord >= TEX.rcWall && s.textureRecord <= TEX.rcWindow), mesh.name);
   }
   assert.deepEqual(glass.subMeshes.map((s) => s.textureRecord), [TEX.rcGlass]);
   assert.deepEqual(ribs.subMeshes.map((s) => s.textureRecord), [TEX.rcBrass]);
   const recs = new Set(room.subMeshes.map((s) => s.textureRecord));
-  for (const k of ['rcFloor', 'rcRoomWall', 'rcPillar', 'rcTrim']) assert.ok(recs.has(TEX[k]), k);
+  for (const k of ['rcFloor', 'rcRoomWall', 'rcPillar', 'rcTrim', 'rcWindow']) assert.ok(recs.has(TEX[k]), k);
+  assert.equal(recs.has(TEX.rcGlass), false, 'the windows wear their own clear glass, not the opaque dome glass');
   assert.equal(royalRoomModel({ records: { rcFloor: 999 } }).subMeshes.some((s) => s.textureRecord === 999), true, 'records swap pictures');
 });
 
@@ -532,12 +533,14 @@ test('the sky and room draw in any royal room shown; the Star Reader answers own
     player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => royalRoomAt(), visit: () => null, fromNative: (p) => p, say: () => {}, show: () => {},
   });
   assert.equal(off.skyIndoors(), false);
-  // The interior frame calls the sky and the room under the royal predicate alone.
+  // The interior frame asks the royal predicate once: the sky first, before the view out on the windows (setGlassView)
+  // and the room, then the dome's pieces after the room's opaque block.
   const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
-  const line = modes.split('\n').find((l) => l.includes('royalWagon?.skyIndoors?.()'));
-  assert.ok(line, 'the interior frame asks skyIndoors');
-  assert.match(line, /host\.drawSky\?\.\(/);
-  assert.ok(line.indexOf('drawSky') < line.indexOf('drawRoom('), 'the sky before the room');
+  const ask = modes.indexOf('const _royalSky = !interiorCtx.bazaarBetwixt && !!host.royalWagon?.skyIndoors?.();');
+  const sky = modes.indexOf('if (_royalSky) host.drawSky?.(', ask), glass = modes.indexOf('renderer.setGlassView(_rwView);', ask);
+  const room = modes.indexOf('else if (_royalSky) host.royalWagon.drawRoom({ renderer, nowMs: now });', ask);
+  assert.ok(ask > 0 && ask < sky && sky < glass && glass < room, 'ask, sky, view out, then the room');
+  assert.match(modes.slice(sky, glass), /!!host\.royalWagon\.stargazing\?\.\(\)\)/, 'Stargazing asks for the night sky');
 });
 
 test('a frame draws ribs, the lantern, four turning rings, the core, then translucent glass last', () => {
@@ -925,14 +928,7 @@ test('the chart keeps constellation y downward: a negative y lands above the cen
   assert.ok(up < L.cy && down > L.cy);
 });
 
-// Phase C, Task 1: furniture only in zones A and B; the door lane meets the walkway.
-import { ROYAL_FURNISH } from '../src/world/royalRoomModel.js';
-import { royalPlaceWhyNot } from '../src/systems/royalWagon/royalFurnish.js';
-import { savedToRoom } from '../src/travel/caravanRoom.js';
-
-const SQUARE = [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]];
-const midOf = (q) => [(q.x0 + q.x1) / 2, ROYAL_ROOM.floorY, (q.z0 + q.z1) / 2];
-
+// Phase C, Task 1: the door lane meets the walkway; the zones keep clear of both.
 test('the door lane runs from the wall to the walkway', () => {
   const q = ROYAL_DOOR_CLEAR, { A, B } = ROYAL_ZONES, at = [ROYAL_READER_AT[0], ROYAL_READER_AT[2]];
   assert.equal(q.x1, ROYAL_ROOM.halfX);
@@ -946,59 +942,13 @@ test('the door lane runs from the wall to the walkway', () => {
   }
 });
 
-test('furniture stands only in zone A or zone B', () => {
-  const F = ROYAL_FURNISH, R = ROYAL_ROOM, y = R.floorY;
-  assert.ok(Object.isFrozen(F) && Object.isFrozen(F.A) && Object.isFrozen(F.B));
-  assert.deepEqual({ ...F.A }, { x0: -R.halfX, x1: R.halfX, z0: ROYAL_ZONES.A.z0, z1: R.frontZ });
-  assert.deepEqual({ ...F.B }, { x0: -R.halfX, x1: R.halfX, z0: R.rearZ, z1: ROYAL_ZONES.B.z1 });
-  // Allowed.
-  assert.equal(royalPlaceWhyNot(midOf(F.A), SQUARE), null, 'A centre');
-  assert.equal(royalPlaceWhyNot(midOf(F.B), SQUARE), null, 'B centre');
-  const thin = [[-0.03, -0.2], [0.03, -0.2], [0.03, 0.2], [-0.03, 0.2]];
-  assert.equal(royalPlaceWhyNot([R.halfX - 0.04, y, midOf(F.A)[2]], thin), null, 'against the wall in A');
-  assert.equal(royalPlaceWhyNot(midOf(F.A), []), null, 'a point in A');
-  // Refused.
-  const refused = [
-    ['the reader', [...ROYAL_READER_AT], SQUARE],
-    ['the walkway', [0, y, ROYAL_READER_AT[2] + ROYAL_WALKWAY - 0.1], SQUARE],
-    ['the door', [...ROYAL_ENTER], SQUARE],
-    ['straddling A and the walkway', [0, y, ROYAL_ZONES.A.z0], SQUARE],
-    ['outside the room', [0, y, R.frontZ + 0.2], SQUARE],
-    ['one corner in A, one in B', midOf(F.A), [[0, 0], [0, midOf(F.B)[2] - midOf(F.A)[2]]]],
-    ['a point on the walkway', [0, y, ROYAL_READER_AT[2] + 1], []],
-  ];
-  for (const [name, at, foot] of refused) {
-    const why = royalPlaceWhyNot(at, foot);
-    assert.equal(typeof why, 'string', name);
-    assert.match(why, /front or the rear/, name);
-  }
-});
-
-const furnishHost = (o) => roomHost({ room: { ...royalRoomAt(), turn: 0 }, ...o }).host;
-test('the rule follows the caravan however it is parked', () => {
-  const sceneFoot = (foot, turn) => foot.map(([dx, dz]) => { const p = savedToRoom([dx, 0, dz], turn); return [p[0], p[2]]; });
-  for (const turn of [0, 90, -135, 180]) {
-    const host = furnishHost({ room: { ...royalRoomAt(), turn } });
-    for (const at of [midOf(ROYAL_FURNISH.A), midOf(ROYAL_FURNISH.B), [...ROYAL_READER_AT], [...ROYAL_ENTER]]) {
-      const want = royalPlaceWhyNot(at, SQUARE);
-      const got = host.placeOk({ pos: savedToRoom(at, turn) }, sceneFoot(SQUARE, turn));
-      assert.equal(got, want, `turn ${turn} at ${at}`);
-    }
-    assert.equal(host.placeOk({ pos: savedToRoom(midOf(ROYAL_FURNISH.A), turn) }, sceneFoot(SQUARE, turn)), null, `A at ${turn}`);
-    assert.equal(typeof host.placeOk({ pos: savedToRoom([...ROYAL_READER_AT], turn) }, sceneFoot(SQUARE, turn)), 'string', `reader at ${turn}`);
-  }
-});
-
-test('placeOk judges only my own royal room', () => {
-  const walk = { pos: [0, ROYAL_ROOM.floorY, ROYAL_READER_AT[2] + 1] };
-  assert.equal(furnishHost({ room: { ...royalRoomAt('caravan'), turn: 0 } }).placeOk(walk, SQUARE), null, 'a caravan room');
-  assert.equal(furnishHost({ visit: { privateRoom: 'x' } }).placeOk(walk, SQUARE), null, 'a visit');
-  assert.equal(furnishHost({ runs: () => false }).placeOk(walk, SQUARE), null, 'the switch off');
-  assert.equal(typeof furnishHost().placeOk(walk, SQUARE), 'string', 'my royal room');
-  // The decorator asks it through the one existing line in worldModes.js.
+// The owner (2026-12-02): furniture anywhere in the royal room, as in a house. The room has no rule of its own.
+test('the royal room has no furnishing rule of its own', () => {
+  const { host } = roomHost({ room: { ...royalRoomAt(), turn: 0 } });
+  assert.equal(host.placeOk, undefined);
+  assert.equal(existsSync(new URL('../src/systems/royalWagon/royalFurnish.js', import.meta.url)), false);
   const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
-  const line = modes.split('\n').find((l) => l.includes('charterClear: (pt) => charterClear(pt),'));
-  assert.match(line, /placeOk: \(piece, foot\) => host\.royalWagon\?\.placeOk\?\.\(piece, foot\) \?\? null,/);
+  assert.doesNotMatch(modes, /royalWagon\?\.placeOk/);
 });
 
 // --- Phase C, Task 2: the room's own name and menus ---
@@ -1060,7 +1010,6 @@ test('the host lines carry the royal guards', () => {
   const paint = lines[lines.findIndex((l) => l.includes('function caravanPaintDoor()')) + 1];
   assert.match(paint, /'royal'/);
   assert.ok(lines.some((l) => /return \{ kind: 'caravan', where: wagonRoomText\(interiorCabin\)\.where, royal: /.test(l)));
-  assert.ok(src.includes('placeOk: (piece, foot) => host.royalWagon?.placeOk?.(piece, foot) ?? null'));
 });
 
 // Phase C, Task 3: the royal pieces and the zone B lantern.
@@ -1203,42 +1152,48 @@ test('the lantern over zone B is drawn and lit at the same spot', () => {
   host.leaveRoom();
 });
 
-// --- Phase C, Task 4: the live room's chain, from the door's entry to the decorator's placeOk ---
-test("the room the host judges is the entry's own, turned, and a desk is judged where it stands", () => {
+// --- Phase C, Task 4: the live room's chain, from the door's entry to the royal host ---
+test("the room the host is handed is the entry's own, turned", () => {
   // worldModes.js keeps the entry's `sailingCabin` as interiorCabin, `modes.caravanRoom` returns it, and world.js hands
   // that to the royal host as `room`.
   const modes = readFileSync(new URL('../src/scenes/worldModes.js', import.meta.url), 'utf8');
   assert.ok(modes.includes('interiorCabin = hit.sailingCabin ?? null;'));
   assert.ok(modes.includes("get caravanRoom() { return mode === 'interior' && isCaravanRoom(interiorCabin) ? interiorCabin : null; }"));
   assert.match(wiringSource(), /room: \(\) => (?:w\.)?modes\?\.caravanRoom \?\? null/, 'the royal host is handed the modes room');
-  const desk = royalDecorModel(991840).positions, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
-  for (let i = 0; i < desk.length; i += 3) { lo[0] = Math.min(lo[0], desk[i]); hi[0] = Math.max(hi[0], desk[i]); lo[1] = Math.min(lo[1], desk[i + 2]); hi[1] = Math.max(hi[1], desk[i + 2]); }
-  const y = ROYAL_ROOM.floorY;
-  const places = [
-    ['zone A', [0, y, 5.3], true], ['zone B', [0, y, -0.6], true], ['zone A by the left wall', [-1.1, y, 5.9], true],
-    ['the walkway beside the reader', [-1.2, y, ROYAL_READER_AT[2]], false], ['the walkway behind the reader', [0, y, 1.0], false],
-    ['the door lane', [1.4, y, 3.7], false], ['straddling zone A and the walkway', [0, y, 4.2], false],
-  ];
   for (const turn of [0, 90, -135, 180]) {
     const entry = caravanRoomEntry({ v: 2, kind: 'royal', origin: [10, 0, 20], turn, step: [10, 0, 18], yaw: 0 }, (p) => p.map((v) => v * 0.025));
     assert.equal(entry.hit.sailingCabin.turn, turn, 'the room kept is the turned descriptor');
-    const { host } = roomHost({ room: entry.hit.sailingCabin });
-    const m = entry.hit.door.matrix, origin = [m[12], m[13], m[14]];   // worldModes.js buildingOrigin
-    // As decorTool.js footprintOf, for a desk turned with the caravan (its saved yaw 0).
-    const a = (turn * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
-    const foot = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(([lx, lz]) => [c * lx + sn * lz, -sn * lx + c * lz]);
-    for (const [name, at, ok] of places) {
-      const q = transformPoint(m, ...at);
-      const why = host.placeOk({ model: 991840, pos: [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]], rot: [turn, 0, 0], scale: 1 }, foot);
-      if (ok) assert.equal(why, null, `${name} at ${turn}`);
-      else assert.match(why ?? '', /front or the rear of the Royal Caravan/, `${name} at ${turn}`);
-    }
   }
 });
 
-test("a piece from the player's own pack meets the zone rule too (decorTool.js commit)", () => {
+test("a piece from the player's own pack meets the placement rule too (decorTool.js commit)", () => {
   const src = readFileSync(new URL('../src/homes/decorTool.js', import.meta.url), 'utf8');
   const body = src.slice(src.indexOf('async function commit() {'));
   const zone = body.indexOf('if (whyNotHere(p)) return false;'), own = body.indexOf("p.entry.kind === 'own'");
   assert.ok(zone > 0 && own > 0 && zone < own, 'whyNotHere is asked before an own entry goes to commitOwn');
+});
+
+// The owner (2026-12-02): the windows look outside, and Stargazing shows stars by day.
+import { gazeSkyMinute } from '../src/systems/royalWagon/royalRoomDraw.js';
+import { ROYAL_ROOM_RECORDS } from '../src/world/royalRoomModel.js';
+import { wagonArt as wagonPictures, isGlassRecord as glassRecord } from '../src/world/wagonArt.js';
+
+test('the room windows are clear cutout glass but for a cross of gilt leading', () => {
+  assert.equal(glassRecord(TEX.rcWindow), true, 'uploaded as a cutout, so the view out shows through');
+  assert.equal(glassRecord(TEX.rcGlass), false, 'the dome glass stays opaque art');
+  assert.ok(ROYAL_ROOM_RECORDS.includes(TEX.rcWindow));
+  const pic = new Map(wagonPictures()).get(TEX.rcWindow), n = pic.width * pic.height;
+  let clear = 0;
+  for (let i = 0; i < n; i++) if (pic.data[i * 4 + 3] === 0) clear++;
+  assert.ok(clear / n > 0.85, `mostly clear: ${clear}/${n}`);
+  const mid = (pic.width / 2) * 4 + (pic.height / 2) * pic.width * 4;
+  assert.equal(pic.data[mid + 3], 255, 'the leading crosses the middle');
+});
+
+test('Stargazing draws the dome at midnight outside the deep night', () => {
+  for (const m of [0, 120, 22 * 60, 23 * 60 + 59, 3 * 60 + 59]) assert.equal(gazeSkyMinute(m, true), m, `deep night ${m}`);
+  for (const m of [4 * 60, 12 * 60, 18 * 60, 21 * 60 + 59]) assert.equal(gazeSkyMinute(m, true), 0, `day or dusk ${m}`);
+  for (const m of [0, 12 * 60, 18 * 60]) assert.equal(gazeSkyMinute(m, false), m, 'not gazing: the real hour');
+  const world = readFileSync(new URL('../src/scenes/world.js', import.meta.url), 'utf8');
+  assert.ok(world.includes('drawSky: (yaw, pitch, fov, aspect, vp, gazing = false) => { sky.draw(yaw, pitch, fov, aspect, vp, gazeSkyMinute(minuteNow(), gazing),'));
 });

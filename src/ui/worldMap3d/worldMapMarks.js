@@ -7,8 +7,10 @@ import { readGateMark } from '../gateMapMark.js';
 import { sectorAngle } from '../../net/blightLaw.js';
 import { OUTLAW_REACH_PX } from '../../systems/livingWorld/outlaws.js';
 import { t } from '../textManager.js';
+import { courtPosts } from '../../world/wild/cromwarkCourts.js';
+import { holdMapPost } from '../../net/hopersHold.js';
 
-/** @typedef {{ key: string, type: 'raid'|'engine'|'fest'|'gate'|'party'|'quest'|'blight', px: number, py: number, title: string, lines: string[], hot: boolean }} Mark */
+/** @typedef {{ key: string, type: 'raid'|'engine'|'fest'|'gate'|'party'|'quest'|'blight'|'zone', px: number, py: number, title: string, lines: string[], hot: boolean, colour?: string }} Mark */
 
 const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, danger: 2, blight: 3, fest: 4, rumour: 5, quest: 6, party: 7 });
 const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
@@ -46,6 +48,13 @@ export function collectMarks(deps, size) {
   for (const m of call(deps.party) ?? []) {
     if (!m || !inside(m.px, m.py)) continue;
     out.push({ key: `party:${m.acct ?? m.name}`, type: 'party', px: m.px, py: m.py, title: String(m.name ?? ''), lines: [t('worldMap.mark.partyLine', 'In your party'), String(m.loc ?? '')].filter(Boolean), hot: false });
+  }
+  // The event zones (the owner, 2026-12-02): the Held Map's posts, the reach's courts (Sentinel's warriors and the
+  // rest, heldMap.js paintCourtPosts) and Hoper's Hold, each in its own colour.
+  const cm = call(deps.wildMask);
+  for (const p of [...(cm ? courtPosts(cm) : []), holdMapPost()]) {
+    const px = Math.floor(p.x), py = Math.floor(p.y); if (!inside(px, py)) continue;
+    out.push({ key: `zone:${p.court.id ?? 'hold'}`, type: 'zone', px, py, title: String(p.court.name), lines: [String(p.court.brief ?? t('worldMap.mark.zoneLine', 'An event zone'))], hot: false, colour: p.court.css });
   }
   const b = call(deps.blight);
   if (b?.centre && inside(Math.floor(b.centre.x), Math.floor(b.centre.y))) {
@@ -131,7 +140,8 @@ export function dangerMask(model, hideouts, blight) {
  */
 export function feedRows(marks, trade, hideouts = []) {
   /** @type {{ type: string, px: number, py: number, title: string, sub: string, when: string, hot: boolean, group: string }[]} */
-  const rows = marks.map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.lines[m.lines.length - 1] ?? '', hot: m.hot,
+  // The event zones stand on the map but are not news, so the list leaves them out.
+  const rows = marks.filter((m) => m.type !== 'zone').map((m) => ({ type: m.type, px: m.px, py: m.py, title: m.title, sub: m.lines[0] ?? '', when: m.lines[m.lines.length - 1] ?? '', hot: m.hot,
     group: m.type === 'party' || m.type === 'quest' ? 'people' : m.type === 'fest' ? 'all' : 'trouble' }));
   for (const r of trade.rumours) rows.push({ type: 'rumour', px: r.place.x, py: r.place.y, title: t('worldMap.feed.rumour', '{city} wants {good}', { city: r.place.name, good: r.good }), sub: `+${r.pct}%`, when: r.heard, hot: false, group: 'trade' });
   for (const hd of hideouts) rows.push({ type: 'danger', px: hd.px, py: hd.py, title: t('worldMap.feed.hideout', 'Outlaws near the road'), sub: hd.name ?? '', when: '', hot: false, group: 'trouble' });

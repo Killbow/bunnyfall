@@ -45,7 +45,8 @@ test('the World Map has an Engine Falls layer, on by default, in the red, with i
   assert.equal(LAYER_ICON.engine, 'engine');
   assert.match(iconSvg('engine'), /<circle/);
   assert.equal(layerLabel('engine'), 'Engine Falls');
-  const marks = collectMarks({ engines: () => engineMapMarks(T.fallAt + 1000, site, null) }, { width: 1000, height: 500 });
+  // Hoper's Hold's event zone is always on the map (worldMapMarks.js), so only the engine's marks are counted.
+  const marks = collectMarks({ engines: () => engineMapMarks(T.fallAt + 1000, site, null) }, { width: 1000, height: 500 }).filter((m) => m.type !== 'zone');
   assert.equal(marks.length, 1);
   assert.equal(marks[0].type, 'engine');
   assert.equal(marks[0].hot, true);

@@ -22,6 +22,7 @@ files:
   - tools/worldMap3d.test.mjs
   - tools/worldMapTravel.test.mjs
   - tools/worldMapRest.test.mjs
+  - tools/worldMapZones.test.mjs
   - tools/worldMapOverworld.test.mjs
 routes: []
 tables: []
@@ -40,6 +41,7 @@ invariants:
   - "The Overworld (O) button and the O key follow the rule of the Held Map (onTravelView offered and travelViewAllowed): they close the map, then call onTravelView through afterClose (worldMapDoor.js), once the host has cleared the window: the view drops itself on its first frame while a window is up. The button is absent when the view is refused."
   - "The world rests under the open World Map: the street gate in scenes/frame/indoorsFrame.js returns (as for streetHeld) once worldMapRests has seen it up for WORLD_MAP_REST_AFTER (3) frames, so streaming, hosts and the scene draw stop while input, online and above phases run; the first frames run in full so the HUD hides."
   - "The Engine Falls layer (type engine, in Happening now and the plan and now presets) draws deps.engines, the marks of Engine Fall, in its red; the map reads them once when it opens."
+  - "The Event zones layer (type zone, in Happening now and the plan and now presets) draws the posts of the Held Map: courtPosts(deps.wildMask) (Sentinel's warriors and the other courts) and holdMapPost (Hoper's Hold), each in its own colour (Mark colour); the Across the Bay list leaves them out."
   - "Ground tiles and tree flats are decoded at runtime from ARENA2 through textureArchive(); nothing ships."
 traps:
   - "The route Dijkstra keeps distances in Float64: a Float32 store rounds 1.414 down and every diagonal step is skipped as stale."

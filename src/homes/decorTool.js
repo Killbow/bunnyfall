@@ -8,7 +8,7 @@ import { writeDecalQuad, clearDecalQuad, DECAL_FLOATS } from '../combat/bloodDec
 import { rentRoomsView, rentAnchorOfRoom } from './homeRent.js';
 import { goldSum, EMPIRE_ACCOUNT_WORDS } from './homeWords.js';
 import { createDecorPlacer, decorEntrySized, DECOR_TURN_STEP, DECOR_TURN_FINE, DECOR_RAISE_STEP, DECOR_RAISE_FINE, wrapTurn, DECOR_WALL_CLIP } from './decorPlacer.js';
-import { HONOR_REWARDS, honorRewardForPiece } from './honorShopLaw.js';
+import { HONOR_REWARDS, honorRewardForPiece, honorShopRoom } from './honorShopLaw.js';
 import { createDecorButton, createDecorPanel, createDecorBar, createDecorHotbar, decorWhyNot } from '../ui/decorPanel.js';
 import { DecisionBoxWindow } from '../ui/decisionBox.js';
 import { InputMessageBoxWindow } from '../ui/inputMessageBox.js';
@@ -620,7 +620,9 @@ export function createDecorTool(deps) {
     const s = ensureScan();
     const list = roomList();
     const social = deps.social?.();
-    const honor = r?.kind === 'home' && !r.yard && !r.template && social?.honorShop ? {
+    // The Honor Shop: in a home and, since the owner asked (2026-12-02), in a Caravan or Royal Caravan room; never a yard
+    // or another player's template.
+    const honor = honorShopRoom(r) && social?.honorShop ? {
       balance: social.honorBalance, version: social.version,
       rewards: HONOR_REWARDS.map((reward) => ({ ...reward, owned: !!social.honorShop[reward.id] })),
     } : null;

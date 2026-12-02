@@ -101,6 +101,18 @@ function glassArt() {
   return img;
 }
 
+// The room's side and end windows from inside: clear (alpha 0, so the street shows through: render/realWindows.js) but
+// for a gilt cross of leading across the middle.
+function windowArt() {
+  const img = picture(S, S), m = S / 2;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const lead = Math.abs(x + 0.5 - m) < 1.5 || Math.abs(y + 0.5 - m) < 1.5;
+    put(img, x, y, lead ? (x + y) % 3 ? gold : goldLit : astral);
+    if (!lead) img.data[(y * S + x) * 4 + 3] = 0;
+  }
+  return img;
+}
+
 function floorArt() {
   const img = picture(S, S), n = noise(0xd51, S, S, 8, 8);
   planks(img, { ph: 8, lenMin: 64, lenMax: 64, seed: 0xd52, base: (x, y) => mix(shade(walnut, 0.85), mix(walnut, gold, 0.18), 0.5 * n(x, y)), seamCol: shade(walnut, 0.5), tone: 0.08, grain: 0.1 });
@@ -195,6 +207,6 @@ export function royalCaravanPainters(look = null) {
   return {
     rcWall: () => wallArt(look), rcLower: () => lowerArt(look), rcEnd: () => endArt(look), rcTrim: trimArt, rcBrass: brassArt,
     rcGlass: glassArt, rcFloor: floorArt, rcRoomWall: roomWallArt, rcPillar: pillarArt, rcCaparison: () => caparisonArt(look),
-    rcBanner: () => bannerArt(look), rcWheel: wheelArt, rcLantern: lanternArt, rcCore: coreArt,
+    rcBanner: () => bannerArt(look), rcWheel: wheelArt, rcLantern: lanternArt, rcCore: coreArt, rcWindow: windowArt,
   };
 }
