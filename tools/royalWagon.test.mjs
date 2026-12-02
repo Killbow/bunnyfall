@@ -49,7 +49,7 @@ test('tiers from the wire are clamped and gates need Security 6 and Homing 3', (
   assert.equal(gatesOpen({ speed: 5, security: 5, homing: 5 }), false);
 });
 test('refusal words exist for every reason', () => {
-  for (const k of ['guest', 'offline', 'short-gold', 'short-cinders', 'short-hearts', 'stale', 'max', 'cooldown', 'no-wagon', 'no-tier', 'event', 'realm-only']) {
+  for (const k of ['guest', 'offline', 'short-gold', 'short-cinders', 'short-hearts', 'stale', 'max', 'cooldown', 'no-wagon', 'no-tier', 'event', 'realm-only', 'seated', 'gated']) {
     assert.equal(typeof ROYAL_TEXT[k], 'string');
   }
 });
@@ -1013,4 +1013,38 @@ test('the world gives the homing star the Portal Stone\'s water and aboard check
   assert.match(line, /seated: \(\) => !!wagonRiders\?\.seated\(\)/);
   const tw = readFileSync(new URL('../src/travel/travelMapWorld.js', import.meta.url), 'utf8');
   assert.match(tw, /const afloat = portalAfloatNow\(\);\n\s+if \(afloat\) return PORTAL_TEXT\[afloat\];/, 'the Portal Stone asks the same check');
+});
+
+// Final review 6 and 7: the world's gates are asked again as a homing round sets out, and a gated member is told.
+test('a homing round whose door the world now gates is refused at set-out and at departure', async () => {
+  let gated = false, round = null;
+  const calls = [];
+  const star = createHomingStar({
+    state: { tiers: () => ({ homing: 4 }), homingReadyAt: () => 0, adopt: () => {}, refresh: async () => {} },
+    api: { homing: async () => { calls.push('stamp'); return { ok: true, data: { ok: true, at: 1, readyAt: 2 } }; } },
+    hold: () => null, inEvent: () => false, park: () => PARK, kind: () => 'royal', nowS: () => 1000,
+    gate: (px) => { calls.push(`gate:${px.x},${px.y}`); return gated; },
+    go: async () => { calls.push('go'); return true; }, party: (door, r) => { round = r; return true; },
+  });
+  assert.equal((await star.use()).ok, true);
+  calls.length = 0;
+  assert.equal(round.refuse(), null);
+  assert.deepEqual(calls, [`gate:${homingDoor(PARK).pixel.x},${homingDoor(PARK).pixel.y}`], 'the gate is asked again');
+  gated = true;
+  assert.equal(round.refuse(), ROYAL_TEXT.gated);
+  assert.ok(!calls.includes('stamp'));
+});
+test('a member the world gates from the wagon is told, stays and never jumps', async () => {
+  const said = [], calls = [];
+  const h = createRoyalWagonHost({
+    api: { read: async () => ({ ok: false }), buy: async () => ({ ok: false }) },
+    online: () => true, registered: () => true, runs: () => true, realm: null,
+    player: () => ({ items: [] }), character: () => null, pay: () => {}, credit: () => {}, room: () => null, visit: () => null,
+    fromNative: (p) => p, say: (s) => said.push(s), show: () => {}, hold: () => null, gate: () => true,
+    hcc: () => ({ handlePreFastTravel: () => calls.push('pre'), handlePostFastTravel: () => calls.push('post') }),
+    jump: async () => { calls.push('jump'); return true; },
+  });
+  assert.equal(await h.followHome({ pixel: { x: 1, y: 2 }, name: 'x', besideAt: () => null }), false);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(said, [`${ROYAL_TEXT.gated} ${PTT.stay}`]);
 });

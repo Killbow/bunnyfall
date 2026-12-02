@@ -82,7 +82,9 @@ export function createRoyalWagonHost(deps) {
   async function followHome(pick) {
     const no = followRefusal();
     if (no) { deps.say(no); return false; }
-    if (!deps.jump || deps.gate?.(pick.pixel)) return false;
+    if (!deps.jump) return false;
+    // The world's gates speak their own words; the member is told they stay behind.
+    if (deps.gate?.(pick.pixel)) { deps.say(`${ROYAL_TEXT.gated} ${PARTY_TRAVEL_TEXT.stay}`); return false; }
     const land = deps.land, hcc = deps.hcc?.();
     hcc?.handlePreFastTravel?.();
     try {

@@ -102,7 +102,8 @@ export function createHomingStar({ state, api, hold, afloat = () => null, seated
     // The world's own gates (the wild, the veil) speak for themselves, before the stamp is spent.
     if (gate(door.pixel)) return { ok: false, text: null };
     if (party && homingBringsParty(tier())) {
-      const asked = party(door, { launch: () => stampAndGo(door), refuse: () => check().text });
+      // As the round sets out and departs, the star's refusals and the world's gates are asked again.
+      const asked = party(door, { launch: () => stampAndGo(door), refuse: () => check().text ?? (gate(door.pixel) ? HOMING_TEXT.gated : null) });
       if (typeof asked === 'string') return { ok: false, text: asked };
       if (asked) return { ok: true, text: null };
     }
