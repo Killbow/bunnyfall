@@ -331,6 +331,7 @@ import { trackHudPointer } from '../ui/hudActiveSpells.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { createVampireBeds } from './vampire/vampireFeed.js';
 import { modeWheel } from '../ui/modeWheel.js';
+import { skinRing } from '../ui/skinRing.js';
 import { ImgFile } from '../formats/imgFile.js';
 import { preloadInventoryArt } from '../ui/nativeInventory.js';
 import { inventoryDoorReady } from '../ui/inventoryDoor.js';
@@ -5008,7 +5009,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     trackLargeHudPointer(canvas, e);
     if (townTalk.hover(e) || modes?.hover?.(e)) return;
     if (document.pointerLockElement !== canvas) return;
-    if (modeWheel.isOpen()) return;
+    if (modeWheel.isOpen() || skinRing.isOpen()) return;
     if (disciplineWheelOpen()) return;
     const routed = routeMouseDrag({ walkMode, buttons: e.buttons, keys, mode: modeNow() });
     const drag = routed === 'swing' && naval?.atGuns ? 'look' : routed;

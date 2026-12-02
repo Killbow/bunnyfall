@@ -56,6 +56,7 @@ import { feedOnPerson } from '../scenes/vampire/vampireFeed.js';
 import { ownMinutes } from '../world/worldTick.js';
 import { MODES, MODE_ACTIONS, getInteractionMode, setInteractionMode, nextInteractionMode, interactionModeText, askInteractionMode } from '../player/interactionMode.js';
 import { modeWheel, MODE_WHEEL_ACTION } from '../ui/modeWheel.js';
+import { skinRing, SKIN_RING_ACTION } from '../ui/skinRing.js';
 import { getClassicQuestionIndex } from './answerPipeline.js';
 import { friendLine } from '../systems/livingWorld/friendWord.js';
 export const PERSON_HIT_RADIUS = 0.45;
@@ -246,6 +247,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
     // The mode keys sit below the window gates, as in classic: under a pausing window the key reaches its hotkeys.
     if (otherOverlayActive?.()) return false;
     if (keysLive?.() !== false && actionsOf(e, keys).includes(MODE_WHEEL_ACTION)) { e.preventDefault(); modeWheel.press(e, pickMode); }
+    if (keysLive?.() !== false && actionsOf(e, keys).includes(SKIN_RING_ACTION)) { e.preventDefault(); skinRing.press(e); }
     const m = actionsOf(e, keys).map((a) => MODE_ACTIONS[a]).find(Boolean);
     if (m) {
       e.preventDefault();
