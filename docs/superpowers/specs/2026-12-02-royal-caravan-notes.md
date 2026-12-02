@@ -203,10 +203,11 @@ the edge stays as the fallback for a smaller gate, but with one gate model it is
 
 **Rulings:** D1 caparisons painted (no skirt mesh); D2 the relay's entry check is royal-only, Caravan unchanged; D3
 parked at the edge if the rig does not fit; D4 rig 18.45 m (nose reach), not 19 m; D5 the door step stays an
-unpitched ground point; D6 gate headroom 0.05 m; D7 a following team on foot is not judged at the gate.
+unpitched ground point; D6 gate headroom 0.05 m; D7 a following team on foot is not judged at the gate; D10 the parked-horse
+flag is royal-only and a refused visitor gets its own "You step outside." line, fixed after the final re-review.
 
 **Known and deferred:** the pick box is not tilted at rest; the far switch has no hysteresis (lanterns can flicker at
-120 m); the dome hole may show in `drawShowWagon`, `drawWagonSeen` and `drawOutside`; the mane hides most of the
+120 m); the dome hole on show wagons was fixed in 5cc3d35a; the mane hides most of the
 crinet; party and guild doors are judged by the client, not the relay; an orphaned save row gives a persistent 503
 (fail open); a refused visitor now steps out with a line (88f56db2).
 
@@ -225,9 +226,10 @@ Turning `royalWagon` on needs all of these. State today, 2026-12-02:
 4. **Servers on the box:** `GATE_SIGNING_KEY` set (without it the relay trusts the kind); `ROYAL_DEED_URL` in
    `selfhost/relay.toml` (done in the repo; check the box); deploy order: account service `acct207`, relay
    `world284`, then the site.
-5. **PR #324** (Security against overland hold-ups) merged, or the owner accepts turning on without it: open.
+5. **PR #324** (Security against overland hold-ups) merged, or the owner accepts turning on without it: the owner
+   chose to ship without it.
 6. **The flip:** `royalWagon: true` in `src/mods/contentOff.js` (client and relay both read it, so rebuild both):
-   not done, still `false`.
-7. **The words:** a plain-words `CHANGELOG.md` line, and rerun `node tools/l10nExtract.mjs`: not done.
+   done (176ae1a0).
+7. **The words:** a plain-words `CHANGELOG.md` line, and rerun `node tools/l10nExtract.mjs`: done.
 8. **Checks:** `npm run check`, all `tools/royal*.test.mjs`, the wrangler dry runs, and the cards updated for
-   "switched on" (`royal-wagon` still says the switch is `false`): not done.
+   "switched on": done (the wrangler dry runs ran in `npm run check`'s build only; deploy checks are the owner's).
